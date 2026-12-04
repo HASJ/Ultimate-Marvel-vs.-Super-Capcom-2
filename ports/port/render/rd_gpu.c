@@ -2787,7 +2787,8 @@ static void count_upload(SDL_GPUCopyPass* copy) {
 
 /* each pixel's fragments counted, the most found, and each layer's draws made: entries a layer */
 static void count_layers(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* rp, int layers, int entries) {
-    uint32_t u[4] = { (uint32_t)frame_w, (uint32_t)frame_h, (uint32_t)layers, (uint32_t)entries };
+    uint32_t u[8] = { (uint32_t)frame_w, (uint32_t)frame_h, (uint32_t)layers, (uint32_t)entries,
+                      (uint32_t)peel_box.x, (uint32_t)peel_box.y, (uint32_t)peel_box.w, (uint32_t)peel_box.h };
     SDL_GPUStorageBufferReadWriteBinding rw[2];
     SDL_GPUTextureSamplerBinding tb;
     SDL_GPUComputePass* cp;
@@ -2801,7 +2802,8 @@ static void count_layers(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* rp, int l
     SDL_BindGPUComputePipeline(cp, most_cp);
     SDL_BindGPUComputeSamplers(cp, 0, &tb, 1);
     SDL_PushGPUComputeUniformData(cmd, 0, u, sizeof u);
-    SDL_DispatchGPUCompute(cp, (Uint32)(frame_w + 15) / 16u, (Uint32)(frame_h + 15) / 16u, 1);
+    /* only the tiles over the peel's box */
+    SDL_DispatchGPUCompute(cp, (Uint32)(peel_box.w + 15) / 16u, (Uint32)(peel_box.h + 15) / 16u, 1);
     SDL_EndGPUComputePass(cp);
     rw[0].buffer = args_buf, rw[0].cycle = true;
     rw[1].buffer = most_buf;
