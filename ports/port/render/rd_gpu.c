@@ -1552,6 +1552,7 @@ static int ntrec, maxtrec, sort_failed;
 /* a run of the translucent list: sorted batches, or a group of batches[RD_TRANS] peeled within box */
 typedef struct {
     int peel, from, to;
+    int most;               /* a peel's most records over a bin, the most layers it needs; 0 not known */
     SDL_Rect box;           /* in the frame's pixels */
 } STEP;
 static STEP* steps;
@@ -2016,7 +2017,7 @@ static int heap_pop(void) {
     }
 }
 
-static void add_step(int peel, int from, int to, const SDL_Rect* box) {
+static void add_step(int peel, int from, int to, int most, const SDL_Rect* box) {
     if (nsteps > 0 && !peel && !steps[nsteps - 1].peel) {
         steps[nsteps - 1].to = to;
         return;
@@ -2030,7 +2031,7 @@ static void add_step(int peel, int from, int to, const SDL_Rect* box) {
         }
         steps = p, maxsteps = m;
     }
-    steps[nsteps].peel = peel, steps[nsteps].from = from, steps[nsteps].to = to;
+    steps[nsteps].peel = peel, steps[nsteps].from = from, steps[nsteps].to = to, steps[nsteps].most = most;
     steps[nsteps++].box = *box;
 }
 
@@ -2189,7 +2190,7 @@ static int sort_trans(int n) {
             SDL_Rect none = { 0, 0, 0, 0 };
             first = nsorted;
             copy_record(&trec[seq.v[i]], &n, &sorted, &nsorted, &maxsorted, 0);
-            add_step(0, first, nsorted, &none);
+            add_step(0, first, nsorted, 0, &none);
             i++;
             continue;
         }
@@ -2236,7 +2237,7 @@ static int sort_trans(int n) {
             }
         }
         box = frame_box(run_g.x0, run_g.y0, run_g.x1, run_g.y1);
-        add_step(1, first, nbatches[RD_TRANS], &box);
+        add_step(1, first, nbatches[RD_TRANS], run_g.most, &box);
         if (stats_on && run_g.most > gs.peel_most) {
             gs.peel_most = run_g.most;
         }
@@ -2533,7 +2534,7 @@ static int build(float* zscale) {
     }
     if (nsteps == 0 && nbatches[RD_TRANS] > 0) {
         SDL_Rect all = { 0, 0, frame_w, frame_h };
-        add_step(1, 0, nbatches[RD_TRANS], &all);
+        add_step(1, 0, nbatches[RD_TRANS], 0, &all);
     }
     SDL_UnmapGPUTransferBuffer(dev, vtrans);
     return n;
@@ -2929,8 +2930,10 @@ static SDL_GPUTexture* finish(SDL_GPUCommandBuffer* cmd) {
 static void peel(SDL_GPUCommandBuffer* cmd, const STEP* st, int layers) {
     SDL_GPUCopyPass* copy;
     SDL_GPURenderPass* rp;
-    int i, layer, f = 0, nb = st->to - st->from, entries = nb + 4;
-    int counting = count_on && count_tex != NULL && count_room(nb, layers), fills = counting && stencil_on;
+    int i, layer, f = 0, nb = st->to - st->from, entries = nb + 4, counting, fills;
+    /* no pixel of the box has more fragments than the most records over a bin */
+    layers = st->most > 0 && st->most < layers ? st->most : layers;
+    counting = count_on && count_tex != NULL && count_room(nb, layers), fills = counting && stencil_on;
     peel_b = batches[RD_TRANS] + st->from, npeel_b = nb;
     if (stats_on) {
         gs.counting = counting, gs.fills = fills;
