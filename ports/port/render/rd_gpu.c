@@ -172,6 +172,7 @@ typedef struct {
     double peel_area;
     int passes, computes, copies, draws, pipes, binds, pushes, filter_runs;
     int units_ok;               /* the sorter's comp and unit are this frame's */
+    int ties;
 } GSTATS;
 static int stats_on, stats_sync, stats_due;
 static FILE* stats_f;
@@ -827,7 +828,7 @@ bool rd_gpu_init(SDL_GPUDevice* device) {
                              " wait_ms submit_ms gpu_ms tri_o tri_p tri_t verts bat_o bat_p bat_sorted bat_peel"
                              " trec flat sloped block adds cluster edges two_way comps tangled groups fail"
                              " steps peels peel_recs peel_area peel_most layers counting fills"
-                             " passes computes copies draws pipes binds pushes filter_runs\n");
+                             " passes computes copies draws pipes binds pushes filter_runs ties\n");
         }
     }
     if (SDL_GetGPUShaderFormats(dev) & SDL_GPU_SHADERFORMAT_DXBC) {
@@ -955,13 +956,13 @@ static void stats_line(void) {
     double ms = 1000.0 / (double)SDL_GetPerformanceFrequency();
     fprintf(stats_f, "%u %d %d %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f"
                      " %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d"
-                     " %d %d %d %.3f %d %d %d %d %d %d %d %d %d %d %d %d\n",
+                     " %d %d %d %.3f %d %d %d %d %d %d %d %d %d %d %d %d %d\n",
             stats_frame, frame_w, frame_h, gs.build * ms, gs.sort * ms, gs.tex * ms, gs.filter * ms, gs.opaque * ms,
             gs.sorted * ms, gs.peel * ms, gs.finish * ms, gs.end * ms, gs.wait * ms, gs.submit * ms, gs.gpu * ms,
             gs.tri_o, gs.tri_p, gs.tri_t, gs.verts, gs.bat_o, gs.bat_p, gs.bat_sorted, gs.bat_peel,
             gs.trec, gs.flat, gs.sloped, gs.block, gs.adds, gs.cluster, gs.edges, gs.two_way, gs.comps, gs.tangled,
             gs.groups, gs.fail, gs.steps, gs.peels, gs.peel_recs, gs.peel_area, gs.peel_most, gs.layers, gs.counting,
-            gs.fills, gs.passes, gs.computes, gs.copies, gs.draws, gs.pipes, gs.binds, gs.pushes, gs.filter_runs);
+            gs.fills, gs.passes, gs.computes, gs.copies, gs.draws, gs.pipes, gs.binds, gs.pushes, gs.filter_runs, gs.ties);
     if (++stats_lines % 256 == 0) {
         fflush(stats_f);
     }
@@ -1677,9 +1678,30 @@ static int overlap(const TREC* a, const TREC* b, double* x, double* y) {
     return n >= 3 && fabs(area) >= 1e-6 ? n : 0;
 }
 
-/* where a and b overlap: 1 a nearer at every pixel, -1 b nearer, 2 neither, 0 they don't overlap */
+/* the polygon's n corners cut to where y (axis 1) or x is at least v (side 1) or at most v: how many */
+static int cut(double* x, double* y, int n, int axis, int side, double v) {
+    double ox[12], oy[12];
+    int i, m = 0;
+    memcpy(ox, x, (size_t)n * sizeof *x), memcpy(oy, y, (size_t)n * sizeof *y);
+    for (i = 0; i < n; i++) {
+        int j = (i + 1) % n;
+        double di = (axis ? oy[i] : ox[i]) - v, dj = (axis ? oy[j] : ox[j]) - v;
+        di = side ? di : -di, dj = side ? dj : -dj;
+        if (di >= 0) {
+            x[m] = ox[i], y[m++] = oy[i];
+        }
+        if ((di < 0 && dj > 0) || (di > 0 && dj < 0)) {
+            double f = di / (di - dj);
+            x[m] = ox[i] + (ox[j] - ox[i]) * f, y[m++] = oy[i] + (oy[j] - oy[i]) * f;
+        }
+    }
+    return m;
+}
+
+/* where a and b overlap on the view (both boxes): 1 a nearer, -1 b nearer, 3 as near throughout (the list's order
+   decides), 2 each nearer somewhere, 0 they don't overlap */
 static int compare(const TREC* a, const TREC* b) {
-    double tol = 1e-5 * fmax(fabs(a->qhi), fabs(b->qhi)), x[12], y[12];
+    double tol = 1e-5 * fmax(fabs(a->qhi), fabs(b->qhi)), x[12], y[12], area = 0;
     int i, n, near = 0, far = 0;
     if ((a->adds && b->adds) || !(a->x0 < b->x1 && b->x0 < a->x1 && a->y0 < b->y1 && b->y0 < a->y1)) {
         return 0;
@@ -1693,12 +1715,25 @@ static int compare(const TREC* a, const TREC* b) {
     if (a->block || b->block) {
         return 2;
     }
+    /* a triangle cut by another has at most 6 corners, and by the box's 4 sides at most 10 */
     n = overlap(a, b, x, y);
+    n = n < 3 ? 0 : cut(x, y, n, 0, 1, fmax(a->x0, b->x0));
+    n = n < 3 ? 0 : cut(x, y, n, 0, 0, fmin(a->x1, b->x1));
+    n = n < 3 ? 0 : cut(x, y, n, 1, 1, fmax(a->y0, b->y0));
+    n = n < 3 ? 0 : cut(x, y, n, 1, 0, fmin(a->y1, b->y1));
     for (i = 0; i < n; i++) {
-        double d = (a->pa - b->pa) * x[i] + (a->pb - b->pb) * y[i] + (a->pc - b->pc);
-        near += d > tol, far += d < -tol;
+        area += x[i] * y[(i + 1) % n] - x[(i + 1) % n] * y[i];
     }
-    return n == 0 ? 0 : near == n ? 1 : far == n ? -1 : 2;
+    if (n < 3 || fabs(area) < 1e-6) {
+        return 0;
+    }
+    /* the tolerance at each corner its own 1/w's: far off, 1/w is much smaller than its largest */
+    for (i = 0; i < n; i++) {
+        double qa = a->pa * x[i] + a->pb * y[i] + a->pc, qb = b->pa * x[i] + b->pb * y[i] + b->pc;
+        double t = 1e-5 * fmax(fabs(qa), fabs(qb));
+        near += qa - qb > t, far += qa - qb < -t;
+    }
+    return near > 0 && far > 0 ? 2 : near > 0 ? 1 : far > 0 ? -1 : 3;
 }
 
 static int flat_order(const void* pa, const void* pb) {
@@ -1820,8 +1855,11 @@ static int pair_up(void) {
                     }
                     mark.v[o] = i;
                     c = compare(&trec[i], &trec[o]);
-                    if (stats_on && c == 2) {
-                        gs.two_way++;
+                    if (stats_on) {
+                        gs.two_way += c == 2, gs.ties += c == 3;
+                    }
+                    if (c == 3) {
+                        c = o < i ? 1 : -1;     /* the earlier first */
                     }
                     if (c == 1 || c == 2) {
                         ipush(&eu, o), ipush(&ev, i);
@@ -3039,17 +3077,17 @@ static void stats_dump_frame(void) {
             : gs.fail ? "the sorter failed, the list peeled whole" : "ordered by the sorter",
             ntrec, nsteps, nsorted, nbatches[RD_TRANS], frame_w, frame_h);
     fprintf(f, "# rec i state src dst origin tex tex_w tex_h x0 y0 x1 y1 qlo qhi flat block adds cluster comp comp_size"
-               " unit vx0 vy0 vx1 vy1 vx2 vy2\n");
+               " unit vx0 vy0 vx1 vy1 vx2 vy2 pa pb pc\n");
     for (i = 0; i < ntrec; i++) {
         const TREC* r = &trec[i];
         const RD_STATE* s = &rd_frame->states[r->state];
         int c = gs.comps > 0 ? comp.v[i] : -1;
         fprintf(f, "rec %d %d %d %d %d %p %d %d %.9g %.9g %.9g %.9g %.9g %.9g %d %d %d %d %d %d %d"
-                   " %.9g %.9g %.9g %.9g %.9g %.9g\n",
+                   " %.9g %.9g %.9g %.9g %.9g %.9g %.17g %.17g %.17g\n",
                 i, r->state, s->src, s->dst, s->origin, (const void*)s->tex, s->tex ? s->tex->width : 0,
                 s->tex ? s->tex->height : 0, r->x0, r->y0, r->x1, r->y1, r->qlo, r->qhi, r->qlo == r->qhi, r->block,
                 r->adds, r->cluster, c, c >= 0 ? size.v[c] : 0, gs.units_ok ? unit.v[i] : -1, r->vx[0], r->vy[0],
-                r->vx[1], r->vy[1], r->vx[2], r->vy[2]);
+                r->vx[1], r->vy[1], r->vx[2], r->vy[2], r->pa, r->pb, r->pc);
     }
     fprintf(f, "# step i peel from to box_x box_y box_w box_h [records... most]\n");
     for (i = 0; i < nsteps; i++) {
