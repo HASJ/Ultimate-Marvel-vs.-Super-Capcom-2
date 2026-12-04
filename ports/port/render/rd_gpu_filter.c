@@ -94,6 +94,7 @@ static FTEX fcache[FTEX_CAP];
 static int nfcache;
 static uint32_t fcache_bytes;
 static uint32_t cur_frame_no;
+static int nruns;           /* clusters and textures filtered this frame, not found in the cache */
 
 static DEFER_TEX* defer_q;
 static int ndefer, maxdefer;
@@ -366,8 +367,13 @@ void rd_gpu_filter_quit(void) {
     fdev = NULL;
 }
 
+int rd_gpu_filter_runs(void) {
+    return nruns;
+}
+
 void rd_gpu_filter_begin_frame(uint32_t frame_no) {
     cur_frame_no = frame_no;
+    nruns = 0;
     flush_deferred(false);
     nclusters = 0;
     npclusters = 0;
@@ -727,6 +733,7 @@ SDL_GPUTexture* rd_gpu_filter_upscale_tex(SDL_GPUCommandBuffer* cmd, SDL_GPUText
         return NULL;
     }
 
+    nruns++;
     entry = &fcache[nfcache++];
     memset(entry, 0, sizeof *entry);
     entry->t = t;
@@ -1453,6 +1460,7 @@ void rd_gpu_filter_run_clusters(SDL_GPUCommandBuffer* cmd, int mode, int scale) 
             }
         }
         defer_release(&pc->src_tex);
+        nruns++;
 
         e = &fcache[nfcache++];
         memset(e, 0, sizeof *e);

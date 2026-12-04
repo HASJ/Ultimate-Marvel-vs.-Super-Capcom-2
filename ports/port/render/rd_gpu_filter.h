@@ -30,6 +30,8 @@ void rd_gpu_filter_quit(void);
 
 /* Retire deferred releases at the start of a frame. */
 void rd_gpu_filter_begin_frame(uint32_t frame_no);
+/* the clusters and textures filtered since then, not found in the cache (MVC2_GPUSTATS) */
+int rd_gpu_filter_runs(void);
 
 /* Scan rd_frame->tris for contiguous axis-aligned sprite clusters. */
 void rd_gpu_filter_find_clusters(int mode, int target, int scale);

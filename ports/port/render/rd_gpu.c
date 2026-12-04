@@ -5,6 +5,7 @@
  */
 
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -161,6 +162,32 @@ static uint32_t draws_cap, args_cap;    /* their entries */
    the pixel has one */
 static int stencil_on, stencil_clear;
 static SDL_GPUTextureFormat depth_format = SDL_GPU_TEXTUREFORMAT_D32_FLOAT;
+
+/* MVC2_GPUSTATS: a line a frame of its times (performance counter ticks) and counts, written once it is submitted */
+typedef struct {
+    Uint64 build, sort, tex, filter, opaque, sorted, peel, finish, end, wait, submit, gpu;
+    int tri_o, tri_p, tri_t, verts, bat_o, bat_p, bat_sorted, bat_peel;
+    int trec, flat, sloped, block, adds, cluster, edges, two_way, comps, tangled, groups, fail;
+    int steps, peels, peel_recs, peel_most, layers, counting, fills;
+    double peel_area;
+    int passes, computes, copies, draws, pipes, binds, pushes, filter_runs;
+    int units_ok;               /* the sorter's comp and unit are this frame's */
+} GSTATS;
+static int stats_on, stats_sync, stats_due;
+static FILE* stats_f;
+static char stats_path[1024];
+static uint32_t stats_frame, stats_lines;
+static uint32_t stats_dump[64];
+static int nstats_dump;
+static GSTATS gs;
+#define STAT(f) (stats_on ? (void)gs.f++ : (void)0)
+
+/* the ticks since *t, and *t now */
+static Uint64 lap(Uint64* t) {
+    Uint64 now = SDL_GetPerformanceCounter(), d = now - *t;
+    *t = now;
+    return d;
+}
 
 static uint32_t argb16_to_rgba(int format, uint32_t p) {
     uint32_t a, r, g, b;
@@ -783,6 +810,26 @@ bool rd_gpu_init(SDL_GPUDevice* device) {
     exact_edges = g == NULL || atoi(g) != 0;
     count_on = c == NULL || atoi(c) != 0;
     sort_on = getenv("MVC2_GPUSORT") == NULL || atoi(getenv("MVC2_GPUSORT")) != 0;
+    if (getenv("MVC2_GPUSTATS") != NULL && stats_f == NULL) {
+        const char* sy = getenv("MVC2_GPUSTATS_SYNC");
+        const char* du = getenv("MVC2_GPUSTATS_DUMP");
+        SDL_strlcpy(stats_path, getenv("MVC2_GPUSTATS"), sizeof stats_path);
+        stats_f = fopen(stats_path, "w");
+        stats_on = stats_f != NULL;
+        stats_sync = stats_on && sy != NULL && atoi(sy) != 0;
+        for (nstats_dump = 0; stats_on && du != NULL && *du != '\0' && nstats_dump < 64;) {
+            char* next;
+            stats_dump[nstats_dump++] = (uint32_t)strtoul(du, &next, 10);
+            du = *next == ',' ? next + 1 : "";
+        }
+        if (stats_on) {
+            fprintf(stats_f, "frame fw fh build_ms sort_ms tex_ms filter_ms opaque_ms sorted_ms peel_ms finish_ms end_ms"
+                             " wait_ms submit_ms gpu_ms tri_o tri_p tri_t verts bat_o bat_p bat_sorted bat_peel"
+                             " trec flat sloped block adds cluster edges two_way comps tangled groups fail"
+                             " steps peels peel_recs peel_area peel_most layers counting fills"
+                             " passes computes copies draws pipes binds pushes filter_runs\n");
+        }
+    }
     if (SDL_GetGPUShaderFormats(dev) & SDL_GPU_SHADERFORMAT_DXBC) {
         SDL_GPUShaderFormat f = SDL_GPU_SHADERFORMAT_DXBC;
         vs = shader(rd_gpu_vs_dxbc, sizeof rd_gpu_vs_dxbc, f, "vs_main", vtx, 0, 1);
@@ -904,9 +951,43 @@ static void wait_flight(int i) {
     }
 }
 
+static void stats_line(void) {
+    double ms = 1000.0 / (double)SDL_GetPerformanceFrequency();
+    fprintf(stats_f, "%u %d %d %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f"
+                     " %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d"
+                     " %d %d %d %.3f %d %d %d %d %d %d %d %d %d %d %d %d\n",
+            stats_frame, frame_w, frame_h, gs.build * ms, gs.sort * ms, gs.tex * ms, gs.filter * ms, gs.opaque * ms,
+            gs.sorted * ms, gs.peel * ms, gs.finish * ms, gs.end * ms, gs.wait * ms, gs.submit * ms, gs.gpu * ms,
+            gs.tri_o, gs.tri_p, gs.tri_t, gs.verts, gs.bat_o, gs.bat_p, gs.bat_sorted, gs.bat_peel,
+            gs.trec, gs.flat, gs.sloped, gs.block, gs.adds, gs.cluster, gs.edges, gs.two_way, gs.comps, gs.tangled,
+            gs.groups, gs.fail, gs.steps, gs.peels, gs.peel_recs, gs.peel_area, gs.peel_most, gs.layers, gs.counting,
+            gs.fills, gs.passes, gs.computes, gs.copies, gs.draws, gs.pipes, gs.binds, gs.pushes, gs.filter_runs);
+    if (++stats_lines % 256 == 0) {
+        fflush(stats_f);
+    }
+    stats_due = 0;
+}
+
 void rd_gpu_submit(SDL_GPUCommandBuffer* cmd) {
+    Uint64 t = stats_on ? SDL_GetPerformanceCounter() : 0, t0;
     wait_flight(next_flight);
+    if (stats_on) {
+        gs.wait = lap(&t);
+    }
+    t0 = t;
     in_flight[next_flight] = SDL_SubmitGPUCommandBufferAndAcquireFence(cmd);
+    if (stats_on) {
+        gs.submit = lap(&t);
+        /* MVC2_GPUSTATS_SYNC: the frame waited for, so its GPU time is its own; this serializes the CPU and the GPU,
+           so the run's frame rate is not the usual one. The fence stays in in_flight, signalled */
+        if (stats_sync && in_flight[next_flight] != NULL) {
+            SDL_WaitForGPUFences(dev, true, &in_flight[next_flight], 1);
+            gs.gpu = SDL_GetPerformanceCounter() - t0;
+        }
+        if (stats_due) {
+            stats_line();
+        }
+    }
     next_flight ^= 1;
 }
 
@@ -921,6 +1002,13 @@ void rd_gpu_quit(void) {
         return;
     }
     wait_flight(0), wait_flight(1);
+    if (stats_f != NULL) {
+        if (stats_due) {
+            stats_line();
+        }
+        fclose(stats_f);
+        stats_f = NULL, stats_on = 0;
+    }
     rd_gpu_filter_quit();
     for (ua = 0; ua < 3; ua++) {
         for (va = 0; va < 3; va++) {
@@ -1472,6 +1560,8 @@ static int nsorted, maxsorted;
 static const BATCH* peel_b; /* the group being peeled */
 static int npeel_b;
 static SDL_Rect peel_box;
+static int stats_dumping;   /* MVC2_GPUSTATS_DUMP's frame: each peel step's records (drec, to dstep_end) and most kept */
+static IVEC drec, dstep_end, dstep_most;
 static IVEC flats, bin_at, bin_list, apart_at, apart_list, seq, eu, ev, out_at, out, mark, low, stk, call, heap, comp, size, grp_at, grp, level, unit, tmp;
 
 static void ipush(IVEC* a, int x) {
@@ -1730,6 +1820,9 @@ static int pair_up(void) {
                     }
                     mark.v[o] = i;
                     c = compare(&trec[i], &trec[o]);
+                    if (stats_on && c == 2) {
+                        gs.two_way++;
+                    }
                     if (c == 1 || c == 2) {
                         ipush(&eu, o), ipush(&ev, i);
                     }
@@ -1912,10 +2005,19 @@ static void copy_record(const TREC* r, int* n, BATCH** list, int* nb, int* max, 
 /* the units in order (Kahn's, the list's own where free): seq.v, a record or m + a group. Whether all */
 static int order_units(void) {
     int m = ntrec, nc, ng, i, e, u, units = 0;
-    if (m == 0 || !pair_up() || (nc = components()) == 0) {
+    if (m == 0 || !pair_up()) {
+        return 0;
+    }
+    if (stats_on) {
+        gs.edges = eu.n;
+    }
+    if ((nc = components()) == 0) {
         return 0;
     }
     ng = groups(nc);
+    if (stats_on) {
+        gs.comps = nc, gs.groups = ng, gs.units_ok = !sort_failed;
+    }
     /* the groups' records, and how many units wait on each */
     if (sort_failed || !isize(&tmp, m)) {
         return 0;
@@ -2014,9 +2116,21 @@ static double gather_cost(const GATHER* g) {
 static int sort_trans(int n) {
     int m = ntrec, i, j, k;
     nsteps = nsorted = nbatches[RD_TRANS] = 0;
+    if (stats_dumping) {
+        drec.n = dstep_end.n = dstep_most.n = 0;
+    }
     if (sort_failed || !order_units()) {
         for (i = 0; i < m; i++) {
             copy_record(&trec[i], &n, &batches[RD_TRANS], &nbatches[RD_TRANS], &maxbatches[RD_TRANS], 0);
+            if (stats_dumping) {
+                ipush(&drec, i);
+            }
+        }
+        if (stats_dumping) {
+            ipush(&dstep_end, m), ipush(&dstep_most, 0);
+        }
+        if (stats_on) {
+            gs.fail = m > 0, gs.peel_recs = m;
         }
         return n;
     }
@@ -2062,9 +2176,24 @@ static int sort_trans(int n) {
                 copy_record(&trec[g < m ? g : grp.v[k]], &n, &batches[RD_TRANS], &nbatches[RD_TRANS],
                             &maxbatches[RD_TRANS], first);
             }
+            if (stats_on) {
+                gs.peel_recs += to - from;
+            }
+            for (k = from; stats_dumping && k < to; k++) {
+                ipush(&drec, g < m ? g : grp.v[k]);
+            }
         }
         box = frame_box(run_g.x0, run_g.y0, run_g.x1, run_g.y1);
         add_step(1, first, nbatches[RD_TRANS], &box);
+        if (stats_on && run_g.most > gs.peel_most) {
+            gs.peel_most = run_g.most;
+        }
+        if (stats_dumping) {
+            ipush(&dstep_end, drec.n), ipush(&dstep_most, run_g.most);
+        }
+    }
+    if (stats_on) {
+        gs.fail = sort_failed;
     }
     return n;
 }
@@ -2344,7 +2473,11 @@ static int build(float* zscale) {
         }
     }
     if (sorting) {
+        Uint64 t = stats_on ? SDL_GetPerformanceCounter() : 0;
         n = sort_trans(n);
+        if (stats_on) {
+            gs.sort = lap(&t);
+        }
     }
     if (nsteps == 0 && nbatches[RD_TRANS] > 0) {
         SDL_Rect all = { 0, 0, frame_w, frame_h };
@@ -2410,6 +2543,7 @@ static void bind_textures(SDL_GPURenderPass* rp, SDL_GPUTexture* tex, SDL_GPUSam
         bound_sampler[j] = tb[j].sampler;
     }
     if (!same) {
+        STAT(binds);
         SDL_BindGPUFragmentSamplers(rp, 0, tb, BINDINGS);
     }
 }
@@ -2425,14 +2559,18 @@ static void draw_whole(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* rp, int kin
     if (p == NULL) {
         return;
     }
+    STAT(pipes);
     SDL_BindGPUGraphicsPipeline(rp, p);
     bind_textures(rp, NULL, point, keys);
     memset(&d, 0, sizeof d);
     d.mode = mode;
+    STAT(pushes);
     SDL_PushGPUFragmentUniformData(cmd, 0, &d, sizeof d);
     if (row >= 0) {
+        STAT(draws);
         SDL_DrawGPUPrimitivesIndirect(rp, args_buf, (Uint32)row * 16u, 1);
     } else {
+        STAT(draws);
         SDL_DrawGPUPrimitives(rp, (Uint32)(last->first + last->count - first->first), 1, (Uint32)first->first, 0);
     }
 }
@@ -2459,6 +2597,7 @@ static void draw_batches(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* rp, const
             continue;
         }
         if (p != bound) {
+            STAT(pipes);
             SDL_BindGPUGraphicsPipeline(rp, p);
             bound = p;
         }
@@ -2517,10 +2656,13 @@ static void draw_batches(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* rp, const
             }
         }
         bind_textures(rp, tex, samp, keys);
+        STAT(pushes);
         SDL_PushGPUFragmentUniformData(cmd, 0, &d, sizeof d);
         if (row >= 0) {
+            STAT(draws);
             SDL_DrawGPUPrimitivesIndirect(rp, args_buf, (Uint32)(row + i) * 16u, 1);
         } else {
+            STAT(draws);
             SDL_DrawGPUPrimitives(rp, (Uint32)b->count, 1, (Uint32)b->first, 0);
         }
     }
@@ -2600,6 +2742,7 @@ static void count_layers(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* rp, int l
     SDL_EndGPURenderPass(rp);
     memset(rw, 0, sizeof rw);
     rw[0].buffer = most_buf;
+    STAT(computes);
     cp = SDL_BeginGPUComputePass(cmd, NULL, 0, rw, 1);
     tb.texture = count_tex, tb.sampler = point;
     SDL_BindGPUComputePipeline(cp, most_cp);
@@ -2609,6 +2752,7 @@ static void count_layers(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* rp, int l
     SDL_EndGPUComputePass(cp);
     rw[0].buffer = args_buf, rw[0].cycle = true;
     rw[1].buffer = most_buf;
+    STAT(computes);
     cp = SDL_BeginGPUComputePass(cmd, NULL, 0, rw, 2);
     SDL_BindGPUComputePipeline(cp, draws_cp);
     SDL_BindGPUComputeStorageBuffers(cp, 0, &draws_buf, 1);
@@ -2639,6 +2783,7 @@ static SDL_GPURenderPass* begin(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* color
     dt.stencil_store_op = stencil_on ? SDL_GPU_STOREOP_STORE : SDL_GPU_STOREOP_DONT_CARE;
     dt.clear_depth = 0.0f;
     dt.clear_stencil = (Uint8)stencil_clear;
+    STAT(passes);
     rp = SDL_BeginGPURenderPass(cmd, &ct, 1, &dt);
     if (scissor_on) {
         SDL_SetGPUScissor(rp, &peel_box);
@@ -2661,16 +2806,20 @@ static void fill(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* rp, int layer, in
     if (p == NULL) {
         return;
     }
+    STAT(pipes);
     SDL_BindGPUGraphicsPipeline(rp, p);
     SDL_SetGPUStencilReference(rp, (Uint8)layer);
     bind_textures(rp, NULL, point, keys);
     memset(&d, 0, sizeof d);
     d.mode = from != NULL ? 7 : 6;
     d.mip_bias = value;
+    STAT(pushes);
     SDL_PushGPUFragmentUniformData(cmd, 0, &d, sizeof d);
     if (row >= 0) {
+        STAT(draws);
         SDL_DrawGPUPrimitivesIndirect(rp, args_buf, (Uint32)row * 16u, 1);
     } else {
+        STAT(draws);
         SDL_DrawGPUPrimitives(rp, 6, 1, 0, 0);
     }
 }
@@ -2688,9 +2837,12 @@ static SDL_GPUTexture* finish(SDL_GPUCommandBuffer* cmd) {
             DRAW d;
             memset(&d, 0, sizeof d);
             d.flags = F_USE_ALPHA;
+            STAT(pipes);
             SDL_BindGPUGraphicsPipeline(irp, p);
             bind_textures(irp, NULL, point, NULL);
+            STAT(pushes);
             SDL_PushGPUFragmentUniformData(cmd, 0, &d, sizeof d);
+            STAT(draws);
             SDL_DrawGPUPrimitives(irp, 6, 1, 6, 0);
             SDL_EndGPURenderPass(irp);
         }
@@ -2702,6 +2854,7 @@ static SDL_GPUTexture* finish(SDL_GPUCommandBuffer* cmd) {
     ct.texture = out_tex;
     ct.load_op = SDL_GPU_LOADOP_DONT_CARE;
     ct.store_op = SDL_GPU_STOREOP_STORE;
+    STAT(passes);
     rp = SDL_BeginGPURenderPass(cmd, &ct, 1, NULL);
     if (rp == NULL) {
         return frame_tex[0];
@@ -2709,9 +2862,12 @@ static SDL_GPUTexture* finish(SDL_GPUCommandBuffer* cmd) {
     ratio[0] = (float)frame_w / (float)out_w, ratio[1] = (float)frame_h / (float)out_h;
     ratio[2] = ratio[3] = 0;
     tb.texture = frame_tex[0], tb.sampler = point;
+    STAT(pipes);
     SDL_BindGPUGraphicsPipeline(rp, resolve_pipe);
     SDL_BindGPUFragmentSamplers(rp, 0, &tb, 1);
+    STAT(pushes);
     SDL_PushGPUFragmentUniformData(cmd, 0, ratio, sizeof ratio);
+    STAT(draws);
     SDL_DrawGPUPrimitives(rp, 3, 1, 0, 0);
     SDL_EndGPURenderPass(rp);
     return out_tex;
@@ -2724,11 +2880,15 @@ static void peel(SDL_GPUCommandBuffer* cmd, const STEP* st, int layers) {
     int i, layer, f = 0, nb = st->to - st->from, entries = nb + 4;
     int counting = count_on && count_tex != NULL && count_room(nb, layers), fills = counting && stencil_on;
     peel_b = batches[RD_TRANS] + st->from, npeel_b = nb;
+    if (stats_on) {
+        gs.counting = counting, gs.fills = fills;
+    }
     peel_box = st->box;
     scissor_on = 1;
     /* not counted: every pixel passes */
     stencil_clear = counting ? 0 : 255;
     if (counting) {
+        STAT(copies);
         copy = SDL_BeginGPUCopyPass(cmd);
         count_upload(copy);
         SDL_EndGPUCopyPass(copy);
@@ -2744,6 +2904,7 @@ static void peel(SDL_GPUCommandBuffer* cmd, const STEP* st, int layers) {
             ct[i].store_op = SDL_GPU_STOREOP_STORE;
             ct[i].clear_color.r = -3.0e38f;
         }
+        STAT(passes);
         SDL_EndGPURenderPass(SDL_BeginGPURenderPass(cmd, ct, 2, NULL));
     }
     if (counting) {
@@ -2755,6 +2916,7 @@ static void peel(SDL_GPUCommandBuffer* cmd, const STEP* st, int layers) {
             fill(cmd, rp, 0, 0, 0.0f, frame_tex[0], -1);
             SDL_EndGPURenderPass(rp);
         } else {
+            STAT(copies);
             copy = SDL_BeginGPUCopyPass(cmd);
             memset(&from, 0, sizeof from);
             memset(&to, 0, sizeof to);
@@ -2792,6 +2954,7 @@ static void peel(SDL_GPUCommandBuffer* cmd, const STEP* st, int layers) {
         /* its fragment, blended by the shader over a copy of the frame */
         if (!counting) {
             SDL_GPUTextureLocation from, to;
+            STAT(copies);
             copy = SDL_BeginGPUCopyPass(cmd);
             memset(&from, 0, sizeof from);
             memset(&to, 0, sizeof to);
@@ -2823,6 +2986,7 @@ static void peel(SDL_GPUCommandBuffer* cmd, const STEP* st, int layers) {
     } else if (f != 0) {
         /* always the same texture, for the caller */
         SDL_GPUTextureLocation from, to;
+        STAT(copies);
         copy = SDL_BeginGPUCopyPass(cmd);
         memset(&from, 0, sizeof from);
         memset(&to, 0, sizeof to);
@@ -2831,6 +2995,86 @@ static void peel(SDL_GPUCommandBuffer* cmd, const STEP* st, int layers) {
         SDL_EndGPUCopyPass(copy);
     }
     scissor_on = 0;
+}
+
+void rd_gpu_stats_frame(uint32_t n) {
+    stats_frame = n;
+}
+
+/* the frame's lists as build left them: n vertices */
+static void stats_lists(int n, int layers) {
+    int i;
+    gs.tri_o = rd_frame->ntris[RD_OPAQUE], gs.tri_p = rd_frame->ntris[RD_PUNCH], gs.tri_t = rd_frame->ntris[RD_TRANS];
+    gs.verts = n, gs.bat_o = nbatches[RD_OPAQUE], gs.bat_p = nbatches[RD_PUNCH];
+    gs.bat_sorted = nsorted, gs.bat_peel = nbatches[RD_TRANS];
+    gs.layers = layers;
+    gs.trec = ntrec;
+    for (i = 0; i < ntrec; i++) {
+        const TREC* r = &trec[i];
+        gs.flat += r->qlo == r->qhi, gs.block += r->block != 0, gs.adds += r->adds != 0, gs.cluster += r->cluster >= 0;
+        gs.tangled += gs.comps > 0 && size.v[comp.v[i]] > 1;
+    }
+    gs.sloped = ntrec - gs.flat;
+    gs.fail = sorting ? gs.fail : 2;
+    gs.steps = nsteps;
+    for (i = 0; i < nsteps; i++) {
+        if (steps[i].peel) {
+            gs.peels++;
+            gs.peel_area += (double)steps[i].box.w * steps[i].box.h / ((double)frame_w * frame_h);
+        }
+    }
+}
+
+/* MVC2_GPUSTATS_DUMP: the translucent list as the sorter saw it, to <stats file>.<frame>.txt */
+static void stats_dump_frame(void) {
+    char name[1100];
+    FILE* f;
+    int i, k, p = 0;
+    snprintf(name, sizeof name, "%s.%u.txt", stats_path, stats_frame);
+    if ((f = fopen(name, "w")) == NULL) {
+        return;
+    }
+    fprintf(f, "frame %u: %s; %d records, %d steps, %d sorted batches, %d peel batches, frame %d by %d\n", stats_frame,
+            !sorting ? "sorting off, the list peeled whole" : ntrec == 0 ? "no records"
+            : gs.fail ? "the sorter failed, the list peeled whole" : "ordered by the sorter",
+            ntrec, nsteps, nsorted, nbatches[RD_TRANS], frame_w, frame_h);
+    fprintf(f, "# rec i state src dst origin tex tex_w tex_h x0 y0 x1 y1 qlo qhi flat block adds cluster comp comp_size"
+               " unit vx0 vy0 vx1 vy1 vx2 vy2\n");
+    for (i = 0; i < ntrec; i++) {
+        const TREC* r = &trec[i];
+        const RD_STATE* s = &rd_frame->states[r->state];
+        int c = gs.comps > 0 ? comp.v[i] : -1;
+        fprintf(f, "rec %d %d %d %d %d %p %d %d %.9g %.9g %.9g %.9g %.9g %.9g %d %d %d %d %d %d %d"
+                   " %.9g %.9g %.9g %.9g %.9g %.9g\n",
+                i, r->state, s->src, s->dst, s->origin, (const void*)s->tex, s->tex ? s->tex->width : 0,
+                s->tex ? s->tex->height : 0, r->x0, r->y0, r->x1, r->y1, r->qlo, r->qhi, r->qlo == r->qhi, r->block,
+                r->adds, r->cluster, c, c >= 0 ? size.v[c] : 0, gs.units_ok ? unit.v[i] : -1, r->vx[0], r->vy[0],
+                r->vx[1], r->vy[1], r->vx[2], r->vy[2]);
+    }
+    fprintf(f, "# step i peel from to box_x box_y box_w box_h [records... most]\n");
+    for (i = 0; i < nsteps; i++) {
+        const STEP* st = &steps[i];
+        fprintf(f, "step %d %d %d %d %d %d %d %d", i, st->peel, st->from, st->to, st->box.x, st->box.y, st->box.w,
+                st->box.h);
+        if (st->peel && sorting && p < dstep_end.n) {
+            fprintf(f, " records");
+            for (k = p > 0 ? dstep_end.v[p - 1] : 0; k < dstep_end.v[p]; k++) {
+                fprintf(f, " %d", drec.v[k]);
+            }
+            fprintf(f, " most %d", dstep_most.v[p++]);
+        }
+        fprintf(f, "\n");
+    }
+    fprintf(f, "# sorted i first count state cluster\n");
+    for (i = 0; i < nsorted; i++) {
+        fprintf(f, "sorted %d %d %d %d %d\n", i, sorted[i].first, sorted[i].count, sorted[i].state, sorted[i].cluster_idx);
+    }
+    fprintf(f, "# peelb i first count state cluster\n");
+    for (i = 0; i < nbatches[RD_TRANS]; i++) {
+        const BATCH* b = &batches[RD_TRANS][i];
+        fprintf(f, "peelb %d %d %d %d %d\n", i, b->first, b->count, b->state, b->cluster_idx);
+    }
+    fclose(f);
 }
 
 SDL_GPUTexture* rd_gpu_end_frame(SDL_GPUCommandBuffer* cmd) {
@@ -2842,6 +3086,15 @@ SDL_GPUTexture* rd_gpu_end_frame(SDL_GPUCommandBuffer* cmd) {
     int n, i;
     /* the translucent layers peeled */
     int layers = peel_layers();
+    Uint64 st0 = 0, st = 0;
+    SDL_GPUTexture* out;
+    if (stats_on) {
+        memset(&gs, 0, sizeof gs);
+        st0 = st = SDL_GetPerformanceCounter();
+        for (i = stats_dumping = 0; i < nstats_dump; i++) {
+            stats_dumping |= stats_dump[i] == stats_frame;
+        }
+    }
     frame_no++;
     if (frame_no % 60 == 0) {
         evict();
@@ -2851,11 +3104,27 @@ SDL_GPUTexture* rd_gpu_end_frame(SDL_GPUCommandBuffer* cmd) {
     if (rd_frame->nstates > 0) {
         memset(state_up, 0, (size_t)rd_frame->nstates * sizeof state_up[0]);
     }
+    if (stats_on) {
+        lap(&st);
+    }
     n = build(&zscale);
+    if (stats_on) {
+        gs.build = lap(&st);
+        stats_lists(n, layers);
+        if (stats_dumping) {
+            stats_dump_frame();
+            stats_dumping = 0;
+            st0 += lap(&st);    /* not in the times */
+        }
+    }
     for (i = 0; i < rd_frame->nstates; i++) {
         const RD_TEXTURE* t = rd_frame->states[i].tex;
         state_tex[i] = t == NULL ? NULL : i > 0 && rd_frame->states[i - 1].tex == t ? state_tex[i - 1] : texture(t);
     }
+    if (stats_on) {
+        gs.tex = lap(&st);
+    }
+    STAT(copies);
     copy = SDL_BeginGPUCopyPass(cmd);
     {
         SDL_GPUTransferBufferLocation src = { vtrans, 0 };
@@ -2866,10 +3135,16 @@ SDL_GPUTexture* rd_gpu_end_frame(SDL_GPUCommandBuffer* cmd) {
     for (i = 0; i < 128; i++) {
         fog_on |= rd_fog.table[i] != 0.0f;
     }
+    if (stats_on) {
+        lap(&st);
+    }
     upload_pending(copy, rd_palette_serial != pal_serial ? rd_palette : NULL);
     pal_serial = rd_palette_serial;
     rd_gpu_filter_prepare_uploads(copy);
     SDL_EndGPUCopyPass(copy);
+    if (stats_on) {
+        gs.tex += lap(&st);
+    }
 
     /* Run GPU pre-filters / upscalers BEFORE the scene render pass begins. */
     rd_gpu_filter_run_clusters(cmd, cur_filter, cur_fscale);
@@ -2900,6 +3175,9 @@ SDL_GPUTexture* rd_gpu_end_frame(SDL_GPUCommandBuffer* cmd) {
             }
         }
     }
+    if (stats_on) {
+        gs.filter = lap(&st), gs.filter_runs = rd_gpu_filter_runs();
+    }
 
     memset(&vu, 0, sizeof vu);
     vu.view_x0 = view_x0;
@@ -2915,6 +3193,7 @@ SDL_GPUTexture* rd_gpu_end_frame(SDL_GPUCommandBuffer* cmd) {
     fu.sprite_mode = sprite_mode;
     fu.view_x0 = view_x0;
     fu.aniso_3d = cur_aniso;
+    STAT(pushes);
     SDL_PushGPUFragmentUniformData(cmd, 1, &fu, sizeof fu);
 
     stencil_clear = 0;
@@ -2925,14 +3204,20 @@ SDL_GPUTexture* rd_gpu_end_frame(SDL_GPUCommandBuffer* cmd) {
         memset(&d, 0, sizeof d);
         d.flags = F_USE_ALPHA;
         if (p != NULL) {
+            STAT(pipes);
             SDL_BindGPUGraphicsPipeline(rp, p);
             bind_textures(rp, NULL, point, NULL);
+            STAT(pushes);
             SDL_PushGPUFragmentUniformData(cmd, 0, &d, sizeof d);
+            STAT(draws);
             SDL_DrawGPUPrimitives(rp, 6, 1, 0, 0);
         }
     }
     draw_list(cmd, rp, RD_OPAQUE, P_OPAQUE, 0, NULL, -1);
     draw_list(cmd, rp, RD_PUNCH, P_PUNCH, 0, NULL, -1);
+    if (stats_on) {
+        gs.opaque = lap(&st);
+    }
     /* the translucent list: sorted, blended as drawn, and peeled */
     for (i = 0; i < nsteps; i++) {
         if (!steps[i].peel) {
@@ -2940,18 +3225,27 @@ SDL_GPUTexture* rd_gpu_end_frame(SDL_GPUCommandBuffer* cmd) {
                 rp = begin(cmd, frame_tex[0], 0, 0.0f, 0);
             }
             draw_batches(cmd, rp, sorted + steps[i].from, steps[i].to - steps[i].from, RD_TRANS, P_SORTED, 0, NULL, -1);
-            continue;
+        } else {
+            if (rp != NULL) {
+                SDL_EndGPURenderPass(rp);
+                rp = NULL;
+            }
+            peel(cmd, &steps[i], layers);
         }
-        if (rp != NULL) {
-            SDL_EndGPURenderPass(rp);
-            rp = NULL;
+        if (stats_on) {
+            *(steps[i].peel ? &gs.peel : &gs.sorted) += lap(&st);
         }
-        peel(cmd, &steps[i], layers);
     }
     if (rp != NULL) {
         SDL_EndGPURenderPass(rp);
     }
-    return finish(cmd);
+    out = finish(cmd);
+    if (stats_on) {
+        gs.finish = lap(&st);
+        gs.end = st - st0;
+        stats_due = 1;
+    }
+    return out;
 }
 
 /* t's w by h pixels, RGBA, mapped from the transfer buffer: waits for the GPU. NULL when it fails */

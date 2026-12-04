@@ -838,6 +838,7 @@ static SDL_Texture* gpu_frame(void) {
     rd_gpu_aspect(view_aspect);
     rd_gpu_filter(view_tex_filter, view_filter_target, view_filter_scale);
     rd_gpu_aniso(view_aniso);
+    rd_gpu_stats_frame(presented + 1);     /* counted once it is shown */
     t = rd_gpu_end_frame(cmd);
     rd_gpu_submit(cmd);
     rd_gpu_frame_size(&w, &h);
