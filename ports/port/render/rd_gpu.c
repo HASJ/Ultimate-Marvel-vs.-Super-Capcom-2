@@ -2113,17 +2113,24 @@ static int peel_layers(void) {
     return layers_env ? layers_env : rd_q.nosort ? 4 : 12;
 }
 
-/* records gathered for a peel: their box, and the most of them over a bin (the layers it likely needs) */
+/* records gathered for a peel: their box, their boxes' summed area (game pixels), and the most of them over a bin
+   (the layers it likely needs) */
 typedef struct {
     float x0, y0, x1, y1;
+    double work;
     int most;
     int n[BINS_X * BINS_Y];
 } GATHER;
 static GATHER run_g, unit_g;
 
 static void gather_clear(GATHER* g) {
-    g->x0 = view_x0 + view_w, g->y0 = RD_HEIGHT, g->x1 = view_x0, g->y1 = 0, g->most = 0;
+    g->x0 = view_x0 + view_w, g->y0 = RD_HEIGHT, g->x1 = view_x0, g->y1 = 0, g->most = 0, g->work = 0;
     memset(g->n, 0, sizeof g->n);
+}
+
+/* a record's box area, in the view's */
+static double box_part(const TREC* r) {
+    return r->x1 > r->x0 && r->y1 > r->y0 ? ((double)r->x1 - r->x0) * ((double)r->y1 - r->y0) / (view_w * RD_HEIGHT) : 0;
 }
 
 static void gather(GATHER* g, int u) {
@@ -2132,6 +2139,7 @@ static void gather(GATHER* g, int u) {
     for (k = from; k < to; k++) {
         const TREC* r = &trec[u < m ? u : grp.v[k]];
         g->x0 = fminf(g->x0, r->x0), g->y0 = fminf(g->y0, r->y0), g->x1 = fmaxf(g->x1, r->x1), g->y1 = fmaxf(g->y1, r->y1);
+        g->work += box_part(r);
         bins_of(r, &bx0, &by0, &bx1, &by1);
         for (y = by0; y <= by1; y++) {
             for (x = bx0; x <= bx1; x++) {
@@ -2142,11 +2150,12 @@ static void gather(GATHER* g, int u) {
     }
 }
 
-/* about what peeling them costs, a layer of the screen's pixels a unit; each peel's own passes about two */
+/* about what peeling them costs, in screens of fragments: a layer draws them three times and fills the box twice, the
+   count draws them once and clears the box twice, and the passes' fixed work is about 2e6 fragments */
 static double gather_cost(const GATHER* g) {
-    double area = g->x1 > g->x0 && g->y1 > g->y0 ? ((double)g->x1 - g->x0) * ((double)g->y1 - g->y0) : 0;
-    int layers = peel_layers();
-    return area / (view_w * RD_HEIGHT) * (g->most < layers ? g->most : layers) + 2;
+    double area = g->x1 > g->x0 && g->y1 > g->y0 ? ((double)g->x1 - g->x0) * ((double)g->y1 - g->y0) / (view_w * RD_HEIGHT) : 0;
+    int layers = peel_layers(), l = g->most < layers ? g->most : layers;
+    return l * (3 * g->work + 2 * area) + (g->work + 2 * area) + 2e6 / ((double)frame_w * frame_h);
 }
 
 /* the translucent list's vertices from n, in order: steps of sorted batches and of groups to peel (batches[RD_TRANS]);
@@ -2189,23 +2198,28 @@ static int sort_trans(int n) {
         cost = gather_cost(&run_g);
         for (end = j = i + 1; j < seq.n; j++) {
             GATHER* g = &unit_g;
-            double merged;
+            double apart, merged;
             if (seq.v[j] < m) {
                 continue;
             }
-            /* the run and the units up to this group, against the two apart */
+            /* the run, the records up to this group and the group peeled as one, against the two peeled apart with
+               the records drawn sorted between them */
             gather_clear(g);
             gather(g, seq.v[j]);
-            merged = gather_cost(g);
+            apart = cost + gather_cost(g);
+            for (k = end; k < j; k++) {
+                apart += box_part(&trec[seq.v[k]]);
+            }
             memcpy(g, &run_g, sizeof *g);
             for (k = end; k <= j; k++) {
                 gather(g, seq.v[k]);
             }
-            if (gather_cost(g) > cost + merged) {
+            merged = gather_cost(g);
+            if (merged > apart) {
                 break;
             }
             memcpy(&run_g, g, sizeof *g);
-            cost = gather_cost(g), end = j + 1;
+            cost = merged, end = j + 1;
         }
         first = nbatches[RD_TRANS];
         for (; i < end; i++) {
