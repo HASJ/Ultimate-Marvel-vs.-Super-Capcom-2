@@ -109,7 +109,8 @@ int host_is_headless(void) {
     return test_run;
 }
 
-/* MVC2_PRESS=[n][+dur]:[p1:|p2:]key,...: player holds key for dur frames (default 5); coin/switch/test at n */
+/* MVC2_PRESS=[n][+dur]:[p1:|p2:]key,...: player holds key for dur frames (default 5); coin/switch/select at n;
+   soft/gpu at n are renderer_press's */
 static void pressed(uint32_t out_bits[2]) {
     static const struct {
         const char* name;
@@ -1063,6 +1064,33 @@ static void show(SDL_Texture* t) {
 static Uint64 fl_draw;     /* MVC2_FRAMELOG */
 static uint32_t fl_hash;
 
+/* MVC2_PRESS's n:soft and n:gpu: a test run changes its renderer once frame n is shown, as the settings menu does
+   between two frames (here and not in pressed(), which a measuring run never reaches) */
+static void renderer_press(void) {
+    static int any = -1;    /* MVC2_PRESS has such a press: looked for once */
+    const char* p;
+    if (any == 0) {
+        return;
+    }
+    p = getenv("MVC2_PRESS");
+    if (any < 0) {
+        any = p != NULL && (strstr(p, ":soft") != NULL || strstr(p, ":gpu") != NULL);
+    }
+    while (any && p != NULL && *p != 0) {
+        unsigned at;
+        char key[8];
+        if (sscanf(p, "%u:%7[^,]", &at, key) == 2 && at == presented) {
+            if (strcmp(key, "soft") == 0) {
+                renderer_set(RENDERER_SOFT);
+            } else if (strcmp(key, "gpu") == 0) {
+                renderer_set(RENDERER_GPU);
+            }
+        }
+        p = strchr(p, ',');
+        p = p != NULL ? p + 1 : NULL;
+    }
+}
+
 void host_present(void) {
     SDL_Texture* t = screen;
     Uint64 start;
@@ -1107,6 +1135,9 @@ void host_present(void) {
     }
     show(t);
     present_ticks += SDL_GetPerformanceCounter() - start;
+    if (test_run) {
+        renderer_press();
+    }
 }
 
 #ifdef MVC2_SDL3
