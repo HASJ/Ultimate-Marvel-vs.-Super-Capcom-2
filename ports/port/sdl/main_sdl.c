@@ -1269,6 +1269,17 @@ void host_present(void) {
     if (times_on) {
         times_update();
     }
+    if (test_run) {
+        /* MVC2_LATE=<ms>: a test run waits that long in every frame before it is shown, so that its frames come late */
+        static int late_ms = -1;
+        if (late_ms < 0) {
+            late_ms = getenv("MVC2_LATE") != NULL ? atoi(getenv("MVC2_LATE")) : 0;
+            late_ms = late_ms < 0 ? 0 : late_ms;
+        }
+        if (late_ms > 0) {
+            SDL_Delay((Uint32)late_ms);
+        }
+    }
     show(t);
     present_ticks += SDL_GetPerformanceCounter() - start;
     if (test_run) {

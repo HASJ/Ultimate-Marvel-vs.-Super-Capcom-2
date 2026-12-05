@@ -175,6 +175,7 @@ host that can't have that address (a multiple of 64 KB, clear of 0x0C000000 to 0
   its window hidden (`MVC2_SHOW_TEST_WINDOW` set to anything but `front` shows it minimized, without taking focus;
   `front` shows it on screen, in front, and lets it take focus; the window made anew after OpenGL is shown the same
   way);
+- `MVC2_LATE=ms` (a test run) waits that long in every frame before it is shown, so that the frames come late;
 - `MVC2_PRESS=n:key,...` has player 1 press start, up, down, left, right or b1 to b6 at frame n, and
   `n:coin` and `n:switch` put a coin in or switch versions; `n:soft` and `n:gpu` change the renderer once
   frame n is shown, as the settings menu does;
