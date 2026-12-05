@@ -185,7 +185,14 @@ host that can't have that address (a multiple of 64 KB, clear of 0x0C000000 to 0
   tangle (two a pair of records). The last four are `MVC2_GPUCUT=1`'s rule, before any cut: `rule_frags` the millions
   of fragments its model gives the tangled groups' peels, `rule_pairs` their crossing pairs, `rule_edges` their orders
   within, `rule_chosen` the groups it chose, counted at each of its two steps (one with no crossing pair passes the
-  first at no cost). After a cut, `two_way` and `ties` count only the pairs looked at again;
+  first at no cost). After a cut, `two_way` and `ties` count only the pairs looked at again. The last fourteen
+  count the GPU memory made and freed since the line before: `mk_game` and `fr_game` the game's textures (a freed
+  spare included), `spare_take` those taken from the spares instead of made, `mk_out` and `fr_out` the filter's
+  outputs (its output pages included: 2, 4 or 16 textures of 2048 by 2048, made when the filter is first needed),
+  `mk_canvas` and `fr_canvas` its canvases (its canvas page included), `mk_scratch` and `fr_scratch` its scratch
+  targets, `mk_buf` and `fr_buf` buffers and transfer buffers, `mk_kb` the kilobytes of all made, then `out_own` the
+  filter outputs given a texture of their own because no page had room and `canvas_own` the canvases given one
+  because the canvas page was full (both 0 in a normal run);
 - `MVC2_FRAMELOG=file` writes a line a frame: its number, the game's and the draw's milliseconds, the disc reads, the
   texture conversions, whether the picture is the frame before's and its hash, the wall clock in ms, the GL uploads,
   and last `present_ms` and `present_cpu_ms`, the wall time and this thread's CPU time inside `SDL_RenderPresent`

@@ -47,6 +47,8 @@ typedef struct {
     float tex_off_x;
     float tex_off_y;
     float tex_uv_scale;
+    int32_t tex_x, tex_y;   /* the texture's texels start here in it (a filter output's place in its page) */
+    int32_t draw_pad[2];
 } DRAW;
 
 typedef struct {
@@ -83,8 +85,8 @@ typedef struct {
 } BATCH;
 
 typedef struct {
-    SDL_GPUTexture* tex;
-    int w, h, eff_scale;
+    SDL_GPUTexture* tex;    /* the upscaled texture's page (or own texture), the texture at x, y in it */
+    int w, h, eff_scale, x, y;
 } STATE_UP;
 
 typedef struct {
@@ -190,6 +192,7 @@ static uint32_t stats_dump[64];
 static int nstats_dump;
 static GSTATS gs;
 #define STAT(f) (stats_on ? (void)gs.f++ : (void)0)
+RD_GPU_MEM rd_gpu_mem;
 
 /* the ticks since *t, and *t now */
 static Uint64 lap(Uint64* t) {
@@ -281,9 +284,11 @@ static void upload_pending(SDL_GPUCopyPass* copy, const uint32_t* pal) {
         SDL_GPUTransferBufferCreateInfo ti = { SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, 0, 0 };
         if (stage != NULL) {
             SDL_ReleaseGPUTransferBuffer(dev, stage);
+            RDM_FREED(RDM_BUF);
         }
         ti.size = stage_used + stage_used / 2;
         stage = SDL_CreateGPUTransferBuffer(dev, &ti);
+        RDM_MADE(RDM_BUF, ti.size);
         stage_cap = stage != NULL ? ti.size : 0;
     }
     p = stage != NULL ? SDL_MapGPUTransferBuffer(dev, stage, true) : NULL;
@@ -420,6 +425,7 @@ static void keep_spare(const GTEX* e) {
         GTEX* p = realloc(spare, (size_t)n * sizeof *p);
         if (p == NULL) {
             SDL_ReleaseGPUTexture(dev, e->g);
+            RDM_FREED(RDM_GAME);
             return;
         }
         spare = p, maxspare = n;
@@ -430,6 +436,7 @@ static void keep_spare(const GTEX* e) {
         /* the oldest first */
         spare_bytes -= gtex_bytes(&spare[0]);
         SDL_ReleaseGPUTexture(dev, spare[0].g);
+        RDM_FREED(RDM_GAME);
         memmove(&spare[0], &spare[1], (size_t)--nspare * sizeof *spare);
     }
 }
@@ -442,6 +449,7 @@ static SDL_GPUTexture* take_spare(int w, int h, int levels, int pal) {
             spare_bytes -= gtex_bytes(&spare[i]);
             memmove(&spare[i], &spare[i + 1], (size_t)(nspare - i - 1) * sizeof *spare);
             nspare--;
+            rd_gpu_mem.spare++;
             return g;
         }
     }
@@ -484,6 +492,7 @@ static SDL_GPUTexture* texture(const RD_TEXTURE* t) {
         if (e->g == NULL) {
             e->g = make_texture(pal ? SDL_GPU_TEXTUREFORMAT_R8_UNORM : SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, t->width,
                                 t->height, t->levels + 1, SDL_GPU_TEXTUREUSAGE_SAMPLER);
+            RDM_MADE(RDM_GAME, (uint64_t)t->width * t->height * (pal ? 1u : 4u) * (t->levels > 0 ? 4u : 3u) / 3u);
         }
         e->w = t->width, e->h = t->height, e->levels = t->levels, e->pal = pal;
     }
@@ -866,7 +875,9 @@ bool rd_gpu_init(SDL_GPUDevice* device) {
                              " texloop_ms vbuf_ms upload_ms fprep_ms b_pre_ms b_corner_ms b_clust_ms b_opaque_ms"
                              " b_punch_ms b_trans_ms b_post_ms fclus_ms fup_ms states up_tex up_kb pal_up fup_calls"
                              " clusters cl_new cross cuts pieces peel_cost cut_pairs tangle_pairs"
-                             " rule_frags rule_pairs rule_edges rule_chosen\n");
+                             " rule_frags rule_pairs rule_edges rule_chosen"
+                             " mk_game fr_game spare_take mk_out fr_out mk_canvas fr_canvas mk_scratch fr_scratch"
+                             " mk_buf fr_buf mk_kb out_own canvas_own\n");
         }
     }
     if (SDL_GetGPUShaderFormats(dev) & SDL_GPU_SHADERFORMAT_DXBC) {
@@ -1001,7 +1012,8 @@ static void stats_line(void) {
                      " %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d"
                      " %d %d %d %.3f %d %d %d %d %d %d %d %d %d %d %d %d %d"
                      " %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %d %d %d %d %d"
-                     " %d %d %d %d %d %.4f %d %d %.1f %d %d %d\n",
+                     " %d %d %d %d %d %.4f %d %d %.1f %d %d %d"
+                     " %d %d %d %d %d %d %d %d %d %d %d %u %d %d\n",
             stats_frame, frame_w, frame_h, gs.build * ms, gs.sort * ms, gs.tex * ms, gs.filter * ms, gs.opaque * ms,
             gs.sorted * ms, gs.peel * ms, gs.finish * ms, gs.end * ms, gs.wait * ms, gs.submit * ms, gs.gpu * ms,
             gs.tri_o, gs.tri_p, gs.tri_t, gs.verts, gs.bat_o, gs.bat_p, gs.bat_sorted, gs.bat_peel,
@@ -1012,7 +1024,12 @@ static void stats_line(void) {
             gs.b_clust * ms, gs.b_list[RD_OPAQUE] * ms, gs.b_list[RD_PUNCH] * ms, gs.b_list[RD_TRANS] * ms,
             gs.b_post * ms, gs.fclus * ms, gs.fup * ms, gs.states, gs.up_tex, gs.up_kb, gs.pal_up, gs.fup_calls,
             gs.clusters, gs.cl_new, gs.cross, gs.cuts, gs.pieces, gs.peel_cost, gs.cut_pairs, gs.tangle_pairs,
-            gs.rule_frags, gs.rule_pairs, gs.rule_edges, gs.rule_chosen);
+            gs.rule_frags, gs.rule_pairs, gs.rule_edges, gs.rule_chosen, rd_gpu_mem.made[RDM_GAME],
+            rd_gpu_mem.freed[RDM_GAME], rd_gpu_mem.spare, rd_gpu_mem.made[RDM_OUT], rd_gpu_mem.freed[RDM_OUT],
+            rd_gpu_mem.made[RDM_CANVAS], rd_gpu_mem.freed[RDM_CANVAS], rd_gpu_mem.made[RDM_SCRATCH],
+            rd_gpu_mem.freed[RDM_SCRATCH], rd_gpu_mem.made[RDM_BUF], rd_gpu_mem.freed[RDM_BUF], rd_gpu_mem.made_kb,
+            rd_gpu_mem.own_out, rd_gpu_mem.own_canvas);
+    memset(&rd_gpu_mem, 0, sizeof rd_gpu_mem);
     if (++stats_lines % 256 == 0) {
         fflush(stats_f);
     }
@@ -3118,9 +3135,11 @@ static int build(float* zscale) {
         if (vbuf != NULL) {
             SDL_ReleaseGPUBuffer(dev, vbuf);
             SDL_ReleaseGPUTransferBuffer(dev, vtrans);
+            RDM_FREED(RDM_BUF), RDM_FREED(RDM_BUF);
         }
         vbuf = SDL_CreateGPUBuffer(dev, &bi);
         vtrans = SDL_CreateGPUTransferBuffer(dev, &ti);
+        RDM_MADE(RDM_BUF, bi.size), RDM_MADE(RDM_BUF, ti.size);
         vcap = (uint32_t)n;
     }
     verts = SDL_MapGPUTransferBuffer(dev, vtrans, true);
@@ -3495,6 +3514,7 @@ static void draw_batches(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* rp, const
             d.flags = (d.flags & ~(F_PAL | (15u * F_UV))) | (3u * F_UV);
             d.width = cl->tex_w;
             d.height = cl->tex_h;
+            d.tex_x = cl->tex_x, d.tex_y = cl->tex_y;
             d.levels = 0;
             d.tex_filter = cur_filter == RD_FILTER_BILINEAR ? 1
                          : cur_filter == RD_FILTER_CUBIC    ? 2 : 3;
@@ -3517,6 +3537,7 @@ static void draw_batches(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* rp, const
                 }
                 d.width = state_up[b->state].w;
                 d.height = state_up[b->state].h;
+                d.tex_x = state_up[b->state].x, d.tex_y = state_up[b->state].y;
                 d.levels = 0;
                 d.tex_filter = 3;
                 if (cur_filter == RD_FILTER_NNEDI3) {
@@ -3633,11 +3654,13 @@ static int count_room(int nb, int layers) {
         if (draws_buf != NULL) {
             SDL_ReleaseGPUBuffer(dev, draws_buf);
             SDL_ReleaseGPUTransferBuffer(dev, draws_trans);
+            RDM_FREED(RDM_BUF), RDM_FREED(RDM_BUF);
         }
         draws_cap = d * 2;
         bi.size = draws_cap * 8, ti.size = 8 + draws_cap * 8;
         draws_buf = SDL_CreateGPUBuffer(dev, &bi);
         draws_trans = SDL_CreateGPUTransferBuffer(dev, &ti);
+        RDM_MADE(RDM_BUF, bi.size), RDM_MADE(RDM_BUF, ti.size);
         if (draws_buf == NULL || draws_trans == NULL) {
             draws_cap = 0;
             return 0;
@@ -3647,10 +3670,12 @@ static int count_room(int nb, int layers) {
         SDL_GPUBufferCreateInfo bi = { SDL_GPU_BUFFERUSAGE_INDIRECT | SDL_GPU_BUFFERUSAGE_COMPUTE_STORAGE_WRITE, 0, 0 };
         if (args_buf != NULL) {
             SDL_ReleaseGPUBuffer(dev, args_buf);
+            RDM_FREED(RDM_BUF);
         }
         args_cap = a * 2;
         bi.size = args_cap * 16;
         args_buf = SDL_CreateGPUBuffer(dev, &bi);
+        RDM_MADE(RDM_BUF, bi.size);
         if (args_buf == NULL) {
             args_cap = 0;
             return 0;
@@ -4133,7 +4158,8 @@ SDL_GPUTexture* rd_gpu_end_frame(SDL_GPUCommandBuffer* cmd) {
                         state_up[b->state].tex = rd_gpu_filter_upscale_tex(
                             cmd, state_tex[b->state], pal_tex, st->tex, st->palette,
                             cur_filter, cur_fscale,
-                            &state_up[b->state].w, &state_up[b->state].h, &state_up[b->state].eff_scale);
+                            &state_up[b->state].w, &state_up[b->state].h, &state_up[b->state].eff_scale,
+                            &state_up[b->state].x, &state_up[b->state].y);
                     }
                 }
             }
@@ -4208,11 +4234,13 @@ static const uint8_t* download(SDL_GPUTexture* t, int w, int h) {
     uint32_t size = (uint32_t)(w * h * 4);
     if (tb != NULL && tb_size < size) {
         SDL_ReleaseGPUTransferBuffer(dev, tb);
+        RDM_FREED(RDM_BUF);
         tb = NULL;
     }
     if (tb == NULL) {
         SDL_GPUTransferBufferCreateInfo ti = { SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD, size, 0 };
         tb = SDL_CreateGPUTransferBuffer(dev, &ti);
+        RDM_MADE(RDM_BUF, size);
         tb_size = tb != NULL ? size : 0;
     }
     cmd = tb != NULL ? SDL_AcquireGPUCommandBuffer(dev) : NULL;

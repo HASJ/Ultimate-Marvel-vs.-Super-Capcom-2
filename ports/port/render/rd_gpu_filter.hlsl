@@ -29,8 +29,9 @@ cbuffer FilterParams : register(b0, space3) {
     int out_w, out_h;
     int param0;     /* pad: pal base | xbr: scale | nnedi3: axis (0=Y, 1=X) | artcnn: layer (1..5) */
     int param1;     /* pad: is_pal   | nnedi3: do_alpha                    | artcnn: relu */
-    float fparam0;
-    float fparam1;
+    int dst_x, dst_y;   /* the pass's rectangle starts here in its target (an output's place in its page) */
+    int src_x, src_y;   /* decode_src's texels start here in tex0 (a canvas's place in the canvas page) */
+    int2 fpad;
 };
 
 static const float3 kLuma709 = float3(0.2126, 0.7152, 0.0722);
@@ -41,6 +42,11 @@ float4 vs_filter(uint id : SV_VertexID) : SV_Position {
     return float4(p.x * 2.0 - 1.0, 1.0 - p.y * 2.0, 0.0, 1.0);
 }
 
+/* the pixel drawn, in the pass's rectangle */
+float2 at(float4 pos) {
+    return pos.xy - float2(dst_x, dst_y);
+}
+
 float4 load_clamped(Texture2D<float4> t, int2 p, int w, int h) {
     int2 cp = clamp(p, int2(0, 0), int2(w - 1, h - 1));
     return t.Load(int3(cp, 0));
@@ -49,6 +55,7 @@ float4 load_clamped(Texture2D<float4> t, int2 p, int w, int h) {
 float4 decode_src(int2 p, int pal_base, int is_pal) {
     int2 cp = clamp(p, int2(0, 0), int2(in_w - 1, in_h - 1));
     float4 c;
+    cp += int2(src_x, src_y);
     if (is_pal != 0) {
         int idx = (int)(tex0.Load(int3(cp, 0)).r * 255.0 + 0.5);
         c = tex1.Load(int3((pal_base + idx) & 1023, 0, 0));
@@ -60,7 +67,7 @@ float4 decode_src(int2 p, int pal_base, int is_pal) {
 
 /* ---------- 1. Palette decode & alpha edge RGB padding ---------- */
 float4 ps_alpha_pad(float4 pos : SV_Position) : SV_Target0 {
-    int2 p = int2(pos.xy);
+    int2 p = int2(at(pos));
     float4 c = decode_src(p, param0, param1);
     if (c.a > 1.0 / 510.0) {
         return c;
@@ -140,7 +147,7 @@ float4 xbr_weighted_dist(float4 a0, float4 a1, float4 a2, float4 a3,
 
 float4 ps_xbr_lv2(float4 pos : SV_Position) : SV_Target0 {
     float scale_f = (float)max(param0, 1);
-    float2 src_f = pos.xy / scale_f;
+    float2 src_f = at(pos) / scale_f;
     int2 p = (int2)floor(src_f);
     float2 fp = frac(src_f);
     float aa_factor = 2.0 / scale_f;
@@ -289,7 +296,7 @@ float nnedi3_eval(float4 samples[8]) {
 }
 
 float4 ps_nnedi3(float4 pos : SV_Position) : SV_Target0 {
-    int2 pix = int2(pos.xy);
+    int2 pix = int2(at(pos));
     int axis = param0;
     int do_alpha = param1;
     if ((axis == 0 ? (pix.y & 1) : (pix.x & 1)) == 0) {
@@ -335,7 +342,7 @@ float4 ps_nnedi3(float4 pos : SV_Position) : SV_Target0 {
 
 /* ---------- 4. ArtCNN C4F16 (layers 0..6 + Depth-To-Space) ---------- */
 float4 ps_artcnn_l0(float4 pos : SV_Position) : SV_Target0 {
-    int2 pix = int2(pos.xy);
+    int2 pix = int2(at(pos));
     int2 cell = pix >> 1;
     int og = ((pix.y & 1) << 1) | (pix.x & 1);
     float4 res = tex1.Load(int3(0, og, 0));
@@ -351,7 +358,7 @@ float4 ps_artcnn_l0(float4 pos : SV_Position) : SV_Target0 {
 }
 
 float4 ps_artcnn_conv(float4 pos : SV_Position) : SV_Target0 {
-    int2 pix = int2(pos.xy);
+    int2 pix = int2(at(pos));
     int2 cell = pix >> 1;
     int og = ((pix.y & 1) << 1) | (pix.x & 1);
     int row = param0 * 4 + og;
@@ -375,7 +382,7 @@ float4 ps_artcnn_conv(float4 pos : SV_Position) : SV_Target0 {
 }
 
 float4 ps_artcnn_l6(float4 pos : SV_Position) : SV_Target0 {
-    int2 cell = int2(pos.xy);
+    int2 cell = int2(at(pos));
     const int row = 24;
     float4 res = tex2.Load(int3(0, row, 0));
 
@@ -408,12 +415,12 @@ float4 catmull_weights(float f) {
 }
 
 float4 ps_artcnn_d2s(float4 pos : SV_Position) : SV_Target0 {
-    int2 pix = int2(pos.xy);
+    int2 pix = int2(at(pos));
     int idx = ((pix.y & 1) << 1) | (pix.x & 1);
     float4 sub = tex1.Load(int3(pix >> 1, 0));
     float y_pred = saturate(idx == 0 ? sub.x : idx == 1 ? sub.y : idx == 2 ? sub.z : sub.w);
 
-    float2 sc = pos.xy * 0.5 - 0.5;
+    float2 sc = at(pos) * 0.5 - 0.5;
     int2 base = (int2)floor(sc);
     float2 f = frac(sc);
     float4 wx = catmull_weights(f.x);

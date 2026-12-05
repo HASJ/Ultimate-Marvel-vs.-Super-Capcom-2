@@ -81,6 +81,8 @@ cbuffer Draw : register(b0, space3) {
     float tex_off_x;    /* NNEDI3 texel-center offset correction */
     float tex_off_y;
     float tex_uv_scale;
+    int tex_x, tex_y;   /* the texture's texels start here in tex (a filter output's place in its page) */
+    int2 draw_pad;
 };
 
 cbuffer Frame : register(b1, space3) {
@@ -125,10 +127,10 @@ int wrap(int x, int n, bool clamp, bool flip) {
 int4 texel(int x, int y, int k) {
     float4 t;
     if (flags & F_PAL) {
-        int i = (int)(tex.Load(int3(x, y, k)).r * 255.0 + 0.5);
+        int i = (int)(tex.Load(int3(x + tex_x, y + tex_y, k)).r * 255.0 + 0.5);
         t = pal.Load(int3((palette + i) & 1023, 0, 0));
     } else {
-        t = tex.Load(int3(x, y, k));
+        t = tex.Load(int3(x + tex_x, y + tex_y, k));
     }
     return int4(t.a * 255.0 + 0.5, t.r * 255.0 + 0.5, t.g * 255.0 + 0.5, t.b * 255.0 + 0.5);
 }

@@ -11,6 +11,7 @@
 
 #include <SDL3/SDL.h>
 
+#include "naomi_host.h"
 #include "rd_gpu.h"
 #include "rd_gpu_filter.h"
 #include "rd_gpu_filter_shaders.h"
@@ -31,8 +32,9 @@ typedef struct {
     int32_t out_w, out_h;
     int32_t param0;
     int32_t param1;
-    float fparam0;
-    float fparam1;
+    int32_t dst_x, dst_y;   /* the pass's rectangle's place in its target */
+    int32_t src_x, src_y;   /* decode_src's texels' place in tex0 */
+    int32_t fpad[2];
 } FILTERU;
 
 typedef struct {
@@ -45,14 +47,17 @@ typedef struct {
     uint8_t eff_scale;
     uint16_t src_w, src_h;
     uint16_t out_w, out_h;
-    SDL_GPUTexture* tex;
+    SDL_GPUTexture* tex;        /* its page, or (page -1) a texture of its own */
+    int16_t page;
+    uint16_t x, y;              /* its place in the page */
     uint32_t used_frame;
-    uint32_t bytes;
+    uint32_t bytes;             /* its own texture's */
 } FTEX;
 
 typedef struct {
     SDL_GPUTexture* tex;
     uint32_t free_frame;
+    int kind;                   /* RDM_*, for MVC2_GPUSTATS */
 } DEFER_TEX;
 
 typedef struct {
@@ -71,7 +76,8 @@ typedef struct {
     int eff_scale;
     uint64_t hash;
     int tile_start, tile_count;
-    SDL_GPUTexture* src_tex;    /* temporary 1x canvas uploaded this frame (deferred release) */
+    SDL_GPUTexture* src_tex;    /* the 1x canvas uploaded this frame: the canvas page, or a canvas of its own */
+    int sx, sy;                 /* its place in src_tex */
     uint32_t stage_off;
     uint8_t is_cached;
 } PENDING_CLUSTER;
@@ -85,11 +91,13 @@ static SDL_GPUShader *ps_pad, *ps_xbr, *ps_nnedi3, *ps_ac_l0, *ps_ac_conv, *ps_a
 static SDL_GPUGraphicsPipeline *pipe_pad, *pipe_xbr, *pipe_nnedi3, *pipe_ac_l0, *pipe_ac_conv, *pipe_ac_l6, *pipe_ac_d2s;
 static SDL_GPUTexture *w_artcnn_tex, *w_nnedi3_tex;
 
-/* Reusable scratch render targets (grown on demand) */
+/* the scratch render targets, made once at the largest size their mode can need (size_scratch), so that none is
+   made while the game plays */
 static SDL_GPUTexture *pad_tex, *mid_rgba[2], *ac_conv2d, *ac_ping, *ac_pong, *ac_conv2d_6;
 static int pad_w, pad_h, mid_w[2], mid_h[2], ac_w[3], ac_h[3], ac6_w, ac6_h;
 
-/* LRU upscaled texture cache & deferred destruction */
+/* the cache of upscaled outputs (least recently used put out first, its rectangles in the pages), and the textures
+   whose release waits for the frames in flight */
 static FTEX fcache[FTEX_CAP];
 static int nfcache;
 static uint32_t fcache_bytes;
@@ -98,6 +106,28 @@ static int nruns;           /* clusters and textures filtered this frame, not fo
 
 static DEFER_TEX* defer_q;
 static int ndefer, maxdefer;
+
+/* the filter's outputs, in pages: PAGE_DIM by PAGE_DIM RGBA8 textures made before they are first needed and kept
+   until rd_gpu_filter_quit, never cycled, so that no GPU memory is made or freed while the game plays. An output is
+   a rectangle of PAGE_CELL-texel cells in one, found first fit in its page's bitmap (a row of cells a bit each); its
+   pass draws into that rectangle, and the main shader reads it at its place (Draw's tex_x, tex_y). A rectangle let go
+   while a frame in flight may still draw from it is held for DEFER_FRAMES frames before its cells are free again */
+#define PAGE_DIM MAX_FILTER_DIM
+#define PAGE_CELL 32
+#define PAGE_CELLS (PAGE_DIM / PAGE_CELL)       /* 64: a row of cells in a uint64_t */
+#define PAGE_BYTES ((uint32_t)PAGE_DIM * PAGE_DIM * 4u)
+#define MAX_PAGES (FTEX_MAX_BYTES / PAGE_BYTES)
+static SDL_GPUTexture* pages[MAX_PAGES];
+static uint64_t page_rows[MAX_PAGES][PAGE_CELLS];
+static int npages;
+
+typedef struct {
+    int page, cx, cy, cw, ch;
+    uint32_t free_frame;
+} HELD;
+static HELD* held;
+static int nheld, maxheld;
+static void free_held(void);
 
 /* Frame-scoped cluster builder state */
 static RD_CLUSTER clusters[MAX_CLUSTERS];
@@ -112,15 +142,21 @@ static int tri_map_cap[RD_LISTS];
 static SDL_GPUTransferBuffer* cl_stage;
 static uint32_t cl_stage_cap;
 
-/* the frame's new canvases, the nth in canvas[n]: kept from frame to frame and cycled as they are uploaded, each
-   made a multiple of CANVAS_STEP texels on a side and grown as needed, as the pad pass reads only in_w by in_h */
+/* the frame's new canvases, in the canvas page: CANVAS_DIM by CANVAS_DIM, made the first time a canvas is needed and
+   kept until rd_gpu_filter_quit, the canvases packed in shelves from its corner each frame; as all of what is used is
+   rewritten each frame, it is cycled at the frame's first upload to it, and SDL keeps no more than a few copies. One
+   that does not fit goes to canvas[n], the nth such canvas of the frame (rd_gpu_mem.own_canvas): kept from frame to
+   frame and cycled as they are uploaded, each made a multiple of CANVAS_STEP texels on a side and grown as needed, as
+   the pad pass reads only in_w by in_h */
+#define CANVAS_DIM 2048
 #define CANVAS_STEP 64
+static SDL_GPUTexture* canvas_page;
 static SDL_GPUTexture* canvas[MAX_CLUSTERS];
 static int canvas_w[MAX_CLUSTERS], canvas_h[MAX_CLUSTERS];
 static uint32_t* scratch;   /* a canvas's texels as they are made */
 static size_t scratch_n;
 
-static void defer_release(SDL_GPUTexture** tex) {
+static void defer_release(SDL_GPUTexture** tex, int kind) {
     if (tex == NULL || *tex == NULL) {
         return;
     }
@@ -129,6 +165,7 @@ static void defer_release(SDL_GPUTexture** tex) {
         DEFER_TEX* p = realloc(defer_q, (size_t)n * sizeof *p);
         if (p == NULL) {
             SDL_ReleaseGPUTexture(fdev, *tex);
+            RDM_FREED(kind);
             *tex = NULL;
             return;
         }
@@ -137,6 +174,7 @@ static void defer_release(SDL_GPUTexture** tex) {
     }
     defer_q[ndefer].tex = *tex;
     defer_q[ndefer].free_frame = cur_frame_no;
+    defer_q[ndefer].kind = kind;
     ndefer++;
     *tex = NULL;
 }
@@ -146,6 +184,7 @@ static void flush_deferred(bool force_all) {
     for (i = 0; i < ndefer; i++) {
         if (force_all || (uint32_t)(cur_frame_no - defer_q[i].free_frame) >= DEFER_FRAMES) {
             SDL_ReleaseGPUTexture(fdev, defer_q[i].tex);
+            RDM_FREED(defer_q[i].kind);
         } else {
             defer_q[keep++] = defer_q[i];
         }
@@ -153,8 +192,9 @@ static void flush_deferred(bool force_all) {
     ndefer = keep;
 }
 
-static SDL_GPUTexture* make_tex(SDL_GPUTextureFormat fmt, int w, int h, SDL_GPUTextureUsageFlags usage) {
+static SDL_GPUTexture* make_tex(SDL_GPUTextureFormat fmt, int w, int h, SDL_GPUTextureUsageFlags usage, int kind) {
     SDL_GPUTextureCreateInfo ci;
+    uint32_t bpp = fmt == SDL_GPU_TEXTUREFORMAT_R32G32B32A32_FLOAT ? 16u : fmt == SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT ? 8u : 4u;
     memset(&ci, 0, sizeof ci);
     ci.type = SDL_GPU_TEXTURETYPE_2D;
     ci.format = fmt;
@@ -164,6 +204,7 @@ static SDL_GPUTexture* make_tex(SDL_GPUTextureFormat fmt, int w, int h, SDL_GPUT
     ci.layer_count_or_depth = 1;
     ci.num_levels = 1;
     ci.sample_count = SDL_GPU_SAMPLECOUNT_1;
+    RDM_MADE(kind, (uint64_t)w * (uint64_t)h * bpp);
     return SDL_CreateGPUTexture(fdev, &ci);
 }
 
@@ -214,8 +255,8 @@ static bool upload_weights(void) {
     SDL_GPUTextureRegion dst;
     SDL_GPUFence* fence;
 
-    w_artcnn_tex = make_tex(SDL_GPU_TEXTUREFORMAT_R32G32B32A32_FLOAT, 145, 25, SDL_GPU_TEXTUREUSAGE_SAMPLER);
-    w_nnedi3_tex = make_tex(SDL_GPU_TEXTUREFORMAT_R32G32B32A32_FLOAT, 17, 32, SDL_GPU_TEXTUREUSAGE_SAMPLER);
+    w_artcnn_tex = make_tex(SDL_GPU_TEXTUREFORMAT_R32G32B32A32_FLOAT, 145, 25, SDL_GPU_TEXTUREUSAGE_SAMPLER, RDM_SCRATCH);
+    w_nnedi3_tex = make_tex(SDL_GPU_TEXTUREFORMAT_R32G32B32A32_FLOAT, 17, 32, SDL_GPU_TEXTUREUSAGE_SAMPLER, RDM_SCRATCH);
     if (w_artcnn_tex == NULL || w_nnedi3_tex == NULL) {
         return false;
     }
@@ -325,12 +366,21 @@ void rd_gpu_filter_quit(void) {
     };
 
     for (i = 0; i < nfcache; i++) {
-        if (fcache[i].tex != NULL) {
+        if (fcache[i].tex != NULL && fcache[i].page < 0) {
             SDL_ReleaseGPUTexture(fdev, fcache[i].tex);
+            RDM_FREED(RDM_OUT);
         }
     }
     nfcache = 0;
     fcache_bytes = 0;
+    for (i = 0; i < npages; i++) {
+        SDL_ReleaseGPUTexture(fdev, pages[i]);
+        RDM_FREED(RDM_OUT);
+        pages[i] = NULL;
+    }
+    npages = 0;
+    free(held);
+    held = NULL, nheld = maxheld = 0;
 
     flush_deferred(true);
     free(scratch);
@@ -352,8 +402,14 @@ void rd_gpu_filter_quit(void) {
 
     if (fdev != NULL) {
         for (i = 0; i < MAX_CLUSTERS; i++) {
+            if (i == 0 && canvas_page != NULL) {
+                SDL_ReleaseGPUTexture(fdev, canvas_page);
+                RDM_FREED(RDM_CANVAS);
+                canvas_page = NULL;
+            }
             if (canvas[i] != NULL) {
                 SDL_ReleaseGPUTexture(fdev, canvas[i]);
+                RDM_FREED(RDM_CANVAS);
                 canvas[i] = NULL;
             }
             canvas_w[i] = canvas_h[i] = 0;
@@ -361,6 +417,7 @@ void rd_gpu_filter_quit(void) {
         for (i = 0; i < (int)(sizeof scratches / sizeof scratches[0]); i++) {
             if (*scratches[i] != NULL) {
                 SDL_ReleaseGPUTexture(fdev, *scratches[i]);
+                RDM_FREED(RDM_SCRATCH);
                 *scratches[i] = NULL;
             }
         }
@@ -400,6 +457,7 @@ void rd_gpu_filter_begin_frame(uint32_t frame_no) {
     cur_frame_no = frame_no;
     nruns = 0;
     flush_deferred(false);
+    free_held();
     nclusters = 0;
     npclusters = 0;
     nframe_tiles = 0;
@@ -454,42 +512,164 @@ static uint32_t argb16_rgba(int format, uint32_t p) {
     return a << 24 | b << 16 | g << 8 | r;
 }
 
-static void evict_lru_if_needed(uint32_t incoming_bytes) {
-    while ((nfcache >= FTEX_CAP || fcache_bytes + incoming_bytes > FTEX_MAX_BYTES) && nfcache > 0) {
-        int i, oldest = 0;
-        for (i = 1; i < nfcache; i++) {
-            if (fcache[i].used_frame < fcache[oldest].used_frame) {
-                oldest = i;
-            }
-        }
-        fcache_bytes -= fcache[oldest].bytes;
-        defer_release(&fcache[oldest].tex);
-        fcache[oldest] = fcache[--nfcache];
+static void mark_cells(int page, int cx, int cy, int cw, int ch, int set) {
+    uint64_t m = (cw >= 64 ? ~0ull : ((1ull << cw) - 1)) << cx;
+    int y;
+    for (y = cy; y < cy + ch; y++) {
+        page_rows[page][y] = set ? page_rows[page][y] | m : page_rows[page][y] & ~m;
     }
 }
 
-/* an upscaled texture w by h for a new cache entry of bytes. With the cache full, the texture of its least recently
-   used entry of that size that no frame in flight draws from (each pass that makes one draws all of it); else a new
-   one, the least recently used entries put out to make room */
-static SDL_GPUTexture* new_out_tex(int w, int h, uint32_t bytes) {
-    if (nfcache >= FTEX_CAP || fcache_bytes + bytes > FTEX_MAX_BYTES) {
-        int i, best = -1;
-        for (i = 0; i < nfcache; i++) {
-            const FTEX* e = &fcache[i];
-            if (e->out_w == w && e->out_h == h && (uint32_t)(cur_frame_no - e->used_frame) >= DEFER_FRAMES &&
-                (best < 0 || e->used_frame < fcache[best].used_frame)) {
-                best = i;
-            }
+/* the cells of an entry let go: free now if no frame in flight draws from them, else held */
+static void let_go_cells(const FTEX* e) {
+    int cx = e->x / PAGE_CELL, cy = e->y / PAGE_CELL;
+    int cw = (e->out_w + PAGE_CELL - 1) / PAGE_CELL, ch = (e->out_h + PAGE_CELL - 1) / PAGE_CELL;
+    if ((uint32_t)(cur_frame_no - e->used_frame) >= DEFER_FRAMES) {
+        mark_cells(e->page, cx, cy, cw, ch, 0);
+        return;
+    }
+    if (nheld == maxheld) {
+        int n = maxheld ? maxheld * 2 : 64;
+        HELD* p = realloc(held, (size_t)n * sizeof *p);
+        if (p == NULL) {
+            return;     /* the cells stay taken until rd_gpu_filter_quit */
         }
-        if (best >= 0) {
-            SDL_GPUTexture* tex = fcache[best].tex;
-            fcache_bytes -= fcache[best].bytes;
-            fcache[best] = fcache[--nfcache];
-            return tex;
+        held = p, maxheld = n;
+    }
+    held[nheld].page = e->page, held[nheld].cx = cx, held[nheld].cy = cy, held[nheld].cw = cw, held[nheld].ch = ch;
+    held[nheld].free_frame = e->used_frame;
+    nheld++;
+}
+
+static void free_held(void) {
+    int i, keep = 0;
+    for (i = 0; i < nheld; i++) {
+        if ((uint32_t)(cur_frame_no - held[i].free_frame) >= DEFER_FRAMES) {
+            mark_cells(held[i].page, held[i].cx, held[i].cy, held[i].cw, held[i].ch, 0);
+        } else {
+            held[keep++] = held[i];
         }
     }
-    evict_lru_if_needed(bytes);
-    return make_tex(SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, w, h, SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET);
+    nheld = keep;
+}
+
+/* entry i put out of the cache: its rectangle let go, or its own texture released once no frame draws from it */
+static void put_out(int i) {
+    FTEX* e = &fcache[i];
+    if (e->page >= 0) {
+        let_go_cells(e);
+    } else {
+        fcache_bytes -= e->bytes;
+        defer_release(&e->tex, RDM_OUT);
+    }
+    fcache[i] = fcache[--nfcache];
+}
+
+/* the cache's least recently used entry; in a page only (pages), and that no frame in flight draws from only (idle);
+   -1 if none */
+static int lru_entry(int pages_only, int idle) {
+    int i, best = -1;
+    for (i = 0; i < nfcache; i++) {
+        const FTEX* e = &fcache[i];
+        if ((!pages_only || e->page >= 0) && (!idle || (uint32_t)(cur_frame_no - e->used_frame) >= DEFER_FRAMES) &&
+            (best < 0 || e->used_frame < fcache[best].used_frame)) {
+            best = i;
+        }
+    }
+    return best;
+}
+
+/* the pages for outputs of mode at the scale asked for, all made at once the first time an output needs them (before
+   play: the title and menus filter their pictures), and more if a larger scale is chosen; none with the filter off */
+static void make_pages(int mode, int scale) {
+    int want = mode < RD_FILTER_XBR ? 2 : scale >= 4 ? (int)MAX_PAGES : 4, made = npages;
+    while (npages < want) {
+        pages[npages] = make_tex(SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, PAGE_DIM, PAGE_DIM,
+                                 SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET, RDM_OUT);
+        if (pages[npages] == NULL) {
+            break;
+        }
+        memset(page_rows[npages], 0, sizeof page_rows[npages]);
+        npages++;
+    }
+    if (npages > made) {
+        host_log("rd_gpu: filter output pages: %d of %dx%d (%u MiB) at frame %u", npages, PAGE_DIM, PAGE_DIM,
+                (unsigned)npages * (PAGE_BYTES >> 20), (unsigned)cur_frame_no);
+    }
+}
+
+/* the first fit of cw by ch cells in page p: true and its cells in *cx, *cy */
+static bool fit_cells(int p, int cw, int ch, int* cx, int* cy) {
+    int y, k;
+    for (y = 0; y + ch <= PAGE_CELLS; y++) {
+        uint64_t taken = 0, run;
+        for (k = 0; k < ch; k++) {
+            taken |= page_rows[p][y + k];
+        }
+        run = ~taken;
+        for (k = 1; k < cw && run != 0; k++) {
+            run &= ~taken >> k;
+        }
+        if (run != 0) {
+            int x = 0;
+            while (!(run >> x & 1)) {
+                x++;
+            }
+            if (x + cw <= PAGE_CELLS) {
+                *cx = x, *cy = y;
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+/* where a new cache entry's output w by h goes (e->tex, e->page, e->x, e->y, e->bytes; e->tex NULL when none): a
+   rectangle in a page, the least recently used entries in pages that no frame in flight draws from put out until one
+   fits; else, so that no sprite vanishes, a texture of its own (counted in rd_gpu_mem.own_out) */
+static void new_out(FTEX* e, int w, int h, int mode, int scale) {
+    int cw = (w + PAGE_CELL - 1) / PAGE_CELL, ch = (h + PAGE_CELL - 1) / PAGE_CELL;
+    if (nfcache >= FTEX_CAP) {
+        put_out(lru_entry(0, 0));
+    }
+    make_pages(mode, scale);
+    e->tex = NULL, e->page = -1, e->x = e->y = 0, e->bytes = 0;
+    for (;;) {
+        int p, cx, cy, i;
+        for (p = 0; p < npages; p++) {
+            if (fit_cells(p, cw, ch, &cx, &cy)) {
+                mark_cells(p, cx, cy, cw, ch, 1);
+                e->tex = pages[p], e->page = p, e->x = cx * PAGE_CELL, e->y = cy * PAGE_CELL;
+                return;
+            }
+        }
+        i = lru_entry(1, 1);
+        if (i < 0) {
+            break;
+        }
+        put_out(i);
+    }
+    rd_gpu_mem.own_out++;
+    e->bytes = (uint32_t)w * (uint32_t)h * 4u;
+    while (fcache_bytes + e->bytes > FTEX_MAX_BYTES && nfcache > 0) {
+        int i = lru_entry(0, 0);
+        put_out(i);
+    }
+    e->tex = make_tex(SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, w, h, SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET,
+                      RDM_OUT);
+    fcache_bytes += e->tex != NULL ? e->bytes : 0;
+}
+
+/* a new entry's output let go before its entry was kept (its passes failed) */
+static void drop_out(FTEX* e) {
+    if (e->page >= 0) {
+        mark_cells(e->page, e->x / PAGE_CELL, e->y / PAGE_CELL, (e->out_w + PAGE_CELL - 1) / PAGE_CELL,
+                   (e->out_h + PAGE_CELL - 1) / PAGE_CELL, 0);
+    } else if (e->tex != NULL) {
+        fcache_bytes -= e->bytes;
+        defer_release(&e->tex, RDM_OUT);
+    }
+    e->tex = NULL;
 }
 
 static FTEX* find_cached_tex(const RD_TEXTURE* t, uint32_t tex_serial, uint32_t pal_hash,
@@ -529,9 +709,9 @@ static bool ensure_target(SDL_GPUTexture** tex, int* cur_w, int* cur_h,
     }
     nw = want_w > *cur_w ? want_w : *cur_w;
     nh = want_h > *cur_h ? want_h : *cur_h;
-    defer_release(tex);
+    defer_release(tex, RDM_SCRATCH);
     *cur_w = *cur_h = 0;
-    *tex = make_tex(fmt, nw, nh, SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET);
+    *tex = make_tex(fmt, nw, nh, SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET, RDM_SCRATCH);
     if (*tex == NULL) {
         return false;
     }
@@ -540,37 +720,82 @@ static bool ensure_target(SDL_GPUTexture** tex, int* cur_w, int* cur_h,
     return true;
 }
 
+/* the scratch targets of mode at the scale asked for, made the first time they are needed at the largest size it can
+   ask of them, so that none grows while the game plays: a filtered texture or cluster is at most MAX_FILTER_DIM / 2
+   texels on a side at a scale of 2 or more (effective_scale_for), so the pad target is that, NNEDI3's first target
+   that by twice it and its second (4x) that, and ArtCNN's twice that on a side. Bilinear and cubic use none */
+static void size_scratch(int mode, int scale) {
+    const int m = MAX_FILTER_DIM / 2;
+    const SDL_GPUTextureFormat f8 = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, f16 = SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT;
+    if (mode < RD_FILTER_XBR) {
+        return;
+    }
+    ensure_target(&pad_tex, &pad_w, &pad_h, m, m, f8);
+    if (mode == RD_FILTER_NNEDI3) {
+        ensure_target(&mid_rgba[0], &mid_w[0], &mid_h[0], m, m * 2, f8);
+        if (scale >= 4) {
+            ensure_target(&mid_rgba[1], &mid_w[1], &mid_h[1], m, m, f8);
+        }
+    } else if (mode == RD_FILTER_ARTCNN) {
+        ensure_target(&ac_conv2d, &ac_w[0], &ac_h[0], m * 2, m * 2, f16);
+        ensure_target(&ac_ping, &ac_w[1], &ac_h[1], m * 2, m * 2, f16);
+        ensure_target(&ac_pong, &ac_w[2], &ac_h[2], m * 2, m * 2, f16);
+        ensure_target(&ac_conv2d_6, &ac6_w, &ac6_h, m, m, f16);
+        if (scale >= 4) {
+            ensure_target(&mid_rgba[0], &mid_w[0], &mid_h[0], m, m, f8);
+        }
+    }
+}
+
+/* a pass's target: a scratch target drawn from its corner (the rest of it not kept), or an output's rectangle at x, y
+   in its page (the rest of the page kept) */
+typedef struct {
+    SDL_GPUTexture* tex;
+    int x, y, keep;
+} DST;
+
+static DST scratch_dst(SDL_GPUTexture* t) {
+    DST d = { t, 0, 0, 0 };
+    return d;
+}
+
+static DST out_dst(const FTEX* e) {
+    DST d = { e->tex, e->x, e->y, e->page >= 0 };
+    return d;
+}
+
 static void dispatch_pass(SDL_GPUCommandBuffer* cmd, SDL_GPUGraphicsPipeline* pipe,
-                          SDL_GPUTexture* dst, int dst_w, int dst_h,
+                          DST dst, int dst_w, int dst_h,
                           SDL_GPUTexture* t0, SDL_GPUTexture* t1, SDL_GPUTexture* t2,
                           const FILTERU* u) {
     SDL_GPUColorTargetInfo ct;
+    FILTERU uo = *u;
     SDL_GPURenderPass* rp;
     SDL_GPUViewport vp;
     SDL_Rect sc;
     SDL_GPUTextureSamplerBinding tb[4];
 
-    if (pipe == NULL || dst == NULL) {
+    if (pipe == NULL || dst.tex == NULL) {
         return;
     }
     memset(&ct, 0, sizeof ct);
-    ct.texture = dst;
-    ct.load_op = SDL_GPU_LOADOP_DONT_CARE;
+    ct.texture = dst.tex;
+    ct.load_op = dst.keep ? SDL_GPU_LOADOP_LOAD : SDL_GPU_LOADOP_DONT_CARE;
     ct.store_op = SDL_GPU_STOREOP_STORE;
 
     rp = SDL_BeginGPURenderPass(cmd, &ct, 1, NULL);
     if (rp == NULL) {
         return;
     }
-    vp.x = 0.0f;
-    vp.y = 0.0f;
+    vp.x = (float)dst.x;
+    vp.y = (float)dst.y;
     vp.w = (float)dst_w;
     vp.h = (float)dst_h;
     vp.min_depth = 0.0f;
     vp.max_depth = 1.0f;
     SDL_SetGPUViewport(rp, &vp);
-    sc.x = 0;
-    sc.y = 0;
+    sc.x = dst.x;
+    sc.y = dst.y;
     sc.w = dst_w;
     sc.h = dst_h;
     SDL_SetGPUScissor(rp, &sc);
@@ -583,12 +808,13 @@ static void dispatch_pass(SDL_GPUCommandBuffer* cmd, SDL_GPUGraphicsPipeline* pi
 
     SDL_BindGPUGraphicsPipeline(rp, pipe);
     SDL_BindGPUFragmentSamplers(rp, 0, tb, 4);
-    SDL_PushGPUFragmentUniformData(cmd, 0, u, sizeof *u);
+    uo.dst_x = dst.x, uo.dst_y = dst.y;
+    SDL_PushGPUFragmentUniformData(cmd, 0, &uo, sizeof uo);
     SDL_DrawGPUPrimitives(rp, 3, 1, 0, 0);
     SDL_EndGPURenderPass(rp);
 }
 
-static bool run_artcnn_2x(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* in_tex, int iw, int ih, SDL_GPUTexture* out_tex) {
+static bool run_artcnn_2x(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* in_tex, int iw, int ih, DST out) {
     int cw = iw * 2, ch = ih * 2;
     FILTERU u;
     int layer;
@@ -606,14 +832,14 @@ static bool run_artcnn_2x(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* in_tex, int
     u.in_h = ih;
     u.out_w = cw;
     u.out_h = ch;
-    dispatch_pass(cmd, pipe_ac_l0, ac_conv2d, cw, ch, in_tex, w_artcnn_tex, NULL, &u);
+    dispatch_pass(cmd, pipe_ac_l0, scratch_dst(ac_conv2d), cw, ch, in_tex, w_artcnn_tex, NULL, &u);
 
     prev = ac_conv2d;
     for (layer = 1; layer <= 5; layer++) {
         SDL_GPUTexture* next = (layer & 1) ? ac_ping : ac_pong;
         u.param0 = layer;
         u.param1 = layer <= 4 ? 1 : 0;
-        dispatch_pass(cmd, pipe_ac_conv, next, cw, ch, prev, w_artcnn_tex, NULL, &u);
+        dispatch_pass(cmd, pipe_ac_conv, scratch_dst(next), cw, ch, prev, w_artcnn_tex, NULL, &u);
         prev = next;
     }
 
@@ -622,17 +848,17 @@ static bool run_artcnn_2x(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* in_tex, int
     u.out_h = ih;
     u.param0 = 6;
     u.param1 = 0;
-    dispatch_pass(cmd, pipe_ac_l6, ac_conv2d_6, iw, ih, ac_conv2d, prev, w_artcnn_tex, &u);
+    dispatch_pass(cmd, pipe_ac_l6, scratch_dst(ac_conv2d_6), iw, ih, ac_conv2d, prev, w_artcnn_tex, &u);
 
     /* Depth-To-Space -> 2x RGBA8 output */
     u.out_w = cw;
     u.out_h = ch;
-    dispatch_pass(cmd, pipe_ac_d2s, out_tex, cw, ch, in_tex, ac_conv2d_6, NULL, &u);
+    dispatch_pass(cmd, pipe_ac_d2s, out, cw, ch, in_tex, ac_conv2d_6, NULL, &u);
     return true;
 }
 
 static bool run_upscale_pipeline(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* padded_src,
-                                 int w, int h, int mode, int eff_scale, SDL_GPUTexture* dst_tex) {
+                                 int w, int h, int mode, int eff_scale, DST dst) {
     FILTERU u;
     int ow = w * eff_scale, oh = h * eff_scale;
     memset(&u, 0, sizeof u);
@@ -643,7 +869,7 @@ static bool run_upscale_pipeline(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* padd
         u.out_w = ow;
         u.out_h = oh;
         u.param0 = eff_scale;
-        dispatch_pass(cmd, pipe_xbr, dst_tex, ow, oh, padded_src, NULL, NULL, &u);
+        dispatch_pass(cmd, pipe_xbr, dst, ow, oh, padded_src, NULL, NULL, &u);
         return true;
     }
 
@@ -654,36 +880,36 @@ static bool run_upscale_pipeline(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* padd
                 return false;
             }
             u.in_w = w; u.in_h = h; u.out_w = w; u.out_h = h * 2; u.param0 = 0; u.param1 = do_alpha;
-            dispatch_pass(cmd, pipe_nnedi3, mid_rgba[0], w, h * 2, padded_src, w_nnedi3_tex, NULL, &u);
+            dispatch_pass(cmd, pipe_nnedi3, scratch_dst(mid_rgba[0]), w, h * 2, padded_src, w_nnedi3_tex, NULL, &u);
             u.in_w = w; u.in_h = h * 2; u.out_w = ow; u.out_h = oh; u.param0 = 1;
-            dispatch_pass(cmd, pipe_nnedi3, dst_tex, ow, oh, mid_rgba[0], w_nnedi3_tex, NULL, &u);
+            dispatch_pass(cmd, pipe_nnedi3, dst, ow, oh, mid_rgba[0], w_nnedi3_tex, NULL, &u);
         } else {
             if (!ensure_target(&mid_rgba[0], &mid_w[0], &mid_h[0], w * 2, h * 4, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM) ||
                 !ensure_target(&mid_rgba[1], &mid_w[1], &mid_h[1], w * 2, h * 2, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM)) {
                 return false;
             }
             u.in_w = w; u.in_h = h; u.out_w = w; u.out_h = h * 2; u.param0 = 0; u.param1 = do_alpha;
-            dispatch_pass(cmd, pipe_nnedi3, mid_rgba[0], w, h * 2, padded_src, w_nnedi3_tex, NULL, &u);
+            dispatch_pass(cmd, pipe_nnedi3, scratch_dst(mid_rgba[0]), w, h * 2, padded_src, w_nnedi3_tex, NULL, &u);
             u.in_w = w; u.in_h = h * 2; u.out_w = w * 2; u.out_h = h * 2; u.param0 = 1;
-            dispatch_pass(cmd, pipe_nnedi3, mid_rgba[1], w * 2, h * 2, mid_rgba[0], w_nnedi3_tex, NULL, &u);
+            dispatch_pass(cmd, pipe_nnedi3, scratch_dst(mid_rgba[1]), w * 2, h * 2, mid_rgba[0], w_nnedi3_tex, NULL, &u);
 
             u.in_w = w * 2; u.in_h = h * 2; u.out_w = w * 2; u.out_h = h * 4; u.param0 = 0;
-            dispatch_pass(cmd, pipe_nnedi3, mid_rgba[0], w * 2, h * 4, mid_rgba[1], w_nnedi3_tex, NULL, &u);
+            dispatch_pass(cmd, pipe_nnedi3, scratch_dst(mid_rgba[0]), w * 2, h * 4, mid_rgba[1], w_nnedi3_tex, NULL, &u);
             u.in_w = w * 2; u.in_h = h * 4; u.out_w = ow; u.out_h = oh; u.param0 = 1;
-            dispatch_pass(cmd, pipe_nnedi3, dst_tex, ow, oh, mid_rgba[0], w_nnedi3_tex, NULL, &u);
+            dispatch_pass(cmd, pipe_nnedi3, dst, ow, oh, mid_rgba[0], w_nnedi3_tex, NULL, &u);
         }
         return true;
     }
 
     if (mode == RD_FILTER_ARTCNN) {
         if (eff_scale == 2) {
-            return run_artcnn_2x(cmd, padded_src, w, h, dst_tex);
+            return run_artcnn_2x(cmd, padded_src, w, h, dst);
         }
         if (!ensure_target(&mid_rgba[0], &mid_w[0], &mid_h[0], w * 2, h * 2, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM)) {
             return false;
         }
-        return run_artcnn_2x(cmd, padded_src, w, h, mid_rgba[0]) &&
-               run_artcnn_2x(cmd, mid_rgba[0], w * 2, h * 2, dst_tex);
+        return run_artcnn_2x(cmd, padded_src, w, h, scratch_dst(mid_rgba[0])) &&
+               run_artcnn_2x(cmd, mid_rgba[0], w * 2, h * 2, dst);
     }
 
     return false;
@@ -706,11 +932,11 @@ static int effective_scale_for(int w, int h, int mode, int req_scale) {
 SDL_GPUTexture* rd_gpu_filter_upscale_tex(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* src_gpu,
                                           SDL_GPUTexture* pal_tex, const RD_TEXTURE* t,
                                           int palette, int mode, int scale,
-                                          int* out_w, int* out_h, int* eff_scale) {
+                                          int* out_w, int* out_h, int* eff_scale, int* out_x, int* out_y) {
     int is_pal, s, ow, oh, eff_w, eff_h;
-    uint32_t pal_hash, bytes;
+    uint32_t pal_hash;
     FTEX* entry;
-    SDL_GPUTexture* dst_tex;
+    FTEX e;
     FILTERU u;
 
     if (fdev == NULL || src_gpu == NULL || t == NULL || mode < RD_FILTER_XBR) {
@@ -729,18 +955,22 @@ SDL_GPUTexture* rd_gpu_filter_upscale_tex(SDL_GPUCommandBuffer* cmd, SDL_GPUText
         *out_w = entry->out_w;
         *out_h = entry->out_h;
         *eff_scale = entry->eff_scale;
+        *out_x = entry->x, *out_y = entry->y;
         return entry->tex;
     }
 
     ow = eff_w * s;
     oh = eff_h * s;
-    bytes = (uint32_t)ow * (uint32_t)oh * 4u;
 
+    size_scratch(mode, scale);
     if (!ensure_target(&pad_tex, &pad_w, &pad_h, eff_w, eff_h, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM)) {
         return NULL;
     }
-    dst_tex = new_out_tex(ow, oh, bytes);
-    if (dst_tex == NULL) {
+    memset(&e, 0, sizeof e);
+    e.out_w = (uint16_t)ow;
+    e.out_h = (uint16_t)oh;
+    new_out(&e, ow, oh, mode, scale);
+    if (e.tex == NULL) {
         return NULL;
     }
 
@@ -751,35 +981,30 @@ SDL_GPUTexture* rd_gpu_filter_upscale_tex(SDL_GPUCommandBuffer* cmd, SDL_GPUText
     u.out_h = eff_h;
     u.param0 = palette;
     u.param1 = is_pal;
-    dispatch_pass(cmd, pipe_pad, pad_tex, eff_w, eff_h, src_gpu, is_pal ? pal_tex : fdummy, NULL, &u);
+    dispatch_pass(cmd, pipe_pad, scratch_dst(pad_tex), eff_w, eff_h, src_gpu, is_pal ? pal_tex : fdummy, NULL, &u);
 
-    if (!run_upscale_pipeline(cmd, pad_tex, eff_w, eff_h, mode, s, dst_tex)) {
-        defer_release(&dst_tex);
+    if (!run_upscale_pipeline(cmd, pad_tex, eff_w, eff_h, mode, s, out_dst(&e))) {
+        drop_out(&e);
         return NULL;
     }
 
     nruns++;
-    entry = &fcache[nfcache++];
-    memset(entry, 0, sizeof *entry);
-    entry->t = t;
-    entry->tex_serial = t->serial;
-    entry->pal_hash = pal_hash;
-    entry->palette = (int16_t)palette;
-    entry->mode = (uint8_t)mode;
-    entry->eff_scale = (uint8_t)s;
-    entry->src_w = (uint16_t)eff_w;
-    entry->src_h = (uint16_t)eff_h;
-    entry->out_w = (uint16_t)ow;
-    entry->out_h = (uint16_t)oh;
-    entry->tex = dst_tex;
-    entry->used_frame = cur_frame_no;
-    entry->bytes = bytes;
-    fcache_bytes += bytes;
+    e.t = t;
+    e.tex_serial = t->serial;
+    e.pal_hash = pal_hash;
+    e.palette = (int16_t)palette;
+    e.mode = (uint8_t)mode;
+    e.eff_scale = (uint8_t)s;
+    e.src_w = (uint16_t)eff_w;
+    e.src_h = (uint16_t)eff_h;
+    e.used_frame = cur_frame_no;
+    fcache[nfcache++] = e;
 
     *out_w = ow;
     *out_h = oh;
     *eff_scale = s;
-    return dst_tex;
+    *out_x = e.x, *out_y = e.y;
+    return e.tex;
 }
 
 /* ---------- Sprite Cluster Builder & Seamless Assembler ---------- */
@@ -1269,7 +1494,7 @@ void rd_gpu_filter_find_clusters(int mode, int target, int scale) {
 
                     cached = find_cached_cluster(h, cw, ch, mode, eff_s);
                     if (cached != NULL) {
-                        rc->tex = cached->tex;
+                        rc->tex = cached->tex, rc->tex_x = cached->x, rc->tex_y = cached->y;
                         pc->is_cached = 1;
                     } else {
                         rc->tex = NULL;
@@ -1304,22 +1529,41 @@ void rd_gpu_filter_prepare_uploads(SDL_GPUCopyPass* copy) {
     uint32_t total_bytes = 0, lut[256], lut_opaque = 0;
     uint8_t* ptr;
     int i, n = 0, lut_pal = -1;     /* lut: the palette at lut_pal as RGBA, or'd with lut_opaque */
+    int shelf_x = 0, shelf_y = 0, shelf_h = 0, cycled = 0;
     if (fdev == NULL || npclusters == 0) {
         return;
     }
     for (i = 0; i < npclusters; i++) {
-        if (pclusters[i].is_cached) {
+        PENDING_CLUSTER* pc = &pclusters[i];
+        if (pc->is_cached) {
             continue;
         }
-        if (canvas[n] == NULL || canvas_w[n] < pclusters[i].cw || canvas_h[n] < pclusters[i].ch) {
-            int w = canvas_w[n] > pclusters[i].cw ? canvas_w[n] : pclusters[i].cw;
-            int h = canvas_h[n] > pclusters[i].ch ? canvas_h[n] : pclusters[i].ch;
-            w = (w + CANVAS_STEP - 1) / CANVAS_STEP * CANVAS_STEP, h = (h + CANVAS_STEP - 1) / CANVAS_STEP * CANVAS_STEP;
-            defer_release(&canvas[n]);
-            canvas[n] = make_tex(SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, w, h, SDL_GPU_TEXTUREUSAGE_SAMPLER);
-            canvas_w[n] = canvas[n] != NULL ? w : 0, canvas_h[n] = canvas[n] != NULL ? h : 0;
+        if (canvas_page == NULL) {
+            canvas_page = make_tex(SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, CANVAS_DIM, CANVAS_DIM, SDL_GPU_TEXTUREUSAGE_SAMPLER,
+                                   RDM_CANVAS);
+            if (canvas_page != NULL) {
+                host_log("rd_gpu: filter canvas page: %dx%d (%u MiB) at frame %u", CANVAS_DIM, CANVAS_DIM,
+                         (unsigned)((uint32_t)CANVAS_DIM * CANVAS_DIM * 4u >> 20), (unsigned)cur_frame_no);
+            }
         }
-        pclusters[i].src_tex = canvas[n++];
+        if (shelf_x + pc->cw > CANVAS_DIM) {
+            shelf_y += shelf_h, shelf_x = shelf_h = 0;
+        }
+        if (canvas_page != NULL && shelf_x + pc->cw <= CANVAS_DIM && shelf_y + pc->ch <= CANVAS_DIM) {
+            pc->src_tex = canvas_page, pc->sx = shelf_x, pc->sy = shelf_y;
+            shelf_x += pc->cw, shelf_h = pc->ch > shelf_h ? pc->ch : shelf_h;
+        } else {
+            rd_gpu_mem.own_canvas++;
+            if (canvas[n] == NULL || canvas_w[n] < pclusters[i].cw || canvas_h[n] < pclusters[i].ch) {
+                int w = canvas_w[n] > pclusters[i].cw ? canvas_w[n] : pclusters[i].cw;
+                int h = canvas_h[n] > pclusters[i].ch ? canvas_h[n] : pclusters[i].ch;
+                w = (w + CANVAS_STEP - 1) / CANVAS_STEP * CANVAS_STEP, h = (h + CANVAS_STEP - 1) / CANVAS_STEP * CANVAS_STEP;
+                defer_release(&canvas[n], RDM_CANVAS);
+                canvas[n] = make_tex(SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, w, h, SDL_GPU_TEXTUREUSAGE_SAMPLER, RDM_CANVAS);
+                canvas_w[n] = canvas[n] != NULL ? w : 0, canvas_h[n] = canvas[n] != NULL ? h : 0;
+            }
+            pc->src_tex = canvas[n++], pc->sx = pc->sy = 0;
+        }
         if (pclusters[i].src_tex != NULL) {
             uint32_t sz = (uint32_t)(pclusters[i].cw * pclusters[i].ch * 4);
             pclusters[i].stage_off = total_bytes;
@@ -1333,9 +1577,11 @@ void rd_gpu_filter_prepare_uploads(SDL_GPUCopyPass* copy) {
         SDL_GPUTransferBufferCreateInfo ti = { SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, 0, 0 };
         if (cl_stage != NULL) {
             SDL_ReleaseGPUTransferBuffer(fdev, cl_stage);
+            RDM_FREED(RDM_BUF);
         }
         ti.size = total_bytes + total_bytes / 2;
         cl_stage = SDL_CreateGPUTransferBuffer(fdev, &ti);
+        RDM_MADE(RDM_BUF, ti.size);
         cl_stage_cap = cl_stage != NULL ? ti.size : 0;
     }
     ptr = cl_stage != NULL ? SDL_MapGPUTransferBuffer(fdev, cl_stage, true) : NULL;
@@ -1460,27 +1706,32 @@ void rd_gpu_filter_prepare_uploads(SDL_GPUCopyPass* copy) {
         src.transfer_buffer = cl_stage;
         src.offset = pc->stage_off;
         dst.texture = pc->src_tex;
+        dst.x = (Uint32)pc->sx;
+        dst.y = (Uint32)pc->sy;
         dst.w = (Uint32)pc->cw;
         dst.h = (Uint32)pc->ch;
         dst.d = 1;
-        SDL_UploadToGPUTexture(copy, &src, &dst, true);
+        if (pc->src_tex == canvas_page) {
+            SDL_UploadToGPUTexture(copy, &src, &dst, !cycled);
+            cycled = 1;
+        } else {
+            SDL_UploadToGPUTexture(copy, &src, &dst, true);
+        }
     }
 }
 
 void rd_gpu_filter_run_clusters(SDL_GPUCommandBuffer* cmd, int mode, int scale) {
     int i;
-    (void)scale;
     if (fdev == NULL || npclusters == 0) {
         return;
     }
+    size_scratch(mode, scale);
     for (i = 0; i < npclusters; i++) {
         PENDING_CLUSTER* pc = &pclusters[i];
         RD_CLUSTER* rc = &clusters[i];
         int ow = rc->tex_w, oh = rc->tex_h;
-        uint32_t bytes;
-        SDL_GPUTexture* out_tex;
         FILTERU u;
-        FTEX *e, *dup;
+        FTEX e, *dup;
 
         if (pc->is_cached) {
             continue;
@@ -1490,13 +1741,15 @@ void rd_gpu_filter_run_clusters(SDL_GPUCommandBuffer* cmd, int mode, int scale) 
         }
         dup = find_cached_cluster(pc->hash, pc->cw, pc->ch, mode, pc->eff_scale);
         if (dup != NULL) {
-            rc->tex = dup->tex;
+            rc->tex = dup->tex, rc->tex_x = dup->x, rc->tex_y = dup->y;
             pc->src_tex = NULL;
             continue;
         }
-        bytes = (uint32_t)ow * (uint32_t)oh * 4u;
-        out_tex = new_out_tex(ow, oh, bytes);
-        if (out_tex == NULL) {
+        memset(&e, 0, sizeof e);
+        e.out_w = (uint16_t)ow;
+        e.out_h = (uint16_t)oh;
+        new_out(&e, ow, oh, mode, scale);
+        if (e.tex == NULL) {
             pc->src_tex = NULL;
             continue;
         }
@@ -1506,14 +1759,16 @@ void rd_gpu_filter_run_clusters(SDL_GPUCommandBuffer* cmd, int mode, int scale) 
         u.in_h = pc->ch;
         u.out_w = pc->cw;
         u.out_h = pc->ch;
+        u.src_x = pc->sx;
+        u.src_y = pc->sy;
 
         if (pc->eff_scale == 1) {
-            dispatch_pass(cmd, pipe_pad, out_tex, ow, oh, pc->src_tex, NULL, NULL, &u);
+            dispatch_pass(cmd, pipe_pad, out_dst(&e), ow, oh, pc->src_tex, NULL, NULL, &u);
         } else {
             if (!ensure_target(&pad_tex, &pad_w, &pad_h, pc->cw, pc->ch, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM) ||
-                (dispatch_pass(cmd, pipe_pad, pad_tex, pc->cw, pc->ch, pc->src_tex, NULL, NULL, &u),
-                 !run_upscale_pipeline(cmd, pad_tex, pc->cw, pc->ch, mode, pc->eff_scale, out_tex))) {
-                defer_release(&out_tex);
+                (dispatch_pass(cmd, pipe_pad, scratch_dst(pad_tex), pc->cw, pc->ch, pc->src_tex, NULL, NULL, &u),
+                 !run_upscale_pipeline(cmd, pad_tex, pc->cw, pc->ch, mode, pc->eff_scale, out_dst(&e)))) {
+                drop_out(&e);
                 pc->src_tex = NULL;
                 continue;
             }
@@ -1521,19 +1776,13 @@ void rd_gpu_filter_run_clusters(SDL_GPUCommandBuffer* cmd, int mode, int scale) 
         pc->src_tex = NULL;
         nruns++;
 
-        e = &fcache[nfcache++];
-        memset(e, 0, sizeof *e);
-        e->cluster_hash = pc->hash;
-        e->mode = (uint8_t)mode;
-        e->eff_scale = (uint8_t)pc->eff_scale;
-        e->src_w = (uint16_t)pc->cw;
-        e->src_h = (uint16_t)pc->ch;
-        e->out_w = (uint16_t)ow;
-        e->out_h = (uint16_t)oh;
-        e->tex = out_tex;
-        e->used_frame = cur_frame_no;
-        e->bytes = bytes;
-        fcache_bytes += bytes;
-        rc->tex = out_tex;
+        e.cluster_hash = pc->hash;
+        e.mode = (uint8_t)mode;
+        e.eff_scale = (uint8_t)pc->eff_scale;
+        e.src_w = (uint16_t)pc->cw;
+        e.src_h = (uint16_t)pc->ch;
+        e.used_frame = cur_frame_no;
+        fcache[nfcache++] = e;
+        rc->tex = e.tex, rc->tex_x = e.x, rc->tex_y = e.y;
     }
 }
