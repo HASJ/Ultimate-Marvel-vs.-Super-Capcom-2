@@ -97,11 +97,12 @@ typedef struct {
     int w, h, levels, pal;  /* g's */
 } GTEX;
 
-/* a texture's texels, to be copied from the staging buffer at 'at' */
+/* a texture's texels, to be copied from the staging buffer at 'at'; fresh: g was made this frame */
 typedef struct {
     SDL_GPUTexture* g;
     const RD_TEXTURE* t;
     uint32_t at;
+    int fresh;
 } PENDING;
 
 /* frames a texture goes undrawn before it is let go */
@@ -248,7 +249,7 @@ static uint32_t level_bytes(const RD_TEXTURE* t, int k) {
     return ((uint32_t)(w * h * texel_bytes(t)) + STAGE_ALIGN - 1) & ~(STAGE_ALIGN - 1);
 }
 
-static void add_pending(SDL_GPUTexture* g, const RD_TEXTURE* t) {
+static void add_pending(SDL_GPUTexture* g, const RD_TEXTURE* t, int fresh) {
     int k;
     if (npending == maxpending) {
         int n = maxpending ? maxpending * 2 : 256;
@@ -259,6 +260,7 @@ static void add_pending(SDL_GPUTexture* g, const RD_TEXTURE* t) {
         pending = p, maxpending = n;
     }
     pending[npending].g = g, pending[npending].t = t, pending[npending].at = stage_used;
+    pending[npending].fresh = fresh;
     npending++;
     for (k = 0; k <= t->levels; k++) {
         stage_used += level_bytes(t, k);
@@ -335,8 +337,10 @@ static void upload_pending(SDL_GPUCopyPass* copy, const uint32_t* pal) {
             dst.texture = pending[i].g;
             dst.mip_level = (Uint32)k;
             dst.w = (Uint32)w, dst.h = (Uint32)h, dst.d = 1;
-            /* cycled before its first level, as the GPU may still be reading the last frame's */
-            SDL_UploadToGPUTexture(copy, &src, &dst, k == 0);
+            /* cycled before its first level, as the GPU may still be reading the last frame's; not a texture made
+               this frame, which no draw has read: SDL counts it in use by the submit that made it, and cycling it
+               would make it a second texture that stays with it, twice the memory and a submit more */
+            SDL_UploadToGPUTexture(copy, &src, &dst, k == 0 && !pending[i].fresh);
             at += level_bytes(t, k);
         }
     }
@@ -476,6 +480,7 @@ static void evict(void) {
 static SDL_GPUTexture* texture(const RD_TEXTURE* t) {
     int pal = t->format == RD_PAL4 || t->format == RD_PAL8;
     GTEX* e = entry(t);
+    int fresh = 0;
     if (e == NULL) {
         return NULL;
     }
@@ -492,13 +497,14 @@ static SDL_GPUTexture* texture(const RD_TEXTURE* t) {
         if (e->g == NULL) {
             e->g = make_texture(pal ? SDL_GPU_TEXTUREFORMAT_R8_UNORM : SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, t->width,
                                 t->height, t->levels + 1, SDL_GPU_TEXTUREUSAGE_SAMPLER);
+            fresh = 1;
             RDM_MADE(RDM_GAME, (uint64_t)t->width * t->height * (pal ? 1u : 4u) * (t->levels > 0 ? 4u : 3u) / 3u);
         }
         e->w = t->width, e->h = t->height, e->levels = t->levels, e->pal = pal;
     }
     e->serial = t->serial;
     if (e->g != NULL) {
-        add_pending(e->g, t);
+        add_pending(e->g, t, fresh);
     }
     return e->g;
 }
