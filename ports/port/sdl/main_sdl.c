@@ -1575,7 +1575,10 @@ static void test_window_show(void) {
         return;
     }
     if (test_window_front()) {
+        /* restored too: the program that started the game may have asked for a minimized window (start /min),
+           and Windows gives the first window a program shows that state */
         SDL_ShowWindow(window);
+        SDL_RestoreWindow(window);
         SDL_RaiseWindow(window);
         return;
     }
