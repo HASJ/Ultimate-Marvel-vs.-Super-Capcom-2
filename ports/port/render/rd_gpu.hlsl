@@ -455,10 +455,11 @@ float4 ps_main(VOut i) : SV_Target0 {
     /* the helper pixels carry the steps past the edges */
     float2 uvz_x = ddx_fine(i.uv), uvz_y = ddy_fine(i.uv);
     float z_x = ddx_fine(i.q), z_y = ddy_fine(i.q);
-    float4 base_x = ddx_fine(i.base), base_y = ddy_fine(i.base);
-    float3 offs_x = ddx_fine(i.offs), offs_y = ddy_fine(i.offs);
+    /* cf.w is the triangle's, so a quad takes the branch whole */
     [branch] if (i.cf.w == 4) {
         /* the game's front in its own pixels: each pixel all of the game pixel it's in, as at 640 by 480 */
+        float4 base_x = ddx_fine(i.base), base_y = ddy_fine(i.base);
+        float3 offs_x = ddx_fine(i.offs), offs_y = ddy_fine(i.offs);
         float2 c = floor(at) + 0.5, d = (c - at) / inv_scale;
         i.q += z_x * d.x + z_y * d.y;
         i.uv += uvz_x * d.x + uvz_y * d.y;
