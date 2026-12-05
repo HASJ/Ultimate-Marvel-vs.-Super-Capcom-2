@@ -178,6 +178,17 @@ host that can't have that address (a multiple of 64 KB, clear of 0x0C000000 to 0
   `front` shows it on screen, in front, and lets it take focus; the window made anew after OpenGL is shown the same
   way);
 - `MVC2_LATE=ms` (a test run) waits that long in every frame before it is shown, so that the frames come late;
+- `MVC2_DISC_WARM=1` or `0` (Windows, the disc as a folder of files) turns the disc's warm-up on or off: a thread
+  below normal priority opens, reads through and closes the files of the patch's overlay folder and of the disc folder
+  (not its subfolders, nor a file over 64 MiB such as `DUMMY.DAT`), each pass the overlay's first, in three passes:
+  what the boot and the menus open, then the characters' `PL*` files, then the rest. The first open of a file that
+  the virus scanner has not seen (a copy just made, for one: how long the scanner remembers a file was not measured)
+  costs the opening thread about 7 ms whatever its size, and a fight's load opens several on the game's thread; once
+  the warm-up has passed (about 5 s for a disc's 181 MiB not yet seen, on an SSD; a tenth of a second for one already
+  seen), an open costs about 0.1 ms and the read comes from the file cache. On in a normal run, off in a test run
+  unless this says. The log says when it started and, once done, its files, MiB and seconds and when each pass ended,
+  `(stopped)` when the game ended or the disc was opened again first. The game's reads and its pictures are the same
+  with it and without;
 - `MVC2_PRESS=n:key,...` has player 1 press start, up, down, left, right or b1 to b6 at frame n, and
   `n:coin` and `n:switch` put a coin in or switch versions; `n:soft` and `n:gpu` change the renderer once
   frame n is shown, as the settings menu does; `n:minimize` and `n:restore` minimize the window and bring it back
@@ -210,7 +221,7 @@ host that can't have that address (a multiple of 64 KB, clear of 0x0C000000 to 0
   (0 when the frame is not presented, as on all but one frame in 60 while the window is minimized; the CPU time is
   0 off Windows), and last `open_ms`, the time spent opening and closing disc files (the game's and the music
   player's, without the reads: about 0.1 ms a file once the virus scanner has seen it and about 7 ms before, as
-  measured on Windows with its own scanner on);
+  measured on Windows with its own scanner on; `MVC2_DISC_WARM`);
 - `MVC2_GPUSTATS_SYNC=1` (with `MVC2_GPUSTATS`) waits for each frame's GPU work after submitting it and puts that time
   in `gpu_ms`; the CPU and GPU no longer overlap, so the frame rate is not the usual one;
 - `MVC2_GPUSTATS_DUMP=n,m,...` (with `MVC2_GPUSTATS`) writes `file.n.txt` for those frames: the translucent list's

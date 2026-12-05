@@ -781,7 +781,18 @@ int start_game(void) {
         host_keep_program(prog);
         patch_dll_apply_overlay();
         HOST_CRUMB("dc_init");
-        return dc_init(prog, path[mode]);
+        if (!dc_init(prog, path[mode])) {
+            return 0;
+        }
+        /* MVC2_DISC_WARM=1|0: the folder's files read ahead on a thread (Windows), on in a normal run and off in a test
+           run unless it says */
+#ifdef _WIN32
+        const char* warm = getenv("MVC2_DISC_WARM");
+        if (warm != NULL ? atoi(warm) != 0 : !host_is_headless()) {
+            dc_gd_warm();
+        }
+#endif
+        return 1;
     }
 #endif
     return 0;
@@ -789,6 +800,12 @@ int start_game(void) {
 
 int game_is_dc(void) {
     return mode == DC;
+}
+
+void game_stop_reading(void) {
+#ifdef MVC2_DC
+    dc_gd_warm_stop();
+#endif
 }
 
 /* the other side's version, when this one has its data */

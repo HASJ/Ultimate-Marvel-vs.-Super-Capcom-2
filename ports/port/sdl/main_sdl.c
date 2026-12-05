@@ -2183,6 +2183,7 @@ static int has_arg_prefix(int argc, char** argv, const char* prefix) {
 }
 
 static void shutdown_front(void) {
+    game_stop_reading();
     training_dummy_shutdown();
     net_ui_shutdown();
     save_window();

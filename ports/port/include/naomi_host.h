@@ -178,6 +178,11 @@ void nlaUpdateUserBackup(void);
 int dc_init(const HOST_PROGRAM* program, const char* disc_path);
 int dc_gd_open(const char* disc_path);
 void dc_gd_set_overlay_dir(const char* overlay_dir);
+/* Windows: the folder's files read ahead on a thread of their own (dc_gd_warm.c); MVC2_DISC_WARM, start.c */
+void dc_gd_warm(void);                      /* started on the disc and overlay now set, in folder mode */
+void dc_gd_warm_start(const char* overlay_dir, const char* disc_dir);
+void dc_gd_warm_poll(void);                 /* its line written once it is done */
+void dc_gd_warm_stop(void);                 /* stopped and waited for */
 const char* dc_disc_check(const char* disc_path);  /* a file missing or the wrong size, or NULL (or an image there) */
 const char* dc_disc_missing(const char* disc_path);   /* the same, the files alone */
 const char* dc_image_find(const char* disc_path);     /* a disc image's name there (dc_image.c), or NULL */
@@ -297,6 +302,7 @@ void config_set(const char* key, const char* value); /* and saves mvc2.cfg */
 int start_game(void);
 int switch_game(void);              /* to the other one, when its data was found */
 int game_is_dc(void);
+void game_stop_reading(void);       /* the disc's warm-up (MVC2_DISC_WARM) stopped and waited for, at the end */
 int game_take(int dc);              /* netplay: the other side's version, when its data was found */
 uint64_t game_data_id(void);        /* netplay: the running game's data, the same where the data is */
 const char* game_title(void);

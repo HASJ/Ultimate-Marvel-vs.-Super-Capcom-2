@@ -121,6 +121,7 @@ const char* dc_disc_missing(const char* dir) {
 }
 
 int dc_gd_open(const char* disc_path) {
+    dc_gd_warm_stop();      /* the thread reads the folder of the disc before */
     snprintf(root, sizeof root, "%s", disc_path);
 #ifdef GD_READER
     trace = getenv("MVC2_TRACE_GD") != NULL;
@@ -143,6 +144,12 @@ void dc_gd_set_overlay_dir(const char* overlay_dir) {
         snprintf(overlay, sizeof overlay, "%s", overlay_dir);
     } else {
         overlay[0] = 0;
+    }
+}
+
+void dc_gd_warm(void) {
+    if (!dc_image_mounted()) {
+        dc_gd_warm_start(overlay, root);
     }
 }
 
@@ -930,6 +937,7 @@ GDFS gdFsOpen(const char* fname, void* dirrec) {
     fl.open_ns += fl_now() - t;
     host_handle_note(r);
     fl_open_note(fname);
+    dc_gd_warm_poll();
     return r;
 }
 
