@@ -89,7 +89,8 @@ extern const Sint32 pl1e_stand_00[], pl1e_stand_02[], pl1e_stand_03[], pl1e_jump
 	pl1e_effect_15_loop[], pl1e_effect_16[], pl1e_effect_16_loop[], pl1e_effect_17[],
 	pl1e_grp25_24[], pl1e_grp25_25[], pl1e_grp25_26[], pl1e_grp25_27[], pl1e_grp25_28[],
 	pl1e_unused_01[], pl1e_unused_02[], pl1e_change_02[], pl1e_change_02_loop[], pl1e_change_03[],
-	pl1e_change_03_loop[], pl1e_change_04[], pl1e_change_04_loop[];
+	pl1e_change_03_loop[], pl1e_change_04[], pl1e_change_04_loop[], pl1e_special_29[], pl1e_special_30[],
+	pl1e_special_30_loop[], pl1e_special_31[], pl1e_special_32[];
 extern const Sint32 *const pl1e_stand_tbl[], *const pl1e_jump_tbl[], *const pl1e_dash_tbl[],
 	*const pl1e_crouch_tbl[], *const pl1e_turn_tbl[], *const pl1e_guard_tbl[],
 	*const pl1e_air_guard_tbl[], *const pl1e_stand_p_tbl[], *const pl1e_stand_k_tbl[],
@@ -236,7 +237,8 @@ const Sint32 *const pl1e_special_tbl[] = {
 	pl1e_special_06, pl1e_special_07, pl1e_special_08, pl1e_special_09, pl1e_special_10, pl1e_special_11,
 	pl1e_special_12, pl1e_special_13, pl1e_special_14, pl1e_special_15, pl1e_special_16, pl1e_special_17,
 	pl1e_special_18, pl1e_special_19, pl1e_special_19, pl1e_special_21, pl1e_special_22, pl1e_special_23,
-	pl1e_special_24, pl1e_special_25, pl1e_special_26, pl1e_special_27, pl1e_special_28, 0,
+	pl1e_special_24, pl1e_special_25, pl1e_special_26, pl1e_special_27, pl1e_special_28, pl1e_special_29,
+	pl1e_special_30, pl1e_special_31, pl1e_special_32, 0,
 };
 
 const Sint32 *const pl1e_super_tbl[] = {
@@ -2549,4 +2551,37 @@ const Sint32 pl1e_change_04_loop[] = {
 	CG_FRAME(    0,    0,   2,           0,   117, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
 	CG_FRAME(    0,    0,  34, END_OF_DATA,   118, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
 	CG_NEXT( pl1e_change_04_loop ),
+};
+
+/* Char_Special 29: fu_cock (the Gou Shouryuuken follow-up, 22P: the arm cocked at the top of the jump).
+   The sprites of this animation and of 30 to 32 are stock ones until the new ones are made (the supervisor swaps the
+   `spr` numbers here and changes nothing else): 29 uses 244 (00f4). */
+const Sint32 pl1e_special_29[] = {
+	CG_FRAME(    0,    0,   4, END_OF_DATA,   244, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,  48 ),
+	CG_NEXT( pl1e_special_29 ),
+};
+
+/* Char_Special 30: fu_dive (the dive at the opponent; every frame can hit, box row 115: attack box 130). Sprites 91
+   (005b), 328 (0148), then 329 (0149), held until the hit or the floor. */
+const Sint32 pl1e_special_30[] = {
+	CG_FRAME(    0,    0,   3,           0,    91, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0, 115 ),
+	CG_FRAME(    0,    0,   3,           0,   328, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0, 115 ),
+};
+
+const Sint32 pl1e_special_30_loop[] = {
+	CG_FRAME(    0,    0,   3, END_OF_DATA,   329, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0, 115 ),
+	CG_NEXT( pl1e_special_30_loop ),
+};
+
+/* Char_Special 31: fu_land (the deep crouch after the slam, 20 ticks). Sprite 343 (0157). */
+const Sint32 pl1e_special_31[] = {
+	CG_FRAME(    0,    0,  20, END_OF_DATA,   343, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
+	CG_NEXT( pl1e_special_31 ),
+};
+
+/* Char_Special 32: fu_getup (the rise from the crouch, 8 + 7 ticks). Sprites 108 (006c) and 105 (0069). */
+const Sint32 pl1e_special_32[] = {
+	CG_FRAME(    0,    0,   8,           0,   108, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
+	CG_FRAME(    0,    0,   7, END_OF_DATA,   105, 0x80,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,   1 ),
+	CG_NEXT( pl1e_special_32 ),
 };

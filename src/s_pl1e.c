@@ -3,6 +3,7 @@
 #include "player.h"
 #include "pl_char.h"
 #include "pl_color.h"
+#include <math.h>
 #include "pl1e_def.h"
 
 void pl1e_main( PLAYER_WORK *pl_w );
@@ -103,6 +104,7 @@ static Uint8 shungoku_ck( PLAYER_WORK *pl_w );
 static int snapback_ck( PLAYER_WORK *pl_w );
 static int chouhatsu_ck( PLAYER_WORK *pl_w );
 static Uint8 gou_rasen_ck( PLAYER_WORK *pl_w );
+static Uint8 followup_ck( PLAYER_WORK *pl_w );
 
 /****************************************************************/
 void pl1e_tbl_set( PLAYER_WORK *pl_w )
@@ -122,6 +124,7 @@ void pl1e_com_ck( PLAYER_WORK *pl_w )
 	if( pl_assist_ck( pl_w ) ) return ;
 	if( pl_change_ck( pl_w ) ) return ;
 	if( pl_vcounter_ck( pl_w ) ) return ;
+	if( followup_ck( pl_w ) ) return ;
 	if( shungoku_ck( pl_w ) ) return ;
 	if( ashura_ck( pl_w ) ) return ;
 	if( ashura_b_ck( pl_w ) ) return ;
@@ -169,6 +172,80 @@ static Uint8 shouryuu_ck( PLAYER_WORK *pl_w )
 	act_st_set( pl_w, N_SPECIAL ) ;
 	pl_w->routine_2 = pl_w->routine_3 = 0 ;
 	return 1 ;
+}
+
+/*==============================================================*/
+/*			Gou Shouryuuken's follow-up, 22 and a punch: open	*/
+/*			from the moment the shouryuuken's last hit lands	*/
+/*			(and hit; a guarded one has none) until he lands	*/
+/*==============================================================*/
+#define FU_STEP_TIME	15	/* frames allowed for each step of 22P */
+
+static Uint8 followup_window_ck( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
+{
+	if( pl_w->routine_1 != PL_NORM || pl_w->act_st != N_SPECIAL || pl_w->pl_sp_type != pl1e_sp_shouryuu ) return 0 ;
+	if( pl_w->routine_2 < 1 || pl_w->routine_2 > 3 || lw->fu_kind ) return 0 ;
+	/* the last hit: the count of hits left is 1 while it lands, 0 once the animation's next mark has counted it */
+	if( lw->hit_cnt > 1 ) return 0 ;
+	if( !( pl_w->hit_flag & HR_HIT ) || ( pl_w->hit_flag & ( HR_GUARD | HR_ARMOR | HR_KIND_MASK ) ) ) return 0 ;
+	return 1 ;
+}
+
+/* The reader has its own steps and not com_nml_ck's: com_nml_ck matches the stick's position exactly and takes a step
+   that equals the one before it on the next frame, so { down, down } would fire on a held down. Here the first and
+   the second down must each be a fresh press (a down held from the shouryuuken's own motion does nothing), with a
+   release between them, and then LP or HP pressed (not released) within FU_STEP_TIME frames. Run every frame by
+   pl1e_com_ck, which the hit stop does not stop. */
+static Uint8 followup_ck( PLAYER_WORK *pl_w )
+{
+	PL1E_LOCAL_W *lw = PL1E_LW( pl_w ) ;
+	Uint16 sw ;
+	Uint8 kind ;
+	int down ;
+
+	if( pl_w->cpu_flag || !followup_window_ck( pl_w, lw ) ){
+		lw->fu_step = 0 ;
+		return 0 ;
+	}
+	down = ( pl_w->pl_sw_new & KEY_DOWN ) != 0 ;
+	switch( lw->fu_step ){
+	case 0:
+		if( down && !( pl_w->pl_sw_old & KEY_DOWN ) ){
+			lw->fu_step = 1 ;
+			lw->fu_timer = FU_STEP_TIME ;
+		}
+		return 0 ;
+	case 1:
+		if( -- lw->fu_timer <= 0 ){
+			lw->fu_step = 0 ;
+		} else if( !down ){
+			lw->fu_step = 2 ;
+			lw->fu_timer = FU_STEP_TIME ;
+		}
+		return 0 ;
+	case 2:
+		if( -- lw->fu_timer <= 0 ){
+			lw->fu_step = 0 ;
+			return 0 ;
+		}
+		if( !down ) return 0 ;
+		lw->fu_step = 3 ;
+		lw->fu_timer = FU_STEP_TIME + 1 ;
+		/* the punch may come on the same frame */
+	default:
+		if( -- lw->fu_timer <= 0 ){
+			lw->fu_step = 0 ;
+			return 0 ;
+		}
+		sw = pl_w->pl_sw_now & KEY_PUNCH ;
+		if( !sw ) return 0 ;
+		kind = ( sw & KEY_HP ) ? 2 : 1 ;
+		lw->fu_step = 0 ;
+		/* no gauge: the input is ignored, nothing is paid and the shouryuuken goes on */
+		if( !pl_gauge_pay( pl_w, kind == 2 ? PL1E_FU_COST_HP : PL1E_FU_COST_LP ) ) return 0 ;
+		lw->fu_kind = kind ;
+		return 1 ;
+	}
 }
 
 /*==============================================================*/
@@ -1255,6 +1332,12 @@ static void shouryuu_start( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw );
 static void shouryuu_jump( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw );
 static void shouryuu_fall( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw );
 static void shouryuu_land( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw );
+static void fu_start( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw );
+static void fu_cock( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw );
+static void fu_dive( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw );
+static void fu_fall( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw );
+static void fu_land( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw );
+static void fu_getup( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw );
 
 /* hits for each strength, counted apart by the side of hit_flag (hit_cnt, guard_cnt) */
 static Uint8 shouryuu_hits[4] = { 1, 1, 3, 3 } ;
@@ -1266,6 +1349,7 @@ static void sp_shouryuu( PLAYER_WORK *pl_w )
 {
 	static void ( *shouryuu_jmp[])( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw ) = {
 		shouryuu_init, shouryuu_start, shouryuu_jump, shouryuu_fall, shouryuu_land,
+		fu_cock, fu_dive, fu_fall, fu_land, fu_getup,	/* 5 to 9: the follow-up (22P), from the top of the jump */
 	} ;
 
 	shouryuu_jmp[pl_w->routine_2]( pl_w, ( PL1E_LOCAL_W * )pl_w->tlocal ) ;
@@ -1281,6 +1365,7 @@ static void shouryuu_init( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 	pl_w->routine_2 ++ ;
 	pl_w->sjump_flag = 0 ;
 	pl_w->pl_stance = STANCE_STAND ;
+	lw->fu_kind = lw->fu_step = 0 ;
 	pl_gauge_add( pl_w, 10 ) ;
 	if( !pl_w->atck_level ){
 		spd_x = DOT_X( 8.0f ) ;
@@ -1321,6 +1406,10 @@ static void shouryuu_jump( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 	Float now, old ;
 
 	shouryuu_gravity( pl_w ) ;
+	if( lw->fu_kind && pl_w->spd.y <= 0.0f ){	/* 22P was taken: at the top of the jump he cocks his arm */
+		fu_start( pl_w, lw ) ;
+		return ;
+	}
 	old = pl_w->spd.x ;
 	pl_w->pos.x += pl_w->spd.x ;
 	pl_w->spd.x += pl_w->acc.x ;
@@ -1333,6 +1422,10 @@ static void shouryuu_jump( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 static void shouryuu_fall( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 {
 	shouryuu_gravity( pl_w ) ;
+	if( lw->fu_kind && pl_w->pos.y > pl_w->ground_y ){	/* taken while falling: no wait for the top */
+		fu_start( pl_w, lw ) ;
+		return ;
+	}
 	if( pl_w->pos.y > pl_w->ground_y ){
 		if( pl_w->cg_type == 0 ) pl_char_move( pl_w ) ;
 		return ;
@@ -1347,6 +1440,125 @@ static void shouryuu_fall( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 static void shouryuu_land( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 {
 	if( pl_char_move( pl_w ) < 0 ) pl_stand_ret( pl_w ) ;
+}
+
+/*==============================================================*/
+/*			The follow-up (22P): the arm cocked at the top, a	*/
+/*			dive at the opponent, the hammer punch that slams	*/
+/*			them to the floor, a deep crouch and the rise		*/
+/*==============================================================*/
+#define FU_DIVE_SPD		DOT_Y( 28.0f )	/* the dive's speed, along the line to the opponent, a frame */
+#define FU_DIVE_MAX		24		/* frames the dive steers before it falls straight */
+#define FU_FALL_MIN		DOT_Y( 16.0f )	/* the slowest he falls after the hit, a frame */
+#define FU_FREE_FALL	100000.0f	/* the height kept to the opponent when there is no hit: the fall is FU_FALL_MIN alone */
+#define FU_REACH_X		DOT_X( 25.0f )	/* how far short of the opponent's middle he aims, so the box in front of him lands on it */
+
+/* the cock: he stops where he is (the top of the jump), the animation (Char_Special 29) is 4 ticks */
+static void fu_start( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
+{
+	pl_w->routine_2 = 5 ;
+	pl_w->spd.x = pl_w->spd.y = 0.0f ;
+	pl_w->acc.x = pl_w->acc.y = 0.0f ;
+	pl_w->cg_type = 0 ;
+	pl_w->cg_prm = 0 ;
+	pl_dir_set( pl_w ) ;
+	pl_char_set( pl_w, Char_Special, 29 ) ;
+}
+
+/*--------------------------------------------------------------*/
+static void fu_cock( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
+{
+	if( pl_char_move( pl_w ) < 0 ){
+		pl_w->routine_2 = 6 ;
+		lw->fu_timer = 0 ;
+		pl_w->atck_no = lw->fu_kind == 2 ? pl1e_at_fu_hp : pl1e_at_fu_lp ;
+		HIT_RESET( pl_w ) ;
+		pl_char_set( pl_w, Char_Special, 30 ) ;
+		fu_dive( pl_w, lw ) ;
+	}
+}
+
+/*--------------------------------------------------------------*/
+/* The dive steers at the opponent every frame, up or down (the shouryuuken throws him much higher than it lifts
+   Akuma, so at the top of the jump he is above), at FU_DIVE_SPD along the line from Akuma to a point FU_REACH_X
+   short of the opponent's feet, the last step cut to the distance left, so the hit box in front of him meets the
+   body from anywhere; the animation (Char_Special 30) holds its last frame. A hit ends it at once. */
+static void fu_dive( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
+{
+	PLAYER_WORK *em = pl_w->target_w ;
+	Float dx, dy, len, step, fwd ;
+
+	pl_char_move( pl_w ) ;
+	if( pl_w->hit_flag & HR_HIT ){
+		/* the slam: he rides the opponent down (fu_fall), keeping the height between them */
+		pl_w->routine_2 = 7 ;
+		pl_w->spd.x = pl_w->spd.y = 0.0f ;
+		pl_w->acc.y = pl_w->pos.y - em->pos.y ;
+		return ;
+	}
+	if( ++ lw->fu_timer > FU_DIVE_MAX ){
+		/* no hit in time: straight down */
+		pl_w->routine_2 = 7 ;
+		pl_w->spd.x = pl_w->spd.y = 0.0f ;
+		pl_w->acc.y = FU_FREE_FALL ;
+		return ;
+	}
+	fwd = pl_w->pl_dir ? 1.0f : -1.0f ;
+	dx = em->pos.x - fwd * FU_REACH_X - pl_w->pos.x ;
+	dy = em->pos.y - pl_w->pos.y ;
+	len = sqrtf( dx * dx + dy * dy ) ;
+	if( len > 0.001f ){
+		step = len < FU_DIVE_SPD ? len : FU_DIVE_SPD ;
+		pl_w->spd.x = dx * step / len ;
+		pl_w->spd.y = dy * step / len ;
+		pl_w->pos.x += pl_w->spd.x ;
+		pl_w->pos.y += pl_w->spd.y ;
+	}
+	if( pl_w->pos.y <= pl_w->ground_y ){
+		pl_w->pos.y = pl_w->ground_y ;
+		fu_fall( pl_w, lw ) ;
+	}
+}
+
+/*--------------------------------------------------------------*/
+/* After the hit: down to the floor with the opponent (his height plus the height between them, acc.y, which a
+   miss sets so high that only FU_FALL_MIN counts), never slower than FU_FALL_MIN a frame; then the crouch
+   (Char_Special 31) */
+static void fu_fall( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
+{
+	if( pl_w->routine_2 == 7 ){
+		Float follow = pl_w->target_w->pos.y + pl_w->acc.y ;
+		Float drop = pl_w->pos.y - FU_FALL_MIN ;
+
+		pl_char_move( pl_w ) ;
+		pl_w->pos.y = follow < drop ? follow : drop ;
+	}
+	if( pl_w->pos.y > pl_w->ground_y ) return ;
+	pl_w->routine_2 = 8 ;
+	pl_w->pos.y = pl_w->ground_y ;
+	pl_w->spd.x = pl_w->spd.y = 0.0f ;
+	pl_w->acc.x = pl_w->acc.y = 0.0f ;
+	pl_w->pl_stance = STANCE_STAND ;
+	pl_land_ef_set( pl_w ) ;
+	pl_char_set( pl_w, Char_Special, 31 ) ;
+}
+
+/*--------------------------------------------------------------*/
+static void fu_land( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
+{
+	if( pl_char_move( pl_w ) < 0 ){
+		pl_w->routine_2 = 9 ;
+		pl_char_set( pl_w, Char_Special, 32 ) ;
+	}
+}
+
+/*--------------------------------------------------------------*/
+static void fu_getup( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
+{
+	if( pl_char_move( pl_w ) < 0 ){
+		lw->fu_kind = 0 ;
+		pl_stand_ret( pl_w ) ;
+	}
 }
 
 /*==============================================================*/

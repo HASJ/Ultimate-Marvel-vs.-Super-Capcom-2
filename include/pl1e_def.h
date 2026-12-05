@@ -41,6 +41,12 @@
 #define	pl1e_at_gou_hadou		0x55	/* Messatsu Gou Hadou hyper beam (Akuma and shl1e_01's beam) */
 #define	pl1e_at_tenma			0x57	/* Tenma Gou Zankuu (air fireball hyper) */
 #define	pl1e_at_snapback		0x59	/* Snapback (sp_snapback) */
+#define	pl1e_at_fu_lp			0x5a	/* Gou Shouryuuken follow-up 22LP: the dive's hammer punch, a hard knockdown */
+#define	pl1e_at_fu_hp			0x5b	/* Gou Shouryuuken follow-up 22HP: the same, a ground bounce and then a hard knockdown (pl_bounce.c) */
+
+/* the follow-up's gauge cost, in points (a level is 144): a quarter and a third of a level */
+#define	PL1E_FU_COST_LP			36
+#define	PL1E_FU_COST_HP			48
 
 /* the character's own work, in tlocal */
 typedef struct PL1E_LOCAL_W {
@@ -48,6 +54,9 @@ typedef struct PL1E_LOCAL_W {
 	Uint8	guard_cnt;	/* Gou Shouryuuken: hits left that are guarded */
 	Uint8	shot_flag;	/* the hadouken (shl1e_00 type 0) is out */
 	Sint8	renda_cnt;	/* Messatsu Gou Hadou: presses left that hold the beam longer */
+	Uint8	fu_kind;		/* Gou Shouryuuken follow-up: 0 not taken, 1 22LP, 2 22HP (the gauge is paid) */
+	Uint8	fu_step;		/* the follow-up's 22P reader: 0 waits for the first down, 1 for its release, 2 for the second down, 3 for the punch */
+	Sint8	fu_timer;		/* frames left for the reader's next step; frames the dive has lasted */
 } PL1E_LOCAL_W;
 
 #define	PL1E_LW( pl )	( ( PL1E_LOCAL_W * )( pl )->tlocal )

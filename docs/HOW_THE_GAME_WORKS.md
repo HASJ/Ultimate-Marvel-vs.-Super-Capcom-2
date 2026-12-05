@@ -1139,7 +1139,9 @@ change `dm_no` before `dm_tbl` is called:
 - The mod's bounces (`src/pl_bounce.c`) make it 2 for a hit that a row of `bounce_rules` names
   (`pl_bounce_on_damage_pre`). `pl_bounce_on_damage_post` sets the motion after the reaction runs. A rule with
   `need_air` applies only to a fighter in `STANCE_AIR`. Each fighter normally gets one ground rebound per combo.
-  Forced ground bounces can rebound again.
+  Forced ground bounces can rebound again. A bounce ends in a soft knockdown (`ukemi_flag` 120, the ground recovery
+  allowed), except for a hit a row of `hard_down_rules` names: that one ends hard (`ukemi_flag` 0), and the row can
+  drive the fighter to the floor faster than the usual 5 dots a frame.
 - The first wall contact from a wall-bounce hit rebounds. The second stops the fighter at the wall and drops
   them straight into a soft knockdown. Later wall-bounce hits follow their launch into a soft knockdown, with normal
   wall limits and no wall-hit reaction. Forced wall bounces follow the same rule.

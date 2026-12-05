@@ -30,6 +30,8 @@ typedef struct PL_BOUNCE_STATE {
 	Sint8 wall_dir;		/* +1 moving toward WALL_RIGHT, -1 moving toward WALL_LEFT */
 	Uint8 char_switched;/* 1 once airborne rebound anim transitioned rising -> falling */
 	Float bounce_height;/* configured rebound Y velocity in DOT_Y units (0 = default) */
+	Uint8 hard_down;	/* 1 when this bounce ends in a hard knockdown (hard_down_rules), 0 in a soft one */
+	Float fall_spd;		/* the fall's Y speed before the ground bounce, in DOT_Y units (0 = default 5) */
 } PL_BOUNCE_STATE;
 
 typedef struct BOUNCE_RULE {
@@ -46,6 +48,7 @@ static PL_BOUNCE_STATE bounce_state[6] ;
 static const BOUNCE_RULE bounce_rules[] = {
 	{ PL_AKUMA          , 64            , 1, BOUNCE_PROP_GROUND      , 1, 8.00f },	/* Akuma j236p (Zankuu Hadouken fireball) */
 	{ PL_AKUMA          , 65            , 1, BOUNCE_PROP_GROUND      , 1, 8.00f },	/* Akuma j236p (Zankuu Hadouken level 1) */
+	{ PL_AKUMA          , 0x5b          , 0, BOUNCE_PROP_GROUND_FORCED, 1, 8.00f },	/* Akuma Gou Shouryuuken follow-up 22HP (pl1e_at_fu_hp, s_pl1e.c): always bounces, whatever the combo has spent (a forced bounce ignores gb_used), then a hard knockdown (hard_down_rules) */
 	{ PL_MAGNETO        , ATCK_STAND_HP , 1, BOUNCE_PROP_WALL        , 1, 6.50f },	/* Magneto 5HP vs non-grounded opponents */
 	{ PL_KEN            , ATCK_STAND_HK , 0, BOUNCE_PROP_WALL        , 1, 6.50f },	/* Ken 5HK: launches (launch_rules), bounces if it reaches the wall */
 	{ PL_MORRIGAN       , ATCK_STAND_HK , 1, BOUNCE_PROP_WALL        , 1, 6.50f },	/* Morrigan 5HK vs non-grounded opponents: wall bounce (launch_rules); a grounded one takes the hit's own launch (hit row 05) */
@@ -95,6 +98,21 @@ static const SOFT_DOWN_RULE soft_down_rules[] = {
 	{ PL_MORRIGAN, 0x34 },
 	{ PL_MORRIGAN, 0x35 },
 	{ PL_MORRIGAN, pl03_at_dsoul_h },	/* Morrigan 214HP, the 60 degree Diagonal Soul Fist, and the double's twin of her 236HP */
+} ;
+
+/* Bounces that end in a hard knockdown: the victim cannot recover when it lands (ukemi_flag 0: no ground recovery,
+   so it lies down for the full time), where every other bounce ends soft (ukemi_flag 120: the ground recovery of
+   pl_com.c, sjump_ukemi_ck, is allowed). The air recovery is already refused by every bounce (recover_ng_flag). A hit
+   row of reaction 21 (dm_buttobi_ukemi_ng) is the same hard knockdown without a bounce, and needs no rule. fall_spd:
+   the speed the victim is driven to the floor at, in DOT_Y units, in place of the usual 5 (0 = the usual): a slam. */
+typedef struct HARD_DOWN_RULE {
+	Uint8 pl_type;
+	Uint8 atck_no;
+	Float fall_spd;
+} HARD_DOWN_RULE;
+
+static const HARD_DOWN_RULE hard_down_rules[] = {
+	{ PL_AKUMA, 0x5b, 12.0f },	/* Akuma Gou Shouryuuken follow-up 22HP (pl1e_at_fu_hp): slammed down at 12 dots a frame, bounced, then down hard */
 } ;
 
 /* Raises the victim's speed to at least spd_x (dots a frame, away from the attacker) and spd_y (up). */
@@ -148,6 +166,8 @@ static void bounce_clear_motion( Uint8 work_no )
 	bounce_state[work_no].wall_dir = 0 ;
 	bounce_state[work_no].char_switched = 0 ;
 	bounce_state[work_no].bounce_height = 0.0f ;
+	bounce_state[work_no].hard_down = 0 ;
+	bounce_state[work_no].fall_spd = 0.0f ;
 }
 
 static void bounce_quake( const PLAYER_WORK *pl_w )
@@ -162,6 +182,20 @@ static void bounce_quake( const PLAYER_WORK *pl_w )
 static int bounce_hijack_ng( const PLAYER_WORK *dm_w )
 {
 	return dm_w->snap_partner || dm_w->dm_no == 3 || dm_w->dm_no == 5 || dm_w->dm_no == 6 || dm_w->dm_no == 12 || dm_w->dm_no == 19 ;
+}
+
+static const HARD_DOWN_RULE *hard_down_find( const PLAYER_WORK *dm_w, const PLAYER_WORK *at_w )
+{
+	Uint8 atck_no ;
+	int i ;
+	int count = ( int )( sizeof( hard_down_rules ) / sizeof( hard_down_rules[0] ) ) ;
+
+	if( !dm_w || !at_w ) return 0 ;
+	atck_no = ( Uint8 )( dm_w->dm_atck_no & ATCK_NO_MASK ) ;
+	for( i = 0 ; i < count ; i ++ ){
+		if( hard_down_rules[i].pl_type == at_w->pl_type && hard_down_rules[i].atck_no == atck_no ) return &hard_down_rules[i] ;
+	}
+	return 0 ;
 }
 
 static int soft_down_ck( const PLAYER_WORK *dm_w, const PLAYER_WORK *at_w )
@@ -236,13 +270,15 @@ static void bounce_wall_check_sfx( PLAYER_WORK *pl_w )
 
 static void bounce_finish_to_down( PLAYER_WORK *pl_w )
 {
+	Uint8 hard = bounce_state[pl_w->work_no].hard_down ;
+
 	bounce_clear_motion( pl_w->work_no ) ;
 	pl_w->spd.y = 0.0f ;
 	pl_w->acc.y = 0.0f ;
 	pl_w->dm_no = 2 ;
 	pl_w->routine_2 = 2 ;		/* hand off to dm_buttobi_down */
 	pl_w->pl_stance = STANCE_DOWN ;
-	pl_w->ukemi_flag = 120 ;	/* untouched end of bounce settles as a soft knockdown */
+	pl_w->ukemi_flag = hard ? 0 : 120 ;	/* untouched end of bounce settles as a soft knockdown; a hard one (hard_down_rules) has no ground recovery */
 	pl_char_set( pl_w, Char_Damage, 26 ) ;
 }
 
@@ -360,6 +396,14 @@ int pl_bounce_on_damage_pre( PLAYER_WORK *dm_w, const PLAYER_WORK *at_w, BOUNCE_
 	if( prop_out ) *prop_out = ( BOUNCE_PROP )rule->prop ;
 	if( no_fly_screen_out ) *no_fly_screen_out = rule->no_fly_screen ;
 	bounce_state[dm_w->work_no].bounce_height = rule->bounce_height ;
+	{
+		const HARD_DOWN_RULE *hard = hard_down_find( dm_w, at_w ) ;
+
+		if( hard ){
+			bounce_state[dm_w->work_no].hard_down = 1 ;
+			bounce_state[dm_w->work_no].fall_spd = hard->fall_spd ;
+		}
+	}
 	/* Use dm_buttobi_ng (2) so dm_air_combo_ck cannot set fly_screen_flag on AERIAL_FINISH hits. */
 	if( rule->prop != BOUNCE_PROP_NONE ){
 		dm_w->dm_no = 2 ;
@@ -390,7 +434,7 @@ void pl_bounce_on_damage_post( PLAYER_WORK *dm_w, const PLAYER_WORK *at_w, BOUNC
 		dm_w->recover_ng_flag = 1 ;
 		dm_w->spd.x = dir * DOT_X( 3.0f ) ;
 		dm_w->acc.x = 0.0f ;
-		dm_w->spd.y = -DOT_Y( 5.0f ) ;
+		dm_w->spd.y = -DOT_Y( st->fall_spd > 0.0f ? st->fall_spd : 5.0f ) ;
 		dm_w->acc.y = -DOT_Y( 0.375f ) ;
 		bounce_spin_face_dir( dm_w ) ;
 		if( is_forced || !st->gb_used ){
