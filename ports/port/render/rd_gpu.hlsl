@@ -406,14 +406,18 @@ float edge_sign(float2 a, float2 b, float px, float py) {
     return r;
 }
 
-/* rd_soft.c's inside() at the game's point at; cf.z: bits 0-2 own b-c, c-a and a-b, bit 3 area > 0, bit 4 every pixel */
+/* rd_soft.c's inside() at the game's point at; cf.z: bits 0-2 own b-c, c-a and a-b, bit 3 area > 0, bit 4 every pixel
+   (the background and the invert quad, whose corners are all 0: their edges would take edge_sign's slow path) */
 bool inside(float2 at, float4 ab, float4 cf) {
     uint f = (uint)cf.z;
-    float px = at.x, py = at.y, s = f & 8 ? 1.0 : -1.0;
-    float e0 = edge_sign(ab.zw, cf.xy, px, py) * s, e1 = edge_sign(cf.xy, ab.xy, px, py) * s;
-    float e2 = edge_sign(ab.xy, ab.zw, px, py) * s;
-    return (f & 16) != 0 || !(e0 < 0 || e1 < 0 || e2 < 0 || (e0 == 0 && !(f & 1)) || (e1 == 0 && !(f & 2)) ||
-                              (e2 == 0 && !(f & 4)));
+    bool r = true;
+    [branch] if (!(f & 16)) {
+        float px = at.x, py = at.y, s = f & 8 ? 1.0 : -1.0;
+        float e0 = edge_sign(ab.zw, cf.xy, px, py) * s, e1 = edge_sign(cf.xy, ab.xy, px, py) * s;
+        float e2 = edge_sign(ab.xy, ab.zw, px, py) * s;
+        r = !(e0 < 0 || e1 < 0 || e2 < 0 || (e0 == 0 && !(f & 1)) || (e1 == 0 && !(f & 2)) || (e2 == 0 && !(f & 4)));
+    }
+    return r;
 }
 #define INSIDE(at, i) inside(at, i.ab, i.cf)
 #else

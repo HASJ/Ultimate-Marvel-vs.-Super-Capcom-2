@@ -2793,6 +2793,56 @@ static void draw_list(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* rp, int list
     draw_batches(cmd, rp, batches[list], nbatches[list], list, kind, mode, keys, row);
 }
 
+/* the frame's first pass: a flat background (one colour, one 1/w) as its clear, else cleared and the background drawn */
+static SDL_GPURenderPass* begin_scene(SDL_GPUCommandBuffer* cmd, float zscale) {
+    const RD_VTX* b = rd_frame->background;
+    SDL_GPUColorTargetInfo ct;
+    SDL_GPUDepthStencilTargetInfo dt;
+    SDL_GPUBufferBinding vb;
+    SDL_GPURenderPass* rp;
+    float z = b[0].z * zscale;  /* build's background depth */
+    int flat = b[0].base == b[1].base && b[1].base == b[2].base && b[0].z == b[1].z && b[1].z == b[2].z && z >= 0 && z <= 1;
+    memset(&ct, 0, sizeof ct);
+    ct.texture = frame_tex[0];
+    ct.load_op = SDL_GPU_LOADOP_CLEAR;
+    ct.store_op = SDL_GPU_STOREOP_STORE;
+    memset(&dt, 0, sizeof dt);
+    dt.texture = depth_tex;
+    dt.load_op = SDL_GPU_LOADOP_CLEAR;
+    dt.store_op = SDL_GPU_STOREOP_STORE;
+    dt.stencil_load_op = stencil_on ? SDL_GPU_LOADOP_CLEAR : SDL_GPU_LOADOP_DONT_CARE;
+    dt.stencil_store_op = stencil_on ? SDL_GPU_STOREOP_STORE : SDL_GPU_STOREOP_DONT_CARE;
+    if (flat) {
+        /* the shader's colour, a r g b as bytes, and the depth build gives each corner */
+        ct.clear_color.r = (float)(b[0].base >> 16 & 255) / 255.0f, ct.clear_color.g = (float)(b[0].base >> 8 & 255) / 255.0f;
+        ct.clear_color.b = (float)(b[0].base & 255) / 255.0f, ct.clear_color.a = (float)(b[0].base >> 24) / 255.0f;
+        dt.clear_depth = z;
+    }
+    STAT(passes);
+    rp = SDL_BeginGPURenderPass(cmd, &ct, 1, &dt);
+    memset(bound_tex, 0, sizeof bound_tex);
+    memset(bound_sampler, 0, sizeof bound_sampler);
+    vb.buffer = vbuf;
+    vb.offset = 0;
+    SDL_BindGPUVertexBuffers(rp, 0, &vb, 1);
+    if (!flat) {
+        SDL_GPUGraphicsPipeline* p = pipeline(P_BACKGROUND, 0, 0);
+        DRAW d;
+        memset(&d, 0, sizeof d);
+        d.flags = F_USE_ALPHA;
+        if (p != NULL) {
+            STAT(pipes);
+            SDL_BindGPUGraphicsPipeline(rp, p);
+            bind_textures(rp, NULL, point, NULL);
+            STAT(pushes);
+            SDL_PushGPUFragmentUniformData(cmd, 0, &d, sizeof d);
+            STAT(draws);
+            SDL_DrawGPUPrimitives(rp, 6, 1, 0, 0);
+        }
+    }
+    return rp;
+}
+
 /* room for a frame of nb translucent batches over up to layers layers; 0 when there is none */
 static int count_room(int nb, int layers) {
     uint32_t d = (uint32_t)nb + 1, a = (uint32_t)layers * (uint32_t)(nb + 4);
@@ -3331,22 +3381,7 @@ SDL_GPUTexture* rd_gpu_end_frame(SDL_GPUCommandBuffer* cmd) {
     SDL_PushGPUFragmentUniformData(cmd, 1, &fu, sizeof fu);
 
     stencil_clear = 0;
-    rp = begin(cmd, frame_tex[0], 1, 0.0f, CLEAR_DEPTH | CLEAR_STENCIL);
-    {
-        SDL_GPUGraphicsPipeline* p = pipeline(P_BACKGROUND, 0, 0);
-        DRAW d;
-        memset(&d, 0, sizeof d);
-        d.flags = F_USE_ALPHA;
-        if (p != NULL) {
-            STAT(pipes);
-            SDL_BindGPUGraphicsPipeline(rp, p);
-            bind_textures(rp, NULL, point, NULL);
-            STAT(pushes);
-            SDL_PushGPUFragmentUniformData(cmd, 0, &d, sizeof d);
-            STAT(draws);
-            SDL_DrawGPUPrimitives(rp, 6, 1, 0, 0);
-        }
-    }
+    rp = begin_scene(cmd, zscale);
     draw_list(cmd, rp, RD_OPAQUE, P_OPAQUE, 0, NULL, -1);
     draw_list(cmd, rp, RD_PUNCH, P_PUNCH, 0, NULL, -1);
     if (stats_on) {
