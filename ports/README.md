@@ -182,6 +182,11 @@ host that can't have that address (a multiple of 64 KB, clear of 0x0C000000 to 0
   in `gpu_ms`; the CPU and GPU no longer overlap, so the frame rate is not the usual one;
 - `MVC2_GPUSTATS_DUMP=n,m,...` (with `MVC2_GPUSTATS`) writes `file.n.txt` for those frames: the translucent list's
   records as the sorter saw them, its steps and its batches;
+- `MVC2_GPUSORT=0` (GPU renderer) peels all of the translucent list, with no sorter to draw in order what it can;
+  `MVC2_GPULAYERS=n` sets the most layers a peel draws (12, or 4 with `nosort`); `MVC2_GPUCOUNT=0` draws them all,
+  without the count of each pixel's translucent fragments, which ends a peel at the most found and, with a stencil,
+  keeps each layer to the pixels that have one; `MVC2_GPUEDGES=0` leaves a triangle's edges to the GPU (the default
+  draws `rd_soft.c`'s own);
 - `MVC2_TRAINING_KEYS=tick:name,...` (test runs only) fires training actions (`save`, `load`, `slotprev`,
   `slotnext`, `reset`, `resetleft`, `resetright`, `resetcenter`, `pause`, `step`, `slower`, `faster`, `speed100`,
   `boxes`, `meter`, `inputs`, `readouts`, `drec`, `dplay`, `dslot-`, `dslot+`, `dguard`, `dstop`, `dclear`, `dtrig`,
