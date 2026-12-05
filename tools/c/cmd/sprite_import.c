@@ -1,9 +1,12 @@
-/* sprite_import: adds sprites made from existing ones (a polygon of a sprite turned around a pivot, as sprite_export
- * --rotate-poly shows it) to a PLxx_DAT.BIN, as new cells and new sprite entries appended to parts 0 and 1.
+/* sprite_import: adds sprites made from existing ones to a PLxx_DAT.BIN, as new cells and new sprite entries appended to
+ * parts 0 and 1. A new sprite is either one sprite with one polygon turned around a pivot (a `sprite` line, as
+ * sprite_export --rotate-poly shows it) or a pose put together in steps (a `compose` block: parts turned, moved, erased,
+ * pasted from other sprites, and pixels set by hand), as sprite_export --recipe shows it.
  *
  *   sprite_import --dat IN --out OUT --recipe FILE [--verify] [--colors A,B,C]
  *
- * The recipe is a text file (see data/sprites/char_03.txt for the format). The tool first drops every cell and sprite
+ * The recipe is a text file (the format is in docs/SPRITE_TOOLS.md; data/sprites/char_03.txt has `sprite` lines,
+ * data/sprites/char_1e.txt has `compose` blocks). The tool first drops every cell and sprite
  * past base_cells and base_sprites (what an earlier run appended), so running it on its own output gives the same file.
  * Existing cell and sprite numbers never change (their offsets move, the tables grow); parts 2 to 15 are copied as they are.
  * The new sprite i of the recipe is sprite base_sprites + i. A turned sprite is made from the indexed image (palette bank
@@ -13,7 +16,8 @@
  * --verify reads OUT back and checks (it exits with status 1 when any of it fails): the new sprites render, at each of
  * the --colors (default 0,2,5), as the RGBA rotation of the source sprite of the input file does, compared from the
  * sprite origin outwards (a pixel outside either image is transparent), with the count of differing pixels printed per
- * sprite; every old sprite renders as before at colour 0; parts 2 to 15 are the input's; the old cells and sprites are
+ * sprite (the sprite of a `compose` block is instead read back as palette codes and compared with the block made again
+ * from the input file: equal codes are equal pixels at every colour); every old sprite renders as before at colour 0; parts 2 to 15 are the input's; the old cells and sprites are
  * the input's; every new cell passes the shape rules of sprite_tex_set; the file is under the size limit.
  * An error prints one line to stderr and exits with status 1; a bad command line exits with status 2. */
 #include <stdio.h>

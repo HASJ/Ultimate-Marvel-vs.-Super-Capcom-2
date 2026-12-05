@@ -82,16 +82,220 @@ static int parse_poly(const char *s, PlPt **out)
 void pl_spr_recipe_free(PlSprRecipe *rc)
 {
     for (size_t i = 0; i < rc->items.n; i++) {
-        free(rc->items.v[i].poly);
-        free(rc->items.v[i].poly_text);
+        PlSprItem *it = &rc->items.v[i];
+        free(it->poly);
+        free(it->poly_text);
+        for (size_t k = 0; k < it->ops.n; k++) {
+            free(it->ops.v[k].poly);
+            free(it->ops.v[k].text);
+        }
+        VEC_FREE(&it->ops);
     }
     VEC_FREE(&rc->items);
 }
 
-/* one line of the recipe; false with a message in err */
-static bool parse_line(PlSprRecipe *r, const StrList *f, const char *path, size_t lineno, char *err, size_t err_size)
+static bool parse_mode(const char *s, PlRotMode *m)
 {
-    if (!strcmp(f->v[0], "base_sprites") || !strcmp(f->v[0], "base_cells")) {
+    if (!strcmp(s, "rotsprite")) *m = PL_ROT_ROTSPRITE;
+    else if (!strcmp(s, "nearest")) *m = PL_ROT_NEAREST;
+    else return false;
+    return true;
+}
+
+/* the fields ANGLE MODE PIVOT POLYGON starting at f->v[at], for a turn or a paste; false with a message in err */
+static bool parse_turn_fields(const StrList *f, size_t at, double *angle, PlRotMode *mode, PlPt *pivot, PlPt **poly, int *npoly,
+                              const char *path, size_t lineno, char *err, size_t err_size)
+{
+    char *end;
+    const char *pe;
+    *angle = strtod(f->v[at], &end);
+    if (*end || end == f->v[at]) {
+        set_err(err, err_size, "%s:%zu: bad angle %s", path, lineno, f->v[at]);
+        return false;
+    }
+    if (!parse_mode(f->v[at + 1], mode)) {
+        set_err(err, err_size, "%s:%zu: mode is nearest or rotsprite, not %s", path, lineno, f->v[at + 1]);
+        return false;
+    }
+    if (!parse_pt(f->v[at + 2], pivot, &pe) || *pe) {
+        set_err(err, err_size, "%s:%zu: bad pivot %s", path, lineno, f->v[at + 2]);
+        return false;
+    }
+    *npoly = parse_poly(f->v[at + 3], poly);
+    if (*npoly < 0) {
+        set_err(err, err_size, "%s:%zu: bad polygon %s", path, lineno, f->v[at + 3]);
+        return false;
+    }
+    return true;
+}
+
+/* x,y as two whole numbers */
+static bool parse_int_pt(const char *s, int *x, int *y)
+{
+    char *end;
+    *x = (int)strtol(s, &end, 10);
+    if (end == s || *end != ',') return false;
+    s = end + 1;
+    *y = (int)strtol(s, &end, 10);
+    return end != s && !*end;
+}
+
+/* the words f->v[from] and on of a step are each one of the flags; false with a message in err */
+static bool parse_flags(const StrList *f, size_t from, PlSprOp *op, bool allow_behind, bool allow_flip, const char *path, size_t lineno, char *err,
+                        size_t err_size)
+{
+    for (size_t i = from; i < f->n; i++) {
+        const char *w = f->v[i];
+        if (allow_behind && !strcmp(w, "behind")) op->behind = true;
+        else if (allow_flip && !strcmp(w, "flip")) op->flip = true;
+        else if (!strncmp(w, "only=", 5) && w[5]) {
+            for (const char *p = w + 5; *p; p++) {
+                int v = *p >= '1' && *p <= '9' ? *p - '0' : *p >= 'a' && *p <= 'f' ? *p - 'a' + 10 : 0;
+                if (!v) {
+                    set_err(err, err_size, "%s:%zu: only= lists colour indices 1 to f, not %c", path, lineno, *p);
+                    return false;
+                }
+                op->only |= 1u << v;
+            }
+        } else {
+            set_err(err, err_size, "%s:%zu: unknown word %s after a %s step", path, lineno, w, f->v[0]);
+            return false;
+        }
+    }
+    return true;
+}
+
+/* one line inside a compose block */
+static bool parse_op(PlSprItem *it, const StrList *f, const char *path, size_t lineno, char *err, size_t err_size)
+{
+    PlSprOp op;
+    const char *kw = f->v[0];
+    memset(&op, 0, sizeof op);
+    op.lineno = lineno;
+    if (!strcmp(kw, "turn")) {
+        op.kind = PL_OP_TURN;
+        if (f->n < 5) {
+            set_err(err, err_size, "%s:%zu: turn needs: angle mode pivot polygon [behind]", path, lineno);
+            return false;
+        }
+        if (!parse_turn_fields(f, 1, &op.angle, &op.mode, &op.pivot, &op.poly, &op.npoly, path, lineno, err, err_size)) return false;
+        if (!parse_flags(f, 5, &op, true, false, path, lineno, err, err_size)) goto bad;
+    } else if (!strcmp(kw, "move")) {
+        op.kind = PL_OP_MOVE;
+        if (f->n < 3) {
+            set_err(err, err_size, "%s:%zu: move needs: polygon dx,dy [behind]", path, lineno);
+            return false;
+        }
+        op.npoly = parse_poly(f->v[1], &op.poly);
+        if (op.npoly < 0) {
+            set_err(err, err_size, "%s:%zu: bad polygon %s", path, lineno, f->v[1]);
+            return false;
+        }
+        if (!parse_int_pt(f->v[2], &op.x, &op.y)) {
+            set_err(err, err_size, "%s:%zu: bad shift %s (dx,dy in whole pixels)", path, lineno, f->v[2]);
+            goto bad;
+        }
+        if (!parse_flags(f, 3, &op, true, false, path, lineno, err, err_size)) goto bad;
+    } else if (!strcmp(kw, "erase")) {
+        op.kind = PL_OP_ERASE;
+        if (f->n < 2) {
+            set_err(err, err_size, "%s:%zu: erase needs: polygon [only=...]", path, lineno);
+            return false;
+        }
+        op.npoly = parse_poly(f->v[1], &op.poly);
+        if (op.npoly < 0) {
+            set_err(err, err_size, "%s:%zu: bad polygon %s", path, lineno, f->v[1]);
+            return false;
+        }
+        if (!parse_flags(f, 2, &op, false, false, path, lineno, err, err_size)) goto bad;
+    } else if (!strcmp(kw, "paste")) {
+        char *end;
+        const char *pe;
+        op.kind = PL_OP_PASTE;
+        if (f->n < 7) {
+            set_err(err, err_size, "%s:%zu: paste needs: source angle mode pivot polygon x,y [behind] [flip]", path, lineno);
+            return false;
+        }
+        op.source = (int)strtol(f->v[1], &end, 10);
+        if (*end || op.source < 0) {
+            set_err(err, err_size, "%s:%zu: bad source sprite %s", path, lineno, f->v[1]);
+            return false;
+        }
+        if (!parse_turn_fields(f, 2, &op.angle, &op.mode, &op.pivot, &op.poly, &op.npoly, path, lineno, err, err_size)) return false;
+        if (!parse_pt(f->v[6], &op.at, &pe) || *pe) {
+            set_err(err, err_size, "%s:%zu: bad target point %s", path, lineno, f->v[6]);
+            goto bad;
+        }
+        if (!parse_flags(f, 7, &op, true, true, path, lineno, err, err_size)) goto bad;
+    } else if (!strcmp(kw, "bank")) {
+        char *end;
+        long v = f->n == 2 ? strtol(f->v[1], &end, 10) : -1;
+        op.kind = PL_OP_BANK;
+        if (f->n != 2 || *end || end == f->v[1] || v < 0 || v > 63) {
+            set_err(err, err_size, "%s:%zu: bank needs the palette bank, 0 to 63", path, lineno);
+            return false;
+        }
+        op.x = (int)v;
+    } else if (!strcmp(kw, "row")) {
+        op.kind = PL_OP_ROW;
+        if (f->n != 3 || !parse_int_pt(f->v[1], &op.x, &op.y)) {
+            set_err(err, err_size, "%s:%zu: row needs: x,y pixels", path, lineno);
+            return false;
+        }
+        for (const char *p = f->v[2]; *p; p++)
+            if (*p != '.' && !(*p >= '0' && *p <= '9') && !(*p >= 'a' && *p <= 'f')) {
+                set_err(err, err_size, "%s:%zu: row: a pixel is . (left as it is), 0 (cleared) or a colour index 1 to f, not %c", path, lineno, *p);
+                return false;
+            }
+        op.text = util_xstrdup(f->v[2]);
+    } else if (!strcmp(kw, "origin")) {
+        op.kind = PL_OP_ORIGIN;
+        if (f->n != 2 || !parse_int_pt(f->v[1], &op.x, &op.y)) {
+            set_err(err, err_size, "%s:%zu: origin needs: x,y", path, lineno);
+            return false;
+        }
+    } else {
+        set_err(err, err_size, "%s:%zu: unknown line \"%s\" inside a compose block", path, lineno, kw);
+        return false;
+    }
+    VEC_PUSH(&it->ops, op);
+    return true;
+bad:
+    free(op.poly);
+    return false;
+}
+
+/* one line of the recipe; false with a message in err. *blk is the index of the open compose block or -1. */
+static bool parse_line(PlSprRecipe *r, long *blk, const StrList *f, const char *path, size_t lineno, char *err, size_t err_size)
+{
+    if (*blk >= 0 && strcmp(f->v[0], "end")) return parse_op(&r->items.v[*blk], f, path, lineno, err, err_size);
+    if (!strcmp(f->v[0], "end")) {
+        if (*blk < 0 || f->n != 1) {
+            set_err(err, err_size, "%s:%zu: end outside a compose block", path, lineno);
+            return false;
+        }
+        if (!r->items.v[*blk].ops.n) {
+            set_err(err, err_size, "%s:%zu: the compose block has no step", path, lineno);
+            return false;
+        }
+        *blk = -1;
+    } else if (!strcmp(f->v[0], "compose")) {
+        PlSprItem it;
+        char *end;
+        memset(&it, 0, sizeof it);
+        if (f->n != 2) {
+            set_err(err, err_size, "%s:%zu: compose needs the base sprite", path, lineno);
+            return false;
+        }
+        it.source = (int)strtol(f->v[1], &end, 10);
+        if (*end || it.source < 0) {
+            set_err(err, err_size, "%s:%zu: bad base sprite %s", path, lineno, f->v[1]);
+            return false;
+        }
+        it.compose = true;
+        VEC_PUSH(&r->items, it);
+        *blk = (long)r->items.n - 1;
+    } else if (!strcmp(f->v[0], "base_sprites") || !strcmp(f->v[0], "base_cells")) {
         char *end;
         long v;
         if (f->n != 2) {
@@ -108,7 +312,7 @@ static bool parse_line(PlSprRecipe *r, const StrList *f, const char *path, size_
     } else if (!strcmp(f->v[0], "sprite")) {
         PlSprItem it;
         char *end;
-        const char *pe;
+        memset(&it, 0, sizeof it);
         if (f->n != 6) {
             set_err(err, err_size, "%s:%zu: sprite needs: source angle mode pivot polygon", path, lineno);
             return false;
@@ -118,26 +322,7 @@ static bool parse_line(PlSprRecipe *r, const StrList *f, const char *path, size_
             set_err(err, err_size, "%s:%zu: bad source sprite %s", path, lineno, f->v[1]);
             return false;
         }
-        it.angle = strtod(f->v[2], &end);
-        if (*end) {
-            set_err(err, err_size, "%s:%zu: bad angle %s", path, lineno, f->v[2]);
-            return false;
-        }
-        if (!strcmp(f->v[3], "rotsprite")) it.mode = PL_ROT_ROTSPRITE;
-        else if (!strcmp(f->v[3], "nearest")) it.mode = PL_ROT_NEAREST;
-        else {
-            set_err(err, err_size, "%s:%zu: mode is nearest or rotsprite, not %s", path, lineno, f->v[3]);
-            return false;
-        }
-        if (!parse_pt(f->v[4], &it.pivot, &pe) || *pe) {
-            set_err(err, err_size, "%s:%zu: bad pivot %s", path, lineno, f->v[4]);
-            return false;
-        }
-        it.npoly = parse_poly(f->v[5], &it.poly);
-        if (it.npoly < 0) {
-            set_err(err, err_size, "%s:%zu: bad polygon %s", path, lineno, f->v[5]);
-            return false;
-        }
+        if (!parse_turn_fields(f, 2, &it.angle, &it.mode, &it.pivot, &it.poly, &it.npoly, path, lineno, err, err_size)) return false;
         it.poly_text = util_xstrdup(f->v[5]);
         VEC_PUSH(&r->items, it);
     } else {
@@ -150,6 +335,7 @@ static bool parse_line(PlSprRecipe *r, const StrList *f, const char *path, size_
 bool pl_spr_recipe_load(const char *path, PlSprRecipe *out, char *err, size_t err_size)
 {
     PlSprRecipe r = {-1, -1, {0}};
+    long blk = -1;
     char *text = util_read_text(path);
     StrList lines;
     bool ok = true;
@@ -159,16 +345,22 @@ bool pl_spr_recipe_load(const char *path, PlSprRecipe *out, char *err, size_t er
     }
     lines = util_py_splitlines(text, false);
     for (size_t li = 0; li < lines.n && ok; li++) {
-        char *line = util_py_strip(lines.v[li]);
+        char *hash = strchr(lines.v[li], '#'), *line;
+        if (hash) *hash = 0; /* a # starts a comment, also after a command */
+        line = util_py_strip(lines.v[li]);
         if (line[0] && line[0] != '#') {
             StrList f = util_py_split_ws(line);
-            ok = parse_line(&r, &f, path, li + 1, err, err_size);
+            ok = parse_line(&r, &blk, &f, path, li + 1, err, err_size);
             strlist_free(&f);
         }
         free(line);
     }
     strlist_free(&lines);
     free(text);
+    if (ok && blk >= 0) {
+        set_err(err, err_size, "%s: a compose block is not closed with end", path);
+        ok = false;
+    }
     if (ok && (r.base_sprites < 0 || r.base_cells < 0)) {
         set_err(err, err_size, "%s: base_sprites and base_cells are required", path);
         ok = false;
@@ -290,38 +482,20 @@ bool pl_spr_import_build(PlDatArchive *a, const PlSprRecipe *rc, FILE *log, PlSp
     }
     for (size_t i = 0; i < rc->items.n; i++) {
         const PlSprItem *it = &rc->items.v[i];
-        PlIndexed ix;
-        PlRotResult rot;
+        PlSprRender rot;
         PlCellSet cs;
-        char rerr[160];
         size_t elen, cbytes = 0;
-        int src_tiles, ox, oy;
+        int src_tiles;
         uint8_t *entry;
         Bytes e;
-        if (it->source >= rc->base_sprites) {
-            set_err(err, err_size, "source sprite %d is not an original sprite (base %ld)", it->source, rc->base_sprites);
-            goto done;
-        }
-        if (!pl_dat_render_sprite_indexed(a, it->source, &ix)) {
-            set_err(err, err_size, "source sprite %d has no image", it->source);
-            goto done;
-        }
-        if (!pl_spr_rotate_part(ix.code, (int)ix.width, (int)ix.height, 0xffffffffu, it->poly, it->npoly, it->pivot, it->angle, it->mode, &rot,
-                                rerr, (int)sizeof rerr)) {
-            set_err(err, err_size, "sprite %d: %s", it->source, rerr);
-            pl_indexed_free(&ix);
-            goto done;
-        }
-        ox = (int)ix.origin_x + rot.shift_x;
-        oy = (int)ix.origin_y + rot.shift_y;
-        pl_spr_cut_cells(rot.p, rot.width, rot.height, &cs);
+        if (!pl_spr_item_render(a, rc, i, &rot, err, err_size)) goto done;
+        pl_spr_cut_cells(rot.code, rot.width, rot.height, &cs);
         if (!cs.n) {
             set_err(err, err_size, "sprite %d: the turned image has no pixel", it->source);
-            pl_spr_rot_free(&rot);
-            pl_indexed_free(&ix);
+            pl_spr_render_free(&rot);
             goto done;
         }
-        entry = pl_spr_sprite_entry(&cs, (int)next_cell, ox, oy, &elen);
+        entry = pl_spr_sprite_entry(&cs, (int)next_cell, rot.origin_x, rot.origin_y, &elen);
         e.v = entry;
         e.n = elen;
         VEC_PUSH(&spr_v, e);
@@ -334,12 +508,11 @@ bool pl_spr_import_build(PlDatArchive *a, const PlSprRecipe *rc, FILE *log, PlSp
         src_tiles = sprite_tiles(a, it->source);
         if (log)
             fprintf(log, "  %-4ld %-4d %3dx%-4d %3d,%-4d %-5zu %-5zu (%d)          %zu\n", rc->base_sprites + (long)i, it->source, rot.width,
-                    rot.height, ox, oy, cs.n, cs.tiles, src_tiles, cbytes);
+                    rot.height, rot.origin_x, rot.origin_y, cs.n, cs.tiles, src_tiles, cbytes);
         total_cell_bytes += cbytes;
         next_cell += (long)cs.n;
         pl_spr_cells_free(&cs);
-        pl_spr_rot_free(&rot);
-        pl_indexed_free(&ix);
+        pl_spr_render_free(&rot);
     }
     cells.v = cell_v.v;
     cells.n = cell_v.n;
@@ -447,6 +620,43 @@ static int64_t compare_from_origin(const PlImage *im, const uint32_t *want, int 
     return differing;
 }
 
+/* A compose block has no RGBA rotation of a source sprite to compare with: its picture is rebuilt from the recipe on the
+ * input file and the output file's sprite is read back as palette codes (bank and colour index per pixel), compared from
+ * the sprite origin outwards. Equal codes mean equal pixels at every costume colour. Returns the differing pixels, or -1. */
+static int64_t verify_compose(PlDatArchive *a, PlDatArchive *b, const PlSprRecipe *rc, size_t i, int spr, FILE *report, char *err, size_t err_size)
+{
+    PlSprRender want;
+    PlIndexed got;
+    int64_t differing = 0;
+    int gox, goy, u0, v0, u1, v1;
+    fprintf(report, "  sprite %d (compose on %d, %zu steps):", spr, rc->items.v[i].source, rc->items.v[i].ops.n);
+    if (!pl_spr_item_render(a, rc, i, &want, err, err_size)) return -1;
+    if (!pl_dat_render_sprite_indexed(b, spr, &got)) {
+        fprintf(report, " no image in the output\n");
+        pl_spr_render_free(&want);
+        return 1;
+    }
+    gox = (int)got.origin_x;
+    goy = (int)got.origin_y;
+    u0 = -(gox > want.origin_x ? gox : want.origin_x);
+    v0 = -(goy > want.origin_y ? goy : want.origin_y);
+    u1 = (int)got.width - gox > want.width - want.origin_x ? (int)got.width - gox : want.width - want.origin_x;
+    v1 = (int)got.height - goy > want.height - want.origin_y ? (int)got.height - goy : want.height - want.origin_y;
+    for (int v = v0; v < v1; v++)
+        for (int u = u0; u < u1; u++) {
+            uint32_t x = 0, y = 0;
+            int gx = u + gox, gy = v + goy, wx = u + want.origin_x, wy = v + want.origin_y;
+            if (gx >= 0 && gy >= 0 && gx < got.width && gy < got.height) x = got.code[(size_t)gy * (size_t)got.width + (size_t)gx];
+            if (wx >= 0 && wy >= 0 && wx < want.width && wy < want.height) y = want.code[(size_t)wy * (size_t)want.width + (size_t)wx];
+            if (x != y) differing++;
+        }
+    fprintf(report, " %lld codes differ (%lldx%lld, expected %dx%d)\n", (long long)differing, (long long)got.width, (long long)got.height, want.width,
+            want.height);
+    pl_indexed_free(&got);
+    pl_spr_render_free(&want);
+    return differing;
+}
+
 int pl_spr_import_verify(PlDatArchive *a, PlDatArchive *b, size_t out_len, const PlSprRecipe *rc, const int *colors, int ncolors,
                          FILE *report, char *err, size_t err_size)
 {
@@ -457,6 +667,12 @@ int pl_spr_import_verify(PlDatArchive *a, PlDatArchive *b, size_t out_len, const
     for (size_t i = 0; i < rc->items.n; i++) {
         const PlSprItem *it = &rc->items.v[i];
         int spr = (int)rc->base_sprites + (int)i;
+        if (it->compose) {
+            int64_t d = verify_compose(a, b, rc, i, spr, report, err, err_size);
+            if (d < 0) return -1;
+            check(&ck, d == 0, "sprite %d: %lld pixels differ", spr, (long long)d);
+            continue;
+        }
         fprintf(report, "  sprite %d (from %d, %g deg):", spr, it->source, it->angle);
         for (int ci = 0; ci < ncolors; ci++) {
             PlImage src, got;

@@ -2,13 +2,24 @@
  * part of a sprite (the arm of a firing pose) around a pivot, without touching the archive.
  *
  *   sprite_export --dat FILE (--spr N[,N...|A-B] | --anim GROUP:ANIM) --out DIR [--color IDX] [--scale K] [--grid N]
- *                 [--rotate-poly "x,y;x,y;..." --pivot x,y --angle DEG [--rot-mode nearest|rotsprite|both]]
+ *                 [--codes] [--rotate-poly "x,y;x,y;..." --pivot x,y --angle DEG [--rot-mode nearest|rotsprite|both]]
  *                 [--poly-preview]
+ *   sprite_export --dat FILE --recipe FILE --out DIR [--spr N[,N...|A-B]] [--color IDX] [--scale K] [--grid N] [--codes]
  *
  * Per sprite it writes DIR/spr_<hex4>.png at 1x and, when K > 1, DIR/spr_<hex4>_x<K>.png. --grid N draws a thin line
  * every N source pixels on the scaled copy (which is then drawn over a grey background, with the coordinates written
  * along the top and the left edge and the sprite's origin marked), so coordinates can be read off. One line per sprite
  * is printed: number, width, height, origin (the anchor, in pixels from the image's top-left corner).
+ *
+ * --codes also writes DIR/spr_<hex4>.txt: the picture as text, one character per pixel (`.` transparent, a hex digit the
+ * colour index, `:` a pixel of another palette bank), one grid per palette bank, with the pixel coordinates along the top
+ * and the left edge. It is what the `row` lines of a recipe are written from.
+ *
+ * --recipe FILE shows the sprites a recipe (data/sprites/char_XX.txt, the input of sprite_import) adds, made in memory
+ * from the --dat file: nothing is written to the archive. They are numbered from the recipe's base_sprites on, and --spr
+ * then picks among them. The grid of the scaled copy and the --codes text are numbered in the coordinates the recipe's
+ * steps use (the canvas of a compose block, the source image's pixels for a sprite line), and the printed line adds where
+ * the picture's top-left pixel is in those coordinates.
  *
  * --anim GROUP:ANIM (decimal) prints the rows of that animation of the character (the sprite, duration and attack of
  * each row, from the frame data of the same archive) and takes its sprites, in row order, instead of --spr. Morrigan's
@@ -32,13 +43,15 @@
 
 #include "frame_data.h"
 #include "pl_dat.h"
+#include "pl_spr_import.h"
 #include "pl_spr_rot.h"
 #include "util.h"
 
 static const char *const USAGE =
     "usage: sprite_export --dat FILE (--spr N[,N...|A-B] | --anim GROUP:ANIM) --out DIR [--color IDX] [--scale K] [--grid N]\n"
-    "                     [--rotate-poly \"x,y;x,y;...\" --pivot x,y --angle DEG [--rot-mode nearest|rotsprite|both]]\n"
-    "                     [--poly-preview]\n";
+    "                     [--codes] [--rotate-poly \"x,y;x,y;...\" --pivot x,y --angle DEG [--rot-mode nearest|rotsprite|both]]\n"
+    "                     [--poly-preview]\n"
+    "       sprite_export --dat FILE --recipe FILE --out DIR [--spr N[,N...|A-B]] [--color IDX] [--scale K] [--grid N] [--codes]\n";
 
 static _Noreturn void usage_error(const char *fmt, const char *arg)
 {
@@ -159,26 +172,29 @@ static void draw_cross(Img *im, double x, double y, int r, const uint8_t col[3])
     draw_line(im, x, y - r, x, y + r, col);
 }
 
-/* The grid on a copy scaled by k of a source image: a line every n source pixels, numbered in source pixels. */
-static void draw_grid(Img *sc, int k, int n, double origin_x, double origin_y)
+/* The grid on a copy scaled by k of a source image: a line every n source pixels, numbered in source pixels. (gx, gy) is the
+ * coordinate of the image's top-left pixel in the numbering (0, 0 for a sprite as it is; a recipe's picture starts where its
+ * compose canvas does). */
+static void draw_grid(Img *sc, int k, int n, double origin_x, double origin_y, int gx, int gy)
 {
     static const uint8_t blue[3] = {0, 70, 255}, orange[3] = {255, 120, 0};
     int stride = 1;
     int spacing = n * k;
     int maxdigits = 3;
     while (stride * spacing < maxdigits * 4 * 2 + 4) stride++;
-    for (int sx = 0; sx * k <= sc->w; sx += n) {
-        bool major = (sx / n) % 4 == 0;
-        for (int y = 0; y < sc->h; y++) put_over(sc, sx * k, y, blue, major ? 200 : 90);
+    int cx0 = (int)ceil((double)gx / n) * n, cy0 = (int)ceil((double)gy / n) * n;
+    for (int c = cx0; (c - gx) * k <= sc->w; c += n) {
+        bool major = (((c / n) % 4) + 4) % 4 == 0;
+        for (int y = 0; y < sc->h; y++) put_over(sc, (c - gx) * k, y, blue, major ? 200 : 90);
     }
-    for (int sy = 0; sy * k <= sc->h; sy += n) {
-        bool major = (sy / n) % 4 == 0;
-        for (int x = 0; x < sc->w; x++) put_over(sc, x, sy * k, blue, major ? 200 : 90);
+    for (int c = cy0; (c - gy) * k <= sc->h; c += n) {
+        bool major = (((c / n) % 4) + 4) % 4 == 0;
+        for (int x = 0; x < sc->w; x++) put_over(sc, x, (c - gy) * k, blue, major ? 200 : 90);
     }
-    for (int sx = 0, i = 0; sx * k < sc->w; sx += n, i++)
-        if (i % stride == 0) draw_number(sc, sx * k + 2, 2, sx, 2);
-    for (int sy = n, i = 1; sy * k < sc->h; sy += n, i++)
-        if (i % stride == 0) draw_number(sc, 2, sy * k + 2, sy, 2);
+    for (int c = cx0, i = 0; (c - gx) * k < sc->w; c += n, i++)
+        if (i % stride == 0) draw_number(sc, (c - gx) * k + 2, 2, c, 2);
+    for (int c = cy0 + (cy0 == gy ? n : 0), i = 1; (c - gy) * k < sc->h; c += n, i++)
+        if (i % stride == 0) draw_number(sc, 2, (c - gy) * k + 2, c, 2);
     draw_cross(sc, origin_x * k, origin_y * k, 8, orange);
 }
 
@@ -316,7 +332,7 @@ static int list_anim(const char *dat, int char_id, int group, int anim, int **ou
     return n;
 }
 
-static void write_scaled(const char *dir, const char *stem, const Img *im, int k, int grid, double ox, double oy)
+static void write_scaled(const char *dir, const char *stem, const Img *im, int k, int grid, double ox, double oy, int gx, int gy)
 {
     char name[160];
     Img sc;
@@ -324,20 +340,98 @@ static void write_scaled(const char *dir, const char *stem, const Img *im, int k
     sc = scale_nearest(im, k);
     if (grid > 0) {
         flatten_on_grey(&sc);
-        draw_grid(&sc, k, grid, ox, oy);
+        draw_grid(&sc, k, grid, ox, oy, gx, gy);
     }
     snprintf(name, sizeof name, "%s_x%d.png", stem, k);
     write_png(dir, name, &sc);
     img_free(&sc);
 }
 
+/* --codes: DIR/<stem>.txt, the picture as text, one character per pixel, for reading exact coordinates and for writing
+ * the `row` lines of a recipe: `.` is a transparent pixel, a hex digit the pixel's colour index, `:` a pixel of another
+ * palette bank. One grid per palette bank of the picture. (gx, gy) is the coordinate of the top-left pixel. */
+static void write_codes(const char *dir, const char *stem, const uint32_t *code, int w, int h, int ox, int oy, int gx, int gy)
+{
+    bool seen[64] = {false};
+    char name[160], *path;
+    FILE *f;
+    snprintf(name, sizeof name, "%s.txt", stem);
+    path = util_path_join(dir, name);
+    f = fopen(path, "wb");
+    if (!f) util_die("cannot write %s", path);
+    fprintf(f, "%s: %dx%d, origin at %d,%d, top-left pixel %d,%d\n", stem, w, h, ox + gx, oy + gy, gx, gy);
+    for (int i = 0; i < w * h; i++)
+        if (code[i]) seen[(code[i] >> 4) & 63] = true;
+    for (int bank = 0; bank < 64; bank++) {
+        if (!seen[bank]) continue;
+        fprintf(f, "bank %d\n", bank);
+        for (int line = 0; line < 3; line++) {
+            fputs("      ", f);
+            for (int x = gx; x < gx + w; x++) {
+                int v = x < 0 ? -x : x;
+                fputc(line == 0 ? (x < 0 && v % 10 == 0 ? '-' : v % 10 == 0 && v >= 100 ? '0' + v / 100 % 10 : ' ')
+                                : line == 1 ? (v % 10 == 0 ? '0' + v / 10 % 10 : ' ') : '0' + v % 10,
+                      f);
+            }
+            fputc('\n', f);
+        }
+        for (int y = 0; y < h; y++) {
+            fprintf(f, "%5d ", y + gy);
+            for (int x = 0; x < w; x++) {
+                uint32_t c = code[(size_t)y * (size_t)w + (size_t)x];
+                fputc(!c ? '.' : (int)(c >> 4) != bank ? ':' : "0123456789abcdef"[c & 15], f);
+            }
+            fputc('\n', f);
+        }
+    }
+    fclose(f);
+    free(path);
+}
+
+/* --recipe FILE: the sprites the recipe adds (numbered from its base_sprites on), made in memory from the --dat file and
+ * drawn as DIR/spr_<hex4>.png; the scaled copy has its grid numbered in the coordinates the recipe's steps use (a compose
+ * block's canvas coordinates, the source image's pixels for a sprite line). --spr then names the new sprites (decimal). */
+static void preview_recipe(PlDatArchive *a, const char *recipe, const char *spr_arg, const char *out_dir, int color, int scale, int grid, bool codes)
+{
+    PlSprRecipe rc;
+    char err[256];
+    int *want = NULL, nwant = 0;
+    if (!pl_spr_recipe_load(recipe, &rc, err, sizeof err)) util_die("%s", err);
+    if (spr_arg) nwant = parse_sprites(spr_arg, &want);
+    for (size_t i = 0; i < rc.items.n; i++) {
+        int spr = (int)rc.base_sprites + (int)i;
+        PlSprRender r;
+        Img im;
+        char stem[64], name[96];
+        bool pick = !nwant;
+        for (int j = 0; j < nwant; j++)
+            if (want[j] == spr) pick = true;
+        if (!pick) continue;
+        if (!pl_spr_item_render(a, &rc, i, &r, err, sizeof err)) util_die("sprite %d: %s", spr, err);
+        im.w = r.width;
+        im.h = r.height;
+        im.p = pl_spr_codes_to_rgba(a, r.code, r.width, r.height, color);
+        printf("spr %d (0x%04x): %dx%d origin %d,%d top-left at %d,%d in the recipe's coordinates, colors %d\n", spr, spr, im.w, im.h,
+               r.origin_x, r.origin_y, r.cx0, r.cy0, count_colors(&im));
+        snprintf(stem, sizeof stem, "spr_%04x", spr);
+        snprintf(name, sizeof name, "%s.png", stem);
+        write_png(out_dir, name, &im);
+        write_scaled(out_dir, stem, &im, scale, grid, r.origin_x, r.origin_y, r.cx0, r.cy0);
+        if (codes) write_codes(out_dir, stem, r.code, r.width, r.height, r.origin_x, r.origin_y, r.cx0, r.cy0);
+        img_free(&im);
+        pl_spr_render_free(&r);
+    }
+    free(want);
+    pl_spr_recipe_free(&rc);
+}
+
 int main(int argc, char **argv)
 {
     const char *dat = NULL, *spr_arg = NULL, *anim_arg = NULL, *out_dir = NULL, *poly_arg = NULL, *pivot_arg = NULL;
-    const char *mode_arg = "nearest";
+    const char *mode_arg = "nearest", *recipe_arg = NULL;
     int color = 0, scale = 1, grid = 0;
     double angle = 0;
-    bool have_angle = false, poly_preview = false;
+    bool have_angle = false, poly_preview = false, codes = false;
     int *sprs, nspr, npoly = 0;
     Pt *poly = NULL, pivot = {0, 0};
     PlDatArchive a;
@@ -349,6 +443,10 @@ int main(int argc, char **argv)
             fputs(USAGE, stdout);
             return 0;
         }
+        if (!strcmp(o, "--codes")) {
+            codes = true;
+            continue;
+        }
         if (!strcmp(o, "--poly-preview")) {
             poly_preview = true;
             continue;
@@ -357,6 +455,7 @@ int main(int argc, char **argv)
         if (!strcmp(o, "--dat")) dat = argv[++i];
         else if (!strcmp(o, "--spr")) spr_arg = argv[++i];
         else if (!strcmp(o, "--anim")) anim_arg = argv[++i];
+        else if (!strcmp(o, "--recipe")) recipe_arg = argv[++i];
         else if (!strcmp(o, "--out")) out_dir = argv[++i];
         else if (!strcmp(o, "--color")) color = atoi(argv[++i]);
         else if (!strcmp(o, "--scale")) scale = atoi(argv[++i]);
@@ -369,7 +468,8 @@ int main(int argc, char **argv)
         } else if (!strcmp(o, "--rot-mode")) mode_arg = argv[++i];
         else usage_error("unknown option %s", o);
     }
-    if (!dat || (!spr_arg && !anim_arg) || !out_dir) usage_error("%s", "--dat, --out and --spr or --anim are required");
+    if (!dat || (!spr_arg && !anim_arg && !recipe_arg) || !out_dir) usage_error("%s", "--dat, --out and --spr, --anim or --recipe are required");
+    if (recipe_arg && anim_arg) usage_error("%s", "--recipe and --anim do not go together");
     if (scale < 1 || scale > 32) usage_error("%s", "--scale is 1 to 32");
     if (grid < 0) usage_error("%s", "--grid is not negative");
     if (grid > 0 && scale < 2) {
@@ -387,6 +487,11 @@ int main(int argc, char **argv)
     }
     if (!util_mkdirs(out_dir)) util_die("cannot create %s", out_dir);
     if (!pl_dat_open(&a, dat, err, sizeof err)) util_die("%s", err);
+    if (recipe_arg) {
+        preview_recipe(&a, recipe_arg, spr_arg, out_dir, color, scale, grid, codes);
+        pl_dat_close(&a);
+        return 0;
+    }
     if (anim_arg) {
         int g, an;
         if (sscanf(anim_arg, "%d:%d", &g, &an) != 2) usage_error("bad --anim %s (GROUP:ANIM)", anim_arg);
@@ -420,7 +525,14 @@ int main(int argc, char **argv)
             snprintf(name, sizeof name, "%s.png", stem);
             write_png(out_dir, name, &src);
         }
-        write_scaled(out_dir, stem, &src, scale, grid, im.origin_x, im.origin_y);
+        write_scaled(out_dir, stem, &src, scale, grid, im.origin_x, im.origin_y, 0, 0);
+        if (codes) {
+            PlIndexed ix;
+            if (pl_dat_render_sprite_indexed(&a, sprs[si], &ix)) {
+                write_codes(out_dir, stem, ix.code, (int)ix.width, (int)ix.height, (int)ix.origin_x, (int)ix.origin_y, 0, 0);
+                pl_indexed_free(&ix);
+            }
+        }
 
         if (poly_preview) {
             static const uint8_t red[3] = {255, 0, 0}, green[3] = {0, 170, 0};
@@ -428,7 +540,7 @@ int main(int argc, char **argv)
             int k = scale > 1 ? scale : 4;
             Img sc = scale_nearest(&src, k);
             flatten_on_grey(&sc);
-            if (grid > 0) draw_grid(&sc, k, grid, im.origin_x, im.origin_y);
+            if (grid > 0) draw_grid(&sc, k, grid, im.origin_x, im.origin_y, 0, 0);
             for (int i = 0; i < npoly; i++) {
                 const Pt *p = &poly[i], *q = &poly[(i + 1) % npoly];
                 draw_line(&sc, p->x * k, p->y * k, q->x * k, q->y * k, red);
@@ -451,7 +563,7 @@ int main(int argc, char **argv)
                 snprintf(rstem, sizeof rstem, "%s_rot%g_%s", stem, angle, mn);
                 snprintf(name, sizeof name, "%s.png", rstem);
                 write_png(out_dir, name, &r.img);
-                write_scaled(out_dir, rstem, &r.img, scale, grid, im.origin_x + r.shift_x, im.origin_y + r.shift_y);
+                write_scaled(out_dir, rstem, &r.img, scale, grid, im.origin_x + r.shift_x, im.origin_y + r.shift_y, -r.shift_x, -r.shift_y);
                 after = count_colors(&r.img);
                 printf("  %s: canvas %dx%d (was %dx%d), origin moved by %d,%d to %g,%g, colors before %d after %d%s\n", mn, r.img.w,
                        r.img.h, src.w, src.h, r.shift_x, r.shift_y, im.origin_x + r.shift_x, im.origin_y + r.shift_y, before,
