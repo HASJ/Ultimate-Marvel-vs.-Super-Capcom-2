@@ -983,6 +983,322 @@ PIXEL_STEP const void* level_texels(const RD_TEXTURE* t, int k, int* w, int* h) 
     return k == 0 ? t->texels : t->mip[k];
 }
 
+/* the wrap modes, as wrap takes them */
+enum { L_REPEAT, L_CLAMP, L_FLIP };
+
+#if defined(RD_NEON)
+PIXEL_STEP int32x4_t wrap4(int32x4_t x, int n, int mode) {
+    switch (mode) {
+    case L_CLAMP:
+        return vminq_s32(vmaxq_s32(x, vdupq_n_s32(0)), vdupq_n_s32(n - 1));
+    case L_FLIP:
+        x = vandq_s32(x, vdupq_n_s32(2 * n - 1));
+        return vbslq_s32(vcltq_s32(x, vdupq_n_s32(n)), x, vsubq_s32(vdupq_n_s32(2 * n - 1), x));
+    default:
+        return vandq_s32(x, vdupq_n_s32(n - 1));
+    }
+}
+#elif defined(RD_SSE2)
+PIXEL_STEP __m128i wrap4(__m128i x, int n, int mode) {
+    switch (mode) {
+    case L_CLAMP:
+        x = _mm_andnot_si128(_mm_srai_epi32(x, 31), x);
+        return sel128(_mm_cmpgt_epi32(x, _mm_set1_epi32(n - 1)), _mm_set1_epi32(n - 1), x);
+    case L_FLIP:
+        x = _mm_and_si128(x, _mm_set1_epi32(2 * n - 1));
+        return sel128(_mm_cmplt_epi32(x, _mm_set1_epi32(n)), x, _mm_sub_epi32(_mm_set1_epi32(2 * n - 1), x));
+    default:
+        return _mm_and_si128(x, _mm_set1_epi32(n - 1));
+    }
+}
+#endif
+
+#if defined(RD_NEON)
+/* ifloor's, 4 at a time */
+PIXEL_STEP int32x4_t ifloor4(float32x4_t f) {
+    uint32x4_t in = vandq_u32(vcgeq_f32(f, vdupq_n_f32(-2147483648.0f)), vcltq_f32(f, vdupq_n_f32(2147483648.0f)));
+    int32x4_t t = vbslq_s32(in, vcvtq_s32_f32(f), vdupq_n_s32(INT_MIN));
+    return vaddq_s32(t, vreinterpretq_s32_u32(vandq_u32(vcltq_f32(f, vcvtq_f32_s32(t)), in)));
+}
+#elif defined(RD_SSE2)
+PIXEL_STEP __m128i ifloor4(__m128 f) {
+    __m128i t = _mm_cvttps_epi32(f);
+    __m128i m = _mm_andnot_si128(_mm_cmpeq_epi32(t, _mm_set1_epi32(INT_MIN)), _mm_castps_si128(_mm_cmplt_ps(f, _mm_cvtepi32_ps(t))));
+    return _mm_add_epi32(t, m);
+}
+#endif
+
+#if defined(RD_SSE2)
+/* four pixels at a time: each lane does the one-pixel code's operations, in its order, on its types, so the pixels are
+   the same bits. The sums stay sums, added one pixel after another; the rest in lanes */
+
+/* c5[i] in 16-bit lanes, i 0 to 31: (i * 1053) >> 7 is i * 255 / 31 for each */
+PIXEL_STEP __m128i c5w(__m128i i) {
+    return _mm_srli_epi16(_mm_mullo_epi16(i, _mm_set1_epi16(1053)), 7);
+}
+
+/* eight 16-bit texels to texel_floats' channels as integers in 16-bit lanes: the tables' values */
+PIXEL_STEP void texels16w(int format, __m128i t, __m128i* a, __m128i* r, __m128i* g, __m128i* b) {
+    const __m128i m31 = _mm_set1_epi16(31), m15 = _mm_set1_epi16(15), k17 = _mm_set1_epi16(17);
+    switch (format) {
+    case RD_ARGB1555:
+        *a = _mm_srli_epi16(_mm_srai_epi16(t, 15), 8);
+        *r = c5w(_mm_and_si128(_mm_srli_epi16(t, 10), m31));
+        *g = c5w(_mm_and_si128(_mm_srli_epi16(t, 5), m31));
+        *b = c5w(_mm_and_si128(t, m31));
+        break;
+    case RD_RGB565: {
+        /* c6[i]: 4 i + (i * 49) >> 10 is i * 255 / 63 for i 0 to 63 */
+        __m128i i6 = _mm_and_si128(_mm_srli_epi16(t, 5), _mm_set1_epi16(63));
+        *a = _mm_set1_epi16(255);
+        *r = c5w(_mm_srli_epi16(t, 11));
+        *g = _mm_add_epi16(_mm_slli_epi16(i6, 2), _mm_srli_epi16(_mm_mullo_epi16(i6, _mm_set1_epi16(49)), 10));
+        *b = c5w(_mm_and_si128(t, m31));
+        break;
+    }
+    default:
+        *a = _mm_mullo_epi16(_mm_srli_epi16(t, 12), k17);
+        *r = _mm_mullo_epi16(_mm_and_si128(_mm_srli_epi16(t, 8), m15), k17);
+        *g = _mm_mullo_epi16(_mm_and_si128(_mm_srli_epi16(t, 4), m15), k17);
+        *b = _mm_mullo_epi16(_mm_and_si128(t, m15), k17);
+        break;
+    }
+}
+
+/* one channel of four pixels mixed as bilinear_mix: top's lanes the texels (x, y) then (x + 1, y), bottom's the lower */
+PIXEL_STEP __m128i mix4(__m128i top, __m128i bottom, __m128 bx, __m128 fx, __m128 by, __m128 fy) {
+    const __m128i z = _mm_setzero_si128();
+    __m128 t = _mm_add_ps(_mm_mul_ps(_mm_cvtepi32_ps(_mm_unpacklo_epi16(top, z)), bx),
+                          _mm_mul_ps(_mm_cvtepi32_ps(_mm_unpackhi_epi16(top, z)), fx));
+    __m128 b = _mm_add_ps(_mm_mul_ps(_mm_cvtepi32_ps(_mm_unpacklo_epi16(bottom, z)), bx),
+                          _mm_mul_ps(_mm_cvtepi32_ps(_mm_unpackhi_epi16(bottom, z)), fx));
+    return _mm_cvttps_epi32(_mm_add_ps(_mm_mul_ps(t, by), _mm_mul_ps(b, fy)));
+}
+
+/* the fog step of span's SSE2 block on one channel: k the fog's, q the pixel's */
+PIXEL_STEP __m128i fog4(__m128i q, __m128i k, __m128 f) {
+    __m128 g = _mm_mul_ps(_mm_cvtepi32_ps(_mm_sub_epi32(k, q)), f);
+    g = _mm_add_ps(g, _mm_castsi128_ps(sel128(_mm_cmpgt_epi32(k, q), _mm_castps_si128(_mm_set1_ps(0.5f)),
+                                              _mm_castps_si128(_mm_set1_ps(-0.5f)))));
+    return _mm_add_epi32(q, _mm_cvttps_epi32(g));
+}
+
+/* fog_value() in lanes */
+PIXEL_STEP __m128 fog_value4(__m128 z) {
+    const __m128 lo = _mm_set1_ps(1.0f), hi = _mm_set1_ps(255.9999f);
+    __m128 q = _mm_mul_ps(_mm_set1_ps(rd_fog.density), z), pos, t0, t1;
+    __m128i bits, e, i, big;
+    _Alignas(16) int at[4];
+    q = _mm_castsi128_ps(sel128(_mm_castps_si128(_mm_cmpge_ps(q, lo)), _mm_castps_si128(q), _mm_castps_si128(lo)));
+    q = _mm_castsi128_ps(sel128(_mm_castps_si128(_mm_cmpgt_ps(q, hi)), _mm_castps_si128(hi), _mm_castps_si128(q)));
+    bits = _mm_castps_si128(q);     /* q = m 2^e, m in [0.5, 1) */
+    e = _mm_sub_epi32(_mm_srli_epi32(bits, 23), _mm_set1_epi32(126));
+    bits = _mm_or_si128(_mm_and_si128(bits, _mm_set1_epi32(0x007FFFFF)), _mm_set1_epi32(0x3F000000));
+    pos = _mm_add_ps(_mm_mul_ps(_mm_sub_ps(_mm_mul_ps(_mm_castsi128_ps(bits), _mm_set1_ps(2.0f)), lo), _mm_set1_ps(16.0f)),
+                     _mm_cvtepi32_ps(_mm_slli_epi32(_mm_sub_epi32(e, _mm_set1_epi32(1)), 4)));
+    i = _mm_cvttps_epi32(pos);
+    /* from 0 to 127: at 127 the last entry, the one after not read */
+    big = _mm_cmpgt_epi32(i, _mm_set1_epi32(126));
+    _mm_store_si128((__m128i*)at, sel128(big, _mm_set1_epi32(126), i));
+    t0 = _mm_setr_ps(rd_fog.table[at[0]], rd_fog.table[at[1]], rd_fog.table[at[2]], rd_fog.table[at[3]]);
+    t1 = _mm_setr_ps(rd_fog.table[at[0] + 1], rd_fog.table[at[1] + 1], rd_fog.table[at[2] + 1], rd_fog.table[at[3] + 1]);
+    t0 = _mm_add_ps(t0, _mm_mul_ps(_mm_sub_ps(t1, t0), _mm_sub_ps(pos, _mm_cvtepi32_ps(i))));
+    return _mm_castsi128_ps(sel128(big, _mm_castps_si128(_mm_set1_ps(rd_fog.table[127])), _mm_castps_si128(t0)));
+}
+
+/* eight ARGB colours, two lanes' fours, to their channels in 16-bit lanes */
+PIXEL_STEP void argb8w(__m128i p, __m128i q, __m128i* a, __m128i* r, __m128i* g, __m128i* b) {
+    const __m128i m = _mm_set1_epi32(255);
+    *a = _mm_packs_epi32(_mm_srli_epi32(p, 24), _mm_srli_epi32(q, 24));
+    *r = _mm_packs_epi32(_mm_and_si128(_mm_srli_epi32(p, 16), m), _mm_and_si128(_mm_srli_epi32(q, 16), m));
+    *g = _mm_packs_epi32(_mm_and_si128(_mm_srli_epi32(p, 8), m), _mm_and_si128(_mm_srli_epi32(q, 8), m));
+    *b = _mm_packs_epi32(_mm_and_si128(p, m), _mm_and_si128(q, m));
+}
+
+/* palette colours at eight places of d: rd_palette's, as fpal's floats are made from them */
+PIXEL_STEP __m128i pal4(const RD_STATE* s, const uint8_t* d, const int* at) {
+    return _mm_setr_epi32((int)rd_palette[(s->palette + d[at[0]]) & 1023], (int)rd_palette[(s->palette + d[at[1]]) & 1023],
+                          (int)rd_palette[(s->palette + d[at[2]]) & 1023], (int)rd_palette[(s->palette + d[at[3]]) & 1023]);
+}
+
+/* eight 16-bit texels at places at of d */
+PIXEL_STEP __m128i tex8(const uint16_t* d, const int* at) {
+    return _mm_setr_epi16((short)d[at[0]], (short)d[at[1]], (short)d[at[2]], (short)d[at[3]],
+                          (short)d[at[4]], (short)d[at[5]], (short)d[at[6]], (short)d[at[7]]);
+}
+
+/* span's pixels of a flat triangle with a texture at level p->level (TEX and BIL as span's), in SHADE_WON or in DRAW on
+   the sorted translucent list, four at a time from x while four are left: what span's SSE2 block does to each. fz, fu
+   and fv hold the sums of the pixel before x (of xs when x is xs) and are left so. Bilinear, it stops before four whose
+   drawn pixels are not all inside the block's guard, for span's code to draw them. The column it stopped at */
+PIXEL_STEP int quad_flat(const SETUP* p, WORKER* wk, int y, int xs, int x, int xe, int id, const int mode, const int tex,
+                         const int bil, const void* d, int w, int h, double* fz_, double* fu_, double* fv_,
+                         const int zconst, float rz0, float fog0) {
+    const RD_STATE* s = p->s;
+    const int uv = s->uv_mode, mu = uv & 2 ? L_CLAMP : uv & 8 ? L_FLIP : L_REPEAT, mv = uv & 1 ? L_CLAMP : uv & 4 ? L_FLIP : L_REPEAT;
+    const int format = s->tex->format, shading = s->shading, tex_alpha = s->tex_alpha, offset = s->offset;
+    const int fogged = p->fogged, table2 = s->fog == RD_FOG_TABLE2, mask = p->dmask, clear0 = p->clear0;
+    const double dz = p->dx[0], du = p->dx[1], dv = p->dx[2];
+    const int* win = &wk->win[(y - wk->band_y) * RD_WIDTH];
+    const float* zrow = &zbuf[y * RD_WIDTH];
+    uint32_t* crow = &cbuf[y * RD_WIDTH];
+    const __m128 wf = _mm_set1_ps((float)w), hf = _mm_set1_ps((float)h), half = _mm_set1_ps(0.5f), one = _mm_set1_ps(1.0f);
+    const __m128 lim = _mm_set1_ps(16777216.0f), absm = _mm_castsi128_ps(_mm_set1_epi32(0x7FFFFFFF));
+    const __m128 m1 = _mm_castsi128_ps(_mm_set1_epi32(mask & 1 ? -1 : 0)), m2 = _mm_castsi128_ps(_mm_set1_epi32(mask & 2 ? -1 : 0));
+    const __m128 m4 = _mm_castsi128_ps(_mm_set1_epi32(mask & 4 ? -1 : 0)), m8 = _mm_castsi128_ps(_mm_set1_epi32(mask & 8 ? -1 : 0));
+    const __m128i idv = _mm_set1_epi32(id), wv = _mm_set1_epi32(w), onei = _mm_set1_epi32(1), c255 = _mm_set1_epi32(255);
+    const __m128i ba = _mm_set1_epi32(p->fbase.a), br = _mm_set1_epi32(p->fbase.r), bg = _mm_set1_epi32(p->fbase.g),
+                  bb = _mm_set1_epi32(p->fbase.b);
+    const __m128i oa = _mm_set1_epi32(p->foffs.a), or_ = _mm_set1_epi32(p->foffs.r), og = _mm_set1_epi32(p->foffs.g),
+                  ob = _mm_set1_epi32(p->foffs.b);
+    const __m128i kr = _mm_set1_epi32(p->fogc.r), kg = _mm_set1_epi32(p->fogc.g), kb = _mm_set1_epi32(p->fogc.b);
+    double fz = *fz_, fu = *fu_, fv = *fv_;
+    for (; x + 4 <= xe; x += 4) {
+        double z0 = x > xs ? fz + dz : fz, u0 = x > xs ? fu + du : fu, v0 = x > xs ? fv + dv : fv;
+        double z1 = z0 + dz, u1 = u0 + du, v1 = v0 + dv;
+        double z2 = z1 + dz, u2 = u1 + du, v2 = v1 + dv;
+        double z3 = z2 + dz, u3 = u2 + du, v3 = v2 + dv;
+        __m128 z, rz, u, v, su, sv;
+        __m128i on, ix, iy, A, R, G, B, c;
+        __m128d rlo, rhi;
+        _Alignas(16) int at[16];
+        _Alignas(16) float zl[4];
+        if (mode == SHADE_WON) {
+            on = _mm_cmpeq_epi32(_mm_loadu_si128((const __m128i*)&win[x]), idv);
+            if (_mm_movemask_ps(_mm_castsi128_ps(on)) == 0) {
+                fz = z3, fu = u3, fv = v3;
+                continue;
+            }
+            z = _mm_movelh_ps(_mm_cvtpd_ps(_mm_setr_pd(z0, z1)), _mm_cvtpd_ps(_mm_setr_pd(z2, z3)));
+        } else {
+            /* depth_ok's places and z > 0 */
+            __m128 old = _mm_loadu_ps(&zrow[x]), k;
+            z = _mm_movelh_ps(_mm_cvtpd_ps(_mm_setr_pd(z0, z1)), _mm_cvtpd_ps(_mm_setr_pd(z2, z3)));
+            k = _mm_or_ps(_mm_or_ps(_mm_and_ps(_mm_cmplt_ps(z, old), m1), _mm_and_ps(_mm_cmpeq_ps(z, old), m2)),
+                          _mm_or_ps(_mm_and_ps(_mm_cmpgt_ps(z, old), m4), _mm_and_ps(_mm_cmpunord_ps(z, old), m8)));
+            on = _mm_castps_si128(_mm_and_ps(k, _mm_cmpgt_ps(z, _mm_setzero_ps())));
+            if (_mm_movemask_ps(_mm_castsi128_ps(on)) == 0) {
+                fz = z3, fu = u3, fv = v3;
+                continue;
+            }
+        }
+        rz = zconst ? _mm_set1_ps(rz0) : _mm_div_ps(one, z);
+        rlo = _mm_cvtps_pd(rz), rhi = _mm_cvtps_pd(_mm_movehl_ps(rz, rz));
+        u = _mm_movelh_ps(_mm_cvtpd_ps(_mm_mul_pd(_mm_setr_pd(u0, u1), rlo)), _mm_cvtpd_ps(_mm_mul_pd(_mm_setr_pd(u2, u3), rhi)));
+        v = _mm_movelh_ps(_mm_cvtpd_ps(_mm_mul_pd(_mm_setr_pd(v0, v1), rlo)), _mm_cvtpd_ps(_mm_mul_pd(_mm_setr_pd(v2, v3), rhi)));
+        su = _mm_mul_ps(u, wf), sv = _mm_mul_ps(v, hf);
+        if (bil) {
+            __m128 ok = _mm_and_ps(_mm_cmplt_ps(_mm_and_ps(su, absm), lim), _mm_cmplt_ps(_mm_and_ps(sv, absm), lim));
+            __m128 ax, ay, bx, by;
+            __m128i x0, x1, y0, y1, ta, tr, tg, tb, la, lr, lg, lb;
+            if (_mm_movemask_ps(_mm_andnot_ps(ok, _mm_castsi128_ps(on))) != 0) {
+                break;
+            }
+            /* bilinear_texels' places and weights; the lanes not drawn read texel (0, 0) */
+            su = _mm_sub_ps(su, half), sv = _mm_sub_ps(sv, half);
+            ix = ifloor4(su), iy = ifloor4(sv);
+            ax = _mm_sub_ps(su, _mm_cvtepi32_ps(ix)), ay = _mm_sub_ps(sv, _mm_cvtepi32_ps(iy));
+            ix = _mm_and_si128(ix, on), iy = _mm_and_si128(iy, on);
+            x0 = wrap4(ix, w, mu), x1 = wrap4(_mm_add_epi32(ix, onei), w, mu);
+            /* the rows under 2^15 and w too: one madd lane multiplies */
+            y0 = _mm_madd_epi16(wrap4(iy, h, mv), wv), y1 = _mm_madd_epi16(wrap4(_mm_add_epi32(iy, onei), h, mv), wv);
+            _mm_store_si128((__m128i*)&at[0], _mm_add_epi32(y0, x0));
+            _mm_store_si128((__m128i*)&at[4], _mm_add_epi32(y0, x1));
+            _mm_store_si128((__m128i*)&at[8], _mm_add_epi32(y1, x0));
+            _mm_store_si128((__m128i*)&at[12], _mm_add_epi32(y1, x1));
+            if (tex == 2) {
+                argb8w(pal4(s, d, &at[0]), pal4(s, d, &at[4]), &ta, &tr, &tg, &tb);
+                argb8w(pal4(s, d, &at[8]), pal4(s, d, &at[12]), &la, &lr, &lg, &lb);
+            } else {
+                texels16w(format, tex8(d, &at[0]), &ta, &tr, &tg, &tb);
+                texels16w(format, tex8(d, &at[8]), &la, &lr, &lg, &lb);
+            }
+            bx = _mm_sub_ps(one, ax), by = _mm_sub_ps(one, ay);
+            A = mix4(ta, la, bx, ax, by, ay);
+            R = mix4(tr, lr, bx, ax, by, ay);
+            G = mix4(tg, lg, bx, ax, by, ay);
+            B = mix4(tb, lb, bx, ax, by, ay);
+        } else {
+            /* point_texel's place */
+            _mm_store_si128((__m128i*)&at[0], _mm_add_epi32(_mm_madd_epi16(wrap4(ifloor4(sv), h, mv), wv), wrap4(ifloor4(su), w, mu)));
+            if (tex == 2) {
+                c = pal4(s, d, at);
+                A = _mm_srli_epi32(c, 24);
+                R = _mm_and_si128(_mm_srli_epi32(c, 16), c255);
+                G = _mm_and_si128(_mm_srli_epi32(c, 8), c255);
+                B = _mm_and_si128(c, c255);
+            } else {
+                const __m128i z0 = _mm_setzero_si128();
+                const uint16_t* t16 = d;
+                texels16w(format, _mm_setr_epi16((short)t16[at[0]], (short)t16[at[1]], (short)t16[at[2]], (short)t16[at[3]], 0, 0, 0, 0),
+                          &A, &R, &G, &B);
+                A = _mm_unpacklo_epi16(A, z0), R = _mm_unpacklo_epi16(R, z0);
+                G = _mm_unpacklo_epi16(G, z0), B = _mm_unpacklo_epi16(B, z0);
+            }
+        }
+        fz = z3, fu = u3, fv = v3;
+        if (!tex_alpha) {
+            A = c255;
+        }
+        switch (shading) {
+        case RD_DECAL:
+            break;
+        case RD_MODULATE:
+            R = div255q(_mm_madd_epi16(R, br)), G = div255q(_mm_madd_epi16(G, bg)), B = div255q(_mm_madd_epi16(B, bb));
+            break;
+        case RD_DECAL_ALPHA: {
+            __m128i na = _mm_sub_epi32(c255, A);
+            R = div255q(_mm_add_epi32(_mm_madd_epi16(R, A), _mm_madd_epi16(br, na)));
+            G = div255q(_mm_add_epi32(_mm_madd_epi16(G, A), _mm_madd_epi16(bg, na)));
+            B = div255q(_mm_add_epi32(_mm_madd_epi16(B, A), _mm_madd_epi16(bb, na)));
+            A = ba;
+            break;
+        }
+        default:
+            A = div255q(_mm_madd_epi16(A, ba));
+            R = div255q(_mm_madd_epi16(R, br)), G = div255q(_mm_madd_epi16(G, bg)), B = div255q(_mm_madd_epi16(B, bb));
+            break;
+        }
+        if (offset) {
+            A = _mm_min_epi16(_mm_add_epi32(A, oa), c255);
+            R = _mm_min_epi16(_mm_add_epi32(R, or_), c255);
+            G = _mm_min_epi16(_mm_add_epi32(G, og), c255);
+            B = _mm_min_epi16(_mm_add_epi32(B, ob), c255);
+        }
+        _mm_store_ps(zl, z);
+        if (fogged) {
+            __m128 f = zconst ? _mm_set1_ps(fog0) : fog_value4(z);
+            if (table2) {
+                A = _mm_cvttps_epi32(_mm_add_ps(_mm_mul_ps(f, _mm_set1_ps(255.0f)), half));
+                R = kr, G = kg, B = kb;
+            } else {
+                A = fog4(A, A, f);
+                R = fog4(R, kr, f), G = fog4(G, kg, f), B = fog4(B, kb, f);
+            }
+        }
+        /* packed as span's: each channel taken into 0 to 255, then b g r a in a pixel's bytes */
+        c = _mm_packus_epi16(_mm_packs_epi32(B, G), _mm_packs_epi32(R, A));
+        c = _mm_unpacklo_epi16(_mm_unpacklo_epi8(c, _mm_srli_si128(c, 4)),
+                               _mm_unpacklo_epi8(_mm_srli_si128(c, 8), _mm_srli_si128(c, 12)));
+        if (mode == SHADE_WON) {
+            _mm_storeu_si128((__m128i*)&crow[x], sel128(on, c, _mm_loadu_si128((const __m128i*)&crow[x])));
+        } else {
+            /* the fragments in x order, as span adds them */
+            _Alignas(16) uint32_t o[4];
+            int k = _mm_movemask_ps(_mm_castsi128_ps(on)), i;
+            _mm_store_si128((__m128i*)o, c);
+            for (i = 0; i < 4; i++) {
+                if ((k >> i & 1) && !(clear0 && o[i] >> 24 == 0)) {
+                    add_frag(wk, y * RD_WIDTH + x + i, zl[i], o[i], p->order);
+                }
+            }
+        }
+    }
+    *fz_ = fz, *fu_ = fu, *fv_ = fv;
+    return x;
+}
+#endif
+
 /* p's pixels xs to xe - 1 of row y: TEX 0 none, 1 a 16-bit format, 2 a palette's */
 /* the depth pass gives the column after the last it took, 0 for none */
 PIXEL_STEP int span(const SETUP* p, WORKER* wk, int y, int xs, int xe, int id, const int mode, const int flat,
@@ -1035,9 +1351,24 @@ PIXEL_STEP int span(const SETUP* p, WORKER* wk, int y, int xs, int xe, int id, c
             }
         }
     }
+#if defined(RD_SSE2)
+    /* the four-at-a-time path's kinds, which take from here the pixels it leaves: the row's last and any four it
+       stops before */
+    const int quad = flat && tex && (tex == 1 || !bil) && p->level >= 0 && (mode == SHADE_WON || (list == RD_TRANS && !nosort));
+    int qnext = xs;
+#endif
     for (x = xs; x < xe; x++) {
         float z, rz, u = 0, v = 0;
         COLOR base, offs, c;
+#if defined(RD_SSE2)
+        if (quad && x >= qnext) {
+            x = quad_flat(p, wk, y, xs, x, xe, id, mode, tex, bil, d, w, h, &fz, &fu, &fv, zconst, rz0, fog0);
+            if (x >= xe) {
+                break;
+            }
+            qnext = x + 4;
+        }
+#endif
         if (x > xs) {
             fz += dz;
             if (tex) {
@@ -1503,35 +1834,7 @@ static void lite_points(const SETUP* p, LBUF* b, int first, int last, int y) {
     b->fs[ns] = b->fs[ns - 1], b->fd[ns] = b->fd[ns - 1];
 }
 
-/* the wrap modes, as wrap takes them */
-enum { L_REPEAT, L_CLAMP, L_FLIP };
-
-#if defined(RD_NEON)
-PIXEL_STEP int32x4_t wrap4(int32x4_t x, int n, int mode) {
-    switch (mode) {
-    case L_CLAMP:
-        return vminq_s32(vmaxq_s32(x, vdupq_n_s32(0)), vdupq_n_s32(n - 1));
-    case L_FLIP:
-        x = vandq_s32(x, vdupq_n_s32(2 * n - 1));
-        return vbslq_s32(vcltq_s32(x, vdupq_n_s32(n)), x, vsubq_s32(vdupq_n_s32(2 * n - 1), x));
-    default:
-        return vandq_s32(x, vdupq_n_s32(n - 1));
-    }
-}
-#elif defined(RD_SSE2)
-PIXEL_STEP __m128i wrap4(__m128i x, int n, int mode) {
-    switch (mode) {
-    case L_CLAMP:
-        x = _mm_andnot_si128(_mm_srai_epi32(x, 31), x);
-        return sel128(_mm_cmpgt_epi32(x, _mm_set1_epi32(n - 1)), _mm_set1_epi32(n - 1), x);
-    case L_FLIP:
-        x = _mm_and_si128(x, _mm_set1_epi32(2 * n - 1));
-        return sel128(_mm_cmplt_epi32(x, _mm_set1_epi32(n)), x, _mm_sub_epi32(_mm_set1_epi32(2 * n - 1), x));
-    default:
-        return _mm_and_si128(x, _mm_set1_epi32(n - 1));
-    }
-}
-
+#if defined(RD_SSE2)
 /* 4 bytes from the low ones of 4 lanes, each 0 to 255 */
 PIXEL_STEP void store4_u8(uint8_t* o, __m128i k) {
     int n;
@@ -1601,21 +1904,6 @@ static void lite_places(const SETUP* p, LBUF* b, int count, int w, int h) {
 #endif
     }
 }
-
-#if defined(RD_NEON)
-/* ifloor's, 4 at a time */
-PIXEL_STEP int32x4_t ifloor4(float32x4_t f) {
-    uint32x4_t in = vandq_u32(vcgeq_f32(f, vdupq_n_f32(-2147483648.0f)), vcltq_f32(f, vdupq_n_f32(2147483648.0f)));
-    int32x4_t t = vbslq_s32(in, vcvtq_s32_f32(f), vdupq_n_s32(INT_MIN));
-    return vaddq_s32(t, vreinterpretq_s32_u32(vandq_u32(vcltq_f32(f, vcvtq_f32_s32(t)), in)));
-}
-#elif defined(RD_SSE2)
-PIXEL_STEP __m128i ifloor4(__m128 f) {
-    __m128i t = _mm_cvttps_epi32(f);
-    __m128i m = _mm_andnot_si128(_mm_cmpeq_epi32(t, _mm_set1_epi32(INT_MIN)), _mm_castps_si128(_mm_cmplt_ps(f, _mm_cvtepi32_ps(t))));
-    return _mm_add_epi32(t, m);
-}
-#endif
 
 /* nearest: the texels' places as the exact span takes them, its sums from the row's start xs, so the sprites' texels
    are the exact ones */
