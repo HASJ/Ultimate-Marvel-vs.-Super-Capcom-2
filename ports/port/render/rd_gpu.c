@@ -130,6 +130,7 @@ static int exact_edges;     /* rd_soft.c's own edges (rd_gpu.hlsl's EXACT_EDGES)
 static int layers_env;      /* MVC2_GPULAYERS */
 static int fog_on;
 static SDL_GPUTexture* state_tex[RD_MAX_STATES];
+static uint8_t state_sampled[RD_MAX_STATES];    /* the frame's states a batch drawn without a cluster samples */
 static STATE_UP state_up[RD_MAX_STATES];
 
 /* rd_gpu_view's: the frame drawn at scale times the game's size (frame_w by frame_h), then filtered to out_w by out_h
@@ -4103,9 +4104,26 @@ SDL_GPUTexture* rd_gpu_end_frame(SDL_GPUCommandBuffer* cmd) {
             st0 += lap(&st);    /* not in the times */
         }
     }
+    /* a GPU texture only for the states a batch drawn without a cluster samples: a clustered sprite's texels are read
+       from memory by rd_gpu_filter_prepare_uploads, so its texture is neither made nor uploaded */
+    if (rd_frame->nstates > 0) {
+        int l, bi;
+        memset(state_sampled, 0, (size_t)rd_frame->nstates);
+        for (l = 0; l <= RD_LISTS; l++) {      /* RD_LISTS: the translucent list's sorted batches */
+            int nb = l < RD_LISTS ? nbatches[l] : nsorted;
+            for (bi = 0; bi < nb; bi++) {
+                const BATCH* b = l < RD_LISTS ? &batches[l][bi] : &sorted[bi];
+                if (b->cluster_idx < 0) {
+                    state_sampled[b->state] = 1;
+                }
+            }
+        }
+    }
     for (i = 0; i < rd_frame->nstates; i++) {
         const RD_TEXTURE* t = rd_frame->states[i].tex;
-        state_tex[i] = t == NULL ? NULL : i > 0 && rd_frame->states[i - 1].tex == t ? state_tex[i - 1] : texture(t);
+        state_tex[i] = t == NULL || !state_sampled[i]                                    ? NULL
+                       : i > 0 && rd_frame->states[i - 1].tex == t && state_tex[i - 1] ? state_tex[i - 1]
+                                                                                        : texture(t);
     }
     if (stats_on) {
         gs.tex = gs.texloop = lap(&st), gs.states = rd_frame->nstates;
