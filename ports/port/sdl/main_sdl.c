@@ -325,6 +325,15 @@ static void screenshot(void) {
     static uint32_t with_hud[RD_WIDTH * RD_HEIGHT];
     int want_hud = training_has_hud() || training_dummy_has_hud() ||
                    vs_names_has_hud() || training_displays_has_hud() || training_movelist_has_hud();
+#ifdef MVC2_SDL3
+    /* MVC2_SHOTWINDOW=1: the window's own picture, the HUDs as show() draws them over it (shot_window) */
+    if (getenv("MVC2_SHOTWINDOW") != NULL) {
+        if (shot_due()) {
+            snprintf(window_shot, sizeof window_shot, "shot_%u.bmp", presented);
+        }
+        return;
+    }
+#endif
     if (shot_due() && want_hud) {
 #ifdef MVC2_SDL3
         if (gpu && getenv("MVC2_SHOTVIEW") != NULL) {
@@ -825,6 +834,8 @@ static SDL_Texture* gl_picture(void) {
     return t;
 }
 
+static SDL_GPUCommandBuffer* gpu_cmd;    /* the frame gpu_frame recorded, not yet submitted */
+
 static SDL_Texture* gpu_frame(void) {
     SDL_GPUCommandBuffer* cmd = SDL_AcquireGPUCommandBuffer(gpu);
     SDL_GPUTexture* t;
@@ -842,7 +853,7 @@ static SDL_Texture* gpu_frame(void) {
     rd_gpu_aniso(view_aniso);
     rd_gpu_stats_frame(presented + 1);     /* counted once it is shown */
     t = rd_gpu_end_frame(cmd);
-    rd_gpu_submit(cmd);
+    gpu_cmd = cmd;      /* submitted by gpu_frame_submit, once the HUD is drawn */
     rd_gpu_frame_size(&w, &h);
     if (gpu_screen != NULL && (t != gpu_wrapped || w != gpu_wrapped_w || h != gpu_wrapped_h)) {
         SDL_DestroyTexture(gpu_screen);
@@ -873,6 +884,126 @@ static int times_on;
 static SDL_Texture* times_tex;
 static SDL_Texture* hud_tex;
 static uint32_t hud_buf[RD_WIDTH * RD_HEIGHT];
+static uint32_t hud_shown[RD_WIDTH * RD_HEIGHT];    /* hud_tex's pixels, valid when hud_shown_ok */
+static int hud_shown_ok;
+
+/* the rows in which hud_buf differs from shown, the texture's pixels (all of them when !*ok), as first and last
+   (first > last when none differ); shown takes hud_buf's rows */
+static void hud_changed_rows(uint32_t* shown, int* ok, int* first, int* last) {
+    int y0 = 0, y1 = RD_HEIGHT - 1;
+    if (*ok) {
+        while (y0 < RD_HEIGHT && memcmp(&hud_buf[y0 * RD_WIDTH], &shown[y0 * RD_WIDTH], RD_WIDTH * 4) == 0) {
+            y0++;
+        }
+        while (y1 > y0 && memcmp(&hud_buf[y1 * RD_WIDTH], &shown[y1 * RD_WIDTH], RD_WIDTH * 4) == 0) {
+            y1--;
+        }
+    }
+    if (y0 <= y1) {
+        memcpy(&shown[y0 * RD_WIDTH], &hud_buf[y0 * RD_WIDTH], (size_t)(y1 - y0 + 1) * RD_WIDTH * 4);
+    }
+    *ok = 1, *first = y0, *last = y1;
+}
+
+/* hud_buf into the streaming texture t, whose pixels shown keeps: only the band of rows that changed, nothing when
+   none did (each SDL_UpdateTexture of SDL's GPU renderer makes and frees a transfer buffer its size) */
+static void hud_update(SDL_Texture* t, uint32_t* shown, int* ok) {
+    int y0, y1;
+    hud_changed_rows(shown, ok, &y0, &y1);
+    if (y0 <= y1) {
+        SDL_Rect r = { 0, y0, RD_WIDTH, y1 - y0 + 1 };
+        SDL_UpdateTexture(t, &r, &hud_buf[y0 * RD_WIDTH], RD_WIDTH * 4);
+    }
+}
+
+/* the HUDs over the picture (the netplay one, the training ones) drawn into hud_buf; 0, with hud_buf untouched,
+   when none is shown */
+static int hud_compose(void) {
+    int net_hud = net_ui_has_hud() && !net_ui_is_open();
+    int tr_hud = (training_has_hud() || training_dummy_has_hud() ||
+                  vs_names_has_hud() || training_displays_has_hud() || training_movelist_has_hud()) &&
+                 !menu_active() && !net_ui_is_open();
+    if (!net_hud && !tr_hud) {
+        return 0;
+    }
+    memset(hud_buf, 0, sizeof hud_buf);
+    if (net_hud) {
+        net_ui_draw_hud(hud_buf, RD_WIDTH, RD_HEIGHT);
+    }
+    if (tr_hud) {
+        draw_hud_layers(hud_buf);
+    }
+    return 1;
+}
+
+#ifdef MVC2_SDL3
+/* The GPU renderer's HUD: a static texture whose rows that changed are copied in by the frame's own command buffer
+   from a transfer buffer kept for it (cycled by SDL while a frame in flight still reads it), so a frame makes no
+   buffer and no memory block for the HUD and adds no submit. hud_frame: gpu_frame_submit drew the HUD for this
+   frame's show(), into hud_gtex when hud_frame_on. */
+static SDL_Texture* hud_gtex;
+static SDL_GPUTexture* hud_gtex_gpu;
+static SDL_GPUTransferBuffer* hud_tb;
+static uint32_t hud_gshown[RD_WIDTH * RD_HEIGHT];    /* hud_gtex's pixels, valid when hud_gshown_ok */
+static int hud_gshown_ok, hud_frame, hud_frame_on;
+
+static void hud_gpu_upload(SDL_GPUCommandBuffer* cmd) {
+    int y0, y1;
+    uint8_t* p;
+    hud_frame = 1;
+    hud_frame_on = hud_compose();
+    if (!hud_frame_on) {
+        return;
+    }
+    if (hud_gtex == NULL) {
+        hud_gtex = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STATIC, RD_WIDTH, RD_HEIGHT);
+        if (hud_gtex != NULL) {
+            SDL_SetTextureBlendMode(hud_gtex, SDL_BLENDMODE_BLEND);
+            SDL_SetTextureScaleMode(hud_gtex, SDL_SCALEMODE_NEAREST);
+        }
+        hud_gshown_ok = 0;
+    }
+    if (hud_gtex != NULL && hud_gtex_gpu == NULL) {    /* again after a device reset */
+        hud_gtex_gpu = SDL_GetPointerProperty(SDL_GetTextureProperties(hud_gtex), SDL_PROP_TEXTURE_GPU_TEXTURE_POINTER, NULL);
+    }
+    if (hud_tb == NULL) {
+        SDL_GPUTransferBufferCreateInfo ti = { SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, sizeof hud_buf, 0 };
+        hud_tb = SDL_CreateGPUTransferBuffer(gpu, &ti);
+    }
+    if (hud_gtex_gpu == NULL || hud_tb == NULL) {
+        hud_frame = 0;      /* show() draws it the 2D renderer's way */
+        return;
+    }
+    hud_changed_rows(hud_gshown, &hud_gshown_ok, &y0, &y1);
+    if (y0 > y1) {
+        return;
+    }
+    p = SDL_MapGPUTransferBuffer(gpu, hud_tb, true);
+    if (p == NULL) {
+        hud_gshown_ok = 0;
+        hud_frame = 0;
+        return;
+    }
+    memcpy(p, &hud_buf[y0 * RD_WIDTH], (size_t)(y1 - y0 + 1) * RD_WIDTH * 4);
+    SDL_UnmapGPUTransferBuffer(gpu, hud_tb);
+    {
+        SDL_GPUCopyPass* copy = SDL_BeginGPUCopyPass(cmd);
+        SDL_GPUTextureTransferInfo src = { hud_tb, 0, RD_WIDTH, (Uint32)(y1 - y0 + 1) };
+        SDL_GPUTextureRegion dst = { hud_gtex_gpu, 0, 0, 0, (Uint32)y0, 0, RD_WIDTH, (Uint32)(y1 - y0 + 1), 1 };
+        SDL_UploadToGPUTexture(copy, &src, &dst, false);
+        SDL_EndGPUCopyPass(copy);
+    }
+}
+
+/* the frame gpu_frame recorded, with the HUD's upload, submitted */
+static void gpu_frame_submit(void) {
+    if (gpu_cmd != NULL) {
+        hud_gpu_upload(gpu_cmd);
+        rd_gpu_submit(gpu_cmd);
+        gpu_cmd = NULL;
+    }
+}
+#endif
 static Uint64 game_ticks, draw_ticks, present_ticks, times_start;
 static unsigned times_frames;
 
@@ -1007,16 +1138,20 @@ static void show(SDL_Texture* t) {
     SDL_RenderTexture(renderer, t, NULL, NULL);
 #endif
     {
-        int net_hud = net_ui_has_hud() && !net_ui_is_open();
-        int tr_hud = (training_has_hud() || training_dummy_has_hud() ||
-                      vs_names_has_hud() || training_displays_has_hud() || training_movelist_has_hud()) &&
-                     !menu_active() && !net_ui_is_open();
+        SDL_Texture* ht = NULL;
         if (!menu_active() && !net_ui_is_open()) {
             training_displays_draw_boxes_sdl(renderer, gpu && view_aspect == RD_ASPECT_16_9);
         }
-        if (net_hud || tr_hud) {
+#ifdef MVC2_SDL3
+        if (hud_frame) {    /* drawn and uploaded by gpu_frame_submit */
+            ht = hud_frame_on ? hud_gtex : NULL;
+            hud_frame = 0;
+        } else
+#endif
+        if (hud_compose()) {
             if (hud_tex == NULL) {
                 hud_tex = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, RD_WIDTH, RD_HEIGHT);
+                hud_shown_ok = 0;
                 if (hud_tex != NULL) {
                     SDL_SetTextureBlendMode(hud_tex, SDL_BLENDMODE_BLEND);
 #ifdef MVC2_SDL3
@@ -1025,21 +1160,17 @@ static void show(SDL_Texture* t) {
                 }
             }
             if (hud_tex != NULL) {
-                memset(hud_buf, 0, sizeof hud_buf);
-                if (net_hud) {
-                    net_ui_draw_hud(hud_buf, RD_WIDTH, RD_HEIGHT);
-                }
-                if (tr_hud) {
-                    draw_hud_layers(hud_buf);
-                }
-                SDL_UpdateTexture(hud_tex, NULL, hud_buf, RD_WIDTH * 4);
-#ifdef MVC2_SDL3
-                if (gpu && view_aspect == RD_ASPECT_16_9) {
-                    render_at(renderer, hud_tex, 120, 0, 720, 540);
-                } else
-#endif
-                render_at(renderer, hud_tex, 0, 0, RD_WIDTH, RD_HEIGHT);
+                hud_update(hud_tex, hud_shown, &hud_shown_ok);
+                ht = hud_tex;
             }
+        }
+        if (ht != NULL) {
+#ifdef MVC2_SDL3
+            if (gpu && view_aspect == RD_ASPECT_16_9) {
+                render_at(renderer, ht, 120, 0, 720, 540);
+            } else
+#endif
+            render_at(renderer, ht, 0, 0, RD_WIDTH, RD_HEIGHT);
         }
     }
     if (times_on && times_tex != NULL) {
@@ -1115,6 +1246,11 @@ void host_present(void) {
     presented++;
     training_displays_tick();
     training_movelist_tick();
+#ifdef MVC2_SDL3
+    if (gpu) {
+        gpu_frame_submit();
+    }
+#endif
     screenshot();
     if (!gpu && !glr) {
         SDL_UpdateTexture(screen, NULL, frame, RD_WIDTH * 4);
@@ -1314,7 +1450,7 @@ int renderer_kind(void) {
 /* the renderer closed, with what it holds */
 static void close_renderer(void) {
 #ifdef MVC2_SDL3
-    SDL_Texture** own[] = { &times_tex, &hud_tex, &screen, &gpu_screen };
+    SDL_Texture** own[] = { &times_tex, &hud_tex, &hud_gtex, &screen, &gpu_screen };
     size_t i;
     for (i = 0; i < sizeof own / sizeof own[0]; i++) {
         if (*own[i] != NULL) {
@@ -1322,6 +1458,11 @@ static void close_renderer(void) {
             *own[i] = NULL;
         }
     }
+    hud_gtex_gpu = NULL, hud_frame = 0;     /* hud_gtex's GPU texture went with it */
+    if (gpu != NULL && hud_tb != NULL) {
+        SDL_ReleaseGPUTransferBuffer(gpu, hud_tb);
+    }
+    hud_tb = NULL;
     if (glr) {
         gl_close(renderer);
         glr = 0;
@@ -2243,6 +2384,12 @@ int main(int argc, char** argv) {
             net_ui_handle_join_uri(uri_buf);
         }
         while (SDL_PollEvent(&e)) {
+            if (e.type == SDL_EVENT_RENDER_DEVICE_RESET || e.type == SDL_EVENT_RENDER_TARGETS_RESET) {
+                hud_shown_ok = 0;     /* the HUD textures' pixels may be lost: the next HUD is uploaded whole */
+#ifdef MVC2_SDL3
+                hud_gshown_ok = 0, hud_gtex_gpu = NULL;
+#endif
+            }
             if (test_run) {
                 quit |= e.type == SDL_EVENT_QUIT;
                 continue;
