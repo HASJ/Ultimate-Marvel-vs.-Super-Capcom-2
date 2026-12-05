@@ -655,9 +655,22 @@ static int by_size(const void* a, const void* b) {
 }
 
 /* each frame: the middle interval of 120, late by 3% with vsync on, tries it off for 120 more; kept off when that
-   is in time, and on again, not tried again, when not */
+   is in time, and on again, not tried again, when not. Frames made while the window is minimized or hidden, and the
+   120 after it is back, are not measured (Windows makes a window in the background late, whatever vsync does): the
+   collection starts again after them, and they count for no present of sync_presented */
 static void watch_vsync(void) {
+    static int away;    /* frames still left out after the window is back */
     Uint64 now = SDL_GetPerformanceCounter(), step, mid;
+    if (window != NULL && (SDL_GetWindowFlags(window) & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_HIDDEN)) != 0) {
+        away = 120;
+        watch_frames = 0, watch_last = 0;
+        return;
+    }
+    if (away > 0) {
+        away--;
+        watch_frames = 0, watch_last = 0;
+        return;
+    }
     sync_presented();
     if (frame_rate <= 0 || vsync_trial == VSYNC_KEPT_OFF || vsync_trial == VSYNC_NOT_THE_CAUSE ||
         sync_mode == SYNC_LOCKED || config_on("vsync") >= 0) {
