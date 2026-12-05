@@ -176,6 +176,11 @@ typedef struct {
     /* tex's and build's parts, the filter's two steps, and what upload_pending sent */
     Uint64 texloop, vbuf, upload, fprep, b_pre, b_corner, b_clust, b_list[RD_LISTS], b_post, fclus, fup;
     int states, up_tex, up_kb, pal_up, fup_calls, clusters, cl_new;
+    int cross, cuts, pieces;    /* the cuts: two-way pairs before them, lines applied, records added */
+    double peel_cost;           /* the peel model's screens of fragments, summed over the peel steps */
+    int cut_pairs, tangle_pairs;    /* two-way pairs cut; Newell's: a tangle's records against neighbours, each way */
+    double rule_frags;          /* MVC2_GPUCUT=1: the tangled components' peels estimated, millions of fragments */
+    int rule_pairs, rule_edges, rule_chosen;    /* their crossing pairs, their edges within, the components chosen */
 } GSTATS;
 static int stats_on, stats_sync, stats_due;
 static FILE* stats_f;
@@ -860,7 +865,8 @@ bool rd_gpu_init(SDL_GPUDevice* device) {
                              " passes computes copies draws pipes binds pushes filter_runs ties"
                              " texloop_ms vbuf_ms upload_ms fprep_ms b_pre_ms b_corner_ms b_clust_ms b_opaque_ms"
                              " b_punch_ms b_trans_ms b_post_ms fclus_ms fup_ms states up_tex up_kb pal_up fup_calls"
-                             " clusters cl_new\n");
+                             " clusters cl_new cross cuts pieces peel_cost cut_pairs tangle_pairs"
+                             " rule_frags rule_pairs rule_edges rule_chosen\n");
         }
     }
     if (SDL_GetGPUShaderFormats(dev) & SDL_GPU_SHADERFORMAT_DXBC) {
@@ -995,7 +1001,7 @@ static void stats_line(void) {
                      " %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d"
                      " %d %d %d %.3f %d %d %d %d %d %d %d %d %d %d %d %d %d"
                      " %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %d %d %d %d %d"
-                     " %d %d\n",
+                     " %d %d %d %d %d %.4f %d %d %.1f %d %d %d\n",
             stats_frame, frame_w, frame_h, gs.build * ms, gs.sort * ms, gs.tex * ms, gs.filter * ms, gs.opaque * ms,
             gs.sorted * ms, gs.peel * ms, gs.finish * ms, gs.end * ms, gs.wait * ms, gs.submit * ms, gs.gpu * ms,
             gs.tri_o, gs.tri_p, gs.tri_t, gs.verts, gs.bat_o, gs.bat_p, gs.bat_sorted, gs.bat_peel,
@@ -1005,7 +1011,8 @@ static void stats_line(void) {
             gs.texloop * ms, gs.vbuf * ms, gs.upload * ms, gs.fprep * ms, gs.b_pre * ms, gs.b_corner * ms,
             gs.b_clust * ms, gs.b_list[RD_OPAQUE] * ms, gs.b_list[RD_PUNCH] * ms, gs.b_list[RD_TRANS] * ms,
             gs.b_post * ms, gs.fclus * ms, gs.fup * ms, gs.states, gs.up_tex, gs.up_kb, gs.pal_up, gs.fup_calls,
-            gs.clusters, gs.cl_new);
+            gs.clusters, gs.cl_new, gs.cross, gs.cuts, gs.pieces, gs.peel_cost, gs.cut_pairs, gs.tangle_pairs,
+            gs.rule_frags, gs.rule_pairs, gs.rule_edges, gs.rule_chosen);
     if (++stats_lines % 256 == 0) {
         fflush(stats_f);
     }
@@ -1613,6 +1620,10 @@ typedef struct {
     int block;                  /* the front in the game's pixels: whole game pixels, past its edges */
     int adds;                   /* added to the frame, by a factor of its own: in any order with others that add */
     int cluster;                /* its upscaled sprite cluster (rd_gpu_filter), or -1 */
+    int origin;                 /* the record it is a piece of (its own place before the cuts): pieces of one share no
+                                   pixel */
+    int poly, npoly;            /* a piece's corners, pxy's from poly, npoly of them; 0: its triangle's */
+    int cut_ok;                 /* its tangle may be cut (MVC2_GPUCUT's rule); its pieces keep it */
 } TREC;
 
 typedef struct {
@@ -1625,6 +1636,8 @@ typedef struct {
 #define BINS_Y (RD_HEIGHT / BIN)
 
 static TREC* trec;
+static TREC* trec_cut;      /* the list with its pieces, swapped with trec: after the cuts, the one before them */
+static int maxtrec_cut, maxpxy;
 static GVTX* tverts;        /* the translucent list's vertices, to be put in order */
 static int ntverts, maxtverts;
 static int ntrec, maxtrec, sort_failed;
@@ -1644,6 +1657,14 @@ static SDL_Rect peel_box;
 static int stats_dumping;   /* MVC2_GPUSTATS_DUMP's frame: each peel step's records (drec, to dstep_end) and most kept */
 static IVEC drec, dstep_end, dstep_most;
 static IVEC flats, bin_at, bin_list, apart_at, apart_list, seq, eu, ev, out_at, out, mark, low, stk, call, heap, comp, size, grp_at, grp, level, unit, tmp;
+/* the cuts: the pairs whose 1/w cross (cross_a, cross_b), the pieces' corners (pxy: x, y) */
+#define PIECE_CORNERS 24    /* a piece's triangle cut by its lines (3 + 15) */
+#define CLIP_CORNERS (2 * PIECE_CORNERS + 8)
+/* cut_map: a record's place after the cuts, or -1 - its first piece's if cut; cut_from: the record each one after
+   the cuts was or is a piece of; fresh: a new piece; nb: the old neighbours (by edge) of the records cut */
+static IVEC cross_a, cross_b, cut_map, cut_from, fresh, nb_at, nb, nb_from, nb_to;
+static double* pxy;
+static int npxy;
 
 static void ipush(IVEC* a, int x) {
     if (a->n == a->max) {
@@ -1711,6 +1732,7 @@ static void add_record(const RD_TRI* t, int state, int first, int count, int blo
     }
     r = &trec[ntrec++];
     r->first = first, r->count = count, r->state = state, r->block = block, r->cluster = cluster;
+    r->origin = ntrec - 1, r->poly = r->npoly = 0, r->cut_ok = 1;
     r->adds = rd_frame->states[state].dst == RD_ONE && (rd_frame->states[state].src == RD_ZERO ||
               rd_frame->states[state].src == RD_ONE || rd_frame->states[state].src == RD_SRC_ALPHA ||
               rd_frame->states[state].src == RD_INV_SRC_ALPHA);
@@ -1736,11 +1758,11 @@ static int overlap(const TREC* a, const TREC* b, double* x, double* y) {
         x[i] = a->vx[i], y[i] = a->vy[i];
     }
     for (e = 0; e < 3 && n >= 3; e++) {
-        double ax = b->vx[e], ay = b->vy[e], bx = b->vx[(e + 1) % 3], by = b->vy[(e + 1) % 3];
+        double ax = b->vx[e], ay = b->vy[e], bx = b->vx[e == 2 ? 0 : e + 1], by = b->vy[e == 2 ? 0 : e + 1];
         int m = 0;
         memcpy(ox, x, (size_t)n * sizeof *x), memcpy(oy, y, (size_t)n * sizeof *y);
         for (i = 0; i < n; i++) {
-            int j = (i + 1) % n;
+            int j = i + 1 == n ? 0 : i + 1;
             double di = sign * edge(ax, ay, bx, by, ox[i], oy[i]), dj = sign * edge(ax, ay, bx, by, ox[j], oy[j]);
             if (di >= 0) {
                 x[m] = ox[i], y[m++] = oy[i];
@@ -1753,18 +1775,82 @@ static int overlap(const TREC* a, const TREC* b, double* x, double* y) {
         n = m;
     }
     for (i = 0; i < n; i++) {
-        area += x[i] * y[(i + 1) % n] - x[(i + 1) % n] * y[i];
+        int j = i + 1 == n ? 0 : i + 1;
+        area += x[i] * y[j] - x[j] * y[i];
+    }
+    return n >= 3 && fabs(area) >= 1e-6 ? n : 0;
+}
+
+/* r's corners into x, y: a piece's, or its triangle's; how many */
+static int rec_corners(const TREC* r, double* x, double* y) {
+    int i;
+    if (r->npoly == 0) {
+        for (i = 0; i < 3; i++) {
+            x[i] = r->vx[i], y[i] = r->vy[i];
+        }
+        return 3;
+    }
+    for (i = 0; i < r->npoly; i++) {
+        x[i] = pxy[2 * (r->poly + i)], y[i] = pxy[2 * (r->poly + i) + 1];
+    }
+    return r->npoly;
+}
+
+/* the convex polygon's n corners cut to convex b's bn: how many, 0 where they share no area */
+static int clip_convex(double* x, double* y, int n, const double* bx, const double* by, int bn) {
+    double ox[CLIP_CORNERS], oy[CLIP_CORNERS], d[CLIP_CORNERS], area = 0, sign;
+    int i, e;
+    for (i = 0; i < bn; i++) {
+        int j = i + 1 == bn ? 0 : i + 1;
+        area += bx[i] * by[j] - bx[j] * by[i];
+    }
+    sign = area > 0 ? 1 : -1;
+    for (e = 0; e < bn && n >= 3; e++) {
+        double ax = bx[e], ay = by[e], cx = bx[e + 1 == bn ? 0 : e + 1], cy = by[e + 1 == bn ? 0 : e + 1];
+        int m = 0, out = 0;
+        for (i = 0; i < n; i++) {
+            d[i] = sign * edge(ax, ay, cx, cy, x[i], y[i]);
+            out += d[i] < 0;
+        }
+        if (out == 0) {
+            continue;   /* all inside this edge */
+        }
+        if (out == n) {
+            return 0;   /* all outside */
+        }
+        memcpy(ox, x, (size_t)n * sizeof *x), memcpy(oy, y, (size_t)n * sizeof *y);
+        for (i = 0; i < n && m < CLIP_CORNERS - 2; i++) {
+            int j = i + 1 == n ? 0 : i + 1;
+            double di = d[i], dj = d[j];
+            if (di >= 0) {
+                x[m] = ox[i], y[m++] = oy[i];
+            }
+            if ((di < 0 && dj > 0) || (di > 0 && dj < 0)) {
+                double f = di / (di - dj);
+                x[m] = ox[i] + (ox[j] - ox[i]) * f, y[m++] = oy[i] + (oy[j] - oy[i]) * f;
+            }
+        }
+        n = m;
+    }
+    for (area = 0, i = 0; i < n; i++) {
+        int j = i + 1 == n ? 0 : i + 1;
+        area += x[i] * y[j] - x[j] * y[i];
     }
     return n >= 3 && fabs(area) >= 1e-6 ? n : 0;
 }
 
 /* the polygon's n corners cut to where y (axis 1) or x is at least v (side 1) or at most v: how many */
 static int cut(double* x, double* y, int n, int axis, int side, double v) {
-    double ox[12], oy[12];
+    double ox[CLIP_CORNERS], oy[CLIP_CORNERS];
     int i, m = 0;
+    for (i = 0; i < n && (side ? (axis ? y[i] : x[i]) >= v : (axis ? y[i] : x[i]) <= v); i++) {
+    }
+    if (i == n) {
+        return n;   /* none outside */
+    }
     memcpy(ox, x, (size_t)n * sizeof *x), memcpy(oy, y, (size_t)n * sizeof *y);
     for (i = 0; i < n; i++) {
-        int j = (i + 1) % n;
+        int j = i + 1 == n ? 0 : i + 1;
         double di = (axis ? oy[i] : ox[i]) - v, dj = (axis ? oy[j] : ox[j]) - v;
         di = side ? di : -di, dj = side ? dj : -dj;
         if (di >= 0) {
@@ -1778,31 +1864,46 @@ static int cut(double* x, double* y, int n, int axis, int side, double v) {
     return m;
 }
 
+/* whether a and b might share a pixel: not both adding, not pieces of one record, with corners, boxes overlapping */
+static int may_meet(const TREC* a, const TREC* b) {
+    return !(a->adds && b->adds) && a->origin != b->origin && a->npoly >= 0 && b->npoly >= 0 && a->x0 < b->x1 &&
+           b->x0 < a->x1 && a->y0 < b->y1 && b->y0 < a->y1;
+}
+
 /* where a and b overlap on the view (both boxes): 1 a nearer, -1 b nearer, 3 as near throughout (the list's order
-   decides), 2 each nearer somewhere, 0 they don't overlap */
-static int compare(const TREC* a, const TREC* b) {
-    double tol = 1e-5 * fmax(fabs(a->qhi), fabs(b->qhi)), x[12], y[12], area = 0;
+   decides), 2 each nearer somewhere, 0 they don't overlap. With ranges, those whose 1/w are apart are ordered by them
+   without looking for where they overlap */
+static int compare_how(const TREC* a, const TREC* b, int ranges) {
+    double tol = 1e-5 * fmax(fabs(a->qhi), fabs(b->qhi)), x[CLIP_CORNERS], y[CLIP_CORNERS], area = 0;
     int i, n, near = 0, far = 0;
-    if ((a->adds && b->adds) || !(a->x0 < b->x1 && b->x0 < a->x1 && a->y0 < b->y1 && b->y0 < a->y1)) {
+    if (!may_meet(a, b)) {
         return 0;
     }
-    if (a->qlo > b->qhi + tol) {
+    if (ranges && a->qlo > b->qhi + tol) {
         return 1;
     }
-    if (b->qlo > a->qhi + tol) {
+    if (ranges && b->qlo > a->qhi + tol) {
         return -1;
     }
     if (a->block || b->block) {
-        return 2;
+        return a->qlo > b->qhi + tol ? 1 : b->qlo > a->qhi + tol ? -1 : 2;
     }
-    /* a triangle cut by another has at most 6 corners, and by the box's 4 sides at most 10 */
-    n = overlap(a, b, x, y);
+    /* a triangle cut by another has at most 6 corners, and by the box's 4 sides at most 10; pieces more */
+    if (a->npoly == 0 && b->npoly == 0) {
+        n = overlap(a, b, x, y);
+    } else {
+        double bx[PIECE_CORNERS], by[PIECE_CORNERS];
+        int bn = rec_corners(b, bx, by);
+        n = rec_corners(a, x, y);
+        n = n < 3 || bn < 3 ? 0 : clip_convex(x, y, n, bx, by, bn);
+    }
     n = n < 3 ? 0 : cut(x, y, n, 0, 1, fmax(a->x0, b->x0));
     n = n < 3 ? 0 : cut(x, y, n, 0, 0, fmin(a->x1, b->x1));
     n = n < 3 ? 0 : cut(x, y, n, 1, 1, fmax(a->y0, b->y0));
     n = n < 3 ? 0 : cut(x, y, n, 1, 0, fmin(a->y1, b->y1));
     for (i = 0; i < n; i++) {
-        area += x[i] * y[(i + 1) % n] - x[(i + 1) % n] * y[i];
+        int j = i + 1 == n ? 0 : i + 1;
+        area += x[i] * y[j] - x[j] * y[i];
     }
     if (n < 3 || fabs(area) < 1e-6) {
         return 0;
@@ -1814,6 +1915,10 @@ static int compare(const TREC* a, const TREC* b) {
         near += qa - qb > t, far += qa - qb < -t;
     }
     return near > 0 && far > 0 ? 2 : near > 0 ? 1 : far > 0 ? -1 : 3;
+}
+
+static int compare(const TREC* a, const TREC* b) {
+    return compare_how(a, b, 1);
 }
 
 static int flat_order(const void* pa, const void* pb) {
@@ -1894,12 +1999,104 @@ static int bin_up(IVEC* at, IVEC* list, int apart) {
     return 1;
 }
 
+/* records i and o compared: their edges, both ways and as a two-way pair where neither is nearer throughout */
+static int pair_one(int i, int o) {
+    int c = compare(&trec[i], &trec[o]);
+    if (stats_on) {
+        gs.two_way += c == 2, gs.ties += c == 3;
+    }
+    if (c == 2) {
+        ipush(&cross_a, i), ipush(&cross_b, o);
+    }
+    if (c == 3) {
+        c = o < i ? 1 : -1;     /* the earlier first */
+    }
+    if (c == 1 || c == 2) {
+        ipush(&eu, o), ipush(&ev, i);
+    }
+    if (c == -1 || c == 2) {
+        ipush(&eu, i), ipush(&ev, o);
+    }
+    return c != 0;
+}
+
+/* the new pieces paired: a piece overlaps only what its record overlapped, and each pair of records that overlap
+   has an edge, so each piece is compared with its record's old neighbours, or their pieces. With comps_known (comp.v
+   the old records' components), one in another component keeps the old edge's way wherever the boxes meet: no cycle
+   can go through both, as it would through the old records. The kept records' edges and two-way pairs are remapped */
+static int pair_fresh(int comps_known) {
+    int m = ntrec, m0 = cut_map.n, n = 0, i, k, j;
+    nb_from.n = nb_to.n = 0;
+    for (i = 0; i < eu.n; i++) {
+        int u = eu.v[i], v = ev.v[i];
+        if (cut_map.v[u] < 0) {
+            ipush(&nb_from, u), ipush(&nb_to, 2 * v + 1);   /* +1: it first */
+        }
+        if (cut_map.v[v] < 0) {
+            ipush(&nb_from, v), ipush(&nb_to, 2 * u);
+        }
+        if (cut_map.v[u] >= 0 && cut_map.v[v] >= 0) {
+            eu.v[n] = cut_map.v[u], ev.v[n++] = cut_map.v[v];
+        }
+    }
+    eu.n = ev.n = n;
+    for (i = n = 0; i < cross_a.n; i++) {
+        int u = cut_map.v[cross_a.v[i]], v = cut_map.v[cross_b.v[i]];
+        if (u >= 0 && v >= 0) {
+            cross_a.v[n] = u, cross_b.v[n++] = v;
+        }
+    }
+    cross_a.n = cross_b.n = n;
+    if (stats_on) {
+        gs.two_way = n;
+    }
+    adjacency(&nb_at, &nb, &nb_from, &nb_to, m0);
+    if (sort_failed || !isize(&mark, m)) {
+        return 0;
+    }
+    for (i = 0; i < m; i++) {
+        mark.v[i] = -1;
+    }
+    for (i = 0; i < m; i++) {
+        int p = cut_from.v[i];
+        if (!fresh.v[i]) {
+            continue;
+        }
+        for (k = nb_at.v[p]; k < nb_at.v[p + 1]; k++) {
+            int q = nb.v[k] >> 1, first = nb.v[k] & 1, known = comps_known && comp.v[p] != comp.v[q];
+            const TREC *a = &trec[i], *b = &trec_cut[q];    /* the old record, whole */
+            if (!(a->x0 < b->x1 && b->x0 < a->x1 && a->y0 < b->y1 && b->y0 < a->y1)) {
+                continue;
+            }
+            for (j = cut_map.v[q] >= 0 ? cut_map.v[q] : -1 - cut_map.v[q]; j < m && cut_from.v[j] == q; j++) {
+                if ((fresh.v[j] && j < i) || mark.v[j] == i) {
+                    continue;
+                }
+                mark.v[j] = i;
+                if (!known) {
+                    pair_one(i, j);
+                } else if (may_meet(&trec[i], &trec[j])) {
+                    ipush(&eu, first ? i : j), ipush(&ev, first ? j : i);
+                }
+            }
+        }
+    }
+    return !sort_failed;
+}
+
 /* each pair that overlaps in a bin ordered: the flat ones far to near (1/w, then the list's order), and each sloped
-   one against every other it shares a bin with (that doesn't add, if it adds), both ways where neither is nearer
-   throughout */
-static int pair_up(void) {
+   one against every other it shares a bin with (that doesn't add, if it adds). With fresh, only the pairs with a new
+   piece (pair_fresh), 2 with the old components known; the bins are made either way, for refine */
+static int pair_up(int with_fresh) {
     int m = ntrec, nbins = BINS_X * BINS_Y, i, j, b, k, bx0, by0, bx1, by1;
-    eu.n = ev.n = flats.n = 0;
+    flats.n = 0;
+    if (with_fresh) {
+        if (!pair_fresh(with_fresh == 2)) {
+            return 0;
+        }
+    } else {
+        eu.n = ev.n = cross_a.n = cross_b.n = 0;
+    }
     for (i = 0; i < m; i++) {
         if (flat(i)) {
             ipush(&flats, i);
@@ -1912,7 +2109,7 @@ static int pair_up(void) {
     if (!bin_up(&bin_at, &bin_list, 0) || !bin_up(&apart_at, &apart_list, 1)) {
         return 0;
     }
-    for (b = 0; b < nbins; b++) {
+    for (b = 0; b < nbins && !with_fresh; b++) {
         for (k = bin_at.v[b]; k + 1 < bin_at.v[b + 1] && flat(bin_list.v[k + 1]); k++) {
             ipush(&eu, bin_list.v[k]), ipush(&ev, bin_list.v[k + 1]);
         }
@@ -1920,7 +2117,7 @@ static int pair_up(void) {
     for (i = 0; i < m; i++) {
         mark.v[i] = -1;
     }
-    for (i = 0; i < m; i++) {
+    for (i = 0; i < m && !with_fresh; i++) {
         const IVEC *at = trec[i].adds ? &apart_at : &bin_at, *list = trec[i].adds ? &apart_list : &bin_list;
         if (flat(i)) {
             continue;
@@ -1929,24 +2126,12 @@ static int pair_up(void) {
         for (b = by0; b <= by1; b++) {
             for (j = bx0; j <= bx1; j++) {
                 for (k = at->v[b * BINS_X + j]; k < at->v[b * BINS_X + j + 1]; k++) {
-                    int o = list->v[k], c;
+                    int o = list->v[k];
                     if (o == i || (!flat(o) && o < i) || mark.v[o] == i) {
                         continue;
                     }
                     mark.v[o] = i;
-                    c = compare(&trec[i], &trec[o]);
-                    if (stats_on) {
-                        gs.two_way += c == 2, gs.ties += c == 3;
-                    }
-                    if (c == 3) {
-                        c = o < i ? 1 : -1;     /* the earlier first */
-                    }
-                    if (c == 1 || c == 2) {
-                        ipush(&eu, o), ipush(&ev, i);
-                    }
-                    if (c == -1 || c == 2) {
-                        ipush(&eu, i), ipush(&ev, o);
-                    }
+                    pair_one(i, o);
                 }
             }
         }
@@ -2120,17 +2305,435 @@ static void copy_record(const TREC* r, int* n, BATCH** list, int* nb, int* max, 
     *n += r->count;
 }
 
-/* the units in order (Kahn's, the list's own where free): seq.v, a record or m + a group. Whether all */
+/* The cuts: a sloped record whose 1/w crosses another's is cut along the line where they are as near, so that each
+   piece is nearer or farther throughout and can be ordered. Its grown polygon is cut (the shader keeps its own
+   triangle's pixels), each line through all of its pieces, and a new corner on an edge is made one way from the
+   edge's ends, so the pieces meet exactly and the rasterizer gives each pixel along a cut to one of them */
+#define MAX_PIECES 16
+#define PIECE_VERTS (MAX_CORNERS + MAX_PIECES)  /* a piece's grown polygon: its corners, one more a cut */
+#define MAX_LINES 32
+typedef struct {
+    GVTX v[PIECE_VERTS];
+    double x[PIECE_CORNERS], y[PIECE_CORNERS];  /* its triangle's part */
+    int nv, n;
+} PIECE;
+static PIECE pieces[2][MAX_PIECES];
+static IVEC cut_rec, cut_at, cut_list;
+static int cut_mode = -1;   /* MVC2_GPUCUT: 0 none, 1 by the rule, 2 all and peel the whole list, 3 all */
+static int cut_base;        /* where the translucent list starts in verts */
+
+static double line_at(const double* l, double x, double y) {
+    return l[0] * x + l[1] * y + l[2];
+}
+
+/* the corner between a and b where the line is 0, from the one first by x then y */
+static void cut_vertex(GVTX* out, const GVTX* a, double da, const GVTX* b, double db) {
+    const GVTX* p = a->x < b->x || (a->x == b->x && a->y < b->y) ? a : b;
+    const GVTX* q = p == a ? b : a;
+    double t = p == a ? da / (da - db) : db / (db - da);
+    const float *fp = &p->x, *fq = &q->x;
+    float* f = &out->x;
+    int k;
+    *out = *p;
+    for (k = 0; k < 2 + PLANE_VALUES; k++) {
+        f[k] = (float)(fp[k] + ((double)fq[k] - fp[k]) * t);
+    }
+}
+
+/* the polygon v (n corners) split by the line into lo (below 0) and hi; a corner on it goes to both */
+static void split_grown(const GVTX* v, int n, const double* l, GVTX* lo, int* nlo, GVTX* hi, int* nhi) {
+    double d[PIECE_VERTS];
+    int i;
+    *nlo = *nhi = 0;
+    for (i = 0; i < n; i++) {
+        d[i] = line_at(l, v[i].x, v[i].y);
+    }
+    for (i = 0; i < n; i++) {
+        int j = i + 1 == n ? 0 : i + 1;
+        if (d[i] <= 0) {
+            lo[(*nlo)++] = v[i];
+        }
+        if (d[i] >= 0) {
+            hi[(*nhi)++] = v[i];
+        }
+        if ((d[i] < 0 && d[j] > 0) || (d[i] > 0 && d[j] < 0)) {
+            cut_vertex(&lo[*nlo], &v[i], d[i], &v[j], d[j]);
+            hi[(*nhi)++] = lo[(*nlo)++];
+        }
+    }
+}
+
+/* the same for a triangle's part */
+static void split_part(const double* x, const double* y, int n, const double* l, double* lx, double* ly, int* nlo,
+                       double* hx, double* hy, int* nhi) {
+    int i;
+    *nlo = *nhi = 0;
+    for (i = 0; i < n; i++) {
+        int j = i + 1 == n ? 0 : i + 1;
+        double di = line_at(l, x[i], y[i]), dj = line_at(l, x[j], y[j]);
+        if (di <= 0) {
+            lx[*nlo] = x[i], ly[(*nlo)++] = y[i];
+        }
+        if (di >= 0) {
+            hx[*nhi] = x[i], hy[(*nhi)++] = y[i];
+        }
+        if ((di < 0 && dj > 0) || (di > 0 && dj < 0)) {
+            double f = di / (di - dj);
+            lx[*nlo] = hx[*nhi] = x[i] + (x[j] - x[i]) * f;
+            ly[(*nlo)++] = hy[(*nhi)++] = y[i] + (y[j] - y[i]) * f;
+        }
+    }
+}
+
+/* record r's pieces cut by its nl lines, in place of it at the end of trec_cut; how many lines cut it. room: the
+   vertices the list may still grow by */
+static int cut_record(const TREC* r, const double (*lines)[3], int nl, int* room, int* ntc) {
+    PIECE *cur = pieces[0], *nxt = pieces[1];
+    int np = 1, used = 0, i, k, verts = r->count;
+    /* its grown polygon: a fan's v0 v1 v2, v0 v2 v3, ... */
+    cur[0].nv = 0;
+    cur[0].v[cur[0].nv++] = tverts[r->first], cur[0].v[cur[0].nv++] = tverts[r->first + 1];
+    for (k = 2; k < r->count; k += 3) {
+        cur[0].v[cur[0].nv++] = tverts[r->first + k];
+    }
+    cur[0].n = r->npoly < 0 ? 0 : rec_corners(r, cur[0].x, cur[0].y);
+    for (i = 0; i < nl; i++) {
+        int nn = 0, nverts = 0, fits = 1, j;
+        for (j = 0; j < np && fits; j++) {
+            PIECE* p = &cur[j];
+            GVTX lo[PIECE_VERTS + 2], hi[PIECE_VERTS + 2];
+            double lx[PIECE_CORNERS + 2], ly[PIECE_CORNERS + 2], hx[PIECE_CORNERS + 2], hy[PIECE_CORNERS + 2];
+            int nlo, nhi, plo, phi;
+            split_grown(p->v, p->nv, lines[i], lo, &nlo, hi, &nhi);
+            split_part(p->x, p->y, p->n, lines[i], lx, ly, &plo, hx, hy, &phi);
+            if (nlo < 3 || nhi < 3) {
+                /* wholly on one side: its part too, but for a corner on the line */
+                if (nn == MAX_PIECES) {
+                    fits = 0;
+                    break;
+                }
+                nxt[nn++] = *p;
+                nverts += 3 * (p->nv - 2);
+                continue;
+            }
+            if (nn + 2 > MAX_PIECES || nlo > PIECE_VERTS || nhi > PIECE_VERTS || plo > PIECE_CORNERS ||
+                phi > PIECE_CORNERS) {
+                fits = 0;
+                break;
+            }
+            memcpy(nxt[nn].v, lo, (size_t)nlo * sizeof *lo), nxt[nn].nv = nlo;
+            memcpy(nxt[nn].x, lx, (size_t)plo * sizeof *lx), memcpy(nxt[nn].y, ly, (size_t)plo * sizeof *ly);
+            nxt[nn++].n = plo;
+            memcpy(nxt[nn].v, hi, (size_t)nhi * sizeof *hi), nxt[nn].nv = nhi;
+            memcpy(nxt[nn].x, hx, (size_t)phi * sizeof *hx), memcpy(nxt[nn].y, hy, (size_t)phi * sizeof *hy);
+            nxt[nn++].n = phi;
+            nverts += 3 * (nlo - 2) + 3 * (nhi - 2);
+        }
+        if (!fits || nn == np || nverts - verts > *room) {
+            continue;
+        }
+        *room -= nverts - verts;
+        verts = nverts, np = nn, used++;
+        {
+            PIECE* t = cur;
+            cur = nxt, nxt = t;
+        }
+    }
+    if (used == 0) {
+        return 0;
+    }
+    /* the pieces as records, in its place */
+    for (k = 0; k < np; k++) {
+        PIECE* p = &cur[k];
+        TREC* q;
+        int nv = 3 * (p->nv - 2), j;
+        if (ntverts + nv > maxtverts) {
+            int m = (ntverts + nv) * 2;
+            GVTX* g = realloc(tverts, (size_t)m * sizeof *g);
+            if (g == NULL) {
+                sort_failed = 1;
+                return used;
+            }
+            tverts = g, maxtverts = m;
+        }
+        if (npxy + p->n > maxpxy) {
+            int m = (npxy + p->n) * 2 > 4096 ? (npxy + p->n) * 2 : 4096;
+            double* d = realloc(pxy, (size_t)m * 2 * sizeof *d);
+            if (d == NULL) {
+                sort_failed = 1;
+                return used;
+            }
+            pxy = d, maxpxy = m;
+        }
+        if (*ntc == maxtrec_cut) {
+            int m = maxtrec_cut ? maxtrec_cut * 2 : 4096;
+            TREC* t = realloc(trec_cut, (size_t)m * sizeof *t);
+            if (t == NULL) {
+                sort_failed = 1;
+                return used;
+            }
+            trec_cut = t, maxtrec_cut = m;
+        }
+        q = &trec_cut[(*ntc)++];
+        *q = *r;
+        q->first = ntverts, q->count = nv;
+        for (j = 1; j + 1 < p->nv; j++) {
+            tverts[ntverts++] = p->v[0], tverts[ntverts++] = p->v[j], tverts[ntverts++] = p->v[j + 1];
+        }
+        q->poly = npxy, q->npoly = p->n >= 3 ? p->n : -1;
+        if (p->n >= 3) {
+            /* its box within its record's; its 1/w the record's (tighter, more pairs that don't overlap would be
+               ordered by it) */
+            float x0 = q->x1, y0 = q->y1, x1 = q->x0, y1 = q->y0;
+            for (j = 0; j < p->n; j++) {
+                pxy[2 * npxy] = p->x[j], pxy[2 * npxy + 1] = p->y[j], npxy++;
+                x0 = fminf(x0, (float)p->x[j]), y0 = fminf(y0, (float)p->y[j]);
+                x1 = fmaxf(x1, (float)p->x[j]), y1 = fmaxf(y1, (float)p->y[j]);
+            }
+            q->x0 = fmaxf(q->x0, x0), q->y0 = fmaxf(q->y0, y0), q->x1 = fminf(q->x1, x1), q->y1 = fminf(q->y1, y1);
+        }
+    }
+    return used;
+}
+
+/* each pair of cross_a and cross_b: the sloped one, or the smaller, cut along where they are as near (with first,
+   cross_a's where it is sloped); not where either is a block or not cut_ok. Whether any */
+static int make_cuts(int first, int from) {
+    int m = ntrec, ntc = 0, room = (int)vcap - cut_base, i, k, any = 0;
+    if (!isize(&cut_rec, cross_a.n) || !isize(&cut_map, m)) {
+        return 0;
+    }
+    cut_from.n = 0;
+    for (i = 0; i < m; i++) {
+        room -= trec[i].count;
+    }
+    for (i = 0; i < cross_a.n; i++) {
+        const TREC *a = &trec[cross_a.v[i]], *b = &trec[cross_b.v[i]];
+        double aa = ((double)a->x1 - a->x0) * ((double)a->y1 - a->y0), ab = ((double)b->x1 - b->x0) * ((double)b->y1 - b->y0);
+        if (i < from || a->block || b->block || !a->cut_ok || !b->cut_ok) {
+            cut_rec.v[i] = -1;
+        } else if (first) {
+            cut_rec.v[i] = flat(cross_a.v[i]) ? -1 : cross_a.v[i];
+        } else {
+            cut_rec.v[i] = flat(cross_b.v[i]) || aa <= ab ? cross_a.v[i] : cross_b.v[i];
+        }
+        if (stats_on && cut_rec.v[i] >= 0) {
+            gs.cut_pairs += !first, gs.tangle_pairs += first;
+        }
+    }
+    members(&cut_at, &cut_list, &cut_rec, m);
+    if (sort_failed) {
+        return 0;
+    }
+    for (i = 0; i < m && !sort_failed; i++) {
+        const TREC* r = &trec[i];
+        double lines[MAX_LINES][3];
+        int nl = 0, used = 0, before = ntc;
+        for (k = cut_at.v[i]; k < cut_at.v[i + 1] && nl < MAX_LINES; k++) {
+            int p = cut_list.v[k], o = cross_a.v[p] == i ? cross_b.v[p] : cross_a.v[p], j, c, same = 0;
+            const TREC* t = &trec[o];
+            double* l = lines[nl];
+            l[0] = r->pa - t->pa, l[1] = r->pb - t->pb, l[2] = r->pc - t->pc;
+            /* the same line as one it has: as near at its corners, within half of compare's tolerance */
+            for (j = 0; j < nl && !same; j++) {
+                for (same = 1, c = 0; c < 3 && same; c++) {
+                    double q = r->pa * r->vx[c] + r->pb * r->vy[c] + r->pc, d = line_at(l, r->vx[c], r->vy[c]);
+                    double e = line_at(lines[j], r->vx[c], r->vy[c]);
+                    same = fabs(d - e) <= 0.5e-5 * fmax(fabs(q), fabs(q - d));
+                }
+            }
+            nl += !same;
+        }
+        if (nl > 0) {
+            used = cut_record(r, (const double (*)[3])lines, nl, &room, &ntc);
+        }
+        cut_map.v[i] = used > 0 ? -1 - before : ntc;
+        for (k = before; k < ntc + (used == 0); k++) {
+            ipush(&cut_from, i);
+        }
+        if (used > 0) {
+            any = 1;
+            if (stats_on) {
+                gs.cuts += used;
+            }
+            continue;
+        }
+        if (ntc == maxtrec_cut) {
+            int n = maxtrec_cut ? maxtrec_cut * 2 : 4096;
+            TREC* t = realloc(trec_cut, (size_t)n * sizeof *t);
+            if (t == NULL) {
+                sort_failed = 1;
+                return 0;
+            }
+            trec_cut = t, maxtrec_cut = n;
+        }
+        trec_cut[ntc++] = *r;
+    }
+    if (sort_failed || !any) {
+        return 0;
+    }
+    {
+        TREC* t = trec;
+        int n = maxtrec;
+        trec = trec_cut, maxtrec = maxtrec_cut, trec_cut = t, maxtrec_cut = n;
+    }
+    if (stats_on) {
+        gs.pieces += ntc - m;
+    }
+    ntrec = ntc;
+    if (!isize(&fresh, ntc)) {
+        return 0;
+    }
+    for (i = 0; i < ntc; i++) {
+        fresh.v[i] = cut_map.v[cut_from.v[i]] < 0;
+    }
+    return !sort_failed;
+}
+
+/* the edges within the components that tangle (with all, or else only those whose records are cut_ok) looked at
+   again: those between records that share no pixel (ordered by their 1/w apart, or by the flat records' chain)
+   dropped, and each flat record of them ordered against each flat record it really overlaps. Whether any was dropped */
+static int refine_all;
+static int refined(int i) {
+    return size.v[comp.v[i]] > 1 && (refine_all || trec[i].cut_ok);
+}
+
+static int refine(int all) {
+    int m = ntrec, n = eu.n, kept = 0, i, j, k, b, bx0, by0, bx1, by1;
+    refine_all = all;
+    for (i = 0; i < n; i++) {
+        int u = eu.v[i], v = ev.v[i], c = comp.v[u];
+        if (c == comp.v[v] && refined(u) && ((flat(u) && flat(v)) || compare_how(&trec[u], &trec[v], 0) == 0)) {
+            continue;
+        }
+        eu.v[kept] = u, ev.v[kept++] = v;
+    }
+    if (kept == n) {
+        return 0;
+    }
+    eu.n = ev.n = kept;
+    for (i = 0; i < m; i++) {
+        mark.v[i] = -1;
+    }
+    for (i = 0; i < m; i++) {
+        if (!flat(i) || !refined(i)) {
+            continue;
+        }
+        bins_of(&trec[i], &bx0, &by0, &bx1, &by1);
+        for (b = by0; b <= by1; b++) {
+            for (j = bx0; j <= bx1; j++) {
+                for (k = bin_at.v[b * BINS_X + j]; k < bin_at.v[b * BINS_X + j + 1] && flat(bin_list.v[k]); k++) {
+                    int o = bin_list.v[k], before;
+                    if (o == i || mark.v[o] == i || (o < i && refined(o))) {
+                        continue;
+                    }
+                    mark.v[o] = i;
+                    if (compare_how(&trec[i], &trec[o], 0) == 0) {
+                        continue;
+                    }
+                    before = trec[i].qlo < trec[o].qlo || (trec[i].qlo == trec[o].qlo && i < o);
+                    ipush(&eu, before ? i : o), ipush(&ev, before ? o : i);
+                }
+            }
+        }
+    }
+    adjacency(&out_at, &out, &eu, &ev, m);
+    return !sort_failed;
+}
+
+/* the records of the components that tangle cut by the 1/w of each they are ordered against there, wherever it
+   crosses them (Newell's): each piece is then wholly on one side of the other, which breaks the cycles that no
+   crossing pair closes. Not in components of more than TANGLE_MAX records: those were not untangled by it, and
+   their pieces cost the most to pair, nor in records not cut_ok. Whether any was cut */
+#define TANGLE_MAX 160
+static int tangle_cuts(void) {
+    int i, from = cross_a.n, cut;
+    for (i = 0; i < eu.n; i++) {
+        int u = eu.v[i], v = ev.v[i], c = comp.v[u];
+        if (c != comp.v[v] || size.v[c] <= 1 || size.v[c] > TANGLE_MAX || trec[u].block || trec[v].block ||
+            !trec[u].cut_ok || !trec[v].cut_ok) {
+            continue;
+        }
+        ipush(&cross_a, u), ipush(&cross_b, v);
+        ipush(&cross_a, v), ipush(&cross_b, u);
+    }
+    cut = !sort_failed && cross_a.n > from && make_cuts(1, from);
+    cross_a.n = cross_b.n = from;   /* the two-way pairs, kept for the pieces' pairing */
+    return cut;
+}
+
+static int choose_cuts(int nc, int tangles);
+
+/* the units in order (Kahn's, the list's own where free): seq.v, a record or m + a group. MVC2_GPUCUT 2 and 3 cut
+   every crossing pair first; 1 finds the components uncut and cuts those choose_cuts picks. Whether all */
 static int order_units(void) {
-    int m = ntrec, nc, ng, i, e, u, units = 0;
-    if (m == 0 || !pair_up()) {
+    int m, nc, ng, i, e, u, units = 0, tangles = cut_mode >= 2;
+    if (ntrec == 0 || !pair_up(0)) {
         return 0;
     }
     if (stats_on) {
-        gs.edges = eu.n;
+        gs.edges = eu.n, gs.cross = cross_a.n;
     }
+    if (cut_mode >= 2 && exact_edges && cross_a.n > 0 && make_cuts(0, 0)) {
+        if (stats_on) {
+            gs.two_way = gs.ties = 0;
+        }
+        if (!pair_up(1)) {
+            return 0;
+        }
+        if (stats_on) {
+            gs.edges = eu.n;
+        }
+    }
+    if (cut_mode == 2) {
+        return 0;
+    }
+    m = ntrec;
     if ((nc = components()) == 0) {
         return 0;
+    }
+    /* the rule on the components before refine (which costs the most where they tangle): its chosen crossing pairs
+       cut and their pieces paired */
+    if (nc < m && cut_mode == 1 && exact_edges && (tangles = choose_cuts(nc, 0)) && cross_a.n > 0 && make_cuts(0, 0)) {
+        if (stats_on) {
+            gs.two_way = gs.ties = 0;
+        }
+        if (!pair_up(2)) {
+            return 0;
+        }
+        m = ntrec;
+        if ((nc = components()) == 0) {
+            return 0;
+        }
+        if (stats_on) {
+            gs.edges = eu.n;
+        }
+    }
+    /* refine: not with GPUCUT=0 (the sorter as before), and with 1 only where it cuts */
+    if (nc < m && tangles && refine(cut_mode != 1) && (nc = components()) == 0) {
+        return 0;
+    }
+    if (nc < m && tangles && cut_mode == 1) {
+        tangles = choose_cuts(nc, 1);
+    }
+    if (nc < m && tangles && exact_edges && tangle_cuts()) {
+        /* the pieces paired again; what still tangles is peeled */
+        if (stats_on) {
+            gs.two_way = gs.ties = 0;
+        }
+        if (!pair_up(2)) {
+            return 0;
+        }
+        m = ntrec;
+        if ((nc = components()) == 0) {
+            return 0;
+        }
+        if (nc < m && refine(cut_mode != 1) && (nc = components()) == 0) {
+            return 0;
+        }
+        if (stats_on) {
+            gs.edges = eu.n;
+        }
     }
     ng = groups(nc);
     if (stats_on) {
@@ -2232,21 +2835,160 @@ static void gather(GATHER* g, int u) {
 
 /* about what peeling them costs, in screens of fragments: a layer draws them three times and fills the box twice, the
    count draws them once and clears the box twice, and the passes' fixed work is about 2e6 fragments */
-static double gather_cost(const GATHER* g) {
+static double layers_cost(const GATHER* g, int l) {
     double area = g->x1 > g->x0 && g->y1 > g->y0 ? ((double)g->x1 - g->x0) * ((double)g->y1 - g->y0) / (view_w * RD_HEIGHT) : 0;
-    int layers = peel_layers(), l = g->most < layers ? g->most : layers;
     return l * (3 * g->work + 2 * area) + (g->work + 2 * area) + 2e6 / ((double)frame_w * frame_h);
+}
+
+static double gather_cost(const GATHER* g) {
+    int layers = peel_layers();
+    return layers_cost(g, g->most < layers ? g->most : layers);
+}
+
+/* MVC2_GPUCUT=1's rule: a tangled component is cut where its cuts are estimated to cost less sorter time than its
+   peel costs GPU time: first its crossing pairs (choose_cuts(nc, 0)), then, in what still tangles, Newell's cuts
+   (choose_cuts(nc, 1)), whose pairs are known only once the crossing pairs are cut. The constants were measured on an
+   RTX 3060 and an i3-10100F at aa 4, filter_scale 4 (5120x3840) with MVC2_GPUSTATS_SYNC=1: the peels' GPU time over
+   that of the frames around them without a peel, and the sorter's time with every pair cut over that without a cut,
+   in the heavy scene (frames 3000-6200) and the ground bounce (frames 104-176) */
+#define CUT_PS_FRAG 8.0     /* GPU ps a fragment of the peel model (layers_cost times frame_w * frame_h): fits 7.1-9.4 */
+#define CUT_US_PAIR 5.6     /* sorter us a crossing pair cut, its pieces paired again */
+#define CUT_US_TANGLE 1.8   /* sorter us a pair of tangle_cuts' (two an edge within the component) */
+#define CUT_CAP_US 4000.0   /* the most a frame's chosen cuts are estimated to cost, both kinds */
+typedef struct {
+    double gain, cost;
+    int c;
+} CUT_CHOICE;
+static CUT_CHOICE* choice;
+static int maxchoice;
+static IVEC cc_pairs;
+static float cover[BINS_X * BINS_Y];
+static double cut_spent;    /* the frame's chosen cuts' estimate so far, us */
+
+/* the layers a peel of component c likely draws: the GPU stops at the most fragments over a pixel, which the most
+   records' boxes over a bin (most) can overstate many times (many small records side by side), so the bins' cover by
+   the records' boxes, the deepest rounded up; at most most and the peel's layers */
+static int cover_layers(int c, int most) {
+    int i, x, y, bx0, by0, bx1, by1, layers = peel_layers(), l;
+    float deep = 0;
+    memset(cover, 0, sizeof cover);
+    for (i = grp_at.v[c]; i < grp_at.v[c + 1]; i++) {
+        const TREC* r = &trec[grp.v[i]];
+        bins_of(r, &bx0, &by0, &bx1, &by1);
+        for (y = by0; y <= by1; y++) {
+            /* the edge bins reach past the list's sides */
+            float y0 = y == 0 ? r->y0 : fmaxf(r->y0, (float)(y * BIN));
+            float y1 = y == BINS_Y - 1 ? r->y1 : fminf(r->y1, (float)((y + 1) * BIN));
+            for (x = bx0; x <= bx1 && y1 > y0; x++) {
+                float x0 = x == 0 ? r->x0 : fmaxf(r->x0, (float)(x * BIN));
+                float x1 = x == BINS_X - 1 ? r->x1 : fminf(r->x1, (float)((x + 1) * BIN));
+                if (x1 > x0) {
+                    float* p = &cover[y * BINS_X + x];
+                    *p += fminf((x1 - x0) * (y1 - y0) * (1.0f / (BIN * BIN)), 1.0f);
+                    deep = *p > deep ? *p : deep;
+                }
+            }
+        }
+    }
+    l = (int)ceilf(deep);
+    l = l < 1 ? 1 : l;
+    l = l < most ? l : most;
+    return l < layers ? l : layers;
+}
+
+static int choice_order(const void* a, const void* b) {
+    const CUT_CHOICE *x = a, *y = b;
+    return x->gain > y->gain ? -1 : x->gain < y->gain ? 1 : x->c - y->c;
+}
+
+/* the records' cut_ok, by component (nc of them, comp.v and size.v valid): kept in the components chosen, cleared in
+   the other ones that tangle. Without tangles, by their crossing pairs (the frame's first choice); with, by
+   tangle_cuts' pairs, among those still cut_ok. Past one pass that lists the components' records (members), walks
+   only the crossing pairs and the tangled records, their bins and their edges.
+   Whether any */
+static int choose_cuts(int nc, int tangles) {
+    int m = ntrec, nch = 0, c, i, e, any = 0;
+    double frags = (double)frame_w * frame_h;
+    members(&grp_at, &grp, &comp, nc);
+    if (sort_failed || !isize(&cc_pairs, nc)) {
+        return 0;
+    }
+    memset(cc_pairs.v, 0, (size_t)nc * sizeof *cc_pairs.v);
+    if (!tangles) {
+        cut_spent = 0;
+        for (i = 0; i < cross_a.n; i++) {
+            int a = cross_a.v[i], b = cross_b.v[i];
+            cc_pairs.v[comp.v[a]] += comp.v[a] == comp.v[b] && !trec[a].block && !trec[b].block;
+        }
+    }
+    for (c = 0; c < nc; c++) {
+        double peel, cost;
+        int edges = 0;
+        if (size.v[c] <= 1 || (tangles && (size.v[c] > TANGLE_MAX || !trec[grp.v[grp_at.v[c]]].cut_ok))) {
+            continue;
+        }
+        for (i = grp_at.v[c]; (tangles || stats_on) && i < grp_at.v[c + 1]; i++) {
+            int u = grp.v[i];
+            for (e = out_at.v[u]; e < out_at.v[u + 1]; e++) {
+                edges += comp.v[out.v[e]] == c && !trec[u].block && !trec[out.v[e]].block;
+            }
+        }
+        gather_clear(&unit_g);
+        gather(&unit_g, m + c);
+        peel = layers_cost(&unit_g, cover_layers(c, unit_g.most)) * frags;
+        if (stats_on && !tangles) {
+            gs.rule_frags += peel * 1e-6, gs.rule_pairs += cc_pairs.v[c], gs.rule_edges += edges;
+        }
+        peel *= CUT_PS_FRAG * 1e-6;     /* us */
+        cost = tangles ? 2 * edges * CUT_US_TANGLE : cc_pairs.v[c] * CUT_US_PAIR;
+        if (cost >= peel) {
+            continue;
+        }
+        if (nch == maxchoice) {
+            int n = maxchoice ? maxchoice * 2 : 64;
+            CUT_CHOICE* t = realloc(choice, (size_t)n * sizeof *t);
+            if (t == NULL) {
+                sort_failed = 1;
+                return 0;
+            }
+            choice = t, maxchoice = n;
+        }
+        choice[nch].gain = peel - cost, choice[nch].cost = cost, choice[nch++].c = c;
+    }
+    qsort(choice, (size_t)nch, sizeof *choice, choice_order);
+    memset(cc_pairs.v, 0, (size_t)nc * sizeof *cc_pairs.v);    /* now: chosen */
+    for (i = 0; i < nch; i++) {
+        if (cut_spent + choice[i].cost <= CUT_CAP_US) {
+            cut_spent += choice[i].cost, cc_pairs.v[choice[i].c] = 1, any = 1;
+            if (stats_on) {
+                gs.rule_chosen++;
+            }
+        }
+    }
+    for (c = 0; c < nc; c++) {
+        for (i = grp_at.v[c]; size.v[c] > 1 && i < grp_at.v[c + 1]; i++) {
+            trec[grp.v[i]].cut_ok = cc_pairs.v[c];
+        }
+    }
+    return any;
 }
 
 /* the translucent list's vertices from n, in order: steps of sorted batches and of groups to peel (batches[RD_TRANS]);
    all peeled if it can't be ordered. The order from one group to the next is peeled as one where that costs less */
 static int sort_trans(int n) {
-    int m = ntrec, i, j, k;
-    nsteps = nsorted = nbatches[RD_TRANS] = 0;
+    int m, i, j, k, ok;
+    nsteps = nsorted = nbatches[RD_TRANS] = npxy = 0;
+    cut_base = n;
+    if (cut_mode < 0) {
+        const char* c = getenv("MVC2_GPUCUT");
+        cut_mode = c != NULL ? atoi(c) : 1;
+    }
     if (stats_dumping) {
         drec.n = dstep_end.n = dstep_most.n = 0;
     }
-    if (sort_failed || !order_units()) {
+    ok = !sort_failed && order_units();
+    m = ntrec;      /* with its pieces */
+    if (!ok) {
         for (i = 0; i < m; i++) {
             copy_record(&trec[i], &n, &batches[RD_TRANS], &nbatches[RD_TRANS], &maxbatches[RD_TRANS], 0);
             if (stats_dumping) {
@@ -2317,6 +3059,9 @@ static int sort_trans(int n) {
         }
         box = frame_box(run_g.x0, run_g.y0, run_g.x1, run_g.y1);
         add_step(1, first, nbatches[RD_TRANS], run_g.most, &box);
+        if (stats_on) {
+            gs.peel_cost += cost;
+        }
         if (stats_on && run_g.most > gs.peel_most) {
             gs.peel_most = run_g.most;
         }
@@ -3249,17 +3994,17 @@ static void stats_dump_frame(void) {
             : gs.fail ? "the sorter failed, the list peeled whole" : "ordered by the sorter",
             ntrec, nsteps, nsorted, nbatches[RD_TRANS], frame_w, frame_h);
     fprintf(f, "# rec i state src dst origin tex tex_w tex_h x0 y0 x1 y1 qlo qhi flat block adds cluster comp comp_size"
-               " unit vx0 vy0 vx1 vy1 vx2 vy2 pa pb pc\n");
+               " unit vx0 vy0 vx1 vy1 vx2 vy2 pa pb pc piece_of corners\n");
     for (i = 0; i < ntrec; i++) {
         const TREC* r = &trec[i];
         const RD_STATE* s = &rd_frame->states[r->state];
         int c = gs.comps > 0 ? comp.v[i] : -1;
         fprintf(f, "rec %d %d %d %d %d %p %d %d %.9g %.9g %.9g %.9g %.9g %.9g %d %d %d %d %d %d %d"
-                   " %.9g %.9g %.9g %.9g %.9g %.9g %.17g %.17g %.17g\n",
+                   " %.9g %.9g %.9g %.9g %.9g %.9g %.17g %.17g %.17g %d %d\n",
                 i, r->state, s->src, s->dst, s->origin, (const void*)s->tex, s->tex ? s->tex->width : 0,
                 s->tex ? s->tex->height : 0, r->x0, r->y0, r->x1, r->y1, r->qlo, r->qhi, r->qlo == r->qhi, r->block,
                 r->adds, r->cluster, c, c >= 0 ? size.v[c] : 0, gs.units_ok ? unit.v[i] : -1, r->vx[0], r->vy[0],
-                r->vx[1], r->vy[1], r->vx[2], r->vy[2], r->pa, r->pb, r->pc);
+                r->vx[1], r->vy[1], r->vx[2], r->vy[2], r->pa, r->pb, r->pc, r->origin, r->npoly);
     }
     fprintf(f, "# step i peel from to box_x box_y box_w box_h [records... most]\n");
     for (i = 0; i < nsteps; i++) {

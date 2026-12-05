@@ -177,16 +177,33 @@ host that can't have that address (a multiple of 64 KB, clear of 0x0C000000 to 0
   the GPU calls recorded, then the parts of `tex_ms` (`texloop_ms`, `upload_ms`, `fprep_ms`), of `build_ms` (`b_*_ms`)
   and of `filter_ms` (`fclus_ms`, `fup_ms`), `vbuf_ms` (the copy pass's start, the vertices' upload and the fog, in no
   other column), the frame's states, the textures, kilobytes and palette `upload_pending` sent, the calls for an
-  upscaled texture, and the sprite clusters and those not found in the filter's cache (the header names the columns);
+  upscaled texture, and the sprite clusters and those not found in the filter's cache (the header names the columns).
+  Then the cuts: `cross` the pairs of translucent records each nearer somewhere (blocks included) before any cut,
+  `cuts` the lines a record was cut along (one per line, at the crossing pairs and again in the groups that still
+  tangle), `pieces` the records the cuts added, `peel_cost` the peel model's screens of fragments summed over the
+  frame's peels, `cut_pairs` the crossing pairs cut and `tangle_pairs` the pairs of the cuts in the groups that still
+  tangle (two a pair of records). The last four are `MVC2_GPUCUT=1`'s rule, before any cut: `rule_frags` the millions
+  of fragments its model gives the tangled groups' peels, `rule_pairs` their crossing pairs, `rule_edges` their orders
+  within, `rule_chosen` the groups it chose, counted at each of its two steps (one with no crossing pair passes the
+  first at no cost). After a cut, `two_way` and `ties` count only the pairs looked at again;
 - `MVC2_GPUSTATS_SYNC=1` (with `MVC2_GPUSTATS`) waits for each frame's GPU work after submitting it and puts that time
   in `gpu_ms`; the CPU and GPU no longer overlap, so the frame rate is not the usual one;
 - `MVC2_GPUSTATS_DUMP=n,m,...` (with `MVC2_GPUSTATS`) writes `file.n.txt` for those frames: the translucent list's
-  records as the sorter saw them, its steps and its batches;
+  records as the sorter saw them (after the cuts: `piece_of` the record a piece was cut from, `corners` the corners
+  of its part of the game's triangle, 0 for a whole record, -1 for a piece with none), its steps and its batches;
 - `MVC2_GPUSORT=0` (GPU renderer) peels all of the translucent list, with no sorter to draw in order what it can;
   `MVC2_GPULAYERS=n` sets the most layers a peel draws (12, or 4 with `nosort`); `MVC2_GPUCOUNT=0` draws them all,
   without the count of each pixel's translucent fragments, which ends a peel at the most found and, with a stencil,
   keeps each layer to the pixels that have one; `MVC2_GPUEDGES=0` leaves a triangle's edges to the GPU (the default
   draws `rd_soft.c`'s own);
+- `MVC2_GPUCUT` (GPU renderer) sets how the translucent sorter cuts the triangles whose planes cross along the line
+  where they meet, so that each piece can be ordered and needs no depth peel. `1` (the default) cuts a group of
+  records that tangle only where the cuts' sorting time, estimated from its crossing pairs (then, for what still
+  tangles, from the pairs of the further cuts), is below its peel's GPU time, estimated from the peel's fragments at
+  the frame's size; a frame's cuts are estimated at 4 ms at most, the groups that gain most first, and the rule reads
+  no clock. `0` makes no cut (the sorter as before), `3` cuts every tangle whatever it costs, `2` cuts every crossing
+  pair and then peels the whole list (for comparing the pieces' pixels with `MVC2_GPUSORT=0`). It cuts only with
+  exact edges (`MVC2_GPUEDGES=0` makes none);
 - `MVC2_TRAINING_KEYS=tick:name,...` (test runs only) fires training actions (`save`, `load`, `slotprev`,
   `slotnext`, `reset`, `resetleft`, `resetright`, `resetcenter`, `pause`, `step`, `slower`, `faster`, `speed100`,
   `boxes`, `meter`, `inputs`, `readouts`, `drec`, `dplay`, `dslot-`, `dslot+`, `dguard`, `dstop`, `dclear`, `dtrig`,

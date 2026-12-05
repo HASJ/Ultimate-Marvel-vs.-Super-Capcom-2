@@ -1,7 +1,9 @@
 /*
  * rd_gpu.h  The SDL_GPU back end (SDL3): the frame drawn by the GPU, by rd_soft.c's rules.
  * MVC2_GPULAYERS sets the most layers a peel draws (12, 4 with nosort); MVC2_GPUEDGES=0 the GPU's own edges;
- * MVC2_GPUSORT=0 all of the translucent list peeled; MVC2_GPUCOUNT=0 every layer drawn (ports/README.md).
+ * MVC2_GPUSORT=0 all of the translucent list peeled; MVC2_GPUCOUNT=0 every layer drawn; MVC2_GPUCUT how the sorter
+ * cuts translucent triangles that cross (1, the default, where its rule finds the cuts cheaper than the peel; 0 never;
+ * 2 and 3 all of them) (ports/README.md).
  */
 
 #ifndef RD_GPU_H
