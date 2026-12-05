@@ -486,6 +486,12 @@ struct WORKER {
     int16_t (*spans)[2];        /* the opaque ones' spans in the band, BAND a triangle, by its place in list */
     float lz[RD_WIDTH];         /* a row's depths, and which pass */
     uint8_t lok[RD_WIDTH];
+#if defined(RD_SSE2)
+    /* quad_flat's passes over a span, by four: the texels' places, 16 each, and by pixel the weights, 1/w and which are drawn */
+    _Alignas(16) int qat[RD_WIDTH * 4];
+    _Alignas(16) float qax[RD_WIDTH], qay[RD_WIDTH], qz[RD_WIDTH];
+    _Alignas(16) int qon[RD_WIDTH];
+#endif
     LBUF* lb;                   /* lite's passes */
 };
 
@@ -1153,32 +1159,36 @@ PIXEL_STEP int quad_flat(const SETUP* p, WORKER* wk, int y, int xs, int x, int x
                   ob = _mm_set1_epi32(p->foffs.b);
     const __m128i kr = _mm_set1_epi32(p->fogc.r), kg = _mm_set1_epi32(p->fogc.g), kb = _mm_set1_epi32(p->fogc.b);
     double fz = *fz_, fu = *fu_, fv = *fv_;
-    for (; x + 4 <= xe; x += 4) {
-        double z0 = x > xs ? fz + dz : fz, u0 = x > xs ? fu + du : fu, v0 = x > xs ? fv + dv : fv;
+    int g, ng;
+    /* in two passes, so that each four's long chain of steps overlaps the next four's: first the places, weights and
+       which are drawn, then the texels, the colours and the pixels out */
+    for (ng = 0; x + 4 * ng + 4 <= xe; ng++) {
+        const int xg = x + 4 * ng;
+        double z0 = xg > xs ? fz + dz : fz, u0 = xg > xs ? fu + du : fu, v0 = xg > xs ? fv + dv : fv;
         double z1 = z0 + dz, u1 = u0 + du, v1 = v0 + dv;
         double z2 = z1 + dz, u2 = u1 + du, v2 = v1 + dv;
         double z3 = z2 + dz, u3 = u2 + du, v3 = v2 + dv;
         __m128 z, rz, u, v, su, sv;
-        __m128i on, ix, iy, A, R, G, B, c;
+        __m128i on;
         __m128d rlo, rhi;
-        _Alignas(16) int at[16];
-        _Alignas(16) float zl[4];
         if (mode == SHADE_WON) {
-            on = _mm_cmpeq_epi32(_mm_loadu_si128((const __m128i*)&win[x]), idv);
+            on = _mm_cmpeq_epi32(_mm_loadu_si128((const __m128i*)&win[xg]), idv);
             if (_mm_movemask_ps(_mm_castsi128_ps(on)) == 0) {
                 fz = z3, fu = u3, fv = v3;
+                _mm_store_si128((__m128i*)&wk->qon[4 * ng], on);
                 continue;
             }
             z = _mm_movelh_ps(_mm_cvtpd_ps(_mm_setr_pd(z0, z1)), _mm_cvtpd_ps(_mm_setr_pd(z2, z3)));
         } else {
             /* depth_ok's places and z > 0 */
-            __m128 old = _mm_loadu_ps(&zrow[x]), k;
+            __m128 old = _mm_loadu_ps(&zrow[xg]), k;
             z = _mm_movelh_ps(_mm_cvtpd_ps(_mm_setr_pd(z0, z1)), _mm_cvtpd_ps(_mm_setr_pd(z2, z3)));
             k = _mm_or_ps(_mm_or_ps(_mm_and_ps(_mm_cmplt_ps(z, old), m1), _mm_and_ps(_mm_cmpeq_ps(z, old), m2)),
                           _mm_or_ps(_mm_and_ps(_mm_cmpgt_ps(z, old), m4), _mm_and_ps(_mm_cmpunord_ps(z, old), m8)));
             on = _mm_castps_si128(_mm_and_ps(k, _mm_cmpgt_ps(z, _mm_setzero_ps())));
             if (_mm_movemask_ps(_mm_castsi128_ps(on)) == 0) {
                 fz = z3, fu = u3, fv = v3;
+                _mm_store_si128((__m128i*)&wk->qon[4 * ng], on);
                 continue;
             }
         }
@@ -1189,15 +1199,16 @@ PIXEL_STEP int quad_flat(const SETUP* p, WORKER* wk, int y, int xs, int x, int x
         su = _mm_mul_ps(u, wf), sv = _mm_mul_ps(v, hf);
         if (bil) {
             __m128 ok = _mm_and_ps(_mm_cmplt_ps(_mm_and_ps(su, absm), lim), _mm_cmplt_ps(_mm_and_ps(sv, absm), lim));
-            __m128 ax, ay, bx, by;
-            __m128i x0, x1, y0, y1, ta, tr, tg, tb, la, lr, lg, lb;
+            __m128i ix, iy, x0, x1, y0, y1;
+            int* at = &wk->qat[16 * ng];
             if (_mm_movemask_ps(_mm_andnot_ps(ok, _mm_castsi128_ps(on))) != 0) {
                 break;
             }
             /* bilinear_texels' places and weights; the lanes not drawn read texel (0, 0) */
             su = _mm_sub_ps(su, half), sv = _mm_sub_ps(sv, half);
             ix = ifloor4(su), iy = ifloor4(sv);
-            ax = _mm_sub_ps(su, _mm_cvtepi32_ps(ix)), ay = _mm_sub_ps(sv, _mm_cvtepi32_ps(iy));
+            _mm_store_ps(&wk->qax[4 * ng], _mm_sub_ps(su, _mm_cvtepi32_ps(ix)));
+            _mm_store_ps(&wk->qay[4 * ng], _mm_sub_ps(sv, _mm_cvtepi32_ps(iy)));
             ix = _mm_and_si128(ix, on), iy = _mm_and_si128(iy, on);
             x0 = wrap4(ix, w, mu), x1 = wrap4(_mm_add_epi32(ix, onei), w, mu);
             /* the rows under 2^15 and w too: one madd lane multiplies */
@@ -1206,6 +1217,29 @@ PIXEL_STEP int quad_flat(const SETUP* p, WORKER* wk, int y, int xs, int x, int x
             _mm_store_si128((__m128i*)&at[4], _mm_add_epi32(y0, x1));
             _mm_store_si128((__m128i*)&at[8], _mm_add_epi32(y1, x0));
             _mm_store_si128((__m128i*)&at[12], _mm_add_epi32(y1, x1));
+        } else {
+            /* point_texel's place */
+            _mm_store_si128((__m128i*)&wk->qat[16 * ng],
+                            _mm_add_epi32(_mm_madd_epi16(wrap4(ifloor4(sv), h, mv), wv), wrap4(ifloor4(su), w, mu)));
+        }
+        fz = z3, fu = u3, fv = v3;
+        _mm_store_si128((__m128i*)&wk->qon[4 * ng], on);
+        _mm_store_ps(&wk->qz[4 * ng], z);
+    }
+    for (g = 0; g < ng; g++) {
+        const int xg = x + 4 * g;
+        const int* at = &wk->qat[16 * g];
+        const __m128i on = _mm_load_si128((const __m128i*)&wk->qon[4 * g]);
+        __m128 z;
+        __m128i A, R, G, B, c;
+        if (_mm_movemask_ps(_mm_castsi128_ps(on)) == 0) {
+            continue;
+        }
+        z = _mm_load_ps(&wk->qz[4 * g]);
+        if (bil) {
+            const __m128 ax = _mm_load_ps(&wk->qax[4 * g]), ay = _mm_load_ps(&wk->qay[4 * g]);
+            __m128 bx, by;
+            __m128i ta, tr, tg, tb, la, lr, lg, lb;
             if (tex == 2) {
                 argb8w(pal4(s, d, &at[0]), pal4(s, d, &at[4]), &ta, &tr, &tg, &tb);
                 argb8w(pal4(s, d, &at[8]), pal4(s, d, &at[12]), &la, &lr, &lg, &lb);
@@ -1218,25 +1252,20 @@ PIXEL_STEP int quad_flat(const SETUP* p, WORKER* wk, int y, int xs, int x, int x
             R = mix4(tr, lr, bx, ax, by, ay);
             G = mix4(tg, lg, bx, ax, by, ay);
             B = mix4(tb, lb, bx, ax, by, ay);
+        } else if (tex == 2) {
+            c = pal4(s, d, at);
+            A = _mm_srli_epi32(c, 24);
+            R = _mm_and_si128(_mm_srli_epi32(c, 16), c255);
+            G = _mm_and_si128(_mm_srli_epi32(c, 8), c255);
+            B = _mm_and_si128(c, c255);
         } else {
-            /* point_texel's place */
-            _mm_store_si128((__m128i*)&at[0], _mm_add_epi32(_mm_madd_epi16(wrap4(ifloor4(sv), h, mv), wv), wrap4(ifloor4(su), w, mu)));
-            if (tex == 2) {
-                c = pal4(s, d, at);
-                A = _mm_srli_epi32(c, 24);
-                R = _mm_and_si128(_mm_srli_epi32(c, 16), c255);
-                G = _mm_and_si128(_mm_srli_epi32(c, 8), c255);
-                B = _mm_and_si128(c, c255);
-            } else {
-                const __m128i z0 = _mm_setzero_si128();
-                const uint16_t* t16 = d;
-                texels16w(format, _mm_setr_epi16((short)t16[at[0]], (short)t16[at[1]], (short)t16[at[2]], (short)t16[at[3]], 0, 0, 0, 0),
-                          &A, &R, &G, &B);
-                A = _mm_unpacklo_epi16(A, z0), R = _mm_unpacklo_epi16(R, z0);
-                G = _mm_unpacklo_epi16(G, z0), B = _mm_unpacklo_epi16(B, z0);
-            }
+            const __m128i z0 = _mm_setzero_si128();
+            const uint16_t* t16 = d;
+            texels16w(format, _mm_setr_epi16((short)t16[at[0]], (short)t16[at[1]], (short)t16[at[2]], (short)t16[at[3]], 0, 0, 0, 0),
+                      &A, &R, &G, &B);
+            A = _mm_unpacklo_epi16(A, z0), R = _mm_unpacklo_epi16(R, z0);
+            G = _mm_unpacklo_epi16(G, z0), B = _mm_unpacklo_epi16(B, z0);
         }
-        fz = z3, fu = u3, fv = v3;
         if (!tex_alpha) {
             A = c255;
         }
@@ -1265,7 +1294,6 @@ PIXEL_STEP int quad_flat(const SETUP* p, WORKER* wk, int y, int xs, int x, int x
             G = _mm_min_epi16(_mm_add_epi32(G, og), c255);
             B = _mm_min_epi16(_mm_add_epi32(B, ob), c255);
         }
-        _mm_store_ps(zl, z);
         if (fogged) {
             __m128 f = zconst ? _mm_set1_ps(fog0) : fog_value4(z);
             if (table2) {
@@ -1281,7 +1309,7 @@ PIXEL_STEP int quad_flat(const SETUP* p, WORKER* wk, int y, int xs, int x, int x
         c = _mm_unpacklo_epi16(_mm_unpacklo_epi8(c, _mm_srli_si128(c, 4)),
                                _mm_unpacklo_epi8(_mm_srli_si128(c, 8), _mm_srli_si128(c, 12)));
         if (mode == SHADE_WON) {
-            _mm_storeu_si128((__m128i*)&crow[x], sel128(on, c, _mm_loadu_si128((const __m128i*)&crow[x])));
+            _mm_storeu_si128((__m128i*)&crow[xg], sel128(on, c, _mm_loadu_si128((const __m128i*)&crow[xg])));
         } else {
             /* the fragments in x order, as span adds them */
             _Alignas(16) uint32_t o[4];
@@ -1289,12 +1317,93 @@ PIXEL_STEP int quad_flat(const SETUP* p, WORKER* wk, int y, int xs, int x, int x
             _mm_store_si128((__m128i*)o, c);
             for (i = 0; i < 4; i++) {
                 if ((k >> i & 1) && !(clear0 && o[i] >> 24 == 0)) {
-                    add_frag(wk, y * RD_WIDTH + x + i, zl[i], o[i], p->order);
+                    add_frag(wk, y * RD_WIDTH + xg + i, wk->qz[4 * g + i], o[i], p->order);
                 }
             }
         }
     }
+    x += 4 * ng;
     *fz_ = fz, *fu_ = fu, *fv_ = fv;
+    return x;
+}
+
+/* a plane's sums for the four pixels from x, two by two: s holds the pixel before x's (xs's when FIRST) and is left
+   holding the fourth's */
+PIXEL_STEP void sums4(double* s, double d, const int first, __m128d* lo, __m128d* hi) {
+    double a0 = first ? *s : *s + d, a1 = a0 + d, a2 = a1 + d, a3 = a2 + d;
+    *lo = _mm_setr_pd(a0, a1), *hi = _mm_setr_pd(a2, a3);
+    *s = a3;
+}
+
+/* clamp255(to_int((float)(c * rz) + 0.5f)) in lanes, c's sums two by two, rz as doubles two by two */
+PIXEL_STEP __m128i colour4(__m128d lo, __m128d hi, __m128d rlo, __m128d rhi) {
+    __m128 f = _mm_movelh_ps(_mm_cvtpd_ps(_mm_mul_pd(lo, rlo)), _mm_cvtpd_ps(_mm_mul_pd(hi, rhi)));
+    __m128i i = _mm_cvttps_epi32(_mm_add_ps(f, _mm_set1_ps(0.5f)));
+    i = _mm_andnot_si128(_mm_srai_epi32(i, 31), i);
+    return sel128(_mm_cmpgt_epi32(i, _mm_set1_epi32(255)), _mm_set1_epi32(255), i);
+}
+
+/* span's pixels of an untextured Gouraud triangle in SHADE_WON, four at a time from x while four are left: what span's
+   general code does to each. The sums (1/w, the colours and the offset colours over w) hold the pixel before x's (xs's
+   when x is xs) and are left so. The column it stopped at */
+PIXEL_STEP int quad_gouraud(const SETUP* p, WORKER* wk, int y, int xs, int x, int xe, int id, double* fz, double* c0,
+                            double* c1, double* c2, double* c3, double* o1, double* o2, double* o3, const int zconst,
+                            float rz0, float fog0) {
+    const RD_STATE* s = p->s;
+    const int offset = s->offset, use_alpha = s->use_alpha, fogged = p->fogged, table2 = s->fog == RD_FOG_TABLE2;
+    const int* win = &wk->win[(y - wk->band_y) * RD_WIDTH];
+    uint32_t* crow = &cbuf[y * RD_WIDTH];
+    const __m128i idv = _mm_set1_epi32(id), c255 = _mm_set1_epi32(255);
+    const __m128i kr = _mm_set1_epi32(p->fogc.r), kg = _mm_set1_epi32(p->fogc.g), kb = _mm_set1_epi32(p->fogc.b);
+    for (; x + 4 <= xe; x += 4) {
+        const int first = x == xs;
+        const __m128i on = _mm_cmpeq_epi32(_mm_loadu_si128((const __m128i*)&win[x]), idv);
+        __m128d zl, zh, al, ah, rl, rh, gl, gh, bl, bh, ol, oh, rlo, rhi;
+        __m128 z, rz;
+        __m128i A, R, G, B;
+        sums4(fz, p->dx[0], first, &zl, &zh);
+        sums4(c0, p->dx[3], first, &al, &ah);
+        sums4(c1, p->dx[4], first, &rl, &rh);
+        sums4(c2, p->dx[5], first, &gl, &gh);
+        sums4(c3, p->dx[6], first, &bl, &bh);
+        if (_mm_movemask_ps(_mm_castsi128_ps(on)) == 0) {
+            if (offset) {
+                sums4(o1, p->dx[8], first, &ol, &oh);
+                sums4(o2, p->dx[9], first, &ol, &oh);
+                sums4(o3, p->dx[10], first, &ol, &oh);
+            }
+            continue;
+        }
+        z = _mm_movelh_ps(_mm_cvtpd_ps(zl), _mm_cvtpd_ps(zh));
+        rz = zconst ? _mm_set1_ps(rz0) : _mm_div_ps(_mm_set1_ps(1.0f), z);
+        rlo = _mm_cvtps_pd(rz), rhi = _mm_cvtps_pd(_mm_movehl_ps(rz, rz));
+        A = use_alpha ? colour4(al, ah, rlo, rhi) : c255;
+        R = colour4(rl, rh, rlo, rhi);
+        G = colour4(gl, gh, rlo, rhi);
+        B = colour4(bl, bh, rlo, rhi);
+        if (offset) {
+            /* both 0 to 255 */
+            sums4(o1, p->dx[8], first, &ol, &oh);
+            R = _mm_min_epi16(_mm_add_epi32(R, colour4(ol, oh, rlo, rhi)), c255);
+            sums4(o2, p->dx[9], first, &ol, &oh);
+            G = _mm_min_epi16(_mm_add_epi32(G, colour4(ol, oh, rlo, rhi)), c255);
+            sums4(o3, p->dx[10], first, &ol, &oh);
+            B = _mm_min_epi16(_mm_add_epi32(B, colour4(ol, oh, rlo, rhi)), c255);
+        }
+        if (fogged) {
+            /* fog()'s steps; at f 0 and 1 its sums give what its shortcuts do */
+            __m128 f = zconst ? _mm_set1_ps(fog0) : fog_value4(z);
+            if (table2) {
+                A = _mm_cvttps_epi32(_mm_add_ps(_mm_mul_ps(f, _mm_set1_ps(255.0f)), _mm_set1_ps(0.5f)));
+                R = kr, G = kg, B = kb;
+            } else {
+                R = fog4(R, kr, f), G = fog4(G, kg, f), B = fog4(B, kb, f);
+            }
+        }
+        /* pack()'s */
+        A = _mm_or_si128(_mm_or_si128(_mm_slli_epi32(A, 24), _mm_slli_epi32(R, 16)), _mm_or_si128(_mm_slli_epi32(G, 8), B));
+        _mm_storeu_si128((__m128i*)&crow[x], sel128(on, A, _mm_loadu_si128((const __m128i*)&crow[x])));
+    }
     return x;
 }
 #endif
@@ -1355,6 +1464,7 @@ PIXEL_STEP int span(const SETUP* p, WORKER* wk, int y, int xs, int xe, int id, c
     /* the four-at-a-time path's kinds, which take from here the pixels it leaves: the row's last and any four it
        stops before */
     const int quad = flat && tex && (tex == 1 || !bil) && p->level >= 0 && (mode == SHADE_WON || (list == RD_TRANS && !nosort));
+    const int quadg = mode == SHADE_WON && !flat && !tex;
     int qnext = xs;
 #endif
     for (x = xs; x < xe; x++) {
@@ -1367,6 +1477,13 @@ PIXEL_STEP int span(const SETUP* p, WORKER* wk, int y, int xs, int xe, int id, c
                 break;
             }
             qnext = x + 4;
+        }
+        if (quadg && x >= qnext) {
+            x = quad_gouraud(p, wk, y, xs, x, xe, id, &fz, &c0, &c1, &c2, &c3, &o1, &o2, &o3, zconst, rz0, fog0);
+            if (x >= xe) {
+                break;
+            }
+            qnext = xe;
         }
 #endif
         if (x > xs) {
@@ -1619,21 +1736,46 @@ PIXEL_STEP int span(const SETUP* p, WORKER* wk, int y, int xs, int xe, int id, c
     return 0;
 }
 
-#define SPAN(mode, flat, tex, bil) span(p, wk, y, xs, xe, id, mode, flat, tex, bil)
-
+/* each kind's span in a function of its own, in DRAW and in SHADE_WON: inlined all into raster they made one function
+   too large for the compiler to keep its loops' values in registers */
+#if defined(__GNUC__)
+#define SPAN_FN static __attribute__((noinline)) void
+#else
+#define SPAN_FN static void
+#endif
+#define SPAN_KIND(k, flat, tex, bil)                                                                                   \
+    SPAN_FN span_draw_##k(const SETUP* p, WORKER* wk, int y, int xs, int xe, int id) {                                 \
+        span(p, wk, y, xs, xe, id, DRAW, flat, tex, bil);                                                              \
+    }                                                                                                                  \
+    SPAN_FN span_won_##k(const SETUP* p, WORKER* wk, int y, int xs, int xe, int id) {                                  \
+        span(p, wk, y, xs, xe, id, SHADE_WON, flat, tex, bil);                                                         \
+    }
 /* by kind: whether flat, the texture's kind, and bilinear */
+SPAN_KIND(0, 0, 0, 0)
+SPAN_KIND(1, 1, 0, 0)
+SPAN_KIND(2, 0, 1, 0)
+SPAN_KIND(3, 1, 1, 0)
+SPAN_KIND(4, 0, 2, 0)
+SPAN_KIND(5, 1, 2, 0)
+SPAN_KIND(6, 0, 1, 1)
+SPAN_KIND(7, 1, 1, 1)
+SPAN_KIND(8, 0, 2, 1)
+SPAN_KIND(9, 1, 2, 1)
+
+#define SPAN(k) (mode == SHADE_WON ? span_won_##k : span_draw_##k)(p, wk, y, xs, xe, id)
+
 PIXEL_STEP void span_kind(const SETUP* p, WORKER* wk, int y, int xs, int xe, int id, const int mode) {
     switch (p->kind) {
-    case 0: SPAN(mode, 0, 0, 0); break;
-    case 1: SPAN(mode, 1, 0, 0); break;
-    case 2: SPAN(mode, 0, 1, 0); break;
-    case 3: SPAN(mode, 1, 1, 0); break;
-    case 4: SPAN(mode, 0, 2, 0); break;
-    case 5: SPAN(mode, 1, 2, 0); break;
-    case 6: SPAN(mode, 0, 1, 1); break;
-    case 7: SPAN(mode, 1, 1, 1); break;
-    case 8: SPAN(mode, 0, 2, 1); break;
-    default: SPAN(mode, 1, 2, 1); break;
+    case 0: SPAN(0); break;
+    case 1: SPAN(1); break;
+    case 2: SPAN(2); break;
+    case 3: SPAN(3); break;
+    case 4: SPAN(4); break;
+    case 5: SPAN(5); break;
+    case 6: SPAN(6); break;
+    case 7: SPAN(7); break;
+    case 8: SPAN(8); break;
+    default: SPAN(9); break;
     }
 }
 
