@@ -468,6 +468,30 @@ static void evict_lru_if_needed(uint32_t incoming_bytes) {
     }
 }
 
+/* an upscaled texture w by h for a new cache entry of bytes. With the cache full, the texture of its least recently
+   used entry of that size that no frame in flight draws from (each pass that makes one draws all of it); else a new
+   one, the least recently used entries put out to make room */
+static SDL_GPUTexture* new_out_tex(int w, int h, uint32_t bytes) {
+    if (nfcache >= FTEX_CAP || fcache_bytes + bytes > FTEX_MAX_BYTES) {
+        int i, best = -1;
+        for (i = 0; i < nfcache; i++) {
+            const FTEX* e = &fcache[i];
+            if (e->out_w == w && e->out_h == h && (uint32_t)(cur_frame_no - e->used_frame) >= DEFER_FRAMES &&
+                (best < 0 || e->used_frame < fcache[best].used_frame)) {
+                best = i;
+            }
+        }
+        if (best >= 0) {
+            SDL_GPUTexture* tex = fcache[best].tex;
+            fcache_bytes -= fcache[best].bytes;
+            fcache[best] = fcache[--nfcache];
+            return tex;
+        }
+    }
+    evict_lru_if_needed(bytes);
+    return make_tex(SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, w, h, SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET);
+}
+
 static FTEX* find_cached_tex(const RD_TEXTURE* t, uint32_t tex_serial, uint32_t pal_hash,
                              int16_t palette, int mode, int eff_scale, int src_w, int src_h) {
     int i;
@@ -711,13 +735,11 @@ SDL_GPUTexture* rd_gpu_filter_upscale_tex(SDL_GPUCommandBuffer* cmd, SDL_GPUText
     ow = eff_w * s;
     oh = eff_h * s;
     bytes = (uint32_t)ow * (uint32_t)oh * 4u;
-    evict_lru_if_needed(bytes);
 
     if (!ensure_target(&pad_tex, &pad_w, &pad_h, eff_w, eff_h, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM)) {
         return NULL;
     }
-    dst_tex = make_tex(SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, ow, oh,
-                       SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET);
+    dst_tex = new_out_tex(ow, oh, bytes);
     if (dst_tex == NULL) {
         return NULL;
     }
@@ -1473,9 +1495,7 @@ void rd_gpu_filter_run_clusters(SDL_GPUCommandBuffer* cmd, int mode, int scale) 
             continue;
         }
         bytes = (uint32_t)ow * (uint32_t)oh * 4u;
-        evict_lru_if_needed(bytes);
-        out_tex = make_tex(SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, ow, oh,
-                           SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET);
+        out_tex = new_out_tex(ow, oh, bytes);
         if (out_tex == NULL) {
             pc->src_tex = NULL;
             continue;
