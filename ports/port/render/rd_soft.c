@@ -232,6 +232,23 @@ PIXEL_STEP void bilinear_texels(const RD_STATE* s, const int tex, int k, const v
             memcpy(tc->c[2], tc->c[3], sizeof tc->c[2]);
             texel_floats(tc->c[1], s, tex, d, y0 + x1);
             texel_floats(tc->c[3], s, tex, d, y1 + x1);
+        } else if (tc->s == s && tc->k == k && tc->x - 1 == x && tc->y == y) {
+            /* one back (a mirrored texture): the left two become the right two */
+            memcpy(tc->c[1], tc->c[0], sizeof tc->c[1]);
+            memcpy(tc->c[3], tc->c[2], sizeof tc->c[3]);
+            texel_floats(tc->c[0], s, tex, d, y0 + x0);
+            texel_floats(tc->c[2], s, tex, d, y1 + x0);
+        } else if (tc->s == s && tc->k == k && tc->x == x && tc->y + 1 == y) {
+            /* one down: the lower two become the upper two */
+            memcpy(tc->c[0], tc->c[2], sizeof tc->c[0]);
+            memcpy(tc->c[1], tc->c[3], sizeof tc->c[1]);
+            texel_floats(tc->c[2], s, tex, d, y1 + x0);
+            texel_floats(tc->c[3], s, tex, d, y1 + x1);
+        } else if (tc->s == s && tc->k == k && tc->x == x && tc->y - 1 == y) {
+            memcpy(tc->c[2], tc->c[0], sizeof tc->c[2]);
+            memcpy(tc->c[3], tc->c[1], sizeof tc->c[3]);
+            texel_floats(tc->c[0], s, tex, d, y0 + x0);
+            texel_floats(tc->c[1], s, tex, d, y0 + x1);
         } else {
             texel_floats(tc->c[0], s, tex, d, y0 + x0);
             texel_floats(tc->c[1], s, tex, d, y0 + x1);
