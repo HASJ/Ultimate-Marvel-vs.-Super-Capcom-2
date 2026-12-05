@@ -117,6 +117,7 @@ static SDL_GPUGraphicsPipeline* pipes[P_KINDS][8][8][8];
 static SDL_GPUBuffer* vbuf;
 static SDL_GPUTransferBuffer* vtrans;
 static uint32_t vcap;
+static uint32_t vmost;      /* the most vertices a frame has asked for: the room of the sorter's cuts, within vcap */
 static GVTX* verts;         /* mapped, maybe write-combined: each vertex stored whole */
 static BATCH* batches[RD_LISTS];
 static int nbatches[RD_LISTS], maxbatches[RD_LISTS];
@@ -235,6 +236,13 @@ static SDL_GPUTexture* make_texture(SDL_GPUTextureFormat format, int w, int h, i
 
 /* the frame's texels to upload, all in one staging buffer: each level at a multiple of 512 bytes */
 #define STAGE_ALIGN 512u
+/* the buffers' first sizes, past what a fight asks of them, so that none grows while the game plays: the staging
+   buffer's bytes (the heavy fight uploads at most about 4 MB a frame), the vertices (at most about 17000), and the
+   translucent counts' draws and indirect arguments; each grows by half again when a frame needs more */
+#define STAGE_MIN (8u << 20)
+#define VERTS_MIN 32768
+#define DRAWS_MIN 1024u
+#define ARGS_MIN 8192u
 static PENDING* pending;
 static int npending, maxpending;
 static SDL_GPUTransferBuffer* stage;
@@ -290,6 +298,7 @@ static void upload_pending(SDL_GPUCopyPass* copy, const uint32_t* pal) {
             RDM_FREED(RDM_BUF);
         }
         ti.size = stage_used + stage_used / 2;
+        ti.size = ti.size < STAGE_MIN ? STAGE_MIN : ti.size;
         stage = SDL_CreateGPUTransferBuffer(dev, &ti);
         RDM_MADE(RDM_BUF, ti.size);
         stage_cap = stage != NULL ? ti.size : 0;
@@ -446,10 +455,13 @@ static void keep_spare(const GTEX* e) {
     }
 }
 
+/* a spare of that size and format that no frame in flight draws from: its upload is cycled, and SDL would make
+   another texture to cycle a spare still in use */
 static SDL_GPUTexture* take_spare(int w, int h, int levels, int pal) {
     int i;
     for (i = nspare - 1; i >= 0; i--) {
-        if (spare[i].w == w && spare[i].h == h && spare[i].levels == levels && spare[i].pal == pal) {
+        if (spare[i].w == w && spare[i].h == h && spare[i].levels == levels && spare[i].pal == pal &&
+            frame_no - spare[i].used > 2) {
             SDL_GPUTexture* g = spare[i].g;
             spare_bytes -= gtex_bytes(&spare[i]);
             memmove(&spare[i], &spare[i + 1], (size_t)(nspare - i - 1) * sizeof *spare);
@@ -1166,7 +1178,7 @@ void rd_gpu_quit(void) {
         nbatches[i] = maxbatches[i] = 0;
     }
     memset(pipes, 0, sizeof pipes);
-    gtex = NULL, ngtex = maxgtex = 0, vbuf = NULL, vtrans = NULL, vcap = 0, pal_serial = 0xFFFFFFFFu;
+    gtex = NULL, ngtex = maxgtex = 0, vbuf = NULL, vtrans = NULL, vcap = vmost = 0, pal_serial = 0xFFFFFFFFu;
     dev = NULL;
 }
 
@@ -2523,7 +2535,7 @@ static int cut_record(const TREC* r, const double (*lines)[3], int nl, int* room
 /* each pair of cross_a and cross_b: the sloped one, or the smaller, cut along where they are as near (with first,
    cross_a's where it is sloped); not where either is a block or not cut_ok. Whether any */
 static int make_cuts(int first, int from) {
-    int m = ntrec, ntc = 0, room = (int)vcap - cut_base, i, k, any = 0;
+    int m = ntrec, ntc = 0, room = (int)vmost - cut_base, i, k, any = 0;
     if (!isize(&cut_rec, cross_a.n) || !isize(&cut_map, m)) {
         return 0;
     }
@@ -3136,9 +3148,11 @@ static int build(float* zscale) {
         }
         sorting = p != NULL;
     }
+    vmost = (uint32_t)n > vmost ? (uint32_t)n : vmost;
     if ((uint32_t)n > vcap) {
-        SDL_GPUBufferCreateInfo bi = { SDL_GPU_BUFFERUSAGE_VERTEX, (Uint32)(n * sizeof(GVTX)), 0 };
-        SDL_GPUTransferBufferCreateInfo ti = { SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, (Uint32)(n * sizeof(GVTX)), 0 };
+        uint32_t m = (uint32_t)n + (uint32_t)n / 2 < VERTS_MIN ? VERTS_MIN : (uint32_t)n + (uint32_t)n / 2;
+        SDL_GPUBufferCreateInfo bi = { SDL_GPU_BUFFERUSAGE_VERTEX, (Uint32)(m * sizeof(GVTX)), 0 };
+        SDL_GPUTransferBufferCreateInfo ti = { SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, (Uint32)(m * sizeof(GVTX)), 0 };
         if (vbuf != NULL) {
             SDL_ReleaseGPUBuffer(dev, vbuf);
             SDL_ReleaseGPUTransferBuffer(dev, vtrans);
@@ -3147,7 +3161,7 @@ static int build(float* zscale) {
         vbuf = SDL_CreateGPUBuffer(dev, &bi);
         vtrans = SDL_CreateGPUTransferBuffer(dev, &ti);
         RDM_MADE(RDM_BUF, bi.size), RDM_MADE(RDM_BUF, ti.size);
-        vcap = (uint32_t)n;
+        vcap = m;
     }
     verts = SDL_MapGPUTransferBuffer(dev, vtrans, true);
     {
@@ -3663,7 +3677,7 @@ static int count_room(int nb, int layers) {
             SDL_ReleaseGPUTransferBuffer(dev, draws_trans);
             RDM_FREED(RDM_BUF), RDM_FREED(RDM_BUF);
         }
-        draws_cap = d * 2;
+        draws_cap = d * 2 < DRAWS_MIN ? DRAWS_MIN : d * 2;
         bi.size = draws_cap * 8, ti.size = 8 + draws_cap * 8;
         draws_buf = SDL_CreateGPUBuffer(dev, &bi);
         draws_trans = SDL_CreateGPUTransferBuffer(dev, &ti);
@@ -3679,7 +3693,7 @@ static int count_room(int nb, int layers) {
             SDL_ReleaseGPUBuffer(dev, args_buf);
             RDM_FREED(RDM_BUF);
         }
-        args_cap = a * 2;
+        args_cap = a * 2 < ARGS_MIN ? ARGS_MIN : a * 2;
         bi.size = args_cap * 16;
         args_buf = SDL_CreateGPUBuffer(dev, &bi);
         RDM_MADE(RDM_BUF, bi.size);

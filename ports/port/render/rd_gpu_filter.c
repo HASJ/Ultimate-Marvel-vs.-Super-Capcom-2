@@ -138,6 +138,9 @@ static int nframe_tiles;
 static int* tri_cluster_map[RD_LISTS];
 static int tri_map_cap[RD_LISTS];
 
+/* the canvases' staging buffer's first size, so that it does not grow while the game plays (grown by half again when a
+   frame needs more) */
+#define CL_STAGE_MIN (4u << 20)
 /* Staging buffer for newly assembled 1x cluster canvases */
 static SDL_GPUTransferBuffer* cl_stage;
 static uint32_t cl_stage_cap;
@@ -1580,6 +1583,7 @@ void rd_gpu_filter_prepare_uploads(SDL_GPUCopyPass* copy) {
             RDM_FREED(RDM_BUF);
         }
         ti.size = total_bytes + total_bytes / 2;
+        ti.size = ti.size < CL_STAGE_MIN ? CL_STAGE_MIN : ti.size;
         cl_stage = SDL_CreateGPUTransferBuffer(fdev, &ti);
         RDM_MADE(RDM_BUF, ti.size);
         cl_stage_cap = cl_stage != NULL ? ti.size : 0;
