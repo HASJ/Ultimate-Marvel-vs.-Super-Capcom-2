@@ -219,6 +219,9 @@ host that can't have that address (a multiple of 64 KB, clear of 0x0C000000 to 0
   no clock. `0` makes no cut (the sorter as before), `3` cuts every tangle whatever it costs, `2` cuts every crossing
   pair and then peels the whole list (for comparing the pieces' pixels with `MVC2_GPUSORT=0`). It cuts only with
   exact edges (`MVC2_GPUEDGES=0` makes none);
+- `MVC2_SORTTHREADS=n` (GPU renderer) sets how many threads the translucent sorter uses for a large list (its
+  comparisons, cuts and bins), this one included: by default as many as the CPUs, at most 4. The order, the cuts and
+  the peels are the same for any count;
 - `MVC2_TRAINING_KEYS=tick:name,...` (test runs only) fires training actions (`save`, `load`, `slotprev`,
   `slotnext`, `reset`, `resetleft`, `resetright`, `resetcenter`, `pause`, `step`, `slower`, `faster`, `speed100`,
   `boxes`, `meter`, `inputs`, `readouts`, `drec`, `dplay`, `dslot-`, `dslot+`, `dguard`, `dstop`, `dclear`, `dtrig`,

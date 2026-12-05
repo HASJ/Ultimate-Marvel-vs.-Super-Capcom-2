@@ -1699,6 +1699,9 @@ static IVEC flats, bin_at, bin_list, apart_at, apart_list, seq, eu, ev, out_at, 
 /* cut_map: a record's place after the cuts, or -1 - its first piece's if cut; cut_from: the record each one after
    the cuts was or is a piece of; fresh: a new piece; nb: the old neighbours (by edge) of the records cut */
 static IVEC cross_a, cross_b, cut_map, cut_from, fresh, nb_at, nb, nb_from, nb_to;
+/* ek: each edge's 1 where compare_how(eu's, ev's) ran to the polygons and found them overlapping, so that refine's
+   would find the same */
+static IVEC ek;
 static double* pxy;
 static int npxy;
 
@@ -1785,9 +1788,18 @@ static void add_record(const RD_TRI* t, int state, int first, int count, int blo
     }
 }
 
+/* libm's fmax and fmin as mingw's decide (an x87 call each): the same double, inline */
+static inline double max_d(double a, double b) {
+    return a >= b || b != b ? a : b;
+}
+
+static inline double min_d(double a, double b) {
+    return b >= a || b != b ? a : b;
+}
+
 /* a's triangle cut to b's: its corners in x and y, or 0 where they share no area */
-static int overlap(const TREC* a, const TREC* b, double* x, double* y) {
-    double ox[12], oy[12], area = 0;
+static inline int overlap(const TREC* a, const TREC* b, double* x, double* y) {
+    double ox[12], oy[12], d[12], area = 0;
     double sign = edge(b->vx[0], b->vy[0], b->vx[1], b->vy[1], b->vx[2], b->vy[2]) > 0 ? 1 : -1;
     int n = 3, i, e;
     for (i = 0; i < 3; i++) {
@@ -1795,11 +1807,22 @@ static int overlap(const TREC* a, const TREC* b, double* x, double* y) {
     }
     for (e = 0; e < 3 && n >= 3; e++) {
         double ax = b->vx[e], ay = b->vy[e], bx = b->vx[e == 2 ? 0 : e + 1], by = b->vy[e == 2 ? 0 : e + 1];
-        int m = 0;
+        int m = 0, out = 0;
+        /* each corner's side once; none outside keeps the polygon as it is, all outside leaves none */
+        for (i = 0; i < n; i++) {
+            d[i] = sign * edge(ax, ay, bx, by, x[i], y[i]);
+            out += !(d[i] >= 0);
+        }
+        if (out == 0) {
+            continue;
+        }
+        if (out == n) {
+            return 0;
+        }
         memcpy(ox, x, (size_t)n * sizeof *x), memcpy(oy, y, (size_t)n * sizeof *y);
         for (i = 0; i < n; i++) {
             int j = i + 1 == n ? 0 : i + 1;
-            double di = sign * edge(ax, ay, bx, by, ox[i], oy[i]), dj = sign * edge(ax, ay, bx, by, ox[j], oy[j]);
+            double di = d[i], dj = d[j];
             if (di >= 0) {
                 x[m] = ox[i], y[m++] = oy[i];
             }
@@ -1818,7 +1841,7 @@ static int overlap(const TREC* a, const TREC* b, double* x, double* y) {
 }
 
 /* r's corners into x, y: a piece's, or its triangle's; how many */
-static int rec_corners(const TREC* r, double* x, double* y) {
+static inline int rec_corners(const TREC* r, double* x, double* y) {
     int i;
     if (r->npoly == 0) {
         for (i = 0; i < 3; i++) {
@@ -1833,7 +1856,7 @@ static int rec_corners(const TREC* r, double* x, double* y) {
 }
 
 /* the convex polygon's n corners cut to convex b's bn: how many, 0 where they share no area */
-static int clip_convex(double* x, double* y, int n, const double* bx, const double* by, int bn) {
+static inline int clip_convex(double* x, double* y, int n, const double* bx, const double* by, int bn) {
     double ox[CLIP_CORNERS], oy[CLIP_CORNERS], d[CLIP_CORNERS], area = 0, sign;
     int i, e;
     for (i = 0; i < bn; i++) {
@@ -1876,7 +1899,7 @@ static int clip_convex(double* x, double* y, int n, const double* bx, const doub
 }
 
 /* the polygon's n corners cut to where y (axis 1) or x is at least v (side 1) or at most v: how many */
-static int cut(double* x, double* y, int n, int axis, int side, double v) {
+static inline int cut(double* x, double* y, int n, int axis, int side, double v) {
     double ox[CLIP_CORNERS], oy[CLIP_CORNERS];
     int i, m = 0;
     for (i = 0; i < n && (side ? (axis ? y[i] : x[i]) >= v : (axis ? y[i] : x[i]) <= v); i++) {
@@ -1901,7 +1924,7 @@ static int cut(double* x, double* y, int n, int axis, int side, double v) {
 }
 
 /* whether a and b might share a pixel: not both adding, not pieces of one record, with corners, boxes overlapping */
-static int may_meet(const TREC* a, const TREC* b) {
+static inline int may_meet(const TREC* a, const TREC* b) {
     return !(a->adds && b->adds) && a->origin != b->origin && a->npoly >= 0 && b->npoly >= 0 && a->x0 < b->x1 &&
            b->x0 < a->x1 && a->y0 < b->y1 && b->y0 < a->y1;
 }
@@ -1909,9 +1932,11 @@ static int may_meet(const TREC* a, const TREC* b) {
 /* where a and b overlap on the view (both boxes): 1 a nearer, -1 b nearer, 3 as near throughout (the list's order
    decides), 2 each nearer somewhere, 0 they don't overlap. With ranges, those whose 1/w are apart are ordered by them
    without looking for where they overlap */
-static int compare_how(const TREC* a, const TREC* b, int ranges) {
-    double tol = 1e-5 * fmax(fabs(a->qhi), fabs(b->qhi)), x[CLIP_CORNERS], y[CLIP_CORNERS], area = 0;
+/* full: 1 where it ran to the polygons */
+static int compare_how(const TREC* a, const TREC* b, int ranges, int* full) {
+    double tol = 1e-5 * max_d(fabs(a->qhi), fabs(b->qhi)), x[CLIP_CORNERS], y[CLIP_CORNERS], area = 0;
     int i, n, near = 0, far = 0;
+    *full = 0;
     if (!may_meet(a, b)) {
         return 0;
     }
@@ -1924,6 +1949,7 @@ static int compare_how(const TREC* a, const TREC* b, int ranges) {
     if (a->block || b->block) {
         return a->qlo > b->qhi + tol ? 1 : b->qlo > a->qhi + tol ? -1 : 2;
     }
+    *full = 1;
     /* a triangle cut by another has at most 6 corners, and by the box's 4 sides at most 10; pieces more */
     if (a->npoly == 0 && b->npoly == 0) {
         n = overlap(a, b, x, y);
@@ -1933,10 +1959,10 @@ static int compare_how(const TREC* a, const TREC* b, int ranges) {
         n = rec_corners(a, x, y);
         n = n < 3 || bn < 3 ? 0 : clip_convex(x, y, n, bx, by, bn);
     }
-    n = n < 3 ? 0 : cut(x, y, n, 0, 1, fmax(a->x0, b->x0));
-    n = n < 3 ? 0 : cut(x, y, n, 0, 0, fmin(a->x1, b->x1));
-    n = n < 3 ? 0 : cut(x, y, n, 1, 1, fmax(a->y0, b->y0));
-    n = n < 3 ? 0 : cut(x, y, n, 1, 0, fmin(a->y1, b->y1));
+    n = n < 3 ? 0 : cut(x, y, n, 0, 1, max_d(a->x0, b->x0));
+    n = n < 3 ? 0 : cut(x, y, n, 0, 0, min_d(a->x1, b->x1));
+    n = n < 3 ? 0 : cut(x, y, n, 1, 1, max_d(a->y0, b->y0));
+    n = n < 3 ? 0 : cut(x, y, n, 1, 0, min_d(a->y1, b->y1));
     for (i = 0; i < n; i++) {
         int j = i + 1 == n ? 0 : i + 1;
         area += x[i] * y[j] - x[j] * y[i];
@@ -1947,14 +1973,10 @@ static int compare_how(const TREC* a, const TREC* b, int ranges) {
     /* the tolerance at each corner its own 1/w's: far off, 1/w is much smaller than its largest */
     for (i = 0; i < n; i++) {
         double qa = a->pa * x[i] + a->pb * y[i] + a->pc, qb = b->pa * x[i] + b->pb * y[i] + b->pc;
-        double t = 1e-5 * fmax(fabs(qa), fabs(qb));
+        double t = 1e-5 * max_d(fabs(qa), fabs(qb));
         near += qa - qb > t, far += qa - qb < -t;
     }
     return near > 0 && far > 0 ? 2 : near > 0 ? 1 : far > 0 ? -1 : 3;
-}
-
-static int compare(const TREC* a, const TREC* b) {
-    return compare_how(a, b, 1);
 }
 
 static int flat_order(const void* pa, const void* pb) {
@@ -1997,61 +2019,208 @@ static void adjacency(IVEC* at, IVEC* list, const IVEC* from, const IVEC* to, in
     at->v[0] = 0;
 }
 
-/* the records in each bin, from at.v[bin]: the flat ones far to near, then the sloped ones; with apart, only those
-   that don't add to the frame */
-static int bin_up(IVEC* at, IVEC* list, int apart) {
-    int nbins = BINS_X * BINS_Y, i, j, b, bx0, by0, bx1, by1, pass;
-    if (!isize(at, nbins + 1) || !isize(&tmp, nbins)) {
-        return 0;
-    }
-    memset(at->v, 0, (size_t)(nbins + 1) * sizeof *at->v);
-    for (pass = 0; pass < 2; pass++) {
-        if (pass == 1) {
-            for (b = 0; b < nbins; b++) {
-                at->v[b + 1] += at->v[b];
-            }
-            if (!isize(list, at->v[nbins])) {
-                return 0;
-            }
-            memcpy(tmp.v, at->v, (size_t)nbins * sizeof *tmp.v);
+/* The comparing spread over threads: a loop's indices cut into parts, each part's edges and two-way pairs kept apart
+   and joined in the parts' order, so they come out as one thread makes them, however many threads take the parts.
+   MVC2_SORTTHREADS=n threads with this one, by default up to 4 */
+#define PARTS 64
+#define SORTERS_MAX 8
+#define SORTER_SPIN_US 500  /* a thread waits this long for the next job before it sleeps */
+typedef struct {
+    IVEC eu, ev, ek, ca, cb;
+    int two_way, ties, failed;
+} PART;
+typedef struct {
+    IVEC mark;      /* mark.v[o] == i: o paired with i */
+    unsigned mark_job;  /* the job it was made for */
+    int ready;      /* its mark made */
+    void* scratch;  /* make_cuts' pieces */
+    int asleep;     /* waiting for go: set by it, cleared by whoever wakes it */
+    SDL_Semaphore* go;
+} SORTER;
+typedef void (*JOB)(PART* p, SORTER* s, int lo, int hi);
+static PART part[PARTS];
+static SORTER sorter[SORTERS_MAX];
+static int nsorters;
+/* the parts taken: the job's low 16 bits << 16 | its parts << 8 | the next part (fewer than 256 tries a job: each
+   thread's last fails), so a try from an earlier job is never taken for one of this job */
+static unsigned next_part;
+static int parts_done, job_n, job_m;
+static unsigned job_serial;
+static JOB job;
+
+static void ppush(PART* p, IVEC* a, int x) {
+    if (a->n == a->max) {
+        int m = a->max ? a->max * 2 : 256;
+        int* q = realloc(a->v, (size_t)m * sizeof *q);
+        if (q == NULL) {
+            p->failed = 1;
+            return;
         }
-        for (i = 0; i < flats.n + ntrec; i++) {
-            int r = i < flats.n ? flats.v[i] : i - flats.n;
-            if ((i >= flats.n && flat(r)) || (apart && trec[r].adds)) {
-                continue;
-            }
-            bins_of(&trec[r], &bx0, &by0, &bx1, &by1);
-            for (b = by0; b <= by1; b++) {
-                for (j = bx0; j <= bx1; j++) {
-                    if (pass == 0) {
-                        at->v[b * BINS_X + j + 1]++;
-                    } else {
-                        list->v[tmp.v[b * BINS_X + j]++] = r;
-                    }
+        a->v = q, a->max = m;
+    }
+    a->v[a->n++] = x;
+}
+
+/* the parts it can take of the job running; the job can't change while it holds one */
+static void sorter_work(SORTER* s) {
+    for (;;) {
+        unsigned t = __atomic_fetch_add(&next_part, 1, __ATOMIC_ACQ_REL);
+        int c = (int)(t & 0xff), parts = (int)(t >> 8 & 0xff), i;
+        PART* p;
+        if (c >= parts) {
+            return;
+        }
+        p = &part[c];
+        if (s->mark_job != job_serial) {
+            s->mark_job = job_serial, s->ready = 0;
+            if (s->mark.max < job_m) {
+                int* q = realloc(s->mark.v, (size_t)job_m * sizeof *q);
+                if (q != NULL) {
+                    s->mark.v = q, s->mark.max = job_m;
                 }
             }
+            if (s->mark.max >= job_m) {
+                for (i = 0; i < job_m; i++) {
+                    s->mark.v[i] = -1;
+                }
+                s->ready = 1;
+            }
+        }
+        p->eu.n = p->ev.n = p->ek.n = p->ca.n = p->cb.n = 0;
+        p->two_way = p->ties = 0;
+        p->failed = !s->ready;
+        if (s->ready) {
+            job(p, s, (int)((long long)job_n * c / parts), (int)((long long)job_n * (c + 1) / parts));
+        }
+        __atomic_fetch_add(&parts_done, 1, __ATOMIC_ACQ_REL);
+    }
+}
+
+/* a thread: works, waits a little for the next job, then sleeps until woken */
+static int sorter_main(void* arg) {
+    SORTER* s = arg;
+    Uint64 spin = SDL_GetPerformanceFrequency() * SORTER_SPIN_US / 1000000;
+    SDL_WaitSemaphore(s->go);
+    for (;;) {
+        unsigned g;
+        Uint64 t;
+        sorter_work(s);
+        g = __atomic_load_n(&next_part, __ATOMIC_ACQUIRE) >> 16;
+        t = SDL_GetPerformanceCounter();
+        while (__atomic_load_n(&next_part, __ATOMIC_ACQUIRE) >> 16 == g && SDL_GetPerformanceCounter() - t < spin) {
+            SDL_CPUPauseInstruction();
+        }
+        if (__atomic_load_n(&next_part, __ATOMIC_ACQUIRE) >> 16 != g) {
+            continue;
+        }
+        __atomic_store_n(&s->asleep, 1, __ATOMIC_SEQ_CST);
+        if (__atomic_load_n(&next_part, __ATOMIC_SEQ_CST) >> 16 != g) {
+            int one = 1;
+            if (__atomic_compare_exchange_n(&s->asleep, &one, 0, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST)) {
+                continue;   /* not woken: no go to take */
+            }
+        }
+        SDL_WaitSemaphore(s->go);
+    }
+    return 0;
+}
+
+/* MVC2_SORTTHREADS=n threads with this one, by default as many as CPUs up to 4 */
+static void start_sorters(void) {
+    const char* e = getenv("MVC2_SORTTHREADS");
+    int i, n = e != NULL ? atoi(e) : SDL_GetNumLogicalCPUCores();
+    n = n < 1 ? 1 : n > 4 && e == NULL ? 4 : n > SORTERS_MAX ? SORTERS_MAX : n;
+    nsorters = 1;
+    for (i = 1; i < n; i++) {
+        SDL_Thread* t;
+        sorter[i].asleep = 1;
+        sorter[i].go = SDL_CreateSemaphore(0);
+        if (sorter[i].go == NULL || (t = SDL_CreateThread(sorter_main, "sort", &sorter[i])) == NULL) {
+            break;
+        }
+        SDL_DetachThread(t);    /* it runs until the program ends: nothing waits for it */
+        nsorters++;
+    }
+}
+
+static void iappend(IVEC* a, const IVEC* b) {
+    if (a->n + b->n > a->max) {
+        int m = a->max * 2 > a->n + b->n ? a->max * 2 : a->n + b->n + 1024;
+        int* q = realloc(a->v, (size_t)m * sizeof *q);
+        if (q == NULL) {
+            sort_failed = 1;
+            return;
+        }
+        a->v = q, a->max = m;
+    }
+    memcpy(a->v + a->n, b->v, (size_t)b->n * sizeof *b->v);
+    a->n += b->n;
+}
+
+/* the threads woken where a big list is coming: they wait for its first job while this one bins */
+#define WAKE_RECORDS 256
+static void wake_sorters(void) {
+    int i;
+    if (nsorters == 0) {
+        start_sorters();
+    }
+    for (i = 1; i < nsorters; i++) {
+        int one = 1;
+        if (__atomic_compare_exchange_n(&sorter[i].asleep, &one, 0, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST)) {
+            SDL_SignalSemaphore(sorter[i].go);
         }
     }
-    return 1;
+}
+
+/* fn over indices 0..n (records 0..m marked), in parts over the threads where many (spread), and the parts' edges and
+   two-way pairs added to eu, ev, ek, cross_a and cross_b in order; how many parts */
+static int run_job(JOB fn, int n, int m, int spread) {
+    /* spread: 1 the most parts, or how many (more than 1) */
+    int i, c, parts;
+    if (nsorters == 0) {
+        start_sorters();
+    }
+    parts = spread && nsorters > 1 ? (spread > 1 && spread < PARTS ? spread : PARTS) : 1;
+    job = fn, job_n = n, job_m = m, job_serial++;
+    __atomic_store_n(&parts_done, 0, __ATOMIC_RELAXED);
+    __atomic_store_n(&next_part, (job_serial & 0xffff) << 16 | (unsigned)parts << 8, __ATOMIC_SEQ_CST);
+    for (i = 1; i < nsorters && parts > 1; i++) {
+        int one = 1;
+        if (__atomic_compare_exchange_n(&sorter[i].asleep, &one, 0, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST)) {
+            SDL_SignalSemaphore(sorter[i].go);
+        }
+    }
+    sorter_work(&sorter[0]);
+    while (__atomic_load_n(&parts_done, __ATOMIC_ACQUIRE) < parts) {
+        SDL_CPUPauseInstruction();
+    }
+    for (c = 0; c < parts; c++) {
+        const PART* p = &part[c];
+        sort_failed |= p->failed;
+        iappend(&eu, &p->eu), iappend(&ev, &p->ev), iappend(&ek, &p->ek);
+        iappend(&cross_a, &p->ca), iappend(&cross_b, &p->cb);
+        if (stats_on) {
+            gs.two_way += p->two_way, gs.ties += p->ties;
+        }
+    }
+    return parts;
 }
 
 /* records i and o compared: their edges, both ways and as a two-way pair where neither is nearer throughout */
-static int pair_one(int i, int o) {
-    int c = compare(&trec[i], &trec[o]);
-    if (stats_on) {
-        gs.two_way += c == 2, gs.ties += c == 3;
-    }
+static int pair_one(PART* p, int i, int o) {
+    int full, c = compare_how(&trec[i], &trec[o], 1, &full);
+    p->two_way += c == 2, p->ties += c == 3;
     if (c == 2) {
-        ipush(&cross_a, i), ipush(&cross_b, o);
+        ppush(p, &p->ca, i), ppush(p, &p->cb, o);
     }
     if (c == 3) {
         c = o < i ? 1 : -1;     /* the earlier first */
     }
     if (c == 1 || c == 2) {
-        ipush(&eu, o), ipush(&ev, i);
+        ppush(p, &p->eu, o), ppush(p, &p->ev, i), ppush(p, &p->ek, 0);
     }
     if (c == -1 || c == 2) {
-        ipush(&eu, i), ipush(&ev, o);
+        ppush(p, &p->eu, i), ppush(p, &p->ev, o), ppush(p, &p->ek, full);
     }
     return c != 0;
 }
@@ -2060,8 +2229,39 @@ static int pair_one(int i, int o) {
    has an edge, so each piece is compared with its record's old neighbours, or their pieces. With comps_known (comp.v
    the old records' components), one in another component keeps the old edge's way wherever the boxes meet: no cycle
    can go through both, as it would through the old records. The kept records' edges and two-way pairs are remapped */
+#define SPREAD_PIECES 32    /* fewer new pieces: paired on this thread */
+static int fresh_known;
+static void pair_pieces(PART* pt, SORTER* s, int lo, int hi) {
+    IVEC* mark = &s->mark;
+    int m = ntrec, i, k, j;
+    for (i = lo; i < hi; i++) {
+        int p = cut_from.v[i];
+        if (!fresh.v[i]) {
+            continue;
+        }
+        for (k = nb_at.v[p]; k < nb_at.v[p + 1]; k++) {
+            int q = nb.v[k] >> 1, first = nb.v[k] & 1, known = fresh_known && comp.v[p] != comp.v[q];
+            const TREC *a = &trec[i], *b = &trec_cut[q];    /* the old record, whole */
+            if (!(a->x0 < b->x1 && b->x0 < a->x1 && a->y0 < b->y1 && b->y0 < a->y1)) {
+                continue;
+            }
+            for (j = cut_map.v[q] >= 0 ? cut_map.v[q] : -1 - cut_map.v[q]; j < m && cut_from.v[j] == q; j++) {
+                if ((fresh.v[j] && j < i) || mark->v[j] == i) {
+                    continue;
+                }
+                mark->v[j] = i;
+                if (!known) {
+                    pair_one(pt, i, j);
+                } else if (may_meet(&trec[i], &trec[j])) {
+                    ppush(pt, &pt->eu, first ? i : j), ppush(pt, &pt->ev, first ? j : i), ppush(pt, &pt->ek, 0);
+                }
+            }
+        }
+    }
+}
+
 static int pair_fresh(int comps_known) {
-    int m = ntrec, m0 = cut_map.n, n = 0, i, k, j;
+    int m = ntrec, m0 = cut_map.n, n = 0, i, k;
     nb_from.n = nb_to.n = 0;
     for (i = 0; i < eu.n; i++) {
         int u = eu.v[i], v = ev.v[i];
@@ -2072,10 +2272,10 @@ static int pair_fresh(int comps_known) {
             ipush(&nb_from, v), ipush(&nb_to, 2 * u);
         }
         if (cut_map.v[u] >= 0 && cut_map.v[v] >= 0) {
-            eu.v[n] = cut_map.v[u], ev.v[n++] = cut_map.v[v];
+            eu.v[n] = cut_map.v[u], ek.v[n] = ek.v[i], ev.v[n++] = cut_map.v[v];
         }
     }
-    eu.n = ev.n = n;
+    eu.n = ev.n = ek.n = n;
     for (i = n = 0; i < cross_a.n; i++) {
         int u = cut_map.v[cross_a.v[i]], v = cut_map.v[cross_b.v[i]];
         if (u >= 0 && v >= 0) {
@@ -2087,51 +2287,118 @@ static int pair_fresh(int comps_known) {
         gs.two_way = n;
     }
     adjacency(&nb_at, &nb, &nb_from, &nb_to, m0);
-    if (sort_failed || !isize(&mark, m)) {
+    if (sort_failed) {
         return 0;
     }
-    for (i = 0; i < m; i++) {
-        mark.v[i] = -1;
+    fresh_known = comps_known;
+    for (i = k = 0; i < m; i++) {
+        k += fresh.v[i];
     }
-    for (i = 0; i < m; i++) {
-        int p = cut_from.v[i];
-        if (!fresh.v[i]) {
-            continue;
-        }
-        for (k = nb_at.v[p]; k < nb_at.v[p + 1]; k++) {
-            int q = nb.v[k] >> 1, first = nb.v[k] & 1, known = comps_known && comp.v[p] != comp.v[q];
-            const TREC *a = &trec[i], *b = &trec_cut[q];    /* the old record, whole */
-            if (!(a->x0 < b->x1 && b->x0 < a->x1 && a->y0 < b->y1 && b->y0 < a->y1)) {
-                continue;
-            }
-            for (j = cut_map.v[q] >= 0 ? cut_map.v[q] : -1 - cut_map.v[q]; j < m && cut_from.v[j] == q; j++) {
-                if ((fresh.v[j] && j < i) || mark.v[j] == i) {
-                    continue;
-                }
-                mark.v[j] = i;
-                if (!known) {
-                    pair_one(i, j);
-                } else if (may_meet(&trec[i], &trec[j])) {
-                    ipush(&eu, first ? i : j), ipush(&ev, first ? j : i);
-                }
-            }
-        }
-    }
+    run_job(pair_pieces, m, m, k >= SPREAD_PIECES);
     return !sort_failed;
 }
 
 /* each pair that overlaps in a bin ordered: the flat ones far to near (1/w, then the list's order), and each sloped
    one against every other it shares a bin with (that doesn't add, if it adds). With fresh, only the pairs with a new
    piece (pair_fresh), 2 with the old components known; the bins are made either way, for refine */
+/* the records in each bin, from at.v[bin]: the flat ones far to near, then the sloped ones (bin_at, bin_list), and
+   the same of those that don't add to the frame (apart_at, apart_list). Each record's bins first (bin_rec: the
+   record, its bins' x0 y0 x1 y1, whether it adds), then the bins counted and filled by rows of bins, over the threads
+   where many: a bin's records come in the same order whichever thread fills it */
+#define SPREAD_BINS 384     /* fewer records: binned on this thread */
+#define BIN_BANDS 8         /* else in this many bands of rows */
+static IVEC bin_rec, bin_next, apart_next;
+static int bins_fill;
+static void bin_rows(PART* p, SORTER* s, int lo, int hi) {
+    int e, y, x, n = bin_rec.n / 6;
+    (void)p, (void)s;
+    for (e = 0; e < n; e++) {
+        const int* q = &bin_rec.v[6 * e];
+        int y0 = q[2] > lo ? q[2] : lo, y1 = q[4] < hi - 1 ? q[4] : hi - 1;
+        for (y = y0; y <= y1; y++) {
+            for (x = q[1]; x <= q[3]; x++) {
+                int b = y * BINS_X + x;
+                if (!bins_fill) {
+                    bin_at.v[b + 1]++;
+                    apart_at.v[b + 1] += !q[5];
+                    continue;
+                }
+                bin_list.v[bin_next.v[b]++] = q[0];
+                if (!q[5]) {
+                    apart_list.v[apart_next.v[b]++] = q[0];
+                }
+            }
+        }
+    }
+}
+
+static int bin_up(void) {
+    int nbins = BINS_X * BINS_Y, i, b, n = 0;
+    if (!isize(&bin_at, nbins + 1) || !isize(&apart_at, nbins + 1) || !isize(&bin_rec, 6 * (flats.n + ntrec))) {
+        return 0;
+    }
+    for (i = 0; i < flats.n + ntrec; i++) {
+        int r = i < flats.n ? flats.v[i] : i - flats.n, *q = &bin_rec.v[6 * n];
+        if (i >= flats.n && flat(r)) {
+            continue;
+        }
+        q[0] = r, q[5] = trec[r].adds;
+        bins_of(&trec[r], &q[1], &q[2], &q[3], &q[4]);
+        n++;
+    }
+    bin_rec.n = 6 * n;
+    memset(bin_at.v, 0, (size_t)(nbins + 1) * sizeof *bin_at.v);
+    memset(apart_at.v, 0, (size_t)(nbins + 1) * sizeof *apart_at.v);
+    bins_fill = 0;
+    run_job(bin_rows, BINS_Y, 0, n >= SPREAD_BINS ? BIN_BANDS : 0);
+    for (b = 0; b < nbins; b++) {
+        bin_at.v[b + 1] += bin_at.v[b], apart_at.v[b + 1] += apart_at.v[b];
+    }
+    if (!isize(&bin_list, bin_at.v[nbins]) || !isize(&apart_list, apart_at.v[nbins]) || !isize(&bin_next, nbins) ||
+        !isize(&apart_next, nbins)) {
+        return 0;
+    }
+    memcpy(bin_next.v, bin_at.v, (size_t)nbins * sizeof *bin_next.v);
+    memcpy(apart_next.v, apart_at.v, (size_t)nbins * sizeof *apart_next.v);
+    bins_fill = 1;
+    run_job(bin_rows, BINS_Y, 0, n >= SPREAD_BINS ? BIN_BANDS : 0);
+    return !sort_failed;
+}
+
+#define SPREAD_RECORDS 96   /* fewer sloped records: paired on this thread */
+static void pair_bins(PART* p, SORTER* s, int lo, int hi) {
+    IVEC* mark = &s->mark;
+    int i, j, b, k, bx0, by0, bx1, by1;
+    for (i = lo; i < hi; i++) {
+        const IVEC *at = trec[i].adds ? &apart_at : &bin_at, *list = trec[i].adds ? &apart_list : &bin_list;
+        if (flat(i)) {
+            continue;
+        }
+        bins_of(&trec[i], &bx0, &by0, &bx1, &by1);
+        for (b = by0; b <= by1; b++) {
+            for (j = bx0; j <= bx1; j++) {
+                for (k = at->v[b * BINS_X + j]; k < at->v[b * BINS_X + j + 1]; k++) {
+                    int o = list->v[k];
+                    if (o == i || (!flat(o) && o < i) || mark->v[o] == i) {
+                        continue;
+                    }
+                    mark->v[o] = i;
+                    pair_one(p, i, o);
+                }
+            }
+        }
+    }
+}
+
 static int pair_up(int with_fresh) {
-    int m = ntrec, nbins = BINS_X * BINS_Y, i, j, b, k, bx0, by0, bx1, by1;
+    int m = ntrec, nbins = BINS_X * BINS_Y, i, b, k;
     flats.n = 0;
     if (with_fresh) {
         if (!pair_fresh(with_fresh == 2)) {
             return 0;
         }
     } else {
-        eu.n = ev.n = cross_a.n = cross_b.n = 0;
+        eu.n = ev.n = ek.n = cross_a.n = cross_b.n = 0;
     }
     for (i = 0; i < m; i++) {
         if (flat(i)) {
@@ -2142,35 +2409,16 @@ static int pair_up(int with_fresh) {
         return 0;
     }
     qsort(flats.v, (size_t)flats.n, sizeof *flats.v, flat_order);
-    if (!bin_up(&bin_at, &bin_list, 0) || !bin_up(&apart_at, &apart_list, 1)) {
+    if (!bin_up()) {
         return 0;
     }
     for (b = 0; b < nbins && !with_fresh; b++) {
         for (k = bin_at.v[b]; k + 1 < bin_at.v[b + 1] && flat(bin_list.v[k + 1]); k++) {
-            ipush(&eu, bin_list.v[k]), ipush(&ev, bin_list.v[k + 1]);
+            ipush(&eu, bin_list.v[k]), ipush(&ev, bin_list.v[k + 1]), ipush(&ek, 0);
         }
     }
-    for (i = 0; i < m; i++) {
-        mark.v[i] = -1;
-    }
-    for (i = 0; i < m && !with_fresh; i++) {
-        const IVEC *at = trec[i].adds ? &apart_at : &bin_at, *list = trec[i].adds ? &apart_list : &bin_list;
-        if (flat(i)) {
-            continue;
-        }
-        bins_of(&trec[i], &bx0, &by0, &bx1, &by1);
-        for (b = by0; b <= by1; b++) {
-            for (j = bx0; j <= bx1; j++) {
-                for (k = at->v[b * BINS_X + j]; k < at->v[b * BINS_X + j + 1]; k++) {
-                    int o = list->v[k];
-                    if (o == i || (!flat(o) && o < i) || mark.v[o] == i) {
-                        continue;
-                    }
-                    mark.v[o] = i;
-                    pair_one(i, o);
-                }
-            }
-        }
+    if (!with_fresh) {
+        run_job(pair_bins, m, m, m - flats.n >= SPREAD_RECORDS);
     }
     if (sort_failed) {
         return 0;
@@ -2421,10 +2669,11 @@ static void split_part(const double* x, const double* y, int n, const double* l,
     }
 }
 
-/* record r's pieces cut by its nl lines, in place of it at the end of trec_cut; how many lines cut it. room: the
-   vertices the list may still grow by */
-static int cut_record(const TREC* r, const double (*lines)[3], int nl, int* room, int* ntc) {
-    PIECE *cur = pieces[0], *nxt = pieces[1];
+/* record r's pieces cut by its nl lines (in scratch, 2 * MAX_PIECES): *out and *np; how many lines cut it. room: the
+   vertices the list may still grow by, or NULL for no end; grow: each cut's growth, in order, where not NULL */
+static int cut_pieces(const TREC* r, const double (*lines)[3], int nl, int* room, PIECE* scratch, PIECE** out, int* np_out,
+                      int* grow) {
+    PIECE *cur = scratch, *nxt = scratch + MAX_PIECES;
     int np = 1, used = 0, i, k, verts = r->count;
     /* its grown polygon: a fan's v0 v1 v2, v0 v2 v3, ... */
     cur[0].nv = 0;
@@ -2448,7 +2697,10 @@ static int cut_record(const TREC* r, const double (*lines)[3], int nl, int* room
                     fits = 0;
                     break;
                 }
-                nxt[nn++] = *p;
+                /* only the corners it has: a whole PIECE is kilobytes */
+                memcpy(nxt[nn].v, p->v, (size_t)p->nv * sizeof *p->v), nxt[nn].nv = p->nv;
+                memcpy(nxt[nn].x, p->x, (size_t)p->n * sizeof *p->x), memcpy(nxt[nn].y, p->y, (size_t)p->n * sizeof *p->y);
+                nxt[nn++].n = p->n;
                 nverts += 3 * (p->nv - 2);
                 continue;
             }
@@ -2465,77 +2717,206 @@ static int cut_record(const TREC* r, const double (*lines)[3], int nl, int* room
             nxt[nn++].n = phi;
             nverts += 3 * (nlo - 2) + 3 * (nhi - 2);
         }
-        if (!fits || nn == np || nverts - verts > *room) {
+        if (!fits || nn == np || (room != NULL && nverts - verts > *room)) {
             continue;
         }
-        *room -= nverts - verts;
+        if (room != NULL) {
+            *room -= nverts - verts;
+        }
+        if (grow != NULL) {
+            grow[used] = nverts - verts;
+        }
         verts = nverts, np = nn, used++;
         {
             PIECE* t = cur;
             cur = nxt, nxt = t;
         }
     }
-    if (used == 0) {
-        return 0;
-    }
-    /* the pieces as records, in its place */
+    *out = cur, *np_out = np;
+    return used;
+}
+
+/* where pieces go as records: their vertices, their corners, the records */
+typedef struct {
+    GVTX** tv;
+    int *ntv, *maxtv;
+    double** px;
+    int *npx, *maxpx;
+    TREC** tr;
+    int *ntr, *maxtr;
+} CUT_OUT;
+
+/* record r's np pieces as records at the end of o's; whether there was memory */
+static int emit_pieces(const TREC* r, const PIECE* cur, int np, const CUT_OUT* o) {
+    int k;
     for (k = 0; k < np; k++) {
-        PIECE* p = &cur[k];
+        const PIECE* p = &cur[k];
         TREC* q;
         int nv = 3 * (p->nv - 2), j;
-        if (ntverts + nv > maxtverts) {
-            int m = (ntverts + nv) * 2;
-            GVTX* g = realloc(tverts, (size_t)m * sizeof *g);
+        if (*o->ntv + nv > *o->maxtv) {
+            int m = (*o->ntv + nv) * 2;
+            GVTX* g = realloc(*o->tv, (size_t)m * sizeof *g);
             if (g == NULL) {
-                sort_failed = 1;
-                return used;
+                return 0;
             }
-            tverts = g, maxtverts = m;
+            *o->tv = g, *o->maxtv = m;
         }
-        if (npxy + p->n > maxpxy) {
-            int m = (npxy + p->n) * 2 > 4096 ? (npxy + p->n) * 2 : 4096;
-            double* d = realloc(pxy, (size_t)m * 2 * sizeof *d);
+        if (*o->npx + p->n > *o->maxpx) {
+            int m = (*o->npx + p->n) * 2 > 4096 ? (*o->npx + p->n) * 2 : 4096;
+            double* d = realloc(*o->px, (size_t)m * 2 * sizeof *d);
             if (d == NULL) {
-                sort_failed = 1;
-                return used;
+                return 0;
             }
-            pxy = d, maxpxy = m;
+            *o->px = d, *o->maxpx = m;
         }
-        if (*ntc == maxtrec_cut) {
-            int m = maxtrec_cut ? maxtrec_cut * 2 : 4096;
-            TREC* t = realloc(trec_cut, (size_t)m * sizeof *t);
+        if (*o->ntr == *o->maxtr) {
+            int m = *o->maxtr ? *o->maxtr * 2 : 4096;
+            TREC* t = realloc(*o->tr, (size_t)m * sizeof *t);
             if (t == NULL) {
-                sort_failed = 1;
-                return used;
+                return 0;
             }
-            trec_cut = t, maxtrec_cut = m;
+            *o->tr = t, *o->maxtr = m;
         }
-        q = &trec_cut[(*ntc)++];
+        q = &(*o->tr)[(*o->ntr)++];
         *q = *r;
-        q->first = ntverts, q->count = nv;
+        q->first = *o->ntv, q->count = nv;
         for (j = 1; j + 1 < p->nv; j++) {
-            tverts[ntverts++] = p->v[0], tverts[ntverts++] = p->v[j], tverts[ntverts++] = p->v[j + 1];
+            GVTX* t = &(*o->tv)[*o->ntv];
+            t[0] = p->v[0], t[1] = p->v[j], t[2] = p->v[j + 1];
+            *o->ntv += 3;
         }
-        q->poly = npxy, q->npoly = p->n >= 3 ? p->n : -1;
+        q->poly = *o->npx, q->npoly = p->n >= 3 ? p->n : -1;
         if (p->n >= 3) {
             /* its box within its record's; its 1/w the record's (tighter, more pairs that don't overlap would be
                ordered by it) */
             float x0 = q->x1, y0 = q->y1, x1 = q->x0, y1 = q->y0;
+            double* d = *o->px;
             for (j = 0; j < p->n; j++) {
-                pxy[2 * npxy] = p->x[j], pxy[2 * npxy + 1] = p->y[j], npxy++;
+                d[2 * *o->npx] = p->x[j], d[2 * *o->npx + 1] = p->y[j], (*o->npx)++;
                 x0 = fminf(x0, (float)p->x[j]), y0 = fminf(y0, (float)p->y[j]);
                 x1 = fmaxf(x1, (float)p->x[j]), y1 = fmaxf(y1, (float)p->y[j]);
             }
             q->x0 = fmaxf(q->x0, x0), q->y0 = fmaxf(q->y0, y0), q->x1 = fminf(q->x1, x1), q->y1 = fminf(q->y1, y1);
         }
     }
+    return 1;
+}
+
+/* record r's pieces cut by its nl lines, in place of it at the end of trec_cut; how many lines cut it. room: the
+   vertices the list may still grow by */
+static int cut_record(const TREC* r, const double (*lines)[3], int nl, int* room, int* ntc) {
+    CUT_OUT o = { &tverts, &ntverts, &maxtverts, &pxy, &npxy, &maxpxy, &trec_cut, ntc, &maxtrec_cut };
+    PIECE* cur;
+    int np, used = cut_pieces(r, lines, nl, room, &pieces[0][0], &cur, &np, NULL);
+    if (used > 0 && !emit_pieces(r, cur, np, &o)) {
+        sort_failed = 1;
+    }
     return used;
 }
 
+/* record i's lines: those of the records it is cut against (cut_at, cut_list), one where two are the same; how many */
+static int record_lines(int i, double (*lines)[3]) {
+    const TREC* r = &trec[i];
+    int nl = 0, k;
+    for (k = cut_at.v[i]; k < cut_at.v[i + 1] && nl < MAX_LINES; k++) {
+        int p = cut_list.v[k], o = cross_a.v[p] == i ? cross_b.v[p] : cross_a.v[p], j, c, same = 0;
+        const TREC* t = &trec[o];
+        double* l = lines[nl];
+        l[0] = r->pa - t->pa, l[1] = r->pb - t->pb, l[2] = r->pc - t->pc;
+        /* the same line as one it has: as near at its corners, within half of compare's tolerance */
+        for (j = 0; j < nl && !same; j++) {
+            for (same = 1, c = 0; c < 3 && same; c++) {
+                double q = r->pa * r->vx[c] + r->pb * r->vy[c] + r->pc, d = line_at(l, r->vx[c], r->vy[c]);
+                double e = line_at(lines[j], r->vx[c], r->vy[c]);
+                same = fabs(d - e) <= 0.5e-5 * fmax(fabs(q), fabs(q - d));
+            }
+        }
+        nl += !same;
+    }
+    return nl;
+}
+
+/* make_cuts spread: each part's records cut with no end to the room, their pieces kept apart (cut: per record cut its
+   index, lines used, first record in tr, pieces, first growth in grow), then taken in order where the room the list
+   really has would have let each cut, or else cut again */
+typedef struct {
+    GVTX* tv;
+    int ntv, maxtv;
+    double* px;
+    int npx, maxpx;
+    TREC* tr;
+    int ntr, maxtr;
+    IVEC cut, grow;
+} CUT_PART;
+static CUT_PART cut_part[PARTS];
+
+static void cut_job(PART* p, SORTER* s, int lo, int hi) {
+    CUT_PART* c = &cut_part[p - part];
+    CUT_OUT o = { &c->tv, &c->ntv, &c->maxtv, &c->px, &c->npx, &c->maxpx, &c->tr, &c->ntr, &c->maxtr };
+    int i;
+    c->ntv = c->npx = c->ntr = c->cut.n = c->grow.n = 0;
+    if (s->scratch == NULL && (s->scratch = malloc(2 * MAX_PIECES * sizeof(PIECE))) == NULL) {
+        p->failed = 1;
+        return;
+    }
+    for (i = lo; i < hi && !p->failed; i++) {
+        double lines[MAX_LINES][3];
+        int grow[MAX_LINES], nl = record_lines(i, lines), used, np, k, first = c->ntr;
+        PIECE* cur;
+        if (nl == 0 || (used = cut_pieces(&trec[i], (const double (*)[3])lines, nl, NULL, s->scratch, &cur, &np, grow)) == 0) {
+            continue;
+        }
+        ppush(p, &c->cut, i), ppush(p, &c->cut, used), ppush(p, &c->cut, first), ppush(p, &c->cut, np);
+        ppush(p, &c->cut, c->grow.n);
+        for (k = 0; k < used; k++) {
+            ppush(p, &c->grow, grow[k]);
+        }
+        p->failed |= !emit_pieces(&trec[i], cur, np, &o);
+    }
+}
+
+/* part c's piece t (a record of its tr) at the end of trec_cut, its vertices and corners at the end of the list's */
+static int take_piece(const CUT_PART* c, const TREC* t, int* ntc) {
+    TREC* q;
+    int n = t->npoly >= 3 ? t->npoly : 0;
+    if (ntverts + t->count > maxtverts) {
+        int m = (ntverts + t->count) * 2;
+        GVTX* g = realloc(tverts, (size_t)m * sizeof *g);
+        if (g == NULL) {
+            return 0;
+        }
+        tverts = g, maxtverts = m;
+    }
+    if (npxy + n > maxpxy) {
+        int m = (npxy + n) * 2 > 4096 ? (npxy + n) * 2 : 4096;
+        double* d = realloc(pxy, (size_t)m * 2 * sizeof *d);
+        if (d == NULL) {
+            return 0;
+        }
+        pxy = d, maxpxy = m;
+    }
+    if (*ntc == maxtrec_cut) {
+        int m = maxtrec_cut ? maxtrec_cut * 2 : 4096;
+        TREC* r = realloc(trec_cut, (size_t)m * sizeof *r);
+        if (r == NULL) {
+            return 0;
+        }
+        trec_cut = r, maxtrec_cut = m;
+    }
+    q = &trec_cut[(*ntc)++];
+    *q = *t;
+    memcpy(&tverts[ntverts], &c->tv[t->first], (size_t)t->count * sizeof *tverts);
+    q->first = ntverts, ntverts += t->count;
+    memcpy(&pxy[2 * npxy], &c->px[2 * t->poly], (size_t)n * 2 * sizeof *pxy);
+    q->poly = npxy, npxy += n;
+    return 1;
+}
+
+#define SPREAD_CUTS 64      /* fewer records' cut pairs: cut on this thread */
 /* each pair of cross_a and cross_b: the sloped one, or the smaller, cut along where they are as near (with first,
    cross_a's where it is sloped); not where either is a block or not cut_ok. Whether any */
 static int make_cuts(int first, int from) {
-    int m = ntrec, ntc = 0, room = (int)vmost - cut_base, i, k, any = 0;
+    int m = ntrec, ntc = 0, room = (int)vmost - cut_base, i, k, any = 0, pc = 0, pk = 0, parts;
     if (!isize(&cut_rec, cross_a.n) || !isize(&cut_map, m)) {
         return 0;
     }
@@ -2561,27 +2942,35 @@ static int make_cuts(int first, int from) {
     if (sort_failed) {
         return 0;
     }
+    parts = run_job(cut_job, m, m, cut_list.n >= SPREAD_CUTS);
     for (i = 0; i < m && !sort_failed; i++) {
         const TREC* r = &trec[i];
-        double lines[MAX_LINES][3];
-        int nl = 0, used = 0, before = ntc;
-        for (k = cut_at.v[i]; k < cut_at.v[i + 1] && nl < MAX_LINES; k++) {
-            int p = cut_list.v[k], o = cross_a.v[p] == i ? cross_b.v[p] : cross_a.v[p], j, c, same = 0;
-            const TREC* t = &trec[o];
-            double* l = lines[nl];
-            l[0] = r->pa - t->pa, l[1] = r->pb - t->pb, l[2] = r->pc - t->pc;
-            /* the same line as one it has: as near at its corners, within half of compare's tolerance */
-            for (j = 0; j < nl && !same; j++) {
-                for (same = 1, c = 0; c < 3 && same; c++) {
-                    double q = r->pa * r->vx[c] + r->pb * r->vy[c] + r->pc, d = line_at(l, r->vx[c], r->vy[c]);
-                    double e = line_at(lines[j], r->vx[c], r->vy[c]);
-                    same = fabs(d - e) <= 0.5e-5 * fmax(fabs(q), fabs(q - d));
-                }
-            }
-            nl += !same;
+        int used = 0, before = ntc;
+        while (pc < parts && pk >= cut_part[pc].cut.n) {
+            pc++, pk = 0;
         }
-        if (nl > 0) {
-            used = cut_record(r, (const double (*)[3])lines, nl, &room, &ntc);
+        if (pc < parts && cut_part[pc].cut.v[pk] == i) {
+            const CUT_PART* c = &cut_part[pc];
+            const int* e = &c->cut.v[pk];
+            int left = room, j;
+            pk += 5;
+            for (j = 0; j < e[1] && c->grow.v[e[4] + j] <= left; j++) {
+                left -= c->grow.v[e[4] + j];
+            }
+            if (j == e[1]) {
+                /* as it would be cut here */
+                room = left, used = e[1];
+                for (j = 0; j < e[3]; j++) {
+                    if (!take_piece(c, &c->tr[e[2] + j], &ntc)) {
+                        sort_failed = 1;
+                        return 0;
+                    }
+                }
+            } else {
+                /* the room ends within its cuts */
+                double lines[MAX_LINES][3];
+                used = cut_record(r, (const double (*)[3])lines, record_lines(i, lines), &room, &ntc);
+            }
         }
         cut_map.v[i] = used > 0 ? -1 - before : ntc;
         for (k = before; k < ntc + (used == 0); k++) {
@@ -2634,24 +3023,23 @@ static int refined(int i) {
     return size.v[comp.v[i]] > 1 && (refine_all || trec[i].cut_ok);
 }
 
-static int refine(int all) {
-    int m = ntrec, n = eu.n, kept = 0, i, j, k, b, bx0, by0, bx1, by1;
-    refine_all = all;
-    for (i = 0; i < n; i++) {
-        int u = eu.v[i], v = ev.v[i], c = comp.v[u];
-        if (c == comp.v[v] && refined(u) && ((flat(u) && flat(v)) || compare_how(&trec[u], &trec[v], 0) == 0)) {
-            continue;
-        }
-        eu.v[kept] = u, ev.v[kept++] = v;
+/* the edges i of lo..hi dropped: drop.v[i] */
+static IVEC drop;
+static void refine_drop(PART* p, SORTER* s, int lo, int hi) {
+    int i, full;
+    (void)p, (void)s;
+    for (i = lo; i < hi; i++) {
+        int u = eu.v[i], v = ev.v[i];
+        drop.v[i] = comp.v[u] == comp.v[v] && refined(u) &&
+                    ((flat(u) && flat(v)) || (!ek.v[i] && compare_how(&trec[u], &trec[v], 0, &full) == 0));
     }
-    if (kept == n) {
-        return 0;
-    }
-    eu.n = ev.n = kept;
-    for (i = 0; i < m; i++) {
-        mark.v[i] = -1;
-    }
-    for (i = 0; i < m; i++) {
+}
+
+/* the flat records i of lo..hi against the flat ones they share a bin with */
+static void refine_flats(PART* p, SORTER* s, int lo, int hi) {
+    IVEC* mark = &s->mark;
+    int i, j, k, b, bx0, by0, bx1, by1, full;
+    for (i = lo; i < hi; i++) {
         if (!flat(i) || !refined(i)) {
             continue;
         }
@@ -2660,19 +3048,39 @@ static int refine(int all) {
             for (j = bx0; j <= bx1; j++) {
                 for (k = bin_at.v[b * BINS_X + j]; k < bin_at.v[b * BINS_X + j + 1] && flat(bin_list.v[k]); k++) {
                     int o = bin_list.v[k], before;
-                    if (o == i || mark.v[o] == i || (o < i && refined(o))) {
+                    if (o == i || mark->v[o] == i || (o < i && refined(o))) {
                         continue;
                     }
-                    mark.v[o] = i;
-                    if (compare_how(&trec[i], &trec[o], 0) == 0) {
+                    mark->v[o] = i;
+                    if (compare_how(&trec[i], &trec[o], 0, &full) == 0) {
                         continue;
                     }
                     before = trec[i].qlo < trec[o].qlo || (trec[i].qlo == trec[o].qlo && i < o);
-                    ipush(&eu, before ? i : o), ipush(&ev, before ? o : i);
+                    ppush(p, &p->eu, before ? i : o), ppush(p, &p->ev, before ? o : i), ppush(p, &p->ek, before && full);
                 }
             }
         }
     }
+}
+
+#define SPREAD_EDGES 2048   /* fewer edges: refined on this thread */
+static int refine(int all) {
+    int m = ntrec, n = eu.n, kept = 0, i;
+    refine_all = all;
+    if (!isize(&drop, n)) {
+        return 0;
+    }
+    run_job(refine_drop, n, m, n >= SPREAD_EDGES);
+    for (i = 0; i < n; i++) {
+        if (!drop.v[i]) {
+            eu.v[kept] = eu.v[i], ek.v[kept] = ek.v[i], ev.v[kept++] = ev.v[i];
+        }
+    }
+    if (kept == n) {
+        return 0;
+    }
+    eu.n = ev.n = ek.n = kept;
+    run_job(refine_flats, m, m, n >= SPREAD_EDGES);
     adjacency(&out_at, &out, &eu, &ev, m);
     return !sort_failed;
 }
@@ -2704,6 +3112,9 @@ static int choose_cuts(int nc, int tangles);
    every crossing pair first; 1 finds the components uncut and cuts those choose_cuts picks. Whether all */
 static int order_units(void) {
     int m, nc, ng, i, e, u, units = 0, tangles = cut_mode >= 2;
+    if (ntrec >= WAKE_RECORDS) {
+        wake_sorters();
+    }
     if (ntrec == 0 || !pair_up(0)) {
         return 0;
     }
