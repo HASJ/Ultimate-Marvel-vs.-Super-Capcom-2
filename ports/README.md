@@ -180,7 +180,9 @@ host that can't have that address (a multiple of 64 KB, clear of 0x0C000000 to 0
 - `MVC2_LATE=ms` (a test run) waits that long in every frame before it is shown, so that the frames come late;
 - `MVC2_PRESS=n:key,...` has player 1 press start, up, down, left, right or b1 to b6 at frame n, and
   `n:coin` and `n:switch` put a coin in or switch versions; `n:soft` and `n:gpu` change the renderer once
-  frame n is shown, as the settings menu does;
+  frame n is shown, as the settings menu does; `n:minimize` and `n:restore` minimize the window and bring it back
+  once frame n is shown, each with a line in the log (a test run's hidden window stays hidden and is only taken as
+  minimized; a window shown with `MVC2_SHOW_TEST_WINDOW` is put on screen by a restore);
 - `MVC2_GPUSTATS=file` (GPU renderer) writes a header and then a line a frame drawn: its number (`MVC2_FRAMELOG`'s),
   CPU times of each part of `rd_gpu.c`'s frame, the lists' sizes, what the translucent sorter did, its steps and peels,
   the GPU calls recorded, then the parts of `tex_ms` (`texloop_ms`, `upload_ms`, `fprep_ms`), of `build_ms` (`b_*_ms`)

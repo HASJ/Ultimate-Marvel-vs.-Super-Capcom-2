@@ -1252,7 +1252,10 @@ static Uint64 fl_draw;     /* MVC2_FRAMELOG */
 static uint32_t fl_hash;
 
 /* MVC2_PRESS's n:soft and n:gpu: a test run changes its renderer once frame n is shown, as the settings menu does
-   between two frames (here and not in pressed(), which a measuring run never reaches) */
+   between two frames (here and not in pressed(), which a measuring run never reaches); n:minimize and n:restore
+   minimize the window and bring it back, as a player does. On a test run's hidden window SDL only notes the two,
+   which is all window_dark() asks: nothing comes on screen. On a window shown by MVC2_SHOW_TEST_WINDOW a restore
+   puts it on screen. */
 static void renderer_press(void) {
     static int any = -1;    /* MVC2_PRESS has such a press: looked for once */
     const char* p;
@@ -1261,16 +1264,23 @@ static void renderer_press(void) {
     }
     p = getenv("MVC2_PRESS");
     if (any < 0) {
-        any = p != NULL && (strstr(p, ":soft") != NULL || strstr(p, ":gpu") != NULL);
+        any = p != NULL && (strstr(p, ":soft") != NULL || strstr(p, ":gpu") != NULL ||
+                            strstr(p, ":minimize") != NULL || strstr(p, ":restore") != NULL);
     }
     while (any && p != NULL && *p != 0) {
         unsigned at;
-        char key[8];
-        if (sscanf(p, "%u:%7[^,]", &at, key) == 2 && at == presented) {
+        char key[12];
+        if (sscanf(p, "%u:%11[^,]", &at, key) == 2 && at == presented) {
             if (strcmp(key, "soft") == 0) {
                 renderer_set(RENDERER_SOFT);
             } else if (strcmp(key, "gpu") == 0) {
                 renderer_set(RENDERER_GPU);
+            } else if (strcmp(key, "minimize") == 0) {
+                SDL_MinimizeWindow(window);
+                host_log("window: minimized (MVC2_PRESS)");
+            } else if (strcmp(key, "restore") == 0) {
+                SDL_RestoreWindow(window);
+                host_log("window: restored (MVC2_PRESS)");
             }
         }
         p = strchr(p, ',');
