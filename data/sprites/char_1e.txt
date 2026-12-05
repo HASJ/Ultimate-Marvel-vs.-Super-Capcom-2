@@ -1,0 +1,83 @@
+# Sprites added to PL1E_DAT.BIN (Akuma) by tools/c/build/sprite_import (the format is in docs/SPRITE_TOOLS.md):
+# the follow-up to the Gou Shoryuken (22P at the peak: he cocks the arm, dives and slams the opponent into the ground).
+#
+#   sprite_import --dat PL1E_DAT.BIN --out NEW_PL1E_DAT.BIN --recipe data/sprites/char_1e.txt [--verify]
+#   sprite_export --dat PL1E_DAT.BIN --recipe data/sprites/char_1e.txt --out DIR --scale 6 --grid 8 [--codes]
+#
+# The palette line of the body is bank 0. Its colour indices: 1 black (belt, eyes), 2 3 4 5 6 skin from light to dark
+# (6 is also the outline of the gloves and beads), 7 8 hair, 9 a b c d the gi from light to dark, e f the gloves.
+
+base_sprites 525
+base_cells 1759
+
+# 525 (0x20d): 00f4 at the peak, the back arm (the one that will strike) cocked down
+compose 244
+  turn -48 rotsprite 61,31 58,25;75,25;75,38;58,38 only=2345 behind
+  row 61,28 5555
+  row 60,29 54..345
+  row 64,30 3345
+  row 67,31 45
+  row 60,32 43..3..345
+  row 67,33 3345
+  row 61,34 4......345
+  row 60,35 54......345
+  row 60,36 5.......345
+  row 59,37 05.......45
+  row 60,38 0......450
+  row 63,39 4...50
+  row 63,40 555.0
+end
+
+# 526 (0x20e): cocked at the peak: 005b with the striking arm raised over the head (the arm of 00a3)
+compose 91
+  erase 0,12;24,12;24,26;21,26;21,40;0,40 only=123456ef
+  paste 163 0 nearest 21,39 0,0;21,0;21,13;26,19;26,40;0,40 19,39 behind only=123456ef
+  row 12,37 06554
+  row 15,38 6544
+  row 15,39 06555
+end
+
+# 527 (0x20f): the dive: 0148 (knees tucked) with the striking arm still raised
+compose 328
+  erase 0,21;24,21;24,24;23,24;23,26;24,26;24,40;0,40 only=123456ef
+  paste 163 0 nearest 21,39 0,0;21,0;21,13;26,19;26,40;0,40 22,31 behind only=123456ef
+  row 15,29 06554333
+  row 18,30 65443
+  row 18,31 065555
+end
+
+# 528 (0x210): the dive, pitched forward
+compose 328
+  erase 0,21;24,21;24,24;23,24;23,26;24,26;24,40;0,40 only=123456ef
+  paste 163 0 nearest 21,39 0,0;21,0;21,13;26,19;26,40;0,40 22,31 behind only=123456ef
+  row 15,29 06554333
+  row 18,30 65443
+  row 18,31 065555
+  turn 20 rotsprite 36,50 -10,-20;80,-20;80,110;-10,110
+end
+
+# 529 (0x211): the impact: 00c2 with the striking arm driven further down
+compose 194
+  turn 22 rotsprite 34,36 0,30;33,30;33,33;35,33;35,34;36,34;36,35;35,35;35,37;34,37;34,38;38,38;38,40;37,40;37,42;35,42;35,49;20,60;0,60 only=123456ef behind
+  row 29,31 0
+  row 30,32 55
+  row 29,33 543223
+  row 35,34 3
+  row 28,35 5
+  row 32,46 5
+  row 20,47 5
+  row 19,49 5
+end
+
+# 530 (0x212): the slam landing: 00cf on the ground, the striking arm longer so that the fist is down at the ground
+compose 207
+  move 0,46;22,46;22,67;0,67 -1,4 only=123456ef
+  row 8,46 5332222334445
+  row 8,47 5332222334445
+  row 7,48 54322222333345
+  row 7,49 54322222333345
+  row 7,50 53322222333345
+  row 6,51 53322222333345
+  row 6,52 53222222333450
+  origin 43,70
+end

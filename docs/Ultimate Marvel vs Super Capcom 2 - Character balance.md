@@ -118,7 +118,7 @@
 * [/] 623P follow-up (SFV Akuma's V-Trigger 1 slam): 22P after the last hit of the Gou Shoryuken, when that hit connected and the side has the gauge; Akuma cocks his arm, dives at the opponent and slams them down with a hammer punch (`followup_ck` and the shoryuken's sub-states 5 to 9, `src/s_pl1e.c`)
   - [x] 22LP: a hard knockdown (hit row 5a, reaction 21); costs a quarter of a level (36 of 144 points)
   - [x] 22HP: a ground bounce, then a hard knockdown (hit row 5b, `bounce_rules[]` and `hard_down_rules[]` in `src/pl_bounce.c`); costs a third of a level (48 points)
-  - [/] New sprites for the cocked arm, the dive, the slam and the get-up (bead 9cu.1); until then the move shows stock sprites (Char_Special 29 to 32 in `data/char_1e.c`)
+  - [/] New sprites, made from Akuma's own with compose blocks (`data/sprites/char_1e.txt`, sprites 525 to 530), waiting for the user's look: 00f4 with the back arm cocked down, the fist raised at the peak, two dive poses, the impact and the slam crouch; the get-up is stock 006c and 0069 (Char_Special 29 to 33 in `data/char_1e.c`, bead 9cu.1)
   - [] Damage, timings and the dive's speed are first values, not tuned
 
 ## Bison

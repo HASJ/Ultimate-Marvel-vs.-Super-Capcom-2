@@ -1494,6 +1494,7 @@ static void fu_dive( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 		pl_w->routine_2 = 7 ;
 		pl_w->spd.x = pl_w->spd.y = 0.0f ;
 		pl_w->acc.y = pl_w->pos.y - em->pos.y ;
+		pl_char_set( pl_w, Char_Special, 33 ) ;	/* the impact: the fist driven down, held to the floor */
 		return ;
 	}
 	if( ++ lw->fu_timer > FU_DIVE_MAX ){
