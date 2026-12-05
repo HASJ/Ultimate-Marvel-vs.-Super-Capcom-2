@@ -371,6 +371,14 @@ int rd_gpu_filter_runs(void) {
     return nruns;
 }
 
+void rd_gpu_filter_counts(int* clusters, int* fresh) {
+    int i;
+    *clusters = npclusters, *fresh = 0;
+    for (i = 0; i < npclusters; i++) {
+        *fresh += !pclusters[i].is_cached;
+    }
+}
+
 void rd_gpu_filter_begin_frame(uint32_t frame_no) {
     cur_frame_no = frame_no;
     nruns = 0;

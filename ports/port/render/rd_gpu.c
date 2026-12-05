@@ -173,6 +173,9 @@ typedef struct {
     int passes, computes, copies, draws, pipes, binds, pushes, filter_runs;
     int units_ok;               /* the sorter's comp and unit are this frame's */
     int ties;
+    /* tex's and build's parts, the filter's two steps, and what upload_pending sent */
+    Uint64 texloop, vbuf, upload, fprep, b_pre, b_corner, b_clust, b_list[RD_LISTS], b_post, fclus, fup;
+    int states, up_tex, up_kb, pal_up, fup_calls, clusters, cl_new;
 } GSTATS;
 static int stats_on, stats_sync, stats_due;
 static FILE* stats_f;
@@ -265,6 +268,9 @@ static void upload_pending(SDL_GPUCopyPass* copy, const uint32_t* pal) {
     }
     if (pal != NULL) {
         stage_used += 4096;
+    }
+    if (stats_on) {
+        gs.up_tex = npending, gs.up_kb = (int)(stage_used >> 10), gs.pal_up = pal != NULL;
     }
     if (stage_used > stage_cap) {
         SDL_GPUTransferBufferCreateInfo ti = { SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, 0, 0 };
@@ -828,7 +834,10 @@ bool rd_gpu_init(SDL_GPUDevice* device) {
                              " wait_ms submit_ms gpu_ms tri_o tri_p tri_t verts bat_o bat_p bat_sorted bat_peel"
                              " trec flat sloped block adds cluster edges two_way comps tangled groups fail"
                              " steps peels peel_recs peel_area peel_most layers counting fills"
-                             " passes computes copies draws pipes binds pushes filter_runs ties\n");
+                             " passes computes copies draws pipes binds pushes filter_runs ties"
+                             " texloop_ms vbuf_ms upload_ms fprep_ms b_pre_ms b_corner_ms b_clust_ms b_opaque_ms"
+                             " b_punch_ms b_trans_ms b_post_ms fclus_ms fup_ms states up_tex up_kb pal_up fup_calls"
+                             " clusters cl_new\n");
         }
     }
     if (SDL_GetGPUShaderFormats(dev) & SDL_GPU_SHADERFORMAT_DXBC) {
@@ -956,13 +965,19 @@ static void stats_line(void) {
     double ms = 1000.0 / (double)SDL_GetPerformanceFrequency();
     fprintf(stats_f, "%u %d %d %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f"
                      " %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d"
-                     " %d %d %d %.3f %d %d %d %d %d %d %d %d %d %d %d %d %d\n",
+                     " %d %d %d %.3f %d %d %d %d %d %d %d %d %d %d %d %d %d"
+                     " %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %d %d %d %d %d"
+                     " %d %d\n",
             stats_frame, frame_w, frame_h, gs.build * ms, gs.sort * ms, gs.tex * ms, gs.filter * ms, gs.opaque * ms,
             gs.sorted * ms, gs.peel * ms, gs.finish * ms, gs.end * ms, gs.wait * ms, gs.submit * ms, gs.gpu * ms,
             gs.tri_o, gs.tri_p, gs.tri_t, gs.verts, gs.bat_o, gs.bat_p, gs.bat_sorted, gs.bat_peel,
             gs.trec, gs.flat, gs.sloped, gs.block, gs.adds, gs.cluster, gs.edges, gs.two_way, gs.comps, gs.tangled,
             gs.groups, gs.fail, gs.steps, gs.peels, gs.peel_recs, gs.peel_area, gs.peel_most, gs.layers, gs.counting,
-            gs.fills, gs.passes, gs.computes, gs.copies, gs.draws, gs.pipes, gs.binds, gs.pushes, gs.filter_runs, gs.ties);
+            gs.fills, gs.passes, gs.computes, gs.copies, gs.draws, gs.pipes, gs.binds, gs.pushes, gs.filter_runs, gs.ties,
+            gs.texloop * ms, gs.vbuf * ms, gs.upload * ms, gs.fprep * ms, gs.b_pre * ms, gs.b_corner * ms,
+            gs.b_clust * ms, gs.b_list[RD_OPAQUE] * ms, gs.b_list[RD_PUNCH] * ms, gs.b_list[RD_TRANS] * ms,
+            gs.b_post * ms, gs.fclus * ms, gs.fup * ms, gs.states, gs.up_tex, gs.up_kb, gs.pal_up, gs.fup_calls,
+            gs.clusters, gs.cl_new);
     if (++stats_lines % 256 == 0) {
         fflush(stats_f);
     }
@@ -2256,6 +2271,7 @@ static int build(float* zscale) {
     int list, i, n = 12, lattice_x, lattice_y;
     float qmax = 0;
     int e;
+    Uint64 bt = stats_on ? SDL_GetPerformanceCounter() : 0;
     ntrec = ntverts = nsteps = nsorted = sort_failed = 0;
     for (list = 0; list < RD_LISTS; list++) {
         for (i = 0; i < rd_frame->ntris[list]; i++) {
@@ -2333,13 +2349,25 @@ static int build(float* zscale) {
         }
     }
     n = 12;
+    if (stats_on) {
+        gs.b_pre = lap(&bt);
+    }
     if (scale > 1) {
         find_corners();
     }
     /* a character's texel, 5/3 by 15/7 game pixels, is frame_h/288 by frame_h/224 pixels: their fractions' parts */
     lattice_x = 288 / gcd(frame_h, 288), lattice_y = 224 / gcd(frame_h, 224);
+    if (stats_on) {
+        gs.b_corner = lap(&bt);
+    }
     rd_gpu_filter_find_clusters(cur_filter, cur_ftarget, cur_fscale);
+    if (stats_on) {
+        gs.b_clust = lap(&bt);
+    }
     for (list = 0; list < RD_LISTS; list++) {
+        if (stats_on && list > 0) {
+            gs.b_list[list - 1] = lap(&bt);
+        }
         nbatches[list] = 0;
         for (i = 0; i < rd_frame->ntris[list]; i++) {
             const RD_TRI *t = &rd_frame->tris[list][i], *o = t;
@@ -2525,11 +2553,15 @@ static int build(float* zscale) {
             }
         }
     }
+    if (stats_on) {
+        gs.b_list[RD_LISTS - 1] = lap(&bt);
+    }
     if (sorting) {
         Uint64 t = stats_on ? SDL_GetPerformanceCounter() : 0;
         n = sort_trans(n);
         if (stats_on) {
             gs.sort = lap(&t);
+            bt = t;
         }
     }
     if (nsteps == 0 && nbatches[RD_TRANS] > 0) {
@@ -2537,6 +2569,9 @@ static int build(float* zscale) {
         add_step(1, 0, nbatches[RD_TRANS], 0, &all);
     }
     SDL_UnmapGPUTransferBuffer(dev, vtrans);
+    if (stats_on) {
+        gs.b_post = lap(&bt);
+    }
     return n;
 }
 
@@ -3179,7 +3214,7 @@ SDL_GPUTexture* rd_gpu_end_frame(SDL_GPUCommandBuffer* cmd) {
         state_tex[i] = t == NULL ? NULL : i > 0 && rd_frame->states[i - 1].tex == t ? state_tex[i - 1] : texture(t);
     }
     if (stats_on) {
-        gs.tex = lap(&st);
+        gs.tex = gs.texloop = lap(&st), gs.states = rd_frame->nstates;
     }
     STAT(copies);
     copy = SDL_BeginGPUCopyPass(cmd);
@@ -3193,18 +3228,26 @@ SDL_GPUTexture* rd_gpu_end_frame(SDL_GPUCommandBuffer* cmd) {
         fog_on |= rd_fog.table[i] != 0.0f;
     }
     if (stats_on) {
-        lap(&st);
+        gs.vbuf = lap(&st);
     }
     upload_pending(copy, rd_palette_serial != pal_serial ? rd_palette : NULL);
     pal_serial = rd_palette_serial;
+    if (stats_on) {
+        gs.upload = lap(&st);
+    }
     rd_gpu_filter_prepare_uploads(copy);
     SDL_EndGPUCopyPass(copy);
     if (stats_on) {
-        gs.tex += lap(&st);
+        gs.fprep = lap(&st);
+        gs.tex += gs.upload + gs.fprep;
+        rd_gpu_filter_counts(&gs.clusters, &gs.cl_new);
     }
 
     /* Run GPU pre-filters / upscalers BEFORE the scene render pass begins. */
     rd_gpu_filter_run_clusters(cmd, cur_filter, cur_fscale);
+    if (stats_on) {
+        gs.fclus = lap(&st);
+    }
     if (cur_filter >= RD_FILTER_XBR) {
         int l, bi;
         for (l = 0; l <= RD_LISTS; l++) {      /* RD_LISTS: the translucent list's sorted batches */
@@ -3223,6 +3266,7 @@ SDL_GPUTexture* rd_gpu_end_frame(SDL_GPUCommandBuffer* cmd) {
                         }
                     }
                     if (state_up[b->state].tex == NULL) {
+                        STAT(fup_calls);
                         state_up[b->state].tex = rd_gpu_filter_upscale_tex(
                             cmd, state_tex[b->state], pal_tex, st->tex, st->palette,
                             cur_filter, cur_fscale,
@@ -3233,7 +3277,8 @@ SDL_GPUTexture* rd_gpu_end_frame(SDL_GPUCommandBuffer* cmd) {
         }
     }
     if (stats_on) {
-        gs.filter = lap(&st), gs.filter_runs = rd_gpu_filter_runs();
+        gs.fup = lap(&st);
+        gs.filter = gs.fclus + gs.fup, gs.filter_runs = rd_gpu_filter_runs();
     }
 
     memset(&vu, 0, sizeof vu);

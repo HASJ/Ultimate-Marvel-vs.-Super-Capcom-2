@@ -174,7 +174,10 @@ host that can't have that address (a multiple of 64 KB, clear of 0x0C000000 to 0
   `n:coin` and `n:switch` put a coin in or switch versions;
 - `MVC2_GPUSTATS=file` (GPU renderer) writes a header and then a line a frame drawn: its number (`MVC2_FRAMELOG`'s),
   CPU times of each part of `rd_gpu.c`'s frame, the lists' sizes, what the translucent sorter did, its steps and peels,
-  and the GPU calls recorded (the header names the columns);
+  the GPU calls recorded, then the parts of `tex_ms` (`texloop_ms`, `upload_ms`, `fprep_ms`), of `build_ms` (`b_*_ms`)
+  and of `filter_ms` (`fclus_ms`, `fup_ms`), `vbuf_ms` (the copy pass's start, the vertices' upload and the fog, in no
+  other column), the frame's states, the textures, kilobytes and palette `upload_pending` sent, the calls for an
+  upscaled texture, and the sprite clusters and those not found in the filter's cache (the header names the columns);
 - `MVC2_GPUSTATS_SYNC=1` (with `MVC2_GPUSTATS`) waits for each frame's GPU work after submitting it and puts that time
   in `gpu_ms`; the CPU and GPU no longer overlap, so the frame rate is not the usual one;
 - `MVC2_GPUSTATS_DUMP=n,m,...` (with `MVC2_GPUSTATS`) writes `file.n.txt` for those frames: the translucent list's
