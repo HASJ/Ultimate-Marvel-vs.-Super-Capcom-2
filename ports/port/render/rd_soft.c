@@ -419,7 +419,8 @@ static int edge_owns(const RD_VTX* a, const RD_VTX* b, double sign) {
     return dx > 0 || (dx == 0 && dy > 0);
 }
 
-/* rows in bands of 8, dealt out to the workers in turn: the same frame for any count */
+/* rows in bands of 8, each taken by whichever worker is free next: every band is drawn whole by one worker, from its
+   background to its rows out, so the frame is the same for any count and any timing */
 #define BAND 8
 #define MAX_WORKERS 32
 
@@ -435,19 +436,43 @@ struct WORKER {
     int* win;                   /* the band's pixels' opaque triangles, -1 for none */
     int* won;                   /* by triangle, the last band it took a pixel of */
     int maxwon;
-    int* bin;                   /* the worker's bands' triangles, in order, band b's from bin_at[b] to bin_at[b + 1] */
-    int16_t (*spans)[2];        /* the opaque ones' spans in the band, BAND a triangle, by its place in the band's */
+    int* list;                  /* the band being drawn's triangles, in order: the chunks' bins of it one after another */
+    int maxlist;
+    int16_t (*spans)[2];        /* the opaque ones' spans in the band, BAND a triangle, by its place in list */
     float lz[RD_WIDTH];         /* a row's depths, and which pass */
     uint8_t lok[RD_WIDTH];
     LBUF* lb;                   /* lite's passes */
-    int maxbin;
-    int bin_at[MAX_BANDS + 1];
 };
 
 static WORKER workers[MAX_WORKERS];
 static int nworkers;
 static RD_SEM* done;
-static int phase, ntotal;
+static int ntotal;
+
+/* the triangles are set up in chunks of CHUNK, each binned by band: band b's from bin_at[b] to bin_at[b + 1], in order,
+   so the chunks' bins one after another are the band's triangles in order */
+#define CHUNK 256
+typedef struct {
+    int* bin;
+    int maxbin;
+    int bin_at[MAX_BANDS + 1];
+} CHUNKBIN;
+static CHUNKBIN* chunks;
+static int nchunks, maxchunks, nbands;
+/* counted up by the workers as they take and finish chunks and bands */
+static int next_chunk, chunks_done, next_band, bands_done;
+static int waiting;         /* workers started on a frame whose end they have not posted yet */
+
+/* a waiting worker gives its CPU away now and then */
+#if defined(_WIN32)
+__declspec(dllimport) int __stdcall SwitchToThread(void);
+#define rd_yield() ((void)SwitchToThread())
+#elif defined(__3DS__) || defined(__PSP__)
+#define rd_yield() ((void)0)
+#else
+#include <sched.h>
+#define rd_yield() ((void)sched_yield())
+#endif
 static uint32_t* out_frame;
 static uint16_t* out565;    /* or RGB565 */
 static int out_pitch;
@@ -464,9 +489,28 @@ static int row_on(int y) {
 #define OUT_PIXEL(c) (0xFF000000u | (c))
 #endif
 
-/* the worker's first band from band b on */
-static int first_band(const WORKER* w, int b) {
-    return b + ((w->index - b) % nworkers + nworkers) % nworkers;
+/* the next chunk or band to take; past the last when they are all taken */
+static int take(int* next) {
+    return __atomic_fetch_add(next, 1, __ATOMIC_RELAXED);
+}
+
+/* one more chunk or band finished, its writes made visible to the worker that sees the count */
+static void finished(int* count) {
+    __atomic_fetch_add(count, 1, __ATOMIC_RELEASE);
+}
+
+/* until count reaches n: spinning a while, then yielding */
+static void wait_count(int* count, int n) {
+    int spins = 0;
+    while (__atomic_load_n(count, __ATOMIC_ACQUIRE) < n) {
+        if (++spins < 2000) {
+#if defined(__i386__) || defined(__x86_64__)
+            __builtin_ia32_pause();
+#endif
+        } else {
+            rd_yield();
+        }
+    }
 }
 
 /* a fragment at pixel at, its colour for the caller; NULL when there is no memory for it */
@@ -2334,20 +2378,14 @@ static void background_row(int y) {
     }
 }
 
-/* the triangles in the worker's bands, in order; 0 when there is no memory for them */
-static int bin_tris(WORKER* w) {
-    int nb = (draw_h + BAND - 1) / BAND, i, b, n, at[MAX_BANDS];
-    if (w->win == NULL && (w->win = malloc(BAND * RD_WIDTH * sizeof *w->win)) == NULL) {
-        return 0;
-    }
-    if (lite && w->lb == NULL && (w->lb = malloc(sizeof *w->lb)) == NULL) {
-        return 0;
-    }
+/* triangles from to to - 1, a chunk, binned by band; 0 when there is no memory for them (and none binned) */
+static int bin_chunk(CHUNKBIN* w, int from, int to) {
+    int nb = nbands, i, b, n, at[MAX_BANDS];
     memset(w->bin_at, 0, sizeof w->bin_at);
-    for (i = 0; i < ntotal; i++) {
+    for (i = from; i < to; i++) {
         const SETUP* p = &setups[i];
         if (p->y1 > p->y0) {
-            for (b = first_band(w, p->y0 / BAND); b <= (p->y1 - 1) / BAND; b += nworkers) {
+            for (b = p->y0 / BAND; b <= (p->y1 - 1) / BAND; b++) {
                 w->bin_at[b + 1]++;
             }
         }
@@ -2358,15 +2396,33 @@ static int bin_tris(WORKER* w) {
     n = w->bin_at[nb];
     if (n > w->maxbin) {
         int* q = realloc(w->bin, (size_t)n * sizeof *q);
-        int16_t(*sp)[2] = q != NULL ? realloc(w->spans, (size_t)n * BAND * sizeof *sp) : NULL;
-        if (q != NULL) {
-            w->bin = q;
-        }
-        if (sp == NULL) {
+        if (q == NULL) {
+            memset(w->bin_at, 0, sizeof w->bin_at);
             return 0;
         }
-        w->spans = sp;
+        w->bin = q;
         w->maxbin = n;
+    }
+    memcpy(at, w->bin_at, sizeof at);
+    for (i = from; i < to; i++) {
+        const SETUP* p = &setups[i];
+        if (p->y1 > p->y0) {
+            for (b = p->y0 / BAND; b <= (p->y1 - 1) / BAND; b++) {
+                w->bin[at[b]++] = i;
+            }
+        }
+    }
+    return 1;
+}
+
+/* the worker's buffers for drawing bands; 0 when there is no memory for them */
+static int ready_worker(WORKER* w) {
+    int i;
+    if (w->win == NULL && (w->win = malloc(BAND * RD_WIDTH * sizeof *w->win)) == NULL) {
+        return 0;
+    }
+    if (lite && w->lb == NULL && (w->lb = malloc(sizeof *w->lb)) == NULL) {
+        return 0;
     }
     if (ntotal > w->maxwon) {
         int* q = realloc(w->won, (size_t)ntotal * sizeof *q);
@@ -2376,16 +2432,38 @@ static int bin_tris(WORKER* w) {
         w->won = q;
         w->maxwon = ntotal;
     }
-    memcpy(at, w->bin_at, sizeof at);
     for (i = 0; i < ntotal; i++) {
-        const SETUP* p = &setups[i];
-        if (p->y1 > p->y0) {
-            for (b = first_band(w, p->y0 / BAND); b <= (p->y1 - 1) / BAND; b += nworkers) {
-                w->bin[at[b]++] = i;
-            }
-        }
+        w->won[i] = -1;
     }
     return 1;
+}
+
+/* band's triangles into w->list, in order; their count, -1 when there is no memory for them */
+static int band_list(WORKER* w, int band) {
+    int n = 0, v;
+    for (v = 0; v < nchunks; v++) {
+        n += chunks[v].bin_at[band + 1] - chunks[v].bin_at[band];
+    }
+    if (n > w->maxlist) {
+        int* q = realloc(w->list, (size_t)n * sizeof *q);
+        int16_t(*sp)[2] = q != NULL ? realloc(w->spans, (size_t)n * BAND * sizeof *sp) : NULL;
+        if (q != NULL) {
+            w->list = q;
+        }
+        if (sp == NULL) {
+            return -1;
+        }
+        w->spans = sp;
+        w->maxlist = n;
+    }
+    n = 0;
+    for (v = 0; v < nchunks; v++) {
+        const CHUNKBIN* o = &chunks[v];
+        int k = o->bin_at[band + 1] - o->bin_at[band];
+        memcpy(&w->list[n], &o->bin[o->bin_at[band]], (size_t)k * sizeof *w->list);
+        n += k;
+    }
+    return n;
 }
 
 /* a row of the drawn frame out as RGB565, written in order and never read */
@@ -2434,8 +2512,12 @@ static void row565(uint16_t* o, const uint32_t* c) {
 /* a band: its background, the opaque triangles' depths and then their colours, each pixel shaded once as the PowerVR2
    does it, the rest drawn in order, the translucent fragments resolved, and the rows out */
 static void draw_band(WORKER* w, int band) {
-    int ya = band * BAND, yb = ya + BAND < draw_h ? ya + BAND : draw_h, i, j, x, y;
+    int ya = band * BAND, yb = ya + BAND < draw_h ? ya + BAND : draw_h, i, j, x, y, n = band_list(w, band);
+    const int* list = w->list;
     uint32_t xor_mask = rd_invert ? 0x00FFFFFFu : 0u;   /* nlInvertScreen: the frame's colours inverted */
+    if (n < 0) {
+        return;
+    }
     w->band = band;
     w->band_y = ya;
     w->nfrags = 0;
@@ -2447,16 +2529,16 @@ static void draw_band(WORKER* w, int band) {
     for (i = 0; i < (yb - ya) * RD_WIDTH; i++) {
         w->win[i] = -1;
     }
-    for (i = w->bin_at[band]; i < w->bin_at[band + 1] && setups[w->bin[i]].list == RD_OPAQUE; i++) {
-        raster(&setups[w->bin[i]], w, ya, yb, DEPTH, w->bin[i], &w->spans[(i - w->bin_at[band]) * BAND]);
+    for (i = 0; i < n && setups[list[i]].list == RD_OPAQUE; i++) {
+        raster(&setups[list[i]], w, ya, yb, DEPTH, list[i], &w->spans[i * BAND]);
     }
-    for (j = w->bin_at[band]; j < i; j++) {
-        if (w->won[w->bin[j]] == band) {
-            raster(&setups[w->bin[j]], w, ya, yb, SHADE_WON, w->bin[j], &w->spans[(j - w->bin_at[band]) * BAND]);
+    for (j = 0; j < i; j++) {
+        if (w->won[list[j]] == band) {
+            raster(&setups[list[j]], w, ya, yb, SHADE_WON, list[j], &w->spans[j * BAND]);
         }
     }
-    for (; i < w->bin_at[band + 1]; i++) {
-        raster(&setups[w->bin[i]], w, ya, yb, DRAW, w->bin[i], NULL);
+    for (; i < n; i++) {
+        raster(&setups[list[i]], w, ya, yb, DRAW, list[i], NULL);
     }
     for (y = ya; y < yb; y++) {
         if (!row_on(y)) {
@@ -2483,32 +2565,40 @@ static void draw_band(WORKER* w, int band) {
     }
 }
 
-/* phase 0: set up a share of the triangles; 1: draw the worker's bands */
+/* a frame's work: chunks of triangles set up and binned while any are left, then, once all are, bands drawn while any
+   are left. A worker that wakes late finds the work taken and the frame maybe ended: it touches nothing of the frame */
 static void work(WORKER* w) {
-    int i;
-    if (phase == 0) {
-        int per = (ntotal + nworkers - 1) / nworkers, end = (w->index + 1) * per, base[RD_LISTS + 1], list = 0;
+    int c, b, i, ok;
+    while ((c = take(&next_chunk)) < nchunks) {
+        int from = c * CHUNK, end = from + CHUNK < ntotal ? from + CHUNK : ntotal, list = 0, base[RD_LISTS + 1];
         base[0] = 0;
         for (i = 0; i < RD_LISTS; i++) {
             base[i + 1] = base[i] + rd_frame->ntris[i];
         }
-        for (i = w->index * per; i < end && i < ntotal; i++) {
+        for (i = from; i < end; i++) {
             while (i >= base[list + 1]) {
                 list++;
             }
             setup_tri(&setups[i], list, &rd_frame->tris[list][i - base[list]], i - base[list]);
         }
+        bin_chunk(&chunks[c], from, end);
+        finished(&chunks_done);
+    }
+    if (__atomic_load_n(&next_band, __ATOMIC_RELAXED) >= nbands) {
         return;
     }
+    wait_count(&chunks_done, nchunks);
     w->tex.s = NULL;
-    if (!bin_tris(w)) {
+    /* without memory a worker leaves the bands to the others; the main thread takes its share and skips them */
+    ok = ready_worker(w);
+    if (!ok && w != &workers[0]) {
         return;
     }
-    for (i = 0; i < ntotal; i++) {
-        w->won[i] = -1;
-    }
-    for (i = first_band(w, 0); i * BAND < draw_h; i += nworkers) {
-        draw_band(w, i);
+    while ((b = take(&next_band)) < nbands) {
+        if (ok) {
+            draw_band(w, b);
+        }
+        finished(&bands_done);
     }
 }
 
@@ -2554,16 +2644,16 @@ static void start_workers(void) {
     }
 }
 
-static void run_phase(int p) {
+/* all the frame's work done, the main thread working too; the workers still waking are collected next frame */
+static void run_frame(void) {
     int i;
-    phase = p;
+    next_chunk = chunks_done = next_band = bands_done = 0;
     for (i = 1; i < nworkers; i++) {
         rd_sem_post(workers[i].go);
     }
+    waiting = nworkers - 1;
     work(&workers[0]);
-    for (i = 1; i < nworkers; i++) {
-        rd_sem_wait(done);
-    }
+    wait_count(&bands_done, nbands);
 }
 
 static double now_ms(void) {
@@ -2614,6 +2704,10 @@ static void end_frame(void) {
     if (nworkers == 0) {
         start_workers();
     }
+    /* the workers that woke after the last frame ended have taken nothing; all are idle from here */
+    for (; waiting > 0; waiting--) {
+        rd_sem_wait(done);
+    }
     take_quality();
     log_frame();
     save_frame();
@@ -2654,8 +2748,18 @@ static void end_frame(void) {
             background[i].x /= scale, background[i].y /= scale;
         }
     }
-    run_phase(0);
-    run_phase(1);
+    nbands = (draw_h + BAND - 1) / BAND;
+    nchunks = (ntotal + CHUNK - 1) / CHUNK;
+    if (nchunks > maxchunks) {
+        CHUNKBIN* q = realloc(chunks, (size_t)nchunks * sizeof *q);
+        if (q == NULL) {
+            return;
+        }
+        memset(q + maxchunks, 0, (size_t)(nchunks - maxchunks) * sizeof *q);
+        chunks = q;
+        maxchunks = nchunks;
+    }
+    run_frame();
     if (dbg_log != NULL) {
         fclose(dbg_log);
         dbg_log = NULL;
