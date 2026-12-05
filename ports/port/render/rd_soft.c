@@ -408,6 +408,34 @@ PIXEL_STEP uint32_t blend(const RD_STATE* s, COLOR c, uint32_t dst) {
     return out;
 }
 
+#if defined(RD_SSE2)
+/* x / 255 rounded down in 16-bit lanes, for x up to 65152: x + 1 + (x >> 8) stays under 2^16 */
+PIXEL_STEP __m128i div255w(__m128i x) {
+    return _mm_srli_epi16(_mm_add_epi16(_mm_add_epi16(x, _mm_set1_epi16(1)), _mm_srli_epi16(x, 8)), 8);
+}
+
+/* blend of an ARGB colour, its two common modes (SRC_ALPHA over INV_SRC_ALPHA or ONE) with blend's sums in 16-bit lanes
+   b g r a: each under 2^16 */
+PIXEL_STEP uint32_t blend_argb(const RD_STATE* s, uint32_t src, uint32_t dst) {
+    if (s->src == RD_SRC_ALPHA && (s->dst == RD_INV_SRC_ALPHA || s->dst == RD_ONE)) {
+        const __m128i z = _mm_setzero_si128();
+        __m128i c = _mm_unpacklo_epi8(_mm_cvtsi32_si128((int)src), z), d = _mm_unpacklo_epi8(_mm_cvtsi32_si128((int)dst), z);
+        __m128i a = _mm_shufflelo_epi16(c, _MM_SHUFFLE(3, 3, 3, 3)), x;
+        if (s->dst == RD_ONE) {
+            /* to 510 at most, which the pack takes to 255 as clamp255 does */
+            x = _mm_add_epi16(d, div255w(_mm_add_epi16(_mm_mullo_epi16(c, a), _mm_set1_epi16(127))));
+        } else {
+            x = _mm_add_epi16(_mm_mullo_epi16(c, a), _mm_mullo_epi16(d, _mm_sub_epi16(_mm_set1_epi16(255), a)));
+            x = div255w(_mm_add_epi16(x, _mm_set1_epi16(127)));
+        }
+        return (uint32_t)_mm_cvtsi128_si32(_mm_packus_epi16(x, x));
+    }
+    return blend(s, unpack(src), dst);
+}
+#else
+#define blend_argb(s, src, dst) blend(s, unpack(src), dst)
+#endif
+
 /* doubles: a vertex cut at the near plane can be far off the screen */
 static double edge(const RD_VTX* a, const RD_VTX* b, double x, double y) {
     return ((double)b->x - a->x) * (y - a->y) - ((double)b->y - a->y) * (x - a->x);
@@ -2310,37 +2338,39 @@ static void log_frame(void) {
 
 /* row y's translucent fragments, far to near, into the frame */
 static void resolve_row(const WORKER* w, int y) {
-    int idx[MAX_LAYERS], at;
+    FRAG k[MAX_LAYERS];     /* the pixel's fragments, copied as they are sorted: no list walked to compare */
+    int at;
     for (at = y * RD_WIDTH; at < y * RD_WIDTH + draw_w; at++) {
         int n = 0, i, f = fhead[at];
+        uint32_t d;
         if (f < 0) {
             continue;
         }
         if (w->frags[f].next < 0 && at != dbg_pix) {
-            cbuf[at] = blend(tstate[w->frags[f].order], unpack(w->frags[f].color), cbuf[at]);
+            cbuf[at] = blend_argb(tstate[w->frags[f].order], w->frags[f].color, cbuf[at]);
             continue;
         }
         for (; f >= 0 && n < MAX_LAYERS; f = w->frags[f].next) {
             /* by depth, then order: the list runs newest first */
-            const FRAG* p = &w->frags[f];
+            const FRAG p = w->frags[f];
             for (i = n; i > 0; i--) {
-                const FRAG* q = &w->frags[idx[i - 1]];
-                if (q->z < p->z || (q->z == p->z && q->order < p->order)) {
+                if (k[i - 1].z < p.z || (k[i - 1].z == p.z && k[i - 1].order < p.order)) {
                     break;
                 }
-                idx[i] = idx[i - 1];
+                k[i] = k[i - 1];
             }
-            idx[i] = f;
+            k[i] = p;
             n++;
         }
+        d = cbuf[at];
         for (i = 0; i < n; i++) {
-            const FRAG* p = &w->frags[idx[i]];
             if (at == dbg_pix) {
-                fprintf(dbg_log, "pixel: under %08X, z %g tri %d st %d colour %08X\n", cbuf[at], p->z, p->order,
-                        rd_frame->tris[RD_TRANS][p->order].state, p->color);
+                fprintf(dbg_log, "pixel: under %08X, z %g tri %d st %d colour %08X\n", d, k[i].z, k[i].order,
+                        rd_frame->tris[RD_TRANS][k[i].order].state, k[i].color);
             }
-            cbuf[at] = blend(tstate[p->order], unpack(p->color), cbuf[at]);
+            d = blend_argb(tstate[k[i].order], k[i].color, d);
         }
+        cbuf[at] = d;
     }
 }
 
