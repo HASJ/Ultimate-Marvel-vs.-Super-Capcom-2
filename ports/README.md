@@ -186,6 +186,10 @@ host that can't have that address (a multiple of 64 KB, clear of 0x0C000000 to 0
   of fragments its model gives the tangled groups' peels, `rule_pairs` their crossing pairs, `rule_edges` their orders
   within, `rule_chosen` the groups it chose, counted at each of its two steps (one with no crossing pair passes the
   first at no cost). After a cut, `two_way` and `ties` count only the pairs looked at again;
+- `MVC2_FRAMELOG=file` writes a line a frame: its number, the game's and the draw's milliseconds, the disc reads, the
+  texture conversions, whether the picture is the frame before's and its hash, the wall clock in ms, the GL uploads,
+  and last `present_ms` and `present_cpu_ms`, the wall time and this thread's CPU time inside `SDL_RenderPresent`
+  (0 when the frame is not presented; the CPU time is 0 off Windows);
 - `MVC2_GPUSTATS_SYNC=1` (with `MVC2_GPUSTATS`) waits for each frame's GPU work after submitting it and puts that time
   in `gpu_ms`; the CPU and GPU no longer overlap, so the frame rate is not the usual one;
 - `MVC2_GPUSTATS_DUMP=n,m,...` (with `MVC2_GPUSTATS`) writes `file.n.txt` for those frames: the translucent list's

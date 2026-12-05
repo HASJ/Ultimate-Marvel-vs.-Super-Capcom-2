@@ -9,6 +9,7 @@
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <intrin.h>
 #endif
 
 #include "frame_log.h"
@@ -950,6 +951,37 @@ static void shot_window(const SDL_FRect* r) {
 }
 #endif
 
+/* MVC2_FRAMELOG's present_ms and present_cpu_ms: the wall time and this thread's CPU time inside SDL_RenderPresent
+   (0 when a frame is not presented). The CPU time is QueryThreadCycleTime's cycles turned into ms by the cycle rate,
+   measured as the time stamp counter's ticks against SDL_GetPerformanceCounter's since the first present (the thread
+   cycle counter counts at the time stamp counter's rate); 0 off Windows. */
+static double fl_present_ms, fl_present_cpu_ms;
+
+static void present_timed(void) {
+    Uint64 t0 = SDL_GetPerformanceCounter(), t1;
+#ifdef _WIN32
+    static Uint64 cal_pc;
+    static unsigned long long cal_tsc;
+    ULONG64 c0 = 0, c1 = 0;
+    unsigned long long tsc;
+    QueryThreadCycleTime(GetCurrentThread(), &c0);
+#endif
+    SDL_RenderPresent(renderer);
+    t1 = SDL_GetPerformanceCounter();
+    fl_present_ms = (double)(t1 - t0) * 1000.0 / (double)SDL_GetPerformanceFrequency();
+    fl_present_cpu_ms = 0.0;
+#ifdef _WIN32
+    QueryThreadCycleTime(GetCurrentThread(), &c1);
+    tsc = __rdtsc();
+    if (cal_pc == 0) {
+        cal_pc = t1, cal_tsc = tsc;
+    } else if (t1 > cal_pc && tsc > cal_tsc) {
+        double hz = (double)(tsc - cal_tsc) * (double)SDL_GetPerformanceFrequency() / (double)(t1 - cal_pc);
+        fl_present_cpu_ms = (double)(c1 - c0) * 1000.0 / hz;
+    }
+#endif
+}
+
 static void show(SDL_Texture* t) {
 #ifdef MVC2_SDL3
     SDL_FRect r = { 0, 0, 0, 0 };
@@ -1021,7 +1053,7 @@ static void show(SDL_Texture* t) {
     /* in netplay a late frame isn't shown, so that it doesn't wait for the vsync: the time a stall cost is made
        up, and the side that fell behind catches up */
     if (!pace() || !netting() || holds_only()) {
-        SDL_RenderPresent(renderer);
+        present_timed();
     }
 #ifdef MVC2_SDL3
     watch_vsync();
@@ -2436,13 +2468,14 @@ int main(int argc, char** argv) {
                 double ms = 1000.0 / (double)SDL_GetPerformanceFrequency();
                 if (f == NULL) {
                     f = fopen(getenv("MVC2_FRAMELOG"), "w");
-                    fprintf(f, "frame game_ms draw_ms gd_ms gd_kb sync req open tex_calls conv conv_ms same hash wall_ms gl_up gl_kb\n");
+                    fprintf(f, "frame game_ms draw_ms gd_ms gd_kb sync req open tex_calls conv conv_ms same hash wall_ms gl_up gl_kb present_ms present_cpu_ms\n");
                 }
-                fprintf(f, "%u %.3f %.3f %.3f %u %u %u %u %u %u %.3f %d %08X %.3f %d %u\n", presented,
+                fprintf(f, "%u %.3f %.3f %.3f %u %u %u %u %u %u %.3f %d %08X %.3f %d %u %.3f %.3f\n", presented,
                         (double)(SDL_GetPerformanceCounter() - start - (present_ticks - presenting)) * ms,
                         (double)fl_draw * ms, fl.gd_ns / 1e6, fl.gd_bytes >> 10, fl.gd_sync, fl.gd_req, fl.gd_open,
                         fl.tex_calls, fl.tex_conv, fl.conv_ns / 1e6, fl_hash == last_hash, fl_hash, (double)SDL_GetPerformanceCounter() * ms,
-                        gl_uploads(), gl_upload_kb());
+                        gl_uploads(), gl_upload_kb(), fl_present_ms, fl_present_cpu_ms);
+                fl_present_ms = fl_present_cpu_ms = 0.0;
                 last_hash = fl_hash;
                 memset(&fl, 0, sizeof fl);
             }
