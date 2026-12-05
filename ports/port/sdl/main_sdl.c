@@ -2750,13 +2750,13 @@ int main(int argc, char** argv) {
                 double ms = 1000.0 / (double)SDL_GetPerformanceFrequency();
                 if (f == NULL) {
                     f = fopen(getenv("MVC2_FRAMELOG"), "w");
-                    fprintf(f, "frame game_ms draw_ms gd_ms gd_kb sync req open tex_calls conv conv_ms same hash wall_ms gl_up gl_kb present_ms present_cpu_ms\n");
+                    fprintf(f, "frame game_ms draw_ms gd_ms gd_kb sync req open tex_calls conv conv_ms same hash wall_ms gl_up gl_kb present_ms present_cpu_ms open_ms\n");
                 }
-                fprintf(f, "%u %.3f %.3f %.3f %u %u %u %u %u %u %.3f %d %08X %.3f %d %u %.3f %.3f\n", presented,
+                fprintf(f, "%u %.3f %.3f %.3f %u %u %u %u %u %u %.3f %d %08X %.3f %d %u %.3f %.3f %.3f\n", presented,
                         (double)(SDL_GetPerformanceCounter() - start - (present_ticks - presenting)) * ms,
                         (double)fl_draw * ms, fl.gd_ns / 1e6, fl.gd_bytes >> 10, fl.gd_sync, fl.gd_req, fl.gd_open,
                         fl.tex_calls, fl.tex_conv, fl.conv_ns / 1e6, fl_hash == last_hash, fl_hash, (double)SDL_GetPerformanceCounter() * ms,
-                        gl_uploads(), gl_upload_kb(), fl_present_ms, fl_present_cpu_ms);
+                        gl_uploads(), gl_upload_kb(), fl_present_ms, fl_present_cpu_ms, fl.open_ns / 1e6);
                 fl_present_ms = fl_present_cpu_ms = 0.0;
                 last_hash = fl_hash;
                 memset(&fl, 0, sizeof fl);

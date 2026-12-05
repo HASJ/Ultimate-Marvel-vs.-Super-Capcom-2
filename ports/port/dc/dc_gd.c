@@ -871,7 +871,9 @@ static DC_FILE* open_file(const char* name, Sint32* size) {
 
 long dc_gd_read_file(const char* name, void* buf, long max) {
     Sint32 size;
+    uint64_t t = fl_now();
     DC_FILE* f = open_file(name, &size);
+    fl.open_ns += fl_now() - t;
     uint64_t t0 = read_begin();
     long n;
     if (f == NULL) {
@@ -879,7 +881,9 @@ long dc_gd_read_file(const char* name, void* buf, long max) {
     }
     n = (long)dc_file_read(f, 0, buf, (size_t)max);
     read_end(name, t0, (size_t)n);
+    t = fl_now();
     dc_file_close(f);
+    fl.open_ns += fl_now() - t;
     return n;
 }
 
@@ -908,21 +912,36 @@ void gdFsFinish(void) {
 }
 
 static GDFS gdFsOpen_body(const char* fname, void* dirrec);
+/* MVC2_FRAMELOG: each open named, after its time is taken (the line is written through to the log and stderr) */
+static void fl_open_note(const char* fname) {
+#ifndef __3DS__
+    if (getenv("MVC2_FRAMELOG")) {
+        host_log("fl open %s (frame %u)", fname, host_frame());
+    }
+#else
+    (void)fname;
+#endif
+}
+
 GDFS gdFsOpen(const char* fname, void* dirrec) {
     uint64_t t = fl_now();
     GDFS r = gdFsOpen_body(fname, dirrec);
     state_barrier = GD_BARRIER;
     fl.open_ns += fl_now() - t;
     host_handle_note(r);
+    fl_open_note(fname);
     return r;
 }
 
 /* a handle of the host's (the music player's), apart from the game's: its reads are no part of the game's state */
 GDFS dc_gd_open_host(const char* fname) {
+    uint64_t t = fl_now();
     GDFS r;
     host_open = 1;
     r = gdFsOpen_body(fname, NULL);
+    fl.open_ns += fl_now() - t;
     host_open = 0;
+    fl_open_note(fname);
     return r;
 }
 
@@ -940,11 +959,6 @@ static GDFS gdFsOpen_body(const char* fname, void* dirrec) {
         if (why != NULL) {
             host_log("%s (frame %u)", why, host_frame());
         }
-    }
-#endif
-#ifndef __3DS__
-    if (getenv("MVC2_FRAMELOG")) {
-        host_log("fl open %s (frame %u)", fname, host_frame());
     }
 #endif
     for (i = host_open ? GD_MAX_OPEN : 0; i < GD_MAX_OPEN + (host_open ? GD_HOST_OPEN : 0); i++) {
