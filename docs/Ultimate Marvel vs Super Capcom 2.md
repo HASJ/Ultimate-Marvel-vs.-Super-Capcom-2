@@ -767,6 +767,31 @@ Moved from v0.8.50 on 2026-12-03: v1.5 at the earliest.
 
 ## Game
 
+- [] Last-character comebacks: Phoenix Force and Psycho Power
+  - Designed on 2026-12-05 as an alternative to MvC3's X-Factor, which was strong enough that some characters were built to take advantage of losing partners
+  - [] Only a team with one character alive can activate either. LP+LK+HP+HK activates both, and the situation picks which: Phoenix Force while the activating character is in block or hit stun, Psycho Power while the opponent is. When both are in hit stun, it is Phoenix Force
+  - [] Each costs 4 levels of the gauge
+  - [] One or the other, once per match
+  - [] Phoenix Force
+    - [] The character bursts with a flaming circle around it
+      - [] An opponent hit by the burst is pushed back a short distance, staying close, and held there. No damage is dealt
+      - [] The burst can be blocked and evaded
+    - [] One of the dead partners, chosen at random, comes back with 25% of full health and no red health
+  - [] Psycho Power
+    - [] A laughing dark purple Shadaloo skull appears behind the activating character for 3 seconds
+      - [] While the skull is visible, the opponent alone moves 20% slower
+    - [] 15% more damage and speed for 20 seconds
+    - [] Each dead partner can be called as an assist twice
+      - [] Dead assists can be hit, and a hit uses up a call
+      - [] Extra assists (Up or Down + Assist) cost no gauge while Psycho Power lasts
+      - [] A snapback can hit a dead assist: the assist leaves the screen at once, and the last character comes back in as if incoming
+  - Not decided:
+    - [?] How far Phoenix Force pushes the opponent and for how long it holds them (first draft: pushed within 15 frames, held 15 more)
+    - [?] Phoenix Force's startup, invincibility and recovery, and the punish window when it is blocked
+    - [?] Whether the slow-motion stretches the opponent's hit stun and block stun. If it does, combos get longer and may make new infinites, which is X-Factor's problem
+    - [?] Whether the speed boost changes how long attacks take (new links in frame data) or only walking and dashing
+    - [?] Whether the 15% damage applies before or after damage scaling
+    - [?] Which assist type a dead partner is called with by default: presumably the one picked at character select
 - [] Color/palette editor
   - Check feasibility of editing special moves' effects
 - [] Classic/Ultimate ruleset toggle
