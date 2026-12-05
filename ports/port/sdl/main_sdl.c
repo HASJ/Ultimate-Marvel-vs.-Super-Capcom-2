@@ -1477,10 +1477,40 @@ static void close_renderer(void) {
 #endif
 }
 
+#ifdef MVC2_SDL3
+/* MVC2_SHOW_TEST_WINDOW=front: a test run's window comes up on screen, in front, and may take focus (Windows) */
+static int test_window_front(void) {
+    const char* v = getenv("MVC2_SHOW_TEST_WINDOW");
+    return v != NULL && strcmp(v, "front") == 0;
+}
+#endif
+
 #if defined(MVC2_SDL3) && defined(_WIN32)
+/* A test run's window, once its renderer exists: hidden unless MVC2_SHOW_TEST_WINDOW asks (shots and checks read
+   the frame buffer); front puts it on screen; any other value shows it minimized, without taking focus. For that,
+   SDL is told first that the window is minimized, which on a hidden window is only noted, and then Windows shows
+   it: SDL answers a show by restoring and activating a window that has no minimized state noted, which put the
+   window in front of the user's work. The renderer must exist by then, as it does when a player minimizes the game:
+   a swapchain asked for a window that starts minimized ended the game inside the Vulkan driver. */
+static void test_window_show(void) {
+    HWND hwnd;
+    if (getenv("MVC2_SHOW_TEST_WINDOW") == NULL) {
+        return;
+    }
+    if (test_window_front()) {
+        SDL_ShowWindow(window);
+        SDL_RaiseWindow(window);
+        return;
+    }
+    hwnd = (HWND)SDL_GetPointerProperty(SDL_GetWindowProperties(window), SDL_PROP_WINDOW_WIN32_HWND_POINTER, NULL);
+    if (hwnd != NULL && SDL_MinimizeWindow(window)) {
+        ShowWindow(hwnd, SW_SHOWMINNOACTIVE);
+    }
+}
+
 /* Windows gives Vulkan and Direct3D no swapchain in a window that OpenGL has drawn in after one of theirs (access
    denied), so the renderer after OpenGL gets a new window, as SDL gives OpenGL itself: the same place, size and
-   full screen */
+   full screen. A test run's new window is shown as its first was, by test_window_show once the renderer exists. */
 static void window_again(void) {
     SDL_Window* old = window;
     SDL_Window* made;
@@ -1502,11 +1532,14 @@ static void window_again(void) {
     if (kind != FULL_OFF) {
         fullscreen_set(kind);
     }
-    SDL_ShowWindow(window);
-    SDL_SyncWindow(window);
+    if (!test_run || kind != FULL_OFF) {    /* as open_window shows it */
+        SDL_ShowWindow(window);
+        SDL_SyncWindow(window);
+    }
 }
 #else
 #define window_again()
+#define test_window_show()
 #endif
 
 int renderer_set(int want) {
@@ -1522,6 +1555,9 @@ int renderer_set(int want) {
     }
     if (!make_renderer(want)) {
         host_log("no renderer: %s", SDL_GetError());
+    }
+    if (was_gl && test_run) {
+        test_window_show();
     }
     frame_read = 1;     /* frame holds the last picture */
     return renderer_kind();
@@ -1721,18 +1757,9 @@ static int open_window(void) {
                       : strcmp(r, "soft") == 0 ? RENDERER_SOFT
                       : strcmp(r, "gl") == 0   ? RENDERER_GL
                                                : RENDERER_GPU);
-#if defined(MVC2_SDL3) && defined(_WIN32)
-    /* A test run's window stays hidden: shots and checks read the frame buffer, and a shown window, even minimized
-       without activation, came back restored and in front of the user's work a moment later. MVC2_SHOW_TEST_WINDOW=1
-       shows it minimized, for a run that needs a window on screen. */
-    if (test_run && getenv("MVC2_SHOW_TEST_WINDOW") != NULL) {
-        HWND hwnd = (HWND)SDL_GetPointerProperty(SDL_GetWindowProperties(window),
-                                                 SDL_PROP_WINDOW_WIN32_HWND_POINTER, NULL);
-        if (hwnd != NULL) {
-            ShowWindow(hwnd, SW_SHOWMINNOACTIVE);
-        }
+    if (test_run) {
+        test_window_show();     /* hidden, minimized or in front: MVC2_SHOW_TEST_WINDOW */
     }
-#endif
     /* the training settings are saved in mvc2.cfg and loaded from it, but a test run keeps its own unless it asks */
     training_displays_set_persist(keep_settings || getenv("MVC2_TRAINING_PERSIST") != NULL);
     training_displays_init();
@@ -2138,7 +2165,7 @@ int main(int argc, char** argv) {
     }
     host_divzero_install();
 #ifdef MVC2_SDL3
-    if (test_run) {
+    if (test_run && !test_window_front()) {     /* a test run's window never takes focus, unless asked in front */
         SDL_SetHint(SDL_HINT_WINDOW_ACTIVATE_WHEN_SHOWN, "0");
         SDL_SetHint(SDL_HINT_WINDOW_ACTIVATE_WHEN_RAISED, "0");
     }

@@ -172,7 +172,9 @@ host that can't have that address (a multiple of 64 KB, clear of 0x0C000000 to 0
   `MVC2_SHOTVIEW=1` (GPU) saves the GPU's view at its own size instead, the HUDs drawn in the same way;
   `MVC2_SHOTWINDOW=1`, on any renderer, saves the window's own picture at 640 by 480 with the HUDs as the window
   draws them); a test run keeps
-  its window hidden (`MVC2_SHOW_TEST_WINDOW=1` shows it minimized, without taking focus);
+  its window hidden (`MVC2_SHOW_TEST_WINDOW` set to anything but `front` shows it minimized, without taking focus;
+  `front` shows it on screen, in front, and lets it take focus; the window made anew after OpenGL is shown the same
+  way);
 - `MVC2_PRESS=n:key,...` has player 1 press start, up, down, left, right or b1 to b6 at frame n, and
   `n:coin` and `n:switch` put a coin in or switch versions; `n:soft` and `n:gpu` change the renderer once
   frame n is shown, as the settings menu does;
