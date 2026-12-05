@@ -891,6 +891,25 @@ static SDL_Texture* gpu_frame(void) {
 }
 #endif
 
+/* 1 while the window is minimized and no shot is asked of it this frame: then it is shown no frame. Nothing is
+   drawn or uploaded to SDL's 2D renderer, which on the GPU device keeps every such call in one command buffer
+   until a present; a present of a minimized window on Vulkan waits for the GPU to finish and tries to make the
+   swapchain again. A hidden window is drawn as a shown one: a test run's stands in for a visible window. */
+static int window_dark(void) {
+#ifdef MVC2_SDL3
+    return window != NULL && (SDL_GetWindowFlags(window) & SDL_WINDOW_MINIMIZED) != 0 && window_shot[0] == 0;
+#else
+    return 0;
+#endif
+}
+
+/* the game's picture, RD_WIDTH by RD_HEIGHT, into screen, unless the window is shown no frame */
+static void screen_upload(const void* pixels) {
+    if (!window_dark()) {
+        SDL_UpdateTexture(screen, NULL, pixels, RD_WIDTH * 4);
+    }
+}
+
 /* F3: the game's and the drawing's time a frame, and the frame rate, averaged over half a second */
 enum { TIMES_W = 240, TIMES_H = 12 };
 static int times_on;
@@ -1011,7 +1030,9 @@ static void hud_gpu_upload(SDL_GPUCommandBuffer* cmd) {
 /* the frame gpu_frame recorded, with the HUD's upload, submitted */
 static void gpu_frame_submit(void) {
     if (gpu_cmd != NULL) {
-        hud_gpu_upload(gpu_cmd);
+        if (!window_dark()) {   /* a minimized window is shown no HUD; hud_gshown keeps what hud_gtex holds */
+            hud_gpu_upload(gpu_cmd);
+        }
         rd_gpu_submit(gpu_cmd);
         gpu_cmd = NULL;
     }
@@ -1050,7 +1071,9 @@ static void times_update(void) {
         text[i] = 0xA0000000u;
     }
     menu_text(text, TIMES_W, TIMES_H, 3, 2, line, 0xFFFFFFFFu, 1);
-    SDL_UpdateTexture(times_tex, NULL, text, TIMES_W * 4);
+    if (!window_dark()) {
+        SDL_UpdateTexture(times_tex, NULL, text, TIMES_W * 4);
+    }
 }
 
 #ifdef MVC2_SDL3
@@ -1130,6 +1153,26 @@ static void present_timed(void) {
 static void show(SDL_Texture* t) {
 #ifdef MVC2_SDL3
     SDL_FRect r = { 0, 0, 0, 0 };
+    static int dark;    /* frames shown no picture since the last present */
+    if (window_dark()) {
+        /* paced as ever, but nothing drawn; one present in 60 hands SDL's 2D renderer whatever waits in it, made
+           before the timer's wait, which takes up its time (no refresh to meet: the window shows nothing). SDL's GPU
+           device frees what its finished command buffers held only in a submit that asked for a window's texture
+           (the present's), or in a wait for the GPU: the frame's own submits would otherwise pile up between two
+           presents, with each buffer they cycle. So the GPU renderer waits for the frame's work here, also before
+           the timer's wait. */
+        hud_frame = 0;
+        if (++dark >= 60) {
+            dark = 0;
+            present_timed();
+        } else if (gpu != NULL) {
+            SDL_WaitForGPUIdle(gpu);
+        }
+        pace();
+        watch_vsync();
+        return;
+    }
+    dark = 0;
 #endif
     SDL_RenderClear(renderer);
 #ifdef MVC2_SDL3
@@ -1266,7 +1309,7 @@ void host_present(void) {
 #endif
     screenshot();
     if (!gpu && !glr) {
-        SDL_UpdateTexture(screen, NULL, frame, RD_WIDTH * 4);
+        screen_upload(frame);
     }
     if (getenv("MVC2_FRAMELOG")) {
         uint32_t h = 2166136261u;
@@ -1919,7 +1962,7 @@ static void present_test(void) {
             }
         }
     }
-    SDL_UpdateTexture(screen, NULL, shown, RD_WIDTH * 4);
+    screen_upload(shown);
     show(screen);
 }
 
@@ -1930,7 +1973,7 @@ static void present_menu(void) {
     menu_draw(shown, RD_WIDTH, RD_HEIGHT);
     presented++;
     screenshot_buf(shown);
-    SDL_UpdateTexture(screen, NULL, shown, RD_WIDTH * 4);
+    screen_upload(shown);
     show(screen);
 }
 
@@ -1953,7 +1996,7 @@ static void present_still(void) {
         draw_hud_layers(shot_buf);
         screenshot_buf(shot_buf);
     }
-    SDL_UpdateTexture(screen, NULL, shown, RD_WIDTH * 4);
+    screen_upload(shown);
     show(screen);
 }
 
@@ -1970,7 +2013,7 @@ static void play_progress(uint32_t done, uint32_t total) {
     snprintf(line, sizeof line, "LOADING %u%%", total > 0 ? (unsigned)((uint64_t)done * 100u / total) : 100u);
     menu_text(shown, RD_WIDTH, RD_HEIGHT, (RD_WIDTH - menu_text_width(line, 2)) / 2, RD_HEIGHT / 2 - 8, line,
               0xFFFFFFFFu, 2);
-    SDL_UpdateTexture(screen, NULL, shown, RD_WIDTH * 4);
+    screen_upload(shown);
     show(screen);
 }
 
@@ -1981,7 +2024,7 @@ static void present_net_ui(void) {
     net_ui_draw_overlay(shown, RD_WIDTH, RD_HEIGHT);
     presented++;
     screenshot_buf(shown);
-    SDL_UpdateTexture(screen, NULL, shown, RD_WIDTH * 4);
+    screen_upload(shown);
     show(screen);
 }
 
@@ -2006,7 +2049,7 @@ static int draw_wrapped(int x, int y, int cols, const char* text, uint32_t color
 
 /* a front end's own screen (netplay's), at the game's size */
 void page_show(const uint32_t* pixels) {
-    SDL_UpdateTexture(screen, NULL, pixels, RD_WIDTH * 4);
+    screen_upload(pixels);
     show(screen);
 }
 
@@ -2033,7 +2076,7 @@ static int missing_screen(int argc, char** argv) {
         y = draw_wrapped(16, 16, 100, "MARVEL VS. CAPCOM 2", 0xFFFFE040u);
         y = draw_wrapped(16, y + 12, 100, pick_message(), 0xFFFFFFFFu);
         draw_wrapped(16, y + 12, 100, "ENTER: LOOK AGAIN    ESCAPE: QUIT", 0xFFA0A0A0u);
-        SDL_UpdateTexture(screen, NULL, frame, RD_WIDTH * 4);
+        screen_upload(frame);
         show(screen);
         while (SDL_PollEvent(&e)) {
             input_event(&e);

@@ -125,8 +125,9 @@ board runs a little slower: its Kamui library sets 852 by 530 at 31 kHz (59.79 H
 15 kHz (59.01 fields a second, a frame each). `rate` in `mvc2.cfg` (`dc`, `arcade`, `arcade15` or 57 to 61) sets the timer and each frame's sound
 together. Where vsync would hold the game back (a display slower than the rate, by its mode or measured: frames
 late with vsync on and in time without), it is turned off and the log says so; `vsync = on` or `off` decides it
-instead. Frames made while the window is minimized or hidden, and the 120 after it is back, are not measured.
-`MVC2_FPS=n` sets any rate for a test, and `MVC2_FPS=0` runs as fast as it can.
+instead. Frames made while the window is minimized or hidden, and the 120 after it is back, are not measured. A
+minimized window is shown no frames: the timer paces the game as ever, nothing is drawn to the window, and it is
+presented once in 60 frames. `MVC2_FPS=n` sets any rate for a test, and `MVC2_FPS=0` runs as fast as it can.
 
 The picture is drawn by the GPU through SDL_GPU (Direct3D 12 or Vulkan), by the PowerVR2's rules, at the
 window's resolution: `resolution = 1` to `12` in `mvc2.cfg` sets a multiple of 640 by 480 instead (`4.2`, say), `aa = 2` to `4`
@@ -204,7 +205,8 @@ host that can't have that address (a multiple of 64 KB, clear of 0x0C000000 to 0
 - `MVC2_FRAMELOG=file` writes a line a frame: its number, the game's and the draw's milliseconds, the disc reads, the
   texture conversions, whether the picture is the frame before's and its hash, the wall clock in ms, the GL uploads,
   and last `present_ms` and `present_cpu_ms`, the wall time and this thread's CPU time inside `SDL_RenderPresent`
-  (0 when the frame is not presented; the CPU time is 0 off Windows);
+  (0 when the frame is not presented, as on all but one frame in 60 while the window is minimized; the CPU time is
+  0 off Windows);
 - `MVC2_GPUSTATS_SYNC=1` (with `MVC2_GPUSTATS`) waits for each frame's GPU work after submitting it and puts that time
   in `gpu_ms`; the CPU and GPU no longer overlap, so the frame rate is not the usual one;
 - `MVC2_GPUSTATS_DUMP=n,m,...` (with `MVC2_GPUSTATS`) writes `file.n.txt` for those frames: the translucent list's
