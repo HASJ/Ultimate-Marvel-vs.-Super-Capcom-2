@@ -592,6 +592,15 @@ picks the strength:
   is in `nml_used`, else the light; if that one is used, the other of the two;
 - the press is refused when the normal it gives is already in `nml_used`.
 
+Which button a press is: `pl_nml_atck_ck` reads the new presses (`pl_now_lvbt`) and, during a normal, the presses
+held from its hit stop (`pl_stop_now`: `pl_main` adds every button newly pressed while `hit_stop` runs, and in a normal only
+`nml_atck_set` clears it, when the next normal starts). Of the buttons down, the last in LP, LK, HP, HK order is
+tried. On trial (bead `ntd`): with `RBEAT_DROP_USED` (`src/pl_act.c`) at 1, a button refused as `used` in a
+reverse-beat string, ground or air, is dropped from `pl_stop_now` and the next button down (HK, then HP, LK, LP)
+is tried, so a held press of a used normal no longer refuses the cancel on every frame until the normal ends:
+`j.HP`, then HP and LP pressed in its hit stop, gives `j.LP`. Setting `RBEAT_DROP_USED` to 0 turns it off: the
+first used press refuses the cancel, as before. Chains and normal-cancel rules are not affected.
+
 After the normal starts, `rbeat_mark` marks a plain normal used in every stick class (the three ground ones, or all
 five in the air), so forward or back does not make `5LP` a new normal, nor up or down `j.LP`, except a class in which
 the character has a command normal of its own: `rbeat_cmd_nmls[]` (`pl_rbeat_cmd_ck`, `src/pl_com.c`) lists them, and
@@ -612,11 +621,14 @@ starts only from neutral, so it is not one. 60 air rows over 26 characters (`NML
 `jump_punch`, `jump_kick` or `jump_atck`) carry `atck`, the `atck_no` the command normal has, such as Ryu's `j.8HK`
 (`ATCK_JUMP_HK`), Cyclops's `j.2MP` to `j.2HK`, War Machine's and Iron Man's up and down `HP` and `HK`, Anakaris's
 `j.2K` and `j.6K` (one `grp` each, any kick). In the air `nml_dir_cls` reads up and down before forward and back,
-since most air command normals test `KEY_UP` or `KEY_DOWN` alone, so `j.3HK` is the down class. Not listed: air
+since most air command normals test `KEY_UP` or `KEY_DOWN` alone, so `j.3HK` is the down class. A button that tests
+forward first has `NML_DIR_UF` or `NML_DIR_DF` on its forward row, and `nml_dir_cls` (which takes the button) counts
+that diagonal as forward (`pl_rbeat_fwd_first`): Zangief's and Colossus's `j.9HP` and `j.3HP` give their `j.6HP`,
+Chun-Li's `j.9HK` her `j.6HK` (her `j.3HK` is her `j.2HK`, which she tests first). So each is one use with its
+forward input, after its button's plain normal and the other way round. Not listed: air
 inputs that change only the picture (Guile's and Storm's up or down normals), Rogue's `j.2HK` (it keeps the plain
 number), Dhalsim's far air normals (they hang on the distance) and Captain America's shield moves (they hang on his
-state); and four diagonals whose move tests forward before down or up, so the class misses them: Zangief's `j.3HP`,
-Chun-Li's `j.9HK` and Colossus's `j.9HP` and `j.3HP` (each is used as the plain normal of its button).
+state).
 
 A command normal ignores its own `CG_ATCK_NG` in a reverse-beat string: as each normal starts, `pl_nml_atck_ck` sets
 `rb_cmd` (`PLAYER_WORK` 0x57d) when the input is a listed one and it gave a move of its own (`atck_no` is not the plain
@@ -655,7 +667,9 @@ with `dm_hit_cnt` when the fighter is free again. `MVC2_RBEAT_TRACE=1` logs ever
 started (`RBEAT ... start`, with the strength it cancelled from and the penalty) and every hit's damage before and
 after the penalty (`RBEAT ... hit`), and every press a reverse-beat string refused, with why: `no_cancel`
 (`CG_ATCK_NG`, never for a command normal with `rb_cmd`), `no_hit` (the normal has not hit or been blocked yet) or `used` (`RBEAT ... refuse ... why=`), and,
-on any cancel path, `from` (a from limit of the target, `nml_from_rules[]`). The move
+on any cancel path, `from` (a from limit of the target, `nml_from_rules[]`); `keys=` is the refused press's buttons
+(`KEY_` bits; all of them for `no_cancel` and `no_hit`, the one tried for `used` and `from`) and `held=` the hit
+stop's held buttons (`pl_stop_now`) before any drop. The move
 editor's Gauge, Cancels & Other tab shows, per character, whether it uses the default or an override, and edits the
 override row (Use Default, Reverse Beat, Damage after one): an edit writes the row, Use Default removes it, and a save
 rewrites only the marked region of `src/pl_com.c`, keeping its line ends.
@@ -720,13 +734,18 @@ A fighter never switches itself. It writes a request number into `change_req`, a
   have moved, checking again before it takes the gauge: 144 points in the first 600 frames of the opening round, 360
   after. It is refused while the opponent's point flies off the screen or is in a hyper combo's stop, while a request
   is pending, for 180 frames after the last counter tag's partner has control, when that partner has used its counter
-  tag this match (training: only with the limit option on), and on a computer player. A fighter that is held cannot
-  leave: thrown or held by any capture it is in `PL_CAUGHT`, not `PL_DAMAGE`, through the hold and through the float
-  or fall after the release until it recovers. Neither can a fighter a holding shot (`ATR_SHOT_HOLD`, such as Hyper
-  Grav's magnets) has just hit (`pl_shot_hold_pending_ck`, `src/pl_act.c`): the shot runs after the team changes and
-  takes the fighter one frame after its hit, and in that frame the fighter is still in its hit state. A counter tag
-  asked for in that frame is dropped and costs nothing. A hit on a fighter after the release is an ordinary hit, and
-  a counter tag out of it is allowed.
+  tag this match (training: only with the limit option on), and on a computer player. A fighter that is thrown or held
+  by a capture is in `PL_CAUGHT`, not `PL_DAMAGE`, through the hold and through the float or fall after the release
+  until it recovers, and cannot leave, with one exception: Magneto's Hyper Grav. While its magnets hold the fighter
+  (`shl2c_03_held_ck`, `src/shl2c_03.c`: from the catch until the release, the hold and the drag) its side may
+  counter-tag, paying as usual. The partner comes in as from any counter tag and is the point from then on (Magneto's
+  `target_w` turns to it); the magnets keep their own victim (`catch_w`), which stays caught and is dragged toward
+  Magneto until the release, floats down, and once back in `PL_NORM` leaves as any tagged-out point does
+  (`team_end_ck`). The frame between a magnet's hit and its catch counts too: the magnet runs after the team changes,
+  so a counter tag can carry the fighter out before the magnet takes it. The magnet remembers which point it was after
+  on the frame of the hit (`work3`) and still takes that fighter (`shl2c_03_catch_ck`), so the magnets never vanish.
+  The float or fall after the release is still `PL_CAUGHT` and allows no counter tag. A hit on a fighter after it
+  recovers is an ordinary hit, and a counter tag out of it is allowed.
 - **Variable counter.** While guarding: back, down-back, down and an assist button, for one gauge level
   (`pl_vcounter_ck`). The partner appears and runs slot 19.
 - **Team hyper combo.** Both assist buttons together (`pl_v_combi_ck`). It takes as many partners as there are gauge
@@ -878,7 +897,10 @@ count of their own:
 - **Mashing.** `sw_renda_ck` (`src/pl_com.c:1502-1508`) says whether an attack button was pressed this frame. A partner
   (`team_no` not 0) never mashes, and the computer mashes by chance (`cpu_renda_ck`). SonSon's `fuusetsu_move` adds 2
   to `timer0` for each frame with a press during its first 30 frames, and ends when `timer0` runs out
-  (`src/s_pl14.c:1392-1393`, `src/s_pl14.c:1430-1439`).
+  (`src/s_pl14.c:1392-1393`, `src/s_pl14.c:1430-1439`). A held fighter mashes out of a hold with `hold_renda_set`
+  and `hold_renda_ck` (`src/pl_sub.c`), except from Hyper Grav (the mod's rule): its magnets hold for their full 64
+  frames whatever the fighter presses (`shl2c_03_hold`, `src/shl2c_03.c`), letting go early only when the fighter is
+  knocked out or hit, or when the round ends.
 - **A shot.** Jill's grenade throw waits in `grenade_wait` until her shot sets `grenade_end_flag`
   (`src/s_pl11.c:1782-1789`, `src/shl11_02.c:198`). If no work was free for the shot, the flag is set at once
   (`src/s_pl11.c:1766-1767`).

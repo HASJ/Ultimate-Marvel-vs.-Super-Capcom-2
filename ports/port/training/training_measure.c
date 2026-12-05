@@ -346,6 +346,8 @@ static uint32_t g_p2_bits; /* P2 holds these keys (setup token p2:<digit>, see t
 static int g_p2tag_at = -1; /* probe token p2tag:<n>:<len>: P2 presses the counter tag (back + LP+LK, the buttons every other tick) from n ticks after it is first caught or hit, for len ticks; -1 when off */
 static int g_p2tag_len;
 static int g_p2tag_k = -1; /* the ticks since P2 was first caught or hit in the pass, -1 before */
+static int g_p2mash_at = -1; /* probe token p2mash:<n>:<len>: P2 mashes (all six buttons every other tick, down tapped every fourth) from n ticks after it is first caught or hit, for len ticks; -1 when off */
+static int g_p2mash_len;
 static int g_dash_at;  /* setup token dash_at:N: P1 presses the dash button (HOST_DASH) so that the game reads it while P1's special is on its frame N (the frame the pose shows); 0 for none */
 static int g_dash_cnt; /* the ticks P1's special (act_st 21) has been seen on since the setup: tick 1 is the one the move starts in */
 static int g_dash_wait; /* setup token dash_again:K: ticks left until a second press, K after the first (the first one clears g_dash_at) */
@@ -413,11 +415,19 @@ static void tm_tick(uint32_t p1_bits) {
         g_p2_bits = 0u; /* caught or hit: P2 lets go of the stick */
     }
     in.player[1] |= g_p2_bits;
-    if (g_p2tag_at >= 0 && g_have_snap) {
+    if ((g_p2tag_at >= 0 || g_p2mash_at >= 0) && g_have_snap) {
         if (g_p2tag_k < 0 && g_snap.fighters[g_p2_wn].routine_1 != 0) {
             g_p2tag_k = 0;
         }
-        if (g_p2tag_k >= g_p2tag_at && g_p2tag_k < g_p2tag_at + g_p2tag_len) {
+        if (g_p2mash_at >= 0 && g_p2tag_k >= g_p2mash_at && g_p2tag_k < g_p2mash_at + g_p2mash_len) {
+            if (((g_p2tag_k - g_p2mash_at) & 1) == 0) {
+                in.player[1] |= JVS_B1 | JVS_B2 | JVS_B3 | JVS_B4 | JVS_B5 | JVS_B6;
+            }
+            if (((g_p2tag_k - g_p2mash_at) & 3) == 0) {
+                in.player[1] |= JVS_DOWN; /* down, never back: no counter tag */
+            }
+        }
+        if (g_p2tag_at >= 0 && g_p2tag_k >= g_p2tag_at && g_p2tag_k < g_p2tag_at + g_p2tag_len) {
             /* back is away from P1, as pl_counter_tag_back_bit reads it; the buttons go down on every other tick, each a fresh press */
             in.player[1] |= g_snap.fighters[g_p2_wn].x > g_snap.fighters[g_p1_wn].x ? JVS_RIGHT : JVS_LEFT;
             if (((g_p2tag_k - g_p2tag_at) & 1) == 0) {
@@ -1871,6 +1881,12 @@ static void tm_run_probe(const TM_JOB* job, TM_RESULT* res) {
     } else if (g_api->set_dummy_bypass != NULL) {
         g_api->set_dummy_bypass(1); /* the game reads P2's pad from the host input only while the dummy bypass is on */
     }
+    g_p2mash_at = -1;
+    if (sscanf(strstr(job->setup, "p2mash:") ? strstr(job->setup, "p2mash:") : "", "p2mash:%d:%d", &g_p2mash_at, &g_p2mash_len) != 2) {
+        g_p2mash_at = -1;
+    } else if (g_api->set_dummy_bypass != NULL) {
+        g_api->set_dummy_bypass(1);
+    }
     g_probe_k = 0;
     g_shot_next = g_shot_every > 0;
     tm_run_input(job->input, 0, 0);
@@ -1878,7 +1894,9 @@ static void tm_run_probe(const TM_JOB* job, TM_RESULT* res) {
         if (g_snap.fighters[g_p2_wn].in_hitstun) {
             was_stunned = 1;
             calm = 0;
-        } else if (was_stunned && ++calm >= 10) {
+        } else if (was_stunned && ++calm >= 10 && ((g_p2tag_at < 0 && g_p2mash_at < 0) || g_p2tag_k >= 200)) {
+            /* with p2tag or p2mash the pass runs at least 200 ticks after P2 is first caught or hit: the counter tag's
+               freeze and a tagged-out fighter's hold read as calm, though the hold goes on */
             break;
         }
         tm_tick(0u);
@@ -1889,6 +1907,7 @@ static void tm_run_probe(const TM_JOB* job, TM_RESULT* res) {
     g_probe_k = -1;
     g_p2_bits = 0u;
     g_p2tag_at = -1;
+    g_p2mash_at = -1;
     if (g_api->set_dummy_bypass != NULL) {
         g_api->set_dummy_bypass(0); /* the probe's p2: token took P2's pad: give it back */
     }

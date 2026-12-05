@@ -486,6 +486,10 @@ static Uint8 cancel_rule_flags( const PLAYER_WORK *pl_w )
 #define NML_DIR_U		0x08	/* in the air only */
 #define NML_DIR_D		0x10	/* in the air only */
 #define NML_DIR_ANY		0x1f
+/* rbeat_cmd_nmls[] only, on an air row whose dirs has NML_DIR_F: the button tests forward before up or down, so
+   up-forward (UF) or down-forward (DF) gives this move too, and nml_dir_cls (pl_act.c) counts that diagonal as F */
+#define NML_DIR_UF		0x20
+#define NML_DIR_DF		0x40
 
 typedef struct NML_CANCEL_RULE {
 	Uint8 pl_type;
@@ -566,13 +570,13 @@ Uint8 pl_chain_on( const PLAYER_WORK *pl_w )
    one; an air row (NML_AIR) names the atck_no its move has, since many plain air normals have numbers of their own
    (Ryu's j.MP and j.HK) and a dive with a height limit gives the plain normal when too low (Wolverine's j.2HK). In
    the air, nml_dir_cls (pl_act.c) reads up and down before forward and back, as most air command normals test
-   KEY_DOWN or KEY_UP, so j.1HK is a D input. Left out: a stick class that keeps the plain normal's atck_no
+   KEY_DOWN or KEY_UP, so j.1HK is a D input; where a button tests forward first, its F row has NML_DIR_UF or
+   NML_DIR_DF and that diagonal counts as F (pl_rbeat_fwd_first: Zangief's and Colossus's j.9HP and j.3HP, Chun-Li's
+   j.9HK give the forward move). Left out: a stick class that keeps the plain normal's atck_no
    (Anakaris's HK forward or back slides the same kick, Omega Red's 2HK aims its shot, Rogue's 6HP with Juggernaut's
    power changes only the animation; in the air Guile's and Storm's up or down normals change only the picture, and
    Rogue's j.2HK dives with the plain j.HK's number), moves picked by distance or state, not the stick (Dhalsim's far
-   air normals, Captain America's shield), the dash's own attacks (B.B. Hood's nml_atck_dash), and a stick class whose
-   button tests forward before down (Zangief's j.3HP gives his j.6HP but counts as D; Chun-Li's j.9HK and Colossus's
-   j.9HP and j.3HP give the forward move but count as U or D). The down-forward command attack (cmd_atck_sw_tbl,
+   air normals, Captain America's shield), and the dash's own attacks (B.B. Hood's nml_atck_dash). The down-forward command attack (cmd_atck_sw_tbl,
    N_CMD_ATCK) starts only from neutral and is not one: during a normal, down-forward and its button give the normal
    path's move. */
 typedef struct RBEAT_CMD_NML {
@@ -626,7 +630,7 @@ static const RBEAT_CMD_NML rbeat_cmd_nmls[] = {
 	{ PL_RYU, NML_TGT( NML_AIR, NML_K, NML_H ), NML_DIR_U, 0, ATCK_JUMP_HK },	/* j.8HK: ATCK_JUMP_HK (his plain j.HK is pl00_at_jump_hk_b) */
 	{ PL_ZANGIEF, NML_TGT( NML_AIR, NML_P, NML_L ), NML_DIR_D, 0, 0x15 },	/* j.2LP: pl01_at_jdown_lp, the dive */
 	{ PL_ZANGIEF, NML_TGT( NML_AIR, NML_P, NML_M ), NML_DIR_U, 0, 0x13 },	/* j.8MP: pl01_at_jup_mp */
-	{ PL_ZANGIEF, NML_TGT( NML_AIR, NML_P, NML_H ), NML_DIR_F, 0, 0x12 },	/* j.6HP: pl01_at_jfwd_hp */
+	{ PL_ZANGIEF, NML_TGT( NML_AIR, NML_P, NML_H ), NML_DIR_F | NML_DIR_UF | NML_DIR_DF, 0, 0x12 },	/* j.6HP, j.9HP or j.3HP: pl01_at_jfwd_hp (HP tests forward first) */
 	{ PL_ZANGIEF, NML_TGT( NML_AIR, NML_P, NML_H ), NML_DIR_D, 0, 0x14 },	/* j.2HP: pl01_at_jdown_hp */
 	{ PL_ZANGIEF, NML_TGT( NML_AIR, NML_K, NML_L ), NML_DIR_D, 0, 0x16 },	/* j.2LK: pl01_at_jdown_lk */
 	{ PL_MORRIGAN, NML_TGT( NML_AIR, NML_K, NML_H ), NML_DIR_D, 0, 0x12 },	/* j.2HK: pl03_at_jdown_hk, stops the jump */
@@ -653,7 +657,7 @@ static const RBEAT_CMD_NML rbeat_cmd_nmls[] = {
 	{ PL_DOOM, NML_TGT( NML_AIR, NML_K, NML_H ), NML_DIR_D, 0, ATCK_JUMP_HK },	/* j.2HK: ATCK_JUMP_HK, the dive, high enough (his plain j.HK is pl0f_at_air_hk) */
 	{ PL_HAYATO, NML_TGT( NML_AIR, NML_K, NML_H ), NML_DIR_D, 0, 0x14 },	/* j.2HK: pl12_at_jdown_hk, the dive */
 	{ PL_CHUN_LI, NML_TGT( NML_AIR, NML_K, NML_H ), NML_DIR_D, 0, 0x13 },	/* j.2HK: pl1b_at_jdown_hk, the stomp */
-	{ PL_CHUN_LI, NML_TGT( NML_AIR, NML_K, NML_H ), NML_DIR_F, 0, 0x14 },	/* j.6HK: pl1b_at_jfwd_hk */
+	{ PL_CHUN_LI, NML_TGT( NML_AIR, NML_K, NML_H ), NML_DIR_F | NML_DIR_UF, 0, 0x14 },	/* j.6HK or j.9HK: pl1b_at_jfwd_hk (HK tests down, then forward: j.3HK is her j.2HK) */
 	{ PL_ROLL, NML_TGT( NML_AIR, NML_K, NML_H ), NML_DIR_U, 0, 0x12 },	/* j.8HK: pl1d_at_jup_hk */
 	{ PL_AKUMA, NML_TGT( NML_AIR, NML_K, NML_M ), NML_DIR_U, 0, ATCK_JUMP_MK },	/* j.8MK: ATCK_JUMP_MK (his plain j.MK is pl1e_at_jump_mk) */
 	{ PL_AKUMA, NML_TGT( NML_AIR, NML_K, NML_H ), NML_DIR_U, 0, ATCK_JUMP_HK },	/* j.8HK: ATCK_JUMP_HK (his plain j.HK is pl1e_at_jump_hk) */
@@ -674,7 +678,7 @@ static const RBEAT_CMD_NML rbeat_cmd_nmls[] = {
 	{ PL_SPIRAL, NML_TGT( NML_AIR, NML_P, NML_M ), NML_DIR_D, 0, 0x12 },	/* j.2MP: pl31_at_jdown_mp */
 	{ PL_SPIRAL, NML_TGT( NML_AIR, NML_P, NML_H ), NML_DIR_D, 0, 0x13 },	/* j.2HP: pl31_at_jdown_hp */
 	{ PL_SPIRAL, NML_TGT( NML_AIR, NML_K, NML_M ), NML_DIR_U, 0, 0x14 },	/* j.8MK: pl31_at_jup_mk */
-	{ PL_COLOSSUS, NML_TGT( NML_AIR, NML_P, NML_H ), NML_DIR_F, 0, 0x12 },	/* j.6HP: pl32_at_jfwd_hp */
+	{ PL_COLOSSUS, NML_TGT( NML_AIR, NML_P, NML_H ), NML_DIR_F | NML_DIR_UF | NML_DIR_DF, 0, 0x12 },	/* j.6HP, j.9HP or j.3HP: pl32_at_jfwd_hp (HP tests forward only) */
 	{ PL_IRON_MAN, NML_TGT( NML_AIR, NML_P, NML_H ), NML_DIR_U, 0, 0x12 },	/* j.8HP: pl33_at_jup_hp */
 	{ PL_IRON_MAN, NML_TGT( NML_AIR, NML_P, NML_H ), NML_DIR_D, 0, 0x13 },	/* j.2HP: pl33_at_jdown_hp */
 	{ PL_IRON_MAN, NML_TGT( NML_AIR, NML_K, NML_H ), NML_DIR_U, 0, 0x14 },	/* j.8HK: pl33_at_jup_hk */
@@ -707,6 +711,22 @@ Uint8 pl_rbeat_cmd_atck_key( const PLAYER_WORK *pl_w, Uint8 pk, Uint8 lv, Uint8 
 
 	for( r = rbeat_cmd_nmls, i = 1 ; r->pl_type != 0xff ; r ++, i ++ ){
 		if( r->pl_type == pl_w->pl_type && r->tgt == NML_TGT( NML_AIR, pk, lv ) && r->atck && r->atck == atck ) return r->grp ? ( Uint8 )( 0x80 | r->grp ) : i ;
+	}
+	return 0 ;
+}
+
+/* 1 if the character's air button (P or K, heavy or light) tests forward before up (up 1) or down (up 0), so that diagonal
+   gives the forward move: an NML_AIR row of that button has NML_DIR_UF or NML_DIR_DF */
+Uint8 pl_rbeat_fwd_first( const PLAYER_WORK *pl_w, Uint8 pk, Uint8 heavy, Uint8 up )
+{
+	const RBEAT_CMD_NML *r ;
+	Uint8 lv ;
+
+	for( r = rbeat_cmd_nmls ; r->pl_type != 0xff ; r ++ ){
+		if( r->pl_type != pl_w->pl_type || !( r->dirs & ( up ? NML_DIR_UF : NML_DIR_DF ) ) ) continue ;
+		for( lv = heavy ? NML_H : NML_L ; lv <= ( heavy ? NML_H : NML_M ) ; lv ++ ){
+			if( r->tgt == NML_TGT( NML_AIR, pk, lv ) ) return 1 ;
+		}
 	}
 	return 0 ;
 }
@@ -1084,8 +1104,8 @@ static int pl_counter_tag_ready_ck( const PLAYER_WORK *pl_w )
 #ifdef TARGET_DC
 	if( Sys->partner_ng || Sys->one_char ) return 0 ;
 #endif
-	if( pl_w->routine_1 != PL_DAMAGE || pl_w->vital_new <= 0 || pl_w->ko_flag ) return 0 ;
-	if( pl_shot_hold_pending_ck( pl_w ) ) return 0 ;	/* a holding shot hit it and takes it next (Hyper Grav) */
+	if( pl_w->vital_new <= 0 || pl_w->ko_flag ) return 0 ;
+	if( pl_w->routine_1 != PL_DAMAGE && !shl2c_03_held_ck( pl_w ) ) return 0 ;	/* hit, or held by Hyper Grav's magnets */
 	if( pl_w->target_w == NULL || pl_w->target_w->fly_screen_flag || pl_w->target_w->hyper_stop_flag ) return 0 ;
 	if( pl_counter_tag_pending_ck( pl_w->pl_no ) ) return 0 ;
 	if( pl_counter_tag_wait_ck( pl_w->pl_no ) ) return 0 ;

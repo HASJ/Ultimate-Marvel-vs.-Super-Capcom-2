@@ -1456,7 +1456,11 @@ int replay_run_takeover_test_cli(const char* path) {
     double seek_ms_fwd = 0.0, seek_ms_back = 0.0, seek_ms_sub = 0.0;
     uint64_t h_orig_480, h_take_p1_run1, h_take_p1_run2, h_recorded_480;
     uint32_t i, f;
+    SAVESTATE* run1[21];
+    SAVESTATE* cmp = NULL;
+    int diffed = 0;
 
+    memset(run1, 0, sizeof run1);
     if (!replay_session_open(path)) {
         host_log("TAKEOVER_TEST FAIL: failed to open %s", path ? path : "(null)");
         return 1;
@@ -1502,6 +1506,8 @@ int replay_run_takeover_test_cli(const char* path) {
     }
     for (i = 0; i < 21u; i++) {
         replay_session_step_frame(net_pack_input(JVS_RIGHT | JVS_B3 | HOST_DASH), 0);
+        run1[i] = savestate_alloc();      /* each frame kept, so a rerun that differs shows where */
+        if (run1[i] != NULL) savestate_save(run1[i]);
     }
     h_take_p1_run1 = savestate_hash();
     if (h_take_p1_run1 == h_orig_480) {
@@ -1516,11 +1522,22 @@ int replay_run_takeover_test_cli(const char* path) {
         replay_session_close();
         return 1;
     }
+    cmp = savestate_alloc();
     for (i = 0; i < 21u; i++) {
         replay_session_step_frame(net_pack_input(JVS_RIGHT | JVS_B3 | HOST_DASH), 0);
+        if (!diffed && cmp != NULL && run1[i] != NULL && savestate_save(cmp) &&
+            savestate_fast_checksum(cmp) != savestate_fast_checksum(run1[i])) {
+            char tag[32];
+            snprintf(tag, sizeof tag, "takeover+%u", i + 1u);
+            host_log("TAKEOVER_TEST rerun first differs %u frames after the checkpoint", i + 1u);
+            savestate_diff_log(run1[i], cmp, tag, 60);
+            diffed = 1;
+        }
     }
     h_take_p1_run2 = savestate_hash();
     replay_session_close();
+    savestate_free(cmp);
+    for (i = 0; i < 21u; i++) savestate_free(run1[i]);
 
     if (h_take_p1_run1 != h_take_p1_run2) {
         host_log("TAKEOVER_TEST FAIL: reset_takeover determinism mismatch (%016llX != %016llX)",

@@ -12,18 +12,23 @@ static Uint8 jump_atck_ck( PLAYER_WORK *pl_w );
 static Uint8 jump_guard_ck( PLAYER_WORK *pl_w );
 static void nml_atck_set( PLAYER_WORK *pl_w );
 static Uint8 nml_stance_pred( const PLAYER_WORK *pl_w );
-static Uint8 nml_dir_cls( const PLAYER_WORK *pl_w );
+static Uint8 nml_dir_cls( const PLAYER_WORK *pl_w, Uint16 bit );
 static Uint8 nml_id( Uint8 stance, Uint8 pk, Sint8 lv, Uint8 dircls );
 static Uint8 nml_used_ck( const PLAYER_WORK *pl_w, Uint8 id );
 static void nml_used_set( PLAYER_WORK *pl_w, Uint8 id );
 static Sint8 rbeat_level( const PLAYER_WORK *pl_w, Uint16 bit );
 static void rbeat_mark( PLAYER_WORK *pl_w, Uint8 st, Sint8 no, Uint8 dc, Uint8 pct, Uint8 beat );
 static Uint8 rbeat_air_ck( const PLAYER_WORK *pl_w );
+/* On trial (bead mvc2-naomi-dc-ntd): in a reverse-beat string, a press that gives a normal already used is dropped
+   and the next button pressed with it is tried (HK, then HP, LK, LP). A press made during a hit's freeze is held in
+   pl_stop_now until the next normal starts, so without the drop a used one is refused on every frame and blocks the
+   cancel the player wanted. 0 turns it off: the first used press refuses the cancel, as before. */
+#define RBEAT_DROP_USED		1
 #ifdef HOST_PORT
 extern void host_log( const char *fmt, ... ) ;
 extern unsigned host_frame( void ) ;
 extern int host_env_on( const char *name ) ;
-static void rbeat_refuse_log( const PLAYER_WORK *pl_w, const char *why );
+static void rbeat_refuse_log( const PLAYER_WORK *pl_w, const char *why, Uint16 keys );
 #endif
 static Uint8 pl_air_guard_req_ck( PLAYER_WORK *pl_w );
 static Uint8 em_atck_out_ck( Uint8 pl_no );
@@ -201,7 +206,7 @@ Uint8 pl_nml_atck_ck( PLAYER_WORK *pl_w )
 		/* a command normal in a reverse-beat string ignores its no-cancel frames (rb_cmd); it still needs a hit or a block */
 		if( ( pl_w->cg_atck_flag & CG_ATCK_NG && !( rb_pct && pl_w->rb_cmd ) ) || !pl_w->hit_flag ){
 #ifdef HOST_PORT
-			if( rb_pct ) rbeat_refuse_log( pl_w, ( pl_w->cg_atck_flag & CG_ATCK_NG && !pl_w->rb_cmd ) ? "no_cancel" : "no_hit" ) ;
+			if( rb_pct ) rbeat_refuse_log( pl_w, ( pl_w->cg_atck_flag & CG_ATCK_NG && !pl_w->rb_cmd ) ? "no_cancel" : "no_hit", sw ) ;
 #endif
 			return 0 ;
 		}
@@ -211,15 +216,19 @@ Uint8 pl_nml_atck_ck( PLAYER_WORK *pl_w )
 		if( sw & KEY_HP ) bit = KEY_HP ;
 		if( sw & KEY_HK ) bit = KEY_HK ;
 		if( rule_src ){	/* a normal-cancel rule (pl_com.c): the source's whitelist replaces its chain_tbl */
-			no = pl_nml_rule_level( pl_w, nml_stance_pred( pl_w ), ( bit & KEY_PUNCH ) ? 0 : 1, ( bit & KEY_LIGHT ) ? 0 : 1, nml_dir_cls( pl_w ) ) ;
+			no = pl_nml_rule_level( pl_w, nml_stance_pred( pl_w ), ( bit & KEY_PUNCH ) ? 0 : 1, ( bit & KEY_LIGHT ) ? 0 : 1, nml_dir_cls( pl_w, bit ) ) ;
 			if( no < 0 ) return 0 ;
-			if( nml_used_ck( pl_w, nml_id( nml_stance_pred( pl_w ), ( bit & KEY_PUNCH ) ? 0 : 1, no, nml_dir_cls( pl_w ) ) ) ) return 0 ;
+			if( nml_used_ck( pl_w, nml_id( nml_stance_pred( pl_w ), ( bit & KEY_PUNCH ) ? 0 : 1, no, nml_dir_cls( pl_w, bit ) ) ) ) return 0 ;
 		} else if( rb_pct ){	/* reverse beat: any normal not yet in the string */
-			if( ( no = rbeat_level( pl_w, bit ) ) < 0 ){
+			while( ( no = rbeat_level( pl_w, bit ) ) < 0 ){
 #ifdef HOST_PORT
-				rbeat_refuse_log( pl_w, "used" ) ;
+				rbeat_refuse_log( pl_w, "used", bit ) ;
 #endif
-				return 0 ;
+				if( !RBEAT_DROP_USED ) return 0 ;
+				/* the press is dropped, and the next button pressed is tried */
+				pl_w->pl_stop_now &= ~bit ;
+				if( !( sw &= ~bit ) ) return 0 ;
+				bit = ( sw & KEY_HK ) ? KEY_HK : ( sw & KEY_HP ) ? KEY_HP : ( sw & KEY_LK ) ? KEY_LK : KEY_LP ;
 			}
 			rb_beat = ( Uint8 )( no < rb_from && !( pl_w->hit_flag & HR_GUARD ) ) ;
 			if( rb_air ){	/* the hop becomes a jump, and the normal a jump attack (atck_type_set) */
@@ -235,9 +244,9 @@ Uint8 pl_nml_atck_ck( PLAYER_WORK *pl_w )
 			if( no == -1 ) return 0 ;
 		}
 		/* nml_from_rules (pl_com.c): a target with from-rows takes a cancel only from a listed source */
-		if( !pl_nml_from_ck( pl_w, nml_stance_pred( pl_w ), ( bit & KEY_PUNCH ) ? 0 : 1, ( Uint8 )no, nml_dir_cls( pl_w ) ) ){
+		if( !pl_nml_from_ck( pl_w, nml_stance_pred( pl_w ), ( bit & KEY_PUNCH ) ? 0 : 1, ( Uint8 )no, nml_dir_cls( pl_w, bit ) ) ){
 #ifdef HOST_PORT
-			rbeat_refuse_log( pl_w, "from" ) ;
+			rbeat_refuse_log( pl_w, "from", bit ) ;
 #endif
 			return 0 ;
 		}
@@ -265,7 +274,7 @@ Uint8 pl_nml_atck_ck( PLAYER_WORK *pl_w )
 	}
 	atck_type_set( pl_w ) ;
 	st = pl_w->pl_stance ;	/* where the normal starts: an air normal may land in its atck_set (Zangief's j.8MP) */
-	dc = nml_dir_cls( pl_w ) ;
+	dc = nml_dir_cls( pl_w, bit ) ;
 	id = nml_id( st, pl_w->atck_pk, no, dc ) ;
 	if( pl_w->pl_stance != STANCE_AIR || pl_w->pl_stance == STANCE_AIR && pl_w->sjump_flag ) pl_dir_set( pl_w ) ;
 	pl_w->nml_chained = pl_w->act_st == N_NML_ATCK ; nml_atck_set( pl_w ) ;	/* nml_chained: the act before this normal is a normal, so it is a chain (or a rule's cancel) */
@@ -303,7 +312,7 @@ Uint8 pl_nml_atck_ck( PLAYER_WORK *pl_w )
    medium from a repeated light. If that one is used, the other of the two. */
 static Sint8 rbeat_level( const PLAYER_WORK *pl_w, Uint16 bit )
 {
-	Uint8 st = nml_stance_pred( pl_w ), pk = ( bit & KEY_PUNCH ) ? 0 : 1, dc = nml_dir_cls( pl_w ), s, d ;
+	Uint8 st = nml_stance_pred( pl_w ), pk = ( bit & KEY_PUNCH ) ? 0 : 1, dc = nml_dir_cls( pl_w, bit ), s, d ;
 	Sint8 lv = 2 ;
 
 	if( bit & KEY_LIGHT ){
@@ -324,13 +333,14 @@ static Sint8 rbeat_level( const PLAYER_WORK *pl_w, Uint16 bit )
 #ifdef HOST_PORT
 /* MVC2_RBEAT_TRACE=1: a press a reverse-beat string refused, and why: no_cancel (the move's frame forbids a
    cancel, CG_ATCK_NG), no_hit (it has not hit or been blocked yet) or used (that normal is in the string); and on
-   any cancel path, from (the target has from-rows in nml_from_rules, pl_com.c, and none lists this source) */
-static void rbeat_refuse_log( const PLAYER_WORK *pl_w, const char *why )
+   any cancel path, from (the target has from-rows in nml_from_rules, pl_com.c, and none lists this source); keys: the
+   buttons (KEY_ bits) of the press refused, all of them for no_cancel and no_hit, the one tried for used and from */
+static void rbeat_refuse_log( const PLAYER_WORK *pl_w, const char *why, Uint16 keys )
 {
 	static int on = -1 ;
 
 	if( on < 0 ) on = host_env_on( "MVC2_RBEAT_TRACE" ) ;
-	if( on ) host_log( "RBEAT f=%u p%u refuse char=%02x atck=%02x why=%s", host_frame(), pl_w->pl_no, pl_w->pl_type, pl_w->atck_no & ATCK_NO_MASK, why ) ;
+	if( on ) host_log( "RBEAT f=%u p%u refuse char=%02x atck=%02x why=%s keys=%03x held=%03x", host_frame(), pl_w->pl_no, pl_w->pl_type, pl_w->atck_no & ATCK_NO_MASK, why, keys & KEY_ATCK, pl_w->pl_stop_now & KEY_ATCK ) ;
 }
 #endif
 
@@ -396,13 +406,16 @@ static Uint8 nml_stance_pred( const PLAYER_WORK *pl_w )
 }
 
 /* The stick (as atck_lever will hold it): 0 neither forward nor back, 1 forward, 2 back; in the air 3 up and 4 down,
-   read before forward and back (j.3HK is 4) */
-static Uint8 nml_dir_cls( const PLAYER_WORK *pl_w )
+   read before forward and back (j.3HK is 4), except where the character's button bit tests forward first: there
+   up-forward and down-forward are 1 (pl_rbeat_fwd_first, pl_com.c: Zangief's j.3HP gives his j.6HP) */
+static Uint8 nml_dir_cls( const PLAYER_WORK *pl_w, Uint16 bit )
 {
 	Uint16 lv = pl_w->pl_sw_new & KEY_LEVER ;
+	Uint8 pk = ( bit & KEY_PUNCH ) ? 0 : 1, heavy = ( bit & KEY_LIGHT ) ? 0 : 1 ;
 
 	/* in the air, up and down first: most air command normals test KEY_DOWN or KEY_UP alone, so a diagonal gives them */
 	if( pl_w->pl_stance == STANCE_AIR || rbeat_air_ck( pl_w ) ){
+		if( lv & KEY_FORWARD && lv & ( KEY_UP | KEY_DOWN ) && pl_rbeat_fwd_first( pl_w, pk, heavy, ( lv & KEY_UP ) != 0 ) ) return 1 ;
 		if( lv & KEY_UP ) return 3 ;
 		if( lv & KEY_DOWN ) return 4 ;
 	}
@@ -941,23 +954,6 @@ int pl_sp_catch_ck( PLAYER_WORK *pl_w )
 	ew = &pl_work[pl_w->work_no] ;
 	if( ew->routine_1 == 2 || ew->routine_1 == 1 ) return 0 ;
 	return 1 ;
-}
-
-/****************************************************************/
-/*			Whether pl_w's hit came from a shot that holds its	*/
-/*			target (ATR_SHOT_HOLD: Hyper Grav's magnets) and		*/
-/*			that shot can still take it. The shot runs after		*/
-/*			the players and the team changes, so it takes the		*/
-/*			player one frame after its hit: until then the		*/
-/*			player is in its hit state, though already caught		*/
-/****************************************************************/
-int pl_shot_hold_pending_ck( const PLAYER_WORK *pl_w )
-{
-	PLAYER_WORK *w = pl_w->dm_hit_w ;
-
-	if( w == NULL || w->chain_no != CHAIN_SHL || !( ( Uint16 )w->atck_attr & ATR_SHOT_HOLD ) ) return 0 ;
-	if( w->em_w != pl_w ) return 0 ;
-	return pl_sp_catch_ck( w ) ;
 }
 
 /****************************************************************/

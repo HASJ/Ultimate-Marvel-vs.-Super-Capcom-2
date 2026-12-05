@@ -1048,3 +1048,53 @@ int savestate_run_self_test(void) {
     savestate_reset_pools();
     return 0;
 }
+
+/* a diagnostic: the parts and the bytes two snapshots differ in, logged (main RAM by SH-4 address, the program's
+   .data and .bss by offset and host address), at most `most` lines */
+static int diff_pages(const char* tag, const char* region, COW_PAGE* const* a, COW_PAGE* const* b, size_t pages,
+                      size_t bytes, uintptr_t base, int left) {
+    size_t i, j;
+    for (i = 0; i < pages && left > 0; i++) {
+        size_t n = bytes != 0 ? page_chunk_len(bytes, i) : SS_PAGE_SIZE;
+        if (a[i] == b[i] || a[i] == NULL || b[i] == NULL || memcmp(a[i]->data, b[i]->data, n) == 0) {
+            continue;
+        }
+        for (j = 0; j < n && left > 0; j += 4) {
+            uint32_t va = 0, vb = 0;
+            size_t w = n - j < 4 ? n - j : 4;
+            memcpy(&va, a[i]->data + j, w);
+            memcpy(&vb, b[i]->data + j, w);
+            if (va != vb) {
+                host_log("STATE_DIFF[%s] %s +0x%06lX at 0x%08lX: %08lX != %08lX", tag, region,
+                         (unsigned long)(i * SS_PAGE_SIZE + j), (unsigned long)(base + i * SS_PAGE_SIZE + j),
+                         (unsigned long)va, (unsigned long)vb);
+                left--;
+            }
+        }
+    }
+    return left;
+}
+
+void savestate_diff_log(const SAVESTATE* a, const SAVESTATE* b, const char* tag, int most) {
+    const HOST_PROGRAM* prog = board_program();
+    uint64_t va[SAVESTATE_PARTS], vb[SAVESTATE_PARTS];
+    int i;
+    if (a == NULL || b == NULL || prog == NULL) {
+        return;
+    }
+    savestate_checksum_parts(a, va);
+    savestate_checksum_parts(b, vb);
+    for (i = 0; i < SAVESTATE_PARTS; i++) {
+        if (va[i] != vb[i]) {
+            host_log("STATE_DIFF[%s] part %d differs", tag, i);
+        }
+    }
+    most = diff_pages(tag, "ram", a->ram, b->ram, RAM_PAGES, 0, (uintptr_t)NAOMI_RAM_BASE, most);
+    if (a->data_pages == b->data_pages) {
+        most = diff_pages(tag, "data", a->data, b->data, a->data_pages, a->data_bytes, (uintptr_t)prog->span.data,
+                          most);
+    }
+    if (a->bss_pages == b->bss_pages) {
+        most = diff_pages(tag, "bss", a->bss, b->bss, a->bss_pages, a->bss_bytes, (uintptr_t)prog->span.bss, most);
+    }
+}

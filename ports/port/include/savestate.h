@@ -47,6 +47,8 @@ uint64_t savestate_fast_checksum(const SAVESTATE* s);
 #define SAVESTATE_PARTS 27
 void savestate_checksum_parts(const SAVESTATE* s, uint64_t vec[SAVESTATE_PARTS]);
 void savestate_hash_detail(SAVESTATE_HASHES* out);
+/* a diagnostic: logs the parts and the words two snapshots differ in (STATE_DIFF lines), at most most words */
+void savestate_diff_log(const SAVESTATE* a, const SAVESTATE* b, const char* tag, int most);
 void savestate_reset_pools(void);
 size_t savestate_pool_bytes(void);
 

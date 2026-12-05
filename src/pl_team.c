@@ -566,6 +566,20 @@ static void team_change_ck( void )
 		if( !vs_sys_work.team_w[i][1]->be_flag && !vs_sys_work.team_w[i][2]->be_flag ){
 			double_assist_pending[i] = 0 ;
 		}
+#ifdef HOST_PORT
+		{	/* MVC2_GRAV_TRACE=1: the side's three fighters each frame from a counter tag until its wait is over */
+			static int on = -1 ;
+			PLAYER_WORK *t0 = vs_sys_work.team_w[i][0], *t1 = vs_sys_work.team_w[i][1], *t2 = vs_sys_work.team_w[i][2] ;
+
+			if( on < 0 ) on = host_env_on( "MVC2_GRAV_TRACE" ) ;
+			if( on && counter_tag_wait[i] > 0 ){
+				host_log( "TEAM f=%u p%d slot0 wn=%u be=%u r1=%u act=%u ct=%u disp=%u | slot1 wn=%u be=%u r1=%u act=%u ct=%u out=%u | slot2 wn=%u be=%u r1=%u act=%u ct=%u out=%u",
+					host_frame(), i, t0->work_no, t0->be_flag, t0->routine_1, t0->act_st, t0->catch_type, t0->disp_flag,
+					t1->work_no, t1->be_flag, t1->routine_1, t1->act_st, t1->catch_type, counter_tag_out_pending[t1->work_no],
+					t2->work_no, t2->be_flag, t2->routine_1, t2->act_st, t2->catch_type, counter_tag_out_pending[t2->work_no] ) ;
+			}
+		}
+#endif
 	}
 	for( i = 0 ; i < 6 ; i ++ ){
 		if( assist_saved_personal[i] >= 0 && ( !pl_work[i].be_flag || !pl_work[i].team_no || pl_work[i].team_type != 8 ) ){
@@ -733,9 +747,11 @@ static void change_counter_tag( PLAYER_WORK *pl_w, Uint8 idx, Uint8 pos_kind )
 	Sint8 partner_cnt ;
 	Uint8 from_left ;
 
-	/* a held fighter (PL_CAUGHT) cannot leave, and neither can one a holding shot hit and takes next: the request is dropped, unpaid */
-	if( pl_w->team_no || pl_w->vital_new <= 0 || pl_w->ko_flag || pl_w->routine_1 != PL_DAMAGE ) return ;
-	if( pl_shot_hold_pending_ck( pl_w ) ) return ;
+	/* a fighter held by Hyper Grav's magnets may leave: it stays held and dragged (the magnets keep it, catch_w) until
+	   the release, then leaves as any outgoing point does (team_end_ck, once back to PL_NORM). Any other hold
+	   (PL_CAUGHT) cannot: the request is dropped, unpaid */
+	if( pl_w->team_no || pl_w->vital_new <= 0 || pl_w->ko_flag ) return ;
+	if( pl_w->routine_1 != PL_DAMAGE && !shl2c_03_held_ck( pl_w ) ) return ;
 	if( nw->be_flag || nw->vital_new <= 0 || !pl_counter_tag_ok_ck( nw ) || pl_counter_tag_wait_ck( pl_no ) ) return ;
 	if( !pl_gauge_pay( pl_w, pl_counter_tag_cost() ) ) return ;
 #ifdef HOST_PORT

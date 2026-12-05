@@ -145,6 +145,23 @@ static void shl2c_03_main( PLAYER_WORK *ew )
 static Sint8 shl2c_03_ck( PLAYER_WORK *ew, PLAYER_WORK *pl_w );
 
 /*==============================================================*/
+/*			pl_sp_catch_ck, except that the point the magnet	*/
+/*			hit (work3) is still taken when its side has		*/
+/*			counter-tagged it out since the hit (team_no set)	*/
+/*==============================================================*/
+static int shl2c_03_catch_ck( PLAYER_WORK *ew )
+{
+	PLAYER_WORK *em = ew->em_w ;
+
+	if( !em->team_no || em != &pl_work[ew->work3] ) return pl_sp_catch_ck( ew ) ;
+	if( !( ew->hit_flag & HR_HIT ) || em->chain_no || ( ew->hit_flag & ( HR_GUARD | HR_ARMOR ) ) ) return 0 ;
+	if( ew != em->dm_hit_w || em->pl_stance == STANCE_DOWN || !em->vital_new || ABYSS_CK( em ) ) return 0 ;
+	if( em->routine_1 != PL_DAMAGE ) return 0 ;
+	if( pl_work[ew->work_no].routine_1 == 2 || pl_work[ew->work_no].routine_1 == 1 ) return 0 ;
+	return 1 ;
+}
+
+/*==============================================================*/
 /*			Flies out; at the end of its animation it turns		*/
 /*			toward the opponent									*/
 /*==============================================================*/
@@ -161,32 +178,37 @@ static void shl2c_03_start( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 		v.y = pl_w->target_w->pos.y ;
 		ew->dir = caldir_pos_256( &pl_w->pos, &v ) >> 3 ;
 		ew->work1 = ew->atck_level ? 900 : 400 ;
+		ew->work3 = pl_w->target_w->work_no ;
 		pl_char_set( ew, 21, 3 ) ;
 	}
 }
 
 /*==============================================================*/
 /*			Flies on; if it hits the opponent Magneto's side	*/
-/*			is after, it holds him								*/
+/*			was after on the frame of the hit (work3), it		*/
+/*			holds him, even if his side has counter-tagged him	*/
+/*			out since: the shot runs after the team changes,	*/
+/*			which have then given Magneto a new target			*/
 /*==============================================================*/
 static void shl2c_03_fly( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 {
+	PLAYER_WORK *em ;
 	Sint8 d ;
 
 	if( ew->hit_flag ){
-		if( !pl_sp_catch_ck( ew ) ) goto end ;
-		if( ew->em_w == pl_w->target_w ){
-			if( pl_w->target_w->vital_new ){
+		if( !shl2c_03_catch_ck( ew ) ) goto end ;
+		em = ew->em_w ;
+		if( em == &pl_work[ew->work3] ){
+			if( em->vital_new ){
 				PL2C_LW( pl_w )->hold_flag = -1 ;
-				pl_w->target_w->catch_no = pl_w->catch_no = 193 ;
-				pl_ef_catch_set( ew, pl_w->target_w ) ;
-				pl_w->target_w->catch_type = 6 ;
-				pl_w->target_w->pl_stance = STANCE_AIR ;
+				em->catch_no = pl_w->catch_no = 193 ;
+				pl_ef_catch_set( ew, em ) ;
+				em->catch_type = 6 ;
+				em->pl_stance = STANCE_AIR ;
 				ew->work1 = 800 ;
-				ew->timer0 = 64 ;
+				ew->timer0 = 64 ;	/* the hold's full length: mashing does not shorten it */
 				ew->timer1 = 0 ;
 				ew->routine_1 ++ ;
-				hold_renda_set( pl_w->target_w, 16 ) ;
 				return ;
 			}
 			goto end ;
@@ -214,11 +236,14 @@ end :
 	}
 	dir_spd_move( ew, ew->work1 ) ;
 	pl_char_move( ew ) ;
+	ew->work3 = pl_w->target_w->work_no ;	/* the one a hit this frame may take */
 }
 
 /*==============================================================*/
-/*			Holds the opponent, and drags him toward Magneto	*/
-/*			until he breaks free								*/
+/*			Holds the opponent, and drags him toward Magneto,	*/
+/*			for the hold's full length (no mashing out). His	*/
+/*			side may counter-tag meanwhile: the partner comes	*/
+/*			in, and he stays held until the release				*/
 /*==============================================================*/
 static void shl2c_03_hold( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 {
@@ -237,10 +262,7 @@ static void shl2c_03_hold( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 		shl2c_03_end( ew, pl_w ) ;
 		return ;
 	}
-	if( -- ew->timer0 >= 0 && em_w->renda_timer ){
-		if( hold_renda_ck( em_w ) ) em_w->renda_timer = 0 ;
-	}
-	else ew->routine_1 ++ ;
+	if( -- ew->timer0 < 0 || vs_sys_work.vs_st >= VS_END_WAIT ) ew->routine_1 ++ ;
 	if( -- ew->timer1 < 0 ){
 		ew->timer1 = 4 ;
 		tm_w = vs_sys_work.team_w[pl_w->pl_no][0] ;
@@ -288,6 +310,20 @@ static void shl2c_03_end( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	PL2C_LW( pl_w )->magnet_flag &= ~( 1 << ew->type ) ;
 	ew->routine_0 = 2 ;
 	pl_char_set( ew, 21, 4 ) ;
+}
+
+/****************************************************************/
+/*			Whether em_w is held by a Hyper Grav magnet, from	*/
+/*			its catch until the release (the hold and the		*/
+/*			drag): its side may counter-tag then				*/
+/****************************************************************/
+int shl2c_03_held_ck( const PLAYER_WORK *em_w )
+{
+	PLAYER_WORK *ew = em_w->catch_pair.w ;
+
+	if( em_w->routine_1 != PL_CAUGHT || em_w->catch_type != 6 || ew == NULL ) return 0 ;
+	if( ew->jmp_addr != shl2c_03_main || ew->routine_0 != 1 || ew->routine_1 < 2 ) return 0 ;
+	return ew->catch_w == em_w ;
 }
 
 /*==============================================================*/

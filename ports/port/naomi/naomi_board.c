@@ -574,7 +574,9 @@ typedef struct {
     unsigned frames;
     unsigned frame_polls;
     unsigned polls_frame;
-    unsigned tmr_base;
+    uint64_t frames_us;     /* the timers follow it: a load that left it would move the time played */
+    uint32_t this_frame_us;
+    uint64_t tmr_base;
     int32_t rom_us;
     int imask;
     uint32_t host_fills;
@@ -623,6 +625,8 @@ void naomi_board_state_save(void* out) {
     s.frames = frames;
     s.frame_polls = frame_polls;
     s.polls_frame = polls_frame;
+    s.frames_us = frames_us;
+    s.this_frame_us = this_frame_us;
     s.tmr_base = tmr_base;
     s.rom_us = rom_us;
     s.imask = imask;
@@ -638,6 +642,8 @@ void naomi_board_state_load(const void* in) {
     frames = s.frames;
     frame_polls = s.frame_polls;
     polls_frame = s.polls_frame;
+    frames_us = s.frames_us;
+    this_frame_us = s.this_frame_us;
     tmr_base = s.tmr_base;
     rom_us = s.rom_us;
     imask = s.imask;
@@ -646,7 +652,7 @@ void naomi_board_state_load(const void* in) {
 
 uint64_t naomi_board_state_hash(void) {
     uint64_t h = 14695981039346656037ULL;
-    uint32_t vals[8];
+    uint32_t vals[11];
     int i;
     vals[0] = (uint32_t)render_done;
     vals[1] = (uint32_t)frames;
@@ -656,7 +662,10 @@ uint64_t naomi_board_state_hash(void) {
     vals[5] = (uint32_t)rom_us;
     vals[6] = (uint32_t)imask;
     vals[7] = host_fills;
-    for (i = 0; i < 8; i++) {
+    vals[8] = (uint32_t)frames_us;
+    vals[9] = (uint32_t)(frames_us >> 32);
+    vals[10] = this_frame_us;
+    for (i = 0; i < 11; i++) {
         h ^= vals[i];
         h *= 1099511628211ULL;
     }

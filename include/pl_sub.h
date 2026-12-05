@@ -71,7 +71,7 @@ extern void catch_damage( PLAYER_WORK *pl_w );
 extern PLAYER_WORK *pl_catch_ck( PLAYER_WORK *pl_w );	/* the opponent, if a throw can start */
 extern void catch_gauge_add( PLAYER_WORK *pl_w );
 extern int pl_sp_catch_ck( PLAYER_WORK *pl_w );
-extern int pl_shot_hold_pending_ck( const PLAYER_WORK *pl_w );
+extern int shl2c_03_held_ck( const PLAYER_WORK *em_w );	/* held by a Hyper Grav magnet (shl2c_03.c) */
 extern void pl_snap_flash( PLAYER_WORK *pl_w, VEC3 *ofs );
 /* pl_sub.c defines it with no a Sint8 (as pl_hyper_flash); its callers were built against a
    prototype with no an int */
@@ -136,6 +136,7 @@ extern Uint8 pl_nml_from_ck( const PLAYER_WORK *pl_w, Uint8 stance, Uint8 pk, Ui
 extern Uint8 pl_rbeat_cmd_ck( const PLAYER_WORK *pl_w, Uint8 stance, Uint8 pk, Uint8 lv, Uint8 dircls );
 extern Uint8 pl_rbeat_cmd_key( const PLAYER_WORK *pl_w, Uint8 stance, Uint8 pk, Uint8 lv, Uint8 dircls );
 extern Uint8 pl_rbeat_cmd_atck_key( const PLAYER_WORK *pl_w, Uint8 pk, Uint8 lv, Uint8 atck );
+extern Uint8 pl_rbeat_fwd_first( const PLAYER_WORK *pl_w, Uint8 pk, Uint8 heavy, Uint8 up );
 extern Uint8 pl_dash_sw_ck( PLAYER_WORK *pl_w );
 extern void dir_spd_move( PLAYER_WORK *pl_w, Sint16 no );
 extern int ground_ck( PLAYER_WORK *pl_w );
