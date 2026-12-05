@@ -430,12 +430,24 @@ bool past_last(float q, float order, int2 p) {
     return q > lq || (q == lq && order > lo);
 }
 
+/* SHADE: ps_main for mode 0 and one texture path only, tex_filter SHADE - 2 (1: untextured), as smaller shaders run
+   faster than the one with every path */
+#ifdef SHADE
+#define MODE 0
+#define TEX_FILTER (SHADE - 2)
+#define TF_BRANCH
+#else
+#define MODE mode
+#define TEX_FILTER tex_filter
+#define TF_BRANCH [branch]
+#endif
+
 float4 ps_main(VOut i) : SV_Target0 {
     int2 p = int2(i.pos.xy);
-    if (mode == 6) {
+    if (MODE == 6) {
         return float4(mip_bias, 0, 0, 0);
     }
-    if (mode == 7) {
+    if (MODE == 7) {
         return under.Load(int3(p, 0));
     }
     float2 at = float2(i.pos.x * inv_scale + f_view_x0, i.pos.y * inv_scale);   /* the pixel's centre in the game's pixels */
@@ -454,7 +466,7 @@ float4 ps_main(VOut i) : SV_Target0 {
         i.offs += offs_x * d.x + offs_y * d.y;
         at = c, z = i.q;
     }
-    if (mode == 4) {
+    if (MODE == 4) {
         if (z != prev_q.Load(int3(p, 0)) || i.order != prev_o.Load(int3(p, 0))) {
             discard;
         }
@@ -464,7 +476,7 @@ float4 ps_main(VOut i) : SV_Target0 {
     if (!(z > 0.0)) {
         discard;
     }
-    if (mode == 1) {
+    if (MODE == 1) {
         if (!past_last(z, i.order, p)) {
             discard;
         }
@@ -473,7 +485,7 @@ float4 ps_main(VOut i) : SV_Target0 {
         }
         return float4(z, 0, 0, 0);
     }
-    if (mode == 2) {
+    if (MODE == 2) {
         if (!past_last(z, i.order, p) || z != min_q.Load(int3(p, 0))) {
             discard;
         }
@@ -482,13 +494,13 @@ float4 ps_main(VOut i) : SV_Target0 {
         }
         return float4(i.order, 0, 0, 0);
     }
-    if (mode == 5) {
+    if (MODE == 5) {
         [branch] if (!INSIDE(at, i)) {
             discard;
         }
         return float4(1, 0, 0, 0);
     }
-    if (mode == 3 && (z != min_q.Load(int3(p, 0)) || i.order != min_o.Load(int3(p, 0)))) {
+    if (MODE == 3 && (z != min_q.Load(int3(p, 0)) || i.order != min_o.Load(int3(p, 0)))) {
         discard;
     }
     [branch] if (!INSIDE(at, i)) {
@@ -502,7 +514,7 @@ float4 ps_main(VOut i) : SV_Target0 {
         base.x = 255;
     }
     int4 c = base;
-    if (flags & F_TEX) {
+    if (TEX_FILTER >= 0 && (flags & F_TEX)) {
         int k = 0;
         /* cf.w: a flat triangle, a sprite (4: the front, as the game has it) */
         bool sprite = i.cf.w != 0 && i.cf.w != 4;
@@ -530,17 +542,17 @@ float4 ps_main(VOut i) : SV_Target0 {
         float2 uv_f = float2(u, v);
         float2 dux = (uvz_x - uv * z_x) * rz * uv_s;
         float2 duy = (uvz_y - uv * z_y) * rz * uv_s;
-        [branch] if (tex_filter == 4) {
+        TF_BRANCH if (TEX_FILTER == 4) {
             float bias_s = exp2(mip_bias);
             float4 s4 = tex.SampleGrad(s0, uv_f, dux * bias_s, duy * bias_s);
             t = int4(s4.a * 255.0 + 0.5, s4.r * 255.0 + 0.5, s4.g * 255.0 + 0.5, s4.b * 255.0 + 0.5);
-        } else if (tex_filter == 5) {
+        } else if (TEX_FILTER == 5) {
             t = sample_aniso_pal(u, v, dux, duy);
-        } else if (tex_filter == 1) {
+        } else if (TEX_FILTER == 1) {
             t = sample_smooth_bi(k, u, v, sprite && i.cf.w != 5, uvb_s);
-        } else if (tex_filter == 2) {
+        } else if (TEX_FILTER == 2) {
             t = sample_cubic(k, u, v, sprite && i.cf.w != 5, uvb_s);
-        } else if (tex_filter == 3) {
+        } else if (TEX_FILTER == 3) {
             t = sample_smooth_bi(0, u, v, sprite && i.cf.w != 5, uvb_s);
         } else if (texel_space) {
             /* each pixel the mean of the texels under it, where the game puts them */
@@ -606,7 +618,7 @@ float4 ps_main(VOut i) : SV_Target0 {
     if ((flags & F_PUNCH) && c.x < 128) {
         discard;
     }
-    if (mode == 3) {
+    if (MODE == 3) {
         /* rd_soft.c's blend */
         float4 u = under.Load(int3(p, 0));
         int4 d = int4(u.a * 255.0 + 0.5, u.r * 255.0 + 0.5, u.g * 255.0 + 0.5, u.b * 255.0 + 0.5);

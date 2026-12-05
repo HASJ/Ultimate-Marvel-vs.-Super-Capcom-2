@@ -36,6 +36,13 @@ export MSYS_NO_PATHCONV=1
 "$FXC" /nologo /T cs_5_1 /E cs_draws /D DRAWS=1 /O3 /Fo "$W\\draws.dxbc" "$P/render/rd_gpu_count.hlsl" > /dev/null
 "$DXC" -nologo -spirv -fspv-target-env=vulkan1.0 -fvk-use-dx-layout -T cs_6_0 -E cs_most -D MOST=1 -O3 -Fo "$W\\most.spv" "$P/render/rd_gpu_count.hlsl"
 "$DXC" -nologo -spirv -fspv-target-env=vulkan1.0 -fvk-use-dx-layout -T cs_6_0 -E cs_draws -D DRAWS=1 -O3 -Fo "$W\\draws.spv" "$P/render/rd_gpu_count.hlsl"
+# ps_main for mode 0 and one texture path: SHADE 1 untextured, 2 to 7 tex_filter 0 to 5
+for n in 1 2 3 4 5 6 7; do
+    "$FXC" /nologo /T ps_5_1 /E ps_main /D SHADE=$n /O3 /Fo "$W\\shade$n.dxbc" "$P/render/rd_gpu.hlsl" > /dev/null
+    "$DXC" -nologo -spirv -fspv-target-env=vulkan1.0 -fvk-use-dx-layout -T ps_6_0 -E ps_main -D SHADE=$n -O3 -Fo "$W\\shade$n.spv" "$P/render/rd_gpu.hlsl"
+    "$FXC" /nologo /T ps_5_1 /E ps_main /D SHADE=$n /D EXACT_EDGES=1 /O3 /Fo "$W\\shade${n}x.dxbc" "$P/render/rd_gpu.hlsl" > /dev/null
+    "$DXC" -nologo -spirv -fspv-target-env=vulkan1.0 -fvk-use-dx-layout -T ps_6_0 -E ps_main -D SHADE=$n -D EXACT_EDGES=1 -O3 -Fo "$W\\shade${n}x.spv" "$P/render/rd_gpu.hlsl"
+done
 
 array() {
     echo "static const unsigned char $1[] = {"
@@ -73,6 +80,16 @@ array() {
     array rd_gpu_most_spirv "$TMP/most.spv"
     echo
     array rd_gpu_draws_spirv "$TMP/draws.spv"
+    for n in 1 2 3 4 5 6 7; do
+        echo
+        array "rd_gpu_ps_shade${n}_dxbc" "$TMP/shade$n.dxbc"
+        echo
+        array "rd_gpu_ps_shade${n}_spirv" "$TMP/shade$n.spv"
+        echo
+        array "rd_gpu_ps_shade${n}_exact_dxbc" "$TMP/shade${n}x.dxbc"
+        echo
+        array "rd_gpu_ps_shade${n}_exact_spirv" "$TMP/shade${n}x.spv"
+    done
 } > "$OUT"
 echo "$OUT"
 

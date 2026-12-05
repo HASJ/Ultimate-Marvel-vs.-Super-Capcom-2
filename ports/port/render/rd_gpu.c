@@ -106,11 +106,11 @@ typedef struct {
 #define EVICT_FRAMES 600
 
 static SDL_GPUDevice* dev;
-static SDL_GPUShader *vs, *ps;
+static SDL_GPUShader *vs, *ps, *shade_ps[8];   /* shade_ps: ps for mode 0 and one texture path, [1] untextured, [2 + tex_filter] */
 static SDL_GPUSampler* point;
 static SDL_GPUSampler* aniso_samplers[3][3];
 static SDL_GPUTexture *frame_tex[2], *depth_tex, *key_q[2], *key_o[2], *pal_tex, *dummy_rgba, *dummy_r32;
-static SDL_GPUGraphicsPipeline* pipes[P_KINDS][8][8][2];
+static SDL_GPUGraphicsPipeline* pipes[P_KINDS][8][8][8];
 static SDL_GPUBuffer* vbuf;
 static SDL_GPUTransferBuffer* vtrans;
 static uint32_t vcap;
@@ -502,9 +502,9 @@ static SDL_GPUBlendFactor factor(int f, int src) {
     }
 }
 
-/* a and b: the depth compare and write (opaque) or the blend factors */
-static SDL_GPUGraphicsPipeline* pipeline(int kind, int a, int b) {
-    SDL_GPUGraphicsPipeline** slot = &pipes[kind][a & 7][b & 7][0];
+/* a and b: the depth compare and write (opaque) or the blend factors; v: shade_ps[v], or ps for 0 */
+static SDL_GPUGraphicsPipeline* pipeline_ps(int kind, int a, int b, int v) {
+    SDL_GPUGraphicsPipeline** slot = &pipes[kind][a & 7][b & 7][v & 7];
     SDL_GPUGraphicsPipelineCreateInfo ci;
     SDL_GPUVertexBufferDescription vb;
     SDL_GPUVertexAttribute at[8];
@@ -531,7 +531,7 @@ static SDL_GPUGraphicsPipeline* pipeline(int kind, int a, int b) {
         at[i].offset = offsets[i];
     }
     ci.vertex_shader = vs;
-    ci.fragment_shader = ps;
+    ci.fragment_shader = shade_ps[v & 7] != NULL ? shade_ps[v & 7] : ps;
     ci.vertex_input_state.vertex_buffer_descriptions = &vb;
     ci.vertex_input_state.num_vertex_buffers = 1;
     ci.vertex_input_state.vertex_attributes = at;
@@ -617,9 +617,13 @@ static SDL_GPUGraphicsPipeline* pipeline(int kind, int a, int b) {
     ci.target_info.has_depth_stencil_target = true;
     *slot = SDL_CreateGPUGraphicsPipeline(dev, &ci);
     if (*slot == NULL) {
-        SDL_Log("rd_gpu: pipeline %d %d %d: %s", kind, a, b, SDL_GetError());
+        SDL_Log("rd_gpu: pipeline %d %d %d %d: %s", kind, a, b, v, SDL_GetError());
     }
     return *slot;
+}
+
+static SDL_GPUGraphicsPipeline* pipeline(int kind, int a, int b) {
+    return pipeline_ps(kind, a, b, 0);
 }
 
 static SDL_GPUShader* shader(const unsigned char* code, size_t size, SDL_GPUShaderFormat format, const char* entry,
@@ -634,6 +638,25 @@ static SDL_GPUShader* shader(const unsigned char* code, size_t size, SDL_GPUShad
     ci.num_samplers = (Uint32)samplers;
     ci.num_uniform_buffers = (Uint32)uniforms;
     return SDL_CreateGPUShader(dev, &ci);
+}
+
+/* rd_gpu.hlsl's SHADE n, DXBC then SPIR-V, without and with the exact edges */
+#define SHADE_CODE(n) { { rd_gpu_ps_shade##n##_dxbc, sizeof rd_gpu_ps_shade##n##_dxbc, \
+                          rd_gpu_ps_shade##n##_exact_dxbc, sizeof rd_gpu_ps_shade##n##_exact_dxbc }, \
+                        { rd_gpu_ps_shade##n##_spirv, sizeof rd_gpu_ps_shade##n##_spirv, \
+                          rd_gpu_ps_shade##n##_exact_spirv, sizeof rd_gpu_ps_shade##n##_exact_spirv } }
+static const struct { const unsigned char* code; size_t size; const unsigned char* exact; size_t exact_size; } shade_code[7][2] = {
+    SHADE_CODE(1), SHADE_CODE(2), SHADE_CODE(3), SHADE_CODE(4), SHADE_CODE(5), SHADE_CODE(6), SHADE_CODE(7)
+};
+
+/* shade_ps[1] to [7] in format f (spirv: its index in shade_code) */
+static void shade_shaders(SDL_GPUShaderFormat f, int spirv) {
+    int j;
+    for (j = 1; j < 8; j++) {
+        const unsigned char* c = exact_edges ? shade_code[j - 1][spirv].exact : shade_code[j - 1][spirv].code;
+        size_t n = exact_edges ? shade_code[j - 1][spirv].exact_size : shade_code[j - 1][spirv].size;
+        shade_ps[j] = shader(c, n, f, "ps_main", SDL_GPU_SHADERSTAGE_FRAGMENT, BINDINGS, 2);
+    }
 }
 
 static SDL_GPUComputePipeline* compute(const unsigned char* code, size_t size, SDL_GPUShaderFormat format,
@@ -847,6 +870,7 @@ bool rd_gpu_init(SDL_GPUDevice* device) {
                          : shader(rd_gpu_ps_dxbc, sizeof rd_gpu_ps_dxbc, f, "ps_main", frag, BINDINGS, 2);
         full_vs = shader(rd_gpu_full_vs_dxbc, sizeof rd_gpu_full_vs_dxbc, f, "vs_full", vtx, 0, 0);
         resolve_ps = shader(rd_gpu_resolve_ps_dxbc, sizeof rd_gpu_resolve_ps_dxbc, f, "ps_resolve", frag, 1, 1);
+        shade_shaders(f, 0);
         if (count_on) {
             most_cp = compute(rd_gpu_most_dxbc, sizeof rd_gpu_most_dxbc, f, "cs_most", 1, 0, 1, 16, 16);
             draws_cp = compute(rd_gpu_draws_dxbc, sizeof rd_gpu_draws_dxbc, f, "cs_draws", 0, 1, 2, 64, 1);
@@ -858,6 +882,7 @@ bool rd_gpu_init(SDL_GPUDevice* device) {
                          : shader(rd_gpu_ps_spirv, sizeof rd_gpu_ps_spirv, f, "ps_main", frag, BINDINGS, 2);
         full_vs = shader(rd_gpu_full_vs_spirv, sizeof rd_gpu_full_vs_spirv, f, "vs_full", vtx, 0, 0);
         resolve_ps = shader(rd_gpu_resolve_ps_spirv, sizeof rd_gpu_resolve_ps_spirv, f, "ps_resolve", frag, 1, 1);
+        shade_shaders(f, 1);
         if (count_on) {
             most_cp = compute(rd_gpu_most_spirv, sizeof rd_gpu_most_spirv, f, "cs_most", 1, 0, 1, 16, 16);
             draws_cp = compute(rd_gpu_draws_spirv, sizeof rd_gpu_draws_spirv, f, "cs_draws", 0, 1, 2, 64, 1);
@@ -922,10 +947,10 @@ bool rd_gpu_init(SDL_GPUDevice* device) {
         return false;
     }
     rd_gpu_filter_init(dev, point, dummy_rgba);
-    /* every pipeline now, as Vulkan compiles each as it is made */
+    /* every pipeline now, as Vulkan compiles each as it is made (the lists' with shade_ps) */
     {
         int a, b;
-        pipeline(P_BACKGROUND, 0, 0);
+        pipeline_ps(P_BACKGROUND, 0, 0, 1);
         pipeline(P_KEY, 0, 0);
         pipeline(P_PEEL, 0, 0);
         pipeline(P_INVERT, 0, 0);
@@ -940,10 +965,13 @@ bool rd_gpu_init(SDL_GPUDevice* device) {
         }
         for (a = 0; a < 8; a++) {
             for (b = 0; b < 8; b++) {
-                if (b < 2) {
-                    pipeline(P_OPAQUE, a, b);
+                int v;
+                for (v = 1; v < 8; v++) {
+                    if (b < 2) {
+                        pipeline_ps(P_OPAQUE, a, b, v);
+                    }
+                    pipeline_ps(P_PUNCH, a, b, v);
                 }
-                pipeline(P_PUNCH, a, b);
             }
         }
     }
@@ -1094,6 +1122,10 @@ void rd_gpu_quit(void) {
     SDL_ReleaseGPUSampler(dev, point);
     SDL_ReleaseGPUShader(dev, vs);
     SDL_ReleaseGPUShader(dev, ps);
+    for (i = 1; i < 8; i++) {
+        SDL_ReleaseGPUShader(dev, shade_ps[i]);
+        shade_ps[i] = NULL;
+    }
     free(gtex);
     free(hash);
     hash = NULL;
@@ -2707,20 +2739,7 @@ static void draw_batches(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* rp, const
         SDL_GPUTexture* tex = state_tex[b->state];
         SDL_GPUSampler* samp = point;
         DRAW d;
-        if (kind == P_OPAQUE) {
-            p = pipeline(P_OPAQUE, s->depth, s->zwrite);
-        } else {
-            int blended = kind == P_PUNCH || kind == P_SORTED;
-            p = pipeline(kind, blended ? s->src : 0, blended ? s->dst : 0);
-        }
-        if (p == NULL) {
-            continue;
-        }
-        if (p != bound) {
-            STAT(pipes);
-            SDL_BindGPUGraphicsPipeline(rp, p);
-            bound = p;
-        }
+        int v = 0;
         draw_values(&d, s, list, mode);
         if (b->cluster_idx >= 0) {
             const RD_CLUSTER* cl = rd_gpu_filter_cluster(b->cluster_idx);
@@ -2775,6 +2794,23 @@ static void draw_batches(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* rp, const
                 }
             }
         }
+        if (mode == 0 && (kind == P_OPAQUE || kind == P_PUNCH || kind == P_SORTED)) {
+            v = d.flags & F_TEX ? 2 + d.tex_filter : 1;
+        }
+        if (kind == P_OPAQUE) {
+            p = pipeline_ps(P_OPAQUE, s->depth, s->zwrite, v);
+        } else {
+            int blended = kind == P_PUNCH || kind == P_SORTED;
+            p = pipeline_ps(kind, blended ? s->src : 0, blended ? s->dst : 0, v);
+        }
+        if (p == NULL) {
+            continue;
+        }
+        if (p != bound) {
+            STAT(pipes);
+            SDL_BindGPUGraphicsPipeline(rp, p);
+            bound = p;
+        }
         bind_textures(rp, tex, samp, keys);
         STAT(pushes);
         SDL_PushGPUFragmentUniformData(cmd, 0, &d, sizeof d);
@@ -2826,7 +2862,7 @@ static SDL_GPURenderPass* begin_scene(SDL_GPUCommandBuffer* cmd, float zscale) {
     vb.offset = 0;
     SDL_BindGPUVertexBuffers(rp, 0, &vb, 1);
     if (!flat) {
-        SDL_GPUGraphicsPipeline* p = pipeline(P_BACKGROUND, 0, 0);
+        SDL_GPUGraphicsPipeline* p = pipeline_ps(P_BACKGROUND, 0, 0, 1);
         DRAW d;
         memset(&d, 0, sizeof d);
         d.flags = F_USE_ALPHA;

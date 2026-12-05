@@ -113,6 +113,11 @@ print(f'[shaders] Wrote {out_path} ({len(items)} arrays)')
                 @{ DxbcName = $most.DxbcName; DxbcPath = $most.DxbcPath; SpvName = $draws.DxbcName; SpvPath = $draws.DxbcPath },
                 @{ DxbcName = $most.SpvName;  DxbcPath = $most.SpvPath;  SpvName = $draws.SpvName;  SpvPath = $draws.SpvPath }
             )
+            # ps_main for mode 0 and one texture path: SHADE 1 untextured, 2 to 7 tex_filter 0 to 5
+            foreach ($n in 1..7) {
+                $Ordered += Compile-ShaderPair $MainHlsl "ps" "ps_main" "rd_gpu_ps_shade$n" @("SHADE=$n")
+                $Ordered += Compile-ShaderPair $MainHlsl "ps" "ps_main" "rd_gpu_ps_shade${n}_exact" @("SHADE=$n", "EXACT_EDGES=1")
+            }
             Emit-Header "ports\port\render\rd_gpu_shaders.h" "rd_gpu_shaders.h  rd_gpu.hlsl, rd_gpu_resolve.hlsl and rd_gpu_count.hlsl, built by build_shaders.ps1 / gpu_shaders.sh: do not edit" $Ordered
         }
 
