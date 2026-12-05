@@ -1425,12 +1425,43 @@ typedef struct {
     uint8_t side;       /* 0 its least, 1 its greatest */
     uint8_t lattice;    /* the sprite is on the lattice (else its corners go to whole game pixels) */
 } EDGE;
-static EDGE* edges[2];
+static EDGE* edges[3];   /* the third is the sort's scratch */
 static int nedges, edges_size;
 
-static int edge_order(const void* a, const void* b) {
-    float x = ((const EDGE*)a)->e, y = ((const EDGE*)b)->e;
-    return x < y ? -1 : x > y;
+/* an edge's e as an unsigned key in the same order */
+static uint32_t edge_key(float e) {
+    uint32_t u;
+    memcpy(&u, &e, 4);
+    return u & 0x80000000u ? ~u : u | 0x80000000u;
+}
+
+/* d sorted by e: four passes of 8 bits, those where every key falls in one bucket skipped */
+static void sort_edges(EDGE* d, EDGE* tmp, int n) {
+    uint32_t count[4][256];
+    EDGE *src = d, *dst = tmp, *sw;
+    int i, p;
+    memset(count, 0, sizeof count);
+    for (i = 0; i < n; i++) {
+        uint32_t k = edge_key(d[i].e);
+        count[0][k & 255]++, count[1][k >> 8 & 255]++, count[2][k >> 16 & 255]++, count[3][k >> 24]++;
+    }
+    for (p = 0; p < 4; p++) {
+        uint32_t* c = count[p], sum = 0, x;
+        int shift = 8 * p;
+        if (c[edge_key(src[0].e) >> shift & 255] == (uint32_t)n) {
+            continue;
+        }
+        for (i = 0; i < 256; i++) {
+            x = c[i], c[i] = sum, sum += x;
+        }
+        for (i = 0; i < n; i++) {
+            dst[c[edge_key(src[i].e) >> shift & 255]++] = src[i];
+        }
+        sw = src, src = dst, dst = sw;
+    }
+    if (src != d) {
+        memcpy(d, src, n * sizeof *d);
+    }
 }
 
 static void find_corners(void) {
@@ -1453,9 +1484,10 @@ static void find_corners(void) {
     memset(corners, 0xFF, corners_size * sizeof *corners);
     nedges = 0;
     if (sprite_mode == RD_SPRITES_TEXEL && (int)count > edges_size) {
-        free(edges[0]), free(edges[1]);
+        free(edges[0]), free(edges[1]), free(edges[2]);
         edges[0] = malloc(count * sizeof(EDGE)), edges[1] = malloc(count * sizeof(EDGE));
-        edges_size = edges[0] != NULL && edges[1] != NULL ? (int)count : 0;
+        edges[2] = malloc(count * sizeof(EDGE));
+        edges_size = edges[0] != NULL && edges[1] != NULL && edges[2] != NULL ? (int)count : 0;
     }
     for (list = 0; list < RD_LISTS; list++) {
         for (i = 0; i < rd_frame->ntris[list]; i++) {
@@ -1483,7 +1515,7 @@ static void find_corners(void) {
         }
     }
     if (nedges > 0) {
-        qsort(edges[0], nedges, sizeof(EDGE), edge_order), qsort(edges[1], nedges, sizeof(EDGE), edge_order);
+        sort_edges(edges[0], edges[2], nedges), sort_edges(edges[1], edges[2], nedges);
     }
 }
 
