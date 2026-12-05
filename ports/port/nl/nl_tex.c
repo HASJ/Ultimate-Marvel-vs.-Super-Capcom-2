@@ -787,7 +787,11 @@ int nl_tex_load(NL_TEX* t, const NLthd* thd) {
    by their source's hash with their serial, and their texels where they are made. Only kinds whose texels and
    source are one to one are kept, so new source is new texels. */
 #define CACHE_WAYS 4
+#if defined(__PSP__) || defined(__3DS__)
 #define TEXEL_SETS 64
+#else
+#define TEXEL_SETS 512
+#endif
 #ifdef __PSP__
 #define CACHE_SETS 1024     /* those kept as their sources, a serial each */
 #else
