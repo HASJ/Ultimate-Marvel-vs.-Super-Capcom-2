@@ -1494,6 +1494,8 @@ static void fu_dive( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 		pl_w->routine_2 = 7 ;
 		pl_w->spd.x = pl_w->spd.y = 0.0f ;
 		pl_w->acc.y = pl_w->pos.y - em->pos.y ;
+		pl_w->acc.x = pl_w->pos.x - em->pos.x ;	/* and the distance across, so the push-back cannot part them */
+		lw->fu_timer = -1 ;	/* fu_fall: a hit, follow the opponent */
 		pl_char_set( pl_w, Char_Special, 33 ) ;	/* the impact: the fist driven down, held to the floor */
 		return ;
 	}
@@ -1523,8 +1525,9 @@ static void fu_dive( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 
 /*--------------------------------------------------------------*/
 /* After the hit: down to the floor with the opponent (his height plus the height between them, acc.y, which a
-   miss sets so high that only FU_FALL_MIN counts), never slower than FU_FALL_MIN a frame; then the crouch
-   (Char_Special 31) */
+   miss sets so high that only FU_FALL_MIN counts), never slower than FU_FALL_MIN a frame, and after a hit
+   (fu_timer -1) at the distance across the hit left between them (acc.x), so the hit's push-back cannot slide him
+   away from the opponent; then the crouch (Char_Special 31) */
 static void fu_fall( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 {
 	if( pl_w->routine_2 == 7 ){
@@ -1533,6 +1536,7 @@ static void fu_fall( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 
 		pl_char_move( pl_w ) ;
 		pl_w->pos.y = follow < drop ? follow : drop ;
+		if( lw->fu_timer < 0 ) pl_w->pos.x = pl_w->target_w->pos.x + pl_w->acc.x ;
 	}
 	if( pl_w->pos.y > pl_w->ground_y ) return ;
 	pl_w->routine_2 = 8 ;
