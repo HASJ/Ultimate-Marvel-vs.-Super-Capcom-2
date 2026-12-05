@@ -773,25 +773,25 @@ Moved from v0.8.50 on 2026-12-03: v1.5 at the earliest.
   - [] Each costs 4 levels of the gauge
   - [] One or the other, once per match
   - [] Phoenix Force
-    - [] The character bursts with a flaming circle around it
-      - [] An opponent hit by the burst is pushed back a short distance, staying close, and held there. No damage is dealt
-      - [] The burst can be blocked and evaded
+    - [] The character bursts with a flaming circle around it: 13 frames of startup, 7 active, 54 of recovery
+      - [] An opponent hit by the burst is pushed back, at most to midscreen distance. No damage is dealt
+      - [] After a hit, a force field around the character keeps the opponent from coming any closer, from any angle, for the whole recovery
+      - [] The burst can be blocked and evaded. After a block or a whiff there is no force field, and the opponent may come closer
     - [] One of the dead partners, chosen at random, comes back with 25% of full health and no red health
   - [] Psycho Power
     - [] A laughing dark purple Shadaloo skull appears behind the activating character for 3 seconds
-      - [] While the skull is visible, the opponent alone moves 20% slower
+      - [] While the skull is visible, the opponent alone moves 20% slower, their hit stun and block stun included. Longer combos are accepted: the slow-motion lasts only 3 seconds
     - [] 15% more damage and speed for 20 seconds
-    - [] Each dead partner can be called as an assist twice
-      - [] Dead assists can be hit, and a hit uses up a call
+      - [] The damage bonus applies before damage scaling
+      - [] The speed bonus makes attacks faster too, which changes frame data while it lasts. The character becomes harder to control: that is the point of Psycho Power
+    - [] Each dead partner can be called as an assist three times
+      - [] A plain call brings the assist type picked at character select
       - [] Extra assists (Up or Down + Assist) cost no gauge while Psycho Power lasts
+      - [] Dead assists can be hit, and a hit uses up a call
       - [] A snapback can hit a dead assist: the assist leaves the screen at once, and the last character comes back in as if incoming
   - Not decided:
-    - [?] How far Phoenix Force pushes the opponent and for how long it holds them (first draft: pushed within 15 frames, held 15 more)
-    - [?] Phoenix Force's startup, invincibility and recovery, and the punish window when it is blocked
-    - [?] Whether the slow-motion stretches the opponent's hit stun and block stun. If it does, combos get longer and may make new infinites, which is X-Factor's problem
-    - [?] Whether the speed boost changes how long attacks take (new links in frame data) or only walking and dashing
-    - [?] Whether the 15% damage applies before or after damage scaling
-    - [?] Which assist type a dead partner is called with by default: presumably the one picked at character select
+    - [?] Whether a burst that hits is invincible during startup or active frames
+    - [?] Whether an extra assist call counts toward a dead partner's three calls (assumed yes)
 - [] Color/palette editor
   - Check feasibility of editing special moves' effects
 - [] Classic/Ultimate ruleset toggle
