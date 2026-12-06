@@ -41,12 +41,13 @@ foreach(cmd_src IN LISTS MVC2TOOLS_CMDS)
   add_executable(${cmd_name} ${cmd_src})
   target_link_libraries(${cmd_name} PRIVATE mvc2tools)
 endforeach()
-# Link zlib statically for the Unifont gzip reader and the filter sheet PNG writer.
+# Link zlib statically for the Unifont gzip reader, the filter sheet PNG writer and lib/png_read.c (every program links it).
 # The exact name libz.a keeps find_library off the DLL import library.
 find_library(ZLIB_STATIC_LIBRARY NAMES libz.a HINTS ${MVC2_COMPILER_DIR}/../lib)
 if(NOT ZLIB_STATIC_LIBRARY)
   message(FATAL_ERROR "zlib not found next to ${CMAKE_C_COMPILER}: pacman -S mingw-w64-i686-zlib")
 endif()
+target_link_libraries(mvc2tools PUBLIC ${ZLIB_STATIC_LIBRARY})
 target_link_libraries(gen_unifont PRIVATE ${ZLIB_STATIC_LIBRARY})
 # GNU libunistring (in the MSYS2 mingw32 toolchain), linked statically: cmd/gen_unifont.c takes its upper case and NFD
 # from it, so the table follows libunistring's Unicode version. IN_LIBUNISTRING keeps the headers from declaring its

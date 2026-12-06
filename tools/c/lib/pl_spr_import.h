@@ -1,7 +1,8 @@
 /* pl_spr_import: adds sprites made from existing ones to a PLxx_DAT.BIN: the recipe file (data/sprites/char_XX.txt), the
  * new parts 0 and 1 and the checks of the result. What cmd/sprite_import.c does, here so that char_dat_build can call it
  * too. A recipe item is a `sprite` line (one polygon of a sprite turned around a pivot, as sprite_export --rotate-poly
- * shows it) or a `compose` block (a base sprite taken through steps: see PlSprOp); docs/SPRITE_TOOLS.md has the format.
+ * shows it), a `compose` block (a base sprite taken through steps: see PlSprOp) or an `image` line (a picture read from a PNG
+ * file: see PlSprItem); docs/SPRITE_TOOLS.md has the format.
  *
  * The build drops every cell and sprite past the recipe's base_cells and base_sprites first (what an earlier build
  * appended), so building from its own output gives the same bytes. Existing cell and sprite numbers never change (their
@@ -53,16 +54,34 @@ typedef struct {
     char *poly_text;
     bool compose;
     VEC(PlSprOp) ops;
+    /* an `image` item: a picture read from a PNG file (source is -1). Its opaque pixels become palette codes: a colour listed
+     * in `colors` is that line's colour index 1, 2, ... in the order listed, otherwise the colour is looked for in palette
+     * line `bank` of the input file at costume colour 0. `flip` mirrors the picture left to right (the origin with it). */
+    bool image;
+    char *path;       /* as written in the recipe */
+    char *alt;        /* `alt=FILE`: a mask PNG of the picture's size; where it is opaque, a colour the palette line has at two indices takes the higher one (default: the lower) */
+    bool flip;
+    int bank;
+    int ox, oy;       /* the sprite's origin, in the PNG's pixels as drawn, before the flip */
+    int ncolors;
+    uint32_t colors[15]; /* 0xRRGGBB */
+    int nmap;            /* `map=RRGGBB:I,...`: a colour made colour index I, ahead of the colors list and the palette search */
+    uint32_t map_rgb[16];
+    int map_idx[16];
 } PlSprItem;
 
 typedef struct {
     long base_sprites, base_cells;
     VEC(PlSprItem) items;
+    char *dir; /* the recipe file's folder: the paths of `image` items are relative to it (NULL: the current folder) */
 } PlSprRecipe;
 
 /* pl_spr_recipe_load: false with a message in err (it names the file and line) when the file is missing or wrong. */
 bool pl_spr_recipe_load(const char *path, PlSprRecipe *out, char *err, size_t err_size);
 void pl_spr_recipe_free(PlSprRecipe *rc);
+
+/* The path of an `image` item's PNG file: its path from the recipe, made relative to the recipe file's folder. Malloc'ed. */
+char *pl_spr_image_path(const PlSprRecipe *rc, const PlSprItem *it);
 
 /* The picture of recipe item i: palette codes, the origin (pixels from the picture's top-left corner) and the canvas
  * coordinates of the picture's top-left corner (for a `sprite` line the pixel of the source image, which may be negative

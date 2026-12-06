@@ -85,6 +85,8 @@ void pl_spr_recipe_free(PlSprRecipe *rc)
         PlSprItem *it = &rc->items.v[i];
         free(it->poly);
         free(it->poly_text);
+        free(it->path);
+        free(it->alt);
         for (size_t k = 0; k < it->ops.n; k++) {
             free(it->ops.v[k].poly);
             free(it->ops.v[k].text);
@@ -92,6 +94,8 @@ void pl_spr_recipe_free(PlSprRecipe *rc)
         VEC_FREE(&it->ops);
     }
     VEC_FREE(&rc->items);
+    free(rc->dir);
+    rc->dir = NULL;
 }
 
 static bool parse_mode(const char *s, PlRotMode *m)
@@ -309,6 +313,70 @@ static bool parse_line(PlSprRecipe *r, long *blk, const StrList *f, const char *
         }
         if (f->v[0][5] == 's') r->base_sprites = v;
         else r->base_cells = v;
+    } else if (!strcmp(f->v[0], "image")) {
+        PlSprItem it;
+        memset(&it, 0, sizeof it);
+        if (f->n < 3) {
+            set_err(err, err_size, "%s:%zu: image needs: file x,y [flip] [bank=N] [colors=RRGGBB,...] [map=RRGGBB:I,...] [alt=MASK.png]", path, lineno);
+            return false;
+        }
+        it.image = true;
+        it.source = -1;
+        if (!parse_int_pt(f->v[2], &it.ox, &it.oy)) {
+            set_err(err, err_size, "%s:%zu: bad origin %s (x,y in whole pixels of the picture)", path, lineno, f->v[2]);
+            return false;
+        }
+        for (size_t k = 3; k < f->n; k++) {
+            const char *w = f->v[k];
+            char *end;
+            if (!strcmp(w, "flip")) it.flip = true;
+            else if (!strncmp(w, "alt=", 4) && w[4]) {
+                free(it.alt);
+                it.alt = util_xstrdup(w + 4);
+            } else if (!strncmp(w, "bank=", 5)) {
+                long v = strtol(w + 5, &end, 10);
+                if (end == w + 5 || *end || v < 0 || v > 63) {
+                    set_err(err, err_size, "%s:%zu: bank= needs the palette bank, 0 to 63", path, lineno);
+                    return false;
+                }
+                it.bank = (int)v;
+            } else if (!strncmp(w, "map=", 4)) {
+                const char *p = w + 4;
+                while (*p) {
+                    unsigned long v = strtoul(p, &end, 16);
+                    long ix;
+                    if (end - p != 6 || *end != ':' || it.nmap >= 16) {
+                        set_err(err, err_size, "%s:%zu: map= lists up to 16 pairs RRGGBB:I (I a colour index 1 to f) separated by commas", path, lineno);
+                        return false;
+                    }
+                    p = end + 1;
+                    ix = strtol(p, &end, 16);
+                    if (end != p + 1 || ix < 1 || ix > 15 || (*end && *end != ',')) {
+                        set_err(err, err_size, "%s:%zu: map= lists up to 16 pairs RRGGBB:I (I a colour index 1 to f) separated by commas", path, lineno);
+                        return false;
+                    }
+                    it.map_rgb[it.nmap] = (uint32_t)v;
+                    it.map_idx[it.nmap++] = (int)ix;
+                    p = *end ? end + 1 : end;
+                }
+            } else if (!strncmp(w, "colors=", 7)) {
+                const char *p = w + 7;
+                while (*p) {
+                    unsigned long v = strtoul(p, &end, 16);
+                    if (end - p != 6 || it.ncolors >= 15 || (*end && *end != ',')) {
+                        set_err(err, err_size, "%s:%zu: colors= lists up to 15 colours as RRGGBB separated by commas", path, lineno);
+                        return false;
+                    }
+                    it.colors[it.ncolors++] = (uint32_t)v;
+                    p = *end ? end + 1 : end;
+                }
+            } else {
+                set_err(err, err_size, "%s:%zu: unknown word %s after an image item", path, lineno, w);
+                return false;
+            }
+        }
+        it.path = util_xstrdup(f->v[1]);
+        VEC_PUSH(&r->items, it);
     } else if (!strcmp(f->v[0], "sprite")) {
         PlSprItem it;
         char *end;
@@ -334,7 +402,7 @@ static bool parse_line(PlSprRecipe *r, long *blk, const StrList *f, const char *
 
 bool pl_spr_recipe_load(const char *path, PlSprRecipe *out, char *err, size_t err_size)
 {
-    PlSprRecipe r = {-1, -1, {0}};
+    PlSprRecipe r = {-1, -1, {0}, NULL};
     long blk = -1;
     char *text = util_read_text(path);
     StrList lines;
@@ -342,6 +410,13 @@ bool pl_spr_recipe_load(const char *path, PlSprRecipe *out, char *err, size_t er
     if (!text) {
         set_err(err, err_size, "cannot read %s", path);
         return false;
+    }
+    {
+        const char *cut = NULL;
+        for (const char *p = path; *p; p++)
+            if (*p == '/' || *p == '\\') cut = p;
+        r.dir = cut ? util_xstrdup(path) : NULL;
+        if (r.dir) r.dir[cut - path] = '\0';
     }
     lines = util_py_splitlines(text, false);
     for (size_t li = 0; li < lines.n && ok; li++) {
@@ -505,10 +580,14 @@ bool pl_spr_import_build(PlDatArchive *a, const PlSprRecipe *rc, FILE *log, PlSp
             cs.v[c].data = NULL; /* now owned by cell_v */
             cbytes += cb.n;
         }
-        src_tiles = sprite_tiles(a, it->source);
-        if (log)
-            fprintf(log, "  %-4ld %-4d %3dx%-4d %3d,%-4d %-5zu %-5zu (%d)          %zu\n", rc->base_sprites + (long)i, it->source, rot.width,
-                    rot.height, rot.origin_x, rot.origin_y, cs.n, cs.tiles, src_tiles, cbytes);
+        src_tiles = it->image ? -1 : sprite_tiles(a, it->source);
+        if (log) {
+            char src_txt[16];
+            if (it->image) snprintf(src_txt, sizeof src_txt, "img");
+            else snprintf(src_txt, sizeof src_txt, "%d", it->source);
+            fprintf(log, "  %-4ld %-4s %3dx%-4d %3d,%-4d %-5zu %-5zu (%d)          %zu\n", rc->base_sprites + (long)i, src_txt, rot.width, rot.height,
+                    rot.origin_x, rot.origin_y, cs.n, cs.tiles, src_tiles, cbytes);
+        }
         total_cell_bytes += cbytes;
         next_cell += (long)cs.n;
         pl_spr_cells_free(&cs);
@@ -629,7 +708,8 @@ static int64_t verify_compose(PlDatArchive *a, PlDatArchive *b, const PlSprRecip
     PlIndexed got;
     int64_t differing = 0;
     int gox, goy, u0, v0, u1, v1;
-    fprintf(report, "  sprite %d (compose on %d, %zu steps):", spr, rc->items.v[i].source, rc->items.v[i].ops.n);
+    if (rc->items.v[i].image) fprintf(report, "  sprite %d (image %s):", spr, rc->items.v[i].path);
+    else fprintf(report, "  sprite %d (compose on %d, %zu steps):", spr, rc->items.v[i].source, rc->items.v[i].ops.n);
     if (!pl_spr_item_render(a, rc, i, &want, err, err_size)) return -1;
     if (!pl_dat_render_sprite_indexed(b, spr, &got)) {
         fprintf(report, " no image in the output\n");
@@ -667,7 +747,7 @@ int pl_spr_import_verify(PlDatArchive *a, PlDatArchive *b, size_t out_len, const
     for (size_t i = 0; i < rc->items.n; i++) {
         const PlSprItem *it = &rc->items.v[i];
         int spr = (int)rc->base_sprites + (int)i;
-        if (it->compose) {
+        if (it->compose || it->image) {
             int64_t d = verify_compose(a, b, rc, i, spr, report, err, err_size);
             if (d < 0) return -1;
             check(&ck, d == 0, "sprite %d: %lld pixels differ", spr, (long long)d);

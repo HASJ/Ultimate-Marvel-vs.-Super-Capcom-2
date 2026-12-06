@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "pl_spr_import.h"
+#include "png_read.h"
 
 static void set_err(char *err, size_t err_size, const char *fmt, ...) UTIL_PRINTF(3, 4);
 static void set_err(char *err, size_t err_size, const char *fmt, ...)
@@ -295,11 +296,127 @@ static int main_bank(const uint32_t *code, size_t n)
     return best;
 }
 
+/* an `image` item: the PNG file read, its opaque pixels turned into palette codes and the picture (mirrored when asked)
+ * cropped to its visible pixels. A pixel must be fully opaque or fully transparent; a colour that is not in the item's
+ * `colors` list (or, without a list, in palette line `bank` of the input at costume colour 0) is an error naming the pixel. A colour
+ * the line has at two indices takes the lower, or the higher where the item's `alt=` mask PNG is opaque at that pixel. */
+static bool render_image(PlDatArchive *a, const PlSprRecipe *rc, const PlSprItem *it, PlSprRender *out, char *err, size_t err_size)
+{
+    PngImage png, alt;
+    char *path = pl_spr_image_path(rc, it);
+    char perr[200];
+    bool have_alt = false;
+    const PlPalLine *line = pl_dat_palette_line(a, (int64_t)it->bank << 4, 0, true, 0);
+    uint32_t *code;
+    int x0 = 1 << 30, y0 = 1 << 30, x1 = -(1 << 30), y1 = -(1 << 30);
+    bool ok = true;
+
+    if (!png_read_file(path, &png, perr, sizeof perr)) {
+        set_err(err, err_size, "image %s: %s", it->path, perr);
+        free(path);
+        return false;
+    }
+    free(path);
+    if (it->alt) {
+        char *ap = rc->dir ? util_path_join(rc->dir, it->alt) : util_xstrdup(it->alt);
+        bool good = png_read_file(ap, &alt, perr, sizeof perr);
+        free(ap);
+        if (!good) {
+            set_err(err, err_size, "image %s: alt= %s: %s", it->path, it->alt, perr);
+            png_image_free(&png);
+            return false;
+        }
+        if (alt.width != png.width || alt.height != png.height) {
+            set_err(err, err_size, "image %s: alt= %s is %dx%d, the picture %dx%d", it->path, it->alt, alt.width, alt.height, png.width, png.height);
+            png_image_free(&alt);
+            png_image_free(&png);
+            return false;
+        }
+        have_alt = true;
+    }
+    code = util_xcalloc((size_t)png.width * (size_t)png.height, sizeof *code);
+    for (int y = 0; y < png.height && ok; y++)
+        for (int x = 0; x < png.width && ok; x++) {
+            const uint8_t *p = png.rgba + ((size_t)y * (size_t)png.width + (size_t)x) * 4;
+            uint32_t rgb = ((uint32_t)p[0] << 16) | ((uint32_t)p[1] << 8) | p[2];
+            int idx = 0;
+            if (p[3] == 0) continue;
+            if (p[3] != 255) {
+                set_err(err, err_size, "image %s: pixel %d,%d is partly transparent (alpha %d): a pixel is opaque or transparent", it->path, x, y, p[3]);
+                ok = false;
+                break;
+            }
+            for (int k = 0; k < it->nmap && !idx; k++)
+                if (it->map_rgb[k] == rgb) idx = it->map_idx[k];
+            if (idx) {
+                /* mapped by hand */
+            } else if (it->ncolors) {
+                for (int k = 0; k < it->ncolors && !idx; k++)
+                    if (it->colors[k] == rgb) idx = k + 1;
+            } else {
+                bool hi = have_alt && alt.rgba[((size_t)y * (size_t)png.width + (size_t)x) * 4 + 3] != 0;
+                for (int n = 1; n < 16 && !idx; n++) {
+                    int k = hi ? 16 - n : n;
+                    if (line->c[k].r == p[0] && line->c[k].g == p[1] && line->c[k].b == p[2]) idx = k;
+                }
+            }
+            if (!idx) {
+                set_err(err, err_size, "image %s: pixel %d,%d has colour %06X, which is not in %s", it->path, x, y, (unsigned)rgb,
+                        it->ncolors ? "the colors= list or map=" : "map= or the palette line of the bank (colors at costume 0)");
+                ok = false;
+                break;
+            }
+            code[(size_t)y * (size_t)png.width + (size_t)x] = (uint32_t)idx | ((uint32_t)it->bank << 4);
+        }
+    if (ok && it->flip)
+        for (int y = 0; y < png.height; y++)
+            for (int x = 0; x < png.width / 2; x++) {
+                uint32_t *l = code + (size_t)y * (size_t)png.width + (size_t)x, *r = code + (size_t)y * (size_t)png.width + (size_t)(png.width - 1 - x), t = *l;
+                *l = *r;
+                *r = t;
+            }
+    if (ok) {
+        for (int y = 0; y < png.height; y++)
+            for (int x = 0; x < png.width; x++)
+                if (code[(size_t)y * (size_t)png.width + (size_t)x]) {
+                    if (x < x0) x0 = x;
+                    if (x + 1 > x1) x1 = x + 1;
+                    if (y < y0) y0 = y;
+                    if (y + 1 > y1) y1 = y + 1;
+                }
+        if (x1 <= x0) {
+            set_err(err, err_size, "image %s: no visible pixel", it->path);
+            ok = false;
+        }
+    }
+    if (ok) {
+        out->width = x1 - x0;
+        out->height = y1 - y0;
+        out->code = util_xmalloc((size_t)out->width * (size_t)out->height * sizeof *out->code);
+        for (int y = 0; y < out->height; y++)
+            memcpy(out->code + (size_t)y * (size_t)out->width, code + (size_t)(y0 + y) * (size_t)png.width + (size_t)x0, (size_t)out->width * sizeof *out->code);
+        out->origin_x = (it->flip ? png.width - it->ox : it->ox) - x0;
+        out->origin_y = it->oy - y0;
+        out->cx0 = x0;
+        out->cy0 = y0;
+    }
+    free(code);
+    if (have_alt) png_image_free(&alt);
+    png_image_free(&png);
+    return ok;
+}
+
+char *pl_spr_image_path(const PlSprRecipe *rc, const PlSprItem *it)
+{
+    return rc->dir ? util_path_join(rc->dir, it->path) : util_xstrdup(it->path);
+}
+
 static bool render_item(PlDatArchive *a, const PlSprRecipe *rc, size_t i, PlSprRender *out, char *err, size_t err_size)
 {
     const PlSprItem *it = &rc->items.v[i];
     PlIndexed ix;
     memset(out, 0, sizeof *out);
+    if (it->image) return render_image(a, rc, it, out, err, err_size);
     if (it->source >= rc->base_sprites) {
         set_err(err, err_size, "source sprite %d is not an original sprite (base %ld)", it->source, rc->base_sprites);
         return false;

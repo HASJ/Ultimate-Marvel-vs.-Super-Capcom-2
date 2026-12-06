@@ -1,9 +1,9 @@
 # Sprite tools: new poses from existing sprites
 
-Three programs in `tools/c` make new sprites for a character out of the ones it has, and put them in the game's
-character file. They were written for Morrigan's Diagonal Soul Fist (her upper body turned 30 and 60 degrees), grew
-for the follow-up to Akuma's Gou Shoryuken (six poses put together from parts of several sprites and finished by
-hand) and work for any character. Their options are listed in `tools/c/README.md`; this page is how to use them together.
+Three programs in `tools/c` make new sprites for a character and put them in the game's character file: out of the
+sprites it has, or from pictures drawn by hand as PNG files. They were written for Morrigan's Diagonal Soul Fist (her
+upper body turned 30 and 60 degrees), grew for the follow-up to Akuma's Gou Shoryuken (first six poses put together
+from parts of several sprites, now 35 hand-drawn pictures read from PNG files) and work for any character. Their options are listed in `tools/c/README.md`; this page is how to use them together.
 
 | Program | What it does |
 | --- | --- |
@@ -47,8 +47,8 @@ are for a change of pose: one part of the body turned while the rest stays, or a
 
 4. **Write the recipe**, one tracked file per character, `data/sprites/char_XX.txt`. Its header explains the format:
    `base_sprites` and `base_cells` (the counts of the original file), then one item per new sprite: a
-   `sprite SOURCE ANGLE MODE PIVOT POLYGON` line (one part of one sprite turned, as in step 3) or a `compose` block (a
-   pose made in steps, see "Compose blocks" below). The new sprites are numbered from `base_sprites` on, in the order of
+   `sprite SOURCE ANGLE MODE PIVOT POLYGON` line (one part of one sprite turned, as in step 3), a `compose` block (a
+   pose made in steps, see "Compose blocks" below) or an `image` line (a picture from a PNG file, see "Image items"). The new sprites are numbered from `base_sprites` on, in the order of
    the items, so add new items at the end: one put in the middle renumbers the ones after it.
 
 5. **Build the file.** `char_dat_build --char XX` rebuilds `ports/build-dist/disc/PLxx_DAT.BIN`: parts 0 and 1 (cells
@@ -131,6 +131,49 @@ as text with one character per pixel (`.` transparent, a hex digit the colour in
 a `row` step come from: copy the rows of the part to redraw, change the characters, and put `.` wherever a pixel stays.
 `--codes` works with `--spr` on the original sprites too.
 
+## Image items: a picture drawn by hand
+
+An `image` line makes one new sprite from a PNG file:
+
+```
+image char_1e/misogi_09.png 78,148 flip map=FFDDBB:2
+image char_1e/misogi_fx_4.png 80,149 bank=7 colors=A12610,D7410E,FF7010,FFA31A,FFD835,FFF38B,FFFDE8
+```
+
+`image FILE X,Y [flip] [bank=N] [colors=RRGGBB,...] [map=RRGGBB:I,...] [alt=MASK.png]`:
+
+- **FILE** is relative to the folder of the recipe file (`data/sprites/`), so the pictures of Akuma are in
+  `data/sprites/char_1e/`, one file per sprite.
+- **X,Y** is the sprite's origin (the point the game puts at the character's position, his feet on the floor), in pixels
+  of the PNG as drawn, before `flip`. Akuma's cells are 160x160 with the floor line at y 148 and his origin at 78,148:
+  found by laying one frame on the stock sprite it redraws (the printed origin of `sprite_export` plus the offset of the
+  sprite's top-left corner in the cell), so every frame of a set uses the same point.
+- **flip** mirrors the picture left to right, and its origin with it (`160 - X`). The game's sprites face left.
+- **Colours.** A pixel is fully transparent or fully opaque (a partly transparent one is an error). Each opaque pixel
+  becomes a palette line and a colour index, the way the other items keep them, so the sprite follows every costume.
+  The line is `bank=N` (default 0, the body). The colour index comes from, in this order: `map=` (a colour made index I,
+  1 to f, by hand), `colors=` (the colour is the index of its place in the list, 1 first), and, when the item has no
+  `colors=`, the first index 1 to f of line N that has exactly that colour at costume colour 0. A colour that maps to
+  nothing stops the build with the file and the pixel (`pixel 83,62 has colour FFDDBB, which is not in ...`).
+- **alt=MASK.png** is a picture of the same size; where it is opaque the pixel takes the highest index that has its colour
+  instead of the lowest (see the next point). Where it is transparent, or without `alt=`, the lowest is taken.
+- A line of a character can have one colour twice at costume 0 (Akuma's 111111, 661100 and 440000 each sit at two
+  indices, 1 and c, 5 and e, 6 and f, that are the same colour only at costume 0: in the others 1 is black but c is a
+  gi shade, 5 and 6 are skin but e and f are the gloves). The pixel's role decides which index is right, and the
+  colour does not tell it, so the lower index is taken unless `alt=` says the higher one, pixel by pixel; `map=` chooses
+  for the whole picture. Akuma's masks (`misogi_NN_alt.png`) are region masks: frames 1 to 3 copy
+  the index the stock sprite has at the same pixel; in frames 4 to 27 every 111111 pixel is `c` (the darkest gi shade)
+  unless it touches skin or hair (eyes, mouth, skin outlines: those stay `1`), and the 661100 and 440000 pixels are
+  `e` and `f` (the wristbands) only inside a hand-picked rectangle around each visible band, and skin (`5`, `6`)
+  everywhere else. A frame's rectangles are decided by looking at the frame and at all six costumes. Look at every costume of a new sprite before keeping it.
+- A line the character's data leaves empty can be filled by the game's code at run time: the recipe's `colors=` then only
+  names the colours in the picture, the code writes the same colours into the line (Akuma's impact fire is bank 7 and
+  `src/pls1e_05.c` writes its seven colours into his line 7 every frame).
+- The picture is cropped to its visible pixels like every item, and the origin is moved with the crop.
+
+`sprite_export --recipe` shows an image item like any other and `sprite_import --verify` reads it back from the output
+file and compares the palette codes with the picture made again from the PNG (and the input file's palette).
+
 ## What was learned on Morrigan
 
 - **Turn the upper body at the hip, not the arm at the shoulder.** Her shoulder is under her chin in the firing pose,
@@ -150,8 +193,19 @@ a `row` step come from: copy the rows of the part to redraw, change the characte
 
 ## What was learned on Akuma
 
+The follow-up to the Gou Shoryuken is 35 `image` items: body frames 1 to 3 (sprites 525 to 527: redraws of the stock
+239, 240 and 241, put in their place in `Char_Special` 2 and 3, the Gou Shoryuken), frames 4 to 27 (528 to 551, the
+turn, the dive, the slam and the recovery, `Char_Special` 29 to 33) and the eight pictures of the impact fire (552 to 559).
+
+- **Look at which way the art faces.** Frames 1 to 3 face left like the game's sprites; from frame 4 the art turns to
+  face right, so those items have `flip`. Check by laying the first frame on the stock sprite it redraws.
+- **A hand-made picture can hold colours the character's line does not have.** Akuma's art has FFDDBB (the teeth) in
+  frames 6 to 10, in none of his lines: `map=FFDDBB:2` makes it his lightest skin. A picture that needs more colours
+  than a line has goes in a line the character's data leaves empty, filled by code (the fire).
+- **The lessons below are from the first six poses of the follow-up, made with compose blocks** from stock sprites
+  before the hand-drawn art replaced them; they hold for any pose made that way.
 - **Start from the hand-drawn sprite closest to the pose** and change as little as possible. The six sprites of the
-  follow-up are each one stock sprite with one limb changed; a pose glued from the upper half of one sprite and the
+  follow-up were each one stock sprite with one limb changed; a pose glued from the upper half of one sprite and the
   lower half of another showed its seam at the waist.
 - **Swap a limb under the clothes.** `erase` the old arm with `only=` its skin and glove colours, then `paste` the new
   one `behind` with the same filter: the torn sleeve that hung over the old arm stays in front of the new one and hides
@@ -170,7 +224,7 @@ a `row` step come from: copy the rows of the part to redraw, change the characte
 - A cell has one 16-colour palette line. The importer keeps each pixel's line and index, so a new sprite follows every
   costume colour, and it cuts one layer per line.
 - New cells are 8, 16 or 32 dot squares, one tile each. Everything on screen shares 384 tiles a frame
-  (`src/sprite.c`); Morrigan's new sprites use 9 to 13 tiles each and Akuma's 7 to 9, fewer than their sources.
+  (`src/sprite.c`); Morrigan's new sprites use 9 to 13 tiles each and Akuma's body frames 7 to 10 and his fire pictures 3 to 13.
 - The character file must stay under 0x140000 bytes (the game's buffer ends at 0x145000, `include/load.h`). Each new
   sprite of Morrigan's or Akuma's size costs about 2 KB.
 - Hit boxes do not turn with a sprite: they come from the animation row.
