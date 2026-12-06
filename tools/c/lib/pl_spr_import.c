@@ -252,6 +252,25 @@ static bool parse_op(PlSprItem *it, const StrList *f, const char *path, size_t l
                 return false;
             }
         op.text = util_xstrdup(f->v[2]);
+    } else if (!strcmp(kw, "stripes")) {
+        char *end;
+        long v = f->n == 3 ? strtol(f->v[1], &end, 10) : -1;
+        op.kind = PL_OP_STRIPES;
+        if (f->n != 3 || *end || end == f->v[1] || v < 2 || v > 10) {
+            set_err(err, err_size, "%s:%zu: stripes needs: period (2 to 10) residues", path, lineno);
+            return false;
+        }
+        for (const char *q = f->v[2]; *q; q++)
+            if (*q < '0' || *q >= '0' + v) {
+                set_err(err, err_size, "%s:%zu: stripes: a residue is a digit below the period %ld, not %c", path, lineno, v, *q);
+                return false;
+            }
+        if (!*f->v[2]) {
+            set_err(err, err_size, "%s:%zu: stripes needs at least one residue", path, lineno);
+            return false;
+        }
+        op.x = (int)v;
+        op.text = util_xstrdup(f->v[2]);
     } else if (!strcmp(kw, "origin")) {
         op.kind = PL_OP_ORIGIN;
         if (f->n != 2 || !parse_int_pt(f->v[1], &op.x, &op.y)) {
@@ -580,10 +599,11 @@ bool pl_spr_import_build(PlDatArchive *a, const PlSprRecipe *rc, FILE *log, PlSp
             cs.v[c].data = NULL; /* now owned by cell_v */
             cbytes += cb.n;
         }
-        src_tiles = it->image ? -1 : sprite_tiles(a, it->source);
+        src_tiles = it->image || it->source >= rc->base_sprites ? -1 : sprite_tiles(a, it->source);
         if (log) {
             char src_txt[16];
             if (it->image) snprintf(src_txt, sizeof src_txt, "img");
+            else if (it->source >= rc->base_sprites) snprintf(src_txt, sizeof src_txt, "%d*", it->source);
             else snprintf(src_txt, sizeof src_txt, "%d", it->source);
             fprintf(log, "  %-4ld %-4s %3dx%-4d %3d,%-4d %-5zu %-5zu (%d)          %zu\n", rc->base_sprites + (long)i, src_txt, rot.width, rot.height,
                     rot.origin_x, rot.origin_y, cs.n, cs.tiles, src_tiles, cbytes);

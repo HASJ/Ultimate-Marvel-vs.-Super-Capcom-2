@@ -25,7 +25,7 @@ enum { PL_SPR_IMPORT_MAX_FILE_SIZE = 0x140000 };
  * has grown. TURN, MOVE, ERASE, ROW and ORIGIN use canvas coordinates; PASTE cuts from the sprite `source` (an original
  * sprite, in pixels of its image, or a sprite an earlier item of the recipe makes, in that item's coordinates), turns the
  * part around `pivot` and puts it where the pivot lands on the canvas point `at`. */
-typedef enum { PL_OP_TURN, PL_OP_MOVE, PL_OP_ERASE, PL_OP_PASTE, PL_OP_BANK, PL_OP_ROW, PL_OP_ORIGIN } PlSprOpKind;
+typedef enum { PL_OP_TURN, PL_OP_MOVE, PL_OP_ERASE, PL_OP_PASTE, PL_OP_BANK, PL_OP_ROW, PL_OP_ORIGIN, PL_OP_STRIPES } PlSprOpKind;
 
 typedef struct {
     PlSprOpKind kind;

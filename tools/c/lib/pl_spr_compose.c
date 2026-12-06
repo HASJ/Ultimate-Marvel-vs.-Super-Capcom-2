@@ -187,6 +187,26 @@ static bool op_erase(Canvas *c, const PlSprOp *op, char *err, size_t err_size)
     return true;
 }
 
+/* stripes: the pixel columns whose x modulo the period is one of the residues are made transparent, over the whole canvas */
+static bool op_stripes(Canvas *c, const PlSprOp *op, char *err, size_t err_size)
+{
+    bool any = false;
+    for (int x = c->x0; x < c->x0 + c->w; x++) {
+        int r = ((x % op->x) + op->x) % op->x;
+        if (!strchr(op->text, '0' + r)) continue;
+        for (int y = c->y0; y < c->y0 + c->h; y++) {
+            uint32_t *q = cv_at(c, x, y);
+            if (*q) any = true;
+            *q = 0;
+        }
+    }
+    if (!any) {
+        set_err(err, err_size, "line %zu: stripes: the columns cover no visible pixel", op->lineno);
+        return false;
+    }
+    return true;
+}
+
 /* row: hand-set pixels, one character per pixel from (x, y) to the right */
 static void op_row(Canvas *c, const PlSprOp *op, int bank)
 {
@@ -415,13 +435,28 @@ static bool render_item(PlDatArchive *a, const PlSprRecipe *rc, size_t i, PlSprR
 {
     const PlSprItem *it = &rc->items.v[i];
     PlIndexed ix;
+    int item_x0 = 0, item_y0 = 0;
     memset(out, 0, sizeof *out);
     if (it->image) return render_image(a, rc, it, out, err, err_size);
     if (it->source >= rc->base_sprites) {
-        set_err(err, err_size, "source sprite %d is not an original sprite (base %ld)", it->source, rc->base_sprites);
-        return false;
-    }
-    if (!pl_dat_render_sprite_indexed(a, it->source, &ix)) {
+        /* a compose block on a sprite an earlier item makes (an image item, say): that item's picture is the canvas, in its own
+         * coordinates (canvas x0,y0 = its cx0,cy0), with its origin */
+        PlSprRender r;
+        size_t k = (size_t)(it->source - rc->base_sprites);
+        if (!it->compose || k >= i) {
+            set_err(err, err_size, "source sprite %d is not an original sprite (base %ld)%s", it->source, rc->base_sprites,
+                    it->compose ? " nor one an earlier item of the recipe makes" : "");
+            return false;
+        }
+        if (!render_item(a, rc, k, &r, err, err_size)) return false;
+        ix.code = r.code;
+        ix.width = (uint32_t)r.width;
+        ix.height = (uint32_t)r.height;
+        ix.origin_x = (int32_t)(r.origin_x + r.cx0);
+        ix.origin_y = (int32_t)(r.origin_y + r.cy0);
+        item_x0 = r.cx0;
+        item_y0 = r.cy0;
+    } else if (!pl_dat_render_sprite_indexed(a, it->source, &ix)) {
         set_err(err, err_size, "source sprite %d has no image", it->source);
         return false;
     }
@@ -450,8 +485,8 @@ static bool render_item(PlDatArchive *a, const PlSprRecipe *rc, size_t i, PlSprR
         int ox = (int)ix.origin_x, oy = (int)ix.origin_y; /* the origin, in canvas coordinates */
         int bank = main_bank(ix.code, (size_t)ix.width * (size_t)ix.height);
         bool ok = true;
-        c.x0 = 0;
-        c.y0 = 0;
+        c.x0 = item_x0;
+        c.y0 = item_y0;
         c.w = (int)ix.width;
         c.h = (int)ix.height;
         c.p = util_xmalloc((size_t)c.w * (size_t)c.h * sizeof *c.p);
@@ -463,6 +498,7 @@ static bool render_item(PlDatArchive *a, const PlSprRecipe *rc, size_t i, PlSprR
             case PL_OP_TURN:
             case PL_OP_MOVE: ok = op_turn_move(&c, op, err, err_size); break;
             case PL_OP_ERASE: ok = op_erase(&c, op, err, err_size); break;
+            case PL_OP_STRIPES: ok = op_stripes(&c, op, err, err_size); break;
             case PL_OP_PASTE: ok = op_paste(a, rc, i, &c, op, err, err_size); break;
             case PL_OP_BANK: bank = op->x; break;
             case PL_OP_ROW: op_row(&c, op, bank); break;

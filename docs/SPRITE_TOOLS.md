@@ -75,7 +75,9 @@ are for a change of pose: one part of the body turned while the rest stays, or a
 
 ## Compose blocks: a pose in steps
 
-A `compose` block makes one new sprite from a base sprite and a list of steps. The canvas starts as the base sprite's
+A `compose` block makes one new sprite from a base sprite and a list of steps. The base is an original sprite or a sprite
+an earlier item of the recipe makes, such as an `image` item (its number, `base_sprites` or more; the canvas is then that
+item's own grid: for an `image` item, the PNG's pixel coordinates). The canvas starts as the base sprite's
 picture and each step changes it, in order:
 
 ```
@@ -96,6 +98,7 @@ end
 | `erase POLYGON` | Makes the pixels inside the polygon transparent |
 | `paste SOURCE ANGLE MODE PIVOT POLYGON X,Y` | Takes the pixels inside the polygon of the sprite `SOURCE`, turns them around the pivot and draws them so that the pivot lands on the canvas point `X,Y` |
 | `row X,Y CHARS` | Sets pixels by hand, one character per pixel from `X,Y` to the right: `.` leaves the pixel, `0` makes it transparent, `1` to `f` sets that colour index |
+| `stripes PERIOD RESIDUES` | Makes transparent every pixel column whose x, modulo `PERIOD` (2 to 10), is one of the digits in `RESIDUES` (each below `PERIOD`): `stripes 5 0` takes out one column in five, `stripes 5 0123` four in five. Akuma's teleport after the Gou Shoryuken (sprites 560 to 564) is made with it, as the vertical-line version of Strider's Vajra vanish |
 | `bank N` | The palette line the `row` steps after it write (at the start: the line most of the base sprite's pixels use) |
 | `origin X,Y` | The new sprite's origin (at the start: the base sprite's) |
 
