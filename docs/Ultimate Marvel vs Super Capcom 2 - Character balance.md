@@ -119,6 +119,7 @@
   - [x] 22LP: a hard knockdown (hit row 5a, reaction 21); costs a quarter of a level (36 of 144 points)
   - [x] 22HP: a ground bounce, then a hard knockdown (hit row 5b, `bounce_rules[]` and `hard_down_rules[]` in `src/pl_bounce.c`); costs a third of a level (48 points)
   - [/] New sprites, made from Akuma's own with compose blocks (`data/sprites/char_1e.txt`, sprites 525 to 530), waiting for the user's look: 00f4 with the back arm cocked down, the fist raised at the peak, two dive poses, the impact and the slam crouch; the get-up is stock 006c and 0069 (Char_Special 29 to 33 in `data/char_1e.c`, bead 9cu.1)
+  - [/] Impact effect after the user's reference (Shin Akuma's diving punch in Capcom vs SNK 2), a picture only (`src/pls1e_05.c`, bead 9cu.3): dark streaks above Akuma through the dive and the fall; where his fist meets the floor a thin flame line that grows into a column and bursts with a white flash, a flame ring spreading on the floor and a quake; 22HP's flame and ring a quarter bigger and its quake stronger. Made from Akuma's own Rasen flame sprites, scaled; new flame art would come closer to the reference
   - [] Damage, timings and the dive's speed are first values, not tuned
 
 ## Bison

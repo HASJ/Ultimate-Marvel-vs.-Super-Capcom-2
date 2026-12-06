@@ -57,6 +57,7 @@ typedef struct PL1E_LOCAL_W {
 	Uint8	fu_kind;		/* Gou Shouryuuken follow-up: 0 not taken, 1 22LP, 2 22HP (the gauge is paid) */
 	Uint8	fu_step;		/* the follow-up's 22P reader: 0 waits for the first down, 1 for its release, 2 for the second down, 3 for the punch */
 	Sint8	fu_timer;		/* frames left for the reader's next step; frames the dive has lasted */
+	Uint8	fu_fx;			/* the follow-up's streaks: frames since the last one (a picture only) */
 } PL1E_LOCAL_W;
 
 #define	PL1E_LW( pl )	( ( PL1E_LOCAL_W * )( pl )->tlocal )

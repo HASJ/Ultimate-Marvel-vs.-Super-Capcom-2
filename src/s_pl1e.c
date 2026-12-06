@@ -1453,6 +1453,24 @@ static void shouryuu_land( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 #define FU_FREE_FALL	100000.0f	/* the height kept to the opponent when there is no hit: the fall is FU_FALL_MIN alone */
 #define FU_REACH_X		DOT_X( 25.0f )	/* how far short of the opponent's middle he aims, so the box in front of him lands on it */
 
+/* the streaks: every second frame of the dive and the fall a dark copy of him is left (a picture only) */
+static void fu_streak( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
+{
+	if( !( lw->fu_fx ++ & 1 ) ) pls1e_05_set( pl_w, 0, 0 ) ;
+}
+
+/* the fire where his fist meets the floor: a flame and a ring on the ground and a quake; 22HP is bigger (a
+   picture only: no box, no hit, nothing a state reads) */
+static void fu_fire( PL1E_LOCAL_W *lw, PLAYER_WORK *pl_w )
+{
+	Uint8 big = lw->fu_kind == 2 ;
+
+	pls1e_05_set( pl_w, 1, big ) ;
+	pls1e_05_set( pl_w, 2, big ) ;
+	scr_work.quake_level = big ? 2 : 1 ;
+	scr_work.quake_flag = 1 ;
+}
+
 /* the cock: he stops where he is (the top of the jump), the animation (Char_Special 29) is 4 ticks */
 static void fu_start( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 {
@@ -1460,6 +1478,7 @@ static void fu_start( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 	pl_w->spd.x = pl_w->spd.y = 0.0f ;
 	pl_w->acc.x = pl_w->acc.y = 0.0f ;
 	pl_w->cg_type = 0 ;
+	lw->fu_fx = 0 ;
 	pl_w->cg_prm = 0 ;
 	pl_dir_set( pl_w ) ;
 	pl_char_set( pl_w, Char_Special, 29 ) ;
@@ -1488,6 +1507,7 @@ static void fu_dive( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 	PLAYER_WORK *em = pl_w->target_w ;
 	Float dx, dy, len, step, fwd ;
 
+	fu_streak( pl_w, lw ) ;
 	pl_char_move( pl_w ) ;
 	if( pl_w->hit_flag & HR_HIT ){
 		/* the slam: he rides the opponent down (fu_fall), keeping the height between them */
@@ -1534,6 +1554,7 @@ static void fu_fall( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 		Float follow = pl_w->target_w->pos.y + pl_w->acc.y ;
 		Float drop = pl_w->pos.y - FU_FALL_MIN ;
 
+		fu_streak( pl_w, lw ) ;
 		pl_char_move( pl_w ) ;
 		pl_w->pos.y = follow < drop ? follow : drop ;
 		if( lw->fu_timer < 0 ) pl_w->pos.x = pl_w->target_w->pos.x + pl_w->acc.x ;
@@ -1545,6 +1566,7 @@ static void fu_fall( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 	pl_w->acc.x = pl_w->acc.y = 0.0f ;
 	pl_w->pl_stance = STANCE_STAND ;
 	pl_land_ef_set( pl_w ) ;
+	fu_fire( lw, pl_w ) ;
 	pl_char_set( pl_w, Char_Special, 31 ) ;
 }
 
