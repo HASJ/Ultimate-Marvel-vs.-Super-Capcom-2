@@ -2601,33 +2601,33 @@ const Sint32 pl1e_special_35[] = {
 	CG_NEXT( pl1e_special_35 ),
 };
 
-/* Char_Special 31: fu_land (the slam on the floor, 12 ticks: bent-elbow impact, raised hand, retract from the ground, draw
+/* Char_Special 31: fu_land (the slam on the floor, 9 ticks: bent-elbow impact, raised hand, retract from the ground, draw
    the hand in), the crouch's hurt box. Sprites 533 to 536: body frames 9 to 12. */
 const Sint32 pl1e_special_31[] = {
 	CG_FRAME(    0,    0,   2,           0,   533, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
-	CG_FRAME(    0,    0,   4,           0,   534, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
-	CG_FRAME(    0,    0,   3,           0,   535, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
-	CG_FRAME(    0,    0,   3, END_OF_DATA,   536, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
+	CG_FRAME(    0,    0,   3,           0,   534, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
+	CG_FRAME(    0,    0,   2,           0,   535, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
+	CG_FRAME(    0,    0,   2, END_OF_DATA,   536, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
 	CG_NEXT( pl1e_special_31 ),
 };
 
-/* Char_Special 32: fu_getup (the recovery from the crouch to the stance, 52 ticks: 14 frames of 3 and a last of 10, the
+/* Char_Special 32: fu_getup (the recovery from the crouch to the stance, 34 ticks: 14 frames of 2 and a last of 6, the
    crouch's hurt box all through, the attack over). Sprites 537 to 551: body frames 13 to 27. */
 const Sint32 pl1e_special_32[] = {
-	CG_FRAME(    0,    0,   3,           0,   537, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
-	CG_FRAME(    0,    0,   3,           0,   538, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
-	CG_FRAME(    0,    0,   3,           0,   539, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
-	CG_FRAME(    0,    0,   3,           0,   540, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
-	CG_FRAME(    0,    0,   3,           0,   541, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
-	CG_FRAME(    0,    0,   3,           0,   542, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
-	CG_FRAME(    0,    0,   3,           0,   543, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
-	CG_FRAME(    0,    0,   3,           0,   544, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
-	CG_FRAME(    0,    0,   3,           0,   545, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
-	CG_FRAME(    0,    0,   3,           0,   546, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
-	CG_FRAME(    0,    0,   3,           0,   547, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
-	CG_FRAME(    0,    0,   3,           0,   548, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
-	CG_FRAME(    0,    0,   3,           0,   549, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
-	CG_FRAME(    0,    0,   3,           0,   550, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
-	CG_FRAME(    0,    0,  10, END_OF_DATA,   551, 0x80,   0x40,              ATE,  0x00,          0,    0,   0,     0,      0,   2 ),
+	CG_FRAME(    0,    0,   2,           0,   537, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
+	CG_FRAME(    0,    0,   2,           0,   538, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
+	CG_FRAME(    0,    0,   2,           0,   539, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
+	CG_FRAME(    0,    0,   2,           0,   540, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
+	CG_FRAME(    0,    0,   2,           0,   541, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
+	CG_FRAME(    0,    0,   2,           0,   542, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
+	CG_FRAME(    0,    0,   2,           0,   543, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
+	CG_FRAME(    0,    0,   2,           0,   544, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
+	CG_FRAME(    0,    0,   2,           0,   545, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
+	CG_FRAME(    0,    0,   2,           0,   546, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
+	CG_FRAME(    0,    0,   2,           0,   547, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
+	CG_FRAME(    0,    0,   2,           0,   548, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
+	CG_FRAME(    0,    0,   2,           0,   549, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
+	CG_FRAME(    0,    0,   2,           0,   550, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
+	CG_FRAME(    0,    0,   6, END_OF_DATA,   551, 0x80,   0x40,              ATE,  0x00,          0,    0,   0,     0,      0,   2 ),
 	CG_NEXT( pl1e_special_32 ),
 };
