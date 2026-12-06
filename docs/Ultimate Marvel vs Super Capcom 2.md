@@ -774,6 +774,7 @@ Moved from v0.8.50 on 2026-12-03: v1.5 at the earliest.
   - [] One or the other, once per match
   - [] Phoenix Force
     - [] The character bursts with a flaming circle around it: 13 frames of startup, 7 active, 54 of recovery
+      - [] Invincible for the first 10 frames of startup
       - [] An opponent hit by the burst is pushed back, at most to midscreen distance. No damage is dealt
       - [] After a hit, a force field around the character keeps the opponent from coming any closer, from any angle, for the whole recovery
       - [] The burst can be blocked and evaded. After a block or a whiff there is no force field, and the opponent may come closer
@@ -786,12 +787,9 @@ Moved from v0.8.50 on 2026-12-03: v1.5 at the earliest.
       - [] The speed bonus makes attacks faster too, which changes frame data while it lasts. The character becomes harder to control: that is the point of Psycho Power
     - [] Each dead partner can be called as an assist three times
       - [] A plain call brings the assist type picked at character select
-      - [] Extra assists (Up or Down + Assist) cost no gauge while Psycho Power lasts
+      - [] Extra assists (Up or Down + Assist) cost no gauge while Psycho Power lasts, and each one uses up one of the three calls
       - [] Dead assists can be hit, and a hit uses up a call
       - [] A snapback can hit a dead assist: the assist leaves the screen at once, and the last character comes back in as if incoming
-  - Not decided:
-    - [?] Whether a burst that hits is invincible during startup or active frames
-    - [?] Whether an extra assist call counts toward a dead partner's three calls (assumed yes)
 - [] Color/palette editor
   - Check feasibility of editing special moves' effects
 - [] Classic/Ultimate ruleset toggle
