@@ -90,7 +90,8 @@ extern const Sint32 pl1e_stand_00[], pl1e_stand_02[], pl1e_stand_03[], pl1e_jump
 	pl1e_grp25_24[], pl1e_grp25_25[], pl1e_grp25_26[], pl1e_grp25_27[], pl1e_grp25_28[],
 	pl1e_unused_01[], pl1e_unused_02[], pl1e_change_02[], pl1e_change_02_loop[], pl1e_change_03[],
 	pl1e_change_03_loop[], pl1e_change_04[], pl1e_change_04_loop[], pl1e_special_29[], pl1e_special_30[],
-	pl1e_special_30_loop[], pl1e_special_31[], pl1e_special_32[], pl1e_special_33[];
+	pl1e_special_30_loop[], pl1e_special_31[], pl1e_special_32[], pl1e_special_33[],
+	pl1e_special_34[], pl1e_special_35[];
 extern const Sint32 *const pl1e_stand_tbl[], *const pl1e_jump_tbl[], *const pl1e_dash_tbl[],
 	*const pl1e_crouch_tbl[], *const pl1e_turn_tbl[], *const pl1e_guard_tbl[],
 	*const pl1e_air_guard_tbl[], *const pl1e_stand_p_tbl[], *const pl1e_stand_k_tbl[],
@@ -238,7 +239,7 @@ const Sint32 *const pl1e_special_tbl[] = {
 	pl1e_special_12, pl1e_special_13, pl1e_special_14, pl1e_special_15, pl1e_special_16, pl1e_special_17,
 	pl1e_special_18, pl1e_special_19, pl1e_special_19, pl1e_special_21, pl1e_special_22, pl1e_special_23,
 	pl1e_special_24, pl1e_special_25, pl1e_special_26, pl1e_special_27, pl1e_special_28, pl1e_special_29,
-	pl1e_special_30, pl1e_special_31, pl1e_special_32, pl1e_special_33, 0,
+	pl1e_special_30, pl1e_special_31, pl1e_special_32, pl1e_special_33, pl1e_special_34, pl1e_special_35, 0,
 };
 
 const Sint32 *const pl1e_super_tbl[] = {
@@ -2553,10 +2554,14 @@ const Sint32 pl1e_change_04_loop[] = {
 	CG_NEXT( pl1e_change_04_loop ),
 };
 
-/* Char_Special 29: fu_cock (the Gou Shouryuuken follow-up, 22P: at the top of the jump he turns over and chambers the
-   striking hand), 11 ticks. Sprites 528 to 531: the hand-drawn body frames 4 to 7 (data/sprites/char_1e.txt). */
+/* Char_Special 29: fu_cock (the Gou Shouryuuken follow-up, 22P: he reappears by the opponent, the lines filling in, and
+   chambers the striking hand), 13 ticks. Sprites 563 and 564: the first pose of the cock with two in five and four in five of
+   its pixel columns (Strider's Vajra reappear is 1, 2 and 1 ticks), then 528 to 531: the hand-drawn body frames 4 to 7
+   (data/sprites/char_1e.txt). */
 const Sint32 pl1e_special_29[] = {
-	CG_FRAME(    0,    0,   2,           0,   528, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,  48 ),
+	CG_FRAME(    0,    0,   1,           0,   563, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,  48 ),
+	CG_FRAME(    0,    0,   2,           0,   564, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,  48 ),
+	CG_FRAME(    0,    0,   1,           0,   528, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,  48 ),
 	CG_FRAME(    0,    0,   3,           0,   529, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,  48 ),
 	CG_FRAME(    0,    0,   4,           0,   530, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,  48 ),
 	CG_FRAME(    0,    0,   2, END_OF_DATA,   531, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,  48 ),
@@ -2578,6 +2583,22 @@ const Sint32 pl1e_special_30_loop[] = {
 const Sint32 pl1e_special_33[] = {
 	CG_FRAME(    0,    0,   3, END_OF_DATA,   532, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,  48 ),
 	CG_NEXT( pl1e_special_33 ),
+};
+
+/* Char_Special 34: fu_vanish (the teleport's vanish, 4 ticks as Strider's Vajra: 1, 1 and 2; no hurt box, nothing can hit him).
+   Sprites 560 to 562: the top of the jump's pose (527) with every fifth pixel column taken out, then three in five, then
+   four in five (data/sprites/char_1e.txt). */
+const Sint32 pl1e_special_34[] = {
+	CG_FRAME(    0,    0,   1,           0,   560, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   0 ),
+	CG_FRAME(    0,    0,   1,           0,   561, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   0 ),
+	CG_FRAME(    0,    0,   2, END_OF_DATA,   562, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   0 ),
+	CG_NEXT( pl1e_special_34 ),
+};
+
+/* Char_Special 35: fu_gone (while he is gone: no sprite, no shadow, no hurt box), held until fu_gone ends it */
+const Sint32 pl1e_special_35[] = {
+	CG_FRAME(    0,    0,   3, END_OF_DATA,    -1, 0x80,   0xff,                0,  0x00,          0,    0,   0,     0,      0,   0 ),
+	CG_NEXT( pl1e_special_35 ),
 };
 
 /* Char_Special 31: fu_land (the slam on the floor, 12 ticks: bent-elbow impact, raised hand, retract from the ground, draw

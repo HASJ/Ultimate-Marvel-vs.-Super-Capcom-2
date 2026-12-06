@@ -310,8 +310,9 @@ static void test_small_recipe(void)
                           "image tiny.png 4,7 bank=7 colors=204010,FF8010\n"
                           "image tiny.png 4,7 flip map=204010:3,FF8010:4\n"
                           "image black.png 4,7\n"
-                          "image black.png 4,7 alt=alt.png\n"));
-    check_recipe_roundtrip(src, recipe, dir, 5, 'c');
+                          "image black.png 4,7 alt=alt.png\n"
+                          "compose 528\n  stripes 5 0\nend\n"));
+    check_recipe_roundtrip(src, recipe, dir, 6, 'c');
     /* the picture of the first image item: 5x6 pixels, the middle column colour 2, the origin as written (4,7 minus the crop 1,2) */
     CHECK(pl_spr_recipe_load(recipe, &rc, err, sizeof err));
     CHECK(pl_dat_open(&a, src, err, sizeof err));
@@ -334,6 +335,14 @@ static void test_small_recipe(void)
     pl_spr_render_free(&r);
     CHECK(pl_spr_item_render(&a, &rc, 4, &r, err, sizeof err));
     CHECK_INT_EQ(r.code[1 * r.width + 1], 0x0c);
+    CHECK_INT_EQ(r.code[0], 0x01);
+    pl_spr_render_free(&r);
+    /* a compose item on the image item 528 as its base (canvas = the picture's own grid): `stripes 5 0` clears the pixel column 5,
+       the picture's last one, and the origin stays */
+    CHECK(pl_spr_item_render(&a, &rc, 5, &r, err, sizeof err));
+    CHECK_INT_EQ(r.width, 4);
+    CHECK_INT_EQ(r.height, 6);
+    CHECK_INT_EQ(r.origin_x, 3);
     CHECK_INT_EQ(r.code[0], 0x01);
     pl_spr_render_free(&r);
     pl_dat_close(&a);

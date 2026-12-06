@@ -137,3 +137,31 @@ image char_1e/misogi_fx_7.png 80,149 bank=7 colors=A12610,D7410E,FF7010,FFA31A,F
 
 # 559 (0x22f): effect frame 8, last sparks
 image char_1e/misogi_fx_8.png 80,149 bank=7 colors=A12610,D7410E,FF7010,FFA31A,FFD835,FFF38B,FFFDE8
+
+# The teleport after the shoryuken (the follow-up, 22P): Strider's Vajra vanish and reappear (his sprites 696 to 698 and 724,
+# 723, 722) are the stock sprite with columns taken out, 3 frames of 1, 1 and 2 ticks, about 80%, 50% and 20% of the pixels
+# left (slanted lines). These are the same with vertical lines: a stripes step takes out the pixel columns whose x modulo 5
+# is one of the digits, so 1 pixel column in 5 goes, then 3, then 4 (80%, 40% and 20% are left: lines one pixel wide, five apart), over the sprite he is in
+# at the top of the jump (527, body frame 3); the reappear is the same backwards over the first pose of the cock (528,
+# body frame 4), the full sprite coming last. They are compose blocks on image items: a base sprite from this recipe works.
+# 560: vanish 1, 561: vanish 2, 562: vanish 3
+compose 527
+  stripes 5 0
+end
+
+compose 527
+  stripes 5 012
+end
+
+compose 527
+  stripes 5 0123
+end
+
+# 563: reappear 1, 564: reappear 2
+compose 528
+  stripes 5 012
+end
+
+compose 528
+  stripes 5 0
+end

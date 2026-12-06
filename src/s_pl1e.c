@@ -1334,6 +1334,8 @@ static void shouryuu_jump( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw );
 static void shouryuu_fall( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw );
 static void shouryuu_land( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw );
 static void fu_start( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw );
+static void fu_vanish( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw );
+static void fu_gone( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw );
 static void fu_cock( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw );
 static void fu_dive( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw );
 static void fu_fall( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw );
@@ -1351,6 +1353,7 @@ static void sp_shouryuu( PLAYER_WORK *pl_w )
 	static void ( *shouryuu_jmp[])( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw ) = {
 		shouryuu_init, shouryuu_start, shouryuu_jump, shouryuu_fall, shouryuu_land,
 		fu_cock, fu_dive, fu_fall, fu_land, fu_getup,	/* 5 to 9: the follow-up (22P), from the top of the jump */
+		fu_vanish, fu_gone,							/* 10 and 11: the follow-up's vanish and the time he is gone, before the cock */
 	} ;
 
 	shouryuu_jmp[pl_w->routine_2]( pl_w, ( PL1E_LOCAL_W * )pl_w->tlocal ) ;
@@ -1445,12 +1448,13 @@ static void shouryuu_land( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 }
 
 /*==============================================================*/
-/*			The follow-up (22P): the arm cocked at the top, a	*/
-/*			dive at the opponent, the hammer punch that slams	*/
-/*			them to the floor, a deep crouch and the rise		*/
+/*			The follow-up (22P): the vanish in lines at the top,	*/
+/*			the reappear by the opponent and the arm cocked, a	*/
+/*			short drop, the hammer punch that slams them to the	*/
+/*			floor, a crouch and the rise					*/
 /*==============================================================*/
-#define FU_DIVE_SPD		DOT_Y( 28.0f )	/* the dive's speed, along the line to the opponent, a frame */
-#define FU_DIVE_MAX		24		/* frames the dive steers before it falls straight */
+#define FU_DIVE_SPD		DOT_Y( 28.0f )	/* the drop's speed, along the line to the opponent, a frame */
+#define FU_DIVE_MAX		24		/* frames the drop steers before it falls straight */
 #define FU_FALL_MIN		DOT_Y( 16.0f )	/* the slowest he falls after the hit, a frame */
 #define FU_FREE_FALL	100000.0f	/* the height kept to the opponent when there is no hit: the fall is FU_FALL_MIN alone */
 #define FU_REACH_X		DOT_X( 25.0f )	/* how far short of the opponent's middle he aims, so the box in front of him lands on it */
@@ -1466,21 +1470,85 @@ static void fu_fire( PL1E_LOCAL_W *lw, PLAYER_WORK *pl_w )
 	scr_work.quake_flag = 1 ;
 }
 
-/* the cock: he stops where he is (the top of the jump), the animation (Char_Special 29) is 11 ticks */
+/* the teleport: Strider's Vajra vanish and reappear, in vertical lines. At the top of the jump he stops and the vanish
+   plays (Char_Special 34: sprites 560 to 562, the sprite with every fifth pixel column taken out, then three in five, then
+   four in five, over 4 ticks as Vajra's), and he is gone (Char_Special 35: no sprite, no shadow, no hurt box, so
+   nothing hits him) for FU_GONE_TICKS; then he stands by the opponent, on the side he came from, FU_APPEAR_X dots
+   short of them and FU_APPEAR_Y dots above their feet, and the cock plays from the reappear (Char_Special 29: sprites
+   563 and 564, the lines filling in, then the full cock). While he winds up he keeps that place to the opponent, who is
+   still flying from the shoryuuken, wherever they go (fu_follow); the dive that follows is only the last short drop onto them
+   (and, after a miss, the fall). The walls and the stage's top clamp him as the Homing Warp's reappear is (s_pl05.c). */
+#define FU_GONE_TICKS	4		/* the frames he is gone: the vanish and the cock around it are 4 and 13 */
+#define FU_APPEAR_X		DOT_X( 45.0f )	/* the reappear's distance from the opponent, across: FU_REACH_X plus 20 */
+#define FU_APPEAR_Y		DOT_Y( 48.0f )	/* ... and above their feet, so the drop to the strike is 3 or 4 frames (more, when the opponent is out of the screen's top and he is kept under it) */
+#define FU_TOP_BELOW	DOT_Y( 190.0f )	/* how far under the stage's top he is kept: the Warp's 96 puts him behind the lifebars */
+#define FU_WALL			285.0f		/* how far from the camera's eye the screen's walls are (pl_wall_ck) */
+
+/* put him by the opponent, FU_APPEAR_X short of them on his side and FU_APPEAR_Y above their feet, inside the screen's
+   walls and the stage; never across them, and never below the floor */
+static void fu_follow( PLAYER_WORK *pl_w )
+{
+	PLAYER_WORK *em = pl_w->target_w ;
+	Float fwd = pl_w->pl_dir ? 1.0f : -1.0f ;
+	Float x = em->pos.x - fwd * FU_APPEAR_X ;
+	Float y = em->pos.y + FU_APPEAR_Y ;
+	Float lo = scr_work.eye[0].x - FU_WALL ;
+	Float hi = scr_work.eye[0].x + FU_WALL ;
+	Float top = scr_work.stage_top - FU_TOP_BELOW ;
+
+	if( lo < scr_work.stage_left + 35.0f ) lo = scr_work.stage_left + 35.0f ;
+	if( hi > scr_work.stage_right - 35.0f ) hi = scr_work.stage_right - 35.0f ;
+	if( x < lo ) x = lo ;
+	if( x > hi ) x = hi ;
+	if( fwd * ( em->pos.x - x ) < FU_REACH_X ) x = em->pos.x - fwd * FU_REACH_X ;
+	if( y > top ) y = top ;
+	if( y < pl_w->ground_y ) y = pl_w->ground_y ;
+	pl_w->pos.x = x ;
+	pl_w->pos.y = y ;
+}
+
+/* the vanish: he stops where he is (the top of the jump) and the animation (Char_Special 34) is 4 ticks */
 static void fu_start( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 {
-	pl_w->routine_2 = 5 ;
+	pl_w->routine_2 = 10 ;
 	pl_w->spd.x = pl_w->spd.y = 0.0f ;
 	pl_w->acc.x = pl_w->acc.y = 0.0f ;
 	pl_w->cg_type = 0 ;
 	pl_w->cg_prm = 0 ;
+	pl_w->push_ng_timer = 2 ;
 	pl_dir_set( pl_w ) ;
+	pl_char_set( pl_w, Char_Special, 34 ) ;
+}
+
+/*--------------------------------------------------------------*/
+static void fu_vanish( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
+{
+	pl_w->push_ng_timer = 2 ;
+	if( pl_char_move( pl_w ) < 0 ){
+		pl_w->routine_2 = 11 ;
+		lw->fu_timer = FU_GONE_TICKS ;
+		pl_char_set( pl_w, Char_Special, 35 ) ;
+	}
+}
+
+/*--------------------------------------------------------------*/
+/* gone: nothing of him shows or can be hit; then by the opponent, the cock from its reappear */
+static void fu_gone( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
+{
+	pl_w->push_ng_timer = 2 ;
+	pl_char_move( pl_w ) ;
+	if( -- lw->fu_timer > 0 ) return ;
+	pl_w->routine_2 = 5 ;
+	fu_follow( pl_w ) ;
 	pl_char_set( pl_w, Char_Special, 29 ) ;
 }
 
 /*--------------------------------------------------------------*/
+/* the cock, 13 ticks: the reappear (the lines filling in) and the wind-up, kept at the same place to the opponent */
 static void fu_cock( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 {
+	pl_w->push_ng_timer = 2 ;
+	fu_follow( pl_w ) ;
 	if( pl_char_move( pl_w ) < 0 ){
 		pl_w->routine_2 = 6 ;
 		lw->fu_timer = 0 ;
@@ -1492,8 +1560,7 @@ static void fu_cock( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 }
 
 /*--------------------------------------------------------------*/
-/* The dive steers at the opponent every frame, up or down (the shouryuuken throws him much higher than it lifts
-   Akuma, so at the top of the jump he is above), at FU_DIVE_SPD along the line from Akuma to a point FU_REACH_X
+/* The last short drop, after the reappear and the cock: it steers at the opponent every frame, up or down, at FU_DIVE_SPD along the line from Akuma to a point FU_REACH_X
    short of the opponent's feet, the last step cut to the distance left, so the hit box in front of him meets the
    body from anywhere; the animation (Char_Special 30) holds its last frame. A hit ends it at once. */
 static void fu_dive( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
