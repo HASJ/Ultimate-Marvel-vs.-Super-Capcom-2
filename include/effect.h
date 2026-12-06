@@ -354,7 +354,7 @@ extern PLAYER_WORK *pls1e_01_set( PLAYER_WORK *pl_w );
 extern PLAYER_WORK *pls1e_02_set( PLAYER_WORK *pl_w );
 extern PLAYER_WORK *pls1e_03_set( PLAYER_WORK *pl_w, Uint8 no );
 extern PLAYER_WORK *pls1e_04_set( PLAYER_WORK *pl_w, Uint8 no );
-extern PLAYER_WORK *pls1e_05_set( PLAYER_WORK *pl_w, Uint8 kind, Uint8 big );	/* the follow-up's fire (22P): 0 a streak, 1 the flame, 2 the ring; big for 22HP */
+extern PLAYER_WORK *pls1e_05_set( PLAYER_WORK *pl_w );	/* the follow-up's impact fire (22P), once, where he lands from the dive */
 extern void *shl1e_00_set( PLAYER_WORK *pl_w, Uint8 no );
 extern void *shl1e_01_set( PLAYER_WORK *pl_w, Uint8 no, Float x, Float y );
 extern void *shl1e_02_set( PLAYER_WORK *pl_w );

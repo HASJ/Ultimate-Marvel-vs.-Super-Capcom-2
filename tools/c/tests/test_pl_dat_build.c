@@ -181,14 +181,11 @@ static void test_recipe_errors(void)
     free(dir);
 }
 
-/* The tracked recipe of Akuma (data/sprites/char_1e.txt: compose blocks, with parts turned, moved, erased and pasted from
- * other sprites, pixels set by hand and a new origin) on the disc's PL1E_DAT.BIN (skipped when the file is absent): the
- * file builds, every check of sprite_import --verify passes, and a build from its own output gives the same bytes. */
-static void test_compose_recipe(void)
+/* A recipe on the disc's PL1E_DAT.BIN: the file builds, every check of sprite_import --verify passes, and a build from its
+ * own output gives the same bytes. `first` says which kind the recipe's first item must be: 'i' an image, 'c' a compose block. */
+static void check_recipe_roundtrip(const char *src, const char *recipe, const char *dir, size_t min_items, char first)
 {
-    char *disc = util_path_join(test_root(), "ports/build-dist/disc"), *src = util_path_join(disc, "PL1E_DAT.BIN");
-    char *recipe = util_path_join(test_root(), "data/sprites/char_1e.txt");
-    char *dir = util_path_join(test_tmp(), "pl_dat_build_compose"), *out1, *report, err[512] = "";
+    char *out1, *report, err[512] = "";
     PlSprRecipe rc;
     PlDatArchive a, b;
     PlSprParts p1, p2;
@@ -197,20 +194,12 @@ static void test_compose_recipe(void)
     int colors[3] = {0, 2, 5};
     FILE *rep;
 
-    free(disc);
-    if (!util_file_exists(src) || !util_file_exists(recipe)) {
-        printf("note: test_pl_dat_build skipped the compose recipe: no %s or no %s\n", src, recipe);
-        free(src);
-        free(recipe);
-        free(dir);
-        return;
-    }
     CHECK(util_mkdirs(dir));
     out1 = util_path_join(dir, "PL1E_DAT.BIN");
     report = util_path_join(dir, "verify.txt");
     CHECK(pl_spr_recipe_load(recipe, &rc, err, sizeof err));
-    CHECK(rc.items.n >= 6);
-    CHECK(rc.items.v[0].compose);
+    CHECK(rc.items.n >= min_items);
+    if (rc.items.n) CHECK(first == 'i' ? rc.items.v[0].image : rc.items.v[0].compose);
     CHECK(pl_dat_open(&a, src, err, sizeof err));
     CHECK(pl_spr_import_build(&a, &rc, NULL, &p1, err, sizeof err));
     f1 = pl_spr_import_assemble(&a, &p1, NULL, &n1, err, sizeof err);
@@ -241,8 +230,127 @@ static void test_compose_recipe(void)
     pl_spr_recipe_free(&rc);
     free(report);
     free(out1);
+}
+
+/* The tracked recipe of Akuma (data/sprites/char_1e.txt: `image` items, the hand-drawn follow-up and its impact fire) on
+ * the disc's PL1E_DAT.BIN (skipped when the file is absent). */
+static void test_image_recipe(void)
+{
+    char *disc = util_path_join(test_root(), "ports/build-dist/disc"), *src = util_path_join(disc, "PL1E_DAT.BIN");
+    char *recipe = util_path_join(test_root(), "data/sprites/char_1e.txt");
+    char *dir = util_path_join(test_tmp(), "pl_dat_build_image");
+
+    free(disc);
+    if (!util_file_exists(src) || !util_file_exists(recipe)) {
+        printf("note: test_pl_dat_build skipped the image recipe: no %s or no %s\n", src, recipe);
+    } else {
+        check_recipe_roundtrip(src, recipe, dir, 35, 'i');
+    }
     free(dir);
     free(recipe);
+    free(src);
+}
+
+/* The two kinds of item the tracked recipe no longer shows, on a recipe made here: a compose block (parts erased and set
+ * by hand) and an `image` item from a small PNG with colors= and map=, and the error of a colour that maps to nothing,
+ * which names the pixel. */
+static void test_small_recipe(void)
+{
+    char *disc = util_path_join(test_root(), "ports/build-dist/disc"), *src = util_path_join(disc, "PL1E_DAT.BIN");
+    char *dir = util_path_join(test_tmp(), "pl_dat_build_small"), *recipe, *png, *bad, err[512] = "";
+    uint8_t rgba[8 * 8 * 4] = {0}, *bytes, mask[8 * 8 * 4] = {0};
+    size_t nb = 0;
+    PlSprRecipe rc;
+    PlDatArchive a;
+    PlSprRender r;
+
+    free(disc);
+    if (!util_file_exists(src)) {
+        printf("note: test_pl_dat_build skipped the small recipe: no %s\n", src);
+        free(src);
+        free(dir);
+        return;
+    }
+    CHECK(util_mkdirs(dir));
+    for (int y = 2; y < 8; y++)
+        for (int x = 1; x < 6; x++) {
+            uint8_t *p = rgba + ((size_t)y * 8 + (size_t)x) * 4;
+            p[0] = x == 3 ? 0xff : 0x20;
+            p[1] = x == 3 ? 0x80 : 0x40;
+            p[2] = 0x10;
+            p[3] = 255;
+        }
+    bytes = pl_dat_rgba_to_png_bytes(8, 8, rgba, &nb);
+    png = util_path_join(dir, "tiny.png");
+    CHECK(util_write_bytes(png, bytes, nb));
+    free(bytes);
+    /* a picture in colour 111111 (index 1 and index c of Akuma's line at costume 0) and an alt mask opaque at its pixel 2,3 */
+    for (int y = 2; y < 8; y++)
+        for (int x = 1; x < 6; x++) {
+            uint8_t *p = rgba + ((size_t)y * 8 + (size_t)x) * 4;
+            p[0] = p[1] = p[2] = 0x11;
+            p[3] = 255;
+        }
+    bytes = pl_dat_rgba_to_png_bytes(8, 8, rgba, &nb);
+    png = util_path_join(dir, "black.png");
+    CHECK(util_write_bytes(png, bytes, nb));
+    free(bytes);
+    free(png);
+    mask[((size_t)3 * 8 + 2) * 4] = mask[((size_t)3 * 8 + 2) * 4 + 3] = 255;
+    bytes = pl_dat_rgba_to_png_bytes(8, 8, mask, &nb);
+    png = util_path_join(dir, "alt.png");
+    CHECK(util_write_bytes(png, bytes, nb));
+    free(bytes);
+    free(png);
+    png = util_path_join(dir, "tiny.png");
+    recipe = util_path_join(dir, "small.txt");
+    CHECK(util_write_text(recipe,
+                          "base_sprites 525\nbase_cells 1759\n"
+                          "compose 91\n  erase 0,12;24,12;24,26;21,26;21,40;0,40 only=123456ef\n  row 12,37 06554\nend\n"
+                          "image tiny.png 4,7 bank=7 colors=204010,FF8010\n"
+                          "image tiny.png 4,7 flip map=204010:3,FF8010:4\n"
+                          "image black.png 4,7\n"
+                          "image black.png 4,7 alt=alt.png\n"));
+    check_recipe_roundtrip(src, recipe, dir, 5, 'c');
+    /* the picture of the first image item: 5x6 pixels, the middle column colour 2, the origin as written (4,7 minus the crop 1,2) */
+    CHECK(pl_spr_recipe_load(recipe, &rc, err, sizeof err));
+    CHECK(pl_dat_open(&a, src, err, sizeof err));
+    CHECK(pl_spr_item_render(&a, &rc, 1, &r, err, sizeof err));
+    CHECK_INT_EQ(r.width, 5);
+    CHECK_INT_EQ(r.height, 6);
+    CHECK_INT_EQ(r.origin_x, 3);
+    CHECK_INT_EQ(r.origin_y, 5);
+    CHECK_INT_EQ(r.code[2], 0x72);
+    CHECK_INT_EQ(r.code[0], 0x71);
+    pl_spr_render_free(&r);
+    /* flipped: the origin mirrored with the picture (8 - 4, less the crop 2) */
+    CHECK(pl_spr_item_render(&a, &rc, 2, &r, err, sizeof err));
+    CHECK_INT_EQ(r.origin_x, 2);
+    pl_spr_render_free(&r);
+    /* a colour the line has twice takes the lower index (1), or the higher (c) where the alt mask is opaque: the mask's pixel 2,3
+       is the picture's pixel 1,1 after the crop (1,2) */
+    CHECK(pl_spr_item_render(&a, &rc, 3, &r, err, sizeof err));
+    CHECK_INT_EQ(r.code[1 * r.width + 1], 0x01);
+    pl_spr_render_free(&r);
+    CHECK(pl_spr_item_render(&a, &rc, 4, &r, err, sizeof err));
+    CHECK_INT_EQ(r.code[1 * r.width + 1], 0x0c);
+    CHECK_INT_EQ(r.code[0], 0x01);
+    pl_spr_render_free(&r);
+    pl_dat_close(&a);
+    pl_spr_recipe_free(&rc);
+    /* a colour in no list and in no palette line: the error names the file and the pixel */
+    bad = util_path_join(dir, "bad.txt");
+    CHECK(util_write_text(bad, "base_sprites 525\nbase_cells 1759\nimage tiny.png 4,7 colors=204010\n"));
+    CHECK(pl_spr_recipe_load(bad, &rc, err, sizeof err));
+    CHECK(pl_dat_open(&a, src, err, sizeof err));
+    CHECK(!pl_spr_item_render(&a, &rc, 0, &r, err, sizeof err));
+    CHECK(strstr(err, "tiny.png") != NULL && strstr(err, "pixel 3,2") != NULL && strstr(err, "FF8010") != NULL);
+    pl_dat_close(&a);
+    pl_spr_recipe_free(&rc);
+    free(bad);
+    free(recipe);
+    free(png);
+    free(dir);
     free(src);
 }
 
@@ -250,7 +358,8 @@ void suite_pl_dat_build(void)
 {
     test_find_root();
     test_recipe_errors();
-    test_compose_recipe();
+    test_image_recipe();
+    test_small_recipe();
     test_build_copy();
     test_write_keeps_hard_link();
 }
