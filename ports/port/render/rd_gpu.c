@@ -2714,8 +2714,8 @@ static int cut_pieces(const TREC* r, const double (*lines)[3], int nl, int* room
             int nlo, nhi, plo, phi;
             split_grown(p->v, p->nv, lines[i], lo, &nlo, hi, &nhi);
             split_part(p->x, p->y, p->n, lines[i], lx, ly, &plo, hx, hy, &phi);
-            if (nlo < 3 || nhi < 3) {
-                /* wholly on one side: its part too, but for a corner on the line */
+            if (nlo < 3 || nhi < 3 || plo < 3 || phi < 3) {
+                /* wholly on one side of its triangle's part: no empty piece */
                 if (nn == MAX_PIECES) {
                     fits = 0;
                     break;
