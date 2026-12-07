@@ -1281,14 +1281,35 @@ static int edge_owns(const RD_VTX* a, const RD_VTX* b, double sign) {
 #define NEAR_CORNER 8192.0  /* corners within this of the screen's are snapped as finely */
 
 static inline float min_f(float a, float b) {
-    return b >= a || b != b ? a : b;
+    if (a < b) {
+        return a;
+    }
+    if (b < a) {
+        return b;
+    }
+    if (a == b) {
+        return a == 0.0f && signbit(b) ? b : a;
+    }
+    return a != a ? b : a;
 }
 
 static inline float max_f(float a, float b) {
-    return a >= b || b != b ? a : b;
+    if (a > b) {
+        return a;
+    }
+    if (b > a) {
+        return b;
+    }
+    if (a == b) {
+        return a == 0.0f && signbit(a) ? b : a;
+    }
+    return a != a ? b : a;
 }
 
 static inline float floor_f(float v) {
+    if (v == 0.0f) {
+        return v;
+    }
     if (fabsf(v) < 8388608.0f) {
         int i = (int)v;
         return (float)(i - ((float)i > v));
@@ -1498,7 +1519,7 @@ static int fit_texels(const RD_STATE* s, const RD_TRI* o, RD_TRI* t, float* b) {
         b[2] = max_f(a->u, max_f(p->u, c->u)), b[3] = max_f(a->v, max_f(p->v, c->v));
         return 1;
     }
-    if ((fabs(dux * w) < fabs(dvy * h) ? fabs(dux * w) : fabs(dvy * h)) < 1 - 1e-3) {
+    if (fmin(fabs(dux * w), fabs(dvy * h)) < 1 - 1e-3) {
         return 0;   /* magnified: as at 640 by 480, so sprites drawn over each other stay in line */
     }
     x0 = x1 = t->v[0].x, y0 = y1 = t->v[0].y;
@@ -1529,12 +1550,7 @@ static int fit_texels(const RD_STATE* s, const RD_TRI* o, RD_TRI* t, float* b) {
 }
 
 static inline float snap16(float x) {
-    if (fabsf(x) < 65536.0f) {
-        float v = x * 16.0f + 0.5f;
-        int i = (int)v;
-        return (float)(i - ((float)i > v)) * (1.0f / 16.0f);
-    }
-    return x;
+    return fabsf(x) < 65536.0f ? floor_f(x * 16.0f + 0.5f) * (1.0f / 16.0f) : x;
 }
 
 /* the sprites' corners, on a sixteenth of a game pixel: an open-addressed set, ~0 empty */
@@ -1565,15 +1581,15 @@ static int on_lattice(const RD_STATE* s, const RD_TRI* o) {
         return 0;
     }
     duy = ((c->u - a->u) * ((double)p->x - a->x) - (p->u - a->u) * ((double)c->x - a->x)) / area * s->tex->width;
-    if (fabs(duy) >= 1e-4) {
+    if (!(fabs(duy) < 1e-4)) {
         return 0;
     }
     dvx = ((p->v - a->v) * ((double)c->y - a->y) - (c->v - a->v) * ((double)p->y - a->y)) / area * s->tex->height;
-    if (fabs(dvx) >= 1e-4) {
+    if (!(fabs(dvx) < 1e-4)) {
         return 0;
     }
     dux = ((p->u - a->u) * ((double)c->y - a->y) - (c->u - a->u) * ((double)p->y - a->y)) / area * s->tex->width;
-    if (fabs(fabs(dux) - 0.6) >= 1e-4) {
+    if (!(fabs(fabs(dux) - 0.6) < 1e-4)) {
         return 0;
     }
     dvy = ((c->v - a->v) * ((double)p->x - a->x) - (p->v - a->v) * ((double)c->x - a->x)) / area * s->tex->height;
@@ -1639,9 +1655,15 @@ static void find_corners(void) {
         free(corners_used);
         corners = malloc(want * sizeof *corners);
         corners_used = malloc(want * sizeof *corners_used);
-        corners_size = corners != NULL && corners_used != NULL ? want : 0;
-        if (corners_size > 0) {
+        if (corners != NULL && corners_used != NULL) {
+            corners_size = want;
             memset(corners, 0xFF, corners_size * sizeof *corners);
+        } else {
+            free(corners);
+            free(corners_used);
+            corners = NULL;
+            corners_used = NULL;
+            corners_size = 0;
         }
         ncorners_used = 0;
     } else if (corners != NULL) {
@@ -1701,7 +1723,7 @@ static void find_corners(void) {
 }
 
 static int is_corner(float x, float y) {
-    return corners != NULL && *corner_slot(corner_key(x, y)) != ~0ull;
+    return corners != NULL && corners_size > 0 && *corner_slot(corner_key(x, y)) != ~0ull;
 }
 
 /* texel: a sprite on the lattice keeps every edge on its texels' lattice (at k pixels a game pixel), so its texels all
@@ -3572,61 +3594,63 @@ static uint32_t vertex_capacity(uint32_t n) {
     return SDL_clamp(n + n / 2, VERTS_MIN, limit);
 }
 
-static int reserve_vertices(uint32_t n, uint32_t written) {
+#define DIRECT_VBUF_MAX 262144u
+
+static int reserve_vertices(uint32_t n) {
     uint32_t cap;
     GVTX* p;
     if (n <= vout_cap) {
         return 1;
     }
+    if (vmapped != NULL) {
+        return SDL_SetError("Mapped vertex buffer capacity exceeded");
+    }
     if (n > UINT32_MAX / sizeof(GVTX)) {
         return SDL_SetError("Frame vertex data exceeds the GPU buffer size limit");
     }
-    if (n > verts_cap) {
-        cap = vertex_capacity(n);
-        p = realloc(verts, (size_t)cap * sizeof *p);
-        if (p == NULL) {
-            return SDL_OutOfMemory();
-        }
-        verts = p, verts_cap = cap;
+    cap = vertex_capacity(n);
+    p = realloc(verts, (size_t)cap * sizeof *p);
+    if (p == NULL) {
+        return SDL_OutOfMemory();
     }
-    if (vmapped != NULL) {
-        if (written > 0) {
-            memcpy(verts, vmapped, (size_t)written * sizeof *verts);
-        }
-        SDL_UnmapGPUTransferBuffer(dev, vtrans);
-        vmapped = NULL;
-    }
+    verts = p, verts_cap = cap;
     vout = verts, vout_cap = verts_cap;
     return 1;
 }
 
-static int stage_vertices(uint32_t n) {
+static int stage_vertices(uint32_t n, uint32_t want_vcap) {
     void* mapped;
-    if (n > vcap) {
-        uint32_t cap = vertex_capacity(n);
+    uint32_t need = want_vcap > n ? want_vcap : n;
+    if (need > vcap) {
+        uint32_t cap = vertex_capacity(need);
         SDL_GPUBufferCreateInfo bi = { SDL_GPU_BUFFERUSAGE_VERTEX, (Uint32)(cap * sizeof(GVTX)), 0 };
         SDL_GPUTransferBufferCreateInfo ti = { SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, bi.size, 0 };
         SDL_GPUBuffer* buf = SDL_CreateGPUBuffer(dev, &bi);
-        SDL_GPUTransferBuffer* trans = NULL;
-        if (buf == NULL) {
-            return 0;
-        }
-        trans = SDL_CreateGPUTransferBuffer(dev, &ti);
+        SDL_GPUTransferBuffer* trans = buf != NULL ? SDL_CreateGPUTransferBuffer(dev, &ti) : NULL;
         mapped = trans != NULL ? SDL_MapGPUTransferBuffer(dev, trans, true) : NULL;
-        if (mapped == NULL) {
+        if (mapped != NULL) {
+            if (vbuf != NULL) {
+                SDL_ReleaseGPUBuffer(dev, vbuf);
+                SDL_ReleaseGPUTransferBuffer(dev, vtrans);
+                RDM_FREED(RDM_BUF), RDM_FREED(RDM_BUF);
+            }
+            vbuf = buf, vtrans = trans, vcap = cap;
+            RDM_MADE(RDM_BUF, bi.size), RDM_MADE(RDM_BUF, ti.size);
+        } else {
             if (trans != NULL) {
                 SDL_ReleaseGPUTransferBuffer(dev, trans);
             }
-            SDL_ReleaseGPUBuffer(dev, buf);
-            return 0;
+            if (buf != NULL) {
+                SDL_ReleaseGPUBuffer(dev, buf);
+            }
+            if (n > vcap) {
+                return 0;
+            }
+            mapped = SDL_MapGPUTransferBuffer(dev, vtrans, true);
+            if (mapped == NULL) {
+                return 0;
+            }
         }
-        if (vbuf != NULL) {
-            SDL_ReleaseGPUBuffer(dev, vbuf);
-            SDL_ReleaseGPUTransferBuffer(dev, vtrans);
-            RDM_FREED(RDM_BUF), RDM_FREED(RDM_BUF);
-        }
-        vbuf = buf, vtrans = trans, vcap = cap;
-        RDM_MADE(RDM_BUF, bi.size), RDM_MADE(RDM_BUF, ti.size);
     } else {
         mapped = SDL_MapGPUTransferBuffer(dev, vtrans, true);
         if (mapped == NULL) {
@@ -3657,7 +3681,7 @@ static int sort_trans(int n) {
     for (i = 0; i < m; i++) {
         end_vertices += (uint32_t)trec[i].count;
     }
-    if (!reserve_vertices(end_vertices, (uint32_t)n)) {
+    if (!reserve_vertices(end_vertices)) {
         return 0;
     }
     if (!ok) {
@@ -3748,12 +3772,15 @@ static int sort_trans(int n) {
 }
 
 /* the background's 6 vertices, the invert quad's 6, then each list's triangles; how many */
-static int build(float* zscale) {
+static int build(float* zscale, uint32_t* want_vcap) {
     int list, i, n = 12, lattice_x, lattice_y;
     const int tri_verts = exact_edges ? TRI_VERTS_MAX : 3;
+    uint64_t bound = 12;
+    uint32_t frame_bound, need_bound;
     float qmax = 0;
     int e;
     Uint64 bt = stats_on ? SDL_GetPerformanceCounter() : 0;
+    *want_vcap = 0;
     ntrec = ntverts = nsteps = nsorted = sort_failed = 0;
     for (list = 0; list < RD_LISTS; list++) {
         for (i = 0; i < rd_frame->ntris[list]; i++) {
@@ -3774,7 +3801,7 @@ static int build(float* zscale) {
     frexpf(qmax > 0 ? qmax : 1.0f, &e);
     *zscale = ldexpf(1.0f, -e);          /* a power of two: 1/w scaled exactly below 1 */
     for (list = 0; list < RD_LISTS; list++) {
-        n += rd_frame->ntris[list] * tri_verts;
+        bound += (uint64_t)rd_frame->ntris[list] * (uint32_t)tri_verts;
     }
     sorting = sort_on;
     if (sorting && rd_frame->ntris[RD_TRANS] * tri_verts > maxtverts) {
@@ -3785,14 +3812,18 @@ static int build(float* zscale) {
         }
         sorting = p != NULL;
     }
-    vmost = (uint32_t)n > vmost ? (uint32_t)n : vmost;
-    vmapped = (vbuf != NULL && vtrans != NULL && vcap >= 12) ? SDL_MapGPUTransferBuffer(dev, vtrans, true) : NULL;
+    frame_bound = bound > UINT32_MAX / sizeof(GVTX) ? UINT32_MAX / sizeof(GVTX) : (uint32_t)bound;
+    vmost = frame_bound > vmost ? frame_bound : vmost;
+    need_bound = sorting ? vmost : frame_bound;
+    *want_vcap = bound <= DIRECT_VBUF_MAX && need_bound <= DIRECT_VBUF_MAX ? need_bound : 0;
+    vmapped = (vbuf != NULL && vtrans != NULL && bound <= vcap && need_bound <= vcap)
+              ? SDL_MapGPUTransferBuffer(dev, vtrans, true) : NULL;
     if (vmapped != NULL) {
         vout = vmapped, vout_cap = vcap;
     } else {
         vout = verts, vout_cap = verts_cap;
     }
-    if (!reserve_vertices(12, 0)) {
+    if (!reserve_vertices(12)) {
         return 0;
     }
     {
@@ -3903,7 +3934,7 @@ static int build(float* zscale) {
                         }
                         continue;
                     }
-                    if ((uint32_t)(n + tri_verts) > vout_cap && !reserve_vertices((uint32_t)(n + tri_verts), (uint32_t)n)) {
+                    if ((uint32_t)(n + tri_verts) > vout_cap && !reserve_vertices((uint32_t)(n + tri_verts))) {
                         return 0;
                     }
                     k = put_triangle(&vout[n], qg, &qt, EDGE_MARGIN);
@@ -4044,7 +4075,7 @@ static int build(float* zscale) {
                 }
                 continue;
             }
-            if ((uint32_t)(n + tri_verts) > vout_cap && !reserve_vertices((uint32_t)(n + tri_verts), (uint32_t)n)) {
+            if ((uint32_t)(n + tri_verts) > vout_cap && !reserve_vertices((uint32_t)(n + tri_verts))) {
                 return 0;
             }
             k = put_triangle(&vout[n], g, t, blocks ? BLOCK_MARGIN : EDGE_MARGIN);
@@ -4737,6 +4768,7 @@ SDL_GPUTexture* rd_gpu_end_frame(SDL_GPUCommandBuffer* cmd) {
     SDL_GPURenderPass* rp;
     FRAMEU fu;
     VIEWU vu;
+    uint32_t want_vcap = 0;
     float zscale;
     int n, i;
     /* the translucent layers peeled */
@@ -4762,7 +4794,7 @@ SDL_GPUTexture* rd_gpu_end_frame(SDL_GPUCommandBuffer* cmd) {
     if (stats_on) {
         lap(&st);
     }
-    n = build(&zscale);
+    n = build(&zscale, &want_vcap);
     if (n == 0) {
         if (vmapped != NULL) {
             SDL_UnmapGPUTransferBuffer(dev, vtrans);
@@ -4774,7 +4806,7 @@ SDL_GPUTexture* rd_gpu_end_frame(SDL_GPUCommandBuffer* cmd) {
     if (vmapped != NULL) {
         SDL_UnmapGPUTransferBuffer(dev, vtrans);
         vmapped = NULL;
-    } else if (!stage_vertices((uint32_t)n)) {
+    } else if (!stage_vertices((uint32_t)n, want_vcap)) {
         SDL_Log("rd_gpu: frame vertices: %s", SDL_GetError());
         return out_tex;
     }

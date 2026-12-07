@@ -114,43 +114,85 @@ static uint32_t pal4_hash_cache[1024], pal8_hash_cache[1024];
 static uint8_t pal4_hash_valid[1024], pal8_hash_valid[1024];
 
 static uint32_t fcache_cl_slot(uint64_t chash) {
-    return (uint32_t)((chash ^ (chash >> 32)) * 0x9E3779B9u) & FCACHE_HT_MASK;
+    uint32_t k = (uint32_t)(chash ^ (chash >> 32)) * 0x9E3779B9u;
+    k ^= k >> 16;
+    return k & FCACHE_HT_MASK;
 }
 
-static uint32_t fcache_tx_slot(const RD_TEXTURE* t, uint32_t tex_serial, int16_t palette) {
-    uint32_t k = (uint32_t)((uintptr_t)t >> 4) ^ (tex_serial * 0x9E3779B9u) ^ ((uint32_t)(uint16_t)palette * 0x85EBCA6Bu);
+static uint32_t fcache_tx_slot(const RD_TEXTURE* t, uint32_t tex_serial, uint32_t pal_hash, int16_t palette) {
+    uint32_t k = (uint32_t)((uintptr_t)t >> 4) * 0x27D4EB2Du;
+    k ^= tex_serial * 0x9E3779B9u;
+    k ^= pal_hash * 0xC2B2AE35u;
+    k ^= (uint32_t)(uint16_t)palette * 0x85EBCA6Bu;
+    k ^= k >> 16;
     return k & FCACHE_HT_MASK;
+}
+
+static uint32_t fcache_entry_slot(const FTEX* e) {
+    return e->cluster_hash != 0 ? fcache_cl_slot(e->cluster_hash)
+                                : fcache_tx_slot(e->t, e->tex_serial, e->pal_hash, e->palette);
 }
 
 static void fcache_ht_insert(int idx) {
     const FTEX* e = &fcache[idx];
+    int16_t* ht;
+    uint32_t s;
     if (!fcache_ht_ready) {
         memset(fcache_cl_ht, 0xFF, sizeof fcache_cl_ht);
         memset(fcache_tx_ht, 0xFF, sizeof fcache_tx_ht);
         fcache_ht_ready = 1;
     }
-    if (e->cluster_hash != 0) {
-        uint32_t s = fcache_cl_slot(e->cluster_hash);
-        while (fcache_cl_ht[s] >= 0) {
-            s = (s + 1) & FCACHE_HT_MASK;
-        }
-        fcache_cl_ht[s] = (int16_t)idx;
-    } else {
-        uint32_t s = fcache_tx_slot(e->t, e->tex_serial, e->palette);
-        while (fcache_tx_ht[s] >= 0) {
-            s = (s + 1) & FCACHE_HT_MASK;
-        }
-        fcache_tx_ht[s] = (int16_t)idx;
+    ht = e->cluster_hash != 0 ? fcache_cl_ht : fcache_tx_ht;
+    s = fcache_entry_slot(e);
+    while (ht[s] >= 0) {
+        s = (s + 1) & FCACHE_HT_MASK;
     }
+    ht[s] = (int16_t)idx;
 }
 
-static void fcache_rehash(void) {
-    int i;
-    memset(fcache_cl_ht, 0xFF, sizeof fcache_cl_ht);
-    memset(fcache_tx_ht, 0xFF, sizeof fcache_tx_ht);
-    fcache_ht_ready = 1;
-    for (i = 0; i < nfcache; i++) {
-        fcache_ht_insert(i);
+static void fcache_ht_remove(int idx) {
+    const FTEX* e = &fcache[idx];
+    int16_t* ht;
+    uint32_t s, hole, cur;
+    if (!fcache_ht_ready) {
+        return;
+    }
+    ht = e->cluster_hash != 0 ? fcache_cl_ht : fcache_tx_ht;
+    s = fcache_entry_slot(e);
+    while (ht[s] >= 0 && ht[s] != (int16_t)idx) {
+        s = (s + 1) & FCACHE_HT_MASK;
+    }
+    if (ht[s] < 0) {
+        return;
+    }
+    hole = s;
+    cur = (s + 1) & FCACHE_HT_MASK;
+    while (ht[cur] >= 0) {
+        uint32_t home = fcache_entry_slot(&fcache[ht[cur]]);
+        if (((cur - home) & FCACHE_HT_MASK) >= ((cur - hole) & FCACHE_HT_MASK)) {
+            ht[hole] = ht[cur];
+            hole = cur;
+        }
+        cur = (cur + 1) & FCACHE_HT_MASK;
+    }
+    ht[hole] = -1;
+}
+
+static void fcache_ht_rebind(int old_idx, int new_idx) {
+    const FTEX* e = &fcache[old_idx];
+    int16_t* ht;
+    uint32_t s;
+    if (!fcache_ht_ready) {
+        return;
+    }
+    ht = e->cluster_hash != 0 ? fcache_cl_ht : fcache_tx_ht;
+    s = fcache_entry_slot(e);
+    while (ht[s] >= 0) {
+        if (ht[s] == (int16_t)old_idx) {
+            ht[s] = (int16_t)new_idx;
+            return;
+        }
+        s = (s + 1) & FCACHE_HT_MASK;
     }
 }
 
@@ -428,6 +470,8 @@ void rd_gpu_filter_quit(void) {
     fcache_bytes = 0;
     fcache_ht_ready = 0;
     pal_hash_serial = 0xFFFFFFFFu;
+    memset(pal4_hash_valid, 0, sizeof pal4_hash_valid);
+    memset(pal8_hash_valid, 0, sizeof pal8_hash_valid);
     for (i = 0; i < npages; i++) {
         SDL_ReleaseGPUTexture(fdev, pages[i]);
         RDM_FREED(RDM_OUT);
@@ -637,8 +681,11 @@ static void put_out(int i) {
         fcache_bytes -= e->bytes;
         defer_release(&e->tex, RDM_OUT);
     }
-    fcache[i] = fcache[--nfcache];
-    fcache_rehash();
+    fcache_ht_remove(i);
+    if (i < --nfcache) {
+        fcache_ht_rebind(nfcache, i);
+        fcache[i] = fcache[nfcache];
+    }
 }
 
 /* the cache's least recently used entry; in a page only (pages), and that no frame in flight draws from only (idle);
@@ -754,7 +801,7 @@ static FTEX* find_cached_tex(const RD_TEXTURE* t, uint32_t tex_serial, uint32_t 
     if (!fcache_ht_ready || nfcache == 0) {
         return NULL;
     }
-    s = fcache_tx_slot(t, tex_serial, palette);
+    s = fcache_tx_slot(t, tex_serial, pal_hash, palette);
     while (fcache_tx_ht[s] >= 0) {
         FTEX* e = &fcache[fcache_tx_ht[s]];
         if (e->t == t && e->tex_serial == tex_serial &&
@@ -1683,6 +1730,7 @@ void rd_gpu_filter_prepare_uploads(SDL_GPUCopyPass* copy) {
         }
         return;
     }
+    memset(lut + 16, 0, sizeof lut - 16 * sizeof lut[0]);
 
     for (i = 0; i < npclusters; i++) {
         PENDING_CLUSTER* pc = &pclusters[i];
@@ -1728,6 +1776,9 @@ void rd_gpu_filter_prepare_uploads(SDL_GPUCopyPass* copy) {
                 continue;   /* every texel 0 */
             }
             if (pal && (lut_pal != ct->palette || lut_opaque != opaque || lut_n < nlut)) {
+                if (nlut == 16 && lut_n > 16) {
+                    memset(lut + 16, 0, sizeof lut - 16 * sizeof lut[0]);
+                }
                 for (x = 0; x < nlut; x++) {
                     uint32_t argb = rd_palette[(ct->palette + x) & 1023];
                     lut[x] = ((argb & 0xFF00FF00u) | (argb >> 16 & 255u) | ((argb & 255u) << 16)) | opaque;
