@@ -118,6 +118,12 @@ cbuffer Frame : register(b1, space3) {
 #define PAL_POSSIBLE 1
 #endif
 
+#ifdef NO_PUNCH
+#define PUNCH_POSSIBLE 0
+#else
+#define PUNCH_POSSIBLE 1
+#endif
+
 /* as C's int division, x >= 0 */
 int div255(int x) {
     return (int)((uint)x / 255u);
@@ -460,6 +466,9 @@ bool past_last(float q, float order, int2 p) {
 #define DERIV_OUTSIDE 1
 #endif
 
+#ifdef EARLY_Z
+[earlydepthstencil]
+#endif
 float4 ps_main(VOut i) : SV_Target0 {
     int2 p = int2(i.pos.xy);
     if (MODE == 6) {
@@ -642,9 +651,11 @@ float4 ps_main(VOut i) : SV_Target0 {
             c.yzw += (int3)(d * f + ((float3)(k.yzw > c.yzw) - 0.5));
         }
     }
+#if PUNCH_POSSIBLE
     if ((flags & F_PUNCH) && c.x < 128) {
         discard;
     }
+#endif
     if (MODE == 3) {
         /* rd_soft.c's blend */
         float4 u = under.Load(int3(p, 0));

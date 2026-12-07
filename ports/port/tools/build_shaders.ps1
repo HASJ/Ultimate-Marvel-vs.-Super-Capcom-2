@@ -117,6 +117,10 @@ print(f'[shaders] Wrote {out_path} ({len(items)} arrays)')
             foreach ($n in 1..7) {
                 $Ordered += Compile-ShaderPair $MainHlsl "ps" "ps_main" "rd_gpu_ps_shade$n" @("SHADE=$n")
                 $Ordered += Compile-ShaderPair $MainHlsl "ps" "ps_main" "rd_gpu_ps_shade${n}_exact" @("SHADE=$n", "EXACT_EDGES=1")
+                $Ordered += Compile-ShaderPair $MainHlsl "ps" "ps_main" "rd_gpu_ps_shade${n}_np" @("SHADE=$n", "NO_PUNCH=1")
+                $Ordered += Compile-ShaderPair $MainHlsl "ps" "ps_main" "rd_gpu_ps_shade${n}_np_exact" @("SHADE=$n", "NO_PUNCH=1", "EXACT_EDGES=1")
+                $Ordered += Compile-ShaderPair $MainHlsl "ps" "ps_main" "rd_gpu_ps_shade${n}_ez" @("SHADE=$n", "NO_PUNCH=1", "EARLY_Z=1")
+                $Ordered += Compile-ShaderPair $MainHlsl "ps" "ps_main" "rd_gpu_ps_shade${n}_ez_exact" @("SHADE=$n", "NO_PUNCH=1", "EARLY_Z=1", "EXACT_EDGES=1")
             }
             Emit-Header "ports\port\render\rd_gpu_shaders.h" "rd_gpu_shaders.h  rd_gpu.hlsl, rd_gpu_resolve.hlsl and rd_gpu_count.hlsl, built by build_shaders.ps1 / gpu_shaders.sh: do not edit" $Ordered
         }

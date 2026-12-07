@@ -42,6 +42,14 @@ for n in 1 2 3 4 5 6 7; do
     "$DXC" -nologo -spirv -fspv-target-env=vulkan1.0 -fvk-use-dx-layout -T ps_6_0 -E ps_main -D SHADE=$n -O3 -Fo "$W\\shade$n.spv" "$P/render/rd_gpu.hlsl"
     "$FXC" /nologo /T ps_5_1 /E ps_main /D SHADE=$n /D EXACT_EDGES=1 /O3 /Fo "$W\\shade${n}x.dxbc" "$P/render/rd_gpu.hlsl" > /dev/null
     "$DXC" -nologo -spirv -fspv-target-env=vulkan1.0 -fvk-use-dx-layout -T ps_6_0 -E ps_main -D SHADE=$n -D EXACT_EDGES=1 -O3 -Fo "$W\\shade${n}x.spv" "$P/render/rd_gpu.hlsl"
+    "$FXC" /nologo /T ps_5_1 /E ps_main /D SHADE=$n /D NO_PUNCH=1 /O3 /Fo "$W\\shade${n}_np.dxbc" "$P/render/rd_gpu.hlsl" > /dev/null
+    "$DXC" -nologo -spirv -fspv-target-env=vulkan1.0 -fvk-use-dx-layout -T ps_6_0 -E ps_main -D SHADE=$n -D NO_PUNCH=1 -O3 -Fo "$W\\shade${n}_np.spv" "$P/render/rd_gpu.hlsl"
+    "$FXC" /nologo /T ps_5_1 /E ps_main /D SHADE=$n /D NO_PUNCH=1 /D EXACT_EDGES=1 /O3 /Fo "$W\\shade${n}_npx.dxbc" "$P/render/rd_gpu.hlsl" > /dev/null
+    "$DXC" -nologo -spirv -fspv-target-env=vulkan1.0 -fvk-use-dx-layout -T ps_6_0 -E ps_main -D SHADE=$n -D NO_PUNCH=1 -D EXACT_EDGES=1 -O3 -Fo "$W\\shade${n}_npx.spv" "$P/render/rd_gpu.hlsl"
+    "$FXC" /nologo /T ps_5_1 /E ps_main /D SHADE=$n /D NO_PUNCH=1 /D EARLY_Z=1 /O3 /Fo "$W\\shade${n}_ez.dxbc" "$P/render/rd_gpu.hlsl" > /dev/null
+    "$DXC" -nologo -spirv -fspv-target-env=vulkan1.0 -fvk-use-dx-layout -T ps_6_0 -E ps_main -D SHADE=$n -D NO_PUNCH=1 -D EARLY_Z=1 -O3 -Fo "$W\\shade${n}_ez.spv" "$P/render/rd_gpu.hlsl"
+    "$FXC" /nologo /T ps_5_1 /E ps_main /D SHADE=$n /D NO_PUNCH=1 /D EARLY_Z=1 /D EXACT_EDGES=1 /O3 /Fo "$W\\shade${n}_ezx.dxbc" "$P/render/rd_gpu.hlsl" > /dev/null
+    "$DXC" -nologo -spirv -fspv-target-env=vulkan1.0 -fvk-use-dx-layout -T ps_6_0 -E ps_main -D SHADE=$n -D NO_PUNCH=1 -D EARLY_Z=1 -D EXACT_EDGES=1 -O3 -Fo "$W\\shade${n}_ezx.spv" "$P/render/rd_gpu.hlsl"
 done
 
 array() {
@@ -89,6 +97,22 @@ array() {
         array "rd_gpu_ps_shade${n}_exact_dxbc" "$TMP/shade${n}x.dxbc"
         echo
         array "rd_gpu_ps_shade${n}_exact_spirv" "$TMP/shade${n}x.spv"
+        echo
+        array "rd_gpu_ps_shade${n}_np_dxbc" "$TMP/shade${n}_np.dxbc"
+        echo
+        array "rd_gpu_ps_shade${n}_np_spirv" "$TMP/shade${n}_np.spv"
+        echo
+        array "rd_gpu_ps_shade${n}_np_exact_dxbc" "$TMP/shade${n}_npx.dxbc"
+        echo
+        array "rd_gpu_ps_shade${n}_np_exact_spirv" "$TMP/shade${n}_npx.spv"
+        echo
+        array "rd_gpu_ps_shade${n}_ez_dxbc" "$TMP/shade${n}_ez.dxbc"
+        echo
+        array "rd_gpu_ps_shade${n}_ez_spirv" "$TMP/shade${n}_ez.spv"
+        echo
+        array "rd_gpu_ps_shade${n}_ez_exact_dxbc" "$TMP/shade${n}_ezx.dxbc"
+        echo
+        array "rd_gpu_ps_shade${n}_ez_exact_spirv" "$TMP/shade${n}_ezx.spv"
     done
 } > "$OUT"
 echo "$OUT"

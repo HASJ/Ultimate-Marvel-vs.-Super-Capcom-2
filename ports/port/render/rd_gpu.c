@@ -109,7 +109,7 @@ typedef struct {
 #define EVICT_FRAMES 600
 
 static SDL_GPUDevice* dev;
-static SDL_GPUShader *vs, *ps, *shade_ps[8];   /* shade_ps: ps for mode 0 and one texture path, [1] untextured, [2 + tex_filter] */
+static SDL_GPUShader *vs, *ps, *shade_ps[8], *shade_np_ps[8], *shade_ez_ps[8];   /* shade_ps: ps for mode 0 and one texture path, [1] untextured, [2 + tex_filter] */
 static SDL_GPUSampler* point;
 static SDL_GPUSampler* aniso_samplers[3][3];
 static SDL_GPUTexture *frame_tex[2], *depth_tex, *key_q[2], *key_o[2], *pal_tex, *dummy_rgba, *dummy_r32;
@@ -564,7 +564,10 @@ static SDL_GPUGraphicsPipeline* pipeline_ps(int kind, int a, int b, int v) {
         at[i].offset = offsets[i];
     }
     ci.vertex_shader = vs;
-    ci.fragment_shader = shade_ps[v & 7] != NULL ? shade_ps[v & 7] : ps;
+    ci.fragment_shader = !(v & 7) ? ps
+                       : (kind == P_SORTED || (kind == P_OPAQUE && b == 0)) && shade_ez_ps[v & 7] != NULL ? shade_ez_ps[v & 7]
+                       : (kind == P_OPAQUE || kind == P_BACKGROUND) && shade_np_ps[v & 7] != NULL ? shade_np_ps[v & 7]
+                       : shade_ps[v & 7] != NULL ? shade_ps[v & 7] : ps;
     ci.vertex_input_state.vertex_buffer_descriptions = &vb;
     ci.vertex_input_state.num_vertex_buffers = 1;
     ci.vertex_input_state.vertex_attributes = at;
@@ -674,21 +677,34 @@ static SDL_GPUShader* shader(const unsigned char* code, size_t size, SDL_GPUShad
 }
 
 /* rd_gpu.hlsl's SHADE n, DXBC then SPIR-V, without and with the exact edges */
-#define SHADE_CODE(n) { { rd_gpu_ps_shade##n##_dxbc, sizeof rd_gpu_ps_shade##n##_dxbc, \
-                          rd_gpu_ps_shade##n##_exact_dxbc, sizeof rd_gpu_ps_shade##n##_exact_dxbc }, \
-                        { rd_gpu_ps_shade##n##_spirv, sizeof rd_gpu_ps_shade##n##_spirv, \
-                          rd_gpu_ps_shade##n##_exact_spirv, sizeof rd_gpu_ps_shade##n##_exact_spirv } }
-static const struct { const unsigned char* code; size_t size; const unsigned char* exact; size_t exact_size; } shade_code[7][2] = {
+#define SHADE_CODE_S(n, sfx) { { rd_gpu_ps_shade##n##sfx##_dxbc, sizeof rd_gpu_ps_shade##n##sfx##_dxbc, \
+                                 rd_gpu_ps_shade##n##sfx##_exact_dxbc, sizeof rd_gpu_ps_shade##n##sfx##_exact_dxbc }, \
+                               { rd_gpu_ps_shade##n##sfx##_spirv, sizeof rd_gpu_ps_shade##n##sfx##_spirv, \
+                                 rd_gpu_ps_shade##n##sfx##_exact_spirv, sizeof rd_gpu_ps_shade##n##sfx##_exact_spirv } }
+#define SHADE_CODE(n) SHADE_CODE_S(n, )
+typedef struct { const unsigned char* code; size_t size; const unsigned char* exact; size_t exact_size; } SHADE_BIN;
+static const SHADE_BIN shade_code[7][2] = {
     SHADE_CODE(1), SHADE_CODE(2), SHADE_CODE(3), SHADE_CODE(4), SHADE_CODE(5), SHADE_CODE(6), SHADE_CODE(7)
+};
+static const SHADE_BIN shade_np_code[7][2] = {
+    SHADE_CODE_S(1, _np), SHADE_CODE_S(2, _np), SHADE_CODE_S(3, _np), SHADE_CODE_S(4, _np),
+    SHADE_CODE_S(5, _np), SHADE_CODE_S(6, _np), SHADE_CODE_S(7, _np)
+};
+static const SHADE_BIN shade_ez_code[7][2] = {
+    SHADE_CODE_S(1, _ez), SHADE_CODE_S(2, _ez), SHADE_CODE_S(3, _ez), SHADE_CODE_S(4, _ez),
+    SHADE_CODE_S(5, _ez), SHADE_CODE_S(6, _ez), SHADE_CODE_S(7, _ez)
 };
 
 /* shade_ps[1] to [7] in format f (spirv: its index in shade_code) */
 static void shade_shaders(SDL_GPUShaderFormat f, int spirv) {
     int j;
     for (j = 1; j < 8; j++) {
-        const unsigned char* c = exact_edges ? shade_code[j - 1][spirv].exact : shade_code[j - 1][spirv].code;
-        size_t n = exact_edges ? shade_code[j - 1][spirv].exact_size : shade_code[j - 1][spirv].size;
-        shade_ps[j] = shader(c, n, f, "ps_main", SDL_GPU_SHADERSTAGE_FRAGMENT, BINDINGS, 2);
+        const SHADE_BIN* b = &shade_code[j - 1][spirv];
+        const SHADE_BIN* np = &shade_np_code[j - 1][spirv];
+        const SHADE_BIN* ez = &shade_ez_code[j - 1][spirv];
+        shade_ps[j] = shader(exact_edges ? b->exact : b->code, exact_edges ? b->exact_size : b->size, f, "ps_main", SDL_GPU_SHADERSTAGE_FRAGMENT, BINDINGS, 2);
+        shade_np_ps[j] = shader(exact_edges ? np->exact : np->code, exact_edges ? np->exact_size : np->size, f, "ps_main", SDL_GPU_SHADERSTAGE_FRAGMENT, BINDINGS, 2);
+        shade_ez_ps[j] = shader(exact_edges ? ez->exact : ez->code, exact_edges ? ez->exact_size : ez->size, f, "ps_main", SDL_GPU_SHADERSTAGE_FRAGMENT, BINDINGS, 2);
     }
 }
 
@@ -1168,7 +1184,9 @@ void rd_gpu_quit(void) {
     SDL_ReleaseGPUShader(dev, ps);
     for (i = 1; i < 8; i++) {
         SDL_ReleaseGPUShader(dev, shade_ps[i]);
-        shade_ps[i] = NULL;
+        SDL_ReleaseGPUShader(dev, shade_np_ps[i]);
+        SDL_ReleaseGPUShader(dev, shade_ez_ps[i]);
+        shade_ps[i] = shade_np_ps[i] = shade_ez_ps[i] = NULL;
     }
     free(gtex);
     free(hash);
