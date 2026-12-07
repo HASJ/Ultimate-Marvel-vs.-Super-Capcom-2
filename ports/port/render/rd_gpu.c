@@ -1007,6 +1007,7 @@ bool rd_gpu_init(SDL_GPUDevice* device) {
                         pipeline_ps(P_OPAQUE, a, b, v);
                     }
                     pipeline_ps(P_PUNCH, a, b, v);
+                    pipeline_ps(P_SORTED, a, b, v);
                 }
             }
         }
