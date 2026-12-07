@@ -438,10 +438,19 @@ bool past_last(float q, float order, int2 p) {
 #define MODE 0
 #define TEX_FILTER (SHADE - 2)
 #define TF_BRANCH
+/* the steps of uv and q are read outside the front's branch only by the paths that take a mip level or a gradient:
+   not untextured (1) and not the smooth one (5, tex_filter 3: level 0), whose derivatives the compilers then
+   leave to the branch */
+#if SHADE == 1 || SHADE == 5
+#define DERIV_OUTSIDE 0
+#else
+#define DERIV_OUTSIDE 1
+#endif
 #else
 #define MODE mode
 #define TEX_FILTER tex_filter
 #define TF_BRANCH [branch]
+#define DERIV_OUTSIDE 1
 #endif
 
 float4 ps_main(VOut i) : SV_Target0 {
@@ -455,10 +464,18 @@ float4 ps_main(VOut i) : SV_Target0 {
     float2 at = float2(i.pos.x * inv_scale + f_view_x0, i.pos.y * inv_scale);   /* the pixel's centre in the game's pixels */
     float z = i.q;
     /* the helper pixels carry the steps past the edges */
-    float2 uvz_x = ddx_fine(i.uv), uvz_y = ddy_fine(i.uv);
-    float z_x = ddx_fine(i.q), z_y = ddy_fine(i.q);
+    float2 uvz_x = 0, uvz_y = 0;
+    float z_x = 0, z_y = 0;
+#if DERIV_OUTSIDE
+    uvz_x = ddx_fine(i.uv), uvz_y = ddy_fine(i.uv);
+    z_x = ddx_fine(i.q), z_y = ddy_fine(i.q);
+#endif
     /* cf.w is the triangle's, so a quad takes the branch whole */
     [branch] if (i.cf.w == 4) {
+#if !DERIV_OUTSIDE
+        uvz_x = ddx_fine(i.uv), uvz_y = ddy_fine(i.uv);
+        z_x = ddx_fine(i.q), z_y = ddy_fine(i.q);
+#endif
         /* the game's front in its own pixels: each pixel all of the game pixel it's in, as at 640 by 480 */
         float4 base_x = ddx_fine(i.base), base_y = ddy_fine(i.base);
         float3 offs_x = ddx_fine(i.offs), offs_y = ddy_fine(i.offs);
