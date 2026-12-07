@@ -118,8 +118,11 @@ static SDL_GPUBuffer* vbuf;
 static SDL_GPUTransferBuffer* vtrans;
 static uint32_t vcap;
 static uint32_t vmost;      /* high-water bound for the sorter's cuts */
-static GVTX* verts;         /* reusable CPU storage for the vertices actually emitted */
+static GVTX* verts;         /* reusable CPU fallback storage when a frame outgrows vcap */
 static uint32_t verts_cap;
+static GVTX* vmapped;       /* vtrans mapped directly during build(), or NULL */
+static GVTX* vout;          /* active vertex write target: vmapped or verts */
+static uint32_t vout_cap;
 static BATCH* batches[RD_LISTS];
 static int nbatches[RD_LISTS], maxbatches[RD_LISTS];
 static GTEX* gtex;
@@ -1165,6 +1168,11 @@ void rd_gpu_quit(void) {
             SDL_ReleaseGPUGraphicsPipeline(dev, p[i]);
         }
     }
+    if (vmapped != NULL) {
+        SDL_UnmapGPUTransferBuffer(dev, vtrans);
+        vmapped = NULL;
+    }
+    vout = NULL, vout_cap = 0;
     if (vbuf != NULL) {
         SDL_ReleaseGPUBuffer(dev, vbuf);
         SDL_ReleaseGPUTransferBuffer(dev, vtrans);
@@ -1224,8 +1232,12 @@ static void put_vertex(GVTX* g, const RD_VTX* v, const RD_VTX* col, const RD_STA
         g->offs[0] = g->offs[1] = g->offs[2] = 0;
     }
     g->order = order;
-    memset(g->ab, 0, sizeof g->ab);
-    memset(g->cf, 0, sizeof g->cf);
+    if (!exact_edges) {
+        memset(g->ab, 0, sizeof g->ab);
+        memset(g->cf, 0, sizeof g->cf);
+    } else {
+        g->cf[3] = 0.0f;
+    }
     memset(g->uvb, 0, sizeof g->uvb);
 }
 
@@ -1267,6 +1279,22 @@ static int edge_owns(const RD_VTX* a, const RD_VTX* b, double sign) {
 #define MAX_CORNERS 10      /* a hexagon cut by the screen's 4 sides */
 #define TRI_VERTS_MAX (3 * (MAX_CORNERS - 2))
 #define NEAR_CORNER 8192.0  /* corners within this of the screen's are snapped as finely */
+
+static inline float min_f(float a, float b) {
+    return b >= a || b != b ? a : b;
+}
+
+static inline float max_f(float a, float b) {
+    return a >= b || b != b ? a : b;
+}
+
+static inline float floor_f(float v) {
+    if (fabsf(v) < 8388608.0f) {
+        int i = (int)v;
+        return (float)(i - ((float)i > v));
+    }
+    return floorf(v);
+}
 
 static float min3(float a, float b, float c) {
     float m = a < b ? a : b;
@@ -1327,22 +1355,39 @@ static int put_triangle(GVTX* out, const GVTX* g, const RD_TRI* t, double d) {
         }
         if (s <= 0.25 && in) {
             double mid[PLANE_VALUES];
-            for (k = 0; k < PLANE_VALUES; k++) {
+            double s1 = 1.0 + s;
+            int has_offs = g[0].offs[0] != 0.0f || g[0].offs[1] != 0.0f || g[0].offs[2] != 0.0f ||
+                           g[1].offs[0] != 0.0f || g[1].offs[1] != 0.0f || g[1].offs[2] != 0.0f ||
+                           g[2].offs[0] != 0.0f || g[2].offs[1] != 0.0f || g[2].offs[2] != 0.0f;
+            for (k = 0; k < 8; k++) {
                 mid[k] = ((double)(&g[0].depth)[k] + (&g[1].depth)[k] + (&g[2].depth)[k]) * (1.0 / 3);
             }
+            if (has_offs) {
+                for (k = 8; k < 11; k++) {
+                    mid[k] = ((double)(&g[0].depth)[k] + (&g[1].depth)[k] + (&g[2].depth)[k]) * (1.0 / 3);
+                }
+            }
+            mid[11] = ((double)(&g[0].depth)[11] + (&g[1].depth)[11] + (&g[2].depth)[11]) * (1.0 / 3);
             for (i = 0; i < 3; i++) {
-                float* f;
-                v[0] = g[i];
-                f = &v[0].depth;
-                v[0].x = (float)px[i], v[0].y = (float)py[i];
-                for (k = 0; k < PLANE_VALUES; k++) {
-                    f[k] = (float)(mid[k] + (1 + s) * (f[k] - mid[k]));
+                GVTX tmp;
+                const float* gf = &g[i].depth;
+                float* f = &tmp.depth;
+                tmp.x = (float)px[i], tmp.y = (float)py[i];
+                for (k = 0; k < 8; k++) {
+                    f[k] = (float)(mid[k] + s1 * (gf[k] - mid[k]));
                 }
-                for (j = 0; j < 2; j++) {
-                    v[0].ab[2 * j] = t->v[j].x, v[0].ab[2 * j + 1] = t->v[j].y;
+                if (has_offs) {
+                    for (k = 8; k < 11; k++) {
+                        f[k] = (float)(mid[k] + s1 * (gf[k] - mid[k]));
+                    }
+                } else {
+                    f[8] = f[9] = f[10] = 0.0f;
                 }
-                v[0].cf[0] = c->x, v[0].cf[1] = c->y, v[0].cf[2] = flags, v[0].cf[3] = g[0].cf[3];
-                out[i] = v[0];
+                f[11] = (float)(mid[11] + s1 * (gf[11] - mid[11]));
+                tmp.ab[0] = a->x, tmp.ab[1] = a->y, tmp.ab[2] = b->x, tmp.ab[3] = b->y;
+                tmp.cf[0] = c->x, tmp.cf[1] = c->y, tmp.cf[2] = flags, tmp.cf[3] = g[0].cf[3];
+                tmp.uvb[0] = g[i].uvb[0], tmp.uvb[1] = g[i].uvb[1], tmp.uvb[2] = g[i].uvb[2], tmp.uvb[3] = g[i].uvb[3];
+                out[i] = tmp;
             }
             return 3;
         }
@@ -1449,19 +1494,22 @@ static int fit_texels(const RD_STATE* s, const RD_TRI* o, RD_TRI* t, float* b) {
     dvy = ((c->v - a->v) * ((double)p->x - a->x) - (p->v - a->v) * ((double)c->x - a->x)) / area;
     if (dux == 0 || dvy == 0 || fabs(duy * w) > 1e-4 || fabs(dvx * h) > 1e-4) {
         /* turned or slanted: its texels where they fall, between its own u and v */
-        b[0] = fminf(a->u, fminf(p->u, c->u)), b[1] = fminf(a->v, fminf(p->v, c->v));
-        b[2] = fmaxf(a->u, fmaxf(p->u, c->u)), b[3] = fmaxf(a->v, fmaxf(p->v, c->v));
+        b[0] = min_f(a->u, min_f(p->u, c->u)), b[1] = min_f(a->v, min_f(p->v, c->v));
+        b[2] = max_f(a->u, max_f(p->u, c->u)), b[3] = max_f(a->v, max_f(p->v, c->v));
         return 1;
     }
-    if (fmin(fabs(dux * w), fabs(dvy * h)) < 1 - 1e-3) {
+    if ((fabs(dux * w) < fabs(dvy * h) ? fabs(dux * w) : fabs(dvy * h)) < 1 - 1e-3) {
         return 0;   /* magnified: as at 640 by 480, so sprites drawn over each other stay in line */
     }
     x0 = x1 = t->v[0].x, y0 = y1 = t->v[0].y;
     for (j = 0; j < 3; j++) {
-        if (t->v[j].x != floorf(t->v[j].x) || t->v[j].y != floorf(t->v[j].y)) {
+        if (t->v[j].x != floor_f(t->v[j].x) || t->v[j].y != floor_f(t->v[j].y)) {
             return 0;
         }
-        x0 = fmin(x0, t->v[j].x), x1 = fmax(x1, t->v[j].x), y0 = fmin(y0, t->v[j].y), y1 = fmax(y1, t->v[j].y);
+        if (t->v[j].x < x0) x0 = t->v[j].x;
+        if (t->v[j].x > x1) x1 = t->v[j].x;
+        if (t->v[j].y < y0) y0 = t->v[j].y;
+        if (t->v[j].y > y1) y1 = t->v[j].y;
     }
     if (x1 <= x0 || y1 <= y0) {
         return 0;
@@ -1480,13 +1528,19 @@ static int fit_texels(const RD_STATE* s, const RD_TRI* o, RD_TRI* t, float* b) {
     return 1;
 }
 
-static float snap16(float x) {
-    return fabsf(x) < 65536.0f ? floorf(x * 16.0f + 0.5f) * (1.0f / 16.0f) : x;
+static inline float snap16(float x) {
+    if (fabsf(x) < 65536.0f) {
+        float v = x * 16.0f + 0.5f;
+        int i = (int)v;
+        return (float)(i - ((float)i > v)) * (1.0f / 16.0f);
+    }
+    return x;
 }
 
 /* the sprites' corners, on a sixteenth of a game pixel: an open-addressed set, ~0 empty */
 static uint64_t* corners;
-static uint32_t corners_size;
+static uint32_t* corners_used;
+static uint32_t corners_size, ncorners_used;
 
 static uint64_t corner_key(float x, float y) {
     uint32_t a, b;
@@ -1510,11 +1564,20 @@ static int on_lattice(const RD_STATE* s, const RD_TRI* o) {
     if (area == 0) {
         return 0;
     }
-    dux = ((p->u - a->u) * ((double)c->y - a->y) - (c->u - a->u) * ((double)p->y - a->y)) / area * s->tex->width;
     duy = ((c->u - a->u) * ((double)p->x - a->x) - (p->u - a->u) * ((double)c->x - a->x)) / area * s->tex->width;
+    if (fabs(duy) >= 1e-4) {
+        return 0;
+    }
     dvx = ((p->v - a->v) * ((double)c->y - a->y) - (c->v - a->v) * ((double)p->y - a->y)) / area * s->tex->height;
+    if (fabs(dvx) >= 1e-4) {
+        return 0;
+    }
+    dux = ((p->u - a->u) * ((double)c->y - a->y) - (c->u - a->u) * ((double)p->y - a->y)) / area * s->tex->width;
+    if (fabs(fabs(dux) - 0.6) >= 1e-4) {
+        return 0;
+    }
     dvy = ((c->v - a->v) * ((double)p->x - a->x) - (p->v - a->v) * ((double)c->x - a->x)) / area * s->tex->height;
-    return fabs(duy) < 1e-4 && fabs(dvx) < 1e-4 && fabs(fabs(dux) - 0.6) < 1e-4 && fabs(fabs(dvy) - 7.0 / 15) < 1e-4;
+    return fabs(fabs(dvy) - 7.0 / 15) < 1e-4;
 }
 
 /* texel: the sprites' edges, across (0) and down (1), sorted, for meet() */
@@ -1573,13 +1636,24 @@ static void find_corners(void) {
     }
     if (want > corners_size) {
         free(corners);
+        free(corners_used);
         corners = malloc(want * sizeof *corners);
-        corners_size = corners != NULL ? want : 0;
+        corners_used = malloc(want * sizeof *corners_used);
+        corners_size = corners != NULL && corners_used != NULL ? want : 0;
+        if (corners_size > 0) {
+            memset(corners, 0xFF, corners_size * sizeof *corners);
+        }
+        ncorners_used = 0;
+    } else if (corners != NULL) {
+        uint32_t u;
+        for (u = 0; u < ncorners_used; u++) {
+            corners[corners_used[u]] = ~0ull;
+        }
+        ncorners_used = 0;
     }
-    if (corners == NULL) {
+    if (corners == NULL || corners_size == 0) {
         return;
     }
-    memset(corners, 0xFF, corners_size * sizeof *corners);
     nedges = 0;
     if (sprite_mode == RD_SPRITES_TEXEL && (int)count > edges_size) {
         free(edges[0]), free(edges[1]), free(edges[2]);
@@ -1588,25 +1662,34 @@ static void find_corners(void) {
         edges_size = edges[0] != NULL && edges[1] != NULL && edges[2] != NULL ? (int)count : 0;
     }
     for (list = 0; list < RD_LISTS; list++) {
-        for (i = 0; i < rd_frame->ntris[list]; i++) {
-            const RD_TRI* t = &rd_frame->tris[list][i];
-            const RD_STATE* s = &rd_frame->states[t->state];
-            if (sprite(s, t) && !cull(s, &t->v[0], &t->v[1], &t->v[2])) {
+        const RD_TRI* tris = rd_frame->tris[list];
+        int nt = rd_frame->ntris[list];
+        for (i = 0; i < nt; i++) {
+            const RD_TRI* t = &tris[i];
+            const RD_STATE* s;
+            if (t->v[0].z != t->v[1].z || t->v[1].z != t->v[2].z) {
+                continue;
+            }
+            s = &rd_frame->states[t->state];
+            if (s->tex != NULL && !cull(s, &t->v[0], &t->v[1], &t->v[2])) {
                 for (j = 0; j < 3; j++) {
                     uint64_t k = corner_key(snap16(t->v[j].x), snap16(t->v[j].y));
-                    *corner_slot(k) = k;
+                    uint64_t* slot = corner_slot(k);
+                    if (*slot == ~0ull) {
+                        *slot = k;
+                        corners_used[ncorners_used++] = (uint32_t)(slot - corners);
+                    }
                 }
                 if (sprite_mode == RD_SPRITES_TEXEL && nedges + 2 <= edges_size) {
-                    int axis, lattice = on_lattice(s, t);
-                    for (axis = 0; axis < 2; axis++) {
-                        float lo = 1e30f, hi = -1e30f, olo = 1e30f, ohi = -1e30f;
-                        for (j = 0; j < 3; j++) {
-                            float c = axis ? t->v[j].y : t->v[j].x, d = axis ? t->v[j].x : t->v[j].y;
-                            lo = fminf(lo, c), hi = fmaxf(hi, c), olo = fminf(olo, d), ohi = fmaxf(ohi, d);
-                        }
-                        edges[axis][nedges] = (EDGE){ lo, olo, ohi, 0, (uint8_t)lattice };
-                        edges[axis][nedges + 1] = (EDGE){ hi, olo, ohi, 1, (uint8_t)lattice };
-                    }
+                    int lattice = on_lattice(s, t);
+                    float x0 = min_f(t->v[0].x, min_f(t->v[1].x, t->v[2].x));
+                    float x1 = max_f(t->v[0].x, max_f(t->v[1].x, t->v[2].x));
+                    float y0 = min_f(t->v[0].y, min_f(t->v[1].y, t->v[2].y));
+                    float y1 = max_f(t->v[0].y, max_f(t->v[1].y, t->v[2].y));
+                    edges[0][nedges] = (EDGE){ x0, y0, y1, 0, (uint8_t)lattice };
+                    edges[0][nedges + 1] = (EDGE){ x1, y0, y1, 1, (uint8_t)lattice };
+                    edges[1][nedges] = (EDGE){ y0, x0, x1, 0, (uint8_t)lattice };
+                    edges[1][nedges + 1] = (EDGE){ y1, x0, x1, 1, (uint8_t)lattice };
                     nedges += 2;
                 }
             }
@@ -1799,9 +1882,9 @@ static void add_record(const RD_TRI* t, int state, int first, int count, int blo
               rd_frame->states[state].src == RD_ONE || rd_frame->states[state].src == RD_SRC_ALPHA ||
               rd_frame->states[state].src == RD_INV_SRC_ALPHA);
     /* the view's game pixels: 16:9 reaches past 0 and RD_WIDTH */
-    r->x0 = fmaxf(min3(a->x, b->x, c->x) - block, view_x0);
-    r->x1 = fminf(max3(a->x, b->x, c->x) + block, view_x0 + view_w);
-    r->y0 = fmaxf(min3(a->y, b->y, c->y) - block, 0), r->y1 = fminf(max3(a->y, b->y, c->y) + block, RD_HEIGHT);
+    r->x0 = max_f(min3(a->x, b->x, c->x) - block, view_x0);
+    r->x1 = min_f(max3(a->x, b->x, c->x) + block, view_x0 + view_w);
+    r->y0 = max_f(min3(a->y, b->y, c->y) - block, 0), r->y1 = min_f(max3(a->y, b->y, c->y) + block, RD_HEIGHT);
     r->qlo = min3(a->z, b->z, c->z), r->qhi = max3(a->z, b->z, c->z);
     r->pa = (d1 * ((double)c->y - a->y) - d2 * ((double)b->y - a->y)) / area;
     r->pb = (d2 * ((double)b->x - a->x) - d1 * ((double)c->x - a->x)) / area;
@@ -2607,7 +2690,7 @@ static void add_step(int peel, int from, int to, int most, const SDL_Rect* box) 
 }
 
 static void copy_record(const TREC* r, int* n, BATCH** list, int* nb, int* max, int from) {
-    memcpy(&verts[*n], &tverts[r->first], (size_t)r->count * sizeof(GVTX));
+    memcpy(&vout[*n], &tverts[r->first], (size_t)r->count * sizeof(GVTX));
     push_batch(list, nb, max, from, *n, r->count, r->state, r->cluster);
     *n += r->count;
 }
@@ -3489,21 +3572,31 @@ static uint32_t vertex_capacity(uint32_t n) {
     return SDL_clamp(n + n / 2, VERTS_MIN, limit);
 }
 
-static int reserve_vertices(uint32_t n) {
+static int reserve_vertices(uint32_t n, uint32_t written) {
     uint32_t cap;
     GVTX* p;
-    if (n <= verts_cap) {
+    if (n <= vout_cap) {
         return 1;
     }
     if (n > UINT32_MAX / sizeof(GVTX)) {
         return SDL_SetError("Frame vertex data exceeds the GPU buffer size limit");
     }
-    cap = vertex_capacity(n);
-    p = realloc(verts, (size_t)cap * sizeof *p);
-    if (p == NULL) {
-        return SDL_OutOfMemory();
+    if (n > verts_cap) {
+        cap = vertex_capacity(n);
+        p = realloc(verts, (size_t)cap * sizeof *p);
+        if (p == NULL) {
+            return SDL_OutOfMemory();
+        }
+        verts = p, verts_cap = cap;
     }
-    verts = p, verts_cap = cap;
+    if (vmapped != NULL) {
+        if (written > 0) {
+            memcpy(verts, vmapped, (size_t)written * sizeof *verts);
+        }
+        SDL_UnmapGPUTransferBuffer(dev, vtrans);
+        vmapped = NULL;
+    }
+    vout = verts, vout_cap = verts_cap;
     return 1;
 }
 
@@ -3564,7 +3657,7 @@ static int sort_trans(int n) {
     for (i = 0; i < m; i++) {
         end_vertices += (uint32_t)trec[i].count;
     }
-    if (!reserve_vertices(end_vertices)) {
+    if (!reserve_vertices(end_vertices, (uint32_t)n)) {
         return 0;
     }
     if (!ok) {
@@ -3693,7 +3786,13 @@ static int build(float* zscale) {
         sorting = p != NULL;
     }
     vmost = (uint32_t)n > vmost ? (uint32_t)n : vmost;
-    if (!reserve_vertices(12)) {
+    vmapped = (vbuf != NULL && vtrans != NULL && vcap >= 12) ? SDL_MapGPUTransferBuffer(dev, vtrans, true) : NULL;
+    if (vmapped != NULL) {
+        vout = vmapped, vout_cap = vcap;
+    } else {
+        vout = verts, vout_cap = verts_cap;
+    }
+    if (!reserve_vertices(12, 0)) {
         return 0;
     }
     {
@@ -3718,7 +3817,7 @@ static int build(float* zscale) {
                 }
                 g.base[c] = (float)plane(b, f, cx[j], cy[j]);
             }
-            verts[j] = g;
+            vout[j] = g;
         }
         for (j = 0; j < 6; j++) {
             GVTX g;
@@ -3726,7 +3825,7 @@ static int build(float* zscale) {
             g.x = cx[j], g.y = cy[j], g.q = 1.0f;
             g.cf[2] = 16;
             g.base[0] = g.base[1] = g.base[2] = g.base[3] = 255.0f;
-            verts[6 + j] = g;
+            vout[6 + j] = g;
         }
     }
     n = 12;
@@ -3761,7 +3860,7 @@ static int build(float* zscale) {
             int as_sprite = sprite(s, o) && (hud_mode == RD_HUD_SHARP || s->origin == RD_SPRITE);
             int blocks = hud_mode == RD_HUD_ARCADE && s->origin == RD_FRONT && exact_edges;
             float move_x = 0, move_y = 0, lx0, hx, ly0, hy;
-            int cl = rd_gpu_filter_tri_cluster(list, i);
+            int cl = list == RD_OPAQUE ? -1 : rd_gpu_filter_tri_cluster(list, i);
             if (cl >= 0) {
                 const RD_CLUSTER* c = rd_gpu_filter_cluster(cl);
                 const RD_STATE* cs = &rd_frame->states[c->state];
@@ -3804,10 +3903,10 @@ static int build(float* zscale) {
                         }
                         continue;
                     }
-                    if ((uint32_t)(n + tri_verts) > verts_cap && !reserve_vertices((uint32_t)(n + tri_verts))) {
+                    if ((uint32_t)(n + tri_verts) > vout_cap && !reserve_vertices((uint32_t)(n + tri_verts), (uint32_t)n)) {
                         return 0;
                     }
-                    k = put_triangle(&verts[n], qg, &qt, EDGE_MARGIN);
+                    k = put_triangle(&vout[n], qg, &qt, EDGE_MARGIN);
                     if (k > 0) {
                         add_batch(list, n, k, c->state, cl);
                         n += k;
@@ -3845,9 +3944,13 @@ static int build(float* zscale) {
                 snapped = *t;
                 if (sprite_mode == RD_SPRITES_TEXEL && as_sprite) {
                     lattice = on_lattice(s, o);
+                    if (lattice) {
+                        lx0 = min_f(t->v[0].x, min_f(t->v[1].x, t->v[2].x));
+                        hx = max_f(t->v[0].x, max_f(t->v[1].x, t->v[2].x));
+                        ly0 = min_f(t->v[0].y, min_f(t->v[1].y, t->v[2].y));
+                        hy = max_f(t->v[0].y, max_f(t->v[1].y, t->v[2].y));
+                    }
                 }
-                lx0 = fminf(t->v[0].x, fminf(t->v[1].x, t->v[2].x)), hx = fmaxf(t->v[0].x, fmaxf(t->v[1].x, t->v[2].x));
-                ly0 = fminf(t->v[0].y, fminf(t->v[1].y, t->v[2].y)), hy = fmaxf(t->v[0].y, fmaxf(t->v[1].y, t->v[2].y));
                 for (j = 0; j < 3; j++) {
                     float x = snap16(t->v[j].x), y = snap16(t->v[j].y);
                     if (is_corner(x, y)) {
@@ -3866,15 +3969,15 @@ static int build(float* zscale) {
                                (whole ones at 2688 by 2016, sevenths down at 1920 by 1440): the sprite's texels all
                                move as far, and its edges stay on their lattice but where it reaches over a gap (meet) */
                             float kx = scale * lattice_x, ky = scale * lattice_y;
-                            float lx = floorf(t->v[j].x * kx + (0.5f - 1.0f / 64)) / kx;
-                            float ly = floorf(t->v[j].y * ky + (0.5f - 1.0f / 64)) / ky;
+                            float lx = floor_f(t->v[j].x * kx + (0.5f - 1.0f / 64)) / kx;
+                            float ly = floor_f(t->v[j].y * ky + (0.5f - 1.0f / 64)) / ky;
                             if (j == 0) {
                                 move_x = lx - t->v[0].x, move_y = ly - t->v[0].y;
                             }
                             x = meet(0, t->v[j].x == hx, t->v[j].x, lx, ly0, hy, kx, 0);
                             y = meet(1, t->v[j].y == hy, t->v[j].y, ly, lx0, hx, ky, 0);
                         } else {
-                            x = floorf(x + 0.5f), y = floorf(y + 0.5f);
+                            x = floor_f(x + 0.5f), y = floor_f(y + 0.5f);
                         }
                     }
                     snapped.v[j].x = x, snapped.v[j].y = y;
@@ -3883,18 +3986,25 @@ static int build(float* zscale) {
                     /* the game's planes kept: 1/w, and u and v over w, at the moved corners from the triangle as it was
                        (a sprite on the lattice: moved as far as its texels) */
                     const RD_VTX *a = &o->v[0], *b = &o->v[1], *c = &o->v[2];
-                    double inv = 1.0 / edge(a->x, a->y, b->x, b->y, c->x, c->y);
-                    int level = a->z == b->z && b->z == c->z;
-                    for (j = 0; j < 3; j++) {
-                        RD_VTX* v = &snapped.v[j];
-                        double px = (double)v->x - move_x, py = (double)v->y - move_y;
-                        double w0 = edge(b->x, b->y, c->x, c->y, px, py) * inv, w1 = edge(c->x, c->y, a->x, a->y, px, py) * inv;
-                        double w2 = 1.0 - w0 - w1;
-                        double q = level ? a->z : w0 * a->z + w1 * b->z + w2 * c->z;
-                        double uq = w0 * a->u * a->z + w1 * b->u * b->z + w2 * c->u * c->z;
-                        double vq = w0 * a->v * a->z + w1 * b->v * b->z + w2 * c->v * c->z;
-                        if (q > 0 && (px != o->v[j].x || py != o->v[j].y)) {
-                            v->z = (float)q, v->u = (float)(uq / q), v->v = (float)(vq / q);
+                    int moved = ((double)snapped.v[0].x - move_x != a->x || (double)snapped.v[0].y - move_y != a->y) ||
+                                ((double)snapped.v[1].x - move_x != b->x || (double)snapped.v[1].y - move_y != b->y) ||
+                                ((double)snapped.v[2].x - move_x != c->x || (double)snapped.v[2].y - move_y != c->y);
+                    if (moved) {
+                        double inv = 1.0 / edge(a->x, a->y, b->x, b->y, c->x, c->y);
+                        int level = a->z == b->z && b->z == c->z;
+                        for (j = 0; j < 3; j++) {
+                            RD_VTX* v = &snapped.v[j];
+                            double px = (double)v->x - move_x, py = (double)v->y - move_y;
+                            if (px != o->v[j].x || py != o->v[j].y) {
+                                double w0 = edge(b->x, b->y, c->x, c->y, px, py) * inv, w1 = edge(c->x, c->y, a->x, a->y, px, py) * inv;
+                                double w2 = 1.0 - w0 - w1;
+                                double q = level ? a->z : w0 * a->z + w1 * b->z + w2 * c->z;
+                                double uq = w0 * a->u * a->z + w1 * b->u * b->z + w2 * c->u * c->z;
+                                double vq = w0 * a->v * a->z + w1 * b->v * b->z + w2 * c->v * c->z;
+                                if (q > 0) {
+                                    v->z = (float)q, v->u = (float)(uq / q), v->v = (float)(vq / q);
+                                }
+                            }
                         }
                     }
                 }
@@ -3915,11 +4025,15 @@ static int build(float* zscale) {
                 }
             } else if (as_sprite) {
                 float b[4];
-                b[0] = fminf(o->v[0].u, fminf(o->v[1].u, o->v[2].u)), b[1] = fminf(o->v[0].v, fminf(o->v[1].v, o->v[2].v));
-                b[2] = fmaxf(o->v[0].u, fmaxf(o->v[1].u, o->v[2].u)), b[3] = fmaxf(o->v[0].v, fmaxf(o->v[1].v, o->v[2].v));
+                const float* ub = fb;
+                if (!fitted) {
+                    b[0] = min_f(o->v[0].u, min_f(o->v[1].u, o->v[2].u)), b[1] = min_f(o->v[0].v, min_f(o->v[1].v, o->v[2].v));
+                    b[2] = max_f(o->v[0].u, max_f(o->v[1].u, o->v[2].u)), b[3] = max_f(o->v[0].v, max_f(o->v[1].v, o->v[2].v));
+                    ub = b;
+                }
                 for (j = 0; j < 3; j++) {
                     g[j].cf[3] = lattice ? 3.0f : fitted ? 2.0f : 1.0f;
-                    memcpy(g[j].uvb, fitted ? fb : b, sizeof b);
+                    memcpy(g[j].uvb, ub, sizeof b);
                 }
             }
             if (list == RD_TRANS && sorting) {
@@ -3930,10 +4044,10 @@ static int build(float* zscale) {
                 }
                 continue;
             }
-            if ((uint32_t)(n + tri_verts) > verts_cap && !reserve_vertices((uint32_t)(n + tri_verts))) {
+            if ((uint32_t)(n + tri_verts) > vout_cap && !reserve_vertices((uint32_t)(n + tri_verts), (uint32_t)n)) {
                 return 0;
             }
-            k = put_triangle(&verts[n], g, t, blocks ? BLOCK_MARGIN : EDGE_MARGIN);
+            k = put_triangle(&vout[n], g, t, blocks ? BLOCK_MARGIN : EDGE_MARGIN);
             if (k > 0) {
                 add_batch(list, n, k, t->state, -1);
                 n += k;
@@ -4649,7 +4763,18 @@ SDL_GPUTexture* rd_gpu_end_frame(SDL_GPUCommandBuffer* cmd) {
         lap(&st);
     }
     n = build(&zscale);
-    if (n == 0 || !stage_vertices((uint32_t)n)) {
+    if (n == 0) {
+        if (vmapped != NULL) {
+            SDL_UnmapGPUTransferBuffer(dev, vtrans);
+            vmapped = NULL;
+        }
+        SDL_Log("rd_gpu: frame vertices: %s", SDL_GetError());
+        return out_tex;
+    }
+    if (vmapped != NULL) {
+        SDL_UnmapGPUTransferBuffer(dev, vtrans);
+        vmapped = NULL;
+    } else if (!stage_vertices((uint32_t)n)) {
         SDL_Log("rd_gpu: frame vertices: %s", SDL_GetError());
         return out_tex;
     }
