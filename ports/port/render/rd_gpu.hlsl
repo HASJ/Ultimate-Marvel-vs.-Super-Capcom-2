@@ -110,6 +110,14 @@ cbuffer Frame : register(b1, space3) {
 #define F_SHADING 512       /* two bits */
 #define F_UV 2048           /* four bits */
 
+/* the SHADE 5 variant (tex_filter 3) reads the filter's own RGBA texture: rd_gpu.c clears F_PAL for it, both for a
+   cluster and for an upscaled state, so its texel() never reads a palette */
+#if defined(SHADE) && SHADE == 5
+#define PAL_POSSIBLE 0
+#else
+#define PAL_POSSIBLE 1
+#endif
+
 /* as C's int division, x >= 0 */
 int div255(int x) {
     return (int)((uint)x / 255u);
@@ -126,7 +134,7 @@ int wrap(int x, int n, bool clamp, bool flip) {
 
 int4 texel(int x, int y, int k) {
     float4 t;
-    if (flags & F_PAL) {
+    if (PAL_POSSIBLE && (flags & F_PAL)) {
         int i = (int)(tex.Load(int3(x + tex_x, y + tex_y, k)).r * 255.0 + 0.5);
         t = pal.Load(int3((palette + i) & 1023, 0, 0));
     } else {
@@ -223,10 +231,9 @@ int4 sample_smooth_bi(int k, float u, float v, bool clamp_uvb, float4 uvb) {
     res.x = clamp((int)(a + 0.5), 0, 255);
     if (a > 0.5) {
         float4 aw = w4 * float4(c00.x, c10.x, c01.x, c11.x);
+        /* a is the sum of the alpha weights and over 0.5 here, so there is no empty case to fall back on */
         float asum = aw.x + aw.y + aw.z + aw.w;
-        float3 rgb = (asum > 1.0e-3)
-            ? (c00.yzw * aw.x + c10.yzw * aw.y + c01.yzw * aw.z + c11.yzw * aw.w) / asum
-            : (c00.yzw * w4.x + c10.yzw * w4.y + c01.yzw * w4.z + c11.yzw * w4.w);
+        float3 rgb = (c00.yzw * aw.x + c10.yzw * aw.y + c01.yzw * aw.z + c11.yzw * aw.w) / asum;
         res.yzw = clamp((int3)(rgb + 0.5), 0, 255);
     } else {
         float3 rgb = c00.yzw * w4.x + c10.yzw * w4.y + c01.yzw * w4.z + c11.yzw * w4.w;
