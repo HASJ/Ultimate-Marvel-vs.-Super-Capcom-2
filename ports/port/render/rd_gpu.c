@@ -117,8 +117,9 @@ static SDL_GPUGraphicsPipeline* pipes[P_KINDS][8][8][8];
 static SDL_GPUBuffer* vbuf;
 static SDL_GPUTransferBuffer* vtrans;
 static uint32_t vcap;
-static uint32_t vmost;      /* the most vertices a frame has asked for: the room of the sorter's cuts, within vcap */
-static GVTX* verts;         /* mapped, maybe write-combined: each vertex stored whole */
+static uint32_t vmost;      /* high-water bound for the sorter's cuts */
+static GVTX* verts;         /* reusable CPU storage for the vertices actually emitted */
+static uint32_t verts_cap;
 static BATCH* batches[RD_LISTS];
 static int nbatches[RD_LISTS], maxbatches[RD_LISTS];
 static GTEX* gtex;
@@ -240,7 +241,7 @@ static SDL_GPUTexture* make_texture(SDL_GPUTextureFormat format, int w, int h, i
    buffer's bytes (the heavy fight uploads at most about 4 MB a frame), the vertices (at most about 17000), and the
    translucent counts' draws and indirect arguments; each grows by half again when a frame needs more */
 #define STAGE_MIN (8u << 20)
-#define VERTS_MIN 32768
+#define VERTS_MIN 24576
 #define DRAWS_MIN 1024u
 #define ARGS_MIN 8192u
 static PENDING* pending;
@@ -1168,6 +1169,8 @@ void rd_gpu_quit(void) {
         SDL_ReleaseGPUBuffer(dev, vbuf);
         SDL_ReleaseGPUTransferBuffer(dev, vtrans);
     }
+    free(verts);
+    verts = NULL, verts_cap = 0;
     if (tb != NULL) {
         SDL_ReleaseGPUTransferBuffer(dev, tb);
         tb = NULL;
@@ -1262,6 +1265,7 @@ static int edge_owns(const RD_VTX* a, const RD_VTX* b, double sign) {
 /* hud arcade's: the game pixels' whose centres are in it, all of each (half a diagonal) */
 #define BLOCK_MARGIN 0.75
 #define MAX_CORNERS 10      /* a hexagon cut by the screen's 4 sides */
+#define TRI_VERTS_MAX (3 * (MAX_CORNERS - 2))
 #define NEAR_CORNER 8192.0  /* corners within this of the screen's are snapped as finely */
 
 static float min3(float a, float b, float c) {
@@ -3439,10 +3443,73 @@ static int choose_cuts(int nc, int tangles) {
     return any;
 }
 
+/* SDL's buffer sizes are Uint32. Leave room for growth without wrapping that byte count. */
+static uint32_t vertex_capacity(uint32_t n) {
+    const uint32_t limit = UINT32_MAX / sizeof(GVTX);
+    return SDL_clamp(n + n / 2, VERTS_MIN, limit);
+}
+
+static int reserve_vertices(uint32_t n) {
+    uint32_t cap;
+    GVTX* p;
+    if (n <= verts_cap) {
+        return 1;
+    }
+    if (n > UINT32_MAX / sizeof(GVTX)) {
+        return SDL_SetError("Frame vertex data exceeds the GPU buffer size limit");
+    }
+    cap = vertex_capacity(n);
+    p = realloc(verts, (size_t)cap * sizeof *p);
+    if (p == NULL) {
+        return SDL_OutOfMemory();
+    }
+    verts = p, verts_cap = cap;
+    return 1;
+}
+
+static int stage_vertices(uint32_t n) {
+    void* mapped;
+    if (n > vcap) {
+        uint32_t cap = vertex_capacity(n);
+        SDL_GPUBufferCreateInfo bi = { SDL_GPU_BUFFERUSAGE_VERTEX, (Uint32)(cap * sizeof(GVTX)), 0 };
+        SDL_GPUTransferBufferCreateInfo ti = { SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, bi.size, 0 };
+        SDL_GPUBuffer* buf = SDL_CreateGPUBuffer(dev, &bi);
+        SDL_GPUTransferBuffer* trans = NULL;
+        if (buf == NULL) {
+            return 0;
+        }
+        trans = SDL_CreateGPUTransferBuffer(dev, &ti);
+        mapped = trans != NULL ? SDL_MapGPUTransferBuffer(dev, trans, true) : NULL;
+        if (mapped == NULL) {
+            if (trans != NULL) {
+                SDL_ReleaseGPUTransferBuffer(dev, trans);
+            }
+            SDL_ReleaseGPUBuffer(dev, buf);
+            return 0;
+        }
+        if (vbuf != NULL) {
+            SDL_ReleaseGPUBuffer(dev, vbuf);
+            SDL_ReleaseGPUTransferBuffer(dev, vtrans);
+            RDM_FREED(RDM_BUF), RDM_FREED(RDM_BUF);
+        }
+        vbuf = buf, vtrans = trans, vcap = cap;
+        RDM_MADE(RDM_BUF, bi.size), RDM_MADE(RDM_BUF, ti.size);
+    } else {
+        mapped = SDL_MapGPUTransferBuffer(dev, vtrans, true);
+        if (mapped == NULL) {
+            return 0;
+        }
+    }
+    memcpy(mapped, verts, (size_t)n * sizeof *verts);
+    SDL_UnmapGPUTransferBuffer(dev, vtrans);
+    return 1;
+}
+
 /* the translucent list's vertices from n, in order: steps of sorted batches and of groups to peel (batches[RD_TRANS]);
    all peeled if it can't be ordered. The order from one group to the next is peeled as one where that costs less */
 static int sort_trans(int n) {
     int m, i, j, k, ok;
+    uint32_t end_vertices = (uint32_t)n;
     nsteps = nsorted = nbatches[RD_TRANS] = npxy = 0;
     cut_base = n;
     if (cut_mode < 0) {
@@ -3454,6 +3521,12 @@ static int sort_trans(int n) {
     }
     ok = !sort_failed && order_units();
     m = ntrec;      /* with its pieces */
+    for (i = 0; i < m; i++) {
+        end_vertices += (uint32_t)trec[i].count;
+    }
+    if (!reserve_vertices(end_vertices)) {
+        return 0;
+    }
     if (!ok) {
         for (i = 0; i < m; i++) {
             copy_record(&trec[i], &n, &batches[RD_TRANS], &nbatches[RD_TRANS], &maxbatches[RD_TRANS], 0);
@@ -3544,6 +3617,7 @@ static int sort_trans(int n) {
 /* the background's 6 vertices, the invert quad's 6, then each list's triangles; how many */
 static int build(float* zscale) {
     int list, i, n = 12, lattice_x, lattice_y;
+    const int tri_verts = exact_edges ? TRI_VERTS_MAX : 3;
     float qmax = 0;
     int e;
     Uint64 bt = stats_on ? SDL_GetPerformanceCounter() : 0;
@@ -3567,11 +3641,11 @@ static int build(float* zscale) {
     frexpf(qmax > 0 ? qmax : 1.0f, &e);
     *zscale = ldexpf(1.0f, -e);          /* a power of two: 1/w scaled exactly below 1 */
     for (list = 0; list < RD_LISTS; list++) {
-        n += rd_frame->ntris[list] * (exact_edges ? 3 * (MAX_CORNERS - 2) : 3);
+        n += rd_frame->ntris[list] * tri_verts;
     }
     sorting = sort_on;
-    if (sorting && rd_frame->ntris[RD_TRANS] * (exact_edges ? 3 * (MAX_CORNERS - 2) : 3) > maxtverts) {
-        int m = rd_frame->ntris[RD_TRANS] * (exact_edges ? 3 * (MAX_CORNERS - 2) : 3) * 2;
+    if (sorting && rd_frame->ntris[RD_TRANS] * tri_verts > maxtverts) {
+        int m = rd_frame->ntris[RD_TRANS] * tri_verts * 2;
         GVTX* p = realloc(tverts, (size_t)m * sizeof *p);
         if (p != NULL) {
             tverts = p, maxtverts = m;
@@ -3579,21 +3653,9 @@ static int build(float* zscale) {
         sorting = p != NULL;
     }
     vmost = (uint32_t)n > vmost ? (uint32_t)n : vmost;
-    if ((uint32_t)n > vcap) {
-        uint32_t m = (uint32_t)n + (uint32_t)n / 2 < VERTS_MIN ? VERTS_MIN : (uint32_t)n + (uint32_t)n / 2;
-        SDL_GPUBufferCreateInfo bi = { SDL_GPU_BUFFERUSAGE_VERTEX, (Uint32)(m * sizeof(GVTX)), 0 };
-        SDL_GPUTransferBufferCreateInfo ti = { SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, (Uint32)(m * sizeof(GVTX)), 0 };
-        if (vbuf != NULL) {
-            SDL_ReleaseGPUBuffer(dev, vbuf);
-            SDL_ReleaseGPUTransferBuffer(dev, vtrans);
-            RDM_FREED(RDM_BUF), RDM_FREED(RDM_BUF);
-        }
-        vbuf = SDL_CreateGPUBuffer(dev, &bi);
-        vtrans = SDL_CreateGPUTransferBuffer(dev, &ti);
-        RDM_MADE(RDM_BUF, bi.size), RDM_MADE(RDM_BUF, ti.size);
-        vcap = m;
+    if (!reserve_vertices(12)) {
+        return 0;
     }
-    verts = SDL_MapGPUTransferBuffer(dev, vtrans, true);
     {
         /* the background: 1/w = 1, so it is not divided */
         const float vx0 = view_x0, vx1 = view_x0 + view_w;
@@ -3701,6 +3763,9 @@ static int build(float* zscale) {
                             ntverts += k;
                         }
                         continue;
+                    }
+                    if ((uint32_t)(n + tri_verts) > verts_cap && !reserve_vertices((uint32_t)(n + tri_verts))) {
+                        return 0;
                     }
                     k = put_triangle(&verts[n], qg, &qt, EDGE_MARGIN);
                     if (k > 0) {
@@ -3825,6 +3890,9 @@ static int build(float* zscale) {
                 }
                 continue;
             }
+            if ((uint32_t)(n + tri_verts) > verts_cap && !reserve_vertices((uint32_t)(n + tri_verts))) {
+                return 0;
+            }
             k = put_triangle(&verts[n], g, t, blocks ? BLOCK_MARGIN : EDGE_MARGIN);
             if (k > 0) {
                 add_batch(list, n, k, t->state, -1);
@@ -3838,6 +3906,9 @@ static int build(float* zscale) {
     if (sorting) {
         Uint64 t = stats_on ? SDL_GetPerformanceCounter() : 0;
         n = sort_trans(n);
+        if (n == 0) {
+            return 0;
+        }
         if (stats_on) {
             gs.sort = lap(&t);
             bt = t;
@@ -3847,7 +3918,6 @@ static int build(float* zscale) {
         SDL_Rect all = { 0, 0, frame_w, frame_h };
         add_step(1, 0, nbatches[RD_TRANS], 0, &all);
     }
-    SDL_UnmapGPUTransferBuffer(dev, vtrans);
     if (stats_on) {
         gs.b_post = lap(&bt);
     }
@@ -4539,6 +4609,10 @@ SDL_GPUTexture* rd_gpu_end_frame(SDL_GPUCommandBuffer* cmd) {
         lap(&st);
     }
     n = build(&zscale);
+    if (n == 0 || !stage_vertices((uint32_t)n)) {
+        SDL_Log("rd_gpu: frame vertices: %s", SDL_GetError());
+        return out_tex;
+    }
     if (stats_on) {
         gs.build = lap(&st);
         stats_lists(n, layers);
