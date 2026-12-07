@@ -3108,21 +3108,47 @@ static int refine(int all) {
     return !sort_failed;
 }
 
+/* whether line l strictly crosses r's triangle part (at least one corner on each side) */
+static int line_crosses_rec(const TREC* r, const double l[3]) {
+    int neg = 0, pos = 0, i;
+    if (r->npoly < 0) {
+        return 0;
+    }
+    if (r->npoly == 0) {
+        for (i = 0; i < 3; i++) {
+            double d = line_at(l, r->vx[i], r->vy[i]);
+            neg |= d < 0, pos |= d > 0;
+        }
+        return neg && pos;
+    }
+    for (i = 0; i < r->npoly; i++) {
+        double d = line_at(l, pxy[2 * (r->poly + i)], pxy[2 * (r->poly + i) + 1]);
+        neg |= d < 0, pos |= d > 0;
+    }
+    return neg && pos;
+}
+
 /* the records of the components that tangle cut by the 1/w of each they are ordered against there, wherever it
    crosses them (Newell's): each piece is then wholly on one side of the other, which breaks the cycles that no
    crossing pair closes. Not in components of more than TANGLE_MAX records: those were not untangled by it, and
    their pieces cost the most to pair, nor in records not cut_ok. Whether any was cut */
-#define TANGLE_MAX 160
+#define TANGLE_MAX 512
 static int tangle_cuts(void) {
     int i, from = cross_a.n, cut;
     for (i = 0; i < eu.n; i++) {
         int u = eu.v[i], v = ev.v[i], c = comp.v[u];
+        double l[3];
         if (c != comp.v[v] || size.v[c] <= 1 || size.v[c] > TANGLE_MAX || trec[u].block || trec[v].block ||
             !trec[u].cut_ok || !trec[v].cut_ok) {
             continue;
         }
-        ipush(&cross_a, u), ipush(&cross_b, v);
-        ipush(&cross_a, v), ipush(&cross_b, u);
+        l[0] = trec[u].pa - trec[v].pa, l[1] = trec[u].pb - trec[v].pb, l[2] = trec[u].pc - trec[v].pc;
+        if (!flat(u) && line_crosses_rec(&trec[u], l)) {
+            ipush(&cross_a, u), ipush(&cross_b, v);
+        }
+        if (!flat(v) && line_crosses_rec(&trec[v], l)) {
+            ipush(&cross_a, v), ipush(&cross_b, u);
+        }
     }
     cut = !sort_failed && cross_a.n > from && make_cuts(1, from);
     cross_a.n = cross_b.n = from;   /* the two-way pairs, kept for the pieces' pairing */
@@ -3183,10 +3209,13 @@ static int order_units(void) {
     if (nc < m && tangles && refine(cut_mode != 1) && (nc = components()) == 0) {
         return 0;
     }
-    if (nc < m && tangles && cut_mode == 1) {
-        tangles = choose_cuts(nc, 1);
-    }
-    if (nc < m && tangles && exact_edges && tangle_cuts()) {
+    for (i = 0; i < 3 && nc < m && tangles && exact_edges; i++) {
+        if (cut_mode == 1 && !choose_cuts(nc, 1)) {
+            break;
+        }
+        if (!tangle_cuts()) {
+            break;
+        }
         /* the pieces paired again; what still tangles is peeled */
         if (stats_on) {
             gs.two_way = gs.ties = 0;
@@ -3322,8 +3351,9 @@ static double gather_cost(const GATHER* g) {
    that of the frames around them without a peel, and the sorter's time with every pair cut over that without a cut,
    in the heavy scene (frames 3000-6200) and the ground bounce (frames 104-176) */
 #define CUT_PS_FRAG 8.0     /* GPU ps a fragment of the peel model (layers_cost times frame_w * frame_h): fits 7.1-9.4 */
-#define CUT_US_PAIR 5.6     /* sorter us a crossing pair cut, its pieces paired again */
-#define CUT_US_TANGLE 1.8   /* sorter us a pair of tangle_cuts' (two an edge within the component) */
+#define CUT_US_REC 0.4      /* sorter us a record already in the frame (bin_up + components overhead per cut pass) */
+#define CUT_US_PAIR 3.2     /* sorter us a crossing pair cut, its pieces paired again (4 sorter threads) */
+#define CUT_US_TANGLE 0.85  /* sorter us a crossing pair of tangle_cuts' (up to two an edge within the component) */
 #define CUT_CAP_US 4000.0   /* the most a frame's chosen cuts are estimated to cost, both kinds */
 typedef struct {
     double gain, cost;
@@ -3379,13 +3409,14 @@ static int choice_order(const void* a, const void* b) {
 static int choose_cuts(int nc, int tangles) {
     int m = ntrec, nch = 0, c, i, e, any = 0;
     double frags = (double)frame_w * frame_h;
+    double tscale = nsorters <= 1 ? 2.0 : nsorters == 2 ? 1.4 : 1.0;
     members(&grp_at, &grp, &comp, nc);
     if (sort_failed || !isize(&cc_pairs, nc)) {
         return 0;
     }
     memset(cc_pairs.v, 0, (size_t)nc * sizeof *cc_pairs.v);
     if (!tangles) {
-        cut_spent = 0;
+        cut_spent = m * CUT_US_REC * tscale;
         for (i = 0; i < cross_a.n; i++) {
             int a = cross_a.v[i], b = cross_b.v[i];
             cc_pairs.v[comp.v[a]] += comp.v[a] == comp.v[b] && !trec[a].block && !trec[b].block;
@@ -3400,7 +3431,16 @@ static int choose_cuts(int nc, int tangles) {
         for (i = grp_at.v[c]; (tangles || stats_on) && i < grp_at.v[c + 1]; i++) {
             int u = grp.v[i];
             for (e = out_at.v[u]; e < out_at.v[u + 1]; e++) {
-                edges += comp.v[out.v[e]] == c && !trec[u].block && !trec[out.v[e]].block;
+                int w = out.v[e];
+                if (comp.v[w] != c || trec[u].block || trec[w].block) {
+                    continue;
+                }
+                if (tangles) {
+                    double l[3] = { trec[u].pa - trec[w].pa, trec[u].pb - trec[w].pb, trec[u].pc - trec[w].pc };
+                    edges += (!flat(u) && line_crosses_rec(&trec[u], l)) + (!flat(w) && line_crosses_rec(&trec[w], l));
+                } else {
+                    edges++;
+                }
             }
         }
         gather_clear(&unit_g);
@@ -3410,7 +3450,7 @@ static int choose_cuts(int nc, int tangles) {
             gs.rule_frags += peel * 1e-6, gs.rule_pairs += cc_pairs.v[c], gs.rule_edges += edges;
         }
         peel *= CUT_PS_FRAG * 1e-6;     /* us */
-        cost = tangles ? 2 * edges * CUT_US_TANGLE : cc_pairs.v[c] * CUT_US_PAIR;
+        cost = (tangles ? edges * CUT_US_TANGLE : cc_pairs.v[c] * CUT_US_PAIR) * tscale;
         if (cost >= peel) {
             continue;
         }
