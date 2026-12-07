@@ -98,11 +98,61 @@ static int pad_w, pad_h, mid_w[2], mid_h[2], ac_w[3], ac_h[3], ac6_w, ac6_h;
 
 /* the cache of upscaled outputs (least recently used put out first, its rectangles in the pages), and the textures
    whose release waits for the frames in flight */
+#define FCACHE_HT_SIZE 1024
+#define FCACHE_HT_MASK (FCACHE_HT_SIZE - 1)
 static FTEX fcache[FTEX_CAP];
+static int16_t fcache_cl_ht[FCACHE_HT_SIZE];
+static int16_t fcache_tx_ht[FCACHE_HT_SIZE];
+static int fcache_ht_ready;
 static int nfcache;
 static uint32_t fcache_bytes;
 static uint32_t cur_frame_no;
 static int nruns;           /* clusters and textures filtered this frame, not found in the cache */
+
+static uint32_t pal_hash_serial = 0xFFFFFFFFu;
+static uint32_t pal4_hash_cache[1024], pal8_hash_cache[1024];
+static uint8_t pal4_hash_valid[1024], pal8_hash_valid[1024];
+
+static uint32_t fcache_cl_slot(uint64_t chash) {
+    return (uint32_t)((chash ^ (chash >> 32)) * 0x9E3779B9u) & FCACHE_HT_MASK;
+}
+
+static uint32_t fcache_tx_slot(const RD_TEXTURE* t, uint32_t tex_serial, int16_t palette) {
+    uint32_t k = (uint32_t)((uintptr_t)t >> 4) ^ (tex_serial * 0x9E3779B9u) ^ ((uint32_t)(uint16_t)palette * 0x85EBCA6Bu);
+    return k & FCACHE_HT_MASK;
+}
+
+static void fcache_ht_insert(int idx) {
+    const FTEX* e = &fcache[idx];
+    if (!fcache_ht_ready) {
+        memset(fcache_cl_ht, 0xFF, sizeof fcache_cl_ht);
+        memset(fcache_tx_ht, 0xFF, sizeof fcache_tx_ht);
+        fcache_ht_ready = 1;
+    }
+    if (e->cluster_hash != 0) {
+        uint32_t s = fcache_cl_slot(e->cluster_hash);
+        while (fcache_cl_ht[s] >= 0) {
+            s = (s + 1) & FCACHE_HT_MASK;
+        }
+        fcache_cl_ht[s] = (int16_t)idx;
+    } else {
+        uint32_t s = fcache_tx_slot(e->t, e->tex_serial, e->palette);
+        while (fcache_tx_ht[s] >= 0) {
+            s = (s + 1) & FCACHE_HT_MASK;
+        }
+        fcache_tx_ht[s] = (int16_t)idx;
+    }
+}
+
+static void fcache_rehash(void) {
+    int i;
+    memset(fcache_cl_ht, 0xFF, sizeof fcache_cl_ht);
+    memset(fcache_tx_ht, 0xFF, sizeof fcache_tx_ht);
+    fcache_ht_ready = 1;
+    for (i = 0; i < nfcache; i++) {
+        fcache_ht_insert(i);
+    }
+}
 
 static DEFER_TEX* defer_q;
 static int ndefer, maxdefer;
@@ -376,6 +426,8 @@ void rd_gpu_filter_quit(void) {
     }
     nfcache = 0;
     fcache_bytes = 0;
+    fcache_ht_ready = 0;
+    pal_hash_serial = 0xFFFFFFFFu;
     for (i = 0; i < npages; i++) {
         SDL_ReleaseGPUTexture(fdev, pages[i]);
         RDM_FREED(RDM_OUT);
@@ -480,9 +532,22 @@ static uint64_t fnv1a_step(uint64_t h, const void* data, size_t len) {
 static uint32_t hash_palette(int format, int palette) {
     int count = format == RD_PAL4 ? 16 : format == RD_PAL8 ? 256 : 0;
     uint32_t h = 2166136261u;
-    int i;
+    int i, idx;
     if (count == 0) {
         return 0;
+    }
+    if (rd_palette_serial != pal_hash_serial) {
+        memset(pal4_hash_valid, 0, sizeof pal4_hash_valid);
+        memset(pal8_hash_valid, 0, sizeof pal8_hash_valid);
+        pal_hash_serial = rd_palette_serial;
+    }
+    idx = palette & 1023;
+    if (format == RD_PAL4) {
+        if (pal4_hash_valid[idx]) {
+            return pal4_hash_cache[idx];
+        }
+    } else if (pal8_hash_valid[idx]) {
+        return pal8_hash_cache[idx];
     }
     for (i = 0; i < count; i++) {
         uint32_t v = rd_palette[(palette + i) & 1023];
@@ -490,6 +555,13 @@ static uint32_t hash_palette(int format, int palette) {
         h = (h ^ (v >> 8 & 0xFFu)) * 16777619u;
         h = (h ^ (v >> 16 & 0xFFu)) * 16777619u;
         h = (h ^ (v >> 24)) * 16777619u;
+    }
+    if (format == RD_PAL4) {
+        pal4_hash_cache[idx] = h;
+        pal4_hash_valid[idx] = 1;
+    } else {
+        pal8_hash_cache[idx] = h;
+        pal8_hash_valid[idx] = 1;
     }
     return h;
 }
@@ -566,6 +638,7 @@ static void put_out(int i) {
         defer_release(&e->tex, RDM_OUT);
     }
     fcache[i] = fcache[--nfcache];
+    fcache_rehash();
 }
 
 /* the cache's least recently used entry; in a page only (pages), and that no frame in flight draws from only (idle);
@@ -677,29 +750,39 @@ static void drop_out(FTEX* e) {
 
 static FTEX* find_cached_tex(const RD_TEXTURE* t, uint32_t tex_serial, uint32_t pal_hash,
                              int16_t palette, int mode, int eff_scale, int src_w, int src_h) {
-    int i;
-    for (i = 0; i < nfcache; i++) {
-        FTEX* e = &fcache[i];
-        if (e->cluster_hash == 0 && e->t == t && e->tex_serial == tex_serial &&
+    uint32_t s;
+    if (!fcache_ht_ready || nfcache == 0) {
+        return NULL;
+    }
+    s = fcache_tx_slot(t, tex_serial, palette);
+    while (fcache_tx_ht[s] >= 0) {
+        FTEX* e = &fcache[fcache_tx_ht[s]];
+        if (e->t == t && e->tex_serial == tex_serial &&
             e->pal_hash == pal_hash && e->palette == palette &&
             e->mode == (uint8_t)mode && e->eff_scale == (uint8_t)eff_scale &&
             e->src_w == (uint16_t)src_w && e->src_h == (uint16_t)src_h) {
             e->used_frame = cur_frame_no;
             return e;
         }
+        s = (s + 1) & FCACHE_HT_MASK;
     }
     return NULL;
 }
 
 static FTEX* find_cached_cluster(uint64_t chash, int cw, int ch, int mode, int eff_scale) {
-    int i;
-    for (i = 0; i < nfcache; i++) {
-        FTEX* e = &fcache[i];
+    uint32_t s;
+    if (!fcache_ht_ready || nfcache == 0) {
+        return NULL;
+    }
+    s = fcache_cl_slot(chash);
+    while (fcache_cl_ht[s] >= 0) {
+        FTEX* e = &fcache[fcache_cl_ht[s]];
         if (e->cluster_hash == chash && e->src_w == (uint16_t)cw && e->src_h == (uint16_t)ch &&
             e->mode == (uint8_t)mode && e->eff_scale == (uint8_t)eff_scale) {
             e->used_frame = cur_frame_no;
             return e;
         }
+        s = (s + 1) & FCACHE_HT_MASK;
     }
     return NULL;
 }
@@ -1001,7 +1084,8 @@ SDL_GPUTexture* rd_gpu_filter_upscale_tex(SDL_GPUCommandBuffer* cmd, SDL_GPUText
     e.src_w = (uint16_t)eff_w;
     e.src_h = (uint16_t)eff_h;
     e.used_frame = cur_frame_no;
-    fcache[nfcache++] = e;
+    fcache[nfcache] = e;
+    fcache_ht_insert(nfcache++);
 
     *out_w = ow;
     *out_h = oh;
@@ -1227,6 +1311,9 @@ void rd_gpu_filter_find_clusters(int mode, int target, int scale) {
     int list, i, k;
     for (list = 0; list < RD_LISTS; list++) {
         int n = rd_frame->ntris[list];
+        if (list == RD_OPAQUE) {
+            continue;
+        }
         if (n > tri_map_cap[list]) {
             int* p = realloc(tri_cluster_map[list], (size_t)n * sizeof *p);
             if (p == NULL) {
@@ -1235,9 +1322,7 @@ void rd_gpu_filter_find_clusters(int mode, int target, int scale) {
             tri_cluster_map[list] = p;
             tri_map_cap[list] = n;
         }
-        for (i = 0; i < n; i++) {
-            tri_cluster_map[list][i] = -1;
-        }
+        memset(tri_cluster_map[list], 0xFF, (size_t)n * sizeof *tri_cluster_map[list]);
     }
 
     if (mode == RD_FILTER_OFF || target == RD_FTARGET_3D) {
@@ -1246,6 +1331,9 @@ void rd_gpu_filter_find_clusters(int mode, int target, int scale) {
 
     for (list = 0; list < RD_LISTS; list++) {
         int n = rd_frame->ntris[list];
+        if (list == RD_OPAQUE) {
+            continue;
+        }
         i = 0;
         while (i + 1 < n) {
             QUAD_INFO first, cur;
@@ -1518,7 +1606,7 @@ void rd_gpu_filter_find_clusters(int mode, int target, int scale) {
 }
 
 int rd_gpu_filter_tri_cluster(int list, int tri_idx) {
-    if (list < 0 || list >= RD_LISTS || tri_cluster_map[list] == NULL || tri_idx < 0 || tri_idx >= tri_map_cap[list]) {
+    if (list == RD_OPAQUE || list < 0 || list >= RD_LISTS || tri_cluster_map[list] == NULL || tri_idx < 0 || tri_idx >= tri_map_cap[list]) {
         return -1;
     }
     return tri_cluster_map[list][tri_idx];
@@ -1531,7 +1619,7 @@ const RD_CLUSTER* rd_gpu_filter_cluster(int idx) {
 void rd_gpu_filter_prepare_uploads(SDL_GPUCopyPass* copy) {
     uint32_t total_bytes = 0, lut[256], lut_opaque = 0;
     uint8_t* ptr;
-    int i, n = 0, lut_pal = -1;     /* lut: the palette at lut_pal as RGBA, or'd with lut_opaque */
+    int i, n = 0, lut_pal = -1, lut_n = 0;     /* lut: the palette at lut_pal as RGBA, or'd with lut_opaque */
     int shelf_x = 0, shelf_y = 0, shelf_h = 0, cycled = 0;
     if (fdev == NULL || npclusters == 0) {
         return;
@@ -1633,62 +1721,104 @@ void rd_gpu_filter_prepare_uploads(SDL_GPUCopyPass* copy) {
             const CL_TILE* ct = &frame_tiles[pc->tile_start + order[ti]];
             const RD_TEXTURE* t = ct->t;
             int pal = t->format == RD_PAL4 || t->format == RD_PAL8;
+            int nlut = t->format == RD_PAL4 ? 16 : 256;
             uint32_t opaque = ct->tex_alpha ? 0u : 0xFF000000u;
+            int x0 = 0, x1 = ct->iw;
             if (t->texels == NULL) {
                 continue;   /* every texel 0 */
             }
-            if (pal && (lut_pal != ct->palette || lut_opaque != opaque)) {
-                for (x = 0; x < 256; x++) {
+            if (pal && (lut_pal != ct->palette || lut_opaque != opaque || lut_n < nlut)) {
+                for (x = 0; x < nlut; x++) {
                     uint32_t argb = rd_palette[(ct->palette + x) & 1023];
                     lut[x] = ((argb & 0xFF00FF00u) | (argb >> 16 & 255u) | ((argb & 255u) << 16)) | opaque;
                 }
-                lut_pal = ct->palette, lut_opaque = opaque;
+                lut_pal = ct->palette, lut_opaque = opaque, lut_n = nlut;
+            }
+            if (ct->ix < 0) {
+                x0 = -ct->ix;
+            }
+            if (ct->ix + x1 > pc->cw) {
+                x1 = pc->cw - ct->ix;
+            }
+            if (x0 >= x1) {
+                continue;
             }
             for (y = 0; y < ct->ih; y++) {
                 int dy = ct->iy + y;
                 int sy = ct->sy0 + y * ct->sy_step;
-                const uint8_t* s8;
-                const uint16_t* s16;
                 uint32_t* row;
                 if (dy < 0 || dy >= pc->ch) {
                     continue;
                 }
                 sy = sy < 0 ? 0 : sy >= t->height ? t->height - 1 : sy;
-                s8 = (const uint8_t*)t->texels + (size_t)sy * t->width;
-                s16 = (const uint16_t*)t->texels + (size_t)sy * t->width;
                 row = out + (size_t)dy * pc->cw;
-                for (x = 0; x < ct->iw; x++) {
-                    int dx = ct->ix + x;
-                    int sx = ct->sx0 + x * ct->sx_step;
-                    uint32_t px, sa;
-                    if (dx < 0 || dx >= pc->cw) {
-                        continue;
-                    }
-                    sx = sx < 0 ? 0 : sx >= t->width ? t->width - 1 : sx;
-                    px = pal ? lut[s8[sx]] : argb16_rgba(t->format, s16[sx]) | opaque;
-                    sa = px >> 24;
-                    if (sa == 0u) {
-                        continue;
-                    }
-                    if (sa == 255u || (row[dx] >> 24) == 0u) {
-                        row[dx] = px;
-                    } else {
-                        uint32_t dst = row[dx];
-                        uint32_t da = dst >> 24;
-                        uint32_t inv_sa = 255u - sa;
-                        uint32_t da_scaled = (da * inv_sa + 127u) / 255u;
-                        uint32_t out_a = sa + da_scaled;
-                        if (out_a > 255u) {
-                            out_a = 255u;
+                if (pal && ct->sx_step == 1 && ct->sx0 + x0 >= 0 && ct->sx0 + x1 <= t->width) {
+                    const uint8_t* sp = (const uint8_t*)t->texels + (size_t)sy * t->width + ct->sx0 + x0;
+                    uint32_t* dp = row + ct->ix + x0;
+                    int cnt = x1 - x0;
+                    if (opaque != 0u) {
+                        for (x = 0; x < cnt; x++) {
+                            dp[x] = lut[sp[x]];
                         }
-                        if (out_a > 0u) {
-                            uint32_t r = ((px & 255u) * sa + (dst & 255u) * da_scaled + out_a / 2u) / out_a;
-                            uint32_t g = (((px >> 8) & 255u) * sa + ((dst >> 8) & 255u) * da_scaled + out_a / 2u) / out_a;
-                            uint32_t b = (((px >> 16) & 255u) * sa + ((dst >> 16) & 255u) * da_scaled + out_a / 2u) / out_a;
-                            if (r > 255u) r = 255u;
-                            if (g > 255u) g = 255u;
-                            if (b > 255u) b = 255u;
-                            row[dx] = (out_a << 24) | (b << 16) | (g << 8) | r;
+                    } else {
+                        for (x = 0; x < cnt; x++) {
+                            uint32_t px = lut[sp[x]];
+                            uint32_t sa = px >> 24;
+                            if (sa == 0u) {
+                                continue;
+                            }
+                            if (sa == 255u || (dp[x] >> 24) == 0u) {
+                                dp[x] = px;
+                            } else {
+                                uint32_t dst = dp[x];
+                                uint32_t da = dst >> 24;
+                                uint32_t inv_sa = 255u - sa;
+                                uint32_t da_scaled = (da * inv_sa + 127u) / 255u;
+                                uint32_t out_a = sa + da_scaled;
+                                if (out_a > 255u) out_a = 255u;
+                                if (out_a > 0u) {
+                                    uint32_t r = ((px & 255u) * sa + (dst & 255u) * da_scaled + out_a / 2u) / out_a;
+                                    uint32_t g = (((px >> 8) & 255u) * sa + ((dst >> 8) & 255u) * da_scaled + out_a / 2u) / out_a;
+                                    uint32_t b = (((px >> 16) & 255u) * sa + ((dst >> 16) & 255u) * da_scaled + out_a / 2u) / out_a;
+                                    if (r > 255u) r = 255u;
+                                    if (g > 255u) g = 255u;
+                                    if (b > 255u) b = 255u;
+                                    dp[x] = (out_a << 24) | (b << 16) | (g << 8) | r;
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    const uint8_t* s8 = (const uint8_t*)t->texels + (size_t)sy * t->width;
+                    const uint16_t* s16 = (const uint16_t*)t->texels + (size_t)sy * t->width;
+                    for (x = x0; x < x1; x++) {
+                        int dx = ct->ix + x;
+                        int sx = ct->sx0 + x * ct->sx_step;
+                        uint32_t px, sa;
+                        sx = sx < 0 ? 0 : sx >= t->width ? t->width - 1 : sx;
+                        px = pal ? lut[s8[sx]] : argb16_rgba(t->format, s16[sx]) | opaque;
+                        sa = px >> 24;
+                        if (sa == 0u) {
+                            continue;
+                        }
+                        if (sa == 255u || (row[dx] >> 24) == 0u) {
+                            row[dx] = px;
+                        } else {
+                            uint32_t dst = row[dx];
+                            uint32_t da = dst >> 24;
+                            uint32_t inv_sa = 255u - sa;
+                            uint32_t da_scaled = (da * inv_sa + 127u) / 255u;
+                            uint32_t out_a = sa + da_scaled;
+                            if (out_a > 255u) out_a = 255u;
+                            if (out_a > 0u) {
+                                uint32_t r = ((px & 255u) * sa + (dst & 255u) * da_scaled + out_a / 2u) / out_a;
+                                uint32_t g = (((px >> 8) & 255u) * sa + ((dst >> 8) & 255u) * da_scaled + out_a / 2u) / out_a;
+                                uint32_t b = (((px >> 16) & 255u) * sa + ((dst >> 16) & 255u) * da_scaled + out_a / 2u) / out_a;
+                                if (r > 255u) r = 255u;
+                                if (g > 255u) g = 255u;
+                                if (b > 255u) b = 255u;
+                                row[dx] = (out_a << 24) | (b << 16) | (g << 8) | r;
+                            }
                         }
                     }
                 }
@@ -1786,7 +1916,8 @@ void rd_gpu_filter_run_clusters(SDL_GPUCommandBuffer* cmd, int mode, int scale) 
         e.src_w = (uint16_t)pc->cw;
         e.src_h = (uint16_t)pc->ch;
         e.used_frame = cur_frame_no;
-        fcache[nfcache++] = e;
+        fcache[nfcache] = e;
+    fcache_ht_insert(nfcache++);
         rc->tex = e.tex, rc->tex_x = e.x, rc->tex_y = e.y;
     }
 }
