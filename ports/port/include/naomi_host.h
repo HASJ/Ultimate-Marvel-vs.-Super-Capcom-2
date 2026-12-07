@@ -283,6 +283,7 @@ extern void (*host_restart_hook)(int after);   /* the front end's settings in th
 void* host_keep_block(size_t size); /* memory kept through restarts (the sound's RAM), or NULL */
 
 /* the front end (main_sdl.c, main_3ds.c) */
+extern void (*host_picture_invalidate)(int load);   /* drop deferred lists, and invalidate the drawn picture on load */
 void host_present(void);
 int pick_game(int argc, char** argv);   /* start.c: from the data found */
 const char* pick_message(void);         /* why none can run ("" when the player quit) */

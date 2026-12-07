@@ -244,30 +244,48 @@ static void save_bmp(const char* name, const uint32_t* argb, int w, int h) {
 
 /* the GPU's frame read back, at most once a frame */
 #ifdef MVC2_SDL3
-static int frame_read;
+static enum { FRAME_UNREAD, FRAME_READ, FRAME_CPU_ONLY } frame_read;
 static char window_shot[32];    /* a shot show() takes from the window this frame */
 #endif
 
-static void read_frame(void) {
+static unsigned picture_pending;
+static int pending_invert, picture_stale;
+static int draw_pending_picture(void);
+
+static int read_frame(void) {
+    int gpu_work;
+    if (picture_stale) {
+        /* A state stores the render registers, but its game frame has not supplied new lists yet. */
+        memset(frame, 0, sizeof frame);
+        rd_end_frame(frame, RD_WIDTH);
+        picture_stale = 0;
+#ifdef MVC2_SDL3
+        frame_read = FRAME_CPU_ONLY;
+#endif
+        return 0;
+    }
+    gpu_work = draw_pending_picture();
 #ifdef MVC2_SDL3
     if (gpu && !frame_read) {
-        frame_read = rd_gpu_read(frame);
+        gpu_work = 1;
+        frame_read = rd_gpu_read(frame) ? FRAME_READ : FRAME_UNREAD;
     }
     if (glr && !frame_read) {
         gl_read(renderer, frame);
-        frame_read = 1;
+        frame_read = FRAME_READ;
     }
 #endif
+    return gpu_work;
 }
 
 /* MVC2_SHOT=n,m,...: frames saved as shot_n.bmp */
-static int shot_due(void) {
+static int shot_due(unsigned number) {
     const char* list = getenv("MVC2_SHOT");
     char want[16];
     if (list == NULL) {
         return 0;
     }
-    snprintf(want, sizeof want, "%u", presented);
+    snprintf(want, sizeof want, "%u", number);
     for (;;) {
         size_t n = strcspn(list, ",");
         if (n == strlen(want) && strncmp(list, want, n) == 0) {
@@ -282,7 +300,7 @@ static int shot_due(void) {
 
 static void screenshot_buf(const uint32_t* custom_buf) {
     char name[32];
-    if (!shot_due()) {
+    if (!shot_due(presented)) {
         return;
     }
     snprintf(name, sizeof name, "shot_%u.bmp", presented);
@@ -292,7 +310,7 @@ static void screenshot_buf(const uint32_t* custom_buf) {
     }
 #ifdef MVC2_SDL3
     /* MVC2_SHOTVIEW=1: the picture as the window shows it */
-    if (gpu && getenv("MVC2_SHOTVIEW") != NULL) {
+    if (gpu && frame_read != FRAME_CPU_ONLY && getenv("MVC2_SHOTVIEW") != NULL) {
         int w, h;
         uint32_t* big;
         rd_gpu_frame_size(&w, &h);
@@ -303,7 +321,7 @@ static void screenshot_buf(const uint32_t* custom_buf) {
         free(big);
         return;
     }
-    if (gpu) {
+    if (gpu && frame_read != FRAME_CPU_ONLY) {
         snprintf(window_shot, sizeof window_shot, "%s", name);
         return;
     }
@@ -328,15 +346,15 @@ static void screenshot(void) {
 #ifdef MVC2_SDL3
     /* MVC2_SHOTWINDOW=1: the window's own picture, the HUDs as show() draws them over it (shot_window) */
     if (getenv("MVC2_SHOTWINDOW") != NULL) {
-        if (shot_due()) {
+        if (shot_due(presented)) {
             snprintf(window_shot, sizeof window_shot, "shot_%u.bmp", presented);
         }
         return;
     }
 #endif
-    if (shot_due() && want_hud) {
+    if (shot_due(presented) && want_hud) {
 #ifdef MVC2_SDL3
-        if (gpu && getenv("MVC2_SHOTVIEW") != NULL) {
+        if (gpu && frame_read != FRAME_CPU_ONLY && getenv("MVC2_SHOTVIEW") != NULL) {
             static uint32_t hud_only[RD_WIDTH * RD_HEIGHT];
             int w, h;
             uint32_t* big;
@@ -849,7 +867,7 @@ static SDL_Texture* gl_picture(void) {
 
 static SDL_GPUCommandBuffer* gpu_cmd;    /* the frame gpu_frame recorded, not yet submitted */
 
-static SDL_Texture* gpu_frame(void) {
+static SDL_Texture* gpu_frame(unsigned number) {
     SDL_GPUCommandBuffer* cmd = SDL_AcquireGPUCommandBuffer(gpu);
     SDL_GPUTexture* t;
     float res;
@@ -864,7 +882,7 @@ static SDL_Texture* gpu_frame(void) {
     rd_gpu_aspect(view_aspect);
     rd_gpu_filter(view_tex_filter, view_filter_target, view_filter_scale);
     rd_gpu_aniso(view_aniso);
-    rd_gpu_stats_frame(presented + 1);     /* counted once it is shown */
+    rd_gpu_stats_frame(number);
     t = rd_gpu_end_frame(cmd);
     gpu_cmd = cmd;      /* submitted by gpu_frame_submit, once the HUD is drawn */
     rd_gpu_frame_size(&w, &h);
@@ -901,6 +919,15 @@ static int window_dark(void) {
 #else
     return 0;
 #endif
+}
+
+static int skip_minimized_draw(void) {
+#ifndef _WIN32
+    if (test_run) {    /* starts minimized even when the test expects every draw */
+        return 0;
+    }
+#endif
+    return window_dark();
 }
 
 /* the game's picture, RD_WIDTH by RD_HEIGHT, into screen, unless the window is shown no frame */
@@ -1028,14 +1055,16 @@ static void hud_gpu_upload(SDL_GPUCommandBuffer* cmd) {
 }
 
 /* the frame gpu_frame recorded, with the HUD's upload, submitted */
-static void gpu_frame_submit(void) {
-    if (gpu_cmd != NULL) {
-        if (!window_dark()) {   /* a minimized window is shown no HUD; hud_gshown keeps what hud_gtex holds */
-            hud_gpu_upload(gpu_cmd);
-        }
-        rd_gpu_submit(gpu_cmd);
-        gpu_cmd = NULL;
+static int gpu_frame_submit(int with_hud) {
+    if (gpu_cmd == NULL) {
+        return 0;
     }
+    if (with_hud && !window_dark()) {
+        hud_gpu_upload(gpu_cmd);
+    }
+    rd_gpu_submit(gpu_cmd);
+    gpu_cmd = NULL;
+    return 1;
 }
 #endif
 static Uint64 game_ticks, draw_ticks, present_ticks, times_start;
@@ -1150,29 +1179,41 @@ static void present_timed(void) {
 #endif
 }
 
-static void show(SDL_Texture* t) {
+#ifdef MVC2_SDL3
+static int dark_frames;    /* frames shown no picture since the last present */
+#endif
+
+static void show_dark(int gpu_work) {
+#ifdef MVC2_SDL3
+    /* One present in 60 hands SDL's 2D renderer whatever waits in it. When a shot or hash still draws, wait for its
+       GPU work so finished buffers can be freed between presents. The window shows nothing, so there is no refresh
+       to meet. */
+    hud_frame = 0;
+    if (++dark_frames >= 60) {
+        dark_frames = 0;
+        present_timed();
+    } else if (gpu_work) {
+        SDL_WaitForGPUIdle(gpu);
+    }
+#else
+    (void)gpu_work;
+#endif
+    pace();
+#ifdef MVC2_SDL3
+    watch_vsync();
+#endif
+}
+
+static void show(SDL_Texture* t, int gpu_work) {
 #ifdef MVC2_SDL3
     SDL_FRect r = { 0, 0, 0, 0 };
-    static int dark;    /* frames shown no picture since the last present */
+#endif
     if (window_dark()) {
-        /* paced as ever, but nothing drawn; one present in 60 hands SDL's 2D renderer whatever waits in it, made
-           before the timer's wait, which takes up its time (no refresh to meet: the window shows nothing). SDL's GPU
-           device frees what its finished command buffers held only in a submit that asked for a window's texture
-           (the present's), or in a wait for the GPU: the frame's own submits would otherwise pile up between two
-           presents, with each buffer they cycle. So the GPU renderer waits for the frame's work here, also before
-           the timer's wait. */
-        hud_frame = 0;
-        if (++dark >= 60) {
-            dark = 0;
-            present_timed();
-        } else if (gpu != NULL) {
-            SDL_WaitForGPUIdle(gpu);
-        }
-        pace();
-        watch_vsync();
+        show_dark(gpu_work);
         return;
     }
-    dark = 0;
+#ifdef MVC2_SDL3
+    dark_frames = 0;
 #endif
     SDL_RenderClear(renderer);
 #ifdef MVC2_SDL3
@@ -1196,7 +1237,7 @@ static void show(SDL_Texture* t) {
     {
         SDL_Texture* ht = NULL;
         if (!menu_active() && !net_ui_is_open()) {
-            training_displays_draw_boxes_sdl(renderer, gpu && view_aspect == RD_ASPECT_16_9);
+            training_displays_draw_boxes_sdl(renderer, rd_wide_cull);
         }
 #ifdef MVC2_SDL3
         if (hud_frame) {    /* drawn and uploaded by gpu_frame_submit */
@@ -1250,6 +1291,8 @@ static void show(SDL_Texture* t) {
 
 static Uint64 fl_draw;     /* MVC2_FRAMELOG */
 static uint32_t fl_hash;
+static const char* frame_log_path;
+static int frame_log_hashes;
 
 /* MVC2_PRESS's n:soft and n:gpu: a test run changes its renderer once frame n is shown, as the settings menu does
    between two frames (here and not in pressed(), which a measuring run never reaches); n:minimize and n:restore
@@ -1288,40 +1331,105 @@ static void renderer_press(void) {
     }
 }
 
+static SDL_Texture* draw_picture(unsigned number) {
+    SDL_Texture* t = screen;
+#ifdef MVC2_SDL3
+    if (gpu) {
+        t = gpu_frame(number);
+        frame_read = FRAME_UNREAD;
+    } else if (glr) {
+        t = gl_picture();
+        frame_read = FRAME_UNREAD;
+    } else
+#else
+    (void)number;
+#endif
+    {
+        rd_end_frame(frame, RD_WIDTH);
+    }
+    return t;
+}
+
+static void invalidate_picture(int load) {
+    if (picture_pending || load) {
+        picture_pending = 0;
+        rd_begin_frame();
+    }
+    if (load) {
+        picture_stale = 1;
+        training_invalidate_still();
+    }
+}
+
+/* A menu, still or screenshot can ask for the latest game picture before the next board tick. */
+static int draw_pending_picture(void) {
+    int invert = rd_invert;
+    if (!picture_pending) {
+        return 0;
+    }
+    rd_invert = pending_invert;
+    draw_picture(picture_pending);
+    invalidate_picture(0);
+    rd_invert = invert;
+#ifdef MVC2_SDL3
+    return gpu_frame_submit(0);
+#else
+    return 0;
+#endif
+}
+
+static const uint32_t* capture_training_slot(void) {
+    int gpu_work = read_frame();
+#ifdef MVC2_SDL3
+    if (gpu_work && window_dark()) {
+        SDL_WaitForGPUIdle(gpu);
+    }
+#else
+    (void)gpu_work;
+#endif
+    return frame;
+}
+
+static void load_training_picture(const uint32_t* pixels) {
+    memcpy(frame, pixels, sizeof frame);
+    picture_stale = 0;
+#ifdef MVC2_SDL3
+    frame_read = FRAME_CPU_ONLY;
+#endif
+}
+
 void host_present(void) {
     SDL_Texture* t = screen;
     Uint64 start;
+    int draw, gpu_work = 0;
     if (rd_discard) {
         rd_begin_frame();
         return;
     }
     start = SDL_GetPerformanceCounter();
-#ifdef MVC2_SDL3
-    if (gpu) {
-        t = gpu_frame();
-        frame_read = 0;
-    } else if (glr) {
-        t = gl_picture();
-        frame_read = 0;
-    } else
-#endif
-    {
-        rd_end_frame(frame, RD_WIDTH);
+    draw = !skip_minimized_draw() || frame_log_hashes || shot_due(presented + 1);
+    picture_stale = 0;
+    if (draw) {
+        t = draw_picture(presented + 1);
+        rd_begin_frame();
+    } else {
+        picture_pending = presented + 1;
+        pending_invert = rd_invert;
+        rd_invert = 0;     /* begin-frame state as seen by the savestate checksum */
     }
-    rd_begin_frame();
     presented++;
     training_displays_tick();
     training_movelist_tick();
+    if (draw) {
 #ifdef MVC2_SDL3
-    if (gpu) {
-        gpu_frame_submit();
-    }
+        gpu_work = gpu_frame_submit(1);
 #endif
-    screenshot();
-    if (!gpu && !glr) {
-        screen_upload(frame);
+        screenshot();
+        if (!gpu && !glr) {
+            screen_upload(frame);
+        }
     }
-    if (getenv("MVC2_FRAMELOG")) {
+    if (frame_log_hashes) {
         uint32_t h = 2166136261u;
         int i;
         for (i = 0; i < RD_WIDTH * RD_HEIGHT; i += 7) {
@@ -1346,7 +1454,11 @@ void host_present(void) {
             SDL_Delay((Uint32)late_ms);
         }
     }
-    show(t);
+    if (draw) {
+        show(t, gpu_work);
+    } else {
+        show_dark(0);
+    }
     present_ticks += SDL_GetPerformanceCounter() - start;
     if (test_run) {
         renderer_press();
@@ -1368,8 +1480,10 @@ static void set_scaling(void) {
     static const SDL_RendererLogicalPresentation mode[] = { SDL_LOGICAL_PRESENTATION_LETTERBOX,
                                                            SDL_LOGICAL_PRESENTATION_INTEGER_SCALE,
                                                            SDL_LOGICAL_PRESENTATION_STRETCH };
-    int lw = (gpu && view_aspect == RD_ASPECT_16_9) ? 960 : RD_WIDTH;
-    int lh = (gpu && view_aspect == RD_ASPECT_16_9) ? 540 : RD_HEIGHT;
+    int wide = gpu != NULL && view_aspect == RD_ASPECT_16_9;
+    int lw = wide ? 960 : RD_WIDTH;
+    int lh = wide ? 540 : RD_HEIGHT;
+    rd_wide_cull = wide;
     SDL_GetCurrentRenderOutputSize(renderer, &w, &h);
     if (!scale_given) {
         /* texel sprites full screen: 2688 by 2016 shown pixel for pixel where it fits */
@@ -1476,9 +1590,11 @@ static void gpu_restart(int stop) {
 
 static void sdl_restart_hook(int after) {
     if (!after) {
+        invalidate_picture(1);
         gpu_restart(1);
     } else {
         gpu_restart(0);
+        set_scaling();
         rd_quality(config_get("render"));
     }
 }
@@ -1639,7 +1755,7 @@ int renderer_set(int want) {
     if (was_gl && test_run) {
         test_window_show();
     }
-    frame_read = 1;     /* frame holds the last picture */
+    frame_read = FRAME_READ;     /* frame holds the last picture */
     return renderer_kind();
 #else
     (void)want;
@@ -1976,33 +2092,53 @@ static void present_test(void) {
         }
     }
     screen_upload(shown);
-    show(screen);
+    show(screen, 0);
+}
+
+static int skip_overlay_picture(void) {
+    if (!skip_minimized_draw() || shot_due(presented + 1)) {
+        return 0;
+    }
+    presented++;
+    fl_draw = 0;
+    show_dark(0);
+    return 1;
 }
 
 static void present_menu(void) {
     static uint32_t shown[RD_WIDTH * RD_HEIGHT];
-    read_frame();
+    int gpu_work;
+    if (skip_overlay_picture()) {
+        return;
+    }
+    gpu_work = read_frame();
     memcpy(shown, frame, sizeof shown);
     menu_draw(shown, RD_WIDTH, RD_HEIGHT);
     presented++;
     screenshot_buf(shown);
     screen_upload(shown);
-    show(screen);
+    show(screen, gpu_work);
 }
 
 static void present_still(void) {
     static uint32_t shown[RD_WIDTH * RD_HEIGHT];
-    const uint32_t* still = training_still();
+    const uint32_t* still;
+    int gpu_work = 0;
+    if (skip_overlay_picture()) {
+        return;
+    }
+    still = training_still();
     if (still != NULL) {
         memcpy(shown, still, sizeof shown);
     } else {
-        read_frame();
+        gpu_work = read_frame();
         memcpy(shown, frame, sizeof shown);
     }
     presented++;
     if (still == NULL) {
+        gpu_work |= gpu && shot_due(presented);
         screenshot();
-    } else if (shot_due()) {
+    } else if (shot_due(presented)) {
         static uint32_t shot_buf[RD_WIDTH * RD_HEIGHT];
         memcpy(shot_buf, still, sizeof shot_buf);
         training_displays_draw_boxes_argb(shot_buf, RD_WIDTH, RD_HEIGHT);
@@ -2010,7 +2146,7 @@ static void present_still(void) {
         screenshot_buf(shot_buf);
     }
     screen_upload(shown);
-    show(screen);
+    show(screen, gpu_work);
 }
 
 /* shown in a long seek of a replay (a jump past what has been played): the window stays alive and says how far along it is */
@@ -2027,18 +2163,22 @@ static void play_progress(uint32_t done, uint32_t total) {
     menu_text(shown, RD_WIDTH, RD_HEIGHT, (RD_WIDTH - menu_text_width(line, 2)) / 2, RD_HEIGHT / 2 - 8, line,
               0xFFFFFFFFu, 2);
     screen_upload(shown);
-    show(screen);
+    show(screen, 0);
 }
 
 static void present_net_ui(void) {
     static uint32_t shown[RD_WIDTH * RD_HEIGHT];
-    read_frame();
+    int gpu_work;
+    if (skip_overlay_picture()) {
+        return;
+    }
+    gpu_work = read_frame();
     memcpy(shown, frame, sizeof shown);
     net_ui_draw_overlay(shown, RD_WIDTH, RD_HEIGHT);
     presented++;
     screenshot_buf(shown);
     screen_upload(shown);
-    show(screen);
+    show(screen, gpu_work);
 }
 
 /* broken at spaces into lines of cols characters; the y below it */
@@ -2063,7 +2203,7 @@ static int draw_wrapped(int x, int y, int cols, const char* text, uint32_t color
 /* a front end's own screen (netplay's), at the game's size */
 void page_show(const uint32_t* pixels) {
     screen_upload(pixels);
-    show(screen);
+    show(screen, 0);
 }
 
 int page_window_event(const SDL_Event* e) {
@@ -2090,7 +2230,7 @@ static int missing_screen(int argc, char** argv) {
         y = draw_wrapped(16, y + 12, 100, pick_message(), 0xFFFFFFFFu);
         draw_wrapped(16, y + 12, 100, "ENTER: LOOK AGAIN    ESCAPE: QUIT", 0xFFA0A0A0u);
         screen_upload(frame);
-        show(screen);
+        show(screen, 0);
         while (SDL_PollEvent(&e)) {
             input_event(&e);
             if (window_key(&e)) {
@@ -2285,13 +2425,23 @@ int main(int argc, char** argv) {
         sdl_audio_open();
     }
     host_keep_start();
+    frame_log_path = getenv("MVC2_FRAMELOG");
+    {
+        const char* nohash = getenv("MVC2_FRAMELOG_NOHASH");
+        frame_log_hashes = frame_log_path != NULL && (nohash == NULL || atoi(nohash) == 0);
+    }
+    host_picture_invalidate = invalidate_picture;
     host_restart_hook = sdl_restart_hook;
+    training_set_slot_picture_hooks(capture_training_slot, load_training_picture);
     if (!test_run || has_arg(argc, argv, "--register-uri")) {
         uri_ipc_register_protocol();
     }
     uri_ipc_listen_start();
     net_ui_init();
     rd_begin_frame();
+    if (test_run) {
+        renderer_press();
+    }
     if (cli_get_opt("patch") != NULL) {
         if (!patch_dll_activate(cli_get_opt("patch"))) {
             uri_ipc_listen_stop();
@@ -2557,10 +2707,6 @@ int main(int argc, char** argv) {
             if (!menu_active() && !net_ui_is_open() && e.type == SDL_EVENT_KEY_DOWN &&
                 !key_ctrl(&e) && (!e.key.repeat || key_scancode(&e) == SDL_SCANCODE_PERIOD)) {
                 int tk = training_key(key_scancode(&e), input.player[0]);
-                if (tk == TR_KEY_SAVED) {
-                    read_frame();
-                    training_slot_attach_shot(training_selected_slot(), frame);
-                }
                 if (tk != TR_KEY_NONE) {
                     continue;
                 }
@@ -2748,18 +2894,19 @@ int main(int argc, char** argv) {
                 }
             }
             game_ticks += SDL_GetPerformanceCounter() - start - (present_ticks - presenting);
-            if (getenv("MVC2_FRAMELOG")) {
+            if (frame_log_path != NULL) {
                 static FILE* f;
                 static uint32_t last_hash;
                 double ms = 1000.0 / (double)SDL_GetPerformanceFrequency();
                 if (f == NULL) {
-                    f = fopen(getenv("MVC2_FRAMELOG"), "w");
+                    f = fopen(frame_log_path, "w");
                     fprintf(f, "frame game_ms draw_ms gd_ms gd_kb sync req open tex_calls conv conv_ms same hash wall_ms gl_up gl_kb present_ms present_cpu_ms open_ms\n");
                 }
                 fprintf(f, "%u %.3f %.3f %.3f %u %u %u %u %u %u %.3f %d %08X %.3f %d %u %.3f %.3f %.3f\n", presented,
                         (double)(SDL_GetPerformanceCounter() - start - (present_ticks - presenting)) * ms,
                         (double)fl_draw * ms, fl.gd_ns / 1e6, fl.gd_bytes >> 10, fl.gd_sync, fl.gd_req, fl.gd_open,
-                        fl.tex_calls, fl.tex_conv, fl.conv_ns / 1e6, fl_hash == last_hash, fl_hash, (double)SDL_GetPerformanceCounter() * ms,
+                        fl.tex_calls, fl.tex_conv, fl.conv_ns / 1e6, frame_log_hashes && fl_hash == last_hash, fl_hash,
+                        (double)SDL_GetPerformanceCounter() * ms,
                         gl_uploads(), gl_upload_kb(), fl_present_ms, fl_present_cpu_ms, fl.open_ns / 1e6);
                 fl_present_ms = fl_present_cpu_ms = 0.0;
                 last_hash = fl_hash;

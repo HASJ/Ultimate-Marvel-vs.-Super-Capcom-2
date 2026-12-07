@@ -406,7 +406,15 @@ void training_select_slot(int delta) {
     tr_selected_slot = next;
 }
 
-static int slot_save(int slot) {
+static const uint32_t* (*slot_capture)(void);
+static void (*slot_show)(const uint32_t*);
+
+void training_set_slot_picture_hooks(const uint32_t* (*capture)(void), void (*show)(const uint32_t*)) {
+    slot_capture = capture;
+    slot_show = show;
+}
+
+int training_slot_save(int slot) {
     const HOST_PROGRAM* prog = board_program();
     TR_SLOT* s;
     if (slot < 0 || slot >= TR_SLOTS || prog == NULL) {
@@ -424,16 +432,8 @@ static int slot_save(int slot) {
     }
     s->prog = prog;
     s->used = 1;
-    if (tr_still == s->shot) {
-        tr_still = NULL;
-    }
-    free(s->shot);
-    s->shot = NULL;
+    training_slot_attach_shot(slot, slot_capture != NULL ? slot_capture() : NULL);
     return 1;
-}
-
-int training_slot_save(int slot) {
-    return slot_save(slot);
 }
 
 int training_slot_load(int slot) {
@@ -453,6 +453,9 @@ int training_slot_load(int slot) {
     }
     sdl_audio_notify_rollback();
     tr_still = tr_paused ? s->shot : NULL;
+    if (s->shot != NULL && slot_show != NULL) {
+        slot_show(s->shot);
+    }
     training_dummy_reset_runtime(0);
     return TR_LOAD_OK;
 }
@@ -490,6 +493,10 @@ void training_slot_attach_shot(int slot, const uint32_t* argb) {
 
 const uint32_t* training_still(void) {
     return tr_still;
+}
+
+void training_invalidate_still(void) {
+    tr_still = NULL;
 }
 
 void training_test_forge_slot_program(int slot, const void* prog) {

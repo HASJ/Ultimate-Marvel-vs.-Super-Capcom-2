@@ -667,6 +667,9 @@ int savestate_load(const SAVESTATE* s) {
     if (s == NULL || prog == NULL || gc == NULL) {
         return 0;
     }
+    if (host_picture_invalidate != NULL) {
+        host_picture_invalidate(1);
+    }
     ram_load_cow(s);
     data_len = (size_t)(prog->span.data_end - prog->span.data);
     bss_len = (size_t)(prog->span.bss_end - prog->span.bss);

@@ -222,6 +222,8 @@ host that can't have that address (a multiple of 64 KB, clear of 0x0C000000 to 0
   0 off Windows), and last `open_ms`, the time spent opening and closing disc files (the game's and the music
   player's, without the reads: about 0.1 ms a file once the virus scanner has seen it and about 7 ms before, as
   measured on Windows with its own scanner on; `MVC2_DISC_WARM`);
+  Set `MVC2_FRAMELOG_NOHASH=1` to collect timings without asking a minimized window to draw.
+  The 'same' and 'hash' fields are zero in that mode.
 - `MVC2_GPUSTATS_SYNC=1` (with `MVC2_GPUSTATS`) waits for each frame's GPU work after submitting it and puts that time
   in `gpu_ms`; the CPU and GPU no longer overlap, so the frame rate is not the usual one;
 - `MVC2_GPUSTATS_DUMP=n,m,...` (with `MVC2_GPUSTATS`) writes `file.n.txt` for those frames: the translucent list's

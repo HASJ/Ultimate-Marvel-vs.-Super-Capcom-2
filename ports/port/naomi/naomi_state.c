@@ -229,6 +229,9 @@ void state_save(STATE* s) {
 void state_load(const STATE* s) {
     const unsigned char* at = s->data;
     int i;
+    if (host_picture_invalidate != NULL) {
+        host_picture_invalidate(1);
+    }
     if (undo) {
         uint64_t t = now_ticks();
         if (!state_undo_back(s->mark)) {

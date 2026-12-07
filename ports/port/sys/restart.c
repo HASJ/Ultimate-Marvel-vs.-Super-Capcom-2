@@ -80,6 +80,7 @@ void* host_keep_block(size_t size) {
 }
 
 void (*host_restart_hook)(int after);
+void (*host_picture_invalidate)(int load);
 
 static int restarts;
 

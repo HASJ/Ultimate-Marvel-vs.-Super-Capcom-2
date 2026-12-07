@@ -368,6 +368,9 @@ static void float_mode(void) {
 void naomi_run_frame(void) {
     int discard = rd_discard;
     PROF_START(t0);
+    if (host_picture_invalidate != NULL) {
+        host_picture_invalidate(0);
+    }
     float_mode();
     frames++;
     this_frame_us = snd_base_us();

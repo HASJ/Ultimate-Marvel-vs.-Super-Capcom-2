@@ -42,11 +42,13 @@ int  training_paused(void);
 void training_step(void);
 int  training_selected_slot(void);
 void training_select_slot(int delta);
+void training_set_slot_picture_hooks(const uint32_t* (*capture)(void), void (*show)(const uint32_t*));
 int  training_slot_save(int slot);
 int  training_slot_load(int slot);
 int  training_slot_used(int slot);
 void training_slot_attach_shot(int slot, const uint32_t* argb);
 const uint32_t* training_still(void);
+void training_invalidate_still(void);
 void training_test_forge_slot_program(int slot, const void* prog);
 
 int  training_key(int scancode, uint32_t p1_bits);
