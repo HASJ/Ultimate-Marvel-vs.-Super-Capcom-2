@@ -297,42 +297,23 @@
       "verified_at": "2026-11-20T12:00:00Z"
     },
     {
-      "id": "training-session-recording",
-      "text": "A training session is recorded from a canonical boot (replay_boot_canonical_match with patch_dll_active_id()) to replays/training/<date_time>/session.mvc2t (ports/port/training/training_rec.c). Training entered from the menu and --training both record. .mvc2t v3 keeps lead_in (first MVC2_TRAINING_FIGHT frame; playback opens there, pb_seek_shown clamps seeks) and the settings carry (training API get_settings/set_settings, patch ABI 3). Back at the select after a fight ends the session; a session without a fight is not kept. Session checksums (trsess_hash) hash ram, data, bss and coro. Derived sessions name a source point (file, frame, events, hash). --session-verify FILE re-simulates; --session-check is the self-test (MVC2_SESSION_CHECK_ONLY=<case>). Each session snapshots the 59 PLxx_DAT.BIN files into archive/ and records a hash of dc_game.dll. New value options must be listed in ports/port/sdl/start.c.",
-      "sources": [
-        {
-          "path": "ports/port/training/training_rec.c",
-          "sha256": "a649e273a45af6fedab639f1eced20b8ada0c27c705c707d27654e75253286d6"
-        },
-        {
-          "path": "ports/port/sdl/start.c",
-          "sha256": "740b9eec01a1f53c0c4b24ebb6c510de8d6766909ffc66933ef2220ce78ba2c5"
-        },
-        {
-          "path": "docs/superpowers/plans/2026-11-20-v0.6-session-recording.md",
-          "sha256": "5165d3f7eb51de0f22e6d962eee4c245ce62900e09f2baddbbfec8b2532caa2f"
-        }
-      ],
-      "verified_at": "2026-11-21T11:58:02Z"
-    },
-    {
-      "id": "training-session-playback",
-      "text": "Replays (.mvc2r, net/replay.c) and training sessions (.mvc2t, training/training_play.c) play on one engine, ports/port/net/playback.c (pb_*): keyframes every interval (TRPLAY 120 / REPLAY 20 frames, wider for long logs, PB_MAX_KEYFRAMES 400). pb_open(log, src) runs only the lead-in (no prepass since v0.6.16.10.0): keyframes are built and hashes checked as frames first run, so a session that does not re-simulate opens and its bar shows DESYNC where reached; a seek past the furthest keyframe runs from it (about 0.57 ms/frame) and calls the pb_set_progress callback (main_sdl.c play_progress) from PB_PROGRESS_MIN 1200 frames. Speeds: pb_hold_pad(pad) each tick, Left/Right held rewinds/plays forward at 1x, LP 1.5x, HP 3x, both 5x; pb_set_rate/pb_rate_step slow motion 10-100% (- and =); pb_step_back for comma. Rewind loads dense snapshots (PB_DENSE_MAX 24 per interval, built on entering it). Away from 1x forward sound is stepped silently (pb_sound_done). Takeover (F5/F6, F7 reset, Home keeps it in sessions) disables the other playback keys; pbm_draw_takeover shows the tag. Checks: --session-check cases playback, takekeys, rate, keeptake; --takeover-test FILE.mvc2r. Replay viewer keys are SDL events and cannot be driven headless.",
+      "id": "replay-playback",
+      "text": "Replays (.mvc2r, net/replay.c) play on the engine in ports/port/net/playback.c (pb_*): a keyframe every interval (the file's checksum interval, widened for long logs by pb_interval_for, PB_MAX_KEYFRAMES 400). pb_open(log, src) runs only the lead-in (no prepass): keyframes are built and hashes checked as frames first run, so a replay that does not re-simulate opens and its bar shows DESYNC where reached; a seek past the furthest keyframe runs from it (about 0.57 ms/frame) and calls the pb_set_progress callback (main_sdl.c play_progress) from PB_PROGRESS_MIN 1200 frames. Speeds: pb_hold_pad(pad) each tick, Left/Right held rewinds/plays forward at 1x, LP 1.5x, HP 3x, both 5x; pb_set_rate/pb_rate_step slow motion 10-100% (- and =); pb_step_back for comma. Rewind loads dense snapshots (PB_DENSE_MAX 24 per interval, built on entering it). Away from 1x forward sound is stepped silently (pb_sound_done). Takeover (F5/F6, F7 reset; pb_enter_takeover/pb_reset_takeover/pb_exit_takeover) disables the other playback keys; pbm_draw_takeover (playback_marks.c) shows the tag. Check: --takeover-test FILE.mvc2r. Replay viewer keys are SDL events and cannot be driven headless. Training session recording (.mvc2t, training_rec.c, training_play.c, --play-session, --session-verify) was removed from the code.",
       "sources": [
         {
           "path": "ports/port/net/playback.c",
-          "sha256": "44557704aeedfdc9003bec7d62861eb0787f311d45296624adca544852a41557"
+          "sha256": "42183124ae217181c6f6b60c0391a99894cd8de2d7417496469f296ad50a8153"
         },
         {
-          "path": "ports/port/training/training_play.c",
-          "sha256": "ac1ca0a838f6c617873848c786011cf7aa1984b77bbc813aeb24214f819a81e4"
+          "path": "ports/port/net/playback.h",
+          "sha256": "4a7693801ee2aca3ba1906e0a5a579f0c20fa683d36607176ce5355919301218"
         },
         {
           "path": "ports/port/net/net_ui.c",
-          "sha256": "b379ef83ee62c1b6fb5a9a6c32319b38a381758e351614576158810c0bfda2cf"
+          "sha256": "b4dae32ea7229b37aadd2f2a4a76489f83f8636db4722a714ab7d5fc8a596252"
         }
       ],
-      "verified_at": "2026-11-21T16:35:03Z"
+      "verified_at": "2026-12-08T21:55:00Z"
     },
     {
       "id": "patch-id-derivation",
@@ -469,29 +450,6 @@
         {
           "path": "ports/port/sdl/main_sdl.c",
           "sha256": "a7e254285604395f7777583eb21c380ddca1d60aa45f30b615445891ab7a19ed"
-        }
-      ],
-      "verified_at": "2026-11-22T05:10:39Z"
-    },
-    {
-      "id": "training-dummy-determinism",
-      "text": "Part 4 dummy determinism: scripted dummy P2 outputs and recordings are injected into HOST_INPUT before trsess_rec_frame(), so .mvc2t logs them as standard frame inputs; bypass transitions and character-specific state changes log TRSESS_EV_DUMMY_BYPASS (5) and TRSESS_EV_CHAR_STATE (6) in training_rec.h/.c and replay identically in trsess_resim (--session-verify/--session-check) and training_play.c (--play-session). Tested in training_rec_check.c.",
-      "sources": [
-        {
-          "path": "ports/port/training/training_rec.h",
-          "sha256": "48ffec9785a3eafacff7443fe46ad8a244bdf3380e925f4d56f32131dbb0c50c"
-        },
-        {
-          "path": "ports/port/training/training_rec.c",
-          "sha256": "b2287b4d26db4292b6e52ebddaec34b75384dbf333e756995de2f0b549fb90fa"
-        },
-        {
-          "path": "ports/port/training/training_play.c",
-          "sha256": "48d2189bb05c3861a31fe99fc7a824443eede967cda695b29ddc0cac34f9fe23"
-        },
-        {
-          "path": "ports/port/training/training_rec_check.c",
-          "sha256": "c1b84297c19a9cb47886873d4bb8fb74c66cc1d3e377ee962a9b8a868e35d64a"
         }
       ],
       "verified_at": "2026-11-22T05:10:39Z"
