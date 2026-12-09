@@ -116,7 +116,7 @@ void rd_gl1_expand16(const uint8_t* texels, int n, const RD_TEXTURE* t, int pale
 
 /* ---- the pool: tiles by their contents ---- */
 
-#define POOL_HASH 2048
+#define POOL_HASH (2 * RD_POOL)
 
 typedef struct {
     uint64_t key;

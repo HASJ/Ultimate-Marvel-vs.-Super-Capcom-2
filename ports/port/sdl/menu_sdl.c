@@ -335,6 +335,20 @@ int menu_text_width(const char* s, int scale) {
     return text_run(0, 0, s, strlen(s), 0, scale, 0, -1, NULL);
 }
 
+/* the port's pause, over the frame it stopped on: PAUSED in a darkened band across the middle (menu_font.c's, for the
+   MiSTer's 5 by 7 font, is this one's twin) */
+void menu_paused(uint32_t* buf, int w, int h) {
+    const int scale = 4, top = h / 2 - 7 * scale, bottom = h / 2 + 7 * scale;
+    int x, y;
+    for (y = top; y < bottom; y++) {
+        for (x = 0; x < w; x++) {
+            uint32_t p = buf[(size_t)y * w + x];
+            buf[(size_t)y * w + x] = 0xFF000000u | (p >> 2 & 0x3F3F3F);
+        }
+    }
+    menu_text(buf, w, h, (w - menu_text_width("PAUSED", scale)) / 2, h / 2 - 7 * scale / 2, "PAUSED", 0xFFFFFFFFu, scale);
+}
+
 size_t menu_text_fit(const char* s, int max_w, int scale) {
     size_t used;
     text_run(0, 0, s, strlen(s), 0, scale, 0, max_w < 0 ? 0 : max_w, &used);

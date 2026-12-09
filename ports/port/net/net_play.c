@@ -9,22 +9,31 @@
  *   MVC2_NET_STRESS=N                    the check: each frame, the last N run again and their checksums compared
  *   MVC2_NET_STRESS_SUMS=N               the check's checksums only each Nth frame's, as a session's health checks
  *   MVC2_NET_LAG=ms,jitter,loss          tests: each packet sent ms late (and up to jitter more), loss in 100 lost
+ *   MVC2_NET_DELAY_FIXED=1               tests: delay-based play's delay as set, never raised from the ping or for
+ *                                        a faster display
+ *   MVC2_NET_SUM_PARTS=N                 tests, set alike on both sides: delay-based play's checksum hashes main RAM
+ *                                        and the names in N parts, one a frame (256: 128 KB of the arcade's)
  *   MVC2_NET_LOG=file                    each saved frame's checksum (each 16th frame's, 0 for the rest)
  *   MVC2_NET_FRAMES=file                 each call's time (ms), frame shown or 0, frames run again, frames ahead
- *   MVC2_NET_LIMITED=1                   or mvc2.cfg's net_saving = limited: only confirmed frames saved, the rest
- *                                        run again from the last at each prediction window's end (for hosts whose
- *                                        saves cost more than a frame); either side asking for it sets both
+ *   MVC2_NET_SOCK_THREAD=1               the socket's sends and reads on a thread of their own: Linux (on CPU
+ *                                        MVC2_NET_SOCK_CPU), and a New 3DS by default (core 2, or
+ *                                        MVC2_NET_SOCK_CORE; 0: on the game's thread)
+ *   MVC2_NET_LIMITED=0                   or mvc2.cfg's net_saving = full: save every frame. By default only frames
+ *                                        with both inputs known are saved, and rollback replays from the last one
+ *                                        (on some hosts a save costs more than replaying a frame). If either side
+ *                                        wants limited saving, both use it
  *
  * Both sides start from the game's defaults, with no saves read or written, and the host's unlock, free play and clock.
  * Each side plays with its own player 1 controls, the host as player 1; in a test run, with its player's half of the
  * press list.
  *
  * What the other side can send: the handshake's few fixed fields (each checked: a wrong one refuses), each frame's
- * inputs (masked to a player's buttons and a coin), and checksums. The handshake agrees keys (X25519, the room
- * code's key mixed in), and every packet after it is encrypted and authenticated (XChaCha20-Poly1305). Nothing it sends is loaded as the game's state or
- * handed to the game's own code to read, and packets from anyone but the other player are dropped before GekkoNet
- * reads them. The game's C runs natively with its RAM at a fixed address, so a peer able to steer the game's own
- * pointers could write the host's memory: that is why only inputs reach it.
+ * inputs (masked to a player's buttons, their service button, and a coin), and checksums. The handshake agrees keys
+ * (X25519, the room code's key mixed in), and every packet after it is encrypted and authenticated
+ * (XChaCha20-Poly1305). Nothing it sends is loaded as the game's state or handed to the game's own code to read,
+ * and packets from anyone but the other player are dropped before GekkoNet reads them. The game's C runs natively
+ * with its RAM at a fixed address, so a peer able to steer the game's own pointers could write the host's memory:
+ * that is why only inputs reach it.
  */
 
 #include <stdint.h>
@@ -68,8 +77,9 @@
 #define CLOCK_HI 2147483647LL   /* 2038-01-19, the last second a 32-bit time_t holds */
 #define START_MOST 60000        /* ms: a session not started by then is over (the other side may unpack first), */
 #define SILENT_MOST 10000       /* and one that shows no frame for this long */
+/* the service button too: Flycast sends it, and replays only match with it. Only test mode acts on it */
 #define PLAYER_BITS (JVS_START | JVS_UP | JVS_DOWN | JVS_LEFT | JVS_RIGHT | JVS_B1 | JVS_B2 | JVS_B3 | JVS_B4 | \
-                     JVS_B5 | JVS_B6 | HOST_DASH | HOST_SJUMP)
+                     JVS_B5 | JVS_B6 | JVS_SERVICE | HOST_DASH | HOST_SJUMP)
 
 enum { OFF, HOST, JOIN, STRESS };
 enum { M_HELLO = 1, M_WELCOME, M_REFUSE, M_READY = 6, M_GO, M_DATA, M_FIND, M_HERE, M_PUNCH };
@@ -94,6 +104,7 @@ static int test;
 static unsigned short port, own_port;
 static char peer[96];       /* the other side, as "ip:port" */
 static int delay = 1, window = 8, stress_n, stress_sums = 1;
+static int sum_parts = 256;     /* delay-based play's checksum: main RAM and the names in this many parts, one a frame */
 static int delay_auto;      /* net_delay = auto: the delay from the ping (delay is then the least, 1) */
 static int limited;         /* GekkoNet's limited saving, as both sides agreed */
 static int want_limited;    /* this side's wish */
@@ -117,6 +128,8 @@ static GekkoNetAdapter* sock;
 static int local, booted, started, over;
 static int test_desync;     /* MVC2_NET_TEST_DESYNC=frame: left held on this side alone, to test the ending */
 static unsigned next;       /* the session's next frame */
+static unsigned coin_for = (unsigned)-1;    /* the frame whose input the session took last */
+static int coin_left;       /* a coin read on a turn the session took no input from, for the next that it does */
 static FILE* log_file;
 static FILE* frames_file;  /* MVC2_NET_FRAMES */
 
@@ -136,6 +149,13 @@ static uint32_t own_rate(void) {
     return r < RATE_LO ? RATE_LO : r > RATE_HI ? RATE_HI : r;
 }
 
+/* delay-based play on a side whose display's fixed rate is faster than the agreed one: it leaves a frame out now and
+   then, so the other side's input comes at any point of its frame, a frame later at most: one frame more */
+static int rate_slack(void) {
+    const char* e = getenv("MVC2_NET_DELAY_FIXED");
+    return shared.window == 0 && front->rate > 0 && own_rate() > shared.rate && (e == NULL || atoi(e) != 1);
+}
+
 /* the least delay from the ping. Delay-based: the other side's input in before its frame, with 4 ms to spare (none
    on a LAN, where net_delay decides). Rollback with net_delay = auto: the trip less two frames, which are rolled
    back, from 1 to 5. */
@@ -146,10 +166,11 @@ static int ping_delay(void) {
         return 0;
     }
     if (shared.window == 0) {
-        if (trip <= frame_ms / 2) {
-            return 0;
+        const char* e = getenv("MVC2_NET_DELAY_FIXED");
+        if (trip <= frame_ms / 2 || (e != NULL && atoi(e) == 1)) {
+            return rate_slack();
         }
-        d = (int)(trip / frame_ms) + 1;
+        d = (int)(trip / frame_ms) + 1 + rate_slack();
         return d > 10 ? 10 : d;
     }
     if (!shared.auto_delay) {
@@ -165,6 +186,10 @@ static int ping_delay(void) {
    other side. */
 static int welcomed, ready, go;
 static char refused[256];
+/* a refusal we can't verify (from an older release or another build): anyone could fake it, so it only counts if
+   no real welcome arrives within 3 s */
+static char refused_maybe[256];
+static double refused_maybe_at;
 static unsigned char key[16];       /* the host's, for its cookies */
 static unsigned char nonce[8];      /* the joining side's, which the welcome echoes */
 static unsigned char token[TOKEN_SIZE];
@@ -202,6 +227,8 @@ static struct {
     unsigned frames, resim, loads, saves, desyncs, sent, lost, stalls, sums, sums_new;
     unsigned holds, cut;    /* the other side's input late 0.1 s or more; packets a test's cut dropped */
     double hold_at, hold_most;
+    double first_ms, last_ms;       /* the session's first frame shown and its last */
+    NET_UDP_COUNTS calls_at;        /* the socket's calls when the session started */
     int first_desync, saved_top;
     double save_ms, load_ms, resim_ms, save_most, load_most, sum_ms, sum_most, sum_new_ms, sum_new_most, sum_first;
     double ahead_sum, ahead_most, behind_most;
@@ -604,12 +631,19 @@ static void welcome(const char* to, const unsigned char* h, const TERMS* t, uint
     send_to(to, p, WELCOME_SIZE);
 }
 
+static void refuse_maybe(const char* why) {
+    if (refused_maybe[0] == 0) {
+        snprintf(refused_maybe, sizeof refused_maybe, "%s", why);
+        refused_maybe_at = now_ms();
+    }
+}
+
 /* the host's settings, each checked, and none past this side's own */
 static void got_welcome(const unsigned char* p, int n) {
     int64_t clock;
     uint32_t rate;
     if (n != WELCOME_SIZE || p[5] != PROTO || get64(p + 6) != build) {
-        snprintf(refused, sizeof refused, "%s", DIFFERENT);
+        refuse_maybe(DIFFERENT);
         return;
     }
     if (memcmp(p + 38, nonce, 8) != 0 || !keys_make(&keys, p + 55, own_public, join_key) ||
@@ -705,6 +739,9 @@ static void got_ready(const char* from, const unsigned char* p, int n) {
         keys = kk;
         shared.limited = t.limited, shared.window = t.window, shared.rate = t.rate, shared.auto_delay = t.auto_delay;
         shared.delay = p[83] > t.delay ? p[83] : t.delay;   /* the joining side's, from the ping */
+        if (rate_slack() && shared.delay < 10) {
+            shared.delay++;
+        }
         peer_catches_up = t.catches_up;
         memcpy(token, p + 75, TOKEN_SIZE);
         have_token = 1;
@@ -749,7 +786,7 @@ static void handle(const GekkoNetResult* r) {
         return;
     }
     if (role == JOIN && finding && p[4] == M_HERE) {
-        if (n == FIND_SIZE && p[5] == PROTO && get64(p + 6) == build) {
+        if (n == FIND_SIZE && p[5] == PROTO && get64(p + 6) == build && nearby(from)) {
             snprintf(peer, sizeof peer, "%s", from);
             finding = 0;
             host_log("netplay: a game found on this network at %s", from);
@@ -790,7 +827,7 @@ static void handle(const GekkoNetResult* r) {
     if (p[4] == M_REFUSE && !go && n == REFUSE_SIZE && memcmp(p + 6, nonce, 8) == 0) {
         snprintf(refused, sizeof refused, "%s", reasons[p[5] >= 1 && p[5] <= R_MOST ? p[5] : 0]);
     } else if (p[4] == M_REFUSE && !welcomed && n != REFUSE_SIZE) {
-        snprintf(refused, sizeof refused, "%s", DIFFERENT);     /* an older release's: words, not a code */
+        refuse_maybe(DIFFERENT);    /* an older release's: words, not a code */
     } else if (p[4] == M_WELCOME && !welcomed && refused[0] == 0) {
         got_welcome(p, n);
     } else if (p[4] == M_GO && ready && !go && n == GO_SIZE && memcmp(p + 5, token, TOKEN_SIZE) == 0 &&
@@ -1029,6 +1066,10 @@ int net_start(const NET_FRONT* f) {
     if (role == HOST && port == 0) {
         port = (unsigned short)number(config_get("net_port"), 1, 65535, 7000);
     }
+    if (role == STRESS && front->lockstep) {
+        tell_front("Netplay: the rollback check needs a front end that can roll back.");
+        return 0;
+    }
     board_state_on();
     board_flush = 1;            /* both sides' floats the same */
     if (role == STRESS) {
@@ -1049,13 +1090,15 @@ int net_start(const NET_FRONT* f) {
     }
     /* delay-based play (net_mode = delay): a front that can't roll back, or the player's choice */
     lockstep = front->lockstep || (config_get("net_mode") != NULL && strcmp(config_get("net_mode"), "delay") == 0);
-    if ((e = getenv("MVC2_NET_MODE")) != NULL) {
+    if ((e = getenv("MVC2_NET_MODE")) != NULL && !front->lockstep) {
         lockstep = strcmp(e, "delay") == 0;
     }
     window = lockstep ? 0 : window;
     lockstep = window == 0;
     shared.window = (uint8_t)window, shared.delay = (uint8_t)delay, shared.rate = own_rate();
-    want_limited = config_get("net_saving") != NULL && strcmp(config_get("net_saving"), "limited") == 0;
+    /* limited saving unless mvc2.cfg says full: one save a frame keeps full speed at 8 frames of lag on the MiSTer,
+       where a save per guessed frame doesn't */
+    want_limited = config_get("net_saving") == NULL || strcmp(config_get("net_saving"), "full") != 0;
     if ((e = getenv("MVC2_NET_LIMITED")) != NULL) {
         want_limited = atoi(e) != 0;
     }
@@ -1070,7 +1113,12 @@ int net_start(const NET_FRONT* f) {
     if ((e = getenv("MVC2_NET_CUT")) != NULL) {
         sscanf(e, "%lf,%lf", &cut_every, &cut_for);
     }
-    build = MVC2_GAME_ID;
+    if ((e = getenv("MVC2_NET_SUM_PARTS")) != NULL) {
+        sum_parts = number(e, 1, 4096, 256);
+    }
+    /* both sides must save the same state */
+    build = MVC2_GAME_ID ^ (uint64_t)state_mode_id() * 0x9E3779B97F4A7C15ull;
+    host_log("netplay: build %016llX", (unsigned long long)build);
     if (!net_udp_random(key, sizeof key) || !net_udp_random(nonce, sizeof nonce) ||
         !net_udp_random((unsigned char*)&time_base, sizeof time_base) ||
         !net_udp_random((unsigned char*)&room_key, sizeof room_key) || !net_udp_random(own_secret, 32)) {
@@ -1082,7 +1130,13 @@ int net_start(const NET_FRONT* f) {
     open_door = config_get("net_open") != NULL && strcmp(config_get("net_open"), "on") == 0;
     sock = net_udp_open(role == HOST ? port : own_port);
     if (sock == NULL) {
-        snprintf(title, sizeof title, "Netplay: UDP port %u could not be opened.", role == HOST ? port : own_port);
+        if (net_udp_why() != NULL) {
+            snprintf(title, sizeof title, "Netplay: %s", net_udp_why());
+        } else if (role == HOST || own_port != 0) {
+            snprintf(title, sizeof title, "Netplay: UDP port %u could not be opened.", role == HOST ? port : own_port);
+        } else {
+            snprintf(title, sizeof title, "Netplay: the network could not be opened.");
+        }
         tell_front(title);
         return 0;
     }
@@ -1154,6 +1208,9 @@ int net_start(const NET_FRONT* f) {
             sock->free_data(r[i]->data);
             sock->free_data(r[i]);
         }
+        if (refused[0] == 0 && refused_maybe[0] != 0 && !welcomed && t - refused_maybe_at > 3000) {
+            snprintf(refused, sizeof refused, "%s", refused_maybe);
+        }
         if (refused[0] != 0) {
             snprintf(title, sizeof title, "Netplay: %s", refused);
             tell_front(title);
@@ -1222,6 +1279,7 @@ int net_start(const NET_FRONT* f) {
         }
     }
     host_shared_clock = shared.clock;
+    host_frame_us = (uint32_t)(1000000.0 / (shared.rate / 1000.0) + 0.5);     /* as snd_set_rate rounds it */
     host_saves_off = 1;
     window = shared.window, delay = shared.delay;
     lockstep = window == 0;
@@ -1259,6 +1317,12 @@ static int start_session(void) {
     GekkoNetAddress a;
     /* delay-based play runs no frame again: nothing saved, the state only hashed for the checks */
     state_sums_only = role != STRESS && lockstep;
+    if (state_resim_nodraw() && getenv("MVC2_STATE_MIN") != NULL && strcmp(getenv("MVC2_STATE_MIN"), "all") == 0 &&
+        role != STRESS) {
+        /* the whole state's checksum includes what drawing writes, so replays have to draw */
+        host_log("netplay: MVC2_RESIM_NODRAW needs the small state, not MVC2_STATE_MIN=all");
+        return 0;
+    }
     if (!state_init()) {
         host_log("netplay: the game's state can't be kept");
         return 0;
@@ -1270,6 +1334,7 @@ static int start_session(void) {
         frames_file = fopen(getenv("MVC2_NET_FRAMES"), "w");
     }
     memset(&c, 0, sizeof c);
+    coin_for = (unsigned)-1, coin_left = 0;
     c.num_players = 2;
     c.input_size = INPUT_SIZE;
     c.state_size = (unsigned)state_most();
@@ -1348,6 +1413,7 @@ static int session_events(void) {
             host_log("netplay: started");
             started = 1;
             shown_at = started_at = now_ms();
+            net_udp_counts(&st.calls_at);
             break;
         case GekkoDesyncDetected:
             if (st.desyncs++ < 10) {
@@ -1399,6 +1465,18 @@ static int check_data(void) {
     return 1;
 }
 
+/* whether the next frame this update runs is run again too. The last one before a frame shown runs SysTrans after
+   all (port/game/draw_wrap.c): the drawing carries things from frame to frame (the matrices, where each fighter was
+   last drawn), and the frame shown starts from them */
+static int again_follows(GekkoGameEvent** ev, int from, int n) {
+    for (; from < n; from++) {
+        if (ev[from]->type == GekkoAdvanceEvent) {
+            return ev[from]->data.adv.rolling_back || ev[from]->data.adv.running_ahead;
+        }
+    }
+    return 0;
+}
+
 int net_frame(HOST_INPUT* in, int test_run) {
     unsigned char mine[INPUT_SIZE], other[INPUT_SIZE];
     GekkoGameEvent** ev;
@@ -1428,13 +1506,23 @@ int net_frame(HOST_INPUT* in, int test_run) {
         pack(other, in->player[1], 0);
         gekko_add_local_input(gs, 0, mine);
         gekko_add_local_input(gs, 1, other);
-        if (front->keep != NULL) {
-            front->keep(next);
-        }
     } else {
-        /* a test run's press list is both players': each side plays its own, the coins on the host's */
-        pack(mine, in->player[test_run ? local : 0], test_run && local != 0 ? 0 : in->coin);
+        /* a test run's press list is both players': each side plays its own, the coins on the host's. A frame's
+           input goes in once, at its first turn: a coin on a later turn (a wait) is kept for the next frame */
+        int coin = test_run && local != 0 ? 0 : in->coin;
+        if (next != coin_for) {
+            coin |= coin_left;
+            coin_left = 0;
+            coin_for = next;
+        } else {
+            coin_left |= coin;
+            coin = 0;
+        }
+        pack(mine, in->player[test_run ? local : 0], coin);
         gekko_add_local_input(gs, local, mine);
+    }
+    if (front->keep != NULL) {
+        front->keep(next);
     }
     events_seen = 0;
     ev = gekko_update_session(gs, &n);
@@ -1453,15 +1541,16 @@ int net_frame(HOST_INPUT* in, int test_run) {
                 in->player[local] |= JVS_LEFT;  /* MVC2_NET_TEST_DESYNC: a move this side alone sees */
             }
             input_opposites(in);
-            if (role == STRESS && front->again != NULL) {
+            if (front->again != NULL) {     /* a test script's writes to this frame, again after a load */
                 front->again(f);
             }
             board_resim = again;
+            board_resim_draws = again && !again_follows(ev, i + 1, n);
             naomi_run_frame();
-            board_resim = 0;
+            board_resim = board_resim_draws = 0;
             if (lockstep && role != STRESS) {
                 double t1 = now_ms();
-                rolling_sum = state_sum_rolling(f, 256);    /* a 256th a frame: 128 KB of the arcade's */
+                rolling_sum = state_sum_rolling(f, (unsigned)sum_parts);
                 timed(&st.sum_ms, &st.sum_most, t1);
                 st.sums++;
             }
@@ -1469,7 +1558,10 @@ int net_frame(HOST_INPUT* in, int test_run) {
                 st.resim++;
                 timed(&st.resim_ms, NULL, t0);
             } else {
-                st.frames++;
+                st.last_ms = now_ms();
+                if (st.frames++ == 0) {
+                    st.first_ms = st.last_ms;
+                }
                 next = f + 1;
                 shown = 1;
             }
@@ -1478,7 +1570,7 @@ int net_frame(HOST_INPUT* in, int test_run) {
             *e->data.save.state_len = 0;
             *e->data.save.checksum = rolling_sum;
             if (log_file != NULL) {
-                fprintf(log_file, "%d %08X\n", e->data.save.frame, rolling_sum);
+                fprintf(log_file, "%d %08X\n", e->data.save.frame, (unsigned)rolling_sum);
             }
             st.saves++;
         } else if (e->type == GekkoSaveEvent) {
@@ -1511,7 +1603,15 @@ int net_frame(HOST_INPUT* in, int test_run) {
         } else if (e->type == GekkoLoadEvent && lockstep && role != STRESS) {
             over = 1;       /* delay-based play keeps no state to load */
         } else if (e->type == GekkoLoadEvent) {
-            state_load((const STATE*)e->data.load.state);
+            if (!state_load((const STATE*)e->data.load.state)) {
+                /* the undo log ran out of room (a 3DS, through a load screen): the guess can't be put right */
+                if (!over) {
+                    snprintf(over_text, sizeof over_text, "This side couldn't go back to fix a frame, so the match "
+                             "was stopped.");
+                    over = 1;
+                }
+                break;
+            }
             st.loads++;
             timed(&st.load_ms, &st.load_most, t0);
         }
@@ -1585,15 +1685,21 @@ double net_pace(void) {
 /* for a front at a fixed rate (the MiSTer's, the 3DS's), added up each frame while it isn't 0 and dropped when it
    is: a frame left out at each +1, an extra frame run (not shown) at each -1. From three quarters of a frame ahead or
    behind, and slowly, as whole frames show: a gap that a stall left, which the sides' catching up closes, is gone
-   before it adds up to a frame; a drift between the clocks is not. */
+   before it adds up to a frame; a drift between the clocks is not. Delay-based, from half a frame short of the delay:
+   nearer, the other side's input is in before the frame needs it, and a frame left out for the network's jitter
+   only shows. */
 double net_step(void) {
-    float ahead;
+    float ahead, from = lockstep && delay > 1 ? (float)delay - 0.5f : 0.75f;
     if (gs == NULL || role == STRESS || !started) {
         return 0;
     }
     ahead = gekko_frames_ahead(gs);
     ahead = ahead > 4 ? 4 : ahead < -4 ? -4 : ahead;
-    return ahead >= 0.75f || ahead <= -0.75f ? 0.01 * ahead : 0;
+    return ahead >= from || ahead <= -from ? 0.01 * ahead : 0;
+}
+
+void net_keep_coin(const HOST_INPUT* in) {
+    coin_left |= in->coin;
 }
 
 int net_wait_holds(void) {
@@ -1648,6 +1754,15 @@ int net_hosting(void) {
     return role == HOST;
 }
 
+int net_port(void) {
+    return role == HOST ? port : 0;
+}
+
+/* the other side's IP:PORT: the one joined, or the one that joined; "" until known */
+const char* net_peer(void) {
+    return finding ? "" : peer;
+}
+
 int net_relayed(void) {
     return relayed;
 }
@@ -1698,6 +1813,10 @@ void net_report(void) {
     host_log("netplay: %u frames, %u run again (%u loads; rollbacks %u, %.2f frames each, most %u%s), %u waits, "
              "%u saves", st.frames, st.resim, st.loads, r.total_count, r.avg_frames, r.max_frames, more, st.stalls,
              st.saves);
+    if (st.frames > 1 && st.last_ms > st.first_ms) {
+        double span = st.last_ms - st.first_ms;
+        host_log("netplay: %.3f frames a second shown, over %.1f s", (st.frames - 1) * 1000.0 / span, span / 1000.0);
+    }
     host_log("netplay: save %.3f ms (most %.3f), load %.3f ms (most %.3f), a frame run again %.3f ms; %u checksums, "
              "%.3f ms (most %.3f) of the saves", st.saves ? st.save_ms / st.saves : 0, st.save_most,
              st.loads ? st.load_ms / st.loads : 0, st.load_most, st.resim ? st.resim_ms / st.resim : 0, st.sums,
@@ -1720,13 +1839,31 @@ void net_report(void) {
         if (st.cut) {
             host_log("netplay: %u packets dropped by MVC2_NET_CUT", st.cut);
         }
+        if (st.frames > 0) {
+            NET_UDP_COUNTS calls;
+            net_udp_counts(&calls);
+            if (net_udp_threaded() >= 0) {
+                host_log("netplay: the socket's calls a frame on a thread of their own: %.1f sends, %.1f reads, %.1f "
+                         "polls, %.3f ms in the sends and reads; %ld datagrams dropped",
+                         (double)(calls.sends - st.calls_at.sends) / st.frames,
+                         (double)(calls.reads - st.calls_at.reads) / st.frames,
+                         (double)(calls.polls - st.calls_at.polls) / st.frames,
+                         (calls.ms - st.calls_at.ms) / st.frames, net_udp_threaded());
+            } else {
+                host_log("netplay: the socket's calls a frame on the game's thread: %.1f sends, %.1f reads",
+                         (double)(calls.sends - st.calls_at.sends) / st.frames,
+                         (double)(calls.reads - st.calls_at.reads) / st.frames);
+            }
+        }
     }
     host_log("netplay: %u desyncs%s", st.desyncs, st.desyncs ? " (see above)" : "");
     if (log_file != NULL) {
         fclose(log_file);
+        log_file = NULL;
     }
     if (frames_file != NULL) {
         fclose(frames_file);
+        frames_file = NULL;
     }
     if (role != STRESS && !over) {
         gekko_disconnect_actor(gs, local);  /* the other side told now, not at its timeout */
@@ -1737,4 +1874,64 @@ void net_report(void) {
     gekko_destroy(&gs);
     crypto_wipe(&keys, sizeof keys);
     crypto_wipe(own_secret, sizeof own_secret);
+}
+
+/* a session over (after net_report) or one that never started: what it held let go and this side as before it, so
+   that another can start. The front starts the game again after it, which puts the board's netplay settings back */
+void net_close(void) {
+    ANSWERS* answers[3] = { &welcomes, &refusals, &heres };
+    int i;
+    if (gs != NULL) {
+        net_report();
+    }
+    if (relayed) {
+        relay_close();
+    }
+    for (i = 0; i < nlate; i++) {
+        free(late[i].to.data);
+        free(late[i].data);
+    }
+    nlate = 0;
+    if (log_file != NULL) {
+        fclose(log_file);
+        log_file = NULL;
+    }
+    if (frames_file != NULL) {
+        fclose(frames_file);
+        frames_file = NULL;
+    }
+    net_udp_close();
+    sock = NULL;
+    state_close();
+    crypto_wipe(&keys, sizeof keys);
+    crypto_wipe(own_secret, sizeof own_secret);
+    role = OFF;
+    cfg_off = 1;        /* mvc2.cfg's net_host or net_join started this run's first session at most */
+    port = own_port = 0;
+    peer[0] = stun_to[0] = code_text[0] = punch_to[0] = refused[0] = refused_maybe[0] = over_text[0] = 0;
+    finding = relayed = limited = lockstep = 0;
+    ping_ms = -1;
+    stun_tries = 0;
+    stun_last = 0;
+    rolling_sum = 0;
+    peer_catches_up = 0;
+    local = booted = started = over = 0;
+    next = 0;
+    cut_from = 0;
+    coin_for = (unsigned)-1, coin_left = 0;
+    memset(&shared, 0, sizeof shared);
+    welcomed = ready = go = have_token = 0;
+    join_key = 0;
+    seq_out = seq_top = seq_seen = 0;
+    seq_any = 0;
+    data_mine = data_theirs = 0;
+    data_have = data_acked = data_owed = data_agreed = 0;
+    data_last = 0;
+    memset(&st, 0, sizeof st);
+    st.first_desync = -1, st.saved_top = -2;
+    events_seen = 0;
+    for (i = 0; i < 3; i++) {
+        memset(answers[i]->seen, 0, sizeof answers[i]->seen);
+        answers[i]->second = 0, answers[i]->in_second = 0;
+    }
 }

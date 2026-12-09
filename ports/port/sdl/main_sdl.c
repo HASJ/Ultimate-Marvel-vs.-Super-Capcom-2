@@ -101,6 +101,7 @@ void host_set_input(const HOST_INPUT* in) {
 static unsigned presented;
 static int switch_req;      /* F9 */
 static int coin_req;
+static int pause_req;       /* MVC2_PRESS's pause: a test's own, the pause kept MVC2_PAUSE_TURNS (60) turns */
 static int select_req[2];   /* a test run's "select" press */
 static int test_run;        /* MVC2_FRAMES or headless run: no focus steal, press list only */
 static int console_read = 1;    /* stderr outlives the game: a file, a pipe or the terminal it was started from */
@@ -109,7 +110,7 @@ int host_is_headless(void) {
     return test_run;
 }
 
-/* MVC2_PRESS=[n][+dur]:[p1:|p2:]key,...: player holds key for dur frames (default 5); coin/switch/select at n;
+/* MVC2_PRESS=[n][+dur]:[p1:|p2:]key,...: player holds key for dur frames (default 5); coin/switch/select/pause at n;
    soft/gpu at n are renderer_press's */
 static void pressed(uint32_t out_bits[2]) {
     static const struct {
@@ -121,6 +122,8 @@ static void pressed(uint32_t out_bits[2]) {
         { "b3", JVS_B3 }, { "b4", JVS_B4 }, { "b5", JVS_B5 }, { "b6", JVS_B6 },
         { "dash", HOST_DASH }, { "sjump", HOST_SJUMP },
     };
+    static unsigned coin_at = ~0u;      /* a coin is one turn's: netplay's turns waiting for the other side read again */
+    static unsigned pause_at = ~0u;
     const char* p = getenv("MVC2_PRESS");
     out_bits[0] = 0;
     out_bits[1] = 0;
@@ -146,7 +149,15 @@ static void pressed(uint32_t out_bits[2]) {
             if (presented == at && strcmp(keyname, "switch") == 0) {
                 switch_req = 1;
             } else if (presented == at && strcmp(keyname, "coin") == 0) {
-                coin_req = 1;
+                if (coin_at != at) {
+                    coin_req = 1;
+                    coin_at = at;
+                }
+            } else if (presented == at && strcmp(keyname, "pause") == 0) {
+                if (pause_at != at) {
+                    pause_req = 1;
+                    pause_at = at;
+                }
             } else if (presented == at && strcmp(keyname, "select") == 0) {
                 select_req[pl] = 1;
             } else if (presented >= at && presented < at + dur) {
@@ -165,6 +176,49 @@ static void pressed(uint32_t out_bits[2]) {
 }
 
 static int hunting, hunt_done;
+
+/* P (when no control has it) or Pause: the game stops on its frame, PAUSED on it, its sound held. No game frame runs
+   until it ends. Not in netplay, or while a replay plays */
+static int paused, pause_turns;
+
+static void pause_ask(void) {
+#ifdef MVC2_NETPLAY
+    if (net_on()) {
+        host_log("pause: not now: netplay");
+        return;
+    }
+#endif
+    if (hunting) {
+        host_log("pause: not now: a replay plays");
+        return;
+    }
+    paused = !paused;
+    pause_turns = 0;
+    host_log(paused ? "pause: at frame %u" : "pause: on again at frame %u", presented);
+}
+
+static int pause_key(const SDL_Event* e) {
+    int pl, a, k;
+    if (e->type != SDL_EVENT_KEY_DOWN || e->key.repeat) {
+        return 0;
+    }
+    if (key_scancode(e) == SDL_SCANCODE_PAUSE) {
+        return 1;
+    }
+    if (key_scancode(e) != SDL_SCANCODE_P) {
+        return 0;
+    }
+    for (pl = 0; pl < 2; pl++) {
+        for (a = 0; a < ACTIONS; a++) {
+            for (k = 0; k < MAX_BINDINGS && bindings[pl][a][k].type != BIND_NONE; k++) {
+                if (bindings[pl][a][k].type == BIND_KEY && bindings[pl][a][k].code == SDL_SCANCODE_P) {
+                    return 0;
+                }
+            }
+        }
+    }
+    return 1;
+}
 
 static void read_input(void) {
     if (hunting) {
@@ -2181,6 +2235,21 @@ static void present_net_ui(void) {
     show(screen, gpu_work);
 }
 
+static void present_paused(void) {
+    static uint32_t shown[RD_WIDTH * RD_HEIGHT];
+    int gpu_work;
+    if (skip_overlay_picture()) {
+        return;
+    }
+    gpu_work = read_frame();
+    memcpy(shown, frame, sizeof shown);
+    menu_paused(shown, RD_WIDTH, RD_HEIGHT);
+    presented++;
+    screenshot_buf(shown);
+    screen_upload(shown);
+    show(screen, gpu_work);
+}
+
 /* broken at spaces into lines of cols characters; the y below it */
 static int draw_wrapped(int x, int y, int cols, const char* text, uint32_t color) {
     char line[128];
@@ -2671,6 +2740,10 @@ int main(int argc, char** argv) {
                 continue;
             }
 #endif
+            if (!menu_active() && pause_key(&e)) {
+                pause_ask();
+                continue;
+            }
             if (vs_names_wants_text() && !menu_active() && !net_ui_is_open()) {
                 /* a name box: the text typed, ENTER keeps, ESC closes unchanged, BACKSPACE deletes */
                 SDL_Keycode k = e.type == SDL_EVENT_KEY_DOWN ? key_sym(&e) : 0;
@@ -2760,7 +2833,14 @@ int main(int argc, char** argv) {
             present_test();
             continue;
         }
-        sdl_audio_turn(menu_active());
+        if (pause_req) {
+            pause_req = 0;
+            pause_ask();
+        }
+        if (paused && test_run && ++pause_turns > (getenv("MVC2_PAUSE_TURNS") ? atoi(getenv("MVC2_PAUSE_TURNS")) : 60)) {
+            pause_ask();
+        }
+        sdl_audio_turn(menu_active() || paused);
         if (menu_active()) {
             present_menu();
             if (frames_left > 0 && --frames_left == 0) {
@@ -2770,6 +2850,13 @@ int main(int argc, char** argv) {
         }
         if (net_ui_is_open()) {
             present_net_ui();
+            if (frames_left > 0 && --frames_left == 0) {
+                quit = 1;
+            }
+            continue;
+        }
+        if (paused) {
+            present_paused();
             if (frames_left > 0 && --frames_left == 0) {
                 quit = 1;
             }
@@ -2806,6 +2893,7 @@ int main(int argc, char** argv) {
                 net_debt -= 1;
                 net_held++;
                 pace();     /* a frame left out, as a front at a fixed rate does */
+                net_keep_coin(&input);
                 continue;
             }
             if (net_fixed && net_debt <= -1) {

@@ -6,7 +6,7 @@
 typedef struct {
     uint64_t gd_ns, tex_ns, conv_ns;
     uint64_t sync_ns, lz_ns, open_ns, end_ns, adx_ns, fopen_ns, seek_ns, fclose_ns;
-    uint32_t gd_bytes, gd_sync, gd_req, gd_open, tex_calls, tex_conv, gd_wait;
+    uint32_t gd_bytes, gd_sync, gd_req, gd_open, tex_calls, tex_conv, gd_wait, lz_calls;
 } FRAME_LOG;
 extern FRAME_LOG fl;
 #ifdef __3DS__

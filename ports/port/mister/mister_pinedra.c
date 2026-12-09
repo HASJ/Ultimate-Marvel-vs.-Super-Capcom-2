@@ -43,6 +43,7 @@ static void* (*pnd_get_proc)(const char* name);
 static const void* (*pnd_get_stats)(void);
 static const volatile uint32_t* counters;
 static int opened, vsynced;
+static int crop_used = -1;      /* the lines cut at the top and bottom, -1 without the core */
 
 static void* gl_proc(const char* name) {
     void* p = pnd_get_proc(name);
@@ -65,7 +66,8 @@ static int open_gl(void) {
     const char* path = getenv("MVC2_LIBGL");
     const char* vsync = getenv("MVC2_VSYNC");
     const char* size = getenv("MVC2_PND_SIZE");     /* the CRT's visible area, WxH, from the wrapper */
-    int w = RD_WIDTH, h = RD_HEIGHT;
+    const char* cut = getenv("MVC2_CROP") != NULL ? getenv("MVC2_CROP") : config_get("crop");
+    int w = RD_WIDTH, h = RD_HEIGHT, crop = cut != NULL ? atoi(cut) : 0;
     lib = dlopen(path != NULL ? path : PND_LIB, RTLD_NOW | RTLD_GLOBAL);
     if (lib == NULL) {
         host_log("gl: %s", dlerror());
@@ -85,12 +87,18 @@ static int open_gl(void) {
     if (size != NULL && (sscanf(size, "%dx%d", &w, &h) != 2 || w < 64 || h < 48 || w > RD_WIDTH || h > RD_HEIGHT)) {
         w = RD_WIDTH, h = RD_HEIGHT;
     }
+    /* crop= in mvc2.cfg cuts lines off the top and bottom, so HDMI shows the rest bigger */
+    crop = crop < 0 ? 0 : crop > RD_HEIGHT / 4 ? RD_HEIGHT / 4 : crop;
+    h = h * (RD_HEIGHT - 2 * crop) / RD_HEIGHT & ~1;
     {
         /* mvc2.cfg's rate as the analog scan's (HDMI follows it with vsync_adjust), and its vrr; env.txt's PND_
            settings go first */
         char hz[16];
         snprintf(hz, sizeof hz, "%.4f", mister_rate());
         setenv("PND_SCAN_HZ", hz, 0);
+        /* the driver's line every 1800 frames, its textures in the core's memory, and its texture heap at the end
+           (a value starting with 1) */
+        setenv("PND_STATS", "1800", 0);
         if (config_on("vrr") == 1) {
             setenv("PND_VRR", "1", 0);
         }
@@ -106,11 +114,17 @@ static int open_gl(void) {
         pnd_swap_interval(vsynced);
     }
     counters = pnd_get_stats != NULL ? pnd_get_stats() : NULL;
-    /* RGBA8 (the driver's 16-bit path costs its thread more), sprite tiles pooled, the opaque list nearest first; and
-       where the driver has them, the translucent list ordered by the driver and the palettes expanded by it, both
-       on its own thread on the second core (Pinedra release 20261123, driver 0.5.44, for the order) */
-    rd_gl1_options(getenv("MVC2_GL1") != NULL ? getenv("MVC2_GL1") : "less pool order clut");
+    /* RGBA8 (the driver's 16-bit path costs its thread more), sprite tiles pooled, the opaque list nearest first,
+       mipmaps for the stages' textures, big 3D triangles cut on a screen grid for the core's depth slopes; and where
+       the driver has them, the translucent list ordered by the driver and the palettes expanded by it, both on its
+       own thread on the second core (Pinedra release 20261123, driver 0.5.44, for the order) */
+    rd_gl1_options(getenv("MVC2_GL1") != NULL ? getenv("MVC2_GL1") : "less pool order clut mips ztile");
     rd_gl1_size(w, h);
+    rd_gl1_crop(crop);
+    crop_used = crop;
+    if (crop != 0) {
+        host_log("gl: %d lines cut at the top and the bottom, %dx%d", crop, w, h);
+    }
     if (!rd_gl1_init(gl_proc)) {
         close_gl();
         return 0;
@@ -515,6 +529,10 @@ void mister_gl_show(const uint32_t* argb) {
         pthread_cond_wait(&changed, &lock);
     }
     pthread_mutex_unlock(&lock);
+}
+
+int mister_gl_crop(void) {
+    return crop_used;
 }
 
 int mister_gl_vsynced(void) {

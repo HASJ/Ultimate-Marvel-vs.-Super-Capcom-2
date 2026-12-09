@@ -102,13 +102,16 @@ static void credit_status(int pl, int sequence) {
 
 static void add_credit(void) {
     NLA_CREDIT_DATA* p = &credits.Player[0];
-    if (credit_conf_data.CoinFlag == NLA_FREEPLAY || p->Credit >= credit_conf_data.MaxCredit) {
+    if (credit_conf_data.CoinFlag == NLA_FREEPLAY) {
+        return;
+    }
+    backup_credit.CoinChute[0]++;           /* every coin is counted, as the board does: the game sounds it and adds */
+    backup_credit.TotalCoin++;              /* a point however many credits there are */
+    if (p->Credit >= credit_conf_data.MaxCredit) {
         return;
     }
     p->Credit++;
     credits.Player[1].Credit = p->Credit;   /* a common chute: both sides share the credits */
-    backup_credit.CoinChute[0]++;
-    backup_credit.TotalCoin++;
     backup_credit.CoinCredit++;
     backup_credit.TotalCredit++;
 }

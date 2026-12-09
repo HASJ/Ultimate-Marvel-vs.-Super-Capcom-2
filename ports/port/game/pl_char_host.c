@@ -8,13 +8,18 @@
 
 int nl_lz_unpack(const void* src, int size, void* dst);
 void nl_lz_check(const void* dst);
+unsigned long long nl_lz_begin(void);
+void nl_lz_end(unsigned long long t);
 
 int lz_unpack(Sint8* src, int size, Uint8* dst)
 {
+	unsigned long long t = nl_lz_begin();
 	int r = nl_lz_unpack(src, size, dst);
 
-	if (r == 1) return size;
-	size = lz_unpack_game(src, size, dst);
-	if (r == 2) nl_lz_check(dst);
+	if (r != 1) {
+		size = lz_unpack_game(src, size, dst);
+		if (r == 2) nl_lz_check(dst);
+	}
+	nl_lz_end(t);
 	return size;
 }

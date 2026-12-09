@@ -49,8 +49,13 @@ int rd_gl1_tile(const RD_TEXTURE* t, int palette, int form, uint32_t frame, int*
 void rd_gl1_tiles_forget(void);
 
 /* the sprites' tiles kept by what they hold (texels and palette entries), each in a texture of its own: an animation
-   draws the same cells again and again from other textures. RD_POOL of them (2 KB each in 16 bits) */
+   draws the same cells again and again from other textures. RD_POOL of them (2 KB each in 16 bits); on the MiSTer
+   enough for an Airship fight's sprites between their uses */
+#ifdef MVC2_MISTER
+#define RD_POOL 4096
+#else
 #define RD_POOL 1024
+#endif
 
 /* a texture the pool can hold: PAL4, 32 by 32, one level */
 int rd_gl1_pool_texture(const RD_TEXTURE* t);

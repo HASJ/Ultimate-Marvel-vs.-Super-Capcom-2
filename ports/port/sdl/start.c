@@ -24,6 +24,9 @@
 #include "net_ui.h"
 #include "patch_dll.h"
 #endif
+#ifdef MVC2_DC_HOLD
+#include "disc_hold.h"
+#endif
 #ifdef MVC2_NETPLAY
 #include "net_play.h"
 #endif
@@ -499,6 +502,7 @@ static int ask(const char* const path[MODES]) {
 }
 
 static int mode = -1;
+static int own_mode = -1;   /* netplay: this side's own, while the other side's version is played */
 static const char* path[MODES];
 static int found[MODES];
 
@@ -723,6 +727,12 @@ const char* game_title(void) {
 
 int start_game(void) {
     const char* unlock = getenv("MVC2_UNLOCK");
+#ifdef MVC2_NETPLAY
+    if (own_mode >= 0 && !net_play()) {
+        mode = own_mode;    /* alone again after a session */
+        own_mode = -1;
+    }
+#endif
     /* again at each start: a switch clears it */
     if (unlock != NULL) {
         host_unlock = atoi(unlock) != 0;
@@ -757,6 +767,9 @@ int start_game(void) {
 #ifdef MVC2_ARCADE
     if (mode == ARCADE) {
         int started;
+#ifdef MVC2_DC_HOLD
+        disc_hold_drop();
+#endif
         host_keep_program(&arc_program);
         started = naomi_init(&arc_program, path[mode]);
 #ifdef MVC2_MISTER
@@ -784,12 +797,24 @@ int start_game(void) {
         if (!dc_init(prog, path[mode])) {
             return 0;
         }
-        /* MVC2_DISC_WARM=1|0: the folder's files read ahead on a thread (Windows), on in a normal run and off in a test
-           run unless it says */
+        /* The disc's files read ahead on a thread. Windows: dc_gd_warm (MVC2_DISC_WARM=1|0, on in a normal run and off
+           in a test run unless it says), which opens each file first so that the virus scanner has seen it, and stops
+           for the game's own opens. It does what disc_hold does with a folder, so disc_hold starts there only when
+           MVC2_DC_HOLD=1 says (two threads reading the same files would only fight over the disk). Elsewhere:
+           disc_hold (MVC2_DC_HOLD=0 for none) */
 #ifdef _WIN32
         const char* warm = getenv("MVC2_DISC_WARM");
         if (warm != NULL ? atoi(warm) != 0 : !host_is_headless()) {
             dc_gd_warm();
+        }
+#endif
+#ifdef MVC2_DC_HOLD
+#ifdef _WIN32
+        const char* hold = getenv("MVC2_DC_HOLD");
+        if (hold != NULL && atoi(hold) != 0)
+#endif
+        {
+            disc_hold_start(path[mode]);
         }
 #endif
         return 1;
@@ -811,10 +836,11 @@ void game_stop_reading(void) {
 /* the other side's version, when this one has its data */
 int game_take(int dc) {
     int m = dc ? DC : ARCADE;
-    if (!built[m] || !found[m]) {
+    if (!built[m] || !found[m] || (m == ARCADE && host_ram_size < SH4_RAM_SIZE)) {
         return 0;
     }
     if (m != mode) {
+        own_mode = own_mode < 0 ? mode : own_mode;
         mode = m;
         host_log("%s mode, from %s, as the other side plays", modes[mode].name, path[mode]);
     }

@@ -162,16 +162,18 @@ static void report(void) {
     }
 }
 
-/* 1: dst unpacked; 2: for the game to unpack, then nl_lz_check; 0: for the game */
-static int nl_lz_unpack_body(const void* src, int size, void* dst);
-int nl_lz_unpack(const void* src, int size, void* dst) {
-    uint64_t t = fl_now();
-    int r = nl_lz_unpack_body(src, size, dst);
-    fl.lz_ns += fl_now() - t;
-    return r;
+/* a cell's unpack timed whole, the game's or the cache's (frame_log.h) */
+unsigned long long nl_lz_begin(void) {
+    return fl_now();
 }
 
-static int nl_lz_unpack_body(const void* src, int size, void* dst) {
+void nl_lz_end(unsigned long long t) {
+    fl.lz_ns += fl_now() - t;
+    fl.lz_calls++;
+}
+
+/* 1: dst unpacked; 2: for the game to unpack, then nl_lz_check; 0: for the game */
+int nl_lz_unpack(const void* src, int size, void* dst) {
     uint32_t n;
     LZ_CELL* c;
     if (mode < 0) {
