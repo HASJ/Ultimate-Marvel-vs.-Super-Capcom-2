@@ -1,0 +1,3 @@
+/* The move editor's icon: Strider's Formation B (his summoning pose, Char_Special 50, and the robot, Char_Effect 27,
+ * from PL05_DAT.BIN); the robot alone at 32 pixels and below. app_shell.c gives it to the Tk windows. */
+1 ICON "move_editor.ico"

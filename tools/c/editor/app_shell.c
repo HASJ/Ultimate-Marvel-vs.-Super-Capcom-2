@@ -797,6 +797,18 @@ static bool on_root_map(void *ctx, const TkcEvent *ev)
     return false;
 }
 
+/* The icon of every Tk window: the program's own (move_editor.rc). The tests and the bench carry none and keep Tk's. */
+static void app_set_window_icon(Tkc *tk)
+{
+    if (!FindResourceW(NULL, MAKEINTRESOURCEW(1), MAKEINTRESOURCEW(14) /* RT_GROUP_ICON */)) return;
+    wchar_t wpath[MAX_PATH * 4];
+    DWORD n = GetModuleFileNameW(NULL, wpath, (DWORD)(sizeof wpath / sizeof wpath[0]));
+    if (!n || n >= sizeof wpath / sizeof wpath[0]) return;
+    char path[MAX_PATH * 12];
+    if (!WideCharToMultiByte(CP_UTF8, 0, wpath, -1, path, (int)sizeof path, NULL, NULL)) return;
+    TKC_TRY(tk, "wm", "iconbitmap", ".", "-default", path);
+}
+
 static App *app_new_impl(Tkc *tk, const char *repo_root, bool exclusive, int char_id, int fallback_id)
 {
     AppPriv *p = util_xcalloc(1, sizeof *p);
@@ -822,6 +834,7 @@ static App *app_new_impl(Tkc *tk, const char *repo_root, bool exclusive, int cha
     }
 
     TKC(tk, "wm", "title", ".", "UMvSC2 Move Property & Hitbox Editor (mvc2-naomi-dc)");
+    app_set_window_icon(tk);
     TKC(tk, "wm", "geometry", ".", "1580x940");
     TKC(tk, "wm", "minsize", ".", "1200", "740");
 

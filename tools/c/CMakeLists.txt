@@ -171,7 +171,11 @@ if(MVC2_EDITOR)
   add_test(NAME move_editor_tests COMMAND move_editor_tests)
 
   # The program: the Windows GUI subsystem, so that no console window opens.
-  add_executable(move_editor WIN32 ${CMAKE_CURRENT_SOURCE_DIR}/editor/main.c)
+  # move_editor.rc holds the icon (Strider's Formation B), which app_shell.c also gives the Tk windows.
+  enable_language(RC)
+  add_executable(move_editor WIN32 ${CMAKE_CURRENT_SOURCE_DIR}/editor/main.c ${CMAKE_CURRENT_SOURCE_DIR}/editor/move_editor.rc)
+  set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/editor/move_editor.rc PROPERTIES
+    OBJECT_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/editor/move_editor.ico)
   target_link_libraries(move_editor PRIVATE mvc2editor)
   target_link_options(move_editor PRIVATE -Wl,--large-address-aware)
 
