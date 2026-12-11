@@ -532,7 +532,7 @@ const MovePreview *app_move_preview_model_of(const App *app, const EdMove *em);
 void app_flush_live_readout(App *app);   /* _flush_live_readout (2725); also jobs (5169) */
 void app_refresh_live_readout(App *app); /* _refresh_live_readout (2738); also on_theme (928) */
 void app_set_folded_groups(App *app, const StrList *names); /* set_folded_groups (5680); also restore_state (5661) */
-void app_on_timeline_click(App *app, double x);             /* _on_timeline_click (3216) */
+void app_on_timeline_click(App *app, double x);             /* _on_timeline_click (3216): a plain press on the blocks */
 /* The x layout of the strip: edges[i] is where block i starts and edges[n] where the last one ends (a frame of 0 ticks
  * has no width). Blocks keep their share of view_w when each share is at least min_px; a narrower one gets min_px and
  * the others share what is left; when n blocks of min_px do not fit in view_w every block is min_px wide and the strip
@@ -541,6 +541,56 @@ void app_timeline_layout(const int64_t *durs, size_t n, double view_w, double mi
 /* The block under canvas x (the last one past the end, the first one before the start); n when no frame has ticks. */
 size_t app_timeline_block_at(const double *edges, const int64_t *durs, size_t n, double x);
 void app_timeline_key(App *app, int kind);                  /* strip keys: 0 Left, 1 Right, 2 Ctrl+Left, 3 Ctrl+Right */
+/* A press on the strip at canvas (x, y): in the band above the blocks it picks the bracket there (its blocks become the
+ * range, the cursor goes to its first); on the blocks it moves the cursor to the block under x (the tick under x too)
+ * and, with extend (Shift held), makes the range run from the anchor to that block, else makes it that block alone.
+ * On a shot row's strip it moves the shot's cursor. app_on_timeline_click is the press on the blocks without Shift. */
+void app_on_timeline_press(App *app, double x, double y, bool extend);
+/* Scrubbing: after a press on the blocks (not on a bracket), a drag with the left button moves the cursor to the block
+ * (and tick) under the pointer, the canvas following; the range stays as the press made it. Release ends it. */
+void app_on_timeline_scrub(App *app, double x);
+void app_on_timeline_release(App *app);
+/* Strip Selection: a contiguous range of blocks (flat frame indices of app_current_frames) kept beside the cursor. On a
+ * strip other than the one the range was made on (another character, move, or a change of the strip's blocks) the
+ * range is the cursor's block alone. With no frames: first and last are -1 and the count 0. Every command but Paste
+ * Boxes acts on the cursor's frame. */
+int64_t app_strip_sel_first(const App *app);
+int64_t app_strip_sel_last(const App *app);
+size_t app_strip_sel_count(const App *app);
+bool app_strip_sel_has(const App *app, int64_t idx);
+/* The range becomes the cursor's block, which is also the anchor. */
+void app_strip_sel_reset(App *app);
+/* The range runs from anchor to end (clamped into the strip); the cursor is not moved. */
+void app_strip_select(App *app, int64_t anchor, int64_t end);
+/* A bracket of the band above the strip's blocks: blocks first..last (flat indices), the startup frames of a state, one
+ * active run (run counts them from 1 in the state) or the recovery frames. */
+enum { APP_BRACKET_STARTUP, APP_BRACKET_ACTIVE, APP_BRACKET_RECOVERY };
+typedef struct {
+    int64_t first, last;
+    int kind, run;
+} AppStripBracket;
+typedef VEC(AppStripBracket) AppStripBrackets;
+/* The band's brackets, left to right: for each state of the strip that its timing (the numbers of the timing line)
+ * calls an attack, its startup, each active run and its recovery; none on a shot row. The caller frees the vector. */
+AppStripBrackets app_strip_brackets(App *app);
+/* A right click on the strip at canvas x: the cursor goes to the block under x (the range is kept when that block is in
+ * it, else it becomes the block) and, when post, the strip's menu (app->strip_menu: Duplicate Frame, Delete Frame, Copy
+ * Boxes, Paste Boxes) opens at the screen point (x_root, y_root). False on a shot row or where there is no block. */
+bool app_strip_context(App *app, double x, int x_root, int y_root, bool post);
+/* Copy Boxes: the cursor frame's FrameBox reference is remembered with its character (in the editor, not the system
+ * clipboard). Paste Boxes: every frame of the range names that FrameBox, as one undo step; no box data is written, the
+ * frames share the row as the game's data shares rows (the box form's Clone Shared on Edit separates them on an edit).
+ * Refused, with the reason in the status line, on the shot view, with nothing copied, and for a copy of another
+ * character. Both: Ctrl+Shift+C / Ctrl+Shift+V on the strip, the strip's menu and the Edit menu. */
+void app_copy_boxes(App *app);
+void app_paste_boxes(App *app);
+/* How many frames of the character name FrameBox fb_idx (c_data_frame_box_uses); *outside (may be NULL) gets how many of
+ * them lie outside the strip's range. The strip marks the blocks that share the cursor frame's FrameBox when it holds a
+ * box and has another use; the box form's share label reads the count outside the range. */
+size_t app_strip_box_uses(App *app, int64_t fb_idx, size_t *outside);
+/* Shift+Left (-1) / Shift+Right (+1): the cursor moves one drawn block that way (no wrap) and the range runs from the
+ * anchor to it; the canvas and the fields follow. Nothing on a shot row or a strip with no frames. */
+void app_strip_sel_extend(App *app, int delta);
 int64_t app_frame_dur(const App *app, const CGFrame *fr);   /* _frame_dur (2940) */
 int64_t *app_current_invuln_spans(App *app, size_t *n);     /* _current_invuln_spans (2971): n (start, end) pairs, malloc'ed */
 void app_advance_ticks(App *app, int64_t ticks);            /* _advance_ticks (3297) */

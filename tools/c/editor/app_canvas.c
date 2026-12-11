@@ -1314,6 +1314,7 @@ void app_ensure_unshared_for_drag(App *app)
         app->suppress_callbacks = true;
         tkc_var_set_int(app->tk, app->var_fr_box, new_fb);
         app->suppress_callbacks = false;
+        app_refresh_timeline(app); /* the strip's shared-box marks follow the frame's own row */
     }
     if (fr->box < 0 || (uint64_t)fr->box >= app->char_data->frame_boxes.n) {
         app_report_error(app, "Drag not started: the frame's FrameBox #%lld is not in the table", (long long)fr->box);

@@ -611,6 +611,28 @@ StrList c_data_count_frame_box_users(const CharSourceData *d, int64_t fb_idx)
     return users;
 }
 
+CDataBoxUses c_data_frame_box_uses(const CharSourceData *d, int64_t fb_idx)
+{
+    CDataBoxUses uses = {0};
+    size_t it = 0;
+    const char *key;
+    SmapVal val;
+    while (smap_next(&d->sequences, &it, &key, &val)) {
+        const CharSequence *seq = val.p;
+        size_t frame = 0;
+        for (size_t i = 0; i < seq->items.n; i++) {
+            const SeqItem *s = &seq->items.v[i];
+            if (s->kind != SEQ_ITEM_FRAME) continue;
+            if (s->frame.box == fb_idx) {
+                CDataBoxUse u = {key, seq, i, frame};
+                VEC_PUSH(&uses, u);
+            }
+            frame++;
+        }
+    }
+    return uses;
+}
+
 static bool slot_in(const int64_t *slots, size_t n, int64_t v)
 {
     for (size_t i = 0; i < n; i++)

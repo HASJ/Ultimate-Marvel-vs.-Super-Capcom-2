@@ -58,6 +58,9 @@ SEQS(layer_toggle, "<Key-1>", "<Key-2>", "<Key-3>", "<Key-4>", "<Key-5>", "<Key-
 SEQS(zoom_in, "<plus>", "<KP_Add>", "<equal>");
 SEQS(zoom_out, "<minus>", "<KP_Subtract>");
 SEQS(center, "<Control-Key-0>");
+SEQS(strip_extend, "<Shift-Left>", "<Shift-Right>");
+SEQS(copy_boxes, "<Control-Shift-c>", "<Control-Shift-C>");
+SEQS(paste_boxes, "<Control-Shift-v>", "<Control-Shift-V>");
 
 #define KEY(id, accel, what, scope) {#id, seq_##id, N_OF(seq_##id), accel, what, scope, NULL, 0}
 #define KEY_SKIP(id, accel, what, scope, skip) {#id, seq_##id, N_OF(seq_##id), accel, what, scope, skip, N_OF(skip)}
@@ -113,6 +116,12 @@ const KeymapKey KEYMAP_KEYS[] = {
     KEY(zoom_in, "+", "Zoom in", KEYMAP_CANVAS),
     KEY(zoom_out, "-", "Zoom out", KEYMAP_CANVAS),
     KEY(center, "Ctrl+0", "Center the view on the sprite (View > Center View)", KEYMAP_CANVAS),
+    /* -- The frame strip (focus on the strip) -- */
+    KEY(strip_extend, "Shift+Left / Right",
+        "Extend the selection of frames by a block to the left / right (the cursor moves with it)", KEYMAP_STRIP),
+    KEY(copy_boxes, "Ctrl+Shift+C", "Copy the frame's boxes (its FrameBox reference)", KEYMAP_STRIP),
+    KEY(paste_boxes, "Ctrl+Shift+V", "Paste the copied boxes on every selected frame (they share the FrameBox)",
+        KEYMAP_STRIP),
 };
 const size_t KEYMAP_N_KEYS = N_OF(KEYMAP_KEYS);
 
@@ -238,13 +247,14 @@ char *keymap_seq_for(const char *id, const char *keysym)
 }
 
 /* SCOPE_ORDER and SCOPE_TITLES, indexed by KeymapScope */
-static const char *const scope_names[] = {"global", "text", "nofield", "tree", "canvas"};
+static const char *const scope_names[] = {"global", "text", "nofield", "tree", "canvas", "strip"};
 static const char *const scope_titles[] = {
     "Everywhere",
     "Everywhere except inside a text box (which keeps the key for its own text)",
     "Whenever focus is not in a text or number field",
     "In the move tree (focus in the tree)",
     "On the canvas (focus on the canvas)",
+    "On the frame strip (focus on the strip)",
 };
 
 const char *keymap_scope_name(KeymapScope scope)
@@ -257,7 +267,7 @@ const char *keymap_scope_title(KeymapScope scope)
     return scope_titles[scope];
 }
 
-size_t keymap_sheet(const KeymapKey *keys, size_t n, KeymapSheetGroup out[5])
+size_t keymap_sheet(const KeymapKey *keys, size_t n, KeymapSheetGroup out[6])
 {
     size_t n_groups = 0;
     for (size_t s = 0; s < N_OF(scope_names); s++) {

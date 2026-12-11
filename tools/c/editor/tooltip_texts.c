@@ -139,11 +139,12 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     {
         "timeline",
         "Animation timeline, one cell per frame, width = duration (at least 14 px: a long move scrolls sideways, with"
-        " the scrollbar, the wheel or Shift+wheel). Red = active attack hitbox, green = ATE recovery"
-        ", orange = NG, dark red = ATK flag only. Cyan top bar = this frame has no hurtbox (invulnerable; same test"
-        " as the movelist Invuln:). Yellow diamond = projectile/effect spawns here (type & 0x80). Purple bottom bar"
-        " = atck_box2 throw/proximity box (0x8000, not a hitbox). Click to jump to a frame. With the strip focused:"
-        " Left / Right step one block, Ctrl+Left / Ctrl+Right jump to the previous / next state.",
+        " the scrollbar, the wheel or Shift+wheel). The band above brackets the startup, each active run and the"
+        " recovery. Cell colours: red = attack hitbox, green = ATE, orange = NG, dark red = ATK flag only. Cyan bar ="
+        " no hurtbox (invulnerable). Yellow diamond = projectile/effect spawn (type & 0x80). Purple bar = atck_box2"
+        " throw/proximity box. White dot = shares the current frame's FrameBox. Blue bar below = selected. Click: jump"
+        " to a frame; Shift+click: select a range; click a bracket: select it; drag: scrub; right-click: frame menu."
+        " Focused: Left / Right step (Shift: extend the selection), Ctrl+Left / Ctrl+Right change state.",
     },
     {
         "hb_id",

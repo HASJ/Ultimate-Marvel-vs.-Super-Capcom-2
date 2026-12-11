@@ -427,6 +427,23 @@ static void on_del_frame(void *ctx)
     app_delete_current_frame(ctx);
 }
 
+static void on_copy_boxes(void *ctx)
+{
+    app_copy_boxes(ctx);
+}
+
+static void on_paste_boxes(void *ctx)
+{
+    app_paste_boxes(ctx);
+}
+
+/* Edit > Extend Selection Left / Right: n is -1 or 1 */
+static void on_strip_extend(void *ctx)
+{
+    Act *a = ctx;
+    app_strip_sel_extend(a->app, a->n);
+}
+
 static void on_insp_next(void *ctx)
 {
     app_key_inspector_next(ctx);
@@ -554,6 +571,18 @@ static void build_menus(App *app)
     TKC(tk, m_edit, "add", "separator");
     mcmd(app, m_edit, "dup_frame", "Duplicate Frame", on_dup_frame, app, "dup_frame", NULL);
     mcmd(app, m_edit, "del_frame", "Delete Frame", on_del_frame, app, "del_frame", NULL);
+    {
+        char *seq = keymap_seq_for("strip_extend", "Left");
+        mcmd(app, m_edit, "strip_extend_left", "Extend Selection Left", on_strip_extend, act_new(app, NULL, -1),
+             "strip_extend", seq);
+        free(seq);
+        seq = keymap_seq_for("strip_extend", "Right");
+        mcmd(app, m_edit, "strip_extend_right", "Extend Selection Right", on_strip_extend, act_new(app, NULL, 1),
+             "strip_extend", seq);
+        free(seq);
+    }
+    mcmd(app, m_edit, "copy_boxes", "Copy Boxes", on_copy_boxes, app, "copy_boxes", NULL);
+    mcmd(app, m_edit, "paste_boxes", "Paste Boxes", on_paste_boxes, app, "paste_boxes", NULL);
     TKC(tk, m_edit, "add", "separator");
     mcmd(app, m_edit, "find", "Find Move", on_find, app, "find", NULL);
     mcmd(app, m_edit, "goto", "Go to...", on_goto, app, "goto", NULL);

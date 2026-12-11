@@ -111,7 +111,10 @@ static void test_every_key_has_a_handler_a_binding_and_a_menu_entry(void)
         const KeymapKey *k = &KEYMAP_KEYS[i];
         CHECK(smap_get(&app->key_handlers, k->id, NULL));
         CHECK(app_menu_has_key(app, k->id));
-        const char *tag = k->scope == KEYMAP_CANVAS ? canvas_w : k->scope == KEYMAP_TREE ? tree_w : "all";
+        const char *tag = k->scope == KEYMAP_CANVAS  ? canvas_w
+                          : k->scope == KEYMAP_TREE  ? tree_w
+                          : k->scope == KEYMAP_STRIP ? app->timeline
+                                                     : "all";
         for (size_t s = 0; s < k->n_seqs; s++) {
             const char *script = R("bind", tag, k->seqs[s]);
             CHECK(script && script[0] != '\0');
@@ -183,7 +186,10 @@ static StrList binding_scripts(App *app)
     const char *tree_w = move_tree_view_view(app->move_tree);
     for (size_t i = 0; i < KEYMAP_N_KEYS; i++) {
         const KeymapKey *k = &KEYMAP_KEYS[i];
-        const char *tag = k->scope == KEYMAP_CANVAS ? app->canvas : k->scope == KEYMAP_TREE ? tree_w : "all";
+        const char *tag = k->scope == KEYMAP_CANVAS  ? app->canvas
+                          : k->scope == KEYMAP_TREE  ? tree_w
+                          : k->scope == KEYMAP_STRIP ? app->timeline
+                                                     : "all";
         for (size_t s = 0; s < k->n_seqs; s++) strlist_push(&out, R("bind", tag, k->seqs[s]));
     }
     static const char *const classes[] = {"Entry", "TEntry", "Spinbox", "TSpinbox", "TCombobox", "Text", "TNotebook"};

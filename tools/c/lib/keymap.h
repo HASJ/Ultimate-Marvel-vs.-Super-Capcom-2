@@ -9,6 +9,7 @@
  *                   uses those keys to edit its own text); KEYMAP_NOFIELD_CLASSES and skip say which widgets
  *   KEYMAP_TREE     only while the move tree has focus
  *   KEYMAP_CANVAS   only while the canvas has focus
+ *   KEYMAP_STRIP    only while the frame strip (the timeline under the player) has focus
  *
  * The table and the texts are static: only what a function says is malloc'ed has to be freed. Where the C differs from
  * the Python: keymap_clashes and keymap_sheet take the table as an argument (the Python reads its global KEYS), a clash
@@ -21,7 +22,8 @@
 
 #include "util.h"
 
-typedef enum { KEYMAP_GLOBAL, KEYMAP_TEXT, KEYMAP_NOFIELD, KEYMAP_TREE, KEYMAP_CANVAS } KeymapScope; /* SCOPE_ORDER */
+/* SCOPE_ORDER, with the frame strip's scope last */
+typedef enum { KEYMAP_GLOBAL, KEYMAP_TEXT, KEYMAP_NOFIELD, KEYMAP_TREE, KEYMAP_CANVAS, KEYMAP_STRIP } KeymapScope;
 
 typedef struct {
     const char *id;          /* the command */
@@ -54,7 +56,7 @@ char *keymap_seq_text(const char *seq);
 /* keymap_seq_text of the sequence of this command that ends with keysym; "" when it has none or no key has this id.
  * The menu shows it next to one item of a key that has several (the four arrows of the box keys). Malloc'ed. */
 char *keymap_seq_for(const char *id, const char *keysym);
-const char *keymap_scope_name(KeymapScope scope);  /* "global", "text", "nofield", "tree", "canvas" */
+const char *keymap_scope_name(KeymapScope scope);  /* "global", "text", "nofield", "tree", "canvas", "strip" */
 const char *keymap_scope_title(KeymapScope scope); /* SCOPE_TITLES */
 
 typedef struct {
@@ -65,7 +67,7 @@ typedef struct {
 
 /* The F1 sheet of a table: one group for each scope that has a key, in scope order. Returns the number of groups
  * written to out; keymap_sheet_free with that number releases their rows. */
-size_t keymap_sheet(const KeymapKey *keys, size_t n, KeymapSheetGroup out[5]);
+size_t keymap_sheet(const KeymapKey *keys, size_t n, KeymapSheetGroup out[6]);
 void keymap_sheet_free(KeymapSheetGroup *groups, size_t n);
 
 #endif

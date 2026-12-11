@@ -25,7 +25,10 @@
  *     FramePrioShadowTests (test_prio_and_shadow_show_and_apply,
  *     test_prio_and_shadow_survive_the_form_for_every_byte_value);
  *   - New tests for timeline clicks, flag1 jump, prev_tick, fake-clock playback, state scaling, effect invuln,
- *     14-chip cap, review focus (a)/(b)/(d)/(e)/(f), suppress_callbacks recovery and split animations. */
+ *     14-chip cap, review focus (a)/(b)/(d)/(e)/(f), suppress_callbacks recovery and split animations;
+ *   - new tests for Strip Selection stage 1: the range (clicks, Shift+click, Shift+arrows, the resets), the band's
+ *     brackets (one run on Strider, several on 02's pl02_crouch_k_02), the shared-box marks and share label
+ *     (Juggernaut's FrameBox 87), the right-click menu, Copy / Paste Boxes with undo, and scrubbing. */
 #include <math.h>
 #include <setjmp.h>
 #include <stdio.h>
@@ -2082,7 +2085,7 @@ static void test_a_long_strip_scrolls_and_follows_the_cursor(App *app)
     TKC(tk, "winfo", "manager", app->timeline_scroll);
     CHECK_STR_EQ(tkc_result(tk), "grid");
     TKC(tk, app->timeline, "cget", "-height");
-    CHECK_STR_EQ(tkc_result(tk), "34");
+    CHECK_STR_EQ(tkc_result(tk), "50"); /* the band of brackets, the blocks, the selection mark */
 
     /* a click on the third block, 3 px in: that block, a tick of it */
     app_on_timeline_click(app, 2 * 14.0 + 3.0);
@@ -2170,6 +2173,608 @@ static void test_the_strip_keys_step_blocks_and_states(App *app)
     CHECK_INT_EQ(app->current_frame_idx, 0);
 
     app_first_frame(app);
+}
+
+/* ---- Strip Selection, stage 1: the range of blocks beside the cursor ---- */
+
+/* A strip of n blocks of `dur` ticks each, made the current state's (the strip of a state that is not in strip_states is
+ * that state alone). */
+static void fake_strip(App *app, CharSequence *seq, size_t n, int64_t dur)
+{
+    memset(seq, 0, sizeof *seq);
+    for (size_t i = 0; i < n; i++) {
+        SeqItem it = {0};
+        it.kind = SEQ_ITEM_FRAME;
+        it.frame.ctr = dur;
+        VEC_PUSH(&seq->items, it);
+    }
+    app->current_seq = seq;
+    app->current_frame_idx = 0;
+    app->current_tick_in_frame = 0;
+    app_strip_sel_reset(app);
+    app_refresh_timeline(app);
+}
+
+/* The middle x of block idx of a strip of n equal blocks, as the strip lays them out now. */
+static double block_mid(App *app, size_t n, size_t idx)
+{
+    int64_t w = 0;
+    TKC(app->tk, "winfo", "width", app->timeline);
+    tkc_result_int(app->tk, &w);
+    int64_t *durs = util_xmalloc(n * sizeof *durs);
+    double *edges = util_xmalloc((n + 1) * sizeof *edges);
+    for (size_t i = 0; i < n; i++) durs[i] = 1;
+    app_timeline_layout(durs, n, (double)(w > 200 ? w : 200), 14.0, edges, NULL);
+    double mid = (edges[idx] + edges[idx + 1]) / 2.0;
+    free(durs);
+    free(edges);
+    return mid;
+}
+
+static void check_range(App *app, int64_t first, int64_t last)
+{
+    CHECK_INT_EQ(app_strip_sel_first(app), first);
+    CHECK_INT_EQ(app_strip_sel_last(app), last);
+    CHECK_INT_EQ(app_strip_sel_count(app), (size_t)(last - first + 1));
+}
+
+/* Runs the strip's binding of `sequence` with this keysym and modifier state, as Tk would; the Tcl return code. */
+static int fire_key_on_strip(App *app, const char *sequence, const char *keysym, const char *state)
+{
+    Tkc *tk = app->tk;
+    TKC(tk, "bind", app->timeline, sequence);
+    StrList w = tkc_result_list(tk);
+    int code = -1;
+    if (w.n) {
+        const char *argv[13] = {w.v[0], app->timeline, "5", "5", "0", "0", state, "0", keysym, "", "0", "0", "0"};
+        char *script = tkc_list(argv, 13);
+        TKC(tk, "catch", script);
+        free(script);
+        code = atoi(tkc_result(tk));
+    }
+    strlist_free(&w);
+    return code;
+}
+
+/* A plain click makes the range one block, Shift+click runs it from the anchor, Shift+Left / Shift+Right move its end
+ * with the cursor (not past the strip's ends, not with Ctrl held), a plain Left / Right collapse it; the selected blocks
+ * carry a mark under them. */
+static void test_the_range_follows_clicks_shift_clicks_and_shift_arrows(App *app)
+{
+    Tkc *tk = app->tk;
+    CharSequence *saved = app->current_seq;
+    CharSequence seq;
+    enum { N = 6 };
+    fake_strip(app, &seq, N, 10);
+    check_range(app, 0, 0);
+    CHECK_INT_EQ(timeline_tag_count(app, "sel_mark"), 1);
+
+    app_on_timeline_press(app, block_mid(app, N, 1), 20.0, false);
+    CHECK_INT_EQ(app->current_frame_idx, 1);
+    check_range(app, 1, 1);
+    app_on_timeline_press(app, block_mid(app, N, 3), 20.0, true);
+    CHECK_INT_EQ(app->current_frame_idx, 3);
+    check_range(app, 1, 3);
+    CHECK(app_strip_sel_has(app, 2) && !app_strip_sel_has(app, 0) && !app_strip_sel_has(app, 4));
+    CHECK_INT_EQ(timeline_tag_count(app, "sel_mark"), 3);
+    app_on_timeline_press(app, block_mid(app, N, 0), 20.0, true); /* the anchor stays on block 1 */
+    CHECK_INT_EQ(app->current_frame_idx, 0);
+    check_range(app, 0, 1);
+    app_on_timeline_click(app, block_mid(app, N, 2));
+    check_range(app, 2, 2);
+
+    /* Shift+Right / Shift+Left through the key table, on the strip */
+    CHECK(app_press_key(app, "Shift-Right", app->timeline, 0x1u));
+    CHECK_INT_EQ(app->current_frame_idx, 3);
+    check_range(app, 2, 3);
+    CHECK(app_press_key(app, "Shift-Left", app->timeline, 0x1u));
+    CHECK(app_press_key(app, "Shift-Left", app->timeline, 0x1u));
+    CHECK_INT_EQ(app->current_frame_idx, 1);
+    check_range(app, 1, 2);
+    CHECK(!app_press_key(app, "Shift-Left", app->timeline, 0x5u)); /* Ctrl held: not this key */
+    CHECK(!app_press_key(app, "Shift-Left", app->canvas, 0x1u));   /* a strip key acts on the strip only */
+    check_range(app, 1, 2);
+    /* and through the strip's own binding */
+    CHECK_INT_EQ(fire_key_on_strip(app, "<Shift-Left>", "Left", "1"), 3);
+    CHECK_INT_EQ(app->current_frame_idx, 0);
+    check_range(app, 0, 2);
+    CHECK_INT_EQ(fire_key_on_strip(app, "<Shift-Left>", "Left", "1"), 3); /* the first block: no wrap */
+    check_range(app, 0, 2);
+    for (int i = 0; i < N + 2; i++) CHECK(app_press_key(app, "Shift-Right", app->timeline, 0x1u));
+    CHECK_INT_EQ(app->current_frame_idx, N - 1);
+    check_range(app, 2, N - 1);
+    CHECK_INT_EQ(timeline_tag_count(app, "sel_mark"), N - 2);
+
+    /* a plain Left collapses the range on the cursor's block */
+    CHECK_INT_EQ(fire_key_on_strip(app, "<Left>", "Left", "0"), 3);
+    CHECK_INT_EQ(app->current_frame_idx, N - 2);
+    check_range(app, N - 2, N - 2);
+
+    /* a Shift+click generated on the strip */
+    char at[32];
+    snprintf(at, sizeof at, "%d", (int)block_mid(app, N, 1));
+    TKC(tk, "event", "generate", app->timeline, "<Button-1>", "-x", at, "-y", "30", "-state", "1");
+    CHECK_INT_EQ(app->current_frame_idx, 1);
+    check_range(app, 1, N - 2);
+    /* the Edit menu's entries extend it too */
+    const char *menu = NULL;
+    int index = 0;
+    CHECK(app_menu_entry(app, "strip_extend_left", &menu, &index));
+    if (menu) {
+        char idx[16];
+        snprintf(idx, sizeof idx, "%d", index);
+        TKC(tk, menu, "entrycget", idx, "-accelerator");
+        CHECK_STR_EQ(tkc_result(tk), "Shift+Left");
+        TKC(tk, menu, "invoke", idx);
+        CHECK_INT_EQ(app->current_frame_idx, 0);
+        check_range(app, 0, N - 2);
+    }
+
+    app->current_seq = saved;
+    app->current_frame_idx = 0;
+    app_strip_sel_reset(app);
+    c_data_seq_items_free(&seq.items);
+    app_refresh_timeline(app);
+}
+
+/* A move pick, a state pick, a frame added or removed and a character load make the range the cursor's block again.
+ * Strider's Slide (3+HK) and his standing state. */
+static void test_the_range_resets_when_the_strip_changes(App *app)
+{
+    const EdMove *em = em_with_state(app, 10, 3, NULL, NULL);
+    CHECK(em != NULL);
+    if (!em) return;
+    app_pick_editor_move(app, em);
+    size_t n = 0;
+    CGFrame **frs = app_current_frames(app, &n);
+    free(frs);
+    CHECK(n >= 4);
+    if (n < 4) return;
+    app_strip_select(app, 1, 3);
+    check_range(app, 1, 3);
+    app_pick_editor_move(app, em); /* the same move again: a pick */
+    check_range(app, 0, 0);
+
+    app_strip_select(app, 1, 3);
+    const ActionEntry *idle = &app->char_data->actions.v[0];
+    CHECK(app_jump_to_state(app, idle->group, idle->anim_idx, false));
+    CHECK_INT_EQ(app_strip_sel_count(app), 1);
+    app_pick_editor_move(app, em);
+    check_range(app, 0, 0); /* coming back does not bring the old range back */
+
+    app_strip_select(app, 1, 3);
+    app->current_frame_idx = 1;
+    app_duplicate_current_frame(app);
+    CHECK_INT_EQ(app->current_frame_idx, 2);
+    check_range(app, 2, 2);
+    app_strip_select(app, 0, 3);
+    app_delete_current_frame(app);
+    CHECK_INT_EQ(app_strip_sel_count(app), 1);
+    CHECK_INT_EQ(app_strip_sel_first(app), app->current_frame_idx);
+    app_undo(app);
+    app_undo(app);
+
+    app_strip_select(app, 1, 3);
+    CHECK(app_load_char(app, app->char_id, false)); /* a reload is a character load */
+    CHECK_INT_EQ(app_strip_sel_count(app), 1);
+    CHECK_INT_EQ(app_strip_sel_first(app), app->current_frame_idx);
+}
+
+/* The first action of the character whose timing (as the timing line computes it) is an attack with `runs` active runs
+ * (at least `runs` when or_more), with startup and recovery frames. *t gets that timing (frame_data_timing_free it). */
+static const ActionEntry *action_with_runs(App *app, int64_t runs, bool or_more, FdTiming *t)
+{
+    for (size_t i = 0; i < app->char_data->actions.n; i++) {
+        const ActionEntry *a = &app->char_data->actions.v[i];
+        size_t n = 0;
+        CGFrame **frs = app_anim_frames(app, a->group, a->anim_idx, &n);
+        CGFrame *arr = util_xmalloc((n ? n : 1) * sizeof *arr);
+        for (size_t k = 0; k < n; k++) arr[k] = *frs[k];
+        free(frs);
+        frame_data_compute_sequence_timing(arr, n, app->char_data->frame_boxes.v, app->char_data->frame_boxes.n,
+                                           FRAME_DATA_HOLD_DUR, false, t);
+        free(arr);
+        bool ok = t->has_startup && t->startup > 1 && t->recovery > 0 &&
+                  (or_more ? t->run_count >= runs : t->run_count == runs);
+        if (ok && app_jump_to_state(app, a->group, a->anim_idx, false) && app->current_action == a) return a;
+        frame_data_timing_free(t);
+    }
+    return NULL;
+}
+
+/* The ticks of blocks first..last of the strip. */
+static int64_t strip_ticks(App *app, int64_t first, int64_t last)
+{
+    size_t n = 0;
+    CGFrame **frs = app_current_frames(app, &n);
+    int64_t sum = 0;
+    for (int64_t i = first; i <= last && i >= 0 && (size_t)i < n; i++) sum += app_frame_dur(app, frs[i]);
+    free(frs);
+    return sum;
+}
+
+/* The band over the cursor's state shows its startup, each active run and its recovery, from the timing line's numbers;
+ * a press on a bracket selects its blocks and puts the cursor on its first. */
+static void check_band_of_state(App *app, const FdTiming *t)
+{
+    int64_t base = app_current_state_first_frame(app);
+    size_t n_state = 0;
+    CGFrame **st = app_state_frames(app, &n_state);
+    free(st);
+    AppStripBrackets br = app_strip_brackets(app);
+    AppStripBrackets mine = {0};
+    for (size_t b = 0; b < br.n; b++)
+        if (br.v[b].first >= base && br.v[b].last < base + (int64_t)n_state) VEC_PUSH(&mine, br.v[b]);
+    VEC_FREE(&br);
+    CHECK_INT_EQ(mine.n, (size_t)t->run_count + 2);
+    if (mine.n == (size_t)t->run_count + 2) {
+        CHECK_INT_EQ(mine.v[0].kind, APP_BRACKET_STARTUP);
+        CHECK_INT_EQ(strip_ticks(app, mine.v[0].first, mine.v[0].last), t->startup - 1);
+        for (int64_t r = 0; r < t->run_count; r++) {
+            CHECK_INT_EQ(mine.v[1 + r].kind, APP_BRACKET_ACTIVE);
+            CHECK_INT_EQ(mine.v[1 + r].run, r + 1);
+            CHECK(mine.v[1 + r].first > mine.v[r].last); /* left to right, apart */
+        }
+        CHECK_INT_EQ(strip_ticks(app, mine.v[1].first, mine.v[t->run_count].last), t->active);
+        CHECK_INT_EQ(mine.v[mine.n - 1].kind, APP_BRACKET_RECOVERY);
+        CHECK_INT_EQ(strip_ticks(app, mine.v[mine.n - 1].first, mine.v[mine.n - 1].last), t->recovery);
+    }
+    CHECK(timeline_tag_count(app, "bracket") >= mine.n);
+
+    /* a press on each bracket, at the middle of its line in the band */
+    size_t n = 0;
+    CGFrame **frs = app_current_frames(app, &n);
+    int64_t *durs = util_xmalloc((n ? n : 1) * sizeof *durs);
+    double *edges = util_xmalloc((n + 1) * sizeof *edges);
+    for (size_t i = 0; i < n; i++) durs[i] = app_frame_dur(app, frs[i]);
+    free(frs);
+    int64_t w = 0;
+    TKC(app->tk, "winfo", "width", app->timeline);
+    tkc_result_int(app->tk, &w);
+    app_timeline_layout(durs, n, (double)(w > 200 ? w : 200), 14.0, edges, NULL);
+    for (size_t b = 0; b < mine.n; b++) {
+        app_on_timeline_click(app, edges[n] + 50.0); /* the last block first */
+        app_on_timeline_press(app, (edges[mine.v[b].first] + edges[mine.v[b].last + 1]) / 2.0, 6.0, false);
+        CHECK_INT_EQ(app->current_frame_idx, mine.v[b].first);
+        check_range(app, mine.v[b].first, mine.v[b].last);
+    }
+    /* a Shift+click after a bracket click runs the range from the bracket's first block */
+    if (mine.n >= 2) {
+        const AppStripBracket *rec = &mine.v[mine.n - 1];
+        app_on_timeline_press(app, (edges[mine.v[1].first] + edges[mine.v[1].last + 1]) / 2.0, 6.0, false);
+        app_on_timeline_press(app, (edges[rec->last] + edges[rec->last + 1]) / 2.0, 30.0, true);
+        check_range(app, mine.v[1].first, rec->last);
+    }
+    free(durs);
+    free(edges);
+    VEC_FREE(&mine);
+}
+
+/* A state with several active runs: neither Ryu nor Strider has one (their multi-hit moves hit again inside one run), so
+ * character 02's first, pl02_crouch_k_02 (two runs). */
+static void test_the_band_brackets_several_runs(App *app)
+{
+    FdTiming t;
+    const ActionEntry *several = action_with_runs(app, 2, true, &t);
+    CHECK(several != NULL);
+    if (several) {
+        CHECK_STR_EQ(several->seq_name, "pl02_crouch_k_02");
+        check_band_of_state(app, &t);
+        frame_data_timing_free(&t);
+    }
+}
+
+/* A state with one active run (Strider's first), and a state that is no attack. */
+static void test_the_band_brackets_one_run(App *app)
+{
+    FdTiming t;
+    const ActionEntry *one = action_with_runs(app, 1, false, &t);
+    CHECK(one != NULL);
+    if (one) {
+        check_band_of_state(app, &t);
+        frame_data_timing_free(&t);
+    }
+    /* a state that is no attack has an empty band */
+    const ActionEntry *idle = &app->char_data->actions.v[0];
+    CHECK(app_jump_to_state(app, idle->group, idle->anim_idx, false));
+    AppStripBrackets br = app_strip_brackets(app);
+    size_t n_state = 0;
+    CGFrame **st = app_state_frames(app, &n_state);
+    CGFrame *arr = util_xmalloc((n_state ? n_state : 1) * sizeof *arr);
+    for (size_t k = 0; k < n_state; k++) arr[k] = *st[k];
+    free(st);
+    frame_data_compute_sequence_timing(arr, n_state, app->char_data->frame_boxes.v, app->char_data->frame_boxes.n,
+                                       FRAME_DATA_HOLD_DUR, false, &t);
+    free(arr);
+    if (!t.has_startup && app->strip_states.n < 2) CHECK_INT_EQ(br.n, 0);
+    frame_data_timing_free(&t);
+    VEC_FREE(&br);
+}
+
+/* Juggernaut's jumping HP (pl29_jump_p_02) names FrameBox 87 on its frames 3 to 10 and nowhere else: with the cursor on
+ * one of them the eight blocks carry the shared-box mark, and the box form's share label counts the uses outside the
+ * range. */
+static void test_shared_boxes_are_marked_and_counted_outside_the_range(App *app)
+{
+    Tkc *tk = app->tk;
+    const ActionEntry *jp = NULL;
+    for (size_t i = 0; i < app->char_data->actions.n && !jp; i++)
+        if (app->char_data->actions.v[i].seq_name && !strcmp(app->char_data->actions.v[i].seq_name, "pl29_jump_p_02"))
+            jp = &app->char_data->actions.v[i];
+    CHECK(jp != NULL);
+    if (!jp || !app_jump_to_state(app, jp->group, jp->anim_idx, false)) return;
+    int64_t base = app_current_state_first_frame(app);
+    app->current_frame_idx = base + 3;
+    app_strip_sel_reset(app);
+    app_sync_frame_to_ui(app);
+    app_refresh_timeline(app);
+    CGFrame *fr = app_current_frame(app);
+    CHECK(fr && fr->box == 87);
+    CHECK_INT_EQ(timeline_tag_count(app, "share_mark"), 8);
+    CHECK_INT_EQ(app_strip_box_uses(app, 87, NULL), 8);
+    CHECK(util_startswith(tkc_var_get(tk, app->var_hb_share_info),
+                          "FrameBox#87 shared with 7 frames outside the selection | HitBox#"));
+
+    /* a range over three of them, then over all eight */
+    app_strip_select(app, base + 3, base + 5);
+    app_sync_frame_to_ui(app);
+    CHECK(strstr(tkc_var_get(tk, app->var_hb_share_info), "FrameBox#87 shared with 5 frames outside the selection"));
+    app_strip_select(app, base + 2, base + 10);
+    app_sync_frame_to_ui(app);
+    CHECK(strstr(tkc_var_get(tk, app->var_hb_share_info), "FrameBox#87 not used outside the selection"));
+
+    /* frame 2 has a FrameBox of its own: no block is marked */
+    app->current_frame_idx = base + 2;
+    app_strip_sel_reset(app);
+    app_sync_frame_to_ui(app);
+    app_refresh_timeline(app);
+    fr = app_current_frame(app);
+    CHECK(fr && fr->box == 86);
+    if (fr && app_strip_box_uses(app, fr->box, NULL) == 1) CHECK_INT_EQ(timeline_tag_count(app, "share_mark"), 0);
+}
+
+/* The strip menu's entry with this label; -1 for none. */
+static int strip_menu_entry(App *app, const char *label)
+{
+    Tkc *tk = app->tk;
+    int64_t last = -1;
+    TKC(tk, app->strip_menu, "index", "end");
+    tkc_result_int(tk, &last);
+    for (int64_t i = 0; i <= last; i++) {
+        char idx[32];
+        snprintf(idx, sizeof idx, "%lld", (long long)i);
+        TKC(tk, app->strip_menu, "type", idx);
+        if (strcmp(tkc_result(tk), "command")) continue;
+        TKC(tk, app->strip_menu, "entrycget", idx, "-label");
+        if (!strcmp(tkc_result(tk), label)) return (int)i;
+    }
+    return -1;
+}
+
+static void invoke_strip_menu(App *app, const char *label)
+{
+    int i = strip_menu_entry(app, label);
+    CHECK(i >= 0);
+    if (i < 0) return;
+    char idx[16];
+    snprintf(idx, sizeof idx, "%d", i);
+    TKC(app->tk, app->strip_menu, "invoke", idx);
+}
+
+/* A right click moves the cursor to the block (keeping the range when the block is in it) and opens the strip's menu,
+ * whose Duplicate Frame and Delete Frame are the buttons' commands; the theme recolours the menu. The menu is never
+ * posted here: the test calls the right click without the popup and invokes the entries. */
+static void test_the_right_click_menu_duplicates_and_deletes(App *app)
+{
+    Tkc *tk = app->tk;
+    CHECK(app->strip_menu != NULL);
+    if (!app->strip_menu) return;
+    TKC(tk, "bind", app->timeline, "<Button-3>");
+    CHECK(*tkc_result(tk) != '\0');
+    TKC(tk, "winfo", "class", app->strip_menu);
+    CHECK_STR_EQ(tkc_result(tk), "Menu");
+    int dup = strip_menu_entry(app, "Duplicate Frame"), del = strip_menu_entry(app, "Delete Frame");
+    CHECK(dup >= 0 && del > dup);
+    if (dup >= 0) {
+        char idx[16];
+        snprintf(idx, sizeof idx, "%d", dup);
+        TKC(tk, app->strip_menu, "entrycget", idx, "-accelerator");
+        CHECK_STR_EQ(tkc_result(tk), "Ctrl+D");
+    }
+
+    const ActionEntry *a = first_multi_frame_action(app, 4);
+    CHECK(a != NULL);
+    if (!a || !app_jump_to_state(app, a->group, a->anim_idx, false)) return;
+    size_t n0 = 0;
+    CGFrame **frs = app_current_frames(app, &n0);
+    int64_t *durs = util_xmalloc(n0 * sizeof *durs);
+    double *edges = util_xmalloc((n0 + 1) * sizeof *edges);
+    for (size_t i = 0; i < n0; i++) durs[i] = app_frame_dur(app, frs[i]);
+    free(frs);
+    int64_t w = 0;
+    TKC(tk, "winfo", "width", app->timeline);
+    tkc_result_int(tk, &w);
+    app_timeline_layout(durs, n0, (double)(w > 200 ? w : 200), 14.0, edges, NULL);
+    /* the drawn blocks (some frames may have no ticks) */
+    int64_t drawn[64];
+    size_t nd = 0;
+    for (size_t i = 0; i < n0 && nd < 64; i++)
+        if (durs[i]) drawn[nd++] = (int64_t)i;
+    CHECK(nd >= 3);
+    if (nd >= 3) {
+        app_strip_select(app, drawn[0], drawn[2]);
+        CHECK(app_strip_context(app, (edges[drawn[1]] + edges[drawn[1] + 1]) / 2.0, 0, 0, false));
+        CHECK_INT_EQ(app->current_frame_idx, drawn[1]);
+        check_range(app, drawn[0], drawn[2]); /* inside the range: kept */
+        CHECK(app_strip_context(app, (edges[drawn[nd - 1]] + edges[drawn[nd - 1] + 1]) / 2.0, 0, 0, false));
+        CHECK_INT_EQ(app->current_frame_idx, drawn[nd - 1]);
+        check_range(app, drawn[nd - 1], drawn[nd - 1]); /* outside: the block alone */
+
+        CGFrame *fr = app_current_frame(app);
+        int64_t spr = fr ? fr->spr : -1;
+        invoke_strip_menu(app, "Duplicate Frame");
+        size_t n1 = 0;
+        frs = app_current_frames(app, &n1);
+        free(frs);
+        CHECK_INT_EQ(n1, n0 + 1);
+        CHECK_INT_EQ(app->current_frame_idx, drawn[nd - 1] + 1);
+        CHECK(app_current_frame(app) && app_current_frame(app)->spr == spr);
+        CHECK(app->dirty_data);
+        invoke_strip_menu(app, "Delete Frame");
+        frs = app_current_frames(app, &n1);
+        free(frs);
+        CHECK_INT_EQ(n1, n0);
+    }
+    free(durs);
+    free(edges);
+
+    /* a theme change recolours the menu */
+    char *mode = util_xstrdup(tkc_var_get(tk, app->var_theme));
+    app_set_theme(app, "light");
+    TKC(tk, app->strip_menu, "cget", "-background");
+    CHECK_STR_EQ(tkc_result(tk), theme_c(app->theme, "bg"));
+    app_set_theme(app, "dark");
+    TKC(tk, app->strip_menu, "cget", "-background");
+    CHECK_STR_EQ(tkc_result(tk), theme_c(app->theme, "bg"));
+    app_set_theme(app, mode);
+    free(mode);
+}
+
+/* Copy Boxes on a frame, Paste Boxes on a range of three: the three name the copied FrameBox, as one undo step; the
+ * editor is dirty after and clean after the undo. Paste is refused with nothing copied and for another character's
+ * copy. The keys and the strip menu reach the same commands. */
+static void test_paste_boxes_shares_the_copied_frame_box_over_the_range(App *app)
+{
+    Tkc *tk = app->tk;
+    CHECK(!app->dirty_data);
+    /* a state with four drawn frames, three of them on another FrameBox than the first */
+    const ActionEntry *pick = NULL;
+    for (size_t a = 0; a < app->char_data->actions.n && !pick; a++) {
+        const ActionEntry *e = &app->char_data->actions.v[a];
+        size_t n = 0;
+        CGFrame **frs = app_anim_frames(app, e->group, e->anim_idx, &n);
+        bool ok = n >= 4;
+        for (size_t i = 0; i < 4 && ok; i++) ok = app_frame_dur(app, frs[i]) > 0;
+        for (size_t i = 1; i < 4 && ok; i++) ok = frs[i]->box != frs[0]->box;
+        free(frs);
+        if (ok && app_jump_to_state(app, e->group, e->anim_idx, false) && app->current_action == e) pick = e;
+    }
+    CHECK(pick != NULL);
+    if (!pick) return;
+    int64_t base = app_current_state_first_frame(app);
+    size_t n = 0;
+    CGFrame **frs = app_current_frames(app, &n);
+    CGFrame *f0 = frs[base], *f1 = frs[base + 1], *f2 = frs[base + 2], *f3 = frs[base + 3];
+    free(frs);
+    int64_t copied = f0->box, old1 = f1->box, old2 = f2->box, old3 = f3->box;
+
+    /* nothing copied yet: refused, nothing pushed */
+    app->boxes_copied = false;
+    size_t depth = app->undo_stack.n;
+    app->current_frame_idx = base + 1;
+    app_strip_select(app, base + 1, base + 3);
+    app_paste_boxes(app);
+    CHECK(util_startswith(tkc_var_get(tk, app->var_status), "Paste Boxes refused: nothing copied"));
+    CHECK_INT_EQ(app->undo_stack.n, depth);
+    CHECK(f1->box == old1);
+
+    /* Copy on frame 0 with the key, paste on 1..3 with the key */
+    app->current_frame_idx = base;
+    app_strip_sel_reset(app);
+    app_sync_frame_to_ui(app);
+    CHECK(app_press_key(app, "Control-Shift-C", app->timeline, 0x5u));
+    CHECK(app->boxes_copied && app->boxes_copy_box == copied && app->boxes_copy_char == app->char_id);
+    CHECK(f0->box == copied); /* a copy changes nothing */
+    CHECK(!app->dirty_data);
+    app->current_frame_idx = base + 1;
+    app_strip_select(app, base + 1, base + 3);
+    CHECK(app_press_key(app, "Control-Shift-V", app->timeline, 0x5u));
+    CHECK_INT_EQ(app->undo_stack.n, depth + 1); /* one step for the three frames */
+    CHECK(f1->box == copied && f2->box == copied && f3->box == copied);
+    CHECK(app->dirty_data);
+    StrList areas = app_unsaved_areas(app);
+    CHECK(areas.n > 0);
+    strlist_free(&areas);
+    CHECK(util_startswith(tkc_var_get(tk, app->var_status), "Pasted FrameBox #"));
+    CHECK_INT_EQ(timeline_tag_count(app, "share_mark") >= 4, 1); /* the four share the row now */
+
+    app_undo(app);
+    CHECK_INT_EQ(app->undo_stack.n, depth);
+    frs = app_current_frames(app, &n); /* undo restores a snapshot: the frames are new objects */
+    CHECK(n > (size_t)base + 3);
+    if (n > (size_t)base + 3) {
+        CHECK_INT_EQ(frs[base + 1]->box, old1);
+        CHECK_INT_EQ(frs[base + 2]->box, old2);
+        CHECK_INT_EQ(frs[base + 3]->box, old3);
+        CHECK_INT_EQ(frs[base]->box, copied);
+    }
+    free(frs);
+    app_recompute_dirty(app);
+    CHECK(!app->dirty_data);
+    areas = app_unsaved_areas(app);
+    CHECK_INT_EQ(areas.n, 0);
+    strlist_free(&areas);
+
+    /* the strip menu's entries are the same commands; a copy of another character is refused */
+    CHECK(strip_menu_entry(app, "Copy Boxes") > strip_menu_entry(app, "Delete Frame"));
+    CHECK(strip_menu_entry(app, "Paste Boxes") > strip_menu_entry(app, "Copy Boxes"));
+    app->current_frame_idx = base;
+    app_strip_sel_reset(app);
+    invoke_strip_menu(app, "Copy Boxes");
+    CHECK(app->boxes_copied && app->boxes_copy_box == copied);
+    app->boxes_copy_char = app->char_id == 0 ? 1 : 0;
+    app->current_frame_idx = base + 1;
+    app_strip_select(app, base + 1, base + 3);
+    depth = app->undo_stack.n;
+    invoke_strip_menu(app, "Paste Boxes");
+    CHECK(util_startswith(tkc_var_get(tk, app->var_status), "Paste Boxes refused: the boxes were copied from character"));
+    CHECK_INT_EQ(app->undo_stack.n, depth);
+    frs = app_current_frames(app, &n);
+    if (n > (size_t)base + 1) CHECK_INT_EQ(frs[base + 1]->box, old1);
+    free(frs);
+    app->boxes_copied = false;
+}
+
+/* Dragging with the left button held across the blocks moves the cursor to the block under the pointer; the range stays
+ * as the press made it, and the release ends the drag. */
+static void test_dragging_across_the_blocks_scrubs_the_cursor(App *app)
+{
+    Tkc *tk = app->tk;
+    CharSequence *saved = app->current_seq;
+    CharSequence seq;
+    enum { N = 6 };
+    fake_strip(app, &seq, N, 10);
+    char at[32];
+    snprintf(at, sizeof at, "%d", (int)block_mid(app, N, 1));
+    TKC(tk, "event", "generate", app->timeline, "<Button-1>", "-x", at, "-y", "30");
+    CHECK_INT_EQ(app->current_frame_idx, 1);
+    check_range(app, 1, 1);
+    snprintf(at, sizeof at, "%d", (int)block_mid(app, N, 3));
+    TKC(tk, "event", "generate", app->timeline, "<B1-Motion>", "-x", at, "-y", "30", "-state", "256");
+    CHECK_INT_EQ(app->current_frame_idx, 3);
+    check_range(app, 1, 1); /* the press's range */
+    snprintf(at, sizeof at, "%d", (int)block_mid(app, N, 4));
+    TKC(tk, "event", "generate", app->timeline, "<B1-Motion>", "-x", at, "-y", "30", "-state", "256");
+    CHECK_INT_EQ(app->current_frame_idx, 4);
+    CHECK(strstr(tkc_var_get(tk, app->var_frame_status), "Step 5/") != NULL); /* the fields follow */
+    TKC(tk, "event", "generate", app->timeline, "<ButtonRelease-1>", "-x", at, "-y", "30", "-state", "256");
+    app_on_timeline_scrub(app, block_mid(app, N, 0)); /* after the release a motion moves nothing */
+    CHECK_INT_EQ(app->current_frame_idx, 4);
+
+    /* a Shift+press keeps its range while the drag moves the cursor */
+    app_on_timeline_click(app, block_mid(app, N, 0));
+    app_on_timeline_press(app, block_mid(app, N, 2), 30.0, true);
+    check_range(app, 0, 2);
+    app_on_timeline_scrub(app, block_mid(app, N, 5));
+    CHECK_INT_EQ(app->current_frame_idx, 5);
+    check_range(app, 0, 2);
+    app_on_timeline_release(app);
+
+    app->current_seq = saved;
+    app->current_frame_idx = 0;
+    app_strip_sel_reset(app);
+    c_data_seq_items_free(&seq.items);
+    app_refresh_timeline(app);
 }
 
 /* The move timeline panel is the second tab of the Move Property Summary box. */
@@ -2462,6 +3067,10 @@ void suite_app_dock(void)
     run_on(0x00, test_a_long_strip_scrolls_and_follows_the_cursor);
     run_on(0x00, test_the_strip_fills_its_bar_once_it_has_a_size);
     run_on(0x00, test_a_click_picks_the_frame_drawn_under_the_pointer);
+    run_on(0x00, test_the_range_follows_clicks_shift_clicks_and_shift_arrows);
+    run_on(0x00, test_the_right_click_menu_duplicates_and_deletes);
+    run_on(0x00, test_paste_boxes_shares_the_copied_frame_box_over_the_range);
+    run_on(0x00, test_dragging_across_the_blocks_scrubs_the_cursor);
     run_on(0x00, test_the_flag1_button_jumps_to_its_attack);
     run_on(0x00, test_prev_tick_steps_back_across_frames);
     run_on(0x00, test_play_step_advances_by_the_clock);
@@ -2480,6 +3089,8 @@ void suite_app_dock(void)
     run_on(0x05, test_a_split_animation_shows_its_later_declaration);
     run_on(0x05, test_a_move_of_two_states_is_one_strip);
     run_on(0x05, test_the_strip_keys_step_blocks_and_states);
+    run_on(0x05, test_the_band_brackets_one_run);
+    run_on(0x05, test_the_range_resets_when_the_strip_changes);
     run_on(0x05, test_ame_no_murakumo_is_one_strip_per_version);
     run_on(0x05, test_the_cursor_crossing_states_keeps_the_hit_row);
     run_on(0x05, test_undo_after_an_edit_in_the_second_state_keeps_the_frame);
@@ -2487,6 +3098,9 @@ void suite_app_dock(void)
     run_on(0x05, test_the_timing_summary_reads_as_python_formats_it); /* its load: Magneto */
 
     run_on(0x2C, test_18b_live_readout_highlights_a_real_advantage_mismatch);
+
+    run_on(0x02, test_the_band_brackets_several_runs);
+    run_on(0x29, test_shared_boxes_are_marked_and_counted_outside_the_range);
 
     run_on(0x0C, test_the_app_callers);
     run_on(0x0C, test_without_a_stance_the_callers_are_as_before);

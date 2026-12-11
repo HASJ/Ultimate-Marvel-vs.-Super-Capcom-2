@@ -464,7 +464,7 @@ void key_help(App *app)
     TKC(tk, txt, "tag", "configure", "h", "-font", "{Segoe UI} 11 bold", "-spacing1", "12", "-spacing3", "3");
     TKC(tk, txt, "tag", "configure", "k", "-font", "Consolas 10 bold");
 
-    KeymapSheetGroup groups[5];
+    KeymapSheetGroup groups[6];
     size_t ng = keymap_sheet(KEYMAP_KEYS, KEYMAP_N_KEYS, groups);
     StrBuf sb;
     sb_init(&sb);

@@ -741,6 +741,8 @@ bool app_load_char(App *app, int char_id, bool prompt_dirty)
     app_refresh_action_list(app, false);
     app_refresh_atck_dropdown(app);
     load_sync_hit_fields(app);
+    app_strip_sel_reset(app); /* a character load: the strip's range is the cursor's block */
+    app_refresh_timeline(app);
     span_end();
     span_begin("load.canvas");
     app_center_canvas(app);

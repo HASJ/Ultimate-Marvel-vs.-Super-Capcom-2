@@ -11,7 +11,9 @@
  *     per-key binding contexts and is freed in app_keys_free with no Tk calls;
  *   - key_ctx_keysym points into app->key_ctx_buf while a handler runs and is reset to "" afterward, so a callback
  *     recovery jump can never leave a dangling stack pointer;
- *   - the key attack_goto (Ctrl+Enter) runs app_attack_goto_move, the Tables workspace's Go to Move (not in app.py). */
+ *   - the key attack_goto (Ctrl+Enter) runs app_attack_goto_move, the Tables workspace's Go to Move (not in app.py);
+ *   - the keys of the frame strip (KEYMAP_STRIP: Shift+Left / Right, Ctrl+Shift+C, Ctrl+Shift+V) are bound on the
+ *     strip, as the canvas keys are on the canvas, and app_press_key routes them by the widget given. */
 #include "app.h"
 
 #include <stdio.h>
@@ -58,6 +60,12 @@ static void act_state_prev(App *app)
 static void act_state_next(App *app)
 {
     app_step_state(app, 1);
+}
+
+/* Shift+Left / Shift+Right on the strip: the keysym says which way */
+static void act_strip_extend(App *app)
+{
+    app_strip_sel_extend(app, !strcmp(app->key_ctx_keysym, "Left") ? -1 : 1);
 }
 
 static void act_ws_1(App *app)
@@ -127,6 +135,9 @@ static const struct {
     {"zoom_in", app_key_zoom_in},
     {"zoom_out", app_key_zoom_out},
     {"center", app_center_canvas},
+    {"strip_extend", act_strip_extend},
+    {"copy_boxes", app_copy_boxes},
+    {"paste_boxes", app_paste_boxes},
     {"ws_1", act_ws_1},
     {"ws_2", act_ws_2},
     {"ws_3", act_ws_3},
@@ -179,7 +190,8 @@ static bool on_key_event(App *app, const TkcEvent *ev, const KeymapKey *key)
 {
     if (!keymap_applies(key, widget_class(app->tk, ev->widget))) return false;
     unsigned st = ev->state;
-    if ((key->scope == KEYMAP_CANVAS || key->scope == KEYMAP_TREE) && (st & 0x4u) && !key_has_control_seq(key))
+    if ((key->scope == KEYMAP_CANVAS || key->scope == KEYMAP_TREE || key->scope == KEYMAP_STRIP) && (st & 0x4u) &&
+        !key_has_control_seq(key))
         return false;
     SmapVal v;
     if (!smap_get(&app->key_handlers, key->id, &v)) return false;
@@ -273,8 +285,10 @@ void app_bind_shortcuts(App *app)
         app->key_binds[i].app = app;
         app->key_binds[i].key = key;
 
-        if (key->scope == KEYMAP_CANVAS || key->scope == KEYMAP_TREE) {
-            const char *widget = key->scope == KEYMAP_CANVAS ? canvas_w : tree_w;
+        if (key->scope == KEYMAP_CANVAS || key->scope == KEYMAP_TREE || key->scope == KEYMAP_STRIP) {
+            const char *widget = key->scope == KEYMAP_CANVAS ? canvas_w
+                                 : key->scope == KEYMAP_TREE ? tree_w
+                                                             : app->timeline;
             if (!widget) continue;
             for (size_t s = 0; s < key->n_seqs; s++)
                 tkc_bind(tk, widget, key->seqs[s], true, on_bound_key, &app->key_binds[i]);
@@ -321,12 +335,16 @@ bool app_press_key(App *app, const char *spec, const char *widget, unsigned stat
     } else if (w && tree_w && !strcmp(w, tree_w)) {
         has_where = true;
         where = KEYMAP_TREE;
+    } else if (w && app->timeline && !strcmp(w, app->timeline)) {
+        has_where = true;
+        where = KEYMAP_STRIP;
     }
 
     for (size_t i = 0; i < KEYMAP_N_KEYS; i++) {
         const KeymapKey *key = &KEYMAP_KEYS[i];
         if (!smap_get(&app->key_handlers, key->id, NULL)) continue;
-        if ((key->scope == KEYMAP_CANVAS || key->scope == KEYMAP_TREE) && (!has_where || key->scope != where))
+        if ((key->scope == KEYMAP_CANVAS || key->scope == KEYMAP_TREE || key->scope == KEYMAP_STRIP) &&
+            (!has_where || key->scope != where))
             continue;
         for (size_t s = 0; s < key->n_seqs; s++) {
             const char *seq = key->seqs[s];

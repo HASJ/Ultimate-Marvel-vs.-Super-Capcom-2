@@ -9,7 +9,10 @@
  * - app->selected_box_slot is always kept as a canonical static APP_BOX_SLOT_ORDER string pointer so tkc_var_get's
  *   transient buffer can never dangle;
  * - app_sync_hitbox_fields_to_ui resets suppress_callbacks on every exit path and skips cb_hb_slot configuration if
- *   cb_hb_slot is NULL. */
+ *   cb_hb_slot is NULL;
+ * - the share label counts the frames that name the frame's FrameBox outside the frame strip's range
+ *   (app_strip_box_uses: "FrameBox#87 shared with 7 frames outside the selection"), where the Python counts sequences;
+ *   cloning a shared FrameBox redraws the strip, whose blocks mark the frames that share it. */
 #include "app.h"
 
 #include <stdio.h>
@@ -468,11 +471,17 @@ void app_sync_hitbox_fields_to_ui(App *app)
     tkc_var_set(tk, app->var_hb_lift_note, lnote);
     free(lnote);
 
-    size_t fb_users = count_fb_users(app->char_data, fr->box);
+    size_t outside = 0;
+    app_strip_box_uses(app, fr->box, &outside); /* every frame that names the row, less those of the strip's range */
     size_t hb_users = count_hb_users(app->char_data, hb_idx);
-    char info[128];
-    snprintf(info, sizeof info, "FrameBox#%lld shared by %zu seqs | HitBox#%lld by %zu fboxes", (long long)fr->box,
-             fb_users, (long long)hb_idx, hb_users);
+    char info[160];
+    if (outside)
+        snprintf(info, sizeof info,
+                 "FrameBox#%lld shared with %zu frame%s outside the selection | HitBox#%lld by %zu fboxes",
+                 (long long)fr->box, outside, outside == 1 ? "" : "s", (long long)hb_idx, hb_users);
+    else
+        snprintf(info, sizeof info, "FrameBox#%lld not used outside the selection | HitBox#%lld by %zu fboxes",
+                 (long long)fr->box, (long long)hb_idx, hb_users);
     tkc_var_set(tk, app->var_hb_share_info, info);
     app->suppress_callbacks = false;
 }
@@ -486,6 +495,7 @@ static void clone_current_frame_box(App *app)
     fr->box = new_fb;
     app->dirty_data = true;
     app_sync_frame_to_ui(app);
+    app_refresh_timeline(app); /* the shared-box marks */
     if (!app_try_redraw_canvas(app)) return;
     char msg[128];
     snprintf(msg, sizeof msg, "Cloned FrameBox into new row #%lld for current frame.", (long long)new_fb);
