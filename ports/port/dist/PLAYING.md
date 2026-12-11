@@ -161,7 +161,8 @@ for tiled character sprites. Each setting can also be overridden via environment
 - Speed: `rate` in `mvc2.cfg`: `arcade`, `arcade15`, `dc` (the default) or a number from 57 to 61. See "As the
   arcade" below.
 - Sound output: F1 -> `SYSTEM >` -> `SOUND OUTPUT`, or `audio_device` in `mvc2.cfg`, by its name. On Windows the
-  game holds it to itself (`SOUND MODE`, `audio_exclusive`) for the least delay; see "As the arcade". Both change at
+  game shares it with other programs by default, or holds it to itself (`SOUND MODE`, `audio_exclusive = on`) for
+  the least delay; see "As the arcade". Both change at
   once.
 
 ### Unlock
@@ -215,7 +216,7 @@ audio_exclusive = on
 - **The board's pixels.** `sprites = texel` with `scale = integer` draws the characters' own pixels evenly, pixel for
   pixel: at `resolution = 4.2` the picture is 2688 by 2016, 7 by 9 screen pixels to each of a character's, on a 4K
   display.
-- **The sound on time.** In exclusive mode (`audio_exclusive = on`, the default) a frame's sound reaches the output
+- **The sound on time.** In exclusive mode (`audio_exclusive = on`; off is the default) a frame's sound reaches the output
   sooner than through Windows' mixer: about 30 ms against 90, measured on one sound card. A virtual device (an ASIO
   host's virtual input, say) adds a buffer of its own, enough to hear the sound behind the picture; pick the card's
   own output in `audio_device`, and check that the console (`console = yes`) says `audio: exclusive`. Exclusive mode silences other programs on
