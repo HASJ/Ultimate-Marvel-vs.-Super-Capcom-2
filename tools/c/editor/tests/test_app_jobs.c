@@ -1155,7 +1155,7 @@ static void test_a_cancelled_measurement_copies_nothing(void)
     pane_want = "  measure line 1\n";
     CHECK(spin_until(app, pane_has_want, 10000)); /* the measurer runs and waits */
     app_jobs_cancel(app);
-    CHECK(app->measure_cancel_file && util_file_exists(app->measure_cancel_file));
+    CHECK(app->measure_cancel_file != NULL); /* the file itself may be gone already: the worker deletes it when the tool stops */
     CHECK(spin_until(app, not_measuring, 20000));
     CHECK_INT_EQ(msgs.count, 0);
     CHECK(!util_file_exists(page_out));
