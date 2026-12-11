@@ -1112,6 +1112,13 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
         "and once the measurement writes its results.",
     },
     {
+        "status_way",
+        "The last command could not act; the status line says why. This button takes the way it names (for "
+        "example, to the Move workspace, or selects what the command needs) and then runs the command again where "
+        "that is safe; a command that edits data waits for you to run it again. Enter presses it while it has "
+        "the focus. It goes away at the next status line, command or workspace.",
+    },
+    {
         "output_pane",
         "Click this heading, or press Enter or Space on it, to open or fold the Output pane. It keeps every status "
         "line with its time, the output of Rebuild EXE and Measure & Update Movelist as they run, and the errors "
@@ -1380,7 +1387,7 @@ const char *const TOOLTIP_FIELD_KEYS[] = {
     "live_st", "live_act", "live_rec", "live_hit", "live_blk", "live_row_c", "live_row_m", "live_props",
     "live_measured", "live_recipe", "hd_summary", "hd_chip_info", "hd_meter_info", "hd_guard_time_eff", "hd_dm_desc",
     "hd_physics_detail", "hd_block_gain", "whiff_sp_label", "cancel_status", "btn_apply_normals", "btn_apply_whiff",
-    "btn_apply_preset", "ov_title", "ov_note", "status", "btn_job_cancel", "output_pane", "output_text", "sb_char", "sb_dirty", "sb_version", "tree_search",
+    "btn_apply_preset", "ov_title", "ov_note", "status", "btn_job_cancel", "status_way", "output_pane", "output_text", "sb_char", "sb_dirty", "sb_version", "tree_search",
     "move_tree", "tree_status", "char_hint", "char_jump_summary", "char_family", "char_shared_note", "gauge_note",
     "whiff_L", "whiff_M", "whiff_H", "whiff_Ex", "assist_move", "assist_move_2", "assist_type", "assist_offset_label",
     "assist_jump", "thc_move", "thc_move_2", "thc_jump", "counter_move", "counter_move_2", "counter_note",

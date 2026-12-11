@@ -346,8 +346,8 @@ static void test_the_status_bar_as_app_py_builds_it(void)
     CHECK_PACK(bar, "-side", "bottom");
     TKC(tk, "winfo", "children", bar);
     StrList kids = tkc_result_list(tk);
-    CHECK_INT_EQ(kids.n, 6);
-    if (kids.n == 6) {
+    CHECK_INT_EQ(kids.n, 7);
+    if (kids.n == 7) {
         const char *vars[3] = {app->var_sb_char, app->var_sb_dirty, app->var_sb_version};
         for (int i = 0; i < 3; i++) {
             CHECK_STR_EQ(R("winfo", "class", kids.v[i]), "TLabel");
@@ -359,6 +359,7 @@ static void test_the_status_bar_as_app_py_builds_it(void)
         CHECK_STR_EQ(kids.v[3], app->status_lbl);
         CHECK_STR_EQ(kids.v[4], app->progress_bar);
         CHECK_STR_EQ(kids.v[5], app->btn_job_cancel);
+        CHECK_STR_EQ(kids.v[6], app->cannot_btn);
     }
     strlist_free(&kids);
     CHECK_STR_EQ(R(app->status_lbl, "cget", "-textvariable"), app->var_status);
@@ -374,6 +375,8 @@ static void test_the_status_bar_as_app_py_builds_it(void)
     CHECK_STR_EQ(R("winfo", "class", app->btn_job_cancel), "TButton");
     CHECK_STR_EQ(R(app->btn_job_cancel, "cget", "-text"), "Cancel");
     CHECK_STR_EQ(R("winfo", "manager", app->btn_job_cancel), ""); /* beside the bar, only while a job runs */
+    CHECK_STR_EQ(R("winfo", "class", app->cannot_btn), "TButton");
+    CHECK_STR_EQ(R("winfo", "manager", app->cannot_btn), ""); /* packed only while a command offers its way */
     /* set_status refreshes the character field: an id CHAR_BY_ID lacks is pl<id> */
     int char_id = app->char_id;
     char *status = util_xstrdup(tkc_var_get(tk, app->var_status));
@@ -1946,7 +1949,7 @@ static void test_the_toolbar_and_the_status_bar_have_tips(void)
     char *sbar = util_xstrdup(tkc_result(tk));
     TKC(tk, "winfo", "children", sbar);
     StrList skids = tkc_result_list(tk);
-    CHECK_INT_EQ(skids.n, 6);
+    CHECK_INT_EQ(skids.n, 7);
     for (size_t i = 0; i < skids.n; i++) CHECK(tooltip_has(app->tips, skids.v[i]));
     strlist_free(&skids);
     free(sbar);
@@ -2074,6 +2077,120 @@ static void test_the_move_tree_menu_folds_and_unfolds_a_folder(void)
     app_test_shared_end();
 }
 
+/* ---- the way button of a command that cannot act (app_cannot.c) ---- */
+
+static int way_runs, then_runs;
+
+static void count_way(App *app)
+{
+    (void)app;
+    way_runs++;
+}
+
+static void count_then(App *app)
+{
+    (void)app;
+    then_runs++;
+}
+
+static bool way_shown(App *app)
+{
+    Tkc *tk = app->tk;
+    return !strcmp(R("winfo", "manager", app->cannot_btn), "pack") && app_cannot_offered(app);
+}
+
+/* the button's own <Return> binding run as Tk runs it: 3 is a break */
+static void press_enter_on_way(App *app)
+{
+    Tkc *tk = app->tk;
+    TKC(tk, "bind", app->cannot_btn, "<Return>");
+    char *script = util_xstrdup(tkc_result(tk));
+    CHECK(script[0] != '\0');
+    TKC(tk, "catch", script);
+    CHECK_STR_EQ(tkc_result(tk), "3");
+    free(script);
+}
+
+static void test_a_command_that_cannot_act_says_why_and_offers_the_way(void)
+{
+    SHARED(tk, app);
+    way_runs = then_runs = 0;
+    char *status = util_xstrdup(tkc_var_get(tk, app->var_status));
+    CHECK(!way_shown(app));
+
+    /* shown: the reason in the status line and the pane (a status line, not an error), the button at the bar's end */
+    app_cannot(app, "Shell test: this command cannot act here.", "Take the way", count_way, count_then);
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_status), "Shell test: this command cannot act here.");
+    CHECK_STR_EQ(app_output_last(app), "Shell test: this command cannot act here.");
+    CHECK(app_output_folded(app)); /* not an error: the pane stays as it was */
+    CHECK(way_shown(app));
+    CHECK_STR_EQ(R(app->cannot_btn, "cget", "-text"), "Take the way");
+    CHECK_PACK(app->cannot_btn, "-side", "right");
+    TKC(tk, "pack", "slaves", R("winfo", "parent", app->status_lbl));
+    StrList packed = tkc_result_list(tk);
+    size_t at_btn = packed.n, at_lbl = packed.n;
+    for (size_t i = 0; i < packed.n; i++) {
+        if (!strcmp(packed.v[i], app->cannot_btn)) at_btn = i;
+        if (!strcmp(packed.v[i], app->status_lbl)) at_lbl = i;
+    }
+    CHECK(at_btn < at_lbl && at_lbl < packed.n); /* packed before the expanding label: it keeps its room */
+    strlist_free(&packed);
+
+    /* pressed: the way, then the command, and the button is gone */
+    TKC(tk, app->cannot_btn, "invoke");
+    CHECK_INT_EQ(way_runs, 1);
+    CHECK_INT_EQ(then_runs, 1);
+    CHECK(!way_shown(app));
+    TKC(tk, app->cannot_btn, "invoke"); /* a stale press does nothing */
+    CHECK_INT_EQ(way_runs, 1);
+
+    /* Enter on the button presses it */
+    app_cannot(app, "Shell test: again.", "Take the way", count_way, NULL);
+    press_enter_on_way(app);
+    CHECK_INT_EQ(way_runs, 2);
+    CHECK_INT_EQ(then_runs, 1);
+    CHECK(!way_shown(app));
+
+    /* gone at the next status text, even one set straight on the variable */
+    app_cannot(app, "Shell test: again.", "Take the way", count_way, NULL);
+    CHECK(way_shown(app));
+    app_set_status(app, "Shell test: something else.");
+    CHECK(!way_shown(app));
+    app_cannot(app, "Shell test: again.", "Take the way", count_way, NULL);
+    tkc_var_set(tk, app->var_status, "Shell test: a field's refusal.");
+    CHECK(!way_shown(app));
+
+    /* gone at the next command of a menu entry (Help sets no status) and of a key */
+    app_cannot(app, "Shell test: again.", "Take the way", count_way, NULL);
+    invoke_named(app, "help");
+    CHECK(!way_shown(app));
+    key_help_close(app);
+    app_cannot(app, "Shell test: again.", "Take the way", count_way, NULL);
+    CHECK(app_press_key(app, "F1", ".", 0));
+    CHECK(!way_shown(app));
+    key_help_close(app);
+
+    /* gone when another workspace is selected */
+    TKC(tk, app->workspaces, "select", app->ws_move);
+    tkc_update(tk);
+    app_cannot(app, "Shell test: again.", "Take the way", count_way, NULL);
+    TKC(tk, app->workspaces, "select", app->ws_char);
+    tkc_update(tk);
+    CHECK(!way_shown(app));
+    TKC(tk, app->workspaces, "select", app->ws_move);
+    tkc_update(tk);
+
+    /* a reason with no way: no button */
+    app_cannot(app, "Shell test: no way.", NULL, NULL, NULL);
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_status), "Shell test: no way.");
+    CHECK(!way_shown(app));
+    CHECK_INT_EQ(way_runs, 2);
+
+    app_set_status(app, status);
+    free(status);
+    app_test_shared_end();
+}
+
 void suite_shell(void)
 {
     /* the editor with Ryu, borrowed in turn by the tests that read the built window or put back what they move */
@@ -2093,6 +2210,7 @@ void suite_shell(void)
     test_menu_state_enables_and_disables_an_entry();
     test_the_state_menu_steps_between_actions();
     test_the_toolbar_and_the_status_bar_have_tips();
+    test_a_command_that_cannot_act_says_why_and_offers_the_way();
     test_help_opens_from_its_menu_entry();
     test_find_and_go_to_reach_the_move_tree();
     test_the_move_tree_menu_folds_and_unfolds_a_folder();

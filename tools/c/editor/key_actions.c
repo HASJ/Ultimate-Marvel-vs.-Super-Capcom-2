@@ -4,7 +4,8 @@
  * Differs by the user's ruling of 2026-11-28 (dark theme): Go to and the key sheet have the theme's title bar.
  * Go to (Ctrl+P) also lists the characters of the character box (key_goto_results): after the loaded character's
  * rows, for a query that is not blank, marked "character: "; choosing one picks it as the box does (app_on_char_selected),
- * with the same unsaved-changes question and refusals. */
+ * with the same unsaved-changes question and refusals. The key sheet (F1) ends with a sentence on the status bar's way
+ * button of a command that cannot act (app_cannot.c). */
 #include "key_actions.h"
 
 #include <stdio.h>
@@ -485,7 +486,9 @@ void key_help(App *app)
 
     TKC(tk, txt, "insert", "end",
         "\nA text or number field keeps the keys it edits with (Ctrl+Z in a text box edits the text; "
-        "Home, End, Space and the other playback keys act when focus is not in a field).\n");
+        "Home, End, Space and the other playback keys act when focus is not in a field).\n"
+        "A command that cannot act where you are says why in the status line, and a button at the status bar's "
+        "right end offers the way (Go to the Move workspace, a selection); Enter presses it while it has the focus.\n");
     TKC(tk, txt, "configure", "-state", "disabled");
 
     app->help_win = win;

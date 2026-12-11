@@ -11,7 +11,8 @@
  * moves and versions with a hit of it that the tree does not list. The Used by column, Go to Move and
  * app_select_atck_no (app_nav.c) take its first element; the "Used by (N)" menu buttons beside Go to Move and in the
  * hit form (app_inspector.c) list them all, the menu filled as it is posted, and an entry goes to its user as Go to
- * Move does.
+ * Move does. The Go to Move button, Ctrl+Enter and the Edit menu run app_cmd_attack_goto (app_cannot.c), which says
+ * why and offers the way (the Tables workspace, the first row) when no row of the table can be followed.
  *
  * Where it differs from app.py, and why: the button's command is a C callback; app.py has no attack rows table. */
 #include "app.h"
@@ -658,7 +659,7 @@ void app_attack_goto_move(App *app)
 
 static void on_goto_move(void *ctx)
 {
-    app_attack_goto_move(ctx);
+    app_cmd_attack_goto(ctx);
 }
 
 static void on_gauge_destroy(void *ctx)

@@ -11,9 +11,12 @@
  *     per-key binding contexts and is freed in app_keys_free with no Tk calls;
  *   - key_ctx_keysym points into app->key_ctx_buf while a handler runs and is reset to "" afterward, so a callback
  *     recovery jump can never leave a dangling stack pointer;
- *   - the key attack_goto (Ctrl+Enter) runs app_attack_goto_move, the Tables workspace's Go to Move (not in app.py);
+ *   - the key attack_goto (Ctrl+Enter) runs app_cmd_attack_goto, the Tables workspace's Go to Move (not in app.py);
  *   - the keys of the frame strip (KEYMAP_STRIP: Shift+Left / Right, Ctrl+Shift+C, Ctrl+Shift+V) are bound on the
- *     strip, as the canvas keys are on the canvas, and app_press_key routes them by the widget given. */
+ *     strip, as the canvas keys are on the canvas, and app_press_key routes them by the widget given.;
+ *   - the table's commands are app_cannot.c's app_cmd_* where a command needs the Move workspace or a selection (it
+ *     says why and offers the way instead of acting), and each key takes away the way button offered before it
+ *     (app_cannot_clear) before its command runs. */
 #include "app.h"
 
 #include <stdio.h>
@@ -52,20 +55,10 @@ static void act_pane_prev(App *app)
     app_cycle_pane(app, -1);
 }
 
-static void act_state_prev(App *app)
-{
-    app_step_state(app, -1);
-}
-
-static void act_state_next(App *app)
-{
-    app_step_state(app, 1);
-}
-
 /* Shift+Left / Shift+Right on the strip: the keysym says which way */
 static void act_strip_extend(App *app)
 {
-    app_strip_sel_extend(app, !strcmp(app->key_ctx_keysym, "Left") ? -1 : 1);
+    app_cmd_strip_extend(app, !strcmp(app->key_ctx_keysym, "Left") ? -1 : 1);
 }
 
 static void act_ws_1(App *app)
@@ -104,40 +97,40 @@ static const struct {
     {"test_game", app_test_in_game},
     {"pane_next", act_pane_next},
     {"pane_prev", act_pane_prev},
-    {"play", app_toggle_play},
-    {"frame_back", app_prev_frame},
-    {"frame_fwd", app_next_frame},
-    {"frame_first", app_first_frame},
-    {"frame_last", app_last_frame},
-    {"state_prev", act_state_prev},
-    {"state_next", act_state_next},
+    {"play", app_cmd_play},
+    {"frame_back", app_cmd_frame_back},
+    {"frame_fwd", app_cmd_frame_fwd},
+    {"frame_first", app_cmd_frame_first},
+    {"frame_last", app_cmd_frame_last},
+    {"state_prev", app_cmd_state_prev},
+    {"state_next", app_cmd_state_next},
     {"reload", act_reload},
     {"rebuild", app_on_rebuild_exe},
     {"measure", app_measure_movelist},
-    {"dup_frame", app_duplicate_current_frame},
-    {"del_frame", app_delete_current_frame},
+    {"dup_frame", app_cmd_dup_frame},
+    {"del_frame", app_cmd_del_frame},
     {"find", key_find},
     {"goto", key_goto},
-    {"attack_goto", app_attack_goto_move},
+    {"attack_goto", app_cmd_attack_goto},
     {"insp_next", app_key_inspector_next},
     {"insp_prev", app_key_inspector_prev},
     {"help", key_help},
-    {"tree_pick", key_tree_pick},
-    {"tree_fold", key_tree_fold},
-    {"tree_unfold", key_tree_unfold},
-    {"box_next", app_key_box_next},
-    {"box_prev", app_key_box_prev},
-    {"box_move", app_key_box_move},
-    {"box_resize", app_key_box_resize},
-    {"box_delete", app_key_box_delete},
-    {"box_add", app_key_box_add},
-    {"layer_toggle", app_key_layer},
-    {"zoom_in", app_key_zoom_in},
-    {"zoom_out", app_key_zoom_out},
-    {"center", app_center_canvas},
+    {"tree_pick", app_cmd_tree_pick},
+    {"tree_fold", app_cmd_tree_fold},
+    {"tree_unfold", app_cmd_tree_unfold},
+    {"box_next", app_cmd_box_next},
+    {"box_prev", app_cmd_box_prev},
+    {"box_move", app_cmd_box_move_key},
+    {"box_resize", app_cmd_box_resize_key},
+    {"box_delete", app_cmd_box_delete},
+    {"box_add", app_cmd_box_add},
+    {"layer_toggle", app_cmd_layer_key},
+    {"zoom_in", app_cmd_zoom_in},
+    {"zoom_out", app_cmd_zoom_out},
+    {"center", app_cmd_center},
     {"strip_extend", act_strip_extend},
-    {"copy_boxes", app_copy_boxes},
-    {"paste_boxes", app_paste_boxes},
+    {"copy_boxes", app_cmd_copy_boxes},
+    {"paste_boxes", app_cmd_paste_boxes},
     {"ws_1", act_ws_1},
     {"ws_2", act_ws_2},
     {"ws_3", act_ws_3},
@@ -203,6 +196,7 @@ static bool on_key_event(App *app, const TkcEvent *ev, const KeymapKey *key)
     snprintf(app->key_ctx_buf, sizeof app->key_ctx_buf, "%s", ks);
     app->key_ctx_keysym = app->key_ctx_buf;
     app->key_ctx_state = st;
+    app_cannot_clear(app); /* a new command: the way offered for the last one goes */
     fn(app);
     app->key_ctx_keysym = "";
     app->key_ctx_state = 0;

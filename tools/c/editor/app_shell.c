@@ -16,7 +16,10 @@
  *     edit's unsaved text shows at once (the user's ruling of 2026-11-28; the Python waits for the next action);
  *   - the fifth workspace is titled "Tables" (app.py: "Gauge tables"); the remembered state still stores it as "Gauge
  *     tables", so a state file of either editor opens on it;
- *   - Edit > Go to Move of Attack Row (Ctrl+Enter) runs app_attack_goto_move (app_gauge.c); app.py has no such entry;
+ *   - Edit > Go to Move of Attack Row (Ctrl+Enter) runs app_cmd_attack_goto (app_cannot.c); app.py has no such entry;
+ *   - a command that cannot act says why and offers the way (app_cannot.c): the status bar has a way button at its right
+ *     end, packed only while it is offered; the menu entries that need the Move workspace or a selection run
+ *     app_cannot.c's app_cmd_* commands, and every menu entry (on_menu_cmd) takes the button away before it runs;
  *   - the Output pane (app_output.c) is built between the status bar and the workspaces; app_set_status puts every text it
  *     shows into the pane (but a text equal to the pane's last one), app_set_status_quiet sets the status alone (the jobs'
  *     running clocks); app_start_finish names the day's log folder (backups\\move_editor\\logs) only when it remembers state;
@@ -77,11 +80,19 @@ typedef struct {
     int n;
 } Act;
 
+/* A menu entry's command: the way button of app_cannot goes first, then fn(ctx). */
+typedef struct {
+    App *app;
+    TkcFn fn;
+    void *ctx;
+} MenuCmd;
+
 typedef struct {
     App pub; /* first, so that an App * is an AppPriv * */
     StrMap menu_items; /* _menu_items: name -> MenuItem * */
     StrMap menu_keys;  /* _menu_keys */
     VEC(Act *) acts;
+    VEC(MenuCmd *) menu_cmds;
     PyJson *window_restored; /* the "window" app_restore_state last applied, as cleaned; NULL for none */
     bool mapped;             /* a <Map> of the root since app_new */
     bool zoom_pending;       /* a remembered zoomed that restore_window could not apply yet */
@@ -247,13 +258,25 @@ static bool on_root_focus_in(void *ctx, const TkcEvent *ev)
 
 /* ---- menus ---- */
 
+static void on_menu_cmd(void *ctx)
+{
+    MenuCmd *m = ctx;
+    app_cannot_clear(m->app); /* a new command: the way offered for the last one goes */
+    m->fn(m->ctx);
+}
+
 /* _mcmd: key_id ("" for none) names the keymap entry that gives the accelerator; accel (not NULL) replaces it. */
 static void mcmd(App *app, const char *menu, const char *name, const char *label, TkcFn fn, void *ctx,
                  const char *key_id, const char *accel)
 {
     Tkc *tk = app->tk;
     const char *text = accel ? accel : (*key_id ? keymap_accel(key_id) : "");
-    const char *cmd = tkc_command(tk, menu, fn, ctx);
+    MenuCmd *m = util_xcalloc(1, sizeof *m);
+    m->app = app;
+    m->fn = fn;
+    m->ctx = ctx;
+    VEC_PUSH(&priv(app)->menu_cmds, m);
+    const char *cmd = tkc_command(tk, menu, on_menu_cmd, m);
     TKC(tk, menu, "add", "command", "-label", label, "-command", cmd, "-accelerator", text);
     TKC(tk, menu, "index", "end");
     int64_t index = 0;
@@ -369,7 +392,7 @@ static void on_redo(void *ctx)
 
 static void on_discard(void *ctx)
 {
-    app_discard_selected_action(ctx);
+    app_cmd_discard(ctx);
 }
 
 static void on_find(void *ctx)
@@ -384,7 +407,7 @@ static void on_goto(void *ctx)
 
 static void on_attack_goto(void *ctx)
 {
-    app_attack_goto_move(ctx);
+    app_cmd_attack_goto(ctx);
 }
 
 static void on_pane_next(void *ctx)
@@ -399,54 +422,54 @@ static void on_pane_prev(void *ctx)
 
 static void on_tree_pick(void *ctx)
 {
-    key_tree_pick(ctx);
+    app_cmd_tree_pick(ctx);
 }
 
 static void on_tree_fold(void *ctx)
 {
-    key_tree_fold(ctx);
+    app_cmd_tree_fold(ctx);
 }
 
 static void on_tree_unfold(void *ctx)
 {
-    key_tree_unfold(ctx);
+    app_cmd_tree_unfold(ctx);
 }
 
 static void on_state_prev(void *ctx)
 {
-    app_step_state(ctx, -1);
+    app_cmd_state_prev(ctx);
 }
 
 static void on_state_next(void *ctx)
 {
-    app_step_state(ctx, 1);
+    app_cmd_state_next(ctx);
 }
 
 static void on_dup_frame(void *ctx)
 {
-    app_duplicate_current_frame(ctx);
+    app_cmd_dup_frame(ctx);
 }
 
 static void on_del_frame(void *ctx)
 {
-    app_delete_current_frame(ctx);
+    app_cmd_del_frame(ctx);
 }
 
 static void on_copy_boxes(void *ctx)
 {
-    app_copy_boxes(ctx);
+    app_cmd_copy_boxes(ctx);
 }
 
 static void on_paste_boxes(void *ctx)
 {
-    app_paste_boxes(ctx);
+    app_cmd_paste_boxes(ctx);
 }
 
 /* Edit > Extend Selection Left / Right: n is -1 or 1 */
 static void on_strip_extend(void *ctx)
 {
     Act *a = ctx;
-    app_strip_sel_extend(a->app, a->n);
+    app_cmd_strip_extend(a->app, a->n);
 }
 
 static void on_insp_next(void *ctx)
@@ -461,62 +484,62 @@ static void on_insp_prev(void *ctx)
 
 static void on_play(void *ctx)
 {
-    app_toggle_play(ctx);
+    app_cmd_play(ctx);
 }
 
 static void on_frame_back(void *ctx)
 {
-    app_prev_frame(ctx);
+    app_cmd_frame_back(ctx);
 }
 
 static void on_frame_fwd(void *ctx)
 {
-    app_next_frame(ctx);
+    app_cmd_frame_fwd(ctx);
 }
 
 static void on_frame_first(void *ctx)
 {
-    app_first_frame(ctx);
+    app_cmd_frame_first(ctx);
 }
 
 static void on_frame_last(void *ctx)
 {
-    app_last_frame(ctx);
+    app_cmd_frame_last(ctx);
 }
 
 static void on_zoom_in(void *ctx)
 {
-    app_key_zoom_in(ctx);
+    app_cmd_zoom_in(ctx);
 }
 
 static void on_zoom_out(void *ctx)
 {
-    app_key_zoom_out(ctx);
+    app_cmd_zoom_out(ctx);
 }
 
 static void on_center(void *ctx)
 {
-    app_center_canvas(ctx);
+    app_cmd_center(ctx);
 }
 
 static void on_box_next(void *ctx)
 {
-    app_key_box_next(ctx);
+    app_cmd_box_next(ctx);
 }
 
 static void on_box_prev(void *ctx)
 {
-    app_key_box_prev(ctx);
+    app_cmd_box_prev(ctx);
 }
 
 static void on_box_add(void *ctx)
 {
-    app_key_box_add(ctx);
+    app_cmd_box_add(ctx);
 }
 
 static void on_box_delete(void *ctx)
 {
-    app_key_box_delete(ctx);
+    app_cmd_box_delete(ctx);
 }
 
 typedef struct {
@@ -537,20 +560,20 @@ static void on_box_move(void *ctx)
 {
     Act *a = ctx;
     const BoxDirection *dir = &BOX_DIRECTIONS[a->n];
-    app_nudge_box(a->app, dir->x, dir->y, 0, 0, "move");
+    app_cmd_nudge(a->app, dir->x, dir->y, 0, 0, "move");
 }
 
 static void on_box_resize(void *ctx)
 {
     Act *a = ctx;
     const BoxDirection *dir = &BOX_DIRECTIONS[a->n];
-    app_nudge_box(a->app, 0, 0, dir->x, dir->y, "resize");
+    app_cmd_nudge(a->app, 0, 0, dir->x, dir->y, "resize");
 }
 
 static void on_layer(void *ctx)
 {
     Act *a = ctx;
-    app_toggle_layer(a->app, a->n);
+    app_cmd_layer(a->app, a->n);
 }
 
 /* _build_menus (app.py:947-1062) */
@@ -916,6 +939,7 @@ static void build_statusbar(App *app)
     /* packed beside the bar while a job runs (app_jobs.c, progress) */
     app->btn_job_cancel = button(app, bar, "Cancel", NULL, on_job_cancel, app);
     tooltip_attach(app->tips, app->btn_job_cancel, tooltip_field("btn_job_cancel"));
+    app_build_cannot_button(app, bar); /* app_cannot.c: packed only while a command offers its way */
 }
 
 /* _build_ui (app.py:1127-1160) */
@@ -944,6 +968,7 @@ static void build_ui(App *app)
     app_build_assist_workspace(app, app->ws_assist);
     app_build_movelist_workspace(app, app->ws_movelist);
     app_build_gauge_workspace(app, app->ws_gauge);
+    app_cannot_wire(app);
     tooltips_apply(app->tips, ".");
     key_add_hints(app);
 }
@@ -1076,6 +1101,7 @@ void app_free(App *app)
     tkc_after_cancel(app->tk, &p->sb_idle);
     /* the sections' free hooks, the last stage first, then the state of app_vars */
     app_dialogs_free(app);
+    app_cannot_free(app);
     app_output_free(app);
     app_test_game_free(app);
     app_jobs_free(app);
@@ -1108,6 +1134,8 @@ void app_free(App *app)
         free(p->acts.v[i]);
     }
     VEC_FREE(&p->acts);
+    for (size_t i = 0; i < p->menu_cmds.n; i++) free(p->menu_cmds.v[i]);
+    VEC_FREE(&p->menu_cmds);
     mtv_matches_free(&app->goto_rows);
     tips_free(app->tips);
     pyjson_free(p->window_restored);
