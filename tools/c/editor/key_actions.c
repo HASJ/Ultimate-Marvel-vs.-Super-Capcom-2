@@ -507,5 +507,5 @@ void key_add_hints(App *app)
     }
     append_hint(app->tips, app->canvas,
                 "Tab / Shift+Tab select a box, arrows move it (Shift: 8), Alt+arrows resize, Delete removes, "
-                "Insert adds, 1-8 layers, + / - zoom");
+                "Insert adds, 1-8 layers, + / - or the wheel zoom, Ctrl+0 centres the view");
 }

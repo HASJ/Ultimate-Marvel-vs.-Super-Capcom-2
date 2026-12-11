@@ -56,6 +56,7 @@ SEQS(box_add, "<Insert>");
 SEQS(layer_toggle, "<Key-1>", "<Key-2>", "<Key-3>", "<Key-4>", "<Key-5>", "<Key-6>", "<Key-7>", "<Key-8>");
 SEQS(zoom_in, "<plus>", "<KP_Add>", "<equal>");
 SEQS(zoom_out, "<minus>", "<KP_Subtract>");
+SEQS(center, "<Control-Key-0>");
 
 #define KEY(id, accel, what, scope) {#id, seq_##id, N_OF(seq_##id), accel, what, scope, NULL, 0}
 #define KEY_SKIP(id, accel, what, scope, skip) {#id, seq_##id, N_OF(seq_##id), accel, what, scope, skip, N_OF(skip)}
@@ -108,6 +109,7 @@ const KeymapKey KEYMAP_KEYS[] = {
     KEY(layer_toggle, "1-8", "Show or hide a box layer (the order of the layer bar)", KEYMAP_CANVAS),
     KEY(zoom_in, "+", "Zoom in", KEYMAP_CANVAS),
     KEY(zoom_out, "-", "Zoom out", KEYMAP_CANVAS),
+    KEY(center, "Ctrl+0", "Center the view on the sprite (View > Center View)", KEYMAP_CANVAS),
 };
 const size_t KEYMAP_N_KEYS = N_OF(KEYMAP_KEYS);
 

@@ -5,7 +5,8 @@
  *   - tools/move_editor/test_editor.py: MoveEditorVerificationTests
  *     (test_39_form_selector_changes_the_rendered_sprite,
  *      test_40_picking_a_dark_move_switches_the_form_selector_and_the_palette);
- *   - Canvas rendering, sprite cache lifecycle, mouse drag/pan, trajectory/AI range, layers, zoom and bindings. */
+ *   - Canvas rendering, sprite cache lifecycle, mouse drag/pan, box picking, the hover readout, wheel zoom,
+ *     trajectory/AI range, layers, zoom and bindings. */
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -646,6 +647,78 @@ static void test_zoom_and_aspect_centre_an_automatic_view(App *app)
     free(aspect);
 }
 
+/* Runs widget's binding of sequence with the wheel's %D, as Tk does (a generated <MouseWheel> goes to the focus, which
+ * a withdrawn root does not have); tkc_bind's command gets %W %x %y %X %Y %s %k %K %A %D %w %h. The code of the run: 3
+ * for a break, -1 when nothing is bound. */
+static int fire_wheel(App *app, const char *widget, const char *delta)
+{
+    Tkc *tk = app->tk;
+    TKC(tk, "bind", widget, "<MouseWheel>");
+    StrList w = tkc_result_list(tk);
+    int code = -1;
+    if (w.n) {
+        const char *argv[13] = {w.v[0], widget, "5", "5", "0", "0", "0", "0", "", "", delta, "0", "0"};
+        char *script = tkc_list(argv, 13);
+        TKC(tk, "catch", script);
+        free(script);
+        code = atoi(tkc_result(tk));
+    }
+    strlist_free(&w);
+    return code;
+}
+
+static bool zoom_is(App *app, const char *z)
+{
+    bool ok = !strcmp(tkc_var_get(app->tk, app->var_zoom), z);
+    if (!ok) fprintf(stderr, "app_canvas: zoom %s, expected %s\n", tkc_var_get(app->tk, app->var_zoom), z);
+    return ok;
+}
+
+static void test_the_wheel_zooms_and_keeps_the_sprite_centred(App *app)
+{
+    sized(app);
+    tkc_var_set_int(app->tk, app->var_zoom, 3);
+    app_center_canvas(app);
+    CHECK(sprite_is_centred(app));
+    int64_t at_3 = sprite_width(app);
+
+    CHECK_INT_EQ(fire_wheel(app, app->canvas, "120"), 3); /* up: in, and no other wheel binding runs */
+    CHECK(zoom_is(app, "4"));
+    CHECK_STR_EQ(tkc_var_get(app->tk, app->var_status), "Zoom 4.");
+    CHECK(sprite_width(app) > at_3);
+    CHECK(sprite_is_centred(app));
+    CHECK_INT_EQ(fire_wheel(app, app->canvas, "-120"), 3);
+    CHECK(zoom_is(app, "3"));
+    CHECK(sprite_is_centred(app));
+
+    /* two half notches make one step; a wheel turned past the limits stops at them */
+    fire_wheel(app, app->canvas, "60");
+    CHECK(zoom_is(app, "3"));
+    fire_wheel(app, app->canvas, "60");
+    CHECK(zoom_is(app, "4"));
+    for (int i = 0; i < 10; i++) fire_wheel(app, app->canvas, "120");
+    CHECK(zoom_is(app, "8"));
+    CHECK(sprite_is_centred(app));
+    fire_wheel(app, app->canvas, "-1200");
+    CHECK(zoom_is(app, "1"));
+    fire_wheel(app, app->canvas, "-120");
+    CHECK(zoom_is(app, "1"));
+    CHECK(sprite_is_centred(app));
+
+    /* the frame strip's wheel scrolls the strip and leaves the zoom; the canvas's leaves the strip */
+    if (app->timeline) {
+        TKC(app->tk, app->timeline, "xview");
+        char *xv = util_xstrdup(tkc_result(app->tk));
+        fire_wheel(app, app->canvas, "120");
+        CHECK(zoom_is(app, "2"));
+        TKC(app->tk, app->timeline, "xview");
+        CHECK_STR_EQ(tkc_result(app->tk), xv);
+        free(xv);
+        CHECK_INT_EQ(fire_wheel(app, app->timeline, "-120"), 3);
+        CHECK(zoom_is(app, "2"));
+    }
+}
+
 /* Where the axis is from the middle of the canvas: what a layout resize must keep. */
 static bool axis_from_middle(App *app, double *x, double *y)
 {
@@ -880,6 +953,9 @@ static void test_handles_and_boxes_are_hit_in_the_python_order(App *app)
                 {xm, y1, "s"},  {x0, ym, "w"},  {x1, ym, "e"},  {xm, ym, "move"},
             };
             for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
+                /* a click without a drag takes the next box under the pointer: each case starts on atck_box */
+                app->selected_box_slot = "atck_box";
+                app_redraw_canvas(app);
                 app_on_canvas_lpress(app, cases[i].x, cases[i].y);
                 CHECK(app->drag_mode != NULL);
                 if (app->drag_mode) CHECK_STR_EQ(app->drag_mode, cases[i].mode);
@@ -906,6 +982,177 @@ static void test_handles_and_boxes_are_hit_in_the_python_order(App *app)
             app_on_canvas_lrelease(app);
         }
     }
+}
+
+/* atck_box and body_box0 of the current frame made to overlap, every other layer hidden, nothing selected that is
+ * drawn; *px, *py: a point inside both. False when the frame has not both boxes. */
+static bool two_overlapping_boxes(App *app, HitBox **ahb, HitBox **bhb, double *px, double *py)
+{
+    if (!pick_frame_with_atck_box(app)) return false;
+    FrameBox *fb = app_get_frame_box(app, app_current_frame(app)->box);
+    app_resolve_box_for_slot(app, fb, "atck_box", ahb);
+    app_resolve_box_for_slot(app, fb, "body_box0", bhb);
+    if (!*ahb || !*bhb) return false;
+    **ahb = (HitBox){.x = 0, .y = -50, .w = 30, .h = 30};
+    **bhb = (HitBox){.x = 20, .y = -40, .w = 30, .h = 30};
+    for (int i = 0; i < 8; i++) tkc_var_set(app->tk, app->var_show_layer[i], (i == 0 || i == 2) ? "1" : "0");
+    tkc_var_set(app->tk, app->var_clone_shared, "0");
+    tkc_var_set(app->tk, app->var_aspect_43, "0");
+    tkc_var_set(app->tk, app->var_face_right, "0");
+    tkc_var_set_int(app->tk, app->var_zoom, 2);
+    app->origin_px_x = 250.0;
+    app->origin_px_y = 350.0;
+    app->selected_box_slot = "push_box"; /* hidden: not under the pointer */
+    tkc_var_set(app->tk, app->var_hb_slot, "push_box");
+    app_redraw_canvas(app);
+    const AppBoxRect *ra = find_screen_rect(app, "atck_box"), *rb = find_screen_rect(app, "body_box0");
+    if (!ra || !rb) return false;
+    *px = (fmax(ra->x0, rb->x0) + fmin(ra->x1, rb->x1)) / 2.0;
+    *py = (fmax(ra->y0, rb->y0) + fmin(ra->y1, rb->y1)) / 2.0;
+    return true;
+}
+
+static void click_at(App *app, double x, double y)
+{
+    app_on_canvas_lpress(app, x, y);
+    app_on_canvas_lrelease(app);
+}
+
+static bool picked_is(App *app, const char *slot, const char *status)
+{
+    bool ok = app->selected_box_slot && !strcmp(app->selected_box_slot, slot) &&
+              !strcmp(tkc_var_get(app->tk, app->var_hb_slot), slot) &&
+              !strcmp(tkc_var_get(app->tk, app->var_status), status);
+    if (!ok)
+        fprintf(stderr, "app_canvas: selected %s, slot var %s, status \"%s\"; expected %s, \"%s\"\n",
+                app->selected_box_slot ? app->selected_box_slot : "(none)", tkc_var_get(app->tk, app->var_hb_slot),
+                tkc_var_get(app->tk, app->var_status), slot, status);
+    return ok;
+}
+
+static void test_a_second_click_takes_the_next_box_under_the_pointer(App *app)
+{
+    HitBox *ahb = NULL, *bhb = NULL;
+    double px = 0.0, py = 0.0;
+    bool ready = two_overlapping_boxes(app, &ahb, &bhb, &px, &py);
+    CHECK(ready);
+    if (!ready) return;
+    static const char FIRST[] = "atck_box selected (1 of 2 boxes here; click again for the next).";
+    static const char SECOND[] = "body_box0 selected (2 of 2 boxes here; click again for the next).";
+    size_t undo_before = app->undo_stack.n;
+    click_at(app, px, py); /* nothing drawn was selected: the first in slot order */
+    CHECK(picked_is(app, "atck_box", FIRST));
+    click_at(app, px, py);
+    CHECK(picked_is(app, "body_box0", SECOND));
+    click_at(app, px, py); /* after the last, the first */
+    CHECK(picked_is(app, "atck_box", FIRST));
+
+    /* a wobble of up to 3 pixels is still a click: nothing moves, the next box is taken */
+    HitBox a0 = *ahb;
+    app_on_canvas_lpress(app, px, py);
+    app_on_canvas_ldrag(app, px + 2.0, py - 2.0);
+    app_on_canvas_lrelease(app);
+    CHECK(picked_is(app, "body_box0", SECOND));
+    CHECK(ahb->x == a0.x && ahb->y == a0.y && bhb->x == 20 && bhb->y == -40);
+    CHECK_INT_EQ(app->undo_stack.n, undo_before);
+
+    /* a drag moves the selected box and keeps it selected */
+    app_on_canvas_lpress(app, px, py);
+    app_on_canvas_ldrag(app, px + 2.0, py);
+    CHECK_INT_EQ(bhb->x, 20);
+    app_on_canvas_ldrag(app, px + 20.0, py);
+    app_on_canvas_lrelease(app);
+    CHECK_STR_EQ(app->selected_box_slot, "body_box0");
+    CHECK_INT_EQ(bhb->x, 30);
+    CHECK_INT_EQ(app->undo_stack.n, undo_before + 1);
+
+    /* away from the overlap only one box is under the pointer: a click there keeps it, and names nothing */
+    const AppBoxRect *ra = find_screen_rect(app, "atck_box"); /* a redraw reuses box_screen_rects: copy the point */
+    CHECK(ra != NULL);
+    if (ra) {
+        double ax = ra->x0 + 10.0, ay = (ra->y0 + ra->y1) / 2.0;
+        tkc_var_set(app->tk, app->var_status, "");
+        click_at(app, ax, ay);
+        CHECK(picked_is(app, "atck_box", ""));
+        click_at(app, ax, ay);
+        CHECK(picked_is(app, "atck_box", ""));
+    }
+}
+
+/* The text of the canvas's one item tagged "readout"; "(none)" without one, "(many)" with more. */
+static char *readout_text(App *app)
+{
+    Tkc *tk = app->tk;
+    TKC(tk, app->canvas, "find", "withtag", "readout");
+    StrList l = tkc_result_list(tk);
+    char *text = NULL;
+    if (l.n == 1) {
+        TKC(tk, app->canvas, "itemcget", l.v[0], "-state");
+        CHECK_STR_EQ(tkc_result(tk), "disabled");
+        TKC(tk, app->canvas, "itemcget", l.v[0], "-text");
+        text = util_xstrdup(tkc_result(tk));
+    } else {
+        text = util_xstrdup(l.n ? "(many)" : "(none)");
+    }
+    strlist_free(&l);
+    return text;
+}
+
+static bool readout_is(App *app, const char *expected)
+{
+    char *got = readout_text(app);
+    bool ok = !strcmp(got, expected);
+    if (!ok) fprintf(stderr, "app_canvas: readout \"%s\", expected \"%s\"\n", got, expected);
+    free(got);
+    return ok;
+}
+
+/* the event as Tk delivers it to the canvas of the withdrawn root ("winfo id" gives it a window) */
+static void canvas_event(App *app, const char *seq, double x, double y)
+{
+    char sx[32], sy[32];
+    snprintf(sx, sizeof sx, "%.0f", x);
+    snprintf(sy, sizeof sy, "%.0f", y);
+    TKC(app->tk, "winfo", "id", app->canvas);
+    TKC(app->tk, "event", "generate", app->canvas, seq, "-x", sx, "-y", sy);
+}
+
+static void test_the_hover_readout_names_the_place_and_the_box(App *app)
+{
+    HitBox *ahb = NULL, *bhb = NULL;
+    double px = 0.0, py = 0.0;
+    bool ready = two_overlapping_boxes(app, &ahb, &bhb, &px, &py);
+    CHECK(ready);
+    if (!ready) return;
+    CHECK(readout_is(app, "(none)"));
+    /* origin (250, 350), zoom 2, no 4:3: the overlap's middle (270, 260) is X 10, Y -45 */
+    CHECK(dbl_near(px, 270.0, 1e-9) && dbl_near(py, 260.0, 1e-9));
+    canvas_event(app, "<Motion>", px, py);
+    CHECK(readout_is(app, "x 10  y -45   atck_box (+1)"));
+    CHECK(find_screen_rect(app, "readout") == NULL);
+
+    /* a redraw keeps it, on top; the click there takes body_box0 after atck_box, and the readout says so */
+    click_at(app, px, py);
+    click_at(app, px, py);
+    CHECK_STR_EQ(app->selected_box_slot, "body_box0");
+    CHECK(readout_is(app, "x 10  y -45   body_box0 (+1)"));
+    TKC(app->tk, app->canvas, "find", "all");
+    StrList all = tkc_result_list(app->tk);
+    TKC(app->tk, app->canvas, "find", "withtag", "readout");
+    CHECK(all.n > 1 && !strcmp(all.v[all.n - 1], tkc_result(app->tk)));
+    strlist_free(&all);
+
+    /* empty space: the place alone; Face Right mirrors X as the box form does */
+    canvas_event(app, "<Motion>", 20.0, 30.0);
+    CHECK(readout_is(app, "x -115  y -160"));
+    tkc_var_set(app->tk, app->var_face_right, "1");
+    app_redraw_canvas(app);
+    CHECK(readout_is(app, "x 115  y -160"));
+
+    canvas_event(app, "<Leave>", 20.0, 30.0);
+    CHECK(readout_is(app, "(none)"));
+    app_redraw_canvas(app);
+    CHECK(readout_is(app, "(none)"));
 }
 
 static void test_hover_sets_the_cursor_of_the_handle(App *app)
@@ -1162,7 +1409,7 @@ static void test_generated_button_events_reach_the_handlers(App *app)
     }
 }
 
-static void test_the_canvas_has_its_ten_bindings(App *app)
+static void test_the_canvas_has_its_twelve_bindings(App *app)
 {
     Tkc *tk = app->tk;
     CHECK(app->canvas != NULL);
@@ -1173,7 +1420,7 @@ static void test_the_canvas_has_its_ten_bindings(App *app)
 
     static const char *const seqs[] = {
         "<B1-Motion>",       "<ButtonRelease-1>", "<Motion>",    "<ButtonPress-3>",
-        "<B3-Motion>",       "<ButtonPress-2>",   "<B2-Motion>", "<Configure>",
+        "<B3-Motion>",       "<ButtonPress-2>",   "<B2-Motion>", "<Configure>", "<Leave>", "<MouseWheel>",
     };
     for (size_t i = 0; i < sizeof seqs / sizeof seqs[0]; i++) {
         TKC(tk, "bind", app->canvas, seqs[i]);
@@ -1486,6 +1733,7 @@ static void run_on(int id, void (*test)(App *))
     ui_take(app, &ui);
     test(app);
     ui_give_back(app, &ui);
+    app_on_canvas_leave(app); /* the pointer leaves the canvas: no hover readout for the next test */
     app_clear_sprite_cache(app);
     app_center_canvas(app);
     app_test_shared_end();
@@ -1498,11 +1746,12 @@ void suite_app_canvas(void)
      * Akuma (the end of the centre test loads it) and Hiryu (the end of the Akuma tests, a load of its own). */
     run_on(0x00, test_pan_moves_the_origin);
     run_on(0x00, test_slot_helpers);
-    run_on(0x00, test_the_canvas_has_its_ten_bindings);
+    run_on(0x00, test_the_canvas_has_its_twelve_bindings);
     run_on(0x00, test_clearing_the_cache_deletes_its_images);
     run_on(0x00, test_the_cache_is_cleared_before_the_insert_past_250_entries);
     run_on(0x00, test_200_redraws_leave_no_pile_up);
     run_on(0x00, test_zoom_and_aspect_centre_an_automatic_view);
+    run_on(0x00, test_the_wheel_zooms_and_keeps_the_sprite_centred);
     run_on(0x00, test_the_view_follows_the_area_until_a_pan_by_hand); /* its load: Sakura */
 
     run_on(0x22, test_39_form_selector_changes_the_rendered_sprite);
@@ -1517,6 +1766,8 @@ void suite_app_canvas(void)
     run_on(0x1E, test_aspect_scales_follow_the_zoom_and_the_4_3_box);
     run_on(0x1E, test_dots_rect_mirrors_with_face_right);
     run_on(0x1E, test_handles_and_boxes_are_hit_in_the_python_order);
+    run_on(0x1E, test_a_second_click_takes_the_next_box_under_the_pointer);
+    run_on(0x1E, test_the_hover_readout_names_the_place_and_the_box);
     run_on(0x1E, test_hover_sets_the_cursor_of_the_handle);
     run_on(0x1E, test_trajectory_and_ai_range_items);
     run_on(0x1E, test_layers_hide_their_boxes);

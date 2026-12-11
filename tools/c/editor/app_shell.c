@@ -563,7 +563,7 @@ static void build_menus(App *app)
     TKC(tk, m_view, "add", "separator");
     mcmd(app, m_view, "zoom_in", "Zoom In", on_zoom_in, app, "zoom_in", NULL);
     mcmd(app, m_view, "zoom_out", "Zoom Out", on_zoom_out, app, "zoom_out", NULL);
-    mcmd(app, m_view, "center", "Center View", on_center, app, "", NULL);
+    mcmd(app, m_view, "center", "Center View", on_center, app, "center", NULL);
     const char *m_theme = sub_menu(app, m_view);
     static const char *const modes[][2] = {{"follow", "Follow Windows"}, {"light", "Light"}, {"dark", "Dark"}};
     for (size_t i = 0; i < 3; i++) {

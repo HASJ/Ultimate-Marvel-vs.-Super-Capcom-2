@@ -124,6 +124,7 @@ static const struct {
     {"layer_toggle", app_key_layer},
     {"zoom_in", app_key_zoom_in},
     {"zoom_out", app_key_zoom_out},
+    {"center", app_center_canvas},
     {"ws_1", act_ws_1},
     {"ws_2", act_ws_2},
     {"ws_3", act_ws_3},

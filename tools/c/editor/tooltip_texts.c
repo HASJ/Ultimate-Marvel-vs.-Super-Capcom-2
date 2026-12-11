@@ -791,14 +791,17 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     },
     {
         "btn_center",
-        "Puts the character's origin back at the usual place in the canvas (45% across, 78% down). The right or mid"
-        "dle mouse button drags the view.",
+        "Puts the middle of the frame's sprite in the middle of the canvas (without a sprite: the origin 45% across, 7"
+        "8% down), and the view follows resizes and zooms again until the next pan. Key: Ctrl+0 (canvas focused). The"
+        " right or middle mouse button drags the view.",
     },
     {
         "canvas",
-        "The frame as the game draws it, with its boxes over it. Left button: click a box to select its slot, drag "
-        "its edges or corners to resize or move it (a shared FrameBox is cloned first when 'Clone shared' is on). R"
-        "ight or middle button: pan the view.",
+        "The frame as the game draws it, with its boxes over it. Left button: click a box to select its slot (click "
+        "the selected box again, without dragging, to take the next box under the pointer), drag its edges or corner"
+        "s to resize or move it (a shared FrameBox is cloned first when 'Clone shared' is on). Right or middle butto"
+        "n: pan the view. Wheel: zoom in or out. The top-left corner shows the pointer's X and Y in dots (as the box"
+        " form gives them) and the box a click there takes, with (+N) for the other boxes under it.",
     },
     {
         "layer_atk",

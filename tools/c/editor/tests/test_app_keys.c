@@ -150,6 +150,31 @@ static void test_plain_canvas_keys_are_not_global(void)
     give_back(tk, app);
 }
 
+/* Ctrl+0 is View > Center View while the canvas has the focus; a field or a button leaves the view alone */
+static void test_ctrl_0_centres_the_view_on_the_canvas(void)
+{
+    OPEN(tk, app);
+    const char *menu = NULL;
+    int index = 0;
+    CHECK(app_menu_entry(app, "center", &menu, &index));
+    if (menu) {
+        char idx[16];
+        snprintf(idx, sizeof idx, "%d", index);
+        CHECK_STR_EQ(R(menu, "entrycget", idx, "-accelerator"), "Ctrl+0");
+    }
+    tkc_update(tk); /* the canvas gets a size to centre on */
+    app->origin_px_x = 999.0;
+    app->origin_px_y = 888.0;
+    app->view_auto = false;
+    CHECK(!app_press_key(app, "Control-Key-0", move_tree_view_ent_search(app->move_tree), 0x4u));
+    CHECK(!app_press_key(app, "Control-Key-0", app->btn_save, 0x4u));
+    CHECK(!app->view_auto && app->origin_px_x == 999.0 && app->origin_px_y == 888.0);
+    CHECK(app_press_key(app, "Control-Key-0", app->canvas, 0x4u));
+    CHECK(app->view_auto);
+    CHECK(app->origin_px_x != 999.0 && app->origin_px_y != 888.0);
+    give_back(tk, app);
+}
+
 /* Every binding script app_bind_shortcuts installs, in table order. */
 static StrList binding_scripts(App *app)
 {
@@ -975,6 +1000,7 @@ void suite_app_keys(void)
     test_every_key_has_a_handler_a_binding_and_a_menu_entry();
     test_a_key_with_a_control_held_never_reaches_a_plain_canvas_key();
     test_plain_canvas_keys_are_not_global();
+    test_ctrl_0_centres_the_view_on_the_canvas();
     test_a_second_bind_leaves_each_binding_once();
     test_ctrl_1_to_5_select_the_workspaces();
     test_ctrl_1_to_5_work_inside_a_text_field();

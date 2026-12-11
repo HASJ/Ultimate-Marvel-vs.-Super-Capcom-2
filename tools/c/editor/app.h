@@ -403,7 +403,8 @@ int64_t app_get_slot_raw(const App *app, const FrameBox *fb, const char *slot); 
 void app_set_slot_raw(App *app, FrameBox *fb, const char *slot, int64_t value);   /* _set_slot_raw (3411) */
 int64_t app_resolve_box_for_slot(App *app, const FrameBox *fb, const char *slot, HitBox **hb); /* (3415); *hb NULL: None */
 void app_ensure_unshared_for_drag(App *app); /* _ensure_unshared_for_drag (3682); also key_actions.py:301 */
-void app_on_canvas_hover(App *app, double x, double y);     /* _on_canvas_hover (3641) */
+void app_on_canvas_hover(App *app, double x, double y);     /* _on_canvas_hover (3641); also the hover readout */
+void app_on_canvas_leave(App *app);                         /* <Leave>: the hover readout is cleared */
 void app_on_canvas_lpress(App *app, double x, double y);    /* _on_canvas_lpress (3656) */
 void app_on_canvas_ldrag(App *app, double x, double y);     /* _on_canvas_ldrag (3705) */
 void app_on_canvas_lrelease(App *app);                      /* _on_canvas_lrelease (3750); the event is unused */
