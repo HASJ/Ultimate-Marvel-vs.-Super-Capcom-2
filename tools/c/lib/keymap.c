@@ -27,6 +27,7 @@ SEQS(dup_frame, "<Control-d>", "<Control-D>");
 SEQS(del_frame, "<Control-Delete>");
 SEQS(find, "<Control-f>", "<Control-F>");
 SEQS(goto, "<Control-p>", "<Control-P>");
+SEQS(attack_goto, "<Control-Return>");
 SEQS(ws_1, "<Control-Key-1>");
 SEQS(ws_2, "<Control-Key-2>");
 SEQS(ws_3, "<Control-Key-3>");
@@ -76,11 +77,13 @@ const KeymapKey KEYMAP_KEYS[] = {
     /* -- Moving around -- */
     KEY(find, "Ctrl+F", "Focus the move search", KEYMAP_GLOBAL),
     KEY(goto, "Ctrl+P", "Go to a move, group, animation or hit row", KEYMAP_GLOBAL),
+    KEY(attack_goto, "Ctrl+Enter", "Go to the move of the attack row selected in the Tables workspace",
+        KEYMAP_GLOBAL),
     KEY(ws_1, "Ctrl+1", "Move workspace", KEYMAP_GLOBAL),
     KEY(ws_2, "Ctrl+2", "Character workspace", KEYMAP_GLOBAL),
     KEY(ws_3, "Ctrl+3", "Assists & Timers workspace", KEYMAP_GLOBAL),
     KEY(ws_4, "Ctrl+4", "Movelist workspace", KEYMAP_GLOBAL),
-    KEY(ws_5, "Ctrl+5", "Gauge tables workspace", KEYMAP_GLOBAL),
+    KEY(ws_5, "Ctrl+5", "Tables workspace", KEYMAP_GLOBAL),
     KEY(insp_next, "Ctrl+Tab", "Next inspector tab", KEYMAP_GLOBAL),
     KEY(insp_prev, "Ctrl+Shift+Tab", "Previous inspector tab", KEYMAP_GLOBAL),
     KEY(help, "F1", "Show every shortcut", KEYMAP_GLOBAL),

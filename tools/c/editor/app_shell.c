@@ -13,7 +13,10 @@
  *     left it;
  *   - with no move tree (none was built) the snapshot's tree_search is "" and a restored one is not applied;
  *   - app_refresh_statusbar_at_idle refreshes the status bar again at idle after every app_push_undo, so the first
- *     edit's unsaved text shows at once (the user's ruling of 2026-11-28; the Python waits for the next action). */
+ *     edit's unsaved text shows at once (the user's ruling of 2026-11-28; the Python waits for the next action);
+ *   - the fifth workspace is titled "Tables" (app.py: "Gauge tables"); the remembered state still stores it as "Gauge
+ *     tables", so a state file of either editor opens on it;
+ *   - Edit > Go to Move of Attack Row (Ctrl+Enter) runs app_attack_goto_move (app_gauge.c); app.py has no such entry. */
 #include "app.h"
 
 #include <limits.h>
@@ -32,7 +35,27 @@
 #include "span.h"
 #include "util.h"
 
-const char *const APP_WORKSPACE_TITLES[5] = {"Move", "Character", "Assists & Timers", "Movelist", "Gauge tables"};
+const char *const APP_WORKSPACE_TITLES[5] = {"Move", "Character", "Assists & Timers", "Movelist", "Tables"};
+/* What editor_state.json stores for each workspace: the title, but the Tables workspace keeps its old name, so a
+ * state file written before the rename still opens on it. */
+static const char *const WORKSPACE_STATE_NAMES[5] = {"Move", "Character", "Assists & Timers", "Movelist",
+                                                     "Gauge tables"};
+
+/* The stored name of a workspace title, and the title of a stored name (a title is read as itself). */
+static const char *workspace_state_name(const char *title)
+{
+    for (size_t i = 0; i < 5; i++)
+        if (!strcmp(title, APP_WORKSPACE_TITLES[i])) return WORKSPACE_STATE_NAMES[i];
+    return title;
+}
+
+static const char *workspace_title(const char *name)
+{
+    for (size_t i = 0; i < 5; i++)
+        if (!strcmp(name, WORKSPACE_STATE_NAMES[i])) return APP_WORKSPACE_TITLES[i];
+    return name;
+}
+
 bool (*app_theme_uses_dark)(void) = NULL;
 
 typedef struct {
@@ -336,6 +359,11 @@ static void on_goto(void *ctx)
     key_goto(ctx);
 }
 
+static void on_attack_goto(void *ctx)
+{
+    app_attack_goto_move(ctx);
+}
+
 static void on_pane_next(void *ctx)
 {
     app_cycle_pane(ctx, 1);
@@ -511,6 +539,7 @@ static void build_menus(App *app)
     TKC(tk, m_edit, "add", "separator");
     mcmd(app, m_edit, "find", "Find Move", on_find, app, "find", NULL);
     mcmd(app, m_edit, "goto", "Go to...", on_goto, app, "goto", NULL);
+    mcmd(app, m_edit, "attack_goto", "Go to Move of Attack Row", on_attack_goto, app, "attack_goto", NULL);
     TKC(tk, m_edit, "add", "separator");
     mcmd(app, m_edit, "discard", "Discard Action", on_discard, app, "", NULL);
     TKC(tk, mb, "add", "cascade", "-label", "Edit", "-menu", m_edit, "-underline", "0");
@@ -1023,8 +1052,11 @@ PyJson *app_state_snapshot(App *app)
             pyjson_obj_set(win, "zoomed", pyjson_new_bool(true));
         pyjson_obj_set(st, "window", win);
     }
-    if (snapshot_tab(tk, st, "workspace", app->workspaces))
+    if (snapshot_tab(tk, st, "workspace", app->workspaces)) {
+        const char *title = pyjson_get_str(pyjson_obj_get(st, "workspace"));
+        pyjson_obj_set(st, "workspace", pyjson_new_cstr(workspace_state_name(title)));
         snapshot_tab(tk, st, "inspector", app->insp);
+    }
     size_t n = smap_len(&app->folded_groups);
     if (n) {
         const char **names = util_xmalloc(n * sizeof *names);
@@ -1130,7 +1162,7 @@ PyJson *app_restore_state(App *app, const PyJson *state)
         strlist_free(&names);
     }
     const PyJson *ws = pyjson_obj_get(st, "workspace");
-    if (ws && pyjson_type(ws) == PYJSON_STRING) restore_tab(tk, app->workspaces, pyjson_get_str(ws));
+    if (ws && pyjson_type(ws) == PYJSON_STRING) restore_tab(tk, app->workspaces, workspace_title(pyjson_get_str(ws)));
     const PyJson *insp = pyjson_obj_get(st, "inspector");
     if (insp && pyjson_type(insp) == PYJSON_STRING)
         restore_tab(tk, app->insp, session_inspector_tab_name(pyjson_get_str(insp)));

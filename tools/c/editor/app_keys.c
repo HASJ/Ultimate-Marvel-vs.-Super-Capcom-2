@@ -10,7 +10,8 @@
  *   - app->key_handlers maps key id -> SmapVal.i (index into this file's handler table); app->key_binds owns the
  *     per-key binding contexts and is freed in app_keys_free with no Tk calls;
  *   - key_ctx_keysym points into app->key_ctx_buf while a handler runs and is reset to "" afterward, so a callback
- *     recovery jump can never leave a dangling stack pointer. */
+ *     recovery jump can never leave a dangling stack pointer;
+ *   - the key attack_goto (Ctrl+Enter) runs app_attack_goto_move, the Tables workspace's Go to Move (not in app.py). */
 #include "app.h"
 
 #include <stdio.h>
@@ -109,6 +110,7 @@ static const struct {
     {"del_frame", app_delete_current_frame},
     {"find", key_find},
     {"goto", key_goto},
+    {"attack_goto", app_attack_goto_move},
     {"insp_next", app_key_inspector_next},
     {"insp_prev", app_key_inspector_prev},
     {"help", key_help},

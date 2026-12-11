@@ -342,7 +342,7 @@ static void gauge_cell(App *app, const char *cell)
 
     const char *note = TKW(tk, "ttk::label", box, "note", "-style", "Muted.TLabel",
                            "-wraplength", "480", "-justify", "left", "-text",
-                           "On Whiff for normals is one table for every character: Gauge tables workspace.");
+                           "On Whiff for normals is one table for every character: Tables workspace.");
     TKC(tk, "pack", note, "-anchor", "w", "-pady", "4 0");
     tip(app, note, "gauge_note");
     note = TKW(tk, "ttk::label", box, "note", "-style", "Muted.TLabel",

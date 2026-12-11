@@ -270,7 +270,7 @@ static void test_every_inspector_control_has_its_tooltip(void)
         {app->var_hd_shc, "hd_shc", "On Hit Base (0..63):"},
         {app->var_hd_shc_nogauge, "hd_shc_nogauge", NULL},
         {app->var_whiff_sp_amt, "whiff_sp", "On Whiff (Special Move):"},
-        {NULL, "gauge_note", "On Whiff for normals is one table for every character: Gauge tables workspace."},
+        {NULL, "gauge_note", "On Whiff for normals is one table for every character: Tables workspace."},
         {app->var_cancel_jump, "cancel_jump", NULL},
         {app->var_cancel_special, "cancel_special", NULL},
         {app->var_cancel_hyper, "cancel_hyper", NULL},

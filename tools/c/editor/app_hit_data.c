@@ -1,6 +1,9 @@
 
 /* app_hit_data: the HitData fields (tools/move_editor/app.py:3968-4250).
  *
+ * An applied hit data or bounce edit fills the Tables workspace's attack rows table again (app_refresh_attack_table);
+ * its cell edits come back here through the form's fields (app_gauge.c).
+ *
  * Where it differs from app.py, and why:
  * - Parse and index errors print a single line and stop the local call chain, as Tk catches Python's traceback.
  * - A failure inside app_update_physics_readouts stops at its void interface; the hit-data handler still redraws.
@@ -410,6 +413,7 @@ bool app_on_hit_data_changed(App *app)
     tkc_var_set(tk, app->var_hd_dm_desc, dm ? dm->desc : "");
     app_update_physics_readouts(app);
     app_redraw_canvas(app);
+    app_refresh_attack_table(app);
     return true;
 }
 
@@ -503,6 +507,7 @@ void app_on_bounce_changed(App *app)
     app->bounce_dirty = true;
     app->dirty_src_c = true;
     app_update_physics_readouts(app);
+    app_refresh_attack_table(app);
 }
 
 void app_hit_data_free(App *app)

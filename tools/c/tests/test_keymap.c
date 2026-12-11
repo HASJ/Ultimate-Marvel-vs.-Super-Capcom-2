@@ -96,10 +96,10 @@ static void test_the_sheet_is_generated_from_the_key_table(void)
 /* the checks the plan adds to the Python's */
 static void test_the_table_and_its_lookups(void)
 {
-    CHECK_INT_EQ(KEYMAP_N_KEYS, 42);
+    CHECK_INT_EQ(KEYMAP_N_KEYS, 43);
     CHECK_STR_EQ(KEYMAP_KEYS[0].id, "undo");
-    CHECK_STR_EQ(KEYMAP_KEYS[40].id, "zoom_out");
-    CHECK_STR_EQ(KEYMAP_KEYS[41].id, "center");
+    CHECK_STR_EQ(KEYMAP_KEYS[41].id, "zoom_out");
+    CHECK_STR_EQ(KEYMAP_KEYS[42].id, "center");
     CHECK_STR_EQ(keymap_accel("center"), "Ctrl+0");
     check_text(keymap_seq_text("<Control-Key-0>"), "Ctrl+0");
     CHECK_INT_EQ(keymap_by_id("layer_toggle")->n_seqs, 8);

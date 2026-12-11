@@ -29,7 +29,8 @@
  * - app_has_attack_hitbox, app_pick_primary_state (which takes GenState items and gives the one it picks; no item
  *   gives (0, 0, false) where the Python raises IndexError), app_pick_primary_mc_state (the same on catalog states,
  *   a borrowed entry; no item gives NULL) and app_action_dropdown_label (malloc'ed) are shared: other
- *   sections call them in the Python (3187, 4401, 4759). */
+ *   sections call them in the Python (3187, 4401, 4759);
+ * - a new attack row (app_add_hit_data_entry) fills the Tables workspace's attack rows table again. */
 #include "app.h"
 
 #include <limits.h>
@@ -1560,6 +1561,7 @@ void app_add_hit_data_entry(App *app)
     app->dirty_data = true;
     app_refresh_atck_dropdown(app);
     app_select_atck_no(app, (int64_t)slot, true);
+    app_refresh_attack_table(app);
     StrBuf sb;
     sb_init(&sb);
     sb_printf(&sb, "Created new attack entry at atck_no 0x%02llX (%lld).", (unsigned long long)slot, (long long)slot);

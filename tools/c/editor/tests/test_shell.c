@@ -438,6 +438,7 @@ static const char MENUS[] = "cascade File\n"
                             "  separator\n"
                             "  command Find Move [Ctrl+F]\n"
                             "  command Go to... [Ctrl+P]\n"
+                            "  command Go to Move of Attack Row [Ctrl+Enter]\n"
                             "  separator\n"
                             "  command Discard Action []\n"
                             "cascade Build\n"
@@ -452,7 +453,7 @@ static const char MENUS[] = "cascade File\n"
                             "    command Character [Ctrl+2]\n"
                             "    command Assists & Timers [Ctrl+3]\n"
                             "    command Movelist [Ctrl+4]\n"
-                            "    command Gauge tables [Ctrl+5]\n"
+                            "    command Tables [Ctrl+5]\n"
                             "  cascade Inspector\n"
                             "    command Next tab [Ctrl+Tab]\n"
                             "    command Previous tab [Ctrl+Shift+Tab]\n"
@@ -512,9 +513,10 @@ static const char *const ITEMS[][2] = {
     {"save", "Save (C + BIN + backup)"}, {"reload", "Reload character"}, {"backups", "Backups / Restore..."},
     {"git", "Git Commit..."}, {"quit", "Quit"}, {"undo", "Undo"}, {"redo", "Redo"}, {"redo_alt", "Redo (second key)"},
     {"dup_frame", "Duplicate Frame"}, {"del_frame", "Delete Frame"}, {"find", "Find Move"}, {"goto", "Go to..."},
-    {"discard", "Discard Action"}, {"test_game", "Test in Game"}, {"rebuild", "Rebuild EXE"},
+    {"attack_goto", "Go to Move of Attack Row"}, {"discard", "Discard Action"}, {"test_game", "Test in Game"},
+    {"rebuild", "Rebuild EXE"},
     {"measure", "Measure & Update Movelist"}, {"ws_1", "Move"}, {"ws_2", "Character"}, {"ws_3", "Assists & Timers"},
-    {"ws_4", "Movelist"}, {"ws_5", "Gauge tables"}, {"insp_next", "Next tab"}, {"insp_prev", "Previous tab"},
+    {"ws_4", "Movelist"}, {"ws_5", "Tables"}, {"insp_next", "Next tab"}, {"insp_prev", "Previous tab"},
     {"pane_next", "Next pane"}, {"pane_prev", "Previous pane"}, {"tree_pick", "Select Move"},
     {"tree_fold", "Fold Row"}, {"tree_unfold", "Unfold Row"}, {"play", "Play / Pause"}, {"frame_back", "Frame back"},
     {"frame_fwd", "Frame forward"}, {"frame_first", "First frame"}, {"frame_last", "Last frame"},
@@ -1247,7 +1249,7 @@ static void test_the_pane_menu_cycles_focus(void)
     for (size_t i = 0; i < 2; i++) {
         TKC(tk, app->workspaces, "select", app->ws_gauge);
         app_cycle_pane(app, i == 0 ? 1 : -1);
-        char *expected = util_xstrdup(selected_tab(app)); /* where the pane cycle lands from Gauge tables */
+        char *expected = util_xstrdup(selected_tab(app)); /* where the pane cycle lands from Tables */
         TKC(tk, app->workspaces, "select", app->ws_gauge);
         invoke_traced(app, names[i]);
         CHECK_STR_EQ(selected_tab(app), expected);

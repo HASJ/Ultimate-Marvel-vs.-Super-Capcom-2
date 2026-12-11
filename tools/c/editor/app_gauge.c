@@ -1,10 +1,77 @@
-/* app_gauge: the Gauge tables workspace, the on-whiff meter of the normals (tools/move_editor/app.py:1931-1948). Its
- * "Apply Normals" button runs app_apply_normal_whiff_table, which app_cancel.c holds (app.py:4377-4384).
+/* app_gauge: the Tables workspace (its internal name stays "gauge": the remembered state stores the workspace by its
+ * page). At the top the on-whiff meter of the normals (tools/move_editor/app.py:1931-1948): its "Apply Normals" button
+ * runs app_apply_normal_whiff_table, which app_cancel.c holds (app.py:4377-4384). Under it the "Attack rows" box: every
+ * attack row (hit data) of the loaded character in one sortable MovelistTable, one row per row of
+ * CharSourceData.hit_data in row order: the row's number and name (the name the Attack choice shows), the hit form's
+ * fields in the form's order with the form's labels (the choices read-only, as the form shows them), and "Used by", the
+ * first move of the move tree with a hit row of it. app_refresh_attack_table fills it.
  *
- * Where it differs from app.py, and why: nothing but the button's command, a C callback. */
+ * Where it differs from app.py, and why: the button's command is a C callback; app.py has no attack rows table. */
 #include "app.h"
 
+#include <inttypes.h>
+#include <stddef.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "constants.h"
+#include "field_bits.h"
+#include "key_actions.h"
 #include "tooltip.h"
+
+/* The columns of the attack rows, in the hit form's order (app_inspector.c). */
+enum {
+    AC_ROW, AC_NAME, AC_DAMAGE, AC_GUARD, AC_STRENGTH, AC_ELEMENT, AC_HIT_STOP, AC_GUARD_TIME, AC_SANDBAG, AC_SLEEP,
+    AC_CATCH_NG, AC_PIYO, AC_HIT_CNT, AC_JUG, AC_ABYSS_JUG, AC_DM_NO, AC_POWER, AC_VECTOR, AC_BOUNCE, AC_SHC, AC_MARK,
+    AC_SE, AC_SCORE, AC_RANGE, AC_CPU_ANS, AC_RBOX1, AC_RBOX2, AC_UNK13, AC_UNK15, AC_UNK1A0, AC_UNK1A1, AC_USED_BY,
+    AC_COUNT
+};
+
+typedef struct {
+    MlColumn column;
+    size_t var;  /* offsetof(App, var_hd_...): the form's variable of a number column; 0 for the others */
+    int lo, hi;  /* the form's range of a number column */
+} AttackColumn;
+
+#define NUM(i, id, label, width, field, lo, hi) [i] = {{id, label, width, false, true}, offsetof(App, field), lo, hi}
+#define TEXT(i, id, label, width, stretch) [i] = {{id, label, width, stretch, false}, 0, 0, 0}
+static const AttackColumn ATTACK_COLUMNS[AC_COUNT] = {
+    TEXT(AC_ROW, "row", "Row", 60, false),
+    TEXT(AC_NAME, "name", "Name", 200, true),
+    NUM(AC_DAMAGE, "damage", "Damage on Hit", 90, var_hd_damage, 0, 255),
+    TEXT(AC_GUARD, "guard", "Guard", 150, false),
+    TEXT(AC_STRENGTH, "strength", "Strength", 120, false),
+    TEXT(AC_ELEMENT, "element", "Element", 100, false),
+    NUM(AC_HIT_STOP, "hit_stop", "Hitstop", 60, var_hd_hit_stop, 0, 255),
+    NUM(AC_GUARD_TIME, "guard_time", "Blockstun (0=default)", 130, var_hd_guard_time, 0, 255),
+    NUM(AC_SANDBAG, "sandbag_time", "Air Tech Lockout", 110, var_hd_sandbag_time, 0, 255),
+    NUM(AC_SLEEP, "sleep_time", "Down Time", 80, var_hd_sleep_time, 0, 255),
+    NUM(AC_CATCH_NG, "catch_ng", "Throw Invuln", 90, var_hd_catch_ng, 0, 63),
+    NUM(AC_PIYO, "piyo", "Dizzy/Stun", 80, var_hd_piyo, 0, 255),
+    NUM(AC_HIT_CNT, "hit_cnt", "Hit Count", 70, var_hd_hit_cnt, 0, 255),
+    NUM(AC_JUG, "jug", "Armor Damage", 95, var_hd_jug, 0, 255),
+    NUM(AC_ABYSS_JUG, "abyss_jug", "Abyss Armor Dmg", 110, var_hd_abyss_jug, 0, 255),
+    TEXT(AC_DM_NO, "dm_no", "Reaction Type", 200, false),
+    NUM(AC_POWER, "power", "Knockback Power (0..15)", 150, var_hd_power, 0, 15),
+    NUM(AC_VECTOR, "vector", "Launch Angle (0..31)", 130, var_hd_vector, -128, 127),
+    TEXT(AC_BOUNCE, "bounce", "Bounce Property", 200, false),
+    NUM(AC_SHC, "shc", "On Hit Base (0..63)", 120, var_hd_shc, 0, 63),
+    NUM(AC_MARK, "mark", "Hit Spark", 70, var_hd_mark, 0, 255),
+    NUM(AC_SE, "se", "Hit Sound", 70, var_hd_se, 0, 255),
+    NUM(AC_SCORE, "score", "Score", 60, var_hd_score, 0, 255),
+    NUM(AC_RANGE, "range", "Range Byte", 75, var_hd_range, 0, 255),
+    NUM(AC_CPU_ANS, "cpu_ans", "AI Answer", 70, var_hd_cpu_ans, 0, 255),
+    NUM(AC_RBOX1, "rbox1", "AI Range Box 1", 100, var_hd_rbox1, 0, 255),
+    NUM(AC_RBOX2, "rbox2", "AI Range Box 2", 100, var_hd_rbox2, 0, 255),
+    NUM(AC_UNK13, "unk13", "Special Flag (unk_13)", 130, var_hd_unk13, 0, 255),
+    NUM(AC_UNK15, "unk15", "Hyper/Move ID (unk_15)", 140, var_hd_unk15, 0, 255),
+    NUM(AC_UNK1A0, "unk1a0", "Extra Hit Stun (unk_1a[0])", 150, var_hd_unk1a0, 0, 255),
+    NUM(AC_UNK1A1, "unk1a1", "Pad [1] (unk_1a[1])", 120, var_hd_unk1a1, 0, 255),
+    TEXT(AC_USED_BY, "used_by", "Used by", 200, false),
+};
+#undef NUM
+#undef TEXT
 
 static void tip(App *app, const char *widget, const char *key)
 {
@@ -17,6 +84,334 @@ static void on_apply_normals(void *ctx)
     app_apply_normal_whiff_table(ctx);
 }
 
+/* ---- the attack rows ---- */
+
+static const char *nz(const char *s)
+{
+    return s ? s : "";
+}
+
+/* The number the form shows for a number column (app_sync_hit_data_to_ui). */
+static int64_t number_of(const HitData *hd, int c)
+{
+    switch (c) {
+    case AC_DAMAGE: return hd->damage;
+    case AC_HIT_STOP: return hd->hit_stop;
+    case AC_GUARD_TIME: return hd->guard_time;
+    case AC_SANDBAG: return hd->sandbag_time;
+    case AC_SLEEP: return hd->sleep_time;
+    case AC_CATCH_NG: return hd->catch_ng_time & 0x3F;
+    case AC_PIYO: return hd->piyo;
+    case AC_HIT_CNT: return hd->hit_cnt;
+    case AC_JUG: return hd->jug;
+    case AC_ABYSS_JUG: return hd->abyss_jug;
+    case AC_POWER: return hd->power & 15;
+    case AC_VECTOR: return hd->vector;
+    case AC_SHC: return hd->shc & 63;
+    case AC_MARK: return hd->hit_mark;
+    case AC_SE: return hd->hit_se;
+    case AC_SCORE: return hd->score;
+    case AC_RANGE: return hd->atck_range;
+    case AC_CPU_ANS: return hd->cpu_answer_no;
+    case AC_RBOX1: return hd->range_box;
+    case AC_RBOX2: return hd->range_box2;
+    case AC_UNK13: return hd->unk_13;
+    case AC_UNK15: return hd->unk_15;
+    case AC_UNK1A0: return hd->unk_1a_0;
+    case AC_UNK1A1: return hd->unk_1a_1;
+    default: return 0;
+    }
+}
+
+/* The bounce rule label the form's Bounce Property shows for the row (sync_bounce_to_ui). */
+static char *bounce_label(const App *app, int64_t row)
+{
+    int64_t prop = 0;
+    for (size_t i = 0; i < app->bounce_rules.n; i++) {
+        const BounceRule *r = &app->bounce_rules.v[i];
+        if (r->pl_type == app->char_id && r->atck_no == row) {
+            prop = r->prop;
+            break;
+        }
+    }
+    const ConstIdNameDesc *name = &constants_bounce_props[prop >= 0 && prop < CONSTANTS_N_BOUNCE_PROPS ? prop : 0];
+    StrBuf label;
+    sb_init(&label);
+    sb_printf(&label, "%" PRId64 ": %s (%s)", prop, name->name, name->desc);
+    return sb_take(&label);
+}
+
+/* What the cell of column c shows for row (malloc'ed); used_by is the "Used by" text. */
+static char *cell_text(const App *app, const HitData *hd, size_t row, int c, const char *used_by)
+{
+    StrBuf sb;
+    sb_init(&sb);
+    switch (c) {
+    case AC_ROW:
+        sb_printf(&sb, "0x%02zX", row);
+        break;
+    case AC_NAME: {
+        const char *name = app->char_catalog ? move_catalog_catalog_hit_label(app->char_catalog, (int64_t)row) : "";
+        if (!*nz(name)) name = hd->comment;
+        if (!*nz(name)) name = c_data_intstr_get(&app->char_data->atck_names, (int64_t)row);
+        sb_puts(&sb, nz(name));
+        break;
+    }
+    case AC_GUARD: {
+        char *label = field_bits_choice_label(constants_guard_types, CONSTANTS_N_GUARD_TYPES,
+                                              hd->atck_kind & CONST_A_GUARD_MASK, 0);
+        sb_puts(&sb, label);
+        free(label);
+        break;
+    }
+    case AC_STRENGTH: {
+        char *label = field_bits_choice_label(constants_strength_levels, CONSTANTS_N_STRENGTH_LEVELS,
+                                              hd->damage_kind & CONST_K_LV_MASK, 2);
+        sb_puts(&sb, label);
+        free(label);
+        break;
+    }
+    case AC_ELEMENT: {
+        const char *element = constants_element_name(hd->damage_kind & CONST_K_ELEM_MASK);
+        sb_puts(&sb, element ? element : constants_elements[0].name);
+        break;
+    }
+    case AC_DM_NO: {
+        int64_t dm_no = hd->damage_type & CONST_DM_NO_MASK;
+        const ConstIdNameDesc *dm = constants_dm_type(dm_no);
+        if (dm) sb_puts(&sb, dm->name);
+        else sb_printf(&sb, "%" PRId64 ": Unknown", dm_no);
+        break;
+    }
+    case AC_BOUNCE: {
+        char *label = bounce_label(app, (int64_t)row);
+        sb_puts(&sb, label);
+        free(label);
+        break;
+    }
+    case AC_USED_BY:
+        sb_puts(&sb, nz(used_by));
+        break;
+    default:
+        sb_printf(&sb, "%" PRId64, number_of(hd, c));
+        break;
+    }
+    return sb_take(&sb);
+}
+
+/* For each row, the first entry of the move tree with a "hit" item of that row, and that item (NULL: none). */
+typedef struct {
+    const SgEntry *entry;
+    const SgItem *item;
+} RowUse;
+
+static RowUse *row_uses(const App *app, size_t n)
+{
+    RowUse *uses = util_xcalloc(n ? n : 1, sizeof *uses);
+    const SgTree *tree = app->move_tree ? move_tree_view_tree(app->move_tree) : NULL;
+    for (size_t f = 0; tree && f < tree->folders.n; f++) {
+        const SgFolder *folder = tree->folders.v[f];
+        for (size_t e = 0; e < folder->entries.n; e++) {
+            const SgEntry *entry = folder->entries.v[e];
+            for (size_t i = 0; i < entry->items.n; i++) {
+                const SgItem *item = entry->items.v[i];
+                if (strcmp(item->kind, "hit") || item->ref[0] < 0 || (uint64_t)item->ref[0] >= n) continue;
+                RowUse *use = &uses[item->ref[0]];
+                if (!use->entry) *use = (RowUse){entry, item};
+            }
+        }
+    }
+    return uses;
+}
+
+void app_refresh_attack_table(App *app)
+{
+    if (!app->attack_table) return;
+    if (movelist_table_editing(app->attack_table, NULL, NULL)) return; /* the edit's end refreshes */
+    size_t n = app->char_data ? app->char_data->hit_data.n : 0;
+    RowUse *uses = row_uses(app, n);
+    MlRow *rows = util_xcalloc(n ? n : 1, sizeof *rows);
+    StrList owned = {0}; /* every string the rows point at */
+    const HitDataVec *saved = app_saved_hit_data(app);
+    for (size_t r = 0; r < n; r++) {
+        const HitData *hd = &app->char_data->hit_data.v[r];
+        const HitData *was = saved && r < saved->n ? &saved->v[r] : NULL;
+        MlRow *row = &rows[r];
+        if (saved && (!was || memcmp(was->v, hd->v, sizeof hd->v) || strcmp(nz(was->comment), nz(hd->comment))))
+            row->tag = "changed";
+        for (int c = 0; was && row->tag && c < AC_COUNT; c++) {
+            if (c == AC_NAME) row->marked[c] = strcmp(nz(was->comment), nz(hd->comment)) != 0;
+            else if (ATTACK_COLUMNS[c].var) row->marked[c] = number_of(was, c) != number_of(hd, c);
+            else if (c == AC_GUARD || c == AC_STRENGTH || c == AC_ELEMENT || c == AC_DM_NO) {
+                char *a = cell_text(app, was, r, c, NULL), *b = cell_text(app, hd, r, c, NULL);
+                row->marked[c] = strcmp(a, b) != 0;
+                free(a);
+                free(b);
+            }
+        }
+        StrBuf key;
+        sb_init(&key);
+        sb_printf(&key, "%zu", r);
+        row->key = sb_take(&key);
+        VEC_PUSH(&owned, (char *)row->key);
+        row->page_input = "";
+        for (int c = 0; c < AC_COUNT; c++) {
+            char *text = cell_text(app, hd, r, c, uses[r].entry ? uses[r].entry->name : NULL);
+            VEC_PUSH(&owned, text);
+            row->values[c] = text;
+            row->editable[c] = ATTACK_COLUMNS[c].column.editable;
+        }
+    }
+    movelist_table_set_rows(app->attack_table, rows, n);
+    strlist_free(&owned);
+    free(rows);
+    free(uses);
+}
+
+/* ---- a cell edit is the hit form's edit ---- */
+
+/* The hit form's widget of a variable (a field app_wire recorded), or NULL. */
+static const char *form_widget(App *app, const char *var)
+{
+    size_t it = 0;
+    const char *widget;
+    SmapVal value;
+    while (smap_next(&app->fields, &it, &widget, &value))
+        if (TKC_TRY(app->tk, widget, "cget", "-textvariable") && !strcmp(tkc_result(app->tk), var)) return widget;
+    return NULL;
+}
+
+/* Shows row again in the hit form as it was before a cell edit made the form show another row: the Attack choice, the
+ * fields and, when the selected state had no attack hitbox, the summary and cancel options that say so (as a load does,
+ * app_nav.c's load_sync_hit_fields). */
+static void restore_form_row(App *app, int64_t row, bool inactive)
+{
+    if (!app->char_data || row < 0 || (uint64_t)row >= app->char_data->hit_data.n) return;
+    app->current_atck_no = row;
+    app_refresh_atck_dropdown(app);
+    app->no_active_hit_data = false;
+    app_sync_hit_data_to_ui(app);
+    app->no_active_hit_data = inactive;
+    if (inactive) {
+        app_sync_cancel_to_ui(app);
+        app_update_physics_readouts(app);
+    }
+    app_redraw_canvas(app);
+}
+
+/* The table's edit of a number cell: the hit form shows the row, the text goes into the form's field and the field
+ * applies it (its range check and refusal text in the status line, then app_on_hit_data_changed: the undo step and the
+ * dirty state); a refused text is taken back out of the field. The form then shows the row it showed before. */
+static void on_cell_edit(void *ctx, const MlRow *row, const char *col, const char *text)
+{
+    App *app = ctx;
+    Tkc *tk = app->tk;
+    size_t c = app->attack_table ? movelist_table_column_index(app->attack_table, col) : SIZE_MAX;
+    if (c == SIZE_MAX || !ATTACK_COLUMNS[c].var || !app->char_data) return;
+    char *end = NULL;
+    long long atck = strtoll(row->key, &end, 10);
+    if (*end || atck < 0 || (uint64_t)atck >= app->char_data->hit_data.n) return;
+    const char *var = *(const char *const *)((const char *)app + ATTACK_COLUMNS[c].var);
+    const char *found = form_widget(app, var);
+    AppField *field = found ? app_field_of(app, found) : NULL;
+    if (!field) {
+        app_set_status(app, "The hit form is not built: the attack rows cannot be edited.");
+        return;
+    }
+    char *widget = util_xstrdup(found);
+    int64_t before = number_of(&app->char_data->hit_data.v[atck], (int)c);
+    int64_t shown = app->current_atck_no;
+    bool inactive = app->no_active_hit_data;
+    bool switched = shown != atck || inactive;
+    if (switched) app_select_atck_no(app, atck, true);
+
+    app_field_focus_in(field);
+    tkc_var_set(tk, var, text);
+    app_field_commit(field, "enter");
+    bool refused = TKC_TRY(tk, widget, "instate", "invalid") && !strcmp(tkc_result(tk), "1");
+    if (refused) app_field_escape(field); /* the field's old text; the status line keeps the reason */
+    if (switched) restore_form_row(app, shown, inactive);
+    app_refresh_attack_table(app);
+
+    const HitData *hd = (uint64_t)atck < app->char_data->hit_data.n ? &app->char_data->hit_data.v[atck] : NULL;
+    if (!refused && hd && number_of(hd, (int)c) != before) {
+        StrBuf status;
+        sb_init(&status);
+        sb_printf(&status, "Attack row 0x%02llX: %s is %" PRId64 ".", atck, ATTACK_COLUMNS[c].column.heading,
+                  number_of(hd, (int)c));
+        app_set_status(app, status.s);
+        sb_free(&status);
+    }
+    free(widget);
+}
+
+/* A read-only cell: the status line says where the value is edited. */
+static void on_cell_blocked(void *ctx, const MlRow *row, const char *col)
+{
+    (void)row;
+    App *app = ctx;
+    size_t c = app->attack_table ? movelist_table_column_index(app->attack_table, col) : SIZE_MAX;
+    if (c == SIZE_MAX) return;
+    StrBuf status;
+    sb_init(&status);
+    if (c == AC_ROW || c == AC_NAME || c == AC_USED_BY)
+        sb_printf(&status, "%s is not edited here.", ATTACK_COLUMNS[c].column.heading);
+    else
+        sb_printf(&status, "%s is a choice: pick it in the hit form of the Move workspace.",
+                  ATTACK_COLUMNS[c].column.heading);
+    app_set_status(app, status.s);
+    sb_free(&status);
+}
+
+/* ---- Go to Move ---- */
+
+bool app_attack_row_goto_move(App *app, int64_t atck_no)
+{
+    size_t n = app->char_data ? app->char_data->hit_data.n : 0;
+    RowUse use = {0};
+    if (atck_no >= 0 && (uint64_t)atck_no < n) {
+        RowUse *uses = row_uses(app, n);
+        use = uses[atck_no];
+        free(uses);
+    }
+    StrBuf status;
+    sb_init(&status);
+    bool went = false;
+    if (!use.entry) {
+        sb_printf(&status, "Attack row 0x%02llX: no move of the tree uses it.", (long long)atck_no);
+    } else {
+        key_show_move_workspace(app);
+        went = move_tree_view_goto_branch(app->move_tree, use.entry, use.item, app->strip_branch);
+        if (went) sb_printf(&status, "Went to %s / %s.", nz(use.entry->name), nz(use.item->name));
+        else sb_printf(&status, "'%s' is not in the tree.", nz(use.entry->name));
+    }
+    app_set_status(app, status.s);
+    sb_free(&status);
+    return went;
+}
+
+void app_attack_goto_move(App *app)
+{
+    if (!app->attack_table) return;
+    Tkc *tk = app->tk;
+    TKC(tk, app->workspaces, "select");
+    if (strcmp(tkc_result(tk), app->ws_gauge)) {
+        app_set_status(app, "Go to Move: select an attack row in the Tables workspace first.");
+        return;
+    }
+    const char *key = movelist_table_selected_key(app->attack_table);
+    if (!key) {
+        app_set_status(app, "Go to Move: select an attack row first.");
+        return;
+    }
+    app_attack_row_goto_move(app, strtoll(key, NULL, 10));
+}
+
+static void on_goto_move(void *ctx)
+{
+    app_attack_goto_move(ctx);
+}
+
 static void on_gauge_destroy(void *ctx)
 {
     App *app = ctx;
@@ -25,7 +420,24 @@ static void on_gauge_destroy(void *ctx)
     app->btn_apply_normals = NULL;
 }
 
-/* _build_gauge_workspace (1931-1948) */
+static void on_attack_destroy(void *ctx)
+{
+    App *app = ctx;
+    app->attack_box = NULL;
+    app->btn_goto_move = NULL;
+    app->attack_table = NULL;
+}
+
+/* A changed row's tag: the theme's "info" colour (readable in light and dark). */
+static void color_changed_rows(void *ctx, Theme *th)
+{
+    App *app = ctx;
+    if (app->attack_table)
+        TKC(app->tk, movelist_table_view(app->attack_table), "tag", "configure", "changed", "-foreground",
+            theme_c(th, "info"));
+}
+
+/* _build_gauge_workspace (1931-1948), and the attack rows */
 void app_build_gauge_workspace(App *app, const char *page)
 {
     Tkc *tk = app->tk;
@@ -56,6 +468,30 @@ void app_build_gauge_workspace(App *app, const char *page)
                                  tkc_command(tk, rm2, on_apply_normals, app));
     TKC(tk, "pack", app->btn_apply_normals, "-side", "left", "-padx", "6");
     tkc_on_destroy(tk, app->gauge_frame, on_gauge_destroy, app);
+
+    app->attack_box = TKW(tk, "ttk::labelframe", page, "attacks", "-text", "Attack rows", "-padding", "8");
+    TKC(tk, "pack", app->attack_box, "-fill", "both", "-expand", "1", "-pady", "8 0");
+    tkc_on_destroy(tk, app->attack_box, on_attack_destroy, app);
+    const char *bar = tkc_widget(tk, "ttk::frame", app->attack_box, "bar", (const char *)NULL);
+    TKC(tk, "pack", bar, "-fill", "x", "-pady", "0 4");
+    app->btn_goto_move = TKW(tk, "ttk::button", bar, "button", "-text", "Go to Move", "-command",
+                             tkc_command(tk, bar, on_goto_move, app));
+    TKC(tk, "pack", app->btn_goto_move, "-side", "left");
+    tip(app, app->btn_goto_move, "btn_goto_move");
+    const char *hint = TKW(tk, "ttk::label", bar, "label", "-style", "Muted.TLabel", "-text",
+                           "A heading sorts by its column. Double-click, Enter or F2 edits a number; Ctrl+Enter goes "
+                           "to the move.");
+    TKC(tk, "pack", hint, "-side", "left", "-padx", "8");
+    tip(app, hint, "attack_table");
+    MlColumn columns[AC_COUNT];
+    for (int c = 0; c < AC_COUNT; c++) columns[c] = ATTACK_COLUMNS[c].column;
+    const MlOptions opt = {.columns = columns, .ncolumns = AC_COUNT, .height = "20", .sortable = true, .hscroll = true};
+    app->attack_table = movelist_table_new_with(tk, app->attack_box, &opt, NULL, on_cell_edit, on_cell_blocked, app);
+    TKC(tk, "pack", movelist_table_path(app->attack_table), "-fill", "both", "-expand", "1");
+    tip(app, movelist_table_view(app->attack_table), "attack_table");
+    color_changed_rows(app, app->theme);
+    theme_listen(app->theme, color_changed_rows, app);
+    app_refresh_attack_table(app);
 }
 
 void app_gauge_free(App *app)

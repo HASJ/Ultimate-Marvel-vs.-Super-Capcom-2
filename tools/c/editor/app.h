@@ -218,7 +218,7 @@ typedef struct App { /* MoveEditorApp */
 
 /* ---- app_shell.c, stages 1 and 2 ---- */
 
-/* "Move", "Character", "Assists & Timers", "Movelist", "Gauge tables" */
+/* "Move", "Character", "Assists & Timers", "Movelist", "Tables" */
 extern const char *const APP_WORKSPACE_TITLES[5];
 /* The function the theme reads Windows' app setting with (theme_new's third argument); NULL, the default, is
  * theme_windows_uses_dark. Set it before app_new: the tests give a fake. */
@@ -356,6 +356,7 @@ void app_capture_baseline(App *app);
 void app_recompute_dirty(App *app);
 bool app_source_baseline_matches(App *app);
 void app_snapshot_free(EditorSnapshot *snap); /* NULL allowed */
+const HitDataVec *app_saved_hit_data(const App *app); /* the saved baseline's hit data (the files'); NULL: none */
 bool app_restore_snapshot(App *app, const EditorSnapshot *snap);
 void app_push_undo(App *app);
 void app_update_undo_buttons(App *app);
@@ -726,9 +727,16 @@ void app_override_flag_edited(App *app, const char *flag);
 void app_override_traits_edited(App *app);
 void app_movelist_free(App *app);
 
-/* ---- app_gauge.c, stage 5: the Gauge tables workspace (app.py:1931-2019) ---- */
+/* ---- app_gauge.c, stage 5: the Tables workspace (app.py:1931-2019) and its attack rows ---- */
 
 void app_build_gauge_workspace(App *app, const char *page);
+/* Fills the attack rows table from the loaded character (nothing while one of its cells is being edited). */
+void app_refresh_attack_table(App *app);
+/* Go to Move (the button and Ctrl+Enter): the Move workspace with the tree's hit row of the attack row selected in the
+ * Tables workspace (its first move, as Ctrl+P goes to it). Nothing but a status line when another workspace is shown,
+ * no row is selected or no move uses the row. */
+void app_attack_goto_move(App *app);
+bool app_attack_row_goto_move(App *app, int64_t atck_no); /* false: no move uses it, or it is not in the tree */
 /* app_apply_normal_whiff_table is app_cancel.c's (stage 4); app_gauge.c calls it. */
 void app_gauge_free(App *app);
 

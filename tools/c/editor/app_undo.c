@@ -4,6 +4,10 @@
  * pyjson_copy, plus copies of edited_whiffs' file_path strings) and freed exactly once by app_snapshot_free (on
  * eviction past 60 steps, redo clear, pop after restore, character switch, or app_vars_free).
  *
+ * app_saved_hit_data reads the saved baseline's hit data (the Tables workspace marks the attack rows that differ from
+ * it). A new baseline, a restored snapshot and Discard Action fill the attack rows table again
+ * (app_refresh_attack_table).
+ *
  * Where it differs from app.py, and why:
  * - EditorSnapshot is opaque outside this file; its sequences map stores heap-allocated SeqItemVecs deep-copied with
  *   c_data_seq_items_copy, and edited_whiffs copies its file_path strings while keeping non-owning pointers into
@@ -421,6 +425,13 @@ void app_capture_baseline(App *app)
     }
     app_snapshot_free(app->saved_baseline);
     app->saved_baseline = next;
+    app_refresh_attack_table(app); /* a load, a reload or a Save: the rows and their marks against the new baseline */
+}
+
+/* The hit data of the saved baseline (what the files hold), or NULL before a load. */
+const HitDataVec *app_saved_hit_data(const App *app)
+{
+    return app->saved_baseline ? &app->saved_baseline->hit_data : NULL;
 }
 
 void app_snapshot_free(EditorSnapshot *snap)
@@ -770,6 +781,7 @@ bool app_restore_snapshot(App *app, const EditorSnapshot *snap)
     app_refresh_move_timeline(app);
     app_redraw_canvas(app);
     app_update_undo_buttons(app);
+    app_refresh_attack_table(app);
     return true;
 }
 
@@ -947,6 +959,7 @@ void app_discard_selected_action(App *app)
     app_refresh_timeline(app);
     app_refresh_move_timeline(app);
     app_redraw_canvas(app);
+    app_refresh_attack_table(app);
 
     StrBuf msg;
     sb_init(&msg);

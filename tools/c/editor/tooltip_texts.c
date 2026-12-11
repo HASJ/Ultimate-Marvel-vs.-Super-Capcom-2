@@ -693,6 +693,20 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
         "tus.",
     },
     {
+        "attack_table",
+        "Every attack row (hit data) of this character: its number, the name the Attack choice shows, the hit form's "
+        "fields and the first move that uses it. Click a heading to sort by that column (again: the other way). Doubl"
+        "e-click a number (or press Enter or F2 on the row) to edit it in place: the hit form's range check, an undo s"
+        "tep, and Save writes it with the rest of the hit data. The choices (Guard, Strength, Element, Reaction Type, "
+        "Bounce Property) are picked in the hit form. A row that differs from the saved file is coloured, and each "
+        "changed cell starts with a bullet.",
+    },
+    {
+        "btn_goto_move",
+        "Shows the selected attack row's first move in the Move workspace, with its hit row selected in the tree (as "
+        "Ctrl+P goes to a hit row). Ctrl+Enter does the same.",
+    },
+    {
         "override_panel",
         "The hand-written part of this character's movelist page, stored in tools/move_editor/move_overrides/char_X"
         "X.json. A field left empty falls back to the automatic value. The Move list shows edits at once; Save writ"
@@ -1290,7 +1304,8 @@ const char *const TOOLTIP_FIELD_KEYS[] = {
     "rbeat_on", "rbeat_pct", "chains_on", "from_src",
     "hd_mark", "hd_se",
     "hd_score", "hd_range", "hd_cpu_ans", "hd_rbox1", "hd_rbox2", "hd_unk13", "hd_unk15", "hd_unk1a0", "hd_unk1a1",
-    "assist_panel", "ml_table", "override_panel", "ov_traits", "ov_name", "ov_properties", "ov_input", "ov_distance",
+    "assist_panel", "ml_table", "attack_table", "btn_goto_move", "override_panel", "ov_traits", "ov_name",
+    "ov_properties", "ov_input", "ov_distance",
     "ov_setup", "ov_non_attack", "ov_attack", "ov_skip", "assist_offset", "timer_frames", "btn_new_attack",
     "btn_save", "btn_reload", "btn_rebuild", "btn_git", "btn_backups", "btn_center", "canvas", "layer_atk",
     "layer_atk2", "layer_body0", "layer_body1", "layer_body2", "layer_body3", "layer_catch_box", "layer_push_box",
@@ -1390,6 +1405,7 @@ const TooltipPair TOOLTIP_TEXT_TIPS[] = {
     {"H:", "whiff_H"},
     {"Ex:", "whiff_Ex"},
     {"Apply Normals", "btn_apply_normals"},
+    {"Go to Move", "btn_goto_move"},
     {"Update pl_gauge_add", "btn_apply_whiff"},
     {"Apply Preset", "btn_apply_preset"},
     {"Guard:", "hd_guard"},
