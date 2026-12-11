@@ -114,6 +114,7 @@ static void test_every_key_has_a_handler_a_binding_and_a_menu_entry(void)
         const char *tag = k->scope == KEYMAP_CANVAS  ? canvas_w
                           : k->scope == KEYMAP_TREE  ? tree_w
                           : k->scope == KEYMAP_STRIP ? app->timeline
+                          : k->scope == KEYMAP_TABLE ? movelist_table_view(app->attack_table)
                                                      : "all";
         for (size_t s = 0; s < k->n_seqs; s++) {
             const char *script = R("bind", tag, k->seqs[s]);
@@ -189,6 +190,7 @@ static StrList binding_scripts(App *app)
         const char *tag = k->scope == KEYMAP_CANVAS  ? app->canvas
                           : k->scope == KEYMAP_TREE  ? tree_w
                           : k->scope == KEYMAP_STRIP ? app->timeline
+                          : k->scope == KEYMAP_TABLE ? movelist_table_view(app->attack_table)
                                                      : "all";
         for (size_t s = 0; s < k->n_seqs; s++) strlist_push(&out, R("bind", tag, k->seqs[s]));
     }

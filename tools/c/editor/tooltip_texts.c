@@ -759,7 +759,55 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
         "e-click a number (or press Enter or F2 on the row) to edit it in place: the hit form's range check, an undo s"
         "tep, and Save writes it with the rest of the hit data. The choices (Guard, Strength, Element, Reaction Type, "
         "Bounce Property) are picked in the hit form. A row that differs from the saved file is coloured, and each "
-        "changed cell starts with a bullet.",
+        "changed cell starts with a bullet. Ctrl+click and Shift+click select several rows, Ctrl+A every row; Scale "
+        "Column..., Copy Row Values (Ctrl+C) and Paste Row Values... (Ctrl+V) act on them, also from the right-click "
+        "menu.",
+    },
+    {
+        "btn_attack_scale",
+        "Changes one number column on every selected row as one undo step: scale it by a percent (-10 is 10% less; "
+        "rounded to the nearest whole number, halves away from zero; a row at 0 stays 0) or set it to one value. The "
+        "window previews each row's old and new value and refuses the whole batch while any row would leave the hit "
+        "form's range.",
+    },
+    {
+        "btn_attack_copy",
+        "Remembers the values of the selected attack row (its numbers, its choices and its bounce rule; not its name or "
+        "note) for Paste Row Values. A copy belongs to its character. Ctrl+C in the table does the same.",
+    },
+    {
+        "btn_attack_paste",
+        "Puts the copied row's values on every selected row as one undo step. The window has a check box per field (the "
+        "numbers ticked, the choices not) and lists per row what would change. Ctrl+V in the table does the same.",
+    },
+    {
+        "batch_column",
+        "The number column to change on the selected rows. The column of the cell last clicked is chosen when the "
+        "window opens.",
+    },
+    {
+        "batch_percent",
+        "Scale by a percent, from -100 to +1000, with an optional sign and decimals: -10 is 10% less, +12.5 is 12.5% "
+        "more. Each new value is rounded to the nearest whole number, halves away from zero; a row at 0 stays 0.",
+    },
+    {
+        "batch_set",
+        "Set every selected row to this whole number.",
+    },
+    {
+        "batch_preview",
+        "Every selected row with what Apply would do to it. A greyed row does not change; a row in the error colour "
+        "would leave the field's range, and then Apply changes nothing.",
+    },
+    {
+        "batch_fields",
+        "The fields to paste. The numbers are ticked and the choices (Guard, Strength, Element, Reaction Type, Bounce "
+        "Property) are not when the window opens; Bounce Property pastes the whole bounce rule.",
+    },
+    {
+        "batch_apply",
+        "Writes the preview's changes as one undo step (Ctrl+Z takes it back) and closes the window. Disabled while "
+        "nothing would change or any row would leave the field's range.",
     },
     {
         "btn_goto_move",
@@ -1472,7 +1520,9 @@ const char *const TOOLTIP_FIELD_KEYS[] = {
     "btn_from_remove",
     "hd_mark", "hd_se",
     "hd_score", "hd_range", "hd_cpu_ans", "hd_rbox1", "hd_rbox2", "hd_unk13", "hd_unk15", "hd_unk1a0", "hd_unk1a1",
-    "assist_panel", "ml_table", "attack_table", "btn_goto_move", "used_by", "override_panel", "ov_traits", "ov_name",
+    "assist_panel", "ml_table", "attack_table", "btn_goto_move", "used_by", "btn_attack_scale", "btn_attack_copy",
+    "btn_attack_paste", "batch_column", "batch_percent", "batch_set", "batch_preview", "batch_fields", "batch_apply",
+    "override_panel", "ov_traits", "ov_name",
     "ov_properties", "ov_input", "ov_distance",
     "ov_setup", "ov_non_attack", "ov_attack", "ov_skip", "assist_offset", "timer_frames", "btn_new_attack",
     "btn_save", "btn_reload", "btn_rebuild", "btn_git", "btn_backups", "btn_center", "canvas", "layer_atk",
@@ -1575,6 +1625,9 @@ const TooltipPair TOOLTIP_TEXT_TIPS[] = {
     {"Ex:", "whiff_Ex"},
     {"Apply Normals", "btn_apply_normals"},
     {"Go to Move", "btn_goto_move"},
+    {"Scale Column...", "btn_attack_scale"},
+    {"Copy Row Values", "btn_attack_copy"},
+    {"Paste Row Values...", "btn_attack_paste"},
     {"Update pl_gauge_add", "btn_apply_whiff"},
     {"Apply Preset", "btn_apply_preset"},
     {"Add From", "btn_from_add"},

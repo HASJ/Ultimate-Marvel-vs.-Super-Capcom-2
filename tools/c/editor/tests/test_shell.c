@@ -452,6 +452,10 @@ static const char MENUS[] = "cascade File\n"
                             "  command Find Move [Ctrl+F]\n"
                             "  command Go to... [Ctrl+P]\n"
                             "  command Go to Move of Attack Row [Ctrl+Enter]\n"
+                            "  command Select All Attack Rows [Ctrl+A]\n"
+                            "  command Scale Attack Column... []\n"
+                            "  command Copy Attack Row Values [Ctrl+C]\n"
+                            "  command Paste Attack Row Values... [Ctrl+V]\n"
                             "  separator\n"
                             "  command Discard Action []\n"
                             "cascade Build\n"
@@ -531,7 +535,9 @@ static const char *const ITEMS[][2] = {
     {"save", "Save (C + BIN + backup)"}, {"reload", "Reload character"}, {"backups", "Backups / Restore..."},
     {"git", "Git Commit..."}, {"quit", "Quit"}, {"undo", "Undo"}, {"redo", "Redo"}, {"redo_alt", "Redo (second key)"},
     {"dup_frame", "Duplicate Frame"}, {"del_frame", "Delete Frame"}, {"find", "Find Move"}, {"goto", "Go to..."},
-    {"attack_goto", "Go to Move of Attack Row"}, {"discard", "Discard Action"}, {"test_game", "Test in Game"},
+    {"attack_goto", "Go to Move of Attack Row"}, {"attack_select_all", "Select All Attack Rows"},
+    {"attack_scale", "Scale Attack Column..."}, {"attack_copy", "Copy Attack Row Values"},
+    {"attack_paste", "Paste Attack Row Values..."}, {"discard", "Discard Action"}, {"test_game", "Test in Game"},
     {"rebuild", "Rebuild EXE"},
     {"measure", "Measure & Update Movelist"}, {"measure_whole", "Measure Whole Character"},
     {"measure_chain", "Save, Rebuild & Measure"}, {"try_move", "Try This Move"}, {"ws_1", "Move"}, {"ws_2", "Character"}, {"ws_3", "Assists & Timers"},

@@ -14,6 +14,12 @@
  * Move does. The Go to Move button, Ctrl+Enter and the Edit menu run app_cmd_attack_goto (app_cannot.c), which says
  * why and offers the way (the Tables workspace, the first row) when no row of the table can be followed.
  *
+ * The table takes several selected rows (Ctrl+click, Shift+click, Ctrl+A); its selected row, for Go to Move, Used by
+ * and the cell editor, is the one clicked last. The batch commands of app_tables_batch.c (Scale Column..., Copy and
+ * Paste Row Values; their buttons and the right-click menu are built here through app_build_attack_batch_*) read the
+ * columns through app_attack_column and app_attack_value, and write through app_attack_rows_write: every value checked
+ * against the form's range first, all or nothing, one undo step, then the table, the form and the Changes list follow.
+ *
  * Where it differs from app.py, and why: the button's command is a C callback; app.py has no attack rows table. */
 #include "app.h"
 
@@ -484,6 +490,258 @@ static void on_cell_blocked(void *ctx, const MlRow *row, const char *col)
     sb_free(&status);
 }
 
+/* ---- the columns and the batch write (app_tables_batch.c) ---- */
+
+static bool is_choice(size_t c)
+{
+    return c == AC_GUARD || c == AC_STRENGTH || c == AC_ELEMENT || c == AC_DM_NO || c == AC_BOUNCE;
+}
+
+size_t app_attack_column_count(void)
+{
+    return AC_COUNT;
+}
+
+const AppAttackColumn *app_attack_column(size_t c)
+{
+    static AppAttackColumn columns[AC_COUNT];
+    if (c >= AC_COUNT) return NULL;
+    const AttackColumn *a = &ATTACK_COLUMNS[c];
+    columns[c] = (AppAttackColumn){a->column.id, a->column.heading,
+                                   a->var ? APP_ATTACK_NUMBER : is_choice(c) ? APP_ATTACK_CHOICE : APP_ATTACK_TEXT,
+                                   a->lo, a->hi};
+    return &columns[c];
+}
+
+size_t app_attack_column_index(const char *id)
+{
+    for (size_t c = 0; id && c < AC_COUNT; c++)
+        if (!strcmp(ATTACK_COLUMNS[c].column.id, id)) return c;
+    return SIZE_MAX;
+}
+
+static const BounceRule *bounce_rule_of(const App *app, int64_t row, size_t *index)
+{
+    for (size_t i = 0; i < app->bounce_rules.n; i++) {
+        const BounceRule *r = &app->bounce_rules.v[i];
+        if (r->pl_type == app->char_id && r->atck_no == row) {
+            if (index) *index = i;
+            return r;
+        }
+    }
+    if (index) *index = app->bounce_rules.n;
+    return NULL;
+}
+
+int64_t app_attack_value(const App *app, int64_t row, size_t c)
+{
+    if (!app->char_data || row < 0 || (uint64_t)row >= app->char_data->hit_data.n || c >= AC_COUNT) return 0;
+    const HitData *hd = &app->char_data->hit_data.v[row];
+    switch (c) {
+    case AC_GUARD: return hd->atck_kind & CONST_A_GUARD_MASK;
+    case AC_STRENGTH: return hd->damage_kind & CONST_K_LV_MASK;
+    case AC_ELEMENT: return hd->damage_kind & CONST_K_ELEM_MASK;
+    case AC_DM_NO: return hd->damage_type & CONST_DM_NO_MASK;
+    case AC_BOUNCE: {
+        const BounceRule *r = bounce_rule_of(app, row, NULL);
+        return r ? r->prop : 0;
+    }
+    default: return ATTACK_COLUMNS[c].var ? number_of(hd, (int)c) : 0;
+    }
+}
+
+char *app_attack_value_text(const App *app, int64_t row, size_t c)
+{
+    if (!app->char_data || row < 0 || (uint64_t)row >= app->char_data->hit_data.n || c >= AC_COUNT)
+        return util_xstrdup("");
+    return cell_text(app, &app->char_data->hit_data.v[row], (size_t)row, (int)c, "");
+}
+
+/* A number of column c into hd, as the form's field writes it (the bits outside the field kept). */
+static void set_number(HitData *hd, size_t c, int64_t v)
+{
+    switch (c) {
+    case AC_DAMAGE: hd->damage = v; break;
+    case AC_HIT_STOP: hd->hit_stop = v; break;
+    case AC_GUARD_TIME: hd->guard_time = v; break;
+    case AC_SANDBAG: hd->sandbag_time = v; break;
+    case AC_SLEEP: hd->sleep_time = v; break;
+    case AC_CATCH_NG: hd->catch_ng_time = field_bits_merge_bits(hd->catch_ng_time, v, 0x3F); break;
+    case AC_PIYO: hd->piyo = v; break;
+    case AC_HIT_CNT: hd->hit_cnt = v; break;
+    case AC_JUG: hd->jug = v; break;
+    case AC_ABYSS_JUG: hd->abyss_jug = v; break;
+    case AC_POWER: hd->power = field_bits_merge_bits(hd->power, v, 0x0F); break;
+    case AC_VECTOR: hd->vector = v; break;
+    case AC_SHC: hd->shc = field_bits_merge_bits(hd->shc, v, 0x3F); break;
+    case AC_MARK: hd->hit_mark = v; break;
+    case AC_SE: hd->hit_se = v; break;
+    case AC_SCORE: hd->score = v; break;
+    case AC_RANGE: hd->atck_range = v; break;
+    case AC_CPU_ANS: hd->cpu_answer_no = v; break;
+    case AC_RBOX1: hd->range_box = v; break;
+    case AC_RBOX2: hd->range_box2 = v; break;
+    case AC_UNK13: hd->unk_13 = v; break;
+    case AC_UNK15: hd->unk_15 = v; break;
+    case AC_UNK1A0: hd->unk_1a_0 = v; break;
+    case AC_UNK1A1: hd->unk_1a_1 = v; break;
+    case AC_GUARD: hd->atck_kind = field_bits_merge_bits(hd->atck_kind, v, CONST_A_GUARD_MASK); break;
+    case AC_STRENGTH: hd->damage_kind = field_bits_merge_bits(hd->damage_kind, v, CONST_K_LV_MASK); break;
+    case AC_ELEMENT: hd->damage_kind = field_bits_merge_bits(hd->damage_kind, v, CONST_K_ELEM_MASK); break;
+    case AC_DM_NO: hd->damage_type = field_bits_merge_bits(hd->damage_type, v, CONST_DM_NO_MASK); break;
+    default: break;
+    }
+}
+
+/* A choice's values, as the form's own check takes them (app_on_hit_data_changed, app_on_bounce_changed). */
+static bool choice_fits(size_t c, int64_t v)
+{
+    switch (c) {
+    case AC_GUARD: return v >= 0 && v <= CONST_A_GUARD_MASK;
+    case AC_STRENGTH: return v >= 0 && !(v & ~CONST_K_LV_MASK);
+    case AC_ELEMENT: return v >= 0 && v <= CONST_K_ELEM_MASK;
+    case AC_DM_NO: return v >= 0 && v <= CONST_DM_NO_MASK;
+    case AC_BOUNCE: return v >= 0 && v < CONSTANTS_N_BOUNCE_PROPS;
+    default: return false;
+    }
+}
+
+/* The bounce rule a write gives the row differs from the row's own. */
+static bool bounce_differs(const BounceRule *have, const BounceRule *want)
+{
+    bool none_have = !have || !have->prop, none_want = !want || !want->prop;
+    if (none_have || none_want) return none_have != none_want;
+    return have->prop != want->prop || !have->need_air != !want->need_air ||
+           !have->no_fly_screen != !want->no_fly_screen || have->height != want->height;
+}
+
+char *app_inspector_rule_comment(int64_t char_id, const char *label); /* app_hit_data.c */
+
+static void write_bounce(App *app, int64_t row, const BounceRule *want)
+{
+    BounceVec *rules = &app->bounce_rules;
+    size_t index;
+    bounce_rule_of(app, row, &index);
+    if (!want || !want->prop) {
+        if (index < rules->n) {
+            free(rules->v[index].comment);
+            memmove(&rules->v[index], &rules->v[index + 1], (rules->n - index - 1) * sizeof *rules->v);
+            rules->n--;
+        }
+        return;
+    }
+    const HitData *hd = &app->char_data->hit_data.v[row];
+    char fallback[32];
+    snprintf(fallback, sizeof fallback, "0x%02" PRIx64, (uint64_t)row);
+    BounceRule rule = {app->char_id, row, want->need_air, want->prop, want->no_fly_screen, want->height,
+                       app_inspector_rule_comment(app->char_id, hd->comment && *hd->comment ? hd->comment : fallback)};
+    if (index < rules->n) {
+        free(rules->v[index].comment);
+        rules->v[index] = rule;
+    } else {
+        VEC_PUSH(rules, rule);
+    }
+}
+
+/* "0x03" */
+static void row_name(StrBuf *sb, int64_t row)
+{
+    sb_printf(sb, "0x%02llX", (long long)row);
+}
+
+int app_attack_rows_write(App *app, const AppAttackWrite *w, size_t n, const char *step, StrBuf *why)
+{
+    StrBuf reason;
+    sb_init(&reason);
+    size_t rows = app->char_data ? app->char_data->hit_data.n : 0;
+    /* the checks, all before any write; the out-of-range numbers of the first column that has any, by row */
+    size_t bad_column = SIZE_MAX, bad = 0;
+    for (size_t i = 0; i < n && !reason.len; i++) {
+        size_t c = w[i].column;
+        if (w[i].row < 0 || (uint64_t)w[i].row >= rows) {
+            sb_puts(&reason, "Attack row ");
+            row_name(&reason, w[i].row);
+            sb_puts(&reason, " does not exist; nothing was changed.");
+        } else if (c >= AC_COUNT || (!ATTACK_COLUMNS[c].var && !is_choice(c))) {
+            sb_printf(&reason, "%s is not a number or a choice of the hit form; nothing was changed.",
+                      c < AC_COUNT ? ATTACK_COLUMNS[c].column.heading : "That column");
+        } else if (is_choice(c) && !choice_fits(c, w[i].value)) {
+            sb_printf(&reason, "%s: %" PRId64 " is not one of its choices; nothing was changed.",
+                      ATTACK_COLUMNS[c].column.heading, w[i].value);
+        } else if (ATTACK_COLUMNS[c].var && (w[i].value < ATTACK_COLUMNS[c].lo || w[i].value > ATTACK_COLUMNS[c].hi) &&
+                   (bad_column == SIZE_MAX || bad_column == c)) {
+            bad_column = c;
+            bad++;
+        }
+    }
+    if (!reason.len && bad) {
+        const AttackColumn *col = &ATTACK_COLUMNS[bad_column];
+        sb_printf(&reason, "%s: ", col->column.heading);
+        size_t listed = 0;
+        for (size_t i = 0; i < n; i++) {
+            if (w[i].column != bad_column || (w[i].value >= col->lo && w[i].value <= col->hi)) continue;
+            if (listed == 6) {
+                sb_printf(&reason, " and %zu more", bad - listed);
+                break;
+            }
+            sb_printf(&reason, "%s%" PRId64 " on row ", !listed ? "" : listed + 1 == bad ? " and " : ", ", w[i].value);
+            row_name(&reason, w[i].row);
+            listed++;
+        }
+        sb_printf(&reason, " %s outside %d to %d; nothing was changed.", bad == 1 ? "is" : "are", col->lo, col->hi);
+    }
+    if (reason.len) {
+        app_set_status(app, reason.s);
+        if (why) sb_puts(why, reason.s);
+        sb_free(&reason);
+        return -1;
+    }
+    sb_free(&reason);
+
+    /* what would change, per row */
+    bool *changes = util_xcalloc(rows ? rows : 1, sizeof *changes);
+    size_t changed = 0;
+    bool bounce = false, data = false;
+    for (size_t i = 0; i < n; i++) {
+        const HitData *hd = &app->char_data->hit_data.v[w[i].row];
+        bool differs;
+        if (w[i].column == AC_BOUNCE) {
+            differs = bounce_differs(bounce_rule_of(app, w[i].row, NULL), w[i].bounce);
+            bounce |= differs;
+        } else {
+            HitData copy = *hd;
+            set_number(&copy, w[i].column, w[i].value);
+            differs = memcmp(copy.v, hd->v, sizeof copy.v) != 0;
+            data |= differs;
+        }
+        if (differs && !changes[w[i].row]) {
+            changes[w[i].row] = true;
+            changed++;
+        }
+    }
+    if (changed) {
+        app_push_undo(app, step);
+        for (size_t i = 0; i < n; i++) {
+            if (w[i].column == AC_BOUNCE) write_bounce(app, w[i].row, w[i].bounce);
+            else set_number(&app->char_data->hit_data.v[w[i].row], w[i].column, w[i].value);
+        }
+        if (data) app->dirty_data = true;
+        if (bounce) {
+            app->bounce_dirty = true;
+            app->dirty_src_c = true;
+        }
+        int64_t form = app->current_atck_no;
+        if (form >= 0 && (uint64_t)form < rows && changes[form])
+            restore_form_row(app, form, app->no_active_hit_data); /* the form shows the row's new values */
+        app_update_physics_readouts(app);
+        app_redraw_canvas(app);
+        app_refresh_attack_table(app);
+        app_changes_invalidate(app);
+    }
+    free(changes);
+    return (int)changed;
+}
+
 /* ---- Go to Move ---- */
 
 /* The Move workspace with the user's hit row selected in the tree; the status line says where it went. */
@@ -729,18 +987,21 @@ void app_build_gauge_workspace(App *app, const char *page)
     TKC(tk, "pack", app->btn_goto_move, "-side", "left");
     tip(app, app->btn_goto_move, "btn_goto_move");
     TKC(tk, "pack", app_used_by_button(app, bar, false), "-side", "left", "-padx", "6 0");
+    app_build_attack_batch_buttons(app, bar); /* Scale Column..., Copy and Paste Row Values (app_tables_batch.c) */
     const char *hint = TKW(tk, "ttk::label", bar, "label", "-style", "Muted.TLabel", "-text",
                            "A heading sorts by its column. Double-click, Enter or F2 edits a number; Ctrl+Enter goes "
-                           "to the move.");
+                           "to the move. Ctrl+click, Shift+click or Ctrl+A selects several rows.");
     TKC(tk, "pack", hint, "-side", "left", "-padx", "8");
     tip(app, hint, "attack_table");
     MlColumn columns[AC_COUNT];
     for (int c = 0; c < AC_COUNT; c++) columns[c] = ATTACK_COLUMNS[c].column;
-    const MlOptions opt = {.columns = columns, .ncolumns = AC_COUNT, .height = "20", .sortable = true, .hscroll = true};
+    const MlOptions opt = {.columns = columns, .ncolumns = AC_COUNT, .height = "20", .sortable = true, .hscroll = true,
+                           .multiselect = true};
     app->attack_table =
         movelist_table_new_with(tk, app->attack_box, &opt, on_attack_pick, on_cell_edit, on_cell_blocked, app);
     TKC(tk, "pack", movelist_table_path(app->attack_table), "-fill", "both", "-expand", "1");
     tip(app, movelist_table_view(app->attack_table), "attack_table");
+    app_build_attack_batch_menu(app);
     color_changed_rows(app, app->theme);
     theme_listen(app->theme, color_changed_rows, app);
     app_refresh_attack_table(app);

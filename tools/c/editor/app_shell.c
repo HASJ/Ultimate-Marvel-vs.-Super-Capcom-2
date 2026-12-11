@@ -19,6 +19,8 @@
  *   - the fifth workspace is titled "Tables" (app.py: "Gauge tables"); the remembered state still stores it as "Gauge
  *     tables", so a state file of either editor opens on it;
  *   - Edit > Go to Move of Attack Row (Ctrl+Enter) runs app_cmd_attack_goto (app_cannot.c); app.py has no such entry;
+ *     nor the entries under it, Select All Attack Rows, Scale Attack Column..., Copy Attack Row Values and Paste Attack
+ *     Row Values... (app_cmd_attack_*, app_tables_batch.c);
  *   - a command that cannot act says why and offers the way (app_cannot.c): the status bar has a way button at its right
  *     end, packed only while it is offered; the menu entries that need the Move workspace or a selection run
  *     app_cannot.c's app_cmd_* commands, and every menu entry (on_menu_cmd) takes the button away before it runs;
@@ -457,6 +459,26 @@ static void on_attack_goto(void *ctx)
     app_cmd_attack_goto(ctx);
 }
 
+static void on_attack_scale(void *ctx)
+{
+    app_cmd_attack_scale(ctx);
+}
+
+static void on_attack_copy(void *ctx)
+{
+    app_cmd_attack_copy(ctx);
+}
+
+static void on_attack_paste(void *ctx)
+{
+    app_cmd_attack_paste(ctx);
+}
+
+static void on_attack_select_all(void *ctx)
+{
+    app_cmd_attack_select_all(ctx);
+}
+
 static void on_pane_next(void *ctx)
 {
     app_cycle_pane(ctx, 1);
@@ -663,6 +685,11 @@ static void build_menus(App *app)
     mcmd(app, m_edit, "find", "Find Move", on_find, app, "find", NULL);
     mcmd(app, m_edit, "goto", "Go to...", on_goto, app, "goto", NULL);
     mcmd(app, m_edit, "attack_goto", "Go to Move of Attack Row", on_attack_goto, app, "attack_goto", NULL);
+    mcmd(app, m_edit, "attack_select_all", "Select All Attack Rows", on_attack_select_all, app, "attack_select_all",
+         NULL);
+    mcmd(app, m_edit, "attack_scale", "Scale Attack Column...", on_attack_scale, app, "", NULL);
+    mcmd(app, m_edit, "attack_copy", "Copy Attack Row Values", on_attack_copy, app, "attack_copy", NULL);
+    mcmd(app, m_edit, "attack_paste", "Paste Attack Row Values...", on_attack_paste, app, "attack_paste", NULL);
     TKC(tk, m_edit, "add", "separator");
     mcmd(app, m_edit, "discard", "Discard Action", on_discard, app, "", NULL);
     TKC(tk, mb, "add", "cascade", "-label", "Edit", "-menu", m_edit, "-underline", "0");
@@ -1156,6 +1183,7 @@ void app_free(App *app)
     AppPriv *p = priv(app);
     tkc_after_cancel(app->tk, &p->sb_idle);
     /* the sections' free hooks, the last stage first, then the state of app_vars */
+    app_tables_batch_free(app);
     app_sprites_free(app);
     app_dialogs_free(app);
     app_cannot_free(app);

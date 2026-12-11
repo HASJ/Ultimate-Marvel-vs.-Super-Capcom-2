@@ -269,7 +269,7 @@ static void test_f1_opens_a_window_listing_every_key_by_group(void)
 
     TKC(tk, app->help_text, "get", "1.0", "end");
     char *text = util_xstrdup(tkc_result(tk));
-    KeymapSheetGroup groups[6];
+    KeymapSheetGroup groups[KEYMAP_N_SCOPES];
     size_t ng = keymap_sheet(KEYMAP_KEYS, KEYMAP_N_KEYS, groups);
     for (size_t gi = 0; gi < ng; gi++) {
         CHECK(strstr(text, groups[gi].heading) != NULL);

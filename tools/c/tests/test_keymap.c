@@ -51,11 +51,11 @@ static size_t rows_showing(const KeymapSheetGroup *groups, size_t n_groups, cons
 /* HelpSheetTests.test_the_sheet_is_generated_from_the_key_table */
 static void test_the_sheet_is_generated_from_the_key_table(void)
 {
-    KeymapSheetGroup groups[6];
+    KeymapSheetGroup groups[KEYMAP_N_SCOPES];
     size_t n_groups = keymap_sheet(KEYMAP_KEYS, KEYMAP_N_KEYS, groups);
 
     size_t want = 0;
-    for (int s = KEYMAP_GLOBAL; s <= KEYMAP_STRIP; s++) {
+    for (int s = KEYMAP_GLOBAL; s < KEYMAP_N_SCOPES; s++) {
         bool used = false;
         for (size_t k = 0; k < KEYMAP_N_KEYS; k++) used = used || KEYMAP_KEYS[k].scope == (KeymapScope)s;
         if (!used) continue;
@@ -96,7 +96,7 @@ static void test_the_sheet_is_generated_from_the_key_table(void)
 /* the checks the plan adds to the Python's */
 static void test_the_table_and_its_lookups(void)
 {
-    CHECK_INT_EQ(KEYMAP_N_KEYS, 49);
+    CHECK_INT_EQ(KEYMAP_N_KEYS, 52);
     CHECK_STR_EQ(KEYMAP_KEYS[0].id, "undo");
     CHECK_STR_EQ(KEYMAP_KEYS[9].id, "try_move");
     CHECK_STR_EQ(keymap_accel("try_move"), "Ctrl+T");

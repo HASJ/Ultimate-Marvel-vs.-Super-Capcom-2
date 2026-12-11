@@ -3,7 +3,9 @@
  * Movelist workspace uses ML_COLUMNS with its rows under section rows and the page input in the tree column; the
  * Tables workspace's attack rows use their own columns, no tree column and no sections, and turn on sorting (a click
  * on a heading sorts the rows by that column, numbers as numbers and text as text; a second click reverses; the
- * heading shows the direction with a triangle). A cell can be marked (shown with a leading bullet, while the edit box
+ * heading shows the direction with a triangle) and several selected rows (multiselect: Ctrl+click adds or takes away a
+ * row, Shift+click a run of rows, Tk's own bindings of an "extended" treeview; movelist_table_select_all; the row of the
+ * last click is the selected row, and a cell edit keeps the selection). A cell can be marked (shown with a leading bullet, while the edit box
  * opens with the plain value) and a row can carry a treeview tag. */
 #ifndef MVC2EDITOR_MOVELIST_TABLE_H
 #define MVC2EDITOR_MOVELIST_TABLE_H
@@ -31,6 +33,7 @@ typedef struct {
     const char *height;                       /* the rows shown; NULL: "14" */
     bool sortable;                            /* a heading click sorts */
     bool hscroll;                             /* a horizontal scrollbar under the rows */
+    bool multiselect;                         /* several rows can be selected (Ctrl+click, Shift+click) */
 } MlOptions;
 typedef struct MovelistTable MovelistTable;
 typedef void (*MlPickFn)(void *ctx, const MlRow *row);
@@ -51,8 +54,25 @@ void movelist_table_set_rows(MovelistTable *t, const MlRow *rows, size_t n);
 /* Borrowed rows, keys and iids last until set_rows or destruction. */
 const MlRow *movelist_table_row(const MovelistTable *t, const char *iid);     /* rows[iid]; NULL */
 const char *movelist_table_row_iid(const MovelistTable *t, const char *key);  /* NULL */
-const char *movelist_table_selected_key(MovelistTable *t);                    /* NULL */
-void movelist_table_select_key(MovelistTable *t, const char *key, bool scroll); /* key NULL: no selection */
+/* The selected row: the only one, or of several the one with the focus (the last clicked), else the first; NULL. */
+const char *movelist_table_selected_key(MovelistTable *t);
+/* The row alone becomes the selection (key NULL: no selection). */
+void movelist_table_select_key(MovelistTable *t, const char *key, bool scroll);
+/* A multiselect table: the keys of every selected row, in row order (not the sorted order), appended to out (the caller
+ * frees it); their count. */
+size_t movelist_table_selected_keys(MovelistTable *t, StrList *out);
+size_t movelist_table_selected_count(MovelistTable *t);
+/* The rows of keys (unknown keys skipped; one row on a table without multiselect) and the row of focus become the
+ * selection, focus the selected row (NULL: the first of keys). No pick is notified. */
+void movelist_table_select_keys(MovelistTable *t, const StrList *keys, const char *focus, bool scroll);
+/* Every row selected (Ctrl+A on the attack rows, bound by the editor); the selected row keeps the focus. */
+void movelist_table_select_all(MovelistTable *t);
+/* The column of the last click or cell edit (the first column before any); its id. */
+const char *movelist_table_current_column(const MovelistTable *t);
+/* A right click at the view's (x, y): the row there gets the focus, keeping a selection of several it belongs to, else
+ * it becomes the selection alone; the column under x becomes the current column; the pick is notified. The row's key,
+ * or NULL where there is no row. */
+const char *movelist_table_point(MovelistTable *t, int x, int y);
 void movelist_table_pick(MovelistTable *t, const char *key);
 bool movelist_table_begin_edit(MovelistTable *t, const char *iid, const char *col);
 bool movelist_table_editing(const MovelistTable *t, const char **iid, const char **col); /* the property editing */

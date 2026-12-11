@@ -49,6 +49,7 @@ struct MovelistTable {
     MlColumn columns[ML_MAX_COLUMNS];
     size_t ncolumns;
     bool sortable;
+    bool multi; /* extended selection */
     Heading headings[ML_MAX_COLUMNS];
     const MlColumn *sort_column; /* NULL: row order */
     bool sort_descending;
@@ -154,21 +155,79 @@ static size_t row_index(const MovelistTable *t, const char *iid)
     return i < t->nrows && !strcmp(t->rows[i].iid, iid) ? i : SIZE_MAX;
 }
 
-static size_t selection(MovelistTable *t)
+/* The selected items of the treeview (section rows included), as Tk lists them. */
+static StrList selected_iids(MovelistTable *t)
 {
     TKC(t->tk, t->view, "selection");
-    return row_index(t, tkc_result(t->tk));
+    return tkc_result_list(t->tk);
 }
 
+static bool has_iid(const StrList *list, const char *iid)
+{
+    for (size_t i = 0; iid && i < list->n; ++i)
+        if (!strcmp(list->v[i], iid))
+            return true;
+    return false;
+}
+
+/* The selected row: the only one, or of several the row with the focus (the last one clicked), else the first. */
+static size_t selection(MovelistTable *t)
+{
+    StrList sel = selected_iids(t);
+    size_t index = SIZE_MAX;
+    if (sel.n == 1) {
+        index = row_index(t, sel.v[0]);
+    } else if (sel.n > 1) {
+        TKC(t->tk, t->view, "focus");
+        if (has_iid(&sel, tkc_result(t->tk)))
+            index = row_index(t, tkc_result(t->tk));
+        for (size_t i = 0; i < sel.n && index == SIZE_MAX; ++i)
+            index = row_index(t, sel.v[i]);
+    }
+    strlist_free(&sel);
+    return index;
+}
+
+static size_t selected_count(MovelistTable *t)
+{
+    StrList sel = selected_iids(t);
+    size_t n = 0;
+    for (size_t i = 0; i < sel.n; ++i)
+        n += row_index(t, sel.v[i]) != SIZE_MAX;
+    strlist_free(&sel);
+    return n;
+}
+
+/* The row alone becomes the selection, with the focus (SIZE_MAX: none). */
 static void set_selection(MovelistTable *t, size_t index, bool scroll, bool notify)
 {
     if (!notify)
         t->seen_selection = index;
     const char *iid = index < t->nrows ? t->rows[index].iid : "";
-    if (selection(t) != index || index == SIZE_MAX)
+    if (selection(t) != index || index == SIZE_MAX || selected_count(t) > 1)
         TKC(t->tk, t->view, "selection", "set", iid);
+    if (*iid)
+        TKC(t->tk, t->view, "focus", iid);
     if (*iid && scroll)
         TKC(t->tk, t->view, "see", iid);
+}
+
+/* The row gets the focus (and so becomes the selected row) while the selection is kept: a row of a selection of
+ * several. Another row becomes the selection alone. */
+static void focus_row(MovelistTable *t, size_t index, bool scroll, bool notify)
+{
+    StrList sel = selected_iids(t);
+    bool kept = index < t->nrows && sel.n > 1 && has_iid(&sel, t->rows[index].iid);
+    strlist_free(&sel);
+    if (!kept) {
+        set_selection(t, index, scroll, notify);
+        return;
+    }
+    if (!notify)
+        t->seen_selection = index;
+    TKC(t->tk, t->view, "focus", t->rows[index].iid);
+    if (scroll)
+        TKC(t->tk, t->view, "see", t->rows[index].iid);
 }
 
 static void notify_pick(MovelistTable *t, size_t i)
@@ -450,6 +509,7 @@ MovelistTable *movelist_table_new_with(Tkc *tk, const char *parent, const MlOpti
         util_die("movelist_table: %zu columns (1 to %d)", t->ncolumns, (int)ML_MAX_COLUMNS);
     memcpy(t->columns, columns, t->ncolumns * sizeof *columns);
     t->sortable = opt->sortable;
+    t->multi = opt->multiselect;
     t->column = &t->columns[0];
     t->seen_selection = SIZE_MAX;
     t->path = tkc_widget(tk, "ttk::frame", parent, "movelist", NULL);
@@ -459,7 +519,7 @@ MovelistTable *movelist_table_new_with(Tkc *tk, const char *parent, const MlOpti
         ids[i] = t->columns[i].id;
     char *list = tkc_list(ids, t->ncolumns);
     t->view = TKW(tk, "ttk::treeview", t->path, "view", "-columns", list,
-                  "-show", opt->tree_heading ? "tree headings" : "headings", "-selectmode", "browse",
+                  "-show", opt->tree_heading ? "tree headings" : "headings", "-selectmode", t->multi ? "extended" : "browse",
                   "-height", opt->height ? opt->height : "14");
     free(list);
     if (opt->tree_heading) {
@@ -530,10 +590,13 @@ void movelist_table_set_rows(MovelistTable *t, const MlRow *rows, size_t n)
 
     Tkc *tk = t->tk;
     char *selected = NULL;
+    StrList others = {0}; /* the keys of the other selected rows */
     if (!update) {
         const char *key = movelist_table_selected_key(t);
         if (key)
             selected = util_xstrdup(key);
+        if (t->multi)
+            movelist_table_selected_keys(t, &others);
         TKC(tk, t->view, "children", "");
         char *children = util_xstrdup(tkc_result(tk));
         if (*children)
@@ -579,7 +642,8 @@ void movelist_table_set_rows(MovelistTable *t, const MlRow *rows, size_t n)
     if (t->sort_column && (!update || changed))
         apply_order(t);
     if (!update)
-        movelist_table_select_key(t, selected, false);
+        movelist_table_select_keys(t, &others, selected, false);
+    strlist_free(&others);
     free(selected);
 }
 
@@ -607,6 +671,84 @@ const char *movelist_table_selected_key(MovelistTable *t)
 void movelist_table_select_key(MovelistTable *t, const char *key, bool scroll)
 {
     set_selection(t, row_index(t, movelist_table_row_iid(t, key)), scroll, false);
+}
+
+size_t movelist_table_selected_keys(MovelistTable *t, StrList *out)
+{
+    StrList sel = selected_iids(t);
+    size_t n = 0;
+    for (size_t i = 0; i < t->nrows; ++i)
+        if (has_iid(&sel, t->rows[i].iid)) {
+            strlist_push(out, t->rows[i].row.key);
+            ++n;
+        }
+    strlist_free(&sel);
+    return n;
+}
+
+size_t movelist_table_selected_count(MovelistTable *t)
+{
+    return selected_count(t);
+}
+
+void movelist_table_select_keys(MovelistTable *t, const StrList *keys, const char *focus, bool scroll)
+{
+    size_t primary = row_index(t, movelist_table_row_iid(t, focus));
+    StrList iids = {0};
+    for (size_t i = 0; t->multi && keys && i < keys->n; ++i) {
+        const char *iid = movelist_table_row_iid(t, keys->v[i]);
+        if (iid && !has_iid(&iids, iid))
+            strlist_push(&iids, iid);
+    }
+    if (primary == SIZE_MAX && iids.n)
+        primary = row_index(t, iids.v[0]);
+    if (primary != SIZE_MAX && !has_iid(&iids, t->rows[primary].iid))
+        strlist_push(&iids, t->rows[primary].iid);
+    if (iids.n < 2) {
+        set_selection(t, primary, scroll, false);
+    } else {
+        char *list = tkc_list((const char *const *)iids.v, iids.n);
+        TKC(t->tk, t->view, "selection", "set", list);
+        free(list);
+        focus_row(t, primary, scroll, false);
+    }
+    strlist_free(&iids);
+}
+
+void movelist_table_select_all(MovelistTable *t)
+{
+    if (!t->nrows)
+        return;
+    StrList keys = {0};
+    for (size_t i = 0; i < t->nrows; ++i)
+        strlist_push(&keys, t->rows[i].row.key);
+    size_t primary = selection(t);
+    char *focus = util_xstrdup(primary != SIZE_MAX ? t->rows[primary].row.key : t->rows[0].row.key);
+    movelist_table_select_keys(t, &keys, focus, false);
+    free(focus);
+    strlist_free(&keys);
+    notify_pick(t, selection(t)); /* the selected row may be new: the Used by button follows */
+}
+
+const char *movelist_table_current_column(const MovelistTable *t)
+{
+    return t->column ? t->column->id : NULL;
+}
+
+const char *movelist_table_point(MovelistTable *t, int x, int y)
+{
+    char ys[16];
+    snprintf(ys, sizeof ys, "%d", y);
+    TKC(t->tk, t->view, "identify", "row", "0", ys);
+    size_t i = row_index(t, tkc_result(t->tk));
+    if (i == SIZE_MAX)
+        return NULL;
+    const MlColumn *column = column_at(t, x);
+    if (column)
+        t->column = column;
+    focus_row(t, i, false, false);
+    notify_pick(t, i);
+    return t->rows[i].row.key;
 }
 
 void movelist_table_pick(MovelistTable *t, const char *key)
@@ -715,7 +857,7 @@ bool movelist_table_begin_edit(MovelistTable *t, const char *iid, const char *id
     }
 
     char *key = util_xstrdup(row->key);
-    set_selection(t, index, true, true);
+    focus_row(t, index, true, true); /* a row of a selection of several keeps the selection */
     Tkc *tk = t->tk;
     ++t->holds;
     TKC(tk, "update", "idletasks");

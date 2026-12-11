@@ -14,7 +14,8 @@
  *   - the key attack_goto (Ctrl+Enter) runs app_cmd_attack_goto, the Tables workspace's Go to Move (not in app.py);
  *   - Ctrl+6 (ws_6) selects the sixth workspace, Sprites (app_sprites.c; app.py has five);
  *   - the keys of the frame strip (KEYMAP_STRIP: Shift+Left / Right, Ctrl+Shift+C, Ctrl+Shift+V) are bound on the
- *     strip, as the canvas keys are on the canvas, and app_press_key routes them by the widget given.;
+ *     strip, as the canvas keys are on the canvas, and app_press_key routes them by the widget given; so are the keys
+ *     of the Tables workspace's attack rows table (KEYMAP_TABLE: Ctrl+A, Ctrl+C, Ctrl+V), on its view;
  *   - the table's commands are app_cannot.c's app_cmd_* where a command needs the Move workspace or a selection (it
  *     says why and offers the way instead of acting), and each key takes away the way button offered before it
  *     (app_cannot_clear) before its command runs. */
@@ -139,6 +140,9 @@ static const struct {
     {"strip_extend", act_strip_extend},
     {"copy_boxes", app_cmd_copy_boxes},
     {"paste_boxes", app_cmd_paste_boxes},
+    {"attack_select_all", app_cmd_attack_select_all},
+    {"attack_copy", app_cmd_attack_copy},
+    {"attack_paste", app_cmd_attack_paste},
     {"ws_1", act_ws_1},
     {"ws_2", act_ws_2},
     {"ws_3", act_ws_3},
@@ -172,6 +176,17 @@ static const char *tree_target(const App *app)
     return app->move_tree ? move_tree_view_view(app->move_tree) : NULL;
 }
 
+/* A scope bound on one widget (the tree, the canvas, the strip, the attack rows table) */
+static bool widget_scope(KeymapScope scope)
+{
+    return scope == KEYMAP_CANVAS || scope == KEYMAP_TREE || scope == KEYMAP_STRIP || scope == KEYMAP_TABLE;
+}
+
+static const char *table_target(const App *app)
+{
+    return app->attack_table ? movelist_table_view(app->attack_table) : NULL;
+}
+
 /* ---- key dispatch (_widget_class, _on_key_event, press_key; app.py:727-767) ---- */
 
 static const char *widget_class(Tkc *tk, const char *widget)
@@ -192,8 +207,7 @@ static bool on_key_event(App *app, const TkcEvent *ev, const KeymapKey *key)
 {
     if (!keymap_applies(key, widget_class(app->tk, ev->widget))) return false;
     unsigned st = ev->state;
-    if ((key->scope == KEYMAP_CANVAS || key->scope == KEYMAP_TREE || key->scope == KEYMAP_STRIP) && (st & 0x4u) &&
-        !key_has_control_seq(key))
+    if (widget_scope(key->scope) && (st & 0x4u) && !key_has_control_seq(key))
         return false;
     SmapVal v;
     if (!smap_get(&app->key_handlers, key->id, &v)) return false;
@@ -288,10 +302,11 @@ void app_bind_shortcuts(App *app)
         app->key_binds[i].app = app;
         app->key_binds[i].key = key;
 
-        if (key->scope == KEYMAP_CANVAS || key->scope == KEYMAP_TREE || key->scope == KEYMAP_STRIP) {
-            const char *widget = key->scope == KEYMAP_CANVAS ? canvas_w
-                                 : key->scope == KEYMAP_TREE ? tree_w
-                                                             : app->timeline;
+        if (widget_scope(key->scope)) {
+            const char *widget = key->scope == KEYMAP_CANVAS  ? canvas_w
+                                 : key->scope == KEYMAP_TREE  ? tree_w
+                                 : key->scope == KEYMAP_STRIP ? app->timeline
+                                                              : table_target(app);
             if (!widget) continue;
             for (size_t s = 0; s < key->n_seqs; s++)
                 tkc_bind(tk, widget, key->seqs[s], true, on_bound_key, &app->key_binds[i]);
@@ -341,13 +356,15 @@ bool app_press_key(App *app, const char *spec, const char *widget, unsigned stat
     } else if (w && app->timeline && !strcmp(w, app->timeline)) {
         has_where = true;
         where = KEYMAP_STRIP;
+    } else if (w && table_target(app) && !strcmp(w, table_target(app))) {
+        has_where = true;
+        where = KEYMAP_TABLE;
     }
 
     for (size_t i = 0; i < KEYMAP_N_KEYS; i++) {
         const KeymapKey *key = &KEYMAP_KEYS[i];
         if (!smap_get(&app->key_handlers, key->id, NULL)) continue;
-        if ((key->scope == KEYMAP_CANVAS || key->scope == KEYMAP_TREE || key->scope == KEYMAP_STRIP) &&
-            (!has_where || key->scope != where))
+        if (widget_scope(key->scope) && (!has_where || key->scope != where))
             continue;
         for (size_t s = 0; s < key->n_seqs; s++) {
             const char *seq = key->seqs[s];

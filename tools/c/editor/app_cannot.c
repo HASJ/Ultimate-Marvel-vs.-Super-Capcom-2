@@ -11,7 +11,11 @@
  *
  * The rule for later commands: a command that cannot act does not stay silent and is not disabled; it calls
  * app_cannot with one sentence of why and, where the editor can make it work (switch the workspace, make the
- * selection), the way. */
+ * selection), the way.
+ *
+ * The attack rows' batch commands (app_cmd_attack_scale, _copy, _paste, _select_all; app_tables_batch.c) offer the
+ * Tables workspace from another one, "Select every row" when no row is selected, the selected row alone when Copy has
+ * several, and say so when nothing is copied or the copy is another character's. */
 #include "app.h"
 
 #include <stdlib.h>
@@ -396,6 +400,113 @@ void app_cmd_attack_goto(App *app)
         return;
     }
     app_attack_goto_move(app);
+}
+
+/* ---- the batch commands of the attack rows (app_tables_batch.c) ---- */
+
+static void select_every_attack_row(App *app)
+{
+    if (app->attack_table) movelist_table_select_all(app->attack_table);
+}
+
+/* The selected row alone stays selected (Copy Row Values copies one) */
+static void keep_selected_attack_row(App *app)
+{
+    const char *key = app->attack_table ? movelist_table_selected_key(app->attack_table) : NULL;
+    if (!key) return;
+    char *copy = util_xstrdup(key);
+    movelist_table_select_key(app->attack_table, copy, true);
+    free(copy);
+}
+
+/* The Tables workspace is on show with a character's attack rows; else "<what> works on the attack rows of the Tables
+ * workspace." and the way there. */
+static bool need_tables(App *app, const char *what)
+{
+    if (!app->attack_table) return false;
+    Tkc *tk = app->tk;
+    if (!app->workspaces || !app->ws_gauge || !TKC_TRY(tk, app->workspaces, "select") ||
+        strcmp(tkc_result(tk), app->ws_gauge)) {
+        StrBuf sb;
+        sb_init(&sb);
+        sb_printf(&sb, "%s works on the attack rows of the Tables workspace.", what);
+        app_cannot(app, sb.s, "Go to the Tables workspace", go_tables, NULL);
+        sb_free(&sb);
+        return false;
+    }
+    if (!app->char_data || !app->char_data->hit_data.n) {
+        StrBuf sb;
+        sb_init(&sb);
+        sb_printf(&sb, "%s: this character has no attack rows.", what);
+        app_cannot(app, sb.s, NULL, NULL, NULL);
+        sb_free(&sb);
+        return false;
+    }
+    return true;
+}
+
+static bool need_rows(App *app, const char *what)
+{
+    if (movelist_table_selected_count(app->attack_table)) return true;
+    StrBuf sb;
+    sb_init(&sb);
+    sb_printf(&sb, "%s: select the attack rows first (Ctrl+click, Shift+click, Ctrl+A for every row).", what);
+    app_cannot(app, sb.s, "Select every row", select_every_attack_row, NULL);
+    sb_free(&sb);
+    return false;
+}
+
+void app_cmd_attack_scale(App *app)
+{
+    if (need_tables(app, "Scale Column") && need_rows(app, "Scale Column")) app_attack_scale_open(app);
+}
+
+void app_cmd_attack_copy(App *app)
+{
+    if (!need_tables(app, "Copy Row Values")) return;
+    size_t n = movelist_table_selected_count(app->attack_table);
+    if (!n) {
+        app_cannot(app, "Copy Row Values: select the row to copy first.", "Select the first row",
+                   select_first_attack_row, NULL);
+        return;
+    }
+    if (n > 1) {
+        StrBuf way;
+        sb_init(&way);
+        sb_printf(&way, "Select row 0x%02llX alone",
+                  strtoll(movelist_table_selected_key(app->attack_table), NULL, 10));
+        app_cannot(app, "Copy Row Values copies one row: select only the row to copy.", way.s,
+                   keep_selected_attack_row, NULL);
+        sb_free(&way);
+        return;
+    }
+    app_attack_copy_row(app);
+}
+
+void app_cmd_attack_paste(App *app)
+{
+    if (!need_tables(app, "Paste Row Values")) return;
+    if (!app->batch_copied) {
+        app_cannot(app, "Paste Row Values: nothing is copied yet; Copy Row Values on a row first.", NULL, NULL, NULL);
+        return;
+    }
+    if (app->batch_copy_char != app->char_id) {
+        const ConstChar *from = constants_char_by_id(app->batch_copy_char), *now = constants_char_by_id(app->char_id);
+        StrBuf sb;
+        sb_init(&sb);
+        sb_printf(&sb, "Paste Row Values: the copied values are %s's (row 0x%02llX) and %s is loaded; copy a row of %s "
+                  "first.", from ? from->name : "another character", (long long)app->batch_copy_row,
+                  now ? now->name : "another character", now ? now->name : "it");
+        app_cannot(app, sb.s, NULL, NULL, NULL);
+        sb_free(&sb);
+        return;
+    }
+    if (need_rows(app, "Paste Row Values")) app_attack_paste_open(app);
+}
+
+void app_cmd_attack_select_all(App *app)
+{
+    if (need_tables(app, "Select All Rows")) select_every_attack_row(app);
 }
 
 void app_cannot_free(App *app)

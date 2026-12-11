@@ -248,6 +248,33 @@ typedef struct {
     const char *slot, *color, *label;
 } AppBoxColor;
 
+/* The window of Scale Column... or Paste Row Values... (app_tables_batch.c), one at a time: the paths and variable
+ * names belong to the Tkc and go with the window. */
+enum { APP_BATCH_MAX_FIELDS = 40 };
+typedef struct AppBatchDialog {
+    struct App *app;
+    bool paste;                /* Paste Row Values; else Scale Column */
+    int char_id;               /* the character loaded when it opened */
+    int64_t *rows;             /* the selected attack rows when it opened, in row order; owned */
+    size_t n_rows;
+    const char *win;           /* the toplevel */
+    const char *preview;       /* the ttk::treeview: one row per selected attack row */
+    const char *btn_apply, *btn_cancel;
+    const char *var_message;   /* what the window says under the preview */
+    /* Scale Column */
+    const char *var_column;    /* the column's heading (a readonly combobox of the number columns) */
+    const char *var_mode;      /* "scale" or "set" (two radio buttons) */
+    const char *var_percent;   /* the percent, as typed ("-10", "+12.5") */
+    const char *var_value;     /* the Set to value, as typed */
+    const char *ent_percent, *ent_value, *cmb_column;
+    char *note;                /* said first: the clicked column had no numbers; owned, NULL: none */
+    /* Paste Row Values: one check button per field, numbers ticked and choices not at the start */
+    size_t n_fields;
+    size_t field_cols[APP_BATCH_MAX_FIELDS]; /* app_attack_column indices */
+    const char *field_vars[APP_BATCH_MAX_FIELDS];
+    const char *field_checks[APP_BATCH_MAX_FIELDS];
+} AppBatchDialog;
+
 typedef struct App { /* MoveEditorApp */
     /* the shell (app_shell.c, stages 1 and 2) */
     Tkc *tk;
@@ -301,6 +328,7 @@ typedef struct App { /* MoveEditorApp */
 #include "app_balance_doc_fields.inc"
 #include "app_sprites_fields.inc"
 #include "app_try_fields.inc"
+#include "app_tables_batch_fields.inc"
 } App;
 
 /* ---- app_shell.c, stages 1 and 2 ---- */
@@ -969,6 +997,65 @@ const char *app_used_by_button(App *app, const char *parent, bool form);
 void app_used_by_update(App *app); /* both buttons' "Used by (N)" for their rows */
 /* app_apply_normal_whiff_table is app_cancel.c's (stage 4); app_gauge.c calls it. */
 void app_gauge_free(App *app);
+/* The attack rows table's columns, as the batch commands (app_tables_batch.c) read them: a number column is one of the
+ * hit form's number fields with the form's range, a choice column one of its choices (Guard, Strength, Element,
+ * Reaction Type, Bounce Property), the rest text (Row, Name, Used by). */
+typedef enum { APP_ATTACK_TEXT, APP_ATTACK_NUMBER, APP_ATTACK_CHOICE } AppAttackKind;
+typedef struct {
+    const char *id, *heading;
+    AppAttackKind kind;
+    int lo, hi; /* a number column: the form's range */
+} AppAttackColumn;
+size_t app_attack_column_count(void);
+const AppAttackColumn *app_attack_column(size_t c); /* NULL past the count */
+size_t app_attack_column_index(const char *id);     /* SIZE_MAX when no column has the id */
+/* The value of a cell: a number column's number as the form shows it; a choice's value (the guard bits, the strength
+ * level, the element, the reaction type, the bounce rule's property); 0 for a text column or a row out of range. */
+int64_t app_attack_value(const App *app, int64_t row, size_t c);
+char *app_attack_value_text(const App *app, int64_t row, size_t c); /* what the cell shows; malloc'ed */
+/* One value of a batch write. The Bounce Property column copies a whole bounce rule: bounce is the rule whose
+ * property, two switches and height the row gets (NULL or property 0: the row has no rule). */
+typedef struct {
+    int64_t row;
+    size_t column;
+    int64_t value;
+    const BounceRule *bounce;
+} AppAttackWrite;
+/* Writes every value, or none: each is checked first (the row exists, the column is a number or a choice, a number is
+ * inside the form's range, a choice is one of its values). Refused: -1, nothing changed, the reason in the status line
+ * and in why (may be NULL; the out-of-range values named with their rows: "Damage on Hit: 300 on row 0x03 is outside 0
+ * to 255; nothing was changed."). Otherwise the number of rows whose data change; when that is not 0 the writes are one
+ * undo step named step, the data are dirty (the bounce rules' too when one changed), the table and the hit form show
+ * the new values and the Changes list follows. Bits outside a field (Throw Invuln's 0x3F, Knockback Power's 0x0F, On
+ * Hit Base's 0x3F) keep their values, as in the form. */
+int app_attack_rows_write(App *app, const AppAttackWrite *w, size_t n, const char *step, StrBuf *why);
+
+/* ---- app_tables_batch.c: Scale Column, Copy and Paste Row Values on the selected attack rows (Tables, stage 2) ---- */
+
+/* The buttons "Scale Column...", "Copy Row Values" and "Paste Row Values..." packed into the attack rows' bar. */
+void app_build_attack_batch_buttons(App *app, const char *bar);
+/* The attack rows' right-click menu (Scale Column..., Copy Row Values, Paste Row Values..., Go to Move), bound on the
+ * table's view: a right click selects as movelist_table_point does, then posts it. */
+void app_build_attack_batch_menu(App *app);
+/* Scale Column...: the window for the selected rows (the caller checked there are some): the column (the number
+ * columns; the column last clicked preselected), "Scale by" a percent (-100 to +1000, an optional sign and decimals;
+ * rounded to the nearest whole number, halves away from zero; a row at 0 stays 0) or "Set to" a whole number, and a
+ * preview of every row's old and new value (an unchanged row greyed, one out of the form's range in the error colour).
+ * Apply is disabled while the input is not a number, nothing changes or any row is out of range (the window names the
+ * rows and the range); it writes the changed rows as one undo step ("scale Damage on Hit by -10% on 12 rows", "set
+ * Hitstop to 12 on 3 rows") through app_attack_rows_write, says what it did in the status line and closes. */
+void app_attack_scale_open(App *app);
+/* Copy Row Values: the selected row's values of every number and choice column (and its bounce rule) are remembered
+ * with the character; the status line says so. The row's name and note are not. */
+void app_attack_copy_row(App *app);
+/* Paste Row Values...: the window for the selected rows (the caller checked a copy of this character exists and rows
+ * are selected): a check button per field (the numbers ticked, the choices not), and per row what would change.
+ * Apply writes it as one undo step ("paste row 0x12 onto 3 rows"); refused when the character changed since. */
+void app_attack_paste_open(App *app);
+/* Apply of the open window, as its button (false: refused or nothing open; the window says why). */
+bool app_attack_batch_apply(App *app);
+void app_attack_batch_close(App *app); /* closes the open window, if any */
+void app_tables_batch_free(App *app);
 
 /* ---- app_save.c, stage 6: Save (app.py:4465-4470, 4936-5086) ---- */
 
@@ -1143,6 +1230,13 @@ void app_cmd_layer_key(App *app);     /* app_key_layer: the digit of key_ctx_key
 void app_cmd_box_next(App *app);
 void app_cmd_box_prev(App *app);
 void app_cmd_attack_goto(App *app); /* app_attack_goto_move (app_gauge.c) */
+/* The batch commands of the attack rows (app_tables_batch.c): from another workspace they offer the Tables workspace;
+ * with no row selected they offer to select every row; Copy with several rows offers the selected row alone; Paste
+ * with nothing copied, or a copy of another character, says so. */
+void app_cmd_attack_scale(App *app);
+void app_cmd_attack_copy(App *app);
+void app_cmd_attack_paste(App *app);
+void app_cmd_attack_select_all(App *app);
 
 /* ---- app_changes.c: the list of unsaved changes against the saved files ---- */
 

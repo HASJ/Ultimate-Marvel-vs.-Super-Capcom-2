@@ -64,6 +64,9 @@ SEQS(center, "<Control-Key-0>");
 SEQS(strip_extend, "<Shift-Left>", "<Shift-Right>");
 SEQS(copy_boxes, "<Control-Shift-c>", "<Control-Shift-C>");
 SEQS(paste_boxes, "<Control-Shift-v>", "<Control-Shift-V>");
+SEQS(attack_select_all, "<Control-a>", "<Control-A>");
+SEQS(attack_copy, "<Control-c>", "<Control-C>");
+SEQS(attack_paste, "<Control-v>", "<Control-V>");
 
 #define KEY(id, accel, what, scope) {#id, seq_##id, N_OF(seq_##id), accel, what, scope, NULL, 0}
 #define KEY_SKIP(id, accel, what, scope, skip) {#id, seq_##id, N_OF(seq_##id), accel, what, scope, skip, N_OF(skip)}
@@ -130,6 +133,11 @@ const KeymapKey KEYMAP_KEYS[] = {
     KEY(copy_boxes, "Ctrl+Shift+C", "Copy the frame's boxes (its FrameBox reference)", KEYMAP_STRIP),
     KEY(paste_boxes, "Ctrl+Shift+V", "Paste the copied boxes on every selected frame (they share the FrameBox)",
         KEYMAP_STRIP),
+    /* -- The attack rows table of the Tables workspace (focus in the table) -- */
+    KEY(attack_select_all, "Ctrl+A", "Select every attack row (Ctrl+click and Shift+click select some)", KEYMAP_TABLE),
+    KEY(attack_copy, "Ctrl+C", "Copy the selected attack row's values (Copy Row Values)", KEYMAP_TABLE),
+    KEY(attack_paste, "Ctrl+V", "Paste the copied values on the selected attack rows, with a preview (Paste Row Values)",
+        KEYMAP_TABLE),
 };
 const size_t KEYMAP_N_KEYS = N_OF(KEYMAP_KEYS);
 
@@ -255,7 +263,7 @@ char *keymap_seq_for(const char *id, const char *keysym)
 }
 
 /* SCOPE_ORDER and SCOPE_TITLES, indexed by KeymapScope */
-static const char *const scope_names[] = {"global", "text", "nofield", "tree", "canvas", "strip"};
+static const char *const scope_names[] = {"global", "text", "nofield", "tree", "canvas", "strip", "table"};
 static const char *const scope_titles[] = {
     "Everywhere",
     "Everywhere except inside a text box (which keeps the key for its own text)",
@@ -263,6 +271,7 @@ static const char *const scope_titles[] = {
     "In the move tree (focus in the tree)",
     "On the canvas (focus on the canvas)",
     "On the frame strip (focus on the strip)",
+    "In the attack rows table of the Tables workspace (focus in the table)",
 };
 
 const char *keymap_scope_name(KeymapScope scope)
@@ -275,7 +284,7 @@ const char *keymap_scope_title(KeymapScope scope)
     return scope_titles[scope];
 }
 
-size_t keymap_sheet(const KeymapKey *keys, size_t n, KeymapSheetGroup out[6])
+size_t keymap_sheet(const KeymapKey *keys, size_t n, KeymapSheetGroup out[KEYMAP_N_SCOPES])
 {
     size_t n_groups = 0;
     for (size_t s = 0; s < N_OF(scope_names); s++) {
