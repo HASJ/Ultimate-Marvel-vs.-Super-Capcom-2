@@ -15,7 +15,11 @@
  * last by every redraw and cleared on <Leave>; the wheel zooms as the zoom keys do (zoom), a step per 120 of %D. While
  * the "Saved" switch (beside "Shots") is on, each redraw first draws the saved place of every box the frame shows elsewhere
  * now as a dashed, disabled rectangle tagged "ghost" (app_changes_draw_ghosts), under the boxes and outside
- * box_screen_rects, so no click, cycle or hover readout takes it.
+ * box_screen_rects, so no click, cycle or hover readout takes it. With a
+ * range of blocks selected on the frame strip and "Edit selected frames together" on, a drag moves or resizes the
+ * slot's box on every selected frame (app_group_edit.c): at its first motion the rows frames outside the range share
+ * are cloned, each motion gives every selected box the change of the box on show (refused, keeping the last values,
+ * when a box would leave the form's range), and the release makes it one step named for the frames.
  *
  * Where else it differs from app.py, and why:
  * - app_get_frame_box gives a zero FrameBox of this file that the next call clears where Python makes a new one (the
@@ -1298,6 +1302,7 @@ void app_on_canvas_lpress(App *app, double x, double y)
     app->drag_mode = mode;
     app->drag_cloned_done = false;
     app->drag_moved = false;
+    app_group_edit_free(app); /* a group drag starts at the first motion */
     app_snapshot_free(app->drag_pre_snapshot);
     app->drag_pre_snapshot = app_capture_snapshot(app);
     app->drag_start_px[0] = x;
@@ -1360,6 +1365,14 @@ void app_on_canvas_ldrag(App *app, double x, double y)
         if (mx * mx + my * my <= 9.0) return;
         app->drag_past_slop = true;
     }
+    if (!app->drag_cloned_done && !app->group_drag) { /* a range on the strip: the same change on every selected frame */
+        int g = app_group_drag_begin(app);
+        if (g < 0) {
+            app->drag_mode = NULL; /* refused: the drag ends here */
+            return;
+        }
+        if (g > 0) app->drag_cloned_done = true;
+    }
     app_ensure_unshared_for_drag(app);
     CGFrame *fr = app_current_frame(app);
     if (!fr) return;
@@ -1410,10 +1423,13 @@ void app_on_canvas_ldrag(App *app, double x, double y)
 
     bool face_right = false;
     if (!boolvar_get(app->tk, app->var_face_right, &face_right)) return;
-    hb->x = face_right ? -new_nx : new_nx;
-    hb->w = new_w;
-    hb->y = !strcmp(app->selected_box_slot, "push_box") ? -new_ny : new_ny;
-    hb->h = new_h;
+    HitBox nb = {face_right ? -new_nx : new_nx, new_w, !strcmp(app->selected_box_slot, "push_box") ? -new_ny : new_ny,
+                 new_h};
+    if (app->group_drag) {
+        if (!app_group_drag_motion(app, hb_idx, &nb)) return; /* out of range on a selected frame: this motion is not taken */
+    } else {
+        *hb = nb;
+    }
 
     app->drag_moved = true;
     app->dirty_data = true;
@@ -1423,9 +1439,11 @@ void app_on_canvas_ldrag(App *app, double x, double y)
 
 void app_on_canvas_lrelease(App *app)
 {
+    const char *group_name = app_group_drag_end(app, app->drag_moved && app->drag_pre_snapshot);
     if (app->drag_moved && app->drag_pre_snapshot) {
         const char *verb = app->drag_mode && !strcmp(app->drag_mode, "move") ? "move" : "resize";
-        app_snapshot_set_name(app->drag_pre_snapshot, app_undo_box_name(verb, app->selected_box_slot));
+        app_snapshot_set_name(app->drag_pre_snapshot,
+                              group_name ? group_name : app_undo_box_name(verb, app->selected_box_slot));
         VEC_PUSH(&app->undo_stack, app->drag_pre_snapshot);
         app->drag_pre_snapshot = NULL;
         while (app->undo_stack.n > CANVAS_UNDO_LIMIT) {

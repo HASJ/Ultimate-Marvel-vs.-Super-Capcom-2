@@ -446,6 +446,7 @@ static const char MENUS[] = "cascade File\n"
                             "  command Extend Selection Right [Shift+Right]\n"
                             "  command Copy Boxes [Ctrl+Shift+C]\n"
                             "  command Paste Boxes [Ctrl+Shift+V]\n"
+                            "  checkbutton Edit Selected Frames Together\n"
                             "  separator\n"
                             "  command Find Move [Ctrl+F]\n"
                             "  command Go to... [Ctrl+P]\n"
@@ -559,8 +560,10 @@ static void test_the_menus_as_app_py_builds_them(void)
             CHECK_STR_EQ(R(sub, "cget", "-tearoff"), "0");
             free(sub);
         }
-        if (!strcmp(e->type, "checkbutton"))
-            CHECK_STR_EQ(R(e->menu, "entrycget", idx, "-variable"), app->var_update_ml);
+        if (!strcmp(e->type, "checkbutton")) { /* Edit Selected Frames Together, then Update movelist (.ml) on Save */
+            bool group = !strcmp(R(e->menu, "entrycget", idx, "-label"), "Edit Selected Frames Together");
+            CHECK_STR_EQ(R(e->menu, "entrycget", idx, "-variable"), group ? app->var_group_edit : app->var_update_ml);
+        }
         if (!strcmp(e->type, "radiobutton")) CHECK_STR_EQ(R(e->menu, "entrycget", idx, "-variable"), app->var_theme);
     }
     entries_free(&es);

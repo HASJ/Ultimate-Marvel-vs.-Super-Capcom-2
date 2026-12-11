@@ -34,7 +34,8 @@
  *   computation: app_strip_brackets), a range of blocks beside the cursor (plain click, Shift+click, a bracket click,
  *   Shift+Left / Shift+Right; reset by a character load, a move pick and a change of the strip's blocks) marked under
  *   the blocks, a dot on the blocks that share the cursor frame's FrameBox, a right-click menu (Duplicate Frame, Delete
- *   Frame, Copy Boxes, Paste Boxes: app_strip_context), Copy Boxes / Paste Boxes (the range made to name the copied
+ *   Frame, Copy Boxes, Paste Boxes and the switch Edit Selected Frames Together of app_group_edit.c:
+ *   app_strip_context), Copy Boxes / Paste Boxes (the range made to name the copied
  *   FrameBox, one undo step) and scrubbing with the left button held. The shot row's strip has none of it. */
 #include "app.h"
 
@@ -518,6 +519,7 @@ void app_build_dock(App *app, const char *parent)
         "-command", tkc_command(tk, app->strip_menu, cb_copy_boxes, app));
     TKC(tk, app->strip_menu, "add", "command", "-label", "Paste Boxes", "-accelerator", keymap_accel("paste_boxes"),
         "-command", tkc_command(tk, app->strip_menu, cb_paste_boxes, app));
+    TKC(tk, app->strip_menu, "add", "checkbutton", "-label", APP_GROUP_EDIT_LABEL, "-variable", app->var_group_edit);
     tkc_bind(tk, app->timeline, "<Button-3>", false, cb_timeline_context, app);
 
     /* CG_FRAME fields in folded groups */

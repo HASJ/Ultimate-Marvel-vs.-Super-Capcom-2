@@ -137,7 +137,27 @@ typedef struct {
     int64_t frame_idx;
     const char *slot;
     const char *what;
+    int64_t sel_first, sel_last; /* the strip's range at the burst's first step: a group nudge merges within one range */
 } AppBoxBurst;
+
+/* One HitBox a group edit changes (app_group_edit.c): its index, the first selected frame (flat index) that shows it,
+ * and its values when the edit was planned or began. */
+typedef struct {
+    int64_t hb, frame;
+    HitBox orig;
+} AppGroupBox;
+typedef VEC(AppGroupBox) AppGroupBoxes;
+
+/* What a group edit acts on (app_group_targets): the distinct HitBoxes and FrameBoxes of a slot on the selected frames,
+ * and the counts the status line reports. app_group_targets_free frees the vectors. */
+typedef struct {
+    AppGroupBoxes boxes; /* distinct HitBoxes, in the order of the first frame that shows each */
+    IntVec frame_boxes;  /* distinct FrameBoxes, likewise (after the clones, when they were made) */
+    size_t frames;       /* selected frames whose FrameBox has a box in the slot */
+    size_t skipped;      /* selected frames whose FrameBox has nothing in the slot */
+    size_t fb_cloned;    /* FrameBoxes cloned (or to clone) because a frame outside the selection names them */
+    size_t hb_cloned;    /* HitBoxes cloned (or to clone) because a FrameBox the edit leaves alone names them */
+} AppGroupTargets;
 
 typedef VEC(ScrollableFrame *) AppScrollers;
 
@@ -269,6 +289,7 @@ typedef struct App { /* MoveEditorApp */
 #include "app_output_fields.inc"
 #include "app_cannot_fields.inc"
 #include "app_changes_fields.inc"
+#include "app_group_edit_fields.inc"
 } App;
 
 /* ---- app_shell.c, stages 1 and 2 ---- */
@@ -613,7 +634,7 @@ void app_on_timeline_release(App *app);
 /* Strip Selection: a contiguous range of blocks (flat frame indices of app_current_frames) kept beside the cursor. On a
  * strip other than the one the range was made on (another character, move, or a change of the strip's blocks) the
  * range is the cursor's block alone. With no frames: first and last are -1 and the count 0. Every command but Paste
- * Boxes acts on the cursor's frame. */
+ * Boxes and the group edit of a box (app_group_edit.c) acts on the cursor's frame. */
 int64_t app_strip_sel_first(const App *app);
 int64_t app_strip_sel_last(const App *app);
 size_t app_strip_sel_count(const App *app);
@@ -635,7 +656,8 @@ typedef VEC(AppStripBracket) AppStripBrackets;
 AppStripBrackets app_strip_brackets(App *app);
 /* A right click on the strip at canvas x: the cursor goes to the block under x (the range is kept when that block is in
  * it, else it becomes the block) and, when post, the strip's menu (app->strip_menu: Duplicate Frame, Delete Frame, Copy
- * Boxes, Paste Boxes) opens at the screen point (x_root, y_root). False on a shot row or where there is no block. */
+ * Boxes, Paste Boxes, the checkbutton Edit Selected Frames Together) opens at the screen point (x_root, y_root). False
+ * on a shot row or where there is no block. */
 bool app_strip_context(App *app, double x, int x_root, int y_root, bool post);
 /* Copy Boxes: the cursor frame's FrameBox reference is remembered with its character (in the editor, not the system
  * clipboard). Paste Boxes: every frame of the range names that FrameBox, as one undo step; no box data is written, the
@@ -651,6 +673,54 @@ size_t app_strip_box_uses(App *app, int64_t fb_idx, size_t *outside);
 /* Shift+Left (-1) / Shift+Right (+1): the cursor moves one drawn block that way (no wrap) and the range runs from the
  * anchor to it; the canvas and the fields follow. Nothing on a shot row or a strip with no frames. */
 void app_strip_sel_extend(App *app, int delta);
+
+/* ---- app_group_edit.c: an edit of a box on every selected frame of the strip (Strip Selection, stage 2) ---- */
+
+/* app_group_targets' flags: make the clones (without it nothing changes, the counts say what would be cloned); stop at
+ * the FrameBoxes (an edit of the slot's HitBox ID, which changes no HitBox) */
+enum { APP_GROUP_UNSHARE = 1, APP_GROUP_FRAME_BOXES = 2 };
+/* The switch "Edit Selected Frames Together" (a checkbutton in the Edit menu, named "group_edit" for app_menu_entry, and
+ * in the strip's menu; remembered as "group_edit" in the state file; on by default). Off, every edit acts on the frame
+ * on show only. */
+#define APP_GROUP_EDIT_LABEL "Edit Selected Frames Together"
+bool app_group_edit_on(App *app);
+/* The distinct FrameBoxes and HitBoxes of slot on the strip's selected frames. 0: no group edit (the switch is off, the
+ * range is one block or does not hold the cursor, the slot is push_box, the shot view, no data): the caller edits the
+ * frame on show as before. -1: refused, the reason in why (a table that cannot take the clones, a HitBox not in the
+ * table); nothing changed. 1: *out is filled (free it with app_group_targets_free). A selected frame whose FrameBox has
+ * nothing in the slot is skipped. With Clone Shared on Edit on, a FrameBox that a frame outside the selection also
+ * names is cloned once and every selected frame that named it names the clone; then a HitBox of the slot that any other
+ * FrameBox (or another slot of these) names is cloned once and the slot of every FrameBox of the edit that named it
+ * names the clone; so the edit changes no frame outside the selection. Without APP_GROUP_UNSHARE the counts say what
+ * would be cloned and nothing changes. */
+int app_group_targets(App *app, const char *slot, unsigned flags, AppGroupTargets *out, char *why, size_t why_n);
+void app_group_targets_free(AppGroupTargets *t);
+/* The undo step's name of a group edit: "move atk box on 8 frames" (valid until the next call). */
+const char *app_group_undo_name(const char *verb, const char *slot, size_t frames);
+/* The status line after a group edit: "Moved atk box on 8 frames (2 FrameBoxes; 1 cloned because frames outside the
+ * selection use it; 1 frame has no box in this slot). Ctrl+Z to undo." past is the verb as the line starts it. */
+void app_group_status(App *app, const char *past, const char *slot, const AppGroupTargets *t);
+void app_group_edit_free(App *app); /* the drag's targets */
+/* A change of the HitBoxes' own numbers (x, y, half-width, half-height; the nudge's and the drag's) from each target's
+ * orig: false, with the refusal in the status line naming the first frame whose box would leave the box form's range
+ * (X and Y -2048 to 2048, Half-W and Half-H 1 to 2048; only the changed fields are checked). what is the step's verb. */
+bool app_group_delta_fits(App *app, const AppGroupTargets *t, const char *slot, const char *what, int64_t dx,
+                          int64_t dy, int64_t dw, int64_t dh);
+/* Each target HitBox becomes its orig plus the change. */
+void app_group_apply_delta(App *app, const AppGroupTargets *t, int64_t dx, int64_t dy, int64_t dw, int64_t dh);
+/* After a group edit: the frame's fields, the strip's marks and the share label when it cloned rows, else the box form. */
+void app_group_refresh(App *app, const AppGroupTargets *t);
+/* The canvas drag of a range, at its first motion past the click slop: app_group_targets with the clones, kept in
+ * app->group_drag_targets (app->group_drag set). 0: no group drag (the drag edits the frame on show as before); -1:
+ * refused, the reason in the status line, nothing changed. Clones count as a change of the drag (drag_moved). */
+int app_group_drag_begin(App *app);
+/* A motion of a group drag: shown is the new box the drag gives the frame on show (HitBox shown_hb); every target
+ * becomes its value at the drag's start plus the same change. False: the change would take a box out of the form's
+ * range (the status says which frame), and the boxes keep the last motion's values. */
+bool app_group_drag_motion(App *app, int64_t shown_hb, const HitBox *shown);
+/* The release: when the group drag changed something, the step's name ("move atk box on 8 frames", valid until the next
+ * call), the form, the strip and the status refreshed; NULL otherwise. Ends the group drag either way. */
+const char *app_group_drag_end(App *app, bool moved);
 int64_t app_frame_dur(const App *app, const CGFrame *fr);   /* _frame_dur (2940) */
 int64_t *app_current_invuln_spans(App *app, size_t *n);     /* _current_invuln_spans (2971): n (start, end) pairs, malloc'ed */
 void app_advance_ticks(App *app, int64_t ticks);            /* _advance_ticks (3297) */

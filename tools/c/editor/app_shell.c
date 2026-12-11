@@ -303,6 +303,22 @@ static void mcmd(App *app, const char *menu, const char *name, const char *label
     if (*key_id) smap_set(&priv(app)->menu_keys, key_id, smap_val_i(1));
 }
 
+/* A checkbutton entry on var, recorded under name as mcmd records a command. */
+static void mcheck(App *app, const char *menu, const char *name, const char *label, const char *var)
+{
+    Tkc *tk = app->tk;
+    TKC(tk, menu, "add", "checkbutton", "-label", label, "-variable", var);
+    TKC(tk, menu, "index", "end");
+    int64_t index = 0;
+    if (!tkc_result_int(tk, &index)) util_die("tk: menu index end of %s is %s", menu, tkc_result(tk));
+    MenuItem *item = util_xmalloc(sizeof *item);
+    item->menu = menu;
+    item->index = (int)index;
+    SmapVal old;
+    if (smap_get(&priv(app)->menu_items, name, &old)) free(old.p);
+    smap_set(&priv(app)->menu_items, name, smap_val_p(item));
+}
+
 bool app_menu_entry(const App *app, const char *name, const char **menu, int *index)
 {
     SmapVal v;
@@ -624,6 +640,7 @@ static void build_menus(App *app)
     }
     mcmd(app, m_edit, "copy_boxes", "Copy Boxes", on_copy_boxes, app, "copy_boxes", NULL);
     mcmd(app, m_edit, "paste_boxes", "Paste Boxes", on_paste_boxes, app, "paste_boxes", NULL);
+    mcheck(app, m_edit, "group_edit", APP_GROUP_EDIT_LABEL, app->var_group_edit);
     TKC(tk, m_edit, "add", "separator");
     mcmd(app, m_edit, "find", "Find Move", on_find, app, "find", NULL);
     mcmd(app, m_edit, "goto", "Go to...", on_goto, app, "goto", NULL);
@@ -1130,6 +1147,7 @@ void app_free(App *app)
     app_projectiles_free(app);
     app_shots_free(app);
     app_dock_free(app);
+    app_group_edit_free(app);
     app_boxes_free(app);
     app_canvas_free(app);
     app_keys_free(app);
@@ -1254,6 +1272,7 @@ PyJson *app_state_snapshot(App *app)
         free(names);
         pyjson_obj_set(st, "folded", folded);
     }
+    pyjson_obj_set(st, "group_edit", pyjson_new_bool(app_group_edit_on(app)));
     PyJson *sashes = pyjson_new_object();
     app_read_sashes(app, sashes);
     if (pyjson_obj_len(sashes)) pyjson_obj_set(st, "sashes", sashes);
@@ -1346,6 +1365,9 @@ PyJson *app_restore_state(App *app, const PyJson *state)
         app_set_folded_groups(app, &names);
         strlist_free(&names);
     }
+    const PyJson *group = pyjson_obj_get(st, "group_edit");
+    if (group && pyjson_type(group) == PYJSON_BOOL)
+        tkc_var_set(tk, app->var_group_edit, pyjson_get_bool(group) ? "1" : "0");
     const PyJson *ws = pyjson_obj_get(st, "workspace");
     if (ws && pyjson_type(ws) == PYJSON_STRING) restore_tab(tk, app->workspaces, workspace_title(pyjson_get_str(ws)));
     const PyJson *insp = pyjson_obj_get(st, "inspector");

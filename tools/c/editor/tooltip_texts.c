@@ -121,7 +121,9 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     {
         "clone_shared",
         "When ON, editing a FrameBox or HitBox that is shared by multiple animations automatically clones it first "
-        "so other moves are not accidentally modified.",
+        "so other moves are not accidentally modified. With several frames selected on the strip and Edit > Edit "
+        "Selected Frames Together on, a row that a frame outside the selection names is cloned once for the selected "
+        "frames, so the edit never reaches a frame outside the selection.",
     },
     {
         "hb_slot",
@@ -851,8 +853,10 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
         "canvas",
         "The frame as the game draws it, with its boxes over it. Left button: click a box to select its slot (click "
         "the selected box again, without dragging, to take the next box under the pointer), drag its edges or corner"
-        "s to resize or move it (a shared FrameBox is cloned first when 'Clone shared' is on). Right or middle butto"
-        "n: pan the view. Wheel: zoom in or out. The top-left corner shows the pointer's X and Y in dots (as the box"
+        "s to resize or move it (a shared FrameBox is cloned first when 'Clone shared' is on). With several frames "
+        "selected on the strip and Edit > Edit Selected Frames Together on, the drag (like the arrow keys and the box"
+        " form's numbers) changes the slot's box on every selected frame by the same amount, as one undo step. Right"
+        " or middle button: pan the view. Wheel: zoom in or out. The top-left corner shows the pointer's X and Y in dots (as the box"
         " form gives them) and the box a click there takes, with (+N) for the other boxes under it.",
     },
     {
@@ -907,8 +911,9 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     },
     {
         "hb_share_info",
-        "How many animations use this frame's FrameBox row, and how many FrameBox rows use the selected HitBox row "
-        "(counted from the character's data). A higher count means an edit reaches more frames.",
+        "How many frames outside the strip's selection name this frame's FrameBox row, and how many FrameBox rows use "
+        "the selected HitBox row (counted from the character's data). A higher count means an edit reaches more "
+        "frames, unless Clone Shared on Edit clones the row first.",
     },
     {
         "hb_slot_note",

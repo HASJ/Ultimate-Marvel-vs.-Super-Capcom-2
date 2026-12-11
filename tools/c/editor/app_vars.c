@@ -156,6 +156,7 @@ static void init_vars(App *app)
         {&app->var_show_shots, "show_shots", "1"},
         {&app->var_show_saved, "show_saved", "1"}, /* the saved boxes as ghosts (app_changes.c) */
         {&app->var_clone_shared, "clone_shared", "1"},
+        {&app->var_group_edit, "group_edit", "1"},
         /* playback options */
         {&app->var_loop, "loop", "1"},
         {&app->var_speed, "speed", "1.0"},

@@ -215,6 +215,8 @@ PyJson *session_clean_state(const PyJson *raw)
     }
     v = pyjson_obj_get(raw, "folded");
     if (v && pyjson_type(v) == PYJSON_ARRAY) clean_folded(v, out);
+    v = pyjson_obj_get(raw, "group_edit"); /* the move editor's "Edit Selected Frames Together", a boolean */
+    if (v && pyjson_type(v) == PYJSON_BOOL) pyjson_obj_set(out, "group_edit", pyjson_copy(v));
     v = object_value(pyjson_obj_get(raw, "sashes"));
     if (v) clean_sashes(v, out);
     return out;
