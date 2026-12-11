@@ -27,7 +27,9 @@
  *   - the Output pane (app_output.c) is built between the status bar and the workspaces; app_set_status puts every text it
  *     shows into the pane (but a text equal to the pane's last one), app_set_status_quiet sets the status alone (the jobs'
  *     running clocks); app_start_finish names the day's log folder (backups\\move_editor\\logs) and the saved-changes folder
- *     (backups\\move_editor\\changes, app_changes.c) only when it remembers state;
+ *     (backups\\move_editor\\changes, app_changes.c) only when it remembers state, and then the drafts' folder
+ *     (backups\\move_editor\\drafts, app_drafts.c), restoring the shown character's draft; File > Discard Draft follows
+ *     Reload character;
  *   - the window title starts with a dot (APP_TITLE_DOT) while anything is unsaved (app_set_title_unsaved, called by
  *     app_refresh_statusbar); app.py's title never changes;
  *   - the character box takes typing (on_char_key): letters within a second make a prefix, the box shows the first
@@ -382,6 +384,11 @@ static void on_reload(void *ctx)
     app_reload_character(ctx);
 }
 
+static void on_discard_draft(void *ctx)
+{
+    app_drafts_discard(ctx);
+}
+
 static void on_backups(void *ctx)
 {
     app_open_backup_dialog(ctx);
@@ -654,6 +661,7 @@ static void build_menus(App *app)
     const char *m_file = sub_menu(app, mb);
     mcmd(app, m_file, "save", "Save (C + BIN + backup)", on_save, app, "save", NULL);
     mcmd(app, m_file, "reload", "Reload character", on_reload, app, "reload", NULL);
+    mcmd(app, m_file, "discard_draft", "Discard Draft...", on_discard_draft, app, "", NULL); /* app_drafts.c */
     TKC(tk, m_file, "add", "separator");
     mcmd(app, m_file, "backups", "Backups / Restore...", on_backups, app, "", NULL);
     mcmd(app, m_file, "git", "Git Commit...", on_git, app, "", NULL);
@@ -1192,6 +1200,7 @@ void app_free(App *app)
     app_test_game_free(app);
     app_jobs_free(app);
     app_try_free(app);
+    app_drafts_free(app);
     app_save_free(app);
     app_gauge_free(app);
     app_movelist_free(app);
@@ -1601,6 +1610,10 @@ void app_start_finish(App *app, double scaling, char *state_path, const PyJson *
         char *changes = util_path_join(app->repo_root, "backups\\move_editor\\changes");
         app_changes_set_dir(app, changes); /* the saved changes the Git Commit dialog proposes (app_changes.c) */
         free(changes);
+        char *drafts = util_path_join(app->repo_root, "backups\\move_editor\\drafts");
+        app_drafts_set_dir(app, drafts); /* the unsaved edits kept per character (app_drafts.c) */
+        free(drafts);
+        app_drafts_after_load(app, true); /* the shown character's draft, when one was left (a crash, a kill) */
         free(logs);
     }
 }

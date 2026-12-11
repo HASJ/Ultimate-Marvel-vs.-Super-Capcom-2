@@ -19,6 +19,10 @@
  *   character's row, slot, readout and hit data fields (with Sync Action <-> Hit Data off, the load leaves a hit data
  *   edit active, and it would write those fields into the new character's row of the old number);
  * - the unsaved prompt is the Python's tkc_msg_yesno: a hook's TKC_MSG_CANCEL counts as No (askyesno has no Cancel);
+ *   while drafts are on (app_drafts.c) it is app_drafts_ask_switch instead: keep the edits as a draft (the default),
+ *   discard them, or cancel. Every load writes the shown character's draft first (app_drafts_before_load) and restores
+ *   the loaded character's draft after (app_drafts_after_load); the status bar's unsaved text ends with "from a draft
+ *   of 14:02" while the unsaved state came from one, and its refresh lets the draft follow the state (app_drafts_note);
  * - app_sync_hit_from_action also sets var_hd_summary to the "No Attack Hitbox" text when no_active_hit_data becomes
  *   true (the Python's _update_physics_readouts sets it, a later stage here);
  * - a NULL em, mv, act or vkey argument does nothing, and a NULL widget path (cb_form, frm_form, cb_pal, sp_hit_row)
@@ -582,7 +586,15 @@ bool app_load_char(App *app, int char_id, bool prompt_dirty)
     StrList areas = app_unsaved_areas(app);
     bool dirty = areas.n != 0;
     strlist_free(&areas);
-    if (prompt_dirty && dirty && app->char_data) {
+    bool discard = false;
+    if (prompt_dirty && dirty && app->char_data && app->drafts_dir) { /* keep a draft (the default), discard, cancel */
+        AppDraftChoice c = app_drafts_ask_switch(app, char_id);
+        if (c == APP_DRAFT_CANCEL) {
+            set_var_char(app, app->char_id);
+            return false;
+        }
+        discard = c == APP_DRAFT_DISCARD;
+    } else if (prompt_dirty && dirty && app->char_data) {
         /* the question, then the first 12 lines of the Changes list (app_changes.c) */
         char *list = app_changes_summary(app, 12);
         StrBuf q;
@@ -596,6 +608,7 @@ bool app_load_char(App *app, int char_id, bool prompt_dirty)
             return false;
         }
     }
+    app_drafts_before_load(app, discard); /* the shown character's unsaved edits go into its draft first (app_drafts.c) */
     if (!app->keep) app->keep = char_keep_new(char_keep_max_from_env());
     char span_name[24]; /* span_begin keeps the pointer until the span ends: the load's */
     snprintf(span_name, sizeof span_name, "load.%02x", (unsigned)char_id);
@@ -626,6 +639,7 @@ bool app_load_char(App *app, int char_id, bool prompt_dirty)
         app_set_status(app, sb.s);
         sb_free(&sb);
         span_end();
+        app_drafts_after_load(app, false);
         return false;
     }
 
@@ -769,6 +783,7 @@ bool app_load_char(App *app, int char_id, bool prompt_dirty)
     app_set_status(app, sb.s);
     sb_free(&sb);
     span_end();
+    app_drafts_after_load(app, true); /* the loaded character's draft, when it has one, comes back as one undo step */
     return true;
 }
 
@@ -1638,6 +1653,7 @@ StrList app_unsaved_areas(const App *app)
 void app_refresh_statusbar(App *app)
 {
     app_changes_invalidate(app); /* every edit, undo, redo, Save and load ends here: the Changes list follows */
+    app_drafts_note(app); /* a draft follows the unsaved state (app_drafts.c) */
     if (!app->var_sb_char) return;
     char *label = app_char_label(app->char_id);
     tkc_var_set(app->tk, app->var_sb_char, label);
@@ -1649,6 +1665,8 @@ void app_refresh_statusbar(App *app)
         StrBuf sb;
         sb_init(&sb);
         sb_printf(&sb, "Unsaved: %lld (%s)", (long long)areas.n, joined);
+        const char *from = app_drafts_from_text(app);
+        if (*from) sb_printf(&sb, ", %s", from); /* "from a draft of 14:02" until it is saved */
         tkc_var_set(app->tk, app->var_sb_dirty, sb.s);
         sb_free(&sb);
         free(joined);

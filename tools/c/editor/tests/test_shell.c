@@ -431,6 +431,7 @@ static void test_six_workspaces(void)
 static const char MENUS[] = "cascade File\n"
                             "  command Save (C + BIN + backup) [Ctrl+S]\n"
                             "  command Reload character [Ctrl+R]\n"
+                            "  command Discard Draft... []\n"
                             "  separator\n"
                             "  command Backups / Restore... []\n"
                             "  command Git Commit... []\n"
@@ -532,7 +533,8 @@ static const char MENUS[] = "cascade File\n"
 
 /* _menu_items: every name and the label of its entry */
 static const char *const ITEMS[][2] = {
-    {"save", "Save (C + BIN + backup)"}, {"reload", "Reload character"}, {"backups", "Backups / Restore..."},
+    {"save", "Save (C + BIN + backup)"}, {"reload", "Reload character"}, {"discard_draft", "Discard Draft..."},
+    {"backups", "Backups / Restore..."},
     {"git", "Git Commit..."}, {"quit", "Quit"}, {"undo", "Undo"}, {"redo", "Redo"}, {"redo_alt", "Redo (second key)"},
     {"dup_frame", "Duplicate Frame"}, {"del_frame", "Delete Frame"}, {"find", "Find Move"}, {"goto", "Go to..."},
     {"attack_goto", "Go to Move of Attack Row"}, {"attack_select_all", "Select All Attack Rows"},
@@ -1027,14 +1029,15 @@ static void test_every_entry_and_button_runs_and_none_is_not_built_yet(void)
 
     Entries es = {0};
     walk(tk, app->menubar, 0, &es);
-    static const char *const git[] = {"git"};
+    /* Git Commit, and Discard Draft (disabled with nothing unsaved; the suite app_drafts presses it) */
+    static const char *const git[] = {"git", "discard_draft"};
     static const char *const undo[] = {"undo"}, *const redo[] = {"redo", "redo_alt"};
     Coverage menus = {0};
     int entries = 0, left_out = 0, stage3 = 0, stage4 = 0;
     for (size_t i = 0; i < es.n && root_alive(tk); i++) {
         const Entry *e = &es.v[i];
         if (strcmp(e->type, "command") && !is_check(e->type) && strcmp(e->type, "radiobutton")) continue;
-        if (entry_in(app, e, git, 1)) {
+        if (entry_in(app, e, git, 2)) {
             left_out++;
             continue;
         }
@@ -1068,7 +1071,7 @@ static void test_every_entry_and_button_runs_and_none_is_not_built_yet(void)
     }
     entries_free(&es);
     CHECK(root_alive(tk));
-    CHECK_INT_EQ(left_out, 1);
+    CHECK_INT_EQ(left_out, 2);
     CHECK_INT_EQ(menus.failed, 0);
     CHECK_INT_EQ(menus.missing, 0);
     CHECK_INT_EQ(menus.traced + menus.variable_only, menus.intended); /* every intended press ran, once each */

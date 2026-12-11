@@ -14,7 +14,8 @@
  * it, and the status line and the Output pane say so. When any changed file is written, nothing is accepted and the
  * caller refuses: Save through app_baseline_refuse_save (a yes/no box naming the files and the Changes lines that write
  * them, offering Reload, which loses every unsaved change it lists, or keep editing), an undo or redo with a status
- * line. Text is never merged and an outside change is never written over. */
+ * line. Text is never merged and an outside change is never written over. While drafts are on (app_drafts.c) the
+ * refusal adds that the unsaved changes of the other files come back after the Reload, from the draft. */
 #include "app.h"
 
 #include <stdarg.h>
@@ -215,6 +216,8 @@ bool app_baseline_refuse_save(App *app, const StrList *conflicts)
     sb_printf(&q, "Reload the character from the files and lose %s %zu unsaved change%s?%s%s\n\n",
               total == 1 ? "this" : "these", total, total == 1 ? "" : "s", *lost ? "\n\n" : "", lost);
     sb_puts(&q, "Yes: reload. No: keep editing; the edits stay unsaved, and their values can be copied out.");
+    if (app->drafts_dir) /* the reload keeps a draft (app_drafts.c): only the changes of the files above are lost */
+        sb_puts(&q, "\n\nThe unsaved changes of other files are kept in the draft and come back after the reload.");
     free(lost);
     bool reload = tkc_msg_yesno(app->tk, NULL, "Save refused", q.s);
     char *status = fmt("Save refused: %s changed outside the editor%s.", files,

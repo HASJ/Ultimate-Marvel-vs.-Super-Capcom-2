@@ -6,7 +6,8 @@
  *
  * app_saved_hit_data reads the saved baseline's hit data (the Tables workspace marks the attack rows that differ from
  * it), and app_saved_data the whole of it, read-only (the Changes list of app_changes.c). app_baseline_drift lists the
- * baseline's files that changed on disk, and app_baseline_accept makes the disk's content of such files the baseline's
+ * baseline's files that changed on disk (app_baseline_digest gives one file's hash as the baseline holds it: the
+ * "base" of a draft, app_drafts.c), and app_baseline_accept makes the disk's content of such files the baseline's
  * and reads again what the editor shows from them (app_baseline.c decides which are accepted). An undo or redo that
  * changes the staged sources settles the disk first: a changed file that neither the pending edits nor the state the
  * step brings back would write is accepted, any other refuses the step and the status names the file. A new baseline, a dirty
@@ -367,6 +368,14 @@ bool app_baseline_drift(App *app, StrList *out)
 const char *app_baseline_root(const App *app)
 {
     return app && app->saved_baseline ? app->saved_baseline->disk.root : NULL;
+}
+
+bool app_baseline_digest(const App *app, const char *rel, char out[65])
+{
+    const DiskFile *f = app && app->saved_baseline ? disk_file(&app->saved_baseline->disk, rel) : NULL;
+    if (!f) return false;
+    memcpy(out, f->digest, 65);
+    return true;
 }
 
 /* ---- accepting an outside change (app_baseline_accept) ---- */

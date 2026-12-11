@@ -900,8 +900,8 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     },
     {
         "btn_reload",
-        "Loads this character again from the files on disk. Unsaved edits are lost (it asks first when there are so"
-        "me).",
+        "Loads this character again from the files on disk. With unsaved edits it asks first: keep them as a draft "
+        "(they come back after the load, except those whose files changed outside the editor) or discard them.",
     },
     {
         "btn_rebuild",
@@ -1224,7 +1224,8 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     {
         "sb_dirty",
         "How many kinds of edit are waiting for Save: animation and hit data, source edits (assists, timers), bounc"
-        "e rules, cancel rules, whiff meter, movelist page. 'No unsaved changes' when none is.",
+        "e rules, cancel rules, whiff meter, movelist page. 'No unsaved changes' when none is. 'from a draft of 14:02' "
+        "follows while the unsaved edits came back from a draft (File > Discard Draft puts the saved files back).",
     },
     {
         "sb_version",
