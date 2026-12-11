@@ -34,6 +34,7 @@ SEQS(ws_2, "<Control-Key-2>");
 SEQS(ws_3, "<Control-Key-3>");
 SEQS(ws_4, "<Control-Key-4>");
 SEQS(ws_5, "<Control-Key-5>");
+SEQS(ws_6, "<Control-Key-6>");
 SEQS(insp_next, "<Control-Tab>");
 SEQS(insp_prev, "<Control-Shift-Tab>", "<Control-ISO_Left_Tab>");
 SEQS(help, "<F1>");
@@ -90,6 +91,7 @@ const KeymapKey KEYMAP_KEYS[] = {
     KEY(ws_3, "Ctrl+3", "Assists & Timers workspace", KEYMAP_GLOBAL),
     KEY(ws_4, "Ctrl+4", "Movelist workspace", KEYMAP_GLOBAL),
     KEY(ws_5, "Ctrl+5", "Tables workspace", KEYMAP_GLOBAL),
+    KEY(ws_6, "Ctrl+6", "Sprites workspace (pick a frame's sprite)", KEYMAP_GLOBAL),
     KEY(insp_next, "Ctrl+Tab", "Next inspector tab", KEYMAP_GLOBAL),
     KEY(insp_prev, "Ctrl+Shift+Tab", "Previous inspector tab", KEYMAP_GLOBAL),
     KEY(help, "F1", "Show every shortcut", KEYMAP_GLOBAL),

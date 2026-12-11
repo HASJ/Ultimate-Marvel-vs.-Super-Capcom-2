@@ -139,7 +139,7 @@ static const char *selected_tab_text(App *app)
 static void test_ctrl_1_to_5_select_the_workspaces(void)
 {
     OPEN();
-    for (int n = 1; n <= 5; n++) {
+    for (int n = 1; n <= APP_N_WORKSPACES; n++) { /* the sixth is Sprites */
         key_workspace(app, n);
         CHECK_STR_EQ(selected_tab_text(app), APP_WORKSPACE_TITLES[n - 1]);
         char want[64];
@@ -147,9 +147,9 @@ static void test_ctrl_1_to_5_select_the_workspaces(void)
         CHECK_STR_EQ(tkc_var_get(tk, app->var_status), want);
     }
     key_workspace(app, 0);
-    CHECK_STR_EQ(selected_tab_text(app), APP_WORKSPACE_TITLES[4]);
-    key_workspace(app, 6);
-    CHECK_STR_EQ(selected_tab_text(app), APP_WORKSPACE_TITLES[4]);
+    CHECK_STR_EQ(selected_tab_text(app), APP_WORKSPACE_TITLES[APP_N_WORKSPACES - 1]);
+    key_workspace(app, APP_N_WORKSPACES + 1);
+    CHECK_STR_EQ(selected_tab_text(app), APP_WORKSPACE_TITLES[APP_N_WORKSPACES - 1]);
     give_back(app);
 }
 

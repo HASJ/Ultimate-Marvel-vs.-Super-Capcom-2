@@ -223,7 +223,7 @@ static void test_a_second_bind_leaves_each_binding_once(void)
 static void test_ctrl_1_to_5_select_the_workspaces(void)
 {
     OPEN(tk, app);
-    for (int n = 1; n <= 5; n++) {
+    for (int n = 1; n <= APP_N_WORKSPACES; n++) { /* Ctrl+6 too: the Sprites workspace */
         char spec[32];
         snprintf(spec, sizeof spec, "Control-Key-%d", n);
         CHECK(app_press_key(app, spec, app->btn_save, 0));

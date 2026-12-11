@@ -12,6 +12,7 @@
  *   - key_ctx_keysym points into app->key_ctx_buf while a handler runs and is reset to "" afterward, so a callback
  *     recovery jump can never leave a dangling stack pointer;
  *   - the key attack_goto (Ctrl+Enter) runs app_cmd_attack_goto, the Tables workspace's Go to Move (not in app.py);
+ *   - Ctrl+6 (ws_6) selects the sixth workspace, Sprites (app_sprites.c; app.py has five);
  *   - the keys of the frame strip (KEYMAP_STRIP: Shift+Left / Right, Ctrl+Shift+C, Ctrl+Shift+V) are bound on the
  *     strip, as the canvas keys are on the canvas, and app_press_key routes them by the widget given.;
  *   - the table's commands are app_cannot.c's app_cmd_* where a command needs the Move workspace or a selection (it
@@ -86,6 +87,11 @@ static void act_ws_5(App *app)
     key_workspace(app, 5);
 }
 
+static void act_ws_6(App *app)
+{
+    key_workspace(app, 6);
+}
+
 static const struct {
     const char *id;
     KeyActionFn fn;
@@ -137,6 +143,7 @@ static const struct {
     {"ws_3", act_ws_3},
     {"ws_4", act_ws_4},
     {"ws_5", act_ws_5},
+    {"ws_6", act_ws_6},
 };
 
 #define N_KEY_ACTIONS (sizeof(KEY_ACTIONS) / sizeof(KEY_ACTIONS[0]))

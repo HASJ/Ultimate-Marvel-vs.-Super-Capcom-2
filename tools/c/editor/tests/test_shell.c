@@ -392,14 +392,14 @@ static void test_the_status_bar_as_app_py_builds_it(void)
     app_test_shared_end();
 }
 
-/* LayoutShellTests.test_five_workspaces */
-static void test_five_workspaces(void)
+/* LayoutShellTests.test_five_workspaces, with the sixth, Sprites (app_sprites.c) */
+static void test_six_workspaces(void)
 {
     SHARED(tk, app);
     TKC(tk, app->workspaces, "tabs");
     StrList tabs = tkc_result_list(tk);
-    CHECK_INT_EQ(tabs.n, 5);
-    for (size_t i = 0; i < tabs.n && i < 5; i++) {
+    CHECK_INT_EQ(tabs.n, APP_N_WORKSPACES);
+    for (size_t i = 0; i < tabs.n && i < APP_N_WORKSPACES; i++) {
         CHECK_STR_EQ(R(app->workspaces, "tab", tabs.v[i], "-text"), APP_WORKSPACE_TITLES[i]);
         CHECK_STR_EQ(tabs.v[i], app->workspace_pages[i]);
     }
@@ -409,13 +409,14 @@ static void test_five_workspaces(void)
     CHECK_STR_EQ(app->workspace_pages[2], app->ws_assist);
     CHECK_STR_EQ(app->workspace_pages[3], app->ws_movelist);
     CHECK_STR_EQ(app->workspace_pages[4], app->ws_gauge);
+    CHECK_STR_EQ(app->workspace_pages[5], app->ws_sprites);
     CHECK_STR_EQ(R("winfo", "class", app->workspaces), "TNotebook");
     CHECK_PACK(app->workspaces, "-fill", "both");
     CHECK_PACK(app->workspaces, "-expand", "1");
     CHECK_PACK(app->workspaces, "-padx", "6");
     CHECK_PACK(app->workspaces, "-pady", "2");
-    const char *padding[5] = {"", "10", "", "6", "10"};
-    for (int i = 0; i < 5; i++) {
+    const char *padding[APP_N_WORKSPACES] = {"", "10", "", "6", "10", "6"};
+    for (int i = 0; i < APP_N_WORKSPACES; i++) {
         CHECK_STR_EQ(R("winfo", "class", app->workspace_pages[i]), "TFrame");
         CHECK_STR_EQ(R(app->workspace_pages[i], "cget", "-padding"), padding[i]);
     }
@@ -469,6 +470,7 @@ static const char MENUS[] = "cascade File\n"
                             "    command Assists & Timers [Ctrl+3]\n"
                             "    command Movelist [Ctrl+4]\n"
                             "    command Tables [Ctrl+5]\n"
+                            "    command Sprites [Ctrl+6]\n"
                             "  cascade Inspector\n"
                             "    command Next tab [Ctrl+Tab]\n"
                             "    command Previous tab [Ctrl+Shift+Tab]\n"
@@ -532,7 +534,7 @@ static const char *const ITEMS[][2] = {
     {"rebuild", "Rebuild EXE"},
     {"measure", "Measure & Update Movelist"}, {"measure_whole", "Measure Whole Character"},
     {"measure_chain", "Save, Rebuild & Measure"}, {"ws_1", "Move"}, {"ws_2", "Character"}, {"ws_3", "Assists & Timers"},
-    {"ws_4", "Movelist"}, {"ws_5", "Tables"}, {"insp_next", "Next tab"}, {"insp_prev", "Previous tab"},
+    {"ws_4", "Movelist"}, {"ws_5", "Tables"}, {"ws_6", "Sprites"}, {"insp_next", "Next tab"}, {"insp_prev", "Previous tab"},
     {"pane_next", "Next pane"}, {"pane_prev", "Previous pane"}, {"tree_pick", "Select Move"},
     {"tree_fold", "Fold Row"}, {"tree_unfold", "Unfold Row"}, {"play", "Play / Pause"}, {"frame_back", "Frame back"},
     {"frame_fwd", "Frame forward"}, {"frame_first", "First frame"}, {"frame_last", "Last frame"},
@@ -2208,7 +2210,7 @@ void suite_shell(void)
     test_nothing_remembered_gives_no_window();
     test_the_toolbar_as_app_py_builds_it();
     test_the_status_bar_as_app_py_builds_it();
-    test_five_workspaces();
+    test_six_workspaces();
     test_the_menus_as_app_py_builds_them();
     test_menus_hold_the_toolbar_commands();
     test_menus_show_every_accelerator();

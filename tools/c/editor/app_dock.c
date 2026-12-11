@@ -2,6 +2,9 @@
  * state duration scaling and the live [C]/[M] readout (tools/move_editor/app.py:177-190, 1751-1883, 2716-2853,
  * 2927-3383, 5672-5686).
  *
+ * The button "..." beside the Look group's Sprite field opens the Sprites workspace (app_sprites.c) on the frame's sprite;
+ * a sprite picked there is set through that same field.
+ *
  * Where it differs from app.py, and why:
  * - app_current_frames returns a malloc'ed CGFrame ** array the caller frees (Python returns a new list);
  *   app_current_invuln_spans returns a malloc'ed flat (start, end) pair array (2 * n ints, NULL for empty);
@@ -312,6 +315,12 @@ static void cb_frame_fields_changed(void *ctx)
     app_on_frame_fields_changed(ctx);
 }
 
+/* the "..." button beside the Sprite field: the Sprites workspace on the frame's sprite (app_sprites.c) */
+static void cb_pick_sprite(void *ctx)
+{
+    app_sprites_open_for_frame(ctx);
+}
+
 static void cb_spawn_toggled(void *ctx)
 {
     app_on_spawn_toggled(ctx);
@@ -378,8 +387,8 @@ static const char *add_frame_group(App *app, const char *title)
     return fold_group_body(lf);
 }
 
-static void add_frame_spin(App *app, const char *parent_w, const char *lbl, const char *var, int64_t lo, int64_t hi,
-                           int width)
+static const char *add_frame_spin(App *app, const char *parent_w, const char *lbl, const char *var, int64_t lo,
+                                  int64_t hi, int width)
 {
     Tkc *tk = app->tk;
     TKC(tk, "pack", TKW(tk, "ttk::label", parent_w, "label", "-text", lbl), "-side", "left");
@@ -394,6 +403,7 @@ static void add_frame_spin(App *app, const char *parent_w, const char *lbl, cons
     char *name = util_py_rstrip_chars(lbl, ":");
     app_wire(app, sp, var, cb_frame_fields_changed, app, true, lo, hi, name, false, true);
     free(name);
+    return sp;
 }
 
 static void add_transport_btn(App *app, const char *ctrl, const char *text, const char *width, TkcFn fn,
@@ -529,7 +539,12 @@ void app_build_dock(App *app, const char *parent)
     add_frame_spin(app, add_frame_group(app, "Timing"), "Duration (ctr):", app->var_fr_ctr, -1, 255, 4);
 
     const char *g_look = add_frame_group(app, "Look");
-    add_frame_spin(app, g_look, "Sprite:", app->var_fr_spr, -1, 65535, 6);
+    app->spr_frame_spin = add_frame_spin(app, g_look, "Sprite:", app->var_fr_spr, -1, 65535, 6);
+    app->spr_pick_btn = tkc_path(tk, g_look, "button");
+    TKC(tk, "ttk::button", app->spr_pick_btn, "-text", "...", "-width", "3", "-command",
+        tkc_command(tk, app->spr_pick_btn, cb_pick_sprite, app));
+    TKC(tk, "pack", app->spr_pick_btn, "-side", "left", "-padx", "0 6");
+    tooltip_attach(app->tips, app->spr_pick_btn, tooltip_field("spr_pick"));
     add_frame_spin(app, g_look, "zoom:", app->var_fr_zoom, 0, 31, 3);
     add_frame_spin(app, g_look, "prio:", app->var_fr_prio, -128, 127, 5);
     add_frame_spin(app, g_look, "shadow:", app->var_fr_shadow, 0, 255, 4);

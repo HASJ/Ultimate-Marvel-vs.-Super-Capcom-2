@@ -6,10 +6,10 @@
  * Where it differs from app.py, and why:
  * - a load reads everything first (load_character, the chain tables, the plain normals, the overrides, the catalog,
  *   the ternary links, PLxx_DAT.BIN, the editor moves and the source stage, so build_editor_moves and SrcStage run
- *   before the sprite cache, the form selector and the flags are reset) and changes the App only once all of it was
- *   read; a step that fails or dies leaves the old character whole (char_id and the character box included), sets the
- *   status line to "Could not load <XX: name>: <message>" and gives false; the Python raises out of load_char with the
- *   App half switched;
+ *   before the sprite cache, the Sprites workspace's grid (app_sprites_reset), the form selector and the flags are
+ *   reset) and changes the App only once all of it was read; a step that fails or dies leaves the old character
+ *   whole (char_id and the character box included), sets the status line to "Could not load <XX: name>: <message>"
+ *   and gives false; the Python raises out of load_char with the App half switched;
  * - what points into the old character is cleared before it is freed: current_action and current_seq (NULL until the
  *   action list selects one; the Python keeps the old objects when the new character has no action), the action rows,
  *   the Move dropdown rows, _em_by_key and _cat_by_key, edited_whiffs (cleared earlier than the Python) and _box_burst
@@ -718,6 +718,7 @@ bool app_load_char(App *app, int char_id, bool prompt_dirty)
 
     app_clear_sprite_cache(app);
     refresh_form_selector(app);
+    app_sprites_reset(app); /* the Sprites workspace's grid and thumbnails were the old character's */
     app->dirty_data = false;
     app->dirty_src_c = false;
     app->bounce_dirty = false;

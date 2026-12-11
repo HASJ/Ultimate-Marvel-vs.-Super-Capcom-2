@@ -1395,6 +1395,50 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
         "saved again rewrites its line; one back at its first value loses it. The modder's own lines are never "
         "touched. On by default; the same switch is in the Build menu.",
     },
+    {
+        "spr_pick",
+        "Opens the Sprites workspace on this frame's sprite, picked: every sprite of the character as a thumbnail, the "
+        "new ones (made by the sprite tools) first. A click previews one with this frame's boxes; a double click, Enter "
+        "or Use for Frame sets it here as one undo step. Ctrl+6 opens the workspace too.",
+    },
+    {
+        "spr_grid",
+        "Every sprite of the character with its number: the new ones (from the recipe's base_sprites on, "
+        "data/sprites/char_XX.txt) under New, then the rest in number order. A click picks a sprite and previews it; it "
+        "changes nothing. A double click or Enter sets it on the frame on show in the Move workspace, Escape goes back, "
+        "the arrow keys move the pick. Thumbnails are made for the rows on show and follow the palette and form.",
+    },
+    {
+        "spr_goto",
+        "Type a sprite number and press Enter (or Go): the grid scrolls to it and picks it.",
+    },
+    {
+        "spr_use",
+        "Sets the picked sprite on the frame on show in the Move workspace, through the frame form's Sprite field (its "
+        "range check, one undo step named 'set sprite N'), then shows the Move workspace. Only that frame changes, even "
+        "with a range of frames selected on the strip and Edit Selected Frames Together on: each frame of an animation "
+        "has its own sprite. Double click and Enter do the same.",
+    },
+    {
+        "spr_back",
+        "Back to the Move workspace with nothing changed (Escape on the grid does the same).",
+    },
+    {
+        "spr_preview",
+        "The picked sprite, large, with the boxes of the frame on show in the Move workspace drawn in the canvas's "
+        "colours (the layers the canvas shows), at the largest zoom from 1 to 8 at which all of it fits. It faces as "
+        "the canvas does. Nothing is written until Use for Frame.",
+    },
+    {
+        "spr_target",
+        "The frame Use for Frame sets: the frame on show in the Move workspace (its state, its place in the state and "
+        "the sprite it has now). With no frame on show the grid only browses.",
+    },
+    {
+        "spr_note",
+        "Why there is no grid: the character has no sprite archive, or the Move workspace shows a shot (whose frames "
+        "are not the fighter's).",
+    },
 };
 
 const char *const TOOLTIP_FIELD_KEYS[] = {
@@ -1433,6 +1477,7 @@ const char *const TOOLTIP_FIELD_KEYS[] = {
     "assist_props", "timer_title", "timer_row", "timer_unit", "timer_unpatchable",
     "proj_block", "proj_appears", "proj_anim", "proj_boxes", "proj_props", "proj_speed", "proj_goto", "proj_goto_other",
     "proj_goto_off", "proj_show", "show_shots", "show_saved", "balance_doc_on_save",
+    "spr_pick", "spr_grid", "spr_goto", "spr_use", "spr_back", "spr_preview", "spr_target", "spr_note",
 };
 const size_t TOOLTIP_N_FIELDS = sizeof TOOLTIP_FIELD_KEYS / sizeof *TOOLTIP_FIELD_KEYS;
 

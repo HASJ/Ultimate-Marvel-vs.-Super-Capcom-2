@@ -1,12 +1,12 @@
 /* The move editor's App (tools/move_editor/app.py's MoveEditorApp): one flat struct and the functions its sections call
  * across files.
  *
- * The shell (app_shell.c) is the main window with its menus, toolbar, status bar and five workspaces, the light and
+ * The shell (app_shell.c) is the main window with its menus, toolbar, status bar and six workspaces, the light and
  * dark theme, and the state remembered between runs. It builds the four Move panes and binds their shortcuts before
  * loading a character. Theme changes recolour the Move widgets and refresh the live readout, timeline and drawing.
  * The shell applies every remembered key, including the inspector tab and folded groups, so state_kept is empty.
  * Closing goes through app_on_close (app_save.c), which asks about unsaved edits and running jobs, saves the state
- * and stops playback before destroying the root. The shell calls the builders of the other four workspaces. Every
+ * and stops playback before destroying the root. The shell calls the builders of the other five workspaces. Every
  * menu entry, toolbar button and key calls its section's function, through app_cannot.c's app_cmd_* where the command
  * needs the Move workspace or a selection (a command that cannot act says why and offers the way).
  *
@@ -162,6 +162,13 @@ typedef struct {
 
 typedef VEC(ScrollableFrame *) AppScrollers;
 
+/* The workspaces of the notebook: Move, Character, Assists & Timers, Movelist, Tables, Sprites */
+enum { APP_N_WORKSPACES = 6 };
+
+/* The Sprites workspace's grid rows and kept thumbnails (app_sprites.c) */
+struct AppSprRow;
+struct AppSprThumb;
+
 /* One line of the Changes list (app_changes.c): one changed field of a record against the saved files. The kinds are
  * in the list's order. */
 typedef enum {
@@ -253,8 +260,8 @@ typedef struct App { /* MoveEditorApp */
     uint64_t source_generation, built_generation, rebuilding_generation;
     char *state_path; /* NULL: nothing is remembered (the tests); malloc'ed, app_free frees it */
     int char_id;
-    const char *menubar, *workspaces, *ws_move, *ws_char, *ws_assist, *ws_movelist, *ws_gauge;
-    const char *workspace_pages[5]; /* the five pages in the notebook's order */
+    const char *menubar, *workspaces, *ws_move, *ws_char, *ws_assist, *ws_movelist, *ws_gauge, *ws_sprites;
+    const char *workspace_pages[APP_N_WORKSPACES]; /* the six pages in the notebook's order */
     PyJson *state_kept;             /* the remembered keys this stage cannot apply: see above */
     const char *cb_char, *cb_pal, *frm_form, *cb_form, *btn_undo, *btn_redo, *btn_save, *btn_test_game;
     const char *status_lbl, *progress_bar;
@@ -292,12 +299,13 @@ typedef struct App { /* MoveEditorApp */
 #include "app_changes_fields.inc"
 #include "app_group_edit_fields.inc"
 #include "app_balance_doc_fields.inc"
+#include "app_sprites_fields.inc"
 } App;
 
 /* ---- app_shell.c, stages 1 and 2 ---- */
 
-/* "Move", "Character", "Assists & Timers", "Movelist", "Tables" */
-extern const char *const APP_WORKSPACE_TITLES[5];
+/* "Move", "Character", "Assists & Timers", "Movelist", "Tables", "Sprites" */
+extern const char *const APP_WORKSPACE_TITLES[APP_N_WORKSPACES];
 /* The window's title, and the dot it starts with while anything is unsaved (app_set_title_unsaved). */
 #define APP_TITLE_TEXT "UMvSC2 Move Property & Hitbox Editor (mvc2-naomi-dc)"
 #define APP_TITLE_DOT "\xe2\x80\xa2 " /* U+2022 and a space */
@@ -1193,5 +1201,54 @@ bool app_baseline_refuse_save(App *app, const StrList *conflicts);
 bool app_baseline_drift(App *app, StrList *out);  /* changed files, repo-relative; false: cannot compare */
 const char *app_baseline_root(const App *app);    /* the root of the baseline's files (the stage's) or NULL */
 bool app_baseline_accept(App *app, const StrList *rels, char **err);
+
+/* ---- app_sprites.c: the Sprites workspace, a picker of the loaded character's sprites ---- */
+
+/* The thumbnails the workspace keeps at most; past it the least recently drawn goes. */
+enum { APP_SPRITES_THUMB_MAX = 300 };
+/* Thumbnails made between two frees of the archive's decoded cells (pl_dat_cell_cache_free): the grid's walk through a
+ * character does not fill that cache with every cell of the character. */
+enum { APP_SPRITES_CELL_FLUSH = 200 };
+void app_build_sprites_workspace(App *app, const char *page);
+/* A character switch (app_load_char): the grid, its order and its thumbnails go; the next show builds them again. */
+void app_sprites_reset(App *app);
+/* Brings the page up to date with the loaded character (the order, the layout, the sentence that stands for the grid
+ * when there is nothing to show) and draws the visible rows. Called when the page is selected. */
+void app_sprites_refresh(App *app);
+/* The sprite numbers in the grid's order: the new ones (from the recipe's base_sprites on, data/sprites/char_XX.txt)
+ * first, then the rest in number order. *n_new gets how many are new (may be NULL). NULL and 0 before a build. */
+const int64_t *app_sprites_order(App *app, size_t *n, size_t *n_new);
+/* base_sprites of the character's recipe when the archive holds sprites past it; -1 otherwise. */
+int64_t app_sprites_base(App *app);
+/* Scrolls the grid so that sprite spr's row is on show and draws the visible rows; false when spr is not in the grid. */
+bool app_sprites_scroll_to(App *app, int64_t spr);
+/* Draws the rows on show now (and two rows of margin), making the thumbnails they lack. */
+void app_sprites_draw_visible(App *app);
+/* What the grid holds, for the tests: the thumbnails kept, the thumbnails made so far, whether spr has one kept, and
+ * the rows the last draw drew (-1 and -1 for none). */
+size_t app_sprites_thumb_count(const App *app);
+size_t app_sprites_render_count(const App *app);
+bool app_sprites_has_thumb(const App *app, int64_t spr);
+void app_sprites_drawn_rows(const App *app, int64_t *first, int64_t *last);
+/* The grid's row of spr (headings count as rows); -1 when it is not in the grid. */
+int64_t app_sprites_row_of(App *app, int64_t spr);
+size_t app_sprites_row_count(const App *app);
+/* "Go to number": the entry's text read as a sprite number, scrolled to and picked; false (the status says why) when
+ * it is no sprite of the character. */
+bool app_sprites_goto_typed(App *app);
+/* A single click: sprite spr is picked (marked in the grid) and previewed with the boxes of the frame on show in the
+ * Move workspace. It never writes. False when spr is not in the grid. */
+bool app_sprites_pick(App *app, int64_t spr);
+int64_t app_sprites_picked(const App *app); /* -1: none */
+/* "Use for Frame" (double click, Enter, the button): the picked sprite becomes the sprite of the frame on show in the
+ * Move workspace, through the frame form's Sprite field (its range check, the undo step, named "set sprite N", the dirty
+ * state), then the Move workspace is shown on that frame. With no frame on show, or nothing picked, it says why (and
+ * offers the way, app_cannot). False when nothing was set. */
+bool app_sprites_use(App *app);
+/* "Back" and Escape: the Move workspace, nothing changed. */
+void app_sprites_back(App *app);
+/* The button beside the frame form's Sprite field: the Sprites workspace, scrolled to the frame's sprite, picked. */
+void app_sprites_open_for_frame(App *app);
+void app_sprites_free(App *app);
 
 #endif

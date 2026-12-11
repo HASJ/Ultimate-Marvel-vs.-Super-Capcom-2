@@ -14,6 +14,8 @@
  *   - with no move tree (none was built) the snapshot's tree_search is "" and a restored one is not applied;
  *   - app_refresh_statusbar_at_idle refreshes the status bar again at idle after every app_push_undo, so the first
  *     edit's unsaved text shows at once (the user's ruling of 2026-11-28; the Python waits for the next action);
+ *   - a sixth workspace, Sprites (app_sprites.c), picks a frame's sprite from thumbnails (app.py has none); the state
+ *     file stores it as "Sprites";
  *   - the fifth workspace is titled "Tables" (app.py: "Gauge tables"); the remembered state still stores it as "Gauge
  *     tables", so a state file of either editor opens on it;
  *   - Edit > Go to Move of Attack Row (Ctrl+Enter) runs app_cmd_attack_goto (app_cannot.c); app.py has no such entry;
@@ -48,23 +50,24 @@
 #include "span.h"
 #include "util.h"
 
-const char *const APP_WORKSPACE_TITLES[5] = {"Move", "Character", "Assists & Timers", "Movelist", "Tables"};
+const char *const APP_WORKSPACE_TITLES[APP_N_WORKSPACES] = {"Move", "Character", "Assists & Timers", "Movelist", "Tables",
+                                                            "Sprites"};
 /* What editor_state.json stores for each workspace: the title, but the Tables workspace keeps its old name, so a
  * state file written before the rename still opens on it. */
-static const char *const WORKSPACE_STATE_NAMES[5] = {"Move", "Character", "Assists & Timers", "Movelist",
-                                                     "Gauge tables"};
+static const char *const WORKSPACE_STATE_NAMES[APP_N_WORKSPACES] = {"Move", "Character", "Assists & Timers", "Movelist",
+                                                                    "Gauge tables", "Sprites"};
 
 /* The stored name of a workspace title, and the title of a stored name (a title is read as itself). */
 static const char *workspace_state_name(const char *title)
 {
-    for (size_t i = 0; i < 5; i++)
+    for (size_t i = 0; i < APP_N_WORKSPACES; i++)
         if (!strcmp(title, APP_WORKSPACE_TITLES[i])) return WORKSPACE_STATE_NAMES[i];
     return title;
 }
 
 static const char *workspace_title(const char *name)
 {
-    for (size_t i = 0; i < 5; i++)
+    for (size_t i = 0; i < APP_N_WORKSPACES; i++)
         if (!strcmp(name, WORKSPACE_STATE_NAMES[i])) return APP_WORKSPACE_TITLES[i];
     return name;
 }
@@ -673,7 +676,7 @@ static void build_menus(App *app)
 
     const char *m_view = sub_menu(app, mb);
     const char *m_ws = sub_menu(app, m_view);
-    for (int n = 1; n <= 5; n++) {
+    for (int n = 1; n <= APP_N_WORKSPACES; n++) {
         char name[8];
         snprintf(name, sizeof name, "ws_%d", n);
         mcmd(app, m_ws, name, APP_WORKSPACE_TITLES[n - 1], on_workspace_entry, act_new(app, NULL, n), name, NULL);
@@ -1002,8 +1005,10 @@ static void build_ui(App *app)
     app->ws_assist = tkc_widget(tk, "ttk::frame", app->workspaces, "frame", (const char *)NULL);
     app->ws_movelist = TKW(tk, "ttk::frame", app->workspaces, "frame", "-padding", "6");
     app->ws_gauge = TKW(tk, "ttk::frame", app->workspaces, "frame", "-padding", "10");
-    const char *pages[5] = {app->ws_move, app->ws_char, app->ws_assist, app->ws_movelist, app->ws_gauge};
-    for (int i = 0; i < 5; i++) {
+    app->ws_sprites = TKW(tk, "ttk::frame", app->workspaces, "frame", "-padding", "6");
+    const char *pages[APP_N_WORKSPACES] = {app->ws_move,     app->ws_char,  app->ws_assist,
+                                           app->ws_movelist, app->ws_gauge, app->ws_sprites};
+    for (int i = 0; i < APP_N_WORKSPACES; i++) {
         TKC(tk, app->workspaces, "add", pages[i], "-text", APP_WORKSPACE_TITLES[i]);
         app->workspace_pages[i] = pages[i];
     }
@@ -1012,6 +1017,7 @@ static void build_ui(App *app)
     app_build_assist_workspace(app, app->ws_assist);
     app_build_movelist_workspace(app, app->ws_movelist);
     app_build_gauge_workspace(app, app->ws_gauge);
+    app_build_sprites_workspace(app, app->ws_sprites);
     app_cannot_wire(app);
     tooltips_apply(app->tips, ".");
     key_add_hints(app);
@@ -1144,6 +1150,7 @@ void app_free(App *app)
     AppPriv *p = priv(app);
     tkc_after_cancel(app->tk, &p->sb_idle);
     /* the sections' free hooks, the last stage first, then the state of app_vars */
+    app_sprites_free(app);
     app_dialogs_free(app);
     app_cannot_free(app);
     app_output_free(app);
