@@ -1,5 +1,15 @@
 /* app_jobs: Measure & Update Movelist and Rebuild EXE (tools/move_editor/app.py:5091-5224, and its part of 1072-1093:
- * _set_measure_state, _progress, _elapsed). The two jobs are the only threads of the editor.
+ * _set_measure_state, _progress, _elapsed), and Test in Game's temporary build (app_start_test_build: app_test_game.c
+ * prepares the files on the Tk thread, this file runs the build into the test journal's private prefix, and its poll
+ * hands the result to app_test_build_done). The three jobs are the only threads of the editor; only one runs at a time.
+ *
+ * Cancel (app_jobs_cancel), a button packed beside the progress bar while a job runs, stops it: a build's worker is
+ * asked through BackupGitRebuildHooks.should_stop, which ends cmake --build's process tree, and reports its phase, so
+ * the button is disabled during cmake --install; a measurement gets a fresh cancel file under the system's temp folder,
+ * which Cancel creates and measure_movelists watches (--cancel-file: it stops its game and writes nothing), and the
+ * button is disabled once the tool prints its "measured " line. A cancelled job ends like a finished one for the
+ * guards, with a status and an Output line and no message box; a cancelled Rebuild leaves the rebuild-needed marker
+ * set.
  *
  * Each job runs on a thread of its own (_beginthreadex) that gets a heap copy of what it needs (the root, the
  * character, the cmake program) and never sees App, the Tkc or any UI storage. It talks to the Tk thread through a queue with one
@@ -81,7 +91,10 @@ typedef struct {
     size_t head, count;
     size_t dropped;     /* lines that went past the ring since the last poll */
     bool done, ok;
+    bool cancelled;     /* the terminal result is a cancel */
     char *msg;          /* the terminal message until the Tk side takes it */
+    bool cancel;        /* the Tk side's Cancel: the build stops at its next check */
+    int phase;          /* the build's phase (BACKUP_GIT_BUILDING, _INSTALLING); 0 before it */
 } JobQueue;
 
 /* What one poll takes: the lines (oldest first) and how many went past the ring before them. */
@@ -111,6 +124,9 @@ struct AppMeasureQueue {
 struct AppRebuildQueue {
     JobQueue q;
 };
+struct AppTestBuildQueue {
+    JobQueue q;
+};
 /* the UI-side join handle of a worker */
 struct AppMeasureThread {
     HANDLE handle;
@@ -120,6 +136,14 @@ struct AppRebuildThread {
     HANDLE handle;
     unsigned id;
 };
+struct AppTestBuildThread {
+    HANDLE handle;
+    unsigned id;
+};
+
+/* The three jobs: the measurement, Rebuild EXE, and Test in Game's temporary build (a rebuild into a private prefix,
+ * run while Test in Game holds the "Test" mutation). */
+typedef enum { JOB_MEASURE, JOB_REBUILD, JOB_TEST } JobKind;
 
 static void queue_init(JobQueue *q)
 {
@@ -176,12 +200,13 @@ static void queue_line(void *ctx, const char *line)
 }
 
 /* The worker's single terminal result; msg is taken (freed when nobody will read it). */
-static void queue_publish(JobQueue *q, bool ok, char *msg)
+static void queue_publish(JobQueue *q, bool ok, bool cancelled, char *msg)
 {
     EnterCriticalSection(&q->lock);
     if (!q->abandoned) {
         q->done = true;
         q->ok = ok;
+        q->cancelled = cancelled;
         q->msg = msg ? msg : dup_or_null("");
         msg = NULL;
     }
@@ -191,13 +216,14 @@ static void queue_publish(JobQueue *q, bool ok, char *msg)
 
 /* The Tk side's poll: the terminal result (true) or none, and every line since the last poll (the caller frees both;
  * when the array cannot be allocated the lines wait for the next poll). */
-static bool queue_take(JobQueue *q, bool *ok, char **msg, QueueLines *lines)
+static bool queue_take(JobQueue *q, bool *ok, bool *cancelled, char **msg, QueueLines *lines)
 {
     lines->v = NULL;
     lines->n = lines->dropped = 0;
     EnterCriticalSection(&q->lock);
     bool done = q->done;
     *ok = q->ok;
+    *cancelled = q->cancelled;
     *msg = NULL;
     if (done) {
         *msg = q->msg;
@@ -252,30 +278,71 @@ static bool queue_gate(void *ctx)
     return go;
 }
 
+/* The build's phase hook (BackupGitRebuildHooks.on_phase) and its stop question (should_stop): the Tk side reads the
+ * phase to disable Cancel during the install, and sets cancel. */
+static void queue_set_phase(void *ctx, int phase)
+{
+    JobQueue *q = ctx;
+    EnterCriticalSection(&q->lock);
+    q->phase = phase;
+    LeaveCriticalSection(&q->lock);
+}
+
+static int queue_get_phase(JobQueue *q)
+{
+    EnterCriticalSection(&q->lock);
+    int phase = q->phase;
+    LeaveCriticalSection(&q->lock);
+    return phase;
+}
+
+static bool queue_stop(void *ctx)
+{
+    JobQueue *q = ctx;
+    EnterCriticalSection(&q->lock);
+    bool stop = q->cancel;
+    LeaveCriticalSection(&q->lock);
+    return stop;
+}
+
+/* the Tk side's Cancel; false when the build is already installing (then nothing is asked) */
+static bool queue_cancel(JobQueue *q, bool measure)
+{
+    EnterCriticalSection(&q->lock);
+    bool can = measure || q->phase != BACKUP_GIT_INSTALLING;
+    if (can) q->cancel = true;
+    LeaveCriticalSection(&q->lock);
+    return can;
+}
+
 /* ---- the workers ---- */
 
 typedef struct {
     JobQueue *q;
     HANDLE repo_lock; /* keeps writer exclusion alive if the UI disappears */
     char *root, *cmake;
+    char *prefix; /* the install prefix of a build; NULL: ROOT\ports\build-dist */
+    char *cancel_file; /* the measurement's: Cancel creates it; deleted when the job ends */
     int char_id;
-    bool ok;
+    bool ok, cancelled;
     char *msg;
     jmp_buf jump; /* the worker's recovery point */
     char *die;    /* the text of a caught die */
     bool refuse;  /* a rebuild of a test root with no fake cmake: fails without running anything */
 } Job;
 
-static Job *job_new(JobQueue *q, const char *root, int char_id, const char *cmake)
+static Job *job_new(JobQueue *q, const char *root, int char_id, const char *cmake, const char *prefix)
 {
     Job *job = calloc(1, sizeof *job);
     if (!job) return NULL;
     job->q = q;
     job->root = dup_or_null(root);
     job->cmake = cmake ? dup_or_null(cmake) : NULL;
-    if (!job->root || (cmake && !job->cmake)) {
+    job->prefix = prefix ? dup_or_null(prefix) : NULL;
+    if (!job->root || (cmake && !job->cmake) || (prefix && !job->prefix)) {
         free(job->root);
         free(job->cmake);
+        free(job->prefix);
         free(job);
         return NULL;
     }
@@ -288,6 +355,9 @@ static void job_free(Job *job)
     if (job->repo_lock) CloseHandle(job->repo_lock);
     free(job->root);
     free(job->cmake);
+    free(job->prefix);
+    if (job->cancel_file) DeleteFileA(job->cancel_file);
+    free(job->cancel_file);
     free(job->msg);
     free(job->die);
     free(job);
@@ -322,7 +392,7 @@ static void worker_run(Job *job, JobBody body)
     }
     util_die_hook = old_hook;
     worker_job = old_job;
-    queue_publish(job->q, job->ok, job->msg);
+    queue_publish(job->q, job->ok, job->cancelled, job->msg);
     job->msg = NULL;
     queue_release(job->q);
     job_free(job);
@@ -333,10 +403,10 @@ static void worker_run(Job *job, JobBody body)
 static void measure_body(Job *job)
 {
     job->ok = editor_data_measure_and_sync_gated(job->root, job->char_id, queue_line, job->q, 900000, queue_gate,
-                                                 job->q, &job->msg);
+                                                 job->q, job->cancel_file, &job->cancelled, &job->msg);
 }
 
-/* work() of _on_rebuild_exe (app.py:5192-5197) */
+/* work() of _on_rebuild_exe (app.py:5192-5197); also Test in Game's build, which installs into job->prefix */
 static void rebuild_body(Job *job)
 {
     if (job->refuse) {
@@ -347,7 +417,10 @@ static void rebuild_body(Job *job)
     BackupGitErr err = {0};
     bool ok = false;
     char *msg = NULL;
-    if (!backup_git_rebuild_pc_port_lines(job->root, job->cmake, NULL, queue_line, job->q, &ok, &msg, &err)) {
+    BackupGitRebuildHooks hooks = {.on_line = queue_line, .line_ctx = job->q, .on_phase = queue_set_phase,
+                                   .should_stop = queue_stop, .ctx = job->q};
+    if (!backup_git_rebuild_pc_port_hooked(job->root, job->cmake, job->prefix, &hooks, &ok, &job->cancelled, &msg,
+                                           &err)) {
         free(msg);
         ok = false;
         msg = err.type ? fmt("%s: %s", err.type, err.msg ? err.msg : "") : util_xstrdup(err.msg ? err.msg : "");
@@ -379,7 +452,7 @@ static HANDLE start_worker(App *app, Job *job, unsigned (__stdcall *fn)(void *),
         h = _beginthreadex(NULL, 0, fn, job, 0, id);
     if (h) return (HANDLE)h;
     *id = 0;
-    queue_publish(job->q, false, dup_or_null("RuntimeError: can't start new thread"));
+    queue_publish(job->q, false, false, dup_or_null("RuntimeError: can't start new thread"));
     queue_release(job->q);
     job_free(job);
     InterlockedDecrement(&live_workers);
@@ -411,15 +484,30 @@ static void progress(App *app, bool busy)
     Tkc *tk = app->tk;
     const char *bar = app->progress_bar;
     if (!bar) return;
+    const char *cancel = app->btn_job_cancel;
     if (busy) {
         app->bg_t0 = app_clock();
         TKC(tk, "winfo", "manager", bar);
         if (!tkc_result(tk)[0]) TKC(tk, "pack", bar, "-side", "right", "-padx", "6 0", "-before", app->status_lbl);
         TKC(tk, bar, "start", "18");
+        if (cancel) {
+            TKC(tk, "winfo", "manager", cancel);
+            if (!tkc_result(tk)[0]) TKC(tk, "pack", cancel, "-side", "right", "-padx", "6 0", "-before", bar);
+            TKC(tk, cancel, "configure", "-state", "normal");
+        }
+        app->job_cancel_off = false;
     } else {
         TKC(tk, bar, "stop");
         TKC(tk, "pack", "forget", bar);
+        if (cancel) TKC(tk, "pack", "forget", cancel);
     }
+}
+
+/* Cancel can no longer stop the job (a build installing, a measurement writing its results, or already asked) */
+static void disable_cancel(App *app)
+{
+    app->job_cancel_off = true;
+    if (app->btn_job_cancel) TKC_TRY(app->tk, app->btn_job_cancel, "configure", "-state", "disabled");
 }
 
 /* _elapsed (app.py:1091-1093): "m:ss"; the caller frees it */
@@ -452,9 +540,30 @@ static bool root_alive(App *app)
     return TKC_TRY(tk, "winfo", "exists", ".") && !strcmp(tkc_result(tk), "1");
 }
 
+/* a fresh path under the system's temp folder for a measurement's cancel file; malloc'ed */
+static char *new_cancel_file(void)
+{
+    static volatile LONG counter;
+    char dir[MAX_PATH];
+    DWORD n = GetTempPathA((DWORD)sizeof dir, dir);
+    if (!n || n >= sizeof dir) snprintf(dir, sizeof dir, ".\\");
+    char *path = fmt("%smvc2_move_editor_cancel_%lu_%ld.flag", dir, (unsigned long)GetCurrentProcessId(),
+                     (long)InterlockedIncrement(&counter));
+    DeleteFileA(path);
+    return path;
+}
+
+static void forget_cancel_file(App *app)
+{
+    if (app->measure_cancel_file) DeleteFileA(app->measure_cancel_file);
+    free(app->measure_cancel_file);
+    app->measure_cancel_file = NULL;
+}
+
 static void drop_measure(App *app)
 {
     tkc_after_cancel(app->tk, &app->measure_after_id);
+    forget_cancel_file(app);
     if (app->measure_queue) {
         queue_abandon(&app->measure_queue->q);
         queue_release(&app->measure_queue->q);
@@ -488,6 +597,24 @@ static void drop_rebuild(App *app)
         app_mutation_end(app);
 }
 
+/* An abandoned test build leaves its journal on disk, as a crash would: the next start recovers it. */
+static void drop_testbuild(App *app)
+{
+    tkc_after_cancel(app->tk, &app->testbuild_after_id);
+    if (app->testbuild_queue) {
+        queue_abandon(&app->testbuild_queue->q);
+        queue_release(&app->testbuild_queue->q);
+        app->testbuild_queue = NULL;
+    }
+    if (app->testbuild_thread) {
+        if (app->testbuild_thread->handle) CloseHandle(app->testbuild_thread->handle);
+        free(app->testbuild_thread);
+        app->testbuild_thread = NULL;
+    }
+    app->testbuild_pending = false;
+    app_test_build_abandoned(app);
+}
+
 /* ---- Measure & Update Movelist ---- */
 
 bool app_measure_running(const App *app)
@@ -512,6 +639,12 @@ void app_measure_movelist(App *app)
                      "Close the test game first: the measurement starts the game from the same folder.");
         return;
     }
+    if (app->test_preparing) {
+        error_dialog(app, "Measure & Update Movelist",
+                     "Test in Game is building a temporary mvc2dc.exe in the game folder. Wait for it to finish, or "
+                     "cancel it, then measure.");
+        return;
+    }
     char *exe = fmt("%s\\ports\\build-dist\\mvc2dc.exe", jobs_root(app));
     bool has_exe = util_file_exists(exe);
     free(exe);
@@ -531,6 +664,7 @@ void app_measure_movelist(App *app)
 
 static void poll_measure(void *ctx);
 static void poll_rebuild(void *ctx);
+static void poll_testbuild(void *ctx);
 
 /* A timer allocation failure must not strand an active writer. Preserve its
  * guard and join it before returning to terminal-result handling. This rare
@@ -543,7 +677,20 @@ static void poll_die(const char *msg)
     longjmp(*poll_jump, 1);
 }
 
-static bool arm_poll(App *app, bool measure)
+/* the poll timer of a job kind, its interval and its callback */
+static TkcTimer **kind_timer(App *app, JobKind kind)
+{
+    return kind == JOB_MEASURE ? &app->measure_after_id : kind == JOB_REBUILD ? &app->rebuild_after_id
+                                                                              : &app->testbuild_after_id;
+}
+
+static void arm_timer(App *app, JobKind kind)
+{
+    tkc_after(app->tk, kind_timer(app, kind), kind == JOB_MEASURE ? 200 : 250,
+              kind == JOB_MEASURE ? poll_measure : kind == JOB_REBUILD ? poll_rebuild : poll_testbuild, app);
+}
+
+static bool arm_poll(App *app, JobKind kind)
 {
     jmp_buf jump;
     jmp_buf *old_jump = poll_jump;
@@ -552,8 +699,7 @@ static bool arm_poll(App *app, bool measure)
     util_die_hook = poll_die;
     volatile bool ok = false;
     if (!setjmp(jump)) {
-        tkc_after(app->tk, measure ? &app->measure_after_id : &app->rebuild_after_id,
-                  measure ? 200 : 250, measure ? poll_measure : poll_rebuild, app);
+        arm_timer(app, kind);
         ok = true;
     }
     util_die_hook = old_hook;
@@ -599,13 +745,14 @@ static void start_die(const char *msg)
 
 /* Cleanup must not itself throw before the mutation guard is released. The
  * widgets may have disappeared, so restoring their state is best effort. */
-static void reset_start_ui(App *app, bool measure)
+static void reset_start_ui(App *app, JobKind kind)
 {
+    bool measure = kind == JOB_MEASURE;
     if (measure && app->btn_measure)
         TKC_TRY(app->tk, app->btn_measure, "configure", "-state", "normal", "-text", "Measure & Update Movelist");
     const char *menu;
     int index;
-    if (app_menu_entry(app, measure ? "measure" : "rebuild", &menu, &index)) {
+    if (kind != JOB_TEST && app_menu_entry(app, measure ? "measure" : "rebuild", &menu, &index)) {
         char idx[16];
         snprintf(idx, sizeof idx, "%d", index);
         TKC_TRY(app->tk, menu, "entryconfigure", idx, "-state", "normal");
@@ -614,10 +761,15 @@ static void reset_start_ui(App *app, bool measure)
         TKC_TRY(app->tk, app->progress_bar, "stop");
         TKC_TRY(app->tk, "pack", "forget", app->progress_bar);
     }
+    if (app->btn_job_cancel) TKC_TRY(app->tk, "pack", "forget", app->btn_job_cancel);
 }
 
-static void start_job(App *app, bool measure, int char_id)
+/* Starts a job; false when it did not start (the status and a box say why). A test build (JOB_TEST) runs under the
+ * "Test" mutation its caller holds, builds root and installs into prefix; the other kinds take their own mutation and
+ * use the jobs' root. */
+static bool start_job(App *app, JobKind kind, int char_id, const char *root, const char *prefix)
 {
+    bool measure = kind == JOB_MEASURE;
     StartJob *s = util_xcalloc(1, sizeof *s);
     s->had_lock = app->repo_lock != NULL;
     s->was_busy = app_mutation_busy(app);
@@ -627,19 +779,26 @@ static void start_job(App *app, bool measure, int char_id)
     util_die_hook = start_die;
     if (setjmp(s->jump)) {
         /* No worker has been started on this path. */
-    } else if (app_mutation_begin(app, measure ? "Measure" : "Rebuild")) {
-        s->acquired = true;
+    } else if (kind == JOB_TEST || app_mutation_begin(app, measure ? "Measure" : "Rebuild")) {
+        s->acquired = kind != JOB_TEST;
         if (measure && app_rebuild_needed(app)) {
             snprintf(s->message, sizeof s->message, "Rebuild EXE first: installed code may be stale.");
-        } else if (!measure && !app_mark_rebuild_needed(app)) {
+        } else if (kind == JOB_REBUILD && !app_mark_rebuild_needed(app)) {
             snprintf(s->message, sizeof s->message, "Cannot persist rebuild-required state; build refused.");
         } else {
-            s->queue = util_xcalloc(1, measure ? sizeof(struct AppMeasureQueue) : sizeof(struct AppRebuildQueue));
+            /* the three queue and thread structs have one layout */
+            s->queue = util_xcalloc(1, sizeof(struct AppRebuildQueue));
             queue_init(s->queue);
             s->queue_ready = true;
-            s->job = job_new(s->queue, jobs_root(app), char_id, measure ? NULL : app->rebuild_cmake);
+            s->job = job_new(s->queue, root ? root : jobs_root(app), char_id, measure ? NULL : app->rebuild_cmake,
+                             prefix);
             if (!s->job) util_die("Cannot allocate background job");
-            s->thread = util_xcalloc(1, measure ? sizeof(struct AppMeasureThread) : sizeof(struct AppRebuildThread));
+            if (measure) {
+                s->job->cancel_file = new_cancel_file();
+                forget_cancel_file(app);
+                app->measure_cancel_file = util_xstrdup(s->job->cancel_file);
+            }
+            s->thread = util_xcalloc(1, sizeof(struct AppRebuildThread));
             s->ui_started = true;
             if (measure) {
                 app->measure_char = char_id;
@@ -656,24 +815,33 @@ static void start_job(App *app, bool measure, int char_id)
                 app->measure_thread = th;
                 app->measure_pending = true;
                 th->handle = start_worker(app, s->job, measure_main, &th->id);
-            } else {
+            } else if (kind == JOB_REBUILD) {
                 app->rebuilding_generation = app->source_generation;
                 s->job->refuse = app->game_root && !app->rebuild_cmake;
                 app_menu_state(app, "rebuild", false);
                 progress(app, true);
                 app_set_status(app, "Rebuilding mvc2dc.exe (0:00)...");
-                tkc_after(app->tk, &app->rebuild_after_id, 250, poll_rebuild, app);
+                arm_timer(app, kind);
                 struct AppRebuildThread *th = s->thread;
                 app->rebuild_queue = (struct AppRebuildQueue *)s->queue;
                 app->rebuild_thread = th;
                 app->rebuild_pending = true;
+                th->handle = start_worker(app, s->job, rebuild_main, &th->id);
+            } else {
+                progress(app, true);
+                app_set_status(app, "Building temporary test mvc2dc.exe (0:00)...");
+                arm_timer(app, kind);
+                struct AppTestBuildThread *th = s->thread;
+                app->testbuild_queue = (struct AppTestBuildQueue *)s->queue;
+                app->testbuild_thread = th;
+                app->testbuild_pending = true;
                 th->handle = start_worker(app, s->job, rebuild_main, &th->id);
             }
             /* start_worker consumes the worker reference even on failure. */
             util_die_hook = s->old_hook;
             starting_job = s->previous;
             free(s);
-            return;
+            return true;
         }
     }
     util_die_hook = s->old_hook;
@@ -687,33 +855,37 @@ static void start_job(App *app, bool measure, int char_id)
         queue_release(s->queue);
     } else free(s->queue);
     free(s->thread);
-    if (s->ui_started) {
-        tkc_after_cancel(app->tk, measure ? &app->measure_after_id : &app->rebuild_after_id);
-    }
+    if (measure) forget_cancel_file(app);
+    if (s->ui_started) tkc_after_cancel(app->tk, kind_timer(app, kind));
     bool reset_ui = s->ui_started;
     char message[sizeof s->message];
     memcpy(message, s->message, sizeof message);
     free(s);
-    if (reset_ui) reset_start_ui(app, measure);
+    if (reset_ui) reset_start_ui(app, kind);
     if (message[0]) {
         app_set_status(app, message);
-        error_dialog(app, measure ? "Measure & Update Movelist" : "Rebuild EXE", message);
+        error_dialog(app, measure ? "Measure & Update Movelist" : kind == JOB_REBUILD ? "Rebuild EXE" : "Test in Game",
+                     message);
     }
+    return false;
 }
 
-/* _finish_measure (app.py:5163-5173) */
-static void finish_measure(App *app, bool ok, const char *msg)
+/* _finish_measure (app.py:5163-5173); a cancelled measurement wrote and copied nothing, and asks for no box */
+static void finish_measure(App *app, bool ok, bool cancelled, const char *msg)
 {
     app->measure_pending = false;
+    forget_cancel_file(app);
     app_mutation_end(app);
     set_measure_state(app, false);
     int cid = app->measure_char;
-    char *result = fmt("Measure & Update Movelist pl%02x finished: %s.", cid, ok ? "ok" : "failed");
-    app_output_append(app, ok ? APP_OUT_JOB : APP_OUT_ERROR, result);
+    char *result = fmt("Measure & Update Movelist pl%02x finished: %s.", cid,
+                       ok ? "ok" : cancelled ? "cancelled" : "failed");
+    app_output_append(app, ok || cancelled ? APP_OUT_JOB : APP_OUT_ERROR, result);
     free(result);
     char *status = fmt("pl%02x movelist %s: %s", cid, ok ? "updated" : "NOT updated", msg);
     app_set_status(app, status);
     free(status);
+    if (cancelled) return;
     if (cid == app->char_id && app->char_data) app_flush_live_readout(app); /* load_measured dropped its cache */
     char *text = fmt("pl%02x: %s", cid, msg);
     if (ok) tkc_msg_info(app->tk, NULL, "Measure & Update Movelist", text);
@@ -730,10 +902,13 @@ static void poll_measure(void *ctx)
         drop_measure(app);
         return;
     }
-    bool ok;
+    bool ok, cancelled;
     char *msg;
     QueueLines lines;
-    if (queue_take(&app->measure_queue->q, &ok, &msg, &lines)) {
+    bool done = queue_take(&app->measure_queue->q, &ok, &cancelled, &msg, &lines);
+    for (size_t i = 0; i < lines.n; i++)
+        if (util_startswith(lines.v[i], "measured ")) disable_cancel(app); /* the results are being written */
+    if (done) {
         free(show_lines(app, &lines));
         queue_lines_free(&lines);
         /* the worker has published its result: join it, then drop the UI's handle and reference */
@@ -744,13 +919,13 @@ static void poll_measure(void *ctx)
         }
         queue_release(&app->measure_queue->q);
         app->measure_queue = NULL;
-        finish_measure(app, ok, msg ? msg : "");
+        finish_measure(app, ok, cancelled, msg ? msg : "");
         free(msg);
         return;
     }
     /* Schedule before fallible status formatting or Tk calls. A callback
      * failure then cannot prevent the terminal result from being polled. */
-    if (!arm_poll(app, true)) {
+    if (!arm_poll(app, JOB_MEASURE)) {
         /* the lines wait in the queue for the poll below */
         for (size_t i = 0; i < lines.n; i++) queue_line(&app->measure_queue->q, lines.v[i]);
         queue_lines_free(&lines);
@@ -784,7 +959,7 @@ static void poll_measure(void *ctx)
 /* _start_measure (app.py:5119-5140) */
 void app_start_measure(App *app, int char_id)
 {
-    if (!app_measure_running(app)) start_job(app, true, char_id);
+    if (!app_measure_running(app)) start_job(app, JOB_MEASURE, char_id, NULL, NULL);
 }
 
 /* ---- Rebuild EXE ---- */
@@ -798,7 +973,7 @@ enum { FAILED_BUILD_TAIL = 15 };
 
 /* The message box of a failed build: the first line of msg (its colon cut, a full stop added), the last
  * FAILED_BUILD_TAIL lines of the output after it that are not blank, and where the whole output is; malloc'ed. */
-static char *failed_build_text(const char *msg)
+char *app_failed_build_text(const char *msg)
 {
     StrList parts = util_py_splitlines(msg, false), tail = {0};
     for (size_t i = 1; i < parts.n; i++) {
@@ -822,47 +997,17 @@ static char *failed_build_text(const char *msg)
     return sb_take(&sb);
 }
 
-/* _poll_rebuild (app.py:5207-5223) */
-static void poll_rebuild(void *ctx)
+/* The rebuild's result, once a poll has taken it (the end of _poll_rebuild, app.py:5207-5223). */
+static void finish_rebuild(App *app, bool ok, bool cancelled, const char *msg)
 {
-    App *app = ctx;
-    if (!app->rebuild_queue) return;
-    if (!root_alive(app)) {
-        drop_rebuild(app);
+    if (cancelled) { /* the rebuild-needed marker stays set: only a finished build clears it */
+        app_mutation_end(app);
+        app_menu_state(app, "rebuild", true);
+        progress(app, false);
+        app_output_append(app, APP_OUT_JOB, "Rebuild EXE finished: cancelled.");
+        app_set_status(app, "Rebuild cancelled.");
         return;
     }
-    bool ok;
-    char *msg;
-    QueueLines lines;
-    bool done = queue_take(&app->rebuild_queue->q, &ok, &msg, &lines);
-    if (!done) {
-        if (!arm_poll(app, false)) {
-            for (size_t i = 0; i < lines.n; i++) queue_line(&app->rebuild_queue->q, lines.v[i]);
-            queue_lines_free(&lines);
-            if (app->rebuild_thread && app->rebuild_thread->handle)
-                WaitForSingleObject(app->rebuild_thread->handle, INFINITE);
-            poll_rebuild(app);
-            return;
-        }
-        free(show_lines(app, &lines));
-        queue_lines_free(&lines);
-        char *el = elapsed(app);
-        char *status = fmt("Rebuilding mvc2dc.exe (%s)...", el);
-        app_set_status_quiet(app, status); /* the running clock: the pane has cmake's lines */
-        free(status);
-        free(el);
-        return;
-    }
-    free(show_lines(app, &lines));
-    queue_lines_free(&lines);
-    if (app->rebuild_thread) {
-        join_close(app->rebuild_thread->handle);
-        free(app->rebuild_thread);
-        app->rebuild_thread = NULL;
-    }
-    queue_release(&app->rebuild_queue->q);
-    app->rebuild_queue = NULL;
-    app->rebuild_pending = false;
     bool marker_ok = true;
     if (ok) {
         app->built_generation = app->rebuilding_generation;
@@ -877,19 +1022,95 @@ static void poll_rebuild(void *ctx)
         if (!marker_ok) {
             app_set_status(app, "Built, but could not clear rebuild-required state.");
             tkc_msg_error(app->tk, NULL, "Build warning", "Build completed but the persistent rebuild marker could not be cleared.");
-            free(msg);
             return;
         }
-        app_set_status(app, msg ? msg : "");
-        tkc_msg_info(app->tk, NULL, "Build Complete", msg ? msg : "");
+        app_set_status(app, msg);
+        tkc_msg_info(app->tk, NULL, "Build Complete", msg);
     } else {
         app_set_status(app, "Build failed (see error dialog).");
         app_output_show(app);
-        char *text = failed_build_text(msg ? msg : "");
+        char *text = app_failed_build_text(msg);
         tkc_msg_error(app->tk, NULL, "Build Failed", text);
         free(text);
     }
+}
+
+/* Test in Game's build result: the bar goes, one result line, and app_test_game.c does the rest (publish and launch,
+ * or restore and report). */
+static void finish_test_build(App *app, bool ok, bool cancelled, const char *msg)
+{
+    progress(app, false);
+    app_output_append(app, ok || cancelled ? APP_OUT_JOB : APP_OUT_ERROR,
+                      ok ? "Test build finished: ok." : cancelled ? "Test build finished: cancelled."
+                                                          : "Test build finished: failed.");
+    app_test_build_done(app, ok, cancelled, msg);
+}
+
+/* _poll_rebuild (app.py:5207-5223), for Rebuild EXE (test false) and Test in Game's build (test true) */
+static void poll_build(App *app, bool test)
+{
+    JobKind kind = test ? JOB_TEST : JOB_REBUILD;
+    JobQueue *q = test ? (app->testbuild_queue ? &app->testbuild_queue->q : NULL)
+                       : (app->rebuild_queue ? &app->rebuild_queue->q : NULL);
+    if (!q) return;
+    if (!root_alive(app)) {
+        if (test) drop_testbuild(app);
+        else drop_rebuild(app);
+        return;
+    }
+    HANDLE worker = test ? (app->testbuild_thread ? app->testbuild_thread->handle : NULL)
+                         : (app->rebuild_thread ? app->rebuild_thread->handle : NULL);
+    bool ok, cancelled;
+    char *msg;
+    QueueLines lines;
+    bool done = queue_take(q, &ok, &cancelled, &msg, &lines);
+    if (!done && queue_get_phase(q) == BACKUP_GIT_INSTALLING) disable_cancel(app); /* a half-done install is not safe */
+    if (!done) {
+        if (!arm_poll(app, kind)) {
+            for (size_t i = 0; i < lines.n; i++) queue_line(q, lines.v[i]);
+            queue_lines_free(&lines);
+            if (worker) WaitForSingleObject(worker, INFINITE);
+            poll_build(app, test);
+            return;
+        }
+        free(show_lines(app, &lines));
+        queue_lines_free(&lines);
+        char *el = elapsed(app);
+        char *status = fmt(test ? "Building temporary test mvc2dc.exe (%s)..." : "Rebuilding mvc2dc.exe (%s)...", el);
+        app_set_status_quiet(app, status); /* the running clock: the pane has cmake's lines */
+        free(status);
+        free(el);
+        return;
+    }
+    free(show_lines(app, &lines));
+    queue_lines_free(&lines);
+    /* the worker has published its result: join it, then drop the UI's handle and reference */
+    join_close(worker);
+    queue_release(q);
+    if (test) {
+        free(app->testbuild_thread);
+        app->testbuild_thread = NULL;
+        app->testbuild_queue = NULL;
+        app->testbuild_pending = false;
+        finish_test_build(app, ok, cancelled, msg ? msg : "");
+    } else {
+        free(app->rebuild_thread);
+        app->rebuild_thread = NULL;
+        app->rebuild_queue = NULL;
+        app->rebuild_pending = false;
+        finish_rebuild(app, ok, cancelled, msg ? msg : "");
+    }
     free(msg);
+}
+
+static void poll_rebuild(void *ctx)
+{
+    poll_build(ctx, false);
+}
+
+static void poll_testbuild(void *ctx)
+{
+    poll_build(ctx, true);
 }
 
 /* _on_rebuild_exe (app.py:5180-5205) */
@@ -903,7 +1124,43 @@ void app_on_rebuild_exe(App *app)
         app_set_status(app, "A rebuild is already running.");
         return;
     }
-    start_job(app, false, 0);
+    if (app_test_build_running(app)) {
+        error_dialog(app, "Rebuild EXE",
+                     "Test in Game is building a temporary mvc2dc.exe. Wait for it to finish, or cancel it, then rebuild.");
+        return;
+    }
+    start_job(app, JOB_REBUILD, 0, NULL, NULL);
+}
+
+/* ---- Test in Game's temporary build ---- */
+
+bool app_test_build_running(const App *app)
+{
+    return app->testbuild_pending || (app->testbuild_thread && thread_alive(app->testbuild_thread->handle));
+}
+
+bool app_start_test_build(App *app, const char *root, const char *prefix)
+{
+    if (app_test_build_running(app)) return false;
+    return start_job(app, JOB_TEST, app->char_id, root, prefix);
+}
+
+/* ---- Cancel ---- */
+
+void app_jobs_cancel(App *app)
+{
+    if (app->job_cancel_off) return;
+    bool asked = false;
+    if (app->measure_queue && queue_cancel(&app->measure_queue->q, true)) {
+        /* measure_movelists watches the file: it stops its game and writes nothing */
+        if (app->measure_cancel_file) util_write_text(app->measure_cancel_file, "cancel\n");
+        asked = true;
+    }
+    if (app->rebuild_queue && queue_cancel(&app->rebuild_queue->q, false)) asked = true;
+    if (app->testbuild_queue && queue_cancel(&app->testbuild_queue->q, false)) asked = true;
+    if (!asked) return;
+    disable_cancel(app);
+    app_set_status(app, "Cancelling...");
 }
 
 /* ---- closing ---- */
@@ -913,6 +1170,7 @@ void app_jobs_free(App *app)
     if (!app) return;
     drop_measure(app);
     drop_rebuild(app);
+    drop_testbuild(app);
     free(app->measure_last);
     app->measure_last = NULL;
 }

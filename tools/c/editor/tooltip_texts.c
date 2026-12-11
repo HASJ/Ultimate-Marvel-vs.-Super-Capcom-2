@@ -78,9 +78,12 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     {
         "test_in_game",
         "Temporarily patch PLXX_DAT.BIN in-memory/temp and launch mvc2dc.exe (the Dreamcast program: the edited cha"
-        "racter data and the training movelist exist only there) to test your unsaved animation, hitbox, and Move H"
-        "it Data changes without saving to C files. The movelist page in the game (Ctrl+5 / Ctrl+M in training) sho"
-        "ws your edited frame data. Automatically restores PLXX_DAT.BIN and the movelist page when the game closes.",
+        "racter data and the training movelist exist only there) in training mode with the loaded character as play"
+        "er 1's point, to test your unsaved animation, hitbox, and Move Hit Data changes without saving to C files. "
+        "Unsaved C source edits are built into a temporary mvc2dc.exe first, in the background: the button reads Pr"
+        "eparing Test... until the build ends, and Cancel beside the progress bar stops it. The movelist page in th"
+        "e game (Ctrl+5 / Ctrl+M in training) shows your edited frame data. Automatically restores PLXX_DAT.BIN, th"
+        "e movelist page and the EXE when the game closes.",
     },
     {
         "measure_movelist",
@@ -1102,6 +1105,13 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
         "The editor's last message: what was loaded, staged or saved.",
     },
     {
+        "btn_job_cancel",
+        "Stop the command running in the background. A measurement stops its game and writes nothing (no results, no "
+        "page); Rebuild EXE and Test in Game's temporary build stop cmake's build, which is safe to run again, and the "
+        "rebuild stays marked as needed. Disabled once the command can no longer stop safely: while cmake installs, "
+        "and once the measurement writes its results.",
+    },
+    {
         "output_pane",
         "Click this heading, or press Enter or Space on it, to open or fold the Output pane. It keeps every status "
         "line with its time, the output of Rebuild EXE and Measure & Update Movelist as they run, and the errors "
@@ -1370,7 +1380,7 @@ const char *const TOOLTIP_FIELD_KEYS[] = {
     "live_st", "live_act", "live_rec", "live_hit", "live_blk", "live_row_c", "live_row_m", "live_props",
     "live_measured", "live_recipe", "hd_summary", "hd_chip_info", "hd_meter_info", "hd_guard_time_eff", "hd_dm_desc",
     "hd_physics_detail", "hd_block_gain", "whiff_sp_label", "cancel_status", "btn_apply_normals", "btn_apply_whiff",
-    "btn_apply_preset", "ov_title", "ov_note", "status", "output_pane", "output_text", "sb_char", "sb_dirty", "sb_version", "tree_search",
+    "btn_apply_preset", "ov_title", "ov_note", "status", "btn_job_cancel", "output_pane", "output_text", "sb_char", "sb_dirty", "sb_version", "tree_search",
     "move_tree", "tree_status", "char_hint", "char_jump_summary", "char_family", "char_shared_note", "gauge_note",
     "whiff_L", "whiff_M", "whiff_H", "whiff_Ex", "assist_move", "assist_move_2", "assist_type", "assist_offset_label",
     "assist_jump", "thc_move", "thc_move_2", "thc_jump", "counter_move", "counter_move_2", "counter_note",

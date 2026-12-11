@@ -346,8 +346,8 @@ static void test_the_status_bar_as_app_py_builds_it(void)
     CHECK_PACK(bar, "-side", "bottom");
     TKC(tk, "winfo", "children", bar);
     StrList kids = tkc_result_list(tk);
-    CHECK_INT_EQ(kids.n, 5);
-    if (kids.n == 5) {
+    CHECK_INT_EQ(kids.n, 6);
+    if (kids.n == 6) {
         const char *vars[3] = {app->var_sb_char, app->var_sb_dirty, app->var_sb_version};
         for (int i = 0; i < 3; i++) {
             CHECK_STR_EQ(R("winfo", "class", kids.v[i]), "TLabel");
@@ -358,6 +358,7 @@ static void test_the_status_bar_as_app_py_builds_it(void)
         }
         CHECK_STR_EQ(kids.v[3], app->status_lbl);
         CHECK_STR_EQ(kids.v[4], app->progress_bar);
+        CHECK_STR_EQ(kids.v[5], app->btn_job_cancel);
     }
     strlist_free(&kids);
     CHECK_STR_EQ(R(app->status_lbl, "cget", "-textvariable"), app->var_status);
@@ -370,6 +371,9 @@ static void test_the_status_bar_as_app_py_builds_it(void)
     CHECK_STR_EQ(R(app->progress_bar, "cget", "-mode"), "indeterminate");
     CHECK_STR_EQ(R(app->progress_bar, "cget", "-length"), "120");
     CHECK_STR_EQ(R("winfo", "manager", app->progress_bar), ""); /* packed only while a long command runs */
+    CHECK_STR_EQ(R("winfo", "class", app->btn_job_cancel), "TButton");
+    CHECK_STR_EQ(R(app->btn_job_cancel, "cget", "-text"), "Cancel");
+    CHECK_STR_EQ(R("winfo", "manager", app->btn_job_cancel), ""); /* beside the bar, only while a job runs */
     /* set_status refreshes the character field: an id CHAR_BY_ID lacks is pl<id> */
     int char_id = app->char_id;
     char *status = util_xstrdup(tkc_var_get(tk, app->var_status));
@@ -1942,7 +1946,7 @@ static void test_the_toolbar_and_the_status_bar_have_tips(void)
     char *sbar = util_xstrdup(tkc_result(tk));
     TKC(tk, "winfo", "children", sbar);
     StrList skids = tkc_result_list(tk);
-    CHECK_INT_EQ(skids.n, 5);
+    CHECK_INT_EQ(skids.n, 6);
     for (size_t i = 0; i < skids.n; i++) CHECK(tooltip_has(app->tips, skids.v[i]));
     strlist_free(&skids);
     free(sbar);

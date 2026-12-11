@@ -207,10 +207,14 @@ bool editor_data_measure_and_sync(const char *repo_root, int64_t char_id, EdLine
  * into the game folder. false skips the copy and the drop of the measured cache. */
 typedef bool (*EdBeforeSyncFn)(void *ctx);
 /* measure_and_sync with a gate (NULL: always copy, which is editor_data_measure_and_sync). A gate that says false gives
- * false with *msg NULL: the publication was cancelled (the move editor closed while the measurement ran). */
+ * false with *msg NULL: the publication was cancelled (the move editor closed while the measurement ran).
+ * cancel_file (NULL: none) is the user's Cancel: when it exists after gen_movelists, the measurement is skipped; it is
+ * passed to measure_movelists as --cancel-file, whose exit code 3 with a last line CANCELLED means it stopped and
+ * wrote nothing. Either way the
+ * result is false, *msg "cancelled", no page is copied, and *cancelled (when not NULL) is true. */
 bool editor_data_measure_and_sync_gated(const char *repo_root, int64_t char_id, EdLineFn on_line, void *line_ctx,
                                         unsigned long timeout_ms, EdBeforeSyncFn before_sync, void *sync_ctx,
-                                        char **msg);
+                                        const char *cancel_file, bool *cancelled, char **msg);
 
 /* MlBackup. */
 typedef struct {

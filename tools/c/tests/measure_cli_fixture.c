@@ -1,8 +1,11 @@
 /* Stand-in for the two processes that measure_movelists launches in the CLI test. As the game it checks the environment
- * and the job paths, writes one row and names the MVC2_MEASURE_P2 it was given (or "unset") on its last line of stderr. */
+ * and the job paths, writes one row and names the MVC2_MEASURE_P2 it was given (or "unset") on its last line of stderr.
+ * With MEASURE_FIXTURE_CANCEL set, the game first creates that file (the user's Cancel) and then waits half a minute
+ * without writing a row, so only a stop by measure_movelists ends it early. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <windows.h>
 
 static int check_env(const char *name, const char *value)
 {
@@ -24,6 +27,14 @@ int main(int argc, char **argv)
         int readable = fgets(first, sizeof first, input) && !strcmp(first, "MVC2MJOB 1\n");
         fclose(input);
         if (!readable) return 12;
+        const char *cancel = getenv("MEASURE_FIXTURE_CANCEL");
+        if (cancel) {
+            FILE *flag = fopen(cancel, "w");
+            if (!flag) return 15;
+            fclose(flag);
+            Sleep(30000);
+            return 16;
+        }
         FILE *output = fopen(argv[2] + sizeof out - 1, "w");
         if (!output) return 13;
         fputs("MVC2MRES 1\nRES\t00\tnorm_5lp\tOK\t3\t2\t2\t7\t+4\t+3\t\n", output);

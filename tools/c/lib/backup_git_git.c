@@ -869,9 +869,10 @@ static void line_cut_finish(LineCut *lc)
 }
 
 /* One cmake run: true when it ran; *code and *text ((stdout + "\n" + stderr).strip()). on_line (NULL: none) gets each
- * line of its output as it comes. */
+ * line of its output as it comes; should_stop (NULL: none) may end it, and then *stopped is true. */
 static bool run_cmake(const char *cmake, const char *const *argv, size_t argc, const StrList *env, BackupGitLineFn on_line,
-                      void *line_ctx, int *code, char **text, BackupGitErr *err)
+                      void *line_ctx, bool (*should_stop)(void *), void *stop_ctx, bool *stopped, int *code, char **text,
+                      BackupGitErr *err)
 {
     LineCut *lc = NULL;
     ProcOptions opt;
@@ -885,6 +886,8 @@ static bool run_cmake(const char *cmake, const char *const *argv, size_t argc, c
     opt.env = (const char *const *)env->v;
     opt.nenv = env->n;
     opt.kill_tree_on_close = true;
+    opt.should_stop = should_stop;
+    opt.stop_ctx = stop_ctx;
     if (on_line) {
         lc = util_xcalloc(1, sizeof *lc);
         lc->on_line = on_line;
@@ -908,6 +911,7 @@ static bool run_cmake(const char *cmake, const char *const *argv, size_t argc, c
     both = fmt("%s\n%s", o, e);
     *text = bg_ustrip(both);
     *code = res.code;
+    *stopped = res.stopped;
     free(both);
     free(o);
     free(e);
@@ -924,6 +928,20 @@ bool backup_git_rebuild_pc_port_to(const char *repo_root, const char *cmake, con
 bool backup_git_rebuild_pc_port_lines(const char *repo_root, const char *cmake, const char *prefix,
                                       BackupGitLineFn on_line, void *line_ctx, bool *ok, char **msg, BackupGitErr *err)
 {
+    BackupGitRebuildHooks hooks = {.on_line = on_line, .line_ctx = line_ctx};
+    return backup_git_rebuild_pc_port_hooked(repo_root, cmake, prefix, &hooks, ok, NULL, msg, err);
+}
+
+bool backup_git_rebuild_pc_port_hooked(const char *repo_root, const char *cmake, const char *prefix,
+                                       const BackupGitRebuildHooks *hooks, bool *ok, bool *cancelled, char **msg,
+                                       BackupGitErr *err)
+{
+    static const BackupGitRebuildHooks none = {0};
+    if (!hooks) hooks = &none;
+    BackupGitLineFn on_line = hooks->on_line;
+    void *line_ctx = hooks->line_ctx;
+    bool stopped = false;
+    if (cancelled) *cancelled = false;
     char *root = backup_git_path_norm(repo_root);
     char *ports = backup_git_path_join(root, "ports");
     char *build = backup_git_path_join(ports, "build");
@@ -940,7 +958,16 @@ bool backup_git_rebuild_pc_port_lines(const char *repo_root, const char *cmake, 
     proc_env_set(&env, "PATH", newpath);
     {
         const char *a1[] = {"--build", build};
-        if (!run_cmake(cmake, a1, 2, &env, on_line, line_ctx, &code, &text, err)) goto done;
+        if (hooks->on_phase) hooks->on_phase(hooks->ctx, BACKUP_GIT_BUILDING);
+        if (!run_cmake(cmake, a1, 2, &env, on_line, line_ctx, hooks->should_stop, hooks->ctx, &stopped, &code, &text,
+                       err))
+            goto done;
+        if (stopped) {
+            *msg = util_xstrdup("cmake --build was cancelled.");
+            if (cancelled) *cancelled = true;
+            ran = true;
+            goto done;
+        }
         if (code != 0) {
             *msg = fmt("cmake --build failed:\n%s", text);
             ran = true;
@@ -951,7 +978,8 @@ bool backup_git_rebuild_pc_port_lines(const char *repo_root, const char *cmake, 
     }
     {
         const char *a2[] = {"--install", build, "--prefix", dist};
-        if (!run_cmake(cmake, a2, 4, &env, on_line, line_ctx, &code, &text, err)) goto done;
+        if (hooks->on_phase) hooks->on_phase(hooks->ctx, BACKUP_GIT_INSTALLING);
+        if (!run_cmake(cmake, a2, 4, &env, on_line, line_ctx, NULL, NULL, &stopped, &code, &text, err)) goto done;
         if (code != 0) {
             *msg = fmt("cmake --install failed:\n%s", text);
             ran = true;

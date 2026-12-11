@@ -228,7 +228,7 @@ static inline bool app_test_shared_unclean(App *app)
     return dirty || app->dirty_data || app->dirty_src_c || app->bounce_dirty || app->cancel_dirty ||
            app->normal_whiff_dirty || app->edited_whiffs.n || smap_len(&app->src_after) || app->is_playing ||
            app->play_after_id || app->move_preview || app->goto_win || app->help_win || app->drag_pre_snapshot ||
-           app->measure_thread || app->rebuild_thread || app->test_proc;
+           app->measure_thread || app->rebuild_thread || app->testbuild_thread || app->test_prep || app->test_proc;
 }
 
 /* Data equal to the baseline and nothing pending: the undo and redo steps left (a test that ends on undo or redo, or

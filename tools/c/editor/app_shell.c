@@ -340,6 +340,11 @@ static void on_test_game(void *ctx)
     app_test_in_game(ctx);
 }
 
+static void on_job_cancel(void *ctx)
+{
+    app_jobs_cancel(ctx);
+}
+
 static void on_rebuild(void *ctx)
 {
     app_on_rebuild_exe(ctx);
@@ -906,8 +911,11 @@ static void build_statusbar(App *app)
     tooltip_attach(app->tips, app->status_lbl, tooltip_field("status"));
     app->progress_bar = TKW(tk, "ttk::progressbar", bar, "progressbar", "-mode", "indeterminate", "-length", "120");
     tooltip_attach(app->tips, app->progress_bar,
-                   "A long command (Rebuild EXE, Measure & Update Movelist) is running in the background; "
-                   "the editor stays usable.");
+                   "A long command (Rebuild EXE, Measure & Update Movelist, Test in Game's temporary build) is running "
+                   "in the background; the editor stays usable.");
+    /* packed beside the bar while a job runs (app_jobs.c, progress) */
+    app->btn_job_cancel = button(app, bar, "Cancel", NULL, on_job_cancel, app);
+    tooltip_attach(app->tips, app->btn_job_cancel, tooltip_field("btn_job_cancel"));
 }
 
 /* _build_ui (app.py:1127-1160) */

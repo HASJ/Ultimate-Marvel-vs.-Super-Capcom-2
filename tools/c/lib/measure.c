@@ -470,6 +470,12 @@ char *measure_batch_note(const char *stderr_data, size_t stderr_len)
     return note;
 }
 
+/* ProcOptions.should_stop of a batch: the cancel file exists */
+static bool cancel_requested(void *ctx)
+{
+    return util_file_exists(ctx);
+}
+
 MeasureBatchResult measure_run_batch(const char *dist, const char *jobs_name, const char *out_name,
                                      int64_t timeout, void *context)
 {
@@ -491,6 +497,10 @@ MeasureBatchResult measure_run_batch(const char *dist, const char *jobs_name, co
         .timeout_ms = timeout_ms, .use_show_window = true, .show_window = SW_SHOWMINNOACTIVE,
         .kill_tree_on_close = true,
     };
+    if (game && game->cancel_file) {
+        options.should_stop = cancel_requested;
+        options.stop_ctx = (void *)game->cancel_file;
+    }
     ProcResult child;
     char *error = NULL;
     bool started = proc_run(argv, sizeof argv / sizeof *argv, &options, &child, &error, NULL);
@@ -502,7 +512,9 @@ MeasureBatchResult measure_run_batch(const char *dist, const char *jobs_name, co
     if (!started) return (MeasureBatchResult){-1, error};
 
     MeasureBatchResult result;
-    if (child.timed_out) {
+    if (child.stopped) {
+        result = (MeasureBatchResult){-1, util_xstrdup("cancelled")};
+    } else if (child.timed_out) {
         StrBuf note;
         sb_init(&note);
         sb_printf(&note, "timed out after %" PRId64 "s", timeout);
@@ -611,7 +623,7 @@ static void measure_group(const MeasureGroups *blocks, const GenCharIds *group, 
 
 MeasureRun measure_run(const GenCharIds *chars, const char *dist, const char *jobs_dir,
                        int64_t batch, int64_t timeout, MeasureRunner runner, void *context,
-                       const MeasureGroups *moves)
+                       const MeasureGroups *moves, const char *cancel_file)
 {
     MeasureGroups blocks;
     char *error = NULL;
@@ -638,8 +650,11 @@ MeasureRun measure_run(const GenCharIds *chars, const char *dist, const char *jo
         }
     }
     MeasureBatches batches = measure_make_batches(&todo, batch);
-    for (size_t i = 0; i < batches.n; i++)
-        measure_group(&blocks, &batches.v[i], dist, i, timeout, runner, context, &run);
+    for (size_t i = 0; i < batches.n && !run.cancelled; i++) {
+        if (cancel_file && util_file_exists(cancel_file)) run.cancelled = true;
+        else measure_group(&blocks, &batches.v[i], dist, i, timeout, runner, context, &run);
+    }
+    if (cancel_file && util_file_exists(cancel_file)) run.cancelled = true;
     measure_batches_free(&batches);
     run.measured = todo;
     measure_groups_free(&blocks);

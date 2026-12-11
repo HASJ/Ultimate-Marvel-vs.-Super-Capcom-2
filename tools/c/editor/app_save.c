@@ -1049,6 +1049,11 @@ static void close_body(Save *s)
         tkc_msg_error(app->tk, NULL, "Rebuild running", "Wait for the rebuild to finish before closing.");
         return;
     }
+    if (app_test_build_running(app) || app->test_prep) {
+        tkc_msg_error(app->tk, NULL, "Test build running",
+                      "Wait for Test in Game's temporary build to finish, or cancel it, before closing.");
+        return;
+    }
     if (app_mutation_busy(app) && !app->test_proc && !app_test_pending(app)) {
         app_set_status(app, "Wait for the active operation to finish before closing.");
         return;

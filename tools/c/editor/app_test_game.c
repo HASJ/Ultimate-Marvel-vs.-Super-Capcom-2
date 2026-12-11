@@ -1,6 +1,16 @@
 /* Test in Game: all temporary writes are covered by a persistent recovery journal.
  * The editor holds the repository mutation guard until the child has exited and
- * the original bytes have been restored. Never discard an unresolved journal. */
+ * the original bytes have been restored. Never discard an unresolved journal.
+ *
+ * With unsaved source, table or assist edits (or a rebuild due) the preparation has three phases: on the Tk thread
+ * the data is patched and the edited sources are staged into the live tree through the journal (prep_start); the
+ * build runs as a job of app_jobs.c, into the journal's private prefix, while the button reads "Preparing Test..."
+ * and test_preparing and the "Test" mutation stay held; the poll that takes its result calls app_test_build_done,
+ * which publishes the runtime files, puts the live sources back and starts the game, or restores everything and
+ * reports (a failed build: a short box and the Output pane; a cancel: one status line). Edits made during the build
+ * do not go into that test. The editor torn down during the build abandons it (app_test_build_abandoned): the
+ * journal stays on disk for the next start's recovery. app_prepare_temp_test_patch keeps the whole preparation, the
+ * build included, on the calling thread (the tests use it). The game starts as mvc2dc.exe --training-char=XX. */
 #include "app_test_journal.h"
 
 #include <setjmp.h>
@@ -83,7 +93,7 @@ static char *game_root(const App *app)
     return full_path(app->game_root ? app->game_root : app->repo_root);
 }
 
-typedef struct {
+typedef struct AppTestPrep {
     App *app;
     char *root, *dat, *install;
     char *error;
@@ -91,6 +101,7 @@ typedef struct {
     SrcStage prepared;
     StrList source_paths;
     bool include_sources, build_ok;
+    bool needs_build; /* the sources are staged in the live tree: the build, then build_finish, are due */
 } Prep;
 
 static bool root_alive(App *app)
@@ -244,7 +255,9 @@ static void publish_runtime(Prep *p, const char *relative, bool patch_tree)
     if (e != ERROR_NO_MORE_FILES) util_die("Cannot enumerate temporary installation");
 }
 
-static void build_sources(Prep *p)
+/* Phase 1 of a source build, on the Tk thread: stage the edited sources into a mirror and publish them into the live
+ * tree through the journal. The build itself is due after it (p->needs_build). */
+static void build_stage(Prep *p)
 {
     App *app = p->app;
     SrcPatchErr setup = {0};
@@ -312,10 +325,17 @@ static void build_sources(Prep *p)
         if (util_file_exists(staged)) test_journal_replace(app->test_backup, staged, live);
         free(staged);
     }
-    app_set_status(app, "Building temporary test mvc2dc.exe (C files will be restored)...");
-    TKC(app->tk, "update", "idletasks");
     if (app->game_root && !app->rebuild_cmake)
         util_die("RuntimeError: game_root is a test root and rebuild_cmake is not set; cmake was not run");
+    p->needs_build = true;
+}
+
+/* Phase 2 on the Tk thread, for app_prepare_temp_test_patch only (Test in Game runs it as a job). */
+static void build_here(Prep *p)
+{
+    App *app = p->app;
+    app_set_status(app, "Building temporary test mvc2dc.exe (C files will be restored)...");
+    TKC(app->tk, "update", "idletasks");
     BackupGitErr err = {0};
     char *msg = NULL;
     bool ok = false;
@@ -327,7 +347,13 @@ static void build_sources(Prep *p)
     }
     if (!ok) p->error = fmt("Temporary build failed:\n%s", msg ? msg : "");
     free(msg);
-    if (!ok) return;
+}
+
+/* Phase 3 of a successful build, on the Tk thread: check the installed mvc2dc.exe, publish the runtime files through
+ * the journal, and put the live sources back. */
+static void build_finish(void *ctx)
+{
+    Prep *p = ctx;
     char *runtime = util_path_join(p->install, "mvc2dc.exe");
     DWORD attr = GetFileAttributesA(runtime);
     free(runtime);
@@ -336,6 +362,7 @@ static void build_sources(Prep *p)
         return;
     }
     publish_runtime(p, "", false);
+    if (!test_journal_restore(p->app->test_backup, true, &p->error)) return;
     p->build_ok = true;
 }
 
@@ -373,40 +400,14 @@ static void prepare_body(void *ctx)
     free(page);
     patch_dat(p);
     if (p->include_sources && (app->dirty_src_c || app_rebuild_needed(app))) {
-        build_sources(p);
-        if (!p->build_ok) return;
-        if (!test_journal_restore(app->test_backup, true, &p->error)) return;
+        build_stage(p);
+        return;
     }
     p->build_ok = true;
 }
 
-bool app_prepare_temp_test_patch(App *app, bool include_src_c, char **err)
+static void prep_free(Prep *p)
 {
-    if (err) *err = NULL;
-    if (!app->char_data || app->test_preparing || app->test_proc) return false;
-    if (app_test_pending(app) && !restore(app, true)) {
-        if (err) *err = util_xstrdup("Could not restore files from previous test.");
-        return false;
-    }
-    if (!app_mutation_begin(app, "Test")) {
-        if (err) *err = util_xstrdup("Another repository operation is active.");
-        return false;
-    }
-    Prep preparation = {0};
-    Prep *p = &preparation;
-    p->app = app;
-    p->include_sources = include_src_c;
-    char *die = NULL;
-    app->test_preparing = true;
-    bool done = run_caught(prepare_body, p, &die);
-    app->test_preparing = false;
-    bool ok = done && p->build_ok && !p->error;
-    if (!ok) {
-        if (err) *err = util_xstrdup(die ? die : p->error ? p->error : "Temporary test preparation failed.");
-        if (app_test_pending(app)) restore(app, true);
-        else app_mutation_end(app);
-    }
-    free(die);
     free(p->error);
     free(p->root);
     free(p->dat);
@@ -414,7 +415,65 @@ bool app_prepare_temp_test_patch(App *app, bool include_src_c, char **err)
     for (size_t i = 0; i < 4; i++) free(p->parts[i]);
     if (p->prepared.mirror) src_stage_close(&p->prepared);
     strlist_free(&p->source_paths);
-    return ok;
+    free(p);
+}
+
+/* The preparation failed: what it wrote is restored (or the mutation released), and p is freed. *err (when err is
+ * not NULL) gets die, else p's error. */
+static void prep_fail(Prep *p, const char *die, char **err)
+{
+    App *app = p->app;
+    if (err) *err = util_xstrdup(die ? die : p->error ? p->error : "Temporary test preparation failed.");
+    app->test_preparing = false;
+    if (app_test_pending(app)) restore(app, true);
+    else app_mutation_end(app);
+    prep_free(p);
+}
+
+/* Phase 1: takes the "Test" mutation, sets test_preparing, and patches the data (and stages the sources when a build
+ * is due). NULL when it failed, with everything restored and *err set (left NULL when nothing could start). Else the
+ * preparation, still preparing: ready (build_ok) or waiting for its build (needs_build). */
+static Prep *prep_start(App *app, bool include_src_c, char **err)
+{
+    if (err) *err = NULL;
+    if (!app->char_data || app->test_preparing || app->test_proc) return NULL;
+    if (app_test_pending(app) && !restore(app, true)) {
+        if (err) *err = util_xstrdup("Could not restore files from previous test.");
+        return NULL;
+    }
+    if (!app_mutation_begin(app, "Test")) {
+        if (err) *err = util_xstrdup("Another repository operation is active.");
+        return NULL;
+    }
+    Prep *p = util_xcalloc(1, sizeof *p);
+    p->app = app;
+    p->include_sources = include_src_c;
+    char *die = NULL;
+    app->test_preparing = true;
+    bool done = run_caught(prepare_body, p, &die);
+    if (done && !p->error && (p->build_ok || p->needs_build)) return p;
+    prep_fail(p, die, err);
+    free(die);
+    return NULL;
+}
+
+bool app_prepare_temp_test_patch(App *app, bool include_src_c, char **err)
+{
+    Prep *p = prep_start(app, include_src_c, err);
+    if (!p) return false;
+    if (p->needs_build) {
+        char *die = NULL;
+        build_here(p);
+        if (!p->error) run_caught(build_finish, p, &die);
+        if (die || p->error || !p->build_ok) {
+            prep_fail(p, die, err);
+            free(die);
+            return false;
+        }
+    }
+    app->test_preparing = false;
+    prep_free(p);
+    return true;
 }
 
 bool app_restore_temp_test_patch(App *app)
@@ -423,18 +482,23 @@ bool app_restore_temp_test_patch(App *app)
     return !app->test_preparing && restore(app, true);
 }
 
-/* Keep the Stop label until the child has actually exited. */
-static void set_test_button(App *app, bool running)
+/* The Test in Game button and menu entry: "Test in Game", "Stop Test & Restore" (kept until the child has actually
+ * exited), or "Preparing Test..." and disabled while the temporary build runs. */
+typedef enum { TEST_IDLE, TEST_RUNNING, TEST_PREPARING } TestButton;
+
+static void set_test_button(App *app, TestButton state)
 {
     Tkc *tk = app->tk;
-    const char *text = running ? "Stop Test & Restore" : "Test in Game";
-    if (app->btn_test_game) TKC(tk, app->btn_test_game, "configure", "-text", text);
+    const char *text = state == TEST_RUNNING ? "Stop Test & Restore" : state == TEST_PREPARING ? "Preparing Test..."
+                                                                                              : "Test in Game";
+    const char *enabled = state == TEST_PREPARING ? "disabled" : "normal";
+    if (app->btn_test_game) TKC(tk, app->btn_test_game, "configure", "-text", text, "-state", enabled);
     const char *menu = NULL;
     int index = 0;
     if (app_menu_entry(app, "test_game", &menu, &index)) {
         char num[16];
         snprintf(num, sizeof num, "%d", index);
-        TKC(tk, menu, "entryconfigure", num, "-label", text);
+        TKC(tk, menu, "entryconfigure", num, "-label", text, "-state", enabled);
     }
 }
 
@@ -464,7 +528,7 @@ static bool end_ended_test(App *app)
     if (app_test_game_running(app)) return false;
     bool had_proc = app->test_proc != NULL;
     close_child(app);
-    set_test_button(app, false);
+    set_test_button(app, TEST_IDLE);
     if (!restore(app, true)) return false;
     app_set_status(app, had_proc
         ? "Test game closed; restored original PLXX_DAT.BIN (unsaved edits kept in editor)."
@@ -483,9 +547,60 @@ static void poll_test(void *ctx)
     end_ended_test(app);
 }
 
+/* Starts the prepared game: mvc2dc.exe from the game root's ports/build-dist, which then holds the patched files, with
+ * --training-char=XX, so that it boots into training with the loaded character as player 1's point (a character not on
+ * the select grid stays at training's character select). A launch that fails restores the files. */
+static void launch(App *app)
+{
+    char *root = game_root(app);
+    char *dist = fmt("%s\\ports\\build-dist", root);
+    char *exe = fmt("%s\\mvc2dc.exe", dist);
+    free(root);
+    char training[32];
+    snprintf(training, sizeof training, "--training-char=%02x", app->char_id & 0xff);
+    const char *argv[2] = {exe, training};
+    ProcSpawnOptions opt;
+    memset(&opt, 0, sizeof opt);
+    opt.cwd = dist;
+    opt.show_window = -1;
+    opt.std_nul = false;
+    opt.kill_tree_on_close = true;
+    ProcChild *child = util_xcalloc(1, sizeof *child);
+    char *perr = NULL;
+    unsigned long winerr = 0;
+    bool started = false;
+    if (app->game_root && !app->test_spawn) /* a test root never starts the real game */
+        perr = util_xstrdup("game_root is a test root and test_spawn is not set; nothing was started");
+    else
+        started = (app->test_spawn ? app->test_spawn : proc_spawn)(argv, 2, &opt, child, &perr, &winerr);
+    if (!started) {
+        free(child);
+        char *msg = fmt("Failed to launch mvc2dc.exe:\n%s", perr ? perr : "");
+        free(perr);
+        free(exe);
+        free(dist);
+        restore(app, true);
+        tkc_msg_error(app->tk, NULL, "Test in Game", msg);
+        free(msg);
+        return;
+    }
+    free(perr);
+    app->test_proc = child;
+    set_test_button(app, TEST_RUNNING);
+    app_set_status(app, "Testing unsaved changes in mvc2dc.exe (C files untouched; will auto-restore when game closes).");
+    free(exe);
+    free(dist);
+    tkc_after(app->tk, &app->test_after_id, 250, poll_test, app);
+}
+
 void app_test_in_game(App *app)
 {
-    if (!app->char_data || app->test_preparing) return;
+    if (!app->char_data) return;
+    if (app->test_prep) {
+        app_set_status(app, "Test in Game is building its temporary mvc2dc.exe; press Cancel to stop the build.");
+        return;
+    }
+    if (app->test_preparing) return;
     if (app_test_game_running(app)) {
         if (!stop_child(app)) {
             app_set_status(app, "Test game has not exited; restore refused.");
@@ -493,7 +608,7 @@ void app_test_in_game(App *app)
         }
         tkc_after_cancel(app->tk, &app->test_after_id);
         close_child(app);
-        set_test_button(app, false);
+        set_test_button(app, TEST_IDLE);
         if (restore(app, true))
             app_set_status(app, "Stopped test game and restored original files (unsaved changes remain in editor).");
         return;
@@ -509,66 +624,91 @@ void app_test_in_game(App *app)
     }
     char *root = game_root(app);
     /* PLXX_DAT.BIN edits and the training movelist exist only in the Dreamcast program */
-    char *dist = fmt("%s\\ports\\build-dist", root);
-    char *exe = fmt("%s\\mvc2dc.exe", dist);
+    char *exe = fmt("%s\\ports\\build-dist\\mvc2dc.exe", root);
     free(root);
     if (!util_file_exists(exe)) {
         char *msg = fmt("Could not find %s.\nBuild the PC port first.", exe);
         tkc_msg_error(app->tk, NULL, "Test in Game", msg);
         free(msg);
         free(exe);
-        free(dist);
         return;
     }
+    free(exe);
     if (!app->no_active_hit_data && !app_on_hit_data_changed(app)) {
         tkc_msg_error(app->tk, NULL, "Test in Game", "Correct invalid hit data fields before testing.");
-        free(exe);
-        free(dist);
         return;
     }
     char *err = NULL;
-    if (!app_prepare_temp_test_patch(app, true, &err)) {
+    Prep *p = prep_start(app, true, &err);
+    if (!p) {
         tkc_msg_error(app->tk, NULL, "Test in Game", err && err[0] ? err : "Failed to prepare temporary test build.");
         free(err);
-        free(exe);
-        free(dist);
         return;
     }
-    const char *argv[1] = {exe};
-    ProcSpawnOptions opt;
-    memset(&opt, 0, sizeof opt);
-    opt.cwd = dist;
-    opt.show_window = -1;
-    opt.std_nul = false;
-    opt.kill_tree_on_close = true;
-    ProcChild *child = util_xcalloc(1, sizeof *child);
-    char *perr = NULL;
-    unsigned long winerr = 0;
-    bool started = false;
-    if (app->game_root && !app->test_spawn) /* a test root never starts the real game */
-        perr = util_xstrdup("game_root is a test root and test_spawn is not set; nothing was started");
-    else
-        started = (app->test_spawn ? app->test_spawn : proc_spawn)(argv, 1, &opt, child, &perr, &winerr);
-    if (!started) {
-        free(child);
-        char *msg = fmt("Failed to launch mvc2dc.exe:\n%s", perr ? perr : "");
-        free(perr);
-        free(exe);
-        free(dist);
-        restore(app, true);
-        tkc_msg_error(app->tk, NULL, "Test in Game", msg);
-        free(msg);
+    if (p->needs_build) {
+        /* phase 2 runs on a job thread; test_preparing and the "Test" mutation stay until app_test_build_done */
+        app->test_prep = p;
+        set_test_button(app, TEST_PREPARING);
+        if (!app_start_test_build(app, p->root, p->install)) {
+            app->test_prep = NULL;
+            prep_fail(p, NULL, NULL);
+            set_test_button(app, TEST_IDLE);
+        }
         return;
     }
-    free(perr);
-    app->test_proc = child;
-    set_test_button(app, true);
-    char *status = util_xstrdup("Testing unsaved changes in mvc2dc.exe (C files untouched; will auto-restore when game closes).");
-    app_set_status(app, status);
-    free(status);
-    free(exe);
-    free(dist);
-    tkc_after(app->tk, &app->test_after_id, 250, poll_test, app);
+    app->test_preparing = false;
+    prep_free(p);
+    launch(app);
+}
+
+void app_test_build_done(App *app, bool ok, bool cancelled, const char *msg)
+{
+    Prep *p = app->test_prep;
+    if (!p) return;
+    app->test_prep = NULL;
+    char *die = NULL;
+    if (ok) run_caught(build_finish, p, &die);
+    if (ok && !die && !p->error && p->build_ok) {
+        app->test_preparing = false;
+        prep_free(p);
+        set_test_button(app, TEST_IDLE);
+        launch(app);
+        return;
+    }
+    if (cancelled) { /* the failure path without a box */
+        free(die);
+        prep_fail(p, NULL, NULL);
+        set_test_button(app, TEST_IDLE);
+        app_set_status(app, "Test build cancelled; restored original files.");
+        return;
+    }
+    char *text;
+    if (!ok) {
+        char *head = fmt("Temporary build failed: %s", msg ? msg : "");
+        text = app_failed_build_text(head);
+        free(head);
+    } else {
+        text = util_xstrdup(die ? die : p->error ? p->error : "Temporary test preparation failed.");
+    }
+    free(die);
+    prep_fail(p, NULL, NULL);
+    set_test_button(app, TEST_IDLE);
+    if (!ok) app_output_show(app);
+    app_set_status(app, "Test build failed; restored original files (see error dialog).");
+    tkc_msg_error(app->tk, NULL, "Test in Game", text);
+    free(text);
+}
+
+void app_test_build_abandoned(App *app)
+{
+    Prep *p = app->test_prep;
+    if (!p) return;
+    app->test_prep = NULL;
+    app->test_preparing = false;
+    test_journal_free(app->test_backup); /* the journal stays on disk: the next start restores from it */
+    app->test_backup = NULL;
+    if (owns_test(app)) app_mutation_end(app);
+    prep_free(p);
 }
 
 void app_stop_test_for_close(App *app)
@@ -580,7 +720,7 @@ void app_stop_test_for_close(App *app)
     }
     tkc_after_cancel(app->tk, &app->test_after_id);
     close_child(app);
-    if (root_alive(app)) set_test_button(app, false);
+    if (root_alive(app)) set_test_button(app, TEST_IDLE);
     restore(app, root_alive(app));
 }
 
@@ -588,6 +728,10 @@ void app_test_game_free(App *app)
 {
     if (!app) return;
     tkc_after_cancel(app->tk, &app->test_after_id);
+    if (app->test_prep) { /* the build job is abandoned (app_jobs_free): nothing is restored under it */
+        fprintf(stderr, "Test build still running; original files retained in recovery journal.\n");
+        app_test_build_abandoned(app);
+    }
     if (stop_child(app)) {
         close_child(app);
         if (app->test_backup) restore(app, false);

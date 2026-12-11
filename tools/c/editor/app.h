@@ -845,6 +845,17 @@ void app_on_rebuild_exe(App *app);
 bool app_measure_running(const App *app);
 bool app_rebuild_running(const App *app);
 void app_start_measure(App *app, int char_id);
+/* Test in Game's temporary build as a job: builds root's ports/build and installs into prefix on a worker thread,
+ * under the "Test" mutation the caller holds; the poll that takes the result calls app_test_build_done. False when it
+ * did not start (the status and a box say why). */
+bool app_start_test_build(App *app, const char *root, const char *prefix);
+bool app_test_build_running(const App *app);
+/* The status bar's Cancel: stops the running job. A measurement stops its game and writes nothing (its cancel file);
+ * a build stops cmake --build (not while it installs). The job then ends as cancelled, with no message box. */
+void app_jobs_cancel(App *app);
+/* A failed build's message box: the first line of msg, the last 15 lines of the output after it, and a pointer to
+ * the Output pane; malloc'ed. */
+char *app_failed_build_text(const char *msg);
 int app_jobs_live_workers(void); /* worker threads that have not returned yet (tests) */
 void app_jobs_free(App *app);
 
@@ -863,7 +874,14 @@ bool app_clear_rebuild_needed(const App *app);
 
 void app_test_in_game(App *app);
 bool app_test_game_running(App *app);
-bool app_prepare_temp_test_patch(App *app, bool include_src_c, char **err); /* err, when set, is the caller's */
+/* The whole preparation on the calling thread, a source build included (the tests' synchronous form; Test in Game
+ * runs the build as a job). err, when set, is the caller's. */
+bool app_prepare_temp_test_patch(App *app, bool include_src_c, char **err);
+/* app_jobs.c's poll calls it with the test build's result: on success the runtime is published, the live sources are
+ * restored and the game starts; otherwise every file is restored and the failure is reported. */
+void app_test_build_done(App *app, bool ok, bool cancelled, const char *msg);
+/* The editor goes away during the test build: the journal stays on disk for the next start's recovery. */
+void app_test_build_abandoned(App *app);
 bool app_restore_temp_test_patch(App *app);
 bool app_test_recover(App *app);
 bool app_test_pending(const App *app);

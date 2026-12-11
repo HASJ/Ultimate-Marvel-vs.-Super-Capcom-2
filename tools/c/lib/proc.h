@@ -7,7 +7,8 @@
  * it from that command line (lpApplicationName NULL), as subprocess does: through this process's PATH, with ".exe"
  * added, and a .bat or .cmd file runs through cmd.exe. Standard input is NUL (subprocess passes the parent's on: the C
  * never lets a child wait on a console). Both output pipes are drained in bounded alternating reads without reader
- * threads; a caller may watch each chunk as it is read (on_output). Only the designated standard handles are
+ * threads; a caller may watch each chunk as it is read (on_output) and stop the child (should_stop). Only the
+ * designated standard handles are
  * inherited. With kill_tree_on_close, an atomic Windows job
  * assignment contains all descendants and the timeout covers the entire job, including quiet descendants.
  *
@@ -33,11 +34,16 @@ typedef struct {
      * must not die (util_die) or take long. */
     void (*on_output)(void *ctx, int stream, const char *data, size_t len);
     void *output_ctx;
+    /* NULL, or asked on the calling thread, between reads, while the child runs: true stops it (its whole job with
+     * kill_tree_on_close) as a timeout does, and the result has stopped set. It must not die or take long. */
+    bool (*should_stop)(void *ctx);
+    void *stop_ctx;
 } ProcOptions;
 
 typedef struct {
     int code;       /* the exit code, or -1 when the child was stopped at the timeout */
     bool timed_out; /* the child ran past timeout_ms and was terminated (subprocess.TimeoutExpired) */
+    bool stopped;   /* should_stop said true and the child was terminated (code -1) */
     char *out, *err; /* the raw bytes of standard output and standard error, NUL-terminated after the lengths */
     size_t out_len, err_len;
 } ProcResult;

@@ -150,7 +150,7 @@ static void orchestration(void)
     int64_t requested[] = {0, 5, 9};
     GenCharIds ids = {requested, 3, 3};
     size_t calls = 0;
-    MeasureRun result = measure_run(&ids, dist, jobdir, 1, 10, fake_runner, &calls, NULL);
+    MeasureRun result = measure_run(&ids, dist, jobdir, 1, 10, fake_runner, &calls, NULL, NULL);
     CHECK_INT_EQ(calls, 2);
     CHECK_INT_EQ(result.rows.n, 1);
     if (result.rows.n) {
@@ -315,6 +315,50 @@ static void out_dir_cli(const ProcOptions *options, const char *measure_utf8, co
     free(tracked);
 }
 
+/* --cancel-file: the file appearing while the game runs stops the game at once; nothing is written or regenerated,
+ * the tool prints CANCELLED and exits with 3. A file there before the run starts no batch at all. */
+static void cancel_cli(const ProcOptions *options, const char *measure_utf8, const char *root, const char *root_utf8,
+                       const GenOutputs *outputs)
+{
+    static const char kept[] = GEN_RES_MAGIC "\nRES\t00\tnorm_5lp\tOK\t9\t9\t9\t9\t+9\t+9\t\n";
+    char *tracked = measure_results_path(outputs->measured, 0);
+    char *flag = util_path_join(root, "cancel.flag");
+    char *flag_utf8 = proc_utf8_from_ansi(flag);
+    DeleteFileA(flag);
+    CHECK(util_write_text(tracked, kept));
+    StrList env = {0};
+    for (size_t i = 0; i < options->nenv; i++) strlist_push(&env, options->env[i]);
+    proc_env_set(&env, "MEASURE_FIXTURE_CANCEL", flag_utf8);
+    ProcOptions with_cancel = *options;
+    with_cancel.env = (const char *const *)env.v;
+    with_cancel.nenv = env.n;
+    const char *argv[] = {measure_utf8, "--repo-root", root_utf8, "--chars", "00", "--cancel-file", flag_utf8};
+    for (int pass = 0; pass < 2; pass++) {
+        int code = -1;
+        ULONGLONG t0 = GetTickCount64();
+        char *out = run_cli(pass == 0 ? &with_cancel : options, argv, sizeof argv / sizeof *argv, 3, &code);
+        if (out) {
+            CHECK_INT_EQ(code, 3);
+            CHECK(GetTickCount64() - t0 < 15000); /* the waiting game was stopped, not waited for */
+            CHECK(util_endswith(out, "CANCELLED\n"));
+            if (pass == 0) CHECK(strstr(out, "batch 0: 00 ...") != NULL);
+            else CHECK(strstr(out, "batch ") == NULL); /* the file was there: no batch started */
+            CHECK(strstr(out, "measured ") == NULL);
+            CHECK(strstr(out, "fixture verified regeneration") == NULL);
+        }
+        free(out);
+        CHECK(util_file_exists(flag)); /* the stand-in game made it on the first pass */
+        char *now = util_read_text(tracked);
+        CHECK(now && !strcmp(now, kept)); /* nothing merged or written */
+        free(now);
+    }
+    DeleteFileA(flag);
+    strlist_free(&env);
+    free(flag_utf8);
+    free(flag);
+    free(tracked);
+}
+
 static void measurement_cli(void)
 {
     bool cp1252 = GetACP() == 1252;
@@ -374,6 +418,7 @@ static void measurement_cli(void)
             free(error);
         }
         out_dir_cli(&options, measure_utf8, root, root_utf8, &outputs);
+        cancel_cli(&options, measure_utf8, root, root_utf8, &outputs);
         strlist_free(&env);
     }
 

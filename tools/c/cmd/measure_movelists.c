@@ -4,7 +4,10 @@
  * regenerated (unless --no-gen). With --out-dir DIR only this run's rows are written, one char_XX.txt per character
  * under DIR (made if missing; a measured character's earlier file there is replaced), and nothing in the repository
  * is written or regenerated: the move editor's "Try this move" reads them with measure_read_results.
- * --p2 A,B,C sets MVC2_MEASURE_P2 (player 2's team, three hex ids 00 to 3a) for the game it starts. */
+ * --p2 A,B,C sets MVC2_MEASURE_P2 (player 2's team, three hex ids 00 to 3a) for the game it starts.
+ * --cancel-file PATH: while the batches run the tool looks for PATH (before each batch, and while the game runs);
+ * once it exists the game is stopped, no further batch starts, nothing is written or regenerated, and the tool
+ * prints CANCELLED and exits with code 3. After the "measured " line it is no longer looked for. */
 #include "measure.h"
 
 #include <errno.h>
@@ -16,7 +19,7 @@
 #include "span.h"
 
 typedef struct {
-    const char *chars, *moves, *root, *out_dir, *p2_spec;
+    const char *chars, *moves, *root, *out_dir, *p2_spec, *cancel_file;
     char p2[9]; /* --p2, as "03,05,27" */
     int64_t batch, timeout;
     bool all, no_gen;
@@ -25,7 +28,8 @@ typedef struct {
 static const char *const usage =
     "usage: measure_movelists (--chars IDS | --all | --moves KEYS)\n"
     "                         [--batch N] [--timeout SECONDS] [--no-gen]\n"
-    "                         [--out-dir DIR] [--p2 A,B,C] [--repo-root DIR]\n";
+    "                         [--out-dir DIR] [--p2 A,B,C] [--cancel-file PATH]\n"
+    "                         [--repo-root DIR]\n";
 
 static bool parse_args(int argc, char **argv, Options *opt)
 {
@@ -48,7 +52,7 @@ static bool parse_args(int argc, char **argv, Options *opt)
         const struct { const char *name; const char **target; } strings[] = {
             {"--chars", &opt->chars}, {"--moves", &opt->moves},
             {"--repo-root", &opt->root}, {"--out-dir", &opt->out_dir},
-            {"--p2", &opt->p2_spec},
+            {"--p2", &opt->p2_spec}, {"--cancel-file", &opt->cancel_file},
         };
         bool matched = false;
         for (size_t n = 0; n < sizeof strings / sizeof *strings; n++) {
@@ -65,6 +69,7 @@ static bool parse_args(int argc, char **argv, Options *opt)
         if (!eq) i++;
     }
     if (opt->out_dir && !*opt->out_dir) return false;
+    if (opt->cancel_file && !*opt->cancel_file) return false;
     if (opt->p2_spec && !measure_parse_team(opt->p2_spec, opt->p2)) return false;
     return (opt->chars != NULL) + (opt->moves != NULL) + opt->all == 1;
 }
@@ -176,9 +181,16 @@ static int run_measurement(const Options *opt, const char *root, const char *dis
         fprintf(stderr, "FAIL cannot make the folder %s\n", opt->out_dir);
         goto done;
     }
-    MeasureGameOptions game = {.p2 = opt->p2_spec ? opt->p2 : NULL};
+    MeasureGameOptions game = {.p2 = opt->p2_spec ? opt->p2 : NULL, .cancel_file = opt->cancel_file};
     MeasureRun run = measure_run(&chars, dist, outs->jobs, opt->batch, opt->timeout, measure_run_batch,
-                                 &game, opt->moves ? &moves : NULL);
+                                 &game, opt->moves ? &moves : NULL, opt->cancel_file);
+    if (run.cancelled) { /* nothing of this run is written */
+        puts("CANCELLED");
+        fflush(stdout);
+        measure_run_free(&run);
+        status = 3;
+        goto done;
+    }
     if (opt->out_dir) {
         status = write_out_dir(opt->out_dir, &run, chars.n);
         measure_run_free(&run);

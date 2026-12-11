@@ -1,6 +1,7 @@
 /* editor_data_run: measure_and_sync and the hidden child processes it runs (editor_data.py's _run_streaming, _tool_argv and
  * measure_and_sync; see editor_data.h). measure_and_sync_gated is the same pipeline with a gate just before the copy
- * into the game folder, which the Python does not have (the move editor skips that copy once it has closed). */
+ * into the game folder, which the Python does not have (the move editor skips that copy once it has closed), and
+ * with the move editor's Cancel (a cancel file, which measure_movelists also watches). */
 #ifndef _WIN32_WINNT
 #define _WIN32_WINNT 0x0A00
 #endif
@@ -328,13 +329,14 @@ static char *failed(const char *what, int rc, const StrList *lines)
 bool editor_data_measure_and_sync(const char *repo_root, int64_t char_id, EdLineFn on_line, void *ctx, unsigned long timeout_ms,
                                   char **msg)
 {
-    return editor_data_measure_and_sync_gated(repo_root, char_id, on_line, ctx, timeout_ms, NULL, NULL, msg);
+    return editor_data_measure_and_sync_gated(repo_root, char_id, on_line, ctx, timeout_ms, NULL, NULL, NULL, NULL, msg);
 }
 
 bool editor_data_measure_and_sync_gated(const char *repo_root, int64_t char_id, EdLineFn on_line, void *ctx,
                                         unsigned long timeout_ms, EdBeforeSyncFn before_sync, void *sync_ctx,
-                                        char **msg)
+                                        const char *cancel_file, bool *cancelled, char **msg)
 {
+    if (cancelled) *cancelled = false;
     char *root = editor_data_full_path(repo_root);
     StrList gen = {0}, measure = {0}, lines = {0};
     bool ok = false;
@@ -369,12 +371,27 @@ bool editor_data_measure_and_sync_gated(const char *repo_root, int64_t char_id, 
         goto done;
     }
     strlist_free(&lines);
+    if (cancel_file && util_file_exists(cancel_file)) { /* Cancel during gen_movelists: no measurement */
+        out = util_xstrdup("cancelled");
+        if (cancelled) *cancelled = true;
+        goto done;
+    }
     strlist_push(&measure, "--chars");
     strlist_push(&measure, chars);
     strlist_push(&measure, "--repo-root");
     strlist_push(&measure, root);
+    if (cancel_file) {
+        strlist_push(&measure, "--cancel-file");
+        strlist_push(&measure, cancel_file);
+    }
     if (!editor_data_run_streaming(&measure, root, on_line, ctx, timeout_ms, &rc, &lines, &err)) {
         out = err;
+        goto done;
+    }
+    if (cancel_file && rc == 3 && lines.n && !strcmp(lines.v[lines.n - 1], "CANCELLED")) {
+        /* measure_movelists stopped and wrote nothing (exit code 3 alone could be a regeneration's) */
+        out = util_xstrdup("cancelled");
+        if (cancelled) *cancelled = true;
         goto done;
     }
     const char *summary = "";

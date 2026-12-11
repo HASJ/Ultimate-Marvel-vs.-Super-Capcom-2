@@ -287,7 +287,7 @@ bool proc_run(const char *const *argv, size_t argc, const ProcOptions *opt, Proc
     BOOL started;
     wchar_t *cmdw, *envw = NULL, *cwdw = NULL;
     char *cmd;
-    bool timed_out = false;
+    bool timed_out = false, stopped = false;
 
     memset(res, 0, sizeof *res);
     if (err) *err = NULL;
@@ -361,6 +361,10 @@ bool proc_run(const char *const *argv, size_t argc, const ProcOptions *opt, Proc
             break;
         }
         if (exited && (job ? !out_progress && !err_progress : ro.eof && re.eof)) break;
+        if (!exited && opt && opt->should_stop && opt->should_stop(opt->stop_ctx)) {
+            stopped = true;
+            break;
+        }
         if (opt && opt->timeout_ms && opt->timeout_ms != PROC_INFINITE &&
             (!exited || !job) && GetTickCount64() - start >= opt->timeout_ms) {
             timed_out = true;
@@ -368,7 +372,7 @@ bool proc_run(const char *const *argv, size_t argc, const ProcOptions *opt, Proc
         }
         if (!out_progress && !err_progress) Sleep(5);
     }
-    if (failed || timed_out) {
+    if (failed || timed_out || stopped) {
         proc_kill(&child);
         if (!proc_wait(&child, PROC_INFINITE)) {
             failed = true;
@@ -400,7 +404,8 @@ bool proc_run(const char *const *argv, size_t argc, const ProcOptions *opt, Proc
         return false;
     }
     res->timed_out = timed_out;
-    res->code = timed_out ? -1 : (int)code;
+    res->stopped = stopped;
+    res->code = timed_out || stopped ? -1 : (int)code;
     res->out_len = ro.buf.len;
     res->err_len = re.buf.len;
     res->out = ro.buf.s;

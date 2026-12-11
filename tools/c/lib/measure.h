@@ -34,6 +34,7 @@ typedef struct {
     MeasureResults rows;
     StrList problems;
     GenCharIds measured; /* the requested characters that have a jobs file: the ones the run measured (or tried to) */
+    bool cancelled;      /* the cancel file appeared: the run stopped, its rows must not be written */
 } MeasureRun;
 
 const MeasureGroup *measure_find_group(const MeasureGroups *groups, int64_t id);
@@ -62,6 +63,7 @@ StrMap measure_summarize(const StrList *lines);
 /* What measure_run_batch gives the game beyond measure_game_env; its CONTEXT, which may be NULL (nothing more). */
 typedef struct {
     const char *p2; /* MVC2_MEASURE_P2, player 2's team as "03,05,27"; NULL leaves the variable as this process has it */
+    const char *cancel_file; /* NULL, or a file whose appearance stops the running game (the batch gives -1, "cancelled") */
 } MeasureGameOptions;
 
 /* SPEC is three character ids in hex, 00 to 3a, separated by commas ("3,5,27" or "03,05,27"); OUT gets them as
@@ -73,9 +75,12 @@ char *measure_batch_note(const char *stderr_data, size_t stderr_len);
 /* CONTEXT: a MeasureGameOptions, or NULL. */
 MeasureBatchResult measure_run_batch(const char *dist, const char *jobs_name, const char *out_name,
                                      int64_t timeout, void *context);
+/* CANCEL_FILE (NULL: none) is looked for before each batch and after the last: once it exists no further batch
+ * starts and the run comes back with cancelled set (the runner is told through its own context, e.g.
+ * MeasureGameOptions.cancel_file, to stop the batch that runs). */
 MeasureRun measure_run(const GenCharIds *chars, const char *dist, const char *jobs_dir,
                        int64_t batch, int64_t timeout, MeasureRunner runner, void *context,
-                       const MeasureGroups *moves);
+                       const MeasureGroups *moves, const char *cancel_file);
 void measure_run_free(MeasureRun *run);
 
 /* The arguments after "--repo-root R --out-root R" of the gen_movelists run that follows a measure. --moves: --chars IDS (the

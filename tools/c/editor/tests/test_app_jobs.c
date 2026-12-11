@@ -4,7 +4,8 @@
  *
  * The fakes are this test program run again as a hidden child: "move_editor_tests.exe app_jobs --jobs-helper lines=F
  * wait=F done=F exit=N" prints the file F, waits until the file F exists, writes the file F and exits with N (each part
- * optional; the runner selects this suite by "app_jobs", and no other part is a suite name). The measurer's tool hook
+ * optional; the runner selects this suite by "app_jobs", and no other part is a suite name). Given --cancel-file F (the
+ * measurer passes it), the wait ends when F exists: it prints CANCELLED and exits with 3, as measure_movelists does. The measurer's tool hook
  * (editor_data_set_tool_argv) gives that command for gen_movelists and measure_movelists; the fake cmake is a .cmd file
  * that runs it for --build and exits 0 for --install. Nothing runs the game, a real build or a real measurement, and
  * only files under test_tmp() are written. */
@@ -35,6 +36,9 @@ static void jobs_helper(int argc, char **argv)
 {
     const char *lines = arg_value(argc, argv, "lines="), *wait = arg_value(argc, argv, "wait=");
     const char *done = arg_value(argc, argv, "done="), *code = arg_value(argc, argv, "exit=");
+    const char *cancel = NULL; /* measure_movelists' --cancel-file PATH, which the measurer adds */
+    for (int i = 1; i + 1 < argc; i++)
+        if (!strcmp(argv[i], "--cancel-file")) cancel = argv[i + 1];
     if (lines) {
         size_t n = 0;
         unsigned char *b = util_read_bytes(lines, &n);
@@ -44,7 +48,14 @@ static void jobs_helper(int argc, char **argv)
     }
     if (wait) {
         ULONGLONG t0 = GetTickCount64();
-        while (!util_file_exists(wait) && GetTickCount64() - t0 < 60000) Sleep(10);
+        while (!util_file_exists(wait) && GetTickCount64() - t0 < 60000) {
+            if (cancel && util_file_exists(cancel)) { /* as measure_movelists does: nothing written, exit code 3 */
+                fputs("CANCELLED\n", stdout);
+                fflush(stdout);
+                ExitProcess(3);
+            }
+            Sleep(10);
+        }
     }
     if (done) util_write_text(done, "done\n");
     fflush(stdout);
@@ -226,6 +237,18 @@ static char *fake_cmake_lines(int build_exit, const char *lines, bool wait)
                      "\"%s\" app_jobs --jobs-helper \"lines=%s\" %s%s%s exit=%d\r\nexit /b %%errorlevel%%\r\n",
                      calls_file, self_exe, lines, wait ? "\"wait=" : "", wait ? release : "", wait ? "\"" : "",
                      build_exit);
+    put_file(path, text);
+    free(text);
+    return path;
+}
+
+/* the fake cmake of the Cancel tests whose --build exits 0 at once and whose --install waits for the release */
+static char *fake_cmake_install_waits(void)
+{
+    char *path = fmt("%s\\fake_cmake_install.cmd", root);
+    char *text = fmt("@echo off\r\nif \"%%~1\"==\"--install\" goto install\r\necho x>>\"%s\"\r\nexit /b 0\r\n"
+                     ":install\r\n\"%s\" app_jobs --jobs-helper \"wait=%s\"\r\nexit /b 0\r\n",
+                     calls_file, self_exe, release);
     put_file(path, text);
     free(text);
     return path;
@@ -426,6 +449,23 @@ static const char *bar_manager(App *app)
 {
     TKC(app->tk, "winfo", "manager", app->progress_bar);
     return tkc_result(app->tk);
+}
+
+static const char *cancel_manager(App *app)
+{
+    TKC(app->tk, "winfo", "manager", app->btn_job_cancel);
+    return tkc_result(app->tk);
+}
+
+static const char *cancel_state(App *app)
+{
+    TKC(app->tk, app->btn_job_cancel, "cget", "-state");
+    return tkc_result(app->tk);
+}
+
+static bool cancel_disabled(App *app)
+{
+    return !strcmp(cancel_state(app), "disabled");
 }
 
 /* Fail a real Tk call after the mutation guard and queue have been acquired,
@@ -987,6 +1027,148 @@ static void test_measure_and_rebuild_do_not_run_together(void)
     free(cmake);
 }
 
+/* ---- Cancel ---- */
+
+/* A rebuild cancelled while cmake --build runs: its process tree is gone, the status and the pane say cancelled, no
+ * box is asked for, the rebuild-needed marker stays set; a second rebuild then runs to the end and clears it. */
+static void test_a_cancelled_rebuild_stops_cmake_and_keeps_the_marker(void)
+{
+    reset_files();
+    App *app = open_app();
+    CHECK(app != NULL);
+    if (!app) return;
+    CHECK_STR_EQ(cancel_manager(app), ""); /* no job, no Cancel */
+    char *cmake = fake_cmake(0, true, true);
+    app->rebuild_cmake = cmake;
+    app_on_rebuild_exe(app);
+    CHECK(app_rebuild_running(app));
+    CHECK_STR_EQ(cancel_manager(app), "pack");
+    CHECK_STR_EQ(cancel_state(app), "normal");
+    ULONGLONG t0 = GetTickCount64();
+    while (count_lines(calls_file) < 1 && GetTickCount64() - t0 < 10000) Sleep(5);
+    Sleep(200); /* the helper child of cmake --build runs */
+    size_t mark = pane_len(app);
+    app_jobs_cancel(app);
+    CHECK_STR_EQ(status(app), "Cancelling...");
+    CHECK_STR_EQ(cancel_state(app), "disabled");
+    CHECK(spin_until(app, not_rebuilding, 20000));
+    CHECK_INT_EQ(msgs.count, 0);
+    CHECK_STR_EQ(status(app), "Rebuild cancelled.");
+    char *since = pane_since(app, mark);
+    CHECK(strstr(since, "Rebuild EXE finished: cancelled.\n") != NULL);
+    CHECK(strstr(since, "Rebuild cancelled.\n") != NULL);
+    free(since);
+    CHECK(app_rebuild_needed(app));
+    CHECK_STR_EQ(menu_state(app, "rebuild"), "normal");
+    CHECK_STR_EQ(bar_manager(app), "");
+    CHECK_STR_EQ(cancel_manager(app), "");
+    CHECK(!app_mutation_busy(app));
+    CHECK(wait_workers(10000));
+    do_release();
+    Sleep(300);
+    CHECK(!util_file_exists(done_flag)); /* the build's child was ended, not left waiting */
+
+    reset_files();
+    App scratch = {0};
+    scratch.repo_root = root;
+    CHECK(app_mark_rebuild_needed(&scratch)); /* reset_files cleared it; the cancelled build had left it set */
+    char *quick = fake_cmake(0, false, false);
+    app->rebuild_cmake = quick;
+    app_on_rebuild_exe(app);
+    CHECK(spin_until(app, has_msg, 20000));
+    CHECK_INT_EQ(msgs.count, 1);
+    CHECK_STR_EQ(msgs.title[0], "Build Complete");
+    CHECK(spin_until(app, not_rebuilding, 5000));
+    CHECK(!app_rebuild_needed(app));
+    CHECK_STR_EQ(cancel_manager(app), "");
+    app->rebuild_cmake = NULL;
+    end_app();
+    free(quick);
+    free(cmake);
+}
+
+/* Cancel is disabled while cmake installs, and a press then changes nothing: the install finishes. */
+static void test_cancel_is_disabled_while_the_build_installs(void)
+{
+    reset_files();
+    App *app = open_app();
+    CHECK(app != NULL);
+    if (!app) return;
+    char *cmake = fake_cmake_install_waits();
+    app->rebuild_cmake = cmake;
+    app_on_rebuild_exe(app);
+    CHECK(spin_until(app, cancel_disabled, 20000)); /* a poll saw the install phase */
+    CHECK(app_rebuild_running(app));
+    CHECK_STR_EQ(cancel_manager(app), "pack");
+    app_jobs_cancel(app);
+    CHECK(strcmp(status(app), "Cancelling...") != 0);
+    do_release();
+    CHECK(spin_until(app, has_msg, 20000));
+    CHECK_INT_EQ(msgs.count, 1);
+    CHECK_STR_EQ(msgs.title[0], "Build Complete");
+    CHECK(spin_until(app, not_rebuilding, 5000));
+    CHECK_STR_EQ(cancel_manager(app), "");
+    app->rebuild_cmake = NULL;
+    end_app();
+    free(cmake);
+}
+
+/* A measurement cancelled while its tool waits: the tool sees the cancel file and stops, no page is copied, no box;
+ * one whose tool has printed its "measured " line can no longer be cancelled, and finishes with its copy. */
+static void test_a_cancelled_measurement_copies_nothing(void)
+{
+    reset_files();
+    fake_reset();
+    App *app = open_app();
+    CHECK(app != NULL);
+    if (!app) return;
+    fake_lines("measure line 1\r\n");
+    fake.wait = true;
+    size_t mark = pane_len(app);
+    app_start_measure(app, 0);
+    CHECK(app_measure_running(app));
+    CHECK_STR_EQ(cancel_manager(app), "pack");
+    pane_mark = mark;
+    pane_want = "  measure line 1\n";
+    CHECK(spin_until(app, pane_has_want, 10000)); /* the measurer runs and waits */
+    app_jobs_cancel(app);
+    CHECK(app->measure_cancel_file && util_file_exists(app->measure_cancel_file));
+    CHECK(spin_until(app, not_measuring, 20000));
+    CHECK_INT_EQ(msgs.count, 0);
+    CHECK(!util_file_exists(page_out));
+    CHECK_STR_EQ(status(app), "pl00 movelist NOT updated: cancelled");
+    char *since = pane_since(app, mark);
+    CHECK(strstr(since, "Measure & Update Movelist pl00 finished: cancelled.\n") != NULL);
+    free(since);
+    CHECK(app->measure_cancel_file == NULL);
+    CHECK(!app_mutation_busy(app));
+    CHECK_STR_EQ(cancel_manager(app), "");
+    CHECK(wait_workers(10000));
+
+    reset_files();
+    fake_reset();
+    msgs.count = 0;
+    fake_lines("measured 9 jobs\r\n");
+    fake.wait = true;
+    mark = pane_len(app);
+    app_start_measure(app, 0);
+    CHECK_STR_EQ(cancel_state(app), "normal");
+    pane_mark = mark;
+    pane_want = "  measured 9 jobs\n";
+    CHECK(spin_until(app, pane_has_want, 10000));
+    CHECK_STR_EQ(cancel_state(app), "disabled"); /* the results are being written */
+    char *flag = util_xstrdup(app->measure_cancel_file ? app->measure_cancel_file : "");
+    app_jobs_cancel(app);
+    CHECK(!util_file_exists(flag));
+    do_release();
+    CHECK(spin_until(app, not_measuring, 20000));
+    CHECK(util_file_exists(page_out));
+    CHECK_INT_EQ(msgs.count, 1);
+    CHECK(msgs.kind[0] == TKC_MSG_INFO);
+    free(flag);
+    end_app();
+}
+
 /* ---- closing: review focus 2 ---- */
 
 /* An abandoned job: the worker and its child finish, but the installed page, the dialogs and the App get nothing.
@@ -1093,7 +1275,7 @@ static void test_measure_gate_skips_the_final_copy(void)
     fake_lines("measured 1 job\r\n");
     char *msg = (char *)"unset";
     gate_calls = 0;
-    CHECK(!editor_data_measure_and_sync_gated(root, 0, NULL, NULL, 60000, gate_no, NULL, &msg));
+    CHECK(!editor_data_measure_and_sync_gated(root, 0, NULL, NULL, 60000, gate_no, NULL, NULL, NULL, &msg));
     CHECK_INT_EQ(gate_calls, 1);
     CHECK(msg == NULL);
     CHECK(!util_file_exists(page_out));
@@ -1142,6 +1324,9 @@ void suite_app_jobs(void)
     test_rebuild_streams_its_lines_into_the_output_pane();
     test_a_failed_build_shows_its_last_lines_and_the_pane_has_them_all();
     test_measure_lines_go_to_the_output_pane();
+    test_a_cancelled_rebuild_stops_cmake_and_keeps_the_marker();
+    test_cancel_is_disabled_while_the_build_installs();
+    test_a_cancelled_measurement_copies_nothing();
     app_test_shared_close();
     test_job_close_abandons_pending_copy_and_dialog();
     do_release();
