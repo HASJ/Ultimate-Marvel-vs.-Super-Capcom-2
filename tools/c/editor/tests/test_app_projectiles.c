@@ -1,6 +1,7 @@
 /* Suite app_projectiles: the inspector's Projectiles tab (app_projectiles.c), through its widgets, on Ryu (00) loaded by
  * the shared editor on a withdrawn root. Each test puts back the move, the inspector tab, the workspace and the status
  * line it moved. */
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -652,6 +653,299 @@ static void test_the_speed_line_says_when_the_preview_has_no_track(void)
     app_test_shared_end();
 }
 
+/* ---- the speed fields (Guile's Sonic Boom: shl02_00.c sets LP's speed to -5.0f and HP's to -DOT_X( 5.0f )) ---- */
+
+/* The first TLabel under root whose text starts with prefix, malloc'ed, or NULL. */
+static char *find_text_prefix(Tkc *tk, const char *root, const char *prefix)
+{
+    StrList all = {0};
+    walk(tk, root, &all);
+    char *found = NULL;
+    for (size_t i = 0; i < all.n && !found; i++)
+        if (TKC_TRY(tk, "winfo", "class", all.v[i]) && !strcmp(tkc_result(tk), "TLabel") &&
+            TKC_TRY(tk, all.v[i], "cget", "-text") && util_startswith(tkc_result(tk), prefix))
+            found = util_xstrdup(all.v[i]);
+    strlist_free(&all);
+    return found;
+}
+
+/* The spinbox of the speed field of `stem`'s block whose row names "<stem>.c:<line>", malloc'ed, or NULL. */
+static char *speed_spin(App *app, const char *stem, int line)
+{
+    Tkc *tk = app->tk;
+    char *block = block_of(app, stem);
+    char want[64], *found = NULL;
+    snprintf(want, sizeof want, "%s.c:%d ", stem, line);
+    StrList all = {0};
+    if (block) walk(tk, block, &all);
+    for (size_t i = 0; i < all.n && !found; i++) {
+        if (!TKC_TRY(tk, "winfo", "class", all.v[i]) || strcmp(tkc_result(tk), "TFrame")) continue;
+        char *where = find_text_prefix(tk, all.v[i], "  speed ");
+        if (where && strstr(R(where, "cget", "-text"), want)) {
+            StrList kids = {0};
+            walk(tk, all.v[i], &kids);
+            for (size_t k = 0; k < kids.n && !found; k++)
+                if (TKC_TRY(tk, "winfo", "class", kids.v[k]) && !strcmp(tkc_result(tk), "TSpinbox"))
+                    found = util_xstrdup(kids.v[k]);
+            strlist_free(&kids);
+        }
+        free(where);
+    }
+    strlist_free(&all);
+    free(block);
+    return found;
+}
+
+/* The widgets of a class under the block of `stem`, counted. */
+static size_t count_class(App *app, const char *stem, const char *cls)
+{
+    Tkc *tk = app->tk;
+    char *block = block_of(app, stem);
+    StrList all = {0};
+    if (block) walk(tk, block, &all);
+    size_t n = 0;
+    for (size_t i = 0; i < all.n; i++) n += TKC_TRY(tk, "winfo", "class", all.v[i]) && !strcmp(tkc_result(tk), cls);
+    strlist_free(&all);
+    free(block);
+    return n;
+}
+
+/* Types text into the field and presses Enter, as the user does. */
+static void type_speed(App *app, const char *spin, const char *text)
+{
+    Tkc *tk = app->tk;
+    TKC(tk, spin, "cget", "-textvariable");
+    char *var = util_xstrdup(tkc_result(tk));
+    tkc_var_set(tk, var, text);
+    free(var);
+    AppField *f = app_field_of(app, spin);
+    CHECK(f != NULL);
+    if (f) app_field_commit(f, "enter");
+    tkc_update(tk);
+}
+
+static char *field_text(App *app, const char *spin)
+{
+    Tkc *tk = app->tk;
+    TKC(tk, spin, "cget", "-textvariable");
+    char *var = util_xstrdup(tkc_result(tk));
+    char *v = util_xstrdup(tkc_var_get(tk, var));
+    free(var);
+    return v;
+}
+
+/* The bytes of src/<stem>.c under root, malloc'ed. */
+static char *src_text(const char *root, const char *stem)
+{
+    char rel[64];
+    snprintf(rel, sizeof rel, "src/%s.c", stem);
+    char *path = util_path_join(root, rel);
+    size_t n;
+    char *t = (char *)util_read_bytes(path, &n);
+    free(path);
+    return t;
+}
+
+static const char *top_undo_name(App *app)
+{
+    return app->undo_stack.n ? app_snapshot_name(app->undo_stack.v[app->undo_stack.n - 1]) : "";
+}
+
+/* Step 2 and 3 of the writable shot speed: the field of LP's literal line stages a "shot" op on the mirror (the real
+ * file untouched), as one named undo step that undo and redo take back and give again; a value a float cannot hold
+ * and a text that is no number are refused with the reason and stage nothing; HP's line, the "also sets" sentence of
+ * the other version and the read-only sentence of the computed line are on screen. */
+static void test_a_literal_speed_is_a_field_that_stages_and_undoes(void)
+{
+    App *app = app_test_shared_get(0x02);
+    CHECK(app != NULL);
+    if (!app) return;
+    Tkc *tk = app->tk;
+    KeptUi kept = keep_ui(app);
+    tkc_var_set(tk, app->var_show_shots, "0");
+    int lp_line = src_line(app, "shl02_00.c", "ew->spd.x = -5.0f ;", NULL, NULL, NULL);
+    int hp_line = src_line(app, "shl02_00.c", "ew->spd.x = -DOT_X( 5.0f ) ;", NULL, NULL, NULL);
+    CHECK(lp_line > 0 && hp_line == lp_line + 1);
+    const EdMove *em = pick_exact(app, "Specials", "Sonic Boom (LP)");
+    CHECK(em != NULL);
+    char *sp = speed_of(app, "shl02_00");
+    CHECK(sp != NULL);
+    if (sp) fprintf(stderr, "app_projectiles: Sonic Boom (LP): %s\n", sp);
+    CHECK(sp && strstr(sp, "Only a line that sets the speed to one plain number gets a field: a computed line"));
+    free(sp);
+    CHECK_INT_EQ(count_class(app, "shl02_00", "TSpinbox"), 2);
+    char *lp = speed_spin(app, "shl02_00", lp_line), *hp = speed_spin(app, "shl02_00", hp_line);
+    CHECK(lp != NULL && hp != NULL);
+    char *block = block_of(app, "shl02_00");
+    char *also = block ? part_of(app, block, "also sets ") : NULL;
+    CHECK(also && strstr(also, "also sets Sonic Boom (H")); /* the tree's name of the HP entry */
+    free(also);
+    free(block);
+    if (lp) {
+        char *t = field_text(app, lp);
+        CHECK_STR_EQ(t, "-5");
+        free(t);
+        CHECK(tooltip_has(app->tips, lp));
+    }
+    if (hp) {
+        char *t = field_text(app, hp);
+        CHECK_STR_EQ(t, "-5");
+        free(t);
+    }
+    char *real0 = src_text(app->repo_root, "shl02_00");
+    size_t undo0 = app->undo_stack.n, ops0 = app->src_stage ? app->src_stage->ops.n : 0;
+    CHECK_INT_EQ(ops0, 0);
+
+    /* refused: a float cannot hold it, and a text that is no number */
+    if (lp) type_speed(app, lp, "1e39");
+    CHECK_INT_EQ(app->src_stage->ops.n, 0);
+    CHECK(strstr(tkc_var_get(tk, app->var_status), "out of its range") != NULL);
+    free(lp);
+    lp = speed_spin(app, "shl02_00", lp_line);
+    if (lp) {
+        char *t = field_text(app, lp);
+        CHECK_STR_EQ(t, "-5");
+        free(t);
+        type_speed(app, lp, "fast");
+    }
+    CHECK_INT_EQ(app->src_stage->ops.n, 0);
+    CHECK(strstr(tkc_var_get(tk, app->var_status), "is not a usable number") != NULL);
+    CHECK_INT_EQ(app->undo_stack.n, undo0);
+
+    /* staged: one op, one named undo step, the mirror has the new literal, the real file does not */
+    free(lp);
+    lp = speed_spin(app, "shl02_00", lp_line);
+    if (lp) type_speed(app, lp, "-7");
+    CHECK_INT_EQ(app->src_stage->ops.n, 1);
+    if (app->src_stage->ops.n) CHECK_STR_EQ(app->src_stage->ops.v[0].op.kind, "shot");
+    CHECK_INT_EQ(app->undo_stack.n, undo0 + 1);
+    CHECK_STR_EQ(top_undo_name(app), "set Sonic Boom (LP) speed x to -7");
+    CHECK(app->dirty_src_c);
+    char *m = src_text(app->src_stage->mirror, "shl02_00"), *real = src_text(app->repo_root, "shl02_00");
+    CHECK(m && strstr(m, "if( !ew->atck_level ) ew->spd.x = -7.0f ;"));
+    CHECK(m && strstr(m, "else ew->spd.x = -DOT_X( 5.0f ) ;"));
+    CHECK(real && real0 && !strcmp(real, real0));
+    free(m);
+    free(real);
+    free(lp);
+    lp = speed_spin(app, "shl02_00", lp_line);
+    if (lp) {
+        char *t = field_text(app, lp);
+        CHECK_STR_EQ(t, "-7"); /* the tab shows the staged number */
+        free(t);
+    }
+
+    /* undo and redo */
+    app_undo(app);
+    tkc_update(tk);
+    CHECK_INT_EQ(app->src_stage->ops.n, 0);
+    m = src_text(app->src_stage->mirror, "shl02_00");
+    CHECK(m && strstr(m, "if( !ew->atck_level ) ew->spd.x = -5.0f ;"));
+    free(m);
+    free(lp);
+    lp = speed_spin(app, "shl02_00", lp_line);
+    if (lp) {
+        char *t = field_text(app, lp);
+        CHECK_STR_EQ(t, "-5");
+        free(t);
+    }
+    app_redo(app);
+    tkc_update(tk);
+    CHECK_INT_EQ(app->src_stage->ops.n, 1);
+    m = src_text(app->src_stage->mirror, "shl02_00");
+    CHECK(m && strstr(m, "if( !ew->atck_level ) ew->spd.x = -7.0f ;"));
+    free(m);
+    app_undo(app);
+    tkc_update(tk);
+    CHECK_INT_EQ(app->src_stage->ops.n, 0);
+    real = src_text(app->repo_root, "shl02_00");
+    CHECK(real && real0 && !strcmp(real, real0));
+    free(real);
+    free(real0);
+    free(lp);
+    free(hp);
+    tkc_var_set(tk, app->var_show_shots, "1");
+    restore_ui(app, &kept);
+    app_test_shared_end();
+}
+
+/* x's runs of the Speed line ("x +3.0 [+5.0] for ticks 1-..."): the first value in game units (in dots with dots
+ * true), or NAN. */
+static double measured_x(const char *sp, bool in_dots)
+{
+    const char *x = sp ? strstr(sp, "): x ") : NULL;
+    double dots = 0, units = 0;
+    if (!x || sscanf(x, "): x %lf [%lf]", &dots, &units) != 2) return NAN;
+    return in_dots ? dots : units;
+}
+
+/* Step 4: the preview runs on the staged mirror, so the measured speed of LP's shot follows the staged literal at once
+ * (5 to 7 game units a tick, forward), HP's stays (its line is not edited); undo gives the old speed back. */
+static void test_the_measured_speed_follows_a_staged_literal(void)
+{
+    App *app = app_test_shared_get(0x02);
+    CHECK(app != NULL);
+    if (!app) return;
+    Tkc *tk = app->tk;
+    KeptUi kept = keep_ui(app);
+    tkc_var_set(tk, app->var_show_shots, "0");
+    int lp_line = src_line(app, "shl02_00.c", "ew->spd.x = -5.0f ;", NULL, NULL, NULL);
+    CHECK(pick_exact(app, "Specials", "Sonic Boom (LP)") != NULL);
+    char *sp = speed_of(app, "shl02_00");
+    double before = measured_x(sp, false);
+    fprintf(stderr, "app_projectiles: Sonic Boom (LP) before: %s\n", sp ? sp : "(none)");
+    free(sp);
+    CHECK(before > 4.99 && before < 5.01);
+    char *lp = speed_spin(app, "shl02_00", lp_line);
+    CHECK(lp != NULL);
+    if (lp) type_speed(app, lp, "-7");
+    free(lp);
+    CHECK_INT_EQ(app->src_stage->ops.n, 1);
+    sp = speed_of(app, "shl02_00");
+    double after = measured_x(sp, false);
+    fprintf(stderr, "app_projectiles: Sonic Boom (LP) staged -7: %s\n", sp ? sp : "(none)");
+    free(sp);
+    CHECK(after > 6.99 && after < 7.01);
+    /* HP's shot runs line hp, not edited */
+    CHECK(pick_exact(app, "Specials", "Sonic Boom (HP)") != NULL);
+    sp = speed_of(app, "shl02_00");
+    double hp = measured_x(sp, true);
+    fprintf(stderr, "app_projectiles: Sonic Boom (HP): %s\n", sp ? sp : "(none)");
+    free(sp);
+    CHECK(hp > 4.99 && hp < 5.01); /* DOT_X( 5.0f ): 5 dots a tick */
+    CHECK(pick_exact(app, "Specials", "Sonic Boom (LP)") != NULL);
+    app_undo(app);
+    tkc_update(tk);
+    CHECK_INT_EQ(app->src_stage->ops.n, 0);
+    sp = speed_of(app, "shl02_00");
+    double back = measured_x(sp, false);
+    free(sp);
+    CHECK(back > 4.99 && back < 5.01);
+    tkc_var_set(tk, app->var_show_shots, "1");
+    restore_ui(app, &kept);
+    app_test_shared_end();
+}
+
+/* Point 6: a shot file that sets no speed with one plain number gets no field, and its block says why (Ryu's
+ * Hadouken reads its speed from a table). */
+static void test_a_shot_without_a_literal_says_why_it_has_no_field(void)
+{
+    App *app = app_test_shared_get(0x00);
+    CHECK(app != NULL);
+    if (!app) return;
+    Tkc *tk = app->tk;
+    KeptUi kept = keep_ui(app);
+    tkc_var_set(tk, app->var_show_shots, "0");
+    CHECK(pick_exact(app, "Specials", "Hadouken (LP)") != NULL);
+    char *sp = speed_of(app, "shl00_00");
+    CHECK(sp && strstr(sp, "No speed field: no line of shl00_00.c sets ew->spd.x or ew->spd.y to one plain number."));
+    free(sp);
+    CHECK_INT_EQ(count_class(app, "shl00_00", "TSpinbox"), 0);
+    tkc_var_set(tk, app->var_show_shots, "1");
+    restore_ui(app, &kept);
+    app_test_shared_end();
+}
+
 void suite_app_projectiles(void)
 {
     test_the_beam_s_fx_rows_keep_what_the_preview_showed();
@@ -662,6 +956,9 @@ void suite_app_projectiles(void)
     test_nothing_in_the_tab_is_editable_and_every_part_has_a_tooltip();
     test_show_with_the_move_opens_the_preview_and_gives_the_spawn_ticks();
     test_the_speed_line_follows_the_table_of_ryu_s_fireball();
-    test_the_speed_line_says_when_the_preview_has_no_track(); /* last: it loads Strider */
+    test_a_shot_without_a_literal_says_why_it_has_no_field();
+    test_the_speed_line_says_when_the_preview_has_no_track(); /* it loads Strider */
+    test_a_literal_speed_is_a_field_that_stages_and_undoes(); /* these load Guile */
+    test_the_measured_speed_follows_a_staged_literal();
     app_test_shared_close();
 }

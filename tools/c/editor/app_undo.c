@@ -215,7 +215,7 @@ static SourceImage *source_image_read(const SrcStage *stage)
     if (!stage) return NULL;
     SourceImage *image = util_xcalloc(1, sizeof *image);
     image->refs = 1;
-    StrList paths = src_stage_stage_files(stage->char_id);
+    StrList paths = src_stage_files_at(stage->repo_root, stage->char_id); /* the shot files too */
     for (size_t i = 0; i < paths.n; i++) {
         SourceImageFile f = {0};
         f.path = util_xstrdup(paths.v[i]);
@@ -1249,6 +1249,17 @@ const char *app_undo_op_name(const SrcOp *op)
         {"offset", "assist offset"}, {"type", "assist type"}, {"timer", "assist timer"}, {"nml", "chain rules"},
     };
     const char *kind = op && op->kind ? op->kind : "";
+    char *stem, *func;
+    int axis;
+    int64_t ordinal;
+    if (!strcmp(kind, "shot") && src_stage_shot_key_parse(op->key, &stem, &func, &axis, &ordinal)) {
+        /* "set Hadouken (LP) speed x to 7" */
+        snprintf(step_name, sizeof step_name, "set %s speed %c to %g", op->macro ? op->macro : stem, axis ? 'y' : 'x',
+                 op->value.is_float ? op->value.f : (double)op->value.i);
+        free(stem);
+        free(func);
+        return step_name;
+    }
     for (size_t i = 0; i < sizeof kinds / sizeof kinds[0]; i++)
         if (!strcmp(kind, kinds[i][0])) return kinds[i][1];
     snprintf(step_name, sizeof step_name, "%s%s%s", !strcmp(kind, "prop") ? "character" : kind,

@@ -1047,16 +1047,18 @@ const RrxFile *routine_run_effects_file(const char *stem)
         smap_init(&files_cache);
         files_init = true;
     }
-    if (smap_get(&files_cache, stem, &sv)) {
-        input_log_capture_replay(&files_reads, stem);
+    const char *key;
+    const char *root = routine_run_shot_file_root(stem, &key); /* a staged copy during a preview run on it */
+    if (smap_get(&files_cache, key, &sv)) {
+        input_log_capture_replay(&files_reads, key);
         return sv.p;
     }
     reads = input_log_capture_begin();
 
     loaded = routine_run_shot_src(stem);
     if (!loaded) {
-        input_log_capture_end(&files_reads, stem, reads);
-        smap_set(&files_cache, stem, smap_val_p(NULL));
+        input_log_capture_end(&files_reads, key, reads);
+        smap_set(&files_cache, key, smap_val_p(NULL));
         return NULL;
     }
 
@@ -1066,7 +1068,7 @@ const RrxFile *routine_run_effects_file(const char *stem)
         sb_printf(&sb, "src/%s.c", stem);
         rel = sb_take(&sb);
     }
-    path = util_path_join(calc_root(), rel);
+    path = util_path_join(root, rel);
     free(rel);
     raw = util_read_text(path);
     free(path);
@@ -1223,8 +1225,8 @@ const RrxFile *routine_run_effects_file(const char *stem)
     }
 
     f->stripped = text;
-    input_log_capture_end(&files_reads, stem, reads);
-    smap_set(&files_cache, stem, smap_val_p(f));
+    input_log_capture_end(&files_reads, key, reads);
+    smap_set(&files_cache, key, smap_val_p(f));
     return f;
 }
 

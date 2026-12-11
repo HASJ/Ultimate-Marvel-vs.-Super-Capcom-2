@@ -1414,10 +1414,23 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     },
     {
         "proj_speed",
-        "Read only. The shot's movement per tick in the move's preview, from its first work's track: in dots as the canvas "
+        "The shot's movement per tick in the move's preview, from its first work's track: in dots as the canvas "
         "places it (x + toward the way the fighter faces, y + down), the game's own units in brackets; one value when "
         "it never changes, else each value with its ticks (1 = the shot's first tick). Then the lines of the shot's "
-        "file that write ew->spd.x and ew->spd.y: a number, a table (a value read from a table of the file), or computed.",
+        "file that write ew->spd.x and ew->spd.y: a number, a table (a value read from a table of the file), or computed. "
+        "A line that sets the speed to one plain number gets a field below; the others are read only.",
+    },
+    {
+        "proj_speed_field",
+        "Edits C source: the number this line of the shot's file (src/shlXX_YY.c or plsXX_YY.c) sets its speed to, in "
+        "the line's own unit (dots inside DOT_X / DOT_Y, else the game's units); beside it the same speed in dots and "
+        "game units a tick, before the shot turns to face its way. Enter or leaving the field stages it (one undo step); "
+        "the preview and this tab follow at once. Save writes the file; the game uses it only after Rebuild EXE (Test in "
+        "Game builds a temporary game with it). A value a float cannot hold is refused.",
+    },
+    {
+        "proj_speed_shared",
+        "The moves whose shot runs this line: the number is one for all of them, so an edit changes each one.",
     },
     {
         "proj_goto",
@@ -1538,8 +1551,8 @@ const char *const TOOLTIP_FIELD_KEYS[] = {
     "whiff_L", "whiff_M", "whiff_H", "whiff_Ex", "assist_move", "assist_move_2", "assist_type", "assist_offset_label",
     "assist_jump", "thc_move", "thc_move_2", "thc_jump", "counter_move", "counter_move_2", "counter_note",
     "assist_props", "timer_title", "timer_row", "timer_unit", "timer_unpatchable",
-    "proj_block", "proj_appears", "proj_anim", "proj_boxes", "proj_props", "proj_speed", "proj_goto", "proj_goto_other",
-    "proj_goto_off", "proj_show", "show_shots", "show_saved", "balance_doc_on_save",
+    "proj_block", "proj_appears", "proj_anim", "proj_boxes", "proj_props", "proj_speed", "proj_speed_field",
+    "proj_speed_shared", "proj_goto", "proj_goto_other", "proj_goto_off", "proj_show", "show_shots", "show_saved", "balance_doc_on_save",
     "spr_pick", "spr_grid", "spr_goto", "spr_use", "spr_back", "spr_preview", "spr_target", "spr_note",
 };
 const size_t TOOLTIP_N_FIELDS = sizeof TOOLTIP_FIELD_KEYS / sizeof *TOOLTIP_FIELD_KEYS;

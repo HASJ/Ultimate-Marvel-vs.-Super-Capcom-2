@@ -52,6 +52,7 @@ static bool is_helper(int argc, char **argv)
 
 static char root[MAX_PATH], temp_parent[MAX_PATH * 2], self_exe[MAX_PATH], release[MAX_PATH * 2];
 static char exe_dc[MAX_PATH * 2], exe_pc[MAX_PATH * 2], page[MAX_PATH * 2], bounce_src[MAX_PATH * 2];
+static char shot_src[MAX_PATH * 2]; /* the test root's src/shl00_00.c, while test_the_test_build_has_a_staged_shot_speed runs */
 static unsigned char *orig_dat[2];
 static size_t orig_dat_len[2];
 static const int dat_ids[2] = {0x00, 0x05};
@@ -141,6 +142,7 @@ static bool setup_root(void)
     snprintf(exe_pc, sizeof exe_pc, "%s\\ports\\build-dist\\mvc2.exe", root);
     snprintf(page, sizeof page, "%s\\ports\\build-dist\\movelists\\char_00.ml", root);
     snprintf(bounce_src, sizeof bounce_src, "%s\\src\\pl_bounce.c", root);
+    snprintf(shot_src, sizeof shot_src, "%s\\src\\shl00_00.c", root);
     put_file(exe_dc, "dummy exe\n");
     put_file(exe_pc, "dummy mvc2\n");
     for (int k = 0; k < 2; k++) {
@@ -1224,6 +1226,68 @@ static void test_the_test_build_runs_on_a_job_thread(void)
     end_app();
 }
 
+/* Test in Game with a staged shot speed: the temporary build has the new literal in the shot file (src/shl00_00.c of
+  * the test root, a small file of one literal speed, through a stage opened on the test root as the editor's own) while
+ * it builds, and the file is back to its bytes when the game has ended. */
+static void test_the_test_build_has_a_staged_shot_speed(void)
+{
+    reset_files();
+    spawn_reset();
+    App *app = open_app(0x00);
+    CHECK(app != NULL);
+    if (!app || !app->char_data) {
+        if (app) end_app();
+        return;
+    }
+    static const char *const shot_text = "void shl00_00_quill( PLAYER_WORK *ew )\r\n{\r\n\tew->spd.x = 3.0f ;\r\n}\r\n";
+    put_file(shot_src, shot_text);
+    SrcStage *own = app->src_stage, *st = util_xcalloc(1, sizeof *st);
+    SrcPatchErr e = {0};
+    bool opened = src_stage_open(st, root, 0x00, &e);
+    CHECK(opened);
+    src_patch_err_free(&e);
+    if (!opened) {
+        free(st);
+        end_app();
+        return;
+    }
+    app->src_stage = st;
+    app_capture_baseline(app);
+    SrcOp op = SRC_OP("shot", "shl00_00:shl00_00_quill:x:0");
+    op.has_value = true;
+    op.value = CHAR_PROPS_FLOAT(4.0);
+    op.has_old = true;
+    op.old = 3.0;
+    StrList w = {0};
+    CHECK(src_stage_apply(st, &op, &w, &e));
+    CHECK_INT_EQ(w.n, 1);
+    strlist_free(&w);
+    src_patch_err_free(&e);
+    app->dirty_src_c = true;
+    char *cmake = fake_cmake(0, true); /* the build waits for the release: the live tree is the build's meanwhile */
+    app->rebuild_cmake = cmake;
+    app_test_in_game(app);
+    CHECK(app_test_build_running(app));
+    char *built = read_all(shot_src);
+    CHECK(built && strstr(built, "\tew->spd.x = 4.0f ;\r\n")); /* the build has the staged literal */
+    free(built);
+    put_file(release, "go\n");
+    CHECK(spin_until(app, not_preparing, 20000));
+    CHECK_INT_EQ(spawn.calls, 1);
+    CHECK(spin_until(app, not_testing, 10000));
+    CHECK(file_is(shot_src, shot_text)); /* and the live file is back */
+    CHECK_INT_EQ(temp_dirs(), 0);
+    app->dirty_src_c = false;
+    app->rebuild_cmake = NULL;
+    free(cmake);
+    app->src_stage = own;
+    src_stage_close(st);
+    free(st);
+    DeleteFileA(shot_src);
+    app_test_shared_taint(); /* the baseline was taken on the test root's stage */
+    end_app();
+}
+
 /* A failing test build: every file is restored, the box is short and points to the Output pane, which has the
  * result line, and nothing starts. */
 static void test_a_failed_test_build_restores_everything_and_reports(void)
@@ -1447,6 +1511,7 @@ void suite_app_test_game(void)
     test_initialization_interruption();
     test_rebuild_and_test_game_exclude_each_other();
     test_the_test_build_runs_on_a_job_thread();
+    test_the_test_build_has_a_staged_shot_speed();
     test_a_failed_test_build_restores_everything_and_reports();
     test_a_cancelled_test_build_restores_without_a_box();
     test_test_in_game_starts_training_on_the_loaded_character(); /* pl05: the case after it needs no load */

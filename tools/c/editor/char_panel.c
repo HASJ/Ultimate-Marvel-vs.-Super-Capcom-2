@@ -1234,6 +1234,7 @@ void app_refresh_src_panels(App *app, bool rebuild)
     span_begin("panels.statusbar");
     app_refresh_statusbar(app);
     span_end();
+    if (!rebuild && app->proj_tab) app_refresh_projectiles(app, false); /* a staged shot speed, or its undo */
 }
 
 /* ---- the workspace ---- */

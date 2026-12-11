@@ -1,5 +1,6 @@
 /* The Changes list (app_changes.c): the unsaved edits, field by field, against the saved files, on Ryu's real data. */
 #include "app_test.h"
+#include "shot_props.h"
 
 #include <inttypes.h>
 
@@ -340,6 +341,45 @@ static void test_staged_assist_edit(void)
     app_test_shared_end();
 }
 
+/* A shot's speed staged twice (Guile's Sonic Boom, the literal of LP's line in shl02_00.c) is one line that names the
+ * move, the axis and the file, with the value the file had and the last staged one; two undo steps empty the list. */
+static void test_staged_shot_speed(void)
+{
+    OPEN(0x02);
+    REQUIRE(app->src_stage != NULL);
+    ShotSpdSets sets = {0};
+    SrcPatchErr e = {0};
+    CHECK(shot_props_read(app->src_stage->mirror, "shl02_00", &sets, &e));
+    src_patch_err_free(&e);
+    const ShotSpdSet *lp = NULL;
+    for (size_t i = 0; i < sets.n && !lp; i++)
+        if (sets.v[i].literal && sets.v[i].rhs && !strcmp(sets.v[i].rhs, "-5.0f")) lp = &sets.v[i];
+    CHECK(lp != NULL);
+    if (lp) {
+        char *key = src_stage_shot_key("shl02_00", lp->func, lp->axis, lp->ordinal);
+        static const double steps[2][2] = {{-5.0, -7.0}, {-7.0, -8.0}};
+        for (int k = 0; k < 2; k++) {
+            SrcOp op = SRC_OP("shot", key);
+            op.macro = "Sonic Boom (LP)";
+            op.has_value = true;
+            op.value = CHAR_PROPS_FLOAT(steps[k][1]);
+            op.has_old = true;
+            op.old = steps[k][0];
+            CHECK(app_stage_op(app, &op));
+        }
+        char want[160];
+        snprintf(want, sizeof want, "Sonic Boom (LP) speed x (src/shl02_00.c, %s): speed -5 to -8", lp->func);
+        const AppChange *c = only_of_kind(app, APP_CH_SOURCE);
+        if (c) CHECK_STR_EQ(c->line, want);
+        check_rule(app);
+        app_undo(app);
+        undo_to_clean(app);
+        free(key);
+    }
+    shot_props_sets_free(&sets);
+    app_test_shared_end();
+}
+
 /* A movelist override changed in memory is a line named by its path, with the saved and the new value. */
 static void test_movelist_override(void)
 {
@@ -631,5 +671,6 @@ void suite_app_changes(void)
     test_tree_marks_and_title_dot();
     test_tree_marks_hit_rows();
     test_saved_box_ghost();
+    test_staged_shot_speed(); /* last: it loads Guile */
     app_test_shared_close();
 }

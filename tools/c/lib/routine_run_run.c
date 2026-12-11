@@ -862,7 +862,7 @@ static RrStatus rr_run_ticks(RrMachine *m, CalcSym entry, const char *normal_ini
     return rr_unknown("the move does not end in %d ticks", limit);
 }
 
-RrStatus routine_run_run(const StrMap *funcs, const StrMap *tables, const StrMap *consts, const FdPlDatCharData *data,
+static RrStatus run_body(const StrMap *funcs, const StrMap *tables, const StrMap *consts, const FdPlDatCharData *data,
                          const char *entry, const RrRunOpts *opts_in, bool *ok, RrRoutineRun *out)
 {
     RrRunOpts opts = opts_in ? *opts_in : routine_run_opts_default();
@@ -1520,6 +1520,17 @@ RrStatus routine_run_run(const StrMap *funcs, const StrMap *tables, const StrMap
     rr_machine_free(m);
     *ok = true;
     return RS_OK;
+}
+
+/* The run, with the shot files read from the preview's staged source root while it lasts (routine_run_shot_root_swap). */
+RrStatus routine_run_run(const StrMap *funcs, const StrMap *tables, const StrMap *consts, const FdPlDatCharData *data,
+                         const char *entry, const RrRunOpts *opts_in, bool *ok, RrRoutineRun *out)
+{
+    const char *staged = opts_in && opts_in->preview ? opts_in->preview_source_root : NULL;
+    char *old = routine_run_shot_root_swap(staged);
+    RrStatus st = run_body(funcs, tables, consts, data, entry, opts_in, ok, out);
+    routine_run_shot_root_restore(old);
+    return st;
 }
 
 typedef struct {

@@ -64,6 +64,8 @@ static char *fmt(const char *f, ...)
 }
 
 static char root[MAX_PATH];           /* the scratch game root */
+/* the scratch root's src/shl00_00.c: one function that sets the speed with one literal */
+static const char *const SHOT_FILE = "void shl00_00_quill( PLAYER_WORK *ew )\r\n{\r\n\tew->spd.x = 3.0f ;\r\n}\r\n";
 static char self_exe[MAX_PATH];       /* this program */
 static char release[MAX_PATH * 2];    /* the fakes wait for it */
 static char cmake_path[MAX_PATH * 2]; /* the fake cmake */
@@ -235,6 +237,9 @@ static void fresh_root(void)
     copy_in("src/pl_act.c");
     copy_in("src/pl_bounce.c");
     copy_in("src/pl_com.c");
+    char *shot = in_root("src/shl00_00.c"); /* a shot file of one literal speed (test_save_writes_a_staged_shot_speed) */
+    put_file(shot, SHOT_FILE);
+    free(shot);
     copy_in("ports/build-dist/disc/PL00_DAT.BIN");
     copy_in("tools/move_editor/move_overrides/char_00.json");
     copy_in("tools/movelist_measure_jobs/char_00.txt"); /* the moves Measure can measure */
@@ -959,6 +964,45 @@ static void test_26_app_writes_staged_ops_and_timer_spinbox_stages(void)
     free(input);
     strlist_free(&files);
     app_stop_play(app);
+    app->dirty_src_c = false;
+    end_app(app, false);
+}
+
+/* A staged shot speed (the scratch root's shl00_00.c is a small file of one literal, SHOT_FILE): Save writes the new
+ * literal into that file through the stage, lists it among its destinations, marks the rebuild as needed and names
+ * the file in its question about edited C code. */
+static void test_save_writes_a_staged_shot_speed(void)
+{
+    App *app = open_app(0x00);
+    CHECK(app != NULL);
+    if (!app) return;
+    char *key = src_stage_shot_key("shl00_00", "shl00_00_quill", 0, 0);
+    SrcOp op = SRC_OP("shot", key);
+    op.macro = "Hadouken (LP)";
+    op.has_value = true;
+    op.value = CHAR_PROPS_FLOAT(4.0);
+    op.has_old = true;
+    op.old = 3.0;
+    CHECK(app_stage_op(app, &op));
+    free(key);
+    CHECK_INT_EQ(app->src_stage->ops.n, 1);
+    StrList targets = app_save_targets(app, root);
+    char *shot = in_root("src/shl00_00.c");
+    bool listed = false;
+    for (size_t i = 0; i < targets.n; i++) listed = listed || app_same_path(targets.v[i], shot);
+    CHECK(listed);
+    strlist_free(&targets);
+    msgs_reset();
+    CHECK_INT_EQ(save_caught(app), 1);
+    CHECK_INT_EQ(app->src_stage->ops.n, 0);
+    char *text = read_all(shot);
+    CHECK(text && strstr(text, "\tew->spd.x = 4.0f ;\r\n"));
+    free(text);
+    CHECK_INT_EQ(msgs.count, 1);
+    CHECK_STR_EQ(msgs.title[0], "C Code Edited");
+    CHECK(strstr(msgs.msg[0], "; the speed of a shot in src") && strstr(msgs.msg[0], "shl00_00.c). Rebuild"));
+    CHECK(app->source_generation != app->built_generation); /* the rebuild is needed */
+    free(shot);
     app->dirty_src_c = false;
     end_app(app, false);
 }
@@ -2490,6 +2534,7 @@ void suite_app_save(void)
     test_a_hard_stage_failure_leaves_the_override_untouched();
     test_save_failure_boundaries();
     test_save_writes_the_right_line_of_a_scratch_copy();
+    test_save_writes_a_staged_shot_speed();
     test_save_writes_its_changes_and_keeps_them_for_the_commit();
     test_undo_redo_after_save();
     test_32_movelist_page_panel_edits_undo_and_save();

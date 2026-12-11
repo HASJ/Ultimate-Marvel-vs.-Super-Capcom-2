@@ -731,6 +731,17 @@ typedef struct RrShotSrc {
     StrMap tabs;
 } RrShotSrc;
 const RrShotSrc *routine_run_shot_src(const char *stem);
+/* The shot files of a preview run on a staged source root (the editor's mirror, which holds the character's shot
+ * files): while routine_run_run runs with opts.preview_source_root, src/<stem>.c is read from that root when it is
+ * there, so that a staged edit of a shot file (shot_props) reaches the run. routine_run_shot_file_root gives the root
+ * a shot file is read from and, in *key, the key its parsed forms are cached under (routine_run_shot_src,
+ * routine_run_effects_file): the stem for calc_root()'s file, else the stem and the SHA-256 of the file's bytes, worked
+ * out once per stem while the root is set. The other caches keyed by a stem (file_statics, the effects' writes and
+ * homes) stay the repository file's: a staged shot edit changes the number of a literal only. swap sets the root
+ * (NULL or calc_root(): none) and returns the one before, which restore puts back. */
+char *routine_run_shot_root_swap(const char *root);
+void routine_run_shot_root_restore(char *old);
+const char *routine_run_shot_file_root(const char *stem, const char **key);
 /* A one-parameter statement macro "#define NAME( p ) { ... }" expanded in place at each "NAME( arg ) ;" call with a simple
  * identifier argument; the define lines become blanks, the line numbers do not move. Takes ownership of text (heap) and
  * returns the expanded text, or the same pointer when the define does not have exactly that shape. */

@@ -157,6 +157,9 @@ static void fresh_root(void)
     copy_in("src/pl_act.c");
     copy_in("src/pl_bounce.c");
     copy_in("src/pl_com.c");
+    char *shot = in_root("src/shl00_00.c"); /* a shot file of one literal speed (EDIT_SHOT) */
+    put_file(shot, "void shl00_00_quill( PLAYER_WORK *ew )\r\n{\r\n\tew->spd.x = 3.0f ;\r\n}\r\n");
+    free(shot);
     copy_in("ports/build-dist/disc/PL00_DAT.BIN");
     copy_in("tools/move_editor/move_overrides/char_00.json");
     char *inc = in_repo("include"), *dinc = in_root("include");
@@ -335,9 +338,9 @@ static bool save(App *app)
 
 /* ---- the edits a test can make ---- */
 
-typedef enum { EDIT_BOX, EDIT_BOUNCE, EDIT_CANCEL, EDIT_GAUGE, EDIT_PROP, EDIT_OVERRIDE, EDIT_KINDS } EditKind;
-static const char *const edit_names[EDIT_KINDS] = {"hit box", "bounce rule", "cancel rule", "normals' whiff gauge",
-                                                   "staged property", "movelist override"};
+typedef enum { EDIT_BOX, EDIT_BOUNCE, EDIT_CANCEL, EDIT_GAUGE, EDIT_PROP, EDIT_OVERRIDE, EDIT_SHOT, EDIT_KINDS } EditKind;
+static const char *const edit_names[EDIT_KINDS] = {"hit box",          "bounce rule",       "cancel rule", "normals' whiff gauge",
+                                                   "staged property", "movelist override", "shot speed"};
 
 static bool make_edit(App *app, EditKind kind)
 {
@@ -378,6 +381,20 @@ static bool make_edit(App *app, EditKind kind)
         pyjson_obj_set(app->overrides, "traits", traits);
         break;
     }
+    case EDIT_SHOT: { /* the literal of the scratch root's shl00_00.c (fresh_root writes it) */
+        SrcOp op = SRC_OP("shot", "shl00_00:shl00_00_quill:x:0");
+        op.has_value = true;
+        op.value = CHAR_PROPS_FLOAT(4.0);
+        op.has_old = true;
+        op.old = 3.0;
+        StrList written = {0};
+        SrcPatchErr e = {0};
+        bool ok = src_stage_apply(app->src_stage, &op, &written, &e);
+        strlist_free(&written);
+        src_patch_err_free(&e);
+        if (!ok) return false;
+        break;
+    }
     default:
         return false;
     }
@@ -392,7 +409,7 @@ static bool make_edit(App *app, EditKind kind)
 static void test_the_reported_files_are_the_files_save_writes(void)
 {
     static const char *const own[EDIT_KINDS] = {"data/hit_00.c", "src/pl_bounce.c", "src/pl_com.c", "src/pl_act.c",
-                                                NULL, "tools/move_editor/move_overrides/char_00.json"};
+                                                NULL, "tools/move_editor/move_overrides/char_00.json", "src/shl00_00.c"};
     for (int k = 0; k < EDIT_KINDS; k++) {
         App *app = open_app();
         CHECK(app != NULL);

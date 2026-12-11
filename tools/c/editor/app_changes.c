@@ -16,7 +16,8 @@
  * - Bounce and cancel rules: a rule added, removed or changed is a line (an edit pairs an old rule with a new one of
  *   the same key); From rules are only added or removed. Reverse beat and chains: one line per changed entry.
  * - Gauge: the normals table and the edited special whiffs; staged source edits: the last edit per kind and key
- *   ("set to"); movelist overrides: one line per changed key. Any unsaved area none of these names gets one line
+ *   ("set to"), a shot's speed with the file's value and the last staged one ("speed -5 to -7"); movelist overrides:
+ *   one line per changed key. Any unsaved area none of these names gets one line
  *   "<area>: changed (the order of its rows, or what the list cannot name)", so the list is empty exactly when
  *   app_unsaved_areas is.
  *
@@ -1007,6 +1008,26 @@ static void source_all(Ctx *c)
         for (size_t j = i + 1; j < st->ops.n && !later; j++)
             later = !strcmp(nz(st->ops.v[j].op.kind), nz(op->kind)) && !strcmp(nz(st->ops.v[j].op.key), nz(op->key));
         if (later) continue;
+        char *stem, *func;
+        int axis;
+        int64_t ordinal;
+        if (!strcmp(nz(op->kind), "shot") && src_stage_shot_key_parse(op->key, &stem, &func, &axis, &ordinal)) {
+            /* a shot's speed: "Hadouken (LP) speed x (src/shl05_01.c, shl05_01_move)", the value read before the first
+             * staged edit of this literal, and the last */
+            double first = op->old;
+            for (size_t j = 0; j < i; j++)
+                if (!strcmp(nz(st->ops.v[j].op.kind), "shot") && !strcmp(nz(st->ops.v[j].op.key), nz(op->key))) {
+                    first = st->ops.v[j].op.old;
+                    break;
+                }
+            char *place = fmt("%s speed %c (src/%s.c, %s)", op->macro ? op->macro : stem, axis ? 'y' : 'x', stem, func);
+            AppChange *ch = add(c, APP_CH_SOURCE, place, util_xstrdup("speed"), fmt("%g", first),
+                                fmt("%g", op->value.is_float ? op->value.f : (double)op->value.i), NULL);
+            ch->index = (int64_t)i;
+            free(stem);
+            free(func);
+            continue;
+        }
         const char *name = app_undo_op_name(op);
         bool keyed = strcmp(nz(op->kind), "prop") && op->key && *op->key && !strstr(name, op->key);
         char *place = keyed ? fmt("%s (%s)", name, op->key) : util_xstrdup(name);
@@ -1399,7 +1420,9 @@ static const char *kind_page(const App *app, const AppChange *c)
     switch (c->kind) {
     case APP_CH_GAUGE: return app->ws_gauge;
     case APP_CH_MOVELIST: return app->ws_movelist;
-    case APP_CH_SOURCE: return util_startswith(c->place, "character ") ? app->ws_char : app->ws_assist;
+    case APP_CH_SOURCE: /* a shot's speed is edited in the Projectiles tab of a move: no workspace page */
+        if (!strcmp(c->field, "speed")) return NULL;
+        return util_startswith(c->place, "character ") ? app->ws_char : app->ws_assist;
     default: return NULL;
     }
 }

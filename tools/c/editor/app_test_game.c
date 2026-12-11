@@ -281,7 +281,7 @@ static void build_stage(Prep *p)
         free(path);
     }
     if (app->src_stage && app->src_stage->ops.n) {
-        StrList files = src_stage_stage_files(app->char_id);
+        StrList files = src_stage_files_at(p->root, app->char_id); /* the shot files too */
         for (size_t i = 0; i < files.n; i++) stage_source(p, files.v[i]);
         strlist_free(&files);
     }

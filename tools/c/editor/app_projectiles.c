@@ -14,7 +14,11 @@
  * row takes its states from that preview's tracks of its file, else from the pl_char_set calls of its file with two
  * number literals; its attack row also from the "ew->atck_no = X ;" lines of its file. Its speed is its first work's
  * movement per tick in that preview (in dots, x + forward, y + down, as the canvas places it), with the lines of its file
- * that write ew->spd.x and ew->spd.y, each called a number, a table or computed. */
+ * that write ew->spd.x and ew->spd.y, each called a number, a table or computed (shot_props_speed_sets). A line that sets
+ * the speed to one plain literal, in one of the character's own shot files, gets a spinbox (its number read from the
+ * staged mirror) that stages a "shot" source operation through app_stage_op: one undo step, a Changes line, written by
+ * Save, built by Test in Game; the other lines, and a file with no literal, say in one sentence why they have no field.
+ * The tab's signature holds the staged source, so an edit, an undo or a redo shows the staged number. */
 #include "app.h"
 
 #include <ctype.h>
@@ -27,6 +31,7 @@
 #include "constants.h"
 #include "csrc.h"
 #include "routine_run.h"
+#include "shot_props.h"
 
 enum { PROJ_FRAME_TYPE_SPAWN = 0x80, /* the spawn flag of a frame's ftype (app_dock.c, app.py:181) */
        PROJ_MAX_TRACKS = 6 };        /* preview spawn ticks listed per shot */
@@ -41,6 +46,9 @@ typedef struct {
     bool anim_lit;
     int line;
 } ProjSrcSet;
+
+typedef struct ProjSpdField ProjSpdField; /* a speed field (section 6) */
+static void spd_field_free(ProjSpdField *f);
 
 /* One block: a shot, the places of the move's code that set it, and the fx states of the entry it plays. */
 typedef struct {
@@ -59,6 +67,7 @@ typedef struct {
     SgRefVec extra;        /* the states found by the preview or the source that are not fx states, in order */
     char *goto_entry;      /* Go to shot for a shot without fx row: a tree row of one of extra's states */
     int64_t goto_ref[2];
+    VEC(ProjSpdField *) fields; /* the speed fields of its block (freed with it) */
 } ProjShot;
 typedef VEC(ProjShot *) ProjShots;
 
@@ -95,6 +104,8 @@ static void shot_free(ProjShot *s)
     VEC_FREE(&s->src);
     VEC_FREE(&s->extra);
     free(s->goto_entry);
+    for (size_t i = 0; i < s->fields.n; i++) spd_field_free(s->fields.v[i]);
+    VEC_FREE(&s->fields);
     free(s);
 }
 
@@ -289,6 +300,9 @@ static char *signature(const App *app, const SgEntry *e, const ProjShots *shots)
     sb_init(&sb);
     sb_printf(&sb, "%d|%p|%p|%s|%p", app->char_id, (const void *)app->sg_tree, (const void *)e, e ? e->key : "",
               (const void *)app->current_editor_move);
+    /* the staged source: a speed field shows the staged number */
+    sb_printf(&sb, "|%s|%zu", app->src_stage && app->src_stage->mirror ? app->src_stage->mirror : "",
+              app->src_stage ? app->src_stage->ops.n : (size_t)0);
     for (size_t i = 0; i < shots->n; i++) {
         const ProjShot *s = shots->v[i];
         sb_printf(&sb, "|%s", s->stem ? s->stem : "-");
@@ -1085,257 +1099,52 @@ static void speed_measured(StrBuf *sb, const MovePreview *m, const MovePreviewSh
     VEC_FREE(&ys);
 }
 
-/* How the right side of a speed assignment gets its value. */
-typedef enum { SPD_NUMBER, SPD_TABLE, SPD_COMPUTED } SpdKind;
-
-static bool ident_char(char c) { return isalnum((unsigned char)c) || c == '_'; }
-
-/* text holds only numbers (an "f" suffix allowed), DOT_X / DOT_Y, signs, parentheses and * / + -. */
-static bool number_expr(const char *text)
+/* The root the shot file is read from: the staged mirror when it holds the file (the character's own shot files), else
+ * the repository; *own false when the mirror does not hold it (the field is then read-only). */
+static const char *speed_root(App *app, const char *stem, bool *own)
 {
-    bool digit = false;
-    for (const char *q = text; *q;) {
-        if (!strncmp(q, "DOT_X", 5) || !strncmp(q, "DOT_Y", 5)) {
-            q += 5;
-        } else if (isdigit((unsigned char)*q) || (*q == '.' && isdigit((unsigned char)q[1]))) {
-            digit = true;
-            while (isdigit((unsigned char)*q) || *q == '.') q++;
-            if (*q == 'f' || *q == 'F') q++;
-            if (ident_char(*q)) return false;
-        } else if (strchr(" \t()+-*/", *q)) {
-            q++;
-        } else {
-            return false;
-        }
-    }
-    return digit;
+    *own = false;
+    if (!app->src_stage || !app->src_stage->mirror) return app->repo_root;
+    char rel[96];
+    snprintf(rel, sizeof rel, "src/%s.c", stem);
+    char *path = util_path_join(app->src_stage->mirror, rel);
+    *own = util_file_exists(path);
+    free(path);
+    return *own ? app->src_stage->mirror : app->repo_root;
 }
 
-/* The pointer name is declared const in the function (its head or a line of it): "const ... *name". */
-static bool const_pointer(const CFunc *f, const char *name, size_t len)
-{
-    for (size_t l = 0; l <= f->lines.n; l++) {
-        const char *t = l < f->lines.n ? f->lines.v[l].text : f->head;
-        const char *c = t ? strstr(t, "const") : NULL;
-        for (const char *q = c ? strchr(c, '*') : NULL; q; q = strchr(q + 1, '*')) {
-            const char *n = q + 1;
-            while (*n == ' ') n++;
-            if (!strncmp(n, name, len) && !ident_char(n[len])) return true;
-        }
-    }
-    return false;
-}
-
-/* The table reads of text (an "X->field" or "*X" with X a const pointer of the function, an "X[...]" or "X.field" with
- * X a table of the file) replaced by "1"; NULL when text reads none. Malloc'ed. */
-static char *tables_out(const RrShotSrc *src, const CFunc *f, const char *text)
-{
-    StrBuf sb;
-    sb_init(&sb);
-    bool any = false;
-    for (const char *q = text; *q;) {
-        if (!ident_char(*q) || (q > text && ident_char(q[-1]))) {
-            if (*q == '*' && (q == text || strchr(" \t(+-*/", q[-1]))) { /* "*dt" or "*dt++" */
-                const char *n = q + 1;
-                while (*n == ' ') n++;
-                const char *e = n;
-                while (ident_char(*e)) e++;
-                if (e > n && const_pointer(f, n, (size_t)(e - n))) {
-                    if (!strncmp(e, "++", 2)) e += 2;
-                    sb_puts(&sb, "1");
-                    any = true;
-                    q = e;
-                    continue;
-                }
-            }
-            sb_putc(&sb, *q++);
-            continue;
-        }
-        const char *e = q;
-        while (ident_char(*e)) e++;
-        char *name = util_xstrndup(q, (size_t)(e - q));
-        bool table = false;
-        const char *after = e;
-        if (!strncmp(e, "->", 2) && strcmp(name, "ew") && const_pointer(f, q, (size_t)(e - q))) {
-            table = true;
-            after = e + 2;
-            while (ident_char(*after)) after++;
-        } else if ((*e == '[' || *e == '.') && smap_get(&src->tabs, name, NULL)) {
-            table = true;
-            if (*e == '[') { /* the index, then a field */
-                const char *z = strchr(e, ']');
-                after = z ? z + 1 : e + strlen(e);
-            }
-            while (*after == '.' || ident_char(*after)) after++;
-        }
-        free(name);
-        if (table) {
-            sb_puts(&sb, "1");
-            any = true;
-            q = after;
-        } else {
-            sb_putn(&sb, q, (size_t)(e - q));
-            q = e;
-        }
-    }
-    if (!any) {
-        sb_free(&sb);
-        return NULL;
-    }
-    return sb_take(&sb);
-}
-
-/* The kind of one right side, without following a name. */
-static SpdKind rhs_kind_flat(const RrShotSrc *src, const CFunc *f, const char *rhs)
-{
-    /* "c ? A : B" on the facing (disp_dir): the kind of both arms when they agree */
-    const char *qm = strchr(rhs, '?'), *col = qm ? strchr(qm, ':') : NULL;
-    if (qm && col && strstr(rhs, "disp_dir") && strstr(rhs, "disp_dir") < qm) {
-        char *a = util_xstrndup(qm + 1, (size_t)(col - qm - 1));
-        SpdKind ka = rhs_kind_flat(src, f, a), kb = rhs_kind_flat(src, f, col + 1);
-        free(a);
-        return ka == kb ? ka : ka == SPD_COMPUTED || kb == SPD_COMPUTED ? SPD_COMPUTED : SPD_TABLE;
-    }
-    if (number_expr(rhs)) return SPD_NUMBER;
-    char *t = tables_out(src, f, rhs);
-    SpdKind k = t && number_expr(t) ? SPD_TABLE : SPD_COMPUTED;
-    free(t);
-    return k;
-}
-
-/* The text after "name =" at q (q points past the name), up to ';', trimmed and malloc'ed; NULL when q is not a plain
- * assignment. A chained "a = b = 0.0f" gives its last right side. */
-static char *assign_rhs(const char *q)
-{
-    while (*q == ' ' || *q == '\t') q++;
-    if (*q != '=' || q[1] == '=') return NULL;
-    q++;
-    const char *semi = strchr(q, ';');
-    if (!semi) return NULL;
-    for (const char *e = semi - 1; e > q; e--) /* the last "=" that is not part of ==, <=, >=, != */
-        if (*e == '=' && e[1] != '=' && e[-1] != '=' && e[-1] != '<' && e[-1] != '>' && e[-1] != '!') {
-            q = e + 1;
-            break;
-        }
-    char *rhs = util_xstrndup(q, (size_t)(semi - q));
-    char *a = rhs, *z = rhs + strlen(rhs);
-    while (*a && isspace((unsigned char)*a)) a++;
-    while (z > a && isspace((unsigned char)z[-1])) *--z = '\0';
-    memmove(rhs, a, strlen(a) + 1);
-    return rhs;
-}
-
-/* The kind of a right side; a lone local name ("spd", "-spd") is followed through its assignments in the function f
- * (a "name = -name" turn is skipped): the kind of them all, its first line in *via_line (0 when not followed). */
-static SpdKind rhs_kind(const RrShotSrc *src, const CFunc *f, const char *rhs, int64_t *via_line)
-{
-    *via_line = 0;
-    const char *n = rhs;
-    while (*n == '-' || *n == ' ' || *n == '(') n++;
-    const char *e = n;
-    while (ident_char(*e)) e++;
-    const char *rest = e;
-    while (*rest == ' ' || *rest == ')') rest++;
-    if (e == n || isdigit((unsigned char)*n) || *rest || !strncmp(n, "DOT_", 4)) return rhs_kind_flat(src, f, rhs);
-    size_t len = (size_t)(e - n);
-    char *name = util_xstrndup(n, len);
-    bool any = false, table = false, computed = false;
-    for (size_t l = 0; l < f->lines.n && !computed; l++) {
-        const char *t = f->lines.v[l].text;
-        for (const char *q = strstr(t, name); q && !computed; q = strstr(q + 1, name)) {
-            if ((q > t && (ident_char(q[-1]) || q[-1] == '>' || q[-1] == '.')) || ident_char(q[len])) continue;
-            /* a declaration with a value ("Float spd = 1.0f ;") counts as an assignment */
-            char *r = assign_rhs(q + len);
-            if (!r) continue;
-            const char *self = r;
-            while (*self == '-' || *self == ' ') self++;
-            bool turn = !strncmp(self, name, len) && !ident_char(self[len]) && !self[len + strspn(self + len, " ")];
-            if (!turn) {
-                SpdKind k = rhs_kind_flat(src, f, r);
-                if (!*via_line) *via_line = f->lines.v[l].line;
-                any = true;
-                computed = k == SPD_COMPUTED;
-                table = table || k == SPD_TABLE;
-            }
-            free(r);
-        }
-    }
-    free(name);
-    if (!any || computed) return SPD_COMPUTED; /* no assignment: a parameter, or set out of sight */
-    return table ? SPD_TABLE : SPD_NUMBER;
-}
-
-typedef struct {
-    int axis; /* 0 x, 1 y */
-    int64_t line, via;
-    SpdKind kind;
-} ProjSpdSet;
-typedef VEC(ProjSpdSet) ProjSpdSets;
-
-static void spd_add(ProjSpdSets *v, int axis, int64_t line, int64_t via, SpdKind kind)
-{
-    for (size_t i = 0; i < v->n; i++)
-        if (v->v[i].axis == axis && v->v[i].line == line) return;
-    ProjSpdSet s = {axis, line, via, kind};
-    VEC_PUSH(v, s);
-}
-
-/* The places of the shot's file that write its speed, ew->spd.x and ew->spd.y (include/pl_work.h PLAYER_WORK.spd):
- * a number, a table or computed, each with its line; in line order per axis. */
-static void speed_code(const ProjShot *s, StrBuf *sb)
+/* The places of the shot's file that write its speed, ew->spd.x and ew->spd.y (include/pl_work.h PLAYER_WORK.spd, found
+ * by shot_props_speed_sets): a number, a table or computed, each with its line; in line order per axis. Then why the
+ * lines that get no field cannot be edited here. */
+static void speed_code(const ProjShot *s, const ShotSpdSets *sets, bool read, bool own, StrBuf *sb)
 {
     sb_puts(sb, "\n  set by its code: ");
-    const RrShotSrc *src = s->stem ? routine_run_shot_src(s->stem) : NULL;
-    if (!src) {
+    if (!read) {
         sb_puts(sb, s->stem ? "not known (no such file in src)" : "not known (no shot file is tied to this state)");
         return;
     }
-    ProjSpdSets sets = {0};
-    size_t it = 0;
-    const char *fname;
-    SmapVal v;
-    while (smap_next(&src->funcs, &it, &fname, &v)) {
-        const CFunc *f = v.p;
-        for (size_t l = 0; f && l < f->lines.n; l++) {
-            const CLine *ln = &f->lines.v[l];
-            for (const char *q = strstr(ln->text, "ew->spd"); q; q = strstr(q + 1, "ew->spd")) {
-                if (q > ln->text && ident_char(q[-1])) continue;
-                const char *r = q + 7;
-                int axis = -1; /* -1: the whole vector */
-                if (!strncmp(r, ".x", 2) && !ident_char(r[2])) axis = 0, r += 2;
-                else if (!strncmp(r, ".y", 2) && !ident_char(r[2])) axis = 1, r += 2;
-                else if (ident_char(*r) || *r == '.') continue; /* spd.z, or another field */
-                const char *op = r;
-                while (*op == ' ' || *op == '\t') op++;
-                bool compound = strchr("+-*/", *op) && op[0] && op[1] == '=';
-                char *rhs = compound ? NULL : assign_rhs(r);
-                if (!compound && !rhs) continue;
-                int64_t via = 0;
-                SpdKind k = compound ? SPD_COMPUTED : rhs_kind(src, f, rhs, &via);
-                free(rhs);
-                for (int a = 0; a < 2; a++)
-                    if (axis < 0 || axis == a) spd_add(&sets, a, ln->line, via, k);
-            }
-        }
-    }
-    if (!sets.n) {
+    if (!sets->n) {
         sb_printf(sb, "no assignment of ew->spd found in %s.c", s->stem);
+        sb_printf(sb, "\n  No speed field: %s.c writes no ew->spd.x or ew->spd.y the editor can find.", s->stem);
         return;
     }
     static const char *const kinds[] = {"a number", "a table", "computed"};
+    bool kind_seen[3] = {false, false, false}, expr_seen = false;
+    size_t n_lit = 0;
     for (int a = 0; a < 2; a++) {
         sb_puts(sb, a ? "; y: " : "x: ");
         size_t n = 0;
         int64_t last = 0;
         for (;;) { /* in line order: the smallest line not yet listed */
-            const ProjSpdSet *best = NULL;
-            for (size_t i = 0; i < sets.n; i++)
-                if (sets.v[i].axis == a && sets.v[i].line > last && (!best || sets.v[i].line < best->line)) best = &sets.v[i];
+            const ShotSpdSet *best = NULL;
+            for (size_t i = 0; i < sets->n; i++)
+                if (sets->v[i].axis == a && sets->v[i].line > last && (!best || sets->v[i].line < best->line))
+                    best = &sets->v[i];
             if (!best) break;
             last = best->line;
             if (n == PROJ_MAX_SPEED_SRC) {
                 size_t more = 0;
-                for (size_t i = 0; i < sets.n; i++) more += sets.v[i].axis == a && sets.v[i].line >= best->line;
+                for (size_t i = 0; i < sets->n; i++) more += sets->v[i].axis == a && sets->v[i].line >= best->line;
                 sb_printf(sb, ", %zu more", more);
                 break;
             }
@@ -1346,11 +1155,201 @@ static void speed_code(const ProjShot *s, StrBuf *sb)
         }
         if (!n) sb_puts(sb, "none found");
     }
-    VEC_FREE(&sets);
+    for (size_t i = 0; i < sets->n; i++) {
+        const ShotSpdSet *e = &sets->v[i];
+        if (e->literal) n_lit++;
+        else if (e->kind == SHOT_SPD_NUMBER) expr_seen = true;
+        else kind_seen[e->kind] = true;
+    }
+    if (n_lit && !own) {
+        sb_printf(sb, "\n  No speed field: %s.c is not one of this character's shot files, which are the files the editor "
+                      "stages; edit it with the character it belongs to.", s->stem);
+        return;
+    }
+    if (!n_lit) {
+        sb_printf(sb, "\n  No speed field: no line of %s.c sets ew->spd.x or ew->spd.y to one plain number.", s->stem);
+        return;
+    }
+    if (kind_seen[SHOT_SPD_TABLE] || kind_seen[SHOT_SPD_COMPUTED] || expr_seen) {
+        sb_puts(sb, "\n  Only a line that sets the speed to one plain number gets a field:");
+        if (kind_seen[SHOT_SPD_TABLE]) sb_puts(sb, " a table line takes its number from a table or a pointer;");
+        if (kind_seen[SHOT_SPD_COMPUTED]) sb_puts(sb, " a computed line works it out while the shot runs;");
+        if (expr_seen) sb_puts(sb, " a number written as an expression or through a local name is not one literal;");
+        sb_puts(sb, " edit those in the file.");
+    }
+}
+
+/* ---- the speed fields: one per line that sets the speed to one plain number ---- */
+
+/* One field; freed with its shot (ProjShot.fields). */
+typedef struct ProjSpdField {
+    App *app;
+    char *stem, *label;
+    ShotSpdSet set; /* func and rhs owned */
+    const char *var;
+} ProjSpdField;
+
+static void spd_field_free(ProjSpdField *f)
+{
+    if (!f) return;
+    free(f->stem);
+    free(f->label);
+    free(f->set.func);
+    free(f->set.rhs);
+    free(f);
+}
+
+static void spd_value_text(StrBuf *sb, const ShotSpdSet *set, double value)
+{
+    double units = set->dots ? value * shot_props_dot_scale(set->axis) : value;
+    double dots = units / shot_props_dot_scale(set->axis);
+    sb_printf(sb, "%s: %+.1f dots [%+.1f] a tick", set->dots ? "dots" : "game units", dots, units);
+}
+
+/* The field applies: a usable number inside a float's range is staged as a "shot" op (one undo step), anything else is
+ * refused with its reason on the status line and the field shows the number again. Nothing of f is used after the
+ * stage, which rebuilds the tab and frees f. */
+static void on_speed_commit(void *ctx)
+{
+    ProjSpdField *f = ctx;
+    App *app = f->app;
+    Tkc *tk = app->tk;
+    const char *text = tkc_var_get(tk, f->var);
+    char ax = f->set.axis ? 'y' : 'x';
+    double v = 0.0;
+    char old_text[64];
+    snprintf(old_text, sizeof old_text, "%g", f->set.value);
+    if (!app_parse_float(text, &v)) {
+        char *shown = util_py_strip(text);
+        StrBuf sb;
+        sb_init(&sb);
+        sb_printf(&sb, "%s speed %c: '%s' is not a usable number.", f->label, ax, shown);
+        app_set_status(app, sb.s);
+        sb_free(&sb);
+        free(shown);
+        tkc_var_set(tk, f->var, old_text);
+        return;
+    }
+    SrcPatchErr err = {0};
+    if (!shot_props_check_value(&f->set, v, &err)) {
+        StrBuf sb;
+        sb_init(&sb);
+        sb_printf(&sb, "%s speed %c: %s; the field keeps %s.", f->label, ax, err.msg ? err.msg : "out of range", old_text);
+        app_set_status(app, sb.s);
+        sb_free(&sb);
+        src_patch_err_free(&err);
+        tkc_var_set(tk, f->var, old_text);
+        return;
+    }
+    if (v == f->set.value) return;
+    char *key = src_stage_shot_key(f->stem, f->set.func, f->set.axis, f->set.ordinal);
+    char *label = util_xstrdup(f->label);
+    SrcOp op = SRC_OP("shot", key);
+    op.macro = label;
+    op.has_value = true;
+    op.value = CHAR_PROPS_FLOAT(v);
+    op.has_old = true;
+    op.old = f->set.value;
+    app_stage_op(app, &op); /* refreshes the source panels, and this tab with them */
+    free(key);
+    free(label);
+    app_refresh_projectiles(app, true);
+}
+
+/* "also sets Hadouken (HP), Hadouken (EX)": the other move entries of the tree that spawn the file (a "shot" row with
+ * its stem), malloc'ed; NULL when there is none. */
+static char *also_sets(App *app, const char *stem, const SgEntry *self)
+{
+    StrList names = {0};
+    for (size_t f = 0; app->sg_tree && f < app->sg_tree->folders.n; f++) {
+        const SgFolder *fo = app->sg_tree->folders.v[f];
+        for (size_t i = 0; i < fo->entries.n; i++) {
+            const SgEntry *e = fo->entries.v[i];
+            if (e == self || !e->kind || strcmp(e->kind, "move")) continue;
+            bool has = false;
+            for (size_t k = 0; k < e->items.n && !has; k++)
+                has = !strcmp(e->items.v[k]->kind, "shot") && e->items.v[k]->key && !strcmp(e->items.v[k]->key, stem);
+            if (!has) continue;
+            SmapVal v;
+            const EdMove *em = smap_get(&app->em_by_key, e->key, &v) ? v.p : NULL;
+            const char *name = em && em->label ? em->label : e->name ? e->name : e->key;
+            if (name && !strlist_contains(&names, name)) strlist_push(&names, name);
+        }
+    }
+    if (!names.n) return NULL;
+    StrBuf sb;
+    sb_init(&sb);
+    sb_puts(&sb, "also sets ");
+    for (size_t i = 0; i < names.n && i < 4; i++) sb_printf(&sb, "%s%s", i ? ", " : "", names.v[i]);
+    if (names.n > 4) sb_printf(&sb, " and %zu more", names.n - 4);
+    sb_puts(&sb, " (the line is one number for every move that spawns the file)");
+    strlist_free(&names);
+    return sb_take(&sb);
+}
+
+/* The fields of the shot's literal lines, each a row of the block: where the line is, a spinbox with the number in its
+ * own unit, the same speed in dots and game units a tick, and the other moves the line sets. */
+static void speed_fields(App *app, const char *box, ProjShot *s, const ShotSpdSets *sets, const SgEntry *e)
+{
+    Tkc *tk = app->tk;
+    const EdMove *em = app->current_editor_move;
+    const char *label = em && em->label && *em->label ? em->label : s->stem;
+    char *also = NULL;
+    bool also_done = false;
+    for (int a = 0; a < 2; a++)
+        for (size_t i = 0; i < sets->n; i++) {
+            const ShotSpdSet *set = &sets->v[i];
+            if (set->axis != a || !set->literal) continue;
+            if (!also_done) {
+                also = also_sets(app, s->stem, e);
+                also_done = true;
+            }
+            ProjSpdField *f = util_xcalloc(1, sizeof *f);
+            f->app = app;
+            f->stem = util_xstrdup(s->stem);
+            f->label = util_xstrdup(label);
+            f->set = *set;
+            f->set.func = util_xstrdup(set->func);
+            f->set.rhs = util_xstrdup(set->rhs);
+            VEC_PUSH(&s->fields, f);
+            const char *row = tkc_widget(tk, "ttk::frame", box, "speedrow", (const char *)NULL);
+            TKC(tk, "pack", row, "-anchor", "w", "-pady", "1 0");
+            char where[160];
+            snprintf(where, sizeof where, "  speed %c, %s.c:%lld (%s):", a ? 'y' : 'x', s->stem, (long long)set->line,
+                     set->func);
+            const char *lw = TKW(tk, "ttk::label", row, "where", "-text", where);
+            TKC(tk, "pack", lw, "-side", "left");
+            tip(app, lw, "proj_speed_field");
+            f->var = tkc_var(tk, "proj_speed");
+            char val[64];
+            snprintf(val, sizeof val, "%g", set->value);
+            tkc_var_set(tk, f->var, val);
+            const char *spin = TKW(tk, "ttk::spinbox", row, "spin", "-from", "-9999", "-to", "9999", "-increment",
+                                   set->is_int ? "1" : "0.5", "-width", "9", "-textvariable", f->var);
+            TKC(tk, "pack", spin, "-side", "left", "-padx", "4");
+            tip(app, spin, "proj_speed_field");
+            char name[64];
+            snprintf(name, sizeof name, "%s speed %c", label, a ? 'y' : 'x');
+            app_wire(app, spin, f->var, on_speed_commit, f, false, 0, 0, name, true, true);
+            StrBuf sb;
+            sb_init(&sb);
+            spd_value_text(&sb, set, set->value);
+            const char *eq = TKW(tk, "ttk::label", row, "equiv", "-text", sb.s, "-style", "Muted.TLabel");
+            sb_free(&sb);
+            TKC(tk, "pack", eq, "-side", "left");
+            tip(app, eq, "proj_speed_field");
+        }
+    if (also) { /* once, under the fields */
+        const char *al = TKW(tk, "ttk::label", box, "also", "-text", also, "-justify", "left", "-wraplength", "460",
+                             "-style", "Muted.TLabel");
+        TKC(tk, "pack", al, "-anchor", "w", "-padx", "16 0");
+        tip(app, al, "proj_speed_shared");
+    }
+    free(also);
 }
 
 /* 6. Speed: the shot's movement per tick in the move's preview, then the code that sets it. */
-static char *speed_text(App *app, const ProjShot *s)
+static char *speed_text(App *app, const ProjShot *s, const ShotSpdSets *sets, bool read, bool own)
 {
     StrBuf sb;
     sb_init(&sb);
@@ -1367,7 +1366,7 @@ static char *speed_text(App *app, const ProjShot *s)
     else if (!s->stem) sb_puts(&sb, " not known (no shot file is tied to this state)");
     else if (!t) sb_puts(&sb, " not known (the preview of this move made no work of this file)");
     else speed_measured(&sb, model, t);
-    speed_code(s, &sb);
+    speed_code(s, sets, read, own, &sb);
     return sb_take(&sb);
 }
 
@@ -1394,9 +1393,19 @@ static void build_block(App *app, const char *parent, ProjShot *s, const SgEntry
     text = props_text(app, s);
     line(app, box, text, "proj_props", "3 0");
     free(text);
-    text = speed_text(app, s);
-    line(app, box, text, "proj_speed", "3 0");
-    free(text);
+    {
+        bool own = false;
+        const char *root = s->stem ? speed_root(app, s->stem, &own) : NULL;
+        ShotSpdSets sets = {0};
+        SrcPatchErr err = {0};
+        bool read = root && shot_props_read(root, s->stem, &sets, &err);
+        src_patch_err_free(&err);
+        text = speed_text(app, s, &sets, read, own);
+        line(app, box, text, "proj_speed", "3 0");
+        free(text);
+        if (read && own) speed_fields(app, box, s, &sets, e);
+        shot_props_sets_free(&sets);
+    }
     /* a click on the block (its frame or any of its lines) picks the shot */
     tkc_bind(tk, box, "<Button-1>", true, block_click, s);
     if (TKC_TRY(tk, "winfo", "children", box)) {

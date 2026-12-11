@@ -7,7 +7,8 @@
  *
  * The destinations are app_save_targets (app_baseline.c). Before any write the preflight compares the disk with the
  * saved baseline: outside changes to files this Save does not write are accepted (app_baseline_settle), one to a file
- * it writes refuses the Save by name (app_baseline_refuse_save), and its Reload runs once the Save has ended. */
+ * it writes refuses the Save by name (app_baseline_refuse_save), and its Reload runs once the Save has ended. The "C Code
+ * Edited" question that follows a Save of C source names the shot files a staged speed edit wrote. */
 #include "app.h"
 #include "sha256.h"
 
@@ -143,6 +144,7 @@ struct Save {
     BackupGitErr berr;
     SrcPatchErr perr;
     StrList written;
+    StrList shot_files; /* the shot files a staged speed edit wrote, repo-relative */
     char *ov_err;
     char *tmp;         /* a message or a path of the step that runs */
     uint8_t *parts[4];
@@ -163,6 +165,7 @@ static void save_free(Save *s)
     strlist_free(&s->rel);
     strlist_free(&s->old_hashes);
     strlist_free(&s->new_hashes);
+    strlist_free(&s->shot_files);
     free(s->journal);
     if (s->prepared.repo_root) src_stage_close(&s->prepared);
     if (s->next_stage.repo_root) src_stage_close(&s->next_stage);
@@ -716,6 +719,8 @@ static void write_src_stage(Save *s)
         for (size_t j = 0; j < s->written.n; j++) {
             char *rel = relative_path(s->prepared.mirror, s->written.v[j]);
             bool covered = rel && in_list(&s->rel, rel);
+            if (covered && !strcmp(stage->ops.v[i].op.kind, "shot") && !in_list(&s->shot_files, rel))
+                strlist_push(&s->shot_files, rel);
             free(rel);
             if (!covered) util_die("Source replay changed a destination outside the Save manifest");
             s->code_changed = true;
@@ -913,9 +918,16 @@ static void tail(Save *s)
         app_set_status(app, st);
         free(st);
         /* in Save, Rebuild & Measure the chain rebuilds and measures itself: no question, no measurement here */
-        s->rebuild_requested = !app->closing && !app_chain_running(app) && tkc_msg_yesno(app->tk, NULL, "C Code Edited",
-                          "Changes were written to src/*.c (bounce rules or whiff meter). "
-                          "Rebuild mvc2dc.exe now so the PC port uses them?");
+        /* a shot's speed names its files; the other edits keep the old question */
+        StrBuf q;
+        sb_init(&q);
+        sb_puts(&q, "Changes were written to src/*.c (bounce rules or whiff meter");
+        for (size_t i = 0; i < s->shot_files.n; i++)
+            sb_printf(&q, "%s%s", i ? ", " : "; the speed of a shot in ", s->shot_files.v[i]);
+        sb_puts(&q, "). Rebuild mvc2dc.exe now so the PC port uses them?");
+        s->rebuild_requested =
+            !app->closing && !app_chain_running(app) && tkc_msg_yesno(app->tk, NULL, "C Code Edited", q.s);
+        sb_free(&q);
     } else {
         char *st = bin_installed
             ? fmt("Saved C sources, patched PL%s_DAT.BIN, and kept backup '%s'.", s->HX, snap_name)
