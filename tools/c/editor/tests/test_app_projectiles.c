@@ -532,6 +532,126 @@ static void test_no_preview_is_built_while_the_tab_is_hidden(void)
     app_test_shared_end();
 }
 
+/* Picks the move of this category whose label is exactly `label`. */
+static const EdMove *pick_exact(App *app, const char *category, const char *label)
+{
+    for (size_t i = 0; i < app->move_dd.n; i++) {
+        const AppMoveDdRow *r = &app->move_dd.v[i];
+        if (strcmp(r->kind, "move") || !r->em || strcmp(r->em->category ? r->em->category : "", category) ||
+            strcmp(r->em->label ? r->em->label : "", label))
+            continue;
+        const EdMove *em = r->em; /* the selection rebuilds move_dd: r is not used after it */
+        choice_model_set_current(&app->cb_move, (int)i);
+        app_on_move_selected(app);
+        return em;
+    }
+    fprintf(stderr, "app_projectiles: no move %s / %s\n", category, label);
+    CHECK(0);
+    return NULL;
+}
+
+/* The Speed part of the block of `stem` of the selected move, the tab shown; malloc'ed or NULL. */
+static char *speed_of(App *app, const char *stem)
+{
+    show_tab(app);
+    char *block = block_of(app, stem);
+    char *sp = block ? part_of(app, block, "Speed per tick") : NULL;
+    free(block);
+    return sp;
+}
+
+/* The 1-based line of src/<file> that holds `text`, else 0; with *tbl_lp, *tbl_hp the spd_x of the first two rows of the
+ * table that follows a line holding `table` (when table is not NULL). */
+static int src_line(App *app, const char *file, const char *text, const char *table, int *tbl_lp, int *tbl_hp)
+{
+    char rel[64];
+    snprintf(rel, sizeof rel, "src/%s", file);
+    char *path = util_path_join(app->repo_root, rel);
+    char *raw = util_read_text(path);
+    free(path);
+    int found = 0, n = 0, rows = -1;
+    for (char *ln = raw; ln && *ln;) {
+        char *end = strchr(ln, '\n');
+        if (end) *end = '\0';
+        n++;
+        if (!found && strstr(ln, text)) found = n;
+        if (table && rows < 0 && strstr(ln, table)) rows = 0;
+        else if (rows >= 0 && rows < 2 && sscanf(ln, " { %d", rows ? tbl_hp : tbl_lp) == 1) rows++;
+        ln = end ? end + 1 : NULL;
+    }
+    free(raw);
+    return found;
+}
+
+/* The Speed line of Ryu's Hadouken: its fireball (shl00_00) flies at the table's spd_x (shl00_00_tbl, row 0 for LP and 1
+ * for HP: atck_level + type * 2 in shl00_00_init), turned to face forward (shl00_00_shot_set negates it for disp_dir 1),
+ * and the line names the assignment ew->spd.x = spd as a table, with the line its value comes from. */
+static void test_the_speed_line_follows_the_table_of_ryu_s_fireball(void)
+{
+    App *app = app_test_shared_get(0x00);
+    CHECK(app != NULL);
+    if (!app) return;
+    Tkc *tk = app->tk;
+    KeptUi kept = keep_ui(app);
+    tkc_var_set(tk, app->var_show_shots, "0");
+    int lp_tbl = 0, hp_tbl = 0;
+    int set_line = src_line(app, "shl00_00.c", "ew->spd.x = spd ;", "shl00_00_tbl[4]", &lp_tbl, &hp_tbl);
+    int via_line = src_line(app, "shl00_00.c", "spd = dt->spd_x ;", NULL, NULL, NULL);
+    CHECK(set_line > 0 && via_line > 0 && lp_tbl != 0 && hp_tbl != 0);
+    double speed[2] = {0, 0}, units[2] = {0, 0};
+    static const char *const labels[] = {"Hadouken (LP)", "Hadouken (HP)"};
+    for (int v = 0; v < 2; v++) {
+        CHECK(pick_exact(app, "Specials", labels[v]) != NULL);
+        char *sp = speed_of(app, "shl00_00");
+        CHECK(sp != NULL);
+        if (!sp) continue;
+        fprintf(stderr, "app_projectiles: %s: %s\n", labels[v], sp);
+        const char *x = strstr(sp, "): x ");
+        CHECK(x != NULL && sscanf(x, "): x %lf [%lf]", &speed[v], &units[v]) == 2);
+        /* one speed from the first tick on: the fireball's last tick (it leaves the screen) is the only other */
+        CHECK(strstr(sp, "for ticks 1-") != NULL);
+        CHECK(strstr(sp, "; y 0") != NULL);
+        CHECK(strstr(sp, "not known") == NULL);
+        char want[96];
+        snprintf(want, sizeof want, "a table (shl00_00.c:%d, its value from line %d)", set_line, via_line);
+        CHECK(strstr(sp, want) != NULL);
+        free(sp);
+        TKC(tk, app->insp, "select", "0");
+    }
+    /* the table's numbers, forward: game units as the table holds them, dots by DOT_X (5/3 units a dot) */
+    CHECK(units[0] == (double)-lp_tbl && units[1] == (double)-hp_tbl);
+    CHECK(speed[0] > 0 && speed[1] > 0);
+    CHECK((speed[1] > speed[0]) == (-hp_tbl > -lp_tbl));
+    CHECK(speed[0] > units[0] * 0.6 - 0.06 && speed[0] < units[0] * 0.6 + 0.06);
+    tkc_var_set(tk, app->var_show_shots, "1");
+    restore_ui(app, &kept);
+    app_test_shared_end();
+}
+
+/* Strider's Ouroboros (05): its preview makes no work of shl05_01, so the Speed line says so, and still names the
+ * places of the file that set the speed. */
+static void test_the_speed_line_says_when_the_preview_has_no_track(void)
+{
+    App *app = app_test_shared_get(0x05);
+    CHECK(app != NULL);
+    if (!app) return;
+    Tkc *tk = app->tk;
+    KeptUi kept = keep_ui(app);
+    tkc_var_set(tk, app->var_show_shots, "0");
+    CHECK(pick(app, "Hypers", "Ouroboros") != NULL);
+    char *sp = speed_of(app, "shl05_01");
+    CHECK(sp != NULL);
+    if (sp) {
+        fprintf(stderr, "app_projectiles: Ouroboros: %s\n", sp);
+        CHECK(strstr(sp, "): not known (the preview of this move made no work of this file)") != NULL);
+        CHECK(strstr(sp, "\n  set by its code: ") != NULL);
+    }
+    free(sp);
+    tkc_var_set(tk, app->var_show_shots, "1");
+    restore_ui(app, &kept);
+    app_test_shared_end();
+}
+
 void suite_app_projectiles(void)
 {
     test_the_beam_s_fx_rows_keep_what_the_preview_showed();
@@ -541,5 +661,7 @@ void suite_app_projectiles(void)
     test_go_to_shot_selects_an_fx_row();
     test_nothing_in_the_tab_is_editable_and_every_part_has_a_tooltip();
     test_show_with_the_move_opens_the_preview_and_gives_the_spawn_ticks();
+    test_the_speed_line_follows_the_table_of_ryu_s_fireball();
+    test_the_speed_line_says_when_the_preview_has_no_track(); /* last: it loads Strider */
     app_test_shared_close();
 }

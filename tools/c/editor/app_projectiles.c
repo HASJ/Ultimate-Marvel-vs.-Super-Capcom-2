@@ -12,7 +12,9 @@
  * it shows the move (app_open_move_preview refreshes the tab when it opens one), else the tab's own, built once while
  * the tab is the selected one and kept until the move, the character or the loaded data changes. A shot without fx
  * row takes its states from that preview's tracks of its file, else from the pl_char_set calls of its file with two
- * number literals; its attack row also from the "ew->atck_no = X ;" lines of its file. */
+ * number literals; its attack row also from the "ew->atck_no = X ;" lines of its file. Its speed is its first work's
+ * movement per tick in that preview (in dots, x + forward, y + down, as the canvas places it), with the lines of its file
+ * that write ew->spd.x and ew->spd.y, each called a number, a table or computed. */
 #include "app.h"
 
 #include <ctype.h>
@@ -22,6 +24,7 @@
 
 #include <windows.h>
 
+#include "constants.h"
 #include "csrc.h"
 #include "routine_run.h"
 
@@ -998,6 +1001,376 @@ static char *props_text(App *app, const ProjShot *s)
     return sb_take(&sb);
 }
 
+/* ---- 6. Speed ---- */
+
+enum { PROJ_MAX_SPEED_SEGS = 4, /* speed segments listed per axis */
+       PROJ_MAX_SPEED_SRC = 4 }; /* source lines listed per axis */
+
+/* One run of equal per-tick moves on one axis: the shot's life ticks from..to (1 = its first work's first tick). */
+typedef struct {
+    bool known;
+    double units; /* game units per tick, + forward (x) or + down (y) */
+    int32_t from, to;
+} ProjSpeedSeg;
+typedef VEC(ProjSpeedSeg) ProjSpeedSegs;
+
+static void speed_value(StrBuf *sb, double units, double dot_scale)
+{
+    if (units > -0.005 && units < 0.005) sb_puts(sb, "0");
+    else sb_printf(sb, "%+.1f [%+.1f]", units / dot_scale, units);
+}
+
+/* "x +3.6 [+6.0]" when constant, else the runs with their ticks, at most PROJ_MAX_SPEED_SEGS then "...". */
+static void speed_axis(StrBuf *sb, const char *axis, const ProjSpeedSegs *v, double dot_scale)
+{
+    sb_printf(sb, "%s ", axis);
+    if (v->n == 1) {
+        if (v->v[0].known) speed_value(sb, v->v[0].units, dot_scale);
+        else sb_puts(sb, "not known");
+        return;
+    }
+    for (size_t i = 0; i < v->n && i < PROJ_MAX_SPEED_SEGS; i++) {
+        const ProjSpeedSeg *g = &v->v[i];
+        if (i) sb_puts(sb, ", then ");
+        if (g->known) speed_value(sb, g->units, dot_scale);
+        else sb_puts(sb, "not known");
+        if (g->to > g->from) sb_printf(sb, " for ticks %d-%d", g->from, g->to);
+        else sb_printf(sb, " on tick %d", g->from);
+    }
+    if (v->n > PROJ_MAX_SPEED_SEGS) sb_puts(sb, ", then ...");
+}
+
+static void speed_push(ProjSpeedSegs *v, bool known, double units, int32_t tick)
+{
+    ProjSpeedSeg *last = v->n ? &v->v[v->n - 1] : NULL;
+    if (last && last->known == known && (!known || (units - last->units < 0.01 && last->units - units < 0.01))) {
+        last->to = tick;
+        return;
+    }
+    ProjSpeedSeg g = {known, known ? units : 0.0, tick, tick};
+    VEC_PUSH(v, g);
+}
+
+/* The shot's movement per tick from its first work's track in the preview, as the canvas places it: game units to
+ * dots by DOT_X / DOT_Y (include/player.h), x signed by the fighter's facing on the shot's first tick (+ forward), y
+ * + down. The move between two entries of the track is the tick of the first one's. */
+static void speed_measured(StrBuf *sb, const MovePreview *m, const MovePreviewShot *t)
+{
+    if (t->ticks.n < 2) {
+        sb_puts(sb, " not known (the preview followed its first work for one tick only)");
+        return;
+    }
+    const MovePreviewPos *ref = NULL;
+    for (size_t k = 0; k < m->fighter_pos.n && m->fighter_pos.v[k].tick <= t->first_tick; k++) ref = &m->fighter_pos.v[k];
+    int fdir = ref && ref->dir >= 0 ? ref->dir : 1;
+    double sign = fdir == 1 ? 1.0 : -1.0;
+    ProjSpeedSegs xs = {0}, ys = {0};
+    size_t skipped = 0;
+    for (size_t k = 1; k < t->ticks.n; k++) {
+        const MovePreviewShotTick *a = &t->ticks.v[k - 1], *b = &t->ticks.v[k];
+        int32_t tick = a->tick - t->first_tick + 1;
+        if (b->tick - a->tick > 1) skipped += (size_t)(b->tick - a->tick - 1);
+        speed_push(&xs, a->x_known && b->x_known, (double)(b->x - a->x) * sign, tick);
+        speed_push(&ys, a->y_known && b->y_known, -(double)(b->y - a->y), tick);
+    }
+    sb_puts(sb, " ");
+    speed_axis(sb, "x", &xs, CONST_DOT_X_SCALE);
+    sb_puts(sb, "; ");
+    speed_axis(sb, "y", &ys, CONST_DOT_Y_SCALE);
+    if (!ref || ref->dir < 0) sb_puts(sb, " (the fighter's facing is not known: taken as 1)");
+    if (skipped)
+        sb_printf(sb, " (the track skips %zu tick%s: a move across them counts as one tick's)", skipped,
+                  skipped == 1 ? "" : "s");
+    VEC_FREE(&xs);
+    VEC_FREE(&ys);
+}
+
+/* How the right side of a speed assignment gets its value. */
+typedef enum { SPD_NUMBER, SPD_TABLE, SPD_COMPUTED } SpdKind;
+
+static bool ident_char(char c) { return isalnum((unsigned char)c) || c == '_'; }
+
+/* text holds only numbers (an "f" suffix allowed), DOT_X / DOT_Y, signs, parentheses and * / + -. */
+static bool number_expr(const char *text)
+{
+    bool digit = false;
+    for (const char *q = text; *q;) {
+        if (!strncmp(q, "DOT_X", 5) || !strncmp(q, "DOT_Y", 5)) {
+            q += 5;
+        } else if (isdigit((unsigned char)*q) || (*q == '.' && isdigit((unsigned char)q[1]))) {
+            digit = true;
+            while (isdigit((unsigned char)*q) || *q == '.') q++;
+            if (*q == 'f' || *q == 'F') q++;
+            if (ident_char(*q)) return false;
+        } else if (strchr(" \t()+-*/", *q)) {
+            q++;
+        } else {
+            return false;
+        }
+    }
+    return digit;
+}
+
+/* The pointer name is declared const in the function (its head or a line of it): "const ... *name". */
+static bool const_pointer(const CFunc *f, const char *name, size_t len)
+{
+    for (size_t l = 0; l <= f->lines.n; l++) {
+        const char *t = l < f->lines.n ? f->lines.v[l].text : f->head;
+        const char *c = t ? strstr(t, "const") : NULL;
+        for (const char *q = c ? strchr(c, '*') : NULL; q; q = strchr(q + 1, '*')) {
+            const char *n = q + 1;
+            while (*n == ' ') n++;
+            if (!strncmp(n, name, len) && !ident_char(n[len])) return true;
+        }
+    }
+    return false;
+}
+
+/* The table reads of text (an "X->field" or "*X" with X a const pointer of the function, an "X[...]" or "X.field" with
+ * X a table of the file) replaced by "1"; NULL when text reads none. Malloc'ed. */
+static char *tables_out(const RrShotSrc *src, const CFunc *f, const char *text)
+{
+    StrBuf sb;
+    sb_init(&sb);
+    bool any = false;
+    for (const char *q = text; *q;) {
+        if (!ident_char(*q) || (q > text && ident_char(q[-1]))) {
+            if (*q == '*' && (q == text || strchr(" \t(+-*/", q[-1]))) { /* "*dt" or "*dt++" */
+                const char *n = q + 1;
+                while (*n == ' ') n++;
+                const char *e = n;
+                while (ident_char(*e)) e++;
+                if (e > n && const_pointer(f, n, (size_t)(e - n))) {
+                    if (!strncmp(e, "++", 2)) e += 2;
+                    sb_puts(&sb, "1");
+                    any = true;
+                    q = e;
+                    continue;
+                }
+            }
+            sb_putc(&sb, *q++);
+            continue;
+        }
+        const char *e = q;
+        while (ident_char(*e)) e++;
+        char *name = util_xstrndup(q, (size_t)(e - q));
+        bool table = false;
+        const char *after = e;
+        if (!strncmp(e, "->", 2) && strcmp(name, "ew") && const_pointer(f, q, (size_t)(e - q))) {
+            table = true;
+            after = e + 2;
+            while (ident_char(*after)) after++;
+        } else if ((*e == '[' || *e == '.') && smap_get(&src->tabs, name, NULL)) {
+            table = true;
+            if (*e == '[') { /* the index, then a field */
+                const char *z = strchr(e, ']');
+                after = z ? z + 1 : e + strlen(e);
+            }
+            while (*after == '.' || ident_char(*after)) after++;
+        }
+        free(name);
+        if (table) {
+            sb_puts(&sb, "1");
+            any = true;
+            q = after;
+        } else {
+            sb_putn(&sb, q, (size_t)(e - q));
+            q = e;
+        }
+    }
+    if (!any) {
+        sb_free(&sb);
+        return NULL;
+    }
+    return sb_take(&sb);
+}
+
+/* The kind of one right side, without following a name. */
+static SpdKind rhs_kind_flat(const RrShotSrc *src, const CFunc *f, const char *rhs)
+{
+    /* "c ? A : B" on the facing (disp_dir): the kind of both arms when they agree */
+    const char *qm = strchr(rhs, '?'), *col = qm ? strchr(qm, ':') : NULL;
+    if (qm && col && strstr(rhs, "disp_dir") && strstr(rhs, "disp_dir") < qm) {
+        char *a = util_xstrndup(qm + 1, (size_t)(col - qm - 1));
+        SpdKind ka = rhs_kind_flat(src, f, a), kb = rhs_kind_flat(src, f, col + 1);
+        free(a);
+        return ka == kb ? ka : ka == SPD_COMPUTED || kb == SPD_COMPUTED ? SPD_COMPUTED : SPD_TABLE;
+    }
+    if (number_expr(rhs)) return SPD_NUMBER;
+    char *t = tables_out(src, f, rhs);
+    SpdKind k = t && number_expr(t) ? SPD_TABLE : SPD_COMPUTED;
+    free(t);
+    return k;
+}
+
+/* The text after "name =" at q (q points past the name), up to ';', trimmed and malloc'ed; NULL when q is not a plain
+ * assignment. A chained "a = b = 0.0f" gives its last right side. */
+static char *assign_rhs(const char *q)
+{
+    while (*q == ' ' || *q == '\t') q++;
+    if (*q != '=' || q[1] == '=') return NULL;
+    q++;
+    const char *semi = strchr(q, ';');
+    if (!semi) return NULL;
+    for (const char *e = semi - 1; e > q; e--) /* the last "=" that is not part of ==, <=, >=, != */
+        if (*e == '=' && e[1] != '=' && e[-1] != '=' && e[-1] != '<' && e[-1] != '>' && e[-1] != '!') {
+            q = e + 1;
+            break;
+        }
+    char *rhs = util_xstrndup(q, (size_t)(semi - q));
+    char *a = rhs, *z = rhs + strlen(rhs);
+    while (*a && isspace((unsigned char)*a)) a++;
+    while (z > a && isspace((unsigned char)z[-1])) *--z = '\0';
+    memmove(rhs, a, strlen(a) + 1);
+    return rhs;
+}
+
+/* The kind of a right side; a lone local name ("spd", "-spd") is followed through its assignments in the function f
+ * (a "name = -name" turn is skipped): the kind of them all, its first line in *via_line (0 when not followed). */
+static SpdKind rhs_kind(const RrShotSrc *src, const CFunc *f, const char *rhs, int64_t *via_line)
+{
+    *via_line = 0;
+    const char *n = rhs;
+    while (*n == '-' || *n == ' ' || *n == '(') n++;
+    const char *e = n;
+    while (ident_char(*e)) e++;
+    const char *rest = e;
+    while (*rest == ' ' || *rest == ')') rest++;
+    if (e == n || isdigit((unsigned char)*n) || *rest || !strncmp(n, "DOT_", 4)) return rhs_kind_flat(src, f, rhs);
+    size_t len = (size_t)(e - n);
+    char *name = util_xstrndup(n, len);
+    bool any = false, table = false, computed = false;
+    for (size_t l = 0; l < f->lines.n && !computed; l++) {
+        const char *t = f->lines.v[l].text;
+        for (const char *q = strstr(t, name); q && !computed; q = strstr(q + 1, name)) {
+            if ((q > t && (ident_char(q[-1]) || q[-1] == '>' || q[-1] == '.')) || ident_char(q[len])) continue;
+            /* a declaration with a value ("Float spd = 1.0f ;") counts as an assignment */
+            char *r = assign_rhs(q + len);
+            if (!r) continue;
+            const char *self = r;
+            while (*self == '-' || *self == ' ') self++;
+            bool turn = !strncmp(self, name, len) && !ident_char(self[len]) && !self[len + strspn(self + len, " ")];
+            if (!turn) {
+                SpdKind k = rhs_kind_flat(src, f, r);
+                if (!*via_line) *via_line = f->lines.v[l].line;
+                any = true;
+                computed = k == SPD_COMPUTED;
+                table = table || k == SPD_TABLE;
+            }
+            free(r);
+        }
+    }
+    free(name);
+    if (!any || computed) return SPD_COMPUTED; /* no assignment: a parameter, or set out of sight */
+    return table ? SPD_TABLE : SPD_NUMBER;
+}
+
+typedef struct {
+    int axis; /* 0 x, 1 y */
+    int64_t line, via;
+    SpdKind kind;
+} ProjSpdSet;
+typedef VEC(ProjSpdSet) ProjSpdSets;
+
+static void spd_add(ProjSpdSets *v, int axis, int64_t line, int64_t via, SpdKind kind)
+{
+    for (size_t i = 0; i < v->n; i++)
+        if (v->v[i].axis == axis && v->v[i].line == line) return;
+    ProjSpdSet s = {axis, line, via, kind};
+    VEC_PUSH(v, s);
+}
+
+/* The places of the shot's file that write its speed, ew->spd.x and ew->spd.y (include/pl_work.h PLAYER_WORK.spd):
+ * a number, a table or computed, each with its line; in line order per axis. */
+static void speed_code(const ProjShot *s, StrBuf *sb)
+{
+    sb_puts(sb, "\n  set by its code: ");
+    const RrShotSrc *src = s->stem ? routine_run_shot_src(s->stem) : NULL;
+    if (!src) {
+        sb_puts(sb, s->stem ? "not known (no such file in src)" : "not known (no shot file is tied to this state)");
+        return;
+    }
+    ProjSpdSets sets = {0};
+    size_t it = 0;
+    const char *fname;
+    SmapVal v;
+    while (smap_next(&src->funcs, &it, &fname, &v)) {
+        const CFunc *f = v.p;
+        for (size_t l = 0; f && l < f->lines.n; l++) {
+            const CLine *ln = &f->lines.v[l];
+            for (const char *q = strstr(ln->text, "ew->spd"); q; q = strstr(q + 1, "ew->spd")) {
+                if (q > ln->text && ident_char(q[-1])) continue;
+                const char *r = q + 7;
+                int axis = -1; /* -1: the whole vector */
+                if (!strncmp(r, ".x", 2) && !ident_char(r[2])) axis = 0, r += 2;
+                else if (!strncmp(r, ".y", 2) && !ident_char(r[2])) axis = 1, r += 2;
+                else if (ident_char(*r) || *r == '.') continue; /* spd.z, or another field */
+                const char *op = r;
+                while (*op == ' ' || *op == '\t') op++;
+                bool compound = strchr("+-*/", *op) && op[0] && op[1] == '=';
+                char *rhs = compound ? NULL : assign_rhs(r);
+                if (!compound && !rhs) continue;
+                int64_t via = 0;
+                SpdKind k = compound ? SPD_COMPUTED : rhs_kind(src, f, rhs, &via);
+                free(rhs);
+                for (int a = 0; a < 2; a++)
+                    if (axis < 0 || axis == a) spd_add(&sets, a, ln->line, via, k);
+            }
+        }
+    }
+    if (!sets.n) {
+        sb_printf(sb, "no assignment of ew->spd found in %s.c", s->stem);
+        return;
+    }
+    static const char *const kinds[] = {"a number", "a table", "computed"};
+    for (int a = 0; a < 2; a++) {
+        sb_puts(sb, a ? "; y: " : "x: ");
+        size_t n = 0;
+        int64_t last = 0;
+        for (;;) { /* in line order: the smallest line not yet listed */
+            const ProjSpdSet *best = NULL;
+            for (size_t i = 0; i < sets.n; i++)
+                if (sets.v[i].axis == a && sets.v[i].line > last && (!best || sets.v[i].line < best->line)) best = &sets.v[i];
+            if (!best) break;
+            last = best->line;
+            if (n == PROJ_MAX_SPEED_SRC) {
+                size_t more = 0;
+                for (size_t i = 0; i < sets.n; i++) more += sets.v[i].axis == a && sets.v[i].line >= best->line;
+                sb_printf(sb, ", %zu more", more);
+                break;
+            }
+            sb_printf(sb, "%s%s (%s.c:%lld", n ? ", " : "", kinds[best->kind], s->stem, (long long)best->line);
+            if (best->via) sb_printf(sb, ", its value from line %lld", (long long)best->via);
+            sb_putc(sb, ')');
+            n++;
+        }
+        if (!n) sb_puts(sb, "none found");
+    }
+    VEC_FREE(&sets);
+}
+
+/* 6. Speed: the shot's movement per tick in the move's preview, then the code that sets it. */
+static char *speed_text(App *app, const ProjShot *s)
+{
+    StrBuf sb;
+    sb_init(&sb);
+    sb_puts(&sb, "Speed per tick, dots [game units] (x + forward, y + down):");
+    const EdMove *em = app->current_editor_move;
+    const AppProjectiles *p = app->proj;
+    const MovePreview *model = p ? p->cur_model : NULL;
+    const MovePreviewShot *t = NULL;
+    for (size_t i = 0; model && s->stem && !t && i < model->shots.n; i++)
+        if (model->shots.v[i].stem && !strcmp(model->shots.v[i].stem, s->stem)) t = &model->shots.v[i];
+    if (!em || (!em->row && !em->assist)) sb_puts(&sb, " not known (Preview whole move does not take this move)");
+    else if (!model && p && p->cur_why) sb_printf(&sb, " not known (the move's preview does not model it: %s)", p->cur_why);
+    else if (!model) sb_puts(&sb, " not known (the move's preview is built while this tab is shown)");
+    else if (!s->stem) sb_puts(&sb, " not known (no shot file is tied to this state)");
+    else if (!t) sb_puts(&sb, " not known (the preview of this move made no work of this file)");
+    else speed_measured(&sb, model, t);
+    speed_code(s, &sb);
+    return sb_take(&sb);
+}
+
 static void build_block(App *app, const char *parent, ProjShot *s, const SgEntry *e)
 {
     Tkc *tk = app->tk;
@@ -1020,6 +1393,9 @@ static void build_block(App *app, const char *parent, ProjShot *s, const SgEntry
     free(text);
     text = props_text(app, s);
     line(app, box, text, "proj_props", "3 0");
+    free(text);
+    text = speed_text(app, s);
+    line(app, box, text, "proj_speed", "3 0");
     free(text);
     /* a click on the block (its frame or any of its lines) picks the shot */
     tkc_bind(tk, box, "<Button-1>", true, block_click, s);

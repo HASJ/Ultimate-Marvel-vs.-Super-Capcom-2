@@ -1301,6 +1301,13 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
         "writes it.",
     },
     {
+        "proj_speed",
+        "Read only. The shot's movement per tick in the move's preview, from its first work's track: in dots as the canvas "
+        "places it (x + toward the way the fighter faces, y + down), the game's own units in brackets; one value when "
+        "it never changes, else each value with its ticks (1 = the shot's first tick). Then the lines of the shot's "
+        "file that write ew->spd.x and ew->spd.y: a number, a table (a value read from a table of the file), or computed.",
+    },
+    {
         "proj_goto",
         "Selects the shot's fx row in the move tree, where the shot is edited.",
     },
@@ -1360,7 +1367,7 @@ const char *const TOOLTIP_FIELD_KEYS[] = {
     "whiff_L", "whiff_M", "whiff_H", "whiff_Ex", "assist_move", "assist_move_2", "assist_type", "assist_offset_label",
     "assist_jump", "thc_move", "thc_move_2", "thc_jump", "counter_move", "counter_move_2", "counter_note",
     "assist_props", "timer_title", "timer_row", "timer_unit", "timer_unpatchable",
-    "proj_block", "proj_appears", "proj_anim", "proj_boxes", "proj_props", "proj_goto", "proj_goto_other",
+    "proj_block", "proj_appears", "proj_anim", "proj_boxes", "proj_props", "proj_speed", "proj_goto", "proj_goto_other",
     "proj_goto_off", "proj_show", "show_shots",
 };
 const size_t TOOLTIP_N_FIELDS = sizeof TOOLTIP_FIELD_KEYS / sizeof *TOOLTIP_FIELD_KEYS;
