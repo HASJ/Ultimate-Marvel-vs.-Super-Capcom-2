@@ -50,14 +50,27 @@ void measure_results_set(MeasureResults *rows, int64_t cid, const char *move, co
 void measure_results_free(MeasureResults *results);
 MeasureResults measure_parse_results(const char *text);
 MeasureResults measure_read_results(const char *folder);
+/* The path of character CHAR_ID's results file under FOLDER (tools/movelist_measured, or a measure_movelists --out-dir
+ * folder): FOLDER/char_XX.txt, malloc'ed. measure_parse_results reads its text, measure_read_results the whole folder. */
+char *measure_results_path(const char *folder, int64_t char_id);
 StrList measure_write_results(const char *folder, const MeasureResults *rows);
 MeasureResults measure_merge_results(const MeasureResults *old, const MeasureResults *fresh);
 MeasureResults measure_merge_moves(const MeasureResults *old, const MeasureResults *fresh);
 char *measure_render_results(const MeasureResults *rows);
 StrMap measure_summarize(const StrList *lines);
 
+/* What measure_run_batch gives the game beyond measure_game_env; its CONTEXT, which may be NULL (nothing more). */
+typedef struct {
+    const char *p2; /* MVC2_MEASURE_P2, player 2's team as "03,05,27"; NULL leaves the variable as this process has it */
+} MeasureGameOptions;
+
+/* SPEC is three character ids in hex, 00 to 3a, separated by commas ("3,5,27" or "03,05,27"); OUT gets them as
+ * "03,05,27". False for anything else. */
+bool measure_parse_team(const char *spec, char out[9]);
+
 StrList measure_game_env(void);
 char *measure_batch_note(const char *stderr_data, size_t stderr_len);
+/* CONTEXT: a MeasureGameOptions, or NULL. */
 MeasureBatchResult measure_run_batch(const char *dist, const char *jobs_name, const char *out_name,
                                      int64_t timeout, void *context);
 MeasureRun measure_run(const GenCharIds *chars, const char *dist, const char *jobs_dir,

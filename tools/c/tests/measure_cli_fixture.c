@@ -1,4 +1,5 @@
-/* Stand-in for the two processes that measure_movelists launches in the CLI test. */
+/* Stand-in for the two processes that measure_movelists launches in the CLI test. As the game it checks the environment
+ * and the job paths, writes one row and names the MVC2_MEASURE_P2 it was given (or "unset") on its last line of stderr. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -27,7 +28,9 @@ int main(int argc, char **argv)
         if (!output) return 13;
         fputs("MVC2MRES 1\nRES\t00\tnorm_5lp\tOK\t3\t2\t2\t7\t+4\t+3\t\n", output);
         if (fclose(output)) return 14;
-        fputs("fixture verified game environment and job paths\n", stderr);
+        /* the last line of stderr: measure_movelists prints it as the batch note */
+        const char *p2 = getenv("MVC2_MEASURE_P2");
+        fprintf(stderr, "fixture verified game environment and job paths; MVC2_MEASURE_P2 %s\n", p2 ? p2 : "unset");
         return 0;
     }
     if (argc >= 5 && !strcmp(argv[1], "--repo-root") && !strcmp(argv[3], "--out-root") &&

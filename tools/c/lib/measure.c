@@ -356,12 +356,17 @@ static MeasureResults parse_result_file(const char *path)
     return rows;
 }
 
+char *measure_results_path(const char *folder, int64_t char_id)
+{
+    return gen_outputs_char_file(folder, char_id, ".txt");
+}
+
 MeasureResults measure_read_results(const char *folder)
 {
     MeasureResults rows = {0};
     GenCharIds ids = gen_outputs_char_files(folder, ".txt");
     for (size_t i = 0; i < ids.n; i++) {
-        char *path = gen_outputs_char_file(folder, ids.v[i], ".txt");
+        char *path = measure_results_path(folder, ids.v[i]);
         MeasureResults items = parse_result_file(path);
         update_results(&rows, &items);
         measure_results_free(&items);
@@ -436,6 +441,23 @@ StrList measure_game_env(void)
     return env;
 }
 
+bool measure_parse_team(const char *spec, char out[9])
+{
+    const char *p = spec;
+    unsigned ids[3];
+    for (int i = 0; i < 3; i++) {
+        size_t n = strspn(p, "0123456789abcdefABCDEF");
+        if (n < 1 || n > 2 || p[n] != (i < 2 ? ',' : '\0')) return false;
+        char hex[3] = {p[0], n == 2 ? p[1] : '\0', '\0'};
+        int64_t id;
+        if (!util_py_int(hex, 16, &id) || id > 0x3a) return false;
+        ids[i] = (unsigned)id;
+        p += n + 1;
+    }
+    snprintf(out, 9, "%02x,%02x,%02x", ids[0], ids[1], ids[2]);
+    return true;
+}
+
 char *measure_batch_note(const char *stderr_data, size_t stderr_len)
 {
     char *text = proc_text(stderr_data, stderr_len, NULL);
@@ -451,7 +473,7 @@ char *measure_batch_note(const char *stderr_data, size_t stderr_len)
 MeasureBatchResult measure_run_batch(const char *dist, const char *jobs_name, const char *out_name,
                                      int64_t timeout, void *context)
 {
-    (void)context;
+    const MeasureGameOptions *game = context;
     if (timeout > 4294967) util_die("measurement timeout is too large");
     unsigned long timeout_ms = timeout <= 0 ? 1 : (unsigned long)timeout * 1000;
     char *cwd = proc_utf8_from_ansi(dist);
@@ -463,6 +485,7 @@ MeasureBatchResult measure_run_batch(const char *dist, const char *jobs_name, co
     sb_printf(&out, "--measure-out=%s", out_name);
     const char *argv[] = {exe, jobs.s, out.s};
     StrList env = measure_game_env();
+    if (game && game->p2) proc_env_set(&env, "MVC2_MEASURE_P2", game->p2);
     ProcOptions options = {
         .env = (const char *const *)env.v, .nenv = env.n, .cwd = cwd,
         .timeout_ms = timeout_ms, .use_show_window = true, .show_window = SW_SHOWMINNOACTIVE,
