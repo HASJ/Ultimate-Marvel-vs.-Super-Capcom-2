@@ -1,0 +1,78 @@
+/* balance_doc: the mod's balance document (docs/Ultimate Marvel vs Super Capcom 2 - Character balance.md) read as
+ * characters and their top-level items, and the move editor's change items written into it.
+ *
+ * The document: a "## Name" heading per character (under "# Capcom" or "# Marvel"), under it one top-level item per move
+ * ("- 5HP", "- [] j236x", "* [/] j236HK", "- 46P (Formation B - Robot Summon)"), and under a move nested items with the
+ * changes, marked "[]" wanted, "[/]" in work, "[x]" done. A character's section runs from its heading to the next "# "
+ * or "## " heading; a top-level item runs from its line to the next line that starts at the left margin.
+ *
+ * balance_doc_apply writes one done item per change, ending with BALANCE_DOC_SUFFIX, the mark of the lines the editor
+ * owns: "  - [x] Damage on Hit 30 to 26 (move editor)". It goes under the character's heading (its name as the editor
+ * spells it, case ignored, or the first or the last word of it when no other character's name has that word there:
+ * "Bison" for "M. Bison", "Strider" for "Strider Hiryu"), under the move's top-level item (one whose text, after an
+ * optional marker, starts with the move's input or its name, then a space, a bracket, a comma, a colon or the end),
+ * else under a new item "- <input> (<name>) (move editor)" at the end of the section; a change of no move goes under
+ * "- General (move editor)". A character with no heading gets one at the end of the document (no table of the
+ * repository says which side a character is on).
+ *
+ * A change whose identity (its key: the text before its values) matches an owned line under the same move rewrites
+ * that line with the line's first old value and the change's new one, and removes it when the two are equal; an owned
+ * top-level item left with no child goes with its last line. A change with no pair of values replaces the owned line
+ * of its key. Lines without the suffix are never changed or removed, and every line the editor does not own keeps its
+ * bytes and its line end (new lines take the line end of the document's first line). */
+#ifndef MVC2TOOLS_BALANCE_DOC_H
+#define MVC2TOOLS_BALANCE_DOC_H
+
+#include <stdbool.h>
+#include <stddef.h>
+
+#include "util.h"
+
+#define BALANCE_DOC_REL "docs/Ultimate Marvel vs Super Capcom 2 - Character balance.md"
+#define BALANCE_DOC_SUFFIX " (move editor)"
+
+typedef struct {
+    char *input;    /* the move's input as the movelist shows it ("5HK"); NULL: the change belongs to no move */
+    char *name;     /* the move's name; NULL or equal to input: none */
+    char *key;      /* the identity: the text before the values ("frame 3: Duration (ctr) "); NULL: the text alone */
+    char *old_text; /* the values of an "old to new" item; both NULL when the item has no pair */
+    char *new_text;
+    char *rest;     /* what follows the new value (" (used by 3 frames)"); "" for nothing */
+    char *text;     /* the item's text, without its marker and the suffix */
+} BalanceChange;
+typedef VEC(BalanceChange) BalanceChangeVec;
+
+/* One change from the list's words: sub is the part of the place that the move does not already say ("frame 3",
+ * NULL or "" for none), what the list's line after its place ("Damage on Hit 30 to 26"), field, old_text and new_text
+ * the record's ("-" or NULL: not given). The item's text is "<sub>: <what>"; it has a pair of values when what starts
+ * with "<field> <old> to <new>". */
+void balance_change_init(BalanceChange *c, const char *input, const char *name, const char *sub, const char *field,
+                         const char *old_text, const char *new_text, const char *what);
+void balance_change_free(BalanceChange *c);
+void balance_changes_free(BalanceChangeVec *v);
+
+typedef struct {
+    char *text;       /* the new document; malloc'ed */
+    size_t len;
+    char *heading;    /* the character's heading as the document spells it; malloc'ed */
+    size_t written;   /* owned lines added or rewritten */
+    size_t removed;   /* owned lines removed (a field back at its first value) */
+    bool new_heading; /* the character had no heading */
+} BalanceResult;
+void balance_result_free(BalanceResult *r);
+
+/* The document text with the changes of the named character written in. False (out zeroed) when the character has no
+ * name to place a heading with. */
+bool balance_doc_apply(const char *text, size_t len, const char *character, const BalanceChange *changes, size_t n,
+                       BalanceResult *out);
+
+/* <root>/BALANCE_DOC_REL, malloc'ed, with backslashes on Windows */
+char *balance_doc_path(const char *root);
+
+/* Reads the file, applies the changes and, when the text changed, writes it through a temporary file in the same
+ * folder (path + ".<process id>.tmp") renamed over it. False with *err (malloc'ed) when the file is missing,
+ * unreadable or read-only, the heading cannot be placed or the write fails; the file is then as it was. */
+bool balance_doc_update_file(const char *path, const char *character, const BalanceChange *changes, size_t n,
+                             BalanceResult *out, char **err);
+
+#endif

@@ -3,7 +3,8 @@
  *
  * session_load_state and session_save_state: a small JSON next to the editor (editor_state.json, listed in .gitignore).
  * A missing, damaged or foreign file reads as "nothing remembered"; a value of the wrong type is dropped, never
- * trusted.
+ * trusted. The key "balance_doc" (the move editor's switch "Write changes to the balance document") is kept when it
+ * is a boolean.
  * session_enable_dpi_awareness: asks Windows not to scale the window as a bitmap, so the text is not blurry on a scaled
  * display. It must run before the first Tk window exists.
  * session_sane_scaling: the Tk scaling (pixels per point) kept inside a range that cannot make the window unusable.

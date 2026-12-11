@@ -1388,6 +1388,13 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
         "Draws, dashed and under the boxes, the saved place of every box this frame shows somewhere else now (an "
         "unsaved move or resize), so a drag shows where the box was. Only the shown layers; the ghosts take no click.",
     },
+    {
+        "balance_doc_on_save",
+        "Save writes the changes it saves into docs/Ultimate Marvel vs Super Capcom 2 - Character balance.md, as done "
+        "items ending \"(move editor)\" under the character's heading and the move's item (made when missing). A field "
+        "saved again rewrites its line; one back at its first value loses it. The modder's own lines are never "
+        "touched. On by default; the same switch is in the Build menu.",
+    },
 };
 
 const char *const TOOLTIP_FIELD_KEYS[] = {
@@ -1425,7 +1432,7 @@ const char *const TOOLTIP_FIELD_KEYS[] = {
     "assist_jump", "thc_move", "thc_move_2", "thc_jump", "counter_move", "counter_move_2", "counter_note",
     "assist_props", "timer_title", "timer_row", "timer_unit", "timer_unpatchable",
     "proj_block", "proj_appears", "proj_anim", "proj_boxes", "proj_props", "proj_speed", "proj_goto", "proj_goto_other",
-    "proj_goto_off", "proj_show", "show_shots", "show_saved",
+    "proj_goto_off", "proj_show", "show_shots", "show_saved", "balance_doc_on_save",
 };
 const size_t TOOLTIP_N_FIELDS = sizeof TOOLTIP_FIELD_KEYS / sizeof *TOOLTIP_FIELD_KEYS;
 
@@ -1558,6 +1565,7 @@ const TooltipPair TOOLTIP_VAR_ALIASES[] = {
     {"show_range", "ai_range"},
     {"sync_action_hit", "sync_toggle"},
     {"update_ml", "update_ml_on_save"},
+    {"balance_doc", "balance_doc_on_save"},
     {"flag1_text", "fr_flag1_jump"},
     {"bounce_prop", "hd_bounce_prop"},
     {"hd_sandbag_time", "hd_sandbag"},

@@ -219,6 +219,8 @@ PyJson *session_clean_state(const PyJson *raw)
     if (v && pyjson_type(v) == PYJSON_BOOL) pyjson_obj_set(out, "group_edit", pyjson_copy(v));
     v = object_value(pyjson_obj_get(raw, "sashes"));
     if (v) clean_sashes(v, out);
+    v = pyjson_obj_get(raw, "balance_doc");
+    if (v && pyjson_type(v) == PYJSON_BOOL) pyjson_obj_set(out, "balance_doc", pyjson_copy(v));
     return out;
 }
 

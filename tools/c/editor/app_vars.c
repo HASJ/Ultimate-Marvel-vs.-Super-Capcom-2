@@ -140,6 +140,7 @@ static void init_vars(App *app)
         {&app->var_version, "version", "All versions"},
         {&app->var_sync_action_hit, "sync_action_hit", "1"},
         {&app->var_update_ml, "update_ml", "0"},
+        {&app->var_balance_doc, "balance_doc", "1"}, /* Save writes the balance document (app_balance_doc.c) */
         {&app->var_atck, "atck", ""},
         {&app->var_hit_row, "hit_row", "0"},
         {&app->var_move_timing, "move_timing", "Select a Move to see chained states and code timers."},

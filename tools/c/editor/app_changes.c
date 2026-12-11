@@ -25,7 +25,8 @@
  * switch "Saved"), and the summary the unsaved prompts append (app_changes_summary: 12 lines, then "and N more").
  * Save prints the lines to the Output pane and, when the editor remembers state, adds them to
  * backups/move_editor/changes/char_xx.txt (app_changes_note_saved merges repeated edits of one field); Git Commit
- * proposes its text from that file (app_changes_commit_text) and empties it after the commit.
+ * proposes its text from that file (app_changes_commit_text) and empties it after the commit. The same records give the
+ * balance document its items (app_balance_doc.c), each under the move app_changes_move_of finds for its change.
  *
  * A place is named by the move that plays its state: the first "move" entry of the move tree with an "anim" item of the
  * state, else the first item of the state as the tree shows it, else the state's raw name; the frame is the 1-based
@@ -1572,6 +1573,34 @@ static bool parse_record(const char *text, Record *r)
         p = e + (i < 4);
     }
     return true;
+}
+
+bool app_changes_record_fields(const char *record, char *f[5])
+{
+    Record r;
+    if (!record || !parse_record(record, &r)) return false;
+    for (int i = 0; i < 5; i++) f[i] = r.f[i];
+    return true;
+}
+
+const SgEntry *app_changes_move_of(const App *app, const AppChange *c)
+{
+    if (!app || !c) return NULL;
+    if (c->has_state) {
+        const SgEntry *entry;
+        const SgItem *item;
+        bool is_move;
+        if (state_row(app, c->group, c->anim, &entry, &item, &is_move) && is_move) return entry;
+    }
+    const SgTree *t = app->sg_tree;
+    for (size_t f = 0; c->atck_no >= 0 && t && f < t->folders.n; f++)
+        for (size_t e = 0; e < t->folders.v[f]->entries.n; e++) {
+            const SgEntry *entry = t->folders.v[f]->entries.v[e];
+            if (!entry->kind || strcmp(entry->kind, "move") || !entry->name || !*entry->name) continue;
+            for (size_t i = 0; i < entry->items.n; i++)
+                if (!strcmp(entry->items.v[i]->kind, "hit") && entry->items.v[i]->ref[0] == c->atck_no) return entry;
+        }
+    return NULL;
 }
 
 static void records_free(Records *rs)

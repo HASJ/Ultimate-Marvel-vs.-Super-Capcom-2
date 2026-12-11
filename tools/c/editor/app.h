@@ -64,6 +64,7 @@
 
 #include "app_fields.h"
 #include "backup_git.h"
+#include "balance_doc.h"
 #include "c_data.h"
 #include "col_flow.h" /* WrapFlow (app_dock_fields.inc), ColumnFlow (app_inspector_fields.inc) */
 #include "editor_data.h"
@@ -290,6 +291,7 @@ typedef struct App { /* MoveEditorApp */
 #include "app_cannot_fields.inc"
 #include "app_changes_fields.inc"
 #include "app_group_edit_fields.inc"
+#include "app_balance_doc_fields.inc"
 } App;
 
 /* ---- app_shell.c, stages 1 and 2 ---- */
@@ -1143,6 +1145,22 @@ bool app_changes_note_saved(App *app, const StrList *records);
  * characters, then "; and N more"; *body every line, one a line. False (both NULL) when the file is empty or missing. */
 bool app_changes_commit_text(const App *app, const char *head, char **subject, char **body);
 bool app_changes_clear_saved(App *app); /* empties the character's file after a commit; false when it cannot */
+/* The five fields of a record of app_changes_records (place, field, old, new, line; "-" for a value not given), each
+ * malloc'ed into f; false (nothing allocated) when the record has fewer. */
+bool app_changes_record_fields(const char *record, char *f[5]);
+/* The move tree's "move" entry a change belongs to: the move that plays its state (as its place names it), else the
+ * first move that lists its attack row; NULL for a change of no move (a rule of no row, a property, a timer). */
+const SgEntry *app_changes_move_of(const App *app, const AppChange *c);
+
+/* ---- app_balance_doc.c: Save writes its changes into the balance document ---- */
+
+/* The document's items for the records Save is about to write (app_changes_records, in the order of app_changes),
+ * while the switch is on; empty when it is off. Call before the Save: the list is the unsaved one. */
+BalanceChangeVec app_balance_doc_changes(App *app, const StrList *records);
+/* After a successful Save: the items into <root>/BALANCE_DOC_REL, and "Balance document: N lines under <heading>" to
+ * the Output pane; a failure is reported once and the lines not written go to the Output pane. Never fails the Save. */
+void app_balance_doc_write(App *app, const char *root, const BalanceChangeVec *changes);
+const char *app_balance_doc_rel_path(void); /* BALANCE_DOC_REL, the document's path under the repository */
 /* The look of the marked move tree rows (tag "changed": the theme's info colour, bold); the theme change calls it. */
 void app_changes_apply_theme(App *app);
 void app_changes_free(App *app);

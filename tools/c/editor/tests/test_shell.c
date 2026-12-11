@@ -461,6 +461,7 @@ static const char MENUS[] = "cascade File\n"
                             "  command Measure Whole Character [Ctrl+Shift+M]\n"
                             "  command Save, Rebuild & Measure []\n"
                             "  checkbutton Update movelist (.ml) on Save\n"
+                            "  checkbutton Write changes to the balance document\n"
                             "cascade View\n"
                             "  cascade Workspace\n"
                             "    command Move [Ctrl+1]\n"
@@ -563,9 +564,12 @@ static void test_the_menus_as_app_py_builds_them(void)
             CHECK_STR_EQ(R(sub, "cget", "-tearoff"), "0");
             free(sub);
         }
-        if (!strcmp(e->type, "checkbutton")) { /* Edit Selected Frames Together, then Update movelist (.ml) on Save */
-            bool group = !strcmp(R(e->menu, "entrycget", idx, "-label"), "Edit Selected Frames Together");
-            CHECK_STR_EQ(R(e->menu, "entrycget", idx, "-variable"), group ? app->var_group_edit : app->var_update_ml);
+        if (!strcmp(e->type, "checkbutton")) { /* Edit Selected Frames Together, and the Build menu's two Save switches */
+            const char *label = R(e->menu, "entrycget", idx, "-label");
+            const char *want = !strcmp(label, "Edit Selected Frames Together") ? app->var_group_edit
+                               : !strcmp(label, "Write changes to the balance document") ? app->var_balance_doc
+                               : app->var_update_ml;
+            CHECK_STR_EQ(R(e->menu, "entrycget", idx, "-variable"), want);
         }
         if (!strcmp(e->type, "radiobutton")) CHECK_STR_EQ(R(e->menu, "entrycget", idx, "-variable"), app->var_theme);
     }

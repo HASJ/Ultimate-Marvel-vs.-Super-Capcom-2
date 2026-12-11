@@ -11,6 +11,8 @@
  * - the Measure frame has three buttons (app_jobs.c runs them): Measure & Update Movelist (app_measure_movelist, the
  *   Python's measure_movelist; it measures the selected move), Whole Character (app_measure_whole_character) and Save,
  *   Rebuild & Measure (app_save_rebuild_measure).
+ * - beside "Update movelist (.ml) on Save" the Measure frame has "Write changes to the balance document", the Build
+ *   menu's switch of app_balance_doc.c (var_balance_doc); app.py has no such switch.
  * - the four field contexts of _wire_field's lambdas are an array in App (ov_ctx), not closures.
  * - str.strip of a field's text strips the Unicode spaces as app_hit_data.c does (mismatch_triage_uni_isspace). */
 #include "app.h"
@@ -689,6 +691,10 @@ void app_build_movelist_workspace(App *app, const char *page)
                              "-variable", app->var_update_ml);
     TKC(tk, "pack", app->chk_update_ml, "-side", "left");
     tip(app, app->chk_update_ml, "update_ml_on_save");
+    app->chk_balance_doc = TKW(tk, "ttk::checkbutton", f_ms, "checkbutton", "-text",
+                               "Write changes to the balance document", "-variable", app->var_balance_doc);
+    TKC(tk, "pack", app->chk_balance_doc, "-side", "left", "-padx", "8 0");
+    tip(app, app->chk_balance_doc, "balance_doc_on_save"); /* the Build menu's switch (app_balance_doc.c) */
     build_override_panel(app, page);
     tkc_on_destroy(tk, page, on_movelist_destroy, app);
 }

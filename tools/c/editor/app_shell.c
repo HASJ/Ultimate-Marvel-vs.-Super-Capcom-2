@@ -667,6 +667,8 @@ static void build_menus(App *app)
     mcmd(app, m_build, "measure_whole", "Measure Whole Character", on_measure_whole, app, "measure_whole", NULL);
     mcmd(app, m_build, "measure_chain", "Save, Rebuild & Measure", on_measure_chain, app, "", NULL);
     TKC(tk, m_build, "add", "checkbutton", "-label", "Update movelist (.ml) on Save", "-variable", app->var_update_ml);
+    TKC(tk, m_build, "add", "checkbutton", "-label", "Write changes to the balance document", "-variable",
+        app->var_balance_doc);
     TKC(tk, mb, "add", "cascade", "-label", "Build", "-menu", m_build, "-underline", "0");
 
     const char *m_view = sub_menu(app, mb);
@@ -1289,6 +1291,8 @@ PyJson *app_state_snapshot(App *app)
     app_read_sashes(app, sashes);
     if (pyjson_obj_len(sashes)) pyjson_obj_set(st, "sashes", sashes);
     else pyjson_free(sashes);
+    if (app->var_balance_doc) /* the balance document switch (app_balance_doc.c) */
+        pyjson_obj_set(st, "balance_doc", pyjson_new_bool(tkc_var_get_bool(tk, app->var_balance_doc)));
     return st;
 }
 
@@ -1396,6 +1400,9 @@ PyJson *app_restore_state(App *app, const PyJson *state)
         }
         app_apply_saved_sashes(app);
     }
+    const PyJson *balance = pyjson_obj_get(st, "balance_doc");
+    if (balance && pyjson_type(balance) == PYJSON_BOOL && app->var_balance_doc)
+        tkc_var_set(tk, app->var_balance_doc, pyjson_get_bool(balance) ? "1" : "0");
     return st;
 }
 

@@ -1,7 +1,9 @@
 /* Save generates every output in a private source mirror. Before publication a durable journal records
  * the original (including absence) and replacement bytes. A pending journal is rolled back on restart;
  * the commit marker is published only after all replacements and fallible preparation succeed. While Save, Rebuild
- * & Measure (app_jobs.c) runs a Save, the Save neither asks "C Code Edited" nor measures on its own: the chain does both. */
+ * & Measure (app_jobs.c) runs a Save, the Save neither asks "C Code Edited" nor measures on its own: the chain does both.
+ * After a successful Save the saved changes go into the balance document (app_balance_doc.c), a write that never fails
+ * the Save. */
 #include "app.h"
 #include "sha256.h"
 
@@ -991,6 +993,7 @@ bool app_save_all(App *app)
     /* what this Save writes, against the saved files: to the Output pane (and its log file) now, and to the character's
      * file of saved changes once it succeeded (app_changes.c) */
     StrList records = app_changes_records(app);
+    BalanceChangeVec balance = app_balance_doc_changes(app, &records); /* the same changes, for the balance document */
     if (records.n) {
         const AppChangeVec *changes = app_changes(app);
         StrBuf text;
@@ -1028,6 +1031,8 @@ bool app_save_all(App *app)
     if (ok && !app_changes_note_saved(app, &records))
         app_report_error(app, "Saved, but the list of saved changes for the commit could not be written (%s).",
                          app->changes_dir ? app->changes_dir : "");
+    if (ok) app_balance_doc_write(app, s->root, &balance); /* after the files; a failure is reported, the Save stands */
+    balance_changes_free(&balance);
     strlist_free(&records);
     if (ok) {
         char *tail_error = NULL;

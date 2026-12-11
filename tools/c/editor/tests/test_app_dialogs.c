@@ -1418,6 +1418,72 @@ done:
     free(dir);
 }
 
+/* The balance document goes with the character's preset while a Save wrote it since the last commit
+ * (app->balance_doc_pending, app_balance_doc.c): checked beside data/char_00.c, committed with it, and the mark goes
+ * with the commit; without the mark the preset leaves it out. */
+static void test_the_balance_document_goes_with_the_characters_preset(void)
+{
+    char *dir = mini_repo("balance_doc");
+    if (!dir) return;
+    const char *doc = app_balance_doc_rel_path();
+    put(dir, doc, "# Capcom\n\n## Ryu\n\n- 5HK\n");
+    if (!GIT_WRITE(dir, "add", "-A") || !GIT_WRITE(dir, "commit", "-q", "-m", "doc")) {
+        remove_tree(dir);
+        free(dir);
+        return;
+    }
+    put(dir, "data/char_00.c", "int a = 3;\n");
+    put(dir, doc, "# Capcom\n\n## Ryu\n\n- 5HK\n  - [x] Hitstop 10 to 12 (move editor)\n");
+    put(dir, "notes.txt", "notes\nmore\n");
+
+    int errors;
+    Hooks h;
+    App *app = open_shared_at(dir, &h, &errors);
+    if (!app) {
+        remove_tree(dir);
+        free(dir);
+        return;
+    }
+    Tkc *tk = app->tk;
+    app->balance_doc_pending = false;
+    GitWin g = open_git(app);
+    if (git_win_ok(&g)) { /* no mark: the character's preset is its data alone */
+        const char *c = check_of(tk, &g, doc), *data = check_of(tk, &g, "data/char_00.c");
+        CHECK(c && !is_checked(tk, c));
+        CHECK(data && is_checked(tk, data));
+        tkc_destroy(tk, g.win);
+    }
+    git_win_free(&g);
+    app->balance_doc_pending = true;
+    g = open_git(app);
+    if (!git_win_ok(&g)) goto done;
+    {
+        const char *c = check_of(tk, &g, doc), *data = check_of(tk, &g, "data/char_00.c");
+        const char *notes = check_of(tk, &g, "notes.txt");
+        CHECK(c && is_checked(tk, c));
+        CHECK(data && is_checked(tk, data));
+        CHECK(notes && !is_checked(tk, notes));
+    }
+    set_message(tk, &g, "pl00 (Ryu): hitstop");
+    if (!proven_scratch(app->repo_root)) goto done;
+    click(tk, g.win, "TButton", "Commit Selected Files");
+    check_msg(&h, 0, TKC_MSG_INFO, g.win, "Git Commit", NULL);
+    StrBuf want;
+    sb_init(&want);
+    sb_printf(&want, "data/char_00.c\n%s\n", doc);
+    char *got = GIT_TEXT(dir, "show", "--format=", "--name-only", "HEAD");
+    CHECK_STR_EQ(got ? got : "", want.s);
+    free(got);
+    sb_free(&want);
+    CHECK(!app->balance_doc_pending);
+done:
+    app->balance_doc_pending = false;
+    git_win_free(&g);
+    close_app(app, &h, &errors);
+    remove_tree(dir);
+    free(dir);
+}
+
 static void test_versioned_commit_requires_kind_and_tags(void)
 {
     char *dir = mini_repo("versioned_commit");
@@ -1886,6 +1952,7 @@ void suite_app_dialogs(void)
         test_get_diff_for_checked_files();
         test_get_recent_commits_limits_and_empty_history();
         test_commit_files_uses_only_selected_paths();
+        test_the_balance_document_goes_with_the_characters_preset();
         test_versioned_commit_requires_kind_and_tags();
         test_a_folder_that_is_no_repository_opens_no_window();
         app_test_shared_close();
