@@ -24,6 +24,7 @@ SEQS(reload, "<Control-r>", "<Control-R>");
 SEQS(rebuild, "<Control-b>", "<Control-B>");
 SEQS(measure, "<Control-m>", "<Control-M>");
 SEQS(measure_whole, "<Control-Shift-m>", "<Control-Shift-M>");
+SEQS(try_move, "<Control-t>", "<Control-T>");
 SEQS(dup_frame, "<Control-d>", "<Control-D>");
 SEQS(del_frame, "<Control-Delete>");
 SEQS(find, "<Control-f>", "<Control-F>");
@@ -78,6 +79,8 @@ const KeymapKey KEYMAP_KEYS[] = {
     KEY(rebuild, "Ctrl+B", "Rebuild EXE (runs in the background)", KEYMAP_GLOBAL),
     KEY(measure, "Ctrl+M", "Measure & Update Movelist: the selected move (runs in the background)", KEYMAP_GLOBAL),
     KEY(measure_whole, "Ctrl+Shift+M", "Measure Whole Character (every move; minutes, in the background)",
+        KEYMAP_GLOBAL),
+    KEY(try_move, "Ctrl+T", "Try This Move: the selected move measured on the unsaved data (in the background)",
         KEYMAP_GLOBAL),
     KEY(dup_frame, "Ctrl+D", "Duplicate the frame", KEYMAP_NOFIELD),
     KEY(del_frame, "Ctrl+Delete", "Delete the frame", KEYMAP_NOFIELD),

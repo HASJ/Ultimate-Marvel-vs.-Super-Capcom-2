@@ -596,6 +596,11 @@ static void launch(App *app)
 void app_test_in_game(App *app)
 {
     if (!app->char_data) return;
+    if (app->try_running) { /* its published files are under the journal until the run ends */
+        app_set_status(app, "Try This Move is measuring the unsaved data in the game folder. Wait for it to finish, or "
+                            "cancel it, then test.");
+        return;
+    }
     if (app->test_prep) {
         app_set_status(app, "Test in Game is building its temporary mvc2dc.exe; press Cancel to stop the build.");
         return;

@@ -300,6 +300,7 @@ typedef struct App { /* MoveEditorApp */
 #include "app_group_edit_fields.inc"
 #include "app_balance_doc_fields.inc"
 #include "app_sprites_fields.inc"
+#include "app_try_fields.inc"
 } App;
 
 /* ---- app_shell.c, stages 1 and 2 ---- */
@@ -1007,6 +1008,33 @@ void app_jobs_cancel(App *app);
 char *app_failed_build_text(const char *msg);
 int app_jobs_live_workers(void); /* worker threads that have not returned yet (tests) */
 void app_jobs_free(App *app);
+/* What Try This Move (app_try.c) shares with Measure: the selection as Measure takes it (its JOB ids, its name, the
+ * editor key of its move, or why it cannot be measured; the caller frees all four), the jobs that block a measurement
+ * (their sentences), the installed EXE, and the run itself on the measurement's slot (false when it did not start). */
+bool app_measure_selection(App *app, StrList *ids, char **name, char **key, char **why);
+bool app_measure_may_start(App *app, const char *title);
+bool app_measure_exe_installed(const App *app);
+bool app_start_try_job(App *app, const StrList *ids, const char *name);
+
+/* ---- app_try.c: Try This Move, the selected move measured on the unsaved data ---- */
+
+void app_try_this_move(App *app);       /* the command (Build menu, key, the button beside the Live grid) */
+void app_try_controls(App *app, bool busy); /* the button and the menu entry while a measurement runs */
+/* app_jobs.c's poll: the run ended; elapsed is "m:ss". Restores the published files and shows the rows. */
+void app_try_done(App *app, bool ok, bool cancelled, const char *msg, const char *elapsed);
+void app_try_abandoned(App *app); /* the editor went away during the run: the journal stays for recovery */
+void app_try_forget(App *app);    /* the Live grid shows the stored measured rows again */
+void app_try_data_changed(App *app); /* an edit, undo, redo, Save or load: the tried rows no longer hold */
+/* The tried row of em for the Live grid's [M] row, or NULL (rows of another move are dropped). */
+const GenMeasured *app_try_row(App *app, const EdMove *em);
+void app_try_mark(App *app, bool tried); /* the [M] label: "[M] unsaved data" in the accent colour, or "[M]" */
+/* The Try This Move button and its "Against" drop-down (the character box's names, Abyss left out), gridded into the
+ * Live grid's frame at row; the victim (0, Ryu: the game's default, no --p2) and its state key "try_against". */
+void app_build_try_bar(App *app, const char *parent, const char *row);
+void app_try_set_victim(App *app, int char_id);
+void app_try_state_save(const App *app, PyJson *st);
+void app_try_state_load(App *app, const PyJson *st);
+void app_try_free(App *app);
 
 /* app_mutation.c: serialize repository writers on the UI thread, including modal reentry. */
 bool app_repository_lock(App *app);

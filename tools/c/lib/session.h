@@ -14,7 +14,8 @@
  *  - a state file that pyjson_loads cannot hold (a number beyond int64, a lone surrogate escape: see pyjson.h) reads as
  *    nothing remembered, where the Python would drop only that value;
  *  - session_clean_state also drops a string that is not valid UTF-8, which pyjson_dumps could not write, and keeps
- *    "group_edit", a boolean the Python has no field for (the editor's Edit Selected Frames Together);
+ *    "group_edit", a boolean the Python has no field for (the editor's Edit Selected Frames Together), and
+ *    "try_against", a character id 0 to 0x3A (the victim of the editor's Try This Move);
  *  - session_fit_geometry takes w, h, x and y as numbers or booleans (a float is cut towards zero) and stops the
  *    program on anything else, also on a window that is not an object; the Python's int() would also read a string;
  *  - session_save_state writes a temp file of its own process, path + ".<process id>.tmp", where the Python's name is

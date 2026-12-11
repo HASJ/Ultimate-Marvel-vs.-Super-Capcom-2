@@ -461,6 +461,7 @@ static const char MENUS[] = "cascade File\n"
                             "  command Measure & Update Movelist [Ctrl+M]\n"
                             "  command Measure Whole Character [Ctrl+Shift+M]\n"
                             "  command Save, Rebuild & Measure []\n"
+                            "  command Try This Move [Ctrl+T]\n"
                             "  checkbutton Update movelist (.ml) on Save\n"
                             "  checkbutton Write changes to the balance document\n"
                             "cascade View\n"
@@ -533,7 +534,7 @@ static const char *const ITEMS[][2] = {
     {"attack_goto", "Go to Move of Attack Row"}, {"discard", "Discard Action"}, {"test_game", "Test in Game"},
     {"rebuild", "Rebuild EXE"},
     {"measure", "Measure & Update Movelist"}, {"measure_whole", "Measure Whole Character"},
-    {"measure_chain", "Save, Rebuild & Measure"}, {"ws_1", "Move"}, {"ws_2", "Character"}, {"ws_3", "Assists & Timers"},
+    {"measure_chain", "Save, Rebuild & Measure"}, {"try_move", "Try This Move"}, {"ws_1", "Move"}, {"ws_2", "Character"}, {"ws_3", "Assists & Timers"},
     {"ws_4", "Movelist"}, {"ws_5", "Tables"}, {"ws_6", "Sprites"}, {"insp_next", "Next tab"}, {"insp_prev", "Previous tab"},
     {"pane_next", "Next pane"}, {"pane_prev", "Previous pane"}, {"tree_pick", "Select Move"},
     {"tree_fold", "Fold Row"}, {"tree_unfold", "Unfold Row"}, {"play", "Play / Pause"}, {"frame_back", "Frame back"},

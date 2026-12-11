@@ -3,7 +3,8 @@
  * Without --out-dir the rows measured are merged into tools/movelist_measured/char_XX.txt and the movelist pages are
  * regenerated (unless --no-gen). With --out-dir DIR only this run's rows are written, one char_XX.txt per character
  * under DIR (made if missing; a measured character's earlier file there is replaced), and nothing in the repository
- * is written or regenerated: the move editor's "Try this move" reads them with measure_read_results.
+ * is written or regenerated: the move editor's Try This Move reads them (gen_merge_parse_measured of
+ * measure_results_path).
  * --p2 A,B,C sets MVC2_MEASURE_P2 (player 2's team, three hex ids 00 to 3a) for the game it starts.
  * --cancel-file PATH: while the batches run the tool looks for PATH (before each batch, and while the game runs);
  * once it exists the game is stopped, no further batch starts, nothing is written or regenerated, and the tool

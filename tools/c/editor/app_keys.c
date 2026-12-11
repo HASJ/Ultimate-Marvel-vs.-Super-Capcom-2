@@ -114,6 +114,7 @@ static const struct {
     {"rebuild", app_on_rebuild_exe},
     {"measure", app_measure_movelist},
     {"measure_whole", app_measure_whole_character},
+    {"try_move", app_try_this_move},
     {"dup_frame", app_cmd_dup_frame},
     {"del_frame", app_cmd_del_frame},
     {"find", key_find},
