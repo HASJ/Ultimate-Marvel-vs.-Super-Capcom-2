@@ -1,5 +1,6 @@
 /* src_stage: tools/move_editor/src_stage.py, the editor's changes to the game's C source (assist moves, entry offsets,
- * assist types, timer lengths, character properties, normal cancel rules) staged until Save.
+ * assist types, timer lengths, character properties, normal cancel rules, the literal speeds of shot files) staged
+ * until Save.
  *
  * The writers of src_patch, char_props and nml_cancels change a file on disk at once and make no backup. A SrcStage
  * keeps the edits as a list of SrcOps and applies each one to a private mirror of the few source files the writers and
@@ -39,13 +40,18 @@
 #include "src_patch.h"
 #include "util.h"
 
-/* KINDS: assist, unison, counter, offset, type, timer, prop, nml */
-#define SRC_STAGE_N_KINDS 8
+/* KINDS: assist, unison, counter, offset, type, timer, prop, nml, shot */
+#define SRC_STAGE_N_KINDS 9
 extern const char *const src_stage_kinds[SRC_STAGE_N_KINDS];
 
 /* SrcOp: one staged change. key is the assist slot (alpha, beta, gamma), the move macro of a timer, the id of a
  * character property or constant (char_props), or "rules" for an nml op. NULL macro, an unset level or entry, no value
- * and no rules are the Python's None. The strings and rules are the caller's; a stage keeps copies of its own. */
+ * and no rules are the Python's None. The strings and rules are the caller's; a stage keeps copies of its own.
+ *
+ * A "shot" op (not in the Python) sets one literal speed of a shot file (shot_props_set_speed): key is
+ * "<stem>:<function>:<x|y>:<ordinal>" (src_stage_shot_key), value the new number (a float, in the literal's own unit),
+ * old the number read there (has_old), and macro the name the editor shows for it ("Hadouken (LP)"), which the op
+ * does not use to find the literal. */
 typedef struct {
     const char *kind;
     const char *key;
@@ -58,11 +64,18 @@ typedef struct {
     bool has_rules;        /* nml: the character's whole rule list */
     const NmlRule *rules;
     size_t n_rules;
+    bool has_old;          /* shot: the literal's value when it was read */
+    double old;
 } SrcOp;
+
+/* A shot op's key, malloc'ed: "shl05_01:shl05_01_move:x:0" */
+char *src_stage_shot_key(const char *stem, const char *func, int axis, int64_t ordinal);
+/* The parts of a shot op's key (stem and func malloc'ed); false when key is not one. */
+bool src_stage_shot_key_parse(const char *key, char **stem, char **func, int *axis, int64_t *ordinal);
 
 /* SrcOp(kind, key) with the Python's defaults */
 #define SRC_OP(kind_, key_)                                                                                          \
-    ((SrcOp){(kind_), (key_), NULL, SRC_PATCH_NONE, SRC_PATCH_NONE, false, CHAR_PROPS_INT(0), true, false, NULL, 0})
+    ((SrcOp){(kind_), (key_), NULL, SRC_PATCH_NONE, SRC_PATCH_NONE, false, CHAR_PROPS_INT(0), true, false, NULL, 0, false, 0.0})
 
 /* describe(), malloc'ed: "offset beta value=77", "unison gamma macro=pl2f_sp_homura entry=3", "nml rules 4 rule(s)" */
 char *src_stage_op_describe(const SrcOp *op);
@@ -73,6 +86,9 @@ bool src_stage_run_op(const char *root, int64_t char_id, const SrcOp *op, StrLis
 
 /* stage_files: the repo-relative files the writers change and the readers need for one character, each once */
 StrList src_stage_stage_files(int64_t char_id);
+/* stage_files, then the character's shot files under root (shot_props_files_for): the files a mirror holds, an undo
+ * image keeps and Test in Game stages. */
+StrList src_stage_files_at(const char *root, int64_t char_id);
 
 /* The folder new mirrors are made in; NULL (the default) is the system's temporary folder. The string is copied. */
 void src_stage_set_temp_dir(const char *dir);

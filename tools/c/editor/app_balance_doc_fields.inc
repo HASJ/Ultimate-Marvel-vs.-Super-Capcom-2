@@ -1,0 +1,5 @@
+/* The fields of app_balance_doc.c, inside struct App (app.h): the switch of the balance document write and what the
+ * Git Commit window reads of it. */
+const char *var_balance_doc; /* "::mv::balance_doc": "Write changes to the balance document" (Build menu), "1" */
+bool balance_doc_pending;    /* a Save wrote lines into the balance document since the last Git Commit that had it */
+const char *chk_balance_doc; /* its check box in the Movelist workspace, beside "Update movelist (.ml) on Save" */

@@ -1320,8 +1320,44 @@ static void test_chain_and_from_rules(void)
     free(root);
 }
 
+/* Every use of a FrameBox row, on real data: Juggernaut's jumping HP (data/char_29.c, pl29_jump_p_02) names FrameBox 87
+ * on its last eight frames, one after another, and no other frame names it; count_frame_box_users names the sequence
+ * once. */
+static void test_frame_box_uses_on_real_data(void)
+{
+    CharSourceData d = load_sample(test_root(), 0x29);
+    CDataBoxUses uses = c_data_frame_box_uses(&d, 87);
+    CHECK_INT_EQ(uses.n, 8);
+    for (size_t i = 0; i < uses.n; i++) {
+        CHECK_STR_EQ(uses.v[i].name, "pl29_jump_p_02");
+        CHECK_INT_EQ(uses.v[i].frame, i + 3);
+        const SeqItem *it = &uses.v[i].seq->items.v[uses.v[i].item];
+        CHECK(it->kind == SEQ_ITEM_FRAME && it->frame.box == 87);
+    }
+    if (uses.n == 8) {
+        CHECK_INT_EQ(uses.v[0].seq->items.v[uses.v[0].item].frame.spr, 194);
+        CHECK(uses.v[7].seq->items.v[uses.v[7].item].frame.end & 0x80); /* END_OF_DATA: the sequence's last frame */
+    }
+    StrList users = c_data_count_frame_box_users(&d, 87);
+    CHECK_INT_EQ(users.n, 1);
+    strlist_free(&users);
+    VEC_FREE(&uses);
+
+    /* the uses of a row match count_frame_box_users's sequences, each listed once there */
+    uses = c_data_frame_box_uses(&d, 0);
+    users = c_data_count_frame_box_users(&d, 0);
+    size_t seqs = 0;
+    for (size_t i = 0; i < uses.n; i++) seqs += i == 0 || uses.v[i].seq != uses.v[i - 1].seq;
+    CHECK_INT_EQ(seqs, users.n);
+    CHECK(uses.n >= users.n);
+    strlist_free(&users);
+    VEC_FREE(&uses);
+    c_data_free(&d);
+}
+
 void suite_c_data(void)
 {
+    test_frame_box_uses_on_real_data();
     test_eval_and_ints();
     test_text_helpers();
     test_fmt_helpers();

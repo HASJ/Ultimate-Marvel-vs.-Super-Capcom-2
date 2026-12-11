@@ -813,7 +813,8 @@ static void test_05_backup_restore_and_git_helpers(void)
     TKC(tk, b.tree, "selection", "set", orig);
     click(tk, b.win, "TButton", "Restore Selected Backup");
     CHECK_INT_EQ(h.msgs.n, 1);
-    check_msg(&h, 0, TKC_MSG_YESNO, b.win, "Confirm Restore", question.s);
+    check_msg(&h, 0, TKC_MSG_YESNO, b.win, "Confirm Restore", NULL); /* the question, then the Changes list */
+    if (h.msgs.n) app_test_check_prompt(h.msgs.v[0].text, question.s);
     check_file(dir, HIT, mod, mod_len);
     CHECK_INT_EQ(count_backups(app), 4);
 
@@ -830,7 +831,8 @@ static void test_05_backup_restore_and_git_helpers(void)
     check_file(dir, BIN, bin, bin_len);
     CHECK_INT_EQ(h.msgs.n, 2);
     sb_puts(&question, "\n\nThis will discard unsaved editor changes. Continue only if you want to discard them.");
-    check_msg(&h, 0, TKC_MSG_YESNO, b.win, "Confirm Restore", question.s);
+    check_msg(&h, 0, TKC_MSG_YESNO, b.win, "Confirm Restore", NULL); /* the question, then the Changes list */
+    if (h.msgs.n) app_test_check_prompt(h.msgs.v[0].text, question.s);
     check_msg(&h, 1, TKC_MSG_INFO, b.win, "Restore Complete", result.s);
     CHECK(!app->dirty_data);
     StrBuf status;
@@ -1213,6 +1215,26 @@ static void test_get_diff_for_checked_files(void)
     want = LIB_DIFF(dir, "data/char_00.c");
     check_preview(tk, &g, want);
     free(want);
+    /* the changes saved since the last commit make the message, the whole list its body (app_changes.c) */
+    {
+        char *changes = util_path_join(test_tmp(), "dialog_changes");
+        char *file = util_path_join(changes, "char_00.txt");
+        util_mkdirs(changes);
+        static const char records[] =
+            "attack row 0x01\tHitstop\t3\t5\tattack row 0x01: Hitstop 3 to 5\n"
+            "attack row 0x02\tDamage on Hit\t10\t12\tattack row 0x02: Damage on Hit 10 to 12\n";
+        CHECK(util_write_bytes(file, records, strlen(records)));
+        app_changes_set_dir(app, changes);
+        pick_preset(tk, &g, 0);
+        check_message(tk, &g, "pl00 (Ryu): attack row 0x01: Hitstop 3 to 5; and 1 more");
+        app_changes_set_dir(app, NULL);
+        pick_preset(tk, &g, 0);
+        check_message(tk, &g, "pl00 (Ryu): update move properties and hitboxes");
+        DeleteFileA(file);
+        RemoveDirectoryA(changes);
+        free(file);
+        free(changes);
+    }
     /* a check button leaves the message as it is */
     set_message(tk, &g, "typed");
     CHECK_ONLY(tk, &g, "notes.txt");
@@ -1391,6 +1413,72 @@ static void test_commit_files_uses_only_selected_paths(void)
 done:
     git_win_free(&g);
     free(head);
+    close_app(app, &h, &errors);
+    remove_tree(dir);
+    free(dir);
+}
+
+/* The balance document goes with the character's preset while a Save wrote it since the last commit
+ * (app->balance_doc_pending, app_balance_doc.c): checked beside data/char_00.c, committed with it, and the mark goes
+ * with the commit; without the mark the preset leaves it out. */
+static void test_the_balance_document_goes_with_the_characters_preset(void)
+{
+    char *dir = mini_repo("balance_doc");
+    if (!dir) return;
+    const char *doc = app_balance_doc_rel_path();
+    put(dir, doc, "# Capcom\n\n## Ryu\n\n- 5HK\n");
+    if (!GIT_WRITE(dir, "add", "-A") || !GIT_WRITE(dir, "commit", "-q", "-m", "doc")) {
+        remove_tree(dir);
+        free(dir);
+        return;
+    }
+    put(dir, "data/char_00.c", "int a = 3;\n");
+    put(dir, doc, "# Capcom\n\n## Ryu\n\n- 5HK\n  - [x] Hitstop 10 to 12 (move editor)\n");
+    put(dir, "notes.txt", "notes\nmore\n");
+
+    int errors;
+    Hooks h;
+    App *app = open_shared_at(dir, &h, &errors);
+    if (!app) {
+        remove_tree(dir);
+        free(dir);
+        return;
+    }
+    Tkc *tk = app->tk;
+    app->balance_doc_pending = false;
+    GitWin g = open_git(app);
+    if (git_win_ok(&g)) { /* no mark: the character's preset is its data alone */
+        const char *c = check_of(tk, &g, doc), *data = check_of(tk, &g, "data/char_00.c");
+        CHECK(c && !is_checked(tk, c));
+        CHECK(data && is_checked(tk, data));
+        tkc_destroy(tk, g.win);
+    }
+    git_win_free(&g);
+    app->balance_doc_pending = true;
+    g = open_git(app);
+    if (!git_win_ok(&g)) goto done;
+    {
+        const char *c = check_of(tk, &g, doc), *data = check_of(tk, &g, "data/char_00.c");
+        const char *notes = check_of(tk, &g, "notes.txt");
+        CHECK(c && is_checked(tk, c));
+        CHECK(data && is_checked(tk, data));
+        CHECK(notes && !is_checked(tk, notes));
+    }
+    set_message(tk, &g, "pl00 (Ryu): hitstop");
+    if (!proven_scratch(app->repo_root)) goto done;
+    click(tk, g.win, "TButton", "Commit Selected Files");
+    check_msg(&h, 0, TKC_MSG_INFO, g.win, "Git Commit", NULL);
+    StrBuf want;
+    sb_init(&want);
+    sb_printf(&want, "data/char_00.c\n%s\n", doc);
+    char *got = GIT_TEXT(dir, "show", "--format=", "--name-only", "HEAD");
+    CHECK_STR_EQ(got ? got : "", want.s);
+    free(got);
+    sb_free(&want);
+    CHECK(!app->balance_doc_pending);
+done:
+    app->balance_doc_pending = false;
+    git_win_free(&g);
     close_app(app, &h, &errors);
     remove_tree(dir);
     free(dir);
@@ -1864,6 +1952,7 @@ void suite_app_dialogs(void)
         test_get_diff_for_checked_files();
         test_get_recent_commits_limits_and_empty_history();
         test_commit_files_uses_only_selected_paths();
+        test_the_balance_document_goes_with_the_characters_preset();
         test_versioned_commit_requires_kind_and_tags();
         test_a_folder_that_is_no_repository_opens_no_window();
         app_test_shared_close();

@@ -39,3 +39,19 @@
         int64_t group;
         int64_t anim;
     } dock_state_cbs[14];
+
+    /* Strip Selection (app_strip_sel_*): a range of the strip's blocks beside the cursor, from strip_sel_anchor (the
+     * block of the last plain click, bracket click or reset) to strip_sel_end. It belongs to the strip it was made on,
+     * named by strip_sel_sig_*: the character's data, its id, the strip's first declaration and its frame count; on any
+     * other strip the range is the cursor's block alone. */
+    int64_t strip_sel_anchor, strip_sel_end;
+    const void *strip_sel_sig_data, *strip_sel_sig_seq;
+    size_t strip_sel_sig_n;
+    int strip_sel_sig_char;
+    const char *strip_menu; /* the strip's right-click menu (app_strip_context) */
+    /* Copy Boxes: the FrameBox row the cursor frame named and the character it was copied from (inside the editor, not
+     * the system clipboard); boxes_copied false: nothing copied yet. */
+    bool boxes_copied;
+    int boxes_copy_char;
+    int64_t boxes_copy_box;
+    bool strip_scrubbing; /* the left button went down on the blocks and is still held: the cursor follows the pointer */

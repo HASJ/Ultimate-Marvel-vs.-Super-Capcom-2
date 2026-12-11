@@ -1169,7 +1169,7 @@ bool app_stage_op(App *app, const SrcOp *op)
     if (!stage) return false;
     Tkc *tk = app->tk;
     char *desc = src_stage_op_describe(op); /* the status names the op as it was asked */
-    app_push_undo(app);
+    app_push_undo(app, app_undo_op_name(op));
     bool refused = false;
     SrcPatchErr err = {0};
     bool ok = apply_once(stage, op, &refused, &err);

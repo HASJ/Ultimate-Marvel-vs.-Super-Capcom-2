@@ -248,14 +248,14 @@ static void test_the_toolbar_as_app_py_builds_it(void)
     SHARED(tk, app);
     TKC(tk, "pack", "slaves", ".");
     StrList slaves = tkc_result_list(tk);
-    CHECK_INT_EQ(slaves.n, 3); /* toolbar, status bar, workspaces: the order of _build_ui */
-    if (slaves.n == 3) {
+    CHECK_INT_EQ(slaves.n, 4); /* toolbar, status bar, Output pane, workspaces: the order of _build_ui */
+    if (slaves.n == 4) {
         const char *top = slaves.v[0];
         CHECK_STR_EQ(R("winfo", "class", top), "TFrame");
         CHECK_STR_EQ(R(top, "cget", "-padding"), "6 4");
         CHECK_PACK(top, "-fill", "x");
         CHECK_PACK(top, "-side", "top");
-        CHECK_STR_EQ(slaves.v[2], app->workspaces);
+        CHECK_STR_EQ(slaves.v[3], app->workspaces);
         TKC(tk, "winfo", "children", top);
         StrList kids = tkc_result_list(tk);
         CHECK_INT_EQ(kids.n, 9);
@@ -346,8 +346,8 @@ static void test_the_status_bar_as_app_py_builds_it(void)
     CHECK_PACK(bar, "-side", "bottom");
     TKC(tk, "winfo", "children", bar);
     StrList kids = tkc_result_list(tk);
-    CHECK_INT_EQ(kids.n, 5);
-    if (kids.n == 5) {
+    CHECK_INT_EQ(kids.n, 7);
+    if (kids.n == 7) {
         const char *vars[3] = {app->var_sb_char, app->var_sb_dirty, app->var_sb_version};
         for (int i = 0; i < 3; i++) {
             CHECK_STR_EQ(R("winfo", "class", kids.v[i]), "TLabel");
@@ -358,6 +358,8 @@ static void test_the_status_bar_as_app_py_builds_it(void)
         }
         CHECK_STR_EQ(kids.v[3], app->status_lbl);
         CHECK_STR_EQ(kids.v[4], app->progress_bar);
+        CHECK_STR_EQ(kids.v[5], app->btn_job_cancel);
+        CHECK_STR_EQ(kids.v[6], app->cannot_btn);
     }
     strlist_free(&kids);
     CHECK_STR_EQ(R(app->status_lbl, "cget", "-textvariable"), app->var_status);
@@ -370,6 +372,11 @@ static void test_the_status_bar_as_app_py_builds_it(void)
     CHECK_STR_EQ(R(app->progress_bar, "cget", "-mode"), "indeterminate");
     CHECK_STR_EQ(R(app->progress_bar, "cget", "-length"), "120");
     CHECK_STR_EQ(R("winfo", "manager", app->progress_bar), ""); /* packed only while a long command runs */
+    CHECK_STR_EQ(R("winfo", "class", app->btn_job_cancel), "TButton");
+    CHECK_STR_EQ(R(app->btn_job_cancel, "cget", "-text"), "Cancel");
+    CHECK_STR_EQ(R("winfo", "manager", app->btn_job_cancel), ""); /* beside the bar, only while a job runs */
+    CHECK_STR_EQ(R("winfo", "class", app->cannot_btn), "TButton");
+    CHECK_STR_EQ(R("winfo", "manager", app->cannot_btn), ""); /* packed only while a command offers its way */
     /* set_status refreshes the character field: an id CHAR_BY_ID lacks is pl<id> */
     int char_id = app->char_id;
     char *status = util_xstrdup(tkc_var_get(tk, app->var_status));
@@ -385,14 +392,14 @@ static void test_the_status_bar_as_app_py_builds_it(void)
     app_test_shared_end();
 }
 
-/* LayoutShellTests.test_five_workspaces */
-static void test_five_workspaces(void)
+/* LayoutShellTests.test_five_workspaces, with the sixth, Sprites (app_sprites.c) */
+static void test_six_workspaces(void)
 {
     SHARED(tk, app);
     TKC(tk, app->workspaces, "tabs");
     StrList tabs = tkc_result_list(tk);
-    CHECK_INT_EQ(tabs.n, 5);
-    for (size_t i = 0; i < tabs.n && i < 5; i++) {
+    CHECK_INT_EQ(tabs.n, APP_N_WORKSPACES);
+    for (size_t i = 0; i < tabs.n && i < APP_N_WORKSPACES; i++) {
         CHECK_STR_EQ(R(app->workspaces, "tab", tabs.v[i], "-text"), APP_WORKSPACE_TITLES[i]);
         CHECK_STR_EQ(tabs.v[i], app->workspace_pages[i]);
     }
@@ -402,13 +409,14 @@ static void test_five_workspaces(void)
     CHECK_STR_EQ(app->workspace_pages[2], app->ws_assist);
     CHECK_STR_EQ(app->workspace_pages[3], app->ws_movelist);
     CHECK_STR_EQ(app->workspace_pages[4], app->ws_gauge);
+    CHECK_STR_EQ(app->workspace_pages[5], app->ws_sprites);
     CHECK_STR_EQ(R("winfo", "class", app->workspaces), "TNotebook");
     CHECK_PACK(app->workspaces, "-fill", "both");
     CHECK_PACK(app->workspaces, "-expand", "1");
     CHECK_PACK(app->workspaces, "-padx", "6");
     CHECK_PACK(app->workspaces, "-pady", "2");
-    const char *padding[5] = {"", "10", "", "6", "10"};
-    for (int i = 0; i < 5; i++) {
+    const char *padding[APP_N_WORKSPACES] = {"", "10", "", "6", "10", "6"};
+    for (int i = 0; i < APP_N_WORKSPACES; i++) {
         CHECK_STR_EQ(R("winfo", "class", app->workspace_pages[i]), "TFrame");
         CHECK_STR_EQ(R(app->workspace_pages[i], "cget", "-padding"), padding[i]);
     }
@@ -423,6 +431,7 @@ static void test_five_workspaces(void)
 static const char MENUS[] = "cascade File\n"
                             "  command Save (C + BIN + backup) [Ctrl+S]\n"
                             "  command Reload character [Ctrl+R]\n"
+                            "  command Discard Draft... []\n"
                             "  separator\n"
                             "  command Backups / Restore... []\n"
                             "  command Git Commit... []\n"
@@ -435,9 +444,19 @@ static const char MENUS[] = "cascade File\n"
                             "  separator\n"
                             "  command Duplicate Frame [Ctrl+D]\n"
                             "  command Delete Frame [Ctrl+Delete]\n"
+                            "  command Extend Selection Left [Shift+Left]\n"
+                            "  command Extend Selection Right [Shift+Right]\n"
+                            "  command Copy Boxes [Ctrl+Shift+C]\n"
+                            "  command Paste Boxes [Ctrl+Shift+V]\n"
+                            "  checkbutton Edit Selected Frames Together\n"
                             "  separator\n"
                             "  command Find Move [Ctrl+F]\n"
                             "  command Go to... [Ctrl+P]\n"
+                            "  command Go to Move of Attack Row [Ctrl+Enter]\n"
+                            "  command Select All Attack Rows [Ctrl+A]\n"
+                            "  command Scale Attack Column... []\n"
+                            "  command Copy Attack Row Values [Ctrl+C]\n"
+                            "  command Paste Attack Row Values... [Ctrl+V]\n"
                             "  separator\n"
                             "  command Discard Action []\n"
                             "cascade Build\n"
@@ -445,14 +464,19 @@ static const char MENUS[] = "cascade File\n"
                             "  command Rebuild EXE [Ctrl+B]\n"
                             "  separator\n"
                             "  command Measure & Update Movelist [Ctrl+M]\n"
+                            "  command Measure Whole Character [Ctrl+Shift+M]\n"
+                            "  command Save, Rebuild & Measure []\n"
+                            "  command Try This Move [Ctrl+T]\n"
                             "  checkbutton Update movelist (.ml) on Save\n"
+                            "  checkbutton Write changes to the balance document\n"
                             "cascade View\n"
                             "  cascade Workspace\n"
                             "    command Move [Ctrl+1]\n"
                             "    command Character [Ctrl+2]\n"
                             "    command Assists & Timers [Ctrl+3]\n"
                             "    command Movelist [Ctrl+4]\n"
-                            "    command Gauge tables [Ctrl+5]\n"
+                            "    command Tables [Ctrl+5]\n"
+                            "    command Sprites [Ctrl+6]\n"
                             "  cascade Inspector\n"
                             "    command Next tab [Ctrl+Tab]\n"
                             "    command Previous tab [Ctrl+Shift+Tab]\n"
@@ -474,7 +498,7 @@ static const char MENUS[] = "cascade File\n"
                             "  separator\n"
                             "  command Zoom In [+]\n"
                             "  command Zoom Out [-]\n"
-                            "  command Center View []\n"
+                            "  command Center View [Ctrl+0]\n"
                             "  cascade Theme\n"
                             "    radiobutton Follow Windows = follow\n"
                             "    radiobutton Light = light\n"
@@ -509,12 +533,17 @@ static const char MENUS[] = "cascade File\n"
 
 /* _menu_items: every name and the label of its entry */
 static const char *const ITEMS[][2] = {
-    {"save", "Save (C + BIN + backup)"}, {"reload", "Reload character"}, {"backups", "Backups / Restore..."},
+    {"save", "Save (C + BIN + backup)"}, {"reload", "Reload character"}, {"discard_draft", "Discard Draft..."},
+    {"backups", "Backups / Restore..."},
     {"git", "Git Commit..."}, {"quit", "Quit"}, {"undo", "Undo"}, {"redo", "Redo"}, {"redo_alt", "Redo (second key)"},
     {"dup_frame", "Duplicate Frame"}, {"del_frame", "Delete Frame"}, {"find", "Find Move"}, {"goto", "Go to..."},
-    {"discard", "Discard Action"}, {"test_game", "Test in Game"}, {"rebuild", "Rebuild EXE"},
-    {"measure", "Measure & Update Movelist"}, {"ws_1", "Move"}, {"ws_2", "Character"}, {"ws_3", "Assists & Timers"},
-    {"ws_4", "Movelist"}, {"ws_5", "Gauge tables"}, {"insp_next", "Next tab"}, {"insp_prev", "Previous tab"},
+    {"attack_goto", "Go to Move of Attack Row"}, {"attack_select_all", "Select All Attack Rows"},
+    {"attack_scale", "Scale Attack Column..."}, {"attack_copy", "Copy Attack Row Values"},
+    {"attack_paste", "Paste Attack Row Values..."}, {"discard", "Discard Action"}, {"test_game", "Test in Game"},
+    {"rebuild", "Rebuild EXE"},
+    {"measure", "Measure & Update Movelist"}, {"measure_whole", "Measure Whole Character"},
+    {"measure_chain", "Save, Rebuild & Measure"}, {"try_move", "Try This Move"}, {"ws_1", "Move"}, {"ws_2", "Character"}, {"ws_3", "Assists & Timers"},
+    {"ws_4", "Movelist"}, {"ws_5", "Tables"}, {"ws_6", "Sprites"}, {"insp_next", "Next tab"}, {"insp_prev", "Previous tab"},
     {"pane_next", "Next pane"}, {"pane_prev", "Previous pane"}, {"tree_pick", "Select Move"},
     {"tree_fold", "Fold Row"}, {"tree_unfold", "Unfold Row"}, {"play", "Play / Pause"}, {"frame_back", "Frame back"},
     {"frame_fwd", "Frame forward"}, {"frame_first", "First frame"}, {"frame_last", "Last frame"},
@@ -546,8 +575,13 @@ static void test_the_menus_as_app_py_builds_them(void)
             CHECK_STR_EQ(R(sub, "cget", "-tearoff"), "0");
             free(sub);
         }
-        if (!strcmp(e->type, "checkbutton"))
-            CHECK_STR_EQ(R(e->menu, "entrycget", idx, "-variable"), app->var_update_ml);
+        if (!strcmp(e->type, "checkbutton")) { /* Edit Selected Frames Together, and the Build menu's two Save switches */
+            const char *label = R(e->menu, "entrycget", idx, "-label");
+            const char *want = !strcmp(label, "Edit Selected Frames Together") ? app->var_group_edit
+                               : !strcmp(label, "Write changes to the balance document") ? app->var_balance_doc
+                               : app->var_update_ml;
+            CHECK_STR_EQ(R(e->menu, "entrycget", idx, "-variable"), want);
+        }
         if (!strcmp(e->type, "radiobutton")) CHECK_STR_EQ(R(e->menu, "entrycget", idx, "-variable"), app->var_theme);
     }
     entries_free(&es);
@@ -897,7 +931,7 @@ static bool press(App *app, Coverage *cov, const char *what, const char *w, int 
  * for Redo, so that the press runs their commands. True when the control is enabled after it. */
 static bool prepare_undo_redo(App *app, bool redo)
 {
-    app_push_undo(app);
+    app_push_undo(app, "test edit");
     if (redo) app_undo(app);
     return redo ? app->redo_stack.n > 0 : app->undo_stack.n > 0;
 }
@@ -995,14 +1029,15 @@ static void test_every_entry_and_button_runs_and_none_is_not_built_yet(void)
 
     Entries es = {0};
     walk(tk, app->menubar, 0, &es);
-    static const char *const git[] = {"git"};
+    /* Git Commit, and Discard Draft (disabled with nothing unsaved; the suite app_drafts presses it) */
+    static const char *const git[] = {"git", "discard_draft"};
     static const char *const undo[] = {"undo"}, *const redo[] = {"redo", "redo_alt"};
     Coverage menus = {0};
     int entries = 0, left_out = 0, stage3 = 0, stage4 = 0;
     for (size_t i = 0; i < es.n && root_alive(tk); i++) {
         const Entry *e = &es.v[i];
         if (strcmp(e->type, "command") && !is_check(e->type) && strcmp(e->type, "radiobutton")) continue;
-        if (entry_in(app, e, git, 1)) {
+        if (entry_in(app, e, git, 2)) {
             left_out++;
             continue;
         }
@@ -1036,7 +1071,7 @@ static void test_every_entry_and_button_runs_and_none_is_not_built_yet(void)
     }
     entries_free(&es);
     CHECK(root_alive(tk));
-    CHECK_INT_EQ(left_out, 1);
+    CHECK_INT_EQ(left_out, 2);
     CHECK_INT_EQ(menus.failed, 0);
     CHECK_INT_EQ(menus.missing, 0);
     CHECK_INT_EQ(menus.traced + menus.variable_only, menus.intended); /* every intended press ran, once each */
@@ -1247,7 +1282,7 @@ static void test_the_pane_menu_cycles_focus(void)
     for (size_t i = 0; i < 2; i++) {
         TKC(tk, app->workspaces, "select", app->ws_gauge);
         app_cycle_pane(app, i == 0 ? 1 : -1);
-        char *expected = util_xstrdup(selected_tab(app)); /* where the pane cycle lands from Gauge tables */
+        char *expected = util_xstrdup(selected_tab(app)); /* where the pane cycle lands from Tables */
         TKC(tk, app->workspaces, "select", app->ws_gauge);
         invoke_traced(app, names[i]);
         CHECK_STR_EQ(selected_tab(app), expected);
@@ -1284,7 +1319,7 @@ static void test_undo_and_redo_move_snapshots_and_update_the_buttons(void)
 {
     SHARED(tk, app);
     /* Stack transitions need a loaded character and the real app_undo.c. */
-    app_push_undo(app);
+    app_push_undo(app, "test edit");
     CHECK_STR_EQ(R(app->btn_undo, "cget", "-state"), "normal");
     const char *redo[] = {"redo", "redo_alt"};
     for (size_t i = 0; i < 3; i++) {
@@ -1367,7 +1402,7 @@ static void test_menu_state_enables_and_disables_an_entry(void)
     char idx[16];
     snprintf(idx, sizeof idx, "%d", index);
     CHECK_STR_EQ(R(menu, "entrycget", idx, "-state"), "disabled");
-    app_push_undo(app); /* there is now a snapshot to undo */
+    app_push_undo(app, "test edit"); /* there is now a snapshot to undo */
     CHECK_STR_EQ(R(menu, "entrycget", idx, "-state"), "normal");
     app_menu_state(app, "undo", false);
     CHECK_STR_EQ(R(menu, "entrycget", idx, "-state"), "disabled");
@@ -1936,7 +1971,7 @@ static void test_the_toolbar_and_the_status_bar_have_tips(void)
     char *sbar = util_xstrdup(tkc_result(tk));
     TKC(tk, "winfo", "children", sbar);
     StrList skids = tkc_result_list(tk);
-    CHECK_INT_EQ(skids.n, 5);
+    CHECK_INT_EQ(skids.n, 7);
     for (size_t i = 0; i < skids.n; i++) CHECK(tooltip_has(app->tips, skids.v[i]));
     strlist_free(&skids);
     free(sbar);
@@ -2064,6 +2099,120 @@ static void test_the_move_tree_menu_folds_and_unfolds_a_folder(void)
     app_test_shared_end();
 }
 
+/* ---- the way button of a command that cannot act (app_cannot.c) ---- */
+
+static int way_runs, then_runs;
+
+static void count_way(App *app)
+{
+    (void)app;
+    way_runs++;
+}
+
+static void count_then(App *app)
+{
+    (void)app;
+    then_runs++;
+}
+
+static bool way_shown(App *app)
+{
+    Tkc *tk = app->tk;
+    return !strcmp(R("winfo", "manager", app->cannot_btn), "pack") && app_cannot_offered(app);
+}
+
+/* the button's own <Return> binding run as Tk runs it: 3 is a break */
+static void press_enter_on_way(App *app)
+{
+    Tkc *tk = app->tk;
+    TKC(tk, "bind", app->cannot_btn, "<Return>");
+    char *script = util_xstrdup(tkc_result(tk));
+    CHECK(script[0] != '\0');
+    TKC(tk, "catch", script);
+    CHECK_STR_EQ(tkc_result(tk), "3");
+    free(script);
+}
+
+static void test_a_command_that_cannot_act_says_why_and_offers_the_way(void)
+{
+    SHARED(tk, app);
+    way_runs = then_runs = 0;
+    char *status = util_xstrdup(tkc_var_get(tk, app->var_status));
+    CHECK(!way_shown(app));
+
+    /* shown: the reason in the status line and the pane (a status line, not an error), the button at the bar's end */
+    app_cannot(app, "Shell test: this command cannot act here.", "Take the way", count_way, count_then);
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_status), "Shell test: this command cannot act here.");
+    CHECK_STR_EQ(app_output_last(app), "Shell test: this command cannot act here.");
+    CHECK(app_output_folded(app)); /* not an error: the pane stays as it was */
+    CHECK(way_shown(app));
+    CHECK_STR_EQ(R(app->cannot_btn, "cget", "-text"), "Take the way");
+    CHECK_PACK(app->cannot_btn, "-side", "right");
+    TKC(tk, "pack", "slaves", R("winfo", "parent", app->status_lbl));
+    StrList packed = tkc_result_list(tk);
+    size_t at_btn = packed.n, at_lbl = packed.n;
+    for (size_t i = 0; i < packed.n; i++) {
+        if (!strcmp(packed.v[i], app->cannot_btn)) at_btn = i;
+        if (!strcmp(packed.v[i], app->status_lbl)) at_lbl = i;
+    }
+    CHECK(at_btn < at_lbl && at_lbl < packed.n); /* packed before the expanding label: it keeps its room */
+    strlist_free(&packed);
+
+    /* pressed: the way, then the command, and the button is gone */
+    TKC(tk, app->cannot_btn, "invoke");
+    CHECK_INT_EQ(way_runs, 1);
+    CHECK_INT_EQ(then_runs, 1);
+    CHECK(!way_shown(app));
+    TKC(tk, app->cannot_btn, "invoke"); /* a stale press does nothing */
+    CHECK_INT_EQ(way_runs, 1);
+
+    /* Enter on the button presses it */
+    app_cannot(app, "Shell test: again.", "Take the way", count_way, NULL);
+    press_enter_on_way(app);
+    CHECK_INT_EQ(way_runs, 2);
+    CHECK_INT_EQ(then_runs, 1);
+    CHECK(!way_shown(app));
+
+    /* gone at the next status text, even one set straight on the variable */
+    app_cannot(app, "Shell test: again.", "Take the way", count_way, NULL);
+    CHECK(way_shown(app));
+    app_set_status(app, "Shell test: something else.");
+    CHECK(!way_shown(app));
+    app_cannot(app, "Shell test: again.", "Take the way", count_way, NULL);
+    tkc_var_set(tk, app->var_status, "Shell test: a field's refusal.");
+    CHECK(!way_shown(app));
+
+    /* gone at the next command of a menu entry (Help sets no status) and of a key */
+    app_cannot(app, "Shell test: again.", "Take the way", count_way, NULL);
+    invoke_named(app, "help");
+    CHECK(!way_shown(app));
+    key_help_close(app);
+    app_cannot(app, "Shell test: again.", "Take the way", count_way, NULL);
+    CHECK(app_press_key(app, "F1", ".", 0));
+    CHECK(!way_shown(app));
+    key_help_close(app);
+
+    /* gone when another workspace is selected */
+    TKC(tk, app->workspaces, "select", app->ws_move);
+    tkc_update(tk);
+    app_cannot(app, "Shell test: again.", "Take the way", count_way, NULL);
+    TKC(tk, app->workspaces, "select", app->ws_char);
+    tkc_update(tk);
+    CHECK(!way_shown(app));
+    TKC(tk, app->workspaces, "select", app->ws_move);
+    tkc_update(tk);
+
+    /* a reason with no way: no button */
+    app_cannot(app, "Shell test: no way.", NULL, NULL, NULL);
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_status), "Shell test: no way.");
+    CHECK(!way_shown(app));
+    CHECK_INT_EQ(way_runs, 2);
+
+    app_set_status(app, status);
+    free(status);
+    app_test_shared_end();
+}
+
 void suite_shell(void)
 {
     /* the editor with Ryu, borrowed in turn by the tests that read the built window or put back what they move */
@@ -2071,7 +2220,7 @@ void suite_shell(void)
     test_nothing_remembered_gives_no_window();
     test_the_toolbar_as_app_py_builds_it();
     test_the_status_bar_as_app_py_builds_it();
-    test_five_workspaces();
+    test_six_workspaces();
     test_the_menus_as_app_py_builds_them();
     test_menus_hold_the_toolbar_commands();
     test_menus_show_every_accelerator();
@@ -2083,6 +2232,7 @@ void suite_shell(void)
     test_menu_state_enables_and_disables_an_entry();
     test_the_state_menu_steps_between_actions();
     test_the_toolbar_and_the_status_bar_have_tips();
+    test_a_command_that_cannot_act_says_why_and_offers_the_way();
     test_help_opens_from_its_menu_entry();
     test_find_and_go_to_reach_the_move_tree();
     test_the_move_tree_menu_folds_and_unfolds_a_folder();

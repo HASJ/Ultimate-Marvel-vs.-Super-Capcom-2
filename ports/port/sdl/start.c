@@ -518,7 +518,7 @@ static int option_arity(const char* a) {
         { "--config", 1 }, { "--join", 1 },
         { "--relay", 1 }, { "--relay-token", 1 }, { "--delay", 1 }, { "--server", 1 },
         { "--replay", 1 }, { "--replay-verify", 1 }, { "--takeover-test", 1 }, { "--record", 1 },
-        { "--patch", 1 }, { "--synctest", 1 }, { "--seed", 1 }, { "--match-seed", 1 },
+        { "--patch", 1 }, { "--synctest", 1 }, { "--seed", 1 }, { "--match-seed", 1 }, { "--training-char", 1 },
         { "--net-name", 1 }, { "--net-test-desync", 1 },
     };
     size_t i;

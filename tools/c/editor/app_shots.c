@@ -103,8 +103,9 @@ static char *model_signature(const App *app)
 {
     StrBuf sb;
     sb_init(&sb);
-    sb_printf(&sb, "%d|%p|%p|%p|%zu", app->char_id, (const void *)app->char_data, (const void *)app->sg_tree,
-              (const void *)app->current_editor_move, app->src_stage ? app->src_stage->ops.n : (size_t)0);
+    sb_printf(&sb, "%d|%p|%p|%p|%zu|%s", app->char_id, (const void *)app->char_data, (const void *)app->sg_tree,
+              (const void *)app->current_editor_move, app->src_stage ? app->src_stage->ops.n : (size_t)0,
+              app->src_stage && app->src_stage->mirror ? app->src_stage->mirror : ""); /* an undo makes a new mirror */
     return sb_take(&sb);
 }
 

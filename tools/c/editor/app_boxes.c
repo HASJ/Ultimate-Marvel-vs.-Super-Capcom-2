@@ -9,7 +9,15 @@
  * - app->selected_box_slot is always kept as a canonical static APP_BOX_SLOT_ORDER string pointer so tkc_var_get's
  *   transient buffer can never dangle;
  * - app_sync_hitbox_fields_to_ui resets suppress_callbacks on every exit path and skips cb_hb_slot configuration if
- *   cb_hb_slot is NULL. */
+ *   cb_hb_slot is NULL;
+ * - the share label counts the frames that name the frame's FrameBox outside the frame strip's range
+ *   (app_strip_box_uses: "FrameBox#87 shared with 7 frames outside the selection"), where the Python counts sequences;
+ *   cloning a shared FrameBox redraws the strip, whose blocks mark the frames that share it;
+ * - with a range of blocks on the strip (app_group_edit.c, none of it in the Python), the arrow keys and Alt+arrows give
+ *   the slot's box on every selected frame the same change (nudge_group; refused, nothing changed, when a box would
+ *   leave the form's range, where a single box's half size stops at 1), and X, Y, Half-W, Half-H and HitBox ID typed
+ *   into the form are set in each (coords_group, id_group), each as one undo step named for the frames; a burst of keys
+ *   joins one step only within one range. The flags, the lift, Add, Remove and Clone stay on the frame on show. */
 #include "app.h"
 
 #include <stdio.h>
@@ -65,7 +73,7 @@ static bool boolvar_get(Tkc *tk, const char *var, bool *out)
 {
     const char *s = tkc_var_get(tk, var);
     if (!is_tcl_bool(s)) {
-        fprintf(stderr, "error: expected boolean value but got \"%s\"\n", s);
+        app_report_error_tk(tk, "Expected a yes/no value but got \"%s\"", s);
         return false;
     }
     *out = tkc_var_get_bool(tk, var);
@@ -75,7 +83,7 @@ static bool boolvar_get(Tkc *tk, const char *var, bool *out)
 static bool intvar_get(Tkc *tk, const char *var, int64_t *out)
 {
     if (!app_intvar_get(tk, var, out)) {
-        fprintf(stderr, "error: expected floating-point number but got \"%s\"\n", tkc_var_get(tk, var));
+        app_report_error_tk(tk, "Expected a number but got \"%s\"", tkc_var_get(tk, var));
         return false;
     }
     return true;
@@ -177,6 +185,7 @@ static void clone_current_frame_box(App *app);
 static void remove_box_from_slot(App *app);
 static void on_hb_id_changed(App *app);
 static void on_hb_coords_changed(App *app);
+static bool id_group(App *app, int64_t new_id);
 
 static bool ev_hb_slot_selected(void *ctx, const TkcEvent *ev)
 {
@@ -412,7 +421,7 @@ static void on_push_stance_changed(App *app)
     int64_t st = 0;
     bool ok = util_py_int(text, 10, &st);
     if (!ok) {
-        fprintf(stderr, "error: invalid literal for int() with base 10: '%s'\n", text);
+        app_report_error(app, "Push stance not changed: \"%s\" does not start with a number", text);
         free(text);
         return;
     }
@@ -468,11 +477,17 @@ void app_sync_hitbox_fields_to_ui(App *app)
     tkc_var_set(tk, app->var_hb_lift_note, lnote);
     free(lnote);
 
-    size_t fb_users = count_fb_users(app->char_data, fr->box);
+    size_t outside = 0;
+    app_strip_box_uses(app, fr->box, &outside); /* every frame that names the row, less those of the strip's range */
     size_t hb_users = count_hb_users(app->char_data, hb_idx);
-    char info[128];
-    snprintf(info, sizeof info, "FrameBox#%lld shared by %zu seqs | HitBox#%lld by %zu fboxes", (long long)fr->box,
-             fb_users, (long long)hb_idx, hb_users);
+    char info[160];
+    if (outside)
+        snprintf(info, sizeof info,
+                 "FrameBox#%lld shared with %zu frame%s outside the selection | HitBox#%lld by %zu fboxes",
+                 (long long)fr->box, outside, outside == 1 ? "" : "s", (long long)hb_idx, hb_users);
+    else
+        snprintf(info, sizeof info, "FrameBox#%lld not used outside the selection | HitBox#%lld by %zu fboxes",
+                 (long long)fr->box, (long long)hb_idx, hb_users);
     tkc_var_set(tk, app->var_hb_share_info, info);
     app->suppress_callbacks = false;
 }
@@ -481,11 +496,12 @@ static void clone_current_frame_box(App *app)
 {
     CGFrame *fr = app_current_frame(app);
     if (!fr || !app->char_data) return;
-    app_push_undo(app);
+    app_push_undo(app, "clone frame box");
     int64_t new_fb = c_data_clone_frame_box(app->char_data, fr->box);
     fr->box = new_fb;
     app->dirty_data = true;
     app_sync_frame_to_ui(app);
+    app_refresh_timeline(app); /* the shared-box marks */
     if (!app_try_redraw_canvas(app)) return;
     char msg[128];
     snprintf(msg, sizeof msg, "Cloned FrameBox into new row #%lld for current frame.", (long long)new_fb);
@@ -501,10 +517,10 @@ void app_add_box_to_slot(App *app)
                      "Pushbox slots (252..255) always exist; edit its coordinates directly.");
         return;
     }
-    app_push_undo(app);
+    app_push_undo(app, app_undo_box_name("add", app->selected_box_slot));
     if (!maybe_clone_fb(app, fr)) return;
     if (fr->box < 0 || (uint64_t)fr->box >= app->char_data->frame_boxes.n) {
-        fprintf(stderr, "error: list index out of range\n");
+        app_report_error(app, "Box not added: the frame's FrameBox #%lld is not in the table", (long long)fr->box);
         return;
     }
     FrameBox *fb = &app->char_data->frame_boxes.v[fr->box];
@@ -530,10 +546,10 @@ static void remove_box_from_slot(App *app)
         tkc_msg_info(app->tk, NULL, "Pushbox", "Pushbox cannot be removed; set w=0, h=0 if needed.");
         return;
     }
-    app_push_undo(app);
+    app_push_undo(app, app_undo_box_name("delete", app->selected_box_slot));
     if (!maybe_clone_fb(app, fr)) return;
     if (fr->box < 0 || (uint64_t)fr->box >= app->char_data->frame_boxes.n) {
-        fprintf(stderr, "error: list index out of range\n");
+        app_report_error(app, "Box not removed: the frame's FrameBox #%lld is not in the table", (long long)fr->box);
         return;
     }
     FrameBox *fb = &app->char_data->frame_boxes.v[fr->box];
@@ -556,7 +572,8 @@ static void on_hb_id_changed(App *app)
     bool clone;
     if (!intvar_get(app->tk, app->var_hb_id, &new_id) || new_id < 0 || new_id > CONST_BOX_MASK ||
         !box_form_prepare(app, fr, &clone)) return;
-    app_push_undo(app);
+    if (id_group(app, new_id)) return;
+    app_push_undo(app, app_undo_box_name("id of", app->selected_box_slot));
     while ((uint64_t)new_id >= app->char_data->hit_boxes.n) {
         HitBox zero = {0, 0, 0, 0};
         VEC_PUSH(&app->char_data->hit_boxes, zero);
@@ -589,7 +606,7 @@ void app_on_hb_flags_changed(App *app)
     bool b3_ok = parts.n > 0 && app_parse_int(parts.v[0], &b3_hi) &&
                  b3_hi >= 0 && !(b3_hi & ~0x6000);
     if (!b3_ok) {
-        fprintf(stderr, "error: invalid literal for int() with base 16: '%s'\n", parts.n ? parts.v[0] : "");
+        app_report_error(app, "Hitbox flags not applied: \"%s\" is not a body box type", parts.n ? parts.v[0] : "");
         strlist_free(&parts);
         return;
     }
@@ -606,7 +623,7 @@ void app_on_hb_flags_changed(App *app)
         fb->catch_box2 = field_bits_with_catch2_lift(fb->catch_box2, false, 0);
     }
 
-    app_push_undo(app);
+    app_push_undo(app, app_undo_box_name("flags of", app->selected_box_slot));
     if (clone) fr->box = c_data_clone_frame_box(app->char_data, fr->box);
     app->char_data->frame_boxes.v[fr->box] = candidate;
     app->dirty_data = true;
@@ -619,6 +636,106 @@ void app_on_hb_lift_changed(App *app)
     bool lift_on = false;
     if (!boolvar_get(app->tk, app->var_hb_lift_on, &lift_on)) return;
     if (lift_on) app_on_hb_flags_changed(app);
+}
+
+/* A group form edit refused by app_group_targets: the reason, and the form back to the frame on show. */
+static void group_refused(App *app, const char *why)
+{
+    char msg[224];
+    snprintf(msg, sizeof msg, "Box not changed on the selected frames: %s. Nothing changed.", why);
+    app_sync_hitbox_fields_to_ui(app);
+    app_set_status(app, msg);
+}
+
+/* The coordinates typed into the form with a range selected (app_group_targets): the fields that differ from the box on
+ * show are set, to the typed value, in the slot's box of every selected frame, as one step. False: no group edit. */
+static bool coords_group(App *app, const HitBox *cand)
+{
+    const char *slot = app->selected_box_slot;
+    AppGroupTargets t;
+    char why[160];
+    int g = app_group_targets(app, slot, 0, &t, why, sizeof why);
+    if (g <= 0) {
+        if (g < 0) group_refused(app, why);
+        return g < 0;
+    }
+    HitBox *cur = NULL;
+    CGFrame *fr = app_current_frame(app);
+    app_resolve_box_for_slot(app, app_get_frame_box(app, fr->box), slot, &cur);
+    bool cx = cur && cand->x != cur->x, cy = cur && cand->y != cur->y, cw = cur && cand->w != cur->w,
+         ch = cur && cand->h != cur->h;
+    size_t frames = t.frames;
+    app_group_targets_free(&t);
+    if (!cx && !cy && !cw && !ch) return true; /* nothing typed differs from the box on show */
+    app_push_undo(app, app_group_undo_name("coords of", slot, frames));
+    if (app_group_targets(app, slot, APP_GROUP_UNSHARE, &t, why, sizeof why) <= 0) return true;
+    for (size_t i = 0; i < t.boxes.n; i++) {
+        HitBox *hb = &app->char_data->hit_boxes.v[t.boxes.v[i].hb];
+        if (cx) hb->x = cand->x;
+        if (cy) hb->y = cand->y;
+        if (cw) hb->w = cand->w;
+        if (ch) hb->h = cand->h;
+    }
+    app->dirty_data = true;
+    app_group_refresh(app, &t);
+    app_redraw_canvas(app);
+    const char *names[4] = {cx ? "X" : NULL, cy ? "Y" : NULL, cw ? "Half-W" : NULL, ch ? "Half-H" : NULL};
+    StrBuf past;
+    sb_init(&past);
+    sb_puts(&past, "Set");
+    const char *sep = " ";
+    for (size_t i = 0; i < 4; i++) {
+        if (!names[i]) continue;
+        sb_printf(&past, "%s%s", sep, names[i]);
+        sep = ", ";
+    }
+    sb_puts(&past, " of");
+    app_group_status(app, past.s, slot, &t);
+    sb_free(&past);
+    app_group_targets_free(&t);
+    return true;
+}
+
+/* The HitBox ID typed into the form with a range selected: the slot of every selected frame's FrameBox that holds a box
+ * names new_id, as one step (the FrameBoxes a frame outside the selection names are cloned first). False: no group
+ * edit, which is also the case when the frame on show has nothing in the slot (the ID then adds a box to it alone). */
+static bool id_group(App *app, int64_t new_id)
+{
+    const char *slot = app->selected_box_slot;
+    CGFrame *fr = app_current_frame(app);
+    if (!fr || (app_get_slot_raw(app, app_get_frame_box(app, fr->box), slot) & CONST_BOX_MASK) == 0) return false;
+    AppGroupTargets t;
+    char why[160];
+    int g = app_group_targets(app, slot, APP_GROUP_FRAME_BOXES, &t, why, sizeof why);
+    if (g <= 0) {
+        if (g < 0) group_refused(app, why);
+        return g < 0;
+    }
+    size_t frames = t.frames, differ = 0;
+    for (size_t k = 0; k < t.frame_boxes.n; k++)
+        differ += (app_get_slot_raw(app, &app->char_data->frame_boxes.v[t.frame_boxes.v[k]], slot) & CONST_BOX_MASK) !=
+                  new_id;
+    app_group_targets_free(&t);
+    if (!differ) return true;
+    app_push_undo(app, app_group_undo_name("id of", slot, frames));
+    while ((uint64_t)new_id >= app->char_data->hit_boxes.n) {
+        HitBox zero = {0, 0, 0, 0};
+        VEC_PUSH(&app->char_data->hit_boxes, zero);
+    }
+    if (app_group_targets(app, slot, APP_GROUP_FRAME_BOXES | APP_GROUP_UNSHARE, &t, why, sizeof why) <= 0) return true;
+    for (size_t k = 0; k < t.frame_boxes.n; k++) {
+        FrameBox *fb = &app->char_data->frame_boxes.v[t.frame_boxes.v[k]];
+        app_set_slot_raw(app, fb, slot, (app_get_slot_raw(app, fb, slot) & ~CONST_BOX_MASK) | new_id);
+    }
+    app->dirty_data = true;
+    app_sync_frame_to_ui(app);
+    app_refresh_timeline(app);
+    app_redraw_canvas(app);
+    char past[48];
+    snprintf(past, sizeof past, "Set HitBox ID %lld of", (long long)new_id);
+    app_group_status(app, past, slot, &t);
+    app_group_targets_free(&t);
+    return true;
 }
 
 static void on_hb_coords_changed(App *app)
@@ -644,6 +761,7 @@ static void on_hb_coords_changed(App *app)
         raw = app_get_slot_raw(app, fb, app->selected_box_slot);
         hb_idx = raw & CONST_BOX_MASK;
         if (hb_idx <= 0) return;
+        if (coords_group(app, &candidate)) return;
         bool clone_shared = false;
         if (!boolvar_get(app->tk, app->var_clone_shared, &clone_shared)) return;
         clone_hb = clone_shared && (clone_fb || count_hb_users(app->char_data, hb_idx) > 1);
@@ -652,14 +770,14 @@ static void on_hb_coords_changed(App *app)
     }
 
     if (hb_idx < 0 || (uint64_t)hb_idx >= app->char_data->hit_boxes.n) {
-        fprintf(stderr, "error: list index out of range\n");
+        app_report_error(app, "Hitbox not changed: HitBox #%lld is not in the table", (long long)hb_idx);
         return;
     }
     if (clone_hb && app->char_data->hit_boxes.n > CONST_BOX_MASK) {
         app_set_status(app, "HitBox table is full");
         return;
     }
-    app_push_undo(app);
+    app_push_undo(app, app_undo_box_name("coords of", app->selected_box_slot));
     if (clone_fb) fr->box = c_data_clone_frame_box(app->char_data, fr->box);
     if (clone_hb) {
         int64_t new_id = c_data_allocate_hit_box(app->char_data, &candidate);
@@ -727,18 +845,22 @@ void app_key_box_prev(App *app)
     key_box_cycle(app, -1);
 }
 
-static void box_undo(App *app, const char *what)
+/* One undo step per burst of keys: a key within a second of the last, on the same frame, slot, verb and strip range,
+ * joins the step. name is the step's name when a new one is pushed. */
+static void box_undo(App *app, const char *what, const char *name)
 {
     double now = app_clock();
     const EditorSnapshot *top = app->undo_stack.n ? app->undo_stack.v[app->undo_stack.n - 1] : NULL;
+    int64_t sel_first = app_strip_sel_first(app), sel_last = app_strip_sel_last(app);
     if (app->box_burst.active && top && top == app->box_burst.snap &&
         app->box_burst.frame_idx == app->current_frame_idx && app->box_burst.slot &&
         !strcmp(app->box_burst.slot, app->selected_box_slot) && app->box_burst.what &&
-        !strcmp(app->box_burst.what, what) && (now - app->box_burst.time) < BURST_SECONDS) {
+        !strcmp(app->box_burst.what, what) && app->box_burst.sel_first == sel_first &&
+        app->box_burst.sel_last == sel_last && (now - app->box_burst.time) < BURST_SECONDS) {
         app->box_burst.time = now;
         return;
     }
-    app_push_undo(app);
+    app_push_undo(app, name);
     top = app->undo_stack.n ? app->undo_stack.v[app->undo_stack.n - 1] : NULL;
     app->box_burst.active = true;
     app->box_burst.snap = top;
@@ -746,6 +868,40 @@ static void box_undo(App *app, const char *what)
     app->box_burst.frame_idx = app->current_frame_idx;
     app->box_burst.slot = app->selected_box_slot;
     app->box_burst.what = what;
+    app->box_burst.sel_first = sel_first;
+    app->box_burst.sel_last = sel_last;
+}
+
+/* The nudge of a range (app_group_targets): the same change of each selected frame's box, one step; 0 when the range is
+ * no group edit, -1 refused (status set), 1 done. */
+static int nudge_group(App *app, const char *slot, int dx, int dy, int dw, int dh, const char *what)
+{
+    AppGroupTargets t;
+    char why[160];
+    int g = app_group_targets(app, slot, 0, &t, why, sizeof why);
+    if (g <= 0) {
+        if (g < 0) {
+            char msg[224];
+            snprintf(msg, sizeof msg, "%s refused on the selected frames: %s. Nothing changed.",
+                     !strcmp(what, "move") ? "Move" : "Resize", why);
+            app_set_status(app, msg);
+        }
+        return g;
+    }
+    bool face_right = false;
+    bool fits = boolvar_get(app->tk, app->var_face_right, &face_right) &&
+                app_group_delta_fits(app, &t, slot, what, face_right ? -dx : dx, dy, dw, dh);
+    size_t frames = t.frames;
+    app_group_targets_free(&t);
+    if (!fits) return -1;
+    box_undo(app, what, app_group_undo_name(what, slot, frames));
+    if (app_group_targets(app, slot, APP_GROUP_UNSHARE, &t, why, sizeof why) <= 0) return -1;
+    app_group_apply_delta(app, &t, face_right ? -dx : dx, dy, dw, dh);
+    app->dirty_data = true;
+    app_group_refresh(app, &t);
+    if (app_try_redraw_canvas(app)) app_group_status(app, !strcmp(what, "move") ? "Moved" : "Resized", slot, &t);
+    app_group_targets_free(&t);
+    return 1;
 }
 
 bool app_nudge_box(App *app, int dx, int dy, int dw, int dh, const char *what)
@@ -762,7 +918,9 @@ bool app_nudge_box(App *app, int dx, int dy, int dw, int dh, const char *what)
         app_set_status(app, msg);
         return false;
     }
-    box_undo(app, what);
+    int g = nudge_group(app, slot, dx, dy, dw, dh, what);
+    if (g) return g > 0;
+    box_undo(app, what, app_undo_box_name(what, slot));
     app->drag_cloned_done = false;
     app_ensure_unshared_for_drag(app);
     app->drag_cloned_done = false;

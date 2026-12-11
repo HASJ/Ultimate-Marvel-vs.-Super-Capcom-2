@@ -215,8 +215,15 @@ PyJson *session_clean_state(const PyJson *raw)
     }
     v = pyjson_obj_get(raw, "folded");
     if (v && pyjson_type(v) == PYJSON_ARRAY) clean_folded(v, out);
+    v = pyjson_obj_get(raw, "group_edit"); /* the move editor's "Edit Selected Frames Together", a boolean */
+    if (v && pyjson_type(v) == PYJSON_BOOL) pyjson_obj_set(out, "group_edit", pyjson_copy(v));
+    /* Try This Move's "Against": a character id (0 to 0x3A) */
+    if (int_in(pyjson_obj_get(raw, "try_against"), 0, 0x3A, &id))
+        pyjson_obj_set(out, "try_against", pyjson_new_int(id));
     v = object_value(pyjson_obj_get(raw, "sashes"));
     if (v) clean_sashes(v, out);
+    v = pyjson_obj_get(raw, "balance_doc");
+    if (v && pyjson_type(v) == PYJSON_BOOL) pyjson_obj_set(out, "balance_doc", pyjson_copy(v));
     return out;
 }
 

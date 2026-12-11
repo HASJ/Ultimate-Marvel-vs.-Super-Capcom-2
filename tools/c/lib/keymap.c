@@ -23,15 +23,19 @@ SEQS(test_game, "<F5>");
 SEQS(reload, "<Control-r>", "<Control-R>");
 SEQS(rebuild, "<Control-b>", "<Control-B>");
 SEQS(measure, "<Control-m>", "<Control-M>");
+SEQS(measure_whole, "<Control-Shift-m>", "<Control-Shift-M>");
+SEQS(try_move, "<Control-t>", "<Control-T>");
 SEQS(dup_frame, "<Control-d>", "<Control-D>");
 SEQS(del_frame, "<Control-Delete>");
 SEQS(find, "<Control-f>", "<Control-F>");
 SEQS(goto, "<Control-p>", "<Control-P>");
+SEQS(attack_goto, "<Control-Return>");
 SEQS(ws_1, "<Control-Key-1>");
 SEQS(ws_2, "<Control-Key-2>");
 SEQS(ws_3, "<Control-Key-3>");
 SEQS(ws_4, "<Control-Key-4>");
 SEQS(ws_5, "<Control-Key-5>");
+SEQS(ws_6, "<Control-Key-6>");
 SEQS(insp_next, "<Control-Tab>");
 SEQS(insp_prev, "<Control-Shift-Tab>", "<Control-ISO_Left_Tab>");
 SEQS(help, "<F1>");
@@ -56,6 +60,13 @@ SEQS(box_add, "<Insert>");
 SEQS(layer_toggle, "<Key-1>", "<Key-2>", "<Key-3>", "<Key-4>", "<Key-5>", "<Key-6>", "<Key-7>", "<Key-8>");
 SEQS(zoom_in, "<plus>", "<KP_Add>", "<equal>");
 SEQS(zoom_out, "<minus>", "<KP_Subtract>");
+SEQS(center, "<Control-Key-0>");
+SEQS(strip_extend, "<Shift-Left>", "<Shift-Right>");
+SEQS(copy_boxes, "<Control-Shift-c>", "<Control-Shift-C>");
+SEQS(paste_boxes, "<Control-Shift-v>", "<Control-Shift-V>");
+SEQS(attack_select_all, "<Control-a>", "<Control-A>");
+SEQS(attack_copy, "<Control-c>", "<Control-C>");
+SEQS(attack_paste, "<Control-v>", "<Control-V>");
 
 #define KEY(id, accel, what, scope) {#id, seq_##id, N_OF(seq_##id), accel, what, scope, NULL, 0}
 #define KEY_SKIP(id, accel, what, scope, skip) {#id, seq_##id, N_OF(seq_##id), accel, what, scope, skip, N_OF(skip)}
@@ -69,17 +80,24 @@ const KeymapKey KEYMAP_KEYS[] = {
     KEY(test_game, "F5", "Test in Game (press again to stop and restore)", KEYMAP_GLOBAL),
     KEY(reload, "Ctrl+R", "Reload the character", KEYMAP_GLOBAL),
     KEY(rebuild, "Ctrl+B", "Rebuild EXE (runs in the background)", KEYMAP_GLOBAL),
-    KEY(measure, "Ctrl+M", "Measure & Update Movelist (runs in the background)", KEYMAP_GLOBAL),
+    KEY(measure, "Ctrl+M", "Measure & Update Movelist: the selected move (runs in the background)", KEYMAP_GLOBAL),
+    KEY(measure_whole, "Ctrl+Shift+M", "Measure Whole Character (every move; minutes, in the background)",
+        KEYMAP_GLOBAL),
+    KEY(try_move, "Ctrl+T", "Try This Move: the selected move measured on the unsaved data (in the background)",
+        KEYMAP_GLOBAL),
     KEY(dup_frame, "Ctrl+D", "Duplicate the frame", KEYMAP_NOFIELD),
     KEY(del_frame, "Ctrl+Delete", "Delete the frame", KEYMAP_NOFIELD),
     /* -- Moving around -- */
     KEY(find, "Ctrl+F", "Focus the move search", KEYMAP_GLOBAL),
-    KEY(goto, "Ctrl+P", "Go to a move, group, animation or hit row", KEYMAP_GLOBAL),
+    KEY(goto, "Ctrl+P", "Go to a move, group, animation, hit row or character", KEYMAP_GLOBAL),
+    KEY(attack_goto, "Ctrl+Enter", "Go to the move of the attack row selected in the Tables workspace",
+        KEYMAP_GLOBAL),
     KEY(ws_1, "Ctrl+1", "Move workspace", KEYMAP_GLOBAL),
     KEY(ws_2, "Ctrl+2", "Character workspace", KEYMAP_GLOBAL),
     KEY(ws_3, "Ctrl+3", "Assists & Timers workspace", KEYMAP_GLOBAL),
     KEY(ws_4, "Ctrl+4", "Movelist workspace", KEYMAP_GLOBAL),
-    KEY(ws_5, "Ctrl+5", "Gauge tables workspace", KEYMAP_GLOBAL),
+    KEY(ws_5, "Ctrl+5", "Tables workspace", KEYMAP_GLOBAL),
+    KEY(ws_6, "Ctrl+6", "Sprites workspace (pick a frame's sprite)", KEYMAP_GLOBAL),
     KEY(insp_next, "Ctrl+Tab", "Next inspector tab", KEYMAP_GLOBAL),
     KEY(insp_prev, "Ctrl+Shift+Tab", "Previous inspector tab", KEYMAP_GLOBAL),
     KEY(help, "F1", "Show every shortcut", KEYMAP_GLOBAL),
@@ -108,6 +126,18 @@ const KeymapKey KEYMAP_KEYS[] = {
     KEY(layer_toggle, "1-8", "Show or hide a box layer (the order of the layer bar)", KEYMAP_CANVAS),
     KEY(zoom_in, "+", "Zoom in", KEYMAP_CANVAS),
     KEY(zoom_out, "-", "Zoom out", KEYMAP_CANVAS),
+    KEY(center, "Ctrl+0", "Center the view on the sprite (View > Center View)", KEYMAP_CANVAS),
+    /* -- The frame strip (focus on the strip) -- */
+    KEY(strip_extend, "Shift+Left / Right",
+        "Extend the selection of frames by a block to the left / right (the cursor moves with it)", KEYMAP_STRIP),
+    KEY(copy_boxes, "Ctrl+Shift+C", "Copy the frame's boxes (its FrameBox reference)", KEYMAP_STRIP),
+    KEY(paste_boxes, "Ctrl+Shift+V", "Paste the copied boxes on every selected frame (they share the FrameBox)",
+        KEYMAP_STRIP),
+    /* -- The attack rows table of the Tables workspace (focus in the table) -- */
+    KEY(attack_select_all, "Ctrl+A", "Select every attack row (Ctrl+click and Shift+click select some)", KEYMAP_TABLE),
+    KEY(attack_copy, "Ctrl+C", "Copy the selected attack row's values (Copy Row Values)", KEYMAP_TABLE),
+    KEY(attack_paste, "Ctrl+V", "Paste the copied values on the selected attack rows, with a preview (Paste Row Values)",
+        KEYMAP_TABLE),
 };
 const size_t KEYMAP_N_KEYS = N_OF(KEYMAP_KEYS);
 
@@ -233,13 +263,15 @@ char *keymap_seq_for(const char *id, const char *keysym)
 }
 
 /* SCOPE_ORDER and SCOPE_TITLES, indexed by KeymapScope */
-static const char *const scope_names[] = {"global", "text", "nofield", "tree", "canvas"};
+static const char *const scope_names[] = {"global", "text", "nofield", "tree", "canvas", "strip", "table"};
 static const char *const scope_titles[] = {
     "Everywhere",
     "Everywhere except inside a text box (which keeps the key for its own text)",
     "Whenever focus is not in a text or number field",
     "In the move tree (focus in the tree)",
     "On the canvas (focus on the canvas)",
+    "On the frame strip (focus on the strip)",
+    "In the attack rows table of the Tables workspace (focus in the table)",
 };
 
 const char *keymap_scope_name(KeymapScope scope)
@@ -252,7 +284,7 @@ const char *keymap_scope_title(KeymapScope scope)
     return scope_titles[scope];
 }
 
-size_t keymap_sheet(const KeymapKey *keys, size_t n, KeymapSheetGroup out[5])
+size_t keymap_sheet(const KeymapKey *keys, size_t n, KeymapSheetGroup out[KEYMAP_N_SCOPES])
 {
     size_t n_groups = 0;
     for (size_t s = 0; s < N_OF(scope_names); s++) {

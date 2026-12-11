@@ -247,6 +247,17 @@ void c_data_intstr_free(IntStrMap *m);
 
 /* count_frame_box_users: the names (copies) of the sequences that hold a frame with box == fb_idx, in dict order. */
 StrList c_data_count_frame_box_users(const CharSourceData *d, int64_t fb_idx);
+/* One frame that names a FrameBox row: its sequence (name and record, borrowed from d->sequences), the frame's index in
+ * the sequence's items and its number among the sequence's frames, from 0. */
+typedef struct {
+    const char *name;
+    const CharSequence *seq;
+    size_t item, frame;
+} CDataBoxUse;
+typedef VEC(CDataBoxUse) CDataBoxUses;
+/* Every frame of every sequence with box == fb_idx, in dict order and frame order (count_frame_box_users names each
+ * sequence once). The caller frees the vector (VEC_FREE). */
+CDataBoxUses c_data_frame_box_uses(const CharSourceData *d, int64_t fb_idx);
 /* count_hit_box_users: the frame_box indices that reference hb_idx (low 13 bits); empty for hb_idx <= 0. */
 IntVec c_data_count_hit_box_users(const CharSourceData *d, int64_t hb_idx);
 /* allocate_hit_box: initial may be NULL (HitBox(-40, 25, -55, 20)). Returns the slot index. */

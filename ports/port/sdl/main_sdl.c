@@ -44,6 +44,7 @@
 #include "training_persist.h"
 #include "training_dummy_rec.h"
 #include "training_measure.h"
+#include "training_pick.h"
 #include "versus_rec.h"
 #include "vs_names.h"
 #include "playback.h"
@@ -2539,7 +2540,9 @@ int main(int argc, char** argv) {
         shutdown_front();
         return 1;
     }
-    if (cli_has_flag("training")) {
+    if (cli_get_opt("training-char") != NULL || cli_has_flag("training-char")) {
+        training_start_on_char(cli_get_opt("training-char"));  /* --training's boot, then the teams picked: XX on point */
+    } else if (cli_has_flag("training")) {
         const HOST_PROGRAM* prog = board_program();
         if (prog == NULL || prog->training == NULL) {
             host_log("training: direct launch failed");

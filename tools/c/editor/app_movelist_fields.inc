@@ -2,6 +2,8 @@
  * app.py:1920-1929, 1950-2018, 4771-4934. ov_vars, ov_flags, ov_widgets and ov_loading live in app_vars_fields.inc.
  * The paths and variable names belong to the Tkc; each is NULL until built and after its page is destroyed. */
     const char *btn_measure;      /* the Measure & Update Movelist button (a path of the Tkc); NULL until it is built */
+    const char *btn_measure_whole; /* the Whole Character button beside it (Measure Whole Character) */
+    const char *btn_measure_chain; /* the Save, Rebuild & Measure button beside them */
     const char *chk_update_ml;    /* "Update movelist (.ml) on Save" checkbutton */
     const char *txt_traits;       /* the Traits tk::text */
     MovelistTable *ml_table;      /* owned by its widget (freed on its <Destroy>) */

@@ -10,7 +10,15 @@
  *   - app->key_handlers maps key id -> SmapVal.i (index into this file's handler table); app->key_binds owns the
  *     per-key binding contexts and is freed in app_keys_free with no Tk calls;
  *   - key_ctx_keysym points into app->key_ctx_buf while a handler runs and is reset to "" afterward, so a callback
- *     recovery jump can never leave a dangling stack pointer. */
+ *     recovery jump can never leave a dangling stack pointer;
+ *   - the key attack_goto (Ctrl+Enter) runs app_cmd_attack_goto, the Tables workspace's Go to Move (not in app.py);
+ *   - Ctrl+6 (ws_6) selects the sixth workspace, Sprites (app_sprites.c; app.py has five);
+ *   - the keys of the frame strip (KEYMAP_STRIP: Shift+Left / Right, Ctrl+Shift+C, Ctrl+Shift+V) are bound on the
+ *     strip, as the canvas keys are on the canvas, and app_press_key routes them by the widget given; so are the keys
+ *     of the Tables workspace's attack rows table (KEYMAP_TABLE: Ctrl+A, Ctrl+C, Ctrl+V), on its view;
+ *   - the table's commands are app_cannot.c's app_cmd_* where a command needs the Move workspace or a selection (it
+ *     says why and offers the way instead of acting), and each key takes away the way button offered before it
+ *     (app_cannot_clear) before its command runs. */
 #include "app.h"
 
 #include <stdio.h>
@@ -49,14 +57,10 @@ static void act_pane_prev(App *app)
     app_cycle_pane(app, -1);
 }
 
-static void act_state_prev(App *app)
+/* Shift+Left / Shift+Right on the strip: the keysym says which way */
+static void act_strip_extend(App *app)
 {
-    app_step_state(app, -1);
-}
-
-static void act_state_next(App *app)
-{
-    app_step_state(app, 1);
+    app_cmd_strip_extend(app, !strcmp(app->key_ctx_keysym, "Left") ? -1 : 1);
 }
 
 static void act_ws_1(App *app)
@@ -84,6 +88,11 @@ static void act_ws_5(App *app)
     key_workspace(app, 5);
 }
 
+static void act_ws_6(App *app)
+{
+    key_workspace(app, 6);
+}
+
 static const struct {
     const char *id;
     KeyActionFn fn;
@@ -95,40 +104,51 @@ static const struct {
     {"test_game", app_test_in_game},
     {"pane_next", act_pane_next},
     {"pane_prev", act_pane_prev},
-    {"play", app_toggle_play},
-    {"frame_back", app_prev_frame},
-    {"frame_fwd", app_next_frame},
-    {"frame_first", app_first_frame},
-    {"frame_last", app_last_frame},
-    {"state_prev", act_state_prev},
-    {"state_next", act_state_next},
+    {"play", app_cmd_play},
+    {"frame_back", app_cmd_frame_back},
+    {"frame_fwd", app_cmd_frame_fwd},
+    {"frame_first", app_cmd_frame_first},
+    {"frame_last", app_cmd_frame_last},
+    {"state_prev", app_cmd_state_prev},
+    {"state_next", app_cmd_state_next},
     {"reload", act_reload},
     {"rebuild", app_on_rebuild_exe},
     {"measure", app_measure_movelist},
-    {"dup_frame", app_duplicate_current_frame},
-    {"del_frame", app_delete_current_frame},
+    {"measure_whole", app_measure_whole_character},
+    {"try_move", app_try_this_move},
+    {"dup_frame", app_cmd_dup_frame},
+    {"del_frame", app_cmd_del_frame},
     {"find", key_find},
     {"goto", key_goto},
+    {"attack_goto", app_cmd_attack_goto},
     {"insp_next", app_key_inspector_next},
     {"insp_prev", app_key_inspector_prev},
     {"help", key_help},
-    {"tree_pick", key_tree_pick},
-    {"tree_fold", key_tree_fold},
-    {"tree_unfold", key_tree_unfold},
-    {"box_next", app_key_box_next},
-    {"box_prev", app_key_box_prev},
-    {"box_move", app_key_box_move},
-    {"box_resize", app_key_box_resize},
-    {"box_delete", app_key_box_delete},
-    {"box_add", app_key_box_add},
-    {"layer_toggle", app_key_layer},
-    {"zoom_in", app_key_zoom_in},
-    {"zoom_out", app_key_zoom_out},
+    {"tree_pick", app_cmd_tree_pick},
+    {"tree_fold", app_cmd_tree_fold},
+    {"tree_unfold", app_cmd_tree_unfold},
+    {"box_next", app_cmd_box_next},
+    {"box_prev", app_cmd_box_prev},
+    {"box_move", app_cmd_box_move_key},
+    {"box_resize", app_cmd_box_resize_key},
+    {"box_delete", app_cmd_box_delete},
+    {"box_add", app_cmd_box_add},
+    {"layer_toggle", app_cmd_layer_key},
+    {"zoom_in", app_cmd_zoom_in},
+    {"zoom_out", app_cmd_zoom_out},
+    {"center", app_cmd_center},
+    {"strip_extend", act_strip_extend},
+    {"copy_boxes", app_cmd_copy_boxes},
+    {"paste_boxes", app_cmd_paste_boxes},
+    {"attack_select_all", app_cmd_attack_select_all},
+    {"attack_copy", app_cmd_attack_copy},
+    {"attack_paste", app_cmd_attack_paste},
     {"ws_1", act_ws_1},
     {"ws_2", act_ws_2},
     {"ws_3", act_ws_3},
     {"ws_4", act_ws_4},
     {"ws_5", act_ws_5},
+    {"ws_6", act_ws_6},
 };
 
 #define N_KEY_ACTIONS (sizeof(KEY_ACTIONS) / sizeof(KEY_ACTIONS[0]))
@@ -156,6 +176,17 @@ static const char *tree_target(const App *app)
     return app->move_tree ? move_tree_view_view(app->move_tree) : NULL;
 }
 
+/* A scope bound on one widget (the tree, the canvas, the strip, the attack rows table) */
+static bool widget_scope(KeymapScope scope)
+{
+    return scope == KEYMAP_CANVAS || scope == KEYMAP_TREE || scope == KEYMAP_STRIP || scope == KEYMAP_TABLE;
+}
+
+static const char *table_target(const App *app)
+{
+    return app->attack_table ? movelist_table_view(app->attack_table) : NULL;
+}
+
 /* ---- key dispatch (_widget_class, _on_key_event, press_key; app.py:727-767) ---- */
 
 static const char *widget_class(Tkc *tk, const char *widget)
@@ -176,7 +207,7 @@ static bool on_key_event(App *app, const TkcEvent *ev, const KeymapKey *key)
 {
     if (!keymap_applies(key, widget_class(app->tk, ev->widget))) return false;
     unsigned st = ev->state;
-    if ((key->scope == KEYMAP_CANVAS || key->scope == KEYMAP_TREE) && (st & 0x4u) && !key_has_control_seq(key))
+    if (widget_scope(key->scope) && (st & 0x4u) && !key_has_control_seq(key))
         return false;
     SmapVal v;
     if (!smap_get(&app->key_handlers, key->id, &v)) return false;
@@ -188,6 +219,7 @@ static bool on_key_event(App *app, const TkcEvent *ev, const KeymapKey *key)
     snprintf(app->key_ctx_buf, sizeof app->key_ctx_buf, "%s", ks);
     app->key_ctx_keysym = app->key_ctx_buf;
     app->key_ctx_state = st;
+    app_cannot_clear(app); /* a new command: the way offered for the last one goes */
     fn(app);
     app->key_ctx_keysym = "";
     app->key_ctx_state = 0;
@@ -270,8 +302,11 @@ void app_bind_shortcuts(App *app)
         app->key_binds[i].app = app;
         app->key_binds[i].key = key;
 
-        if (key->scope == KEYMAP_CANVAS || key->scope == KEYMAP_TREE) {
-            const char *widget = key->scope == KEYMAP_CANVAS ? canvas_w : tree_w;
+        if (widget_scope(key->scope)) {
+            const char *widget = key->scope == KEYMAP_CANVAS  ? canvas_w
+                                 : key->scope == KEYMAP_TREE  ? tree_w
+                                 : key->scope == KEYMAP_STRIP ? app->timeline
+                                                              : table_target(app);
             if (!widget) continue;
             for (size_t s = 0; s < key->n_seqs; s++)
                 tkc_bind(tk, widget, key->seqs[s], true, on_bound_key, &app->key_binds[i]);
@@ -318,12 +353,18 @@ bool app_press_key(App *app, const char *spec, const char *widget, unsigned stat
     } else if (w && tree_w && !strcmp(w, tree_w)) {
         has_where = true;
         where = KEYMAP_TREE;
+    } else if (w && app->timeline && !strcmp(w, app->timeline)) {
+        has_where = true;
+        where = KEYMAP_STRIP;
+    } else if (w && table_target(app) && !strcmp(w, table_target(app))) {
+        has_where = true;
+        where = KEYMAP_TABLE;
     }
 
     for (size_t i = 0; i < KEYMAP_N_KEYS; i++) {
         const KeymapKey *key = &KEYMAP_KEYS[i];
         if (!smap_get(&app->key_handlers, key->id, NULL)) continue;
-        if ((key->scope == KEYMAP_CANVAS || key->scope == KEYMAP_TREE) && (!has_where || key->scope != where))
+        if (widget_scope(key->scope) && (!has_where || key->scope != where))
             continue;
         for (size_t s = 0; s < key->n_seqs; s++) {
             const char *seq = key->seqs[s];

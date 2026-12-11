@@ -1,6 +1,17 @@
-/* Frame-data measurement CLI. The batch runner starts the game only during a measurement. */
+/* Frame-data measurement CLI. The batch runner starts the game only during a measurement.
+ *
+ * Without --out-dir the rows measured are merged into tools/movelist_measured/char_XX.txt and the movelist pages are
+ * regenerated (unless --no-gen). With --out-dir DIR only this run's rows are written, one char_XX.txt per character
+ * under DIR (made if missing; a measured character's earlier file there is replaced), and nothing in the repository
+ * is written or regenerated: the move editor's Try This Move reads them (gen_merge_parse_measured of
+ * measure_results_path).
+ * --p2 A,B,C sets MVC2_MEASURE_P2 (player 2's team, three hex ids 00 to 3a) for the game it starts.
+ * --cancel-file PATH: while the batches run the tool looks for PATH (before each batch, and while the game runs);
+ * once it exists the game is stopped, no further batch starts, nothing is written or regenerated, and the tool
+ * prints CANCELLED and exits with code 3. After the "measured " line it is no longer looked for. */
 #include "measure.h"
 
+#include <errno.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -9,14 +20,17 @@
 #include "span.h"
 
 typedef struct {
-    const char *chars, *moves, *root;
+    const char *chars, *moves, *root, *out_dir, *p2_spec, *cancel_file;
+    char p2[9]; /* --p2, as "03,05,27" */
     int64_t batch, timeout;
     bool all, no_gen;
 } Options;
 
 static const char *const usage =
     "usage: measure_movelists (--chars IDS | --all | --moves KEYS)\n"
-    "                         [--batch N] [--timeout SECONDS] [--no-gen]\n";
+    "                         [--batch N] [--timeout SECONDS] [--no-gen]\n"
+    "                         [--out-dir DIR] [--p2 A,B,C] [--cancel-file PATH]\n"
+    "                         [--repo-root DIR]\n";
 
 static bool parse_args(int argc, char **argv, Options *opt)
 {
@@ -38,7 +52,8 @@ static bool parse_args(int argc, char **argv, Options *opt)
         if (!value || (!eq && util_startswith(value, "--"))) return false;
         const struct { const char *name; const char **target; } strings[] = {
             {"--chars", &opt->chars}, {"--moves", &opt->moves},
-            {"--repo-root", &opt->root},
+            {"--repo-root", &opt->root}, {"--out-dir", &opt->out_dir},
+            {"--p2", &opt->p2_spec}, {"--cancel-file", &opt->cancel_file},
         };
         bool matched = false;
         for (size_t n = 0; n < sizeof strings / sizeof *strings; n++) {
@@ -54,6 +69,9 @@ static bool parse_args(int argc, char **argv, Options *opt)
         if (!matched) return false;
         if (!eq) i++;
     }
+    if (opt->out_dir && !*opt->out_dir) return false;
+    if (opt->cancel_file && !*opt->cancel_file) return false;
+    if (opt->p2_spec && !measure_parse_team(opt->p2_spec, opt->p2)) return false;
     return (opt->chars != NULL) + (opt->moves != NULL) + opt->all == 1;
 }
 
@@ -136,14 +154,49 @@ static void print_missing(const char *path, const char *hint)
     free(windows);
 }
 
+/* --out-dir: this run's rows alone, under DIR. A measured character's earlier file there goes first, so a character
+ * that gave no rows this time has no file rather than an older run's. */
+static int write_out_dir(const char *dir, const MeasureRun *run, size_t requested)
+{
+    for (size_t i = 0; i < run->measured.n; i++) {
+        char *path = measure_results_path(dir, run->measured.v[i]);
+        bool removed = !remove(path) || errno == ENOENT;
+        if (!removed) fprintf(stderr, "FAIL cannot replace %s\n", path);
+        free(path);
+        if (!removed) return 2;
+    }
+    StrList written = measure_write_results(dir, &run->rows);
+    strlist_free(&written);
+    printf("measured %zu rows for %zu characters; --out-dir now holds %zu\n", run->rows.n, requested, run->rows.n);
+    for (size_t i = 0; i < run->problems.n; i++) printf("PROBLEM %s\n", run->problems.v[i]);
+    return run->problems.n ? 1 : 0;
+}
+
 static int run_measurement(const Options *opt, const char *root, const char *dist, const GenOutputs *outs)
 {
     MeasureGroups moves = {0};
     GenCharIds chars = {0};
     int status = 2;
     if (!select_characters(opt, outs->jobs, &moves, &chars)) goto done;
+    if (opt->out_dir && !util_mkdirs(opt->out_dir)) {
+        fprintf(stderr, "FAIL cannot make the folder %s\n", opt->out_dir);
+        goto done;
+    }
+    MeasureGameOptions game = {.p2 = opt->p2_spec ? opt->p2 : NULL, .cancel_file = opt->cancel_file};
     MeasureRun run = measure_run(&chars, dist, outs->jobs, opt->batch, opt->timeout, measure_run_batch,
-                                 NULL, opt->moves ? &moves : NULL);
+                                 &game, opt->moves ? &moves : NULL, opt->cancel_file);
+    if (run.cancelled) { /* nothing of this run is written */
+        puts("CANCELLED");
+        fflush(stdout);
+        measure_run_free(&run);
+        status = 3;
+        goto done;
+    }
+    if (opt->out_dir) {
+        status = write_out_dir(opt->out_dir, &run, chars.n);
+        measure_run_free(&run);
+        goto done;
+    }
     MeasureResults old = measure_read_results(outs->measured);
     MeasureResults merged = opt->moves ? measure_merge_moves(&old, &run.rows) : measure_merge_results(&old, &run.rows);
     if (run.rows.n) {

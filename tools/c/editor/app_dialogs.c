@@ -16,7 +16,13 @@
  *   text, which the bridge's error handler shows; a restore after which the character cannot be loaded stops there,
  *   with the status line app_load_char set.
  * - backup_git's own differences hold: git runs without the GIT_* variables that pick a repository, and a commit is
- *   refused ("Git Commit Failed") unless repo_root is the top level of its repository. */
+ *   refused ("Git Commit Failed") unless repo_root is the top level of its repository.
+ * - The Git Commit window proposes its message from the changes saved since the last commit (app_changes_commit_text:
+ *   a subject of at most 72 characters, and a body of every line, named by a note under the entry) and empties that
+ *   record after a commit that succeeds; app.py proposes a fixed text.
+ * - While a Save wrote lines into the balance document since the last commit that had it (app->balance_doc_pending,
+ *   app_balance_doc.c), the character's own presets ("Character data (plXX ...)", "Character code (plXX ...)") check
+ *   the document too, so that its lines go into the commit of the changes they describe. */
 #include "app.h"
 
 #include <inttypes.h>
@@ -41,6 +47,8 @@ typedef struct AppDialog {
     BackupGitInfoList backups; /* backups_ref: the rows, by their iid */
     /* the git window */
     const char *combo, *diff_txt, *var_group, *var_msg, *var_bump;
+    const char *var_body_note; /* the line under the message: what body the commit gets */
+    char *msg_body;            /* the saved changes (app_changes_commit_text), appended as the body; NULL: none */
     bool versioned;
     BackupGitStatusList status;
     BackupGitGroupList groups;
@@ -54,6 +62,7 @@ static void dialog_free(AppDialog *d)
     backup_git_status_list_free(&d->status);
     backup_git_group_list_free(&d->groups);
     free(d->file_vars);
+    free(d->msg_body);
     free(d);
 }
 
@@ -82,6 +91,7 @@ static void on_dialog_destroy(void *ctx)
     drop_var(tk, d->var_group);
     drop_var(tk, d->var_msg);
     drop_var(tk, d->var_bump);
+    drop_var(tk, d->var_body_note);
     for (size_t i = 0; d->file_vars && i < d->status.n; i++) drop_var(tk, d->file_vars[i]);
     d->dead = true;
     if (!d->busy) dialog_free(d);
@@ -296,8 +306,12 @@ static void on_restore(void *ctx)
               "Restore %zu file(s) from '%s' (%s)?\nA safety backup of the current files will be saved first.",
               pyjson_arr_len(info->files), info->label, info->timestamp);
     StrList unsaved = app_unsaved_areas(d->app);
-    if (unsaved.n)
+    if (unsaved.n) {
         sb_puts(&question, "\n\nThis will discard unsaved editor changes. Continue only if you want to discard them.");
+        char *list = app_changes_summary(d->app, 12); /* the first 12 lines of the Changes list (app_changes.c) */
+        if (*list) sb_printf(&question, "\n\n%s", list);
+        free(list);
+    }
     strlist_free(&unsaved);
     d->busy++; /* keeps d, and with it info, while the message boxes are up */
     bool yes = tkc_msg_yesno(tk, d->win, "Confirm Restore", question.s);
@@ -384,6 +398,17 @@ static bool group_has(const BackupGitGroup *group, const char *path)
     return false;
 }
 
+/* The balance document goes with the character's own groups ("Character data (pl05 ...)", "Character code (pl05 ...)")
+ * while a Save of this editor wrote lines into it since its last commit (app_balance_doc.c), so that the lines are
+ * committed with the changes they describe. */
+static bool balance_doc_goes(const AppDialog *d, const BackupGitGroup *group, const char *path)
+{
+    if (!group || !d->app->balance_doc_pending || strcmp(path, app_balance_doc_rel_path())) return false;
+    char head[16];
+    snprintf(head, sizeof head, "(pl%02x ", (unsigned)d->app->char_id & 0xffu);
+    return strstr(group->title, head) != NULL;
+}
+
 static void apply_group(AppDialog *d)
 {
     App *app = d->app;
@@ -393,7 +418,10 @@ static void apply_group(AppDialog *d)
     tkc_result_int(tk, &at);
     const BackupGitGroup *group = at > 0 && (size_t)at <= d->groups.n ? &d->groups.v[at - 1] : NULL;
     for (size_t i = 0; i < d->status.n; i++)
-        tkc_var_set_int(tk, d->file_vars[i], !group || group_has(group, d->status.v[i].path));
+        tkc_var_set_int(tk, d->file_vars[i], !group || group_has(group, d->status.v[i].path) ||
+                                                   balance_doc_goes(d, group, d->status.v[i].path));
+    free(d->msg_body);
+    d->msg_body = NULL;
     if (group) {
         tkc_var_set(tk, d->var_msg, group->msg);
     } else {
@@ -401,9 +429,26 @@ static void apply_group(AppDialog *d)
         if (!c) util_die("git commit: KeyError: %d", app->char_id);
         StrBuf text;
         sb_init(&text);
-        sb_printf(&text, "pl%02x (%s): update move properties and hitboxes", (unsigned)app->char_id, c->name);
-        tkc_var_set(tk, d->var_msg, text.s);
+        sb_printf(&text, "pl%02x (%s): ", (unsigned)app->char_id, c->name);
+        char *subject = NULL;
+        /* the changes saved since the last commit (app_changes.c), else the fixed text */
+        if (app_changes_commit_text(app, text.s, &subject, &d->msg_body)) {
+            tkc_var_set(tk, d->var_msg, subject);
+            free(subject);
+        } else {
+            sb_puts(&text, "update move properties and hitboxes");
+            tkc_var_set(tk, d->var_msg, text.s);
+        }
         sb_free(&text);
+    }
+    if (d->var_body_note) {
+        size_t lines = 0;
+        for (const char *p = d->msg_body; p && *p; p++) lines += *p == '\n';
+        StrBuf note;
+        sb_init(&note);
+        if (d->msg_body) sb_printf(&note, "The commit's body lists the %zu change(s) saved since the last commit.", lines + 1);
+        tkc_var_set(tk, d->var_body_note, note.s ? note.s : "");
+        sb_free(&note);
     }
     update_diff(d);
 }
@@ -415,6 +460,15 @@ static bool on_group_selected(void *ctx, const TkcEvent *ev)
     return false;
 }
 
+/* the message of a commit with the saved changes: the subject line, a blank line, the changes (malloc'ed) */
+static char *fmt_msg(const char *subject, const char *body)
+{
+    StrBuf sb;
+    sb_init(&sb);
+    sb_printf(&sb, "%s\n\n%s", subject, body);
+    return sb_take(&sb);
+}
+
 static void on_commit(void *ctx)
 {
     AppDialog *d = ctx;
@@ -422,7 +476,10 @@ static void on_commit(void *ctx)
     Tkc *tk = app->tk;
     if (!app_mutation_begin(app, "Git Commit")) return;
     StrList paths = checked_paths(d);
-    char *message = util_xstrdup(tkc_var_get(tk, d->var_msg));
+    bool with_doc = false; /* the balance document is in this commit */
+    for (size_t i = 0; i < paths.n; i++) with_doc |= !strcmp(paths.v[i], app_balance_doc_rel_path());
+    char *message = d->msg_body ? fmt_msg(tkc_var_get(tk, d->var_msg), d->msg_body)
+                                : util_xstrdup(tkc_var_get(tk, d->var_msg));
     bool ok = false;
     char *out = NULL;
     BackupGitErr err = {0};
@@ -444,6 +501,9 @@ static void on_commit(void *ctx)
         sb_printf(&text, "Git commit created: %s", message);
         app_set_status(app, text.s);
         sb_free(&text);
+        if (d->msg_body && !app_changes_clear_saved(app)) /* the saved changes are in the commit now */
+            app_report_error(app, "Committed, but the list of saved changes could not be emptied.");
+        if (with_doc) app->balance_doc_pending = false; /* its lines are committed */
         if (!d->dead) tkc_destroy(tk, d->win);
     } else {
         tkc_msg_error(tk, d->win, "Git Commit Failed", out);
@@ -592,6 +652,12 @@ void app_open_git_dialog(App *app)
     d->var_msg = tkc_var(tk, "git_msg");
     const char *entry = TKW(tk, "ttk::entry", msg_row, "entry", "-textvariable", d->var_msg);
     TKC(tk, "pack", entry, "-side", "left", "-fill", "x", "-expand", "1", "-padx", "6");
+
+    const char *body_row = frame(tk, d->win, "body");
+    d->var_body_note = tkc_var(tk, "git_body_note");
+    tkc_var_set(tk, d->var_body_note, "");
+    const char *body_note = TKW(tk, "ttk::label", body_row, "label", "-textvariable", d->var_body_note);
+    TKC(tk, "pack", body_note, "-side", "left");
 
     tkc_bind(tk, d->combo, "<<ComboboxSelected>>", false, on_group_selected, d);
     if (!d->status.n) tkc_var_set(tk, d->var_msg, "(Working tree clean - no changes to commit)");

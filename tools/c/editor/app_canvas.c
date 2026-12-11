@@ -9,13 +9,25 @@
  * <Configure> that changes the canvas size keeps what was centred in the middle (the axis shifts by half the change,
  * whatever frame is up). A redraw never moves the origin, so the axis stands still while frames and moves change.
  *
+ * Beyond app.py: a click on the box already selected, released within 3 pixels (a drag starts past them), takes the
+ * next of the fighter's boxes under the pointer in slot order, and the status line names a pick among several; a
+ * text item tagged "readout" in the top-left corner shows the pointer's place in dots and the box under it, drawn
+ * last by every redraw and cleared on <Leave>; the wheel zooms as the zoom keys do (zoom), a step per 120 of %D. While
+ * the "Saved" switch (beside "Shots") is on, each redraw first draws the saved place of every box the frame shows elsewhere
+ * now as a dashed, disabled rectangle tagged "ghost" (app_changes_draw_ghosts), under the boxes and outside
+ * box_screen_rects, so no click, cycle or hover readout takes it. With a
+ * range of blocks selected on the frame strip and "Edit selected frames together" on, a drag moves or resizes the
+ * slot's box on every selected frame (app_group_edit.c): at its first motion the rows frames outside the range share
+ * are cloned, each motion gives every selected box the change of the box on show (refused, keeping the last values,
+ * when a box would leave the form's range), and the release makes it one step named for the frames.
+ *
  * Where else it differs from app.py, and why:
  * - app_get_frame_box gives a zero FrameBox of this file that the next call clears where Python makes a new one (the
  *   caller does not own it);
  * - app_set_slot_raw ignores unknown slots, which Python would set as extra FrameBox attributes;
  * - a Tk variable read that would raise TclError in Python (non-integer var_zoom, non-boolean BooleanVar) or an
- *   out-of-range table index prints "error: ..." to stderr and returns early along the call chain, leaving earlier
- *   work done and the window open (stopping at declared void boundaries);
+ *   out-of-range table index is reported (app_report_error: status line, Output pane, stderr) and returns early along
+ *   the call chain, leaving earlier work done and the window open (stopping at declared void boundaries);
  * - scaling a sprite beyond 16,777,216 pixels aborts the redraw to keep the 32-bit allocation bounded;
  * - app_redraw_canvas drops the unused rslot loop variable in the AI range loop and uses libm cos/sin for the
  *   trajectory (which may differ from CPython's in the last bit);
@@ -73,7 +85,7 @@ static bool boolvar_get(Tkc *tk, const char *var, bool *out)
 {
     const char *s = tkc_var_get(tk, var);
     if (!is_tcl_bool(s)) {
-        fprintf(stderr, "error: expected boolean value but got \"%s\"\n", s);
+        app_report_error_tk(tk, "Expected a yes/no value but got \"%s\"", s);
         return false;
     }
     *out = tkc_var_get_bool(tk, var);
@@ -83,7 +95,7 @@ static bool boolvar_get(Tkc *tk, const char *var, bool *out)
 static bool intvar_get(Tkc *tk, const char *var, int64_t *out)
 {
     if (!app_intvar_get(tk, var, out)) {
-        fprintf(stderr, "error: expected floating-point number but got \"%s\"\n", tkc_var_get(tk, var));
+        app_report_error_tk(tk, "Expected a number but got \"%s\"", tkc_var_get(tk, var));
         return false;
     }
     return true;
@@ -320,10 +332,42 @@ static bool ev_canvas_lpress(void *ctx, const TkcEvent *ev)
     return false;
 }
 
+/* the readout follows the pointer through a drag or a pan, which redraw the canvas */
+static void readout_at(App *app, const TkcEvent *ev)
+{
+    app->readout_px[0] = (double)ev->x;
+    app->readout_px[1] = (double)ev->y;
+}
+
 static bool ev_canvas_ldrag(void *ctx, const TkcEvent *ev)
 {
+    readout_at(ctx, ev);
     app_on_canvas_ldrag(ctx, (double)ev->x, (double)ev->y);
     return false;
+}
+
+static bool ev_canvas_leave(void *ctx, const TkcEvent *ev)
+{
+    (void)ev;
+    app_on_canvas_leave(ctx);
+    return false;
+}
+
+static void zoom(App *app, int delta);
+
+/* The wheel over the canvas zooms as the zoom keys do: a step a notch (120 of %D, finer wheels add up to one), up is
+ * in, the automatic view keeps the sprite centred; break, so that no other wheel binding scrolls too. */
+static bool ev_canvas_wheel(void *ctx, const TkcEvent *ev)
+{
+    App *app = ctx;
+    app->wheel_rest += ev->delta;
+    int steps = app->wheel_rest / 120;
+    app->wheel_rest -= steps * 120;
+    if (steps > ZOOM_MAX - ZOOM_MIN) steps = ZOOM_MAX - ZOOM_MIN;
+    if (steps < ZOOM_MIN - ZOOM_MAX) steps = ZOOM_MIN - ZOOM_MAX;
+    for (; steps > 0; steps--) zoom(app, 1);
+    for (; steps < 0; steps++) zoom(app, -1);
+    return true;
 }
 
 static bool ev_canvas_lrelease(void *ctx, const TkcEvent *ev)
@@ -347,6 +391,7 @@ static bool ev_canvas_pan_start(void *ctx, const TkcEvent *ev)
 
 static bool ev_canvas_pan_move(void *ctx, const TkcEvent *ev)
 {
+    readout_at(ctx, ev);
     app_on_canvas_pan_move(ctx, (double)ev->x, (double)ev->y);
     return false;
 }
@@ -435,6 +480,12 @@ void app_build_centre(App *app, const char *parent)
         tkc_command(tk, cb_shots, cmd_redraw, app));
     TKC(tk, "pack", cb_shots, "-side", "left", "-padx", "8 3");
     attach_field_tip(app, cb_shots, "show_shots");
+    /* the Saved switch: the saved places of moved boxes as dashed ghosts (app_changes.c) */
+    const char *cb_saved = tkc_path(tk, layers, "checkbutton");
+    TKC(tk, "ttk::checkbutton", cb_saved, "-text", "Saved", "-variable", app->var_show_saved, "-command",
+        tkc_command(tk, cb_saved, cmd_redraw, app));
+    TKC(tk, "pack", cb_saved, "-side", "left", "-padx", "3");
+    attach_field_tip(app, cb_saved, "show_saved");
 
     /* Interactive Canvas */
     const char *cwrap = TKW(tk, "ttk::frame", parent, "frame", "-relief", "sunken", "-borderwidth", "1");
@@ -453,6 +504,8 @@ void app_build_centre(App *app, const char *parent)
     tkc_bind(tk, c, "<B1-Motion>", false, ev_canvas_ldrag, app);
     tkc_bind(tk, c, "<ButtonRelease-1>", false, ev_canvas_lrelease, app);
     tkc_bind(tk, c, "<Motion>", false, ev_canvas_hover, app);
+    tkc_bind(tk, c, "<Leave>", false, ev_canvas_leave, app);
+    tkc_bind(tk, c, "<MouseWheel>", false, ev_canvas_wheel, app);
     tkc_bind(tk, c, "<ButtonPress-3>", false, ev_canvas_pan_start, app);
     tkc_bind(tk, c, "<B3-Motion>", false, ev_canvas_pan_move, app);
     tkc_bind(tk, c, "<ButtonPress-2>", false, ev_canvas_pan_start, app);
@@ -485,7 +538,7 @@ static bool aspect_scales(const App *app, double *sx, double *sy)
 /* ---- the frame's sprite, scaled for the canvas ---- */
 
 /* *out: the cache entry of the frame's sprite (made on a miss), NULL when it cannot be rendered. false, with the error
- * printed, when its image would be too large. */
+ * reported, when its image would be too large. */
 static bool sprite_entry(App *app, const CGFrame *fr, bool face_right, double sx, double sy, SpriteCacheEntry **out)
 {
     const int64_t *prm = (fr->zoom >= 0 && (uint64_t)fr->zoom < app->char_data->spr_prm.n)
@@ -503,7 +556,7 @@ static bool sprite_entry(App *app, const CGFrame *fr, bool face_right, double sx
             if (isfinite(scaled_h) && scaled_h < 1.0) scaled_h = 1.0;
             double pixels = scaled_w * scaled_h;
             if (!isfinite(pixels) || pixels > SPRITE_PIXEL_LIMIT) {
-                fprintf(stderr, "error: sprite image too large at this zoom (%.0fx%.0f)\n", scaled_w, scaled_h);
+                app_report_error(app, "Sprite not drawn: too large at this zoom (%.0fx%.0f)", scaled_w, scaled_h);
                 pl_image_free(&rendered);
                 free(key);
                 *out = NULL;
@@ -568,7 +621,7 @@ bool app_canvas_frame_prm(const App *app, const CGFrame *fr, int64_t prm[6])
  *   Z O + R (Z ((u, v) - O)),  Z = diag(DOT_X(a), DOT_Y(b)),  R (fx, fy) = (fx c + fy s, -fx s + fy c),
  * O the turn centre in dots, a and b the scale times the frame's SPR_PRM size; mirrored about the position when flipped
  * (sprite.c:594-597, 647: the flipped picture is the mirror of the unflipped one), then to the canvas by sx / DOT_X(1)
- * and sy / DOT_Y(1). *out stays NULL when nothing is drawn (a size of 0); false, printed, when too large. */
+ * and sy / DOT_Y(1). *out stays NULL when nothing is drawn (a size of 0); false, reported, when too large. */
 static size_t xform_builds; /* images sprite_xform_entry made, for the tests of its cache */
 
 static bool sprite_xform_entry(App *app, const CGFrame *fr, bool flip, const AppSpriteXform *xf, double sx, double sy,
@@ -624,7 +677,7 @@ static bool sprite_xform_entry(App *app, const CGFrame *fr, bool flip, const App
     if (w < 1.0) w = 1.0;
     if (h < 1.0) h = 1.0;
     if (!isfinite(w * h) || w * h > SPRITE_PIXEL_LIMIT) {
-        fprintf(stderr, "error: sprite image too large at this zoom (%.0fx%.0f)\n", w, h);
+        app_report_error(app, "Sprite not drawn: too large at this zoom (%.0fx%.0f)", w, h);
         pl_image_free(&r);
         free(key);
         return false;
@@ -854,7 +907,7 @@ static bool dm_no_has_arrow(int64_t dm_no, int64_t damage_type)
     }
 }
 
-static bool redraw_canvas(App *app)
+static bool draw_canvas_items(App *app)
 {
     if (!app->canvas) return true;
     Tkc *tk = app->tk;
@@ -925,6 +978,9 @@ static bool redraw_canvas(App *app)
     /* Origin marker on top of sprite base */
     canvas_oval(tk, c, ox - 4.0, oy - 4.0, ox + 4.0, oy + 4.0, theme_c(app->theme, "origin_fill"),
                 theme_c(app->theme, "origin_line"));
+
+    /* The saved places of the boxes this frame shows elsewhere now, dashed, under the boxes (app_changes.c) */
+    if (!app_changes_draw_ghosts(app, ox, oy, sx, sy)) return false;
 
     /* Draw collision boxes */
     FrameBox *fb = app_get_frame_box(app, fr->box);
@@ -1080,6 +1136,16 @@ static bool redraw_canvas(App *app)
     return true;
 }
 
+static void draw_readout(App *app);
+
+/* The canvas drawn again: its items, then the hover readout on top of them. */
+static bool redraw_canvas(App *app)
+{
+    if (!draw_canvas_items(app)) return false;
+    draw_readout(app);
+    return true;
+}
+
 bool app_try_redraw_canvas(App *app)
 {
     return redraw_canvas(app);
@@ -1114,23 +1180,86 @@ static const char *hit_test_handles(const App *app, double px, double py)
     return NULL;
 }
 
-static const char *find_box_at_point(const App *app, double px, double py)
+/* The fighter's boxes drawn under (px, py), 4 pixels of margin, in APP_BOX_SLOT_ORDER; their count. Only the editable
+ * boxes of box_screen_rects take part: shots and the other overlay items are never picked. */
+static size_t boxes_at_point(const App *app, double px, double py, const char *out[8])
 {
-    static const char *const ORDER[8] = {
-        "atck_box", "atck_box2", "body_box0", "body_box1", "body_box2", "body_box3", "catch_box", "push_box",
-    };
+    size_t n = 0;
     for (size_t i = 0; i < 8; i++) {
-        const AppBoxRect *rect = get_screen_rect(app, ORDER[i]);
+        const AppBoxRect *rect = get_screen_rect(app, APP_BOX_SLOT_ORDER[i]);
         if (!rect) continue;
         if (rect->x0 - 4.0 <= px && px <= rect->x1 + 4.0 && rect->y0 - 4.0 <= py && py <= rect->y1 + 4.0)
-            return APP_BOX_SLOT_ORDER[i];
+            out[n++] = APP_BOX_SLOT_ORDER[i];
     }
-    return NULL;
+    return n;
+}
+
+/* The place of slot in a list of boxes_at_point; n when it is not there. */
+static size_t pick_index(const char *const here[8], size_t n, const char *slot)
+{
+    size_t i = 0;
+    while (i < n && !(slot && !strcmp(here[i], slot))) i++;
+    return i;
+}
+
+/* Selects slot as a click on the canvas does: the box form follows, the canvas is drawn again, and with more than one
+ * box under the pointer the status line names the pick. */
+static void pick_box(App *app, const char *slot, const char *const here[8], size_t n)
+{
+    app->selected_box_slot = slot;
+    tkc_var_set(app->tk, app->var_hb_slot, slot);
+    app_sync_hitbox_fields_to_ui(app);
+    app_redraw_canvas(app);
+    if (n > 1) {
+        char msg[128];
+        snprintf(msg, sizeof msg, "%s selected (%zu of %zu boxes here; click again for the next).", slot,
+                 pick_index(here, n, slot) + 1, n);
+        app_set_status(app, msg);
+    }
+}
+
+/* The hover readout: in the canvas's top-left corner, the pointer's place in dots as the box form's X and Y give it (X
+ * mirrored with Face Right), and the box a click there would select, with the count of the other boxes under the
+ * pointer. Its own tag "readout", not in box_screen_rects, disabled so that it takes no pointer event; nothing while
+ * the pointer is off the canvas. */
+static void draw_readout(App *app)
+{
+    if (!app->canvas) return;
+    Tkc *tk = app->tk;
+    TKC(tk, app->canvas, "delete", "readout");
+    if (!app->readout_on) return;
+    double sx = 0.0, sy = 0.0;
+    bool face_right = false;
+    if (!aspect_scales(app, &sx, &sy) || !boolvar_get(tk, app->var_face_right, &face_right)) return;
+    double dx = (app->readout_px[0] - app->origin_px_x) / sx, dy = (app->readout_px[1] - app->origin_px_y) / sy;
+    StrBuf sb;
+    sb_init(&sb);
+    sb_printf(&sb, "x %lld  y %lld", (long long)floor((face_right ? -dx : dx) + 0.5), (long long)floor(dy + 0.5));
+    const char *here[8];
+    size_t n = boxes_at_point(app, app->readout_px[0], app->readout_px[1], here);
+    if (n) {
+        size_t i = pick_index(here, n, app->selected_box_slot);
+        sb_printf(&sb, "   %s", here[i < n ? i : 0]);
+        if (n > 1) sb_printf(&sb, " (+%zu)", n - 1);
+    }
+    TKC(tk, app->canvas, "create", "text", "6", "4", "-text", sb.s, "-anchor", "nw", "-fill",
+        theme_c(app->theme, "muted"), "-font", "Consolas 9", "-tags", "readout", "-state", "disabled");
+    sb_free(&sb);
+}
+
+void app_on_canvas_leave(App *app)
+{
+    app->readout_on = false;
+    draw_readout(app);
 }
 
 void app_on_canvas_hover(App *app, double x, double y)
 {
     if (!app->canvas) return;
+    app->readout_on = true;
+    app->readout_px[0] = x;
+    app->readout_px[1] = y;
+    draw_readout(app);
     const char *mode = hit_test_handles(app, x, y);
     const char *cursor = "";
     if (mode) {
@@ -1145,14 +1274,18 @@ void app_on_canvas_hover(App *app, double x, double y)
 
 void app_on_canvas_lpress(App *app, double x, double y)
 {
+    const char *here[8];
+    size_t n_here = boxes_at_point(app, x, y, here);
+    /* the box that was selected, under the pointer with others: a click without a drag takes the next */
+    bool cycle = n_here > 1 && pick_index(here, n_here, app->selected_box_slot) < n_here;
+    app->pick_cycle = false;
+    app->drag_past_slop = false;
+    app->pick_px[0] = x;
+    app->pick_px[1] = y;
     const char *mode = hit_test_handles(app, x, y);
     if (!mode) {
-        const char *clicked = find_box_at_point(app, x, y);
-        if (clicked) {
-            app->selected_box_slot = clicked;
-            tkc_var_set(app->tk, app->var_hb_slot, clicked);
-            app_sync_hitbox_fields_to_ui(app);
-            app_redraw_canvas(app);
+        if (n_here) {
+            pick_box(app, here[0], here, n_here);
             mode = hit_test_handles(app, x, y);
         } else if (app_shots_click(app, x, y)) {
             return; /* a shot part: its state's row is selected; nothing of it is dragged */
@@ -1169,10 +1302,12 @@ void app_on_canvas_lpress(App *app, double x, double y)
     app->drag_mode = mode;
     app->drag_cloned_done = false;
     app->drag_moved = false;
+    app_group_edit_free(app); /* a group drag starts at the first motion */
     app_snapshot_free(app->drag_pre_snapshot);
     app->drag_pre_snapshot = app_capture_snapshot(app);
     app->drag_start_px[0] = x;
     app->drag_start_px[1] = y;
+    app->pick_cycle = cycle;
     dots_rect_for_box(app, hb, !strcmp(app->selected_box_slot, "push_box"), app->drag_orig_dots);
 }
 
@@ -1196,9 +1331,10 @@ void app_ensure_unshared_for_drag(App *app)
         app->suppress_callbacks = true;
         tkc_var_set_int(app->tk, app->var_fr_box, new_fb);
         app->suppress_callbacks = false;
+        app_refresh_timeline(app); /* the strip's shared-box marks follow the frame's own row */
     }
     if (fr->box < 0 || (uint64_t)fr->box >= app->char_data->frame_boxes.n) {
-        fprintf(stderr, "error: list index out of range\n");
+        app_report_error(app, "Drag not started: the frame's FrameBox #%lld is not in the table", (long long)fr->box);
         return;
     }
     FrameBox *fb = &app->char_data->frame_boxes.v[fr->box];
@@ -1211,7 +1347,7 @@ void app_ensure_unshared_for_drag(App *app)
         VEC_FREE(&hb_users);
         if (n_hb_users > 1) {
             if ((uint64_t)hb_idx >= app->char_data->hit_boxes.n) {
-                fprintf(stderr, "error: list index out of range\n");
+                app_report_error(app, "Drag not started: HitBox #%lld is not in the table", (long long)hb_idx);
                 return;
             }
             HitBox copy = app->char_data->hit_boxes.v[hb_idx];
@@ -1224,6 +1360,19 @@ void app_ensure_unshared_for_drag(App *app)
 void app_on_canvas_ldrag(App *app, double x, double y)
 {
     if (!app->drag_mode || !app->char_data) return;
+    if (!app->drag_past_slop) { /* a click, until the pointer goes more than 3 pixels from the press */
+        double mx = x - app->drag_start_px[0], my = y - app->drag_start_px[1];
+        if (mx * mx + my * my <= 9.0) return;
+        app->drag_past_slop = true;
+    }
+    if (!app->drag_cloned_done && !app->group_drag) { /* a range on the strip: the same change on every selected frame */
+        int g = app_group_drag_begin(app);
+        if (g < 0) {
+            app->drag_mode = NULL; /* refused: the drag ends here */
+            return;
+        }
+        if (g > 0) app->drag_cloned_done = true;
+    }
     app_ensure_unshared_for_drag(app);
     CGFrame *fr = app_current_frame(app);
     if (!fr) return;
@@ -1274,10 +1423,13 @@ void app_on_canvas_ldrag(App *app, double x, double y)
 
     bool face_right = false;
     if (!boolvar_get(app->tk, app->var_face_right, &face_right)) return;
-    hb->x = face_right ? -new_nx : new_nx;
-    hb->w = new_w;
-    hb->y = !strcmp(app->selected_box_slot, "push_box") ? -new_ny : new_ny;
-    hb->h = new_h;
+    HitBox nb = {face_right ? -new_nx : new_nx, new_w, !strcmp(app->selected_box_slot, "push_box") ? -new_ny : new_ny,
+                 new_h};
+    if (app->group_drag) {
+        if (!app_group_drag_motion(app, hb_idx, &nb)) return; /* out of range on a selected frame: this motion is not taken */
+    } else {
+        *hb = nb;
+    }
 
     app->drag_moved = true;
     app->dirty_data = true;
@@ -1287,7 +1439,11 @@ void app_on_canvas_ldrag(App *app, double x, double y)
 
 void app_on_canvas_lrelease(App *app)
 {
+    const char *group_name = app_group_drag_end(app, app->drag_moved && app->drag_pre_snapshot);
     if (app->drag_moved && app->drag_pre_snapshot) {
+        const char *verb = app->drag_mode && !strcmp(app->drag_mode, "move") ? "move" : "resize";
+        app_snapshot_set_name(app->drag_pre_snapshot,
+                              group_name ? group_name : app_undo_box_name(verb, app->selected_box_slot));
         VEC_PUSH(&app->undo_stack, app->drag_pre_snapshot);
         app->drag_pre_snapshot = NULL;
         while (app->undo_stack.n > CANVAS_UNDO_LIMIT) {
@@ -1307,9 +1463,18 @@ void app_on_canvas_lrelease(App *app)
         app_snapshot_free(app->drag_pre_snapshot);
         app->drag_pre_snapshot = NULL;
     }
+    bool cycle = app->pick_cycle && app->drag_mode && !app->drag_past_slop;
     app->drag_mode = NULL;
     app->drag_cloned_done = false;
     app->drag_moved = false;
+    app->pick_cycle = false;
+    app->drag_past_slop = false;
+    if (cycle) { /* a click on the selected box: the next box under the pointer, after the last the first */
+        const char *here[8];
+        size_t n = boxes_at_point(app, app->pick_px[0], app->pick_px[1], here);
+        size_t i = pick_index(here, n, app->selected_box_slot);
+        if (n > 1 && i < n) pick_box(app, here[(i + 1) % n], here, n);
+    }
 }
 
 void app_on_canvas_pan_start(App *app, double x, double y)

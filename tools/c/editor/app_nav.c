@@ -6,10 +6,10 @@
  * Where it differs from app.py, and why:
  * - a load reads everything first (load_character, the chain tables, the plain normals, the overrides, the catalog,
  *   the ternary links, PLxx_DAT.BIN, the editor moves and the source stage, so build_editor_moves and SrcStage run
- *   before the sprite cache, the form selector and the flags are reset) and changes the App only once all of it was
- *   read; a step that fails or dies leaves the old character whole (char_id and the character box included), sets the
- *   status line to "Could not load <XX: name>: <message>" and gives false; the Python raises out of load_char with the
- *   App half switched;
+ *   before the sprite cache, the Sprites workspace's grid (app_sprites_reset), the form selector and the flags are
+ *   reset) and changes the App only once all of it was read; a step that fails or dies leaves the old character
+ *   whole (char_id and the character box included), sets the status line to "Could not load <XX: name>: <message>"
+ *   and gives false; the Python raises out of load_char with the App half switched;
  * - what points into the old character is cleared before it is freed: current_action and current_seq (NULL until the
  *   action list selects one; the Python keeps the old objects when the new character has no action), the action rows,
  *   the Move dropdown rows, _em_by_key and _cat_by_key, edited_whiffs (cleared earlier than the Python) and _box_burst
@@ -19,6 +19,10 @@
  *   character's row, slot, readout and hit data fields (with Sync Action <-> Hit Data off, the load leaves a hit data
  *   edit active, and it would write those fields into the new character's row of the old number);
  * - the unsaved prompt is the Python's tkc_msg_yesno: a hook's TKC_MSG_CANCEL counts as No (askyesno has no Cancel);
+ *   while drafts are on (app_drafts.c) it is app_drafts_ask_switch instead: keep the edits as a draft (the default),
+ *   discard them, or cancel. Every load writes the shown character's draft first (app_drafts_before_load) and restores
+ *   the loaded character's draft after (app_drafts_after_load); the status bar's unsaved text ends with "from a draft
+ *   of 14:02" while the unsaved state came from one, and its refresh lets the draft follow the state (app_drafts_note);
  * - app_sync_hit_from_action also sets var_hd_summary to the "No Attack Hitbox" text when no_active_hit_data becomes
  *   true (the Python's _update_physics_readouts sets it, a later stage here);
  * - a NULL em, mv, act or vkey argument does nothing, and a NULL widget path (cb_form, frm_form, cb_pal, sp_hit_row)
@@ -29,7 +33,10 @@
  * - app_has_attack_hitbox, app_pick_primary_state (which takes GenState items and gives the one it picks; no item
  *   gives (0, 0, false) where the Python raises IndexError), app_pick_primary_mc_state (the same on catalog states,
  *   a borrowed entry; no item gives NULL) and app_action_dropdown_label (malloc'ed) are shared: other
- *   sections call them in the Python (3187, 4401, 4759). */
+ *   sections call them in the Python (3187, 4401, 4759);
+ * - a new attack row (app_add_hit_data_entry) fills the Tables workspace's attack rows table again;
+ * - picking an attack row with Sync on jumps to the row's first user that has a catalog move (app_attack_row_users,
+ *   app_gauge.c: tree order), in that user's version when its hit has it; the Python takes the catalog's first move. */
 #include "app.h"
 
 #include <limits.h>
@@ -579,13 +586,29 @@ bool app_load_char(App *app, int char_id, bool prompt_dirty)
     StrList areas = app_unsaved_areas(app);
     bool dirty = areas.n != 0;
     strlist_free(&areas);
-    if (prompt_dirty && dirty && app->char_data) {
-        if (!tkc_msg_yesno(app->tk, NULL, "Unsaved Changes",
-                           "You have unsaved changes. Discard and switch character?")) {
+    bool discard = false;
+    if (prompt_dirty && dirty && app->char_data && app->drafts_dir) { /* keep a draft (the default), discard, cancel */
+        AppDraftChoice c = app_drafts_ask_switch(app, char_id);
+        if (c == APP_DRAFT_CANCEL) {
+            set_var_char(app, app->char_id);
+            return false;
+        }
+        discard = c == APP_DRAFT_DISCARD;
+    } else if (prompt_dirty && dirty && app->char_data) {
+        /* the question, then the first 12 lines of the Changes list (app_changes.c) */
+        char *list = app_changes_summary(app, 12);
+        StrBuf q;
+        sb_init(&q);
+        sb_printf(&q, "You have unsaved changes. Discard and switch character?%s%s", *list ? "\n\n" : "", list);
+        free(list);
+        bool yes = tkc_msg_yesno(app->tk, NULL, "Unsaved Changes", q.s);
+        sb_free(&q);
+        if (!yes) {
             set_var_char(app, app->char_id); /* revert the character box */
             return false;
         }
     }
+    app_drafts_before_load(app, discard); /* the shown character's unsaved edits go into its draft first (app_drafts.c) */
     if (!app->keep) app->keep = char_keep_new(char_keep_max_from_env());
     char span_name[24]; /* span_begin keeps the pointer until the span ends: the load's */
     snprintf(span_name, sizeof span_name, "load.%02x", (unsigned)char_id);
@@ -616,6 +639,7 @@ bool app_load_char(App *app, int char_id, bool prompt_dirty)
         app_set_status(app, sb.s);
         sb_free(&sb);
         span_end();
+        app_drafts_after_load(app, false);
         return false;
     }
 
@@ -708,6 +732,7 @@ bool app_load_char(App *app, int char_id, bool prompt_dirty)
 
     app_clear_sprite_cache(app);
     refresh_form_selector(app);
+    app_sprites_reset(app); /* the Sprites workspace's grid and thumbnails were the old character's */
     app->dirty_data = false;
     app->dirty_src_c = false;
     app->bounce_dirty = false;
@@ -738,6 +763,8 @@ bool app_load_char(App *app, int char_id, bool prompt_dirty)
     app_refresh_action_list(app, false);
     app_refresh_atck_dropdown(app);
     load_sync_hit_fields(app);
+    app_strip_sel_reset(app); /* a character load: the strip's range is the cursor's block */
+    app_refresh_timeline(app);
     span_end();
     span_begin("load.canvas");
     app_center_canvas(app);
@@ -756,6 +783,7 @@ bool app_load_char(App *app, int char_id, bool prompt_dirty)
     app_set_status(app, sb.s);
     sb_free(&sb);
     span_end();
+    app_drafts_after_load(app, true); /* the loaded character's draft, when it has one, comes back as one undo step */
     return true;
 }
 
@@ -1490,22 +1518,32 @@ void app_select_atck_no(App *app, int64_t atck_no, bool from_sync)
     app_sync_hit_data_to_ui(app);
     app_redraw_canvas(app);
     if (from_sync || !var_sync(app)) return;
-    /* jump to the move's primary state for this atck_no */
+    /* jump to the primary state of the row's first user with a catalog move (app_attack_row_users, app_gauge.c) */
     if (app->char_catalog) {
-        McMovePtrs mvs = move_catalog_catalog_moves_for_hit(app->char_catalog, atck_no);
-        const McMove *mv = mvs.n ? mvs.v[0] : NULL;
-        VEC_FREE(&mvs);
+        AppRowUsers users = app_attack_row_users(app, atck_no);
+        const AppRowUser *user = NULL;
+        for (size_t i = 0; i < users.n && !user; i++)
+            if (users.v[i].mv) user = &users.v[i];
+        const McMove *mv = user ? user->mv : NULL;
+        char *user_vkey = user && user->vkey ? util_xstrdup(user->vkey) : NULL;
+        app_attack_row_users_free(&users);
         if (mv) {
             app->current_move = mv;
-            const McHit *hi = NULL; /* pick a version that uses this atck_no */
+            const McHit *hi = NULL; /* pick a version that uses this atck_no: the user's, else the move's first */
+            for (size_t i = 0; i < mv->hits.n && !hi; i++)
+                if (mv->hits.v[i]->atck_no == atck_no &&
+                    (!user_vkey || move_catalog_strset_has(&mv->hits.v[i]->versions, user_vkey)))
+                    hi = mv->hits.v[i];
             for (size_t i = 0; i < mv->hits.n && !hi; i++)
                 if (mv->hits.v[i]->atck_no == atck_no) hi = mv->hits.v[i];
-            if (hi && hi->versions.n)
+            if (hi && user_vkey && move_catalog_strset_has(&hi->versions, user_vkey)) set_vkey(app, user_vkey);
+            else if (hi && hi->versions.n)
                 for (size_t i = 0; i < mv->versions.n; i++)
                     if (move_catalog_strset_has(&hi->versions, mv->versions.v[i].key)) {
                         set_vkey(app, mv->versions.v[i].key);
                         break;
                     }
+            free(user_vkey);
             /* the stance that plays this hit row, else the move's own */
             McStatePtrs v = move_catalog_move_states_for(mv, app->current_version_key,
                                                          editor_data_move_air(mv, app->current_editor_move, hi), false);
@@ -1533,7 +1571,7 @@ void app_select_atck_no(App *app, int64_t atck_no, bool from_sync)
 void app_add_hit_data_entry(App *app)
 {
     if (!app->char_data) return;
-    app_push_undo(app);
+    app_push_undo(app, "new hit row");
     HitDataVec *hd = &app->char_data->hit_data;
     size_t slot = hd->n; /* the first empty slot from 0x12, else a new one */
     for (size_t i = 0x12; i < hd->n; i++)
@@ -1560,6 +1598,7 @@ void app_add_hit_data_entry(App *app)
     app->dirty_data = true;
     app_refresh_atck_dropdown(app);
     app_select_atck_no(app, (int64_t)slot, true);
+    app_refresh_attack_table(app);
     StrBuf sb;
     sb_init(&sb);
     sb_printf(&sb, "Created new attack entry at atck_no 0x%02llX (%lld).", (unsigned long long)slot, (long long)slot);
@@ -1613,16 +1652,21 @@ StrList app_unsaved_areas(const App *app)
 
 void app_refresh_statusbar(App *app)
 {
+    app_changes_invalidate(app); /* every edit, undo, redo, Save and load ends here: the Changes list follows */
+    app_drafts_note(app); /* a draft follows the unsaved state (app_drafts.c) */
     if (!app->var_sb_char) return;
     char *label = app_char_label(app->char_id);
     tkc_var_set(app->tk, app->var_sb_char, label);
     free(label);
     StrList areas = app_unsaved_areas(app);
+    app_set_title_unsaved(app, areas.n != 0); /* the window title starts with a dot while anything is unsaved */
     if (areas.n) {
         char *joined = strlist_join(&areas, ", ");
         StrBuf sb;
         sb_init(&sb);
         sb_printf(&sb, "Unsaved: %lld (%s)", (long long)areas.n, joined);
+        const char *from = app_drafts_from_text(app);
+        if (*from) sb_printf(&sb, ", %s", from); /* "from a draft of 14:02" until it is saved */
         tkc_var_set(app->tk, app->var_sb_dirty, sb.s);
         sb_free(&sb);
         free(joined);

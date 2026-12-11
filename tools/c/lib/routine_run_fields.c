@@ -14,6 +14,7 @@
 #include "input_log.h"
 #include "routine_run.h"
 #include "routine_run_priv.h"
+#include "sha256.h"
 
 /* ---- the regexes ---- */
 
@@ -1075,6 +1076,69 @@ static char *rr_expand_file_macros(char *text)
     return text;
 }
 
+/* ---- the shot files of a run on a staged source root ---- */
+
+static char *shot_root;     /* NULL: calc_root() */
+static StrMap shot_keys;    /* stem -> its key under shot_root (computed once per root) */
+static bool shot_keys_init;
+
+static void shot_keys_clear(void)
+{
+    if (!shot_keys_init) return;
+    size_t it = 0;
+    const char *k;
+    SmapVal v;
+    while (smap_next(&shot_keys, &it, &k, &v)) free(v.p);
+    smap_free(&shot_keys);
+    shot_keys_init = false;
+}
+
+char *routine_run_shot_root_swap(const char *root)
+{
+    char *old = shot_root;
+    shot_root = root && strcmp(root, calc_root()) ? util_xstrdup(root) : NULL;
+    shot_keys_clear();
+    return old;
+}
+
+void routine_run_shot_root_restore(char *old)
+{
+    free(shot_root);
+    shot_root = old;
+    shot_keys_clear();
+}
+
+const char *routine_run_shot_file_root(const char *stem, const char **key)
+{
+    *key = stem;
+    if (!shot_root) return calc_root();
+    if (!shot_keys_init) {
+        smap_init(&shot_keys);
+        shot_keys_init = true;
+    }
+    SmapVal v;
+    if (!smap_get(&shot_keys, stem, &v)) {
+        char rel[96];
+        snprintf(rel, sizeof rel, "src/%s.c", stem);
+        char *path = util_path_join(shot_root, rel), *k = NULL;
+        size_t n = 0;
+        unsigned char *bytes = util_read_bytes(path, &n);
+        free(path);
+        if (bytes) { /* the stem and the file's hash: an edited copy is parsed once per content */
+            char hex[65];
+            sha256_hex_of(bytes, n, hex);
+            k = util_xmalloc(strlen(stem) + 67);
+            sprintf(k, "%s\x1f%s", stem, hex);
+            free(bytes);
+        }
+        v = smap_val_p(k);
+        smap_set(&shot_keys, stem, v);
+    }
+    if (!v.p) return calc_root(); /* not in the staged root */
+    *key = v.p;
+    return shot_root;
+}
+
 const RrShotSrc *routine_run_shot_src(const char *stem)
 {
     static StrMap cache;
@@ -1091,15 +1155,26 @@ const RrShotSrc *routine_run_shot_src(const char *stem)
         smap_init(&empty);
         init = true;
     }
-    if (smap_get(&cache, stem, &v)) {
+    const char *key;
+    const char *root = routine_run_shot_file_root(stem, &key);
+    if (smap_get(&cache, key, &v)) {
         char rel[96];
         snprintf(rel, sizeof rel, "src/%s.c", stem);
-        input_log_note_join(calc_root(), rel);
+        input_log_note_join(root, rel);
         return v.p;
     }
-    text = read_src_stripped(stem);
+    if (root == calc_root()) {
+        text = read_src_stripped(stem);
+    } else {
+        char rel[96];
+        snprintf(rel, sizeof rel, "src/%s.c", stem);
+        char *path = util_path_join(root, rel), *raw = util_read_text(path);
+        free(path);
+        text = raw ? csrc_strip_comments(raw) : NULL;
+        free(raw);
+    }
     if (!text) {
-        smap_set(&cache, stem, smap_val_p(NULL));
+        smap_set(&cache, key, smap_val_p(NULL));
         return NULL;
     }
     /* shl14_02.c:17-18: the shot's move step is a statement macro, not a routine. */
@@ -1135,7 +1210,7 @@ const RrShotSrc *routine_run_shot_src(const char *stem)
         smap_set(&src->tabs, name, smap_val_p(copy));
     }
     free(text);
-    smap_set(&cache, stem, smap_val_p(src));
+    smap_set(&cache, key, smap_val_p(src));
     return src;
 }
 

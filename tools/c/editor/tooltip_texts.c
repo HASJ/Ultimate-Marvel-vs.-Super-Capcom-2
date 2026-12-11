@@ -6,7 +6,8 @@
 static const TooltipPair FIELD_TOOLTIPS[] = {
     {
         "char",
-        "Select the character (00..3A) to load its animations, hitboxes, and move hit data.",
+        "Select the character (00..3A) to load its animations, hitboxes, and move hit data. With the box focused, typing "
+        "the start of a name shows that character and Enter loads it; Ctrl+P finds a character by name or id too.",
     },
     {
         "palette",
@@ -77,16 +78,46 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     {
         "test_in_game",
         "Temporarily patch PLXX_DAT.BIN in-memory/temp and launch mvc2dc.exe (the Dreamcast program: the edited cha"
-        "racter data and the training movelist exist only there) to test your unsaved animation, hitbox, and Move H"
-        "it Data changes without saving to C files. The movelist page in the game (Ctrl+5 / Ctrl+M in training) sho"
-        "ws your edited frame data. Automatically restores PLXX_DAT.BIN and the movelist page when the game closes.",
+        "racter data and the training movelist exist only there) in training mode with the loaded character as play"
+        "er 1's point, to test your unsaved animation, hitbox, and Move Hit Data changes without saving to C files. "
+        "Unsaved C source edits are built into a temporary mvc2dc.exe first, in the background: the button reads Pr"
+        "eparing Test... until the build ends, and Cancel beside the progress bar stops it. The movelist page in th"
+        "e game (Ctrl+5 / Ctrl+M in training) shows your edited frame data. Automatically restores PLXX_DAT.BIN, th"
+        "e movelist page and the EXE when the game closes.",
     },
     {
         "measure_movelist",
-        "Measure this character's moves in the game (mvc2dc.exe, started minimized without taking focus), merge the"
-        " results into tools/movelist_measured/char_XX.txt, regenerate its movelist page and copy it to ports/build"
-        "-dist/movelists/. It takes minutes and runs in the background. The measurement uses the installed PLXX_DAT"
-        ".BIN, so Save first.",
+        "Measure the selected move in the game (mvc2dc.exe, started minimized without taking focus): the row selec"
+        "ted in this table when the Movelist workspace is on show, else the Move workspace's move with all its vers"
+        "ions. The rows are merged into tools/movelist_measured/char_XX.txt, the movelist page is regenerated and c"
+        "opied to ports/build-dist/movelists/. Seconds a move, in the background. A selection the harness cannot me"
+        "asure asks whether to measure the whole character instead. The measurement uses the installed game, so it "
+        "asks first when anything is unsaved or the EXE needs a rebuild.",
+    },
+    {
+        "measure_whole",
+        "Measure every move of this character in the game, as Measure & Update Movelist does for one move. It take"
+        "s minutes and runs in the background.",
+    },
+    {
+        "measure_chain",
+        "Save, Rebuild & Measure: Save when anything is unsaved, Rebuild EXE when saved source edits need it, then "
+        "measure the selected move, one step after the other with no box between them, and one result line at the "
+        "end (in the status bar and the Output pane). A step that fails ends the chain with an error report that n"
+        "ames it; Cancel beside the progress bar cancels the running step and the rest.",
+    },
+    {
+        "try_move",
+        "Try This Move: measure the selected move (as Measure & Update Movelist selects it) on the unsaved data, "
+        "without saving. The unsaved character data is put into ports/build-dist for the run and put back after it, "
+        "and the result shows in the Live grid's [M] row as \"[M] unsaved data\" and in the status bar; nothing the "
+        "repository tracks is written. It refuses unsaved source edits and a rebuild that is due (Save, Rebuild & "
+        "Measure measures those) and a move with no measurement job (Measure Whole Character refreshes the jobs).",
+    },
+    {
+        "try_against",
+        "The character Try This Move measures the move against (player 2's point). Ryu is the measurement's own "
+        "default victim. Remembered between sessions.",
     },
     {
         "update_ml_on_save",
@@ -117,7 +148,9 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     {
         "clone_shared",
         "When ON, editing a FrameBox or HitBox that is shared by multiple animations automatically clones it first "
-        "so other moves are not accidentally modified.",
+        "so other moves are not accidentally modified. With several frames selected on the strip and Edit > Edit "
+        "Selected Frames Together on, a row that a frame outside the selection names is cloned once for the selected "
+        "frames, so the edit never reaches a frame outside the selection.",
     },
     {
         "hb_slot",
@@ -138,11 +171,12 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     {
         "timeline",
         "Animation timeline, one cell per frame, width = duration (at least 14 px: a long move scrolls sideways, with"
-        " the scrollbar, the wheel or Shift+wheel). Red = active attack hitbox, green = ATE recovery"
-        ", orange = NG, dark red = ATK flag only. Cyan top bar = this frame has no hurtbox (invulnerable; same test"
-        " as the movelist Invuln:). Yellow diamond = projectile/effect spawns here (type & 0x80). Purple bottom bar"
-        " = atck_box2 throw/proximity box (0x8000, not a hitbox). Click to jump to a frame. With the strip focused:"
-        " Left / Right step one block, Ctrl+Left / Ctrl+Right jump to the previous / next state.",
+        " the scrollbar, the wheel or Shift+wheel). The band above brackets the startup, each active run and the"
+        " recovery. Cell colours: red = attack hitbox, green = ATE, orange = NG, dark red = ATK flag only. Cyan bar ="
+        " no hurtbox (invulnerable). Yellow diamond = projectile/effect spawn (type & 0x80). Purple bar = atck_box2"
+        " throw/proximity box. White dot = shares the current frame's FrameBox. Blue bar below = selected. Click: jump"
+        " to a frame; Shift+click: select a range; click a bracket: select it; drag: scrub; right-click: frame menu."
+        " Focused: Left / Right step (Shift: extend the selection), Ctrl+Left / Ctrl+Right change state.",
     },
     {
         "hb_id",
@@ -619,6 +653,32 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
         "Read by: src/pl_com.c:pl_nml_from_ck, src/pl_act.c:pl_nml_atck_ck",
     },
     {
+        "rbeat_status",
+        "Which reverse beat this character has: the default every character has (RBEAT_DEFAULT_PCT in src/pl_com.c, "
+        "on or off, with its percent), or this character's override row of rbeat_rules[] (on with its percent, or "
+        "off).\n"
+        "Read by: src/pl_com.c:pl_rbeat_pct",
+    },
+    {
+        "from_status",
+        "From limits of the selected normal: the sources its rows of src/pl_com.c nml_from_rules[] list (a cancel "
+        "into it is taken only from one of them), or none, when any normal may cancel into it. Without a selected "
+        "normal it asks for one.\n"
+        "Read by: src/pl_com.c:pl_nml_from_ck",
+    },
+    {
+        "btn_from_add",
+        "Adds the normal picked in Source to the From limits of the selected normal: a row of src/pl_com.c "
+        "nml_from_rules[] for each record the source runs, none twice. Once the normal has a row, a cancel into it is "
+        "taken only from a listed source. Undo takes it back; written on Save, in the game after Rebuild EXE.",
+    },
+    {
+        "btn_from_remove",
+        "Removes the rows of the selected normal's From limits that name the source picked in Source (src/pl_com.c "
+        "nml_from_rules[]). With no row left, any normal may cancel into it again. Undo takes it back; written on "
+        "Save, in the game after Rebuild EXE.",
+    },
+    {
         "hd_mark",
         "Visual hit spark graphic ID (0=Small, 1=Medium, 2=Heavy, 4/5=Slash, 128/255=None).\n"
         "Read by: src/pl_dmg.c:dm_hitmark_set (negative = none, else hitmark_set)",
@@ -691,6 +751,75 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
         "the next cell. A cell the kind of move has no place for does not open. The edit is an undo step and Save w"
         "rites it to the override file. [C] is the computed start-up / active / recovery, [M] the measurement's sta"
         "tus.",
+    },
+    {
+        "attack_table",
+        "Every attack row (hit data) of this character: its number, the name the Attack choice shows, the hit form's "
+        "fields and the first move that uses it. Click a heading to sort by that column (again: the other way). Doubl"
+        "e-click a number (or press Enter or F2 on the row) to edit it in place: the hit form's range check, an undo s"
+        "tep, and Save writes it with the rest of the hit data. The choices (Guard, Strength, Element, Reaction Type, "
+        "Bounce Property) are picked in the hit form. A row that differs from the saved file is coloured, and each "
+        "changed cell starts with a bullet. Ctrl+click and Shift+click select several rows, Ctrl+A every row; Scale "
+        "Column..., Copy Row Values (Ctrl+C) and Paste Row Values... (Ctrl+V) act on them, also from the right-click "
+        "menu.",
+    },
+    {
+        "btn_attack_scale",
+        "Changes one number column on every selected row as one undo step: scale it by a percent (-10 is 10% less; "
+        "rounded to the nearest whole number, halves away from zero; a row at 0 stays 0) or set it to one value. The "
+        "window previews each row's old and new value and refuses the whole batch while any row would leave the hit "
+        "form's range.",
+    },
+    {
+        "btn_attack_copy",
+        "Remembers the values of the selected attack row (its numbers, its choices and its bounce rule; not its name or "
+        "note) for Paste Row Values. A copy belongs to its character. Ctrl+C in the table does the same.",
+    },
+    {
+        "btn_attack_paste",
+        "Puts the copied row's values on every selected row as one undo step. The window has a check box per field (the "
+        "numbers ticked, the choices not) and lists per row what would change. Ctrl+V in the table does the same.",
+    },
+    {
+        "batch_column",
+        "The number column to change on the selected rows. The column of the cell last clicked is chosen when the "
+        "window opens.",
+    },
+    {
+        "batch_percent",
+        "Scale by a percent, from -100 to +1000, with an optional sign and decimals: -10 is 10% less, +12.5 is 12.5% "
+        "more. Each new value is rounded to the nearest whole number, halves away from zero; a row at 0 stays 0.",
+    },
+    {
+        "batch_set",
+        "Set every selected row to this whole number.",
+    },
+    {
+        "batch_preview",
+        "Every selected row with what Apply would do to it. A greyed row does not change; a row in the error colour "
+        "would leave the field's range, and then Apply changes nothing.",
+    },
+    {
+        "batch_fields",
+        "The fields to paste. The numbers are ticked and the choices (Guard, Strength, Element, Reaction Type, Bounce "
+        "Property) are not when the window opens; Bounce Property pastes the whole bounce rule.",
+    },
+    {
+        "batch_apply",
+        "Writes the preview's changes as one undo step (Ctrl+Z takes it back) and closes the window. Disabled while "
+        "nothing would change or any row would leave the field's range.",
+    },
+    {
+        "btn_goto_move",
+        "Shows the selected attack row's first move in the Move workspace, with its hit row selected in the tree (as "
+        "Ctrl+P goes to a hit row). Ctrl+Enter does the same.",
+    },
+    {
+        "used_by",
+        "Every move and version that uses this attack row (hit data), in move tree order, then any move of the catalog "
+        "the tree does not list (greyed: nowhere to go). Pick one to show it in the Move workspace with its hit row "
+        "selected. Check it before you change a row that several moves share. A row no move uses reads Used by (0) "
+        "and \"no catalog match\".",
     },
     {
         "override_panel",
@@ -771,8 +900,8 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     },
     {
         "btn_reload",
-        "Loads this character again from the files on disk. Unsaved edits are lost (it asks first when there are so"
-        "me).",
+        "Loads this character again from the files on disk. With unsaved edits it asks first: keep them as a draft "
+        "(they come back after the load, except those whose files changed outside the editor) or discard them.",
     },
     {
         "btn_rebuild",
@@ -791,14 +920,19 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     },
     {
         "btn_center",
-        "Puts the character's origin back at the usual place in the canvas (45% across, 78% down). The right or mid"
-        "dle mouse button drags the view.",
+        "Puts the middle of the frame's sprite in the middle of the canvas (without a sprite: the origin 45% across, 7"
+        "8% down), and the view follows resizes and zooms again until the next pan. Key: Ctrl+0 (canvas focused). The"
+        " right or middle mouse button drags the view.",
     },
     {
         "canvas",
-        "The frame as the game draws it, with its boxes over it. Left button: click a box to select its slot, drag "
-        "its edges or corners to resize or move it (a shared FrameBox is cloned first when 'Clone shared' is on). R"
-        "ight or middle button: pan the view.",
+        "The frame as the game draws it, with its boxes over it. Left button: click a box to select its slot (click "
+        "the selected box again, without dragging, to take the next box under the pointer), drag its edges or corner"
+        "s to resize or move it (a shared FrameBox is cloned first when 'Clone shared' is on). With several frames "
+        "selected on the strip and Edit > Edit Selected Frames Together on, the drag (like the arrow keys and the box"
+        " form's numbers) changes the slot's box on every selected frame by the same amount, as one undo step. Right"
+        " or middle button: pan the view. Wheel: zoom in or out. The top-left corner shows the pointer's X and Y in dots (as the box"
+        " form gives them) and the box a click there takes, with (+N) for the other boxes under it.",
     },
     {
         "layer_atk",
@@ -852,8 +986,9 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     },
     {
         "hb_share_info",
-        "How many animations use this frame's FrameBox row, and how many FrameBox rows use the selected HitBox row "
-        "(counted from the character's data). A higher count means an edit reaches more frames.",
+        "How many frames outside the strip's selection name this frame's FrameBox row, and how many FrameBox rows use "
+        "the selected HitBox row (counted from the character's data). A higher count means an edit reaches more "
+        "frames, unless Clone Shared on Edit clones the row first.",
     },
     {
         "hb_slot_note",
@@ -1050,13 +1185,47 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
         "The editor's last message: what was loaded, staged or saved.",
     },
     {
+        "btn_job_cancel",
+        "Stop the command running in the background. A measurement stops its game and writes nothing (no results, no "
+        "page); Rebuild EXE and Test in Game's temporary build stop cmake's build, which is safe to run again, and the "
+        "rebuild stays marked as needed. Disabled once the command can no longer stop safely: while cmake installs, "
+        "and once the measurement writes its results.",
+    },
+    {
+        "status_way",
+        "The last command could not act; the status line says why. This button takes the way it names (for "
+        "example, to the Move workspace, or selects what the command needs) and then runs the command again where "
+        "that is safe; a command that edits data waits for you to run it again. Enter presses it while it has "
+        "the focus. It goes away at the next status line, command or workspace.",
+    },
+    {
+        "output_pane",
+        "Click this heading, or press Enter or Space on it, to open or fold the Output pane. It keeps every status "
+        "line with its time, the output of Rebuild EXE and Measure & Update Movelist as they run, and the errors "
+        "(in the warning colour; an error opens the pane). The same lines go to backups/move_editor/logs/ (one file "
+        "a day). Whether the pane is open is remembered between runs.",
+    },
+    {
+        "output_text",
+        "The editor's lines, oldest first, each with the time it was written: status lines, the output of the jobs "
+        "as they run, and errors in the warning colour. Read-only.",
+    },
+    {
+        "changes_list",
+        "Every unsaved change against the saved files, one line per changed field of a record: the place (the move, "
+        "frame and box, the attack row, the rule), the field, the saved value and the new one. A box or box set that "
+        "several frames share is one line, with the count of its frames. The tab's title counts the lines. Double "
+        "click a line, or press Enter on it, to go to its place. Read-only.",
+    },
+    {
         "sb_char",
         "The character that is loaded (its ID and name).",
     },
     {
         "sb_dirty",
         "How many kinds of edit are waiting for Save: animation and hit data, source edits (assists, timers), bounc"
-        "e rules, cancel rules, whiff meter, movelist page. 'No unsaved changes' when none is.",
+        "e rules, cancel rules, whiff meter, movelist page. 'No unsaved changes' when none is. 'from a draft of 14:02' "
+        "follows while the unsaved edits came back from a draft (File > Discard Draft puts the saved files back).",
     },
     {
         "sb_version",
@@ -1245,6 +1414,26 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
         "writes it.",
     },
     {
+        "proj_speed",
+        "The shot's movement per tick in the move's preview, from its first work's track: in dots as the canvas "
+        "places it (x + toward the way the fighter faces, y + down), the game's own units in brackets; one value when "
+        "it never changes, else each value with its ticks (1 = the shot's first tick). Then the lines of the shot's "
+        "file that write ew->spd.x and ew->spd.y: a number, a table (a value read from a table of the file), or computed. "
+        "A line that sets the speed to one plain number gets a field below; the others are read only.",
+    },
+    {
+        "proj_speed_field",
+        "Edits C source: the number this line of the shot's file (src/shlXX_YY.c or plsXX_YY.c) sets its speed to, in "
+        "the line's own unit (dots inside DOT_X / DOT_Y, else the game's units); beside it the same speed in dots and "
+        "game units a tick, before the shot turns to face its way. Enter or leaving the field stages it (one undo step); "
+        "the preview and this tab follow at once. Save writes the file; the game uses it only after Rebuild EXE (Test in "
+        "Game builds a temporary game with it). A value a float cannot hold is refused.",
+    },
+    {
+        "proj_speed_shared",
+        "The moves whose shot runs this line: the number is one for all of them, so an edit changes each one.",
+    },
+    {
         "proj_goto",
         "Selects the shot's fx row in the move tree, where the shot is edited.",
     },
@@ -1269,11 +1458,68 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
         "one selects the row of the state it shows. What the preview does not know (a position, the frame) is said on "
         "the canvas, never drawn at a guessed place. On a shot row of the move tree, the shot plays on its own ticks.",
     },
+    {
+        "show_saved",
+        "Draws, dashed and under the boxes, the saved place of every box this frame shows somewhere else now (an "
+        "unsaved move or resize), so a drag shows where the box was. Only the shown layers; the ghosts take no click.",
+    },
+    {
+        "balance_doc_on_save",
+        "Save writes the changes it saves into docs/Ultimate Marvel vs Super Capcom 2 - Character balance.md, as done "
+        "items ending \"(move editor)\" under the character's heading and the move's item (made when missing). A field "
+        "saved again rewrites its line; one back at its first value loses it. The modder's own lines are never "
+        "touched. On by default; the same switch is in the Build menu.",
+    },
+    {
+        "spr_pick",
+        "Opens the Sprites workspace on this frame's sprite, picked: every sprite of the character as a thumbnail, the "
+        "new ones (made by the sprite tools) first. A click previews one with this frame's boxes; a double click, Enter "
+        "or Use for Frame sets it here as one undo step. Ctrl+6 opens the workspace too.",
+    },
+    {
+        "spr_grid",
+        "Every sprite of the character with its number: the new ones (from the recipe's base_sprites on, "
+        "data/sprites/char_XX.txt) under New, then the rest in number order. A click picks a sprite and previews it; it "
+        "changes nothing. A double click or Enter sets it on the frame on show in the Move workspace, Escape goes back, "
+        "the arrow keys move the pick. Thumbnails are made for the rows on show and follow the palette and form.",
+    },
+    {
+        "spr_goto",
+        "Type a sprite number and press Enter (or Go): the grid scrolls to it and picks it.",
+    },
+    {
+        "spr_use",
+        "Sets the picked sprite on the frame on show in the Move workspace, through the frame form's Sprite field (its "
+        "range check, one undo step named 'set sprite N'), then shows the Move workspace. Only that frame changes, even "
+        "with a range of frames selected on the strip and Edit Selected Frames Together on: each frame of an animation "
+        "has its own sprite. Double click and Enter do the same.",
+    },
+    {
+        "spr_back",
+        "Back to the Move workspace with nothing changed (Escape on the grid does the same).",
+    },
+    {
+        "spr_preview",
+        "The picked sprite, large, with the boxes of the frame on show in the Move workspace drawn in the canvas's "
+        "colours (the layers the canvas shows), at the largest zoom from 1 to 8 at which all of it fits. It faces as "
+        "the canvas does. Nothing is written until Use for Frame.",
+    },
+    {
+        "spr_target",
+        "The frame Use for Frame sets: the frame on show in the Move workspace (its state, its place in the state and "
+        "the sprite it has now). With no frame on show the grid only browses.",
+    },
+    {
+        "spr_note",
+        "Why there is no grid: the character has no sprite archive, or the Move workspace shows a shot (whose frames "
+        "are not the fighter's).",
+    },
 };
 
 const char *const TOOLTIP_FIELD_KEYS[] = {
     "char", "palette", "form", "category", "action", "move", "live_cm", "frame_group", "version", "sync_toggle",
-    "atck", "undo", "redo", "discard_action", "test_in_game", "measure_movelist", "update_ml_on_save", "zoom",
+    "atck", "undo", "redo", "discard_action", "test_in_game", "measure_movelist", "measure_whole", "measure_chain", "try_move", "try_against", "update_ml_on_save",
+    "zoom",
     "aspect_43", "face_right", "traj", "ai_range", "clone_shared", "hb_slot", "hb_throw_prox", "timeline", "hb_id",
     "hb_throw", "hb_body3", "hb_lift_on", "hb_lift", "hb_x", "hb_w", "hb_y", "hb_h", "hb_push", "fr_ctr", "fr_spr",
     "fr_box", "fr_atk", "fr_ate", "fr_ng", "fr_flag1", "fr_se", "fr_zoom", "fr_prio", "fr_shadow", "fr_prm",
@@ -1284,10 +1530,14 @@ const char *const TOOLTIP_FIELD_KEYS[] = {
     "hd_jug", "hd_abyss_jug", "hd_kd_preset", "hd_dm_no", "hd_black_combo", "hd_aerial_fin", "hd_fly_screen",
     "hd_no_vec", "hd_no_zu", "hd_no_weight", "hd_power", "hd_vector", "hd_bounce_prop", "hd_bounce_air",
     "hd_bounce_nofly", "hd_bounce_height", "cancel_jump", "cancel_special", "cancel_hyper", "cancel_separate", "rbeat_default",
-    "rbeat_on", "rbeat_pct", "chains_on", "from_src",
+    "rbeat_on", "rbeat_pct", "chains_on", "from_src", "rbeat_status", "from_status", "btn_from_add",
+    "btn_from_remove",
     "hd_mark", "hd_se",
     "hd_score", "hd_range", "hd_cpu_ans", "hd_rbox1", "hd_rbox2", "hd_unk13", "hd_unk15", "hd_unk1a0", "hd_unk1a1",
-    "assist_panel", "ml_table", "override_panel", "ov_traits", "ov_name", "ov_properties", "ov_input", "ov_distance",
+    "assist_panel", "ml_table", "attack_table", "btn_goto_move", "used_by", "btn_attack_scale", "btn_attack_copy",
+    "btn_attack_paste", "batch_column", "batch_percent", "batch_set", "batch_preview", "batch_fields", "batch_apply",
+    "override_panel", "ov_traits", "ov_name",
+    "ov_properties", "ov_input", "ov_distance",
     "ov_setup", "ov_non_attack", "ov_attack", "ov_skip", "assist_offset", "timer_frames", "btn_new_attack",
     "btn_save", "btn_reload", "btn_rebuild", "btn_git", "btn_backups", "btn_center", "canvas", "layer_atk",
     "layer_atk2", "layer_body0", "layer_body1", "layer_body2", "layer_body3", "layer_catch_box", "layer_push_box",
@@ -1297,13 +1547,14 @@ const char *const TOOLTIP_FIELD_KEYS[] = {
     "live_st", "live_act", "live_rec", "live_hit", "live_blk", "live_row_c", "live_row_m", "live_props",
     "live_measured", "live_recipe", "hd_summary", "hd_chip_info", "hd_meter_info", "hd_guard_time_eff", "hd_dm_desc",
     "hd_physics_detail", "hd_block_gain", "whiff_sp_label", "cancel_status", "btn_apply_normals", "btn_apply_whiff",
-    "btn_apply_preset", "ov_title", "ov_note", "status", "sb_char", "sb_dirty", "sb_version", "tree_search",
+    "btn_apply_preset", "ov_title", "ov_note", "status", "btn_job_cancel", "status_way", "output_pane", "output_text", "changes_list", "sb_char", "sb_dirty", "sb_version", "tree_search",
     "move_tree", "tree_status", "char_hint", "char_jump_summary", "char_family", "char_shared_note", "gauge_note",
     "whiff_L", "whiff_M", "whiff_H", "whiff_Ex", "assist_move", "assist_move_2", "assist_type", "assist_offset_label",
     "assist_jump", "thc_move", "thc_move_2", "thc_jump", "counter_move", "counter_move_2", "counter_note",
     "assist_props", "timer_title", "timer_row", "timer_unit", "timer_unpatchable",
-    "proj_block", "proj_appears", "proj_anim", "proj_boxes", "proj_props", "proj_goto", "proj_goto_other",
-    "proj_goto_off", "proj_show", "show_shots",
+    "proj_block", "proj_appears", "proj_anim", "proj_boxes", "proj_props", "proj_speed", "proj_speed_field",
+    "proj_speed_shared", "proj_goto", "proj_goto_other", "proj_goto_off", "proj_show", "show_shots", "show_saved", "balance_doc_on_save",
+    "spr_pick", "spr_grid", "spr_goto", "spr_use", "spr_back", "spr_preview", "spr_target", "spr_note",
 };
 const size_t TOOLTIP_N_FIELDS = sizeof TOOLTIP_FIELD_KEYS / sizeof *TOOLTIP_FIELD_KEYS;
 
@@ -1387,8 +1638,14 @@ const TooltipPair TOOLTIP_TEXT_TIPS[] = {
     {"H:", "whiff_H"},
     {"Ex:", "whiff_Ex"},
     {"Apply Normals", "btn_apply_normals"},
+    {"Go to Move", "btn_goto_move"},
+    {"Scale Column...", "btn_attack_scale"},
+    {"Copy Row Values", "btn_attack_copy"},
+    {"Paste Row Values...", "btn_attack_paste"},
     {"Update pl_gauge_add", "btn_apply_whiff"},
     {"Apply Preset", "btn_apply_preset"},
+    {"Add From", "btn_from_add"},
+    {"Remove From", "btn_from_remove"},
     {"Guard:", "hd_guard"},
     {"Strength:", "hd_strength"},
     {"Element:", "hd_element"},
@@ -1433,6 +1690,7 @@ const TooltipPair TOOLTIP_VAR_ALIASES[] = {
     {"show_range", "ai_range"},
     {"sync_action_hit", "sync_toggle"},
     {"update_ml", "update_ml_on_save"},
+    {"balance_doc", "balance_doc_on_save"},
     {"flag1_text", "fr_flag1_jump"},
     {"bounce_prop", "hd_bounce_prop"},
     {"hd_sandbag_time", "hd_sandbag"},
@@ -1442,7 +1700,7 @@ const TooltipPair TOOLTIP_VAR_ALIASES[] = {
 const size_t TOOLTIP_N_VAR_ALIASES = sizeof TOOLTIP_VAR_ALIASES / sizeof *TOOLTIP_VAR_ALIASES;
 
 const char *const TOOLTIP_UNKNOWN_FIELDS[] = {
-    "hd_unk13", "hd_unk15", "hd_unk1a0", "hd_unk1a1", "hd_range", "hd_score",
+    "hd_unk13", "hd_unk15", "hd_unk1a1", "hd_range", "hd_score",
 };
 const size_t TOOLTIP_N_UNKNOWN_FIELDS = sizeof TOOLTIP_UNKNOWN_FIELDS / sizeof *TOOLTIP_UNKNOWN_FIELDS;
 

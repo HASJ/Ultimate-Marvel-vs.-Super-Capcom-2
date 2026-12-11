@@ -252,7 +252,7 @@ vsync only lines each frame up with a refresh. `rate` in `mvc2.cfg` changes the 
   nth tick of the first special P1 performs in each job (at most `limit` frames in the run, 40 by default), and
   `MVC2_SHOT=1,2,3,...` then saves them in order as `shot_1.bmp`, `shot_2.bmp` and so on. `MVC2_MEASURE_REFIRE=1` has P1
   put the job's motion in again after the job's passes and prints `REFIRE` lines saying whether the move started. `MVC2_MEASURE_P2=03,05,27`
-  sets P2's team (three hex ids; Ryu, Strider and Ken by default), for a mirror match. The setup token `cs:<kind>:<a>[:<b>]` sets P1's
+  sets P2's team (three hex ids; Ryu, Strider and Ken by default; `measure_movelists --p2` sets it), for a mirror match. The setup token `cs:<kind>:<a>[:<b>]` sets P1's
   `MVC2_CS_*` character state at the job's start (`cs:11:1` turns Morrigan's Mirror Image on), and the trace reads it back as a
   `FORM cs=` line. `MVC2_DRAIN_TRACE=1` logs a `DRAIN` line each time a Morrigan Soul Drain shot ends (hit, guard or no hit) with both gauges before and after and the points taken;
   The **throw probe** is a measurement job whose setup has the token `probe` (`tm_run_probe` in `port/training/training_measure.c`): it
@@ -294,6 +294,15 @@ vsync only lines each frame up with a refresh. `rate` in `mvc2.cfg` changes the 
   config and the training menu's settings (the saved `tr_*` ones over them) are carried through the boot. Nothing
   is recorded (training session recording was removed on 2026-12-04); save slots are kept from one stay in
   training to the next;
+- `--training-char=XX` (or `--training-char XX`; XX a character id in hex, `00` to `3a`) is `--training`'s boot, with
+  its settings carried the same way, and then the port picks the teams at the select with player 1's pad, drawing
+  nothing and playing no sound, and the game goes on in the training fight. Player 1 is XX with `00` and `27` as
+  partners (`05` in place of `00` when XX is `00`, `06` in place of `27` when XX is `27`); player 2 is `00`, `05`,
+  `27`. The pick is `training_pick_teams` in `port/training/training_pick.c`, the one the movelist measurement's boot
+  uses, and takes about half a second. The log says `training: started on character XX`. An id that is not a hex
+  number from `00` to `3a`, or a character not on the select grid (Abyss's `18`, `19` and `1a`), logs why and leaves
+  the game at training's character select, as `--training` does; a pick that fails on the way (the cursor never
+  answers) logs why and leaves the game where it stopped;
 - the match replay viewer opens a replay at the fight, having run only the select and loading before it. The
   keyframes are taken and the recorded hashes checked as the frames first run (played, held forward or jumped past),
   so a replay that does not re-simulate still opens and its bar shows DESYNC in red from the first mismatch; a jump
@@ -522,7 +531,7 @@ while the menu is open. The character states are read and set while the game is 
 The game starts a training session from them through ABI 11's `set_saved` (`training_init` in `src/pl_sw.c`, training
 mode only: versus and netplay never read them, and training is off in netplay). The `SET TO DEFAULT` rows (F1 and
 the game's pages) put the saved values back too. A canonical boot clears what the game holds, so a replay starts
-from the game's defaults plus the settings carried in its file. A `--training` launch fills the settings it carries
+from the game's defaults plus the settings carried in its file. A `--training` (or `--training-char`) launch fills the settings it carries
 through its canonical boot from the saved ones (`training_persist_carry`), and `set_settings` keeps the carried
 values for the training start that follows the boot. A test run keeps its own settings unless `MVC2_TRAINING_PERSIST=1`.
 
@@ -542,6 +551,8 @@ the measurement jobs, one file per character (`tools/movelist_measure_jobs/char_
 `tools/c/build/measure_movelists --all` (or `--chars 00,05`, or `--moves 14:sp_seiten:HP` for single moves by their `docs/movelists/mismatches/` key `<char>:<move id>`) measures the moves in the game, with `mvc2dc.exe --measure-movelist=<jobs> --measure-out=<out>`
 (`port/training/training_measure.c`), in batches with no window focus, and merges the results into one file per character, `tools/movelist_measured/char_XX.txt`, which the generator reads.
 With `--moves` only the rows asked are measured and replaced, and only their characters are regenerated; with `--chars` the regeneration rebuilds the measured characters and every other character whose inputs changed (`gen_movelists --changed`), with `--all` all 59.
+`--out-dir DIR` writes only the rows of this run, one `DIR/char_XX.txt` per character in the format of `tools/movelist_measured/` (the folder is made if missing, and a measured character's earlier file in it is replaced), and writes nothing in the repository: no merge into `tools/movelist_measured/` and no regeneration (it implies `--no-gen`); the move editor's "Try this move" reads them. `--p2 A,B,C` sets `MVC2_MEASURE_P2` (player 2's team, three hex ids from `00` to `3a`) for the game the tool starts; any other value is a usage error (exit code 2) before anything runs.
+`--cancel-file PATH` makes the run stoppable from outside (the move editor's Cancel creates the file): the tool looks for PATH before each batch and while the game runs; once it exists the game is stopped, no further batch starts, nothing is merged, written or regenerated, and the tool prints `CANCELLED` and exits with code 3. From its `measured ` line on the results are being written and PATH is no longer looked for.
 A measured value wins over the computed one. A move the harness cannot measure keeps its computed value.
 An air chain row (j.LP / j.LK, then j.MP / j.MK) whose chained press never touches a standing P2 (the light normal reaches him only on the last frame of the fall) falls back to an airborne P2 (`p2:8`, `tm_air_dummy_chain`): it measures the chained normal's startup only (note `air_dummy`; `chain_whiffed` when the chained box found nothing and its first box is taken without a contact), and its hit and block advantage stay `-` and its active frames and recovery the generator's.
 All 56 playable characters have curated `[FULL]` pages (`full_page: true` in their override file) with in-game `[M]` measurement; the 3 unselectable Abyss forms (18..1a) keep the automatic `[C]` pages. `mvc2dc.exe --movelist-check` is the headless self-test.

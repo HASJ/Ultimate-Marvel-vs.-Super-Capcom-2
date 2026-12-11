@@ -3,7 +3,8 @@
  *
  * Per character: boot canonical training once (P1 = character under test, P2 = Ryu, the reference defender), then for
  * every job run a hit pass (dummy guard off) and, for blockable moves, a block pass, reading startup / active /
- * recovery and the advantage from the Part 3 frame meter (frame_meter.c). The scripted dummy supplies P2's guard.
+ * recovery and the advantage from the Part 3 frame meter (frame_meter.c). The scripted dummy supplies P2's guard. The
+ * team pick at the select is training_pick_teams (training_pick.c), which --training-char shares.
  *
  * Input:  MVC2MJOB 1   CHAR <hex> <name>  /  JOB <move_id> <sec> <input> <guard> <setup>
  * Output: MVC2MRES 1   RES <char> <move_id> <status> <st> <act> <act_hits> <rec> <hit> <blk> <note>
@@ -25,6 +26,7 @@
 #include "training.h"
 #include "training_dummy.h"
 #include "training_measure.h"
+#include "training_pick.h"
 
 extern void sdl_audio_step_silent(void);
 
@@ -39,18 +41,6 @@ static int g_air_dummy; /* tm_air_dummy_chain is running (2: its second try, whe
 #define TM_P1_DY(p1, p2) (g_air_dummy ? (p1)->y : (p1)->y - (p2)->y)
 #define TM_ACT_SUPER 29     /* N_SUPER (include/pl_def.h): every hyper's routine is entered through act_st_set(pl_w, N_SUPER) (src/pl_main.c:1739) */
 #define TM_EARLY_DELAY 8    /* the proof pass of a box that was still on when P1 landed: the air attack pressed this many frames after the jump */
-
-/* Dreamcast home character select grid (src/ef05_card.c: ef05_home_grid_tbl). The three Abyss fighters are not on it. */
-static const int tm_grid[8][8] = {
-    { -1, 0x20, 0x1c, 0x38, 0x07, 0x2d, 0x36, -1 },
-    { -1, 0x23, 0x02, 0x15, 0x06, 0x39, 0x2e, -1 },
-    { 0x27, 0x1f, 0x00, 0x14, 0x16, 0x08, 0x2f, 0x2b },
-    { 0x21, 0x1e, 0x01, 0x13, 0x17, 0x09, 0x28, 0x35 },
-    { 0x25, 0x37, 0x04, 0x12, 0x0b, 0x0c, 0x29, 0x31 },
-    { 0x26, 0x03, 0x22, 0x10, 0x0f, 0x0e, 0x2c, 0x32 },
-    { -1, 0x24, 0x05, 0x11, 0x0a, 0x0d, 0x33, -1 },
-    { -1, 0x3a, 0x1d, 0x1b, 0x30, 0x2a, 0x34, -1 },
-};
 
 typedef struct TM_JOB {
     int  char_id;
@@ -2464,34 +2454,10 @@ static void tm_measure_job(const TM_JOB* job, TM_RESULT* res) {
 
 /* -------------------------------------------------------------------- boot */
 
-static int tm_find_grid(int char_id, int* out_r, int* out_c) {
-    int r, c;
-    for (r = 0; r < 8; r++) {
-        for (c = 0; c < 8; c++) {
-            if (tm_grid[r][c] == char_id) {
-                *out_r = r;
-                *out_c = c;
-                return 1;
-            }
-        }
-    }
-    return 0;
-}
-
-static void tm_step_raw(uint32_t p1) {
-    HOST_INPUT in;
-    memset(&in, 0, sizeof in);
-    in.player[0] = p1;
-    host_set_input(&in);
-    naomi_run_frame();
-    sdl_audio_step_silent();
-}
-
-/* Boots canonical training and picks the two 3v3 teams with real inputs (same sequence as --dummy-check). */
+/* Boots canonical training and picks the two 3v3 teams with real inputs (training_pick_teams, the same sequence as --dummy-check). */
 static int tm_boot(const int p1_team[3], const int p2_team[3]) {
     const HOST_PROGRAM* prog;
-    MVC2_MATCH_INFO mi;
-    int f, side, slot;
+    const char* why;
 
     if (!replay_boot_canonical_match(patch_dll_active_id(), 1u, 946684800LL, MVC2R_START_FIGHT)) {
         tm_log_fail("boot", "canonical boot failed");
@@ -2508,90 +2474,9 @@ static int tm_boot(const int p1_team[3], const int p2_team[3]) {
     training_dummy_set_defaults();
     training_dummy_reset_runtime(1);
 
-    for (f = 0; f < 400; f++) {
-        memset(&mi, 0, sizeof mi);
-        prog->match->get_info(&mi);
-        if (mi.in_select) {
-            break;
-        }
-        tm_step_raw(0u);
-    }
-    if (!mi.in_select) {
-        tm_log_fail("boot", "did not reach character select");
-        return 0;
-    }
-
-    for (side = 0; side < 2; side++) {
-        const int* team = side == 0 ? p1_team : p2_team;
-        for (slot = 0; slot < 3; slot++) {
-            int tr = 0, tc = 0, ready = 0, steps = 0, moves = 0;
-            uint8_t prev;
-            if (!tm_find_grid(team[slot], &tr, &tc)) {
-                tm_log_fail("boot", "unknown char id");
-                return 0;
-            }
-            prog->match->get_info(&mi);
-            prev = side == 0 ? mi.p1_char[slot] : mi.p2_char[slot];
-            for (f = 0; f < 600; f++) {
-                uint8_t cur;
-                tm_step_raw((f % 4 == 0) ? JVS_RIGHT : 0u);
-                prog->match->get_info(&mi);
-                cur = side == 0 ? mi.p1_char[slot] : mi.p2_char[slot];
-                if (cur != prev) {
-                    prev = cur;
-                    if (++moves >= 2) {
-                        ready = 1;
-                        break;
-                    }
-                }
-            }
-            if (!ready) {
-                tm_log_fail("boot", "cursor did not become responsive");
-                return 0;
-            }
-            while (steps++ < 40) {
-                int cr = 0, cc = 0;
-                uint8_t cur;
-                uint32_t move = 0u;
-                prog->match->get_info(&mi);
-                cur = side == 0 ? mi.p1_char[slot] : mi.p2_char[slot];
-                if ((int)cur == team[slot]) {
-                    break;
-                }
-                if (!tm_find_grid((int)cur, &cr, &cc)) {
-                    tm_log_fail("boot", "cursor landed on unmapped char");
-                    return 0;
-                }
-                if (cc != tc && tc >= 1 && tc <= 6) {
-                    move = cc < tc ? JVS_RIGHT : JVS_LEFT;
-                } else if (cr != tr) {
-                    move = cr < tr ? JVS_DOWN : JVS_UP;
-                } else if (cc != tc) {
-                    move = cc < tc ? JVS_RIGHT : JVS_LEFT;
-                }
-                tm_step_raw(move);
-                tm_step_raw(0u);
-            }
-            prog->match->get_info(&mi);
-            if ((int)(side == 0 ? mi.p1_char[slot] : mi.p2_char[slot]) != team[slot]) {
-                tm_log_fail("boot", "failed to reach target character");
-                return 0;
-            }
-            tm_step_raw(JVS_B1);
-            for (f = 0; f < 30; f++) {
-                tm_step_raw(0u);
-            }
-            tm_step_raw(JVS_B1);
-            for (f = 0; f < 24; f++) {
-                tm_step_raw(0u);
-            }
-        }
-    }
-    for (f = 0; f < 1200 && g_api->state() != MVC2_TRAINING_FIGHT; f++) {
-        tm_step_raw(0u);
-    }
-    if (g_api->state() != MVC2_TRAINING_FIGHT) {
-        tm_log_fail("boot", "did not reach MVC2_TRAINING_FIGHT");
+    why = training_pick_teams(p1_team, p2_team);
+    if (why != NULL) {
+        tm_log_fail("boot", why);
         return 0;
     }
     training_tick();
@@ -2713,9 +2598,9 @@ int training_measure_run_cli(const char* jobs_path, const char* out_path) {
     }
 
     for (i = 0; i < n;) {
-        int cid = jobs[i].char_id, j = i, r, c;
+        int cid = jobs[i].char_id, j = i;
         int p1_team[3], p2_team[3] = { 0x00, 0x05, 0x27 };
-        int on_grid = tm_find_grid(cid, &r, &c);
+        int on_grid = training_grid_find(cid, NULL, NULL);
         const char* p2v = getenv("MVC2_MEASURE_P2"); /* P2's team as three hex ids, "03,05,27": a mirror match */
         if (p2v != NULL) {
             unsigned a, b, d;

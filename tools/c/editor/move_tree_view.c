@@ -1,4 +1,6 @@
-/* Move tree widget and search/filter matching, ported from tools/move_editor/move_tree_view.py. */
+/* Move tree widget and search/filter matching, ported from tools/move_editor/move_tree_view.py. Beyond the Python, a
+ * marker (move_tree_view_set_marker) tags the rows its function picks, again after every render, so the editor can
+ * mark the rows of unsaved changes without touching their text or ids. */
 #include "move_tree_view.h"
 
 #include <stdio.h>
@@ -33,6 +35,9 @@ struct MoveTreeView {
     uint64_t render_gen;
     int busy;
     bool dead;
+    MtvMarkFn mark_fn; /* move_tree_view_set_marker: which rows carry mark_tag; NULL: none */
+    void *mark_ctx;
+    char *mark_tag;
 };
 
 /* ---- pure matching (move_tree_view.py:19-71) ---- */
@@ -316,6 +321,7 @@ static void free_view(MoveTreeView *v)
     clear_rows(v);
     smap_free(&v->row_index);
     free(v->last);
+    free(v->mark_tag);
     free(v);
 }
 
@@ -715,6 +721,7 @@ void move_tree_view_render(MoveTreeView *v)
     sb_free(&sb);
     free(q);
     mtv_filtered_free(&filtered);
+    move_tree_view_refresh_marks(v); /* the rows are new: the marker marks them again */
 }
 
 void move_tree_view_focus_search(MoveTreeView *v)
@@ -968,4 +975,37 @@ const char *move_tree_view_find_item(const MoveTreeView *v, const SgItem *item)
     for (size_t i = 0; item && i < v->rows.n; i++)
         if (v->rows.v[i].item == item) return v->rows.v[i].iid;
     return NULL;
+}
+
+void move_tree_view_set_marker(MoveTreeView *v, const char *tag, MtvMarkFn fn, void *ctx)
+{
+    free(v->mark_tag);
+    v->mark_tag = tag ? util_xstrdup(tag) : NULL;
+    v->mark_fn = fn;
+    v->mark_ctx = ctx;
+    move_tree_view_refresh_marks(v);
+}
+
+void move_tree_view_refresh_marks(MoveTreeView *v)
+{
+    if (!v || v->dead || !v->mark_tag) return;
+    Tkc *tk = v->tk;
+    TKC_TRY(tk, v->view, "tag", "remove", v->mark_tag);
+    if (!v->mark_fn) return;
+    StrBuf list;
+    sb_init(&list);
+    for (size_t i = 0; i < v->rows.n; i++) {
+        const MtvRowEntry *r = &v->rows.v[i];
+        if (!v->mark_fn(v->mark_ctx, r->entry, r->item)) continue;
+        sb_printf(&list, "%s%s", list.len ? " " : "", r->iid); /* the iids are words ("f1e2i3") */
+    }
+    if (list.len) TKC_TRY(tk, v->view, "tag", "add", v->mark_tag, list.s);
+    sb_free(&list);
+}
+
+StrList move_tree_view_marked(const MoveTreeView *v)
+{
+    StrList out = {0};
+    if (!v || !v->mark_tag || !TKC_TRY(v->tk, v->view, "tag", "has", v->mark_tag)) return out;
+    return tkc_result_list(v->tk);
 }

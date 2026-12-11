@@ -8,6 +8,7 @@
 #include <windows.h>
 
 #include "app.h"
+#include "fold_group.h"
 #include "key_event_fixture.h"
 #include "test.h"
 
@@ -227,7 +228,7 @@ static inline bool app_test_shared_unclean(App *app)
     return dirty || app->dirty_data || app->dirty_src_c || app->bounce_dirty || app->cancel_dirty ||
            app->normal_whiff_dirty || app->edited_whiffs.n || smap_len(&app->src_after) || app->is_playing ||
            app->play_after_id || app->move_preview || app->goto_win || app->help_win || app->drag_pre_snapshot ||
-           app->measure_thread || app->rebuild_thread || app->test_proc;
+           app->measure_thread || app->rebuild_thread || app->testbuild_thread || app->test_prep || app->test_proc;
 }
 
 /* Data equal to the baseline and nothing pending: the undo and redo steps left (a test that ends on undo or redo, or
@@ -274,6 +275,32 @@ static inline void app_test_shared_close(void)
     App *app = s->app;
     s->app = NULL;
     app_test_close(app, &s->errors);
+}
+
+/* An error report (app_report_error) said text: the status line is text, the Output pane is open and its last line is
+ * text with the error tag. The pane is folded again afterwards, as the other tests expect it. */
+static inline void app_test_check_reported(App *app, const char *text)
+{
+    Tkc *tk = app->tk;
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_status), text);
+    CHECK(!app_output_folded(app));
+    StrBuf want;
+    sb_init(&want);
+    sb_printf(&want, "  %s\n", text);
+    char *out = app_output_text(app);
+    CHECK(util_endswith(out, want.s));
+    free(out);
+    char *tagged = NULL;
+    if (TKC_TRY(tk, app->output_text, "tag", "prevrange", "error", "end")) {
+        StrList range = tkc_result_list(tk);
+        if (range.n == 2 && TKC_TRY(tk, app->output_text, "get", range.v[0], range.v[1])) tagged = util_xstrdup(tkc_result(tk));
+        strlist_free(&range);
+    }
+    CHECK(tagged && util_endswith(tagged, want.s));
+    if (!tagged || !util_endswith(tagged, want.s)) fprintf(stderr, "app_test: last error line: %s\n", tagged ? tagged : "(none)");
+    free(tagged);
+    sb_free(&want);
+    fold_group_set_folded(app->output_fold, true, true);
 }
 
 static inline void app_test_pump(Tkc *tk, unsigned ms)
@@ -411,13 +438,24 @@ static inline void app_test_record_msgs(Tkc *tk, AppTestMsgs *m)
 }
 
 /* count message boxes so far, the last one with this title (and this text, unless text is NULL) */
+/* An unsaved-changes prompt: its question, then nothing or a blank line and the lines of the Changes list
+ * (app_changes_summary). */
+static inline void app_test_check_prompt(const char *got, const char *question)
+{
+    bool head = got && util_startswith(got, question);
+    if (!head) fprintf(stderr, "app_test: prompt \"%s\"\n  does not start with \"%s\"\n", got ? got : "", question);
+    CHECK(head);
+    if (head) CHECK(!got[strlen(question)] || util_startswith(got + strlen(question), "\n\n"));
+}
+
 static inline void app_test_check_msg(const AppTestMsgs *m, int count, const char *title, const char *text)
 {
     CHECK_INT_EQ(m->count, count);
     int i = count - 1;
     if (m->count != count || i < 0 || i >= APP_TEST_MSGS) return;
     CHECK_STR_EQ(m->title[i], title);
-    if (text) CHECK_STR_EQ(m->text[i], text);
+    if (text && util_startswith(text, "You have unsaved changes.")) app_test_check_prompt(m->text[i], text);
+    else if (text) CHECK_STR_EQ(m->text[i], text);
 }
 
 /* the refusals only the stage 6 functions show (app_save.c, app_jobs.c, app_test_game.c) */

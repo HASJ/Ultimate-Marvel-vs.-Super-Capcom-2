@@ -8,11 +8,12 @@
 #include "input_log.h"
 #include "pyfloat.h"
 #include "sha256.h"
+#include "shot_props.h"
 #include "span.h"
 #include "src_stage.h"
 
-const char *const src_stage_kinds[SRC_STAGE_N_KINDS] = {"assist", "unison", "counter", "offset",
-                                                        "type",   "timer",  "prop",    "nml"};
+const char *const src_stage_kinds[SRC_STAGE_N_KINDS] = {"assist", "unison", "counter", "offset", "type",
+                                                        "timer",  "prop",   "nml",     "shot"};
 
 static bool fail_os(SrcPatchErr *err, const char *what, const char *path)
 {
@@ -32,10 +33,44 @@ static void clear_err(SrcPatchErr *err)
 
 /* ---- SrcOp ---- */
 
+char *src_stage_shot_key(const char *stem, const char *func, int axis, int64_t ordinal)
+{
+    StrBuf sb;
+    sb_init(&sb);
+    sb_printf(&sb, "%s:%s:%c:%lld", stem, func, axis ? 'y' : 'x', (long long)ordinal);
+    return sb_take(&sb);
+}
+
+bool src_stage_shot_key_parse(const char *key, char **stem, char **func, int *axis, int64_t *ordinal)
+{
+    const char *a = key ? strchr(key, ':') : NULL, *b = a ? strchr(a + 1, ':') : NULL;
+    if (!a || !b || a == key || b == a + 1 || (b[1] != 'x' && b[1] != 'y') || b[2] != ':') return false;
+    char *end;
+    long long n = strtoll(b + 3, &end, 10);
+    if (end == b + 3 || *end || n < 0) return false;
+    *stem = util_xstrndup(key, (size_t)(a - key));
+    *func = util_xstrndup(a + 1, (size_t)(b - a - 1));
+    *axis = b[1] == 'y';
+    *ordinal = n;
+    return true;
+}
+
 char *src_stage_op_describe(const SrcOp *op)
 {
     StrBuf sb;
     sb_init(&sb);
+    char *stem, *func;
+    int axis;
+    int64_t ordinal;
+    if (!strcmp(op->kind, "shot") && src_stage_shot_key_parse(op->key, &stem, &func, &axis, &ordinal)) {
+        /* "shot speed x of shl05_01.c (shl05_01_move) 4 to 7" */
+        sb_printf(&sb, "shot speed %c of %s.c (%s) ", axis ? 'y' : 'x', stem, func);
+        if (op->has_old) sb_printf(&sb, "%g to ", op->old);
+        sb_printf(&sb, "%g", op->value.is_float ? op->value.f : (double)op->value.i);
+        free(stem);
+        free(func);
+        return sb_take(&sb);
+    }
     sb_printf(&sb, "%s %s", op->kind, op->key);
     if (op->macro) sb_printf(&sb, " macro=%s", op->macro);
     if (op->level.set) sb_printf(&sb, " level=%lld", (long long)op->level.v);
@@ -68,7 +103,7 @@ bool src_stage_run_op(const char *root, int64_t char_id, const SrcOp *op, StrLis
     if (!strcmp(k, "restore-file")) {
         /* Internal undo rebase operation. Its before-image hash prevents
          * overwriting edits made outside the editor since the last Save. */
-        StrList paths = src_stage_stage_files(char_id);
+        StrList paths = src_stage_files_at(root, char_id);
         bool allowed = false;
         for (size_t i = 0; i < paths.n; i++)
             if (!strcmp(paths.v[i], op->key)) allowed = true;
@@ -132,6 +167,16 @@ bool src_stage_run_op(const char *root, int64_t char_id, const SrcOp *op, StrLis
         return char_props_apply_change(root, char_id, op->key, op->value, written, err);
     if (!strcmp(k, "nml") && op->has_rules)
         return nml_cancels_apply_change(root, char_id, op->rules, op->n_rules, written, err);
+    char *stem, *func;
+    int axis;
+    int64_t ordinal;
+    if (!strcmp(k, "shot") && op->has_value && op->has_old && src_stage_shot_key_parse(op->key, &stem, &func, &axis, &ordinal)) {
+        double v = op->value.is_float ? op->value.f : (double)op->value.i;
+        bool ok = shot_props_set_speed(root, stem, func, axis, ordinal, op->old, v, written, err);
+        free(stem);
+        free(func);
+        return ok;
+    }
     {
         char *d = src_stage_op_describe(op);
         strlist_free(written);
@@ -174,6 +219,14 @@ StrList src_stage_stage_files(int64_t char_id)
     strlist_free(&timers);
     strlist_free(&cpf);
     strlist_free(&nml);
+    return rel;
+}
+
+StrList src_stage_files_at(const char *root, int64_t char_id)
+{
+    StrList rel = src_stage_stage_files(char_id), shots = shot_props_files_for(root, char_id);
+    for (size_t i = 0; i < shots.n; i++) push_unique(&rel, shots.v[i]);
+    strlist_free(&shots);
     return rel;
 }
 
@@ -514,7 +567,7 @@ static void touch_now(const char *path)
 static bool copy_files(SrcStage *st, SrcPatchErr *err)
 {
     span_begin("stage.list");
-    StrList rel = src_stage_stage_files(st->char_id);
+    StrList rel = src_stage_files_at(st->repo_root, st->char_id);
     bool ok = true;
     size_t n_files = 0, n_bytes = 0;
     char *last_dir = NULL;
@@ -690,6 +743,7 @@ static bool op_equal(const SrcOp *a, const SrcOp *b)
         if (a->value.is_float != b->value.is_float) return false;
         if (a->value.is_float ? a->value.f != b->value.f : a->value.i != b->value.i) return false;
     }
+    if (a->has_old != b->has_old || (a->has_old && a->old != b->old)) return false;
     if (a->twin != b->twin || a->has_rules != b->has_rules) return false;
     if (a->n_rules != b->n_rules) return false;
     for (size_t i = 0; i < a->n_rules; i++) {

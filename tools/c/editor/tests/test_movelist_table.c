@@ -344,7 +344,126 @@ static void test_movelist_table(void)
     tkc_free(tk);
 }
 
+/* A table made with its own columns, sortable: no tree column, top-level rows, a heading click sorts (numbers as
+ * numbers before text, text bytewise, equal values in row order), a second click reverses, the heading shows which way,
+ * set_rows keeps the order; a marked cell shows the bullet while its edit box opens with the plain value. */
+static const MlColumn sort_columns[] = {
+    {"row", "Row", 60, false, false},
+    {"name", "Name", 120, true, false},
+    {"damage", "Damage", 60, false, true},
+};
+
+static void children_are(Tkc *tk, const char *view, const char *want)
+{
+    TKC(tk, view, "children", "");
+    CHECK_STR_EQ(tkc_result(tk), want);
+}
+
+static void click_heading(Tkc *tk, const char *view, const char *col)
+{
+    TKC(tk, view, "heading", col, "-command");
+    char *script = util_xstrdup(tkc_result(tk));
+    CHECK(*script != '\0');
+    if (*script)
+        TKC(tk, "eval", script);
+    free(script);
+}
+
+static void test_sorting(void)
+{
+    char *error = NULL;
+    Tkc *tk = key_event_open_tk(&error);
+    CHECK_STR_EQ(error, NULL);
+    free(error);
+    if (!tk)
+        return;
+    tkc_set_error_handler(tk, record_error, NULL);
+    Calls calls = { .tk = tk };
+    const MlOptions opt = { .columns = sort_columns, .ncolumns = 3, .height = "6", .sortable = true };
+    MovelistTable *table = movelist_table_new_with(tk, ".", &opt, picked, edited, blocked, &calls);
+    calls.table = table;
+    const char *view = movelist_table_view(table);
+    TKC(tk, view, "cget", "-columns");
+    CHECK_STR_EQ(tkc_result(tk), "row name damage");
+    TKC(tk, view, "cget", "-show");
+    CHECK_STR_EQ(tkc_result(tk), "headings");
+    CHECK(movelist_table_column(table, "damage") != NULL);
+    CHECK_INT_EQ(movelist_table_column_index(table, "damage"), 2);
+    CHECK(!movelist_table_column(table, "input"));
+
+    MlRow sorted[] = {
+        { .key = "r0", .values = { "0x00", "Jab", "12" }, .editable = { false, false, true } },
+        { .key = "r1", .values = { "0x01", "Strong", "9" }, .editable = { false, false, true } },
+        { .key = "r2", .values = { "0x02", "", "100" }, .editable = { false, false, true }, .tag = "changed",
+          .marked = { false, false, true } },
+        { .key = "r3", .values = { "0x03", "Fierce", "none" }, .editable = { false, false, true } },
+        { .key = "r4", .values = { "0x04", "Jab", "9" }, .editable = { false, false, true } },
+    };
+    movelist_table_set_rows(table, sorted, 5);
+    children_are(tk, view, "row0 row1 row2 row3 row4");
+    TKC(tk, view, "item", "row2", "-values");
+    CHECK_STR_EQ(tkc_result(tk), "0x02 {} {" ML_MARK "100}");
+    TKC(tk, view, "item", "row2", "-tags");
+    CHECK_STR_EQ(tkc_result(tk), "changed");
+    TKC(tk, view, "item", "row1", "-tags");
+    CHECK_STR_EQ(tkc_result(tk), "");
+
+    click_heading(tk, view, "damage");
+    children_are(tk, view, "row1 row4 row0 row2 row3"); /* 9 9 12 100, then the text */
+    bool descending = true;
+    CHECK_STR_EQ(movelist_table_sort_column(table, &descending), "damage");
+    CHECK(!descending);
+    TKC(tk, view, "heading", "damage", "-text");
+    CHECK_STR_EQ(tkc_result(tk), "Damage \xe2\x96\xb2");
+    TKC(tk, view, "heading", "name", "-text");
+    CHECK_STR_EQ(tkc_result(tk), "Name");
+    click_heading(tk, view, "damage");
+    children_are(tk, view, "row3 row2 row0 row1 row4"); /* reversed, equal values still in row order */
+    CHECK_STR_EQ(movelist_table_sort_column(table, &descending), "damage");
+    CHECK(descending);
+    TKC(tk, view, "heading", "damage", "-text");
+    CHECK_STR_EQ(tkc_result(tk), "Damage \xe2\x96\xbc");
+    click_heading(tk, view, "name");
+    children_are(tk, view, "row2 row3 row0 row4 row1"); /* "" Fierce Jab Jab Strong */
+    TKC(tk, view, "heading", "damage", "-text");
+    CHECK_STR_EQ(tkc_result(tk), "Damage");
+    click_heading(tk, view, "row");
+    children_are(tk, view, "row0 row1 row2 row3 row4"); /* 0x.. read as numbers */
+    click_heading(tk, view, "row");
+    children_are(tk, view, "row4 row3 row2 row1 row0");
+
+    /* set_rows keeps the sort: a changed value moves its row, a full rebuild is sorted again */
+    movelist_table_sort(table, "damage", false);
+    sorted[3].values[2] = "1";
+    movelist_table_set_rows(table, sorted, 5);
+    children_are(tk, view, "row3 row1 row4 row0 row2");
+    movelist_table_set_rows(table, sorted, 4);
+    children_are(tk, view, "row3 row1 row0 row2");
+    movelist_table_sort(table, NULL, false);
+    CHECK_STR_EQ(movelist_table_sort_column(table, NULL), NULL);
+    children_are(tk, view, "row0 row1 row2 row3");
+    TKC(tk, view, "heading", "damage", "-text");
+    CHECK_STR_EQ(tkc_result(tk), "Damage");
+
+    /* the edit box opens with the plain value of a marked cell; a read-only column is blocked */
+    TKC(tk, "pack", movelist_table_path(table), "-fill", "both", "-expand", "1");
+    tkc_update(tk);
+    CHECK(movelist_table_begin_edit(table, "row2", "damage"));
+    CHECK_STR_EQ(movelist_table_entry_text(table), "100");
+    movelist_table_cancel_edit(table);
+    CHECK(!movelist_table_begin_edit(table, "row2", "name"));
+    CHECK_INT_EQ(calls.blocked, 1);
+    CHECK_STR_EQ(calls.column, "name");
+    tkc_free(tk);
+}
+
+static void test_tables(void)
+{
+    test_movelist_table();
+    test_sorting();
+}
+
 void suite_movelist_table(void)
 {
-    key_event_suite(test_movelist_table);
+    key_event_suite(test_tables);
 }

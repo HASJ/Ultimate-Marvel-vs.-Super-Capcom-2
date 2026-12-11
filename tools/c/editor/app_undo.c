@@ -4,6 +4,17 @@
  * pyjson_copy, plus copies of edited_whiffs' file_path strings) and freed exactly once by app_snapshot_free (on
  * eviction past 60 steps, redo clear, pop after restore, character switch, or app_vars_free).
  *
+ * app_saved_hit_data reads the saved baseline's hit data (the Tables workspace marks the attack rows that differ from
+ * it), and app_saved_data the whole of it, read-only (the Changes list of app_changes.c). app_baseline_drift lists the
+ * baseline's files that changed on disk (app_baseline_digest gives one file's hash as the baseline holds it: the
+ * "base" of a draft, app_drafts.c), and app_baseline_accept makes the disk's content of such files the baseline's
+ * and reads again what the editor shows from them (app_baseline.c decides which are accepted). An undo or redo that
+ * changes the staged sources settles the disk first: a changed file that neither the pending edits nor the state the
+ * step brings back would write is accepted, any other refuses the step and the status names the file. A new baseline, a dirty
+ * recompute and an undo step invalidate the Changes list (app_changes_invalidate). A new baseline, a restored snapshot and Discard Action fill the attack rows table again
+ * (app_refresh_attack_table). A new undo step, a restored snapshot and a new baseline drop Try This Move's rows on the
+ * unsaved data (app_try_data_changed, app_try.c).
+ *
  * Where it differs from app.py, and why:
  * - EditorSnapshot is opaque outside this file; its sequences map stores heap-allocated SeqItemVecs deep-copied with
  *   c_data_seq_items_copy, and edited_whiffs copies its file_path strings while keeping non-owning pointers into
@@ -20,9 +31,16 @@
  *   src/pl_bounce.c after the next save differs;
  * - navigation, Stage 4 and Stage 5 refresh calls go through app.h prototypes;
  * - app_push_undo also asks for a status bar refresh at idle, so the first edit shows as unsaved at once (the user's
- *   ruling of 2026-11-28; in the Python the edit sets its dirty flag after the push's refresh, the bar lags a step). */
+ *   ruling of 2026-11-28; in the Python the edit sets its dirty flag after the push's refresh, the bar lags a step).
+ * - every step has a name of what the user did ("move atk box", "hit row damage"; app_push_undo takes it, the canvas drag
+ *   sets it with app_snapshot_set_name, and app_undo_*_name build it from the slot, the changed field or the source op):
+ *   the Undo and Redo menu entries read "Undo: <name>" and "Redo: <name>" (plain "Undo" / "Redo" with nothing to take,
+ *   or for a step with no name), the toolbar buttons' tooltips name it first, and the status after an undo or a redo
+ *   reads "Undid: <name>" or "Redid: <name>" (the Python says "Undid last change." and "Redid change.", which a step
+ *   with no name keeps). An undone step keeps its name on the redo stack, and a redone one on the undo stack. */
 #include "app.h"
 
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -87,6 +105,7 @@ struct EditorSnapshot {
     int char_id;
     IntVec effective_whiffs;
     PyJson *overrides; /* owned; NULL when app->overrides was NULL */
+    char *name;        /* the step's name ("move atk box"), owned; NULL: none (the baseline, a drag not yet pushed) */
 };
 
 static const char *canonical_box_slot(const char *slot)
@@ -197,7 +216,7 @@ static SourceImage *source_image_read(const SrcStage *stage)
     if (!stage) return NULL;
     SourceImage *image = util_xcalloc(1, sizeof *image);
     image->refs = 1;
-    StrList paths = src_stage_stage_files(stage->char_id);
+    StrList paths = src_stage_files_at(stage->repo_root, stage->char_id); /* the shot files too */
     for (size_t i = 0; i < paths.n; i++) {
         SourceImageFile f = {0};
         f.path = util_xstrdup(paths.v[i]);
@@ -323,6 +342,258 @@ bool app_source_baseline_matches(App *app)
     return true;
 }
 
+/* The baseline's files whose disk content differs from it now, repo-relative ("src/pl_com.c"), in the baseline's order.
+ * False (out empty) when the baseline cannot be compared: none, another character or root, a file the staged edits
+ * write that it does not hold, or a file that cannot be read. */
+bool app_baseline_drift(App *app, StrList *out)
+{
+    *out = (StrList){0};
+    const EditorSnapshot *base = app->saved_baseline;
+    if (!app->src_stage || !base || !base->source || !base->disk.root || base->char_id != app->char_id ||
+        _stricmp(base->disk.root, app->src_stage->repo_root)) return false;
+    for (size_t i = 0; i < app->src_stage->touched.n; i++)
+        if (!disk_file(&base->disk, app->src_stage->touched.v[i])) return false;
+    for (size_t i = 0; i < base->disk.files.n; i++) {
+        const DiskFile *f = &base->disk.files.v[i];
+        char digest[65];
+        if (!disk_digest(base->disk.root, f->path, digest)) {
+            strlist_free(out);
+            return false;
+        }
+        if (strcmp(digest, f->digest)) strlist_push(out, f->path);
+    }
+    return true;
+}
+
+const char *app_baseline_root(const App *app)
+{
+    return app && app->saved_baseline ? app->saved_baseline->disk.root : NULL;
+}
+
+bool app_baseline_digest(const App *app, const char *rel, char out[65])
+{
+    const DiskFile *f = app && app->saved_baseline ? disk_file(&app->saved_baseline->disk, rel) : NULL;
+    if (!f) return false;
+    memcpy(out, f->digest, 65);
+    return true;
+}
+
+/* ---- accepting an outside change (app_baseline_accept) ---- */
+
+static bool bounce_equal(const BounceVec *a, const BounceVec *b);
+static bool cancel_equal(const CancelVec *a, const CancelVec *b);
+static bool rbeat_equal(const RbeatVec *a, const RbeatVec *b);
+static bool chain_off_equal(const ChainOffVec *a, const ChainOffVec *b);
+static bool from_equal(const NmlFromVec *a, const NmlFromVec *b);
+
+static bool intvec_equal(const IntVec *a, const IntVec *b)
+{
+    return same_bytes(a->v, a->n * sizeof(int64_t), b->v, b->n * sizeof(int64_t));
+}
+
+static void intvec_free(IntVec *v)
+{
+    VEC_FREE(v);
+}
+
+static void parse_gauge(const char *root, IntVec *out)
+{
+    (void)c_data_parse_atck_gauge_tbl(root, out);
+}
+
+/* the undo and redo steps (an array the caller frees) */
+/* the state an undo or redo has taken and will push once its restore succeeded (app_undo, app_redo): a step too */
+static EditorSnapshot *in_flight;
+
+/* the undo and redo steps, and the one in flight (an array the caller frees) */
+static EditorSnapshot **history(App *app, size_t *n)
+{
+    *n = app->undo_stack.n + app->redo_stack.n + (in_flight ? 1 : 0);
+    EditorSnapshot **h = util_xcalloc(*n ? *n : 1, sizeof *h);
+    for (size_t i = 0; i < app->undo_stack.n; i++) h[i] = app->undo_stack.v[i];
+    for (size_t i = 0; i < app->redo_stack.n; i++) h[app->undo_stack.n + i] = app->redo_stack.v[i];
+    if (in_flight) h[*n - 1] = in_flight;
+    return h;
+}
+
+/* One table read again from root: the baseline takes the disk's rows; the editor and every step whose rows are the
+ * baseline's (no edit of the table in them) take them too; a step with its own rows keeps them. */
+#define ACCEPT_TABLE(T, field, parse, copy, freefn, eq)                                                                \
+    do {                                                                                                               \
+        T nv_ = {0};                                                                                                   \
+        parse(root, &nv_);                                                                                             \
+        for (size_t i_ = 0; i_ < nh; i_++)                                                                             \
+            if (eq(&h[i_]->field, &base->field)) {                                                                     \
+                T c_ = copy(nv_.v, nv_.n);                                                                             \
+                freefn(&h[i_]->field);                                                                                 \
+                h[i_]->field = c_;                                                                                     \
+            }                                                                                                          \
+        if (eq(&app->field, &base->field)) {                                                                           \
+            T c_ = copy(nv_.v, nv_.n);                                                                                 \
+            freefn(&app->field);                                                                                       \
+            app->field = c_;                                                                                           \
+        }                                                                                                              \
+        freefn(&base->field);                                                                                          \
+        base->field = nv_;                                                                                             \
+    } while (0)
+
+static bool json_same(const PyJson *a, const PyJson *b)
+{
+    return a == b || (a && b && pyjson_equal(a, b));
+}
+
+static bool rel_is(const char *rel, const char *want)
+{
+    for (;; rel++, want++) {
+        char x = *rel == '\\' ? '/' : *rel, y = *want;
+        if (x >= 'A' && x <= 'Z') x = (char)(x - 'A' + 'a');
+        if (y >= 'A' && y <= 'Z') y = (char)(y - 'A' + 'a');
+        if (x != y) return false;
+        if (!x) return true;
+    }
+}
+
+/* The disk's content of each file of rels (repo-relative, from app_baseline_drift) becomes the saved baseline's, and what
+ * the editor shows from it is read again: the bounce rules (src/pl_bounce.c), the cancel, reverse beat, chains and From
+ * rules (src/pl_com.c), the normals' on-whiff table (src/pl_act.c), the chain tables (src/s_plXX.c), the movelist
+ * overrides, and for a file of the source stage its mirror (made again from the disk with the staged edits replayed) and
+ * the Character and Assists panels. The caller makes sure no pending edit writes these files. An undo or redo step
+ * whose data of the file are the baseline's takes the new data; a step with its own keeps them. False with *err
+ * (malloc'ed) when the stage cannot be made again; nothing is changed then. */
+bool app_baseline_accept(App *app, const StrList *rels, char **err)
+{
+    *err = NULL;
+    EditorSnapshot *base = app->saved_baseline;
+    if (!rels->n) return true;
+    if (!base || !base->disk.root || !app->src_stage) {
+        *err = util_xstrdup("no saved baseline");
+        return false;
+    }
+    const char *root = base->disk.root;
+    char own_src[32], ov_rel[64];
+    snprintf(own_src, sizeof own_src, "src/s_pl%02x.c", (unsigned)app->char_id);
+    snprintf(ov_rel, sizeof ov_rel, "tools/move_editor/move_overrides/char_%02x.json", (unsigned)app->char_id);
+    bool stage = false, bounce = false, com = false, act = false, chains = false, ov = false;
+    for (size_t i = 0; i < rels->n; i++) {
+        const char *r = rels->v[i];
+        if (image_file(base->source, r)) stage = true;
+        bounce |= rel_is(r, "src/pl_bounce.c");
+        com |= rel_is(r, "src/pl_com.c");
+        act |= rel_is(r, "src/pl_act.c");
+        chains |= rel_is(r, own_src);
+        ov |= rel_is(r, ov_rel);
+    }
+    /* the new source bytes first: a file that cannot be read changes nothing */
+    SourceImageFile *fresh = util_xcalloc(rels->n, sizeof *fresh);
+    bool ok = true;
+    for (size_t i = 0; ok && i < rels->n; i++) {
+        if (!image_file(base->source, rels->v[i])) continue;
+        bool exists;
+        fresh[i].path = util_xstrdup(rels->v[i]);
+        ok = source_file_state(root, rels->v[i], &exists);
+        if (ok && exists) {
+            char *p = util_path_join(root, rels->v[i]);
+            fresh[i].bytes = util_read_bytes(p, &fresh[i].len);
+            free(p);
+            ok = fresh[i].bytes && !memchr(fresh[i].bytes, 0, fresh[i].len);
+        }
+    }
+    if (ok && stage) {
+        size_t n = app->src_stage->ops.n;
+        SrcOp *ops = n ? util_xmalloc(n * sizeof *ops) : NULL;
+        for (size_t i = 0; i < n; i++) ops[i] = app->src_stage->ops.v[i].op;
+        SrcPatchErr e = {0};
+        ok = src_stage_reset(app->src_stage, ops, n, &e);
+        free(ops);
+        if (!ok) *err = util_xstrdup(e.msg ? e.msg : "the source stage could not be made again");
+        src_patch_err_free(&e);
+    } else if (!ok) {
+        *err = util_xstrdup("a changed source file cannot be read");
+    }
+    if (!ok) {
+        for (size_t i = 0; i < rels->n; i++) {
+            free(fresh[i].path);
+            free(fresh[i].bytes);
+        }
+        free(fresh);
+        return false;
+    }
+    size_t nh;
+    EditorSnapshot **h = history(app, &nh);
+    /* the source images: every image whose copy of the file is the baseline's takes the disk's */
+    for (size_t i = 0; i < rels->n; i++) {
+        SourceImageFile *bf = base->source ? (SourceImageFile *)image_file(base->source, rels->v[i]) : NULL;
+        if (!bf) continue;
+        for (size_t k = 0; k < nh; k++) { /* an image shared by several steps is changed at its first visit */
+            SourceImageFile *f = h[k]->source ? (SourceImageFile *)image_file(h[k]->source, rels->v[i]) : NULL;
+            if (!f || f == bf || !same_source_file(f, bf)) continue;
+            free(f->bytes);
+            f->bytes = fresh[i].bytes ? util_xmalloc(fresh[i].len ? fresh[i].len : 1) : NULL;
+            if (f->bytes && fresh[i].len) memcpy(f->bytes, fresh[i].bytes, fresh[i].len);
+            f->len = fresh[i].len;
+        }
+        free(bf->bytes);
+        bf->bytes = fresh[i].bytes;
+        bf->len = fresh[i].len;
+        fresh[i].bytes = NULL;
+    }
+    for (size_t i = 0; i < rels->n; i++) {
+        free(fresh[i].path);
+        free(fresh[i].bytes);
+    }
+    free(fresh);
+    if (bounce)
+        ACCEPT_TABLE(BounceVec, bounce_rules, c_data_parse_bounce_rules, c_data_bounce_rules_copy,
+                     c_data_bounce_rules_free, bounce_equal);
+    if (com) {
+        ACCEPT_TABLE(CancelVec, cancel_rules, c_data_parse_cancel_rules, c_data_cancel_rules_copy,
+                     c_data_cancel_rules_free, cancel_equal);
+        ACCEPT_TABLE(RbeatVec, rbeat_rules, c_data_parse_rbeat_rules, c_data_rbeat_rules_copy, c_data_rbeat_rules_free,
+                     rbeat_equal);
+        ACCEPT_TABLE(ChainOffVec, chain_off_rules, c_data_parse_chain_off_rules, c_data_chain_off_rules_copy,
+                     c_data_chain_off_rules_free, chain_off_equal);
+        ACCEPT_TABLE(NmlFromVec, from_rules, c_data_parse_nml_from_rules, c_data_nml_from_rules_copy,
+                     c_data_nml_from_rules_free, from_equal);
+        app->rbeat_default = c_data_parse_rbeat_default(root);
+    }
+    if (act) ACCEPT_TABLE(IntVec, atck_gauge_tbl, parse_gauge, c_data_intvec_copy, intvec_free, intvec_equal);
+    if (chains) {
+        c_data_free_chain_tables(&app->chain_tables);
+        c_data_parse_chain_tables(root, app->char_id, &app->chain_tables);
+    }
+    if (ov) {
+        char *dir = move_catalog_override_dir(root);
+        PyJson *next = move_catalog_load_overrides(dir, app->char_id);
+        free(dir);
+        PyJson *old = base->overrides;
+        for (size_t i = 0; i < nh; i++)
+            if (json_same(h[i]->overrides, old)) {
+                pyjson_free(h[i]->overrides);
+                h[i]->overrides = next ? pyjson_copy(next) : NULL;
+            }
+        if (json_same(app->overrides, app->overrides_saved)) {
+            pyjson_free(app->overrides);
+            app->overrides = next ? pyjson_copy(next) : NULL;
+        }
+        pyjson_free(app->overrides_saved);
+        app->overrides_saved = next ? pyjson_copy(next) : NULL;
+        base->overrides = next;
+        pyjson_free(old);
+    }
+    free(h);
+    for (size_t i = 0; i < rels->n; i++) {
+        DiskFile *f = (DiskFile *)disk_file(&base->disk, rels->v[i]);
+        if (f && !disk_digest(root, f->path, f->digest)) strcpy(f->digest, "?"); /* unreadable: the next check refuses */
+    }
+    app_recompute_dirty(app);
+    if (stage) app_refresh_src_panels(app, false);
+    if (ov) app_apply_overrides_to_page(app);
+    app_sync_hit_data_to_ui(app);
+    app_refresh_attack_table(app);
+    app_refresh_statusbar(app);
+    return true;
+}
+
 static SourceImage *source_image_for(App *app, const EditorSnapshot *snap, bool fresh)
 {
     if (!app->src_stage) return NULL;
@@ -421,11 +692,42 @@ void app_capture_baseline(App *app)
     }
     app_snapshot_free(app->saved_baseline);
     app->saved_baseline = next;
+    app_changes_invalidate(app);
+    app_try_data_changed(app); /* a load, a reload or a Save */
+    app_refresh_attack_table(app); /* a load, a reload or a Save: the rows and their marks against the new baseline */
+}
+
+/* The saved baseline as the Changes list reads it (app_changes.c): pointers into the baseline, valid until the next
+ * baseline (a load, a reload, a Save). False before a load. The baseline itself stays private to this file. */
+bool app_saved_data(const App *app, AppSavedData *out)
+{
+    const EditorSnapshot *b = app ? app->saved_baseline : NULL;
+    if (!b || !out) return false;
+    out->sequences = &b->sequences;
+    out->frame_boxes = &b->frame_boxes;
+    out->hit_boxes = &b->hit_boxes;
+    out->hit_data = &b->hit_data;
+    out->bounce_rules = &b->bounce_rules;
+    out->cancel_rules = &b->cancel_rules;
+    out->rbeat_rules = &b->rbeat_rules;
+    out->chain_off_rules = &b->chain_off_rules;
+    out->from_rules = &b->from_rules;
+    out->atck_gauge_tbl = &b->atck_gauge_tbl;
+    out->whiffs = &b->effective_whiffs;
+    out->overrides = b->overrides;
+    return true;
+}
+
+/* The hit data of the saved baseline (what the files hold), or NULL before a load. */
+const HitDataVec *app_saved_hit_data(const App *app)
+{
+    return app->saved_baseline ? &app->saved_baseline->hit_data : NULL;
 }
 
 void app_snapshot_free(EditorSnapshot *snap)
 {
     if (!snap) return;
+    free(snap->name);
     size_t it = 0;
     const char *key;
     SmapVal sv;
@@ -452,6 +754,78 @@ void app_snapshot_free(EditorSnapshot *snap)
     free(snap);
 }
 
+static const char *restore_verb = "Undo"; /* "Redo" while app_redo restores */
+
+/* The files a Save of the state snap holds would write, beyond the data files every Save writes (absolute, under the
+ * baseline's root): each shared source whose table in snap differs from the baseline's, the overrides file, each
+ * source file whose bytes in snap's source image differ from the baseline's, and each special's whiff file snap has
+ * an edit of. */
+static StrList snapshot_writes(const App *app, const EditorSnapshot *snap)
+{
+    StrList out = {0};
+    const EditorSnapshot *base = app->saved_baseline;
+    if (!base || !base->disk.root) return out;
+    const char *root = base->disk.root;
+    StrList rels = {0};
+    if (!bounce_equal(&snap->bounce_rules, &base->bounce_rules)) strlist_push(&rels, "src/pl_bounce.c");
+    if (!cancel_equal(&snap->cancel_rules, &base->cancel_rules) || !rbeat_equal(&snap->rbeat_rules, &base->rbeat_rules) ||
+        !chain_off_equal(&snap->chain_off_rules, &base->chain_off_rules) || !from_equal(&snap->from_rules, &base->from_rules))
+        strlist_push(&rels, "src/pl_com.c");
+    if (!intvec_equal(&snap->atck_gauge_tbl, &base->atck_gauge_tbl)) strlist_push(&rels, "src/pl_act.c");
+    if (!json_same(snap->overrides, base->overrides)) {
+        char ov[64];
+        snprintf(ov, sizeof ov, "tools/move_editor/move_overrides/char_%02x.json", (unsigned)app->char_id);
+        strlist_push(&rels, ov);
+    }
+    for (size_t i = 0; base->source && snap->source && i < base->source->files.n; i++) {
+        const SourceImageFile *a = &base->source->files.v[i];
+        if (!same_source_file(a, image_file(snap->source, a->path))) strlist_push(&rels, a->path);
+    }
+    for (size_t i = 0; i < rels.n; i++) {
+        char *p = util_path_join(root, rels.v[i]);
+        strlist_push(&out, p);
+        free(p);
+    }
+    strlist_free(&rels);
+    for (size_t i = 0; i < snap->edited_whiffs.n; i++)
+        if (snap->edited_whiffs.v[i].file_path) strlist_push(&out, snap->edited_whiffs.v[i].file_path);
+    const CharSourceData *cd = app->char_data;
+    for (size_t i = 0; cd && i < cd->whiff_gauges.n && i < snap->effective_whiffs.n && i < base->effective_whiffs.n; i++)
+        if (snap->effective_whiffs.v[i] != base->effective_whiffs.v[i] && cd->whiff_gauges.v[i].file_path)
+            strlist_push(&out, cd->whiff_gauges.v[i].file_path);
+    return out;
+}
+
+/* An undo or redo that changes the staged sources compares the disk with the saved baseline first (app_baseline.c):
+ * outside changes to files that neither the pending edits nor the state the step brings back would write are accepted,
+ * an outside change to a file one of them writes refuses the step and names the file. */
+static bool restore_settles(App *app, const EditorSnapshot *snap)
+{
+    StrList also = snapshot_writes(app, snap), conflicts;
+    AppSettle settled = app_baseline_settle(app, &also, &conflicts);
+    strlist_free(&also);
+    if (settled == APP_SETTLE_CONFLICT) {
+        StrBuf sb;
+        sb_init(&sb);
+        sb_printf(&sb, "%s refused: ", restore_verb);
+        for (size_t i = 0; i < conflicts.n; i++) sb_printf(&sb, "%s%s", i ? ", " : "", conflicts.v[i]);
+        sb_printf(&sb, " changed outside the editor, and this step or your unsaved edits write %s.",
+                  conflicts.n == 1 ? "it" : "them");
+        app_set_status(app, sb.s);
+        sb_free(&sb);
+        strlist_free(&conflicts);
+        return false;
+    }
+    strlist_free(&conflicts);
+    if (settled == APP_SETTLE_BROKEN || !app_source_baseline_matches(app)) {
+        char msg[96];
+        snprintf(msg, sizeof msg, "%s refused: the saved disk baseline changed outside the editor.", restore_verb);
+        app_set_status(app, msg);
+        return false;
+    }
+    return true;
+}
+
 /* Restore the staged source state first. Failure must not consume undo history
  * or apply any part of the character snapshot. */
 static bool restore_stage(App *app, const EditorSnapshot *snap)
@@ -460,10 +834,7 @@ static bool restore_stage(App *app, const EditorSnapshot *snap)
     bool rebase = snap->source_generation != app->source_generation;
     if (!rebase && src_stage_ops_equal(app->src_stage->ops.v, app->src_stage->ops.n,
                                        snap->src_ops.v, snap->src_ops.n)) return true;
-    if (!app_source_baseline_matches(app)) {
-        app_set_status(app, "Undo refused: the saved disk baseline changed outside the editor.");
-        return false;
-    }
+    if (!restore_settles(app, snap)) return false;
     SrcOp *ops = NULL;
     size_t n = 0;
     StrList owned = {0};
@@ -606,6 +977,7 @@ static bool from_equal(const NmlFromVec *a, const NmlFromVec *b)
 void app_recompute_dirty(App *app)
 {
     const EditorSnapshot *base = app->saved_baseline;
+    app_changes_invalidate(app);
     if (!base || !app->char_data) return;
     app->dirty_data = !data_equal(app->char_data, base);
     app->bounce_dirty = !bounce_equal(&app->bounce_rules, &base->bounce_rules);
@@ -644,6 +1016,7 @@ bool app_restore_snapshot(App *app, const EditorSnapshot *snap)
          !src_stage_ops_equal(app->src_stage->ops.v, app->src_stage->ops.n,
                               snap->src_ops.v, snap->src_ops.n));
     if (!restore_stage(app, snap)) return false;
+    app_try_data_changed(app); /* an undo, a redo or a discard */
     CharSourceData *cd = app->char_data;
     app_stop_play(app);
 
@@ -770,15 +1143,17 @@ bool app_restore_snapshot(App *app, const EditorSnapshot *snap)
     app_refresh_move_timeline(app);
     app_redraw_canvas(app);
     app_update_undo_buttons(app);
+    app_refresh_attack_table(app);
     return true;
 }
 
-void app_push_undo(App *app)
+void app_push_undo(App *app, const char *name)
 {
     if (!app) return;
     app_schedule_live_readout(app);
     EditorSnapshot *snap = app_capture_snapshot(app);
     if (!snap) return;
+    app_snapshot_set_name(snap, name);
     VEC_PUSH(&app->undo_stack, snap);
     while (app->undo_stack.n > APP_UNDO_LIMIT) {
         EditorSnapshot *oldest = app->undo_stack.v[0];
@@ -788,8 +1163,158 @@ void app_push_undo(App *app)
         app->undo_stack.n--;
     }
     clear_snapshots(app, &app->redo_stack);
+    app_changes_invalidate(app);
+    app_try_data_changed(app); /* an edit: Try This Move's rows no longer hold */
     app_update_undo_buttons(app);
     app_refresh_statusbar_at_idle(app);
+}
+
+void app_snapshot_set_name(EditorSnapshot *snap, const char *name)
+{
+    if (!snap) return;
+    free(snap->name);
+    snap->name = name && *name ? util_xstrdup(name) : NULL;
+}
+
+const char *app_snapshot_name(const EditorSnapshot *snap)
+{
+    return snap && snap->name ? snap->name : "";
+}
+
+/* the short name of a box slot: "atk box", "atk box 2", "body box 0" ... "catch box 2", "push box" */
+static void slot_name(char *out, size_t n, const char *slot)
+{
+    static const char *const names[][2] = {
+        {"atck_box", "atk box"},       {"atck_box2", "atk box 2"},   {"body_box0", "body box 0"},
+        {"body_box1", "body box 1"},   {"body_box2", "body box 2"},  {"body_box3", "body box 3"},
+        {"catch_box", "catch box"},    {"catch_box2", "catch box 2"}, {"push_box", "push box"},
+    };
+    for (size_t i = 0; slot && i < sizeof names / sizeof names[0]; i++) {
+        if (strcmp(slot, names[i][0])) continue;
+        snprintf(out, n, "%s", names[i][1]);
+        return;
+    }
+    snprintf(out, n, "%s", slot && *slot ? slot : "box");
+}
+
+static char step_name[96]; /* the names below: valid until the next call (the Tk thread only) */
+
+const char *app_undo_box_name(const char *verb, const char *slot)
+{
+    char s[32];
+    slot_name(s, sizeof s, slot);
+    snprintf(step_name, sizeof step_name, "%s%s%s", verb ? verb : "", verb && *verb ? " " : "", s);
+    return step_name;
+}
+
+const char *app_undo_frame_name(const CGFrame *before, const CGFrame *after)
+{
+    static const struct {
+        size_t off;
+        const char *label;
+    } fields[] = {
+        {offsetof(CGFrame, ctr), "frame duration"},   {offsetof(CGFrame, spr), "frame sprite"},
+        {offsetof(CGFrame, box), "frame box"},        {offsetof(CGFrame, atck), "frame attack flags"},
+        {offsetof(CGFrame, flag1), "frame flag1"},    {offsetof(CGFrame, se), "frame sound"},
+        {offsetof(CGFrame, zoom), "frame zoom"},      {offsetof(CGFrame, prio), "frame priority"},
+        {offsetof(CGFrame, shadow), "frame shadow"},  {offsetof(CGFrame, prm), "frame sprite params"},
+        {offsetof(CGFrame, ftype), "frame type"},     {offsetof(CGFrame, flag2), "frame flag2"},
+        {offsetof(CGFrame, rival), "frame rival"},
+    };
+    for (size_t i = 0; before && after && i < sizeof fields / sizeof fields[0]; i++) {
+        int64_t a, b;
+        memcpy(&a, (const char *)before + fields[i].off, sizeof a);
+        memcpy(&b, (const char *)after + fields[i].off, sizeof b);
+        if (a != b) return fields[i].label;
+    }
+    return "frame fields";
+}
+
+const char *app_undo_hit_data_name(const HitData *before, const HitData *after)
+{
+    static const char *const labels[C_DATA_HIT_DATA_FIELDS] = {
+        "damage", "damage type", "attack kind", "damage kind", "stun", "hit stop", "sandbag time", "sleep time",
+        "vector", "power", "range", "hit mark", "score", "hit sound", "shc", "juggle", "range box 1", "range box 2",
+        "hit flags", "unk 13", "guard time", "unk 15", "catch ng time", "abyss juggle", "hit count", "cpu answer",
+        "unk 1a0", "unk 1a1",
+    };
+    const char *label = "fields";
+    for (size_t i = 0; before && after && i < C_DATA_HIT_DATA_FIELDS; i++) {
+        if (before->v[i] == after->v[i]) continue;
+        label = labels[i];
+        break;
+    }
+    if (!strcmp(label, "fields") && before && after &&
+        strcmp(before->comment ? before->comment : "", after->comment ? after->comment : ""))
+        label = "comment";
+    snprintf(step_name, sizeof step_name, "hit row %s", label);
+    return step_name;
+}
+
+const char *app_undo_op_name(const SrcOp *op)
+{
+    static const char *const kinds[][2] = {
+        {"assist", "assist move"}, {"unison", "unison hyper"}, {"counter", "counter move"},
+        {"offset", "assist offset"}, {"type", "assist type"}, {"timer", "assist timer"}, {"nml", "chain rules"},
+    };
+    const char *kind = op && op->kind ? op->kind : "";
+    char *stem, *func;
+    int axis;
+    int64_t ordinal;
+    if (!strcmp(kind, "shot") && src_stage_shot_key_parse(op->key, &stem, &func, &axis, &ordinal)) {
+        /* "set Hadouken (LP) speed x to 7" */
+        snprintf(step_name, sizeof step_name, "set %s speed %c to %g", op->macro ? op->macro : stem, axis ? 'y' : 'x',
+                 op->value.is_float ? op->value.f : (double)op->value.i);
+        free(stem);
+        free(func);
+        return step_name;
+    }
+    for (size_t i = 0; i < sizeof kinds / sizeof kinds[0]; i++)
+        if (!strcmp(kind, kinds[i][0])) return kinds[i][1];
+    snprintf(step_name, sizeof step_name, "%s%s%s", !strcmp(kind, "prop") ? "character" : kind,
+             op && op->key ? " " : "", op && op->key ? op->key : "");
+    return step_name;
+}
+
+/* "Undo: move atk box" (prefix "Undo"), or the prefix alone when name is "" */
+static char *step_label(const char *prefix, const char *name)
+{
+    StrBuf sb;
+    sb_init(&sb);
+    sb_printf(&sb, "%s%s%s", prefix, *name ? ": " : "", name);
+    return sb_take(&sb);
+}
+
+static void label_entry(App *app, const char *entry, const char *text)
+{
+    const char *menu;
+    int index;
+    if (!app_menu_entry(app, entry, &menu, &index)) return;
+    char idx[16];
+    snprintf(idx, sizeof idx, "%d", index);
+    TKC(app->tk, menu, "entryconfigure", idx, "-label", text);
+}
+
+/* the toolbar button's tooltip: "Undo: move atk box." (prefix "Undo") and a blank line before the tip's own text,
+ * which keeps its key hint; the prefix of the step before is taken off first */
+static void label_tip(App *app, const char *button, const char *prefix, const char *text, const char *name)
+{
+    ToolTip *t = button && app->tips ? tooltip_of(app->tips, button) : NULL;
+    if (!t) return;
+    const char *cur = tooltip_text(t);
+    char head[16];
+    snprintf(head, sizeof head, "%s: ", prefix);
+    const char *base = cur;
+    if (util_startswith(cur, head)) {
+        const char *p = strstr(cur, ".\n\n");
+        base = p ? p + 3 : "";
+    }
+    StrBuf sb;
+    sb_init(&sb);
+    if (*name) sb_printf(&sb, "%s.\n\n%s", text, base);
+    else sb_printf(&sb, "%s", base);
+    tooltip_set_text(t, sb.s);
+    sb_free(&sb);
 }
 
 void app_update_undo_buttons(App *app)
@@ -799,9 +1324,30 @@ void app_update_undo_buttons(App *app)
     bool has_redo = app->redo_stack.n > 0;
     if (app->btn_undo) TKC(app->tk, app->btn_undo, "configure", "-state", has_undo ? "normal" : "disabled");
     if (app->btn_redo) TKC(app->tk, app->btn_redo, "configure", "-state", has_redo ? "normal" : "disabled");
+    const char *undo_name = has_undo ? app_snapshot_name(app->undo_stack.v[app->undo_stack.n - 1]) : "";
+    const char *redo_name = has_redo ? app_snapshot_name(app->redo_stack.v[app->redo_stack.n - 1]) : "";
+    char *undo_label = step_label("Undo", undo_name), *redo_label = step_label("Redo", redo_name);
+    label_entry(app, "undo", undo_label);
+    label_entry(app, "redo", redo_label);
+    label_tip(app, app->btn_undo, "Undo", undo_label, undo_name);
+    label_tip(app, app->btn_redo, "Redo", redo_label, redo_name);
+    free(undo_label);
+    free(redo_label);
     app_menu_state(app, "undo", has_undo);
     app_menu_state(app, "redo", has_redo);
     app_refresh_statusbar(app);
+}
+
+/* "Undid: move atk box" (did "Undid"), or the old text of a step with no name */
+static void did_status(App *app, const char *did, const char *name, const char *unnamed)
+{
+    if (!*name) {
+        app_set_status(app, unnamed);
+        return;
+    }
+    char *text = step_label(did, name);
+    app_set_status(app, text);
+    free(text);
 }
 
 void app_undo(App *app)
@@ -809,16 +1355,23 @@ void app_undo(App *app)
     if (!app || !app->undo_stack.n || !app->char_data) return;
     EditorSnapshot *cur = app_capture_snapshot(app);
     EditorSnapshot *snap = app->undo_stack.v[app->undo_stack.n - 1];
-    if (!app_restore_snapshot(app, snap)) {
+    char *name = util_xstrdup(app_snapshot_name(snap));
+    in_flight = cur; /* an outside change accepted during the restore reaches it too */
+    bool restored = app_restore_snapshot(app, snap);
+    in_flight = NULL;
+    if (!restored) {
         app_snapshot_free(cur);
+        free(name);
         return;
     }
     app->undo_stack.n--;
+    app_snapshot_set_name(cur, name); /* redo redoes the same step */
     if (cur) VEC_PUSH(&app->redo_stack, cur);
     forget_burst_snap(app, snap);
     app_snapshot_free(snap);
     app_update_undo_buttons(app);
-    app_set_status(app, "Undid last change.");
+    did_status(app, "Undid", name, "Undid last change.");
+    free(name);
 }
 
 void app_redo(App *app)
@@ -826,15 +1379,24 @@ void app_redo(App *app)
     if (!app || !app->redo_stack.n || !app->char_data) return;
     EditorSnapshot *cur = app_capture_snapshot(app);
     EditorSnapshot *snap = app->redo_stack.v[app->redo_stack.n - 1];
-    if (!app_restore_snapshot(app, snap)) {
+    char *name = util_xstrdup(app_snapshot_name(snap));
+    restore_verb = "Redo";
+    in_flight = cur;
+    bool restored = app_restore_snapshot(app, snap);
+    restore_verb = "Undo";
+    in_flight = NULL;
+    if (!restored) {
         app_snapshot_free(cur);
+        free(name);
         return;
     }
     app->redo_stack.n--;
+    app_snapshot_set_name(cur, name); /* undo undoes the same step again */
     if (cur) VEC_PUSH(&app->undo_stack, cur);
     app_snapshot_free(snap);
     app_update_undo_buttons(app);
-    app_set_status(app, "Redid change.");
+    did_status(app, "Redid", name, "Redid change.");
+    free(name);
 }
 
 void app_discard_selected_action(App *app)
@@ -843,7 +1405,7 @@ void app_discard_selected_action(App *app)
     CharSourceData *cd = app->char_data;
     const ActionEntry *act = app->current_action;
     const EditorSnapshot *base = app->saved_baseline;
-    app_push_undo(app);
+    app_push_undo(app, "discard action");
 
     /* Revert sequence frames */
     CharSequence *cur_seq = NULL;
@@ -947,6 +1509,7 @@ void app_discard_selected_action(App *app)
     app_refresh_timeline(app);
     app_refresh_move_timeline(app);
     app_redraw_canvas(app);
+    app_refresh_attack_table(app);
 
     StrBuf msg;
     sb_init(&msg);

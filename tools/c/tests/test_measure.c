@@ -150,7 +150,7 @@ static void orchestration(void)
     int64_t requested[] = {0, 5, 9};
     GenCharIds ids = {requested, 3, 3};
     size_t calls = 0;
-    MeasureRun result = measure_run(&ids, dist, jobdir, 1, 10, fake_runner, &calls, NULL);
+    MeasureRun result = measure_run(&ids, dist, jobdir, 1, 10, fake_runner, &calls, NULL, NULL);
     CHECK_INT_EQ(calls, 2);
     CHECK_INT_EQ(result.rows.n, 1);
     if (result.rows.n) {
@@ -220,6 +220,145 @@ static void batch_note(void)
     free(note);
 }
 
+/* Run the tool (the fixture stands in for the game); its stdout, or NULL when it could not start. Its output goes to
+ * stderr when the exit code is not EXPECTED. */
+static char *run_cli(const ProcOptions *options, const char *const *argv, size_t argc, int expected, int *code)
+{
+    ProcResult result;
+    char *error = NULL;
+    bool ran = proc_run(argv, argc, options, &result, &error, NULL);
+    CHECK(ran);
+    if (!ran) {
+        if (error) fprintf(stderr, "%s\n", error);
+        free(error);
+        return NULL;
+    }
+    char *out = proc_text(result.out, result.out_len, NULL);
+    *code = result.code;
+    if (result.code != expected) {
+        char *err = proc_text(result.err, result.err_len, NULL);
+        fprintf(stderr, "%s%s", out, err);
+        free(err);
+    }
+    proc_result_free(&result);
+    return out;
+}
+
+static const char fixture_row[] = "RES\t00\tnorm_5lp\tOK\t3\t2\t2\t7\t+4\t+3\t";
+
+/* The rows of character 00 under FOLDER hold exactly the fixture's row. */
+static void check_try_rows(const char *folder)
+{
+    MeasureResults rows = measure_read_results(folder);
+    CHECK_INT_EQ(rows.n, 1);
+    if (rows.n == 1) {
+        CHECK_INT_EQ(rows.v[0].char_id, 0);
+        CHECK_STR_EQ(rows.v[0].move_id, "norm_5lp");
+        CHECK_STR_EQ(rows.v[0].line, fixture_row);
+    }
+    measure_results_free(&rows);
+}
+
+/* --out-dir: the run's rows alone land under the folder, replacing a measured character's earlier file there; the
+ * tracked results stay byte-identical and no regeneration starts. A missing folder is made. */
+static void out_dir_cli(const ProcOptions *options, const char *measure_utf8, const char *root, const char *root_utf8,
+                        const GenOutputs *outputs)
+{
+    static const char kept[] = GEN_RES_MAGIC "\nRES\t00\tnorm_5lp\tOK\t9\t9\t9\t9\t+9\t+9\t\n";
+    char *tracked = measure_results_path(outputs->measured, 0);
+    char *try_dir = util_path_join(root, "try out");
+    char *try_file = measure_results_path(try_dir, 0);
+    char *fresh_dir = util_path_join(try_dir, "fresh/deep");
+    const char *dirs[] = {try_dir, fresh_dir};
+    bool seeded = util_write_text(tracked, kept) && util_mkdirs(try_dir) &&
+                  util_write_text(try_file, GEN_RES_MAGIC "\nRES\t00\told_row\tOK\t1\t1\t1\t1\t+1\t+1\t\n");
+    CHECK(seeded);
+    for (size_t i = 0; seeded && i < sizeof dirs / sizeof *dirs; i++) {
+        /* the first run also passes --p2 (written short, handed to the game as "03,05,27"), the second does not */
+        char *dir_utf8 = proc_utf8_from_ansi(dirs[i]);
+        const char *argv[] = {measure_utf8, "--repo-root", root_utf8, "--moves", "00:norm_5lp", "--out-dir", dir_utf8,
+                              "--p2", "3,5,27"};
+        int code = -1;
+        char *out = run_cli(options, argv, i == 0 ? 9 : 7, 0, &code);
+        if (out) {
+            CHECK_INT_EQ(code, 0);
+            CHECK(strstr(out, i == 0 ? "job paths; MVC2_MEASURE_P2 03,05,27\n" : "job paths; MVC2_MEASURE_P2 unset\n") != NULL);
+            CHECK(strstr(out, "\nmeasured 1 rows for 1 characters; ") != NULL);
+            CHECK(strstr(out, "fixture verified regeneration") == NULL);
+            CHECK(strstr(out, "PROBLEM ") == NULL);
+        }
+        free(out);
+        check_try_rows(dirs[i]);
+        char *now = util_read_text(tracked);
+        CHECK(now && !strcmp(now, kept));
+        free(now);
+        free(dir_utf8);
+    }
+    /* a --p2 that is not three hex ids 00 to 3a is a usage error before anything runs */
+    static const char *const bad_teams[] = {"03,05,3b", "03,05", "03,05,27,00", "03,,27", "003,05,27", "03,05,2g", ""};
+    for (size_t i = 0; i < sizeof bad_teams / sizeof *bad_teams; i++) {
+        const char *argv[] = {measure_utf8, "--repo-root", root_utf8, "--moves", "00:norm_5lp", "--p2", bad_teams[i]};
+        int code = -1;
+        char *out = run_cli(options, argv, sizeof argv / sizeof *argv, 2, &code);
+        if (out) {
+            CHECK_INT_EQ(code, 2);
+            CHECK(strstr(out, "batch ") == NULL);
+        }
+        free(out);
+    }
+    char *now = util_read_text(tracked);
+    CHECK(now && !strcmp(now, kept));
+    free(now);
+    free(fresh_dir);
+    free(try_file);
+    free(try_dir);
+    free(tracked);
+}
+
+/* --cancel-file: the file appearing while the game runs stops the game at once; nothing is written or regenerated,
+ * the tool prints CANCELLED and exits with 3. A file there before the run starts no batch at all. */
+static void cancel_cli(const ProcOptions *options, const char *measure_utf8, const char *root, const char *root_utf8,
+                       const GenOutputs *outputs)
+{
+    static const char kept[] = GEN_RES_MAGIC "\nRES\t00\tnorm_5lp\tOK\t9\t9\t9\t9\t+9\t+9\t\n";
+    char *tracked = measure_results_path(outputs->measured, 0);
+    char *flag = util_path_join(root, "cancel.flag");
+    char *flag_utf8 = proc_utf8_from_ansi(flag);
+    DeleteFileA(flag);
+    CHECK(util_write_text(tracked, kept));
+    StrList env = {0};
+    for (size_t i = 0; i < options->nenv; i++) strlist_push(&env, options->env[i]);
+    proc_env_set(&env, "MEASURE_FIXTURE_CANCEL", flag_utf8);
+    ProcOptions with_cancel = *options;
+    with_cancel.env = (const char *const *)env.v;
+    with_cancel.nenv = env.n;
+    const char *argv[] = {measure_utf8, "--repo-root", root_utf8, "--chars", "00", "--cancel-file", flag_utf8};
+    for (int pass = 0; pass < 2; pass++) {
+        int code = -1;
+        ULONGLONG t0 = GetTickCount64();
+        char *out = run_cli(pass == 0 ? &with_cancel : options, argv, sizeof argv / sizeof *argv, 3, &code);
+        if (out) {
+            CHECK_INT_EQ(code, 3);
+            CHECK(GetTickCount64() - t0 < 15000); /* the waiting game was stopped, not waited for */
+            CHECK(util_endswith(out, "CANCELLED\n"));
+            if (pass == 0) CHECK(strstr(out, "batch 0: 00 ...") != NULL);
+            else CHECK(strstr(out, "batch ") == NULL); /* the file was there: no batch started */
+            CHECK(strstr(out, "measured ") == NULL);
+            CHECK(strstr(out, "fixture verified regeneration") == NULL);
+        }
+        free(out);
+        CHECK(util_file_exists(flag)); /* the stand-in game made it on the first pass */
+        char *now = util_read_text(tracked);
+        CHECK(now && !strcmp(now, kept)); /* nothing merged or written */
+        free(now);
+    }
+    DeleteFileA(flag);
+    strlist_free(&env);
+    free(flag_utf8);
+    free(flag);
+    free(tracked);
+}
+
 static void measurement_cli(void)
 {
     bool cp1252 = GetACP() == 1252;
@@ -252,6 +391,7 @@ static void measurement_cli(void)
         proc_env_set(&env, "MVC2_DEV_PATCHES", "0");
         proc_env_set(&env, "MVC2_ARMFAST", "0");
         proc_env_set(&env, "MVC2_SOUND", "1");
+        proc_env_remove(&env, "MVC2_MEASURE_P2");
         ProcOptions options = {.env = (const char *const *)env.v, .nenv = env.n, .timeout_ms = 20000,
                                .kill_tree_on_close = true};
         for (size_t i = 0; i < sizeof cases / sizeof *cases; i++) {
@@ -267,7 +407,7 @@ static void measurement_cli(void)
                 sb_printf(&expected, "fixture verified regeneration:%s\n", cases[i].regen_args);
                 if (result.code != 0) fprintf(stderr, "%s%s", out, result.err);
                 CHECK_INT_EQ(result.code, 0);
-                CHECK(strstr(out, "fixture verified game environment and job paths") != NULL);
+                CHECK(strstr(out, "fixture verified game environment and job paths; MVC2_MEASURE_P2 unset\n") != NULL);
                 CHECK(strstr(out, expected.s) != NULL);
                 sb_free(&expected);
                 free(out);
@@ -277,6 +417,8 @@ static void measurement_cli(void)
             }
             free(error);
         }
+        out_dir_cli(&options, measure_utf8, root, root_utf8, &outputs);
+        cancel_cli(&options, measure_utf8, root, root_utf8, &outputs);
         strlist_free(&env);
     }
 

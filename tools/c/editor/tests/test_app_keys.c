@@ -111,7 +111,11 @@ static void test_every_key_has_a_handler_a_binding_and_a_menu_entry(void)
         const KeymapKey *k = &KEYMAP_KEYS[i];
         CHECK(smap_get(&app->key_handlers, k->id, NULL));
         CHECK(app_menu_has_key(app, k->id));
-        const char *tag = k->scope == KEYMAP_CANVAS ? canvas_w : k->scope == KEYMAP_TREE ? tree_w : "all";
+        const char *tag = k->scope == KEYMAP_CANVAS  ? canvas_w
+                          : k->scope == KEYMAP_TREE  ? tree_w
+                          : k->scope == KEYMAP_STRIP ? app->timeline
+                          : k->scope == KEYMAP_TABLE ? movelist_table_view(app->attack_table)
+                                                     : "all";
         for (size_t s = 0; s < k->n_seqs; s++) {
             const char *script = R("bind", tag, k->seqs[s]);
             CHECK(script && script[0] != '\0');
@@ -150,6 +154,31 @@ static void test_plain_canvas_keys_are_not_global(void)
     give_back(tk, app);
 }
 
+/* Ctrl+0 is View > Center View while the canvas has the focus; a field or a button leaves the view alone */
+static void test_ctrl_0_centres_the_view_on_the_canvas(void)
+{
+    OPEN(tk, app);
+    const char *menu = NULL;
+    int index = 0;
+    CHECK(app_menu_entry(app, "center", &menu, &index));
+    if (menu) {
+        char idx[16];
+        snprintf(idx, sizeof idx, "%d", index);
+        CHECK_STR_EQ(R(menu, "entrycget", idx, "-accelerator"), "Ctrl+0");
+    }
+    tkc_update(tk); /* the canvas gets a size to centre on */
+    app->origin_px_x = 999.0;
+    app->origin_px_y = 888.0;
+    app->view_auto = false;
+    CHECK(!app_press_key(app, "Control-Key-0", move_tree_view_ent_search(app->move_tree), 0x4u));
+    CHECK(!app_press_key(app, "Control-Key-0", app->btn_save, 0x4u));
+    CHECK(!app->view_auto && app->origin_px_x == 999.0 && app->origin_px_y == 888.0);
+    CHECK(app_press_key(app, "Control-Key-0", app->canvas, 0x4u));
+    CHECK(app->view_auto);
+    CHECK(app->origin_px_x != 999.0 && app->origin_px_y != 888.0);
+    give_back(tk, app);
+}
+
 /* Every binding script app_bind_shortcuts installs, in table order. */
 static StrList binding_scripts(App *app)
 {
@@ -158,7 +187,11 @@ static StrList binding_scripts(App *app)
     const char *tree_w = move_tree_view_view(app->move_tree);
     for (size_t i = 0; i < KEYMAP_N_KEYS; i++) {
         const KeymapKey *k = &KEYMAP_KEYS[i];
-        const char *tag = k->scope == KEYMAP_CANVAS ? app->canvas : k->scope == KEYMAP_TREE ? tree_w : "all";
+        const char *tag = k->scope == KEYMAP_CANVAS  ? app->canvas
+                          : k->scope == KEYMAP_TREE  ? tree_w
+                          : k->scope == KEYMAP_STRIP ? app->timeline
+                          : k->scope == KEYMAP_TABLE ? movelist_table_view(app->attack_table)
+                                                     : "all";
         for (size_t s = 0; s < k->n_seqs; s++) strlist_push(&out, R("bind", tag, k->seqs[s]));
     }
     static const char *const classes[] = {"Entry", "TEntry", "Spinbox", "TSpinbox", "TCombobox", "Text", "TNotebook"};
@@ -192,7 +225,7 @@ static void test_a_second_bind_leaves_each_binding_once(void)
 static void test_ctrl_1_to_5_select_the_workspaces(void)
 {
     OPEN(tk, app);
-    for (int n = 1; n <= 5; n++) {
+    for (int n = 1; n <= APP_N_WORKSPACES; n++) { /* Ctrl+6 too: the Sprites workspace */
         char spec[32];
         snprintf(spec, sizeof spec, "Control-Key-%d", n);
         CHECK(app_press_key(app, spec, app->btn_save, 0));
@@ -590,7 +623,7 @@ static void test_ctrl_z_in_the_traits_box_does_not_run_the_editors_undo(void)
     const char *txt = tkc_widget(tk, "text", app->ws_char, "traits", (const char *)NULL);
     CHECK_STR_EQ(R("winfo", "class", txt), "Text");
 
-    app_push_undo(app);
+    app_push_undo(app, "test edit");
     CHECK_INT_EQ(app->undo_stack.n, 1);
     CHECK_INT_EQ(app->redo_stack.n, 0);
 
@@ -975,6 +1008,7 @@ void suite_app_keys(void)
     test_every_key_has_a_handler_a_binding_and_a_menu_entry();
     test_a_key_with_a_control_held_never_reaches_a_plain_canvas_key();
     test_plain_canvas_keys_are_not_global();
+    test_ctrl_0_centres_the_view_on_the_canvas();
     test_a_second_bind_leaves_each_binding_once();
     test_ctrl_1_to_5_select_the_workspaces();
     test_ctrl_1_to_5_work_inside_a_text_field();

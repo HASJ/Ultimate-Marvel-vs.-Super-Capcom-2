@@ -1,6 +1,18 @@
 /* Save generates every output in a private source mirror. Before publication a durable journal records
  * the original (including absence) and replacement bytes. A pending journal is rolled back on restart;
- * the commit marker is published only after all replacements and fallible preparation succeed. */
+ * the commit marker is published only after all replacements and fallible preparation succeed. While Save, Rebuild
+ * & Measure (app_jobs.c) runs a Save, the Save neither asks "C Code Edited" nor measures on its own: the chain does both.
+ * After a successful Save the saved changes go into the balance document (app_balance_doc.c), a write that never fails
+ * the Save.
+ *
+ * The destinations are app_save_targets (app_baseline.c). Before any write the preflight compares the disk with the
+ * saved baseline: outside changes to files this Save does not write are accepted (app_baseline_settle), one to a file
+ * it writes refuses the Save by name (app_baseline_refuse_save), and its Reload runs once the Save has ended. The "C Code
+ * Edited" question that follows a Save of C source names the shot files a staged speed edit wrote.
+ *
+ * app_save_generate runs Save's writers alone on a private mirror, with no preflight, backup or journal and nothing
+ * published: a draft (app_drafts.c) is its output. While drafts are on, the close prompt's No keeps the unsaved changes
+ * as a draft instead of losing them. */
 #include "app.h"
 #include "sha256.h"
 
@@ -136,6 +148,7 @@ struct Save {
     BackupGitErr berr;
     SrcPatchErr perr;
     StrList written;
+    StrList shot_files; /* the shot files a staged speed edit wrote, repo-relative */
     char *ov_err;
     char *tmp;         /* a message or a path of the step that runs */
     uint8_t *parts[4];
@@ -146,6 +159,8 @@ struct Save {
     char *build_err;
     bool code_changed, had_src_ops, ok;
     bool rebuild_requested, measure_requested;
+    bool refusal_told, reload_requested; /* an outside change refused by name (app_baseline_refuse_save), and its Reload */
+    bool no_dat;                         /* app_save_generate for a draft: PLxx_DAT.BIN is left out */
 };
 
 static void save_free(Save *s)
@@ -155,6 +170,7 @@ static void save_free(Save *s)
     strlist_free(&s->rel);
     strlist_free(&s->old_hashes);
     strlist_free(&s->new_hashes);
+    strlist_free(&s->shot_files);
     free(s->journal);
     if (s->prepared.repo_root) src_stage_close(&s->prepared);
     if (s->next_stage.repo_root) src_stage_close(&s->next_stage);
@@ -506,8 +522,18 @@ static bool preflight(Save *s)
         return false;
     }
     free(dat);
-    if (!app->src_stage || _stricmp(app->src_stage->repo_root, s->root) ||
-        !app_source_baseline_matches(app)) {
+    /* outside changes to files this Save does not write are taken as the new baseline (app_baseline.c) */
+    StrList conflicts = {0};
+    AppSettle settled = !app->src_stage || _stricmp(app->src_stage->repo_root, s->root)
+                        ? APP_SETTLE_BROKEN : app_baseline_settle(app, NULL, &conflicts);
+    if (settled == APP_SETTLE_CONFLICT) { /* the file, the changes that write it, Reload or keep editing */
+        s->reload_requested = app_baseline_refuse_save(app, &conflicts);
+        s->refusal_told = true;
+        strlist_free(&conflicts);
+        return false;
+    }
+    strlist_free(&conflicts);
+    if (settled == APP_SETTLE_BROKEN || !app_source_baseline_matches(app)) {
         tkc_msg_error(app->tk, NULL, "Save failed",
                       "Source files changed outside the editor. Reload the character before saving. Nothing was saved.");
         return false;
@@ -515,44 +541,18 @@ static bool preflight(Save *s)
     return true;
 }
 
-/* app.py:4973-5004: files_to_backup, in the Python's order */
+/* app.py:4973-5004: files_to_backup, in the Python's order: app_save_targets (app_baseline.c), which the check of the
+ * saved baseline reads too */
 static void backup_list(Save *s)
 {
     App *app = s->app;
-    static const char *const data[4] = {"data\\char_%s.c", "data\\frame_box%s.c", "data\\hit_%s.c", "data\\hit_dt%s.c"};
     s->dat_path = fmt("%s\\ports\\build-dist\\disc\\PL%s_DAT.BIN", s->root, s->HX);
     bool dat_exists;
     if (!ordinary_file(s->dat_path, &dat_exists))
         save_die(s, fmt("Cannot access installed DAT: %s", s->dat_path));
-    if (dat_exists) strlist_push(&s->files, s->dat_path);
-    for (int i = 0; i < 4; i++) {
-        char *rel = fmt(data[i], s->hx);
-        char *p = util_path_join(s->root, rel);
-        free(rel);
-        strlist_push(&s->files, p);
-        free(p);
-    }
-    for (size_t i = 0; i < app->edited_whiffs.n; i++) {
-        const char *fp = app->edited_whiffs.v[i].entry->file_path;
-        if (!in_list(&s->files, fp)) strlist_push(&s->files, fp);
-    }
-    static const char *const srcs[3] = {"src\\pl_act.c", "src\\pl_bounce.c", "src\\pl_com.c"};
-    const bool dirty[3] = {app->normal_whiff_dirty, app->bounce_dirty, app->cancel_dirty || app->rbeat_dirty || app->chain_dirty || app->from_dirty};
-    for (int i = 0; i < 3; i++) {
-        if (!dirty[i]) continue;
-        char *p = util_path_join(s->root, srcs[i]);
-        if (!in_list(&s->files, p)) strlist_push(&s->files, p);
-        free(p);
-    }
-    if (app->src_stage) {
-        StrList bf = src_stage_backup_files(app->src_stage);
-        for (size_t i = 0; i < bf.n; i++)
-            if (!in_list(&s->files, bf.v[i])) strlist_push(&s->files, bf.v[i]);
-        strlist_free(&bf);
-    }
+    s->files = app_save_targets(app, s->root);
     s->ov_dir = move_catalog_override_dir(s->root);
     s->ov_path = move_catalog_override_path(s->ov_dir, app->char_id);
-    if (app_overrides_dirty(app)) strlist_push(&s->files, s->ov_path);
 }
 
 /* app.py:5007-5012: the original baseline and the snapshot, before any write */
@@ -724,6 +724,8 @@ static void write_src_stage(Save *s)
         for (size_t j = 0; j < s->written.n; j++) {
             char *rel = relative_path(s->prepared.mirror, s->written.v[j]);
             bool covered = rel && in_list(&s->rel, rel);
+            if (covered && !strcmp(stage->ops.v[i].op.kind, "shot") && !in_list(&s->shot_files, rel))
+                strlist_push(&s->shot_files, rel);
             free(rel);
             if (!covered) util_die("Source replay changed a destination outside the Save manifest");
             s->code_changed = true;
@@ -861,7 +863,8 @@ static void measure_after_save(Save *s, bool bin_installed)
     App *app = s->app;
     if (!tkc_var_get_bool(app->tk, app->var_update_ml) || !bin_installed) return;
     if (app_rebuild_needed(app)) {
-        char *st = fmt("%s Movelist not updated: rebuild the EXE first, then use Measure & Update Movelist.",
+        char *st = fmt("%s Movelist not updated: the EXE needs a rebuild first; Save, Rebuild & Measure (Build menu) "
+                       "does both.",
                        tkc_var_get(app->tk, app->var_status));
         app_set_status(app, st);
         free(st);
@@ -919,9 +922,17 @@ static void tail(Save *s)
             : fmt("Saved C sources and backup (%s); DAT not installed. Click 'Rebuild EXE' to compile src/*.c edits.", snap_name);
         app_set_status(app, st);
         free(st);
-        s->rebuild_requested = !app->closing && tkc_msg_yesno(app->tk, NULL, "C Code Edited",
-                          "Changes were written to src/*.c (bounce rules or whiff meter). "
-                          "Rebuild mvc2dc.exe now so the PC port uses them?");
+        /* in Save, Rebuild & Measure the chain rebuilds and measures itself: no question, no measurement here */
+        /* a shot's speed names its files; the other edits keep the old question */
+        StrBuf q;
+        sb_init(&q);
+        sb_puts(&q, "Changes were written to src/*.c (bounce rules or whiff meter");
+        for (size_t i = 0; i < s->shot_files.n; i++)
+            sb_printf(&q, "%s%s", i ? ", " : "; the speed of a shot in ", s->shot_files.v[i]);
+        sb_puts(&q, "). Rebuild mvc2dc.exe now so the PC port uses them?");
+        s->rebuild_requested =
+            !app->closing && !app_chain_running(app) && tkc_msg_yesno(app->tk, NULL, "C Code Edited", q.s);
+        sb_free(&q);
     } else {
         char *st = bin_installed
             ? fmt("Saved C sources, patched PL%s_DAT.BIN, and kept backup '%s'.", s->HX, snap_name)
@@ -929,7 +940,7 @@ static void tail(Save *s)
         app_set_status(app, st);
         free(st);
     }
-    if (!app->closing) measure_after_save(s, bin_installed);
+    if (!app->closing && !app_chain_running(app)) measure_after_save(s, bin_installed);
 }
 
 static void follow_up(Save *s)
@@ -941,7 +952,7 @@ static void follow_up(Save *s)
 static void save_body(Save *s)
 {
     if (!preflight(s)) {
-        app_set_status(s->app, "Save refused; edits remain unsaved.");
+        if (!s->refusal_told) app_set_status(s->app, "Save refused; edits remain unsaved.");
         s->ok = false;
         return;
     }
@@ -971,6 +982,89 @@ static void save_body(Save *s)
     s->ok = true;
 }
 
+/* ---- the generation alone (a draft, app_drafts.c) ---- */
+
+/* Save's destinations, each copied from root into the private mirror (a missing original is left missing), then every
+ * writer of a Save on the mirror: no preflight, no backup, no journal, nothing published. */
+static void generate_body(Save *s)
+{
+    App *app = s->app;
+    s->dat_path = fmt("%s\\ports\\build-dist\\disc\\PL%s_DAT.BIN", s->root, s->HX);
+    StrList all = app_save_targets(app, s->root);
+    for (size_t i = 0; i < all.n; i++)
+        if (!s->no_dat || !same_path(all.v[i], s->dat_path)) strlist_push(&s->files, all.v[i]);
+    strlist_free(&all);
+    s->ov_dir = move_catalog_override_dir(s->root);
+    s->ov_path = move_catalog_override_path(s->ov_dir, app->char_id);
+    if (!src_stage_open(&s->prepared, s->root, app->char_id, &s->perr)) die_stage_error(s);
+    for (size_t i = 0; i < s->files.n; i++) {
+        const char *p = s->files.v[i];
+        char *rel = relative_path(s->root, p);
+        bool exists;
+        if (!rel || in_list(&s->rel, rel) || !ordinary_file(p, &exists)) {
+            free(rel);
+            save_die(s, fmt("Invalid Save destination: %s", p));
+        }
+        VEC_PUSH(&s->rel, rel);
+        char *dst = util_path_join(s->prepared.mirror, rel);
+        bool ok = ensure_parent(dst) && (!exists || CopyFileA(p, dst, FALSE));
+        free(dst);
+        if (!ok) save_die(s, fmt("Cannot prepare Save destination: %s", p));
+    }
+    write_src_stage(s);
+    write_tables(s);
+    write_overrides(s);
+    write_rules_and_dat(s);
+}
+
+bool app_save_generate(App *app, const char *root, bool with_dat, AppSaveGen *out, char **err)
+{
+    memset(out, 0, sizeof *out);
+    *err = NULL;
+    if (!app || !app->char_data || !root) {
+        *err = util_xstrdup("no character is loaded");
+        return false;
+    }
+    Save *s = util_xcalloc(1, sizeof *s);
+    s->app = app;
+    s->root = root;
+    s->no_dat = !with_dat;
+    snprintf(s->hx, sizeof s->hx, "%02x", (unsigned)(app->char_id & 0xff));
+    snprintf(s->HX, sizeof s->HX, "%02X", (unsigned)(app->char_id & 0xff));
+    char *msg = NULL;
+    bool ok = run_caught(generate_body, s, &msg);
+    if (ok) {
+        out->stage = s->prepared;
+        memset(&s->prepared, 0, sizeof s->prepared);
+        for (size_t i = 0; i < s->rel.n; i++) {
+            char *p = util_path_join(out->stage.mirror, s->rel.v[i]);
+            bool exists = false;
+            if (ordinary_file(p, &exists) && exists) { /* a writer may make nothing (an empty override, no original) */
+                char *rel = util_xstrdup(s->rel.v[i]);
+                for (char *c = rel; *c; c++)
+                    if (*c == '\\') *c = '/';
+                VEC_PUSH(&out->rel, rel);
+            }
+            free(p);
+        }
+        out->code_changed = s->code_changed;
+    } else {
+        *err = msg ? msg : util_xstrdup("the generation failed");
+        msg = NULL;
+    }
+    free(msg);
+    save_free(s);
+    free(s);
+    return ok;
+}
+
+void app_save_gen_free(AppSaveGen *g)
+{
+    if (g->stage.repo_root) src_stage_close(&g->stage);
+    strlist_free(&g->rel);
+    memset(g, 0, sizeof *g);
+}
+
 bool app_save_all(App *app)
 {
     if (!app->char_data) return false;
@@ -984,6 +1078,19 @@ bool app_save_all(App *app)
     if (!app_save_recover(app)) {
         app_mutation_end(app);
         return false;
+    }
+    /* what this Save writes, against the saved files: to the Output pane (and its log file) now, and to the character's
+     * file of saved changes once it succeeded (app_changes.c) */
+    StrList records = app_changes_records(app);
+    BalanceChangeVec balance = app_balance_doc_changes(app, &records); /* the same changes, for the balance document */
+    if (records.n) {
+        const AppChangeVec *changes = app_changes(app);
+        StrBuf text;
+        sb_init(&text);
+        sb_printf(&text, "Saving %zu change%s:", changes->n, changes->n == 1 ? "" : "s");
+        for (size_t i = 0; i < changes->n; i++) sb_printf(&text, "\n%s", changes->v[i].line);
+        app_output_append(app, APP_OUT_STATUS, text.s);
+        sb_free(&text);
     }
     Save *s = calloc(1, sizeof *s);
     if (!s) {
@@ -1010,6 +1117,12 @@ bool app_save_all(App *app)
         app_set_status(app, s->committed ? "Files saved; editor refresh failed. Reload before continuing." : "Save failed.");
     }
     free(msg);
+    if (ok && !app_changes_note_saved(app, &records))
+        app_report_error(app, "Saved, but the list of saved changes for the commit could not be written (%s).",
+                         app->changes_dir ? app->changes_dir : "");
+    if (ok) app_balance_doc_write(app, s->root, &balance); /* after the files; a failure is reported, the Save stands */
+    balance_changes_free(&balance);
+    strlist_free(&records);
     if (ok) {
         char *tail_error = NULL;
         if (!run_caught(tail, s, &tail_error)) {
@@ -1026,6 +1139,8 @@ bool app_save_all(App *app)
             free(follow_error);
         }
     }
+    /* Reload, chosen in the refusal of an outside change: what the reload of the menu does, without its question */
+    if (s->reload_requested) app_load_char(app, app->char_id, false);
     save_free(s);
     free(s);
     return ok;
@@ -1049,12 +1164,17 @@ static void close_body(Save *s)
         tkc_msg_error(app->tk, NULL, "Rebuild running", "Wait for the rebuild to finish before closing.");
         return;
     }
+    if (app_test_build_running(app) || app->test_prep) {
+        tkc_msg_error(app->tk, NULL, "Test build running",
+                      "Wait for Test in Game's temporary build to finish, or cancel it, before closing.");
+        return;
+    }
     if (app_mutation_busy(app) && !app->test_proc && !app_test_pending(app)) {
         app_set_status(app, "Wait for the active operation to finish before closing.");
         return;
     }
     StrList areas = app_unsaved_areas(app);
-    bool save_first = false;
+    bool save_first = false, keep_draft = false;
     if (areas.n) {
         StrBuf sb;
         sb_init(&sb);
@@ -1065,10 +1185,17 @@ static void close_body(Save *s)
         }
         sb_puts(&sb, ".");
         strlist_free(&areas);
+        if (app->drafts_dir) /* the drafts (app_drafts.c): No keeps the unsaved changes */
+            sb_puts(&sb, "\n\nYes: save, then close. No: close; the unsaved changes are kept as a draft and come back when "
+                         "the character is loaded again (File > Discard Draft drops them). Cancel: keep editing.");
+        char *list = app_changes_summary(app, 12); /* the first 12 lines of the Changes list (app_changes.c) */
+        if (*list) sb_printf(&sb, "\n\n%s", list);
+        free(list);
         TkcMsgResult res = tkc_msg_yesnocancel(app->tk, NULL, "Unsaved Changes", sb.s);
         sb_free(&sb);
         if (res != TKC_MSG_YES && res != TKC_MSG_NO) return;
         save_first = res == TKC_MSG_YES;
+        keep_draft = !save_first && app->drafts_dir;
     } else {
         strlist_free(&areas);
     }
@@ -1083,6 +1210,11 @@ static void close_body(Save *s)
     }
     if (app_save_pending(app) && !app_save_recover(app)) return;
     if (save_first && !app_save_all(app)) return;
+    if (keep_draft && !app_drafts_write_now(app) &&
+        !tkc_msg_yesno(app->tk, NULL, "Draft not written",
+                       "The draft of the unsaved changes could not be written (see the Output pane). Close anyway and "
+                       "lose them?"))
+        return;
     if (app_mutation_busy(app)) return;
     app_save_state(app);
     app_stop_play(app);

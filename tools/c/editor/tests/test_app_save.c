@@ -64,6 +64,8 @@ static char *fmt(const char *f, ...)
 }
 
 static char root[MAX_PATH];           /* the scratch game root */
+/* the scratch root's src/shl00_00.c: one function that sets the speed with one literal */
+static const char *const SHOT_FILE = "void shl00_00_quill( PLAYER_WORK *ew )\r\n{\r\n\tew->spd.x = 3.0f ;\r\n}\r\n";
 static char self_exe[MAX_PATH];       /* this program */
 static char release[MAX_PATH * 2];    /* the fakes wait for it */
 static char cmake_path[MAX_PATH * 2]; /* the fake cmake */
@@ -235,8 +237,12 @@ static void fresh_root(void)
     copy_in("src/pl_act.c");
     copy_in("src/pl_bounce.c");
     copy_in("src/pl_com.c");
+    char *shot = in_root("src/shl00_00.c"); /* a shot file of one literal speed (test_save_writes_a_staged_shot_speed) */
+    put_file(shot, SHOT_FILE);
+    free(shot);
     copy_in("ports/build-dist/disc/PL00_DAT.BIN");
     copy_in("tools/move_editor/move_overrides/char_00.json");
+    copy_in("tools/movelist_measure_jobs/char_00.txt"); /* the moves Measure can measure */
     char *inc = in_repo("include"), *dinc = in_root("include");
     copy_tree(inc, dinc);
     free(inc);
@@ -962,6 +968,45 @@ static void test_26_app_writes_staged_ops_and_timer_spinbox_stages(void)
     end_app(app, false);
 }
 
+/* A staged shot speed (the scratch root's shl00_00.c is a small file of one literal, SHOT_FILE): Save writes the new
+ * literal into that file through the stage, lists it among its destinations, marks the rebuild as needed and names
+ * the file in its question about edited C code. */
+static void test_save_writes_a_staged_shot_speed(void)
+{
+    App *app = open_app(0x00);
+    CHECK(app != NULL);
+    if (!app) return;
+    char *key = src_stage_shot_key("shl00_00", "shl00_00_quill", 0, 0);
+    SrcOp op = SRC_OP("shot", key);
+    op.macro = "Hadouken (LP)";
+    op.has_value = true;
+    op.value = CHAR_PROPS_FLOAT(4.0);
+    op.has_old = true;
+    op.old = 3.0;
+    CHECK(app_stage_op(app, &op));
+    free(key);
+    CHECK_INT_EQ(app->src_stage->ops.n, 1);
+    StrList targets = app_save_targets(app, root);
+    char *shot = in_root("src/shl00_00.c");
+    bool listed = false;
+    for (size_t i = 0; i < targets.n; i++) listed = listed || app_same_path(targets.v[i], shot);
+    CHECK(listed);
+    strlist_free(&targets);
+    msgs_reset();
+    CHECK_INT_EQ(save_caught(app), 1);
+    CHECK_INT_EQ(app->src_stage->ops.n, 0);
+    char *text = read_all(shot);
+    CHECK(text && strstr(text, "\tew->spd.x = 4.0f ;\r\n"));
+    free(text);
+    CHECK_INT_EQ(msgs.count, 1);
+    CHECK_STR_EQ(msgs.title[0], "C Code Edited");
+    CHECK(strstr(msgs.msg[0], "; the speed of a shot in src") && strstr(msgs.msg[0], "shl00_00.c). Rebuild"));
+    CHECK(app->source_generation != app->built_generation); /* the rebuild is needed */
+    free(shot);
+    app->dirty_src_c = false;
+    end_app(app, false);
+}
+
 /* test_char_workspace.py CharacterWorkspaceTests.test_save_writes_the_right_line_of_a_scratch_copy: the two properties
  * are typed into the Character workspace's fields; after Save the field and the status bar show the saved state */
 static void test_save_writes_the_right_line_of_a_scratch_copy(void)
@@ -1180,7 +1225,7 @@ static void test_33_unsaved_override_edits_count_as_unsaved(void)
     msgs_reset();
     app_on_close(app); /* Cancel */
     CHECK_INT_EQ(msgs.count, 1);
-    CHECK_STR_EQ(msgs.msg[0], "Save changes before closing?\n\nUnsaved: movelist page.");
+    app_test_check_prompt(msgs.msg[0], "Save changes before closing?\n\nUnsaved: movelist page.");
     CHECK(root_alive(app->tk));
     pyjson_free(app->overrides);
     app->overrides = pyjson_copy(app->overrides_saved);
@@ -1222,8 +1267,8 @@ static void test_29_update_on_save_measures_only_when_checked_and_rebuilt(void)
     CHECK(wait_workers(5000));
     CHECK_INT_EQ(fake.calls, 0);
     snap = status_snapshot(app);
-    want = fmt("Saved C sources, patched PL00_DAT.BIN, and kept backup '%s'. Movelist not updated: rebuild the EXE "
-               "first, then use Measure & Update Movelist.",
+    want = fmt("Saved C sources, patched PL00_DAT.BIN, and kept backup '%s'. Movelist not updated: the EXE needs a "
+               "rebuild first; Save, Rebuild & Measure (Build menu) does both.",
                snap ? snap : "?");
     CHECK_STR_EQ(status(app), want);
     free(want);
@@ -1297,7 +1342,7 @@ static void test_the_character_box_with_unsaved_edits_asks_yes_no_or_cancel(void
         CHECK_INT_EQ(msgs.count, i + 1);
         CHECK(msgs.kind[i] == TKC_MSG_YESNO);
         CHECK_STR_EQ(msgs.title[i], "Unsaved Changes");
-        CHECK_STR_EQ(msgs.msg[i], "You have unsaved changes. Discard and switch character?");
+        app_test_check_prompt(msgs.msg[i], "You have unsaved changes. Discard and switch character?");
         CHECK_INT_EQ(app->char_id, 0x00);
         CHECK_STR_EQ(tkc_var_get(tk, app->var_char), ryu); /* the box is put back */
         CHECK(app->dirty_data);
@@ -1348,6 +1393,133 @@ static bool menu_check_of(App *app, const char *menu, const char *var, char **ou
         }
     }
     return false;
+}
+
+/* ---- Save, Rebuild & Measure ---- */
+
+static bool chain_idle(App *app)
+{
+    return !app_chain_running(app);
+}
+
+/* the cmake of a rebuild that fails: --build prints a line and exits 2 */
+static char *failing_cmake(void)
+{
+    char *path = fmt("%s\\fake_cmake_fail.cmd", root);
+    put_file(path, "@echo off\r\nif \"%~1\"==\"--install\" exit /b 0\r\necho the build broke\r\nexit /b 2\r\n");
+    return path;
+}
+
+/* "Save, Rebuild & Measure pl00 <what>: <rest>" */
+static char *chain_line(App *app, const char *rest)
+{
+    return fmt("Save, Rebuild & Measure pl00 %s: %s", app->measure_what ? app->measure_what : "?", rest);
+}
+
+/* Save, Rebuild & Measure on the scratch root, with the fake cmake and the fake measurer: a data edit is saved and
+ * measured with no rebuild; a staged source operation runs all three steps; a failing rebuild stops the chain with one
+ * error report and no measurement; Cancel during the rebuild cancels the rest; and Measure's unsaved warning answered
+ * Yes runs the chain. No box opens in any of them but the warning itself. */
+static void test_save_rebuild_and_measure_runs_the_steps_in_order(void)
+{
+    App *app = open_app(0x00);
+    CHECK(app != NULL);
+    if (!app) return;
+    const EdMove *lp = NULL;
+    for (size_t i = 0; i < app->editor_moves.n && !lp; i++)
+        if (app->editor_moves.v[i].move_id && !strcmp(app->editor_moves.v[i].move_id, "sp_hadou:LP"))
+            lp = &app->editor_moves.v[i];
+    CHECK(lp != NULL);
+    if (app->workspaces && app->ws_move) TKC(app->tk, app->workspaces, "select", app->ws_move);
+    if (lp) app_pick_editor_move(app, lp);
+    do_release(); /* the fake cmake runs through */
+
+    /* 1. a data edit: saved and measured, no rebuild */
+    app->dirty_data = true;
+    app_save_rebuild_measure(app);
+    CHECK(app_chain_running(app));
+    CHECK(spin_until(app, chain_idle, 30000));
+    CHECK(wait_workers(30000));
+    CHECK_INT_EQ(msgs.count, 0);
+    CHECK_INT_EQ(fake.calls, 1);
+    CHECK(!app->dirty_data);
+    CHECK_INT_EQ(count_snapshots(), 1);
+    CHECK(app->measure_what && strcmp(app->measure_what, "whole character") != 0);
+    char *want = chain_line(app, "saved, measured in 0:00: ok.");
+    CHECK_STR_EQ(status(app), want);
+    free(want);
+
+    /* 2. a staged source operation: the warning names it; the chain saves, rebuilds and measures */
+    CHECK(stage_op(app, prop_op("walk_fwd", 1100)));
+    msgs.ync = TKC_MSG_CANCEL;
+    app_measure_movelist(app);
+    CHECK_INT_EQ(msgs.count, 1);
+    CHECK(util_startswith(msgs.msg[0], "Unsaved: character properties.\n\n"));
+    CHECK(strstr(msgs.msg[0], "the source edits also need Rebuild EXE") != NULL);
+    CHECK(!app_measure_running(app));
+    msgs_reset();
+    fake.calls = 0;
+    app_save_rebuild_measure(app);
+    CHECK(spin_until(app, chain_idle, 30000));
+    CHECK(wait_workers(30000));
+    CHECK_INT_EQ(msgs.count, 0); /* not Save's "C Code Edited" question, nor the jobs' boxes */
+    CHECK_INT_EQ(fake.calls, 1);
+    CHECK(!app_rebuild_needed(app));
+    want = chain_line(app, "saved, rebuilt in 0:00, measured in 0:00: ok.");
+    CHECK_STR_EQ(status(app), want);
+    free(want);
+
+    /* 3. a failing rebuild: one error report, no measurement */
+    char *broken = failing_cmake();
+    app->rebuild_cmake = broken;
+    CHECK(stage_op(app, prop_op("walk_fwd", 1200)));
+    fake.calls = 0;
+    app_save_rebuild_measure(app);
+    CHECK(spin_until(app, chain_idle, 30000));
+    CHECK(wait_workers(30000));
+    CHECK_INT_EQ(msgs.count, 0);
+    CHECK_INT_EQ(fake.calls, 0);
+    CHECK(app_rebuild_needed(app));
+    want = chain_line(app, "saved; rebuild failed: cmake --build failed");
+    CHECK(util_startswith(status(app), want));
+    if (!util_startswith(status(app), want)) printf("  status: %s\n", status(app));
+    free(want);
+    CHECK(!app_output_folded(app)); /* the error report opens the pane */
+    fold_group_set_folded(app->output_fold, true, true);
+
+    /* 4. Cancel during the rebuild (nothing unsaved, the EXE still needs it): the rest is cancelled */
+    app->rebuild_cmake = cmake_path;
+    DeleteFileA(release);
+    app_save_rebuild_measure(app);
+    CHECK(app_rebuild_running(app));
+    app_test_pump(app->tk, 500); /* the fake cmake's helper runs and waits */
+    app_jobs_cancel(app);
+    CHECK(spin_until(app, chain_idle, 30000));
+    CHECK(wait_workers(30000));
+    CHECK_INT_EQ(msgs.count, 0);
+    CHECK_INT_EQ(fake.calls, 0);
+    want = chain_line(app, "rebuild cancelled.");
+    CHECK_STR_EQ(status(app), want);
+    free(want);
+    CHECK(app_rebuild_needed(app));
+    CHECK(!app_mutation_busy(app));
+
+    /* 5. Measure's warning, Yes: the chain */
+    do_release();
+    app->dirty_data = true;
+    msgs.ync = TKC_MSG_YES;
+    app_measure_movelist(app);
+    CHECK(spin_until(app, chain_idle, 30000));
+    CHECK(wait_workers(30000));
+    CHECK_INT_EQ(msgs.count, 1);
+    CHECK(msgs.kind[0] == TKC_MSG_YESNOCANCEL);
+    CHECK_INT_EQ(fake.calls, 1);
+    want = chain_line(app, "saved, rebuilt in 0:00, measured in 0:00: ok.");
+    CHECK_STR_EQ(status(app), want);
+    free(want);
+    app->rebuild_cmake = cmake_path;
+    free(broken);
+    end_app(app, false);
 }
 
 /* The two "Update movelist (.ml) on Save" boxes are the variable Save reads (_measure_after_save, app.py:5078-5080):
@@ -1432,7 +1604,7 @@ static void test_ctrl_r_asks_before_it_throws_edits_away(void)
     CHECK_INT_EQ(msgs.count, 1);
     CHECK(msgs.kind[0] == TKC_MSG_YESNO);
     CHECK_STR_EQ(msgs.title[0], "Unsaved Changes");
-    CHECK_STR_EQ(msgs.msg[0], "You have unsaved changes. Discard and switch character?");
+    app_test_check_prompt(msgs.msg[0], "You have unsaved changes. Discard and switch character?");
     CHECK(app->dirty_data); /* the edits are kept when the user says no */
     CHECK(app->char_data == before);
     msgs.yesno = TKC_MSG_YES;
@@ -1487,7 +1659,7 @@ static void test_cancel_keeps_the_editor_open_and_changes_nothing(void)
     CHECK_INT_EQ(msgs.count, 1);
     CHECK(msgs.kind[0] == TKC_MSG_YESNOCANCEL);
     CHECK_STR_EQ(msgs.title[0], "Unsaved Changes");
-    CHECK_STR_EQ(msgs.msg[0], "Save changes before closing?\n\nUnsaved: character data, bounces.");
+    app_test_check_prompt(msgs.msg[0], "Save changes before closing?\n\nUnsaved: character data, bounces.");
     CHECK(root_alive(app->tk));
     CHECK_INT_EQ(count_snapshots(), 0);
     CHECK(!util_file_exists(app->state_path));
@@ -1561,18 +1733,18 @@ static void test_unsaved_source_edits_and_overrides_are_also_asked_about(void)
     app->cancel_dirty = true;
     app_on_close(app);
     CHECK_INT_EQ(msgs.count, 1);
-    CHECK_STR_EQ(msgs.msg[0], "Save changes before closing?\n\nUnsaved: cancels.");
+    app_test_check_prompt(msgs.msg[0], "Save changes before closing?\n\nUnsaved: cancels.");
     CHECK(root_alive(app->tk));
     app->cancel_dirty = false;
     msgs_reset();
     app->dirty_src_c = true;
     app_on_close(app);
-    CHECK_STR_EQ(msgs.msg[0], "Save changes before closing?\n\nUnsaved: source.");
+    app_test_check_prompt(msgs.msg[0], "Save changes before closing?\n\nUnsaved: source.");
     msgs_reset();
     CHECK(stage_op(app, prop_op("walk_fwd", 1100)));
     app->normal_whiff_dirty = true;
     app_on_close(app);
-    CHECK_STR_EQ(msgs.msg[0], "Save changes before closing?\n\nUnsaved: character properties, gauge.");
+    app_test_check_prompt(msgs.msg[0], "Save changes before closing?\n\nUnsaved: character properties, gauge.");
     CHECK(root_alive(app->tk));
     app->dirty_src_c = app->normal_whiff_dirty = false;
     end_app(app, true);
@@ -1870,7 +2042,8 @@ static void test_save_failure_boundaries(void)
     free(bounce);
     CHECK(!util_startswith(status(app), "Saved C"));
     CHECK_INT_EQ(msgs.count, 1);
-    CHECK_STR_EQ(msgs.title[0], "Save failed");
+    /* the file changed outside the editor and this Save writes it: refused by name (app_baseline.c) before any writer */
+    CHECK_STR_EQ(msgs.title[0], "Save refused");
     app->dirty_src_c = false;
     end_app(app, true);
 
@@ -2175,7 +2348,7 @@ static void test_close_preserves_unsaved_on_refusal(void)
     app_on_close(app);
     CHECK_INT_EQ(msgs.count, 2);
     CHECK_STR_EQ(msgs.title[0], "Unsaved Changes");
-    CHECK_STR_EQ(msgs.msg[0], "Save changes before closing?\n\nUnsaved: character properties.");
+    app_test_check_prompt(msgs.msg[0], "Save changes before closing?\n\nUnsaved: character properties.");
     CHECK_STR_EQ(msgs.title[1], "Cannot save the assist and timer edits");
     CHECK(root_alive(app->tk));
     CHECK(!util_file_exists(app->state_path));
@@ -2278,6 +2451,67 @@ static void test_save_journal_recovery(void)
     end_app(app, true);
 }
 
+
+/* One hit row edit saved twice: each Save writes "Saving 1 change:" and the line to the Output pane, and the file of
+ * saved changes keeps one record with the first old value and the last new one; the commit text is made from it. */
+static void test_save_writes_its_changes_and_keeps_them_for_the_commit(void)
+{
+    App *app = open_app(0x00);
+    CHECK(app != NULL);
+    if (!app) return;
+    Tkc *tk = app->tk;
+    char *changes = fmt("%s\\save_changes", test_tmp());
+    char *file = fmt("%s\\char_00.txt", changes);
+    DeleteFileA(file);
+    app_changes_set_dir(app, changes);
+    app_select_atck_no(app, 1, false);
+    app_sync_hit_data_to_ui(app);
+    HitData *hd = app_current_hit_data(app);
+    CHECK(hd != NULL && !app->no_active_hit_data);
+    if (!hd || app->no_active_hit_data) goto out;
+    int64_t first = hd->hit_stop, mid = first < 250 ? first + 1 : first - 1, last = first < 250 ? first + 2 : first - 2;
+    for (int round = 0; round < 2; round++) {
+        tkc_var_set_int(tk, app->var_hd_hit_stop, round ? last : mid);
+        CHECK(app_on_hit_data_changed(app));
+        const AppChangeVec *v = app_changes(app);
+        CHECK_INT_EQ(v->n, 1);
+        char *line = util_xstrdup(v->n ? v->v[0].line : "");
+        CHECK_INT_EQ(save_caught(app), 1);
+        CHECK_INT_EQ(app_changes(app)->n, 0);
+        char *text = app_output_text(app);
+        char *want = fmt("Saving 1 change:\n          %s", line);
+        CHECK(strstr(text, want) != NULL);
+        free(want);
+        free(text);
+        free(line);
+    }
+    char *saved = util_read_text(file);
+    CHECK(saved != NULL);
+    char *want = fmt("Hitstop\t%lld\t%lld\t", (long long)first, (long long)last);
+    if (saved) {
+        CHECK(strstr(saved, want) != NULL);
+        CHECK(strchr(saved, '\n') == saved + strlen(saved) - 1); /* one record */
+    }
+    free(want);
+    free(saved);
+    char *subject = NULL, *body = NULL;
+    CHECK(app_changes_commit_text(app, "pl00 (Ryu): ", &subject, &body));
+    want = fmt(": Hitstop %lld to %lld", (long long)first, (long long)last);
+    CHECK(subject && util_startswith(subject, "pl00 (Ryu): attack row 0x01") && util_endswith(subject, want));
+    CHECK(body && util_endswith(body, want));
+    free(want);
+    free(subject);
+    free(body);
+    CHECK(app_changes_clear_saved(app));
+    CHECK(!app_changes_commit_text(app, "pl00 (Ryu): ", &subject, &body));
+out:
+    app_changes_set_dir(app, NULL);
+    DeleteFileA(file);
+    RemoveDirectoryA(changes);
+    free(file);
+    free(changes);
+    end_app(app, false);
+}
 void suite_app_save(void)
 {
     if (is_helper(__argc, __argv)) save_helper(__argc, __argv);
@@ -2300,12 +2534,15 @@ void suite_app_save(void)
     test_a_hard_stage_failure_leaves_the_override_untouched();
     test_save_failure_boundaries();
     test_save_writes_the_right_line_of_a_scratch_copy();
+    test_save_writes_a_staged_shot_speed();
+    test_save_writes_its_changes_and_keeps_them_for_the_commit();
     test_undo_redo_after_save();
     test_32_movelist_page_panel_edits_undo_and_save();
     test_29_update_on_save_measures_only_when_checked_and_rebuilt();
     test_switching_character_asks_first_when_a_property_is_staged();
     test_the_character_box_with_unsaved_edits_asks_yes_no_or_cancel();
     test_the_update_on_save_boxes_are_what_save_reads();
+    test_save_rebuild_and_measure_runs_the_steps_in_order();
     test_save_backs_up_then_writes_in_the_python_order();
     app_test_shared_close();
     /* private editors: the test closes the editor or destroys its window */

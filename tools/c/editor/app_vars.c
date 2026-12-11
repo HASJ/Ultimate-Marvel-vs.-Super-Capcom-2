@@ -140,6 +140,7 @@ static void init_vars(App *app)
         {&app->var_version, "version", "All versions"},
         {&app->var_sync_action_hit, "sync_action_hit", "1"},
         {&app->var_update_ml, "update_ml", "0"},
+        {&app->var_balance_doc, "balance_doc", "1"}, /* Save writes the balance document (app_balance_doc.c) */
         {&app->var_atck, "atck", ""},
         {&app->var_hit_row, "hit_row", "0"},
         {&app->var_move_timing, "move_timing", "Select a Move to see chained states and code timers."},
@@ -154,7 +155,9 @@ static void init_vars(App *app)
         {&app->var_show_traj, "show_traj", "1"},
         {&app->var_show_range, "show_range", "0"},
         {&app->var_show_shots, "show_shots", "1"},
+        {&app->var_show_saved, "show_saved", "1"}, /* the saved boxes as ghosts (app_changes.c) */
         {&app->var_clone_shared, "clone_shared", "1"},
+        {&app->var_group_edit, "group_edit", "1"},
         /* playback options */
         {&app->var_loop, "loop", "1"},
         {&app->var_speed, "speed", "1.0"},

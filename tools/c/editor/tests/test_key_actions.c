@@ -6,6 +6,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <windows.h>
+
 #include "app.h"
 #include "app_test.h"
 #include "constants.h"
@@ -137,7 +139,7 @@ static const char *selected_tab_text(App *app)
 static void test_ctrl_1_to_5_select_the_workspaces(void)
 {
     OPEN();
-    for (int n = 1; n <= 5; n++) {
+    for (int n = 1; n <= APP_N_WORKSPACES; n++) { /* the sixth is Sprites */
         key_workspace(app, n);
         CHECK_STR_EQ(selected_tab_text(app), APP_WORKSPACE_TITLES[n - 1]);
         char want[64];
@@ -145,9 +147,9 @@ static void test_ctrl_1_to_5_select_the_workspaces(void)
         CHECK_STR_EQ(tkc_var_get(tk, app->var_status), want);
     }
     key_workspace(app, 0);
-    CHECK_STR_EQ(selected_tab_text(app), APP_WORKSPACE_TITLES[4]);
-    key_workspace(app, 6);
-    CHECK_STR_EQ(selected_tab_text(app), APP_WORKSPACE_TITLES[4]);
+    CHECK_STR_EQ(selected_tab_text(app), APP_WORKSPACE_TITLES[APP_N_WORKSPACES - 1]);
+    key_workspace(app, APP_N_WORKSPACES + 1);
+    CHECK_STR_EQ(selected_tab_text(app), APP_WORKSPACE_TITLES[APP_N_WORKSPACES - 1]);
     give_back(app);
 }
 
@@ -267,7 +269,7 @@ static void test_f1_opens_a_window_listing_every_key_by_group(void)
 
     TKC(tk, app->help_text, "get", "1.0", "end");
     char *text = util_xstrdup(tkc_result(tk));
-    KeymapSheetGroup groups[5];
+    KeymapSheetGroup groups[KEYMAP_N_SCOPES];
     size_t ng = keymap_sheet(KEYMAP_KEYS, KEYMAP_N_KEYS, groups);
     for (size_t gi = 0; gi < ng; gi++) {
         CHECK(strstr(text, groups[gi].heading) != NULL);
@@ -459,7 +461,7 @@ static void test_the_goto_box_is_built_as_the_python(void)
     CHECK_INT_EQ(kids.n, 4);
     if (kids.n == 4) {
         TKC(tk, kids.v[0], "cget", "-text");
-        CHECK_STR_EQ(tkc_result(tk), "Move, group, animation (grp06, 6:2) or hit row:");
+        CHECK_STR_EQ(tkc_result(tk), "Move, group, animation (grp06, 6:2), hit row or character:");
         TKC(tk, kids.v[3], "cget", "-text");
         CHECK_STR_EQ(tkc_result(tk), "Enter selects, Up / Down move, Esc closes.");
         TKC(tk, kids.v[3], "cget", "-style");
@@ -704,6 +706,146 @@ static void test_more_matches_than_the_limit(void)
     state_groups_tree_free(tree);
 }
 
+
+/* the go-to box's character row with this text after the mark, or -1 */
+static int goto_char_row(const App *app, const char *label)
+{
+    char want[96];
+    snprintf(want, sizeof want, "character: %s", label);
+    for (size_t i = 0; i < app->goto_rows.n; i++)
+        if (!app->goto_rows.v[i].entry && !strcmp(app->goto_rows.v[i].label, want)) return (int)i;
+    return -1;
+}
+
+/* Ctrl+P lists the characters of the character box after the loaded character's rows, by name or hex id; a blank
+ * query lists none. Choosing one picks it as the box does: with unsaved edits it asks first, No keeps the character. */
+static void test_the_goto_box_finds_characters(void)
+{
+    OPEN();
+    SgTree *tree = make_sample_tree();
+    MoveTreeView *mtv = mount_tree(app, tree);
+    char *ryu = app_char_label(0x00), *ken = app_char_label(0x27), *magneto = app_char_label(0x2C);
+    char *zangief = app_char_label(0x01);
+
+    key_goto(app);
+    tkc_var_set(tk, app->goto_var, "ken"); /* the sample tree's Hadouken, and Ken */
+    int k = goto_char_row(app, ken);
+    CHECK(k > 0);
+    CHECK(app->goto_rows.n > 0 && app->goto_rows.v[0].entry == tree->folders.v[1]->entries.v[0]);
+    bool chars_last = true;
+    for (size_t i = 1; i < app->goto_rows.n; i++)
+        if (!app->goto_rows.v[i - 1].entry && app->goto_rows.v[i].entry) chars_last = false;
+    CHECK(chars_last);
+    if (k > 0) {
+        char idx[16];
+        snprintf(idx, sizeof idx, "%d", k);
+        TKC(tk, app->goto_list, "get", idx);
+        CHECK_STR_EQ(tkc_result(tk), "character: 27: Ken");
+    }
+    tkc_var_set(tk, app->goto_var, "2c");
+    CHECK(goto_char_row(app, magneto) >= 0);
+    tkc_var_set(tk, app->goto_var, "  ");
+    for (size_t i = 0; i < app->goto_rows.n; i++) CHECK(app->goto_rows.v[i].entry != NULL);
+    key_goto_close(app);
+    unmount_tree(app, mtv);
+    state_groups_tree_free(tree);
+
+    AppTestMsgs msgs;
+    app_test_record_msgs(tk, &msgs);
+    app->dirty_data = true;
+    key_goto(app);
+    tkc_var_set(tk, app->goto_var, "zangief");
+    int z = goto_char_row(app, zangief);
+    CHECK(z >= 0);
+    key_goto_choose(app, z);
+    CHECK(app->goto_win == NULL);
+    app_test_check_msg(&msgs, 1, "Unsaved Changes", "You have unsaved changes. Discard and switch character?");
+    CHECK_INT_EQ(app->char_id, 0x00);
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_char), ryu);
+
+    msgs.yesno = TKC_MSG_YES;
+    key_goto(app);
+    tkc_var_set(tk, app->goto_var, "01");
+    z = goto_char_row(app, zangief);
+    CHECK(z >= 0);
+    key_goto_choose(app, z);
+    app_test_check_msg(&msgs, 2, "Unsaved Changes", NULL);
+    CHECK_INT_EQ(app->char_id, 0x01);
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_char), zangief);
+    CHECK(!app->dirty_data);
+
+    free(ryu);
+    free(ken);
+    free(magneto);
+    free(zangief);
+    give_back(app);
+}
+
+/* sends keys to the character box with the root shown (on the suite's private desktop) */
+static void type_in_char_box(App *app, const char *const *keys, size_t n)
+{
+    for (size_t i = 0; i < n; i++) key_event_send(app->tk, app->cb_char, keys[i]);
+}
+
+/* Type-ahead in the character box: letters within a second extend the prefix, a pause starts a new one, the box shows
+ * the first name that starts with it and loads nothing; Escape and the focus leaving put the loaded character back;
+ * Enter picks the shown character as the list does (here the unsaved-edits question, answered No). */
+static void test_the_character_box_takes_typing(void)
+{
+    OPEN();
+    char *ryu = app_char_label(0x00);
+    TKC(tk, "wm", "deiconify", ".");
+    tkc_update(tk);
+
+    static const char *const z[] = {"<KeyPress-z>"};
+    type_in_char_box(app, z, 1);
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_char), "01: Zangief");
+    CHECK_INT_EQ(app->char_id, 0x00);
+    static const char *const esc[] = {"<KeyPress-Escape>"};
+    type_in_char_box(app, esc, 1);
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_char), ryu);
+
+    static const char *const c[] = {"<KeyPress-c>"}, *const a[] = {"<KeyPress-A>"}, *const b[] = {"<KeyPress-b>"};
+    type_in_char_box(app, c, 1);
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_char), "06: Cyclops");
+    type_in_char_box(app, a, 1);
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_char), "0B: Captain America");
+    type_in_char_box(app, b, 1);
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_char), "17: Cable");
+    static const char *const cap[] = {"<KeyPress-Escape>", "<KeyPress-c>", "<KeyPress-a>", "<KeyPress-p>",
+                                      "<KeyPress-t>",      "<KeyPress-a>", "<KeyPress-i>", "<KeyPress-n>",
+                                      "<KeyPress-space>",  "<KeyPress-c>"};
+    type_in_char_box(app, cap, sizeof cap / sizeof *cap);
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_char), "38: Captain Commando");
+
+    Sleep(1200); /* a pause: the next letter starts a new prefix */
+    static const char *const ro[] = {"<KeyPress-r>", "<KeyPress-o>"};
+    type_in_char_box(app, ro, 1);
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_char), ryu);
+    type_in_char_box(app, ro + 1, 1);
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_char), "0A: Rogue");
+    TKC(tk, "focus", "-force", app->canvas);
+    tkc_update(tk);
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_char), ryu);
+    CHECK_INT_EQ(app->char_id, 0x00);
+
+    AppTestMsgs msgs;
+    app_test_record_msgs(tk, &msgs);
+    app->dirty_data = true;
+    static const char *const pick[] = {"<KeyPress-z>", "<KeyPress-Return>"};
+    type_in_char_box(app, pick, 1);
+    CHECK_INT_EQ(msgs.count, 0); /* typing loads nothing */
+    type_in_char_box(app, pick + 1, 1);
+    app_test_check_msg(&msgs, 1, "Unsaved Changes", "You have unsaved changes. Discard and switch character?");
+    CHECK_INT_EQ(app->char_id, 0x00);
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_char), ryu);
+    app->dirty_data = false;
+
+    TKC(tk, "wm", "withdraw", ".");
+    free(ryu);
+    give_back(app);
+}
+
 /* private editor: the character load fails on purpose, so the editor has no tree */
 static void test_no_tree(void)
 {
@@ -846,6 +988,8 @@ static void test_key_actions(void)
     test_a_second_ctrl_p_shows_the_same_box();
     test_the_box_opened_and_closed_100_times_leaves_no_variable_and_no_trace();
     test_more_matches_than_the_limit();
+    test_the_goto_box_finds_characters();
+    test_the_character_box_takes_typing();
     test_no_tree();
     test_the_key_sheet_is_read_only_text();
     test_every_widget_has_a_tooltip(); /* last: it loads three more characters into the shared editor */

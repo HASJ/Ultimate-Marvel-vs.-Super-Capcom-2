@@ -12,7 +12,13 @@
  * it shows the move (app_open_move_preview refreshes the tab when it opens one), else the tab's own, built once while
  * the tab is the selected one and kept until the move, the character or the loaded data changes. A shot without fx
  * row takes its states from that preview's tracks of its file, else from the pl_char_set calls of its file with two
- * number literals; its attack row also from the "ew->atck_no = X ;" lines of its file. */
+ * number literals; its attack row also from the "ew->atck_no = X ;" lines of its file. Its speed is its first work's
+ * movement per tick in that preview (in dots, x + forward, y + down, as the canvas places it), with the lines of its file
+ * that write ew->spd.x and ew->spd.y, each called a number, a table or computed (shot_props_speed_sets). A line that sets
+ * the speed to one plain literal, in one of the character's own shot files, gets a spinbox (its number read from the
+ * staged mirror) that stages a "shot" source operation through app_stage_op: one undo step, a Changes line, written by
+ * Save, built by Test in Game; the other lines, and a file with no literal, say in one sentence why they have no field.
+ * The tab's signature holds the staged source, so an edit, an undo or a redo shows the staged number. */
 #include "app.h"
 
 #include <ctype.h>
@@ -22,8 +28,10 @@
 
 #include <windows.h>
 
+#include "constants.h"
 #include "csrc.h"
 #include "routine_run.h"
+#include "shot_props.h"
 
 enum { PROJ_FRAME_TYPE_SPAWN = 0x80, /* the spawn flag of a frame's ftype (app_dock.c, app.py:181) */
        PROJ_MAX_TRACKS = 6 };        /* preview spawn ticks listed per shot */
@@ -38,6 +46,9 @@ typedef struct {
     bool anim_lit;
     int line;
 } ProjSrcSet;
+
+typedef struct ProjSpdField ProjSpdField; /* a speed field (section 6) */
+static void spd_field_free(ProjSpdField *f);
 
 /* One block: a shot, the places of the move's code that set it, and the fx states of the entry it plays. */
 typedef struct {
@@ -56,6 +67,7 @@ typedef struct {
     SgRefVec extra;        /* the states found by the preview or the source that are not fx states, in order */
     char *goto_entry;      /* Go to shot for a shot without fx row: a tree row of one of extra's states */
     int64_t goto_ref[2];
+    VEC(ProjSpdField *) fields; /* the speed fields of its block (freed with it) */
 } ProjShot;
 typedef VEC(ProjShot *) ProjShots;
 
@@ -92,6 +104,8 @@ static void shot_free(ProjShot *s)
     VEC_FREE(&s->src);
     VEC_FREE(&s->extra);
     free(s->goto_entry);
+    for (size_t i = 0; i < s->fields.n; i++) spd_field_free(s->fields.v[i]);
+    VEC_FREE(&s->fields);
     free(s);
 }
 
@@ -286,6 +300,9 @@ static char *signature(const App *app, const SgEntry *e, const ProjShots *shots)
     sb_init(&sb);
     sb_printf(&sb, "%d|%p|%p|%s|%p", app->char_id, (const void *)app->sg_tree, (const void *)e, e ? e->key : "",
               (const void *)app->current_editor_move);
+    /* the staged source: a speed field shows the staged number */
+    sb_printf(&sb, "|%s|%zu", app->src_stage && app->src_stage->mirror ? app->src_stage->mirror : "",
+              app->src_stage ? app->src_stage->ops.n : (size_t)0);
     for (size_t i = 0; i < shots->n; i++) {
         const ProjShot *s = shots->v[i];
         sb_printf(&sb, "|%s", s->stem ? s->stem : "-");
@@ -998,6 +1015,361 @@ static char *props_text(App *app, const ProjShot *s)
     return sb_take(&sb);
 }
 
+/* ---- 6. Speed ---- */
+
+enum { PROJ_MAX_SPEED_SEGS = 4, /* speed segments listed per axis */
+       PROJ_MAX_SPEED_SRC = 4 }; /* source lines listed per axis */
+
+/* One run of equal per-tick moves on one axis: the shot's life ticks from..to (1 = its first work's first tick). */
+typedef struct {
+    bool known;
+    double units; /* game units per tick, + forward (x) or + down (y) */
+    int32_t from, to;
+} ProjSpeedSeg;
+typedef VEC(ProjSpeedSeg) ProjSpeedSegs;
+
+static void speed_value(StrBuf *sb, double units, double dot_scale)
+{
+    if (units > -0.005 && units < 0.005) sb_puts(sb, "0");
+    else sb_printf(sb, "%+.1f [%+.1f]", units / dot_scale, units);
+}
+
+/* "x +3.6 [+6.0]" when constant, else the runs with their ticks, at most PROJ_MAX_SPEED_SEGS then "...". */
+static void speed_axis(StrBuf *sb, const char *axis, const ProjSpeedSegs *v, double dot_scale)
+{
+    sb_printf(sb, "%s ", axis);
+    if (v->n == 1) {
+        if (v->v[0].known) speed_value(sb, v->v[0].units, dot_scale);
+        else sb_puts(sb, "not known");
+        return;
+    }
+    for (size_t i = 0; i < v->n && i < PROJ_MAX_SPEED_SEGS; i++) {
+        const ProjSpeedSeg *g = &v->v[i];
+        if (i) sb_puts(sb, ", then ");
+        if (g->known) speed_value(sb, g->units, dot_scale);
+        else sb_puts(sb, "not known");
+        if (g->to > g->from) sb_printf(sb, " for ticks %d-%d", g->from, g->to);
+        else sb_printf(sb, " on tick %d", g->from);
+    }
+    if (v->n > PROJ_MAX_SPEED_SEGS) sb_puts(sb, ", then ...");
+}
+
+static void speed_push(ProjSpeedSegs *v, bool known, double units, int32_t tick)
+{
+    ProjSpeedSeg *last = v->n ? &v->v[v->n - 1] : NULL;
+    if (last && last->known == known && (!known || (units - last->units < 0.01 && last->units - units < 0.01))) {
+        last->to = tick;
+        return;
+    }
+    ProjSpeedSeg g = {known, known ? units : 0.0, tick, tick};
+    VEC_PUSH(v, g);
+}
+
+/* The shot's movement per tick from its first work's track in the preview, as the canvas places it: game units to
+ * dots by DOT_X / DOT_Y (include/player.h), x signed by the fighter's facing on the shot's first tick (+ forward), y
+ * + down. The move between two entries of the track is the tick of the first one's. */
+static void speed_measured(StrBuf *sb, const MovePreview *m, const MovePreviewShot *t)
+{
+    if (t->ticks.n < 2) {
+        sb_puts(sb, " not known (the preview followed its first work for one tick only)");
+        return;
+    }
+    const MovePreviewPos *ref = NULL;
+    for (size_t k = 0; k < m->fighter_pos.n && m->fighter_pos.v[k].tick <= t->first_tick; k++) ref = &m->fighter_pos.v[k];
+    int fdir = ref && ref->dir >= 0 ? ref->dir : 1;
+    double sign = fdir == 1 ? 1.0 : -1.0;
+    ProjSpeedSegs xs = {0}, ys = {0};
+    size_t skipped = 0;
+    for (size_t k = 1; k < t->ticks.n; k++) {
+        const MovePreviewShotTick *a = &t->ticks.v[k - 1], *b = &t->ticks.v[k];
+        int32_t tick = a->tick - t->first_tick + 1;
+        if (b->tick - a->tick > 1) skipped += (size_t)(b->tick - a->tick - 1);
+        speed_push(&xs, a->x_known && b->x_known, (double)(b->x - a->x) * sign, tick);
+        speed_push(&ys, a->y_known && b->y_known, -(double)(b->y - a->y), tick);
+    }
+    sb_puts(sb, " ");
+    speed_axis(sb, "x", &xs, CONST_DOT_X_SCALE);
+    sb_puts(sb, "; ");
+    speed_axis(sb, "y", &ys, CONST_DOT_Y_SCALE);
+    if (!ref || ref->dir < 0) sb_puts(sb, " (the fighter's facing is not known: taken as 1)");
+    if (skipped)
+        sb_printf(sb, " (the track skips %zu tick%s: a move across them counts as one tick's)", skipped,
+                  skipped == 1 ? "" : "s");
+    VEC_FREE(&xs);
+    VEC_FREE(&ys);
+}
+
+/* The root the shot file is read from: the staged mirror when it holds the file (the character's own shot files), else
+ * the repository; *own false when the mirror does not hold it (the field is then read-only). */
+static const char *speed_root(App *app, const char *stem, bool *own)
+{
+    *own = false;
+    if (!app->src_stage || !app->src_stage->mirror) return app->repo_root;
+    char rel[96];
+    snprintf(rel, sizeof rel, "src/%s.c", stem);
+    char *path = util_path_join(app->src_stage->mirror, rel);
+    *own = util_file_exists(path);
+    free(path);
+    return *own ? app->src_stage->mirror : app->repo_root;
+}
+
+/* The places of the shot's file that write its speed, ew->spd.x and ew->spd.y (include/pl_work.h PLAYER_WORK.spd, found
+ * by shot_props_speed_sets): a number, a table or computed, each with its line; in line order per axis. Then why the
+ * lines that get no field cannot be edited here. */
+static void speed_code(const ProjShot *s, const ShotSpdSets *sets, bool read, bool own, StrBuf *sb)
+{
+    sb_puts(sb, "\n  set by its code: ");
+    if (!read) {
+        sb_puts(sb, s->stem ? "not known (no such file in src)" : "not known (no shot file is tied to this state)");
+        return;
+    }
+    if (!sets->n) {
+        sb_printf(sb, "no assignment of ew->spd found in %s.c", s->stem);
+        sb_printf(sb, "\n  No speed field: %s.c writes no ew->spd.x or ew->spd.y the editor can find.", s->stem);
+        return;
+    }
+    static const char *const kinds[] = {"a number", "a table", "computed"};
+    bool kind_seen[3] = {false, false, false}, expr_seen = false;
+    size_t n_lit = 0;
+    for (int a = 0; a < 2; a++) {
+        sb_puts(sb, a ? "; y: " : "x: ");
+        size_t n = 0;
+        int64_t last = 0;
+        for (;;) { /* in line order: the smallest line not yet listed */
+            const ShotSpdSet *best = NULL;
+            for (size_t i = 0; i < sets->n; i++)
+                if (sets->v[i].axis == a && sets->v[i].line > last && (!best || sets->v[i].line < best->line))
+                    best = &sets->v[i];
+            if (!best) break;
+            last = best->line;
+            if (n == PROJ_MAX_SPEED_SRC) {
+                size_t more = 0;
+                for (size_t i = 0; i < sets->n; i++) more += sets->v[i].axis == a && sets->v[i].line >= best->line;
+                sb_printf(sb, ", %zu more", more);
+                break;
+            }
+            sb_printf(sb, "%s%s (%s.c:%lld", n ? ", " : "", kinds[best->kind], s->stem, (long long)best->line);
+            if (best->via) sb_printf(sb, ", its value from line %lld", (long long)best->via);
+            sb_putc(sb, ')');
+            n++;
+        }
+        if (!n) sb_puts(sb, "none found");
+    }
+    for (size_t i = 0; i < sets->n; i++) {
+        const ShotSpdSet *e = &sets->v[i];
+        if (e->literal) n_lit++;
+        else if (e->kind == SHOT_SPD_NUMBER) expr_seen = true;
+        else kind_seen[e->kind] = true;
+    }
+    if (n_lit && !own) {
+        sb_printf(sb, "\n  No speed field: %s.c is not one of this character's shot files, which are the files the editor "
+                      "stages; edit it with the character it belongs to.", s->stem);
+        return;
+    }
+    if (!n_lit) {
+        sb_printf(sb, "\n  No speed field: no line of %s.c sets ew->spd.x or ew->spd.y to one plain number.", s->stem);
+        return;
+    }
+    if (kind_seen[SHOT_SPD_TABLE] || kind_seen[SHOT_SPD_COMPUTED] || expr_seen) {
+        sb_puts(sb, "\n  Only a line that sets the speed to one plain number gets a field:");
+        if (kind_seen[SHOT_SPD_TABLE]) sb_puts(sb, " a table line takes its number from a table or a pointer;");
+        if (kind_seen[SHOT_SPD_COMPUTED]) sb_puts(sb, " a computed line works it out while the shot runs;");
+        if (expr_seen) sb_puts(sb, " a number written as an expression or through a local name is not one literal;");
+        sb_puts(sb, " edit those in the file.");
+    }
+}
+
+/* ---- the speed fields: one per line that sets the speed to one plain number ---- */
+
+/* One field; freed with its shot (ProjShot.fields). */
+typedef struct ProjSpdField {
+    App *app;
+    char *stem, *label;
+    ShotSpdSet set; /* func and rhs owned */
+    const char *var;
+} ProjSpdField;
+
+static void spd_field_free(ProjSpdField *f)
+{
+    if (!f) return;
+    free(f->stem);
+    free(f->label);
+    free(f->set.func);
+    free(f->set.rhs);
+    free(f);
+}
+
+static void spd_value_text(StrBuf *sb, const ShotSpdSet *set, double value)
+{
+    double units = set->dots ? value * shot_props_dot_scale(set->axis) : value;
+    double dots = units / shot_props_dot_scale(set->axis);
+    sb_printf(sb, "%s: %+.1f dots [%+.1f] a tick", set->dots ? "dots" : "game units", dots, units);
+}
+
+/* The field applies: a usable number inside a float's range is staged as a "shot" op (one undo step), anything else is
+ * refused with its reason on the status line and the field shows the number again. Nothing of f is used after the
+ * stage, which rebuilds the tab and frees f. */
+static void on_speed_commit(void *ctx)
+{
+    ProjSpdField *f = ctx;
+    App *app = f->app;
+    Tkc *tk = app->tk;
+    const char *text = tkc_var_get(tk, f->var);
+    char ax = f->set.axis ? 'y' : 'x';
+    double v = 0.0;
+    char old_text[64];
+    snprintf(old_text, sizeof old_text, "%g", f->set.value);
+    if (!app_parse_float(text, &v)) {
+        char *shown = util_py_strip(text);
+        StrBuf sb;
+        sb_init(&sb);
+        sb_printf(&sb, "%s speed %c: '%s' is not a usable number.", f->label, ax, shown);
+        app_set_status(app, sb.s);
+        sb_free(&sb);
+        free(shown);
+        tkc_var_set(tk, f->var, old_text);
+        return;
+    }
+    SrcPatchErr err = {0};
+    if (!shot_props_check_value(&f->set, v, &err)) {
+        StrBuf sb;
+        sb_init(&sb);
+        sb_printf(&sb, "%s speed %c: %s; the field keeps %s.", f->label, ax, err.msg ? err.msg : "out of range", old_text);
+        app_set_status(app, sb.s);
+        sb_free(&sb);
+        src_patch_err_free(&err);
+        tkc_var_set(tk, f->var, old_text);
+        return;
+    }
+    if (v == f->set.value) return;
+    char *key = src_stage_shot_key(f->stem, f->set.func, f->set.axis, f->set.ordinal);
+    char *label = util_xstrdup(f->label);
+    SrcOp op = SRC_OP("shot", key);
+    op.macro = label;
+    op.has_value = true;
+    op.value = CHAR_PROPS_FLOAT(v);
+    op.has_old = true;
+    op.old = f->set.value;
+    app_stage_op(app, &op); /* refreshes the source panels, and this tab with them */
+    free(key);
+    free(label);
+    app_refresh_projectiles(app, true);
+}
+
+/* "also sets Hadouken (HP), Hadouken (EX)": the other move entries of the tree that spawn the file (a "shot" row with
+ * its stem), malloc'ed; NULL when there is none. */
+static char *also_sets(App *app, const char *stem, const SgEntry *self)
+{
+    StrList names = {0};
+    for (size_t f = 0; app->sg_tree && f < app->sg_tree->folders.n; f++) {
+        const SgFolder *fo = app->sg_tree->folders.v[f];
+        for (size_t i = 0; i < fo->entries.n; i++) {
+            const SgEntry *e = fo->entries.v[i];
+            if (e == self || !e->kind || strcmp(e->kind, "move")) continue;
+            bool has = false;
+            for (size_t k = 0; k < e->items.n && !has; k++)
+                has = !strcmp(e->items.v[k]->kind, "shot") && e->items.v[k]->key && !strcmp(e->items.v[k]->key, stem);
+            if (!has) continue;
+            SmapVal v;
+            const EdMove *em = smap_get(&app->em_by_key, e->key, &v) ? v.p : NULL;
+            const char *name = em && em->label ? em->label : e->name ? e->name : e->key;
+            if (name && !strlist_contains(&names, name)) strlist_push(&names, name);
+        }
+    }
+    if (!names.n) return NULL;
+    StrBuf sb;
+    sb_init(&sb);
+    sb_puts(&sb, "also sets ");
+    for (size_t i = 0; i < names.n && i < 4; i++) sb_printf(&sb, "%s%s", i ? ", " : "", names.v[i]);
+    if (names.n > 4) sb_printf(&sb, " and %zu more", names.n - 4);
+    sb_puts(&sb, " (the line is one number for every move that spawns the file)");
+    strlist_free(&names);
+    return sb_take(&sb);
+}
+
+/* The fields of the shot's literal lines, each a row of the block: where the line is, a spinbox with the number in its
+ * own unit, the same speed in dots and game units a tick, and the other moves the line sets. */
+static void speed_fields(App *app, const char *box, ProjShot *s, const ShotSpdSets *sets, const SgEntry *e)
+{
+    Tkc *tk = app->tk;
+    const EdMove *em = app->current_editor_move;
+    const char *label = em && em->label && *em->label ? em->label : s->stem;
+    char *also = NULL;
+    bool also_done = false;
+    for (int a = 0; a < 2; a++)
+        for (size_t i = 0; i < sets->n; i++) {
+            const ShotSpdSet *set = &sets->v[i];
+            if (set->axis != a || !set->literal) continue;
+            if (!also_done) {
+                also = also_sets(app, s->stem, e);
+                also_done = true;
+            }
+            ProjSpdField *f = util_xcalloc(1, sizeof *f);
+            f->app = app;
+            f->stem = util_xstrdup(s->stem);
+            f->label = util_xstrdup(label);
+            f->set = *set;
+            f->set.func = util_xstrdup(set->func);
+            f->set.rhs = util_xstrdup(set->rhs);
+            VEC_PUSH(&s->fields, f);
+            const char *row = tkc_widget(tk, "ttk::frame", box, "speedrow", (const char *)NULL);
+            TKC(tk, "pack", row, "-anchor", "w", "-pady", "1 0");
+            char where[160];
+            snprintf(where, sizeof where, "  speed %c, %s.c:%lld (%s):", a ? 'y' : 'x', s->stem, (long long)set->line,
+                     set->func);
+            const char *lw = TKW(tk, "ttk::label", row, "where", "-text", where);
+            TKC(tk, "pack", lw, "-side", "left");
+            tip(app, lw, "proj_speed_field");
+            f->var = tkc_var(tk, "proj_speed");
+            char val[64];
+            snprintf(val, sizeof val, "%g", set->value);
+            tkc_var_set(tk, f->var, val);
+            const char *spin = TKW(tk, "ttk::spinbox", row, "spin", "-from", "-9999", "-to", "9999", "-increment",
+                                   set->is_int ? "1" : "0.5", "-width", "9", "-textvariable", f->var);
+            TKC(tk, "pack", spin, "-side", "left", "-padx", "4");
+            tip(app, spin, "proj_speed_field");
+            char name[64];
+            snprintf(name, sizeof name, "%s speed %c", label, a ? 'y' : 'x');
+            app_wire(app, spin, f->var, on_speed_commit, f, false, 0, 0, name, true, true);
+            StrBuf sb;
+            sb_init(&sb);
+            spd_value_text(&sb, set, set->value);
+            const char *eq = TKW(tk, "ttk::label", row, "equiv", "-text", sb.s, "-style", "Muted.TLabel");
+            sb_free(&sb);
+            TKC(tk, "pack", eq, "-side", "left");
+            tip(app, eq, "proj_speed_field");
+        }
+    if (also) { /* once, under the fields */
+        const char *al = TKW(tk, "ttk::label", box, "also", "-text", also, "-justify", "left", "-wraplength", "460",
+                             "-style", "Muted.TLabel");
+        TKC(tk, "pack", al, "-anchor", "w", "-padx", "16 0");
+        tip(app, al, "proj_speed_shared");
+    }
+    free(also);
+}
+
+/* 6. Speed: the shot's movement per tick in the move's preview, then the code that sets it. */
+static char *speed_text(App *app, const ProjShot *s, const ShotSpdSets *sets, bool read, bool own)
+{
+    StrBuf sb;
+    sb_init(&sb);
+    sb_puts(&sb, "Speed per tick, dots [game units] (x + forward, y + down):");
+    const EdMove *em = app->current_editor_move;
+    const AppProjectiles *p = app->proj;
+    const MovePreview *model = p ? p->cur_model : NULL;
+    const MovePreviewShot *t = NULL;
+    for (size_t i = 0; model && s->stem && !t && i < model->shots.n; i++)
+        if (model->shots.v[i].stem && !strcmp(model->shots.v[i].stem, s->stem)) t = &model->shots.v[i];
+    if (!em || (!em->row && !em->assist)) sb_puts(&sb, " not known (Preview whole move does not take this move)");
+    else if (!model && p && p->cur_why) sb_printf(&sb, " not known (the move's preview does not model it: %s)", p->cur_why);
+    else if (!model) sb_puts(&sb, " not known (the move's preview is built while this tab is shown)");
+    else if (!s->stem) sb_puts(&sb, " not known (no shot file is tied to this state)");
+    else if (!t) sb_puts(&sb, " not known (the preview of this move made no work of this file)");
+    else speed_measured(&sb, model, t);
+    speed_code(s, sets, read, own, &sb);
+    return sb_take(&sb);
+}
+
 static void build_block(App *app, const char *parent, ProjShot *s, const SgEntry *e)
 {
     Tkc *tk = app->tk;
@@ -1021,6 +1393,19 @@ static void build_block(App *app, const char *parent, ProjShot *s, const SgEntry
     text = props_text(app, s);
     line(app, box, text, "proj_props", "3 0");
     free(text);
+    {
+        bool own = false;
+        const char *root = s->stem ? speed_root(app, s->stem, &own) : NULL;
+        ShotSpdSets sets = {0};
+        SrcPatchErr err = {0};
+        bool read = root && shot_props_read(root, s->stem, &sets, &err);
+        src_patch_err_free(&err);
+        text = speed_text(app, s, &sets, read, own);
+        line(app, box, text, "proj_speed", "3 0");
+        free(text);
+        if (read && own) speed_fields(app, box, s, &sets, e);
+        shot_props_sets_free(&sets);
+    }
     /* a click on the block (its frame or any of its lines) picks the shot */
     tkc_bind(tk, box, "<Button-1>", true, block_click, s);
     if (TKC_TRY(tk, "winfo", "children", box)) {

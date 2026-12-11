@@ -3,7 +3,8 @@
  *
  * session_load_state and session_save_state: a small JSON next to the editor (editor_state.json, listed in .gitignore).
  * A missing, damaged or foreign file reads as "nothing remembered"; a value of the wrong type is dropped, never
- * trusted.
+ * trusted. The key "balance_doc" (the move editor's switch "Write changes to the balance document") is kept when it
+ * is a boolean.
  * session_enable_dpi_awareness: asks Windows not to scale the window as a bitmap, so the text is not blurry on a scaled
  * display. It must run before the first Tk window exists.
  * session_sane_scaling: the Tk scaling (pixels per point) kept inside a range that cannot make the window unusable.
@@ -12,7 +13,9 @@
  * Paths are in the encoding of the util file helpers. Where the C differs from the Python:
  *  - a state file that pyjson_loads cannot hold (a number beyond int64, a lone surrogate escape: see pyjson.h) reads as
  *    nothing remembered, where the Python would drop only that value;
- *  - session_clean_state also drops a string that is not valid UTF-8, which pyjson_dumps could not write;
+ *  - session_clean_state also drops a string that is not valid UTF-8, which pyjson_dumps could not write, and keeps
+ *    "group_edit", a boolean the Python has no field for (the editor's Edit Selected Frames Together), and
+ *    "try_against", a character id 0 to 0x3A (the victim of the editor's Try This Move);
  *  - session_fit_geometry takes w, h, x and y as numbers or booleans (a float is cut towards zero) and stops the
  *    program on anything else, also on a window that is not an object; the Python's int() would also read a string;
  *  - session_save_state writes a temp file of its own process, path + ".<process id>.tmp", where the Python's name is

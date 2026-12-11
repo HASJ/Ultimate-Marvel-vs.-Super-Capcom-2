@@ -51,11 +51,11 @@ static size_t rows_showing(const KeymapSheetGroup *groups, size_t n_groups, cons
 /* HelpSheetTests.test_the_sheet_is_generated_from_the_key_table */
 static void test_the_sheet_is_generated_from_the_key_table(void)
 {
-    KeymapSheetGroup groups[5];
+    KeymapSheetGroup groups[KEYMAP_N_SCOPES];
     size_t n_groups = keymap_sheet(KEYMAP_KEYS, KEYMAP_N_KEYS, groups);
 
     size_t want = 0;
-    for (int s = KEYMAP_GLOBAL; s <= KEYMAP_CANVAS; s++) {
+    for (int s = KEYMAP_GLOBAL; s < KEYMAP_N_SCOPES; s++) {
         bool used = false;
         for (size_t k = 0; k < KEYMAP_N_KEYS; k++) used = used || KEYMAP_KEYS[k].scope == (KeymapScope)s;
         if (!used) continue;
@@ -96,9 +96,15 @@ static void test_the_sheet_is_generated_from_the_key_table(void)
 /* the checks the plan adds to the Python's */
 static void test_the_table_and_its_lookups(void)
 {
-    CHECK_INT_EQ(KEYMAP_N_KEYS, 41);
+    CHECK_INT_EQ(KEYMAP_N_KEYS, 52);
     CHECK_STR_EQ(KEYMAP_KEYS[0].id, "undo");
-    CHECK_STR_EQ(KEYMAP_KEYS[40].id, "zoom_out");
+    CHECK_STR_EQ(KEYMAP_KEYS[9].id, "try_move");
+    CHECK_STR_EQ(keymap_accel("try_move"), "Ctrl+T");
+    CHECK_STR_EQ(KEYMAP_KEYS[44].id, "zoom_out"); /* ws_6 (Ctrl+6, the Sprites workspace) sits after ws_5 */
+    CHECK_STR_EQ(KEYMAP_KEYS[45].id, "center");
+    CHECK_STR_EQ(keymap_accel("ws_6"), "Ctrl+6");
+    CHECK_STR_EQ(keymap_accel("center"), "Ctrl+0");
+    check_text(keymap_seq_text("<Control-Key-0>"), "Ctrl+0");
     CHECK_INT_EQ(keymap_by_id("layer_toggle")->n_seqs, 8);
     CHECK_STR_EQ(keymap_accel("box_resize"), "Alt+Arrows");
     CHECK_STR_EQ(keymap_accel("nope"), "");
@@ -111,6 +117,13 @@ static void test_the_table_and_its_lookups(void)
     CHECK(!keymap_applies(keymap_by_id("play"), "TEntry") && !keymap_applies(keymap_by_id("play"), "TButton"));
     CHECK(keymap_applies(keymap_by_id("play"), "Canvas") && keymap_applies(keymap_by_id("play"), NULL));
     CHECK(keymap_applies(keymap_by_id("save"), "Text"));
+    /* the frame strip's keys: a scope of their own */
+    CHECK(keymap_by_id("strip_extend")->scope == KEYMAP_STRIP);
+    CHECK(keymap_by_id("copy_boxes")->scope == KEYMAP_STRIP && keymap_by_id("paste_boxes")->scope == KEYMAP_STRIP);
+    CHECK_STR_EQ(keymap_scope_name(KEYMAP_STRIP), "strip");
+    CHECK_STR_EQ(keymap_accel("paste_boxes"), "Ctrl+Shift+V");
+    check_text(keymap_seq_for("strip_extend", "Right"), "Shift+Right");
+    check_text(keymap_seq_text("<Control-Shift-C>"), "Ctrl+Shift+C");
 }
 
 void suite_keymap(void)

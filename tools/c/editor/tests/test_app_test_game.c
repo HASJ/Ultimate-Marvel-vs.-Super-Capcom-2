@@ -52,6 +52,7 @@ static bool is_helper(int argc, char **argv)
 
 static char root[MAX_PATH], temp_parent[MAX_PATH * 2], self_exe[MAX_PATH], release[MAX_PATH * 2];
 static char exe_dc[MAX_PATH * 2], exe_pc[MAX_PATH * 2], page[MAX_PATH * 2], bounce_src[MAX_PATH * 2];
+static char shot_src[MAX_PATH * 2]; /* the test root's src/shl00_00.c, while test_the_test_build_has_a_staged_shot_speed runs */
 static unsigned char *orig_dat[2];
 static size_t orig_dat_len[2];
 static const int dat_ids[2] = {0x00, 0x05};
@@ -141,6 +142,7 @@ static bool setup_root(void)
     snprintf(exe_pc, sizeof exe_pc, "%s\\ports\\build-dist\\mvc2.exe", root);
     snprintf(page, sizeof page, "%s\\ports\\build-dist\\movelists\\char_00.ml", root);
     snprintf(bounce_src, sizeof bounce_src, "%s\\src\\pl_bounce.c", root);
+    snprintf(shot_src, sizeof shot_src, "%s\\src\\shl00_00.c", root);
     put_file(exe_dc, "dummy exe\n");
     put_file(exe_pc, "dummy mvc2\n");
     for (int k = 0; k < 2; k++) {
@@ -204,7 +206,12 @@ static struct {
     unsigned long flags;
     bool fail;  /* the launch fails with "boom" */
     bool block; /* the child waits for the release; else it exits at once */
+    char args[512];     /* argv[1..] joined by spaces */
+    char exe_text[64];  /* the installed mvc2dc.exe's text at the launch */
+    bool bounce_same;   /* src/pl_bounce.c held bounce_expect at the launch */
 } spawn;
+
+static char *bounce_expect; /* NULL: spawn.bounce_same stays false */
 
 static bool fake_spawn(const char *const *argv, size_t argc, const ProcSpawnOptions *opt, ProcChild *child, char **err,
                        unsigned long *winerr)
@@ -216,6 +223,15 @@ static bool fake_spawn(const char *const *argv, size_t argc, const ProcSpawnOpti
     spawn.show_window = opt ? opt->show_window : -2;
     spawn.std_nul = opt && opt->std_nul;
     spawn.flags = opt ? opt->creation_flags : 0;
+    spawn.args[0] = 0;
+    for (size_t i = 1; i < argc; i++) {
+        size_t n = strlen(spawn.args);
+        snprintf(spawn.args + n, sizeof spawn.args - n, "%s%s", i > 1 ? " " : "", argv[i]);
+    }
+    char *installed = read_all(exe_dc);
+    snprintf(spawn.exe_text, sizeof spawn.exe_text, "%s", installed ? installed : "");
+    free(installed);
+    spawn.bounce_same = bounce_expect && file_is(bounce_src, bounce_expect);
     if (spawn.fail) {
         if (err) *err = util_xstrdup("boom");
         if (winerr) *winerr = 5;
@@ -336,6 +352,30 @@ static const char *menu_label(App *app)
 static bool not_testing(App *app)
 {
     return app->test_proc == NULL;
+}
+
+/* the preparation, its build job included, has ended */
+static bool not_preparing(App *app)
+{
+    return !app->test_preparing;
+}
+
+static const char *button_state(App *app)
+{
+    if (!app->btn_test_game) return "?";
+    TKC(app->tk, app->btn_test_game, "cget", "-state");
+    return tkc_result(app->tk);
+}
+
+static const char *menu_state(App *app)
+{
+    const char *menu = NULL;
+    int index = 0;
+    if (!app_menu_entry(app, "test_game", &menu, &index)) return "?";
+    char num[16];
+    snprintf(num, sizeof num, "%d", index);
+    TKC(app->tk, menu, "entrycget", num, "-state");
+    return tkc_result(app->tk);
 }
 
 static bool spin_until(App *app, bool (*cond)(App *), unsigned ms)
@@ -504,8 +544,9 @@ static void test_31_test_in_game_launches_the_dreamcast_exe(void)
     }
     app_test_in_game(app);
     CHECK_INT_EQ(spawn.calls, 1);
-    CHECK_INT_EQ(spawn.argc, 1);
+    CHECK_INT_EQ(spawn.argc, 2);
     CHECK_STR_EQ(spawn.argv0, exe_dc);
+    CHECK_STR_EQ(spawn.args, "--training-char=00");
     char *dist = fmt("%s\\ports\\build-dist", root);
     CHECK_STR_EQ(spawn.cwd, dist);
     free(dist);
@@ -591,10 +632,12 @@ static void test_test_game_restore_on_build_launch_stop_and_exit(void)
     app->dirty_src_c = true;
     put_file(page, "old page\n");
     app_test_in_game(app);
+    CHECK(spin_until(app, not_preparing, 20000)); /* the build runs as a job */
     CHECK_INT_EQ(spawn.calls, 0);
     CHECK_INT_EQ(msgs.count, 1);
     CHECK_STR_EQ(msgs.title[0], "Test in Game");
-    CHECK(util_startswith(msgs.msg[0], "Temporary build failed:\ncmake --build failed:"));
+    CHECK(util_startswith(msgs.msg[0], "Temporary build failed: cmake --build failed."));
+    fold_group_set_folded(app->output_fold, true, true); /* the failure opened the Output pane */
     CHECK(dat_is_orig(0));
     CHECK(file_is(exe_dc, "dummy exe\n"));
     CHECK(file_is(exe_pc, "dummy mvc2\n"));
@@ -614,6 +657,7 @@ static void test_test_game_restore_on_build_launch_stop_and_exit(void)
     app->rebuild_cmake = cmake;
     app->dirty_src_c = true;
     app_test_in_game(app);
+    CHECK(spin_until(app, not_preparing, 20000));
     CHECK_INT_EQ(spawn.calls, 0);
     CHECK_INT_EQ(msgs.count, 1);
     CHECK_STR_EQ(msgs.msg[0], "Temporary installation did not produce mvc2dc.exe.");
@@ -632,6 +676,7 @@ static void test_test_game_restore_on_build_launch_stop_and_exit(void)
     cmake = fake_cmake(0, false);
     app->rebuild_cmake = cmake;
     app_test_in_game(app);
+    CHECK(spin_until(app, not_preparing, 20000));
     CHECK_INT_EQ(spawn.calls, 1);
     CHECK_INT_EQ(msgs.count, 1);
     CHECK_STR_EQ(msgs.title[0], "Test in Game");
@@ -886,6 +931,11 @@ static void test_a_second_press_after_the_game_ended_restores_first(void)
     app_test_in_game(app);
     if (lock != INVALID_HANDLE_VALUE) CloseHandle(lock);
     CHECK(util_startswith(status(app), "Could not restore "));
+    {
+        char *said = util_xstrdup(status(app));
+        app_test_check_reported(app, said); /* an error report: the Output pane has it and opened */
+        free(said);
+    }
     CHECK_INT_EQ(spawn.calls, 1);
     /* the page came back, so its backup is gone; the DAT's failed backup and its temp folder are kept for the retry */
     CHECK(app->test_proc == NULL && app->test_ml_backup == NULL);
@@ -1088,6 +1138,321 @@ static void test_rebuild_and_test_game_exclude_each_other(void)
     free(cmake);
 }
 
+/* ---- the temporary build as a job ---- */
+
+/* an edit of src/pl_bounce.c's rules, so that the build stages a source into the live tree */
+static void edit_bounce(App *app, double delta)
+{
+    CHECK(app->bounce_rules.n > 0);
+    if (app->bounce_rules.n) app->bounce_rules.v[0].height += delta;
+    app->bounce_dirty = app->dirty_src_c = delta > 0.0;
+}
+
+/* Test in Game with an unsaved source edit: the build runs on a job thread, so the call returns at once and the
+ * window stays live; Save, Measure, Rebuild and a second Test are refused until the build ends; then the game starts
+ * with the built mvc2dc.exe published and the live sources back to their saved bytes. */
+static void test_the_test_build_runs_on_a_job_thread(void)
+{
+    reset_files();
+    spawn_reset();
+    App *app = open_app(0x00);
+    CHECK(app != NULL);
+    if (!app || !app->char_data) {
+        if (app) end_app();
+        return;
+    }
+    char *bounce_before = read_all(bounce_src);
+    CHECK(bounce_before != NULL);
+    bounce_expect = bounce_before;
+    edit_bounce(app, 7.0);
+    char *cmake = fake_cmake(0, true);
+    app->rebuild_cmake = cmake;
+    app_test_in_game(app);
+    CHECK(app->test_preparing);
+    CHECK(app_test_build_running(app)); /* returned while the build waits for the release */
+    CHECK_INT_EQ(spawn.calls, 0);
+    CHECK_STR_EQ(button_text(app), "Preparing Test...");
+    CHECK_STR_EQ(button_state(app), "disabled");
+    CHECK_STR_EQ(menu_label(app), "Preparing Test...");
+    CHECK_STR_EQ(menu_state(app), "disabled");
+    CHECK_STR_EQ(status(app), "Building temporary test mvc2dc.exe (0:00)...");
+    CHECK(bounce_before && !file_is(bounce_src, bounce_before)); /* the edited source is in the live tree */
+    app_test_pump(app->tk, 600); /* the window is live: a few polls with their clock */
+    CHECK(util_startswith(status(app), "Building temporary test mvc2dc.exe (0:0"));
+
+    CHECK(!app_save_all(app));
+    CHECK_STR_EQ(status(app), "Save refused: Test is still active.");
+    app_measure_movelist(app);
+    CHECK_INT_EQ(msgs.count, 1);
+    CHECK_STR_EQ(msgs.title[0], "Measure & Update Movelist");
+    CHECK(util_startswith(msgs.msg[0], "Test in Game is building a temporary mvc2dc.exe"));
+    CHECK(!app_measure_running(app));
+    app_on_rebuild_exe(app);
+    CHECK_INT_EQ(msgs.count, 2);
+    CHECK_STR_EQ(msgs.title[1], "Rebuild EXE");
+    CHECK(util_startswith(msgs.msg[1], "Test in Game is building a temporary mvc2dc.exe"));
+    CHECK(!app_rebuild_running(app));
+    app_test_in_game(app);
+    CHECK_STR_EQ(status(app), "Test in Game is building its temporary mvc2dc.exe; press Cancel to stop the build.");
+    CHECK_INT_EQ(spawn.calls, 0);
+    CHECK(!app_load_char(app, 0x05, false)); /* no character switch either */
+    CHECK_INT_EQ(app->char_id, 0x00);
+
+    put_file(release, "go\n");
+    CHECK(spin_until(app, not_preparing, 20000));
+    CHECK_INT_EQ(spawn.calls, 1);
+    CHECK_INT_EQ(msgs.count, 2);
+    CHECK_STR_EQ(spawn.exe_text, "built exe\r\n"); /* the runtime was published before the launch */
+    CHECK(spawn.bounce_same);                       /* and the live sources were back */
+    CHECK(!app_test_build_running(app));
+    char *out = app_output_text(app);
+    CHECK(strstr(out, "Test build finished: ok.") != NULL);
+    free(out);
+    CHECK(spin_until(app, not_testing, 10000)); /* the stand-in game exits at once: the poll restores */
+    CHECK(file_is(bounce_src, bounce_before));
+    CHECK(file_is(exe_dc, "dummy exe\n"));
+    CHECK(dat_is_orig(0));
+    CHECK(!app_test_pending(app) && !app_mutation_busy(app));
+    CHECK_INT_EQ(temp_dirs(), 0);
+    CHECK_STR_EQ(button_text(app), "Test in Game");
+    CHECK_STR_EQ(button_state(app), "normal");
+    CHECK_STR_EQ(menu_state(app), "normal");
+
+    edit_bounce(app, -7.0);
+    app->rebuild_cmake = NULL;
+    bounce_expect = NULL;
+    free(bounce_before);
+    free(cmake);
+    end_app();
+}
+
+/* Test in Game with a staged shot speed: the temporary build has the new literal in the shot file (src/shl00_00.c of
+  * the test root, a small file of one literal speed, through a stage opened on the test root as the editor's own) while
+ * it builds, and the file is back to its bytes when the game has ended. */
+static void test_the_test_build_has_a_staged_shot_speed(void)
+{
+    reset_files();
+    spawn_reset();
+    App *app = open_app(0x00);
+    CHECK(app != NULL);
+    if (!app || !app->char_data) {
+        if (app) end_app();
+        return;
+    }
+    static const char *const shot_text = "void shl00_00_quill( PLAYER_WORK *ew )\r\n{\r\n\tew->spd.x = 3.0f ;\r\n}\r\n";
+    put_file(shot_src, shot_text);
+    SrcStage *own = app->src_stage, *st = util_xcalloc(1, sizeof *st);
+    SrcPatchErr e = {0};
+    bool opened = src_stage_open(st, root, 0x00, &e);
+    CHECK(opened);
+    src_patch_err_free(&e);
+    if (!opened) {
+        free(st);
+        end_app();
+        return;
+    }
+    app->src_stage = st;
+    app_capture_baseline(app);
+    SrcOp op = SRC_OP("shot", "shl00_00:shl00_00_quill:x:0");
+    op.has_value = true;
+    op.value = CHAR_PROPS_FLOAT(4.0);
+    op.has_old = true;
+    op.old = 3.0;
+    StrList w = {0};
+    CHECK(src_stage_apply(st, &op, &w, &e));
+    CHECK_INT_EQ(w.n, 1);
+    strlist_free(&w);
+    src_patch_err_free(&e);
+    app->dirty_src_c = true;
+    char *cmake = fake_cmake(0, true); /* the build waits for the release: the live tree is the build's meanwhile */
+    app->rebuild_cmake = cmake;
+    app_test_in_game(app);
+    CHECK(app_test_build_running(app));
+    char *built = read_all(shot_src);
+    CHECK(built && strstr(built, "\tew->spd.x = 4.0f ;\r\n")); /* the build has the staged literal */
+    free(built);
+    put_file(release, "go\n");
+    CHECK(spin_until(app, not_preparing, 20000));
+    CHECK_INT_EQ(spawn.calls, 1);
+    CHECK(spin_until(app, not_testing, 10000));
+    CHECK(file_is(shot_src, shot_text)); /* and the live file is back */
+    CHECK_INT_EQ(temp_dirs(), 0);
+    app->dirty_src_c = false;
+    app->rebuild_cmake = NULL;
+    free(cmake);
+    app->src_stage = own;
+    src_stage_close(st);
+    free(st);
+    DeleteFileA(shot_src);
+    app_test_shared_taint(); /* the baseline was taken on the test root's stage */
+    end_app();
+}
+
+/* A failing test build: every file is restored, the box is short and points to the Output pane, which has the
+ * result line, and nothing starts. */
+static void test_a_failed_test_build_restores_everything_and_reports(void)
+{
+    reset_files();
+    spawn_reset();
+    App *app = open_app(0x00);
+    CHECK(app != NULL);
+    if (!app || !app->char_data) {
+        if (app) end_app();
+        return;
+    }
+    char *bounce_before = read_all(bounce_src);
+    CHECK(bounce_before != NULL);
+    edit_bounce(app, 7.0);
+    char *cmake = fake_cmake(2, false);
+    app->rebuild_cmake = cmake;
+    put_file(page, "old page\n");
+    app_test_in_game(app);
+    CHECK(spin_until(app, not_preparing, 20000));
+    CHECK_INT_EQ(spawn.calls, 0);
+    CHECK_INT_EQ(msgs.count, 1);
+    CHECK_STR_EQ(msgs.title[0], "Test in Game");
+    CHECK(util_startswith(msgs.msg[0], "Temporary build failed: cmake --build failed.\n\n"));
+    CHECK(util_endswith(msgs.msg[0], "The whole output is in the Output pane."));
+    CHECK_STR_EQ(status(app), "Test build failed; restored original files (see error dialog).");
+    CHECK(!app_output_folded(app));
+    char *out = app_output_text(app);
+    CHECK(strstr(out, "Test build finished: failed.") != NULL);
+    free(out);
+    fold_group_set_folded(app->output_fold, true, true);
+    CHECK(file_is(bounce_src, bounce_before));
+    CHECK(file_is(page, "old page\n"));
+    CHECK(file_is(exe_dc, "dummy exe\n"));
+    CHECK(dat_is_orig(0));
+    CHECK(!app_test_pending(app) && !app_mutation_busy(app));
+    CHECK(app->test_backup == NULL && app->test_prep == NULL && app->test_proc == NULL);
+    CHECK_INT_EQ(temp_dirs(), 0);
+    CHECK_STR_EQ(button_text(app), "Test in Game");
+    CHECK_STR_EQ(button_state(app), "normal");
+
+    edit_bounce(app, -7.0);
+    app->rebuild_cmake = NULL;
+    free(bounce_before);
+    free(cmake);
+    end_app();
+}
+
+/* A test build stopped with Cancel: the failure path without a box (every file restored, nothing started), and the
+ * status and the pane say cancelled. */
+static void test_a_cancelled_test_build_restores_without_a_box(void)
+{
+    reset_files();
+    spawn_reset();
+    App *app = open_app(0x00);
+    CHECK(app != NULL);
+    if (!app || !app->char_data) {
+        if (app) end_app();
+        return;
+    }
+    char *bounce_before = read_all(bounce_src);
+    CHECK(bounce_before != NULL);
+    edit_bounce(app, 7.0);
+    char *cmake = fake_cmake(0, true);
+    app->rebuild_cmake = cmake;
+    app_test_in_game(app);
+    CHECK(app_test_build_running(app));
+    TKC(app->tk, "winfo", "manager", app->btn_job_cancel);
+    CHECK_STR_EQ(tkc_result(app->tk), "pack");
+    Sleep(300); /* cmake --build's waiting child runs */
+    app_jobs_cancel(app);
+    CHECK(spin_until(app, not_preparing, 20000));
+    CHECK_INT_EQ(spawn.calls, 0);
+    CHECK_INT_EQ(msgs.count, 0);
+    CHECK_STR_EQ(status(app), "Test build cancelled; restored original files.");
+    char *out = app_output_text(app);
+    CHECK(strstr(out, "Test build finished: cancelled.") != NULL);
+    free(out);
+    CHECK(file_is(bounce_src, bounce_before));
+    CHECK(file_is(exe_dc, "dummy exe\n"));
+    CHECK(dat_is_orig(0));
+    CHECK(!app_test_pending(app) && !app_mutation_busy(app));
+    CHECK_INT_EQ(temp_dirs(), 0);
+    CHECK_STR_EQ(button_text(app), "Test in Game");
+    CHECK_STR_EQ(button_state(app), "normal");
+    TKC(app->tk, "winfo", "manager", app->btn_job_cancel);
+    CHECK_STR_EQ(tkc_result(app->tk), "");
+
+    edit_bounce(app, -7.0);
+    app->rebuild_cmake = NULL;
+    free(bounce_before);
+    free(cmake);
+    end_app();
+}
+
+/* The editor closed during the test build: Close is refused with a box that names the build; a teardown anyway
+ * (app_free) abandons the job without restoring under it, so the journal stays on disk and the next start's recovery
+ * puts every file back once the build has ended. Private editor: the test closes it. */
+static void test_closing_during_the_test_build_keeps_the_journal(void)
+{
+    reset_files();
+    spawn_reset();
+    int errors = 0;
+    App *app = open_private(&errors);
+    CHECK(app != NULL);
+    if (!app) return;
+    char *bounce_before = read_all(bounce_src);
+    CHECK(bounce_before != NULL);
+    edit_bounce(app, 7.0);
+    char *cmake = fake_cmake(0, true);
+    app->rebuild_cmake = cmake;
+    app_test_in_game(app);
+    CHECK(app_test_build_running(app));
+    app_on_close(app);
+    CHECK_INT_EQ(msgs.count, 1);
+    CHECK_STR_EQ(msgs.title[0], "Test build running");
+    CHECK_STR_EQ(msgs.msg[0], "Wait for Test in Game's temporary build to finish, or cancel it, before closing.");
+    app_test_close(app, &errors);
+    CHECK_INT_EQ(app_jobs_live_workers(), 1); /* abandoned, not joined or ended */
+    App scratch = {0};
+    scratch.repo_root = root;
+    scratch.test_temp_parent = temp_parent;
+    CHECK(test_journal_pending(&scratch));
+    put_file(release, "go\n");
+    ULONGLONG t0 = GetTickCount64();
+    while (app_jobs_live_workers() && GetTickCount64() - t0 < 20000) Sleep(10);
+    CHECK_INT_EQ(app_jobs_live_workers(), 0);
+    CHECK_INT_EQ(spawn.calls, 0);
+    TestJournal *j = test_journal_open(&scratch, false); /* the next start's recovery */
+    CHECK(j != NULL);
+    if (j) {
+        CHECK(test_journal_restore(j, false, NULL));
+        test_journal_free(j);
+    }
+    CHECK(!test_journal_pending(&scratch));
+    CHECK(bounce_before && file_is(bounce_src, bounce_before));
+    CHECK(file_is(exe_dc, "dummy exe\n"));
+    CHECK(dat_is_orig(0));
+    CHECK_INT_EQ(temp_dirs(), 0);
+    free(bounce_before);
+    free(cmake);
+}
+
+/* Test in Game starts the game in training on the loaded character: --training-char=XX with its id. */
+static void test_test_in_game_starts_training_on_the_loaded_character(void)
+{
+    reset_files();
+    spawn_reset();
+    App *app = open_app(0x05);
+    CHECK(app != NULL);
+    if (!app || !app->char_data) {
+        if (app) end_app();
+        return;
+    }
+    app_test_in_game(app);
+    CHECK_INT_EQ(spawn.calls, 1);
+    CHECK_INT_EQ(spawn.argc, 2);
+    CHECK_STR_EQ(spawn.argv0, exe_dc);
+    CHECK_STR_EQ(spawn.args, "--training-char=05");
+    CHECK(spin_until(app, not_testing, 10000));
+    CHECK(dat_is_orig(1));
+    CHECK_INT_EQ(temp_dirs(), 0);
+    end_app();
+}
+
 static void test_initialization_interruption(void)
 {
     App app = {0};
@@ -1145,9 +1510,15 @@ void suite_app_test_game(void)
     test_restart_recovery();
     test_initialization_interruption();
     test_rebuild_and_test_game_exclude_each_other();
+    test_the_test_build_runs_on_a_job_thread();
+    test_the_test_build_has_a_staged_shot_speed();
+    test_a_failed_test_build_restores_everything_and_reports();
+    test_a_cancelled_test_build_restores_without_a_box();
+    test_test_in_game_starts_training_on_the_loaded_character(); /* pl05: the case after it needs no load */
     test_08_strider_moves_sync_undo_discard(); /* pl05, last: the editor loaded pl00 itself, so pl00 costs no load */
     app_test_shared_close();
     test_closing_the_editor_while_the_game_runs_restores_the_files();
+    test_closing_during_the_test_build_keeps_the_journal();
     put_file(release, "go\n");
     put_back_dats();
     for (int k = 0; k < 2; k++) free(orig_dat[k]);

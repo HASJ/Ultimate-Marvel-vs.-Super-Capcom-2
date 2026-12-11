@@ -1018,7 +1018,7 @@ static DWORD WINAPI sync_worker(LPVOID arg)
 {
     SyncRun *r = arg;
     r->worker = GetCurrentThreadId();
-    r->ok = editor_data_measure_and_sync(r->root, 0x00, on_line, r, 60000, &r->msg);
+    r->ok = editor_data_measure_and_sync(r->root, 0x00, NULL, on_line, r, 60000, &r->msg);
     return 0;
 }
 
@@ -1082,7 +1082,7 @@ static void test_problem_lines_make_it_not_ok_but_the_page_is_still_copied(void)
     editor_data_set_tool_argv(stub_argv, NULL);
     char *root = fake_repo("sync_problem", "echo PROBLEM character 00: no results", 1);
     char *msg = NULL;
-    CHECK(!editor_data_measure_and_sync(root, 0x00, NULL, NULL, 60000, &msg));
+    CHECK(!editor_data_measure_and_sync(root, 0x00, NULL, NULL, NULL, 60000, &msg));
     CHECK(msg && strstr(msg, "character 00: no results") != NULL);
     char *page = dist_page(root);
     CHECK(util_file_exists(page));
@@ -1097,7 +1097,7 @@ static void test_a_failed_script_copies_nothing(void)
     editor_data_set_tool_argv(stub_argv, NULL);
     char *root = fake_repo("sync_failed", "echo FAIL no exe", 2);
     char *msg = NULL;
-    CHECK(!editor_data_measure_and_sync(root, 0x00, NULL, NULL, 60000, &msg));
+    CHECK(!editor_data_measure_and_sync(root, 0x00, NULL, NULL, NULL, 60000, &msg));
     CHECK(msg && strstr(msg, "exit code 2") != NULL);
     CHECK(msg && strstr(msg, "FAIL no exe") != NULL);
     char *dist = fmt("%s\\ports\\build-dist", root);
@@ -1113,11 +1113,64 @@ static void test_a_missing_program_is_reported(void)
     editor_data_set_tool_argv(NULL, NULL); /* the real lookup, on a folder with no tools/c/build */
     char *root = fresh_dir("sync_missing");
     char *msg = NULL;
-    CHECK(!editor_data_measure_and_sync(root, 0x00, NULL, NULL, 60000, &msg));
+    CHECK(!editor_data_measure_and_sync(root, 0x00, NULL, NULL, NULL, 60000, &msg));
     CHECK(msg && strstr(msg, "gen_movelists.exe is missing") != NULL);
     CHECK(msg && strstr(msg, "cmake --build tools/c/build") != NULL);
     free(msg);
     free(root);
+}
+
+/* The measurer gets --chars XX without moves and --moves XX:id,XX:id with them; the gen run before it is the same, and
+ * the page is copied either way. The stub records its arguments and writes the page under its own folder's parent. */
+static void test_the_moves_asked_reach_the_measurer(void)
+{
+    editor_data_set_tool_argv(stub_argv, NULL);
+    char *root = fresh_dir("sync_moves");
+    write_file(root, "stubs/gen_movelists.cmd", gen_stub);
+    write_file(root, "stubs/measure_movelists.cmd",
+               "@echo off\r\n"
+               "> \"%~dp0measure_args.txt\" echo %*\r\n"
+               "mkdir \"%~dp0..\\ports\\port\\dist\\movelists\" 2>nul\r\n"
+               "> \"%~dp0..\\ports\\port\\dist\\movelists\\char_00.ml\" echo MVC2ML 1\r\n"
+               "echo measured 2 rows for 1 characters\r\n");
+    char *full = editor_data_full_path(root);
+    char *args_path = fmt("%s\\stubs\\measure_args.txt", full), *gen_path = fmt("%s\\stubs\\gen_args.txt", full);
+    char *want_gen = fmt("--repo-root %s --out-root %s --changed --chars 00", full, full);
+    StrList moves = {0};
+    strlist_push(&moves, "norm_5lp");
+    strlist_push(&moves, "sp_hadou:LP");
+    for (int pass = 0; pass < 2; pass++) {
+        DeleteFileA(args_path);
+        char *msg = NULL;
+        bool ok = editor_data_measure_and_sync(root, 0x00, pass ? NULL : &moves, NULL, NULL, 60000, &msg);
+        if (!ok) printf("  %s\n", msg ? msg : "(no message)");
+        CHECK(ok);
+        CHECK(msg && util_startswith(msg, "measured 2 rows"));
+        free(msg);
+        char *got = util_read_text(args_path), *got_text = got ? util_py_strip(got) : NULL;
+        char *want = pass ? fmt("--chars 00 --repo-root %s", full)
+                          : fmt("--moves 00:norm_5lp,00:sp_hadou:LP --repo-root %s", full);
+        CHECK_STR_EQ(got_text ? got_text : "(missing)", want);
+        free(want);
+        free(got_text);
+        free(got);
+        got = util_read_text(gen_path);
+        got_text = got ? util_py_strip(got) : NULL;
+        CHECK_STR_EQ(got_text ? got_text : "(missing)", want_gen);
+        free(got_text);
+        free(got);
+        char *page = dist_page(root);
+        CHECK(util_file_exists(page));
+        DeleteFileA(page);
+        free(page);
+    }
+    strlist_free(&moves);
+    free(want_gen);
+    free(gen_path);
+    free(args_path);
+    free(full);
+    free(root);
+    editor_data_set_tool_argv(NULL, NULL);
 }
 
 /* The deadline of the two tests below must fall after the stub has printed "ready", and how long cmd.exe takes to start, start
@@ -1914,6 +1967,7 @@ void suite_editor_data(void)
     test_problem_lines_make_it_not_ok_but_the_page_is_still_copied();
     test_a_failed_script_copies_nothing();
     test_a_missing_program_is_reported();
+    test_the_moves_asked_reach_the_measurer();
     test_streaming_tree_cleanup(false);
     test_streaming_tree_cleanup(true);
     test_streaming_waits_for_quiet_descendant();

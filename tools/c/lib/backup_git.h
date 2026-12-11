@@ -157,6 +157,31 @@ bool backup_git_rebuild_pc_port(const char *repo_root, const char *cmake, bool *
 /* Test builds install into a private prefix before publishing any runtime files. */
 bool backup_git_rebuild_pc_port_to(const char *repo_root, const char *cmake, const char *prefix,
                                    bool *ok, char **msg, BackupGitErr *err);
+/* One line of a running child's output, without its newline; called on the thread that runs the child, while the child
+ * runs: it must not die (util_die). */
+typedef void (*BackupGitLineFn)(void *ctx, const char *line);
+/* backup_git_rebuild_pc_port_to (prefix NULL: ROOT\ports\build-dist) with on_line (NULL: none) given each line of both
+ * cmake runs' standard output and standard error as it comes; *msg still holds the failed run's whole text. */
+bool backup_git_rebuild_pc_port_lines(const char *repo_root, const char *cmake, const char *prefix,
+                                      BackupGitLineFn on_line, void *line_ctx, bool *ok, char **msg, BackupGitErr *err);
+/* The phases backup_git_rebuild_pc_port_hooked reports. */
+enum { BACKUP_GIT_BUILDING = 1, BACKUP_GIT_INSTALLING = 2 };
+/* What a running rebuild tells its caller, and how the caller stops it; every member may be NULL. They are called on
+ * the thread that runs the rebuild and must not die (util_die). */
+typedef struct {
+    BackupGitLineFn on_line; /* each line of both runs' output, as it comes */
+    void *line_ctx;
+    void (*on_phase)(void *ctx, int phase); /* before cmake --build (BUILDING) and before cmake --install (INSTALLING) */
+    /* asked while cmake --build runs: true ends its process tree (a stopped ninja build is safe to run again).
+     * Never asked during cmake --install, whose half-done copy would not be safe. */
+    bool (*should_stop)(void *ctx);
+    void *ctx; /* on_phase's and should_stop's */
+} BackupGitRebuildHooks;
+/* backup_git_rebuild_pc_port_lines with hooks (NULL: none). A build stopped through should_stop gives true with *ok
+ * false, *cancelled true and *msg "cmake --build was cancelled."; cancelled may be NULL. */
+bool backup_git_rebuild_pc_port_hooked(const char *repo_root, const char *cmake, const char *prefix,
+                                       const BackupGitRebuildHooks *hooks, bool *ok, bool *cancelled, char **msg,
+                                       BackupGitErr *err);
 
 /* ---- the command line of backup_tool ---- */
 

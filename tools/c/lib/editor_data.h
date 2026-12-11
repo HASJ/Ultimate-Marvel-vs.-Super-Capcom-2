@@ -200,17 +200,32 @@ typedef void (*EdLineFn)(void *ctx, const char *line);
 bool editor_data_run_streaming(const StrList *cmd, const char *cwd, EdLineFn on_line, void *ctx, unsigned long timeout_ms,
                                int *code, StrList *lines, char **err);
 /* measure_and_sync(root, char_id, on_line, timeout): (ok, message) as the return and *msg (malloc'ed). It takes minutes: call it
- * from a worker thread. on_line may be NULL. */
-bool editor_data_measure_and_sync(const char *repo_root, int64_t char_id, EdLineFn on_line, void *ctx, unsigned long timeout_ms,
-                                  char **msg);
+ * from a worker thread. on_line may be NULL. moves (NULL or empty: the whole character, measure_movelists --chars XX) are
+ * move ids as tools/movelist_measure_jobs/char_XX.txt writes them: the measurement then runs --moves XX:id[,XX:id...]
+ * (seconds a move). The gen_movelists run before it and everything after it are the same either way. */
+bool editor_data_measure_and_sync(const char *repo_root, int64_t char_id, const StrList *moves, EdLineFn on_line,
+                                  void *ctx, unsigned long timeout_ms, char **msg);
 /* The final-copy gate of measure_and_sync_gated: called once, on the calling thread, just before the page is copied
  * into the game folder. false skips the copy and the drop of the measured cache. */
 typedef bool (*EdBeforeSyncFn)(void *ctx);
 /* measure_and_sync with a gate (NULL: always copy, which is editor_data_measure_and_sync). A gate that says false gives
- * false with *msg NULL: the publication was cancelled (the move editor closed while the measurement ran). */
-bool editor_data_measure_and_sync_gated(const char *repo_root, int64_t char_id, EdLineFn on_line, void *line_ctx,
+ * false with *msg NULL: the publication was cancelled (the move editor closed while the measurement ran).
+ * cancel_file (NULL: none) is the user's Cancel: when it exists after gen_movelists, the measurement is skipped; it is
+ * passed to measure_movelists as --cancel-file, whose exit code 3 with a last line CANCELLED means it stopped and
+ * wrote nothing. Either way the
+ * result is false, *msg "cancelled", no page is copied, and *cancelled (when not NULL) is true. */
+bool editor_data_measure_and_sync_gated(const char *repo_root, int64_t char_id, const StrList *moves,
+                                        EdLineFn on_line, void *line_ctx,
                                         unsigned long timeout_ms, EdBeforeSyncFn before_sync, void *sync_ctx,
-                                        char **msg);
+                                        const char *cancel_file, bool *cancelled, char **msg);
+/* The move editor's Try This Move: measure_movelists --moves XX:id[,XX:id...] --no-gen --out-dir OUT_DIR [--p2 P2]
+ * --repo-root ROOT [--cancel-file F] alone (no gen_movelists before it, nothing copied after it): the rows go to
+ * OUT_DIR/char_XX.txt and nothing in the repository is written. True when it exited 0 or 1 (some moves had no result),
+ * with its "measured " line as *msg; false with the failure, or with *msg "cancelled" and *cancelled true when it
+ * stopped on the cancel file (exit code 3, last line CANCELLED). p2 NULL or "": the game's default victim. */
+bool editor_data_measure_try(const char *repo_root, int64_t char_id, const StrList *moves, const char *out_dir,
+                             const char *p2, EdLineFn on_line, void *ctx, unsigned long timeout_ms,
+                             const char *cancel_file, bool *cancelled, char **msg);
 
 /* MlBackup. */
 typedef struct {
