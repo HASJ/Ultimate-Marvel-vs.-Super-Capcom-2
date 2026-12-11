@@ -294,6 +294,15 @@ vsync only lines each frame up with a refresh. `rate` in `mvc2.cfg` changes the 
   config and the training menu's settings (the saved `tr_*` ones over them) are carried through the boot. Nothing
   is recorded (training session recording was removed on 2026-12-04); save slots are kept from one stay in
   training to the next;
+- `--training-char=XX` (or `--training-char XX`; XX a character id in hex, `00` to `3a`) is `--training`'s boot, with
+  its settings carried the same way, and then the port picks the teams at the select with player 1's pad, drawing
+  nothing and playing no sound, and the game goes on in the training fight. Player 1 is XX with `00` and `27` as
+  partners (`05` in place of `00` when XX is `00`, `06` in place of `27` when XX is `27`); player 2 is `00`, `05`,
+  `27`. The pick is `training_pick_teams` in `port/training/training_pick.c`, the one the movelist measurement's boot
+  uses, and takes about half a second. The log says `training: started on character XX`. An id that is not a hex
+  number from `00` to `3a`, or a character not on the select grid (Abyss's `18`, `19` and `1a`), logs why and leaves
+  the game at training's character select, as `--training` does; a pick that fails on the way (the cursor never
+  answers) logs why and leaves the game where it stopped;
 - the match replay viewer opens a replay at the fight, having run only the select and loading before it. The
   keyframes are taken and the recorded hashes checked as the frames first run (played, held forward or jumped past),
   so a replay that does not re-simulate still opens and its bar shows DESYNC in red from the first mismatch; a jump
@@ -522,7 +531,7 @@ while the menu is open. The character states are read and set while the game is 
 The game starts a training session from them through ABI 11's `set_saved` (`training_init` in `src/pl_sw.c`, training
 mode only: versus and netplay never read them, and training is off in netplay). The `SET TO DEFAULT` rows (F1 and
 the game's pages) put the saved values back too. A canonical boot clears what the game holds, so a replay starts
-from the game's defaults plus the settings carried in its file. A `--training` launch fills the settings it carries
+from the game's defaults plus the settings carried in its file. A `--training` (or `--training-char`) launch fills the settings it carries
 through its canonical boot from the saved ones (`training_persist_carry`), and `set_settings` keeps the carried
 values for the training start that follows the boot. A test run keeps its own settings unless `MVC2_TRAINING_PERSIST=1`.
 
