@@ -19,9 +19,13 @@
  *   - Edit > Go to Move of Attack Row (Ctrl+Enter) runs app_attack_goto_move (app_gauge.c); app.py has no such entry;
  *   - the Output pane (app_output.c) is built between the status bar and the workspaces; app_set_status puts every text it
  *     shows into the pane (but a text equal to the pane's last one), app_set_status_quiet sets the status alone (the jobs'
- *     running clocks); app_start_finish names the day's log folder (backups\\move_editor\\logs) only when it remembers state. */
+ *     running clocks); app_start_finish names the day's log folder (backups\\move_editor\\logs) only when it remembers state;
+ *   - the character box takes typing (on_char_key): letters within a second make a prefix, the box shows the first
+ *     character whose name starts with it, and Enter picks it as the list does; Escape or leaving the box puts the
+ *     loaded character back. */
 #include "app.h"
 
+#include <ctype.h>
 #include <limits.h>
 #include <setjmp.h>
 #include <stdio.h>
@@ -82,6 +86,9 @@ typedef struct {
     bool mapped;             /* a <Map> of the root since app_new */
     bool zoom_pending;       /* a remembered zoomed that restore_window could not apply yet */
     TkcTimer *sb_idle;       /* app_refresh_statusbar_at_idle's pending refresh */
+    char ahead[32];          /* the character box's type-ahead: the prefix typed so far */
+    ULONGLONG ahead_ms;      /* when its last key came (GetTickCount64) */
+    bool ahead_shown;        /* the box shows a character the type-ahead found that Enter has not picked yet */
 } AppPriv;
 
 static AppPriv *priv(const App *app)
@@ -663,6 +670,90 @@ static bool on_char_selected(void *ctx, const TkcEvent *ev)
     return false;
 }
 
+/* Type-ahead in the character box: a key that types a character extends the prefix when it comes within
+ * CHAR_AHEAD_MS of the one before, else starts a new prefix, and the box shows the first character (in the box's
+ * order) whose name starts with the prefix, ASCII case ignored; a prefix no name starts with starts again from the key
+ * alone. Nothing loads until Enter, which picks the shown character as the list does (<<ComboboxSelected>>); Escape
+ * or the box losing the focus puts back the loaded character. */
+#define CHAR_AHEAD_MS 1000
+
+static void char_ahead_revert(App *app)
+{
+    AppPriv *p = priv(app);
+    p->ahead[0] = '\0';
+    if (!p->ahead_shown) return;
+    p->ahead_shown = false;
+    char *label = app_char_label(app->char_id);
+    tkc_var_set(app->tk, app->var_char, label);
+    free(label);
+}
+
+static int char_ahead_find(const char *prefix)
+{
+    size_t n = strlen(prefix);
+    for (size_t i = 0; i < CONSTANTS_N_CHARACTERS; i++) {
+        const char *name = constants_characters[i].name;
+        size_t k = 0;
+        while (k < n && name[k] && tolower((unsigned char)name[k]) == tolower((unsigned char)prefix[k])) k++;
+        if (k == n) return constants_characters[i].id;
+    }
+    return -1;
+}
+
+static bool on_char_key(void *ctx, const TkcEvent *ev)
+{
+    App *app = ctx;
+    AppPriv *p = priv(app);
+    const char *ks = ev->keysym ? ev->keysym : "";
+    if (!strcmp(ks, "Return") || !strcmp(ks, "KP_Enter")) {
+        if (!p->ahead_shown) return false;
+        p->ahead_shown = false;
+        p->ahead[0] = '\0';
+        TKC(app->tk, "event", "generate", app->cb_char, "<<ComboboxSelected>>");
+        return true;
+    }
+    if (!strcmp(ks, "Escape")) {
+        bool shown = p->ahead_shown;
+        char_ahead_revert(app);
+        return shown;
+    }
+    if (ev->state & 0x20004u) return false; /* Control, Alt (Windows Tk's ALT_MASK; its Mod1 is Num Lock) */
+    char c = 0;
+    const char *text = ev->text ? ev->text : "";
+    if (text[0] && !text[1]) c = text[0];
+    else if (ks[0] && !ks[1]) c = ks[0];
+    else if (!strcmp(ks, "space")) c = ' ';
+    if (c < ' ' || c > '~') return false;
+    ULONGLONG now = GetTickCount64();
+    size_t len = now - p->ahead_ms <= CHAR_AHEAD_MS ? strlen(p->ahead) : 0;
+    p->ahead_ms = now;
+    if (c == ' ' && !len) return false;
+    if (len + 1 < sizeof p->ahead) {
+        p->ahead[len] = c;
+        p->ahead[len + 1] = '\0';
+    }
+    int id = char_ahead_find(p->ahead);
+    if (id < 0 && len) {
+        p->ahead[0] = c;
+        p->ahead[1] = '\0';
+        id = char_ahead_find(p->ahead);
+    }
+    if (id >= 0) {
+        char *label = app_char_label(id);
+        tkc_var_set(app->tk, app->var_char, label);
+        free(label);
+        p->ahead_shown = id != app->char_id;
+    }
+    return true;
+}
+
+static bool on_char_focus_out(void *ctx, const TkcEvent *ev)
+{
+    (void)ev;
+    char_ahead_revert(ctx);
+    return false;
+}
+
 static bool on_palette_selected(void *ctx, const TkcEvent *ev)
 {
     (void)ev;
@@ -707,6 +798,8 @@ static void build_toolbar(App *app)
     for (size_t i = 0; i < CONSTANTS_N_CHARACTERS; i++) free(owned[i]);
     TKC(tk, "pack", app->cb_char, "-side", "left", "-padx", "2 8");
     tkc_bind(tk, app->cb_char, "<<ComboboxSelected>>", false, on_char_selected, app);
+    tkc_bind(tk, app->cb_char, "<KeyPress>", false, on_char_key, app);
+    tkc_bind(tk, app->cb_char, "<FocusOut>", false, on_char_focus_out, app);
     tooltip_attach(app->tips, app->cb_char, tooltip_field("char"));
 
     TKC(tk, "pack", TKW(tk, "ttk::label", top, "label", "-text", "Palette:"), "-side", "left");

@@ -25,7 +25,7 @@ void key_workspace(App *app, int n);                       /* 1 to 5; anything e
 void key_tree_pick(App *app);
 void key_tree_fold(App *app);
 void key_tree_unfold(App *app);
-MtvMatches key_goto_results(App *app, const char *query);  /* goto_results; the caller frees */
+MtvMatches key_goto_results(App *app, const char *query);  /* goto_results, then character rows (entry NULL); the caller frees */
 void key_goto(App *app);
 void key_goto_choose(App *app, int index);                 /* index below 0: the highlighted row */
 void key_goto_close(App *app);

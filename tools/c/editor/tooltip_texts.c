@@ -6,7 +6,8 @@
 static const TooltipPair FIELD_TOOLTIPS[] = {
     {
         "char",
-        "Select the character (00..3A) to load its animations, hitboxes, and move hit data.",
+        "Select the character (00..3A) to load its animations, hitboxes, and move hit data. With the box focused, typing "
+        "the start of a name shows that character and Enter loads it; Ctrl+P finds a character by name or id too.",
     },
     {
         "palette",
@@ -619,6 +620,32 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
         "Read by: src/pl_com.c:pl_nml_from_ck, src/pl_act.c:pl_nml_atck_ck",
     },
     {
+        "rbeat_status",
+        "Which reverse beat this character has: the default every character has (RBEAT_DEFAULT_PCT in src/pl_com.c, "
+        "on or off, with its percent), or this character's override row of rbeat_rules[] (on with its percent, or "
+        "off).\n"
+        "Read by: src/pl_com.c:pl_rbeat_pct",
+    },
+    {
+        "from_status",
+        "From limits of the selected normal: the sources its rows of src/pl_com.c nml_from_rules[] list (a cancel "
+        "into it is taken only from one of them), or none, when any normal may cancel into it. Without a selected "
+        "normal it asks for one.\n"
+        "Read by: src/pl_com.c:pl_nml_from_ck",
+    },
+    {
+        "btn_from_add",
+        "Adds the normal picked in Source to the From limits of the selected normal: a row of src/pl_com.c "
+        "nml_from_rules[] for each record the source runs, none twice. Once the normal has a row, a cancel into it is "
+        "taken only from a listed source. Undo takes it back; written on Save, in the game after Rebuild EXE.",
+    },
+    {
+        "btn_from_remove",
+        "Removes the rows of the selected normal's From limits that name the source picked in Source (src/pl_com.c "
+        "nml_from_rules[]). With no row left, any normal may cancel into it again. Undo takes it back; written on "
+        "Save, in the game after Rebuild EXE.",
+    },
+    {
         "hd_mark",
         "Visual hit spark graphic ID (0=Small, 1=Medium, 2=Heavy, 4/5=Slash, 128/255=None).\n"
         "Read by: src/pl_dmg.c:dm_hitmark_set (negative = none, else hitmark_set)",
@@ -1074,6 +1101,11 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
         "a day). Whether the pane is open is remembered between runs.",
     },
     {
+        "output_text",
+        "The editor's lines, oldest first, each with the time it was written: status lines, the output of the jobs "
+        "as they run, and errors in the warning colour. Read-only.",
+    },
+    {
         "sb_char",
         "The character that is loaded (its ID and name).",
     },
@@ -1308,7 +1340,8 @@ const char *const TOOLTIP_FIELD_KEYS[] = {
     "hd_jug", "hd_abyss_jug", "hd_kd_preset", "hd_dm_no", "hd_black_combo", "hd_aerial_fin", "hd_fly_screen",
     "hd_no_vec", "hd_no_zu", "hd_no_weight", "hd_power", "hd_vector", "hd_bounce_prop", "hd_bounce_air",
     "hd_bounce_nofly", "hd_bounce_height", "cancel_jump", "cancel_special", "cancel_hyper", "cancel_separate", "rbeat_default",
-    "rbeat_on", "rbeat_pct", "chains_on", "from_src",
+    "rbeat_on", "rbeat_pct", "chains_on", "from_src", "rbeat_status", "from_status", "btn_from_add",
+    "btn_from_remove",
     "hd_mark", "hd_se",
     "hd_score", "hd_range", "hd_cpu_ans", "hd_rbox1", "hd_rbox2", "hd_unk13", "hd_unk15", "hd_unk1a0", "hd_unk1a1",
     "assist_panel", "ml_table", "attack_table", "btn_goto_move", "override_panel", "ov_traits", "ov_name",
@@ -1322,7 +1355,7 @@ const char *const TOOLTIP_FIELD_KEYS[] = {
     "live_st", "live_act", "live_rec", "live_hit", "live_blk", "live_row_c", "live_row_m", "live_props",
     "live_measured", "live_recipe", "hd_summary", "hd_chip_info", "hd_meter_info", "hd_guard_time_eff", "hd_dm_desc",
     "hd_physics_detail", "hd_block_gain", "whiff_sp_label", "cancel_status", "btn_apply_normals", "btn_apply_whiff",
-    "btn_apply_preset", "ov_title", "ov_note", "status", "output_pane", "sb_char", "sb_dirty", "sb_version", "tree_search",
+    "btn_apply_preset", "ov_title", "ov_note", "status", "output_pane", "output_text", "sb_char", "sb_dirty", "sb_version", "tree_search",
     "move_tree", "tree_status", "char_hint", "char_jump_summary", "char_family", "char_shared_note", "gauge_note",
     "whiff_L", "whiff_M", "whiff_H", "whiff_Ex", "assist_move", "assist_move_2", "assist_type", "assist_offset_label",
     "assist_jump", "thc_move", "thc_move_2", "thc_jump", "counter_move", "counter_move_2", "counter_note",
@@ -1415,6 +1448,8 @@ const TooltipPair TOOLTIP_TEXT_TIPS[] = {
     {"Go to Move", "btn_goto_move"},
     {"Update pl_gauge_add", "btn_apply_whiff"},
     {"Apply Preset", "btn_apply_preset"},
+    {"Add From", "btn_from_add"},
+    {"Remove From", "btn_from_remove"},
     {"Guard:", "hd_guard"},
     {"Strength:", "hd_strength"},
     {"Element:", "hd_element"},

@@ -1,13 +1,17 @@
 /* Keyboard commands that need no panel and the shell's tooltips / key sheet, ported from
  * tools/move_editor/key_actions.py lines 26-242 and 389-408.
  *
- * Differs by the user's ruling of 2026-11-28 (dark theme): Go to and the key sheet have the theme's title bar. */
+ * Differs by the user's ruling of 2026-11-28 (dark theme): Go to and the key sheet have the theme's title bar.
+ * Go to (Ctrl+P) also lists the characters of the character box (key_goto_results): after the loaded character's
+ * rows, for a query that is not blank, marked "character: "; choosing one picks it as the box does (app_on_char_selected),
+ * with the same unsaved-changes question and refusals. */
 #include "key_actions.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "constants.h"
 #include "keymap.h"
 #include "theme.h"
 #include "tooltip.h"
@@ -97,11 +101,40 @@ void key_tree_unfold(App *app)
     move_tree_view_fold(app->move_tree, true);
 }
 
+/* A character row of the go-to box: "character: " and the text the character box shows for it ("0A: Name"). */
+#define KEY_GOTO_CHAR_MARK "character: "
+
+/* The loaded character's rows first (up to MTV_MATCH_LIMIT), then, for a query that is not blank, every character of the
+ * character box whose text holds the query (ASCII case ignored), in the box's order: entry and item NULL. */
 MtvMatches key_goto_results(App *app, const char *query)
 {
     const SgTree *tree = app->move_tree ? move_tree_view_tree(app->move_tree) : NULL;
-    if (!tree) return (MtvMatches){0};
-    return mtv_match_list(tree, query ? query : "", MTV_MATCH_LIMIT);
+    MtvMatches out = tree ? mtv_match_list(tree, query ? query : "", MTV_MATCH_LIMIT) : (MtvMatches){0};
+    char *q = util_py_strip(query ? query : "");
+    for (char *p = q; *p; p++)
+        if (*p >= 'A' && *p <= 'Z') *p = (char)(*p - 'A' + 'a');
+    if (q[0]) {
+        VEC(MtvMatch) list = {out.v, out.n, out.n};
+        for (size_t i = 0; i < CONSTANTS_N_CHARACTERS; i++) {
+            char *label = app_char_label(constants_characters[i].id);
+            char *low = util_xstrdup(label);
+            for (char *p = low; *p; p++)
+                if (*p >= 'A' && *p <= 'Z') *p = (char)(*p - 'A' + 'a');
+            if (strstr(low, q)) {
+                StrBuf sb;
+                sb_init(&sb);
+                sb_printf(&sb, "%s%s", KEY_GOTO_CHAR_MARK, label);
+                MtvMatch m = {sb_take(&sb), NULL, NULL};
+                VEC_PUSH(&list, m);
+            }
+            free(low);
+            free(label);
+        }
+        out.v = list.v;
+        out.n = list.n;
+    }
+    free(q);
+    return out;
 }
 
 /* ---- Go to box (Ctrl+P) ---- */
@@ -257,7 +290,7 @@ void key_goto(App *app)
     const char *top = TKW(tk, "ttk::frame", win, "top", "-padding", "8");
     TKC(tk, "pack", top, "-fill", "both", "-expand", "1");
     const char *prompt = TKW(tk, "ttk::label", top, "lbl", "-text",
-                             "Move, group, animation (grp06, 6:2) or hit row:");
+                             "Move, group, animation (grp06, 6:2), hit row or character:");
     TKC(tk, "pack", prompt, "-anchor", "w");
 
     const char *var = tkc_var(tk, "goto_var");
@@ -327,6 +360,15 @@ void key_goto_choose(App *app, int index)
         strlist_free(&sel);
     }
     if (index < 0 || (size_t)index >= app->goto_rows.n) return;
+    if (!app->goto_rows.v[index].entry) {
+        /* a character row: picked as in the character box, with its prompt and refusals (app_on_char_selected) */
+        char *label = util_xstrdup(app->goto_rows.v[index].label + strlen(KEY_GOTO_CHAR_MARK));
+        key_goto_close(app);
+        tkc_var_set(tk, app->var_char, label);
+        free(label);
+        app_on_char_selected(app);
+        return;
+    }
     const SgEntry *entry = app->goto_rows.v[index].entry;
     const SgItem *item = app->goto_rows.v[index].item;
     key_goto_close(app);

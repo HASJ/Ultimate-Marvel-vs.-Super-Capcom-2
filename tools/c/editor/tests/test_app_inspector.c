@@ -204,7 +204,8 @@ static void check_inspector_tips(App *app, const char *parent, const InspectorTi
     } else if (!strcmp(class_name, "TButton")) {
         (*controls)++;
         const char *text = R(parent, "cget", "-text");
-        CHECK(!strcmp(text, "Apply Preset") || !strcmp(text, "Update pl_gauge_add"));
+        CHECK(!strcmp(text, "Apply Preset") || !strcmp(text, "Update pl_gauge_add") || !strcmp(text, "Add From") ||
+              !strcmp(text, "Remove From"));
         CHECK(tooltip_has(app->tips, parent));
     } else if (!strcmp(class_name, "TLabel")) {
         const char *text = R(parent, "cget", "-text");
@@ -278,6 +279,8 @@ static void test_every_inspector_control_has_its_tooltip(void)
         {app->var_rbeat_default, "rbeat_default", NULL},
         {app->var_rbeat_on, "rbeat_on", NULL},
         {app->var_rbeat_pct, "rbeat_pct", "Damage after one (%):"},
+        {app->var_chains_on, "chains_on", NULL},
+        {app->var_from_src, "from_src", "Source:"},
         {app->var_hd_mark, "hd_mark", "Hit Spark:"},
         {app->var_hd_se, "hd_se", "Hit Sound:"},
         {app->var_hd_score, "hd_score", "Score:"},
@@ -293,8 +296,8 @@ static void test_every_inspector_control_has_its_tooltip(void)
 
     size_t controls = 0, labels = 0;
     check_inspector_tips(app, app->insp, expected, sizeof expected / sizeof expected[0], &controls, &labels);
-    CHECK_INT_EQ(controls, 62);
-    CHECK_INT_EQ(labels, 27);
+    CHECK_INT_EQ(controls, 66);
+    CHECK_INT_EQ(labels, 28);
     app_test_shared_end();
 }
 

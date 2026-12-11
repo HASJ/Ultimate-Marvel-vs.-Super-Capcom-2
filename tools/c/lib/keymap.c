@@ -76,7 +76,7 @@ const KeymapKey KEYMAP_KEYS[] = {
     KEY(del_frame, "Ctrl+Delete", "Delete the frame", KEYMAP_NOFIELD),
     /* -- Moving around -- */
     KEY(find, "Ctrl+F", "Focus the move search", KEYMAP_GLOBAL),
-    KEY(goto, "Ctrl+P", "Go to a move, group, animation or hit row", KEYMAP_GLOBAL),
+    KEY(goto, "Ctrl+P", "Go to a move, group, animation, hit row or character", KEYMAP_GLOBAL),
     KEY(attack_goto, "Ctrl+Enter", "Go to the move of the attack row selected in the Tables workspace",
         KEYMAP_GLOBAL),
     KEY(ws_1, "Ctrl+1", "Move workspace", KEYMAP_GLOBAL),

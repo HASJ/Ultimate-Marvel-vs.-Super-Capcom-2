@@ -276,6 +276,7 @@ void app_build_output_pane(App *app)
     TKC(tk, "pack", bar, "-side", "right", "-fill", "y");
     TKC(tk, "pack", text, "-side", "left", "-fill", "both", "-expand", "1");
     app->output_text = text;
+    tooltip_attach(app->tips, text, tooltip_field("output_text"));
     app_output_apply_theme(app);
     TKC(tk, text, "configure", "-state", "disabled");
     fold_group_set_folded(g, true, false); /* folded at start; the set names it only while it is open */
