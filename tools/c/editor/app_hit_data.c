@@ -5,7 +5,8 @@
  * its cell edits come back here through the form's fields (app_gauge.c).
  *
  * Where it differs from app.py, and why:
- * - Parse and index errors print a single line and stop the local call chain, as Tk catches Python's traceback.
+ * - Parse and index errors are reported (app_report_error_tk: status line, Output pane, stderr) and stop the local call
+ *   chain, as Tk catches Python's traceback.
  * - A failure inside app_update_physics_readouts stops at its void interface; the hit-data handler still redraws.
  * - Combo indices are limited to int64_t by the editor model. */
 #include "app.h"
@@ -35,10 +36,10 @@ bool app_inspector_read_int(Tkc *tk, const char *var, int64_t *out)
     const char *text = tkc_var_get(tk, var);
     double value;
     if (tkc_var_get_double(tk, var, &value))
-        fprintf(stderr, "error: %s\n", isinf(value) ? "cannot convert float infinity to integer"
-                                                      : "integer outside int64 range");
+        app_report_error_tk(tk, "Not a usable number: %s", isinf(value) ? "cannot convert float infinity to integer"
+                                                                              : "integer outside int64 range");
     else
-        fprintf(stderr, "error: expected floating-point number but got \"%s\"\n", text);
+        app_report_error_tk(tk, "Expected a number but got \"%s\"", text);
     return false;
 }
 
@@ -50,7 +51,7 @@ bool app_inspector_read_bool(Tkc *tk, const char *var, bool *out)
         *out = tkc_var_get_bool(tk, var);
         return true;
     }
-    fprintf(stderr, "error: expected boolean value but got \"%s\"\n", text);
+    app_report_error_tk(tk, "Expected a yes/no value but got \"%s\"", text);
     return false;
 }
 
@@ -64,7 +65,7 @@ bool app_inspector_read_choice(Tkc *tk, const char *var, int base, int64_t *out)
         StrBuf repr;
         sb_init(&repr);
         move_catalog_repr_str(&repr, prefix, strlen(prefix));
-        fprintf(stderr, "error: invalid literal for int() with base %d: %s\n", base, repr.s);
+        app_report_error_tk(tk, "%s is not a base-%d number", repr.s, base);
         sb_free(&repr);
     }
     free(prefix);
@@ -405,7 +406,7 @@ bool app_on_hit_data_changed(App *app)
         free(candidate.comment);
         return true;
     }
-    app_push_undo(app);
+    app_push_undo(app, app_undo_hit_data_name(original, &candidate));
     free(original->comment);
     *original = candidate;
     app->dirty_data = true;
@@ -464,7 +465,7 @@ void app_apply_kd_preset(App *app)
 void app_on_bounce_changed(App *app)
 {
     if (app->suppress_callbacks || !app->char_data || app->no_active_hit_data) return;
-    app_push_undo(app);
+    app_push_undo(app, "bounce rule");
 
     Tkc *tk = app->tk;
     int64_t prop;

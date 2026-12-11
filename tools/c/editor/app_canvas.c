@@ -19,8 +19,8 @@
  *   caller does not own it);
  * - app_set_slot_raw ignores unknown slots, which Python would set as extra FrameBox attributes;
  * - a Tk variable read that would raise TclError in Python (non-integer var_zoom, non-boolean BooleanVar) or an
- *   out-of-range table index prints "error: ..." to stderr and returns early along the call chain, leaving earlier
- *   work done and the window open (stopping at declared void boundaries);
+ *   out-of-range table index is reported (app_report_error: status line, Output pane, stderr) and returns early along
+ *   the call chain, leaving earlier work done and the window open (stopping at declared void boundaries);
  * - scaling a sprite beyond 16,777,216 pixels aborts the redraw to keep the 32-bit allocation bounded;
  * - app_redraw_canvas drops the unused rslot loop variable in the AI range loop and uses libm cos/sin for the
  *   trajectory (which may differ from CPython's in the last bit);
@@ -78,7 +78,7 @@ static bool boolvar_get(Tkc *tk, const char *var, bool *out)
 {
     const char *s = tkc_var_get(tk, var);
     if (!is_tcl_bool(s)) {
-        fprintf(stderr, "error: expected boolean value but got \"%s\"\n", s);
+        app_report_error_tk(tk, "Expected a yes/no value but got \"%s\"", s);
         return false;
     }
     *out = tkc_var_get_bool(tk, var);
@@ -88,7 +88,7 @@ static bool boolvar_get(Tkc *tk, const char *var, bool *out)
 static bool intvar_get(Tkc *tk, const char *var, int64_t *out)
 {
     if (!app_intvar_get(tk, var, out)) {
-        fprintf(stderr, "error: expected floating-point number but got \"%s\"\n", tkc_var_get(tk, var));
+        app_report_error_tk(tk, "Expected a number but got \"%s\"", tkc_var_get(tk, var));
         return false;
     }
     return true;
@@ -525,7 +525,7 @@ static bool aspect_scales(const App *app, double *sx, double *sy)
 /* ---- the frame's sprite, scaled for the canvas ---- */
 
 /* *out: the cache entry of the frame's sprite (made on a miss), NULL when it cannot be rendered. false, with the error
- * printed, when its image would be too large. */
+ * reported, when its image would be too large. */
 static bool sprite_entry(App *app, const CGFrame *fr, bool face_right, double sx, double sy, SpriteCacheEntry **out)
 {
     const int64_t *prm = (fr->zoom >= 0 && (uint64_t)fr->zoom < app->char_data->spr_prm.n)
@@ -543,7 +543,7 @@ static bool sprite_entry(App *app, const CGFrame *fr, bool face_right, double sx
             if (isfinite(scaled_h) && scaled_h < 1.0) scaled_h = 1.0;
             double pixels = scaled_w * scaled_h;
             if (!isfinite(pixels) || pixels > SPRITE_PIXEL_LIMIT) {
-                fprintf(stderr, "error: sprite image too large at this zoom (%.0fx%.0f)\n", scaled_w, scaled_h);
+                app_report_error(app, "Sprite not drawn: too large at this zoom (%.0fx%.0f)", scaled_w, scaled_h);
                 pl_image_free(&rendered);
                 free(key);
                 *out = NULL;
@@ -608,7 +608,7 @@ bool app_canvas_frame_prm(const App *app, const CGFrame *fr, int64_t prm[6])
  *   Z O + R (Z ((u, v) - O)),  Z = diag(DOT_X(a), DOT_Y(b)),  R (fx, fy) = (fx c + fy s, -fx s + fy c),
  * O the turn centre in dots, a and b the scale times the frame's SPR_PRM size; mirrored about the position when flipped
  * (sprite.c:594-597, 647: the flipped picture is the mirror of the unflipped one), then to the canvas by sx / DOT_X(1)
- * and sy / DOT_Y(1). *out stays NULL when nothing is drawn (a size of 0); false, printed, when too large. */
+ * and sy / DOT_Y(1). *out stays NULL when nothing is drawn (a size of 0); false, reported, when too large. */
 static size_t xform_builds; /* images sprite_xform_entry made, for the tests of its cache */
 
 static bool sprite_xform_entry(App *app, const CGFrame *fr, bool flip, const AppSpriteXform *xf, double sx, double sy,
@@ -664,7 +664,7 @@ static bool sprite_xform_entry(App *app, const CGFrame *fr, bool flip, const App
     if (w < 1.0) w = 1.0;
     if (h < 1.0) h = 1.0;
     if (!isfinite(w * h) || w * h > SPRITE_PIXEL_LIMIT) {
-        fprintf(stderr, "error: sprite image too large at this zoom (%.0fx%.0f)\n", w, h);
+        app_report_error(app, "Sprite not drawn: too large at this zoom (%.0fx%.0f)", w, h);
         pl_image_free(&r);
         free(key);
         return false;
@@ -1316,7 +1316,7 @@ void app_ensure_unshared_for_drag(App *app)
         app->suppress_callbacks = false;
     }
     if (fr->box < 0 || (uint64_t)fr->box >= app->char_data->frame_boxes.n) {
-        fprintf(stderr, "error: list index out of range\n");
+        app_report_error(app, "Drag not started: the frame's FrameBox #%lld is not in the table", (long long)fr->box);
         return;
     }
     FrameBox *fb = &app->char_data->frame_boxes.v[fr->box];
@@ -1329,7 +1329,7 @@ void app_ensure_unshared_for_drag(App *app)
         VEC_FREE(&hb_users);
         if (n_hb_users > 1) {
             if ((uint64_t)hb_idx >= app->char_data->hit_boxes.n) {
-                fprintf(stderr, "error: list index out of range\n");
+                app_report_error(app, "Drag not started: HitBox #%lld is not in the table", (long long)hb_idx);
                 return;
             }
             HitBox copy = app->char_data->hit_boxes.v[hb_idx];
@@ -1411,6 +1411,8 @@ void app_on_canvas_ldrag(App *app, double x, double y)
 void app_on_canvas_lrelease(App *app)
 {
     if (app->drag_moved && app->drag_pre_snapshot) {
+        const char *verb = app->drag_mode && !strcmp(app->drag_mode, "move") ? "move" : "resize";
+        app_snapshot_set_name(app->drag_pre_snapshot, app_undo_box_name(verb, app->selected_box_slot));
         VEC_PUSH(&app->undo_stack, app->drag_pre_snapshot);
         app->drag_pre_snapshot = NULL;
         while (app->undo_stack.n > CANVAS_UNDO_LIMIT) {

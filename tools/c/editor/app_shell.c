@@ -16,7 +16,10 @@
  *     edit's unsaved text shows at once (the user's ruling of 2026-11-28; the Python waits for the next action);
  *   - the fifth workspace is titled "Tables" (app.py: "Gauge tables"); the remembered state still stores it as "Gauge
  *     tables", so a state file of either editor opens on it;
- *   - Edit > Go to Move of Attack Row (Ctrl+Enter) runs app_attack_goto_move (app_gauge.c); app.py has no such entry. */
+ *   - Edit > Go to Move of Attack Row (Ctrl+Enter) runs app_attack_goto_move (app_gauge.c); app.py has no such entry;
+ *   - the Output pane (app_output.c) is built between the status bar and the workspaces; app_set_status puts every text it
+ *     shows into the pane (but a text equal to the pane's last one), app_set_status_quiet sets the status alone (the jobs'
+ *     running clocks); app_start_finish names the day's log folder (backups\\move_editor\\logs) only when it remembers state. */
 #include "app.h"
 
 #include <limits.h>
@@ -119,10 +122,17 @@ char *app_char_label(int char_id)
     return sb_take(&sb);
 }
 
-void app_set_status(App *app, const char *text)
+void app_set_status_quiet(App *app, const char *text)
 {
     tkc_var_set(app->tk, app->var_status, text);
     app_refresh_statusbar(app);
+}
+
+void app_set_status(App *app, const char *text)
+{
+    const char *last = app_output_last(app);
+    if (!last || strcmp(last, text ? text : "")) app_output_append(app, APP_OUT_STATUS, text ? text : "");
+    app_set_status_quiet(app, text);
 }
 
 static void statusbar_at_idle(void *ctx)
@@ -175,6 +185,7 @@ static void on_theme(void *ctx, Theme *th)
     tips_set_colors(app->tips, theme_c(th, "tip_bg"), theme_c(th, "tip_fg"));
     free(app->live_default_bg);
     app->live_default_bg = util_xstrdup(theme_c(th, "field_bg"));
+    app_output_apply_theme(app);
     if (!app->canvas) return;
 
     const char *canvas_bg = theme_c(th, "canvas_bg");
@@ -784,6 +795,7 @@ static void build_ui(App *app)
     build_menus(app);
     build_toolbar(app);
     build_statusbar(app); /* packed at the bottom before the workspaces, so it keeps its room */
+    app_build_output_pane(app); /* above the status bar, below the workspaces */
 
     app->workspaces = tkc_widget(tk, "ttk::notebook", ".", "notebook", (const char *)NULL);
     TKC(tk, "pack", app->workspaces, "-fill", "both", "-expand", "1", "-padx", "6", "-pady", "2 2");
@@ -934,6 +946,7 @@ void app_free(App *app)
     tkc_after_cancel(app->tk, &p->sb_idle);
     /* the sections' free hooks, the last stage first, then the state of app_vars */
     app_dialogs_free(app);
+    app_output_free(app);
     app_test_game_free(app);
     app_jobs_free(app);
     app_save_free(app);
@@ -1325,6 +1338,10 @@ void app_start_finish(App *app, double scaling, char *state_path, const PyJson *
     if (!remember) { /* a window never shown has nothing to remember: the user's file stays as it is */
         free(app->state_path);
         app->state_path = NULL;
+    } else { /* the Output pane's lines go to the day's log file under the rule of the state file */
+        char *logs = util_path_join(app->repo_root, "backups\\move_editor\\logs");
+        app_output_set_log_dir(app, logs);
+        free(logs);
     }
 }
 

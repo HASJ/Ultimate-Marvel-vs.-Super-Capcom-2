@@ -890,6 +890,29 @@ static void test_a_pushbox_edit_past_the_table_changes_nothing(App *app)
 
 /* Runs one test on the suite's editor showing character id, then hands the editor back (app_test_shared_end). The
  * viewer's clone and facing options go back to their defaults, because some tests set them. */
+/* A box edit that cannot run says why in the status line and the Output pane (it went only to stderr before): a
+ * switch holding no yes/no value, and a frame whose FrameBox is not in the table. */
+static void test_a_box_edit_that_cannot_run_reports_why(App *app)
+{
+    CGFrame *fr = app_current_frame(app);
+    CHECK(fr != NULL);
+    if (!fr) return;
+    app->selected_box_slot = APP_BOX_SLOT_ORDER[0];
+    tkc_var_set(app->tk, app->var_clone_shared, "maybe");
+    app_add_box_to_slot(app);
+    app_test_check_reported(app, "Expected a yes/no value but got \"maybe\"");
+    tkc_var_set(app->tk, app->var_clone_shared, "1");
+
+    int64_t box = fr->box;
+    int64_t bad = (int64_t)app->char_data->frame_boxes.n + 7;
+    fr->box = bad;
+    app_add_box_to_slot(app);
+    fr->box = box;
+    char want[96];
+    snprintf(want, sizeof want, "Box not added: the frame's FrameBox #%lld is not in the table", (long long)bad);
+    app_test_check_reported(app, want);
+}
+
 static void run_on(int id, void (*test)(App *))
 {
     App *app = app_test_shared_get(id);
@@ -928,6 +951,7 @@ void suite_app_boxes(void)
     run_on(0x00, test_an_id_past_the_table_grows_the_rows_up_to_8191);
     run_on(0x00, test_coords_on_an_empty_slot_change_nothing);
     run_on(0x00, test_a_pushbox_edit_past_the_table_changes_nothing);
+    run_on(0x00, test_a_box_edit_that_cannot_run_reports_why);
 
     run_on(0x1E, test_box_flag_words_survive_the_form);
     run_on(0x1E, test_the_throw_box_and_body3_controls_still_apply);

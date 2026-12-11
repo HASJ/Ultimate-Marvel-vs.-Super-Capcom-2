@@ -24,9 +24,16 @@
  *   src/pl_bounce.c after the next save differs;
  * - navigation, Stage 4 and Stage 5 refresh calls go through app.h prototypes;
  * - app_push_undo also asks for a status bar refresh at idle, so the first edit shows as unsaved at once (the user's
- *   ruling of 2026-11-28; in the Python the edit sets its dirty flag after the push's refresh, the bar lags a step). */
+ *   ruling of 2026-11-28; in the Python the edit sets its dirty flag after the push's refresh, the bar lags a step).
+ * - every step has a name of what the user did ("move atk box", "hit row damage"; app_push_undo takes it, the canvas drag
+ *   sets it with app_snapshot_set_name, and app_undo_*_name build it from the slot, the changed field or the source op):
+ *   the Undo and Redo menu entries read "Undo: <name>" and "Redo: <name>" (plain "Undo" / "Redo" with nothing to take,
+ *   or for a step with no name), the toolbar buttons' tooltips name it first, and the status after an undo or a redo
+ *   reads "Undid: <name>" or "Redid: <name>" (the Python says "Undid last change." and "Redid change.", which a step
+ *   with no name keeps). An undone step keeps its name on the redo stack, and a redone one on the undo stack. */
 #include "app.h"
 
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -91,6 +98,7 @@ struct EditorSnapshot {
     int char_id;
     IntVec effective_whiffs;
     PyJson *overrides; /* owned; NULL when app->overrides was NULL */
+    char *name;        /* the step's name ("move atk box"), owned; NULL: none (the baseline, a drag not yet pushed) */
 };
 
 static const char *canonical_box_slot(const char *slot)
@@ -437,6 +445,7 @@ const HitDataVec *app_saved_hit_data(const App *app)
 void app_snapshot_free(EditorSnapshot *snap)
 {
     if (!snap) return;
+    free(snap->name);
     size_t it = 0;
     const char *key;
     SmapVal sv;
@@ -785,12 +794,13 @@ bool app_restore_snapshot(App *app, const EditorSnapshot *snap)
     return true;
 }
 
-void app_push_undo(App *app)
+void app_push_undo(App *app, const char *name)
 {
     if (!app) return;
     app_schedule_live_readout(app);
     EditorSnapshot *snap = app_capture_snapshot(app);
     if (!snap) return;
+    app_snapshot_set_name(snap, name);
     VEC_PUSH(&app->undo_stack, snap);
     while (app->undo_stack.n > APP_UNDO_LIMIT) {
         EditorSnapshot *oldest = app->undo_stack.v[0];
@@ -804,6 +814,143 @@ void app_push_undo(App *app)
     app_refresh_statusbar_at_idle(app);
 }
 
+void app_snapshot_set_name(EditorSnapshot *snap, const char *name)
+{
+    if (!snap) return;
+    free(snap->name);
+    snap->name = name && *name ? util_xstrdup(name) : NULL;
+}
+
+const char *app_snapshot_name(const EditorSnapshot *snap)
+{
+    return snap && snap->name ? snap->name : "";
+}
+
+/* the short name of a box slot: "atk box", "atk box 2", "body box 0" ... "catch box 2", "push box" */
+static void slot_name(char *out, size_t n, const char *slot)
+{
+    static const char *const names[][2] = {
+        {"atck_box", "atk box"},       {"atck_box2", "atk box 2"},   {"body_box0", "body box 0"},
+        {"body_box1", "body box 1"},   {"body_box2", "body box 2"},  {"body_box3", "body box 3"},
+        {"catch_box", "catch box"},    {"catch_box2", "catch box 2"}, {"push_box", "push box"},
+    };
+    for (size_t i = 0; slot && i < sizeof names / sizeof names[0]; i++) {
+        if (strcmp(slot, names[i][0])) continue;
+        snprintf(out, n, "%s", names[i][1]);
+        return;
+    }
+    snprintf(out, n, "%s", slot && *slot ? slot : "box");
+}
+
+static char step_name[96]; /* the names below: valid until the next call (the Tk thread only) */
+
+const char *app_undo_box_name(const char *verb, const char *slot)
+{
+    char s[32];
+    slot_name(s, sizeof s, slot);
+    snprintf(step_name, sizeof step_name, "%s%s%s", verb ? verb : "", verb && *verb ? " " : "", s);
+    return step_name;
+}
+
+const char *app_undo_frame_name(const CGFrame *before, const CGFrame *after)
+{
+    static const struct {
+        size_t off;
+        const char *label;
+    } fields[] = {
+        {offsetof(CGFrame, ctr), "frame duration"},   {offsetof(CGFrame, spr), "frame sprite"},
+        {offsetof(CGFrame, box), "frame box"},        {offsetof(CGFrame, atck), "frame attack flags"},
+        {offsetof(CGFrame, flag1), "frame flag1"},    {offsetof(CGFrame, se), "frame sound"},
+        {offsetof(CGFrame, zoom), "frame zoom"},      {offsetof(CGFrame, prio), "frame priority"},
+        {offsetof(CGFrame, shadow), "frame shadow"},  {offsetof(CGFrame, prm), "frame sprite params"},
+        {offsetof(CGFrame, ftype), "frame type"},     {offsetof(CGFrame, flag2), "frame flag2"},
+        {offsetof(CGFrame, rival), "frame rival"},
+    };
+    for (size_t i = 0; before && after && i < sizeof fields / sizeof fields[0]; i++) {
+        int64_t a, b;
+        memcpy(&a, (const char *)before + fields[i].off, sizeof a);
+        memcpy(&b, (const char *)after + fields[i].off, sizeof b);
+        if (a != b) return fields[i].label;
+    }
+    return "frame fields";
+}
+
+const char *app_undo_hit_data_name(const HitData *before, const HitData *after)
+{
+    static const char *const labels[C_DATA_HIT_DATA_FIELDS] = {
+        "damage", "damage type", "attack kind", "damage kind", "stun", "hit stop", "sandbag time", "sleep time",
+        "vector", "power", "range", "hit mark", "score", "hit sound", "shc", "juggle", "range box 1", "range box 2",
+        "hit flags", "unk 13", "guard time", "unk 15", "catch ng time", "abyss juggle", "hit count", "cpu answer",
+        "unk 1a0", "unk 1a1",
+    };
+    const char *label = "fields";
+    for (size_t i = 0; before && after && i < C_DATA_HIT_DATA_FIELDS; i++) {
+        if (before->v[i] == after->v[i]) continue;
+        label = labels[i];
+        break;
+    }
+    if (!strcmp(label, "fields") && before && after &&
+        strcmp(before->comment ? before->comment : "", after->comment ? after->comment : ""))
+        label = "comment";
+    snprintf(step_name, sizeof step_name, "hit row %s", label);
+    return step_name;
+}
+
+const char *app_undo_op_name(const SrcOp *op)
+{
+    static const char *const kinds[][2] = {
+        {"assist", "assist move"}, {"unison", "unison hyper"}, {"counter", "counter move"},
+        {"offset", "assist offset"}, {"type", "assist type"}, {"timer", "assist timer"}, {"nml", "chain rules"},
+    };
+    const char *kind = op && op->kind ? op->kind : "";
+    for (size_t i = 0; i < sizeof kinds / sizeof kinds[0]; i++)
+        if (!strcmp(kind, kinds[i][0])) return kinds[i][1];
+    snprintf(step_name, sizeof step_name, "%s%s%s", !strcmp(kind, "prop") ? "character" : kind,
+             op && op->key ? " " : "", op && op->key ? op->key : "");
+    return step_name;
+}
+
+/* "Undo: move atk box" (prefix "Undo"), or the prefix alone when name is "" */
+static char *step_label(const char *prefix, const char *name)
+{
+    StrBuf sb;
+    sb_init(&sb);
+    sb_printf(&sb, "%s%s%s", prefix, *name ? ": " : "", name);
+    return sb_take(&sb);
+}
+
+static void label_entry(App *app, const char *entry, const char *text)
+{
+    const char *menu;
+    int index;
+    if (!app_menu_entry(app, entry, &menu, &index)) return;
+    char idx[16];
+    snprintf(idx, sizeof idx, "%d", index);
+    TKC(app->tk, menu, "entryconfigure", idx, "-label", text);
+}
+
+/* the toolbar button's tooltip: "Undo: move atk box." (prefix "Undo") and a blank line before the tip's own text,
+ * which keeps its key hint; the prefix of the step before is taken off first */
+static void label_tip(App *app, const char *button, const char *prefix, const char *text, const char *name)
+{
+    ToolTip *t = button && app->tips ? tooltip_of(app->tips, button) : NULL;
+    if (!t) return;
+    const char *cur = tooltip_text(t);
+    char head[16];
+    snprintf(head, sizeof head, "%s: ", prefix);
+    const char *base = cur;
+    if (util_startswith(cur, head)) {
+        const char *p = strstr(cur, ".\n\n");
+        base = p ? p + 3 : "";
+    }
+    StrBuf sb;
+    sb_init(&sb);
+    if (*name) sb_printf(&sb, "%s.\n\n%s", text, base);
+    else sb_printf(&sb, "%s", base);
+    tooltip_set_text(t, sb.s);
+    sb_free(&sb);
+}
+
 void app_update_undo_buttons(App *app)
 {
     if (!app) return;
@@ -811,9 +958,30 @@ void app_update_undo_buttons(App *app)
     bool has_redo = app->redo_stack.n > 0;
     if (app->btn_undo) TKC(app->tk, app->btn_undo, "configure", "-state", has_undo ? "normal" : "disabled");
     if (app->btn_redo) TKC(app->tk, app->btn_redo, "configure", "-state", has_redo ? "normal" : "disabled");
+    const char *undo_name = has_undo ? app_snapshot_name(app->undo_stack.v[app->undo_stack.n - 1]) : "";
+    const char *redo_name = has_redo ? app_snapshot_name(app->redo_stack.v[app->redo_stack.n - 1]) : "";
+    char *undo_label = step_label("Undo", undo_name), *redo_label = step_label("Redo", redo_name);
+    label_entry(app, "undo", undo_label);
+    label_entry(app, "redo", redo_label);
+    label_tip(app, app->btn_undo, "Undo", undo_label, undo_name);
+    label_tip(app, app->btn_redo, "Redo", redo_label, redo_name);
+    free(undo_label);
+    free(redo_label);
     app_menu_state(app, "undo", has_undo);
     app_menu_state(app, "redo", has_redo);
     app_refresh_statusbar(app);
+}
+
+/* "Undid: move atk box" (did "Undid"), or the old text of a step with no name */
+static void did_status(App *app, const char *did, const char *name, const char *unnamed)
+{
+    if (!*name) {
+        app_set_status(app, unnamed);
+        return;
+    }
+    char *text = step_label(did, name);
+    app_set_status(app, text);
+    free(text);
 }
 
 void app_undo(App *app)
@@ -821,16 +989,20 @@ void app_undo(App *app)
     if (!app || !app->undo_stack.n || !app->char_data) return;
     EditorSnapshot *cur = app_capture_snapshot(app);
     EditorSnapshot *snap = app->undo_stack.v[app->undo_stack.n - 1];
+    char *name = util_xstrdup(app_snapshot_name(snap));
     if (!app_restore_snapshot(app, snap)) {
         app_snapshot_free(cur);
+        free(name);
         return;
     }
     app->undo_stack.n--;
+    app_snapshot_set_name(cur, name); /* redo redoes the same step */
     if (cur) VEC_PUSH(&app->redo_stack, cur);
     forget_burst_snap(app, snap);
     app_snapshot_free(snap);
     app_update_undo_buttons(app);
-    app_set_status(app, "Undid last change.");
+    did_status(app, "Undid", name, "Undid last change.");
+    free(name);
 }
 
 void app_redo(App *app)
@@ -838,15 +1010,19 @@ void app_redo(App *app)
     if (!app || !app->redo_stack.n || !app->char_data) return;
     EditorSnapshot *cur = app_capture_snapshot(app);
     EditorSnapshot *snap = app->redo_stack.v[app->redo_stack.n - 1];
+    char *name = util_xstrdup(app_snapshot_name(snap));
     if (!app_restore_snapshot(app, snap)) {
         app_snapshot_free(cur);
+        free(name);
         return;
     }
     app->redo_stack.n--;
+    app_snapshot_set_name(cur, name); /* undo undoes the same step again */
     if (cur) VEC_PUSH(&app->undo_stack, cur);
     app_snapshot_free(snap);
     app_update_undo_buttons(app);
-    app_set_status(app, "Redid change.");
+    did_status(app, "Redid", name, "Redid change.");
+    free(name);
 }
 
 void app_discard_selected_action(App *app)
@@ -855,7 +1031,7 @@ void app_discard_selected_action(App *app)
     CharSourceData *cd = app->char_data;
     const ActionEntry *act = app->current_action;
     const EditorSnapshot *base = app->saved_baseline;
-    app_push_undo(app);
+    app_push_undo(app, "discard action");
 
     /* Revert sequence frames */
     CharSequence *cur_seq = NULL;

@@ -1340,7 +1340,7 @@ static void test_layers_hide_their_boxes(App *app)
     tkc_var_set(app->tk, app->var_zoom, "");
     CHECK(app_press_key(app, "Key-1", app->canvas, 0));
     CHECK(!tkc_var_get_bool(app->tk, app->var_show_layer[0]));
-    CHECK_STR_EQ(tkc_var_get(app->tk, app->var_status), "Layer 1 (atck_box): shown.");
+    app_test_check_reported(app, "Expected a number but got \"\""); /* the redraw could not read the zoom */
 
     /* Zoom keys clamp 1..8 and set status */
     tkc_var_set_int(app->tk, app->var_zoom, 3);
@@ -1725,6 +1725,27 @@ static void ui_give_back(App *app, CanvasUi *ui)
 }
 
 /* Runs one test on the suite's editor showing character id, then hands the editor back. */
+/* A drag that cannot make its box private says why in the status line and the Output pane (it went only to stderr
+ * before). */
+static void test_a_drag_that_cannot_start_reports_why(App *app)
+{
+    CGFrame *fr = app_current_frame(app);
+    CHECK(fr != NULL);
+    if (!fr) return;
+    app->selected_box_slot = APP_BOX_SLOT_ORDER[0];
+    tkc_var_set(app->tk, app->var_clone_shared, "1");
+    int64_t box = fr->box;
+    int64_t bad = (int64_t)app->char_data->frame_boxes.n + 3;
+    fr->box = bad;
+    app->drag_cloned_done = false;
+    app_ensure_unshared_for_drag(app);
+    fr->box = box;
+    app->drag_cloned_done = false;
+    char want[96];
+    snprintf(want, sizeof want, "Drag not started: the frame's FrameBox #%lld is not in the table", (long long)bad);
+    app_test_check_reported(app, want);
+}
+
 static void run_on(int id, void (*test)(App *))
 {
     App *app = app_test_shared_get(id);
@@ -1745,6 +1766,7 @@ void suite_app_canvas(void)
      * app_new), then Sakura (the end of the view test loads it), Ryu again (the end of the cache test loads it),
      * Akuma (the end of the centre test loads it) and Hiryu (the end of the Akuma tests, a load of its own). */
     run_on(0x00, test_pan_moves_the_origin);
+    run_on(0x00, test_a_drag_that_cannot_start_reports_why);
     run_on(0x00, test_slot_helpers);
     run_on(0x00, test_the_canvas_has_its_twelve_bindings);
     run_on(0x00, test_clearing_the_cache_deletes_its_images);

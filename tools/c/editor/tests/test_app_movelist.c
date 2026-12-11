@@ -431,7 +431,7 @@ static void test_ctrl_z_in_the_traits_box_does_not_run_the_editors_undo(void)
     OPEN(0x00);
     (void)tk;
     REQUIRE(app->txt_traits != NULL);
-    app_push_undo(app);
+    app_push_undo(app, "test edit");
     size_t depth = app->undo_stack.n;
     CHECK(!app_press_key(app, "Control-z", app->txt_traits, 0));
     CHECK_INT_EQ(app->undo_stack.n, depth);

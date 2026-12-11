@@ -185,6 +185,8 @@ typedef struct {
     HANDLE h;
     StrBuf buf;
     bool eof;
+    int stream;             /* 1 standard output, 2 standard error */
+    const ProcOptions *opt; /* its on_output gets each chunk; NULL: none */
 } PipeRead;
 
 /* Poll each pipe in bounded chunks, with no reader thread or allocation
@@ -220,6 +222,7 @@ static bool read_chunk(PipeRead *r, bool *progress)
     memcpy(r->buf.s + r->buf.len, buf, got);
     r->buf.len += got;
     r->buf.s[r->buf.len] = 0;
+    if (got && r->opt && r->opt->on_output) r->opt->on_output(r->opt->output_ctx, r->stream, buf, got);
     *progress = got != 0;
     return true;
 }
@@ -343,6 +346,9 @@ bool proc_run(const char *const *argv, size_t argc, const ProcOptions *opt, Proc
     free(cmd);
     ro.h = h[0];
     re.h = h[2];
+    ro.stream = 1;
+    re.stream = 2;
+    ro.opt = re.opt = opt;
     ProcChild child = {.process = pi.hProcess, .job = job};
     ULONGLONG start = GetTickCount64();
     bool failed = false;

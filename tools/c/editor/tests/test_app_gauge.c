@@ -133,14 +133,13 @@ static void test_apply_bad_integer_triggers_error_and_leaves_table_intact(void)
     int64_t before[4];
     for (size_t i = 0; i < 4; i++) before[i] = app->atck_gauge_tbl.v[i];
     size_t depth = app->undo_stack.n;
-    char *status = util_xstrdup(tkc_var_get(tk, app->var_status));
     tkc_var_set(tk, app->var_whiff_normal[1], "abc");
     TKC(tk, app->btn_apply_normals, "invoke");
     check_table(app, before, 4);
     CHECK(!app->normal_whiff_dirty);
     CHECK(!app->dirty_src_c);
     CHECK_INT_EQ(app->undo_stack.n, depth); /* invalid candidates must not consume undo history */
-    CHECK_STR_EQ(tkc_var_get(tk, app->var_status), status);
+    app_test_check_reported(app, "Expected a number but got \"abc\""); /* the refusal says why (the Python is silent) */
     CHECK_STR_EQ(tkc_var_get(tk, app->var_whiff_normal[1]), "abc");
     tkc_var_set_int(tk, app->var_whiff_normal[1], 32768);
     TKC(tk, app->btn_apply_normals, "invoke");
@@ -148,7 +147,6 @@ static void test_apply_bad_integer_triggers_error_and_leaves_table_intact(void)
     CHECK_INT_EQ(app->undo_stack.n, depth);
     set_vars(app, before); /* the typed 32768 stays in the spinbox; the next test reads those variables */
     CHECK(!app->normal_whiff_dirty && !app->dirty_src_c);
-    free(status);
     app_test_shared_end();
 }
 

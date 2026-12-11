@@ -214,6 +214,7 @@ typedef struct App { /* MoveEditorApp */
 #include "app_jobs_fields.inc"
 #include "app_test_game_fields.inc"
 #include "app_dialogs_fields.inc"
+#include "app_output_fields.inc"
 } App;
 
 /* ---- app_shell.c, stages 1 and 2 ---- */
@@ -249,7 +250,12 @@ void app_keep_clear(App *app);
 /* No Tk call but tkc_after_cancel of the App's timers and tkc_image_delete of its images
  * (nothing once tkc_free has run): before tkc_free with no event in between, or after it; NULL allowed. */
 void app_free(App *app);
-void app_set_status(App *app, const char *text); /* set_status: var_status, then app_refresh_statusbar */
+/* set_status: var_status, then app_refresh_statusbar; the text also goes to the Output pane as a status line, unless it
+ * equals the text the pane got last. */
+void app_set_status(App *app, const char *text);
+/* app_set_status without the Output pane: the jobs' running clocks ("Rebuilding mvc2dc.exe (0:12)...") and the status
+ * of an error app_report_error has put there already. */
+void app_set_status_quiet(App *app, const char *text);
 void app_set_theme(App *app, const char *mode);  /* View > Theme; the status line names the mode */
 bool app_menu_entry(const App *app, const char *name, const char **menu, int *index); /* _menu_items[name] */
 bool app_menu_has_key(const App *app, const char *key_id);                           /* key_id in _menu_keys */
@@ -358,7 +364,17 @@ bool app_source_baseline_matches(App *app);
 void app_snapshot_free(EditorSnapshot *snap); /* NULL allowed */
 const HitDataVec *app_saved_hit_data(const App *app); /* the saved baseline's hit data (the files'); NULL: none */
 bool app_restore_snapshot(App *app, const EditorSnapshot *snap);
-void app_push_undo(App *app);
+/* Pushes an undo step named by what the user did ("move atk box", "hit row damage"); the Undo and Redo menu entries and
+ * buttons name the step they would take ("Undo: move atk box"), and the status after an undo or a redo names it too
+ * ("Undid: move atk box"). NULL or "": a step with no name (plain "Undo"; "Undid last change."). */
+void app_push_undo(App *app, const char *name);
+void app_snapshot_set_name(EditorSnapshot *snap, const char *name); /* NULL snap: nothing */
+const char *app_snapshot_name(const EditorSnapshot *snap);           /* "" for none */
+/* Step names built from what changed; each is valid until the next of these calls (the Tk thread only). */
+const char *app_undo_box_name(const char *verb, const char *slot);   /* ("move", "atck_box"): "move atk box" */
+const char *app_undo_frame_name(const CGFrame *before, const CGFrame *after); /* "frame duration" */
+const char *app_undo_hit_data_name(const HitData *before, const HitData *after); /* "hit row damage" */
+const char *app_undo_op_name(const SrcOp *op);                       /* "assist timer", "character <key>" */
 void app_update_undo_buttons(App *app);
 void app_undo(App *app);
 void app_redo(App *app);
@@ -786,5 +802,33 @@ void app_test_game_free(App *app);
 void app_open_backup_dialog(App *app);
 void app_open_git_dialog(App *app);
 void app_dialogs_free(App *app);
+
+/* ---- app_output.c: the Output pane and the day's log file ---- */
+
+typedef enum { APP_OUT_STATUS, APP_OUT_JOB, APP_OUT_ERROR } AppOutKind;
+enum { APP_OUTPUT_MAX_LINES = 3000 }; /* the lines the pane keeps when output_max_lines is 0 */
+extern const char APP_OUTPUT_OPEN_NAME[]; /* "Output pane open": in app->folded_groups while the pane is open */
+/* Builds the pane, folded, packed at the bottom of the root: call it after the status bar is packed and before the
+ * workspaces. Lines appended before it are shown then. */
+void app_build_output_pane(App *app);
+/* One line "HH:MM:SS  text" of the kind (its tag) at the end of the pane and in the day's log file. */
+void app_output_append(App *app, AppOutKind kind, const char *text);
+/* The text the pane got last, as given; NULL for none. */
+const char *app_output_last(const App *app);
+/* An error the user must see: an error line in the pane, the same text as the status line (not logged twice), the pane
+ * unfolded, and "error: <text>" on stderr as before. */
+void app_report_error(App *app, const char *fmt, ...) UTIL_PRINTF(2, 3);
+/* app_report_error for a helper that has only the Tkc: the App whose pane was built on tk (stderr alone when none).
+ * The same text twice in a row adds one line and opens the pane once. */
+void app_report_error_tk(Tkc *tk, const char *fmt, ...) UTIL_PRINTF(2, 3);
+char *app_output_text(const App *app); /* the pane's whole text; malloc'ed */
+bool app_output_folded(const App *app);
+void app_output_show(App *app);       /* unfolds the pane */
+void app_output_sync_fold(App *app);  /* folds or unfolds the pane as app->folded_groups says */
+void app_output_apply_theme(App *app); /* the text's colours and the error tag's, from the theme */
+/* The folder of the day's log files (NULL: none); the pane's text so far is appended to today's file at once. The
+ * start-up gives <repo>/backups/move_editor/logs when it remembers state; the tests give a folder under test_tmp(). */
+void app_output_set_log_dir(App *app, const char *dir);
+void app_output_free(App *app);
 
 #endif

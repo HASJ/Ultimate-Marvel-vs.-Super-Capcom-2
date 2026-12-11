@@ -1534,7 +1534,7 @@ void app_select_atck_no(App *app, int64_t atck_no, bool from_sync)
 void app_add_hit_data_entry(App *app)
 {
     if (!app->char_data) return;
-    app_push_undo(app);
+    app_push_undo(app, "new hit row");
     HitDataVec *hd = &app->char_data->hit_data;
     size_t slot = hd->n; /* the first empty slot from 0x12, else a new one */
     for (size_t i = 0x12; i < hd->n; i++)

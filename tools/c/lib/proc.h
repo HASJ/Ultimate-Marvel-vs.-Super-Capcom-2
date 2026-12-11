@@ -7,7 +7,8 @@
  * it from that command line (lpApplicationName NULL), as subprocess does: through this process's PATH, with ".exe"
  * added, and a .bat or .cmd file runs through cmd.exe. Standard input is NUL (subprocess passes the parent's on: the C
  * never lets a child wait on a console). Both output pipes are drained in bounded alternating reads without reader
- * threads. Only the designated standard handles are inherited. With kill_tree_on_close, an atomic Windows job
+ * threads; a caller may watch each chunk as it is read (on_output). Only the designated standard handles are
+ * inherited. With kill_tree_on_close, an atomic Windows job
  * assignment contains all descendants and the timeout covers the entire job, including quiet descendants.
  *
  * Windows only. Not a shell: nothing on the command line is expanded. */
@@ -27,6 +28,11 @@ typedef struct {
     bool use_show_window;
     int show_window; /* the wShowWindow when use_show_window, e.g. 7 (SW_SHOWMINNOACTIVE) */
     bool kill_tree_on_close; /* Windows job assigned at process creation */
+    /* NULL, or called on the calling thread with each chunk as it is read from standard output (stream 1) or standard
+     * error (stream 2), before the run ends; the result still gets every byte. It runs while the child is alive: it
+     * must not die (util_die) or take long. */
+    void (*on_output)(void *ctx, int stream, const char *data, size_t len);
+    void *output_ctx;
 } ProcOptions;
 
 typedef struct {

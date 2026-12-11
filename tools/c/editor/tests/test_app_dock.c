@@ -838,7 +838,7 @@ static void test_undo_and_redo_keep_the_selected_box_and_frame(App *app)
         CHECK_INT_EQ(app->current_frame_idx, found_frame);
         CHECK_STR_EQ(app->selected_box_slot, found_slot);
 
-        app_push_undo(app);
+        app_push_undo(app, "test edit");
         app_undo(app);
         tkc_update(app->tk);
         CHECK_INT_EQ(app->current_frame_idx, found_frame);
@@ -2400,6 +2400,23 @@ static void ui_put(App *app, const char *var, char **value)
 }
 
 /* Runs one test on the suite's editor showing character id, then hands the editor back. */
+/* A frame field holding what it cannot read says so in the status line and the Output pane (it went only to stderr
+ * before), and the frame stays as it was. */
+static void test_an_unreadable_frame_field_reports_why(App *app)
+{
+    CGFrame *fr = app_current_frame(app);
+    CHECK(fr != NULL);
+    if (!fr) return;
+    CGFrame before = *fr;
+    char *old = util_xstrdup(tkc_var_get(app->tk, app->var_fr_ctr));
+    tkc_var_set(app->tk, app->var_fr_ctr, "abc");
+    app_on_frame_fields_changed(app);
+    app_test_check_reported(app, "Expected a number but got \"abc\"");
+    CHECK(!memcmp(&before, app_current_frame(app), sizeof before));
+    tkc_var_set(app->tk, app->var_fr_ctr, old);
+    free(old);
+}
+
 static void run_on(int id, void (*test)(App *))
 {
     App *app = app_test_shared_get(id);
@@ -2474,6 +2491,7 @@ void suite_app_dock(void)
     run_on(0x0C, test_the_app_callers);
     run_on(0x0C, test_without_a_stance_the_callers_are_as_before);
 
+    run_on(0x1E, test_an_unreadable_frame_field_reports_why);
     run_on(0x1E, test_frame_attack_byte_survives_the_form);
     run_on(0x1E, test_prio_and_shadow_show_and_apply);
     run_on(0x1E, test_prio_and_shadow_survive_the_form_for_every_byte_value);

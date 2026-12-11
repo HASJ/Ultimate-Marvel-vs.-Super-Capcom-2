@@ -248,14 +248,14 @@ static void test_the_toolbar_as_app_py_builds_it(void)
     SHARED(tk, app);
     TKC(tk, "pack", "slaves", ".");
     StrList slaves = tkc_result_list(tk);
-    CHECK_INT_EQ(slaves.n, 3); /* toolbar, status bar, workspaces: the order of _build_ui */
-    if (slaves.n == 3) {
+    CHECK_INT_EQ(slaves.n, 4); /* toolbar, status bar, Output pane, workspaces: the order of _build_ui */
+    if (slaves.n == 4) {
         const char *top = slaves.v[0];
         CHECK_STR_EQ(R("winfo", "class", top), "TFrame");
         CHECK_STR_EQ(R(top, "cget", "-padding"), "6 4");
         CHECK_PACK(top, "-fill", "x");
         CHECK_PACK(top, "-side", "top");
-        CHECK_STR_EQ(slaves.v[2], app->workspaces);
+        CHECK_STR_EQ(slaves.v[3], app->workspaces);
         TKC(tk, "winfo", "children", top);
         StrList kids = tkc_result_list(tk);
         CHECK_INT_EQ(kids.n, 9);
@@ -899,7 +899,7 @@ static bool press(App *app, Coverage *cov, const char *what, const char *w, int 
  * for Redo, so that the press runs their commands. True when the control is enabled after it. */
 static bool prepare_undo_redo(App *app, bool redo)
 {
-    app_push_undo(app);
+    app_push_undo(app, "test edit");
     if (redo) app_undo(app);
     return redo ? app->redo_stack.n > 0 : app->undo_stack.n > 0;
 }
@@ -1286,7 +1286,7 @@ static void test_undo_and_redo_move_snapshots_and_update_the_buttons(void)
 {
     SHARED(tk, app);
     /* Stack transitions need a loaded character and the real app_undo.c. */
-    app_push_undo(app);
+    app_push_undo(app, "test edit");
     CHECK_STR_EQ(R(app->btn_undo, "cget", "-state"), "normal");
     const char *redo[] = {"redo", "redo_alt"};
     for (size_t i = 0; i < 3; i++) {
@@ -1369,7 +1369,7 @@ static void test_menu_state_enables_and_disables_an_entry(void)
     char idx[16];
     snprintf(idx, sizeof idx, "%d", index);
     CHECK_STR_EQ(R(menu, "entrycget", idx, "-state"), "disabled");
-    app_push_undo(app); /* there is now a snapshot to undo */
+    app_push_undo(app, "test edit"); /* there is now a snapshot to undo */
     CHECK_STR_EQ(R(menu, "entrycget", idx, "-state"), "normal");
     app_menu_state(app, "undo", false);
     CHECK_STR_EQ(R(menu, "entrycget", idx, "-state"), "disabled");

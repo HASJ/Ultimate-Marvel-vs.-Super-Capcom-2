@@ -162,7 +162,7 @@ static void set_rbeat_row(App *app, int64_t pct)
         sync_rbeat_to_ui(app);
         return;
     }
-    app_push_undo(app);
+    app_push_undo(app, "reverse beat");
     RbeatVec *rules = &app->rbeat_rules;
     if (pct >= 0 && i >= 0) {
         rules->v[i].pct = pct;
@@ -266,7 +266,7 @@ void app_sync_cancel_to_ui(App *app)
 
 static void apply_cancel_flags(App *app, const CancelKey *key, unsigned mask, int64_t flags)
 {
-    app_push_undo(app);
+    app_push_undo(app, "cancel rule");
     CancelVec *rules = &app->cancel_rules;
     size_t target = SIZE_MAX;
     /* A shared edit reuses the first row and its comment. A split prefers a row with matching flags. */
@@ -421,7 +421,7 @@ void app_on_chains_changed(App *app)
         sync_chains_to_ui(app);
         return;
     }
-    app_push_undo(app);
+    app_push_undo(app, "chains");
     ChainOffVec *rules = &app->chain_off_rules;
     if (!on) {
         ChainOffRule rule = {app->char_id, app_inspector_rule_comment(app->char_id, "chains off")};
@@ -550,7 +550,7 @@ void app_on_from_add(App *app)
                 have = true;
         }
         if (have) continue;
-        if (!pushed) app_push_undo(app);
+        if (!pushed) app_push_undo(app, "add cancel source");
         pushed = true;
         char label[96];
         snprintf(label, sizeof label, "%s from %s", tgt->name, src->name);
@@ -575,7 +575,7 @@ void app_on_from_remove(App *app)
     bool pushed = false;
     for (size_t i = 0; i < rules->n;) {
         if (from_row_of(app, &rules->v[i], tgt) && normal_runs(src, rules->v[i].src)) {
-            if (!pushed) app_push_undo(app);
+            if (!pushed) app_push_undo(app, "remove cancel source");
             pushed = true;
             free(rules->v[i].comment);
             memmove(&rules->v[i], &rules->v[i + 1], (rules->n - i - 1) * sizeof *rules->v);
@@ -605,7 +605,7 @@ void app_apply_normal_whiff_table(App *app)
     }
     if (app->atck_gauge_tbl.n == app->n_whiff_normal &&
         (!app->n_whiff_normal || !memcmp(app->atck_gauge_tbl.v, values, app->n_whiff_normal * sizeof values[0]))) return;
-    app_push_undo(app);
+    app_push_undo(app, "normal whiff meter");
 
     IntVec next = {0};
     for (size_t i = 0; i < app->n_whiff_normal; i++) VEC_PUSH(&next, values[i]);
@@ -639,7 +639,7 @@ void app_apply_special_whiff(App *app)
         if (current != amount) changed = true;
     }
     if (!changed) return;
-    app_push_undo(app);
+    app_push_undo(app, "special whiff meter");
     for (size_t i = 0; i < act->whiff_entries.n; i++) {
         WhiffGaugeEntry *entry = act->whiff_entries.v[i];
         size_t index = app_inspector_whiff_index(app, entry);

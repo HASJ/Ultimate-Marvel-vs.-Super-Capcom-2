@@ -143,7 +143,7 @@ static bool restore(App *app, bool ui)
         app_mutation_end(app);
     } else {
         const char *msg = err ? err : "Could not read temporary test journal.";
-        if (ui && root_alive(app)) app_set_status(app, msg);
+        if (ui && root_alive(app)) app_report_error(app, "%s", msg);
         else fprintf(stderr, "%s\n", msg);
     }
     free(err);

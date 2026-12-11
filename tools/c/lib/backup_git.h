@@ -157,6 +157,13 @@ bool backup_git_rebuild_pc_port(const char *repo_root, const char *cmake, bool *
 /* Test builds install into a private prefix before publishing any runtime files. */
 bool backup_git_rebuild_pc_port_to(const char *repo_root, const char *cmake, const char *prefix,
                                    bool *ok, char **msg, BackupGitErr *err);
+/* One line of a running child's output, without its newline; called on the thread that runs the child, while the child
+ * runs: it must not die (util_die). */
+typedef void (*BackupGitLineFn)(void *ctx, const char *line);
+/* backup_git_rebuild_pc_port_to (prefix NULL: ROOT\ports\build-dist) with on_line (NULL: none) given each line of both
+ * cmake runs' standard output and standard error as it comes; *msg still holds the failed run's whole text. */
+bool backup_git_rebuild_pc_port_lines(const char *repo_root, const char *cmake, const char *prefix,
+                                      BackupGitLineFn on_line, void *line_ctx, bool *ok, char **msg, BackupGitErr *err);
 
 /* ---- the command line of backup_tool ---- */
 

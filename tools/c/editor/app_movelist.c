@@ -353,7 +353,8 @@ void app_apply_overrides_to_page(App *app)
                                             app->overrides, &moves, &err);
     }
     if (!ok) {
-        fprintf(stderr, "error: %s\n", err ? err : cat ? "build_editor_moves failed" : "build_catalog failed");
+        app_report_error(app, "Movelist not refreshed: %s",
+                         err ? err : cat ? "the editor's moves could not be built" : "the move catalog could not be built");
         free(err);
         editor_data_moves_free(&moves);
         state_groups_links_free(&links);
@@ -414,7 +415,7 @@ void app_apply_overrides_to_page(App *app)
 /* _commit_overrides (4892-4898): takes trial and status */
 static void commit_overrides(App *app, PyJson *trial, char *status, bool rebuild)
 {
-    app_push_undo(app);
+    app_push_undo(app, rebuild ? "movelist override" : "movelist traits");
     pyjson_free(app->overrides);
     app->overrides = trial;
     if (rebuild) app_apply_overrides_to_page(app);

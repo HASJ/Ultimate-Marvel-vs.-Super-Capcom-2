@@ -615,7 +615,7 @@ static void test_ctrl_z_in_the_traits_box_does_not_run_the_editors_undo(void)
     const char *txt = tkc_widget(tk, "text", app->ws_char, "traits", (const char *)NULL);
     CHECK_STR_EQ(R("winfo", "class", txt), "Text");
 
-    app_push_undo(app);
+    app_push_undo(app, "test edit");
     CHECK_INT_EQ(app->undo_stack.n, 1);
     CHECK_INT_EQ(app->redo_stack.n, 0);
 

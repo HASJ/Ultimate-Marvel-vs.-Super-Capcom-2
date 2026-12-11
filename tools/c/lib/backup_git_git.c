@@ -828,10 +828,52 @@ static StrList python_environ(void)
     return out;
 }
 
-/* One cmake run: true when it ran; *code and *text ((stdout + "\n" + stderr).strip()). */
-static bool run_cmake(const char *cmake, const char *const *argv, size_t argc, const StrList *env, int *code, char **text,
-                      BackupGitErr *err)
+/* The lines of a running cmake for the caller's on_line: each stream is cut into lines in its own fixed buffer (no
+ * allocation while the child runs); a line longer than the buffer is handed on in pieces, a "\r" before its "\n" is
+ * dropped, and the last line without a newline is handed on when the run ends. */
+enum { LINE_CUT = 2048 };
+typedef struct {
+    BackupGitLineFn on_line;
+    void *ctx;
+    char part[2][LINE_CUT + 1];
+    size_t len[2];
+} LineCut;
+
+static void line_cut_emit(LineCut *lc, int s)
 {
+    size_t n = lc->len[s];
+    if (n && lc->part[s][n - 1] == '\r') n--;
+    lc->part[s][n] = 0;
+    lc->on_line(lc->ctx, lc->part[s]);
+    lc->len[s] = 0;
+}
+
+static void line_cut_output(void *ctx, int stream, const char *data, size_t len)
+{
+    LineCut *lc = ctx;
+    int s = stream == 2 ? 1 : 0;
+    for (size_t i = 0; i < len; i++) {
+        if (data[i] == '\n') {
+            line_cut_emit(lc, s);
+            continue;
+        }
+        if (lc->len[s] == LINE_CUT) line_cut_emit(lc, s);
+        lc->part[s][lc->len[s]++] = data[i];
+    }
+}
+
+static void line_cut_finish(LineCut *lc)
+{
+    for (int s = 0; s < 2; s++)
+        if (lc->len[s]) line_cut_emit(lc, s);
+}
+
+/* One cmake run: true when it ran; *code and *text ((stdout + "\n" + stderr).strip()). on_line (NULL: none) gets each
+ * line of its output as it comes. */
+static bool run_cmake(const char *cmake, const char *const *argv, size_t argc, const StrList *env, BackupGitLineFn on_line,
+                      void *line_ctx, int *code, char **text, BackupGitErr *err)
+{
+    LineCut *lc = NULL;
     ProcOptions opt;
     ProcResult res;
     char *perr = NULL, *o, *e, *both;
@@ -843,14 +885,24 @@ static bool run_cmake(const char *cmake, const char *const *argv, size_t argc, c
     opt.env = (const char *const *)env->v;
     opt.nenv = env->n;
     opt.kill_tree_on_close = true;
+    if (on_line) {
+        lc = util_xcalloc(1, sizeof *lc);
+        lc->on_line = on_line;
+        lc->ctx = line_ctx;
+        opt.on_output = line_cut_output;
+        opt.output_ctx = lc;
+    }
     if (!proc_run(av, argc + 1, &opt, &res, &perr, &werr)) {
         bg_err_set(err, bg_oserror_class(werr), false, "[WinError %lu] %s could not be started: %s", werr, cmake,
                    perr ? perr : "");
         free(perr);
         free(av);
+        free(lc);
         return false;
     }
     free(av);
+    if (lc) line_cut_finish(lc);
+    free(lc);
     o = proc_text(res.out, res.out_len, NULL);
     e = proc_text(res.err, res.err_len, NULL);
     both = fmt("%s\n%s", o, e);
@@ -865,6 +917,12 @@ static bool run_cmake(const char *cmake, const char *const *argv, size_t argc, c
 
 bool backup_git_rebuild_pc_port_to(const char *repo_root, const char *cmake, const char *prefix,
                                   bool *ok, char **msg, BackupGitErr *err)
+{
+    return backup_git_rebuild_pc_port_lines(repo_root, cmake, prefix, NULL, NULL, ok, msg, err);
+}
+
+bool backup_git_rebuild_pc_port_lines(const char *repo_root, const char *cmake, const char *prefix,
+                                      BackupGitLineFn on_line, void *line_ctx, bool *ok, char **msg, BackupGitErr *err)
 {
     char *root = backup_git_path_norm(repo_root);
     char *ports = backup_git_path_join(root, "ports");
@@ -882,7 +940,7 @@ bool backup_git_rebuild_pc_port_to(const char *repo_root, const char *cmake, con
     proc_env_set(&env, "PATH", newpath);
     {
         const char *a1[] = {"--build", build};
-        if (!run_cmake(cmake, a1, 2, &env, &code, &text, err)) goto done;
+        if (!run_cmake(cmake, a1, 2, &env, on_line, line_ctx, &code, &text, err)) goto done;
         if (code != 0) {
             *msg = fmt("cmake --build failed:\n%s", text);
             ran = true;
@@ -893,7 +951,7 @@ bool backup_git_rebuild_pc_port_to(const char *repo_root, const char *cmake, con
     }
     {
         const char *a2[] = {"--install", build, "--prefix", dist};
-        if (!run_cmake(cmake, a2, 4, &env, &code, &text, err)) goto done;
+        if (!run_cmake(cmake, a2, 4, &env, on_line, line_ctx, &code, &text, err)) goto done;
         if (code != 0) {
             *msg = fmt("cmake --install failed:\n%s", text);
             ran = true;

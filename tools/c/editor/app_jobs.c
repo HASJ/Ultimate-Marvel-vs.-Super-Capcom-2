@@ -3,13 +3,18 @@
  *
  * Each job runs on a thread of its own (_beginthreadex) that gets a heap copy of what it needs (the root, the
  * character, the cmake program) and never sees App, the Tkc or any UI storage. It talks to the Tk thread through a queue with one
- * lock: the newest raw progress line and one terminal (ok, message). The Tk side polls the queue with tkc_after (200 ms
- * for the measurement, 250 ms for the rebuild), as the Python's root.after polls its queue.Queue, and stays busy
- * (measure_pending, rebuild_pending) until a poll has taken the result, so a second start in the gap is refused.
+ * lock: every raw output line since the last poll (a ring of QUEUE_LINES_MAX; past it the oldest go and are counted) and one
+ * terminal (ok, message). The Tk side polls the queue with tkc_after (200 ms for the measurement, 250 ms for the rebuild), as
+ * the Python's root.after polls its queue.Queue, and stays busy (measure_pending, rebuild_pending) until a poll has taken the
+ * result, so a second start in the gap is refused. Each poll puts the lines it took into the Output pane as job lines
+ * (app_output.c) and shows the running clock in the status line without logging it (app_set_status_quiet); a finished job
+ * adds one result line. The rebuild streams cmake's lines (backup_git_rebuild_pc_port_lines) as the measurement streams its
+ * tools'. A failed build's message box shows the first line and the last 15 lines of the output and points to the pane,
+ * which it opens.
  *
  * Where it differs from app.py, and why:
- *   - a poll takes only the newest line since the last poll (the Python drains every line and keeps the last): the
- *     status shows the same text;
+ *   - the status shows the newest line that is not blank of those a poll took (the Python keeps the last line, blank or
+ *     not);
  *   - a die (util_die) on a worker thread is caught by the worker's own recovery point (util_die_hook is per thread)
  *     and becomes the job's failure result, with the die's text as the message (the Python's "Class: message" of an
  *     exception; the library's typed errors keep their class prefix);
@@ -64,16 +69,41 @@ static char *dup_or_null(const char *s)
     return d;
 }
 
-/* ---- the queue: one lock, the newest line, one terminal result ---- */
+/* ---- the queue: one lock, the lines since the last poll, one terminal result ---- */
+
+enum { QUEUE_LINES_MAX = 4000 }; /* the lines one poll can take; past it the oldest go (counted in dropped) */
 
 typedef struct {
     CRITICAL_SECTION lock;
     volatile LONG refs; /* the worker's and the Tk side's */
     bool abandoned;     /* the Tk side has gone: the worker publishes nothing */
-    char *line;         /* the newest raw line no poll has taken; NULL: none */
+    char **lines;       /* a ring of QUEUE_LINES_MAX raw lines no poll has taken, the oldest at head */
+    size_t head, count;
+    size_t dropped;     /* lines that went past the ring since the last poll */
     bool done, ok;
     char *msg;          /* the terminal message until the Tk side takes it */
 } JobQueue;
+
+/* What one poll takes: the lines (oldest first) and how many went past the ring before them. */
+typedef struct {
+    char **v;
+    size_t n, dropped;
+} QueueLines;
+
+static void queue_lines_free(QueueLines *t)
+{
+    for (size_t i = 0; i < t->n; i++) free(t->v[i]);
+    free(t->v);
+    t->v = NULL;
+    t->n = t->dropped = 0;
+}
+
+/* frees the ring's lines; the caller holds the lock or is the last reference */
+static void queue_clear_lines(JobQueue *q)
+{
+    for (size_t i = 0; i < q->count; i++) free(q->lines[(q->head + i) % QUEUE_LINES_MAX]);
+    q->head = q->count = q->dropped = 0;
+}
 
 struct AppMeasureQueue {
     JobQueue q;
@@ -94,6 +124,7 @@ struct AppRebuildThread {
 static void queue_init(JobQueue *q)
 {
     memset(q, 0, sizeof *q);
+    q->lines = util_xcalloc(QUEUE_LINES_MAX, sizeof *q->lines);
     InitializeCriticalSection(&q->lock);
     q->refs = 2;
 }
@@ -103,7 +134,8 @@ static void queue_release(JobQueue *q)
 {
     if (InterlockedDecrement(&q->refs) != 0) return;
     DeleteCriticalSection(&q->lock);
-    free(q->line);
+    queue_clear_lines(q);
+    free(q->lines);
     free(q->msg);
     free(q);
 }
@@ -112,15 +144,16 @@ static void queue_abandon(JobQueue *q)
 {
     EnterCriticalSection(&q->lock);
     q->abandoned = true;
-    char *line = q->line, *msg = q->msg;
-    q->line = q->msg = NULL;
+    queue_clear_lines(q);
+    char *msg = q->msg;
+    q->msg = NULL;
     q->done = false;
     LeaveCriticalSection(&q->lock);
-    free(line);
     free(msg);
 }
 
-/* The worker's progress line (EdLineFn): the copy is made before the lock, the old line freed after it. */
+/* The worker's progress line (EdLineFn, BackupGitLineFn): never dies; the copy is made before the lock, a line pushed
+ * past the ring is freed after it. */
 static void queue_line(void *ctx, const char *line)
 {
     JobQueue *q = ctx;
@@ -129,9 +162,14 @@ static void queue_line(void *ctx, const char *line)
     EnterCriticalSection(&q->lock);
     char *old = NULL;
     if (q->abandoned) old = copy;
-    else {
-        old = q->line;
-        q->line = copy;
+    else if (q->count == QUEUE_LINES_MAX) {
+        old = q->lines[q->head];
+        q->lines[q->head] = copy;
+        q->head = (q->head + 1) % QUEUE_LINES_MAX;
+        q->dropped++;
+    } else {
+        q->lines[(q->head + q->count) % QUEUE_LINES_MAX] = copy;
+        q->count++;
     }
     LeaveCriticalSection(&q->lock);
     free(old);
@@ -151,9 +189,12 @@ static void queue_publish(JobQueue *q, bool ok, char *msg)
     free(msg);
 }
 
-/* The Tk side's poll: the terminal result (true) or none, and the newest line (NULL: none); both the caller's. */
-static bool queue_take(JobQueue *q, bool *ok, char **msg, char **line)
+/* The Tk side's poll: the terminal result (true) or none, and every line since the last poll (the caller frees both;
+ * when the array cannot be allocated the lines wait for the next poll). */
+static bool queue_take(JobQueue *q, bool *ok, char **msg, QueueLines *lines)
 {
+    lines->v = NULL;
+    lines->n = lines->dropped = 0;
     EnterCriticalSection(&q->lock);
     bool done = q->done;
     *ok = q->ok;
@@ -163,10 +204,42 @@ static bool queue_take(JobQueue *q, bool *ok, char **msg, char **line)
         q->msg = NULL;
         q->done = false;
     }
-    *line = q->line;
-    q->line = NULL;
+    char **v = q->count ? malloc(q->count * sizeof *v) : NULL;
+    if (v) {
+        for (size_t i = 0; i < q->count; i++) v[i] = q->lines[(q->head + i) % QUEUE_LINES_MAX];
+        lines->v = v;
+        lines->n = q->count;
+        lines->dropped = q->dropped;
+        q->head = q->count = q->dropped = 0;
+    }
     LeaveCriticalSection(&q->lock);
     return done;
+}
+
+/* The lines a poll took go to the Output pane as job lines (made valid UTF-8, trailing spaces cut, blank ones left
+ * out). Returns the last line that is not blank, stripped (malloc'ed), NULL for none. */
+static char *show_lines(App *app, const QueueLines *lines)
+{
+    if (lines->dropped) {
+        char note[96];
+        snprintf(note, sizeof note, "(%zu lines of output not shown: they came faster than the editor reads them)",
+                 lines->dropped);
+        app_output_append(app, APP_OUT_JOB, note);
+    }
+    char *newest = NULL;
+    for (size_t i = 0; i < lines->n; i++) {
+        char *text = proc_text(lines->v[i], strlen(lines->v[i]), NULL);
+        char *trimmed = util_py_rstrip(text);
+        free(text);
+        if (trimmed[0]) {
+            app_output_append(app, APP_OUT_JOB, trimmed);
+            char *stripped = util_py_strip(trimmed);
+            free(newest);
+            newest = stripped;
+        }
+        free(trimmed);
+    }
+    return newest;
 }
 
 /* The measurement's final-copy gate (EdBeforeSyncFn): a page is copied only while the editor still waits for it. */
@@ -274,7 +347,7 @@ static void rebuild_body(Job *job)
     BackupGitErr err = {0};
     bool ok = false;
     char *msg = NULL;
-    if (!backup_git_rebuild_pc_port(job->root, job->cmake, &ok, &msg, &err)) {
+    if (!backup_git_rebuild_pc_port_lines(job->root, job->cmake, NULL, queue_line, job->q, &ok, &msg, &err)) {
         free(msg);
         ok = false;
         msg = err.type ? fmt("%s: %s", err.type, err.msg ? err.msg : "") : util_xstrdup(err.msg ? err.msg : "");
@@ -635,6 +708,9 @@ static void finish_measure(App *app, bool ok, const char *msg)
     app_mutation_end(app);
     set_measure_state(app, false);
     int cid = app->measure_char;
+    char *result = fmt("Measure & Update Movelist pl%02x finished: %s.", cid, ok ? "ok" : "failed");
+    app_output_append(app, ok ? APP_OUT_JOB : APP_OUT_ERROR, result);
+    free(result);
     char *status = fmt("pl%02x movelist %s: %s", cid, ok ? "updated" : "NOT updated", msg);
     app_set_status(app, status);
     free(status);
@@ -655,9 +731,11 @@ static void poll_measure(void *ctx)
         return;
     }
     bool ok;
-    char *msg, *line;
-    if (queue_take(&app->measure_queue->q, &ok, &msg, &line)) {
-        free(line);
+    char *msg;
+    QueueLines lines;
+    if (queue_take(&app->measure_queue->q, &ok, &msg, &lines)) {
+        free(show_lines(app, &lines));
+        queue_lines_free(&lines);
         /* the worker has published its result: join it, then drop the UI's handle and reference */
         if (app->measure_thread) {
             join_close(app->measure_thread->handle);
@@ -673,32 +751,32 @@ static void poll_measure(void *ctx)
     /* Schedule before fallible status formatting or Tk calls. A callback
      * failure then cannot prevent the terminal result from being polled. */
     if (!arm_poll(app, true)) {
-        free(line);
+        /* the lines wait in the queue for the poll below */
+        for (size_t i = 0; i < lines.n; i++) queue_line(&app->measure_queue->q, lines.v[i]);
+        queue_lines_free(&lines);
         if (app->measure_thread && app->measure_thread->handle)
             WaitForSingleObject(app->measure_thread->handle, INFINITE);
         poll_measure(app);
         return;
     }
-    if (line) {
-        char *stripped = util_py_strip(line);
-        if (stripped[0]) {
-            size_t i = 0, cp = 0; /* [:140], in code points */
-            for (; stripped[i]; i++) {
-                if (((unsigned char)stripped[i] & 0xC0) == 0x80) continue;
-                if (cp == 140) break;
-                cp++;
-            }
-            char *last = util_xstrndup(stripped, i);
-            free(app->measure_last);
-            app->measure_last = last;
+    char *stripped = show_lines(app, &lines);
+    queue_lines_free(&lines);
+    if (stripped) {
+        size_t i = 0, cp = 0; /* [:140], in code points */
+        for (; stripped[i]; i++) {
+            if (((unsigned char)stripped[i] & 0xC0) == 0x80) continue;
+            if (cp == 140) break;
+            cp++;
         }
+        char *last = util_xstrndup(stripped, i);
+        free(app->measure_last);
+        app->measure_last = last;
         free(stripped);
-        free(line);
     }
     char *el = elapsed(app);
     char *status = fmt("Measuring pl%02x (%s): %s", app->measure_char, el,
                        app->measure_last ? app->measure_last : "starting...");
-    app_set_status(app, status);
+    app_set_status_quiet(app, status); /* the running clock: the pane has the line itself */
     free(status);
     free(el);
 }
@@ -716,6 +794,34 @@ bool app_rebuild_running(const App *app)
     return app->rebuild_pending || (app->rebuild_thread && thread_alive(app->rebuild_thread->handle));
 }
 
+enum { FAILED_BUILD_TAIL = 15 };
+
+/* The message box of a failed build: the first line of msg (its colon cut, a full stop added), the last
+ * FAILED_BUILD_TAIL lines of the output after it that are not blank, and where the whole output is; malloc'ed. */
+static char *failed_build_text(const char *msg)
+{
+    StrList parts = util_py_splitlines(msg, false), tail = {0};
+    for (size_t i = 1; i < parts.n; i++) {
+        char *trimmed = util_py_rstrip(parts.v[i]);
+        if (trimmed[0]) strlist_push(&tail, trimmed);
+        free(trimmed);
+    }
+    StrBuf sb;
+    sb_init(&sb);
+    char *head = util_py_rstrip_chars(parts.n ? parts.v[0] : "The build failed", ": .");
+    sb_printf(&sb, "%s.", head);
+    free(head);
+    size_t first = tail.n > FAILED_BUILD_TAIL ? tail.n - FAILED_BUILD_TAIL : 0;
+    if (tail.n) {
+        sb_printf(&sb, "\n\nThe last %zu lines of its output:\n", tail.n - first);
+        for (size_t i = first; i < tail.n; i++) sb_printf(&sb, "%s%s", tail.v[i], i + 1 < tail.n ? "\n" : "");
+    }
+    sb_printf(&sb, "\n\nThe whole output is in the Output pane.");
+    strlist_free(&parts);
+    strlist_free(&tail);
+    return sb_take(&sb);
+}
+
 /* _poll_rebuild (app.py:5207-5223) */
 static void poll_rebuild(void *ctx)
 {
@@ -726,23 +832,29 @@ static void poll_rebuild(void *ctx)
         return;
     }
     bool ok;
-    char *msg, *line;
-    bool done = queue_take(&app->rebuild_queue->q, &ok, &msg, &line);
-    free(line);
+    char *msg;
+    QueueLines lines;
+    bool done = queue_take(&app->rebuild_queue->q, &ok, &msg, &lines);
     if (!done) {
         if (!arm_poll(app, false)) {
+            for (size_t i = 0; i < lines.n; i++) queue_line(&app->rebuild_queue->q, lines.v[i]);
+            queue_lines_free(&lines);
             if (app->rebuild_thread && app->rebuild_thread->handle)
                 WaitForSingleObject(app->rebuild_thread->handle, INFINITE);
             poll_rebuild(app);
             return;
         }
+        free(show_lines(app, &lines));
+        queue_lines_free(&lines);
         char *el = elapsed(app);
         char *status = fmt("Rebuilding mvc2dc.exe (%s)...", el);
-        app_set_status(app, status);
+        app_set_status_quiet(app, status); /* the running clock: the pane has cmake's lines */
         free(status);
         free(el);
         return;
     }
+    free(show_lines(app, &lines));
+    queue_lines_free(&lines);
     if (app->rebuild_thread) {
         join_close(app->rebuild_thread->handle);
         free(app->rebuild_thread);
@@ -759,6 +871,8 @@ static void poll_rebuild(void *ctx)
     app_mutation_end(app);
     app_menu_state(app, "rebuild", true);
     progress(app, false);
+    app_output_append(app, ok ? APP_OUT_JOB : APP_OUT_ERROR,
+                      ok ? "Rebuild EXE finished: ok." : "Rebuild EXE finished: failed.");
     if (ok) {
         if (!marker_ok) {
             app_set_status(app, "Built, but could not clear rebuild-required state.");
@@ -770,7 +884,10 @@ static void poll_rebuild(void *ctx)
         tkc_msg_info(app->tk, NULL, "Build Complete", msg ? msg : "");
     } else {
         app_set_status(app, "Build failed (see error dialog).");
-        tkc_msg_error(app->tk, NULL, "Build Failed", msg ? msg : "");
+        app_output_show(app);
+        char *text = failed_build_text(msg ? msg : "");
+        tkc_msg_error(app->tk, NULL, "Build Failed", text);
+        free(text);
     }
     free(msg);
 }

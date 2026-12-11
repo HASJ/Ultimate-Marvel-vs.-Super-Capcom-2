@@ -65,7 +65,7 @@ static bool boolvar_get(Tkc *tk, const char *var, bool *out)
 {
     const char *s = tkc_var_get(tk, var);
     if (!is_tcl_bool(s)) {
-        fprintf(stderr, "error: expected boolean value but got \"%s\"\n", s);
+        app_report_error_tk(tk, "Expected a yes/no value but got \"%s\"", s);
         return false;
     }
     *out = tkc_var_get_bool(tk, var);
@@ -75,7 +75,7 @@ static bool boolvar_get(Tkc *tk, const char *var, bool *out)
 static bool intvar_get(Tkc *tk, const char *var, int64_t *out)
 {
     if (!app_intvar_get(tk, var, out)) {
-        fprintf(stderr, "error: expected floating-point number but got \"%s\"\n", tkc_var_get(tk, var));
+        app_report_error_tk(tk, "Expected a number but got \"%s\"", tkc_var_get(tk, var));
         return false;
     }
     return true;
@@ -412,7 +412,7 @@ static void on_push_stance_changed(App *app)
     int64_t st = 0;
     bool ok = util_py_int(text, 10, &st);
     if (!ok) {
-        fprintf(stderr, "error: invalid literal for int() with base 10: '%s'\n", text);
+        app_report_error(app, "Push stance not changed: \"%s\" does not start with a number", text);
         free(text);
         return;
     }
@@ -481,7 +481,7 @@ static void clone_current_frame_box(App *app)
 {
     CGFrame *fr = app_current_frame(app);
     if (!fr || !app->char_data) return;
-    app_push_undo(app);
+    app_push_undo(app, "clone frame box");
     int64_t new_fb = c_data_clone_frame_box(app->char_data, fr->box);
     fr->box = new_fb;
     app->dirty_data = true;
@@ -501,10 +501,10 @@ void app_add_box_to_slot(App *app)
                      "Pushbox slots (252..255) always exist; edit its coordinates directly.");
         return;
     }
-    app_push_undo(app);
+    app_push_undo(app, app_undo_box_name("add", app->selected_box_slot));
     if (!maybe_clone_fb(app, fr)) return;
     if (fr->box < 0 || (uint64_t)fr->box >= app->char_data->frame_boxes.n) {
-        fprintf(stderr, "error: list index out of range\n");
+        app_report_error(app, "Box not added: the frame's FrameBox #%lld is not in the table", (long long)fr->box);
         return;
     }
     FrameBox *fb = &app->char_data->frame_boxes.v[fr->box];
@@ -530,10 +530,10 @@ static void remove_box_from_slot(App *app)
         tkc_msg_info(app->tk, NULL, "Pushbox", "Pushbox cannot be removed; set w=0, h=0 if needed.");
         return;
     }
-    app_push_undo(app);
+    app_push_undo(app, app_undo_box_name("delete", app->selected_box_slot));
     if (!maybe_clone_fb(app, fr)) return;
     if (fr->box < 0 || (uint64_t)fr->box >= app->char_data->frame_boxes.n) {
-        fprintf(stderr, "error: list index out of range\n");
+        app_report_error(app, "Box not removed: the frame's FrameBox #%lld is not in the table", (long long)fr->box);
         return;
     }
     FrameBox *fb = &app->char_data->frame_boxes.v[fr->box];
@@ -556,7 +556,7 @@ static void on_hb_id_changed(App *app)
     bool clone;
     if (!intvar_get(app->tk, app->var_hb_id, &new_id) || new_id < 0 || new_id > CONST_BOX_MASK ||
         !box_form_prepare(app, fr, &clone)) return;
-    app_push_undo(app);
+    app_push_undo(app, app_undo_box_name("id of", app->selected_box_slot));
     while ((uint64_t)new_id >= app->char_data->hit_boxes.n) {
         HitBox zero = {0, 0, 0, 0};
         VEC_PUSH(&app->char_data->hit_boxes, zero);
@@ -589,7 +589,7 @@ void app_on_hb_flags_changed(App *app)
     bool b3_ok = parts.n > 0 && app_parse_int(parts.v[0], &b3_hi) &&
                  b3_hi >= 0 && !(b3_hi & ~0x6000);
     if (!b3_ok) {
-        fprintf(stderr, "error: invalid literal for int() with base 16: '%s'\n", parts.n ? parts.v[0] : "");
+        app_report_error(app, "Hitbox flags not applied: \"%s\" is not a body box type", parts.n ? parts.v[0] : "");
         strlist_free(&parts);
         return;
     }
@@ -606,7 +606,7 @@ void app_on_hb_flags_changed(App *app)
         fb->catch_box2 = field_bits_with_catch2_lift(fb->catch_box2, false, 0);
     }
 
-    app_push_undo(app);
+    app_push_undo(app, app_undo_box_name("flags of", app->selected_box_slot));
     if (clone) fr->box = c_data_clone_frame_box(app->char_data, fr->box);
     app->char_data->frame_boxes.v[fr->box] = candidate;
     app->dirty_data = true;
@@ -652,14 +652,14 @@ static void on_hb_coords_changed(App *app)
     }
 
     if (hb_idx < 0 || (uint64_t)hb_idx >= app->char_data->hit_boxes.n) {
-        fprintf(stderr, "error: list index out of range\n");
+        app_report_error(app, "Hitbox not changed: HitBox #%lld is not in the table", (long long)hb_idx);
         return;
     }
     if (clone_hb && app->char_data->hit_boxes.n > CONST_BOX_MASK) {
         app_set_status(app, "HitBox table is full");
         return;
     }
-    app_push_undo(app);
+    app_push_undo(app, app_undo_box_name("coords of", app->selected_box_slot));
     if (clone_fb) fr->box = c_data_clone_frame_box(app->char_data, fr->box);
     if (clone_hb) {
         int64_t new_id = c_data_allocate_hit_box(app->char_data, &candidate);
@@ -738,7 +738,7 @@ static void box_undo(App *app, const char *what)
         app->box_burst.time = now;
         return;
     }
-    app_push_undo(app);
+    app_push_undo(app, app_undo_box_name(what, app->selected_box_slot));
     top = app->undo_stack.n ? app->undo_stack.v[app->undo_stack.n - 1] : NULL;
     app->box_burst.active = true;
     app->box_burst.snap = top;

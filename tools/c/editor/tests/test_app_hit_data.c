@@ -264,8 +264,26 @@ static void test_a_hit_data_spin_arrow_pushes_one_undo(void)
     app_test_shared_end();
 }
 
+/* A HitData field holding what it cannot read says so in the status line and the Output pane (it went only to stderr
+ * before), and nothing changes. */
+static void test_an_unreadable_hit_data_field_reports_why(void)
+{
+    OPEN(0);
+    REQUIRE(select_normal(app));
+    char *old = util_xstrdup(tkc_var_get(tk, app->var_hd_vector));
+    size_t before = app->undo_stack.n;
+    tkc_var_set(tk, app->var_hd_vector, "abc");
+    app_on_vector_slider(app);
+    app_test_check_reported(app, "Expected a number but got \"abc\"");
+    CHECK_INT_EQ(app->undo_stack.n, before);
+    tkc_var_set(tk, app->var_hd_vector, old);
+    free(old);
+    app_test_shared_end();
+}
+
 void suite_app_hit_data(void)
 {
+    test_an_unreadable_hit_data_field_reports_why();
     /* grouped by character: Ryu, Iceman, then Strider (one load each) */
     test_each_kd_preset_sets_its_reaction();
     test_a_bounce_height_that_is_not_a_number_is_0();

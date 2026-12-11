@@ -128,7 +128,7 @@ static void test_08_strider_moves_sync_undo_discard(void)
     int64_t orig_dmg = app->char_data->hit_data.v[0x4C].damage;
 
     /* Mutate hit_data after pushing undo */
-    app_push_undo(app);
+    app_push_undo(app, "test edit");
     app->char_data->hit_data.v[0x4C].damage = orig_dmg + 5;
     app->dirty_data = true;
     CHECK_INT_EQ(app->char_data->hit_data.v[0x4C].damage, orig_dmg + 5);
@@ -139,7 +139,7 @@ static void test_08_strider_moves_sync_undo_discard(void)
     app_undo(app);
     CHECK_INT_EQ(app->char_data->hit_data.v[0x4C].damage, orig_dmg);
     CHECK(!app->dirty_data);
-    CHECK_STR_EQ(tkc_var_get(tk, app->var_status), "Undid last change.");
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_status), "Undid: test edit");
     CHECK_INT_EQ(app->undo_stack.n, 0);
     CHECK_INT_EQ(app->redo_stack.n, 1);
 
@@ -147,7 +147,7 @@ static void test_08_strider_moves_sync_undo_discard(void)
     app_redo(app);
     CHECK_INT_EQ(app->char_data->hit_data.v[0x4C].damage, orig_dmg + 5);
     CHECK(app->dirty_data);
-    CHECK_STR_EQ(tkc_var_get(tk, app->var_status), "Redid change.");
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_status), "Redid: test edit");
     CHECK_INT_EQ(app->undo_stack.n, 1);
     CHECK_INT_EQ(app->redo_stack.n, 0);
 
@@ -162,7 +162,7 @@ static void test_08_strider_moves_sync_undo_discard(void)
     /* Discard itself is undoable */
     app_undo(app);
     CHECK_INT_EQ(app->char_data->hit_data.v[0x4C].damage, orig_dmg + 5);
-    CHECK_STR_EQ(tkc_var_get(tk, app->var_status), "Undid last change.");
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_status), "Undid: discard action");
 
     app_test_shared_end();
 }
@@ -191,7 +191,7 @@ static void test_undo_cap_60_and_redo_clear(void)
 
     /* Push 65 edits: undo_stack must stay capped at 60, freeing the 5 oldest (base_dmg + 0..4) */
     for (int i = 0; i < 65; i++) {
-        app_push_undo(app);
+        app_push_undo(app, "test edit");
         app->char_data->hit_data.v[0x30].damage = base_dmg + i + 1;
         CHECK(app->undo_stack.n <= 60);
     }
@@ -215,7 +215,7 @@ static void test_undo_cap_60_and_redo_clear(void)
     CHECK_STR_EQ(menu_entry_state(app, "redo"), "normal");
 
     /* A new edit clears redo_stack and disables redo button + menu entry */
-    app_push_undo(app);
+    app_push_undo(app, "test edit");
     app->char_data->hit_data.v[0x30].damage = base_dmg + 999;
     CHECK_INT_EQ(app->undo_stack.n, 59);
     CHECK_INT_EQ(app->redo_stack.n, 0);
@@ -289,7 +289,7 @@ static void test_snapshot_restores_all_collections(void)
     CHECK(orig_airjump != 2);
 
     /* Capture snapshot before mutating every collection and flag */
-    app_push_undo(app);
+    app_push_undo(app, "test edit");
 
     /* 1. sequences: mutate frame + append SEQ_ITEM_NEXT with owned target string */
     seq->items.v[first_fr_idx].frame.ctr = orig_fr_ctr + 9;
@@ -443,7 +443,7 @@ static void test_snapshot_restores_all_collections(void)
     free(cur_frs);
     CHECK(cur_nf >= 2);
     app->current_frame_idx = (int64_t)cur_nf + 5;
-    app_push_undo(app);
+    app_push_undo(app, "test edit");
     app->current_frame_idx = 0;
     app_undo(app);
     CHECK_INT_EQ(app->current_frame_idx, (int64_t)cur_nf - 1);
@@ -667,11 +667,11 @@ static void test_forget_burst_snap(void)
     OPEN(app, 0x00);
 
     /* Case 1: popping the pointed-to snapshot via app_undo clears box_burst; popping another leaves it */
-    app_push_undo(app);
+    app_push_undo(app, "test edit");
     const EditorSnapshot *snap0 = app->undo_stack.v[0];
     app->box_burst.active = true;
     app->box_burst.snap = snap0;
-    app_push_undo(app);
+    app_push_undo(app, "test edit");
     CHECK(app->box_burst.active && app->box_burst.snap == snap0);
     app_undo(app);
     CHECK(app->box_burst.active && app->box_burst.snap == snap0);
@@ -681,14 +681,14 @@ static void test_forget_burst_snap(void)
 
     /* Case 2: evicting the oldest snapshot past the 60-step cap clears box_burst */
     CHECK_INT_EQ(app->undo_stack.n, 0);
-    app_push_undo(app);
+    app_push_undo(app, "test edit");
     const EditorSnapshot *oldest = app->undo_stack.v[0];
     app->box_burst.active = true;
     app->box_burst.snap = oldest;
-    for (int i = 0; i < 59; i++) app_push_undo(app);
+    for (int i = 0; i < 59; i++) app_push_undo(app, "test edit");
     CHECK_INT_EQ(app->undo_stack.n, 60);
     CHECK(app->box_burst.active && app->box_burst.snap == oldest);
-    app_push_undo(app);
+    app_push_undo(app, "test edit");
     CHECK_INT_EQ(app->undo_stack.n, 60);
     CHECK(!app->box_burst.active);
     CHECK(app->box_burst.snap == NULL);
@@ -703,7 +703,7 @@ static void test_null_and_unloaded_guards(void)
     app_snapshot_free(NULL);
     app_restore_snapshot(NULL, NULL);
     app_restore_snapshot(app, NULL);
-    app_push_undo(NULL);
+    app_push_undo(NULL, NULL);
     app_undo(NULL);
     app_redo(NULL);
     app_discard_selected_action(NULL);
@@ -713,7 +713,7 @@ static void test_null_and_unloaded_guards(void)
     app->char_data = NULL;
     app_set_status(app, "Ready.");
     CHECK(app_capture_snapshot(app) == NULL);
-    app_push_undo(app);
+    app_push_undo(app, "test edit");
     CHECK_INT_EQ(app->undo_stack.n, 0);
     app_undo(app);
     app_redo(app);
@@ -890,8 +890,93 @@ static void test_statusbar_first_override_edit(void)
     app_test_shared_end();
 }
 
+static char *menu_entry_label(App *app, const char *name)
+{
+    const char *menu = NULL;
+    int idx = -1;
+    CHECK(app_menu_entry(app, name, &menu, &idx));
+    if (!menu || idx < 0) return util_xstrdup("");
+    char ibuf[16];
+    snprintf(ibuf, sizeof ibuf, "%d", idx);
+    TKC(app->tk, menu, "entrycget", ibuf, "-label");
+    return util_xstrdup(tkc_result(app->tk));
+}
+
+static void check_labels(App *app, const char *undo, const char *redo)
+{
+    char *u = menu_entry_label(app, "undo"), *r = menu_entry_label(app, "redo");
+    CHECK_STR_EQ(u, undo);
+    CHECK_STR_EQ(r, redo);
+    free(u);
+    free(r);
+    /* the toolbar buttons' tooltips name the step first, as the menu does */
+    const ToolTip *tu = tooltip_of(app->tips, app->btn_undo), *tr = tooltip_of(app->tips, app->btn_redo);
+    CHECK(tu && tr);
+    if (!tu || !tr) return;
+    if (strcmp(undo, "Undo")) CHECK(util_startswith(tooltip_text(tu), undo) && strstr(tooltip_text(tu), ".\n\n"));
+    else CHECK(!util_startswith(tooltip_text(tu), "Undo: ") && strstr(tooltip_text(tu), "Ctrl+Z"));
+    if (strcmp(redo, "Redo")) CHECK(util_startswith(tooltip_text(tr), redo) && strstr(tooltip_text(tr), ".\n\n"));
+    else CHECK(!util_startswith(tooltip_text(tr), "Redo: ") && strstr(tooltip_text(tr), "Ctrl+Y"));
+}
+
+/* Each undo step has a name: the Undo and Redo entries (and the buttons' tooltips) name the step they would take, plain
+ * "Undo" / "Redo" when there is none, and the status after an undo or a redo names it (in the Output pane too). */
+static void test_undo_and_redo_name_their_step(void)
+{
+    OPEN(app, 0x00);
+    check_labels(app, "Undo", "Redo");
+#define DMG (app->char_data->hit_data.v[0].damage) /* a restore replaces the table: no pointer into it is kept */
+    int64_t dmg = DMG;
+    app_push_undo(app, "hit row damage");
+    DMG = dmg + 1;
+    app_push_undo(app, "move atk box");
+    DMG = dmg + 2;
+    app->dirty_data = true;
+    check_labels(app, "Undo: move atk box", "Redo");
+
+    app_undo(app);
+    CHECK_INT_EQ(DMG, dmg + 1);
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_status), "Undid: move atk box");
+    check_labels(app, "Undo: hit row damage", "Redo: move atk box");
+    app_undo(app);
+    CHECK_INT_EQ(DMG, dmg);
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_status), "Undid: hit row damage");
+    check_labels(app, "Undo", "Redo: hit row damage");
+
+    app_redo(app);
+    CHECK_INT_EQ(DMG, dmg + 1);
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_status), "Redid: hit row damage");
+    check_labels(app, "Undo: hit row damage", "Redo: move atk box");
+    app_redo(app);
+    CHECK_INT_EQ(DMG, dmg + 2);
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_status), "Redid: move atk box");
+    check_labels(app, "Undo: move atk box", "Redo");
+
+    char *pane = app_output_text(app);
+    const char *order[] = {"  Undid: move atk box\n", "  Undid: hit row damage\n", "  Redid: hit row damage\n",
+                           "  Redid: move atk box\n"};
+    const char *at = pane;
+    for (size_t i = 0; i < 4; i++) {
+        const char *p = strstr(at, order[i]);
+        CHECK(p != NULL);
+        if (p) at = p + strlen(order[i]);
+    }
+    free(pane);
+
+    /* a step without a name keeps the old texts */
+    app_push_undo(app, NULL);
+    check_labels(app, "Undo", "Redo");
+    app_undo(app);
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_status), "Undid last change.");
+    check_labels(app, "Undo: move atk box", "Redo");
+    DMG = dmg;
+#undef DMG
+    app_test_shared_end();
+}
+
 void suite_app_undo(void)
 {
+    test_undo_and_redo_name_their_step();
     /* the editor opens on Ryu: those tests first, then Strider, then Akuma */
     test_statusbar_first_override_edit();
     test_undo_cap_60_and_redo_clear();

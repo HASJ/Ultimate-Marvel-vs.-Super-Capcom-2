@@ -398,7 +398,7 @@ static void test_the_state_of_init(void)
     CHECK_INT_EQ(app->acts_meta.n, 0);
     CHECK(app_capture_snapshot(app) == NULL);
     app_snapshot_free(NULL);
-    app_push_undo(app);
+    app_push_undo(app, "test edit");
     CHECK_INT_EQ(app->undo_stack.n, 0);
 }
 

@@ -886,6 +886,11 @@ static void test_a_second_press_after_the_game_ended_restores_first(void)
     app_test_in_game(app);
     if (lock != INVALID_HANDLE_VALUE) CloseHandle(lock);
     CHECK(util_startswith(status(app), "Could not restore "));
+    {
+        char *said = util_xstrdup(status(app));
+        app_test_check_reported(app, said); /* an error report: the Output pane has it and opened */
+        free(said);
+    }
     CHECK_INT_EQ(spawn.calls, 1);
     /* the page came back, so its backup is gone; the DAT's failed backup and its temp folder are kept for the retry */
     CHECK(app->test_proc == NULL && app->test_ml_backup == NULL);

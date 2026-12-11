@@ -8,7 +8,8 @@
  * - the numeric frame spinboxes get no -command at creation: app_wire installs it (same runtime behaviour, since
  *   Python's _wire_field overwrites -command right after creation);
  * - where Python would raise on an unreadable Tk variable (IntVar/BooleanVar/DoubleVar), an out-of-range frame index
- *   or an editor_data error, C writes one "error: ..." line to stderr and returns without running later statements;
+ *   or an editor_data error, C reports it (app_report_error: the status line, the Output pane and stderr) and returns
+ *   without running later statements;
  *   where such a chain crosses a declared void function of another file, C stops at that boundary;
  * - app_flush_live_readout catches "tk: ..." dies from app_refresh_live_readout with a local util_die_hook (Python's
  *   except tk.TclError: pass); app_sync_frame_to_ui resets suppress_callbacks under a local util_die_hook before
@@ -62,7 +63,7 @@ static int64_t signed_byte_view(int64_t v)
 static bool read_intvar(App *app, const char *var, int64_t *out)
 {
     if (app_intvar_get(app->tk, var, out)) return true;
-    fprintf(stderr, "error: expected floating-point number but got \"%s\"\n", tkc_var_get(app->tk, var));
+    app_report_error(app, "Expected a number but got \"%s\"", tkc_var_get(app->tk, var));
     return false;
 }
 
@@ -73,7 +74,7 @@ static bool read_boolvar(App *app, const char *var, bool *out)
     bool ok = (TKC_TRY(tk, "string", "is", "boolean", "-strict", raw) && !strcmp(tkc_result(tk), "1")) ||
               (TKC_TRY(tk, "string", "is", "integer", "-strict", raw) && !strcmp(tkc_result(tk), "1"));
     if (!ok) {
-        fprintf(stderr, "error: expected boolean value but got \"%s\"\n", raw);
+        app_report_error(app, "Expected a yes/no value but got \"%s\"", raw);
         free(raw);
         return false;
     }
@@ -85,7 +86,7 @@ static bool read_boolvar(App *app, const char *var, bool *out)
 static bool read_doublevar(App *app, const char *var, double *out)
 {
     if (tkc_var_get_double(app->tk, var, out)) return true;
-    fprintf(stderr, "error: expected floating-point number but got \"%s\"\n", tkc_var_get(app->tk, var));
+    app_report_error(app, "Expected a number but got \"%s\"", tkc_var_get(app->tk, var));
     return false;
 }
 
@@ -664,7 +665,7 @@ void app_refresh_live_readout(App *app)
         char *err = NULL;
         const FdI64Map *ref = editor_data_ref_damage(app->repo_root, &err);
         if (!ref) {
-            fprintf(stderr, "error: %s\n", err ? err : "ref_damage failed");
+            app_report_error(app, "Live readout not updated: %s", err ? err : "the reference damage could not be read");
             free(err);
             frame_data_free(&pl);
             free(props_txt);
@@ -674,7 +675,7 @@ void app_refresh_live_readout(App *app)
         }
         GenRow *row = util_xcalloc(1, sizeof *row);
         if (!editor_data_live_row(app->repo_root, &pl, em, ref, &app->bounce_rules, row, &err)) {
-            fprintf(stderr, "error: %s\n", err ? err : "live_row failed");
+            app_report_error(app, "Live readout not updated: %s", err ? err : "the move's row could not be computed");
             free(err);
             free(row);
             frame_data_free(&pl);
@@ -1374,7 +1375,7 @@ static void scale_current_state_duration(App *app, double mult, int delta)
         free(frs);
         return;
     }
-    app_push_undo(app);
+    app_push_undo(app, "state duration");
     bool changed = false;
     for (size_t i = 0; i < n; i++) {
         CGFrame *fr = frs[i];
@@ -1711,7 +1712,7 @@ void app_on_frame_fields_changed(App *app)
     FRAME_READ(rival, rival, -32768, 65535, 0xFFFF);
 #undef FRAME_READ
 
-    app_push_undo(app);
+    app_push_undo(app, app_undo_frame_name(fr, &next));
     if (app->char_data) {
         while ((uint64_t)next.box >= app->char_data->frame_boxes.n) {
             FrameBox zero = {0};
@@ -1749,7 +1750,7 @@ void app_duplicate_current_frame(App *app)
     size_t i = 0, owner_n = 0;
     CharSequence *owner = current_frame_owner(app, app->current_frame_idx, &i, &owner_n);
     if (!owner) return;
-    app_push_undo(app);
+    app_push_undo(app, "duplicate frame");
 
     SeqItemVec *items = &owner->items; /* the declaration that holds the frame */
     SeqItem dup = {0};
@@ -1780,7 +1781,7 @@ void app_delete_current_frame(App *app)
     CGFrame **state_frs = app_state_frames(app, &state_n);
     free(state_frs);
     bool was_last = app->current_frame_idx - app_current_state_first_frame(app) == (int64_t)state_n - 1;
-    app_push_undo(app);
+    app_push_undo(app, "delete frame");
 
     SeqItemVec *items = &owner->items;
     bool was_end = (items->v[i].frame.end & CONST_END_OF_DATA) != 0;
@@ -2309,7 +2310,7 @@ void app_advance_ticks(App *app, int64_t ticks)
             break;
         }
         if (app->current_frame_idx < 0 || (uint64_t)app->current_frame_idx >= n) {
-            fprintf(stderr, "error: list index out of range\n");
+            app_report_error(app, "Playback step skipped: frame %lld is outside the strip", (long long)app->current_frame_idx);
             free(frs);
             return;
         }
@@ -2453,6 +2454,7 @@ void app_set_folded_groups(App *app, const StrList *names)
     while (smap_next(&app->frame_groups, &it, &title, &v))
         fold_group_set_folded(v.p, smap_get(&app->folded_groups, title, NULL), false);
     if (app->frame_flow) wrap_flow_request_layout(app->frame_flow);
+    app_output_sync_fold(app); /* the Output pane's fold is in the same set (app_output.c) */
 }
 
 /* ---- Free hook ---- */

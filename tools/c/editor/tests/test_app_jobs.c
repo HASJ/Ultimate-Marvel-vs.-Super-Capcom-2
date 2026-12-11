@@ -218,6 +218,87 @@ static char *fake_cmake(int build_exit, bool wait, bool done)
     return path;
 }
 
+/* the fake cmake of the Output pane tests: --build prints the file lines (then waits when wait) and exits build_exit */
+static char *fake_cmake_lines(int build_exit, const char *lines, bool wait)
+{
+    char *path = fmt("%s\\fake_cmake_lines.cmd", root);
+    char *text = fmt("@echo off\r\nif \"%%~1\"==\"--install\" exit /b 0\r\necho x>>\"%s\"\r\n"
+                     "\"%s\" app_jobs --jobs-helper \"lines=%s\" %s%s%s exit=%d\r\nexit /b %%errorlevel%%\r\n",
+                     calls_file, self_exe, lines, wait ? "\"wait=" : "", wait ? release : "", wait ? "\"" : "",
+                     build_exit);
+    put_file(path, text);
+    free(text);
+    return path;
+}
+
+/* the file the fakes print: "<stem> 1" to "<stem> n", one a line; its path is malloc'ed */
+static char *numbered_lines(const char *stem, int n)
+{
+    char *path = fmt("%s\\%s.txt", root, stem);
+    StrBuf sb;
+    sb_init(&sb);
+    for (int i = 1; i <= n; i++) sb_printf(&sb, "%s %d\r\n", stem, i);
+    put_file(path, sb.s);
+    sb_free(&sb);
+    return path;
+}
+
+/* the pane's text after the first len characters (what a test appended since it took len); malloc'ed */
+static char *pane_since(App *app, size_t len)
+{
+    char *text = app_output_text(app);
+    char *out = util_xstrdup(strlen(text) >= len ? text + len : "");
+    free(text);
+    return out;
+}
+
+static size_t pane_len(App *app)
+{
+    char *text = app_output_text(app);
+    size_t n = strlen(text);
+    free(text);
+    return n;
+}
+
+static size_t count_of(const char *hay, const char *needle)
+{
+    size_t n = 0;
+    for (const char *p = strstr(hay, needle); p; p = strstr(p + 1, needle)) n++;
+    return n;
+}
+
+/* "<stem> 1" to "<stem> n" appear in text as job lines ("  <stem> i\n" after the time), in this order */
+static bool lines_in_order(const char *text, const char *stem, int n)
+{
+    const char *at = text;
+    for (int i = 1; i <= n; i++) {
+        char want[64];
+        snprintf(want, sizeof want, "  %s %d\n", stem, i);
+        const char *p = strstr(at, want);
+        if (!p) return false;
+        at = p + strlen(want);
+    }
+    return true;
+}
+
+static size_t pane_mark;
+static const char *pane_want;
+
+static bool pane_has_want(App *app)
+{
+    char *since = pane_since(app, pane_mark);
+    bool has = strstr(since, pane_want) != NULL;
+    free(since);
+    return has;
+}
+
+/* folds the Output pane again (a failed job opens it), as the suite's other tests expect it */
+static void fold_pane(App *app)
+{
+    fold_group_set_folded(app->output_fold, true, true);
+    CHECK(app_output_folded(app));
+}
+
 /* ---- the message boxes ---- */
 
 typedef struct {
@@ -711,11 +792,13 @@ static void test_a_test_root_never_runs_the_real_cmake(void)
     CHECK(spin_until(app, has_msg, 20000));
     CHECK_INT_EQ(msgs.count, 1);
     CHECK_STR_EQ(msgs.title[0], "Build Failed");
-    CHECK_STR_EQ(msgs.msg[0], "RuntimeError: game_root is a test root and rebuild_cmake is not set; cmake was not run");
+    CHECK_STR_EQ(msgs.msg[0], "RuntimeError: game_root is a test root and rebuild_cmake is not set; cmake was not run."
+                              "\n\nThe whole output is in the Output pane.");
     CHECK(app->dirty_src_c);
     CHECK_INT_EQ(count_lines(calls_file), 0);
     CHECK(spin_until(app, not_rebuilding, 5000));
     refused--; /* the one refusal this test asked for */
+    fold_pane(app);
     app->dirty_src_c = false;
     end_app();
 }
@@ -740,18 +823,132 @@ static void test_a_failed_or_crashed_rebuild_reports_the_error(void)
         CHECK_INT_EQ(msgs.count, 1);
         CHECK(msgs.kind[0] == TKC_MSG_ERROR);
         CHECK_STR_EQ(msgs.title[0], "Build Failed");
-        if (i == 0) CHECK(util_startswith(msgs.msg[0], "cmake --build failed:\n"));
+        if (i == 0) CHECK(util_startswith(msgs.msg[0], "cmake --build failed."));
         else CHECK(strstr(msgs.msg[0], "could not be started") != NULL);
+        CHECK(util_endswith(msgs.msg[0], "\n\nThe whole output is in the Output pane."));
         CHECK_STR_EQ(status(app), "Build failed (see error dialog).");
         CHECK(app->dirty_src_c); /* a failure leaves the edits unbuilt */
         CHECK_STR_EQ(menu_state(app, "rebuild"), "normal");
         CHECK(spin_until(app, not_rebuilding, 5000));
     }
     CHECK_INT_EQ(app_test_shared_state()->errors, 0);
+    CHECK(!app_output_folded(app)); /* a failed build opens the Output pane */
+    fold_pane(app);
     app->dirty_src_c = false;
     end_app();
     free(cmake);
     free(missing);
+}
+
+/* ---- the Output pane ---- */
+
+/* A rebuild streams cmake's lines into the pane while it runs, in order, as job lines; the running clock stays out of
+ * it; the result is one line. */
+static void test_rebuild_streams_its_lines_into_the_output_pane(void)
+{
+    reset_files();
+    App *app = open_app();
+    CHECK(app != NULL);
+    if (!app) return;
+    app_test_clock_step(1.0); /* every poll's clock reads a second later */
+    char *lines = numbered_lines("build line", 5);
+    char *cmake = fake_cmake_lines(0, lines, true);
+    app->rebuild_cmake = cmake;
+    pane_mark = pane_len(app);
+    app_on_rebuild_exe(app);
+    CHECK(app_rebuild_running(app));
+    pane_want = "  build line 5\n";
+    CHECK(spin_until(app, pane_has_want, 10000)); /* in the pane while cmake still runs */
+    CHECK(app_rebuild_running(app));
+    app_test_pump(app->tk, 600); /* a few polls with their clock */
+    do_release();
+    CHECK(spin_until(app, has_msg, 20000));
+    CHECK_STR_EQ(msgs.title[0], "Build Complete");
+    char *since = pane_since(app, pane_mark);
+    CHECK(lines_in_order(since, "build line", 5));
+    CHECK_INT_EQ(count_of(since, "Rebuilding mvc2dc.exe ("), 1); /* the start's line, no clock line */
+    CHECK_INT_EQ(count_of(since, "Rebuild EXE finished: ok.\n"), 1);
+    CHECK(strstr(since, "  Rebuilt and installed mvc2dc.exe") != NULL); /* the status of the result */
+    free(since);
+    CHECK(app_output_folded(app)); /* a build that works leaves the pane folded */
+    end_app();
+    free(cmake);
+    free(lines);
+}
+
+/* A failed build's box shows the first line and the last 15 of cmake's output; the pane has all of them. */
+static void test_a_failed_build_shows_its_last_lines_and_the_pane_has_them_all(void)
+{
+    reset_files();
+    App *app = open_app();
+    CHECK(app != NULL);
+    if (!app) return;
+    char *lines = numbered_lines("fail line", 20);
+    char *cmake = fake_cmake_lines(2, lines, false);
+    app->rebuild_cmake = cmake;
+    app->dirty_src_c = true;
+    pane_mark = pane_len(app);
+    app_on_rebuild_exe(app);
+    CHECK(spin_until(app, has_msg, 20000));
+    CHECK(spin_until(app, not_rebuilding, 5000));
+    CHECK_INT_EQ(msgs.count, 1);
+    CHECK(msgs.kind[0] == TKC_MSG_ERROR);
+    StrBuf want;
+    sb_init(&want);
+    sb_printf(&want, "cmake --build failed.\n\nThe last 15 lines of its output:\n");
+    for (int i = 6; i <= 20; i++) sb_printf(&want, "fail line %d%s", i, i < 20 ? "\n" : "");
+    sb_printf(&want, "\n\nThe whole output is in the Output pane.");
+    CHECK_STR_EQ(msgs.msg[0], want.s);
+    sb_free(&want);
+    char *since = pane_since(app, pane_mark);
+    CHECK(lines_in_order(since, "fail line", 20));
+    CHECK_INT_EQ(count_of(since, "Rebuild EXE finished: failed.\n"), 1);
+    free(since);
+    char *tagged = NULL;
+    if (TKC_TRY(app->tk, app->output_text, "tag", "prevrange", "error", "end")) {
+        StrList range = tkc_result_list(app->tk);
+        if (range.n == 2 && TKC_TRY(app->tk, app->output_text, "get", range.v[0], range.v[1]))
+            tagged = util_xstrdup(tkc_result(app->tk));
+        strlist_free(&range);
+    }
+    CHECK(tagged && util_endswith(tagged, "Rebuild EXE finished: failed.\n"));
+    free(tagged);
+    CHECK(!app_output_folded(app));
+    fold_pane(app);
+    app->dirty_src_c = false;
+    end_app();
+    free(cmake);
+    free(lines);
+}
+
+/* The measurement's lines reach the pane while it runs, in order; the clock lines of its status stay out. */
+static void test_measure_lines_go_to_the_output_pane(void)
+{
+    reset_files();
+    fake_reset();
+    App *app = open_app();
+    CHECK(app != NULL);
+    if (!app) return;
+    app_test_clock_step(1.0);
+    fake_lines("measure line 1\r\nmeasure line 2\r\n\r\nmeasure line 3\r\nmeasure line 4\r\nmeasured 4 jobs\r\n");
+    fake.wait = true;
+    pane_mark = pane_len(app);
+    app_start_measure(app, 0);
+    pane_want = "  measured 4 jobs\n";
+    CHECK(spin_until(app, pane_has_want, 10000));
+    CHECK(app_measure_running(app));
+    app_test_pump(app->tk, 600);
+    CHECK(util_startswith(status(app), "Measuring pl00 (0:"));
+    do_release();
+    CHECK(spin_until(app, has_msg, 20000));
+    char *since = pane_since(app, pane_mark);
+    CHECK(lines_in_order(since, "measure line", 4));
+    CHECK_INT_EQ(count_of(since, "Measuring pl00 ("), 0);
+    CHECK_INT_EQ(count_of(since, "  Measuring pl00 in the game"), 1);
+    CHECK_INT_EQ(count_of(since, "Measure & Update Movelist pl00 finished: ok.\n"), 1);
+    CHECK(strstr(since, "  pl00 movelist updated: measured 4 jobs;") != NULL);
+    free(since);
+    end_app();
 }
 
 /* test_keyboard2.py BackgroundCommandTests.test_measure_and_rebuild_do_not_run_together */
@@ -942,6 +1139,9 @@ void suite_app_jobs(void)
     test_a_failed_or_crashed_rebuild_reports_the_error();
     test_a_test_root_never_runs_the_real_cmake();
     test_measure_and_rebuild_do_not_run_together();
+    test_rebuild_streams_its_lines_into_the_output_pane();
+    test_a_failed_build_shows_its_last_lines_and_the_pane_has_them_all();
+    test_measure_lines_go_to_the_output_pane();
     app_test_shared_close();
     test_job_close_abandons_pending_copy_and_dialog();
     do_release();
