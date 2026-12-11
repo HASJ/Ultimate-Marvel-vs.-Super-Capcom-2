@@ -12,7 +12,10 @@
  * Beyond app.py: a click on the box already selected, released within 3 pixels (a drag starts past them), takes the
  * next of the fighter's boxes under the pointer in slot order, and the status line names a pick among several; a
  * text item tagged "readout" in the top-left corner shows the pointer's place in dots and the box under it, drawn
- * last by every redraw and cleared on <Leave>; the wheel zooms as the zoom keys do (zoom), a step per 120 of %D.
+ * last by every redraw and cleared on <Leave>; the wheel zooms as the zoom keys do (zoom), a step per 120 of %D. While
+ * the "Saved" switch (beside "Shots") is on, each redraw first draws the saved place of every box the frame shows elsewhere
+ * now as a dashed, disabled rectangle tagged "ghost" (app_changes_draw_ghosts), under the boxes and outside
+ * box_screen_rects, so no click, cycle or hover readout takes it.
  *
  * Where else it differs from app.py, and why:
  * - app_get_frame_box gives a zero FrameBox of this file that the next call clears where Python makes a new one (the
@@ -473,6 +476,12 @@ void app_build_centre(App *app, const char *parent)
         tkc_command(tk, cb_shots, cmd_redraw, app));
     TKC(tk, "pack", cb_shots, "-side", "left", "-padx", "8 3");
     attach_field_tip(app, cb_shots, "show_shots");
+    /* the Saved switch: the saved places of moved boxes as dashed ghosts (app_changes.c) */
+    const char *cb_saved = tkc_path(tk, layers, "checkbutton");
+    TKC(tk, "ttk::checkbutton", cb_saved, "-text", "Saved", "-variable", app->var_show_saved, "-command",
+        tkc_command(tk, cb_saved, cmd_redraw, app));
+    TKC(tk, "pack", cb_saved, "-side", "left", "-padx", "3");
+    attach_field_tip(app, cb_saved, "show_saved");
 
     /* Interactive Canvas */
     const char *cwrap = TKW(tk, "ttk::frame", parent, "frame", "-relief", "sunken", "-borderwidth", "1");
@@ -965,6 +974,9 @@ static bool draw_canvas_items(App *app)
     /* Origin marker on top of sprite base */
     canvas_oval(tk, c, ox - 4.0, oy - 4.0, ox + 4.0, oy + 4.0, theme_c(app->theme, "origin_fill"),
                 theme_c(app->theme, "origin_line"));
+
+    /* The saved places of the boxes this frame shows elsewhere now, dashed, under the boxes (app_changes.c) */
+    if (!app_changes_draw_ghosts(app, ox, oy, sx, sy)) return false;
 
     /* Draw collision boxes */
     FrameBox *fb = app_get_frame_box(app, fr->box);

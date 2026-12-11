@@ -1,8 +1,8 @@
 /* app_output: the Output pane and the day's log file.
  *
  * The pane sits between the workspaces and the status bar: a fold group titled "Output" (fold_group.c), folded at
- * start, whose body is a ttk::notebook (app->output_notebook) with one tab, "Output", holding a read-only text and its
- * scrollbar. Each line reads "HH:MM:SS  <text>" (local time); a text of several lines continues on lines indented to
+ * start, whose body is a ttk::notebook (app->output_notebook) with two tabs: "Output", holding a read-only text and
+ * its scrollbar, and "Changes", the list of unsaved changes, which app_changes.c builds and fills. Each line reads "HH:MM:SS  <text>" (local time); a text of several lines continues on lines indented to
  * the text. A line has one of three kinds, each a text tag of its name: status (every text app_set_status shows, but
  * not the running clocks of the jobs), job (the output of Rebuild EXE and Measure & Update Movelist, and their result),
  * and error (app_report_error), which the theme's "warn" colour marks. The text keeps output_max_lines lines
@@ -279,6 +279,7 @@ void app_build_output_pane(App *app)
     tooltip_attach(app->tips, text, tooltip_field("output_text"));
     app_output_apply_theme(app);
     TKC(tk, text, "configure", "-state", "disabled");
+    app_build_changes_tab(app); /* the second tab, the unsaved changes (app_changes.c) */
     fold_group_set_folded(g, true, false); /* folded at start; the set names it only while it is open */
     for (size_t i = 0; i < app->output_pending.n; i++) {
         const char *p = app->output_pending.v[i];

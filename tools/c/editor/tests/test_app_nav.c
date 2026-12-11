@@ -401,7 +401,7 @@ static void test_the_unsaved_prompt(void)
         CHECK_INT_EQ(msgs.count, 1);
         CHECK_INT_EQ(msgs.kind, TKC_MSG_YESNO);
         CHECK_STR_EQ(msgs.title, "Unsaved Changes");
-        CHECK_STR_EQ(msgs.msg, "You have unsaved changes. Discard and switch character?");
+        app_test_check_prompt(msgs.msg, "You have unsaved changes. Discard and switch character?");
         CHECK_INT_EQ(app->char_id, 0);
         CHECK(app->dirty_data);
         CHECK_STR_EQ(tkc_var_get(tk, app->var_char), label0); /* the character box is put back */

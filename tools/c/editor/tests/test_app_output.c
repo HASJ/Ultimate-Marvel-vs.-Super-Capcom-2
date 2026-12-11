@@ -78,10 +78,12 @@ static void test_pane_exists_and_starts_folded(void)
     strlist_free(&slaves);
     TKC(tk, app->output_notebook, "tabs");
     StrList tabs = tkc_result_list(tk);
-    CHECK_INT_EQ(tabs.n, 1);
-    if (tabs.n == 1) {
+    CHECK_INT_EQ(tabs.n, 2); /* Output, then Changes (app_changes.c) */
+    if (tabs.n == 2) {
         TKC(tk, app->output_notebook, "tab", tabs.v[0], "-text");
         CHECK_STR_EQ(tkc_result(tk), "Output");
+        TKC(tk, app->output_notebook, "tab", tabs.v[1], "-text");
+        CHECK(util_startswith(tkc_result(tk), "Changes"));
     }
     strlist_free(&tabs);
     TKC(tk, app->output_text, "cget", "-state");

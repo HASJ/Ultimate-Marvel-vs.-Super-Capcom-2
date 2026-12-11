@@ -5,7 +5,8 @@
  * eviction past 60 steps, redo clear, pop after restore, character switch, or app_vars_free).
  *
  * app_saved_hit_data reads the saved baseline's hit data (the Tables workspace marks the attack rows that differ from
- * it). A new baseline, a restored snapshot and Discard Action fill the attack rows table again
+ * it), and app_saved_data the whole of it, read-only (the Changes list of app_changes.c). A new baseline, a dirty
+ * recompute and an undo step invalidate the Changes list (app_changes_invalidate). A new baseline, a restored snapshot and Discard Action fill the attack rows table again
  * (app_refresh_attack_table).
  *
  * Where it differs from app.py, and why:
@@ -433,7 +434,29 @@ void app_capture_baseline(App *app)
     }
     app_snapshot_free(app->saved_baseline);
     app->saved_baseline = next;
+    app_changes_invalidate(app);
     app_refresh_attack_table(app); /* a load, a reload or a Save: the rows and their marks against the new baseline */
+}
+
+/* The saved baseline as the Changes list reads it (app_changes.c): pointers into the baseline, valid until the next
+ * baseline (a load, a reload, a Save). False before a load. The baseline itself stays private to this file. */
+bool app_saved_data(const App *app, AppSavedData *out)
+{
+    const EditorSnapshot *b = app ? app->saved_baseline : NULL;
+    if (!b || !out) return false;
+    out->sequences = &b->sequences;
+    out->frame_boxes = &b->frame_boxes;
+    out->hit_boxes = &b->hit_boxes;
+    out->hit_data = &b->hit_data;
+    out->bounce_rules = &b->bounce_rules;
+    out->cancel_rules = &b->cancel_rules;
+    out->rbeat_rules = &b->rbeat_rules;
+    out->chain_off_rules = &b->chain_off_rules;
+    out->from_rules = &b->from_rules;
+    out->atck_gauge_tbl = &b->atck_gauge_tbl;
+    out->whiffs = &b->effective_whiffs;
+    out->overrides = b->overrides;
+    return true;
 }
 
 /* The hit data of the saved baseline (what the files hold), or NULL before a load. */
@@ -626,6 +649,7 @@ static bool from_equal(const NmlFromVec *a, const NmlFromVec *b)
 void app_recompute_dirty(App *app)
 {
     const EditorSnapshot *base = app->saved_baseline;
+    app_changes_invalidate(app);
     if (!base || !app->char_data) return;
     app->dirty_data = !data_equal(app->char_data, base);
     app->bounce_dirty = !bounce_equal(&app->bounce_rules, &base->bounce_rules);
@@ -810,6 +834,7 @@ void app_push_undo(App *app, const char *name)
         app->undo_stack.n--;
     }
     clear_snapshots(app, &app->redo_stack);
+    app_changes_invalidate(app);
     app_update_undo_buttons(app);
     app_refresh_statusbar_at_idle(app);
 }

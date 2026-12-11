@@ -583,8 +583,15 @@ bool app_load_char(App *app, int char_id, bool prompt_dirty)
     bool dirty = areas.n != 0;
     strlist_free(&areas);
     if (prompt_dirty && dirty && app->char_data) {
-        if (!tkc_msg_yesno(app->tk, NULL, "Unsaved Changes",
-                           "You have unsaved changes. Discard and switch character?")) {
+        /* the question, then the first 12 lines of the Changes list (app_changes.c) */
+        char *list = app_changes_summary(app, 12);
+        StrBuf q;
+        sb_init(&q);
+        sb_printf(&q, "You have unsaved changes. Discard and switch character?%s%s", *list ? "\n\n" : "", list);
+        free(list);
+        bool yes = tkc_msg_yesno(app->tk, NULL, "Unsaved Changes", q.s);
+        sb_free(&q);
+        if (!yes) {
             set_var_char(app, app->char_id); /* revert the character box */
             return false;
         }
@@ -1629,11 +1636,13 @@ StrList app_unsaved_areas(const App *app)
 
 void app_refresh_statusbar(App *app)
 {
+    app_changes_invalidate(app); /* every edit, undo, redo, Save and load ends here: the Changes list follows */
     if (!app->var_sb_char) return;
     char *label = app_char_label(app->char_id);
     tkc_var_set(app->tk, app->var_sb_char, label);
     free(label);
     StrList areas = app_unsaved_areas(app);
+    app_set_title_unsaved(app, areas.n != 0); /* the window title starts with a dot while anything is unsaved */
     if (areas.n) {
         char *joined = strlist_join(&areas, ", ");
         StrBuf sb;

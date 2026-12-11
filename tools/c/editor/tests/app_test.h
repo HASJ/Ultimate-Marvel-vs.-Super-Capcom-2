@@ -438,13 +438,24 @@ static inline void app_test_record_msgs(Tkc *tk, AppTestMsgs *m)
 }
 
 /* count message boxes so far, the last one with this title (and this text, unless text is NULL) */
+/* An unsaved-changes prompt: its question, then nothing or a blank line and the lines of the Changes list
+ * (app_changes_summary). */
+static inline void app_test_check_prompt(const char *got, const char *question)
+{
+    bool head = got && util_startswith(got, question);
+    if (!head) fprintf(stderr, "app_test: prompt \"%s\"\n  does not start with \"%s\"\n", got ? got : "", question);
+    CHECK(head);
+    if (head) CHECK(!got[strlen(question)] || util_startswith(got + strlen(question), "\n\n"));
+}
+
 static inline void app_test_check_msg(const AppTestMsgs *m, int count, const char *title, const char *text)
 {
     CHECK_INT_EQ(m->count, count);
     int i = count - 1;
     if (m->count != count || i < 0 || i >= APP_TEST_MSGS) return;
     CHECK_STR_EQ(m->title[i], title);
-    if (text) CHECK_STR_EQ(m->text[i], text);
+    if (text && util_startswith(text, "You have unsaved changes.")) app_test_check_prompt(m->text[i], text);
+    else if (text) CHECK_STR_EQ(m->text[i], text);
 }
 
 /* the refusals only the stage 6 functions show (app_save.c, app_jobs.c, app_test_game.c) */

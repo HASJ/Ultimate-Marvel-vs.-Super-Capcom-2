@@ -1131,6 +1131,13 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
         "as they run, and errors in the warning colour. Read-only.",
     },
     {
+        "changes_list",
+        "Every unsaved change against the saved files, one line per changed field of a record: the place (the move, "
+        "frame and box, the attack row, the rule), the field, the saved value and the new one. A box or box set that "
+        "several frames share is one line, with the count of its frames. The tab's title counts the lines. Double "
+        "click a line, or press Enter on it, to go to its place. Read-only.",
+    },
+    {
         "sb_char",
         "The character that is loaded (its ID and name).",
     },
@@ -1357,6 +1364,11 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
         "one selects the row of the state it shows. What the preview does not know (a position, the frame) is said on "
         "the canvas, never drawn at a guessed place. On a shot row of the move tree, the shot plays on its own ticks.",
     },
+    {
+        "show_saved",
+        "Draws, dashed and under the boxes, the saved place of every box this frame shows somewhere else now (an "
+        "unsaved move or resize), so a drag shows where the box was. Only the shown layers; the ghosts take no click.",
+    },
 };
 
 const char *const TOOLTIP_FIELD_KEYS[] = {
@@ -1387,13 +1399,13 @@ const char *const TOOLTIP_FIELD_KEYS[] = {
     "live_st", "live_act", "live_rec", "live_hit", "live_blk", "live_row_c", "live_row_m", "live_props",
     "live_measured", "live_recipe", "hd_summary", "hd_chip_info", "hd_meter_info", "hd_guard_time_eff", "hd_dm_desc",
     "hd_physics_detail", "hd_block_gain", "whiff_sp_label", "cancel_status", "btn_apply_normals", "btn_apply_whiff",
-    "btn_apply_preset", "ov_title", "ov_note", "status", "btn_job_cancel", "status_way", "output_pane", "output_text", "sb_char", "sb_dirty", "sb_version", "tree_search",
+    "btn_apply_preset", "ov_title", "ov_note", "status", "btn_job_cancel", "status_way", "output_pane", "output_text", "changes_list", "sb_char", "sb_dirty", "sb_version", "tree_search",
     "move_tree", "tree_status", "char_hint", "char_jump_summary", "char_family", "char_shared_note", "gauge_note",
     "whiff_L", "whiff_M", "whiff_H", "whiff_Ex", "assist_move", "assist_move_2", "assist_type", "assist_offset_label",
     "assist_jump", "thc_move", "thc_move_2", "thc_jump", "counter_move", "counter_move_2", "counter_note",
     "assist_props", "timer_title", "timer_row", "timer_unit", "timer_unpatchable",
     "proj_block", "proj_appears", "proj_anim", "proj_boxes", "proj_props", "proj_speed", "proj_goto", "proj_goto_other",
-    "proj_goto_off", "proj_show", "show_shots",
+    "proj_goto_off", "proj_show", "show_shots", "show_saved",
 };
 const size_t TOOLTIP_N_FIELDS = sizeof TOOLTIP_FIELD_KEYS / sizeof *TOOLTIP_FIELD_KEYS;
 

@@ -985,6 +985,18 @@ bool app_save_all(App *app)
         app_mutation_end(app);
         return false;
     }
+    /* what this Save writes, against the saved files: to the Output pane (and its log file) now, and to the character's
+     * file of saved changes once it succeeded (app_changes.c) */
+    StrList records = app_changes_records(app);
+    if (records.n) {
+        const AppChangeVec *changes = app_changes(app);
+        StrBuf text;
+        sb_init(&text);
+        sb_printf(&text, "Saving %zu change%s:", changes->n, changes->n == 1 ? "" : "s");
+        for (size_t i = 0; i < changes->n; i++) sb_printf(&text, "\n%s", changes->v[i].line);
+        app_output_append(app, APP_OUT_STATUS, text.s);
+        sb_free(&text);
+    }
     Save *s = calloc(1, sizeof *s);
     if (!s) {
         app_mutation_end(app);
@@ -1010,6 +1022,10 @@ bool app_save_all(App *app)
         app_set_status(app, s->committed ? "Files saved; editor refresh failed. Reload before continuing." : "Save failed.");
     }
     free(msg);
+    if (ok && !app_changes_note_saved(app, &records))
+        app_report_error(app, "Saved, but the list of saved changes for the commit could not be written (%s).",
+                         app->changes_dir ? app->changes_dir : "");
+    strlist_free(&records);
     if (ok) {
         char *tail_error = NULL;
         if (!run_caught(tail, s, &tail_error)) {
@@ -1070,6 +1086,9 @@ static void close_body(Save *s)
         }
         sb_puts(&sb, ".");
         strlist_free(&areas);
+        char *list = app_changes_summary(app, 12); /* the first 12 lines of the Changes list (app_changes.c) */
+        if (*list) sb_printf(&sb, "\n\n%s", list);
+        free(list);
         TkcMsgResult res = tkc_msg_yesnocancel(app->tk, NULL, "Unsaved Changes", sb.s);
         sb_free(&sb);
         if (res != TKC_MSG_YES && res != TKC_MSG_NO) return;

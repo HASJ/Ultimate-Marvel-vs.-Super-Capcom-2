@@ -109,4 +109,12 @@ StrList move_tree_view_iids(const MoveTreeView *v, const char *kind); /* "entry"
 /* _rows[iid]: false for a folder or an unknown iid; *item is NULL for an entry row. */
 bool move_tree_view_row(const MoveTreeView *v, const char *iid, const SgEntry **entry, const SgItem **item);
 
+/* The marker: fn says for each entry row (item NULL) and item row whether it carries the tag `tag` (its look is the
+ * caller's: "tag configure"). The rows are marked at once and again after every render; the text and ids of a row do
+ * not change. NULL fn: no row is marked. */
+typedef bool (*MtvMarkFn)(void *ctx, const SgEntry *entry, const SgItem *item);
+void move_tree_view_set_marker(MoveTreeView *v, const char *tag, MtvMarkFn fn, void *ctx);
+void move_tree_view_refresh_marks(MoveTreeView *v); /* asks fn again for every row */
+StrList move_tree_view_marked(const MoveTreeView *v); /* the iids that carry the marker's tag; the caller frees it */
+
 #endif

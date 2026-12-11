@@ -141,6 +141,57 @@ typedef struct {
 
 typedef VEC(ScrollableFrame *) AppScrollers;
 
+/* One line of the Changes list (app_changes.c): one changed field of a record against the saved files. The kinds are
+ * in the list's order. */
+typedef enum {
+    APP_CH_FRAME,    /* a frame's field, or a frame added or removed (a state's sequence) */
+    APP_CH_BOX,      /* a hit box's x, y, width, height (one line per box) */
+    APP_CH_BOX_SET,  /* which box a slot of a frame box set uses */
+    APP_CH_HIT_ROW,  /* an attack row's field (the hit form's label) */
+    APP_CH_BOUNCE,   /* the bounce rules of an attack row */
+    APP_CH_CANCEL,   /* the cancel rules */
+    APP_CH_RBEAT,    /* the reverse beat row */
+    APP_CH_CHAINS,   /* the chains row */
+    APP_CH_FROM,     /* the From limits */
+    APP_CH_GAUGE,    /* the on-whiff gauge of the normals */
+    APP_CH_WHIFF,    /* an edited on-whiff entry of a special */
+    APP_CH_SOURCE,   /* a staged source operation (character properties, assists, timers, ...) */
+    APP_CH_MOVELIST, /* a movelist override */
+    APP_CH_OTHER,    /* an unsaved area no line above covers */
+    APP_CH_KINDS
+} AppChangeKind;
+typedef struct {
+    AppChangeKind kind;
+    bool has_state;       /* the change is on a frame of the state (group, anim), step 1-based in its frames */
+    int64_t group, anim;
+    int step;
+    int64_t atck_no;      /* the attack row it is on; -1: none */
+    int64_t index;        /* the box, box set, gauge or rule index; -1: none */
+    const char *slot;     /* a box: the APP_BOX_SLOT_ORDER slot its first frame uses it in; NULL: none */
+    char *place;          /* "5HK, frame 3, atk box", "attack row 0x12"; owned */
+    char *field;          /* the field's label ("Damage on Hit", "x"); owned, "" when the line names no field */
+    char *old_text;       /* the saved value as text; owned; NULL: not given */
+    char *new_text;       /* the current value as text; owned; NULL: not given */
+    char *line;           /* the line for people: "5HK, frame 3, atk box: x 40 to 48 (used by 12 frames)"; owned */
+} AppChange;
+typedef VEC(AppChange) AppChangeVec;
+
+/* The saved baseline as app_saved_data gives it (app_undo.c): read-only pointers into it. */
+typedef struct {
+    const StrMap *sequences; /* seq_name -> SeqItemVec * */
+    const FrameBoxVec *frame_boxes;
+    const HitBoxVec *hit_boxes;
+    const HitDataVec *hit_data;
+    const BounceVec *bounce_rules;
+    const CancelVec *cancel_rules;
+    const RbeatVec *rbeat_rules;
+    const ChainOffVec *chain_off_rules;
+    const NmlFromVec *from_rules;
+    const IntVec *atck_gauge_tbl;
+    const IntVec *whiffs;    /* the amount of every char_data->whiff_gauges entry, edits included */
+    const PyJson *overrides; /* NULL: none */
+} AppSavedData;
+
 struct App;
 
 /* One editable field of char_panel.c (char_fields: ident -> AppCharField *). The paths are borrowed from Tkc. */
@@ -217,12 +268,18 @@ typedef struct App { /* MoveEditorApp */
 #include "app_dialogs_fields.inc"
 #include "app_output_fields.inc"
 #include "app_cannot_fields.inc"
+#include "app_changes_fields.inc"
 } App;
 
 /* ---- app_shell.c, stages 1 and 2 ---- */
 
 /* "Move", "Character", "Assists & Timers", "Movelist", "Tables" */
 extern const char *const APP_WORKSPACE_TITLES[5];
+/* The window's title, and the dot it starts with while anything is unsaved (app_set_title_unsaved). */
+#define APP_TITLE_TEXT "UMvSC2 Move Property & Hitbox Editor (mvc2-naomi-dc)"
+#define APP_TITLE_DOT "\xe2\x80\xa2 " /* U+2022 and a space */
+/* The title with the dot while unsaved is true, without it otherwise (app_refresh_statusbar calls it). */
+void app_set_title_unsaved(App *app, bool unsaved);
 /* The function the theme reads Windows' app setting with (theme_new's third argument); NULL, the default, is
  * theme_windows_uses_dark. Set it before app_new: the tests give a fake. */
 extern bool (*app_theme_uses_dark)(void);
@@ -365,6 +422,7 @@ void app_recompute_dirty(App *app);
 bool app_source_baseline_matches(App *app);
 void app_snapshot_free(EditorSnapshot *snap); /* NULL allowed */
 const HitDataVec *app_saved_hit_data(const App *app); /* the saved baseline's hit data (the files'); NULL: none */
+bool app_saved_data(const App *app, AppSavedData *out); /* the saved baseline, read-only; false before a load */
 bool app_restore_snapshot(App *app, const EditorSnapshot *snap);
 /* Pushes an undo step named by what the user did ("move atk box", "hit row damage"); the Undo and Redo menu entries and
  * buttons name the step they would take ("Undo: move atk box"), and the status after an undo or a redo names it too
@@ -968,5 +1026,46 @@ void app_cmd_layer_key(App *app);     /* app_key_layer: the digit of key_ctx_key
 void app_cmd_box_next(App *app);
 void app_cmd_box_prev(App *app);
 void app_cmd_attack_goto(App *app); /* app_attack_goto_move (app_gauge.c) */
+
+/* ---- app_changes.c: the list of unsaved changes against the saved files ---- */
+
+/* The list, computed when asked after an invalidation and kept until the next: every field that differs from the
+ * saved baseline, in the order of AppChangeKind, then by place. Empty exactly when the status bar names no unsaved
+ * area. Valid until the next invalidation. */
+const AppChangeVec *app_changes(App *app);
+/* An edit, undo, redo, Save or load may have changed the data: the list is computed again when next asked, and the
+ * views that show it (the Changes tab, the tree marks) are refreshed once, 150 ms after the last of a burst. */
+void app_changes_invalidate(App *app);
+/* Builds the "Changes" tab after "Output" in the Output pane's notebook (app_build_output_pane calls it). */
+void app_build_changes_tab(App *app);
+/* Fills the tab (one row per line, its title "Changes (N)", plain "Changes" at 0) now; the timer does it otherwise. */
+void app_changes_refresh_views(App *app);
+/* What a double click or Enter on line i does: the place of the change, when it has one (the state and frame in the
+ * Move workspace with the box's slot, the attack row's first move, the Tables, Movelist, Character or Assists
+ * workspace); the status names the line. False when it has no place or the place is not found. */
+bool app_changes_goto(App *app, size_t i);
+/* While the "Saved" switch is on: for every shown layer of the current frame whose saved box (the same frame of the
+ * same sequence in the baseline) is somewhere else now, a dashed, disabled rectangle tagged "ghost" at the saved place,
+ * drawn before the boxes (so under them) and never in box_screen_rects. app->changes_ghosts counts them. */
+bool app_changes_draw_ghosts(App *app, double ox, double oy, double sx, double sy);
+/* The first max lines of the list, one a line, then "and N more" when there are more; "" with none. Malloc'ed. The
+ * unsaved-changes prompts put it under their question. */
+char *app_changes_summary(App *app, size_t max);
+/* The list as records for the saved-changes file: "place\tfield\told\tnew\tline" ("-" for a value not given). */
+StrList app_changes_records(App *app);
+/* The folder of the saved changes, char_XX.txt per character (NULL: none is written). The start-up gives
+ * <repo>/backups/move_editor/changes only when it remembers state; the tests give a folder under test_tmp(). */
+void app_changes_set_dir(App *app, const char *dir);
+/* After a successful Save: the records Save wrote are added to the character's file; a field already in it (saved
+ * again before a commit) keeps one record with its first old value and the last new one, and goes when they are equal.
+ * False when the file could not be written; true when there is no folder. */
+bool app_changes_note_saved(App *app, const StrList *records);
+/* The commit text of the saved changes: *subject is head ("pl05 (Strider): ") and the lines joined with "; " up to 72
+ * characters, then "; and N more"; *body every line, one a line. False (both NULL) when the file is empty or missing. */
+bool app_changes_commit_text(const App *app, const char *head, char **subject, char **body);
+bool app_changes_clear_saved(App *app); /* empties the character's file after a commit; false when it cannot */
+/* The look of the marked move tree rows (tag "changed": the theme's info colour, bold); the theme change calls it. */
+void app_changes_apply_theme(App *app);
+void app_changes_free(App *app);
 
 #endif

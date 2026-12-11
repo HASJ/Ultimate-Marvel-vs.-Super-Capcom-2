@@ -22,7 +22,10 @@
  *     app_cannot.c's app_cmd_* commands, and every menu entry (on_menu_cmd) takes the button away before it runs;
  *   - the Output pane (app_output.c) is built between the status bar and the workspaces; app_set_status puts every text it
  *     shows into the pane (but a text equal to the pane's last one), app_set_status_quiet sets the status alone (the jobs'
- *     running clocks); app_start_finish names the day's log folder (backups\\move_editor\\logs) only when it remembers state;
+ *     running clocks); app_start_finish names the day's log folder (backups\\move_editor\\logs) and the saved-changes folder
+ *     (backups\\move_editor\\changes, app_changes.c) only when it remembers state;
+ *   - the window title starts with a dot (APP_TITLE_DOT) while anything is unsaved (app_set_title_unsaved, called by
+ *     app_refresh_statusbar); app.py's title never changes;
  *   - the character box takes typing (on_char_key): letters within a second make a prefix, the box shows the first
  *     character whose name starts with it, and Enter picks it as the list does; Escape or leaving the box puts the
  *     loaded character back. */
@@ -153,6 +156,15 @@ void app_set_status(App *app, const char *text)
     app_set_status_quiet(app, text);
 }
 
+void app_set_title_unsaved(App *app, bool unsaved)
+{
+    if (!app || !app->tk || app->closing) return;
+    if (!TKC_TRY(app->tk, "wm", "title", ".")) return;
+    bool dotted = util_startswith(tkc_result(app->tk), APP_TITLE_DOT);
+    if (dotted == unsaved) return;
+    TKC_TRY(app->tk, "wm", "title", ".", unsaved ? APP_TITLE_DOT APP_TITLE_TEXT : APP_TITLE_TEXT);
+}
+
 static void statusbar_at_idle(void *ctx)
 {
     app_refresh_statusbar(ctx);
@@ -216,6 +228,7 @@ static void on_theme(void *ctx, Theme *th)
         scrollable_frame_recolor(app->scrollers.v[i], theme_c(th, "bg"));
     theme_recolor(th, ".");
     if (app->move_tree) move_tree_view_apply_theme(app->move_tree, th);
+    app_changes_apply_theme(app); /* the colour of the marked tree rows */
     tkc_var_set(tk, app->var_theme, theme_mode(th));
     if (!app->char_data) return;
 
@@ -1029,7 +1042,7 @@ static App *app_new_impl(Tkc *tk, const char *repo_root, bool exclusive, int cha
         return NULL;
     }
 
-    TKC(tk, "wm", "title", ".", "UMvSC2 Move Property & Hitbox Editor (mvc2-naomi-dc)");
+    TKC(tk, "wm", "title", ".", APP_TITLE_TEXT);
     app_set_window_icon(tk);
     TKC(tk, "wm", "geometry", ".", "1580x940");
     TKC(tk, "wm", "minsize", ".", "1200", "740");
@@ -1103,6 +1116,7 @@ void app_free(App *app)
     app_dialogs_free(app);
     app_cannot_free(app);
     app_output_free(app);
+    app_changes_free(app);
     app_test_game_free(app);
     app_jobs_free(app);
     app_save_free(app);
@@ -1499,6 +1513,9 @@ void app_start_finish(App *app, double scaling, char *state_path, const PyJson *
     } else { /* the Output pane's lines go to the day's log file under the rule of the state file */
         char *logs = util_path_join(app->repo_root, "backups\\move_editor\\logs");
         app_output_set_log_dir(app, logs);
+        char *changes = util_path_join(app->repo_root, "backups\\move_editor\\changes");
+        app_changes_set_dir(app, changes); /* the saved changes the Git Commit dialog proposes (app_changes.c) */
+        free(changes);
         free(logs);
     }
 }

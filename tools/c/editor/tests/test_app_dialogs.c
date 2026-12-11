@@ -813,7 +813,8 @@ static void test_05_backup_restore_and_git_helpers(void)
     TKC(tk, b.tree, "selection", "set", orig);
     click(tk, b.win, "TButton", "Restore Selected Backup");
     CHECK_INT_EQ(h.msgs.n, 1);
-    check_msg(&h, 0, TKC_MSG_YESNO, b.win, "Confirm Restore", question.s);
+    check_msg(&h, 0, TKC_MSG_YESNO, b.win, "Confirm Restore", NULL); /* the question, then the Changes list */
+    if (h.msgs.n) app_test_check_prompt(h.msgs.v[0].text, question.s);
     check_file(dir, HIT, mod, mod_len);
     CHECK_INT_EQ(count_backups(app), 4);
 
@@ -830,7 +831,8 @@ static void test_05_backup_restore_and_git_helpers(void)
     check_file(dir, BIN, bin, bin_len);
     CHECK_INT_EQ(h.msgs.n, 2);
     sb_puts(&question, "\n\nThis will discard unsaved editor changes. Continue only if you want to discard them.");
-    check_msg(&h, 0, TKC_MSG_YESNO, b.win, "Confirm Restore", question.s);
+    check_msg(&h, 0, TKC_MSG_YESNO, b.win, "Confirm Restore", NULL); /* the question, then the Changes list */
+    if (h.msgs.n) app_test_check_prompt(h.msgs.v[0].text, question.s);
     check_msg(&h, 1, TKC_MSG_INFO, b.win, "Restore Complete", result.s);
     CHECK(!app->dirty_data);
     StrBuf status;
@@ -1213,6 +1215,26 @@ static void test_get_diff_for_checked_files(void)
     want = LIB_DIFF(dir, "data/char_00.c");
     check_preview(tk, &g, want);
     free(want);
+    /* the changes saved since the last commit make the message, the whole list its body (app_changes.c) */
+    {
+        char *changes = util_path_join(test_tmp(), "dialog_changes");
+        char *file = util_path_join(changes, "char_00.txt");
+        util_mkdirs(changes);
+        static const char records[] =
+            "attack row 0x01\tHitstop\t3\t5\tattack row 0x01: Hitstop 3 to 5\n"
+            "attack row 0x02\tDamage on Hit\t10\t12\tattack row 0x02: Damage on Hit 10 to 12\n";
+        CHECK(util_write_bytes(file, records, strlen(records)));
+        app_changes_set_dir(app, changes);
+        pick_preset(tk, &g, 0);
+        check_message(tk, &g, "pl00 (Ryu): attack row 0x01: Hitstop 3 to 5; and 1 more");
+        app_changes_set_dir(app, NULL);
+        pick_preset(tk, &g, 0);
+        check_message(tk, &g, "pl00 (Ryu): update move properties and hitboxes");
+        DeleteFileA(file);
+        RemoveDirectoryA(changes);
+        free(file);
+        free(changes);
+    }
     /* a check button leaves the message as it is */
     set_message(tk, &g, "typed");
     CHECK_ONLY(tk, &g, "notes.txt");
