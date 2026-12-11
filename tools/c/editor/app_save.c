@@ -3,7 +3,11 @@
  * the commit marker is published only after all replacements and fallible preparation succeed. While Save, Rebuild
  * & Measure (app_jobs.c) runs a Save, the Save neither asks "C Code Edited" nor measures on its own: the chain does both.
  * After a successful Save the saved changes go into the balance document (app_balance_doc.c), a write that never fails
- * the Save. */
+ * the Save.
+ *
+ * The destinations are app_save_targets (app_baseline.c). Before any write the preflight compares the disk with the
+ * saved baseline: outside changes to files this Save does not write are accepted (app_baseline_settle), one to a file
+ * it writes refuses the Save by name (app_baseline_refuse_save), and its Reload runs once the Save has ended. */
 #include "app.h"
 #include "sha256.h"
 
@@ -149,6 +153,7 @@ struct Save {
     char *build_err;
     bool code_changed, had_src_ops, ok;
     bool rebuild_requested, measure_requested;
+    bool refusal_told, reload_requested; /* an outside change refused by name (app_baseline_refuse_save), and its Reload */
 };
 
 static void save_free(Save *s)
@@ -509,8 +514,18 @@ static bool preflight(Save *s)
         return false;
     }
     free(dat);
-    if (!app->src_stage || _stricmp(app->src_stage->repo_root, s->root) ||
-        !app_source_baseline_matches(app)) {
+    /* outside changes to files this Save does not write are taken as the new baseline (app_baseline.c) */
+    StrList conflicts = {0};
+    AppSettle settled = !app->src_stage || _stricmp(app->src_stage->repo_root, s->root)
+                        ? APP_SETTLE_BROKEN : app_baseline_settle(app, NULL, &conflicts);
+    if (settled == APP_SETTLE_CONFLICT) { /* the file, the changes that write it, Reload or keep editing */
+        s->reload_requested = app_baseline_refuse_save(app, &conflicts);
+        s->refusal_told = true;
+        strlist_free(&conflicts);
+        return false;
+    }
+    strlist_free(&conflicts);
+    if (settled == APP_SETTLE_BROKEN || !app_source_baseline_matches(app)) {
         tkc_msg_error(app->tk, NULL, "Save failed",
                       "Source files changed outside the editor. Reload the character before saving. Nothing was saved.");
         return false;
@@ -518,44 +533,18 @@ static bool preflight(Save *s)
     return true;
 }
 
-/* app.py:4973-5004: files_to_backup, in the Python's order */
+/* app.py:4973-5004: files_to_backup, in the Python's order: app_save_targets (app_baseline.c), which the check of the
+ * saved baseline reads too */
 static void backup_list(Save *s)
 {
     App *app = s->app;
-    static const char *const data[4] = {"data\\char_%s.c", "data\\frame_box%s.c", "data\\hit_%s.c", "data\\hit_dt%s.c"};
     s->dat_path = fmt("%s\\ports\\build-dist\\disc\\PL%s_DAT.BIN", s->root, s->HX);
     bool dat_exists;
     if (!ordinary_file(s->dat_path, &dat_exists))
         save_die(s, fmt("Cannot access installed DAT: %s", s->dat_path));
-    if (dat_exists) strlist_push(&s->files, s->dat_path);
-    for (int i = 0; i < 4; i++) {
-        char *rel = fmt(data[i], s->hx);
-        char *p = util_path_join(s->root, rel);
-        free(rel);
-        strlist_push(&s->files, p);
-        free(p);
-    }
-    for (size_t i = 0; i < app->edited_whiffs.n; i++) {
-        const char *fp = app->edited_whiffs.v[i].entry->file_path;
-        if (!in_list(&s->files, fp)) strlist_push(&s->files, fp);
-    }
-    static const char *const srcs[3] = {"src\\pl_act.c", "src\\pl_bounce.c", "src\\pl_com.c"};
-    const bool dirty[3] = {app->normal_whiff_dirty, app->bounce_dirty, app->cancel_dirty || app->rbeat_dirty || app->chain_dirty || app->from_dirty};
-    for (int i = 0; i < 3; i++) {
-        if (!dirty[i]) continue;
-        char *p = util_path_join(s->root, srcs[i]);
-        if (!in_list(&s->files, p)) strlist_push(&s->files, p);
-        free(p);
-    }
-    if (app->src_stage) {
-        StrList bf = src_stage_backup_files(app->src_stage);
-        for (size_t i = 0; i < bf.n; i++)
-            if (!in_list(&s->files, bf.v[i])) strlist_push(&s->files, bf.v[i]);
-        strlist_free(&bf);
-    }
+    s->files = app_save_targets(app, s->root);
     s->ov_dir = move_catalog_override_dir(s->root);
     s->ov_path = move_catalog_override_path(s->ov_dir, app->char_id);
-    if (app_overrides_dirty(app)) strlist_push(&s->files, s->ov_path);
 }
 
 /* app.py:5007-5012: the original baseline and the snapshot, before any write */
@@ -946,7 +935,7 @@ static void follow_up(Save *s)
 static void save_body(Save *s)
 {
     if (!preflight(s)) {
-        app_set_status(s->app, "Save refused; edits remain unsaved.");
+        if (!s->refusal_told) app_set_status(s->app, "Save refused; edits remain unsaved.");
         s->ok = false;
         return;
     }
@@ -1050,6 +1039,8 @@ bool app_save_all(App *app)
             free(follow_error);
         }
     }
+    /* Reload, chosen in the refusal of an outside change: what the reload of the menu does, without its question */
+    if (s->reload_requested) app_load_char(app, app->char_id, false);
     save_free(s);
     free(s);
     return ok;

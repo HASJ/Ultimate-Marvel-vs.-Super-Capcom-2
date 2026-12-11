@@ -1998,7 +1998,8 @@ static void test_save_failure_boundaries(void)
     free(bounce);
     CHECK(!util_startswith(status(app), "Saved C"));
     CHECK_INT_EQ(msgs.count, 1);
-    CHECK_STR_EQ(msgs.title[0], "Save failed");
+    /* the file changed outside the editor and this Save writes it: refused by name (app_baseline.c) before any writer */
+    CHECK_STR_EQ(msgs.title[0], "Save refused");
     app->dirty_src_c = false;
     end_app(app, true);
 
