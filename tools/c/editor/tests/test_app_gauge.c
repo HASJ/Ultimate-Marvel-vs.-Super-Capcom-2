@@ -253,8 +253,15 @@ static void test_attack_rows_match_hit_data(void)
         CHECK_INT_EQ(cell_int(app, r, "vector"), h->vector);
         CHECK_INT_EQ(cell_int(app, r, "shc"), h->shc & 63);
         CHECK_INT_EQ(cell_int(app, r, "unk1a1"), h->unk_1a_1);
+        /* the first user, and "(+N)" for the others (app_attack_row_users: the tree's entries, then the catalog's rest) */
         const SgEntry *user = first_user(app, (int64_t)r);
-        CHECK_STR_EQ(cell(app, r, "used_by"), user ? user->name : "");
+        AppRowUsers all = app_attack_row_users(app, (int64_t)r);
+        char want[256];
+        snprintf(want, sizeof want, "%s", all.n ? all.v[0].label : "");
+        if (all.n > 1) snprintf(want + strlen(want), sizeof want - strlen(want), " (+%zu)", all.n - 1);
+        CHECK(!user || (all.n && all.v[0].entry == user));
+        CHECK_STR_EQ(cell(app, r, "used_by"), want);
+        app_attack_row_users_free(&all);
         if (user) used++;
     }
     CHECK(used > 0);
@@ -528,6 +535,168 @@ static void test_go_to_move_selects_the_hit_row(void)
     app_test_shared_end();
 }
 
+/* The distinct entries of the tree with a "hit" item of atck, in tree order, into out (at most max); their count. */
+static size_t tree_users(App *app, int64_t atck, const SgEntry **out, size_t max)
+{
+    const SgTree *tree = move_tree_view_tree(app->move_tree);
+    size_t n = 0;
+    for (size_t f = 0; tree && f < tree->folders.n; f++)
+        for (size_t e = 0; e < tree->folders.v[f]->entries.n; e++) {
+            const SgEntry *entry = tree->folders.v[f]->entries.v[e];
+            bool uses = false;
+            for (size_t i = 0; i < entry->items.n && !uses; i++)
+                uses = !strcmp(entry->items.v[i]->kind, "hit") && entry->items.v[i]->ref[0] == atck;
+            if (!uses) continue;
+            if (n < max) out[n] = entry;
+            n++;
+        }
+    return n;
+}
+
+/* The label is the entry's: its name, or its name and a version in brackets. */
+static bool label_of(const char *label, const SgEntry *entry)
+{
+    size_t n = strlen(entry->name);
+    return !strncmp(label, entry->name, n) && (!label[n] || (label[n] == ' ' && label[n + 1] == '('));
+}
+
+/* Runs the menu's -postcommand, as Tk does before it posts the menu (nothing is posted), then reads its entries: the
+ * labels, and in *states each entry's -state. */
+static StrList menu_entries(App *app, const char *menu, StrList *states)
+{
+    Tkc *tk = app->tk;
+    StrList labels = {0};
+    TKC(tk, menu, "cget", "-postcommand");
+    char *post = util_xstrdup(tkc_result(tk));
+    TKC(tk, "uplevel", "#0", post);
+    free(post);
+    TKC(tk, menu, "index", "end");
+    int64_t last = -1;
+    if (!tkc_result_int(tk, &last)) last = -1; /* "none": no entry */
+    for (int64_t i = 0; i <= last; i++) {
+        char index[24];
+        snprintf(index, sizeof index, "%lld", (long long)i);
+        TKC(tk, menu, "entrycget", index, "-label");
+        strlist_push(&labels, tkc_result(tk));
+        TKC(tk, menu, "entrycget", index, "-state");
+        strlist_push(states, tkc_result(tk));
+    }
+    return labels;
+}
+
+/* The Used by menu of the Tables workspace: a row of Ryu that several moves or versions use lists them all, the tree's
+ * entries first and in tree order; picking the second shows it in the Move workspace with its hit row selected. A row
+ * no move uses reads "Used by (0)" with one disabled entry, "no catalog match". */
+static void test_used_by_lists_every_user_of_a_row(void)
+{
+    OPEN(0x00);
+    REQUIRE(app->attack_table != NULL && app->used_by_table_btn != NULL && app->used_by_table_menu != NULL);
+    CHECK(tooltip_has(app->tips, app->used_by_table_btn));
+    size_t n = app->char_data->hit_data.n;
+    int64_t shared = -1, unused = -1, versioned = -1;
+    size_t leftovers = 0, shared_rows = 0;
+    const SgEntry *entries[64];
+    for (size_t r = 0; r < n; r++) {
+        size_t k = tree_users(app, (int64_t)r, entries, 64);
+        if (k >= 2) shared_rows++;
+        if (k >= 2 && shared < 0) shared = (int64_t)r;
+        AppRowUsers all = app_attack_row_users(app, (int64_t)r);
+        for (size_t i = 0; i < all.n; i++) leftovers += all.v[i].entry == NULL;
+        for (size_t i = 1; i < all.n && versioned < 0; i++)
+            if (all.v[i].entry && all.v[i].entry == all.v[i - 1].entry) versioned = (int64_t)r;
+        McMovePtrs cat = move_catalog_catalog_moves_for_hit(app->char_catalog, (int64_t)r);
+        if (!k && !cat.n && unused < 0) unused = (int64_t)r;
+        CHECK(!k || all.n >= k);
+        VEC_FREE(&cat);
+        app_attack_row_users_free(&all);
+    }
+    fprintf(stderr, "app_gauge: Ryu: %zu attack rows, %zu used by two or more tree entries, %zu catalog users the tree "
+                    "does not list\n", n, shared_rows, leftovers);
+    REQUIRE(shared >= 0);
+
+    size_t k = tree_users(app, shared, entries, 64);
+    select_attack_row(app, (size_t)shared);
+    StrList states = {0};
+    StrList labels = menu_entries(app, app->used_by_table_menu, &states);
+    fprintf(stderr, "app_gauge: Used by of row 0x%02llX:", (long long)shared);
+    for (size_t i = 0; i < labels.n; i++) fprintf(stderr, " [%s, %s]", labels.v[i], states.v[i]);
+    fprintf(stderr, "\n");
+    char want[64];
+    snprintf(want, sizeof want, "Used by (%zu)", labels.n);
+    TKC(tk, app->used_by_table_btn, "cget", "-text");
+    CHECK_STR_EQ(tkc_result(tk), want);
+    REQUIRE(labels.n >= k);
+    /* each tree entry in order, by its name, or once per version ("Hadouken (LP)") for a catalog move's entry */
+    size_t owner[64], j = 0;
+    for (size_t i = 0; i < labels.n && i < 64; i++) {
+        if (j < k && !label_of(labels.v[i], entries[j]) && j + 1 < k && label_of(labels.v[i], entries[j + 1])) j++;
+        owner[i] = j;
+        if (j < k && label_of(labels.v[i], entries[j])) {
+            CHECK_STR_EQ(states.v[i], "normal");
+        } else { /* the catalog's moves the tree does not list: nowhere to go */
+            CHECK(strstr(labels.v[i], ", not in the move tree") != NULL);
+            CHECK_STR_EQ(states.v[i], "disabled");
+        }
+    }
+    char cell_want[256];
+    CHECK_INT_EQ(j, k - 1); /* every entry was met */
+    snprintf(cell_want, sizeof cell_want, "%s (+%zu)", labels.v[0], labels.n - 1);
+    CHECK_STR_EQ(cell(app, (size_t)shared, "used_by"), cell_want);
+    strlist_free(&labels);
+    strlist_free(&states);
+
+    /* the second user: the Move workspace, its hit row of the row selected */
+    TKC(tk, app->used_by_table_menu, "invoke", "1");
+    CHECK_STR_EQ(shown_workspace(app), app->ws_move);
+    const SgEntry *entry = NULL;
+    const SgItem *item = NULL;
+    CHECK(move_tree_view_selected(app->move_tree, &entry, &item));
+    CHECK(entry == entries[owner[1]]);
+    CHECK(item != NULL && !strcmp(item->kind, "hit") && item->ref[0] == shared);
+    CHECK_INT_EQ(app->current_atck_no, shared);
+
+    if (unused >= 0) {
+        select_attack_row(app, (size_t)unused);
+        labels = menu_entries(app, app->used_by_table_menu, &states);
+        TKC(tk, app->used_by_table_btn, "cget", "-text");
+        CHECK_STR_EQ(tkc_result(tk), "Used by (0)");
+        CHECK_INT_EQ(labels.n, 1);
+        if (labels.n == 1) {
+            CHECK_STR_EQ(labels.v[0], "no catalog match");
+            CHECK_STR_EQ(states.v[0], "disabled");
+        }
+        CHECK_STR_EQ(cell(app, (size_t)unused, "used_by"), "");
+        strlist_free(&labels);
+        strlist_free(&states);
+    } else {
+        fprintf(stderr, "app_gauge: every attack row of 00 has a user (the no-match case not reached)\n");
+    }
+    /* a catalog move's entry with two versions using the row: one entry per version, the same tree row */
+    if (versioned >= 0) {
+        select_attack_row(app, (size_t)versioned);
+        labels = menu_entries(app, app->used_by_table_menu, &states);
+        fprintf(stderr, "app_gauge: Used by of row 0x%02llX:", (long long)versioned);
+        for (size_t i = 0; i < labels.n; i++) fprintf(stderr, " [%s]", labels.v[i]);
+        fprintf(stderr, "\n");
+        /* some entry of the row has two labels in a row, "Name (A)" and "Name (B)" */
+        size_t nk = tree_users(app, versioned, entries, 64), pairs = 0;
+        for (size_t e = 0; e < nk && e < 64; e++) {
+            size_t n_name = strlen(entries[e]->name);
+            for (size_t i = 1; i < labels.n; i++)
+                pairs += label_of(labels.v[i - 1], entries[e]) && label_of(labels.v[i], entries[e]) &&
+                         labels.v[i - 1][n_name] == ' ' && labels.v[i][n_name] == ' ' &&
+                         strcmp(labels.v[i - 1], labels.v[i]) != 0;
+        }
+        CHECK(pairs >= 1);
+        strlist_free(&labels);
+        strlist_free(&states);
+    } else {
+        fprintf(stderr, "app_gauge: no attack row of 00 is used by two versions of one catalog move's entry\n");
+    }
+    TKC(tk, app->workspaces, "select", app->ws_move);
+    app_test_shared_end();
+}
+
 static void test_attack_rows_follow_form_edits_and_reload(void)
 {
     OPEN(0x00);
@@ -576,6 +745,7 @@ void suite_app_gauge(void)
 {
     test_tables_workspace_keeps_its_stored_name();
     test_go_to_move_selects_the_hit_row();
+    test_used_by_lists_every_user_of_a_row();
     test_attack_rows_follow_form_edits_and_reload();
     test_attack_rows_mark_changes_against_the_saved_file();
     test_attack_rows_match_hit_data();

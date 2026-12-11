@@ -1,6 +1,9 @@
 
 /* app_inspector: the inspector notebook (tools/move_editor/app.py:1454-1750; key_actions.py:59-74).
  *
+ * The hit form's Attack Identity row ends with the "Used by (N)" menu button of the row the form shows
+ * (app_used_by_button, app_gauge.c).
+ *
  * Where it differs from app.py, and why:
  * - app_wire alone installs each wired spinbox's command; Python first sets a command that _wire_field replaces.
  * - The notebook paths are borrowed from Tkc and the flows from their widgets; App owns only the vector. */
@@ -169,6 +172,7 @@ static void hit_cell(App *app, const char *cell)
     TKC(tk, "pack", entry, "-side", "left", "-fill", "x", "-expand", "1", "-padx", "4");
     app_wire(app, entry, app->var_hd_comment, hit_changed, app, false, 0, 0, "Name / Note", false, false);
     tip(app, entry, "hd_comment");
+    TKC(tk, "pack", app_used_by_button(app, r, true), "-side", "left", "-padx", "0 2"); /* every move of the row */
 
     const char *damage = section(tk, cell, "Damage, Chip & Attack Class");
     r = row(tk, damage, "0");

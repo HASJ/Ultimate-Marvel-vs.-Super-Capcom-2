@@ -734,6 +734,13 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
         "Ctrl+P goes to a hit row). Ctrl+Enter does the same.",
     },
     {
+        "used_by",
+        "Every move and version that uses this attack row (hit data), in move tree order, then any move of the catalog "
+        "the tree does not list (greyed: nowhere to go). Pick one to show it in the Move workspace with its hit row "
+        "selected. Check it before you change a row that several moves share. A row no move uses reads Used by (0) "
+        "and \"no catalog match\".",
+    },
+    {
         "override_panel",
         "The hand-written part of this character's movelist page, stored in tools/move_editor/move_overrides/char_X"
         "X.json. A field left empty falls back to the automatic value. The Move list shows edits at once; Save writ"
@@ -1351,7 +1358,7 @@ const char *const TOOLTIP_FIELD_KEYS[] = {
     "btn_from_remove",
     "hd_mark", "hd_se",
     "hd_score", "hd_range", "hd_cpu_ans", "hd_rbox1", "hd_rbox2", "hd_unk13", "hd_unk15", "hd_unk1a0", "hd_unk1a1",
-    "assist_panel", "ml_table", "attack_table", "btn_goto_move", "override_panel", "ov_traits", "ov_name",
+    "assist_panel", "ml_table", "attack_table", "btn_goto_move", "used_by", "override_panel", "ov_traits", "ov_name",
     "ov_properties", "ov_input", "ov_distance",
     "ov_setup", "ov_non_attack", "ov_attack", "ov_skip", "assist_offset", "timer_frames", "btn_new_attack",
     "btn_save", "btn_reload", "btn_rebuild", "btn_git", "btn_backups", "btn_center", "canvas", "layer_atk",
@@ -1510,7 +1517,7 @@ const TooltipPair TOOLTIP_VAR_ALIASES[] = {
 const size_t TOOLTIP_N_VAR_ALIASES = sizeof TOOLTIP_VAR_ALIASES / sizeof *TOOLTIP_VAR_ALIASES;
 
 const char *const TOOLTIP_UNKNOWN_FIELDS[] = {
-    "hd_unk13", "hd_unk15", "hd_unk1a0", "hd_unk1a1", "hd_range", "hd_score",
+    "hd_unk13", "hd_unk15", "hd_unk1a1", "hd_range", "hd_score",
 };
 const size_t TOOLTIP_N_UNKNOWN_FIELDS = sizeof TOOLTIP_UNKNOWN_FIELDS / sizeof *TOOLTIP_UNKNOWN_FIELDS;
 

@@ -4,7 +4,14 @@
  * attack row (hit data) of the loaded character in one sortable MovelistTable, one row per row of
  * CharSourceData.hit_data in row order: the row's number and name (the name the Attack choice shows), the hit form's
  * fields in the form's order with the form's labels (the choices read-only, as the form shows them), and "Used by", the
- * first move of the move tree with a hit row of it. app_refresh_attack_table fills it.
+ * first user of the row with "(+N)" when there are more. app_refresh_attack_table fills it.
+ *
+ * The users of a row (app_attack_row_users) are one list: every entry of the move tree with a hit row of it, in tree
+ * order (a catalog move's entry once per version with a hit of the row, each going to the same row), then the catalog
+ * moves and versions with a hit of it that the tree does not list. The Used by column, Go to Move and
+ * app_select_atck_no (app_nav.c) take its first element; the "Used by (N)" menu buttons beside Go to Move and in the
+ * hit form (app_inspector.c) list them all, the menu filled as it is posted, and an entry goes to its user as Go to
+ * Move does.
  *
  * Where it differs from app.py, and why: the button's command is a C callback; app.py has no attack rows table. */
 #include "app.h"
@@ -199,15 +206,40 @@ static char *cell_text(const App *app, const HitData *hd, size_t row, int c, con
     return sb_take(&sb);
 }
 
-/* For each row, the first entry of the move tree with a "hit" item of that row, and that item (NULL: none). */
-typedef struct {
-    const SgEntry *entry;
-    const SgItem *item;
-} RowUse;
+/* ---- the users of an attack row ---- */
 
-static RowUse *row_uses(const App *app, size_t n)
+/* The catalog move of a tree entry and the version it is (an editor move's vkey), NULL when the entry is neither an
+ * editor move nor a catalog move (*vkey NULL: every version). */
+static const McMove *entry_move(const App *app, const SgEntry *e, const char **vkey)
 {
-    RowUse *uses = util_xcalloc(n ? n : 1, sizeof *uses);
+    SmapVal v;
+    *vkey = NULL;
+    if (!e->key) return NULL;
+    if (smap_get(&app->em_by_key, e->key, &v)) {
+        const EdMove *em = v.p;
+        if (em->vkey && *em->vkey) *vkey = em->vkey;
+        return em->catalog_key && *em->catalog_key && app->char_catalog
+                   ? move_catalog_catalog_move_by_key(app->char_catalog, em->catalog_key)
+                   : NULL;
+    }
+    if (smap_get(&app->cat_by_key, e->key, &v)) return v.p;
+    return NULL;
+}
+
+/* A user of the list covers the catalog move mv in version ver (NULL: in any version). */
+static bool covered(const AppRowUsers *u, const McMove *mv, const char *ver)
+{
+    for (size_t i = 0; i < u->n; i++)
+        if (u->v[i].entry && u->v[i].mv == mv && (!u->v[i].vkey || !ver || !strcmp(u->v[i].vkey, ver))) return true;
+    return false;
+}
+
+/* The users of the rows 0..n-1, one list per row: first every entry of the move tree with a "hit" item of the row, in
+ * tree order (once per entry, its first such item); then each catalog move and version with a hit of the row that no
+ * such entry is, in catalog order, without a place to go. The one walk behind app_attack_row_users and the table. */
+static AppRowUsers *users_of_rows(const App *app, size_t n)
+{
+    AppRowUsers *all = util_xcalloc(n ? n : 1, sizeof *all);
     const SgTree *tree = app->move_tree ? move_tree_view_tree(app->move_tree) : NULL;
     for (size_t f = 0; tree && f < tree->folders.n; f++) {
         const SgFolder *folder = tree->folders.v[f];
@@ -216,12 +248,97 @@ static RowUse *row_uses(const App *app, size_t n)
             for (size_t i = 0; i < entry->items.n; i++) {
                 const SgItem *item = entry->items.v[i];
                 if (strcmp(item->kind, "hit") || item->ref[0] < 0 || (uint64_t)item->ref[0] >= n) continue;
-                RowUse *use = &uses[item->ref[0]];
-                if (!use->entry) *use = (RowUse){entry, item};
+                AppRowUsers *u = &all[item->ref[0]];
+                if (u->n && u->v[u->n - 1].entry == entry) continue; /* the entry is listed already */
+                const char *vkey = NULL;
+                const McMove *mv = entry_move(app, entry, &vkey);
+                /* a catalog move's entry holds all its versions: one user per version with a hit of the row, in the
+                 * move's order, each going to this same row */
+                size_t versions = 0;
+                for (size_t k = 0; mv && !vkey && k < mv->versions.n; k++) {
+                    const char *ver = mv->versions.v[k].key;
+                    bool has = false;
+                    for (size_t h = 0; h < mv->hits.n && !has; h++)
+                        has = mv->hits.v[h]->atck_no == item->ref[0] &&
+                              move_catalog_strset_has(&mv->hits.v[h]->versions, ver);
+                    if (!has) continue;
+                    StrBuf label;
+                    sb_init(&label);
+                    sb_printf(&label, "%s (%s)", nz(entry->name), ver);
+                    AppRowUser user = {entry, item, mv, ver, sb_take(&label)};
+                    VEC_PUSH(u, user);
+                    versions++;
+                }
+                if (versions) continue;
+                AppRowUser user = {entry, item, mv, vkey, util_xstrdup(nz(entry->name))};
+                VEC_PUSH(u, user);
             }
         }
     }
-    return uses;
+    const McCatalog *cat = app->char_catalog;
+    for (size_t m = 0; cat && m < cat->moves.n; m++) {
+        const McMove *mv = cat->moves.v[m];
+        for (size_t h = 0; h < mv->hits.n; h++) {
+            const McHit *hit = mv->hits.v[h];
+            if (hit->atck_no < 0 || (uint64_t)hit->atck_no >= n) continue;
+            AppRowUsers *u = &all[hit->atck_no];
+            /* its versions in the move's order; a hit with none of them is the move's */
+            size_t listed = 0;
+            for (size_t k = 0; k <= mv->versions.n; k++) {
+                const char *ver = k < mv->versions.n ? mv->versions.v[k].key : NULL;
+                if (k < mv->versions.n ? !move_catalog_strset_has(&hit->versions, ver) : listed)
+                    continue;
+                listed++;
+                if (covered(u, mv, ver)) continue;
+                bool again = false; /* another hit of the move with the same row and version */
+                for (size_t i = 0; i < u->n && !again; i++)
+                    again = !u->v[i].entry && u->v[i].mv == mv && (!ver || (u->v[i].vkey && !strcmp(u->v[i].vkey, ver)));
+                if (again) continue;
+                StrBuf label;
+                sb_init(&label);
+                sb_puts(&label, nz(mv->name));
+                if (ver) sb_printf(&label, " (%s)", ver);
+                sb_puts(&label, ", not in the move tree");
+                AppRowUser user = {NULL, NULL, mv, ver, sb_take(&label)};
+                VEC_PUSH(u, user);
+            }
+        }
+    }
+    return all;
+}
+
+static void users_free_rows(AppRowUsers *all, size_t n)
+{
+    for (size_t r = 0; r < n; r++) app_attack_row_users_free(&all[r]);
+    free(all);
+}
+
+AppRowUsers app_attack_row_users(const App *app, int64_t atck_no)
+{
+    AppRowUsers out = {0};
+    size_t n = app->char_data ? app->char_data->hit_data.n : 0;
+    if (atck_no < 0 || (uint64_t)atck_no >= n) return out;
+    AppRowUsers *all = users_of_rows(app, n);
+    out = all[atck_no];
+    all[atck_no] = (AppRowUsers){0};
+    users_free_rows(all, n);
+    return out;
+}
+
+void app_attack_row_users_free(AppRowUsers *u)
+{
+    for (size_t i = 0; i < u->n; i++) free(u->v[i].label);
+    VEC_FREE(u);
+}
+
+/* "Hadouken (LP)", "Hadouken (LP) (+2)" with more users, "" with none; malloc'ed. */
+static char *used_by_text(const AppRowUsers *u)
+{
+    StrBuf sb;
+    sb_init(&sb);
+    if (u->n) sb_puts(&sb, u->v[0].label);
+    if (u->n > 1) sb_printf(&sb, " (+%zu)", u->n - 1);
+    return sb_take(&sb);
 }
 
 void app_refresh_attack_table(App *app)
@@ -229,7 +346,7 @@ void app_refresh_attack_table(App *app)
     if (!app->attack_table) return;
     if (movelist_table_editing(app->attack_table, NULL, NULL)) return; /* the edit's end refreshes */
     size_t n = app->char_data ? app->char_data->hit_data.n : 0;
-    RowUse *uses = row_uses(app, n);
+    AppRowUsers *users = users_of_rows(app, n);
     MlRow *rows = util_xcalloc(n ? n : 1, sizeof *rows);
     StrList owned = {0}; /* every string the rows point at */
     const HitDataVec *saved = app_saved_hit_data(app);
@@ -255,8 +372,10 @@ void app_refresh_attack_table(App *app)
         row->key = sb_take(&key);
         VEC_PUSH(&owned, (char *)row->key);
         row->page_input = "";
+        char *used_by = used_by_text(&users[r]);
+        VEC_PUSH(&owned, used_by);
         for (int c = 0; c < AC_COUNT; c++) {
-            char *text = cell_text(app, hd, r, c, uses[r].entry ? uses[r].entry->name : NULL);
+            char *text = cell_text(app, hd, r, c, used_by);
             VEC_PUSH(&owned, text);
             row->values[c] = text;
             row->editable[c] = ATTACK_COLUMNS[c].column.editable;
@@ -265,7 +384,8 @@ void app_refresh_attack_table(App *app)
     movelist_table_set_rows(app->attack_table, rows, n);
     strlist_free(&owned);
     free(rows);
-    free(uses);
+    users_free_rows(users, n);
+    app_used_by_update(app);
 }
 
 /* ---- a cell edit is the hit form's edit ---- */
@@ -365,29 +485,158 @@ static void on_cell_blocked(void *ctx, const MlRow *row, const char *col)
 
 /* ---- Go to Move ---- */
 
-bool app_attack_row_goto_move(App *app, int64_t atck_no)
+/* The Move workspace with the user's hit row selected in the tree; the status line says where it went. */
+static bool goto_user(App *app, int64_t atck_no, const AppRowUser *use)
 {
-    size_t n = app->char_data ? app->char_data->hit_data.n : 0;
-    RowUse use = {0};
-    if (atck_no >= 0 && (uint64_t)atck_no < n) {
-        RowUse *uses = row_uses(app, n);
-        use = uses[atck_no];
-        free(uses);
-    }
     StrBuf status;
     sb_init(&status);
     bool went = false;
-    if (!use.entry) {
-        sb_printf(&status, "Attack row 0x%02llX: no move of the tree uses it.", (long long)atck_no);
+    if (!use || !use->entry) {
+        if (use) sb_printf(&status, "Attack row 0x%02llX: %s.", (long long)atck_no, use->label);
+        else sb_printf(&status, "Attack row 0x%02llX: no move of the tree uses it.", (long long)atck_no);
     } else {
         key_show_move_workspace(app);
-        went = move_tree_view_goto_branch(app->move_tree, use.entry, use.item, app->strip_branch);
-        if (went) sb_printf(&status, "Went to %s / %s.", nz(use.entry->name), nz(use.item->name));
-        else sb_printf(&status, "'%s' is not in the tree.", nz(use.entry->name));
+        went = move_tree_view_goto_branch(app->move_tree, use->entry, use->item, app->strip_branch);
+        if (went) sb_printf(&status, "Went to %s / %s.", nz(use->entry->name), nz(use->item->name));
+        else sb_printf(&status, "'%s' is not in the tree.", nz(use->entry->name));
     }
     app_set_status(app, status.s);
     sb_free(&status);
     return went;
+}
+
+bool app_attack_row_goto_move(App *app, int64_t atck_no)
+{
+    AppRowUsers users = app_attack_row_users(app, atck_no);
+    bool went = goto_user(app, atck_no, users.n ? &users.v[0] : NULL);
+    app_attack_row_users_free(&users);
+    return went;
+}
+
+/* ---- the Used by menu buttons ---- */
+
+/* The row a Used by button is for: the selected row of the table, or the row the hit form shows; -1 for none. */
+static int64_t used_by_row(App *app, bool form)
+{
+    size_t n = app->char_data ? app->char_data->hit_data.n : 0;
+    int64_t atck = -1;
+    if (form) {
+        if (!app->no_active_hit_data) atck = app->current_atck_no;
+    } else {
+        const char *key = app->attack_table ? movelist_table_selected_key(app->attack_table) : NULL;
+        if (key) atck = strtoll(key, NULL, 10);
+    }
+    return atck >= 0 && (uint64_t)atck < n ? atck : -1;
+}
+
+static void set_used_by_text(App *app, const char *button, size_t n)
+{
+    char text[32];
+    snprintf(text, sizeof text, "Used by (%zu)", n);
+    TKC(app->tk, button, "configure", "-text", text);
+}
+
+void app_used_by_update(App *app)
+{
+    for (int form = 0; form < 2; form++) {
+        const char *button = form ? app->used_by_form_btn : app->used_by_table_btn;
+        if (!button) continue;
+        AppRowUsers users = app_attack_row_users(app, used_by_row(app, form));
+        set_used_by_text(app, button, users.n);
+        app_attack_row_users_free(&users);
+    }
+}
+
+/* The menu as it is posted: one entry per user of the row, in the users' order; an entry runs "<cmd> <row> <index>". A
+ * user the tree does not list is disabled, and so is the one entry of a row no move uses, "no catalog match". */
+static void fill_used_by(App *app, bool form)
+{
+    Tkc *tk = app->tk;
+    const char *button = form ? app->used_by_form_btn : app->used_by_table_btn;
+    const char *menu = form ? app->used_by_form_menu : app->used_by_table_menu;
+    const char *cmd = form ? app->used_by_form_cmd : app->used_by_table_cmd;
+    if (!menu) return;
+    TKC(tk, menu, "delete", "0", "end");
+    int64_t atck = used_by_row(app, form);
+    AppRowUsers users = app_attack_row_users(app, atck);
+    set_used_by_text(app, button, users.n);
+    if (atck < 0) {
+        TKC(tk, menu, "add", "command", "-label", form ? "no attack row on show" : "select an attack row first",
+            "-state", "disabled");
+    } else if (!users.n) {
+        TKC(tk, menu, "add", "command", "-label", "no catalog match", "-state", "disabled");
+    }
+    for (size_t i = 0; i < users.n; i++) {
+        char script[160];
+        snprintf(script, sizeof script, "%s %lld %zu", cmd, (long long)atck, i);
+        TKC(tk, menu, "add", "command", "-label", users.v[i].label, "-command", script, "-state",
+            users.v[i].entry ? "normal" : "disabled");
+    }
+    app_attack_row_users_free(&users);
+}
+
+static void post_table_menu(void *ctx)
+{
+    fill_used_by(ctx, false);
+}
+
+static void post_form_menu(void *ctx)
+{
+    fill_used_by(ctx, true);
+}
+
+/* A menu entry: argv holds the row and the user's index, looked up again (the tree may have been rebuilt since). */
+static void on_used_by_pick(void *ctx, int argc, const char *const *argv)
+{
+    App *app = ctx;
+    if (argc < 2) return;
+    int64_t atck = strtoll(argv[0], NULL, 10);
+    size_t i = (size_t)strtoull(argv[1], NULL, 10);
+    AppRowUsers users = app_attack_row_users(app, atck);
+    if (i < users.n) goto_user(app, atck, &users.v[i]);
+    else app_set_status(app, "Used by: the moves of this attack row have changed; open the menu again.");
+    app_attack_row_users_free(&users);
+}
+
+static void on_used_by_table_destroy(void *ctx)
+{
+    App *app = ctx;
+    app->used_by_table_btn = app->used_by_table_menu = app->used_by_table_cmd = NULL;
+}
+
+static void on_used_by_form_destroy(void *ctx)
+{
+    App *app = ctx;
+    app->used_by_form_btn = app->used_by_form_menu = app->used_by_form_cmd = NULL;
+}
+
+const char *app_used_by_button(App *app, const char *parent, bool form)
+{
+    Tkc *tk = app->tk;
+    const char *button = TKW(tk, "ttk::menubutton", parent, "usedby", "-text", "Used by (0)");
+    const char *menu = TKW(tk, "menu", button, "menu", "-tearoff", "0");
+    TKC(tk, menu, "configure", "-postcommand", tkc_command(tk, menu, form ? post_form_menu : post_table_menu, app));
+    TKC(tk, button, "configure", "-menu", menu);
+    const char *cmd = tkc_command_args(tk, menu, on_used_by_pick, app);
+    tkc_on_destroy(tk, button, form ? on_used_by_form_destroy : on_used_by_table_destroy, app);
+    if (form) {
+        app->used_by_form_btn = button;
+        app->used_by_form_menu = menu;
+        app->used_by_form_cmd = cmd;
+    } else {
+        app->used_by_table_btn = button;
+        app->used_by_table_menu = menu;
+        app->used_by_table_cmd = cmd;
+    }
+    tip(app, button, "used_by");
+    app_used_by_update(app);
+    return button;
+}
+
+static void on_attack_pick(void *ctx, const MlRow *row)
+{
+    (void)row;
+    app_used_by_update(ctx);
 }
 
 void app_attack_goto_move(App *app)
@@ -478,6 +727,7 @@ void app_build_gauge_workspace(App *app, const char *page)
                              tkc_command(tk, bar, on_goto_move, app));
     TKC(tk, "pack", app->btn_goto_move, "-side", "left");
     tip(app, app->btn_goto_move, "btn_goto_move");
+    TKC(tk, "pack", app_used_by_button(app, bar, false), "-side", "left", "-padx", "6 0");
     const char *hint = TKW(tk, "ttk::label", bar, "label", "-style", "Muted.TLabel", "-text",
                            "A heading sorts by its column. Double-click, Enter or F2 edits a number; Ctrl+Enter goes "
                            "to the move.");
@@ -486,7 +736,8 @@ void app_build_gauge_workspace(App *app, const char *page)
     MlColumn columns[AC_COUNT];
     for (int c = 0; c < AC_COUNT; c++) columns[c] = ATTACK_COLUMNS[c].column;
     const MlOptions opt = {.columns = columns, .ncolumns = AC_COUNT, .height = "20", .sortable = true, .hscroll = true};
-    app->attack_table = movelist_table_new_with(tk, app->attack_box, &opt, NULL, on_cell_edit, on_cell_blocked, app);
+    app->attack_table =
+        movelist_table_new_with(tk, app->attack_box, &opt, on_attack_pick, on_cell_edit, on_cell_blocked, app);
     TKC(tk, "pack", movelist_table_path(app->attack_table), "-fill", "both", "-expand", "1");
     tip(app, movelist_table_view(app->attack_table), "attack_table");
     color_changed_rows(app, app->theme);

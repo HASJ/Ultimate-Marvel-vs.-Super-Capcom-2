@@ -2,7 +2,8 @@
 /* app_hit_data: the HitData fields (tools/move_editor/app.py:3968-4250).
  *
  * An applied hit data or bounce edit fills the Tables workspace's attack rows table again (app_refresh_attack_table);
- * its cell edits come back here through the form's fields (app_gauge.c).
+ * its cell edits come back here through the form's fields (app_gauge.c). Showing a row sets the form's "Used by (N)"
+ * (app_used_by_update).
  *
  * Where it differs from app.py, and why:
  * - Parse and index errors are reported (app_report_error_tk: status line, Output pane, stderr) and stop the local call
@@ -201,6 +202,7 @@ static void sync_bounce_to_ui(App *app)
 void app_sync_hit_data_to_ui(App *app)
 {
     const HitData *hd = app_current_hit_data(app);
+    app_used_by_update(app); /* the form's "Used by (N)" for the row it now shows */
     if (!sync_whiff_special_ui(app)) return;
     sync_bounce_to_ui(app);
     app_sync_cancel_to_ui(app);

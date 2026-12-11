@@ -30,7 +30,9 @@
  *   gives (0, 0, false) where the Python raises IndexError), app_pick_primary_mc_state (the same on catalog states,
  *   a borrowed entry; no item gives NULL) and app_action_dropdown_label (malloc'ed) are shared: other
  *   sections call them in the Python (3187, 4401, 4759);
- * - a new attack row (app_add_hit_data_entry) fills the Tables workspace's attack rows table again. */
+ * - a new attack row (app_add_hit_data_entry) fills the Tables workspace's attack rows table again;
+ * - picking an attack row with Sync on jumps to the row's first user that has a catalog move (app_attack_row_users,
+ *   app_gauge.c: tree order), in that user's version when its hit has it; the Python takes the catalog's first move. */
 #include "app.h"
 
 #include <limits.h>
@@ -1491,22 +1493,32 @@ void app_select_atck_no(App *app, int64_t atck_no, bool from_sync)
     app_sync_hit_data_to_ui(app);
     app_redraw_canvas(app);
     if (from_sync || !var_sync(app)) return;
-    /* jump to the move's primary state for this atck_no */
+    /* jump to the primary state of the row's first user with a catalog move (app_attack_row_users, app_gauge.c) */
     if (app->char_catalog) {
-        McMovePtrs mvs = move_catalog_catalog_moves_for_hit(app->char_catalog, atck_no);
-        const McMove *mv = mvs.n ? mvs.v[0] : NULL;
-        VEC_FREE(&mvs);
+        AppRowUsers users = app_attack_row_users(app, atck_no);
+        const AppRowUser *user = NULL;
+        for (size_t i = 0; i < users.n && !user; i++)
+            if (users.v[i].mv) user = &users.v[i];
+        const McMove *mv = user ? user->mv : NULL;
+        char *user_vkey = user && user->vkey ? util_xstrdup(user->vkey) : NULL;
+        app_attack_row_users_free(&users);
         if (mv) {
             app->current_move = mv;
-            const McHit *hi = NULL; /* pick a version that uses this atck_no */
+            const McHit *hi = NULL; /* pick a version that uses this atck_no: the user's, else the move's first */
+            for (size_t i = 0; i < mv->hits.n && !hi; i++)
+                if (mv->hits.v[i]->atck_no == atck_no &&
+                    (!user_vkey || move_catalog_strset_has(&mv->hits.v[i]->versions, user_vkey)))
+                    hi = mv->hits.v[i];
             for (size_t i = 0; i < mv->hits.n && !hi; i++)
                 if (mv->hits.v[i]->atck_no == atck_no) hi = mv->hits.v[i];
-            if (hi && hi->versions.n)
+            if (hi && user_vkey && move_catalog_strset_has(&hi->versions, user_vkey)) set_vkey(app, user_vkey);
+            else if (hi && hi->versions.n)
                 for (size_t i = 0; i < mv->versions.n; i++)
                     if (move_catalog_strset_has(&hi->versions, mv->versions.v[i].key)) {
                         set_vkey(app, mv->versions.v[i].key);
                         break;
                     }
+            free(user_vkey);
             /* the stance that plays this hit row, else the move's own */
             McStatePtrs v = move_catalog_move_states_for(mv, app->current_version_key,
                                                          editor_data_move_air(mv, app->current_editor_move, hi), false);

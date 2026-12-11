@@ -753,6 +753,29 @@ void app_refresh_attack_table(App *app);
  * no row is selected or no move uses the row. */
 void app_attack_goto_move(App *app);
 bool app_attack_row_goto_move(App *app, int64_t atck_no); /* false: no move uses it, or it is not in the tree */
+/* One user of an attack row: a move tree entry with a hit row of it (entry and item; mv and vkey its catalog move and
+ * version when the entry is an editor or catalog move; a catalog move's entry gives one user per version with a hit of
+ * the row, all with the same entry and item; vkey NULL: the entry is no one version), or a catalog move and version
+ * with a hit of the row that no such entry is (entry and item NULL: nowhere to go). label: the entry's name, with the
+ * version for a catalog move's entry, or the move and version with ", not in the move tree"; owned. */
+typedef struct {
+    const SgEntry *entry;
+    const SgItem *item;
+    const McMove *mv;
+    const char *vkey;
+    char *label;
+} AppRowUser;
+typedef VEC(AppRowUser) AppRowUsers;
+/* Every user of the attack row of the loaded character: the tree's entries in tree order (each once), then the catalog
+ * moves and versions the tree does not list, in catalog order. Empty for a row out of range. The Used by column, Go to
+ * Move and the hit form's Attack pick (app_select_atck_no) take its first element. */
+AppRowUsers app_attack_row_users(const App *app, int64_t atck_no);
+void app_attack_row_users_free(AppRowUsers *u);
+/* A "Used by (N)" ttk::menubutton for the Tables workspace's selected row (form false) or the hit form's row (form
+ * true): its menu, filled as it is posted, lists every user; an entry shows that user in the Move workspace with its hit
+ * row selected. The caller packs it. */
+const char *app_used_by_button(App *app, const char *parent, bool form);
+void app_used_by_update(App *app); /* both buttons' "Used by (N)" for their rows */
 /* app_apply_normal_whiff_table is app_cancel.c's (stage 4); app_gauge.c calls it. */
 void app_gauge_free(App *app);
 

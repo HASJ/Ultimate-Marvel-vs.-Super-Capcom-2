@@ -281,6 +281,91 @@ static void test_an_unreadable_hit_data_field_reports_why(void)
     app_test_shared_end();
 }
 
+/* The hit form's "Used by (N)" menu button, in the Attack Identity row beside Name / Note: for a row of Strider that
+ * several tree entries use, its menu (filled by its -postcommand, not posted) lists them in tree order, and its second
+ * entry shows that entry in the Move workspace with its hit row selected. */
+static void test_the_hit_form_lists_the_users_of_its_row(void)
+{
+    OPEN(0x05);
+    REQUIRE(app->used_by_form_btn != NULL && app->used_by_form_menu != NULL);
+    CHECK_STR_EQ((TKC(tk, "winfo", "class", app->used_by_form_btn), tkc_result(tk)), "TMenubutton");
+    CHECK(tooltip_has(app->tips, app->used_by_form_btn));
+    /* its row is the one of the Name / Note entry */
+    TKC(tk, "winfo", "parent", app->used_by_form_btn);
+    char *parent = util_xstrdup(tkc_result(tk));
+    TKC(tk, "winfo", "children", parent);
+    StrList kids = tkc_result_list(tk);
+    bool beside_name = false;
+    for (size_t i = 0; i < kids.n; i++)
+        beside_name = beside_name || (TKC_TRY(tk, kids.v[i], "cget", "-textvariable") &&
+                                      !strcmp(tkc_result(tk), app->var_hd_comment));
+    CHECK(beside_name);
+    strlist_free(&kids);
+    free(parent);
+
+    /* the first row of Strider with two tree entries or more */
+    const SgTree *tree = move_tree_view_tree(app->move_tree);
+    int64_t row = -1;
+    const SgEntry *users[64];
+    size_t k = 0;
+    for (size_t r = 0; r < app->char_data->hit_data.n && row < 0; r++) {
+        k = 0;
+        for (size_t f = 0; tree && f < tree->folders.n; f++)
+            for (size_t e = 0; e < tree->folders.v[f]->entries.n; e++) {
+                const SgEntry *entry = tree->folders.v[f]->entries.v[e];
+                bool uses = false;
+                for (size_t i = 0; i < entry->items.n && !uses; i++)
+                    uses = !strcmp(entry->items.v[i]->kind, "hit") && entry->items.v[i]->ref[0] == (int64_t)r;
+                if (uses && k < 64) users[k++] = entry;
+            }
+        if (k >= 2) row = (int64_t)r;
+    }
+    REQUIRE(row >= 0);
+    app_select_atck_no(app, row, true);
+    REQUIRE(!app->no_active_hit_data && app->current_atck_no == row);
+    const char *menu = app->used_by_form_menu;
+    TKC(tk, menu, "cget", "-postcommand");
+    char *post = util_xstrdup(tkc_result(tk));
+    TKC(tk, "uplevel", "#0", post);
+    free(post);
+    TKC(tk, menu, "index", "end");
+    int64_t last = -1;
+    CHECK(tkc_result_int(tk, &last));
+    char want[64];
+    snprintf(want, sizeof want, "Used by (%lld)", (long long)(last + 1));
+    TKC(tk, app->used_by_form_btn, "cget", "-text");
+    CHECK_STR_EQ(tkc_result(tk), want);
+    REQUIRE(last + 1 >= (int64_t)k);
+    fprintf(stderr, "app_hit_data: Strider's row 0x%02llX: %lld users in the hit form's menu\n", (long long)row,
+            (long long)(last + 1));
+    /* the tree's entries in order: each by its name, or once per version ("Name (LP)") for a catalog move's entry */
+    size_t j = 0, owner1 = 0;
+    for (int64_t i = 0; i <= last; i++) {
+        char index[24];
+        snprintf(index, sizeof index, "%lld", (long long)i);
+        TKC(tk, menu, "entrycget", index, "-label");
+        const char *label = tkc_result(tk);
+        bool mine = false;
+        for (size_t step = 0; step < 2 && !mine && j + step < k; step++) {
+            size_t n = strlen(users[j + step]->name);
+            mine = !strncmp(label, users[j + step]->name, n) && (!label[n] || (label[n] == ' ' && label[n + 1] == '('));
+            if (mine) j += step;
+        }
+        CHECK(mine || strstr(label, ", not in the move tree") != NULL);
+        if (i == 1) owner1 = j;
+    }
+    CHECK_INT_EQ(j, k - 1);
+    TKC(tk, menu, "invoke", "1");
+    TKC(tk, app->workspaces, "select");
+    CHECK_STR_EQ(tkc_result(tk), app->ws_move);
+    const SgEntry *entry = NULL;
+    const SgItem *item = NULL;
+    CHECK(move_tree_view_selected(app->move_tree, &entry, &item));
+    CHECK(entry == users[owner1]);
+    CHECK(item != NULL && !strcmp(item->kind, "hit") && item->ref[0] == row);
+    app_test_shared_end();
+}
+
 void suite_app_hit_data(void)
 {
     test_an_unreadable_hit_data_field_reports_why();
@@ -294,6 +379,7 @@ void suite_app_hit_data(void)
     test_07_gui_smoke_and_hitbox_drag();
     test_hit_row_survives_the_form_for_every_byte_value();
     test_a_named_level_replaces_an_unknown_label();
+    test_the_hit_form_lists_the_users_of_its_row();
     test_08_strider_moves_sync_undo_discard();
     app_test_shared_close();
 }
