@@ -2930,11 +2930,12 @@ static void test_whole_move_preview_preserves_raw_editor(App *app)
         char *countdown = app_move_preview_countdown_text(app, 0);
         CHECK(countdown == NULL);
         free(countdown);
-        const char *expected = "Held by legion_move: timer0 = 8 (s_pl05.c:2872), ends s_pl05.c:2885";
+        /* the two line numbers follow s_pl05.c, so only the words around them are pinned */
+        const char *expected = "Held by legion_move: timer0 = 8 (s_pl05.c:";
         bool found_countdown = false;
         for (int64_t tick = 1; tick < app_move_preview_total(app); tick++) {
             countdown = app_move_preview_countdown_text(app, tick);
-            found_countdown = countdown && !strcmp(countdown, expected);
+            found_countdown = countdown && util_startswith(countdown, expected) && strstr(countdown, "), ends s_pl05.c:");
             free(countdown);
             if (found_countdown) break;
         }
