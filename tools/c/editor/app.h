@@ -970,7 +970,16 @@ void app_save_free(App *app);
 
 /* ---- app_jobs.c, stage 6: Measure & Update Movelist, Rebuild EXE (app.py:5091-5224) ---- */
 
+/* Measure & Update Movelist: the selected move (the Movelist workspace's row when it is on show, else the Move workspace's
+ * move with all its versions), measure_movelists --moves; a selection that cannot be measured asks whether to measure the
+ * whole character instead. Measure Whole Character: --chars, as app_start_measure (Update movelist (.ml) on Save). */
 void app_measure_movelist(App *app);
+void app_measure_whole_character(App *app);
+/* Save, Rebuild & Measure: Save when anything is unsaved, Rebuild EXE when app_rebuild_needed says so after it, then the
+ * measurement of the selection (its question first), with no box between the steps and one result at the end (a status
+ * line, or app_report_error naming the step that failed). Cancel cancels the running step and the rest. */
+void app_save_rebuild_measure(App *app);
+bool app_chain_running(const App *app); /* a Save, Rebuild & Measure is under way */
 void app_on_rebuild_exe(App *app);
 bool app_measure_running(const App *app);
 bool app_rebuild_running(const App *app);

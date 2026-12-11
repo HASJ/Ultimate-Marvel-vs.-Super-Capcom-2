@@ -237,6 +237,7 @@ static void fresh_root(void)
     copy_in("src/pl_com.c");
     copy_in("ports/build-dist/disc/PL00_DAT.BIN");
     copy_in("tools/move_editor/move_overrides/char_00.json");
+    copy_in("tools/movelist_measure_jobs/char_00.txt"); /* the moves Measure can measure */
     char *inc = in_repo("include"), *dinc = in_root("include");
     copy_tree(inc, dinc);
     free(inc);
@@ -1222,8 +1223,8 @@ static void test_29_update_on_save_measures_only_when_checked_and_rebuilt(void)
     CHECK(wait_workers(5000));
     CHECK_INT_EQ(fake.calls, 0);
     snap = status_snapshot(app);
-    want = fmt("Saved C sources, patched PL00_DAT.BIN, and kept backup '%s'. Movelist not updated: rebuild the EXE "
-               "first, then use Measure & Update Movelist.",
+    want = fmt("Saved C sources, patched PL00_DAT.BIN, and kept backup '%s'. Movelist not updated: the EXE needs a "
+               "rebuild first; Save, Rebuild & Measure (Build menu) does both.",
                snap ? snap : "?");
     CHECK_STR_EQ(status(app), want);
     free(want);
@@ -1348,6 +1349,133 @@ static bool menu_check_of(App *app, const char *menu, const char *var, char **ou
         }
     }
     return false;
+}
+
+/* ---- Save, Rebuild & Measure ---- */
+
+static bool chain_idle(App *app)
+{
+    return !app_chain_running(app);
+}
+
+/* the cmake of a rebuild that fails: --build prints a line and exits 2 */
+static char *failing_cmake(void)
+{
+    char *path = fmt("%s\\fake_cmake_fail.cmd", root);
+    put_file(path, "@echo off\r\nif \"%~1\"==\"--install\" exit /b 0\r\necho the build broke\r\nexit /b 2\r\n");
+    return path;
+}
+
+/* "Save, Rebuild & Measure pl00 <what>: <rest>" */
+static char *chain_line(App *app, const char *rest)
+{
+    return fmt("Save, Rebuild & Measure pl00 %s: %s", app->measure_what ? app->measure_what : "?", rest);
+}
+
+/* Save, Rebuild & Measure on the scratch root, with the fake cmake and the fake measurer: a data edit is saved and
+ * measured with no rebuild; a staged source operation runs all three steps; a failing rebuild stops the chain with one
+ * error report and no measurement; Cancel during the rebuild cancels the rest; and Measure's unsaved warning answered
+ * Yes runs the chain. No box opens in any of them but the warning itself. */
+static void test_save_rebuild_and_measure_runs_the_steps_in_order(void)
+{
+    App *app = open_app(0x00);
+    CHECK(app != NULL);
+    if (!app) return;
+    const EdMove *lp = NULL;
+    for (size_t i = 0; i < app->editor_moves.n && !lp; i++)
+        if (app->editor_moves.v[i].move_id && !strcmp(app->editor_moves.v[i].move_id, "sp_hadou:LP"))
+            lp = &app->editor_moves.v[i];
+    CHECK(lp != NULL);
+    if (app->workspaces && app->ws_move) TKC(app->tk, app->workspaces, "select", app->ws_move);
+    if (lp) app_pick_editor_move(app, lp);
+    do_release(); /* the fake cmake runs through */
+
+    /* 1. a data edit: saved and measured, no rebuild */
+    app->dirty_data = true;
+    app_save_rebuild_measure(app);
+    CHECK(app_chain_running(app));
+    CHECK(spin_until(app, chain_idle, 30000));
+    CHECK(wait_workers(30000));
+    CHECK_INT_EQ(msgs.count, 0);
+    CHECK_INT_EQ(fake.calls, 1);
+    CHECK(!app->dirty_data);
+    CHECK_INT_EQ(count_snapshots(), 1);
+    CHECK(app->measure_what && strcmp(app->measure_what, "whole character") != 0);
+    char *want = chain_line(app, "saved, measured in 0:00: ok.");
+    CHECK_STR_EQ(status(app), want);
+    free(want);
+
+    /* 2. a staged source operation: the warning names it; the chain saves, rebuilds and measures */
+    CHECK(stage_op(app, prop_op("walk_fwd", 1100)));
+    msgs.ync = TKC_MSG_CANCEL;
+    app_measure_movelist(app);
+    CHECK_INT_EQ(msgs.count, 1);
+    CHECK(util_startswith(msgs.msg[0], "Unsaved: character properties.\n\n"));
+    CHECK(strstr(msgs.msg[0], "the source edits also need Rebuild EXE") != NULL);
+    CHECK(!app_measure_running(app));
+    msgs_reset();
+    fake.calls = 0;
+    app_save_rebuild_measure(app);
+    CHECK(spin_until(app, chain_idle, 30000));
+    CHECK(wait_workers(30000));
+    CHECK_INT_EQ(msgs.count, 0); /* not Save's "C Code Edited" question, nor the jobs' boxes */
+    CHECK_INT_EQ(fake.calls, 1);
+    CHECK(!app_rebuild_needed(app));
+    want = chain_line(app, "saved, rebuilt in 0:00, measured in 0:00: ok.");
+    CHECK_STR_EQ(status(app), want);
+    free(want);
+
+    /* 3. a failing rebuild: one error report, no measurement */
+    char *broken = failing_cmake();
+    app->rebuild_cmake = broken;
+    CHECK(stage_op(app, prop_op("walk_fwd", 1200)));
+    fake.calls = 0;
+    app_save_rebuild_measure(app);
+    CHECK(spin_until(app, chain_idle, 30000));
+    CHECK(wait_workers(30000));
+    CHECK_INT_EQ(msgs.count, 0);
+    CHECK_INT_EQ(fake.calls, 0);
+    CHECK(app_rebuild_needed(app));
+    want = chain_line(app, "saved; rebuild failed: cmake --build failed");
+    CHECK(util_startswith(status(app), want));
+    if (!util_startswith(status(app), want)) printf("  status: %s\n", status(app));
+    free(want);
+    CHECK(!app_output_folded(app)); /* the error report opens the pane */
+    fold_group_set_folded(app->output_fold, true, true);
+
+    /* 4. Cancel during the rebuild (nothing unsaved, the EXE still needs it): the rest is cancelled */
+    app->rebuild_cmake = cmake_path;
+    DeleteFileA(release);
+    app_save_rebuild_measure(app);
+    CHECK(app_rebuild_running(app));
+    app_test_pump(app->tk, 500); /* the fake cmake's helper runs and waits */
+    app_jobs_cancel(app);
+    CHECK(spin_until(app, chain_idle, 30000));
+    CHECK(wait_workers(30000));
+    CHECK_INT_EQ(msgs.count, 0);
+    CHECK_INT_EQ(fake.calls, 0);
+    want = chain_line(app, "rebuild cancelled.");
+    CHECK_STR_EQ(status(app), want);
+    free(want);
+    CHECK(app_rebuild_needed(app));
+    CHECK(!app_mutation_busy(app));
+
+    /* 5. Measure's warning, Yes: the chain */
+    do_release();
+    app->dirty_data = true;
+    msgs.ync = TKC_MSG_YES;
+    app_measure_movelist(app);
+    CHECK(spin_until(app, chain_idle, 30000));
+    CHECK(wait_workers(30000));
+    CHECK_INT_EQ(msgs.count, 1);
+    CHECK(msgs.kind[0] == TKC_MSG_YESNOCANCEL);
+    CHECK_INT_EQ(fake.calls, 1);
+    want = chain_line(app, "saved, rebuilt in 0:00, measured in 0:00: ok.");
+    CHECK_STR_EQ(status(app), want);
+    free(want);
+    app->rebuild_cmake = cmake_path;
+    free(broken);
+    end_app(app, false);
 }
 
 /* The two "Update movelist (.ml) on Save" boxes are the variable Save reads (_measure_after_save, app.py:5078-5080):
@@ -2368,6 +2496,7 @@ void suite_app_save(void)
     test_switching_character_asks_first_when_a_property_is_staged();
     test_the_character_box_with_unsaved_edits_asks_yes_no_or_cancel();
     test_the_update_on_save_boxes_are_what_save_reads();
+    test_save_rebuild_and_measure_runs_the_steps_in_order();
     test_save_backs_up_then_writes_in_the_python_order();
     app_test_shared_close();
     /* private editors: the test closes the editor or destroys its window */

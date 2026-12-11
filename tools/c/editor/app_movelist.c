@@ -8,7 +8,9 @@
  * - _apply_overrides_to_page also re-indexes em_by_key and cat_by_key into the new move list and catalogue: the
  *   Python's dicts keep the old objects alive, the C's would point at freed memory.
  * - _commit_overrides formats its status before the rebuild, which frees the move the text names.
- * - the Measure button calls app_measure_movelist (the Python's measure_movelist, in app_jobs.c).
+ * - the Measure frame has three buttons (app_jobs.c runs them): Measure & Update Movelist (app_measure_movelist, the
+ *   Python's measure_movelist; it measures the selected move), Whole Character (app_measure_whole_character) and Save,
+ *   Rebuild & Measure (app_save_rebuild_measure).
  * - the four field contexts of _wire_field's lambdas are an array in App (ov_ctx), not closures.
  * - str.strip of a field's text strips the Unicode spaces as app_hit_data.c does (mismatch_triage_uni_isspace). */
 #include "app.h"
@@ -507,6 +509,16 @@ static void on_measure(void *ctx)
     app_measure_movelist(ctx);
 }
 
+static void on_measure_whole(void *ctx)
+{
+    app_measure_whole_character(ctx);
+}
+
+static void on_measure_chain(void *ctx)
+{
+    app_save_rebuild_measure(ctx);
+}
+
 static bool on_traits_focus_out(void *ctx, const TkcEvent *ev)
 {
     (void)ev;
@@ -537,6 +549,8 @@ static void on_movelist_destroy(void *ctx)
 {
     App *app = ctx;
     app->btn_measure = NULL;
+    app->btn_measure_whole = NULL;
+    app->btn_measure_chain = NULL;
     app->chk_update_ml = NULL;
     app->txt_traits = NULL;
     app->ml_table = NULL; /* the table frees itself with its frame */
@@ -663,6 +677,14 @@ void app_build_movelist_workspace(App *app, const char *page)
                            tkc_command(tk, f_ms, on_measure, app));
     TKC(tk, "pack", app->btn_measure, "-side", "left", "-padx", "0 6");
     tip(app, app->btn_measure, "measure_movelist");
+    app->btn_measure_whole = TKW(tk, "ttk::button", f_ms, "button", "-text", "Whole Character", "-command",
+                                 tkc_command(tk, f_ms, on_measure_whole, app));
+    TKC(tk, "pack", app->btn_measure_whole, "-side", "left", "-padx", "0 6");
+    tip(app, app->btn_measure_whole, "measure_whole");
+    app->btn_measure_chain = TKW(tk, "ttk::button", f_ms, "button", "-text", "Save, Rebuild & Measure", "-command",
+                                 tkc_command(tk, f_ms, on_measure_chain, app));
+    TKC(tk, "pack", app->btn_measure_chain, "-side", "left", "-padx", "0 6");
+    tip(app, app->btn_measure_chain, "measure_chain");
     app->chk_update_ml = TKW(tk, "ttk::checkbutton", f_ms, "checkbutton", "-text", "Update movelist (.ml) on Save",
                              "-variable", app->var_update_ml);
     TKC(tk, "pack", app->chk_update_ml, "-side", "left");

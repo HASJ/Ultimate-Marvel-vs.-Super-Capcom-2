@@ -13,6 +13,12 @@
     bool job_cancel_off;        /* Cancel is disabled for the running job (installing, writing results, asked) */
     char *measure_cancel_file;  /* the running measurement's cancel file (Cancel creates it); owned; NULL: none */
     char *measure_last;         /* _measure_last: the newest progress line, stripped, cut to 140; owned; NULL: none */
+    StrList measure_moves;      /* the move ids of the measurement being started or running; empty: whole character */
+    char *measure_what;         /* its name in the result lines (a move's name); owned; NULL: the whole character */
+    /* Save, Rebuild & Measure (app_jobs.c): the step that runs (0: no chain; Save, Rebuild, Measure), and what is done */
+    int chain_step;
+    bool chain_saved;
+    char *chain_rebuild_time; /* "m:ss" of a rebuild the chain ran; owned; NULL: none */
     const char *rebuild_cmake;  /* borrowed test override of the cmake program (NULL: "cmake"); copied at each start */
     /* borrowed test path: the root whose ports/build-dist, ports/build and src the jobs and Test in Game use (the
      * installed EXE, the measured page, the build, the patched data, the staged sources); NULL: repo_root */

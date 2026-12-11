@@ -3,6 +3,27 @@
  * prepares the files on the Tk thread, this file runs the build into the test journal's private prefix, and its poll
  * hands the result to app_test_build_done). The three jobs are the only threads of the editor; only one runs at a time.
  *
+ * What Measure measures: Measure & Update Movelist measures the selection, by the move ids its JOB lines have in
+ * ROOT\tools\movelist_measure_jobs\char_XX.txt (measure_movelists --moves): the Movelist workspace's selected row when
+ * that workspace is on show (one version), else the Move workspace's move with every version of it (the editor moves
+ * of its catalog move and category). A selection with no JOB line (nothing selected, an animation no catalog move
+ * plays, an assist entry) asks one yes/no question, "... Measure the whole character instead?", and nothing runs
+ * unasked. Measure Whole Character and Update movelist (.ml) on Save (app_start_measure) measure the whole character
+ * (--chars). The result line and box name what was measured: the move's name (the catalog move's when several versions
+ * were measured, else the tree entry's or the row's) or "whole character".
+ *
+ * Before it starts, a measurement asks about everything unsaved (app_unsaved_areas, in the status bar's words) with a
+ * yes/no/cancel box: Yes runs Save, Rebuild & Measure, No measures the installed game, Cancel does nothing; with nothing
+ * unsaved but a rebuild needed, a yes/no box offers the chain or nothing.
+ *
+ * Save, Rebuild & Measure (app_save_rebuild_measure) runs Save when anything is unsaved (app_save_all; its own
+ * questions before it writes still come, its "C Code Edited" question and its measurement on Save do not), Rebuild EXE
+ * when app_rebuild_needed says so after it, then the measurement, with the selection's question asked before the Save.
+ * Its state is chain_step (the step that runs), chain_saved and chain_rebuild_time; finish_rebuild and finish_measure
+ * advance it instead of opening their boxes. It ends with one status line ("Save, Rebuild & Measure pl00 Hadouken:
+ * saved, rebuilt in 1:12, measured in 0:06: ok."), or one app_report_error that names the failed step, or a line that
+ * names the cancelled step and what was done; a second chain is refused while one runs.
+ *
  * Cancel (app_jobs_cancel), a button packed beside the progress bar while a job runs, stops it: a build's worker is
  * asked through BackupGitRebuildHooks.should_stop, which ends cmake --build's process tree, and reports its phase, so
  * the button is disabled during cmake --install; a measurement gets a fresh cancel file under the system's temp folder,
@@ -50,6 +71,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <windows.h>
+
+#include "measure.h"
 
 static volatile LONG live_workers;
 
@@ -323,6 +346,7 @@ typedef struct {
     char *root, *cmake;
     char *prefix; /* the install prefix of a build; NULL: ROOT\ports\build-dist */
     char *cancel_file; /* the measurement's: Cancel creates it; deleted when the job ends */
+    StrList moves;     /* the measurement's move ids (--moves); empty: the whole character (--chars) */
     int char_id;
     bool ok, cancelled;
     char *msg;
@@ -358,6 +382,7 @@ static void job_free(Job *job)
     free(job->prefix);
     if (job->cancel_file) DeleteFileA(job->cancel_file);
     free(job->cancel_file);
+    strlist_free(&job->moves);
     free(job->msg);
     free(job->die);
     free(job);
@@ -402,8 +427,8 @@ static void worker_run(Job *job, JobBody body)
 /* work() of _start_measure (app.py:5128-5133) */
 static void measure_body(Job *job)
 {
-    job->ok = editor_data_measure_and_sync_gated(job->root, job->char_id, queue_line, job->q, 900000, queue_gate,
-                                                 job->q, job->cancel_file, &job->cancelled, &job->msg);
+    job->ok = editor_data_measure_and_sync_gated(job->root, job->char_id, &job->moves, queue_line, job->q, 900000,
+                                                 queue_gate, job->q, job->cancel_file, &job->cancelled, &job->msg);
 }
 
 /* work() of _on_rebuild_exe (app.py:5192-5197); also Test in Game's build, which installs into job->prefix */
@@ -518,13 +543,28 @@ static char *elapsed(const App *app)
     return fmt("%lld:%02lld", sec / 60, sec % 60);
 }
 
+/* what the measurement being started or running measures, for its lines: a move's name or "whole character" */
+static const char *measure_what(const App *app)
+{
+    return app->measure_what && *app->measure_what ? app->measure_what : "whole character";
+}
+
+/* the Measure commands' buttons and menu entries, enabled or not; the main button's text */
+static void measure_controls(App *app, bool busy)
+{
+    if (app->btn_measure)
+        TKC_TRY(app->tk, app->btn_measure, "configure", "-state", busy ? "disabled" : "normal", "-text",
+                busy ? "Measuring..." : "Measure & Update Movelist");
+    if (app->btn_measure_whole)
+        TKC_TRY(app->tk, app->btn_measure_whole, "configure", "-state", busy ? "disabled" : "normal");
+    app_menu_state(app, "measure", !busy);
+    app_menu_state(app, "measure_whole", !busy);
+}
+
 /* _set_measure_state (app.py:1072-1075) */
 static void set_measure_state(App *app, bool busy)
 {
-    if (app->btn_measure)
-        TKC(app->tk, app->btn_measure, "configure", "-state", busy ? "disabled" : "normal", "-text",
-            busy ? "Measuring..." : "Measure & Update Movelist");
-    app_menu_state(app, "measure", !busy);
+    measure_controls(app, busy);
     progress(app, busy);
 }
 
@@ -622,44 +662,372 @@ bool app_measure_running(const App *app)
     return app->measure_pending || (app->measure_thread && thread_alive(app->measure_thread->handle));
 }
 
-void app_measure_movelist(App *app)
+/* What Measure measures (A.2): the move ids of the selection's JOB lines and the name the result lines use, or, when
+ * nothing can be measured, the one sentence that says why. */
+typedef struct {
+    StrList ids;
+    char *name; /* NULL: the whole character */
+    char *why;  /* NULL: measurable */
+} MeasureTarget;
+
+static void target_free(MeasureTarget *t)
 {
-    if (!app->char_data) return;
+    strlist_free(&t->ids);
+    free(t->name);
+    free(t->why);
+    memset(t, 0, sizeof *t);
+}
+
+/* the move ids of the JOB lines of ROOT\tools\movelist_measure_jobs\char_XX.txt into ids; false when it cannot be
+ * read */
+static bool read_job_ids(const App *app, StrMap *ids)
+{
+    char *folder = fmt("%s\\tools\\movelist_measure_jobs", jobs_root(app));
+    GenCharIds chars = {0};
+    VEC_PUSH(&chars, (int64_t)app->char_id);
+    MeasureGroups groups = {0};
+    char *error = NULL;
+    bool ok = measure_read_jobs(folder, &chars, &groups, &error);
+    const MeasureGroup *g = ok ? measure_find_group(&groups, app->char_id) : NULL;
+    for (size_t i = 0; g && i < g->items.n; i++) {
+        const char *line = g->items.v[i];
+        if (!util_startswith(line, "JOB\t")) continue;
+        char *id = util_xstrndup(line + 4, strcspn(line + 4, "\t"));
+        smap_set(ids, id, smap_val_i(1));
+        free(id);
+    }
+    free(error);
+    measure_groups_free(&groups);
+    VEC_FREE(&chars);
+    free(folder);
+    return ok && g;
+}
+
+/* the Movelist workspace is the one on show */
+static bool movelist_on_show(App *app)
+{
+    Tkc *tk = app->tk;
+    return app->workspaces && app->ws_movelist && TKC_TRY(tk, app->workspaces, "select") &&
+           !strcmp(tkc_result(tk), app->ws_movelist);
+}
+
+static const char *s0(const char *s)
+{
+    return s ? s : "";
+}
+
+/* The selection's target: the selected row of the Movelist workspace when it is on show (that version alone), else the
+ * move of the Move workspace with all its versions (the editor moves of its catalog move and category). Each version
+ * is its JOB id (gen_render_clean of the row's move id); the ids with no JOB line are left out. False with why when no
+ * id is left. */
+static bool selected_target(App *app, MeasureTarget *t)
+{
+    memset(t, 0, sizeof *t);
+    const EdMove *em = NULL;
+    bool one = movelist_on_show(app);
+    if (one) {
+        const char *key = app->ml_table ? movelist_table_selected_key(app->ml_table) : NULL;
+        SmapVal v;
+        if (key && smap_get(&app->em_by_key, key, &v)) em = v.p;
+        if (!em) {
+            t->why = util_xstrdup("No row of the movelist table is selected.");
+            return false;
+        }
+        t->name = util_xstrdup(s0(em->label));
+    } else {
+        em = app->current_editor_move;
+        if (!em) {
+            t->why = util_xstrdup(app->current_action
+                                      ? "The selection is a group or an animation that no catalog move plays, so "
+                                        "it has no move to measure."
+                                      : "No move is selected.");
+            return false;
+        }
+        char *key = app_editor_move_key(em);
+        const SgEntry *entry = app_tree_entry_by_key(app, key);
+        free(key);
+        t->name = util_xstrdup(entry && entry->name && *entry->name ? entry->name : s0(em->label));
+    }
+    StrMap jobs;
+    smap_init(&jobs);
+    bool read = read_job_ids(app, &jobs);
+    for (size_t i = 0; i < app->editor_moves.n; i++) {
+        const EdMove *m = &app->editor_moves.v[i];
+        bool version = m == em || (!one && *s0(em->catalog_key) && !strcmp(s0(m->catalog_key), em->catalog_key) &&
+                                   !strcmp(s0(m->category), s0(em->category)));
+        if (!version || !*s0(m->move_id)) continue;
+        char *id = gen_render_clean(m->move_id);
+        bool known = smap_get(&jobs, id, NULL), seen = false;
+        for (size_t j = 0; j < t->ids.n && !seen; j++) seen = !strcmp(t->ids.v[j], id);
+        if (known && !seen) strlist_push(&t->ids, id);
+        free(id);
+    }
+    smap_free(&jobs);
+    if (t->ids.n > 1 && app->char_catalog && *s0(em->catalog_key)) { /* several versions: the move's own name */
+        const McMove *mv = move_catalog_catalog_move_by_key(app->char_catalog, em->catalog_key);
+        if (mv && mv->name && *mv->name) {
+            free(t->name);
+            t->name = util_xstrdup(mv->name);
+        }
+    }
+    if (t->ids.n) return true;
+    t->why = read ? fmt("%s has no JOB line in tools/movelist_measure_jobs/char_%02x.txt, so the harness cannot "
+                        "measure it.", t->name, app->char_id)
+                  : fmt("tools/movelist_measure_jobs/char_%02x.txt cannot be read, so the harness cannot measure %s.",
+                        app->char_id, t->name);
+    return false;
+}
+
+static void set_measure_target(App *app, const StrList *ids, const char *name);
+static bool start_job(App *app, JobKind kind, int char_id, const char *root, const char *prefix);
+
+static const char *const CHAIN_TITLE = "Save, Rebuild & Measure";
+
+/* the jobs that keep a measurement from starting; false (with the status or a box that says why) when one runs */
+static bool measure_may_start(App *app, const char *title)
+{
+    if (app_chain_running(app)) {
+        app_set_status(app, "Save, Rebuild & Measure is already running.");
+        return false;
+    }
     if (app_measure_running(app)) {
         app_set_status(app, "A measurement is already running.");
-        return;
+        return false;
     }
     if (app_rebuild_running(app)) {
-        error_dialog(app, "Measure & Update Movelist",
-                     "A rebuild is replacing mvc2dc.exe. Wait for it to finish, then measure.");
-        return;
+        error_dialog(app, title, "A rebuild is replacing mvc2dc.exe. Wait for it to finish, then measure.");
+        return false;
     }
     if (app_test_game_running(app)) {
-        error_dialog(app, "Measure & Update Movelist",
-                     "Close the test game first: the measurement starts the game from the same folder.");
-        return;
+        error_dialog(app, title, "Close the test game first: the measurement starts the game from the same folder.");
+        return false;
     }
     if (app->test_preparing) {
-        error_dialog(app, "Measure & Update Movelist",
+        error_dialog(app, title,
                      "Test in Game is building a temporary mvc2dc.exe in the game folder. Wait for it to finish, or "
                      "cancel it, then measure.");
-        return;
+        return false;
     }
+    return true;
+}
+
+static bool exe_installed(const App *app)
+{
     char *exe = fmt("%s\\ports\\build-dist\\mvc2dc.exe", jobs_root(app));
     bool has_exe = util_file_exists(exe);
     free(exe);
-    if (!has_exe) {
-        error_dialog(app, "Measure & Update Movelist",
-                     "Could not find ports/build-dist/mvc2dc.exe.\nBuild and install the PC port first.");
+    return has_exe;
+}
+
+/* The target of a command: the selection, or the whole character (whole, or a yes to the question of a selection
+ * that cannot be measured). False when the user declined. */
+static bool command_target(App *app, bool whole, const char *title, MeasureTarget *t)
+{
+    memset(t, 0, sizeof *t);
+    if (whole || selected_target(app, t)) return true;
+    char *ask = fmt("%s Measure the whole character instead?", t->why); /* say why, offer the way that works */
+    bool yes = tkc_msg_yesno(app->tk, NULL, title, ask);
+    free(ask);
+    target_free(t);
+    return yes;
+}
+
+static void run_chain(App *app, const MeasureTarget *t);
+
+/* Measure & Update Movelist (whole false: the selection) and Measure Whole Character (whole true) */
+static void measure_command(App *app, bool whole)
+{
+    static const char *const title = "Measure & Update Movelist";
+    if (!app->char_data || !measure_may_start(app, title)) return;
+    if (!exe_installed(app)) {
+        error_dialog(app, title, "Could not find ports/build-dist/mvc2dc.exe.\nBuild and install the PC port first.");
         return;
     }
-    if (app->dirty_data &&
-        !tkc_msg_yesno(app->tk, NULL, "Unsaved changes",
-                       "The measurement uses the installed PLXX_DAT.BIN, which does not have your unsaved edits.\n\n"
-                       "Save first (turn on 'Update movelist (.ml) on Save' to measure after saving). "
-                       "Measure the installed data anyway?"))
+    MeasureTarget t;
+    if (!command_target(app, whole, title, &t)) return;
+    /* the installed game has none of the unsaved edits, and saved source edits only after Rebuild EXE */
+    StrList areas = app_unsaved_areas(app);
+    bool chain = false;
+    if (areas.n) {
+        char *joined = strlist_join(&areas, ", ");
+        char *text = fmt("Unsaved: %s.\n\nThe measurement runs the installed game, which has none of these edits%s.\n\n"
+                         "Yes: Save, Rebuild & Measure (save, rebuild the EXE when needed, then measure).\n"
+                         "No: measure the installed game as it is.\n"
+                         "Cancel: do nothing.",
+                         joined, app->dirty_src_c ? "; the source edits also need Rebuild EXE" : "");
+        TkcMsgResult res = tkc_msg_yesnocancel(app->tk, NULL, "Unsaved changes", text);
+        free(text);
+        free(joined);
+        strlist_free(&areas);
+        if (res != TKC_MSG_YES && res != TKC_MSG_NO) {
+            target_free(&t);
+            return;
+        }
+        chain = res == TKC_MSG_YES;
+    } else {
+        strlist_free(&areas);
+        if (app_rebuild_needed(app)) {
+            chain = tkc_msg_yesno(app->tk, NULL, "Rebuild needed",
+                                  "Saved source edits are not built into mvc2dc.exe yet, so the measurement would run "
+                                  "the old code.\n\n"
+                                  "Yes: Save, Rebuild & Measure (rebuild the EXE, then measure).\n"
+                                  "No: do nothing.");
+            if (!chain) {
+                target_free(&t);
+                return;
+            }
+        }
+    }
+    if (chain) run_chain(app, &t);
+    else {
+        set_measure_target(app, t.ids.n ? &t.ids : NULL, t.name);
+        start_job(app, JOB_MEASURE, app->char_id, NULL, NULL);
+    }
+    target_free(&t);
+}
+
+void app_measure_movelist(App *app)
+{
+    measure_command(app, false);
+}
+
+void app_measure_whole_character(App *app)
+{
+    measure_command(app, true);
+}
+
+/* ---- Save, Rebuild & Measure ---- */
+
+enum { CHAIN_NONE, CHAIN_SAVE, CHAIN_REBUILD, CHAIN_MEASURE };
+
+bool app_chain_running(const App *app)
+{
+    return app->chain_step != CHAIN_NONE;
+}
+
+static void chain_controls(App *app, bool busy)
+{
+    if (app->btn_measure_chain)
+        TKC_TRY(app->tk, app->btn_measure_chain, "configure", "-state", busy ? "disabled" : "normal");
+    app_menu_state(app, "measure_chain", !busy);
+}
+
+/* "Save, Rebuild & Measure pl00 <what>"; malloc'ed */
+static char *chain_prefix(const App *app)
+{
+    return fmt("%s pl%02x %s", CHAIN_TITLE, app->char_id, measure_what(app));
+}
+
+/* what the chain has done: "saved, rebuilt in 1:12" ("" for nothing); malloc'ed */
+static char *chain_done_text(const App *app)
+{
+    StrBuf sb;
+    sb_init(&sb);
+    if (app->chain_saved) sb_puts(&sb, "saved");
+    if (app->chain_rebuild_time) sb_printf(&sb, "%srebuilt in %s", sb.len ? ", " : "", app->chain_rebuild_time);
+    return sb_take(&sb);
+}
+
+static void chain_clear(App *app)
+{
+    app->chain_step = CHAIN_NONE;
+    app->chain_saved = false;
+    free(app->chain_rebuild_time);
+    app->chain_rebuild_time = NULL;
+    chain_controls(app, false);
+}
+
+/* the chain's one result: done is the text of the last step that ran ("measured in 0:06") */
+static void chain_ok(App *app, const char *done)
+{
+    char *prefix = chain_prefix(app), *before = chain_done_text(app);
+    char *line = fmt("%s: %s%s%s: ok.", prefix, before, *before ? ", " : "", done);
+    chain_clear(app);
+    app_set_status(app, line);
+    free(line);
+    free(before);
+    free(prefix);
+}
+
+/* the step was cancelled: what was done, and which step was cancelled */
+static void chain_cancelled(App *app, const char *step)
+{
+    char *prefix = chain_prefix(app), *before = chain_done_text(app);
+    char *line = fmt("%s: %s%s%s cancelled.", prefix, before, *before ? "; " : "", step);
+    chain_clear(app);
+    app_set_status(app, line);
+    free(line);
+    free(before);
+    free(prefix);
+}
+
+/* the step failed: one error report that names it and why; the later steps do not run */
+static void chain_failed(App *app, const char *step, const char *why)
+{
+    char *prefix = chain_prefix(app), *before = chain_done_text(app);
+    StrList lines = util_py_splitlines(why ? why : "", false); /* a build's message: its first line */
+    char *reason = util_py_rstrip_chars(lines.n ? lines.v[0] : "", ": .");
+    strlist_free(&lines);
+    chain_clear(app);
+    app_report_error(app, "%s: %s%s%s failed%s%s.", prefix, before, *before ? "; " : "", step, *reason ? ": " : "",
+                     reason);
+    free(reason);
+    free(before);
+    free(prefix);
+}
+
+static void chain_measure(App *app)
+{
+    app->chain_step = CHAIN_MEASURE;
+    if (!exe_installed(app)) {
+        chain_failed(app, "measure", "ports/build-dist/mvc2dc.exe is missing");
         return;
-    app_start_measure(app, app->char_id);
+    }
+    if (!start_job(app, JOB_MEASURE, app->char_id, NULL, NULL))
+        chain_failed(app, "measure", tkc_var_get(app->tk, app->var_status));
+}
+
+/* Saves when anything is unsaved, then rebuilds when the EXE needs it, then measures t (its ids; none: the whole
+ * character). The rebuild and the measurement run as jobs; their polls advance the chain (finish_rebuild,
+ * finish_measure). */
+static void run_chain(App *app, const MeasureTarget *t)
+{
+    set_measure_target(app, t->ids.n ? &t->ids : NULL, t->name);
+    chain_clear(app);
+    app->chain_step = CHAIN_SAVE;
+    chain_controls(app, true);
+    StrList areas = app_unsaved_areas(app);
+    bool unsaved = areas.n != 0;
+    strlist_free(&areas);
+    if (unsaved) {
+        if (!app_save_all(app)) { /* Save has said why (its box or its status) */
+            char *why = util_xstrdup(tkc_var_get(app->tk, app->var_status));
+            chain_failed(app, "save", why);
+            free(why);
+            return;
+        }
+        app->chain_saved = true;
+    }
+    if (app_rebuild_needed(app)) {
+        app->chain_step = CHAIN_REBUILD;
+        if (!start_job(app, JOB_REBUILD, 0, NULL, NULL))
+            chain_failed(app, "rebuild", tkc_var_get(app->tk, app->var_status));
+        return;
+    }
+    chain_measure(app);
+}
+
+void app_save_rebuild_measure(App *app)
+{
+    if (!app->char_data || !measure_may_start(app, CHAIN_TITLE)) return;
+    if (!exe_installed(app) && !app_rebuild_needed(app)) { /* no step of the chain would install it */
+        error_dialog(app, CHAIN_TITLE, "Could not find ports/build-dist/mvc2dc.exe.\nBuild and install the PC port first.");
+        return;
+    }
+    MeasureTarget t;
+    if (!command_target(app, false, CHAIN_TITLE, &t)) return; /* asked before step 1, never in the middle */
+    run_chain(app, &t);
+    target_free(&t);
 }
 
 static void poll_measure(void *ctx);
@@ -750,8 +1118,14 @@ static void reset_start_ui(App *app, JobKind kind)
     bool measure = kind == JOB_MEASURE;
     if (measure && app->btn_measure)
         TKC_TRY(app->tk, app->btn_measure, "configure", "-state", "normal", "-text", "Measure & Update Movelist");
+    if (measure && app->btn_measure_whole) TKC_TRY(app->tk, app->btn_measure_whole, "configure", "-state", "normal");
     const char *menu;
     int index;
+    if (measure && app_menu_entry(app, "measure_whole", &menu, &index)) {
+        char idx[16];
+        snprintf(idx, sizeof idx, "%d", index);
+        TKC_TRY(app->tk, menu, "entryconfigure", idx, "-state", "normal");
+    }
     if (kind != JOB_TEST && app_menu_entry(app, measure ? "measure" : "rebuild", &menu, &index)) {
         char idx[16];
         snprintf(idx, sizeof idx, "%d", index);
@@ -794,6 +1168,8 @@ static bool start_job(App *app, JobKind kind, int char_id, const char *root, con
                              prefix);
             if (!s->job) util_die("Cannot allocate background job");
             if (measure) {
+                for (size_t i = 0; i < app->measure_moves.n; i++)
+                    strlist_push(&s->job->moves, app->measure_moves.v[i]);
                 s->job->cancel_file = new_cancel_file();
                 forget_cancel_file(app);
                 app->measure_cancel_file = util_xstrdup(s->job->cancel_file);
@@ -806,9 +1182,12 @@ static bool start_job(App *app, JobKind kind, int char_id, const char *root, con
                 free(app->measure_last);
                 app->measure_last = last;
                 set_measure_state(app, true);
-                char status[160];
-                snprintf(status, sizeof status, "Measuring pl%02x in the game (takes minutes; the game window stays minimized)...", char_id);
+                char *status = app->measure_moves.n
+                    ? fmt("Measuring pl%02x %s in the game (the game window stays minimized)...", char_id,
+                          measure_what(app))
+                    : fmt("Measuring pl%02x in the game (takes minutes; the game window stays minimized)...", char_id);
                 app_set_status(app, status);
+                free(status);
                 tkc_after(app->tk, &app->measure_after_id, 200, poll_measure, app);
                 struct AppMeasureThread *th = s->thread;
                 app->measure_queue = (struct AppMeasureQueue *)s->queue;
@@ -878,19 +1257,34 @@ static void finish_measure(App *app, bool ok, bool cancelled, const char *msg)
     app_mutation_end(app);
     set_measure_state(app, false);
     int cid = app->measure_char;
-    char *result = fmt("Measure & Update Movelist pl%02x finished: %s.", cid,
+    if (app->chain_step == CHAIN_MEASURE) { /* the chain's last step: its one result instead of this job's */
+        if (!cancelled && cid == app->char_id && app->char_data) app_flush_live_readout(app);
+        char *el = elapsed(app), *done = fmt("measured in %s", el);
+        if (ok) chain_ok(app, done);
+        else if (cancelled) chain_cancelled(app, "measure");
+        else chain_failed(app, "measure", msg);
+        free(done);
+        free(el);
+        return;
+    }
+    char *what = util_xstrdup(measure_what(app));
+    char *result = fmt("Measure & Update Movelist pl%02x %s finished: %s.", cid, what,
                        ok ? "ok" : cancelled ? "cancelled" : "failed");
     app_output_append(app, ok || cancelled ? APP_OUT_JOB : APP_OUT_ERROR, result);
     free(result);
     char *status = fmt("pl%02x movelist %s: %s", cid, ok ? "updated" : "NOT updated", msg);
     app_set_status(app, status);
     free(status);
-    if (cancelled) return;
+    if (cancelled) {
+        free(what);
+        return;
+    }
     if (cid == app->char_id && app->char_data) app_flush_live_readout(app); /* load_measured dropped its cache */
-    char *text = fmt("pl%02x: %s", cid, msg);
+    char *text = fmt("pl%02x %s: %s", cid, what, msg);
     if (ok) tkc_msg_info(app->tk, NULL, "Measure & Update Movelist", text);
     else error_dialog(app, "Measure & Update Movelist", text);
     free(text);
+    free(what);
 }
 
 /* _poll_measure (app.py:5142-5161) */
@@ -956,10 +1350,22 @@ static void poll_measure(void *ctx)
     free(el);
 }
 
-/* _start_measure (app.py:5119-5140) */
+/* sets what the next measurement measures: ids (NULL: the whole character) and its name */
+static void set_measure_target(App *app, const StrList *ids, const char *name)
+{
+    strlist_free(&app->measure_moves);
+    for (size_t i = 0; ids && i < ids->n; i++) strlist_push(&app->measure_moves, ids->v[i]);
+    char *what = util_xstrdup(ids && ids->n && name ? name : "whole character");
+    free(app->measure_what);
+    app->measure_what = what;
+}
+
+/* _start_measure (app.py:5119-5140): the whole character (Update movelist (.ml) on Save) */
 void app_start_measure(App *app, int char_id)
 {
-    if (!app_measure_running(app)) start_job(app, JOB_MEASURE, char_id, NULL, NULL);
+    if (app_measure_running(app)) return;
+    set_measure_target(app, NULL, NULL);
+    start_job(app, JOB_MEASURE, char_id, NULL, NULL);
 }
 
 /* ---- Rebuild EXE ---- */
@@ -1000,6 +1406,27 @@ char *app_failed_build_text(const char *msg)
 /* The rebuild's result, once a poll has taken it (the end of _poll_rebuild, app.py:5207-5223). */
 static void finish_rebuild(App *app, bool ok, bool cancelled, const char *msg)
 {
+    if (app->chain_step == CHAIN_REBUILD) { /* a step of the chain: no box; the measurement follows a good build */
+        char *el = elapsed(app);
+        bool marker_ok = true;
+        if (ok) {
+            app->built_generation = app->rebuilding_generation;
+            if (app->built_generation == app->source_generation) marker_ok = clear_build_marker(app);
+        }
+        app_mutation_end(app);
+        app_menu_state(app, "rebuild", true);
+        progress(app, false);
+        if (cancelled) chain_cancelled(app, "rebuild");
+        else if (!ok) chain_failed(app, "rebuild", msg);
+        else if (!marker_ok) chain_failed(app, "rebuild", "built, but the rebuild-required marker could not be cleared");
+        else {
+            app->chain_rebuild_time = el;
+            el = NULL;
+            chain_measure(app);
+        }
+        free(el);
+        return;
+    }
     if (cancelled) { /* the rebuild-needed marker stays set: only a finished build clears it */
         app_mutation_end(app);
         app_menu_state(app, "rebuild", true);
@@ -1173,4 +1600,11 @@ void app_jobs_free(App *app)
     drop_testbuild(app);
     free(app->measure_last);
     app->measure_last = NULL;
+    free(app->measure_what);
+    app->measure_what = NULL;
+    strlist_free(&app->measure_moves);
+    app->chain_step = 0;
+    app->chain_saved = false;
+    free(app->chain_rebuild_time);
+    app->chain_rebuild_time = NULL;
 }

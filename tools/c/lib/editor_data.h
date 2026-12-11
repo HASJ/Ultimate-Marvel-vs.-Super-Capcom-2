@@ -200,9 +200,11 @@ typedef void (*EdLineFn)(void *ctx, const char *line);
 bool editor_data_run_streaming(const StrList *cmd, const char *cwd, EdLineFn on_line, void *ctx, unsigned long timeout_ms,
                                int *code, StrList *lines, char **err);
 /* measure_and_sync(root, char_id, on_line, timeout): (ok, message) as the return and *msg (malloc'ed). It takes minutes: call it
- * from a worker thread. on_line may be NULL. */
-bool editor_data_measure_and_sync(const char *repo_root, int64_t char_id, EdLineFn on_line, void *ctx, unsigned long timeout_ms,
-                                  char **msg);
+ * from a worker thread. on_line may be NULL. moves (NULL or empty: the whole character, measure_movelists --chars XX) are
+ * move ids as tools/movelist_measure_jobs/char_XX.txt writes them: the measurement then runs --moves XX:id[,XX:id...]
+ * (seconds a move). The gen_movelists run before it and everything after it are the same either way. */
+bool editor_data_measure_and_sync(const char *repo_root, int64_t char_id, const StrList *moves, EdLineFn on_line,
+                                  void *ctx, unsigned long timeout_ms, char **msg);
 /* The final-copy gate of measure_and_sync_gated: called once, on the calling thread, just before the page is copied
  * into the game folder. false skips the copy and the drop of the measured cache. */
 typedef bool (*EdBeforeSyncFn)(void *ctx);
@@ -212,7 +214,8 @@ typedef bool (*EdBeforeSyncFn)(void *ctx);
  * passed to measure_movelists as --cancel-file, whose exit code 3 with a last line CANCELLED means it stopped and
  * wrote nothing. Either way the
  * result is false, *msg "cancelled", no page is copied, and *cancelled (when not NULL) is true. */
-bool editor_data_measure_and_sync_gated(const char *repo_root, int64_t char_id, EdLineFn on_line, void *line_ctx,
+bool editor_data_measure_and_sync_gated(const char *repo_root, int64_t char_id, const StrList *moves,
+                                        EdLineFn on_line, void *line_ctx,
                                         unsigned long timeout_ms, EdBeforeSyncFn before_sync, void *sync_ctx,
                                         const char *cancel_file, bool *cancelled, char **msg);
 

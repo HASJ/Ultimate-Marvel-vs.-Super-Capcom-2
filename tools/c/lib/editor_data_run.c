@@ -1,7 +1,8 @@
 /* editor_data_run: measure_and_sync and the hidden child processes it runs (editor_data.py's _run_streaming, _tool_argv and
  * measure_and_sync; see editor_data.h). measure_and_sync_gated is the same pipeline with a gate just before the copy
  * into the game folder, which the Python does not have (the move editor skips that copy once it has closed), and
- * with the move editor's Cancel (a cancel file, which measure_movelists also watches). */
+ * with the move editor's Cancel (a cancel file, which measure_movelists also watches). Both measure the whole character
+ * (measure_movelists --chars XX) or the moves they are given (--moves XX:id,...). */
 #ifndef _WIN32_WINNT
 #define _WIN32_WINNT 0x0A00
 #endif
@@ -326,14 +327,15 @@ static char *failed(const char *what, int rc, const StrList *lines)
     return out;
 }
 
-bool editor_data_measure_and_sync(const char *repo_root, int64_t char_id, EdLineFn on_line, void *ctx, unsigned long timeout_ms,
-                                  char **msg)
+bool editor_data_measure_and_sync(const char *repo_root, int64_t char_id, const StrList *moves, EdLineFn on_line,
+                                  void *ctx, unsigned long timeout_ms, char **msg)
 {
-    return editor_data_measure_and_sync_gated(repo_root, char_id, on_line, ctx, timeout_ms, NULL, NULL, NULL, NULL, msg);
+    return editor_data_measure_and_sync_gated(repo_root, char_id, moves, on_line, ctx, timeout_ms, NULL, NULL, NULL, NULL,
+                                              msg);
 }
 
-bool editor_data_measure_and_sync_gated(const char *repo_root, int64_t char_id, EdLineFn on_line, void *ctx,
-                                        unsigned long timeout_ms, EdBeforeSyncFn before_sync, void *sync_ctx,
+bool editor_data_measure_and_sync_gated(const char *repo_root, int64_t char_id, const StrList *moves, EdLineFn on_line,
+                                        void *ctx, unsigned long timeout_ms, EdBeforeSyncFn before_sync, void *sync_ctx,
                                         const char *cancel_file, bool *cancelled, char **msg)
 {
     if (cancelled) *cancelled = false;
@@ -376,8 +378,17 @@ bool editor_data_measure_and_sync_gated(const char *repo_root, int64_t char_id, 
         if (cancelled) *cancelled = true;
         goto done;
     }
-    strlist_push(&measure, "--chars");
-    strlist_push(&measure, chars);
+    if (moves && moves->n) { /* the moves asked: --moves XX:id,XX:id */
+        StrBuf keys;
+        sb_init(&keys);
+        for (size_t i = 0; i < moves->n; i++) sb_printf(&keys, "%s%s:%s", i ? "," : "", chars, moves->v[i]);
+        strlist_push(&measure, "--moves");
+        strlist_push(&measure, keys.s);
+        sb_free(&keys);
+    } else {
+        strlist_push(&measure, "--chars");
+        strlist_push(&measure, chars);
+    }
     strlist_push(&measure, "--repo-root");
     strlist_push(&measure, root);
     if (cancel_file) {

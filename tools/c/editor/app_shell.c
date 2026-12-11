@@ -407,6 +407,16 @@ static void on_measure(void *ctx)
     app_measure_movelist(ctx);
 }
 
+static void on_measure_whole(void *ctx)
+{
+    app_measure_whole_character(ctx);
+}
+
+static void on_measure_chain(void *ctx)
+{
+    app_save_rebuild_measure(ctx);
+}
+
 /* the stage 3 commands (app.py:962-1062) */
 
 static void on_undo(void *ctx)
@@ -654,6 +664,8 @@ static void build_menus(App *app)
     mcmd(app, m_build, "rebuild", "Rebuild EXE", on_rebuild, app, "rebuild", NULL);
     TKC(tk, m_build, "add", "separator");
     mcmd(app, m_build, "measure", "Measure & Update Movelist", on_measure, app, "measure", NULL);
+    mcmd(app, m_build, "measure_whole", "Measure Whole Character", on_measure_whole, app, "measure_whole", NULL);
+    mcmd(app, m_build, "measure_chain", "Save, Rebuild & Measure", on_measure_chain, app, "", NULL);
     TKC(tk, m_build, "add", "checkbutton", "-label", "Update movelist (.ml) on Save", "-variable", app->var_update_ml);
     TKC(tk, mb, "add", "cascade", "-label", "Build", "-menu", m_build, "-underline", "0");
 

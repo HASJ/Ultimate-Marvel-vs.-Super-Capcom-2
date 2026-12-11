@@ -87,10 +87,24 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     },
     {
         "measure_movelist",
-        "Measure this character's moves in the game (mvc2dc.exe, started minimized without taking focus), merge the"
-        " results into tools/movelist_measured/char_XX.txt, regenerate its movelist page and copy it to ports/build"
-        "-dist/movelists/. It takes minutes and runs in the background. The measurement uses the installed PLXX_DAT"
-        ".BIN, so Save first.",
+        "Measure the selected move in the game (mvc2dc.exe, started minimized without taking focus): the row selec"
+        "ted in this table when the Movelist workspace is on show, else the Move workspace's move with all its vers"
+        "ions. The rows are merged into tools/movelist_measured/char_XX.txt, the movelist page is regenerated and c"
+        "opied to ports/build-dist/movelists/. Seconds a move, in the background. A selection the harness cannot me"
+        "asure asks whether to measure the whole character instead. The measurement uses the installed game, so it "
+        "asks first when anything is unsaved or the EXE needs a rebuild.",
+    },
+    {
+        "measure_whole",
+        "Measure every move of this character in the game, as Measure & Update Movelist does for one move. It take"
+        "s minutes and runs in the background.",
+    },
+    {
+        "measure_chain",
+        "Save, Rebuild & Measure: Save when anything is unsaved, Rebuild EXE when saved source edits need it, then "
+        "measure the selected move, one step after the other with no box between them, and one result line at the "
+        "end (in the status bar and the Output pane). A step that fails ends the chain with an error report that n"
+        "ames it; Cancel beside the progress bar cancels the running step and the rest.",
     },
     {
         "update_ml_on_save",
@@ -1378,7 +1392,8 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
 
 const char *const TOOLTIP_FIELD_KEYS[] = {
     "char", "palette", "form", "category", "action", "move", "live_cm", "frame_group", "version", "sync_toggle",
-    "atck", "undo", "redo", "discard_action", "test_in_game", "measure_movelist", "update_ml_on_save", "zoom",
+    "atck", "undo", "redo", "discard_action", "test_in_game", "measure_movelist", "measure_whole", "measure_chain", "update_ml_on_save",
+    "zoom",
     "aspect_43", "face_right", "traj", "ai_range", "clone_shared", "hb_slot", "hb_throw_prox", "timeline", "hb_id",
     "hb_throw", "hb_body3", "hb_lift_on", "hb_lift", "hb_x", "hb_w", "hb_y", "hb_h", "hb_push", "fr_ctr", "fr_spr",
     "fr_box", "fr_atk", "fr_ate", "fr_ng", "fr_flag1", "fr_se", "fr_zoom", "fr_prio", "fr_shadow", "fr_prm",

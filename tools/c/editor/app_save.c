@@ -1,6 +1,7 @@
 /* Save generates every output in a private source mirror. Before publication a durable journal records
  * the original (including absence) and replacement bytes. A pending journal is rolled back on restart;
- * the commit marker is published only after all replacements and fallible preparation succeed. */
+ * the commit marker is published only after all replacements and fallible preparation succeed. While Save, Rebuild
+ * & Measure (app_jobs.c) runs a Save, the Save neither asks "C Code Edited" nor measures on its own: the chain does both. */
 #include "app.h"
 #include "sha256.h"
 
@@ -861,7 +862,8 @@ static void measure_after_save(Save *s, bool bin_installed)
     App *app = s->app;
     if (!tkc_var_get_bool(app->tk, app->var_update_ml) || !bin_installed) return;
     if (app_rebuild_needed(app)) {
-        char *st = fmt("%s Movelist not updated: rebuild the EXE first, then use Measure & Update Movelist.",
+        char *st = fmt("%s Movelist not updated: the EXE needs a rebuild first; Save, Rebuild & Measure (Build menu) "
+                       "does both.",
                        tkc_var_get(app->tk, app->var_status));
         app_set_status(app, st);
         free(st);
@@ -919,7 +921,8 @@ static void tail(Save *s)
             : fmt("Saved C sources and backup (%s); DAT not installed. Click 'Rebuild EXE' to compile src/*.c edits.", snap_name);
         app_set_status(app, st);
         free(st);
-        s->rebuild_requested = !app->closing && tkc_msg_yesno(app->tk, NULL, "C Code Edited",
+        /* in Save, Rebuild & Measure the chain rebuilds and measures itself: no question, no measurement here */
+        s->rebuild_requested = !app->closing && !app_chain_running(app) && tkc_msg_yesno(app->tk, NULL, "C Code Edited",
                           "Changes were written to src/*.c (bounce rules or whiff meter). "
                           "Rebuild mvc2dc.exe now so the PC port uses them?");
     } else {
@@ -929,7 +932,7 @@ static void tail(Save *s)
         app_set_status(app, st);
         free(st);
     }
-    if (!app->closing) measure_after_save(s, bin_installed);
+    if (!app->closing && !app_chain_running(app)) measure_after_save(s, bin_installed);
 }
 
 static void follow_up(Save *s)
