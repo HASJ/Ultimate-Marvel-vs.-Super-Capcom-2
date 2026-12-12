@@ -1,167 +1,104 @@
 # Sprites added to PL1E_DAT.BIN (Akuma) by tools/c/build/sprite_import (the format is in docs/SPRITE_TOOLS.md):
-# the follow-up to the Gou Shoryuken (22P at the peak: he turns over, dives at the opponent, slams him into the ground
-# with the edge of the hand, and the ground bursts in flames), drawn by hand: the pictures are the PNG files of
+# the follow-up to the Gou Shoryuken (22P at the peak: he vanishes, reappears above the opponent, turns over and drives
+# his fist straight down onto them, and the ground bursts in flames), drawn by hand: the pictures are the PNG files of
 # data/sprites/char_1e/, one file per sprite, each an `image` item.
 #
 #   sprite_import --dat PL1E_DAT.BIN --out NEW_PL1E_DAT.BIN --recipe data/sprites/char_1e.txt [--verify]
 #   sprite_export --dat PL1E_DAT.BIN --recipe data/sprites/char_1e.txt --out DIR --scale 6 --grid 8 [--codes]
 #
-# The body (bank 0, Akuma's own palette line): the PNG files are 160x160 cells whose floor line is at y 148, and
-# his origin (the point his feet stand on) is 78,148 in all of them (found by laying frames 1 to 3 on the stock sprites
-# 239, 240 and 241, which they redraw: same size, same place). Frames 1 to 3 face the way the game's sprites do (left);
-# from frame 4 on the art faces right (the turn is frame 5), so those have `flip`, which mirrors the picture and its
-# origin: he then dives and slams toward the opponent, as the uppercut does. The colours of the pictures are the colours of his line
-# at costume 0; where the line has one colour twice (111111 at 1 and c, 661100 at 5 and e, 440000 at 6 and f) the two
-# indices are the same colour only at costume 0 (in the other costumes 1 is always black but c is the darkest gi shade,
-# 5 and 6 are skin but e and f are the gloves), so the lower index is taken unless the picture's alt= mask
-# (misogi_NN_alt.png, opaque where the higher index is meant) says otherwise. Frames 1 to 3 copy the index the stock
-# sprite 239, 240 or 241 has at the same pixel. Frames 4 to 27 have region masks, checked by eye in all six costumes: c is
-# the darkest gi shade, so every 111111 pixel is c except those touching skin or hair (eyes, mouth, skin outlines), which
-# stay 1; e and f are the wristbands, so only the 661100 and 440000 pixels inside the wristband rectangles (frames 4, 8
-# and 22 to 27: the dark band between forearm and fist) are e and f, and every other 661100 or 440000 pixel is skin (5, 6).
-# FFDDBB (the teeth in frames 6 to 10) is in no line of his, so map= makes it index 2
-# (the lightest skin, in every costume the lightest of the skin colours).
+# The body (bank 0, Akuma's own palette line): the PNG files are 160x160 cells whose floor line is at y 148 (the bottom
+# row of the fist in the dive and of the feet in the kneel and lift), and his origin is 81,145 in all of them: the stock
+# stance (sprites 69 and 78) has its feet 4 pixels below its origin, so these stand on the same floor line.
+# The art faces right and the game's sprites face left, so every body item has `flip`, which mirrors the picture and its
+# origin. The colours of the pictures are exactly the colours of his line at costume 0; where the line has one colour
+# twice (111111 at 1 and c, 661100 at 5 and e, 440000 at 6 and f) the two indices are the same colour only at costume 0
+# (in the other costumes 1 is always black but c is the darkest gi shade, 5 and 6 are skin but e and f are the gloves),
+# so the lower index is taken unless the picture's alt= mask (misogi_NAME_alt.png, opaque where the higher index is
+# meant) says otherwise. The stock poses of the move (the uppercut and the return to the stance) are the game's own
+# sprites and are not here.
 # The effect (bank 7, a line his data leaves empty: pls1e_05.c writes its colours into it every frame) has the seven
 # colours of its pictures listed in colors=, index 1 the darkest to index 7 the lightest; the code writes the same seven
 # colours, each channel rounded to 4 bits.
 #
-# Sprites 525 to 527 are frames 1 to 3 (the uppercut: they replace the stock 239, 240 and 241 in the Gou Shoryuken's
-# animations, Char_Special 2 to 4), 528 to 551 are frames 4 to 27 of the body (the follow-up), 552 to 559 the eight
-# pictures of the impact effect.
+# Sprites 525 to 532 are the body of the follow-up (coil, turn, pitch, dive, legs, knees, kneel, lift), 533 to 540 the
+# eight pictures of the impact fire, 541 to 543 the teleport's vanish and 544 and 545 its reappear.
 
 base_sprites 525
 base_cells 1759
 
 
-# 525 (0x20d): body frame 1, uppercut start (stock 239)
-image char_1e/misogi_01.png 78,148 alt=char_1e/misogi_01_alt.png
+# 525 (0x20d): body, tucked, seen from behind
+image char_1e/misogi_coil.png 81,145 flip alt=char_1e/misogi_coil_alt.png
 
-# 526 (0x20e): body frame 2, uppercut rise (stock 240)
-image char_1e/misogi_02.png 78,148 alt=char_1e/misogi_02_alt.png
+# 526 (0x20e): body, turning in
+image char_1e/misogi_turn.png 81,145 flip alt=char_1e/misogi_turn_alt.png
 
-# 527 (0x20f): body frame 3, uppercut apex (stock 241)
-image char_1e/misogi_03.png 78,148 alt=char_1e/misogi_03_alt.png
+# 527 (0x20f): body, pitching forward
+image char_1e/misogi_pitch.png 81,145 flip alt=char_1e/misogi_pitch_alt.png
 
-# 528 (0x210): body frame 4, misogi windup
-image char_1e/misogi_04.png 78,148 flip alt=char_1e/misogi_04_alt.png
+# 528 (0x210): body, head down, fist straight down, legs up (the dive, and the fist on the floor)
+image char_1e/misogi_dive.png 81,145 flip alt=char_1e/misogi_dive_alt.png
 
-# 529 (0x211): body frame 5, turn and tuck
-image char_1e/misogi_05.png 78,148 flip alt=char_1e/misogi_05_alt.png
+# 529 (0x211): body, legs trailing
+image char_1e/misogi_legs.png 81,145 flip alt=char_1e/misogi_legs_alt.png
 
-# 530 (0x212): body frame 6, left hand chamber
-image char_1e/misogi_06.png 78,148 flip map=FFDDBB:2 alt=char_1e/misogi_06_alt.png
+# 530 (0x212): body, knees fold
+image char_1e/misogi_knees.png 81,145 flip alt=char_1e/misogi_knees_alt.png
 
-# 531 (0x213): body frame 7, compact overhead windup
-image char_1e/misogi_07.png 78,148 flip map=FFDDBB:2 alt=char_1e/misogi_07_alt.png
+# 531 (0x213): body, kneel
+image char_1e/misogi_kneel.png 81,145 flip alt=char_1e/misogi_kneel_alt.png
 
-# 532 (0x214): body frame 8, descending edge strike
-image char_1e/misogi_08.png 78,148 flip map=FFDDBB:2 alt=char_1e/misogi_08_alt.png
+# 532 (0x214): body, lift
+image char_1e/misogi_lift.png 81,145 flip alt=char_1e/misogi_lift_alt.png
 
-# 533 (0x215): body frame 9, bent elbow impact (on the floor)
-image char_1e/misogi_09.png 78,148 flip map=FFDDBB:2 alt=char_1e/misogi_09_alt.png
-
-# 534 (0x216): body frame 10, raised hand follow-through
-image char_1e/misogi_10.png 78,148 flip map=FFDDBB:2 alt=char_1e/misogi_10_alt.png
-
-# 535 (0x217): body frame 11, retract from the ground
-image char_1e/misogi_11.png 78,148 flip alt=char_1e/misogi_11_alt.png
-
-# 536 (0x218): body frame 12, draw hand in
-image char_1e/misogi_12.png 78,148 flip alt=char_1e/misogi_12_alt.png
-
-# 537 (0x219): body frame 13, recovery 01
-image char_1e/misogi_13.png 78,148 flip alt=char_1e/misogi_13_alt.png
-
-# 538 (0x21a): body frame 14, recovery 02
-image char_1e/misogi_14.png 78,148 flip alt=char_1e/misogi_14_alt.png
-
-# 539 (0x21b): body frame 15, recovery 03
-image char_1e/misogi_15.png 78,148 flip alt=char_1e/misogi_15_alt.png
-
-# 540 (0x21c): body frame 16, recovery 04
-image char_1e/misogi_16.png 78,148 flip alt=char_1e/misogi_16_alt.png
-
-# 541 (0x21d): body frame 17, recovery 05
-image char_1e/misogi_17.png 78,148 flip alt=char_1e/misogi_17_alt.png
-
-# 542 (0x21e): body frame 18, recovery 06
-image char_1e/misogi_18.png 78,148 flip alt=char_1e/misogi_18_alt.png
-
-# 543 (0x21f): body frame 19, recovery 07
-image char_1e/misogi_19.png 78,148 flip alt=char_1e/misogi_19_alt.png
-
-# 544 (0x220): body frame 20, recovery 08
-image char_1e/misogi_20.png 78,148 flip alt=char_1e/misogi_20_alt.png
-
-# 545 (0x221): body frame 21, recovery 09
-image char_1e/misogi_21.png 78,148 flip alt=char_1e/misogi_21_alt.png
-
-# 546 (0x222): body frame 22, recovery 10
-image char_1e/misogi_22.png 78,148 flip alt=char_1e/misogi_22_alt.png
-
-# 547 (0x223): body frame 23, recovery 11
-image char_1e/misogi_23.png 78,148 flip alt=char_1e/misogi_23_alt.png
-
-# 548 (0x224): body frame 24, recovery 12
-image char_1e/misogi_24.png 78,148 flip alt=char_1e/misogi_24_alt.png
-
-# 549 (0x225): body frame 25, recovery 13
-image char_1e/misogi_25.png 78,148 flip alt=char_1e/misogi_25_alt.png
-
-# 550 (0x226): body frame 26, recovery 14
-image char_1e/misogi_26.png 78,148 flip alt=char_1e/misogi_26_alt.png
-
-# 551 (0x227): body frame 27, recovery 15
-image char_1e/misogi_27.png 78,148 flip alt=char_1e/misogi_27_alt.png
-
-# 552 (0x228): effect frame 1, streak
+# 533 (0x215): effect frame 1, streak
 image char_1e/misogi_fx_1.png 80,149 bank=7 colors=A12610,D7410E,FF7010,FFA31A,FFD835,FFF38B,FFFDE8
 
-# 553 (0x229): effect frame 2, ground ring
+# 534 (0x216): effect frame 2, ground ring
 image char_1e/misogi_fx_2.png 80,149 bank=7 colors=A12610,D7410E,FF7010,FFA31A,FFD835,FFF38B,FFFDE8
 
-# 554 (0x22a): effect frame 3, ignition
+# 535 (0x217): effect frame 3, ignition
 image char_1e/misogi_fx_3.png 80,149 bank=7 colors=A12610,D7410E,FF7010,FFA31A,FFD835,FFF38B,FFFDE8
 
-# 555 (0x22b): effect frame 4, column
+# 536 (0x218): effect frame 4, column
 image char_1e/misogi_fx_4.png 80,149 bank=7 colors=A12610,D7410E,FF7010,FFA31A,FFD835,FFF38B,FFFDE8
 
-# 556 (0x22c): effect frame 5, flare
+# 537 (0x219): effect frame 5, flare
 image char_1e/misogi_fx_5.png 80,149 bank=7 colors=A12610,D7410E,FF7010,FFA31A,FFD835,FFF38B,FFFDE8
 
-# 557 (0x22d): effect frame 6, breakup
+# 538 (0x21a): effect frame 6, breakup
 image char_1e/misogi_fx_6.png 80,149 bank=7 colors=A12610,D7410E,FF7010,FFA31A,FFD835,FFF38B,FFFDE8
 
-# 558 (0x22e): effect frame 7, embers
+# 539 (0x21b): effect frame 7, embers
 image char_1e/misogi_fx_7.png 80,149 bank=7 colors=A12610,D7410E,FF7010,FFA31A,FFD835,FFF38B,FFFDE8
 
-# 559 (0x22f): effect frame 8, last sparks
+# 540 (0x21c): effect frame 8, last sparks
 image char_1e/misogi_fx_8.png 80,149 bank=7 colors=A12610,D7410E,FF7010,FFA31A,FFD835,FFF38B,FFFDE8
 
 # The teleport after the shoryuken (the follow-up, 22P): Strider's Vajra vanish and reappear (his sprites 696 to 698 and 724,
 # 723, 722) are the stock sprite with columns taken out, 3 frames of 1, 1 and 2 ticks, about 80%, 50% and 20% of the pixels
 # left (slanted lines). These are the same with vertical lines: a stripes step takes out the pixel columns whose x modulo 5
 # is one of the digits, so 1 pixel column in 5 goes, then 3, then 4 (80%, 40% and 20% are left: lines one pixel wide, five apart), over the sprite he is in
-# at the top of the jump (527, body frame 3); the reappear is the same backwards over the first pose of the cock (528,
-# body frame 4), the full sprite coming last. They are compose blocks on image items: a base sprite from this recipe works.
-# 560: vanish 1, 561: vanish 2, 562: vanish 3
-compose 527
+# at the top of the jump (the stock 241, the uppercut's last pose); the reappear is the same backwards over the coil (525),
+# the full sprite coming last. They are compose blocks: a stock or a recipe sprite as base works.
+# 541: vanish 1, 542: vanish 2, 543: vanish 3
+compose 241
   stripes 5 0
 end
 
-compose 527
+compose 241
   stripes 5 012
 end
 
-compose 527
+compose 241
   stripes 5 0123
 end
 
-# 563: reappear 1, 564: reappear 2
-compose 528
+# 544: reappear 1, 545: reappear 2
+compose 525
   stripes 5 012
 end
 
-compose 528
+compose 525
   stripes 5 0
 end

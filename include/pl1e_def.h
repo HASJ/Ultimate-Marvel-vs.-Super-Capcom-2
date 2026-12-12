@@ -41,7 +41,7 @@
 #define	pl1e_at_gou_hadou		0x55	/* Messatsu Gou Hadou hyper beam (Akuma and shl1e_01's beam) */
 #define	pl1e_at_tenma			0x57	/* Tenma Gou Zankuu (air fireball hyper) */
 #define	pl1e_at_snapback		0x59	/* Snapback (sp_snapback) */
-#define	pl1e_at_fu_lp			0x5a	/* Gou Shouryuuken follow-up 22LP: the dive's hammer punch, a hard knockdown */
+#define	pl1e_at_fu_lp			0x5a	/* Gou Shouryuuken follow-up 22LP: the dive's fist, a hard knockdown */
 #define	pl1e_at_fu_hp			0x5b	/* Gou Shouryuuken follow-up 22HP: the same, a ground bounce and then a hard knockdown (pl_bounce.c) */
 
 /* the follow-up's gauge cost, in points (a level is 144): a quarter and a third of a level */

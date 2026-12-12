@@ -1352,7 +1352,7 @@ static void sp_shouryuu( PLAYER_WORK *pl_w )
 {
 	static void ( *shouryuu_jmp[])( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw ) = {
 		shouryuu_init, shouryuu_start, shouryuu_jump, shouryuu_fall, shouryuu_land,
-		fu_cock, fu_dive, fu_fall, fu_land, fu_getup,	/* 5 to 9: the follow-up (22P), from the top of the jump */
+		fu_cock, fu_dive, fu_fall, fu_land, fu_getup,	/* 5 to 9: the follow-up (22P), from the cock to the get-up */
 		fu_vanish, fu_gone,							/* 10 and 11: the follow-up's vanish and the time he is gone, before the cock */
 	} ;
 
@@ -1393,6 +1393,10 @@ static void shouryuu_init( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 /*--------------------------------------------------------------*/
 static void shouryuu_start( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 {
+	if( lw->fu_kind ){	/* 22P was taken before he left the ground's animation: at once too */
+		fu_start( pl_w, lw ) ;
+		return ;
+	}
 	pl_char_move( pl_w ) ;
 	shouryuu_hit( pl_w, lw ) ;
 	if( pl_w->atck_level && ( pl_w->hit_flag & HR_HIT ) && ( lw->hit_cnt == 2 || lw->guard_cnt == 2 ) ){
@@ -1410,11 +1414,11 @@ static void shouryuu_jump( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 {
 	Float now, old ;
 
-	shouryuu_gravity( pl_w ) ;
-	if( lw->fu_kind && pl_w->spd.y <= 0.0f ){	/* 22P was taken: at the top of the jump he cocks his arm */
+	if( lw->fu_kind ){	/* 22P was taken (the last hit is out, followup_window_ck): he vanishes at once */
 		fu_start( pl_w, lw ) ;
 		return ;
 	}
+	shouryuu_gravity( pl_w ) ;
 	old = pl_w->spd.x ;
 	pl_w->pos.x += pl_w->spd.x ;
 	pl_w->spd.x += pl_w->acc.x ;
@@ -1426,11 +1430,11 @@ static void shouryuu_jump( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 /*--------------------------------------------------------------*/
 static void shouryuu_fall( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 {
-	shouryuu_gravity( pl_w ) ;
-	if( lw->fu_kind && pl_w->pos.y > pl_w->ground_y ){	/* taken while falling: no wait for the top */
+	if( lw->fu_kind && pl_w->pos.y > pl_w->ground_y ){	/* taken while falling */
 		fu_start( pl_w, lw ) ;
 		return ;
 	}
+	shouryuu_gravity( pl_w ) ;
 	if( pl_w->pos.y > pl_w->ground_y ){
 		if( pl_w->cg_type == 0 ) pl_char_move( pl_w ) ;
 		return ;
@@ -1448,18 +1452,24 @@ static void shouryuu_land( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 }
 
 /*==============================================================*/
-/*			The follow-up (22P): the vanish in lines at the top,	*/
-/*			the reappear by the opponent and the arm cocked, a	*/
-/*			short drop, the hammer punch that slams them to the	*/
-/*			floor, a crouch and the rise					*/
+/*			The follow-up (22P): the launch cut, the vanish,		*/
+/*			the reappear above the opponent, the turn over, a	*/
+/*			short drop, the fist down that slams them to the	*/
+/*			floor, the kneel and the rise						*/
 /*==============================================================*/
-#define FU_DIVE_SPD		DOT_Y( 28.0f )	/* the drop's speed, along the line to the opponent, a frame */
+#define FU_DIVE_SPD		DOT_Y( 15.0f )	/* what the drop closes of the place to the opponent, a frame: the strike is 3 frames after the wind-up */
 #define FU_DIVE_MAX		24		/* frames the drop steers before it falls straight */
 #define FU_FALL_MIN		DOT_Y( 16.0f )	/* the slowest he falls after the hit, a frame */
 #define FU_FREE_FALL	100000.0f	/* the height kept to the opponent when there is no hit: the fall is FU_FALL_MIN alone */
-#define FU_REACH_X		DOT_X( 25.0f )	/* how far short of the opponent's middle he aims, so the box in front of him lands on it */
+#define FU_RIDE_Y		DOT_Y( 40.0f )	/* the height over their feet his fist sinks to on the way down: more of them stays on the screen */
+#define FU_RIDE_SINK	DOT_Y( 5.0f )	/* ... by this much a frame */
+#define FU_REACH_X		DOT_X( 6.0f )	/* how far short of the opponent's middle he aims: his fist is at his origin, so he comes down on top */
+#define FU_STRIKE_TICKS	19		/* from the vanish to the strike: the vanish 4, gone 4, the wind-up 8 and the drop 3 */
+#define FU_CUT_BELOW	DOT_Y( 245.0f )	/* 22P cuts the launch short: at the strike the opponent is this far under the stage's top, or lower */
+#define FU_CUT_FLOOR	DOT_Y( 100.0f )	/* ... but the cut never aims them lower than this above the floor */
+#define FU_LAUNCH_GRAVITY	1.4732143f	/* the gravity dm_buttobi_init sets (pl_dm.c), for a reaction that has not begun */
 
-/* the fire where his fist meets the floor (the impact, body frame 9): the hand-drawn burst (pls1e_05.c, a picture
+/* the fire where his fist meets the floor (at his origin): the hand-drawn burst (pls1e_05.c, a picture
    only: no box, no hit, nothing a state reads), the same for 22LP and 22HP, and a quake, stronger for 22HP. It shows
    only when the move had an unblocked hit on the opponent (fu_hit), which 22P itself needs from the shouryuuken. */
 static void fu_fire( PL1E_LOCAL_W *lw, PLAYER_WORK *pl_w )
@@ -1470,18 +1480,21 @@ static void fu_fire( PL1E_LOCAL_W *lw, PLAYER_WORK *pl_w )
 	scr_work.quake_flag = 1 ;
 }
 
-/* the teleport: Strider's Vajra vanish and reappear, in vertical lines. At the top of the jump he stops and the vanish
-   plays (Char_Special 34: sprites 560 to 562, the sprite with every fifth pixel column taken out, then three in five, then
+/* the teleport: Strider's Vajra vanish and reappear, in vertical lines. As soon as 22P is taken and the last hit is
+   out he stops where he is (rising, at the top or falling), the launch is cut (fu_cut_launch) and the vanish
+   plays (Char_Special 34: sprites 541 to 543, the sprite with every fifth pixel column taken out, then three in five, then
    four in five, over 4 ticks as Vajra's), and he is gone (Char_Special 35: no sprite, no shadow, no hurt box, so
    nothing hits him) for FU_GONE_TICKS; then he stands by the opponent, on the side he came from, FU_APPEAR_X dots
-   short of them and FU_APPEAR_Y dots above their feet, and the cock plays from the reappear (Char_Special 29: sprites
-   563 and 564, the lines filling in, then the full cock). While he winds up he keeps that place to the opponent, who is
-   still flying from the shoryuuken, wherever they go (fu_follow); the dive that follows is only the last short drop onto them
-   (and, after a miss, the fall). The walls and the stage's top clamp him as the Homing Warp's reappear is (s_pl05.c). */
-#define FU_GONE_TICKS	4		/* the frames he is gone: the vanish and the cock around it are 4 and 13 */
-#define FU_APPEAR_X		DOT_X( 45.0f )	/* the reappear's distance from the opponent, across: FU_REACH_X plus 20 */
-#define FU_APPEAR_Y		DOT_Y( 48.0f )	/* ... and above their feet, so the drop to the strike is 3 or 4 frames (more, when the opponent is out of the screen's top and he is kept under it) */
-#define FU_TOP_BELOW	DOT_Y( 190.0f )	/* how far under the stage's top he is kept: the Warp's 96 puts him behind the lifebars */
+   short of them and FU_APPEAR_Y dots above their feet, right over them, and the wind-up plays from the reappear
+   (Char_Special 29: sprites 544 and 545, the lines filling in, then the coil, turn and pitch). While he winds up he
+   keeps that place to the opponent, who is still flying from the shoryuuken, wherever they go (fu_follow); the dive that
+   follows is only the last short drop onto them (and, after a miss, the fall). The walls and the stage's top clamp him
+   as the Homing Warp's reappear is (s_pl05.c). */
+#define FU_GONE_TICKS	4		/* the frames he is gone: the vanish and the wind-up around it are 4 and 8 */
+#define FU_APPEAR_X		DOT_X( 8.0f )	/* the reappear's distance from the opponent, across: FU_REACH_X plus 2 */
+#define FU_APPEAR_Y		DOT_Y( 110.0f )	/* ... and above their feet: the coil, turn and pitch play right over them */
+#define FU_HEAD_Y		DOT_Y( 100.0f )	/* a standing head's top above the feet: lower than this his fist is not over them (fu_over) */
+#define FU_TOP_BELOW	DOT_Y( 120.0f )	/* how far under the stage's top he is kept: the coil and the dive still fit under it */
 #define FU_WALL			285.0f		/* how far from the camera's eye the screen's walls are (pl_wall_ck) */
 
 /* put him by the opponent, FU_APPEAR_X short of them on his side and FU_APPEAR_Y above their feet, inside the screen's
@@ -1507,9 +1520,43 @@ static void fu_follow( PLAYER_WORK *pl_w )
 	pl_w->pos.y = y ;
 }
 
-/* the vanish: he stops where he is (the top of the jump) and the animation (Char_Special 34) is 4 ticks */
+/*--------------------------------------------------------------*/
+/* The dive always comes down onto them: when the stage's top kept his fist under the opponent's head (a high shouryuuken
+   throws them past the screen's top), he is put FU_APPEAR_Y over them now, above the screen as they are */
+static void fu_over( PLAYER_WORK *pl_w )
+{
+	Float over = pl_w->pos.y - pl_w->target_w->pos.y ;
+
+	if( over < FU_HEAD_Y ) pl_w->pos.y = pl_w->target_w->pos.y + FU_APPEAR_Y ;
+}
+
+/*--------------------------------------------------------------*/
+/* A rule of the move: 22P cuts the launch short. When he starts to vanish, the opponent's upward speed is capped so that
+   at the strike, FU_STRIKE_TICKS later, their feet are no higher than FU_CUT_BELOW under the stage's top: the strike is
+   on the screen. A late 22P finds them already high and the cap is below 0: they are sent down. The cap is taken from
+   their height and their own gravity; on the frame after the hit stop their reaction has not begun yet (routine_2 0),
+   and its start copies back_spd_y into spd.y and sets its own gravity, so both speeds are capped then. */
+static void fu_cut_launch( PLAYER_WORK *pl_w )
+{
+	PLAYER_WORK *em = pl_w->target_w ;
+	Float top = scr_work.stage_top - FU_CUT_BELOW ;
+	Float g, cap ;
+	int begun ;
+
+	if( em->routine_1 != PL_DAMAGE ) return ;
+	begun = em->routine_2 != 0 ;
+	g = begun && em->acc.y < 0.0f ? -em->acc.y : FU_LAUNCH_GRAVITY ;
+	if( top < em->ground_y + FU_CUT_FLOOR ) top = em->ground_y + FU_CUT_FLOOR ;
+	cap = ( top - em->pos.y ) / FU_STRIKE_TICKS + g * ( FU_STRIKE_TICKS - 1 ) * 0.5f ;
+	if( em->spd.y > cap ) em->spd.y = cap ;
+	if( !begun && em->back_spd_y > cap ) em->back_spd_y = cap ;
+}
+
+/* the vanish: he stops where he is, the launch is cut (fu_cut_launch) and the animation (Char_Special 34) is 4 ticks */
 static void fu_start( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 {
+	pl_air_set( pl_w ) ;	/* (from shouryuu_start he is not in the air yet) */
+	fu_cut_launch( pl_w ) ;
 	pl_w->routine_2 = 10 ;
 	pl_w->spd.x = pl_w->spd.y = 0.0f ;
 	pl_w->acc.x = pl_w->acc.y = 0.0f ;
@@ -1544,7 +1591,7 @@ static void fu_gone( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 }
 
 /*--------------------------------------------------------------*/
-/* the cock, 13 ticks: the reappear (the lines filling in) and the wind-up, kept at the same place to the opponent */
+/* the cock, 8 ticks: the reappear (the lines filling in), coil, turn and pitch, kept at the same place to the opponent */
 static void fu_cock( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 {
 	pl_w->push_ng_timer = 2 ;
@@ -1552,6 +1599,9 @@ static void fu_cock( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 	if( pl_char_move( pl_w ) < 0 ){
 		pl_w->routine_2 = 6 ;
 		lw->fu_timer = 0 ;
+		fu_over( pl_w ) ;
+		pl_w->acc.x = pl_w->pos.x - pl_w->target_w->pos.x ;	/* the place to them that the drop closes */
+		pl_w->acc.y = pl_w->pos.y - pl_w->target_w->pos.y ;
 		pl_w->atck_no = lw->fu_kind == 2 ? pl1e_at_fu_hp : pl1e_at_fu_lp ;
 		HIT_RESET( pl_w ) ;
 		pl_char_set( pl_w, Char_Special, 30 ) ;
@@ -1560,13 +1610,14 @@ static void fu_cock( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 }
 
 /*--------------------------------------------------------------*/
-/* The last short drop, after the reappear and the cock: it steers at the opponent every frame, up or down, at FU_DIVE_SPD along the line from Akuma to a point FU_REACH_X
-   short of the opponent's feet, the last step cut to the distance left, so the hit box in front of him meets the
-   body from anywhere; the animation (Char_Special 30) holds its last frame. A hit ends it at once. */
+/* The last short drop, after the reappear and the cock. His place to the opponent (acc, set by fu_cock) closes on a point
+   FU_REACH_X short of their feet by FU_DIVE_SPD a frame, wherever they fly: the drop is as long to a rising opponent as
+   to a falling one. The animation (Char_Special 30) can hit from its third frame on, when his fist is down at their
+   chest, and holds that pose. A hit ends it at once. */
 static void fu_dive( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 {
 	PLAYER_WORK *em = pl_w->target_w ;
-	Float dx, dy, len, step, fwd ;
+	Float dx, dy, len, step, fwd, x, y ;
 
 	pl_char_move( pl_w ) ;
 	if( pl_w->hit_flag & HR_HIT ){
@@ -1588,16 +1639,20 @@ static void fu_dive( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 		return ;
 	}
 	fwd = pl_w->pl_dir ? 1.0f : -1.0f ;
-	dx = em->pos.x - fwd * FU_REACH_X - pl_w->pos.x ;
-	dy = em->pos.y - pl_w->pos.y ;
+	dx = -fwd * FU_REACH_X - pl_w->acc.x ;
+	dy = -pl_w->acc.y ;
 	len = sqrtf( dx * dx + dy * dy ) ;
 	if( len > 0.001f ){
 		step = len < FU_DIVE_SPD ? len : FU_DIVE_SPD ;
-		pl_w->spd.x = dx * step / len ;
-		pl_w->spd.y = dy * step / len ;
-		pl_w->pos.x += pl_w->spd.x ;
-		pl_w->pos.y += pl_w->spd.y ;
+		pl_w->acc.x += dx * step / len ;
+		pl_w->acc.y += dy * step / len ;
 	}
+	x = em->pos.x + pl_w->acc.x ;
+	y = em->pos.y + pl_w->acc.y ;
+	pl_w->spd.x = x - pl_w->pos.x ;
+	pl_w->spd.y = y - pl_w->pos.y ;
+	pl_w->pos.x = x ;
+	pl_w->pos.y = y ;
 	if( pl_w->pos.y <= pl_w->ground_y ){
 		pl_w->pos.y = pl_w->ground_y ;
 		fu_fall( pl_w, lw ) ;
@@ -1606,12 +1661,17 @@ static void fu_dive( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 
 /*--------------------------------------------------------------*/
 /* After the hit: down to the floor with the opponent (his height plus the height between them, acc.y, which a
-   miss sets so high that only FU_FALL_MIN counts), never slower than FU_FALL_MIN a frame, and after a hit
+   miss sets so high that only FU_FALL_MIN counts), never slower than FU_FALL_MIN a frame; after a hit the fist
+   sinks into them on the way (acc.y closes to FU_RIDE_Y), and after a hit
    (fu_timer -1) at the distance across the hit left between them (acc.x), so the hit's push-back cannot slide him
-   away from the opponent; then the crouch (Char_Special 31) */
+   away from the opponent; then the fist on the floor and the legs coming down (Char_Special 31) */
 static void fu_fall( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 {
 	if( pl_w->routine_2 == 7 ){
+		if( lw->fu_timer < 0 && pl_w->acc.y > FU_RIDE_Y ){
+			pl_w->acc.y -= FU_RIDE_SINK ;
+			if( pl_w->acc.y < FU_RIDE_Y ) pl_w->acc.y = FU_RIDE_Y ;
+		}
 		Float follow = pl_w->target_w->pos.y + pl_w->acc.y ;
 		Float drop = pl_w->pos.y - FU_FALL_MIN ;
 

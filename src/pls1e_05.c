@@ -1,27 +1,22 @@
 /* Akuma's player effect 05: the impact fire of the Gou Shouryuuken follow-up (22P), drawn by hand (the user's
    misogi-impact art, data/sprites/char_1e/misogi_fx_1.png to _8.png). His routine (s_pl1e.c, fu_fall) sets it once,
-   when he lands from the dive and the slam starts (his body frame 9); all of it is a picture, none can hit or be hit.
+   when he lands from the dive with his fist on the floor (sprite 528); all of it is a picture, none can hit or be hit.
 
-   Eight sprites (Akuma's sprites 552 to 559, the recipe data/sprites/char_1e.txt): the streak, the ground ring, the
+   Eight sprites (Akuma's sprites 533 to 540, the recipe data/sprites/char_1e.txt): the streak, the ground ring, the
    ignition, the column, the flare, the breakup, the embers and the last sparks, 1, 1, 2, 2, 2, 2, 2 and 3 frames.
    They are drawn in his palette line 7, which his data leaves empty and the work fills with the picture's seven fire
    colours every frame (a new colour of his lines would put it back otherwise). The picture stays where it was set: its
-   pivot, the point on the floor under the burst, is on the body's cell point (101,148) of the impact frame, which
-   lies 23 sprite pixels from his origin in front of him (the art faces right, the recipe flips it to the game's left;
-   the fire mirrors with his facing); it does not follow him, and it is drawn in front of him. 22LP and 22HP show the same fire.
+   pivot, the point on the floor under the burst, is at his origin, where the dive's fist is (the fire mirrors with his
+   facing); it does not follow him, and it is drawn in front of him. 22LP and 22HP show the same fire.
 
    The sprites are Akuma's own and are named by number here, as the animation rows of his Char_Effect 15 and 16
    name them; the work copies his picture's data and sets spr_no itself, as pls2b_03.c does. */
 #include "player.h"
 
 /* the first of the eight sprites, and how many frames each shows */
-#define PLS1E_05_SPR		552
+#define PLS1E_05_SPR		533
 static const Uint8 pls1e_05_ticks[] = { 1, 1, 2, 2, 2, 2, 2, 3 } ;
 #define PLS1E_05_FRAMES		( sizeof( pls1e_05_ticks ) / sizeof( pls1e_05_ticks[0] ) )
-
-/* where the pivot is from his origin, in sprite pixels, on the floor: the art's cell point (101,148) less his origin
-   (78,148), seen from the front */
-#define PLS1E_05_ANCHOR_X	DOT_X( 23.0f )
 
 /* the palette line of the fire (bank 7 of the recipe) and its seven colours, darkest first, as the pictures have them
    (the recipe's colors=, 0xRRGGBB); a channel is rounded to 4 bits */
@@ -83,7 +78,6 @@ static void pls1e_05_main( PLAYER_WORK *ew )
 static void pls1e_05_init( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *pl_w = ew->master_w ;
-	Float side ;
 
 	ew->routine_0 ++ ;
 	CHAR_PART_COPY( ew, pl_w ) ;
@@ -101,9 +95,7 @@ static void pls1e_05_init( PLAYER_WORK *ew )
 	ew->timer1 = 0 ;
 	/* a picture of its own: no animation, no zoom record; the cells ask for line 7 of his palette (the line after
 	   col_no is added to) */
-	side = pl_w->pl_dir ? 1.0f : -1.0f ;	/* in front of him, toward the opponent */
 	ew->pos = pl_w->pos ;
-	ew->pos.x = pl_w->pos.x + side * PLS1E_05_ANCHOR_X ;
 	ew->pos.y = pl_w->ground_y ;
 	ew->cg_zoom = 0 ;
 	ew->col_flag = -1 ;

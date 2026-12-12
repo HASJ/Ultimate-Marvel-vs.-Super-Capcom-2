@@ -233,7 +233,7 @@ static void check_recipe_roundtrip(const char *src, const char *recipe, const ch
 }
 
 /* The tracked recipe of Akuma (data/sprites/char_1e.txt: `image` items, the hand-drawn follow-up and its impact fire) on
- * the disc's PL1E_DAT.BIN (skipped when the file is absent). */
+ * the disc's PL1E_DAT.BIN (skipped when the file is absent): the body and fire pictures, then the vanish and reappear blocks. */
 static void test_image_recipe(void)
 {
     char *disc = util_path_join(test_root(), "ports/build-dist/disc"), *src = util_path_join(disc, "PL1E_DAT.BIN");
@@ -244,7 +244,7 @@ static void test_image_recipe(void)
     if (!util_file_exists(src) || !util_file_exists(recipe)) {
         printf("note: test_pl_dat_build skipped the image recipe: no %s or no %s\n", src, recipe);
     } else {
-        check_recipe_roundtrip(src, recipe, dir, 35, 'i');
+        check_recipe_roundtrip(src, recipe, dir, 21, 'i');
     }
     free(dir);
     free(recipe);

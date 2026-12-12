@@ -1708,10 +1708,10 @@ const Sint32 pl1e_special_15[] = {
 const Sint32 pl1e_special_02[] = {
 	CG_FRAME(    0, 0x80,   1,           0,   238, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0, 0x0d00,   0 ),
 	CG_FRAME(    0, 0x80,   3,           0,   238, 0x80,   0x00,       ATK | 0x11,  0x00,       0x14,    0,   0,     0, 0x0d00,   0 ),
-	CG_FRAME(   51, 0x80,   4,           0,   525, 0x80,   0x00,       ATK | 0x15,  0x00,          0,    0,   0,     0, 0x0e00,  62 ),
-	CG_FRAME(   52,    0,   6,           0,   526, 0x80,   0x00,              ATK,  0x00, 0x4b | CSE,    0,   0,     0, 0x0f00,  63 ),
-	CG_FRAME(    0,    0,   4,           0,   526, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0, 0x0f00, 111 ),
-	CG_FRAME(    0,    0,   6,           0,   527, 0x80,   0x00,              ATE,  0x00,          0,    0,   0,     0, 0x1000,  65 ),
+	CG_FRAME(   51, 0x80,   4,           0,   239, 0x80,   0x00,       ATK | 0x15,  0x00,          0,    0,   0,     0, 0x0e00,  62 ),
+	CG_FRAME(   52,    0,   6,           0,   240, 0x80,   0x00,              ATK,  0x00, 0x4b | CSE,    0,   0,     0, 0x0f00,  63 ),
+	CG_FRAME(    0,    0,   4,           0,   240, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0, 0x0f00, 111 ),
+	CG_FRAME(    0,    0,   6,           0,   241, 0x80,   0x00,              ATE,  0x00,          0,    0,   0,     0, 0x1000,  65 ),
 	CG_FRAME(    0, 0x80,   3,           0,   242, 0x80,   0x00,              ATE,  0x00,          0,    0,   0,     0, 0x1000,  65 ),
 	CG_FRAME(    0, 0x80,   2,           0,   243, 0x80,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,   5 ),
 	CG_FRAME(    0,    0,   1,           0,   104, 0x80,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,   5 ),
@@ -1725,10 +1725,10 @@ const Sint32 pl1e_special_02[] = {
 const Sint32 pl1e_special_03[] = {
 	CG_FRAME(    0, 0x80,   1,           0,   238, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0, 0x0d00,   0 ),
 	CG_FRAME(   53, 0x80,   3,           0,   238, 0x80,   0x00,       ATK | 0x11,  0x00,       0x14,    0,   0,     0, 0x0d00,  64 ),
-	CG_FRAME(   54, 0x80,   4,           0,   525, 0x80,   0x00,       ATK | 0x15,  0x00,          0,    0,   0,     0, 0x0e00,  62 ),
-	CG_FRAME(   55,    0,  10,           0,   526, 0x80,   0x00,              ATK,  0x00, 0x4b | CSE,    0,   0,     0, 0x0f00,  63 ),
-	CG_FRAME(    0,    0,   8,           0,   526, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0, 0x0f00, 111 ),
-	CG_FRAME(    0,    0,   6,           0,   527, 0x80,   0x00,              ATE,  0x00,          0,    0,   0,     0, 0x1000,  65 ),
+	CG_FRAME(   54, 0x80,   4,           0,   239, 0x80,   0x00,       ATK | 0x15,  0x00,          0,    0,   0,     0, 0x0e00,  62 ),
+	CG_FRAME(   55,    0,  10,           0,   240, 0x80,   0x00,              ATK,  0x00, 0x4b | CSE,    0,   0,     0, 0x0f00,  63 ),
+	CG_FRAME(    0,    0,   8,           0,   240, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0, 0x0f00, 111 ),
+	CG_FRAME(    0,    0,   6,           0,   241, 0x80,   0x00,              ATE,  0x00,          0,    0,   0,     0, 0x1000,  65 ),
 	CG_FRAME(    0, 0x80,   2,           0,   242, 0x80,   0x00,              ATE,  0x00,          0,    0,   0,     0, 0x1000,  65 ),
 	CG_FRAME(    0, 0x80,   2,           0,   243, 0x80,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,   5 ),
 	CG_FRAME(    0,    0,   1,           0,   104, 0x80,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,   5 ),
@@ -2554,44 +2554,45 @@ const Sint32 pl1e_change_04_loop[] = {
 	CG_NEXT( pl1e_change_04_loop ),
 };
 
-/* Char_Special 29: fu_cock (the Gou Shouryuuken follow-up, 22P: he reappears by the opponent, the lines filling in, and
-   chambers the striking hand), 13 ticks. Sprites 563 and 564: the first pose of the cock with two in five and four in five of
-   its pixel columns (Strider's Vajra reappear is 1, 2 and 1 ticks), then 528 to 531: the hand-drawn body frames 4 to 7
+/* Char_Special 29: fu_cock (the Gou Shouryuuken follow-up, 22P: he reappears above the opponent, the lines filling in,
+   then coils, turns in and pitches forward), 8 ticks. Sprites 544 and 545: the coil with two in five and four in five of
+   its pixel columns (Strider's Vajra reappear is 1, 2 and 1 ticks), then 525 to 527: the hand-drawn coil, turn and pitch
    (data/sprites/char_1e.txt). */
 const Sint32 pl1e_special_29[] = {
-	CG_FRAME(    0,    0,   1,           0,   563, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,  48 ),
-	CG_FRAME(    0,    0,   2,           0,   564, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,  48 ),
-	CG_FRAME(    0,    0,   1,           0,   528, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,  48 ),
-	CG_FRAME(    0,    0,   3,           0,   529, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,  48 ),
-	CG_FRAME(    0,    0,   4,           0,   530, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,  48 ),
-	CG_FRAME(    0,    0,   2, END_OF_DATA,   531, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,  48 ),
+	CG_FRAME(    0,    0,   1,           0,   544, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,  48 ),
+	CG_FRAME(    0,    0,   2,           0,   545, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,  48 ),
+	CG_FRAME(    0,    0,   1,           0,   525, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,  48 ),
+	CG_FRAME(    0,    0,   2,           0,   526, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,  48 ),
+	CG_FRAME(    0,    0,   2, END_OF_DATA,   527, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,  48 ),
 	CG_NEXT( pl1e_special_29 ),
 };
 
-/* Char_Special 30: fu_dive (the dive at the opponent; every frame can hit, box row 115: attack box 130). Sprite 532,
-   body frame 8 (the descending edge strike), held until the hit or the floor. */
+/* Char_Special 30: fu_dive (the dive onto the opponent). Sprite 528, head down with the fist straight down: the drop's first 2
+   frames cannot hit (box row 116), so that the drop is seen; from the third on it can, held until the hit or the floor (box
+   row 115: attack box 130
+   around the fist and forearm). */
 const Sint32 pl1e_special_30[] = {
-	CG_FRAME(    0,    0,   3,           0,   532, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0, 115 ),
+	CG_FRAME(    0,    0,   3,           0,   528, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0, 116 ),
 };
 
 const Sint32 pl1e_special_30_loop[] = {
-	CG_FRAME(    0,    0,   3, END_OF_DATA,   532, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0, 115 ),
+	CG_FRAME(    0,    0,   3, END_OF_DATA,   528, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0, 115 ),
 	CG_NEXT( pl1e_special_30_loop ),
 };
 
-/* Char_Special 33: fu_impact (from the dive's hit to the floor, no attack). Sprite 532 again, held. */
+/* Char_Special 33: fu_impact (from the dive's hit to the floor, no attack). Sprite 528 again, held. */
 const Sint32 pl1e_special_33[] = {
-	CG_FRAME(    0,    0,   3, END_OF_DATA,   532, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,  48 ),
+	CG_FRAME(    0,    0,   3, END_OF_DATA,   528, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0, 116 ),
 	CG_NEXT( pl1e_special_33 ),
 };
 
 /* Char_Special 34: fu_vanish (the teleport's vanish, 4 ticks as Strider's Vajra: 1, 1 and 2; no hurt box, nothing can hit him).
-   Sprites 560 to 562: the top of the jump's pose (527) with every fifth pixel column taken out, then three in five, then
-   four in five (data/sprites/char_1e.txt). */
+   Sprites 541 to 543: the top of the jump's pose (the stock 241) with every fifth pixel column taken out, then three in
+   five, then four in five (data/sprites/char_1e.txt). */
 const Sint32 pl1e_special_34[] = {
-	CG_FRAME(    0,    0,   1,           0,   560, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   0 ),
-	CG_FRAME(    0,    0,   1,           0,   561, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   0 ),
-	CG_FRAME(    0,    0,   2, END_OF_DATA,   562, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   0 ),
+	CG_FRAME(    0,    0,   1,           0,   541, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   0 ),
+	CG_FRAME(    0,    0,   1,           0,   542, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   0 ),
+	CG_FRAME(    0,    0,   2, END_OF_DATA,   543, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   0 ),
 	CG_NEXT( pl1e_special_34 ),
 };
 
@@ -2601,33 +2602,21 @@ const Sint32 pl1e_special_35[] = {
 	CG_NEXT( pl1e_special_35 ),
 };
 
-/* Char_Special 31: fu_land (the slam on the floor, 9 ticks: bent-elbow impact, raised hand, retract from the ground, draw
-   the hand in), the crouch's hurt box. Sprites 533 to 536: body frames 9 to 12. */
+/* Char_Special 31: fu_land (the fist on the floor and the legs coming down, 8 ticks). Sprites 528 (the dive, the fist on
+   the floor, 4 ticks), 529 (legs trailing) and 530 (knees fold). */
 const Sint32 pl1e_special_31[] = {
-	CG_FRAME(    0,    0,   2,           0,   533, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
-	CG_FRAME(    0,    0,   3,           0,   534, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
-	CG_FRAME(    0,    0,   2,           0,   535, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
-	CG_FRAME(    0,    0,   2, END_OF_DATA,   536, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
+	CG_FRAME(    0,    0,   4,           0,   528, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0, 116 ),
+	CG_FRAME(    0,    0,   2,           0,   529, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0, 117 ),
+	CG_FRAME(    0,    0,   2, END_OF_DATA,   530, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
 	CG_NEXT( pl1e_special_31 ),
 };
 
-/* Char_Special 32: fu_getup (the recovery from the crouch to the stance, 34 ticks: 14 frames of 2 and a last of 6, the
-   crouch's hurt box all through, the attack over). Sprites 537 to 551: body frames 13 to 27. */
+/* Char_Special 32: fu_getup (the recovery from the kneel to the stance, 19 ticks). Sprites 531 (kneel, 8 ticks, the
+   crouch's hurt box) and 532 (lift), then the stock 78 and 70 of the stance, with the standing hurt box. */
 const Sint32 pl1e_special_32[] = {
-	CG_FRAME(    0,    0,   2,           0,   537, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
-	CG_FRAME(    0,    0,   2,           0,   538, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
-	CG_FRAME(    0,    0,   2,           0,   539, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
-	CG_FRAME(    0,    0,   2,           0,   540, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
-	CG_FRAME(    0,    0,   2,           0,   541, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
-	CG_FRAME(    0,    0,   2,           0,   542, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
-	CG_FRAME(    0,    0,   2,           0,   543, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
-	CG_FRAME(    0,    0,   2,           0,   544, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
-	CG_FRAME(    0,    0,   2,           0,   545, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
-	CG_FRAME(    0,    0,   2,           0,   546, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
-	CG_FRAME(    0,    0,   2,           0,   547, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
-	CG_FRAME(    0,    0,   2,           0,   548, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
-	CG_FRAME(    0,    0,   2,           0,   549, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
-	CG_FRAME(    0,    0,   2,           0,   550, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
-	CG_FRAME(    0,    0,   6, END_OF_DATA,   551, 0x80,   0x40,              ATE,  0x00,          0,    0,   0,     0,      0,   2 ),
+	CG_FRAME(    0,    0,   8,           0,   531, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
+	CG_FRAME(    0,    0,   4,           0,   532, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   5 ),
+	CG_FRAME(    0,    0,   3,           0,    78, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   5 ),
+	CG_FRAME(    0,    0,   4, END_OF_DATA,    70, 0x80,   0x40,              ATE,  0x00,          0,    0,   0,     0,      0,   5 ),
 	CG_NEXT( pl1e_special_32 ),
 };

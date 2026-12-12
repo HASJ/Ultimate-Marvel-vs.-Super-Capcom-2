@@ -130,5 +130,7 @@ const FRAME_BOX frame_box_1e[] = {
 	{   20,            0,     4,     5,    21,           0,   240,      0 },	/* 112 */
 	{   40,            0,     4,     5,    22,           0,   240,      0 },	/* 113 */
 	{  129,            0,   127,     6,     0,           0,   240,      0 },	/* 114 */
-	{  130,            0,     6,     0,     0,           0,     0,      0 },	/* 115: Gou Shouryuuken follow-up, the dive */
+	{  130,            0,   131,   132,     0,           0,     0,      0 },	/* 115: Gou Shouryuuken follow-up, the dive */
+	{    0,            0,   131,   132,     0,           0,   241,      0 },	/* 116: the same pose with no attack (the hit and the fist on the floor) */
+	{    0,            0,     4,     5,   133,           0,   240,      0 },	/* 117: the follow-up landing, the legs trailing */
 };

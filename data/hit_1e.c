@@ -137,10 +137,10 @@ const HIT_BOX hit_1e[] = {
 	{  -25,   26,  -69,   12 },	/* 127 */
 	{   37,   26,  -65,   11 },	/* 128 */
 	{  -41,   35,  -57,   42 },	/* 129 */
-	{  -30,   45,  -50,   45 },	/* 130: Gou Shouryuuken follow-up, the dive's hammer punch (in front and below) */
-	{    0,    0,    0,    0 },	/* 131 */
-	{    0,    0,    0,    0 },	/* 132 */
-	{    0,    0,    0,    0 },	/* 133 */
+	{    2,   18,  -20,   24 },	/* 130: Gou Shouryuuken follow-up, the dive: the fist and forearm under him */
+	{    2,   24,  -67,   30 },	/* 131: the follow-up head down (the dive): the head and body */
+	{   18,   11, -104,   17 },	/* 132: the same, the legs up behind */
+	{   33,   16,  -68,   22 },	/* 133: the follow-up landing, the legs trailing behind */
 	{    0,    0,    0,    0 },	/* 134 */
 	{    0,    0,    0,    0 },	/* 135 */
 	{    0,    0,    0,    0 },	/* 136 */
