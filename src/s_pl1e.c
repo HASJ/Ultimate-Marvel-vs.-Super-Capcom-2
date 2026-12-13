@@ -3108,7 +3108,7 @@ static void kuujin_move( PLAYER_WORK *pl_w )
 	pl_char_move( pl_w ) ;
 	if( !pl_w->cg_type ){
 		Float dive_vy = pl_w->spd.y ;	/* pl_air_jump_ck clears it */
-		if( !pl_w->atck_level && !( pl_w->hit_flag & HR_HIT ) && pl_air_jump_ck( pl_w ) ){
+		if( !pl_w->atck_level && pl_air_jump_ck( pl_w ) ){	/* on a hit, a guard or a whiff (the hold that needed no cancel on a hit is gone) */
 			PL1E_LW( pl_w )->kj_tk_vy = dive_vy ;	/* a Tatsumaki in the next KJ_TK_TICKS keeps it (jtatsumaki_init) */
 			PL1E_LW( pl_w )->kj_tk_y = pl_w->pos.y ;
 			pl_w->jump_com_cnt = 0 ;	/* the jump cancel gives back the jump's one special the dive took (kuujin_ck) */
@@ -3220,7 +3220,7 @@ static void kuujin_end( PLAYER_WORK *pl_w )
 		pl_stand_ret( pl_w ) ;
 		return ;
 	}
-	if( !pl_w->atck_level && !( pl_w->hit_flag & HR_HIT ) && pl_jump_ck( pl_w ) ) return ;
+	if( !pl_w->atck_level && pl_jump_ck( pl_w ) ) return ;	/* on a hit, a guard or a whiff */
 	cg_hit( pl_w ) ;
 }
 

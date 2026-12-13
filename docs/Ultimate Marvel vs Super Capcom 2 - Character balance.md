@@ -96,7 +96,7 @@
   - [x] Normal cancellable
     - [x] Allow only once per combo
 - [/] j236LK
-  - [x] Make it jump cancellable
+  - [x] Make it jump cancellable, on a hit, a guard or a whiff (the user, 2026-12-13; the check that refused it on a hit, which the old hold needed, is gone from `kuujin_move` and `kuujin_end`)
     - [] Actions can be taken afterwards even during a normal jump
     - [] Can cancel the jump's rising momentum with superhop (pressing `2`)
   - [x] Allow player to control its angle of descent with 4 or 6 after pressing LK
