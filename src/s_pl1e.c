@@ -3111,6 +3111,7 @@ static void kuujin_move( PLAYER_WORK *pl_w )
 		if( !pl_w->atck_level && !( pl_w->hit_flag & HR_HIT ) && pl_air_jump_ck( pl_w ) ){
 			PL1E_LW( pl_w )->kj_tk_vy = dive_vy ;	/* a Tatsumaki in the next KJ_TK_TICKS keeps it (jtatsumaki_init) */
 			PL1E_LW( pl_w )->kj_tk_y = pl_w->pos.y ;
+			pl_w->jump_com_cnt = 0 ;	/* the jump cancel gives back the jump's one special the dive took (kuujin_ck) */
 			PL1E_LW( pl_w )->kj_tk_tm = KJ_TK_TICKS ;
 			pl_w->routine_3 = 0 ;
 			pl_w->cg_type = 0 ;
