@@ -33,7 +33,7 @@ tells you what and where. Put it there and press Enter.
 
 5 is coin, 9 is service.
 
-- **F1** (or Back with the right shoulder held): the menu, on three pages (Tab or a shoulder button turns the page).
+- **F1** (or Back with the right shoulder held, or both sticks clicked in): the menu, on three pages (Tab or a shoulder button turns the page).
   CONTROLS: Enter sets a control from the next key or button you press, Delete puts back its default. SETTINGS: the
   renderer, picture, sprites, HUD, full screen, the sound, UNLOCK ALL, REGION, the test menu and a restart (UNLOCK
   ALL and REGION wait for one, so they have a `*`). NETPLAY: see Netplay below. Escape closes.

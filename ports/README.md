@@ -174,16 +174,16 @@ So on an arcade stick the top row punches and the bottom row kicks, like the cab
 buttons (light punch to assist 2) are its X Y L A B R. A `gamecontrollerdb.txt` next to the executable adds
 controllers SDL doesn't know.
 
-| Key                          |                                                                   |
-|------------------------------|-------------------------------------------------------------------|
-| F1, or Back + right shoulder | the menu: controls, settings and netplay (pauses the game)        |
-| F2                           | the arcade's test menu (arcade only)                              |
-| 9                            | the arcade's service button                                       |
-| F3                           | frame times and frame rate                                        |
-| F9                           | switch to the other version                                       |
-| F10                          | scaling: `aspect` (4:3), `integer` (whole multiples) or `stretch` |
-| F11, Alt+Enter               | full screen, `desktop` or `exclusive` (set in F1's FULL SCREEN)   |
-| Escape                       | quit                                                              |
+| Key                                   |                                                                   |
+|---------------------------------------|-------------------------------------------------------------------|
+| F1, Back + right shoulder, or L3 + R3 | the menu: controls, settings and netplay (pauses the game)        |
+| F2                                    | the arcade's test menu (arcade only)                              |
+| 9                                     | the arcade's service button                                       |
+| F3                                    | frame times and frame rate                                        |
+| F9                                    | switch to the other version                                       |
+| F10                                   | scaling: `aspect` (4:3), `integer` (whole multiples) or `stretch` |
+| F11, Alt+Enter                        | full screen, `desktop` or `exclusive` (set in F1's FULL SCREEN)   |
+| Escape                                | quit                                                              |
 
 The F1 menu has three pages; Tab or a shoulder button turns the page. On CONTROLS, Enter sets a control from the next
 key or button you press, Delete puts back its default, and Escape closes it. SETTINGS has the renderer, the picture,

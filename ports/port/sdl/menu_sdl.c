@@ -340,12 +340,10 @@ void menu_draw(uint32_t* frame, int w, int h) {
 #ifdef MVC2_NETPLAY
     draw_text(22, 0, "NETPLAY", page == PAGE_NETPLAY ? WHITE : HEAD);
     if (page == PAGE_NETPLAY) {
-        draw_text(34, 0, "TAB/LB/RB PAGE", GREY);
         netmenu_draw(frame, w, h);
         return;
     }
 #endif
-    draw_text(34, 0, "TAB/LB/RB PAGE", GREY);
     if (page == PAGE_SETTINGS) {
         draw_text(0, 2, "DISPLAY", HEAD);
         draw_text(0, 9, "SOUND", HEAD);
@@ -369,7 +367,7 @@ void menu_draw(uint32_t* frame, int w, int h) {
             }
         }
         draw_text(0, 23, "* NEEDS A RESTART", GREY);
-        draw_text(0, 26, "UP/DOWN CHOOSE   LEFT/RIGHT CHANGE", GREY);
+        draw_text(0, 26, "UP/DOWN CHOOSE  LEFT/RIGHT CHANGE  TAB/LB/RB PAGE", GREY);
         draw_text(0, 27, "ENTER/A SELECT   ESC/B DONE", GREY);
         return;
     }
@@ -392,7 +390,7 @@ void menu_draw(uint32_t* frame, int w, int h) {
         draw_text(13, row_line(a), n > 0 ? line : "-", color);
     }
     draw_text(0, row_line(ROW_DEFAULTS), "SET TO DEFAULT", row == ROW_DEFAULTS ? YELLOW : WHITE);
-    draw_text(0, 26, "UP/DOWN CHOOSE   LEFT/RIGHT PLAYER", GREY);
+    draw_text(0, 26, "UP/DOWN CHOOSE  LEFT/RIGHT PLAYER  TAB/LB/RB PAGE", GREY);
     draw_text(0, 27, "ENTER/A SET   DEL/X DEFAULT   ESC/B DONE", GREY);
 }
 
