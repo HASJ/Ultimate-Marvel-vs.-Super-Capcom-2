@@ -49,6 +49,7 @@ static const BOUNCE_RULE bounce_rules[] = {
 	{ PL_AKUMA          , 64            , 1, BOUNCE_PROP_GROUND      , 1, 8.00f },	/* Akuma j236p (Zankuu Hadouken fireball) */
 	{ PL_AKUMA          , 65            , 1, BOUNCE_PROP_GROUND      , 1, 8.00f },	/* Akuma j236p (Zankuu Hadouken level 1) */
 	{ PL_AKUMA          , 0x5b          , 0, BOUNCE_PROP_GROUND_FORCED, 1, 8.00f },	/* Akuma Gou Shouryuuken follow-up 22HP (pl1e_at_fu_hp, s_pl1e.c): always bounces, whatever the combo has spent (a forced bounce ignores gb_used), then a hard knockdown (hard_down_rules). The rise is the default 8: the opponent lands 44 ticks after the bounce (peak 191 units up, 22 ticks after it) and Akuma, whose fist-down dive and get-up are short, is free 29 ticks after it, so he can dash (66 or PP) and 2HP before they land: 2HP connects on the way down 39 ticks after the bounce, with 5 ticks to spare (measured with the combo job, the dash at the first tick it is taken) */
+	{ PL_AKUMA          , 0x5c          , 0, BOUNCE_PROP_WALL_FORCED , 1, 6.50f },	/* Akuma air Messatsu Gou Rasen, its last hit (pl1e_at_gou_rasen_air_last, s_pl1e.c): a wall bounce in place of the ground version's flight off the screen; launched toward the wall (launch_rules) */
 	{ PL_MAGNETO        , ATCK_STAND_HP , 1, BOUNCE_PROP_WALL        , 1, 6.50f },	/* Magneto 5HP vs non-grounded opponents */
 	{ PL_KEN            , ATCK_STAND_HK , 0, BOUNCE_PROP_WALL        , 1, 6.50f },	/* Ken 5HK: launches (launch_rules), bounces if it reaches the wall */
 	{ PL_MORRIGAN       , ATCK_STAND_HK , 1, BOUNCE_PROP_WALL        , 1, 6.50f },	/* Morrigan 5HK vs non-grounded opponents: wall bounce (launch_rules); a grounded one takes the hit's own launch (hit row 05) */
@@ -76,6 +77,7 @@ typedef struct LAUNCH_RULE {
 static const LAUNCH_RULE launch_rules[] = {
 	{ PL_KEN, ATCK_STAND_HK, 5.0f, 6.5f },	/* Ken 5HK */
 	{ PL_MORRIGAN, ATCK_STAND_HK, 5.0f, 6.5f },	/* Morrigan 5HK */
+	{ PL_AKUMA, 0x5c, 8.0f, 6.5f },	/* Akuma air Messatsu Gou Rasen, its last hit: fast enough to reach the wall from most of the screen */
 } ;
 
 /* Hits that keep their data's launch (a reaction of BU_O: the same arc, the same KO throw) but end it

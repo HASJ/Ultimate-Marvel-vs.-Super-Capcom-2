@@ -63,7 +63,7 @@ static Uint16 com_gou_shouryuu[] = { 3, COM_GROUND | COM_HYPER | COM_ALL_SW, pl1
 static Uint16 com_tenma[] = { 3, COM_AIR | COM_HYPER | COM_ALL_SW, pl1e_sp_tenma, 0, KEY_DOWN, KEY_DOWN | KEY_FORWARD, KEY_FORWARD, KEY_PUNCH } ; /* Tenma Gou Zankuu */
 static Uint16 com_shungoku[] = { 4, COM_GROUND | COM_HYPER, pl1e_sp_shungoku, 0, KEY_LP, KEY_LP, KEY_FORWARD, KEY_LK, KEY_HP } ; /* Shun Goku Satsu */
 static Uint16 com_catch[] = { 5, COM_GROUND, 0, 0, KEY_FORWARD, KEY_DOWN | KEY_FORWARD, KEY_DOWN, KEY_DOWN | KEY_BACK, KEY_BACK, KEY_HK } ; /* Jigoku Guruma */
-static Uint16 com_gou_rasen[] = { 3, COM_GROUND | COM_HYPER | COM_ALL_SW, pl1e_sp_gou_rasen, 0, KEY_DOWN, KEY_DOWN | KEY_FORWARD, KEY_FORWARD, KEY_KICK } ; /* Messatsu Gou Rasen */
+static Uint16 com_gou_rasen[] = { 3, COM_HYPER | COM_ALL_SW, pl1e_sp_gou_rasen, 0, KEY_DOWN, KEY_DOWN | KEY_FORWARD, KEY_FORWARD, KEY_KICK } ; /* Messatsu Gou Rasen */
 
 static void ( *pl1e_tbl[28])( PLAYER_WORK *pl_w ) = {
 	pl1e_main,
@@ -137,8 +137,8 @@ void pl1e_com_ck( PLAYER_WORK *pl_w )
 	if( hadou_ck( pl_w ) ) return ;
 	if( tatsumaki_ck( pl_w ) ) return ;
 	if( jtatsumaki_ck( pl_w ) ) return ;
+	if( gou_rasen_ck( pl_w ) ) return ;	/* before the dive kick: in the air 236KK is the hyper, 236K the dive */
 	if( kuujin_ck( pl_w ) ) return ;
-	if( gou_rasen_ck( pl_w ) ) return ;
 	if( snapback_ck( pl_w ) ) return ;
 	if( chouhatsu_ck( pl_w ) ) return ;
 	pl_dash_ck( pl_w ) ;
@@ -2943,6 +2943,48 @@ static void kuujin_move( PLAYER_WORK *pl_w )
 }
 
 /*--------------------------------------------------------------*/
+/* Whether Akuma may hold the opponent to him (pl1e_hold_em): knocked into the air by his own hit (dm_buttobi_move,
+   reactions 1 and 2) and still alive */
+static int pl1e_hold_ok( PLAYER_WORK *pl_w, PLAYER_WORK *em )
+{
+	return em && em->routine_1 == PL_DAMAGE && em->dm_at_w == pl_w && em->vital_new
+	 && ( em->dm_no == 1 || em->dm_no == 2 ) && em->pl_stance == STANCE_AIR ;
+}
+
+/* Holds the opponent at ( dx, dy ) from Akuma: inside the screen's walls and the stage (pl_wall_ck's limits), Akuma held
+   at the same distance at a wall, and never under the floor. Their speed is kept at 0 under their own gravity
+   (dm_buttobi_init's), so their own routine moves them nowhere whichever of the two runs first, and if Akuma stops
+   holding them they fall from there; no air recovery. The floor stops them 4 dots above it (returns 1). */
+static int pl1e_hold_em( PLAYER_WORK *pl_w, PLAYER_WORK *em, Float dx, Float dy )
+{
+	Float x, y, lo, hi ;
+
+	pl_w->push_ng_timer = 2 ;
+	em->recover_ng_flag = 1 ;
+	em->fly_screen_flag = 0 ;
+	em->back_spd_x = em->back_spd_y = 0.0f ;
+	em->spd.x = em->spd.y = 0.0f ;
+	em->acc.x = 0.0f ;
+	em->acc.y = -1.4732143f ;
+	x = pl_w->pos.x + dx ;
+	lo = scr_work.eye[0].x - FU_WALL ;
+	hi = scr_work.eye[0].x + FU_WALL ;
+	if( lo < scr_work.stage_left + 35.0f ) lo = scr_work.stage_left + 35.0f ;
+	if( hi > scr_work.stage_right - 35.0f ) hi = scr_work.stage_right - 35.0f ;
+	if( x < lo ) x = lo ;
+	if( x > hi ) x = hi ;
+	em->pos.x = x ;
+	pl_w->pos.x = x - dx ;
+	y = pl_w->pos.y + dy ;
+	if( y > em->ground_y ){
+		em->pos.y = y ;
+		return 0 ;
+	}
+	em->pos.y = em->ground_y + DOT_Y( 4.0f ) ;	/* above it by more than a frame of their gravity: neither their own routine nor the restart of it a new hit makes lands them while held */
+	return 1 ;
+}
+
+/*--------------------------------------------------------------*/
 /* The light dive (j236LK) drags an opponent it hits in the air down with it: from the hit on they are kept where the
    hit found them to Akuma (kj_dx, kj_dy), and the dive hits them only once (its loop would hit them again on every pass,
    each time with the hit stop). When they reach the floor, or Akuma lands, they land into a hard knockdown, the way
@@ -2952,7 +2994,6 @@ static void kuujin_move( PLAYER_WORK *pl_w )
 static void kuujin_drag( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 {
 	PLAYER_WORK *em = pl_w->target_w ;
-	Float x, y, lo, hi ;
 
 	if( pl_w->atck_level || !( pl_w->hit_flag & HR_HIT ) || lw->kj_drag == 2 ) return ;
 	if( lw->kj_drag == 3 ){
@@ -2963,8 +3004,7 @@ static void kuujin_drag( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 		lw->kj_drag = 2 ;
 		return ;
 	}
-	if( !em || em->routine_1 != PL_DAMAGE || em->dm_at_w != pl_w || !em->vital_new
-	 || ( em->dm_no != 1 && em->dm_no != 2 ) || em->pl_stance != STANCE_AIR ){
+	if( !pl1e_hold_ok( pl_w, em ) ){
 		/* not in the air, knocked out, or another hit took them: they go their own way */
 		if( lw->kj_drag == 1 ) pl_w->cg_flag1 = 0 ;
 		lw->kj_drag = lw->kj_drag == 1 ? 3 : 2 ;
@@ -2976,28 +3016,7 @@ static void kuujin_drag( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 		lw->kj_dy = em->pos.y - pl_w->pos.y ;
 	}
 	pl_w->cg_flag1 = 0 ;	/* no new hit from the loop */
-	pl_w->push_ng_timer = 2 ;
-	em->recover_ng_flag = 1 ;
-	em->fly_screen_flag = 0 ;
-	em->back_spd_x = em->back_spd_y = 0.0f ;
-	em->spd.x = em->spd.y = 0.0f ;
-	em->acc.x = 0.0f ;
-	em->acc.y = -1.4732143f ;	/* dm_buttobi_init's gravity */
-	/* inside the screen's walls and the stage (pl_wall_ck's limits); at a wall Akuma is held at the same distance */
-	x = pl_w->pos.x + lw->kj_dx ;
-	lo = scr_work.eye[0].x - FU_WALL ;
-	hi = scr_work.eye[0].x + FU_WALL ;
-	if( lo < scr_work.stage_left + 35.0f ) lo = scr_work.stage_left + 35.0f ;
-	if( hi > scr_work.stage_right - 35.0f ) hi = scr_work.stage_right - 35.0f ;
-	if( x < lo ) x = lo ;
-	if( x > hi ) x = hi ;
-	em->pos.x = x ;
-	pl_w->pos.x = x - lw->kj_dx ;
-	y = pl_w->pos.y + lw->kj_dy ;
-	if( y > em->ground_y && pl_w->pos.y > pl_w->ground_y ){
-		em->pos.y = y ;
-		return ;
-	}
+	if( !pl1e_hold_em( pl_w, em, lw->kj_dx, lw->kj_dy ) && pl_w->pos.y > pl_w->ground_y ) return ;
 	/* the floor: down hard (dm_buttobi_down) */
 	lw->kj_drag = 3 ;
 	em->pos.y = em->ground_y ;
@@ -3118,6 +3137,50 @@ static void gou_rasen_last( PLAYER_WORK *pl_w );
 static void gou_rasen_fall( PLAYER_WORK *pl_w );
 static void gou_rasen_land( PLAYER_WORK *pl_w );
 
+/*--------------------------------------------------------------*/
+/* The air Gou Rasen (rs_air): he keeps the speed and the gravity of his jump through the wind-up and the hits, and stops
+   on the floor. Landing in the wind-up makes it the ground version (the rise from the floor); landing in the hits ends
+   them there (gou_rasen_rise). */
+static void gou_rasen_air_move( PLAYER_WORK *pl_w )
+{
+	PL1E_LOCAL_W *lw = PL1E_LW( pl_w ) ;
+
+	if( !lw->rs_air ) return ;
+	pl_w->pos.x += pl_w->spd.x ;
+	pl_w->spd.x += pl_w->acc.x ;
+	pl_w->pos.y += pl_w->spd.y ;
+	pl_w->spd.y += pl_w->acc.y ;
+	if( pl_w->pos.y > pl_w->ground_y ) return ;
+	pl_w->pos.y = pl_w->ground_y ;
+	if( pl_w->routine_2 != 1 ) return ;
+	lw->rs_air = 0 ;
+	pl_w->spd.x = pl_w->spd.y = 0.0f ;
+	pl_w->acc.x = pl_w->acc.y = 0.0f ;
+	pl_w->pl_stance = STANCE_STAND ;
+}
+
+/* The air Gou Rasen holds an opponent it hits to him (pl1e_hold_em) from its first unguarded hit to its last, so they
+   take every hit wherever his momentum carries them both; the floor stops them under him. A guard, a knock-out or
+   another hit on them lets them go. */
+static void gou_rasen_glue( PLAYER_WORK *pl_w )
+{
+	PL1E_LOCAL_W *lw = PL1E_LW( pl_w ) ;
+	PLAYER_WORK *em = pl_w->target_w ;
+
+	if( !lw->rs_air || lw->rs_glue == 2 ) return ;
+	if( !lw->rs_glue && ( !( pl_w->hit_flag & HR_HIT ) || ( pl_w->hit_flag & ( HR_GUARD | HR_ARMOR ) ) ) ) return ;
+	if( !pl1e_hold_ok( pl_w, em ) ){
+		if( lw->rs_glue ) lw->rs_glue = 2 ;
+		return ;
+	}
+	if( !lw->rs_glue ){
+		lw->rs_glue = 1 ;
+		lw->rs_dx = em->pos.x - pl_w->pos.x ;
+		lw->rs_dy = em->pos.y - pl_w->pos.y ;
+	}
+	pl1e_hold_em( pl_w, em, lw->rs_dx, lw->rs_dy ) ;
+}
+
 /*==============================================================*/
 /*			A hyper combo: a rising uppercut with many hits		*/
 /*==============================================================*/
@@ -3141,7 +3204,9 @@ static void gou_rasen_init( PLAYER_WORK *pl_w )
 	pl_dir_set( pl_w ) ;
 	pl_sp_ef_set( pl_w ) ;
 	pl_gauge_add( pl_w, 3 ) ;
-	pl_w->pos.y = pl_w->ground_y ;
+	PL1E_LW( pl_w )->rs_air = pl_w->pl_stance == STANCE_AIR ;
+	PL1E_LW( pl_w )->rs_glue = 0 ;
+	if( !PL1E_LW( pl_w )->rs_air ) pl_w->pos.y = pl_w->ground_y ;
 	pl_w->atck_no = pl1e_at_gou_rasen ;
 	HIT_RESET( pl_w ) ;
 	pl_char_set( pl_w, Char_Super, 10 ) ;
@@ -3155,17 +3220,20 @@ static void gou_rasen_wait( PLAYER_WORK *pl_w )
 {
 	VEC3 ofs ;
 
+	gou_rasen_air_move( pl_w ) ;
 	pl_w->stop_move_timer = ( pl_w->team_type == 6 ) ? 2 : 0 ;
 	pl_char_move( pl_w ) ;
 	if( pl_w->cg_type == 2 ){
 		pl_w->routine_2 ++ ;
 		pl_w->timer0 = 45 ;
 		pl_w->timer1 = 0 ;
-		pl_w->spd.x = 0.0f ;
-		pl_w->spd.y = 0.0f ;
-		pl_w->acc.x = 0.0f ;
-		pl_w->acc.y = 0.0f ;
-		pl_w->spd.y = DOT_Y( 8.0f ) ;
+		if( !PL1E_LW( pl_w )->rs_air ){	/* in the air he keeps his momentum */
+			pl_w->spd.x = 0.0f ;
+			pl_w->spd.y = 0.0f ;
+			pl_w->acc.x = 0.0f ;
+			pl_w->acc.y = 0.0f ;
+			pl_w->spd.y = DOT_Y( 8.0f ) ;
+		}
 		pl_air_set( pl_w ) ;
 		pls1e_04_set( pl_w, 1 ) ;
 		pl_w->stop_move_flag = 0 ;
@@ -3184,15 +3252,21 @@ static void gou_rasen_rise( PLAYER_WORK *pl_w )
 {
 	pl_w->delay_timer = 2 ;
 	pl_w->hyper_bg_tm = 5 ;
-	pl_w->pos.y += pl_w->spd.y ;
-	pl_w->spd.y += pl_w->acc.y ;
+	if( PL1E_LW( pl_w )->rs_air ){
+		gou_rasen_air_move( pl_w ) ;
+		if( pl_w->pos.y <= pl_w->ground_y ) pl_w->timer0 = 1 ;	/* landed: the hits end here */
+	} else {
+		pl_w->pos.y += pl_w->spd.y ;
+		pl_w->spd.y += pl_w->acc.y ;
+	}
+	gou_rasen_glue( pl_w ) ;	/* before the next mark's HIT_RESET clears the hit it starts from */
 	pl_char_move( pl_w ) ;
 	gou_rasen_hit( pl_w ) ;
 	if( pl_w->hit_flag ) pl_w->timer1 ++ ;
 	if( -- pl_w->timer0 <= 0 ){
 		pl_w->routine_2 ++ ;
 		if( pl_w->timer1 ){
-			pl_w->atck_no = pl1e_at_gou_rasen_last ;
+			pl_w->atck_no = PL1E_LW( pl_w )->rs_air ? pl1e_at_gou_rasen_air_last : pl1e_at_gou_rasen_last ;
 			HIT_RESET( pl_w ) ;
 			pl_char_set( pl_w, Char_Super, 11 ) ;
 		} else {
@@ -3214,6 +3288,7 @@ static void gou_rasen_last( PLAYER_WORK *pl_w )
 {
 	pl_w->delay_timer = 2 ;
 	pl_w->hyper_bg_tm = 5 ;
+	if( !( pl_w->hit_flag & HR_HIT ) ) gou_rasen_glue( pl_w ) ;	/* held until the last hit lands, which sends them away */
 	if( pl_char_move( pl_w ) < 0 ){
 		pl_w->routine_2 ++ ;
 		pl_char_set( pl_w, Char_Special, 5 ) ;

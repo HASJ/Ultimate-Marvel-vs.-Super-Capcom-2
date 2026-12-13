@@ -631,14 +631,14 @@
     "air": false,
     "status": "OK",
     "computed": {
-      "st": "34",
+      "st": "25",
       "act": "42(22)",
       "rec": "50",
       "hit": "Launch",
       "blk": "-"
     },
     "measured": {
-      "st": "34",
+      "st": "25",
       "act": "42(22)",
       "rec": "50",
       "hit": "KD",
@@ -650,8 +650,9 @@
     },
     "note": "",
     "code_timers": [
-      "gou_rasen_wait:3120 timer0 {'LK': 45, 'HK': 45}",
-      "gou_rasen_wait:3121 timer1 {'LK': 0, 'HK': 0}"
+      "gou_rasen_wait:3249 timer0 {'LK': 45, 'HK': 45}",
+      "gou_rasen_wait:3250 timer1 {'LK': 0, 'HK': 0}",
+      "gou_rasen_rise:3278 timer0 {'LK': 1, 'HK': 1}"
     ]
   }
 ]

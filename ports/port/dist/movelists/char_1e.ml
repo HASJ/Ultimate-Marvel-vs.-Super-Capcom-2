@@ -52,4 +52,4 @@ MOVE	HYPER	Tenma Gou Zankuu	air 236+PP	17	1	87	KD	+5	M	Projectile
 MOVE	HYPER	Shun Goku Satsu	LP, LP, 6, LK, HP	5	3	51	KD	-	M	Invuln:54-106F
 MOVE	HYPER	Messatsu Gou Shouryuu	236+PP	5	58(40)	64	Launch	-54	M	Invuln:1-34F;50-55F,Calc:Rec
 MOVE	HYPER	Messatsu Gou Hadou	214+PP	28	1	75	KD	-8	M	Projectile
-MOVE	HYPER	Messatsu Gou Rasen	236+KK	34	42(22)	50	KD	-88	M	
+MOVE	HYPER	Messatsu Gou Rasen	236+KK	25	42(22)	50	KD	-88	M	

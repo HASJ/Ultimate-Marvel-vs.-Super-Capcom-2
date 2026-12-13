@@ -122,6 +122,9 @@
 * [x] 623PP, 421PP, 623KK, 421KK (Ashura Senkuu)
   - [x] Shorter startup: about 14 ticks to the slide instead of 24 (whole move 58, 30, 51 and 32 ticks, was 68, 40, 61 and 42; `Char_Special` 21)
   - [x] 236P (and j236P) cancels into it once the shot is out, for half a level (72 points); refused with less (`pl1e_sp_cancel_ck`, `ashura_take`)
+* [x] 236KK super (Messatsu Gou Rasen)
+  - [x] Shorter startup: 25 ticks (was 34; `Char_Super` 10)
+  - [x] Usable in the air: he keeps the jump's momentum through the spin; the first unguarded hit holds the opponent at their place to him ("glued") so that every hit lands, and the last hit is a wall bounce (hit row 5c, `bounce_rules[]` in `src/pl_bounce.c`) instead of the flying screen; landing during the wind-up turns it into the ground version, landing during the hits ends them (`gou_rasen_air_move`, `gou_rasen_glue`)
 * [x] 623PP
   - [x] Make it cancellable into supers
 * [/] 623P follow-up (SFV Akuma's V-Trigger 1 slam): 22P after the last hit of the Gou Shoryuken, when that hit connected and the side has the gauge; as soon as it is taken Akuma vanishes in vertical lines (Strider's Vajra teleport), appears right above the opponent, turns over and drives his fist straight down onto them, which slams them down (`followup_ck` and the shoryuken's sub-states 5 to 11, `src/s_pl1e.c`; from the vanish to the hit 18 ticks)

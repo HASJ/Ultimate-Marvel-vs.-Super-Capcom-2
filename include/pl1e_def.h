@@ -43,6 +43,7 @@
 #define	pl1e_at_snapback		0x59	/* Snapback (sp_snapback) */
 #define	pl1e_at_fu_lp			0x5a	/* Gou Shouryuuken follow-up 22LP: the dive's fist, a hard knockdown */
 #define	pl1e_at_fu_hp			0x5b	/* Gou Shouryuuken follow-up 22HP: the same, a ground bounce and then a hard knockdown (pl_bounce.c) */
+#define	pl1e_at_gou_rasen_air_last	0x5c	/* the air Messatsu Gou Rasen, its last hit: a wall bounce, not a flight off the screen */
 
 /* the follow-up's gauge cost, in points (a level is 144): a quarter and a third of a level */
 #define	PL1E_FU_COST_LP			36
@@ -67,6 +68,10 @@ typedef struct PL1E_LOCAL_W {
 	Uint8	shot_live;		/* the Gou Hadouken's or the Zankuu Hadouken's shot of the move now out has started (shl1e_00): the move's cancels open */
 	Uint8	cancel_to;		/* the move whose command is being read (pl1e_sp_*), while its reader runs: pl1e_sp_cancel_ck lets only it cancel a shot */
 	Uint8	zk_cnt;			/* Zankuu Hadouken: 1 the first of a pair, 2 the second (cancelled from the first; its shot flies at another angle) */
+	Uint8	rs_air;			/* Messatsu Gou Rasen: started in the air (he keeps his momentum) */
+	Uint8	rs_glue;		/* the air Gou Rasen: 0 no hit yet, 1 the opponent is held to him for every hit, 2 no longer */
+	Float	rs_dx;			/* the hold: the opponent's place to Akuma when the first hit landed */
+	Float	rs_dy;
 } PL1E_LOCAL_W;
 
 #define	PL1E_LW( pl )	( ( PL1E_LOCAL_W * )( pl )->tlocal )

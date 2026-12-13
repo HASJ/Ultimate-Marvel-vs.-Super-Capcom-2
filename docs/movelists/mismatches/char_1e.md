@@ -303,10 +303,11 @@ Input `236+KK`, status OK.
 
 | Field | Computed | Measured | Delta |
 |-------|---------:|---------:|------:|
-| st | 34 | 34 |  |
+| st | 25 | 25 |  |
 | act | 42(22) | 42(22) |  |
 | rec | 50 | 50 |  |
 | hit | Launch | KD |  |
 | blk | - | -88 |  |
-- code timer: `gou_rasen_wait:3120 timer0 {'LK': 45, 'HK': 45}`
-- code timer: `gou_rasen_wait:3121 timer1 {'LK': 0, 'HK': 0}`
+- code timer: `gou_rasen_wait:3249 timer0 {'LK': 45, 'HK': 45}`
+- code timer: `gou_rasen_wait:3250 timer1 {'LK': 0, 'HK': 0}`
+- code timer: `gou_rasen_rise:3278 timer0 {'LK': 1, 'HK': 1}`
