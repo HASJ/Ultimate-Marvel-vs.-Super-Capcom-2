@@ -121,6 +121,7 @@ void pl1e_tbl_set( PLAYER_WORK *pl_w )
 void pl1e_com_ck( PLAYER_WORK *pl_w )
 {
 	if( pl_w->pl_stance != STANCE_AIR ) PL1E_LW( pl_w )->zk_air = 0 ;	/* the Zankuu Hadoukens of a stay in the air (zankuu_fall) */
+	if( PL1E_LW( pl_w )->kj_tk_tm ) PL1E_LW( pl_w )->kj_tk_tm -- ;	/* the j236LK jump cancel's window for a tiger-kneed Tatsumaki */
 	if( pl_v_combi_ck( pl_w ) ) return ;
 	if( pl_assist_ck( pl_w ) ) return ;
 	if( pl_change_ck( pl_w ) ) return ;
@@ -1980,6 +1981,13 @@ static void jtatsumaki_init( PLAYER_WORK *pl_w )
 	}
 	pl_w->spd.x += spd ;
 	pl_w->acc.x = 0.0f ;
+	if( PL1E_LW( pl_w )->kj_tk_tm ){
+		/* tiger-kneed out of the j236LK jump cancel (2149K): the dive's fall goes on instead of the new jump's rise, from
+		   the cancel's height (the jump's first ticks, which take no special, have risen about 40 units) */
+		PL1E_LW( pl_w )->kj_tk_tm = 0 ;
+		pl_w->spd.y = PL1E_LW( pl_w )->kj_tk_vy ;
+		if( pl_w->pos.y > PL1E_LW( pl_w )->kj_tk_y ) pl_w->pos.y = PL1E_LW( pl_w )->kj_tk_y ;
+	}
 	pls1e_04_set( pl_w, 0 ) ;
 	pl_w->timer0 = pl_w->atck_level * 2 + 1 ;
 	pl_char_set( pl_w, Char_Special, 8 ) ;
@@ -3034,6 +3042,8 @@ static void gou_hadou_end( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 	if( pl_char_move( pl_w ) < 0 ) pl_stand_ret( pl_w ) ;
 }
 
+#define	KJ_TK_TICKS		6	/* ticks after the j236LK jump cancel in which a Tatsumaki keeps the dive's fall */
+
 static void kuujin_init( PLAYER_WORK *pl_w );
 static void kuujin_move( PLAYER_WORK *pl_w );
 static void kuujin_end( PLAYER_WORK *pl_w );
@@ -3097,7 +3107,11 @@ static void kuujin_move( PLAYER_WORK *pl_w )
 	}
 	pl_char_move( pl_w ) ;
 	if( !pl_w->cg_type ){
+		Float dive_vy = pl_w->spd.y ;	/* pl_air_jump_ck clears it */
 		if( !pl_w->atck_level && !( pl_w->hit_flag & HR_HIT ) && pl_air_jump_ck( pl_w ) ){
+			PL1E_LW( pl_w )->kj_tk_vy = dive_vy ;	/* a Tatsumaki in the next KJ_TK_TICKS keeps it (jtatsumaki_init) */
+			PL1E_LW( pl_w )->kj_tk_y = pl_w->pos.y ;
+			PL1E_LW( pl_w )->kj_tk_tm = KJ_TK_TICKS ;
 			pl_w->routine_3 = 0 ;
 			pl_w->cg_type = 0 ;
 			pl_w->disp_flag = 1 ;

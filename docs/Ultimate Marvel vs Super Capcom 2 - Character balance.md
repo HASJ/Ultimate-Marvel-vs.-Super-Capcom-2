@@ -104,6 +104,7 @@
     - [x] j236LK6 goes in a wide angle, hitting almost fullscreen
     - [x] Any other direction results in its default trajectory
   - [x] An airborne opponent takes an ordinary hit, with the hit row's own reaction and poses, that ends in a hard knockdown: no air recovery and, when they land, no ground recovery; the dive hits them only once (`kuujin_hard_down`, `src/s_pl1e.c`). The hold that dragged them down under his foot is gone (the user, 2026-12-13). A grounded opponent takes an ordinary hit, and a guard is an ordinary guard
+  - [x] A Tatsumaki Zankuukyaku tiger-kneed out of its jump cancel (2149K) keeps the dive's fall (the user, 2026-12-13): started within 6 ticks of the cancel, it takes the dive's downward speed and the cancel's height (the new jump's first ticks, which take no special, rise about 40 units) instead of the jump's rise (`kj_tk_tm`, `jtatsumaki_init`). The jump cancel uses no special in a super jump only: in a normal jump the dive already took the jump's one special, so no Tatsumaki follows
 
 * [/] j236HK
   - [/] Lower its recovery to make comboing off of it more consistent

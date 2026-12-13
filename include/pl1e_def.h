@@ -66,6 +66,9 @@ typedef struct PL1E_LOCAL_W {
 	Sint8	fu_timer;		/* frames left for the reader's next step; frames the dive has lasted */
 	Uint8	fu_hit;			/* the move had an unblocked hit on the opponent (the shouryuuken's, which opens 22P, or the dive's): the impact fire shows */
 	Uint8	kj_done;		/* Tenma Kuujinkyaku j236LK: 0 no hit yet, 1 its air hit landed (a hard knockdown, no more hits), 2 nothing to do (a guard, a grounded opponent); kuujin_hard_down */
+	Uint8	kj_tk_tm;		/* ticks left after j236LK's jump cancel in which an air Tatsumaki (tiger-kneed, 2149K) keeps the dive's fall (jtatsumaki_init) */
+	Float	kj_tk_vy;		/* the dive's vertical speed at that cancel */
+	Float	kj_tk_y;		/* his height at that cancel */
 	Uint8	shot_live;		/* the Gou Hadouken's or the Zankuu Hadouken's shot of the move now out has started (shl1e_00): the move's cancels open */
 	Uint8	cancel_to;		/* the move whose command is being read (pl1e_sp_*), while its reader runs: pl1e_sp_cancel_ck lets only it cancel a shot */
 	Uint8	zk_cnt;			/* Zankuu Hadouken: 1 the first of a pair, 2 the second (cancelled from the first; its shot flies at another angle) */
