@@ -153,12 +153,35 @@ static void read_config(void) {
     }
 }
 
-#ifdef _WIN32
-/* for main_sdl.c's console = yes, before the data is looked for */
+/* for main_sdl.c's log = off and console = yes, before the data is looked for */
 void config_read(void) {
     read_config();
 }
-#endif
+
+/* off, no, false or 0, in any case */
+static int word_off(const char* v) {
+    static const char* const offs[] = { "off", "no", "false", "0" };
+    unsigned i;
+    for (i = 0; i < sizeof offs / sizeof offs[0]; i++) {
+        const char *a = v, *b = offs[i];
+        while (*a != 0 && *b != 0 && (*a | 0x20) == *b) {
+            a++, b++;
+        }
+        if (*a == 0 && *b == 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* log = off in mvc2.cfg, or MVC2_LOG=off for a run (env.txt on the 3DS and PSP): no log written */
+int config_log_off(void) {
+    const char* e = getenv("MVC2_LOG");
+    if (e == NULL) {
+        e = config_get("log");
+    }
+    return e != NULL && word_off(e);
+}
 
 const char* config_get(const char* key) {
     int i;

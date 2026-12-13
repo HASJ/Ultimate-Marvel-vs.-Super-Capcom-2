@@ -745,10 +745,15 @@ static int tex_load(NL_TEX* t, const NLthd* thd) {
     return t->loaded;
 }
 
+void (*host_tex_source)(const void* src);
+
 int nl_tex_load(NL_TEX* t, const NLthd* thd) {
     PROF_START(t0);
     fl.tex_calls++;
     uint64_t f0 = fl_now();
+    if (host_tex_source != NULL) {
+        host_tex_source(thd->address);
+    }
     int r = tex_load(t, thd);
     fl.tex_ns += fl_now() - f0;
     last_load[t - nl_tex].serial = t->tex.serial;

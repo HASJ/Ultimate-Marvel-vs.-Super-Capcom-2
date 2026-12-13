@@ -222,6 +222,9 @@ They have what the game and Pinedra's driver said during the last run. Nothing n
 If you've started the game again since, the run before is in `previous-run.log` next to them. Pinedra Collection's
 own bug report doesn't include these. Send that too if you have it.
 
+To write no logs at all, put `log = off` in `games/mvc2/mvc2.cfg`, or `MVC2_LOG=off` in `env.txt`. The old logs are
+left as they are. Saves and settings are still saved. Turn it back on before you report a problem.
+
 ## Licences
 
 The port is under the licence in `licenses/LICENSE.txt`. MiSTer_MVC2 is built from Main_MiSTer and is under the GNU

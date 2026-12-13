@@ -68,6 +68,38 @@ volatile sig_atomic_t g_signal;
 bool g_gl;
 int g_vt_fd = -1;
 
+// mvc2.cfg's "log = off" (or env.txt's MVC2_LOG=off): no logs written, the old ones left as they are. Off, no, false
+// or 0, in any case, as the game reads it
+bool value_off(const char *v)
+{
+	while (*v == ' ' || *v == '\t') v++;
+	size_t n = strcspn(v, " \t\r\n#");
+	return (n == 3 && !strncasecmp(v, "off", 3)) || (n == 2 && !strncasecmp(v, "no", 2)) ||
+		(n == 5 && !strncasecmp(v, "false", 5)) || (n == 1 && v[0] == '0');
+}
+
+bool logs_off()
+{
+	char line[256];
+	bool off = false;
+	FILE *f = fopen("/media/fat/games/mvc2/mvc2.cfg", "re");
+	while (f && fgets(line, sizeof line, f))
+	{
+		char *k = line;
+		while (*k == ' ' || *k == '\t') k++;
+		if (strncmp(k, "log", 3)) continue;
+		k += 3;
+		while (*k == ' ' || *k == '\t') k++;
+		if (*k == '=') off = value_off(k + 1);
+	}
+	if (f) fclose(f);
+	f = fopen("/media/fat/games/mvc2/env.txt", "re");
+	while (f && fgets(line, sizeof line, f))
+		if (!strncmp(line, "MVC2_LOG=", 9)) off = value_off(line + 9);
+	if (f) fclose(f);
+	return off;
+}
+
 void logf(const char *fmt, ...)
 {
 	if (!g_log) return;
@@ -919,8 +951,14 @@ pid_t game_start()
 {
 	if (g_joy) g_joy->unpack_kb_total = 0, g_joy->pause_state = 0, g_joy->set_state = 0;
 	g_unpack_step = -1;
-	rename(kRunLog, kPrevLog);	// the run before kept, for a report made after the game was started again
-	int log = open(kRunLog, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
+	int log;
+	if (logs_off()) log = open("/dev/null", O_WRONLY | O_CLOEXEC);
+	else
+	{
+		mkdir(kLogDir, 0755);	// turned on since the core started
+		rename(kRunLog, kPrevLog);	// the run before kept, for a report made after the game was started again
+		log = open(kRunLog, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
+	}
 	pid_t pid = fork();
 	if (pid == 0)
 	{
@@ -1057,8 +1095,11 @@ int main(int argc, char *argv[])
 	offload_start();
 	fpga_io_init();
 
-	mkdir(kLogDir, 0755);
-	g_log = fopen(kLog, "we");
+	if (!logs_off())
+	{
+		mkdir(kLogDir, 0755);
+		g_log = fopen(kLog, "we");
+	}
 	logf("MiSTer_MVC2 %s, core %s, %s", version + 5, argc > 1 ? argv[1] : "?", argc > 2 ? argv[2] : "no mgl");
 
 	if (!is_fpga_ready(1))

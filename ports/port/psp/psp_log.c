@@ -82,12 +82,13 @@ static int stderr_write(void* cookie, const char* buf, int n) {
 void psp_log_open(const char* name) {
     char cwd[200];
     SceUID fd;
-    if (getcwd(cwd, sizeof cwd) != NULL) {
+    /* name NULL (log = off): no path, so nothing is written and the old log is left as it is */
+    if (name != NULL && getcwd(cwd, sizeof cwd) != NULL) {
         snprintf(log_path, sizeof log_path, "%s/%s", cwd, name);
-    } else {
+    } else if (name != NULL) {
         snprintf(log_path, sizeof log_path, "%s", name);
     }
-    fd = sceIoOpen(log_path, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
+    fd = log_path[0] != 0 ? sceIoOpen(log_path, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777) : -1;
     if (fd >= 0) {
         sceIoClose(fd);
     }

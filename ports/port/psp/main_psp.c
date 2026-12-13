@@ -1205,9 +1205,11 @@ int main(int argc, char** argv) {
     char* args[3] = { argc > 0 ? argv[0] : "mvc2", NULL, NULL };
 
     exit_callbacks();
-    psp_log_open(LOG);
+    read_env();         /* unlogged: env.txt's MVC2_LOG, else mvc2.cfg's log, says whether there is a log */
+    config_read();
+    psp_log_open(config_log_off() ? NULL : LOG);
     host_log("Marvel vs. Capcom 2, PSP: %s", getcwd(cwd, sizeof cwd) != NULL ? cwd : "?");
-    read_env();
+    read_env();         /* again, into the log */
     test_run = getenv("MVC2_FRAMES") != NULL || getenv("MVC2_SHOT") != NULL;
     set_defaults();
     psp_paced = !test_run || (getenv("MVC2_PACE") != NULL && atoi(getenv("MVC2_PACE")) != 0);

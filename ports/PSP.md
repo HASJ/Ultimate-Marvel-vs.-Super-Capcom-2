@@ -16,6 +16,9 @@ PSP-2000/3000.
         mvc2.log        the last run's log
         env.txt         test switches, one NAME=value per line (see Testing)
 
+`log = off` in `mvc2.cfg` (or `MVC2_LOG=off` in `env.txt`) writes no log and leaves the old one as it is. Turn it back
+on before you report a bug.
+
 Put the disc in `disc/`: a CHD, a GDI with its tracks, a CUE with its BINs, an ISO (or BIN) of track 3, or the
 files already extracted. The first start unpacks an image into the folder, once. A CHD made with zstd
 (`chdman createcd -c cdzs,cdfl`) unpacks fastest.

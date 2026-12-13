@@ -58,7 +58,7 @@
 #include "game_id.h"
 
 #define INPUT_SIZE 4
-#define PROTO 12
+#define PROTO 13
 #define LATE_MOST 512
 #define HELLO_FIELDS 35       /* then a tag (the room code's key's), and the joining side's public key */
 #define HELLO_BODY 75

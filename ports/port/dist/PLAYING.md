@@ -179,6 +179,9 @@ send `mvc2.old.log` instead.
 
 `console = yes` (Windows) also opens a console window showing the log as it's written. Off by default.
 
+`log = off` writes no log and no crash dump, and leaves the old ones as they are. Saves and settings are still saved.
+For one run, set `MVC2_LOG=off` instead. Turn it back on before you report a bug.
+
 ## As the arcade
 
 The closest the PC gets to a cabinet, in `mvc2.cfg`:

@@ -206,6 +206,7 @@ void mister_log_rescue(void);   /* and from a fatal signal's handler */
 void host_save_file(const char* name, const void* p, int size);  /* written whole or not at all (nl_am.c) */
 int ctr_rom_packed(uint32_t offset, void* dst, uint32_t size); /* and its packed reads, 1 when given */
 void dc_gd_read_elsewhere(const char* name);   /* a file read on another reader, as if by gdFsRead */
+extern void (*host_tex_source)(const void* src);   /* told each texture's source as it is loaded (dc_gd.c's sums) */
 /* the host's disc reader, one read at a time (MVC2_GD_ASYNC): ctr_stream.c on the 3DS, psp_reader.c on the PSP,
    mister_reader.c on the MiSTer */
 int host_read_start(DC_FILE* f, long off, void* to, size_t want);
@@ -250,6 +251,8 @@ int pick_why(void);                     /* why pick_game or start_game gave up: 
 const char* config_get(const char* key);             /* mvc2.cfg's, or NULL */
 double config_rate(void);                            /* the game's frames a second: rate, or MVC2_FPS; 0 unpaced */
 int config_on(const char* key);                      /* mvc2.cfg's key: 1 on, 0 off, -1 auto or not set */
+void config_read(void);                              /* mvc2.cfg read now, before pick_game reads it */
+int config_log_off(void);                            /* log = off (or MVC2_LOG=off): no log file */
 const char* host_save_path(const char* name);
 extern FILE* host_log_file;     /* set, host_log writes a copy there too */
 void config_set(const char* key, const char* value); /* and saves mvc2.cfg */

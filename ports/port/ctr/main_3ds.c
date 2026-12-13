@@ -1098,6 +1098,13 @@ static int vram_writable(void) {
            (R_SUCCEEDED(svcQueryMemory(&mi, &pi, OS_VRAM_VADDR)) && (mi.perm & MEMPERM_WRITE) != 0);
 }
 
+/* log = off's stderr: its lines dropped, not sent to the bottom screen */
+static int log_dropped(void* cookie, const char* buf, size_t n) {
+    (void)cookie;
+    (void)buf;
+    return (int)n;
+}
+
 int main(int argc, char** argv) {
     long frames_left;
     bool n3ds = false;
@@ -1107,6 +1114,20 @@ int main(int argc, char** argv) {
 #endif
     const char* serial_why;
     char* args[3] = { argc > 0 ? argv[0] : "mvc2", NULL, NULL };
+    int log_off;
+
+    /* whether there's a log: env.txt's MVC2_LOG, else mvc2.cfg's log, read before anything is logged */
+    mkdir("sdmc:/3ds", 0777);
+    mkdir(HOME, 0777);
+    chdir(HOME);
+    APT_CheckNew3DS(&n3ds);
+#ifdef OLD_3DS_TEST
+    read_env(1);
+#else
+    read_env(!n3ds);
+#endif
+    config_read();
+    log_off = config_log_off();
 
     gfxInitDefault();
     consoleInit(GFX_BOTTOM, &console);
@@ -1119,7 +1140,11 @@ int main(int argc, char** argv) {
     mkdir("sdmc:/3ds", 0777);
     mkdir(HOME, 0777);
     chdir(HOME);
-    freopen(HOME "/" CTR_LOG, "w", stderr);
+    if (!log_off) {
+        freopen(HOME "/" CTR_LOG, "w", stderr);
+    } else {
+        stderr = funopen(NULL, NULL, log_dropped, NULL, NULL);
+    }
 #ifdef OLD_3DS_TEST
     read_env(1);
 #else

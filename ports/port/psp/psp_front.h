@@ -97,7 +97,7 @@ void psp_audio_idle(void);      /* before switch_game: waits until the sound's s
 void psp_audio_exit(void);
 
 /* the log, crumbs and watchdog (psp_log.c) */
-void psp_log_open(const char* name);
+void psp_log_open(const char* name);                        /* NULL: no log (log = off) */
 void psp_log_sync(int on);
 void psp_log_now(const char* text);                         /* written and closed at once, the held lines first */
 void psp_log_flush(void);                                   /* the held lines written now, the log still held */

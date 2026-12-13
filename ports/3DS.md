@@ -30,6 +30,9 @@ Sound needs the usual `sdmc:/3ds/dspfirm.cdc`.
         mvc2.cfg        settings
         mvc2.log        the last run's log (mvc2_o3ds.log for the Old 3DS test build)
 
+`log = off` in `mvc2.cfg` (or `MVC2_LOG=off` in an `env.txt` beside it) writes no log and no gpuhang files, and
+leaves the old log as it is. Turn it back on before you report a bug.
+
 The first start unpacks the ROM set into one file, `roms/mvsc2/mvsc2.bin` (136 MB). You can delete the zip or the
 set's other files after.
 
