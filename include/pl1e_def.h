@@ -72,6 +72,7 @@ typedef struct PL1E_LOCAL_W {
 	Uint8	rs_glue;		/* the air Gou Rasen: 0 no hit yet, 1 the opponent is held to him for every hit, 2 no longer */
 	Float	rs_dx;			/* the hold: the opponent's place to Akuma when the first hit landed */
 	Float	rs_dy;
+	Uint8	sg_air;			/* Shun Goku Satsu: started in the air (a straight line across, no fall) */
 } PL1E_LOCAL_W;
 
 #define	PL1E_LW( pl )	( ( PL1E_LOCAL_W * )( pl )->tlocal )

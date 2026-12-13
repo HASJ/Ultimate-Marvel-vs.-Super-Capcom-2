@@ -182,7 +182,7 @@
     },
     "note": "",
     "code_timers": [
-      "jtatsumaki_init:1877 timer0 {'LK': 1, 'HK': 3}"
+      "jtatsumaki_init:1918 timer0 {'LK': 1, 'HK': 3}"
     ]
   },
   {
@@ -214,7 +214,7 @@
     },
     "note": "",
     "code_timers": [
-      "jtatsumaki_init:1877 timer0 {'LK': 1, 'HK': 3}"
+      "jtatsumaki_init:1918 timer0 {'LK': 1, 'HK': 3}"
     ]
   },
   {
@@ -443,7 +443,7 @@
     },
     "note": "",
     "code_timers": [
-      "kuujin_init:2832 timer0 {'LK': 0, 'HK': 0}"
+      "kuujin_init:2895 timer0 {'LK': 0, 'HK': 0}"
     ]
   },
   {
@@ -474,7 +474,7 @@
     },
     "note": "",
     "code_timers": [
-      "kuujin_init:2832 timer0 {'LK': 0, 'HK': 0}"
+      "kuujin_init:2895 timer0 {'LK': 0, 'HK': 0}"
     ]
   },
   {
@@ -508,9 +508,9 @@
     "note": "st_from_hit",
     "code_timers": [
       "shl1e_02_init:120 timer0 {'LP': 0, 'HP': 0}",
-      "tenma_shot:2092 timer0 {'LP': 6, 'HP': 6}",
-      "tenma_shot:2093 timer1 {'LP': 80, 'HP': 80}",
-      "tenma_beam:2113 timer0 {'LP': 4, 'HP': 4}"
+      "tenma_shot:2134 timer0 {'LP': 6, 'HP': 6}",
+      "tenma_shot:2135 timer1 {'LP': 80, 'HP': 80}",
+      "tenma_beam:2155 timer0 {'LP': 4, 'HP': 4}"
     ]
   },
   {
@@ -532,7 +532,7 @@
     "measured": {
       "st": "5",
       "act": "3",
-      "rec": "51",
+      "rec": "175",
       "hit": "KD",
       "blk": "-"
     },
@@ -544,12 +544,12 @@
     },
     "note": "unblocked",
     "code_timers": [
-      "shungoku_init:2357 timer0 {'LP': 40, 'HP': 40}",
-      "shungoku_run:2421 timer0 {'LP': 16, 'HP': 16}",
-      "shungoku_catch:2437 timer0 {'LP': 64, 'HP': 64}",
-      "shungoku_catch:2438 timer1 {'LP': 4, 'HP': 4}",
-      "shungoku_hits:2460 timer1 {'LP': 4, 'HP': 4}",
-      "shungoku_hits:2485 timer0 {'LP': 64, 'HP': 64}"
+      "shungoku_init:2406 timer0 {'LP': 40, 'HP': 40}",
+      "shungoku_run:2478 timer0 {'LP': 16, 'HP': 16}",
+      "shungoku_catch:2494 timer0 {'LP': 64, 'HP': 64}",
+      "shungoku_catch:2495 timer1 {'LP': 4, 'HP': 4}",
+      "shungoku_hits:2523 timer1 {'LP': 4, 'HP': 4}",
+      "shungoku_hits:2548 timer0 {'LP': 64, 'HP': 64}"
     ]
   },
   {
@@ -618,7 +618,7 @@
       "shl1e_01_head_init:205 timer0 {'LP': 2, 'HP': 2}",
       "shl1e_01_head_wait:244 timer0 {'LP': 2, 'HP': 2}",
       "shl1e_01_head_wait:252 timer0 {'LP': 2, 'HP': 2}",
-      "gou_hadou_init:2727 timer0 {'LP': 40, 'HP': 40}"
+      "gou_hadou_init:2790 timer0 {'LP': 40, 'HP': 40}"
     ]
   },
   {

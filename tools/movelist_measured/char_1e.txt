@@ -40,7 +40,7 @@ RES	1e	sp_ashura_b:LK	OK	-	-	-	32	-	-	non_attack
 RES	1e	sp_kuujin:LK	OK	13	11	11	12	+1	+0	
 RES	1e	sp_kuujin:HK	OK	17	11	11	4	+12	+11	
 RES	1e	sp_tenma:*	OK	17	1	1	87	KD	+5	st_from_hit
-RES	1e	sp_shungoku:*	OK	5	3	3	51	KD	-	unblocked
+RES	1e	sp_shungoku:*	OK	5	3	3	175	KD	-	unblocked
 RES	1e	sp_gou_shouryuu:*	OK	5	58	40	64	Launch	-54	far_clock,keep_rec
 RES	1e	sp_gou_hadou:*	OK	28	1	1	75	KD	-8	st_from_hit
 RES	1e	sp_gou_rasen:*	OK	25	42	22	50	KD	-88	

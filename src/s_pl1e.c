@@ -61,7 +61,7 @@ static Uint16 com_kuujin[] = { 3, COM_AIR, pl1e_sp_kuujin, 0, KEY_DOWN, KEY_DOWN
 static Uint16 com_gou_hadou[] = { 3, COM_GROUND | COM_HYPER | COM_ALL_SW, pl1e_sp_gou_hadou, 0, KEY_DOWN, KEY_DOWN | KEY_BACK, KEY_BACK, KEY_PUNCH } ; /* Messatsu Gou Hadou */
 static Uint16 com_gou_shouryuu[] = { 3, COM_GROUND | COM_HYPER | COM_ALL_SW, pl1e_sp_gou_shouryuu, 0, KEY_DOWN, KEY_DOWN | KEY_FORWARD, KEY_FORWARD, KEY_PUNCH } ; /* Messatsu Gou Shouryuu */
 static Uint16 com_tenma[] = { 3, COM_AIR | COM_HYPER | COM_ALL_SW, pl1e_sp_tenma, 0, KEY_DOWN, KEY_DOWN | KEY_FORWARD, KEY_FORWARD, KEY_PUNCH } ; /* Tenma Gou Zankuu */
-static Uint16 com_shungoku[] = { 4, COM_GROUND | COM_HYPER, pl1e_sp_shungoku, 0, KEY_LP, KEY_LP, KEY_FORWARD, KEY_LK, KEY_HP } ; /* Shun Goku Satsu */
+static Uint16 com_shungoku[] = { 4, COM_HYPER, pl1e_sp_shungoku, 0, KEY_LP, KEY_LP, KEY_FORWARD, KEY_LK, KEY_HP } ; /* Shun Goku Satsu */
 static Uint16 com_catch[] = { 5, COM_GROUND, 0, 0, KEY_FORWARD, KEY_DOWN | KEY_FORWARD, KEY_DOWN, KEY_DOWN | KEY_BACK, KEY_BACK, KEY_HK } ; /* Jigoku Guruma */
 static Uint16 com_gou_rasen[] = { 3, COM_HYPER | COM_ALL_SW, pl1e_sp_gou_rasen, 0, KEY_DOWN, KEY_DOWN | KEY_FORWARD, KEY_FORWARD, KEY_KICK } ; /* Messatsu Gou Rasen */
 
@@ -2365,6 +2365,8 @@ static void shungoku_catch( PLAYER_WORK *pl_w );
 static void shungoku_hits( PLAYER_WORK *pl_w );
 static void shungoku_end( PLAYER_WORK *pl_w );
 
+#define SG_SPD	DOT_X( 10.0f )	/* the Shun Goku Satsu glide a frame: across the whole screen in its 40 frames (was 3.5 dots) */
+
 /*==============================================================*/
 /*			A hyper combo: glides in and, if it catches, a		*/
 /*			flurry of hits										*/
@@ -2376,6 +2378,8 @@ static void sp_shungoku( PLAYER_WORK *pl_w )
 		shungoku_catch, shungoku_hits, shungoku_end,
 	} ;
 
+	pl_w->dm_flag = 0 ;			/* fully invincible from the command to the end: nothing hits him (pl_main sets dm_flag again every frame) */
+	pl_w->catch_ng_timer = 2 ;	/* and nothing throws him */
 	shungoku_jmp[pl_w->routine_2]( pl_w ) ;
 }
 
@@ -2393,9 +2397,12 @@ static void shungoku_init( PLAYER_WORK *pl_w )
 	pl_w->acc.y = 0.0f ;
 	pl_sp_ef_set( pl_w ) ;
 	pl_dir_set( pl_w ) ;
-	pl_w->spd.x = pl_w->pl_dir ? DOT_X( 3.5f ) : -DOT_X( 3.5f ) ;
-	pl_w->pos.y = pl_w->ground_y ;
-	pl_w->pl_stance = STANCE_STAND ;
+	pl_w->spd.x = pl_w->pl_dir ? SG_SPD : -SG_SPD ;
+	PL1E_LW( pl_w )->sg_air = pl_w->pl_stance == STANCE_AIR ;	/* in the air: the same straight line across, at his height (no fall) */
+	if( !PL1E_LW( pl_w )->sg_air ){
+		pl_w->pos.y = pl_w->ground_y ;
+		pl_w->pl_stance = STANCE_STAND ;
+	}
 	pl_w->timer0 = 40 ;
 	pl_char_set( pl_w, Char_Super, 6 ) ;
 }
@@ -2450,10 +2457,18 @@ static void shungoku_run( PLAYER_WORK *pl_w )
 		pl_w->delay_timer = 0 ;
 		pl_w->hyper_bg = 0 ;
 		pl_w->hyper_bg_tm = 0 ;
+		if( PL1E_LW( pl_w )->sg_air && pl_w->pos.y > pl_w->ground_y ){
+			/* a miss in the air: he falls from the end of the line */
+			pl_w->spd.x = pl_w->spd.y = 0.0f ;
+			pl_w->acc.x = pl_w->acc.y = 0.0f ;
+			pl_jump_ret( pl_w ) ;
+			return ;
+		}
 		pl_stand_ret( pl_w ) ;
 		return ;
 	}
-	if( ( em = pl_catch_ck( pl_w ) ) ){
+	/* in the air the line grabs an opponent in the air or on the ground alike (pl_catch_ck2: no stance test) */
+	if( ( em = PL1E_LW( pl_w )->sg_air ? pl_catch_ck2( pl_w ) : pl_catch_ck( pl_w ) ) ){
 		pl_w->routine_2 ++ ;
 		scr_excep_set( pl_w, 5, 5 ) ;
 		pl_char_set( pl_w, Char_Catch, 2 ) ;
@@ -2479,6 +2494,12 @@ static void shungoku_catch( PLAYER_WORK *pl_w )
 		pl_w->timer0 = 64 ;
 		pl_w->timer1 = 4 ;
 		pl_char_set( pl_w, Char_Catch, 3 ) ;
+		if( PL1E_LW( pl_w )->sg_air ){
+			/* the air version: as the screen goes dark he is put on the floor with them, and it ends as on the ground */
+			PL1E_LW( pl_w )->sg_air = 0 ;
+			pl_w->pos.y = pl_w->ground_y ;
+			pl_w->pl_stance = STANCE_STAND ;
+		}
 		flash_dark_long_set() ;
 		flash_work.timer = 2 ;
 	}

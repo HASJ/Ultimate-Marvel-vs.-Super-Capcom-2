@@ -125,6 +125,10 @@
 * [x] 236KK super (Messatsu Gou Rasen)
   - [x] Shorter startup: 25 ticks (was 34; `Char_Super` 10)
   - [x] Usable in the air: he keeps the jump's momentum through the spin; the first unguarded hit holds the opponent at their place to him ("glued") so that every hit lands, and the last hit is a wall bounce (hit row 5c, `bounce_rules[]` in `src/pl_bounce.c`) instead of the flying screen; landing during the wind-up turns it into the ground version, landing during the hits ends them (`gou_rasen_air_move`, `gou_rasen_glue`)
+* [x] Shun Goku Satsu (LP LP 6 LK HP)
+  - [x] Faster travel: 10 dots a frame (was 3.5), so that its 40 ticks cross the whole visible screen
+  - [x] Fully invincible from the command to the end: nothing hits or throws him
+  - [x] Usable in the air: a straight line at his height (no fall), which catches an opponent in the air or on the ground; as the screen goes dark both are put on the floor and it ends as on the ground; a miss falls from the end of the line
 * [x] 623PP
   - [x] Make it cancellable into supers
 * [/] 623P follow-up (SFV Akuma's V-Trigger 1 slam): 22P after the last hit of the Gou Shoryuken, when that hit connected and the side has the gauge; as soon as it is taken Akuma vanishes in vertical lines (Strider's Vajra teleport), appears right above the opponent, turns over and drives his fist straight down onto them, which slams them down (`followup_ck` and the shoryuken's sub-states 5 to 11, `src/s_pl1e.c`; from the vanish to the hit 18 ticks)
