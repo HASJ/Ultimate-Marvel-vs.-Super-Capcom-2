@@ -53,7 +53,7 @@ typedef struct HIT_DATA {
 } HIT_DATA;
 
 /* its ex_flag */
-#define EX_PULL		0x01	/* a grounded hit (dm_zuri's slide) draws the victim toward the attacker instead of pushing them away; guards are as before */
+#define EX_PULL		0x01	/* a grounded hit (dm_zuri) or grounded block (act_guard) draws the victim toward the attacker instead of pushing them away */
 
 /* HIT_DATA's damage_type: the reaction (dm_no) and how the knock-back goes; ZU, BU_O and AS in Capcom's tables are reactions 0, 1 and 4 */
 #define DM_NO_MASK	0x1f	/* the reaction, copied to dm_no */

@@ -264,7 +264,7 @@ static void dm_zuri_move( PLAYER_WORK *pl_w )
 		pl_w->acc.y = 0.0f ;
 	}
 	else {
-		dm_back_move_hit( pl_w ) ;
+		dm_back_move( pl_w ) ;
 		if( pl_w->timer1 > 0 && ( pl_w->cg_end_flag & CG_END ) && pl_w->cg_ctr == 1 ){ pl_w->timer1 -- ; return ; }	/* the hit's stun_add: hold the last frame */
 		if( pl_char_move( pl_w ) < 0 ) pl_stand_ret( pl_w ) ;
 	}

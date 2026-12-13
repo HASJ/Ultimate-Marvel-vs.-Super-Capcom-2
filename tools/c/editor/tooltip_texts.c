@@ -738,16 +738,17 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     {
         "hd_unk1a1",
         "The last byte of HIT_DATA (unk_1a[1], ex_flag in include/pl_data.h): this fork's extra rules. Bit 0x01 is "
-        "EX_PULL, set by the 'Pull on a Grounded Hit' box (which wins over this box's bit 0); the other bits are not "
-        "read. The Abyss's rows hold other bytes here, so an Abyss attacker's are not read.\n"
-        "Read by: src/pl_dmg.c:dm_back_move_hit",
+        "EX_PULL, set by the 'Pull on Grounded Hit/Block' box (which wins over this box's bit 0); the other bits are "
+        "not read. The Abyss's rows hold other bytes here, so an Abyss attacker's are not read.\n"
+        "Read by: src/pl_dmg.c:dm_back_move",
     },
     {
         "hd_pull",
-        "EX_PULL (bit 0x01 of unk_1a[1]): on a grounded hit with the ZU reaction the opponent slides toward the attacker "
-        "instead of away, by the same steps (the hit's strength picks them), and the corner does not push the attacker "
-        "back. A guard still pushes away, and an airborne hit still follows the Launch Angle and Knockback Power.\n"
-        "Read by: src/pl_dmg.c:dm_back_move_hit (from src/pl_dm.c:dm_zuri_move)",
+        "EX_PULL (bit 0x01 of unk_1a[1]): on a grounded hit with the ZU reaction or a grounded block, the opponent "
+        "slides toward the attacker instead of away, by the same steps (the hit's strength picks them), and the corner "
+        "does not push the attacker back. Pushblock (advancing guard) still pushes the attacker away, and an airborne "
+        "hit still follows the Launch Angle and Knockback Power.\n"
+        "Read by: src/pl_dmg.c:dm_back_move (from src/pl_dm.c:dm_zuri_move and src/pl_main.c:act_guard)",
     },
     {
         "assist_panel",

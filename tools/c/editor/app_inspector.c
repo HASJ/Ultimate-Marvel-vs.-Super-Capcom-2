@@ -276,7 +276,7 @@ static void knockback_cell(App *app, const char *cell)
     check(app, r, "No Corner Pushback (NO_ZU)", app->var_hd_no_zu, hit_changed, "hd_no_zu", "2");
     r = row(tk, box, "2 0");
     check(app, r, "Ignore Weight (NO_WEIGHT)", app->var_hd_no_weight, hit_changed, "hd_no_weight", "2");
-    check(app, r, "Pull on a Grounded Hit (EX_PULL)", app->var_hd_pull, hit_changed, "hd_pull", "2");
+    check(app, r, "Pull on Grounded Hit/Block (EX_PULL)", app->var_hd_pull, hit_changed, "hd_pull", "2");
 
     r = row(tk, box, "4 0");
     spin(app, r, "Knockback Power (0..15):", app->var_hd_power, 0, 15, "5", "hd_power");

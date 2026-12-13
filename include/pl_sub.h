@@ -186,7 +186,6 @@ extern void pl_counter_tag_partner_frame( PLAYER_WORK *pl_w );
 extern Float pl_walk_spd_get( const PLAYER_WORK *pl_w, int back );
 extern void pl_walk_spd_set( PLAYER_WORK *pl_w );
 extern void dm_back_move( PLAYER_WORK *pl_w );
-extern void dm_back_move_hit( PLAYER_WORK *pl_w );	/* a grounded hit's slide: EX_PULL draws the victim in */
 extern void catch_em_pos_set1( PLAYER_WORK *em, PLAYER_WORK *pl_w );
 extern Uint8 pl_land_ck3( PLAYER_WORK *pl_w );
 extern void vital_add_dmg2( PLAYER_WORK *pl_w, Sint16 no );

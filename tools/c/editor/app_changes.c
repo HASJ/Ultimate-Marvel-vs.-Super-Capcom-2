@@ -644,7 +644,7 @@ static const HitPart HIT_PARTS[] = {
     {HF(unk_13), -1, HV_NUM, "Special Flag (unk_13)"},
     {HF(unk_15), -1, HV_NUM, "Hyper/Move ID (unk_15)"},
     {HF(unk_1a_0), -1, HV_NUM, "Extra Hit Stun (unk_1a[0])"},
-    {HF(unk_1a_1), CONST_EX_PULL, HV_BOOL, "Pull on a Grounded Hit (EX_PULL)"},
+    {HF(unk_1a_1), CONST_EX_PULL, HV_BOOL, "Pull on Grounded Hit/Block (EX_PULL)"},
     {HF(unk_1a_1), 0xFE, HV_NUM, "Ex Flags, other bits (unk_1a[1])"},
 };
 #undef HF
