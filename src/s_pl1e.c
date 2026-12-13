@@ -3175,10 +3175,30 @@ static int pl1e_hold_em( PLAYER_WORK *pl_w, PLAYER_WORK *em, Float dx, Float dy 
    each time with the hit stop). When they reach the floor, or Akuma lands, they land into a hard knockdown, the way
    dm_buttobi_fly (pl_dm.c) lands a fighter that cannot recover. Their speed is kept at 0 under their own gravity, so their
    own routine moves them nowhere whichever of the two runs first, and if the dive stops (Akuma is hit) they fall from
-   there. A guarded hit and a hit on a grounded opponent are not dragged. */
+   there. A guarded hit and a hit on a grounded opponent are not dragged.
+   While dragged they are eased, a third of the way a frame but at most KJ_EASE_MAX, from where the hit found them to under his extended foot
+   (KJ_FOOT_X ahead of him, their feet KJ_FOOT_Y under his: the dive's attack box, hit_1e 79, ends 31 to 44 dots ahead
+   and level with his feet), and they loop the three air-hit poses (Char_Damage 10, 11, 12, KJ_POSE_TICKS each), the
+   sense of the foot hurting them; their own switch to the falling pose (timer0) is held off. */
+#define	KJ_FOOT_X		DOT_X( 34.0f )
+#define	KJ_FOOT_Y		DOT_Y( 75.0f )
+#define	KJ_POSE_TICKS	3
+#define	KJ_EASE_MAX		10.0f	/* dots a frame, either way */
+
+static Float kj_ease( Float now, Float to, Float max )
+{
+	Float d = ( to - now ) / 3.0f ;
+
+	if( d > max ) d = max ;
+	if( d < -max ) d = -max ;
+	return now + d ;
+}
+
 static void kuujin_drag( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 {
 	PLAYER_WORK *em = pl_w->target_w ;
+	Float tx ;
+	Uint8 pose ;
 
 	if( pl_w->atck_level || !( pl_w->hit_flag & HR_HIT ) || lw->kj_drag == 2 ) return ;
 	if( lw->kj_drag == 3 ){
@@ -3197,10 +3217,18 @@ static void kuujin_drag( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 	}
 	if( !lw->kj_drag ){
 		lw->kj_drag = 1 ;
+		lw->kj_tm = 0 ;
 		lw->kj_dx = em->pos.x - pl_w->pos.x ;
 		lw->kj_dy = em->pos.y - pl_w->pos.y ;
 	}
 	pl_w->cg_flag1 = 0 ;	/* no new hit from the loop */
+	tx = pl_w->pl_dir ? KJ_FOOT_X : -KJ_FOOT_X ;
+	lw->kj_dx = kj_ease( lw->kj_dx, tx, DOT_X( KJ_EASE_MAX ) ) ;
+	lw->kj_dy = kj_ease( lw->kj_dy, -KJ_FOOT_Y, DOT_Y( KJ_EASE_MAX ) ) ;
+	pose = 10 + ( lw->kj_tm / KJ_POSE_TICKS ) % 3 ;
+	if( ++ lw->kj_tm >= 3 * KJ_POSE_TICKS ) lw->kj_tm = 0 ;
+	em->timer0 = 0 ;
+	if( em->char_no.b.grp != Char_Damage || em->char_no.b.no != pose ) pl_char_set( em, Char_Damage, pose ) ;
 	if( !pl1e_hold_em( pl_w, em, lw->kj_dx, lw->kj_dy ) && pl_w->pos.y > pl_w->ground_y ) return ;
 	/* the floor: down hard (dm_buttobi_down) */
 	lw->kj_drag = 3 ;
