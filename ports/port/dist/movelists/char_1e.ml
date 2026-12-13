@@ -40,8 +40,8 @@ MOVE	SPEC	Tatsumaki Zankuukyaku (LK)	214+LK	3	18(6)	20	KD	-4	M
 MOVE	SPEC	Tatsumaki Zankuukyaku (HK)	214+HK	3	36(10)	20	KD	-4	M	
 MOVE	SPEC	Tatsumaki Zankuukyaku in the air (LK)	air 214+LK	7	15(6)	19	+15	+8	M	
 MOVE	SPEC	Tatsumaki Zankuukyaku in the air (HK)	air 214+HK	7	27(9)	7	+15	+8	M	
-MOVE	SPEC	Zankuu Hadouken (LP)	air 236+LP	9	1	19	+10	+3	M	AirFin,GB,Projectile
-MOVE	SPEC	Zankuu Hadouken (HP)	air 236+HP	9	1	21	+8	+1	M	AirFin,GB,Projectile
+MOVE	SPEC	Zankuu Hadouken (LP)	air 236+LP	9	1	19	+10	+3	M	AirFin,Projectile
+MOVE	SPEC	Zankuu Hadouken (HP)	air 236+HP	9	1	21	+8	+1	M	AirFin,Projectile
 MOVE	SPEC	Ashura Senkuu F (PP)	623+PP	-	-	58	-	-	M	Invuln:1-46F
 MOVE	SPEC	Ashura Senkuu F (KK)	623+KK	-	-	51	-	-	M	Invuln:1-46F
 MOVE	SPEC	Ashura Senkuu B (PP)	421+PP	-	-	30	-	-	M	Invuln:1-46F

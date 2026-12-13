@@ -54,7 +54,7 @@ Command Normals
 Specials
 --------
   Move                                  | Input      | St | Act    | Rec | Hit    | Blk | Src | Properties
-  --------------------------------------+------------+----+--------+-----+--------+-----+-----+--------------------------------------
+  --------------------------------------+------------+----+--------+-----+--------+-----+-----+------------------------
   Gou Hadouken (LP)                     | 236+LP     | 13 | 1      | 43  | -14    | -21 | [M] | Projectile
   Gou Hadouken (HP)                     | 236+HP     | 12 | 1      | 40  | -11    | -18 | [M] | Projectile
   Gou Shouryuuken (LP)                  | 623+LP     | 5  | 14     | 36  | KD     | -32 | [M] | Invuln:1-14F
@@ -63,8 +63,8 @@ Specials
   Tatsumaki Zankuukyaku (HK)            | 214+HK     | 3  | 36(10) | 20  | KD     | -4  | [M] |
   Tatsumaki Zankuukyaku in the air (LK) | air 214+LK | 7  | 15(6)  | 19  | +15    | +8  | [M] |
   Tatsumaki Zankuukyaku in the air (HK) | air 214+HK | 7  | 27(9)  | 7   | +15    | +8  | [M] |
-  Zankuu Hadouken (LP)                  | air 236+LP | 9  | 1      | 19  | +10    | +3  | [M] | Air Finisher,Ground Bounce,Projectile
-  Zankuu Hadouken (HP)                  | air 236+HP | 9  | 1      | 21  | +8     | +1  | [M] | Air Finisher,Ground Bounce,Projectile
+  Zankuu Hadouken (LP)                  | air 236+LP | 9  | 1      | 19  | +10    | +3  | [M] | Air Finisher,Projectile
+  Zankuu Hadouken (HP)                  | air 236+HP | 9  | 1      | 21  | +8     | +1  | [M] | Air Finisher,Projectile
   Ashura Senkuu F (PP)                  | 623+PP     | -  | -      | 58  | -      | -   | [M] | Invuln:1-46F
   Ashura Senkuu F (KK)                  | 623+KK     | -  | -      | 51  | -      | -   | [M] | Invuln:1-46F
   Ashura Senkuu B (PP)                  | 421+PP     | -  | -      | 30  | -      | -   | [M] | Invuln:1-46F

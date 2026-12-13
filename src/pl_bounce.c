@@ -46,8 +46,6 @@ typedef struct BOUNCE_RULE {
 static PL_BOUNCE_STATE bounce_state[6] ;
 
 static const BOUNCE_RULE bounce_rules[] = {
-	{ PL_AKUMA          , 64            , 1, BOUNCE_PROP_GROUND      , 1, 8.00f },	/* Akuma j236p (Zankuu Hadouken fireball) */
-	{ PL_AKUMA          , 65            , 1, BOUNCE_PROP_GROUND      , 1, 8.00f },	/* Akuma j236p (Zankuu Hadouken level 1) */
 	{ PL_AKUMA          , 0x5b          , 0, BOUNCE_PROP_GROUND_FORCED, 1, 8.00f },	/* Akuma Gou Shouryuuken follow-up 22HP (pl1e_at_fu_hp, s_pl1e.c): always bounces, whatever the combo has spent (a forced bounce ignores gb_used), then a hard knockdown (hard_down_rules). The rise is the default 8: the opponent lands 44 ticks after the bounce (peak 191 units up, 22 ticks after it) and Akuma, whose fist-down dive and get-up are short, is free 29 ticks after it, so he can dash (66 or PP) and 2HP before they land: 2HP connects on the way down 39 ticks after the bounce, with 5 ticks to spare (measured with the combo job, the dash at the first tick it is taken) */
 	{ PL_AKUMA          , 0x5c          , 0, BOUNCE_PROP_WALL_FORCED , 1, 6.50f },	/* Akuma air Messatsu Gou Rasen, its last hit (pl1e_at_gou_rasen_air_last, s_pl1e.c): a wall bounce in place of the ground version's flight off the screen; launched toward the wall (launch_rules) */
 	{ PL_MAGNETO        , ATCK_STAND_HP , 1, BOUNCE_PROP_WALL        , 1, 6.50f },	/* Magneto 5HP vs non-grounded opponents */

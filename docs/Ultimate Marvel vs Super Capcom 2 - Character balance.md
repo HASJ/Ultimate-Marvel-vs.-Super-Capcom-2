@@ -119,6 +119,7 @@
   - [x] Lower recovery: 12 ticks shorter (whole move 19 ticks for LP, 21 for HP, was 31 and 33; `Char_Special` 14 and 15)
   - [x] Faster shots, HP still the faster: LP 8 dots a frame across and 5 down (was 6 and 4), HP 13 and 8 (was 10 and 6)
   - [x] Cancels into the Ashura Senkuu for half a level (72 of 144 points), as 236P does; refused with less; the teleport out of the air starts on the floor for now (its animation is to be tuned later)
+  - [x] No ground bounce (the user, 2026-12-13): its two rows are out of `bounce_rules[]` in `src/pl_bounce.c`
 * [x] 623PP, 421PP, 623KK, 421KK (Ashura Senkuu)
   - [x] Shorter startup: about 14 ticks to the slide instead of 24 (whole move 58, 30, 51 and 32 ticks, was 68, 40, 61 and 42; `Char_Special` 21)
   - [x] 236P (and j236P) cancels into it once the shot is out, for half a level (72 points); refused with less (`pl1e_sp_cancel_ck`, `ashura_take`)
