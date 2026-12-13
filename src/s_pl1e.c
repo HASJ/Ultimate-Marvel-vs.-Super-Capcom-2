@@ -3037,7 +3037,7 @@ static void gou_hadou_end( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 static void kuujin_init( PLAYER_WORK *pl_w );
 static void kuujin_move( PLAYER_WORK *pl_w );
 static void kuujin_end( PLAYER_WORK *pl_w );
-static void kuujin_drag( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw );
+static void kuujin_hard_down( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw );
 
 /*==============================================================*/
 /*			A kick diving down from a jump						*/
@@ -3063,7 +3063,7 @@ static void kuujin_init( PLAYER_WORK *pl_w )
 	pl_w->acc.y = 0.0f ;
 	pl_w->atck_no = pl1e_at_kuujin ;
 	HIT_RESET( pl_w ) ;
-	PL1E_LW( pl_w )->kj_drag = 0 ;
+	PL1E_LW( pl_w )->kj_done = 0 ;
 	pl_w->spd.x = pl_w->pl_dir ? DOT_X( 8.0f ) : -DOT_X( 8.0f ) ;
 	pl_w->spd.y = -DOT_Y( 8.0f ) ;
 	pl_char_set( pl_w, Char_Special, pl_w->atck_level + 25 ) ;
@@ -3123,13 +3123,13 @@ static void kuujin_move( PLAYER_WORK *pl_w )
 		pl_char_set( pl_w, Char_Special, pl_w->atck_level + 27 ) ;
 		pl_land_ef_set( pl_w ) ;
 	}
-	kuujin_drag( pl_w, PL1E_LW( pl_w ) ) ;
+	kuujin_hard_down( pl_w, PL1E_LW( pl_w ) ) ;
 	cg_hit( pl_w ) ;
 }
 
 /*--------------------------------------------------------------*/
-/* Whether Akuma may hold the opponent to him (pl1e_hold_em): knocked into the air by his own hit (dm_buttobi_move,
-   reactions 1 and 2) and still alive */
+/* Whether Akuma may hold the opponent to him (pl1e_hold_em), and whether j236LK hit them in the air (kuujin_hard_down):
+   knocked into the air by his own hit (dm_buttobi_move, reactions 1 and 2) and still alive */
 static int pl1e_hold_ok( PLAYER_WORK *pl_w, PLAYER_WORK *em )
 {
 	return em && em->routine_1 == PL_DAMAGE && em->dm_at_w == pl_w && em->vital_new
@@ -3170,115 +3170,28 @@ static int pl1e_hold_em( PLAYER_WORK *pl_w, PLAYER_WORK *em, Float dx, Float dy 
 }
 
 /*--------------------------------------------------------------*/
-/* The light dive (j236LK) drags an opponent it hits in the air down with it: from the hit on they are kept where the
-   hit found them to Akuma (kj_dx, kj_dy), and the dive hits them only once (its loop would hit them again on every pass,
-   each time with the hit stop). When they reach the floor, or Akuma lands, they land into a hard knockdown, the way
-   dm_buttobi_fly (pl_dm.c) lands a fighter that cannot recover. Their speed is kept at 0 under their own gravity, so their
-   own routine moves them nowhere whichever of the two runs first, and if the dive stops (Akuma is hit) they fall from
-   there. A guarded hit and a hit on a grounded opponent are not dragged.
-   While dragged they are eased, a third of the way a frame but at most KJ_EASE_MAX, from where the hit found them to under his extended foot
-   (the sole as sprite 279 draws it: KJ_FOOT_X ahead of him, its bottom KJ_FOOT_TOP above his feet, 3 dots under them;
-   the attack box, hit_1e 79, stops short of the toe),
-   centred under it by the lying pose's first body box that is set (Ryu's is its second) (its middle under the foot's, its top KJ_PRESS into the foot;
-   kj_target), or with no box their feet KJ_FOOT_Y under his (Ryu's lying 374 is 32 dots tall), lying on
-   their back (Char_Damage 31, the pose every character lies in, drawn from the floor as here) and shaken as a hit's stop
-   shakes them (kj_shake, a dot at a time), the sense of the foot hurting them; their own switch to another pose
-   (timer0) is held off. The flat knock-back (Char_Damage 18) is drawn about 40 dots higher, so the two cannot loop. */
-#define	KJ_FOOT_X		DOT_X( 41.0f )
-#define	KJ_FOOT_Y		DOT_Y( 32.0f )
-#define	KJ_FOOT_TOP		DOT_Y( -3.0f )
-#define	KJ_PRESS		DOT_Y( 3.0f )
-#define	KJ_LIE_OFS		11	/* dots: the lying body's drawn middle from its origin, toward the way it faces (Ryu's 374:
-							   origin 79 of 136 wide), where its body box is centred on the origin */
-#define	KJ_POSE			31
-
-static const Sint8 kj_shake[4] = { 0, -1, -2, -1 } ;
-#define	KJ_EASE_MAX		10.0f	/* dots a frame, either way */
-
-static Float kj_ease( Float now, Float to, Float max )
-{
-	Float d = ( to - now ) / 3.0f ;
-
-	if( d > max ) d = max ;
-	if( d < -max ) d = -max ;
-	return now + d ;
-}
-
-/* where the dragged opponent's position goes to Akuma's, in their lying pose: the middle of its first body box that is
-   set under the middle of the foot, the box's top pressed into it */
-static void kj_target( PLAYER_WORK *pl_w, PLAYER_WORK *em, Float *tx, Float *ty )
-{
-	Float fx = pl_w->pl_dir ? KJ_FOOT_X : -KJ_FOOT_X ;
-	FRAME_BOX *fb = em->frame_box ;
-	Uint16 no = 0 ;
-	HIT_BOX *b ;
-	Float bx ;
-
-	bx = DOT_X( -KJ_LIE_OFS ) ;	/* a box's x: negative toward the way it faces */
-	if( em->disp_dir & 1 ) bx = -bx ;
-	*tx = fx - bx ;
-	*ty = -KJ_FOOT_Y ;
-	if( fb ){
-		no = fb->body_box0 & BOX_MASK ;
-		if( !no ) no = fb->body_box1 & BOX_MASK ;
-		if( !no ) no = fb->body_box2 & BOX_MASK ;
-		if( !no ) no = fb->body_box3 & BOX_MASK ;
-	}
-	if( !no || !em->hit_box_tbl ) return ;
-	b = &em->hit_box_tbl[no] ;
-	bx = DOT_X( b->x - KJ_LIE_OFS ) ;
-	if( em->disp_dir & 1 ) bx = -bx ;	/* as box_pos_get (em_ck.c) reads it */
-	*tx = fx - bx ;
-	*ty = KJ_FOOT_TOP + KJ_PRESS - DOT_Y( -b->y + b->h ) ;
-}
-
-static void kuujin_drag( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
+/* The light dive (j236LK) hits an opponent in the air once, an ordinary hit with the hit row's own reaction and poses,
+   that ends in a hard knockdown: no air recovery (recover_ng_flag) and, when they land, no ground recovery (ukemi_flag
+   0, dm_buttobi_down). The dive's loop does not hit them again after it. A guarded hit and a hit on a grounded
+   opponent are ordinary hits. kj_done: 0 no hit yet, 1 the air hit landed, 2 nothing to do (a guard, a grounded
+   opponent). */
+static void kuujin_hard_down( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 {
 	PLAYER_WORK *em = pl_w->target_w ;
-	Float tx, ty ;
 
-	if( pl_w->atck_level || !( pl_w->hit_flag & HR_HIT ) || lw->kj_drag == 2 ) return ;
-	if( lw->kj_drag == 3 ){
-		pl_w->cg_flag1 = 0 ;	/* they were dragged down: the dive does not hit them again on the floor */
+	if( pl_w->atck_level || !( pl_w->hit_flag & HR_HIT ) || lw->kj_done == 2 ) return ;
+	if( lw->kj_done == 1 ){
+		pl_w->cg_flag1 = 0 ;	/* no new hit from the loop */
 		return ;
 	}
-	if( !lw->kj_drag && ( pl_w->hit_flag & ( HR_GUARD | HR_ARMOR ) ) ){
-		lw->kj_drag = 2 ;
+	if( ( pl_w->hit_flag & ( HR_GUARD | HR_ARMOR ) ) || !pl1e_hold_ok( pl_w, em ) ){
+		lw->kj_done = 2 ;
 		return ;
 	}
-	if( !pl1e_hold_ok( pl_w, em ) ){
-		/* not in the air, knocked out, or another hit took them: they go their own way */
-		if( lw->kj_drag == 1 ) pl_w->cg_flag1 = 0 ;
-		lw->kj_drag = lw->kj_drag == 1 ? 3 : 2 ;
-		return ;
-	}
-	if( !lw->kj_drag ){
-		lw->kj_drag = 1 ;
-		lw->kj_tm = 0 ;
-		lw->kj_dx = em->pos.x - pl_w->pos.x ;
-		lw->kj_dy = em->pos.y - pl_w->pos.y ;
-	}
-	pl_w->cg_flag1 = 0 ;	/* no new hit from the loop */
-	em->timer0 = 0 ;
-	if( em->char_no.b.grp != Char_Damage || em->char_no.b.no != KJ_POSE ) pl_char_set( em, Char_Damage, KJ_POSE ) ;
-	kj_target( pl_w, em, &tx, &ty ) ;
-	lw->kj_dx = kj_ease( lw->kj_dx, tx, DOT_X( KJ_EASE_MAX ) ) ;
-	lw->kj_dy = kj_ease( lw->kj_dy, ty, DOT_Y( KJ_EASE_MAX ) ) ;
-	if( !pl1e_hold_em( pl_w, em, lw->kj_dx, lw->kj_dy ) && pl_w->pos.y > pl_w->ground_y ){
-		em->pos.x += DOT_X( kj_shake[lw->kj_tm & 3] ) ;	/* set anew from Akuma every frame: the shake does not add up */
-		lw->kj_tm ++ ;
-		return ;
-	}
-	/* the floor: down hard (dm_buttobi_down) */
-	lw->kj_drag = 3 ;
-	em->pos.y = em->ground_y ;
-	em->acc.y = 0.0f ;
+	lw->kj_done = 1 ;
+	pl_w->cg_flag1 = 0 ;
+	em->recover_ng_flag = 1 ;
 	em->ukemi_flag = 0 ;
-	em->routine_2 = 2 ;
-	em->pl_stance = STANCE_DOWN ;
-	land_se_req( em ) ;
-	land_dust_set( &em->pos, em->pl_no ) ;
-	pl_char_set( em, Char_Damage, 26 ) ;
 }
 
 /*--------------------------------------------------------------*/
