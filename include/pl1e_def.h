@@ -68,7 +68,7 @@ typedef struct PL1E_LOCAL_W {
 	Uint8	kj_drag;		/* Tenma Kuujinkyaku j236LK: 0 no hit yet, 1 dragging an airborne opponent down, 2 no drag (a guard, a grounded opponent), 3 the drag is over (no more hits) */
 	Float	kj_dx;			/* the drag: the opponent's place to Akuma, from where the hit found them eased to under his foot (kuujin_drag) */
 	Float	kj_dy;
-	Uint8	kj_tm;			/* the drag: ticks into the loop of the opponent's three air-hit poses */
+	Uint8	kj_tm;			/* the drag: frames into it, for the opponent's shake (kj_shake) */
 	Uint8	shot_live;		/* the Gou Hadouken's or the Zankuu Hadouken's shot of the move now out has started (shl1e_00): the move's cancels open */
 	Uint8	cancel_to;		/* the move whose command is being read (pl1e_sp_*), while its reader runs: pl1e_sp_cancel_ck lets only it cancel a shot */
 	Uint8	zk_cnt;			/* Zankuu Hadouken: 1 the first of a pair, 2 the second (cancelled from the first; its shot flies at another angle) */
