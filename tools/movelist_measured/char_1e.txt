@@ -37,7 +37,7 @@ RES	1e	sp_ashura:LP	OK	-	-	-	68	-	-	non_attack
 RES	1e	sp_ashura:LK	OK	-	-	-	61	-	-	non_attack
 RES	1e	sp_ashura_b:LP	OK	-	-	-	40	-	-	non_attack
 RES	1e	sp_ashura_b:LK	OK	-	-	-	42	-	-	non_attack
-RES	1e	sp_kuujin:LK	OK	13	11	11	12	Launch	+0	
+RES	1e	sp_kuujin:LK	OK	13	11	11	12	+1	+0	
 RES	1e	sp_kuujin:HK	OK	17	11	11	4	+12	+11	
 RES	1e	sp_tenma:*	OK	17	1	1	87	KD	+5	st_from_hit
 RES	1e	sp_shungoku:*	OK	5	3	3	51	KD	-	unblocked

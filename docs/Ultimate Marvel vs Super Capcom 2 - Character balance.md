@@ -103,6 +103,7 @@
     - [x] j236LK4 goes down in a shallow angle, almost directly below Akuma
     - [x] j236LK6 goes in a wide angle, hitting almost fullscreen
     - [x] Any other direction results in its default trajectory
+  - [x] Drags an airborne opponent down with him: from the hit on they keep their place to Akuma (held at the screen's wall, Akuma with them) and the dive hits them only once; when they reach the floor, or he lands, they land into a hard knockdown (no ground recovery). A grounded opponent takes an ordinary hit, and a guard is not dragged (`kuujin_drag`, `src/s_pl1e.c`)
 
 * [/] j236HK
   - [/] Lower its recovery to make comboing off of it more consistent

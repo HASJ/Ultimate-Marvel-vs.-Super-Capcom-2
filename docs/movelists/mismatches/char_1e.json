@@ -116,7 +116,10 @@
       "hit": null
     },
     "note": "",
-    "code_timers": []
+    "code_timers": [
+      "pls1e_05_init:94 timer0 {'LP': 0, 'HP': 0}",
+      "pls1e_05_init:95 timer1 {'LP': 0, 'HP': 0}"
+    ]
   },
   {
     "char": "1e",
@@ -145,7 +148,10 @@
       "blk": null
     },
     "note": "",
-    "code_timers": []
+    "code_timers": [
+      "pls1e_05_init:94 timer0 {'LP': 0, 'HP': 0}",
+      "pls1e_05_init:95 timer1 {'LP': 0, 'HP': 0}"
+    ]
   },
   {
     "char": "1e",
@@ -176,7 +182,7 @@
     },
     "note": "",
     "code_timers": [
-      "jtatsumaki_init:1517 timer0 {'LK': 1, 'HK': 3}"
+      "jtatsumaki_init:1877 timer0 {'LK': 1, 'HK': 3}"
     ]
   },
   {
@@ -208,7 +214,7 @@
     },
     "note": "",
     "code_timers": [
-      "jtatsumaki_init:1517 timer0 {'LK': 1, 'HK': 3}"
+      "jtatsumaki_init:1877 timer0 {'LK': 1, 'HK': 3}"
     ]
   },
   {
@@ -298,12 +304,12 @@
     "note": "non_attack",
     "code_timers": [
       "pls1e_02_init:52 timer0 {'LP': 8, 'LK': 8, 'HP': 8, 'HK': 8}",
-      "ashura_ef_set:1788 timer0 {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
-      "ashura_init:1803 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}",
-      "ashura_move:1825 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
-      "ashura_stop:1848 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
-      "ashura_end:1867 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
-      "ashura_end:1869 cancel_timer {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}"
+      "ashura_ef_set:2148 timer0 {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
+      "ashura_init:2163 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}",
+      "ashura_move:2185 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
+      "ashura_stop:2208 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
+      "ashura_end:2227 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
+      "ashura_end:2229 cancel_timer {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}"
     ]
   },
   {
@@ -335,12 +341,12 @@
     "note": "non_attack",
     "code_timers": [
       "pls1e_02_init:52 timer0 {'LP': 8, 'LK': 8, 'HP': 8, 'HK': 8}",
-      "ashura_ef_set:1788 timer0 {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
-      "ashura_init:1803 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}",
-      "ashura_move:1825 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
-      "ashura_stop:1848 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
-      "ashura_end:1867 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
-      "ashura_end:1869 cancel_timer {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}"
+      "ashura_ef_set:2148 timer0 {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
+      "ashura_init:2163 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}",
+      "ashura_move:2185 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
+      "ashura_stop:2208 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
+      "ashura_end:2227 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
+      "ashura_end:2229 cancel_timer {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}"
     ]
   },
   {
@@ -372,8 +378,8 @@
     "note": "non_attack",
     "code_timers": [
       "pls1e_02_init:52 timer0 {'LP': 8, 'LK': 8, 'HP': 8, 'HK': 8}",
-      "ashura_ef_set:1788 timer0 {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
-      "ashura_b_init:1901 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}"
+      "ashura_ef_set:2148 timer0 {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
+      "ashura_b_init:2261 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}"
     ]
   },
   {
@@ -405,8 +411,8 @@
     "note": "non_attack",
     "code_timers": [
       "pls1e_02_init:52 timer0 {'LP': 8, 'LK': 8, 'HP': 8, 'HK': 8}",
-      "ashura_ef_set:1788 timer0 {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
-      "ashura_b_init:1901 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}"
+      "ashura_ef_set:2148 timer0 {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
+      "ashura_b_init:2261 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}"
     ]
   },
   {
@@ -429,7 +435,7 @@
       "st": "13",
       "act": "11",
       "rec": "12",
-      "hit": "Launch",
+      "hit": "+1",
       "blk": "+0"
     },
     "deltas": {
@@ -437,7 +443,7 @@
     },
     "note": "",
     "code_timers": [
-      "kuujin_init:2471 timer0 {'LK': 0, 'HK': 0}"
+      "kuujin_init:2832 timer0 {'LK': 0, 'HK': 0}"
     ]
   },
   {
@@ -468,7 +474,7 @@
     },
     "note": "",
     "code_timers": [
-      "kuujin_init:2471 timer0 {'LK': 0, 'HK': 0}"
+      "kuujin_init:2832 timer0 {'LK': 0, 'HK': 0}"
     ]
   },
   {
@@ -502,9 +508,9 @@
     "note": "st_from_hit",
     "code_timers": [
       "shl1e_02_init:120 timer0 {'LP': 0, 'HP': 0}",
-      "tenma_shot:1732 timer0 {'LP': 6, 'HP': 6}",
-      "tenma_shot:1733 timer1 {'LP': 80, 'HP': 80}",
-      "tenma_beam:1753 timer0 {'LP': 4, 'HP': 4}"
+      "tenma_shot:2092 timer0 {'LP': 6, 'HP': 6}",
+      "tenma_shot:2093 timer1 {'LP': 80, 'HP': 80}",
+      "tenma_beam:2113 timer0 {'LP': 4, 'HP': 4}"
     ]
   },
   {
@@ -538,12 +544,12 @@
     },
     "note": "unblocked",
     "code_timers": [
-      "shungoku_init:1997 timer0 {'LP': 40, 'HP': 40}",
-      "shungoku_run:2061 timer0 {'LP': 16, 'HP': 16}",
-      "shungoku_catch:2077 timer0 {'LP': 64, 'HP': 64}",
-      "shungoku_catch:2078 timer1 {'LP': 4, 'HP': 4}",
-      "shungoku_hits:2100 timer1 {'LP': 4, 'HP': 4}",
-      "shungoku_hits:2125 timer0 {'LP': 64, 'HP': 64}"
+      "shungoku_init:2357 timer0 {'LP': 40, 'HP': 40}",
+      "shungoku_run:2421 timer0 {'LP': 16, 'HP': 16}",
+      "shungoku_catch:2437 timer0 {'LP': 64, 'HP': 64}",
+      "shungoku_catch:2438 timer1 {'LP': 4, 'HP': 4}",
+      "shungoku_hits:2460 timer1 {'LP': 4, 'HP': 4}",
+      "shungoku_hits:2485 timer0 {'LP': 64, 'HP': 64}"
     ]
   },
   {
@@ -612,7 +618,7 @@
       "shl1e_01_head_init:205 timer0 {'LP': 2, 'HP': 2}",
       "shl1e_01_head_wait:244 timer0 {'LP': 2, 'HP': 2}",
       "shl1e_01_head_wait:252 timer0 {'LP': 2, 'HP': 2}",
-      "gou_hadou_init:2367 timer0 {'LP': 40, 'HP': 40}"
+      "gou_hadou_init:2727 timer0 {'LP': 40, 'HP': 40}"
     ]
   },
   {
@@ -644,8 +650,8 @@
     },
     "note": "",
     "code_timers": [
-      "gou_rasen_wait:2715 timer0 {'LK': 45, 'HK': 45}",
-      "gou_rasen_wait:2716 timer1 {'LK': 0, 'HK': 0}"
+      "gou_rasen_wait:3120 timer0 {'LK': 45, 'HK': 45}",
+      "gou_rasen_wait:3121 timer1 {'LK': 0, 'HK': 0}"
     ]
   }
 ]

@@ -58,6 +58,9 @@ typedef struct PL1E_LOCAL_W {
 	Uint8	fu_step;		/* the follow-up's 22P reader: 0 waits for the first down, 1 for its release, 2 for the second down, 3 for the punch */
 	Sint8	fu_timer;		/* frames left for the reader's next step; frames the dive has lasted */
 	Uint8	fu_hit;			/* the move had an unblocked hit on the opponent (the shouryuuken's, which opens 22P, or the dive's): the impact fire shows */
+	Uint8	kj_drag;		/* Tenma Kuujinkyaku j236LK: 0 no hit yet, 1 dragging an airborne opponent down, 2 no drag (a guard, a grounded opponent), 3 the drag is over (no more hits) */
+	Float	kj_dx;			/* the drag: the opponent's place to Akuma when the hit landed, kept to the floor */
+	Float	kj_dy;
 } PL1E_LOCAL_W;
 
 #define	PL1E_LW( pl )	( ( PL1E_LOCAL_W * )( pl )->tlocal )

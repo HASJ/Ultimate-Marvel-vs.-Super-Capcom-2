@@ -69,7 +69,7 @@ Specials
   Ashura Senkuu F (KK)                  | 623+KK     | -  | -      | 61  | -      | -   | [M] | Invuln:1-56F
   Ashura Senkuu B (PP)                  | 421+PP     | -  | -      | 40  | -      | -   | [M] | Invuln:1-56F
   Ashura Senkuu B (KK)                  | 421+KK     | -  | -      | 42  | -      | -   | [M] | Invuln:1-56F
-  Tenma Kuujinkyaku (LK)                | air 236+LK | 13 | 11     | 12  | Launch | +0  | [M] |
+  Tenma Kuujinkyaku (LK)                | air 236+LK | 13 | 11     | 12  | +1     | +0  | [M] |
   Tenma Kuujinkyaku (HK)                | air 236+HK | 17 | 11     | 4   | +12    | +11 | [M] |
 
 Hypers

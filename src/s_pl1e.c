@@ -2810,6 +2810,7 @@ static void gou_hadou_end( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 static void kuujin_init( PLAYER_WORK *pl_w );
 static void kuujin_move( PLAYER_WORK *pl_w );
 static void kuujin_end( PLAYER_WORK *pl_w );
+static void kuujin_drag( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw );
 
 /*==============================================================*/
 /*			A kick diving down from a jump						*/
@@ -2835,6 +2836,7 @@ static void kuujin_init( PLAYER_WORK *pl_w )
 	pl_w->acc.y = 0.0f ;
 	pl_w->atck_no = pl1e_at_kuujin ;
 	HIT_RESET( pl_w ) ;
+	PL1E_LW( pl_w )->kj_drag = 0 ;
 	pl_w->spd.x = pl_w->pl_dir ? DOT_X( 8.0f ) : -DOT_X( 8.0f ) ;
 	pl_w->spd.y = -DOT_Y( 8.0f ) ;
 	pl_char_set( pl_w, Char_Special, pl_w->atck_level + 25 ) ;
@@ -2886,19 +2888,6 @@ static void kuujin_move( PLAYER_WORK *pl_w )
 		pl_w->spd.x += pl_w->acc.x ;
 		pl_w->pos.y += pl_w->spd.y ;
 		pl_w->spd.y += pl_w->acc.y ;
-		if( !pl_w->atck_level && ( pl_w->hit_flag & HR_HIT ) ){
-			PLAYER_WORK *em = vs_sys_work.team_w[pl_w->pl_no ^ 1][0] ;
-			if( em && em->act_st == N_DAMAGE ){
-				em->pos.x += pl_w->spd.x ;
-				em->pos.y += pl_w->spd.y ;
-				if( em->pos.y < em->ground_y ) em->pos.y = em->ground_y ;
-				em->spd.x = 0.0f ;
-				em->spd.y = 0.0f ;
-				em->acc.x = 0.0f ;
-				em->acc.y = 0.0f ;
-				em->recover_ng_flag = 1 ;
-			}
-		}
 	}
 	if( pl_w->pos.y <= pl_w->ground_y ){
 		pl_w->routine_2 ++ ;
@@ -2906,21 +2895,77 @@ static void kuujin_move( PLAYER_WORK *pl_w )
 		pl_w->pl_stance = STANCE_STAND ;
 		pl_char_set( pl_w, Char_Special, pl_w->atck_level + 27 ) ;
 		pl_land_ef_set( pl_w ) ;
-		if( !pl_w->atck_level && ( pl_w->hit_flag & HR_HIT ) ){
-			PLAYER_WORK *em = vs_sys_work.team_w[pl_w->pl_no ^ 1][0] ;
-			if( em && em->act_st == N_DAMAGE ){
-				em->pos.y = em->ground_y + DOT_Y( 4.0f ) ;
-				em->spd.x = pl_w->pl_dir ? DOT_X( 2.0f ) : -DOT_X( 2.0f ) ;
-				em->spd.y = -DOT_Y( 6.0f ) ;
-				em->acc.y = -DOT_Y( 0.5f ) ;
-				em->recover_ng_flag = 1 ;
-				em->ukemi_flag = 0 ;
-				em->dm_no = 11 ;
-				pl_char_set( em, Char_Damage, 29 ) ;
-			}
-		}
 	}
+	kuujin_drag( pl_w, PL1E_LW( pl_w ) ) ;
 	cg_hit( pl_w ) ;
+}
+
+/*--------------------------------------------------------------*/
+/* The light dive (j236LK) drags an opponent it hits in the air down with it: from the hit on they are kept where the
+   hit found them to Akuma (kj_dx, kj_dy), and the dive hits them only once (its loop would hit them again on every pass,
+   each time with the hit stop). When they reach the floor, or Akuma lands, they land into a hard knockdown, the way
+   dm_buttobi_fly (pl_dm.c) lands a fighter that cannot recover. Their speed is kept at 0 under their own gravity, so their
+   own routine moves them nowhere whichever of the two runs first, and if the dive stops (Akuma is hit) they fall from
+   there. A guarded hit and a hit on a grounded opponent are not dragged. */
+static void kuujin_drag( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
+{
+	PLAYER_WORK *em = pl_w->target_w ;
+	Float x, y, lo, hi ;
+
+	if( pl_w->atck_level || !( pl_w->hit_flag & HR_HIT ) || lw->kj_drag == 2 ) return ;
+	if( lw->kj_drag == 3 ){
+		pl_w->cg_flag1 = 0 ;	/* they were dragged down: the dive does not hit them again on the floor */
+		return ;
+	}
+	if( !lw->kj_drag && ( pl_w->hit_flag & ( HR_GUARD | HR_ARMOR ) ) ){
+		lw->kj_drag = 2 ;
+		return ;
+	}
+	if( !em || em->routine_1 != PL_DAMAGE || em->dm_at_w != pl_w || !em->vital_new
+	 || ( em->dm_no != 1 && em->dm_no != 2 ) || em->pl_stance != STANCE_AIR ){
+		/* not in the air, knocked out, or another hit took them: they go their own way */
+		if( lw->kj_drag == 1 ) pl_w->cg_flag1 = 0 ;
+		lw->kj_drag = lw->kj_drag == 1 ? 3 : 2 ;
+		return ;
+	}
+	if( !lw->kj_drag ){
+		lw->kj_drag = 1 ;
+		lw->kj_dx = em->pos.x - pl_w->pos.x ;
+		lw->kj_dy = em->pos.y - pl_w->pos.y ;
+	}
+	pl_w->cg_flag1 = 0 ;	/* no new hit from the loop */
+	pl_w->push_ng_timer = 2 ;
+	em->recover_ng_flag = 1 ;
+	em->fly_screen_flag = 0 ;
+	em->back_spd_x = em->back_spd_y = 0.0f ;
+	em->spd.x = em->spd.y = 0.0f ;
+	em->acc.x = 0.0f ;
+	em->acc.y = -1.4732143f ;	/* dm_buttobi_init's gravity */
+	/* inside the screen's walls and the stage (pl_wall_ck's limits); at a wall Akuma is held at the same distance */
+	x = pl_w->pos.x + lw->kj_dx ;
+	lo = scr_work.eye[0].x - FU_WALL ;
+	hi = scr_work.eye[0].x + FU_WALL ;
+	if( lo < scr_work.stage_left + 35.0f ) lo = scr_work.stage_left + 35.0f ;
+	if( hi > scr_work.stage_right - 35.0f ) hi = scr_work.stage_right - 35.0f ;
+	if( x < lo ) x = lo ;
+	if( x > hi ) x = hi ;
+	em->pos.x = x ;
+	pl_w->pos.x = x - lw->kj_dx ;
+	y = pl_w->pos.y + lw->kj_dy ;
+	if( y > em->ground_y && pl_w->pos.y > pl_w->ground_y ){
+		em->pos.y = y ;
+		return ;
+	}
+	/* the floor: down hard (dm_buttobi_down) */
+	lw->kj_drag = 3 ;
+	em->pos.y = em->ground_y ;
+	em->acc.y = 0.0f ;
+	em->ukemi_flag = 0 ;
+	em->routine_2 = 2 ;
+	em->pl_stance = STANCE_DOWN ;
+	land_se_req( em ) ;
+	land_dust_set( &em->pos, em->pl_no ) ;
+	pl_char_set( em, Char_Damage, 26 ) ;
 }
 
 /*--------------------------------------------------------------*/
