@@ -4,7 +4,6 @@
 #include "player.h"
 #include "pl_char_old.h"
 #include "pl1e_def.h"
-#include <math.h>
 
 /* the effect's own work, from obj_flag */
 typedef struct SHL1E_00_LOCAL_W {
@@ -67,16 +66,21 @@ static void shl1e_00_main( PLAYER_WORK *ew )
 static void shl1e_00_part_set( PLAYER_WORK *ew );
 static void shl1e_00_hit_set( PLAYER_WORK *ew, PLAYER_WORK *pl_w, const SHL1E_00_DATA *dp );
 
-/* the second Zankuu Hadouken of a pair (zk_cnt 2, s_pl1e.c) flies ZK_SECOND_TURN steeper than the first, at the same speed */
-#define ZK_SECOND_TURN	( 10.0f * 3.14159265f / 180.0f )
+/* the second Zankuu Hadouken of a pair (zk_cnt 2, s_pl1e.c) flies 10 degrees steeper than the first, at the same speed:
+   its speed turned downward by the cosine and the sine of 10 degrees, as constants: the earlier version with sqrtf, atan2f,
+   sinf and cosf gave the shot a nonsense speed in the PC build (it stood still in the air). */
+#define ZK_TURN_COS	0.98480775f
+#define ZK_TURN_SIN	0.17364818f
 
 static void shl1e_00_zankuu_turn( PLAYER_WORK *ew )
 {
-	Float s = sqrtf( ew->spd.x * ew->spd.x + ew->spd.y * ew->spd.y ) ;
-	Float a = atan2f( -ew->spd.y, fabsf( ew->spd.x ) ) + ZK_SECOND_TURN ;
+	Float ax = ew->spd.x < 0.0f ? -ew->spd.x : ew->spd.x ;	/* forward */
+	Float ay = -ew->spd.y ;									/* downward */
+	Float nx = ax * ZK_TURN_COS - ay * ZK_TURN_SIN ;
+	Float ny = ax * ZK_TURN_SIN + ay * ZK_TURN_COS ;
 
-	ew->spd.x = ( ew->spd.x < 0.0f ? -s : s ) * cosf( a ) ;
-	ew->spd.y = -s * sinf( a ) ;
+	ew->spd.x = ew->spd.x < 0.0f ? -nx : nx ;
+	ew->spd.y = -ny ;
 }
 
 static const SHL1E_00_DATA shl1e_00_data[4] = {
