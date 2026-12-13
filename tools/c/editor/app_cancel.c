@@ -661,10 +661,13 @@ void app_apply_special_whiff(App *app)
     sb_free(&status);
 }
 
-static void set_physics_detail(App *app, const ConstMovePhysics *p, int power)
+static void set_physics_detail(App *app, const ConstMovePhysics *p, int power, int64_t damage_type)
 {
     StrBuf text;
     sb_init(&text);
+    int64_t dm_no = damage_type & CONST_DM_NO_MASK;
+    if (dm_no == 0 || dm_no == 4)	/* src/pl_dmg.c's dm_tbl: a launch only in the air */
+        sb_puts(&text, "Launch (angle, speed, peak, hang, distance): on an airborne opponent only; grounded, a slide\n");
     sb_puts(&text, "Angle: ");
     pyfloat_format_sb(&text, p->launch_angle_deg, "6.2f");
     sb_puts(&text, " deg | Speed: (");
@@ -766,7 +769,7 @@ static bool update_physics_readouts(App *app)
              p.blockstun_frames, p.blockstun_is_default ? "default" : "custom");
     tkc_var_set(tk, app->var_hd_guard_time_eff, effective);
     tkc_var_set(tk, app->var_hd_meter_info, p.hit_meter_note);
-    set_physics_detail(app, &p, (int)(hd->power & 15));
+    set_physics_detail(app, &p, (int)(hd->power & 15), hd->damage_type);
     bool ok = set_summary(app, hd, &p, has_whiff, whiff);
     constants_move_physics_free(&p);
     return ok;

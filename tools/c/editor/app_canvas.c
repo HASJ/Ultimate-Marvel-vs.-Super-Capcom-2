@@ -896,10 +896,17 @@ static bool dots_rect_for_box(const App *app, const HitBox *hb, bool is_push, do
 
 /* ---- _redraw_canvas (app.py:3431-3593) ---- */
 
-static bool dm_no_has_arrow(int64_t dm_no, int64_t damage_type)
+/* Whether a hit row's reaction launches the opponent along its angle and power. ZU (0) and Sweep (4) do so only on an
+   opponent in the air (src/pl_dmg.c's dm_tbl: dm_buttobi and dm_buttobi_ng in the air, a slide or a sweep on the
+   ground); *air_only says so. */
+static bool dm_no_has_arrow(int64_t dm_no, bool *air_only)
 {
-    if (damage_type == 0) return true;
+    *air_only = false;
     switch (dm_no) {
+    case 0:
+    case 4:
+        *air_only = true;
+        return true;
     case 1:
     case 2:
     case 3:
@@ -1106,11 +1113,15 @@ static bool draw_canvas_items(App *app)
         double disp_vx = vx_d * dir_sign;
         double disp_vy = -vy_d;
 
-        if (dm_no_has_arrow(dm_no, hd->damage_type)) {
+        bool air_only = false;
+        if (dm_no_has_arrow(dm_no, &air_only)) {
             double arrow_end_x = start_px + disp_vx * 5.0 * sx;
             double arrow_end_y = start_py + disp_vy * 5.0 * sy;
             canvas_line4(tk, c, start_px, start_py, arrow_end_x, arrow_end_y, theme_c(app->theme, "traj"), "2", NULL,
                          "last");
+            if (air_only)
+                canvas_text(tk, c, arrow_end_x + 4.0, arrow_end_y - 6.0, "on an airborne opponent",
+                            theme_c(app->theme, "traj"), "Consolas 8 normal");
 
             char *pts[32];
             size_t n_pts = 0;

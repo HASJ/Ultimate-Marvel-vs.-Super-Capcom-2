@@ -317,6 +317,7 @@ static void test_physics_readouts_read_as_python_formats_them(void)
     CHECK_STR_EQ(tkc_var_get(tk, app->var_hd_chip_info), "Chip: 3 (1/8 of 24; ATR_CHIP N/A)");
     CHECK_STR_EQ(tkc_var_get(tk, app->var_hd_guard_time_eff), "Effective: 5F (custom)");
     CHECK_STR_EQ(tkc_var_get(tk, app->var_hd_physics_detail),
+                 "Launch (angle, speed, peak, hang, distance): on an airborne opponent only; grounded, a slide\n"
                  "Angle:   0.00 deg | Speed: (+2.67, +0.00) dots/f | dm_pow=400\n"
                  "Launch Peak Height:   0.0 dots | Hang Time:  0.0F | Horiz Dist:   0.0 dots\n"
                  "On-Hit Ground Slide: -5.00 dots/f (~30.0 dots) | On-Block Pushback: 30 dots (Tier 0)");

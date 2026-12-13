@@ -139,7 +139,9 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     },
     {
         "traj",
-        "Show predicted launch/knockback velocity vector and parabolic trajectory arc.",
+        "Show predicted launch/knockback velocity vector and parabolic trajectory arc. For the ZU and Sweep reactions "
+        "the arc is labelled 'on an airborne opponent': they launch along it only a target in the air, and slide or "
+        "sweep one on the ground.",
     },
     {
         "ai_range",
@@ -571,7 +573,8 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     },
     {
         "hd_vector",
-        "Launch angle in 32 steps (0..31) when NO_VEC is unchecked.\n"
+        "Launch angle in 32 steps (0..31), with or without NO_VEC (NO_VEC only leaves out the attacker's speed). For "
+        "the ZU and Sweep reactions it is the launch of an opponent hit in the air only.\n"
         "Read by: src/pl_dmg.c:dm_data_set (copied to dm_dir), dm_hitmark_set (the hit mark's angle)",
     },
     {

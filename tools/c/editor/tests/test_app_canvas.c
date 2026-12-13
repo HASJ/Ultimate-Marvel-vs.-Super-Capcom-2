@@ -1304,8 +1304,9 @@ static void test_trajectory_and_ai_range_items(App *app)
     CHECK_INT_EQ(arrow_lines, 1);
     CHECK_INT_EQ(arc_lines, n_pts >= 4 ? 1 : 0);
 
-    /* Non-knockback damage_type draws neither arrow nor arc */
-    hd->damage_type = 4;
+    /* Non-knockback damage_type draws neither arrow nor arc (13, a slide on the ground and in the air; Sweep (4) launches
+       an opponent in the air, so it draws them) */
+    hd->damage_type = 13;
     app_redraw_canvas(app);
     TKC(tk, app->canvas, "find", "all");
     items = tkc_result_list(tk);
