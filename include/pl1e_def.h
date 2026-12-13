@@ -49,6 +49,8 @@
 /* the follow-up's gauge cost, in points (a level is 144): a quarter and a third of a level */
 #define	PL1E_FU_COST_LP			36
 #define	PL1E_FU_COST_HP			48
+#define	PL1E_FU_COST_RASEN		36	/* out of the ground Messatsu Gou Rasen's last hit, 22LP or 22HP: a quarter */
+#define	PL1E_FU_COST_ZANKUU		144	/* out of a Zankuu Hadouken once its shot is out, 22LP or 22HP: a whole level */
 
 /* an Ashura Senkuu cancelled from a Gou Hadouken or a Zankuu Hadouken (pl1e_sp_cancel_ck): half a level */
 #define	PL1E_SHOT_TP_COST		72
@@ -74,6 +76,7 @@ typedef struct PL1E_LOCAL_W {
 	Float	rs_dx;			/* the hold: the opponent's place to Akuma when the first hit landed */
 	Float	rs_dy;
 	Uint8	sg_air;			/* Shun Goku Satsu: started in the air (a straight line across, no fall) */
+	Sint16	fu_van;			/* the follow-up taken out of another move: the first of the three vertical-line sprites of the pose he was in (fu_take_over), 0 the shouryuuken's own (541 to 543) */
 } PL1E_LOCAL_W;
 
 #define	PL1E_LW( pl )	( ( PL1E_LOCAL_W * )( pl )->tlocal )

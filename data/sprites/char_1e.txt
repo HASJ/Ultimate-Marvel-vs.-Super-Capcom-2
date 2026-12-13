@@ -146,3 +146,175 @@ compose 258
   paste 274 0 nearest 72,112 0,0;112,0;112,112;0,112 72,87 only=78
 end
 
+
+# The vanish of the follow-up (22P) taken out of a Zankuu Hadouken or a Messatsu Gou Rasen: the same vertical lines as 541 to
+# 543, over the pose he is in when it is taken (fu_take_over, s_pl1e.c), three sprites a pose (1 column in 5 out, then 3, then 4).
+# 554 to 556: over 257
+compose 257
+  stripes 5 0
+end
+
+compose 257
+  stripes 5 012
+end
+
+compose 257
+  stripes 5 0123
+end
+
+# 557 to 559: over 258
+compose 258
+  stripes 5 0
+end
+
+compose 258
+  stripes 5 012
+end
+
+compose 258
+  stripes 5 0123
+end
+
+# 560 to 562: over 193
+compose 193
+  stripes 5 0
+end
+
+compose 193
+  stripes 5 012
+end
+
+compose 193
+  stripes 5 0123
+end
+
+# 563 to 565: over 204
+compose 204
+  stripes 5 0
+end
+
+compose 204
+  stripes 5 012
+end
+
+compose 204
+  stripes 5 0123
+end
+
+# 566 to 568: over 205
+compose 205
+  stripes 5 0
+end
+
+compose 205
+  stripes 5 012
+end
+
+compose 205
+  stripes 5 0123
+end
+
+# 569 to 571: over 200
+compose 200
+  stripes 5 0
+end
+
+compose 200
+  stripes 5 012
+end
+
+compose 200
+  stripes 5 0123
+end
+
+# 572 to 574: over 201
+compose 201
+  stripes 5 0
+end
+
+compose 201
+  stripes 5 012
+end
+
+compose 201
+  stripes 5 0123
+end
+
+# 575 to 577: over 202
+compose 202
+  stripes 5 0
+end
+
+compose 202
+  stripes 5 012
+end
+
+compose 202
+  stripes 5 0123
+end
+
+# 578 to 580: over 203
+compose 203
+  stripes 5 0
+end
+
+compose 203
+  stripes 5 012
+end
+
+compose 203
+  stripes 5 0123
+end
+
+# 581 to 583: over 252
+compose 252
+  stripes 5 0
+end
+
+compose 252
+  stripes 5 012
+end
+
+compose 252
+  stripes 5 0123
+end
+
+# 584 to 586: over 253
+compose 253
+  stripes 5 0
+end
+
+compose 253
+  stripes 5 012
+end
+
+compose 253
+  stripes 5 0123
+end
+
+# 587 to 589: over 254
+compose 254
+  stripes 5 0
+end
+
+compose 254
+  stripes 5 012
+end
+
+compose 254
+  stripes 5 0123
+end
+
+# 590 to 592: over 255
+compose 255
+  stripes 5 0
+end
+
+compose 255
+  stripes 5 012
+end
+
+compose 255
+  stripes 5 0123
+end
+

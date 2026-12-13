@@ -182,7 +182,7 @@
     },
     "note": "",
     "code_timers": [
-      "jtatsumaki_init:1918 timer0 {'LK': 1, 'HK': 3}"
+      "jtatsumaki_init:1983 timer0 {'LK': 1, 'HK': 3}"
     ]
   },
   {
@@ -214,7 +214,7 @@
     },
     "note": "",
     "code_timers": [
-      "jtatsumaki_init:1918 timer0 {'LK': 1, 'HK': 3}"
+      "jtatsumaki_init:1983 timer0 {'LK': 1, 'HK': 3}"
     ]
   },
   {
@@ -279,8 +279,8 @@
     "char": "1e",
     "name": "Akuma",
     "move_id": "sp_ashura:LP",
-    "move": "Ashura Senkuu F (PP)",
-    "input": "623+PP",
+    "move": "Ashura Senkuu F (LP+HK)",
+    "input": "623+LP+HK",
     "kind": "SPEC",
     "air": false,
     "status": "OK",
@@ -304,20 +304,22 @@
     "note": "non_attack",
     "code_timers": [
       "pls1e_02_init:52 timer0 {'LP': 8, 'LK': 8, 'HP': 8, 'HK': 8}",
-      "ashura_ef_set:2190 timer0 {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
-      "ashura_init:2205 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}",
-      "ashura_move:2227 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
-      "ashura_stop:2250 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
-      "ashura_end:2269 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
-      "ashura_end:2271 cancel_timer {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}"
+      "ashura_ef_set:2259 timer0 {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
+      "ashura_air_init:2283 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}",
+      "ashura_air_glide:2312 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
+      "ashura_init:2340 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}",
+      "ashura_move:2362 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
+      "ashura_stop:2385 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
+      "ashura_end:2404 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
+      "ashura_end:2406 cancel_timer {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}"
     ]
   },
   {
     "char": "1e",
     "name": "Akuma",
     "move_id": "sp_ashura:LK",
-    "move": "Ashura Senkuu F (KK)",
-    "input": "623+KK",
+    "move": "Ashura Senkuu F (LK+HP)",
+    "input": "623+LK+HP",
     "kind": "SPEC",
     "air": false,
     "status": "OK",
@@ -341,20 +343,22 @@
     "note": "non_attack",
     "code_timers": [
       "pls1e_02_init:52 timer0 {'LP': 8, 'LK': 8, 'HP': 8, 'HK': 8}",
-      "ashura_ef_set:2190 timer0 {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
-      "ashura_init:2205 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}",
-      "ashura_move:2227 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
-      "ashura_stop:2250 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
-      "ashura_end:2269 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
-      "ashura_end:2271 cancel_timer {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}"
+      "ashura_ef_set:2259 timer0 {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
+      "ashura_air_init:2283 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}",
+      "ashura_air_glide:2312 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
+      "ashura_init:2340 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}",
+      "ashura_move:2362 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
+      "ashura_stop:2385 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
+      "ashura_end:2404 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
+      "ashura_end:2406 cancel_timer {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}"
     ]
   },
   {
     "char": "1e",
     "name": "Akuma",
     "move_id": "sp_ashura_b:LP",
-    "move": "Ashura Senkuu B (PP)",
-    "input": "421+PP",
+    "move": "Ashura Senkuu B (LP+HK)",
+    "input": "421+LP+HK",
     "kind": "SPEC",
     "air": false,
     "status": "OK",
@@ -378,16 +382,18 @@
     "note": "non_attack",
     "code_timers": [
       "pls1e_02_init:52 timer0 {'LP': 8, 'LK': 8, 'HP': 8, 'HK': 8}",
-      "ashura_ef_set:2190 timer0 {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
-      "ashura_b_init:2303 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}"
+      "ashura_ef_set:2259 timer0 {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
+      "ashura_air_init:2283 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}",
+      "ashura_air_glide:2312 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
+      "ashura_b_init:2443 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}"
     ]
   },
   {
     "char": "1e",
     "name": "Akuma",
     "move_id": "sp_ashura_b:LK",
-    "move": "Ashura Senkuu B (KK)",
-    "input": "421+KK",
+    "move": "Ashura Senkuu B (LK+HP)",
+    "input": "421+LK+HP",
     "kind": "SPEC",
     "air": false,
     "status": "OK",
@@ -411,8 +417,10 @@
     "note": "non_attack",
     "code_timers": [
       "pls1e_02_init:52 timer0 {'LP': 8, 'LK': 8, 'HP': 8, 'HK': 8}",
-      "ashura_ef_set:2190 timer0 {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
-      "ashura_b_init:2303 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}"
+      "ashura_ef_set:2259 timer0 {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
+      "ashura_air_init:2283 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}",
+      "ashura_air_glide:2312 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
+      "ashura_b_init:2443 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}"
     ]
   },
   {
@@ -443,7 +451,7 @@
     },
     "note": "",
     "code_timers": [
-      "kuujin_init:2895 timer0 {'LK': 0, 'HK': 0}"
+      "kuujin_init:3035 timer0 {'LK': 0, 'HK': 0}"
     ]
   },
   {
@@ -474,7 +482,7 @@
     },
     "note": "",
     "code_timers": [
-      "kuujin_init:2895 timer0 {'LK': 0, 'HK': 0}"
+      "kuujin_init:3035 timer0 {'LK': 0, 'HK': 0}"
     ]
   },
   {
@@ -508,9 +516,9 @@
     "note": "st_from_hit",
     "code_timers": [
       "shl1e_02_init:120 timer0 {'LP': 0, 'HP': 0}",
-      "tenma_shot:2134 timer0 {'LP': 6, 'HP': 6}",
-      "tenma_shot:2135 timer1 {'LP': 80, 'HP': 80}",
-      "tenma_beam:2155 timer0 {'LP': 4, 'HP': 4}"
+      "tenma_shot:2200 timer0 {'LP': 6, 'HP': 6}",
+      "tenma_shot:2201 timer1 {'LP': 80, 'HP': 80}",
+      "tenma_beam:2221 timer0 {'LP': 4, 'HP': 4}"
     ]
   },
   {
@@ -544,12 +552,12 @@
     },
     "note": "unblocked",
     "code_timers": [
-      "shungoku_init:2406 timer0 {'LP': 40, 'HP': 40}",
-      "shungoku_run:2478 timer0 {'LP': 16, 'HP': 16}",
-      "shungoku_catch:2494 timer0 {'LP': 64, 'HP': 64}",
-      "shungoku_catch:2495 timer1 {'LP': 4, 'HP': 4}",
-      "shungoku_hits:2523 timer1 {'LP': 4, 'HP': 4}",
-      "shungoku_hits:2548 timer0 {'LP': 64, 'HP': 64}"
+      "shungoku_init:2546 timer0 {'LP': 40, 'HP': 40}",
+      "shungoku_run:2618 timer0 {'LP': 16, 'HP': 16}",
+      "shungoku_catch:2634 timer0 {'LP': 64, 'HP': 64}",
+      "shungoku_catch:2635 timer1 {'LP': 4, 'HP': 4}",
+      "shungoku_hits:2663 timer1 {'LP': 4, 'HP': 4}",
+      "shungoku_hits:2688 timer0 {'LP': 64, 'HP': 64}"
     ]
   },
   {
@@ -618,7 +626,7 @@
       "shl1e_01_head_init:205 timer0 {'LP': 2, 'HP': 2}",
       "shl1e_01_head_wait:244 timer0 {'LP': 2, 'HP': 2}",
       "shl1e_01_head_wait:252 timer0 {'LP': 2, 'HP': 2}",
-      "gou_hadou_init:2790 timer0 {'LP': 40, 'HP': 40}"
+      "gou_hadou_init:2930 timer0 {'LP': 40, 'HP': 40}"
     ]
   },
   {
@@ -650,9 +658,9 @@
     },
     "note": "",
     "code_timers": [
-      "gou_rasen_wait:3249 timer0 {'LK': 45, 'HK': 45}",
-      "gou_rasen_wait:3250 timer1 {'LK': 0, 'HK': 0}",
-      "gou_rasen_rise:3278 timer0 {'LK': 1, 'HK': 1}"
+      "gou_rasen_wait:3392 timer0 {'LK': 45, 'HK': 45}",
+      "gou_rasen_wait:3393 timer1 {'LK': 0, 'HK': 0}",
+      "gou_rasen_rise:3421 timer0 {'LK': 1, 'HK': 1}"
     ]
   }
 ]

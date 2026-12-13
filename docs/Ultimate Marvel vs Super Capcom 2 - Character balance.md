@@ -119,6 +119,7 @@
   - [x] Lower recovery: 12 ticks shorter (whole move 19 ticks for LP, 21 for HP, was 31 and 33; `Char_Special` 14 and 15)
   - [x] Faster shots, HP still the faster: LP 8 dots a frame across and 5 down (was 6 and 4), HP 13 and 8 (was 10 and 6)
   - [x] Cancels into the Ashura Senkuu for half a level (72 of 144 points), as 236P does, out of the first or the second shot; refused with less. Out of the air it is the air version (see the Ashura Senkuu)
+  - [x] Cancels into the misogi (the Gou Shoryuken's 22P follow-up), 22LP or 22HP, for a whole level (144 points), out of the first or the second shot: only once the shot is out and while he is still in the move's recovery (`followup_window_ck`). He vanishes in the follow-up's vertical lines over the pose he is in (sprites 554 to 592, three for each pose the window can catch; `fu_take_over`), then the follow-up plays as out of the shoryuken; its impact fire shows only if the dive hits
   - [x] No ground bounce (the user, 2026-12-13): its two rows are out of `bounce_rules[]` in `src/pl_bounce.c`
 * [x] 623+LP+HK, 421+LP+HK, 623+LK+HP, 421+LK+HP (Ashura Senkuu)
   - [x] The buttons are LP+HK (the longer slide) and LK+HP (the user, 2026-12-13): both punches and both kicks are the hypers' buttons (236PP came out as the teleport)
@@ -129,6 +130,7 @@
   - [x] Shorter startup: 25 ticks (was 34; `Char_Super` 10)
   - [x] Usable in the air: he keeps the jump's momentum through the spin; the first unguarded hit holds the opponent at their place to him ("glued") so that every hit lands, and the last hit is a wall bounce (hit row 5c, `bounce_rules[]` in `src/pl_bounce.c`) instead of the flying screen; landing during the wind-up turns it into the ground version, landing during the hits ends them (`gou_rasen_air_move`, `gou_rasen_glue`)
   - [x] The air version hits harder, as it lands only 2 to 4 hits (it combos after j236LK): its rising hits are hit row 5d (10 damage, the ground ones 4) and its last hit, row 5c, does 25 (the ground one 16); on Ryu 2 hits and the last do 45, what the whole ground version does
+  - [x] The ground version's last hit cancels into the misogi (22LP or 22HP) for a quarter of a level (36 points), from that hit until his fall ends (not inside its hit stop), even though it sends the opponent into the flying screen: they leave it (the camera and the walls go back to normal), so the dive finds them; he vanishes in vertical lines over his own pose, as out of the Zankuu Hadouken
 * [x] Shun Goku Satsu (LP LP 6 LK HP)
   - [x] Faster travel: 10 dots a frame (was 3.5), so that its 40 ticks cross the whole visible screen
   - [x] Fully invincible from the command to the end: nothing hits or throws him

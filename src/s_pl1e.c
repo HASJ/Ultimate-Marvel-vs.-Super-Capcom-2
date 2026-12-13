@@ -175,20 +175,69 @@ static Uint8 shouryuu_ck( PLAYER_WORK *pl_w )
 }
 
 /*==============================================================*/
-/*			Gou Shouryuuken's follow-up, 22 and a punch: open	*/
-/*			from the moment the shouryuuken's last hit lands	*/
-/*			(and hit; a guarded one has none) until he lands	*/
+/*			Gou Shouryuuken's follow-up (the misogi), 22 and a	*/
+/*			punch: open from the moment the shouryuuken's last	*/
+/*			hit lands (and hit; a guarded one has none) until	*/
+/*			he lands; also from the ground Messatsu Gou Rasen's	*/
+/*			last hit (on hit) and from a Zankuu Hadouken once	*/
+/*			its shot is out, which then turn into it			*/
 /*==============================================================*/
 #define FU_STEP_TIME	15	/* frames allowed for each step of 22P */
 
+#define FU_FROM_SHOURYUU	1	/* the window's kinds (followup_window_ck) */
+#define FU_FROM_GOU_RASEN	2
+#define FU_FROM_ZANKUU		3
+
+static void fu_start( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw );
+
 static Uint8 followup_window_ck( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 {
-	if( pl_w->routine_1 != PL_NORM || pl_w->act_st != N_SPECIAL || pl_w->pl_sp_type != pl1e_sp_shouryuu ) return 0 ;
-	if( pl_w->routine_2 < 1 || pl_w->routine_2 > 3 || lw->fu_kind ) return 0 ;
+	if( pl_w->routine_1 != PL_NORM || lw->fu_kind ) return 0 ;
+	if( pl_w->act_st != N_SPECIAL && !( pl_w->act_st == N_SUPER && pl_w->pl_sp_type == pl1e_sp_gou_rasen ) ) return 0 ;
+	if( pl_w->pl_sp_type == pl1e_sp_zankuu ) return lw->shot_live ? FU_FROM_ZANKUU : 0 ;
+	if( pl_w->pl_sp_type == pl1e_sp_gou_rasen ){
+		/* the ground version's last hit (the air one ends in a wall bounce), from its landing to his fall's end; through
+		   the flying screen it sends them into */
+		if( lw->rs_air || pl_w->routine_2 < 3 || pl_w->routine_2 > 4 || pl_w->atck_no != pl1e_at_gou_rasen_last ) return 0 ;
+		if( !( pl_w->hit_flag & HR_HIT ) || ( pl_w->hit_flag & ( HR_GUARD | HR_ARMOR | HR_KIND_MASK ) ) ) return 0 ;
+		return FU_FROM_GOU_RASEN ;
+	}
+	if( pl_w->pl_sp_type != pl1e_sp_shouryuu || pl_w->routine_2 < 1 || pl_w->routine_2 > 3 ) return 0 ;
 	/* the last hit: the count of hits left is 1 while it lands, 0 once the animation's next mark has counted it */
 	if( lw->hit_cnt > 1 ) return 0 ;
 	if( !( pl_w->hit_flag & HR_HIT ) || ( pl_w->hit_flag & ( HR_GUARD | HR_ARMOR | HR_KIND_MASK ) ) ) return 0 ;
-	return 1 ;
+	return FU_FROM_SHOURYUU ;
+}
+
+/* 22P out of the Gou Rasen or the Zankuu Hadouken: the move becomes the shouryuuken's follow-up at once (its vanish,
+   fu_start). The hyper's slow-down and dark background end, and an opponent in the flying screen leaves it (the camera
+   and the walls go back to normal), so the dive finds them on the screen. */
+#define FU_VAN_FIRST	554	/* the first of the vertical-line sprites below (data/sprites/char_1e.txt), three a pose */
+static const Sint16 fu_van_src[] = {
+	257, 258, 193,					/* the Zankuu Hadouken's throw and its end */
+	204, 205, 200, 201, 202, 203,	/* the Gou Rasen's last hit (Char_Super 11) */
+	252, 253, 254, 255,				/* ... and the spin he falls in after it (Char_Special 5) */
+} ;
+
+static void fu_take_over( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
+{
+	Sint32 spr = pl_w->spr_no & SPR_NO_MASK ;
+	int i ;
+
+	/* the vanish in vertical lines over the pose he is in (fu_vanish draws them over Char_Special 34's) */
+	lw->fu_van = 0 ;
+	for( i = 0 ; i < ( int )( sizeof( fu_van_src ) / sizeof( fu_van_src[0] ) ) ; i ++ ){
+		if( fu_van_src[i] == spr ) lw->fu_van = FU_VAN_FIRST + 3 * i ;
+	}
+	pl_w->delay_flag = 0 ;
+	pl_w->delay_timer = 0 ;
+	pl_w->hyper_bg = 0 ;
+	pl_w->hyper_bg_tm = 0 ;
+	if( pl_w->target_w ) pl_w->target_w->fly_screen_flag = 0 ;
+	pl_w->pl_sp_type = pl1e_sp_shouryuu ;
+	if( pl_w->act_st != N_SPECIAL ) act_st_set( pl_w, N_SPECIAL ) ;	/* out of the hyper */
+	fu_start( pl_w, lw ) ;
+	if( lw->fu_van ) pl_w->spr_no = ( pl_w->spr_no & ~SPR_NO_MASK ) | lw->fu_van ;	/* its first frame, now */
 }
 
 /* The reader has its own steps and not com_nml_ck's: com_nml_ck matches the stick's position exactly and takes a step
@@ -200,10 +249,10 @@ static Uint8 followup_ck( PLAYER_WORK *pl_w )
 {
 	PL1E_LOCAL_W *lw = PL1E_LW( pl_w ) ;
 	Uint16 sw ;
-	Uint8 kind ;
-	int down ;
+	Uint8 kind, from ;
+	int down, cost ;
 
-	if( pl_w->cpu_flag || !followup_window_ck( pl_w, lw ) ){
+	if( pl_w->cpu_flag || !( from = followup_window_ck( pl_w, lw ) ) ){
 		lw->fu_step = 0 ;
 		return 0 ;
 	}
@@ -241,10 +290,13 @@ static Uint8 followup_ck( PLAYER_WORK *pl_w )
 		if( !sw ) return 0 ;
 		kind = ( sw & KEY_HP ) ? 2 : 1 ;
 		lw->fu_step = 0 ;
-		/* no gauge: the input is ignored, nothing is paid and the shouryuuken goes on */
-		if( !pl_gauge_pay( pl_w, kind == 2 ? PL1E_FU_COST_HP : PL1E_FU_COST_LP ) ) return 0 ;
+		/* no gauge: the input is ignored, nothing is paid and the move goes on */
+		cost = from == FU_FROM_ZANKUU ? PL1E_FU_COST_ZANKUU : from == FU_FROM_GOU_RASEN ? PL1E_FU_COST_RASEN
+		     : kind == 2 ? PL1E_FU_COST_HP : PL1E_FU_COST_LP ;
+		if( !pl_gauge_pay( pl_w, cost ) ) return 0 ;
 		lw->fu_kind = kind ;
-		lw->fu_hit = 1 ;	/* the window needs an unblocked hit of the shouryuuken */
+		lw->fu_hit = from != FU_FROM_ZANKUU ;	/* those windows need an unblocked hit; out of the shot, the dive's own hit counts */
+		if( from != FU_FROM_SHOURYUU ) fu_take_over( pl_w, lw ) ;
 		return 1 ;
 	}
 }
@@ -1416,6 +1468,7 @@ static void shouryuu_init( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 	pl_w->pl_stance = STANCE_STAND ;
 	lw->fu_kind = lw->fu_step = 0 ;
 	lw->fu_hit = 0 ;
+	lw->fu_van = 0 ;
 	pl_gauge_add( pl_w, 10 ) ;
 	if( !pl_w->atck_level ){
 		spd_x = DOT_X( 8.0f ) ;
@@ -1615,8 +1668,16 @@ static void fu_start( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 /*--------------------------------------------------------------*/
 static void fu_vanish( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 {
+	Sint32 spr ;
+	int end ;
+
 	pl_w->push_ng_timer = 2 ;
-	if( pl_char_move( pl_w ) < 0 ){
+	end = pl_char_move( pl_w ) < 0 ;
+	/* taken out of another move: the same lines over the pose he was in (fu_take_over) */
+	spr = pl_w->spr_no & SPR_NO_MASK ;
+	if( lw->fu_van && spr >= 541 && spr <= 543 ) pl_w->spr_no = ( pl_w->spr_no & ~SPR_NO_MASK ) | ( lw->fu_van + spr - 541 ) ;
+	if( end ){
+		lw->fu_van = 0 ;
 		pl_w->routine_2 = 11 ;
 		lw->fu_timer = FU_GONE_TICKS ;
 		pl_char_set( pl_w, Char_Special, 35 ) ;
@@ -2011,6 +2072,7 @@ static void zankuu_init( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 	pl_w->atck_no = pl_w->atck_level + 64 ;
 	HIT_RESET( pl_w ) ;
 	lw->shot_live = 0 ;
+	lw->fu_kind = lw->fu_step = 0 ;	/* its shot opens the follow-up (followup_window_ck) */
 	pl_w->spd.x /= 16.0f ;
 	pl_w->spd.y /= 8.0f ;
 	pl_w->acc.y /= 64.0f ;
@@ -3306,6 +3368,7 @@ static void gou_rasen_init( PLAYER_WORK *pl_w )
 	pl_gauge_add( pl_w, 3 ) ;
 	PL1E_LW( pl_w )->rs_air = pl_w->pl_stance == STANCE_AIR ;
 	PL1E_LW( pl_w )->rs_glue = 0 ;
+	PL1E_LW( pl_w )->fu_kind = PL1E_LW( pl_w )->fu_step = 0 ;	/* its last hit opens the follow-up (followup_window_ck) */
 	if( !PL1E_LW( pl_w )->rs_air ) pl_w->pos.y = pl_w->ground_y ;
 	pl_w->atck_no = pl1e_at_gou_rasen ;
 	if( PL1E_LW( pl_w )->rs_air ) pl_w->atck_no = pl1e_at_gou_rasen_air ;
