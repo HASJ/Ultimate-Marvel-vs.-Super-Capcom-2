@@ -31,12 +31,12 @@ RES	1e	sp_tatsumaki:LK	OK	3	18	6	20	KD	-4
 RES	1e	sp_tatsumaki:HK	OK	3	36	10	20	KD	-4	
 RES	1e	sp_jtatsumaki:LK	OK	7	15	6	19	+15	+8	
 RES	1e	sp_jtatsumaki:HK	OK	7	27	9	7	+15	+8	
-RES	1e	sp_zankuu:LP	OK	9	1	1	31	-2	-9	
-RES	1e	sp_zankuu:HP	OK	9	1	1	33	-4	-11	st_from_hit
-RES	1e	sp_ashura:LP	OK	-	-	-	68	-	-	non_attack
-RES	1e	sp_ashura:LK	OK	-	-	-	61	-	-	non_attack
-RES	1e	sp_ashura_b:LP	OK	-	-	-	40	-	-	non_attack
-RES	1e	sp_ashura_b:LK	OK	-	-	-	42	-	-	non_attack
+RES	1e	sp_zankuu:LP	OK	9	1	1	19	+10	+3	
+RES	1e	sp_zankuu:HP	OK	9	1	1	21	+8	+1	st_from_hit
+RES	1e	sp_ashura:LP	OK	-	-	-	58	-	-	non_attack
+RES	1e	sp_ashura:LK	OK	-	-	-	51	-	-	non_attack
+RES	1e	sp_ashura_b:LP	OK	-	-	-	30	-	-	non_attack
+RES	1e	sp_ashura_b:LK	OK	-	-	-	32	-	-	non_attack
 RES	1e	sp_kuujin:LK	OK	13	11	11	12	+1	+0	
 RES	1e	sp_kuujin:HK	OK	17	11	11	4	+12	+11	
 RES	1e	sp_tenma:*	OK	17	1	1	87	KD	+5	st_from_hit

@@ -55,8 +55,8 @@ static Uint16 com_shouryuu[] = { 3, COM_GROUND, pl1e_sp_shouryuu, 0, KEY_FORWARD
 static Uint16 com_tatsumaki[] = { 3, COM_GROUND, pl1e_sp_tatsumaki, 0, KEY_DOWN, KEY_DOWN | KEY_BACK, KEY_BACK, KEY_KICK } ; /* Tatsumaki Zankuukyaku */
 static Uint16 com_jtatsumaki[] = { 3, COM_AIR, pl1e_sp_jtatsumaki, 0, KEY_DOWN, KEY_DOWN | KEY_BACK, KEY_BACK, KEY_KICK } ; /* Tatsumaki Zankuukyaku in the air */
 static Uint16 com_zankuu[] = { 3, COM_AIR, pl1e_sp_zankuu, 0, KEY_DOWN, KEY_DOWN | KEY_FORWARD, KEY_FORWARD, KEY_PUNCH } ; /* Zankuu Hadouken */
-static Uint16 com_ashura[] = { 3, COM_GROUND, pl1e_sp_ashura, 0, KEY_FORWARD, KEY_DOWN, KEY_DOWN | KEY_FORWARD, KEY_ATCK } ; /* Ashura Senkuu forward */
-static Uint16 com_ashura_b[] = { 3, COM_GROUND, pl1e_sp_ashura_b, 0, KEY_BACK, KEY_DOWN, KEY_DOWN | KEY_BACK, KEY_ATCK } ; /* Ashura Senkuu back */
+static Uint16 com_ashura[] = { 3, 0, pl1e_sp_ashura, 0, KEY_FORWARD, KEY_DOWN, KEY_DOWN | KEY_FORWARD, KEY_ATCK } ; /* Ashura Senkuu forward */
+static Uint16 com_ashura_b[] = { 3, 0, pl1e_sp_ashura_b, 0, KEY_BACK, KEY_DOWN, KEY_DOWN | KEY_BACK, KEY_ATCK } ; /* Ashura Senkuu back */
 static Uint16 com_kuujin[] = { 3, COM_AIR, pl1e_sp_kuujin, 0, KEY_DOWN, KEY_DOWN | KEY_FORWARD, KEY_FORWARD, KEY_KICK } ; /* Tenma Kuujinkyaku */
 static Uint16 com_gou_hadou[] = { 3, COM_GROUND | COM_HYPER | COM_ALL_SW, pl1e_sp_gou_hadou, 0, KEY_DOWN, KEY_DOWN | KEY_BACK, KEY_BACK, KEY_PUNCH } ; /* Messatsu Gou Hadou */
 static Uint16 com_gou_shouryuu[] = { 3, COM_GROUND | COM_HYPER | COM_ALL_SW, pl1e_sp_gou_shouryuu, 0, KEY_DOWN, KEY_DOWN | KEY_FORWARD, KEY_FORWARD, KEY_PUNCH } ; /* Messatsu Gou Shouryuu */
@@ -298,13 +298,50 @@ static Uint8 jtatsumaki_ck( PLAYER_WORK *pl_w )
 }
 
 /*==============================================================*/
+/* Akuma's cancels out of his own specials, for sp_ok_common_ck (pl_com.c): 0 no, 1 yes, 2 yes whatever the
+   animation's no-attack flag says. The HP Gou Shouryuuken's second hit, on hit or guard, opens every special (1). Once
+   the shot of a Gou Hadouken (236P) or a Zankuu Hadouken (j236P) has started, the move cancels into either Ashura
+   Senkuu (623PP, 421PP, 623KK, 421KK) when the side has PL1E_SHOT_TP_COST of the gauge (ashura_take pays it; from the
+   air he is put on the floor), and once the shot of a first Zankuu Hadouken has started, it cancels into a second one
+   (j236LP or j236HP, any pair), free, which ignores the one-a-jump limit; a third is not taken (2 for these: their
+   animations forbid attacks). cancel_to names the move whose reader is asking, so no other special cancels them. */
+Uint8 pl1e_sp_cancel_ck( PLAYER_WORK *pl_w )
+{
+	PL1E_LOCAL_W *lw = PL1E_LW( pl_w ) ;
+
+	if( pl_w->pl_sp_type == pl1e_sp_shouryuu ){
+		return pl_w->atck_level && pl_w->routine_2 == 1 && ( pl_w->hit_flag & HR_HIT ) && ( lw->hit_cnt == 2 || lw->guard_cnt == 2 ) ;
+	}
+	if( !lw->shot_live ) return 0 ;
+	if( pl_w->pl_sp_type != pl1e_sp_hadou && pl_w->pl_sp_type != pl1e_sp_zankuu ) return 0 ;
+	if( lw->cancel_to == pl1e_sp_ashura || lw->cancel_to == pl1e_sp_ashura_b ){
+		return *pl_w->gauge_level * 144 + *pl_w->gauge >= PL1E_SHOT_TP_COST ? 2 : 0 ;
+	}
+	if( pl_w->pl_sp_type == pl1e_sp_zankuu ){
+		return ( lw->cancel_to == pl1e_sp_zankuu && lw->zk_cnt == 1 ) ? 2 : 0 ;
+	}
+	return 0 ;
+}
+
+/*==============================================================*/
+/*			One a jump (a super jump: any number), and a second	*/
+/*			one cancelled from the first (pl1e_sp_cancel_ck)	*/
+/*==============================================================*/
 static Uint8 zankuu_ck( PLAYER_WORK *pl_w )
 {
-	if( !com_nml_ck( pl_w, com_zankuu, &pl_w->com_w3 ) ) return 0 ;
-	if( !pl_w->sjump_flag ){
+	PL1E_LOCAL_W *lw = PL1E_LW( pl_w ) ;
+	Uint8 ok, second ;
+
+	second = pl_w->act_st == N_SPECIAL && pl_w->pl_sp_type == pl1e_sp_zankuu ;
+	lw->cancel_to = pl1e_sp_zankuu ;
+	ok = com_nml_ck( pl_w, com_zankuu, &pl_w->com_w3 ) ;
+	lw->cancel_to = 0 ;
+	if( !ok ) return 0 ;
+	if( !second && !pl_w->sjump_flag ){
 		if( pl_w->jump_com_cnt ) return 0 ;
 		pl_w->jump_com_cnt ++ ;
 	}
+	lw->zk_cnt = second ? 2 : 1 ;
 	com_sw_set( pl_w, &pl_w->com_w3 ) ;
 	pl_w->pl_sp_type = pl1e_sp_zankuu ;
 	pl_w->routine_1 = PL_NORM ;
@@ -314,42 +351,45 @@ static Uint8 zankuu_ck( PLAYER_WORK *pl_w )
 }
 
 /*==============================================================*/
-/*			The teleports: any punch or kick, and they drop		*/
-/*			the hyper combos' commands							*/
+/*			The teleports: both punches or both kicks, and		*/
+/*			they drop the hyper combos' commands. On the		*/
+/*			ground, or in the air only cancelled from a Zankuu	*/
+/*			Hadouken; cancelled from a shot (pl1e_sp_cancel_ck)	*/
+/*			they cost PL1E_SHOT_TP_COST of the gauge			*/
 /*==============================================================*/
-static Uint8 ashura_ck( PLAYER_WORK *pl_w )
+static Uint8 ashura_take( PLAYER_WORK *pl_w, Uint16 *com, COM_WORK *cw, Uint8 type )
 {
 	Uint16 sw ;
+	Uint8 ok, from_shot ;
 
-	if( !com_nml_ck( pl_w, com_ashura, &pl_w->com_w5 ) ) return 0 ;
+	from_shot = pl_w->act_st == N_SPECIAL && ( pl_w->pl_sp_type == pl1e_sp_hadou || pl_w->pl_sp_type == pl1e_sp_zankuu ) ;
+	PL1E_LW( pl_w )->cancel_to = type ;
+	ok = com_nml_ck( pl_w, com, cw ) ;
+	PL1E_LW( pl_w )->cancel_to = 0 ;
+	if( !ok ) return 0 ;
+	if( pl_w->pl_stance == STANCE_AIR && !( from_shot && pl_w->pl_sp_type == pl1e_sp_zankuu ) ) return 0 ;
 	if( !sw_on_ck( pl_w, 0x0300, &sw ) && !sw_on_ck( pl_w, 0x0060, &sw ) ) return 0 ;
-	com_sw_set( pl_w, &pl_w->com_w5 ) ;
+	if( from_shot && !pl_gauge_pay( pl_w, PL1E_SHOT_TP_COST ) ) return 0 ;
+	com_sw_set( pl_w, cw ) ;
 	memset( &pl_w->com_w4, 0, 8 ) ;
 	memset( &pl_w->com_w9, 0, 8 ) ;
 	memset( &pl_w->com_w12, 0, 8 ) ;
-	pl_w->pl_sp_type = pl1e_sp_ashura ;
+	pl_w->pl_sp_type = type ;
 	pl_w->routine_1 = PL_NORM ;
 	act_st_set( pl_w, N_SPECIAL ) ;
 	pl_w->routine_2 = pl_w->routine_3 = 0 ;
 	return 1 ;
 }
 
+static Uint8 ashura_ck( PLAYER_WORK *pl_w )
+{
+	return ashura_take( pl_w, com_ashura, &pl_w->com_w5, pl1e_sp_ashura ) ;
+}
+
 /*==============================================================*/
 static Uint8 ashura_b_ck( PLAYER_WORK *pl_w )
 {
-	Uint16 sw ;
-
-	if( !com_nml_ck( pl_w, com_ashura_b, &pl_w->com_w6 ) ) return 0 ;
-	if( !sw_on_ck( pl_w, 0x0300, &sw ) && !sw_on_ck( pl_w, 0x0060, &sw ) ) return 0 ;
-	com_sw_set( pl_w, &pl_w->com_w6 ) ;
-	memset( &pl_w->com_w4, 0, 8 ) ;
-	memset( &pl_w->com_w9, 0, 8 ) ;
-	memset( &pl_w->com_w12, 0, 8 ) ;
-	pl_w->pl_sp_type = pl1e_sp_ashura_b ;
-	pl_w->routine_1 = PL_NORM ;
-	act_st_set( pl_w, N_SPECIAL ) ;
-	pl_w->routine_2 = pl_w->routine_3 = 0 ;
-	return 1 ;
+	return ashura_take( pl_w, com_ashura_b, &pl_w->com_w6, pl1e_sp_ashura_b ) ;
 }
 
 /*==============================================================*/
@@ -1275,6 +1315,7 @@ static void hadou_init( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 	pl_w->pl_stance = STANCE_STAND ;
 	pl_w->atck_no = pl_w->atck_level + 48 ;
 	HIT_RESET( pl_w ) ;
+	lw->shot_live = 0 ;
 	pl_char_set( pl_w, Char_Special, pl_w->atck_level ) ;
 }
 
@@ -1965,6 +2006,7 @@ static void zankuu_init( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 	pl_gauge_add( pl_w, 2 ) ;
 	pl_w->atck_no = pl_w->atck_level + 64 ;
 	HIT_RESET( pl_w ) ;
+	lw->shot_live = 0 ;
 	pl_w->spd.x /= 16.0f ;
 	pl_w->spd.y /= 8.0f ;
 	pl_w->acc.y /= 64.0f ;

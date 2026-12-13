@@ -4,6 +4,7 @@
 #include "player.h"
 #include "pl_char_old.h"
 #include "pl1e_def.h"
+#include <math.h>
 
 /* the effect's own work, from obj_flag */
 typedef struct SHL1E_00_LOCAL_W {
@@ -66,11 +67,23 @@ static void shl1e_00_main( PLAYER_WORK *ew )
 static void shl1e_00_part_set( PLAYER_WORK *ew );
 static void shl1e_00_hit_set( PLAYER_WORK *ew, PLAYER_WORK *pl_w, const SHL1E_00_DATA *dp );
 
+/* the second Zankuu Hadouken of a pair (zk_cnt 2, s_pl1e.c) flies ZK_SECOND_TURN steeper than the first, at the same speed */
+#define ZK_SECOND_TURN	( 10.0f * 3.14159265f / 180.0f )
+
+static void shl1e_00_zankuu_turn( PLAYER_WORK *ew )
+{
+	Float s = sqrtf( ew->spd.x * ew->spd.x + ew->spd.y * ew->spd.y ) ;
+	Float a = atan2f( -ew->spd.y, fabsf( ew->spd.x ) ) + ZK_SECOND_TURN ;
+
+	ew->spd.x = ( ew->spd.x < 0.0f ? -s : s ) * cosf( a ) ;
+	ew->spd.y = -s * sinf( a ) ;
+}
+
 static const SHL1E_00_DATA shl1e_00_data[4] = {
 	{ -6, 0, -133, 113, 11, 48 },
 	{ -8, 0, -133, 113, 12, 49 },
-	{ -6, -4, -86, 102, 16, 64 },
-	{ -10, -6, -86, 102, 17, 64 },
+	{ -8, -5, -86, 102, 16, 64 },	/* the Zankuu Hadouken LP: faster than it was (-6, -4), at about the same slant */
+	{ -13, -8, -86, 102, 17, 64 },	/* HP: still the faster one (was -10, -6) */
 } ;
 
 /*==============================================================*/
@@ -90,6 +103,7 @@ static void shl1e_00_hadou_init( PLAYER_WORK *ew )
 	}
 	if( !ew->type ) plw->shot_flag = 1 ;
 	shl1e_00_hit_set( ew, pl_w, &shl1e_00_data[ew->atck_level + ew->type * 2] ) ;
+	plw->shot_live = 1 ;
 }
 
 static void shl1e_00_hadou_fly( PLAYER_WORK *ew );
@@ -189,6 +203,8 @@ static void shl1e_00_zankuu_init( PLAYER_WORK *ew )
 		return ;
 	}
 	shl1e_00_hit_set( ew, pl_w, &shl1e_00_data[ew->atck_level + ew->type * 2] ) ;
+	PL1E_LW( pl_w )->shot_live = 1 ;
+	if( PL1E_LW( pl_w )->zk_cnt == 2 ) shl1e_00_zankuu_turn( ew ) ;
 }
 
 static void shl1e_00_zankuu_fly( PLAYER_WORK *ew );

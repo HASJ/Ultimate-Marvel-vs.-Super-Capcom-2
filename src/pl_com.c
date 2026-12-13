@@ -1733,17 +1733,17 @@ static Sint8 com_time_tbl[32] = {
 static Uint8 sp_ok_common_ck( PLAYER_WORK *pl_w, int allow_fly_screen )
 {
 	Uint8 custom_sp = ( Uint8 )( cancel_rule_flags( pl_w ) & 0x02 ) ;
+	Uint8 akuma_sp = ( Uint8 )( pl_w->pl_type == PL_AKUMA && pl_w->act_st == N_SPECIAL ? pl1e_sp_cancel_ck( pl_w ) : 0 ) ;
 
 	if( pl_w->sp_ng_timer ) return 0 ;
 	if( pl_w->atck_ng_timer ) return 0 ;
 	if( ( pl_w->act_st == N_GUARD || pl_w->act_st == N_AIR_GUARD ) && pl_w->guard_timer ) return 0 ;
-	if( !custom_sp && ( pl_w->cg_atck_flag & CG_ATCK_NG ) ) return 0 ;
+	if( !custom_sp && akuma_sp != 2 && ( pl_w->cg_atck_flag & CG_ATCK_NG ) ) return 0 ;
 	if( pl_w->routine_1 != PL_NORM ) return 0 ;
 	if( pl_w->act_st == N_SPECIAL ){
 		if( custom_sp && ( pl_w->hit_flag || pl_w->cancel_timer > 0 ) ){
 			/* custom special-cancellable special move */
-		} else if( !( pl_w->pl_type == PL_AKUMA && pl_w->pl_sp_type == pl1e_sp_shouryuu && pl_w->atck_level && pl_w->routine_2 == 1 && ( pl_w->hit_flag & HR_HIT )
-		 && ( PL1E_LW( pl_w )->hit_cnt == 2 || PL1E_LW( pl_w )->guard_cnt == 2 ) ) ) return 0 ;
+		} else if( !akuma_sp ) return 0 ;	/* Akuma's own windows (s_pl1e.c) */
 	}
 	if( pl_w->act_st == N_CHANGE ) return 0 ;
 	if( !allow_fly_screen && pl_w->target_w->fly_screen_flag ) return 0 ;

@@ -48,6 +48,9 @@
 #define	PL1E_FU_COST_LP			36
 #define	PL1E_FU_COST_HP			48
 
+/* an Ashura Senkuu cancelled from a Gou Hadouken or a Zankuu Hadouken (pl1e_sp_cancel_ck): half a level */
+#define	PL1E_SHOT_TP_COST		72
+
 /* the character's own work, in tlocal */
 typedef struct PL1E_LOCAL_W {
 	Uint8	hit_cnt;		/* Gou Shouryuuken: hits left that land */
@@ -61,8 +64,15 @@ typedef struct PL1E_LOCAL_W {
 	Uint8	kj_drag;		/* Tenma Kuujinkyaku j236LK: 0 no hit yet, 1 dragging an airborne opponent down, 2 no drag (a guard, a grounded opponent), 3 the drag is over (no more hits) */
 	Float	kj_dx;			/* the drag: the opponent's place to Akuma when the hit landed, kept to the floor */
 	Float	kj_dy;
+	Uint8	shot_live;		/* the Gou Hadouken's or the Zankuu Hadouken's shot of the move now out has started (shl1e_00): the move's cancels open */
+	Uint8	cancel_to;		/* the move whose command is being read (pl1e_sp_*), while its reader runs: pl1e_sp_cancel_ck lets only it cancel a shot */
+	Uint8	zk_cnt;			/* Zankuu Hadouken: 1 the first of a pair, 2 the second (cancelled from the first; its shot flies at another angle) */
 } PL1E_LOCAL_W;
 
 #define	PL1E_LW( pl )	( ( PL1E_LOCAL_W * )( pl )->tlocal )
+
+/* s_pl1e.c: while a special of his is out, whether the command being read may cancel it (pl_com.c's sp_ok_common_ck):
+   0 no, 1 yes, 2 yes and the animation's no-attack flag does not stop it */
+extern Uint8 pl1e_sp_cancel_ck( struct PLAYER_WORK *pl_w );
 
 #endif

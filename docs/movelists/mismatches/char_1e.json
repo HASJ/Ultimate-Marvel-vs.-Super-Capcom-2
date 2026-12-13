@@ -229,16 +229,16 @@
     "computed": {
       "st": "9",
       "act": "-",
-      "rec": "31",
+      "rec": "19",
       "hit": "-",
       "blk": "-"
     },
     "measured": {
       "st": "9",
       "act": "1",
-      "rec": "31",
-      "hit": "-2",
-      "blk": "-9"
+      "rec": "19",
+      "hit": "+10",
+      "blk": "+3"
     },
     "deltas": {
       "act": null
@@ -258,16 +258,16 @@
     "computed": {
       "st": "9",
       "act": "-",
-      "rec": "33",
+      "rec": "21",
       "hit": "-",
       "blk": "-"
     },
     "measured": {
       "st": "9",
       "act": "1",
-      "rec": "33",
-      "hit": "-4",
-      "blk": "-11"
+      "rec": "21",
+      "hit": "+8",
+      "blk": "+1"
     },
     "deltas": {
       "act": null
@@ -294,7 +294,7 @@
     "measured": {
       "st": "-",
       "act": "-",
-      "rec": "68",
+      "rec": "58",
       "hit": "-",
       "blk": "-"
     },
@@ -304,12 +304,12 @@
     "note": "non_attack",
     "code_timers": [
       "pls1e_02_init:52 timer0 {'LP': 8, 'LK': 8, 'HP': 8, 'HK': 8}",
-      "ashura_ef_set:2148 timer0 {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
-      "ashura_init:2163 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}",
-      "ashura_move:2185 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
-      "ashura_stop:2208 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
-      "ashura_end:2227 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
-      "ashura_end:2229 cancel_timer {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}"
+      "ashura_ef_set:2190 timer0 {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
+      "ashura_init:2205 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}",
+      "ashura_move:2227 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
+      "ashura_stop:2250 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
+      "ashura_end:2269 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
+      "ashura_end:2271 cancel_timer {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}"
     ]
   },
   {
@@ -331,7 +331,7 @@
     "measured": {
       "st": "-",
       "act": "-",
-      "rec": "61",
+      "rec": "51",
       "hit": "-",
       "blk": "-"
     },
@@ -341,12 +341,12 @@
     "note": "non_attack",
     "code_timers": [
       "pls1e_02_init:52 timer0 {'LP': 8, 'LK': 8, 'HP': 8, 'HK': 8}",
-      "ashura_ef_set:2148 timer0 {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
-      "ashura_init:2163 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}",
-      "ashura_move:2185 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
-      "ashura_stop:2208 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
-      "ashura_end:2227 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
-      "ashura_end:2229 cancel_timer {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}"
+      "ashura_ef_set:2190 timer0 {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
+      "ashura_init:2205 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}",
+      "ashura_move:2227 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
+      "ashura_stop:2250 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
+      "ashura_end:2269 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
+      "ashura_end:2271 cancel_timer {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}"
     ]
   },
   {
@@ -368,7 +368,7 @@
     "measured": {
       "st": "-",
       "act": "-",
-      "rec": "40",
+      "rec": "30",
       "hit": "-",
       "blk": "-"
     },
@@ -378,8 +378,8 @@
     "note": "non_attack",
     "code_timers": [
       "pls1e_02_init:52 timer0 {'LP': 8, 'LK': 8, 'HP': 8, 'HK': 8}",
-      "ashura_ef_set:2148 timer0 {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
-      "ashura_b_init:2261 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}"
+      "ashura_ef_set:2190 timer0 {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
+      "ashura_b_init:2303 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}"
     ]
   },
   {
@@ -401,7 +401,7 @@
     "measured": {
       "st": "-",
       "act": "-",
-      "rec": "42",
+      "rec": "32",
       "hit": "-",
       "blk": "-"
     },
@@ -411,8 +411,8 @@
     "note": "non_attack",
     "code_timers": [
       "pls1e_02_init:52 timer0 {'LP': 8, 'LK': 8, 'HP': 8, 'HK': 8}",
-      "ashura_ef_set:2148 timer0 {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
-      "ashura_b_init:2261 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}"
+      "ashura_ef_set:2190 timer0 {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}",
+      "ashura_b_init:2303 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}"
     ]
   },
   {

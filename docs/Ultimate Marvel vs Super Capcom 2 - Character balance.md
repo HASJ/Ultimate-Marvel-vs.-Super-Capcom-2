@@ -114,6 +114,14 @@
     - [x] Any other direction results in its default trajectory
 * [/] j236PP super
   - [/] Lower its recovery
+* [x] j236P (Zankuu Hadouken)
+  - [x] Fired twice in a row: a second j236P during the first, LP or HP in either order (j236LP x2, j236HP x2, LP then HP, HP then LP); the second shot flies 10 degrees steeper (`zankuu_ck`, `src/s_pl1e.c`; `shl1e_00_zankuu_turn`, `src/shl1e_00.c`)
+  - [x] Lower recovery: 12 ticks shorter (whole move 19 ticks for LP, 21 for HP, was 31 and 33; `Char_Special` 14 and 15)
+  - [x] Faster shots, HP still the faster: LP 8 dots a frame across and 5 down (was 6 and 4), HP 13 and 8 (was 10 and 6)
+  - [x] Cancels into the Ashura Senkuu for half a level (72 of 144 points), as 236P does; refused with less; the teleport out of the air starts on the floor for now (its animation is to be tuned later)
+* [x] 623PP, 421PP, 623KK, 421KK (Ashura Senkuu)
+  - [x] Shorter startup: about 14 ticks to the slide instead of 24 (whole move 58, 30, 51 and 32 ticks, was 68, 40, 61 and 42; `Char_Special` 21)
+  - [x] 236P (and j236P) cancels into it once the shot is out, for half a level (72 points); refused with less (`pl1e_sp_cancel_ck`, `ashura_take`)
 * [x] 623PP
   - [x] Make it cancellable into supers
 * [/] 623P follow-up (SFV Akuma's V-Trigger 1 slam): 22P after the last hit of the Gou Shoryuken, when that hit connected and the side has the gauge; as soon as it is taken Akuma vanishes in vertical lines (Strider's Vajra teleport), appears right above the opponent, turns over and drives his fist straight down onto them, which slams them down (`followup_ck` and the shoryuken's sub-states 5 to 11, `src/s_pl1e.c`; from the vanish to the hit 18 ticks)
