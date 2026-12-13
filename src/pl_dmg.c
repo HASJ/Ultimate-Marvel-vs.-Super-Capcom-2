@@ -1169,7 +1169,10 @@ void dm_back_move( register PLAYER_WORK *pl_w )
 	step = pl_w->step_adrs ;
 	if( ( spd = *step++ ) > 0.0f ){
 		pl_w->step_adrs = step ;
-		if( pull ) spd = pull_room( pl_w, spd, rate ) ;
+		if( pull ){
+			if( pl_w->routine_1 == PL_NORM && pl_w->act_st == N_GUARD ) spd *= 0.5f ;
+			spd = pull_room( pl_w, spd, rate ) ;
+		}
 		if( !dir ) spd = -spd ;
 		pl_w->pos.x += rate * spd ;
 	}

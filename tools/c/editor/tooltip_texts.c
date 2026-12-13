@@ -745,9 +745,9 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     {
         "hd_pull",
         "EX_PULL (bit 0x01 of unk_1a[1]): on a grounded hit with the ZU reaction or a grounded block, the opponent "
-        "slides toward the attacker instead of away, by the same steps (the hit's strength picks them), and the corner "
-        "does not push the attacker back. Pushblock (advancing guard) still pushes the attacker away, and an airborne "
-        "hit still follows the Launch Angle and Knockback Power.\n"
+        "slides toward the attacker instead of away, by the same steps (the hit's strength picks them; half strength "
+        "on block), and the corner does not push the attacker back. Pushblock (advancing guard) still pushes the "
+        "attacker away, and an airborne hit still follows the Launch Angle and Knockback Power.\n"
         "Read by: src/pl_dmg.c:dm_back_move (from src/pl_dm.c:dm_zuri_move and src/pl_main.c:act_guard)",
     },
     {
