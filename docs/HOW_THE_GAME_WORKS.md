@@ -1214,6 +1214,13 @@ At the screen's edge the step goes to the attacker. When the pushed fighter is a
 (`src/pl_dmg.c:1036-1047`). The wall is `wall_flag`, which `pl_wall_ck` sets when it holds the fighter 285 units either
 side of the camera's eye (`src/pl_sub.c:1108-1119`).
 
+This fork's `EX_PULL` (bit 0x01 of the row's last byte, `ex_flag`, `include/pl_data.h`) turns a reaction-0 hit's slide
+around: `dm_zuri_move` calls `dm_back_move_hit`, which runs `dm_back_move` with `back_pull` set, so the steps go toward
+the attacker, the wall's push on the attacker is skipped, and `pull_room` stops each step where the two push boxes would
+meet (measured as `pl_push` does), so the pull never shoves the attacker. A guard (`act_guard`) still pushes away. The
+Abyss's rows hold other bytes there, so an Abyss attacker's `ex_flag` is not read. The move editor's check box is "Pull
+on a Grounded Hit (EX_PULL)".
+
 The ordinary wall check is skipped while `wall_ng_timer` or `wall_wide_timer` is nonzero; the latter has its own
 wider check. The ordinary check compares the X coordinates after truncating them to `Sint32`, then clamps the
 actual floating-point position to the edge and sets `WALL_LEFT` or `WALL_RIGHT` (`src/pl_sub.c:1089-1132`). The

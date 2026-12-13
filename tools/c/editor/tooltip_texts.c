@@ -737,8 +737,17 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     },
     {
         "hd_unk1a1",
-        "Meaning not found in the source: the second of the padding bytes unk_1a[] at the end of HIT_DATA (include/"
-        "pl_data.h); no routine in src/ reads it.",
+        "The last byte of HIT_DATA (unk_1a[1], ex_flag in include/pl_data.h): this fork's extra rules. Bit 0x01 is "
+        "EX_PULL, set by the 'Pull on a Grounded Hit' box (which wins over this box's bit 0); the other bits are not "
+        "read. The Abyss's rows hold other bytes here, so an Abyss attacker's are not read.\n"
+        "Read by: src/pl_dmg.c:dm_back_move_hit",
+    },
+    {
+        "hd_pull",
+        "EX_PULL (bit 0x01 of unk_1a[1]): on a grounded hit with the ZU reaction the opponent slides toward the attacker "
+        "instead of away, by the same steps (the hit's strength picks them), and the corner does not push the attacker "
+        "back. A guard still pushes away, and an airborne hit still follows the Launch Angle and Knockback Power.\n"
+        "Read by: src/pl_dmg.c:dm_back_move_hit (from src/pl_dm.c:dm_zuri_move)",
     },
     {
         "assist_panel",
@@ -1531,7 +1540,7 @@ const char *const TOOLTIP_FIELD_KEYS[] = {
     "hd_shc_nogauge", "whiff_normal", "whiff_sp", "hd_guard", "hd_strength", "hd_k_low", "hd_k_back_max",
     "hd_element", "hd_hit_stop", "hd_guard_time", "hd_sandbag", "hd_sleep", "hd_catch_ng", "hd_piyo", "hd_hit_cnt",
     "hd_jug", "hd_abyss_jug", "hd_kd_preset", "hd_dm_no", "hd_black_combo", "hd_aerial_fin", "hd_fly_screen",
-    "hd_no_vec", "hd_no_zu", "hd_no_weight", "hd_power", "hd_vector", "hd_bounce_prop", "hd_bounce_air",
+    "hd_no_vec", "hd_no_zu", "hd_pull", "hd_no_weight", "hd_power", "hd_vector", "hd_bounce_prop", "hd_bounce_air",
     "hd_bounce_nofly", "hd_bounce_height", "cancel_jump", "cancel_special", "cancel_hyper", "cancel_separate", "rbeat_default",
     "rbeat_on", "rbeat_pct", "chains_on", "from_src", "rbeat_status", "from_status", "btn_from_add",
     "btn_from_remove",
@@ -1703,7 +1712,7 @@ const TooltipPair TOOLTIP_VAR_ALIASES[] = {
 const size_t TOOLTIP_N_VAR_ALIASES = sizeof TOOLTIP_VAR_ALIASES / sizeof *TOOLTIP_VAR_ALIASES;
 
 const char *const TOOLTIP_UNKNOWN_FIELDS[] = {
-    "hd_unk13", "hd_unk15", "hd_unk1a1", "hd_range", "hd_score",
+    "hd_unk13", "hd_unk15", "hd_range", "hd_score",
 };
 const size_t TOOLTIP_N_UNKNOWN_FIELDS = sizeof TOOLTIP_UNKNOWN_FIELDS / sizeof *TOOLTIP_UNKNOWN_FIELDS;
 

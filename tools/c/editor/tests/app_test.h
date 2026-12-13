@@ -749,7 +749,7 @@ static inline char *app_test_dump_picked(App *app)
         APP_TEST_V(hd_sandbag_time), APP_TEST_V(hd_sleep_time), APP_TEST_V(hd_catch_ng), APP_TEST_V(hd_piyo),
         APP_TEST_V(hd_hit_cnt), APP_TEST_V(hd_jug), APP_TEST_V(hd_abyss_jug), APP_TEST_V(hd_kd_preset),
         APP_TEST_V(hd_dm_no), APP_TEST_V(hd_dm_desc), APP_TEST_V(hd_fly_screen), APP_TEST_V(hd_no_vec),
-        APP_TEST_V(hd_no_zu), APP_TEST_V(hd_power), APP_TEST_V(hd_vector), APP_TEST_V(hd_physics_detail),
+        APP_TEST_V(hd_no_zu), APP_TEST_V(hd_pull), APP_TEST_V(hd_power), APP_TEST_V(hd_vector), APP_TEST_V(hd_physics_detail),
         APP_TEST_V(hd_mark), APP_TEST_V(hd_se), APP_TEST_V(hd_score), APP_TEST_V(hd_range), APP_TEST_V(hd_cpu_ans),
         APP_TEST_V(hd_rbox1), APP_TEST_V(hd_rbox2), APP_TEST_V(hd_unk13), APP_TEST_V(hd_unk15),
         APP_TEST_V(hd_unk1a0), APP_TEST_V(hd_unk1a1),

@@ -1101,6 +1101,47 @@ static void dm_blow_set( PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
 /****************************************************************/
 /*			The knock-back, each frame							*/
 /****************************************************************/
+static Uint8 back_pull ;	/* dm_back_move_hit's EX_PULL, for the dm_back_move it calls */
+
+/* EX_PULL's step: the victim is drawn in only until the two push boxes touch (measured as pl_push does), so the pull
+   never shoves the attacker away */
+static Float pull_room( PLAYER_WORK *pl_w, Float spd, Float rate )
+{
+	PLAYER_WORK *at_w = pl_w->dm_at_w ;
+	HIT_BOX *pb, *eb ;
+	Float x0, x1, room ;
+
+	if( !at_w ) at_w = pl_w->target_w ;
+	if( !at_w ) return spd ;
+	pb = pl_w->hit_box_tbl + pl_w->pl_stance + PUSH_BOX ;
+	eb = at_w->hit_box_tbl + at_w->pl_stance + PUSH_BOX ;
+	x0 = pb->x * pl_w->scale.x * 1.6666666f ;
+	if( pl_w->pl_dir ) x0 = -x0 ;
+	x0 += pl_w->pos.x ;
+	x1 = eb->x * at_w->scale.x * 1.6666666f ;
+	if( at_w->pl_dir ) x1 = -x1 ;
+	x1 += at_w->pos.x ;
+	room = x0 - x1 ;
+	if( room < 0.0f ) room = -room ;
+	room -= DOT_X( pb->w ) + DOT_X( eb->w ) ;
+	if( room <= 0.0f ) return 0.0f ;
+	if( spd * rate > room ) return room / rate ;
+	return spd ;
+}
+
+/* a grounded hit's slide (dm_zuri_move): a row with EX_PULL draws the victim toward the attacker, without the corner's
+   push on the attacker; the Abyss's rows hold other bytes in ex_flag, so an Abyss attacker's are not read */
+void dm_back_move_hit( PLAYER_WORK *pl_w )
+{
+	HIT_DATA *hd = pl_w->hit_data_adrs ;
+	PLAYER_WORK *at_w = pl_w->dm_at_w ;
+
+	if( !at_w ) at_w = pl_w->target_w ;
+	back_pull = hd && ( hd->ex_flag & EX_PULL ) && at_w && !ABYSS_CK( at_w ) ;
+	dm_back_move( pl_w ) ;
+	back_pull = 0 ;
+}
+
 void dm_back_move( register PLAYER_WORK *pl_w )
 {
 	HIT_DATA *hd = pl_w->hit_data_adrs ;
@@ -1121,8 +1162,9 @@ void dm_back_move( register PLAYER_WORK *pl_w )
 	}
 	dir = pl_w->dm_at_dir ;
 	if( pl_w->dm_attr & ATR_BACK_TURN ) dir = pl_w->pl_dir ^ 1 ;
+	if( back_pull ) dir ^= 1 ;
 	rate = 1.6666666f ;
-	if( pl_w->wall_flag ) if( !( hd->damage_type & NO_ZU ) && ( pl_w->wall_flag & 1 << ( pl_w->pl_dir & 1 ) ) ){
+	if( pl_w->wall_flag && !back_pull ) if( !( hd->damage_type & NO_ZU ) && ( pl_w->wall_flag & 1 << ( pl_w->pl_dir & 1 ) ) ){
 		at_w = pl_w->dm_at_w ;
 		if( !at_w ) at_w = pl_w->target_w ;
 		if( !( at_w->wall_flag & 1 << ( at_w->pl_dir & 1 ) ) ){
@@ -1138,6 +1180,7 @@ void dm_back_move( register PLAYER_WORK *pl_w )
 	step = pl_w->step_adrs ;
 	if( ( spd = *step++ ) > 0.0f ){
 		pl_w->step_adrs = step ;
+		if( back_pull ) spd = pull_room( pl_w, spd, rate ) ;
 		if( !dir ) spd = -spd ;
 		pl_w->pos.x += rate * spd ;
 	}

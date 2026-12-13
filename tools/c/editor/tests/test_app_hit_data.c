@@ -200,6 +200,28 @@ static void test_guard_damage_kind_and_type_are_written_whole(void)
     app_test_shared_end();
 }
 
+/* EX_PULL is bit 0 of unk_1a[1]: the check box sets and clears it, keeps the other bits, and the byte's box follows */
+static void test_the_pull_box_owns_bit_0_of_the_last_byte(void)
+{
+    OPEN(0);
+    REQUIRE(select_normal(app));
+    HitData *hd = app_current_hit_data(app);
+    hd->unk_1a_1 = 0x40;
+    app_sync_hit_data_to_ui(app);
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_hd_pull), "0");
+    tkc_var_set_int(tk, app->var_hd_pull, 1);
+    app_on_hit_data_changed(app);
+    hd = app_current_hit_data(app);
+    CHECK_INT_EQ(hd->unk_1a_1, 0x41);
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_hd_unk1a1), "65");
+    tkc_var_set_int(tk, app->var_hd_pull, 0);
+    app_on_hit_data_changed(app);
+    CHECK_INT_EQ(app_current_hit_data(app)->unk_1a_1, 0x40);
+    app_current_hit_data(app)->unk_1a_1 = 0;
+    app_sync_hit_data_to_ui(app);
+    app_test_shared_end();
+}
+
 static void test_invalid_hit_data_edit_is_atomic(void)
 {
     OPEN(0);
@@ -374,6 +396,7 @@ void suite_app_hit_data(void)
     test_a_bounce_height_that_is_not_a_number_is_0();
     test_the_vector_slider_rounds_to_int_and_applies();
     test_guard_damage_kind_and_type_are_written_whole();
+    test_the_pull_box_owns_bit_0_of_the_last_byte();
     test_invalid_hit_data_edit_is_atomic();
     test_a_hit_data_spin_arrow_pushes_one_undo();
     test_07_gui_smoke_and_hitbox_drag();

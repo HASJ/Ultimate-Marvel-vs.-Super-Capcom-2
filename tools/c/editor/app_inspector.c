@@ -276,6 +276,7 @@ static void knockback_cell(App *app, const char *cell)
     check(app, r, "No Corner Pushback (NO_ZU)", app->var_hd_no_zu, hit_changed, "hd_no_zu", "2");
     r = row(tk, box, "2 0");
     check(app, r, "Ignore Weight (NO_WEIGHT)", app->var_hd_no_weight, hit_changed, "hd_no_weight", "2");
+    check(app, r, "Pull on a Grounded Hit (EX_PULL)", app->var_hd_pull, hit_changed, "hd_pull", "2");
 
     r = row(tk, box, "4 0");
     spin(app, r, "Knockback Power (0..15):", app->var_hd_power, 0, 15, "5", "hd_power");
@@ -415,7 +416,7 @@ static void other_cell(App *app, const char *cell)
     spin(app, r, "Hyper/Move ID (unk_15):", app->var_hd_unk15, 0, 255, "4", "hd_unk15");
     r = row(tk, box, "3 0");
     spin(app, r, "Extra Hit Stun (unk_1a[0]):", app->var_hd_unk1a0, 0, 255, "4", "hd_unk1a0");
-    spin(app, r, "Pad [1] (unk_1a[1]):", app->var_hd_unk1a1, 0, 255, "4", "hd_unk1a1");
+    spin(app, r, "Ex Flags (unk_1a[1]):", app->var_hd_unk1a1, 0, 255, "4", "hd_unk1a1");
 }
 
 void app_build_inspector(App *app, const char *parent)

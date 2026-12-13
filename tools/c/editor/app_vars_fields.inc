@@ -151,7 +151,8 @@
     const char *var_hd_guard, *var_hd_strength, *var_hd_k_low, *var_hd_k_back_max, *var_hd_element;
     const char *var_hd_hit_stop, *var_hd_guard_time, *var_hd_guard_time_eff, *var_hd_sandbag_time;
     const char *var_hd_sleep_time, *var_hd_catch_ng, *var_hd_piyo, *var_hd_hit_cnt, *var_hd_jug, *var_hd_abyss_jug;
-    const char *var_hd_kd_preset, *var_hd_dm_no, *var_hd_dm_desc, *var_hd_fly_screen, *var_hd_no_vec, *var_hd_no_zu;
+    const char *var_hd_kd_preset, *var_hd_dm_no, *var_hd_dm_desc, *var_hd_fly_screen, *var_hd_no_vec, *var_hd_no_zu,
+        *var_hd_pull;
     const char *var_hd_power, *var_hd_vector, *var_hd_physics_detail;
     /* bounce */
     const char *var_bounce_prop, *var_bounce_need_air, *var_bounce_no_fly, *var_bounce_height;

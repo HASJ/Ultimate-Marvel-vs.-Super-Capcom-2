@@ -207,6 +207,7 @@ static void test_every_variable_has_its_python_default(void)
         {app->var_hd_fly_screen, "hd_fly_screen", "0"},
         {app->var_hd_no_vec, "hd_no_vec", "0"},
         {app->var_hd_no_zu, "hd_no_zu", "0"},
+        {app->var_hd_pull, "hd_pull", "0"},
         {app->var_hd_power, "hd_power", "0"},
         {app->var_hd_vector, "hd_vector", "0"},
         {app->var_hd_physics_detail, "hd_physics_detail", ""},
@@ -233,7 +234,7 @@ static void test_every_variable_has_its_python_default(void)
         {app->var_theme, "theme", "follow"}, /* theme_new(tk, "follow", ...) */
     };
     size_t n = sizeof want / sizeof want[0];
-    CHECK_INT_EQ(n, 123); /* the scalar variables of _init_vars: 125 assignments less the dict and the list */
+    CHECK_INT_EQ(n, 124); /* the scalar variables of _init_vars: 126 assignments less the dict and the list */
     char full[64];
     for (size_t i = 0; i < n; i++) {
         snprintf(full, sizeof full, "::mv::%s", want[i].name);

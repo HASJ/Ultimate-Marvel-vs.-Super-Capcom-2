@@ -261,6 +261,7 @@ void app_sync_hit_data_to_ui(App *app)
     SET(fly_screen, !!(hd->damage_type & CONST_FLY_SCREEN));
     SET(no_vec, !!(hd->damage_type & CONST_NO_VEC));
     SET(no_zu, !!(hd->damage_type & CONST_NO_ZU));
+    SET(pull, !!(hd->unk_1a_1 & CONST_EX_PULL));
 
     SET(power, hd->power & 15);
     SET(vector, hd->vector);
@@ -399,6 +400,9 @@ bool app_on_hit_data_changed(App *app)
     ASSIGN(unk_15, unk15, 0, 255);
     ASSIGN(unk_1a_0, unk1a0, 0, 255);
     ASSIGN(unk_1a_1, unk1a1, 0, 255);
+    bool pull; /* EX_PULL, bit 0 of unk_1a[1]: the check box's, whatever the byte's box says */
+    if (!app_inspector_read_bool(tk, app->var_hd_pull, &pull)) return false;
+    hd->unk_1a_1 = field_bits_merge_bits(hd->unk_1a_1, pull ? CONST_EX_PULL : 0, CONST_EX_PULL);
 #undef ASSIGN
 #undef READ
 
@@ -412,6 +416,9 @@ bool app_on_hit_data_changed(App *app)
     free(original->comment);
     *original = candidate;
     app->dirty_data = true;
+    app->suppress_callbacks = true; /* the byte's box shows the check box's bit */
+    tkc_var_set_int(tk, app->var_hd_unk1a1, original->unk_1a_1);
+    app->suppress_callbacks = false;
     const ConstIdNameDesc *dm = constants_dm_type(dm_no);
     tkc_var_set(tk, app->var_hd_dm_desc, dm ? dm->desc : "");
     app_update_physics_readouts(app);

@@ -27,6 +27,7 @@
 #define CONST_FLY_SCREEN 0x20
 #define CONST_NO_VEC 0x40
 #define CONST_NO_ZU 0x80
+#define CONST_EX_PULL 0x01 /* HIT_DATA unk_1a[1] (ex_flag): EX_PULL */
 
 #define CONST_A_GUARD_MASK 0x0F
 #define CONST_A_NOM 0x00

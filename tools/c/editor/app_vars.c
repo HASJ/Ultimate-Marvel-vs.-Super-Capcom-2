@@ -239,6 +239,7 @@ static void init_vars(App *app)
         {&app->var_hd_fly_screen, "hd_fly_screen", "0"},
         {&app->var_hd_no_vec, "hd_no_vec", "0"},
         {&app->var_hd_no_zu, "hd_no_zu", "0"},
+        {&app->var_hd_pull, "hd_pull", "0"},
         {&app->var_hd_power, "hd_power", "0"},
         {&app->var_hd_vector, "hd_vector", "0"},
         {&app->var_hd_physics_detail, "hd_physics_detail", ""},

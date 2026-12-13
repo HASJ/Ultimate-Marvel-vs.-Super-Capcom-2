@@ -261,6 +261,7 @@ static void test_every_inspector_control_has_its_tooltip(void)
         {app->var_hd_fly_screen, "hd_fly_screen", NULL},
         {app->var_hd_no_vec, "hd_no_vec", NULL},
         {app->var_hd_no_zu, "hd_no_zu", NULL},
+        {app->var_hd_pull, "hd_pull", NULL},
         {app->var_hd_no_weight, "hd_no_weight", NULL},
         {app->var_hd_power, "hd_power", "Knockback Power (0..15):"},
         {app->var_hd_vector, "hd_vector", "Launch Angle (0..31):"},
@@ -291,12 +292,12 @@ static void test_every_inspector_control_has_its_tooltip(void)
         {app->var_hd_unk13, "hd_unk13", "Special Flag (unk_13):"},
         {app->var_hd_unk15, "hd_unk15", "Hyper/Move ID (unk_15):"},
         {app->var_hd_unk1a0, "hd_unk1a0", "Extra Hit Stun (unk_1a[0]):"},
-        {app->var_hd_unk1a1, "hd_unk1a1", "Pad [1] (unk_1a[1]):"},
+        {app->var_hd_unk1a1, "hd_unk1a1", "Ex Flags (unk_1a[1]):"},
     };
 
     size_t controls = 0, labels = 0;
     check_inspector_tips(app, app->insp, expected, sizeof expected / sizeof expected[0], &controls, &labels);
-    CHECK_INT_EQ(controls, 66);
+    CHECK_INT_EQ(controls, 67);
     CHECK_INT_EQ(labels, 28);
     app_test_shared_end();
 }

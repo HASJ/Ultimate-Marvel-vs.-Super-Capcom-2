@@ -81,7 +81,7 @@ static const AttackColumn ATTACK_COLUMNS[AC_COUNT] = {
     NUM(AC_UNK13, "unk13", "Special Flag (unk_13)", 130, var_hd_unk13, 0, 255),
     NUM(AC_UNK15, "unk15", "Hyper/Move ID (unk_15)", 140, var_hd_unk15, 0, 255),
     NUM(AC_UNK1A0, "unk1a0", "Extra Hit Stun (unk_1a[0])", 150, var_hd_unk1a0, 0, 255),
-    NUM(AC_UNK1A1, "unk1a1", "Pad [1] (unk_1a[1])", 120, var_hd_unk1a1, 0, 255),
+    NUM(AC_UNK1A1, "unk1a1", "Ex Flags (unk_1a[1])", 120, var_hd_unk1a1, 0, 255),
     TEXT(AC_USED_BY, "used_by", "Used by", 200, false),
 };
 #undef NUM
