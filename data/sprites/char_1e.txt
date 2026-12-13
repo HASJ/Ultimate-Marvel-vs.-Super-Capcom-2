@@ -102,3 +102,47 @@ end
 compose 525
   stripes 5 0
 end
+
+# The air Ashura Senkuu (cancelled from a Zankuu Hadouken) starts in the Zankuu Hadouken's pose with the Tenma Gou
+# Zankuu's flames on his head and shoulders: the stock 267 to 274 draw those flames (colours 7 and 8) over a blacked-out
+# copy of the same pose; these paste only the flames, at the same origin, over the stock pose 258.
+# 546: flames of 267
+compose 258
+  paste 267 0 nearest 72,102 0,0;112,0;112,112;0,112 72,87 only=78
+end
+
+# 547: flames of 268
+compose 258
+  paste 268 0 nearest 72,104 0,0;112,0;112,112;0,112 72,87 only=78
+end
+
+# 548: flames of 269
+compose 258
+  paste 269 0 nearest 72,104 0,0;112,0;112,112;0,112 72,87 only=78
+end
+
+# 549: flames of 270
+compose 258
+  paste 270 0 nearest 72,112 0,0;112,0;112,112;0,112 72,87 only=78
+end
+
+# 550: flames of 271
+compose 258
+  paste 271 0 nearest 72,112 0,0;112,0;112,112;0,112 72,87 only=78
+end
+
+# 551: flames of 272
+compose 258
+  paste 272 0 nearest 72,101 0,0;112,0;112,112;0,112 72,87 only=78
+end
+
+# 552: flames of 273
+compose 258
+  paste 273 0 nearest 72,104 0,0;112,0;112,112;0,112 72,87 only=78
+end
+
+# 553: flames of 274
+compose 258
+  paste 274 0 nearest 72,112 0,0;112,0;112,112;0,112 72,87 only=78
+end
+

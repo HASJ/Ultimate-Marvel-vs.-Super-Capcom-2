@@ -91,7 +91,7 @@ extern const Sint32 pl1e_stand_00[], pl1e_stand_02[], pl1e_stand_03[], pl1e_jump
 	pl1e_unused_01[], pl1e_unused_02[], pl1e_change_02[], pl1e_change_02_loop[], pl1e_change_03[],
 	pl1e_change_03_loop[], pl1e_change_04[], pl1e_change_04_loop[], pl1e_special_29[], pl1e_special_30[],
 	pl1e_special_30_loop[], pl1e_special_31[], pl1e_special_32[], pl1e_special_33[],
-	pl1e_special_34[], pl1e_special_35[];
+	pl1e_special_34[], pl1e_special_35[], pl1e_special_36[], pl1e_special_37[];
 extern const Sint32 *const pl1e_stand_tbl[], *const pl1e_jump_tbl[], *const pl1e_dash_tbl[],
 	*const pl1e_crouch_tbl[], *const pl1e_turn_tbl[], *const pl1e_guard_tbl[],
 	*const pl1e_air_guard_tbl[], *const pl1e_stand_p_tbl[], *const pl1e_stand_k_tbl[],
@@ -239,7 +239,8 @@ const Sint32 *const pl1e_special_tbl[] = {
 	pl1e_special_12, pl1e_special_13, pl1e_special_14, pl1e_special_15, pl1e_special_16, pl1e_special_17,
 	pl1e_special_18, pl1e_special_19, pl1e_special_19, pl1e_special_21, pl1e_special_22, pl1e_special_23,
 	pl1e_special_24, pl1e_special_25, pl1e_special_26, pl1e_special_27, pl1e_special_28, pl1e_special_29,
-	pl1e_special_30, pl1e_special_31, pl1e_special_32, pl1e_special_33, pl1e_special_34, pl1e_special_35, 0,
+	pl1e_special_30, pl1e_special_31, pl1e_special_32, pl1e_special_33, pl1e_special_34, pl1e_special_35,
+	pl1e_special_36, pl1e_special_37, 0,
 };
 
 const Sint32 *const pl1e_super_tbl[] = {
@@ -2611,4 +2612,26 @@ const Sint32 pl1e_special_32[] = {
 	CG_FRAME(    0,    0,   3,           0,    78, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   5 ),
 	CG_FRAME(    0,    0,   4, END_OF_DATA,    70, 0x80,   0x40,              ATE,  0x00,          0,    0,   0,     0,      0,   5 ),
 	CG_NEXT( pl1e_special_32 ),
+};
+
+/* Char_Special 36: ashura_air_init (Ashura Senkuu out of the air, cancelled from a Zankuu Hadouken): he holds still in the
+   Zankuu Hadouken's pose (stock 258) with the Tenma Gou Zankuu's flames on his head and shoulders, the red of the stock
+   267 to 274 without their blacked-out body (sprites 546 to 553), 8 ticks; no hurt box, as the ground version's start */
+const Sint32 pl1e_special_36[] = {
+	CG_FRAME(    0,    0,   1,           0,   546, 0x80,   0xff,              ATE,  0x00,       0x04,    0,   0,     0,      0,   0 ),
+	CG_FRAME(    0,    0,   1,           0,   547, 0x80,   0xff,              ATE,  0x00,          0,    0,   0,     0,      0,   0 ),
+	CG_FRAME(    0,    0,   1,           0,   548, 0x80,   0xff,              ATE,  0x00,          0,    0,   0,     0,      0,   0 ),
+	CG_FRAME(    0,    0,   1,           0,   549, 0x80,   0xff,              ATE,  0x00,          0,    0,   0,     0,      0,   0 ),
+	CG_FRAME(    0,    0,   1,           0,   550, 0x80,   0xff,              ATE,  0x00,          0,    0,   0,     0,      0,   0 ),
+	CG_FRAME(    0,    0,   1,           0,   551, 0x80,   0xff,              ATE,  0x00,          0,    0,   0,     0,      0,   0 ),
+	CG_FRAME(    0,    0,   1,           0,   552, 0x80,   0xff,              ATE,  0x00,          0,    0,   0,     0,      0,   0 ),
+	CG_FRAME(    0,    0,   1, END_OF_DATA,   553, 0x80,   0xff,              ATE,  0x00,          0,    0,   0,     0,      0,   0 ),
+	CG_NEXT( pl1e_special_36 ),
+};
+
+/* Char_Special 37: ashura_air_aura, ashura_air_glide (the air Ashura Senkuu's slanted glide, and its slide on landing):
+   the teleport's gliding pose (the stock 0x8000 of Char_Special 21), held; no hurt box */
+const Sint32 pl1e_special_37[] = {
+	CG_FRAME(    0,    0,  -1, END_OF_DATA, 32768, 0x80,   0x00,                0,  0x00,       0x1f,    0,   0,     0,      0,   0 ),
+	CG_NEXT( pl1e_special_37 ),
 };

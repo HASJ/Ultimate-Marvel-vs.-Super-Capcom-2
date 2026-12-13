@@ -3,7 +3,7 @@
   "traits": [
     "Only one ground Gou Hadouken can be on screen at a time; the air Zankuu Hadouken is separate.",
     "Gou Shouryuuken hits several times; the hits left differ between hit and block.",
-    "Ashura Senkuu teleports forward (623) or back (421) with both punches or both kicks together (PP or KK); it has no hitbox.",
+    "Ashura Senkuu teleports forward (623) or back (421) with LP+HK (the longer slide) or LK+HP; it has no hitbox (both punches or both kicks are the hypers' buttons). Out of the air (cancelled from a Zankuu Hadouken) it glides down at a slant.",
     "Messatsu Gou Hadou lasts longer the more buttons are pressed while the beam is out.",
     "Shun Goku Satsu (LP, LP, 6, LK, HP) glides in and, if it catches, becomes a flurry of hits."
   ],
@@ -32,19 +32,19 @@
         "LK"
       ],
       "version_labels": {
-        "LP": "PP",
-        "LK": "KK"
+        "LP": "LP+HK",
+        "LK": "LK+HP"
       },
       "measure": {
         "LP": {
-          "input": "623+PP",
-          "display": "623+PP",
+          "input": "623+LP+HK",
+          "display": "623+LP+HK",
           "distance": "mid",
           "non_attack": true
         },
         "LK": {
-          "input": "623+KK",
-          "display": "623+KK",
+          "input": "623+LK+HP",
+          "display": "623+LK+HP",
           "distance": "mid",
           "non_attack": true
         }
@@ -57,19 +57,19 @@
         "LK"
       ],
       "version_labels": {
-        "LP": "PP",
-        "LK": "KK"
+        "LP": "LP+HK",
+        "LK": "LK+HP"
       },
       "measure": {
         "LP": {
-          "input": "421+PP",
-          "display": "421+PP",
+          "input": "421+LP+HK",
+          "display": "421+LP+HK",
           "distance": "mid",
           "non_attack": true
         },
         "LK": {
-          "input": "421+KK",
-          "display": "421+KK",
+          "input": "421+LK+HP",
+          "display": "421+LK+HP",
           "distance": "mid",
           "non_attack": true
         }

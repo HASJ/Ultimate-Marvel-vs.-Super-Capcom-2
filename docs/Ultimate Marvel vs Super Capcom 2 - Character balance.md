@@ -118,11 +118,13 @@
   - [x] Fired twice in a row: a second j236P during the first, LP or HP in either order (j236LP x2, j236HP x2, LP then HP, HP then LP); the second shot flies 10 degrees steeper (`zankuu_ck`, `src/s_pl1e.c`; `shl1e_00_zankuu_turn`, `src/shl1e_00.c`)
   - [x] Lower recovery: 12 ticks shorter (whole move 19 ticks for LP, 21 for HP, was 31 and 33; `Char_Special` 14 and 15)
   - [x] Faster shots, HP still the faster: LP 8 dots a frame across and 5 down (was 6 and 4), HP 13 and 8 (was 10 and 6)
-  - [x] Cancels into the Ashura Senkuu for half a level (72 of 144 points), as 236P does; refused with less; the teleport out of the air starts on the floor for now (its animation is to be tuned later)
+  - [x] Cancels into the Ashura Senkuu for half a level (72 of 144 points), as 236P does, out of the first or the second shot; refused with less. Out of the air it is the air version (see the Ashura Senkuu)
   - [x] No ground bounce (the user, 2026-12-13): its two rows are out of `bounce_rules[]` in `src/pl_bounce.c`
-* [x] 623PP, 421PP, 623KK, 421KK (Ashura Senkuu)
+* [x] 623+LP+HK, 421+LP+HK, 623+LK+HP, 421+LK+HP (Ashura Senkuu)
+  - [x] The buttons are LP+HK (the longer slide) and LK+HP (the user, 2026-12-13): both punches and both kicks are the hypers' buttons (236PP came out as the teleport)
   - [x] Shorter startup: about 14 ticks to the slide instead of 24 (whole move 58, 30, 51 and 32 ticks, was 68, 40, 61 and 42; `Char_Special` 21)
   - [x] 236P (and j236P) cancels into it once the shot is out, for half a level (72 points); refused with less (`pl1e_sp_cancel_ck`, `ashura_take`)
+  - [/] The air version (out of a Zankuu Hadouken): he holds still in the Zankuu Hadouken's pose with the Tenma Gou Zankuu's flames on his head and shoulders, 8 ticks (the red of the stock 267 to 274 pasted over the stock 258, without their blacked-out body: sprites 546 to 553, `Char_Special` 36), then glides down at a slant in the teleport's pose (`Char_Special` 37), forward for 623 and back for 421, 24 dots a frame across and 18 down for LP+HK, 18 and 14 for LK+HP (raised from 16 and 12 on the user's word), and lands into the ground version's slide (`ashura_air_init`, `ashura_air_aura`, `ashura_air_glide`); waiting for the user's look
 * [x] 236KK super (Messatsu Gou Rasen)
   - [x] Shorter startup: 25 ticks (was 34; `Char_Super` 10)
   - [x] Usable in the air: he keeps the jump's momentum through the spin; the first unguarded hit holds the opponent at their place to him ("glued") so that every hit lands, and the last hit is a wall bounce (hit row 5c, `bounce_rules[]` in `src/pl_bounce.c`) instead of the flying screen; landing during the wind-up turns it into the ground version, landing during the hits ends them (`gou_rasen_air_move`, `gou_rasen_glue`)

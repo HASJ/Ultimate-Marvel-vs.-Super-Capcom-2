@@ -5,7 +5,7 @@ ASSIST	beta	Gou Shouryuuken (H)	Anti-air	Messatsu Gou Shouryuu	Pos:-48,Dmg:16,Mi
 ASSIST	gamma	Tatsumaki Zankuukyaku (H)	Expansion	Messatsu Gou Rasen	Pos:+16,Dmg:5,Mid,KD
 TRAIT	Only one ground Gou Hadouken can be on screen at a time; the air Zankuu Hadouken is separate.
 TRAIT	Gou Shouryuuken hits several times; the hits left differ between hit and block.
-TRAIT	Ashura Senkuu teleports forward (623) or back (421) with both punches or both kicks together (PP or KK); it has no hitbox.
+TRAIT	Ashura Senkuu teleports forward (623) or back (421) with LP+HK (the longer slide) or LK+HP; it has no hitbox (both punches or both kicks are the hypers' buttons). Out of the air (cancelled from a Zankuu Hadouken) it glides down at a slant.
 TRAIT	Messatsu Gou Hadou lasts longer the more buttons are pressed while the beam is out.
 TRAIT	Shun Goku Satsu (LP, LP, 6, LK, HP) glides in and, if it catches, becomes a flurry of hits.
 MOVE	NORM	Stand LP	5LP	5	3	3	+6	+5	M	Calc:Blk
@@ -42,10 +42,10 @@ MOVE	SPEC	Tatsumaki Zankuukyaku in the air (LK)	air 214+LK	7	15(6)	19	+15	+8	M
 MOVE	SPEC	Tatsumaki Zankuukyaku in the air (HK)	air 214+HK	7	27(9)	7	+15	+8	M	
 MOVE	SPEC	Zankuu Hadouken (LP)	air 236+LP	9	1	19	+10	+3	M	AirFin,Projectile
 MOVE	SPEC	Zankuu Hadouken (HP)	air 236+HP	9	1	21	+8	+1	M	AirFin,Projectile
-MOVE	SPEC	Ashura Senkuu F (PP)	623+PP	-	-	58	-	-	M	Invuln:1-46F
-MOVE	SPEC	Ashura Senkuu F (KK)	623+KK	-	-	51	-	-	M	Invuln:1-46F
-MOVE	SPEC	Ashura Senkuu B (PP)	421+PP	-	-	30	-	-	M	Invuln:1-46F
-MOVE	SPEC	Ashura Senkuu B (KK)	421+KK	-	-	32	-	-	M	Invuln:1-46F
+MOVE	SPEC	Ashura Senkuu F (LP+HK)	623+LP+HK	-	-	58	-	-	M	Invuln:1-46F;59-88F
+MOVE	SPEC	Ashura Senkuu F (LK+HP)	623+LK+HP	-	-	51	-	-	M	Invuln:1-46F;59-88F
+MOVE	SPEC	Ashura Senkuu B (LP+HK)	421+LP+HK	-	-	30	-	-	M	Invuln:1-46F;59-88F
+MOVE	SPEC	Ashura Senkuu B (LK+HP)	421+LK+HP	-	-	32	-	-	M	Invuln:1-46F;59-88F
 MOVE	SPEC	Tenma Kuujinkyaku (LK)	air 236+LK	13	11	12	+1	+0	M	
 MOVE	SPEC	Tenma Kuujinkyaku (HK)	air 236+HK	17	11	4	+12	+11	M	
 MOVE	HYPER	Tenma Gou Zankuu	air 236+PP	17	1	87	KD	+5	M	Projectile

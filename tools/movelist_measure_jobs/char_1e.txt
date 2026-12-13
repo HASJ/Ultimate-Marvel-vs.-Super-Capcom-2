@@ -34,10 +34,10 @@ JOB	sp_jtatsumaki:LK	SPEC	air 214+LK	auto	close,air:12
 JOB	sp_jtatsumaki:HK	SPEC	air 214+HK	auto	close,air:12
 JOB	sp_zankuu:LP	SPEC	air 236+LP	auto	close,air:12
 JOB	sp_zankuu:HP	SPEC	air 236+HP	auto	close,air:12
-JOB	sp_ashura:LP	SPEC	623+PP	none	mid,non_attack
-JOB	sp_ashura:LK	SPEC	623+KK	none	mid,non_attack
-JOB	sp_ashura_b:LP	SPEC	421+PP	none	mid,non_attack
-JOB	sp_ashura_b:LK	SPEC	421+KK	none	mid,non_attack
+JOB	sp_ashura:LP	SPEC	623+LP+HK	none	mid,non_attack
+JOB	sp_ashura:LK	SPEC	623+LK+HP	none	mid,non_attack
+JOB	sp_ashura_b:LP	SPEC	421+LP+HK	none	mid,non_attack
+JOB	sp_ashura_b:LK	SPEC	421+LK+HP	none	mid,non_attack
 JOB	sp_kuujin:LK	SPEC	air 236+LK	auto	close,air:12
 JOB	sp_kuujin:HK	SPEC	air 236+HK	auto	close,air:12
 JOB	sp_tenma:*	HYPER	air 236+PP	auto	close,air:12,gauge:3
