@@ -128,6 +128,7 @@
 * [x] 236KK super (Messatsu Gou Rasen)
   - [x] Shorter startup: 25 ticks (was 34; `Char_Super` 10)
   - [x] Usable in the air: he keeps the jump's momentum through the spin; the first unguarded hit holds the opponent at their place to him ("glued") so that every hit lands, and the last hit is a wall bounce (hit row 5c, `bounce_rules[]` in `src/pl_bounce.c`) instead of the flying screen; landing during the wind-up turns it into the ground version, landing during the hits ends them (`gou_rasen_air_move`, `gou_rasen_glue`)
+  - [x] The air version hits harder, as it lands only 2 to 4 hits (it combos after j236LK): its rising hits are hit row 5d (10 damage, the ground ones 4) and its last hit, row 5c, does 25 (the ground one 16); on Ryu 2 hits and the last do 45, what the whole ground version does
 * [x] Shun Goku Satsu (LP LP 6 LK HP)
   - [x] Faster travel: 10 dots a frame (was 3.5), so that its 40 ticks cross the whole visible screen
   - [x] Fully invincible from the command to the end: nothing hits or throws him

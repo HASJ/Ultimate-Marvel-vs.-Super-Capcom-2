@@ -3225,6 +3225,7 @@ static void gou_rasen_hit( PLAYER_WORK *pl_w )
 	if( pl_w->cg_type ){
 		pl_w->cg_type = 0 ;
 		pl_w->atck_no = pl1e_at_gou_rasen ;
+		if( PL1E_LW( pl_w )->rs_air ) pl_w->atck_no = pl1e_at_gou_rasen_air ;	/* the air version's stronger hits */
 		HIT_RESET( pl_w ) ;
 	}
 }
@@ -3307,6 +3308,7 @@ static void gou_rasen_init( PLAYER_WORK *pl_w )
 	PL1E_LW( pl_w )->rs_glue = 0 ;
 	if( !PL1E_LW( pl_w )->rs_air ) pl_w->pos.y = pl_w->ground_y ;
 	pl_w->atck_no = pl1e_at_gou_rasen ;
+	if( PL1E_LW( pl_w )->rs_air ) pl_w->atck_no = pl1e_at_gou_rasen_air ;
 	HIT_RESET( pl_w ) ;
 	pl_char_set( pl_w, Char_Super, 10 ) ;
 }
@@ -3365,7 +3367,8 @@ static void gou_rasen_rise( PLAYER_WORK *pl_w )
 	if( -- pl_w->timer0 <= 0 ){
 		pl_w->routine_2 ++ ;
 		if( pl_w->timer1 ){
-			pl_w->atck_no = PL1E_LW( pl_w )->rs_air ? pl1e_at_gou_rasen_air_last : pl1e_at_gou_rasen_last ;
+			pl_w->atck_no = pl1e_at_gou_rasen_last ;
+			if( PL1E_LW( pl_w )->rs_air ) pl_w->atck_no = pl1e_at_gou_rasen_air_last ;
 			HIT_RESET( pl_w ) ;
 			pl_char_set( pl_w, Char_Super, 11 ) ;
 		} else {
