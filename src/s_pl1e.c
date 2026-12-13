@@ -120,6 +120,7 @@ void pl1e_tbl_set( PLAYER_WORK *pl_w )
 /****************************************************************/
 void pl1e_com_ck( PLAYER_WORK *pl_w )
 {
+	if( pl_w->pl_stance != STANCE_AIR ) PL1E_LW( pl_w )->zk_air = 0 ;	/* the Zankuu Hadoukens of a stay in the air (zankuu_fall) */
 	if( pl_v_combi_ck( pl_w ) ) return ;
 	if( pl_assist_ck( pl_w ) ) return ;
 	if( pl_change_ck( pl_w ) ) return ;
@@ -2045,6 +2046,27 @@ static void zankuu_xy_move( PLAYER_WORK *pl_w )
 	if( pl_w->pos.y <= pl_w->ground_y ) pl_w->pos.y = pl_w->ground_y ;
 }
 
+/*==============================================================*/
+/*			From the third Zankuu Hadouken since he left the	*/
+/*			ground, counting only those not cancelled (a pair	*/
+/*			counts once, an Ashura Senkuu or a misogi out of	*/
+/*			one takes it off the count), each one makes him		*/
+/*			fall faster: ZK_FALL_STEP more down a frame for		*/
+/*			each past ZK_FALL_FREE, at most ZK_FALL_MAX of		*/
+/*			them. cur: the count with the move now playing		*/
+/*==============================================================*/
+#define	ZK_FALL_FREE	2
+#define	ZK_FALL_MAX		4
+#define	ZK_FALL_STEP	DOT_Y( 1.0f )
+
+static Float zankuu_fall( int cur )
+{
+	int n = cur > ZK_FALL_FREE ? cur - ZK_FALL_FREE : 0 ;
+
+	if( n > ZK_FALL_MAX ) n = ZK_FALL_MAX ;
+	return n * ZK_FALL_STEP ;
+}
+
 static void zankuu_init( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw );
 static void zankuu_move( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw );
 static void zankuu_end( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw );
@@ -2077,6 +2099,7 @@ static void zankuu_init( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 	pl_w->spd.y /= 8.0f ;
 	pl_w->acc.y /= 64.0f ;
 	pl_w->acc.x = 0.0f ;
+	pl_w->spd.y -= zankuu_fall( lw->zk_air + 1 ) ;	/* past the second the stall gives way to a fall */
 	pl_char_set( pl_w, Char_Special, pl_w->atck_level + 14 ) ;
 }
 
@@ -2097,7 +2120,8 @@ static void zankuu_end( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 {
 	zankuu_xy_move( pl_w ) ;
 	if( pl_char_move( pl_w ) < 0 ){
-		pl_w->spd.y = 0.0f ;
+		if( lw->zk_air < 255 ) lw->zk_air ++ ;	/* it played out: it counts */
+		pl_w->spd.y = -zankuu_fall( lw->zk_air ) ;	/* 0 for the first two: the jump's fall starts from rest */
 		pl_w->acc.y = 0.0f ;
 		pl_jump_ret( pl_w ) ;
 	}
