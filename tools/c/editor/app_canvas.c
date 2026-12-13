@@ -326,8 +326,17 @@ static bool ev_canvas_focus(void *ctx, const TkcEvent *ev)
     return false;
 }
 
+/* The canvas's own <ButtonPress-1> and <ButtonPress-3> take a click before the help tip's <ButtonPress> sees it, so
+   these close the tip themselves */
+static void hide_canvas_tip(App *app)
+{
+    ToolTip *t = tooltip_of(app->tips, app->canvas);
+    if (t) tooltip_hide(t);
+}
+
 static bool ev_canvas_lpress(void *ctx, const TkcEvent *ev)
 {
+    hide_canvas_tip(ctx);
     app_on_canvas_lpress(ctx, (double)ev->x, (double)ev->y);
     return false;
 }
@@ -360,6 +369,7 @@ static void zoom(App *app, int delta);
 static bool ev_canvas_wheel(void *ctx, const TkcEvent *ev)
 {
     App *app = ctx;
+    hide_canvas_tip(app);
     app->wheel_rest += ev->delta;
     int steps = app->wheel_rest / 120;
     app->wheel_rest -= steps * 120;
@@ -385,6 +395,7 @@ static bool ev_canvas_hover(void *ctx, const TkcEvent *ev)
 
 static bool ev_canvas_pan_start(void *ctx, const TkcEvent *ev)
 {
+    hide_canvas_tip(ctx);
     app_on_canvas_pan_start(ctx, (double)ev->x, (double)ev->y);
     return false;
 }
@@ -504,7 +515,7 @@ void app_build_centre(App *app, const char *parent)
     tkc_bind(tk, c, "<B1-Motion>", false, ev_canvas_ldrag, app);
     tkc_bind(tk, c, "<ButtonRelease-1>", false, ev_canvas_lrelease, app);
     tkc_bind(tk, c, "<Motion>", false, ev_canvas_hover, app);
-    tkc_bind(tk, c, "<Leave>", false, ev_canvas_leave, app);
+    tkc_bind(tk, c, "<Leave>", true, ev_canvas_leave, app);	/* added: the help tip's <Leave> closes it */
     tkc_bind(tk, c, "<MouseWheel>", false, ev_canvas_wheel, app);
     tkc_bind(tk, c, "<ButtonPress-3>", false, ev_canvas_pan_start, app);
     tkc_bind(tk, c, "<B3-Motion>", false, ev_canvas_pan_move, app);
