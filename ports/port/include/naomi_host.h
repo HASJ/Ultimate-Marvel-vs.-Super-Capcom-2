@@ -253,6 +253,9 @@ double config_rate(void);                            /* the game's frames a seco
 int config_on(const char* key);                      /* mvc2.cfg's key: 1 on, 0 off, -1 auto or not set */
 void config_read(void);                              /* mvc2.cfg read now, before pick_game reads it */
 int config_log_off(void);                            /* log = off (or MVC2_LOG=off): no log file */
+enum { REGIONS = 5 };
+int config_region(void);                             /* region= now: a host_country, usa unless set */
+const char* region_name(int country);                /* a host_country's name in mvc2.cfg (usa for one unknown) */
 const char* host_save_path(const char* name);
 extern FILE* host_log_file;     /* set, host_log writes a copy there too */
 void config_set(const char* key, const char* value); /* and saves mvc2.cfg */

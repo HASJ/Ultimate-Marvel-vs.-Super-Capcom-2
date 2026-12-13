@@ -62,10 +62,11 @@ int mister_pause_asked(void);
 void mister_pause_state(unsigned state);
 /* and its settings page: a setting asked for (1: which, a TS_* of test_mode.h or MISTER_SET_*, and its value), and
    the settings as saved and whether they can change now, MISTER_SETS_* */
-enum { MISTER_SET_UNLOCK = 10, MISTER_SET_VOLUME = 12, MISTER_SET_CROP = 13, MISTER_SET_DEFAULTS = 14,
+enum { MISTER_SET_UNLOCK = 10, MISTER_SET_REGION = 11, MISTER_SET_VOLUME = 12, MISTER_SET_CROP = 13, MISTER_SET_DEFAULTS = 14,
        MISTER_SET_RESTART = 15, MISTER_SET_TEST = 16 };
 enum { MISTER_SETS_SHOWN = 1, MISTER_SETS_NET = 2, MISTER_SETS_SCRIPT = 4, MISTER_SETS_TEST = 8, MISTER_SETS_WAITING = 16,
-       MISTER_SETS_DC = 32, MISTER_SETS_VOLUME = 64, MISTER_SETS_UNLOCK = 128, MISTER_SETS_TESTMENU = 256 };
+       MISTER_SETS_DC = 32, MISTER_SETS_VOLUME = 64, MISTER_SETS_UNLOCK = 128, MISTER_SETS_TESTMENU = 256,
+       MISTER_SETS_REGION = 512 };
 int mister_setting_asked(int* which, int* value);
 void mister_settings_state(unsigned state, const int8_t* values, int count);
 /* the exit status of a run that was netplay's: the wrapper starts the game again as it was */

@@ -35,8 +35,8 @@ tells you what and where. Put it there and press Enter.
 
 - **F1** (or Back with the right shoulder held): the menu, on three pages (Tab or a shoulder button turns the page).
   CONTROLS: Enter sets a control from the next key or button you press, Delete puts back its default. SETTINGS: the
-  renderer, picture, sprites, HUD, full screen, the sound, UNLOCK ALL, the test menu and a restart (UNLOCK ALL waits
-  for one, so it has a `*`). NETPLAY: see Netplay below. Escape closes.
+  renderer, picture, sprites, HUD, full screen, the sound, UNLOCK ALL, REGION, the test menu and a restart (UNLOCK
+  ALL and REGION wait for one, so they have a `*`). NETPLAY: see Netplay below. Escape closes.
 - **F2:** the arcade's test menu, with its game data and settings (difficulty, timer, free play and so on). Arrows
   choose, Enter sets, Escape goes back. SAVE & EXIT keeps them for the next game.
 - **F3:** frame times.
@@ -154,7 +154,8 @@ games played this way still count in the records.
 
 `region` sets the arcade board's country: `usa` (the default), `japan`, `export`, `korea` or `australia`. The
 Japanese board has its own unlock order, its own CPU difficulty curve, and some different names and pictures. Each
-country has its own warning screen. Changing it resets the test menu's settings to that country's defaults. The
+country has its own warning screen. Changing it resets the test menu's settings to that country's defaults. It's in
+the F1 menu's SETTINGS page, the MiSTer's Game settings and the 3DS's REGION button too. The
 Dreamcast version is always the USA disc.
 
 ### OSC output (`osc`)

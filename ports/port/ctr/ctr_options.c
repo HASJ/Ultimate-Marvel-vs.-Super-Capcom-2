@@ -1,6 +1,6 @@
 /*
  * ctr_options.c  The bottom screen while the game runs: the options' buttons, drawn when something changes, and the
- * screens they open (the version chooser, the controls)
+ * screens they open (the version chooser, the controls, the region)
  */
 
 #include <stdio.h>
@@ -25,6 +25,7 @@
 #include "lores_lz.h"
 #include "netplay_lz.h"
 #include "leave_lz.h"
+#include "region_lz.h"
 #include "test_mode.h"
 #ifdef MVC2_NETPLAY
 #include "net_play.h"
@@ -33,7 +34,7 @@
 volatile int ctr_bottom_lost;
 
 enum { BUTTON_W = 116, BUTTON_H = 29, DIM = 110, LEFT_X = 28, MID_X = 102, RIGHT_X = 176 };
-enum { B_SCALE, B_VERSION, B_CONTROLS, B_UNLOCK, B_DIP, B_WIDE, B_NET, BUTTONS };
+enum { B_SCALE, B_VERSION, B_CONTROLS, B_UNLOCK, B_DIP, B_WIDE, B_NET, B_REGION, BUTTONS };
 
 static int shown;           /* the screen is ours: drawn once, and again only when it changes */
 static int pressed = -1;    /* the button under a touch held */
@@ -73,13 +74,13 @@ static int visible(int b) {
     if (netplay() && b != B_SCALE && b != B_WIDE) {
         return 0;
     }
-    return b == B_WIDE ? wide >= 0 : (b != B_CONTROLS && b != B_DIP) || arcade();
+    return b == B_WIDE ? wide >= 0 : (b != B_CONTROLS && b != B_DIP && b != B_REGION) || arcade();
 }
 
 /* the shown buttons in order, two to a row and one left over in the middle, closer with four rows; in netplay LEAVE
    in the last row, below the session's line */
 static int place(int b, int* y) {
-    static const int order[BUTTONS] = { B_SCALE, B_VERSION, B_CONTROLS, B_DIP, B_WIDE, B_UNLOCK, B_NET };
+    static const int order[BUTTONS] = { B_SCALE, B_VERSION, B_CONTROLS, B_DIP, B_WIDE, B_UNLOCK, B_REGION, B_NET };
     int i, n = 0, all = 0;
     for (i = 0; i < BUTTONS; i++) {
         if (order[i] == b) {
@@ -199,8 +200,8 @@ static void draw_button(u16* fb, int b, int dim) {
     } art[] = { { native_lz, &native_lz_size }, { stretch_lz, &stretch_lz_size }, { switch_lz, &switch_lz_size },
                 { controls_lz, &controls_lz_size }, { unlock_lz, &unlock_lz_size },
                 { dip_lz, &dip_lz_size }, { lores_lz, &lores_lz_size }, { hires_lz, &hires_lz_size },
-                { netplay_lz, &netplay_lz_size }, { leave_lz, &leave_lz_size } };
-    int i = b == B_SCALE ? stretch : b == B_WIDE ? 6 + wide : b == B_NET ? 8 + netplay() : b + 1, x, y;
+                { netplay_lz, &netplay_lz_size }, { leave_lz, &leave_lz_size }, { region_lz, &region_lz_size } };
+    int i = b == B_SCALE ? stretch : b == B_WIDE ? 6 + wide : b == B_NET ? 8 + netplay() : b == B_REGION ? 10 : b + 1, x, y;
     int py, px0 = place(b, &py);
     u32* px = ctr_art_unpack(art[i].lz, *art[i].size, 128 * 32 * 4);
     if (px == NULL) {
@@ -414,6 +415,74 @@ static void controls(void) {
     save_keys();
 }
 
+/* the region: the arcade board's country, one a row, the one now marked; taken at the game's next start */
+static const char* const regions[REGIONS] = { "Japan", "USA", "Export", "Korea", "Australia" };
+
+static void draw_regions(int chosen) {
+    u16* fb = ctr_art_bottom();
+    int i, x, y, now = config_region();
+    ctr_ui_back(fb);
+    for (y = ROW_Y - 6; y < ROW_Y + REGIONS * ROW_H + 4; y++) {
+        for (x = ROWS_X - 8; x < ROWS_X + ROWS_W + 8; x++) {
+            int in = y >= ROW_Y + chosen * ROW_H - 5 && y < ROW_Y + chosen * ROW_H + 13;
+            u32 c = get(fb, x, y);
+            put(fb, x, y, in ? 0x6040A0 : (c >> 2 & 0x3F3F3F));
+        }
+    }
+    ctr_ui_text(fb, ROWS_X, ROW_Y - 24, "The arcade board's country", 0xFFFFFF);
+    for (i = 0; i < REGIONS; i++) {
+        u32 c = i == chosen ? 0xFFFFFF : 0xFFE040;
+        ctr_ui_text(fb, ROWS_X, ROW_Y + i * ROW_H, regions[i], c);
+        if (i == now) {
+            ctr_ui_text(fb, ROWS_X + ROWS_W - 8 * 3, ROW_Y + i * ROW_H, "now", c);
+        }
+    }
+    ctr_ui_text(fb, 24, 170, "Japan's has its own unlocks and", 0xFFFFFF);
+    ctr_ui_text(fb, 24, 186, "difficulty. A new one restarts", 0xFFFFFF);
+    ctr_ui_text(fb, 24, 202, "the game. A choose   B back", 0xFFFFFF);
+    ctr_art_flush();
+}
+
+static int region_row_at(const void* ctx, int x, int y) {
+    (void)ctx, (void)x;
+    return y >= ROW_Y - 5 && y < ROW_Y + REGIONS * ROW_H - 5 ? (y - ROW_Y + 5) / ROW_H : -1;
+}
+
+/* the one chosen, or -1 for none */
+static int choose_region(void) {
+    CTR_TOUCH touch = { 0 };
+    int chosen = config_region(), drawn = -1, row, let_go;
+    while (aptMainLoop()) {
+        u32 down;
+        hidScanInput();
+        down = hidKeysDown();
+        if (down & (KEY_B | KEY_START)) {
+            return -1;
+        }
+        if (down & KEY_A) {
+            return chosen;
+        }
+        if (down & (KEY_UP | KEY_DOWN)) {
+            chosen = (chosen + (down & KEY_UP ? REGIONS - 1 : 1)) % REGIONS;
+        }
+        row = ctr_touch(&touch, region_row_at, NULL, &let_go);
+        if (row >= 0) {
+            chosen = row;
+        }
+        if (let_go >= 0) {
+            return let_go;
+        }
+        if (chosen != drawn || ctr_bottom_lost) {
+            ctr_bottom_lost = 0;
+            draw_regions(chosen);
+            drawn = chosen;
+        }
+        gspWaitForVBlank();
+        ctr_render_alive();
+    }
+    return -1;
+}
+
 /* the arcade's test menu: its 40 by 30 characters in the console's font, on black */
 static void draw_test(void) {
     const TEST_SCREEN* s = test_mode_screen();
@@ -532,6 +601,17 @@ int ctr_options_input(void) {
         case B_NET:
             act = netplay() ? OPT_LEAVE : OPT_NET;
             break;
+        case B_REGION: {
+            int want;
+            ctr_audio_idle();
+            want = choose_region();
+            wait_release();
+            if (want >= 0 && want != config_region()) {
+                config_set("region", region_name(want));
+                act = OPT_RESTART;
+            }
+            break;
+        }
         }
     }
     if (touched >= 0 || ctr_bottom_lost) {

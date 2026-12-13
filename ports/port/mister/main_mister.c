@@ -277,7 +277,7 @@ static void pause_frame(void) {
 }
 
 /* The OSD's settings page: the arcade's settings as saved, set one at a time as the test menu saves them, crop=,
-   volume= and unlock= from mvc2.cfg, a restart to take them, and the test menu. The settings, unlock, the test menu
+   volume=, unlock= and region= from mvc2.cfg, a restart to take them, and the test menu. The settings, unlock, the test menu
    and the restart are off in netplay, while a replay or a test plays, or in the test menu; crop and the volume can
    change any time, since they only change how the game is shown and heard. */
 static int restart_req, restart_fresh;
@@ -320,6 +320,9 @@ static void settings_poll(void) {
     } else if (asked && which == MISTER_SET_UNLOCK) {
         config_set("unlock", value ? "all" : "off");
         host_log("settings: unlock set to %s, taken at the next start", value ? "all" : "off");
+    } else if (asked && which == MISTER_SET_REGION && !dc) {
+        config_set("region", region_name(value));
+        host_log("settings: region set to %s, taken at the next start", region_name(value));
     } else if (asked && which == MISTER_SET_TEST && !dc) {
         paused = pause_grab = 0;
         test_mode_open("A", "B");
@@ -347,9 +350,11 @@ static void settings_poll(void) {
     values[MISTER_SET_CROP] = (int8_t)(crop >= 0 ? crop_saved() : -1);
     values[MISTER_SET_VOLUME] = (int8_t)snd_volume();
     values[MISTER_SET_UNLOCK] = (int8_t)unlock_saved();
-    state |= MISTER_SETS_VOLUME | MISTER_SETS_UNLOCK | (dc ? 0 : MISTER_SETS_TESTMENU);
-    /* netplay plays the host's, a test run its own */
-    if (!(state & (MISTER_SETS_NET | MISTER_SETS_SCRIPT)) && unlock_saved() != (host_unlock != 0)) {
+    values[MISTER_SET_REGION] = (int8_t)config_region();
+    state |= MISTER_SETS_VOLUME | MISTER_SETS_UNLOCK | (dc ? 0 : MISTER_SETS_TESTMENU | MISTER_SETS_REGION);
+    /* netplay plays the host's, a test run its own; the Dreamcast's disc is always the USA's */
+    if (!(state & (MISTER_SETS_NET | MISTER_SETS_SCRIPT)) &&
+        (unlock_saved() != (host_unlock != 0) || (!dc && config_region() != host_country))) {
         state |= MISTER_SETS_WAITING;
     }
     state |= crop >= 0 && crop_saved() != crop ? MISTER_SETS_WAITING : 0;

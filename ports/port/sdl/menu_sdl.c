@@ -1,9 +1,11 @@
 /*
  * menu_sdl.c  The F1 menu over the paused game, on its pages: CONTROLS (each player's keys and buttons), SETTINGS
- * (the picture, full screen, the sound's output, mode and volume, unlock all, the test menu, a restart and exit)
+ * (the picture, full screen, the sound's output, mode and volume, unlock all, the region, the test menu, a restart and
+ * exit)
  * and NETPLAY (netmenu_sdl.c)
  */
 
+#include <ctype.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -52,7 +54,7 @@ enum {
 };
 enum {
     ROW_DEFAULTS = ACTIONS, ROW_RENDERER, ROW_PICTURE, ROW_SPRITES, ROW_HUD, ROW_FULL, ROW_OUTPUT, ROW_MODE, ROW_VOLUME,
-    ROW_UNLOCK, ROW_TEST, ROW_RESTART, ROW_DONE, ROW_EXIT, ROWS
+    ROW_UNLOCK, ROW_REGION, ROW_TEST, ROW_RESTART, ROW_DONE, ROW_EXIT, ROWS
 };
 
 /* the line each row is on; the lines between are gaps and the groups' names */
@@ -60,8 +62,8 @@ static int row_line(int a) {
     static const int settings[ROWS - ROW_RENDERER] = {
         3, 4, 5, 6, 7,      /* DISPLAY */
         10, 11, 12,         /* SOUND */
-        15, 16, 17,         /* GAME */
-        19, 20,
+        15, 16, 17, 18,     /* GAME */
+        20, 21,
     };
     return a < ACTIONS ? 4 + a : a == ROW_DEFAULTS ? 17 : settings[a - ROW_RENDERER];
 }
@@ -72,17 +74,22 @@ static int unlock_saved(void) {
     return v != NULL && strcmp(v, "all") == 0;
 }
 
-static int unlock_waiting(void) {
-    return unlock_saved() != (host_unlock != 0);
-}
-
 static int is_arcade(void) {
     return strstr(game_title(), "Dreamcast") == NULL;
 }
 
-/* rows that can't be chosen now: the test menu is the arcade's */
+static int unlock_waiting(void) {
+    return unlock_saved() != (host_unlock != 0);
+}
+
+/* region= as mvc2.cfg has it against the board's now (the Dreamcast's disc is always the USA's) */
+static int region_waiting(void) {
+    return is_arcade() && config_region() != host_country;
+}
+
+/* rows that can't be chosen now: the test menu and the region are the arcade's */
 static int row_off(int a) {
-    return a == ROW_TEST && !is_arcade();
+    return (a == ROW_TEST || a == ROW_REGION) && !is_arcade();
 }
 
 static const char* const pictures[] = { "exact", "fast", "lite+fast", "fast+half" };
@@ -260,6 +267,11 @@ static const char* setting(int a, char* buf, size_t size) {
         snprintf(buf, size, "%d%s", snd_volume(), snd_volume() == 0 ? "  (OFF)" : "");
     } else if (a == ROW_UNLOCK) {
         snprintf(buf, size, "%s", unlock_saved() ? "ON" : "OFF");
+    } else if (a == ROW_REGION) {
+        snprintf(buf, size, "%s", region_name(config_region()));
+        for (i = 0; buf[i] != 0; i++) {
+            buf[i] = (char)toupper((unsigned char)buf[i]);
+        }
     } else if (renderer_kind() != RENDERER_SOFT) {
         /* OpenGL: the resolution, not the aa */
         int i = gpu_picture(), w = 0, h = 0;
@@ -343,12 +355,14 @@ void menu_draw(uint32_t* frame, int w, int h) {
             const char* name = a == ROW_RENDERER ? "RENDERER" : a == ROW_PICTURE ? "PICTURE" : a == ROW_SPRITES ? "SPRITES"
                                : a == ROW_HUD ? "HUD" : a == ROW_FULL ? "FULL SCREEN" : a == ROW_OUTPUT ? "OUTPUT"
                                : a == ROW_MODE ? "MODE" : a == ROW_VOLUME ? "VOLUME" : a == ROW_UNLOCK ? "UNLOCK ALL*"
-                               : a == ROW_TEST ? "TEST MENU" : a == ROW_DONE ? "DONE" : a == ROW_EXIT ? "EXIT THE GAME"
-                               : unlock_waiting() ? "RESTART TO TAKE THE CHANGES" : "RESTART THE GAME";
+                               : a == ROW_REGION ? "REGION*" : a == ROW_TEST ? "TEST MENU" : a == ROW_DONE ? "DONE" : a == ROW_EXIT ? "EXIT THE GAME"
+                               : unlock_waiting() || region_waiting() ? "RESTART TO TAKE THE CHANGES" : "RESTART THE GAME";
             draw_text(1, row_line(a), name, color);     /* under its group's name */
-            if (a <= ROW_UNLOCK) {
+            if (a == ROW_REGION && row_off(a)) {
+                draw_text(14, row_line(a), "USA  (ARCADE ONLY)", color);
+            } else if (a <= ROW_REGION) {
                 snprintf(line, sizeof line, "< %s >%s", setting(a, one, sizeof one),
-                         a == ROW_UNLOCK && unlock_waiting() ? "  (NEW)" : "");
+                         (a == ROW_UNLOCK && unlock_waiting()) || (a == ROW_REGION && region_waiting()) ? "  (NEW)" : "");
                 draw_text(14, row_line(a), line, color);
             } else if (a == ROW_TEST) {
                 draw_text(14, row_line(a), row_off(a) ? "F2  (ARCADE ONLY)" : "F2", color);
@@ -424,13 +438,15 @@ static void act(int up, int down, int left, int right, int enter, int reset, int
         move(up ? -1 : 1);
     } else if ((left || right || enter) && row == ROW_UNLOCK) {
         config_set("unlock", unlock_saved() ? "off" : "all");
+    } else if ((left || right || enter) && row == ROW_REGION) {
+        config_set("region", region_name((config_region() + (left ? REGIONS - 1 : 1)) % REGIONS));
     } else if (enter && row == ROW_TEST) {
         close_menu();
         ask = MENU_ASK_TEST;
     } else if (enter && row == ROW_RESTART) {
         close_menu();
         ask = MENU_ASK_RESTART;
-    } else if (page == PAGE_SETTINGS && (left || right) && row > ROW_UNLOCK) {
+    } else if (page == PAGE_SETTINGS && (left || right) && row > ROW_REGION) {
         /* no value here */
     } else if ((left || right) && row == ROW_PICTURE) {
         change_picture(right ? 1 : -1);

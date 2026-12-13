@@ -73,6 +73,9 @@ The bottom screen's DIP button (arcade only) opens the arcade's test menu: game 
 damage, timer, continue, game speed and so on), plus free play. The D-pad picks, A sets and B goes back. SAVE & EXIT
 keeps them, and the game restarts with them.
 
+The REGION button (arcade only) picks the arcade board's country: Japan, USA, Export, Korea or Australia (see
+PLAYING.md). Touch one or pick it with A; a new one restarts the game. B goes back.
+
 ## Settings
 
 `mvc2.cfg` has one `key = value` per line:
@@ -86,6 +89,7 @@ keeps them, and the game restarts with them.
 - `volume = 0` to `100`: the game's volume, under the console's own slider (100, the default, is the arcade's
   own level).
 - `freeplay = on` plays the arcade without coins (the DIP menu sets this too).
+- `region = usa`, `japan`, `export`, `korea` or `australia`: the arcade board's country (the REGION button sets it).
 - `arcade =` and `dc =` set other data folders.
 
 ## Netplay
@@ -121,8 +125,8 @@ server answers, its code to send the other player. A joiner shows its own code (
 the ping. It also tells you when a game or player on your network is on another version. CANCEL (or B) gives up and
 goes back to the page, with the game restarted on its own.
 
-During the match the bottom screen shows the player, ping and delay. The version, controls, DIP and unlock buttons
-are hidden, and SELECT+START does nothing. LEAVE leaves the match and keeps playing alone; SELECT+B quits. If the
+During the match the bottom screen shows the player, ping and delay. The version, controls, DIP, unlock and region
+buttons are hidden, and SELECT+START does nothing. LEAVE leaves the match and keeps playing alone; SELECT+B quits. If the
 other side leaves, the connection drops or the two games go out of step, the match stops, the game restarts on its
 own, and the Netplay page says why, so you can try again or go back.
 

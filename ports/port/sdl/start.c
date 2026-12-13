@@ -174,6 +174,25 @@ static int word_off(const char* v) {
     return 0;
 }
 
+/* the arcade board's countries, as its BIOS numbers them, by their names in mvc2.cfg's region */
+static const char* const regions[REGIONS] = { "japan", "usa", "export", "korea", "australia" };
+
+const char* region_name(int country) {
+    return regions[country >= 0 && country < REGIONS ? country : 1];
+}
+
+/* region= as mvc2.cfg has it now (usa when unset or unknown); the game takes it at its start */
+int config_region(void) {
+    const char* v = config_get("region");
+    int i;
+    for (i = 0; v != NULL && i < REGIONS; i++) {
+        if (strcmp(v, regions[i]) == 0) {
+            return i;
+        }
+    }
+    return 1;
+}
+
 /* log = off in mvc2.cfg, or MVC2_LOG=off for a run (env.txt on the 3DS and PSP): no log written */
 int config_log_off(void) {
     const char* e = getenv("MVC2_LOG");
@@ -558,15 +577,11 @@ int start_game(void) {
     }
     {
         /* the arcade board's country, as its BIOS sets it */
-        static const char* const names[] = { "japan", "usa", "export", "korea", "australia" };
         const char* region = getenv("MVC2_REGION");
         int i;
-        if (region == NULL && getenv("MVC2_FRAMES") == NULL) {
-            region = config_get("region");
-        }
-        host_country = 1;
-        for (i = 0; region != NULL && i < 5; i++) {
-            if (strcmp(region, names[i]) == 0) {
+        host_country = region == NULL && getenv("MVC2_FRAMES") == NULL ? config_region() : 1;
+        for (i = 0; region != NULL && i < REGIONS; i++) {
+            if (strcmp(region, region_name(i)) == 0) {
                 host_country = i;
             }
         }

@@ -187,7 +187,7 @@ controllers SDL doesn't know.
 
 The F1 menu has three pages; Tab or a shoulder button turns the page. On CONTROLS, Enter sets a control from the next
 key or button you press, Delete puts back its default, and Escape closes it. SETTINGS has the renderer, the picture,
-full screen, the sound, UNLOCK ALL, the test menu and a restart, and NETPLAY hosts or joins a game. `mvc2.cfg` keeps the controls, one per
+full screen, the sound, UNLOCK ALL, REGION, the test menu and a restart, and NETPLAY hosts or joins a game. `mvc2.cfg` keeps the controls, one per
 line (`p1 b1 = key:A, pad:x`), plus the settings, the scaling and the window size.
 
 F2 opens the arcade's test menu: game data and settings (difficulty, damage, timer, continue, game speed and so on),

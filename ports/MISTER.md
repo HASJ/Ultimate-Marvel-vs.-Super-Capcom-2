@@ -120,7 +120,8 @@ The game adds these lines at the end of the OSD page:
 - **Pause** freezes the game, with PAUSED on screen and the sound off, until you pick **Resume** (same line) or
   press the Pause button. Works in either version, but not in netplay or while a replay plays.
 - **Game settings** has the arcade test menu's settings on two pages. Page 1: difficulty, damage, timer speed and
-  game speed, then free play, continue, join-in and event. Page 2: sound, demo sound and **Volume** (0 to 100,
+  game speed, then free play, continue, join-in, event and **Region** (the board's country, `region` in `mvc2.cfg`;
+  see PLAYING.md). Page 2: sound, demo sound and **Volume** (0 to 100,
   `volume` in `mvc2.cfg`), **Unlock all** (every character and stage at the select, `unlock = all`), **Crop** (see
   above), **Test menu** (opens the arcade's test menu) and **Default settings**. Go between the pages with the line
   above the footnote, or left and right on Back. They're saved the same way the test menu saves them. Free play and
