@@ -475,10 +475,10 @@ Deferred from v0.6.50 on 2026-11-26: it came after the tools and the move editor
 - [/] PDS (property deterioration system): the anti-infinite rule and the combo's damage rule, as one system
   - Designed on 2026-12-01, after BlazBlue's Same Move Proration; named and ruled further by the user on 2026-12-14, when the work started
   - Purpose: end infinites without limiting combo routes. A flagged move that is repeated in one combo loses its properties step by step until it stops comboing. The combo has to end: damage scaling alone lets a player loop to a time-out win
-  - [ ] Only flagged moves are counted
-  - [ ] A use counts once per move, not once per hit
-  - [ ] The versions of one move (LP, MP and HP, ground and air) share one count by default. The move editor can split them
-  - [ ] Damage is a property too, and it deteriorates on every use: each repeat of a flagged move in a combo deals 80% of the one before (100, 80, 64, 51...), from the second use on. The game's own combo scaling (`dm_hit_rate_tbl`) and the other rates still apply
+  - [x] Only flagged moves are counted (`pds_rules`, `src/pl_pds.c`; the table is empty until the move editor flags moves)
+  - [x] A use counts once per move, not once per hit
+  - [/] The versions of one move (LP, MP and HP, ground and air) share one count by default. The move editor can split them. The engine counts by a row's group; the editor's part is not built
+  - [x] Damage is a property too, and it deteriorates on every use: each repeat of a flagged move in a combo deals 80% of the one before (100, 80, 64, 51...), from the second use on. The game's own combo scaling (`dm_hit_rate_tbl`) and the other rates still apply
   - [ ] A flagged move keeps its other properties for its first three uses in a combo. Three is the default
   - [ ] From the fourth use on, each use takes away the strongest property the move still has. The engine derives the steps from the move's own properties:
     1. A ground or wall bounce, forced or not, is lost. The move keeps its own knockdown
@@ -490,11 +490,11 @@ Deferred from v0.6.50 on 2026-11-26: it came after the tools and the move editor
     - Example: a forced ground bounce with a soft knockdown bounces on uses 1 to 3, gives a soft knockdown on the 4th and techable hit stun on the 5th, less hit stun on the 6th, 7th and 8th, and stops comboing on the 9th
     - Step 4 on a standing push-back gets new code: its hit stun is the length of the animation
   - [ ] Freeze, shock, dizzy crumple and curse reactions are exempt from the steps for now
-  - [ ] Hyper combos are exempt from every step
+  - [/] Hyper combos are exempt from every step (they are not counted; the steps are not built)
   - [ ] Installs on a list of exempt installs (Hayato's, for example) are exempt while they last. Uses made during an exempt install are counted
     - The list is apart from the hyper mark (`A_HYPER` on a hit), which also changes a hit's damage scaling, gauge and guard
   - [ ] The flags and the list of exempt installs are a rules table that the move editor edits, like the bounce rules
-  - [ ] Every character's vital is 200, up from 144
+  - [x] Every character's vital is 200, up from 144 (`VITAL_MAX`). The heals and the characters' own vital limits keep their point values
   - [ ] Move editor: properties set per strength of one move, such as a soft knockdown on the light version and a hard one on the heavy, or a different knock-back power or launch angle
   - [-] Manual tech: techable hit stun needs an input to recover, the player chooses the direction of the tech, and some moves keep the automatic timing. Step 5's escape is part of it. Deferred on 2026-12-14
   - Not decided:

@@ -4,6 +4,7 @@
 #include "pl_char.h"
 #include "pl_color_old.h"
 #include "pl_bounce.h"
+#include "pl_pds.h"
 #include "pl29_def.h"
 
 /* the reaction routines take the attacker too */
@@ -202,6 +203,7 @@ void pl_damage( PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
 	HIT_DATA *hd ;
 	int mir = mir_on ;
 
+	dm_w->pds_pct = dm_w->pds_step = 0 ;	/* PDS: only pl_pds_on_hit, below, gives this hit any */
 	if( dm_w->cpu_flag ){
 		if( dm_w->cpu_vcounter_cnt ) dm_w->cpu_vcounter_cnt -- ;
 		if( dm_w->cpu_guard_back_cnt ) dm_w->cpu_guard_back_cnt -- ;
@@ -276,6 +278,7 @@ void pl_damage( PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
 	pl_hop_lock_set( dm_w->dm_at_w ) ;	/* a hit, not a guard: its owner can no longer Super Hop in this super jump */
 	combo_hit2( dm_w, at_w, hd ) ;
 	dm_w->combo_reset_flag = 0xff ;
+	pl_pds_on_hit( dm_w, at_w, hd ) ;	/* PDS: the use is counted before the damage and the reaction read it */
 	dm_data_set( dm_w, at_w ) ;
 	dm_w->fly_flag = 0 ;
 	dm_gauge_add( dm_w ) ;
@@ -579,6 +582,7 @@ static Sint16 dm_calc( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, HIT_DATA *hd, Sint1
 	if( dm_w->rb_pen && dm_w->dm_hit_cnt ){
 		if( ( f = f * dm_w->rb_pen / 100.0f ) < 1.0f ) f = 1.0f ;
 	}
+	f = pl_pds_dmg( dm_w, f ) ;	/* PDS: a repeat of a flagged move in the combo deals less */
 #ifdef HOST_PORT
 	{
 		static int on = -1 ;

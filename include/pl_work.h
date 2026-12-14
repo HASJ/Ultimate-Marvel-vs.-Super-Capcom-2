@@ -500,7 +500,14 @@ typedef struct PLAYER_WORK {
 	Uint8	rb_pen;	/* 57c: reverse beat (pl_rbeat_pct): set on the fighter taking a combo once the attacker cancels into a lighter normal on hit, the percent of damage every later hit of the combo does (dm_calc); 0 none; cleared by combo_reset with dm_hit_cnt */
 	Uint8	rb_cmd;	/* 57d: reverse beat: 1 while the normal under way is one of the character's command normals (rbeat_cmd_nmls, pl_com.c: on the ground by input, in the air by atck_no), whose CG_ATCK_NG frames then do not stop a cancel out of it; a ground one may be cancelled into an air normal once it has left the ground (rbeat_air_ck, pl_act.c); written as each normal starts in pl_nml_atck_ck, cleared by act_st_set when the string ends */
 	Uint8	rb_no;	/* 57e: reverse beat: the strength (0 L, 1 M, 2 H) pl_nml_atck_ck started the normal under way with (a move may rewrite nml_no: Guile's back LK and HK) */
-	Uint8	unk_57f[0x5a4 - 0x57f];
+	Uint8	pds_pct;	/* 57f: PDS (pl_pds.c): on the fighter taking a hit, the percent of damage this hit of a flagged move deals (0 none); set by pl_pds_on_hit, used once by dm_calc */
+	Uint8	pds_step;	/* 580: PDS: on the fighter taking a hit, how many uses past its free ones this hit's flagged move is on (0 none): the reactions take that many properties off */
+	Uint8	pds_at_vict;	/* 581: PDS: on the attacking work, a bit for each fighter (work_no) the move in pds_at_key has been counted on */
+	Uint8	unk_582[2];
+	Uint16	pds_at_key;	/* 584: PDS: on the attacking work, the flagged move it last counted a use of (pl_type << 8 | group); 0 none. A fighter's new action clears it (act_st_set) */
+	Uint16	pds_key[6];	/* 586: PDS: on the fighter taking a combo, the flagged moves used in it (PDS_SLOTS); cleared by combo_reset */
+	Uint8	pds_cnt[6];	/* 592: PDS: the uses of each move of pds_key in the combo */
+	Uint8	unk_598[0x5a4 - 0x598];
 } PLAYER_WORK;
 
 /* pl_tbl: a character's routines */

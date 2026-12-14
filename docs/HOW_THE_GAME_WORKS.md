@@ -1118,6 +1118,7 @@ counts. In the air the guard takes the air knock-back and `Char_Air_Guard` 2
    side (`atck_pow`, `def_pow`).
 6. The mod's reverse-beat penalty: `rb_pen` percent of the result while the victim's combo has had a reverse beat
    (see Reverse beat, under Deciding what to do).
+7. The mod's PDS: a repeat of a flagged move in the combo deals 80% of its last use (see PDS, below).
 
 The result is never below 1. It comes off `vital_new`, and three quarters of it off `vital_red`. After the damage:
 
@@ -1131,6 +1132,23 @@ The result is never below 1. It comes off `vital_new`, and three quarters of it 
   away, swept, slammed, frozen, and so on. The victim goes to `routine_1 = PL_DAMAGE`, and that routine runs until it
   recovers.
 - **KO.** If `vital_new` hit zero, `ko_flag` is set and both sides get 10 frames of hit stop.
+
+**PDS, the property deterioration system (mod).** `src/pl_pds.c` counts how often a flagged move is used in one combo.
+The flagged moves are the rows of `pds_rules` (between `PDS_RULES_BEGIN` and `PDS_RULES_END`): `{ pl_type, atck_no,
+group, free_uses }`. Rows of one character with the same `group` are one move, so the versions of a move share a
+count. The table ships empty, so nothing is counted yet. `pl_damage` calls `pl_pds_on_hit` for every hit that was not
+guarded, before the damage and the reaction:
+
+- The count is kept on the fighter taking the combo, like `dm_hit_cnt`: `pds_key` and `pds_cnt`, six slots, cleared by
+  `combo_reset`. A use counts once per move, not once per hit: the attacking work (the fighter, or its shot) keeps the
+  move it last counted and on whom (`pds_at_key`, `pds_at_vict`), and `act_st_set` clears that when the fighter starts
+  a new action. A hit row with `A_HYPER` is never counted.
+- Each repeat deals `PDS_DMG_PCT` (80) percent of the use before: 100, 80, 64, 51... `pl_pds_on_hit` leaves the
+  percent in `pds_pct`, and `dm_calc` applies it after every other rate (`pl_pds_dmg`), at least 1.
+- `pds_step` is how many uses past the free ones (`PDS_FREE_USES`, 3, or the row's `free_uses`) the hit is on. The
+  reactions do not read it yet: the steps that take the bounce, the knockdown and the hit stun away are not built.
+- `MVC2_PDS_TRACE=1` logs a `PDS` line for every hit of a flagged move and for its damage. `MVC2_PDS_TEST=1` flags
+  Ryu's six standing normals as one move, for a test run.
 
 **The reaction isn't always the row's.** The row's reaction is just the starting point. `pl_damage` and `dm_data_set`
 change `dm_no` before `dm_tbl` is called:
