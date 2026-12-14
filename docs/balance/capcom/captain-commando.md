@@ -1,6 +1,6 @@
 # Captain Commando
 
-- [x] 236K, 236HP+LK (Commando Strike)
+- [x] 236K, 22K (Commando Strike)
   - [x] Calls its helper as an assist is called: Commando is free on the call's first frame
     - [x] It cancels the normal it cuts into, like a roman cancel: 2HP, 236LK, dash, and the combo goes on
     - [x] He strikes the assist-call pose only once he stands still while the helper is on its way or out
@@ -12,26 +12,27 @@
       - [ ] The refusal with too little gauge is not probed (the probe cannot empty the gauge)
     - [x] A Captain Sword or Captain Storm helper still out blocks the call, as before
     - [x] Assist calls, tags, active tags and team hypers stay free while a helper is out (the stock helpers locked them)
-    - [x] A call clears the Captain Fire command, so 236HP+LK throws no fireball after it
+    - [x] Hoover is 22K, on the ground and in the air (the user, 2026-12-14; he was 236HP+LK, 896HP+LK in the air): LK sends his slow missile, HK his fast one
+      - [x] 236K and 896K are read before it, so a 236K made after a down input stays Sho's or Genity's, also when the chain refuses them
     - [x] Being hit or thrown before the helper comes cancels it
   - [x] Can be used in the air and during another special move: no pose, Commando only calls the helper's name and his glasses flash
-    - [x] In the air the command is 896K and 896HP+LK, so air 236P (Captain Fire) and air 236HP+LK throw the fireball and never call a helper
+    - [x] In the air Sho and Genity are 896K, so air 236P (Captain Fire) throws the fireball and never calls a helper
     - [ ] The flash is Captain Corridor's, and it lights his whole body white, not only the glasses (the user's screenshot of 2026-12-14 shows the Corridor flash on his whole body)
   - [x] Air versions
     - [x] Sho (LK) drops from the top of the screen onto the opponent, his speed across aimed so his slash lands on him
     - [x] Genity (HK) comes in at the top of the screen, right above the opponent, and dives straight down on him
       - [x] He comes already spinning and attacking: his position starts 32 dots under the top of the screen, and his body, drawn 26 to 138 dots over it, shows at once; he drops at his dive's first speed (7 dots a frame) down to where his dive starts, 36 dots over the opponent's feet: in sight about 33 frames before he hits (he used to appear right there)
       - [x] 896HK costs a quarter of a gauge level, and another quarter when it cuts into a special move (Captain Fire in the air)
-    - [x] Hoover (HP+LK) falls in, lands and fires a slow homing missile with his own animation
-      - [x] The missile turns to face the way it flies
-      - [x] It takes three hits from the opponent's attacks and shots before one stops it
+    - [x] Hoover falls in, lands and fires a homing missile with his own animation, the same in the air as on the ground
   - [x] Ground versions
     - [x] Sho aims his dive at the opponent as the air one does, at most the stock 4 dots a frame either way: he no longer passes over an opponent standing close (point blank, or in a corner), and a far one is still out of his reach
     - [x] Genity runs his stock path 1.5 times as fast (15 dots a frame across, 10 before): the same curve, so he hits where he did, an anti-air that passes over a standing opponent
       - [ ] His animation keeps its stock pace, so his attack's changes come later along the path; not probed against an opponent in the air
-    - [x] Hoover's missile homes in on the opponent too, faster than the air one: it starts at the stock 4 dots a frame and turns up to 8 along each axis; one hit stops it, as before
+  - [x] Hoover's missile homes in on the opponent and turns to face the way it flies
+    - [x] 22LK: slow, at most 3 dots a frame along each axis; it takes three hits from the opponent's attacks and shots before one stops it
+    - [x] 22HK: fast, starting at the stock 4 dots a frame and turning up to 8; one hit stops it, as before
   - [x] Sho's slash, ground and air, causes a ground bounce (once a combo, as every ground bounce)
-  - [x] The movelist lists 236+HP+LK (Hoover) and the air versions
+  - [x] The movelist lists 22+K (Hoover) and the air versions
   - [] Frame data for the new call in the movelist and the move editor's frame calculator (bead mvc2-naomi-dc-o63)
   - [-] An assist button pressed within the motion's input window reads as 236+assist, the snapback, as for every character
 - [x] 214P (Captain Corridor)

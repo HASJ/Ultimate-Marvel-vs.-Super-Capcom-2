@@ -58,6 +58,7 @@ typedef struct PL38_LOCAL_W {
 	Sint8	strike_pose;	/* the call was made on the ground outside a special move: he strikes the pose once he stands still */
 	Uint8	strike_out;		/* kept at 3 while a Commando Strike's helper is out (pl38_main counts it down, twice in a frame his act changes): another call costs gauge (s_pl38.c strike_cost) and the chain goes on (strike_used) */
 	Uint8	strike_used;	/* the helpers called in the chain, a bit for each strike_level: each once until every one has gone (strike_start) */
+	Uint8	strike_fast;	/* the Hoover call was made with HK: his fast missile (LK the slow one) */
 	Uint8	flash_lit;		/* 1 while flash_ck has lit him (Captain Corridor, Captain Storm): pl38_main puts his colours back if he leaves the move lit, as a jump cancel does */
 } PL38_LOCAL_W;
 

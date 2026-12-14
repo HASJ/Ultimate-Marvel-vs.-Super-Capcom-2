@@ -852,7 +852,7 @@ static void shl38_00_strike_x_shot( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	pl_char_move( ew ) ;
 	if( ew->cg_type ){
 		ew->routine_1 ++ ;
-		/* the air version's missile lives longer (STRIKE_X_HOME_LIFE, then 62 frames back): Hoover waits it out, as
+		/* the slow missile lives longer (STRIKE_X_HOME_LIFE, then 62 frames back): Hoover waits it out, as
 		   the missile writes his routine when it ends */
 		ew->timer0 = ew->sub_type ? 260 : 180 ;
 		pl_se_req( pl_w, 75 ) ;
@@ -995,16 +995,16 @@ static void shl38_00_strike_x_shot_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 static void shl38_00_strike_x_shot_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 static void strike_x_home( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 
-/* Hoover's missile homes in on the opponent. Called in the air (sub_type 1) it is slow and takes three hits to stop;
-   called on the ground (sub_type 0) it is fast, as the stock straight one (4 dots a frame, up to 8), and the first hit
-   stops it */
-#define STRIKE_X_HOME_DOTS	3.0f	/* the air one's top speed along each axis, in dots a frame */
+/* Hoover's missile homes in on the opponent. Called with LK (sub_type 1, s_pl38.c:strike_wait_ck) it is slow and takes
+   three hits to stop; called with HK (sub_type 0) it is fast, as the stock straight one (4 dots a frame, up to 8), and
+   the first hit stops it */
+#define STRIKE_X_HOME_DOTS	3.0f	/* the slow one's top speed along each axis, in dots a frame */
 #define STRIKE_X_HOME_SPD	DOT_X( STRIKE_X_HOME_DOTS )
-#define STRIKE_X_HOME_TURN	0.125f	/* how much the air one turns toward him each frame, in dots a frame */
-#define STRIKE_X_HOME_LIFE	180		/* frames before the air one gives up, as if it had left the screen */
-#define STRIKE_X_HOME_HITS	3		/* the hits the air one takes from his attacks and shots before it is stopped */
-#define STRIKE_X_FAST_DOTS	8.0f	/* the ground one's top speed along each axis */
-#define STRIKE_X_FAST_TURN	0.375f	/* how much the ground one turns each frame */
+#define STRIKE_X_HOME_TURN	0.125f	/* how much the slow one turns toward him each frame, in dots a frame */
+#define STRIKE_X_HOME_LIFE	180		/* frames before the slow one gives up, as if it had left the screen */
+#define STRIKE_X_HOME_HITS	3		/* the hits the slow one takes from his attacks and shots before it is stopped */
+#define STRIKE_X_FAST_DOTS	8.0f	/* the fast one's top speed along each axis */
+#define STRIKE_X_FAST_TURN	0.375f	/* how much the fast one turns each frame */
 #define STRIKE_X_FAST_LIFE	110		/* its frames before it gives up: Hoover waits 180, and it needs 62 more to end */
 
 /*==============================================================*/
@@ -1057,12 +1057,12 @@ static void shl38_00_strike_x_shot_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 		x = 0x180000 ;
 	}
 	ew->pos.x = w->pos.x + x * 1.6666666f / 65536.0f ;
-	if( ew->sub_type ){	/* the air version: a slow homing missile (strike_x_home) */
+	if( ew->sub_type ){	/* the slow homing missile (strike_x_home) */
 		ew->spd.x = ew->disp_dir ? STRIKE_X_HOME_SPD : -STRIKE_X_HOME_SPD ;
 		ew->acc.x = 0.0f ;
 		ew->timer1 = STRIKE_X_HOME_LIFE ;
 		ew->routine_2 = STRIKE_X_HOME_HITS ;
-	} else ew->timer1 = STRIKE_X_FAST_LIFE ;	/* the ground one starts as the stock one and homes in too */
+	} else ew->timer1 = STRIKE_X_FAST_LIFE ;	/* the fast one starts as the stock one and homes in too */
 	pl_char_set( ew, 21, 26 ) ;
 	Shl38_set2( ew, 14, 0 ) ;
 	pl_voice_req( pl_w, 25 ) ;
@@ -1070,8 +1070,8 @@ static void shl38_00_strike_x_shot_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 
 /*==============================================================*/
 /*			The missile steers toward the opponent each frame, at	*/
-/*			most its top speed along each axis (the air one's or	*/
-/*			the ground one's), and faces the way it flies			*/
+/*			most its top speed along each axis (the slow one's or	*/
+/*			the fast one's), and faces the way it flies			*/
 /*==============================================================*/
 static void strike_x_home( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 {
@@ -1104,13 +1104,13 @@ static void shl38_00_strike_x_shot_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	PLAYER_WORK *w ;
 
 	if( !ew->routine_1 ){
-		/* the air version's missile takes STRIKE_X_HOME_HITS hits before one stops it */
+		/* the slow missile takes STRIKE_X_HOME_HITS hits before one stops it */
 		if( ew->sub_type && ew->hit_box_no && !ew->hit_flag && -- ew->routine_2 > 0 ) ew->hit_box_no = 0 ;
 		if( ew->hit_flag || ew->hit_box_no ){
 			w = ew->ef_w ;
 			ew->routine_1 ++ ;
 			ew->timer0 = 62 ;
-			ew->rot[2] = 0 ;	/* the air version's turn (strike_x_home) ends with its flight */
+			ew->rot[2] = 0 ;	/* the missile's turn (strike_x_home) ends with its flight */
 			pl_char_set( ew, 21, 27 ) ;
 			ew->spd.y = DOT_Y( 8.0f ) ;
 			ew->acc.y = -DOT_Y( 0.25f ) ;
@@ -1333,7 +1333,7 @@ static void shl38_00_t14_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	}
 	ew->pos.x = w->pos.x ;
 	ew->pos.y = w->pos.y ;
-	ew->disp_dir = w->disp_dir ;	/* the missile's facing and turn: the air version's homing changes both */
+	ew->disp_dir = w->disp_dir ;	/* the missile's facing and turn: its homing changes both */
 	ew->rot[2] = w->rot[2] ;
 	ew->prio = w->prio ;
 	ew->sub_prio = w->sub_prio ;

@@ -3,9 +3,9 @@
   "traits": [
     "Captain Fire is a flame shot; the air version is a separate shot, and he cannot throw another until a short timer runs out.",
     "Captain Corridor is invulnerable at the start: 1-7F with the light punch, 1-9F with the heavy one. Once it hits (not on guard) a super jump input cancels it into a super jump, and up alone into a jump.",
-    "Commando Strike calls a helper as an assist is called: Sho with LK, Genity with HK, and Hoover, who fires a missile, with HP and LK together.",
-    "Commando Strike frees Commando at once (it cancels the normal it cuts into) and he poses only if he stands still. In the air or during another special move he only calls the name, and his glasses flash. In the air the command is 896 in place of 236. Once a helper is out he can call another for a quarter of a gauge level, but each helper only once until all of them have left; the air Genity (896HK) costs a quarter more, and another quarter during a special move.",
-    "Called in the air, Sho drops from the top of the screen, Genity comes spinning down from the top of the screen right onto the opponent, and Hoover's missile flies slowly, homes in and takes three hits to stop. On the ground Genity crosses the screen fast and Hoover's missile homes in at full speed.",
+    "Commando Strike calls a helper as an assist is called: Sho with 236LK, Genity with 236HK, and Hoover, who fires a homing missile, with 22K: slow with LK, fast with HK.",
+    "Commando Strike frees Commando at once (it cancels the normal it cuts into) and he poses only if he stands still. In the air or during another special move he only calls the name, and his glasses flash. In the air Sho and Genity are 896 in place of 236. Once a helper is out he can call another for a quarter of a gauge level, but each helper only once until all of them have left; the air Genity (896HK) costs a quarter more, and another quarter during a special move.",
+    "Called in the air, Sho drops from the top of the screen and Genity comes spinning down from the top of the screen right onto the opponent; on the ground Genity crosses the screen fast. Hoover's slow missile takes three hits to stop.",
     "Sho's slash causes a ground bounce. Captain Storm is a rush that hits up to five times; Captain Sword is the other hyper.",
     "5HP steps forward and 5HK hops forward."
   ],
@@ -73,10 +73,10 @@
         },
         {
           "id": "hoover",
-          "command": "236+HP+LK",
+          "command": "22+K",
           "name": "Hoover",
           "sets": {"strike_level": 2},
-          "source": "src/s_pl38.c (com_strike_pk, HP and LK together; strike_start: strike_level 2), src/shl38_00.c (type 7, Hoover, and type 9, his missile)"
+          "source": "src/s_pl38.c (com_hoover, 22+K; strike_start: strike_level 2, strike_fast for HK), src/shl38_00.c (type 7, Hoover, and type 9, his missile: sub_type 1 the slow LK one, previewed)"
         }
       ],
       "air_variant": {
@@ -101,10 +101,10 @@
         },
         {
           "id": "hoover",
-          "command": "air 896+HP+LK",
+          "command": "air 22+K",
           "name": "Hoover",
           "sets": {"strike_level": 2},
-          "source": "src/s_pl38.c (com_jstrike_pk, 896 with HP and LK together in the air; strike_start: strike_level 2), src/shl38_00.c (type 7 and the homing missile, type 9 with sub_type 1)"
+          "source": "src/s_pl38.c (com_hoover, 22+K in the air too; strike_start: strike_level 2), src/shl38_00.c (type 7 and the homing missile, type 9: sub_type 1 with LK, 0 with HK)"
         }
       ]
     },
