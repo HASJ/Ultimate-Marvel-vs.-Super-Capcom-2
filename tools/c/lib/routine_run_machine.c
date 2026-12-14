@@ -413,9 +413,11 @@ RrMachine *rr_machine_new(const StrMap *funcs, const StrMap *tables, const StrMa
             calc_map_set(fighter->local, calc_sym("hyper_timer"), calc_int(0));
         } else if (data->char_id == 0x38 && opts.preview_strike) {
             /* s_pl38.c:strike_ck accepts a human LK command at level 0
-             * only with no active shot timer. */
+             * only with no active shot timer. The row's command may set
+             * strike_level itself (command_versions: HP+LK sets 2). */
             calc_map_set(fighter->local, calc_sym("shot_timer"), calc_int(0));
-            calc_map_set(fighter->local, calc_sym("strike_level"), calc_int(0));
+            if (!opts.preview_local_name || strcmp(opts.preview_local_name, "strike_level"))
+                calc_map_set(fighter->local, calc_sym("strike_level"), calc_int(0));
         }
     }
     if (m->preview_assist) {

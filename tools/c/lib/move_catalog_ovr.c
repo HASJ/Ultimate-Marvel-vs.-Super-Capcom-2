@@ -775,7 +775,8 @@ static const char *form_name(const McCatalog *cat, const char *fid)
 /* A move that also starts in the air, on the same special-move number (a flag or the stance picks the air path): its air
  * version becomes a row of its own, keyed `<key>_air`, right after the ground row. The twin keeps the move's number, versions
  * and super freeze, so the movelist measures it button by button like the ground row. `air_variant` holds:
- *   name, command               default "<name> (air)" and "air <command>"
+ *   name, command               default "<name> (air)" and "air <command>" (and "air <alternative>" for each of the
+ *                               move's other commands, while `command` is not given)
  *   states_remove, hits_remove  what only the ground version uses, taken off the air row
  *   ground_states_remove, ground_hits_remove   what only the air version uses, taken off the ground row
  *   notes                       added to the air row's notes
@@ -807,6 +808,15 @@ static bool apply_air_variant(McCatalog *cat, McMove *move, const PyJson *vo, ch
     else sb_puts(&sb, move->command);
     free(air->command);
     air->command = sb_take(&sb);
+    /* the other commands of the move (Commando Strike's HP and LK) start in the air too: "air <command>", unless the
+       override names the air command itself */
+    for (size_t i = 0; !v && i < air->alt_commands.n; i++) {
+        if (!strncmp(air->alt_commands.v[i], "air ", 4)) continue;
+        sb_init(&sb);
+        sb_printf(&sb, "air %s", air->alt_commands.v[i]);
+        free(air->alt_commands.v[i]);
+        air->alt_commands.v[i] = sb_take(&sb);
+    }
     remove_states(&air->states, &srem);
     remove_hits(&air->hits, &hrem);
     for (size_t i = 0; i < air->states.n; i++) air->states.v[i]->custom_label = false;

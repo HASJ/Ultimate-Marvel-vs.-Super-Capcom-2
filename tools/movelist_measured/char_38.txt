@@ -21,8 +21,9 @@ RES	38	sp_fire:LP	OK	16	1	1	48	Launch	-23	st_from_hit	Launch	-
 RES	38	sp_fire:HP	OK	16	1	1	48	KD	-23	st_from_hit	KD	-
 RES	38	sp_corridor:LP	OK	12	1	1	51	Launch	-34		Launch	OTG
 RES	38	sp_corridor:HP	OK	14	1	1	59	Launch	-42		Launch	OTG
-RES	38	sp_strike:*	OK	21	1	1	34	Launch	+2		Launch	-
+RES	38	sp_strike.kick:*	NO_ATTACK	-	-	-	-	-	-	input_not_accepted		
 RES	38	sp_kick:LK	OK	7	22	13	31	KD	-21	far_whiff	KD	-
 RES	38	sp_kick:HK	OK	7	24	15	37	KD	-29	far_whiff	KD	-
 RES	38	sp_sword:*	OK	22	1	1	69	KD	-33	st_from_hit,contact_cut,keep_act,keep_rec	KD	OTG
 RES	38	sp_storm:*	OK	37	10	10	151	HKD	-31	far_clock,keep_rec	HKD	-
+RES	38	sp_strike.hoover:*	NO_ATTACK	-	-	-	-	-	-	input_not_accepted		

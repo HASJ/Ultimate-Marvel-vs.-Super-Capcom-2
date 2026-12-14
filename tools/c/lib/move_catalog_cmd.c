@@ -474,6 +474,10 @@ void move_catalog_alts_free(McAlts *a)
 }
 
 #define TWIN_RE_TEXT "^(air )?(\\d+)\\+([PK]{1,2})$"
+/* a second command of a twin's sp_type that names its buttons exactly: Captain Commando's Commando Strike with HP and LK
+   together (com_strike_pk, src/s_pl38.c:53), beside 236+K. It joins as an alternative so that the override's
+   `command_versions` can give it its own row. */
+#define COMBO_RE_TEXT "^(air )?(\\d+)\\+[LMH][PK](\\+[LMH][PK])+$"
 
 McCommandMap move_catalog_parse_commands(const char *stripped, const McDefs *defs, const StrMap *funcs, McAlts *alts, McIncludeFn include,
                                          void *ctx)
@@ -514,6 +518,7 @@ McCommandMap move_catalog_parse_commands(const char *stripped, const McDefs *def
                 if (m1) pyre_match_free(m1);
                 if (join) {
                     PyReMatch *m2 = pyre_match(twin, notation, 0, PYRE_END);
+                    if (!m2) m2 = pyre_match(pyre_cached(COMBO_RE_TEXT, 0), notation, 0, PYRE_END);
                     join = m2 != NULL;
                     if (m2) pyre_match_free(m2);
                 }

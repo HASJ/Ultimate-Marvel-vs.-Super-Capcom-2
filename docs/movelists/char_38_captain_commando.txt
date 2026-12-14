@@ -5,7 +5,9 @@ Unique traits
 -------------
   * Captain Fire is a flame shot; the air version is a separate shot, and he cannot throw another until a short timer runs out.
   * Captain Corridor is invulnerable at the start: 1-7F with the light punch, 1-9F with the heavy one.
-  * Commando Strike can also be done with HP and LK together.
+  * Commando Strike calls a helper as an assist is called: Sho with LK, Genity with HK, and Hoover, who fires a missile, with HP and LK together.
+  * Commando Strike frees Commando at once (it cancels the normal it cuts into) and he poses only if he stands still. In the air or during another special move he only calls the name, and his glasses flash.
+  * Called in the air, Sho drops from the top of the screen, Genity dives from right above the opponent, and Hoover's missile flies slowly, homes in and takes three hits to stop.
   * Captain Storm is a rush that hits up to five times; Captain Sword is the other hyper.
   * 5HP steps forward and 5HK hops forward.
 
@@ -42,15 +44,20 @@ Normals
 
 Specials
 --------
-  Move                  | Input  | St | Act    | Rec | Hit    | Blk | Src | Properties
-  ----------------------+--------+----+--------+-----+--------+-----+-----+-------------------
-  Captain Fire (LP)     | 236+LP | 16 | 1      | 48  | Launch | -23 | [M] | Projectile
-  Captain Fire (HP)     | 236+HP | 16 | 1      | 48  | KD     | -23 | [M] | Soft KD,Projectile
-  Captain Corridor (LP) | 214+LP | 12 | 1      | 51  | Launch | -34 | [M] | Invuln:1-7F
-  Captain Corridor (HP) | 214+HP | 14 | 1      | 59  | Launch | -42 | [M] | Invuln:1-9F
-  Commando Strike       | 236+K  | 21 | 1      | 34  | Launch | +2  | [M] |
-  Captain Kick (LK)     | 214+LK | 7  | 22(13) | 31  | KD     | -21 | [M] |
-  Captain Kick (HK)     | 214+HK | 7  | 24(15) | 37  | KD     | -29 | [M] |
+  Move                                 | Input         | St | Act    | Rec | Hit    | Blk | Src | Properties
+  -------------------------------------+---------------+----+--------+-----+--------+-----+-----+-------------------
+  Captain Fire (LP)                    | 236+LP        | 16 | 1      | 48  | Launch | -23 | [M] | Projectile
+  Captain Fire (HP)                    | 236+HP        | 16 | 1      | 48  | KD     | -23 | [M] | Soft KD,Projectile
+  Captain Fire (air) (LP)              | air 236+LP    | -  | -      | -   | -      | -   | [-] | Projectile
+  Captain Fire (air) (HP)              | air 236+HP    | -  | -      | -   | -      | -   | [-] | Projectile
+  Captain Corridor (LP)                | 214+LP        | 12 | 1      | 51  | Launch | -34 | [M] | Invuln:1-7F
+  Captain Corridor (HP)                | 214+HP        | 14 | 1      | 59  | Launch | -42 | [M] | Invuln:1-9F
+  Commando Strike: Sho or Genity       | 236+K         | -  | -      | -   | -      | -   | [-] |
+  Commando Strike: Hoover              | 236+HP+LK     | -  | -      | -   | -      | -   | [-] |
+  Commando Strike (air): Sho or Genity | air 236+K     | -  | -      | -   | -      | -   | [-] |
+  Commando Strike (air): Hoover        | air 236+HP+LK | -  | -      | -   | -      | -   | [-] |
+  Captain Kick (LK)                    | 214+LK        | 7  | 22(13) | 31  | KD     | -21 | [M] |
+  Captain Kick (HK)                    | 214+HK        | 7  | 24(15) | 37  | KD     | -29 | [M] |
 
 Hypers
 ------

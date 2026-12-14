@@ -63,7 +63,7 @@
     },
     "note": "st_from_hit",
     "code_timers": [
-      "fire_move:941 cancel_timer {'LP': 16, 'HP': 16}"
+      "fire_move:976 cancel_timer {'LP': 16, 'HP': 16}"
     ]
   },
   {
@@ -98,7 +98,7 @@
     },
     "note": "st_from_hit",
     "code_timers": [
-      "fire_move:941 cancel_timer {'LP': 16, 'HP': 16}"
+      "fire_move:976 cancel_timer {'LP': 16, 'HP': 16}"
     ]
   },
   {
@@ -156,39 +156,6 @@
       "rec": "59",
       "hit": "Launch",
       "blk": "-42"
-    },
-    "deltas": {
-      "st": null,
-      "act": null,
-      "rec": null,
-      "hit": null,
-      "blk": null
-    },
-    "note": "",
-    "code_timers": []
-  },
-  {
-    "char": "38",
-    "name": "Captain Commando",
-    "move_id": "sp_strike:*",
-    "move": "Commando Strike",
-    "input": "236+K",
-    "kind": "SPEC",
-    "air": false,
-    "status": "OK",
-    "computed": {
-      "st": "-",
-      "act": "-",
-      "rec": "-",
-      "hit": "-",
-      "blk": "-"
-    },
-    "measured": {
-      "st": "21",
-      "act": "1",
-      "rec": "34",
-      "hit": "Launch",
-      "blk": "+2"
     },
     "deltas": {
       "st": null,

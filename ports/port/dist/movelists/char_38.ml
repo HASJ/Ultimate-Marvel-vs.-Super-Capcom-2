@@ -5,7 +5,9 @@ ASSIST	beta	Captain Corridor (H)	Anti-air	Captain Sword	Pos:-48,Dmg:22,Mid,Launc
 ASSIST	gamma	Captain Kick (H)	Expansion	Captain Sword	Pos:+80,Dmg:6,Mid,Launch
 TRAIT	Captain Fire is a flame shot; the air version is a separate shot, and he cannot throw another until a short timer runs out.
 TRAIT	Captain Corridor is invulnerable at the start: 1-7F with the light punch, 1-9F with the heavy one.
-TRAIT	Commando Strike can also be done with HP and LK together.
+TRAIT	Commando Strike calls a helper as an assist is called: Sho with LK, Genity with HK, and Hoover, who fires a missile, with HP and LK together.
+TRAIT	Commando Strike frees Commando at once (it cancels the normal it cuts into) and he poses only if he stands still. In the air or during another special move he only calls the name, and his glasses flash.
+TRAIT	Called in the air, Sho drops from the top of the screen, Genity dives from right above the opponent, and Hoover's missile flies slowly, homes in and takes three hits to stop.
 TRAIT	Captain Storm is a rush that hits up to five times; Captain Sword is the other hyper.
 TRAIT	5HP steps forward and 5HK hops forward.
 MOVE	NORM	Stand LP	5LP	3	4	6	+2	+1	M	
@@ -28,9 +30,14 @@ MOVE	NORM	Jump MK	j.MK	6	9	10	-	-	M	Overhead,Calc:Act/Rec
 MOVE	NORM	Jump HK	j.HK	9	9	10	+23	+16	M	Overhead,AirFin
 MOVE	SPEC	Captain Fire (LP)	236+LP	16	1	48	Launch	-23	M	Projectile
 MOVE	SPEC	Captain Fire (HP)	236+HP	16	1	48	KD	-23	M	Soft KD,Projectile
+MOVE	SPEC	Captain Fire (air) (LP)	air 236+LP	-	-	-	-	-	-	Projectile
+MOVE	SPEC	Captain Fire (air) (HP)	air 236+HP	-	-	-	-	-	-	Projectile
 MOVE	SPEC	Captain Corridor (LP)	214+LP	12	1	51	Launch	-34	M	Invuln:1-7F
 MOVE	SPEC	Captain Corridor (HP)	214+HP	14	1	59	Launch	-42	M	Invuln:1-9F
-MOVE	SPEC	Commando Strike	236+K	21	1	34	Launch	+2	M	
+MOVE	SPEC	Commando Strike: Sho or Genity	236+K	-	-	-	-	-	-	
+MOVE	SPEC	Commando Strike: Hoover	236+HP+LK	-	-	-	-	-	-	
+MOVE	SPEC	Commando Strike (air): Sho or Genity	air 236+K	-	-	-	-	-	-	
+MOVE	SPEC	Commando Strike (air): Hoover	air 236+HP+LK	-	-	-	-	-	-	
 MOVE	SPEC	Captain Kick (LK)	214+LK	7	22(13)	31	KD	-21	M	
 MOVE	SPEC	Captain Kick (HK)	214+HK	7	24(15)	37	KD	-29	M	
 MOVE	HYPER	Captain Sword	236+PP	22	-	-	KD	-33	M	

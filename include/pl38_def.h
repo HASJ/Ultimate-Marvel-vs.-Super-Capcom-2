@@ -51,6 +51,11 @@ typedef struct PL38_LOCAL_W {
 	Uint8	shot_timer;		/* kept at 2 while his helpers are out: no Captain Sword, Captain Storm, Commando Strike or helper throw */
 	Sint16	strike_level;		/* Commando Strike's strength */
 	Uint16	catch_lever;	/* the stick when a throw was tried */
+	Sint8	strike_wait;	/* frames until a Commando Strike's helper comes in; 0 for none (strike_call, pl38_main) */
+	Sint8	strike_voice;	/* frames until Commando calls the helper's name; 0 for none */
+	Sint8	strike_flash;	/* frames his glasses still flash after a call without the pose */
+	Sint8	strike_air;		/* the call was made in the air: the helper's air version (its shl38_00 sub_type 1) */
+	Sint8	strike_pose;	/* the call was made on the ground outside a special move: he strikes the pose once he stands still */
 } PL38_LOCAL_W;
 
 #define	PL38_LW( pl )	( ( PL38_LOCAL_W * )( pl )->tlocal )

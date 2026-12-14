@@ -3,7 +3,9 @@
   "traits": [
     "Captain Fire is a flame shot; the air version is a separate shot, and he cannot throw another until a short timer runs out.",
     "Captain Corridor is invulnerable at the start: 1-7F with the light punch, 1-9F with the heavy one.",
-    "Commando Strike can also be done with HP and LK together.",
+    "Commando Strike calls a helper as an assist is called: Sho with LK, Genity with HK, and Hoover, who fires a missile, with HP and LK together.",
+    "Commando Strike frees Commando at once (it cancels the normal it cuts into) and he poses only if he stands still. In the air or during another special move he only calls the name, and his glasses flash.",
+    "Called in the air, Sho drops from the top of the screen, Genity dives from right above the opponent, and Hoover's missile flies slowly, homes in and takes three hits to stop.",
     "Captain Storm is a rush that hits up to five times; Captain Sword is the other hyper.",
     "5HP steps forward and 5HK hops forward."
   ],
@@ -61,11 +63,50 @@
     },
     "sp_strike": {
       "name": "Commando Strike",
+      "command_versions": [
+        {
+          "id": "kick",
+          "command": "236+K",
+          "name": "Sho or Genity",
+          "sets": {"strike_level": 0},
+          "source": "src/s_pl38.c (com_strike, 236+K; strike_start: strike_level is the button's strength, 0 for LK (Sho), 1 for HK (Genity); measured and previewed with LK)"
+        },
+        {
+          "id": "hoover",
+          "command": "236+HP+LK",
+          "name": "Hoover",
+          "sets": {"strike_level": 2},
+          "source": "src/s_pl38.c (com_strike_pk, HP and LK together; strike_start: strike_level 2), src/shl38_00.c (type 7, Hoover, and type 9, his missile)"
+        }
+      ],
+      "air_variant": {
+        "notes": [
+          "Called in the air, Commando only calls the helper (src/s_pl38.c strike_mode 2, strike_call) and the helper comes in its air version (src/shl38_00.c, sub_type 1)."
+        ]
+      },
       "measure": {
         "*": {
           "distance": "close"
         }
       }
+    },
+    "sp_strike_air": {
+      "command_versions": [
+        {
+          "id": "kick",
+          "command": "air 236+K",
+          "name": "Sho or Genity",
+          "sets": {"strike_level": 0},
+          "source": "src/s_pl38.c (com_strike, 236+K in the air; strike_start: strike_level 0 for LK (Sho), 1 for HK (Genity))"
+        },
+        {
+          "id": "hoover",
+          "command": "air 236+HP+LK",
+          "name": "Hoover",
+          "sets": {"strike_level": 2},
+          "source": "src/s_pl38.c (com_strike_pk, HP and LK together in the air; strike_start: strike_level 2), src/shl38_00.c (type 7 and the homing missile, type 9 with sub_type 1)"
+        }
+      ]
     },
     "sp_kick": {
       "name": "Captain Kick"

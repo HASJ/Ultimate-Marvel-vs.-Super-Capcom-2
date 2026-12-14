@@ -1,6 +1,6 @@
 # Computed versus measured mismatches: Captain Commando (38)
 
-8 move(s) where the in-game measurement differs from the computed frame data.
+7 move(s) where the in-game measurement differs from the computed frame data.
 
 ## Captain Commando (38): Stand HK `norm_5hk`
 
@@ -28,7 +28,7 @@ Input `236+LP`, status OK.
 | blk | - | -23 |  |
 
 Harness note: st_from_hit
-- code timer: `fire_move:941 cancel_timer {'LP': 16, 'HP': 16}`
+- code timer: `fire_move:976 cancel_timer {'LP': 16, 'HP': 16}`
 
 ## Captain Commando (38): Captain Fire (HP) `sp_fire:HP`
 
@@ -43,7 +43,7 @@ Input `236+HP`, status OK.
 | blk | - | -23 |  |
 
 Harness note: st_from_hit
-- code timer: `fire_move:941 cancel_timer {'LP': 16, 'HP': 16}`
+- code timer: `fire_move:976 cancel_timer {'LP': 16, 'HP': 16}`
 
 ## Captain Commando (38): Captain Corridor (LP) `sp_corridor:LP`
 
@@ -68,18 +68,6 @@ Input `214+HP`, status OK.
 | rec | - | 59 |  |
 | hit | - | Launch |  |
 | blk | - | -42 |  |
-
-## Captain Commando (38): Commando Strike `sp_strike:*`
-
-Input `236+K`, status OK.
-
-| Field | Computed | Measured | Delta |
-|-------|---------:|---------:|------:|
-| st | - | 21 |  |
-| act | - | 1 |  |
-| rec | - | 34 |  |
-| hit | - | Launch |  |
-| blk | - | +2 |  |
 
 ## Captain Commando (38): Captain Sword `sp_sword:*`
 

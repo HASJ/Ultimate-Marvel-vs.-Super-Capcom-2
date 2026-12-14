@@ -432,6 +432,24 @@ static void shl38_00_strike_l_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 		ew->spd.y = 0.0f ;
 	}
 	ew->acc.y = -DOT_Y( 0.375f ) ;
+	/* called in the air (sub_type 1, s_pl38.c:strike_call): Sho comes down from the top of the screen onto the
+	   opponent. He hits only at the end of his dive (under 72 dots up, strike_l_move), with a box 54 dots in front of
+	   him (hit_38 86), so his speed across is the one that puts that box on the opponent when he is 36 dots up */
+	if( ew->sub_type ){
+		PLAYER_WORK *em = pl_w->target_w ;
+		Float y = scr_work.scr_top + DOT_Y( 16.0f ), vy = 0.0f, aim ;
+		int n = 0 ;
+
+		ew->pos.y = y ;
+		while( y > pl_w->ground_y + DOT_Y( 36.0f ) && n < 120 ){
+			y += vy ;
+			vy += ew->acc.y ;
+			n ++ ;
+		}
+		ew->disp_dir = em->pos.x >= ew->pos.x ;
+		aim = em->pos.x + ( ew->disp_dir ? -DOT_X( 54.0f ) : DOT_X( 54.0f ) ) ;
+		ew->spd.x = ( aim - ew->pos.x ) / ( n ? n : 1 ) ;
+	}
 	ew->timer0 = 2 ;
 	pl_char_set( ew, 21, 18 ) ;
 	pl_shadow_set( ew ) ;
@@ -599,6 +617,17 @@ static void shl38_00_strike_h_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	}
 	ew->spd.y = -15.0f ;
 	ew->acc.y = DOT_Y( 0.25f ) ;
+	/* called in the air (sub_type 1): Genity comes in right above the opponent and dives straight down on him. His
+	   attack box is a band 104 to 126 dots over his position (hit_38 87) and his curve is the edge version's (lowest
+	   about 101 dots under the start), so starting 36 dots over the opponent's feet brings the band down to his middle
+	   (50 dots up) */
+	if( ew->sub_type ){
+		PLAYER_WORK *em = pl_w->target_w ;
+
+		ew->pos.x = em->pos.x ;
+		ew->pos.y = em->pos.y + DOT_Y( 36.0f ) ;
+		ew->spd.x = 0.0f ;
+	}
 	ew->timer0 = 2 ;
 	pl_char_set( ew, 21, 22 ) ;
 	pl_shadow_set( ew ) ;
@@ -638,7 +667,9 @@ static void shl38_00_strike_h_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 		ew->cg_prm = 0 ;
 	}
 	out = 0 ;
-	if( ew->disp_dir ){
+	if( ew->sub_type ){	/* the air version leaves by the top, on his way up */
+		if( ew->spd.y > 0.0f && ew->pos.y > scr_work.scr_top + DOT_Y( 64.0f ) ) out = 1 ;
+	} else if( ew->disp_dir ){
 		if( !( scr_work.scr_right + DOT_X( 64.0f ) > ew->pos.x ) ) out = 1 ;
 	} else {
 		if( !( ew->pos.x > scr_work.scr_left - DOT_X( 64.0f ) ) ) out = 1 ;
@@ -769,9 +800,11 @@ static void shl38_00_strike_x_shot( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	pl_char_move( ew ) ;
 	if( ew->cg_type ){
 		ew->routine_1 ++ ;
-		ew->timer0 = 180 ;
+		/* the air version's missile lives longer (STRIKE_X_HOME_LIFE, then 62 frames back): Hoover waits it out, as
+		   the missile writes his routine when it ends */
+		ew->timer0 = ew->sub_type ? 260 : 180 ;
 		pl_se_req( pl_w, 75 ) ;
-		if( !Shl38_set2( ew, 9, 0 ) ) ew->timer0 = 0 ;
+		if( !Shl38_set2( ew, 9, ew->sub_type ) ) ew->timer0 = 0 ;
 	}
 }
 
@@ -908,6 +941,14 @@ static void shl38_00_t08_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 
 static void shl38_00_strike_x_shot_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 static void shl38_00_strike_x_shot_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
+static void strike_x_home( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
+
+/* Hoover's missile when Commando called him in the air (sub_type 1): slow, homing, and it takes three hits to stop */
+#define STRIKE_X_HOME_DOTS	3.0f	/* its top speed along each axis, in dots a frame (the ground missile reaches 8) */
+#define STRIKE_X_HOME_SPD	DOT_X( STRIKE_X_HOME_DOTS )
+#define STRIKE_X_HOME_TURN	0.125f	/* how much it turns toward him each frame, in dots a frame */
+#define STRIKE_X_HOME_LIFE	180		/* frames before it gives up, as if it had left the screen */
+#define STRIKE_X_HOME_HITS	3		/* the hits it takes from his attacks and shots before it is stopped */
 
 /*==============================================================*/
 static void shl38_00_strike_x_shot_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
@@ -959,9 +1000,40 @@ static void shl38_00_strike_x_shot_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 		x = 0x180000 ;
 	}
 	ew->pos.x = w->pos.x + x * 1.6666666f / 65536.0f ;
+	if( ew->sub_type ){	/* the air version: a slow homing missile (strike_x_home) */
+		ew->spd.x = ew->disp_dir ? STRIKE_X_HOME_SPD : -STRIKE_X_HOME_SPD ;
+		ew->acc.x = 0.0f ;
+		ew->timer1 = STRIKE_X_HOME_LIFE ;
+		ew->routine_2 = STRIKE_X_HOME_HITS ;
+	}
 	pl_char_set( ew, 21, 26 ) ;
 	Shl38_set2( ew, 14, 0 ) ;
 	pl_voice_req( pl_w, 25 ) ;
+}
+
+/*==============================================================*/
+/*			The air version's missile steers toward the opponent	*/
+/*			each frame, at most STRIKE_X_HOME_SPD along each axis,	*/
+/*			and faces the way it flies								*/
+/*==============================================================*/
+static void strike_x_home( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
+{
+	PLAYER_WORK *em = pl_w->target_w ;
+	Float dx = em->pos.x - ew->pos.x ;
+	Float dy = em->pos.y + DOT_Y( 56.0f ) - ew->pos.y ;	/* his middle */
+
+	ew->spd.x += dx > 0.0f ? DOT_X( STRIKE_X_HOME_TURN ) : -DOT_X( STRIKE_X_HOME_TURN ) ;
+	ew->spd.y += dy > 0.0f ? DOT_Y( STRIKE_X_HOME_TURN ) : -DOT_Y( STRIKE_X_HOME_TURN ) ;
+	if( ew->spd.x > STRIKE_X_HOME_SPD ) ew->spd.x = STRIKE_X_HOME_SPD ;
+	if( ew->spd.x < -STRIKE_X_HOME_SPD ) ew->spd.x = -STRIKE_X_HOME_SPD ;
+	if( ew->spd.y > DOT_Y( STRIKE_X_HOME_DOTS ) ) ew->spd.y = DOT_Y( STRIKE_X_HOME_DOTS ) ;
+	if( ew->spd.y < -DOT_Y( STRIKE_X_HOME_DOTS ) ) ew->spd.y = -DOT_Y( STRIKE_X_HOME_DOTS ) ;
+	ew->acc.x = ew->acc.y = 0.0f ;
+	ew->disp_dir = ew->spd.x >= 0.0f ;
+	/* turned to point along its flight: the art points the way it faces (disp_dir), a positive rot[2] turns it
+	   counterclockwise on screen and the draw code mirrors the turn with the facing (as shl03_00.c's diagonal
+	   fireball), so the angle is the flight's above the horizontal, negated; in dots, so the turn matches the screen */
+	ew->rot[2] = ( Uint16 )( nlAtan256( -ew->spd.y / 2.142857f, ( ew->spd.x >= 0.0f ? ew->spd.x : -ew->spd.x ) / 1.6666666f ) << 8 ) ;
 }
 
 /*--------------------------------------------------------------*/
@@ -973,10 +1045,13 @@ static void shl38_00_strike_x_shot_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	PLAYER_WORK *w ;
 
 	if( !ew->routine_1 ){
+		/* the air version's missile takes STRIKE_X_HOME_HITS hits before one stops it */
+		if( ew->sub_type && ew->hit_box_no && !ew->hit_flag && -- ew->routine_2 > 0 ) ew->hit_box_no = 0 ;
 		if( ew->hit_flag || ew->hit_box_no ){
 			w = ew->ef_w ;
 			ew->routine_1 ++ ;
 			ew->timer0 = 62 ;
+			ew->rot[2] = 0 ;	/* the air version's turn (strike_x_home) ends with its flight */
 			pl_char_set( ew, 21, 27 ) ;
 			ew->spd.y = DOT_Y( 8.0f ) ;
 			ew->acc.y = -DOT_Y( 0.25f ) ;
@@ -993,6 +1068,7 @@ static void shl38_00_strike_x_shot_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 			goto move ;
 		} else {
 			pl_char_move( ew ) ;
+			if( ew->sub_type ) strike_x_home( ew, pl_w ) ;
 			ew->pos.x += ew->spd.x ;
 			ew->spd.x += ew->acc.x ;
 			ew->pos.y += ew->spd.y ;
@@ -1009,7 +1085,7 @@ static void shl38_00_strike_x_shot_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 					ew->spd.x = stop ;
 				}
 			}
-			if( !scr_in_x_ck( ew ) ){
+			if( !scr_in_x_ck( ew ) || ( ew->sub_type && -- ew->timer1 <= 0 ) ){
 				PLAYER_WORK *ef_w = ew->ef_w ;
 
 				if( ef_w->routine_1 == 3 ) ef_w->routine_1 = 5 ;
@@ -1198,6 +1274,8 @@ static void shl38_00_t14_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	}
 	ew->pos.x = w->pos.x ;
 	ew->pos.y = w->pos.y ;
+	ew->disp_dir = w->disp_dir ;	/* the missile's facing and turn: the air version's homing changes both */
+	ew->rot[2] = w->rot[2] ;
 	ew->prio = w->prio ;
 	ew->sub_prio = w->sub_prio ;
 	pl_char_move( ew ) ;

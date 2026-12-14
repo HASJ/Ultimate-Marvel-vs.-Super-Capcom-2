@@ -49,8 +49,9 @@ static Uint16 com_fire[] = { 3, COM_GROUND, pl38_sp_fire, 0, KEY_DOWN, KEY_DOWN 
 static Uint16 com_jfire[] = { 3, COM_AIR, pl38_sp_jfire, 0, KEY_DOWN, KEY_DOWN | KEY_FORWARD, KEY_FORWARD, KEY_PUNCH } ;	/* Captain Fire in the air */
 static Uint16 com_corridor[] = { 3, COM_GROUND, pl38_sp_corridor, 0, KEY_DOWN, KEY_DOWN | KEY_BACK, KEY_BACK, KEY_PUNCH } ;	/* Captain Corridor */
 static Uint16 com_storm[] = { 3, COM_GROUND | COM_HYPER | COM_ALL_SW, pl38_sp_storm, 0, KEY_DOWN, KEY_DOWN | KEY_FORWARD, KEY_FORWARD, KEY_KICK } ;	/* Captain Storm (hyper) */
-static Uint16 com_strike[] = { 3, COM_GROUND, pl38_sp_strike, 0, KEY_DOWN, KEY_DOWN | KEY_FORWARD, KEY_FORWARD, KEY_KICK } ;	/* Commando Strike */
-static Uint16 com_strike_pk[] = { 3, COM_GROUND | COM_ALL_SW, pl38_sp_strike, 0, KEY_DOWN, KEY_DOWN | KEY_FORWARD, KEY_FORWARD, KEY_HP | KEY_LK } ;	/* Commando Strike with HP and LK */
+/* Commando Strike, on the ground, in the air and during another special move: strike_mode checks where */
+static Uint16 com_strike[] = { 3, COM_FREE, pl38_sp_strike, 0, KEY_DOWN, KEY_DOWN | KEY_FORWARD, KEY_FORWARD, KEY_KICK } ;	/* Commando Strike */
+static Uint16 com_strike_pk[] = { 3, COM_FREE | COM_ALL_SW, pl38_sp_strike, 0, KEY_DOWN, KEY_DOWN | KEY_FORWARD, KEY_FORWARD, KEY_HP | KEY_LK } ;	/* Commando Strike with HP and LK */
 static Uint16 com_kick[] = { 3, COM_GROUND, pl38_sp_kick, 0, KEY_DOWN, KEY_DOWN | KEY_BACK, KEY_BACK, KEY_KICK } ;	/* Captain Kick */
 
 static void ( *pl38_tbl[28])( PLAYER_WORK *pl_w ) = {
@@ -83,6 +84,8 @@ static void ( *pl38_tbl[28])( PLAYER_WORK *pl_w ) = {
 	pl38_char_rnd_set_3,
 } ;
 
+static void strike_call( PLAYER_WORK *pl_w, int pose );
+static void strike_pose_ck( PLAYER_WORK *pl_w );
 static Uint8 sword_ck( PLAYER_WORK *pl_w );
 static Uint8 fire_ck( PLAYER_WORK *pl_w );
 static Uint8 jfire_ck( PLAYER_WORK *pl_w );
@@ -199,36 +202,64 @@ static Uint8 storm_ck( PLAYER_WORK *pl_w )
 }
 
 /*==============================================================*/
-/*			The strength is the button's, or the attack			*/
-/*			level for a partner									*/
+/*			Where a Commando Strike may be called (its commands are	*/
+/*			COM_FREE: this is their check): 0 not now; 1 where a	*/
+/*			special move may start on the ground, so it cancels	*/
+/*			what he was doing (sp_strike); 2 in the air or during	*/
+/*			another special move, which go on as they were: he	*/
+/*			only calls the helper								*/
 /*==============================================================*/
-static Uint8 strike_ck( PLAYER_WORK *pl_w )
+static int strike_mode( PLAYER_WORK *pl_w )
 {
-	if( !com_nml_ck( pl_w, com_strike, &pl_w->com_w4 ) ) return 0 ;
-	if( PL38_LW( pl_w )->shot_timer ) return 0 ;
-	com_sw_set( pl_w, &pl_w->com_w4 ) ;
+	if( PL38_LW( pl_w )->shot_timer || PL38_LW( pl_w )->strike_wait ) return 0 ;
+	if( pl_w->routine_1 != PL_NORM ) return 0 ;
+	if( pl_w->act_st == N_SPECIAL ) return pl_w->pl_sp_type == pl38_sp_strike ? 0 : 2 ;
+	if( !sp_ok_ck( pl_w ) ) return 0 ;
+	return pl_w->pl_stance == STANCE_AIR ? 2 : 1 ;
+}
+
+/*==============================================================*/
+/*			Starts the move, or calls the helper alone; the		*/
+/*			strength is the button's (light 0, heavy 1, HP and LK	*/
+/*			2), or the attack level for the computer				*/
+/*==============================================================*/
+static Uint8 strike_start( PLAYER_WORK *pl_w, COM_WORK *cw, int pk )
+{
+	int mode = strike_mode( pl_w ) ;
+	Sint16 lvl ;
+
+	if( !mode ) return 0 ;
+	if( pl_w->cpu_flag ) lvl = pl_w->cpu_atck_pk ;
+	else if( pk ) lvl = 2 ;
+	else lvl = ( cw->sw & 0x0120 ) ? 1 : 0 ;
+	PL38_LW( pl_w )->strike_level = lvl ;
+	if( mode == 2 ){
+		/* the press calls the helper only: no jump attack from it */
+		pl_w->pl_now_lvbt &= ~( cw->sw & KEY_ATCK ) ;
+		pl_w->pl_stop_now &= ~( cw->sw & KEY_ATCK ) ;
+		strike_call( pl_w, 0 ) ;
+		return 1 ;
+	}
+	com_sw_set( pl_w, cw ) ;
 	pl_w->routine_1 = PL_NORM ;
 	pl_w->routine_2 = pl_w->routine_3 = 0 ;
 	pl_w->pl_sp_type = pl38_sp_strike ;
 	act_st_set( pl_w, N_SPECIAL ) ;
-	if( !pl_w->cpu_flag ) PL38_LW( pl_w )->strike_level = pl_w->atck_level ;
-	else PL38_LW( pl_w )->strike_level = pl_w->atck_pk ;
 	return 1 ;
+}
+
+/*==============================================================*/
+static Uint8 strike_ck( PLAYER_WORK *pl_w )
+{
+	if( !com_nml_ck( pl_w, com_strike, &pl_w->com_w4 ) ) return 0 ;
+	return strike_start( pl_w, &pl_w->com_w4, 0 ) ;
 }
 
 /*==============================================================*/
 static Uint8 strike_pk_ck( PLAYER_WORK *pl_w )
 {
 	if( !com_nml_ck( pl_w, com_strike_pk, &pl_w->com_w6 ) ) return 0 ;
-	if( PL38_LW( pl_w )->shot_timer ) return 0 ;
-	com_sw_set( pl_w, &pl_w->com_w6 ) ;
-	pl_w->routine_1 = PL_NORM ;
-	pl_w->routine_2 = pl_w->routine_3 = 0 ;
-	pl_w->pl_sp_type = pl38_sp_strike ;
-	act_st_set( pl_w, N_SPECIAL ) ;
-	if( !pl_w->cpu_flag ) PL38_LW( pl_w )->strike_level = 2 ;
-	else PL38_LW( pl_w )->strike_level = pl_w->atck_pk ;
-	return 1 ;
+	return strike_start( pl_w, &pl_w->com_w6, 1 ) ;
 }
 
 /*==============================================================*/
@@ -291,9 +322,13 @@ int pl38_delay_ck( PLAYER_WORK *pl_w )
 }
 
 /****************************************************************/
+static void strike_wait_ck( PLAYER_WORK *pl_w );
+
 void pl38_main( PLAYER_WORK *pl_w )
 {
 	if( PL38_LW( pl_w )->shot_timer ) PL38_LW( pl_w )->shot_timer -- ;
+	strike_wait_ck( pl_w ) ;
+	strike_pose_ck( pl_w ) ;
 }
 
 /*==============================================================*/
@@ -1417,20 +1452,101 @@ static void sp_chouhatsu( PLAYER_WORK *pl_w )
 }
 
 /*==============================================================*/
+/*			Commando Strike calls the helper like an assist: Commando	*/
+/*			is free again on the move's first frame (so it cancels	*/
+/*			the normal it cut into), strikes the assist-call pose	*/
+/*			if he is standing, and the helper comes in when the		*/
+/*			move's own animation used to send it (pl38_main)		*/
+/*==============================================================*/
 static void sp_strike( PLAYER_WORK *pl_w )
 {
-	if( !pl_w->routine_2 ){
-		pl_w->routine_2 ++ ;
-		sp_stand_set( pl_w ) ;
-		pl_gauge_add( pl_w, 8 ) ;
-		pl_w->atck_no = PL38_LW( pl_w )->strike_level + 66 ;
-		HIT_RESET( pl_w ) ;
-		pl_char_set( pl_w, Char_Special, ( PL38_LW( pl_w )->strike_level << 1 ) + 12 ) ;
-		pl_sp_ef_set( pl_w ) ;
-	} else if( pl_char_move( pl_w ) < 0 ) pl_stand_ret( pl_w ) ;
-	else if( pl_w->cg_type ){
-		pl_w->cg_type = 0 ;
-		Shl38_set( pl_w, PL38_LW( pl_w )->strike_level + 5, 0 ) ;
+	sp_stand_set( pl_w ) ;
+	pl_sp_ef_set( pl_w ) ;
+	strike_call( pl_w, 1 ) ;
+	pl_stand_ret( pl_w ) ;
+	strike_pose_ck( pl_w ) ;
+}
+
+/*==============================================================*/
+/*			The assist call's pose, once, when Commando stands		*/
+/*			still while the helper is on its way or out (pl38_main	*/
+/*			tries each frame: a stand that starts on a frame sets	*/
+/*			its own animation over it); from its second frame: the	*/
+/*			first one's voice (5) would cut the helper's call		*/
+/*==============================================================*/
+static void strike_pose_ck( PLAYER_WORK *pl_w )
+{
+	PL38_LOCAL_W *lw = PL38_LW( pl_w ) ;
+
+	if( !lw->strike_pose ) return ;
+	if( ( !lw->strike_wait && !lw->shot_timer ) || pl_w->routine_1 == PL_DAMAGE || pl_w->routine_1 == PL_CAUGHT ||
+		pl_w->char_no.b.grp == Char_Change ){	/* the helper is gone, he was hit, or the pose took */
+		lw->strike_pose = 0 ;
+		return ;
+	}
+	if( pl_w->routine_1 == PL_NORM && pl_w->act_st == N_STAND ) pl_char_set2( pl_w, Char_Change, 3, 1 ) ;
+}
+
+/* the helper's frames as the stock animation had them (Char_Special 12, 14 and 16, data/char_38.c; measured in the
+   port: the helper 3, 11 and 9 frames after the move's start): the voice Commando calls it with and on which frame,
+   and the frame the helper comes in. Each wait is one more, as a call is made in the command check, before pl38_main
+   counts that same frame */
+static const Sint8 strike_voice_tbl[3] = { 8, 7, 9 } ;
+static const Sint8 strike_voice_wait_tbl[3] = { 4, 2, 2 } ;
+static const Sint8 strike_wait_tbl[3] = { 4, 12, 10 } ;
+/* how long his glasses flash when he calls without the pose (palette line 0, as Captain Corridor's flash) */
+#define STRIKE_FLASH	6
+
+/*==============================================================*/
+/*			Calls the helper: the gauge, then the voice and the		*/
+/*			helper come on their frames (strike_wait_ck). With no	*/
+/*			pose (in the air, during another special move) his		*/
+/*			glasses flash											*/
+/*==============================================================*/
+static void strike_call( PLAYER_WORK *pl_w, int pose )
+{
+	Sint16 lvl = PL38_LW( pl_w )->strike_level ;
+
+	if( lvl < 0 || lvl > 2 ) lvl = PL38_LW( pl_w )->strike_level = 0 ;
+	pl_gauge_add( pl_w, 8 ) ;
+	PL38_LW( pl_w )->strike_wait = strike_wait_tbl[lvl] ;
+	PL38_LW( pl_w )->strike_voice = strike_voice_wait_tbl[lvl] ;
+	PL38_LW( pl_w )->strike_flash = pose ? 0 : STRIKE_FLASH ;
+	PL38_LW( pl_w )->strike_air = pl_w->pl_stance == STANCE_AIR ;
+	PL38_LW( pl_w )->strike_pose = pose ;
+	if( !pose ) ef_color_set( pl_w, 0, 4, 1 ) ;
+	PL38_LW( pl_w )->shot_timer = 2 ;
+	pl_w->team_ng_timer = 2 ;
+	/* he is free at once, so the motion and the HP of 236HP+LK must not still make a Captain Fire on the next frames
+	   (the stock move hid it under its own animation): its two readers start over */
+	memset( &pl_w->com_w0, 0, sizeof( COM_WORK ) ) ;
+	memset( &pl_w->com_w2, 0, sizeof( COM_WORK ) ) ;
+}
+
+/*==============================================================*/
+/*			The helper of a Commando Strike still to come: sent		*/
+/*			when its wait runs out (the hit stop holds it, as it	*/
+/*			held the stock animation), dropped if Commando is hit	*/
+/*			or thrown first. Until then the helper's own locks		*/
+/*			hold: no other Commando Strike, hyper or partner		*/
+/*==============================================================*/
+static void strike_wait_ck( PLAYER_WORK *pl_w )
+{
+	PL38_LOCAL_W *lw = PL38_LW( pl_w ) ;
+
+	if( lw->strike_flash > 0 && !pl_w->hit_stop && !-- lw->strike_flash ) pl_color_set( pl_w, PC_DEFAULT ) ;
+	if( !lw->strike_wait ) return ;
+	if( pl_w->routine_1 == PL_DAMAGE || pl_w->routine_1 == PL_CAUGHT ){
+		lw->strike_wait = lw->strike_voice = 0 ;
+		return ;
+	}
+	lw->shot_timer = 2 ;
+	pl_w->team_ng_timer = 2 ;
+	if( pl_w->hit_stop ) return ;
+	if( lw->strike_voice > 0 && !-- lw->strike_voice ) pl_voice_req( pl_w, strike_voice_tbl[lw->strike_level] ) ;
+	if( -- lw->strike_wait <= 0 ){
+		lw->strike_wait = 0 ;
+		Shl38_set( pl_w, lw->strike_level + 5, lw->strike_air ) ;
 	}
 }
 
