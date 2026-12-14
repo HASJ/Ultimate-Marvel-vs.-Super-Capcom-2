@@ -453,12 +453,15 @@ static void shl38_00_strike_l_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 		ew->spd.y = 0.0f ;
 	}
 	ew->acc.y = -DOT_Y( 0.375f ) ;
-	/* called in the air (sub_type 1, s_pl38.c:strike_call): Sho comes down from the top of the screen onto the
-	   opponent. He hits only at the end of his dive (under 72 dots up, strike_l_move), with a box 54 dots in front of
-	   him (hit_38 86), so his speed across is the one that puts that box on the opponent when he is 36 dots up */
-	if( ew->sub_type ){
+	/* Sho hits only at the end of his dive (under 72 dots up, strike_l_move), with a box 54 dots in front of him
+	   (hit_38 86), so his speed across is the one that puts that box on the opponent when he is 36 dots up. Called in
+	   the air (sub_type 1, s_pl38.c:strike_call) he comes down from the top of the screen onto the opponent. On the
+	   ground he dives from beside Commando: the stock dive went 4 dots a frame forward whatever the gap, so it passed
+	   over an opponent standing close (point blank, or in a corner); it is aimed the same way, at most that fast
+	   either way, so a far opponent is still out of his reach */
+	{
 		PLAYER_WORK *em = pl_w->target_w ;
-		Float y = scr_work.scr_top + DOT_Y( 16.0f ), vy = 0.0f, aim ;
+		Float y = ew->sub_type ? scr_work.scr_top + DOT_Y( 16.0f ) : ew->pos.y, vy = 0.0f, aim ;
 		int n = 0 ;
 
 		ew->pos.y = y ;
@@ -467,9 +470,13 @@ static void shl38_00_strike_l_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 			vy += ew->acc.y ;
 			n ++ ;
 		}
-		ew->disp_dir = em->pos.x >= ew->pos.x ;
+		if( ew->sub_type ) ew->disp_dir = em->pos.x >= ew->pos.x ;
 		aim = em->pos.x + ( ew->disp_dir ? -DOT_X( 54.0f ) : DOT_X( 54.0f ) ) ;
 		ew->spd.x = ( aim - ew->pos.x ) / ( n ? n : 1 ) ;
+		if( !ew->sub_type ){
+			if( ew->spd.x > DOT_X( 4.0f ) ) ew->spd.x = DOT_X( 4.0f ) ;
+			if( ew->spd.x < -DOT_X( 4.0f ) ) ew->spd.x = -DOT_X( 4.0f ) ;
+		}
 	}
 	ew->timer0 = 2 ;
 	pl_char_set( ew, 21, 18 ) ;

@@ -24,13 +24,13 @@
       - [x] The missile turns to face the way it flies
       - [x] It takes three hits from the opponent's attacks and shots before one stops it
   - [x] Ground versions
+    - [x] Sho aims his dive at the opponent as the air one does, at most the stock 4 dots a frame either way: he no longer passes over an opponent standing close (point blank, or in a corner), and a far one is still out of his reach
     - [x] Genity runs his stock path 1.5 times as fast (15 dots a frame across, 10 before): the same curve, so he hits where he did, an anti-air that passes over a standing opponent
       - [ ] His animation keeps its stock pace, so his attack's changes come later along the path; not probed against an opponent in the air
     - [x] Hoover's missile homes in on the opponent too, faster than the air one: it starts at the stock 4 dots a frame and turns up to 8 along each axis; one hit stops it, as before
   - [x] The movelist lists 236+HP+LK (Hoover) and the air versions
   - [] Frame data for the new call in the movelist and the move editor's frame calculator (bead mvc2-naomi-dc-o63)
   - [-] An assist button pressed within the motion's input window reads as 236+assist, the snapback, as for every character
-  - [-] Ground Sho at the closest range: holding forward through the motion walks Commando forward, so Sho starts closer and passes over a standing opponent (the stock dive from that spot)
 - [x] 214P (Captain Corridor)
   - [x] Once it hits, a super jump input (down, then up) cancels it into a super jump, so he follows the launched opponent up
     - [x] Up alone gives a normal jump: the cancel rule's jump bit allows both, as for Strider's Vajra
