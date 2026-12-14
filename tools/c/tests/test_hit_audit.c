@@ -62,15 +62,19 @@ void suite_hit_audit(void)
     CHECK_INT_EQ(hit_audit_ground_down(a, 0x12, 0x4b), 0);
     CHECK_INT_EQ(hit_audit_ground_down(a, 0x1e, 0x15), 0); /* Akuma's dive kick: a rule for the air only */
 
-    /* code tied to a hit row by what its family sets: Akuma's dive kick (row 0x15) */
+    /* code tied to a hit row by what its family sets: Akuma's hold of the air Messatsu Gou Rasen (row 0x54) */
     const HaItems *akuma = hit_audit_char(a, 0x1e);
-    it = find(akuma, HA_CODE, "ukemi_flag", "kuujin_hard_down");
+    it = find(akuma, HA_CODE, "recover_ng_flag", "pl1e_hold_em");
     CHECK(it != NULL);
     if (it) {
-        CHECK(has_int(&it->atcks, 0x15));
-        CHECK(hit_audit_item_applies(it, 0x15, NULL));
+        CHECK(has_int(&it->atcks, 0x54));
+        CHECK(hit_audit_item_applies(it, 0x54, NULL));
         CHECK(!hit_audit_item_applies(it, 0x00, NULL));
     }
+    /* his light dive's hard knockdown (row 0x15) is the rule's alone: the code that set it again is gone */
+    CHECK(find(akuma, HA_CODE, "ukemi_flag", "kuujin_hard_down") == NULL);
+    CHECK(find(akuma, HA_CODE, "recover_ng_flag", "kuujin_hard_down") == NULL);
+
     /* a write to the function's own work is not a finding: no item names a pl_w-> line */
     for (size_t i = 0; i < akuma->n; i++)
         if (akuma->v[i].kind == HA_CODE) CHECK(strncmp(akuma->v[i].text, "pl_w->ukemi_flag", 16) != 0);

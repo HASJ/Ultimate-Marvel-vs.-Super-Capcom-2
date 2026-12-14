@@ -521,19 +521,24 @@ static void test_the_airborne_block_edits_saves_and_drags(void)
     app_test_shared_end();
 }
 
-/* "Also Decided Outside This Hit Row": the readout names the code of Akuma's dive kick that takes the opponent's
-   recoveries (s_pl1e.c, kuujin_hard_down) and what the push-back does to an opponent in the air; a hit with nothing
-   outside its row says so only when its reaction is the same in every stance. */
+/* "Also Decided Outside This Hit Row": the readout names the code of Akuma's hold of the air Messatsu Gou Rasen that
+   takes the opponent's air recovery (s_pl1e.c, pl1e_hold_em) and what the push-back does to an opponent in the air; a
+   hit with nothing outside its row says so only when its reaction is the same in every stance. His light dive (row
+   0x15) is a row of air_hit_rules and no code: a table the form edits is not repeated. */
 static void test_the_audit_readout_names_what_is_outside_the_hit_row(void)
 {
     OPEN(0x1E);
-    app_select_atck_no(app, 0x15, false);
+    app_select_atck_no(app, 0x54, false);
     REQUIRE(app_current_hit_data(app) && !app->no_active_hit_data);
     const char *text = tkc_var_get(tk, app->var_hd_audit);
-    CHECK(strstr(text, "kuujin_hard_down") != NULL);
-    CHECK(strstr(text, "ukemi_flag") != NULL && strstr(text, "src/s_pl1e.c:") != NULL);
-    CHECK(strstr(text, "air_hit_rules") == NULL); /* a table the form edits is not repeated */
+    CHECK(strstr(text, "pl1e_hold_em") != NULL);
+    CHECK(strstr(text, "recover_ng_flag") != NULL && strstr(text, "src/s_pl1e.c:") != NULL);
+    app_select_atck_no(app, 0x15, false);
+    REQUIRE(app_current_hit_data(app) && !app->no_active_hit_data);
+    text = tkc_var_get(tk, app->var_hd_audit);
+    CHECK(strstr(text, "air_hit_rules") == NULL && strstr(text, "Move code") == NULL);
     HitData *hd = app_current_hit_data(app);
+
     int64_t old = hd->damage_type;
     hd->damage_type = 0;
     app_sync_hit_data_to_ui(app);
