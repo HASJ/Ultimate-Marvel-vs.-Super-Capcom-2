@@ -119,6 +119,43 @@ static const HARD_DOWN_RULE hard_down_rules[] = {
 	{ PL_AKUMA, 0x5b, 12.0f },	/* Akuma Gou Shouryuuken follow-up 22HP (pl1e_at_fu_hp): slammed down at 12 dots a frame, bounced, then down hard */
 } ;
 
+/* Hits that end in a knockdown only against an opponent in the air: the hit keeps its row's reaction and poses, and a
+   victim it knocks into the air (reactions 1 and 2) cannot recover in the air (recover_ng_flag) and, when hard is 1,
+   not on the floor either (ukemi_flag 0, dm_buttobi_down). A grounded victim takes the row's own reaction. level picks
+   the version of the move (the attacker's atck_level): 0 light, 1 heavy, 2 both. Applied on the hit itself
+   (pl_bounce_on_damage_post), so a cancel in the hit stop keeps it. The first table of properties by strength; the
+   move editor does not read it yet. */
+typedef struct AIR_DOWN_RULE {
+	Uint8 pl_type;
+	Uint8 atck_no;
+	Uint8 level;
+	Uint8 hard;
+} AIR_DOWN_RULE;
+
+static const AIR_DOWN_RULE air_down_rules[] = {
+	{ PL_AKUMA, 0x15, 0, 1 },	/* Akuma Tenma Kuujinkyaku, the light dive j236LK (pl1e_at_kuujin, s_pl1e.c): a hard knockdown */
+} ;
+
+static void air_down_apply( PLAYER_WORK *dm_w, const PLAYER_WORK *at_w )
+{
+	const PLAYER_WORK *own = dm_w->dm_at_w ? dm_w->dm_at_w : at_w ;
+	Uint8 atck_no = ( Uint8 )( dm_w->dm_atck_no & ATCK_NO_MASK ) ;
+	int i ;
+	int count = ( int )( sizeof( air_down_rules ) / sizeof( air_down_rules[0] ) ) ;
+
+	if( !own || !dm_w->vital_new ) return ;	/* routine_1 becomes PL_DAMAGE only after this hook */
+	if( ( dm_w->dm_no != 1 && dm_w->dm_no != 2 ) || dm_w->pl_stance != STANCE_AIR ) return ;
+	for( i = 0 ; i < count ; i ++ ){
+		const AIR_DOWN_RULE *r = &air_down_rules[i] ;
+
+		if( r->pl_type != own->pl_type || r->atck_no != atck_no ) continue ;
+		if( r->level != 2 && r->level != !!own->atck_level ) continue ;
+		dm_w->recover_ng_flag = 1 ;
+		dm_w->ukemi_flag = r->hard ? 0 : 120 ;
+		return ;
+	}
+}
+
 /* Raises the victim's speed to at least spd_x (dots a frame, away from the attacker) and spd_y (up). */
 static void bounce_launch_apply( PLAYER_WORK *dm_w, Float dir, Float spd_x, Float spd_y )
 {
@@ -474,7 +511,10 @@ void pl_bounce_on_damage_post( PLAYER_WORK *dm_w, const PLAYER_WORK *at_w, BOUNC
 	if( no_fly_screen || prop != BOUNCE_PROP_NONE ){
 		dm_w->fly_screen_flag = 0 ;
 	}
-	if( prop == BOUNCE_PROP_NONE ) return ;
+	if( prop == BOUNCE_PROP_NONE ){
+		air_down_apply( dm_w, at_w ) ;
+		return ;
+	}
 
 	st = &bounce_state[dm_w->work_no] ;
 	dir = bounce_away_dir( dm_w, at_w ) ;

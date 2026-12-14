@@ -1185,6 +1185,11 @@ change `dm_no` before `dm_tbl` is called:
   Forced ground bounces can rebound again. A bounce ends in a soft knockdown (`ukemi_flag` 120, the ground recovery
   allowed), except for a hit a row of `hard_down_rules` names: that one ends hard (`ukemi_flag` 0), and the row can
   drive the fighter to the floor faster than the usual 5 dots a frame.
+- A hit that a row of `air_down_rules` (`src/pl_bounce.c`) names ends in a knockdown only against an opponent in the
+  air: it keeps its row's reaction, and a victim it knocks into the air cannot recover there (`recover_ng_flag`) nor,
+  when the row's `hard` is 1, on the floor (`ukemi_flag` 0). A row's `level` picks the light version, the heavy or
+  both (the attacker's `atck_level`). `pl_bounce_on_damage_post` applies it on the hit itself, so a cancel in the hit
+  stop keeps it. Akuma's light dive (`j236LK`) is the one row. The move editor does not show these rows yet.
 - The first wall contact from a wall-bounce hit rebounds. The second stops the fighter at the wall and drops
   them straight into a soft knockdown. Later wall-bounce hits follow their launch into a soft knockdown, with normal
   wall limits and no wall-hit reaction. Forced wall bounces follow the same rule.

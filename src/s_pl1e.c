@@ -3197,7 +3197,8 @@ static int pl1e_hold_em( PLAYER_WORK *pl_w, PLAYER_WORK *em, Float dx, Float dy 
 /*--------------------------------------------------------------*/
 /* The light dive (j236LK) hits an opponent in the air once, an ordinary hit with the hit row's own reaction and poses,
    that ends in a hard knockdown: no air recovery (recover_ng_flag) and, when they land, no ground recovery (ukemi_flag
-   0, dm_buttobi_down). The dive's loop does not hit them again after it. A guarded hit and a hit on a grounded
+   0, dm_buttobi_down). The hit itself gives the knockdown (air_down_rules, src/pl_bounce.c), so a cancel in its hit stop
+   (236KK) keeps it; this routine sets it again and sees that the dive's loop does not hit them again after it. A guarded hit and a hit on a grounded
    opponent are ordinary hits. kj_done: 0 no hit yet, 1 the air hit landed, 2 nothing to do (a guard, a grounded
    opponent). */
 static void kuujin_hard_down( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
