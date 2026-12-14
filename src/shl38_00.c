@@ -395,7 +395,7 @@ static void shl38_00_strike_l_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 		shl38_00_strike_l_init, shl38_00_strike_l_move, shl38_00_end, shl38_00_free,
 	} ;
 
-	pl_w->team_ng_timer = PL38_LW( pl_w )->shot_timer = 2 ;
+	PL38_LW( pl_w )->shot_timer = 2 ;	/* no other helper or hyper of his while it is out; team moves stay free */
 	shl38_00_strike_l_jmp[ew->routine_0]( ew, pl_w ) ;
 }
 
@@ -576,7 +576,7 @@ static void shl38_00_strike_h_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 		shl38_00_strike_h_init, shl38_00_strike_h_move, shl38_00_end, shl38_00_free,
 	} ;
 
-	pl_w->team_ng_timer = PL38_LW( pl_w )->shot_timer = 2 ;
+	PL38_LW( pl_w )->shot_timer = 2 ;	/* no other helper or hyper of his while it is out; team moves stay free */
 	shl38_00_strike_h_jmp[ew->routine_0]( ew, pl_w ) ;
 }
 
@@ -688,7 +688,7 @@ static void shl38_00_strike_x_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 		shl38_00_strike_x_init, shl38_00_strike_x_move, shl38_00_end, shl38_00_free,
 	} ;
 
-	pl_w->team_ng_timer = PL38_LW( pl_w )->shot_timer = 2 ;
+	PL38_LW( pl_w )->shot_timer = 2 ;	/* no other helper or hyper of his while it is out; team moves stay free */
 	shl38_00_strike_x_jmp[ew->routine_0]( ew, pl_w ) ;
 }
 

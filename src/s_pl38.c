@@ -1516,7 +1516,6 @@ static void strike_call( PLAYER_WORK *pl_w, int pose )
 	PL38_LW( pl_w )->strike_pose = pose ;
 	if( !pose ) ef_color_set( pl_w, 0, 4, 1 ) ;
 	PL38_LW( pl_w )->shot_timer = 2 ;
-	pl_w->team_ng_timer = 2 ;
 	/* he is free at once, so the motion and the HP of 236HP+LK must not still make a Captain Fire on the next frames
 	   (the stock move hid it under its own animation): its two readers start over */
 	memset( &pl_w->com_w0, 0, sizeof( COM_WORK ) ) ;
@@ -1527,8 +1526,9 @@ static void strike_call( PLAYER_WORK *pl_w, int pose )
 /*			The helper of a Commando Strike still to come: sent		*/
 /*			when its wait runs out (the hit stop holds it, as it	*/
 /*			held the stock animation), dropped if Commando is hit	*/
-/*			or thrown first. Until then the helper's own locks		*/
-/*			hold: no other Commando Strike, hyper or partner		*/
+/*			or thrown first. Until then the helper's own lock		*/
+/*			holds: no other Commando Strike or hyper (assists,		*/
+/*			tags and team hypers stay free)							*/
 /*==============================================================*/
 static void strike_wait_ck( PLAYER_WORK *pl_w )
 {
@@ -1541,7 +1541,6 @@ static void strike_wait_ck( PLAYER_WORK *pl_w )
 		return ;
 	}
 	lw->shot_timer = 2 ;
-	pl_w->team_ng_timer = 2 ;
 	if( pl_w->hit_stop ) return ;
 	if( lw->strike_voice > 0 && !-- lw->strike_voice ) pl_voice_req( pl_w, strike_voice_tbl[lw->strike_level] ) ;
 	if( -- lw->strike_wait <= 0 ){

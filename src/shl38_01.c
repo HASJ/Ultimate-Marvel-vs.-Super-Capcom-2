@@ -88,7 +88,7 @@ static void shl38_01_main( PLAYER_WORK *ew )
 	} ;
 	PLAYER_WORK *pl_w = ew->master_w ;
 
-	pl_w->team_ng_timer = PL38_LW( pl_w )->shot_timer = 2 ;
+	PL38_LW( pl_w )->shot_timer = 2 ;	/* no other helper or hyper of his while it is out; team moves stay free */
 	shl38_01_jmp[ew->routine_0]( ew, pl_w ) ;
 }
 

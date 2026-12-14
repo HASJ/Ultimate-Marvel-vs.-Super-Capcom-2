@@ -5,7 +5,8 @@
     - [x] It cancels the normal it cuts into, like a roman cancel: 2HP, 236LK, dash, and the combo goes on
     - [x] He strikes the assist-call pose only once he stands still while the helper is on its way or out
     - [x] The helper comes when the stock move sent it: Sho 3 frames after the call, Genity 11, Hoover 9
-    - [x] While a helper is on its way or out there is still no other Commando Strike, assist call, Captain Sword or Captain Storm
+    - [x] While a helper is on its way or out there is still no other Commando Strike, Captain Sword or Captain Storm
+    - [x] Assist calls, tags, active tags and team hypers stay free while a helper is out (the stock helpers locked them)
     - [x] A call clears the Captain Fire command, so 236HP+LK throws no fireball after it
     - [x] Being hit or thrown before the helper comes cancels it
   - [x] Can be used in the air and during another special move: no pose, Commando only calls the helper's name and his glasses flash
@@ -18,4 +19,7 @@
       - [x] It takes three hits from the opponent's attacks and shots before one stops it
   - [x] The movelist lists 236+HP+LK (Hoover) and the air versions
   - [] Frame data for the new call in the movelist and the move editor's frame calculator (bead mvc2-naomi-dc-o63)
+  - [-] An assist button pressed within the motion's input window reads as 236+assist, the snapback, as for every character
   - [-] Ground Sho at the closest range: holding forward through the motion walks Commando forward, so Sho starts closer and passes over a standing opponent (the stock dive from that spot)
+- [x] 236PP, 236KK (Captain Sword, Captain Storm)
+  - [x] He can active tag during them, and call assists or tag as usual while their helpers are out (the stock helpers locked every team move)
