@@ -452,7 +452,9 @@ Deferred from v0.6.50 on 2026-11-26: it came after the tools and the move editor
 - [] Wall/Ground Bounce
   - [] Limit a move's number of "bounce knockdowns" — the hits that launch the enemies after the first ground/wall bounce that knockdown the victims down instead of bounce them
 - [] Move Editor
-  - [] Some moves have different hitboxes in different animation frames, such as Juggernaut's j.HP. Find a way to edit those hitboxes' properties together or independently
+  - [x] Some moves have different hitboxes in different animation frames, such as Juggernaut's j.HP. Find a way to edit those hitboxes' properties together or independently
+    - Together: with several frames selected on the frame strip, a drag, the keys and the box form change the box on every selected frame as one undo step ("Edit Selected Frames Together")
+    - Independently: an edit of one frame changes only that frame, because a box row that other frames share is cloned first ("Clone Shared on Edit")
 - Assist calls during throws and the reverse beat prototype moved to the v0.5 system changes on 2026-12-04
 - [] Every character gets their planned changes
   - The ideas come from trying the characters in training mode
