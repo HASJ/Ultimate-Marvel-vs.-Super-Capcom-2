@@ -368,6 +368,7 @@ armor:
 	dm_w->wall_hit_flag = 0 ;
 	dm_w->disp_flag = 1 ;
 	dm_w->rot[2] = 0 ;
+	pl_bounce_turn( dm_w ) ;	/* a bounce's spin pose is turned head first from the hit's own frame */
 	dm_w->scale = dm_w->pl_scale ;
 	dm_w->alpha = 1.0f ;
 	act_st_set( dm_w, N_DAMAGE ) ;

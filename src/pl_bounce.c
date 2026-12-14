@@ -1,12 +1,13 @@
 /* Ground bounce and wall bounce system mechanics and per-move trigger table.
    Entry points: pl_bounce_reset_all / pl_bounce_combo_reset (the combo's spent bounces), pl_bounce_on_damage_pre
    and pl_bounce_on_damage_post (around an ordinary hit, src/pl_dmg.c), pl_bounce_on_catch_release (a throw's
-   release, src/pl_main.c: caught_blow_init) and pl_bounce_dm_move (the bounce's motion while the victim is in
-   PL_DAMAGE with dm_no 2). */
+   release, src/pl_main.c: caught_blow_init), pl_bounce_dm_move (the bounce's motion while the victim is in
+   PL_DAMAGE with dm_no 2) and pl_bounce_turn (the spinning body turned head first along its path). */
 #include "player.h"
 #include "pl_char.h"
 #include "pl_act.h"
 #include "effect.h"
+#include "nl.h"
 #include "pl_bounce.h"
 #include "pl03_def.h"
 
@@ -32,6 +33,8 @@ typedef struct PL_BOUNCE_STATE {
 	Float bounce_height;/* configured rebound Y velocity in DOT_Y units (0 = default) */
 	Uint8 hard_down;	/* 1 when this bounce ends in a hard knockdown (hard_down_rules), 0 in a soft one */
 	Float fall_spd;		/* the fall's Y speed before the ground bounce, in DOT_Y units (0 = default 5) */
+	Uint8 turned;		/* 1 while pl_bounce_turn has the body turned head first (rot[2]) */
+	Sint32 turn_ang;	/* the rot[2] it last set: only a turn that is still its own is taken back */
 } PL_BOUNCE_STATE;
 
 typedef struct BOUNCE_RULE {
@@ -242,11 +245,59 @@ static Float bounce_away_dir( const PLAYER_WORK *dm_w, const PLAYER_WORK *at_w )
 	return dm_w->dm_at_dir ? -1.0f : 1.0f ;
 }
 
-/* Orient spinning damage sprite so the head points toward the direction of travel. */
+/* The spinning damage sprite faces the way it travels (the art faces left). */
 static void bounce_spin_face_dir( PLAYER_WORK *pl_w )
 {
 	if( pl_w->spd.x > 0.0f ) pl_w->disp_dir = 1 ;
 	else if( pl_w->spd.x < 0.0f ) pl_w->disp_dir = 0 ;
+}
+
+/* Whether the bounce is flying on the spin pose (Char_Damage 28): the flight to the wall, the fall to the
+   floor and the rise and fall after it. A later wall hit's knock-back (BOUNCE_MODE_WALL_KNOCKBACK) spins only
+   until its top, where bounce_arc_move gives it the falling pose. The rebound off the wall and the drop from
+   it have poses of their own. */
+static int bounce_spin_ck( const PL_BOUNCE_STATE *st )
+{
+	switch( st->mode ){
+	case BOUNCE_MODE_GROUND_FALL:
+	case BOUNCE_MODE_GROUND_RISE:
+	case BOUNCE_MODE_WALL_FLY:
+	case BOUNCE_MODE_WALL_NO_BOUNCE_FLY:
+		return 1 ;
+	case BOUNCE_MODE_WALL_KNOCKBACK:
+		return !st->char_switched ;
+	default:
+		return 0 ;
+	}
+}
+
+/* The spin pose is drawn upright (Char_Damage 29 is the same spin drawn head down, with the same boxes and
+   timing in every character: a bounce does not use it, as the turn does its work for any path). Turn the body
+   in the screen's plane so that its head leads the motion:
+   rot[2] from the speed, about the middle of the body (rot_ofs_y, in dots, is up when negative). One stage
+   unit is as long across the screen as up it, so the speed's own angle is the one seen. A sprite's turn is
+   counter-clockwise, and sprite_disp (src/sprite.c) turns a flipped sprite the other way round, so the
+   angle's sign goes with disp_dir. The angle is the game's own arctangent (256 steps a turn), not libm's.
+   The hit, push and catch boxes are not turned. */
+static void bounce_turn_set( PLAYER_WORK *pl_w, PL_BOUNCE_STATE *st )
+{
+	if( pl_w->spd.x == 0.0f && pl_w->spd.y == 0.0f ) return ;
+	bounce_spin_face_dir( pl_w ) ;
+	st->turn_ang = ( nlAtan256( pl_w->disp_dir ? pl_w->spd.x : -pl_w->spd.x, pl_w->spd.y ) << 8 ) & 0xffff ;
+	st->turned = 1 ;
+	pl_w->rot[2] = st->turn_ang ;
+	pl_w->rot_ofs_x = 0 ;
+	pl_w->rot_ofs_y = -( pl_w->size_top / 2 ) ;
+}
+
+/* Upright again, unless something else (a new hit, a throw's grip) has set the turn since. */
+static void bounce_turn_clr( PLAYER_WORK *pl_w, PL_BOUNCE_STATE *st )
+{
+	if( !st->turned ) return ;
+	st->turned = 0 ;
+	if( pl_w->rot[2] != st->turn_ang ) return ;
+	pl_w->rot[2] = 0 ;
+	pl_w->rot_ofs_y = 0 ;
 }
 
 static void bounce_wall_vfx( PLAYER_WORK *pl_w, Sint8 wall_dir )
@@ -290,7 +341,7 @@ static void bounce_arc_move( PLAYER_WORK *pl_w, PL_BOUNCE_STATE *st, int apply_x
 	}
 	pl_char_move( pl_w ) ;
 	if( st->mode != BOUNCE_MODE_WALL_KNOCKBACK ) bounce_wall_check_sfx( pl_w ) ;
-	if( !st->char_switched && pl_w->spd.y <= 0.0f ){
+	if( fall_char && !st->char_switched && pl_w->spd.y <= 0.0f ){
 		st->char_switched = 1 ;
 		pl_char_set( pl_w, Char_Damage, fall_char ) ;
 	}
@@ -442,7 +493,7 @@ void pl_bounce_on_damage_post( PLAYER_WORK *dm_w, const PLAYER_WORK *at_w, BOUNC
 			st->wall_dir = 0 ;
 			st->char_switched = 0 ;
 			dm_w->ukemi_flag = 0 ;
-			pl_char_set( dm_w, Char_Damage, 29 ) ;
+			pl_char_set( dm_w, Char_Damage, 28 ) ;	/* the upright spin: pl_bounce_turn points its head down the fall */
 		} else {
 			/* Already spent in this combo: falls directly into knockdown without bouncing. */
 			bounce_clear_motion( dm_w->work_no ) ;
@@ -586,7 +637,7 @@ int pl_bounce_dm_move( PLAYER_WORK *pl_w )
 		return 1 ;
 
 	case BOUNCE_MODE_GROUND_RISE:
-		bounce_arc_move( pl_w, st, 0, 29 ) ;
+		bounce_arc_move( pl_w, st, 0, 0 ) ;	/* no falling pose: the spin turns over at the top by itself (pl_bounce_turn) */
 		return 1 ;
 
 	case BOUNCE_MODE_WALL_FLY:
@@ -609,6 +660,24 @@ int pl_bounce_dm_move( PLAYER_WORK *pl_w )
 	default:
 		bounce_clear_motion( pl_w->work_no ) ;
 		return 0 ;
+	}
+}
+
+/* The bounce's spin, head first along its path. Called for every fighter after its frame's move (player_move,
+   src/pl_main.c), so the turn follows the path as it bends, and by pl_damage (src/pl_dmg.c) on the hit itself,
+   which has just put the body upright: the hit stop is then shown turned too. A fighter that is no longer
+   flying on a spin pose, however it left it (the wall, the floor, a new hit, a throw, a tag, the combo's end),
+   is put upright. */
+void pl_bounce_turn( PLAYER_WORK *pl_w )
+{
+	PL_BOUNCE_STATE *st ;
+
+	if( !pl_w || pl_w->work_no >= 6 ) return ;
+	st = &bounce_state[pl_w->work_no] ;
+	if( pl_w->routine_0 == PL_FIGHT && pl_w->routine_1 == PL_DAMAGE && pl_w->dm_no == 2 && bounce_spin_ck( st ) ){
+		bounce_turn_set( pl_w, st ) ;
+	} else {
+		bounce_turn_clr( pl_w, st ) ;
 	}
 }
 

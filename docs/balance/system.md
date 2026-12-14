@@ -114,6 +114,9 @@ The changes this mod has made to the rules every character plays by. What one ch
   - [x] Not on snapbacks, dizzies, holds and the training sandbag reaction
   - [x] Training shows the combo's spent bounces as `GB` and `WB`
   - [/] The animation and the sound effects are lacking
+    - [x] The spinning opponent flies head first: the body is turned to the way it moves and follows the path as it bends, up a rise and down a fall (`pl_bounce_turn`, `src/pl_bounce.c`)
+      - On the flight to the wall, the fall to the floor and the rise and fall after a ground bounce. The rebound off the wall and the drop from it keep their own upright poses
+      - The hit, push and catch boxes are not turned
 
 ## Chains, cancels and reverse beat
 

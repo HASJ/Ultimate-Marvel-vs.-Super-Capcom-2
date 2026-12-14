@@ -187,6 +187,7 @@ void player_move( PLAYER_WORK *pl_w )
 		}
 	}
 	player_jmp[pl_w->routine_0]( pl_w ) ;
+	pl_bounce_turn( pl_w ) ;	/* a bounce's spin: head first along its path, upright once it is over */
 }
 
 /*==============================================================*/

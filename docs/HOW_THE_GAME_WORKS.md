@@ -1188,6 +1188,14 @@ change `dm_no` before `dm_tbl` is called:
 - The first wall contact from a wall-bounce hit rebounds. The second stops the fighter at the wall and drops
   them straight into a soft knockdown. Later wall-bounce hits follow their launch into a soft knockdown, with normal
   wall limits and no wall-hit reaction. Forced wall bounces follow the same rule.
+- While a bounce flies on the spin pose (`Char_Damage` 28: the flight to the wall, the fall to the floor, and the
+  rise and fall after it), the body is turned so that its head leads the motion, and turned again each frame as the
+  path bends (`pl_bounce_turn`, called by `player_move` after the fighter's move and by `pl_damage` on the hit's own
+  frame, so the hit stop shows it too). The turn is `rot[2]`, taken from the speed with the game's own arctangent
+  (`nlAtan256`), about the middle of the body (`rot_ofs_y`); its sign goes with `disp_dir`, as a flipped sprite is
+  turned the other way round. The hit, push and catch boxes are not turned. A bounce does not use the head-down spin
+  (`Char_Damage` 29, which has pose 28's boxes and timing in every character): the turn brings the head down on a
+  fall. The rebound off the wall (pose 17), the drop from it and a later wall hit's fall (pose 22) are upright.
 - In training, `WB` counts wall contacts up to two. A launch that lands before reaching the wall or gets interrupted
   before contact spends neither wall contact. `combo_reset` clears both the ground-bounce flag and the wall count.
   Snapbacks, dizzies, holds and the sandbag reaction are excluded (`bounce_hijack_ng`).
