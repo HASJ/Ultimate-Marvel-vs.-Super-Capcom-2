@@ -388,11 +388,6 @@ static void shl38_00_mark_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 static void shl38_00_strike_l_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 static void shl38_00_strike_l_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 
-/* Sho (Commando Strike with LK) */
-#define STRIKE_L_SPD		DOT_X( 8.0f )	/* his speed across in the ground version (the stock one had 4 dots a frame) */
-#define STRIKE_L_AIR_HIGH	DOT_Y( 96.0f )	/* the air version starts this far over the top of the screen (it was 16 dots) */
-#define STRIKE_L_AIR_FALL	DOT_Y( 5.0f )	/* and falls at most this fast (with no limit he reached about 11 dots a frame) */
-
 /*==============================================================*/
 static void shl38_00_strike_l_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 {
@@ -430,28 +425,26 @@ static void shl38_00_strike_l_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	ew->pos.y = pl_w->ground_y + DOT_Y( 96.0f ) ;
 	if( ( ew->disp_dir = pl_w->disp_dir ) ){
 		ew->pos.x = pl_w->pos.x + DOT_X( 16.0f ) ;
-		ew->spd.x = STRIKE_L_SPD ;
+		ew->spd.x = DOT_X( 4.0f ) ;
 		ew->spd.y = 0.0f ;
 	} else {
 		ew->pos.x = pl_w->pos.x - DOT_X( 16.0f ) ;
-		ew->spd.x = -STRIKE_L_SPD ;
+		ew->spd.x = -DOT_X( 4.0f ) ;
 		ew->spd.y = 0.0f ;
 	}
 	ew->acc.y = -DOT_Y( 0.375f ) ;
-	/* called in the air (sub_type 1, s_pl38.c:strike_call): Sho comes down from high over the top of the screen onto
-	   the opponent, his fall held to STRIKE_L_AIR_FALL so he is in sight long enough to react to. He hits only at the
-	   end of his dive (under 72 dots up, strike_l_move), with a box 54 dots in front of him (hit_38 86), so his speed
-	   across is the one that puts that box on the opponent when he is 36 dots up */
+	/* called in the air (sub_type 1, s_pl38.c:strike_call): Sho comes down from the top of the screen onto the
+	   opponent. He hits only at the end of his dive (under 72 dots up, strike_l_move), with a box 54 dots in front of
+	   him (hit_38 86), so his speed across is the one that puts that box on the opponent when he is 36 dots up */
 	if( ew->sub_type ){
 		PLAYER_WORK *em = pl_w->target_w ;
-		Float y = scr_work.scr_top + STRIKE_L_AIR_HIGH, vy = 0.0f, aim ;
+		Float y = scr_work.scr_top + DOT_Y( 16.0f ), vy = 0.0f, aim ;
 		int n = 0 ;
 
 		ew->pos.y = y ;
-		while( y > pl_w->ground_y + DOT_Y( 36.0f ) && n < 240 ){
+		while( y > pl_w->ground_y + DOT_Y( 36.0f ) && n < 120 ){
 			y += vy ;
 			vy += ew->acc.y ;
-			if( vy < -STRIKE_L_AIR_FALL ) vy = -STRIKE_L_AIR_FALL ;
 			n ++ ;
 		}
 		ew->disp_dir = em->pos.x >= ew->pos.x ;
@@ -528,7 +521,6 @@ static void shl38_00_strike_l_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 		ew->spd.x += ew->acc.x ;
 		ew->pos.y += ew->spd.y ;
 		ew->spd.y += ew->acc.y ;
-		if( ew->sub_type && ew->spd.y < -STRIKE_L_AIR_FALL ) ew->spd.y = -STRIKE_L_AIR_FALL ;
 		if( !ew->routine_2 && pl_w->ground_y + DOT_Y( 72.0f ) > ew->pos.y ){
 			ew->routine_2 ++ ;
 			pl_char_set( ew, 21, 20 ) ;
@@ -577,6 +569,10 @@ static void shl38_00_strike_out( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 
 static void shl38_00_strike_h_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 static void shl38_00_strike_h_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
+
+/* Genity (Commando Strike with HK) */
+#define STRIKE_H_FAST		1.5f			/* the ground version crosses the screen this many times as fast as the stock one */
+#define STRIKE_H_AIR_HIGH	DOT_Y( 64.0f )	/* the air version starts this far over the top of the screen (it began 36 dots over the opponent) */
 
 /*==============================================================*/
 static void shl38_00_strike_h_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
@@ -627,16 +623,25 @@ static void shl38_00_strike_h_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	}
 	ew->spd.y = -15.0f ;
 	ew->acc.y = DOT_Y( 0.25f ) ;
-	/* called in the air (sub_type 1): Genity comes in right above the opponent and dives straight down on him. His
-	   attack box is a band 104 to 126 dots over his position (hit_38 87) and his curve is the edge version's (lowest
-	   about 101 dots under the start), so starting 36 dots over the opponent's feet brings the band down to his middle
-	   (50 dots up) */
+	/* called in the air (sub_type 1): Genity drops from over the top of the screen, right above the opponent, and
+	   dives straight down on him. His attack box is a band 104 to 126 dots over his position (hit_38 87) and his curve
+	   is the edge version's (lowest about 101 dots under the start), so his curve starts 36 dots over the opponent's
+	   feet, which brings the band down to his middle (50 dots up). Down to there he drops at his curve's first speed
+	   (7 dots a frame), holding his first frame (routine_2 1, the curve's start in timer1), so he is seen coming */
 	if( ew->sub_type ){
 		PLAYER_WORK *em = pl_w->target_w ;
 
 		ew->pos.x = em->pos.x ;
-		ew->pos.y = em->pos.y + DOT_Y( 36.0f ) ;
+		ew->timer1 = ( Sint16 )( em->pos.y + DOT_Y( 36.0f ) ) ;
+		ew->pos.y = scr_work.scr_top + STRIKE_H_AIR_HIGH ;
+		if( ew->pos.y > ew->timer1 ) ew->routine_2 = 1 ;
+		else ew->pos.y = ew->timer1 ;
 		ew->spd.x = 0.0f ;
+	} else {
+		/* the ground version runs the stock path STRIKE_H_FAST times as fast: the same curve, so it hits where it did */
+		ew->spd.x *= STRIKE_H_FAST ;
+		ew->spd.y *= STRIKE_H_FAST ;
+		ew->acc.y *= STRIKE_H_FAST * STRIKE_H_FAST ;
 	}
 	ew->timer0 = 2 ;
 	pl_char_set( ew, 21, 22 ) ;
@@ -662,6 +667,15 @@ static void shl38_00_strike_h_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 		return ;
 	} else if( ew->hit_stop ){
 		ew->hit_stop -- ;
+		hit_work_set( ew ) ;
+		return ;
+	}
+	if( ew->routine_2 ){	/* the air version's drop to where his curve starts (strike_h_init) */
+		ew->pos.y += ew->spd.y ;
+		if( ew->pos.y <= ew->timer1 ){
+			ew->pos.y = ew->timer1 ;
+			ew->routine_2 = 0 ;
+		}
 		hit_work_set( ew ) ;
 		return ;
 	}

@@ -16,15 +16,16 @@
     - [x] In the air the command is 896K and 896HP+LK, so air 236P (Captain Fire) and air 236HP+LK throw the fireball and never call a helper
     - [/] The flash lights his palette line 0, as Captain Corridor's does; that it lights only the glasses is not checked yet
   - [x] Air versions
-    - [x] Sho (LK) drops from high over the top of the screen onto the opponent, his speed across aimed so his slash lands on him
-      - [x] He starts 96 dots over the top of the screen (16 before) and falls at most 5 dots a frame (about 11 before): on screen 26 frames before he hits, about 15 before
-    - [x] Genity (HK) dives straight down from right above the opponent
+    - [x] Sho (LK) drops from the top of the screen onto the opponent, his speed across aimed so his slash lands on him
+    - [x] Genity (HK) drops from over the top of the screen, right above the opponent, and dives straight down on him
+      - [x] He starts 64 dots over the top of the screen and drops at his dive's first speed (7 dots a frame) down to where his dive starts, 36 dots over the opponent's feet: on screen 30 frames before he hits (he used to appear right there)
       - [x] 896HK costs a quarter of a gauge level, and another quarter when it cuts into a special move (Captain Fire in the air)
     - [x] Hoover (HP+LK) falls in, lands and fires a slow homing missile with his own animation
       - [x] The missile turns to face the way it flies
       - [x] It takes three hits from the opponent's attacks and shots before one stops it
   - [x] Ground versions
-    - [x] Sho crosses the screen at 8 dots a frame (4 in the stock move)
+    - [x] Genity runs his stock path 1.5 times as fast (15 dots a frame across, 10 before): the same curve, so he hits where he did, an anti-air that passes over a standing opponent
+      - [ ] His animation keeps its stock pace, so his attack's changes come later along the path; not probed against an opponent in the air
     - [x] Hoover's missile homes in on the opponent too, faster than the air one: it starts at the stock 4 dots a frame and turns up to 8 along each axis; one hit stops it, as before
   - [x] The movelist lists 236+HP+LK (Hoover) and the air versions
   - [] Frame data for the new call in the movelist and the move editor's frame calculator (bead mvc2-naomi-dc-o63)
