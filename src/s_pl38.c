@@ -55,6 +55,7 @@ static Uint16 com_storm[] = { 3, COM_GROUND | COM_HYPER | COM_ALL_SW, pl38_sp_st
 static Uint16 com_strike[] = { 3, COM_FREE, pl38_sp_strike, 0, KEY_DOWN, KEY_DOWN | KEY_FORWARD, KEY_FORWARD, KEY_KICK } ;	/* Commando Strike: Sho (LK) or Genity (HK) */
 static Uint16 com_jstrike[] = { 3, COM_FREE, pl38_sp_strike, 0, KEY_UP, KEY_UP | KEY_FORWARD, KEY_FORWARD, KEY_KICK } ;	/* Commando Strike in the air: Sho or Genity */
 static Uint16 com_hoover[] = { 3, COM_FREE, pl38_sp_strike, 0, KEY_DOWN, 0x0000, KEY_DOWN, KEY_KICK } ;	/* Commando Strike: Hoover, on the ground and in the air */
+static Uint16 com_strike_p[] = { 3, COM_FREE, pl38_sp_strike, 0, KEY_DOWN, 0x0000, KEY_DOWN, KEY_PUNCH } ;	/* Commando Strike (22P): Sho (LP), Genity (HP) */
 static Uint16 com_kick[] = { 3, COM_GROUND, pl38_sp_kick, 0, KEY_DOWN, KEY_DOWN | KEY_BACK, KEY_BACK, KEY_KICK } ;	/* Captain Kick */
 
 static void ( *pl38_tbl[28])( PLAYER_WORK *pl_w ) = {
@@ -111,6 +112,11 @@ void pl38_tbl_set( PLAYER_WORK *pl_w )
 /****************************************************************/
 /*			Commands											*/
 /****************************************************************/
+static void strike_p_clear( PLAYER_WORK *pl_w )
+{
+	memset( &pl_w->com_w8, 0, sizeof( COM_WORK ) ) ;
+}
+
 void pl38_com_ck( PLAYER_WORK *pl_w )
 {
 	if( pl_v_combi_ck( pl_w ) ) return ;
@@ -120,9 +126,9 @@ void pl38_com_ck( PLAYER_WORK *pl_w )
 	if( storm_ck( pl_w ) ) return ;
 	if( corridor_ck( pl_w ) ) return ;
 	if( sword_ck( pl_w ) ) return ;
-	if( strike_ck( pl_w ) ) return ;
 	if( fire_ck( pl_w ) ) return ;
 	if( jfire_ck( pl_w ) ) return ;
+	if( strike_ck( pl_w ) ) return ;
 	if( kick_ck( pl_w ) ) return ;
 	if( snapback_ck( pl_w ) ) return ;
 	if( chouhatsu_ck( pl_w ) ) return ;
@@ -138,6 +144,7 @@ static Uint8 sword_ck( PLAYER_WORK *pl_w )
 	if( !com_nml_ck( pl_w, com_sword, &pl_w->com_w ) ) return 0 ;
 	if( !*pl_w->gauge_level ) return 0 ;
 	if( PL38_LW( pl_w )->shot_timer ) return 0 ;
+	strike_p_clear( pl_w ) ;
 	com_sw_set( pl_w, &pl_w->com_w ) ;
 	pl_w->routine_1 = PL_NORM ;
 	pl_w->routine_2 = pl_w->routine_3 = 0 ;
@@ -150,6 +157,7 @@ static Uint8 sword_ck( PLAYER_WORK *pl_w )
 static Uint8 fire_ck( PLAYER_WORK *pl_w )
 {
 	if( !com_nml_ck( pl_w, com_fire, &pl_w->com_w0 ) ) return 0 ;
+	strike_p_clear( pl_w ) ;
 	com_sw_set( pl_w, &pl_w->com_w0 ) ;
 	pl_w->routine_1 = PL_NORM ;
 	pl_w->routine_2 = pl_w->routine_3 = 0 ;
@@ -164,6 +172,7 @@ static Uint8 fire_ck( PLAYER_WORK *pl_w )
 static Uint8 jfire_ck( PLAYER_WORK *pl_w )
 {
 	if( !com_nml_ck( pl_w, com_jfire, &pl_w->com_w2 ) ) return 0 ;
+	strike_p_clear( pl_w ) ;
 	if( pl_w->pl_stance == STANCE_AIR && !pl_w->sjump_flag ){
 		if( pl_w->jump_com_cnt ) return 0 ;
 		pl_w->jump_com_cnt ++ ;
@@ -180,6 +189,7 @@ static Uint8 jfire_ck( PLAYER_WORK *pl_w )
 static Uint8 corridor_ck( PLAYER_WORK *pl_w )
 {
 	if( !com_nml_ck( pl_w, com_corridor, &pl_w->com_w1 ) ) return 0 ;
+	strike_p_clear( pl_w ) ;
 	com_sw_set( pl_w, &pl_w->com_w1 ) ;
 	pl_w->routine_1 = PL_NORM ;
 	pl_w->routine_2 = pl_w->routine_3 = 0 ;
@@ -231,12 +241,12 @@ static int strike_mode( PLAYER_WORK *pl_w )
 /*==============================================================*/
 #define STRIKE_COST		36
 
-static Sint16 strike_cost( PLAYER_WORK *pl_w, Sint16 lvl )
+static Sint16 strike_cost( PLAYER_WORK *pl_w, Sint16 lvl, int alt )
 {
 	Sint16 cost = 0 ;
 
 	if( PL38_LW( pl_w )->strike_out ) cost += STRIKE_COST ;
-	if( pl_w->pl_stance == STANCE_AIR && lvl == 1 ){
+	if( !alt && pl_w->pl_stance == STANCE_AIR && lvl == 1 ){
 		cost += STRIKE_COST ;
 		if( pl_w->act_st == N_SPECIAL ) cost += STRIKE_COST ;
 	}
@@ -246,25 +256,30 @@ static Sint16 strike_cost( PLAYER_WORK *pl_w, Sint16 lvl )
 /*==============================================================*/
 /*			Starts the move, or calls the helper alone: Sho (0) or	*/
 /*			Genity (1) by the button's strength, Hoover (2) by his	*/
-/*			own command, whose button picks his missile (HK fast);	*/
-/*			the attack level for the computer. Each helper once a	*/
-/*			chain: none of them again until every one has gone		*/
-/*			(strike_used)											*/
+/*			own command (22K for missiles, 22P for the throw-helper	*/
+/*			forms); the attack level for the computer. Each helper	*/
+/*			once a chain: none of them again until every one has	*/
+/*			gone (strike_used)										*/
 /*==============================================================*/
-static Uint8 strike_start( PLAYER_WORK *pl_w, COM_WORK *cw, int pk )
+static Uint8 strike_start( PLAYER_WORK *pl_w, COM_WORK *cw, int kind )
 {
 	int mode = strike_mode( pl_w ) ;
+	int alt = kind >= 2 ;
 	Sint16 lvl ;
 
 	if( !mode ) return 0 ;
-	if( pl_w->cpu_flag ) lvl = pl_w->cpu_atck_pk ;
-	else if( pk ) lvl = 2 ;
+	if( kind == 2 ){
+		lvl = ( cw->sw & KEY_HP ) ? 1 : 0 ;
+		if( lvl == 1 ) return 0 ;	/* Commit 2 adds 22HP rising Genity */
+	} else if( pl_w->cpu_flag ) lvl = pl_w->cpu_atck_pk ;
+	else if( kind ) lvl = 2 ;
 	else lvl = ( cw->sw & 0x0120 ) ? 1 : 0 ;
 	if( lvl < 0 || lvl > 2 ) lvl = 0 ;
-	if( PL38_LW( pl_w )->strike_used & ( 1 << lvl ) )return 0 ;
-	if( !pl_gauge_pay( pl_w, strike_cost( pl_w, lvl ) ) ) return 0 ;
+	if( PL38_LW( pl_w )->strike_used & ( 1 << lvl ) ) return 0 ;
+	if( !pl_gauge_pay( pl_w, strike_cost( pl_w, lvl, alt ) ) ) return 0 ;
 	PL38_LW( pl_w )->strike_level = lvl ;
 	PL38_LW( pl_w )->strike_fast = pl_w->cpu_flag || ( cw->sw & 0x0120 ) != 0 ;
+	PL38_LW( pl_w )->strike_alt = ( Uint8 )alt ;
 	if( mode == 2 ){
 		/* the press calls the helper only: no jump attack from it */
 		pl_w->pl_now_lvbt &= ~( cw->sw & KEY_ATCK ) ;
@@ -282,10 +297,11 @@ static Uint8 strike_start( PLAYER_WORK *pl_w, COM_WORK *cw, int pk )
 
 /*==============================================================*/
 /*			Sho and Genity read only the command of where he	*/
-/*			is: 236 on the ground, 896 in the air. Hoover's 22	*/
+/*			is: 236 on the ground, 896 in the air. Hoover's 22K	*/
 /*			comes after it: a 236K made after a down input also	*/
 /*			reads as 22K, and stays Sho's or Genity's, even when	*/
-/*			the chain refuses them: Hoover's reader starts over	*/
+/*			the chain refuses them: Hoover's reader starts over.	*/
+/*			22LP (Sho shurikens) reads after 236P and 214P		*/
 /*==============================================================*/
 static Uint8 strike_ck( PLAYER_WORK *pl_w )
 {
@@ -298,8 +314,9 @@ static Uint8 strike_ck( PLAYER_WORK *pl_w )
 		memset( &pl_w->com_w6, 0, sizeof( COM_WORK ) ) ;	/* nor Hoover on the frames after */
 		return strike_start( pl_w, cw, 0 ) ;
 	}
-	if( !com_nml_ck( pl_w, com_hoover, &pl_w->com_w6 ) ) return 0 ;
-	return strike_start( pl_w, &pl_w->com_w6, 1 ) ;
+	if( com_nml_ck( pl_w, com_hoover, &pl_w->com_w6 ) ) return strike_start( pl_w, &pl_w->com_w6, 1 ) ;
+	if( com_nml_ck( pl_w, com_strike_p, &pl_w->com_w8 ) ) return strike_start( pl_w, &pl_w->com_w8, 2 ) ;
+	return 0 ;
 }
 
 /*==============================================================*/
@@ -1544,29 +1561,31 @@ static void strike_pose_ck( PLAYER_WORK *pl_w )
 static const Sint8 strike_voice_tbl[3] = { 8, 7, 9 } ;
 static const Sint8 strike_voice_wait_tbl[3] = { 4, 2, 2 } ;
 static const Sint8 strike_wait_tbl[3] = { 4, 12, 10 } ;
-/* how long his glasses flash when he calls without the pose (palette line 0, as Captain Corridor's flash) */
+static const Sint8 strike_alt_wait_tbl[3] = { 4, 4, 4 } ;
+static const Uint8 strike_alt_type_tbl[3] = { 23, 26, 27 } ;
+/* how long his whole body flashes on every Commando Strike call (palette line 0, as Captain Corridor's flash) */
 #define STRIKE_FLASH	6
 
 /*==============================================================*/
 /*			Calls the helper: the gauge, then the voice and the		*/
-/*			helper come on their frames (strike_wait_ck). With no	*/
-/*			pose (in the air, during another special move) his		*/
-/*			glasses flash											*/
+/*			helper come on their frames (strike_wait_ck). Every		*/
+/*			call flashes his body white (as Captain Corridor)		*/
 /*==============================================================*/
 static void strike_call( PLAYER_WORK *pl_w, int pose )
 {
 	Sint16 lvl = PL38_LW( pl_w )->strike_level ;
+	Uint8 alt = PL38_LW( pl_w )->strike_alt ;
 
 	if( lvl < 0 || lvl > 2 ) lvl = PL38_LW( pl_w )->strike_level = 0 ;
 	pl_gauge_add( pl_w, 8 ) ;
-	PL38_LW( pl_w )->strike_wait = strike_wait_tbl[lvl] ;
+	PL38_LW( pl_w )->strike_wait = alt ? strike_alt_wait_tbl[lvl] : strike_wait_tbl[lvl] ;
 	PL38_LW( pl_w )->strike_voice = strike_voice_wait_tbl[lvl] ;
-	PL38_LW( pl_w )->strike_flash = pose ? 0 : STRIKE_FLASH ;
+	PL38_LW( pl_w )->strike_flash = STRIKE_FLASH ;
 	/* 1 in the air, 2 in the air during a special move: Sho then comes in close over the opponent, so he follows the move up */
 	PL38_LW( pl_w )->strike_air = pl_w->pl_stance != STANCE_AIR ? 0 : pl_w->act_st == N_SPECIAL ? 2 : 1 ;
 	PL38_LW( pl_w )->strike_pose = pose ;
 	PL38_LW( pl_w )->strike_used |= ( Uint8 )( 1 << lvl ) ;
-	if( !pose ) ef_color_set( pl_w, 0, 4, 1 ) ;
+	ef_color_set( pl_w, 0, 4, 1 ) ;
 	PL38_LW( pl_w )->shot_timer = 2 ;
 }
 
@@ -1583,21 +1602,25 @@ static void strike_wait_ck( PLAYER_WORK *pl_w )
 {
 	PL38_LOCAL_W *lw = PL38_LW( pl_w ) ;
 
-	if( lw->strike_flash > 0 && !pl_w->hit_stop && !-- lw->strike_flash ) pl_color_set( pl_w, PC_DEFAULT ) ;
-	if( !lw->strike_wait ) return ;
 	if( pl_w->routine_1 == PL_DAMAGE || pl_w->routine_1 == PL_CAUGHT ){
-		lw->strike_wait = lw->strike_voice = 0 ;
+		lw->strike_wait = lw->strike_voice = lw->strike_flash = 0 ;
 		return ;
 	}
+	if( lw->strike_flash > 0 && !pl_w->hit_stop && !-- lw->strike_flash ) pl_color_set( pl_w, PC_DEFAULT ) ;
+	if( !lw->strike_wait ) return ;
 	lw->shot_timer = 2 ;
 	if( pl_w->hit_stop ) return ;
 	if( lw->strike_voice > 0 && !-- lw->strike_voice ) pl_voice_req( pl_w, strike_voice_tbl[lw->strike_level] ) ;
 	if( -- lw->strike_wait <= 0 ){
 		lw->strike_wait = 0 ;
 		lw->strike_out = 3 ;	/* out from now on, before the helper's own first frame */
-		/* the helper's sub_type: the air version for Sho and Genity; for Hoover, who comes the same way on the ground and
-		   in the air, the slow missile (LK) */
-		Shl38_set( pl_w, lw->strike_level + 5, lw->strike_level == 2 ? !lw->strike_fast : lw->strike_air ) ;
+		if( lw->strike_alt ){
+			Shl38_set( pl_w, strike_alt_type_tbl[lw->strike_level], 0 ) ;
+		} else {
+			/* the helper's sub_type: the air version for Sho and Genity; for Hoover, who comes the same way on the ground and
+			   in the air, the slow missile (LK) */
+			Shl38_set( pl_w, lw->strike_level + 5, lw->strike_level == 2 ? !lw->strike_fast : lw->strike_air ) ;
+		}
 	}
 }
 

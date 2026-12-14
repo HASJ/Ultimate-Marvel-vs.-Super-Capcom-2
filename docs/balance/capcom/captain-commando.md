@@ -15,9 +15,9 @@
     - [x] Hoover is 22K, on the ground and in the air (the user, 2026-12-14; he was 236HP+LK, 896HP+LK in the air): LK sends his slow missile, HK his fast one
       - [x] 236K and 896K are read before it, so a 236K made after a down input stays Sho's or Genity's, also when the chain refuses them
     - [x] Being hit or thrown before the helper comes cancels it
-  - [x] Can be used in the air and during another special move: no pose, Commando only calls the helper's name and his glasses flash
+  - [x] Can be used in the air and during another special move: no pose, Commando only calls the helper's name
     - [x] In the air Sho and Genity are 896K, so air 236P (Captain Fire) throws the fireball and never calls a helper
-    - [ ] The flash is Captain Corridor's, and it lights his whole body white, not only the glasses (the user's screenshot of 2026-12-14 shows the Corridor flash on his whole body)
+    - [x] Every Commando Strike call flashes his whole body white (Captain Corridor's flash), on ground pose calls as well as in the air or during another special move
   - [x] Air versions
     - [x] Sho (LK) drops from the top of the screen onto the opponent, his speed across aimed so his slash lands on him
       - [x] Called during a special move (Captain Kick cut into 896LK) he comes in 120 dots over the opponent, already diving at 4 dots a frame, and moves from his first frame: 214LK or 214HK, 896LK combos, his three hits landing 11 to 14 frames after he comes, before the kicked opponent lands (the user, 2026-12-14; from the top of the screen he came down after they had stood up)
@@ -36,6 +36,9 @@
     - [x] It bounces every time against a standing opponent too: his slash hits three times, and the second hit used to land as the victim left the floor, ending the bounce (gb_used); a later hit of the attack whose bounce is in flight now starts it again (gb_keep, src/pl_bounce.c), for every character
     - [x] The victim rises at 10 dots a frame in place of the default 8 (the user, 2026-12-14: higher): 296 units up at the peak, about 1.5 times as high
   - [x] The movelist lists 22+K (Hoover) and the air versions
+  - [x] 22P (Commando Strike, throw helpers: ground and air, sharing the Strike chain)
+    - [x] 22LP (Sho): spawns on the ground beside Commando (even when called in the air), throws an aimed shuriken that holds a hit victim in place 40 frames while 7 shurikens stick in, then explodes into a soft knockdown
+    - [x] Reads after 236P and 214P so Captain Fire and Captain Corridor keep priority; movelist lists 22+P and air 22+P
   - [] Frame data for the new call in the movelist and the move editor's frame calculator (bead mvc2-naomi-dc-o63)
   - [-] An assist button pressed within the motion's input window reads as 236+assist, the snapback, as for every character
 - [x] 214P (Captain Corridor)

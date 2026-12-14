@@ -129,4 +129,6 @@ const HIT_DATA hit_dt_38[] = {
 	{  16,              2 | NO_VEC,    A_SPECIAL,     0x42,    0,   12,   20,     0, 0x19,  14,  0x60,       3, SC300,       12,   8,  90, 137,  154,                       0,  1,     0,  0,     0,     0,   0,        5, { 0, 0 } },	/* 56 */
 	{  10,             12 | NO_VEC,    A_SPECIAL,  K_L | 2,    0,    4,   24,     0, 0x1c,  12,  0x80,       3, SC300,        8,  64,  90,  12,   42,               NO_WEIGHT,  1,     0,  0,     0,     0,   0, YK_GD030, { 0, 0 } },	/* 57: pl38_at_snapback, Snapback */
 	{  15,   BU_O | NO_VEC | NO_ZU,    A_SPECIAL,      K_L,    0,   10,   24,     0, 0x1f,  10,  0x60, MARK_N3, SC300, SD_NOR_L,   0,  40, 160,  161, NO_CHIP | NO_WEIGHT | BLACK_COMBO,  0,     0,  0,     0,     0,   0, YK_GD060, { 0, 0 } },	/* 58: pl38_at_upper, Launcher (pl38_upper) */
+	{   4,            ZU | NO_VEC,    A_SPECIAL,      K_M,    0,   10,   20,     0, 0x1c,   2,  0x60, MARK_N2, SC200, SD_NOR_M,   4,  20, 162,    0,                       0,  0,     0,  0,     0,     0,   0, YK_GD060, { 0, 0 } },	/* 59: pl38_at_shuriken_hit */
+	{  12,      2 | NO_VEC | NO_ZU,    A_SPECIAL,  K_L | 2,    0,   10,   20,     0, 0x1b,   7,  0x60,       3, SC300,        8,   4,  40, 163,    0,               NO_WEIGHT,  1,     0,  0,     0,     0,   0, YK_GD060, { 0, 0 } },	/* 5a: pl38_at_shuriken_exp */
 };

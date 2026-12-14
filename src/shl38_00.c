@@ -87,6 +87,9 @@ static void shl38_00_catch_h_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 static void shl38_00_catch_x_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 static void shl38_00_catch_l_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 static void shl38_00_catch_x_shot_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
+static void shl38_00_shuriken_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
+static void shl38_00_shuriken_shot_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
+static void shl38_00_shuriken_stuck_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 
 /*==============================================================*/
 static void shl38_00_main( PLAYER_WORK *ew )
@@ -106,6 +109,9 @@ static void shl38_00_main( PLAYER_WORK *ew )
 		shl38_00_fire_main, shl38_00_fire_main,
 		shl38_00_catch_x_shot_main,
 		shl38_00_fire_main,
+		shl38_00_shuriken_main,
+		shl38_00_shuriken_shot_main,
+		shl38_00_shuriken_stuck_main,
 	} ;
 
 	shl38_00_jmp[ew->type]( ew, ew->master_w ) ;
@@ -1808,6 +1814,305 @@ static void shl38_00_catch_x_shot_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 		if( pl_char_move( ew ) >= 0 ) return ;
 	}
 	shl38_00_end( ew, pl_w ) ;
+}
+
+/*==============================================================*/
+/*			Common setup for Captain Commando's 22P helpers		*/
+/*==============================================================*/
+static void shl38_00_part_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
+{
+	ew->routine_0 ++ ;
+	CHAR_PART_COPY( ew, pl_w ) ;
+	ew->disp_flag = 1 ;
+	ew->pl_no = pl_w->pl_no ;
+	ew->pl_type = pl_w->pl_type ;
+	ew->atck_level = pl_w->atck_level ;
+	ew->work_no = pl_w->work_no ;
+	ew->col_cnt = pl_w->col_cnt ;
+	ew->scale = pl_w->scale ;
+	ew->prio = pl_w->prio ;
+}
+
+static void shl38_00_shuriken_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
+static void shl38_00_shuriken_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
+
+/*==============================================================*/
+/*			22LP: Sho spawns on the ground beside Commando		*/
+/*			(even when called in the air), throws a single		*/
+/*			shuriken, then flips away off the screen			*/
+/*==============================================================*/
+static void shl38_00_shuriken_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
+{
+	static void ( *shl38_00_shuriken_jmp[] )( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) = {
+		shl38_00_shuriken_init, shl38_00_shuriken_move, shl38_00_end, shl38_00_free,
+	} ;
+
+	PL38_LW( pl_w )->shot_timer = 2 ;
+	PL38_LW( pl_w )->strike_out = 3 ;
+	ew->prio = pl_w->prio ;
+	shl38_00_shuriken_jmp[ew->routine_0]( ew, pl_w ) ;
+}
+
+/*==============================================================*/
+static void shl38_00_shuriken_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
+{
+	PLAYER_WORK *em = pl_w->target_w ;
+	Float x = pl_w->pos.x + ( pl_w->disp_dir ? -DOT_X( 48.0f ) : DOT_X( 48.0f ) ) ;
+	Float left = scr_work.scr_left + DOT_X( 24.0f ) ;
+	Float right = scr_work.scr_right - DOT_X( 24.0f ) ;
+
+	shl38_00_part_init( ew, pl_w ) ;
+	if( x < left ) x = left ;
+	if( x > right ) x = right ;
+	ew->pos.x = x ;
+	ew->pos.y = pl_w->ground_y ;
+	ew->pos.z = pl_w->pos.z ;
+	ew->disp_dir = em->pos.x >= ew->pos.x ;
+	ew->sub_prio = -8 ;
+	ew->size_top = 80 ;
+	ew->size_bottom = 0 ;
+	ew->size_front = 80 ;
+	ew->size_back = 48 ;
+	ew->timer0 = 10 ;
+	pl_shadow_set( ew ) ;
+	ew->be_flag = 1 ;
+	pl_char_set( ew, 20, 8 ) ;
+}
+
+/*--------------------------------------------------------------*/
+static void shl38_00_shuriken_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
+{
+	switch( ew->routine_1 ){
+	case 0:
+		pl_char_move( ew ) ;
+		if( -- ew->timer0 <= 0 ){
+			ew->routine_1 ++ ;
+			ew->timer0 = 5 ;
+			pl_se_req( pl_w, 0x1b ) ;
+			Shl38_set2( ew, 24, 0 ) ;
+		}
+		break ;
+	case 1:
+		pl_char_move( ew ) ;
+		if( -- ew->timer0 <= 0 ){
+			ew->routine_1 ++ ;
+			ew->disp_dir ^= 1 ;
+			pl_char_set( ew, 20, 3 ) ;
+			shl38_00_strike_out_set( ew ) ;
+		}
+		break ;
+	case 2:
+		shl38_00_strike_out( ew, pl_w ) ;
+		break ;
+	}
+}
+
+#define SHURIKEN_SPEED		9.0f
+#define SHURIKEN_LIFE		120
+#define SHURIKEN_HOLD_TIME	40
+
+static void shl38_00_shuriken_shot_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
+static void shl38_00_shuriken_shot_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
+
+/*==============================================================*/
+/*			22LP shuriken projectile: aimed at the opponent,	*/
+/*			holds a hit victim ~40f while 7 stuck shurikens		*/
+/*			appear, then explodes into a soft knockdown			*/
+/*==============================================================*/
+static void shl38_00_shuriken_shot_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
+{
+	static void ( *shl38_00_shuriken_shot_jmp[] )( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) = {
+		shl38_00_shuriken_shot_init, shl38_00_shuriken_shot_move, shl38_00_end, shl38_00_free,
+	} ;
+
+	if( ew->routine_0 < 2 ) PL38_LW( pl_w )->strike_out = 3 ;
+	ew->prio = pl_w->prio ;
+	shl38_00_shuriken_shot_jmp[ew->routine_0]( ew, pl_w ) ;
+}
+
+/*==============================================================*/
+static void shl38_00_shuriken_shot_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
+{
+	PLAYER_WORK *w = ew->ef_w ;
+	PLAYER_WORK *em = pl_w->target_w ;
+	VEC3 dir ;
+
+	shl38_00_part_init( ew, pl_w ) ;
+	ew->disp_dir = w->disp_dir ;
+	ew->dm_flag = HIT_ON | HIT_SHOT ;
+	ew->atck_flag = HIT_ON | HIT_SHOT ;
+	ew->size_top = ew->size_bottom = ew->size_front = ew->size_back = 18 ;
+	ew->sub_prio = -1 ;
+	ew->atck_no = pl38_at_shuriken_hit ;
+	HIT_RESET( ew ) ;
+	ew->pos.x = w->pos.x + ( ew->disp_dir ? DOT_X( 32.0f ) : -DOT_X( 32.0f ) ) ;
+	ew->pos.y = w->pos.y + DOT_Y( 52.0f ) ;
+	ew->pos.z = w->pos.z ;
+	dir.x = ( em->pos.x - ew->pos.x ) / 1.6666666f ;
+	dir.y = ( em->pos.y + DOT_Y( 48.0f ) - ew->pos.y ) / 2.142857f ;
+	dir.z = 0.0f ;
+	if( nlUnitVector( &dir ) >= 1.0f ){
+		ew->spd.x = DOT_X( dir.x * SHURIKEN_SPEED ) ;
+		ew->spd.y = DOT_Y( dir.y * SHURIKEN_SPEED ) ;
+	} else {
+		ew->spd.x = ew->disp_dir ? DOT_X( SHURIKEN_SPEED ) : -DOT_X( SHURIKEN_SPEED ) ;
+		ew->spd.y = 0.0f ;
+	}
+	ew->acc.x = ew->acc.y = 0.0f ;
+	ew->timer0 = SHURIKEN_LIFE ;
+	ew->be_flag = 0 ;
+	pl_char_set( ew, 25, 8 ) ;
+}
+
+/*--------------------------------------------------------------*/
+static void shl38_00_shuriken_shot_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
+{
+	PLAYER_WORK *em ;
+	VEC3 pos ;
+
+	switch( ew->routine_1 ){
+	case 0:
+		if( ew->hit_flag ){
+			em = ew->em_w ;
+			if( ( ew->hit_flag & HR_GUARD ) || !em || em != pl_w->target_w || em->routine_1 != PL_DAMAGE || em->dm_no == 24 ){
+				shl38_00_end( ew, pl_w ) ;
+				return ;
+			}
+			ew->acc = em->pos ;
+			ew->pos = em->pos ;
+			ew->spd.x = ew->spd.y = 0.0f ;
+			ew->disp_flag = 0 ;
+			ew->atck_flag = ew->dm_flag = 0 ;
+			ew->routine_1 = 1 ;
+			ew->routine_2 = ( Uint8 )( Sys->play_timer & 7 ) ;
+			ew->timer0 = SHURIKEN_HOLD_TIME ;
+			ew->timer1 = 0 ;
+			if( em->hit_stop < 2 ) em->hit_stop = 2 ;
+			pl_char_set( em, Char_Damage, 16 ) ;
+			return ;
+		}
+		if( ew->hit_box_no ){
+			shl38_00_end( ew, pl_w ) ;
+			return ;
+		}
+		ew->pos.x += ew->spd.x ;
+		ew->pos.y += ew->spd.y ;
+		pl_char_move( ew ) ;
+		if( !scr_in_ck( ew ) || ew->pos.y < pl_w->ground_y || -- ew->timer0 <= 0 ){
+			shl38_00_end( ew, pl_w ) ;
+			return ;
+		}
+		hit_work_set( ew ) ;
+		break ;
+	case 1:
+		em = ew->em_w ;
+		if( !em || em != pl_w->target_w || em->routine_1 != PL_DAMAGE || em->dm_no == 12 || em->dm_no == 24 ){
+			shl38_00_end( ew, pl_w ) ;
+			return ;
+		}
+		em->pos = ew->acc ;
+		ew->pos = ew->acc ;
+		if( ew->timer0 % 4 == 0 && ew->timer1 < 7 ){
+			Shl38_set2( ew, 25, ( Uint8 )( ( ew->routine_2 + ew->timer1 * 3 ) & 7 ) ) ;
+			ew->timer1 ++ ;
+		}
+		if( -- ew->timer0 > 0 ){
+			if( em->hit_stop < 2 ) em->hit_stop = 2 ;
+			if( em->char_no.b.grp != Char_Damage || em->char_no.b.no != 16 ) pl_char_set( em, Char_Damage, 16 ) ;
+			return ;
+		}
+		em->hit_stop = 0 ;
+		ew->disp_dir = em->pos.x >= pl_w->pos.x ;
+		ew->pos.x = em->pos.x ;
+		ew->pos.y = em->pos.y + DOT_Y( 48.0f ) ;
+		ew->pos.z = em->pos.z ;
+		pos = ew->pos ;
+		burst_set( pl_w, &pos, 1, 0xf9 ) ;
+		pl_se_req( pl_w, 73 ) ;
+		ew->atck_no = pl38_at_shuriken_exp ;
+		ew->atck_flag = HIT_ON | HIT_SHOT | HIT_OWN_DIR ;
+		ew->dm_flag = 0 ;
+		HIT_RESET( ew ) ;
+		ew->size_top = ew->size_bottom = ew->size_front = ew->size_back = 56 ;
+		pl_char_set( ew, 25, 9 ) ;
+		pl_char_move( ew ) ;
+		ew->routine_1 = 2 ;
+		ew->timer0 = 4 ;
+		hit_work_set( ew ) ;
+		break ;
+	case 2:
+		if( ew->hit_flag || -- ew->timer0 <= 0 ){
+			shl38_00_end( ew, pl_w ) ;
+			return ;
+		}
+		pl_char_move( ew ) ;
+		hit_work_set( ew ) ;
+		break ;
+	}
+}
+
+static Float shl38_00_shuriken_x_tbl[8] = {
+	DOT_X( 13.0f ), -1.6666666f, DOT_X( 28.0f ), DOT_X( 2.0f ),
+	DOT_X( 2.0f ), -DOT_X( 14.0f ), DOT_X( 14.0f ), -DOT_X( 22.0f ),
+} ;
+static Float shl38_00_shuriken_y_tbl[8] = {
+	DOT_Y( 80.0f ), DOT_Y( 73.0f ), DOT_Y( 67.0f ), DOT_Y( 64.0f ),
+	DOT_Y( 47.0f ), DOT_Y( 39.0f ), DOT_Y( 25.0f ), 30.0f,
+} ;
+
+static void shl38_00_shuriken_stuck_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
+static void shl38_00_shuriken_stuck_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
+
+/*==============================================================*/
+/*			Stuck shuriken visual during 22LP's hold			*/
+/*==============================================================*/
+static void shl38_00_shuriken_stuck_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
+{
+	static void ( *shl38_00_shuriken_stuck_jmp[] )( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) = {
+		shl38_00_shuriken_stuck_init, shl38_00_shuriken_stuck_move, shl38_00_end, shl38_00_free,
+	} ;
+
+	ew->prio = pl_w->prio ;
+	shl38_00_shuriken_stuck_jmp[ew->routine_0]( ew, pl_w ) ;
+}
+
+/*==============================================================*/
+static void shl38_00_shuriken_stuck_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
+{
+	PLAYER_WORK *w = ew->ef_w ;
+	PLAYER_WORK *em ;
+	Uint8 idx = ew->sub_type & 7 ;
+
+	if( !w || w->routine_0 >= 2 || w->routine_1 != 1 || !( em = w->em_w ) ){
+		shl38_00_end( ew, pl_w ) ;
+		return ;
+	}
+	shl38_00_part_init( ew, pl_w ) ;
+	ew->disp_dir = em->disp_dir ;
+	ew->sub_prio = -1 ;
+	ew->be_flag = 0 ;
+	ew->pos.x = em->pos.x + ( ew->disp_dir ? -shl38_00_shuriken_x_tbl[idx] : shl38_00_shuriken_x_tbl[idx] ) ;
+	ew->pos.y = em->pos.y + shl38_00_shuriken_y_tbl[idx] ;
+	ew->pos.z = em->pos.z ;
+	pl_char_set( ew, 25, 4 ) ;
+}
+
+/*--------------------------------------------------------------*/
+static void shl38_00_shuriken_stuck_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
+{
+	PLAYER_WORK *w = ew->ef_w ;
+	PLAYER_WORK *em ;
+
+	if( !w || w->routine_0 >= 2 || w->routine_1 != 1 || !( em = w->em_w ) ){
+		ew->disp_flag = 0 ;
+		shl38_00_end( ew, pl_w ) ;
+		return ;
+	}
+	pl_char_move( ew ) ;
+	if( ew->cg_type ){
+		ew->cg_type = 0 ;
+		hit_se_req( em, 4 ) ;
+	}
 }
 
 /*--------------------------------------------------------------*/

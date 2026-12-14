@@ -6,8 +6,9 @@ ASSIST	gamma	Captain Kick (H)	Expansion	Captain Sword	Pos:+80,Dmg:6,Mid,Launch
 TRAIT	Captain Fire is a flame shot; the air version is a separate shot, and he cannot throw another until a short timer runs out.
 TRAIT	Captain Corridor is invulnerable at the start: 1-7F with the light punch, 1-9F with the heavy one. Once it hits (not on guard) a super jump input cancels it into a super jump, and up alone into a jump.
 TRAIT	Commando Strike calls a helper as an assist is called: Sho with 236LK, Genity with 236HK, and Hoover, who fires a homing missile, with 22K: slow with LK, fast with HK.
-TRAIT	Commando Strike frees Commando at once (it cancels the normal it cuts into) and he poses only if he stands still. In the air or during another special move he only calls the name, and his glasses flash. In the air Sho and Genity are 896 in place of 236. Once a helper is out he can call another for a quarter of a gauge level, but each helper only once until all of them have left; the air Genity (896HK) costs a quarter more, and another quarter during a special move.
+TRAIT	Commando Strike frees Commando at once (it cancels the normal it cuts into) and he poses only if he stands still; every call flashes his whole body white. In the air Sho and Genity are 896 in place of 236. Once a helper is out he can call another for a quarter of a gauge level, but each helper only once until all of them have left; the air Genity (896HK) costs a quarter more, and another quarter during a special move.
 TRAIT	Called in the air, Sho drops from the top of the screen (during a special move from close over the opponent, so Captain Kick, 896LK combos) and Genity comes spinning down from the top of the screen right onto the opponent; on the ground Genity crosses the screen fast. Hoover's slow missile takes three hits to stop.
+TRAIT	22LP calls Sho from the ground (even when used in the air) to throw a shuriken aimed at the opponent that holds them in place briefly while shurikens stick in, then explodes into a soft knockdown; it shares the Commando Strike chain.
 TRAIT	Sho's slash causes a high ground bounce, which each of its three hits keeps. Captain Storm is a rush that hits up to five times; Captain Sword's blade holds the opponent it has hit as it swings down, and its last hit, which also lifts an opponent lying down, sends them off the screen into a hard knockdown.
 TRAIT	5HP steps forward and 5HK hops forward.
 MOVE	NORM	Stand LP	5LP	3	4	6	+2	+1	M	
@@ -36,8 +37,10 @@ MOVE	SPEC	Captain Corridor (LP)	214+LP	12	1	51	Launch	-34	M	Invuln:1-7F
 MOVE	SPEC	Captain Corridor (HP)	214+HP	14	1	59	Launch	-42	M	Invuln:1-9F
 MOVE	SPEC	Commando Strike: Sho or Genity	236+K	-	-	-	-	-	-	
 MOVE	SPEC	Commando Strike: Hoover	22+K	-	-	-	-	-	-	
+MOVE	SPEC	Commando Strike: Sho (LP, Shurikens)	22+P	-	-	-	-	-	-	
 MOVE	SPEC	Commando Strike (air): Sho or Genity	air 896+K	-	-	-	-	-	-	
 MOVE	SPEC	Commando Strike (air): Hoover	air 22+K	-	-	-	-	-	-	
+MOVE	SPEC	Commando Strike (air): Sho (LP, Shurikens)	air 22+P	-	-	-	-	-	-	
 MOVE	SPEC	Captain Kick (LK)	214+LK	7	22(13)	31	KD	-21	M	
 MOVE	SPEC	Captain Kick (HK)	214+HK	7	24(15)	37	KD	-29	M	
 MOVE	HYPER	Captain Sword	236+PP	22	-	-	HKD	-33	M	

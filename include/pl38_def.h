@@ -39,6 +39,8 @@
 #define	pl38_at_corridor_h		0x4e	/* Captain Corridor, heavy */
 #define	pl38_at_snapback		0x57	/* Snapback */
 #define	pl38_at_upper			0x58	/* Launcher (pl38_upper) */
+#define	pl38_at_shuriken_hit	0x59	/* 22LP Sho: flying shuriken hit that starts the hold (shl38_00 type 24) */
+#define	pl38_at_shuriken_exp	0x5a	/* 22LP Sho: shuriken explosion after the hold, soft knockdown (shl38_00 type 24) */
 
 /* the character's own work, in tlocal */
 typedef struct PL38_LOCAL_W {
@@ -54,12 +56,13 @@ typedef struct PL38_LOCAL_W {
 	Uint16	catch_lever;	/* the stick when a throw was tried */
 	Sint8	strike_wait;	/* frames until a Commando Strike's helper comes in; 0 for none (strike_call, pl38_main) */
 	Sint8	strike_voice;	/* frames until Commando calls the helper's name; 0 for none */
-	Sint8	strike_flash;	/* frames his glasses still flash after a call without the pose */
+	Sint8	strike_flash;	/* frames he flashes after a call */
 	Sint8	strike_air;		/* the call was made in the air: the helper's air version (its shl38_00 sub_type 1), 2 when it cut into a special move (Sho comes in close, shl38_00 strike_l_init) */
 	Sint8	strike_pose;	/* the call was made on the ground outside a special move: he strikes the pose once he stands still */
 	Uint8	strike_out;		/* kept at 3 while a Commando Strike's helper is out (pl38_main counts it down, twice in a frame his act changes): another call costs gauge (s_pl38.c strike_cost) and the chain goes on (strike_used) */
 	Uint8	strike_used;	/* the helpers called in the chain, a bit for each strike_level: each once until every one has gone (strike_start) */
 	Uint8	strike_fast;	/* the Hoover call was made with HK: his fast missile (LK the slow one) */
+	Uint8	strike_alt;		/* 1 when the call came from 22P (throw helpers), 0 from 236K/896K/22K */
 	Uint8	flash_lit;		/* 1 while flash_ck has lit him (Captain Corridor, Captain Storm): pl38_main puts his colours back if he leaves the move lit, as a jump cancel does */
 } PL38_LOCAL_W;
 

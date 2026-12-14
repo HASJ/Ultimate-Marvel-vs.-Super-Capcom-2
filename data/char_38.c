@@ -76,6 +76,7 @@ extern const Sint32 pl38_stand_00[], pl38_stand_00_loop[], pl38_stand_11[], pl38
 	pl38_change_00[], pl38_change_01[], pl38_change_04[], pl38_change_04_loop[], pl38_change_03[],
 	pl38_change_03_loop[], pl38_grp25_00[], pl38_grp25_01[], pl38_grp25_02[], pl38_grp25_03[],
 	pl38_grp25_07[], pl38_grp25_04[], pl38_grp25_04_loop[], pl38_grp25_05[], pl38_grp25_06[],
+	pl38_grp25_08[], pl38_grp25_09[],
 	pl38_change_02[], pl38_change_02_loop[], pl38_special_00[], pl38_special_09[], pl38_special_03[],
 	pl38_special_11[], pl38_special_06[], pl38_special_12[], pl38_special_13[], pl38_special_14[],
 	pl38_special_15[], pl38_special_16[], pl38_special_17[], pl38_special_18[],
@@ -279,7 +280,7 @@ const Sint32 *const pl38_change_tbl[] = {
 
 const Sint32 *const pl38_grp25_tbl[] = {
 	pl38_grp25_00, pl38_grp25_01, pl38_grp25_02, pl38_grp25_03, pl38_grp25_04, pl38_grp25_05,
-	pl38_grp25_06, pl38_grp25_07, 0,
+	pl38_grp25_06, pl38_grp25_07, pl38_grp25_08, pl38_grp25_09, 0,
 };
 
 const Sint32 *const pl38_grp27_tbl[] = {
@@ -2005,6 +2006,19 @@ const Sint32 pl38_grp25_05[] = {
 const Sint32 pl38_grp25_06[] = {
 	CG_FRAME(    0,    0,   1, END_OF_DATA,   622, 0x80,   0x00,        ATK,  0x00,          0,    0,   0,     0,      0,  78 ),
 	CG_NEXT( pl38_grp25_06 ),
+};
+
+/* group 25 8: shl38_00_shuriken_shot_init (22LP Sho flying shuriken) */
+const Sint32 pl38_grp25_08[] = {
+	CG_FRAME(    0,    0,   2,           0,   584, 0x80,   0x00,        ATK,  0x00,          0,    0,   0,     0,      0, 120 ),
+	CG_FRAME(    0,    0,   2, END_OF_DATA,   585, 0x80,   0x00,        ATK,  0x00,          0,    0,   0,     0,      0, 120 ),
+	CG_NEXT( pl38_grp25_08 ),
+};
+
+/* group 25 9: shl38_00_shuriken_shot_move (22LP Sho explosion hit box) */
+const Sint32 pl38_grp25_09[] = {
+	CG_FRAME(    0,    0,   2, END_OF_DATA,    -1, 0x80,   0x00,        ATK,  0x00,          0,    0,   0,     0,      0, 121 ),
+	CG_NEXT( pl38_grp25_09 ),
 };
 
 /* Char_Change 2: act_change_out_bound */
