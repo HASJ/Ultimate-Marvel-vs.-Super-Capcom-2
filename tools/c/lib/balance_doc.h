@@ -21,7 +21,9 @@
  * that line with the line's first old value and the change's new one, and removes it when the two are equal; an owned
  * top-level item left with no child goes with its last line. A change with no pair of values replaces the owned line
  * of its key. Lines without the suffix are never changed or removed, and every line the editor does not own keeps its
- * bytes and its line end (new lines take the line end of the document's first line). */
+ * bytes and its line end (new lines take the line end of the document's first line).
+ *
+ * The characters' files are listed in BALANCE_DOC_LIST; balance_doc_list_add adds the line of one that was just made. */
 #ifndef MVC2TOOLS_BALANCE_DOC_H
 #define MVC2TOOLS_BALANCE_DOC_H
 
@@ -31,6 +33,7 @@
 #include "util.h"
 
 #define BALANCE_DOC_DIR "docs/balance"
+#define BALANCE_DOC_LIST BALANCE_DOC_DIR "/README.md" /* lists the characters' files under "- Capcom" and "- Marvel" */
 #define BALANCE_DOC_SUFFIX " (move editor)"
 
 typedef struct {
@@ -60,6 +63,7 @@ typedef struct {
     size_t written;   /* owned lines added or rewritten */
     size_t removed;   /* owned lines removed (a field back at its first value) */
     bool new_heading; /* the character had no heading */
+    bool new_file;    /* balance_doc_update_file made the file: the character had none */
 } BalanceResult;
 void balance_result_free(BalanceResult *r);
 
@@ -82,5 +86,20 @@ char *balance_doc_path(const char *root, const char *character);
  * folder included); the file is then as it was. */
 bool balance_doc_update_file(const char *path, const char *character, const BalanceChange *changes, size_t n,
                              BalanceResult *out, char **err);
+
+/* What balance_doc_list_add did. */
+typedef enum {
+    BALANCE_LIST_ADDED,
+    BALANCE_LIST_THERE,      /* a list line already links the file */
+    BALANCE_LIST_NO_README,  /* <root>/BALANCE_DOC_LIST is missing */
+    BALANCE_LIST_NO_GROUP,   /* no "- Capcom" / "- Marvel" line for the character's side (or the character has none) */
+    BALANCE_LIST_NOT_WRITTEN /* the README cannot be read or written */
+} BalanceList;
+
+/* Adds "  - [<character>](<file>)" to <root>/BALANCE_DOC_LIST under the group of the character's side (constants_
+ * characters), before the first of its lines whose name sorts after it (case ignored), else after its last one. file is
+ * the character's document's name inside BALANCE_DOC_DIR. Every other byte stays, the new line takes the file's line
+ * end, and on any answer but BALANCE_LIST_ADDED the README is as it was. */
+BalanceList balance_doc_list_add(const char *root, const char *character, const char *file);
 
 #endif

@@ -14,7 +14,11 @@
  * the error is reported once (app_report_error) and the lines not written go to the Output pane. The editor's undo
  * does not reach past a Save, so the document write has none; Revert and a restore from backup leave the document as
  * it is. app->balance_doc_pending tells the Git Commit window which characters' documents hold lines this editor wrote
- * since their last commit. */
+ * since their last commit.
+ *
+ * A Save that makes a character's file also adds the character's line to the list in docs/balance/README.md, under its
+ * side (balance_doc_list_add), and the "Balance document:" line says so, or why the list was left as it was; that never
+ * fails the Save either. app->balance_list_pending tells the Git Commit window which characters' lines it added. */
 #include "app.h"
 
 #include <inttypes.h>
@@ -89,6 +93,34 @@ BalanceChangeVec app_balance_doc_changes(App *app, const StrList *records)
     return out;
 }
 
+/* The list line of the file just made at path for the character, and what the Output line says of it. */
+static void list_new_file(App *app, const char *root, const ConstChar *ch, const char *path, StrBuf *sb)
+{
+    const char *file = path;
+    for (const char *p = path; *p; p++)
+        if (*p == '/' || *p == '\\') file = p + 1;
+    const char *side = ch->side == CONST_SIDE_MARVEL ? "Marvel" : "Capcom";
+    switch (balance_doc_list_add(root, ch->name, file)) {
+    case BALANCE_LIST_ADDED:
+        sb_printf(sb, "; added to the list in " BALANCE_DOC_LIST " under %s", side);
+        app->balance_list_pending |= UINT64_C(1) << app->char_id;
+        break;
+    case BALANCE_LIST_THERE:
+        sb_puts(sb, "; " BALANCE_DOC_LIST " already lists it");
+        break;
+    case BALANCE_LIST_NO_README:
+        sb_puts(sb, "; not listed: " BALANCE_DOC_LIST " is missing");
+        break;
+    case BALANCE_LIST_NO_GROUP:
+        sb_printf(sb, "; not listed: " BALANCE_DOC_LIST " has no group for it (%s)",
+                  ch->side == CONST_SIDE_NONE ? "no side" : side);
+        break;
+    case BALANCE_LIST_NOT_WRITTEN:
+        sb_puts(sb, "; not listed: " BALANCE_DOC_LIST " cannot be written");
+        break;
+    }
+}
+
 void app_balance_doc_write(App *app, const char *root, const BalanceChangeVec *changes)
 {
     if (!app || !changes || !changes->n) return;
@@ -101,6 +133,7 @@ void app_balance_doc_write(App *app, const char *root, const BalanceChangeVec *c
     if (balance_doc_update_file(path, ch ? ch->name : "", changes->v, changes->n, &r, &err)) {
         sb_printf(&sb, "Balance document: %zu line%s under %s", r.written, r.written == 1 ? "" : "s", r.heading);
         if (r.removed) sb_printf(&sb, "; %zu removed", r.removed);
+        if (r.new_file && ch) list_new_file(app, root, ch, path, &sb);
         app_output_append(app, APP_OUT_STATUS, sb.s);
         if (r.written || r.removed) app->balance_doc_pending |= UINT64_C(1) << app->char_id;
         balance_result_free(&r);

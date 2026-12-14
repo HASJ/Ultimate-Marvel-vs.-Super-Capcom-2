@@ -7,7 +7,12 @@
  * stage and a backup manager of that copy, with the movelist measurement off and no PL00_DAT.BIN, so nothing outside
  * the copy is written; the suite checks at its end that the real documents of Ryu and Ken are byte equal. After every
  * Save into a document, every line the editor does not own ("(move editor)" at its end) is byte equal to the document
- * before, in its order. */
+ * before, in its order.
+ *
+ * A Save that makes a character's file also adds it to the list in docs/balance/README.md: once for Ryu (Capcom) and
+ * once for Cyclops (Marvel), each on a scratch README, and balance_doc_list_add on scratch READMEs for the order, a
+ * line already there, a missing group, a missing README and the line ends. The repository's README is checked byte equal
+ * at the end. */
 #include "app_test.h"
 
 #include <inttypes.h>
@@ -136,20 +141,27 @@ static void remove_tree(const char *dir)
     RemoveDirectoryA(dir);
 }
 
-/* the files a Save of pl00 reads, writes or backs up (no PL00_DAT.BIN: the DAT is not installed) */
-static void fresh_root(void)
+/* the files a Save of the character reads, writes or backs up (no PLxx_DAT.BIN: the DAT is not installed) */
+static void fresh_root(int id)
 {
     remove_tree(root);
     util_mkdirs(root);
-    static const char *const data[4] = {"data/char_00.c", "data/frame_box00.c", "data/hit_00.c", "data/hit_dt00.c"};
-    for (int i = 0; i < 4; i++) copy_in(data[i]);
-    StrList files = src_stage_stage_files(0x00);
+    static const char *const data[4] = {"data/char_%02x.c", "data/frame_box%02x.c", "data/hit_%02x.c",
+                                        "data/hit_dt%02x.c"};
+    for (int i = 0; i < 4; i++) {
+        char rel[64];
+        snprintf(rel, sizeof rel, data[i], (unsigned)id);
+        copy_in(rel);
+    }
+    StrList files = src_stage_files_at(test_root(), id);
     for (size_t i = 0; i < files.n; i++) copy_in(files.v[i]);
     strlist_free(&files);
     copy_in("src/pl_act.c");
     copy_in("src/pl_bounce.c");
     copy_in("src/pl_com.c");
-    copy_in("tools/move_editor/move_overrides/char_00.json");
+    char ov[64];
+    snprintf(ov, sizeof ov, "tools/move_editor/move_overrides/char_%02x.json", (unsigned)id);
+    copy_in(ov);
     char *inc = in_repo("include"), *dinc = in_root("include");
     copy_tree(inc, dinc);
     free(inc);
@@ -289,11 +301,11 @@ static void scratch_clock(struct tm *now, void *ctx)
     clock_n++;
 }
 
-/* Ryu on the scratch root, its switch on; NULL (after a failed CHECK) when it did not open */
-static App *open_app(void)
+/* the character on the scratch root, the switch on; NULL (after a failed CHECK) when it did not open */
+static App *open_app_on(int id)
 {
-    fresh_root();
-    App *app = app_test_shared_get(0x00);
+    fresh_root(id);
+    App *app = app_test_shared_get(id);
     if (!app) return NULL;
     app_test_record_msgs(app->tk, &msgs);
     app->game_root = root;
@@ -320,11 +332,17 @@ static App *open_app(void)
     return app;
 }
 
+static App *open_app(void)
+{
+    return open_app_on(0x00);
+}
+
 /* the editor gets its own stage and backups back; a Save changed its baseline, so the next test loads Ryu again */
 static void end_app(App *app)
 {
     tkc_var_set(app->tk, app->var_balance_doc, "1");
     app->balance_doc_pending = 0;
+    app->balance_list_pending = 0;
     app_test_shared_taint();
     app_test_shared_end();
     if (app->src_stage == scratch_stage) {
@@ -388,6 +406,18 @@ static bool output_has(App *app, const char *text)
     if (!has) fprintf(stderr, "app_balance_doc: the Output pane has no \"%s\"\n", text);
     free(out);
     return has;
+}
+
+/* the text of the pane's last "Balance document:" line (valid until the next call) */
+static const char *app_balance_doc_last_line(App *app)
+{
+    static char line[512];
+    char *out = app_output_text(app);
+    const char *at = NULL;
+    for (const char *p = out; (p = strstr(p, "Balance document:")) != NULL; p++) at = p;
+    snprintf(line, sizeof line, "%.*s", at ? (int)strcspn(at, "\n") : 0, at ? at : "");
+    free(out);
+    return line;
 }
 
 #define REQUIRE(cond)        \
@@ -536,12 +566,37 @@ static void test_modders_line_with_the_same_words(void)
     end_app(app);
 }
 
+/* ---- the README's list ---- */
+
+#define LIST_HEAD "# Balance\n\n## Files\n\n- [system.md](system.md): the rules every character plays by\n"
+#define LIST_TAIL "\n## A character's file\n\n- It starts with a `# Name` heading\n"
+
+static void put_list(const char *text)
+{
+    char *p = in_root(BALANCE_DOC_LIST);
+    mkparent(p);
+    CHECK(util_write_bytes(p, text, strlen(text)));
+    free(p);
+}
+
+static void check_list(const char *want)
+{
+    char *got = text_at(in_root(BALANCE_DOC_LIST));
+    CHECK_STR_EQ(got ? got : "(no README)", want);
+    free(got);
+}
+
 /* A character no file names (Ryu beside Ken's real file) gets ryu.md, with its heading and the move's item under it;
- * Ken's file is byte equal. */
+ * Ken's file is byte equal. The README gets Ryu's line under Capcom, in order, once. */
 static void test_character_with_no_file(void)
 {
     OPEN_TARGET();
     copy_in(KEN_DOC);
+    put_list(LIST_HEAD "- Capcom\n  - [Ken](ken.md)\n  - [Strider Hiryu](strider-hiryu.md)\n- Marvel\n"
+                       "  - [Magneto](magneto.md)\n" LIST_TAIL);
+    const char *listed = LIST_HEAD "- Capcom\n  - [Ken](ken.md)\n  - [Ryu](ryu.md)\n"
+                                   "  - [Strider Hiryu](strider-hiryu.md)\n- Marvel\n  - [Magneto](magneto.md)\n"
+                         LIST_TAIL;
     char *ken = text_at(in_root(KEN_DOC));
     REQUIRE(ken != NULL);
     int64_t before = 0;
@@ -552,10 +607,18 @@ static void test_character_with_no_file(void)
     char *want = fmt("# Ryu\n\n- %s (%s) (move editor)\n  - [x] Hitstop %" PRId64 " to %" PRId64 " (move editor)\n",
                      input, name, before, after);
     check_doc(want);
-    CHECK(output_has(app, "Balance document: 1 line under Ryu"));
+    CHECK(output_has(app, "Balance document: 1 line under Ryu; added to the list in docs/balance/README.md under "
+                          "Capcom"));
+    check_list(listed);
+    CHECK(app->balance_list_pending == UINT64_C(1));
     char *ken_after = text_at(in_root(KEN_DOC));
     CHECK(ken_after && !strcmp(ken_after, ken));
     free(ken_after);
+    /* the file is there now: the next Save says nothing of the list and leaves it */
+    REQUIRE(set_hitstop(app, t.row, after + 2, NULL));
+    CHECK(app_save_all(app));
+    check_list(listed);
+    CHECK_STR_EQ(app_balance_doc_last_line(app), "Balance document: 1 line under Ryu");
     free(ken);
     free(want);
     free(input);
@@ -563,8 +626,83 @@ static void test_character_with_no_file(void)
     end_app(app);
 }
 
-/* A document with CRLF line ends keeps them: the new lines take CRLF and no other line changes. */
-static void test_crlf_is_kept(void)
+/* A Marvel character's new file: without a Marvel group the README is left as it was and the Output line says so; with
+ * one, the line goes in the middle of the group. */
+static void test_marvel_character_with_no_file(void)
+{
+    App *app = open_app_on(0x06); /* Cyclops */
+    CHECK(app != NULL);
+    if (!app) return;
+    Target t;
+    REQUIRE(find_target(app, &t));
+    const char *no_group = LIST_HEAD "- Capcom\n  - [Ryu](ryu.md)\n" LIST_TAIL;
+    put_list(no_group);
+    int64_t before = 0;
+    REQUIRE(set_hitstop(app, t.row, 60, &before));
+    if (before == 60) REQUIRE(set_hitstop(app, t.row, 61, NULL));
+    CHECK(app_save_all(app));
+    CHECK(output_has(app, "Balance document: 1 line under Cyclops; not listed: docs/balance/README.md has no group for "
+                          "it (Marvel)"));
+    check_list(no_group);
+    CHECK(!app->balance_list_pending);
+
+    char *made = in_root(BALANCE_DOC_DIR "/cyclops.md");
+    CHECK(util_file_exists(made));
+    CHECK(DeleteFileA(made));
+    free(made);
+    put_list(LIST_HEAD "- Capcom\n  - [Ryu](ryu.md)\n- Marvel\n  - [Cable](cable.md)\n  - [Magneto](magneto.md)\n"
+             LIST_TAIL);
+    REQUIRE(set_hitstop(app, t.row, 70, NULL));
+    CHECK(app_save_all(app));
+    CHECK(output_has(app, "added to the list in docs/balance/README.md under Marvel"));
+    check_list(LIST_HEAD "- Capcom\n  - [Ryu](ryu.md)\n- Marvel\n  - [Cable](cable.md)\n  - [Cyclops](cyclops.md)\n"
+                         "  - [Magneto](magneto.md)\n" LIST_TAIL);
+    CHECK(app->balance_list_pending == UINT64_C(1) << 0x06);
+    end_app(app);
+}
+
+/* The list alone, on scratch READMEs: order, a line that is there, a missing group or README, the line ends. */
+static void test_list_lines(void)
+{
+    remove_tree(root);
+    util_mkdirs(root);
+    CHECK_INT_EQ(balance_doc_list_add(root, "Ryu", "ryu.md"), BALANCE_LIST_NO_README);
+    char *path = in_root(BALANCE_DOC_LIST);
+    CHECK(!util_file_exists(path));
+    free(path);
+
+    /* first, last and into an empty group; "M. Bison" sorts before "Mega Man" */
+    put_list("- Capcom\n  - [Mega Man](mega-man.md)\n- Marvel\n\n## A character's file\n");
+    CHECK_INT_EQ(balance_doc_list_add(root, "M. Bison", "m-bison.md"), BALANCE_LIST_ADDED);
+    CHECK_INT_EQ(balance_doc_list_add(root, "Zangief", "zangief.md"), BALANCE_LIST_ADDED);
+    CHECK_INT_EQ(balance_doc_list_add(root, "Storm", "storm.md"), BALANCE_LIST_ADDED);
+    const char *full = "- Capcom\n  - [M. Bison](m-bison.md)\n  - [Mega Man](mega-man.md)\n  - [Zangief](zangief.md)\n"
+                       "- Marvel\n  - [Storm](storm.md)\n\n## A character's file\n";
+    check_list(full);
+    CHECK_INT_EQ(balance_doc_list_add(root, "Zangief", "zangief.md"), BALANCE_LIST_THERE);
+    check_list(full);
+
+    put_list("- Marvel\n  - [Storm](storm.md)\n");
+    CHECK_INT_EQ(balance_doc_list_add(root, "Ryu", "ryu.md"), BALANCE_LIST_NO_GROUP);
+    CHECK_INT_EQ(balance_doc_list_add(root, "Abyss (Form 1)", "abyss-form-1.md"), BALANCE_LIST_NO_GROUP);
+    check_list("- Marvel\n  - [Storm](storm.md)\n");
+
+    /* CRLF stays CRLF; a last line with no line end gets one before the new line follows it */
+    put_list("# Balance\r\n- Capcom\r\n  - [Akuma](akuma.md)\r\n- Marvel\r\n  - [Cable](cable.md)");
+    CHECK_INT_EQ(balance_doc_list_add(root, "Venom", "venom.md"), BALANCE_LIST_ADDED);
+    check_list("# Balance\r\n- Capcom\r\n  - [Akuma](akuma.md)\r\n- Marvel\r\n  - [Cable](cable.md)\r\n"
+               "  - [Venom](venom.md)\r\n");
+
+    put_list("- Capcom\n  - [Ken](ken.md)\n");
+    path = in_root(BALANCE_DOC_LIST);
+    SetFileAttributesA(path, FILE_ATTRIBUTE_READONLY);
+    CHECK_INT_EQ(balance_doc_list_add(root, "Ryu", "ryu.md"), BALANCE_LIST_NOT_WRITTEN);
+    check_list("- Capcom\n  - [Ken](ken.md)\n");
+    SetFileAttributesA(path, FILE_ATTRIBUTE_NORMAL);
+    free(path);
+}
+
+/* A document with CRLF line ends keeps them: the new lines take CRLF and no other line changes. */static void test_crlf_is_kept(void)
 {
     OPEN_TARGET();
     char *lf = small_doc(input, "", "");
@@ -691,18 +829,24 @@ static void test_the_switch_in_the_menu_and_the_state(void)
 void suite_app_balance_doc(void)
 {
     snprintf(root, sizeof root, "%s\\balance_doc_root", test_tmp());
-    char *ryu_before = real_doc(RYU_DOC), *ken_before = real_doc(KEN_DOC);
+    char *ryu_before = real_doc(RYU_DOC), *ken_before = real_doc(KEN_DOC), *list_before = real_doc(BALANCE_DOC_LIST);
     test_the_switch_in_the_menu_and_the_state();
     test_switch_off_leaves_the_document();
     test_change_under_an_existing_move();
     test_new_move_item_same_field_twice_and_back();
     test_modders_line_with_the_same_words();
     test_character_with_no_file();
+    test_marvel_character_with_no_file();
+    test_list_lines();
     test_crlf_is_kept();
     test_read_only_document();
     remove_tree(root);
     char *ryu_after = real_doc(RYU_DOC), *ken_after = real_doc(KEN_DOC);
     CHECK(!strcmp(ryu_before, ryu_after) && !strcmp(ken_before, ken_after)); /* the real documents are untouched */
+    char *list_after = real_doc(BALANCE_DOC_LIST);
+    CHECK(!strcmp(list_before, list_after));
+    free(list_before);
+    free(list_after);
     free(ryu_before);
     free(ryu_after);
     free(ken_before);

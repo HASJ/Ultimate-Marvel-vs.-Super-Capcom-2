@@ -67,10 +67,14 @@
 
 /* ---- table shapes ---- */
 
+/* The company a character comes from, as docs/balance/README.md groups the characters' files; none for Abyss. */
+typedef enum { CONST_SIDE_NONE, CONST_SIDE_CAPCOM, CONST_SIDE_MARVEL } ConstSide;
+
 typedef struct {
     int id;
     const char *name, *sym;
-} ConstChar; /* CHARACTERS rows: (id, name, PL_ symbol) */
+    ConstSide side; /* not in constants.py */
+} ConstChar;        /* CHARACTERS rows: (id, name, PL_ symbol), and the side */
 
 typedef struct {
     int id;

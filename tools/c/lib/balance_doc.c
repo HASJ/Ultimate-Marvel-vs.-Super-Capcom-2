@@ -1,5 +1,5 @@
 /* balance_doc: see balance_doc.h. The document is held as lines, each with its own line end, so that a line the editor
- * does not own is written back with the bytes it was read with. */
+ * does not own is written back with the bytes it was read with; the README's list of files is written the same way. */
 #include "balance_doc.h"
 
 #include <string.h>
@@ -120,6 +120,8 @@ static void doc_read(Doc *d, const char *text, size_t len)
             break;
         }
 }
+
+static char *doc_text(const Doc *d, size_t *len);
 
 static void doc_free(Doc *d)
 {
@@ -441,11 +443,7 @@ bool balance_doc_apply(const char *text, size_t len, const char *character, cons
     }
     if (!out->heading) out->heading = util_xstrdup(character);
     for (size_t i = 0; i < n; i++) apply_one(&d, h, &changes[i], out);
-    StrBuf sb;
-    sb_init(&sb);
-    for (size_t i = 0; i < d.l.n; i++) sb_printf(&sb, "%s%s", d.l.v[i].text, d.l.v[i].eol);
-    out->len = sb.len;
-    out->text = sb_take(&sb);
+    out->text = doc_text(&d, &out->len);
     doc_free(&d);
     return true;
 }
@@ -523,21 +521,58 @@ static char *err_fmt(const char *what, const char *path)
     return cat3(what, ": ", path);
 }
 
+static bool read_only(const char *path)
+{
+#ifdef _WIN32
+    DWORD attr = GetFileAttributesA(path);
+    return attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_READONLY);
+#else
+    (void)path;
+    return false;
+#endif
+}
+
+/* the text through a temporary file in the same folder (path + ".<process id>.tmp") renamed over path */
+static bool write_over(const char *path, const char *text, size_t len)
+{
+    StrBuf tmp;
+    sb_init(&tmp);
+#ifdef _WIN32
+    sb_printf(&tmp, "%s.%lu.tmp", path, (unsigned long)GetCurrentProcessId());
+    bool ok = util_write_bytes(tmp.s, text, len) &&
+              MoveFileExA(tmp.s, path, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
+    if (!ok) (void)DeleteFileA(tmp.s);
+#else
+    sb_printf(&tmp, "%s.%ld.tmp", path, (long)getpid());
+    bool ok = util_write_bytes(tmp.s, text, len) && rename(tmp.s, path) == 0;
+    if (!ok) (void)remove(tmp.s);
+#endif
+    sb_free(&tmp);
+    return ok;
+}
+
+static char *doc_text(const Doc *d, size_t *len)
+{
+    StrBuf sb;
+    sb_init(&sb);
+    for (size_t i = 0; i < d->l.n; i++) sb_printf(&sb, "%s%s", d->l.v[i].text, d->l.v[i].eol);
+    *len = sb.len;
+    return sb_take(&sb);
+}
+
 bool balance_doc_update_file(const char *path, const char *character, const BalanceChange *changes, size_t n,
                              BalanceResult *out, char **err)
 {
     memset(out, 0, sizeof *out);
     *err = NULL;
-#ifdef _WIN32
-    DWORD attr = GetFileAttributesA(path);
-    if (attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_READONLY)) {
+    if (read_only(path)) {
         *err = err_fmt("The balance document is read-only", path);
         return false;
     }
-#endif
     size_t len = 0;
     unsigned char *text = NULL;
-    if (util_file_exists(path)) { /* a character with no document yet: an empty one */
+    const bool existed = util_file_exists(path);
+    if (existed) { /* a character with no document yet: an empty one */
         text = util_read_bytes(path, &len);
         if (!text) {
             *err = err_fmt("The balance document cannot be read", path);
@@ -552,22 +587,99 @@ bool balance_doc_update_file(const char *path, const char *character, const Bala
     bool same = out->len == len && (!len || !memcmp(out->text, text, len));
     free(text);
     if (same) return true;
-    StrBuf tmp;
-    sb_init(&tmp);
-#ifdef _WIN32
-    sb_printf(&tmp, "%s.%lu.tmp", path, (unsigned long)GetCurrentProcessId());
-    bool ok = util_write_bytes(tmp.s, out->text, out->len) &&
-              MoveFileExA(tmp.s, path, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
-    if (!ok) (void)DeleteFileA(tmp.s);
-#else
-    sb_printf(&tmp, "%s.%ld.tmp", path, (long)getpid());
-    bool ok = util_write_bytes(tmp.s, out->text, out->len) && rename(tmp.s, path) == 0;
-    if (!ok) (void)remove(tmp.s);
-#endif
-    sb_free(&tmp);
-    if (!ok) {
+    if (!write_over(path, out->text, out->len)) {
         balance_result_free(out);
         *err = err_fmt("The balance document cannot be written", path);
+        return false;
     }
-    return ok;
+    out->new_file = !existed;
+    return true;
+}
+
+/* ---- the README's list of files ---- */
+
+/* the group of the character's side, or NULL */
+static const char *group_of(const char *character)
+{
+    for (size_t i = 0; i < CONSTANTS_N_CHARACTERS; i++) {
+        if (!ieq(constants_characters[i].name, character)) continue;
+        if (constants_characters[i].side == CONST_SIDE_CAPCOM) return "Capcom";
+        return constants_characters[i].side == CONST_SIDE_MARVEL ? "Marvel" : NULL;
+    }
+    return NULL;
+}
+
+/* the name [from, to) of a list line against name, case ignored, as strcmp orders them */
+static int name_order(const char *from, const char *to, const char *name)
+{
+    for (; from < to && *name; from++, name++) {
+        int a = lower((unsigned char)*from), b = lower((unsigned char)*name);
+        if (a != b) return a - b;
+    }
+    return from < to ? 1 : *name ? -1 : 0;
+}
+
+/* the line of the group's "- <group>" item, or d->l.n */
+static size_t find_group(const Doc *d, const char *group)
+{
+    for (size_t i = 0; i < d->l.n; i++) {
+        if (!is_top_item(text_of(d, i))) continue;
+        char *t = util_py_strip(item_text(text_of(d, i), NULL));
+        bool hit = ieq(t, group);
+        free(t);
+        if (hit) return i;
+    }
+    return d->l.n;
+}
+
+/* where the character's line goes among the lines under the group's line g */
+static size_t list_place(const Doc *d, size_t g, const char *character)
+{
+    size_t at = g + 1;
+    for (size_t k = g + 1; k < d->l.n; k++) {
+        const char *s = text_of(d, k);
+        if (blank(s)) continue;
+        if (!indented(s)) break;
+        const char *t = item_text(s, NULL);
+        const char *close = t && *t == '[' ? strchr(t, ']') : NULL;
+        if (close && name_order(t + 1, close, character) > 0) break;
+        at = k + 1;
+    }
+    return at;
+}
+
+BalanceList balance_doc_list_add(const char *root, const char *character, const char *file)
+{
+    char *path = util_path_join(root, BALANCE_DOC_LIST);
+    size_t len = 0;
+    unsigned char *text = util_file_exists(path) ? util_read_bytes(path, &len) : NULL;
+    if (!text) {
+        BalanceList r = util_file_exists(path) ? BALANCE_LIST_NOT_WRITTEN : BALANCE_LIST_NO_README;
+        free(path);
+        return r;
+    }
+    Doc d = {0};
+    doc_read(&d, (const char *)text, len);
+    free(text);
+    BalanceList r = BALANCE_LIST_ADDED;
+    char *link = cat3("](", file, ")");
+    for (size_t i = 0; i < d.l.n && r == BALANCE_LIST_ADDED; i++)
+        if (item_text(text_of(&d, i), NULL) && strstr(text_of(&d, i), link)) r = BALANCE_LIST_THERE;
+    free(link);
+    const char *group = group_of(character);
+    const size_t g = group ? find_group(&d, group) : d.l.n;
+    if (r == BALANCE_LIST_ADDED && g == d.l.n) r = BALANCE_LIST_NO_GROUP;
+    if (r == BALANCE_LIST_ADDED) {
+        StrBuf line;
+        sb_init(&line);
+        sb_printf(&line, "  - [%s](%s)", character, file);
+        doc_insert(&d, list_place(&d, g, character), sb_take(&line));
+        size_t n = 0;
+        char *out = doc_text(&d, &n);
+        if (read_only(path) || !write_over(path, out, n)) r = BALANCE_LIST_NOT_WRITTEN;
+        free(out);
+    }
+    doc_free(&d);
+    free(path);
+    return r;
 }

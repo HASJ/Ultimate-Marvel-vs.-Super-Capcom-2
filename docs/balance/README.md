@@ -28,4 +28,4 @@ The mod's balance notes: one file for the battle system and one for each charact
 - It starts with a `# Name` heading with the character's name as the move editor shows it, and it is named after it in lower case with a dash for every run of other characters (`strider-hiryu.md`, `m-bison.md`)
 - Under the heading, one top-level item per move, and under a move the changes
 - The move editor's Save writes the changes it saves into the file whose heading names the character, as done items that end in "(move editor)". It makes the file when the character has none. Lines without that ending are never changed by it
-- A character with a new file gets a line in the list above by hand
+- When the editor makes a character's file, it adds that character's line to the list above, under Capcom or Marvel, in alphabetical order. When the line is already there, the list has no such group or this file is missing, it changes nothing and says so in its Output pane. A file made by hand gets its line by hand

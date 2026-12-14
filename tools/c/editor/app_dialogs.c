@@ -401,10 +401,14 @@ static bool group_has(const BackupGitGroup *group, const char *path)
 
 /* The loaded character's balance document (doc) goes with its own groups ("Character data (pl05 ...)", "Character code
  * (pl05 ...)") while a Save of this editor wrote lines into it since its last commit (app_balance_doc.c), so that the
- * lines are committed with the changes they describe. */
+ * lines are committed with the changes they describe; the README of docs/balance/ goes the same way while a Save added
+ * the character's line to its list. */
 static bool balance_doc_goes(const AppDialog *d, const BackupGitGroup *group, const char *doc, const char *path)
 {
-    if (!group || !(d->app->balance_doc_pending >> d->app->char_id & 1) || strcmp(path, doc)) return false;
+    const uint64_t pending = !strcmp(path, doc)                ? d->app->balance_doc_pending
+                             : !strcmp(path, BALANCE_DOC_LIST) ? d->app->balance_list_pending
+                                                               : 0;
+    if (!group || !(pending >> d->app->char_id & 1)) return false;
     char head[16];
     snprintf(head, sizeof head, "(pl%02x ", (unsigned)d->app->char_id & 0xffu);
     return strstr(group->title, head) != NULL;
@@ -480,8 +484,12 @@ static void on_commit(void *ctx)
     if (!app_mutation_begin(app, "Git Commit")) return;
     StrList paths = checked_paths(d);
     bool with_doc = false; /* the loaded character's balance document is in this commit */
+    bool with_list = false; /* and the README of docs/balance/, with every line the editor added to it */
     char *doc = app_balance_doc_rel_path(app);
-    for (size_t i = 0; i < paths.n; i++) with_doc |= !strcmp(paths.v[i], doc);
+    for (size_t i = 0; i < paths.n; i++) {
+        with_doc |= !strcmp(paths.v[i], doc);
+        with_list |= !strcmp(paths.v[i], BALANCE_DOC_LIST);
+    }
     free(doc);
     char *message = d->msg_body ? fmt_msg(tkc_var_get(tk, d->var_msg), d->msg_body)
                                 : util_xstrdup(tkc_var_get(tk, d->var_msg));
@@ -509,6 +517,7 @@ static void on_commit(void *ctx)
         if (d->msg_body && !app_changes_clear_saved(app)) /* the saved changes are in the commit now */
             app_report_error(app, "Committed, but the list of saved changes could not be emptied.");
         if (with_doc) app->balance_doc_pending &= ~(UINT64_C(1) << app->char_id); /* its lines are committed */
+        if (with_list) app->balance_list_pending = 0;
         if (!d->dead) tkc_destroy(tk, d->win);
     } else {
         tkc_msg_error(tk, d->win, "Git Commit Failed", out);

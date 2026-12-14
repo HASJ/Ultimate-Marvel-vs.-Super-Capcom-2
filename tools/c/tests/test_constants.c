@@ -39,6 +39,26 @@ static void test_characters(void)
     }
 }
 
+/* The sides of docs/balance/README.md (the user's table of 2026-12-14): 28 and 28, and none for Abyss's three ids. */
+static void test_sides(void)
+{
+    int capcom = 0, marvel = 0;
+    for (int i = 0; i < CONSTANTS_N_CHARACTERS; i++) {
+        const ConstChar *c = &constants_characters[i];
+        capcom += c->side == CONST_SIDE_CAPCOM;
+        marvel += c->side == CONST_SIDE_MARVEL;
+        CHECK_INT_EQ(c->side == CONST_SIDE_NONE, i >= 0x18 && i <= 0x1A);
+    }
+    CHECK_INT_EQ(capcom, 28);
+    CHECK_INT_EQ(marvel, 28);
+    static const int some_marvel[] = {0x06, 0x07, 0x39, 0x29, 0x2C, 0x34, 0x36};
+    static const int some_capcom[] = {0x00, 0x05, 0x10, 0x11, 0x13, 0x26, 0x3A};
+    for (size_t i = 0; i < sizeof some_marvel / sizeof *some_marvel; i++)
+        CHECK_INT_EQ(constants_characters[some_marvel[i]].side, CONST_SIDE_MARVEL);
+    for (size_t i = 0; i < sizeof some_capcom / sizeof *some_capcom; i++)
+        CHECK_INT_EQ(constants_characters[some_capcom[i]].side, CONST_SIDE_CAPCOM);
+}
+
 static void test_weight_and_physics_tables(void)
 {
     int sum = 0;
@@ -163,6 +183,7 @@ static void test_scalars(void)
 void suite_constants(void)
 {
     test_characters();
+    test_sides();
     test_weight_and_physics_tables();
     test_animation_tables();
     test_name_tables();

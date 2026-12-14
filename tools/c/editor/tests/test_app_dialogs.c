@@ -1478,8 +1478,40 @@ static void test_the_balance_document_goes_with_the_characters_preset(void)
     free(got);
     sb_free(&want);
     CHECK(!app->balance_doc_pending);
+    git_win_free(&g);
+    /* a new character's file: the README line a Save added goes into the same commit */
+    put(dir, "data/char_00.c", "int a = 4;\n");
+    put(dir, doc, "# Capcom\n\n## Ryu\n\n- 5HK\n  - [x] Hitstop 10 to 14 (move editor)\n");
+    put(dir, BALANCE_DOC_LIST, "- Capcom\n  - [Ryu](ryu.md)\n");
+    app->balance_list_pending = 0;
+    app->balance_doc_pending = UINT64_C(1);
+    g = open_git(app);
+    if (git_win_ok(&g)) { /* no mark: the README stays out */
+        const char *list = check_of(tk, &g, BALANCE_DOC_LIST);
+        CHECK(list && !is_checked(tk, list));
+        tkc_destroy(tk, g.win);
+    }
+    git_win_free(&g);
+    app->balance_list_pending = UINT64_C(1);
+    g = open_git(app);
+    if (!git_win_ok(&g)) goto done;
+    {
+        const char *list = check_of(tk, &g, BALANCE_DOC_LIST);
+        CHECK(list && is_checked(tk, list));
+    }
+    set_message(tk, &g, "pl00 (Ryu): hitstop again");
+    if (!proven_scratch(app->repo_root)) goto done;
+    click(tk, g.win, "TButton", "Commit Selected Files");
+    sb_init(&want);
+    sb_printf(&want, "data/char_00.c\n%s\n%s\n", BALANCE_DOC_LIST, doc);
+    got = GIT_TEXT(dir, "show", "--format=", "--name-only", "HEAD");
+    CHECK_STR_EQ(got ? got : "", want.s);
+    free(got);
+    sb_free(&want);
+    CHECK(!app->balance_doc_pending && !app->balance_list_pending);
 done:
     app->balance_doc_pending = 0;
+    app->balance_list_pending = 0;
     git_win_free(&g);
     close_app(app, &h, &errors);
     remove_tree(dir);
