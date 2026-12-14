@@ -1127,7 +1127,8 @@ The result is never below 1. It comes off `vital_new`, and three quarters of it 
 - **Gauge.** Both sides gain. The attacker's gain shrinks as the combo grows (`gauge_combo_tbl`): full for the first
   two hits, half by the fifth, nearly nothing by the ninth.
 - **Stun.** The row's `piyo`, plus a small random amount, comes off `stun_cnt`, which starts at 80. At zero the fighter
-  is dizzy. After 60 frames without getting hit it goes back to 80.
+  is dizzy. After 60 frames without getting hit it goes back to 80, and (the mod's) when the combo on the fighter ends
+  (`combo_reset`).
 - **The reaction.** `dm_tbl` picks a routine from the victim's stance and the row's reaction: pushed back, knocked
   away, swept, slammed, frozen, and so on. The victim goes to `routine_1 = PL_DAMAGE`, and that routine runs until it
   recovers.

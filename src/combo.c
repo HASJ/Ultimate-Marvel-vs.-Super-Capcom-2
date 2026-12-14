@@ -116,6 +116,7 @@ void combo_reset( PLAYER_WORK *pl_w )
 	Uint32 pts[2] ;
 
 	pl_w->stun_ng_flag = 0 ;
+	pl_w->stun_cnt = 80 ;	/* the stun count is full again when the combo ends (the user, 2026-12-14); the refill 60 frames after a hit stays too (stun_reset_timer, pl_main.c) */
 	pl_w->combo_reset_flag = 0 ;
 	pl_w->assist_dm_cnt = 0 ;
 	pl_w->combo_dm_cnt = 0 ;

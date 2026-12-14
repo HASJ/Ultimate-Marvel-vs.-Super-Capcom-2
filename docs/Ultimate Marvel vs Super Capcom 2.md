@@ -498,10 +498,10 @@ Deferred from v0.6.50 on 2026-11-26: it came after the tools and the move editor
   - [ ] Move editor: properties set per strength of one move, such as a soft knockdown on the light version and a hard one on the heavy, or a different knock-back power or launch angle
   - [x] The floor: a use whose damage would go under 1% (the 22nd) frees the opponent at once, as step 5 does (the user, 2026-12-14)
   - [x] A flagged move can have its own number of free uses in place of the three (the user, 2026-12-14; the table's `free_uses`, set by the move editor)
-  - [x] The original game's stun count stays as it is, as the backstop for loops with no flagged move (the user, 2026-12-14)
+  - [x] The original game's stun count stays as the backstop for loops with no flagged move. It refills when the combo ends, and still 60 frames after a hit as in the original (the user, 2026-12-14)
   - [-] Manual tech: techable hit stun needs an input to recover, the player chooses the direction of the tech, and some moves keep the automatic timing. Step 5's escape is part of it. Deferred on 2026-12-14
   - Not decided:
-    - [?] The stun count refills when the combo ends, not after 60 frames without a hit (the supervisor's proposal; today it is the original game's)
+    - Nothing at the moment
   - Out of scope: touch of death combos through hyper combos and DHCs, which the steps do not reach (hypers are exempt). See "Increase damage scaling" in v0.5
   - The telemetry flag "the same move sequence repeating" (Unscheduled) is how loops with no flagged move are found
 
