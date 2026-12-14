@@ -20,7 +20,7 @@ RES	05	norm_jhk	OK	10	5	5	24	+15	+10	keep_rec
 RES	05	cmd_3_hk	OK	18	16	16	16	KD	-14	far_whiff
 RES	05	throw_j_4_6_hp	SKIP	-	-	-	-	-	-	
 RES	05	sp_murakumo:LP	OK	24	4	4	31	KD	-17	far_whiff
-RES	05	sp_murakumo:HP	OK	35	4	4	31	HKD	-17	far_clock,keep_rec
+RES	05	sp_murakumo:HP	OK	35	4	4	31	KD	-17	far_clock,keep_rec
 RES	05	sp_warp:LP	OK	-	-	-	23	-	-	non_attack
 RES	05	sp_warp:HP	OK	-	-	-	23	-	-	non_attack
 RES	05	sp_warp:LK	OK	-	-	-	23	-	-	non_attack

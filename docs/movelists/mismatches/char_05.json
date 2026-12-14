@@ -33,37 +33,6 @@
   {
     "char": "05",
     "name": "Strider Hiryu",
-    "move_id": "sp_murakumo:HP",
-    "move": "Ame no Murakumo (HP)",
-    "input": "236+HP",
-    "kind": "SPEC",
-    "air": false,
-    "status": "OK",
-    "computed": {
-      "st": "35",
-      "act": "4",
-      "rec": "31",
-      "hit": "KD",
-      "blk": "-17"
-    },
-    "measured": {
-      "st": "35",
-      "act": "4",
-      "rec": "31",
-      "hit": "HKD",
-      "blk": "-17"
-    },
-    "deltas": {
-      "hit": null
-    },
-    "note": "far_clock,keep_rec",
-    "code_timers": [
-      "murakumo_init:1570 timer0 {'LP': 1, 'HP': 12}"
-    ]
-  },
-  {
-    "char": "05",
-    "name": "Strider Hiryu",
     "move_id": "sp_warp:LP",
     "move": "Warp (Teleport) (LP)",
     "input": "421+LP",

@@ -18,5 +18,6 @@ extern int pl_bounce_on_catch_release( PLAYER_WORK *dm_w );
 extern int pl_bounce_dm_move( PLAYER_WORK *pl_w );
 extern void pl_bounce_turn( PLAYER_WORK *pl_w );
 extern void pl_bounce_air_hit_set( PLAYER_WORK *dm_w, const PLAYER_WORK *at_w );
+extern int pl_bounce_down_kind( const PLAYER_WORK *pl_w );
 
 #endif

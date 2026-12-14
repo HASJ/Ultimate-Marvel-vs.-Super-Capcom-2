@@ -1,6 +1,6 @@
 # Computed versus measured mismatches: Strider Hiryu (05)
 
-27 move(s) where the in-game measurement differs from the computed frame data.
+26 move(s) where the in-game measurement differs from the computed frame data.
 
 ## Strider Hiryu (05): Slide `cmd_3_hk`
 
@@ -15,21 +15,6 @@ Input `3+HK`, status OK.
 | blk | - | -14 |  |
 
 Harness note: far_whiff
-
-## Strider Hiryu (05): Ame no Murakumo (HP) `sp_murakumo:HP`
-
-Input `236+HP`, status OK.
-
-| Field | Computed | Measured | Delta |
-|-------|---------:|---------:|------:|
-| st | 35 | 35 |  |
-| act | 4 | 4 |  |
-| rec | 31 | 31 |  |
-| hit | KD | HKD |  |
-| blk | -17 | -17 |  |
-
-Harness note: far_clock,keep_rec
-- code timer: `murakumo_init:1570 timer0 {'LP': 1, 'HP': 12}`
 
 ## Strider Hiryu (05): Warp (Teleport) (LP) `sp_warp:LP`
 

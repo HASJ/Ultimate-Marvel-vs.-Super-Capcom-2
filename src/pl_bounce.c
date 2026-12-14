@@ -248,6 +248,19 @@ static void bounce_clear_motion( Uint8 work_no )
 	bounce_state[work_no].pds_no_bounce = 0 ;
 }
 
+/* The knockdown the bounce in flight ends in, for the training snapshot (src/dc/training_api.c): -1 when pl_w has
+   no bounce in flight, 1 for a hard knockdown (hard_down_rules), 0 for a soft one. A bounce's fall holds ukemi_flag
+   at 0 whichever it is, so the flag alone does not tell. */
+int pl_bounce_down_kind( const PLAYER_WORK *pl_w )
+{
+	const PL_BOUNCE_STATE *st ;
+
+	if( !pl_w || pl_w->work_no >= 6 ) return -1 ;
+	st = &bounce_state[pl_w->work_no] ;
+	if( st->mode == BOUNCE_MODE_NONE ) return -1 ;
+	return st->hard_down ? 1 : 0 ;
+}
+
 static void bounce_quake( const PLAYER_WORK *pl_w )
 {
 	Sint8 lv = pl_w->weight < 5 ? 1 : 3 ;

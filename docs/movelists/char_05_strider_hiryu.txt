@@ -53,7 +53,7 @@ Specials
   Move                            | Input        | St | Act | Rec | Hit    | Blk | Src | Properties
   --------------------------------+--------------+----+-----+-----+--------+-----+-----+-----------------------------
   Ame no Murakumo (LP)            | 236+LP       | 24 | 4   | 31  | KD     | -17 | [M] | Ground Bounce
-  Ame no Murakumo (HP)            | 236+HP       | 35 | 4   | 31  | HKD    | -17 | [M] | Ground Bounce,Calc:Rec
+  Ame no Murakumo (HP)            | 236+HP       | 35 | 4   | 31  | KD     | -17 | [M] | Ground Bounce,Calc:Rec
   Warp (Teleport) (LP)            | 421+LP       | -  | -   | 23  | -      | -   | [M] | Invuln:18-32F
   Warp (Teleport) (HP)            | 421+HP       | -  | -   | 23  | -      | -   | [M] | Invuln:18-32F
   Warp (Teleport) (LK)            | 421+LK       | -  | -   | 23  | -      | -   | [M] | Invuln:18-32F

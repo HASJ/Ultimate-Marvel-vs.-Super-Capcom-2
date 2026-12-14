@@ -30,7 +30,7 @@ MOVE	NORM	Jump HK	j.HK	10	5	27	+15	+10	M	Overhead,AirFin,Calc:Rec
 MOVE	CMD	Slide	3+HK	18	16	16	KD	-14	M	Low
 MOVE	CMD	Air Throw	j.4/6+HP	-	-	-	-	-	-	Throw
 MOVE	SPEC	Ame no Murakumo (LP)	236+LP	24	4	31	KD	-17	M	GB
-MOVE	SPEC	Ame no Murakumo (HP)	236+HP	35	4	31	HKD	-17	M	GB,Calc:Rec
+MOVE	SPEC	Ame no Murakumo (HP)	236+HP	35	4	31	KD	-17	M	GB,Calc:Rec
 MOVE	SPEC	Warp (Teleport) (LP)	421+LP	-	-	23	-	-	M	Invuln:18-32F
 MOVE	SPEC	Warp (Teleport) (HP)	421+HP	-	-	23	-	-	M	Invuln:18-32F
 MOVE	SPEC	Warp (Teleport) (LK)	421+LK	-	-	23	-	-	M	Invuln:18-32F
