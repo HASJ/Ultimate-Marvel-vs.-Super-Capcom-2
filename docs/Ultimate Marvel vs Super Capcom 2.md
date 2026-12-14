@@ -30,7 +30,7 @@ Checklists marked with...
 | 0.7 | All characters modified |
 | 0.8 | All assists rebalanced |
 | 0.9 | A hidden new assist type: custom, which allows players to set even jumping moves as assists; all remaining Python tools ported to C; netplay on GekkoNet alone |
-| 0.9.50 | An anti-infinite rule: same move proration |
+| 0.9.50 | PDS, the property deterioration system: the anti-infinite rule and the combo's damage rule |
 | 1.0 | The game's UI/UX completely redone, with the options, such as netplay and graphical options, integrated; gated on the Linux port |
 | 1.1 | Versus CPU improvements and survival mode |
 | 1.2 | Netplay and leaderboards server online |
@@ -92,8 +92,8 @@ from trying the characters in training mode):
     - Second wall contact drops the victim straight into a soft knockdown.
     - Later wall-bounce hits follow their knockback into a soft knockdown. Normal wall limits apply without a wall-hit reaction.
     - Training displays up to two wall contacts as `WB`. The count resets when the combo ends.
-    - The v0.9.50 anti-infinite rule also takes the bounce off a flagged move that is repeated in a combo (see
-      "Anti-infinite: same move proration")
+    - The v0.9.50 PDS also takes the bounce off a flagged move that is repeated in a combo (see
+      "PDS, the property deterioration system")
 - Movement
   - [x] (P1) Dashes keep their forward momentum when cancelled with `2` (or `3`), so a wave dash (dash, `2` to cancel
     it, dash again) keeps moving forward. The dash's speed at the cancel carries on, slowing evenly to a stop in 20
@@ -470,37 +470,38 @@ Deferred from v0.6.50 on 2026-11-26: it came after the tools and the move editor
   - [] One savestate for rollback: `naomi_state.c` saves everything `savestate.c` saves for GGPO's rollback
   - [] Remove `ports/third_party/ggpo`, `ggpo_glue.c`, GGPO's part of `net_transport.c` and its build rules; the callers of `ggpo_glue_is_active` use `netplay_session_active`
 
-# v0.9.50: Anti-infinite
+# v0.9.50: PDS, the property deterioration system
 
-- [] Anti-infinite: same move proration
-  - Designed on 2026-12-01, after BlazBlue's Same Move Proration
+- [/] PDS (property deterioration system): the anti-infinite rule and the combo's damage rule, as one system
+  - Designed on 2026-12-01, after BlazBlue's Same Move Proration; named and ruled further by the user on 2026-12-14, when the work started
   - Purpose: end infinites without limiting combo routes. A flagged move that is repeated in one combo loses its properties step by step until it stops comboing. The combo has to end: damage scaling alone lets a player loop to a time-out win
-  - [] Only flagged moves are counted
-  - [] A flagged move keeps its full properties for its first five uses in a combo
-  - [] From the sixth use on, each use takes away the strongest property the move still has. The engine derives the steps from the move's own properties:
+  - [ ] Only flagged moves are counted
+  - [ ] A use counts once per move, not once per hit
+  - [ ] The versions of one move (LP, MP and HP, ground and air) share one count by default. The move editor can split them
+  - [ ] Damage is a property too, and it deteriorates on every use: each repeat of a flagged move in a combo deals 80% of the one before (100, 80, 64, 51...), from the second use on. The game's own combo scaling (`dm_hit_rate_tbl`) and the other rates still apply
+  - [ ] A flagged move keeps its other properties for its first three uses in a combo. Three is the default
+  - [ ] From the fourth use on, each use takes away the strongest property the move still has. The engine derives the steps from the move's own properties:
     1. A ground or wall bounce, forced or not, is lost. The move keeps its own knockdown
     2. A hard knockdown becomes a soft knockdown
     3. A hit with no air tech becomes techable
-    4. Techable hit stun gets shorter
-    5. The move stops comboing
+    4. Techable hit stun gets shorter, for three uses
+    5. The move stops comboing: the victim presses to escape, and chooses the direction. It is not a forced flip-out. This is the manual tech below; until that is built the victim recovers by itself at once with the ordinary air recovery (the supervisor's stand-in, not ruled)
     - A move starts at the first step that applies to it: a plain air normal starts at step 4
-    - Example: a forced ground bounce with a soft knockdown bounces on uses 1 to 5, gives a soft knockdown on the 6th and techable hit stun on the 7th, then less hit stun on each use until it stops comboing
-  - [] Hyper combos are exempt from every step
-  - [] Installs on a list of exempt installs (Hayato's, for example) are exempt while they last
+    - Example: a forced ground bounce with a soft knockdown bounces on uses 1 to 3, gives a soft knockdown on the 4th and techable hit stun on the 5th, less hit stun on the 6th, 7th and 8th, and stops comboing on the 9th
+    - Step 4 on a standing push-back gets new code: its hit stun is the length of the animation
+  - [ ] Freeze, shock, dizzy crumple and curse reactions are exempt from the steps for now
+  - [ ] Hyper combos are exempt from every step
+  - [ ] Installs on a list of exempt installs (Hayato's, for example) are exempt while they last. Uses made during an exempt install are counted
     - The list is apart from the hyper mark (`A_HYPER` on a hit), which also changes a hit's damage scaling, gauge and guard
+  - [ ] The flags and the list of exempt installs are a rules table that the move editor edits, like the bounce rules
+  - [ ] Every character's vital is 200, up from 144
+  - [ ] Move editor: properties set per strength of one move, such as a soft knockdown on the light version and a hard one on the heavy, or a different knock-back power or launch angle
+  - [-] Manual tech: techable hit stun needs an input to recover, the player chooses the direction of the tech, and some moves keep the automatic timing. Step 5's escape is part of it. Deferred on 2026-12-14
   - Not decided:
-    - [?] The flags and the list of exempt installs are a rules table that the move editor edits, like the bounce rules
-    - [?] The five is a default, and each flagged move can have its own number
-    - [?] A use counts once per move, not once per hit
-    - [?] A group number, so that the versions of one move (LP, MP and HP) share a count
-    - [?] Uses made during an exempt install are not counted
-    - [?] Step 5 is a forced flip-out (reaction 3, the one a spent `stun_cnt` gives). A victim flips out only while falling, so shorter hit stun alone may never free one that a loop keeps rising
-    - [?] Step 4 lasts one use, not three (the hit stun halved on each use)
-    - [?] Standing push-back needs new code for step 4: its hit stun is the length of the animation
-    - [?] Freeze, shock, dizzy crumple and curse reactions become a techable launch on a degraded use, as a freeze on a frozen fighter does in the original game
+    - [?] Each flagged move can have its own number of free uses in place of the three
+    - [?] A floor under the damage of a repeat
     - [?] The original game's stun count stays as the backstop for loops with no flagged move. It would refill when the combo ends, not after 60 frames without a hit
-    - [?] Manual tech: techable hit stun needs an input to recover, and some moves keep the automatic timing. It would come as a separate change after the steps above. The last step, the stun count's flip-out and a character nobody controls stay automatic
-  - Out of scope: touch of death combos through hyper combos and DHCs. That is a damage problem: see "Increase damage scaling" in v0.5
+  - Out of scope: touch of death combos through hyper combos and DHCs, which the steps do not reach (hypers are exempt). See "Increase damage scaling" in v0.5
   - The telemetry flag "the same move sequence repeating" (Unscheduled) is how loops with no flagged move are found
 
 # v1.0: UI/UX and options
