@@ -45,3 +45,4 @@ JOB	sp_shungoku:*	HYPER	LP,LP,6,LK,HP	auto	close,gauge:3
 JOB	sp_gou_shouryuu:*	HYPER	236+PP	auto	close,gauge:3
 JOB	sp_gou_hadou:*	HYPER	214+PP	auto	close,gauge:3
 JOB	sp_gou_rasen:*	HYPER	236+KK	auto	close,gauge:3
+JOB	sp_gou_rasen_air:*	HYPER	air 236+KK	auto	close,air:12,gauge:3

@@ -44,3 +44,4 @@ RES	1e	sp_shungoku:*	OK	5	3	3	175	KD	-	unblocked	KD	-
 RES	1e	sp_gou_shouryuu:*	OK	5	58	40	64	Launch	-54	far_clock,keep_rec	Launch	OTG
 RES	1e	sp_gou_hadou:*	OK	28	1	1	75	KD	-8	st_from_hit	KD	-
 RES	1e	sp_gou_rasen:*	OK	25	42	22	50	KD	-88		KD	-
+RES	1e	sp_gou_rasen_air:*	OK	25	9	5	5	KD	-88		KD	OTG

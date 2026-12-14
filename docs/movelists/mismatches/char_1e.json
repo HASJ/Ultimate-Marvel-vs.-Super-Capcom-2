@@ -702,5 +702,42 @@
       "gou_rasen_wait:3423 timer1 {'LK': 0, 'HK': 0}",
       "gou_rasen_rise:3451 timer0 {'LK': 1, 'HK': 1}"
     ]
+  },
+  {
+    "char": "1e",
+    "name": "Akuma",
+    "move_id": "sp_gou_rasen_air:*",
+    "move": "Messatsu Gou Rasen (air)",
+    "input": "air 236+KK",
+    "kind": "HYPER",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "26",
+      "act": "6(4)",
+      "rec": "2",
+      "hit": "Launch",
+      "blk": "-",
+      "air": "Launch",
+      "down": "OTG"
+    },
+    "measured": {
+      "st": "25",
+      "act": "9(5)",
+      "rec": "5",
+      "hit": "KD",
+      "blk": "-88",
+      "air": "KD",
+      "down": "OTG"
+    },
+    "deltas": {
+      "st": -1,
+      "act": null,
+      "rec": 3,
+      "hit": null,
+      "air": null
+    },
+    "note": "",
+    "code_timers": []
   }
 ]

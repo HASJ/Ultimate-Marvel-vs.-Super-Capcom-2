@@ -1,6 +1,6 @@
 # Computed versus measured mismatches
 
-559 move(s) where the in-game measurement differs from the computed frame data.
+560 move(s) where the in-game measurement differs from the computed frame data.
 
 | Character | Moves |
 |-----------|------:|
@@ -34,7 +34,7 @@
 | [Chun-Li (1b)](char_1b.md) | 10 |
 | [Mega Man (1c)](char_1c.md) | 7 |
 | [Roll (1d)](char_1d.md) | 7 |
-| [Akuma (1e)](char_1e.md) | 20 |
+| [Akuma (1e)](char_1e.md) | 21 |
 | [B.B. Hood (1f)](char_1f.md) | 14 |
 | [Felicia (20)](char_20.md) | 10 |
 | [Charlie (21)](char_21.md) | 5 |
