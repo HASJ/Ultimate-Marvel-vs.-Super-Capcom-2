@@ -1,6 +1,10 @@
 /* gen_sound_names: fills the sound names files (lib/sound_names.h) from where each sound is used. Nobody hears anything:
  * every name it writes is "use"; a "heard" line is left as a person wrote it.
  *
+ * The banks under DIR/ports/build-dist/disc say which numbers play nothing (sound_names_bank_silent): one nothing uses is
+ * named "empty", one with a name from use keeps it and gets a "# silent:" comment under it, as does a "heard" line. A
+ * number with a recording that nothing uses is "unused". Without a bank file nothing is said about silence.
+ *
  *   gen_sound_names [--root DIR] [--out DIR] [--char N]...
  *
  * --root is the game folder (default: the nearest folder above the current one that holds VERSION and .git), --out the
@@ -570,7 +574,39 @@ static const Shared *shared_of(SoundKind kind, int no, int char_id)
 }
 
 /* how the generator got a name, for the report */
-typedef enum { BY_ONE_MOVE, BY_MOVES, BY_CODE, BY_ANIMATION, BY_NOTHING, N_BY } By;
+typedef enum { BY_ONE_MOVE, BY_MOVES, BY_CODE, BY_ANIMATION, BY_NOTHING, BY_EMPTY, N_BY } By;
+
+/* the names of one table: how many each way, and how many names from use belong to numbers that play nothing */
+typedef struct {
+    int by[N_BY];
+    int silent_used;
+} Counts;
+
+/* which numbers of a bank play nothing; none, and said so, when the bank is not there to read */
+static void load_silent(const char *root, int char_id, SoundSilent *silent)
+{
+    char *disc = util_path_join(root, SOUND_NAMES_DISC_DIR), *path = sound_names_bank_path(disc, char_id), *err = NULL;
+    if (!sound_names_bank_silent(path, char_id, silent, &err))
+        fprintf(stderr, "gen_sound_names: %s; nothing said of silence\n", err ? err : path);
+    free(err);
+    free(path);
+    free(disc);
+}
+
+/* one generated line put in the table, with what silence changes, and counted */
+static void add_name(SoundNames *gen, int no, By by, bool silent, StrBuf *text, StrBuf *notes, Counts *counts)
+{
+    if (silent && by == BY_NOTHING) {
+        sb_clear(text);
+        sb_puts(text, "empty");
+        by = BY_EMPTY;
+    } else if (silent) {
+        sb_puts(notes, SOUND_NAMES_SILENT " the bank has no sound of this number (an empty entry), it plays nothing\n");
+        counts->silent_used++;
+    }
+    counts->by[by]++;
+    sound_names_set(gen, no, false, text->s, notes->s);
+}
 
 /* One character's voice: its name from its uses. */
 static By voice_name(const Uses *u, int no, int char_id, StrBuf *name, StrBuf *notes)
@@ -762,11 +798,10 @@ static bool write_names(const char *dir, int char_id, const SoundNames *gen)
     return ok;
 }
 
-static bool write_character(const char *root, const char *dir, int char_id, const CharUses *u, int *counts)
+static bool write_character(const char *root, const char *dir, int char_id, const CharUses *u, Counts *counts)
 {
-    char name[64];
-    snprintf(name, sizeof name, "ports/build-dist/disc/PL%02X_VOI.BIN", char_id);
-    char *bank = util_path_join(root, name), *err = NULL;
+    char *disc = util_path_join(root, SOUND_NAMES_DISC_DIR), *bank = sound_names_bank_path(disc, char_id), *err = NULL;
+    free(disc);
     SoundNumbers numbers = {0};
     if (!sound_names_bank_numbers(bank, &numbers, &err)) {
         fprintf(stderr, "gen_sound_names: %s; voices 0 to %d taken\n", err, DEFAULT_VOICES - 1);
@@ -774,6 +809,8 @@ static bool write_character(const char *root, const char *dir, int char_id, cons
     }
     free(err);
     free(bank);
+    SoundSilent silent;
+    load_silent(root, char_id, &silent);
     /* a number the bank lacks that something asks for is listed too */
     bool have[SOUND_NAMES_VOICE_MAX + 1] = {false};
     for (size_t i = 0; i < numbers.n; i++) {
@@ -796,9 +833,7 @@ static bool write_character(const char *root, const char *dir, int char_id, cons
         sb_init(&text);
         sb_init(&notes);
         By by = voice_name(&u->voice[no], no, char_id, &text, &notes);
-        if (!have[no]) sb_puts(&notes, "# used by: (the bank has no sound of this number: nothing plays)\n");
-        counts[by]++;
-        sound_names_set(&gen, no, false, text.s, notes.s);
+        add_name(&gen, no, by, silent.no[no], &text, &notes, counts);
         sb_free(&text);
         sb_free(&notes);
     }
@@ -808,8 +843,11 @@ static bool write_character(const char *root, const char *dir, int char_id, cons
     return ok;
 }
 
-static bool write_effects(const char *dir, const CharUses *casts, const int *ids, size_t n, const int *hit_rows, int *counts)
+static bool write_effects(const char *root, const char *dir, const CharUses *casts, const int *ids, size_t n,
+                          const int *hit_rows, Counts *counts)
 {
+    SoundSilent silent;
+    load_silent(root, SOUND_NAMES_EFFECTS, &silent);
     SoundNames gen;
     sound_names_init(&gen);
     free(gen.head);
@@ -820,8 +858,8 @@ static bool write_effects(const char *dir, const CharUses *casts, const int *ids
         StrBuf text, notes;
         sb_init(&text);
         sb_init(&notes);
-        counts[effect_name(casts, ids, n, hit_rows, no, &text, &notes)]++;
-        sound_names_set(&gen, no, false, text.s, notes.s);
+        By by = effect_name(casts, ids, n, hit_rows, no, &text, &notes);
+        add_name(&gen, no, by, silent.no[no], &text, &notes, counts);
         sb_free(&text);
         sb_free(&notes);
     }
@@ -872,24 +910,26 @@ int main(int argc, char **argv)
     char *dir = out_arg ? util_xstrdup(out_arg) : util_path_join(root, SOUND_NAMES_DIR);
 
     CharUses *casts = util_xcalloc((size_t)n, sizeof *casts);
-    int hit_rows[29] = {0}, voice_counts[N_BY] = {0}, effect_counts[N_BY] = {0}, unread = 0, failed = 0;
+    int hit_rows[29] = {0}, unread = 0, failed = 0;
+    Counts voice_counts = {{0}, 0}, effect_counts = {{0}, 0};
     for (int c = 0; c < n; c++) {
         if (!load_uses(root, ids[c], &casts[c], hit_rows, &unread) ||
-            !write_character(root, dir, ids[c], &casts[c], voice_counts))
+            !write_character(root, dir, ids[c], &casts[c], &voice_counts))
             failed++;
         editor_data_clear_caches();
         move_catalog_src_cache_clear();
     }
-    if (!some && !failed && !write_effects(dir, casts, ids, (size_t)n, hit_rows, effect_counts)) failed++;
+    if (!some && !failed && !write_effects(root, dir, casts, ids, (size_t)n, hit_rows, &effect_counts)) failed++;
 
-    static const char *const BY_TEXT[N_BY] = {"one move", "several moves", "code", "other animations", "unused"};
+    static const char *const BY_TEXT[N_BY] = {"one move", "several moves", "code", "other animations", "unused", "empty"};
     printf("%d characters, %d failed; %d calls in their code with a number not read\n", n, failed, unread);
     printf("voices:");
-    for (int i = 0; i < N_BY; i++) printf(" %s %d%s", BY_TEXT[i], voice_counts[i], i + 1 < N_BY ? "," : "\n");
+    for (int i = 0; i < N_BY; i++) printf(" %s %d%s", BY_TEXT[i], voice_counts.by[i], i + 1 < N_BY ? "," : "\n");
     if (!some) {
         printf("effects:");
-        for (int i = 0; i < N_BY; i++) printf(" %s %d%s", BY_TEXT[i], effect_counts[i], i + 1 < N_BY ? "," : "\n");
+        for (int i = 0; i < N_BY; i++) printf(" %s %d%s", BY_TEXT[i], effect_counts.by[i], i + 1 < N_BY ? "," : "\n");
     }
+    printf("named from use but play nothing: %d voices, %d effects\n", voice_counts.silent_used, effect_counts.silent_used);
     for (int c = 0; c < n; c++) {
         for (int i = 0; i <= SOUND_NAMES_VOICE_MAX; i++) uses_free(&casts[c].voice[i]);
         for (int i = 0; i <= SOUND_NAMES_EFFECT_MAX; i++) uses_free(&casts[c].effect[i]);

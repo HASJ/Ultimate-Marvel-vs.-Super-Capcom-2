@@ -3159,6 +3159,62 @@ static void test_the_sound_of_a_frame_is_named_and_can_be_renamed(App *app)
     app_sound_set_names_dir(app, NULL);
 }
 
+/* a number with no recording in the disc's bank says so beside "se:", and says nothing of it without the bank */
+static void test_a_silent_sound_says_so(App *app)
+{
+    Tkc *tk = app->tk;
+    char *disc = util_path_join(test_root(), SOUND_NAMES_DISC_DIR);
+    char *bank = sound_names_bank_path(disc, 0x00);
+    bool there = util_file_exists(bank);
+    free(bank);
+    free(disc);
+    if (!there) {
+        fprintf(stderr, "  app_dock: no PL00_VOI.BIN under ports/build-dist/disc, the silent case is not run\n");
+        return;
+    }
+    CHECK(app_jump_to_state(app, 21, 2, false));
+    if (!app_current_frame(app)) return;
+    int64_t orig = app_current_frame(app)->se;
+    char *dir = sound_names_copy(app); /* a fresh copy: the rename test wrote into the last one */
+    char *path = sound_names_path(dir, 0x00);
+    SoundNames names = {0};
+    char *err = NULL;
+    CHECK(sound_names_load(path, &names, &err));
+
+    set_se(app, 6); /* an empty entry that nothing uses */
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_sound_name), "voice 6: empty, plays nothing");
+    set_se(app, 60); /* past the table of Ryu's bank */
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_sound_name), "voice 60: empty, plays nothing");
+
+    /* a silent number with a name: the name, then what it does */
+    sound_names_set(&names, 6, false, "5LP", "");
+    CHECK(sound_names_save(path, &names, &err));
+    app_sound_set_names_dir(app, dir);
+    set_se(app, 6);
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_sound_name), "voice 6: 5LP (?) (plays nothing)");
+
+    /* a number with a recording says nothing of the kind */
+    set_se(app, 21);
+    CHECK(strstr(tkc_var_get(tk, app->var_sound_name), "plays nothing") == NULL);
+
+    /* no disc: the name alone */
+    set_se(app, 6);
+    char *root = app->repo_root;
+    app->repo_root = (char *)test_tmp();
+    app_sound_refresh(app);
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_sound_name), "voice 6: 5LP (?)");
+    app->repo_root = root;
+    app_sound_refresh(app);
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_sound_name), "voice 6: 5LP (?) (plays nothing)");
+
+    while (app_current_frame(app)->se != orig && app->undo_stack.n) app_undo(app);
+    sound_names_free(&names);
+    free(err);
+    free(path);
+    free(dir);
+    app_sound_set_names_dir(app, NULL);
+}
+
 /* a voice and an effect made from the disc by the port's sound code; nothing is handed to Windows */
 static void test_play_makes_the_sound_on_show(App *app)
 {
@@ -3238,6 +3294,7 @@ void suite_app_dock(void)
     run_on(0x00, test_stop_play_cancels_the_timer);
     run_on(0x00, test_200_move_timeline_refreshes_leave_no_pile_up);
     run_on(0x00, test_the_sound_of_a_frame_is_named_and_can_be_renamed);
+    run_on(0x00, test_a_silent_sound_says_so);
     run_on(0x00, test_play_makes_the_sound_on_show);
     run_on(0x00, test_a_character_change_stops_the_playback); /* its load: Hiryu */
 

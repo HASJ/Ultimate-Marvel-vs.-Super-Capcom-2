@@ -10,11 +10,11 @@
 # used by: 5LP, 2LP, j.LP; jumping punches, throw
 4	use	normal attacks
 # used by: 2HP, j.MP; jumping punches, throw, taunt, command moves
-5	use	unused
-6	use	unused
-7	use	unused
-8	use	unused
-9	use	unused
+5	use	empty
+6	use	empty
+7	use	empty
+8	use	empty
+9	use	empty
 10	use	intro
 # used by: intro
 11	use	tag
@@ -23,13 +23,13 @@
 # used by: taunt, command moves
 13	use	tag
 # used by: tag
-14	use	unused
+14	use	empty
 15	use	win pose
 # used by: win pose
 16	use	unused
-17	use	unused
-18	use	unused
-19	use	unused
+17	use	empty
+18	use	empty
+19	use	empty
 20	use	5LK, j.MK, Bonne Strike
 # used by: 5LK, j.MK, Bonne Strike; jumping kicks, special moves
 21	use	5HK, Kobun Launch
@@ -48,7 +48,7 @@
 # used by: Beacon Bomb; intro
 28	use	Lunch Rush
 # used by: Lunch Rush; win pose
-29	use	unused
+29	use	empty
 30	use	normal attacks
 # used by: 5MP, 5HP; standing, walking, turn, special moves, tag
 31	use	standing, walking
@@ -69,14 +69,16 @@
 # used by: 5HK
 39	use	in code: shl10_02_move
 # used by: in code: shl10_02_move
-40	use	unused
-41	use	unused
+40	use	empty
+41	use	empty
 42	use	hit or thrown
 # used by: src/sound.c: dm_se_req, nage_se_req (hit or thrown)
+# silent: the bank has no sound of this number (an empty entry), it plays nothing
 43	use	hit, hyper flash, tag, jump
 # used by: j.MP, Bonne Strike; jumping punches
 # used by: src/sound.c: dm_se_req, hyper_se_req, sjump_se_req, fall_se_req; src/pl_sub.c, src/pl_team.c (hit, hyper flash, tag, jump)
-44	use	unused
+# silent: the bank has no sound of this number (an empty entry), it plays nothing
+44	use	empty
 45	use	2MP, King Kobun
 # used by: 2MP, King Kobun; special moves, tag
 46	use	Beacon Bomb

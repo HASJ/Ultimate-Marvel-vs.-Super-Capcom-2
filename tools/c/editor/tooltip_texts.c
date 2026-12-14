@@ -329,7 +329,8 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
         "sound_name",
         "What the frame's se asks for, by name. The names are the tools' own files (tools/move_editor/sound_names/), "
         "filled from where each sound is used. (?) marks a name nobody has confirmed by hearing it: press Play, then "
-        "Rename... to set it right.",
+        "Rename... to set it right. \"plays nothing\" marks a number with no recording in its bank of "
+        "ports/build-dist/disc; without the bank nothing is said of it.",
     },
     {
         "sound_play",

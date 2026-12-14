@@ -14,21 +14,21 @@
 # used by: j.HP; jumping punches
 6	use	5 moves: 5HP, ...
 # used by: 5HP, 2HP, 2HK, Weapon X, Berserker Barrage X; standing punches, taunt, command moves, special moves, hyper combos
-7	use	unused
-8	use	unused
-9	use	unused
+7	use	empty
+8	use	empty
+9	use	empty
 10	use	hyper combos
 # used by: Weapon X, Berserker Barrage X; intro, hyper combos
-11	use	unused
-12	use	unused
-13	use	unused
-14	use	unused
+11	use	empty
+12	use	empty
+13	use	empty
+14	use	empty
 15	use	win pose
 # used by: win pose
-16	use	unused
-17	use	unused
-18	use	unused
-19	use	unused
+16	use	empty
+17	use	empty
+18	use	empty
+19	use	empty
 20	use	Tornado Claw
 # used by: Tornado Claw
 21	use	Berserker Barrage
@@ -37,12 +37,12 @@
 # used by: special moves
 23	use	tag
 # used by: tag
-24	use	unused
-25	use	unused
-26	use	unused
-27	use	unused
-28	use	unused
-29	use	unused
+24	use	empty
+25	use	empty
+26	use	empty
+27	use	empty
+28	use	empty
+29	use	empty
 30	use	punches
 # used by: standing punches, crouching punches, jumping punches
 31	use	3 moves: Tornado Claw, ...
@@ -55,14 +55,18 @@
 # used by: win pose, taunt, command moves, tag
 35	use	medium attacks
 # used by: 5MP, 2MK; standing punches, projectiles, effects
-36	use	unused
+# silent: the bank has no sound of this number (an empty entry), it plays nothing
+36	use	empty
 37	use	Weapon X
 # used by: Weapon X; hyper combos
-38	use	unused
-39	use	unused
-40	use	unused
-41	use	unused
+# silent: the bank has no sound of this number (an empty entry), it plays nothing
+38	use	empty
+39	use	empty
+40	use	empty
+41	use	empty
 42	use	hit or thrown
 # used by: src/sound.c: dm_se_req, nage_se_req (hit or thrown)
+# silent: the bank has no sound of this number (an empty entry), it plays nothing
 43	use	hit, hyper flash, tag, jump
 # used by: src/sound.c: dm_se_req, hyper_se_req, sjump_se_req, fall_se_req; src/pl_sub.c, src/pl_team.c (hit, hyper flash, tag, jump)
+# silent: the bank has no sound of this number (an empty entry), it plays nothing

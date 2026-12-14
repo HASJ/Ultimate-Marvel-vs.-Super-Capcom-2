@@ -8,27 +8,28 @@
 # used by: src/sound.c: dm_voice_req (hurt, knocked down (2 of 2))
 3	use	heavy attacks
 # used by: 5HP, 2HP; throw, taunt, command moves
-4	use	unused
-5	use	unused
-6	use	unused
-7	use	unused
-8	use	unused
-9	use	unused
+4	use	empty
+5	use	empty
+6	use	empty
+7	use	empty
+8	use	empty
+9	use	empty
 10	use	intro
 # used by: intro
 11	use	3 moves: Kouten Chouhatsu, ...
 # used by: Kouten Chouhatsu, Chouhatsu Densetsu, Hisshou Buraiken; special moves
-12	use	unused
-13	use	unused
-14	use	unused
+12	use	empty
+13	use	empty
+14	use	empty
 15	use	Chouhatsu Densetsu
 # used by: Chouhatsu Densetsu; win pose
 16	use	Otoko Michi
 # used by: Otoko Michi
-17	use	unused
-18	use	unused
+17	use	empty
+18	use	empty
 19	use	Chouhatsu Densetsu
 # used by: Chouhatsu Densetsu; taunt, command moves
+# silent: the bank has no sound of this number (an empty entry), it plays nothing
 20	use	Hisshou Buraiken
 # used by: Hisshou Buraiken
 21	use	hyper combos
@@ -49,23 +50,25 @@
 # used by: Premium Sign; special moves
 29	use	Chouhatsu Densetsu
 # used by: Chouhatsu Densetsu; special moves
-30	use	unused
-31	use	unused
-32	use	unused
-33	use	unused
-34	use	unused
-35	use	unused
-36	use	unused
-37	use	unused
-38	use	unused
-39	use	unused
-40	use	unused
-41	use	unused
+30	use	empty
+31	use	empty
+32	use	empty
+33	use	empty
+34	use	empty
+35	use	empty
+36	use	empty
+37	use	empty
+38	use	empty
+39	use	empty
+40	use	empty
+41	use	empty
 42	use	hit or thrown
 # used by: src/sound.c: dm_se_req, nage_se_req (hit or thrown)
+# silent: the bank has no sound of this number (an empty entry), it plays nothing
 43	use	hit, hyper flash, tag, jump
 # used by: src/sound.c: dm_se_req, hyper_se_req, sjump_se_req, fall_se_req; src/pl_sub.c, src/pl_team.c (hit, hyper flash, tag, jump)
-44	use	unused
+# silent: the bank has no sound of this number (an empty entry), it plays nothing
+44	use	empty
 45	use	Chouhatsu Densetsu
 # used by: Chouhatsu Densetsu; special moves
 46	use	Zenten Chouhatsu, Kouryuu Rekka

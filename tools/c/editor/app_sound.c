@@ -2,8 +2,10 @@
  *
  * The names are the files of tools/move_editor/sound_names/ (lib/sound_names.h): the tools' own data, not the game's, so
  * a rename is written at once and is no part of Save, undo or the Changes list. A name nobody confirmed (source "use")
- * is shown with "(?)". A file is read again when its time or size changes. Play makes the sound with the port's sound
- * code (sound/sound_render.h) from the disc in ports/build-dist/disc and hands it to winmm, without waiting. */
+ * is shown with "(?)". A number whose entry in the disc's bank (ports/build-dist/disc) plays nothing is said to, read from
+ * the bank's data without making any sound; without the bank nothing is said. A file is read again when its time or size
+ * changes. Play makes the sound with the port's sound code (sound/sound_render.h) from the same disc and hands it to
+ * winmm, without waiting. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -61,6 +63,25 @@ static const SoundNames *table(App *app, int char_id)
     return &t->names;
 }
 
+/* true when the disc's bank says that the number of a character's voices, or of the effects, plays nothing */
+static bool plays_nothing(App *app, int char_id, int no)
+{
+    AppSoundBank *bank = char_id == SOUND_NAMES_EFFECTS ? &app->effect_bank : &app->voice_bank;
+    char *disc = util_path_join(app->repo_root, SOUND_NAMES_DISC_DIR), *path = sound_names_bank_path(disc, char_id);
+    free(disc);
+    uint64_t stamp = file_stamp(path);
+    if (!bank->path || strcmp(bank->path, path) || bank->stamp != stamp) {
+        /* a disc that is not there is no error: the label then says nothing of silence */
+        sound_names_bank_silent(path, char_id, &bank->silent, NULL);
+        free(bank->path);
+        bank->path = path;
+        bank->stamp = stamp;
+    } else {
+        free(path);
+    }
+    return bank->silent.no[no];
+}
+
 /* The frame's sound: its kind and number, and the file that names it */
 static SoundKind sound_of(const App *app, int64_t se, int *no, int *file)
 {
@@ -106,7 +127,13 @@ void app_sound_refresh(App *app)
         sb_puts(&sb, se ? "plays nothing" : "no sound");
     } else {
         const SoundName *n = sound_names_get(table(app, file), no);
-        sb_printf(&sb, "%s %d: %s%s", kind_word(kind), no, n ? n->name : "no name", n && !n->heard ? MARK : "");
+        bool silent = plays_nothing(app, file, no);
+        /* a number nothing names says only that it is empty */
+        if (silent && (!n || (!n->heard && (!strcmp(n->name, "empty") || !strcmp(n->name, "unused")))))
+            sb_printf(&sb, "%s %d: empty, plays nothing", kind_word(kind), no);
+        else
+            sb_printf(&sb, "%s %d: %s%s%s", kind_word(kind), no, n ? n->name : "no name", n && !n->heard ? MARK : "",
+                      silent ? " (plays nothing)" : "");
     }
     tkc_var_set(tk, app->var_sound_name, sb.s);
     sb_free(&sb);
@@ -239,7 +266,7 @@ bool app_sound_play(App *app)
     int no = 0, file = 0;
     SoundKind kind = sound_of(app, shown_se(app), &no, &file);
     if (kind == SOUND_NONE) return false;
-    char *disc = util_path_join(app->repo_root, "ports/build-dist/disc"), *err = NULL;
+    char *disc = util_path_join(app->repo_root, SOUND_NAMES_DISC_DIR), *err = NULL;
     SoundClip clip;
     bool ok = sound_render_clip(disc, app->char_id, kind, no, &clip, &err);
     free(disc);
@@ -312,4 +339,7 @@ void app_sound_free(App *app)
     free(app->sound_voices.path);
     free(app->sound_effects.path);
     app->sound_voices.path = app->sound_effects.path = NULL;
+    free(app->voice_bank.path);
+    free(app->effect_bank.path);
+    app->voice_bank.path = app->effect_bank.path = NULL;
 }

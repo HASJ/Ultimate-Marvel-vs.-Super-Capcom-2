@@ -10,11 +10,11 @@
 # used by: 5MP, 5HK, Wall Walk; win pose; in code: jump_p_set
 4	use	5HP, 6+HP, 5MK, 2HP, 2HK, Wall Walk
 # used by: 5HP, 6+HP, 5MK, 2HP, 2HK, Wall Walk; special moves, tag; in code: nml_k_set
-5	use	unused
-6	use	unused
-7	use	unused
-8	use	unused
-9	use	unused
+5	use	empty
+6	use	empty
+7	use	empty
+8	use	empty
+9	use	empty
 10	use	Pow (ride the effect)
 # used by: Pow (ride the effect); special moves; intro
 11	use	hyper combos
@@ -23,15 +23,15 @@
 # used by: win pose, tag
 13	use	tag
 # used by: tag
-14	use	unused
+14	use	empty
 15	use	win pose
 # used by: win pose
 16	use	win pose
 # used by: win pose
 17	use	win pose
 # used by: win pose
-18	use	unused
-19	use	unused
+18	use	empty
+19	use	empty
 20	use	Fuusetsu Zan, En'Ou (giant monkey)
 # used by: Fuusetsu Zan, En'Ou (giant monkey); special moves
 21	use	Seiten Rengeki
@@ -48,8 +48,8 @@
 # used by: hyper combos
 27	use	win pose, special moves
 # used by: win pose, special moves
-28	use	unused
-29	use	unused
+28	use	empty
+29	use	empty
 30	use	intro, in code: air_dash_init
 # used by: intro, in code: air_dash_init
 31	use	Pow (ride the effect)
@@ -66,12 +66,14 @@
 # used by: 5HK
 37	use	En'Ou (giant monkey)
 # used by: En'Ou (giant monkey)
-38	use	unused
-39	use	unused
-40	use	unused
-41	use	unused
+38	use	empty
+39	use	empty
+40	use	empty
+41	use	empty
 42	use	hit or thrown
 # used by: src/sound.c: dm_se_req, nage_se_req (hit or thrown)
+# silent: the bank has no sound of this number (an empty entry), it plays nothing
 43	use	hit, hyper flash, tag, jump
 # used by: throw
 # used by: src/sound.c: dm_se_req, hyper_se_req, sjump_se_req, fall_se_req; src/pl_sub.c, src/pl_team.c (hit, hyper flash, tag, jump)
+# silent: the bank has no sound of this number (an empty entry), it plays nothing

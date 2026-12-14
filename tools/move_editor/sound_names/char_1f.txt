@@ -11,16 +11,16 @@
 # used by: 5HK, Beautiful Memory, Apple for You; standing kicks, throw
 5	use	Apple for You
 # used by: Apple for You; throw
-6	use	unused
-7	use	unused
-8	use	unused
-9	use	unused
+6	use	empty
+7	use	empty
+8	use	empty
+9	use	empty
 10	use	standing, walking, intro, flight
 # used by: standing, walking, intro, flight
-11	use	unused
-12	use	unused
-13	use	unused
-14	use	unused
+11	use	empty
+12	use	empty
+13	use	empty
+14	use	empty
 15	use	win pose, taunt, command moves
 # used by: win pose, taunt, command moves
 16	use	2HK
@@ -64,13 +64,15 @@
 35	use	Beautiful Memory
 # used by: Beautiful Memory
 36	use	unused
-37	use	unused
-38	use	unused
-39	use	unused
-40	use	unused
-41	use	unused
+37	use	empty
+38	use	empty
+39	use	empty
+40	use	empty
+41	use	empty
 42	use	hit or thrown
 # used by: src/sound.c: dm_se_req, nage_se_req (hit or thrown)
+# silent: the bank has no sound of this number (an empty entry), it plays nothing
 43	use	hit, hyper flash, tag, jump
 # used by: 5HP, 2HP, 2HK, j.HP, Beautiful Memory, Cool Hunting, Apple for You, Shyness & Strike, Cheer & Fire, Smile & Missile, Tell Me Why; standing punches, jumping punches, throw, taunt, command moves, tag; in code: snapback_init, taunt
 # used by: src/sound.c: dm_se_req, hyper_se_req, sjump_se_req, fall_se_req; src/pl_sub.c, src/pl_team.c (hit, hyper flash, tag, jump)
+# silent: the bank has no sound of this number (an empty entry), it plays nothing

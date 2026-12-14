@@ -12,15 +12,15 @@
 # used by: 5HP, j.2LP, j.2LK, Vodka Fire (Mecha Zangief), Iron Body (Mecha Zangief and back); win pose, special moves, tag; standing kicks
 5	use	9 moves: 2MP, ...
 # used by: 2MP, j.2HP, Flying Powerbomb, Mecha Flying Powerbomb, Aerial Russian Slam, Banishing Flat, Spinning Pile Driver, Final Atomic Buster, Ultra Final Atomic Buster; throw, taunt, command moves; throw
-6	use	unused
-7	use	unused
-8	use	unused
-9	use	unused
-10	use	unused
-11	use	unused
-12	use	unused
-13	use	unused
-14	use	unused
+6	use	empty
+7	use	empty
+8	use	empty
+9	use	empty
+10	use	empty
+11	use	empty
+12	use	empty
+13	use	empty
+14	use	empty
 15	use	win pose
 # used by: win pose
 16	use	win pose
@@ -45,8 +45,8 @@
 # used by: Siberian Blizzard (Mecha Zangief)
 27	use	Siberian Blizzard (Mecha Zangief)
 # used by: Siberian Blizzard (Mecha Zangief)
-28	use	unused
-29	use	unused
+28	use	empty
+29	use	empty
 30	use	7 moves: Spinning Pile Driver, ...
 # used by: Spinning Pile Driver, Final Atomic Buster, Ultra Final Atomic Buster, Double Lariat, Mecha Double Lariat, Quick Double Lariat, Mecha Quick Double Lariat; throw
 31	use	intro
@@ -55,15 +55,17 @@
 # used by: throw, in code: crouch_k_hold
 33	use	standing, walking
 # used by: standing, walking
-34	use	unused
-35	use	unused
-36	use	unused
-37	use	unused
-38	use	unused
-39	use	unused
-40	use	unused
-41	use	unused
+34	use	empty
+35	use	empty
+36	use	empty
+37	use	empty
+38	use	empty
+39	use	empty
+40	use	empty
+41	use	empty
 42	use	hit or thrown
 # used by: src/sound.c: dm_se_req, nage_se_req (hit or thrown)
+# silent: the bank has no sound of this number (an empty entry), it plays nothing
 43	use	hit, hyper flash, tag, jump
 # used by: src/sound.c: dm_se_req, hyper_se_req, sjump_se_req, fall_se_req; src/pl_sub.c, src/pl_team.c (hit, hyper flash, tag, jump)
+# silent: the bank has no sound of this number (an empty entry), it plays nothing

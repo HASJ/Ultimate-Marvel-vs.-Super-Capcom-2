@@ -290,6 +290,13 @@ typedef struct {
     SoundNames names;
 } AppSoundTable;
 
+/* Which numbers of a sound bank of the disc play nothing, as last read (app_sound.c) */
+typedef struct {
+    char *path;     /* NULL: not read; owned */
+    uint64_t stamp; /* its time and size then */
+    SoundSilent silent; /* all false when the bank could not be read: nothing is said of silence */
+} AppSoundBank;
+
 typedef struct App { /* MoveEditorApp */
     /* the shell (app_shell.c, stages 1 and 2) */
     Tkc *tk;

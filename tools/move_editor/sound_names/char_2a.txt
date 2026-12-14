@@ -6,37 +6,38 @@
 # used by: src/sound.c: dm_voice_req (hurt, knocked down (1 of 2))
 2	use	hurt, knocked down (2 of 2)
 # used by: src/sound.c: dm_voice_req (hurt, knocked down (2 of 2))
+# silent: the bank has no sound of this number (an empty entry), it plays nothing
 3	use	9 moves: 5HP, ...
 # used by: 5HP, 5HK, 2HP, 2HK, j.MP, j.HP, j.2MP, j.8MP, Lightning Sphere; jumping punches, throw, win pose, taunt, command moves, special moves, tag
-4	use	unused
-5	use	unused
-6	use	unused
-7	use	unused
-8	use	unused
-9	use	unused
-10	use	unused
-11	use	unused
-12	use	unused
-13	use	unused
-14	use	unused
-15	use	unused
-16	use	unused
-17	use	unused
-18	use	unused
-19	use	unused
+4	use	empty
+5	use	empty
+6	use	empty
+7	use	empty
+8	use	empty
+9	use	empty
+10	use	empty
+11	use	empty
+12	use	empty
+13	use	empty
+14	use	empty
+15	use	empty
+16	use	empty
+17	use	empty
+18	use	empty
+19	use	empty
 20	use	HP+LK
 # used by: HP+LK
 21	use	Lightning Storm
 # used by: Lightning Storm
 22	use	special moves
 # used by: Typhoon, Double Typhoon; special moves
-23	use	unused
-24	use	unused
-25	use	unused
-26	use	unused
-27	use	unused
-28	use	unused
-29	use	unused
+23	use	empty
+24	use	empty
+25	use	empty
+26	use	empty
+27	use	empty
+28	use	empty
+29	use	empty
 30	use	light attacks
 # used by: 5LP, 2LP, j.LP; jumping punches
 31	use	6 moves: 5MP, ...
@@ -55,9 +56,11 @@
 # used by: intro
 39	use	HP+LK
 # used by: HP+LK; win pose, taunt, command moves, special moves, tag
-40	use	unused
-41	use	unused
+40	use	empty
+41	use	empty
 42	use	hit or thrown
 # used by: src/sound.c: dm_se_req, nage_se_req (hit or thrown)
+# silent: the bank has no sound of this number (an empty entry), it plays nothing
 43	use	hit, hyper flash, tag, jump
 # used by: src/sound.c: dm_se_req, hyper_se_req, sjump_se_req, fall_se_req; src/pl_sub.c, src/pl_team.c (hit, hyper flash, tag, jump)
+# silent: the bank has no sound of this number (an empty entry), it plays nothing

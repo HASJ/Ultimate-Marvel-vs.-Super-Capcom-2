@@ -76,39 +76,41 @@
 # used by: Jill: throw; Silver Samurai: 5MP, standing punches, 5MK, 2MP, crouching punches, 2MK, j.MP, jumping punches, j.MK, jumping kicks, taunt, command moves, Running Hyakuretsutou, hyper combos
 26	use	normals, code: 3 chars
 # used by: Ruby Heart: standing punches, crouching punches, jumping punches, in code: snapback_move; Silver Samurai: 5MP, 5HP, standing punches, 5HK, 2HP, 2HK, j.HP, jumping punches, j.HK, jumping kicks, taunt, command moves, Running Hyakuretsutou, in code: hrapid_move; Captain Commando: in code: shl38_00_strike_l_move
-27	use	unused
-28	use	unused
-29	use	unused
+27	use	empty
+28	use	empty
+29	use	empty
 30	use	hyper flash
 # used by: src/sound.c: hyper_flash_se_req; src/pl_sub.c
 31	use	hyper background ends
 # used by: src/pl_team.c: hyper_bg_se_ck
-32	use	unused
-33	use	unused
-34	use	unused
+# silent: the bank has no sound of this number (an empty entry), it plays nothing
+32	use	empty
+33	use	empty
+34	use	empty
 35	use	throw grabs
 # used by: src/sound.c: nage_se_req
 # used by: Strider Hiryu: jump, landing, taunt, command moves, Kabe Hari Tsuki, Wall Dash; Rogue: Goodnight Sugah; Captain America: Final Justice; Tron Bonne: Beacon Bomb; Marrow: jump, landing; Chun-Li: jump, landing; Servbot: Engo Kougeki, punch, Lunch Rush
 36	use	Cable: in code: hp_loop
 # used by: Cable: in code: hp_loop
+# silent: the bank has no sound of this number (an empty entry), it plays nothing
 37	use	block
 # used by: src/pl_dmg.c: guard_mark_set
 38	use	block, metal body
 # used by: src/pl_dmg.c: guard_mark_set
-39	use	unused
+39	use	empty
 40	use	blown off screen, snapback
 # used by: src/pl_dmg.c: pl_damage
 41	use	normals, code: 14 chars
 # used by: Strider Hiryu: dash, 3+HK, Kabe Hari Tsuki, Wall Climb Up/Down; Wolverine: crouching punches; Jill: 2HK; Mega Man: 2HK; Roll: 2HK; Felicia: Rolling Buckler; Sakura: in code: pls22_00_t5; Cammy: Hooligan Combination; Dhalsim: 2LK, 2MK, 2HK; M. Bison: crouching kicks, Knee Press Nightmare; Magneto: 2HK; Jin: in code: crush_c_start; Wolverine (Bone): crouching punches, in code: slide_move; Servbot: special moves
 42	use	specials, code: 6 chars
 # used by: Tron Bonne: Beacon Bomb; Ruby Heart: in code: ef_power_move; SonSon: in code: peach_wait, in code: peach_hit; Amingo: in code: shl15_00_bite; Mega Man: Special Weapon Change: Rock Ball, Special Weapon Change: Tornado Hold, Special Weapon Change: Leaf Shield; Servbot: Engo Kougeki, punch, Lunch Rush
-43	use	unused
+43	use	empty
 44	use	lands after knockdown
 # used by: src/sound.c: land_se_req
 # used by: Zangief: standing punches, in code: lever_atck0_dive; Tron Bonne: win pose; Jill: Tyrant Escape, Rocket Launcher, Cerberus Escape, Crow Escape, Zombie Escape, projectiles, effects; Cable: throw; B.B. Hood: taunt, command moves; Servbot: intro
 45	use	lands after knockdown, heavy
 # used by: src/sound.c: land_se_req
-46	use	unused
+46	use	empty
 47	use	code, specials: 5 chars
 # used by: Anakaris: intro, Pharaoh Illusion, Coffin Dance (L), Coffin Dance (H), Pharaoh Magic; Rogue: standing, walking; SonSon: Shienbu, Kingin no Hisago, Pow (ride the effect), En'Ou (giant monkey); Marrow: in code: pls16_00_lid_move; Jin: in code: crush_c_run, in code: crush_c_up, in code: crush_c_back, in code: crush_c_down, in code: crush_c_stop
 48	use	hits the floor
@@ -128,16 +130,18 @@
 53	use	lands after a jump, heavy
 # used by: src/sound.c: fall_se_req
 # used by: Hulk: intro; SonSon: En'Ou (giant monkey), in code: enou_auto_walk; Colossus: intro; Servbot: Engo Kougeki, punch, Lunch Rush
-54	use	unused
-55	use	unused
-56	use	unused
-57	use	unused
+54	use	empty
+55	use	empty
+56	use	empty
+57	use	empty
 58	use	thrown (1 of 2)
 # used by: src/sound.c: nage_se_req
 # used by: SonSon: En'Ou (giant monkey); Blackheart: in code: shl35_03_end; Thanos: throw; Captain Commando: Captain Storm, in code: shl38_02_end
+# silent: the bank has no sound of this number (an empty entry), it plays nothing
 59	use	thrown (2 of 2)
 # used by: src/sound.c: nage_se_req
 # used by: Juggernaut: Earthquake Punch; Blackheart: in code: pl35_main; Thanos: Gauntlet Reality, Gauntlet Space
+# silent: the bank has no sound of this number (an empty entry), it plays nothing
 60	use	hyper starts, 1st level
 # used by: src/sound.c: hyper_se_req (dm_se_tbl)
 61	use	hyper starts, 2nd level

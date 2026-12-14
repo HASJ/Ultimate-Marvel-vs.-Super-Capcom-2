@@ -8,26 +8,27 @@
 # used by: src/sound.c: dm_voice_req (hurt, knocked down (2 of 2))
 3	use	Double Knee Press
 # used by: Double Knee Press; crouching kicks, crouching punches, standing kicks
+# silent: the bank has no sound of this number (an empty entry), it plays nothing
 4	use	4 moves: 5MP, ...
 # used by: 5MP, Psycho Shot, Head Press, Somersault Skull Diver; throw
 5	use	heavy attacks
 # used by: 5HP, 5HK, 2HP; taunt, command moves, special moves
-6	use	unused
-7	use	unused
-8	use	unused
-9	use	unused
+6	use	empty
+7	use	empty
+8	use	empty
+9	use	empty
 10	use	intro
 # used by: intro
-11	use	unused
-12	use	unused
-13	use	unused
-14	use	unused
+11	use	empty
+12	use	empty
+13	use	empty
+14	use	empty
 15	use	intro
 # used by: tag; intro
-16	use	unused
-17	use	unused
-18	use	unused
-19	use	unused
+16	use	empty
+17	use	empty
+18	use	empty
+19	use	empty
 20	use	taunt, command moves, special moves,...
 # used by: taunt, command moves, special moves, tag
 21	use	win pose, taunt, command moves, spec...
@@ -56,19 +57,21 @@
 # used by: Psycho Field
 33	use	Psycho Crusher
 # used by: Psycho Crusher; special moves
-34	use	unused
-35	use	unused
-36	use	unused
-37	use	unused
-38	use	unused
-39	use	unused
-40	use	unused
-41	use	unused
+34	use	empty
+35	use	empty
+36	use	empty
+37	use	empty
+38	use	empty
+39	use	empty
+40	use	empty
+41	use	empty
 42	use	hit or thrown
 # used by: src/sound.c: dm_se_req, nage_se_req (hit or thrown)
+# silent: the bank has no sound of this number (an empty entry), it plays nothing
 43	use	hit, hyper flash, tag, jump
 # used by: src/sound.c: dm_se_req, hyper_se_req, sjump_se_req, fall_se_req; src/pl_sub.c, src/pl_team.c (hit, hyper flash, tag, jump)
-44	use	unused
+# silent: the bank has no sound of this number (an empty entry), it plays nothing
+44	use	empty
 45	use	unused
 46	use	Psycho Crusher
 # used by: Psycho Crusher

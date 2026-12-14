@@ -10,24 +10,24 @@
 # used by: 5MP, 2MP, j.HP, Weapon Activation; jumping punches, tag
 4	use	9 moves: 5HP, ...
 # used by: 5HP, 5HK, 2HP, 2HK, j.MP, Mega Uppercut, Special Weapon Change: Rock Ball, Special Weapon Change: Tornado Hold, Special Weapon Change: Leaf Shield; jumping punches, throw, taunt, command moves, special moves, tag
-5	use	unused
-6	use	unused
-7	use	unused
-8	use	unused
-9	use	unused
+5	use	empty
+6	use	empty
+7	use	empty
+8	use	empty
+9	use	empty
 10	use	intro, taunt, command moves
 # used by: intro, taunt, command moves
 11	use	taunt, command moves, tag, assist, f...
 # used by: taunt, command moves, tag, assist, flight
-12	use	unused
-13	use	unused
-14	use	unused
+12	use	empty
+13	use	empty
+14	use	empty
 15	use	win pose
 # used by: win pose
-16	use	unused
-17	use	unused
-18	use	unused
-19	use	unused
+16	use	empty
+17	use	empty
+18	use	empty
+19	use	empty
 20	use	Hyper Mega Man
 # used by: Hyper Mega Man
 21	use	Beat Plane
@@ -45,7 +45,7 @@
 # used by: Weapon Activation
 28	use	Weapon Activation
 # used by: Weapon Activation
-29	use	unused
+29	use	empty
 30	use	Rush Drill
 # used by: Rush Drill
 31	use	Weapon Activation
@@ -63,13 +63,15 @@
 # used by: Mega Buster (charged)
 39	use	in code: pls1c_02_hold
 # used by: in code: pls1c_02_hold
-40	use	unused
-41	use	unused
+40	use	empty
+41	use	empty
 42	use	hit or thrown
 # used by: src/sound.c: dm_se_req, nage_se_req (hit or thrown)
+# silent: the bank has no sound of this number (an empty entry), it plays nothing
 43	use	hit, hyper flash, tag, jump
 # used by: Rush Drill
 # used by: src/sound.c: dm_se_req, hyper_se_req, sjump_se_req, fall_se_req; src/pl_sub.c, src/pl_team.c (hit, hyper flash, tag, jump)
-44	use	unused
+# silent: the bank has no sound of this number (an empty entry), it plays nothing
+44	use	empty
 45	use	Hyper Mega Man
 # used by: Hyper Mega Man

@@ -12,53 +12,55 @@
 # used by: 5HK, 2MP, j.MP, Repeating Punches, Dive Punch, Rising Repeating Punches, Goodnight Sugah; jumping punches, taunt, command moves, special moves, hyper combos
 5	use	8 moves: 2MK, ...
 # used by: 2MK, 2HK, j.HK, j.2HK, Repeating Punches, Leap (Ken's power), Dive Punch, Goodnight Sugah; standing punches, throw, special moves, hyper combos
-6	use	unused
-7	use	unused
-8	use	unused
-9	use	unused
+6	use	empty
+7	use	empty
+8	use	empty
+9	use	empty
 10	use	Goodnight Sugah
 # used by: Goodnight Sugah; throw, intro, hyper combos, tag
 11	use	taunt, command moves
 # used by: taunt, command moves
 12	use	tag
 # used by: tag
-13	use	unused
-14	use	unused
+13	use	empty
+14	use	empty
 15	use	win pose, taunt, command moves
 # used by: win pose, taunt, command moves
 16	use	win pose
 # used by: win pose
 17	use	win pose
 # used by: win pose
-18	use	unused
-19	use	unused
+18	use	empty
+19	use	empty
 20	use	in code: drain_main
 # used by: in code: drain_main
 21	use	win pose, tag
 # used by: win pose, tag
 22	use	Goodnight Sugah
 # used by: Goodnight Sugah
-23	use	unused
-24	use	unused
-25	use	unused
-26	use	unused
-27	use	unused
-28	use	unused
-29	use	unused
+23	use	empty
+24	use	empty
+25	use	empty
+26	use	empty
+27	use	empty
+28	use	empty
+29	use	empty
 30	use	Goodnight Sugah
 # used by: Goodnight Sugah; taunt, command moves
-31	use	unused
-32	use	unused
-33	use	unused
-34	use	unused
-35	use	unused
-36	use	unused
-37	use	unused
-38	use	unused
-39	use	unused
-40	use	unused
-41	use	unused
+31	use	empty
+32	use	empty
+33	use	empty
+34	use	empty
+35	use	empty
+36	use	empty
+37	use	empty
+38	use	empty
+39	use	empty
+40	use	empty
+41	use	empty
 42	use	hit or thrown
 # used by: src/sound.c: dm_se_req, nage_se_req (hit or thrown)
+# silent: the bank has no sound of this number (an empty entry), it plays nothing
 43	use	hit, hyper flash, tag, jump
 # used by: src/sound.c: dm_se_req, hyper_se_req, sjump_se_req, fall_se_req; src/pl_sub.c, src/pl_team.c (hit, hyper flash, tag, jump)
+# silent: the bank has no sound of this number (an empty entry), it plays nothing

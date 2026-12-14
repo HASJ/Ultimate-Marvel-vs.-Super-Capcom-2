@@ -12,10 +12,10 @@
 # used by: 5HK, 6+HK, 2HP, j.HK; jumping kicks, special moves
 5	use	special moves
 # used by: Psy-Charge, Electrap; win pose, hyper combos
-6	use	unused
-7	use	unused
-8	use	unused
-9	use	unused
+6	use	empty
+7	use	empty
+8	use	empty
+9	use	empty
 10	use	intro
 # used by: intro
 11	use	taunt, command moves, tag
@@ -30,9 +30,9 @@
 # used by: win pose
 16	use	win pose
 # used by: win pose
-17	use	unused
-18	use	unused
-19	use	unused
+17	use	empty
+18	use	empty
+19	use	empty
 20	use	Viper Beam, Hyper Viper Beam
 # used by: Viper Beam, Hyper Viper Beam; special moves, hyper combos
 21	use	Psimitar
@@ -43,10 +43,10 @@
 # used by: Time Flip
 24	use	unused
 25	use	unused
-26	use	unused
-27	use	unused
-28	use	unused
-29	use	unused
+26	use	empty
+27	use	empty
+28	use	empty
+29	use	empty
 30	use	Time Flip
 # used by: Time Flip; intro
 31	use	Time Flip
@@ -61,13 +61,15 @@
 # used by: Hyper Viper Beam
 36	use	j.HP, Time Flip
 # used by: j.HP, Time Flip; standing punches, jumping punches
-37	use	unused
-38	use	unused
-39	use	unused
-40	use	unused
-41	use	unused
+37	use	empty
+38	use	empty
+39	use	empty
+40	use	empty
+41	use	empty
 42	use	hit or thrown
 # used by: src/sound.c: dm_se_req, nage_se_req (hit or thrown)
+# silent: the bank has no sound of this number (an empty entry), it plays nothing
 43	use	hit, hyper flash, tag, jump
 # used by: Viper Beam, Hyper Viper Beam
 # used by: src/sound.c: dm_se_req, hyper_se_req, sjump_se_req, fall_se_req; src/pl_sub.c, src/pl_team.c (hit, hyper flash, tag, jump)
+# silent: the bank has no sound of this number (an empty entry), it plays nothing

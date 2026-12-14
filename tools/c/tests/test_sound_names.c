@@ -1,4 +1,4 @@
-/* test_sound_names: lib/sound_names, on files in the scratch folder and on the disc's Ryu voice bank. */
+/* test_sound_names: lib/sound_names, on files in the scratch folder and on the disc's Ryu voice and effects banks. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -87,6 +87,18 @@ static void test_read_write_and_keep_a_heard_line(void)
     CHECK_STR_EQ(b->name, "Hadouken, the long one");
     CHECK_STR_EQ(b->notes, "# used by: 236P, 236PP\n");
 
+    /* the silence comment is the generator's too: put under a line, a heard one as well, and replaced, not doubled */
+    sound_names_set(&gen, 12, false, "Hadouken", "# used by: 236P, 236PP\n" SOUND_NAMES_SILENT " nothing\n");
+    sound_names_merge(&again, &gen);
+    sound_names_merge(&again, &gen);
+    b = sound_names_get(&again, 12);
+    CHECK_STR_EQ(b->name, "Hadouken, the long one");
+    CHECK_STR_EQ(b->notes, "# used by: 236P, 236PP\n# silent: nothing\n");
+    sound_names_set(&gen, 12, false, "Hadouken", "# used by: 236P, 236PP\n");
+    sound_names_merge(&again, &gen);
+    b = sound_names_get(&again, 12);
+    CHECK_STR_EQ(b->notes, "# used by: 236P, 236PP\n");
+
     /* a person's rename: the line is "heard", the rest of the file stays */
     CHECK(sound_names_rename(dir, 0x00, 3, "  Ha!\n ", &err));
     CHECK(sound_names_load(path, &n, &err));
@@ -141,9 +153,58 @@ static void test_bank_numbers(void)
     free(path);
 }
 
+/* Ryu's bank and the effects' on the disc: which numbers play nothing. 6 is an entry that asks the driver for nothing,
+ * 44 a number past the table. */
+static void test_silent_numbers(void)
+{
+    char *disc = util_path_join(test_root(), SOUND_NAMES_DISC_DIR);
+    char *voices = sound_names_bank_path(disc, 0x00), *effects = sound_names_bank_path(disc, SOUND_NAMES_EFFECTS);
+    CHECK(strstr(voices, "PL00_VOI.BIN") != NULL);
+    CHECK(strstr(effects, "SE_COMN.BIN") != NULL);
+    SoundSilent s;
+    char *err = NULL;
+    /* no file, and a file that is no bank: nothing is called silent */
+    char *none = util_path_join(test_tmp(), "no_bank.bin");
+    remove(none);
+    s.no[6] = true;
+    CHECK(!sound_names_bank_silent(none, 0x00, &s, &err));
+    CHECK(err != NULL && !s.no[6]);
+    free(err);
+    err = NULL;
+    CHECK(util_write_text(none, "DTPK but nothing else"));
+    CHECK(!sound_names_bank_silent(none, 0x00, &s, &err));
+    CHECK(err != NULL && !s.no[6]);
+    free(err);
+    err = NULL;
+    free(none);
+    if (!util_file_exists(voices) || !util_file_exists(effects)) {
+        fprintf(stderr, "  sound_names: no banks under ports/build-dist/disc, silent case not run\n");
+    } else {
+        CHECK(!sound_names_bank_silent(voices, 0x01, &s, &err)); /* Ryu's bank answers only as Ryu's */
+        CHECK(err != NULL);
+        free(err);
+        err = NULL;
+        CHECK(sound_names_bank_silent(voices, 0x00, &s, &err));
+        CHECK(!s.no[0]);
+        CHECK(s.no[6]);
+        CHECK(!s.no[21]);
+        CHECK(s.no[44]);
+        CHECK(s.no[255]);
+        CHECK(sound_names_bank_silent(effects, SOUND_NAMES_EFFECTS, &s, &err));
+        int silent = 0;
+        for (int no = 0; no <= SOUND_NAMES_EFFECT_MAX; no++) silent += s.no[no];
+        CHECK_INT_EQ(silent, 17);
+        CHECK(!s.no[20]);
+    }
+    free(voices);
+    free(effects);
+    free(disc);
+}
+
 void suite_sound_names(void)
 {
     test_kind();
     test_read_write_and_keep_a_heard_line();
     test_bank_numbers();
+    test_silent_numbers();
 }

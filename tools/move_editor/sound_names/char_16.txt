@@ -12,10 +12,10 @@
 # used by: 5HP, 5HK, 2HP, 2HK; taunt, command moves, special moves
 5	use	throw
 # used by: throw
-6	use	unused
-7	use	unused
-8	use	unused
-9	use	unused
+6	use	empty
+7	use	empty
+8	use	empty
+9	use	empty
 10	use	intro
 # used by: intro
 11	use	tag
@@ -28,10 +28,10 @@
 # used by: taunt, command moves, tag
 15	use	win pose
 # used by: win pose
-16	use	unused
-17	use	unused
-18	use	unused
-19	use	unused
+16	use	empty
+17	use	empty
+18	use	empty
+19	use	empty
 20	use	Bone-merang
 # used by: Bone-merang; special moves
 21	use	Towering Spine
@@ -42,11 +42,11 @@
 # used by: Ride and Slash
 24	use	Bone Burst
 # used by: Bone Burst
-25	use	unused
-26	use	unused
-27	use	unused
-28	use	unused
-29	use	unused
+25	use	empty
+26	use	empty
+27	use	empty
+28	use	empty
+29	use	empty
 30	use	in code: pls16_00_lid_fall, in code:...
 # used by: in code: pls16_00_lid_fall, in code: pls16_00_lid_land
 31	use	punches
@@ -67,12 +67,14 @@
 # used by: Bone Burst
 39	use	Stinger Bones
 # used by: Stinger Bones
-40	use	unused
-41	use	unused
+40	use	empty
+41	use	empty
 42	use	hit or thrown
 # used by: src/sound.c: dm_se_req, nage_se_req (hit or thrown)
+# silent: the bank has no sound of this number (an empty entry), it plays nothing
 43	use	hit, hyper flash, tag, jump
 # used by: src/sound.c: dm_se_req, hyper_se_req, sjump_se_req, fall_se_req; src/pl_sub.c, src/pl_team.c (hit, hyper flash, tag, jump)
-44	use	unused
+# silent: the bank has no sound of this number (an empty entry), it plays nothing
+44	use	empty
 45	use	in code: pls16_08_fly
 # used by: in code: pls16_08_fly

@@ -27,15 +27,16 @@
 # used by: tag
 12	use	taunt, command moves
 # used by: taunt, command moves
-13	use	unused
-14	use	unused
+13	use	empty
+14	use	empty
 15	use	win pose
 # used by: win pose
 16	use	Captain Sword
 # used by: Captain Sword
-17	use	unused
-18	use	unused
-19	use	unused
+# silent: the bank has no sound of this number (an empty entry), it plays nothing
+17	use	empty
+18	use	empty
+19	use	empty
 20	use	Captain Storm
 # used by: Captain Storm
 21	use	Captain Sword
@@ -51,24 +52,26 @@
 # used by: throw, in code: shl38_01_atck_set
 27	use	in code: shl38_00_strike_l_move, in ...
 # used by: taunt, command moves; in code: shl38_00_strike_l_move, in code: shl38_01_wait3, in code: shl38_01_atck_set
-28	use	unused
-29	use	unused
+28	use	empty
+29	use	empty
 30	use	taunt, command moves
 # used by: taunt, command moves
 31	use	in code: pls38_00_keep
 # used by: in code: pls38_00_keep
 32	use	Captain Corridor, Captain Storm
 # used by: Captain Corridor, Captain Storm; hyper combos
-33	use	unused
-34	use	unused
-35	use	unused
-36	use	unused
-37	use	unused
-38	use	unused
-39	use	unused
-40	use	unused
-41	use	unused
+33	use	empty
+34	use	empty
+35	use	empty
+36	use	empty
+37	use	empty
+38	use	empty
+39	use	empty
+40	use	empty
+41	use	empty
 42	use	hit or thrown
 # used by: src/sound.c: dm_se_req, nage_se_req (hit or thrown)
+# silent: the bank has no sound of this number (an empty entry), it plays nothing
 43	use	hit, hyper flash, tag, jump
 # used by: src/sound.c: dm_se_req, hyper_se_req, sjump_se_req, fall_se_req; src/pl_sub.c, src/pl_team.c (hit, hyper flash, tag, jump)
+# silent: the bank has no sound of this number (an empty entry), it plays nothing
