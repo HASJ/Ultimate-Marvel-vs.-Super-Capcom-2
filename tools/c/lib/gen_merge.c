@@ -20,7 +20,7 @@ static void read_measurements(const char *path, GenMeasurements *out)
     for (size_t i = 1; i < lines.n; i++) {
         StrList fields = util_py_split(lines.v[i], "\t");
         if (!strcmp(fields.v[0], "RES")) {
-            while (fields.n < 12) strlist_push(&fields, "");
+            while (fields.n < 13) strlist_push(&fields, "");
             int64_t id;
             if (!util_py_int(fields.v[1], 16, &id)) util_die("%s:%zu: invalid character id", path, i + 1);
             GenMeasured item = {
@@ -28,8 +28,9 @@ static void read_measurements(const char *path, GenMeasurements *out)
                 .move_id = fields.v[2], .status = fields.v[3], .st = fields.v[4],
                 .act = fields.v[5], .act_hits = fields.v[6], .rec = fields.v[7],
                 .hit = fields.v[8], .blk = fields.v[9], .note = fields.v[10], .air = fields.v[11],
+                .down = fields.v[12],
             };
-            for (size_t j = 2; j <= 11; j++) fields.v[j] = NULL;
+            for (size_t j = 2; j <= 12; j++) fields.v[j] = NULL;
             VEC_PUSH(out, item);
         }
         strlist_free(&fields);
@@ -69,6 +70,7 @@ void gen_merge_measurements_free(GenMeasurements *measurements)
         free(r->blk);
         free(r->note);
         free(r->air);
+        free(r->down);
     }
     VEC_FREE(measurements);
 }
@@ -271,14 +273,18 @@ static void overlay(GenCharPage *page, GenRow *row, const GenMeasured *res, PyJs
     sb_free(&note);
 
     computed_props(row, res, computed, measured, &notes);
-    /* the outcome against an airborne opponent, where it was measured and the data gives one: shown in the entry, and a
-       difference is a mismatch of its own. A move that did not touch him ("-") says nothing. */
-    bool air_known = res->air && *res->air && strcmp(res->air, "-") && row->air;
-    bool differs = air_known && strcmp(res->air, row->air);
-    if (air_known) {
-        pyjson_obj_set(computed, "air", pyjson_new_cstr(row->air));
-        pyjson_obj_set(measured, "air", pyjson_new_cstr(res->air));
+    /* the outcomes against an airborne opponent and against one lying down, where measured and the data gives one:
+       shown in the entry, and a difference is a mismatch of its own. A move that did not touch him ("-") says nothing. */
+    bool differs = false;
+    const char *const stance_keys[] = {"air", "down"};
+    const char *const stance_got[] = {res->air, res->down}, *const stance_want[] = {row->air, row->down};
+    for (size_t i = 0; i < 2; i++) {
+        if (!stance_got[i] || !*stance_got[i] || !strcmp(stance_got[i], "-") || !stance_want[i]) continue;
+        differs = differs || strcmp(stance_got[i], stance_want[i]);
+        pyjson_obj_set(computed, stance_keys[i], pyjson_new_cstr(stance_want[i]));
+        pyjson_obj_set(measured, stance_keys[i], pyjson_new_cstr(stance_got[i]));
     }
+
     for (size_t i = 0; i < NUM_COLUMNS && !differs; i++) {
         const char *key = keys[i];
         differs = !skip_column(row, computed, key, until_land) && strcmp(*fields[i], column(computed, key));

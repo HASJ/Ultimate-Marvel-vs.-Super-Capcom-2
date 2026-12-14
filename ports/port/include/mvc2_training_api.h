@@ -149,7 +149,14 @@ typedef enum MVC2_TR_CHAR_STATE {
     MVC2_CS_COLOSSUS_ARMOR = 9,        /* a = 0 off / 1 on */
     MVC2_CS_SPIRAL_INSTALL = 10,       /* a = 0 off / 1 power / 2 speed / 3 maxspeed */
     MVC2_CS_MORRIGAN_MIRROR = 11,      /* a = 0 off / 1 on (Mirror Image, at no gauge cost) */
+    MVC2_CS_LIE_DOWN = 13,             /* set only, any character. Lays a free fighter standing on the floor down as a launch
+                                          without the air recovery leaves it on landing (the damage routine's lying step, where a
+                                          hit still reaches it), with no ground recovery, and keeps it on that step's first frame
+                                          while it is called each frame. Returns 1 while it lies there untouched, 0 once anything
+                                          else has it (a hit: reaction 24). For the measuring harness's outcome of a hit on an
+                                          opponent lying down. */
     MVC2_CS_HOLD_AIR = 12              /* set only, any character: a = height above the floor (stage units). Holds the fighter there
+
                                           for this frame if it is in a jump of its own (not hit, caught or attacking) and has risen to
                                           that height or is falling; returns 1 when it holds. The measuring harness calls it each tick
                                           for the outcome of a hit on an airborne opponent. */

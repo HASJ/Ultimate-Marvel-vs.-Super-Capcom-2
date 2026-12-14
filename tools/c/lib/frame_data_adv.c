@@ -265,6 +265,8 @@ const char *frame_data_reaction_tag(const HitData *hit, char buf[24])
     case 17:
     case 18: return "KD";
     case 21: return "HKD";
+    case 24: return "OTG"; /* the hit on a fighter lying down (dm_air): no hit row has it, the reactions of that stance give it */
+
     case 12: return "Snap";
     case 3:
     case 16: return "Dizzy";

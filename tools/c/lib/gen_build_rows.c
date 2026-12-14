@@ -380,6 +380,13 @@ static const FdReactions *reactions_begin(const GenBuildOptions *options, const 
     mine->dm = util_xmalloc(mine->n ? mine->n : 1);
     for (size_t i = 0; i < mine->n; i++) {
         unsigned effects = hit_audit_row_effects(audit, data->char_id, (int64_t)i);
+        if (options->down) {
+            int64_t dm = mine->rows[i].damage_type & CONST_DM_NO_MASK;
+            const char *handler = hit_audit_handler(audit, 3, dm);
+            mine->dm[i] = (uint8_t)(!handler ? dm : !strcmp(handler, "dm_air") ? 24 : !strcmp(handler, "dm_snap") ? 12 :
+                                    !strcmp(handler, "dm_hold") ? 5 : dm);
+            continue;
+        }
         if (options->air) {
             int64_t dm = mine->rows[i].damage_type & CONST_DM_NO_MASK;
             const char *handler = hit_audit_handler(audit, 2, dm);
@@ -1630,31 +1637,49 @@ static void append_clean(StrList *dst, const PyJson *values)
     }
 }
 
-bool gen_build_air_outcomes(const GenBuildOptions *options, GenCharPage *page, char **error)
+/* The page built once more with the reactions of another stance, and each row's on-hit column kept as that outcome. */
+static bool stance_outcomes(const GenBuildOptions *options, GenCharPage *page, bool down, char **error)
 {
-    static const char *const names[] = {"HKD", "KD", "Launch", "Snap", "Dizzy", "Freeze"}; /* the harness's names (tm_reaction) */
-    GenBuildOptions air = *options;
+    static const char *const air_names[] = {"HKD", "KD", "Launch", "Snap", "Dizzy", "Freeze"}; /* the harness's names (tm_reaction) */
+    static const char *const down_names[] = {"OTG", "Snap"};                                   /* tm_down_outcome */
+    const char *const *names = down ? down_names : air_names;
+    size_t n_names = down ? sizeof down_names / sizeof *down_names : sizeof air_names / sizeof *air_names;
+    GenBuildOptions other = *options;
     GenCharPage built;
-    air.air = true;
-    if (!gen_build_page(&air, page->char_id, NULL, NULL, NULL, &built, error)) return false;
+    other.air = !down;
+    other.down = down;
+    if (!gen_build_page(&other, page->char_id, NULL, NULL, NULL, &built, error)) return false;
     for (size_t i = 0; i < built.rows.n; i++) {
         const GenRow *from = &built.rows.v[i];
         const char *outcome = NULL;
         if (!*from->move_id) continue;
-        if (has_text(&from->props, "Hard KD vs Air")) outcome = "HKD";
-        else if (has_text(&from->props, "Soft KD vs Air")) outcome = "KD";
-        for (size_t k = 0; !outcome && k < sizeof names / sizeof *names; k++)
+        if (down && (!strcmp(from->hit, "DM5") || !strcmp(from->hit, "DM6"))) outcome = "Hold";
+        if (!down && has_text(&from->props, "Hard KD vs Air")) outcome = "HKD";
+        else if (!down && has_text(&from->props, "Soft KD vs Air")) outcome = "KD";
+        for (size_t k = 0; !outcome && k < n_names; k++)
             if (!strcmp(from->hit, names[k])) outcome = names[k];
         for (size_t j = 0; j < page->rows.n; j++) { /* the row a measurement of this move goes to: the first with its id */
             GenRow *to = &page->rows.v[j];
+            char **slot = down ? &to->down : &to->air;
             if (strcmp(to->move_id, from->move_id)) continue;
-            if (!to->air && outcome) to->air = util_xstrdup(outcome);
+            if (!*slot && outcome) *slot = util_xstrdup(outcome);
             break;
         }
     }
     gen_page_free(&built);
     return true;
 }
+
+bool gen_build_air_outcomes(const GenBuildOptions *options, GenCharPage *page, char **error)
+{
+    return stance_outcomes(options, page, false, error);
+}
+
+bool gen_build_down_outcomes(const GenBuildOptions *options, GenCharPage *page, char **error)
+{
+    return stance_outcomes(options, page, true, error);
+}
+
 
 bool gen_build_page(const GenBuildOptions *options, int64_t character, const FdPlDatCharData *data,
                     const McCatalog *catalog, const PyJson *overrides, GenCharPage *out, char **error)

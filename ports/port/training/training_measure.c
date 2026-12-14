@@ -46,6 +46,11 @@ static int g_air_dummy; /* tm_air_dummy_chain is running (2: its second try, whe
 static int g_hover;      /* the height P2 is held at; 0 when the pass holds no one */
 static int g_hover_held; /* the last tick's hold took: P2 hangs in the air */
 static int g_hover_done; /* P2 was hit or caught in this pass: no more holding, the reaction runs free */
+/* The pass of the outcome against an opponent lying down (tm_down_outcome): P2 is laid down (MVC2_CS_LIE_DOWN, after every tick)
+   in the lying step of a knockdown, where a hit still reaches him, until something takes him out of it. */
+static int g_lie;      /* the pass lays P2 down */
+static int g_lie_held; /* the last tick's call found him lying untouched */
+static int g_lie_done; /* something took him out of it in this pass: no more laying down */
 #define TM_ACT_SUPER 29     /* N_SUPER (include/pl_def.h): every hyper's routine is entered through act_st_set(pl_w, N_SUPER) (src/pl_main.c:1739) */
 #define TM_EARLY_DELAY 8    /* the proof pass of a box that was still on when P1 landed: the air attack pressed this many frames after the jump */
 
@@ -65,6 +70,7 @@ typedef struct TM_RESULT {
     char blk[16];
     char note[112];
     char air[16]; /* the outcome against an airborne P2 (tm_air_outcome): a reaction name, "-" when the move did not touch him, "" when not tried */
+    char down[16]; /* the same against a P2 lying down (tm_down_outcome) */
 } TM_RESULT;
 
 /* ---- per-run state ---- */
@@ -94,6 +100,7 @@ typedef struct TM_TRACK {
     int      control_seen;   /* the control phase was seen on an earlier snapshot */
     int      p2_stun;
     int      p2_air_hit; /* P2 hung in the air (g_hover_held) on the tick before his first hit stun */
+    int      p2_down_hit; /* P2 was hit while he lay (g_lie): the reaction he was in on the first tick after, + 1; 0 when nothing hit him there */
     int      p2_block;
     int      saw_air;
     int      saw_down;
@@ -459,6 +466,16 @@ static void tm_tick(uint32_t p1_bits) {
         if (g_hover_held) {
             g_p2_bits = 0u; /* he hangs: the stick that made him jump is let go */
         }
+    }
+    if (g_lie && !g_lie_done && g_have_snap && g_api->set_char_state != NULL) {
+        int held = g_api->set_char_state(1, MVC2_CS_LIE_DOWN, 0, 0);
+        if (g_lie_held && !held) {
+            g_lie_done = 1; /* out of the lying step: a hit (he is in a reaction of his own now) or anything else */
+            if (g_snap.fighters[g_p2_wn].routine_1 != 0) {
+                g_tr.p2_down_hit = (int)g_di.fighters[g_p2_wn].dm_no + 1;
+            }
+        }
+        g_lie_held = held;
     }
     if (g_have_snap && g_snap.fighters[g_p1_wn].act_st == 21 && g_dash_cnt < 1000) {
         g_dash_cnt++;
@@ -1207,6 +1224,8 @@ static int tm_reset_and_setup(const TM_JOB* job, int far) {
     g_p2_bits = 0u;
     g_hover_held = 0;
     g_hover_done = 0;
+    g_lie_held = 0;
+    g_lie_done = 0;
     g_api->request_reset(place, 0);
     training_run_pending_reset();
     memset(&g_tr, 0, sizeof g_tr);
@@ -1323,6 +1342,7 @@ typedef struct TM_PASS {
     int p1_attacked;
     int p2_stun, p2_block, saw_air, saw_down;
     int p2_air_hit;   /* see TM_TRACK */
+    int p2_down_hit;
     unsigned long long dm_mask;
     int st, act, hits, rec;
     int has_adv, adv;
@@ -1363,6 +1383,9 @@ static int tm_chain_startup(const TM_TRACK* t) {
 
 static int tm_p2_neutral(void) {
     const MVC2_TR_FIGHTER* p2 = &g_snap.fighters[g_p2_wn];
+    if (g_lie && g_lie_held) {
+        return 1; /* he lies there untouched for as long as the pass lasts: nothing to wait for */
+    }
     return !p2->in_hitstun && !p2->in_blockstun && !p2->in_hitstop && p2->actionable &&
            g_di.fighters[g_p2_wn].down_timer == 0;
 }
@@ -1471,6 +1494,7 @@ static void tm_run_pass(const TM_JOB* job, int guard, int far, TM_PASS* out) {
     out->p1_attacked = g_tr.p1_attacked;
     out->p2_stun = g_tr.p2_stun;
     out->p2_air_hit = g_tr.p2_air_hit;
+    out->p2_down_hit = g_tr.p2_down_hit;
     out->p2_block = g_tr.p2_block;
     out->saw_air = g_tr.saw_air;
     out->saw_down = g_tr.saw_down;
@@ -2485,6 +2509,60 @@ static void tm_air_outcome(const TM_JOB* job, TM_RESULT* res) {
     }
 }
 
+/* The outcome of the move against an opponent lying down: one more pass with P2 laid down (g_lie), and the reaction he is in right
+   after the move's first hit on him, named as the generator names it (OTG for the hit on a lying fighter, dm_air, which nearly every
+   reaction is there: dm_tbl's fourth row, src/pl_dmg.c). "-" when the move did not touch him: most standing and air attacks pass over
+   a lying body. An air job tries the jumps of its contact pass until one touches. Not tried for the jobs tm_air_outcome leaves out,
+   nor for a chain job: the light normal's hit is the one a lying P2 takes, and after it nothing more hits him (down_hit_flag). */
+static void tm_down_outcome(const TM_JOB* job, TM_RESULT* res) {
+    static const int delays[] = { 30, 36, 40, 44, 24, 4 };
+    TM_PASS up;
+    size_t i;
+    int air = tm_job_is_air(job);
+    int low = g_air_low, not_air = g_not_air, close_used = g_air_close_used;
+
+    if (res->status == NULL || strcmp(res->status, "OK") != 0 || getenv("MVC2_MEASURE_NO_DOWN") != NULL || tm_setup_has(job->setup, "p2:") ||
+        tm_setup_has(job->setup, "probe") || tm_setup_has(job->setup, "non_attack") || tm_setup_has(job->setup, "close_in") ||
+        tm_job_is_chain(job)) {
+        return;
+    }
+    g_lie = 1;
+    if (!air) {
+        tm_run_pass(job, TDUMMY_GUARD_OFF, 0, &up);
+    } else {
+        for (i = 0; i < sizeof delays / sizeof delays[0]; i++) {
+            TM_JOB aj;
+            tm_air_job(job, delays[i], 1, &aj);
+            tm_run_pass(&aj, TDUMMY_GUARD_OFF, 0, &up);
+            if (up.p2_down_hit && tm_air_attack(&up)) {
+                break;
+            }
+            up.p2_down_hit = 0; /* a press that came out on the floor is another move */
+        }
+    }
+    g_lie = 0;
+    g_lie_held = 0;
+    g_air_low = low;
+    g_not_air = not_air;
+    g_air_close_used = close_used;
+    strcpy(res->down, "-");
+    if (up.p2_down_hit) {
+        int dm = up.p2_down_hit - 1;
+        if (dm == 24) {
+            strcpy(res->down, "OTG");
+        } else if (dm == 12) {
+            strcpy(res->down, "Snap");
+        } else if (dm == 5 || dm == 6) {
+            strcpy(res->down, "Hold");
+        } else {
+            snprintf(res->down, sizeof res->down, "DM%d", dm);
+        }
+    }
+    if (g_trace) {
+        fprintf(tm_trace_out(), "DOWN %s hit=%d -> %s\n", job->move_id, up.p2_down_hit, res->down);
+    }
+}
+
 static void tm_measure_job(const TM_JOB* job, TM_RESULT* res) {
     g_trace = g_trace_want && tm_trace_job(job);
     if (g_trace) {
@@ -2500,6 +2578,7 @@ static void tm_measure_job(const TM_JOB* job, TM_RESULT* res) {
     g_air_close_used = 0;
     tm_measure_job_passes(job, res);
     tm_air_outcome(job, res);
+    tm_down_outcome(job, res);
     if (getenv("MVC2_MEASURE_REFIRE") != NULL) {
         tm_refire_probe(job);
     }
@@ -2636,10 +2715,11 @@ static void tm_write_result(FILE* out, const TM_JOB* job, const TM_RESULT* r) {
         }
         snprintf(rec, sizeof rec, "%d", r->rec);
     }
-    /* the twelfth field, the outcome against an airborne P2, is empty where it was not tried: a reader of the first eleven is not
-       disturbed, and a file written before it existed reads as "not tried" */
-    fprintf(out, "RES\t%02x\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", job->char_id, job->move_id, r->status, st, act,
-            hits, rec, r->hit, r->blk, r->note, r->air);
+    /* the twelfth and thirteenth fields, the outcomes against an airborne P2 and a P2 lying down, are empty where they were not
+       tried: a reader of the first eleven is not disturbed, and a file written before they existed reads as "not tried" */
+    fprintf(out, "RES\t%02x\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", job->char_id, job->move_id, r->status, st, act,
+            hits, rec, r->hit, r->blk, r->note, r->air, r->down);
+
 
     fflush(out);
 }

@@ -413,6 +413,9 @@ char *gen_render_mismatches(const PyJson *entries, const char *title)
         }
         if (computed && pyjson_type(computed) == PYJSON_OBJECT && pyjson_obj_get(computed, "air")) /* the outcome against an airborne opponent, where measured */
             sb_printf(&out, "| vs air | %s | %s |  |\n", entry_column(computed, "air"), entry_column(measured, "air"));
+        if (computed && pyjson_type(computed) == PYJSON_OBJECT && pyjson_obj_get(computed, "down")) /* and against one lying down */
+            sb_printf(&out, "| vs downed | %s | %s |  |\n", entry_column(computed, "down"), entry_column(measured, "down"));
+
         const char *note = entry_string(entry, "note");
         if (*note) sb_printf(&out, "\nHarness note: %s\n", note);
 

@@ -1334,7 +1334,32 @@ static int dc_training_set_char_state( int side, int kind, int a, int b )
 		w->pos.y = w->ground_y + ( Float )a ;
 		w->spd.y = 0.0f ;
 		return 1 ;
+	case MVC2_CS_LIE_DOWN :
+		/* The lying step of the launch's routine (dm_buttobi_down, src/pl_dm.c: reaction 2, routine_2 2, the pose
+		   dm_buttobi_fly gives on landing), entered here without a hit. The pose is set again each call, so the
+		   step never ends by itself; a hit on the fighter (dm_air, reaction 24) takes it out of it. */
+		if( w->routine_1 == PL_NORM && w->act_st == N_STAND && w->pl_stance != STANCE_AIR && w->pl_stance != STANCE_DOWN ){
+			w->routine_1 = PL_DAMAGE ;
+			w->routine_2 = 2 ;
+			w->routine_3 = 0 ;
+			w->dm_no = 2 ;
+			act_st_set( w, N_DAMAGE ) ;
+			w->pl_stance = STANCE_DOWN ;
+			w->pos.y = w->ground_y ;
+			w->spd.x = w->spd.y = 0.0f ;
+			w->acc.x = w->acc.y = 0.0f ;
+			w->recover_ng_flag = 1 ;
+			w->down_hit_flag = 0 ;
+			w->fly_screen_flag = 0 ;
+		} else if( !( w->routine_1 == PL_DAMAGE && w->dm_no == 2 && w->routine_2 == 2 && w->pl_stance == STANCE_DOWN
+		            && !w->down_hit_flag ) ){
+			return 0 ;
+		}
+		w->ukemi_flag = 0 ;
+		pl_char_set( w, Char_Damage, 26 ) ;
+		return 1 ;
 	default :
+
 		return 0 ;
 	}
 }

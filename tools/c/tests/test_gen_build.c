@@ -377,13 +377,18 @@ static void test_air_outcomes(const GenBuildOptions *options)
             if (!load_page(options, cases[i].id, NULL, NULL, &page)) continue;
             loaded = cases[i].id;
             CHECK(gen_build_air_outcomes(options, &page, &error));
+            CHECK(gen_build_down_outcomes(options, &page, &error));
             free(error);
         }
         const char *got = "(no such row)";
         for (size_t j = 0; j < page.rows.n; j++)
             if (!strcmp(page.rows.v[j].move_id, cases[i].move)) got = page.rows.v[j].air ? page.rows.v[j].air : "(none)";
         CHECK_STR_EQ(got, cases[i].want);
+        /* lying down every one of these is the hit on a lying fighter (dm_air) */
+        for (size_t j = 0; j < page.rows.n; j++)
+            if (!strcmp(page.rows.v[j].move_id, cases[i].move)) CHECK_STR_EQ(page.rows.v[j].down ? page.rows.v[j].down : "(none)", "OTG");
     }
+
     if (loaded >= 0) gen_page_free(&page);
 }
 

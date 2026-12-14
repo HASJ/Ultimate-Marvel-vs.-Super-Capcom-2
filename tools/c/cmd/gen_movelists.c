@@ -326,8 +326,9 @@ static GenPages collect_pages(const GenCharIds *chars, const char *page_dir, con
     return pages;
 }
 
-/* The outcome the data gives each move against an opponent in the air (GenRow.air), for every page that has such a
- * measurement: gen_merge_measured then reports a difference. The page is built once more for it, so only those pages. */
+/* The outcome the data gives each move against an opponent in the air and against one lying down (GenRow.air and
+ * GenRow.down), for every page that has such a measurement: gen_merge_measured then reports a difference. The page is
+ * built once more for each, so only those pages. */
 static void fill_air_outcomes(GenPages *pages, const GenMeasurements *measured, const char *root, const char *disc)
 {
     FdI64Map ref_damage = {0};
@@ -336,13 +337,15 @@ static void fill_air_outcomes(GenPages *pages, const GenMeasurements *measured, 
     bool loaded = false;
     for (size_t i = 0; i < pages->n; i++) {
         GenCharPage *page = &pages->v[i];
-        bool wanted = false;
+        bool wanted = false, wanted_down = false;
         char *error = NULL;
-        for (size_t j = 0; j < measured->n && !wanted; j++) {
+        for (size_t j = 0; j < measured->n; j++) {
             const GenMeasured *m = &measured->v[j];
-            wanted = m->char_id == page->char_id && m->air && *m->air && strcmp(m->air, "-");
+            if (m->char_id != page->char_id) continue;
+            wanted = wanted || (m->air && *m->air && strcmp(m->air, "-"));
+            wanted_down = wanted_down || (m->down && *m->down && strcmp(m->down, "-"));
         }
-        if (!wanted) continue;
+        if (!wanted && !wanted_down) continue;
         if (!loaded) {
             FdPlDatCharData ref;
             calc_root_set(root);
@@ -353,13 +356,15 @@ static void fill_air_outcomes(GenPages *pages, const GenMeasurements *measured, 
             c_data_parse_bounce_rules(root, &bounce);
             loaded = true;
         }
-        if (!gen_build_air_outcomes(&options, page, &error)) {
+        if ((wanted && !gen_build_air_outcomes(&options, page, &error)) ||
+            (wanted_down && !gen_build_down_outcomes(&options, page, &error))) {
             char hex[24];
             gen_page_format_id(page->char_id, hex);
-            fprintf(stderr, "WARN char %s: the outcome against an airborne opponent was not worked out: %s\n", hex,
-                    error ? error : "could not build the page");
+            fprintf(stderr, "WARN char %s: the outcome against an opponent in the air or lying down was not worked out: %s\n",
+                    hex, error ? error : "could not build the page");
             free(error);
         }
+
     }
     for (size_t i = 0; i < bounce.n; i++) free(bounce.v[i].comment);
     VEC_FREE(&bounce);

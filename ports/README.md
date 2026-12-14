@@ -262,7 +262,12 @@ vsync only lines each frame up with a refresh. `rate` in `mvc2.cfg` changes the 
   the floor in his jump (`MVC2_CS_HOLD_AIR` of `set_char_state`, called after each tick) until the move hits him, and the reaction's
   name (`HKD`, `KD`, `Launch` ...) is the results line's twelfth field; `-` when the move did not touch him there (a low attack),
   empty when the pass was not run (a job without a result, a throw's `close_in`, a job that moves P2's stick, a `probe`, a
-  `non_attack`). `MVC2_MEASURE_NO_AIR=1` leaves the pass out. `MVC2_MEASURE_P2=03,05,27`
+  `non_attack`). `MVC2_MEASURE_NO_AIR=1` leaves the pass out. A third pass gives the outcome against an opponent lying down
+  (`tm_down_outcome`), the thirteenth field: P2 is laid down in the lying step of a knockdown, where a hit still reaches him
+  (`MVC2_CS_LIE_DOWN`), and the reaction he is in right after the move's first hit is named: `OTG` (the hit on a lying fighter,
+  `dm_air`), `Snap`, `Hold`, or `-` when the move passed over him. It is left out for the same jobs and for a chain job;
+  `MVC2_MEASURE_NO_DOWN=1` leaves it out everywhere. `MVC2_MEASURE_P2=03,05,27`
+
 
   sets P2's team (three hex ids; Ryu, Strider and Ken by default; `measure_movelists --p2` sets it), for a mirror match. The setup token `cs:<kind>:<a>[:<b>]` sets P1's
   `MVC2_CS_*` character state at the job's start (`cs:11:1` turns Morrigan's Mirror Image on), and the trace reads it back as a

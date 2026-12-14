@@ -21,6 +21,7 @@ typedef struct {
     const FdI64Map *ref_damage;
     const BounceVec *bounce;
     bool air; /* the reactions are those of an opponent in the air (gen_build_air_outcomes): the on-hit column is then that outcome */
+    bool down; /* or those of an opponent lying down (gen_build_down_outcomes) */
 } GenBuildOptions;
 
 /* NULL data/catalog/overrides use the character binary, a fresh catalogue, and the tracked override file. */
@@ -33,6 +34,11 @@ bool gen_build_refill(const GenBuildOptions *options, const FdPlDatCharData *dat
  * (dm_tbl's third row, any bounce, soft_down_rules) and each row's on-hit column read; a knockdown of air_hit_rules
  * comes from the row's own properties. A row with no reaction name there keeps NULL. */
 bool gen_build_air_outcomes(const GenBuildOptions *options, GenCharPage *page, char **error);
+/* The same for an opponent lying down (GenRow.down): dm_tbl's fourth row, where nearly every reaction is the hit on
+ * a lying fighter (dm_air, named OTG), a snapback stays one (Snap) and a hold stays one (Hold). The rule tables do not
+ * apply there. Whether a move reaches a lying body at all is not in the data: only a measurement says. */
+bool gen_build_down_outcomes(const GenBuildOptions *options, GenCharPage *page, char **error);
+
 
 
 #endif

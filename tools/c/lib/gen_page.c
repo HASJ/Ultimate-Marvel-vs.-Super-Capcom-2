@@ -53,6 +53,8 @@ void gen_row_free(GenRow *row)
 #undef FREE_OBJ
     free(row->form);
     free(row->air);
+    free(row->down);
+
     VEC_FREE(&row->states);
 
     *row = (GenRow){0};

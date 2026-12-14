@@ -1283,7 +1283,10 @@ change `dm_no` before `dm_tbl` is called:
   or `Wall Bounce`. A measured value still takes the computed one's place where the measurement has one.
   The measurement also hits an opponent held in the air with each move (`ports/README.md`), and the generator compares
   that outcome with what these tables and the air stance's row of `dm_tbl` give: a difference is in the character's
-  mismatch report (`docs/movelists/mismatches/`, the `vs air` line).
+  mismatch report (`docs/movelists/mismatches/`, the `vs air` line). The same is done with an opponent lying down
+  (the `vs downed` line): there the data gives `OTG` for nearly every hit (`dm_air`, `dm_tbl`'s fourth row), and the
+  measurement says which moves reach a lying body at all.
+
 
 - The first wall contact from a wall-bounce hit rebounds. The second stops the fighter at the wall and drops
   them straight into a soft knockdown. Later wall-bounce hits follow their launch into a soft knockdown, with normal

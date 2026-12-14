@@ -1,7 +1,7 @@
 MVC2MRES 1
 RES	2c	norm_5lp	OK	3	3	3	9	+2	-	unblocked
 RES	2c	norm_5mp	OK	10	11	11	11	Launch	-	st_from_hit,keep_act,chain,unblocked
-RES	2c	norm_5hp	OK	6	7	7	24	Launch	-	unblocked	KD
+RES	2c	norm_5hp	OK	6	7	7	24	Launch	-	unblocked	KD	-
 RES	2c	norm_5lk	OK	7	6	6	10	-4	-5	
 RES	2c	norm_5mk	OK	7	1	1	0	+0	-5	st_from_hit,keep_act,keep_rec,chain
 RES	2c	norm_5hk	OK	7	20	18	16	Launch	-12	
