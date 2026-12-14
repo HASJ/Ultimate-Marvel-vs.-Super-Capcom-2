@@ -7,7 +7,7 @@
 /* the effect's own work, from obj_flag */
 typedef struct SHL38_00_LOCAL_W {
 	Sint32	unk_00;
-	Sint32	unk_04;
+	Sint32	let_go;		/* 004: 1 once Commando cancelled Captain Corridor into a jump: the effect plays on alone, hitting nothing (corridor_owner_gone) */
 	CHAR_NO	char_no;	/* 008: Captain Commando's animation when it was put out */
 } SHL38_00_LOCAL_W;
 #define SHL38_00_LW( w )	( ( SHL38_00_LOCAL_W * )&( w )->obj_flag )
@@ -63,6 +63,7 @@ PLAYER_WORK *Shl38_set2( PLAYER_WORK *w, Uint8 type, Uint8 b )
 		ew->ef_no = w->type | 0x3800 ;
 		ew->pl_type = w->pl_type ;
 		SHL38_00_LW( ew )->char_no = SHL38_00_LW( w )->char_no ;
+		SHL38_00_LW( ew )->let_go = SHL38_00_LW( w )->let_go ;
 	}
 	return w ;
 }
@@ -178,13 +179,32 @@ static void shl38_00_corridor_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 static void shl38_00_corridor_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 
 /*==============================================================*/
+/*			Whether a Captain Corridor effect ends: when Commando's	*/
+/*			animation is no longer the one that put it out, as in	*/
+/*			the stock game, unless he cancelled the move into a		*/
+/*			jump or a super jump (pl_com.c cancel_rules): then it	*/
+/*			plays on alone and hits nothing (let_go)				*/
+/*==============================================================*/
+static int corridor_owner_gone( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
+{
+	Uint8 act = pl_w->act_st ;
+
+	if( SHL38_00_LW( ew )->char_no.w == pl_w->char_no.w || SHL38_00_LW( ew )->let_go ) return 0 ;
+	if( act == N_JUMP || act == N_JUMP_AIR || act == N_SJUMP || act == N_SJUMP_AIR ){
+		SHL38_00_LW( ew )->let_go = 1 ;
+		return 0 ;
+	}
+	return 1 ;
+}
+
+/*==============================================================*/
 static void shl38_00_corridor_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 {
 	static void ( *shl38_00_corridor_jmp[] )( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) = {
 		shl38_00_corridor_init, shl38_00_corridor_move, shl38_00_end, shl38_00_free,
 	} ;
 
-	if( SHL38_00_LW( ew )->char_no.w != pl_w->char_no.w ){
+	if( corridor_owner_gone( ew, pl_w ) ){
 		Push_work( ew ) ;
 		return ;
 	}
@@ -254,7 +274,7 @@ static void shl38_00_corridor_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 		Shl38_set2( ew, 2, 0 ) ;
 		Shl38_set2( ew, 2, 1 ) ;
 	}
-	if( !pl_w->hit_flag ) hit_work_set( ew ) ;
+	if( !pl_w->hit_flag && !SHL38_00_LW( ew )->let_go ) hit_work_set( ew ) ;
 	if( !scr_in_ck( ew ) ) ew->disp_flag = 0 ;
 	else ew->disp_flag = 1 ;
 }
@@ -269,7 +289,7 @@ static void shl38_00_corridor_side_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 		shl38_00_corridor_side_init, shl38_00_corridor_side_move, shl38_00_end, shl38_00_free,
 	} ;
 
-	if( SHL38_00_LW( ew )->char_no.w != pl_w->char_no.w ){
+	if( corridor_owner_gone( ew, pl_w ) ){
 		Push_work( ew ) ;
 		return ;
 	}
@@ -316,7 +336,7 @@ static void shl38_00_corridor_side_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	ew->prio = pl_w->prio ;
 	ew->sub_prio = -1 ;
 	if( pl_char_move( ew ) < 0 ) Push_work( ew ) ;
-	else hit_work_set( ew ) ;
+	else if( !SHL38_00_LW( ew )->let_go ) hit_work_set( ew ) ;
 }
 
 static void shl38_00_mark_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;

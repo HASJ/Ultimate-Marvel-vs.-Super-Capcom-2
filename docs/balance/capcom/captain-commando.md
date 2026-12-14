@@ -35,6 +35,7 @@
   - [x] Once it hits, a super jump input (down, then up) cancels it into a super jump, so he follows the launched opponent up
     - [x] Up alone gives a normal jump: the cancel rule's jump bit allows both, as for Strider's Vajra
     - [x] No cancel on a whiff or on guard
+    - [x] Its fire pillars and side flames play on after the cancel, but hit nothing more (they ended with his animation)
     - [x] A cancel while the move's flash has him lit puts his colours back (he stayed lit, white, until the user's report of 2026-12-14)
 - [x] 236PP, 236KK (Captain Sword, Captain Storm)
   - [x] He can active tag during them, and call assists or tag as usual while their helpers are out (the stock helpers locked every team move)
