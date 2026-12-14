@@ -1,0 +1,21 @@
+# Captain Commando
+
+- [x] 236K, 236HP+LK (Commando Strike)
+  - [x] Calls its helper as an assist is called: Commando is free on the call's first frame
+    - [x] It cancels the normal it cuts into, like a roman cancel: 2HP, 236LK, dash, and the combo goes on
+    - [x] He strikes the assist-call pose only once he stands still while the helper is on its way or out
+    - [x] The helper comes when the stock move sent it: Sho 3 frames after the call, Genity 11, Hoover 9
+    - [x] While a helper is on its way or out there is still no other Commando Strike, assist call, Captain Sword or Captain Storm
+    - [x] A call clears the Captain Fire command, so 236HP+LK throws no fireball after it
+    - [x] Being hit or thrown before the helper comes cancels it
+  - [x] Can be used in the air and during another special move: no pose, Commando only calls the helper's name and his glasses flash
+    - [/] The flash lights his palette line 0, as Captain Corridor's does; that it lights only the glasses is not checked yet
+  - [x] Air versions
+    - [x] Sho (LK) drops from the top of the screen onto the opponent, his speed across aimed so his slash lands on him
+    - [x] Genity (HK) dives straight down from right above the opponent
+    - [x] Hoover (HP+LK) falls in, lands and fires a slow homing missile with his own animation
+      - [x] The missile turns to face the way it flies
+      - [x] It takes three hits from the opponent's attacks and shots before one stops it
+  - [x] The movelist lists 236+HP+LK (Hoover) and the air versions
+  - [] Frame data for the new call in the movelist and the move editor's frame calculator (bead mvc2-naomi-dc-o63)
+  - [-] Ground Sho at the closest range: holding forward through the motion walks Commando forward, so Sho starts closer and passes over a standing opponent (the stock dive from that spot)
