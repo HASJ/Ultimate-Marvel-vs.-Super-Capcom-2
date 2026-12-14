@@ -887,17 +887,18 @@ static int dc_training_get_dummy_info( MVC2_TR_DUMMY_INFO *out )
 
 		f->pl_stance = ( unsigned char )w->pl_stance ;
 		f->dm_no = ( unsigned char )w->dm_no ;
-		/* The measurement harness reads the landed no-ukemi reaction here. dm_buttobi_ukemi_ng changes dm_no from
-		   21 to 2 before the snapshot (src/pl_dmg.c, dm_buttobi_ukemi_ng). A bounce (src/pl_bounce.c) takes the hit
-		   row's reaction 21 away and holds ukemi_flag at 0 while it flies, whatever it ends in: there the bounce
-		   says which knockdown it is (hard only with a row of hard_down_rules). */
-		if( w->dm_no == 2 && !w->ukemi_flag && ( w->routine_1 == PL_DAMAGE || w->routine_1 == PL_CAUGHT ) ){
-			int bounce = pl_bounce_down_kind( w ) ;
-
-			if( bounce > 0 || ( bounce < 0 && w->hit_data_adrs
-			 && ( w->hit_data_adrs->damage_type & DM_NO_MASK ) == 21 ) ){
-				f->reserved[0] = 21 ;
-			}
+		/* The measurement harness reads a hard knockdown here: a launch that ends lying down (the launch without the
+		   air recovery, 2; the launch, 1, once something has refused its air recovery; the knock away, 10) whose
+		   ground recovery is gone (ukemi_flag 0: dm_buttobi_down and dm_away_down then leave the fighter down for
+		   the full time), whatever took it: the hit row's own reaction 21 (dm_buttobi_ukemi_ng changes dm_no from 21
+		   to 2 before the snapshot), a row of air_hit_rules or ground_hit_rules, or a move's own code. A bounce
+		   (src/pl_bounce.c) holds ukemi_flag at 0 while it flies, whatever it ends in: there the bounce says which
+		   knockdown it is (hard only with a row of hard_down_rules). A knocked-out fighter is not counted. */
+		if( !w->ukemi_flag && w->vital_new > 0
+		 && ( ( w->dm_no == 2 && ( w->routine_1 == PL_DAMAGE || w->routine_1 == PL_CAUGHT ) )
+		   || ( w->routine_1 == PL_DAMAGE && ( w->dm_no == 10 || ( w->dm_no == 1 && w->recover_ng_flag ) ) ) )
+		 && pl_bounce_down_kind( w ) != 0 ){
+			f->reserved[0] = 21 ;
 		}
 		f->change_type = ( unsigned char )w->change_type ;
 		f->routine_2 = ( unsigned char )w->routine_2 ;
