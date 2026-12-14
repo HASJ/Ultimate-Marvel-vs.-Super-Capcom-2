@@ -2,6 +2,7 @@
 #ifdef TARGET_DC
 #include "player.h"
 #include "pl_bounce.h"
+#include "pl_pds.h"
 #include "pl05_def.h"
 #include "pl0a_def.h"
 #include "pl2f_def.h"
@@ -601,6 +602,21 @@ static int dc_training_get_snapshot( MVC2_TRAINING_SNAPSHOT *out )
 		f->gb_used = ( unsigned char )gb ;
 		f->wb_used = ( unsigned char )wb ;
 		f->shot_dash_cnt = ( w->pl_type == 3 ) ? ( ( const PL03_LOCAL_W * )w->tlocal )->shot_dash_cnt : 0 ;
+		{	/* PDS: the flagged moves the combo on this fighter has used (the bits of lost are pl_pds.h's) */
+			PDS_SLOT_INFO si ;
+			int k ;
+			f->pds_n = 0 ;
+			for( k = 0 ; k < PDS_SLOTS && f->pds_n < MVC2_TR_PDS_MAX ; k ++ ){
+				if( !pl_pds_slot_get( w, k, &si ) ) continue ;
+				f->pds[f->pds_n].char_no = si.pl_type ;
+				f->pds[f->pds_n].group = si.group ;
+				f->pds[f->pds_n].cnt = si.cnt ;
+				f->pds[f->pds_n].pct = si.pct ;
+				f->pds[f->pds_n].free_uses = si.free_uses ;
+				f->pds[f->pds_n].lost = si.lost ;
+				f->pds_n ++ ;
+			}
+		}
 
 		if( w->be_flag ){
 			f->actionable = ( unsigned char )tr_fighter_actionable( w ) ;

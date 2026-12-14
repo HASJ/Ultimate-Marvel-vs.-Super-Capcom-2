@@ -511,6 +511,8 @@ Deferred from v0.6.50 on 2026-11-26: it came after the tools and the move editor
     - During an exempt install each repeat still deals 80% of the one before, and the damage floor still frees the opponent (the supervisor's reading, not ruled)
   - [/] The flags and the list of exempt installs are a rules table that the move editor edits, like the bounce rules. Both tables are in the engine; the editor's part is not built
   - [x] Every character's vital is 200, up from 144 (`VITAL_MAX`). The heals and the characters' own vital limits keep their point values
+  - [x] Training display: under the combat readouts, a row for each flagged move the combo has used: its group, its uses, the damage percent of the latest use, its step and what that use lost. The rows stay until the next combo uses a flagged move
+    - The move is named by its group number: the engine has no move names
   - [/] Move editor: properties set per strength of one move, such as a soft knockdown on the light version and a hard one on the heavy, or a different knock-back power or launch angle. Done against an opponent in the air: the "Against an Airborne Opponent" block (knockdown, launch angle and power per version, `air_hit_rules` in `src/pl_bounce.c`), shown in blue on the canvas, where the arrow's tip can be dragged. Open: the same against a grounded opponent
   - [x] The floor: a use whose damage would go under 1% (the 22nd) frees the opponent at once, as step 5 does (the user, 2026-12-14)
   - [x] A flagged move can have its own number of free uses in place of the three (the user, 2026-12-14; the table's `free_uses`, set by the move editor)

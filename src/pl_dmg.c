@@ -203,7 +203,7 @@ void pl_damage( PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
 	HIT_DATA *hd ;
 	int mir = mir_on ;
 
-	dm_w->pds_pct = dm_w->pds_step = dm_w->pds_strip = 0 ;	/* PDS: only pl_pds_on_hit, below, gives this hit any */
+	dm_w->pds_pct = dm_w->pds_step = dm_w->pds_strip = dm_w->pds_slot = 0 ;	/* PDS: only pl_pds_on_hit, below, gives this hit any */
 	if( dm_w->cpu_flag ){
 		if( dm_w->cpu_vcounter_cnt ) dm_w->cpu_vcounter_cnt -- ;
 		if( dm_w->cpu_guard_back_cnt ) dm_w->cpu_guard_back_cnt -- ;

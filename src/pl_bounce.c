@@ -594,6 +594,7 @@ int pl_bounce_on_damage_pre( PLAYER_WORK *dm_w, const PLAYER_WORK *at_w, BOUNCE_
 	hard = rule ? hard_down_find( dm_w, at_w ) : 0 ;
 	soft = !rule && soft_down_ck( dm_w, at_w ) ;
 	strip = pds_strip_set( dm_w, at_w, rule != 0, hard != 0, soft ) ;
+	pl_pds_lost_note( dm_w ) ;
 	if( strip & PDS_TECH ){
 		/* PDS, step 3: neither the bounce nor the knockdown is left; the hit's own launch, with the air recovery */
 		if( dm_w->dm_no == 2 || dm_w->dm_no == 21 ) dm_w->dm_no = 1 ;

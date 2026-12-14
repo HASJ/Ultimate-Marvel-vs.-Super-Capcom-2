@@ -67,7 +67,25 @@ typedef struct MVC2_TR_FIGHTER {
     unsigned short anim_no;          /* the animation pl_char_set() last set: group << 8 | number (CHAR_NO). A chained normal is
                                         a new animation; a later atck_no change inside one animation keeps the same value */
     unsigned char shot_dash_cnt;     /* Morrigan (char_no 3) only, else 0: the dash cancels out of her shot moves made in this combo (PL03_SHOT_DASH_COMBO_MAX is the limit) */
+    unsigned char pds_n;             /* PDS (src/pl_pds.c): the flagged moves the combo on this fighter has used, 0 to MVC2_TR_PDS_MAX */
+    struct MVC2_TR_PDS {
+        unsigned char char_no;       /* the attacker's character */
+        unsigned char group;         /* the move's group in pds_rules */
+        unsigned char cnt;           /* its uses in the combo */
+        unsigned char pct;           /* the percent of damage its latest use dealt */
+        unsigned char free_uses;     /* the uses that keep every property */
+        unsigned char lost;          /* what its latest use lost (MVC2_TR_PDS_* bits) */
+    } pds[6];
 } MVC2_TR_FIGHTER;
+
+#define MVC2_TR_PDS_MAX        6
+#define MVC2_TR_PDS_NO_BOUNCE  0x01  /* its ground or wall bounce */
+#define MVC2_TR_PDS_NO_HARD    0x02  /* its hard knockdown is a soft one */
+#define MVC2_TR_PDS_TECH       0x04  /* the air recovery it refused is allowed */
+#define MVC2_TR_PDS_STUN_MASK  0x30  /* its hit stun cut 1, 2 or 3 times (to 3/4, 1/2, 1/4) */
+#define MVC2_TR_PDS_STUN_SHIFT 4
+#define MVC2_TR_PDS_EXEMPT     0x40  /* past its free uses, but an exempt install kept its properties */
+#define MVC2_TR_PDS_END        0x80  /* it no longer combos */
 
 typedef struct MVC2_TR_SIDE {
     unsigned char point_work_no;     /* team_w[side][0]->work_no */

@@ -46,6 +46,8 @@ Escape goes back; SAVE & EXIT keeps them for the next game.
 - F10: scaling (aspect, integer, stretch). F11 or Alt+Enter: full screen.
 - F12: toggle hitbox/hurtbox display (in training mode and replays).
 - Ctrl+1 / Ctrl+2 / Ctrl+3 / Ctrl+4: toggle hitboxes, frame meter, input display, and combat readouts (also under F1 -> `TRAINING DISPLAYS >`).
+  Under the readouts, `PDS` lists each move of your combo that the property deterioration system counts: its number, its uses, the damage of the latest use, its step past the free uses, and what that use lost
+  (`B` its bounce, `H` its hard knockdown, `T` the opponent can air recover, `S1` to `S3` its hit stun cut to 3/4, 1/2 and 1/4, `E` it no longer combos, `EXEMPT` an install kept them).
 - Ctrl+5 or Ctrl+M: open or close the movelist, the frame data and notes of your point character (also under F1 -> `TRAINING DISPLAYS >` -> `MOVELIST`). While it is open,
   Up/Down scroll, PageUp/PageDown turn a page, Left/Right change the tab (`ALL`, `NORMALS`, `SPECIALS`, `HYPERS`, `INFO`) and Escape closes it. It follows the character you tag in.
   `[M]` rows were measured in the game, `[C]` rows are computed from the character data. `INFO` lists the assists, the unique traits and the notes.

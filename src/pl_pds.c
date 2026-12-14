@@ -160,7 +160,9 @@ void pl_pds_combo_reset( PLAYER_WORK *dm_w )
 	for( i = 0 ; i < PDS_SLOTS ; i ++ ){
 		dm_w->pds_key[i] = 0 ;
 		dm_w->pds_cnt[i] = 0 ;
+		dm_w->pds_lost[i] = 0 ;
 	}
+	dm_w->pds_slot = 0 ;
 	dm_w->pds_pct = 0 ;
 	dm_w->pds_step = 0 ;
 	dm_w->pds_strip = 0 ;
@@ -193,6 +195,7 @@ void pl_pds_on_hit( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, const HIT_DATA *hd )
 
 	dm_w->pds_pct = 0 ;
 	dm_w->pds_step = 0 ;
+	dm_w->pds_slot = 0 ;
 	if( dm_w->work_no >= 6 || ( hd->atck_kind & A_HYPER ) ) return ;
 	if( !( r = pds_rule_find( at_w->pl_type, ( Uint8 )( dm_w->dm_atck_no & ATCK_NO_MASK ) ) ) || !r->group ) return ;
 	key = ( Uint16 )( ( at_w->pl_type << 8 ) | r->group ) ;
@@ -224,10 +227,49 @@ void pl_pds_on_hit( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, const HIT_DATA *hd )
 	/* the floor (the user, 2026-12-14): a use whose damage would go under 1 percent (the 22nd at 80 percent a repeat)
 	   deals the 1 percent and frees the opponent, whatever the move's own free uses: every step at once */
 	if( f < 1.0f || PDS_TEST_FLOOR ) dm_w->pds_step = PDS_STEP_ALL ;
+	dm_w->pds_slot = ( Uint8 )( slot + 1 ) ;
+	dm_w->pds_lost[slot] = inst && !dm_w->pds_step ? PDS_LOST_EXEMPT : 0 ;	/* what a step takes is noted by pl_pds_lost_note */
 #ifdef HOST_PORT
 	if( PDS_TRACE ) host_log( "PDS f=%u hit p%u work=%d atck=%02x group=%u use=%d pct=%d step=%u on=%d exempt=%d", host_frame(), at_w->pl_no,
 		at_w->work_no, dm_w->dm_atck_no & ATCK_NO_MASK, r->group, n, pct, dm_w->pds_step, dm_w->work_no, inst ) ;
 #endif
+}
+
+/****************************************************************/
+/*			pds_strip is worked out for this hit					*/
+/*			(pl_bounce_on_damage_pre): kept with the hit's move	*/
+/*			for the training display								*/
+/****************************************************************/
+void pl_pds_lost_note( PLAYER_WORK *dm_w )
+{
+	if( dm_w->pds_slot && dm_w->pds_strip ) dm_w->pds_lost[dm_w->pds_slot - 1] = dm_w->pds_strip ;
+}
+
+/****************************************************************/
+/*			The flagged move in a slot of the combo on dm_w, for	*/
+/*			the training display. 0 when the slot is empty		*/
+/****************************************************************/
+int pl_pds_slot_get( const PLAYER_WORK *dm_w, int slot, PDS_SLOT_INFO *out )
+{
+	const PDS_RULE *r, *found = 0 ;
+	Uint16 key ;
+	Float f = 100.0f ;
+	int i ;
+
+	if( slot < 0 || slot >= PDS_SLOTS || !( key = dm_w->pds_key[slot] ) ) return 0 ;
+	out->pl_type = ( Uint8 )( key >> 8 ) ;
+	out->group = ( Uint8 )key ;
+	out->cnt = dm_w->pds_cnt[slot] ;
+	for( i = 1 ; i < out->cnt && f >= 1.0f ; i ++ ) f = f * PDS_DMG_PCT / 100.0f ;
+	out->pct = ( Uint8 )( f < 1.0f ? 1 : ( int )f ) ;
+	/* the free uses are those of the group's first row, as every row of a group should say the same */
+#ifdef HOST_PORT
+	if( PDS_TEST ) for( r = pds_test_rules ; r->pl_type != 0xff && !found ; r ++ ) if( r->pl_type == out->pl_type && r->group == out->group ) found = r ;
+#endif
+	for( r = pds_rules ; r->pl_type != 0xff && !found ; r ++ ) if( r->pl_type == out->pl_type && r->group == out->group ) found = r ;
+	out->free_uses = found && found->free_uses ? found->free_uses : PDS_FREE_USES ;
+	out->lost = dm_w->pds_lost[slot] ;
+	return 1 ;
 }
 
 /****************************************************************/

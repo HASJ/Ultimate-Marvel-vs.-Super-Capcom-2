@@ -508,7 +508,9 @@ typedef struct PLAYER_WORK {
 	Uint16	pds_at_key;	/* 584: PDS: on the attacking work, the flagged move it last counted a use of (pl_type << 8 | group); 0 none. A fighter's new action clears it (act_st_set) */
 	Uint16	pds_key[6];	/* 586: PDS: on the fighter taking a combo, the flagged moves used in it (PDS_SLOTS); cleared by combo_reset */
 	Uint8	pds_cnt[6];	/* 592: PDS: the uses of each move of pds_key in the combo */
-	Uint8	unk_598[0x5a4 - 0x598];
+	Uint8	pds_slot;	/* 598: PDS: on the fighter taking a hit, 1 + the slot of pds_key this hit's flagged move is in; 0 when the hit is of no flagged move */
+	Uint8	pds_lost[6];	/* 599: PDS: what the latest use of each move of pds_key lost (its pds_strip), PDS_LOST_EXEMPT when an exempt install kept its properties; for the training display (pl_pds_slot_get) */
+	Uint8	unk_59f[0x5a4 - 0x59f];
 } PLAYER_WORK;
 
 /* pl_tbl: a character's routines */

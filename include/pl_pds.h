@@ -29,6 +29,20 @@
 #define PDS_INST_MORRIGAN_MIRROR	9	/* Morrigan's Mirror Image (the mod's): PL03_MIRROR's on */
 #define PDS_INST_SHUMA_CHAOS		10	/* Shuma-Gorath's power-up after Chaos Dimension: power_step */
 
+#define PDS_LOST_EXEMPT	0x40	/* in pds_lost only: the use was past its free ones and an exempt install kept its properties */
+
+/* a flagged move the combo on a fighter has used, for the training display */
+typedef struct PDS_SLOT_INFO {
+	Uint8 pl_type;	/* the attacker's character */
+	Uint8 group;	/* the move's group in pds_rules */
+	Uint8 cnt;		/* its uses in the combo */
+	Uint8 pct;		/* the percent of damage its latest use dealt */
+	Uint8 free_uses;	/* the uses that keep every property */
+	Uint8 lost;		/* what its latest use lost: pds_strip's bits, or PDS_LOST_EXEMPT */
+} PDS_SLOT_INFO;
+
+extern int pl_pds_slot_get( const PLAYER_WORK *dm_w, int slot, PDS_SLOT_INFO *out );
+extern void pl_pds_lost_note( PLAYER_WORK *dm_w );
 extern int pl_pds_install( const PLAYER_WORK *pl_w );
 extern void pl_pds_combo_reset( PLAYER_WORK *dm_w );
 extern void pl_pds_move_start( PLAYER_WORK *at_w );

@@ -472,7 +472,8 @@ controllers SDL doesn't know.
 On the controls screen, Enter sets a control from the next key or button, Delete puts its default back, and
 Escape closes; it also switches the renderer and the picture quality, opens `TRAINING DISPLAYS >` (where each of the
 four displays — `HITBOXES`, `FRAME METER`, `INPUT DISPLAY`, `COMBAT READOUTS` — can be toggled by keyboard or gamepad
-and persisted in `mvc2.cfg` as `tr_disp_boxes`, `tr_disp_meter`, `tr_disp_inputs`, `tr_disp_readouts`), opens
+and persisted in `mvc2.cfg` as `tr_disp_boxes`, `tr_disp_meter`, `tr_disp_inputs`, `tr_disp_readouts`; the readouts
+also list, under each side's, the moves of its combo that PDS counts, as `PLAYING.md` explains), opens
 `FIGHT >` (training rules for both teams: `GAUGE` `NORMAL`/`REFILL`/`INFINITE` and `LIMITLESS C-TAGS`, on by
 default, which lifts the one counter-tag per team member limit. A counter-tag costs 100% gauge in the first 600 fight frames and 250% afterward. `training_gauge` and
 `training_limitless_ctags` in `mvc2.cfg`, handed to the game through ABI 8 `fight_rules`; the native `AUTO GAUGE`

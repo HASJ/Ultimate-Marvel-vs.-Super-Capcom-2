@@ -35,6 +35,8 @@ static ID_STATE td_id;
 static int td_has_prev_gauge;
 static int td_prev_gauge[2];
 static int td_last_gauge_cost[2];
+/* PDS: the flagged moves of each side's current combo, or of its last one until the next begins */
+static struct { int n; struct MVC2_TR_PDS rows[MVC2_TR_PDS_MAX]; } td_pds[2];
 static unsigned int td_last_fc;
 
 static const char* const td_cfg_keys[TD_COUNT] = {
@@ -100,6 +102,7 @@ void training_displays_reset(void) {
     td_has_prev_gauge = 0;
     td_prev_gauge[0] = td_prev_gauge[1] = 0;
     td_last_gauge_cost[0] = td_last_gauge_cost[1] = 0;
+    memset(td_pds, 0, sizeof td_pds);
     td_last_fc = 0u;
 }
 
@@ -650,6 +653,50 @@ static void format_assist(const MVC2_TRAINING_SNAPSHOT* snap, int wn, char* dst,
     }
 }
 
+/* What a use of a flagged move lost, for the PDS rows: B its bounce, H its hard knockdown, T its refusal of the air
+   recovery, S1 to S3 its hit stun cut to 3/4, 1/2 and 1/4, E it no longer combos; EXEMPT when an install kept them. */
+static void format_pds_lost(unsigned lost, char* dst, int cap) {
+    int cut = (int)((lost & MVC2_TR_PDS_STUN_MASK) >> MVC2_TR_PDS_STUN_SHIFT);
+    char st[4] = "";
+
+    if (lost & MVC2_TR_PDS_EXEMPT) {
+        snprintf(dst, (size_t)cap, "EXEMPT");
+        return;
+    }
+    if (cut) snprintf(st, sizeof st, "S%d", cut);
+    snprintf(dst, (size_t)cap, "%s%s%s%s%s", (lost & MVC2_TR_PDS_NO_BOUNCE) ? "B" : "", (lost & MVC2_TR_PDS_NO_HARD) ? "H" : "",
+             (lost & MVC2_TR_PDS_TECH) ? "T" : "", st, (lost & MVC2_TR_PDS_END) ? "E" : "");
+    if (!dst[0]) snprintf(dst, (size_t)cap, "-");
+}
+
+/* PDS (src/pl_pds.c): under a side's readouts, a row for each flagged move its combo on the opponent's point character
+   has used: the move's group, its uses, the percent of damage the latest dealt, its step (uses past the free ones) and
+   what that use lost. The rows of the last combo stay until the next combo uses a flagged move. */
+static void draw_pds(uint32_t* argb, int w, int h, const MVC2_TRAINING_SNAPSHOT* snap, int s, int rx, int ry, int rw) {
+    int ow = snap->sides[s ^ 1].point_work_no < 6 ? snap->sides[s ^ 1].point_work_no : (s ^ 1);
+    const MVC2_TR_FIGHTER* vt = &snap->fighters[ow];
+    int i, n = vt->pds_n > MVC2_TR_PDS_MAX ? MVC2_TR_PDS_MAX : vt->pds_n;
+
+    if (n > 0) {
+        td_pds[s].n = n;
+        memcpy(td_pds[s].rows, vt->pds, sizeof td_pds[s].rows);
+    }
+    if (td_pds[s].n <= 0) {
+        return;
+    }
+    fill_argb(argb, w, h, rx, ry, rw, 13 + td_pds[s].n * 9, 0xC010141Eu);
+    menu_text(argb, w, h, rx + 4, ry + 2, "PDS  USES DMG  STEP LOST", 0xFFFFA8E0u, 1);
+    for (i = 0; i < td_pds[s].n; i++) {
+        const struct MVC2_TR_PDS* p = &td_pds[s].rows[i];
+        int step = p->cnt > p->free_uses ? p->cnt - p->free_uses : 0;
+        char lost[12], line[64];
+
+        format_pds_lost(p->lost, lost, sizeof lost);
+        snprintf(line, sizeof line, "#%-3d x%-3d %3d%% %-4d %s", (int)p->group, (int)p->cnt, (int)p->pct, step, lost);
+        menu_text(argb, w, h, rx + 4, ry + 11 + i * 9, line, p->lost & ~MVC2_TR_PDS_EXEMPT ? 0xFFFF9898u : 0xFFE6ECF5u, 1);
+    }
+}
+
 static void draw_readouts(uint32_t* argb, int w, int h, const MVC2_TRAINING_SNAPSHOT* snap) {
     int s;
     for (s = 0; s < 2; s++) {
@@ -687,6 +734,7 @@ static void draw_readouts(uint32_t* argb, int w, int h, const MVC2_TRAINING_SNAP
         menu_text(argb, w, h, rx + 4, ry + 11, l2, 0xFFE6ECF5u, 1);
         menu_text(argb, w, h, rx + 4, ry + 20, l3, 0xFF98F5A0u, 1);
         menu_text(argb, w, h, rx + 4, ry + 29, l4, 0xFFFFD870u, 1);
+        draw_pds(argb, w, h, snap, s, rx, ry + rh + 2, rw);
     }
 }
 
