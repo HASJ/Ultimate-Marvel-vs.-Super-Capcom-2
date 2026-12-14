@@ -503,7 +503,8 @@ typedef struct PLAYER_WORK {
 	Uint8	pds_pct;	/* 57f: PDS (pl_pds.c): on the fighter taking a hit, the percent of damage this hit of a flagged move deals (0 none); set by pl_pds_on_hit, used once by dm_calc */
 	Uint8	pds_step;	/* 580: PDS: on the fighter taking a hit, how many uses past its free ones this hit's flagged move is on (0 none): the reactions take that many properties off */
 	Uint8	pds_at_vict;	/* 581: PDS: on the attacking work, a bit for each fighter (work_no) the move in pds_at_key has been counted on */
-	Uint8	unk_582[2];
+	Uint8	pds_strip;	/* 582: PDS: on the fighter taking a hit, what this hit of a flagged move has lost (PDS_NO_BOUNCE, PDS_NO_HARD, PDS_TECH, the hit stun's cuts in PDS_STUN_MASK, PDS_END; pl_pds.h); 0 nothing. Worked out by pl_bounce_on_damage_pre from pds_step */
+	Uint8	unk_583;
 	Uint16	pds_at_key;	/* 584: PDS: on the attacking work, the flagged move it last counted a use of (pl_type << 8 | group); 0 none. A fighter's new action clears it (act_st_set) */
 	Uint16	pds_key[6];	/* 586: PDS: on the fighter taking a combo, the flagged moves used in it (PDS_SLOTS); cleared by combo_reset */
 	Uint8	pds_cnt[6];	/* 592: PDS: the uses of each move of pds_key in the combo */

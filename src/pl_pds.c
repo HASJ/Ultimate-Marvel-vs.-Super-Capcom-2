@@ -32,11 +32,13 @@ static const PDS_RULE pds_rules[] = {
 } ;
 
 #ifdef HOST_PORT
-/* MVC2_PDS_TEST=1: Ryu's six standing normals are one flagged move, for a test run. MVC2_PDS_TRACE=1: a line in
-   mvc2.log for every hit of a flagged move. */
+/* MVC2_PDS_TEST=1: Ryu's six standing normals are one flagged move and Ken's 5HK (a wall bounce) another, for a test
+   run; MVC2_PDS_TEST_STEP1, _STEP2 and _STEP4 add 1, 2 and 4 to the step of every flagged hit, so a test reaches a
+   step with one use. MVC2_PDS_TRACE=1: a line in mvc2.log for every hit of a flagged move. */
 static const PDS_RULE pds_test_rules[] = {
 	{ PL_RYU, ATCK_STAND_LP, 1, 0 }, { PL_RYU, ATCK_STAND_LP + 1, 1, 0 }, { PL_RYU, ATCK_STAND_LP + 2, 1, 0 },
 	{ PL_RYU, ATCK_STAND_LP + 3, 1, 0 }, { PL_RYU, ATCK_STAND_LP + 4, 1, 0 }, { PL_RYU, ATCK_STAND_LP + 5, 1, 0 },
+	{ PL_KEN, ATCK_STAND_HK, 1, 0 },
 	{ 0xff, 0xff, 0, 0 },
 } ;
 
@@ -45,10 +47,12 @@ static int pds_env( int *cache, const char *name )
 	if( *cache < 0 ) *cache = host_env_on( name ) ;
 	return *cache ;
 }
-static int env_test = -1, env_trace = -1 ;
+static int env_test = -1, env_trace = -1, env_step1 = -1, env_step2 = -1, env_step4 = -1 ;
 #define	PDS_TEST	pds_env( &env_test, "MVC2_PDS_TEST" )
 #define	PDS_TRACE	pds_env( &env_trace, "MVC2_PDS_TRACE" )
+#define	PDS_TEST_STEP	( PDS_TEST ? pds_env( &env_step1, "MVC2_PDS_TEST_STEP1" ) + pds_env( &env_step2, "MVC2_PDS_TEST_STEP2" ) * 2 + pds_env( &env_step4, "MVC2_PDS_TEST_STEP4" ) * 4 : 0 )
 #else
+#define	PDS_TEST_STEP	0
 #define	PDS_TEST	0
 #define	PDS_TRACE	0
 #endif
@@ -83,6 +87,7 @@ void pl_pds_combo_reset( PLAYER_WORK *dm_w )
 	}
 	dm_w->pds_pct = 0 ;
 	dm_w->pds_step = 0 ;
+	dm_w->pds_strip = 0 ;
 }
 
 /****************************************************************/
@@ -136,10 +141,24 @@ void pl_pds_on_hit( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, const HIT_DATA *hd )
 	if( pct < 1 ) pct = 1 ;
 	dm_w->pds_pct = ( Uint8 )pct ;
 	free_uses = r->free_uses ? r->free_uses : PDS_FREE_USES ;
-	dm_w->pds_step = ( Uint8 )( n > free_uses ? n - free_uses : 0 ) ;
+	dm_w->pds_step = ( Uint8 )( ( n > free_uses ? n - free_uses : 0 ) + PDS_TEST_STEP ) ;
 #ifdef HOST_PORT
 	if( PDS_TRACE ) host_log( "PDS f=%u hit p%u work=%d atck=%02x group=%u use=%d pct=%d step=%u on=%d", host_frame(), at_w->pl_no,
 		at_w->work_no, dm_w->dm_atck_no & ATCK_NO_MASK, r->group, n, pct, dm_w->pds_step, dm_w->work_no ) ;
+#endif
+}
+
+/****************************************************************/
+/*			The hit's reaction is set: a trace line of what PDS	*/
+/*			took off it										*/
+/****************************************************************/
+void pl_pds_react_trace( const PLAYER_WORK *dm_w )
+{
+#ifdef HOST_PORT
+	if( PDS_TRACE && dm_w->pds_step ) host_log( "PDS f=%u react on=%d step=%u strip=%02x dm_no=%d stance=%d recover_ng=%d ukemi=%d recover_timer=%d", host_frame(),
+		dm_w->work_no, dm_w->pds_step, dm_w->pds_strip, dm_w->dm_no, dm_w->pl_stance, dm_w->recover_ng_flag, dm_w->ukemi_flag, dm_w->recover_timer ) ;
+#else
+	( void )dm_w ;
 #endif
 }
 

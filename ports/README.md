@@ -177,8 +177,10 @@ vsync only lines each frame up with a refresh. `rate` in `mvc2.cfg` changes the 
   once frame n is shown, each with a line in the log (a test run's hidden window stays hidden and is only taken as
   minimized; a window shown with `MVC2_SHOW_TEST_WINDOW` is put on screen by a restore);
 - `MVC2_PDS_TRACE=1` logs a `PDS` line in `mvc2.log` for every hit of a move flagged for PDS (its use in the combo, its
-  damage percent and its step) and for the damage after the percent; `MVC2_PDS_TEST=1` flags Ryu's six standing
-  normals as one move, since the table of flagged moves ships empty (`src/pl_pds.c`);
+  damage percent and its step), for the damage after the percent and for the reaction a step leaves;
+  `MVC2_PDS_TEST=1` flags Ryu's six standing normals as one move and Ken's `5HK` as another, since the table of
+  flagged moves ships empty (`src/pl_pds.c`), and with it `MVC2_PDS_TEST_STEP1`, `_STEP2` and `_STEP4` add 1, 2 and 4
+  to every flagged hit's step, so one use reaches a step;
 - `MVC2_GPUSTATS=file` (GPU renderer) writes a header and then a line a frame drawn: its number (`MVC2_FRAMELOG`'s),
   CPU times of each part of `rd_gpu.c`'s frame, the lists' sizes, what the translucent sorter did, its steps and peels,
   the GPU calls recorded, then the parts of `tex_ms` (`texloop_ms`, `upload_ms`, `fprep_ms`), of `build_ms` (`b_*_ms`)

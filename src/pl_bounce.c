@@ -9,6 +9,7 @@
 #include "effect.h"
 #include "nl.h"
 #include "pl_bounce.h"
+#include "pl_pds.h"
 #include "pl03_def.h"
 
 extern void dm_voice_req( PLAYER_WORK *pl_w );
@@ -33,6 +34,7 @@ typedef struct PL_BOUNCE_STATE {
 	Float bounce_height;/* configured rebound Y velocity in DOT_Y units (0 = default) */
 	Uint8 hard_down;	/* 1 when this bounce ends in a hard knockdown (hard_down_rules), 0 in a soft one */
 	Float fall_spd;		/* the fall's Y speed before the ground bounce, in DOT_Y units (0 = default 5) */
+	Uint8 pds_no_bounce;	/* 1 when PDS has taken this hit's bounce: it flies and falls into its knockdown (PDS_NO_BOUNCE) */
 	Uint8 turned;		/* 1 while pl_bounce_turn has the body turned head first (rot[2]) */
 	Sint32 turn_ang;	/* the rot[2] it last set: only a turn that is still its own is taken back */
 } PL_BOUNCE_STATE;
@@ -136,24 +138,35 @@ static const AIR_DOWN_RULE air_down_rules[] = {
 	{ PL_AKUMA, 0x15, 0, 1 },	/* Akuma Tenma Kuujinkyaku, the light dive j236LK (pl1e_at_kuujin, s_pl1e.c): a hard knockdown */
 } ;
 
-static void air_down_apply( PLAYER_WORK *dm_w, const PLAYER_WORK *at_w )
+static const AIR_DOWN_RULE *air_down_find( const PLAYER_WORK *dm_w, const PLAYER_WORK *at_w )
 {
 	const PLAYER_WORK *own = dm_w->dm_at_w ? dm_w->dm_at_w : at_w ;
 	Uint8 atck_no = ( Uint8 )( dm_w->dm_atck_no & ATCK_NO_MASK ) ;
 	int i ;
 	int count = ( int )( sizeof( air_down_rules ) / sizeof( air_down_rules[0] ) ) ;
 
-	if( !own || !dm_w->vital_new ) return ;	/* routine_1 becomes PL_DAMAGE only after this hook */
-	if( ( dm_w->dm_no != 1 && dm_w->dm_no != 2 ) || dm_w->pl_stance != STANCE_AIR ) return ;
+	if( !own ) return 0 ;
 	for( i = 0 ; i < count ; i ++ ){
 		const AIR_DOWN_RULE *r = &air_down_rules[i] ;
 
 		if( r->pl_type != own->pl_type || r->atck_no != atck_no ) continue ;
 		if( r->level != 2 && r->level != !!own->atck_level ) continue ;
-		dm_w->recover_ng_flag = 1 ;
-		dm_w->ukemi_flag = r->hard ? 0 : 120 ;
-		return ;
+		return r ;
 	}
+	return 0 ;
+}
+
+/* PDS (pl_pds.c) takes the rule away once the air recovery is given back (PDS_TECH), and makes a hard one soft
+   (PDS_NO_HARD). */
+static void air_down_apply( PLAYER_WORK *dm_w, const PLAYER_WORK *at_w )
+{
+	const AIR_DOWN_RULE *r ;
+
+	if( !dm_w->vital_new || ( dm_w->pds_strip & PDS_TECH ) ) return ;	/* routine_1 becomes PL_DAMAGE only after this hook */
+	if( ( dm_w->dm_no != 1 && dm_w->dm_no != 2 ) || dm_w->pl_stance != STANCE_AIR ) return ;
+	if( !( r = air_down_find( dm_w, at_w ) ) ) return ;
+	dm_w->recover_ng_flag = 1 ;
+	dm_w->ukemi_flag = r->hard && !( dm_w->pds_strip & PDS_NO_HARD ) ? 0 : 120 ;
 }
 
 /* Raises the victim's speed to at least spd_x (dots a frame, away from the attacker) and spd_y (up). */
@@ -209,6 +222,7 @@ static void bounce_clear_motion( Uint8 work_no )
 	bounce_state[work_no].bounce_height = 0.0f ;
 	bounce_state[work_no].hard_down = 0 ;
 	bounce_state[work_no].fall_spd = 0.0f ;
+	bounce_state[work_no].pds_no_bounce = 0 ;
 }
 
 static void bounce_quake( const PLAYER_WORK *pl_w )
@@ -464,9 +478,44 @@ void pl_bounce_combo_reset( const PLAYER_WORK *pl_w )
 	bounce_clear_motion( pl_w->work_no ) ;
 }
 
+/* PDS (pl_pds.c): what this hit of a flagged move loses. pds_step is how many uses past its free ones it is on, and
+   each takes the strongest property the hit still has, in this order: its bounce (a rule of bounce_rules), its hard
+   knockdown (a rule of hard_down_rules, a row of reaction 21, a hard rule of air_down_rules), the air recovery it
+   refuses (any of those, a rule of soft_down_rules or air_down_rules, a row of reaction 2), then its hit stun three
+   times, and at last it stops comboing. A hit starts at the first of them it has. Left in pds_strip for the reaction,
+   pl_bounce_on_damage_post and the training display. Only the launches and the push-back are touched (reactions 0, 1,
+   2 and 21, or a bounce): a freeze, a shock, a dizzy, a curse, a snapback, a hold and a knock-out keep what they do. */
+static Uint8 pds_strip_set( PLAYER_WORK *dm_w, const PLAYER_WORK *at_w, int has_bounce, int has_hard, int has_soft )
+{
+	const AIR_DOWN_RULE *air ;
+	int left = dm_w->pds_step ;
+	int no = dm_w->dm_no ;
+	int has_tech_ng, stun ;
+	Uint8 strip = 0 ;
+
+	dm_w->pds_strip = 0 ;
+	if( !left || !dm_w->vital_new || bounce_hijack_ng( dm_w ) ) return 0 ;
+	if( !has_bounce && no != 0 && no != 1 && no != 2 && no != 21 ) return 0 ;
+	air = dm_w->pl_stance == STANCE_AIR ? air_down_find( dm_w, at_w ) : 0 ;
+	if( no == 21 || ( air && air->hard ) ) has_hard = 1 ;
+	has_tech_ng = has_bounce || has_hard || has_soft || air || no == 2 ;
+	if( has_bounce && left ){ strip |= PDS_NO_BOUNCE ; left -- ; }
+	if( has_hard && left ){ strip |= PDS_NO_HARD ; left -- ; }
+	if( has_tech_ng && left ){ strip |= PDS_TECH ; left -- ; }
+	stun = left > 3 ? 3 : left ;
+	left -= stun ;
+	strip |= ( Uint8 )( stun << PDS_STUN_SHIFT ) ;
+	if( left ) strip |= PDS_END ;
+	dm_w->pds_strip = strip ;
+	return strip ;
+}
+
 int pl_bounce_on_damage_pre( PLAYER_WORK *dm_w, const PLAYER_WORK *at_w, BOUNCE_PROP *prop_out, Uint8 *no_fly_screen_out )
 {
 	const BOUNCE_RULE *rule ;
+	const HARD_DOWN_RULE *hard ;
+	int soft ;
+	Uint8 strip ;
 
 	if( prop_out ) *prop_out = BOUNCE_PROP_NONE ;
 	if( no_fly_screen_out ) *no_fly_screen_out = 0 ;
@@ -475,23 +524,31 @@ int pl_bounce_on_damage_pre( PLAYER_WORK *dm_w, const PLAYER_WORK *at_w, BOUNCE_
 	/* Any new hit cancels an in-progress bounce trajectory while preserving combo resource usage. */
 	bounce_clear_motion( dm_w->work_no ) ;
 	rule = bounce_rule_find( dm_w, at_w ) ;
+	hard = rule ? hard_down_find( dm_w, at_w ) : 0 ;
+	soft = !rule && soft_down_ck( dm_w, at_w ) ;
+	strip = pds_strip_set( dm_w, at_w, rule != 0, hard != 0, soft ) ;
+	if( strip & PDS_TECH ){
+		/* PDS, step 3: neither the bounce nor the knockdown is left; the hit's own launch, with the air recovery */
+		if( dm_w->dm_no == 2 || dm_w->dm_no == 21 ) dm_w->dm_no = 1 ;
+		return 0 ;
+	}
 	if( !rule ){
 		/* A soft knockdown: dm_buttobi_ng (2) is the launch without the air recovery. */
-		if( !soft_down_ck( dm_w, at_w ) ) return 0 ;
-		dm_w->dm_no = 2 ;
-		return 1 ;
+		if( soft ){
+			dm_w->dm_no = 2 ;
+			return 1 ;
+		}
+		if( dm_w->dm_no == 21 && ( strip & PDS_NO_HARD ) ) dm_w->dm_no = 2 ;	/* PDS, step 2: the row's hard knockdown is a soft one */
+		return 0 ;
 	}
 
 	if( prop_out ) *prop_out = ( BOUNCE_PROP )rule->prop ;
 	if( no_fly_screen_out ) *no_fly_screen_out = rule->no_fly_screen ;
 	bounce_state[dm_w->work_no].bounce_height = rule->bounce_height ;
-	{
-		const HARD_DOWN_RULE *hard = hard_down_find( dm_w, at_w ) ;
-
-		if( hard ){
-			bounce_state[dm_w->work_no].hard_down = 1 ;
-			bounce_state[dm_w->work_no].fall_spd = hard->fall_spd ;
-		}
+	bounce_state[dm_w->work_no].pds_no_bounce = ( strip & PDS_NO_BOUNCE ) != 0 ;
+	if( hard ){
+		bounce_state[dm_w->work_no].hard_down = !( strip & PDS_NO_HARD ) ;
+		bounce_state[dm_w->work_no].fall_spd = hard->fall_spd ;
 	}
 	/* Use dm_buttobi_ng (2) so dm_air_combo_ck cannot set fly_screen_flag on AERIAL_FINISH hits. */
 	if( rule->prop != BOUNCE_PROP_NONE ){
@@ -529,14 +586,16 @@ void pl_bounce_on_damage_post( PLAYER_WORK *dm_w, const PLAYER_WORK *at_w, BOUNC
 		dm_w->spd.y = -DOT_Y( st->fall_spd > 0.0f ? st->fall_spd : 5.0f ) ;
 		dm_w->acc.y = -DOT_Y( 0.375f ) ;
 		bounce_spin_face_dir( dm_w ) ;
-		if( is_forced || !st->gb_used ){
+		if( ( is_forced || !st->gb_used ) && !st->pds_no_bounce ){
 			st->mode = BOUNCE_MODE_GROUND_FALL ;
 			st->wall_dir = 0 ;
 			st->char_switched = 0 ;
 			dm_w->ukemi_flag = 0 ;
 			pl_char_set( dm_w, Char_Damage, 28 ) ;	/* the upright spin: pl_bounce_turn points its head down the fall */
 		} else {
-			/* Already spent in this combo: falls directly into knockdown without bouncing. */
+			/* Already spent in this combo, or taken by PDS: falls directly into knockdown without bouncing. PDS keeps
+			   the move's own knockdown: hard when its rule says so and PDS has not softened it. */
+			if( st->pds_no_bounce ) dm_w->ukemi_flag = st->hard_down ? 0 : 120 ;
 			bounce_clear_motion( dm_w->work_no ) ;
 		}
 		break ;
@@ -557,7 +616,9 @@ void pl_bounce_on_damage_post( PLAYER_WORK *dm_w, const PLAYER_WORK *at_w, BOUNC
 		st->char_switched = 0 ;
 		bounce_spin_face_dir( dm_w ) ;
 		pl_char_set( dm_w, Char_Damage, 28 ) ;
-		if( !st->wb_count ){
+		if( st->pds_no_bounce ){
+			st->mode = BOUNCE_MODE_WALL_KNOCKBACK ;	/* PDS took the bounce: it follows its launch into its knockdown */
+		} else if( !st->wb_count ){
 			st->mode = BOUNCE_MODE_WALL_FLY ;
 			dm_w->ukemi_flag = 0 ;
 		} else if( st->wb_count == 1 ){

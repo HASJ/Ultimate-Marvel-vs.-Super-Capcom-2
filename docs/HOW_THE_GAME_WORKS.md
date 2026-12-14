@@ -1145,10 +1145,22 @@ guarded, before the damage and the reaction:
   a new action. A hit row with `A_HYPER` is never counted.
 - Each repeat deals `PDS_DMG_PCT` (80) percent of the use before: 100, 80, 64, 51... `pl_pds_on_hit` leaves the
   percent in `pds_pct`, and `dm_calc` applies it after every other rate (`pl_pds_dmg`), at least 1.
-- `pds_step` is how many uses past the free ones (`PDS_FREE_USES`, 3, or the row's `free_uses`) the hit is on. The
-  reactions do not read it yet: the steps that take the bounce, the knockdown and the hit stun away are not built.
-- `MVC2_PDS_TRACE=1` logs a `PDS` line for every hit of a flagged move and for its damage. `MVC2_PDS_TEST=1` flags
-  Ryu's six standing normals as one move, for a test run.
+- `pds_step` is how many uses past the free ones (`PDS_FREE_USES`, 3, or the row's `free_uses`) the hit is on. Each
+  takes the strongest property the hit still has. `pds_strip_set` (`src/pl_bounce.c`, called by
+  `pl_bounce_on_damage_pre`) works out what is lost and leaves it in `pds_strip`:
+  1. `PDS_NO_BOUNCE`: the bounce of a `bounce_rules` row, forced or not. The victim flies and falls into the move's
+     own knockdown, as a spent bounce does.
+  2. `PDS_NO_HARD`: a hard knockdown (a `hard_down_rules` row, a hit row of reaction 21, a hard `air_down_rules` row)
+     is a soft one.
+  3. `PDS_TECH`: the air recovery the hit refused (any of the above, a `soft_down_rules` or `air_down_rules` row, a hit
+     row of reaction 2) is allowed: the hit's own launch, reaction 1.
+  4. The hit stun is cut, for three uses (`PDS_STUN_MASK`), and then the move stops comboing (`PDS_END`). These two
+     are worked out but not applied yet.
+  A hit starts at the first of them it has. Only the launches and the push-back are touched (reactions 0, 1, 2 and
+  21, or a bounce): a freeze, a shock, a dizzy, a curse, a snapback, a hold and a knock-out keep what they do.
+- `MVC2_PDS_TRACE=1` logs a `PDS` line for every hit of a flagged move, for its damage and for the reaction a step
+  leaves. `MVC2_PDS_TEST=1` flags Ryu's six standing normals as one move and Ken's `5HK` as another, for a test run;
+  with it, `MVC2_PDS_TEST_STEP1`, `_STEP2` and `_STEP4` add 1, 2 and 4 to every flagged hit's step.
 
 **The reaction isn't always the row's.** The row's reaction is just the starting point. `pl_damage` and `dm_data_set`
 change `dm_no` before `dm_tbl` is called:

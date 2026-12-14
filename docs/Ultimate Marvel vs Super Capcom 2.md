@@ -479,8 +479,8 @@ Deferred from v0.6.50 on 2026-11-26: it came after the tools and the move editor
   - [x] A use counts once per move, not once per hit
   - [/] The versions of one move (LP, MP and HP, ground and air) share one count by default. The move editor can split them. The engine counts by a row's group; the editor's part is not built
   - [x] Damage is a property too, and it deteriorates on every use: each repeat of a flagged move in a combo deals 80% of the one before (100, 80, 64, 51...), from the second use on. The game's own combo scaling (`dm_hit_rate_tbl`) and the other rates still apply
-  - [ ] A flagged move keeps its other properties for its first three uses in a combo. Three is the default
-  - [ ] From the fourth use on, each use takes away the strongest property the move still has. The engine derives the steps from the move's own properties:
+  - [x] A flagged move keeps its other properties for its first three uses in a combo. Three is the default
+  - [/] From the fourth use on, each use takes away the strongest property the move still has (steps 1 to 3 are built, 4 and 5 are not). The engine derives the steps from the move's own properties:
     1. A ground or wall bounce, forced or not, is lost. The move keeps its own knockdown
     2. A hard knockdown becomes a soft knockdown
     3. A hit with no air tech becomes techable
@@ -489,7 +489,7 @@ Deferred from v0.6.50 on 2026-11-26: it came after the tools and the move editor
     - A move starts at the first step that applies to it: a plain air normal starts at step 4
     - Example: a forced ground bounce with a soft knockdown bounces on uses 1 to 3, gives a soft knockdown on the 4th and techable hit stun on the 5th, less hit stun on the 6th, 7th and 8th, and stops comboing on the 9th
     - Step 4 on a standing push-back gets new code: its hit stun is the length of the animation
-  - [ ] Freeze, shock, dizzy crumple and curse reactions are exempt from the steps for now
+  - [x] Freeze, shock, dizzy crumple and curse reactions are exempt from the steps for now (the steps touch only the launches and the push-back)
   - [/] Hyper combos are exempt from every step (they are not counted; the steps are not built)
   - [ ] Installs on a list of exempt installs (Hayato's, for example) are exempt while they last. Uses made during an exempt install are counted
     - The list is apart from the hyper mark (`A_HYPER` on a hit), which also changes a hit's damage scaling, gauge and guard
