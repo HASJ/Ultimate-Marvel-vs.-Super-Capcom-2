@@ -6,8 +6,7 @@
   - [x] The held side may counter-tag during it, from the magnet's hit through the hold and the drag: the partner comes in, and the held fighter stays caught until the magnets let go (see [system.md](system.md), Counter-tag)
   - [x] The Beta assist is the HK version (it was the LK one), and so is the Beta variable counter (`pl2c_sp_assist`, `pl2c_sp_zero`, `src/s_pl2c.c`)
 - Magnetic Blast
-  - Add 3f airdash cancellable window 2f after the projectile has been launched
+  - [ ] Add 3f airdash cancellable window 2f after the projectile has been launched
 - 5HP
   - [x] Wall bounce on hit, only against an airborne opponent (`bounce_rules[]` with `need_air`, `src/pl_bounce.c`)
     - A grounded opponent takes its launch as before
-    - It counts as one of the combo's wall bounces
