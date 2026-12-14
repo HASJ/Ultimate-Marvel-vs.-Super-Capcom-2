@@ -554,7 +554,7 @@ bool app_baseline_accept(App *app, const StrList *rels, char **err)
                      c_data_chain_off_rules_free, chain_off_equal);
         ACCEPT_TABLE(NmlFromVec, from_rules, c_data_parse_nml_from_rules, c_data_nml_from_rules_copy,
                      c_data_nml_from_rules_free, from_equal);
-        app->rbeat_default = c_data_parse_rbeat_default(root);
+        app->rbeat_default = c_data_parse_rbeat_default(root, app->char_id);
     }
     if (act) ACCEPT_TABLE(IntVec, atck_gauge_tbl, parse_gauge, c_data_intvec_copy, intvec_free, intvec_equal);
     if (chains) {

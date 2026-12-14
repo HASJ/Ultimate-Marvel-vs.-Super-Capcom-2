@@ -132,7 +132,7 @@ static ptrdiff_t rbeat_row(const App *app)
     return -1;
 }
 
-/* The default (RBEAT_DEFAULT_PCT) when the character has no row, else its override row: on/off and the percent.
+/* The default (the percent the character's original chain gives, pl_rbeat_pct) when the character has no row, else its override row: on/off and the percent.
  * An off row shows the default percent, the one an override turned on again starts from. */
 static void sync_rbeat_to_ui(App *app)
 {
@@ -148,7 +148,7 @@ static void sync_rbeat_to_ui(App *app)
     app->suppress_callbacks = suppressed;
     char text[96];
     if (def < 0) snprintf(text, sizeof text, "Reverse beat: RBEAT_DEFAULT_PCT not found in src/pl_com.c");
-    else if (i < 0) snprintf(text, sizeof text, "Reverse beat: the default (%s, %" PRId64 "%%)", def ? "on" : "off", def);
+    else if (i < 0) snprintf(text, sizeof text, "Reverse beat: the default by its chain (%s, %" PRId64 "%%)", def ? "on" : "off", def);
     else if (on) snprintf(text, sizeof text, "Reverse beat: this character's override (on, %" PRId64 "%%)", pct);
     else snprintf(text, sizeof text, "Reverse beat: this character's override (off)");
     tkc_var_set(app->tk, app->var_rbeat_status, text);

@@ -663,8 +663,9 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     },
     {
         "rbeat_default",
-        "On: this character uses RBEAT_DEFAULT_PCT (src/pl_com.c), the reverse beat every character has. Off: it has "
-        "an override row in rbeat_rules[] with the switch and percent shown here. Per-character tuning waits for the "
+        "On: this character uses the reverse beat every character has, with the penalty its original chain gives: "
+        "RBEAT_DEFAULT_PCT (src/pl_com.c) for a full six-normal chain, RBEAT_CHAIN_STEP_PCT less for each normal "
+        "short of it (rbeat_chain_len[]). Off: it has an override row in rbeat_rules[] with the switch and percent shown here. Per-character tuning waits for the "
         "open beta.\nRead by: src/pl_com.c:pl_rbeat_pct",
     },
     {
@@ -699,8 +700,8 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     },
     {
         "rbeat_status",
-        "Which reverse beat this character has: the default every character has (RBEAT_DEFAULT_PCT in src/pl_com.c, "
-        "on or off, with its percent), or this character's override row of rbeat_rules[] (on with its percent, or "
+        "Which reverse beat this character has: the default every character has (on or off, with the percent its "
+        "original chain gives: RBEAT_DEFAULT_PCT and RBEAT_CHAIN_STEP_PCT in src/pl_com.c), or this character's override row of rbeat_rules[] (on with its percent, or "
         "off).\n"
         "Read by: src/pl_com.c:pl_rbeat_pct",
     },

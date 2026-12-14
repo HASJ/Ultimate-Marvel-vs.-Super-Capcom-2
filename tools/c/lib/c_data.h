@@ -326,7 +326,7 @@ bool c_data_save_cancel_rules(const char *root, const CancelRule *rules, size_t 
 /* rbeat_rules[] between REVERSE_BEAT_BEGIN and REVERSE_BEAT_END (override rows; pct 0 turns reverse beat off); the
  * save rewrites that region only (false when the file or the markers are missing) */
 void c_data_parse_rbeat_rules(const char *root, RbeatVec *out);
-int64_t c_data_parse_rbeat_default(const char *root); /* RBEAT_DEFAULT_PCT, -1 if missing */
+int64_t c_data_parse_rbeat_default(const char *root, int64_t char_id); /* char_id's default percent, -1 if missing */
 bool c_data_save_rbeat_rules(const char *root, const RbeatRule *rules, size_t n);
 RbeatVec c_data_rbeat_rules_copy(const RbeatRule *v, size_t n);
 void c_data_rbeat_rules_free(RbeatVec *v);

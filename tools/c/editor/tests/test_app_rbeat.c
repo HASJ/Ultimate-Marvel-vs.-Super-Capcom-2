@@ -1,4 +1,5 @@
-/* Reverse beat on the Gauge, Cancels & Other tab: every character uses RBEAT_DEFAULT_PCT of src/pl_com.c unless
+/* Reverse beat on the Gauge, Cancels & Other tab: every character uses the percent its original chain gives
+ * (RBEAT_DEFAULT_PCT less RBEAT_CHAIN_STEP_PCT per normal short of six, src/pl_com.c; 65 for Ryu) unless
  * an override row of rbeat_rules[] (between REVERSE_BEAT_BEGIN and REVERSE_BEAT_END) says otherwise. The editor
  * loads the default and the rows, the switches write or remove the character's row, and the save rewrites the
  * marked region only (c_data_save_rbeat_rules, the writer the Save and Test in Game use), into a copy of the real
@@ -86,14 +87,14 @@ static void test_reverse_beat_default_override_and_save(void)
     util_mkdirs(src_dir);
     REQUIRE(util_write_bytes(file, orig, strlen(orig)));
 
-    /* load: the default, and no row for Ryu */
-    CHECK_INT_EQ(app->rbeat_default, 80);
+    /* load: the default (Ryu chains three normals: 80 - 3 * 5), and no row for Ryu */
+    CHECK_INT_EQ(app->rbeat_default, 65);
     REQUIRE(row_of(app, 0) < 0);
     app_sync_cancel_to_ui(app);
     CHECK_INT_EQ(tkc_var_get_bool(tk, app->var_rbeat_default), 1);
     CHECK_INT_EQ(tkc_var_get_bool(tk, app->var_rbeat_on), 1);
-    CHECK_STR_EQ(tkc_var_get(tk, app->var_rbeat_pct), "80");
-    CHECK_STR_EQ(tkc_var_get(tk, app->var_rbeat_status), "Reverse beat: the default (on, 80%)");
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_rbeat_pct), "65");
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_rbeat_status), "Reverse beat: the default by its chain (on, 65%)");
     size_t undo_base = app->undo_stack.n;
 
     /* the default's own value writes no row */
@@ -102,14 +103,14 @@ static void test_reverse_beat_default_override_and_save(void)
     CHECK(!app->rbeat_dirty);
 
     /* the percent: an override row */
-    tkc_var_set_int(tk, app->var_rbeat_pct, 65);
+    tkc_var_set_int(tk, app->var_rbeat_pct, 70);
     app_on_rbeat_changed(app);
     ptrdiff_t i = row_of(app, 0);
     REQUIRE(i >= 0);
-    CHECK_INT_EQ(app->rbeat_rules.v[i].pct, 65);
+    CHECK_INT_EQ(app->rbeat_rules.v[i].pct, 70);
     CHECK(app->rbeat_dirty);
     CHECK_INT_EQ(tkc_var_get_bool(tk, app->var_rbeat_default), 0);
-    CHECK_STR_EQ(tkc_var_get(tk, app->var_rbeat_status), "Reverse beat: this character's override (on, 65%)");
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_rbeat_status), "Reverse beat: this character's override (on, 70%)");
 
     /* off: the row's percent is 0, the spin shows the default */
     tkc_var_set_int(tk, app->var_rbeat_on, 0);
@@ -117,7 +118,7 @@ static void test_reverse_beat_default_override_and_save(void)
     i = row_of(app, 0);
     REQUIRE(i >= 0);
     CHECK_INT_EQ(app->rbeat_rules.v[i].pct, 0);
-    CHECK_STR_EQ(tkc_var_get(tk, app->var_rbeat_pct), "80");
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_rbeat_pct), "65");
     CHECK_STR_EQ(tkc_var_get(tk, app->var_rbeat_status), "Reverse beat: this character's override (off)");
 
     /* save the off row, read it back; the rest of the file is unchanged */
@@ -156,7 +157,7 @@ static void test_reverse_beat_default_override_and_save(void)
     tkc_var_set_int(tk, app->var_rbeat_default, 1);
     app_on_rbeat_default_changed(app);
     CHECK(row_of(app, 0) < 0);
-    CHECK_STR_EQ(tkc_var_get(tk, app->var_rbeat_status), "Reverse beat: the default (on, 80%)");
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_rbeat_status), "Reverse beat: the default by its chain (on, 65%)");
     REQUIRE(save_and_reread(app, root, &back));
     CHECK_INT_EQ(back.n, 0);
     c_data_rbeat_rules_free(&back);
@@ -187,7 +188,7 @@ static void test_reverse_beat_default_override_and_save(void)
     tkc_var_set_int(tk, app->var_rbeat_default, 0);
     app_on_rbeat_default_changed(app);
     i = row_of(app, 0);
-    CHECK(i >= 0 && app->rbeat_rules.v[i].pct == 80);
+    CHECK(i >= 0 && app->rbeat_rules.v[i].pct == 65);
 
     /* undo walks back to the loaded state, clean */
     CHECK_INT_EQ(app->undo_stack.n - undo_base, 5);
@@ -195,7 +196,7 @@ static void test_reverse_beat_default_override_and_save(void)
     CHECK(row_of(app, 0) < 0);
     CHECK(!app->rbeat_dirty);
     CHECK_INT_EQ(tkc_var_get_bool(tk, app->var_rbeat_default), 1);
-    CHECK_STR_EQ(tkc_var_get(tk, app->var_rbeat_status), "Reverse beat: the default (on, 80%)");
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_rbeat_status), "Reverse beat: the default by its chain (on, 65%)");
 
     DeleteFileA(file);
     RemoveDirectoryA(src_dir);

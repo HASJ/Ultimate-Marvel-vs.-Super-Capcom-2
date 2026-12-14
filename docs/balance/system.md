@@ -124,10 +124,10 @@ The changes this mod has made to the rules every character plays by. What one ch
   - [x] On the ground and in the air, in every jump (normal jump, super jump, flight, air dash)
   - [x] Each normal once a string. Forward or back does not make a plain normal a new one, nor up or down in the air. A command normal is a normal of its own (`rbeat_cmd_nmls[]`, `src/pl_com.c`), and in a string it cancels on hit or block even where its frames forbid a cancel
   - [x] Every chain of the original game still works: a light button gives what the chain table gives, else the medium once a light of that kind is in the string
-  - [x] Damage penalty: after a cancel into a lighter normal on hit, every later hit of that combo does 80% of its damage, after the game's own scaling (`RBEAT_DEFAULT_PCT`)
+  - [x] Damage penalty: after a cancel into a lighter normal on hit, every later hit of that combo does a percent of its damage, after the game's own scaling: 80% for a character whose original chain has all six normals, 5% less per normal short of six (75% for five, 65% for light > medium > heavy, 60% for light into medium or heavy only; `RBEAT_DEFAULT_PCT`, `RBEAT_CHAIN_STEP_PCT`, `rbeat_chain_len[]`)
   - [x] A ground command normal that leaves the ground (Guile's 4LK and 4HK) cancels into an air normal not yet used
   - [x] On trial: a press that would give a normal already used is dropped, and the next button held with it is tried (`RBEAT_DROP_USED`)
-  - [x] Per character in the move editor: the penalty's percent, or off (`rbeat_rules[]`). The table is empty, so everyone has the default
+  - [x] Per character in the move editor: the penalty's percent, or off (`rbeat_rules[]`). The table is empty, so everyone has the percent their chain gives
 - [x] Chains can be turned off per character in the move editor (`chain_off_rules[]`). The table is empty
 - [x] Normal-into-normal cancel rules per move (`nml_cancel_rules[]`, `src/pl_com.c`): a normal with at least one row cancels only into the normals its rows list, in place of its chain table. The table is empty
   - [x] A normal can be used once a string, so a rule cannot loop A into B into A

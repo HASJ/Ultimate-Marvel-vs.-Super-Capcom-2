@@ -86,7 +86,7 @@ static void init_state(App *app)
     c_data_parse_bounce_rules(app->repo_root, &app->bounce_rules);
     c_data_parse_cancel_rules(app->repo_root, &app->cancel_rules);
     c_data_parse_rbeat_rules(app->repo_root, &app->rbeat_rules);
-    app->rbeat_default = c_data_parse_rbeat_default(app->repo_root);
+    app->rbeat_default = c_data_parse_rbeat_default(app->repo_root, app->char_id);
     c_data_parse_chain_off_rules(app->repo_root, &app->chain_off_rules);
     c_data_parse_nml_from_rules(app->repo_root, &app->from_rules);
     app->from_normals_char = -1;

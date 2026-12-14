@@ -238,7 +238,7 @@ static void nav_read(App *app, int char_id, NavLoad *ld)
     c_data_parse_bounce_rules(root, &ld->bounce);
     c_data_parse_cancel_rules(root, &ld->cancel);
     c_data_parse_rbeat_rules(root, &ld->rbeat);
-    ld->rbeat_default = c_data_parse_rbeat_default(root);
+    ld->rbeat_default = c_data_parse_rbeat_default(root, char_id);
     c_data_parse_chain_off_rules(root, &ld->chain_off);
     c_data_parse_nml_from_rules(root, &ld->from);
     c_data_parse_atck_gauge_tbl(root, &ld->gauge);

@@ -507,10 +507,29 @@ static const NML_CANCEL_RULE nml_cancel_rules[] = {
 /* Reverse beat, every character (after Melty Blood's): a fighter may cancel any of its ground normals
    into any other not yet used in the string, heavier into lighter too (pl_nml_atck_ck, pl_act.c). A
    cancel into a lighter normal on hit is a reverse beat: every later hit of that combo does pct percent
-   of its damage (dm_calc, pl_dmg.c). Every character uses RBEAT_DEFAULT_PCT; a row of rbeat_rules[]
-   overrides it for one character: pct 1 to 100 (100 for no penalty), or 0 to turn reverse beat off for
-   that character (its strings are the game's chains). Per-character tuning waits for the open beta. */
+   of its damage (dm_calc, pl_dmg.c). The percent follows the character's original chain (the user,
+   2026-12-14): the fewer normals the game let it chain, the more reverse beat adds to its strings, so the
+   heavier the penalty. A character whose chain table gives the full six normals (Strider) gets
+   RBEAT_DEFAULT_PCT; each normal its longest ground chain lacks takes RBEAT_CHAIN_STEP_PCT more off.
+   A row of rbeat_rules[] overrides it for one character: pct 1 to 100 (100 for no penalty), or 0 to turn
+   reverse beat off for that character (its strings are the game's chains). Per-character tuning waits for
+   the open beta. */
 #define RBEAT_DEFAULT_PCT	80
+#define RBEAT_CHAIN_STEP_PCT	5
+
+/* The longest ground chain, in normals, that each character's original chain table allows (lp_tbl to hk_tbl,
+   or nml_tbl, in its s_plXX.c), by pl_type. Air strings use the same number. 6: LP > LK > MP > MK > HP > HK
+   (Strider, Morrigan, Ken); 5: the same without HP > HK (Wolverine, Anakaris); 3: light > medium > heavy (Ryu,
+   Akuma); 2: light > medium or light > heavy, no medium into heavy (Magneto, Zangief); 0: no table read
+   (Abyss), RBEAT_DEFAULT_PCT. */
+static const Uint8 rbeat_chain_len[] = {
+	/* RBEAT_CHAIN_LEN_BEGIN */
+	3, 2, 3, 6, 5, 6, 5, 5, 6, 3, 6, 3, 3, 2, 2, 3,	/* 00 Ryu .. 0f Doctor Doom */
+	2, 3, 3, 6, 6, 2, 5, 3, 0, 0, 0, 6, 3, 3, 3, 5,	/* 10 Tron Bonne .. 1f B.B. Hood */
+	6, 3, 3, 3, 3, 3, 3, 6, 6, 2, 6, 3, 2, 2, 6, 2,	/* 20 Felicia .. 2f Silver Samurai */
+	3, 3, 2, 6, 2, 2, 6, 2, 6, 5, 3,	/* 30 Omega Red .. 3a Servbot */
+	/* RBEAT_CHAIN_LEN_END */
+} ;
 typedef struct RBEAT_RULE {
 	Uint8 pl_type;
 	Uint8 pct;	/* the damage percent of the hits after a reverse beat */
@@ -522,15 +541,19 @@ static const RBEAT_RULE rbeat_rules[] = {
 	{ 0xff, 0 },
 } ;
 
-/* The character's reverse-beat damage percent: its row's, else RBEAT_DEFAULT_PCT; 0 if a row turns it off */
+/* The character's reverse-beat damage percent: its row's, else the one its original chain gives
+   (RBEAT_DEFAULT_PCT less RBEAT_CHAIN_STEP_PCT for each normal short of six); 0 if a row turns it off */
 Uint8 pl_rbeat_pct( const PLAYER_WORK *pl_w )
 {
 	const RBEAT_RULE *r ;
+	Uint8 n ;
 
 	for( r = rbeat_rules ; r->pl_type != 0xff ; r ++ ){
 		if( r->pl_type == pl_w->pl_type ) return r->pct ;
 	}
-	return RBEAT_DEFAULT_PCT ;
+	n = pl_w->pl_type < sizeof( rbeat_chain_len ) ? rbeat_chain_len[pl_w->pl_type] : 0 ;
+	if( !n || n > 6 ) return RBEAT_DEFAULT_PCT ;
+	return RBEAT_DEFAULT_PCT - RBEAT_CHAIN_STEP_PCT * ( 6 - n ) ;
 }
 
 /* Chains on or off, per character: every character's chains are on. A row of chain_off_rules[] turns them off for

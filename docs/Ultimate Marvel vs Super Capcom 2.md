@@ -231,10 +231,17 @@ from trying the characters in training mode):
     blocked the cancel the player wanted until the normal ended: j.HP, then HP and LP pressed in its freeze, now gives
     j.LP. `RBEAT_DROP_USED` in `src/pl_act.c` at 0 turns it off.
   - [x] Hits after a reverse beat get a damage scaling penalty, so rebeat combos deal less than standard routes. A
-    cancel into a lighter normal on hit makes every later hit of that combo do `RBEAT_DEFAULT_PCT` (80%) of its damage
-    (after the game's own scaling), until the combo ends.
+    cancel into a lighter normal on hit makes every later hit of that combo do a percent of its damage (after the
+    game's own scaling), until the combo ends.
+  - [x] The penalty follows the character's original chain (the user, 2026-12-14): the fewer normals the game let it
+    chain, the more reverse beat gives it, so the heavier the penalty. `rbeat_chain_len[]` (`src/pl_com.c`) holds the
+    longest ground chain each character's original table allows; a full six-normal chain (LP > LK > MP > MK > HP > HK)
+    gives `RBEAT_DEFAULT_PCT` (80%), and each normal short of six takes `RBEAT_CHAIN_STEP_PCT` (5) more off: 80% for
+    the six-normal chain (Strider, Morrigan, Ken, Chun-Li, Iron Man...), 75% for five (the same without HP > HK:
+    Wolverine, Anakaris, Cyclops, Marrow, B.B. Hood), 65% for light > medium > heavy (Ryu, Akuma, Captain America...),
+    60% for light into medium or heavy only (Magneto, Zangief, Hulk, Sentinel...). Air strings use the same percent.
   - [x] Per character, set through the move editor: `rbeat_rules[]` in `src/pl_com.c`, next to the cancel rules, holds
-    override rows (a percent, or 0 for off); it is empty, so every character uses the default. The editor's Gauge,
+    override rows (a percent, or 0 for off); it is empty, so every character uses the percent its chain gives. The editor's Gauge,
     Cancels & Other tab shows whether the character uses the default or an override and edits the override (Use
     Default, Reverse Beat, Damage after one).
   - [x] Chains on or off per character, set through the move editor (Chains switch on the same tab): a row of

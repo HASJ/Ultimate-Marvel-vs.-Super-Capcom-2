@@ -1402,8 +1402,11 @@ static void cd_write_same_eol(const char *path, const char *text)
     else if (!util_write_bytes(path, text, strlen(text))) util_die("cannot write %s", path);
 }
 
-/* RBEAT_DEFAULT_PCT of src/pl_com.c: the reverse-beat percent of a character without a row; -1 if it is missing */
-int64_t c_data_parse_rbeat_default(const char *root)
+/* The reverse-beat percent of character char_id without a row, as pl_rbeat_pct (src/pl_com.c) gives it:
+ * RBEAT_DEFAULT_PCT less RBEAT_CHAIN_STEP_PCT for each normal its rbeat_chain_len[] entry (between
+ * RBEAT_CHAIN_LEN_BEGIN and RBEAT_CHAIN_LEN_END) is short of six; RBEAT_DEFAULT_PCT itself for an entry of 0, a
+ * character past the table or no table; -1 if RBEAT_DEFAULT_PCT is missing */
+int64_t c_data_parse_rbeat_default(const char *root, int64_t char_id)
 {
     size_t mk = cd_mark();
     char *path = cd_tmp(cd_join(root, "src/pl_com.c"));
@@ -1414,6 +1417,30 @@ int64_t c_data_parse_rbeat_default(const char *root)
         if (m) {
             pct = py_int0(cd_grp(m, 1));
             pyre_match_free(m);
+        }
+        int64_t step = 0;
+        m = pyre_search(pyre_cached("#define\\s+RBEAT_CHAIN_STEP_PCT\\s+(\\d+)", 0), text, 0, PYRE_END);
+        if (m) {
+            step = py_int0(cd_grp(m, 1));
+            pyre_match_free(m);
+        }
+        const char *b = strstr(text, "/* RBEAT_CHAIN_LEN_BEGIN */"), *e = strstr(text, "/* RBEAT_CHAIN_LEN_END */");
+        if (pct >= 0 && b && e && e > b && char_id >= 0) {
+            b += strlen("/* RBEAT_CHAIN_LEN_BEGIN */");
+            char *region = cd_tmp(util_xstrndup(b, (size_t)(e - b)));
+            char *body = cd_tmp(c_data_strip_c_comments(region));
+            int64_t idx = 0, len = 0;
+            for (const char *p = body; *p; p++) {
+                if (*p < '0' || *p > '9') continue;
+                char *end;
+                long v = strtol(p, &end, 0);
+                if (idx++ == char_id) {
+                    len = v;
+                    break;
+                }
+                p = end - 1;
+            }
+            if (len > 0 && len <= 6) pct -= step * (6 - len);
         }
     }
     cd_release(mk);
