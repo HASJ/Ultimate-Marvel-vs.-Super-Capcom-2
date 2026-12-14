@@ -887,16 +887,19 @@ static int dc_training_get_dummy_info( MVC2_TR_DUMMY_INFO *out )
 
 		f->pl_stance = ( unsigned char )w->pl_stance ;
 		f->dm_no = ( unsigned char )w->dm_no ;
-		/* The measurement harness reads a hard knockdown here: a launch that ends lying down (the launch without the
-		   air recovery, 2; the launch, 1, once something has refused its air recovery; the knock away, 10) whose
-		   ground recovery is gone (ukemi_flag 0: dm_buttobi_down and dm_away_down then leave the fighter down for
-		   the full time), whatever took it: the hit row's own reaction 21 (dm_buttobi_ukemi_ng changes dm_no from 21
-		   to 2 before the snapshot), a row of air_hit_rules or ground_hit_rules, or a move's own code. A bounce
+		/* The measurement harness reads a hard knockdown here: a reaction that ends lying down (the launch without
+		   the air recovery, 2; the launch, 1, once something has refused its air recovery; the knock away, 10; the
+		   sweep, 4; reaction 7; the slam, 17) whose ground recovery is gone (ukemi_flag 0: dm_buttobi_down,
+		   dm_away_down, dm_sweep_move, dm_07_3 and dm_slam_down then leave the fighter down for the full time),
+		   whatever took it: the hit row's own reaction 21 (dm_buttobi_ukemi_ng changes dm_no from 21 to 2 before the
+		   snapshot), a row of air_hit_rules or ground_hit_rules, or a move's own code. A bounce
 		   (src/pl_bounce.c) holds ukemi_flag at 0 while it flies, whatever it ends in: there the bounce says which
 		   knockdown it is (hard only with a row of hard_down_rules). A knocked-out fighter is not counted. */
 		if( !w->ukemi_flag && w->vital_new > 0
 		 && ( ( w->dm_no == 2 && ( w->routine_1 == PL_DAMAGE || w->routine_1 == PL_CAUGHT ) )
-		   || ( w->routine_1 == PL_DAMAGE && ( w->dm_no == 10 || ( w->dm_no == 1 && w->recover_ng_flag ) ) ) )
+		   || ( w->routine_1 == PL_DAMAGE && ( w->dm_no == 10 || w->dm_no == 4 || w->dm_no == 7 || w->dm_no == 17
+		                                    || ( w->dm_no == 1 && w->recover_ng_flag ) ) ) )
+
 		 && pl_bounce_down_kind( w ) != 0 ){
 			f->reserved[0] = 21 ;
 		}

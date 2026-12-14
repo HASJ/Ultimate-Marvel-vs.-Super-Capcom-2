@@ -1750,11 +1750,11 @@ static void chain08_atck( PLAYER_WORK *pl_w )
 	static void ( *chain08_jmp[])( PLAYER_WORK *pl_w ) = {
 		chain08_init, chain08_move, chain08_land, chain08_move_e,
 	} ;
-	PLAYER_WORK *em ;
 
-	em = pl_w->target_w ;
+	/* the stock game took the ground recovery of an opponent that his knock away (pl12_at_chain_11) had thrown, each
+	   frame of this routine: that hard knockdown is now the hit's own (air_hit_rules and ground_hit_rules,
+	   src/pl_bounce.c) */
 	chain08_jmp[pl_w->routine_3]( pl_w ) ;
-	if( em->dm_no == 10 && em->dm_hit_w == pl_w ) em->ukemi_flag = 0 ;
 }
 
 /*==============================================================*/

@@ -295,9 +295,11 @@ void frame_data_code_defense(const char *repo_root, int64_t char_id, int64_t dep
  * (pl_bounce_on_damage_pre), on a standing opponent and at the move's first use in a combo: a bounce that needs no
  * airborne opponent (a rule of bounce_rules) makes it the launch without the air recovery (2), ending in a hard
  * knockdown where hard_down_rules has the row (given as 21); without a bounce, a row of soft_down_rules makes it 2
- * as well. A hold, a dizzy and a snapback (3, 5, 6, 12, 19) take no bounce. */
+ * as well. A hold, a dizzy and a snapback (3, 5, 6, 12, 19) take no bounce. ground_down: the knockdown ground_hit_rules
+ * gives the row (0 none, 1 soft, 2 hard): where the reaction ends lying down it reads 2 or, hard, 21. */
 int64_t frame_data_rule_reaction(int64_t char_id, int64_t atck_no, int64_t dm_no, const BounceRule *rules, size_t n_rules,
-                                 bool soft_down, bool hard_down);
+                                 bool soft_down, bool hard_down, int ground_down);
+
 /* The reactions of a character's hit rows, known by their place among them: dm[i] is what rows[i]'s hit does. While
  * one is in use, dm_no_of and reaction_tag answer from it for a hit row of `rows` (and so do the on-hit column and
  * the properties). frame_data_reactions_use returns the one it replaces (NULL: none), to be put back. */

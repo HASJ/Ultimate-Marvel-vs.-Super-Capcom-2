@@ -114,7 +114,7 @@ typedef struct MVC2_TR_DUMMY_FIGHTER {
     unsigned char can_air_tech;
     unsigned char can_ground_tech;
     signed char   pl_personal;      /* assist type 0..2 (alpha/beta/gamma) */
-    unsigned char reserved[3];      /* [0]: 21 while the fighter is in a hard knockdown: a launch that ends lying down (dm_no 2 or 10, or 1 with its air recovery refused) with no ground recovery (ukemi_flag 0), whatever took it (the hit row's own reaction 21, a rule table, a move's own code), or a bounce that ends hard; otherwise 0 */
+    unsigned char reserved[3];      /* [0]: 21 while the fighter is in a hard knockdown: a reaction that ends lying down (dm_no 2, 4, 7, 10 or 17, or 1 with its air recovery refused) with no ground recovery (ukemi_flag 0), whatever took it (the hit row's own reaction 21, a rule table, a move's own code), or a bounce that ends hard; otherwise 0 */
     short         guard_timer;
     short         hit_stop;
     unsigned short down_timer;

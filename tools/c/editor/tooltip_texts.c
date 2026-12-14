@@ -605,14 +605,14 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
         "The version of the move the fields beside show and edit: both, the light one or the heavy one (the "
         "attacker's atck_level: 0 light, anything else heavy). 'Both versions' writes the two alike. Choosing a "
         "version changes nothing by itself. Stored in src/pl_bounce.c air_hit_rules[] (its level column).\n"
-        "Read by: src/pl_bounce.c:air_hit_find",
+        "Read by: src/pl_bounce.c:hit_rule_find",
     },
     {
         "hd_air_on",
         "If checked, this version of the hit has values of its own against an opponent who is in the air when hit. "
         "Unchecked, an airborne opponent takes the hit row's own reaction, angle and power. A grounded opponent "
         "always takes the hit row's. Stored in src/pl_bounce.c air_hit_rules[].\n"
-        "Read by: src/pl_bounce.c:air_hit_find",
+        "Read by: src/pl_bounce.c:hit_rule_find",
     },
     {
         "hd_air_down",
@@ -626,18 +626,18 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
         "hd_air_launch",
         "If checked, an airborne opponent is launched at the angle and power below in place of the hit row's. "
         "The canvas draws that launch in blue (Trajectory Arc); drag the arrow's tip to set both.\n"
-        "Read by: src/pl_bounce.c:pl_bounce_air_hit_set (called by dm_data_set, src/pl_dmg.c)",
+        "Read by: src/pl_bounce.c:pl_bounce_hit_rule_set (called by dm_data_set, src/pl_dmg.c)",
     },
     {
         "hd_air_vector",
         "Launch angle against an airborne opponent, 0..31, as the hit row's Launch Angle. It also takes the place "
         "of the attacker's own direction on a hit that uses it (ATCK_DIR).\n"
-        "Read by: src/pl_bounce.c:pl_bounce_air_hit_set",
+        "Read by: src/pl_bounce.c:pl_bounce_hit_rule_set",
     },
     {
         "hd_air_power",
         "Knockback power against an airborne opponent, 0..15, as the hit row's Knockback Power.\n"
-        "Read by: src/pl_bounce.c:pl_bounce_air_hit_set",
+        "Read by: src/pl_bounce.c:pl_bounce_hit_rule_set",
     },
     {
         "cancel_jump",

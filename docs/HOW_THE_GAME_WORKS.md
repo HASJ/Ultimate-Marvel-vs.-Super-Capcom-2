@@ -1154,10 +1154,10 @@ guarded, before the damage and the reaction:
   `pl_bounce_on_damage_pre`) works out what is lost and leaves it in `pds_strip`:
   1. `PDS_NO_BOUNCE`: the bounce of a `bounce_rules` row, forced or not. The victim flies and falls into the move's
      own knockdown, as a spent bounce does.
-  2. `PDS_NO_HARD`: a hard knockdown (a `hard_down_rules` row, a hit row of reaction 21, a hard `air_hit_rules` row)
-     is a soft one.
-  3. `PDS_TECH`: the air recovery the hit refused (any of the above, a `soft_down_rules` row, a knockdown of `air_hit_rules`, a hit
-     row of reaction 2) is allowed: the hit's own launch, reaction 1.
+  2. `PDS_NO_HARD`: a hard knockdown (a `hard_down_rules` row, a hit row of reaction 21, a hard row of `air_hit_rules`
+     or `ground_hit_rules`) is a soft one.
+  3. `PDS_TECH`: the air recovery the hit refused (any of the above, a `soft_down_rules` row, a knockdown of
+     `air_hit_rules` or `ground_hit_rules`, a hit row of reaction 2) is allowed: the hit's own launch, reaction 1.
   4. The hit stun is cut to 3/4, 1/2 and 1/4, for three uses (`PDS_STUN_MASK`). `pl_pds_react`, called by `pl_damage`
      once the reaction is set, cuts a launch's time before the air recovery (`recover_timer`, reaction 1) and a
      push-back's hold of its last frame (`timer1`, reaction 0). The rest of a push-back's hit stun is its animation,
@@ -1247,17 +1247,23 @@ change `dm_no` before `dm_tbl` is called:
   allowed), except for a hit a row of `hard_down_rules` names: that one ends hard (`ukemi_flag` 0), and the row can
   drive the fighter to the floor faster than the usual 5 dots a frame.
 - `air_hit_rules` (`src/pl_bounce.c`, between `AIR_HIT_RULES_BEGIN` and `AIR_HIT_RULES_END`) holds what a hit does
-  to an opponent in the air where that differs from its hit row. A grounded opponent always takes the hit row's own
-  values. A row names the character, the hit row and a `level`: the light version of the move, the heavy or both
-  (the attacker's `atck_level`).
-  - `down`: 1 is a soft knockdown and 2 a hard one. The hit keeps its row's reaction, and a victim it knocks into the
-    air cannot recover there (`recover_ng_flag`) nor, when hard, on the floor (`ukemi_flag` 0).
-    `pl_bounce_on_damage_post` applies it on the hit itself, so a cancel in the hit stop keeps it.
+  to an opponent in the air where that differs from its hit row, and `ground_hit_rules` (the next table, between
+  `GROUND_HIT_RULES_BEGIN` and `GROUND_HIT_RULES_END`) the same for an opponent standing or crouching. An opponent
+  lying down takes neither. A row names the character, the hit row and a `level`: the light version of the move, the
+  heavy or both (the attacker's `atck_level`). The stance is the victim's at the hit (`hit_stance`, kept by
+  `pl_bounce_on_damage_pre`: the reaction itself puts a launched victim in the air).
+  - `down`: 1 is a soft knockdown and 2 a hard one. The hit keeps its row's reaction, and where that ends with the
+    victim lying down (reactions 1, 2, 4, 7, 10 and 17) it cannot recover in the air (`recover_ng_flag`) nor, when
+    hard, on the floor (`ukemi_flag` 0). `pl_bounce_on_damage_post` applies it on the hit itself, so a cancel in the
+    hit stop keeps it. A push-back of a standing opponent (reaction 0) takes nothing from a ground row.
   - `vector` and `power`: the launch angle and knock-back power in place of the hit row's (`0xff` keeps the row's).
-    `pl_bounce_air_hit_set`, called by `dm_data_set` once it has taken the row's values, writes them to `dm_dir` and
+    `pl_bounce_hit_rule_set`, called by `dm_data_set` once it has taken the row's values, writes them to `dm_dir` and
     `dm_lv`; the angle also replaces the attacker's own direction on a hit that uses it (`ATCK_DIR`).
-  - The move editor writes the rows: the "Against an Airborne Opponent" block of its Knockback & Bounce tab. Akuma's
-    light dive (`j236LK`, a hard knockdown) is the one row.
+  - The move editor writes the rows of `air_hit_rules`: the "Against an Airborne Opponent" block of its Knockback &
+    Bounce tab. `ground_hit_rules` is edited in the source for now. Akuma's light dive (`j236LK`, a hard knockdown in
+    the air) and Hayato's chained knock away (hit row `0x4a`, a hard knockdown in both tables) are the rows. Hayato's
+    came from his code (the user, 2026-12-14): the stock game took the ground recovery in the routine of the chain's
+    next attack, each frame while that ran, so the knock away alone ended soft; now it is hard on the hit itself.
 - Not everything that decides a hit is in its hit row or in these tables: a character's own code can write the
   opponent's reaction fields while its move runs (and such a write is lost when the move is cancelled in the hit
   stop), give the attack an attribute, and the engine names some hit rows in its own code. `tools/c/build/hit_audit`
@@ -1267,8 +1273,10 @@ change `dm_no` before `dm_tbl` is called:
   such move, and its test suite fails on one.
 - The generated move lists (`docs/movelists/`) show a hit as these tables leave it on a standing opponent: a bounce
   that needs no airborne opponent and a row of `soft_down_rules` read `KD` in the on-hit column, a bounce with a row
-  of `hard_down_rules` reads `HKD`, and a knockdown of `air_hit_rules` is the property `Soft KD vs Air` or
-  `Hard KD vs Air`. A bounce that only an opponent in the air takes (`need_air`) is the property `Ground Bounce vs
+  of `hard_down_rules` reads `HKD`, a knockdown of `ground_hit_rules` reads `KD` or, hard, `HKD` where the hit's
+  reaction ends lying down, and a knockdown of `air_hit_rules` is the property `Soft KD vs Air` or
+  `Hard KD vs Air`. A bounce
+ that only an opponent in the air takes (`need_air`) is the property `Ground Bounce vs
   Air` or `Wall Bounce vs Air` (`GB vs Air`, `WB vs Air` in the game's own list); any other bounce is `Ground Bounce`
   or `Wall Bounce`. A measured value still takes the computed one's place where the measurement has one.
 - The first wall contact from a wall-bounce hit rebounds. The second stops the fighter at the wall and drops

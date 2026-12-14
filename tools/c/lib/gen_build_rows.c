@@ -384,7 +384,9 @@ static const FdReactions *reactions_begin(const GenBuildOptions *options, const 
                                                         mine->rows[i].damage_type & CONST_DM_NO_MASK,
                                                         bounce ? bounce->v : NULL, bounce ? bounce->n : 0,
                                                         (effects >> HA_EFFECT_SOFT_DOWN) & 1,
-                                                        (effects >> HA_EFFECT_HARD_DOWN) & 1);
+                                                        (effects >> HA_EFFECT_HARD_DOWN) & 1,
+                                                        hit_audit_ground_down(audit, data->char_id, (int64_t)i));
+
     }
     return frame_data_reactions_use(mine);
 }

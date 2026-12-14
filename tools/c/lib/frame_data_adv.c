@@ -212,16 +212,22 @@ const FdReactions *frame_data_reactions_use(const FdReactions *reactions)
 }
 
 int64_t frame_data_rule_reaction(int64_t char_id, int64_t atck_no, int64_t dm_no, const BounceRule *rules, size_t n_rules,
-                                 bool soft_down, bool hard_down)
+                                 bool soft_down, bool hard_down, int ground_down)
 {
-    bool bounce = false;
-    if (dm_no != 3 && dm_no != 5 && dm_no != 6 && dm_no != 12 && dm_no != 19) { /* bounce_hijack_ng */
+    bool bounce = false, hijack_ng = dm_no == 3 || dm_no == 5 || dm_no == 6 || dm_no == 12 || dm_no == 19; /* bounce_hijack_ng */
+    if (!hijack_ng) {
         for (size_t i = 0; i < n_rules && !bounce; i++)
             bounce = rules[i].pl_type == char_id && rules[i].atck_no == atck_no && rules[i].prop && !rules[i].need_air;
     }
     if (bounce) return hard_down ? 21 : 2;
-    return soft_down ? 2 : dm_no;
+    if (soft_down && !hijack_ng) dm_no = 2;
+    /* a knockdown of ground_hit_rules, on a reaction that ends lying down (down_reaction_ck, src/pl_bounce.c) */
+    if (ground_down && (dm_no == 1 || dm_no == 2 || dm_no == 4 || dm_no == 7 || dm_no == 8 || dm_no == 10 || dm_no == 17 ||
+                        dm_no == 18 || dm_no == 21))
+        return ground_down == 2 ? 21 : 2;
+    return dm_no;
 }
+
 
 int64_t frame_data_dm_no_of(const HitData *hit)
 {
