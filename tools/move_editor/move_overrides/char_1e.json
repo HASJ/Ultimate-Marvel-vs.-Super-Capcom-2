@@ -3,7 +3,7 @@
   "traits": [
     "Only one ground Gou Hadouken can be on screen at a time; the air Zankuu Hadouken is separate.",
     "Gou Shouryuuken hits several times; the hits left differ between hit and block.",
-    "Ashura Senkuu teleports forward (623) or back (421) with LP+HK (the longer slide) or LK+HP; it has no hitbox (both punches or both kicks are the hypers' buttons). Out of the air (cancelled from a Zankuu Hadouken) it glides down at a slant.",
+    "Ashura Senkuu teleports forward (623) or back (421) with LK+HP (the longer slide) or LP+HK; it has no hitbox (both punches or both kicks are the hypers' buttons). Out of the air (cancelled from a Zankuu Hadouken) it glides down in an arc.",
     "Messatsu Gou Hadou lasts longer the more buttons are pressed while the beam is out.",
     "Shun Goku Satsu (LP, LP, 6, LK, HP) glides in and, if it catches, becomes a flurry of hits."
   ],
@@ -32,19 +32,19 @@
         "LK"
       ],
       "version_labels": {
-        "LP": "LP+HK",
-        "LK": "LK+HP"
+        "LP": "LK+HP",
+        "LK": "LP+HK"
       },
       "measure": {
         "LP": {
-          "input": "623+LP+HK",
-          "display": "623+LP+HK",
+          "input": "623+LK+HP",
+          "display": "623+LK+HP",
           "distance": "mid",
           "non_attack": true
         },
         "LK": {
-          "input": "623+LK+HP",
-          "display": "623+LK+HP",
+          "input": "623+LP+HK",
+          "display": "623+LP+HK",
           "distance": "mid",
           "non_attack": true
         }
@@ -57,19 +57,19 @@
         "LK"
       ],
       "version_labels": {
-        "LP": "LP+HK",
-        "LK": "LK+HP"
+        "LP": "LK+HP",
+        "LK": "LP+HK"
       },
       "measure": {
         "LP": {
-          "input": "421+LP+HK",
-          "display": "421+LP+HK",
+          "input": "421+LK+HP",
+          "display": "421+LK+HP",
           "distance": "mid",
           "non_attack": true
         },
         "LK": {
-          "input": "421+LK+HP",
-          "display": "421+LK+HP",
+          "input": "421+LP+HK",
+          "display": "421+LP+HK",
           "distance": "mid",
           "non_attack": true
         }

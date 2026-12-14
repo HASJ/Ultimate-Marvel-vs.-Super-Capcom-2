@@ -2612,7 +2612,7 @@ const Sint32 pl1e_special_36[] = {
 	CG_NEXT( pl1e_special_36 ),
 };
 
-/* Char_Special 37: ashura_air_aura, ashura_air_glide (the air Ashura Senkuu's slanted glide, and its slide on landing):
+/* Char_Special 37: ashura_air_aura, ashura_air_glide (the air Ashura Senkuu's arcing glide, and its slide on landing):
    the teleport's gliding pose (the stock 0x8000 of Char_Special 21), held; no hurt box */
 const Sint32 pl1e_special_37[] = {
 	CG_FRAME(    0,    0,   -1, END_OF_DATA, 32768, 0x80,   0x00,                0,  0x00,       0x1f,    0,   0,     0,      0,   0 ),

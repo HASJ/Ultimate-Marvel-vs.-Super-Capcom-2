@@ -355,7 +355,7 @@ static Uint8 jtatsumaki_ck( PLAYER_WORK *pl_w )
 /* Akuma's cancels out of his own specials, for sp_ok_common_ck (pl_com.c): 0 no, 1 yes, 2 yes whatever the
    animation's no-attack flag says. The HP Gou Shouryuuken's second hit, on hit or guard, opens every special (1). Once
    the shot of a Gou Hadouken (236P) or a Zankuu Hadouken (j236P) has started, the move cancels into either Ashura
-   Senkuu (623 or 421 with LP+HK or LK+HP) when the side has PL1E_SHOT_TP_COST of the gauge (ashura_take pays it; from
+   Senkuu (623 or 421 with LK+HP or LP+HK) when the side has PL1E_SHOT_TP_COST of the gauge (ashura_take pays it; from
    the air it is the air version, ashura_air_init), and once the shot of a first Zankuu Hadouken has started, it cancels into a second one
    (j236LP or j236HP, any pair), free, which ignores the one-a-jump limit; a third is not taken (2 for these: their
    animations forbid attacks). cancel_to names the move whose reader is asking, so no other special cancels them. */
@@ -405,7 +405,7 @@ static Uint8 zankuu_ck( PLAYER_WORK *pl_w )
 }
 
 /*==============================================================*/
-/*			The teleports: LP+HK or LK+HP (both punches or		*/
+/*			The teleports: LK+HP or LP+HK (both punches or		*/
 /*			both kicks are the hypers' buttons), and				*/
 /*			they drop the hyper combos' commands. On the		*/
 /*			ground, or in the air only cancelled from a Zankuu	*/
@@ -423,8 +423,8 @@ static Uint8 ashura_take( PLAYER_WORK *pl_w, Uint16 *com, COM_WORK *cw, Uint8 ty
 	PL1E_LW( pl_w )->cancel_to = 0 ;
 	if( !ok ) return 0 ;
 	if( pl_w->pl_stance == STANCE_AIR && !( from_shot && pl_w->pl_sp_type == pl1e_sp_zankuu ) ) return 0 ;
-	if( sw_on_ck( pl_w, KEY_LP | KEY_HK, &sw ) ) pk = 0 ;		/* the faster, longer slide (was PP) */
-	else if( sw_on_ck( pl_w, KEY_LK | KEY_HP, &sw ) ) pk = 1 ;	/* the shorter one (was KK) */
+	if( sw_on_ck( pl_w, KEY_LK | KEY_HP, &sw ) ) pk = 0 ;		/* the faster, longer slide (was PP; LP+HK until the user's word of 2026-12-14) */
+	else if( sw_on_ck( pl_w, KEY_LP | KEY_HK, &sw ) ) pk = 1 ;	/* the shorter one (was KK) */
 	else return 0 ;
 	if( from_shot && !pl_gauge_pay( pl_w, PL1E_SHOT_TP_COST ) ) return 0 ;
 	com_sw_set( pl_w, cw ) ;
@@ -2298,14 +2298,19 @@ static void ashura_ef_set( PLAYER_WORK *pl_w )
 /*			holds still in the Zankuu Hadouken's pose with the	*/
 /*			Tenma Gou Zankuu's flames on his head and shoulders	*/
 /*			(Char_Special 36, sprites 546 to 553), then glides	*/
-/*			down at a slant in the teleport's pose				*/
+/*			down in an arc in the teleport's pose (it starts	*/
+/*			shallow and falls ever steeper, as in a jump)		*/
 /*			(Char_Special 37), forward for 623, back for 421,	*/
 /*			and lands into the ground version's slide			*/
 /*==============================================================*/
-#define ASHURA_AIR_SPD_X0	24.0f	/* LP+HK: the faster (first 16 across and 12 down, raised on the user's word) */
-#define ASHURA_AIR_SPD_X1	18.0f	/* LK+HP */
-#define ASHURA_AIR_SPD_Y0	-18.0f
-#define ASHURA_AIR_SPD_Y1	-14.0f
+#define ASHURA_AIR_SPD_X0	24.0f	/* LK+HP: the faster (first 16 across and 12 down, raised on the user's word) */
+#define ASHURA_AIR_SPD_X1	18.0f	/* LP+HK */
+#define ASHURA_AIR_SPD_Y0	-4.0f	/* the fall starts shallow (was a straight line at 18 and 14 down) */
+#define ASHURA_AIR_SPD_Y1	-3.0f
+#define ASHURA_AIR_ACC_Y0	-1.6f	/* and steepens each frame, about a jump's pull (DOT_Y( 0.75 )) */
+#define ASHURA_AIR_ACC_Y1	-1.2f
+#define ASHURA_AIR_MAX_Y0	-36.0f	/* fastest fall, reached only from a super jump's height */
+#define ASHURA_AIR_MAX_Y1	-28.0f
 
 static void ashura_air_init( PLAYER_WORK *pl_w )
 {
@@ -2330,13 +2335,14 @@ static void ashura_air_aura( PLAYER_WORK *pl_w )
 	if( pl_w->pl_sp_type == pl1e_sp_ashura_b ) sx = -sx ;
 	pl_w->spd.x = pl_w->pl_dir ? sx : -sx ;
 	pl_w->spd.y = pl_w->atck_pk ? ASHURA_AIR_SPD_Y1 : ASHURA_AIR_SPD_Y0 ;
+	pl_w->acc.y = pl_w->atck_pk ? ASHURA_AIR_ACC_Y1 : ASHURA_AIR_ACC_Y0 ;
 	pl_char_set( pl_w, Char_Special, 37 ) ;
 }
 
 /*--------------------------------------------------------------*/
 static void ashura_air_glide( PLAYER_WORK *pl_w )
 {
-	Float acc ;
+	Float acc, max ;
 
 	ashura_ef_set( pl_w ) ;
 	pl_w->push_ng_timer = 2 ;
@@ -2344,12 +2350,16 @@ static void ashura_air_glide( PLAYER_WORK *pl_w )
 	pl_w->cancel_timer = 2 ;
 	pl_w->pos.x += pl_w->spd.x ;
 	pl_w->pos.y += pl_w->spd.y ;
+	max = pl_w->atck_pk ? ASHURA_AIR_MAX_Y1 : ASHURA_AIR_MAX_Y0 ;
+	pl_w->spd.y += pl_w->acc.y ;
+	if( pl_w->spd.y < max ) pl_w->spd.y = max ;
 	pl_char_move( pl_w ) ;
 	if( pl_w->pos.y > pl_w->ground_y ) return ;
 	/* on the floor: the ground version's slide goes on from here, slowing at its own rate (ashura_stop, ashura_b_stop) */
 	pl_w->pos.y = pl_w->ground_y ;
 	pl_w->pl_stance = STANCE_STAND ;
 	pl_w->spd.y = 0.0f ;
+	pl_w->acc.y = 0.0f ;
 	acc = pl_w->atck_pk ? 0.6770833f : 0.78125f ;
 	pl_w->acc.x = pl_w->spd.x > 0.0f ? -acc : acc ;
 	pl_w->routine_2 = 2 ;
