@@ -10,6 +10,8 @@
 #include "pl32_def.h"
 #include "pl34_def.h"
 #include "pl03_mirror.h"
+#include "shinobi.h"
+#include "load.h"
 #include "mvc2_training_api.h"
 
 int tr_dummy_bypass_host = 0 ;
@@ -46,6 +48,11 @@ extern void speed_up_set( PLAYER_WORK *pl_w, int time ) ;
 extern void Timer_Gauge_Set( PLAYER_WORK *pl_w, Sint16 *timer, int no ) ;
 extern void pl_color_set( PLAYER_WORK *pl_w, int no ) ;
 extern void pl_gauge_add( PLAYER_WORK *pl_w, Sint16 no ) ;
+extern char *file_name_tbl[] ;
+extern Sint32 load_ck( void ) ;
+extern void pl_data_load( PLAYER_WORK *pl_w, int no ) ;
+extern int sprite_set_load( PLAYER_WORK *w, int no ) ;
+extern void sprite_set_free( PLAYER_WORK *w, int no ) ;
 extern void Push_work( PLAYER_WORK *w ) ;
 extern void *shl05_00_set( PLAYER_WORK *pl_w ) ;
 extern void *pls2f_01_set( PLAYER_WORK *pl_w ) ;
@@ -1593,6 +1600,59 @@ static void dc_training_set_saved( const signed char *values )
 	training_saved_set( ( const Sint8 * )values ) ;
 }
 
+/* ABI 12: a character's data file read again in the fight (the port's "RELOAD XX").
+   The first sector is read on its own and checked before anything of a fighter is overwritten: the file has to fit the
+   fighter's buffer below its sprite set's, and the parts pl_data_load points at have to lie inside it. */
+#define TR_DAT_PARTS 14
+
+static Uint32 tr_dat_head[0x800 / 4] ;
+
+/* the file's first sectors to adrs, or all of it (sectors 0); its size, or a MVC2_TR_RELOAD_* */
+static Sint32 tr_dat_read( const char *name, void *adrs, Sint32 sectors )
+{
+	GDFS gd ;
+	Sint32 size = 0, rc ;
+
+	gd = gdFsOpen( name, NULL ) ;
+	if( gd == NULL ) return MVC2_TR_RELOAD_NO_FILE ;
+	if( !gdFsGetFileSize( gd, &size ) || size < TR_DAT_PARTS * 4 || size > PL_SPR_SET_BUFF ){
+		gdFsClose( gd ) ;
+		return MVC2_TR_RELOAD_BAD_FILE ;
+	}
+	rc = gdFsRead( gd, sectors ? sectors : ( size + 0x7ff ) >> 11, adrs ) ;
+	gdFsClose( gd ) ;
+	return rc ? MVC2_TR_RELOAD_NO_FILE : size ;
+}
+
+static int dc_training_reload_char( int id )
+{
+	PLAYER_WORK *pl_w ;
+	const char *name ;
+	Sint32 size ;
+	int i, n = 0 ;
+
+	if( dc_training_state() != MVC2_TRAINING_FIGHT ) return MVC2_TR_RELOAD_NOT_LIVE ;
+	if( !load_ck() ) return MVC2_TR_RELOAD_LOADING ;
+	for( i = 0 ; i < 6 ; i ++ ) n += pl_work[i].load_type == id ;
+	if( !n ) return MVC2_TR_RELOAD_ABSENT ;
+	name = file_name_tbl[FILE_PL_DAT + id] ;
+	size = tr_dat_read( name, tr_dat_head, 1 ) ;
+	if( size < 0 ) return size ;
+	for( i = 0 ; i < TR_DAT_PARTS ; i ++ ){
+		if( tr_dat_head[i] >= ( Uint32 )size ) return MVC2_TR_RELOAD_BAD_FILE ;
+	}
+	for( i = 0 ; i < 6 ; i ++ ){
+		pl_w = &pl_work[i] ;
+		if( pl_w->load_type != id ) continue ;
+		sprite_set_free( pl_w, i ) ;	/* its list is beside the data, which the read leaves */
+		size = tr_dat_read( name, pl_data_adrs_tbl[pl_w->pic_buff_no], 0 ) ;
+		if( size >= 0 ) pl_data_load( pl_w, pl_w->pic_buff_no ) ;
+		sprite_set_load( pl_w, i ) ;
+		if( size < 0 ) return size ;
+	}
+	return n ;
+}
+
 const MVC2_TRAINING_API dc_training_api = {
 	dc_training_state,
 	dc_training_get_points,
@@ -1615,6 +1675,7 @@ const MVC2_TRAINING_API dc_training_api = {
 	dc_training_menu_native,
 	dc_training_jukebox,
 	dc_training_set_saved,
+	dc_training_reload_char,
 } ;
 #endif
 #endif

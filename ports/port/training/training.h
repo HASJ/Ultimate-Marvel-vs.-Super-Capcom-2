@@ -30,6 +30,7 @@ void training_note_held(int reset_held);
 void training_run_pending_reset(void);
 void training_request_reset(int place, int swap);
 void training_clear_slots(void);
+void training_data_reloaded(void);     /* the slots emptied and the fight reset (training_reload.c) */
 int  training_boot_direct(void);      /* --training: a canonical boot into training, the settings carried */
 void training_toast(const char* msg);
 int  training_state(void);

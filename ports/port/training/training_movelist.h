@@ -30,6 +30,7 @@ void training_movelist_set_open(int on);        /* only turns on in a live train
 void training_movelist_toggle(void);
 
 void training_movelist_tick(void);              /* closes itself outside the fight and follows the P1 point character */
+void training_movelist_forget(int id);         /* the character's page is read again: its file has changed */
 void training_movelist_session_start(void);     /* a training session began: reopens the overlay if the player left it open */
 int  training_movelist_has_hud(void);
 int  training_movelist_key(int scancode, int ctrl_held, int repeat);   /* non-zero: the key was taken */

@@ -1,5 +1,6 @@
 /*
- * uri_ipc.h  umvsc2:// URL protocol registration (HKCU) & single-instance loopback URI forwarding
+ * uri_ipc.h  umvsc2:// URL protocol registration (HKCU), single-instance loopback URI forwarding, and the running game's
+ *            other loopback message, RELOAD
  */
 
 #ifndef URI_IPC_H
@@ -21,5 +22,10 @@ void uri_ipc_listen_stop(void);
 /* Queue initial URI (when launching fresh with `--join`) or poll incoming URIs from helper processes. */
 void uri_ipc_push_pending(const char* uri);
 int  uri_ipc_poll(char* out_uri, size_t max_len);
+
+/* A "RELOAD XX" datagram (XX: a character id in hex, the editor's Push Edits to Game) that uri_ipc_poll read: returns 1
+   once and gives the id. Answer it with uri_ipc_reload_reply, which sends text back to whoever sent it. */
+int  uri_ipc_take_reload(int* char_id);
+void uri_ipc_reload_reply(const char* text);
 
 #endif

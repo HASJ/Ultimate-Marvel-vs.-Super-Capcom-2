@@ -555,6 +555,29 @@ from the game's defaults plus the settings carried in its file. A `--training` (
 through its canonical boot from the saved ones (`training_persist_carry`), and `set_settings` keeps the carried
 values for the training start that follows the boot. A test run keeps its own settings unless `MVC2_TRAINING_PERSIST=1`.
 
+## Messages to the running game (`RELOAD`)
+
+A running game listens on a UDP port of `127.0.0.1` and writes its number to `mvc2_ipc.port` in the config folder
+(beside the program unless `--config` or `MVC2_CONFIG` says otherwise; `port/net/uri_ipc.c`). Two messages are taken:
+`JOIN <uri>` (a second launch handing over a netplay link, answered `ACK`) and `RELOAD XX`, which the move editor's
+"Push Edits to Game" sends.
+
+`RELOAD XX` (`XX`: the character id in hex) reads `PLXX_DAT.BIN` of the disc folder again in the fight, for every
+fighter of both teams that holds the character (`port/training/training_reload.c`; the game's side is
+`dc_training_reload_char` in `src/dc/training_api.c`, ABI 12's `reload_char`). The fighter's pointers into the file,
+palette and sprite set are set up again, the training round is reset (a move in progress ends), the save state slots
+are cleared (a slot holds a copy of the RAM with the old data), the movelist page of the character is read again and
+the screen says `DATA RELOADED`. Sounds, the other picture files and portraits are not read again.
+
+The answer is one line, sent back to the sender and written to `mvc2.log` after `reload: `:
+
+- `RELOAD XX OK: read again for N fighter(s); fight reset, save slots cleared`
+- `RELOAD XX NO: <reason>`: not a character id; a netplay session or a replay; not training mode; a menu, test mode,
+  the netplay screen or the pause; a training reset still running; the game still reading files; no live training fight (character select, loading,
+  the round's start or the pause menu); the character on neither team; a build without the call; its data file missing,
+  or not a file the fighter's buffer takes.
+- `RELOAD NO: the message is RELOAD XX (XX: the character id in hex)` for anything else that starts with `RELOAD`.
+
 ## Movelists (Ctrl+5 / Ctrl+M, or `F1 -> TRAINING DISPLAYS >` -> `MOVELIST`)
 
 In a training fight Ctrl+5 or Ctrl+M opens the frame data of the P1 point character, in `port/training/training_movelist.c`. The tabs are

@@ -238,9 +238,24 @@ typedef struct MVC2_TRAINING_API {
        launch carries them through its boot). Only a training start reads them (not versus, not netplay). The host
        sends them again each frame, while no replay or netplay session is on. */
     void (*set_saved)(const signed char* values);
+    /* ABI 12: reads character id's data file (PLxx_DAT.BIN) again into every fighter that plays it, on both teams, as
+       the loading screen does (pl_data_load), and builds their sprite sets again (the editor's Push Edits to Game).
+       Only in a live training fight, and the caller must have the fight reset before the next game frame: the fighters
+       still point into the old data. Returns how many fighters took the file, or a MVC2_TR_RELOAD_* (negative) with
+       nothing changed. */
+    int (*reload_char)(int id);
 } MVC2_TRAINING_API;
 
 enum { MVC2_TR_JUKEBOX_SONGS = 10 };
+
+/* ABI 12: why reload_char did nothing */
+enum {
+    MVC2_TR_RELOAD_NOT_LIVE = -1,   /* no live training fight */
+    MVC2_TR_RELOAD_ABSENT = -2,     /* no fighter of either team plays the character */
+    MVC2_TR_RELOAD_LOADING = -3,    /* the game is still reading files */
+    MVC2_TR_RELOAD_NO_FILE = -4,    /* the data file could not be opened or read */
+    MVC2_TR_RELOAD_BAD_FILE = -5    /* too large for the fighter's buffer, or its table of parts points past its end */
+};
 
 /* the order of set_saved's values; the first nine are the mvc2.cfg keys tr_<name> */
 enum {

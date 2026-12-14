@@ -446,6 +446,19 @@ static void select_char(int id) {
     rows_rebuild();
 }
 
+/* the file has changed (a RELOAD, training_reload.c): the page kept is dropped, and the one shown read again */
+void training_movelist_forget(int id) {
+    if (id < 0 || id >= ML_CHARS) {
+        return;
+    }
+    free(ml_cache[id]);
+    ml_cache[id] = NULL;
+    ml_tried[id] = 0;
+    if (ml_char == id) {
+        select_char(id);
+    }
+}
+
 /* ---- when it may be on ---- */
 
 static int ml_allowed(void) {

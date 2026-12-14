@@ -43,6 +43,7 @@
 #include "training.h"
 #include "training_displays.h"
 #include "training_movelist.h"
+#include "training_reload.h"
 #include "training_dummy.h"
 #include "training_persist.h"
 #include "training_dummy_rec.h"
@@ -200,6 +201,18 @@ static void pause_ask(void) {
     paused = !paused;
     pause_turns = 0;
     host_log(paused ? "pause: at frame %u" : "pause: on again at frame %u", presented);
+}
+
+/* a RELOAD message the listener read this turn: done here, between frames, and answered */
+static void reload_poll(int test_menu) {
+    char line[200];
+    int id;
+    training_reload_tick();
+    if (!uri_ipc_take_reload(&id)) {
+        return;
+    }
+    training_reload(id, menu_active() ? "a menu is open" : test_menu ? "test mode is open" : net_ui_is_open() ? "the netplay screen is open" : paused ? "the game is paused" : NULL, line, sizeof line);
+    uri_ipc_reload_reply(line);
 }
 
 static int pause_key(const SDL_Event* e) {
@@ -2757,6 +2770,7 @@ int main(int argc, char** argv) {
             host_log("URI_IPC RECEIVED uri=%s", uri_buf);
             net_ui_handle_join_uri(uri_buf);
         }
+        reload_poll(test_open);
         while (SDL_PollEvent(&e)) {
             if (e.type == SDL_EVENT_RENDER_DEVICE_RESET || e.type == SDL_EVENT_RENDER_TARGETS_RESET) {
                 hud_shown_ok = 0;     /* the HUD textures' pixels may be lost: the next HUD is uploaded whole */

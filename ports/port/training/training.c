@@ -154,6 +154,13 @@ static const char* reset_toast_name(int place, int swap) {
     return swap ? "RESET CENTER SWAP" : "RESET CENTER";
 }
 
+/* a fighter's data was read again (training_reload.c): the slots hold the whole RAM as it was, so a load would bring
+   the old data back, and the fighters still point into it until the fight is reset where the last reset put it */
+void training_data_reloaded(void) {
+    training_clear_slots();
+    training_request_reset(tr_last_place, 0);
+}
+
 /* every request_reset call of the port goes through here */
 void training_request_reset(int place, int swap) {
     const MVC2_TRAINING_API* api = training_api();

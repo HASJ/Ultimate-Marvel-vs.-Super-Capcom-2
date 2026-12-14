@@ -1,5 +1,5 @@
 /*
- * uri_ipc.c  umvsc2:// protocol handler + loopback 127.0.0.1 single-instance URI handoff
+ * uri_ipc.c  umvsc2:// protocol handler + loopback 127.0.0.1 single-instance URI handoff and RELOAD messages
  */
 
 #ifndef _WIN32_WINNT
@@ -10,6 +10,7 @@
 #include <ws2tcpip.h>
 #include <windows.h>
 
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -24,6 +25,8 @@ static int wsa_up;
 static char port_file_path[1100];
 static char pending_uri[URI_MAX];
 static int has_pending;
+static struct sockaddr_in reload_src;   /* who asked for the reload, for the answer */
+static int reload_id = -1;              /* the character asked for, until uri_ipc_take_reload */
 
 static void build_port_path_from_cli(int argc, char** argv, char* out, size_t out_sz) {
     const char* cfg = NULL;
@@ -241,6 +244,37 @@ void uri_ipc_push_pending(const char* uri) {
     }
 }
 
+static void reload_answer(const char* text) {
+    if (ipc_sock != INVALID_SOCKET && reload_src.sin_port != 0) {
+        sendto(ipc_sock, text, (int)strlen(text), 0, (const struct sockaddr*)&reload_src, sizeof reload_src);
+    }
+}
+
+/* "RELOAD XX": one or two hex digits, nothing but blanks or a line end after them */
+static int reload_message(const char* p) {
+    int n = 0, v = 0;
+    while (*p == ' ') p++;
+    while (isxdigit((unsigned char)p[n])) {
+        int c = tolower((unsigned char)p[n++]);
+        v = v * 16 + (c <= '9' ? c - '0' : c - 'a' + 10);
+        if (n > 2) return -1;
+    }
+    p += n;
+    while (*p == ' ' || *p == '\r' || *p == '\n') p++;
+    return n > 0 && *p == 0 ? v : -1;
+}
+
+int uri_ipc_take_reload(int* char_id) {
+    if (reload_id < 0) return 0;
+    if (char_id) *char_id = reload_id;
+    reload_id = -1;
+    return 1;
+}
+
+void uri_ipc_reload_reply(const char* text) {
+    reload_answer(text);
+}
+
 int uri_ipc_poll(char* out_uri, size_t max_len) {
     char buf[URI_MAX + 16];
     struct sockaddr_in src;
@@ -262,6 +296,16 @@ int uri_ipc_poll(char* out_uri, size_t max_len) {
         sendto(ipc_sock, "ACK", 3, 0, (const struct sockaddr*)&src, slen);
         if (out_uri && max_len > 0) snprintf(out_uri, max_len, "%s", buf + 5);
         return 1;
+    }
+    if (strncmp(buf, "RELOAD", 6) == 0 && (buf[6] == ' ' || buf[6] == 0)) {
+        int id = reload_message(buf + 6);
+        reload_src = src;
+        if (id < 0) {
+            host_log("reload: not a message the game takes: %s", buf);
+            reload_answer("RELOAD NO: the message is RELOAD XX (XX: the character id in hex)");
+        } else {
+            reload_id = id;
+        }
     }
     return 0;
 }
