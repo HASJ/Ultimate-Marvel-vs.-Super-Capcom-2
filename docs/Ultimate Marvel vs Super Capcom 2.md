@@ -442,7 +442,7 @@ Deferred from v0.6.50 on 2026-11-26: it came after the tools and the move editor
 - Assist calls during throws and the reverse beat prototype moved to the v0.5 system changes on 2026-12-04
 - [] Every character gets their planned changes
   - The ideas come from trying the characters in training mode
-  - The changes are tracked per character in [Ultimate Marvel vs Super Capcom 2 - Character balance.md](Ultimate%20Marvel%20vs%20Super%20Capcom%202%20-%20Character%20balance.md)
+  - The changes are tracked per character in [balance/](balance/README.md), one file each
 
 # v0.8: All assists rebalanced
 

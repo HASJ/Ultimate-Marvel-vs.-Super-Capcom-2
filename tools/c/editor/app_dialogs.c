@@ -20,9 +20,10 @@
  * - The Git Commit window proposes its message from the changes saved since the last commit (app_changes_commit_text:
  *   a subject of at most 72 characters, and a body of every line, named by a note under the entry) and empties that
  *   record after a commit that succeeds; app.py proposes a fixed text.
- * - While a Save wrote lines into the balance document since the last commit that had it (app->balance_doc_pending,
- *   app_balance_doc.c), the character's own presets ("Character data (plXX ...)", "Character code (plXX ...)") check
- *   the document too, so that its lines go into the commit of the changes they describe. */
+ * - While a Save wrote lines into the loaded character's balance document since the last commit that had it
+ *   (app->balance_doc_pending, app_balance_doc.c), the character's own presets ("Character data (plXX ...)",
+ *   "Character code (plXX ...)") check that document too, so that its lines go into the commit of the changes they
+ *   describe. */
 #include "app.h"
 
 #include <inttypes.h>
@@ -398,12 +399,12 @@ static bool group_has(const BackupGitGroup *group, const char *path)
     return false;
 }
 
-/* The balance document goes with the character's own groups ("Character data (pl05 ...)", "Character code (pl05 ...)")
- * while a Save of this editor wrote lines into it since its last commit (app_balance_doc.c), so that the lines are
- * committed with the changes they describe. */
-static bool balance_doc_goes(const AppDialog *d, const BackupGitGroup *group, const char *path)
+/* The loaded character's balance document (doc) goes with its own groups ("Character data (pl05 ...)", "Character code
+ * (pl05 ...)") while a Save of this editor wrote lines into it since its last commit (app_balance_doc.c), so that the
+ * lines are committed with the changes they describe. */
+static bool balance_doc_goes(const AppDialog *d, const BackupGitGroup *group, const char *doc, const char *path)
 {
-    if (!group || !d->app->balance_doc_pending || strcmp(path, app_balance_doc_rel_path())) return false;
+    if (!group || !(d->app->balance_doc_pending >> d->app->char_id & 1) || strcmp(path, doc)) return false;
     char head[16];
     snprintf(head, sizeof head, "(pl%02x ", (unsigned)d->app->char_id & 0xffu);
     return strstr(group->title, head) != NULL;
@@ -417,9 +418,11 @@ static void apply_group(AppDialog *d)
     int64_t at = -1;
     tkc_result_int(tk, &at);
     const BackupGitGroup *group = at > 0 && (size_t)at <= d->groups.n ? &d->groups.v[at - 1] : NULL;
+    char *doc = app_balance_doc_rel_path(app);
     for (size_t i = 0; i < d->status.n; i++)
         tkc_var_set_int(tk, d->file_vars[i], !group || group_has(group, d->status.v[i].path) ||
-                                                   balance_doc_goes(d, group, d->status.v[i].path));
+                                                   balance_doc_goes(d, group, doc, d->status.v[i].path));
+    free(doc);
     free(d->msg_body);
     d->msg_body = NULL;
     if (group) {
@@ -476,8 +479,10 @@ static void on_commit(void *ctx)
     Tkc *tk = app->tk;
     if (!app_mutation_begin(app, "Git Commit")) return;
     StrList paths = checked_paths(d);
-    bool with_doc = false; /* the balance document is in this commit */
-    for (size_t i = 0; i < paths.n; i++) with_doc |= !strcmp(paths.v[i], app_balance_doc_rel_path());
+    bool with_doc = false; /* the loaded character's balance document is in this commit */
+    char *doc = app_balance_doc_rel_path(app);
+    for (size_t i = 0; i < paths.n; i++) with_doc |= !strcmp(paths.v[i], doc);
+    free(doc);
     char *message = d->msg_body ? fmt_msg(tkc_var_get(tk, d->var_msg), d->msg_body)
                                 : util_xstrdup(tkc_var_get(tk, d->var_msg));
     bool ok = false;
@@ -503,7 +508,7 @@ static void on_commit(void *ctx)
         sb_free(&text);
         if (d->msg_body && !app_changes_clear_saved(app)) /* the saved changes are in the commit now */
             app_report_error(app, "Committed, but the list of saved changes could not be emptied.");
-        if (with_doc) app->balance_doc_pending = false; /* its lines are committed */
+        if (with_doc) app->balance_doc_pending &= ~(UINT64_C(1) << app->char_id); /* its lines are committed */
         if (!d->dead) tkc_destroy(tk, d->win);
     } else {
         tkc_msg_error(tk, d->win, "Git Commit Failed", out);

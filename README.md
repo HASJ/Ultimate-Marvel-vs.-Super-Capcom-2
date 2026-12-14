@@ -10,7 +10,7 @@ Instead of keeping an untouched byte-for-byte retail ROM/disc match, this fork u
 - **Preserve unique character traits:** Signature tools (such as Sentinel's lasers dealing chip damage) stay intact unless they cause game-breaking bugs.
 - **Dynamic combos over infinites:** Remove true infinites (tentatively capping loops at ~3 repetitions) while expanding expressive combo routes and neutral/defensive options.
 
-See [docs/Ultimate Marvel vs Super Capcom 2.md](docs/Ultimate%20Marvel%20vs%20Super%20Capcom%202.md) and [docs/Ultimate Marvel vs Super Capcom 2 - Character balance.md](docs/Ultimate%20Marvel%20vs%20Super%20Capcom%202%20-%20Character%20balance.md) for the full design document, balance notes, and roadmap.
+See [docs/Ultimate Marvel vs Super Capcom 2.md](docs/Ultimate%20Marvel%20vs%20Super%20Capcom%202.md) and [docs/balance/](docs/balance/README.md) for the full design document, balance notes, and roadmap.
 
 ## Key Changes in This Fork
 

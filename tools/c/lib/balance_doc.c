@@ -86,16 +86,6 @@ void balance_result_free(BalanceResult *r)
     memset(r, 0, sizeof *r);
 }
 
-char *balance_doc_path(const char *root)
-{
-    char *p = util_path_join(root, BALANCE_DOC_REL);
-#ifdef _WIN32
-    for (char *s = p; *s; s++)
-        if (*s == '/') *s = '\\';
-#endif
-    return p;
-}
-
 /* ---- the lines ---- */
 
 typedef struct {
@@ -177,13 +167,14 @@ static bool indented(const char *s)
     return *s == ' ' || *s == '\t';
 }
 
-/* the heading level of a "# " or "## " line, else 0; the first line may start with a UTF-8 byte order mark */
-static int heading_level(const char *s)
+/* the text of a "# " or "## " heading line after its marks, else NULL; the first line may start with a UTF-8 byte order
+ * mark */
+static const char *heading_text(const char *s)
 {
     if (!strncmp(s, "\xEF\xBB\xBF", 3)) s += 3;
-    if (!strncmp(s, "# ", 2)) return 1;
-    if (!strncmp(s, "## ", 3)) return 2;
-    return 0;
+    if (!strncmp(s, "# ", 2)) return s + 2;
+    if (!strncmp(s, "## ", 3)) return s + 3;
+    return NULL;
 }
 
 /* the text of an item line after its bullet ("- " or "* ") and its marker ("[]", "[x]", ...), or NULL when the line is
@@ -267,8 +258,8 @@ static bool heading_names(const char *heading, const char *character)
 static size_t find_heading(const Doc *d, const char *character, char **spelled)
 {
     for (size_t i = 0; i < d->l.n; i++) {
-        if (heading_level(text_of(d, i)) != 2) continue;
-        const char *h = text_of(d, i) + 3;
+        const char *h = heading_text(text_of(d, i));
+        if (!h) continue;
         char *trimmed = util_py_strip(h);
         bool hit = heading_names(trimmed, character);
         if (hit && spelled) *spelled = trimmed;
@@ -281,7 +272,7 @@ static size_t find_heading(const Doc *d, const char *character, char **spelled)
 static size_t section_end(const Doc *d, size_t h)
 {
     size_t e = h + 1;
-    while (e < d->l.n && !heading_level(text_of(d, e))) e++;
+    while (e < d->l.n && !heading_text(text_of(d, e))) e++;
     return e;
 }
 
@@ -297,7 +288,7 @@ static size_t add_heading(Doc *d, const char *character)
 {
     size_t n = d->l.n;
     if (n && !blank(text_of(d, n - 1))) doc_insert(d, n++, util_xstrdup(""));
-    doc_insert(d, n, cat3("## ", character, ""));
+    doc_insert(d, n, cat3("# ", character, ""));
     return n;
 }
 
@@ -459,6 +450,72 @@ bool balance_doc_apply(const char *text, size_t len, const char *character, cons
     return true;
 }
 
+/* ---- the character's file ---- */
+
+/* the file name of a character with no document yet: its name in lower case, each run of other characters a '-' */
+static char *file_name(const char *character)
+{
+    StrBuf sb;
+    sb_init(&sb);
+    bool gap = false;
+    for (const char *p = character; *p; p++) {
+        int c = lower((unsigned char)*p);
+        if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) {
+            if (gap && sb.len) sb_putc(&sb, '-');
+            sb_putc(&sb, (char)c);
+            gap = false;
+        } else {
+            gap = true;
+        }
+    }
+    sb_puts(&sb, ".md");
+    return sb_take(&sb);
+}
+
+/* the document at path has a heading that names the character */
+static bool file_names(const char *path, const char *character)
+{
+    size_t len = 0;
+    unsigned char *text = util_read_bytes(path, &len);
+    if (!text) return false;
+    Doc d = {0};
+    doc_read(&d, (const char *)text, len);
+    bool hit = find_heading(&d, character, NULL) < d.l.n;
+    doc_free(&d);
+    free(text);
+    return hit;
+}
+
+char *balance_doc_rel_path(const char *root, const char *character)
+{
+    char *dir = util_path_join(root, BALANCE_DOC_DIR);
+    StrList files = util_list_dir(dir, "*.md");
+    char *name = NULL;
+    for (size_t i = 0; i < files.n && !name; i++) {
+        char *path = util_path_join(dir, files.v[i]);
+        if (file_names(path, character)) name = util_xstrdup(files.v[i]);
+        free(path);
+    }
+    if (!name) name = file_name(character);
+    char *rel = cat3(BALANCE_DOC_DIR, "/", name);
+    free(name);
+    strlist_free(&files);
+    free(dir);
+    return rel;
+}
+
+char *balance_doc_path(const char *root, const char *character)
+{
+    char *rel = balance_doc_rel_path(root, character);
+    char *p = util_path_join(root, rel);
+    free(rel);
+#ifdef _WIN32
+    for (char *s = p; *s; s++)
+        if (*s == '/') *s = '\\';
+#endif
+    return p;
+}
+
 /* ---- the file ---- */
 
 static char *err_fmt(const char *what, const char *path)
@@ -473,27 +530,26 @@ bool balance_doc_update_file(const char *path, const char *character, const Bala
     *err = NULL;
 #ifdef _WIN32
     DWORD attr = GetFileAttributesA(path);
-    if (attr == INVALID_FILE_ATTRIBUTES || (attr & FILE_ATTRIBUTE_DIRECTORY)) {
-        *err = err_fmt("The balance document is missing", path);
-        return false;
-    }
-    if (attr & FILE_ATTRIBUTE_READONLY) {
+    if (attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_READONLY)) {
         *err = err_fmt("The balance document is read-only", path);
         return false;
     }
 #endif
     size_t len = 0;
-    unsigned char *text = util_read_bytes(path, &len);
-    if (!text) {
-        *err = err_fmt("The balance document cannot be read", path);
-        return false;
+    unsigned char *text = NULL;
+    if (util_file_exists(path)) { /* a character with no document yet: an empty one */
+        text = util_read_bytes(path, &len);
+        if (!text) {
+            *err = err_fmt("The balance document cannot be read", path);
+            return false;
+        }
     }
-    if (!balance_doc_apply((const char *)text, len, character, changes, n, out)) {
+    if (!balance_doc_apply(text ? (const char *)text : "", len, character, changes, n, out)) {
         free(text);
         *err = err_fmt("No heading can be placed for a character without a name in", path);
         return false;
     }
-    bool same = out->len == len && !memcmp(out->text, text, len);
+    bool same = out->len == len && (!len || !memcmp(out->text, text, len));
     free(text);
     if (same) return true;
     StrBuf tmp;

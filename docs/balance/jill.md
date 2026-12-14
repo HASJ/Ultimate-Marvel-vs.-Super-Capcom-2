@@ -1,0 +1,28 @@
+# Jill
+
+- [] Zombie summon
+  - [] Able to summon sequentially, cancelling summon into summon without recovery, up to three times
+    - [] Cannot summon both human zombie types at the same time
+    - [] Can repeat a summon zombie once
+      - Examples:
+        - Dog, dog, crow
+        - Crow, dog, crow
+        - Fire zombie, crow, crow
+      - [] Except for human zombies
+  - [] Crow causes a hard knockdown against airborne enemies on hit
+  - [] Fire zombie is unblockable against airborne enemies
+- [] Grenade Launcher
+  - [] Faster projectiles
+  - [] Goes the full distance without needing to hold the button
+  - [] Faster recovery
+- [] Charging S.T.A.R.
+  - LP version
+    - []
+  - HP version
+    - [] Faster charging
+    - [] Charged version has faster startup that can combo after 5HK, jMP or jMK
+    - [] Charged version causes a hard knockdown
+- 5HK
+  - [] Wall bounce on hit
+- jHP
+  - [] Forced ground bounce only against grounded enemy on hit

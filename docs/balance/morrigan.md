@@ -1,0 +1,170 @@
+# Morrigan
+
+- Ground throw
+  - HP
+    - [x] Causes a ground bounce
+  - HK
+    - [] Reduce recovery
+    - [x] Causes a wall bounce
+      - Her arm carries the opponent to the edge of the screen before letting go, so the wall is reached from the middle of the screen
+  - Same damage as before, taken once. The bounce counts as the combo's ground or wall bounce
+  - A throw's release (`caught_blow`, `src/pl_main.c`) flies the victim on its own and never passes through the bounce system, so `caught_blow_init` calls a hook, `pl_bounce_on_catch_release` (`src/pl_bounce.c`), that hands the victim of a throw listed in `catch_bounce_rules[]` to the hit state and starts the bounce
+  - Her air throw and Vector Drain release another way (`caught_slam`) and are unchanged
+- 5HP
+  - [x] Has enough hitstun that Soul Drain can combo at max range
+    - A 5HP hit on a grounded opponent holds them 27 frames longer: at its tip, 5HP cancelled into `236HK` combos with exactly 2 frames to spare (26 frames gives 1). The slower `236LK` does not combo from the tip
+    - [x] Only when 5HP is the first normal of her ground chain. A 5HP she chained into from another normal gives the ordinary hit stun
+      - `j.HK`, land, `5HP`: extended. `j.HK`, land, `2LK`, `5HP`: ordinary. The combo's hit count does not matter
+      - The attacker's `nml_chained` (`include/pl_work.h`) is written as each normal starts (`pl_nml_atck_ck`, `src/pl_act.c`): 1 when it was cancelled into from another normal
+      - With the ordinary stun, `2LK`, `5HP`, `236HP` combos against the wall with 1 frame to spare and misses by 5 frames in the middle of the screen; `2LK`, `2MK`, `5HP`, `236HP` misses by 5 frames at the wall and 11 in the middle. Each chained normal pushes the opponent further, and the shot has further to fly
+    - Hit data has no hit stun number (the stun is the length of the victim's damage animation), so a hit row's first spare byte is now `stun_add` (`include/pl_data.h`): the frames a grounded victim's damage animation is held on its last frame (`dm_zuri`, `src/pl_dmg.c`; `dm_zuri_move`, `src/pl_dm.c`). It is 0 on every other row of every character. Blocks, air hits, throws and chained normals do not read it
+    - The move editor shows it as "Extra Hit Stun"
+- 2HP
+  - [x] Increase the enemy-facing side of its hitbox by 20%, for more consistency
+    - Its attack box reaches 8 dots further forward (44 to 52 dots wide, +18%); the box's numbers allow steps of 2 dots a side, and the next one is +23%
+    - 2HP has its own box now (hit box 126), so the other moves that used the old one are unchanged
+- 5HK
+  - [x] Causes a wall bounce, only on hit against an airborne opponent
+    - An airborne opponent is flown to the wall and bounces off it (`bounce_rules[]` with `need_air`, and `launch_rules[]`, `src/pl_bounce.c`)
+  - [x] Launches a grounded opponent into the air at launch angle 31. Not a super jump launch: Morrigan does not follow
+    - Hit row 05 of `data/hit_dt03.c`: reaction `BU_O`, vector 31, power 10 (the opponent peaks about 290 dots up and is in the air about 39 frames), 60 frames before air recovery. Damage and guard are unchanged
+  - [x] The 30 degree Soul Fist combos after it: 5HK cancelled into `214LP`, from point blank up to a distance of about 130 dots between the two characters
+  - [] The 60 degree Soul Fist combos after it
+    - It does not, at any distance or power: at angle 31 the opponent drifts away about 3.8 dots a frame, the 60 degree shot moves 5 across, and by the time it is under them it has climbed past. The frames show it pass just behind the opponent at head height
+    - Past about 130 dots the 30 degree shot misses as well: the opponent has landed before it arrives
+- 6HK
+  - [x] Soft knockdown
+    - The move ends in it through the last hit's bounce. Hits 1 to 3 stay ordinary hit stun: as soft knockdowns the first one drops the opponent and the other three miss
+  - [x] Only its last hit causes a very shallow ground bounce
+    - `bounce_rules[]` (`src/pl_bounce.c`) row for hit row 16 (`pl03_at_fwd_hk_last`), bounce height 2.00 against 8.00 for the other ground bounces: the opponent rises about 14 dots for about 12 frames. It counts as the combo's ground bounce
+  - [x] The last hit can be cancelled into `2HP` or into a ground special or hyper
+    - Only after the last hit has hit (not guarded, not whiffed), and until her hop lands. `2HP` needs the stick down: HP alone gives nothing
+    - `2HP` pressed up to about 12 frames after the last hit still reaches the opponent
+    - The hop has her in the air, so the cancel puts her on the ground at once, from at most about 30 dots up (`pl03_com_ck`, `src/s_pl03.c`)
+  - [x] No dash cancel
+    - Not even the first two frames' dash cancel that every normal has (`pl_nml_atck_kara_ok`, `src/pl_main.c`)
+  - Damage, hit count, startup and recovery are unchanged
+- [x] 6-way air dash
+  - Her original Up, Forward/Neutral and Down air dashes
+  - [x] Plus UpBack, Backwards and DownBack air dashes
+    - These have the same movement arcs as their opposite direction counterparts
+    - [x] The Backwards air dash is slower, at 60% of the forward dash's speed
+    - Back is the stick held away from the way she faces when the dash starts (a few frames after the buttons); she keeps facing the same way
+    - Put in with two punches and the stick, or by tapping forward or back twice in the air
+- [x] Three air dashes while in the air
+  - A fourth press gives an air normal. A character who enters by tag or assist still has none on the way in
+  - [x] An air dash cancels into another air dash
+    - A fresh dash input (two punches, or the double tap) during an air dash starts the next one at once, in the direction the stick shows, the same direction included. Each counts as one of the three
+    - From the first tick she moves, about 6 ticks after the press: a press during the dash's start-up hover is ignored and does not spend a dash. Punches held from the first dash do not start a second
+    - Hers only (`pl_air_dash_ck`, `src/pl_com.c`): every other character's air dash is as before
+    - The down dashes still end at the floor, and near the floor the press gives an air normal, as before
+- Soul Fist
+  - [x] Dash cancellable
+    - All six shot moves: `236P`, `214P` and `236K` on the ground, `j236P`, `j214P` and `j236K` in the air. From the tick the shot is out to the end of the move, no gauge cost, no hit needed, and the shot keeps flying (`shot_dash_ck`, `src/s_pl03.c`)
+    - [x] On the ground, into any dash by the stick: forward or neutral gives the ground forward dash, back the ground back dash, up the up air dash (her aerial Up+Dash arc), up-back the up-back air dash
+      - An air dash out of a ground move does not count as one of the jump's three: she has three left after it
+    - [x] In the air, into an air dash in any of the six directions, each counting as one of the three. With none left, or too close to the floor for an air dash, there is no cancel
+    - The input is the game's own dash input: both punches pressed (a fresh press: punches held since before the shot do not count), or the double tap. The dash keeps the direction of the press even if the stick is let go
+    - [x] A dash cancel frees her next shot: she can fire again at once, though the earlier shot still flies and though she already did an aerial one this jump. Without a cancel the limits are as before (one shot of hers in flight on the ground; the aerial ones once a jump unless super jumping). The aerial ones still cannot start close to the floor
+      - A shot remembers the count of cancels at its start (`shot_gen`), so the end of an old shot does not free a newer one's flag
+    - The aerial moves can start from about the eleventh tick of the air dash she cancelled into. The sequence `236P` > up dash > `j214P` > up-back dash > `j236P` > down-back dash > `j236LK` > down dash > `j236P` works
+      - After a down dash the next `236` has to start within about 11 ticks: the dash's down on the stick is the motion's first step, and the game keeps a half-read motion only 12 to 17 ticks. A down dash also drops her fast, and the aerial moves need about 140 dots of height
+    - [x] Three dash cancels a combo (`PL03_SHOT_DASH_COMBO_MAX`): `2LK`, `5HP`, `236HP`, forward dash cancel looped into itself
+      - A cancel out of any of the six moves counts when it is made while her combo count is above 0, ground and air together, whatever dash it goes into. The fourth is refused and the move plays to its end. The count starts over when the combo ends
+      - Out of a combo there is no limit, and a cancel made before the first hit lands does not count. The Shadow Blade `623LP` cancel is another rule and is not counted
+      - The count is in her local work, which a tag-in clears: tagging out and back in during one combo gives three more
+    - Not for a computer-controlled Morrigan
+  - Recovery stays at 35 frames on the ground: with the dash cancel it does not need to be lower (ruling of 2026-12-02, which withdrew the planned "lower recovery")
+- Shadow Blade
+  - [x] Both strengths cause a soft knockdown
+    - Ground and air versions: no air recovery, and the opponent can recover on the ground. It was a hard knockdown
+  - [x] Can be done in the air
+    - The game already had it (`j623P`, once a jump unless super jumping, not close to the floor): nothing changed
+  - [x] LP Shadow Blade (`623LP`) can be dash cancelled
+    - Three-frame cancel window, the first being the frame before the move becomes active: frames 3, 4 and 5 of the move
+      - [x] First frame: the enemy isn't hit, no dash comes out, Morrigan is left airborne and can act one frame after the cancel
+      - [x] Second frame: Morrigan does a grounded dash
+        - The move stands still during its hit stop on this frame, so a press at any time in the hit stop gives the grounded dash
+      - [x] Third frame: Morrigan does an air dash
+    - [x] Costs 25% gauge units
+      - 36 points, taken when the cancel happens; with fewer there is no cancel
+    - Ground LP only; no hit is needed. The input is the dash button, both punches, or a double tap
+- New moves
+  - [x] `214P` Diagonal Soul Fist
+    - LP aims at 30 degrees
+    - HP aims at 60 degrees
+      - [x] Causes a soft knockdown on hit
+        - The 60 degree shot has a hit row of its own (4d, `pl03_at_dsoul_h`, a copy of the Soul Fist's row 37) so that `soft_down_rules[]` (`src/pl_bounce.c`) can single it out; damage and the rest of the hit are the same. The Mirror Image's twin of `236HP` is the same shot and knocks down as well
+        - The shot starts at her raised hand and climbs 11 dots a frame, so it passes over a standing opponent at every distance: it hits airborne opponents
+    - Ground only. Same damage, hit data and timing as Soul Fist (startup 16, active 1, recovery 35); the shot keeps `236LP`'s or `236HP`'s speed along its angle
+    - The shot's sprite is turned to its flight; its hit box is not turned
+    - A shot that leaves the screen through the top frees the next Soul Fist, as one that leaves sideways does
+    - `63214P` (Vector Drain) is checked before it, and `41236P` still gives Soul Fist
+    - [x] Her sprite aims before firing: in the swing, firing and recovery frames (sprites 577 to 581) her upper body is turned to the angle at the hip; the two wind-up frames and the two return frames stay as they are
+      - The turned sprites (943 to 952) come from the recipe `data/sprites/char_03.txt`; `docs/SPRITE_TOOLS.md` says how they were made
+  - [x] `j214P` Horizontal Aerial Soul Fist
+    - [x] Same speeds as the grounded versions
+    - [x] Rotate her aerial Soul Fist sprite to match the aim
+      - Her whole sprite is turned 30 degrees while the move plays, about a point 40 dots above her feet: the arm of the aerial pose points about 30 degrees down, so this makes it level. She is upright again when the move ends, however it ends
+    - Same damage, hit data, animation and timing as the aerial Soul Fist (startup 11, active 1, recovery 44)
+  - [x] `236K` Soul Drain
+    - Fires a Soul Fist with a slow startup that drains 25% meter from the opponent on hit
+      - Startup 26 (the Soul Fist's 16 plus 10), active 1, recovery 35; same damage, hit data and shot speed as the Soul Fist of that strength
+      - On a hit that is not blocked, the opponent's side loses 36 gauge points (a quarter of a level of 144), or what it has if that is less, and Morrigan's side gains what was taken, up to a full gauge. A blocked shot takes nothing
+    - LK is horizontal and slow: `236LP`'s speed
+    - [x] HK is horizontal and fast: `236HP`'s speed. Same pose, startup and recovery as LK
+      - It was diagonal, at 45 degrees, until 2026-12-02. No command of hers fires the 45 degree Soul Drain now; the shot stays as the Mirror Image's twin of a grounded Soul Drain, of the same strength
+      - The turned body sprites for it (953 to 957 of the recipe) and the animation that used them (21:21) are still in the data, unused
+    - Ground only. `236KK` (Darkness Illusion) is checked before it; a Soul Fist or Soul Drain shot in flight stops another
+  - [x] `j236K` Aerial Soul Drain
+    - Not `j214K`: that command is Shell Kick, which stays
+    - Same idea as the grounded one: startup 21 (the aerial Soul Fist's 11 plus 10), active 1, recovery 44, and the same drain
+    - LK is diagonal: the aerial Soul Fist's shot and pose
+    - HK is horizontal: the Horizontal Aerial Soul Fist's shot and body turn
+    - On the aerial Soul Fist's rules: once a jump unless super jumping, and not close to the floor
+  - [x] `22PP` Mirror Image (hyper)
+    - [x] Costs 1 level
+    - [x] The startup uses Morrigan's intro animation, except that Lilith moves to the opposite side of the opponent instead of merging with Morrigan
+    - [x] When the hyper is manually cancelled or the meter reaches 0, Lilith merges with Morrigan, regardless of the state she is in (being hit, knocked down, guarding, etc.)
+    - [x] Does NOT end if Morrigan is being hit; the meter drain continues as normal
+    - Same idea as UMvC3 Morrigan's Astral Vision:
+      - Morrigan gets a mirrored copy of herself, always on the opposite side of the opponent's character and at the same distance from it as she is
+      - The copy is invulnerable
+      - The copy repeats Morrigan's movement and attacks, except hypers, and its attacks deal the same damage
+      - The copy's attacks build meter as Morrigan's do, Soul Drain's meter steal included
+      - In UMvC3 it ends when Morrigan tags out or uses another hyper, or after 590 frames
+    - UMvSC2 differences
+      - [x] Does NOT end when Morrigan is tagged out: the meter drain stops, and continues when she tags back in
+      - [x] No timer: it has to be cancelled manually with `22PP` on the ground
+      - [x] The meter drains at a rate of 1 level every 10 seconds, until it reaches 0, which ends the install
+      - [x] Using another hyper ends it as well
+      - [x] Each Soul Fist costs 15% gauge units while the install is active
+      - [x] The Mirror Image doesn't mirror the angle of a Soul Fist: it fires at the other one
+        - `236LP`: the Mirror Image fires a Soul Fist at the 30 degree angle
+        - `236HP`: the Mirror Image fires a Soul Fist at the 60 degree angle
+        - `214LP`: the Mirror Image fires horizontally, at `236LP`'s speed
+        - `214HP`: the Mirror Image fires horizontally, at `236HP`'s speed
+        - Aerial Soul Fists, Soul Drains and Aerial Soul Drains follow the same inverted direction logic
+    - As built (`src/pls03_mirror.c`, `include/pl03_mirror.h`)
+      - The copy is not held at the edge of the screen or of the stage: when the same distance puts it off the screen or beyond the stage's wall it stands there. Its attacks still hit from there, and its shots fly in from off the screen
+      - Lilith comes out of Morrigan and flies across to her place in 28 frames, the merge's flight the other way. The same at the start, after a tag-in and when training mode turns the state on
+      - While it follows her the copy uses Morrigan's sprites and colours; Lilith's own sprites show only while she flies out of Morrigan and back into her
+      - [x] The copy has a position box: the opponent is sandwiched between the two (ruling of 2026-12-02)
+        - The copy is always as far beyond the opponent as she is before him, so its box touches him only when hers does. What it comes to: while the copy follows her, her body no longer shoves him. When she walks, dashes or jumps into him he stays where he is and she is held at contact, as against an opponent at a wall
+        - The knock-back of her hits, launches, throws and his own movement move him as before, and when he walks into her she is pushed as before
+        - Built as that rule in the push between the two point characters (`pl_push`, `src/pl_sub.c`; `pl03_mirror_push_hold`): he keeps only the share of a push that his own movement caused, and she takes the rest. Not while Lilith flies out or back
+      - [x] The copy's own attacks deal damage only (ruling of 2026-12-02): its normals and Shadow Blade take the life their hit takes, with the hit's spark and sound, and nothing else. No hit stun, no hit stop, no push back, no launch, wall bounce or knockdown, and no change to the reaction he is already in. Example: with `5HK`, Morrigan's hit launches him and the copy's `5HK` only adds its damage
+        - The copy's shots are the exception: its Soul Fists and Soul Drains hit as ordinary shots from his back, with their hit stun and push back, so they push him toward Morrigan
+        - Guarded, a body attack of the copy takes its chip damage only: no block stun and no push
+        - [x] A damage-only hit counts in the combo and steps the damage scaling (ruling of 2026-12-02). It is scaled at the step the combo is on when it lands, the step of Morrigan's own hit of that frame, and counted after: the pair deals twice her hit's damage, and the hits that follow are scaled two steps further
+          - Measured: `623HP` alone hits 5 times for 12, 4, 4, 3, 3 (26); with the Mirror Image it is 10 hits, 12+12, 4+4, 3+3, 3+3, 1+1 (46). `623LP`: 16 alone, 16+16 and 2 hits with it
+          - A guarded one is not counted. A lone hit of the copy on a free opponent counts 1 and the count ends on the next frame, as after any hit that leaves no stun
+        - It builds gauge as before. One that takes the last of his life knocks him out the ordinary way
+        - Built as a mark on the copy's body attacks (`mirror_mark` 3, `MIRROR_MARK_BODY`): `src/hit.c` skips the hit's stop and stun for it and `pl_damage_mirror` (`src/pl_dmg.c`) takes the life
+      - The copy also copies her pose and place while she is hit or thrown about. It does not throw, and it does not strike during her hypers or her snapback
+      - The snapback is not counted as a hyper: it does not end the install
+      - The gauge does not drain during a hyper's freeze; outside it the drain is exact, 144 points in 600 frames
+      - The 15% (22 points) is charged on the four Soul Fists (`236P`, `j236P`, `214P`, `j214P`), not on the Soul Drains; without the points she cannot fire
+      - The copy's shot comes from its side with the swapped direction; the copy's body keeps her pose
+      - Training mode has a character state for it (`MVC2_CS_MORRIGAN_MIRROR`, "MORRIGAN MIRROR" on the CHARACTERS page): on at no gauge cost, or off
+      - Not in the move list yet: the list's generator does not see a command kept outside `src/s_pl03.c`

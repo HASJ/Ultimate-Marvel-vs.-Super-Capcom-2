@@ -1425,10 +1425,11 @@ static void test_the_balance_document_goes_with_the_characters_preset(void)
 {
     char *dir = mini_repo("balance_doc");
     if (!dir) return;
-    const char *doc = app_balance_doc_rel_path();
+    char *doc = balance_doc_rel_path(dir, "Ryu"); /* docs/balance/ryu.md */
     put(dir, doc, "# Capcom\n\n## Ryu\n\n- 5HK\n");
     if (!GIT_WRITE(dir, "add", "-A") || !GIT_WRITE(dir, "commit", "-q", "-m", "doc")) {
         remove_tree(dir);
+        free(doc);
         free(dir);
         return;
     }
@@ -1441,11 +1442,12 @@ static void test_the_balance_document_goes_with_the_characters_preset(void)
     App *app = open_shared_at(dir, &h, &errors);
     if (!app) {
         remove_tree(dir);
+        free(doc);
         free(dir);
         return;
     }
     Tkc *tk = app->tk;
-    app->balance_doc_pending = false;
+    app->balance_doc_pending = 0;
     GitWin g = open_git(app);
     if (git_win_ok(&g)) { /* no mark: the character's preset is its data alone */
         const char *c = check_of(tk, &g, doc), *data = check_of(tk, &g, "data/char_00.c");
@@ -1454,7 +1456,7 @@ static void test_the_balance_document_goes_with_the_characters_preset(void)
         tkc_destroy(tk, g.win);
     }
     git_win_free(&g);
-    app->balance_doc_pending = true;
+    app->balance_doc_pending = UINT64_C(1); /* Ryu's, character 0 */
     g = open_git(app);
     if (!git_win_ok(&g)) goto done;
     {
@@ -1477,10 +1479,11 @@ static void test_the_balance_document_goes_with_the_characters_preset(void)
     sb_free(&want);
     CHECK(!app->balance_doc_pending);
 done:
-    app->balance_doc_pending = false;
+    app->balance_doc_pending = 0;
     git_win_free(&g);
     close_app(app, &h, &errors);
     remove_tree(dir);
+    free(doc);
     free(dir);
 }
 

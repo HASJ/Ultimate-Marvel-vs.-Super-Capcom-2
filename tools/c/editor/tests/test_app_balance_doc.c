@@ -2,11 +2,12 @@
  *
  * Each case is a real edit of Ryu's data (the Hitstop of an attack row that one move of the move tree lists alone, so
  * that the item is "Hitstop A to B") and a real Save with game_root set to a scratch copy under test_tmp(): pl00's data
- * and source files, the stage files, include/ and the document at docs/<name>.md, either a small one with two
- * characters (Ryu and Ken) or a copy of the real one, which has no Ryu. The Save runs on a source stage and a backup
- * manager of that copy, with the movelist measurement off and no PL00_DAT.BIN, so nothing outside the copy is written;
- * the suite checks at its end that the real document is byte equal. After every Save, every line the editor does not
- * own ("(move editor)" at its end) is byte equal to the document before, in its order. */
+ * and source files, the stage files, include/ and a document at docs/balance/ryu.md, a small one with two characters
+ * (Ryu and Ken); one case starts with Ken's real file alone, so that the Save makes Ryu's. The Save runs on a source
+ * stage and a backup manager of that copy, with the movelist measurement off and no PL00_DAT.BIN, so nothing outside
+ * the copy is written; the suite checks at its end that the real documents of Ryu and Ken are byte equal. After every
+ * Save into a document, every line the editor does not own ("(move editor)" at its end) is byte equal to the document
+ * before, in its order. */
 #include "app_test.h"
 
 #include <inttypes.h>
@@ -16,6 +17,9 @@
 #include "session.h"
 
 void suite_app_balance_doc(void);
+
+#define RYU_DOC BALANCE_DOC_DIR "/ryu.md"
+#define KEN_DOC BALANCE_DOC_DIR "/ken.md"
 
 static char *fmt(const char *f, ...) UTIL_PRINTF(1, 2);
 static char *fmt(const char *f, ...)
@@ -154,7 +158,7 @@ static void fresh_root(void)
 
 static char *doc_path(void)
 {
-    return in_root(BALANCE_DOC_REL);
+    return in_root(RYU_DOC);
 }
 
 static void put_doc(const char *text)
@@ -166,27 +170,28 @@ static void put_doc(const char *text)
     free(p);
 }
 
-static char *read_doc(void)
+/* the file's text, malloc'ed, or NULL when it cannot be read; frees p */
+static char *text_at(char *p)
 {
-    char *p = doc_path();
     size_t n = 0;
-    unsigned char *b = util_read_bytes(p, &n);
-    free(p);
-    if (!b) return util_xstrdup("(no document)");
-    char *s = util_xstrndup((const char *)b, n);
-    free(b);
-    return s;
-}
-
-static char *real_doc(void)
-{
-    char *p = in_repo(BALANCE_DOC_REL);
-    size_t n = 0;
-    unsigned char *b = util_read_bytes(p, &n);
+    unsigned char *b = util_file_exists(p) ? util_read_bytes(p, &n) : NULL;
     free(p);
     char *s = b ? util_xstrndup((const char *)b, n) : NULL;
     free(b);
     return s;
+}
+
+static char *read_doc(void)
+{
+    char *s = text_at(doc_path());
+    return s ? s : util_xstrdup("(no document)");
+}
+
+/* a document of the repository, or "(no document)" */
+static char *real_doc(const char *rel)
+{
+    char *s = text_at(in_repo(rel));
+    return s ? s : util_xstrdup("(no document)");
 }
 
 /* text with every "\n" as "\r\n" */
@@ -232,8 +237,8 @@ static bool owned_line(const char *line)
     return n >= s && !memcmp(line + n - s, BALANCE_DOC_SUFFIX, s);
 }
 
-/* every line of before is in after, byte equal and in its order; after has only owned lines besides, blank lines and
- * the heading the editor made ("## Ryu"); the last line of before may have gained a line end */
+/* every line of before is in after, byte equal and in its order; after has only owned lines and blank lines besides;
+ * the last line of before may have gained a line end */
 static void check_unowned(const char *before, const char *after)
 {
     Lines a = split(before), b = split(after);
@@ -247,7 +252,7 @@ static void check_unowned(const char *before, const char *after)
         }
         if (owned_line(line)) continue;
         char *t = util_py_strip(line);
-        ok = !*t || !strcmp(t, "## Ryu");
+        ok = !*t;
         if (!ok) fprintf(stderr, "app_balance_doc: a line the editor does not own changed or came: \"%s\"\n", t);
         free(t);
     }
@@ -319,7 +324,7 @@ static App *open_app(void)
 static void end_app(App *app)
 {
     tkc_var_set(app->tk, app->var_balance_doc, "1");
-    app->balance_doc_pending = false;
+    app->balance_doc_pending = 0;
     app_test_shared_taint();
     app_test_shared_end();
     if (app->src_stage == scratch_stage) {
@@ -453,7 +458,7 @@ static void test_change_under_an_existing_move(void)
     check_doc(want);
     check_unowned(doc, want);
     CHECK(output_has(app, "Balance document: 1 line under Ryu"));
-    CHECK(app->balance_doc_pending);
+    CHECK(app->balance_doc_pending == UINT64_C(1)); /* Ryu's, character 0 */
     CHECK_INT_EQ(msgs.count, 0);
     free(line);
     free(want);
@@ -531,28 +536,28 @@ static void test_modders_line_with_the_same_words(void)
     end_app(app);
 }
 
-/* A character with no heading (Ryu in the real document) gets one at the end of the document, with the move's item
- * under it; every line of the real document is byte equal. */
-static void test_character_with_no_heading(void)
+/* A character no file names (Ryu beside Ken's real file) gets ryu.md, with its heading and the move's item under it;
+ * Ken's file is byte equal. */
+static void test_character_with_no_file(void)
 {
     OPEN_TARGET();
-    char *doc = real_doc();
-    REQUIRE(doc != NULL);
-    put_doc(doc);
+    copy_in(KEN_DOC);
+    char *ken = text_at(in_root(KEN_DOC));
+    REQUIRE(ken != NULL);
     int64_t before = 0;
     REQUIRE(set_hitstop(app, t.row, 60, &before));
     if (before == 60) REQUIRE(set_hitstop(app, t.row, 61, NULL));
     int64_t after = before == 60 ? 61 : 60;
     CHECK(app_save_all(app));
-    size_t n = strlen(doc);
-    char *want = fmt("%s%s\n## Ryu\n\n- %s (%s) (move editor)\n  - [x] Hitstop %" PRId64 " to %" PRId64
-                     " (move editor)\n",
-                     doc, n && doc[n - 1] != '\n' ? "\n" : "", input, name, before, after);
+    char *want = fmt("# Ryu\n\n- %s (%s) (move editor)\n  - [x] Hitstop %" PRId64 " to %" PRId64 " (move editor)\n",
+                     input, name, before, after);
     check_doc(want);
-    check_unowned(doc, want);
     CHECK(output_has(app, "Balance document: 1 line under Ryu"));
+    char *ken_after = text_at(in_root(KEN_DOC));
+    CHECK(ken_after && !strcmp(ken_after, ken));
+    free(ken_after);
+    free(ken);
     free(want);
-    free(doc);
     free(input);
     free(name);
     end_app(app);
@@ -686,19 +691,20 @@ static void test_the_switch_in_the_menu_and_the_state(void)
 void suite_app_balance_doc(void)
 {
     snprintf(root, sizeof root, "%s\\balance_doc_root", test_tmp());
-    char *real_before = real_doc();
-    CHECK(real_before != NULL);
+    char *ryu_before = real_doc(RYU_DOC), *ken_before = real_doc(KEN_DOC);
     test_the_switch_in_the_menu_and_the_state();
     test_switch_off_leaves_the_document();
     test_change_under_an_existing_move();
     test_new_move_item_same_field_twice_and_back();
     test_modders_line_with_the_same_words();
-    test_character_with_no_heading();
+    test_character_with_no_file();
     test_crlf_is_kept();
     test_read_only_document();
     remove_tree(root);
-    char *real_after = real_doc();
-    CHECK(real_before && real_after && !strcmp(real_before, real_after)); /* the real document is untouched */
-    free(real_before);
-    free(real_after);
+    char *ryu_after = real_doc(RYU_DOC), *ken_after = real_doc(KEN_DOC);
+    CHECK(!strcmp(ryu_before, ryu_after) && !strcmp(ken_before, ken_after)); /* the real documents are untouched */
+    free(ryu_before);
+    free(ryu_after);
+    free(ken_before);
+    free(ken_after);
 }

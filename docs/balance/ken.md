@@ -1,0 +1,48 @@
+# Ken
+
+- [x] Make 2LK 2HP more consistent by reducing 2LK's pushback
+- [x] 6-way air dash
+  - Directions: 4, 1, 2, 3, 6, 9
+  - Neutral dashes forward; 7 and 8 don't dash
+- [x] Can cancel specials and hypers into dashes and air dashes
+  - Only after the move has touched (hit or blocked)
+    - A move that whiffs can't be cancelled, and a move cancelled into from a normal that hit counts as whiffing until it touches itself (the Hadouken is the one exception, see below)
+  - Shouryuuken has its own window:
+    - Never on whiff, in any version: ground or air, LP or HP
+    - 623LP: until Ken leaves the ground
+    - j623LP: only in the first half of the rise
+    - 623HP and j623HP: from the first hit's touch until the frame before the second hit starts; the LP limits don't apply
+      - Both have three hits. Counted from the move's first frame, with no hit stop: 623HP hits from frames 3, 5 and 9 (the third stays out to frame 34), so its window is frames 3 to 4; j623HP hits from frames 5, 9 and 11 (the third stays out to frame 34, the end of the rise), so its window is frames 5 to 8. A hit stop in the window adds its frames to it
+      - The code names the hits by their attack rows (atck_no, rows of hit_dt_27), not frames: 55, 56 and 57 on the ground, 56, 57 and 57 in the air. The start frames carry no attack box (rows 52 on the ground, 80 in the air)
+    - A first hit that missed leaves no window at all
+  - [x] Cancelling a special into a dash costs 33% gauge units (a third of a level) on hit and three times that, 100%, when blocked
+  - [x] Cancelling a hyper costs 100% gauge units, on hit or blocked
+  - [x] At most three dash cancels per combo and one per block string
+    - Counted apart; each count starts again when its combo or block string ends
+    - A Hadouken (ground or air) cancelled outside both (the shot is out and hasn't touched, no combo or block string under way) costs the on-hit 33%
+      - It counts in the combo its shot starts when the shot hits, and as the block string's one when the shot is blocked
+      - It isn't counted if the shot is gone (it hit nothing or left the screen) with neither under way
+  - [x] At most three Hadoukens in a row dash-cancelled on whiff
+    - Only dash cancels count and are refused here: cancelling a Hadouken into a special or a hyper is not limited by this row (a Hadouken into a Hadouken has its own limit, below)
+    - The row ends, and the count goes back to zero, only when Ken recovers from a Hadouken without cancelling it; hits and blocks in between and time do not clear it
+- [x] 623LP launches higher and soft knockdowns
+- [x] Hadouken (ground and air) is cancellable into specials, hypers and dashes from the moment the shot is out
+  - [x] At most three Hadoukens (ground or air) chained into each other in one combo, and three in one block string
+    - The cancel of the third into a fourth Hadouken is refused, which ends the corner Hadouken loop; cancels into other specials, hypers and dashes are unchanged
+    - A Hadouken started any other way (from neutral, a normal or a dash) starts a new row; each count starts again when its combo or block string ends
+    - Not counted: a Hadouken cancelled into one while neither a combo nor a block string is under way
+- [x] 623HP causes a hard knockdown
+- [x] Air tatsu (j214K) has no landing recovery
+- [x] Air dashes show a flame behind Ken, opposite the dash direction
+  - [/] Uses his Shinryuuken fire, turned to point against his motion
+- [x] 5HK launches into a soft knockdown, and wall bounces if the opponent reaches the wall
+- 6+HK (Inazuma Kick) (move editor)
+  - [x] frame 1: Duration (ctr) 6 to 2 (move editor)
+  - [x] frame 2: Duration (ctr) 6 to 2 (move editor)
+  - [x] frame 3: Duration (ctr) 6 to 2 (move editor)
+  - [x] frame 4: Duration (ctr) 4 to 2 (move editor)
+  - [x] frame 5: Duration (ctr) 4 to 2 (move editor)
+  - [x] frame 6: Duration (ctr) 4 to 2 (move editor)
+  - [x] Knockback Power (0..15) 6 to 5 (move editor)
+  - [x] Launch Angle (0..31) 24 to 21 (move editor)
+  - [x] bounce rule added property 2, airborne target, no offscreen camera "Ken 12: pl27_at_fwd_hk_1, Forward + HK command n" (move editor)

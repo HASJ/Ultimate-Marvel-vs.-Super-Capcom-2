@@ -1,6 +1,6 @@
-/* app_balance_doc: Save writes the changes it saves into the balance document (lib/balance_doc.c), as done items under
- * the character's moves, while "Write changes to the balance document" (the Build menu, var_balance_doc, remembered in
- * the state file, on by default) is on.
+/* app_balance_doc: Save writes the changes it saves into the character's balance document (docs/balance/,
+ * lib/balance_doc.c), as done items under the character's moves, while "Write changes to the balance document" (the
+ * Build menu, var_balance_doc, remembered in the state file, on by default) is on.
  *
  * Before the Save runs, app_balance_doc_changes turns the Changes list's records (the ones Save prints and keeps for the
  * commit, app_changes_records) into the document's items: each under the move of the move tree its change belongs to
@@ -8,12 +8,13 @@
  * named by the move's input and name, in the list's words without the part of the place the move already says ("5HK,
  * frame 3: Duration (ctr) 4 to 5" is "frame 3: Duration (ctr) 4 to 5" under "- 5HK"; "attack row 0x12 (5HK): Damage
  * on Hit 30 to 26" is "Damage on Hit 30 to 26", with "attack row 0x12: " kept when the move has more than one attack
- * row). After the Save has written its files, app_balance_doc_write puts them into <game root>/docs/... and adds the
- * line "Balance document: N lines under <heading>" to the Output pane. A document that cannot be written (missing,
- * read-only) fails nothing: the error is reported once (app_report_error) and the lines not written go to the Output
- * pane. The editor's undo does not reach past a Save, so the document write has none; Revert and a restore from backup
- * leave the document as it is. app->balance_doc_pending tells the Git Commit window that the document holds lines this
- * editor wrote since its last commit. */
+ * row). After the Save has written its files, app_balance_doc_write puts them into the character's file under
+ * <game root>/docs/balance/ (made when the character has none) and adds the line "Balance document: N lines under
+ * <heading>" to the Output pane. A document that cannot be written (no docs/balance/ folder, read-only) fails nothing:
+ * the error is reported once (app_report_error) and the lines not written go to the Output pane. The editor's undo
+ * does not reach past a Save, so the document write has none; Revert and a restore from backup leave the document as
+ * it is. app->balance_doc_pending tells the Git Commit window which characters' documents hold lines this editor wrote
+ * since their last commit. */
 #include "app.h"
 
 #include <inttypes.h>
@@ -92,7 +93,7 @@ void app_balance_doc_write(App *app, const char *root, const BalanceChangeVec *c
 {
     if (!app || !changes || !changes->n) return;
     const ConstChar *ch = constants_char_by_id(app->char_id);
-    char *path = balance_doc_path(root);
+    char *path = balance_doc_path(root, ch ? ch->name : "");
     BalanceResult r;
     char *err = NULL;
     StrBuf sb;
@@ -101,7 +102,7 @@ void app_balance_doc_write(App *app, const char *root, const BalanceChangeVec *c
         sb_printf(&sb, "Balance document: %zu line%s under %s", r.written, r.written == 1 ? "" : "s", r.heading);
         if (r.removed) sb_printf(&sb, "; %zu removed", r.removed);
         app_output_append(app, APP_OUT_STATUS, sb.s);
-        if (r.written || r.removed) app->balance_doc_pending = true;
+        if (r.written || r.removed) app->balance_doc_pending |= UINT64_C(1) << app->char_id;
         balance_result_free(&r);
     } else {
         app_report_error(app, "Saved, but the balance document was not written. %s", nz(err));
@@ -118,7 +119,8 @@ void app_balance_doc_write(App *app, const char *root, const BalanceChangeVec *c
     free(path);
 }
 
-const char *app_balance_doc_rel_path(void)
+char *app_balance_doc_rel_path(const App *app)
 {
-    return BALANCE_DOC_REL;
+    const ConstChar *ch = constants_char_by_id(app->char_id);
+    return balance_doc_rel_path(app->repo_root, ch ? ch->name : "");
 }

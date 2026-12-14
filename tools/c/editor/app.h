@@ -1332,10 +1332,12 @@ const SgEntry *app_changes_move_of(const App *app, const AppChange *c);
 /* The document's items for the records Save is about to write (app_changes_records, in the order of app_changes),
  * while the switch is on; empty when it is off. Call before the Save: the list is the unsaved one. */
 BalanceChangeVec app_balance_doc_changes(App *app, const StrList *records);
-/* After a successful Save: the items into <root>/BALANCE_DOC_REL, and "Balance document: N lines under <heading>" to
- * the Output pane; a failure is reported once and the lines not written go to the Output pane. Never fails the Save. */
+/* After a successful Save: the items into the character's file under <root>/BALANCE_DOC_DIR, and "Balance document: N
+ * lines under <heading>" to the Output pane; a failure is reported once and the lines not written go to the Output pane.
+ * Never fails the Save. */
 void app_balance_doc_write(App *app, const char *root, const BalanceChangeVec *changes);
-const char *app_balance_doc_rel_path(void); /* BALANCE_DOC_REL, the document's path under the repository */
+/* the loaded character's document under repo_root, forward slashes (balance_doc_rel_path); malloc'ed */
+char *app_balance_doc_rel_path(const App *app);
 /* The look of the marked move tree rows (tag "changed": the theme's info colour, bold); the theme change calls it. */
 void app_changes_apply_theme(App *app);
 void app_changes_free(App *app);
