@@ -434,11 +434,6 @@ static void on_measure_chain(void *ctx)
     app_save_rebuild_measure(ctx);
 }
 
-static void on_try_move(void *ctx)
-{
-    app_try_this_move(ctx);
-}
-
 /* the stage 3 commands (app.py:962-1062) */
 
 static void on_undo(void *ctx)
@@ -709,13 +704,13 @@ static void build_menus(App *app)
 
     const char *m_build = sub_menu(app, mb);
     mcmd(app, m_build, "test_game", "Test in Game", on_test_game, app, "test_game", NULL);
+    mcmd(app, m_build, "test_game_alt", "Test in Game (second key)", on_test_game, app, "test_game_alt", NULL);
     mcmd(app, m_build, "push_edits", "Push Edits to Game", on_push_edits, app, "push_edits", NULL);
     mcmd(app, m_build, "rebuild", "Rebuild EXE", on_rebuild, app, "rebuild", NULL);
     TKC(tk, m_build, "add", "separator");
     mcmd(app, m_build, "measure", "Measure & Update Movelist", on_measure, app, "measure", NULL);
     mcmd(app, m_build, "measure_whole", "Measure Whole Character", on_measure_whole, app, "measure_whole", NULL);
     mcmd(app, m_build, "measure_chain", "Save, Rebuild & Measure", on_measure_chain, app, "", NULL);
-    mcmd(app, m_build, "try_move", "Try This Move", on_try_move, app, "try_move", NULL);
     TKC(tk, m_build, "add", "checkbutton", "-label", "Update movelist (.ml) on Save", "-variable", app->var_update_ml);
     TKC(tk, m_build, "add", "checkbutton", "-label", "Write changes to the balance document", "-variable",
         app->var_balance_doc);
@@ -1208,7 +1203,6 @@ void app_free(App *app)
     app_changes_free(app);
     app_test_game_free(app);
     app_jobs_free(app);
-    app_try_free(app);
     app_drafts_free(app);
     app_save_free(app);
     app_gauge_free(app);
@@ -1348,7 +1342,6 @@ PyJson *app_state_snapshot(App *app)
         pyjson_obj_set(st, "folded", folded);
     }
     pyjson_obj_set(st, "group_edit", pyjson_new_bool(app_group_edit_on(app)));
-    app_try_state_save(app, st);
     PyJson *sashes = pyjson_new_object();
     app_read_sashes(app, sashes);
     if (pyjson_obj_len(sashes)) pyjson_obj_set(st, "sashes", sashes);
@@ -1446,7 +1439,6 @@ PyJson *app_restore_state(App *app, const PyJson *state)
     const PyJson *group = pyjson_obj_get(st, "group_edit");
     if (group && pyjson_type(group) == PYJSON_BOOL)
         tkc_var_set(tk, app->var_group_edit, pyjson_get_bool(group) ? "1" : "0");
-    app_try_state_load(app, st);
     const PyJson *ws = pyjson_obj_get(st, "workspace");
     if (ws && pyjson_type(ws) == PYJSON_STRING) restore_tab(tk, app->workspaces, workspace_title(pyjson_get_str(ws)));
     const PyJson *insp = pyjson_obj_get(st, "inspector");

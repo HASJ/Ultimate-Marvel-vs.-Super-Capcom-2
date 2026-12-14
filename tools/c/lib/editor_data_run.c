@@ -2,8 +2,7 @@
  * measure_and_sync; see editor_data.h). measure_and_sync_gated is the same pipeline with a gate just before the copy
  * into the game folder, which the Python does not have (the move editor skips that copy once it has closed), and
  * with the move editor's Cancel (a cancel file, which measure_movelists also watches). Both measure the whole character
- * (measure_movelists --chars XX) or the moves they are given (--moves XX:id,...). measure_try runs measure_movelists alone
- * on the moves, into a folder of its own (--no-gen --out-dir), for the move editor's Try This Move. */
+ * (measure_movelists --chars XX) or the moves they are given (--moves XX:id,...). */
 #ifndef _WIN32_WINNT
 #define _WIN32_WINNT 0x0A00
 #endif
@@ -468,76 +467,6 @@ bool editor_data_measure_and_sync_gated(const char *repo_root, int64_t char_id, 
     free(src);
 done:
     strlist_free(&gen);
-    strlist_free(&measure);
-    strlist_free(&lines);
-    free(root);
-    if (msg) *msg = out;
-    else free(out);
-    return ok;
-}
-
-/* ---- measure_try ---- */
-
-bool editor_data_measure_try(const char *repo_root, int64_t char_id, const StrList *moves, const char *out_dir,
-                             const char *p2, EdLineFn on_line, void *ctx, unsigned long timeout_ms,
-                             const char *cancel_file, bool *cancelled, char **msg)
-{
-    if (cancelled) *cancelled = false;
-    char *root = editor_data_full_path(repo_root);
-    StrList measure = {0}, lines = {0};
-    bool ok = false;
-    char *out = NULL;
-    if (!tool_fn(tool_ctx, root, "measure_movelists", &measure)) {
-        out = fmt("%s\\tools\\c\\build\\measure_movelists.exe is missing: build tools/c (cmake --build tools/c/build)",
-                  root);
-        goto done;
-    }
-    char chars[24];
-    snprintf(chars, sizeof chars, "%02" PRIx64, char_id);
-    StrBuf keys;
-    sb_init(&keys);
-    for (size_t i = 0; moves && i < moves->n; i++) sb_printf(&keys, "%s%s:%s", i ? "," : "", chars, moves->v[i]);
-    strlist_push(&measure, "--moves");
-    strlist_push(&measure, keys.s ? keys.s : "");
-    sb_free(&keys);
-    strlist_push(&measure, "--no-gen");
-    strlist_push(&measure, "--out-dir");
-    strlist_push(&measure, out_dir);
-    if (p2 && *p2) {
-        strlist_push(&measure, "--p2");
-        strlist_push(&measure, p2);
-    }
-    strlist_push(&measure, "--repo-root");
-    strlist_push(&measure, root);
-    if (cancel_file) {
-        strlist_push(&measure, "--cancel-file");
-        strlist_push(&measure, cancel_file);
-    }
-    int rc;
-    char *err = NULL;
-    if (!editor_data_run_streaming(&measure, root, on_line, ctx, timeout_ms, &rc, &lines, &err)) {
-        out = err;
-        goto done;
-    }
-    if (cancel_file && rc == 3 && lines.n && !strcmp(lines.v[lines.n - 1], "CANCELLED")) {
-        out = util_xstrdup("cancelled");
-        if (cancelled) *cancelled = true;
-        goto done;
-    }
-    if (rc != 0 && rc != 1) { /* 1: some jobs had no result; the others are in out_dir */
-        out = failed("measure_movelists.exe", rc, &lines);
-        goto done;
-    }
-    const char *summary = "measured";
-    for (size_t i = lines.n; i-- > 0;) {
-        if (util_startswith(lines.v[i], "measured ")) {
-            summary = lines.v[i];
-            break;
-        }
-    }
-    out = util_xstrdup(summary);
-    ok = true;
-done:
     strlist_free(&measure);
     strlist_free(&lines);
     free(root);

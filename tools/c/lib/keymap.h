@@ -3,7 +3,7 @@
  *
  * The editor binds every key from here, the menus show keymap_accel(id) (or keymap_seq_text(seq) for one of several
  * sequences) as the accelerator, and the F1 sheet is keymap_sheet(). The scope says where a key acts:
- *   KEYMAP_GLOBAL   everywhere, also in a field (Ctrl+S, F5, F6)
+ *   KEYMAP_GLOBAL   everywhere, also in a field (Ctrl+S, Ctrl+T, F6)
  *   KEYMAP_TEXT     everywhere except a multi-line text box, which keeps the key for editing its text (Ctrl+Z, Ctrl+Y)
  *   KEYMAP_NOFIELD  only when focus is not in a text or number field (the playback keys, Ctrl+D, Ctrl+Delete: a field
  *                   uses those keys to edit its own text); KEYMAP_NOFIELD_CLASSES and skip say which widgets

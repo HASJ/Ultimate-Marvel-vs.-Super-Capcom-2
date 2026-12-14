@@ -1,7 +1,6 @@
 /* app_dock: the animation player, the timeline strip, the frame fields, the folded groups, the move timeline,
  * state duration scaling and the live [C]/[M] readout (tools/move_editor/app.py:177-190, 1751-1883, 2716-2853,
- * 2927-3383, 5672-5686). The readout's [M] row shows Try This Move's row on the unsaved data when app_try.c
- * has one for the move (app_try_row), labelled "[M] unsaved data" in the accent colour (app_try_mark).
+ * 2927-3383, 5672-5686).
  *
  * The button "..." beside the Look group's Sprite field opens the Sprites workspace (app_sprites.c) on the frame's sprite;
  * a sprite picked there is set through that same field.
@@ -650,7 +649,6 @@ void app_build_dock(App *app, const char *parent)
         snprintf(row_s, sizeof row_s, "%d", r + 1);
         const char *row_lbl = TKW(tk, "ttk::label", live, "label", "-text", row_tags[r], "-font", "Consolas 9 bold");
         TKC(tk, "grid", row_lbl, "-row", row_s, "-column", "0", "-padx", "0 4", "-sticky", "w");
-        if (r == 1) app->live_m_label = row_lbl; /* app_try_mark: "[M] unsaved data" for a tried row */
         for (int col_i = 0; col_i < 5; col_i++) {
             char col_s[16];
             snprintf(col_s, sizeof col_s, "%d", col_i + 1);
@@ -680,7 +678,6 @@ void app_build_dock(App *app, const char *parent)
     app->live_measured_label = TKW(tk, "ttk::label", live, "label", "-textvariable", app->var_live_measured, "-font",
                                    "Consolas 9", "-wraplength", "450", "-justify", "left");
     TKC(tk, "grid", app->live_measured_label, "-row", "4", "-column", "0", "-columnspan", "6", "-sticky", "w");
-    app_build_try_bar(app, live, "5"); /* Try This Move and its "Against" (app_try.c) */
     TKC(tk, "pack",
         TKW(tk, "ttk::label", mv_frame, "label", "-textvariable", app->var_live_recipe, "-style", "Muted.TLabel",
             "-font", "Consolas 8", "-wraplength", "450", "-justify", "left"),
@@ -754,7 +751,6 @@ void app_refresh_live_readout(App *app)
     char *props_txt = util_xstrdup("");
     char *measured_txt = util_xstrdup("");
     char *recipe_txt = util_xstrdup("");
-    const GenMeasured *tried = NULL;
 
     const EdMove *em = app->current_editor_move;
     if (!em || !app->char_data) {
@@ -813,17 +809,14 @@ void app_refresh_live_readout(App *app)
 
         const EdMeasuredTable *mt = editor_data_load_measured(app->repo_root);
         const GenMeasured *meas = editor_data_measured_get(mt, app->char_id, em->move_id ? em->move_id : "");
-        tried = app_try_row(app, em); /* Try This Move's row on the unsaved data, shown in place of the stored one */
-        if (tried) meas = tried;
         app->live_m = meas;
-        const char *mtag = tried ? "[M] unsaved data:" : "[M]";
 
         StrBuf msb;
         sb_init(&msb);
         if (!meas) {
             sb_puts(&msb, "[M] not measured");
         } else if (strcmp(meas->status, "OK") != 0) {
-            sb_printf(&msb, "%s %s", mtag, meas->status);
+            sb_printf(&msb, "[M] %s", meas->status);
             if (meas->note && *meas->note) sb_printf(&msb, " (%s)", meas->note);
         } else {
             PyJson *fallback = NULL;
@@ -847,7 +840,7 @@ void app_refresh_live_readout(App *app)
                 }
             }
             pyjson_free(mv);
-            sb_printf(&msb, "%s OK", mtag);
+            sb_puts(&msb, "[M] OK");
             if (meas->note && *meas->note) sb_printf(&msb, " (%s)", meas->note);
             if (any_diff) {
                 sb_puts(&msb, "  differs: ");
@@ -896,7 +889,6 @@ void app_refresh_live_readout(App *app)
     if (app->live_measured_label)
         TKC(app->tk, app->live_measured_label, "configure", "-foreground",
             app->live_outcome_diff ? theme_c(app->theme, "warn") : "");
-    app_try_mark(app, tried != NULL);
 
     tkc_var_set(app->tk, app->var_live_props, props_txt);
     tkc_var_set(app->tk, app->var_live_measured, measured_txt);

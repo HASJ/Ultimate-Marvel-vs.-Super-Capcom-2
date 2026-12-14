@@ -19,13 +19,13 @@ SEQS(undo, "<Control-z>", "<Control-Z>");
 SEQS(redo, "<Control-y>", "<Control-Y>");
 SEQS(redo_alt, "<Control-Shift-z>", "<Control-Shift-Z>");
 SEQS(save, "<Control-s>", "<Control-S>");
-SEQS(test_game, "<F5>");
+SEQS(test_game, "<Control-t>", "<Control-T>");
+SEQS(test_game_alt, "<F5>");
 SEQS(push_edits, "<Shift-F5>");
 SEQS(reload, "<Control-r>", "<Control-R>");
 SEQS(rebuild, "<Control-b>", "<Control-B>");
 SEQS(measure, "<Control-m>", "<Control-M>");
 SEQS(measure_whole, "<Control-Shift-m>", "<Control-Shift-M>");
-SEQS(try_move, "<Control-t>", "<Control-T>");
 SEQS(dup_frame, "<Control-d>", "<Control-D>");
 SEQS(del_frame, "<Control-Delete>");
 SEQS(find, "<Control-f>", "<Control-F>");
@@ -78,14 +78,13 @@ const KeymapKey KEYMAP_KEYS[] = {
     KEY(redo, "Ctrl+Y", "Redo (in a text box: redo typing)", KEYMAP_TEXT),
     KEY(redo_alt, "Ctrl+Shift+Z", "Redo, second key", KEYMAP_TEXT),
     KEY(save, "Ctrl+S", "Save (C + BIN + backup)", KEYMAP_GLOBAL),
-    KEY(test_game, "F5", "Test in Game (press again to stop and restore)", KEYMAP_GLOBAL),
+    KEY(test_game, "Ctrl+T", "Test in Game (press again to stop and restore)", KEYMAP_GLOBAL),
+    KEY(test_game_alt, "F5", "Test in Game, second key", KEYMAP_GLOBAL),
     KEY(push_edits, "Shift+F5", "Push Edits to Game (the game Test in Game started reads the data again)", KEYMAP_GLOBAL),
     KEY(reload, "Ctrl+R", "Reload the character", KEYMAP_GLOBAL),
     KEY(rebuild, "Ctrl+B", "Rebuild EXE (runs in the background)", KEYMAP_GLOBAL),
     KEY(measure, "Ctrl+M", "Measure & Update Movelist: the selected move (runs in the background)", KEYMAP_GLOBAL),
     KEY(measure_whole, "Ctrl+Shift+M", "Measure Whole Character (every move; minutes, in the background)",
-        KEYMAP_GLOBAL),
-    KEY(try_move, "Ctrl+T", "Try This Move: the selected move measured on the unsaved data (in the background)",
         KEYMAP_GLOBAL),
     KEY(dup_frame, "Ctrl+D", "Duplicate the frame", KEYMAP_NOFIELD),
     KEY(del_frame, "Ctrl+Delete", "Delete the frame", KEYMAP_NOFIELD),

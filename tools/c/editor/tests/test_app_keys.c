@@ -255,9 +255,9 @@ static void test_ctrl_tab_is_bound_on_the_classes_that_use_it_themselves(void)
     for (size_t i = 0; i < 2; i++)
         for (size_t s = 0; s < 3; s++) CHECK(strstr(R("bind", tab_classes[i], tab_seqs[s]), "::mv::cmd") != NULL);
     static const char *const field_classes[] = {"Entry", "TEntry", "Spinbox", "TSpinbox", "TCombobox", "Text"};
-    static const char *const field_seqs[] = {"<Control-f>", "<Control-p>", "<Control-b>"};
+    static const char *const field_seqs[] = {"<Control-f>", "<Control-p>", "<Control-b>", "<Control-t>", "<Control-T>"};
     for (size_t i = 0; i < 6; i++)
-        for (size_t s = 0; s < 3; s++) CHECK(strstr(R("bind", field_classes[i], field_seqs[s]), "::mv::cmd") != NULL);
+        for (size_t s = 0; s < 5; s++) CHECK(strstr(R("bind", field_classes[i], field_seqs[s]), "::mv::cmd") != NULL);
     /* The global dispatcher also handles both inspector shortcuts. */
     CHECK(app_press_key(app, "Control-Tab", NULL, 0));
     CHECK(app_press_key(app, "Control-Shift-Tab", NULL, 0));
@@ -934,10 +934,11 @@ static void test_stage_6_keys_and_nofield_rules(void)
     const char *ent_search = move_tree_view_ent_search(app->move_tree);
     const char *tree_w = move_tree_view_view(app->move_tree);
 
-    /* The stage 6 keys: mapped and bound; Ctrl+S and F5, pressed in a field, reach Save and Test in Game, which refuse
-     * while a measurement is marked as running (the test root keeps anything else from starting) */
+    /* The stage 6 keys: mapped and bound; Ctrl+S, Ctrl+T and F5, pressed in a field, reach Save and Test in Game, which
+     * refuse while a measurement is marked as running (the test root keeps anything else from starting) */
     check_stage_6_key(tk, app, "save", "<Control-s>");
-    check_stage_6_key(tk, app, "test_game", "<F5>");
+    check_stage_6_key(tk, app, "test_game", "<Control-t>");
+    check_stage_6_key(tk, app, "test_game_alt", "<F5>");
     check_stage_6_key(tk, app, "push_edits", "<Shift-F5>");
     check_stage_6_key(tk, app, "rebuild", "<Control-b>");
     check_stage_6_key(tk, app, "measure", "<Control-m>");
@@ -947,8 +948,11 @@ static void test_stage_6_keys_and_nofield_rules(void)
     app->measure_pending = true;
     CHECK_INT_EQ(fire_bound_key(tk, ent_search, "<Control-s>"), 1); /* the installed binding, as Tk runs it */
     app_test_check_msg(&m, 1, "Save", APP_TEST_SAVE_BUSY);
-    CHECK(app_press_key(app, "F5", ent_search, 0));
+    /* Ctrl+T beats the field's own key (Tk swaps two characters there) */
+    CHECK_INT_EQ(fire_bound_key(tk, ent_search, "<Control-t>"), 1);
     app_test_check_msg(&m, 2, "Test in Game", APP_TEST_TEST_BUSY);
+    CHECK(app_press_key(app, "F5", ent_search, 0));
+    app_test_check_msg(&m, 3, "Test in Game", APP_TEST_TEST_BUSY);
     app_set_status(app, "Ready.");
     CHECK(app_press_key(app, "Shift-F5", ent_search, 0)); /* push_edits: it says why and shows no box */
     CHECK_STR_EQ(tkc_var_get(tk, app->var_status),
@@ -956,7 +960,7 @@ static void test_stage_6_keys_and_nofield_rules(void)
     app_set_status(app, "Ready.");
     CHECK(app_press_key(app, "Control-m", ent_search, 0));
     CHECK_STR_EQ(tkc_var_get(tk, app->var_status), APP_TEST_MEASURE_BUSY);
-    CHECK_INT_EQ(m.count, 2);
+    CHECK_INT_EQ(m.count, 3);
     app->measure_pending = false;
     app_test_end_test_root();
     tkc_set_msg_hook(tk, app_test_answer_no, NULL);

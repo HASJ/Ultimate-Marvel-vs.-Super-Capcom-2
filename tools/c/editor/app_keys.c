@@ -7,6 +7,8 @@
  *     <Control-Shift-Tab> and (under catch) <Control-ISO_Left_Tab> with break, Text binds <Control-Tab> and
  *     <Control-Shift-Tab>, and TCombobox binds <Down> to ttk::combobox::Post (ttk::combobox::PopdownWindow exists
  *     in Tk 8.6); all _CLASS_OVERRIDES and TCombobox <Up>/<Down> are bound identically to app.py;
+ *   - Tk binds <Control-t> on Entry, Spinbox and Text to swap two characters, so test_game (Ctrl+T) is bound on the field
+ *     classes too and replaces that: starting a test from a field does not change its text;
  *   - app->key_handlers maps key id -> SmapVal.i (index into this file's handler table); app->key_binds owns the
  *     per-key binding contexts and is freed in app_keys_free with no Tk calls;
  *   - key_ctx_keysym points into app->key_ctx_buf while a handler runs and is reset to "" afterward, so a callback
@@ -102,6 +104,7 @@ static const struct {
     {"redo_alt", app_redo},
     {"save", act_save},
     {"test_game", app_test_in_game},
+    {"test_game_alt", app_test_in_game},
     {"push_edits", app_push_edits},
     {"pane_next", act_pane_next},
     {"pane_prev", act_pane_prev},
@@ -116,7 +119,6 @@ static const struct {
     {"rebuild", app_on_rebuild_exe},
     {"measure", app_measure_movelist},
     {"measure_whole", app_measure_whole_character},
-    {"try_move", app_try_this_move},
     {"dup_frame", app_cmd_dup_frame},
     {"del_frame", app_cmd_del_frame},
     {"find", key_find},
@@ -160,7 +162,8 @@ static const char *const INSP_CLASSES[] = {"Text", "TNotebook"};
 
 static const char *const *class_overrides(const char *key_id, size_t *n)
 {
-    if (!strcmp(key_id, "find") || !strcmp(key_id, "goto") || !strcmp(key_id, "rebuild")) {
+    if (!strcmp(key_id, "find") || !strcmp(key_id, "goto") || !strcmp(key_id, "rebuild") ||
+        !strcmp(key_id, "test_game")) {
         *n = sizeof(FIELD_CLASSES) / sizeof(FIELD_CLASSES[0]);
         return FIELD_CLASSES;
     }

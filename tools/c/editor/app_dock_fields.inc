@@ -23,6 +23,8 @@
     bool preview_dummy_distance_set;
     float preview_dummy_distance;
     const char *live_cells[2][5]; /* live_cells["C"|"M"][APP_LIVE_COLS[i]] (app.py:1865-1871) */
+    const char *live_measured_label; /* the status line under the grid (var_live_measured): in the warning colour while live_outcome_diff */
+    bool live_outcome_diff;       /* the measured outcome against an opponent in the air or lying down is not what the data gives */
 
     /* Fixed callback contexts for dock buttons (owned by App, no per-refresh heap allocation). */
     struct AppDockSpeedCb {

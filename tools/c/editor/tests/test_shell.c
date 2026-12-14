@@ -471,14 +471,14 @@ static const char MENUS[] = "cascade File\n"
                             "  separator\n"
                             "  command Discard Action []\n"
                             "cascade Build\n"
-                            "  command Test in Game [F5]\n"
+                            "  command Test in Game [Ctrl+T]\n"
+                            "  command Test in Game (second key) [F5]\n"
                             "  command Push Edits to Game [Shift+F5]\n"
                             "  command Rebuild EXE [Ctrl+B]\n"
                             "  separator\n"
                             "  command Measure & Update Movelist [Ctrl+M]\n"
                             "  command Measure Whole Character [Ctrl+Shift+M]\n"
                             "  command Save, Rebuild & Measure []\n"
-                            "  command Try This Move [Ctrl+T]\n"
                             "  checkbutton Update movelist (.ml) on Save\n"
                             "  checkbutton Write changes to the balance document\n"
                             "cascade View\n"
@@ -551,10 +551,11 @@ static const char *const ITEMS[][2] = {
     {"dup_frame", "Duplicate Frame"}, {"del_frame", "Delete Frame"}, {"find", "Find Move"}, {"goto", "Go to..."},
     {"attack_goto", "Go to Move of Attack Row"}, {"attack_select_all", "Select All Attack Rows"},
     {"attack_scale", "Scale Attack Column..."}, {"attack_copy", "Copy Attack Row Values"},
-    {"attack_paste", "Paste Attack Row Values..."}, {"discard", "Discard Action"}, {"test_game", "Test in Game"}, {"push_edits", "Push Edits to Game"},
+    {"attack_paste", "Paste Attack Row Values..."}, {"discard", "Discard Action"}, {"test_game", "Test in Game"},
+    {"test_game_alt", "Test in Game (second key)"}, {"push_edits", "Push Edits to Game"},
     {"rebuild", "Rebuild EXE"},
     {"measure", "Measure & Update Movelist"}, {"measure_whole", "Measure Whole Character"},
-    {"measure_chain", "Save, Rebuild & Measure"}, {"try_move", "Try This Move"}, {"ws_1", "Move"}, {"ws_2", "Character"}, {"ws_3", "Assists & Timers"},
+    {"measure_chain", "Save, Rebuild & Measure"}, {"ws_1", "Move"}, {"ws_2", "Character"}, {"ws_3", "Assists & Timers"},
     {"ws_4", "Movelist"}, {"ws_5", "Tables"}, {"ws_6", "Sprites"}, {"insp_next", "Next tab"}, {"insp_prev", "Previous tab"},
     {"pane_next", "Next pane"}, {"pane_prev", "Previous pane"}, {"tree_pick", "Select Move"},
     {"tree_fold", "Fold Row"}, {"tree_unfold", "Unfold Row"}, {"play", "Play / Pause"}, {"frame_back", "Frame back"},
@@ -643,7 +644,7 @@ static void test_menus_show_every_accelerator(void)
     for (size_t i = 0; i < KEYMAP_N_KEYS; i++) {
         const KeymapKey *k = &KEYMAP_KEYS[i];
         bool want = k->n_seqs == 1 || !strcmp(k->id, "undo") || !strcmp(k->id, "redo") || !strcmp(k->id, "redo_alt") ||
-                    !strcmp(k->id, "save");
+                    !strcmp(k->id, "save") || !strcmp(k->id, "test_game");
         if (want && !smap_get(&shown, k->accel, NULL)) fprintf(stderr, "shell: %s: %s is not shown\n", k->id, k->accel);
         if (want) CHECK(smap_get(&shown, k->accel, NULL));
         if (!app_menu_has_key(app, k->id)) fprintf(stderr, "shell: %s: a key without a menu entry\n", k->id);

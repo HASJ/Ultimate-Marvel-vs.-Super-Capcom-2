@@ -98,8 +98,13 @@ static void test_the_table_and_its_lookups(void)
 {
     CHECK_INT_EQ(KEYMAP_N_KEYS, 53);
     CHECK_STR_EQ(KEYMAP_KEYS[0].id, "undo");
-    CHECK_STR_EQ(KEYMAP_KEYS[10].id, "try_move"); /* push_edits (Shift+F5) sits after test_game */
-    CHECK_STR_EQ(keymap_accel("try_move"), "Ctrl+T");
+    CHECK_STR_EQ(KEYMAP_KEYS[4].id, "test_game");
+    CHECK_STR_EQ(keymap_accel("test_game"), "Ctrl+T");
+    check_text(keymap_seq_for("test_game", "t"), "Ctrl+t");
+    CHECK_STR_EQ(KEYMAP_KEYS[5].id, "test_game_alt"); /* F5, its second key, as redo_alt sits after redo */
+    CHECK_STR_EQ(keymap_accel("test_game_alt"), "F5");
+    CHECK_STR_EQ(keymap_accel("push_edits"), "Shift+F5");
+    CHECK(keymap_by_id("try_move") == NULL);
     CHECK_STR_EQ(KEYMAP_KEYS[45].id, "zoom_out"); /* ws_6 (Ctrl+6, the Sprites workspace) sits after ws_5 */
     CHECK_STR_EQ(KEYMAP_KEYS[46].id, "center");
     CHECK_STR_EQ(keymap_accel("ws_6"), "Ctrl+6");

@@ -1,13 +1,10 @@
 /* app_jobs: Measure & Update Movelist and Rebuild EXE (tools/move_editor/app.py:5091-5224, and its part of 1072-1093:
  * _set_measure_state, _progress, _elapsed), and Test in Game's temporary build (app_start_test_build: app_test_game.c
  * prepares the files on the Tk thread, this file runs the build into the test journal's private prefix, and its poll
- * hands the result to app_test_build_done), and Try This Move's measurement (app_try.c: JOB_TRY runs
- * measure_movelists alone on the measurement's slot, poll and Cancel, under the "Test" mutation app_try.c holds
- * for the published data, and its finish hands the result to app_try_done; a finished Measure drops the tried
- * rows), and Push Edits to Game (app_start_push_job, composed by app_test_game.c: while the test game runs, the
+ * hands the result to app_test_build_done), and Push Edits to Game (app_start_push_job, composed by app_test_game.c: while the test game runs, the
  * worker replaces its DAT and page through the test journal and sends RELOAD XX, lib/game_reload.c; 100 ms poll;
  * app_push_settle ends it before the journal is restored; no Cancel). These jobs are the only threads of the editor;
- * only one runs at a time, and a running Try refuses Measure and the chain.
+ * only one runs at a time.
  *
  * What Measure measures: Measure & Update Movelist measures the selection, by the move ids its JOB lines have in
  * ROOT\tools\movelist_measure_jobs\char_XX.txt (measure_movelists --moves): the Movelist workspace's selected row when
@@ -179,10 +176,9 @@ struct AppTestBuildThread {
     unsigned id;
 };
 
-/* The jobs: the measurement, Rebuild EXE, Test in Game's temporary build (a rebuild into a private prefix, run while
- * Test in Game holds the "Test" mutation), and Try This Move's measurement (JOB_TRY: the measurement's queue, thread,
- * poll and Cancel, run while app_try.c holds the "Test" mutation of the published data). */
-typedef enum { JOB_MEASURE, JOB_REBUILD, JOB_TEST, JOB_TRY } JobKind;
+/* The jobs: the measurement, Rebuild EXE and Test in Game's temporary build (a rebuild into a private prefix, run while
+ * Test in Game holds the "Test" mutation). */
+typedef enum { JOB_MEASURE, JOB_REBUILD, JOB_TEST } JobKind;
 
 static void queue_init(JobQueue *q)
 {
@@ -363,7 +359,6 @@ typedef struct {
     char *prefix; /* the install prefix of a build; NULL: ROOT\ports\build-dist */
     char *cancel_file; /* the measurement's: Cancel creates it; deleted when the job ends */
     StrList moves;     /* the measurement's move ids (--moves); empty: the whole character (--chars) */
-    char *out_dir, *p2; /* Try This Move's: its results folder and --p2 (NULL: the default victim) */
     int char_id;
     bool ok, cancelled;
     char *msg;
@@ -404,8 +399,6 @@ static void job_free(Job *job)
     if (job->cancel_file) DeleteFileA(job->cancel_file);
     free(job->cancel_file);
     strlist_free(&job->moves);
-    free(job->out_dir);
-    free(job->p2);
     free(job->dat_from);
     free(job->dat_to);
     free(job->page_from);
@@ -457,19 +450,6 @@ static void measure_body(Job *job)
 {
     job->ok = editor_data_measure_and_sync_gated(job->root, job->char_id, &job->moves, queue_line, job->q, 900000,
                                                  queue_gate, job->q, job->cancel_file, &job->cancelled, &job->msg);
-}
-
-/* Try This Move: measure_movelists alone, into the run's own folder (app_try.c reads it) */
-static void try_body(Job *job)
-{
-    job->ok = editor_data_measure_try(job->root, job->char_id, &job->moves, job->out_dir, job->p2, queue_line, job->q,
-                                      900000, job->cancel_file, &job->cancelled, &job->msg);
-}
-
-static unsigned __stdcall try_main(void *arg)
-{
-    worker_run(arg, try_body);
-    return 0;
 }
 
 /* work() of _on_rebuild_exe (app.py:5192-5197); also Test in Game's build, which installs into job->prefix */
@@ -595,8 +575,7 @@ static void measure_controls(App *app, bool busy)
 {
     if (app->btn_measure)
         TKC_TRY(app->tk, app->btn_measure, "configure", "-state", busy ? "disabled" : "normal", "-text",
-                busy && !app->try_running ? "Measuring..." : "Measure & Update Movelist");
-    app_try_controls(app, busy);
+                busy ? "Measuring..." : "Measure & Update Movelist");
     if (app->btn_measure_whole)
         TKC_TRY(app->tk, app->btn_measure_whole, "configure", "-state", busy ? "disabled" : "normal");
     app_menu_state(app, "measure", !busy);
@@ -659,7 +638,6 @@ static void drop_measure(App *app)
     app->measure_pending = false;
     if (app->mutation_operation && !strcmp(app->mutation_operation, "Measure"))
         app_mutation_end(app);
-    if (app->try_running) app_try_abandoned(app); /* its journal stays: app_test_game_free or the next start restores */
 }
 
 static void drop_rebuild(App *app)
@@ -710,7 +688,6 @@ bool app_measure_running(const App *app)
 typedef struct {
     StrList ids;
     char *name; /* NULL: the whole character */
-    char *key;  /* the editor key of the selected move (app_editor_move_key); NULL: none */
     char *why;  /* NULL: measurable */
 } MeasureTarget;
 
@@ -718,7 +695,6 @@ static void target_free(MeasureTarget *t)
 {
     strlist_free(&t->ids);
     free(t->name);
-    free(t->key);
     free(t->why);
     memset(t, 0, sizeof *t);
 }
@@ -793,7 +769,6 @@ static bool selected_target(App *app, MeasureTarget *t)
         free(key);
         t->name = util_xstrdup(entry && entry->name && *entry->name ? entry->name : s0(em->label));
     }
-    t->key = app_editor_move_key(em);
     StrMap jobs;
     smap_init(&jobs);
     bool read = read_job_ids(app, &jobs);
@@ -832,10 +807,6 @@ static const char *const CHAIN_TITLE = "Save, Rebuild & Measure";
 /* the jobs that keep a measurement from starting; false (with the status or a box that says why) when one runs */
 static bool measure_may_start(App *app, const char *title)
 {
-    if (app->try_running) {
-        app_set_status(app, "Try This Move is measuring the unsaved data. Wait for it to finish, or cancel it.");
-        return false;
-    }
     if (app_chain_running(app)) {
         app_set_status(app, "Save, Rebuild & Measure is already running.");
         return false;
@@ -1193,8 +1164,7 @@ static void reset_start_ui(App *app, JobKind kind)
  * use the jobs' root. */
 static bool start_job(App *app, JobKind kind, int char_id, const char *root, const char *prefix)
 {
-    bool tried = kind == JOB_TRY;
-    bool measure = kind == JOB_MEASURE || tried; /* Try uses the measurement's slot, poll and Cancel */
+    bool measure = kind == JOB_MEASURE;
     StartJob *s = util_xcalloc(1, sizeof *s);
     s->had_lock = app->repo_lock != NULL;
     s->was_busy = app_mutation_busy(app);
@@ -1204,8 +1174,8 @@ static bool start_job(App *app, JobKind kind, int char_id, const char *root, con
     util_die_hook = start_die;
     if (setjmp(s->jump)) {
         /* No worker has been started on this path. */
-    } else if (kind == JOB_TEST || tried || app_mutation_begin(app, measure ? "Measure" : "Rebuild")) {
-        s->acquired = kind != JOB_TEST && !tried;
+    } else if (kind == JOB_TEST || app_mutation_begin(app, measure ? "Measure" : "Rebuild")) {
+        s->acquired = kind != JOB_TEST;
         if (measure && app_rebuild_needed(app)) {
             snprintf(s->message, sizeof s->message, "Rebuild EXE first: installed code may be stale.");
         } else if (kind == JOB_REBUILD && !app_mark_rebuild_needed(app)) {
@@ -1225,10 +1195,6 @@ static bool start_job(App *app, JobKind kind, int char_id, const char *root, con
                 forget_cancel_file(app);
                 app->measure_cancel_file = util_xstrdup(s->job->cancel_file);
             }
-            if (tried) {
-                s->job->out_dir = util_xstrdup(app->try_out_dir);
-                if (app->try_p2 && *app->try_p2) s->job->p2 = util_xstrdup(app->try_p2);
-            }
             s->thread = util_xcalloc(1, sizeof(struct AppRebuildThread));
             s->ui_started = true;
             if (measure) {
@@ -1237,9 +1203,7 @@ static bool start_job(App *app, JobKind kind, int char_id, const char *root, con
                 free(app->measure_last);
                 app->measure_last = last;
                 set_measure_state(app, true);
-                char *status = tried ? fmt("Trying pl%02x %s on the unsaved data (the game window stays minimized)...",
-                                           char_id, measure_what(app))
-                    : app->measure_moves.n
+                char *status = app->measure_moves.n
                     ? fmt("Measuring pl%02x %s in the game (the game window stays minimized)...", char_id,
                           measure_what(app))
                     : fmt("Measuring pl%02x in the game (takes minutes; the game window stays minimized)...", char_id);
@@ -1250,7 +1214,7 @@ static bool start_job(App *app, JobKind kind, int char_id, const char *root, con
                 app->measure_queue = (struct AppMeasureQueue *)s->queue;
                 app->measure_thread = th;
                 app->measure_pending = true;
-                th->handle = start_worker(app, s->job, tried ? try_main : measure_main, &th->id);
+                th->handle = start_worker(app, s->job, measure_main, &th->id);
             } else if (kind == JOB_REBUILD) {
                 app->rebuilding_generation = app->source_generation;
                 s->job->refuse = app->game_root && !app->rebuild_cmake;
@@ -1301,8 +1265,7 @@ static bool start_job(App *app, JobKind kind, int char_id, const char *root, con
     if (message[0]) {
         app_set_status(app, message);
         error_dialog(app,
-                     tried     ? "Try This Move"
-                     : measure ? "Measure & Update Movelist"
+                     measure   ? "Measure & Update Movelist"
                      : kind == JOB_REBUILD ? "Rebuild EXE"
                                            : "Test in Game",
                      message);
@@ -1315,17 +1278,8 @@ static void finish_measure(App *app, bool ok, bool cancelled, const char *msg)
 {
     app->measure_pending = false;
     forget_cancel_file(app);
-    if (app->try_running) { /* Try This Move: app_try.c restores the published data and shows the rows */
-        app->try_running = false;
-        set_measure_state(app, false);
-        char *el = elapsed(app);
-        app_try_done(app, ok, cancelled, msg, el);
-        free(el);
-        return;
-    }
     app_mutation_end(app);
     set_measure_state(app, false);
-    if (!cancelled) app_try_forget(app); /* a Measure: the grid shows the stored rows again */
     int cid = app->measure_char;
     if (app->chain_step == CHAIN_MEASURE) { /* the chain's last step: its one result instead of this job's */
         if (!cancelled && cid == app->char_id && app->char_data) app_flush_live_readout(app);
@@ -1413,46 +1367,11 @@ static void poll_measure(void *ctx)
         free(stripped);
     }
     char *el = elapsed(app);
-    char *status = fmt(app->try_running ? "Trying pl%02x (%s): %s" : "Measuring pl%02x (%s): %s", app->measure_char, el,
+    char *status = fmt("Measuring pl%02x (%s): %s", app->measure_char, el,
                        app->measure_last ? app->measure_last : "starting...");
     app_set_status_quiet(app, status); /* the running clock: the pane has the line itself */
     free(status);
     free(el);
-}
-
-/* ---- what Try This Move (app_try.c) shares with Measure ---- */
-
-bool app_measure_selection(App *app, StrList *ids, char **name, char **key, char **why)
-{
-    MeasureTarget t;
-    bool ok = selected_target(app, &t);
-    *ids = t.ids;
-    t.ids = (StrList){0};
-    *name = t.name;
-    *key = t.key;
-    *why = t.why;
-    t.name = t.key = t.why = NULL;
-    target_free(&t);
-    return ok;
-}
-
-bool app_measure_may_start(App *app, const char *title)
-{
-    return measure_may_start(app, title);
-}
-
-bool app_measure_exe_installed(const App *app)
-{
-    return exe_installed(app);
-}
-
-bool app_start_try_job(App *app, const StrList *ids, const char *name)
-{
-    set_measure_target(app, ids, name);
-    app->try_running = true;
-    if (start_job(app, JOB_TRY, app->char_id, NULL, NULL)) return true;
-    app->try_running = false;
-    return false;
 }
 
 /* sets what the next measurement measures: ids (NULL: the whole character) and its name */

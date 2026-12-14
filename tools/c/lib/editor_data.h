@@ -224,15 +224,6 @@ bool editor_data_measure_and_sync_gated(const char *repo_root, int64_t char_id, 
                                         EdLineFn on_line, void *line_ctx,
                                         unsigned long timeout_ms, EdBeforeSyncFn before_sync, void *sync_ctx,
                                         const char *cancel_file, bool *cancelled, char **msg);
-/* The move editor's Try This Move: measure_movelists --moves XX:id[,XX:id...] --no-gen --out-dir OUT_DIR [--p2 P2]
- * --repo-root ROOT [--cancel-file F] alone (no gen_movelists before it, nothing copied after it): the rows go to
- * OUT_DIR/char_XX.txt and nothing in the repository is written. True when it exited 0 or 1 (some moves had no result),
- * with its "measured " line as *msg; false with the failure, or with *msg "cancelled" and *cancelled true when it
- * stopped on the cancel file (exit code 3, last line CANCELLED). p2 NULL or "": the game's default victim. */
-bool editor_data_measure_try(const char *repo_root, int64_t char_id, const StrList *moves, const char *out_dir,
-                             const char *p2, EdLineFn on_line, void *ctx, unsigned long timeout_ms,
-                             const char *cancel_file, bool *cancelled, char **msg);
-
 /* MlBackup. */
 typedef struct {
     char *path;

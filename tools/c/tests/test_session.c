@@ -127,6 +127,8 @@ static void test_values_of_the_wrong_type_are_dropped_not_trusted(void)
     check_clean("{\"window\": {\"w\": \"wide\", \"h\": 900}, \"workspace\": 3, \"char\": 999, \"theme\": \"pink\","
                 " \"tree_search\": 5, \"sashes\": {\"tree\": -4, \"dock\": \"x\"}, \"extra\": 1}",
                 "{}");
+    /* a state file of an editor that still had Try This Move holds its "Against" choice: it loads, without the key */
+    check_clean("{\"group_edit\": true, \"try_against\": 42}", "{\"group_edit\": true}");
     char x500[501];
     memset(x500, 'x', 500);
     x500[500] = '\0';

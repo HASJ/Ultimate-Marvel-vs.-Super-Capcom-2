@@ -511,8 +511,9 @@ bool app_restore_temp_test_patch(App *app)
     return !app->test_preparing && restore(app, true);
 }
 
-/* The Test in Game button and menu entry: "Test in Game", "Stop Test & Restore" (kept until the child has actually
- * exited), or "Preparing Test..." and disabled while the temporary build runs. */
+/* The Test in Game button and its two menu entries (the second one is F5's, its label ends in " (second key)"):
+ * "Test in Game", "Stop Test & Restore" (kept until the child has actually exited), or "Preparing Test..." and disabled
+ * while the temporary build runs. */
 typedef enum { TEST_IDLE, TEST_RUNNING, TEST_PREPARING } TestButton;
 
 static void set_test_button(App *app, TestButton state)
@@ -522,12 +523,15 @@ static void set_test_button(App *app, TestButton state)
                                                                                               : "Test in Game";
     const char *enabled = state == TEST_PREPARING ? "disabled" : "normal";
     if (app->btn_test_game) TKC(tk, app->btn_test_game, "configure", "-text", text, "-state", enabled);
-    const char *menu = NULL;
-    int index = 0;
-    if (app_menu_entry(app, "test_game", &menu, &index)) {
-        char num[16];
+    static const char *const entries[2][2] = {{"test_game", ""}, {"test_game_alt", " (second key)"}};
+    for (int i = 0; i < 2; i++) {
+        const char *menu = NULL;
+        int index = 0;
+        if (!app_menu_entry(app, entries[i][0], &menu, &index)) continue;
+        char num[16], label[48];
         snprintf(num, sizeof num, "%d", index);
-        TKC(tk, menu, "entryconfigure", num, "-label", text, "-state", enabled);
+        snprintf(label, sizeof label, "%s%s", text, entries[i][1]);
+        TKC(tk, menu, "entryconfigure", num, "-label", label, "-state", enabled);
     }
 }
 
@@ -625,11 +629,6 @@ static void launch(App *app)
 void app_test_in_game(App *app)
 {
     if (!app->char_data) return;
-    if (app->try_running) { /* its published files are under the journal until the run ends */
-        app_set_status(app, "Try This Move is measuring the unsaved data in the game folder. Wait for it to finish, or "
-                            "cancel it, then test.");
-        return;
-    }
     if (app->test_prep) {
         app_set_status(app, "Test in Game is building its temporary mvc2dc.exe; press Cancel to stop the build.");
         return;
@@ -867,7 +866,6 @@ static char *push_refusal(App *app, const char **label, AppWayFn *way)
     *way = NULL;
     const char *other = app_push_running(app) ? "a push is already running; its result comes in the status line."
         : app->test_preparing ? "Test in Game is still preparing its game; push once it has started."
-        : app->try_running ? "Try This Move is measuring; wait for it to finish, or cancel it."
         : app_measure_running(app) ? "a measurement is running; wait for it to finish."
         : app_rebuild_running(app) ? "a rebuild is running; wait for it to finish."
         : NULL;

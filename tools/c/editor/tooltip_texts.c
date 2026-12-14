@@ -116,19 +116,6 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
         "ames it; Cancel beside the progress bar cancels the running step and the rest.",
     },
     {
-        "try_move",
-        "Try This Move: measure the selected move (as Measure & Update Movelist selects it) on the unsaved data, "
-        "without saving. The unsaved character data is put into ports/build-dist for the run and put back after it, "
-        "and the result shows in the Live grid's [M] row as \"[M] unsaved data\" and in the status bar; nothing the "
-        "repository tracks is written. It refuses unsaved source edits and a rebuild that is due (Save, Rebuild & "
-        "Measure measures those) and a move with no measurement job (Measure Whole Character refreshes the jobs).",
-    },
-    {
-        "try_against",
-        "The character Try This Move measures the move against (player 2's point). Ryu is the measurement's own "
-        "default victim. Remembered between sessions.",
-    },
-    {
         "update_ml_on_save",
         "After Save, measure this character and update its movelist page (same as the Measure & Update Movelist but"
         "ton). It takes minutes, so it is off by default. Skipped while src/ edits are not yet rebuilt into the EXE"
@@ -1662,7 +1649,7 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
 
 const char *const TOOLTIP_FIELD_KEYS[] = {
     "char", "palette", "form", "category", "action", "move", "live_cm", "frame_group", "version", "sync_toggle",
-    "atck", "undo", "redo", "discard_action", "test_in_game", "push_edits_to_game", "measure_movelist", "measure_whole", "measure_chain", "try_move", "try_against", "update_ml_on_save",
+    "atck", "undo", "redo", "discard_action", "test_in_game", "push_edits_to_game", "measure_movelist", "measure_whole", "measure_chain", "update_ml_on_save",
     "zoom",
     "aspect_43", "face_right", "traj", "ai_range", "clone_shared", "hb_slot", "hb_throw_prox", "timeline", "hb_id",
     "hb_throw", "hb_body3", "hb_lift_on", "hb_lift", "hb_x", "hb_w", "hb_y", "hb_h", "hb_push", "fr_ctr", "fr_spr",

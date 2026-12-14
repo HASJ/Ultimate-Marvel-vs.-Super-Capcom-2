@@ -12,8 +12,7 @@
  * changes the staged sources settles the disk first: a changed file that neither the pending edits nor the state the
  * step brings back would write is accepted, any other refuses the step and the status names the file. A new baseline, a dirty
  * recompute and an undo step invalidate the Changes list (app_changes_invalidate). A new baseline, a restored snapshot and Discard Action fill the attack rows table again
- * (app_refresh_attack_table). A new undo step, a restored snapshot and a new baseline drop Try This Move's rows on the
- * unsaved data (app_try_data_changed, app_try.c).
+ * (app_refresh_attack_table).
  *
  * Where it differs from app.py, and why:
  * - EditorSnapshot is opaque outside this file; its sequences map stores heap-allocated SeqItemVecs deep-copied with
@@ -695,7 +694,6 @@ void app_capture_baseline(App *app)
     app_snapshot_free(app->saved_baseline);
     app->saved_baseline = next;
     app_changes_invalidate(app);
-    app_try_data_changed(app); /* a load, a reload or a Save */
     app_refresh_attack_table(app); /* a load, a reload or a Save: the rows and their marks against the new baseline */
 }
 
@@ -1025,7 +1023,6 @@ bool app_restore_snapshot(App *app, const EditorSnapshot *snap)
          !src_stage_ops_equal(app->src_stage->ops.v, app->src_stage->ops.n,
                               snap->src_ops.v, snap->src_ops.n));
     if (!restore_stage(app, snap)) return false;
-    app_try_data_changed(app); /* an undo, a redo or a discard */
     CharSourceData *cd = app->char_data;
     app_stop_play(app);
 
@@ -1173,7 +1170,6 @@ void app_push_undo(App *app, const char *name)
     }
     clear_snapshots(app, &app->redo_stack);
     app_changes_invalidate(app);
-    app_try_data_changed(app); /* an edit: Try This Move's rows no longer hold */
     app_update_undo_buttons(app);
     app_refresh_statusbar_at_idle(app);
 }
