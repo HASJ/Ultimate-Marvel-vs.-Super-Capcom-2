@@ -49,9 +49,12 @@ static Uint16 com_fire[] = { 3, COM_GROUND, pl38_sp_fire, 0, KEY_DOWN, KEY_DOWN 
 static Uint16 com_jfire[] = { 3, COM_AIR, pl38_sp_jfire, 0, KEY_DOWN, KEY_DOWN | KEY_FORWARD, KEY_FORWARD, KEY_PUNCH } ;	/* Captain Fire in the air */
 static Uint16 com_corridor[] = { 3, COM_GROUND, pl38_sp_corridor, 0, KEY_DOWN, KEY_DOWN | KEY_BACK, KEY_BACK, KEY_PUNCH } ;	/* Captain Corridor */
 static Uint16 com_storm[] = { 3, COM_GROUND | COM_HYPER | COM_ALL_SW, pl38_sp_storm, 0, KEY_DOWN, KEY_DOWN | KEY_FORWARD, KEY_FORWARD, KEY_KICK } ;	/* Captain Storm (hyper) */
-/* Commando Strike, on the ground, in the air and during another special move: strike_mode checks where */
+/* Commando Strike, on the ground, in the air and during another special move: strike_mode checks where. On the ground it
+   is 236, in the air 896, so it does not clash with the air Captain Fire (236P) */
 static Uint16 com_strike[] = { 3, COM_FREE, pl38_sp_strike, 0, KEY_DOWN, KEY_DOWN | KEY_FORWARD, KEY_FORWARD, KEY_KICK } ;	/* Commando Strike */
 static Uint16 com_strike_pk[] = { 3, COM_FREE | COM_ALL_SW, pl38_sp_strike, 0, KEY_DOWN, KEY_DOWN | KEY_FORWARD, KEY_FORWARD, KEY_HP | KEY_LK } ;	/* Commando Strike with HP and LK */
+static Uint16 com_jstrike[] = { 3, COM_FREE, pl38_sp_strike, 0, KEY_UP, KEY_UP | KEY_FORWARD, KEY_FORWARD, KEY_KICK } ;	/* Commando Strike in the air */
+static Uint16 com_jstrike_pk[] = { 3, COM_FREE | COM_ALL_SW, pl38_sp_strike, 0, KEY_UP, KEY_UP | KEY_FORWARD, KEY_FORWARD, KEY_HP | KEY_LK } ;	/* Commando Strike in the air with HP and LK */
 static Uint16 com_kick[] = { 3, COM_GROUND, pl38_sp_kick, 0, KEY_DOWN, KEY_DOWN | KEY_BACK, KEY_BACK, KEY_KICK } ;	/* Captain Kick */
 
 static void ( *pl38_tbl[28])( PLAYER_WORK *pl_w ) = {
@@ -249,8 +252,15 @@ static Uint8 strike_start( PLAYER_WORK *pl_w, COM_WORK *cw, int pk )
 }
 
 /*==============================================================*/
+/*			Each reads only the command of where he is: 236 on	*/
+/*			the ground, 896 in the air							*/
+/*==============================================================*/
 static Uint8 strike_ck( PLAYER_WORK *pl_w )
 {
+	if( pl_w->pl_stance == STANCE_AIR ){
+		if( !com_nml_ck( pl_w, com_jstrike, &pl_w->com_w7 ) ) return 0 ;
+		return strike_start( pl_w, &pl_w->com_w7, 0 ) ;
+	}
 	if( !com_nml_ck( pl_w, com_strike, &pl_w->com_w4 ) ) return 0 ;
 	return strike_start( pl_w, &pl_w->com_w4, 0 ) ;
 }
@@ -258,6 +268,10 @@ static Uint8 strike_ck( PLAYER_WORK *pl_w )
 /*==============================================================*/
 static Uint8 strike_pk_ck( PLAYER_WORK *pl_w )
 {
+	if( pl_w->pl_stance == STANCE_AIR ){
+		if( !com_nml_ck( pl_w, com_jstrike_pk, &pl_w->com_w8 ) ) return 0 ;
+		return strike_start( pl_w, &pl_w->com_w8, 1 ) ;
+	}
 	if( !com_nml_ck( pl_w, com_strike_pk, &pl_w->com_w6 ) ) return 0 ;
 	return strike_start( pl_w, &pl_w->com_w6, 1 ) ;
 }

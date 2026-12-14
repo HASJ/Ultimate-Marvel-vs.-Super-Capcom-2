@@ -10,6 +10,7 @@
     - [x] A call clears the Captain Fire command, so 236HP+LK throws no fireball after it
     - [x] Being hit or thrown before the helper comes cancels it
   - [x] Can be used in the air and during another special move: no pose, Commando only calls the helper's name and his glasses flash
+    - [x] In the air the command is 896K and 896HP+LK, so air 236P (Captain Fire) and air 236HP+LK throw the fireball and never call a helper
     - [/] The flash lights his palette line 0, as Captain Corridor's does; that it lights only the glasses is not checked yet
   - [x] Air versions
     - [x] Sho (LK) drops from the top of the screen onto the opponent, his speed across aimed so his slash lands on him
