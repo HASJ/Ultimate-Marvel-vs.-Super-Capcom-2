@@ -551,7 +551,9 @@ void app_build_dock(App *app, const char *parent)
     add_frame_spin(app, g_look, "shadow:", app->var_fr_shadow, 0, 255, 4);
 
     add_frame_spin(app, add_frame_group(app, "Boxes"), "FrameBox:", app->var_fr_box, 0, 8191, 5);
-    add_frame_spin(app, add_frame_group(app, "Sound"), "se:", app->var_fr_se, 0, 255, 4);
+    const char *g_sound = add_frame_group(app, "Sound");
+    add_frame_spin(app, g_sound, "se:", app->var_fr_se, 0, 255, 4);
+    app_sound_build(app, g_sound);
 
     const char *g_atk = add_frame_group(app, "Attack phase");
     add_phase_chk(app, g_atk, "ATK", app->var_fr_atk);
@@ -1946,6 +1948,7 @@ void app_sync_frame_to_ui(App *app)
     if (!fr) {
         free(frs);
         tkc_var_set(tk, app->var_frame_status, "No animation frames");
+        app_sound_refresh(app);
         return;
     }
 
@@ -2000,6 +2003,7 @@ void app_sync_frame_to_ui(App *app)
     if (died) util_die("%s", sync_die_msg);
 
     update_flag1_button(app, fr);
+    app_sound_refresh(app);
 
     const FrameBox *fb = app_get_frame_box(app, fr->box);
     if (strcmp(app->selected_box_slot, "push_box") != 0 &&

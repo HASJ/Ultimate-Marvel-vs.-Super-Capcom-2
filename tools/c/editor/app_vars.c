@@ -172,6 +172,8 @@ static void init_vars(App *app)
         {&app->var_fr_ng, "fr_ng", "0"},
         {&app->var_fr_flag1, "fr_flag1", "0"},
         {&app->var_fr_se, "fr_se", "0"},
+        {&app->var_sound_name, "sound_name", "no sound"},
+        {&app->var_sound_new, "sound_new", ""},
         {&app->var_fr_zoom, "fr_zoom", "0"},
         {&app->var_fr_prio, "fr_prio", "0"},
         {&app->var_fr_shadow, "fr_shadow", "0"},

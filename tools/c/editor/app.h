@@ -66,6 +66,7 @@
 #include "backup_git.h"
 #include "balance_doc.h"
 #include "c_data.h"
+#include "sound_names.h" /* AppSoundTable, app_sound_fields.inc */
 #include "col_flow.h" /* WrapFlow (app_dock_fields.inc), ColumnFlow (app_inspector_fields.inc) */
 #include "editor_data.h"
 #include "gen_page.h"
@@ -282,6 +283,13 @@ typedef struct AppBatchDialog {
     const char *field_checks[APP_BATCH_MAX_FIELDS];
 } AppBatchDialog;
 
+/* A sound names file as last read (app_sound.c) */
+typedef struct {
+    char *path;     /* NULL: not read; owned */
+    uint64_t stamp; /* its time and size then */
+    SoundNames names;
+} AppSoundTable;
+
 typedef struct App { /* MoveEditorApp */
     /* the shell (app_shell.c, stages 1 and 2) */
     Tkc *tk;
@@ -336,6 +344,7 @@ typedef struct App { /* MoveEditorApp */
 #include "app_sprites_fields.inc"
 #include "app_try_fields.inc"
 #include "app_tables_batch_fields.inc"
+#include "app_sound_fields.inc"
 #include "app_drafts_fields.inc"
 } App;
 
@@ -781,6 +790,24 @@ int64_t *app_current_invuln_spans(App *app, size_t *n);     /* _current_invuln_s
 void app_advance_ticks(App *app, int64_t ticks);            /* _advance_ticks (3297) */
 void app_next_tick(App *app);                               /* next_tick (3293) */
 void app_on_frame_fields_changed(App *app);                 /* _on_frame_fields_changed (3031) */
+
+/* ---- app_sound.c: the name of the frame's sound, Rename... and Play ---- */
+
+/* the label and the buttons in the frame form's Sound group */
+void app_sound_build(App *app, const char *group);
+/* the label and the buttons for the frame on show */
+void app_sound_refresh(App *app);
+/* what a se value of the loaded character asks for, "voice: Hadouken" or "effect: swing, light"; "" for nothing.
+ * Malloc'ed. */
+char *app_sound_name_of(App *app, int64_t se);
+/* the folder the names are read from and written to; NULL: SOUND_NAMES_DIR under the repository (the tests name a copy) */
+void app_sound_set_names_dir(App *app, const char *dir);
+/* the Rename... window for the sound on show; its Save (false: nothing open, or refused and reported) */
+void app_sound_rename_open(App *app);
+bool app_sound_rename_ok(App *app);
+/* Play: the sound on show made and handed to Windows without waiting; false: no sound, or reported */
+bool app_sound_play(App *app);
+void app_sound_free(App *app);
 void app_on_spawn_toggled(App *app);                        /* _on_spawn_toggled (3066) */
 
 /* ---- app_inspector.c, stage 4: the inspector notebook (app.py:1454-1750; key_actions.py:59-74) ---- */

@@ -3040,6 +3040,160 @@ static void run_on(int id, void (*test)(App *))
     app_test_shared_end();
 }
 
+/* ---- the sound beside "se:" (app_sound.c) ---- */
+
+/* a copy of Ryu's and the shared names in the scratch folder, which the App is told to use; malloc'ed */
+static char *sound_names_copy(App *app)
+{
+    char *dir = util_path_join(test_tmp(), "dock_sound_names");
+    util_mkdirs(dir);
+    static const int files[2] = {0x00, SOUND_NAMES_EFFECTS};
+    char *from_dir = util_path_join(test_root(), SOUND_NAMES_DIR);
+    for (int i = 0; i < 2; i++) {
+        char *from = sound_names_path(from_dir, files[i]), *to = sound_names_path(dir, files[i]);
+        size_t len = 0;
+        unsigned char *bytes = util_read_bytes(from, &len);
+        CHECK(bytes != NULL);
+        if (bytes) CHECK(util_write_bytes(to, bytes, len));
+        free(bytes);
+        free(from);
+        free(to);
+    }
+    free(from_dir);
+    app_sound_set_names_dir(app, dir);
+    return dir;
+}
+
+static void set_se(App *app, int se)
+{
+    tkc_var_set_int(app->tk, app->var_fr_se, se);
+    app_on_frame_fields_changed(app);
+}
+
+static bool a_change_says(App *app, const char *part)
+{
+    const AppChangeVec *changes = app_changes(app);
+    for (size_t i = 0; i < changes->n; i++) {
+        if (strstr(changes->v[i].line, part)) return true;
+    }
+    return false;
+}
+
+static void test_the_sound_of_a_frame_is_named_and_can_be_renamed(App *app)
+{
+    Tkc *tk = app->tk;
+    CHECK(app_jump_to_state(app, 21, 2, false));
+    CHECK(app_current_frame(app) != NULL);
+    if (!app_current_frame(app)) return;
+    char *dir = sound_names_copy(app);
+    char *repo_dir = util_path_join(test_root(), SOUND_NAMES_DIR);
+    char *repo_path = sound_names_path(repo_dir, 0x00);
+    char *repo_before = util_read_text(repo_path);
+    char *path = sound_names_path(dir, 0x00);
+    int64_t orig = app_current_frame(app)->se;
+
+    set_se(app, 0);
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_sound_name), "no sound");
+    TKC(tk, app->sound_rename_btn, "instate", "disabled");
+    CHECK_STR_EQ(tkc_result(tk), "1");
+    set_se(app, 100);
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_sound_name), "plays nothing");
+    set_se(app, 148); /* shared effect 20 */
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_sound_name), "effect 20: swing, light (?)");
+    TKC(tk, app->sound_rename_btn, "instate", "disabled");
+    CHECK_STR_EQ(tkc_result(tk), "0");
+    CHECK(a_change_says(app, "(effect: swing, light)"));
+
+    set_se(app, 21); /* a voice of Ryu's own */
+    SoundNames names = {0};
+    char *err = NULL;
+    CHECK(sound_names_load(path, &names, &err));
+    const SoundName *n = sound_names_get(&names, 21);
+    CHECK(n != NULL && !n->heard);
+    char want[200];
+    snprintf(want, sizeof want, "voice 21: %s (?)", n ? n->name : "");
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_sound_name), want);
+
+    /* Rename...: the window starts with the name, Save writes the file at once; no undo step, no change */
+    size_t changes_before = app_changes(app)->n, undo_before = app->undo_stack.n;
+    app_sound_rename_open(app);
+    CHECK(app->sound_win != NULL);
+    if (app->sound_win) {
+        CHECK_STR_EQ(tkc_var_get(tk, app->var_sound_new), n ? n->name : "");
+        tkc_var_set(tk, app->var_sound_new, "Hado-KEN!");
+        CHECK(app_sound_rename_ok(app));
+    }
+    CHECK(app->sound_win == NULL);
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_sound_name), "voice 21: Hado-KEN!");
+    CHECK_INT_EQ(app_changes(app)->n, changes_before);
+    CHECK_INT_EQ(app->undo_stack.n, undo_before);
+    CHECK(sound_names_load(path, &names, &err));
+    n = sound_names_get(&names, 21);
+    CHECK(n && n->heard && !strcmp(n->name, "Hado-KEN!"));
+    CHECK(a_change_says(app, "(voice: Hado-KEN!)"));
+
+    /* an empty name is refused and the window stays */
+    app_sound_rename_open(app);
+    tkc_var_set(tk, app->var_sound_new, "  ");
+    CHECK(!app_sound_rename_ok(app));
+    CHECK(app->sound_win != NULL);
+    if (app->sound_win) tkc_destroy(tk, app->sound_win);
+    CHECK(app->sound_win == NULL);
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_sound_name), "voice 21: Hado-KEN!");
+
+    char *repo_after = util_read_text(repo_path);
+    CHECK(repo_before && repo_after && !strcmp(repo_before, repo_after)); /* only the copy was written */
+
+    /* undo gives the frame its sound and the label its name back */
+    while (app_current_frame(app)->se != orig && app->undo_stack.n) app_undo(app);
+    CHECK_INT_EQ(app_current_frame(app)->se, orig);
+
+    sound_names_free(&names);
+    free(err);
+    free(repo_after);
+    free(repo_before);
+    free(path);
+    free(repo_path);
+    free(repo_dir);
+    free(dir);
+    app_sound_set_names_dir(app, NULL);
+}
+
+/* a voice and an effect made from the disc by the port's sound code; nothing is handed to Windows */
+static void test_play_makes_the_sound_on_show(App *app)
+{
+    char *driver = util_path_join(test_root(), "ports/build-dist/disc/AICADRV.BIN");
+    bool disc = util_file_exists(driver);
+    free(driver);
+    if (!disc) {
+        fprintf(stderr, "  app_dock: no AICADRV.BIN under ports/build-dist/disc, the Play case is not run\n");
+        return;
+    }
+    CHECK(app_jump_to_state(app, 21, 2, false));
+    if (!app_current_frame(app)) return;
+    int64_t orig = app_current_frame(app)->se;
+    app->sound_play_muted = true;
+    set_se(app, 0);
+    CHECK(!app_sound_play(app));
+    static const int ses[2] = {21, 148}; /* a voice of Ryu's, a shared effect */
+    for (int i = 0; i < 2; i++) {
+        set_se(app, ses[i]);
+        app->sound_played_frames = 0;
+        CHECK(app_sound_play(app));
+        CHECK(app->sound_played_frames > 0);
+        /* shorter than the cut: the sound ended by itself */
+        CHECK(app->sound_played_frames < (size_t)44100 * 5);
+        fprintf(stderr, "  app_dock: se %d made %zu samples\n", ses[i], app->sound_played_frames);
+    }
+    /* Ryu's bank has an empty entry there: nothing plays, and the status line says so */
+    set_se(app, 6);
+    CHECK(!app_sound_play(app));
+    CHECK_INT_EQ(app->sound_played_frames, 0);
+    CHECK_STR_EQ(tkc_var_get(app->tk, app->var_status), "Voice 6 plays nothing");
+    app->sound_play_muted = false;
+    while (app_current_frame(app)->se != orig && app->undo_stack.n) app_undo(app);
+}
+
 void suite_app_dock(void)
 {
     /* One editor for the suite, the tests in an order that keeps a character on screen as long as it can: Ryu (loaded by
@@ -3083,6 +3237,8 @@ void suite_app_dock(void)
     run_on(0x00, test_enter_then_focus_out_pushes_one_undo);
     run_on(0x00, test_stop_play_cancels_the_timer);
     run_on(0x00, test_200_move_timeline_refreshes_leave_no_pile_up);
+    run_on(0x00, test_the_sound_of_a_frame_is_named_and_can_be_renamed);
+    run_on(0x00, test_play_makes_the_sound_on_show);
     run_on(0x00, test_a_character_change_stops_the_playback); /* its load: Hiryu */
 
     run_on(0x05, test_10_timing_ignores_atk_flag_and_throw_box2);

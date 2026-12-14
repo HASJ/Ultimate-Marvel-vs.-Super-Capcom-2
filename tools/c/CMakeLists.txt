@@ -115,10 +115,24 @@ if(MVC2_EDITOR)
   # Every editor/*.c but main.c and bench_main.c (the programs' entries). Only editor/tkc.c includes tcl.h and tk.h.
   file(GLOB MVC2EDITOR_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/editor/*.c)
   list(FILTER MVC2EDITOR_SOURCES EXCLUDE REGEX "/(bench_)?main\\.c$")
+  # One of the game's sounds made into samples (sound/sound_render.h), for the editor's Play: the PC port's sound code
+  # (ports/port/snd) built as the port builds it, with sound/port_host.c in the game's place. Its warnings are the
+  # port's to keep.
+  set(MVC2_PORT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../ports/port)
+  set(MVC2_PORT_SOUND ${MVC2_PORT_DIR}/snd/arm7.c ${MVC2_PORT_DIR}/snd/aica.c ${MVC2_PORT_DIR}/snd/aica_dsp_jit.c
+    ${MVC2_PORT_DIR}/snd/snd_drv.c ${MVC2_PORT_DIR}/snd/snd_nl.c)
+  add_library(mvc2sound STATIC ${CMAKE_CURRENT_SOURCE_DIR}/sound/sound_render.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/sound/port_host.c ${MVC2_PORT_SOUND})
+  set_target_properties(mvc2sound PROPERTIES C_STANDARD 17 C_EXTENSIONS ON)
+  set_source_files_properties(${MVC2_PORT_SOUND} PROPERTIES COMPILE_OPTIONS "-w")
+  target_compile_options(mvc2sound PRIVATE -fwrapv -fno-strict-aliasing -fsigned-char -O2)
+  target_include_directories(mvc2sound PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/sound PRIVATE ${MVC2_PORT_DIR}/include
+    ${MVC2_PORT_DIR}/sys ${MVC2_PORT_DIR}/render ${MVC2_PORT_DIR}/nl ${MVC2_PORT_DIR}/snd)
+  target_link_libraries(mvc2sound PUBLIC mvc2tools)
   add_library(mvc2editor STATIC ${MVC2EDITOR_SOURCES})
   target_include_directories(mvc2editor PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/editor)
   target_include_directories(mvc2editor SYSTEM PRIVATE ${MVC2_TCL_INCLUDE_DIR} ${MVC2_TK_INCLUDE_DIR})
-  target_link_libraries(mvc2editor PUBLIC mvc2tools ${MVC2_TCL_LIBRARY} ${MVC2_TK_LIBRARY} dwmapi)
+  target_link_libraries(mvc2editor PUBLIC mvc2tools mvc2sound ${MVC2_TCL_LIBRARY} ${MVC2_TK_LIBRARY} dwmapi winmm)
 
   # The editor runs without MSYS2 on the PATH: Tcl, Tk and the DLLs they need go beside the programs, and the script
   # folders under tcl/ (Tk loads msgcat from tcl8). Every target that links mvc2editor gets them.

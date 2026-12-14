@@ -293,9 +293,23 @@ static void frame_changes(Ctx *c, const char *seq, const CGFrame *old, const CGF
         int64_t x = frame_field(old, FRAME_FIELDS[i].off), y = frame_field(cur, FRAME_FIELDS[i].off);
         if (x == y) continue;
         bool box = FRAME_FIELDS[i].off == offsetof(CGFrame, box);
+        /* the sound's name after the numbers, which the balance document compares: the new one, or the one taken away */
+        char *sound = NULL;
+        if (FRAME_FIELDS[i].off == offsetof(CGFrame, se)) {
+            char *name = app_sound_name_of(c->app, y);
+            if (*name) {
+                sound = fmt("(%s)", name);
+            } else {
+                free(name);
+                name = app_sound_name_of(c->app, x);
+                if (*name) sound = fmt("(was %s)", name);
+            }
+            free(name);
+        }
         AppChange *ch = add(c, APP_CH_FRAME, frame_place(c, cur, seq, k, &has, &g, &a, &s),
                             util_xstrdup(FRAME_FIELDS[i].label), box ? fmt("0x%" PRIX64, x) : num(x),
-                            box ? fmt("0x%" PRIX64, y) : num(y), NULL);
+                            box ? fmt("0x%" PRIX64, y) : num(y), sound);
+        free(sound);
         set_state(ch, has, g, a, s);
     }
     if (old->is_ef != cur->is_ef) {

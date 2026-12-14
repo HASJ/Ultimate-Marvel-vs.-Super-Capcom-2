@@ -309,9 +309,37 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     },
     {
         "fr_se",
-        "The sound this frame asks for when it starts: 1..63 is a voice line, 0x80 and up a sound effect (se - 0x80"
-        " must be at most 80). 0 is none.\n"
+        "The sound this frame asks for when it starts. 0 is none. 1 to 63 is a voice: number se of the character's "
+        "own bank (PLxx_VOI.BIN), so the same number is another line for another character; many numbers of a "
+        "bank are empty and play nothing. 128 to 208 (0x80 on) is the shared effect se - 128, 0 to 80, the same for everyone. 64 to "
+        "127 and 209 on play nothing. The name beside the field says what it asks for.\n"
         "Read by: src/pl_char.c:pl_char_move / pl_char_set call cg_se_req (src/sound.c:cg_se_req).",
+    },
+    {
+        "sound_name",
+        "What the frame's se asks for, by name. The names are the tools' own files (tools/move_editor/sound_names/), "
+        "filled from where each sound is used. (?) marks a name nobody has confirmed by hearing it: press Play, then "
+        "Rename... to set it right.",
+    },
+    {
+        "sound_play",
+        "Plays the sound on show: the port's own sound code makes it from the disc in ports/build-dist/disc "
+        "(AICADRV.BIN, SE_COMN.BIN and the character's PLxx_VOI.BIN), centred, at full volume. A sound that loops is "
+        "cut after 6 seconds. Many numbers play nothing: the status line says so.",
+    },
+    {
+        "sound_rename",
+        "Gives the sound on show a name of your own. It is written at once into the character's names file (or "
+        "effects.txt, which every character shares) and marked as heard, so the generator never replaces it. It is "
+        "not game data: Save, Undo and the Changes list do not touch it.",
+    },
+    {
+        "sound_rename_entry",
+        "The sound's name, up to 60 characters. Enter saves it, Escape closes the window.",
+    },
+    {
+        "sound_rename_save",
+        "Writes the name into the names file now, marked as heard.",
     },
     {
         "fr_zoom",
@@ -1588,7 +1616,7 @@ const char *const TOOLTIP_FIELD_KEYS[] = {
     "zoom",
     "aspect_43", "face_right", "traj", "ai_range", "clone_shared", "hb_slot", "hb_throw_prox", "timeline", "hb_id",
     "hb_throw", "hb_body3", "hb_lift_on", "hb_lift", "hb_x", "hb_w", "hb_y", "hb_h", "hb_push", "fr_ctr", "fr_spr",
-    "fr_box", "fr_atk", "fr_ate", "fr_ng", "fr_flag1", "fr_se", "fr_zoom", "fr_prio", "fr_shadow", "fr_prm",
+    "fr_box", "fr_atk", "fr_ate", "fr_ng", "fr_flag1", "fr_se", "sound_name", "sound_play", "sound_rename", "sound_rename_entry", "sound_rename_save", "fr_zoom", "fr_prio", "fr_shadow", "fr_prm",
     "fr_type", "fr_spawn", "fr_flag1_jump", "fr_flag2", "fr_rival", "hd_comment", "hd_damage", "hd_special",
     "hd_hyper", "hd_cls40", "hd_cls80", "hd_no_chip", "hd_no_scale", "hd_no_combo", "hd_no_ko", "hd_shc",
     "hd_shc_nogauge", "whiff_normal", "whiff_sp", "hd_guard", "hd_strength", "hd_k_low", "hd_k_back_max",
