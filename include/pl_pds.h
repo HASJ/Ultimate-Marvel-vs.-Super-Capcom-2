@@ -19,6 +19,8 @@ extern void pl_pds_combo_reset( PLAYER_WORK *dm_w );
 extern void pl_pds_move_start( PLAYER_WORK *at_w );
 extern void pl_pds_on_hit( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, const HIT_DATA *hd );
 extern Float pl_pds_dmg( PLAYER_WORK *dm_w, Float dmg );
-extern void pl_pds_react_trace( const PLAYER_WORK *dm_w );
+extern void pl_pds_react( PLAYER_WORK *dm_w );
+extern int pl_pds_zuri_steps( PLAYER_WORK *dm_w );
+extern void pl_pds_free_trace( const PLAYER_WORK *dm_w );
 
 #endif

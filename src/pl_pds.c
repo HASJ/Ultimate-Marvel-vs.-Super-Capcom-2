@@ -149,17 +149,61 @@ void pl_pds_on_hit( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, const HIT_DATA *hd )
 }
 
 /****************************************************************/
-/*			The hit's reaction is set: a trace line of what PDS	*/
-/*			took off it										*/
+/*			The hit's reaction is set. Step 4 cuts its hit stun	*/
+/*			to 3/4, 1/2 and 1/4 (PDS_STUN_MASK), step 5 ends it	*/
+/*			(PDS_END): a launch's time before the air recovery	*/
+/*			(recover_timer, reaction 1), a push-back's hold of	*/
+/*			its last frame (timer1, reaction 0). The push-back's	*/
+/*			animation, which is the rest of its hit stun, is	*/
+/*			stepped faster by dm_zuri_move (pl_pds_zuri_steps),	*/
+/*			and dm_zuri_move and dm_buttobi_fly free the victim	*/
+/*			at once at step 5									*/
 /****************************************************************/
-void pl_pds_react_trace( const PLAYER_WORK *dm_w )
+void pl_pds_react( PLAYER_WORK *dm_w )
+{
+	int cut = ( dm_w->pds_strip & PDS_STUN_MASK ) >> PDS_STUN_SHIFT ;
+	int left = dm_w->pds_strip & PDS_END ? 0 : 4 - cut ;
+
+	dm_w->pds_tick = 0 ;
+	if( left < 4 ){
+		if( dm_w->dm_no == 0 ) dm_w->timer1 = ( Sint16 )( dm_w->timer1 * left / 4 ) ;
+		else if( dm_w->dm_no == 1 ) dm_w->recover_timer = ( Sint8 )( dm_w->recover_timer * left / 4 ) ;
+	}
+#ifdef HOST_PORT
+	if( PDS_TRACE && dm_w->pds_step ) host_log( "PDS f=%u react on=%d step=%u strip=%02x dm_no=%d stance=%d recover_ng=%d ukemi=%d recover_timer=%d hold=%d", host_frame(),
+		dm_w->work_no, dm_w->pds_step, dm_w->pds_strip, dm_w->dm_no, dm_w->pl_stance, dm_w->recover_ng_flag, dm_w->ukemi_flag, dm_w->recover_timer, dm_w->timer1 ) ;
+#endif
+}
+
+/****************************************************************/
+/*			A trace line when a push-back ends, for a test's	*/
+/*			count of the hit stun								*/
+/****************************************************************/
+void pl_pds_free_trace( const PLAYER_WORK *dm_w )
 {
 #ifdef HOST_PORT
-	if( PDS_TRACE && dm_w->pds_step ) host_log( "PDS f=%u react on=%d step=%u strip=%02x dm_no=%d stance=%d recover_ng=%d ukemi=%d recover_timer=%d", host_frame(),
-		dm_w->work_no, dm_w->pds_step, dm_w->pds_strip, dm_w->dm_no, dm_w->pl_stance, dm_w->recover_ng_flag, dm_w->ukemi_flag, dm_w->recover_timer ) ;
+	if( PDS_TRACE ) host_log( "PDS f=%u free on=%d strip=%02x", host_frame(), dm_w->work_no, dm_w->pds_strip ) ;
 #else
 	( void )dm_w ;
 #endif
+}
+
+/****************************************************************/
+/*			How many steps a push-back's animation takes this	*/
+/*			frame: 1, or 4 in 3 frames, 2 or 4 a frame as its	*/
+/*			hit stun is cut to 3/4, 1/2 and 1/4					*/
+/****************************************************************/
+int pl_pds_zuri_steps( PLAYER_WORK *dm_w )
+{
+	static const Uint8 num[4] = { 1, 4, 2, 4 }, den[4] = { 1, 3, 1, 1 } ;
+	int cut = ( dm_w->pds_strip & PDS_STUN_MASK ) >> PDS_STUN_SHIFT ;
+	int n ;
+
+	if( !cut ) return 1 ;
+	dm_w->pds_tick = ( Uint8 )( dm_w->pds_tick + num[cut] ) ;
+	n = dm_w->pds_tick / den[cut] ;
+	dm_w->pds_tick = ( Uint8 )( dm_w->pds_tick % den[cut] ) ;
+	return n ;
 }
 
 /****************************************************************/

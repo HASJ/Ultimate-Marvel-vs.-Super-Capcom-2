@@ -365,7 +365,7 @@ armor:
 			dm_w->acc.x = at_w->acc.x ;
 		}
 		pl_bounce_on_damage_post( dm_w, at_w, bounce_prop, bounce_no_fly ) ;
-		pl_pds_react_trace( dm_w ) ;
+		pl_pds_react( dm_w ) ;	/* PDS: the reaction's hit stun, cut or ended */
 	}
 	dm_w->routine_1 = PL_DAMAGE ;
 	dm_w->routine_2 = dm_w->routine_3 = 0 ;

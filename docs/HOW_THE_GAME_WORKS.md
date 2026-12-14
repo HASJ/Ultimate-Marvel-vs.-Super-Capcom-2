@@ -1154,8 +1154,14 @@ guarded, before the damage and the reaction:
      is a soft one.
   3. `PDS_TECH`: the air recovery the hit refused (any of the above, a `soft_down_rules` or `air_down_rules` row, a hit
      row of reaction 2) is allowed: the hit's own launch, reaction 1.
-  4. The hit stun is cut, for three uses (`PDS_STUN_MASK`), and then the move stops comboing (`PDS_END`). These two
-     are worked out but not applied yet.
+  4. The hit stun is cut to 3/4, 1/2 and 1/4, for three uses (`PDS_STUN_MASK`). `pl_pds_react`, called by `pl_damage`
+     once the reaction is set, cuts a launch's time before the air recovery (`recover_timer`, reaction 1) and a
+     push-back's hold of its last frame (`timer1`, reaction 0). The rest of a push-back's hit stun is its animation,
+     so `dm_zuri_move` steps it faster (`pl_pds_zuri_steps`: 4 steps in 3 frames, then 2 and 4 a frame). Ryu's `5HP`
+     on a standing Ryu: 20 frames of hit stun after the hit stop, then 15, 10 and 5.
+  5. The move stops comboing (`PDS_END`): `dm_zuri_move` frees a pushed-back victim on its first frame, and
+     `dm_buttobi_fly` gives a launched one the air recovery at once. That stands in for the manual tech, which is
+     not built: there the victim will press to escape.
   A hit starts at the first of them it has. Only the launches and the push-back are touched (reactions 0, 1, 2 and
   21, or a bounce): a freeze, a shock, a dizzy, a curse, a snapback, a hold and a knock-out keep what they do.
 - `MVC2_PDS_TRACE=1` logs a `PDS` line for every hit of a flagged move, for its damage and for the reaction a step

@@ -3,6 +3,7 @@
 #include "pl_char_old.h"
 #include "pl_act.h"
 #include "pl_bounce.h"
+#include "pl_pds.h"
 
 /* the start of a player's animation frame, as pl_char.c reads it */
 typedef struct CHAR_FRAME {
@@ -264,9 +265,23 @@ static void dm_zuri_move( PLAYER_WORK *pl_w )
 		pl_w->acc.y = 0.0f ;
 	}
 	else {
+		int n ;
+
+		if( pl_w->pds_strip & PDS_END ){	/* PDS, step 5: the move no longer combos, the victim is free at once */
+			pl_pds_free_trace( pl_w ) ;
+			pl_stand_ret( pl_w ) ;
+			return ;
+		}
 		dm_back_move( pl_w ) ;
 		if( pl_w->timer1 > 0 && ( pl_w->cg_end_flag & CG_END ) && pl_w->cg_ctr == 1 ){ pl_w->timer1 -- ; return ; }	/* the hit's stun_add: hold the last frame */
-		if( pl_char_move( pl_w ) < 0 ) pl_stand_ret( pl_w ) ;
+		for( n = pl_pds_zuri_steps( pl_w ) ; n > 0 ; n -- ){	/* PDS, step 4: a cut hit stun steps the animation faster */
+			if( pl_char_move( pl_w ) < 0 ){
+				pl_pds_free_trace( pl_w ) ;
+				pl_stand_ret( pl_w ) ;
+				return ;
+			}
+			if( pl_w->timer1 > 0 && ( pl_w->cg_end_flag & CG_END ) && pl_w->cg_ctr == 1 ) break ;	/* the last frame: its hold counts in whole frames */
+		}
 	}
 }
 
@@ -307,6 +322,10 @@ static void dm_buttobi_fly( PLAYER_WORK *pl_w )
 		if( pl_w->fly_screen_flag ){ }
 		down_se_req( pl_w ) ;
 		wall_dust_set( pl_w ) ;
+	}
+	if( ( pl_w->pds_strip & PDS_END ) && pl_w->dm_no == 1 && !pl_w->recover_ng_flag && pl_w->vital_new ){
+		pl_act_set( pl_w, N_AIR_RECOVER ) ;	/* PDS, step 5: the move no longer combos. The air recovery by itself, at once, until the manual tech is built */
+		return ;
 	}
 	if( !pl_w->recover_ng_flag && pl_w->vital_new && -- pl_w->recover_timer < 0 ){
 		pl_w->recover_timer = 0 ;
