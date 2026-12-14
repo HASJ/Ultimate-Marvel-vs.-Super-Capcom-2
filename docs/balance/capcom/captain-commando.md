@@ -17,8 +17,8 @@
     - [ ] The flash is Captain Corridor's, and it lights his whole body white, not only the glasses (the user's screenshot of 2026-12-14 shows the Corridor flash on his whole body)
   - [x] Air versions
     - [x] Sho (LK) drops from the top of the screen onto the opponent, his speed across aimed so his slash lands on him
-    - [x] Genity (HK) drops from over the top of the screen, right above the opponent, and dives straight down on him
-      - [x] He starts 64 dots over the top of the screen and drops at his dive's first speed (7 dots a frame) down to where his dive starts, 36 dots over the opponent's feet: on screen 30 frames before he hits (he used to appear right there)
+    - [x] Genity (HK) comes in at the top of the screen, right above the opponent, and dives straight down on him
+      - [x] He comes already spinning and attacking: his position starts 32 dots under the top of the screen, and his body, drawn 26 to 138 dots over it, shows at once; he drops at his dive's first speed (7 dots a frame) down to where his dive starts, 36 dots over the opponent's feet: in sight about 33 frames before he hits (he used to appear right there)
       - [x] 896HK costs a quarter of a gauge level, and another quarter when it cuts into a special move (Captain Fire in the air)
     - [x] Hoover (HP+LK) falls in, lands and fires a slow homing missile with his own animation
       - [x] The missile turns to face the way it flies

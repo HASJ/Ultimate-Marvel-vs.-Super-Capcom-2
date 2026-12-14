@@ -592,7 +592,7 @@ static void shl38_00_strike_h_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 
 /* Genity (Commando Strike with HK) */
 #define STRIKE_H_FAST		1.5f			/* the ground version crosses the screen this many times as fast as the stock one */
-#define STRIKE_H_AIR_HIGH	DOT_Y( 64.0f )	/* the air version starts this far over the top of the screen (it began 36 dots over the opponent) */
+#define STRIKE_H_AIR_START	DOT_Y( 32.0f )	/* the air version starts this far under the top of the screen (it began 36 dots over the opponent): his body is drawn 26 to 138 dots over his position (hit_38 100 and 157), so it comes in from the ceiling at once */
 
 /*==============================================================*/
 static void shl38_00_strike_h_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
@@ -643,17 +643,18 @@ static void shl38_00_strike_h_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	}
 	ew->spd.y = -15.0f ;
 	ew->acc.y = DOT_Y( 0.25f ) ;
-	/* called in the air (sub_type 1): Genity drops from over the top of the screen, right above the opponent, and
+	/* called in the air (sub_type 1): Genity drops from the top of the screen, right above the opponent, and
 	   dives straight down on him. His attack box is a band 104 to 126 dots over his position (hit_38 87) and his curve
 	   is the edge version's (lowest about 101 dots under the start), so his curve starts 36 dots over the opponent's
 	   feet, which brings the band down to his middle (50 dots up). Down to there he drops at his curve's first speed
-	   (7 dots a frame), holding his first frame (routine_2 1, the curve's start in timer1), so he is seen coming */
+	   (7 dots a frame), already spinning and attacking (routine_2 1, the curve's start in timer1), so he is seen
+	   coming */
 	if( ew->sub_type ){
 		PLAYER_WORK *em = pl_w->target_w ;
 
 		ew->pos.x = em->pos.x ;
 		ew->timer1 = ( Sint16 )( em->pos.y + DOT_Y( 36.0f ) ) ;
-		ew->pos.y = scr_work.scr_top + STRIKE_H_AIR_HIGH ;
+		ew->pos.y = scr_work.scr_top - STRIKE_H_AIR_START ;
 		if( ew->pos.y > ew->timer1 ) ew->routine_2 = 1 ;
 		else ew->pos.y = ew->timer1 ;
 		ew->spd.x = 0.0f ;
@@ -690,20 +691,19 @@ static void shl38_00_strike_h_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 		hit_work_set( ew ) ;
 		return ;
 	}
-	if( ew->routine_2 ){	/* the air version's drop to where his curve starts (strike_h_init) */
+	pl_char_move( ew ) ;	/* his spin, attacking on each of its frames */
+	if( ew->routine_2 ){	/* the air version's drop to where his curve starts (strike_h_init), spinning */
 		ew->pos.y += ew->spd.y ;
 		if( ew->pos.y <= ew->timer1 ){
 			ew->pos.y = ew->timer1 ;
 			ew->routine_2 = 0 ;
 		}
-		hit_work_set( ew ) ;
-		return ;
+	} else {
+		ew->pos.x += ew->spd.x ;
+		ew->spd.x += ew->acc.x ;
+		ew->pos.y += ew->spd.y ;
+		ew->spd.y += ew->acc.y ;
 	}
-	pl_char_move( ew ) ;
-	ew->pos.x += ew->spd.x ;
-	ew->spd.x += ew->acc.x ;
-	ew->pos.y += ew->spd.y ;
-	ew->spd.y += ew->acc.y ;
 	if( ew->timer0 && ew->cg_flag1 && ew->hit_flag ){
 		ew->timer0 -- ;
 		ew->atck_no = ew->cg_flag1 ;
