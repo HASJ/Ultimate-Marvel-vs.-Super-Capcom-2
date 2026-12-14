@@ -268,10 +268,8 @@ static Uint8 strike_start( PLAYER_WORK *pl_w, COM_WORK *cw, int kind )
 	Sint16 lvl ;
 
 	if( !mode ) return 0 ;
-	if( kind == 2 ){
-		lvl = ( cw->sw & KEY_HP ) ? 1 : 0 ;
-		if( lvl == 1 ) return 0 ;	/* Commit 2 adds 22HP rising Genity */
-	} else if( pl_w->cpu_flag ) lvl = pl_w->cpu_atck_pk ;
+	if( kind == 2 ) lvl = ( cw->sw & KEY_HP ) ? 1 : 0 ;
+	else if( pl_w->cpu_flag ) lvl = pl_w->cpu_atck_pk ;
 	else if( kind ) lvl = 2 ;
 	else lvl = ( cw->sw & 0x0120 ) ? 1 : 0 ;
 	if( lvl < 0 || lvl > 2 ) lvl = 0 ;

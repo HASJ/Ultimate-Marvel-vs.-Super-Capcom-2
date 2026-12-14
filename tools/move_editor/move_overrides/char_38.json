@@ -6,7 +6,7 @@
     "Commando Strike calls a helper as an assist is called: Sho with 236LK, Genity with 236HK, and Hoover, who fires a homing missile, with 22K: slow with LK, fast with HK.",
     "Commando Strike frees Commando at once (it cancels the normal it cuts into) and he poses only if he stands still; every call flashes his whole body white. In the air Sho and Genity are 896 in place of 236. Once a helper is out he can call another for a quarter of a gauge level, but each helper only once until all of them have left; the air Genity (896HK) costs a quarter more, and another quarter during a special move.",
     "Called in the air, Sho drops from the top of the screen (during a special move from close over the opponent, so Captain Kick, 896LK combos) and Genity comes spinning down from the top of the screen right onto the opponent; on the ground Genity crosses the screen fast. Hoover's slow missile takes three hits to stop.",
-    "22LP calls Sho from the ground (even when used in the air) to throw a shuriken aimed at the opponent that holds them in place briefly while shurikens stick in, then explodes into a soft knockdown; it shares the Commando Strike chain.",
+    "22LP calls Sho from the ground (even when used in the air) to throw a shuriken aimed at the opponent that holds them in place briefly while shurikens stick in, then explodes into a soft knockdown; 22HP calls Genity from the ground under the opponent with imperfect homing before rising in a three-hit spin; both share the Commando Strike chain.",
     "Sho's slash causes a high ground bounce, which each of its three hits keeps. Captain Storm is a rush that hits up to five times; Captain Sword's blade holds the opponent it has hit as it swings down, and its last hit, which also lifts an opponent lying down, sends them off the screen into a hard knockdown.",
     "5HP steps forward and 5HK hops forward."
   ],
@@ -82,9 +82,9 @@
         {
           "id": "punch",
           "command": "22+P",
-          "name": "Sho (LP, Shurikens)",
+          "name": "Sho (Shurikens) or Genity (Rising)",
           "sets": {"strike_alt": 1},
-          "source": "src/s_pl38.c (com_strike_p, 22+P; strike_start: LP sets strike_level 0, strike_alt 1), src/shl38_00.c (types 23, 24, 25)"
+          "source": "src/s_pl38.c (com_strike_p, 22+P; strike_start: LP sets strike_level 0 (Sho), HP sets strike_level 1 (Genity), strike_alt 1), src/shl38_00.c (types 23..26)"
         }
       ],
       "air_variant": {
@@ -117,9 +117,9 @@
         {
           "id": "punch",
           "command": "air 22+P",
-          "name": "Sho (LP, Shurikens)",
+          "name": "Sho (Shurikens) or Genity (Rising)",
           "sets": {"strike_alt": 1},
-          "source": "src/s_pl38.c (com_strike_p, 22+P in the air too; Sho still throws from the ground), src/shl38_00.c (types 23, 24, 25)"
+          "source": "src/s_pl38.c (com_strike_p, 22+P in the air too; strike_alt 1), src/shl38_00.c (types 23..26)"
         }
       ]
     },

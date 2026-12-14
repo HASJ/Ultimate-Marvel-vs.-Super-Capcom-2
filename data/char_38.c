@@ -67,7 +67,7 @@ extern const Sint32 pl38_stand_00[], pl38_stand_00_loop[], pl38_stand_11[], pl38
 	pl38_appear_09[], pl38_appear_10[], pl38_appear_11[], pl38_appear_12[], pl38_extra_02[],
 	pl38_extra_00[], pl38_extra_01[], pl38_extra_03[], pl38_extra_04[], pl38_extra_05[],
 	pl38_extra_06[], pl38_extra_07[], pl38_extra_08[], pl38_extra_09[], pl38_extra_10[],
-	pl38_extra_11[], pl38_extra_12[], pl38_extra_26[], pl38_extra_27[], pl38_special_38[],
+	pl38_extra_11[], pl38_extra_12[], pl38_extra_26[], pl38_extra_27[], pl38_extra_28[], pl38_extra_29[], pl38_special_38[],
 	pl38_special_38_loop[], pl38_extra_13[], pl38_extra_14[], pl38_extra_15[], pl38_extra_16[],
 	pl38_extra_17[], pl38_extra_18[], pl38_extra_19[], pl38_extra_20[], pl38_extra_21[],
 	pl38_extra_25[], pl38_extra_22[], pl38_extra_23[], pl38_extra_24[], pl38_unused_00[],
@@ -245,7 +245,7 @@ const Sint32 *const pl38_extra_tbl[] = {
 	pl38_extra_06, pl38_extra_07, pl38_extra_08, pl38_extra_09, pl38_extra_10, pl38_extra_11,
 	pl38_extra_12, pl38_extra_13, pl38_extra_14, pl38_extra_15, pl38_extra_16, pl38_extra_17,
 	pl38_extra_18, pl38_extra_19, pl38_extra_20, pl38_extra_21, pl38_extra_22, pl38_extra_23,
-	pl38_extra_24, pl38_extra_25, pl38_extra_26, pl38_extra_27, 0,
+	pl38_extra_24, pl38_extra_25, pl38_extra_26, pl38_extra_27, pl38_extra_28, pl38_extra_29, 0,
 };
 
 const Sint32 *const pl38_special_tbl[] = {
@@ -1705,6 +1705,21 @@ const Sint32 pl38_extra_27[] = {
 	CG_FRAME(    0,    0,   5,           0,   247, 0x90,   0x00,        ATE,  0x00,          0,    0,   0,     0,      0,  49 ),
 	CG_FRAME(    0,    0,   6, END_OF_DATA,   164, 0x90,   0x00,        ATE,  0x00,          0,    0,   0,     0,      0,   2 ),
 	CG_NEXT( pl38_extra_27 ),
+};
+
+/* Char_Extra 28: shl38_00_genity_up_move (22HP rising Genity spin) */
+const Sint32 pl38_extra_28[] = {
+	CG_FRAME(    0,    0,   2,           0,   596, 0x80,   0x00,        ATK,  0x00, 0x18 | CSE,    0,   0,     0,      0, 122 ),
+	CG_FRAME(    0,    0,   2,           0,   597, 0x80,   0x00,        ATK,  0x00,          0,    0,   0,     0,      0, 122 ),
+	CG_FRAME(    0,    0,   2,           0,   598, 0x80,   0x00,        ATK,  0x00,          0,    0,   0,     0,      0, 122 ),
+	CG_FRAME(    0,    0,   2, END_OF_DATA,   599, 0x80,   0x00,        ATK,  0x00,          0,    0,   0,     0,      0, 122 ),
+	CG_NEXT( pl38_extra_28 ),
+};
+
+/* Char_Extra 29: shl38_00_genity_up_init (22HP Genity ground telegraph) */
+const Sint32 pl38_extra_29[] = {
+	CG_FRAME(    0,    0,   2, END_OF_DATA,   623, 0x80,   0x00,          0,  0x00,          0,    0,   0,     0,      0, 123 ),
+	CG_NEXT( pl38_extra_29 ),
 };
 
 /* Char_Special 38: snapback_init (Snapback) */

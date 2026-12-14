@@ -38,6 +38,7 @@
   - [x] The movelist lists 22+K (Hoover) and the air versions
   - [x] 22P (Commando Strike, throw helpers: ground and air, sharing the Strike chain)
     - [x] 22LP (Sho): spawns on the ground beside Commando (even when called in the air), throws an aimed shuriken that holds a hit victim in place 40 frames while 7 shurikens stick in, then explodes into a soft knockdown
+    - [x] 22HP (Genity): spawns on the ground under the opponent (even when called in the air, with no extra air-Genity gauge cost), steers imperfectly for 10 of 18 telegraph frames before rising at 12 dots/frame in a 3-hit spin launch; chains cleanly with 22LP/236K/22K without allowing repeat Genity in the same chain
     - [x] Reads after 236P and 214P so Captain Fire and Captain Corridor keep priority; movelist lists 22+P and air 22+P
   - [] Frame data for the new call in the movelist and the move editor's frame calculator (bead mvc2-naomi-dc-o63)
   - [-] An assist button pressed within the motion's input window reads as 236+assist, the snapback, as for every character

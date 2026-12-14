@@ -90,6 +90,7 @@ static void shl38_00_catch_x_shot_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 static void shl38_00_shuriken_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 static void shl38_00_shuriken_shot_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 static void shl38_00_shuriken_stuck_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
+static void shl38_00_genity_up_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 
 /*==============================================================*/
 static void shl38_00_main( PLAYER_WORK *ew )
@@ -112,6 +113,7 @@ static void shl38_00_main( PLAYER_WORK *ew )
 		shl38_00_shuriken_main,
 		shl38_00_shuriken_shot_main,
 		shl38_00_shuriken_stuck_main,
+		shl38_00_genity_up_main,
 	} ;
 
 	shl38_00_jmp[ew->type]( ew, ew->master_w ) ;
@@ -2112,6 +2114,128 @@ static void shl38_00_shuriken_stuck_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	if( ew->cg_type ){
 		ew->cg_type = 0 ;
 		hit_se_req( em, 4 ) ;
+	}
+}
+
+#define GENITY_UP_WAIT		18
+#define GENITY_UP_TRACK_STOP	8
+#define GENITY_UP_TRACK_SPD	DOT_X( 1.5f )
+#define GENITY_UP_RISE_SPD	DOT_Y( 12.0f )
+
+static void shl38_00_genity_up_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
+static void shl38_00_genity_up_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
+
+/*==============================================================*/
+/*			22HP: Genity spawns under the opponent on the		*/
+/*			ground, tracks imperfectly during a brief			*/
+/*			telegraph, then rises spinning (up to 3 hits)		*/
+/*==============================================================*/
+static void shl38_00_genity_up_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
+{
+	static void ( *shl38_00_genity_up_jmp[] )( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) = {
+		shl38_00_genity_up_init, shl38_00_genity_up_move, shl38_00_end, shl38_00_free,
+	} ;
+
+	PL38_LW( pl_w )->shot_timer = 2 ;
+	PL38_LW( pl_w )->strike_out = 3 ;
+	ew->prio = pl_w->prio ;
+	shl38_00_genity_up_jmp[ew->routine_0]( ew, pl_w ) ;
+}
+
+/*==============================================================*/
+static void shl38_00_genity_up_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
+{
+	PLAYER_WORK *em = pl_w->target_w ;
+	Float left = scr_work.scr_left + DOT_X( 24.0f ) ;
+	Float right = scr_work.scr_right - DOT_X( 24.0f ) ;
+	Float x = em->pos.x ;
+
+	shl38_00_part_init( ew, pl_w ) ;
+	if( x < left ) x = left ;
+	if( x > right ) x = right ;
+	ew->pos.x = x ;
+	ew->pos.y = pl_w->ground_y ;
+	ew->pos.z = pl_w->pos.z ;
+	ew->dm_flag = HIT_ON | HIT_OBJ ;
+	ew->atck_flag = 0 ;
+	ew->sub_prio = -8 ;
+	ew->size_top = 128 ;
+	ew->size_bottom = 0 ;
+	ew->size_front = ew->size_back = 64 ;
+	ew->spd.x = ew->spd.y = 0.0f ;
+	ew->acc.x = ew->acc.y = 0.0f ;
+	ew->timer0 = GENITY_UP_WAIT ;
+	ew->timer1 = 2 ;
+	land_dust_set( &ew->pos, -1 ) ;
+	pl_voice_req( pl_w, 26 ) ;
+	pl_shadow_set( ew ) ;
+	ew->be_flag = 1 ;
+	pl_char_set( ew, 20, 29 ) ;
+}
+
+/*--------------------------------------------------------------*/
+static void shl38_00_genity_up_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
+{
+	if( ew->routine_1 < 2 && ew->hit_box_no ){
+		ew->routine_1 = 2 ;
+		ew->atck_flag = ew->dm_flag = 0 ;
+		pl_voice_req( pl_w, 1 ) ;
+		pl_char_set( ew, 20, 9 ) ;
+		catch_hitmark( ew ) ;
+		shl38_00_strike_out_set( ew ) ;
+		return ;
+	}
+	switch( ew->routine_1 ){
+	case 0:
+		{
+			PLAYER_WORK *em = pl_w->target_w ;
+			Float left = scr_work.scr_left + DOT_X( 24.0f ) ;
+			Float right = scr_work.scr_right - DOT_X( 24.0f ) ;
+			Float dx = em->pos.x - ew->pos.x ;
+
+			pl_char_move( ew ) ;
+			if( ew->timer0 > GENITY_UP_TRACK_STOP ){
+				if( dx > GENITY_UP_TRACK_SPD ) dx = GENITY_UP_TRACK_SPD ;
+				else if( dx < -GENITY_UP_TRACK_SPD ) dx = -GENITY_UP_TRACK_SPD ;
+				ew->pos.x += dx ;
+				if( ew->pos.x < left ) ew->pos.x = left ;
+				if( ew->pos.x > right ) ew->pos.x = right ;
+			}
+			if( -- ew->timer0 <= 0 ){
+				ew->routine_1 = 1 ;
+				ew->atck_flag = HIT_ON | HIT_OBJ ;
+				ew->atck_no = pl38_at_genity_up ;
+				HIT_RESET( ew ) ;
+				ew->spd.x = 0.0f ;
+				ew->spd.y = GENITY_UP_RISE_SPD ;
+				ew->acc.x = ew->acc.y = 0.0f ;
+				pl_char_set( ew, 20, 28 ) ;
+				pl_char_move( ew ) ;
+			}
+			hit_work_set( ew ) ;
+		}
+		break ;
+	case 1:
+		if( ew->hit_stop ){
+			ew->hit_stop -- ;
+			hit_work_set( ew ) ;
+			return ;
+		}
+		if( ew->hit_flag ){
+			if( ew->timer1 ){
+				ew->timer1 -- ;
+				ew->atck_no = pl38_at_genity_up ;
+				HIT_RESET( ew ) ;
+			} else ew->atck_flag = 0 ;
+		}
+		ew->pos.y += ew->spd.y ;
+		pl_char_move( ew ) ;
+		if( scr_work.scr_top > ew->pos.y ) hit_work_set( ew ) ;
+		else shl38_00_end( ew, pl_w ) ;
+		break ;
+	case 2:
+		shl38_00_strike_out( ew, pl_w ) ;
+		break ;
 	}
 }
 

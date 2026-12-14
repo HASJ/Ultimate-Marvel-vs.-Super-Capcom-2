@@ -131,4 +131,5 @@ const HIT_DATA hit_dt_38[] = {
 	{  15,   BU_O | NO_VEC | NO_ZU,    A_SPECIAL,      K_L,    0,   10,   24,     0, 0x1f,  10,  0x60, MARK_N3, SC300, SD_NOR_L,   0,  40, 160,  161, NO_CHIP | NO_WEIGHT | BLACK_COMBO,  0,     0,  0,     0,     0,   0, YK_GD060, { 0, 0 } },	/* 58: pl38_at_upper, Launcher (pl38_upper) */
 	{   4,            ZU | NO_VEC,    A_SPECIAL,      K_M,    0,   10,   20,     0, 0x1c,   2,  0x60, MARK_N2, SC200, SD_NOR_M,   4,  20, 162,    0,                       0,  0,     0,  0,     0,     0,   0, YK_GD060, { 0, 0 } },	/* 59: pl38_at_shuriken_hit */
 	{  12,      2 | NO_VEC | NO_ZU,    A_SPECIAL,  K_L | 2,    0,   10,   20,     0, 0x1b,   7,  0x60,       3, SC300,        8,   4,  40, 163,    0,               NO_WEIGHT,  1,     0,  0,     0,     0,   0, YK_GD060, { 0, 0 } },	/* 5a: pl38_at_shuriken_exp */
+	{   5,   BU_O | NO_VEC | NO_ZU,    A_SPECIAL,      K_M,    0,    6,   20,     0, 0x1f,  10,  0x60, MARK_N2, SC300, SD_NOR_M,   4,  20, 164,    0,               NO_WEIGHT,  0,     0,  0,     0,     0,   0,        4, { 0, 0 } },	/* 5b: pl38_at_genity_up */
 };
