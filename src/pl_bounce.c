@@ -38,6 +38,9 @@ typedef struct PL_BOUNCE_STATE {
 	Uint8 hit_stance;	/* the stance the last hit found the fighter in (pl_bounce_on_damage_pre): the reaction then puts a launched fighter in the air, so pl_bounce_on_damage_post cannot read it from pl_stance */
 	Uint8 turned;		/* 1 while pl_bounce_turn has the body turned head first (rot[2]) */
 	Sint32 turn_ang;	/* the rot[2] it last set: only a turn that is still its own is taken back */
+	Uint8 gb_type;		/* the attacker (pl_type) and attack (atck_no) of the ground bounce last started: a later hit of the same attack */
+	Uint8 gb_atck;		/* while that bounce is in flight bounces again (gb_keep), so a move of several hits keeps its bounce */
+	Uint8 gb_keep;		/* 1 when this hit is such a later hit (pl_bounce_on_damage_pre), for pl_bounce_on_damage_post */
 } PL_BOUNCE_STATE;
 
 typedef struct BOUNCE_RULE {
@@ -66,7 +69,7 @@ static const BOUNCE_RULE bounce_rules[] = {
 	{ PL_STRIDER        , 59            , 0, BOUNCE_PROP_WALL        , 1, 0.00f },	/* Strider Hiryu 3b */
 	{ PL_STRIDER        , 66            , 0, BOUNCE_PROP_GROUND      , 1, 0.00f },	/* Strider Hiryu 42 */
 	{ PL_KEN            , 18            , 1, BOUNCE_PROP_GROUND_FORCED, 1, 0.00f },	/* Ken 12: pl27_at_fwd_hk_1, Forward + HK command n */
-	{ PL_CAPTAIN_COMMANDO, 66           , 0, BOUNCE_PROP_GROUND      , 1, 0.00f },	/* Captain Commando 42: pl38_at_strike_l, Sho's slash (Commando Strike with LK, ground and air, shl38_00 type 5): a ground bounce */
+	{ PL_CAPTAIN_COMMANDO, 66           , 0, BOUNCE_PROP_GROUND      , 1, 10.00f },	/* Captain Commando 42: pl38_at_strike_l, Sho's slash (Commando Strike with LK, ground and air, shl38_00 type 5): a ground bounce, higher than the default 8 (the user, 2026-12-14); his later hits keep it (gb_keep) */
 } ;
 
 /* Launches for rules above: the speed, in dots a frame, a matching wall bounce throws the victim
@@ -273,6 +276,7 @@ static void bounce_clear_motion( Uint8 work_no )
 	bounce_state[work_no].hard_down = 0 ;
 	bounce_state[work_no].fall_spd = 0.0f ;
 	bounce_state[work_no].pds_no_bounce = 0 ;
+	bounce_state[work_no].gb_keep = 0 ;
 }
 
 /* The knockdown the bounce in flight ends in, for the training snapshot (src/dc/training_api.c): -1 when pl_w has
@@ -590,8 +594,17 @@ int pl_bounce_on_damage_pre( PLAYER_WORK *dm_w, const PLAYER_WORK *at_w, BOUNCE_
 	if( no_fly_screen_out ) *no_fly_screen_out = 0 ;
 	if( !dm_w || dm_w->work_no >= 6 ) return 0 ;
 
-	/* Any new hit cancels an in-progress bounce trajectory while preserving combo resource usage. */
-	bounce_clear_motion( dm_w->work_no ) ;
+	/* Any new hit cancels an in-progress bounce trajectory while preserving combo resource usage. A later hit of the attack
+	   whose ground bounce is in flight (Sho's slash hits three times, the second as the victim leaves the floor) starts it
+	   again whatever gb_used says: the bounce stays the move's, once a combo against other moves */
+	{
+		PL_BOUNCE_STATE *st = &bounce_state[dm_w->work_no] ;
+		Uint8 keep = ( st->mode == BOUNCE_MODE_GROUND_FALL || st->mode == BOUNCE_MODE_GROUND_RISE ) &&
+		             st->gb_type == at_w->pl_type && st->gb_atck == ( Uint8 )( dm_w->dm_atck_no & ATCK_NO_MASK ) ;
+
+		bounce_clear_motion( dm_w->work_no ) ;
+		st->gb_keep = keep ;
+	}
 	bounce_state[dm_w->work_no].hit_stance = dm_w->pl_stance ;
 	rule = bounce_rule_find( dm_w, at_w ) ;
 	hard = rule ? hard_down_find( dm_w, at_w ) : 0 ;
@@ -657,8 +670,10 @@ void pl_bounce_on_damage_post( PLAYER_WORK *dm_w, const PLAYER_WORK *at_w, BOUNC
 		dm_w->spd.y = -DOT_Y( st->fall_spd > 0.0f ? st->fall_spd : 5.0f ) ;
 		dm_w->acc.y = -DOT_Y( 0.375f ) ;
 		bounce_spin_face_dir( dm_w ) ;
-		if( ( is_forced || !st->gb_used ) && !st->pds_no_bounce ){
+		if( ( is_forced || !st->gb_used || st->gb_keep ) && !st->pds_no_bounce ){
 			st->mode = BOUNCE_MODE_GROUND_FALL ;
+			st->gb_type = at_w->pl_type ;
+			st->gb_atck = ( Uint8 )( dm_w->dm_atck_no & ATCK_NO_MASK ) ;
 			st->wall_dir = 0 ;
 			st->char_switched = 0 ;
 			dm_w->ukemi_flag = 0 ;

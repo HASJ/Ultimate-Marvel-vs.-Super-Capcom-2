@@ -8,7 +8,7 @@ TRAIT	Captain Corridor is invulnerable at the start: 1-7F with the light punch, 
 TRAIT	Commando Strike calls a helper as an assist is called: Sho with 236LK, Genity with 236HK, and Hoover, who fires a homing missile, with 22K: slow with LK, fast with HK.
 TRAIT	Commando Strike frees Commando at once (it cancels the normal it cuts into) and he poses only if he stands still. In the air or during another special move he only calls the name, and his glasses flash. In the air Sho and Genity are 896 in place of 236. Once a helper is out he can call another for a quarter of a gauge level, but each helper only once until all of them have left; the air Genity (896HK) costs a quarter more, and another quarter during a special move.
 TRAIT	Called in the air, Sho drops from the top of the screen and Genity comes spinning down from the top of the screen right onto the opponent; on the ground Genity crosses the screen fast. Hoover's slow missile takes three hits to stop.
-TRAIT	Sho's slash causes a ground bounce. Captain Storm is a rush that hits up to five times; Captain Sword is the other hyper.
+TRAIT	Sho's slash causes a high ground bounce, which each of its three hits keeps. Captain Storm is a rush that hits up to five times; Captain Sword is the other hyper.
 TRAIT	5HP steps forward and 5HK hops forward.
 MOVE	NORM	Stand LP	5LP	3	4	6	+2	+1	M	
 MOVE	NORM	Stand MP	5MP	6	2	21	-4	-9	M	Calc:Act

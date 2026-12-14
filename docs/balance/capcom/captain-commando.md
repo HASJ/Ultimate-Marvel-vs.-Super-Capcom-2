@@ -32,6 +32,8 @@
     - [x] 22LK: slow, at most 3 dots a frame along each axis; it takes three hits from the opponent's attacks and shots before one stops it
     - [x] 22HK: fast, starting at the stock 4 dots a frame and turning up to 8; one hit stops it, as before
   - [x] Sho's slash, ground and air, causes a ground bounce (once a combo, as every ground bounce)
+    - [x] It bounces every time against a standing opponent too: his slash hits three times, and the second hit used to land as the victim left the floor, ending the bounce (gb_used); a later hit of the attack whose bounce is in flight now starts it again (gb_keep, src/pl_bounce.c), for every character
+    - [x] The victim rises at 10 dots a frame in place of the default 8 (the user, 2026-12-14: higher): 296 units up at the peak, about 1.5 times as high
   - [x] The movelist lists 22+K (Hoover) and the air versions
   - [] Frame data for the new call in the movelist and the move editor's frame calculator (bead mvc2-naomi-dc-o63)
   - [-] An assist button pressed within the motion's input window reads as 236+assist, the snapback, as for every character
