@@ -248,7 +248,9 @@ static Sint16 strike_cost( PLAYER_WORK *pl_w, Sint16 lvl )
 /*==============================================================*/
 /*			Starts the move, or calls the helper alone; the		*/
 /*			strength is the button's (light 0, heavy 1, HP and LK	*/
-/*			2), or the attack level for the computer				*/
+/*			2), or the attack level for the computer. Each helper	*/
+/*			once a chain: none of them again until every one has	*/
+/*			gone (strike_used)										*/
 /*==============================================================*/
 static Uint8 strike_start( PLAYER_WORK *pl_w, COM_WORK *cw, int pk )
 {
@@ -259,6 +261,8 @@ static Uint8 strike_start( PLAYER_WORK *pl_w, COM_WORK *cw, int pk )
 	if( pl_w->cpu_flag ) lvl = pl_w->cpu_atck_pk ;
 	else if( pk ) lvl = 2 ;
 	else lvl = ( cw->sw & 0x0120 ) ? 1 : 0 ;
+	if( lvl < 0 || lvl > 2 ) lvl = 0 ;
+	if( PL38_LW( pl_w )->strike_used & ( 1 << lvl ) ) return 0 ;
 	if( !pl_gauge_pay( pl_w, strike_cost( pl_w, lvl ) ) ) return 0 ;
 	PL38_LW( pl_w )->strike_level = lvl ;
 	if( mode == 2 ){
@@ -367,6 +371,7 @@ void pl38_main( PLAYER_WORK *pl_w )
 {
 	if( PL38_LW( pl_w )->shot_timer ) PL38_LW( pl_w )->shot_timer -- ;
 	if( PL38_LW( pl_w )->strike_out ) PL38_LW( pl_w )->strike_out -- ;
+	if( !PL38_LW( pl_w )->strike_out && !PL38_LW( pl_w )->strike_wait ) PL38_LW( pl_w )->strike_used = 0 ;	/* the chain is over */
 	/* a move that flashes him (flash_ck) puts his colours back at its end; one cancelled while he was lit (Captain
 	   Corridor into a jump) left him lit */
 	if( PL38_LW( pl_w )->flash_lit && pl_w->act_st != N_SPECIAL && pl_w->act_st != N_SUPER ){
@@ -1562,6 +1567,7 @@ static void strike_call( PLAYER_WORK *pl_w, int pose )
 	PL38_LW( pl_w )->strike_flash = pose ? 0 : STRIKE_FLASH ;
 	PL38_LW( pl_w )->strike_air = pl_w->pl_stance == STANCE_AIR ;
 	PL38_LW( pl_w )->strike_pose = pose ;
+	PL38_LW( pl_w )->strike_used |= ( Uint8 )( 1 << lvl ) ;
 	if( !pose ) ef_color_set( pl_w, 0, 4, 1 ) ;
 	PL38_LW( pl_w )->shot_timer = 2 ;
 	/* he is free at once, so the motion and the HP of 236HP+LK must not still make a Captain Fire on the next frames
@@ -1594,6 +1600,7 @@ static void strike_wait_ck( PLAYER_WORK *pl_w )
 	if( lw->strike_voice > 0 && !-- lw->strike_voice ) pl_voice_req( pl_w, strike_voice_tbl[lw->strike_level] ) ;
 	if( -- lw->strike_wait <= 0 ){
 		lw->strike_wait = 0 ;
+		lw->strike_out = 3 ;	/* out from now on, before the helper's own first frame */
 		Shl38_set( pl_w, lw->strike_level + 5, lw->strike_air ) ;
 	}
 }

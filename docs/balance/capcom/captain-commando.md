@@ -7,6 +7,8 @@
     - [x] The helper comes when the stock move sent it: Sho 3 frames after the call, Genity 11, Hoover 9
     - [x] While a helper is on its way there is no other Commando Strike; while one is out there is no Captain Sword or Captain Storm
     - [x] Once a helper is out he can call another, for a quarter of a gauge level each time (36 of a level's 144 points); with too little gauge the call does not come out
+    - [x] The calls make a chain: Sho, Genity and Hoover each come once in it, and none of them can be called again until every helper of the chain has left (the user, 2026-12-14: Sho, Genity and Hoover can all be out, but not Sho twice)
+      - [x] A helper counts as out until his last frame, also on the frame Commando's act changes (pl38_main runs twice then, and the helpers' mark used to run out a frame early)
       - [ ] The refusal with too little gauge is not probed (the probe cannot empty the gauge)
     - [x] A Captain Sword or Captain Storm helper still out blocks the call, as before
     - [x] Assist calls, tags, active tags and team hypers stay free while a helper is out (the stock helpers locked them)

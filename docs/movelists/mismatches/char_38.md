@@ -28,7 +28,7 @@ Input `236+LP`, status OK.
 | blk | - | -23 |  |
 
 Harness note: st_from_hit
-- code timer: `fire_move:1022 cancel_timer {'LP': 16, 'HP': 16}`
+- code timer: `fire_move:1027 cancel_timer {'LP': 16, 'HP': 16}`
 
 ## Captain Commando (38): Captain Fire (HP) `sp_fire:HP`
 
@@ -43,7 +43,7 @@ Input `236+HP`, status OK.
 | blk | - | -23 |  |
 
 Harness note: st_from_hit
-- code timer: `fire_move:1022 cancel_timer {'LP': 16, 'HP': 16}`
+- code timer: `fire_move:1027 cancel_timer {'LP': 16, 'HP': 16}`
 
 ## Captain Commando (38): Captain Corridor (LP) `sp_corridor:LP`
 

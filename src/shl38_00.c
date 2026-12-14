@@ -416,7 +416,7 @@ static void shl38_00_strike_l_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	} ;
 
 	PL38_LW( pl_w )->shot_timer = 2 ;	/* no hyper or helper throw of his while it is out; team moves stay free */
-	PL38_LW( pl_w )->strike_out = 2 ;	/* another Commando Strike now costs a quarter of a level (s_pl38.c strike_cost) */
+	PL38_LW( pl_w )->strike_out = 3 ;	/* another Commando Strike now costs a quarter of a level (s_pl38.c strike_cost); 3, as pl38_main runs twice in a frame his act changes */
 	shl38_00_strike_l_jmp[ew->routine_0]( ew, pl_w ) ;
 }
 
@@ -609,7 +609,7 @@ static void shl38_00_strike_h_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	} ;
 
 	PL38_LW( pl_w )->shot_timer = 2 ;	/* no hyper or helper throw of his while it is out; team moves stay free */
-	PL38_LW( pl_w )->strike_out = 2 ;	/* another Commando Strike now costs a quarter of a level (s_pl38.c strike_cost) */
+	PL38_LW( pl_w )->strike_out = 3 ;	/* another Commando Strike now costs a quarter of a level (s_pl38.c strike_cost); 3, as pl38_main runs twice in a frame his act changes */
 	shl38_00_strike_h_jmp[ew->routine_0]( ew, pl_w ) ;
 }
 
@@ -740,7 +740,7 @@ static void shl38_00_strike_x_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	} ;
 
 	PL38_LW( pl_w )->shot_timer = 2 ;	/* no hyper or helper throw of his while it is out; team moves stay free */
-	PL38_LW( pl_w )->strike_out = 2 ;	/* another Commando Strike now costs a quarter of a level (s_pl38.c strike_cost) */
+	PL38_LW( pl_w )->strike_out = 3 ;	/* another Commando Strike now costs a quarter of a level (s_pl38.c strike_cost); 3, as pl38_main runs twice in a frame his act changes */
 	shl38_00_strike_x_jmp[ew->routine_0]( ew, pl_w ) ;
 }
 
