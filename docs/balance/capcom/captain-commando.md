@@ -5,7 +5,10 @@
     - [x] It cancels the normal it cuts into, like a roman cancel: 2HP, 236LK, dash, and the combo goes on
     - [x] He strikes the assist-call pose only once he stands still while the helper is on its way or out
     - [x] The helper comes when the stock move sent it: Sho 3 frames after the call, Genity 11, Hoover 9
-    - [x] While a helper is on its way or out there is still no other Commando Strike, Captain Sword or Captain Storm
+    - [x] While a helper is on its way there is no other Commando Strike; while one is out there is no Captain Sword or Captain Storm
+    - [x] Once a helper is out he can call another, for a quarter of a gauge level each time (36 of a level's 144 points); with too little gauge the call does not come out
+      - [ ] The refusal with too little gauge is not probed (the probe cannot empty the gauge)
+    - [x] A Captain Sword or Captain Storm helper still out blocks the call, as before
     - [x] Assist calls, tags, active tags and team hypers stay free while a helper is out (the stock helpers locked them)
     - [x] A call clears the Captain Fire command, so 236HP+LK throws no fireball after it
     - [x] Being hit or thrown before the helper comes cancels it
@@ -16,6 +19,7 @@
     - [x] Sho (LK) drops from high over the top of the screen onto the opponent, his speed across aimed so his slash lands on him
       - [x] He starts 96 dots over the top of the screen (16 before) and falls at most 5 dots a frame (about 11 before): on screen 26 frames before he hits, about 15 before
     - [x] Genity (HK) dives straight down from right above the opponent
+      - [x] 896HK costs a quarter of a gauge level, and another quarter when it cuts into a special move (Captain Fire in the air)
     - [x] Hoover (HP+LK) falls in, lands and fires a slow homing missile with his own animation
       - [x] The missile turns to face the way it flies
       - [x] It takes three hits from the opponent's attacks and shots before one stops it

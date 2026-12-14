@@ -214,11 +214,35 @@ static Uint8 storm_ck( PLAYER_WORK *pl_w )
 /*==============================================================*/
 static int strike_mode( PLAYER_WORK *pl_w )
 {
-	if( PL38_LW( pl_w )->shot_timer || PL38_LW( pl_w )->strike_wait ) return 0 ;
+	PL38_LOCAL_W *lw = PL38_LW( pl_w ) ;
+
+	/* not while a call waits for its helper, nor while only a hyper's helpers are out (a Commando Strike's helper
+	   out lets him call another, for gauge: strike_cost) */
+	if( lw->strike_wait || ( lw->shot_timer && !lw->strike_out ) ) return 0 ;
 	if( pl_w->routine_1 != PL_NORM ) return 0 ;
 	if( pl_w->act_st == N_SPECIAL ) return pl_w->pl_sp_type == pl38_sp_strike ? 0 : 2 ;
 	if( !sp_ok_ck( pl_w ) ) return 0 ;
 	return pl_w->pl_stance == STANCE_AIR ? 2 : 1 ;
+}
+
+/*==============================================================*/
+/*			A call's gauge, in points (a level is 144): a quarter	*/
+/*			of a level while a helper is already out; for Genity	*/
+/*			in the air (896HK) a quarter more, and another one if	*/
+/*			it cuts into a special move							*/
+/*==============================================================*/
+#define STRIKE_COST		36
+
+static Sint16 strike_cost( PLAYER_WORK *pl_w, Sint16 lvl )
+{
+	Sint16 cost = 0 ;
+
+	if( PL38_LW( pl_w )->strike_out ) cost += STRIKE_COST ;
+	if( pl_w->pl_stance == STANCE_AIR && lvl == 1 ){
+		cost += STRIKE_COST ;
+		if( pl_w->act_st == N_SPECIAL ) cost += STRIKE_COST ;
+	}
+	return cost ;
 }
 
 /*==============================================================*/
@@ -235,6 +259,7 @@ static Uint8 strike_start( PLAYER_WORK *pl_w, COM_WORK *cw, int pk )
 	if( pl_w->cpu_flag ) lvl = pl_w->cpu_atck_pk ;
 	else if( pk ) lvl = 2 ;
 	else lvl = ( cw->sw & 0x0120 ) ? 1 : 0 ;
+	if( !pl_gauge_pay( pl_w, strike_cost( pl_w, lvl ) ) ) return 0 ;
 	PL38_LW( pl_w )->strike_level = lvl ;
 	if( mode == 2 ){
 		/* the press calls the helper only: no jump attack from it */
@@ -341,6 +366,7 @@ static void strike_wait_ck( PLAYER_WORK *pl_w );
 void pl38_main( PLAYER_WORK *pl_w )
 {
 	if( PL38_LW( pl_w )->shot_timer ) PL38_LW( pl_w )->shot_timer -- ;
+	if( PL38_LW( pl_w )->strike_out ) PL38_LW( pl_w )->strike_out -- ;
 	strike_wait_ck( pl_w ) ;
 	strike_pose_ck( pl_w ) ;
 }
@@ -1540,9 +1566,10 @@ static void strike_call( PLAYER_WORK *pl_w, int pose )
 /*			The helper of a Commando Strike still to come: sent		*/
 /*			when its wait runs out (the hit stop holds it, as it	*/
 /*			held the stock animation), dropped if Commando is hit	*/
-/*			or thrown first. Until then the helper's own lock		*/
-/*			holds: no other Commando Strike or hyper (assists,		*/
-/*			tags and team hypers stay free)							*/
+/*			or thrown first. Until then no other Commando Strike	*/
+/*			or hyper (assists, tags and team hypers stay free);		*/
+/*			once the helper is out, another call costs gauge		*/
+/*			(strike_cost)											*/
 /*==============================================================*/
 static void strike_wait_ck( PLAYER_WORK *pl_w )
 {
