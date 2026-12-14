@@ -130,6 +130,19 @@ static MeasureBatchResult fake_runner(const char *dist, const char *jobs_name, c
     return (MeasureBatchResult){0, util_xstrdup("")};
 }
 
+/* A batch cut by its time limit: the game wrote one of Ryu's rows and was stopped. */
+static MeasureBatchResult cut_runner(const char *dist, const char *jobs_name, const char *out_name,
+                                     int64_t timeout, void *context)
+{
+    (void)jobs_name;
+    (void)timeout;
+    (void)context;
+    char *out_path = util_path_join(dist, out_name);
+    gen_outputs_write_text(out_path, fake_result);
+    free(out_path);
+    return (MeasureBatchResult){-1, util_xstrdup("timed out after 10s")};
+}
+
 static void orchestration(void)
 {
     char *dist = util_path_join(test_tmp(), "measure_fake_dist");
@@ -176,6 +189,27 @@ static void orchestration(void)
     if (regen.n == 3) CHECK_STR_EQ(regen.v[2], "00,05");
     strlist_free(&regen);
     measure_run_free(&result);
+
+    /* a batch that was cut: a run of whole characters gives none of the rows of a character it left incomplete (its
+       file would lose the others), and says so; a run of single moves keeps what was measured */
+    int64_t ryu_only[] = {0};
+    GenCharIds one_id = {ryu_only, 1, 1};
+    result = measure_run(&one_id, dist, jobdir, 1, 10, cut_runner, NULL, NULL, NULL);
+    CHECK_INT_EQ(result.rows.n, 0);
+    CHECK_INT_EQ(result.problems.n, 2);
+    if (result.problems.n == 2) {
+        CHECK_STR_EQ(result.problems.v[0], "batch 0 (00): exit code -1 timed out after 10s");
+        CHECK_STR_EQ(result.problems.v[1], "character 00: 1 of 2 rows when the batch ended, its earlier rows are kept");
+    }
+    measure_run_free(&result);
+    MeasureGroups picked;
+    if (measure_parse_moves("00:norm_5lp,00:norm_5mp", &picked, NULL)) {
+        result = measure_run(&one_id, dist, jobdir, 1, 10, cut_runner, NULL, &picked, NULL);
+        CHECK_INT_EQ(result.rows.n, 1);
+        CHECK_INT_EQ(result.problems.n, 1);
+        measure_run_free(&result);
+    }
+    measure_groups_free(&picked);
     free(strider);
     free(ryu);
     free(jobdir);

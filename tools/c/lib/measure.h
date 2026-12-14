@@ -5,7 +5,9 @@
 
 #define MEASURE_EXE "mvc2dc.exe"
 #define MEASURE_DEFAULT_BATCH 6
-#define MEASURE_DEFAULT_TIMEOUT 180
+/* Seconds a batch may run. Six characters took up to about 200 s on 2026-12-14, with the passes against an airborne
+ * and a lying opponent; the old limit of 180 s cut two batches of the whole roster. */
+#define MEASURE_DEFAULT_TIMEOUT 600
 
 typedef struct {
     int64_t char_id;
@@ -77,7 +79,11 @@ MeasureBatchResult measure_run_batch(const char *dist, const char *jobs_name, co
                                      int64_t timeout, void *context);
 /* CANCEL_FILE (NULL: none) is looked for before each batch and after the last: once it exists no further batch
  * starts and the run comes back with cancelled set (the runner is told through its own context, e.g.
- * MeasureGameOptions.cancel_file, to stop the batch that runs). */
+ * MeasureGameOptions.cancel_file, to stop the batch that runs).
+ * A batch whose runner gives a code other than 0 (its time limit, a crash) is a problem of the run. Without MOVES
+ * (whole characters), a character such a batch left with only some of its rows gives none: its rows are not in
+ * MeasureRun.rows, so its earlier results stay, and a problem names it. With MOVES every row the batch wrote is
+ * kept, as those are merged move by move. */
 MeasureRun measure_run(const GenCharIds *chars, const char *dist, const char *jobs_dir,
                        int64_t batch, int64_t timeout, MeasureRunner runner, void *context,
                        const MeasureGroups *moves, const char *cancel_file);

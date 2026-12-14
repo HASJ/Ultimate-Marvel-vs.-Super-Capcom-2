@@ -565,9 +565,48 @@ static char *counts_repr(const MeasureResults *rows)
     return sb_take(&repr);
 }
 
+/* The jobs a character's block holds: its lines that start one. */
+static size_t job_count(const MeasureGroup *block)
+{
+    size_t n = 0;
+    for (size_t i = 0; block && i < block->items.n; i++) n += util_startswith(block->items.v[i], "JOB\t");
+    return n;
+}
+
+/* A batch that ended badly (its time limit, a crash) can leave a character with only some of its rows. In a run of
+ * whole characters those would replace the character's file and its other rows would be lost, so such a character
+ * gives no rows this time, its earlier rows stay, and a problem says so. A character with every row, or with none, is
+ * left as it is. */
+static void drop_cut_characters(const MeasureGroups *blocks, const GenCharIds *group, MeasureResults *got, StrList *problems)
+{
+    GenCharIds cut = {0};
+    for (size_t i = 0; i < group->n; i++) {
+        size_t have = 0, jobs = job_count(measure_find_group(blocks, group->v[i]));
+        for (size_t j = 0; j < got->n; j++) have += got->v[j].char_id == group->v[i];
+        if (!have || have >= jobs) continue;
+        char hex[24];
+        gen_page_format_id(group->v[i], hex);
+        StrBuf problem;
+        sb_init(&problem);
+        sb_printf(&problem, "character %s: %zu of %zu rows when the batch ended, its earlier rows are kept", hex, have, jobs);
+        strlist_push(problems, problem.s);
+        sb_free(&problem);
+        VEC_PUSH(&cut, group->v[i]);
+    }
+    if (cut.n) {
+        MeasureResults kept = {0};
+        for (size_t j = 0; j < got->n; j++)
+            if (!contains_id(&cut, got->v[j].char_id))
+                measure_results_set(&kept, got->v[j].char_id, got->v[j].move_id, got->v[j].line);
+        measure_results_free(got);
+        *got = kept;
+    }
+    VEC_FREE(&cut);
+}
+
 static void measure_group(const MeasureGroups *blocks, const GenCharIds *group, const char *dist,
                           size_t batch_index, int64_t timeout, MeasureRunner runner, void *context,
-                          MeasureRun *run)
+                          bool whole, MeasureRun *run)
 {
     char jobs_name[48], out_name[48];
     snprintf(jobs_name, sizeof jobs_name, "measure_jobs_%zu.tmp", batch_index);
@@ -589,7 +628,6 @@ static void measure_group(const MeasureGroups *blocks, const GenCharIds *group, 
     if (!out) util_die("cannot read %s", out_path);
     MeasureResults got = measure_parse_results(out);
     free(out);
-    update_results(&run->rows, &got);
     char *counts = counts_repr(&got);
     printf("batch %zu: rc=%d rows=%zu %s %s\n", batch_index, result.code, got.n, counts, result.note);
     fflush(stdout);
@@ -604,6 +642,8 @@ static void measure_group(const MeasureGroups *blocks, const GenCharIds *group, 
         free(stripped);
     }
     GenCharIds observed = result_ids(&got);
+    if (result.code && whole) drop_cut_characters(blocks, group, &got, &run->problems);
+    update_results(&run->rows, &got);
     for (size_t i = 0; i < group->n; i++) {
         if (contains_id(&observed, group->v[i])) continue;
         char hex[24];
@@ -652,7 +692,7 @@ MeasureRun measure_run(const GenCharIds *chars, const char *dist, const char *jo
     MeasureBatches batches = measure_make_batches(&todo, batch);
     for (size_t i = 0; i < batches.n && !run.cancelled; i++) {
         if (cancel_file && util_file_exists(cancel_file)) run.cancelled = true;
-        else measure_group(&blocks, &batches.v[i], dist, i, timeout, runner, context, &run);
+        else measure_group(&blocks, &batches.v[i], dist, i, timeout, runner, context, moves == NULL, &run);
     }
     if (cancel_file && util_file_exists(cancel_file)) run.cancelled = true;
     measure_batches_free(&batches);
