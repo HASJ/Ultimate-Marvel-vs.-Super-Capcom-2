@@ -1,8 +1,5 @@
 /* Ken (character 27): the boxes (HIT_BOX, 8 bytes).
-   The attack, body, throw and push boxes that the rows of frame_box_27 name by number. A box is
-   its centre's offset from the character's position (x is negative towards the way it faces,
-   y negative upwards) and half its width and height, in dots; box 0 is no box. The boxes from
-   PUSH_BOX on are the body's for each stance, which keep two characters apart. */
+   Edited by Move Property Editor (mvc2-naomi-dc/tools/move_editor). */
 #include "player.h"
 
 const HIT_BOX hit_27[] = {
@@ -259,8 +256,8 @@ const HIT_BOX hit_27[] = {
 	{    0,    0,    0,    0 },	/* 249 */
 	{    0,    0,    0,    0 },	/* 250 */
 	{    0,   20,  -20,   20 },	/* 251 */
-	{    0,   24,   37,   41 },	/* 252 */
-	{    0,   24,   32,   32 },	/* 253 */
-	{    0,   16,   64,   22 },	/* 254 */
-	{    0,   32,   16,   16 },	/* 255 */
+	{    0,   24,   37,   41 },	/* 252 (PUSH_BOX+STANCE_STAND) */
+	{    0,   24,   32,   32 },	/* 253 (PUSH_BOX+STANCE_CROUCH) */
+	{    0,   16,   64,   22 },	/* 254 (PUSH_BOX+STANCE_AIR) */
+	{    0,   32,   16,   16 },	/* 255 (PUSH_BOX+STANCE_DOWN) */
 };
