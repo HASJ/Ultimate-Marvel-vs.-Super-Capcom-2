@@ -18,6 +18,7 @@ The mod's balance notes: one file for the battle system and one for each charact
   - [Ryu](ryu.md)
   - [Strider Hiryu](strider-hiryu.md)
 - Marvel
+  - [Juggernaut](juggernaut.md)
   - [Magneto](magneto.md)
   - [Rogue](rogue.md)
   - [Sentinel](sentinel.md)
