@@ -623,8 +623,8 @@ static void write_bounce(App *app, int64_t row, const BounceRule *want)
     size_t index;
     bounce_rule_of(app, row, &index);
     if (!want || !want->prop) {
-        if (index < rules->n && (rules->v[index].air[0].on || rules->v[index].air[1].on)) {
-            /* the row keeps what it does to an opponent in the air (air_hit_rules) */
+        if (index < rules->n && c_data_bounce_rule_has_hit_rule(&rules->v[index])) {
+            /* the row keeps what it does to an opponent in the air or on the ground (air_hit_rules, ground_hit_rules) */
             rules->v[index].prop = rules->v[index].need_air = rules->v[index].no_fly_screen = 0;
             rules->v[index].height = 0.0;
         } else if (index < rules->n) {
@@ -642,6 +642,8 @@ static void write_bounce(App *app, int64_t row, const BounceRule *want)
     if (index < rules->n) {
         memcpy(rule.air, rules->v[index].air, sizeof rule.air);
         memcpy(rule.air_note, rules->v[index].air_note, sizeof rule.air_note);
+        memcpy(rule.ground, rules->v[index].ground, sizeof rule.ground);
+        memcpy(rule.ground_note, rules->v[index].ground_note, sizeof rule.ground_note);
         free(rules->v[index].comment);
         rules->v[index] = rule;
     } else {

@@ -1223,11 +1223,32 @@ static bool draw_canvas_items(App *app)
                  air && air->down == 2 ? ": hard knockdown" : air && air->down == 1 ? ": soft knockdown" : "");
         bool air_only = false;
         bool own = dm_no_has_arrow(dm_no, &air_only);
+        /* The same for an opponent on the ground ("Against a Grounded Opponent", ground_hit_rules): a launch of its
+           own is the arrow a grounded opponent flies along, where the reaction launches one at all, and the hit row's
+           own arrow is then the airborne opponent's alone. */
+        const BounceAir *ground = app_ground_shown(app);
+        char ground_note[64];
+        snprintf(ground_note, sizeof ground_note, "on a grounded opponent%s",
+                 ground && ground->down == 2 ? ": hard knockdown" : ground && ground->down == 1 ? ": soft knockdown" : "");
+        bool ground_arrow = own && !air_only && ground && ground->launch;
+        bool row_in_air = air_only || ground_arrow; /* the hit row's own launch is taken in the air only */
         app->air_tip_on = false;
-        if (own && !(air_only && air && air->launch)) {
+        if (own && !(row_in_air && air && air->launch)) {
             /* A launch that only an airborne opponent takes is drawn in the air colour. */
-            traj_draw(app, c, start_px, start_py, disp_vx, disp_vy, sx, sy, oy, air_only ? air_col : theme_c(app->theme, "traj"),
-                      air_only ? air_col : theme_c(app->theme, "traj_arc"), air_only ? air_note : NULL);
+            traj_draw(app, c, start_px, start_py, disp_vx, disp_vy, sx, sy, oy, row_in_air ? air_col : theme_c(app->theme, "traj"),
+                      row_in_air ? air_col : theme_c(app->theme, "traj_arc"), row_in_air ? air_note : NULL);
+        }
+        if (ground_arrow) {
+            double g_rad = (double)((40 - (ground->vector & 31)) & 31) * (2.0 * CANVAS_PI / 32.0);
+            double g_pow = (double)constants_dm_pow_tbl[ground->power & 15];
+            traj_draw(app, c, start_px, start_py, g_pow * cos(g_rad) / 150.0 * dir_sign, -(g_pow * sin(g_rad) / 125.0), sx, sy,
+                      oy, theme_c(app->theme, "traj"), theme_c(app->theme, "traj_arc"), ground_note);
+        } else if (ground && (ground->down || ground->launch)) {
+            /* no arrow of its own (only the knockdown differs, or the reaction launches no grounded opponent): a note
+               where the hit row's arrow ends (or would start), under the airborne one */
+            double tx = own ? start_px + disp_vx * 5.0 * sx : start_px;
+            double ty = own ? start_py + disp_vy * 5.0 * sy : start_py;
+            canvas_text(tk, c, tx + 4.0, ty + 18.0, ground_note, theme_c(app->theme, "traj"), "Consolas 8 normal");
         }
         if (air && air->launch) {
             double a_rad = (double)((40 - (air->vector & 31)) & 31) * (2.0 * CANVAS_PI / 32.0);
@@ -1243,7 +1264,7 @@ static bool draw_canvas_items(App *app)
             app->air_tip_px[1] = start_py + avy * 5.0 * sy;
             canvas_rect(tk, c, app->air_tip_px[0] - 4.0, app->air_tip_px[1] - 4.0, app->air_tip_px[0] + 4.0,
                         app->air_tip_px[1] + 4.0, col_handle_fill, air_col, NULL, NULL);
-        } else if (air && air->down && !(own && air_only)) {
+        } else if (air && air->down && !(own && row_in_air)) {
             /* only the knockdown differs: a note where the hit row's arrow ends (or would start) */
             double tx = own ? start_px + disp_vx * 5.0 * sx : start_px;
             double ty = own ? start_py + disp_vy * 5.0 * sy : start_py;

@@ -1001,8 +1001,9 @@ bool gen_build_fill_timing(GenRow *row, const FdPlDatCharData *data, const GenSt
     }
 
     if (hit) {
-        frame_data_derive_properties(data->char_id, atck_no.value, hit, bounce_rules, n_bounce_rules, opts.level.present,
-                                     opts.level.value, &props);
+        GenOptionalInt version = opts.level.present ? opts.level : opts.rule_level;
+        frame_data_derive_properties(data->char_id, atck_no.value, hit, bounce_rules, n_bounce_rules, version.present,
+                                     version.value, &props);
     }
     if (timing.projectile) strlist_push(&props, "Projectile");
     if (n_states > 0 && opts.invuln) {

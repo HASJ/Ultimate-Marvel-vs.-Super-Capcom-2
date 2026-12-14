@@ -1268,8 +1268,10 @@ change `dm_no` before `dm_tbl` is called:
   - `vector` and `power`: the launch angle and knock-back power in place of the hit row's (`0xff` keeps the row's).
     `pl_bounce_hit_rule_set`, called by `dm_data_set` once it has taken the row's values, writes them to `dm_dir` and
     `dm_lv`; the angle also replaces the attacker's own direction on a hit that uses it (`ATCK_DIR`).
-  - The move editor writes the rows of `air_hit_rules`: the "Against an Airborne Opponent" block of its Knockback &
-    Bounce tab. `ground_hit_rules` is edited in the source for now. Akuma's light dive (`j236LK`, a hard knockdown in
+  - The move editor writes the rows of both tables: the "Against an Airborne Opponent" and "Against a Grounded
+    Opponent" blocks of its Knockback & Bounce tab, each with a Version choice (light, heavy). Where a hit row has
+    more than one row in a table, the first that names the version is the one that counts, in the game
+    (`hit_rule_find`) and in the tools. Akuma's light dive (`j236LK`, a hard knockdown in
     the air) and Hayato's chained knock away (hit row `0x4a`, a hard knockdown in both tables) are the rows. Hayato's
     came from his code (the user, 2026-12-14): the stock game took the ground recovery in the routine of the chain's
     next attack, each frame while that ran, so the knock away alone ended soft; now it is hard on the hit itself.
@@ -1284,8 +1286,12 @@ change `dm_no` before `dm_tbl` is called:
   that needs no airborne opponent and a row of `soft_down_rules` read `KD` in the on-hit column, a bounce with a row
   of `hard_down_rules` reads `HKD`, a knockdown of `ground_hit_rules` reads `KD` or, hard, `HKD` where the hit's
   reaction ends lying down, and a knockdown of `air_hit_rules` is the property `Soft KD vs Air` or
-  `Hard KD vs Air`. A bounce
- that only an opponent in the air takes (`need_air`) is the property `Ground Bounce vs
+  `Hard KD vs Air`. Both are the row's own version's: the row of a light version (`:LP`, `:LK`) reads the light
+  rule and the row of a heavy one the heavy rule. A normal's row takes the version its button gives, as the game
+  does (`atck_level`, `src/pl_act.c`): LP, LK and the chain's MP and MK are light, HP and HK heavy. A row whose
+  input names no single button (`236+K`) reads the light rule in its on-hit column and names the two in its
+  properties where they differ (`Hard KD (H)`, `Soft KD vs Air (L)`). A bounce
+  that only an opponent in the air takes (`need_air`) is the property `Ground Bounce vs
   Air` or `Wall Bounce vs Air` (`GB vs Air`, `WB vs Air` in the game's own list); any other bounce is `Ground Bounce`
   or `Wall Bounce`. A measured value still takes the computed one's place where the measurement has one.
   The measurement also hits an opponent held in the air with each move (`ports/README.md`), and the generator compares

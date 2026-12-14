@@ -58,9 +58,6 @@ void suite_hit_audit(void)
     it = find(hayato, HA_TABLE, "ground_hit_rules", "down 2");
     CHECK(it != NULL);
     if (it) CHECK_INT_EQ(it->atck_no, 0x4a);
-    CHECK_INT_EQ(hit_audit_ground_down(a, 0x12, 0x4a), 2);
-    CHECK_INT_EQ(hit_audit_ground_down(a, 0x12, 0x4b), 0);
-    CHECK_INT_EQ(hit_audit_ground_down(a, 0x1e, 0x15), 0); /* Akuma's dive kick: a rule for the air only */
 
     /* code tied to a hit row by what its family sets: Akuma's hold of the air Messatsu Gou Rasen (row 0x54) */
     const HaItems *akuma = hit_audit_char(a, 0x1e);
@@ -90,7 +87,7 @@ void suite_hit_audit(void)
     CHECK(find(akuma, HA_TABLE, "hard_down_rules", "fall_spd 12.0f") != NULL);
     CHECK(find(akuma, HA_TABLE, "air_hit_rules", "down 2") != NULL);
     CHECK(hit_audit_table_edited("air_hit_rules") && hit_audit_table_edited("bounce_rules"));
-    CHECK(!hit_audit_table_edited("soft_down_rules") && !hit_audit_table_edited("ground_hit_rules"));
+    CHECK(hit_audit_table_edited("ground_hit_rules") && !hit_audit_table_edited("soft_down_rules"));
 
     /* engine: a line outside the character's files that names one of its hit rows */
     const HaItems *jugg = hit_audit_char(a, 0x29);
@@ -133,7 +130,8 @@ void suite_hit_audit(void)
     CHECK_INT_EQ(hit_audit_row_effects(a, 0x03, 0x4d), 1u << HA_EFFECT_SOFT_DOWN);
     CHECK_INT_EQ(hit_audit_row_effects(a, 0x1e, 0x5b), (1u << HA_EFFECT_HARD_DOWN) | (1u << HA_EFFECT_NONE));
     CHECK_INT_EQ(hit_audit_row_effects(a, 0x00, 0x7f), 0);
-    CHECK_INT_EQ(hit_audit_row_effects(a, 0x12, 0x4a), (1u << HA_EFFECT_GROUND_DOWN) | (1u << HA_EFFECT_NONE));
+    /* Hayato's row of air_hit_rules and of ground_hit_rules: tables the move list's builder reads itself */
+    CHECK_INT_EQ(hit_audit_row_effects(a, 0x12, 0x4a), 1u << HA_EFFECT_NONE);
 
     CHECK(hit_audit_shared(test_root()) == hit_audit_shared(test_root()));
 

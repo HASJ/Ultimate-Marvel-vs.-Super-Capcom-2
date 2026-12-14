@@ -36,6 +36,7 @@ static const char *const presets[] = {
 static void hit_changed(void *ctx) { app_on_hit_data_changed(ctx); }
 static void bounce_changed(void *ctx) { app_on_bounce_changed(ctx); }
 static void air_changed(void *ctx) { app_on_air_changed(ctx); }
+static void ground_changed(void *ctx) { app_on_ground_changed(ctx); }
 static void cancel_changed(void *ctx) { app_on_cancel_changed(ctx); }
 static void cancel_separate_changed(void *ctx) { app_on_cancel_separate_changed(ctx); }
 static void rbeat_changed(void *ctx) { app_on_rbeat_changed(ctx); }
@@ -71,6 +72,20 @@ static bool air_level_selected(void *ctx, const TkcEvent *ev)
 {
     (void)ev;
     app_on_air_level_selected(ctx);
+    return false;
+}
+
+static bool ground_selected(void *ctx, const TkcEvent *ev)
+{
+    (void)ev;
+    ground_changed(ctx);
+    return false;
+}
+
+static bool ground_level_selected(void *ctx, const TkcEvent *ev)
+{
+    (void)ev;
+    app_on_ground_level_selected(ctx);
     return false;
 }
 
@@ -341,8 +356,10 @@ static void bounce_cell(App *app, const char *cell)
     tip(app, widget, "hd_bounce_height");
 }
 
-/* What the hit does to an opponent in the air where that differs from the hit row: air_hit_rules (src/pl_bounce.c). */
-static const char *air_spin(App *app, const char *parent, const char *text, const char *var, int hi, const char *key)
+/* What the hit does to an opponent in the air, and to one on the ground, where that differs from the hit row:
+   air_hit_rules and ground_hit_rules (src/pl_bounce.c). The two blocks are the same form. */
+static const char *air_spin(App *app, const char *parent, const char *text, const char *var, int hi, const char *key,
+                            void (*changed)(void *))
 {
     Tkc *tk = app->tk;
     char to[16];
@@ -351,7 +368,7 @@ static const char *air_spin(App *app, const char *parent, const char *text, cons
     const char *widget = TKW(tk, "ttk::spinbox", parent, "spin", "-from", "0", "-to", to, "-textvariable", var, "-width", "5");
     TKC(tk, "pack", widget, "-side", "left", "-padx", "2 8");
     char *name = util_py_rstrip_chars(text, ":");
-    app_wire(app, widget, var, air_changed, app, true, 0, hi, name, false, true);
+    app_wire(app, widget, var, changed, app, true, 0, hi, name, false, true);
     free(name);
     tip(app, lbl, key);
     tip(app, widget, key);
@@ -377,8 +394,34 @@ static void air_cell(App *app, const char *cell)
     r = row(tk, box, "3 0");
     app->air_widgets[2] = check(app, r, "Own Launch Angle and Power", app->var_air_launch, air_changed, "hd_air_launch", "2");
     r = row(tk, box, "3 0");
-    app->air_widgets[3] = air_spin(app, r, "Air Launch Angle (0..31):", app->var_air_vector, 31, "hd_air_vector");
-    app->air_widgets[4] = air_spin(app, r, "Air Knockback Power (0..15):", app->var_air_power, 15, "hd_air_power");
+    app->air_widgets[3] = air_spin(app, r, "Air Launch Angle (0..31):", app->var_air_vector, 31, "hd_air_vector", air_changed);
+    app->air_widgets[4] = air_spin(app, r, "Air Knockback Power (0..15):", app->var_air_power, 15, "hd_air_power", air_changed);
+}
+
+static void ground_cell(App *app, const char *cell)
+{
+    Tkc *tk = app->tk;
+    const char *box = section(tk, cell, "Against a Grounded Opponent (src/pl_bounce.c)");
+    const char *r = row(tk, box, "0");
+    label(tk, r, "Version:", "0");
+    const char *widget = combo(app, r, app->var_ground_level, "16", APP_AIR_LEVELS, 3, "hd_ground_level", ground_level_selected);
+    TKC(tk, "pack", widget, "-side", "left", "-padx", "4");
+    app->ground_widgets[0] = check(app, r, "Different on the Ground", app->var_ground_on, ground_changed, "hd_ground_on", "6");
+
+    r = row(tk, box, "3 0");
+    label(tk, r, "Knockdown:", "0");
+    widget = combo(app, r, app->var_ground_down, "24", APP_AIR_DOWNS, 3, "hd_ground_down", ground_selected);
+    TKC(tk, "pack", widget, "-side", "left", "-padx", "4");
+    app->ground_widgets[1] = widget;
+
+    r = row(tk, box, "3 0");
+    app->ground_widgets[2] = check(app, r, "Own Launch Angle and Power", app->var_ground_launch, ground_changed,
+                                   "hd_ground_launch", "2");
+    r = row(tk, box, "3 0");
+    app->ground_widgets[3] = air_spin(app, r, "Ground Launch Angle (0..31):", app->var_ground_vector, 31, "hd_ground_vector",
+                                      ground_changed);
+    app->ground_widgets[4] = air_spin(app, r, "Ground Knockback Power (0..15):", app->var_ground_power, 15,
+                                      "hd_ground_power", ground_changed);
 }
 
 /* What decides this hit outside its hit row, found in the game's source (lib/hit_audit.h): read-only. */
@@ -509,6 +552,7 @@ void app_build_inspector(App *app, const char *parent)
     audit_cell(app, column_flow_cell(flow));
     bounce_cell(app, column_flow_cell(flow));
     air_cell(app, column_flow_cell(flow));
+    ground_cell(app, column_flow_cell(flow));
     flow = tab(app, inspector_tabs[2]);
     gauge_cell(app, column_flow_cell(flow));
     cancel_cell(app, column_flow_cell(flow));

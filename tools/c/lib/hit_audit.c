@@ -19,7 +19,7 @@ static const char *const REACTION_FIELDS[] = {
 #define N_REACTION_FIELDS (sizeof REACTION_FIELDS / sizeof REACTION_FIELDS[0])
 
 /* The tables the move editor edits: their rows are in its form already. */
-static const char *const EDITED_TABLES[] = {"bounce_rules", "air_hit_rules"};
+static const char *const EDITED_TABLES[] = {"bounce_rules", "air_hit_rules", "ground_hit_rules"};
 
 enum { HA_MAX_REACTIONS = 40, HA_DISPATCH = 12, HA_SHARED = 4, HA_UP = 3, HA_DOWN = 4, HA_ROWS = 128 };
 
@@ -38,7 +38,6 @@ typedef struct {
 typedef struct {
     int64_t char_id;
     unsigned bits[HA_ROWS];
-    uint8_t ground[HA_ROWS]; /* hit_audit_ground_down */
 } HaCharEffects;
 
 struct HitAudit {
@@ -761,13 +760,13 @@ static const struct {
 } TABLE_EFFECTS[] = {
     {"bounce_rules", HA_EFFECT_NONE},       /* the move list's builder reads it itself (c_data_parse_bounce_rules) */
     {"air_hit_rules", HA_EFFECT_NONE},      /* the same */
+    {"ground_hit_rules", HA_EFFECT_NONE},   /* the same (c_data_ground_down) */
     {"launch_rules", HA_EFFECT_NONE},       /* the speed of a launch */
     {"catch_bounce_rules", HA_EFFECT_NONE}, /* a throw's release: a plain throw has no hit row in the move list */
     {"pds_rules", HA_EFFECT_NONE},          /* PDS counts the move's uses: the first is the hit as it is */
     {"pds_test_rules", HA_EFFECT_NONE},
     {"soft_down_rules", HA_EFFECT_SOFT_DOWN},
     {"hard_down_rules", HA_EFFECT_HARD_DOWN},
-    {"ground_hit_rules", HA_EFFECT_GROUND_DOWN},
 };
 
 HaEffect hit_audit_table_effect(const char *table)
@@ -775,21 +774,6 @@ HaEffect hit_audit_table_effect(const char *table)
     for (size_t i = 0; i < sizeof TABLE_EFFECTS / sizeof TABLE_EFFECTS[0]; i++)
         if (!strcmp(table, TABLE_EFFECTS[i].table)) return TABLE_EFFECTS[i].effect;
     return HA_EFFECT_UNKNOWN;
-}
-
-/* The value of a table row's column, from the item's text ("level 2, down 2, vector 0xff (comment)"). */
-static bool item_col(const HaItem *it, const char *name, int64_t *out)
-{
-    size_t n = strlen(name);
-    const char *end = strstr(it->text, " (");
-    for (const char *p = it->text; p && *p && (!end || p < end); p = strstr(p, ", ") ? strstr(p, ", ") + 2 : NULL) {
-        if (strncmp(p, name, n) || p[n] != ' ') continue;
-        char *val = util_xstrndup(p + n + 1, strcspn(p + n + 1, ",("));
-        bool ok = parse_int(val, out);
-        free(val);
-        return ok;
-    }
-    return false;
 }
 
 /* The effects of a character's table rows, from the table rows alone (the character's code is not read):
@@ -802,7 +786,6 @@ static const HaCharEffects *char_effects(HitAudit *a, int64_t char_id)
     StrMap defs = load_defs(a->root, char_id);
     input_log_suspend(noting);
     HaCharEffects *e = util_xcalloc(1, sizeof *e);
-    uint8_t (*down)[2] = util_xcalloc(HA_ROWS, sizeof *down); /* the ground knockdown of each version, +1 when a row gives it */
     e->char_id = char_id;
     for (size_t i = 0; i < a->found.n; i++) {
         const HaItem *it = &a->found.v[i];
@@ -811,19 +794,8 @@ static const HaCharEffects *char_effects(HitAudit *a, int64_t char_id)
         if (it->kind != HA_TABLE || it->char_id != char_id) continue;
         if (row < 0 && smap_get(&defs, it->func, &v)) row = v.i & 0x7f;
         if (row < 0 || row >= HA_ROWS) continue;
-        HaEffect effect = hit_audit_table_effect(it->what);
-        e->bits[row] |= 1u << effect;
-        if (effect == HA_EFFECT_GROUND_DOWN) {
-            int64_t level = 2, kind = 0;
-            item_col(it, "level", &level);
-            if (!item_col(it, "down", &kind) || kind < 0 || kind > 2) continue;
-            for (int lv = 0; lv < 2; lv++) /* the game takes the first row of a version (hit_rule_find) */
-                if ((level == 2 || level == lv) && !down[row][lv]) down[row][lv] = (uint8_t)(kind + 1);
-        }
+        e->bits[row] |= 1u << hit_audit_table_effect(it->what);
     }
-    for (size_t row = 0; row < HA_ROWS; row++)
-        if (down[row][0] && down[row][0] == down[row][1]) e->ground[row] = (uint8_t)(down[row][0] - 1);
-    free(down);
     smap_free(&defs);
     VEC_PUSH(&a->effects, e);
     return e;
@@ -833,12 +805,6 @@ unsigned hit_audit_row_effects(HitAudit *a, int64_t char_id, int64_t atck_no)
 {
     if (atck_no < 0 || atck_no >= HA_ROWS) return 0;
     return char_effects(a, char_id)->bits[atck_no];
-}
-
-int hit_audit_ground_down(HitAudit *a, int64_t char_id, int64_t atck_no)
-{
-    if (atck_no < 0 || atck_no >= HA_ROWS) return 0;
-    return char_effects(a, char_id)->ground[atck_no];
 }
 
 

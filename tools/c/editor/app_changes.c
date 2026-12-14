@@ -821,10 +821,10 @@ static char *bounce_text(const BounceRule *r)
     if (r->need_air) sb_puts(&sb, ", airborne target");
     if (r->no_fly_screen) sb_puts(&sb, ", no offscreen camera");
     if (r->height != 0.0) sb_printf(&sb, ", height %g", r->height);
-    for (int s = 0; s < 2; s++) { /* what it does to an opponent in the air (air_hit_rules) */
-        const BounceAir *a = &r->air[s];
+    for (int s = 0; s < 4; s++) { /* what it does to an opponent in the air, then on the ground (air_hit_rules, ground_hit_rules) */
+        const BounceAir *a = s < 2 ? &r->air[s] : &r->ground[s - 2];
         if (!a->on) continue;
-        sb_printf(&sb, ", in the air (%s): %s", s ? "heavy" : "light",
+        sb_printf(&sb, ", %s (%s): %s", s < 2 ? "in the air" : "on the ground", s & 1 ? "heavy" : "light",
                   a->down == 2 ? "hard knockdown" : a->down == 1 ? "soft knockdown" : "own reaction");
         if (a->launch) sb_printf(&sb, ", angle %" PRId64 ", power %" PRId64, a->vector, a->power);
     }

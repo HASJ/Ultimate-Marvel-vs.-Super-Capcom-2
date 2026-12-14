@@ -161,6 +161,9 @@
     /* "Against an Airborne Opponent" (air_hit_rules, src/pl_bounce.c): the version on show, then its fields */
     const char *var_hd_audit; /* the readout of "Also Decided Outside This Hit Row" */
     const char *var_air_level, *var_air_on, *var_air_down, *var_air_launch, *var_air_vector, *var_air_power;
+    /* "Against a Grounded Opponent" (ground_hit_rules, src/pl_bounce.c): the same */
+    const char *var_ground_level, *var_ground_on, *var_ground_down, *var_ground_launch, *var_ground_vector,
+        *var_ground_power;
     /* cancel options */
     const char *var_cancel_status, *var_cancel_jump, *var_cancel_special, *var_cancel_hyper, *var_cancel_separate;
     const char *chk_cancel_separate;

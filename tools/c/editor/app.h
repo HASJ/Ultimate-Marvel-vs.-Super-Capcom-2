@@ -964,6 +964,11 @@ void app_on_air_level_selected(App *app); /* the Version choice: the fields show
  * drag, which goes through app_air_launch_set. */
 const BounceAir *app_air_shown(const App *app);
 void app_air_launch_set(App *app, int64_t vector, int64_t power); /* the canvas's drag of the arrow's tip */
+/* "Against a Grounded Opponent" (ground_hit_rules, src/pl_bounce.c; kept in the hit row's BounceRule): the same form
+ * as the airborne block, with its own Version choice */
+void app_on_ground_changed(App *app);
+void app_on_ground_level_selected(App *app);
+const BounceAir *app_ground_shown(const App *app); /* the grounded rule of the version on show, NULL when none */
 
 /* ---- app_cancel.c, stage 4: the bounce and cancel fields and the physics readouts (app.py:4251-4456) ---- */
 

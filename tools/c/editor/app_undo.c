@@ -932,8 +932,8 @@ static bool bounce_equal(const BounceVec *a, const BounceVec *b)
         const BounceRule *y = &b->v[j];
         if (x->need_air != y->need_air || x->prop != y->prop || x->no_fly_screen != y->no_fly_screen ||
             x->height != y->height || !same_text(x->comment, y->comment)) return false;
-        for (int s = 0; s < 2; s++) {
-            const BounceAir *p = &x->air[s], *q = &y->air[s];
+        for (int s = 0; s < 4; s++) { /* air_hit_rules' two versions, then ground_hit_rules' */
+            const BounceAir *p = s < 2 ? &x->air[s] : &x->ground[s - 2], *q = s < 2 ? &y->air[s] : &y->ground[s - 2];
             if (!p->on != !q->on) return false;
             if (!p->on) continue;
             if (p->down != q->down || !p->launch != !q->launch) return false;

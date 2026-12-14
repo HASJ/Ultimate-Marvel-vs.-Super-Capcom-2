@@ -378,6 +378,7 @@ static const FdReactions *reactions_begin(const GenBuildOptions *options, const 
     mine->rows = data->hit_data.v;
     mine->n = data->hit_data.n;
     mine->dm = util_xmalloc(mine->n ? mine->n : 1);
+    mine->dm_heavy = util_xmalloc(mine->n ? mine->n : 1);
     for (size_t i = 0; i < mine->n; i++) {
         unsigned effects = hit_audit_row_effects(audit, data->char_id, (int64_t)i);
         if (options->down) {
@@ -385,6 +386,7 @@ static const FdReactions *reactions_begin(const GenBuildOptions *options, const 
             const char *handler = hit_audit_handler(audit, 3, dm);
             mine->dm[i] = (uint8_t)(!handler ? dm : !strcmp(handler, "dm_air") ? 24 : !strcmp(handler, "dm_snap") ? 12 :
                                     !strcmp(handler, "dm_hold") ? 5 : dm);
+            mine->dm_heavy[i] = mine->dm[i];
             continue;
         }
         if (options->air) {
@@ -395,15 +397,18 @@ static const FdReactions *reactions_begin(const GenBuildOptions *options, const 
                                                            bounce ? bounce->v : NULL, bounce ? bounce->n : 0,
                                                            (effects >> HA_EFFECT_SOFT_DOWN) & 1,
                                                            (effects >> HA_EFFECT_HARD_DOWN) & 1);
+            mine->dm_heavy[i] = mine->dm[i];
             continue;
         }
-        mine->dm[i] = (uint8_t)frame_data_rule_reaction(data->char_id, (int64_t)i,
-                                                        mine->rows[i].damage_type & CONST_DM_NO_MASK,
-                                                        bounce ? bounce->v : NULL, bounce ? bounce->n : 0,
-                                                        (effects >> HA_EFFECT_SOFT_DOWN) & 1,
-                                                        (effects >> HA_EFFECT_HARD_DOWN) & 1,
-                                                        hit_audit_ground_down(audit, data->char_id, (int64_t)i));
-
+        /* on a standing opponent: the knockdown of ground_hit_rules is the version's own */
+        for (int v = 0; v < 2; v++) {
+            int ground_down = c_data_ground_down(bounce ? bounce->v : NULL, bounce ? bounce->n : 0, data->char_id,
+                                                 (int64_t)i, v);
+            (v ? mine->dm_heavy : mine->dm)[i] = (uint8_t)frame_data_rule_reaction(
+                data->char_id, (int64_t)i, mine->rows[i].damage_type & CONST_DM_NO_MASK, bounce ? bounce->v : NULL,
+                bounce ? bounce->n : 0, (effects >> HA_EFFECT_SOFT_DOWN) & 1, (effects >> HA_EFFECT_HARD_DOWN) & 1,
+                ground_down);
+        }
     }
     return frame_data_reactions_use(mine);
 }
@@ -412,17 +417,37 @@ static void reactions_end(const FdReactions *before, FdReactions *mine)
 {
     frame_data_reactions_use(before);
     free(mine->dm);
+    free(mine->dm_heavy);
     memset(mine, 0, sizeof *mine);
+}
+
+/* The version of its move the hit rules see for a row (the attacker's atck_level: 0 light, 1 heavy): the level its
+   options name, else the one its input's last button gives, as the game sets it from the button pressed
+   (src/pl_act.c, src/pl_com.c): LP and LK are light, and so are the chain's MP and MK, which the light buttons give;
+   HP and HK are heavy. Absent for an input that names no single button (236+K). */
+static GenOptionalInt row_rule_level(const GenRow *row, const GenFillOpts *opts)
+{
+    GenOptionalInt level = {0};
+    if (opts && opts->level.present) return (GenOptionalInt){true, opts->level.value ? 1 : 0};
+    for (const char *p = row->input ? row->input : ""; p[0] && p[1]; p++) {
+        if ((p[1] != 'P' && p[1] != 'K') || !strchr("LMH", p[0])) continue;
+        level = (GenOptionalInt){true, p[0] == 'H'};
+    }
+    return level;
 }
 
 static void fill_row(BuildPage *build, GenRow *row, const GenState *states, size_t n_states,
                      GenOptionalInt atck, bool air, const GenFillOpts *opts)
 {
     const BounceVec *bounce = build->options->bounce;
+    GenFillOpts with = opts ? *opts : gen_build_fill_opts_default();
+    with.rule_level = row_rule_level(row, opts);
+    int version_before = frame_data_reactions_version(with.rule_level.present && with.rule_level.value);
     if (!build->error && !gen_build_fill_timing(row, build->data, states, n_states, atck, air,
                                                 build->options->ref_damage, bounce ? bounce->v : NULL,
-                                                bounce ? bounce->n : 0, opts, &build->error) && !build->error)
+                                                bounce ? bounce->n : 0, &with, &build->error) && !build->error)
         build->error = util_xstrdup("could not compute move timing");
+    frame_data_reactions_version(version_before);
 }
 
 static void recipe(GenRow *row, const char *kind, bool air, const StrList *extra)
@@ -1411,7 +1436,9 @@ static void assist_hit_props(const BuildPage *build, const HitData *hit, int64_t
     strlist_push(props, guard == CONST_A_HI ? "Overhead" : guard == CONST_A_LO ? "Low" :
                         guard == CONST_A_GUARD_NG ? "Unblockable" : "Mid");
     char tag[24];
+    int version_before = frame_data_reactions_version(has_level && level ? 1 : 0);
     const char *reaction = frame_data_reaction_tag(hit, tag);
+    frame_data_reactions_version(version_before);
     if (reaction) strlist_push(props, reaction);
     StrList extra = {0};
     const BounceVec *bounce = build->options->bounce;

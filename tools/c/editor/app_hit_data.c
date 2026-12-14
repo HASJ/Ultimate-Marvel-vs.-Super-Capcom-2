@@ -200,10 +200,27 @@ static void sync_bounce_to_ui(App *app)
     sb_free(&label);
 }
 
-/* ---- "Against an Airborne Opponent": air_hit_rules (src/pl_bounce.c), kept in the hit row's BounceRule ---- */
+/* ---- "Against an Airborne Opponent" and "Against a Grounded Opponent": air_hit_rules and ground_hit_rules
+   (src/pl_bounce.c), kept in the hit row's BounceRule. The two blocks are the same form over the two tables: `ground`
+   says which (0 the airborne one, 1 the grounded one). ---- */
 
 const char *const APP_AIR_LEVELS[3] = {"Both versions", "Light version", "Heavy version"};
 const char *const APP_AIR_DOWNS[3] = {"Hit row's own reaction", "Soft knockdown", "Hard knockdown"};
+
+/* A block's variables and the widgets it disables. */
+typedef struct {
+    const char *level, *on, *down, *launch, *vector, *power;
+    const char *const *widgets;
+} SideUi;
+
+static SideUi side_ui(const App *app, int ground)
+{
+    if (ground)
+        return (SideUi){app->var_ground_level, app->var_ground_on, app->var_ground_down, app->var_ground_launch,
+                        app->var_ground_vector, app->var_ground_power, app->ground_widgets};
+    return (SideUi){app->var_air_level, app->var_air_on, app->var_air_down, app->var_air_launch,
+                    app->var_air_vector, app->var_air_power, app->air_widgets};
+}
 
 static int air_choice(Tkc *tk, const char *var, const char *const *names)
 {
@@ -221,39 +238,51 @@ static bool air_same(const BounceAir *a, const BounceAir *b)
     return !a->launch || (a->vector == b->vector && a->power == b->power);
 }
 
-const BounceAir *app_air_shown(const App *app)
+static const BounceAir *side_shown(const App *app, int ground)
 {
     size_t index = bounce_index(app);
     if (index >= app->bounce_rules.n) return NULL;
-    const BounceAir *a = &app->bounce_rules.v[index].air[air_choice(app->tk, app->var_air_level, APP_AIR_LEVELS) == 2];
+    const BounceRule *r = &app->bounce_rules.v[index];
+    const BounceAir *a = &(ground ? r->ground : r->air)[air_choice(app->tk, side_ui(app, ground).level, APP_AIR_LEVELS) == 2];
     return a->on ? a : NULL;
 }
 
-/* The block's fields from the rule. pick: choose the Version too (a new row on show): Both when the two versions are
+const BounceAir *app_air_shown(const App *app)
+{
+    return side_shown(app, 0);
+}
+
+const BounceAir *app_ground_shown(const App *app)
+{
+    return side_shown(app, 1);
+}
+
+/* A block's fields from the rule. pick: choose the Version too (a new row on show): Both when the two versions are
    the same, else the one that has values. */
-static void sync_air_to_ui(App *app, bool pick)
+static void sync_side_to_ui(App *app, int ground, bool pick)
 {
     Tkc *tk = app->tk;
+    SideUi ui = side_ui(app, ground);
     size_t index = bounce_index(app);
-    static const BounceAir none = {0, 0, 0, 0, 0};
-    const BounceAir *l = index < app->bounce_rules.n ? &app->bounce_rules.v[index].air[0] : &none;
-    const BounceAir *h = index < app->bounce_rules.n ? &app->bounce_rules.v[index].air[1] : &none;
+    static const BounceAir none[2] = {{0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}};
+    const BounceRule *r = index < app->bounce_rules.n ? &app->bounce_rules.v[index] : NULL;
+    const BounceAir *l = r ? (ground ? r->ground : r->air) : none, *h = l + 1;
     const HitData *hd = app_current_hit_data(app);
 
     app->suppress_callbacks = true;
-    if (pick) tkc_var_set(tk, app->var_air_level, APP_AIR_LEVELS[air_same(l, h) ? 0 : l->on ? 1 : 2]);
-    const BounceAir *a = air_choice(tk, app->var_air_level, APP_AIR_LEVELS) == 2 ? h : l;
-    tkc_var_set_int(tk, app->var_air_on, !!a->on);
-    tkc_var_set(tk, app->var_air_down, APP_AIR_DOWNS[a->on && a->down >= 0 && a->down < 3 ? a->down : 0]);
-    tkc_var_set_int(tk, app->var_air_launch, a->on && a->launch);
-    tkc_var_set_int(tk, app->var_air_vector, a->on && a->launch ? a->vector : hd ? hd->vector & 31 : 0);
-    tkc_var_set_int(tk, app->var_air_power, a->on && a->launch ? a->power : hd ? hd->power & 15 : 0);
+    if (pick) tkc_var_set(tk, ui.level, APP_AIR_LEVELS[air_same(l, h) ? 0 : l->on ? 1 : 2]);
+    const BounceAir *a = air_choice(tk, ui.level, APP_AIR_LEVELS) == 2 ? h : l;
+    tkc_var_set_int(tk, ui.on, !!a->on);
+    tkc_var_set(tk, ui.down, APP_AIR_DOWNS[a->on && a->down >= 0 && a->down < 3 ? a->down : 0]);
+    tkc_var_set_int(tk, ui.launch, a->on && a->launch);
+    tkc_var_set_int(tk, ui.vector, a->on && a->launch ? a->vector : hd ? hd->vector & 31 : 0);
+    tkc_var_set_int(tk, ui.power, a->on && a->launch ? a->power : hd ? hd->power & 15 : 0);
     app->suppress_callbacks = false;
 
-    /* the fields that do nothing in this state are disabled: all of them without "Different in the Air", the angle
-       and the power without "Own Launch" */
+    /* the fields that do nothing in this state are disabled: all of them without "Different in the Air" (or "on the
+       Ground"), the angle and the power without "Own Launch" */
     for (size_t i = 0; i < 5; i++) {
-        const char *w = app->air_widgets[i];
+        const char *w = ui.widgets[i];
         if (!w) continue;
         bool on = i == 0 ? true : i < 3 ? !!a->on : a->on && a->launch;
         TKC(tk, w, "state", on ? "!disabled" : "disabled");
@@ -263,19 +292,26 @@ static void sync_air_to_ui(App *app, bool pick)
 void app_on_air_level_selected(App *app)
 {
     if (app->suppress_callbacks) return;
-    sync_air_to_ui(app, false);
+    sync_side_to_ui(app, 0, false);
     app_redraw_canvas(app);
 }
 
-/* The rule of the versions the Version choice names becomes want; the entry is made, or dropped once it holds
-   nothing. Returns false when nothing changed. */
-static bool air_write(App *app, const BounceAir *want, const char *undo_name)
+void app_on_ground_level_selected(App *app)
 {
-    int level = air_choice(app->tk, app->var_air_level, APP_AIR_LEVELS);
+    if (app->suppress_callbacks) return;
+    sync_side_to_ui(app, 1, false);
+    app_redraw_canvas(app);
+}
+
+/* The rule of the versions the block's Version choice names becomes want; the entry is made, or dropped once it
+   holds nothing. Returns false when nothing changed. */
+static bool side_write(App *app, int ground, const BounceAir *want, const char *undo_name)
+{
+    int level = air_choice(app->tk, side_ui(app, ground).level, APP_AIR_LEVELS);
     BounceVec *rules = &app->bounce_rules;
     size_t index = bounce_index(app);
     BounceAir now[2] = {{0}, {0}};
-    if (index < rules->n) memcpy(now, rules->v[index].air, sizeof now);
+    if (index < rules->n) memcpy(now, ground ? rules->v[index].ground : rules->v[index].air, sizeof now);
     BounceAir next[2] = {now[0], now[1]};
     if (level != 2) next[0] = *want;
     if (level != 1) next[1] = *want;
@@ -283,23 +319,26 @@ static bool air_write(App *app, const BounceAir *want, const char *undo_name)
 
     if (undo_name) app_push_undo(app, undo_name);
     if (index >= rules->n) {
-        const HitData *hd = app_current_hit_data(app);
-        char fallback[32];
-        snprintf(fallback, sizeof fallback, "0x%02" PRIx64, (uint64_t)app->current_atck_no);
         BounceRule rule;
         memset(&rule, 0, sizeof rule);
         rule.pl_type = app->char_id;
         rule.atck_no = app->current_atck_no;
         rule.comment = util_xstrdup("");
-        char *note = app_inspector_rule_comment(app->char_id, hd && hd->comment && *hd->comment ? hd->comment : fallback);
-        snprintf(rule.air_note, sizeof rule.air_note, "%s", note);
-        free(note);
         VEC_PUSH(rules, rule);
         index = rules->n - 1;
     }
     BounceRule *r = &rules->v[index];
-    memcpy(r->air, next, sizeof r->air);
-    if (!r->prop && !r->air[0].on && !r->air[1].on) {
+    char *side_note = ground ? r->ground_note : r->air_note;
+    if (!side_note[0] && (next[0].on || next[1].on)) { /* the table's rows of this hit row get their comment */
+        const HitData *hd = app_current_hit_data(app);
+        char fallback[32];
+        snprintf(fallback, sizeof fallback, "0x%02" PRIx64, (uint64_t)app->current_atck_no);
+        char *note = app_inspector_rule_comment(app->char_id, hd && hd->comment && *hd->comment ? hd->comment : fallback);
+        snprintf(side_note, sizeof r->air_note, "%s", note);
+        free(note);
+    }
+    memcpy(ground ? r->ground : r->air, next, sizeof r->air);
+    if (!r->prop && !c_data_bounce_rule_has_hit_rule(r)) {
         free(r->comment);
         memmove(r, r + 1, (rules->n - index - 1) * sizeof *r);
         rules->n--;
@@ -309,31 +348,42 @@ static bool air_write(App *app, const BounceAir *want, const char *undo_name)
     return true;
 }
 
-void app_on_air_changed(App *app)
+static void side_changed(App *app, int ground)
 {
     if (app->suppress_callbacks || !app->char_data || app->no_active_hit_data) return;
     Tkc *tk = app->tk;
+    SideUi ui = side_ui(app, ground);
     const HitData *hd = app_current_hit_data(app);
     if (!hd) return;
     bool on, launch;
     int64_t vector, power;
-    if (!app_inspector_read_bool(tk, app->var_air_on, &on) || !app_inspector_read_bool(tk, app->var_air_launch, &launch) ||
-        !app_inspector_read_int(tk, app->var_air_vector, &vector) || !app_inspector_read_int(tk, app->var_air_power, &power))
+    if (!app_inspector_read_bool(tk, ui.on, &on) || !app_inspector_read_bool(tk, ui.launch, &launch) ||
+        !app_inspector_read_int(tk, ui.vector, &vector) || !app_inspector_read_int(tk, ui.power, &power))
         return;
     BounceAir want = {0, 0, 0, 0, 0};
     if (on) {
         want.on = 1;
-        want.down = air_choice(tk, app->var_air_down, APP_AIR_DOWNS);
+        want.down = air_choice(tk, ui.down, APP_AIR_DOWNS);
         want.launch = launch;
         want.vector = launch ? vector & 31 : 0;
         want.power = launch ? (power < 0 ? 0 : power > 15 ? 15 : power) : 0;
     }
-    bool changed = air_write(app, &want, "airborne hit");
-    sync_air_to_ui(app, false);
+    bool changed = side_write(app, ground, &want, ground ? "grounded hit" : "airborne hit");
+    sync_side_to_ui(app, ground, false);
     if (!changed) return;
     app_update_physics_readouts(app);
     app_redraw_canvas(app);
     app_refresh_attack_table(app);
+}
+
+void app_on_air_changed(App *app)
+{
+    side_changed(app, 0);
+}
+
+void app_on_ground_changed(App *app)
+{
+    side_changed(app, 1);
 }
 
 void app_air_launch_set(App *app, int64_t vector, int64_t power)
@@ -343,8 +393,8 @@ void app_air_launch_set(App *app, int64_t vector, int64_t power)
     BounceAir want = *a;
     want.vector = vector & 31;
     want.power = power & 15;
-    if (!air_write(app, &want, NULL)) return; /* the drag's own snapshot is its undo step (app_canvas.c) */
-    sync_air_to_ui(app, false);
+    if (!side_write(app, 0, &want, NULL)) return; /* the drag's own snapshot is its undo step (app_canvas.c) */
+    sync_side_to_ui(app, 0, false);
 }
 
 /* "Also Decided Outside This Hit Row": move code that changes the opponent's reaction, rule tables and engine lines
@@ -376,7 +426,8 @@ void app_sync_hit_data_to_ui(App *app)
         app->air_picked = true;
         app->air_pick_char = app->char_id;
         app->air_pick_row = app->current_atck_no;
-        sync_air_to_ui(app, pick);
+        sync_side_to_ui(app, 0, pick);
+        sync_side_to_ui(app, 1, pick);
     }
     app_sync_cancel_to_ui(app);
     app_sync_hit_audit(app);
@@ -668,8 +719,8 @@ void app_on_bounce_changed(App *app)
     BounceVec *rules = &app->bounce_rules;
     size_t index = bounce_index(app);
     if (!prop) {
-        if (index < rules->n && (rules->v[index].air[0].on || rules->v[index].air[1].on)) {
-            /* the row keeps what it does to an opponent in the air (air_hit_rules) */
+        if (index < rules->n && c_data_bounce_rule_has_hit_rule(&rules->v[index])) {
+            /* the row keeps what it does to an opponent in the air or on the ground (air_hit_rules, ground_hit_rules) */
             rules->v[index].prop = rules->v[index].need_air = rules->v[index].no_fly_screen = 0;
             rules->v[index].height = 0.0;
         } else if (index < rules->n) {
@@ -689,6 +740,8 @@ void app_on_bounce_changed(App *app)
         if (index < rules->n) {
             memcpy(rule.air, rules->v[index].air, sizeof rule.air);
             memcpy(rule.air_note, rules->v[index].air_note, sizeof rule.air_note);
+            memcpy(rule.ground, rules->v[index].ground, sizeof rule.ground);
+            memcpy(rule.ground_note, rules->v[index].ground_note, sizeof rule.ground_note);
             free(rules->v[index].comment);
             rules->v[index] = rule;
         } else {

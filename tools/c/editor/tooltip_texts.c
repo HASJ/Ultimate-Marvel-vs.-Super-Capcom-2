@@ -146,7 +146,10 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
         "and slide or sweep one on the ground. A hit whose bounce rule needs an airborne opponent and has a launch of "
         "its own (launch_rules in src/pl_bounce.c) gets a second, blue arc for that launch. A hit with values of its "
         "own 'Against an Airborne Opponent' (Knockback & Bounce tab) shows them in blue too: its knockdown as a note, "
-        "its own launch as a blue arc whose tip can be dragged to set the angle and the power.",
+        "its own launch as a blue arc whose tip can be dragged to set the angle and the power. A hit with values of "
+        "its own 'Against a Grounded Opponent' is labelled 'on a grounded opponent': its own launch is the arc a "
+        "grounded target flies along (the hit row's arc is then the airborne target's, in blue), and its knockdown is "
+        "a note.",
     },
     {
         "ai_range",
@@ -668,6 +671,45 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     {
         "hd_air_power",
         "Knockback power against an airborne opponent, 0..15, as the hit row's Knockback Power.\n"
+        "Read by: src/pl_bounce.c:pl_bounce_hit_rule_set",
+    },
+    {
+        "hd_ground_level",
+        "The version of the move the fields beside show and edit: both, the light one or the heavy one (the "
+        "attacker's atck_level: 0 light, anything else heavy). 'Both versions' writes the two alike. Choosing a "
+        "version changes nothing by itself. Stored in src/pl_bounce.c ground_hit_rules[] (its level column).\n"
+        "Read by: src/pl_bounce.c:hit_rule_find",
+    },
+    {
+        "hd_ground_on",
+        "If checked, this version of the hit has values of its own against an opponent who is on the ground when "
+        "hit, standing or crouching. Unchecked, a grounded opponent takes the hit row's own reaction, angle and "
+        "power. An opponent lying down always takes the hit row's. Stored in src/pl_bounce.c ground_hit_rules[].\n"
+        "Read by: src/pl_bounce.c:hit_rule_find",
+    },
+    {
+        "hd_ground_down",
+        "The knockdown a grounded opponent ends in. Soft: no air recovery, ground recovery allowed. Hard: neither. "
+        "It applies when the hit knocks the opponent off their feet (reactions 1, 2, 4, 7, 10 and 17); a hit that "
+        "only pushes them back (reaction 0) knocks nothing down. The hit keeps its reaction and poses. PDS takes it "
+        "away like any other knockdown. The move list reads it: KD or HKD on hit for that version.\n"
+        "Read by: src/pl_bounce.c:pl_bounce_on_damage_post",
+    },
+    {
+        "hd_ground_launch",
+        "If checked, a grounded opponent is launched at the angle and power below in place of the hit row's. "
+        "The canvas draws the hit's arrow from them (Trajectory Arc) and says so.\n"
+        "Read by: src/pl_bounce.c:pl_bounce_hit_rule_set (called by dm_data_set, src/pl_dmg.c)",
+    },
+    {
+        "hd_ground_vector",
+        "Launch angle against a grounded opponent, 0..31, as the hit row's Launch Angle. It also takes the place "
+        "of the attacker's own direction on a hit that uses it (ATCK_DIR).\n"
+        "Read by: src/pl_bounce.c:pl_bounce_hit_rule_set",
+    },
+    {
+        "hd_ground_power",
+        "Knockback power against a grounded opponent, 0..15, as the hit row's Knockback Power.\n"
         "Read by: src/pl_bounce.c:pl_bounce_hit_rule_set",
     },
     {
@@ -1624,7 +1666,8 @@ const char *const TOOLTIP_FIELD_KEYS[] = {
     "hd_jug", "hd_abyss_jug", "hd_kd_preset", "hd_dm_no", "hd_black_combo", "hd_aerial_fin", "hd_fly_screen",
     "hd_no_vec", "hd_no_zu", "hd_pull", "hd_no_weight", "hd_power", "hd_vector", "hd_bounce_prop", "hd_bounce_air",
     "hd_bounce_nofly", "hd_bounce_height", "hd_air_level", "hd_air_on", "hd_air_down", "hd_air_launch", "hd_air_vector",
-    "hd_air_power", "cancel_jump", "cancel_special", "cancel_hyper", "cancel_separate", "rbeat_default",
+    "hd_air_power", "hd_ground_level", "hd_ground_on", "hd_ground_down", "hd_ground_launch", "hd_ground_vector",
+    "hd_ground_power", "cancel_jump", "cancel_special", "cancel_hyper", "cancel_separate", "rbeat_default",
     "rbeat_on", "rbeat_pct", "chains_on", "from_src", "rbeat_status", "from_status", "btn_from_add",
     "btn_from_remove",
     "hd_mark", "hd_se",

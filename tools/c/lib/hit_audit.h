@@ -56,7 +56,8 @@ void hit_audit_free(HitAudit *a);
  * and kept: the pointer is valid until hit_audit_free. */
 const HaItems *hit_audit_char(HitAudit *a, int64_t char_id);
 
-/* A table the move editor edits itself (bounce_rules, air_hit_rules): its rows are in the form already. */
+/* A table the move editor edits itself (bounce_rules, air_hit_rules, ground_hit_rules): its rows are in the form
+ * already. */
 bool hit_audit_table_edited(const char *table);
 
 /* The item is about the hit row atck_no or about a state whose routine hints are `hints` (either may be absent:
@@ -67,19 +68,15 @@ bool hit_audit_item_applies(const HaItem *it, int64_t atck_no, const StrList *hi
  * line (the move list's builder). A table found in the source that the list in hit_audit.c does not name is
  * HA_EFFECT_UNKNOWN: the hit_audit test fails until someone says there what the table does. */
 typedef enum {
-    HA_EFFECT_NONE,      /* nothing a move list shows, or a table its builder reads itself (bounce_rules, air_hit_rules) */
+    HA_EFFECT_NONE,      /* nothing a move list shows, or a table its builder reads itself (bounce_rules, air_hit_rules,
+                            ground_hit_rules: c_data_parse_bounce_rules) */
     HA_EFFECT_SOFT_DOWN, /* the hit launches without the air recovery (reaction 2): a soft knockdown */
     HA_EFFECT_HARD_DOWN, /* the hit's bounce ends in a hard knockdown */
-    HA_EFFECT_GROUND_DOWN, /* a knockdown for an opponent on the ground, by the row's `down` (hit_audit_ground_down) */
     HA_EFFECT_UNKNOWN
 } HaEffect;
 HaEffect hit_audit_table_effect(const char *table);
 /* The effects of the table rows of a character's hit row: the bit (1u << effect) of each. */
 unsigned hit_audit_row_effects(HitAudit *a, int64_t char_id, int64_t atck_no);
-/* The knockdown that the rows of a table with HA_EFFECT_GROUND_DOWN (ground_hit_rules) give the hit row's hit on an
- * opponent on the ground: 0 none, 1 soft, 2 hard. 0 as well when the two versions of the move (the rows' `level`)
- * differ: a caller that knows no version cannot say which it is. */
-int hit_audit_ground_down(HitAudit *a, int64_t char_id, int64_t atck_no);
 
 /* The audit reads the source without noting it in the input logs (lib/input_log.h): a caller that keeps a record of
  * what its result depends on notes here what hit_audit_row_effects of the character answers from: the files that hold

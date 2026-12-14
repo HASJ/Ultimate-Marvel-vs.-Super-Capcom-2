@@ -243,12 +243,26 @@ int64_t frame_data_air_reaction(int64_t char_id, int64_t atck_no, int64_t dm_no,
 
 
 
-int64_t frame_data_dm_no_of(const HitData *hit)
+static int reactions_version;
+
+int frame_data_reactions_version(int version)
+{
+    int before = reactions_version;
+    reactions_version = version ? 1 : 0;
+    return before;
+}
+
+int64_t frame_data_dm_no_of_version(const HitData *hit, int version)
 {
     const FdReactions *r = reactions_in_use;
     if (r && r->n && (uintptr_t)hit >= (uintptr_t)r->rows && (uintptr_t)hit < (uintptr_t)(r->rows + r->n))
-        return r->dm[hit - r->rows];
+        return version && r->dm_heavy ? r->dm_heavy[hit - r->rows] : r->dm[hit - r->rows];
     return hit->damage_type & CONST_DM_NO_MASK;
+}
+
+int64_t frame_data_dm_no_of(const HitData *hit)
+{
+    return frame_data_dm_no_of_version(hit, reactions_version);
 }
 
 const char *frame_data_reaction_tag(const HitData *hit, char buf[24])
@@ -582,9 +596,22 @@ void frame_data_derive_properties(int64_t char_id, int64_t atck_no, const HitDat
         else if (guard == CONST_A_GUARD_NG) strlist_push(out, "Unblockable");
         if (hit->hit_flag & CONST_BLACK_COMBO) strlist_push(out, "Launcher");
         if (hit->hit_flag & CONST_AERIAL_FINISH) strlist_push(out, "Air Finisher");
-        dm = frame_data_dm_no_of(hit);
-        if (dm == 21) strlist_push(out, "Hard KD");
-        else if (dm == 2 || dm == 4 || dm == 8 || dm == 15 || dm == 17 || dm == 18) strlist_push(out, "Soft KD");
+        /* the knockdown of the row's version; a row without one names both where a rule gives them another */
+        const char *kd[2];
+        for (int v = 0; v < 2; v++) {
+            dm = frame_data_dm_no_of_version(hit, v);
+            kd[v] = dm == 21 ? "Hard KD" : dm == 2 || dm == 4 || dm == 8 || dm == 15 || dm == 17 || dm == 18 ? "Soft KD" : "";
+        }
+        if (has_level || !strcmp(kd[0], kd[1])) {
+            const char *tag = kd[has_level && level ? 1 : 0];
+            if (*tag) strlist_push(out, tag);
+        } else {
+            for (int v = 0; v < 2; v++) {
+                char both[24];
+                snprintf(both, sizeof both, "%s (%c)", kd[v], "LH"[v]);
+                if (*kd[v]) strlist_push(out, both);
+            }
+        }
     }
     for (size_t i = 0; i < n_rules; i++) {
         const BounceRule *r = &rules[i];

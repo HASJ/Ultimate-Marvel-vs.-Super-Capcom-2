@@ -392,6 +392,84 @@ static void test_air_outcomes(const GenBuildOptions *options)
     if (loaded >= 0) gen_page_free(&page);
 }
 
+/* A row of ground_hit_rules for one version of a move: that version's row reads the knockdown on hit and in its
+ * properties, and the other version's row reads the hit row's own reaction. Ryu's Shoryuken launches (a reaction that
+ * ends lying down); the rule is put on the hit row each version's row names. */
+static void test_ground_rule_by_version(const GenBuildOptions *options)
+{
+    GenCharPage page;
+    if (!load_page(options, 0, NULL, NULL, &page)) return;
+    const GenRow *lp = find_row(&page, "sp_shouryu:LP"), *hp = find_row(&page, "sp_shouryu:HP");
+    CHECK(lp && hp && lp->atck_no.present && hp->atck_no.present);
+    if (!lp || !hp || !lp->atck_no.present || !hp->atck_no.present) {
+        gen_page_free(&page);
+        return;
+    }
+    CHECK_STR_EQ(lp->hit, "Launch");
+    CHECK_STR_EQ(hp->hit, "Launch");
+    int64_t rows[2] = {lp->atck_no.value, hp->atck_no.value};
+    gen_page_free(&page);
+
+    for (int heavy = 0; heavy < 2; heavy++) {
+        BounceVec with = c_data_bounce_rules_copy(options->bounce->v, options->bounce->n);
+        for (int k = 0; k < (rows[0] == rows[1] ? 1 : 2); k++) {
+            BounceRule rule;
+            memset(&rule, 0, sizeof rule);
+            rule.pl_type = 0;
+            rule.atck_no = rows[k];
+            rule.comment = util_xstrdup("");
+            rule.ground[heavy] = (BounceAir){1, 2, 0, 0, 0};
+            VEC_PUSH(&with, rule);
+        }
+        GenBuildOptions changed = *options;
+        changed.bounce = &with;
+        if (load_page(&changed, 0, NULL, NULL, &page)) {
+            const GenRow *ruled = find_row(&page, heavy ? "sp_shouryu:HP" : "sp_shouryu:LP");
+            const GenRow *other = find_row(&page, heavy ? "sp_shouryu:LP" : "sp_shouryu:HP");
+            CHECK(ruled && other);
+            if (ruled && other) {
+                CHECK_STR_EQ(ruled->hit, "HKD"); /* the column says it, so the property "Hard KD" is not repeated */
+                CHECK_STR_EQ(other->hit, "Launch");
+                CHECK(!has_prop(&other->props, "Hard KD") && !has_prop(&other->props, "Hard KD (H)") &&
+                      !has_prop(&other->props, "Hard KD (L)"));
+            }
+            gen_page_free(&page);
+        }
+        c_data_bounce_rules_free(&with);
+    }
+
+    /* A normal has no version of its own in the catalog: its button gives the one the rules see. Ryu's sweep (2HK, a
+       heavy button; reaction 4, a knockdown) takes the heavy rule and not the light one. */
+    if (!load_page(options, 0, NULL, NULL, &page)) return;
+    const GenRow *sweep = find_row(&page, "norm_2hk");
+    CHECK(sweep && sweep->atck_no.present);
+    int64_t sweep_row = sweep && sweep->atck_no.present ? sweep->atck_no.value : -1;
+    if (sweep) CHECK_STR_EQ(sweep->hit, "KD");
+    gen_page_free(&page);
+    for (int heavy = 0; heavy < 2 && sweep_row >= 0; heavy++) {
+        BounceVec with = c_data_bounce_rules_copy(options->bounce->v, options->bounce->n);
+        BounceRule rule;
+        memset(&rule, 0, sizeof rule);
+        rule.pl_type = 0;
+        rule.atck_no = sweep_row;
+        rule.comment = util_xstrdup("");
+        rule.ground[heavy] = (BounceAir){1, 2, 0, 0, 0};
+        VEC_PUSH(&with, rule);
+        GenBuildOptions changed = *options;
+        changed.bounce = &with;
+        if (load_page(&changed, 0, NULL, NULL, &page)) {
+            sweep = find_row(&page, "norm_2hk");
+            CHECK(sweep != NULL);
+            if (sweep) {
+                CHECK_STR_EQ(sweep->hit, heavy ? "HKD" : "KD");
+                CHECK(!has_prop(&sweep->props, "Hard KD (H)") && !has_prop(&sweep->props, "Hard KD (L)"));
+            }
+            gen_page_free(&page);
+        }
+        c_data_bounce_rules_free(&with);
+    }
+}
+
 void suite_gen_build(void);
 void suite_gen_build(void)
 {
@@ -417,6 +495,7 @@ void suite_gen_build(void)
     test_malformed_timer(&options);
     test_shot_hit_override(&options);
     test_air_outcomes(&options);
+    test_ground_rule_by_version(&options);
 
     gen_build_timing_clear_caches();
     for (size_t i = 0; i < bounce.n; i++) free(bounce.v[i].comment);

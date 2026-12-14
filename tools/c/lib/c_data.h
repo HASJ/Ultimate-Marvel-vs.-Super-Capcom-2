@@ -111,8 +111,8 @@ typedef struct {
     IntVec anim_indices;
 } WhiffGaugeEntry;
 
-/* What a hit does to an opponent in the air where that differs from its hit row, for one version of its move: a row
- * of air_hit_rules (src/pl_bounce.c). */
+/* What a hit does to an opponent in the air, or to one on the ground, where that differs from its hit row, for one
+ * version of its move: a row of air_hit_rules or of ground_hit_rules (src/pl_bounce.c). */
 typedef struct {
     int64_t on;     /* the version has such a row */
     int64_t down;   /* 0 the hit row's own reaction, 1 a soft knockdown, 2 a hard one */
@@ -120,17 +120,26 @@ typedef struct {
     int64_t vector, power;
 } BounceAir;
 
-/* A hit row's rules in src/pl_bounce.c: its bounce (a row of bounce_rules; prop 0: none) and what it does to an
- * opponent in the air (air_hit_rules), for the light version of its move (air[0]) and the heavy (air[1]). An entry has
- * a bounce, an air rule or both. */
+/* A hit row's rules in src/pl_bounce.c: its bounce (a row of bounce_rules; prop 0: none), what it does to an
+ * opponent in the air (air_hit_rules), for the light version of its move (air[0]) and the heavy (air[1]), and the same
+ * for an opponent on the ground, standing or crouching (ground_hit_rules: ground[0] and ground[1]). An entry has at
+ * least one of the three (c_data_bounce_rule_has_hit_rule says whether it has one of the last two). */
 typedef struct {
     int64_t pl_type, atck_no, need_air, prop, no_fly_screen;
     double height;
     char *comment;
     BounceAir air[2];
     char air_note[160]; /* the comment of its air_hit_rules rows */
+    BounceAir ground[2];
+    char ground_note[160]; /* the comment of its ground_hit_rules rows */
 } BounceRule;
 typedef VEC(BounceRule) BounceVec;
+
+/* The entry has a row of air_hit_rules or of ground_hit_rules: it stays when its bounce is taken away. */
+bool c_data_bounce_rule_has_hit_rule(const BounceRule *r);
+/* The knockdown ground_hit_rules gives the hit row for a version of its move (0 light, 1 heavy): 0 none (the hit row's
+ * own reaction), 1 soft, 2 hard. */
+int c_data_ground_down(const BounceRule *rules, size_t n, int64_t char_id, int64_t atck_no, int version);
 
 enum { CANCEL_VERS_ALL = 0x0f };
 

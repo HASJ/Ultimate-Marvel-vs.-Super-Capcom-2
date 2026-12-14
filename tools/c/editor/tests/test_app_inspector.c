@@ -40,7 +40,7 @@ static void test_inspector_has_three_merged_tabs_with_every_old_section(void)
 {
     OPEN();
     static const char *const names[] = {"Hit, Guard & Stun", "Knockback & Bounce", "Gauge, Cancels & Other"};
-    static const size_t counts[] = {2, 4, 3};
+    static const size_t counts[] = {2, 5, 3};
     TKC(tk, app->insp, "tabs");
     StrList tabs = tkc_result_list(tk);
     CHECK_INT_EQ(tabs.n, 3);
@@ -275,6 +275,12 @@ static void test_every_inspector_control_has_its_tooltip(void)
         {app->var_air_launch, "hd_air_launch", NULL},
         {app->var_air_vector, "hd_air_vector", "Air Launch Angle (0..31):"},
         {app->var_air_power, "hd_air_power", "Air Knockback Power (0..15):"},
+        {app->var_ground_level, "hd_ground_level", NULL},
+        {app->var_ground_on, "hd_ground_on", NULL},
+        {app->var_ground_down, "hd_ground_down", NULL},
+        {app->var_ground_launch, "hd_ground_launch", NULL},
+        {app->var_ground_vector, "hd_ground_vector", "Ground Launch Angle (0..31):"},
+        {app->var_ground_power, "hd_ground_power", "Ground Knockback Power (0..15):"},
         {app->var_hd_shc, "hd_shc", "On Hit Base (0..63):"},
         {app->var_hd_shc_nogauge, "hd_shc_nogauge", NULL},
         {app->var_whiff_sp_amt, "whiff_sp", "On Whiff (Special Move):"},
@@ -303,8 +309,8 @@ static void test_every_inspector_control_has_its_tooltip(void)
 
     size_t controls = 0, labels = 0;
     check_inspector_tips(app, app->insp, expected, sizeof expected / sizeof expected[0], &controls, &labels);
-    CHECK_INT_EQ(controls, 73);
-    CHECK_INT_EQ(labels, 30);
+    CHECK_INT_EQ(controls, 79);
+    CHECK_INT_EQ(labels, 32);
     app_test_shared_end();
 }
 

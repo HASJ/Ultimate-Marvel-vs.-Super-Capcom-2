@@ -1110,6 +1110,11 @@ static void test_every_entry_and_button_runs_and_none_is_not_built_yet(void)
             else if (app->chk_cancel_separate && !strcmp(b, app->chk_cancel_separate)) {
                 btns.dedicated++; /* test_app_cancel's test_special_cancel_versions presses it on Strider's Gram */
                 continue;
+            } else if ((app->air_widgets[2] && !strcmp(b, app->air_widgets[2])) ||
+                       (app->ground_widgets[2] && !strcmp(b, app->ground_widgets[2]))) {
+                btns.dedicated++; /* "Own Launch Angle and Power" is disabled until its block is on: test_app_hit_data
+                                     sets both with "Different in the Air" and "Different on the Ground" on */
+                continue;
             } else {
                 char *text = util_xstrdup(R(b, "cget", "-text"));
                 fprintf(stderr, "shell: disabled: %s (%s)\n", b, text);
@@ -1153,7 +1158,7 @@ static void test_every_entry_and_button_runs_and_none_is_not_built_yet(void)
     CHECK_INT_EQ(btns.missing, 0);
     CHECK_INT_EQ(btns.traced + btns.variable_only, btns.intended); /* every intended press ran, once each */
     CHECK(btns.prepared >= 1);          /* flag1 -> atck, and Undo or Redo when the presses before left them disabled */
-    CHECK_INT_EQ(btns.dedicated, 2);    /* Separate per strength; whole-move preview */
+    CHECK_INT_EQ(btns.dedicated, 4);    /* Separate per strength; whole-move preview; the two Own Launch checks */
     CHECK(btns.traced > 4);
     CHECK(root_alive(tk));
     strlist_free(&buttons);

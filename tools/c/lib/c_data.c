@@ -1005,11 +1005,13 @@ void c_data_parse_bounce_rules(const char *root, BounceVec *out)
     }
     strlist_free(&lines);
 
-    /* air_hit_rules: { character, hit row, level (0 light, 1 heavy, 2 both), down, vector, power }, joined to the
-       entry of its hit row */
-    m = pyre_search(pyre_cached("/\\*\\s*AIR_HIT_RULES_BEGIN\\s*\\*/(.*?)/\\*\\s*AIR_HIT_RULES_END\\s*\\*/", PYRE_S), text, 0,
-                    PYRE_END);
-    if (m) {
+    /* air_hit_rules and ground_hit_rules, each between its two marks: { character, hit row, level (0 light, 1 heavy,
+       2 both), down, vector, power }, joined to the entry of its hit row */
+    for (int ground = 0; ground < 2; ground++) {
+        m = pyre_search(pyre_cached(ground ? "/\\*\\s*GROUND_HIT_RULES_BEGIN\\s*\\*/(.*?)/\\*\\s*GROUND_HIT_RULES_END\\s*\\*/"
+                                           : "/\\*\\s*AIR_HIT_RULES_BEGIN\\s*\\*/(.*?)/\\*\\s*AIR_HIT_RULES_END\\s*\\*/",
+                                    PYRE_S), text, 0, PYRE_END);
+        if (!m) continue;
         lines = util_py_splitlines(cd_grp(m, 1), false);
         pyre_match_free(m);
         for (size_t li = 0; li < lines.n; li++) {
@@ -1049,12 +1051,15 @@ void c_data_parse_bounce_rules(const char *root, BounceVec *out)
                 VEC_PUSH(out, nr);
                 r = &out->v[out->n - 1];
             }
-            if (level != 1) r->air[0] = a;
-            if (level != 0) r->air[1] = a;
-            if (!r->air_note[0]) {
+            BounceAir *side = ground ? r->ground : r->air;
+            char *side_note = ground ? r->ground_note : r->air_note;
+            /* the game takes the first row of a version (hit_rule_find, src/pl_bounce.c) */
+            if (level != 1 && !side[0].on) side[0] = a;
+            if (level != 0 && !side[1].on) side[1] = a;
+            if (!side_note[0]) {
                 char *cmt = cd_grp(rm, 2);
                 char *note = util_py_strip(cmt ? cmt : "");
-                snprintf(r->air_note, sizeof r->air_note, "%s", note);
+                snprintf(side_note, sizeof r->air_note, "%s", note);
                 free(note);
             }
             strlist_free(&parts);
@@ -1065,8 +1070,23 @@ void c_data_parse_bounce_rules(const char *root, BounceVec *out)
     cd_release(mk);
 }
 
-/* One row of air_hit_rules. */
-static void air_row_put(StrBuf *body, const BounceRule *r, int level, const BounceAir *a)
+bool c_data_bounce_rule_has_hit_rule(const BounceRule *r)
+{
+    return r->air[0].on || r->air[1].on || r->ground[0].on || r->ground[1].on;
+}
+
+int c_data_ground_down(const BounceRule *rules, size_t n, int64_t char_id, int64_t atck_no, int version)
+{
+    for (size_t i = 0; i < n; i++) {
+        const BounceAir *g = &rules[i].ground[version ? 1 : 0];
+        if (rules[i].pl_type != char_id || rules[i].atck_no != atck_no || !g->on) continue;
+        return g->down == 1 || g->down == 2 ? (int)g->down : 0;
+    }
+    return 0;
+}
+
+/* One row of air_hit_rules or of ground_hit_rules. */
+static void hit_row_put(StrBuf *body, const BounceRule *r, int level, const BounceAir *a, const char *note)
 {
     const ConstChar *c = constants_char_by_id(r->pl_type);
     char symbuf[32], namebuf[32];
@@ -1076,7 +1096,7 @@ static void air_row_put(StrBuf *body, const BounceRule *r, int level, const Boun
     sb_printf(body, ", 0x%02llx, %d, %lld, ", (long long)r->atck_no, level, (long long)a->down);
     if (a->launch) sb_printf(body, "%lld, %lld },\t/* ", (long long)a->vector, (long long)a->power);
     else sb_puts(body, "0xff, 0xff },\t/* ");
-    if (r->air_note[0]) sb_puts(body, r->air_note);
+    if (note[0]) sb_puts(body, note);
     else sb_printf(body, "%s atck 0x%02llx", c ? c->name : c_data_char_name(r->pl_type, namebuf, sizeof namebuf),
                    (long long)r->atck_no);
     sb_puts(body, " */\n");
@@ -1162,33 +1182,36 @@ bool c_data_save_bounce_rules(const char *root, const BounceRule *rules, size_t 
         cd_release(mk);
         return false;
     }
-    /* air_hit_rules, between its two marks: a row for each version, one row when both versions are the same */
-    {
-        size_t n_air = 0;
+    /* air_hit_rules and ground_hit_rules, each between its two marks: a row for each version, one row when both
+       versions are the same */
+    for (int ground = 0; ground < 2; ground++) {
+        size_t n_rows = 0;
         sb_init(&body);
         sb_putc(&body, '\n');
         for (size_t i = 0; i < n; i++) {
             const BounceRule *r = &rules[i];
-            const BounceAir *l = &r->air[0], *h = &r->air[1];
+            const BounceAir *l = ground ? &r->ground[0] : &r->air[0], *h = l + 1;
+            const char *note = ground ? r->ground_note : r->air_note;
             if (l->on && h->on && l->down == h->down && l->launch == h->launch &&
                 (!l->launch || (l->vector == h->vector && l->power == h->power))) {
-                air_row_put(&body, r, 2, l);
-                n_air++;
+                hit_row_put(&body, r, 2, l, note);
+                n_rows++;
                 continue;
             }
-            if (l->on) air_row_put(&body, r, 0, l), n_air++;
-            if (h->on) air_row_put(&body, r, 1, h), n_air++;
+            if (l->on) hit_row_put(&body, r, 0, l, note), n_rows++;
+            if (h->on) hit_row_put(&body, r, 1, h, note), n_rows++;
         }
         sb_putc(&body, '\t');
         sb_init(&tpl);
         sb_puts(&tpl, "\\g<1>");
         sb_puts(&tpl, body.s);
         sb_puts(&tpl, "\\g<3>");
-        re = pyre_cached("(/\\*\\s*AIR_HIT_RULES_BEGIN\\s*\\*/)(.*?)(/\\*\\s*AIR_HIT_RULES_END\\s*\\*/)", PYRE_S);
+        re = pyre_cached(ground ? "(/\\*\\s*GROUND_HIT_RULES_BEGIN\\s*\\*/)(.*?)(/\\*\\s*GROUND_HIT_RULES_END\\s*\\*/)"
+                                : "(/\\*\\s*AIR_HIT_RULES_BEGIN\\s*\\*/)(.*?)(/\\*\\s*AIR_HIT_RULES_END\\s*\\*/)", PYRE_S);
         new_text = cd_tmp(pyre_subn(re, tpl.s, new_text, 1, &count));
         sb_free(&tpl);
         sb_free(&body);
-        if (count == 0 && n_air) { /* a source without the table cannot keep the rows */
+        if (count == 0 && n_rows) { /* a source without the table cannot keep the rows */
             cd_release(mk);
             return false;
         }

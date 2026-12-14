@@ -258,6 +258,13 @@ static void init_vars(App *app)
         {&app->var_air_launch, "air_launch", "0"},
         {&app->var_air_vector, "air_vector", "0"},
         {&app->var_air_power, "air_power", "0"},
+        /* against a grounded opponent */
+        {&app->var_ground_level, "ground_level", APP_AIR_LEVELS[0]},
+        {&app->var_ground_on, "ground_on", "0"},
+        {&app->var_ground_down, "ground_down", APP_AIR_DOWNS[0]},
+        {&app->var_ground_launch, "ground_launch", "0"},
+        {&app->var_ground_vector, "ground_vector", "0"},
+        {&app->var_ground_power, "ground_power", "0"},
         /* cancel options */
         {&app->var_cancel_status, "cancel_status", "Cancel Options: -"},
         {&app->var_cancel_jump, "cancel_jump", "0"},

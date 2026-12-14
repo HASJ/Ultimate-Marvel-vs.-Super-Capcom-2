@@ -521,6 +521,143 @@ static void test_the_airborne_block_edits_saves_and_drags(void)
     app_test_shared_end();
 }
 
+/* The canvas holds a text item with this text. */
+static bool canvas_says(App *app, const char *text)
+{
+    Tkc *tk = app->tk;
+    TKC(tk, app->canvas, "find", "all");
+    StrList items = tkc_result_list(tk);
+    bool found = false;
+    for (size_t i = 0; i < items.n && !found; i++) {
+        TKC(tk, app->canvas, "type", items.v[i]);
+        if (strcmp(tkc_result(tk), "text")) continue;
+        TKC(tk, app->canvas, "itemcget", items.v[i], "-text");
+        found = !strcmp(tkc_result(tk), text);
+    }
+    strlist_free(&items);
+    return found;
+}
+
+/* "Against a Grounded Opponent": the block writes the hit row's rule of ground_hit_rules per version, beside the
+   airborne one and the bounce; the canvas names it; the rules come back from a saved src/pl_bounce.c with the game's
+   own row (Hayato's chained knock away) still there; and the block's last value taken away removes the rule. */
+static void test_the_grounded_block_edits_and_saves(void)
+{
+    OPEN(0);
+    REQUIRE(select_normal(app));
+    size_t rules_before = app->bounce_rules.n, undo_before = app->undo_stack.n;
+    REQUIRE(rule_of_row(app) == NULL);
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_ground_level), APP_AIR_LEVELS[0]);
+    CHECK(app_ground_shown(app) == NULL);
+
+    /* the heavy version alone: a hard knockdown and a launch of its own */
+    tkc_var_set(tk, app->var_ground_level, APP_AIR_LEVELS[2]);
+    app_on_ground_level_selected(app);
+    tkc_var_set_int(tk, app->var_ground_on, 1);
+    tkc_var_set(tk, app->var_ground_down, APP_AIR_DOWNS[2]);
+    tkc_var_set_int(tk, app->var_ground_launch, 1);
+    tkc_var_set_int(tk, app->var_ground_vector, 12);
+    tkc_var_set_int(tk, app->var_ground_power, 7);
+    app_on_ground_changed(app);
+    const BounceRule *r = rule_of_row(app);
+    REQUIRE(r != NULL);
+    CHECK_INT_EQ(app->bounce_rules.n, rules_before + 1);
+    CHECK_INT_EQ(app->undo_stack.n, undo_before + 1);
+    CHECK(r->prop == 0 && !r->ground[0].on && r->ground[1].on && !r->air[0].on && !r->air[1].on);
+    CHECK(r->ground[1].down == 2 && r->ground[1].launch && r->ground[1].vector == 12 && r->ground[1].power == 7);
+    CHECK(app->bounce_dirty && app->dirty_src_c);
+    CHECK(app_ground_shown(app) == &r->ground[1]);
+    CHECK_INT_EQ(c_data_ground_down(app->bounce_rules.v, app->bounce_rules.n, app->char_id, app->current_atck_no, 1), 2);
+    CHECK_INT_EQ(c_data_ground_down(app->bounce_rules.v, app->bounce_rules.n, app->char_id, app->current_atck_no, 0), 0);
+    /* the light version shows none, and its fields are disabled */
+    tkc_var_set(tk, app->var_ground_level, APP_AIR_LEVELS[1]);
+    app_on_ground_level_selected(app);
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_ground_on), "0");
+    CHECK(app_ground_shown(app) == NULL);
+    TKC(tk, app->ground_widgets[1], "instate", "disabled");
+    CHECK_STR_EQ(tkc_result(tk), "1");
+    tkc_var_set(tk, app->var_ground_level, APP_AIR_LEVELS[2]);
+    app_on_ground_level_selected(app);
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_ground_vector), "12");
+
+    /* the canvas says whom the rule is for */
+    tkc_var_set(tk, app->var_show_traj, "1");
+    app_redraw_canvas(app);
+    CHECK(canvas_says(app, "on a grounded opponent: hard knockdown"));
+    tkc_var_set(tk, app->var_show_traj, "0");
+    app_redraw_canvas(app);
+
+    /* the airborne block is another rule of the same entry: set and taken away again, it leaves the grounded one */
+    tkc_var_set_int(tk, app->var_air_on, 1);
+    tkc_var_set(tk, app->var_air_down, APP_AIR_DOWNS[1]);
+    app_on_air_changed(app);
+    r = rule_of_row(app);
+    REQUIRE(r != NULL);
+    CHECK(r->air[0].on && r->air[1].on && r->ground[1].on && !r->ground[0].on);
+    tkc_var_set_int(tk, app->var_air_on, 0);
+    app_on_air_changed(app);
+    r = rule_of_row(app);
+    REQUIRE(r != NULL);
+    CHECK(!r->air[0].on && !r->air[1].on && r->ground[1].vector == 12);
+    /* and so does a bounce */
+    tkc_var_set(tk, app->var_bounce_prop, "3: Wall Bounce (1 per combo)");
+    app_on_bounce_changed(app);
+    r = rule_of_row(app);
+    REQUIRE(r != NULL);
+    CHECK(r->prop == 3 && r->ground[1].launch && r->ground[1].power == 7);
+    tkc_var_set(tk, app->var_bounce_prop, "0");
+    app_on_bounce_changed(app);
+    r = rule_of_row(app);
+    REQUIRE(r != NULL);
+    CHECK(r->prop == 0 && r->ground[1].on && r->ground[1].down == 2);
+
+    /* saved into a copy of src/pl_bounce.c and read back: the heavy version's row alone, with its comment */
+    char *dir = util_path_join(test_tmp(), "ground_hit_root");
+    {
+        char *src_dir = util_path_join(dir, "src");
+        char *from = util_path_join(app->repo_root, "src/pl_bounce.c"), *to = util_path_join(dir, "src/pl_bounce.c");
+        size_t len = 0;
+        unsigned char *bytes = util_read_bytes(from, &len);
+        CHECK(util_mkdirs(src_dir));
+        CHECK(bytes != NULL && util_write_bytes(to, bytes, len));
+        free(bytes);
+        CHECK(c_data_save_bounce_rules(dir, app->bounce_rules.v, app->bounce_rules.n));
+        BounceVec back = {0};
+        c_data_parse_bounce_rules(dir, &back);
+        CHECK_INT_EQ(back.n, app->bounce_rules.n);
+        const BounceRule *got = NULL;
+        bool hayato = false;
+        for (size_t j = 0; j < back.n; j++) {
+            const BounceRule *b = &back.v[j];
+            if (b->pl_type == app->char_id && b->atck_no == app->current_atck_no) got = b;
+            /* the game's own row is still there: Hayato's chained knock away, hard on the ground and in the air */
+            if (b->pl_type == 0x12 && b->atck_no == 0x4a)
+                hayato = b->ground[0].on && b->ground[1].on && b->ground[0].down == 2 && b->ground[1].down == 2 &&
+                         !b->ground[0].launch && b->air[0].on && b->air[0].down == 2 && b->ground_note[0] != 0;
+        }
+        CHECK(got != NULL);
+        if (got) {
+            CHECK(got->prop == 0 && !got->ground[0].on && got->ground[1].on && !got->air[0].on && !got->air[1].on);
+            CHECK(got->ground[1].down == 2 && got->ground[1].launch && got->ground[1].vector == 12 &&
+                  got->ground[1].power == 7);
+            CHECK(got->ground_note[0] != 0);
+        }
+        CHECK(hayato);
+        c_data_bounce_rules_free(&back);
+        free(src_dir);
+        free(from);
+        free(to);
+    }
+    free(dir);
+
+    /* the version without values of its own: the rule is gone */
+    tkc_var_set_int(tk, app->var_ground_on, 0);
+    app_on_ground_changed(app);
+    CHECK(rule_of_row(app) == NULL);
+    CHECK_INT_EQ(app->bounce_rules.n, rules_before);
+    app_test_shared_end();
+}
+
 /* "Also Decided Outside This Hit Row": the readout names the code of Akuma's hold of the air Messatsu Gou Rasen that
    takes the opponent's air recovery (s_pl1e.c, pl1e_hold_em) and what the push-back does to an opponent in the air; a
    hit with nothing outside its row says so only when its reaction is the same in every stance. His light dive (row
@@ -559,9 +696,9 @@ static void test_the_live_readout_marks_an_outcome_the_data_does_not_give(void)
     for (size_t i = 0; i < app->move_dd.n && !em; i++) {
         const AppMoveDdRow *r = &app->move_dd.v[i];
         if (strcmp(r->kind, "move") || !r->em || !r->em->move_id || strcmp(r->em->move_id, "sp_kuujin:LK")) continue;
+        em = r->em; /* read before the selection: its refreshes rebuild move_dd, and r then points at freed rows */
         choice_model_set_current(&app->cb_move, (int)i);
         app_on_move_selected(app);
-        em = r->em;
     }
     REQUIRE(em != NULL);
     app_flush_live_readout(app);
@@ -595,6 +732,7 @@ void suite_app_hit_data(void)
     test_each_kd_preset_sets_its_reaction();
     test_a_bounce_height_that_is_not_a_number_is_0();
     test_the_airborne_block_edits_saves_and_drags();
+    test_the_grounded_block_edits_and_saves();
     test_the_vector_slider_rounds_to_int_and_applies();
     test_guard_damage_kind_and_type_are_written_whole();
     test_the_pull_box_owns_bit_0_of_the_last_byte();

@@ -124,8 +124,10 @@ static const HARD_DOWN_RULE hard_down_rules[] = {
 
 /* What a hit does to an opponent in the air (air_hit_rules) or on the ground, standing or crouching
    (ground_hit_rules), where that differs from its hit row: one row for a hit row and a version of its move. The move
-   editor's "Against an airborne opponent" block writes the rows of air_hit_rules between its two marks. An opponent
-   lying down takes the row's own reaction from either table.
+   editor writes the rows of each table between its two marks: its "Against an Airborne Opponent" block those of
+   air_hit_rules, its "Against a Grounded Opponent" block those of ground_hit_rules. The first row that names a
+   version is the one that counts (hit_rule_find), in the game and in the tools. An opponent lying down takes the
+   row's own reaction from either table.
    level: the version of the move (the attacker's atck_level): 0 light, 1 heavy, 2 both.
    down: 0 the row's own reaction; 1 a soft knockdown: a victim the hit knocks off its feet (reactions 1, 2, 4, 7, 10
    and 17, as the stance leaves them) cannot recover in the air (recover_ng_flag) but can on the floor (ukemi_flag

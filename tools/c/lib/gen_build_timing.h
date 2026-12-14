@@ -223,6 +223,8 @@ typedef struct GenFillOpts {
     const PyJson *spawn;        /* NULL for None */
     const RearmNml *nml;        /* NULL for None */
     GenOptionalInt level;       /* default absent */
+    GenOptionalInt rule_level;  /* the version of the move the hit rules see (air_hit_rules, ground_hit_rules: 0 light,
+                                   1 heavy) where `level` is absent, as a normal's button gives it; default absent */
     bool use_run;               /* default true */
     GenOptionalInt facing;      /* default absent */
     GenOptionalInt sp_type;     /* default absent */
