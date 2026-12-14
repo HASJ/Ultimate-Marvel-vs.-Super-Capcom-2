@@ -15,6 +15,14 @@
    that was not guarded) and pl_pds_dmg (dm_calc). */
 #include "player.h"
 #include "pl_pds.h"
+#include "pl03_mirror.h"
+#include "pl05_def.h"
+#include "pl12_def.h"
+#include "pl29_def.h"
+#include "pl2d_def.h"
+#include "pl2f_def.h"
+#include "pl31_def.h"
+#include "pl32_def.h"
 
 typedef struct PDS_RULE {
 	Uint8 pl_type;
@@ -31,6 +39,17 @@ static const PDS_RULE pds_rules[] = {
 	{ 0xff, 0xff, 0, 0 },	/* the end; no character has this number */
 } ;
 
+/* The exempt installs (PDS_INST_..., pl_pds.h): while its fighter is in one, a flagged move of the fighter's or of its
+   shots loses no property past its free uses. The uses are still counted and each repeat still deals less, so the
+   steps come at once when the install ends; the damage floor still frees the opponent. The move editor will own the
+   region between the two marks. Hayato's is the user's example of 2026-12-14. */
+static const Uint8 pds_exempt_installs[] = {
+	/* PDS_INSTALLS_BEGIN */
+	PDS_INST_HAYATO_FIELD,
+	/* PDS_INSTALLS_END */
+	0,	/* the end */
+} ;
+
 #ifdef HOST_PORT
 /* MVC2_PDS_TEST=1: Ryu's six standing normals are one flagged move and Ken's 5HK (a wall bounce) another, for a test
    run; MVC2_PDS_TEST_STEP1, _STEP2 and _STEP4 add 1, 2 and 4 to the step of every flagged hit, so a test reaches a
@@ -39,8 +58,10 @@ static const PDS_RULE pds_test_rules[] = {
 	{ PL_RYU, ATCK_STAND_LP, 1, 0 }, { PL_RYU, ATCK_STAND_LP + 1, 1, 0 }, { PL_RYU, ATCK_STAND_LP + 2, 1, 0 },
 	{ PL_RYU, ATCK_STAND_LP + 3, 1, 0 }, { PL_RYU, ATCK_STAND_LP + 4, 1, 0 }, { PL_RYU, ATCK_STAND_LP + 5, 1, 0 },
 	{ PL_KEN, ATCK_STAND_HK, 1, 0 },
+	{ PL_MORRIGAN, ATCK_STAND_LP, 1, 0 },	/* with MVC2_PDS_TEST her Mirror Image is an exempt install (MVC2_MIRROR_TEST=1 starts her in it) */
 	{ 0xff, 0xff, 0, 0 },
 } ;
+static const Uint8 pds_test_exempt_installs[] = { PDS_INST_MORRIGAN_MIRROR, 0 } ;
 
 static int pds_env( int *cache, const char *name )
 {
@@ -73,6 +94,59 @@ static const PDS_RULE *pds_rule_find( Uint8 pl_type, Uint8 atck_no )
 	for( r = pds_rules ; r->pl_type != 0xff ; r ++ ){
 		if( r->pl_type == pl_type && r->atck_no == atck_no ) return r ;
 	}
+	return 0 ;
+}
+
+/****************************************************************/
+/*			The install pl_w, a fighter, is in (PDS_INST_...),	*/
+/*			0 for none. Each is read where its character keeps	*/
+/*			it													*/
+/****************************************************************/
+int pl_pds_install( const PLAYER_WORK *pl_w )
+{
+	const void *lw = pl_w->tlocal ;
+
+	switch( pl_w->pl_type ){
+	case PL_HAYATO :
+		return ( ( const PL12_LOCAL_W * )lw )->hyper_timer > 0 ? PDS_INST_HAYATO_FIELD : 0 ;
+	case PL_STRIDER :
+		return ( ( const PL05_LOCAL_W * )lw )->option_flag ? PDS_INST_STRIDER_OUROBOROS : 0 ;
+	case PL_WOLVERINE :
+	case PL_BONE_WOLVERINE :
+		return pl_w->speed_up_timer > 0 ? PDS_INST_WOLVERINE_CHARGE : 0 ;
+	case PL_JUGGERNAUT :
+		return ( ( const PL29_LOCAL_W * )lw )->pw_on ? PDS_INST_JUGGERNAUT_POWERUP : 0 ;
+	case PL_SILVER_SAMURAI : {
+		const PL2F_LOCAL_W *sw = ( const PL2F_LOCAL_W * )lw ;
+		return sw->elem_flag && sw->elem_timer > 0 ? PDS_INST_SAMURAI_ELEMENT : 0 ;
+	}
+	case PL_ZANGIEF :
+		return pl_w->armor_flag & ARMOR_HEAVY ? PDS_INST_ZANGIEF_MECHA : 0 ;
+	case PL_COLOSSUS :
+		return pl_w->armor_flag && ( ( const PL32_LOCAL_W * )lw )->armor_timer > 0 ? PDS_INST_COLOSSUS_ARMOR : 0 ;
+	case PL_SPIRAL : {
+		const PL31_LOCAL_W *sw = ( const PL31_LOCAL_W * )lw ;
+		return ( sw->glow && sw->glow_timer > 0 ) || sw->maxspeed_flag ? PDS_INST_SPIRAL_DANCE : 0 ;
+	}
+	case PL_MORRIGAN :
+		return PL03_MIRROR( pl_w )->on ? PDS_INST_MORRIGAN_MIRROR : 0 ;
+	case PL_SHUMA_GORATH :
+		return ( ( const PL2D_LOCAL_W * )lw )->power_step ? PDS_INST_SHUMA_CHAOS : 0 ;
+	}
+	return 0 ;
+}
+
+/* the exempt install pl_w is in, 0 for none */
+static int pds_exempt_install( const PLAYER_WORK *pl_w )
+{
+	const Uint8 *p ;
+	int inst = pl_pds_install( pl_w ) ;
+
+	if( !inst ) return 0 ;
+	for( p = pds_exempt_installs ; *p ; p ++ ) if( *p == inst ) return inst ;
+#ifdef HOST_PORT
+	if( PDS_TEST ) for( p = pds_test_exempt_installs ; *p ; p ++ ) if( *p == inst ) return inst ;
+#endif
 	return 0 ;
 }
 
@@ -114,7 +188,7 @@ void pl_pds_on_hit( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, const HIT_DATA *hd )
 	const PDS_RULE *r ;
 	Uint16 key ;
 	Uint8 bit, free_uses ;
-	int i, slot, n, pct ;
+	int i, slot, n, pct, inst = 0 ;
 	Float f ;
 
 	dm_w->pds_pct = 0 ;
@@ -145,12 +219,14 @@ void pl_pds_on_hit( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, const HIT_DATA *hd )
 	dm_w->pds_pct = ( Uint8 )pct ;
 	free_uses = r->free_uses ? r->free_uses : PDS_FREE_USES ;
 	dm_w->pds_step = ( Uint8 )( ( n > free_uses ? n - free_uses : 0 ) + PDS_TEST_STEP ) ;
+	/* an exempt install of the fighter behind the hit (its own, or its shot's): the use is counted, no step is taken */
+	if( dm_w->pds_step && ( inst = pds_exempt_install( &pl_work[at_w->work_no] ) ) ) dm_w->pds_step = 0 ;
 	/* the floor (the user, 2026-12-14): a use whose damage would go under 1 percent (the 22nd at 80 percent a repeat)
 	   deals the 1 percent and frees the opponent, whatever the move's own free uses: every step at once */
 	if( f < 1.0f || PDS_TEST_FLOOR ) dm_w->pds_step = PDS_STEP_ALL ;
 #ifdef HOST_PORT
-	if( PDS_TRACE ) host_log( "PDS f=%u hit p%u work=%d atck=%02x group=%u use=%d pct=%d step=%u on=%d", host_frame(), at_w->pl_no,
-		at_w->work_no, dm_w->dm_atck_no & ATCK_NO_MASK, r->group, n, pct, dm_w->pds_step, dm_w->work_no ) ;
+	if( PDS_TRACE ) host_log( "PDS f=%u hit p%u work=%d atck=%02x group=%u use=%d pct=%d step=%u on=%d exempt=%d", host_frame(), at_w->pl_no,
+		at_w->work_no, dm_w->dm_atck_no & ATCK_NO_MASK, r->group, n, pct, dm_w->pds_step, dm_w->work_no, inst ) ;
 #endif
 }
 

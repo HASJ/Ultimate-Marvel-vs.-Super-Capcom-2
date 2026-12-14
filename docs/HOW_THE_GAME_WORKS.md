@@ -1168,8 +1168,29 @@ guarded, before the damage and the reaction:
      not built: there the victim will press to escape.
   A hit starts at the first of them it has. Only the launches and the push-back are touched (reactions 0, 1, 2 and
   21, or a bounce): a freeze, a shock, a dizzy, a curse, a snapback, a hold and a knock-out keep what they do.
-- `MVC2_PDS_TRACE=1` logs a `PDS` line for every hit of a flagged move, for its damage and for the reaction a step
-  leaves. `MVC2_PDS_TEST=1` flags Ryu's six standing normals as one move and Ken's `5HK` as another, for a test run;
+- An exempt install takes no step. `pl_pds_install` says which install a fighter is in (`PDS_INST_...`,
+  `include/pl_pds.h`), reading each where its character keeps it:
+
+  | Install | Character | Read from |
+  |---|---|---|
+  | Plasma Field | Hayato | `hyper_timer` of `PL12_LOCAL_W` |
+  | Ouroboros | Strider | `option_flag` of `PL05_LOCAL_W` |
+  | Berserker Charge | both Wolverines | `speed_up_timer` |
+  | Cytorrak Power-up | Juggernaut | `pw_on` of `PL29_LOCAL_W` (until a hit uses it) |
+  | Fire, ice or thunder | Silver Samurai | `elem_flag` and `elem_timer` of `PL2F_LOCAL_W` |
+  | Mecha Zangief | Zangief | `ARMOR_HEAVY` in `armor_flag` (no time limit) |
+  | Super Armor | Colossus | `armor_flag` and `armor_timer` of `PL32_LOCAL_W` |
+  | Power, speed or Maximum Speed | Spiral | `glow` and `glow_timer`, or `maxspeed_flag`, of `PL31_LOCAL_W` |
+  | Mirror Image | Morrigan | `on` of `PL03_MIRROR_W` |
+  | The power-up after Chaos Dimension | Shuma-Gorath | `power_step` of `PL2D_LOCAL_W` |
+
+  The exempt ones are listed in `pds_exempt_installs` (between `PDS_INSTALLS_BEGIN` and `PDS_INSTALLS_END`); it ships
+  with Hayato's Plasma Field alone. While the fighter behind a hit (its own, or its shot's) is in one, `pl_pds_on_hit`
+  sets `pds_step` to 0. The use is still counted and the repeat still deals less, so the steps come at once when the
+  install ends, and the damage floor still frees the opponent.
+- `MVC2_PDS_TRACE=1` logs a `PDS` line for every hit of a flagged move (`exempt=` is the exempt install, 0 for none),
+  for its damage and for the reaction a step leaves. `MVC2_PDS_TEST=1` flags Ryu's six standing normals as one move,
+  Ken's `5HK` as another and Morrigan's `5LP` as a third, and makes her Mirror Image an exempt install, for a test run;
   with it, `MVC2_PDS_TEST_STEP1`, `_STEP2` and `_STEP4` add 1, 2 and 4 to every flagged hit's step.
 
 **The reaction isn't always the row's.** The row's reaction is just the starting point. `pl_damage` and `dm_data_set`

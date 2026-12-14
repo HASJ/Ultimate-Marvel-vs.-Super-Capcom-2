@@ -16,6 +16,20 @@
 #define PDS_STUN_SHIFT	4
 #define PDS_END			0x80	/* step 5: it no longer combos */
 
+/* The installs PDS knows (pl_pds_install reads each on its fighter). The ones in pds_exempt_installs (pl_pds.c) exempt
+   their fighter's flagged moves from the steps while they last. A new one is added at the end: the numbers are kept */
+#define PDS_INST_HAYATO_FIELD		1	/* Hayato's Plasma Field: hyper_timer */
+#define PDS_INST_STRIDER_OUROBOROS	2	/* Strider's Ouroboros: option_flag */
+#define PDS_INST_WOLVERINE_CHARGE	3	/* both Wolverines' Berserker Charge: speed_up_timer */
+#define PDS_INST_JUGGERNAUT_POWERUP	4	/* Juggernaut's Cytorrak Power-up, until a hit uses it: pw_on */
+#define PDS_INST_SAMURAI_ELEMENT	5	/* Silver Samurai's fire, ice or thunder: elem_flag and elem_timer */
+#define PDS_INST_ZANGIEF_MECHA		6	/* Mecha Zangief, which has no time limit: ARMOR_HEAVY */
+#define PDS_INST_COLOSSUS_ARMOR		7	/* Colossus's Super Armor: armor_flag and his armor_timer */
+#define PDS_INST_SPIRAL_DANCE		8	/* Spiral's power, speed or Maximum Speed: glow and glow_timer, maxspeed_flag */
+#define PDS_INST_MORRIGAN_MIRROR	9	/* Morrigan's Mirror Image (the mod's): PL03_MIRROR's on */
+#define PDS_INST_SHUMA_CHAOS		10	/* Shuma-Gorath's power-up after Chaos Dimension: power_step */
+
+extern int pl_pds_install( const PLAYER_WORK *pl_w );
 extern void pl_pds_combo_reset( PLAYER_WORK *dm_w );
 extern void pl_pds_move_start( PLAYER_WORK *at_w );
 extern void pl_pds_on_hit( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, const HIT_DATA *hd );

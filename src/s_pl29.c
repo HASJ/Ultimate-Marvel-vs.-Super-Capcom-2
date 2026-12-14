@@ -5,20 +5,7 @@
 #include "pl_color.h"
 #include "pl29_def.h"
 
-/* the character's own work, in tlocal */
-typedef struct PL29_LOCAL_W {
-	Uint8	rush_col;		/* 00: the charge of sp_headcrush has set his colour */
-	Sint8	flash;			/* 01: the charge's flash, 0 to 3 */
-	Sint8	pw_timer;		/* 02: frames left of the power-up's pose, sp_powerup */
-	Uint8	unk_03;
-	Uint8	pw_on;			/* 04: the power-up is on */
-	Uint8	pw_set;			/* 05: sp_powerup asks for it; the next move clears it */
-	Sint8	pw_used;		/* 06: a powered hit or a throw has used it */
-	Sint8	pw_glow;		/* 07: its glow, 0 to 7 */
-	Uint8	unk_08[2];
-	Sint16	rush_time;		/* 0a: frames the charge may still last */
-	Sint8	rush_hits;		/* 0c: hits the charge has made */
-} PL29_LOCAL_W;
+/* the character's own work, in tlocal: PL29_LOCAL_W (pl29_def.h) */
 
 /* the code reaches tlocal afresh each time rather than through a pointer */
 #define LW	( ( PL29_LOCAL_W * )pl_w->tlocal )

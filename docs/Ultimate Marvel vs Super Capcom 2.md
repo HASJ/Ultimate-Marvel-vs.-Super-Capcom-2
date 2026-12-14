@@ -491,9 +491,11 @@ Deferred from v0.6.50 on 2026-11-26: it came after the tools and the move editor
     - Step 4 on a standing push-back has its own code: its hit stun is the length of the animation, which is stepped faster
   - [x] Freeze, shock, dizzy crumple and curse reactions are exempt from the steps for now (the steps touch only the launches and the push-back)
   - [/] Hyper combos are exempt from every step (they are not counted; the steps are not built)
-  - [ ] Installs on a list of exempt installs (Hayato's, for example) are exempt while they last. Uses made during an exempt install are counted
+  - [x] Installs on a list of exempt installs (Hayato's, for example) are exempt from the steps while they last. Uses made during an exempt install are counted
     - The list is apart from the hyper mark (`A_HYPER` on a hit), which also changes a hit's damage scaling, gauge and guard
-  - [ ] The flags and the list of exempt installs are a rules table that the move editor edits, like the bounce rules
+    - The list is `pds_exempt_installs` (`src/pl_pds.c`); it ships with Hayato's Plasma Field alone. The engine reads ten installs (`PDS_INST_...`, `include/pl_pds.h`), which are the ones that can be listed
+    - During an exempt install each repeat still deals 80% of the one before, and the damage floor still frees the opponent (the supervisor's reading, not ruled)
+  - [/] The flags and the list of exempt installs are a rules table that the move editor edits, like the bounce rules. Both tables are in the engine; the editor's part is not built
   - [x] Every character's vital is 200, up from 144 (`VITAL_MAX`). The heals and the characters' own vital limits keep their point values
   - [/] Move editor: properties set per strength of one move, such as a soft knockdown on the light version and a hard one on the heavy, or a different knock-back power or launch angle. Done against an opponent in the air: the "Against an Airborne Opponent" block (knockdown, launch angle and power per version, `air_hit_rules` in `src/pl_bounce.c`), shown in blue on the canvas, where the arrow's tip can be dragged. Open: the same against a grounded opponent
   - [x] The floor: a use whose damage would go under 1% (the 22nd) frees the opponent at once, as step 5 does (the user, 2026-12-14)
