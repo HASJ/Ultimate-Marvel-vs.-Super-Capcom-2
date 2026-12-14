@@ -1747,6 +1747,83 @@ static void test_a_drag_that_cannot_start_reports_why(App *app)
     app_test_check_reported(app, want);
 }
 
+/* A drag changes the frame on show only (the user's ruling of 2026-12-14): Juggernaut's jumping HP names FrameBox 87 on
+ * its frames 3 to 10, and with Clone Shared on Edit on the frame dragged gets its own row; off, all eight change. */
+static void test_a_drag_changes_the_frame_on_show_only(App *app)
+{
+    const ActionEntry *act = NULL;
+    for (size_t i = 0; i < app->char_data->actions.n && !act; i++)
+        if (app->char_data->actions.v[i].seq_name && !strcmp(app->char_data->actions.v[i].seq_name, "pl29_jump_p_02"))
+            act = &app->char_data->actions.v[i];
+    CHECK(act != NULL);
+    if (!act || !app_jump_to_state(app, act->group, act->anim_idx, false)) return;
+    const int64_t base = app_current_state_first_frame(app);
+    for (int on = 1; on >= 0; on--) {
+        tkc_var_set(app->tk, app->var_clone_shared, on ? "1" : "0");
+        app->current_frame_idx = base + 5;
+        app->current_tick_in_frame = 0;
+        app_strip_sel_reset(app);
+        CGFrame *fr = app_current_frame(app);
+        CHECK(fr != NULL && fr->box == 87);
+        if (!fr || fr->box != 87) return;
+        const char *slot = NULL;
+        int64_t hb = 0;
+        for (size_t s = 0; s < 7 && !slot; s++) {
+            hb = app_get_slot_raw(app, &app->char_data->frame_boxes.v[87], APP_BOX_SLOT_ORDER[s]) & CONST_BOX_MASK;
+            if (hb > 0) slot = APP_BOX_SLOT_ORDER[s];
+        }
+        CHECK(slot != NULL);
+        if (!slot) return;
+        app->selected_box_slot = slot;
+        tkc_var_set(app->tk, app->var_hb_slot, slot);
+        app_sync_frame_to_ui(app);
+        app_redraw_canvas(app);
+        const AppBoxRect *r = NULL;
+        for (size_t i = 0; i < app->box_screen_rects.n && !r; i++)
+            if (!strcmp(app->box_screen_rects.v[i].slot, slot)) r = &app->box_screen_rects.v[i];
+        CHECK(r != NULL);
+        if (!r) return;
+        const double xm = (r->x0 + r->x1) / 2.0, ym = (r->y0 + r->y1) / 2.0;
+        const HitBox before = app->char_data->hit_boxes.v[hb];
+        const size_t n_fb = app->char_data->frame_boxes.n, n_hb = app->char_data->hit_boxes.n;
+        const size_t depth = app->undo_stack.n;
+        app_on_canvas_lpress(app, xm, ym);
+        CHECK(app->drag_mode != NULL && !strcmp(app->drag_mode, "move"));
+        app_on_canvas_ldrag(app, xm + 10.0, ym);
+        app_on_canvas_ldrag(app, xm + 24.0, ym);
+        app_on_canvas_lrelease(app);
+        CHECK_INT_EQ(app->undo_stack.n, depth + 1);
+        size_t frames = 0;
+        CGFrame **frs = app_current_frames(app, &frames);
+        for (int i = 3; i <= 10; i++) CHECK_INT_EQ(frs[base + i]->box, on && i == 5 ? (int64_t)n_fb : 87);
+        free(frs);
+        CHECK_INT_EQ(app->char_data->frame_boxes.n, n_fb + (size_t)on);
+        const int64_t shown = app_get_slot_raw(app, &app->char_data->frame_boxes.v[app_current_frame(app)->box], slot) &
+                              CONST_BOX_MASK;
+        CHECK(on ? shown != hb : shown == hb); /* the frame's own HitBox row (a free one) or the shared one */
+        CHECK(app->char_data->hit_boxes.v[shown].x != before.x);
+        const char *status = tkc_var_get(app->tk, app->var_status);
+        if (on) {
+            char want[192];
+            snprintf(want, sizeof want,
+                     "Moved %s on this frame. FrameBox cloned because 7 other frames use it. HitBox cloned because other "
+                     "FrameBoxes use it. Ctrl+Z to undo.",
+                     app_undo_box_name("", slot));
+            CHECK_STR_EQ(status, want);
+            CHECK(!memcmp(&app->char_data->hit_boxes.v[hb], &before, sizeof before)); /* the other seven's box */
+        } else {
+            CHECK(strstr(status, "cloned") == NULL);
+        }
+        app_undo(app);
+        CHECK_INT_EQ(app->char_data->frame_boxes.n, n_fb);
+        CHECK_INT_EQ(app->char_data->hit_boxes.n, n_hb);
+        frs = app_current_frames(app, &frames);
+        for (int i = 3; i <= 10; i++) CHECK_INT_EQ(frs[base + i]->box, 87);
+        free(frs);
+        CHECK(!memcmp(&app->char_data->hit_boxes.v[hb], &before, sizeof before));
+    }
+}
+
 static void run_on(int id, void (*test)(App *))
 {
     App *app = app_test_shared_get(id);
@@ -1799,6 +1876,7 @@ void suite_app_canvas(void)
     run_on(0x1E, test_box_coords_read_back_as_python_computes_them);
 
     run_on(0x05, test_the_throw_box_is_drawn_purple_and_dashed_with_its_label);
+    run_on(0x29, test_a_drag_changes_the_frame_on_show_only);
     app_test_shared_close();
 
     /* each opens its own editor, after the shared one is closed */

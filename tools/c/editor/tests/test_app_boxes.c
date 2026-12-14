@@ -11,7 +11,9 @@
  *      test_lift_edit_undoes_and_clones_a_shared_row, test_lift_number_waits_for_the_box,
  *      test_lift_spinbox_calls_the_waiting_handler);
  *   - Additional tests for slot selection, push stance, frame-box clone, remove keeping row, id table growth,
- *     empty-slot coords and out-of-range pushbox edit. */
+ *     empty-slot coords and out-of-range pushbox edit;
+ *   - an edit of one frame's box changes that frame alone (the user's ruling of 2026-12-14), on Juggernaut's jumping HP,
+ *     whose FrameBox 87 eight frames of one animation name. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -913,6 +915,217 @@ static void test_a_box_edit_that_cannot_run_reports_why(App *app)
     app_test_check_reported(app, want);
 }
 
+/* ---- an edit changes the frame on show only ---- */
+
+/* Juggernaut's jumping HP (pl29_jump_p_02) names FrameBox 87 on its frames 3 to 10 and nowhere else. */
+enum { JUG_FB = 87, JUG_FIRST = 3, JUG_LAST = 10, JUG_AT = 5 };
+
+typedef struct {
+    int64_t base;     /* the strip block of the state's first frame */
+    const char *slot; /* the first slot of row 87 that holds a box */
+    int64_t raw, hb;  /* that slot's word and HitBox ID */
+    HitBox box;       /* that HitBox's numbers */
+    size_t n_fb, n_hb;
+} Jug;
+
+static int64_t jug_frame_box(App *app, int64_t block)
+{
+    size_t n = 0;
+    CGFrame **frs = app_current_frames(app, &n);
+    int64_t box = block >= 0 && (size_t)block < n ? frs[block]->box : -1;
+    free(frs);
+    return box;
+}
+
+/* The state's frame JUG_AT on show (one strip block selected), the slot picked, no undo step. */
+static bool jug_setup(App *app, Jug *j)
+{
+    const ActionEntry *act = NULL;
+    for (size_t i = 0; i < app->char_data->actions.n && !act; i++)
+        if (app->char_data->actions.v[i].seq_name && !strcmp(app->char_data->actions.v[i].seq_name, "pl29_jump_p_02"))
+            act = &app->char_data->actions.v[i];
+    if (!act || !app_jump_to_state(app, act->group, act->anim_idx, false)) return false;
+    TKC(app->tk, app->workspaces, "select", app->ws_move);
+    j->base = app_current_state_first_frame(app);
+    app->current_frame_idx = j->base + JUG_AT;
+    app->current_tick_in_frame = 0;
+    app_strip_sel_reset(app);
+    if (jug_frame_box(app, app->current_frame_idx) != JUG_FB) return false;
+    j->slot = NULL;
+    for (size_t s = 0; s < 7 && !j->slot; s++) {
+        j->raw = app_get_slot_raw(app, &app->char_data->frame_boxes.v[JUG_FB], APP_BOX_SLOT_ORDER[s]);
+        if ((j->raw & CONST_BOX_MASK) > 0) j->slot = APP_BOX_SLOT_ORDER[s];
+    }
+    if (!j->slot) return false;
+    j->hb = j->raw & CONST_BOX_MASK;
+    j->box = app->char_data->hit_boxes.v[j->hb];
+    j->n_fb = app->char_data->frame_boxes.n;
+    j->n_hb = app->char_data->hit_boxes.n;
+    app->selected_box_slot = j->slot;
+    tkc_var_set(app->tk, app->var_hb_slot, j->slot);
+    app_sync_frame_to_ui(app);
+    clear_stacks(app);
+    return true;
+}
+
+/* Only the frame on show changed: it names a new row, the other seven still name row 87, whose slot and box are as they
+ * were. */
+static void jug_one_frame(App *app, const Jug *j)
+{
+    CHECK_INT_EQ(app->char_data->frame_boxes.n, j->n_fb + 1);
+    for (int i = JUG_FIRST; i <= JUG_LAST; i++)
+        CHECK_INT_EQ(jug_frame_box(app, j->base + i), i == JUG_AT ? (int64_t)j->n_fb : JUG_FB);
+    CHECK_INT_EQ(app_get_slot_raw(app, &app->char_data->frame_boxes.v[JUG_FB], j->slot), j->raw);
+    CHECK(!memcmp(&app->char_data->hit_boxes.v[j->hb], &j->box, sizeof j->box));
+}
+
+/* One undo takes the clone away with the edit. */
+static void jug_undone(App *app, const Jug *j)
+{
+    CHECK_INT_EQ(app->undo_stack.n, 1);
+    app_undo(app);
+    CHECK_INT_EQ(app->char_data->frame_boxes.n, j->n_fb);
+    CHECK_INT_EQ(app->char_data->hit_boxes.n, j->n_hb);
+    for (int i = JUG_FIRST; i <= JUG_LAST; i++) CHECK_INT_EQ(jug_frame_box(app, j->base + i), JUG_FB);
+    CHECK_INT_EQ(app_get_slot_raw(app, &app->char_data->frame_boxes.v[JUG_FB], j->slot), j->raw);
+    CHECK(!memcmp(&app->char_data->hit_boxes.v[j->hb], &j->box, sizeof j->box));
+}
+
+/* With the switch off all eight keep naming row 87, so all eight show the change. */
+static void jug_all_eight(App *app, const Jug *j)
+{
+    CHECK_INT_EQ(app->char_data->frame_boxes.n, j->n_fb);
+    CHECK_INT_EQ(app->char_data->hit_boxes.n, j->n_hb);
+    for (int i = JUG_FIRST; i <= JUG_LAST; i++) CHECK_INT_EQ(jug_frame_box(app, j->base + i), JUG_FB);
+    CHECK(memcmp(&app->char_data->hit_boxes.v[j->hb], &j->box, sizeof j->box) != 0);
+}
+
+static bool status_has(App *app, const char *text)
+{
+    return strstr(tkc_var_get(app->tk, app->var_status), text) != NULL;
+}
+
+#define JUG_FB_NOTE " FrameBox cloned because 7 other frames use it."
+#define JUG_HB_NOTE " HitBox cloned because other FrameBoxes use it."
+
+static void test_a_nudge_key_changes_the_frame_on_show_only(App *app)
+{
+    Jug j;
+    CHECK(jug_setup(app, &j));
+    app_test_clock_set(300.0);
+    app_test_clock_step(0.05);
+    CHECK(app_press_key(app, "Right", app->canvas, 0));
+    jug_one_frame(app, &j);
+    CHECK(status_has(app, JUG_FB_NOTE JUG_HB_NOTE));
+    CHECK(app_press_key(app, "Right", app->canvas, 0)); /* the row is the frame's own now: nothing more to clone */
+    jug_one_frame(app, &j);
+    CHECK(!status_has(app, "cloned"));
+    jug_undone(app, &j);
+
+    CHECK(jug_setup(app, &j));
+    tkc_var_set(app->tk, app->var_clone_shared, "0");
+    app_test_clock_set(310.0);
+    CHECK(app_press_key(app, "Right", app->canvas, 0));
+    jug_all_eight(app, &j);
+    CHECK(!status_has(app, "cloned"));
+    app_undo(app);
+}
+
+/* The box form's X and HitBox ID, committed as Enter commits them. */
+static void test_the_box_form_changes_the_frame_on_show_only(App *app)
+{
+    Jug j;
+    char *sp_x = app_test_find_by_var(app->tk, ".", "TSpinbox", app->var_hb_x);
+    char *sp_id = app_test_find_by_var(app->tk, ".", "TSpinbox", app->var_hb_id);
+    AppField *fx = sp_x ? app_field_of(app, sp_x) : NULL, *fid = sp_id ? app_field_of(app, sp_id) : NULL;
+    CHECK(fx != NULL && fid != NULL);
+    if (!fx || !fid) return;
+    char want[192];
+
+    CHECK(jug_setup(app, &j));
+    app_field_commit(fx, "enter"); /* Enter on the number the box has: no edit, so no clone and no step */
+    CHECK_INT_EQ(app->char_data->frame_boxes.n, j.n_fb);
+    CHECK_INT_EQ(app->undo_stack.n, 0);
+
+    tkc_var_set_int(app->tk, app->var_hb_x, j.box.x + 3);
+    app_field_commit(fx, "enter");
+    jug_one_frame(app, &j);
+    int64_t own = app_get_slot_raw(app, &app->char_data->frame_boxes.v[j.n_fb], j.slot) & CONST_BOX_MASK;
+    CHECK_INT_EQ(app->char_data->hit_boxes.v[own].x, j.box.x + 3);
+    snprintf(want, sizeof want, "Changed %s on this frame." JUG_FB_NOTE JUG_HB_NOTE " Ctrl+Z to undo.",
+             app_undo_box_name("", j.slot));
+    CHECK_STR_EQ(tkc_var_get(app->tk, app->var_status), want);
+    int64_t form_box = -1; /* the frame form names the new row */
+    CHECK(app_intvar_get(app->tk, app->var_fr_box, &form_box));
+    CHECK_INT_EQ(form_box, j.n_fb);
+    jug_undone(app, &j);
+
+    CHECK(jug_setup(app, &j));
+    tkc_var_set_int(app->tk, app->var_hb_id, j.hb + 1);
+    app_field_commit(fid, "enter");
+    jug_one_frame(app, &j);
+    CHECK_INT_EQ(app_get_slot_raw(app, &app->char_data->frame_boxes.v[j.n_fb], j.slot) & CONST_BOX_MASK, j.hb + 1);
+    snprintf(want, sizeof want, "Set HitBox ID %lld of %s on this frame." JUG_FB_NOTE " Ctrl+Z to undo.",
+             (long long)(j.hb + 1), app_undo_box_name("", j.slot));
+    CHECK_STR_EQ(tkc_var_get(app->tk, app->var_status), want);
+    jug_undone(app, &j);
+
+    CHECK(jug_setup(app, &j));
+    tkc_var_set(app->tk, app->var_clone_shared, "0");
+    tkc_var_set_int(app->tk, app->var_hb_x, j.box.x + 3);
+    app_field_commit(fx, "enter");
+    jug_all_eight(app, &j);
+    CHECK_INT_EQ(app->char_data->hit_boxes.v[j.hb].x, j.box.x + 3);
+    app_undo(app);
+    free(sp_x);
+    free(sp_id);
+}
+
+/* Add Box, Remove Box and the flags clone the FrameBox the same way. */
+static void test_add_remove_and_flags_change_the_frame_on_show_only(App *app)
+{
+    Jug j;
+    CHECK(jug_setup(app, &j));
+    tkc_var_set(app->tk, app->var_hb_throw_bit, "1");
+    app_on_hb_flags_changed(app);
+    jug_one_frame(app, &j);
+    CHECK_STR_EQ(tkc_var_get(app->tk, app->var_status),
+                 "Changed the box flags on this frame." JUG_FB_NOTE " Ctrl+Z to undo.");
+    jug_undone(app, &j);
+
+    CHECK(jug_setup(app, &j));
+    CHECK(app_press_key(app, "Delete", app->canvas, 0));
+    jug_one_frame(app, &j);
+    CHECK_INT_EQ(app_get_slot_raw(app, &app->char_data->frame_boxes.v[j.n_fb], j.slot), 0);
+    CHECK(status_has(app, JUG_FB_NOTE));
+    jug_undone(app, &j);
+
+    CHECK(jug_setup(app, &j));
+    const char *empty = NULL;
+    for (size_t s = 0; s < 7 && !empty; s++)
+        if (!app_get_slot_raw(app, &app->char_data->frame_boxes.v[JUG_FB], APP_BOX_SLOT_ORDER[s]))
+            empty = APP_BOX_SLOT_ORDER[s];
+    CHECK(empty != NULL);
+    if (!empty) return;
+    app->selected_box_slot = empty;
+    tkc_var_set(app->tk, app->var_hb_slot, empty);
+    char *remove = find_by_text(app->tk, ".", "TButton", "Remove Box");
+    CHECK(remove != NULL);
+    if (remove) { /* nothing to remove: no step and no clone */
+        TKC(app->tk, remove, "invoke");
+        CHECK_INT_EQ(app->char_data->frame_boxes.n, j.n_fb);
+        CHECK_INT_EQ(app->undo_stack.n, 0);
+        CHECK(status_has(app, "has no box on this frame."));
+        free(remove);
+    }
+    app_add_box_to_slot(app);
+    jug_one_frame(app, &j);
+    CHECK(status_has(app, "Added HitBox #"));
+    CHECK(status_has(app, JUG_FB_NOTE));
+    CHECK_INT_EQ(app_get_slot_raw(app, &app->char_data->frame_boxes.v[JUG_FB], empty), 0);
+    jug_undone(app, &j);
+}
+
 static void run_on(int id, void (*test)(App *))
 {
     App *app = app_test_shared_get(id);
@@ -952,6 +1165,10 @@ void suite_app_boxes(void)
     run_on(0x00, test_coords_on_an_empty_slot_change_nothing);
     run_on(0x00, test_a_pushbox_edit_past_the_table_changes_nothing);
     run_on(0x00, test_a_box_edit_that_cannot_run_reports_why);
+
+    run_on(0x29, test_a_nudge_key_changes_the_frame_on_show_only);
+    run_on(0x29, test_the_box_form_changes_the_frame_on_show_only);
+    run_on(0x29, test_add_remove_and_flags_change_the_frame_on_show_only);
 
     run_on(0x1E, test_box_flag_words_survive_the_form);
     run_on(0x1E, test_the_throw_box_and_body3_controls_still_apply);

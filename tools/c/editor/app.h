@@ -160,6 +160,13 @@ typedef struct {
     size_t hb_cloned;    /* HitBoxes cloned (or to clone) because a FrameBox the edit leaves alone names them */
 } AppGroupTargets;
 
+/* What an edit of the frame on show cloned so that no other frame changes (app_boxes.c, app_canvas.c): the number of
+ * other frames that named its FrameBox (0: the row was not cloned) and whether the slot's HitBox row was cloned. */
+typedef struct {
+    size_t fb_others;
+    bool hb;
+} AppBoxClone;
+
 typedef VEC(ScrollableFrame *) AppScrollers;
 
 /* The workspaces of the notebook: Move, Character, Assists & Timers, Movelist, Tables, Sprites */
@@ -540,7 +547,15 @@ void app_canvas_free(App *app);
 int64_t app_get_slot_raw(const App *app, const FrameBox *fb, const char *slot);   /* _get_slot_raw (3406) */
 void app_set_slot_raw(App *app, FrameBox *fb, const char *slot, int64_t value);   /* _set_slot_raw (3411) */
 int64_t app_resolve_box_for_slot(App *app, const FrameBox *fb, const char *slot, HitBox **hb); /* (3415); *hb NULL: None */
-void app_ensure_unshared_for_drag(App *app); /* _ensure_unshared_for_drag (3682); also key_actions.py:301 */
+/* _ensure_unshared_for_drag (3682); also key_actions.py:301. With Clone Shared on Edit on, clones the FrameBox of the
+ * frame on show when any other frame names it, then the selected slot's HitBox when another FrameBox names it, once per
+ * drag (drag_cloned_done); returns what this call cloned. */
+AppBoxClone app_ensure_unshared_for_drag(App *app);
+/* How many frames besides one name FrameBox fb_idx (app_boxes.c): an edit of a frame clones the row when this is not 0. */
+size_t app_box_other_frames(App *app, int64_t fb_idx);
+/* " FrameBox cloned because 7 other frames use it." and " HitBox cloned because other FrameBoxes use it.", for the
+ * clones c holds (nothing for none): the end of an edit's status line (app_boxes.c). */
+void app_box_clone_note(StrBuf *sb, AppBoxClone c);
 void app_on_canvas_hover(App *app, double x, double y);     /* _on_canvas_hover (3641); also the hover readout */
 void app_on_canvas_leave(App *app);                         /* <Leave>: the hover readout is cleared */
 void app_on_canvas_lpress(App *app, double x, double y);    /* _on_canvas_lpress (3656) */

@@ -13,6 +13,10 @@
  * - the share label counts the frames that name the frame's FrameBox outside the frame strip's range
  *   (app_strip_box_uses: "FrameBox#87 shared with 7 frames outside the selection"), where the Python counts sequences;
  *   cloning a shared FrameBox redraws the strip, whose blocks mark the frames that share it;
+ * - an edit of the frame on show changes only that frame (the user's ruling of 2026-12-14): with Clone Shared on Edit on,
+ *   a FrameBox that any other frame names, in another animation or in the same one, is cloned first (the Python clones it
+ *   only when another animation names it), and the status line says so (app_box_clone_note). An apply that would change
+ *   nothing, and Remove Box on an empty slot, make no undo step and no clone;
  * - with a range of blocks on the strip (app_group_edit.c, none of it in the Python), the arrow keys and Alt+arrows give
  *   the slot's box on every selected frame the same change (nudge_group; refused, nothing changed, when a box would
  *   leave the form's range, where a single box's half size stops at 1), and X, Y, Half-W, Half-H and HitBox ID typed
@@ -104,12 +108,31 @@ static const char *canonical_slot(const char *slot)
     return APP_BOX_SLOT_ORDER[0];
 }
 
-static size_t count_fb_users(const CharSourceData *cd, int64_t fb_idx)
+size_t app_box_other_frames(App *app, int64_t fb_idx)
 {
-    StrList u = c_data_count_frame_box_users(cd, fb_idx);
-    size_t n = u.n;
-    strlist_free(&u);
-    return n;
+    size_t n = app_strip_box_uses(app, fb_idx, NULL);
+    return n > 1 ? n - 1 : 0;
+}
+
+void app_box_clone_note(StrBuf *sb, AppBoxClone c)
+{
+    if (c.fb_others)
+        sb_printf(sb, " FrameBox cloned because %zu other frame%s it.", c.fb_others,
+                  c.fb_others == 1 ? " uses" : "s use");
+    if (c.hb) sb_puts(sb, " HitBox cloned because other FrameBoxes use it.");
+}
+
+/* The status line of an edit that says nothing else: only when it cloned a row, so the clone is not hidden. */
+static void clone_status(App *app, const char *done, AppBoxClone c)
+{
+    if (!c.fb_others && !c.hb) return;
+    StrBuf sb;
+    sb_init(&sb);
+    sb_printf(&sb, "%s on this frame.", done);
+    app_box_clone_note(&sb, c);
+    sb_puts(&sb, " Ctrl+Z to undo.");
+    app_set_status(app, sb.s);
+    sb_free(&sb);
 }
 
 static size_t count_hb_users(const CharSourceData *cd, int64_t hb_idx)
@@ -120,17 +143,21 @@ static size_t count_hb_users(const CharSourceData *cd, int64_t hb_idx)
     return n;
 }
 
-static bool maybe_clone_fb(App *app, CGFrame *fr)
+/* With Clone Shared on Edit on, a FrameBox that any other frame names (of this animation or another) is cloned for the
+ * frame on show; *cloned says what was done. False: the switch cannot be read (reported). */
+static bool maybe_clone_fb(App *app, CGFrame *fr, AppBoxClone *cloned)
 {
+    *cloned = (AppBoxClone){0};
     bool clone_shared = false;
     if (!boolvar_get(app->tk, app->var_clone_shared, &clone_shared)) return false;
-    if (clone_shared && count_fb_users(app->char_data, fr->box) > 1)
-        fr->box = c_data_clone_frame_box(app->char_data, fr->box);
+    cloned->fb_others = clone_shared ? app_box_other_frames(app, fr->box) : 0;
+    if (cloned->fb_others) fr->box = c_data_clone_frame_box(app->char_data, fr->box);
     return true;
 }
 
-/* Check clone prerequisites before a form edit creates its undo snapshot. */
-static bool box_form_prepare(App *app, const CGFrame *fr, bool *clone)
+/* Check clone prerequisites before a form edit creates its undo snapshot: *others is how many other frames name the
+ * FrameBox that the edit must clone (0: no clone). */
+static bool box_form_prepare(App *app, const CGFrame *fr, size_t *others)
 {
     if (fr->box < 0 || (uint64_t)fr->box >= app->char_data->frame_boxes.n) {
         app_set_status(app, "Invalid FrameBox index");
@@ -138,8 +165,8 @@ static bool box_form_prepare(App *app, const CGFrame *fr, bool *clone)
     }
     bool shared;
     if (!boolvar_get(app->tk, app->var_clone_shared, &shared)) return false;
-    *clone = shared && count_fb_users(app->char_data, fr->box) > 1;
-    if (*clone && app->char_data->frame_boxes.n > UINT16_MAX) {
+    *others = shared ? app_box_other_frames(app, fr->box) : 0;
+    if (*others && app->char_data->frame_boxes.n > UINT16_MAX) {
         app_set_status(app, "FrameBox table is full");
         return false;
     }
@@ -518,7 +545,8 @@ void app_add_box_to_slot(App *app)
         return;
     }
     app_push_undo(app, app_undo_box_name("add", app->selected_box_slot));
-    if (!maybe_clone_fb(app, fr)) return;
+    AppBoxClone cloned;
+    if (!maybe_clone_fb(app, fr, &cloned)) return;
     if (fr->box < 0 || (uint64_t)fr->box >= app->char_data->frame_boxes.n) {
         app_report_error(app, "Box not added: the frame's FrameBox #%lld is not in the table", (long long)fr->box);
         return;
@@ -532,10 +560,13 @@ void app_add_box_to_slot(App *app)
     app_sync_frame_to_ui(app);
     app_refresh_timeline(app);
     if (!app_try_redraw_canvas(app)) return;
-    char msg[128];
-    snprintf(msg, sizeof msg, "Added HitBox #%lld to %s (FrameBox #%lld).", (long long)new_id, app->selected_box_slot,
-             (long long)fr->box);
-    app_set_status(app, msg);
+    StrBuf sb;
+    sb_init(&sb);
+    sb_printf(&sb, "Added HitBox #%lld to %s (FrameBox #%lld).", (long long)new_id, app->selected_box_slot,
+              (long long)fr->box);
+    app_box_clone_note(&sb, cloned);
+    app_set_status(app, sb.s);
+    sb_free(&sb);
 }
 
 static void remove_box_from_slot(App *app)
@@ -546,8 +577,15 @@ static void remove_box_from_slot(App *app)
         tkc_msg_info(app->tk, NULL, "Pushbox", "Pushbox cannot be removed; set w=0, h=0 if needed.");
         return;
     }
+    if (!app_get_slot_raw(app, app_get_frame_box(app, fr->box), app->selected_box_slot)) {
+        char none[128]; /* nothing to remove: no undo step and no clone of a shared row */
+        snprintf(none, sizeof none, "%s has no box on this frame.", app->selected_box_slot);
+        app_set_status(app, none);
+        return;
+    }
     app_push_undo(app, app_undo_box_name("delete", app->selected_box_slot));
-    if (!maybe_clone_fb(app, fr)) return;
+    AppBoxClone cloned;
+    if (!maybe_clone_fb(app, fr, &cloned)) return;
     if (fr->box < 0 || (uint64_t)fr->box >= app->char_data->frame_boxes.n) {
         app_report_error(app, "Box not removed: the frame's FrameBox #%lld is not in the table", (long long)fr->box);
         return;
@@ -558,9 +596,12 @@ static void remove_box_from_slot(App *app)
     app_sync_frame_to_ui(app);
     app_refresh_timeline(app);
     if (!app_try_redraw_canvas(app)) return;
-    char msg[128];
-    snprintf(msg, sizeof msg, "Cleared %s on FrameBox #%lld.", app->selected_box_slot, (long long)fr->box);
-    app_set_status(app, msg);
+    StrBuf sb;
+    sb_init(&sb);
+    sb_printf(&sb, "Cleared %s on FrameBox #%lld.", app->selected_box_slot, (long long)fr->box);
+    app_box_clone_note(&sb, cloned);
+    app_set_status(app, sb.s);
+    sb_free(&sb);
 }
 
 static void on_hb_id_changed(App *app)
@@ -569,16 +610,19 @@ static void on_hb_id_changed(App *app)
     CGFrame *fr = app_current_frame(app);
     if (!fr || !strcmp(app->selected_box_slot, "push_box")) return;
     int64_t new_id = 0;
-    bool clone;
+    AppBoxClone cloned = {0};
     if (!intvar_get(app->tk, app->var_hb_id, &new_id) || new_id < 0 || new_id > CONST_BOX_MASK ||
-        !box_form_prepare(app, fr, &clone)) return;
+        !box_form_prepare(app, fr, &cloned.fb_others)) return;
     if (id_group(app, new_id)) return;
+    if ((app_get_slot_raw(app, &app->char_data->frame_boxes.v[fr->box], app->selected_box_slot) & CONST_BOX_MASK) ==
+        new_id)
+        return; /* the slot already names it: no edit, so no clone */
     app_push_undo(app, app_undo_box_name("id of", app->selected_box_slot));
     while ((uint64_t)new_id >= app->char_data->hit_boxes.n) {
         HitBox zero = {0, 0, 0, 0};
         VEC_PUSH(&app->char_data->hit_boxes, zero);
     }
-    if (clone) fr->box = c_data_clone_frame_box(app->char_data, fr->box);
+    if (cloned.fb_others) fr->box = c_data_clone_frame_box(app->char_data, fr->box);
     FrameBox *fb = &app->char_data->frame_boxes.v[fr->box];
     int64_t flags = app_get_slot_raw(app, fb, app->selected_box_slot) & ~CONST_BOX_MASK;
     app_set_slot_raw(app, fb, app->selected_box_slot, flags | new_id);
@@ -586,6 +630,10 @@ static void on_hb_id_changed(App *app)
     app_sync_frame_to_ui(app);
     app_refresh_timeline(app);
     app_redraw_canvas(app);
+    char done[64];
+    snprintf(done, sizeof done, "Set HitBox ID %lld of %s", (long long)new_id,
+             app_undo_box_name("", app->selected_box_slot));
+    clone_status(app, done, cloned);
 }
 
 void app_on_hb_flags_changed(App *app)
@@ -593,8 +641,8 @@ void app_on_hb_flags_changed(App *app)
     if (app->suppress_callbacks || !app->char_data) return;
     CGFrame *fr = app_current_frame(app);
     if (!fr) return;
-    bool clone;
-    if (!box_form_prepare(app, fr, &clone)) return;
+    AppBoxClone cloned = {0};
+    if (!box_form_prepare(app, fr, &cloned.fb_others)) return;
     FrameBox candidate = app->char_data->frame_boxes.v[fr->box];
     FrameBox *fb = &candidate;
     bool throw_bit = false;
@@ -623,12 +671,19 @@ void app_on_hb_flags_changed(App *app)
         fb->catch_box2 = field_bits_with_catch2_lift(fb->catch_box2, false, 0);
     }
 
+    if (!memcmp(&candidate, &app->char_data->frame_boxes.v[fr->box], sizeof candidate)) { /* no edit, so no clone */
+        app_sync_frame_to_ui(app);
+        app_redraw_canvas(app);
+        return;
+    }
     app_push_undo(app, app_undo_box_name("flags of", app->selected_box_slot));
-    if (clone) fr->box = c_data_clone_frame_box(app->char_data, fr->box);
+    if (cloned.fb_others) fr->box = c_data_clone_frame_box(app->char_data, fr->box);
     app->char_data->frame_boxes.v[fr->box] = candidate;
     app->dirty_data = true;
     app_sync_frame_to_ui(app);
+    if (cloned.fb_others) app_refresh_timeline(app); /* the shared-box marks */
     app_redraw_canvas(app);
+    clone_status(app, "Changed the box flags", cloned);
 }
 
 void app_on_hb_lift_changed(App *app)
@@ -753,10 +808,11 @@ static void on_hb_coords_changed(App *app)
         candidate.w < 0 || candidate.w > INT16_MAX ||
         candidate.h < 0 || candidate.h > INT16_MAX) return;
     int64_t hb_idx = 0;
-    bool clone_fb = false, clone_hb = false;
+    AppBoxClone cloned = {0};
+    bool clone_hb = false;
     int64_t raw = 0;
     if (strcmp(app->selected_box_slot, "push_box") != 0) {
-        if (!box_form_prepare(app, fr, &clone_fb)) return;
+        if (!box_form_prepare(app, fr, &cloned.fb_others)) return;
         FrameBox *fb = &app->char_data->frame_boxes.v[fr->box];
         raw = app_get_slot_raw(app, fb, app->selected_box_slot);
         hb_idx = raw & CONST_BOX_MASK;
@@ -764,7 +820,10 @@ static void on_hb_coords_changed(App *app)
         if (coords_group(app, &candidate)) return;
         bool clone_shared = false;
         if (!boolvar_get(app->tk, app->var_clone_shared, &clone_shared)) return;
-        clone_hb = clone_shared && (clone_fb || count_hb_users(app->char_data, hb_idx) > 1);
+        clone_hb = clone_shared && (cloned.fb_others || count_hb_users(app->char_data, hb_idx) > 1);
+        const HitBox *cur = (uint64_t)hb_idx < app->char_data->hit_boxes.n ? &app->char_data->hit_boxes.v[hb_idx] : NULL;
+        if (cur && cur->x == candidate.x && cur->y == candidate.y && cur->w == candidate.w && cur->h == candidate.h)
+            return; /* the form holds the box as it is: no edit, so no clone */
     } else {
         hb_idx = (int64_t)CONST_PUSH_BOX_BASE + app->selected_push_stance;
     }
@@ -778,17 +837,26 @@ static void on_hb_coords_changed(App *app)
         return;
     }
     app_push_undo(app, app_undo_box_name("coords of", app->selected_box_slot));
-    if (clone_fb) fr->box = c_data_clone_frame_box(app->char_data, fr->box);
+    if (cloned.fb_others) fr->box = c_data_clone_frame_box(app->char_data, fr->box);
     if (clone_hb) {
         int64_t new_id = c_data_allocate_hit_box(app->char_data, &candidate);
         FrameBox *fb = &app->char_data->frame_boxes.v[fr->box];
         app_set_slot_raw(app, fb, app->selected_box_slot, (raw & ~CONST_BOX_MASK) | new_id);
         hb_idx = new_id;
+        cloned.hb = true;
     }
     app->char_data->hit_boxes.v[hb_idx] = candidate;
     app->dirty_data = true;
-    app_sync_hitbox_fields_to_ui(app);
+    if (cloned.fb_others) { /* the frame names another row: its Box field and the strip's marks */
+        app_sync_frame_to_ui(app);
+        app_refresh_timeline(app);
+    } else {
+        app_sync_hitbox_fields_to_ui(app);
+    }
     app_redraw_canvas(app);
+    char done[64];
+    snprintf(done, sizeof done, "Changed %s", app_undo_box_name("", app->selected_box_slot));
+    clone_status(app, done, cloned);
 }
 
 /* ---- Box keyboard commands (key_actions.py:245-357) ---- */
@@ -922,7 +990,7 @@ bool app_nudge_box(App *app, int dx, int dy, int dw, int dh, const char *what)
     if (g) return g > 0;
     box_undo(app, what, app_undo_box_name(what, slot));
     app->drag_cloned_done = false;
-    app_ensure_unshared_for_drag(app);
+    AppBoxClone cloned = app_ensure_unshared_for_drag(app);
     app->drag_cloned_done = false;
     fr = app_current_frame(app);
     if (!fr) return false;
@@ -944,10 +1012,13 @@ bool app_nudge_box(App *app, int dx, int dy, int dw, int dh, const char *what)
     app->dirty_data = true;
     app_sync_hitbox_fields_to_ui(app);
     if (!app_try_redraw_canvas(app)) return false;
-    char msg[160];
-    snprintf(msg, sizeof msg, "%s (HitBox #%lld): x %lld, y %lld, half-width %lld, half-height %lld.", slot,
-             (long long)idx, (long long)hb->x, (long long)hb->y, (long long)hb->w, (long long)hb->h);
-    app_set_status(app, msg);
+    StrBuf sb;
+    sb_init(&sb);
+    sb_printf(&sb, "%s (HitBox #%lld): x %lld, y %lld, half-width %lld, half-height %lld.", slot, (long long)idx,
+              (long long)hb->x, (long long)hb->y, (long long)hb->w, (long long)hb->h);
+    app_box_clone_note(&sb, cloned);
+    app_set_status(app, sb.s);
+    sb_free(&sb);
     return true;
 }
 

@@ -21,6 +21,11 @@
  * are cloned, each motion gives every selected box the change of the box on show (refused, keeping the last values,
  * when a box would leave the form's range), and the release makes it one step named for the frames.
  *
+ * Without such a range a drag changes the frame on show alone (the user's ruling of 2026-12-14): with Clone Shared on
+ * Edit on, its first motion clones a FrameBox that any other frame names, in another animation or in the same one (the
+ * Python clones it only when another animation does), then a HitBox that another FrameBox names; the release says what
+ * was cloned in the status line, and one undo removes the clones with the drag.
+ *
  * Where else it differs from app.py, and why:
  * - app_get_frame_box gives a zero FrameBox of this file that the next call clears where Python makes a new one (the
  *   caller does not own it);
@@ -1479,6 +1484,7 @@ void app_on_canvas_lpress(App *app, double x, double y)
 
     app->drag_mode = mode;
     app->drag_cloned_done = false;
+    app->drag_clone = (AppBoxClone){0};
     app->drag_moved = false;
     app_group_edit_free(app); /* a group drag starts at the first motion */
     app_snapshot_free(app->drag_pre_snapshot);
@@ -1489,21 +1495,20 @@ void app_on_canvas_lpress(App *app, double x, double y)
     dots_rect_for_box(app, hb, !strcmp(app->selected_box_slot, "push_box"), app->drag_orig_dots);
 }
 
-void app_ensure_unshared_for_drag(App *app)
+AppBoxClone app_ensure_unshared_for_drag(App *app)
 {
-    if (app->drag_cloned_done) return;
+    AppBoxClone cloned = {0};
+    if (app->drag_cloned_done) return cloned;
     bool clone_shared = false;
-    if (!boolvar_get(app->tk, app->var_clone_shared, &clone_shared)) return;
-    if (!clone_shared || !app->char_data) return;
+    if (!boolvar_get(app->tk, app->var_clone_shared, &clone_shared)) return cloned;
+    if (!clone_shared || !app->char_data) return cloned;
     app->drag_cloned_done = true;
-    if (!strcmp(app->selected_box_slot, "push_box")) return;
+    if (!strcmp(app->selected_box_slot, "push_box")) return cloned;
     CGFrame *fr = app_current_frame(app);
-    if (!fr) return;
+    if (!fr) return cloned;
 
-    StrList fb_users = c_data_count_frame_box_users(app->char_data, fr->box);
-    size_t n_fb_users = fb_users.n;
-    strlist_free(&fb_users);
-    if (n_fb_users > 1) {
+    cloned.fb_others = app_box_other_frames(app, fr->box);
+    if (cloned.fb_others) {
         int64_t new_fb = c_data_clone_frame_box(app->char_data, fr->box);
         fr->box = new_fb;
         app->suppress_callbacks = true;
@@ -1513,7 +1518,7 @@ void app_ensure_unshared_for_drag(App *app)
     }
     if (fr->box < 0 || (uint64_t)fr->box >= app->char_data->frame_boxes.n) {
         app_report_error(app, "Drag not started: the frame's FrameBox #%lld is not in the table", (long long)fr->box);
-        return;
+        return cloned;
     }
     FrameBox *fb = &app->char_data->frame_boxes.v[fr->box];
     int64_t raw = app_get_slot_raw(app, fb, app->selected_box_slot);
@@ -1526,13 +1531,15 @@ void app_ensure_unshared_for_drag(App *app)
         if (n_hb_users > 1) {
             if ((uint64_t)hb_idx >= app->char_data->hit_boxes.n) {
                 app_report_error(app, "Drag not started: HitBox #%lld is not in the table", (long long)hb_idx);
-                return;
+                return cloned;
             }
             HitBox copy = app->char_data->hit_boxes.v[hb_idx];
             int64_t new_hb_idx = c_data_allocate_hit_box(app->char_data, &copy);
             app_set_slot_raw(app, fb, app->selected_box_slot, flags | new_hb_idx);
+            cloned.hb = true;
         }
     }
+    return cloned;
 }
 
 void app_on_canvas_ldrag(App *app, double x, double y)
@@ -1555,7 +1562,8 @@ void app_on_canvas_ldrag(App *app, double x, double y)
         }
         if (g > 0) app->drag_cloned_done = true;
     }
-    app_ensure_unshared_for_drag(app);
+    AppBoxClone cloned = app_ensure_unshared_for_drag(app);
+    if (cloned.fb_others || cloned.hb) app->drag_clone = cloned; /* later motions of the drag clone nothing */
     CGFrame *fr = app_current_frame(app);
     if (!fr) return;
     FrameBox *fb = app_get_frame_box(app, fr->box);
@@ -1642,6 +1650,16 @@ void app_on_canvas_lrelease(App *app)
         }
         app->redo_stack.n = 0;
         app_update_undo_buttons(app);
+        if (!air_drag && (app->drag_clone.fb_others || app->drag_clone.hb)) { /* a group drag has its own status */
+            StrBuf sb;
+            sb_init(&sb);
+            sb_printf(&sb, "%s %s on this frame.", !strcmp(verb, "move") ? "Moved" : "Resized",
+                      app_undo_box_name("", app->selected_box_slot));
+            app_box_clone_note(&sb, app->drag_clone);
+            sb_puts(&sb, " Ctrl+Z to undo.");
+            app_set_status(app, sb.s);
+            sb_free(&sb);
+        }
     } else if (app->drag_pre_snapshot) {
         app_snapshot_free(app->drag_pre_snapshot);
         app->drag_pre_snapshot = NULL;
@@ -1649,6 +1667,7 @@ void app_on_canvas_lrelease(App *app)
     bool cycle = app->pick_cycle && app->drag_mode && !app->drag_past_slop;
     app->drag_mode = NULL;
     app->drag_cloned_done = false;
+    app->drag_clone = (AppBoxClone){0};
     app->drag_moved = false;
     app->pick_cycle = false;
     app->drag_past_slop = false;

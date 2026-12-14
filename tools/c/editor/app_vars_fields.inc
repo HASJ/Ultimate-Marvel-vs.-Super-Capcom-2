@@ -100,6 +100,7 @@
     double drag_orig_dots[4]; /* (left, top, right, bottom) */
     double drag_pan_origin[2];
     bool drag_cloned_done;
+    AppBoxClone drag_clone; /* what the drag in progress cloned, for the status line at its release */
 
     /* ---- the rest of __init__ (431-448); theme, state_path and the menus are the shell's ---- */
     AppScrollers scrollers; /* _scrollers: each owned by its widget */

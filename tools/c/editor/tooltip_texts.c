@@ -154,10 +154,11 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     },
     {
         "clone_shared",
-        "When ON, editing a FrameBox or HitBox that is shared by multiple animations automatically clones it first "
-        "so other moves are not accidentally modified. With several frames selected on the strip and Edit > Edit "
-        "Selected Frames Together on, a row that a frame outside the selection names is cloned once for the selected "
-        "frames, so the edit never reaches a frame outside the selection.",
+        "When ON, an edit of a box changes only the frame on show: a FrameBox that any other frame names, in this "
+        "animation or another, is cloned first, so is the box's HitBox when another FrameBox names it, and the status "
+        "line says what was cloned. With several frames selected on the strip and Edit > Edit Selected Frames Together "
+        "on, a row that a frame outside the selection names is cloned once for the selected frames, so the edit never "
+        "reaches a frame outside the selection. When OFF, every frame that names the row changes with it.",
     },
     {
         "hb_slot",
@@ -1030,13 +1031,14 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     {
         "hb_add",
         "Gives the selected slot a new box row in the HIT_BOX table (an attack box x -40, half-w 28, y -55, half-h "
-        "22; any other slot 0, 26, -50, 30). A shared FrameBox is cloned first when 'Clone shared' is on. Not for t"
-        "he push box.",
+        "22; any other slot 0, 26, -50, 30). With Clone Shared on Edit on, a FrameBox that any other frame names is "
+        "cloned first, so only this frame gets the box. Not for the push box.",
     },
     {
         "hb_remove",
         "Empties the selected slot of this frame's FrameBox (the slot becomes 0). The box row itself stays in the t"
-        "able. Not for the push box.",
+        "able. With Clone Shared on Edit on, a FrameBox that any other frame names is cloned first, so only this "
+        "frame loses the box. Not for the push box.",
     },
     {
         "hb_clone",
