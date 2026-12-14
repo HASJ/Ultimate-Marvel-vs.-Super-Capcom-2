@@ -9,23 +9,23 @@ The mod's balance notes: one file for the battle system and one for each charact
 
 - [system.md](system.md): the rules every character plays by
 - Capcom
-  - [Akuma](akuma.md)
-  - [Jill](jill.md)
-  - [Ken](ken.md)
-  - [M. Bison](m-bison.md)
-  - [Morrigan](morrigan.md)
-  - [Ruby Heart](ruby-heart.md)
-  - [Ryu](ryu.md)
-  - [Strider Hiryu](strider-hiryu.md)
+  - [Akuma](capcom/akuma.md)
+  - [Jill](capcom/jill.md)
+  - [Ken](capcom/ken.md)
+  - [M. Bison](capcom/m-bison.md)
+  - [Morrigan](capcom/morrigan.md)
+  - [Ruby Heart](capcom/ruby-heart.md)
+  - [Ryu](capcom/ryu.md)
+  - [Strider Hiryu](capcom/strider-hiryu.md)
 - Marvel
-  - [Juggernaut](juggernaut.md)
-  - [Magneto](magneto.md)
-  - [Rogue](rogue.md)
-  - [Sentinel](sentinel.md)
+  - [Juggernaut](marvel/juggernaut.md)
+  - [Magneto](marvel/magneto.md)
+  - [Rogue](marvel/rogue.md)
+  - [Sentinel](marvel/sentinel.md)
 
 ## A character's file
 
-- It starts with a `# Name` heading with the character's name as the move editor shows it, and it is named after it in lower case with a dash for every run of other characters (`strider-hiryu.md`, `m-bison.md`)
+- It lives in its company's folder, `capcom/` or `marvel/`, starts with a `# Name` heading with the character's name as the move editor shows it, and it is named after it in lower case with a dash for every run of other characters (`capcom/strider-hiryu.md`, `capcom/m-bison.md`)
 - Under the heading, one top-level item per move, and under a move the changes
-- The move editor's Save writes the changes it saves into the file whose heading names the character, as done items that end in "(move editor)". It makes the file when the character has none. Lines without that ending are never changed by it
+- The move editor's Save writes the changes it saves into the file of the character's company folder whose heading names the character, as done items that end in "(move editor)". It makes the file, and the folder, when the character has none. Lines without that ending are never changed by it
 - When the editor makes a character's file, it adds that character's line to the list above, under Capcom or Marvel, in alphabetical order. When the line is already there, the list has no such group or this file is missing, it changes nothing and says so in its Output pane. A file made by hand gets its line by hand

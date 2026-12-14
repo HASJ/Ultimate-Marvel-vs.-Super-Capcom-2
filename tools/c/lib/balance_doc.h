@@ -6,8 +6,9 @@
  * wanted, "[/]" in work, "[x]" done. A character's section runs from its heading ("# " or "## ") to the next "# " or
  * "## " heading; a top-level item runs from its line to the next line that starts at the left margin.
  *
- * Which file is a character's: the first in docs/balance/ with a heading that names it (balance_doc_rel_path), else a
- * new one named after it ("docs/balance/strider-hiryu.md").
+ * Which file is a character's: the first in its company's folder (docs/balance/capcom/ or docs/balance/marvel/; Abyss,
+ * of neither, docs/balance/ itself) with a heading that names it (balance_doc_rel_path), else a new one there named
+ * after it ("docs/balance/capcom/strider-hiryu.md").
  *
  * balance_doc_apply writes one done item per change, ending with BALANCE_DOC_SUFFIX, the mark of the lines the editor
  * owns: "  - [x] Damage on Hit 30 to 26 (move editor)". It goes under the character's heading (its name as the editor
@@ -73,17 +74,19 @@ bool balance_doc_apply(const char *text, size_t len, const char *character, cons
                        BalanceResult *out);
 
 /* The character's document as a path under the repository with forward slashes, malloc'ed: the first file (sorted) of
- * <root>/BALANCE_DOC_DIR with a heading that names the character, else BALANCE_DOC_DIR/<the name in lower case, each
- * run of other characters a '-'>.md. */
+ * its company's folder, <root>/BALANCE_DOC_DIR/capcom or /marvel (constants_characters' side; BALANCE_DOC_DIR itself
+ * for a character of neither), with a heading that names the character, else <that folder>/<the name in lower case,
+ * each run of other characters a '-'>.md. */
 char *balance_doc_rel_path(const char *root, const char *character);
 
 /* <root>/balance_doc_rel_path(root, character), malloc'ed, with backslashes on Windows */
 char *balance_doc_path(const char *root, const char *character);
 
 /* Reads the file (a missing one is an empty document), applies the changes and, when the text changed, writes it
- * through a temporary file in the same folder (path + ".<process id>.tmp") renamed over it. False with *err
- * (malloc'ed) when the file is unreadable or read-only, the heading cannot be placed or the write fails (a missing
- * folder included); the file is then as it was. */
+ * through a temporary file in the same folder (path + ".<process id>.tmp") renamed over it. A new file's folder is
+ * made when the folder above it is there (a company's folder under BALANCE_DOC_DIR). False with *err (malloc'ed) when
+ * the file is unreadable or read-only, the heading cannot be placed or the write fails (a missing BALANCE_DOC_DIR
+ * included); the file is then as it was. */
 bool balance_doc_update_file(const char *path, const char *character, const BalanceChange *changes, size_t n,
                              BalanceResult *out, char **err);
 
@@ -98,7 +101,7 @@ typedef enum {
 
 /* Adds "  - [<character>](<file>)" to <root>/BALANCE_DOC_LIST under the group of the character's side (constants_
  * characters), before the first of its lines whose name sorts after it (case ignored), else after its last one. file is
- * the character's document's name inside BALANCE_DOC_DIR. Every other byte stays, the new line takes the file's line
+ * the character's document's path inside BALANCE_DOC_DIR ("capcom/ryu.md"). Every other byte stays, the new line takes the file's line
  * end, and on any answer but BALANCE_LIST_ADDED the README is as it was. */
 BalanceList balance_doc_list_add(const char *root, const char *character, const char *file);
 

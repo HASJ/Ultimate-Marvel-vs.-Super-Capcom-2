@@ -1425,7 +1425,7 @@ static void test_the_balance_document_goes_with_the_characters_preset(void)
 {
     char *dir = mini_repo("balance_doc");
     if (!dir) return;
-    char *doc = balance_doc_rel_path(dir, "Ryu"); /* docs/balance/ryu.md */
+    char *doc = balance_doc_rel_path(dir, "Ryu"); /* docs/balance/capcom/ryu.md */
     put(dir, doc, "# Capcom\n\n## Ryu\n\n- 5HK\n");
     if (!GIT_WRITE(dir, "add", "-A") || !GIT_WRITE(dir, "commit", "-q", "-m", "doc")) {
         remove_tree(dir);
@@ -1482,7 +1482,7 @@ static void test_the_balance_document_goes_with_the_characters_preset(void)
     /* a new character's file: the README line a Save added goes into the same commit */
     put(dir, "data/char_00.c", "int a = 4;\n");
     put(dir, doc, "# Capcom\n\n## Ryu\n\n- 5HK\n  - [x] Hitstop 10 to 14 (move editor)\n");
-    put(dir, BALANCE_DOC_LIST, "- Capcom\n  - [Ryu](ryu.md)\n");
+    put(dir, BALANCE_DOC_LIST, "- Capcom\n  - [Ryu](capcom/ryu.md)\n");
     app->balance_list_pending = 0;
     app->balance_doc_pending = UINT64_C(1);
     g = open_git(app);

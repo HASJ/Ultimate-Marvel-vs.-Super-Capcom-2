@@ -1595,7 +1595,8 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     },
     {
         "balance_doc_on_save",
-        "Save writes the changes it saves into the character's file in docs/balance/ (made when missing), as done "
+        "Save writes the changes it saves into the character's file in docs/balance/capcom/ or docs/balance/marvel/ "
+        "(made when missing), as done "
         "items ending \"(move editor)\" under the character's heading and the move's item (made when missing). A field "
         "saved again rewrites its line; one back at its first value loses it. The modder's own lines are never "
         "touched. A file the Save makes gets its line in the list of docs/balance/README.md, under Capcom or Marvel. "

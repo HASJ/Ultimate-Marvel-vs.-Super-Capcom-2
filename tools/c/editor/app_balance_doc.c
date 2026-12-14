@@ -8,9 +8,10 @@
  * named by the move's input and name, in the list's words without the part of the place the move already says ("5HK,
  * frame 3: Duration (ctr) 4 to 5" is "frame 3: Duration (ctr) 4 to 5" under "- 5HK"; "attack row 0x12 (5HK): Damage
  * on Hit 30 to 26" is "Damage on Hit 30 to 26", with "attack row 0x12: " kept when the move has more than one attack
- * row). After the Save has written its files, app_balance_doc_write puts them into the character's file under
- * <game root>/docs/balance/ (made when the character has none) and adds the line "Balance document: N lines under
- * <heading>" to the Output pane. A document that cannot be written (no docs/balance/ folder, read-only) fails nothing:
+ * row). After the Save has written its files, app_balance_doc_write puts them into the character's file in its
+ * company's folder, <game root>/docs/balance/capcom/ or /marvel/ (the file and the folder made when missing), and adds
+ * the line "Balance document: N lines under <heading>" to the Output pane. A document that cannot be written (no
+ * docs/balance/ folder, read-only) fails nothing:
  * the error is reported once (app_report_error) and the lines not written go to the Output pane. The editor's undo
  * does not reach past a Save, so the document write has none; Revert and a restore from backup leave the document as
  * it is. app->balance_doc_pending tells the Git Commit window which characters' documents hold lines this editor wrote
@@ -93,14 +94,17 @@ BalanceChangeVec app_balance_doc_changes(App *app, const StrList *records)
     return out;
 }
 
-/* The list line of the file just made at path for the character, and what the Output line says of it. */
-static void list_new_file(App *app, const char *root, const ConstChar *ch, const char *path, StrBuf *sb)
+/* The list line of the file just made for the character, and what the Output line says of it. The line links the
+ * file by its path inside the README's folder ("capcom/ryu.md"). */
+static void list_new_file(App *app, const char *root, const ConstChar *ch, StrBuf *sb)
 {
-    const char *file = path;
-    for (const char *p = path; *p; p++)
-        if (*p == '/' || *p == '\\') file = p + 1;
+    char *rel = balance_doc_rel_path(root, ch->name);
+    const size_t dir_len = strlen(BALANCE_DOC_DIR "/");
+    const char *file = strncmp(rel, BALANCE_DOC_DIR "/", dir_len) ? rel : rel + dir_len;
     const char *side = ch->side == CONST_SIDE_MARVEL ? "Marvel" : "Capcom";
-    switch (balance_doc_list_add(root, ch->name, file)) {
+    BalanceList added = balance_doc_list_add(root, ch->name, file);
+    free(rel);
+    switch (added) {
     case BALANCE_LIST_ADDED:
         sb_printf(sb, "; added to the list in " BALANCE_DOC_LIST " under %s", side);
         app->balance_list_pending |= UINT64_C(1) << app->char_id;
@@ -133,7 +137,7 @@ void app_balance_doc_write(App *app, const char *root, const BalanceChangeVec *c
     if (balance_doc_update_file(path, ch ? ch->name : "", changes->v, changes->n, &r, &err)) {
         sb_printf(&sb, "Balance document: %zu line%s under %s", r.written, r.written == 1 ? "" : "s", r.heading);
         if (r.removed) sb_printf(&sb, "; %zu removed", r.removed);
-        if (r.new_file && ch) list_new_file(app, root, ch, path, &sb);
+        if (r.new_file && ch) list_new_file(app, root, ch, &sb);
         app_output_append(app, APP_OUT_STATUS, sb.s);
         if (r.written || r.removed) app->balance_doc_pending |= UINT64_C(1) << app->char_id;
         balance_result_free(&r);

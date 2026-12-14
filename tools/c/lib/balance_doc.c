@@ -484,9 +484,25 @@ static bool file_names(const char *path, const char *character)
     return hit;
 }
 
+static const char *group_of(const char *character);
+
+/* the folder of the character's documents: BALANCE_DOC_DIR/<its company in lower case> ("docs/balance/capcom"), or
+   BALANCE_DOC_DIR itself for a character of neither company (malloc'ed) */
+static char *company_dir(const char *character)
+{
+    const char *group = group_of(character);
+    if (!group) return util_xstrdup(BALANCE_DOC_DIR);
+    StrBuf sb;
+    sb_init(&sb);
+    sb_printf(&sb, "%s/", BALANCE_DOC_DIR);
+    for (const char *p = group; *p; p++) sb_putc(&sb, (char)lower((unsigned char)*p));
+    return sb_take(&sb);
+}
+
 char *balance_doc_rel_path(const char *root, const char *character)
 {
-    char *dir = util_path_join(root, BALANCE_DOC_DIR);
+    char *rel_dir = company_dir(character);
+    char *dir = util_path_join(root, rel_dir);
     StrList files = util_list_dir(dir, "*.md");
     char *name = NULL;
     for (size_t i = 0; i < files.n && !name; i++) {
@@ -495,10 +511,11 @@ char *balance_doc_rel_path(const char *root, const char *character)
         free(path);
     }
     if (!name) name = file_name(character);
-    char *rel = cat3(BALANCE_DOC_DIR, "/", name);
+    char *rel = cat3(rel_dir, "/", name);
     free(name);
     strlist_free(&files);
     free(dir);
+    free(rel_dir);
     return rel;
 }
 
@@ -560,6 +577,27 @@ static char *doc_text(const Doc *d, size_t *len)
     return sb_take(&sb);
 }
 
+/* the folder of a new document (its company's, under BALANCE_DOC_DIR), made when the folder above it is there: a missing
+   BALANCE_DOC_DIR still fails the write */
+static void make_company_folder(const char *path)
+{
+    char *dir = util_xstrdup(path);
+    char *cut = NULL;
+    for (char *s = dir; *s; s++)
+        if (*s == '/' || *s == '\\') cut = s;
+    if (cut) {
+        *cut = 0;
+        char *up = util_xstrdup(dir);
+        char *upcut = NULL;
+        for (char *s = up; *s; s++)
+            if (*s == '/' || *s == '\\') upcut = s;
+        if (upcut) *upcut = 0;
+        if (!util_file_exists(dir) && upcut && util_file_exists(up)) (void)util_mkdirs(dir);
+        free(up);
+    }
+    free(dir);
+}
+
 bool balance_doc_update_file(const char *path, const char *character, const BalanceChange *changes, size_t n,
                              BalanceResult *out, char **err)
 {
@@ -587,6 +625,7 @@ bool balance_doc_update_file(const char *path, const char *character, const Bala
     bool same = out->len == len && (!len || !memcmp(out->text, text, len));
     free(text);
     if (same) return true;
+    if (!existed) make_company_folder(path);
     if (!write_over(path, out->text, out->len)) {
         balance_result_free(out);
         *err = err_fmt("The balance document cannot be written", path);

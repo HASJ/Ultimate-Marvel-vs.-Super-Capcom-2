@@ -2,7 +2,7 @@
  *
  * Each case is a real edit of Ryu's data (the Hitstop of an attack row that one move of the move tree lists alone, so
  * that the item is "Hitstop A to B") and a real Save with game_root set to a scratch copy under test_tmp(): pl00's data
- * and source files, the stage files, include/ and a document at docs/balance/ryu.md, a small one with two characters
+ * and source files, the stage files, include/ and a document at docs/balance/capcom/ryu.md, a small one with two characters
  * (Ryu and Ken); one case starts with Ken's real file alone, so that the Save makes Ryu's. The Save runs on a source
  * stage and a backup manager of that copy, with the movelist measurement off and no PL00_DAT.BIN, so nothing outside
  * the copy is written; the suite checks at its end that the real documents of Ryu and Ken are byte equal. After every
@@ -23,8 +23,8 @@
 
 void suite_app_balance_doc(void);
 
-#define RYU_DOC BALANCE_DOC_DIR "/ryu.md"
-#define KEN_DOC BALANCE_DOC_DIR "/ken.md"
+#define RYU_DOC BALANCE_DOC_DIR "/capcom/ryu.md"
+#define KEN_DOC BALANCE_DOC_DIR "/capcom/ken.md"
 
 static char *fmt(const char *f, ...) UTIL_PRINTF(1, 2);
 static char *fmt(const char *f, ...)
@@ -586,16 +586,16 @@ static void check_list(const char *want)
     free(got);
 }
 
-/* A character no file names (Ryu beside Ken's real file) gets ryu.md, with its heading and the move's item under it;
+/* A character no file names (Ryu beside Ken's real file) gets capcom/ryu.md, with its heading and the move's item under it;
  * Ken's file is byte equal. The README gets Ryu's line under Capcom, in order, once. */
 static void test_character_with_no_file(void)
 {
     OPEN_TARGET();
     copy_in(KEN_DOC);
-    put_list(LIST_HEAD "- Capcom\n  - [Ken](ken.md)\n  - [Strider Hiryu](strider-hiryu.md)\n- Marvel\n"
-                       "  - [Magneto](magneto.md)\n" LIST_TAIL);
-    const char *listed = LIST_HEAD "- Capcom\n  - [Ken](ken.md)\n  - [Ryu](ryu.md)\n"
-                                   "  - [Strider Hiryu](strider-hiryu.md)\n- Marvel\n  - [Magneto](magneto.md)\n"
+    put_list(LIST_HEAD "- Capcom\n  - [Ken](capcom/ken.md)\n  - [Strider Hiryu](capcom/strider-hiryu.md)\n- Marvel\n"
+                       "  - [Magneto](marvel/magneto.md)\n" LIST_TAIL);
+    const char *listed = LIST_HEAD "- Capcom\n  - [Ken](capcom/ken.md)\n  - [Ryu](capcom/ryu.md)\n"
+                                   "  - [Strider Hiryu](capcom/strider-hiryu.md)\n- Marvel\n  - [Magneto](marvel/magneto.md)\n"
                          LIST_TAIL;
     char *ken = text_at(in_root(KEN_DOC));
     REQUIRE(ken != NULL);
@@ -635,7 +635,7 @@ static void test_marvel_character_with_no_file(void)
     if (!app) return;
     Target t;
     REQUIRE(find_target(app, &t));
-    const char *no_group = LIST_HEAD "- Capcom\n  - [Ryu](ryu.md)\n" LIST_TAIL;
+    const char *no_group = LIST_HEAD "- Capcom\n  - [Ryu](capcom/ryu.md)\n" LIST_TAIL;
     put_list(no_group);
     int64_t before = 0;
     REQUIRE(set_hitstop(app, t.row, 60, &before));
@@ -646,17 +646,17 @@ static void test_marvel_character_with_no_file(void)
     check_list(no_group);
     CHECK(!app->balance_list_pending);
 
-    char *made = in_root(BALANCE_DOC_DIR "/cyclops.md");
+    char *made = in_root(BALANCE_DOC_DIR "/marvel/cyclops.md"); /* in the company's folder, made for it */
     CHECK(util_file_exists(made));
     CHECK(DeleteFileA(made));
     free(made);
-    put_list(LIST_HEAD "- Capcom\n  - [Ryu](ryu.md)\n- Marvel\n  - [Cable](cable.md)\n  - [Magneto](magneto.md)\n"
+    put_list(LIST_HEAD "- Capcom\n  - [Ryu](capcom/ryu.md)\n- Marvel\n  - [Cable](marvel/cable.md)\n  - [Magneto](marvel/magneto.md)\n"
              LIST_TAIL);
     REQUIRE(set_hitstop(app, t.row, 70, NULL));
     CHECK(app_save_all(app));
     CHECK(output_has(app, "added to the list in docs/balance/README.md under Marvel"));
-    check_list(LIST_HEAD "- Capcom\n  - [Ryu](ryu.md)\n- Marvel\n  - [Cable](cable.md)\n  - [Cyclops](cyclops.md)\n"
-                         "  - [Magneto](magneto.md)\n" LIST_TAIL);
+    check_list(LIST_HEAD "- Capcom\n  - [Ryu](capcom/ryu.md)\n- Marvel\n  - [Cable](marvel/cable.md)\n  - [Cyclops](marvel/cyclops.md)\n"
+                         "  - [Magneto](marvel/magneto.md)\n" LIST_TAIL);
     CHECK(app->balance_list_pending == UINT64_C(1) << 0x06);
     end_app(app);
 }
