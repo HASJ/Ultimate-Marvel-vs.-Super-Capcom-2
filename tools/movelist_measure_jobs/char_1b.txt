@@ -30,6 +30,7 @@ JOB	sp_senen:LK	SPEC	63214+LK	stand	close
 JOB	sp_senen:HK	SPEC	63214+HK	stand	close
 JOB	sp_hyakuretsu:LK	SPEC	LK,LK,LK,LK,LK,LK,LK,LK	auto	close
 JOB	sp_hyakuretsu:HK	SPEC	HK,HK,HK,HK,HK,HK,HK,HK	auto	close
+JOB	sp_hyakuretsu_air:*	SPEC	LK,LK,LK,LK,LK,LK,LK,LK	auto	close,air:12
 JOB	sp_kikoushou:*	HYPER	236+PP	auto	close,gauge:3
 JOB	sp_senretsu:*	HYPER	236+KK	auto	close,gauge:3
 JOB	sp_hazan:*	HYPER	623+KK	auto	close,gauge:3

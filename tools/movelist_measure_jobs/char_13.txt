@@ -21,11 +21,13 @@ JOB	norm_jhk	NORM	j.HK	stand	close,air:12
 JOB	throw_j_2_4_6_hp	CMD	j.2+HP	none	skip
 JOB	sp_schwarz:LP	SPEC	236+LP	auto	close
 JOB	sp_schwarz:HP	SPEC	236+HP	auto	close
+JOB	sp_schwarz_air:*	SPEC	air 236+LP	auto	close,air:12
 JOB	sp_fantome:LK	SPEC	214+LK	none	close,non_attack
 JOB	sp_fantome:HK	SPEC	214+HK	none	close,non_attack
 JOB	sp_sublimation:*	SPEC	236+LK	auto	close
 JOB	sp_rafale:*	SPEC	63214+LP	auto	close
 JOB	sp_flammeile:*	HYPER	236+PP	auto	close,gauge:3
+JOB	sp_flammeile_air:*	HYPER	air 236+PP	auto	close,air:12,gauge:3
 JOB	sp_mille:*	HYPER	214+KK	auto	close,gauge:3
 JOB	sp_paretonnre:*	HYPER	236+KK	auto	close,gauge:3
 JOB	sp_magie:*	HYPER	HK,LP,2,LK,HP	auto	close,gauge:3

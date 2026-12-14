@@ -36,4 +36,5 @@ JOB	sp_drill:LK	SPEC	air 236+LK	auto	close,air:12
 JOB	sp_drill:HK	SPEC	air 236+HK	auto	close,air:12
 JOB	sp_smasher:*	HYPER	236+KK	auto	close,gauge:3
 JOB	sp_killerbee:*	HYPER	214+PP	auto	close,gauge:3
+JOB	sp_killerbee_air:*	HYPER	air 214+PP	auto	close,air:12,gauge:3
 JOB	sp_shaft:*	HYPER	214+KK	auto	close,gauge:3

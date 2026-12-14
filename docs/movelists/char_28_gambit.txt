@@ -48,16 +48,18 @@ Command Normals
 
 Specials
 --------
-  Move              | Input  | St | Act    | Rec | Hit | Blk | Src | Properties
-  ------------------+--------+----+--------+-----+-----+-----+-----+--------------------
-  Kinetic Card (LP) | 236+LP | 23 | 1      | 26  | KD  | -6  | [M] | Projectile
-  Kinetic Card (HP) | 236+HP | 31 | 1      | 26  | KD  | -6  | [M] | Projectile
-  Trick Card (LP)   | 214+LP | 29 | 1      | 29  | KD  | -11 | [M] | Projectile,Calc:Blk
-  Trick Card (HP)   | 214+HP | 37 | 1      | 31  | KD  | -13 | [M] | Projectile,Calc:Blk
-  Cajun Slash (LP)  | 623+LP | 8  | 2      | 32  | KD  | -14 | [M] |
-  Cajun Slash (HP)  | 623+HP | 20 | 34(14) | 6   | KD  | +1  | [M] | Calc:Rec
-  Cajun Strike      | [2]8+K | 40 | 5      | -   | KD  | -   | [M] | Calc:Hit
-  Cajun Escape      | [2]8+P | 38 | 6      | 46  | KD  | +3  | [M] | Calc:Hit/Blk
+  Move                    | Input      | St | Act    | Rec | Hit | Blk | Src | Properties
+  ------------------------+------------+----+--------+-----+-----+-----+-----+--------------------
+  Kinetic Card (LP)       | 236+LP     | 23 | 1      | 26  | KD  | -6  | [M] | Projectile
+  Kinetic Card (HP)       | 236+HP     | 31 | 1      | 26  | KD  | -6  | [M] | Projectile
+  Kinetic Card (air) (LP) | air 236+LP | 26 | 1      | 33  | KD  | -11 | [M] | Projectile
+  Kinetic Card (air) (HP) | air 236+HP | 32 | 1      | 33  | KD  | -11 | [M] | Projectile
+  Trick Card (LP)         | 214+LP     | 29 | 1      | 29  | KD  | -11 | [M] | Projectile,Calc:Blk
+  Trick Card (HP)         | 214+HP     | 37 | 1      | 31  | KD  | -13 | [M] | Projectile,Calc:Blk
+  Cajun Slash (LP)        | 623+LP     | 8  | 2      | 32  | KD  | -14 | [M] |
+  Cajun Slash (HP)        | 623+HP     | 20 | 34(14) | 6   | KD  | +1  | [M] | Calc:Rec
+  Cajun Strike            | [2]8+K     | 40 | 5      | -   | KD  | -   | [M] | Calc:Hit
+  Cajun Escape            | [2]8+P     | 38 | 6      | 46  | KD  | +3  | [M] | Calc:Hit/Blk
 
 Hypers
 ------

@@ -23,3 +23,4 @@ RES	2f	sp_dash:*	OK	1	43	23	4	Launch	-48	far_clock,keep_rec	Launch	-
 RES	2f	sp_raimei:*	OK	21	1	1	125	Launch	-3	st_from_hit	Launch	OTG
 RES	2f	sp_hshuriken:*	OK	22	1	1	77	Launch	-42	st_from_hit	Launch	OTG
 RES	2f	sp_elem_k:*	OK	-	-	-	95	-	-	non_attack		
+RES	2f	sp_hshuriken_air:*	NO_ATTACK	-	-	-	-	-	-	hyper_not_started		

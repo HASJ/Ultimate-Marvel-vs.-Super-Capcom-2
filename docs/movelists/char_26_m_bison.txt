@@ -48,30 +48,38 @@ Command Normals
 
 Specials
 --------
-  Move                   | Input    | St | Act | Rec | Hit | Blk | Src | Properties
-  -----------------------+----------+----+-----+-----+-----+-----+-----+------------------------
-  Psycho Shot (LP)       | 41236+LP | 22 | 1   | 23  | +6  | -1  | [M] | Projectile,Calc:Hit/Blk
-  Psycho Shot (HP)       | 41236+HP | 22 | 1   | 23  | +18 | +11 | [M] | Projectile
-  Double Knee Press (LK) | 41236+LK | 10 | 6   | 22  | KD  | -7  | [M] |
-  Double Knee Press (HK) | 41236+HK | 10 | 12  | 22  | KD  | -13 | [M] |
-  Warp (L)               | 623+any  | -  | -   | 73  | -   | -   | [M] | Invuln:6-34F
-  Warp (H)               | 623+any  | -  | -   | 73  | -   | -   | [M] | Invuln:6-34F
-  Head Press             | [2]8+K   | 21 | 11  | -   | -77 | -71 | [M] |
-  Somersault Skull Diver | [2]8+P   | 41 | 22  | 22  | KD  | -12 | [M] | Overhead
-  Psycho Field           | 63214+P  | 45 | 1   | 5   | +27 | +33 | [M] | Projectile
-  Flight                 | 214+KK   | -  | -   | 20  | -   | -   | [M] |
+  Move                         | Input       | St | Act | Rec | Hit | Blk | Src | Properties
+  -----------------------------+-------------+----+-----+-----+-----+-----+-----+------------------------
+  Psycho Shot (LP)             | 41236+LP    | 22 | 1   | 23  | +6  | -1  | [M] | Projectile,Calc:Hit/Blk
+  Psycho Shot (HP)             | 41236+HP    | 22 | 1   | 23  | +18 | +11 | [M] | Projectile
+  Double Knee Press (LK)       | 41236+LK    | 10 | 6   | 22  | KD  | -7  | [M] |
+  Double Knee Press (HK)       | 41236+HK    | 10 | 12  | 22  | KD  | -13 | [M] |
+  Double Knee Press (air)      | air 41236+K | 13 | 15  | 28  | KD  | -14 | [M] |
+  Warp (L)                     | 623+any     | -  | -   | 73  | -   | -   | [M] | Invuln:6-34F
+  Warp (H)                     | 623+any     | -  | -   | 73  | -   | -   | [M] | Invuln:6-34F
+  Warp (air) (L)               | air 623+any | -  | -   | 73  | -   | -   | [M] | Invuln:6-34F
+  Warp (air) (H)               | air 623+any | -  | -   | 73  | -   | -   | [M] | Invuln:6-34F
+  Head Press                   | [2]8+K      | 21 | 11  | -   | -77 | -71 | [M] |
+  Head Press (air)             | air [2]8+K  | 21 | 11  | -   | -   | -   | [M] |
+  Somersault Skull Diver       | [2]8+P      | 41 | 22  | 22  | KD  | -12 | [M] | Overhead
+  Somersault Skull Diver (air) | air [2]8+P  | 41 | 22  | 22  | KD  | -   | [M] | Overhead,Calc:Hit
+  Psycho Field                 | 63214+P     | 45 | 1   | 5   | +27 | +33 | [M] | Projectile
+  Flight                       | 214+KK      | -  | -   | 20  | -   | -   | [M] |
+  Flight (air)                 | air 214+KK  | -  | -   | 20  | -   | -   | [M] |
 
 Hypers
 ------
-  Move                 | Input    | St | Act    | Rec | Hit | Blk | Src | Properties
-  ---------------------+----------+----+--------+-----+-----+-----+-----+-----------------------
-  Knee Press Nightmare | 236+KK   | 31 | 65(61) | 22  | KD  | -34 | [M] | Invuln:2-8F,Calc:Rec
-  Psycho Crusher       | 236+PP   | 34 | 9(6)   | -   | KD  | -27 | [M] | Invuln:38-40F,Calc:Act
-  Psycho Explosion     | 63214+PP | 27 | -      | 37  | KD  | -9  | [M] | Projectile,Calc:Rec
+  Move                 | Input      | St | Act    | Rec | Hit | Blk | Src | Properties
+  ---------------------+------------+----+--------+-----+-----+-----+-----+-----------------------
+  Knee Press Nightmare | 236+KK     | 31 | 65(61) | 22  | KD  | -34 | [M] | Invuln:2-8F,Calc:Rec
+  Psycho Crusher       | 236+PP     | 34 | 9(6)   | -   | KD  | -27 | [M] | Invuln:38-40F,Calc:Act
+  Psycho Crusher (air) | air 236+PP | 22 | 39     | 6   | KD  | -2  | [M] |
+  Psycho Explosion     | 63214+PP   | 27 | -      | 37  | KD  | -9  | [M] | Projectile,Calc:Rec
 
 [M] = measured in game, [C] = computed from the character data, [-] = no frame data
 
 Notes
 -----
   * Head Press: recovery continues in a later state, so it is not listed
+  * Head Press (air): recovery continues in a later state, so it is not listed
   * Psycho Crusher: recovery continues in a later state, so it is not listed

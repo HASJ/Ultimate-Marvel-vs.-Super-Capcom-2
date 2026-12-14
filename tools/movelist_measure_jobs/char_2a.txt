@@ -23,9 +23,14 @@ JOB	cmd_j_2mp	CMD	j.2MP	stand	close,air:12
 JOB	cmd_hp_lk	CMD	HP+LK	auto	close
 JOB	sp_typhoon:LK	SPEC	236+LK	auto	close
 JOB	sp_typhoon:HK	SPEC	236+HK	auto	close
+JOB	sp_typhoon_air:LK	SPEC	air 236+LK	auto	close,air:12
+JOB	sp_typhoon_air:HK	SPEC	air 236+HK	auto	close,air:12
 JOB	sp_fly:*	SPEC	214+KK	none	mid,non_attack
+JOB	sp_fly_air:*	SPEC	air 214+KK	none	mid,air:12,non_attack
 JOB	sp_dtyphoon:*	SPEC	63214+LK	auto	close
+JOB	sp_dtyphoon_air:*	SPEC	air 63214+LK	auto	close,air:12
 JOB	sp_jsphere:LP	SPEC	air 214+LP	auto	close,air:12
 JOB	sp_jsphere:HP	SPEC	air 214+HP	auto	close,air:12
 JOB	sp_lstorm:*	HYPER	41236+PP	auto	close,gauge:3
+JOB	sp_lstorm_air:*	HYPER	air 41236+PP	auto	close,gauge:3,air:12
 JOB	sp_hail:*	HYPER	214+PP	auto	close,gauge:3

@@ -56,23 +56,26 @@ Command Normals
 
 Specials
 --------
-  Move                            | Input    | St | Act    | Rec | Hit    | Blk | Src | Properties
-  --------------------------------+----------+----+--------+-----+--------+-----+-----+----------------------------------
-  Spinning Pile Driver            | 360+P    | -  | -      | -   | -      | -   | [-] | Soft KD
-  Aerial Russian Slam (LK)        | 623+LK   | -  | -      | -   | -      | -   | [-] | Soft KD
-  Aerial Russian Slam (HK)        | 623+HK   | -  | -      | -   | -      | -   | [-] | Soft KD
-  Double Lariat                   | PP       | 5  | 51(39) | 15  | KD     | -12 | [M] | Invuln:1-3F,Calc:Blk
-  Quick Double Lariat             | KK       | 5  | 18(15) | 15  | Launch | -3  | [M] | Air Finisher,Invuln:1-3F,Calc:Blk
-  Banishing Flat (LP)             | 623+LP   | 15 | 1      | 35  | -5     | -6  | [M] | Projectile
-  Banishing Flat (HP)             | 623+HP   | 15 | 1      | 35  | -5     | -6  | [M] | Projectile
-  Flying Powerbomb (LK)           | 41236+LK | -  | -      | -   | -      | -   | [-] | Soft KD
-  Flying Powerbomb (HK)           | 41236+HK | -  | -      | -   | -      | -   | [-] | Soft KD
-  Mecha Double Lariat             | PP       | 5  | 51(39) | 15  | KD     | -12 | [M] | Invuln:1-3F,Calc:Blk
-  Mecha Quick Double Lariat       | KK       | 5  | 18(15) | 15  | Launch | -3  | [M] | Air Finisher,Invuln:1-3F,Calc:Blk
-  Mecha Flying Powerbomb (LK)     | 41236+LK | -  | -      | -   | -      | -   | [-] | Soft KD
-  Mecha Flying Powerbomb (HK)     | 41236+HK | -  | -      | -   | -      | -   | [-] | Soft KD
-  Vodka Fire (Mecha Zangief) (LP) | 236+LP   | 26 | 1      | 69  | KD     | -15 | [M] | Projectile,Calc:Blk
-  Vodka Fire (Mecha Zangief) (HP) | 236+HP   | 26 | 1      | 93  | KD     | -15 | [M] | Projectile,Calc:Blk
+  Move                            | Input     | St | Act    | Rec | Hit    | Blk | Src | Properties
+  --------------------------------+-----------+----+--------+-----+--------+-----+-----+----------------------------------
+  Spinning Pile Driver            | 360+P     | -  | -      | -   | -      | -   | [-] | Soft KD
+  Spinning Pile Driver (air)      | air 360+P | -  | -      | -   | -      | -   | [-] | Soft KD
+  Aerial Russian Slam (LK)        | 623+LK    | -  | -      | -   | -      | -   | [-] | Soft KD
+  Aerial Russian Slam (HK)        | 623+HK    | -  | -      | -   | -      | -   | [-] | Soft KD
+  Double Lariat                   | PP        | 5  | 51(39) | 15  | KD     | -12 | [M] | Invuln:1-3F,Calc:Blk
+  Double Lariat (air)             | air PP    | 13 | 15(12) | -   | Launch | +16 | [M] |
+  Quick Double Lariat             | KK        | 5  | 18(15) | 15  | Launch | -3  | [M] | Air Finisher,Invuln:1-3F,Calc:Blk
+  Quick Double Lariat (air)       | air KK    | 13 | 15(12) | -   | Launch | +16 | [M] |
+  Banishing Flat (LP)             | 623+LP    | 15 | 1      | 35  | -5     | -6  | [M] | Projectile
+  Banishing Flat (HP)             | 623+HP    | 15 | 1      | 35  | -5     | -6  | [M] | Projectile
+  Flying Powerbomb (LK)           | 41236+LK  | -  | -      | -   | -      | -   | [-] | Soft KD
+  Flying Powerbomb (HK)           | 41236+HK  | -  | -      | -   | -      | -   | [-] | Soft KD
+  Mecha Double Lariat             | PP        | 5  | 51(39) | 15  | KD     | -12 | [M] | Invuln:1-3F,Calc:Blk
+  Mecha Quick Double Lariat       | KK        | 5  | 18(15) | 15  | Launch | -3  | [M] | Air Finisher,Invuln:1-3F,Calc:Blk
+  Mecha Flying Powerbomb (LK)     | 41236+LK  | -  | -      | -   | -      | -   | [-] | Soft KD
+  Mecha Flying Powerbomb (HK)     | 41236+HK  | -  | -      | -   | -      | -   | [-] | Soft KD
+  Vodka Fire (Mecha Zangief) (LP) | 236+LP    | 26 | 1      | 69  | KD     | -15 | [M] | Projectile,Calc:Blk
+  Vodka Fire (Mecha Zangief) (HP) | 236+HP    | 26 | 1      | 93  | KD     | -15 | [M] | Projectile,Calc:Blk
 
 Hypers
 ------
@@ -89,5 +92,7 @@ Notes
 -----
   * Jump HP, stick down: recovery continues in a later state, so it is not listed
   * Jump LK, stick down: recovery continues in a later state, so it is not listed
+  * Double Lariat (air): recovery continues in a later state, so it is not listed
+  * Quick Double Lariat (air): recovery continues in a later state, so it is not listed
   * Jump HP, stick down: stays active until it lands, so the active frames are not listed
   * Jump LK, stick down: stays active until it lands, so the active frames are not listed

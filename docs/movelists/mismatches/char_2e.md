@@ -1,6 +1,6 @@
 # Computed versus measured mismatches: War Machine (2e)
 
-10 move(s) where the in-game measurement differs from the computed frame data.
+12 move(s) where the in-game measurement differs from the computed frame data.
 
 ## War Machine (2e): Crouch HK `norm_2hk`
 
@@ -187,3 +187,47 @@ Harness note: st_from_hit
 - code timer: `pls2e_00_appear_ground_init:207 timer0 {'*': 60}`
 - code timer: `destroyer_move:2058 timer0 {'*': 48}`
 - code timer: `destroyer_shot:2084 timer0 {'*': 64}`
+
+## War Machine (2e): Shoulder Cannon (air) (LP) `sp_cannon_air:LP`
+
+Input `air 236+LP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 10 | 10 |  |
+| act | - | 1 |  |
+| rec | 45 | 45 |  |
+| hit | - | -8 |  |
+| blk | - | - |  |
+| vs air | Launch | Launch |  |
+
+Harness note: unblocked,air_low
+- code timer: `cannon_move:1428 timer0 {'LP': 0, 'HP': 0}`
+- code timer: `cannon_move:1429 cancel_timer {'LP': 16, 'HP': 16}`
+- code timer: `cannon_shot:1441 timer0 {'LP': 3, 'HP': 3}`
+- code timer: `cannon_air_init:1488 timer1 {'LP': 0, 'HP': 0}`
+- code timer: `cannon_air_move:1500 timer0 {'LP': 0, 'HP': 0}`
+- code timer: `cannon_air_move:1501 cancel_timer {'LP': 16, 'HP': 16}`
+- code timer: `cannon_air_shot:1512 timer0 {'LP': 3, 'HP': 3}`
+
+## War Machine (2e): Shoulder Cannon (air) (HP) `sp_cannon_air:HP`
+
+Input `air 236+HP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 21 | 21 |  |
+| act | - | 1 |  |
+| rec | 58 | 58 |  |
+| hit | - | -13 |  |
+| blk | - | - |  |
+| vs air | Launch | Launch |  |
+
+Harness note: unblocked,air_low
+- code timer: `cannon_move:1428 timer0 {'LP': 0, 'HP': 0}`
+- code timer: `cannon_move:1429 cancel_timer {'LP': 16, 'HP': 16}`
+- code timer: `cannon_shot:1441 timer0 {'LP': 3, 'HP': 3}`
+- code timer: `cannon_air_init:1488 timer1 {'LP': 0, 'HP': 0}`
+- code timer: `cannon_air_move:1500 timer0 {'LP': 0, 'HP': 0}`
+- code timer: `cannon_air_move:1501 cancel_timer {'LP': 16, 'HP': 16}`
+- code timer: `cannon_air_shot:1512 timer0 {'LP': 3, 'HP': 3}`

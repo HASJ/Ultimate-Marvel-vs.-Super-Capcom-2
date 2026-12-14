@@ -49,18 +49,19 @@ Command Normals
 
 Specials
 --------
-  Move                 | Input   | St | Act | Rec | Hit    | Blk | Src | Properties
-  ---------------------+---------+----+-----+-----+--------+-----+-----+----------------------------------
-  Shyness & Strike     | 214+P   | 18 | 8   | 39  | Launch | -29 | [M] |
-  Cheer & Fire (LP)    | 623+LP  | 10 | 1   | 49  | Launch | -2  | [M] | Projectile,Calc:Blk
-  Cheer & Fire (HP)    | 623+HP  | 12 | 1   | 61  | Launch | -9  | [M] | Projectile,Calc:Blk
-  Smile & Missile (LP) | [4]6+LP | 10 | 1   | 27  | -3     | -4  | [M] | Projectile,Calc:Hit/Blk
-  Smile & Missile (HP) | [4]6+HP | 10 | 1   | 27  | KD     | +21 | [M] | Projectile
-  Smile & Missile (LK) | [4]6+LK | 10 | 1   | 27  | -3     | -4  | [M] | Projectile,Calc:Hit/Blk
-  Smile & Missile (HK) | [4]6+HK | 10 | 1   | 27  | KD     | +15 | [M] | Projectile
-  Smile & Missile (LP) | [2]8+LP | 23 | 1   | 23  | +1     | +0  | [M] | Projectile,Invuln:12-13F,Calc:Rec
-  Smile & Missile (HP) | [2]8+HP | 23 | 1   | 23  | KD     | +0  | [M] | Projectile,Invuln:12-13F,Calc:Rec
-  Tell Me Why          | 22+KK   | -  | -   | 30  | -      | -   | [M] |
+  Move                           | Input     | St | Act | Rec | Hit    | Blk | Src | Properties
+  -------------------------------+-----------+----+-----+-----+--------+-----+-----+----------------------------------
+  Shyness & Strike               | 214+P     | 18 | 8   | 39  | Launch | -29 | [M] |
+  Cheer & Fire (LP)              | 623+LP    | 10 | 1   | 49  | Launch | -82 | [M] | Projectile,Calc:Blk
+  Cheer & Fire (HP)              | 623+HP    | 12 | 1   | 61  | Launch | -89 | [M] | Projectile,Calc:Blk
+  Cheer & Fire (horizontal, air) | air 623+K | 10 | 1   | 49  | Launch | -32 | [M] | Projectile
+  Smile & Missile (LP)           | [4]6+LP   | 10 | 1   | 27  | -3     | -4  | [M] | Projectile,Calc:Hit/Blk
+  Smile & Missile (HP)           | [4]6+HP   | 10 | 1   | 27  | KD     | +21 | [M] | Projectile
+  Smile & Missile (LK)           | [4]6+LK   | 10 | 1   | 27  | -3     | -4  | [M] | Projectile,Calc:Hit/Blk
+  Smile & Missile (HK)           | [4]6+HK   | 10 | 1   | 27  | KD     | +15 | [M] | Projectile
+  Smile & Missile (LP)           | [2]8+LP   | 23 | 1   | 23  | +1     | +0  | [M] | Projectile,Invuln:12-13F,Calc:Rec
+  Smile & Missile (HP)           | [2]8+HP   | 23 | 1   | 23  | KD     | +0  | [M] | Projectile,Invuln:12-13F,Calc:Rec
+  Tell Me Why                    | 22+KK     | -  | -   | 30  | -      | -   | [M] |
 
 Hypers
 ------

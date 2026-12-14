@@ -36,10 +36,13 @@ MOVE	CMD	Command Throw	214+LP	-	-	-	-	-	-	Throw
 MOVE	CMD	Air Throw (punch)	j.2/4/6+HP	-	-	-	-	-	-	Throw
 MOVE	CMD	Crouching Kick Throw	3+HK	-	-	-	-	-	-	Throw
 MOVE	SPEC	Spinning Pile Driver	360+P	-	-	-	-	-	-	Soft KD
+MOVE	SPEC	Spinning Pile Driver (air)	air 360+P	-	-	-	-	-	-	Soft KD
 MOVE	SPEC	Aerial Russian Slam (LK)	623+LK	-	-	-	-	-	-	Soft KD
 MOVE	SPEC	Aerial Russian Slam (HK)	623+HK	-	-	-	-	-	-	Soft KD
 MOVE	SPEC	Double Lariat	PP	5	51(39)	15	KD	-12	M	Invuln:1-3F,Calc:Blk
+MOVE	SPEC	Double Lariat (air)	air PP	13	15(12)	-	Launch	+16	M	
 MOVE	SPEC	Quick Double Lariat	KK	5	18(15)	15	Launch	-3	M	AirFin,Invuln:1-3F,Calc:Blk
+MOVE	SPEC	Quick Double Lariat (air)	air KK	13	15(12)	-	Launch	+16	M	
 MOVE	SPEC	Banishing Flat (LP)	623+LP	15	1	35	-5	-6	M	Projectile
 MOVE	SPEC	Banishing Flat (HP)	623+HP	15	1	35	-5	-6	M	Projectile
 MOVE	SPEC	Flying Powerbomb (LK)	41236+LK	-	-	-	-	-	-	Soft KD
@@ -56,5 +59,7 @@ MOVE	HYPER	Ultra Final Atomic Buster	360+KK	-	-	-	-	-	-	Soft KD
 MOVE	HYPER	Siberian Blizzard (Mecha Zangief)	360+KK	11	51	46	Launch	-76	M	Invuln:4-7F
 NOTE	Jump HP, stick down: recovery continues in a later state, so it is not listed
 NOTE	Jump LK, stick down: recovery continues in a later state, so it is not listed
+NOTE	Double Lariat (air): recovery continues in a later state, so it is not listed
+NOTE	Quick Double Lariat (air): recovery continues in a later state, so it is not listed
 NOTE	Jump HP, stick down: stays active until it lands, so the active frames are not listed
 NOTE	Jump LK, stick down: stays active until it lands, so the active frames are not listed

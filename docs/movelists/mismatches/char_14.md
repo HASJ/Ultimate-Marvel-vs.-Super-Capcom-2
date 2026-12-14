@@ -1,6 +1,6 @@
 # Computed versus measured mismatches: SonSon (14)
 
-12 move(s) where the in-game measurement differs from the computed frame data.
+17 move(s) where the in-game measurement differs from the computed frame data.
 
 ## SonSon (14): Shienbu `sp_shienbu:*`
 
@@ -240,3 +240,97 @@ Input `214+PP`, status OK.
 - code timer: `enou_rush:2364 timer1 {'LP': 10, 'HP': 10}`
 - code timer: `enou_rush:2371 timer1 {'LP': 10, 'HP': 10}`
 - code timer: `enou_atck_ck:2617 timer1 {'LP': 0, 'HP': 0}`
+
+## SonSon (14): Shienbu (air) `sp_shienbu_air:*`
+
+Input `air 236+P`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 25 | 33 | +8 |
+| act | - | 1 |  |
+| rec | 23 | 15 | -8 |
+| hit | - | +15 |  |
+| blk | - | +8 |  |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
+- code timer: `pls14_02_aura_init:175 timer0 {'LP': 6, 'HP': 6}`
+- code timer: `pls14_02_aura_swell:198 timer0 {'LP': 3, 'HP': 3}`
+- code timer: `shl14_00_hit:204 timer0 {'LP': 0, 'HP': 0}`
+- code timer: `pls14_02_aura_shrink:223 timer0 {'LP': 6, 'HP': 6}`
+- code timer: `shl14_00_start:226 timer0 {'LP': 12, 'HP': 12}`
+- code timer: `shl14_00_start:227 timer1 {'LP': 5, 'HP': 5}`
+- code timer: `shl14_00_start:238 timer0 {'LP': 12, 'HP': 12}`
+- code timer: `shl14_00_start:239 timer1 {'LP': 7, 'HP': 7}`
+- code timer: `shl14_00_start:250 timer0 {'LP': 0, 'HP': 0}`
+- code timer: `shl14_00_start:251 timer1 {'LP': -3, 'HP': -3}`
+- code timer: `shl14_00_rot:329 timer1 {'LP': 1, 'HP': 1}`
+- code timer: `pls14_01_move14_init:977 timer0 {'LP': 120, 'HP': 120}`
+
+## SonSon (14): Fuusetsu Zan (air) `sp_fuusetsu_air:*`
+
+Input `air P mash`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 3 | 5 | +2 |
+| act | 36(20) | 41(23) |  |
+| rec | 2 | 22 | +20 |
+| hit | - | -4 |  |
+| blk | - | -5 |  |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
+- code timer: `fuusetsu_init:1392 timer0 {'LP': 24, 'HP': 24}`
+- code timer: `fuusetsu_init:1393 timer1 {'LP': 30, 'HP': 30}`
+
+## SonSon (14): Seiten Rengeki (air) (LP) `sp_seiten_air:LP`
+
+Input `air 623+LP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 8 | 8 |  |
+| act | 24(20) | 24(20) |  |
+| rec | 20 | 23 | +3 |
+| hit | Launch | Launch |  |
+| blk | - | -23 |  |
+| vs air | Launch | Launch |  |
+
+Harness note: air_low
+- code timer: `seiten_init:1479 timer0 {'LP': 0, 'HP': 0}`
+
+## SonSon (14): Seiten Rengeki (air) (HP) `sp_seiten_air:HP`
+
+Input `air 623+HP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 8 | 8 |  |
+| act | 24 | 24 |  |
+| rec | 20 | 27 | +7 |
+| hit | Launch | Launch |  |
+| blk | - | - |  |
+
+Harness note: whiffed,unblocked,not_air
+- code timer: `seiten_init:1479 timer0 {'LP': 0, 'HP': 0}`
+
+## SonSon (14): Tenchi Tsuukan (air) `sp_tenchi_air:*`
+
+Input `air 236+PP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 5 | 2 | -3 |
+| act | - | 1 |  |
+| rec | 95 | 94 | -1 |
+| hit | KD | KD |  |
+| blk | - | -36 |  |
+| vs air | KD | KD |  |
+| vs downed | OTG | OTG |  |
+
+Harness note: far_whiff
+- code timer: `shl14_01_part_set:97 timer1 {'LP': 0, 'HP': 0}`
+- code timer: `shl14_01_init:127 timer0 {'LP': 20, 'HP': 20}`
+- code timer: `shl14_01_fall:261 timer0 {'LP': 10, 'HP': 10}`
+- code timer: `shl14_01_fall:271 timer0 {'LP': 1, 'HP': 1}`
+- code timer: `shl14_01_land:373 timer0 {'LP': 30, 'HP': 30}`

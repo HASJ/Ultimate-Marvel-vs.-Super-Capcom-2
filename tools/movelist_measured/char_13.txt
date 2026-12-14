@@ -28,3 +28,5 @@ RES	13	sp_flammeile:*	OK	7	38	38	21	KD	-26	far_clock,keep_rec	KD	-
 RES	13	sp_mille:*	OK	61	1	1	173	Launch	-73	st_from_hit	Launch	OTG
 RES	13	sp_paretonnre:*	OK	12	1	1	248	Launch	-43	st_from_hit	Launch	OTG
 RES	13	sp_magie:*	OK	10	2	2	353	Launch	-59		Launch	OTG
+RES	13	sp_schwarz_air:*	OK	12	30	30	40	Launch	-40		Launch	-
+RES	13	sp_flammeile_air:*	OK	7	30	30	34	KD	-35		KD	-

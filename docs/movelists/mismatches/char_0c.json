@@ -387,5 +387,168 @@
     "code_timers": [
       "hwebthrow_init:2633 timer0 {'LP': 2, 'HP': 2}"
     ]
+  },
+  {
+    "char": "0c",
+    "name": "Spider-Man",
+    "move_id": "sp_webball_air:LP",
+    "move": "Web Ball (air) (LP)",
+    "input": "air 236+LP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "19",
+      "act": "-",
+      "rec": "19",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "19",
+      "act": "1",
+      "rec": "19",
+      "hit": "-",
+      "blk": "-"
+    },
+    "deltas": {
+      "act": null
+    },
+    "note": "whiffed,unblocked,not_air",
+    "code_timers": [
+      "shl0c_00_fly:177 timer0 {'LP': 0, 'HP': 0}",
+      "shl0c_00_catch:201 timer0 {'LP': 0, 'HP': 0}",
+      "shl0c_00_catch:206 timer0 {'LP': 0, 'HP': 0}",
+      "shl0c_00_hold:232 timer0 {'LP': 0, 'HP': 0}",
+      "shl0c_00_hold:244 timer0 {'LP': 0, 'HP': 0}"
+    ]
+  },
+  {
+    "char": "0c",
+    "name": "Spider-Man",
+    "move_id": "sp_webball_air:HP",
+    "move": "Web Ball (air) (HP)",
+    "input": "air 236+HP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "29",
+      "act": "-",
+      "rec": "37",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "29",
+      "act": "1",
+      "rec": "37",
+      "hit": "+54",
+      "blk": "+4"
+    },
+    "deltas": {
+      "act": null
+    },
+    "note": "keep_rec,air_low",
+    "code_timers": [
+      "shl0c_00_fly:177 timer0 {'LP': 0, 'HP': 0}",
+      "shl0c_00_catch:201 timer0 {'LP': 0, 'HP': 0}",
+      "shl0c_00_catch:206 timer0 {'LP': 0, 'HP': 0}",
+      "shl0c_00_hold:232 timer0 {'LP': 0, 'HP': 0}",
+      "shl0c_00_hold:244 timer0 {'LP': 0, 'HP': 0}"
+    ]
+  },
+  {
+    "char": "0c",
+    "name": "Spider-Man",
+    "move_id": "sp_swing_air:LK",
+    "move": "Web Swing (air) (LK)",
+    "input": "air 214+LK",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "11",
+      "act": "9",
+      "rec": "-",
+      "hit": "KD",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "11",
+      "act": "24",
+      "rec": "61",
+      "hit": "KD",
+      "blk": "-32"
+    },
+    "deltas": {
+      "act": 15
+    },
+    "note": "air_low",
+    "code_timers": []
+  },
+  {
+    "char": "0c",
+    "name": "Spider-Man",
+    "move_id": "sp_swing_air:HK",
+    "move": "Web Swing (air) (HK)",
+    "input": "air 214+HK",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "15",
+      "act": "10",
+      "rec": "-",
+      "hit": "KD",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "15",
+      "act": "26",
+      "rec": "61",
+      "hit": "KD",
+      "blk": "-33"
+    },
+    "deltas": {
+      "act": 16
+    },
+    "note": "air_low",
+    "code_timers": []
+  },
+  {
+    "char": "0c",
+    "name": "Spider-Man",
+    "move_id": "sp_maximum_air:*",
+    "move": "Maximum Spider (air)",
+    "input": "air 236+PP",
+    "kind": "HYPER",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "-",
+      "act": "-",
+      "rec": "-",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "45",
+      "act": "-",
+      "rec": "-",
+      "hit": "KD",
+      "blk": "-54"
+    },
+    "deltas": {
+      "st": null,
+      "hit": null,
+      "blk": null
+    },
+    "note": "st_from_hit,contact_cut,keep_act,keep_rec",
+    "code_timers": [
+      "maximum_init:2017 timer0 {'*': 40}",
+      "maximum_dash_start:2155 timer0 {'*': 30}",
+      "maximum_dash_hit:2309 timer0 {'*': 30}"
+    ]
   }
 ]

@@ -49,21 +49,24 @@ Command Normals
 
 Specials
 --------
-  Move                 | Input      | St | Act | Rec | Hit    | Blk | Src | Properties
-  ---------------------+------------+----+-----+-----+--------+-----+-----+------------------------
-  Ice Avalanche (LK)   | 236+LK     | 31 | 1   | 72  | Launch | -41 | [M] | Projectile,Calc:Hit/Blk
-  Ice Avalanche (HK)   | 236+HK     | 31 | 1   | 72  | Launch | -41 | [M] | Projectile,Calc:Hit/Blk
-  Ice Beam (LP)        | 236+LP     | 20 | 1   | 47  | Launch | -18 | [M] |
-  Ice Beam (HP)        | 236+HP     | 16 | 1   | 48  | -      | -   | [M] |
-  Ice Fist (buff) (LP) | 214+LP     | -  | -   | 44  | -      | -   | [M] | Projectile
-  Ice Fist (buff) (HP) | 214+HP     | -  | -   | 44  | -      | -   | [M] | Projectile
-  Ice Beam (air) (LP)  | air 236+LP | 20 | 1   | 47  | Launch | -8  | [M] |
-  Ice Beam (air) (HP)  | air 236+HP | 20 | 1   | 52  | Launch | -26 | [M] |
+  Move                     | Input      | St | Act | Rec | Hit    | Blk | Src | Properties
+  -------------------------+------------+----+-----+-----+--------+-----+-----+------------------------
+  Ice Avalanche (LK)       | 236+LK     | 31 | 1   | 72  | Launch | -41 | [M] | Projectile,Calc:Hit/Blk
+  Ice Avalanche (HK)       | 236+HK     | 31 | 1   | 72  | Launch | -41 | [M] | Projectile,Calc:Hit/Blk
+  Ice Avalanche (air) (LK) | air 236+LK | 31 | 1   | 72  | Launch | -   | [M] | Projectile,Calc:Hit
+  Ice Avalanche (air) (HK) | air 236+HK | 31 | 1   | 72  | Launch | -   | [M] | Projectile,Calc:Hit
+  Ice Beam (LP)            | 236+LP     | 20 | 1   | 47  | Launch | -18 | [M] |
+  Ice Beam (HP)            | 236+HP     | 16 | 1   | 48  | -      | -   | [M] |
+  Ice Fist (buff) (LP)     | 214+LP     | -  | -   | 44  | -      | -   | [M] | Projectile
+  Ice Fist (buff) (HP)     | 214+HP     | -  | -   | 44  | -      | -   | [M] | Projectile
+  Ice Beam (air) (LP)      | air 236+LP | 20 | 1   | 47  | Launch | -8  | [M] |
+  Ice Beam (air) (HP)      | air 236+HP | 20 | 1   | 52  | Launch | -26 | [M] |
 
 Hypers
 ------
-  Move          | Input  | St | Act | Rec | Hit | Blk | Src | Properties
-  --------------+--------+----+-----+-----+-----+-----+-----+-----------
-  Arctic Attack | 236+PP | 16 | 1   | 153 | KD  | -35 | [M] | Projectile
+  Move                | Input      | St | Act | Rec | Hit | Blk | Src | Properties
+  --------------------+------------+----+-----+-----+-----+-----+-----+-----------
+  Arctic Attack       | 236+PP     | 16 | 1   | 153 | KD  | -35 | [M] | Projectile
+  Arctic Attack (air) | air 236+PP | 14 | 1   | 153 | KD  | -35 | [M] | Projectile
 
 [M] = measured in game, [C] = computed from the character data, [-] = no frame data

@@ -293,5 +293,40 @@
       "shin_shouryu_dash:1876 timer1 {'*': 1}",
       "shin_shouryu_dash:1882 timer1 {'*': 0}"
     ]
+  },
+  {
+    "char": "00",
+    "name": "Ryu",
+    "move_id": "sp_shinkuu_air:*",
+    "move": "Shinkuu Hadouken (air)",
+    "input": "air 236+PP",
+    "kind": "HYPER",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "15",
+      "act": "-",
+      "rec": "77",
+      "hit": "KD",
+      "blk": "-",
+      "air": "KD"
+    },
+    "measured": {
+      "st": "15",
+      "act": "1",
+      "rec": "131",
+      "hit": "KD",
+      "blk": "-36",
+      "air": "KD"
+    },
+    "deltas": {
+      "act": null,
+      "rec": 54
+    },
+    "note": "air_low",
+    "code_timers": [
+      "pls00_01_init:86 timer0 {'LP': 0, 'HP': 0}",
+      "shinkuu_init:1509 timer0 {'LP': 64, 'HP': 64}"
+    ]
   }
 ]

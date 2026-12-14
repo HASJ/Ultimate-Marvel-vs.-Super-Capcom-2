@@ -22,6 +22,8 @@ JOB	cmd_4_hk	CMD	4+HK	auto	close
 JOB	cmd_j_2hk	CMD	j.2HK	stand	close,air:30
 JOB	sp_titan:LP	SPEC	236+LP	auto	close
 JOB	sp_titan:HP	SPEC	236+HP	auto	close
+JOB	sp_titan_air:LP	SPEC	air 236+LP	auto	close,air:12
+JOB	sp_titan_air:HP	SPEC	air 236+HP	auto	close,air:12
 JOB	sp_sphere:LK	SPEC	236+LK	auto	close
 JOB	sp_sphere:HK	SPEC	236+HK	auto	close
 JOB	sp_reality:*	HYPER	214+PP	auto	close,gauge:3

@@ -21,10 +21,14 @@ JOB	norm_jhk	NORM	j.HK	stand	close,air:12
 JOB	cmd_j_2hk	CMD	j.2HK	stand	close,air:12
 JOB	sp_repeat:LP	SPEC	236+LP	auto	close
 JOB	sp_repeat:HP	SPEC	236+HP	auto	close
+JOB	sp_repeat_air:LP	SPEC	air 236+LP	auto	close,air:12
+JOB	sp_repeat_air:HP	SPEC	air 236+HP	auto	close,air:12
 JOB	sp_leap:LK	SPEC	236+LK	none	skip
 JOB	sp_leap:HK	SPEC	236+HK	none	skip
 JOB	sp_drain:LK	SPEC	214+LK	none	close,non_attack
 JOB	sp_drain:HK	SPEC	214+HK	none	close,non_attack
+JOB	sp_drain_air:LK	SPEC	air 214+LK	none	close,air:12,non_attack
+JOB	sp_drain_air:HK	SPEC	air 214+HK	none	close,air:12,non_attack
 JOB	sp_screw:*	SPEC	360+LP	none	skip
 JOB	sp_rising:LP	SPEC	623+LP	auto	close
 JOB	sp_rising:HP	SPEC	623+HP	auto	close

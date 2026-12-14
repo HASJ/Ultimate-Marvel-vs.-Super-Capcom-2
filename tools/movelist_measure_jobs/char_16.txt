@@ -21,9 +21,13 @@ JOB	norm_jhk	NORM	j.HK	stand	close,air:12
 JOB	throw_j_4_6_hp	CMD	j.4+HP	none	skip
 JOB	sp_bone:LP	SPEC	236+LP	auto	close
 JOB	sp_bone:HP	SPEC	236+HP	auto	close
+JOB	sp_bone_air:LP	SPEC	air 236+LP	auto	close,air:12
+JOB	sp_bone_air:HP	SPEC	air 236+HP	auto	close,air:12
 JOB	sp_spine:*	SPEC	623+LP	auto	close
 JOB	sp_ricochet:LK	SPEC	214+LK	auto	close
 JOB	sp_ricochet:HK	SPEC	214+HK	auto	close
 JOB	sp_ride:*	SPEC	63214+LP	auto	close
+JOB	sp_ride_air:*	SPEC	air 63214+LP	auto	close,air:12
 JOB	sp_stinger:*	HYPER	236+PP	auto	close,gauge:3
 JOB	sp_burst:*	HYPER	214+PP	auto	close,gauge:3
+JOB	sp_burst_air:*	HYPER	air 214+PP	auto	close,gauge:3,air:12

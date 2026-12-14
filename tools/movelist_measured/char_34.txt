@@ -24,3 +24,6 @@ RES	34	sp_fly:*	OK	-	-	-	16	-	-	non_attack
 RES	34	sp_plasma:*	OK	22	1	1	120	Launch	-16		Launch	-
 RES	34	sp_hforce:*	OK	10	1	1	78	KD	+5	st_from_hit	KD	-
 RES	34	sp_hdrive:*	OK	9	32	32	13	KD	+9		KD	-
+RES	34	sp_rocket_air:LP	OK	14	1	1	31	Launch	-3	st_from_hit	Launch	-
+RES	34	sp_rocket_air:HP	OK	14	1	1	57	-	-	whiffed,unblocked	-	-
+RES	34	sp_fly_air:*	OK	-	-	-	16	-	-	non_attack		

@@ -31,3 +31,10 @@ RES	08	sp_leap:*	OK	3	16	12	46	KD	-44		-	-
 RES	08	sp_butterfly:*	OK	20	1	1	135	KD	-18	st_from_hit	KD	OTG
 RES	08	sp_thrust:*	OK	25	45	45	59	KD	-44	far_clock,keep_rec	KD	-
 RES	08	sp_maelstrom:*	OK	12	53	38	58	KD	-93		KD	OTG
+RES	08	sp_blast_air:LP	OK	8	1	1	28	+24	+17		Launch	OTG
+RES	08	sp_blast_air:HP	OK	8	1	1	28	+7	+0	air_low	Launch	-
+RES	08	sp_spin_air:*	OK	4	14	14	39	KD	-26		KD	-
+RES	08	sp_ninjitsu_air:L	OK	-	-	-	84	-	-	non_attack		
+RES	08	sp_ninjitsu_air:H	OK	-	-	-	84	-	-	non_attack		
+RES	08	sp_butterfly_air:*	OK	20	1	1	135	KD	-4	st_from_hit	KD	OTG
+RES	08	sp_thrust_air:*	OK	27	45	45	68	KD	-49		KD	-

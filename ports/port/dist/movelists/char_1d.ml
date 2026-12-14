@@ -29,9 +29,13 @@ MOVE	NORM	Jump HK	j.HK	8	4	12	+8	+3	M	Overhead,AirFin
 MOVE	CMD	Jump HK, stick up	j.8HK	7	14	8	+7	+2	M	Overhead,AirFin
 MOVE	CMD	Air Throw	j.2/4/6+HP	-	-	-	-	-	-	Throw
 MOVE	SPEC	Roll Buster	236+P	14	1	49	-19	-26	M	
+MOVE	SPEC	Roll Buster (air)	air 236+P	14	1	51	KD	-30	M	Soft KD
 MOVE	SPEC	Flowers	623+P	6	1	43	+7	-	M	
+MOVE	SPEC	Flowers (air)	air 623+P	6	1	43	+4	+3	M	
 MOVE	SPEC	Weapon Activation (LP)	214+LP	-	-	41	-	-	M	Projectile
 MOVE	SPEC	Weapon Activation (HP)	214+HP	-	-	41	-	-	M	Projectile
+MOVE	SPEC	Weapon Activation (air) (LP)	air 214+LP	-	-	27	-	-	M	Projectile
+MOVE	SPEC	Weapon Activation (air) (HP)	air 214+HP	-	-	28	-	-	M	Projectile
 MOVE	SPEC	Special Weapon Change: Rock Ball (LK)	236+LK	-	-	37	-	-	M	
 MOVE	SPEC	Special Weapon Change: Rock Ball (HK)	236+HK	-	-	37	-	-	M	
 MOVE	SPEC	Special Weapon Change: Tornado Hold (LK)	623+LK	-	-	37	-	-	M	
@@ -41,3 +45,4 @@ MOVE	SPEC	Special Weapon Change: Leaf Shield (HK)	214+HK	-	-	37	-	-	M
 MOVE	HYPER	Rush Drill	236+KK	67	1	0	+20	+18	M	Invuln:25-37F,Dur:180F
 MOVE	HYPER	Beat Plane	214+KK	-	-	113	-	-	M	Projectile,Invuln:25-37F,Dur:180F
 MOVE	HYPER	Hyper Roll	236+PP	24	40	133	KD	-31	M	Invuln:19-41F
+MOVE	HYPER	Hyper Roll (air)	air 236+PP	25	40	124	KD	-23	M	Invuln:19-42F

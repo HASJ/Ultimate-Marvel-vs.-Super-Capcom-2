@@ -31,3 +31,9 @@ RES	1c	sp_item_sel.shield:HK	OK	-	-	-	27	-	-	non_attack
 RES	1c	sp_drill:*	OK	51	1	1	0	+20	+26		-	OTG
 RES	1c	sp_beat:*	OK	-	-	-	92	-	-	non_attack		
 RES	1c	sp_hyper_rock:*	OK	20	36	36	136	KD	-30	st_from_hit	KD	OTG
+RES	1c	sp_buster_air:*	SKIP	-	-	-	-	-	-			
+RES	1c	sp_upper_air:LP	OK	5	15	15	41	Launch	-35		Launch	-
+RES	1c	sp_upper_air:HP	OK	5	29	29	35	Launch	-43		Launch	-
+RES	1c	sp_item_air:*	OK	2	16	16	6	+8	+7		Launch	-
+RES	1c	sp_beat_air:*	OK	-	-	-	92	-	-	non_attack		
+RES	1c	sp_hyper_rock_air:*	OK	21	36	36	128	KD	-23	st_from_hit	KD	OTG

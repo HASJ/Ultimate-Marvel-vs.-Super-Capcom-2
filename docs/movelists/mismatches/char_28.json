@@ -325,5 +325,75 @@
       "shl28_01_3_init:309 timer0 {'*': 1}",
       "explosion_init:1973 timer0 {'*': 33}"
     ]
+  },
+  {
+    "char": "28",
+    "name": "Gambit",
+    "move_id": "sp_card_air:LP",
+    "move": "Kinetic Card (air) (LP)",
+    "input": "air 236+LP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "25",
+      "act": "-",
+      "rec": "34",
+      "hit": "KD",
+      "blk": "-",
+      "air": "KD"
+    },
+    "measured": {
+      "st": "26",
+      "act": "1",
+      "rec": "33",
+      "hit": "KD",
+      "blk": "-11",
+      "air": "KD"
+    },
+    "deltas": {
+      "st": 1,
+      "act": null,
+      "rec": -1
+    },
+    "note": "st_from_hit",
+    "code_timers": [
+      "card_init:1197 timer0 {'LP': 0, 'HP': 0}"
+    ]
+  },
+  {
+    "char": "28",
+    "name": "Gambit",
+    "move_id": "sp_card_air:HP",
+    "move": "Kinetic Card (air) (HP)",
+    "input": "air 236+HP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "31",
+      "act": "-",
+      "rec": "34",
+      "hit": "KD",
+      "blk": "-",
+      "air": "KD"
+    },
+    "measured": {
+      "st": "32",
+      "act": "1",
+      "rec": "33",
+      "hit": "KD",
+      "blk": "-11",
+      "air": "KD"
+    },
+    "deltas": {
+      "st": 1,
+      "act": null,
+      "rec": -1
+    },
+    "note": "st_from_hit",
+    "code_timers": [
+      "card_init:1197 timer0 {'LP': 0, 'HP': 0}"
+    ]
   }
 ]

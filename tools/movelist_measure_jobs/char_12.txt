@@ -32,8 +32,11 @@ JOB	sp_shiden:LP	SPEC	236+LP	auto	close
 JOB	sp_shiden:HP	SPEC	236+HP	auto	close
 JOB	sp_guren:LP	SPEC	623+LP	auto	close
 JOB	sp_guren:HP	SPEC	623+HP	auto	close
+JOB	sp_guren_air:LP	SPEC	air 623+LP	auto	close,air:12
+JOB	sp_guren_air:HP	SPEC	air 623+HP	auto	close,air:12
 JOB	sp_byakko:*	SPEC	4,6+PP	none	close,non_attack
 JOB	sp_engetsu:*	HYPER	236+KK	auto	close,gauge:3
 JOB	sp_rasetsu:*	HYPER	236+PP	auto	close,gauge:3
 JOB	sp_field:*	HYPER	214+KK	auto	close,gauge:3
+JOB	sp_field_air:*	HYPER	air 214+KK	auto	close,air:12,gauge:3
 JOB	sp_black:*	HYPER	HK	auto	close,gauge:3,pre:LP;HP;4;LK|0

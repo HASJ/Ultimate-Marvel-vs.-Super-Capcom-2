@@ -1,6 +1,6 @@
 # Computed versus measured mismatches: Dhalsim (25)
 
-14 move(s) where the in-game measurement differs from the computed frame data.
+15 move(s) where the in-game measurement differs from the computed frame data.
 
 ## Dhalsim (25): 2LK (far) `norm_2lk:far`
 
@@ -216,3 +216,17 @@ Input `236+KK`, status OK.
 Harness note: non_attack
 - code timer: `strike_jump:2074 timer0 {'LK': 2, 'HK': 2}`
 - code timer: `strike_up:2129 timer1 {'LK': 16, 'HK': 16}`
+
+## Dhalsim (25): Yoga Fire (air) `sp_fire_air:*`
+
+Input `air 236+P`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 21 | 21 |  |
+| act | - | 1 |  |
+| rec | 35 | 35 |  |
+| hit | - | - |  |
+| blk | - | - |  |
+
+Harness note: whiffed,unblocked

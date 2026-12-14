@@ -34,6 +34,45 @@
         "signal": "type_after_first",
         "delay": 1,
         "source": "s_pl2e.c:1399-1445 (cannon_init spends frame 0's type as timer1 and runs cannon_move; cannon_move waits for the next type; cannon_shot, the call after, sets the first missile)"
+      },
+      "air_variant": {
+        "name": "Shoulder Cannon (air)",
+        "states_remove": [
+          "21:0",
+          "21:1",
+          "21:2",
+          "21:3"
+        ],
+        "ground_states_remove": [
+          "21:4",
+          "21:5",
+          "21:6",
+          "21:7"
+        ]
+      }
+    },
+    "sp_cannon_air": {
+      "spawn": {
+        "signal": "type_after_first",
+        "delay": 1,
+        "source": "s_pl2e.c:1471-1525 (cannon_air_init spends frame 0's type as timer1 and runs cannon_air_move; cannon_air_move waits for the next type; cannon_air_shot, the call after, sets the first missile)"
+      }
+    },
+    "sp_bomb": {
+      "air_variant": {
+        "name": "Smart Bomb (air)",
+        "states_remove": [
+          "21:16"
+        ],
+        "ground_states_remove": [
+          "21:17",
+          "23:49"
+        ]
+      }
+    },
+    "sp_fly": {
+      "air_variant": {
+        "name": "Flight (air)"
       }
     },
     "sp_ccannon": {

@@ -1,6 +1,6 @@
 MVC2ML 1
 CHAR	0e	Venom	full
-ASSIST	alpha	Venom Fang (L)	Expansion	Death Bite	Pos:-48,Dmg:16,Mid,Launch
+ASSIST	alpha	Venom Fang (L)	Expansion	Death Bite	Pos:-48,Dmg:5,Mid,Invuln:11F
 ASSIST	beta	Venom Rush (L)	Variety	Death Bite	Pos:-48,Dmg:6,Mid,Launch,Projectile
 ASSIST	gamma	Launcher (H)	Launcher	Death Bite	Pos:-48,Dmg:10,Mid,Launch
 TRAIT	Venom Fang (236+P) works on the ground and in the air; Venom Rush (236+K) is ground only, and he and the symbiote hit along the floor for as long as he stays in the move.
@@ -26,12 +26,15 @@ MOVE	NORM	Jump HP	j.HP	12	9	22	+18	+13	M	Overhead,Calc:Rec
 MOVE	NORM	Jump LK	j.LK	4	9	8	-5	-6	M	Overhead
 MOVE	NORM	Jump MK	j.MK	7	9	16	+18	-	M	Overhead,Calc:Act/Rec
 MOVE	NORM	Jump HK	j.HK	11	12	18	+18	+13	M	Overhead,AirFin,Calc:Rec
-MOVE	SPEC	Venom Fang (LP)	236+LP	11	19	23	Launch	-8	M	
-MOVE	SPEC	Venom Fang (HP)	236+HP	15	29	23	Launch	-9	M	
+MOVE	SPEC	Venom Fang (LP)	236+LP	11	19	23	Launch	-8	M	Invuln:11F
+MOVE	SPEC	Venom Fang (HP)	236+HP	15	29	23	Launch	-9	M	Invuln:15F
+MOVE	SPEC	Venom Fang (air) (LP)	air 236+LP	11	19	23	Launch	-13	M	
+MOVE	SPEC	Venom Fang (air) (HP)	air 236+HP	11	30	-	Launch	-12	M	
 MOVE	SPEC	Venom Rush (LK)	236+LK	24	1	56	Launch	-21	M	Projectile
 MOVE	SPEC	Venom Rush (HK)	236+HK	24	-	36	Launch	-13	M	Projectile,Calc:St/Rec/Hit/Blk
 MOVE	SPEC	Web Throw (LP)	63214+LP	23	1	103	KD	-156	M	Projectile,Invuln:31-106F;140-151F,Calc:Blk
 MOVE	SPEC	Web Throw (HP)	63214+HP	23	1	49	KD	-156	M	Projectile,Invuln:31-106F;140-151F,Calc:Hit/Blk
 MOVE	HYPER	Venom Web	236+PP	72	59(34)	-	KD	-36	M	
 MOVE	HYPER	Death Bite	236+KK	18	2	84	KD	-44	M	Invuln:43-44F
+NOTE	Venom Fang (air) (HP): recovery continues in a later state, so it is not listed
 NOTE	Venom Web: start-up or recovery depends on a held button or a code timer

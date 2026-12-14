@@ -1,6 +1,6 @@
 # Computed versus measured mismatches: Psylocke (08)
 
-12 move(s) where the in-game measurement differs from the computed frame data.
+19 move(s) where the in-game measurement differs from the computed frame data.
 
 ## Psylocke (08): Back Heavy Kick (flip) `cmd_4_hk`
 
@@ -157,11 +157,11 @@ Input `236+PP`, status OK.
 
 | Field | Computed | Measured | Delta |
 |-------|---------:|---------:|------:|
-| st | 27 | 25 | -2 |
+| st | 25 | 25 |  |
 | act | - | 45 |  |
-| rec | 50 | 50 |  |
+| rec | 24 | 24 |  |
 | hit | KD | KD |  |
-| blk | -33 | -44 | -11 |
+| blk | -7 | -44 | -37 |
 | vs air | KD | KD |  |
 
 Harness note: far_clock,keep_rec
@@ -179,3 +179,111 @@ Input `236+KK`, status OK.
 | blk | -48 | -93 | -45 |
 | vs air | KD | KD |  |
 | vs downed | OTG | OTG |  |
+
+## Psylocke (08): Psy-Blast (air) (LP) `sp_blast_air:LP`
+
+Input `air 236+LP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 8 | 8 |  |
+| act | - | 1 |  |
+| rec | 28 | 28 |  |
+| hit | - | +24 |  |
+| blk | - | +17 |  |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
+- code timer: `shl08_00_init:60 timer0 {'LP': 0, 'HP': 0}`
+
+## Psylocke (08): Psy-Blast (air) (HP) `sp_blast_air:HP`
+
+Input `air 236+HP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 8 | 8 |  |
+| act | - | 1 |  |
+| rec | 28 | 28 |  |
+| hit | - | +7 |  |
+| blk | - | +0 |  |
+| vs air | Launch | Launch |  |
+
+Harness note: air_low
+- code timer: `shl08_00_init:60 timer0 {'LP': 0, 'HP': 0}`
+
+## Psylocke (08): Psy-Blade (air) `sp_spin_air:*`
+
+Input `air 236+K`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 4 | 4 |  |
+| act | 31 | 14 | -17 |
+| rec | - | 39 |  |
+| hit | KD | KD |  |
+| blk | - | -26 |  |
+| vs air | KD | KD |  |
+
+## Psylocke (08): Ninjutsu (air) (L) `sp_ninjitsu_air:L`
+
+Input `air 63214+any`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | - | - |  |
+| act | - | - |  |
+| rec | 78 | 84 | +6 |
+| hit | - | - |  |
+| blk | - | - |  |
+
+Harness note: non_attack
+- code timer: `ninjitsu_vanish:2015 timer0 {'L': 1, 'H': 1}`
+
+## Psylocke (08): Ninjutsu (air) (H) `sp_ninjitsu_air:H`
+
+Input `air 63214+any`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | - | - |  |
+| act | - | - |  |
+| rec | 78 | 84 | +6 |
+| hit | - | - |  |
+| blk | - | - |  |
+
+Harness note: non_attack
+- code timer: `ninjitsu_vanish:2015 timer0 {'L': 1, 'H': 1}`
+
+## Psylocke (08): Kocho-Gakure (air) `sp_butterfly_air:*`
+
+Input `air 214+KK`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | - | 20 |  |
+| act | - | 1 |  |
+| rec | - | 135 |  |
+| hit | - | KD |  |
+| blk | - | -4 |  |
+
+Harness note: st_from_hit
+- code timer: `shl08_01_init:81 timer0 {'LK': 0, 'HK': 0}`
+- code timer: `shl08_01_move:92 timer0 {'LK': 3, 'HK': 3}`
+- code timer: `shl08_01_move:109 timer1 {'LK': 8, 'HK': 8}`
+- code timer: `butterfly_init:1588 timer0 {'LK': 80, 'HK': 80}`
+- code timer: `butterfly_init:1589 timer1 {'LK': 0, 'HK': 0}`
+- code timer: `butterfly_shot:1633 timer0 {'LK': 56, 'HK': 56}`
+- code timer: `butterfly_shot:1652 timer1 {'LK': 0, 'HK': 0}`
+
+## Psylocke (08): Psy-Thrust (air) `sp_thrust_air:*`
+
+Input `air 236+PP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 27 | 27 |  |
+| act | - | 45 |  |
+| rec | 24 | 68 | +44 |
+| hit | KD | KD |  |
+| blk | - | -49 |  |
+| vs air | KD | KD |  |

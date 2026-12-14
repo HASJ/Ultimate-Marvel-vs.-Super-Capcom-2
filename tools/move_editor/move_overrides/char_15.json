@@ -10,6 +10,16 @@
     "j.4/6+HP": "Air Throw"
   },
   "moves": {
+    "sp_kaze": {
+      "air_variant": {
+        "states_remove": [
+          "27:10"
+        ],
+        "notes": [
+          "Same animations and hits as on the ground; only the ground version adds the floor effect (27:10, s_pl15.c:1111), and in the air she stops with a jump return and can do it once per jump."
+        ]
+      }
+    },
     "sp_daichi_catch": {
       "name": "Daichi no Kodomo",
       "non_attack": true,

@@ -23,9 +23,15 @@ JOB	cmd_j_2hp	CMD	j.2HP	stand	close,air:12
 JOB	cmd_j_8mk	CMD	j.8MK	stand	close,air:12
 JOB	throw_j_4_6_hp_hk	CMD	j.4+HP/HK	none	skip
 JOB	sp_sword:*	SPEC	63214+LP	auto	close
+JOB	sp_sword_air:*	SPEC	air 63214+LP	auto	close,air:12
 JOB	sp_tobashi:*	SPEC	236+LP	auto	close,pre:63214+LP|wait_act
+JOB	sp_tobashi_air:*	SPEC	air 236+LP	auto	close,pre:63214+LP|wait_act,air:12
 JOB	sp_tele:*	SPEC	214+LK	none	mid,non_attack
+JOB	sp_tele_air:*	SPEC	air 214+LK	none	mid,air:12,non_attack
 JOB	sp_grapple:*	SPEC	623+LP	none	mid,non_attack
+JOB	sp_grapple_air:*	SPEC	air 623+LP	none	mid,air:12,non_attack
 JOB	sp_metamor:*	HYPER	214+PP	auto	close,gauge:3
+JOB	sp_metamor_air:*	HYPER	air 214+PP	auto	close,air:12,gauge:3
 JOB	sp_power:*	HYPER	236+KK	none	mid,gauge:3,non_attack
+JOB	sp_power_air:*	HYPER	air 236+KK	none	mid,air:12,gauge:3,non_attack
 JOB	sp_stampede:*	HYPER	236+PP	auto	close,gauge:3

@@ -49,13 +49,15 @@ Command Normals
 
 Specials
 --------
-  Move              | Input   | St | Act | Rec | Hit    | Blk | Src | Properties
-  ------------------+---------+----+-----+-----+--------+-----+-----+--------------------
-  Mystic Stare (LP) | [4]6+LP | 12 | 1   | 43  | -6     | -3  | [M] | Projectile
-  Mystic Stare (HP) | [4]6+HP | 16 | 1   | 47  | -8     | -4  | [M] | Projectile
-  Mystic Smash (LK) | [4]6+LK | 25 | 13  | 24  | Launch | -22 | [M] |
-  Mystic Smash (HK) | [4]6+HK | 41 | 15  | -   | Launch | -   | [M] | Calc:Hit
-  Devitalization    | 63214+K | -  | -   | 33  | -      | -   | [M] | Invuln:34-87F,Throw
+  Move                    | Input       | St | Act | Rec | Hit    | Blk | Src | Properties
+  ------------------------+-------------+----+-----+-----+--------+-----+-----+--------------------
+  Mystic Stare (LP)       | [4]6+LP     | 12 | 1   | 43  | -6     | -3  | [M] | Projectile
+  Mystic Stare (HP)       | [4]6+HP     | 16 | 1   | 47  | -8     | -4  | [M] | Projectile
+  Mystic Smash (LK)       | [4]6+LK     | 25 | 13  | 24  | Launch | -22 | [M] |
+  Mystic Smash (HK)       | [4]6+HK     | 41 | 15  | -   | Launch | -   | [M] | Calc:Hit
+  Mystic Smash (air) (LK) | air [4]6+LK | 49 | 10  | -   | Launch | -   | [C] |
+  Mystic Smash (air) (HK) | air [4]6+HK | 49 | 10  | -   | Launch | -   | [M] | Calc:St/Act/Hit
+  Devitalization          | 63214+K     | -  | -   | 33  | -      | -   | [M] | Invuln:34-87F,Throw
 
 Hypers
 ------
@@ -69,3 +71,5 @@ Hypers
 Notes
 -----
   * Mystic Smash (HK): recovery continues in a later state, so it is not listed
+  * Mystic Smash (air) (LK): recovery continues in a later state, so it is not listed
+  * Mystic Smash (air) (HK): recovery continues in a later state, so it is not listed

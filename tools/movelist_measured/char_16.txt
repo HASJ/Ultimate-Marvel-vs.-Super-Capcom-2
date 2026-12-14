@@ -26,3 +26,7 @@ RES	16	sp_ricochet:HK	OK	48	18	18	52	KD	-35	st_from_hit,contact_cut,keep_act,kee
 RES	16	sp_ride:*	OK	30	15	15	16	KD	-30		KD	-
 RES	16	sp_stinger:*	OK	28	1	1	78	KD	-37	st_from_hit,contact_cut,keep_act,keep_rec	KD	-
 RES	16	sp_burst:*	OK	29	1	1	50	Launch	-6	st_from_hit	Launch	OTG
+RES	16	sp_bone_air:LP	OK	36	1	1	2	-	-	whiffed	-	-
+RES	16	sp_bone_air:HP	OK	36	1	1	2	-	-	whiffed	-	-
+RES	16	sp_ride_air:*	OK	30	24	24	16	KD	-28		KD	-
+RES	16	sp_burst_air:*	OK	29	1	1	60	Launch	-15	st_from_hit	Launch	OTG

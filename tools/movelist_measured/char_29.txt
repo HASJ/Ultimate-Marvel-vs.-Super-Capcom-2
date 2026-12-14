@@ -26,3 +26,5 @@ RES	29	sp_punch:HP	OK	23	9	9	62	KD	-48	st_from_hit,contact_cut,keep_act,keep_rec
 RES	29	sp_press:LK	OK	11	24	24	46	KD	-18		KD	-
 RES	29	sp_press:HK	OK	15	31	31	59	KD	-25	far_whiff	KD	-
 RES	29	sp_headcrush:*	OK	6	39	39	44	HKD	-46	st_from_hit,contact_cut,contact_move	HKD	DM2
+RES	29	sp_press_air:LK	SKIP	-	-	-	-	-	-			
+RES	29	sp_press_air:HK	SKIP	-	-	-	-	-	-			

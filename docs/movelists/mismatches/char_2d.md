@@ -1,6 +1,6 @@
 # Computed versus measured mismatches: Shuma-Gorath (2d)
 
-8 move(s) where the in-game measurement differs from the computed frame data.
+9 move(s) where the in-game measurement differs from the computed frame data.
 
 ## Shuma-Gorath (2d): Stand HK `norm_5hk`
 
@@ -145,3 +145,17 @@ Input `236+KK`, status OK.
 
 Harness note: st_from_hit
 - code timer: `hsmash_init:1953 timer0 {'LK': 10, 'HK': 10}`
+
+## Shuma-Gorath (2d): Mystic Smash (air) (LK) `sp_smash_air:LK`
+
+Input `air [4]6+LK`, status NO_ATTACK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 49 | - |  |
+| act | 10 | - |  |
+| rec | - | - |  |
+| hit | Launch | - |  |
+| blk | - | - |  |
+
+Harness note: no_hitbox

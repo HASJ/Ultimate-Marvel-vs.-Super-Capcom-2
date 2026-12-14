@@ -253,5 +253,40 @@
     },
     "note": "st_from_hit",
     "code_timers": []
+  },
+  {
+    "char": "10",
+    "name": "Tron Bonne",
+    "move_id": "sp_strike_air:*",
+    "move": "Bonne Strike (air)",
+    "input": "air 236+K",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "11",
+      "act": "36",
+      "rec": "-",
+      "hit": "-",
+      "blk": "-",
+      "air": "Launch"
+    },
+    "measured": {
+      "st": "11",
+      "act": "18",
+      "rec": "20",
+      "hit": "-20",
+      "blk": "-14",
+      "air": "Launch"
+    },
+    "deltas": {
+      "act": -18
+    },
+    "note": "",
+    "code_timers": [
+      "strike_init:1446 timer1 {'LK': 1, 'HK': 1}",
+      "strike_air_init:1548 timer1 {'LK': 1, 'HK': 1}",
+      "strike_renda:1662 timer1 {'LK': 4, 'HK': 4}"
+    ]
   }
 ]

@@ -26,3 +26,5 @@ RES	3a	sp_bull:LK	OK	19	61	33	79	Launch	-105		Launch	OTG
 RES	3a	sp_bull:HK	OK	19	61	33	79	Launch	-89	far_whiff	Launch	OTG
 RES	3a	sp_lunch:*	OK	4	2	2	343	Launch	-110	st_from_hit	-	OTG
 RES	3a	sp_king:*	OK	52	5	5	0	KD	+22		KD	OTG
+RES	3a	sp_fire_air:LP	OK	18	1	1	67	-1	-8		Launch	OTG
+RES	3a	sp_fire_air:HP	OK	18	1	1	67	-39	-46		Launch	OTG

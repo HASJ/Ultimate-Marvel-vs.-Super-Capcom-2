@@ -300,5 +300,77 @@
       "pls3a_03_gather_init:109 timer0 {'LK': 20, 'HK': 20}",
       "pls3a_03_gather_in:160 timer0 {'LK': 0, 'HK': 0}"
     ]
+  },
+  {
+    "char": "3a",
+    "name": "Servbot",
+    "move_id": "sp_fire_air:LP",
+    "move": "Kobun Fire (air) (LP)",
+    "input": "air 236+LP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "-",
+      "act": "-",
+      "rec": "-",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "18",
+      "act": "1",
+      "rec": "67",
+      "hit": "-1",
+      "blk": "-8"
+    },
+    "deltas": {
+      "st": null,
+      "act": null,
+      "rec": null,
+      "hit": null,
+      "blk": null
+    },
+    "note": "",
+    "code_timers": [
+      "shl3a_00_init:72 timer1 {'LP': 1, 'HP': 1}",
+      "fire_init:724 timer0 {'LP': 1, 'HP': 1}"
+    ]
+  },
+  {
+    "char": "3a",
+    "name": "Servbot",
+    "move_id": "sp_fire_air:HP",
+    "move": "Kobun Fire (air) (HP)",
+    "input": "air 236+HP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "-",
+      "act": "-",
+      "rec": "-",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "18",
+      "act": "1",
+      "rec": "67",
+      "hit": "-39",
+      "blk": "-46"
+    },
+    "deltas": {
+      "st": null,
+      "act": null,
+      "rec": null,
+      "hit": null,
+      "blk": null
+    },
+    "note": "",
+    "code_timers": [
+      "shl3a_00_init:72 timer1 {'LP': 1, 'HP': 1}",
+      "fire_init:724 timer0 {'LP': 1, 'HP': 1}"
+    ]
   }
 ]

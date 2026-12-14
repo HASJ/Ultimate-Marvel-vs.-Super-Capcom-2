@@ -20,6 +20,8 @@ JOB	norm_jmk	NORM	j.MK	stand	close,air:12
 JOB	norm_jhk	NORM	j.HK	stand	close,air:12
 JOB	sp_fire:LP	SPEC	236+LP	auto	close
 JOB	sp_fire:HP	SPEC	236+HP	auto	close
+JOB	sp_fire_air:LP	SPEC	air 236+LP	auto	close,air:12
+JOB	sp_fire_air:HP	SPEC	air 236+HP	auto	close,air:12
 JOB	sp_engo:*	SPEC	214+LP	auto	close
 JOB	sp_plane:L	SPEC	236+Start	none	close,non_attack
 JOB	sp_plane:H	SPEC	236+Start	none	close,non_attack

@@ -38,6 +38,7 @@ MOVE	SPEC	Sen'en Shuu (LK)	63214+LK	41	6	19	KD	-7	M	Overhead
 MOVE	SPEC	Sen'en Shuu (HK)	63214+HK	25	10	23	KD	-13	M	Overhead
 MOVE	SPEC	Hyakuretsukyaku (LK)	K mash	4	50(22)	21	Launch	-12	M	
 MOVE	SPEC	Hyakuretsukyaku (HK)	K mash	8	40(19)	25	Launch	-18	M	
+MOVE	SPEC	Hyakuretsukyaku (air)	air K mash	3	51(26)	8	Launch	+7	M	
 MOVE	HYPER	Kikoushou	236+PP	27	1	135	KD	-41	M	Projectile,Invuln:87-97F
 MOVE	HYPER	Senretsukyaku	236+KK	27	65(31)	40	KD	-26	M	Calc:Act/Rec
 MOVE	HYPER	Hazan Tenshoukyaku	623+KK	5	74(66)	34	KD	-70	M	Invuln:6-7F;31-33F;39-41F;47-49F;55-57F;63-69F;75-79F,Calc:Blk

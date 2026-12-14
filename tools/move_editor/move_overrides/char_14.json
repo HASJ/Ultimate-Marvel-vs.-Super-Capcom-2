@@ -55,6 +55,65 @@
     "sp_pow": {
       "name": "Pow (ride the effect)"
     },
+    "sp_shienbu": {
+      "air_variant": {
+        "states_remove": [
+          "21:0"
+        ],
+        "ground_states_remove": [
+          "21:1"
+        ]
+      }
+    },
+    "sp_fuusetsu": {
+      "air_variant": {
+        "states_remove": [
+          "21:2",
+          "21:3"
+        ],
+        "ground_states_remove": [
+          "21:4",
+          "21:5"
+        ]
+      }
+    },
+    "sp_seiten": {
+      "air_variant": {
+        "states_remove": [
+          "21:10",
+          "21:26"
+        ],
+        "ground_states_remove": [
+          "21:11",
+          "21:27"
+        ]
+      }
+    },
+    "sp_tenchi": {
+      "states_add": [
+        [
+          22,
+          64,
+          "Tenchi Tsuukan: the pose in the air"
+        ]
+      ],
+      "state_order": [
+        "22:0",
+        "22:1",
+        "22:64",
+        "22:65"
+      ],
+      "air_variant": {
+        "states_remove": [
+          "22:0",
+          "22:1"
+        ],
+        "ground_states_remove": [
+          "22:64",
+          "22:65"
+        ]
+      }
+    },
     "sp_enou": {
       "name": "En'Ou (giant monkey)",
       "form": "giant",
@@ -90,6 +149,14 @@
           "distance": "close",
           "setup": "skip",
           "display": "K"
+        }
+      }
+    },
+    "sp_fuusetsu_air": {
+      "measure": {
+        "*": {
+          "input": "LP,LP,LP,LP,LP,LP,LP,LP",
+          "display": "air P mash"
         }
       }
     }

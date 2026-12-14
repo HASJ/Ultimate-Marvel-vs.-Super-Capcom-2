@@ -24,6 +24,20 @@
           "distance": "close",
           "non_attack": true
         }
+      },
+      "air_variant": {
+        "states_remove": ["21:0"],
+        "hits_remove": [48],
+        "ground_states_remove": ["21:1"],
+        "ground_hits_remove": [49]
+      }
+    },
+    "sp_coffin_air": {
+      "measure": {
+        "*": {
+          "distance": "close",
+          "non_attack": true
+        }
       }
     },
     "sp_judgement": {
@@ -36,13 +50,35 @@
       }
     },
     "sp_cobra": {
-      "name": "Cobra Blow"
+      "name": "Cobra Blow",
+      "air_variant": {
+        "states_remove": ["21:4", "21:5"],
+        "hits_remove": [52, 53, 60],
+        "ground_states_remove": ["21:6", "21:7"],
+        "ground_hits_remove": [54, 55]
+      }
     },
     "sp_mummy": {
-      "name": "Mummy Drop"
+      "name": "Mummy Drop",
+      "air_variant": {
+        "states_remove": ["21:9", "21:10"],
+        "ground_states_remove": ["21:14", "21:15"]
+      }
     },
     "sp_magic": {
       "name": "Pharaoh Magic",
+      "measure": {
+        "*": {
+          "distance": "close",
+          "non_attack": true
+        }
+      },
+      "air_variant": {
+        "states_remove": ["22:0", "22:2"],
+        "ground_states_remove": ["22:3", "22:5"]
+      }
+    },
+    "sp_magic_air": {
       "measure": {
         "*": {
           "distance": "close",
@@ -52,6 +88,19 @@
     },
     "sp_cobras": {
       "name": "Pharaoh Cobra Throw",
+      "measure": {
+        "*": {
+          "distance": "close",
+          "non_attack": true
+        }
+      },
+      "air_variant": {
+        "notes": [
+          "Same animation states and hits as the ground version; only the physics (it hangs and falls) and the landing differ."
+        ]
+      }
+    },
+    "sp_cobras_air": {
       "measure": {
         "*": {
           "distance": "close",
@@ -71,6 +120,18 @@
     },
     "sp_coffins": {
       "name": "Coffin Fall",
+      "measure": {
+        "*": {
+          "distance": "close",
+          "non_attack": true
+        }
+      },
+      "air_variant": {
+        "states_remove": ["22:6", "22:7"],
+        "ground_states_remove": ["22:8", "22:9"]
+      }
+    },
+    "sp_coffins_air": {
       "measure": {
         "*": {
           "distance": "close",

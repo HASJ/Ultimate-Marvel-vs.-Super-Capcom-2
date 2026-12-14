@@ -23,6 +23,20 @@
         }
       }
     },
+    "sp_hshuriken": {
+      "air_variant": {
+        "name": "Cho-Shuriken (air)",
+        "states_remove": [
+          "21:0"
+        ],
+        "ground_states_remove": [
+          "21:14"
+        ],
+        "notes": [
+          "In the air only with the lightning element (hshuriken_ck refuses it with another element)."
+        ]
+      }
+    },
     "sp_bushin": {
       "name": "Bushin (not used)"
     },

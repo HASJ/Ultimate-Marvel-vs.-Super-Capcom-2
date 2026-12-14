@@ -50,11 +50,12 @@ Specials
 
 Hypers
 ------
-  Move                                        | Input     | St | Act | Rec | Hit    | Blk | Src | Properties
-  --------------------------------------------+-----------+----+-----+-----+--------+-----+-----+------------------------
-  Raimeiken                                   | 236+KK    | 21 | 1   | 125 | Launch | -3  | [M] | Projectile
-  Cho-Shuriken                                | 236+PP    | 22 | 1   | 77  | Launch | -42 | [M] | Air Finisher,Projectile
-  Toki-Rai / Toki-Hyo / Toki-En (P / LK / HK) | 214+KK/PP | -  | -   | 95  | -      | -   | [M] | Dur:1152F,Armor
+  Move                                        | Input      | St | Act | Rec | Hit    | Blk | Src | Properties
+  --------------------------------------------+------------+----+-----+-----+--------+-----+-----+------------------------
+  Raimeiken                                   | 236+KK     | 21 | 1   | 125 | Launch | -3  | [M] | Projectile
+  Cho-Shuriken                                | 236+PP     | 22 | 1   | 77  | Launch | -42 | [M] | Air Finisher,Projectile
+  Cho-Shuriken (air)                          | air 236+PP | 13 | -   | 35  | Launch | -   | [C] | Air Finisher,Projectile
+  Toki-Rai / Toki-Hyo / Toki-En (P / LK / HK) | 214+KK/PP  | -  | -   | 95  | -      | -   | [M] | Dur:1152F,Armor
 
 [M] = measured in game, [C] = computed from the character data, [-] = no frame data
 

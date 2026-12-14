@@ -1,6 +1,6 @@
 # Computed versus measured mismatches: Ryu (00)
 
-9 move(s) where the in-game measurement differs from the computed frame data.
+10 move(s) where the in-game measurement differs from the computed frame data.
 
 ## Ryu (00): Jumping Kick `cmd_6_hk`
 
@@ -133,3 +133,20 @@ Input `623+PP`, status OK.
 - code timer: `shin_shouryu_init:1830 timer0 {'*': 0}`
 - code timer: `shin_shouryu_dash:1876 timer1 {'*': 1}`
 - code timer: `shin_shouryu_dash:1882 timer1 {'*': 0}`
+
+## Ryu (00): Shinkuu Hadouken (air) `sp_shinkuu_air:*`
+
+Input `air 236+PP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 15 | 15 |  |
+| act | - | 1 |  |
+| rec | 77 | 131 | +54 |
+| hit | KD | KD |  |
+| blk | - | -36 |  |
+| vs air | KD | KD |  |
+
+Harness note: air_low
+- code timer: `pls00_01_init:86 timer0 {'LP': 0, 'HP': 0}`
+- code timer: `shinkuu_init:1509 timer0 {'LP': 64, 'HP': 64}`

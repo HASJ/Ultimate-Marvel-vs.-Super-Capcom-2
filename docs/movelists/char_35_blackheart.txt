@@ -51,10 +51,11 @@ Specials
 
 Hypers
 ------
-  Move              | Input  | St | Act | Rec | Hit    | Blk | Src | Properties
-  ------------------+--------+----+-----+-----+--------+-----+-----+--------------------
-  Heart of Darkness | 236+PP | 19 | 1   | 155 | Launch | -4  | [M] | Projectile
-  Armageddon        | 236+KK | 32 | 1   | 97  | KD     | +20 | [M] |
-  Judgement Day     | 214+PP | 20 | 1   | 119 | Launch | -28 | [M] | Projectile,Calc:Blk
+  Move                | Input      | St | Act | Rec | Hit    | Blk | Src | Properties
+  --------------------+------------+----+-----+-----+--------+-----+-----+--------------------
+  Heart of Darkness   | 236+PP     | 19 | 1   | 155 | Launch | -4  | [M] | Projectile
+  Armageddon          | 236+KK     | 32 | 1   | 97  | KD     | +20 | [M] |
+  Judgement Day       | 214+PP     | 20 | 1   | 119 | Launch | -28 | [M] | Projectile,Calc:Blk
+  Judgement Day (air) | air 214+PP | 31 | 1   | 119 | -21    | -44 | [M] | Projectile
 
 [M] = measured in game, [C] = computed from the character data, [-] = no frame data

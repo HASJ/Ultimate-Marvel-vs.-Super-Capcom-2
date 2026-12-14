@@ -18,6 +18,17 @@
           "distance": "close",
           "setup": "close"
         }
+      },
+      "air_variant": {
+        "name": "Kobun Fire (air)"
+      }
+    },
+    "sp_fire_air": {
+      "measure": {
+        "*": {
+          "distance": "close",
+          "setup": "close,air:12"
+        }
       }
     },
     "sp_plane": {

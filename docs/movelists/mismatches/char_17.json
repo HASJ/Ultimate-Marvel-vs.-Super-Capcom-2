@@ -76,9 +76,9 @@
     "computed": {
       "st": "20",
       "act": "-",
-      "rec": "32",
-      "hit": "-4",
-      "blk": "-11",
+      "rec": "42",
+      "hit": "-14",
+      "blk": "-21",
       "air": "Launch"
     },
     "measured": {
@@ -92,9 +92,9 @@
     "deltas": {
       "st": 3,
       "act": null,
-      "rec": 20,
-      "hit": -12,
-      "blk": -12
+      "rec": 10,
+      "hit": -2,
+      "blk": -2
     },
     "note": "st_from_hit",
     "code_timers": [
@@ -115,9 +115,9 @@
     "computed": {
       "st": "21",
       "act": "-",
-      "rec": "32",
-      "hit": "-4",
-      "blk": "-11",
+      "rec": "42",
+      "hit": "-14",
+      "blk": "-21",
       "air": "Launch"
     },
     "measured": {
@@ -131,9 +131,9 @@
     "deltas": {
       "st": 3,
       "act": null,
-      "rec": 46,
-      "hit": -14,
-      "blk": -14
+      "rec": 36,
+      "hit": -4,
+      "blk": -4
     },
     "note": "st_from_hit",
     "code_timers": [
@@ -269,9 +269,9 @@
     "computed": {
       "st": "51",
       "act": "-",
-      "rec": "26",
+      "rec": "64",
       "hit": "Launch",
-      "blk": "+1",
+      "blk": "-37",
       "air": "Launch"
     },
     "measured": {
@@ -279,13 +279,13 @@
       "act": "1",
       "rec": "198",
       "hit": "Launch",
-      "blk": "+1",
+      "blk": "-37",
       "air": "Launch"
     },
     "deltas": {
       "st": -22,
       "act": null,
-      "rec": 172
+      "rec": 134
     },
     "note": "st_from_hit,unblocked",
     "code_timers": [
@@ -336,6 +336,151 @@
       "pls17_04_grow1:173 timer0 {'LK': 24, 'HK': 24}",
       "pls17_04_spin1:190 timer0 {'LK': 9, 'HK': 9}",
       "pls17_04_stretch1:205 timer0 {'LK': 10, 'HK': 10}"
+    ]
+  },
+  {
+    "char": "17",
+    "name": "Cable",
+    "move_id": "sp_viper_air:LP",
+    "move": "Viper Beam (air) (LP)",
+    "input": "air 236+LP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "17",
+      "act": "-",
+      "rec": "30",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "20",
+      "act": "1",
+      "rec": "40",
+      "hit": "-",
+      "blk": "-"
+    },
+    "deltas": {
+      "st": 3,
+      "act": null,
+      "rec": 10
+    },
+    "note": "whiffed,unblocked,not_air",
+    "code_timers": [
+      "shl17_00_curve:266 timer1 {'LP': 0, 'HP': 0}",
+      "viper_move:1764 timer1 {'LP': 14, 'HP': 40}",
+      "viper_move:1765 cancel_timer {'LP': 16, 'HP': 16}"
+    ]
+  },
+  {
+    "char": "17",
+    "name": "Cable",
+    "move_id": "sp_viper_air:HP",
+    "move": "Viper Beam (air) (HP)",
+    "input": "air 236+HP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "19",
+      "act": "-",
+      "rec": "30",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "22",
+      "act": "1",
+      "rec": "66",
+      "hit": "-",
+      "blk": "-"
+    },
+    "deltas": {
+      "st": 3,
+      "act": null,
+      "rec": 36
+    },
+    "note": "whiffed,unblocked,not_air",
+    "code_timers": [
+      "shl17_00_curve:266 timer1 {'LP': 0, 'HP': 0}",
+      "viper_move:1764 timer1 {'LP': 14, 'HP': 40}",
+      "viper_move:1765 cancel_timer {'LP': 16, 'HP': 16}"
+    ]
+  },
+  {
+    "char": "17",
+    "name": "Cable",
+    "move_id": "sp_electrap_air:*",
+    "move": "Electrap (air)",
+    "input": "air 214+K",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "22",
+      "act": "-",
+      "rec": "22",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "22",
+      "act": "1",
+      "rec": "22",
+      "hit": "-",
+      "blk": "-"
+    },
+    "deltas": {
+      "act": null
+    },
+    "note": "whiffed,unblocked",
+    "code_timers": [
+      "shl17_01_move:146 timer0 {'LK': 0, 'HK': 0}",
+      "shl17_01_move:161 timer1 {'LK': 0, 'HK': 0}",
+      "shl17_01_move:162 timer1 {'LK': 360, 'HK': 360}",
+      "shl17_01_burst:208 timer1 {'LK': 20, 'HK': 20}",
+      "shl17_01_burst:216 timer1 {'LK': 48, 'HK': 48}",
+      "shl17_01_shock:251 timer1 {'LK': 20, 'HK': 20}",
+      "shl17_01_shock:261 timer1 {'LK': 0, 'HK': 0}",
+      "shl17_01_shock:266 timer1 {'LK': 20, 'HK': 20}",
+      "shl17_01_catch:310 timer0 {'LK': 60, 'HK': 60}",
+      "shl17_01_spark_set:380 timer0 {'LK': 0, 'HK': 0}",
+      "shl17_01_spark_init:419 timer0 {'LK': 8, 'HK': 8}"
+    ]
+  },
+  {
+    "char": "17",
+    "name": "Cable",
+    "move_id": "sp_hviper_air:*",
+    "move": "Hyper Viper Beam (air)",
+    "input": "air 236+PP",
+    "kind": "HYPER",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "39",
+      "act": "-",
+      "rec": "26",
+      "hit": "Launch",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "13",
+      "act": "1",
+      "rec": "158",
+      "hit": "Launch",
+      "blk": "-"
+    },
+    "deltas": {
+      "st": -26,
+      "act": null,
+      "rec": 132
+    },
+    "note": "whiffed,unblocked",
+    "code_timers": [
+      "shl17_03_curve:217 timer1 {'LP': 0, 'HP': 0}",
+      "hviper_move:1373 timer1 {'LP': 135, 'HP': 135}"
     ]
   }
 ]

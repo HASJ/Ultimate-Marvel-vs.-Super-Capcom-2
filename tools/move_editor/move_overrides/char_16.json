@@ -10,12 +10,47 @@
     "j.4/6+HP": "Air Throw"
   },
   "moves": {
+    "sp_bone": {
+      "air_variant": {
+        "states_remove": [
+          "21:0",
+          "21:1"
+        ],
+        "ground_states_remove": [
+          "21:2",
+          "21:3"
+        ]
+      }
+    },
+    "sp_ride": {
+      "air_variant": {
+        "states_remove": [
+          "21:20"
+        ],
+        "ground_states_remove": [
+          "21:21"
+        ]
+      }
+    },
     "sp_burst": {
       "name": "Bone Burst",
       "measure": {
         "*": {
           "distance": "close",
           "setup": "close,gauge:3"
+        }
+      },
+      "air_variant": {
+        "notes": [
+          "Same animations and hits as on the ground; in the air he does not rise first (burst_j_init, s_pl16.c:1742-1763), and it can be done once per jump unless he super jumps."
+        ]
+      }
+    },
+    "sp_burst_air": {
+      "measure": {
+        "*": {
+          "distance": "close",
+          "setup": "close,gauge:3,air:12"
         }
       }
     }

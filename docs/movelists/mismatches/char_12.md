@@ -1,6 +1,6 @@
 # Computed versus measured mismatches: Hayato (12)
 
-16 move(s) where the in-game measurement differs from the computed frame data.
+19 move(s) where the in-game measurement differs from the computed frame data.
 
 ## Hayato (12): Forward + standing HP `cmd_6_hp`
 
@@ -208,9 +208,9 @@ Input `214+KK`, status OK.
 |-------|---------:|---------:|------:|
 | st | 25 | 23 | -2 |
 | act | - | 1 |  |
-| rec | 59 | 48 | -11 |
+| rec | 47 | 48 | +1 |
 | hit | Wall | Launch |  |
-| blk | -36 | -25 | +11 |
+| blk | -24 | -25 | -1 |
 | vs downed | OTG | OTG |  |
 - code timer: `field_init:183 timer1 {'LK': 1, 'HK': 1}`
 - code timer: `engetsu_init:311 timer0 {'LK': 5, 'HK': 5}`
@@ -234,3 +234,53 @@ Input `LP, HP, 4, LK, HK`, status OK.
 | vs downed | OTG | OTG |  |
 - code timer: `black_catch:3221 timer0 {'*': 100}`
 - code timer: `black_cut:3259 timer0 {'*': 80}`
+
+## Hayato (12): Guren (air) (LP) `sp_guren_air:LP`
+
+Input `air 623+LP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 13 | 13 |  |
+| act | 6 | 19 | +13 |
+| rec | 27 | 32 | +5 |
+| hit | Launch | Launch |  |
+| blk | - | -27 |  |
+| vs air | Launch | Launch |  |
+- code timer: `guren_move:2703 timer0 {'LP': 1, 'HP': 1}`
+- code timer: `guren_up:2732 timer0 {'LP': 6, 'HP': 6}`
+
+## Hayato (12): Guren (air) (HP) `sp_guren_air:HP`
+
+Input `air 623+HP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 16 | 16 |  |
+| act | 6 | 35 | +29 |
+| rec | 33 | 45 | +12 |
+| hit | Launch | Launch |  |
+| blk | - | -59 |  |
+| vs air | Launch | Launch |  |
+- code timer: `guren_move:2703 timer0 {'LP': 1, 'HP': 1}`
+- code timer: `guren_up:2732 timer0 {'LP': 6, 'HP': 6}`
+
+## Hayato (12): Plasma Field (air) `sp_field_air:*`
+
+Input `air 214+KK`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 25 | 23 | -2 |
+| act | - | 1 |  |
+| rec | 56 | 71 | +15 |
+| hit | Wall | Launch |  |
+| blk | - | -41 |  |
+| vs downed | OTG | OTG |  |
+- code timer: `field_init:183 timer1 {'LK': 1, 'HK': 1}`
+- code timer: `engetsu_init:311 timer0 {'LK': 5, 'HK': 5}`
+- code timer: `engetsu_part_init:332 timer0 {'LK': 6, 'HK': 6}`
+- code timer: `field_grow:414 timer1 {'LK': 1, 'HK': 1}`
+- code timer: `field_grow:430 timer0 {'LK': 35, 'HK': 35}`
+- code timer: `engetsu_thin:576 timer0 {'LK': 8, 'HK': 8}`
+- code timer: `engetsu_part_widen:646 timer0 {'LK': 6, 'HK': 6}`

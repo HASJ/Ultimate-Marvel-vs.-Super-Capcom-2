@@ -1,6 +1,6 @@
 # Computed versus measured mismatches: Gambit (28)
 
-9 move(s) where the in-game measurement differs from the computed frame data.
+11 move(s) where the in-game measurement differs from the computed frame data.
 
 ## Gambit (28): Kinetic Card (LP) `sp_card:LP`
 
@@ -154,3 +154,35 @@ Harness note: st_from_hit
 - code timer: `shl28_01_3_init:308 timer1 {'*': 4}`
 - code timer: `shl28_01_3_init:309 timer0 {'*': 1}`
 - code timer: `explosion_init:1973 timer0 {'*': 33}`
+
+## Gambit (28): Kinetic Card (air) (LP) `sp_card_air:LP`
+
+Input `air 236+LP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 25 | 26 | +1 |
+| act | - | 1 |  |
+| rec | 34 | 33 | -1 |
+| hit | KD | KD |  |
+| blk | - | -11 |  |
+| vs air | KD | KD |  |
+
+Harness note: st_from_hit
+- code timer: `card_init:1197 timer0 {'LP': 0, 'HP': 0}`
+
+## Gambit (28): Kinetic Card (air) (HP) `sp_card_air:HP`
+
+Input `air 236+HP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 31 | 32 | +1 |
+| act | - | 1 |  |
+| rec | 34 | 33 | -1 |
+| hit | KD | KD |  |
+| blk | - | -11 |  |
+| vs air | KD | KD |  |
+
+Harness note: st_from_hit
+- code timer: `card_init:1197 timer0 {'LP': 0, 'HP': 0}`

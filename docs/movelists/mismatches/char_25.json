@@ -438,5 +438,34 @@
       "strike_jump:2074 timer0 {'LK': 2, 'HK': 2}",
       "strike_up:2129 timer1 {'LK': 16, 'HK': 16}"
     ]
+  },
+  {
+    "char": "25",
+    "name": "Dhalsim",
+    "move_id": "sp_fire_air:*",
+    "move": "Yoga Fire (air)",
+    "input": "air 236+P",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "21",
+      "act": "-",
+      "rec": "35",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "21",
+      "act": "1",
+      "rec": "35",
+      "hit": "-",
+      "blk": "-"
+    },
+    "deltas": {
+      "act": null
+    },
+    "note": "whiffed,unblocked",
+    "code_timers": []
   }
 ]

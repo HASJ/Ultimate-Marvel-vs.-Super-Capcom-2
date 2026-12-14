@@ -64,6 +64,18 @@
         "*": {
           "setup": "mid,gauge:1,non_attack"
         }
+      },
+      "air_variant": {
+        "notes": [
+          "Started in the air it plays the same two poses and has the same timing as on the ground; the only difference is that the ground start snaps him to the floor and shows the start dust, and the air start leaves him where he is."
+        ]
+      }
+    },
+    "sp_hwarp_air": {
+      "measure": {
+        "*": {
+          "setup": "mid,gauge:1,non_attack,air:12"
+        }
       }
     },
     "sp_vajra": {

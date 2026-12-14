@@ -60,12 +60,13 @@ Specials
 
 Hypers
 ------
-  Move                | Input  | St | Act | Rec | Hit    | Blk | Src | Properties
-  --------------------+--------+----+-----+-----+--------+-----+-----+-----------
-  Weapon X            | 623+PP | 40 | 12  | -   | HKD    | -9  | [M] | Calc:Act
-  Berserker Barrage X | 236+PP | 74 | 4   | 52  | KD     | -38 | [M] | Calc:Rec
-  Fatal Claw          | 623+KK | 28 | 1   | 107 | KD     | -38 | [M] | Projectile
-  Berserker Charge    | 236+KK | 13 | 2   | 24  | Launch | -7  | [M] | Dur:480F
+  Move                | Input      | St | Act | Rec | Hit    | Blk | Src | Properties
+  --------------------+------------+----+-----+-----+--------+-----+-----+-----------
+  Weapon X            | 623+PP     | 40 | 12  | -   | HKD    | -9  | [M] | Calc:Act
+  Berserker Barrage X | 236+PP     | 74 | 4   | 52  | KD     | -38 | [M] | Calc:Rec
+  Fatal Claw          | 623+KK     | 28 | 1   | 107 | KD     | -38 | [M] | Projectile
+  Fatal Claw (air)    | air 623+KK | 38 | 1   | 105 | KD     | -22 | [M] | Projectile
+  Berserker Charge    | 236+KK     | 13 | 2   | 24  | Launch | -7  | [M] | Dur:480F
 
 [M] = measured in game, [C] = computed from the character data, [-] = no frame data
 

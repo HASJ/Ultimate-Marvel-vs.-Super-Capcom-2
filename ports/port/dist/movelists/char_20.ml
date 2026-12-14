@@ -30,6 +30,8 @@ MOVE	CMD	Back HK	4+HK	8	10(6)	22	+0	-7	M
 MOVE	CMD	Air Throw	j.4/6+HP	-	-	-	-	-	-	Throw
 MOVE	SPEC	Delta Kick (LK)	623+LK	7	34(30)	34	KD	-20	M	
 MOVE	SPEC	Delta Kick (HK)	623+HK	7	40(36)	34	KD	-25	M	
+MOVE	SPEC	Delta Kick (air) (LK)	air 623+LK	1	36(32)	34	KD	-19	M	
+MOVE	SPEC	Delta Kick (air) (HK)	air 623+HK	1	37(33)	34	KD	-20	M	
 MOVE	SPEC	Rolling Buckler (LP)	236+LP	5	29	12	-17	-24	M	
 MOVE	SPEC	Rolling Buckler (HP)	236+HP	7	8	-	-19	-26	M	Calc:Act
 MOVE	SPEC	Sand Splash (LK)	236+LK	10	3	33	Launch	-2	M	

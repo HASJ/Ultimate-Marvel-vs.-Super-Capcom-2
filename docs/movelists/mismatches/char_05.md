@@ -1,6 +1,6 @@
 # Computed versus measured mismatches: Strider Hiryu (05)
 
-26 move(s) where the in-game measurement differs from the computed frame data.
+30 move(s) where the in-game measurement differs from the computed frame data.
 
 ## Strider Hiryu (05): Slide `cmd_3_hk`
 
@@ -409,3 +409,59 @@ Harness note: far_whiff
 - code timer: `ragnarok_dash:3137 timer0 {'LP': 1, 'HP': 1}`
 - code timer: `ragnarok_catch:3192 timer0 {'LP': 12, 'HP': 12}`
 - code timer: `ragnarok_up:3223 timer0 {'LP': 192, 'HP': 192}`
+
+## Strider Hiryu (05): Homing Warp (air) (LP) `sp_hwarp_air:LP`
+
+Input `air 2,2+LP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | - | - |  |
+| act | - | - |  |
+| rec | 32 | 15 | -17 |
+| hit | - | - |  |
+| blk | - | - |  |
+
+Harness note: non_attack
+
+## Strider Hiryu (05): Homing Warp (air) (HP) `sp_hwarp_air:HP`
+
+Input `air 2,2+HP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | - | - |  |
+| act | - | - |  |
+| rec | 32 | 15 | -17 |
+| hit | - | - |  |
+| blk | - | - |  |
+
+Harness note: non_attack
+
+## Strider Hiryu (05): Homing Warp (air) (LK) `sp_hwarp_air:LK`
+
+Input `air 2,2+LK`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | - | - |  |
+| act | - | - |  |
+| rec | 32 | 15 | -17 |
+| hit | - | - |  |
+| blk | - | - |  |
+
+Harness note: non_attack
+
+## Strider Hiryu (05): Homing Warp (air) (HK) `sp_hwarp_air:HK`
+
+Input `air 2,2+HK`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | - | - |  |
+| act | - | - |  |
+| rec | 32 | 15 | -17 |
+| hit | - | - |  |
+| blk | - | - |  |
+
+Harness note: non_attack

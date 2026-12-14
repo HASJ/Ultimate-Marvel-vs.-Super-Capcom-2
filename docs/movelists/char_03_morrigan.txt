@@ -3,7 +3,7 @@ Morrigan (0x03) — Full Page
 
 Unique traits
 -------------
-  * Soul Fist (236+P) and Shadow Blade (623+P) use the same command in the air; the air versions have no row of their own.
+  * Soul Fist (236+P) and Shadow Blade (623+P) use the same command in the air; each air version has a row of its own.
   * Vector Drain (63214+P) is a command throw that catches the opponent with a drain of its own.
   * Shell Kick (air 214+K) is a dive with an overhead hit.
   * Darkness Illusion (236+KK) is a dash that hits on the ground and in the air; in the air its last hit is a separate hit.
@@ -54,8 +54,12 @@ Specials
   ---------------------------------+------------+----+-----+-----+-----+-----+-----+------------------------
   Soul Fist (LP)                   | 236+LP     | 16 | 1   | 35  | +0  | -7  | [M] | Projectile
   Soul Fist (HP)                   | 236+HP     | 16 | 1   | 35  | +0  | -7  | [M] | Projectile
+  Soul Fist (air) (LP)             | air 236+LP | 11 | 1   | 44  | -   | -   | [M] | Air Finisher,Projectile
+  Soul Fist (air) (HP)             | air 236+HP | 11 | 1   | 44  | -   | -   | [M] | Air Finisher,Projectile
   Shadow Blade (LP)                | 623+LP     | 4  | 12  | 32  | KD  | -26 | [M] |
   Shadow Blade (HP)                | 623+HP     | 4  | 26  | 48  | KD  | -54 | [M] |
+  Shadow Blade (air) (LP)          | air 623+LP | 7  | 12  | 43  | KD  | -   | [M] | Calc:Hit
+  Shadow Blade (air) (HP)          | air 623+HP | 4  | 18  | 50  | KD  | -   | [M] | Calc:Hit
   Vector Drain                     | 63214+P    | -  | -   | 32  | -   | -   | [M] | Throw
   Diagonal Soul Fist (LP)          | 214+LP     | 16 | 1   | 35  | +2  | -7  | [M] | Projectile,Calc:Blk
   Diagonal Soul Fist (HP)          | 214+HP     | 16 | 1   | 35  | +0  | -7  | [M] | Projectile,Calc:Hit/Blk
@@ -68,17 +72,17 @@ Specials
 
 Hypers
 ------
-  Move              | Input  | St | Act | Rec | Hit | Blk | Src | Properties
-  ------------------+--------+----+-----+-----+-----+-----+-----+-----------
-  Darkness Illusion | 236+KK | 30 | 8   | -   | KD  | -39 | [M] | Calc:Act
-  Finishing Shower  | 236+PP | 33 | 1   | 128 | KD  | -40 | [M] | Projectile
-  Silhouette Blade  | 623+PP | 19 | 1   | 74  | KD  | -39 | [M] | Projectile
-  Mirror Image      | 2,2+PP | -  | -   | 81  | -   | -   | [M] |
+  Move                    | Input      | St | Act | Rec | Hit | Blk | Src | Properties
+  ------------------------+------------+----+-----+-----+-----+-----+-----+-------------
+  Darkness Illusion       | 236+KK     | 30 | 38  | 20  | KD  | -39 | [M] | Calc:Act/Rec
+  Darkness Illusion (air) | air 236+KK | 22 | 28  | 34  | KD  | -44 | [M] |
+  Finishing Shower        | 236+PP     | 33 | 1   | 128 | KD  | -40 | [M] | Projectile
+  Silhouette Blade        | 623+PP     | 19 | 1   | 74  | KD  | -39 | [M] | Projectile
+  Mirror Image            | 2,2+PP     | -  | -   | 81  | -   | -   | [M] |
 
 [M] = measured in game, [C] = computed from the character data, [-] = no frame data
 
 Notes
 -----
-  * Darkness Illusion: recovery continues in a later state, so it is not listed
   * Shell Kick (air): recovery continues in a later state, so it is not listed
   * Shell Kick (air): stays active until it lands, so the active frames are not listed

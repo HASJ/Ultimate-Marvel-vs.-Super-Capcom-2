@@ -33,3 +33,4 @@ RES	1f	sp_tellme:*	OK	-	-	-	30	-	-	non_attack
 RES	1f	sp_memory:*	OK	17	16	16	36	KD	-43		KD	-
 RES	1f	sp_hunting:*	OK	26	1	1	167	HKD	-42	st_from_hit	HKD	-
 RES	1f	sp_apple:*	OK	0	0	0	0	KD	-	st_from_hit,keep_rec,keep_st,keep_act	KD	OTG
+RES	1f	sp_cheer_air:*	OK	10	1	1	49	Launch	-32		Launch	-

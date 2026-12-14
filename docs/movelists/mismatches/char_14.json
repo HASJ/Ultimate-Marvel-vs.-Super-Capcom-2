@@ -472,5 +472,196 @@
       "enou_rush:2371 timer1 {'LP': 10, 'HP': 10}",
       "enou_atck_ck:2617 timer1 {'LP': 0, 'HP': 0}"
     ]
+  },
+  {
+    "char": "14",
+    "name": "SonSon",
+    "move_id": "sp_shienbu_air:*",
+    "move": "Shienbu (air)",
+    "input": "air 236+P",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "25",
+      "act": "-",
+      "rec": "23",
+      "hit": "-",
+      "blk": "-",
+      "air": "Launch",
+      "down": "OTG"
+    },
+    "measured": {
+      "st": "33",
+      "act": "1",
+      "rec": "15",
+      "hit": "+15",
+      "blk": "+8",
+      "air": "Launch",
+      "down": "OTG"
+    },
+    "deltas": {
+      "st": 8,
+      "act": null,
+      "rec": -8
+    },
+    "note": "",
+    "code_timers": [
+      "pls14_02_aura_init:175 timer0 {'LP': 6, 'HP': 6}",
+      "pls14_02_aura_swell:198 timer0 {'LP': 3, 'HP': 3}",
+      "shl14_00_hit:204 timer0 {'LP': 0, 'HP': 0}",
+      "pls14_02_aura_shrink:223 timer0 {'LP': 6, 'HP': 6}",
+      "shl14_00_start:226 timer0 {'LP': 12, 'HP': 12}",
+      "shl14_00_start:227 timer1 {'LP': 5, 'HP': 5}",
+      "shl14_00_start:238 timer0 {'LP': 12, 'HP': 12}",
+      "shl14_00_start:239 timer1 {'LP': 7, 'HP': 7}",
+      "shl14_00_start:250 timer0 {'LP': 0, 'HP': 0}",
+      "shl14_00_start:251 timer1 {'LP': -3, 'HP': -3}",
+      "shl14_00_rot:329 timer1 {'LP': 1, 'HP': 1}",
+      "pls14_01_move14_init:977 timer0 {'LP': 120, 'HP': 120}"
+    ]
+  },
+  {
+    "char": "14",
+    "name": "SonSon",
+    "move_id": "sp_fuusetsu_air:*",
+    "move": "Fuusetsu Zan (air)",
+    "input": "air P mash",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "3",
+      "act": "36(20)",
+      "rec": "2",
+      "hit": "-",
+      "blk": "-",
+      "air": "Launch",
+      "down": "OTG"
+    },
+    "measured": {
+      "st": "5",
+      "act": "41(23)",
+      "rec": "22",
+      "hit": "-4",
+      "blk": "-5",
+      "air": "Launch",
+      "down": "OTG"
+    },
+    "deltas": {
+      "st": 2,
+      "act": null,
+      "rec": 20
+    },
+    "note": "",
+    "code_timers": [
+      "fuusetsu_init:1392 timer0 {'LP': 24, 'HP': 24}",
+      "fuusetsu_init:1393 timer1 {'LP': 30, 'HP': 30}"
+    ]
+  },
+  {
+    "char": "14",
+    "name": "SonSon",
+    "move_id": "sp_seiten_air:LP",
+    "move": "Seiten Rengeki (air) (LP)",
+    "input": "air 623+LP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "8",
+      "act": "24(20)",
+      "rec": "20",
+      "hit": "Launch",
+      "blk": "-",
+      "air": "Launch"
+    },
+    "measured": {
+      "st": "8",
+      "act": "24(20)",
+      "rec": "23",
+      "hit": "Launch",
+      "blk": "-23",
+      "air": "Launch"
+    },
+    "deltas": {
+      "rec": 3
+    },
+    "note": "air_low",
+    "code_timers": [
+      "seiten_init:1479 timer0 {'LP': 0, 'HP': 0}"
+    ]
+  },
+  {
+    "char": "14",
+    "name": "SonSon",
+    "move_id": "sp_seiten_air:HP",
+    "move": "Seiten Rengeki (air) (HP)",
+    "input": "air 623+HP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "8",
+      "act": "24",
+      "rec": "20",
+      "hit": "Launch",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "8",
+      "act": "24",
+      "rec": "27",
+      "hit": "Launch",
+      "blk": "-"
+    },
+    "deltas": {
+      "rec": 7
+    },
+    "note": "whiffed,unblocked,not_air",
+    "code_timers": [
+      "seiten_init:1479 timer0 {'LP': 0, 'HP': 0}"
+    ]
+  },
+  {
+    "char": "14",
+    "name": "SonSon",
+    "move_id": "sp_tenchi_air:*",
+    "move": "Tenchi Tsuukan (air)",
+    "input": "air 236+PP",
+    "kind": "HYPER",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "5",
+      "act": "-",
+      "rec": "95",
+      "hit": "KD",
+      "blk": "-",
+      "air": "KD",
+      "down": "OTG"
+    },
+    "measured": {
+      "st": "2",
+      "act": "1",
+      "rec": "94",
+      "hit": "KD",
+      "blk": "-36",
+      "air": "KD",
+      "down": "OTG"
+    },
+    "deltas": {
+      "st": -3,
+      "act": null,
+      "rec": -1
+    },
+    "note": "far_whiff",
+    "code_timers": [
+      "shl14_01_part_set:97 timer1 {'LP': 0, 'HP': 0}",
+      "shl14_01_init:127 timer0 {'LP': 20, 'HP': 20}",
+      "shl14_01_fall:261 timer0 {'LP': 10, 'HP': 10}",
+      "shl14_01_fall:271 timer0 {'LP': 1, 'HP': 1}",
+      "shl14_01_land:373 timer0 {'LP': 30, 'HP': 30}"
+    ]
   }
 ]

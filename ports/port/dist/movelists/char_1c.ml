@@ -28,9 +28,13 @@ MOVE	NORM	Jump MK	j.MK	5	13	8	+18	+13	M	Overhead,Calc:Act/Rec
 MOVE	NORM	Jump HK	j.HK	7	11	10	+12	+7	M	Overhead,AirFin
 MOVE	CMD	Air Throw	j.2/4/6+HP	-	-	-	-	-	-	Throw
 MOVE	SPEC	Mega Buster (charged)	[HP] release	9	1	37	+0	-7	M	Projectile
+MOVE	SPEC	Mega Buster (charged) (air)	air [HP] release	-	-	-	-	-	-	Soft KD
 MOVE	SPEC	Mega Uppercut (LP)	623+LP	12	15	27	Launch	-24	M	
 MOVE	SPEC	Mega Uppercut (HP)	623+HP	9	29	29	Launch	-40	M	
+MOVE	SPEC	Mega Uppercut (air) (LP)	air 623+LP	5	15	41	Launch	-35	M	
+MOVE	SPEC	Mega Uppercut (air) (HP)	air 623+HP	5	29	35	Launch	-43	M	
 MOVE	SPEC	Weapon Activation	236+P	26	1	39	Launch	+1	M	Projectile
+MOVE	SPEC	Weapon Activation (air)	air 236+P	2	16	6	+8	+7	M	Projectile
 MOVE	SPEC	Special Weapon Change: Rock Ball (LK)	236+LK	-	-	27	-	-	M	
 MOVE	SPEC	Special Weapon Change: Rock Ball (HK)	236+HK	-	-	27	-	-	M	
 MOVE	SPEC	Special Weapon Change: Tornado Hold (LK)	623+LK	-	-	27	-	-	M	
@@ -39,7 +43,12 @@ MOVE	SPEC	Special Weapon Change: Leaf Shield (LK)	214+LK	-	-	27	-	-	M
 MOVE	SPEC	Special Weapon Change: Leaf Shield (HK)	214+HK	-	-	27	-	-	M	
 MOVE	HYPER	Rush Drill	236+KK	51	1	0	+20	+26	M	Dur:180F
 MOVE	HYPER	Beat Plane	214+KK	-	-	92	-	-	M	Projectile,Dur:180F
+MOVE	HYPER	Beat Plane (air)	air 214+KK	-	-	92	-	-	M	Projectile,Dur:180F
 MOVE	HYPER	Hyper Mega Man	236+PP	20	36	136	KD	-30	M	Invuln:10-33F
+MOVE	HYPER	Hyper Mega Man (air)	air 236+PP	21	36	128	KD	-23	M	Invuln:10-34F
 NOTE	Mega Uppercut (LP): start-up or recovery depends on a held button or a code timer
 NOTE	Mega Uppercut (HP): start-up or recovery depends on a held button or a code timer
+NOTE	Mega Uppercut (air) (LP): start-up or recovery depends on a held button or a code timer
+NOTE	Mega Uppercut (air) (HP): start-up or recovery depends on a held button or a code timer
 NOTE	Beat Plane: start-up or recovery depends on a held button or a code timer
+NOTE	Beat Plane (air): start-up or recovery depends on a held button or a code timer

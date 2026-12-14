@@ -31,6 +31,8 @@ MOVE	CMD	Jump Down HK (high)	j.2HK	13	9	16	+24	+17	M	Overhead
 MOVE	CMD	Drill Claw	HP+LK	13	24	-	Launch	-30	M	AirFin
 MOVE	SPEC	Tornado Claw (LP)	623+LP	7	23	25	Launch	-26	M	
 MOVE	SPEC	Tornado Claw (HP)	623+HP	7	25	39	Launch	-42	M	
+MOVE	SPEC	Tornado Claw (air) (LP)	air 623+LP	7	23	33	Launch	-35	M	
+MOVE	SPEC	Tornado Claw (air) (HP)	air 623+HP	7	25	46	Launch	-49	M	
 MOVE	SPEC	Berserker Barrage (LP)	236+LP	8	1	34	Launch	-3	M	Projectile
 MOVE	SPEC	Berserker Barrage (HP)	236+HP	8	1	40	Launch	-6	M	Projectile
 MOVE	HYPER	Weapon X	623+PP	40	12	-	HKD	-9	M	Calc:Act

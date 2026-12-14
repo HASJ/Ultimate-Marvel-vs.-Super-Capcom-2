@@ -1,6 +1,6 @@
 # Computed versus measured mismatches: Wolverine (07)
 
-8 move(s) where the in-game measurement differs from the computed frame data.
+9 move(s) where the in-game measurement differs from the computed frame data.
 
 ## Wolverine (07): Jump Down HK (high) `cmd_j_2hk`
 
@@ -133,6 +133,24 @@ Input `623+KK`, status OK.
 | hit | KD | KD |  |
 | blk | -13 | -38 | -25 |
 | vs air | KD | KD |  |
+- code timer: `shl07_02_init:71 timer0 {'LK': 4, 'HK': 4}`
+- code timer: `shl07_02_move:102 timer1 {'LK': 1, 'HK': 1}`
+- code timer: `fatal_wait:2547 timer0 {'LK': 8, 'HK': 8}`
+- code timer: `fatal_wait:2548 timer1 {'LK': 0, 'HK': 0}`
+
+## Wolverine (07): Fatal Claw (air) `sp_fatal_air:*`
+
+Input `air 623+KK`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 8 | 38 | +30 |
+| act | - | 1 |  |
+| rec | 14 | 105 | +91 |
+| hit | KD | KD |  |
+| blk | - | -22 |  |
+| vs air | KD | KD |  |
+| vs downed | OTG | OTG |  |
 - code timer: `shl07_02_init:71 timer0 {'LK': 4, 'HK': 4}`
 - code timer: `shl07_02_move:102 timer1 {'LK': 1, 'HK': 1}`
 - code timer: `fatal_wait:2547 timer0 {'LK': 8, 'HK': 8}`

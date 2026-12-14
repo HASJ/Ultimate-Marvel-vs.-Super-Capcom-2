@@ -1,6 +1,6 @@
 # Computed versus measured mismatches: Colossus (32)
 
-6 move(s) where the in-game measurement differs from the computed frame data.
+9 move(s) where the in-game measurement differs from the computed frame data.
 
 ## Colossus (32): Power Tackle (LK) `sp_tackle:LK`
 
@@ -91,5 +91,49 @@ Input `236+PP`, status OK.
 | hit | HKD | HKD |  |
 | blk | -120 | -39 | +81 |
 | vs air | HKD | HKD |  |
+- code timer: `dive_init:1425 timer0 {'*': 50}`
+- code timer: `dive_rise:1461 timer0 {'*': 0}`
+
+## Colossus (32): Giant Swing (air) (LP) `sp_swing_air:LP`
+
+Input `air 236+LP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 22 | 22 |  |
+| act | 30 | 10 | -20 |
+| rec | - | 23 |  |
+| hit | - | KD |  |
+| blk | - | -8 |  |
+| vs air | Launch | KD |  |
+- code timer: `swing_move:1266 timer0 {'LP': 10, 'HP': 20}`
+
+## Colossus (32): Giant Swing (air) (HP) `sp_swing_air:HP`
+
+Input `air 236+HP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 22 | 22 |  |
+| act | 30 | 20 | -10 |
+| rec | - | 23 |  |
+| hit | - | KD |  |
+| blk | - | -18 |  |
+| vs air | Launch | KD |  |
+- code timer: `swing_move:1266 timer0 {'LP': 10, 'HP': 20}`
+
+## Colossus (32): Super Dive (air) `sp_dive_air:*`
+
+Input `air 236+PP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 7 | 7 |  |
+| act | 4 | 90 | +86 |
+| rec | - | 52 |  |
+| hit | HKD | HKD |  |
+| blk | - | -38 |  |
+| vs air | HKD | HKD |  |
+| vs downed | OTG | OTG |  |
 - code timer: `dive_init:1425 timer0 {'*': 50}`
 - code timer: `dive_rise:1461 timer0 {'*': 0}`

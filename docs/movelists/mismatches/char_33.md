@@ -1,6 +1,6 @@
 # Computed versus measured mismatches: Iron Man (33)
 
-7 move(s) where the in-game measurement differs from the computed frame data.
+9 move(s) where the in-game measurement differs from the computed frame data.
 
 ## Iron Man (33): Crouch HK `norm_2hk`
 
@@ -124,3 +124,41 @@ Harness note: st_from_hit
 - code timer: `proton_shot:1798 timer0 {'LP': 120, 'HP': 120}`
 - code timer: `proton_shot:1799 timer1 {'LP': 0, 'HP': 0}`
 - code timer: `proton_hold:1820 timer0 {'LP': 10, 'HP': 10}`
+
+## Iron Man (33): Unibeam (air) (LP) `sp_unibeam_air:LP`
+
+Input `air 236+LP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 18 | 18 |  |
+| act | - | 1 |  |
+| rec | 47 | 47 |  |
+| hit | - | -11 |  |
+| blk | - | -5 |  |
+| vs air | Launch | Launch |  |
+- code timer: `shl33_00_head_init:101 timer0 {'LP': 1, 'HP': 1}`
+- code timer: `unibeam_move:1331 timer0 {'LP': 10, 'HP': 10}`
+- code timer: `unibeam_wait:1343 cancel_timer {'LP': 16, 'HP': 16}`
+- code timer: `unibeam_air_init:1394 timer1 {'LP': 0, 'HP': 0}`
+- code timer: `unibeam_air_move:1406 timer0 {'LP': 10, 'HP': 10}`
+- code timer: `unibeam_air_shot:1429 timer0 {'LP': 28, 'HP': 28}`
+
+## Iron Man (33): Unibeam (air) (HP) `sp_unibeam_air:HP`
+
+Input `air 236+HP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 24 | 24 |  |
+| act | - | 1 |  |
+| rec | 60 | 60 |  |
+| hit | - | -8 |  |
+| blk | - | -2 |  |
+| vs air | Launch | Launch |  |
+- code timer: `shl33_00_head_init:101 timer0 {'LP': 1, 'HP': 1}`
+- code timer: `unibeam_move:1331 timer0 {'LP': 10, 'HP': 10}`
+- code timer: `unibeam_wait:1343 cancel_timer {'LP': 16, 'HP': 16}`
+- code timer: `unibeam_air_init:1394 timer1 {'LP': 0, 'HP': 0}`
+- code timer: `unibeam_air_move:1406 timer0 {'LP': 10, 'HP': 10}`
+- code timer: `unibeam_air_shot:1429 timer0 {'LP': 28, 'HP': 28}`

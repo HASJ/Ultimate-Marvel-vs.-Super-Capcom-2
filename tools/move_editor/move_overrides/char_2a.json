@@ -41,6 +41,11 @@
     }
   ],
   "moves": {
+    "sp_typhoon": {
+      "air_variant": {
+        "name": "Typhoon (air)"
+      }
+    },
     "sp_lstorm": {
       "name": "Lightning Storm",
       "measure": {
@@ -48,6 +53,27 @@
           "distance": "close",
           "setup": "close,gauge:3"
         }
+      },
+      "air_variant": {
+        "name": "Lightning Storm (air)"
+      }
+    },
+    "sp_lstorm_air": {
+      "measure": {
+        "*": {
+          "distance": "close",
+          "setup": "close,gauge:3,air:12"
+        }
+      }
+    },
+    "sp_fly": {
+      "air_variant": {
+        "name": "Flight (air)"
+      }
+    },
+    "sp_dtyphoon": {
+      "air_variant": {
+        "name": "Double Typhoon (air)"
       }
     },
     "sp_hail": {

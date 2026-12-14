@@ -1,6 +1,6 @@
 # Computed versus measured mismatches: Anakaris (04)
 
-3 move(s) where the in-game measurement differs from the computed frame data.
+4 move(s) where the in-game measurement differs from the computed frame data.
 
 ## Anakaris (04): Stand MP `norm_5mp`
 
@@ -53,3 +53,22 @@ Input `LP, LP, 6, LK, HP`, status OK.
 - code timer: `illusion_init:1756 timer1 {'LP': 0, 'HP': 0}`
 - code timer: `illusion_rise:1805 timer0 {'LP': 32, 'HP': 32}`
 - code timer: `illusion_appear:1837 timer0 {'LP': 180, 'HP': 180}`
+
+## Anakaris (04): Pharaoh Magic (air) `sp_magic_air:*`
+
+Input `air HK, LP, 2, LK, HP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | - | - |  |
+| act | - | - |  |
+| rec | 205 | 225 | +20 |
+| hit | - | - |  |
+| blk | - | - |  |
+
+Harness note: non_attack
+- code timer: `magic_init:1449 timer0 {'LP': 0, 'HP': 0}`
+- code timer: `magic_init:1450 timer1 {'LP': 0, 'HP': 0}`
+- code timer: `magic_shot:1514 timer1 {'LP': 0, 'HP': 0}`
+- code timer: `magic_shot:1522 timer1 {'LP': 96, 'HP': 96}`
+- code timer: `magic_wait:1549 timer1 {'LP': 43, 'HP': 43}`

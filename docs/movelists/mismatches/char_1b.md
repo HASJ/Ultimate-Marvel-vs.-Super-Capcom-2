@@ -1,6 +1,6 @@
 # Computed versus measured mismatches: Chun-Li (1b)
 
-10 move(s) where the in-game measurement differs from the computed frame data.
+11 move(s) where the in-game measurement differs from the computed frame data.
 
 ## Chun-Li (1b): Reishiki Kikou Ken `cmd_6_hp`
 
@@ -148,3 +148,18 @@ Input `236+KK`, status OK.
 
 Harness note: st_from_hit,contact_cut,keep_act,keep_rec
 - code timer: `senretsu_init:1557 timer0 {'LK': 60, 'HK': 60}`
+
+## Chun-Li (1b): Hyakuretsukyaku (air) `sp_hyakuretsu_air:*`
+
+Input `air K mash`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 9 | 3 | -6 |
+| act | 27(15) | 51(26) |  |
+| rec | - | 8 |  |
+| hit | Launch | Launch |  |
+| blk | - | +7 |  |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
+- code timer: `hyakuretsu_init:1835 timer1 {'LK': 60, 'HK': 60}`

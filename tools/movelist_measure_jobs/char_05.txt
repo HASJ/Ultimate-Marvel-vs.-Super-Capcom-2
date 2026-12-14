@@ -56,6 +56,10 @@ JOB	sp_hwarp:LP	SPEC	2,2+LP	none	mid,gauge:1,non_attack
 JOB	sp_hwarp:HP	SPEC	2,2+HP	none	mid,gauge:1,non_attack
 JOB	sp_hwarp:LK	SPEC	2,2+LK	none	mid,gauge:1,non_attack
 JOB	sp_hwarp:HK	SPEC	2,2+HK	none	mid,gauge:1,non_attack
+JOB	sp_hwarp_air:LP	SPEC	air 2,2+LP	none	mid,gauge:1,non_attack,air:12
+JOB	sp_hwarp_air:HP	SPEC	air 2,2+HP	none	mid,gauge:1,non_attack,air:12
+JOB	sp_hwarp_air:LK	SPEC	air 2,2+LK	none	mid,gauge:1,non_attack,air:12
+JOB	sp_hwarp_air:HK	SPEC	air 2,2+HK	none	mid,gauge:1,non_attack,air:12
 JOB	sp_ouroboros:*	HYPER	236+PP	auto	close,gauge:3
 JOB	sp_legion:*	HYPER	236+KK	auto	close,gauge:3
 JOB	sp_ragnarok:*	HYPER	623+PP	auto	close,gauge:3

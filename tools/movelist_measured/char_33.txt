@@ -29,3 +29,6 @@ RES	33	sp_unibeam:LP	OK	18	1	1	41	-5	+1	st_from_hit	Launch	-
 RES	33	sp_unibeam:HP	OK	25	1	1	58	-6	+0	st_from_hit	Launch	-
 RES	33	sp_fly:*	OK	-	-	-	10	-	-	non_attack		
 RES	33	sp_proton:*	OK	14	1	1	199	KD	-31	st_from_hit	KD	-
+RES	33	sp_unibeam_air:LP	OK	18	1	1	47	-11	-5		Launch	-
+RES	33	sp_unibeam_air:HP	OK	24	1	1	60	-8	-2		Launch	-
+RES	33	sp_fly_air:*	OK	-	-	-	10	-	-	non_attack		

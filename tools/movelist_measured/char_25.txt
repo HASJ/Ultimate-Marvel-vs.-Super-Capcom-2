@@ -51,3 +51,7 @@ RES	25	sp_teleport:H	OK	-	-	-	92	-	-	non_attack
 RES	25	sp_float:*	OK	-	-	-	20	-	-	non_attack		
 RES	25	sp_inferno:*	OK	34	1	1	155	HKD	-42	st_from_hit	HKD	-
 RES	25	sp_strike:*	OK	-	-	-	130	-	-	non_attack		
+RES	25	sp_fire_air:*	OK	21	1	1	35	-	-	whiffed,unblocked	-	-
+RES	25	sp_teleport_air:L	OK	-	-	-	92	-	-	non_attack		
+RES	25	sp_teleport_air:H	OK	-	-	-	92	-	-	non_attack		
+RES	25	sp_float_air:*	OK	-	-	-	20	-	-	non_attack		

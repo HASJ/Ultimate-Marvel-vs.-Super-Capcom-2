@@ -250,5 +250,81 @@
       "proton_shot:1799 timer1 {'LP': 0, 'HP': 0}",
       "proton_hold:1820 timer0 {'LP': 10, 'HP': 10}"
     ]
+  },
+  {
+    "char": "33",
+    "name": "Iron Man",
+    "move_id": "sp_unibeam_air:LP",
+    "move": "Unibeam (air) (LP)",
+    "input": "air 236+LP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "18",
+      "act": "-",
+      "rec": "47",
+      "hit": "-",
+      "blk": "-",
+      "air": "Launch"
+    },
+    "measured": {
+      "st": "18",
+      "act": "1",
+      "rec": "47",
+      "hit": "-11",
+      "blk": "-5",
+      "air": "Launch"
+    },
+    "deltas": {
+      "act": null
+    },
+    "note": "",
+    "code_timers": [
+      "shl33_00_head_init:101 timer0 {'LP': 1, 'HP': 1}",
+      "unibeam_move:1331 timer0 {'LP': 10, 'HP': 10}",
+      "unibeam_wait:1343 cancel_timer {'LP': 16, 'HP': 16}",
+      "unibeam_air_init:1394 timer1 {'LP': 0, 'HP': 0}",
+      "unibeam_air_move:1406 timer0 {'LP': 10, 'HP': 10}",
+      "unibeam_air_shot:1429 timer0 {'LP': 28, 'HP': 28}"
+    ]
+  },
+  {
+    "char": "33",
+    "name": "Iron Man",
+    "move_id": "sp_unibeam_air:HP",
+    "move": "Unibeam (air) (HP)",
+    "input": "air 236+HP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "24",
+      "act": "-",
+      "rec": "60",
+      "hit": "-",
+      "blk": "-",
+      "air": "Launch"
+    },
+    "measured": {
+      "st": "24",
+      "act": "1",
+      "rec": "60",
+      "hit": "-8",
+      "blk": "-2",
+      "air": "Launch"
+    },
+    "deltas": {
+      "act": null
+    },
+    "note": "",
+    "code_timers": [
+      "shl33_00_head_init:101 timer0 {'LP': 1, 'HP': 1}",
+      "unibeam_move:1331 timer0 {'LP': 10, 'HP': 10}",
+      "unibeam_wait:1343 cancel_timer {'LP': 16, 'HP': 16}",
+      "unibeam_air_init:1394 timer1 {'LP': 0, 'HP': 0}",
+      "unibeam_air_move:1406 timer0 {'LP': 10, 'HP': 10}",
+      "unibeam_air_shot:1429 timer0 {'LP': 28, 'HP': 28}"
+    ]
   }
 ]

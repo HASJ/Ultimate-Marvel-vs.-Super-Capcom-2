@@ -13,6 +13,43 @@
     "sp02": {
       "name": "Unused 63214+P (no effect)"
     },
+    "sp_cheer": {
+      "states_add": [
+        [
+          21,
+          13
+        ],
+        [
+          21,
+          14
+        ],
+        [
+          21,
+          17
+        ],
+        [
+          21,
+          18
+        ]
+      ],
+      "air_variant": {
+        "name": "Cheer & Fire (horizontal, air)",
+        "command": "air 623+K",
+        "states_remove": [
+          "21:3",
+          "21:4",
+          "21:15",
+          "21:16"
+        ],
+        "hits_remove": [
+          "0x32",
+          "0x33"
+        ],
+        "notes": [
+          "Only the horizontal (kick) version works in the air, once a jump."
+        ]
+      }
+    },
     "sp_tellme": {
       "name": "Tell Me Why",
       "measure": {
@@ -35,6 +72,14 @@
             "from": 0,
             "source": "s_pl1f.c:1490,1521,1535"
           }
+        }
+      }
+    },
+    "sp_cheer_air": {
+      "measure": {
+        "*": {
+          "input": "air 623+LK",
+          "display": "air 623+K"
         }
       }
     }

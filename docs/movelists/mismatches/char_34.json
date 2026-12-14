@@ -239,5 +239,100 @@
       "hdrive_wait:1678 timer1 {'LP': 9, 'HP': 9}",
       "hdrive_rush:1702 timer0 {'LP': 1, 'HP': 1}"
     ]
+  },
+  {
+    "char": "34",
+    "name": "Sentinel",
+    "move_id": "sp_rocket_air:LP",
+    "move": "Rocket Punch (air) (LP)",
+    "input": "air 236+LP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "-",
+      "act": "-",
+      "rec": "-",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "14",
+      "act": "1",
+      "rec": "31",
+      "hit": "Launch",
+      "blk": "-3"
+    },
+    "deltas": {
+      "st": null,
+      "act": null,
+      "rec": null,
+      "hit": null,
+      "blk": null
+    },
+    "note": "st_from_hit",
+    "code_timers": []
+  },
+  {
+    "char": "34",
+    "name": "Sentinel",
+    "move_id": "sp_rocket_air:HP",
+    "move": "Rocket Punch (air) (HP)",
+    "input": "air 236+HP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "-",
+      "act": "-",
+      "rec": "-",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "14",
+      "act": "1",
+      "rec": "57",
+      "hit": "-",
+      "blk": "-"
+    },
+    "deltas": {
+      "st": null,
+      "act": null,
+      "rec": null
+    },
+    "note": "whiffed,unblocked",
+    "code_timers": []
+  },
+  {
+    "char": "34",
+    "name": "Sentinel",
+    "move_id": "sp_fly_air:*",
+    "move": "Flight (air)",
+    "input": "air 214+KK",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "-",
+      "act": "-",
+      "rec": "13",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "-",
+      "act": "-",
+      "rec": "16",
+      "hit": "-",
+      "blk": "-"
+    },
+    "deltas": {
+      "rec": 3
+    },
+    "note": "non_attack",
+    "code_timers": [
+      "flight_init:1431 timer0 {'*': 16}"
+    ]
   }
 ]

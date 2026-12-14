@@ -20,6 +20,19 @@
         "*": {
           "distance": "mid"
         }
+      },
+      "air_variant": {
+        "states_remove": ["21:0", "21:2", "21:3"],
+        "hits_remove": [59, 60],
+        "ground_states_remove": ["21:1", "21:5", "21:6"],
+        "ground_hits_remove": [61, 63]
+      }
+    },
+    "sp_blast_air": {
+      "measure": {
+        "*": {
+          "distance": "mid"
+        }
       }
     },
     "sp_spin": {
@@ -27,10 +40,20 @@
       "versions_display": [
         "LK",
         "HK"
-      ]
+      ],
+      "air_variant": {
+        "notes": [
+          "Same animation states and hits as the ground version; the ground start also turns her to face the opponent and shows the start dust, the air start does neither."
+        ]
+      }
     },
     "sp_ninjitsu": {
-      "name": "Ninjutsu"
+      "name": "Ninjutsu",
+      "air_variant": {
+        "notes": [
+          "Same animation states as the ground version; the ground start also shows the start dust, the air start does not."
+        ]
+      }
     },
     "sp_chouhatsu": {
       "name": "Taunt"
@@ -51,10 +74,33 @@
         "*": {
           "distance": "mid"
         }
+      },
+      "air_variant": {
+        "notes": [
+          "Same animation states and hits as the ground version; only the ground start shows the start dust."
+        ]
+      }
+    },
+    "sp_butterfly_air": {
+      "measure": {
+        "*": {
+          "distance": "mid"
+        }
       }
     },
     "sp_thrust": {
       "name": "Psy-Thrust",
+      "measure": {
+        "*": {
+          "distance": "mid"
+        }
+      },
+      "air_variant": {
+        "states_remove": ["21:32"],
+        "ground_states_remove": ["21:31"]
+      }
+    },
+    "sp_thrust_air": {
       "measure": {
         "*": {
           "distance": "mid"

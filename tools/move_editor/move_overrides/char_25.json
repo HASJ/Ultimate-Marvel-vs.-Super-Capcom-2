@@ -27,6 +27,16 @@
         }
       }
     },
+    "sp_fire": {
+      "air_variant": {
+        "states_remove": [
+          "21:0"
+        ],
+        "ground_states_remove": [
+          "21:7"
+        ]
+      }
+    },
     "sp_teleport": {
       "measure": {
         "*": {
@@ -35,6 +45,27 @@
             "source": "s_pl25.c:1686,1713"
           }
         }
+      },
+      "air_variant": {
+        "command": "air 623+PP",
+        "notes": [
+          "In the air it is once a jump, and it resets the jump's air actions."
+        ]
+      }
+    },
+    "sp_teleport_air": {
+      "measure": {
+        "*": {
+          "busy_timer": {
+            "ticks": 16,
+            "source": "s_pl25.c:1686,1713"
+          }
+        }
+      }
+    },
+    "sp_float": {
+      "air_variant": {
+        "command": "air 214+KK"
       }
     }
   }

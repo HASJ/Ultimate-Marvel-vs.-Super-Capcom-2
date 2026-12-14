@@ -9,7 +9,25 @@
   ],
   "moves": {
     "sp_strike": {
-      "name": "Bonne Strike"
+      "name": "Bonne Strike",
+      "air_variant": {
+        "states_remove": [
+          "21:3",
+          "21:4"
+        ],
+        "hits_remove": [
+          55,
+          65
+        ],
+        "ground_states_remove": [
+          "21:5",
+          "21:6"
+        ],
+        "ground_hits_remove": [
+          56,
+          66
+        ]
+      }
     },
     "sp_beacon": {
       "name": "Beacon Bomb"

@@ -29,4 +29,5 @@ JOB	sp_slash:HP	SPEC	214+HP	auto	close
 JOB	sp_weapon_x:*	HYPER	623+PP	auto	close,gauge:3
 JOB	sp_barrage_x:*	HYPER	236+PP	auto	close,gauge:3
 JOB	sp_fatal:*	HYPER	623+KK	auto	close,gauge:3
+JOB	sp_fatal_air:*	HYPER	air 623+KK	auto	close,air:12,gauge:3
 JOB	sp_charge:*	HYPER	236+KK	auto	close,gauge:3

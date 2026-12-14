@@ -104,5 +104,40 @@
       "illusion_rise:1805 timer0 {'LP': 32, 'HP': 32}",
       "illusion_appear:1837 timer0 {'LP': 180, 'HP': 180}"
     ]
+  },
+  {
+    "char": "04",
+    "name": "Anakaris",
+    "move_id": "sp_magic_air:*",
+    "move": "Pharaoh Magic (air)",
+    "input": "air HK, LP, 2, LK, HP",
+    "kind": "HYPER",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "-",
+      "act": "-",
+      "rec": "205",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "-",
+      "act": "-",
+      "rec": "225",
+      "hit": "-",
+      "blk": "-"
+    },
+    "deltas": {
+      "rec": 20
+    },
+    "note": "non_attack",
+    "code_timers": [
+      "magic_init:1449 timer0 {'LP': 0, 'HP': 0}",
+      "magic_init:1450 timer1 {'LP': 0, 'HP': 0}",
+      "magic_shot:1514 timer1 {'LP': 0, 'HP': 0}",
+      "magic_shot:1522 timer1 {'LP': 96, 'HP': 96}",
+      "magic_wait:1549 timer1 {'LP': 43, 'HP': 43}"
+    ]
   }
 ]

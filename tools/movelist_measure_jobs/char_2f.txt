@@ -23,4 +23,5 @@ JOB	sp_rapid:*	SPEC	LP,LP,LP,LP,LP,LP,LP,LP	auto	close
 JOB	sp_dash:*	SPEC	6+LP	auto	close,pre:623+LP;6|0
 JOB	sp_raimei:*	HYPER	236+KK	auto	close,gauge:3
 JOB	sp_hshuriken:*	HYPER	236+PP	auto	close,gauge:3
+JOB	sp_hshuriken_air:*	HYPER	air 236+PP	auto	close,air:12,gauge:3
 JOB	sp_elem_k:*	HYPER	214+KK	none	mid,gauge:3,non_attack

@@ -1,6 +1,6 @@
 # Computed versus measured mismatches: Tron Bonne (10)
 
-7 move(s) where the in-game measurement differs from the computed frame data.
+8 move(s) where the in-game measurement differs from the computed frame data.
 
 ## Tron Bonne (10): Stand HP `norm_5hp`
 
@@ -129,3 +129,19 @@ Input `214+PP`, status OK.
 | blk | - | -88 |  |
 
 Harness note: st_from_hit
+
+## Tron Bonne (10): Bonne Strike (air) `sp_strike_air:*`
+
+Input `air 236+K`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 11 | 11 |  |
+| act | 36 | 18 | -18 |
+| rec | - | 20 |  |
+| hit | - | -20 |  |
+| blk | - | -14 |  |
+| vs air | Launch | Launch |  |
+- code timer: `strike_init:1446 timer1 {'LK': 1, 'HK': 1}`
+- code timer: `strike_air_init:1548 timer1 {'LK': 1, 'HK': 1}`
+- code timer: `strike_renda:1662 timer1 {'LK': 4, 'HK': 4}`

@@ -1,6 +1,6 @@
 # Computed versus measured mismatches: Iceman (09)
 
-8 move(s) where the in-game measurement differs from the computed frame data.
+11 move(s) where the in-game measurement differs from the computed frame data.
 
 ## Iceman (09): Jump HP, stick down `cmd_j_2hp`
 
@@ -146,6 +146,69 @@ Input `236+PP`, status OK.
 | blk | -28 | -35 | -7 |
 | vs air | Launch | KD |  |
 | vs downed | OTG | OTG |  |
+
+Harness note: st_from_hit
+- code timer: `shl09_01_init:84 timer1 {'LP': 3, 'HP': 3}`
+- code timer: `shl09_01_init:102 timer1 {'LP': 35, 'HP': 35}`
+- code timer: `shl09_01_move:140 timer1 {'LP': 3, 'HP': 3}`
+- code timer: `arctic_init:1135 timer0 {'LP': 104, 'HP': 104}`
+- code timer: `arctic_init:1136 timer1 {'LP': 30, 'HP': 30}`
+- code timer: `arctic_keep:1202 timer0 {'LP': 60, 'HP': 60}`
+
+## Iceman (09): Ice Avalanche (air) (LK) `sp_avalanche_air:LK`
+
+Input `air 236+LK`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 31 | 31 |  |
+| act | - | 1 |  |
+| rec | 72 | 72 |  |
+| hit | Launch | Launch |  |
+| blk | - | - |  |
+
+Harness note: st_from_hit,whiffed,unblocked
+- code timer: `shl09_02_block_init:137 timer0 {'LK': 180, 'HK': 180}`
+- code timer: `shl09_02_block_init:138 timer1 {'LK': 20, 'HK': 20}`
+- code timer: `shl09_02_trail_init:191 timer0 {'LK': 16, 'HK': 16}`
+- code timer: `shl09_02_shard_init:220 timer0 {'LK': 30, 'HK': 30}`
+- code timer: `shl09_02_break:289 timer1 {'LK': 10, 'HK': 10}`
+- code timer: `avalanche_init:970 timer1 {'LK': 2, 'HK': 2}`
+- code timer: `avalanche_init:981 timer1 {'LK': 0, 'HK': 0}`
+
+## Iceman (09): Ice Avalanche (air) (HK) `sp_avalanche_air:HK`
+
+Input `air 236+HK`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 31 | 31 |  |
+| act | - | 1 |  |
+| rec | 72 | 72 |  |
+| hit | Launch | Launch |  |
+| blk | - | - |  |
+
+Harness note: st_from_hit,whiffed,unblocked
+- code timer: `shl09_02_block_init:137 timer0 {'LK': 180, 'HK': 180}`
+- code timer: `shl09_02_block_init:138 timer1 {'LK': 20, 'HK': 20}`
+- code timer: `shl09_02_trail_init:191 timer0 {'LK': 16, 'HK': 16}`
+- code timer: `shl09_02_shard_init:220 timer0 {'LK': 30, 'HK': 30}`
+- code timer: `shl09_02_break:289 timer1 {'LK': 10, 'HK': 10}`
+- code timer: `avalanche_init:970 timer1 {'LK': 2, 'HK': 2}`
+- code timer: `avalanche_init:981 timer1 {'LK': 0, 'HK': 0}`
+
+## Iceman (09): Arctic Attack (air) `sp_arctic_air:*`
+
+Input `air 236+PP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 5 | 14 | +9 |
+| act | - | 1 |  |
+| rec | 59 | 153 | +94 |
+| hit | Launch | KD |  |
+| blk | - | -35 |  |
+| vs air | Launch | KD |  |
 
 Harness note: st_from_hit
 - code timer: `shl09_01_init:84 timer1 {'LP': 3, 'HP': 3}`

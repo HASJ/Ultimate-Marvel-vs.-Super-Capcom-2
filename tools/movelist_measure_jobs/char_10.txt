@@ -20,6 +20,7 @@ JOB	norm_jmk	NORM	j.MK	stand	close,air:12
 JOB	norm_jhk	NORM	j.HK	stand	close,air:12
 JOB	throw_j_2_4_6_hp	CMD	j.2+HP	none	skip
 JOB	sp_strike:*	SPEC	236+LK	auto	close
+JOB	sp_strike_air:*	SPEC	air 236+LK	auto	close,air:12
 JOB	sp_beacon:LP	SPEC	236+LP	auto	close
 JOB	sp_beacon:HP	SPEC	236+HP	auto	close
 JOB	sp_kobun:*	SPEC	623+LP	auto	close

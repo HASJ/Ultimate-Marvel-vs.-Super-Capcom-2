@@ -343,25 +343,24 @@
     "air": false,
     "status": "OK",
     "computed": {
-      "st": "27",
+      "st": "25",
       "act": "-",
-      "rec": "50",
+      "rec": "24",
       "hit": "KD",
-      "blk": "-33",
+      "blk": "-7",
       "air": "KD"
     },
     "measured": {
       "st": "25",
       "act": "45",
-      "rec": "50",
+      "rec": "24",
       "hit": "KD",
       "blk": "-44",
       "air": "KD"
     },
     "deltas": {
-      "st": -2,
       "act": null,
-      "blk": -11
+      "blk": -37
     },
     "note": "far_clock,keep_rec",
     "code_timers": []
@@ -395,6 +394,240 @@
     },
     "deltas": {
       "blk": -45
+    },
+    "note": "",
+    "code_timers": []
+  },
+  {
+    "char": "08",
+    "name": "Psylocke",
+    "move_id": "sp_blast_air:LP",
+    "move": "Psy-Blast (air) (LP)",
+    "input": "air 236+LP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "8",
+      "act": "-",
+      "rec": "28",
+      "hit": "-",
+      "blk": "-",
+      "air": "Launch",
+      "down": "OTG"
+    },
+    "measured": {
+      "st": "8",
+      "act": "1",
+      "rec": "28",
+      "hit": "+24",
+      "blk": "+17",
+      "air": "Launch",
+      "down": "OTG"
+    },
+    "deltas": {
+      "act": null
+    },
+    "note": "",
+    "code_timers": [
+      "shl08_00_init:60 timer0 {'LP': 0, 'HP': 0}"
+    ]
+  },
+  {
+    "char": "08",
+    "name": "Psylocke",
+    "move_id": "sp_blast_air:HP",
+    "move": "Psy-Blast (air) (HP)",
+    "input": "air 236+HP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "8",
+      "act": "-",
+      "rec": "28",
+      "hit": "-",
+      "blk": "-",
+      "air": "Launch"
+    },
+    "measured": {
+      "st": "8",
+      "act": "1",
+      "rec": "28",
+      "hit": "+7",
+      "blk": "+0",
+      "air": "Launch"
+    },
+    "deltas": {
+      "act": null
+    },
+    "note": "air_low",
+    "code_timers": [
+      "shl08_00_init:60 timer0 {'LP': 0, 'HP': 0}"
+    ]
+  },
+  {
+    "char": "08",
+    "name": "Psylocke",
+    "move_id": "sp_spin_air:*",
+    "move": "Psy-Blade (air)",
+    "input": "air 236+K",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "4",
+      "act": "31",
+      "rec": "-",
+      "hit": "KD",
+      "blk": "-",
+      "air": "KD"
+    },
+    "measured": {
+      "st": "4",
+      "act": "14",
+      "rec": "39",
+      "hit": "KD",
+      "blk": "-26",
+      "air": "KD"
+    },
+    "deltas": {
+      "act": -17
+    },
+    "note": "",
+    "code_timers": []
+  },
+  {
+    "char": "08",
+    "name": "Psylocke",
+    "move_id": "sp_ninjitsu_air:L",
+    "move": "Ninjutsu (air) (L)",
+    "input": "air 63214+any",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "-",
+      "act": "-",
+      "rec": "78",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "-",
+      "act": "-",
+      "rec": "84",
+      "hit": "-",
+      "blk": "-"
+    },
+    "deltas": {
+      "rec": 6
+    },
+    "note": "non_attack",
+    "code_timers": [
+      "ninjitsu_vanish:2015 timer0 {'L': 1, 'H': 1}"
+    ]
+  },
+  {
+    "char": "08",
+    "name": "Psylocke",
+    "move_id": "sp_ninjitsu_air:H",
+    "move": "Ninjutsu (air) (H)",
+    "input": "air 63214+any",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "-",
+      "act": "-",
+      "rec": "78",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "-",
+      "act": "-",
+      "rec": "84",
+      "hit": "-",
+      "blk": "-"
+    },
+    "deltas": {
+      "rec": 6
+    },
+    "note": "non_attack",
+    "code_timers": [
+      "ninjitsu_vanish:2015 timer0 {'L': 1, 'H': 1}"
+    ]
+  },
+  {
+    "char": "08",
+    "name": "Psylocke",
+    "move_id": "sp_butterfly_air:*",
+    "move": "Kocho-Gakure (air)",
+    "input": "air 214+KK",
+    "kind": "HYPER",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "-",
+      "act": "-",
+      "rec": "-",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "20",
+      "act": "1",
+      "rec": "135",
+      "hit": "KD",
+      "blk": "-4"
+    },
+    "deltas": {
+      "st": null,
+      "act": null,
+      "rec": null,
+      "hit": null,
+      "blk": null
+    },
+    "note": "st_from_hit",
+    "code_timers": [
+      "shl08_01_init:81 timer0 {'LK': 0, 'HK': 0}",
+      "shl08_01_move:92 timer0 {'LK': 3, 'HK': 3}",
+      "shl08_01_move:109 timer1 {'LK': 8, 'HK': 8}",
+      "butterfly_init:1588 timer0 {'LK': 80, 'HK': 80}",
+      "butterfly_init:1589 timer1 {'LK': 0, 'HK': 0}",
+      "butterfly_shot:1633 timer0 {'LK': 56, 'HK': 56}",
+      "butterfly_shot:1652 timer1 {'LK': 0, 'HK': 0}"
+    ]
+  },
+  {
+    "char": "08",
+    "name": "Psylocke",
+    "move_id": "sp_thrust_air:*",
+    "move": "Psy-Thrust (air)",
+    "input": "air 236+PP",
+    "kind": "HYPER",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "27",
+      "act": "-",
+      "rec": "24",
+      "hit": "KD",
+      "blk": "-",
+      "air": "KD"
+    },
+    "measured": {
+      "st": "27",
+      "act": "45",
+      "rec": "68",
+      "hit": "KD",
+      "blk": "-49",
+      "air": "KD"
+    },
+    "deltas": {
+      "act": null,
+      "rec": 44
     },
     "note": "",
     "code_timers": []

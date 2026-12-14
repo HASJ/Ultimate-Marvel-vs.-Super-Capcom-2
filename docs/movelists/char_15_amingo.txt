@@ -47,14 +47,16 @@ Command Normals
 
 Specials
 --------
-  Move                  | Input  | St | Act    | Rec | Hit | Blk | Src | Properties
-  ----------------------+--------+----+--------+-----+-----+-----+-----+--------------
-  Daichi no Kodomo (LK) | 214+LK | -  | -      | 32  | -   | -   | [M] | Projectile
-  Daichi no Kodomo (HK) | 214+HK | -  | -      | 32  | -   | -   | [M] | Projectile
-  Midori no Kanki (LP)  | 214+LP | 13 | 35(25) | 27  | KD  | -18 | [M] | Invuln:19-26F
-  Midori no Kanki (HP)  | 214+HP | 13 | 27(17) | 27  | KD  | -14 | [M] | Invuln:19-26F
-  Kaze no Sakebi (LP)   | 236+LP | 14 | 15(9)  | 18  | KD  | -3  | [M] |
-  Kaze no Sakebi (HP)   | 236+HP | 14 | 16(11) | 37  | KD  | -20 | [M] |
+  Move                      | Input      | St | Act    | Rec | Hit | Blk | Src | Properties
+  --------------------------+------------+----+--------+-----+-----+-----+-----+--------------
+  Daichi no Kodomo (LK)     | 214+LK     | -  | -      | 32  | -   | -   | [M] | Projectile
+  Daichi no Kodomo (HK)     | 214+HK     | -  | -      | 32  | -   | -   | [M] | Projectile
+  Midori no Kanki (LP)      | 214+LP     | 13 | 35(25) | 27  | KD  | -18 | [M] | Invuln:19-26F
+  Midori no Kanki (HP)      | 214+HP     | 13 | 27(17) | 27  | KD  | -14 | [M] | Invuln:19-26F
+  Kaze no Sakebi (LP)       | 236+LP     | 14 | 15(9)  | 18  | KD  | -3  | [M] |
+  Kaze no Sakebi (HP)       | 236+HP     | 14 | 16(11) | 37  | KD  | -20 | [M] |
+  Kaze no Sakebi (air) (LP) | air 236+LP | 14 | 15(9)  | 14  | KD  | +1  | [M] |
+  Kaze no Sakebi (air) (HP) | air 236+HP | 14 | 16(11) | 29  | KD  | -12 | [M] |
 
 Hypers
 ------

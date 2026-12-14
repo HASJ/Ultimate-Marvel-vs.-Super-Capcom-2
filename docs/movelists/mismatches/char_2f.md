@@ -1,6 +1,6 @@
 # Computed versus measured mismatches: Silver Samurai (2f)
 
-6 move(s) where the in-game measurement differs from the computed frame data.
+7 move(s) where the in-game measurement differs from the computed frame data.
 
 ## Silver Samurai (2f): Shuriken `sp_shuriken:*`
 
@@ -105,3 +105,20 @@ Harness note: non_attack
 - code timer: `pls2f_04_init:121 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}`
 - code timer: `pls2f_04_move:157 timer0 {'LP': 8, 'LK': 8, 'HP': 8, 'HK': 8}`
 - code timer: `elem_k_init:1639 timer0 {'LP': 32, 'LK': 32, 'HP': 32, 'HK': 32}`
+
+## Silver Samurai (2f): Cho-Shuriken (air) `sp_hshuriken_air:*`
+
+Input `air 236+PP`, status NO_ATTACK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 13 | - |  |
+| act | - | - |  |
+| rec | 35 | - |  |
+| hit | Launch | - |  |
+| blk | - | - |  |
+
+Harness note: hyper_not_started
+- code timer: `shl2f_00_init:91 timer0 {'LP': 64, 'HP': 64}`
+- code timer: `shl2f_00_init:92 timer1 {'LP': 100, 'HP': 100}`
+- code timer: `shl2f_00_move:202 timer1 {'LP': 1000, 'HP': 1000}`

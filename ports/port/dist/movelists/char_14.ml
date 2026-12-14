@@ -29,9 +29,13 @@ MOVE	NORM	Jump HK	j.HK	9	2	21	-9	-10	M	Overhead,AirFin
 MOVE	CMD	Forward HP	6+HP	10	2	31	Launch	-9	M	
 MOVE	CMD	Air Throw	j.4/6+HP	-	-	-	-	-	-	Throw
 MOVE	SPEC	Shienbu	236+P	26	1	48	-17	-24	M	Projectile
+MOVE	SPEC	Shienbu (air)	air 236+P	33	1	15	+15	+8	M	Projectile
 MOVE	SPEC	Fuusetsu Zan	P mash	5	41(17)	26	-16	-17	M	
+MOVE	SPEC	Fuusetsu Zan (air)	air P mash	5	41(23)	22	-4	-5	M	
 MOVE	SPEC	Seiten Rengeki (LP)	623+LP	5	28	19	Launch	-28	M	
 MOVE	SPEC	Seiten Rengeki (HP)	623+HP	5	28	25	Launch	-33	M	
+MOVE	SPEC	Seiten Rengeki (air) (LP)	air 623+LP	8	24(20)	23	Launch	-23	M	
+MOVE	SPEC	Seiten Rengeki (air) (HP)	air 623+HP	8	24	27	Launch	-	M	Calc:Hit
 MOVE	SPEC	Hofuku Zenshin (LK)	41236+LK	-	-	51	-	-	M	
 MOVE	SPEC	Hofuku Zenshin (HK)	41236+HK	-	-	61	-	-	M	
 MOVE	SPEC	Kingin no Hisago	63214+P	17	44	60	KD	-43	M	
@@ -40,6 +44,7 @@ MOVE	SPEC	Giant LP (downward punch)	LP	11	7	20	KD	-9	M	Calc:Rec/Blk
 MOVE	SPEC	Giant HP (uppercut)	HP	12	4	18	KD	-4	M	Calc:Rec/Blk
 MOVE	SPEC	Giant Rush (K)	K	-	-	-	-	-	-	Soft KD
 MOVE	HYPER	Tenchi Tsuukan	236+PP	13	1	95	KD	-39	M	Projectile
+MOVE	HYPER	Tenchi Tsuukan (air)	air 236+PP	2	1	94	KD	-36	M	Projectile
 MOVE	HYPER	Pow (ride the effect)	236+KK	21	1	313	KD	-45	M	Projectile
 MOVE	HYPER	En'Ou (giant monkey)	214+PP	48	30	1	KD	-13	M	Invuln:5-54F,Dur:240F
 NOTE	Giant Rush (K): the blows are effects that SonSon's rush spawns, not a box of his own, so it is listed without frame data

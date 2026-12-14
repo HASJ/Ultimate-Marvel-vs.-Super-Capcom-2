@@ -20,8 +20,11 @@ JOB	norm_jmk	NORM	j.MK	stand	close,air:12
 JOB	norm_jhk	NORM	j.HK	stand	close,air:12
 JOB	sp_rocket:LP	SPEC	236+LP	auto	close
 JOB	sp_rocket:HP	SPEC	236+HP	auto	close
+JOB	sp_rocket_air:LP	SPEC	air 236+LP	auto	close,air:12
+JOB	sp_rocket_air:HP	SPEC	air 236+HP	auto	close,air:12
 JOB	sp_force:*	SPEC	236+LK	auto	close
 JOB	sp_fly:*	SPEC	214+KK	none	mid,non_attack
+JOB	sp_fly_air:*	SPEC	air 214+KK	none	mid,air:12,non_attack
 JOB	sp_plasma:*	HYPER	236+PP	auto	close,gauge:3
 JOB	sp_hforce:*	HYPER	236+KK	auto	close,gauge:3
 JOB	sp_hdrive:*	HYPER	air 236+PP	auto	close,air:12,gauge:3

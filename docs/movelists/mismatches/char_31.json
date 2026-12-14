@@ -112,7 +112,7 @@
     "computed": {
       "st": "-",
       "act": "-",
-      "rec": "61",
+      "rec": "47",
       "hit": "-",
       "blk": "-"
     },
@@ -124,7 +124,7 @@
       "blk": "-"
     },
     "deltas": {
-      "rec": 3
+      "rec": 17
     },
     "note": "non_attack",
     "code_timers": [
@@ -177,6 +177,109 @@
       "stampede_move:2279 timer0 {'LP': 10, 'HP': 10}",
       "stampede_move:2280 timer1 {'LP': 3, 'HP': 3}",
       "stampede_end:2300 timer0 {'LP': 30, 'HP': 30}"
+    ]
+  },
+  {
+    "char": "31",
+    "name": "Spiral",
+    "move_id": "sp_sword_air:*",
+    "move": "Dancing Sword (air)",
+    "input": "air 63214+P",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "6",
+      "act": "-",
+      "rec": "39",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "21",
+      "act": "1",
+      "rec": "24",
+      "hit": "-",
+      "blk": "-"
+    },
+    "deltas": {
+      "st": 15,
+      "act": null,
+      "rec": -15
+    },
+    "note": "whiffed,unblocked",
+    "code_timers": [
+      "shl31_00_shake:446 timer0 {'LP': 20, 'HP': 20}",
+      "shl31_00_shake:447 timer1 {'LP': 7, 'HP': 7}"
+    ]
+  },
+  {
+    "char": "31",
+    "name": "Spiral",
+    "move_id": "sp_tobashi_air:*",
+    "move": "Tsurugi Tobashi (air)",
+    "input": "air 236+any",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "-",
+      "act": "-",
+      "rec": "-",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "1",
+      "act": "1",
+      "rec": "46",
+      "hit": "-15",
+      "blk": "-9"
+    },
+    "deltas": {
+      "st": null,
+      "act": null,
+      "rec": null,
+      "hit": null,
+      "blk": null
+    },
+    "note": "",
+    "code_timers": []
+  },
+  {
+    "char": "31",
+    "name": "Spiral",
+    "move_id": "sp_tele_air:*",
+    "move": "Teleport Dance (air)",
+    "input": "air 214+K",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "-",
+      "act": "-",
+      "rec": "61",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "-",
+      "act": "-",
+      "rec": "64",
+      "hit": "-",
+      "blk": "-"
+    },
+    "deltas": {
+      "rec": 3
+    },
+    "note": "non_attack",
+    "code_timers": [
+      "tele_out:1394 timer0 {'*': 16}",
+      "tele_out:1395 timer1 {'*': 0}",
+      "tele_wait:1412 timer1 {'*': 1}",
+      "tele_wait:1413 timer1 {'*': 2}",
+      "tele_wait:1414 timer1 {'*': 3}",
+      "tele_wait:1415 timer1 {'*': 4}"
     ]
   }
 ]

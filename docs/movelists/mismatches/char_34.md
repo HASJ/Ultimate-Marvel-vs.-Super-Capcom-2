@@ -1,6 +1,6 @@
 # Computed versus measured mismatches: Sentinel (34)
 
-7 move(s) where the in-game measurement differs from the computed frame data.
+10 move(s) where the in-game measurement differs from the computed frame data.
 
 ## Sentinel (34): Rocket Punch (LP) `sp_rocket:LP`
 
@@ -112,3 +112,46 @@ Input `air 236+PP`, status OK.
 - code timer: `hdrive_wait:1677 timer0 {'LP': 30, 'HP': 30}`
 - code timer: `hdrive_wait:1678 timer1 {'LP': 9, 'HP': 9}`
 - code timer: `hdrive_rush:1702 timer0 {'LP': 1, 'HP': 1}`
+
+## Sentinel (34): Rocket Punch (air) (LP) `sp_rocket_air:LP`
+
+Input `air 236+LP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | - | 14 |  |
+| act | - | 1 |  |
+| rec | - | 31 |  |
+| hit | - | Launch |  |
+| blk | - | -3 |  |
+
+Harness note: st_from_hit
+
+## Sentinel (34): Rocket Punch (air) (HP) `sp_rocket_air:HP`
+
+Input `air 236+HP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | - | 14 |  |
+| act | - | 1 |  |
+| rec | - | 57 |  |
+| hit | - | - |  |
+| blk | - | - |  |
+
+Harness note: whiffed,unblocked
+
+## Sentinel (34): Flight (air) `sp_fly_air:*`
+
+Input `air 214+KK`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | - | - |  |
+| act | - | - |  |
+| rec | 13 | 16 | +3 |
+| hit | - | - |  |
+| blk | - | - |  |
+
+Harness note: non_attack
+- code timer: `flight_init:1431 timer0 {'*': 16}`

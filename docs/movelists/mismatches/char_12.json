@@ -417,9 +417,9 @@
     "computed": {
       "st": "25",
       "act": "-",
-      "rec": "59",
+      "rec": "47",
       "hit": "Wall",
-      "blk": "-36",
+      "blk": "-24",
       "down": "OTG"
     },
     "measured": {
@@ -433,9 +433,9 @@
     "deltas": {
       "st": -2,
       "act": null,
-      "rec": -11,
+      "rec": 1,
       "hit": null,
-      "blk": 11
+      "blk": -1
     },
     "note": "",
     "code_timers": [
@@ -481,6 +481,118 @@
     "code_timers": [
       "black_catch:3221 timer0 {'*': 100}",
       "black_cut:3259 timer0 {'*': 80}"
+    ]
+  },
+  {
+    "char": "12",
+    "name": "Hayato",
+    "move_id": "sp_guren_air:LP",
+    "move": "Guren (air) (LP)",
+    "input": "air 623+LP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "13",
+      "act": "6",
+      "rec": "27",
+      "hit": "Launch",
+      "blk": "-",
+      "air": "Launch"
+    },
+    "measured": {
+      "st": "13",
+      "act": "19",
+      "rec": "32",
+      "hit": "Launch",
+      "blk": "-27",
+      "air": "Launch"
+    },
+    "deltas": {
+      "act": 13,
+      "rec": 5
+    },
+    "note": "",
+    "code_timers": [
+      "guren_move:2703 timer0 {'LP': 1, 'HP': 1}",
+      "guren_up:2732 timer0 {'LP': 6, 'HP': 6}"
+    ]
+  },
+  {
+    "char": "12",
+    "name": "Hayato",
+    "move_id": "sp_guren_air:HP",
+    "move": "Guren (air) (HP)",
+    "input": "air 623+HP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "16",
+      "act": "6",
+      "rec": "33",
+      "hit": "Launch",
+      "blk": "-",
+      "air": "Launch"
+    },
+    "measured": {
+      "st": "16",
+      "act": "35",
+      "rec": "45",
+      "hit": "Launch",
+      "blk": "-59",
+      "air": "Launch"
+    },
+    "deltas": {
+      "act": 29,
+      "rec": 12
+    },
+    "note": "",
+    "code_timers": [
+      "guren_move:2703 timer0 {'LP': 1, 'HP': 1}",
+      "guren_up:2732 timer0 {'LP': 6, 'HP': 6}"
+    ]
+  },
+  {
+    "char": "12",
+    "name": "Hayato",
+    "move_id": "sp_field_air:*",
+    "move": "Plasma Field (air)",
+    "input": "air 214+KK",
+    "kind": "HYPER",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "25",
+      "act": "-",
+      "rec": "56",
+      "hit": "Wall",
+      "blk": "-",
+      "down": "OTG"
+    },
+    "measured": {
+      "st": "23",
+      "act": "1",
+      "rec": "71",
+      "hit": "Launch",
+      "blk": "-41",
+      "down": "OTG"
+    },
+    "deltas": {
+      "st": -2,
+      "act": null,
+      "rec": 15,
+      "hit": null
+    },
+    "note": "",
+    "code_timers": [
+      "field_init:183 timer1 {'LK': 1, 'HK': 1}",
+      "engetsu_init:311 timer0 {'LK': 5, 'HK': 5}",
+      "engetsu_part_init:332 timer0 {'LK': 6, 'HK': 6}",
+      "field_grow:414 timer1 {'LK': 1, 'HK': 1}",
+      "field_grow:430 timer0 {'LK': 35, 'HK': 35}",
+      "engetsu_thin:576 timer0 {'LK': 8, 'HK': 8}",
+      "engetsu_part_widen:646 timer0 {'LK': 6, 'HK': 6}"
     ]
   }
 ]

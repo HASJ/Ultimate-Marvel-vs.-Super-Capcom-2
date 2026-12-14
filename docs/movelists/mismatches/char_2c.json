@@ -284,5 +284,156 @@
       "tempest_start:848 timer0 {'LK': 2, 'HK': 2}",
       "tempest_move:878 timer0 {'LK': 2, 'HK': 2}"
     ]
+  },
+  {
+    "char": "2c",
+    "name": "Magneto",
+    "move_id": "sp_disrupt_air:LP",
+    "move": "EM Disruptor (air) (LP)",
+    "input": "air 41236+LP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "-",
+      "act": "-",
+      "rec": "-",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "5",
+      "act": "1",
+      "rec": "52",
+      "hit": "Launch",
+      "blk": "-17"
+    },
+    "deltas": {
+      "st": null,
+      "act": null,
+      "rec": null,
+      "hit": null,
+      "blk": null
+    },
+    "note": "",
+    "code_timers": [
+      "sp_disrupt:710 cancel_timer {'LP': 16, 'HP': 16}"
+    ]
+  },
+  {
+    "char": "2c",
+    "name": "Magneto",
+    "move_id": "sp_disrupt_air:HP",
+    "move": "EM Disruptor (air) (HP)",
+    "input": "air 41236+HP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "-",
+      "act": "-",
+      "rec": "-",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "12",
+      "act": "1",
+      "rec": "58",
+      "hit": "Launch",
+      "blk": "-27"
+    },
+    "deltas": {
+      "st": null,
+      "act": null,
+      "rec": null,
+      "hit": null,
+      "blk": null
+    },
+    "note": "",
+    "code_timers": [
+      "sp_disrupt:710 cancel_timer {'LP': 16, 'HP': 16}"
+    ]
+  },
+  {
+    "char": "2c",
+    "name": "Magneto",
+    "move_id": "sp_grav_air:*",
+    "move": "Hyper Grav (air)",
+    "input": "air 63214+K",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "10",
+      "act": "-",
+      "rec": "55",
+      "hit": "-",
+      "blk": "-",
+      "air": "Launch"
+    },
+    "measured": {
+      "st": "25",
+      "act": "1",
+      "rec": "45",
+      "hit": "Launch",
+      "blk": "-26",
+      "air": "Launch"
+    },
+    "deltas": {
+      "st": 15,
+      "act": null,
+      "rec": -10
+    },
+    "note": "",
+    "code_timers": [
+      "shl2c_03_start:175 timer0 {'LK': 32, 'HK': 32}",
+      "shl2c_03_start:176 timer1 {'LK': 16, 'HK': 16}",
+      "shl2c_03_fly:209 timer0 {'LK': 64, 'HK': 64}",
+      "shl2c_03_fly:210 timer1 {'LK': 0, 'HK': 0}",
+      "shl2c_03_fly:223 timer1 {'LK': 16, 'HK': 16}",
+      "shl2c_03_hold:267 timer1 {'LK': 4, 'HK': 4}",
+      "grav_move:778 timer1 {'LK': 60, 'HK': 60}",
+      "grav_move:781 cancel_timer {'LK': 16, 'HK': 16}"
+    ]
+  },
+  {
+    "char": "2c",
+    "name": "Magneto",
+    "move_id": "sp_tempest_air:*",
+    "move": "Magnetic Tempest (air)",
+    "input": "air 236+KK",
+    "kind": "HYPER",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "15",
+      "act": "-",
+      "rec": "141",
+      "hit": "KD",
+      "blk": "-",
+      "air": "KD",
+      "down": "OTG"
+    },
+    "measured": {
+      "st": "36",
+      "act": "1",
+      "rec": "119",
+      "hit": "KD",
+      "blk": "+11",
+      "air": "KD",
+      "down": "OTG"
+    },
+    "deltas": {
+      "st": 21,
+      "act": null,
+      "rec": -22
+    },
+    "note": "st_from_hit",
+    "code_timers": [
+      "tempest_start:847 timer1 {'LK': 96, 'HK': 96}",
+      "tempest_start:848 timer0 {'LK': 2, 'HK': 2}",
+      "tempest_move:878 timer0 {'LK': 2, 'HK': 2}"
+    ]
   }
 ]

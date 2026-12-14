@@ -32,3 +32,6 @@ RES	2e	sp_ccannon:LK	OK	14	1	1	45	-5	-7	st_from_hit	Launch	-
 RES	2e	sp_ccannon:HK	OK	17	1	1	58	-11	-12	st_from_hit	Launch	-
 RES	2e	sp_proton:*	OK	29	1	1	199	KD	-33	st_from_hit	KD	OTG
 RES	2e	sp_destroyer:*	OK	20	1	1	138	KD	-22	st_from_hit	KD	OTG
+RES	2e	sp_cannon_air:LP	OK	10	1	1	45	-8	-	unblocked,air_low	Launch	-
+RES	2e	sp_cannon_air:HP	OK	21	1	1	58	-13	-	unblocked,air_low	Launch	-
+RES	2e	sp_fly_air:*	OK	-	-	-	13	-	-	non_attack		

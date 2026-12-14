@@ -25,3 +25,4 @@ JOB	sp_inferno:HP	SPEC	63214+HP	auto	close
 JOB	sp_heart:*	HYPER	236+PP	auto	close,gauge:3
 JOB	sp_armageddon:*	HYPER	236+KK	auto	close,gauge:3
 JOB	sp_judgement:*	HYPER	214+PP	auto	close,gauge:3
+JOB	sp_judgement_air:*	HYPER	air 214+PP	auto	close,air:12,gauge:3

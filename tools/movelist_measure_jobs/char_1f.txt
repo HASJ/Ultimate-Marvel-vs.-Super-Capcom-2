@@ -24,6 +24,7 @@ JOB	cmd_1_hk	CMD	1+HK	auto	close
 JOB	sp_shyness:*	SPEC	214+LP	auto	close
 JOB	sp_cheer:LP	SPEC	623+LP	auto	close
 JOB	sp_cheer:HP	SPEC	623+HP	auto	close
+JOB	sp_cheer_air:*	SPEC	air 623+LK	auto	close,air:12
 JOB	sp_missile:LP	SPEC	[4]6+LP	auto	close,charge_back:50
 JOB	sp_missile:HP	SPEC	[4]6+HP	auto	close,charge_back:50
 JOB	sp_happy:LK	SPEC	[4]6+LK	auto	close,charge_back:50

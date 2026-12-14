@@ -17,6 +17,38 @@
         "*": {
           "distance": "close"
         }
+      },
+      "air_variant": {
+        "name": "Captain Fire (air)",
+        "states_remove": [
+          "21:0",
+          "21:2"
+        ],
+        "hits_remove": [
+          "0x30",
+          "0x4a"
+        ],
+        "ground_states_remove": [
+          "21:6",
+          "21:8"
+        ],
+        "ground_hits_remove": [
+          "0x33",
+          "0x4c"
+        ],
+        "notes": [
+          "The air version has its own move number (pl38_sp_jfire, 4) and the same code as the ground one (sp_fire)."
+        ]
+      }
+    },
+    "sp_fire_air": {
+      "properties": [
+        "Projectile"
+      ],
+      "measure": {
+        "*": {
+          "distance": "close"
+        }
       }
     },
     "sp_corridor": {

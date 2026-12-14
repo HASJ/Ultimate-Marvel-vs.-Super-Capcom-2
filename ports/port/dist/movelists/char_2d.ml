@@ -32,7 +32,11 @@ MOVE	SPEC	Mystic Stare (LP)	[4]6+LP	12	1	43	-6	-3	M	Projectile
 MOVE	SPEC	Mystic Stare (HP)	[4]6+HP	16	1	47	-8	-4	M	Projectile
 MOVE	SPEC	Mystic Smash (LK)	[4]6+LK	25	13	24	Launch	-22	M	
 MOVE	SPEC	Mystic Smash (HK)	[4]6+HK	41	15	-	Launch	-	M	Calc:Hit
+MOVE	SPEC	Mystic Smash (air) (LK)	air [4]6+LK	49	10	-	Launch	-	C	
+MOVE	SPEC	Mystic Smash (air) (HK)	air [4]6+HK	49	10	-	Launch	-	M	Calc:St/Act/Hit
 MOVE	SPEC	Devitalization	63214+K	-	-	33	-	-	M	Invuln:34-87F,Throw
 MOVE	HYPER	Chaos Dimension	236+PP	8	13	8	Launch	-10	M	Overhead,Dur:500F,Calc:Hit/Blk
 MOVE	HYPER	Hyper Mystic Smash	236+KK	21	1	135	KD	-36	M	Projectile
 NOTE	Mystic Smash (HK): recovery continues in a later state, so it is not listed
+NOTE	Mystic Smash (air) (LK): recovery continues in a later state, so it is not listed
+NOTE	Mystic Smash (air) (HK): recovery continues in a later state, so it is not listed

@@ -27,3 +27,5 @@ RES	36	sp_reality:*	OK	16	1	1	176	KD	-112	st_from_hit	KD	OTG
 RES	36	sp_space:*	OK	27	1	1	172	HKD	-40	st_from_hit	HKD	OTG
 RES	36	sp_power:*	OK	13	1	1	70	Launch	+13	st_from_hit	Launch	OTG
 RES	36	sp_soul:*	OK	13	1	1	210	HKD	-57	st_from_hit	HKD	OTG
+RES	36	sp_titan_air:LP	OK	9	16	16	19	Launch	-17		Launch	-
+RES	36	sp_titan_air:HP	OK	11	24	24	16	Launch	-22		Launch	-

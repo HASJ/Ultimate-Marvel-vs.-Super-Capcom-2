@@ -57,21 +57,24 @@ Command Normals
 
 Specials
 --------
-  Move        | Input  | St | Act   | Rec | Hit    | Blk | Src | Properties
-  ------------+--------+----+-------+-----+--------+-----+-----+-----------
-  Shiden (LP) | 236+LP | 8  | 25(6) | 32  | Launch | -17 | [M] | Calc:Rec
-  Shiden (HP) | 236+HP | 11 | 25(6) | 32  | Launch | -17 | [M] | Calc:Rec
-  Guren (LP)  | 623+LP | 13 | 19    | 27  | Launch | -26 | [M] |
-  Guren (HP)  | 623+HP | 16 | 35    | 40  | Launch | -55 | [M] |
-  Byakkou Hou | 4,6+PP | -  | -     | 36  | -      | -   | [M] | Throw
+  Move             | Input      | St | Act   | Rec | Hit    | Blk | Src | Properties
+  -----------------+------------+----+-------+-----+--------+-----+-----+-----------
+  Shiden (LP)      | 236+LP     | 8  | 25(6) | 32  | Launch | -17 | [M] | Calc:Rec
+  Shiden (HP)      | 236+HP     | 11 | 25(6) | 32  | Launch | -17 | [M] | Calc:Rec
+  Guren (LP)       | 623+LP     | 13 | 19    | 27  | Launch | -26 | [M] |
+  Guren (HP)       | 623+HP     | 16 | 35    | 40  | Launch | -55 | [M] |
+  Guren (air) (LP) | air 623+LP | 13 | 19    | 32  | Launch | -27 | [M] |
+  Guren (air) (HP) | air 623+HP | 16 | 35    | 45  | Launch | -59 | [M] |
+  Byakkou Hou      | 4,6+PP     | -  | -     | 36  | -      | -   | [M] | Throw
 
 Hypers
 ------
-  Move         | Input             | St | Act    | Rec | Hit    | Blk | Src | Properties
-  -------------+-------------------+----+--------+-----+--------+-----+-----+--------------------
-  Engetsu      | 236+KK            | 19 | 1      | 107 | KD     | -93 | [M] |
-  Rasetsu Zan  | 236+PP            | 28 | 83(13) | 40  | Launch | -24 | [M] | Calc:Rec
-  Plasma Field | 214+KK            | 23 | 1      | 48  | Launch | -25 | [M] | Projectile,Dur:600F
-  Black Hayato | LP, HP, 4, LK, HK | 21 | 1      | 24  | KD     | -6  | [M] |
+  Move               | Input             | St | Act    | Rec | Hit    | Blk | Src | Properties
+  -------------------+-------------------+----+--------+-----+--------+-----+-----+--------------------
+  Engetsu            | 236+KK            | 19 | 1      | 107 | KD     | -93 | [M] |
+  Rasetsu Zan        | 236+PP            | 28 | 83(13) | 40  | Launch | -24 | [M] | Calc:Rec
+  Plasma Field       | 214+KK            | 23 | 1      | 48  | Launch | -25 | [M] | Projectile,Dur:600F
+  Plasma Field (air) | air 214+KK        | 23 | 1      | 71  | Launch | -41 | [M] | Projectile,Dur:600F
+  Black Hayato       | LP, HP, 4, LK, HK | 21 | 1      | 24  | KD     | -6  | [M] |
 
 [M] = measured in game, [C] = computed from the character data, [-] = no frame data

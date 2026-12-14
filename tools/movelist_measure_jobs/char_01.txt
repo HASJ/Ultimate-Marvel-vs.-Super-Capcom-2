@@ -28,10 +28,13 @@ JOB	throw_214_lp	CMD	214+LP	none	skip
 JOB	throw_j_2_4_6_hp	CMD	j.2+HP	none	skip
 JOB	throw_3_hk	CMD	3+HK	none	skip
 JOB	sp_screw:*	SPEC	360+LP	none	skip
+JOB	sp_screw_air:*	SPEC	air 360+LP	none	skip
 JOB	sp_russian:LK	SPEC	623+LK	none	skip
 JOB	sp_russian:HK	SPEC	623+HK	none	skip
 JOB	sp_lariat:*	SPEC	PP	auto	close
+JOB	sp_lariat_air:*	SPEC	air PP	auto	close,air:12
 JOB	sp_qlariat:*	SPEC	KK	auto	close
+JOB	sp_qlariat_air:*	SPEC	air KK	auto	close,air:12
 JOB	sp_banish:LP	SPEC	623+LP	auto	close
 JOB	sp_banish:HP	SPEC	623+HP	auto	close
 JOB	sp_powerbomb:LK	SPEC	41236+LK	none	skip

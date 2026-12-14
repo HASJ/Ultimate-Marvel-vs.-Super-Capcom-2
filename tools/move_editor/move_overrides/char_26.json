@@ -15,7 +15,28 @@
       ]
     },
     "sp_knee": {
-      "name": "Double Knee Press"
+      "name": "Double Knee Press",
+      "air_variant": {
+        "states_remove": [
+          "21:1",
+          "21:2"
+        ],
+        "hits_remove": [
+          "0x31",
+          "0x34",
+          "0x35",
+          "0x42",
+          "0x43"
+        ],
+        "ground_states_remove": [
+          "21:3",
+          "21:4"
+        ],
+        "ground_hits_remove": [
+          "0x29",
+          "0x2b"
+        ]
+      }
     },
     "sp_warp": {
       "name": "Warp",
@@ -28,16 +49,48 @@
             "source": "s_pl26.c:1591,1605"
           }
         }
+      },
+      "air_variant": {
+        "command": "air 623+any button",
+        "notes": [
+          "In the air it is once a jump, and it ends in the air or on the ground by where the warp lands."
+        ]
+      }
+    },
+    "sp_warp_air": {
+      "measure": {
+        "*": {
+          "distance": "mid",
+          "non_attack": true,
+          "busy_timer": {
+            "ticks": 21,
+            "source": "s_pl26.c:1591,1605"
+          }
+        }
       }
     },
     "sp_head": {
-      "name": "Head Press"
+      "name": "Head Press",
+      "air_variant": {
+        "command": "air [2]8+K"
+      }
     },
     "sp_skull": {
       "name": "Somersault Skull Diver",
       "measure": {
         "*": {
           "input": "[2]8+LP,w:12,LP",
+          "distance": "close"
+        }
+      },
+      "air_variant": {
+        "command": "air [2]8+P"
+      }
+    },
+    "sp_skull_air": {
+      "measure": {
+        "*": {
+          "input": "air [2]8+LP,w:12,LP",
           "distance": "close"
         }
       }
@@ -58,13 +111,38 @@
           "distance": "mid",
           "non_attack": true
         }
+      },
+      "air_variant": {
+        "command": "air 214+KK"
+      }
+    },
+    "sp_fly_air": {
+      "measure": {
+        "*": {
+          "distance": "mid",
+          "non_attack": true
+        }
       }
     },
     "sp_nightmare": {
       "name": "Knee Press Nightmare"
     },
     "sp_crusher": {
-      "name": "Psycho Crusher"
+      "name": "Psycho Crusher",
+      "air_variant": {
+        "states_remove": [
+          "21:21",
+          "21:40",
+          "21:22",
+          "21:23"
+        ],
+        "ground_states_remove": [
+          "21:24",
+          "21:41",
+          "21:25",
+          "21:48"
+        ]
+      }
     },
     "sp_explosion": {
       "name": "Psycho Explosion",

@@ -26,8 +26,11 @@ JOB	sp_zombie:HK	SPEC	214+HK	auto	close
 JOB	sp_return:*	SPEC	63214+LP	none	close,non_attack
 JOB	sp_stars:LP	SPEC	236+LP	auto	close
 JOB	sp_stars:HP	SPEC	236+HP	auto	close
+JOB	sp_stars_air:LP	SPEC	air 236+LP	auto	close,air:12
+JOB	sp_stars_air:HP	SPEC	air 236+HP	auto	close,air:12
 JOB	sp_grenade:LP	SPEC	623+LP	auto	mid
 JOB	sp_grenade:HP	SPEC	623+HP	auto	mid
 JOB	sp_hstars:*	HYPER	236+PP	auto	close,gauge:3
+JOB	sp_hstars_air:*	HYPER	air 236+PP	auto	close,air:12,gauge:3
 JOB	sp_tyrant:*	HYPER	214+KK	auto	close,gauge:3
 JOB	sp_rocket:*	HYPER	236+KK	auto	close,gauge:3

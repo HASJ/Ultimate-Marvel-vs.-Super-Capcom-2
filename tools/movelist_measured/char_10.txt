@@ -24,3 +24,4 @@ RES	10	sp_beacon:HP	OK	44	1	1	33	+149	-	unblocked	Launch	-
 RES	10	sp_kobun:*	OK	20	1	1	35	-	-	whiffed,unblocked	-	-
 RES	10	sp_king:*	OK	12	1	1	138	Launch	-88	st_from_hit	Launch	OTG
 RES	10	sp_lunch:*	OK	23	4	4	96	HKD	-82		HKD	-
+RES	10	sp_strike_air:*	OK	11	18	18	20	-20	-14		Launch	-

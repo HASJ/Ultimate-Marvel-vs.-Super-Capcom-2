@@ -360,5 +360,137 @@
       "explosion_shot:2846 timer0 {'LP': 0, 'HP': 0}",
       "explosion_wait:2862 timer0 {'LP': 1, 'HP': 1}"
     ]
+  },
+  {
+    "char": "26",
+    "name": "M. Bison",
+    "move_id": "sp_knee_air:*",
+    "move": "Double Knee Press (air)",
+    "input": "air 41236+K",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "13",
+      "act": "14",
+      "rec": "-",
+      "hit": "-",
+      "blk": "-",
+      "air": "Launch",
+      "down": "OTG"
+    },
+    "measured": {
+      "st": "13",
+      "act": "15",
+      "rec": "28",
+      "hit": "KD",
+      "blk": "-14",
+      "air": "Launch",
+      "down": "OTG"
+    },
+    "deltas": {
+      "act": 1
+    },
+    "note": "",
+    "code_timers": []
+  },
+  {
+    "char": "26",
+    "name": "M. Bison",
+    "move_id": "sp_head_air:*",
+    "move": "Head Press (air)",
+    "input": "air [2]8+K",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "21",
+      "act": "4",
+      "rec": "-",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "21",
+      "act": "11",
+      "rec": "-",
+      "hit": "-",
+      "blk": "-"
+    },
+    "deltas": {
+      "act": 7
+    },
+    "note": "far_clock,keep_rec,whiffed,not_air",
+    "code_timers": [
+      "head_init:1684 timer0 {'LK': 0, 'HK': 0}",
+      "head_init:1686 timer0 {'LK': 5, 'HK': 5}",
+      "head_air:1783 timer0 {'LK': 10, 'HK': 10}"
+    ]
+  },
+  {
+    "char": "26",
+    "name": "M. Bison",
+    "move_id": "sp_skull_air:*",
+    "move": "Somersault Skull Diver (air)",
+    "input": "air [2]8+P",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "45",
+      "act": "12",
+      "rec": "-",
+      "hit": "KD",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "41",
+      "act": "22",
+      "rec": "22",
+      "hit": "KD",
+      "blk": "-"
+    },
+    "deltas": {
+      "st": -4,
+      "act": 10
+    },
+    "note": "whiffed,not_air",
+    "code_timers": []
+  },
+  {
+    "char": "26",
+    "name": "M. Bison",
+    "move_id": "sp_crusher_air:*",
+    "move": "Psycho Crusher (air)",
+    "input": "air 236+PP",
+    "kind": "HYPER",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "22",
+      "act": "15",
+      "rec": "-",
+      "hit": "KD",
+      "blk": "-",
+      "air": "KD"
+    },
+    "measured": {
+      "st": "22",
+      "act": "39",
+      "rec": "6",
+      "hit": "KD",
+      "blk": "-2",
+      "air": "KD"
+    },
+    "deltas": {
+      "act": 24
+    },
+    "note": "",
+    "code_timers": [
+      "crusher_g_start:2342 timer0 {'LP': 96, 'HP': 96}",
+      "crusher_g_start:2343 timer1 {'LP': 7, 'HP': 7}",
+      "crusher_j_start:2496 timer0 {'LP': 96, 'HP': 96}",
+      "crusher_j_start:2497 timer1 {'LP': 7, 'HP': 7}"
+    ]
   }
 ]

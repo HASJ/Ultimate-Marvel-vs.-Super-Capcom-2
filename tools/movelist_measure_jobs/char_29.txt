@@ -26,4 +26,6 @@ JOB	sp_punch:LP	SPEC	41236+LP	auto	close
 JOB	sp_punch:HP	SPEC	41236+HP	auto	close
 JOB	sp_press:LK	SPEC	41236+LK	stand	close
 JOB	sp_press:HK	SPEC	41236+HK	stand	close
+JOB	sp_press_air:LK	SPEC	air 41236+LK	none	skip
+JOB	sp_press_air:HK	SPEC	air 41236+HK	none	skip
 JOB	sp_headcrush:*	HYPER	236+PP	auto	close,gauge:3,contact_move

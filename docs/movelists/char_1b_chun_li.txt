@@ -52,15 +52,16 @@ Command Normals
 
 Specials
 --------
-  Move                 | Input    | St | Act    | Rec | Hit    | Blk | Src | Properties
-  ---------------------+----------+----+--------+-----+--------+-----+-----+------------
-  Kikou Ken            | 41236+P  | 22 | 1      | 37  | -6     | -13 | [M] | Projectile
-  Tenshoukyaku (LK)    | 623+LK   | 4  | 21(15) | 36  | Launch | -35 | [M] | Invuln:4-5F
-  Tenshoukyaku (HK)    | 623+HK   | 4  | 36(25) | 37  | Launch | -50 | [M] | Invuln:4-5F
-  Sen'en Shuu (LK)     | 63214+LK | 41 | 6      | 19  | KD     | -7  | [M] | Overhead
-  Sen'en Shuu (HK)     | 63214+HK | 25 | 10     | 23  | KD     | -13 | [M] | Overhead
-  Hyakuretsukyaku (LK) | K mash   | 4  | 50(22) | 21  | Launch | -12 | [M] |
-  Hyakuretsukyaku (HK) | K mash   | 8  | 40(19) | 25  | Launch | -18 | [M] |
+  Move                  | Input      | St | Act    | Rec | Hit    | Blk | Src | Properties
+  ----------------------+------------+----+--------+-----+--------+-----+-----+------------
+  Kikou Ken             | 41236+P    | 22 | 1      | 37  | -6     | -13 | [M] | Projectile
+  Tenshoukyaku (LK)     | 623+LK     | 4  | 21(15) | 36  | Launch | -35 | [M] | Invuln:4-5F
+  Tenshoukyaku (HK)     | 623+HK     | 4  | 36(25) | 37  | Launch | -50 | [M] | Invuln:4-5F
+  Sen'en Shuu (LK)      | 63214+LK   | 41 | 6      | 19  | KD     | -7  | [M] | Overhead
+  Sen'en Shuu (HK)      | 63214+HK   | 25 | 10     | 23  | KD     | -13 | [M] | Overhead
+  Hyakuretsukyaku (LK)  | K mash     | 4  | 50(22) | 21  | Launch | -12 | [M] |
+  Hyakuretsukyaku (HK)  | K mash     | 8  | 40(19) | 25  | Launch | -18 | [M] |
+  Hyakuretsukyaku (air) | air K mash | 3  | 51(26) | 8   | Launch | +7  | [M] |
 
 Hypers
 ------

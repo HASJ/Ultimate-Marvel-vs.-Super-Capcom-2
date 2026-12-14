@@ -35,3 +35,4 @@ RES	00	sp_jhadou:HP	OK	11	1	1	55	-24	-31	air_low	Launch	-
 RES	00	sp_shinkuu:*	OK	27	1	1	111	KD	-16	st_from_hit	KD	-
 RES	00	sp_shinkuu_tatsu:*	OK	29	108	108	11	KD	-4		KD	OTG
 RES	00	sp_shin_shouryu:*	OK	16	42	42	43	KD	-56		KD	-
+RES	00	sp_shinkuu_air:*	OK	15	1	1	131	KD	-36	air_low	KD	-

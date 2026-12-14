@@ -289,5 +289,150 @@
       "burst_init:1644 timer0 {'LP': 16, 'HP': 16}",
       "burst_j_init:1754 timer0 {'LP': 16, 'HP': 16}"
     ]
+  },
+  {
+    "char": "16",
+    "name": "Marrow",
+    "move_id": "sp_bone_air:LP",
+    "move": "Bone-merang (air) (LP)",
+    "input": "air 236+LP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "21",
+      "act": "-",
+      "rec": "17",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "36",
+      "act": "1",
+      "rec": "2",
+      "hit": "-",
+      "blk": "-"
+    },
+    "deltas": {
+      "st": 15,
+      "act": null,
+      "rec": -15
+    },
+    "note": "whiffed",
+    "code_timers": [
+      "shl16_00_init:114 timer0 {'LP': 16, 'HP': 16}",
+      "shl16_00_init:116 timer1 {'LP': 0, 'HP': 0}",
+      "shl16_00_fly:165 timer0 {'LP': 60, 'HP': 60}",
+      "shl16_00_strike:192 timer1 {'LP': 0, 'HP': 0}"
+    ]
+  },
+  {
+    "char": "16",
+    "name": "Marrow",
+    "move_id": "sp_bone_air:HP",
+    "move": "Bone-merang (air) (HP)",
+    "input": "air 236+HP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "21",
+      "act": "-",
+      "rec": "17",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "36",
+      "act": "1",
+      "rec": "2",
+      "hit": "-",
+      "blk": "-"
+    },
+    "deltas": {
+      "st": 15,
+      "act": null,
+      "rec": -15
+    },
+    "note": "whiffed",
+    "code_timers": [
+      "shl16_00_init:114 timer0 {'LP': 16, 'HP': 16}",
+      "shl16_00_init:116 timer1 {'LP': 0, 'HP': 0}",
+      "shl16_00_fly:165 timer0 {'LP': 60, 'HP': 60}",
+      "shl16_00_strike:192 timer1 {'LP': 0, 'HP': 0}"
+    ]
+  },
+  {
+    "char": "16",
+    "name": "Marrow",
+    "move_id": "sp_ride_air:*",
+    "move": "Ride and Slash (air)",
+    "input": "air 63214+P",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "21",
+      "act": "-",
+      "rec": "15",
+      "hit": "-",
+      "blk": "-",
+      "air": "Launch"
+    },
+    "measured": {
+      "st": "30",
+      "act": "24",
+      "rec": "16",
+      "hit": "KD",
+      "blk": "-28",
+      "air": "KD"
+    },
+    "deltas": {
+      "st": 9,
+      "act": null,
+      "rec": 1,
+      "air": null
+    },
+    "note": "",
+    "code_timers": []
+  },
+  {
+    "char": "16",
+    "name": "Marrow",
+    "move_id": "sp_burst_air:*",
+    "move": "Bone Burst (air)",
+    "input": "air 214+PP",
+    "kind": "HYPER",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "-",
+      "act": "-",
+      "rec": "-",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "29",
+      "act": "1",
+      "rec": "60",
+      "hit": "Launch",
+      "blk": "-15"
+    },
+    "deltas": {
+      "st": null,
+      "act": null,
+      "rec": null,
+      "hit": null,
+      "blk": null
+    },
+    "note": "st_from_hit",
+    "code_timers": [
+      "shl16_01_init:103 timer1 {'LP': 1, 'HP': 1}",
+      "shl16_01_init:118 timer0 {'LP': 0, 'HP': 0}",
+      "shl16_01_move:134 timer1 {'LP': 0, 'HP': 0}",
+      "burst_init:1644 timer0 {'LP': 16, 'HP': 16}",
+      "burst_j_init:1754 timer0 {'LP': 16, 'HP': 16}"
+    ]
   }
 ]

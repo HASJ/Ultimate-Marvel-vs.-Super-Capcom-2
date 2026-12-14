@@ -9,7 +9,15 @@
   ],
   "moves": {
     "sp_schwarz": {
-      "name": "Schwarzaile"
+      "name": "Schwarzaile",
+      "air_variant": {
+        "states_remove": [
+          "21:6"
+        ],
+        "notes": [
+          "In the air the strong version flies like the light one: the ground-only turn of the strong version (21:6, s_pl13.c:1301-1307) is not used."
+        ]
+      }
     },
     "sp_fantome": {
       "name": "Fantome",
@@ -27,7 +35,12 @@
       "name": "Rafale Cannon"
     },
     "sp_flammeile": {
-      "name": "Flammeile"
+      "name": "Flammeile",
+      "air_variant": {
+        "notes": [
+          "Same animations and hits as on the ground (flammeile_init, s_pl13.c:1843-1870); in the air she does not hop up first (s_pl13.c:1886-1889) and can start it once per jump."
+        ]
+      }
     },
     "sp_mille": {
       "name": "Mille Fantomes"

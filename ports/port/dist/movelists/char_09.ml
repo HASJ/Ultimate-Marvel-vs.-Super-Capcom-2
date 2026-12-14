@@ -30,6 +30,8 @@ MOVE	CMD	Jump HK, stick down	j.2HK	11	8	10	+10	+9	M	Overhead,AirFin
 MOVE	CMD	Air Throw	j.4/6+HP	-	-	-	-	-	-	Throw
 MOVE	SPEC	Ice Avalanche (LK)	236+LK	31	1	72	Launch	-41	M	Projectile,Calc:Hit/Blk
 MOVE	SPEC	Ice Avalanche (HK)	236+HK	31	1	72	Launch	-41	M	Projectile,Calc:Hit/Blk
+MOVE	SPEC	Ice Avalanche (air) (LK)	air 236+LK	31	1	72	Launch	-	M	Projectile,Calc:Hit
+MOVE	SPEC	Ice Avalanche (air) (HK)	air 236+HK	31	1	72	Launch	-	M	Projectile,Calc:Hit
 MOVE	SPEC	Ice Beam (LP)	236+LP	20	1	47	Launch	-18	M	
 MOVE	SPEC	Ice Beam (HP)	236+HP	16	1	48	-	-	M	
 MOVE	SPEC	Ice Fist (buff) (LP)	214+LP	-	-	44	-	-	M	Projectile
@@ -37,3 +39,4 @@ MOVE	SPEC	Ice Fist (buff) (HP)	214+HP	-	-	44	-	-	M	Projectile
 MOVE	SPEC	Ice Beam (air) (LP)	air 236+LP	20	1	47	Launch	-8	M	
 MOVE	SPEC	Ice Beam (air) (HP)	air 236+HP	20	1	52	Launch	-26	M	
 MOVE	HYPER	Arctic Attack	236+PP	16	1	153	KD	-35	M	Projectile
+MOVE	HYPER	Arctic Attack (air)	air 236+PP	14	1	153	KD	-35	M	Projectile

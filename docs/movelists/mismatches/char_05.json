@@ -828,5 +828,121 @@
       "ragnarok_catch:3192 timer0 {'LP': 12, 'HP': 12}",
       "ragnarok_up:3223 timer0 {'LP': 192, 'HP': 192}"
     ]
+  },
+  {
+    "char": "05",
+    "name": "Strider Hiryu",
+    "move_id": "sp_hwarp_air:LP",
+    "move": "Homing Warp (air) (LP)",
+    "input": "air 2,2+LP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "-",
+      "act": "-",
+      "rec": "32",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "-",
+      "act": "-",
+      "rec": "15",
+      "hit": "-",
+      "blk": "-"
+    },
+    "deltas": {
+      "rec": -17
+    },
+    "note": "non_attack",
+    "code_timers": []
+  },
+  {
+    "char": "05",
+    "name": "Strider Hiryu",
+    "move_id": "sp_hwarp_air:HP",
+    "move": "Homing Warp (air) (HP)",
+    "input": "air 2,2+HP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "-",
+      "act": "-",
+      "rec": "32",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "-",
+      "act": "-",
+      "rec": "15",
+      "hit": "-",
+      "blk": "-"
+    },
+    "deltas": {
+      "rec": -17
+    },
+    "note": "non_attack",
+    "code_timers": []
+  },
+  {
+    "char": "05",
+    "name": "Strider Hiryu",
+    "move_id": "sp_hwarp_air:LK",
+    "move": "Homing Warp (air) (LK)",
+    "input": "air 2,2+LK",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "-",
+      "act": "-",
+      "rec": "32",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "-",
+      "act": "-",
+      "rec": "15",
+      "hit": "-",
+      "blk": "-"
+    },
+    "deltas": {
+      "rec": -17
+    },
+    "note": "non_attack",
+    "code_timers": []
+  },
+  {
+    "char": "05",
+    "name": "Strider Hiryu",
+    "move_id": "sp_hwarp_air:HK",
+    "move": "Homing Warp (air) (HK)",
+    "input": "air 2,2+HK",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "-",
+      "act": "-",
+      "rec": "32",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "-",
+      "act": "-",
+      "rec": "15",
+      "hit": "-",
+      "blk": "-"
+    },
+    "deltas": {
+      "rec": -17
+    },
+    "note": "non_attack",
+    "code_timers": []
   }
 ]

@@ -1,6 +1,6 @@
 # Computed versus measured mismatches: Cammy (24)
 
-10 move(s) where the in-game measurement differs from the computed frame data.
+11 move(s) where the in-game measurement differs from the computed frame data.
 
 ## Cammy (24): Axle Spin Knuckle (LP) `sp_knuckle:LP`
 
@@ -146,3 +146,23 @@ Input `214+KK`, status OK.
 | vs air | KD | KD |  |
 | vs downed | OTG | OTG |  |
 - code timer: `shaft_up:2796 timer0 {'*': 0}`
+
+## Cammy (24): Killer Bee Assault (air) `sp_killerbee_air:*`
+
+Input `air 214+PP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | - | 41 |  |
+| act | - | - |  |
+| rec | - | - |  |
+| hit | - | KD |  |
+| blk | - | -49 |  |
+
+Harness note: st_from_hit,contact_cut,keep_act,keep_rec
+- code timer: `killerbee_init:2146 timer0 {'*': 32}`
+- code timer: `killerbee_init:2147 timer1 {'*': 0}`
+- code timer: `killerbee_dive:2254 timer1 {'*': 1}`
+- code timer: `killerbee_dive:2268 timer0 {'*': 16}`
+- code timer: `killerbee_catch:2469 timer1 {'*': 8}`
+- code timer: `killerbee_keep:2485 timer1 {'*': 24}`

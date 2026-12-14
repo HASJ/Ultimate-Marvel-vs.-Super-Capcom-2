@@ -56,22 +56,25 @@ Command Normals
 
 Specials
 --------
-  Move                | Input  | St | Act    | Rec | Hit    | Blk | Src | Properties
-  --------------------+--------+----+--------+-----+--------+-----+-----+-------------
-  Optic Blast (LP)    | 236+LP | 19 | 1      | 44  | -11    | -18 | [M] |
-  Optic Blast (HP)    | 236+HP | 17 | 1      | 42  | -      | -   | [M] |
-  Gene Splice (LP)    | 623+LP | 6  | 20     | 26  | Launch | -28 | [M] | Invuln:1-7F
-  Gene Splice (HP)    | 623+HP | 6  | 20     | 34  | Launch | -34 | [M] | Invuln:1-7F
-  Running Neckbreaker | [4]6+K | -  | -      | 74  | -      | -   | [M] | Throw
-  Cyclone Kick        | 214+K  | 11 | 21(12) | 26  | -7     | -14 | [M] |
-  Optic Sweep         | 632+P  | 24 | 1      | 44  | -      | -   | [M] | Soft KD
-  Rapid Punches       | [4]6+P | 10 | 11(5)  | 21  | -5     | -6  | [M] | Calc:Hit/Blk
+  Move                | Input     | St | Act    | Rec | Hit    | Blk | Src | Properties
+  --------------------+-----------+----+--------+-----+--------+-----+-----+-------------
+  Optic Blast (LP)    | 236+LP    | 19 | 1      | 44  | -11    | -18 | [M] |
+  Optic Blast (HP)    | 236+HP    | 17 | 1      | 42  | -      | -   | [M] |
+  Optic Blast (air)   | air 236+P | 17 | 1      | 36  | -      | -   | [M] | Air Finisher
+  Gene Splice (LP)    | 623+LP    | 6  | 20     | 26  | Launch | -28 | [M] | Invuln:1-7F
+  Gene Splice (HP)    | 623+HP    | 6  | 20     | 34  | Launch | -34 | [M] | Invuln:1-7F
+  Running Neckbreaker | [4]6+K    | -  | -      | 74  | -      | -   | [M] | Throw
+  Cyclone Kick        | 214+K     | 11 | 21(12) | 26  | -7     | -14 | [M] |
+  Optic Sweep         | 632+P     | 24 | 1      | 44  | -      | -   | [M] | Soft KD
+  Rapid Punches       | [4]6+P    | 10 | 11(5)  | 21  | -5     | -6  | [M] | Calc:Hit/Blk
 
 Hypers
 ------
-  Move              | Input  | St | Act | Rec | Hit | Blk | Src | Properties
-  ------------------+--------+----+-----+-----+-----+-----+-----+-----------
-  Super Optic Blast | 236+KK | 28 | 1   | 80  | -3  | -   | [M] |
-  Mega Optic Blast  | 236+PP | 35 | 1   | 108 | KD  | -25 | [M] | Soft KD
+  Move                    | Input      | St | Act | Rec | Hit | Blk | Src | Properties
+  ------------------------+------------+----+-----+-----+-----+-----+-----+-----------
+  Super Optic Blast       | 236+KK     | 28 | 1   | 80  | -3  | -   | [M] |
+  Super Optic Blast (air) | air 236+KK | 29 | 1   | 77  | +0  | -7  | [M] |
+  Mega Optic Blast        | 236+PP     | 35 | 1   | 108 | KD  | -25 | [M] | Soft KD
+  Mega Optic Blast (air)  | air 236+PP | 29 | 1   | 92  | KD  | -9  | [M] | Soft KD
 
 [M] = measured in game, [C] = computed from the character data, [-] = no frame data

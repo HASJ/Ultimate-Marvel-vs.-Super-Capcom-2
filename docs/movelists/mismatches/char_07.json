@@ -300,5 +300,45 @@
       "fatal_wait:2547 timer0 {'LK': 8, 'HK': 8}",
       "fatal_wait:2548 timer1 {'LK': 0, 'HK': 0}"
     ]
+  },
+  {
+    "char": "07",
+    "name": "Wolverine",
+    "move_id": "sp_fatal_air:*",
+    "move": "Fatal Claw (air)",
+    "input": "air 623+KK",
+    "kind": "HYPER",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "8",
+      "act": "-",
+      "rec": "14",
+      "hit": "KD",
+      "blk": "-",
+      "air": "KD",
+      "down": "OTG"
+    },
+    "measured": {
+      "st": "38",
+      "act": "1",
+      "rec": "105",
+      "hit": "KD",
+      "blk": "-22",
+      "air": "KD",
+      "down": "OTG"
+    },
+    "deltas": {
+      "st": 30,
+      "act": null,
+      "rec": 91
+    },
+    "note": "",
+    "code_timers": [
+      "shl07_02_init:71 timer0 {'LK': 4, 'HK': 4}",
+      "shl07_02_move:102 timer1 {'LK': 1, 'HK': 1}",
+      "fatal_wait:2547 timer0 {'LK': 8, 'HK': 8}",
+      "fatal_wait:2548 timer1 {'LK': 0, 'HK': 0}"
+    ]
   }
 ]

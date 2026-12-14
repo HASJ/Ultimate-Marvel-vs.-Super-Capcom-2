@@ -35,16 +35,25 @@ MOVE	CMD	Jump Forward Kick	j.6LK	13	12	-	+2	-3	M	Overhead,AirFin
 MOVE	CMD	Jump Forward Kick	j.6HK	13	12	-	+2	-3	M	Overhead,AirFin
 MOVE	SPEC	Coffin Dance (L)	22+any	-	-	71	-	-	M	Projectile
 MOVE	SPEC	Coffin Dance (H)	22+any	-	-	71	-	-	M	Projectile
+MOVE	SPEC	Coffin Dance (air) (L)	air 22+any	-	-	67	-	-	M	Projectile
+MOVE	SPEC	Coffin Dance (air) (H)	air 22+any	-	-	67	-	-	M	Projectile
 MOVE	SPEC	Royal Judgement (air) (LK)	air 236+LK	-	-	59	-	-	M	Projectile
 MOVE	SPEC	Royal Judgement (air) (HK)	air 236+HK	-	-	91	-	-	M	Projectile
 MOVE	SPEC	Cobra Blow (LP)	4,6+LP	16	11	14	Launch	-7	M	
 MOVE	SPEC	Cobra Blow (HP)	4,6+HP	22	14	27	Launch	-23	M	
+MOVE	SPEC	Cobra Blow (air) (LP)	air 4,6+LP	16	11	14	Launch	-7	M	
+MOVE	SPEC	Cobra Blow (air) (HP)	air 4,6+HP	22	14	27	Launch	-23	M	
 MOVE	SPEC	Mummy Drop (LP)	236+LP	-	-	56	-	-	M	
 MOVE	SPEC	Mummy Drop (HP)	236+HP	-	-	56	-	-	M	
+MOVE	SPEC	Mummy Drop (air) (LP)	air 236+LP	-	-	56	-	-	M	
+MOVE	SPEC	Mummy Drop (air) (HP)	air 236+HP	-	-	56	-	-	M	
 MOVE	HYPER	Pharaoh Magic	HK, LP, 2, LK, HP	-	-	350	-	-	M	Projectile
+MOVE	HYPER	Pharaoh Magic (air)	air HK, LP, 2, LK, HP	-	-	225	-	-	M	Projectile
 MOVE	HYPER	Pharaoh Cobra Throw	4,6+PP	-	-	224	-	-	M	Projectile
+MOVE	HYPER	Pharaoh Cobra Throw (air)	air 4,6+PP	-	-	224	-	-	M	Projectile
 MOVE	HYPER	Pharaoh Illusion	LP, LP, 6, LK, HP	15	9	0	Launch	+9	M	
 MOVE	HYPER	Coffin Fall	22+PP	-	-	332	-	-	M	
+MOVE	HYPER	Coffin Fall (air)	air 22+PP	-	-	325	-	-	M	
 NOTE	Jump Diagonal Kick: recovery continues in a later state, so it is not listed
 NOTE	Jump Diagonal Kick: recovery continues in a later state, so it is not listed
 NOTE	Jump Down Kick: recovery continues in a later state, so it is not listed

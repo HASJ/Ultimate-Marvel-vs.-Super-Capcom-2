@@ -50,23 +50,27 @@ Command Normals
 
 Specials
 --------
-  Move            | Input   | St | Act | Rec | Hit    | Blk | Src | Properties
-  ----------------+---------+----+-----+-----+--------+-----+-----+------------------------
-  Psy-Charge      | 63214+P | 14 | 5   | 17  | KD     | -4  | [M] | Calc:Blk
-  Psimitar (LP)   | 623+LP  | 4  | 10  | 38  | Launch | -30 | [M] | Invuln:1-4F
-  Psimitar (HP)   | 623+HP  | 4  | 10  | 58  | Launch | -50 | [M] | Invuln:1-4F
-  Viper Beam (LP) | 236+LP  | 23 | 1   | 52  | -16    | -23 | [M] | Projectile
-  Viper Beam (HP) | 236+HP  | 24 | 1   | 78  | -18    | -25 | [M] | Projectile
-  Crackdown (LK)  | 236+LK  | 18 | 2   | 32  | KD     | -14 | [M] | Projectile
-  Crackdown (HK)  | 236+HK  | 18 | 2   | 35  | KD     | -19 | [M] | Projectile
-  Electrap        | 214+K   | 35 | 1   | 11  | +10    | +16 | [M] | Projectile,Calc:Hit/Blk
+  Move                  | Input      | St | Act | Rec | Hit    | Blk | Src | Properties
+  ----------------------+------------+----+-----+-----+--------+-----+-----+------------------------
+  Psy-Charge            | 63214+P    | 14 | 5   | 17  | KD     | -4  | [M] | Calc:Blk
+  Psimitar (LP)         | 623+LP     | 4  | 10  | 38  | Launch | -30 | [M] | Invuln:1-4F
+  Psimitar (HP)         | 623+HP     | 4  | 10  | 58  | Launch | -50 | [M] | Invuln:1-4F
+  Viper Beam (LP)       | 236+LP     | 23 | 1   | 52  | -16    | -23 | [M] | Projectile
+  Viper Beam (HP)       | 236+HP     | 24 | 1   | 78  | -18    | -25 | [M] | Projectile
+  Viper Beam (air) (LP) | air 236+LP | 20 | 1   | 40  | -      | -   | [M] | Projectile
+  Viper Beam (air) (HP) | air 236+HP | 22 | 1   | 66  | -      | -   | [M] | Projectile
+  Crackdown (LK)        | 236+LK     | 18 | 2   | 32  | KD     | -14 | [M] | Projectile
+  Crackdown (HK)        | 236+HK     | 18 | 2   | 35  | KD     | -19 | [M] | Projectile
+  Electrap              | 214+K      | 35 | 1   | 11  | +10    | +16 | [M] | Projectile,Calc:Hit/Blk
+  Electrap (air)        | air 214+K  | 22 | 1   | 22  | -      | -   | [M] | Projectile
 
 Hypers
 ------
-  Move             | Input  | St | Act | Rec | Hit    | Blk | Src | Properties
-  -----------------+--------+----+-----+-----+--------+-----+-----+--------------------
-  Hyper Viper Beam | 236+PP | 29 | 1   | 198 | Launch | +1  | [M] | Projectile,Calc:Blk
-  Time Flip        | 236+KK | 35 | 1   | 2   | KD     | +32 | [M] | Projectile
+  Move                   | Input      | St | Act | Rec | Hit    | Blk | Src | Properties
+  -----------------------+------------+----+-----+-----+--------+-----+-----+--------------------
+  Hyper Viper Beam       | 236+PP     | 29 | 1   | 198 | Launch | -37 | [M] | Projectile,Calc:Blk
+  Hyper Viper Beam (air) | air 236+PP | 13 | 1   | 158 | Launch | -   | [M] | Projectile,Calc:Hit
+  Time Flip              | 236+KK     | 35 | 1   | 2   | KD     | +32 | [M] | Projectile
 
 [M] = measured in game, [C] = computed from the character data, [-] = no frame data
 

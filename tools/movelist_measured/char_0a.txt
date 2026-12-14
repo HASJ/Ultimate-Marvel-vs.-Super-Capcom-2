@@ -31,3 +31,7 @@ RES	0a	sp_dive:LK	OK	59	25	25	28	KD	-11	far_clock,keep_rec	KD	OTG
 RES	0a	sp_dive:HK	OK	69	34	34	28	KD	-14		KD	OTG
 RES	0a	sp_sugah:*	OK	22	52	30	176	KD	-13	st_from_hit,contact_cut,keep_act,keep_rec	KD	OTG
 RES	0a	sp_shungoku:*	SKIP	-	-	-	-	-	-			
+RES	0a	sp_repeat_air:LP	OK	9	37	22	41	-44	-45		Launch	-
+RES	0a	sp_repeat_air:HP	OK	9	52	25	41	-44	-45		Launch	-
+RES	0a	sp_drain_air:LK	OK	-	-	-	51	-	-	non_attack		
+RES	0a	sp_drain_air:HK	OK	-	-	-	51	-	-	non_attack		

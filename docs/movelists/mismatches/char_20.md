@@ -1,6 +1,6 @@
 # Computed versus measured mismatches: Felicia (20)
 
-10 move(s) where the in-game measurement differs from the computed frame data.
+12 move(s) where the in-game measurement differs from the computed frame data.
 
 ## Felicia (20): Stand HP `norm_5hp`
 
@@ -173,3 +173,33 @@ Harness note: st_from_hit
 - code timer: `shl20_00_ssand_part_init:471 timer0 {'LK': 128, 'HK': 128}`
 - code timer: `ssand_shot:2271 timer0 {'LK': 104, 'HK': 104}`
 - code timer: `ssand_shot:2272 timer1 {'LK': 27, 'HK': 27}`
+
+## Felicia (20): Delta Kick (air) (LK) `sp_delta_air:LK`
+
+Input `air 623+LK`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 5 | 1 | -4 |
+| act | 6 | 36(32) |  |
+| rec | - | 34 |  |
+| hit | - | KD |  |
+| blk | - | -19 |  |
+| vs air | Launch | KD |  |
+| vs downed | OTG | OTG |  |
+
+## Felicia (20): Delta Kick (air) (HK) `sp_delta_air:HK`
+
+Input `air 623+HK`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 5 | 1 | -4 |
+| act | 6 | 37(33) |  |
+| rec | - | 34 |  |
+| hit | - | KD |  |
+| blk | - | -20 |  |
+| vs air | Launch | KD |  |
+| vs downed | OTG | OTG |  |
+
+Harness note: far_whiff

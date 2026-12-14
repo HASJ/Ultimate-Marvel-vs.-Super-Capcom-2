@@ -35,7 +35,13 @@
     "sp_tatsu": { "name": "Tatsumaki Senpuukyaku" },
     "sp_jtatsu": { "name": "Air Tatsumaki Senpuukyaku" },
     "sp_jhadou": { "name": "Air Hadouken", "spawn": { "atck_no": 63, "source": "src/shl00_00.c:21-26,83,213; src/s_pl00.c:1456" } },
-    "sp_shinkuu": { "name": "Shinkuu Hadouken" },
+    "sp_shinkuu": {
+      "name": "Shinkuu Hadouken",
+      "air_variant": {
+        "states_remove": ["22:4", "22:5"],
+        "ground_states_remove": ["22:6", "22:7"]
+      }
+    },
     "sp_shinkuu_tatsu": { "name": "Shinkuu Tatsumaki Senpuukyaku" },
     "sp_shin_shouryu": { "name": "Shin Shoryuken" }
   }

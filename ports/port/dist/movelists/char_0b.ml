@@ -30,6 +30,8 @@ MOVE	CMD	Jump HK, stick down	j.2HK	10	5	18	-4	-9	M	Overhead,AirFin
 MOVE	CMD	Jump HK, stick up	j.8HK	11	16	11	+16	+11	M	Overhead,AirFin,Calc:Rec
 MOVE	SPEC	Shield Slash (LP)	236+LP	20	5	32	-12	-19	M	
 MOVE	SPEC	Shield Slash (HP)	236+HP	14	1	31	+1	-6	M	
+MOVE	SPEC	Shield Slash (air) (LP)	air 236+LP	13	2	36	-13	-20	M	
+MOVE	SPEC	Shield Slash (air) (HP)	air 236+HP	13	2	32	-9	-16	M	
 MOVE	SPEC	Stars & Stripes (LP)	623+LP	3	16	30	Launch	-28	M	
 MOVE	SPEC	Stars & Stripes (HP)	623+HP	3	24	47	Launch	-53	M	
 MOVE	SPEC	Roll	63214+P	-	-	31	-	-	M	

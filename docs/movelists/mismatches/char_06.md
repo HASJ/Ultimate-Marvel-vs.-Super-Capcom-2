@@ -1,6 +1,6 @@
 # Computed versus measured mismatches: Cyclops (06)
 
-7 move(s) where the in-game measurement differs from the computed frame data.
+10 move(s) where the in-game measurement differs from the computed frame data.
 
 ## Cyclops (06): Optic Blast (LP) `sp_blast:LP`
 
@@ -118,5 +118,53 @@ Input `236+PP`, status OK.
 | blk | - | -25 |  |
 
 Harness note: st_from_hit
+- code timer: `shl06_02_head_move:204 timer0 {'LP': 4, 'HP': 4}`
+- code timer: `mega_start:1495 timer0 {'LP': 60, 'HP': 60}`
+
+## Cyclops (06): Optic Blast (air) `sp_blast_air:*`
+
+Input `air 236+P`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | - | 17 |  |
+| act | - | 1 |  |
+| rec | - | 36 |  |
+| hit | - | - |  |
+| blk | - | - |  |
+
+Harness note: whiffed,unblocked,not_air
+- code timer: `shl06_01_head_move:296 timer0 {'LP': 10, 'HP': 10}`
+- code timer: `blast_init:1133 timer0 {'LP': 10, 'HP': 10}`
+- code timer: `blast_init:1149 timer0 {'LP': 12}`
+- code timer: `blast_init:1152 timer0 {'HP': 10}`
+- code timer: `blast_fire:1179 timer0 {'LP': 8, 'HP': 8}`
+
+## Cyclops (06): Super Optic Blast (air) `sp_super_air:*`
+
+Input `air 236+KK`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | - | 29 |  |
+| act | - | 1 |  |
+| rec | - | 77 |  |
+| hit | - | +0 |  |
+| blk | - | -7 |  |
+- code timer: `shl06_01_head_move:296 timer0 {'LK': 10, 'HK': 10}`
+- code timer: `super_start:1293 timer0 {'LK': 50, 'HK': 50}`
+- code timer: `super_fire:1328 timer0 {'LK': 8, 'HK': 8}`
+
+## Cyclops (06): Mega Optic Blast (air) `sp_mega_air:*`
+
+Input `air 236+PP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | - | 29 |  |
+| act | - | 1 |  |
+| rec | - | 92 |  |
+| hit | - | KD |  |
+| blk | - | -9 |  |
 - code timer: `shl06_02_head_move:204 timer0 {'LP': 4, 'HP': 4}`
 - code timer: `mega_start:1495 timer0 {'LP': 60, 'HP': 60}`

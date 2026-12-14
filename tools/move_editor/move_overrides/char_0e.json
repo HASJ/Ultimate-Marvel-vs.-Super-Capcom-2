@@ -9,7 +9,48 @@
   ],
   "moves": {
     "sp_fang": {
-      "name": "Venom Fang"
+      "name": "Venom Fang",
+      "states_add": [
+        {
+          "state": "21:0",
+          "versions": [
+            "LP"
+          ],
+          "label": "Venom Fang: the leap from the ground",
+          "source": "s_pl0e.c:927-938 (fang_init: on the ground the leap is Char_Special 0 + atck_level)"
+        },
+        {
+          "state": "21:1",
+          "versions": [
+            "HP"
+          ],
+          "label": "Venom Fang: the leap from the ground, strong",
+          "source": "s_pl0e.c:927-938 (fang_init: on the ground the leap is Char_Special 0 + atck_level)"
+        }
+      ],
+      "state_order": [
+        "21:0",
+        "21:1",
+        "21:2",
+        "21:3",
+        "21:4"
+      ],
+      "air_variant": {
+        "states_remove": [
+          "21:0",
+          "21:1"
+        ],
+        "hits_remove": [
+          40
+        ],
+        "ground_states_remove": [
+          "21:2",
+          "21:3"
+        ],
+        "ground_hits_remove": [
+          45
+        ]
+      }
     },
     "sp_rush": {
       "name": "Venom Rush",

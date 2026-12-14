@@ -47,21 +47,25 @@ Command Normals
 
 Specials
 --------
-  Move                | Input   | St | Act | Rec | Hit    | Blk | Src | Properties
-  --------------------+---------+----+-----+-----+--------+-----+-----+------------------------
-  Bone-merang (LP)    | 236+LP  | 37 | 1   | 13  | +0     | -7  | [M] | Projectile,Calc:Hit/Blk
-  Bone-merang (HP)    | 236+HP  | 37 | 1   | 13  | +0     | -7  | [M] | Projectile,Calc:Hit/Blk
-  Towering Spine      | 623+P   | 16 | 24  | 30  | Launch | -36 | [M] |
-  Ricochet Slash (LK) | 214+LK  | 40 | 21  | 16  | -      | -   | [M] |
-  Ricochet Slash (HK) | 214+HK  | 48 | 4   | -   | KD     | -35 | [M] | Calc:Act
-  Ride and Slash      | 63214+P | 30 | 15  | 16  | KD     | -30 | [M] |
+  Move                   | Input       | St | Act | Rec | Hit    | Blk | Src | Properties
+  -----------------------+-------------+----+-----+-----+--------+-----+-----+------------------------
+  Bone-merang (LP)       | 236+LP      | 37 | 1   | 13  | +0     | -7  | [M] | Projectile,Calc:Hit/Blk
+  Bone-merang (HP)       | 236+HP      | 37 | 1   | 13  | +0     | -7  | [M] | Projectile,Calc:Hit/Blk
+  Bone-merang (air) (LP) | air 236+LP  | 36 | 1   | 2   | -      | -   | [M] | Projectile
+  Bone-merang (air) (HP) | air 236+HP  | 36 | 1   | 2   | -      | -   | [M] | Projectile
+  Towering Spine         | 623+P       | 16 | 24  | 30  | Launch | -36 | [M] |
+  Ricochet Slash (LK)    | 214+LK      | 40 | 21  | 16  | -      | -   | [M] |
+  Ricochet Slash (HK)    | 214+HK      | 48 | 4   | -   | KD     | -35 | [M] | Calc:Act
+  Ride and Slash         | 63214+P     | 30 | 15  | 16  | KD     | -30 | [M] |
+  Ride and Slash (air)   | air 63214+P | 30 | 24  | 16  | KD     | -28 | [M] | Projectile
 
 Hypers
 ------
-  Move          | Input  | St | Act | Rec | Hit    | Blk | Src | Properties
-  --------------+--------+----+-----+-----+--------+-----+-----+--------------------
-  Stinger Bones | 236+PP | 28 | -   | 80  | KD     | -37 | [M] | Projectile,Calc:Rec
-  Bone Burst    | 214+PP | 29 | 1   | 50  | Launch | -6  | [M] |
+  Move             | Input      | St | Act | Rec | Hit    | Blk | Src | Properties
+  -----------------+------------+----+-----+-----+--------+-----+-----+--------------------
+  Stinger Bones    | 236+PP     | 28 | -   | 80  | KD     | -37 | [M] | Projectile,Calc:Rec
+  Bone Burst       | 214+PP     | 29 | 1   | 50  | Launch | -6  | [M] |
+  Bone Burst (air) | air 214+PP | 29 | 1   | 60  | Launch | -15 | [M] |
 
 [M] = measured in game, [C] = computed from the character data, [-] = no frame data
 

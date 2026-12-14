@@ -31,14 +31,22 @@ MOVE	SPEC	Psycho Shot (LP)	41236+LP	22	1	23	+6	-1	M	Projectile,Calc:Hit/Blk
 MOVE	SPEC	Psycho Shot (HP)	41236+HP	22	1	23	+18	+11	M	Projectile
 MOVE	SPEC	Double Knee Press (LK)	41236+LK	10	6	22	KD	-7	M	
 MOVE	SPEC	Double Knee Press (HK)	41236+HK	10	12	22	KD	-13	M	
+MOVE	SPEC	Double Knee Press (air)	air 41236+K	13	15	28	KD	-14	M	
 MOVE	SPEC	Warp (L)	623+any	-	-	73	-	-	M	Invuln:6-34F
 MOVE	SPEC	Warp (H)	623+any	-	-	73	-	-	M	Invuln:6-34F
+MOVE	SPEC	Warp (air) (L)	air 623+any	-	-	73	-	-	M	Invuln:6-34F
+MOVE	SPEC	Warp (air) (H)	air 623+any	-	-	73	-	-	M	Invuln:6-34F
 MOVE	SPEC	Head Press	[2]8+K	21	11	-	-77	-71	M	
+MOVE	SPEC	Head Press (air)	air [2]8+K	21	11	-	-	-	M	
 MOVE	SPEC	Somersault Skull Diver	[2]8+P	41	22	22	KD	-12	M	Overhead
+MOVE	SPEC	Somersault Skull Diver (air)	air [2]8+P	41	22	22	KD	-	M	Overhead,Calc:Hit
 MOVE	SPEC	Psycho Field	63214+P	45	1	5	+27	+33	M	Projectile
 MOVE	SPEC	Flight	214+KK	-	-	20	-	-	M	
+MOVE	SPEC	Flight (air)	air 214+KK	-	-	20	-	-	M	
 MOVE	HYPER	Knee Press Nightmare	236+KK	31	65(61)	22	KD	-34	M	Invuln:2-8F,Calc:Rec
 MOVE	HYPER	Psycho Crusher	236+PP	34	9(6)	-	KD	-27	M	Invuln:38-40F,Calc:Act
+MOVE	HYPER	Psycho Crusher (air)	air 236+PP	22	39	6	KD	-2	M	
 MOVE	HYPER	Psycho Explosion	63214+PP	27	-	37	KD	-9	M	Projectile,Calc:Rec
 NOTE	Head Press: recovery continues in a later state, so it is not listed
+NOTE	Head Press (air): recovery continues in a later state, so it is not listed
 NOTE	Psycho Crusher: recovery continues in a later state, so it is not listed

@@ -459,5 +459,129 @@
       "rocket_wait:2163 timer0 {'LK': 7, 'HK': 7}",
       "rocket_wait:2164 timer1 {'LK': 0, 'HK': 0}"
     ]
+  },
+  {
+    "char": "11",
+    "name": "Jill",
+    "move_id": "sp_stars_air:LP",
+    "move": "Charging Stars (air) (LP)",
+    "input": "air 236+LP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "9",
+      "act": "4",
+      "rec": "-",
+      "hit": "Launch",
+      "blk": "-",
+      "air": "Launch"
+    },
+    "measured": {
+      "st": "9",
+      "act": "19",
+      "rec": "24",
+      "hit": "Launch",
+      "blk": "-4",
+      "air": "Launch"
+    },
+    "deltas": {
+      "act": 15
+    },
+    "note": "",
+    "code_timers": [
+      "pls11_00_shell_fall:160 timer0 {'LP': 48, 'HP': 48}",
+      "pls11_00_t1_fall:248 timer0 {'LP': 48, 'HP': 48}",
+      "pls11_00_appear_move:648 timer0 {'LP': 32, 'HP': 32}",
+      "pls11_00_win_shot_init:707 timer0 {'LP': 2, 'HP': 2}",
+      "pls11_00_win_shot_move:720 timer0 {'LP': 2, 'HP': 2}",
+      "stars_start:1549 timer0 {'HP': 30}",
+      "stars_start:1550 timer0 {'LP': 15}",
+      "stars_rush:1579 timer0 {'LP': 1, 'HP': 1}",
+      "stars_j_start:1649 timer0 {'HP': 30}",
+      "stars_j_start:1650 timer0 {'LP': 15}",
+      "stars_j_rush:1683 timer0 {'LP': 1, 'HP': 1}"
+    ]
+  },
+  {
+    "char": "11",
+    "name": "Jill",
+    "move_id": "sp_stars_air:HP",
+    "move": "Charging Stars (air) (HP)",
+    "input": "air 236+HP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "17",
+      "act": "4",
+      "rec": "-",
+      "hit": "Launch",
+      "blk": "-",
+      "air": "Launch"
+    },
+    "measured": {
+      "st": "17",
+      "act": "34",
+      "rec": "25",
+      "hit": "Launch",
+      "blk": "-5",
+      "air": "Launch"
+    },
+    "deltas": {
+      "act": 30
+    },
+    "note": "",
+    "code_timers": [
+      "pls11_00_shell_fall:160 timer0 {'LP': 48, 'HP': 48}",
+      "pls11_00_t1_fall:248 timer0 {'LP': 48, 'HP': 48}",
+      "pls11_00_appear_move:648 timer0 {'LP': 32, 'HP': 32}",
+      "pls11_00_win_shot_init:707 timer0 {'LP': 2, 'HP': 2}",
+      "pls11_00_win_shot_move:720 timer0 {'LP': 2, 'HP': 2}",
+      "stars_start:1549 timer0 {'HP': 30}",
+      "stars_start:1550 timer0 {'LP': 15}",
+      "stars_rush:1579 timer0 {'LP': 1, 'HP': 1}",
+      "stars_j_start:1649 timer0 {'HP': 30}",
+      "stars_j_start:1650 timer0 {'LP': 15}",
+      "stars_j_rush:1683 timer0 {'LP': 1, 'HP': 1}"
+    ]
+  },
+  {
+    "char": "11",
+    "name": "Jill",
+    "move_id": "sp_hstars_air:*",
+    "move": "Hyper Charging Stars (air)",
+    "input": "air 236+PP",
+    "kind": "HYPER",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "17",
+      "act": "4",
+      "rec": "-",
+      "hit": "Launch",
+      "blk": "-",
+      "air": "Launch"
+    },
+    "measured": {
+      "st": "17",
+      "act": "34",
+      "rec": "24",
+      "hit": "Launch",
+      "blk": "-4",
+      "air": "Launch"
+    },
+    "deltas": {
+      "act": 30
+    },
+    "note": "",
+    "code_timers": [
+      "hstars_start:1894 timer0 {'LP': 30, 'HP': 30}",
+      "hstars_start:1895 timer1 {'LP': 9, 'HP': 9}",
+      "hstars_rush:1930 timer0 {'LP': 1, 'HP': 1}",
+      "hstars_j_start:2015 timer0 {'LP': 30, 'HP': 30}",
+      "hstars_j_start:2016 timer1 {'LP': 9, 'HP': 9}",
+      "hstars_j_rush:2053 timer0 {'LP': 1, 'HP': 1}"
+    ]
   }
 ]

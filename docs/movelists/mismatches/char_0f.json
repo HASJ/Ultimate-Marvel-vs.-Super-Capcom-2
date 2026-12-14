@@ -13,7 +13,7 @@
       "act": "-",
       "rec": "43",
       "hit": "Launch",
-      "blk": "-16",
+      "blk": "-40",
       "air": "Launch"
     },
     "measured": {
@@ -25,7 +25,8 @@
       "air": "Launch"
     },
     "deltas": {
-      "act": null
+      "act": null,
+      "blk": 24
     },
     "note": "st_from_hit",
     "code_timers": [
@@ -48,7 +49,7 @@
       "act": "-",
       "rec": "43",
       "hit": "Launch",
-      "blk": "-16",
+      "blk": "-40",
       "air": "Launch"
     },
     "measured": {
@@ -60,7 +61,8 @@
       "air": "Launch"
     },
     "deltas": {
-      "act": null
+      "act": null,
+      "blk": 24
     },
     "note": "st_from_hit",
     "code_timers": [
@@ -253,6 +255,80 @@
     "code_timers": [
       "shl0f_01_rise:118 timer0 {'LK': 120, 'HK': 120}",
       "flame_init:1913 timer0 {'LK': 48, 'HK': 48}"
+    ]
+  },
+  {
+    "char": "0f",
+    "name": "Doctor Doom",
+    "move_id": "sp_plasma_air:LP",
+    "move": "Plasma Beam (air) (LP)",
+    "input": "air 236+LP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "24",
+      "act": "-",
+      "rec": "43",
+      "hit": "KD",
+      "blk": "-",
+      "air": "KD",
+      "down": "OTG"
+    },
+    "measured": {
+      "st": "24",
+      "act": "1",
+      "rec": "43",
+      "hit": "KD",
+      "blk": "-16",
+      "air": "KD",
+      "down": "OTG"
+    },
+    "deltas": {
+      "act": null
+    },
+    "note": "",
+    "code_timers": [
+      "plasma_gnd_move:1307 cancel_timer {'LP': 16, 'HP': 16}",
+      "plasma_air_init:1340 timer0 {'LP': 48, 'HP': 48}",
+      "plasma_air_move:1354 cancel_timer {'LP': 16, 'HP': 16}"
+    ]
+  },
+  {
+    "char": "0f",
+    "name": "Doctor Doom",
+    "move_id": "sp_plasma_air:HP",
+    "move": "Plasma Beam (air) (HP)",
+    "input": "air 236+HP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "24",
+      "act": "-",
+      "rec": "43",
+      "hit": "KD",
+      "blk": "-",
+      "air": "KD",
+      "down": "OTG"
+    },
+    "measured": {
+      "st": "24",
+      "act": "1",
+      "rec": "43",
+      "hit": "KD",
+      "blk": "-16",
+      "air": "KD",
+      "down": "OTG"
+    },
+    "deltas": {
+      "act": null
+    },
+    "note": "",
+    "code_timers": [
+      "plasma_gnd_move:1307 cancel_timer {'LP': 16, 'HP': 16}",
+      "plasma_air_init:1340 timer0 {'LP': 48, 'HP': 48}",
+      "plasma_air_move:1354 cancel_timer {'LP': 16, 'HP': 16}"
     ]
   }
 ]

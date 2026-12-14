@@ -34,5 +34,6 @@ JOB	sp_jtatsu:HK	SPEC	air 214+HK	auto	close,air:12
 JOB	sp_jhadou:LP	SPEC	air 236+LP	auto	close,air:12
 JOB	sp_jhadou:HP	SPEC	air 236+HP	auto	close,air:12
 JOB	sp_shinkuu:*	HYPER	236+PP	auto	close,gauge:3
+JOB	sp_shinkuu_air:*	HYPER	air 236+PP	auto	close,air:12,gauge:3
 JOB	sp_shinkuu_tatsu:*	HYPER	214+KK	auto	close,gauge:3
 JOB	sp_shin_shouryu:*	HYPER	623+PP	auto	close,gauge:3

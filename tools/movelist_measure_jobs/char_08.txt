@@ -24,11 +24,18 @@ JOB	cmd_j_8hk	CMD	j.8HK	stand	close,air:12
 JOB	throw_j_4_6_hk	CMD	j.4+HK	none	skip
 JOB	sp_blast:LP	SPEC	236+LP	auto	mid
 JOB	sp_blast:HP	SPEC	236+HP	auto	mid
+JOB	sp_blast_air:LP	SPEC	air 236+LP	auto	mid,air:12
+JOB	sp_blast_air:HP	SPEC	air 236+HP	auto	mid,air:12
 JOB	sp_spin:LK	SPEC	236+LK	auto	close
 JOB	sp_spin:HK	SPEC	236+HK	auto	close
+JOB	sp_spin_air:*	SPEC	air 236+LK	auto	close,air:12
 JOB	sp_ninjitsu:L	SPEC	63214+LP	none	mid,non_attack
 JOB	sp_ninjitsu:H	SPEC	63214+HP	none	mid,non_attack
+JOB	sp_ninjitsu_air:L	SPEC	air 63214+LP	none	mid,air:12,non_attack
+JOB	sp_ninjitsu_air:H	SPEC	air 63214+HP	none	mid,air:12,non_attack
 JOB	sp_leap:*	SPEC	HK	auto	close,pre:LP;4|0
 JOB	sp_butterfly:*	HYPER	214+KK	auto	mid,gauge:3
+JOB	sp_butterfly_air:*	HYPER	air 214+KK	auto	mid,air:12,gauge:3
 JOB	sp_thrust:*	HYPER	236+PP	auto	mid,gauge:3
+JOB	sp_thrust_air:*	HYPER	air 236+PP	auto	mid,air:12,gauge:3
 JOB	sp_maelstrom:*	HYPER	236+KK	auto	close,gauge:3

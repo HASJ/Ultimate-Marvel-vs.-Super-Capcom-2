@@ -11,16 +11,72 @@
       "name": "Spider Sting"
     },
     "sp_webball": {
-      "name": "Web Ball"
+      "name": "Web Ball",
+      "air_variant": {
+        "states_remove": [
+          "21:7",
+          "21:8",
+          "23:1",
+          "23:2"
+        ],
+        "hits_remove": [
+          54,
+          55
+        ],
+        "ground_states_remove": [
+          "21:9",
+          "21:10",
+          "23:3",
+          "23:4",
+          "23:5"
+        ],
+        "ground_hits_remove": [
+          57,
+          58
+        ]
+      }
     },
     "sp_swing": {
-      "name": "Web Swing"
+      "name": "Web Swing",
+      "air_variant": {
+        "states_remove": [
+          "21:11",
+          "21:12",
+          "21:13"
+        ],
+        "hits_remove": [
+          60
+        ],
+        "ground_states_remove": [
+          "21:14",
+          "21:15",
+          "21:16"
+        ],
+        "ground_hits_remove": [
+          63
+        ]
+      }
     },
     "sp_webthrow": {
       "name": "Web Throw"
     },
     "sp_maximum": {
       "name": "Maximum Spider",
+      "measure": {
+        "*": {
+          "distance": "close"
+        }
+      },
+      "air_variant": {
+        "states_remove": [
+          "22:0"
+        ],
+        "ground_states_remove": [
+          "22:1"
+        ]
+      }
+    },
+    "sp_maximum_air": {
       "measure": {
         "*": {
           "distance": "close"

@@ -23,12 +23,19 @@ JOB	sp_shot:LP	SPEC	41236+LP	auto	close
 JOB	sp_shot:HP	SPEC	41236+HP	auto	close
 JOB	sp_knee:LK	SPEC	41236+LK	auto	close
 JOB	sp_knee:HK	SPEC	41236+HK	auto	close
+JOB	sp_knee_air:*	SPEC	air 41236+LK	auto	close,air:12
 JOB	sp_warp:L	SPEC	623+LP	none	mid,non_attack
 JOB	sp_warp:H	SPEC	623+HP	none	mid,non_attack
+JOB	sp_warp_air:L	SPEC	air 623+LP	none	mid,air:12,non_attack
+JOB	sp_warp_air:H	SPEC	air 623+HP	none	mid,air:12,non_attack
 JOB	sp_head:*	SPEC	[2]8+LK	auto	close,charge_down:50
+JOB	sp_head_air:*	SPEC	air [2]8+LK	auto	close,air:12
 JOB	sp_skull:*	SPEC	[2]8+LP,w:12,LP	stand	close,charge_down:50
+JOB	sp_skull_air:*	SPEC	air [2]8+LP,w:12,LP	stand	close,air:12
 JOB	sp_field:*	SPEC	63214+LP	auto	close
 JOB	sp_fly:*	SPEC	214+KK	none	mid,non_attack
+JOB	sp_fly_air:*	SPEC	air 214+KK	none	mid,air:12,non_attack
 JOB	sp_nightmare:*	HYPER	236+KK	auto	close,gauge:3
 JOB	sp_crusher:*	HYPER	236+PP	auto	close,gauge:3
+JOB	sp_crusher_air:*	HYPER	air 236+PP	auto	close,air:12,gauge:3
 JOB	sp_explosion:*	HYPER	63214+PP	auto	close,gauge:3

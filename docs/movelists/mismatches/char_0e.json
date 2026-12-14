@@ -10,9 +10,9 @@
     "status": "OK",
     "computed": {
       "st": "11",
-      "act": "45",
+      "act": "50",
       "rec": "-",
-      "hit": "Launch",
+      "hit": "-",
       "blk": "-",
       "air": "Launch",
       "down": "OTG"
@@ -27,7 +27,8 @@
       "down": "OTG"
     },
     "deltas": {
-      "act": -26,
+      "act": -31,
+      "hit": null,
       "blk": null
     },
     "note": "",
@@ -46,10 +47,10 @@
     "air": false,
     "status": "OK",
     "computed": {
-      "st": "11",
-      "act": "31",
+      "st": "15",
+      "act": "61",
       "rec": "-",
-      "hit": "Launch",
+      "hit": "-",
       "blk": "-",
       "air": "Launch",
       "down": "OTG"
@@ -64,8 +65,8 @@
       "down": "OTG"
     },
     "deltas": {
-      "st": 4,
-      "act": -2,
+      "act": -32,
+      "hit": null,
       "blk": null
     },
     "note": "",
@@ -279,6 +280,78 @@
       "shl0e_02_hit_ck:161 timer0 {'LK': 1, 'HK': 1}",
       "bite_init:1658 timer0 {'LK': 0, 'HK': 0}",
       "bite_shot:1713 timer0 {'LK': 360, 'HK': 360}"
+    ]
+  },
+  {
+    "char": "0e",
+    "name": "Venom",
+    "move_id": "sp_fang_air:LP",
+    "move": "Venom Fang (air) (LP)",
+    "input": "air 236+LP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "11",
+      "act": "45",
+      "rec": "-",
+      "hit": "Launch",
+      "blk": "-",
+      "air": "Launch",
+      "down": "OTG"
+    },
+    "measured": {
+      "st": "11",
+      "act": "19",
+      "rec": "23",
+      "hit": "Launch",
+      "blk": "-13",
+      "air": "Launch",
+      "down": "OTG"
+    },
+    "deltas": {
+      "act": -26
+    },
+    "note": "",
+    "code_timers": [
+      "fang_init:920 timer0 {'LP': 1, 'HP': 1}",
+      "fang_move:977 timer0 {'LP': 0, 'HP': 0}"
+    ]
+  },
+  {
+    "char": "0e",
+    "name": "Venom",
+    "move_id": "sp_fang_air:HP",
+    "move": "Venom Fang (air) (HP)",
+    "input": "air 236+HP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "11",
+      "act": "31",
+      "rec": "-",
+      "hit": "Launch",
+      "blk": "-",
+      "air": "Launch",
+      "down": "OTG"
+    },
+    "measured": {
+      "st": "11",
+      "act": "30",
+      "rec": "-",
+      "hit": "Launch",
+      "blk": "-12",
+      "air": "Launch",
+      "down": "OTG"
+    },
+    "deltas": {
+      "act": -1
+    },
+    "note": "far_clock,keep_rec",
+    "code_timers": [
+      "fang_init:920 timer0 {'LP': 1, 'HP': 1}",
+      "fang_move:977 timer0 {'LP': 0, 'HP': 0}"
     ]
   }
 ]

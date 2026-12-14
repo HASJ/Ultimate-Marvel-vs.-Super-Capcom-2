@@ -348,5 +348,41 @@
     "code_timers": [
       "senretsu_init:1557 timer0 {'LK': 60, 'HK': 60}"
     ]
+  },
+  {
+    "char": "1b",
+    "name": "Chun-Li",
+    "move_id": "sp_hyakuretsu_air:*",
+    "move": "Hyakuretsukyaku (air)",
+    "input": "air K mash",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "9",
+      "act": "27(15)",
+      "rec": "-",
+      "hit": "Launch",
+      "blk": "-",
+      "air": "Launch",
+      "down": "OTG"
+    },
+    "measured": {
+      "st": "3",
+      "act": "51(26)",
+      "rec": "8",
+      "hit": "Launch",
+      "blk": "+7",
+      "air": "Launch",
+      "down": "OTG"
+    },
+    "deltas": {
+      "st": -6,
+      "act": null
+    },
+    "note": "",
+    "code_timers": [
+      "hyakuretsu_init:1835 timer1 {'LK': 60, 'HK': 60}"
+    ]
   }
 ]

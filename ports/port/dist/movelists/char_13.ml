@@ -29,11 +29,13 @@ MOVE	NORM	Jump HK	j.HK	10	3	6	-	+13	M	Overhead,AirFin
 MOVE	CMD	Air Throw	j.2/4/6+HP	-	-	-	-	-	-	Throw
 MOVE	SPEC	Schwarzaile (LP)	236+LP	12	38	27	Launch	-31	M	Calc:Rec
 MOVE	SPEC	Schwarzaile (HP)	236+HP	12	30	69	Launch	-88	M	
+MOVE	SPEC	Schwarzaile (air)	air 236+P	12	30	40	Launch	-40	M	
 MOVE	SPEC	Fantome (LK)	214+LK	-	-	41	-	-	M	Projectile
 MOVE	SPEC	Fantome (HK)	214+HK	-	-	41	-	-	M	Projectile
 MOVE	SPEC	Sublimation	236+K	34	1	15	Launch	+39	M	Projectile
 MOVE	SPEC	Rafale Cannon	63214+P	15	1	92	Launch	+0	M	Projectile,Invuln:52-86F;114-145F
 MOVE	HYPER	Flammeile	236+PP	7	38	21	KD	-26	M	Calc:Rec
+MOVE	HYPER	Flammeile (air)	air 236+PP	7	30	34	KD	-35	M	
 MOVE	HYPER	Mille Fantomes	214+KK	61	1	173	Launch	-73	M	Projectile
 MOVE	HYPER	Pare-tonn're	236+KK	12	1	248	Launch	-43	M	Projectile
 MOVE	HYPER	Tour De Magie	HK, LP, 2, LK, HP	10	2	353	Launch	-59	M	Projectile,Invuln:53-107F;171-197F

@@ -286,5 +286,151 @@
       "hail_move:1259 timer0 {'LP': 32, 'HP': 32}",
       "hail_move:1260 timer1 {'LP': 16, 'HP': 16}"
     ]
+  },
+  {
+    "char": "2a",
+    "name": "Storm",
+    "move_id": "sp_typhoon_air:LK",
+    "move": "Typhoon (air) (LK)",
+    "input": "air 236+LK",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "14",
+      "act": "-",
+      "rec": "63",
+      "hit": "-",
+      "blk": "-",
+      "air": "Launch",
+      "down": "OTG"
+    },
+    "measured": {
+      "st": "14",
+      "act": "1",
+      "rec": "63",
+      "hit": "-28",
+      "blk": "-35",
+      "air": "Launch",
+      "down": "OTG"
+    },
+    "deltas": {
+      "act": null
+    },
+    "note": "",
+    "code_timers": [
+      "shl2a_00_move:91 timer0 {'LK': 28, 'HK': 28}",
+      "sp_typhoon:871 cancel_timer {'LK': 16, 'HK': 16}"
+    ]
+  },
+  {
+    "char": "2a",
+    "name": "Storm",
+    "move_id": "sp_typhoon_air:HK",
+    "move": "Typhoon (air) (HK)",
+    "input": "air 236+HK",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "26",
+      "act": "-",
+      "rec": "67",
+      "hit": "-",
+      "blk": "-",
+      "air": "Launch",
+      "down": "OTG"
+    },
+    "measured": {
+      "st": "26",
+      "act": "1",
+      "rec": "67",
+      "hit": "-32",
+      "blk": "-39",
+      "air": "Launch",
+      "down": "OTG"
+    },
+    "deltas": {
+      "act": null
+    },
+    "note": "",
+    "code_timers": [
+      "shl2a_00_move:91 timer0 {'LK': 28, 'HK': 28}",
+      "sp_typhoon:871 cancel_timer {'LK': 16, 'HK': 16}"
+    ]
+  },
+  {
+    "char": "2a",
+    "name": "Storm",
+    "move_id": "sp_dtyphoon_air:*",
+    "move": "Double Typhoon (air)",
+    "input": "air 63214+K",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "44",
+      "act": "-",
+      "rec": "43",
+      "hit": "Launch",
+      "blk": "-",
+      "air": "Launch",
+      "down": "OTG"
+    },
+    "measured": {
+      "st": "73",
+      "act": "1",
+      "rec": "13",
+      "hit": "Launch",
+      "blk": "+14",
+      "air": "Launch",
+      "down": "OTG"
+    },
+    "deltas": {
+      "st": 29,
+      "act": null,
+      "rec": -30
+    },
+    "note": "st_from_hit",
+    "code_timers": [
+      "shl2a_01_init:110 timer0 {'LK': 60, 'HK': 60}",
+      "shl2a_01_move:133 timer0 {'LK': 60, 'HK': 60}"
+    ]
+  },
+  {
+    "char": "2a",
+    "name": "Storm",
+    "move_id": "sp_lstorm_air:*",
+    "move": "Lightning Storm (air)",
+    "input": "air 41236+PP",
+    "kind": "HYPER",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "-",
+      "act": "-",
+      "rec": "-",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "38",
+      "act": "1",
+      "rec": "101",
+      "hit": "KD",
+      "blk": "-44"
+    },
+    "deltas": {
+      "st": null,
+      "act": null,
+      "rec": null,
+      "hit": null,
+      "blk": null
+    },
+    "note": "st_from_hit",
+    "code_timers": [
+      "lstorm_init:913 timer0 {'LP': 48, 'HP': 48}",
+      "lstorm_init:914 timer1 {'LP': 16, 'HP': 16}"
+    ]
   }
 ]

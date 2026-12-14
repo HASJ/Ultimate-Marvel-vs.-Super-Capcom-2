@@ -36,3 +36,6 @@ RES	12	sp_engetsu:*	OK	19	1	1	107	KD	-93	st_from_hit	KD	OTG
 RES	12	sp_rasetsu:*	OK	28	83	13	40	Launch	-24	far_clock,keep_rec	Launch	OTG
 RES	12	sp_field:*	OK	23	1	1	48	Launch	-25		Launch	OTG
 RES	12	sp_black:*	OK	21	1	1	24	KD	-6		-	OTG
+RES	12	sp_guren_air:LP	OK	13	19	19	32	Launch	-27		Launch	-
+RES	12	sp_guren_air:HP	OK	16	35	35	45	Launch	-59		Launch	-
+RES	12	sp_field_air:*	OK	23	1	1	71	Launch	-41		Launch	OTG

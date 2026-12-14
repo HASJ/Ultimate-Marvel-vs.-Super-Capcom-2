@@ -25,3 +25,8 @@ RES	32	sp_swing:LP	OK	22	10	10	17	KD	-9		KD	OTG
 RES	32	sp_swing:HP	OK	22	20	20	17	KD	-19		KD	OTG
 RES	32	sp_armor:*	OK	-	-	-	108	-	-	non_attack		
 RES	32	sp_dive:*	OK	7	86	86	52	HKD	-39		HKD	-
+RES	32	sp_tackle_air:LK	OK	11	26	26	23	-	-	whiffed,unblocked,not_air	Launch	-
+RES	32	sp_tackle_air:HK	OK	11	26	26	29	-	-	far_whiff,whiffed,unblocked,not_air	Launch	-
+RES	32	sp_swing_air:LP	OK	22	10	10	23	KD	-8		KD	-
+RES	32	sp_swing_air:HP	OK	22	20	20	23	KD	-18		KD	-
+RES	32	sp_dive_air:*	OK	7	90	90	52	HKD	-38		HKD	OTG

@@ -31,9 +31,15 @@ MOVE	CMD	Jump HP (stick down)	j.2HP	11	3	24	-2	-9	M	Overhead,AirFin
 MOVE	CMD	Jump MK (stick up)	j.8MK	7	3	17	+18	+13	M	Overhead,Calc:Act/Rec
 MOVE	CMD	Air Throw	j.4/6+HP/HK	-	-	-	-	-	-	Throw
 MOVE	SPEC	Dancing Sword: the swords come out	63214+P	21	1	24	-22	-16	M	Projectile,Calc:Hit/Blk
+MOVE	SPEC	Dancing Sword (air)	air 63214+P	21	1	24	-	-	M	Projectile
 MOVE	SPEC	Tsurugi Tobashi	236+any	1	1	46	-4	-6	M	
+MOVE	SPEC	Tsurugi Tobashi (air)	air 236+any	1	1	46	-15	-9	M	
 MOVE	SPEC	Teleport Dance	214+K	-	-	64	-	-	M	Invuln:1-24F
+MOVE	SPEC	Teleport Dance (air)	air 214+K	-	-	64	-	-	M	Invuln:1-24F
 MOVE	SPEC	Six-hand Grapple	623+P	-	-	100	-	-	M	Throw
+MOVE	SPEC	Six-hand Grapple (air)	air 623+P	-	-	100	-	-	M	Throw
 MOVE	HYPER	Metamorphose	214+PP	9	2	10	Launch	+6	M	Dur:420F
+MOVE	HYPER	Metamorphose (air)	air 214+PP	9	2	10	Launch	+6	M	Dur:420F
 MOVE	HYPER	Power Dance / Speed Dance	236/214+KK	-	-	81	-	-	M	Dur:600F
+MOVE	HYPER	Power Dance / Speed Dance (air)	air 236/214+KK	-	-	81	-	-	M	Dur:600F
 MOVE	HYPER	Stampede Sword	236+PP	39	1	126	-18	-24	M	Projectile

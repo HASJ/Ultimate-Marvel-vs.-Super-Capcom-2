@@ -17,13 +17,46 @@
         "*": {
           "distance": "mid"
         }
+      },
+      "air_variant": {
+        "name": "EM Disruptor (air)"
+      }
+    },
+    "sp_disrupt_air": {
+      "properties": [
+        "Projectile"
+      ],
+      "measure": {
+        "*": {
+          "distance": "mid"
+        }
       }
     },
     "sp_grav": {
-      "name": "Hyper Grav"
+      "name": "Hyper Grav",
+      "air_variant": {
+        "name": "Hyper Grav (air)",
+        "hits_remove": [
+          "0x33"
+        ],
+        "ground_hits_remove": [
+          "0x3b"
+        ]
+      }
     },
     "sp_fly": {
       "name": "Flight",
+      "measure": {
+        "*": {
+          "distance": "mid",
+          "non_attack": true
+        }
+      },
+      "air_variant": {
+        "name": "Flight (air)"
+      }
+    },
+    "sp_fly_air": {
       "measure": {
         "*": {
           "distance": "mid",
@@ -63,6 +96,21 @@
     },
     "sp_tempest": {
       "name": "Magnetic Tempest",
+      "measure": {
+        "*": {
+          "busy_timer": {
+            "ticks": 96,
+            "state": "22:17",
+            "from": 0,
+            "source": "s_pl2c.c:847,868"
+          }
+        }
+      },
+      "air_variant": {
+        "name": "Magnetic Tempest (air)"
+      }
+    },
+    "sp_tempest_air": {
       "measure": {
         "*": {
           "busy_timer": {

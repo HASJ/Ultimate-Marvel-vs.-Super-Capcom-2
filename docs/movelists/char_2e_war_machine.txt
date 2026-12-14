@@ -53,15 +53,18 @@ Command Normals
 
 Specials
 --------
-  Move                            | Input    | St | Act    | Rec | Hit | Blk | Src | Properties
-  --------------------------------+----------+----+--------+-----+-----+-----+-----+--------------------
-  Repulsor Blast (LP)             | 63214+LP | 7  | 68(18) | 18  | KD  | -40 | [M] |
-  Repulsor Blast (HP)             | 63214+HP | 11 | 81(21) | 21  | KD  | -46 | [M] |
-  Shoulder Cannon (LP)            | 236+LP   | 15 | 1      | 37  | +1  | +3  | [M] | Projectile,Calc:Blk
-  Shoulder Cannon (HP)            | 236+HP   | 22 | 1      | 54  | -8  | -1  | [M] | Projectile,Calc:Blk
-  Flight                          | 214+KK   | -  | -      | 13  | -   | -   | [M] |
-  Shoulder Cannon, crouching (LK) | 236+LK   | 14 | 1      | 45  | -5  | -7  | [M] | Projectile
-  Shoulder Cannon, crouching (HK) | 236+HK   | 17 | 1      | 58  | -11 | -12 | [M] | Projectile
+  Move                            | Input      | St | Act    | Rec | Hit | Blk | Src | Properties
+  --------------------------------+------------+----+--------+-----+-----+-----+-----+--------------------
+  Repulsor Blast (LP)             | 63214+LP   | 7  | 68(18) | 18  | KD  | -40 | [M] |
+  Repulsor Blast (HP)             | 63214+HP   | 11 | 81(21) | 21  | KD  | -46 | [M] |
+  Shoulder Cannon (LP)            | 236+LP     | 15 | 1      | 37  | +1  | +3  | [M] | Projectile,Calc:Blk
+  Shoulder Cannon (HP)            | 236+HP     | 22 | 1      | 54  | -8  | -1  | [M] | Projectile,Calc:Blk
+  Shoulder Cannon (air) (LP)      | air 236+LP | 10 | 1      | 45  | -8  | -   | [M] | Projectile
+  Shoulder Cannon (air) (HP)      | air 236+HP | 21 | 1      | 58  | -13 | -   | [M] | Projectile
+  Flight                          | 214+KK     | -  | -      | 13  | -   | -   | [M] |
+  Flight (air)                    | air 214+KK | -  | -      | 13  | -   | -   | [M] |
+  Shoulder Cannon, crouching (LK) | 236+LK     | 14 | 1      | 45  | -5  | -7  | [M] | Projectile
+  Shoulder Cannon, crouching (HK) | 236+HK     | 17 | 1      | 58  | -11 | -12 | [M] | Projectile
 
 Hypers
 ------

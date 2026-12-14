@@ -1,6 +1,6 @@
 # Computed versus measured mismatches: Jill (11)
 
-11 move(s) where the in-game measurement differs from the computed frame data.
+14 move(s) where the in-game measurement differs from the computed frame data.
 
 ## Jill (11): Cerberus Escape `sp_cerberus:*`
 
@@ -250,3 +250,70 @@ Input `236+KK`, status OK.
 - code timer: `shl11_02_b_fly:291 timer0 {'LK': 4, 'HK': 4}`
 - code timer: `rocket_wait:2163 timer0 {'LK': 7, 'HK': 7}`
 - code timer: `rocket_wait:2164 timer1 {'LK': 0, 'HK': 0}`
+
+## Jill (11): Charging Stars (air) (LP) `sp_stars_air:LP`
+
+Input `air 236+LP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 9 | 9 |  |
+| act | 4 | 19 | +15 |
+| rec | - | 24 |  |
+| hit | Launch | Launch |  |
+| blk | - | -4 |  |
+| vs air | Launch | Launch |  |
+- code timer: `pls11_00_shell_fall:160 timer0 {'LP': 48, 'HP': 48}`
+- code timer: `pls11_00_t1_fall:248 timer0 {'LP': 48, 'HP': 48}`
+- code timer: `pls11_00_appear_move:648 timer0 {'LP': 32, 'HP': 32}`
+- code timer: `pls11_00_win_shot_init:707 timer0 {'LP': 2, 'HP': 2}`
+- code timer: `pls11_00_win_shot_move:720 timer0 {'LP': 2, 'HP': 2}`
+- code timer: `stars_start:1549 timer0 {'HP': 30}`
+- code timer: `stars_start:1550 timer0 {'LP': 15}`
+- code timer: `stars_rush:1579 timer0 {'LP': 1, 'HP': 1}`
+- code timer: `stars_j_start:1649 timer0 {'HP': 30}`
+- code timer: `stars_j_start:1650 timer0 {'LP': 15}`
+- code timer: `stars_j_rush:1683 timer0 {'LP': 1, 'HP': 1}`
+
+## Jill (11): Charging Stars (air) (HP) `sp_stars_air:HP`
+
+Input `air 236+HP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 17 | 17 |  |
+| act | 4 | 34 | +30 |
+| rec | - | 25 |  |
+| hit | Launch | Launch |  |
+| blk | - | -5 |  |
+| vs air | Launch | Launch |  |
+- code timer: `pls11_00_shell_fall:160 timer0 {'LP': 48, 'HP': 48}`
+- code timer: `pls11_00_t1_fall:248 timer0 {'LP': 48, 'HP': 48}`
+- code timer: `pls11_00_appear_move:648 timer0 {'LP': 32, 'HP': 32}`
+- code timer: `pls11_00_win_shot_init:707 timer0 {'LP': 2, 'HP': 2}`
+- code timer: `pls11_00_win_shot_move:720 timer0 {'LP': 2, 'HP': 2}`
+- code timer: `stars_start:1549 timer0 {'HP': 30}`
+- code timer: `stars_start:1550 timer0 {'LP': 15}`
+- code timer: `stars_rush:1579 timer0 {'LP': 1, 'HP': 1}`
+- code timer: `stars_j_start:1649 timer0 {'HP': 30}`
+- code timer: `stars_j_start:1650 timer0 {'LP': 15}`
+- code timer: `stars_j_rush:1683 timer0 {'LP': 1, 'HP': 1}`
+
+## Jill (11): Hyper Charging Stars (air) `sp_hstars_air:*`
+
+Input `air 236+PP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 17 | 17 |  |
+| act | 4 | 34 | +30 |
+| rec | - | 24 |  |
+| hit | Launch | Launch |  |
+| blk | - | -4 |  |
+| vs air | Launch | Launch |  |
+- code timer: `hstars_start:1894 timer0 {'LP': 30, 'HP': 30}`
+- code timer: `hstars_start:1895 timer1 {'LP': 9, 'HP': 9}`
+- code timer: `hstars_rush:1930 timer0 {'LP': 1, 'HP': 1}`
+- code timer: `hstars_j_start:2015 timer0 {'LP': 30, 'HP': 30}`
+- code timer: `hstars_j_start:2016 timer1 {'LP': 9, 'HP': 9}`
+- code timer: `hstars_j_rush:2053 timer0 {'LP': 1, 'HP': 1}`

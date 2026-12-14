@@ -362,5 +362,75 @@
       "ssand_shot:2271 timer0 {'LK': 104, 'HK': 104}",
       "ssand_shot:2272 timer1 {'LK': 27, 'HK': 27}"
     ]
+  },
+  {
+    "char": "20",
+    "name": "Felicia",
+    "move_id": "sp_delta_air:LK",
+    "move": "Delta Kick (air) (LK)",
+    "input": "air 623+LK",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "5",
+      "act": "6",
+      "rec": "-",
+      "hit": "-",
+      "blk": "-",
+      "air": "Launch",
+      "down": "OTG"
+    },
+    "measured": {
+      "st": "1",
+      "act": "36(32)",
+      "rec": "34",
+      "hit": "KD",
+      "blk": "-19",
+      "air": "KD",
+      "down": "OTG"
+    },
+    "deltas": {
+      "st": -4,
+      "act": null,
+      "air": null
+    },
+    "note": "",
+    "code_timers": []
+  },
+  {
+    "char": "20",
+    "name": "Felicia",
+    "move_id": "sp_delta_air:HK",
+    "move": "Delta Kick (air) (HK)",
+    "input": "air 623+HK",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "5",
+      "act": "6",
+      "rec": "-",
+      "hit": "-",
+      "blk": "-",
+      "air": "Launch",
+      "down": "OTG"
+    },
+    "measured": {
+      "st": "1",
+      "act": "37(33)",
+      "rec": "34",
+      "hit": "KD",
+      "blk": "-20",
+      "air": "KD",
+      "down": "OTG"
+    },
+    "deltas": {
+      "st": -4,
+      "act": null,
+      "air": null
+    },
+    "note": "far_whiff",
+    "code_timers": []
   }
 ]

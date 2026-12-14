@@ -1,6 +1,6 @@
 # Computed versus measured mismatches: B.B. Hood (1f)
 
-14 move(s) where the in-game measurement differs from the computed frame data.
+15 move(s) where the in-game measurement differs from the computed frame data.
 
 ## B.B. Hood (1f): Stand HP `norm_5hp`
 
@@ -49,9 +49,9 @@ Input `623+LP`, status OK.
 |-------|---------:|---------:|------:|
 | st | 11 | 10 | -1 |
 | act | - | 1 |  |
-| rec | 25 | 49 | +24 |
+| rec | 105 | 49 | -56 |
 | hit | Launch | Launch |  |
-| blk | -2 | -2 |  |
+| blk | -82 | -82 |  |
 | vs air | Launch | Launch |  |
 
 Harness note: unblocked
@@ -73,9 +73,9 @@ Input `623+HP`, status OK.
 |-------|---------:|---------:|------:|
 | st | 13 | 12 | -1 |
 | act | - | 1 |  |
-| rec | 32 | 61 | +29 |
+| rec | 112 | 61 | -51 |
 | hit | Launch | Launch |  |
-| blk | -9 | -9 |  |
+| blk | -89 | -89 |  |
 | vs air | Launch | Launch |  |
 
 Harness note: unblocked
@@ -298,3 +298,25 @@ Harness note: st_from_hit,keep_rec,keep_st,keep_act
 - code timer: `apple_hit_keep:1888 timer0 {'LK': 24, 'HK': 24}`
 - code timer: `apple_dish:1943 timer0 {'LK': 2, 'HK': 2}`
 - code timer: `apple_dish:1952 timer0 {'LK': 32, 'HK': 32}`
+
+## B.B. Hood (1f): Cheer & Fire (horizontal, air) `sp_cheer_air:*`
+
+Input `air 623+K`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 4 | 10 | +6 |
+| act | - | 1 |  |
+| rec | 76 | 49 | -27 |
+| hit | Launch | Launch |  |
+| blk | - | -32 |  |
+| vs air | Launch | Launch |  |
+- code timer: `shl1f_00_spark_main:75 timer1 {'LP': 15, 'HP': 15}`
+- code timer: `shl1f_00_spark_main:76 timer0 {'LP': 15, 'HP': 15}`
+- code timer: `shl1f_00_spark_main:85 timer1 {'LP': 4, 'HP': 4}`
+- code timer: `shl1f_00_spark_main:86 timer0 {'LP': 25}`
+- code timer: `shl1f_00_spark_main:87 timer0 {'HP': 30}`
+- code timer: `shl1f_00_spark_main:112 timer1 {'LP': 4, 'HP': 4}`
+- code timer: `shl1f_00_spark_main:123 timer0 {'LP': 0, 'HP': 0}`
+- code timer: `cheer_init:2107 timer0 {'LP': 5, 'HP': 5}`
+- code timer: `cheer_wait:2137 cancel_timer {'LP': 16, 'HP': 16}`

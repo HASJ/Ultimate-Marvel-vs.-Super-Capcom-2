@@ -22,9 +22,14 @@ JOB	cmd_j_2hk	CMD	j.2HK	stand	close,air:30
 JOB	throw_j_4_6_hp_hk	CMD	j.4+HP/HK	none	skip
 JOB	sp_plasma:LP	SPEC	236+LP	auto	close
 JOB	sp_plasma:HP	SPEC	236+HP	auto	close
+JOB	sp_plasma_air:LP	SPEC	air 236+LP	auto	close,air:12
+JOB	sp_plasma_air:HP	SPEC	air 236+HP	auto	close,air:12
 JOB	sp_photon:*	SPEC	63214+LP	auto	close
+JOB	sp_photon_air:*	SPEC	air 63214+LP	none	skip
 JOB	sp_shield:*	SPEC	63214+LK	auto	close
 JOB	sp_fly:*	SPEC	214+KK	none	mid,non_attack
+JOB	sp_fly_air:*	SPEC	air 214+KK	none	mid,air:12,non_attack
 JOB	sp_array:*	HYPER	63214+PP	auto	close,gauge:3
+JOB	sp_array_air:*	HYPER	air 63214+PP	none	skip
 JOB	sp_cage:*	HYPER	236+PP	auto	close,gauge:3
 JOB	sp_flame:*	HYPER	236+KK	auto	close,gauge:3

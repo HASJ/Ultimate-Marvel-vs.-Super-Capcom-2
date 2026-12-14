@@ -43,6 +43,17 @@
           "distance": "close",
           "setup": "close,gauge:3"
         }
+      },
+      "air_variant": {
+        "command": "air 214+PP"
+      }
+    },
+    "sp_killerbee_air": {
+      "measure": {
+        "*": {
+          "distance": "close",
+          "setup": "close,air:12,gauge:3"
+        }
       }
     }
   }

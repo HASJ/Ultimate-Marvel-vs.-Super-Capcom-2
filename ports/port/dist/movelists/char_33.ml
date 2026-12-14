@@ -36,7 +36,10 @@ MOVE	SPEC	Repulsor Blast (LP)	63214+LP	7	68(18)	8	KD	-28	M
 MOVE	SPEC	Repulsor Blast (HP)	63214+HP	11	81(21)	11	KD	-36	M	
 MOVE	SPEC	Unibeam (LP)	236+LP	18	1	41	-5	+1	M	Projectile
 MOVE	SPEC	Unibeam (HP)	236+HP	25	1	58	-6	+0	M	Projectile
+MOVE	SPEC	Unibeam (air) (LP)	air 236+LP	18	1	47	-11	-5	M	Projectile
+MOVE	SPEC	Unibeam (air) (HP)	air 236+HP	24	1	60	-8	-2	M	Projectile
 MOVE	SPEC	Flight	214+KK	-	-	10	-	-	M	
+MOVE	SPEC	Flight (air)	air 214+KK	-	-	10	-	-	M	
 MOVE	HYPER	Proton Cannon	236+PP	14	1	199	KD	-31	M	Projectile
 NOTE	Dive Kick: recovery continues in a later state, so it is not listed
 NOTE	Dive Kick: stays active until it lands, so the active frames are not listed

@@ -28,3 +28,5 @@ RES	28	sp_strike:*	OK	40	5	5	12	-	-	far_clock,keep_rec,whiffed,unblocked	-	-
 RES	28	sp_escape:*	OK	38	6	6	46	-	-	whiffed,unblocked	-	-
 RES	28	sp_royal:*	OK	5	1	1	164	KD	-50	st_from_hit	KD	OTG
 RES	28	sp_explosion:*	OK	50	1	1	34	KD	+11	st_from_hit	KD	OTG
+RES	28	sp_card_air:LP	OK	26	1	1	33	KD	-11	st_from_hit	KD	-
+RES	28	sp_card_air:HP	OK	32	1	1	33	KD	-11	st_from_hit	KD	-

@@ -22,10 +22,15 @@ JOB	sp_sting:LP	SPEC	623+LP	auto	close
 JOB	sp_sting:HP	SPEC	623+HP	auto	close
 JOB	sp_webball:LP	SPEC	236+LP	auto	close
 JOB	sp_webball:HP	SPEC	236+HP	auto	close
+JOB	sp_webball_air:LP	SPEC	air 236+LP	auto	close,air:12
+JOB	sp_webball_air:HP	SPEC	air 236+HP	auto	close,air:12
 JOB	sp_swing:LK	SPEC	214+LK	auto	close
 JOB	sp_swing:HK	SPEC	214+HK	auto	close
+JOB	sp_swing_air:LK	SPEC	air 214+LK	auto	close,air:12
+JOB	sp_swing_air:HK	SPEC	air 214+HK	auto	close,air:12
 JOB	sp_webthrow:LP	SPEC	63214+LP	auto	close
 JOB	sp_webthrow:HP	SPEC	63214+HP	auto	close
 JOB	sp_maximum:*	HYPER	236+PP	auto	close,gauge:3
+JOB	sp_maximum_air:*	HYPER	air 236+PP	auto	close,air:12,gauge:3
 JOB	sp_crawler:*	HYPER	236+KK	auto	close,gauge:3
 JOB	sp_hwebthrow:*	HYPER	214+PP	auto	close,gauge:3

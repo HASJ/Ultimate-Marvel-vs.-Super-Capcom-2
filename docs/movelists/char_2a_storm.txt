@@ -50,20 +50,25 @@ Command Normals
 
 Specials
 --------
-  Move                  | Input      | St | Act | Rec | Hit    | Blk | Src | Properties
-  ----------------------+------------+----+-----+-----+--------+-----+-----+------------------------
-  Typhoon (LK)          | 236+LK     | 14 | 1   | 63  | -20    | -27 | [M] | Air Finisher,Projectile
-  Typhoon (HK)          | 236+HK     | 26 | 1   | 67  | -24    | -31 | [M] | Air Finisher,Projectile
-  Flight                | 214+KK     | -  | -   | 37  | -      | -   | [M] |
-  Double Typhoon        | 63214+K    | 73 | 1   | 13  | Launch | +16 | [M] | Projectile
-  Lightning Sphere (LP) | air 214+LP | 19 | 1   | 42  | -14    | -15 | [M] | Projectile
-  Lightning Sphere (HP) | air 214+HP | 19 | 1   | 36  | -8     | -   | [M] | Projectile
+  Move                  | Input       | St | Act | Rec | Hit    | Blk | Src | Properties
+  ----------------------+-------------+----+-----+-----+--------+-----+-----+------------------------
+  Typhoon (LK)          | 236+LK      | 14 | 1   | 63  | -20    | -27 | [M] | Air Finisher,Projectile
+  Typhoon (HK)          | 236+HK      | 26 | 1   | 67  | -24    | -31 | [M] | Air Finisher,Projectile
+  Typhoon (air) (LK)    | air 236+LK  | 14 | 1   | 63  | -28    | -35 | [M] | Air Finisher,Projectile
+  Typhoon (air) (HK)    | air 236+HK  | 26 | 1   | 67  | -32    | -39 | [M] | Air Finisher,Projectile
+  Flight                | 214+KK      | -  | -   | 37  | -      | -   | [M] |
+  Flight (air)          | air 214+KK  | -  | -   | 37  | -      | -   | [M] |
+  Double Typhoon        | 63214+K     | 73 | 1   | 13  | Launch | +16 | [M] | Projectile
+  Double Typhoon (air)  | air 63214+K | 73 | 1   | 13  | Launch | +14 | [M] | Projectile
+  Lightning Sphere (LP) | air 214+LP  | 19 | 1   | 42  | -14    | -15 | [M] | Projectile
+  Lightning Sphere (HP) | air 214+HP  | 19 | 1   | 36  | -8     | -   | [M] | Projectile
 
 Hypers
 ------
-  Move            | Input    | St | Act | Rec | Hit | Blk | Src | Properties
-  ----------------+----------+----+-----+-----+-----+-----+-----+--------------------
-  Lightning Storm | 41236+PP | 38 | 1   | 101 | KD  | -44 | [M] | Soft KD,Invuln:1-6F
-  Hail Storm      | 214+PP   | 49 | 1   | 39  | KD  | +32 | [M] | Soft KD
+  Move                  | Input        | St | Act | Rec | Hit | Blk | Src | Properties
+  ----------------------+--------------+----+-----+-----+-----+-----+-----+--------------------
+  Lightning Storm       | 41236+PP     | 38 | 1   | 101 | KD  | -44 | [M] | Soft KD,Invuln:1-6F
+  Lightning Storm (air) | air 41236+PP | 38 | 1   | 101 | KD  | -44 | [M] | Soft KD,Invuln:1-6F
+  Hail Storm            | 214+PP       | 49 | 1   | 39  | KD  | +32 | [M] | Soft KD
 
 [M] = measured in game, [C] = computed from the character data, [-] = no frame data

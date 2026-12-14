@@ -1,6 +1,6 @@
 # Computed versus measured mismatches: Wolverine (Bone) (39)
 
-8 move(s) where the in-game measurement differs from the computed frame data.
+10 move(s) where the in-game measurement differs from the computed frame data.
 
 ## Wolverine (Bone) (39): Jump Down HK (high) `cmd_j_2hk`
 
@@ -134,3 +134,39 @@ Input `236+PP`, status OK.
 Harness note: far_clock,keep_rec
 - code timer: `berserker_x_move_init:2379 timer0 {'LP': 17, 'HP': 17}`
 - code timer: `berserker_x_move_init:2380 timer1 {'LP': 0, 'HP': 0}`
+
+## Wolverine (Bone) (39): Tornado Claw (air) (LP) `sp_tornado_air:LP`
+
+Input `air 623+LP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 7 | 7 |  |
+| act | 11 | 23 | +12 |
+| rec | - | 33 |  |
+| hit | Launch | Launch |  |
+| blk | - | -35 |  |
+| vs air | Launch | Launch |  |
+- code timer: `tornado_init:1321 timer0 {'LP': 0, 'HP': 0}`
+- code timer: `tornado_init:1322 timer1 {'LP': 3, 'HP': 5}`
+- code timer: `tornado_up:1389 timer0 {'LP': 0, 'HP': 0}`
+- code timer: `tornado_keep:1409 timer0 {'LP': 0, 'HP': 0}`
+- code timer: `tornado_sw_ck:1502 timer0 {'LP': 1, 'HP': 1}`
+
+## Wolverine (Bone) (39): Tornado Claw (air) (HP) `sp_tornado_air:HP`
+
+Input `air 623+HP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 7 | 7 |  |
+| act | 11 | 25 | +14 |
+| rec | - | 46 |  |
+| hit | Launch | Launch |  |
+| blk | - | -49 |  |
+| vs air | Launch | Launch |  |
+- code timer: `tornado_init:1321 timer0 {'LP': 0, 'HP': 0}`
+- code timer: `tornado_init:1322 timer1 {'LP': 3, 'HP': 5}`
+- code timer: `tornado_up:1389 timer0 {'LP': 0, 'HP': 0}`
+- code timer: `tornado_keep:1409 timer0 {'LP': 0, 'HP': 0}`
+- code timer: `tornado_sw_ck:1502 timer0 {'LP': 1, 'HP': 1}`

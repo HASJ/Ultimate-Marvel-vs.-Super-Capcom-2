@@ -13,7 +13,7 @@ Assists
 -------
   Slot  | Assist         | Type      | THC Hyper  | Details
   ------+----------------+-----------+------------+----------------------------------------
-  Alpha | Venom Fang (L) | Expansion | Death Bite | Pos:-48, Dmg:16, Mid, Launch
+  Alpha | Venom Fang (L) | Expansion | Death Bite | Pos:-48, Dmg:5, Mid, Invuln:11F
   Beta  | Venom Rush (L) | Variety   | Death Bite | Pos:-48, Dmg:6, Mid, Launch, Projectile
   Gamma | Launcher (H)   | Launcher  | Death Bite | Pos:-48, Dmg:10, Mid, Launch
 
@@ -42,14 +42,16 @@ Normals
 
 Specials
 --------
-  Move            | Input    | St | Act | Rec | Hit    | Blk  | Src | Properties
-  ----------------+----------+----+-----+-----+--------+------+-----+------------------------------------------------
-  Venom Fang (LP) | 236+LP   | 11 | 19  | 23  | Launch | -8   | [M] |
-  Venom Fang (HP) | 236+HP   | 15 | 29  | 23  | Launch | -9   | [M] |
-  Venom Rush (LK) | 236+LK   | 24 | 1   | 56  | Launch | -21  | [M] | Projectile
-  Venom Rush (HK) | 236+HK   | 24 | -   | 36  | Launch | -13  | [M] | Projectile,Calc:St/Rec/Hit/Blk
-  Web Throw (LP)  | 63214+LP | 23 | 1   | 103 | KD     | -156 | [M] | Projectile,Invuln:31-106F;140-151F,Calc:Blk
-  Web Throw (HP)  | 63214+HP | 23 | 1   | 49  | KD     | -156 | [M] | Projectile,Invuln:31-106F;140-151F,Calc:Hit/Blk
+  Move                  | Input      | St | Act | Rec | Hit    | Blk  | Src | Properties
+  ----------------------+------------+----+-----+-----+--------+------+-----+------------------------------------------------
+  Venom Fang (LP)       | 236+LP     | 11 | 19  | 23  | Launch | -8   | [M] | Invuln:11F
+  Venom Fang (HP)       | 236+HP     | 15 | 29  | 23  | Launch | -9   | [M] | Invuln:15F
+  Venom Fang (air) (LP) | air 236+LP | 11 | 19  | 23  | Launch | -13  | [M] |
+  Venom Fang (air) (HP) | air 236+HP | 11 | 30  | -   | Launch | -12  | [M] |
+  Venom Rush (LK)       | 236+LK     | 24 | 1   | 56  | Launch | -21  | [M] | Projectile
+  Venom Rush (HK)       | 236+HK     | 24 | -   | 36  | Launch | -13  | [M] | Projectile,Calc:St/Rec/Hit/Blk
+  Web Throw (LP)        | 63214+LP   | 23 | 1   | 103 | KD     | -156 | [M] | Projectile,Invuln:31-106F;140-151F,Calc:Blk
+  Web Throw (HP)        | 63214+HP   | 23 | 1   | 49  | KD     | -156 | [M] | Projectile,Invuln:31-106F;140-151F,Calc:Hit/Blk
 
 Hypers
 ------
@@ -62,4 +64,5 @@ Hypers
 
 Notes
 -----
+  * Venom Fang (air) (HP): recovery continues in a later state, so it is not listed
   * Venom Web: start-up or recovery depends on a held button or a code timer

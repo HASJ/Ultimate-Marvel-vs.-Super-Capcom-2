@@ -18,6 +18,31 @@
           "distance": "close",
           "setup": "close"
         }
+      },
+      "air_variant": {
+        "name": "Rocket Punch (air)",
+        "states_remove": [
+          "21:0"
+        ],
+        "ground_states_remove": [
+          "21:14"
+        ],
+        "notes": [
+          "The air fists use hits 0x33 (light), 0x32 (heavy) and 0x2f (strongest, 623+P) where the ground fists use 0x31, 0x30 and 0x2e; the move's own number is the same on both rows."
+        ]
+      }
+    },
+    "sp_rocket_air": {
+      "measure": {
+        "*": {
+          "distance": "close",
+          "setup": "close,air:12"
+        }
+      }
+    },
+    "sp_fly": {
+      "air_variant": {
+        "name": "Flight (air)"
       }
     },
     "sp_hforce": {

@@ -22,6 +22,8 @@ JOB	cmd_4_hk	CMD	4+HK	auto	close
 JOB	throw_j_4_6_hp	CMD	j.4+HP	none	skip
 JOB	sp_delta:LK	SPEC	623+LK	auto	close
 JOB	sp_delta:HK	SPEC	623+HK	auto	close
+JOB	sp_delta_air:LK	SPEC	air 623+LK	auto	close,air:12
+JOB	sp_delta_air:HK	SPEC	air 623+HK	auto	close,air:12
 JOB	sp_rolling:LP	SPEC	236+LP	auto	close
 JOB	sp_rolling:HP	SPEC	236+HP	auto	close
 JOB	sp_sand:LK	SPEC	236+LK	auto	close

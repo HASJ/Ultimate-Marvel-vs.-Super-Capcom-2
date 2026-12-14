@@ -49,12 +49,14 @@ Command Normals
 
 Specials
 --------
-  Move              | Input  | St | Act | Rec | Hit    | Blk | Src | Properties
-  ------------------+--------+----+-----+-----+--------+-----+-----+----------------------
-  Titan Crush (LP)  | 236+LP | 9  | 16  | 35  | Launch | -33 | [M] | Air Finisher
-  Titan Crush (HP)  | 236+HP | 11 | 24  | 36  | Launch | -42 | [M] | Air Finisher,Calc:Rec
-  Death Sphere (LK) | 236+LK | 20 | 1   | 29  | +72    | -1  | [M] | Projectile
-  Death Sphere (HK) | 236+HK | 23 | 1   | 35  | +66    | -7  | [M] | Projectile
+  Move                   | Input      | St | Act | Rec | Hit    | Blk | Src | Properties
+  -----------------------+------------+----+-----+-----+--------+-----+-----+----------------------
+  Titan Crush (LP)       | 236+LP     | 9  | 16  | 35  | Launch | -33 | [M] | Air Finisher
+  Titan Crush (HP)       | 236+HP     | 11 | 24  | 36  | Launch | -42 | [M] | Air Finisher,Calc:Rec
+  Titan Crush (air) (LP) | air 236+LP | 9  | 16  | 19  | Launch | -17 | [M] | Air Finisher
+  Titan Crush (air) (HP) | air 236+HP | 11 | 24  | 16  | Launch | -22 | [M] | Air Finisher
+  Death Sphere (LK)      | 236+LK     | 20 | 1   | 29  | +72    | -1  | [M] | Projectile
+  Death Sphere (HK)      | 236+HK     | 23 | 1   | 35  | +66    | -7  | [M] | Projectile
 
 Hypers
 ------

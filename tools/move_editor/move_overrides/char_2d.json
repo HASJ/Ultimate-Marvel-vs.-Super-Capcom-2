@@ -29,6 +29,14 @@
     }
   ],
   "moves": {
+    "sp_smash": {
+      "air_variant": {
+        "name": "Mystic Smash (air)",
+        "notes": [
+          "Starts in animation 21:4; on the ground the same move starts in 21:3 (the start is picked by the stance, so the catalog lists neither)."
+        ]
+      }
+    },
     "sp_devital": {
       "name": "Devitalization",
       "properties": [

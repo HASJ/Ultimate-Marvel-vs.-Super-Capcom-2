@@ -31,3 +31,5 @@ RES	20	sp_hellcat:*	OK	-	-	-	26	-	-	non_attack
 RES	20	sp_dancing:*	OK	12	110	35	41	KD	-28	st_from_hit,contact_cut,keep_act,keep_rec	-	OTG
 RES	20	sp_help:*	OK	2	1	1	172	KD	-17	st_from_hit	KD	Hold
 RES	20	sp_ssand:*	OK	8	3	3	138	KD	-49	st_from_hit	KD	OTG
+RES	20	sp_delta_air:LK	OK	1	36	32	34	KD	-19		KD	OTG
+RES	20	sp_delta_air:HK	OK	1	37	33	34	KD	-20	far_whiff	KD	OTG

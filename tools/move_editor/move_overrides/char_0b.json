@@ -18,6 +18,31 @@
         "*": {
           "distance": "close"
         }
+      },
+      "air_variant": {
+        "states_remove": [
+          "21:0",
+          "21:1"
+        ],
+        "hits_remove": [
+          68,
+          69
+        ],
+        "ground_states_remove": [
+          "21:2",
+          "21:3"
+        ],
+        "ground_hits_remove": [
+          72,
+          73
+        ]
+      }
+    },
+    "sp_slash_air": {
+      "measure": {
+        "*": {
+          "distance": "close"
+        }
       }
     },
     "sp_stars": {

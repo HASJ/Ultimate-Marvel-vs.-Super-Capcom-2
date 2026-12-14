@@ -21,9 +21,13 @@ JOB	norm_jhk	NORM	j.HK	stand	close,air:12
 JOB	cmd_6_hp	CMD	6+HP	auto	close
 JOB	throw_j_4_6_hp	CMD	j.4+HP	none	skip
 JOB	sp_shienbu:*	SPEC	236+LP	auto	close
+JOB	sp_shienbu_air:*	SPEC	air 236+LP	auto	close,air:12
 JOB	sp_fuusetsu:*	SPEC	LP,LP,LP,LP,LP,LP,LP,LP	auto	close
+JOB	sp_fuusetsu_air:*	SPEC	LP,LP,LP,LP,LP,LP,LP,LP	auto	close,air:12
 JOB	sp_seiten:LP	SPEC	623+LP	auto	close
 JOB	sp_seiten:HP	SPEC	623+HP	auto	close
+JOB	sp_seiten_air:LP	SPEC	air 623+LP	auto	close,air:12
+JOB	sp_seiten_air:HP	SPEC	air 623+HP	auto	close,air:12
 JOB	sp_hofuku:LK	SPEC	41236+LK	none	close,non_attack
 JOB	sp_hofuku:HK	SPEC	41236+HK	none	close,non_attack
 JOB	sp_hisago:*	SPEC	63214+LP	auto	close
@@ -32,5 +36,6 @@ JOB	giant_lp:*	SPEC	LP	auto	close,gauge:3,pre:214+PP|150,no_idle,form:giant
 JOB	giant_hp:*	SPEC	HP	auto	close,gauge:3,pre:214+PP|150,no_idle,form:giant
 JOB	giant_rush:*	SPEC	LK	none	skip
 JOB	sp_tenchi:*	HYPER	236+PP	auto	close,gauge:3
+JOB	sp_tenchi_air:*	HYPER	air 236+PP	auto	close,air:12,gauge:3
 JOB	sp_pow:*	HYPER	236+KK	auto	close,gauge:3
 JOB	sp_enou:*	HYPER	214+PP	auto	close,gauge:3,control_phase:1,form:giant

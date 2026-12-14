@@ -1,6 +1,6 @@
 # Computed versus measured mismatches: Magneto (2c)
 
-8 move(s) where the in-game measurement differs from the computed frame data.
+12 move(s) where the in-game measurement differs from the computed frame data.
 
 ## Magneto (2c): Stand HK `norm_5hk`
 
@@ -126,6 +126,72 @@ Input `236+KK`, status OK.
 | rec | 141 | 119 | -22 |
 | hit | KD | KD |  |
 | blk | -114 | +11 | +125 |
+| vs air | KD | KD |  |
+| vs downed | OTG | OTG |  |
+
+Harness note: st_from_hit
+- code timer: `tempest_start:847 timer1 {'LK': 96, 'HK': 96}`
+- code timer: `tempest_start:848 timer0 {'LK': 2, 'HK': 2}`
+- code timer: `tempest_move:878 timer0 {'LK': 2, 'HK': 2}`
+
+## Magneto (2c): EM Disruptor (air) (LP) `sp_disrupt_air:LP`
+
+Input `air 41236+LP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | - | 5 |  |
+| act | - | 1 |  |
+| rec | - | 52 |  |
+| hit | - | Launch |  |
+| blk | - | -17 |  |
+- code timer: `sp_disrupt:710 cancel_timer {'LP': 16, 'HP': 16}`
+
+## Magneto (2c): EM Disruptor (air) (HP) `sp_disrupt_air:HP`
+
+Input `air 41236+HP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | - | 12 |  |
+| act | - | 1 |  |
+| rec | - | 58 |  |
+| hit | - | Launch |  |
+| blk | - | -27 |  |
+- code timer: `sp_disrupt:710 cancel_timer {'LP': 16, 'HP': 16}`
+
+## Magneto (2c): Hyper Grav (air) `sp_grav_air:*`
+
+Input `air 63214+K`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 10 | 25 | +15 |
+| act | - | 1 |  |
+| rec | 55 | 45 | -10 |
+| hit | - | Launch |  |
+| blk | - | -26 |  |
+| vs air | Launch | Launch |  |
+- code timer: `shl2c_03_start:175 timer0 {'LK': 32, 'HK': 32}`
+- code timer: `shl2c_03_start:176 timer1 {'LK': 16, 'HK': 16}`
+- code timer: `shl2c_03_fly:209 timer0 {'LK': 64, 'HK': 64}`
+- code timer: `shl2c_03_fly:210 timer1 {'LK': 0, 'HK': 0}`
+- code timer: `shl2c_03_fly:223 timer1 {'LK': 16, 'HK': 16}`
+- code timer: `shl2c_03_hold:267 timer1 {'LK': 4, 'HK': 4}`
+- code timer: `grav_move:778 timer1 {'LK': 60, 'HK': 60}`
+- code timer: `grav_move:781 cancel_timer {'LK': 16, 'HK': 16}`
+
+## Magneto (2c): Magnetic Tempest (air) `sp_tempest_air:*`
+
+Input `air 236+KK`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 15 | 36 | +21 |
+| act | - | 1 |  |
+| rec | 141 | 119 | -22 |
+| hit | KD | KD |  |
+| blk | - | +11 |  |
 | vs air | KD | KD |  |
 | vs downed | OTG | OTG |  |
 

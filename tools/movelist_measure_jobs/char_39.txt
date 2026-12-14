@@ -23,6 +23,8 @@ JOB	cmd_j_2hk	CMD	j.2HK	stand	close,air:30
 JOB	cmd_hp_lk	CMD	HP+LK	auto	close
 JOB	sp_tornado:LP	SPEC	623+LP	auto	close
 JOB	sp_tornado:HP	SPEC	623+HP	auto	close
+JOB	sp_tornado_air:LP	SPEC	air 623+LP	auto	close,air:12
+JOB	sp_tornado_air:HP	SPEC	air 623+HP	auto	close,air:12
 JOB	sp_berserker:LP	SPEC	236+LP	auto	close
 JOB	sp_berserker:HP	SPEC	236+HP	auto	close
 JOB	sp_weapon_x:*	HYPER	623+PP	auto	close,gauge:3

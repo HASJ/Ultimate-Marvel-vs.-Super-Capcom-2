@@ -28,3 +28,9 @@ RES	31	sp_grapple:*	OK	-	-	-	100	-	-	non_attack
 RES	31	sp_metamor:*	OK	9	2	2	10	Launch	+6		Launch	OTG
 RES	31	sp_power:*	OK	-	-	-	81	-	-	non_attack		
 RES	31	sp_stampede:*	OK	39	1	1	126	-18	-24	st_from_hit	Launch	OTG
+RES	31	sp_sword_air:*	OK	21	1	1	24	-	-	whiffed,unblocked	-	-
+RES	31	sp_tobashi_air:*	OK	1	1	1	46	-15	-9		Launch	OTG
+RES	31	sp_tele_air:*	OK	-	-	-	64	-	-	non_attack		
+RES	31	sp_grapple_air:*	OK	-	-	-	100	-	-	non_attack		
+RES	31	sp_metamor_air:*	OK	9	2	2	10	Launch	+6		Launch	-
+RES	31	sp_power_air:*	OK	-	-	-	81	-	-	non_attack		

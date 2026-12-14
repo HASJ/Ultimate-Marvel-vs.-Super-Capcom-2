@@ -29,3 +29,5 @@ RES	0b	sp_charge:HK	OK	12	27	27	36	Launch	-41	far_clock,keep_rec	Launch	OTG
 RES	0b	sp_hstars:*	OK	12	64	38	56	Launch	-54	far_clock,keep_rec	Launch	OTG
 RES	0b	sp_justice:*	OK	28	20	20	36	HKD	-19	far_whiff	HKD	OTG
 RES	0b	sp_hcharge:*	OK	24	18	18	20	KD	-8	st_from_hit,contact_cut,keep_act,keep_rec	KD	-
+RES	0b	sp_slash_air:LP	OK	13	2	2	36	-13	-20	air_low	Launch	-
+RES	0b	sp_slash_air:HP	OK	13	2	2	32	-9	-16	air_low	Launch	-

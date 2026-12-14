@@ -14,6 +14,38 @@
     "j.4/6+HP": "Air Throw"
   },
   "moves": {
+    "sp_delta": {
+      "air_variant": {
+        "states_remove": [
+          "21:0",
+          "21:1"
+        ],
+        "hits_remove": [
+          "0x30",
+          "0x31",
+          "0x32",
+          "0x33",
+          "0x34",
+          "0x35",
+          "0x36",
+          "0x37"
+        ],
+        "ground_states_remove": [
+          "21:28",
+          "21:29"
+        ],
+        "ground_hits_remove": [
+          "0x54",
+          "0x55",
+          "0x56",
+          "0x57",
+          "0x58",
+          "0x59",
+          "0x5a",
+          "0x5b"
+        ]
+      }
+    },
     "sp_hellcat": {
       "name": "Hell Cat",
       "properties": [

@@ -12,7 +12,23 @@
   },
   "moves": {
     "sp_buster": {
-      "name": "Mega Buster (charged)"
+      "name": "Mega Buster (charged)",
+      "air_variant": {
+        "states_remove": [
+          "21:0",
+          "21:1",
+          "23:3"
+        ],
+        "hits_remove": [
+          "0x31"
+        ],
+        "ground_states_remove": [
+          "21:2"
+        ],
+        "ground_hits_remove": [
+          "0x3d"
+        ]
+      }
     },
     "sp_upper": {
       "name": "Mega Uppercut",
@@ -21,10 +37,65 @@
           "distance": "close",
           "attack": true
         }
+      },
+      "air_variant": {
+        "states_remove": [
+          "21:3",
+          "21:4"
+        ],
+        "hits_remove": [
+          "0x34",
+          "0x38"
+        ],
+        "ground_states_remove": [
+          "21:16",
+          "21:17"
+        ],
+        "ground_hits_remove": [
+          "0x33",
+          "0x37"
+        ]
+      }
+    },
+    "sp_upper_air": {
+      "measure": {
+        "*": {
+          "distance": "close",
+          "attack": true,
+          "setup": "close,air:12"
+        }
       }
     },
     "sp_item": {
-      "name": "Weapon Activation"
+      "name": "Weapon Activation",
+      "air_variant": {
+        "states_remove": [
+          "21:9",
+          "21:10",
+          "21:11",
+          "21:13"
+        ],
+        "hits_remove": [
+          "0x39",
+          "0x3a"
+        ],
+        "ground_states_remove": [
+          "21:14"
+        ],
+        "notes": [
+          "In the air only while the Leaf Shield is out: it throws the shield."
+        ]
+      }
+    },
+    "sp_hyper_rock": {
+      "air_variant": {
+        "states_remove": [
+          "22:1"
+        ],
+        "ground_states_remove": [
+          "22:2"
+        ]
+      }
     },
     "sp_item_sel": {
       "name": "Special Weapon Change",
@@ -72,7 +143,21 @@
           "source": "src/s_pl1c.c:3140-3145,3211-3224,3229-3265,3362-3400. Phase 3 accepts flight and weapon input. beat_charge sets phase 3 and returns (src/s_pl1c.c:3199-3226), so beat_main first reads input on the next tick.",
           "non_attack": true
         }
+      },
+      "air_variant": {
+        "command": "air 214+KK"
       }
+    },
+    "sp_beat_air": {
+      "measure": {
+        "*": {
+          "distance": "close",
+          "setup": "close,air:12,gauge:3,control_phase:3",
+          "source": "src/s_pl1c.c:3140-3145,3211-3224,3229-3265,3362-3400. Phase 3 accepts flight and weapon input. beat_charge sets phase 3 and returns (src/s_pl1c.c:3199-3226), so beat_main first reads input on the next tick.",
+          "non_attack": true
+        }
+      },
+      "non_attack": true
     }
   }
 }

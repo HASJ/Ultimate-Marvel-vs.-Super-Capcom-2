@@ -1,6 +1,6 @@
 # Computed versus measured mismatches: Venom (0e)
 
-7 move(s) where the in-game measurement differs from the computed frame data.
+9 move(s) where the in-game measurement differs from the computed frame data.
 
 ## Venom (0e): Venom Fang (LP) `sp_fang:LP`
 
@@ -9,9 +9,9 @@ Input `236+LP`, status OK.
 | Field | Computed | Measured | Delta |
 |-------|---------:|---------:|------:|
 | st | 11 | 11 |  |
-| act | 45 | 19 | -26 |
+| act | 50 | 19 | -31 |
 | rec | - | 23 |  |
-| hit | Launch | Launch |  |
+| hit | - | Launch |  |
 | blk | - | -8 |  |
 | vs air | Launch | Launch |  |
 | vs downed | OTG | OTG |  |
@@ -24,10 +24,10 @@ Input `236+HP`, status OK.
 
 | Field | Computed | Measured | Delta |
 |-------|---------:|---------:|------:|
-| st | 11 | 15 | +4 |
-| act | 31 | 29 | -2 |
+| st | 15 | 15 |  |
+| act | 61 | 29 | -32 |
 | rec | - | 23 |  |
-| hit | Launch | Launch |  |
+| hit | - | Launch |  |
 | blk | - | -9 |  |
 | vs air | Launch | Launch |  |
 | vs downed | OTG | OTG |  |
@@ -138,3 +138,37 @@ Harness note: st_from_hit
 - code timer: `shl0e_02_hit_ck:161 timer0 {'LK': 1, 'HK': 1}`
 - code timer: `bite_init:1658 timer0 {'LK': 0, 'HK': 0}`
 - code timer: `bite_shot:1713 timer0 {'LK': 360, 'HK': 360}`
+
+## Venom (0e): Venom Fang (air) (LP) `sp_fang_air:LP`
+
+Input `air 236+LP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 11 | 11 |  |
+| act | 45 | 19 | -26 |
+| rec | - | 23 |  |
+| hit | Launch | Launch |  |
+| blk | - | -13 |  |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
+- code timer: `fang_init:920 timer0 {'LP': 1, 'HP': 1}`
+- code timer: `fang_move:977 timer0 {'LP': 0, 'HP': 0}`
+
+## Venom (0e): Venom Fang (air) (HP) `sp_fang_air:HP`
+
+Input `air 236+HP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 11 | 11 |  |
+| act | 31 | 30 | -1 |
+| rec | - | - |  |
+| hit | Launch | Launch |  |
+| blk | - | -12 |  |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
+
+Harness note: far_clock,keep_rec
+- code timer: `fang_init:920 timer0 {'LP': 1, 'HP': 1}`
+- code timer: `fang_move:977 timer0 {'LP': 0, 'HP': 0}`

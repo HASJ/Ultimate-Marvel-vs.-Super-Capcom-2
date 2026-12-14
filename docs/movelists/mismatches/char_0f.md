@@ -1,6 +1,6 @@
 # Computed versus measured mismatches: Doctor Doom (0f)
 
-7 move(s) where the in-game measurement differs from the computed frame data.
+9 move(s) where the in-game measurement differs from the computed frame data.
 
 ## Doctor Doom (0f): Plasma Beam (LP) `sp_plasma:LP`
 
@@ -12,7 +12,7 @@ Input `236+LP`, status OK.
 | act | - | 1 |  |
 | rec | 43 | 43 |  |
 | hit | Launch | Launch |  |
-| blk | -16 | -16 |  |
+| blk | -40 | -16 | +24 |
 | vs air | Launch | Launch |  |
 
 Harness note: st_from_hit
@@ -30,7 +30,7 @@ Input `236+HP`, status OK.
 | act | - | 1 |  |
 | rec | 43 | 43 |  |
 | hit | Launch | Launch |  |
-| blk | -16 | -16 |  |
+| blk | -40 | -16 | +24 |
 | vs air | Launch | Launch |  |
 
 Harness note: st_from_hit
@@ -122,3 +122,37 @@ Input `236+KK`, status OK.
 | vs air | Launch | Launch |  |
 - code timer: `shl0f_01_rise:118 timer0 {'LK': 120, 'HK': 120}`
 - code timer: `flame_init:1913 timer0 {'LK': 48, 'HK': 48}`
+
+## Doctor Doom (0f): Plasma Beam (air) (LP) `sp_plasma_air:LP`
+
+Input `air 236+LP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 24 | 24 |  |
+| act | - | 1 |  |
+| rec | 43 | 43 |  |
+| hit | KD | KD |  |
+| blk | - | -16 |  |
+| vs air | KD | KD |  |
+| vs downed | OTG | OTG |  |
+- code timer: `plasma_gnd_move:1307 cancel_timer {'LP': 16, 'HP': 16}`
+- code timer: `plasma_air_init:1340 timer0 {'LP': 48, 'HP': 48}`
+- code timer: `plasma_air_move:1354 cancel_timer {'LP': 16, 'HP': 16}`
+
+## Doctor Doom (0f): Plasma Beam (air) (HP) `sp_plasma_air:HP`
+
+Input `air 236+HP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 24 | 24 |  |
+| act | - | 1 |  |
+| rec | 43 | 43 |  |
+| hit | KD | KD |  |
+| blk | - | -16 |  |
+| vs air | KD | KD |  |
+| vs downed | OTG | OTG |  |
+- code timer: `plasma_gnd_move:1307 cancel_timer {'LP': 16, 'HP': 16}`
+- code timer: `plasma_air_init:1340 timer0 {'LP': 48, 'HP': 48}`
+- code timer: `plasma_air_move:1354 cancel_timer {'LP': 16, 'HP': 16}`

@@ -989,7 +989,7 @@ static bool apply_move(McCatalog *cat, const char *key, const PyJson *mo, char *
         }
     }
     v = pyjson_obj_get(mo, "air_variant");
-    if (truthy(v) && !apply_air_variant(cat, move, v, err)) goto fail;
+    if ((is_type(v, PYJSON_OBJECT) || truthy(v)) && !apply_air_variant(cat, move, v, err)) goto fail; /* {} too: the air row as a copy */
     VEC_FREE(&rem);
     VEC_FREE(&hrem);
     return true;

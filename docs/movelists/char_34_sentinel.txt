@@ -42,12 +42,15 @@ Normals
 
 Specials
 --------
-  Move              | Input  | St | Act | Rec | Hit    | Blk | Src | Properties
-  ------------------+--------+----+-----+-----+--------+-----+-----+-----------
-  Rocket Punch (LP) | 236+LP | 16 | 1   | 31  | Launch | -4  | [M] |
-  Rocket Punch (HP) | 236+HP | 16 | 1   | 32  | -      | -   | [M] |
-  Sentinel Force    | 236+K  | 10 | 1   | 70  | +26    | +19 | [M] | Projectile
-  Flight            | 214+KK | -  | -   | 16  | -      | -   | [M] |
+  Move                    | Input      | St | Act | Rec | Hit    | Blk | Src | Properties
+  ------------------------+------------+----+-----+-----+--------+-----+-----+-----------
+  Rocket Punch (LP)       | 236+LP     | 16 | 1   | 31  | Launch | -4  | [M] |
+  Rocket Punch (HP)       | 236+HP     | 16 | 1   | 32  | -      | -   | [M] |
+  Rocket Punch (air) (LP) | air 236+LP | 14 | 1   | 31  | Launch | -3  | [M] |
+  Rocket Punch (air) (HP) | air 236+HP | 14 | 1   | 57  | -      | -   | [M] |
+  Sentinel Force          | 236+K      | 10 | 1   | 70  | +26    | +19 | [M] | Projectile
+  Flight                  | 214+KK     | -  | -   | 16  | -      | -   | [M] |
+  Flight (air)            | air 214+KK | -  | -   | 16  | -      | -   | [M] |
 
 Hypers
 ------

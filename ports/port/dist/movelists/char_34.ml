@@ -28,8 +28,11 @@ MOVE	NORM	Jump MK	j.MK	9	4	28	+18	-	M	Overhead,Calc:Act/Rec
 MOVE	NORM	Jump HK	j.HK	11	5	23	-3	-10	M	Overhead,AirFin
 MOVE	SPEC	Rocket Punch (LP)	236+LP	16	1	31	Launch	-4	M	
 MOVE	SPEC	Rocket Punch (HP)	236+HP	16	1	32	-	-	M	
+MOVE	SPEC	Rocket Punch (air) (LP)	air 236+LP	14	1	31	Launch	-3	M	
+MOVE	SPEC	Rocket Punch (air) (HP)	air 236+HP	14	1	57	-	-	M	
 MOVE	SPEC	Sentinel Force	236+K	10	1	70	+26	+19	M	Projectile
 MOVE	SPEC	Flight	214+KK	-	-	16	-	-	M	
+MOVE	SPEC	Flight (air)	air 214+KK	-	-	16	-	-	M	
 MOVE	HYPER	Plasma Storm	236+PP	22	1	120	Launch	-16	M	Projectile
 MOVE	HYPER	Hyper Sentinel Force	236+KK	10	1	78	KD	+5	M	Projectile
 MOVE	HYPER	Hard Drive	air 236+PP	9	32	13	KD	+9	M	

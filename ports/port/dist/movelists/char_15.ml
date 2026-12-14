@@ -32,5 +32,7 @@ MOVE	SPEC	Midori no Kanki (LP)	214+LP	13	35(25)	27	KD	-18	M	Invuln:19-26F
 MOVE	SPEC	Midori no Kanki (HP)	214+HP	13	27(17)	27	KD	-14	M	Invuln:19-26F
 MOVE	SPEC	Kaze no Sakebi (LP)	236+LP	14	15(9)	18	KD	-3	M	
 MOVE	SPEC	Kaze no Sakebi (HP)	236+HP	14	16(11)	37	KD	-20	M	
+MOVE	SPEC	Kaze no Sakebi (air) (LP)	air 236+LP	14	15(9)	14	KD	+1	M	
+MOVE	SPEC	Kaze no Sakebi (air) (HP)	air 236+HP	14	16(11)	29	KD	-12	M	
 MOVE	HYPER	Taiyou no Megumi	236+KK	15	66(36)	46	KD	-32	M	Invuln:5-14F
 MOVE	HYPER	Shokubutsu no Okite	214+PP	21	1	258	KD	+0	M	Projectile,Invuln:33-178F

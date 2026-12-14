@@ -37,5 +37,6 @@ MOVE	SPEC	Berserker Slash (HP)	214+HP	25	2	36	Launch	-20	M	Invuln:15-18F,Calc:Re
 MOVE	HYPER	Weapon X	623+PP	40	12	-	HKD	-9	M	Calc:Act
 MOVE	HYPER	Berserker Barrage X	236+PP	74	4	52	KD	-38	M	Calc:Rec
 MOVE	HYPER	Fatal Claw	623+KK	28	1	107	KD	-38	M	Projectile
+MOVE	HYPER	Fatal Claw (air)	air 623+KK	38	1	105	KD	-22	M	Projectile
 MOVE	HYPER	Berserker Charge	236+KK	13	2	24	Launch	-7	M	Dur:480F
 NOTE	Weapon X: recovery continues in a later state, so it is not listed

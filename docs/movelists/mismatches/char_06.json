@@ -247,5 +247,115 @@
       "shl06_02_head_move:204 timer0 {'LP': 4, 'HP': 4}",
       "mega_start:1495 timer0 {'LP': 60, 'HP': 60}"
     ]
+  },
+  {
+    "char": "06",
+    "name": "Cyclops",
+    "move_id": "sp_blast_air:*",
+    "move": "Optic Blast (air)",
+    "input": "air 236+P",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "-",
+      "act": "-",
+      "rec": "-",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "17",
+      "act": "1",
+      "rec": "36",
+      "hit": "-",
+      "blk": "-"
+    },
+    "deltas": {
+      "st": null,
+      "act": null,
+      "rec": null
+    },
+    "note": "whiffed,unblocked,not_air",
+    "code_timers": [
+      "shl06_01_head_move:296 timer0 {'LP': 10, 'HP': 10}",
+      "blast_init:1133 timer0 {'LP': 10, 'HP': 10}",
+      "blast_init:1149 timer0 {'LP': 12}",
+      "blast_init:1152 timer0 {'HP': 10}",
+      "blast_fire:1179 timer0 {'LP': 8, 'HP': 8}"
+    ]
+  },
+  {
+    "char": "06",
+    "name": "Cyclops",
+    "move_id": "sp_super_air:*",
+    "move": "Super Optic Blast (air)",
+    "input": "air 236+KK",
+    "kind": "HYPER",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "-",
+      "act": "-",
+      "rec": "-",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "29",
+      "act": "1",
+      "rec": "77",
+      "hit": "+0",
+      "blk": "-7"
+    },
+    "deltas": {
+      "st": null,
+      "act": null,
+      "rec": null,
+      "hit": null,
+      "blk": null
+    },
+    "note": "",
+    "code_timers": [
+      "shl06_01_head_move:296 timer0 {'LK': 10, 'HK': 10}",
+      "super_start:1293 timer0 {'LK': 50, 'HK': 50}",
+      "super_fire:1328 timer0 {'LK': 8, 'HK': 8}"
+    ]
+  },
+  {
+    "char": "06",
+    "name": "Cyclops",
+    "move_id": "sp_mega_air:*",
+    "move": "Mega Optic Blast (air)",
+    "input": "air 236+PP",
+    "kind": "HYPER",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "-",
+      "act": "-",
+      "rec": "-",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "29",
+      "act": "1",
+      "rec": "92",
+      "hit": "KD",
+      "blk": "-9"
+    },
+    "deltas": {
+      "st": null,
+      "act": null,
+      "rec": null,
+      "hit": null,
+      "blk": null
+    },
+    "note": "",
+    "code_timers": [
+      "shl06_02_head_move:204 timer0 {'LP': 4, 'HP': 4}",
+      "mega_start:1495 timer0 {'LP': 60, 'HP': 60}"
+    ]
   }
 ]

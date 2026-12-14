@@ -1,6 +1,6 @@
 # Computed versus measured mismatches: Marrow (16)
 
-8 move(s) where the in-game measurement differs from the computed frame data.
+12 move(s) where the in-game measurement differs from the computed frame data.
 
 ## Marrow (16): Stand HP `norm_5hp`
 
@@ -133,6 +133,74 @@ Input `214+PP`, status OK.
 | rec | - | 50 |  |
 | hit | - | Launch |  |
 | blk | - | -6 |  |
+
+Harness note: st_from_hit
+- code timer: `shl16_01_init:103 timer1 {'LP': 1, 'HP': 1}`
+- code timer: `shl16_01_init:118 timer0 {'LP': 0, 'HP': 0}`
+- code timer: `shl16_01_move:134 timer1 {'LP': 0, 'HP': 0}`
+- code timer: `burst_init:1644 timer0 {'LP': 16, 'HP': 16}`
+- code timer: `burst_j_init:1754 timer0 {'LP': 16, 'HP': 16}`
+
+## Marrow (16): Bone-merang (air) (LP) `sp_bone_air:LP`
+
+Input `air 236+LP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 21 | 36 | +15 |
+| act | - | 1 |  |
+| rec | 17 | 2 | -15 |
+| hit | - | - |  |
+| blk | - | - |  |
+
+Harness note: whiffed
+- code timer: `shl16_00_init:114 timer0 {'LP': 16, 'HP': 16}`
+- code timer: `shl16_00_init:116 timer1 {'LP': 0, 'HP': 0}`
+- code timer: `shl16_00_fly:165 timer0 {'LP': 60, 'HP': 60}`
+- code timer: `shl16_00_strike:192 timer1 {'LP': 0, 'HP': 0}`
+
+## Marrow (16): Bone-merang (air) (HP) `sp_bone_air:HP`
+
+Input `air 236+HP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 21 | 36 | +15 |
+| act | - | 1 |  |
+| rec | 17 | 2 | -15 |
+| hit | - | - |  |
+| blk | - | - |  |
+
+Harness note: whiffed
+- code timer: `shl16_00_init:114 timer0 {'LP': 16, 'HP': 16}`
+- code timer: `shl16_00_init:116 timer1 {'LP': 0, 'HP': 0}`
+- code timer: `shl16_00_fly:165 timer0 {'LP': 60, 'HP': 60}`
+- code timer: `shl16_00_strike:192 timer1 {'LP': 0, 'HP': 0}`
+
+## Marrow (16): Ride and Slash (air) `sp_ride_air:*`
+
+Input `air 63214+P`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 21 | 30 | +9 |
+| act | - | 24 |  |
+| rec | 15 | 16 | +1 |
+| hit | - | KD |  |
+| blk | - | -28 |  |
+| vs air | Launch | KD |  |
+
+## Marrow (16): Bone Burst (air) `sp_burst_air:*`
+
+Input `air 214+PP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | - | 29 |  |
+| act | - | 1 |  |
+| rec | - | 60 |  |
+| hit | - | Launch |  |
+| blk | - | -15 |  |
 
 Harness note: st_from_hit
 - code timer: `shl16_01_init:103 timer1 {'LP': 1, 'HP': 1}`

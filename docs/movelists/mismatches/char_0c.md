@@ -1,6 +1,6 @@
 # Computed versus measured mismatches: Spider-Man (0c)
 
-11 move(s) where the in-game measurement differs from the computed frame data.
+16 move(s) where the in-game measurement differs from the computed frame data.
 
 ## Spider-Man (0c): Spider Sting (LP) `sp_sting:LP`
 
@@ -179,3 +179,86 @@ Input `214+PP`, status OK.
 | vs air | Launch | KD |  |
 | vs downed | OTG | OTG |  |
 - code timer: `hwebthrow_init:2633 timer0 {'LP': 2, 'HP': 2}`
+
+## Spider-Man (0c): Web Ball (air) (LP) `sp_webball_air:LP`
+
+Input `air 236+LP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 19 | 19 |  |
+| act | - | 1 |  |
+| rec | 19 | 19 |  |
+| hit | - | - |  |
+| blk | - | - |  |
+
+Harness note: whiffed,unblocked,not_air
+- code timer: `shl0c_00_fly:177 timer0 {'LP': 0, 'HP': 0}`
+- code timer: `shl0c_00_catch:201 timer0 {'LP': 0, 'HP': 0}`
+- code timer: `shl0c_00_catch:206 timer0 {'LP': 0, 'HP': 0}`
+- code timer: `shl0c_00_hold:232 timer0 {'LP': 0, 'HP': 0}`
+- code timer: `shl0c_00_hold:244 timer0 {'LP': 0, 'HP': 0}`
+
+## Spider-Man (0c): Web Ball (air) (HP) `sp_webball_air:HP`
+
+Input `air 236+HP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 29 | 29 |  |
+| act | - | 1 |  |
+| rec | 37 | 37 |  |
+| hit | - | +54 |  |
+| blk | - | +4 |  |
+
+Harness note: keep_rec,air_low
+- code timer: `shl0c_00_fly:177 timer0 {'LP': 0, 'HP': 0}`
+- code timer: `shl0c_00_catch:201 timer0 {'LP': 0, 'HP': 0}`
+- code timer: `shl0c_00_catch:206 timer0 {'LP': 0, 'HP': 0}`
+- code timer: `shl0c_00_hold:232 timer0 {'LP': 0, 'HP': 0}`
+- code timer: `shl0c_00_hold:244 timer0 {'LP': 0, 'HP': 0}`
+
+## Spider-Man (0c): Web Swing (air) (LK) `sp_swing_air:LK`
+
+Input `air 214+LK`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 11 | 11 |  |
+| act | 9 | 24 | +15 |
+| rec | - | 61 |  |
+| hit | KD | KD |  |
+| blk | - | -32 |  |
+
+Harness note: air_low
+
+## Spider-Man (0c): Web Swing (air) (HK) `sp_swing_air:HK`
+
+Input `air 214+HK`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 15 | 15 |  |
+| act | 10 | 26 | +16 |
+| rec | - | 61 |  |
+| hit | KD | KD |  |
+| blk | - | -33 |  |
+
+Harness note: air_low
+
+## Spider-Man (0c): Maximum Spider (air) `sp_maximum_air:*`
+
+Input `air 236+PP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | - | 45 |  |
+| act | - | - |  |
+| rec | - | - |  |
+| hit | - | KD |  |
+| blk | - | -54 |  |
+
+Harness note: st_from_hit,contact_cut,keep_act,keep_rec
+- code timer: `maximum_init:2017 timer0 {'*': 40}`
+- code timer: `maximum_dash_start:2155 timer0 {'*': 30}`
+- code timer: `maximum_dash_hit:2309 timer0 {'*': 30}`

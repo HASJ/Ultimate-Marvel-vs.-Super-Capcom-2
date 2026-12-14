@@ -23,6 +23,25 @@
     }
   ],
   "moves": {
+    "sp_tornado": {
+      "air_variant": {
+        "name": "Tornado Claw (air)"
+      }
+    },
+    "sp_drill": {
+      "air_variant": {
+        "name": "Drill Claw (air)",
+        "states_remove": [
+          "21:8"
+        ],
+        "ground_states_remove": [
+          "21:9"
+        ],
+        "notes": [
+          "In the air the stick picks the dash's way from a table of its own; on the ground a dash back is refused."
+        ]
+      }
+    },
     "sp_berserker": {
       "name": "Berserker Barrage",
       "measure": {

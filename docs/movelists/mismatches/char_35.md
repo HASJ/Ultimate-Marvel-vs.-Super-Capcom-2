@@ -1,6 +1,6 @@
 # Computed versus measured mismatches: Blackheart (35)
 
-10 move(s) where the in-game measurement differs from the computed frame data.
+11 move(s) where the in-game measurement differs from the computed frame data.
 
 ## Blackheart (35): Stand HP `norm_5hp`
 
@@ -152,6 +152,27 @@ Input `214+PP`, status OK.
 | vs air | KD | Launch |  |
 
 Harness note: st_from_hit,unblocked
+- code timer: `shl35_04_judgement_init:1327 timer0 {'LP': 48, 'HP': 48}`
+- code timer: `judgement_init:1395 timer0 {'LP': 96, 'HP': 96}`
+- code timer: `judgement_init:1396 timer1 {'LP': 2, 'HP': 2}`
+- code timer: `shl35_04_jjudgement_init:1406 timer0 {'LP': 96, 'HP': 96}`
+- code timer: `judgement_move:1434 timer1 {'LP': 4, 'HP': 4}`
+
+## Blackheart (35): Judgement Day (air) `sp_judgement_air:*`
+
+Input `air 214+PP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 31 | 31 |  |
+| act | - | 1 |  |
+| rec | 119 | 119 |  |
+| hit | KD | -21 |  |
+| blk | - | -44 |  |
+| vs air | KD | Launch |  |
+| vs downed | OTG | OTG |  |
+
+Harness note: st_from_hit
 - code timer: `shl35_04_judgement_init:1327 timer0 {'LP': 48, 'HP': 48}`
 - code timer: `judgement_init:1395 timer0 {'LP': 96, 'HP': 96}`
 - code timer: `judgement_init:1396 timer1 {'LP': 2, 'HP': 2}`

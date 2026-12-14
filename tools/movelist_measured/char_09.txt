@@ -29,3 +29,6 @@ RES	09	sp_fist:HP	OK	-	-	-	44	-	-	non_attack
 RES	09	sp_jbeam:LP	OK	20	1	1	47	Launch	-8		Launch	-
 RES	09	sp_jbeam:HP	OK	20	1	1	52	Launch	-26	st_from_hit	Launch	OTG
 RES	09	sp_arctic:*	OK	16	1	1	153	KD	-35	st_from_hit	KD	OTG
+RES	09	sp_avalanche_air:LK	OK	31	1	1	72	-	-	st_from_hit,whiffed,unblocked	-	-
+RES	09	sp_avalanche_air:HK	OK	31	1	1	72	-	-	st_from_hit,whiffed,unblocked	-	-
+RES	09	sp_arctic_air:*	OK	14	1	1	153	KD	-35	st_from_hit	KD	-

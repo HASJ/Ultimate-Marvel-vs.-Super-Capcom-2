@@ -23,6 +23,19 @@
           "distance": "close",
           "attack": true
         }
+      },
+      "air_variant": {
+        "notes": [
+          "Same animation states as the ground version: started in the air it still hops forward and lands on the ground; only the ground start shows the start dust."
+        ]
+      }
+    },
+    "sp_repeat_air": {
+      "measure": {
+        "*": {
+          "distance": "close",
+          "attack": true
+        }
       }
     },
     "sp_leap": {
@@ -38,6 +51,18 @@
       "properties": [
         "Throw"
       ],
+      "measure": {
+        "*": {
+          "distance": "close",
+          "non_attack": true
+        }
+      },
+      "air_variant": {
+        "states_remove": ["21:23"],
+        "ground_states_remove": ["1:9"]
+      }
+    },
+    "sp_drain_air": {
       "measure": {
         "*": {
           "distance": "close",

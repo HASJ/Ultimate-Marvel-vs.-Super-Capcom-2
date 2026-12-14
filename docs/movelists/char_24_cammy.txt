@@ -68,11 +68,12 @@ Specials
 
 Hypers
 ------
-  Move                  | Input  | St | Act    | Rec | Hit | Blk  | Src | Properties
-  ----------------------+--------+----+--------+-----+-----+------+-----+----------------------------
-  Spin Drive Smasher    | 236+KK | 19 | 64(60) | 51  | KD  | -61  | [M] | Calc:Rec
-  Killer Bee Assault    | 214+PP | 41 | -      | -   | KD  | -45  | [M] | Soft KD,Invuln:9-16F;21-81F
-  Reverse Shaft Breaker | 214+KK | 14 | 48     | 76  | KD  | -101 | [M] |
+  Move                     | Input      | St | Act    | Rec | Hit | Blk  | Src | Properties
+  -------------------------+------------+----+--------+-----+-----+------+-----+----------------------------
+  Spin Drive Smasher       | 236+KK     | 19 | 64(60) | 51  | KD  | -61  | [M] | Calc:Rec
+  Killer Bee Assault       | 214+PP     | 41 | -      | -   | KD  | -45  | [M] | Soft KD,Invuln:9-16F;21-81F
+  Killer Bee Assault (air) | air 214+PP | 41 | -      | -   | KD  | -49  | [M] | Soft KD,Invuln:9-16F;21-81F
+  Reverse Shaft Breaker    | 214+KK     | 14 | 48     | 76  | KD  | -101 | [M] |
 
 [M] = measured in game, [C] = computed from the character data, [-] = no frame data
 

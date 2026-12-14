@@ -251,5 +251,181 @@
       "hyper_roll_main_init:3815 timer1 {'LP': 18, 'HP': 18}",
       "hyper_roll_main_init:3818 timer0 {'LP': 60, 'HP': 60}"
     ]
+  },
+  {
+    "char": "1d",
+    "name": "Roll",
+    "move_id": "sp_buster_air:*",
+    "move": "Roll Buster (air)",
+    "input": "air 236+P",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "-",
+      "act": "-",
+      "rec": "-",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "14",
+      "act": "1",
+      "rec": "51",
+      "hit": "KD",
+      "blk": "-30"
+    },
+    "deltas": {
+      "st": null,
+      "act": null,
+      "rec": null,
+      "hit": null,
+      "blk": null
+    },
+    "note": "",
+    "code_timers": []
+  },
+  {
+    "char": "1d",
+    "name": "Roll",
+    "move_id": "sp_flower_air:*",
+    "move": "Flowers (air)",
+    "input": "air 623+P",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "-",
+      "act": "-",
+      "rec": "-",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "6",
+      "act": "1",
+      "rec": "43",
+      "hit": "+4",
+      "blk": "+3"
+    },
+    "deltas": {
+      "st": null,
+      "act": null,
+      "rec": null,
+      "hit": null,
+      "blk": null
+    },
+    "note": "air_low",
+    "code_timers": []
+  },
+  {
+    "char": "1d",
+    "name": "Roll",
+    "move_id": "sp_item_air:LP",
+    "move": "Weapon Activation (air) (LP)",
+    "input": "air 214+LP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "-",
+      "act": "-",
+      "rec": "59",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "-",
+      "act": "-",
+      "rec": "27",
+      "hit": "-",
+      "blk": "-"
+    },
+    "deltas": {
+      "rec": -32
+    },
+    "note": "non_attack",
+    "code_timers": [
+      "shl1c_04_a_init:104 timer0 {'LP': 300, 'HP': 300}",
+      "shl1c_04_a_hold:185 timer0 {'LP': 16, 'HP': 16}",
+      "shl1c_02_a_wait:207 timer0 {'LP': 8, 'HP': 8}",
+      "shl1c_02_a_fly:248 timer0 {'LP': 8, 'HP': 8}",
+      "shl1c_02_a_out:285 timer0 {'LP': 7, 'HP': 7}",
+      "shl1c_02_chain:349 timer1 {'LP': 0, 'HP': 0}"
+    ]
+  },
+  {
+    "char": "1d",
+    "name": "Roll",
+    "move_id": "sp_item_air:HP",
+    "move": "Weapon Activation (air) (HP)",
+    "input": "air 214+HP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "-",
+      "act": "-",
+      "rec": "59",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "-",
+      "act": "-",
+      "rec": "28",
+      "hit": "-",
+      "blk": "-"
+    },
+    "deltas": {
+      "rec": -31
+    },
+    "note": "non_attack",
+    "code_timers": [
+      "shl1c_04_a_init:104 timer0 {'LP': 300, 'HP': 300}",
+      "shl1c_04_a_hold:185 timer0 {'LP': 16, 'HP': 16}",
+      "shl1c_02_a_wait:207 timer0 {'LP': 8, 'HP': 8}",
+      "shl1c_02_a_fly:248 timer0 {'LP': 8, 'HP': 8}",
+      "shl1c_02_a_out:285 timer0 {'LP': 7, 'HP': 7}",
+      "shl1c_02_chain:349 timer1 {'LP': 0, 'HP': 0}"
+    ]
+  },
+  {
+    "char": "1d",
+    "name": "Roll",
+    "move_id": "sp_hyper_roll_air:*",
+    "move": "Hyper Roll (air)",
+    "input": "air 236+PP",
+    "kind": "HYPER",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "25",
+      "act": "40",
+      "rec": "4",
+      "hit": "KD",
+      "blk": "-",
+      "air": "KD",
+      "down": "OTG"
+    },
+    "measured": {
+      "st": "25",
+      "act": "40",
+      "rec": "124",
+      "hit": "KD",
+      "blk": "-23",
+      "air": "KD",
+      "down": "OTG"
+    },
+    "deltas": {
+      "rec": 120
+    },
+    "note": "st_from_hit",
+    "code_timers": [
+      "pls1c_00_t4_init:258 timer0 {'LP': 0, 'HP': 0}",
+      "hyper_roll_fire:3782 timer1 {'LP': 4, 'HP': 4}",
+      "hyper_roll_main_init:3815 timer1 {'LP': 18, 'HP': 18}",
+      "hyper_roll_main_init:3818 timer0 {'LP': 60, 'HP': 60}"
+    ]
   }
 ]

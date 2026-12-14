@@ -20,9 +20,13 @@ JOB	norm_jmk	NORM	j.MK	stand	close,air:12
 JOB	norm_jhk	NORM	j.HK	stand	close,air:12
 JOB	throw_j_2_4_6_hp	CMD	j.2+HP	none	skip
 JOB	sp_buster:*	SPEC	[HP]	auto	close
+JOB	sp_buster_air:*	SPEC	[ir [HP]	none	skip
 JOB	sp_upper:LP	SPEC	623+LP	auto	close
 JOB	sp_upper:HP	SPEC	623+HP	auto	close
+JOB	sp_upper_air:LP	SPEC	air 623+LP	auto	close,air:12
+JOB	sp_upper_air:HP	SPEC	air 623+HP	auto	close,air:12
 JOB	sp_item:*	SPEC	236+LP	auto	close
+JOB	sp_item_air:*	SPEC	air 236+LP	auto	close,air:12
 JOB	sp_item_sel.ball:LK	SPEC	236+LK	none	mid,non_attack
 JOB	sp_item_sel.ball:HK	SPEC	236+HK	none	mid,non_attack
 JOB	sp_item_sel.tornado:LK	SPEC	623+LK	none	mid,non_attack
@@ -31,4 +35,6 @@ JOB	sp_item_sel.shield:LK	SPEC	214+LK	none	mid,non_attack
 JOB	sp_item_sel.shield:HK	SPEC	214+HK	none	mid,non_attack
 JOB	sp_drill:*	HYPER	236+KK	auto	close,gauge:3,control_phase:3
 JOB	sp_beat:*	HYPER	214+KK	none	close,gauge:3,control_phase:3,non_attack
+JOB	sp_beat_air:*	HYPER	air 214+KK	none	close,air:12,gauge:3,control_phase:3,non_attack
 JOB	sp_hyper_rock:*	HYPER	236+PP	auto	close,gauge:3
+JOB	sp_hyper_rock_air:*	HYPER	air 236+PP	auto	close,air:12,gauge:3

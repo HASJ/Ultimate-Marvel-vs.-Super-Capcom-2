@@ -1,6 +1,6 @@
 # Computed versus measured mismatches: Ruby Heart (13)
 
-8 move(s) where the in-game measurement differs from the computed frame data.
+10 move(s) where the in-game measurement differs from the computed frame data.
 
 ## Ruby Heart (13): Schwarzaile (LP) `sp_schwarz:LP`
 
@@ -180,3 +180,38 @@ Input `HK, LP, 2, LK, HP`, status OK.
 - code timer: `magie_keep:2505 timer0 {'LP': 20, 'HP': 20}`
 - code timer: `magie_next:2527 timer0 {'LP': 120, 'HP': 120}`
 - code timer: `magie_miss:2545 timer0 {'LP': 10, 'HP': 10}`
+
+## Ruby Heart (13): Schwarzaile (air) `sp_schwarz_air:*`
+
+Input `air 236+P`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 12 | 12 |  |
+| act | 12 | 30 | +18 |
+| rec | - | 40 |  |
+| hit | Launch | Launch |  |
+| blk | - | -40 |  |
+| vs air | Launch | Launch |  |
+- code timer: `schwarz_init:1276 timer0 {'LP': 30, 'HP': 30}`
+- code timer: `schwarz_init:1277 timer1 {'LP': 0, 'HP': 0}`
+- code timer: `schwarz_next:1445 timer0 {'LP': 30, 'HP': 30}`
+
+## Ruby Heart (13): Flammeile (air) `sp_flammeile_air:*`
+
+Input `air 236+PP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 13 | 7 | -6 |
+| act | 16 | 30 | +14 |
+| rec | - | 34 |  |
+| hit | KD | KD |  |
+| blk | - | -35 |  |
+| vs air | KD | KD |  |
+- code timer: `flammeile_init:1863 timer0 {'LP': 30, 'HP': 30}`
+- code timer: `flammeile_init:1864 timer1 {'LP': 0, 'HP': 0}`
+- code timer: `flammeile_next:2040 timer0 {'LP': 30, 'HP': 30}`
+- code timer: `flammeile_auto:2073 timer0 {'LP': 30, 'HP': 30}`
+- code timer: `ef_mille_start:2599 timer0 {'LP': 10, 'HP': 10}`
+- code timer: `ef_mille_end:2640 timer0 {'LP': 10, 'HP': 10}`

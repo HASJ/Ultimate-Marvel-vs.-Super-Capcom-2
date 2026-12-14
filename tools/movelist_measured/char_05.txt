@@ -58,3 +58,7 @@ RES	05	sp_hwarp:HK	OK	-	-	-	15	-	-	non_attack
 RES	05	sp_ouroboros:*	OK	29	1	1	23	+232	+237		-	OTG
 RES	05	sp_legion:*	OK	24	1	1	44	KD	+65	st_from_hit	KD	OTG
 RES	05	sp_ragnarok:*	OK	33	24	24	24	KD	-7	far_whiff	KD	-
+RES	05	sp_hwarp_air:LP	OK	-	-	-	15	-	-	non_attack		
+RES	05	sp_hwarp_air:HP	OK	-	-	-	15	-	-	non_attack		
+RES	05	sp_hwarp_air:LK	OK	-	-	-	15	-	-	non_attack		
+RES	05	sp_hwarp_air:HK	OK	-	-	-	15	-	-	non_attack		

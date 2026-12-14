@@ -31,7 +31,36 @@
   },
   "moves": {
     "sp_hviper": {
-      "name": "Hyper Viper Beam"
+      "name": "Hyper Viper Beam",
+      "states_add": [
+        [
+          22,
+          2,
+          "Hyper Viper Beam: the ground version's end"
+        ]
+      ],
+      "state_order": [
+        "22:0",
+        "22:1",
+        "22:2",
+        "22:3",
+        "22:4",
+        "22:5"
+      ],
+      "air_variant": {
+        "states_remove": [
+          "22:0",
+          "22:1",
+          "22:2",
+          "23:8"
+        ],
+        "ground_states_remove": [
+          "22:3",
+          "22:4",
+          "22:5",
+          "23:9"
+        ]
+      }
     },
     "sp_timeflip": {
       "name": "Time Flip"
@@ -43,7 +72,40 @@
       "name": "Psimitar"
     },
     "sp_viper": {
-      "name": "Viper Beam"
+      "name": "Viper Beam",
+      "states_add": [
+        [
+          21,
+          5,
+          "Viper Beam: the ground version's end"
+        ]
+      ],
+      "state_order": [
+        "21:2",
+        "21:3",
+        "21:4",
+        "21:5",
+        "21:6",
+        "21:7",
+        "21:8",
+        "21:9"
+      ],
+      "air_variant": {
+        "states_remove": [
+          "21:2",
+          "21:3",
+          "21:4",
+          "21:5",
+          "23:3"
+        ],
+        "ground_states_remove": [
+          "21:6",
+          "21:7",
+          "21:8",
+          "21:9",
+          "23:4"
+        ]
+      }
     },
     "sp_crackdown": {
       "name": "Crackdown",
@@ -55,7 +117,15 @@
       }
     },
     "sp_electrap": {
-      "name": "Electrap"
+      "name": "Electrap",
+      "air_variant": {
+        "states_remove": [
+          "21:0"
+        ],
+        "ground_states_remove": [
+          "21:1"
+        ]
+      }
     }
   }
 }

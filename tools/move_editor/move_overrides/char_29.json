@@ -22,6 +22,14 @@
     "pl_stand_ret": {
       "name": "Unused 214+KK (no effect)"
     },
+    "sp_press": {
+      "air_variant": {
+        "command": "air 41236+K",
+        "notes": [
+          "In the air the same animation starts at its second frame (pl_char_set2 with frame 1), with no once-a-jump limit."
+        ]
+      }
+    },
     "sp_headcrush": {
       "measure": {
         "*": {

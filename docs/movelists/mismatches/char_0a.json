@@ -470,5 +470,137 @@
       "shungoku_drain:2457 timer0 {'*': 64}",
       "shungoku_catch_set:3059 timer0 {'*': 16}"
     ]
+  },
+  {
+    "char": "0a",
+    "name": "Rogue",
+    "move_id": "sp_repeat_air:LP",
+    "move": "Repeating Punches (air) (LP)",
+    "input": "air 236+LP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "-",
+      "act": "-",
+      "rec": "-",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "9",
+      "act": "37(22)",
+      "rec": "41",
+      "hit": "-44",
+      "blk": "-45"
+    },
+    "deltas": {
+      "st": null,
+      "act": null,
+      "rec": null,
+      "hit": null,
+      "blk": null
+    },
+    "note": "",
+    "code_timers": []
+  },
+  {
+    "char": "0a",
+    "name": "Rogue",
+    "move_id": "sp_repeat_air:HP",
+    "move": "Repeating Punches (air) (HP)",
+    "input": "air 236+HP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "-",
+      "act": "-",
+      "rec": "-",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "9",
+      "act": "52(25)",
+      "rec": "41",
+      "hit": "-44",
+      "blk": "-45"
+    },
+    "deltas": {
+      "st": null,
+      "act": null,
+      "rec": null,
+      "hit": null,
+      "blk": null
+    },
+    "note": "",
+    "code_timers": []
+  },
+  {
+    "char": "0a",
+    "name": "Rogue",
+    "move_id": "sp_drain_air:LK",
+    "move": "Power Drain (air) (LK)",
+    "input": "air 214+LK",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "-",
+      "act": "-",
+      "rec": "20",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "-",
+      "act": "-",
+      "rec": "51",
+      "hit": "-",
+      "blk": "-"
+    },
+    "deltas": {
+      "rec": 31
+    },
+    "note": "non_attack",
+    "code_timers": [
+      "pls0a_02_init:73 timer0 {'LK': 0, 'HK': 0}",
+      "pls0a_02_init:90 timer1 {'LK': 23, 'HK': 23}",
+      "drain_wait:1396 timer0 {'LK': 16, 'HK': 16}"
+    ]
+  },
+  {
+    "char": "0a",
+    "name": "Rogue",
+    "move_id": "sp_drain_air:HK",
+    "move": "Power Drain (air) (HK)",
+    "input": "air 214+HK",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "-",
+      "act": "-",
+      "rec": "20",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "-",
+      "act": "-",
+      "rec": "51",
+      "hit": "-",
+      "blk": "-"
+    },
+    "deltas": {
+      "rec": 31
+    },
+    "note": "non_attack",
+    "code_timers": [
+      "pls0a_02_init:73 timer0 {'LK': 0, 'HK': 0}",
+      "pls0a_02_init:90 timer1 {'LK': 23, 'HK': 23}",
+      "drain_wait:1396 timer0 {'LK': 16, 'HK': 16}"
+    ]
   }
 ]

@@ -1,6 +1,6 @@
 # Computed versus measured mismatches: Rogue (0a)
 
-15 move(s) where the in-game measurement differs from the computed frame data.
+19 move(s) where the in-game measurement differs from the computed frame data.
 
 ## Rogue (0a): Crouch MP `norm_2mp`
 
@@ -226,3 +226,61 @@ Input `LP, LP, 6, LK, HP`, status SKIP.
 - code timer: `shungoku_hold:2422 timer1 {'*': 0}`
 - code timer: `shungoku_drain:2457 timer0 {'*': 64}`
 - code timer: `shungoku_catch_set:3059 timer0 {'*': 16}`
+
+## Rogue (0a): Repeating Punches (air) (LP) `sp_repeat_air:LP`
+
+Input `air 236+LP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | - | 9 |  |
+| act | - | 37(22) |  |
+| rec | - | 41 |  |
+| hit | - | -44 |  |
+| blk | - | -45 |  |
+
+## Rogue (0a): Repeating Punches (air) (HP) `sp_repeat_air:HP`
+
+Input `air 236+HP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | - | 9 |  |
+| act | - | 52(25) |  |
+| rec | - | 41 |  |
+| hit | - | -44 |  |
+| blk | - | -45 |  |
+
+## Rogue (0a): Power Drain (air) (LK) `sp_drain_air:LK`
+
+Input `air 214+LK`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | - | - |  |
+| act | - | - |  |
+| rec | 20 | 51 | +31 |
+| hit | - | - |  |
+| blk | - | - |  |
+
+Harness note: non_attack
+- code timer: `pls0a_02_init:73 timer0 {'LK': 0, 'HK': 0}`
+- code timer: `pls0a_02_init:90 timer1 {'LK': 23, 'HK': 23}`
+- code timer: `drain_wait:1396 timer0 {'LK': 16, 'HK': 16}`
+
+## Rogue (0a): Power Drain (air) (HK) `sp_drain_air:HK`
+
+Input `air 214+HK`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | - | - |  |
+| act | - | - |  |
+| rec | 20 | 51 | +31 |
+| hit | - | - |  |
+| blk | - | - |  |
+
+Harness note: non_attack
+- code timer: `pls0a_02_init:73 timer0 {'LK': 0, 'HK': 0}`
+- code timer: `pls0a_02_init:90 timer1 {'LK': 23, 'HK': 23}`
+- code timer: `drain_wait:1396 timer0 {'LK': 16, 'HK': 16}`

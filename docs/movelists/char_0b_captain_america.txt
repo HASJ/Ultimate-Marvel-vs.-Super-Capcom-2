@@ -49,15 +49,17 @@ Command Normals
 
 Specials
 --------
-  Move                 | Input   | St | Act | Rec | Hit    | Blk | Src | Properties
-  ---------------------+---------+----+-----+-----+--------+-----+-----+-----------
-  Shield Slash (LP)    | 236+LP  | 20 | 5   | 32  | -12    | -19 | [M] |
-  Shield Slash (HP)    | 236+HP  | 14 | 1   | 31  | +1     | -6  | [M] |
-  Stars & Stripes (LP) | 623+LP  | 3  | 16  | 30  | Launch | -28 | [M] |
-  Stars & Stripes (HP) | 623+HP  | 3  | 24  | 47  | Launch | -53 | [M] |
-  Roll                 | 63214+P | -  | -   | 31  | -      | -   | [M] |
-  Charging Star (LK)   | 236+LK  | 10 | 15  | 32  | Launch | -25 | [M] |
-  Charging Star (HK)   | 236+HK  | 12 | 27  | 36  | Launch | -41 | [M] | Calc:Rec
+  Move                    | Input      | St | Act | Rec | Hit    | Blk | Src | Properties
+  ------------------------+------------+----+-----+-----+--------+-----+-----+-----------
+  Shield Slash (LP)       | 236+LP     | 20 | 5   | 32  | -12    | -19 | [M] |
+  Shield Slash (HP)       | 236+HP     | 14 | 1   | 31  | +1     | -6  | [M] |
+  Shield Slash (air) (LP) | air 236+LP | 13 | 2   | 36  | -13    | -20 | [M] |
+  Shield Slash (air) (HP) | air 236+HP | 13 | 2   | 32  | -9     | -16 | [M] |
+  Stars & Stripes (LP)    | 623+LP     | 3  | 16  | 30  | Launch | -28 | [M] |
+  Stars & Stripes (HP)    | 623+HP     | 3  | 24  | 47  | Launch | -53 | [M] |
+  Roll                    | 63214+P    | -  | -   | 31  | -      | -   | [M] |
+  Charging Star (LK)      | 236+LK     | 10 | 15  | 32  | Launch | -25 | [M] |
+  Charging Star (HK)      | 236+HK     | 12 | 27  | 36  | Launch | -41 | [M] | Calc:Rec
 
 Hypers
 ------

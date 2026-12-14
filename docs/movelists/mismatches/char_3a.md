@@ -1,6 +1,6 @@
 # Computed versus measured mismatches: Servbot (3a)
 
-7 move(s) where the in-game measurement differs from the computed frame data.
+9 move(s) where the in-game measurement differs from the computed frame data.
 
 ## Servbot (3a): Kobun Fire (LP) `sp_fire:LP`
 
@@ -152,3 +152,31 @@ Input `236+KK`, status OK.
 | vs downed | OTG | OTG |  |
 - code timer: `pls3a_03_gather_init:109 timer0 {'LK': 20, 'HK': 20}`
 - code timer: `pls3a_03_gather_in:160 timer0 {'LK': 0, 'HK': 0}`
+
+## Servbot (3a): Kobun Fire (air) (LP) `sp_fire_air:LP`
+
+Input `air 236+LP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | - | 18 |  |
+| act | - | 1 |  |
+| rec | - | 67 |  |
+| hit | - | -1 |  |
+| blk | - | -8 |  |
+- code timer: `shl3a_00_init:72 timer1 {'LP': 1, 'HP': 1}`
+- code timer: `fire_init:724 timer0 {'LP': 1, 'HP': 1}`
+
+## Servbot (3a): Kobun Fire (air) (HP) `sp_fire_air:HP`
+
+Input `air 236+HP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | - | 18 |  |
+| act | - | 1 |  |
+| rec | - | 67 |  |
+| hit | - | -39 |  |
+| blk | - | -46 |  |
+- code timer: `shl3a_00_init:72 timer1 {'LP': 1, 'HP': 1}`
+- code timer: `fire_init:724 timer0 {'LP': 1, 'HP': 1}`

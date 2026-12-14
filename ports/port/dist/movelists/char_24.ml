@@ -44,5 +44,6 @@ MOVE	SPEC	Cannon Drill (LK)	air 236+LK	11	12	31	KD	-17	M	AirFin
 MOVE	SPEC	Cannon Drill (HK)	air 236+HK	11	24	30	KD	-29	M	AirFin
 MOVE	HYPER	Spin Drive Smasher	236+KK	19	64(60)	51	KD	-61	M	Calc:Rec
 MOVE	HYPER	Killer Bee Assault	214+PP	41	-	-	KD	-45	M	Soft KD,Invuln:9-16F;21-81F
+MOVE	HYPER	Killer Bee Assault (air)	air 214+PP	41	-	-	KD	-49	M	Soft KD,Invuln:9-16F;21-81F
 MOVE	HYPER	Reverse Shaft Breaker	214+KK	14	48	76	KD	-101	M	
 NOTE	Hooligan Combination (HK): recovery continues in a later state, so it is not listed

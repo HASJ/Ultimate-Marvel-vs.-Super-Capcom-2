@@ -49,25 +49,30 @@ Command Normals
 
 Specials
 --------
-  Move                                     | Input  | St | Act | Rec | Hit | Blk | Src | Properties
-  -----------------------------------------+--------+----+-----+-----+-----+-----+-----+-----------
-  Roll Buster                              | 236+P  | 14 | 1   | 49  | -19 | -26 | [M] |
-  Flowers                                  | 623+P  | 6  | 1   | 43  | +7  | -   | [M] |
-  Weapon Activation (LP)                   | 214+LP | -  | -   | 41  | -   | -   | [M] | Projectile
-  Weapon Activation (HP)                   | 214+HP | -  | -   | 41  | -   | -   | [M] | Projectile
-  Special Weapon Change: Rock Ball (LK)    | 236+LK | -  | -   | 37  | -   | -   | [M] |
-  Special Weapon Change: Rock Ball (HK)    | 236+HK | -  | -   | 37  | -   | -   | [M] |
-  Special Weapon Change: Tornado Hold (LK) | 623+LK | -  | -   | 37  | -   | -   | [M] |
-  Special Weapon Change: Tornado Hold (HK) | 623+HK | -  | -   | 37  | -   | -   | [M] |
-  Special Weapon Change: Leaf Shield (LK)  | 214+LK | -  | -   | 37  | -   | -   | [M] |
-  Special Weapon Change: Leaf Shield (HK)  | 214+HK | -  | -   | 37  | -   | -   | [M] |
+  Move                                     | Input      | St | Act | Rec | Hit | Blk | Src | Properties
+  -----------------------------------------+------------+----+-----+-----+-----+-----+-----+-----------
+  Roll Buster                              | 236+P      | 14 | 1   | 49  | -19 | -26 | [M] |
+  Roll Buster (air)                        | air 236+P  | 14 | 1   | 51  | KD  | -30 | [M] | Soft KD
+  Flowers                                  | 623+P      | 6  | 1   | 43  | +7  | -   | [M] |
+  Flowers (air)                            | air 623+P  | 6  | 1   | 43  | +4  | +3  | [M] |
+  Weapon Activation (LP)                   | 214+LP     | -  | -   | 41  | -   | -   | [M] | Projectile
+  Weapon Activation (HP)                   | 214+HP     | -  | -   | 41  | -   | -   | [M] | Projectile
+  Weapon Activation (air) (LP)             | air 214+LP | -  | -   | 27  | -   | -   | [M] | Projectile
+  Weapon Activation (air) (HP)             | air 214+HP | -  | -   | 28  | -   | -   | [M] | Projectile
+  Special Weapon Change: Rock Ball (LK)    | 236+LK     | -  | -   | 37  | -   | -   | [M] |
+  Special Weapon Change: Rock Ball (HK)    | 236+HK     | -  | -   | 37  | -   | -   | [M] |
+  Special Weapon Change: Tornado Hold (LK) | 623+LK     | -  | -   | 37  | -   | -   | [M] |
+  Special Weapon Change: Tornado Hold (HK) | 623+HK     | -  | -   | 37  | -   | -   | [M] |
+  Special Weapon Change: Leaf Shield (LK)  | 214+LK     | -  | -   | 37  | -   | -   | [M] |
+  Special Weapon Change: Leaf Shield (HK)  | 214+HK     | -  | -   | 37  | -   | -   | [M] |
 
 Hypers
 ------
-  Move       | Input  | St | Act | Rec | Hit | Blk | Src | Properties
-  -----------+--------+----+-----+-----+-----+-----+-----+----------------------------------
-  Rush Drill | 236+KK | 67 | 1   | 0   | +20 | +18 | [M] | Invuln:25-37F,Dur:180F
-  Beat Plane | 214+KK | -  | -   | 113 | -   | -   | [M] | Projectile,Invuln:25-37F,Dur:180F
-  Hyper Roll | 236+PP | 24 | 40  | 133 | KD  | -31 | [M] | Invuln:19-41F
+  Move             | Input      | St | Act | Rec | Hit | Blk | Src | Properties
+  -----------------+------------+----+-----+-----+-----+-----+-----+----------------------------------
+  Rush Drill       | 236+KK     | 67 | 1   | 0   | +20 | +18 | [M] | Invuln:25-37F,Dur:180F
+  Beat Plane       | 214+KK     | -  | -   | 113 | -   | -   | [M] | Projectile,Invuln:25-37F,Dur:180F
+  Hyper Roll       | 236+PP     | 24 | 40  | 133 | KD  | -31 | [M] | Invuln:19-41F
+  Hyper Roll (air) | air 236+PP | 25 | 40  | 124 | KD  | -23 | [M] | Invuln:19-42F
 
 [M] = measured in game, [C] = computed from the character data, [-] = no frame data

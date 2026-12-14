@@ -25,3 +25,5 @@ RES	0e	sp_webthrow:LP	OK	23	1	1	103	KD	-	st_from_hit,unblocked	KD	-
 RES	0e	sp_webthrow:HP	OK	23	1	1	49	-	-	whiffed,unblocked	-	-
 RES	0e	sp_web:*	OK	72	59	34	7	KD	-36	far_clock,keep_rec	KD	OTG
 RES	0e	sp_bite:*	OK	18	2	2	84	KD	-44	st_from_hit	KD	OTG
+RES	0e	sp_fang_air:LP	OK	11	19	19	23	Launch	-13		Launch	OTG
+RES	0e	sp_fang_air:HP	OK	11	30	30	23	Launch	-12	far_clock,keep_rec	Launch	OTG

@@ -25,5 +25,7 @@ JOB	sp_midori:LP	SPEC	214+LP	auto	close
 JOB	sp_midori:HP	SPEC	214+HP	auto	close
 JOB	sp_kaze:LP	SPEC	236+LP	auto	close
 JOB	sp_kaze:HP	SPEC	236+HP	auto	close
+JOB	sp_kaze_air:LP	SPEC	air 236+LP	auto	close,air:12
+JOB	sp_kaze_air:HP	SPEC	air 236+HP	auto	close,air:12
 JOB	sp_taiyou:*	HYPER	236+KK	auto	close,gauge:3
 JOB	sp_okite:*	HYPER	214+PP	auto	close,gauge:3

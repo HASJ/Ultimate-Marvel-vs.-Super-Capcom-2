@@ -28,6 +28,7 @@ JOB	throw_1_3_hk	CMD	1+HK	none	skip
 JOB	throw_j_4_6_hp	CMD	j.4+HP	none	skip
 JOB	sp_blast:LP	SPEC	236+LP	auto	close
 JOB	sp_blast:HP	SPEC	236+HP	auto	close
+JOB	sp_blast_air:*	SPEC	air 236+LP	auto	close,air:12
 JOB	sp_gene:LP	SPEC	623+LP	auto	close
 JOB	sp_gene:HP	SPEC	623+HP	auto	close
 JOB	sp_neckbreaker:*	SPEC	[4]6+LK	none	mid,charge_back:50,non_attack
@@ -35,4 +36,6 @@ JOB	sp_cyclone:*	SPEC	214+LK	auto	close
 JOB	sp_sweep:*	SPEC	632+LP	auto	close
 JOB	sp_rapid:*	SPEC	[4]6+LP	auto	close,charge_back:61
 JOB	sp_super:*	HYPER	236+KK	auto	close,gauge:3
+JOB	sp_super_air:*	HYPER	air 236+KK	auto	close,air:12,gauge:3
 JOB	sp_mega:*	HYPER	236+PP	auto	close,gauge:3
+JOB	sp_mega_air:*	HYPER	air 236+PP	auto	close,air:12,gauge:3

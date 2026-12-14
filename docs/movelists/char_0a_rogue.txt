@@ -48,19 +48,23 @@ Command Normals
 
 Specials
 --------
-  Move                               | Input  | St | Act    | Rec | Hit    | Blk | Src | Properties
-  -----------------------------------+--------+----+--------+-----+--------+-----+-----+-------------------------
-  Repeating Punches (LP)             | 236+LP | 9  | 37(22) | 28  | Launch | -28 | [M] |
-  Repeating Punches (HP)             | 236+HP | 9  | 52(25) | 28  | Launch | -28 | [M] |
-  Leap (Ken's power) (LK)            | 236+LK | -  | -      | 47  | -      | -   | [C] | Invuln:1-22F
-  Leap (Ken's power) (HK)            | 236+HK | -  | -      | 74  | -      | -   | [C] | Invuln:1-40F
-  Power Drain (LK)                   | 214+LK | -  | -      | 47  | -      | -   | [M] | Throw,Dur:600-900F,Armor
-  Power Drain (HK)                   | 214+HK | -  | -      | 47  | -      | -   | [M] | Throw,Dur:600-900F,Armor
-  Screw Piledriver (Zangief's power) | 360+P  | -  | -      | 38  | -      | -   | [C] |
-  Rising Repeating Punches (LP)      | 623+LP | 4  | 36(24) | 29  | KD     | -47 | [M] | Invuln:4-5F
-  Rising Repeating Punches (HP)      | 623+HP | 13 | 36(24) | 29  | KD     | -47 | [M] | Invuln:13-14F
-  Dive Punch (LK)                    | 623+LK | 59 | 25     | 28  | KD     | -11 | [M] | Air Finisher,Calc:Rec
-  Dive Punch (HK)                    | 623+HK | 69 | 34     | 28  | KD     | -14 | [M] | Air Finisher
+  Move                               | Input      | St | Act    | Rec | Hit    | Blk | Src | Properties
+  -----------------------------------+------------+----+--------+-----+--------+-----+-----+-------------------------
+  Repeating Punches (LP)             | 236+LP     | 9  | 37(22) | 28  | Launch | -28 | [M] |
+  Repeating Punches (HP)             | 236+HP     | 9  | 52(25) | 28  | Launch | -28 | [M] |
+  Repeating Punches (air) (LP)       | air 236+LP | 9  | 37(22) | 41  | -44    | -45 | [M] |
+  Repeating Punches (air) (HP)       | air 236+HP | 9  | 52(25) | 41  | -44    | -45 | [M] |
+  Leap (Ken's power) (LK)            | 236+LK     | -  | -      | 47  | -      | -   | [C] | Invuln:1-22F
+  Leap (Ken's power) (HK)            | 236+HK     | -  | -      | 74  | -      | -   | [C] | Invuln:1-40F
+  Power Drain (LK)                   | 214+LK     | -  | -      | 47  | -      | -   | [M] | Throw,Dur:600-900F,Armor
+  Power Drain (HK)                   | 214+HK     | -  | -      | 47  | -      | -   | [M] | Throw,Dur:600-900F,Armor
+  Power Drain (air) (LK)             | air 214+LK | -  | -      | 51  | -      | -   | [M] | Dur:600-900F,Armor
+  Power Drain (air) (HK)             | air 214+HK | -  | -      | 51  | -      | -   | [M] | Dur:600-900F,Armor
+  Screw Piledriver (Zangief's power) | 360+P      | -  | -      | 38  | -      | -   | [C] |
+  Rising Repeating Punches (LP)      | 623+LP     | 4  | 36(24) | 29  | KD     | -47 | [M] | Invuln:4-5F
+  Rising Repeating Punches (HP)      | 623+HP     | 13 | 36(24) | 29  | KD     | -47 | [M] | Invuln:13-14F
+  Dive Punch (LK)                    | 623+LK     | 59 | 25     | 28  | KD     | -11 | [M] | Air Finisher,Calc:Rec
+  Dive Punch (HK)                    | 623+HK     | 69 | 34     | 28  | KD     | -14 | [M] | Air Finisher
 
 Hypers
 ------

@@ -9,10 +9,50 @@
   ],
   "moves": {
     "sp_plasma": {
-      "name": "Plasma Beam"
+      "name": "Plasma Beam",
+      "states_add": [
+        [
+          23,
+          24,
+          "Plasma Beam: the beam's body from the ground"
+        ]
+      ],
+      "air_variant": {
+        "states_remove": [
+          "21:0",
+          "23:24"
+        ],
+        "hits_remove": [
+          50,
+          51
+        ],
+        "ground_states_remove": [
+          "21:1",
+          "21:2",
+          "23:16"
+        ],
+        "ground_hits_remove": [
+          52,
+          53
+        ]
+      }
     },
     "sp_photon": {
-      "name": "Photon Shot"
+      "name": "Photon Shot",
+      "air_variant": {
+        "states_remove": [
+          "21:3"
+        ],
+        "hits_remove": [
+          63
+        ],
+        "ground_states_remove": [
+          "21:4"
+        ],
+        "ground_hits_remove": [
+          49
+        ]
+      }
     },
     "sp_shield": {
       "name": "Molecular Shield",
@@ -23,10 +63,28 @@
       }
     },
     "sp_fly": {
-      "name": "Flight"
+      "name": "Flight",
+      "air_variant": {
+        "notes": [
+          "Same take-off and animation as on the ground; in the air the command also ends a flight in progress (fly_end)."
+        ]
+      }
     },
     "sp_array": {
-      "name": "Photon Array"
+      "name": "Photon Array",
+      "air_variant": {
+        "states_remove": [
+          "22:0",
+          "22:7"
+        ],
+        "hits_remove": [
+          65
+        ],
+        "ground_states_remove": [
+          "22:1",
+          "22:8"
+        ]
+      }
     },
     "sp_cage": {
       "name": "Electric Cage",

@@ -27,13 +27,22 @@ JOB	cmd_j_6lk	CMD	j.6LK	stand	close,air:12
 JOB	cmd_j_6hk	CMD	j.6HK	stand	close,air:12
 JOB	sp_coffin:L	SPEC	22+LP	none	close,non_attack
 JOB	sp_coffin:H	SPEC	22+HP	none	close,non_attack
+JOB	sp_coffin_air:L	SPEC	air 22+LP	none	close,air:12,non_attack
+JOB	sp_coffin_air:H	SPEC	air 22+HP	none	close,air:12,non_attack
 JOB	sp_judgement:LK	SPEC	air 236+LK	none	close,air:12,non_attack
 JOB	sp_judgement:HK	SPEC	air 236+HK	none	close,air:12,non_attack
 JOB	sp_cobra:LP	SPEC	4,6+LP	auto	close
 JOB	sp_cobra:HP	SPEC	4,6+HP	auto	close
+JOB	sp_cobra_air:LP	SPEC	air 4,6+LP	auto	close,air:12
+JOB	sp_cobra_air:HP	SPEC	air 4,6+HP	auto	close,air:12
 JOB	sp_mummy:LP	SPEC	236+LP	none	mid,non_attack
 JOB	sp_mummy:HP	SPEC	236+HP	none	mid,non_attack
+JOB	sp_mummy_air:LP	SPEC	air 236+LP	none	mid,air:12,non_attack
+JOB	sp_mummy_air:HP	SPEC	air 236+HP	none	mid,air:12,non_attack
 JOB	sp_magic:*	HYPER	HK,LP,2,LK,HP	none	close,gauge:3,non_attack
+JOB	sp_magic_air:*	HYPER	air HK,LP,2,LK,HP	none	close,air:12,gauge:3,non_attack
 JOB	sp_cobras:*	HYPER	4,6+PP	none	close,gauge:3,non_attack
+JOB	sp_cobras_air:*	HYPER	air 4,6+PP	none	close,air:12,gauge:3,non_attack
 JOB	sp_illusion:*	HYPER	HP	auto	close,gauge:3,pre:LP;LP;6;LK|0,control_phase:3,control_entry
 JOB	sp_coffins:*	HYPER	22+PP	none	close,gauge:3,non_attack
+JOB	sp_coffins_air:*	HYPER	air 22+PP	none	close,air:12,gauge:3,non_attack

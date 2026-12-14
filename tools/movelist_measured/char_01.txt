@@ -45,3 +45,6 @@ RES	01	sp_fab:*	SKIP	-	-	-	-	-	-
 RES	01	sp_iron:*	OK	-	-	-	88	-	-	non_attack		
 RES	01	sp_uab:*	SKIP	-	-	-	-	-	-			
 RES	01	sp_blizzard:*	OK	11	51	51	46	Launch	-76		Launch	-
+RES	01	sp_screw_air:*	SKIP	-	-	-	-	-	-			
+RES	01	sp_lariat_air:*	OK	13	15	12	2	Launch	+16	keep_rec,not_air	-	-
+RES	01	sp_qlariat_air:*	OK	13	15	12	2	Launch	+16	keep_rec,not_air	-	-

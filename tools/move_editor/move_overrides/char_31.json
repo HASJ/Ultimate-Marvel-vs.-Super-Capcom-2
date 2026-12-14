@@ -16,6 +16,11 @@
     "j.4/6+HP/HK": "Air Throw"
   },
   "moves": {
+    "sp_sword": {
+      "air_variant": {
+        "name": "Dancing Sword (air)"
+      }
+    },
     "sp_tobashi": {
       "name": "Tsurugi Tobashi",
       "measure": {
@@ -24,10 +29,34 @@
           "setup": "close,pre:63214+LP|wait_act",
           "input": "236+LP"
         }
+      },
+      "air_variant": {
+        "name": "Tsurugi Tobashi (air)"
+      }
+    },
+    "sp_tobashi_air": {
+      "measure": {
+        "*": {
+          "distance": "close",
+          "setup": "close,pre:63214+LP|wait_act,air:12",
+          "input": "air 236+LP"
+        }
       }
     },
     "sp_tele": {
       "name": "Teleport Dance",
+      "non_attack": true,
+      "air_variant": {
+        "name": "Teleport Dance (air)",
+        "ground_states_remove": [
+          "21:4"
+        ],
+        "notes": [
+          "The heavy kick works only in the air (tele_ck refuses it on the ground) and plays 21:4 where the light kick plays 21:2 and 21:3."
+        ]
+      }
+    },
+    "sp_tele_air": {
       "non_attack": true
     },
     "sp_grapple": {
@@ -45,11 +74,46 @@
             "source": "s_pl31.c:1562,1571"
           }
         }
+      },
+      "air_variant": {
+        "name": "Six-hand Grapple (air)"
+      }
+    },
+    "sp_grapple_air": {
+      "properties": [
+        "Throw"
+      ],
+      "non_attack": true,
+      "measure": {
+        "*": {
+          "busy_timer": {
+            "ticks": 91,
+            "state": "21:7",
+            "from": 0,
+            "source": "s_pl31.c:1562,1571"
+          }
+        }
+      }
+    },
+    "sp_metamor": {
+      "air_variant": {
+        "name": "Metamorphose (air)"
       }
     },
     "sp_power": {
       "name": "Power Dance / Speed Dance",
+      "non_attack": true,
+      "air_variant": {
+        "name": "Power Dance / Speed Dance (air)"
+      }
+    },
+    "sp_power_air": {
       "non_attack": true
+    },
+    "sp_speed": {
+      "air_variant": {
+        "name": "Speed Dance (air)"
+      }
     },
     "sp_hmetamor": {
       "name": "Hyper Metamorphose (gamma team hyper)"

@@ -65,6 +65,10 @@ MOVE	SPEC	Homing Warp (LP)	2,2+LP	-	-	15	-	-	M	Invuln:18-32F
 MOVE	SPEC	Homing Warp (HP)	2,2+HP	-	-	15	-	-	M	Invuln:18-32F
 MOVE	SPEC	Homing Warp (LK)	2,2+LK	-	-	15	-	-	M	Invuln:18-32F
 MOVE	SPEC	Homing Warp (HK)	2,2+HK	-	-	15	-	-	M	Invuln:18-32F
+MOVE	SPEC	Homing Warp (air) (LP)	air 2,2+LP	-	-	15	-	-	M	Invuln:18-32F
+MOVE	SPEC	Homing Warp (air) (HP)	air 2,2+HP	-	-	15	-	-	M	Invuln:18-32F
+MOVE	SPEC	Homing Warp (air) (LK)	air 2,2+LK	-	-	15	-	-	M	Invuln:18-32F
+MOVE	SPEC	Homing Warp (air) (HK)	air 2,2+HK	-	-	15	-	-	M	Invuln:18-32F
 MOVE	HYPER	Ouroboros	236+PP	29	1	23	+232	+237	M	Projectile,Dur:240F
 MOVE	HYPER	Legion	236+KK	24	1	44	KD	+65	M	Projectile
 MOVE	HYPER	Ragnarok	623+PP	33	24	24	KD	-7	M	

@@ -412,17 +412,17 @@
     "status": "OK",
     "computed": {
       "st": "30",
-      "act": "8",
-      "rec": "-",
-      "hit": "-",
-      "blk": "-",
+      "act": "38",
+      "rec": "20",
+      "hit": "-39",
+      "blk": "-39",
       "air": "Launch",
       "down": "OTG"
     },
     "measured": {
       "st": "30",
-      "act": "8",
-      "rec": "-",
+      "act": "38",
+      "rec": "20",
       "hit": "KD",
       "blk": "-39",
       "air": "KD",
@@ -430,7 +430,6 @@
     },
     "deltas": {
       "hit": null,
-      "blk": null,
       "air": null
     },
     "note": "st_from_hit,contact_cut,keep_act,keep_rec",
@@ -521,6 +520,163 @@
     "note": "st_from_hit",
     "code_timers": [
       "silhouette_wait:2729 timer0 {'LP': 300, 'HP': 300}"
+    ]
+  },
+  {
+    "char": "03",
+    "name": "Morrigan",
+    "move_id": "sp_soul_air:LP",
+    "move": "Soul Fist (air) (LP)",
+    "input": "air 236+LP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "11",
+      "act": "-",
+      "rec": "44",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "11",
+      "act": "1",
+      "rec": "44",
+      "hit": "-",
+      "blk": "-"
+    },
+    "deltas": {
+      "act": null
+    },
+    "note": "whiffed,unblocked,not_air",
+    "code_timers": []
+  },
+  {
+    "char": "03",
+    "name": "Morrigan",
+    "move_id": "sp_soul_air:HP",
+    "move": "Soul Fist (air) (HP)",
+    "input": "air 236+HP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "11",
+      "act": "-",
+      "rec": "44",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "11",
+      "act": "1",
+      "rec": "44",
+      "hit": "-",
+      "blk": "-"
+    },
+    "deltas": {
+      "act": null
+    },
+    "note": "whiffed,unblocked,not_air",
+    "code_timers": []
+  },
+  {
+    "char": "03",
+    "name": "Morrigan",
+    "move_id": "sp_blade_air:LP",
+    "move": "Shadow Blade (air) (LP)",
+    "input": "air 623+LP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "33",
+      "act": "12",
+      "rec": "8",
+      "hit": "KD",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "7",
+      "act": "12",
+      "rec": "43",
+      "hit": "KD",
+      "blk": "-"
+    },
+    "deltas": {
+      "st": -26,
+      "rec": 35
+    },
+    "note": "whiffed,unblocked,not_air",
+    "code_timers": []
+  },
+  {
+    "char": "03",
+    "name": "Morrigan",
+    "move_id": "sp_blade_air:HP",
+    "move": "Shadow Blade (air) (HP)",
+    "input": "air 623+HP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "30",
+      "act": "18",
+      "rec": "8",
+      "hit": "KD",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "4",
+      "act": "18",
+      "rec": "50",
+      "hit": "KD",
+      "blk": "-"
+    },
+    "deltas": {
+      "st": -26,
+      "rec": 42
+    },
+    "note": "whiffed,unblocked,not_air",
+    "code_timers": []
+  },
+  {
+    "char": "03",
+    "name": "Morrigan",
+    "move_id": "sp_illusion_air:*",
+    "move": "Darkness Illusion (air)",
+    "input": "air 236+KK",
+    "kind": "HYPER",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "95",
+      "act": "8",
+      "rec": "-",
+      "hit": "-",
+      "blk": "-",
+      "air": "Launch"
+    },
+    "measured": {
+      "st": "22",
+      "act": "28",
+      "rec": "34",
+      "hit": "KD",
+      "blk": "-44",
+      "air": "KD"
+    },
+    "deltas": {
+      "st": -73,
+      "act": 20,
+      "air": null
+    },
+    "note": "",
+    "code_timers": [
+      "shl03_03_illusion_appear:109 timer0 {'LK': 1, 'HK': 1}",
+      "shl03_03_illusion_land:192 timer0 {'LK': 30, 'HK': 30}",
+      "shl03_03_jillusion_appear:230 timer0 {'LK': 1, 'HK': 1}",
+      "illusion_wait:2813 timer0 {'LK': 40, 'HK': 40}",
+      "jillusion_wait:3213 timer0 {'LK': 30, 'HK': 30}"
     ]
   }
 ]

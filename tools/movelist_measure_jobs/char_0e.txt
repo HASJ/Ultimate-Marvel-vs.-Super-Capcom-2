@@ -20,6 +20,8 @@ JOB	norm_jmk	NORM	j.MK	stand	close,air:12
 JOB	norm_jhk	NORM	j.HK	stand	close,air:12
 JOB	sp_fang:LP	SPEC	236+LP	auto	close
 JOB	sp_fang:HP	SPEC	236+HP	auto	close
+JOB	sp_fang_air:LP	SPEC	air 236+LP	auto	close,air:12
+JOB	sp_fang_air:HP	SPEC	air 236+HP	auto	close,air:12
 JOB	sp_rush:LK	SPEC	236+LK	auto	close
 JOB	sp_rush:HK	SPEC	236+HK	auto	close
 JOB	sp_webthrow:LP	SPEC	63214+LP	auto	close

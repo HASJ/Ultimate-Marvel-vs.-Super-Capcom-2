@@ -2,7 +2,7 @@ MVC2ML 1
 CHAR	0f	Doctor Doom	full
 ASSIST	alpha	Photon Shot (L)	Variety	Photon Array	Pos:-48,Dmg:6,Mid
 ASSIST	beta	Molecular Shield (L)	Anti-air	Sphere Flame	Pos:+16,Dmg:3,Mid,Launch
-ASSIST	gamma	Plasma Beam (L)	Projectile	Electric Cage	Pos:+96,Dmg:14,Mid,Launch,Projectile
+ASSIST	gamma	Plasma Beam (L)	Projectile	Electric Cage	Pos:+96,Dmg:14,Mid,Launch,Projectile,Invuln:65-88F
 TRAIT	Flight (214+KK, ground or air) lets him fly for 480 frames; while he flies he can jump-attack freely instead of using up his air attacks.
 TRAIT	Jumping HP fires a beam from his hands (shl0f_04) that keeps going until he stops it.
 TRAIT	Plasma Beam (236+P) and Photon Shot (63214+P) work on the ground and in the air; Molecular Shield (63214+K) is ground only and circles rocks around him that then fly off in random directions.
@@ -28,12 +28,17 @@ MOVE	NORM	Jump MK	j.MK	7	4	16	+18	-	M	Overhead,Calc:Act/Rec
 MOVE	NORM	Jump HK	j.HK	13	-	-	KD	-19	M	Overhead,AirFin
 MOVE	CMD	Jump Down HK (high)	j.2HK	13	-	-	KD	-19	M	Overhead,AirFin
 MOVE	CMD	Air Throw	j.4/6+HP/HK	-	-	-	-	-	-	Throw
-MOVE	SPEC	Plasma Beam (LP)	236+LP	20	1	43	Launch	-16	M	Projectile
-MOVE	SPEC	Plasma Beam (HP)	236+HP	20	1	43	Launch	-16	M	Projectile
+MOVE	SPEC	Plasma Beam (LP)	236+LP	20	1	43	Launch	-16	M	Projectile,Invuln:65-88F
+MOVE	SPEC	Plasma Beam (HP)	236+HP	20	1	43	Launch	-16	M	Projectile,Invuln:65-88F
+MOVE	SPEC	Plasma Beam (air) (LP)	air 236+LP	24	1	43	KD	-16	M	Projectile
+MOVE	SPEC	Plasma Beam (air) (HP)	air 236+HP	24	1	43	KD	-16	M	Projectile
 MOVE	SPEC	Photon Shot	63214+P	28	4	52	Launch	-31	M	
+MOVE	SPEC	Photon Shot (air)	air 63214+P	-	-	-	-	-	-	
 MOVE	SPEC	Molecular Shield	63214+K	2	1	129	Launch	-16	M	
 MOVE	SPEC	Flight	214+KK	-	-	14	-	-	M	
+MOVE	SPEC	Flight (air)	air 214+KK	-	-	14	-	-	M	
 MOVE	HYPER	Photon Array	63214+PP	28	89(81)	21	HKD	-38	M	
+MOVE	HYPER	Photon Array (air)	air 63214+PP	-	-	-	-	-	-	Hard KD
 MOVE	HYPER	Electric Cage	236+PP	25	-	47	Launch	-32	M	Projectile,Calc:Rec
 MOVE	HYPER	Sphere Flame	236+KK	15	3	70	Launch	-51	M	
 NOTE	Jump HK: recovery continues in a later state, so it is not listed

@@ -67,11 +67,12 @@ Specials
 
 Hypers
 ------
-  Move                          | Input  | St | Act | Rec | Hit | Blk | Src | Properties
-  ------------------------------+--------+----+-----+-----+-----+-----+-----+-------------
-  Shinkuu Hadouken              | 236+PP | 27 | 1   | 111 | KD  | -16 | [M] | Projectile
-  Shinkuu Tatsumaki Senpuukyaku | 214+KK | 29 | 108 | 11  | KD  | -4  | [M] |
-  Shin Shoryuken                | 623+PP | 16 | 42  | 43  | KD  | -56 | [M] | Invuln:1-25F
+  Move                          | Input      | St | Act | Rec | Hit | Blk | Src | Properties
+  ------------------------------+------------+----+-----+-----+-----+-----+-----+-------------
+  Shinkuu Hadouken              | 236+PP     | 27 | 1   | 111 | KD  | -16 | [M] | Projectile
+  Shinkuu Hadouken (air)        | air 236+PP | 15 | 1   | 131 | KD  | -36 | [M] | Projectile
+  Shinkuu Tatsumaki Senpuukyaku | 214+KK     | 29 | 108 | 11  | KD  | -4  | [M] |
+  Shin Shoryuken                | 623+PP     | 16 | 42  | 43  | KD  | -56 | [M] | Invuln:1-25F
 
 [M] = measured in game, [C] = computed from the character data, [-] = no frame data
 

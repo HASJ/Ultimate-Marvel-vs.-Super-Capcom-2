@@ -88,6 +88,10 @@ Specials
   Homing Warp (HP)                | 2,2+HP       | -  | -   | 15  | -      | -   | [M] | Invuln:18-32F
   Homing Warp (LK)                | 2,2+LK       | -  | -   | 15  | -      | -   | [M] | Invuln:18-32F
   Homing Warp (HK)                | 2,2+HK       | -  | -   | 15  | -      | -   | [M] | Invuln:18-32F
+  Homing Warp (air) (LP)          | air 2,2+LP   | -  | -   | 15  | -      | -   | [M] | Invuln:18-32F
+  Homing Warp (air) (HP)          | air 2,2+HP   | -  | -   | 15  | -      | -   | [M] | Invuln:18-32F
+  Homing Warp (air) (LK)          | air 2,2+LK   | -  | -   | 15  | -      | -   | [M] | Invuln:18-32F
+  Homing Warp (air) (HK)          | air 2,2+HK   | -  | -   | 15  | -      | -   | [M] | Invuln:18-32F
 
 Hypers
 ------

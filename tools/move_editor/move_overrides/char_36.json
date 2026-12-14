@@ -14,6 +14,24 @@
           "distance": "close",
           "attack": true
         }
+      },
+      "air_variant": {
+        "name": "Titan Crush (air)",
+        "states_remove": [
+          "21:3",
+          "21:4"
+        ],
+        "notes": [
+          "Not again for a short time after one in the air; it has no recovery pose of its own and falls back into the jump."
+        ]
+      }
+    },
+    "sp_titan_air": {
+      "measure": {
+        "*": {
+          "distance": "close",
+          "attack": true
+        }
       }
     },
     "sp_reality": {

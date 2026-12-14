@@ -34,6 +34,44 @@
         "signal": "type_after_first",
         "delay": 10,
         "source": "s_pl33.c:1303-1345 (unibeam_init spends frame 0's type as timer1 and runs unibeam_move; its next type sets timer0 = 10, and unibeam_wait sets the beam when it runs out)"
+      },
+      "air_variant": {
+        "name": "Unibeam (air)",
+        "states_remove": [
+          "21:0",
+          "21:1",
+          "21:2",
+          "21:3",
+          "23:2"
+        ],
+        "ground_states_remove": [
+          "21:4",
+          "21:5",
+          "23:3"
+        ]
+      }
+    },
+    "sp_unibeam_air": {
+      "spawn": {
+        "signal": "type_after_first",
+        "delay": 10,
+        "source": "s_pl33.c:1380-1425 (unibeam_air_init spends frame 0's type as timer1 and runs unibeam_air_move; its next type sets timer0 = 10, and unibeam_air_wait sets the beam when it runs out)"
+      }
+    },
+    "sp_bomb": {
+      "air_variant": {
+        "name": "Smart Bomb (air)",
+        "states_remove": [
+          "21:10"
+        ],
+        "ground_states_remove": [
+          "21:11"
+        ]
+      }
+    },
+    "sp_fly": {
+      "air_variant": {
+        "name": "Flight (air)"
       }
     }
   }

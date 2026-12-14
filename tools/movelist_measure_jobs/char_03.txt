@@ -23,8 +23,12 @@ JOB	cmd_1_hp	CMD	1+HP	auto	close
 JOB	cmd_j_2hk	CMD	j.2HK	stand	close,air:12
 JOB	sp_soul:LP	SPEC	236+LP	auto	close
 JOB	sp_soul:HP	SPEC	236+HP	auto	close
+JOB	sp_soul_air:LP	SPEC	air 236+LP	auto	close,air:12
+JOB	sp_soul_air:HP	SPEC	air 236+HP	auto	close,air:12
 JOB	sp_blade:LP	SPEC	623+LP	auto	close
 JOB	sp_blade:HP	SPEC	623+HP	auto	close
+JOB	sp_blade_air:LP	SPEC	air 623+LP	auto	close,air:12
+JOB	sp_blade_air:HP	SPEC	air 623+HP	auto	close,air:12
 JOB	sp_vector:*	SPEC	63214+LP	none	mid,non_attack
 JOB	sp_dsoul:LP	SPEC	214+LP	auto	close
 JOB	sp_dsoul:HP	SPEC	214+HP	auto	close
@@ -35,6 +39,7 @@ JOB	sp_jdrain:LK	SPEC	air 236+LK	auto	close,air:12
 JOB	sp_jdrain:HK	SPEC	air 236+HK	auto	close,air:12
 JOB	sp_shell:*	SPEC	air 214+LK	stand	close,air:12
 JOB	sp_illusion:*	HYPER	236+KK	auto	close,gauge:3
+JOB	sp_illusion_air:*	HYPER	air 236+KK	auto	close,air:12,gauge:3
 JOB	sp_shower:*	HYPER	236+PP	auto	close,gauge:3
 JOB	sp_silhouette:*	HYPER	623+PP	auto	close,gauge:3
 JOB	pl03_sp_mirror_move:*	HYPER	2,2+PP	none	mid,gauge:3,non_attack

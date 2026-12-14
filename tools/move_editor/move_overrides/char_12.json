@@ -13,7 +13,12 @@
       "name": "Shiden"
     },
     "sp_guren": {
-      "name": "Guren"
+      "name": "Guren",
+      "air_variant": {
+        "notes": [
+          "Same animation, hits and rise as on the ground (guren_init, s_pl12.c:2675-2697); in the air only the stance and the start effect differ, and it can be done once per jump unless he super jumps."
+        ]
+      }
     },
     "sp_byakko": {
       "name": "Byakkou Hou",
@@ -34,7 +39,16 @@
       "name": "Rasetsu Zan"
     },
     "sp_field": {
-      "name": "Plasma Field"
+      "name": "Plasma Field",
+      "air_variant": {
+        "states_remove": [
+          "22:3"
+        ],
+        "ground_states_remove": [
+          "22:4",
+          "22:5"
+        ]
+      }
     },
     "sp_black": {
       "name": "Black Hayato",

@@ -1,7 +1,7 @@
 {
   "full_page": true,
   "traits": [
-    "Soul Fist (236+P) and Shadow Blade (623+P) use the same command in the air; the air versions have no row of their own.",
+    "Soul Fist (236+P) and Shadow Blade (623+P) use the same command in the air; each air version has a row of its own.",
     "Vector Drain (63214+P) is a command throw that catches the opponent with a drain of its own.",
     "Shell Kick (air 214+K) is a dive with an overhead hit.",
     "Darkness Illusion (236+KK) is a dash that hits on the ground and in the air; in the air its last hit is a separate hit.",
@@ -24,10 +24,22 @@
   ],
   "moves": {
     "sp_soul": {
-      "name": "Soul Fist"
+      "name": "Soul Fist",
+      "air_variant": {
+        "states_remove": ["21:0", "21:1", "21:11", "21:12"],
+        "hits_remove": [55],
+        "ground_states_remove": ["21:2", "21:3", "21:4", "21:13", "21:14"],
+        "ground_hits_remove": [56]
+      }
     },
     "sp_blade": {
-      "name": "Shadow Blade"
+      "name": "Shadow Blade",
+      "air_variant": {
+        "states_remove": ["21:5", "21:6"],
+        "hits_remove": [48, 49],
+        "ground_states_remove": ["21:7", "21:8"],
+        "ground_hits_remove": [52, 53]
+      }
     },
     "sp_vector": {
       "name": "Vector Drain",
@@ -39,7 +51,11 @@
       "name": "Shell Kick (air)"
     },
     "sp_illusion": {
-      "name": "Darkness Illusion"
+      "name": "Darkness Illusion",
+      "air_variant": {
+        "states_remove": ["22:5", "22:6", "22:15", "22:10", "22:16", "22:13", "22:17", "22:18"],
+        "ground_states_remove": ["22:14", "22:7", "22:21", "1:9", "22:22", "22:23", "22:24"]
+      }
     },
     "sp_shower": {
       "name": "Finishing Shower"

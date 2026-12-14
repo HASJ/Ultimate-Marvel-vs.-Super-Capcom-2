@@ -26,3 +26,5 @@ RES	2d	sp_smash:HK	OK	41	15	15	24	-	-	far_clock,keep_rec,whiffed,unblocked	-	-
 RES	2d	sp_devital:*	OK	-	-	-	33	-	-	non_attack		
 RES	2d	sp_chaos:*	OK	8	13	13	8	-	-	whiffed,unblocked	-	OTG
 RES	2d	sp_hsmash:*	OK	21	1	1	135	KD	-36	st_from_hit	KD	OTG
+RES	2d	sp_smash_air:LK	NO_ATTACK	-	-	-	-	-	-	no_hitbox		
+RES	2d	sp_smash_air:HK	OK	0	0	0	0	-	-	st_from_hit,keep_rec,contact_cut,keep_act,keep_st,whiffed,not_air	-	-

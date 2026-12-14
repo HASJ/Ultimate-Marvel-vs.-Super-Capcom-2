@@ -28,10 +28,14 @@ MOVE	NORM	Jump HK	j.HK	13	4	17	+10	+9	M	Overhead,AirFin
 MOVE	CMD	Air Throw	j.4/6+HP	-	-	-	-	-	-	Throw
 MOVE	SPEC	Bone-merang (LP)	236+LP	37	1	13	+0	-7	M	Projectile,Calc:Hit/Blk
 MOVE	SPEC	Bone-merang (HP)	236+HP	37	1	13	+0	-7	M	Projectile,Calc:Hit/Blk
+MOVE	SPEC	Bone-merang (air) (LP)	air 236+LP	36	1	2	-	-	M	Projectile
+MOVE	SPEC	Bone-merang (air) (HP)	air 236+HP	36	1	2	-	-	M	Projectile
 MOVE	SPEC	Towering Spine	623+P	16	24	30	Launch	-36	M	
 MOVE	SPEC	Ricochet Slash (LK)	214+LK	40	21	16	-	-	M	
 MOVE	SPEC	Ricochet Slash (HK)	214+HK	48	4	-	KD	-35	M	Calc:Act
 MOVE	SPEC	Ride and Slash	63214+P	30	15	16	KD	-30	M	
+MOVE	SPEC	Ride and Slash (air)	air 63214+P	30	24	16	KD	-28	M	Projectile
 MOVE	HYPER	Stinger Bones	236+PP	28	-	80	KD	-37	M	Projectile,Calc:Rec
 MOVE	HYPER	Bone Burst	214+PP	29	1	50	Launch	-6	M	
+MOVE	HYPER	Bone Burst (air)	air 214+PP	29	1	60	Launch	-15	M	
 NOTE	Ricochet Slash (HK): recovery continues in a later state, so it is not listed

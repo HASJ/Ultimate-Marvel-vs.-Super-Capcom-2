@@ -1,6 +1,6 @@
 # Computed versus measured mismatches: Cable (17)
 
-9 move(s) where the in-game measurement differs from the computed frame data.
+13 move(s) where the in-game measurement differs from the computed frame data.
 
 ## Cable (17): Stand HP `norm_5hp`
 
@@ -38,9 +38,9 @@ Input `236+LP`, status OK.
 |-------|---------:|---------:|------:|
 | st | 20 | 23 | +3 |
 | act | - | 1 |  |
-| rec | 32 | 52 | +20 |
-| hit | -4 | -16 | -12 |
-| blk | -11 | -23 | -12 |
+| rec | 42 | 52 | +10 |
+| hit | -14 | -16 | -2 |
+| blk | -21 | -23 | -2 |
 | vs air | Launch | Launch |  |
 
 Harness note: st_from_hit
@@ -56,9 +56,9 @@ Input `236+HP`, status OK.
 |-------|---------:|---------:|------:|
 | st | 21 | 24 | +3 |
 | act | - | 1 |  |
-| rec | 32 | 78 | +46 |
-| hit | -4 | -18 | -14 |
-| blk | -11 | -25 | -14 |
+| rec | 42 | 78 | +36 |
+| hit | -14 | -18 | -4 |
+| blk | -21 | -25 | -4 |
 | vs air | Launch | Launch |  |
 
 Harness note: st_from_hit
@@ -133,9 +133,9 @@ Input `236+PP`, status OK.
 |-------|---------:|---------:|------:|
 | st | 51 | 29 | -22 |
 | act | - | 1 |  |
-| rec | 26 | 198 | +172 |
+| rec | 64 | 198 | +134 |
 | hit | Launch | Launch |  |
-| blk | +1 | +1 |  |
+| blk | -37 | -37 |  |
 | vs air | Launch | Launch |  |
 
 Harness note: st_from_hit,unblocked
@@ -164,3 +164,78 @@ Harness note: st_from_hit
 - code timer: `pls17_04_grow1:173 timer0 {'LK': 24, 'HK': 24}`
 - code timer: `pls17_04_spin1:190 timer0 {'LK': 9, 'HK': 9}`
 - code timer: `pls17_04_stretch1:205 timer0 {'LK': 10, 'HK': 10}`
+
+## Cable (17): Viper Beam (air) (LP) `sp_viper_air:LP`
+
+Input `air 236+LP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 17 | 20 | +3 |
+| act | - | 1 |  |
+| rec | 30 | 40 | +10 |
+| hit | - | - |  |
+| blk | - | - |  |
+
+Harness note: whiffed,unblocked,not_air
+- code timer: `shl17_00_curve:266 timer1 {'LP': 0, 'HP': 0}`
+- code timer: `viper_move:1764 timer1 {'LP': 14, 'HP': 40}`
+- code timer: `viper_move:1765 cancel_timer {'LP': 16, 'HP': 16}`
+
+## Cable (17): Viper Beam (air) (HP) `sp_viper_air:HP`
+
+Input `air 236+HP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 19 | 22 | +3 |
+| act | - | 1 |  |
+| rec | 30 | 66 | +36 |
+| hit | - | - |  |
+| blk | - | - |  |
+
+Harness note: whiffed,unblocked,not_air
+- code timer: `shl17_00_curve:266 timer1 {'LP': 0, 'HP': 0}`
+- code timer: `viper_move:1764 timer1 {'LP': 14, 'HP': 40}`
+- code timer: `viper_move:1765 cancel_timer {'LP': 16, 'HP': 16}`
+
+## Cable (17): Electrap (air) `sp_electrap_air:*`
+
+Input `air 214+K`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 22 | 22 |  |
+| act | - | 1 |  |
+| rec | 22 | 22 |  |
+| hit | - | - |  |
+| blk | - | - |  |
+
+Harness note: whiffed,unblocked
+- code timer: `shl17_01_move:146 timer0 {'LK': 0, 'HK': 0}`
+- code timer: `shl17_01_move:161 timer1 {'LK': 0, 'HK': 0}`
+- code timer: `shl17_01_move:162 timer1 {'LK': 360, 'HK': 360}`
+- code timer: `shl17_01_burst:208 timer1 {'LK': 20, 'HK': 20}`
+- code timer: `shl17_01_burst:216 timer1 {'LK': 48, 'HK': 48}`
+- code timer: `shl17_01_shock:251 timer1 {'LK': 20, 'HK': 20}`
+- code timer: `shl17_01_shock:261 timer1 {'LK': 0, 'HK': 0}`
+- code timer: `shl17_01_shock:266 timer1 {'LK': 20, 'HK': 20}`
+- code timer: `shl17_01_catch:310 timer0 {'LK': 60, 'HK': 60}`
+- code timer: `shl17_01_spark_set:380 timer0 {'LK': 0, 'HK': 0}`
+- code timer: `shl17_01_spark_init:419 timer0 {'LK': 8, 'HK': 8}`
+
+## Cable (17): Hyper Viper Beam (air) `sp_hviper_air:*`
+
+Input `air 236+PP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 39 | 13 | -26 |
+| act | - | 1 |  |
+| rec | 26 | 158 | +132 |
+| hit | Launch | Launch |  |
+| blk | - | - |  |
+
+Harness note: whiffed,unblocked
+- code timer: `shl17_03_curve:217 timer1 {'LP': 0, 'HP': 0}`
+- code timer: `hviper_move:1373 timer1 {'LP': 135, 'HP': 135}`

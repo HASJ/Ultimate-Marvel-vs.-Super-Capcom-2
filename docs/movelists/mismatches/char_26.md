@@ -1,6 +1,6 @@
 # Computed versus measured mismatches: M. Bison (26)
 
-10 move(s) where the in-game measurement differs from the computed frame data.
+14 move(s) where the in-game measurement differs from the computed frame data.
 
 ## M. Bison (26): Psycho Shot (LP) `sp_shot:LP`
 
@@ -173,3 +173,65 @@ Harness note: st_from_hit,contact_cut,keep_act,keep_rec
 - code timer: `shl26_00_explosion_hit:620 timer1 {'LP': 0, 'HP': 0}`
 - code timer: `explosion_shot:2846 timer0 {'LP': 0, 'HP': 0}`
 - code timer: `explosion_wait:2862 timer0 {'LP': 1, 'HP': 1}`
+
+## M. Bison (26): Double Knee Press (air) `sp_knee_air:*`
+
+Input `air 41236+K`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 13 | 13 |  |
+| act | 14 | 15 | +1 |
+| rec | - | 28 |  |
+| hit | - | KD |  |
+| blk | - | -14 |  |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
+
+## M. Bison (26): Head Press (air) `sp_head_air:*`
+
+Input `air [2]8+K`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 21 | 21 |  |
+| act | 4 | 11 | +7 |
+| rec | - | - |  |
+| hit | - | - |  |
+| blk | - | - |  |
+
+Harness note: far_clock,keep_rec,whiffed,not_air
+- code timer: `head_init:1684 timer0 {'LK': 0, 'HK': 0}`
+- code timer: `head_init:1686 timer0 {'LK': 5, 'HK': 5}`
+- code timer: `head_air:1783 timer0 {'LK': 10, 'HK': 10}`
+
+## M. Bison (26): Somersault Skull Diver (air) `sp_skull_air:*`
+
+Input `air [2]8+P`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 45 | 41 | -4 |
+| act | 12 | 22 | +10 |
+| rec | - | 22 |  |
+| hit | KD | KD |  |
+| blk | - | - |  |
+
+Harness note: whiffed,not_air
+
+## M. Bison (26): Psycho Crusher (air) `sp_crusher_air:*`
+
+Input `air 236+PP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 22 | 22 |  |
+| act | 15 | 39 | +24 |
+| rec | - | 6 |  |
+| hit | KD | KD |  |
+| blk | - | -2 |  |
+| vs air | KD | KD |  |
+- code timer: `crusher_g_start:2342 timer0 {'LP': 96, 'HP': 96}`
+- code timer: `crusher_g_start:2343 timer1 {'LP': 7, 'HP': 7}`
+- code timer: `crusher_j_start:2496 timer0 {'LP': 96, 'HP': 96}`
+- code timer: `crusher_j_start:2497 timer1 {'LP': 7, 'HP': 7}`

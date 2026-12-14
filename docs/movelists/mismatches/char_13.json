@@ -337,5 +337,79 @@
       "magie_next:2527 timer0 {'LP': 120, 'HP': 120}",
       "magie_miss:2545 timer0 {'LP': 10, 'HP': 10}"
     ]
+  },
+  {
+    "char": "13",
+    "name": "Ruby Heart",
+    "move_id": "sp_schwarz_air:*",
+    "move": "Schwarzaile (air)",
+    "input": "air 236+P",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "12",
+      "act": "12",
+      "rec": "-",
+      "hit": "Launch",
+      "blk": "-",
+      "air": "Launch"
+    },
+    "measured": {
+      "st": "12",
+      "act": "30",
+      "rec": "40",
+      "hit": "Launch",
+      "blk": "-40",
+      "air": "Launch"
+    },
+    "deltas": {
+      "act": 18
+    },
+    "note": "",
+    "code_timers": [
+      "schwarz_init:1276 timer0 {'LP': 30, 'HP': 30}",
+      "schwarz_init:1277 timer1 {'LP': 0, 'HP': 0}",
+      "schwarz_next:1445 timer0 {'LP': 30, 'HP': 30}"
+    ]
+  },
+  {
+    "char": "13",
+    "name": "Ruby Heart",
+    "move_id": "sp_flammeile_air:*",
+    "move": "Flammeile (air)",
+    "input": "air 236+PP",
+    "kind": "HYPER",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "13",
+      "act": "16",
+      "rec": "-",
+      "hit": "KD",
+      "blk": "-",
+      "air": "KD"
+    },
+    "measured": {
+      "st": "7",
+      "act": "30",
+      "rec": "34",
+      "hit": "KD",
+      "blk": "-35",
+      "air": "KD"
+    },
+    "deltas": {
+      "st": -6,
+      "act": 14
+    },
+    "note": "",
+    "code_timers": [
+      "flammeile_init:1863 timer0 {'LP': 30, 'HP': 30}",
+      "flammeile_init:1864 timer1 {'LP': 0, 'HP': 0}",
+      "flammeile_next:2040 timer0 {'LP': 30, 'HP': 30}",
+      "flammeile_auto:2073 timer0 {'LP': 30, 'HP': 30}",
+      "ef_mille_start:2599 timer0 {'LP': 10, 'HP': 10}",
+      "ef_mille_end:2640 timer0 {'LP': 10, 'HP': 10}"
+    ]
   }
 ]

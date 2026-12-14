@@ -33,3 +33,8 @@ RES	14	giant_rush:*	SKIP	-	-	-	-	-	-
 RES	14	sp_tenchi:*	OK	13	1	1	95	KD	-39		KD	OTG
 RES	14	sp_pow:*	OK	21	1	1	313	KD	-45	st_from_hit	KD	OTG
 RES	14	sp_enou:*	OK	48	30	30	1	KD	-13		KD	OTG
+RES	14	sp_shienbu_air:*	OK	33	1	1	15	+15	+8		Launch	OTG
+RES	14	sp_fuusetsu_air:*	OK	5	41	23	22	-4	-5		Launch	OTG
+RES	14	sp_seiten_air:LP	OK	8	24	20	23	Launch	-23	air_low	Launch	-
+RES	14	sp_seiten_air:HP	OK	8	24	24	27	-	-	whiffed,unblocked,not_air	-	-
+RES	14	sp_tenchi_air:*	OK	2	1	1	94	KD	-36	far_whiff	KD	OTG

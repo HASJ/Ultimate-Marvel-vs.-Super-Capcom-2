@@ -351,5 +351,46 @@
       "shl35_04_jjudgement_init:1406 timer0 {'LP': 96, 'HP': 96}",
       "judgement_move:1434 timer1 {'LP': 4, 'HP': 4}"
     ]
+  },
+  {
+    "char": "35",
+    "name": "Blackheart",
+    "move_id": "sp_judgement_air:*",
+    "move": "Judgement Day (air)",
+    "input": "air 214+PP",
+    "kind": "HYPER",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "31",
+      "act": "-",
+      "rec": "119",
+      "hit": "KD",
+      "blk": "-",
+      "air": "KD",
+      "down": "OTG"
+    },
+    "measured": {
+      "st": "31",
+      "act": "1",
+      "rec": "119",
+      "hit": "-21",
+      "blk": "-44",
+      "air": "Launch",
+      "down": "OTG"
+    },
+    "deltas": {
+      "act": null,
+      "hit": null,
+      "air": null
+    },
+    "note": "st_from_hit",
+    "code_timers": [
+      "shl35_04_judgement_init:1327 timer0 {'LP': 48, 'HP': 48}",
+      "judgement_init:1395 timer0 {'LP': 96, 'HP': 96}",
+      "judgement_init:1396 timer1 {'LP': 2, 'HP': 2}",
+      "shl35_04_jjudgement_init:1406 timer0 {'LP': 96, 'HP': 96}",
+      "judgement_move:1434 timer1 {'LP': 4, 'HP': 4}"
+    ]
   }
 ]

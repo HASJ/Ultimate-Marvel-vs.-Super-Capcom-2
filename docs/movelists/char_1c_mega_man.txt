@@ -48,26 +48,32 @@ Command Normals
 
 Specials
 --------
-  Move                                     | Input        | St | Act | Rec | Hit    | Blk | Src | Properties
-  -----------------------------------------+--------------+----+-----+-----+--------+-----+-----+-----------
-  Mega Buster (charged)                    | [HP] release | 9  | 1   | 37  | +0     | -7  | [M] | Projectile
-  Mega Uppercut (LP)                       | 623+LP       | 12 | 15  | 27  | Launch | -24 | [M] |
-  Mega Uppercut (HP)                       | 623+HP       | 9  | 29  | 29  | Launch | -40 | [M] |
-  Weapon Activation                        | 236+P        | 26 | 1   | 39  | Launch | +1  | [M] | Projectile
-  Special Weapon Change: Rock Ball (LK)    | 236+LK       | -  | -   | 27  | -      | -   | [M] |
-  Special Weapon Change: Rock Ball (HK)    | 236+HK       | -  | -   | 27  | -      | -   | [M] |
-  Special Weapon Change: Tornado Hold (LK) | 623+LK       | -  | -   | 27  | -      | -   | [M] |
-  Special Weapon Change: Tornado Hold (HK) | 623+HK       | -  | -   | 27  | -      | -   | [M] |
-  Special Weapon Change: Leaf Shield (LK)  | 214+LK       | -  | -   | 27  | -      | -   | [M] |
-  Special Weapon Change: Leaf Shield (HK)  | 214+HK       | -  | -   | 27  | -      | -   | [M] |
+  Move                                     | Input            | St | Act | Rec | Hit    | Blk | Src | Properties
+  -----------------------------------------+------------------+----+-----+-----+--------+-----+-----+-----------
+  Mega Buster (charged)                    | [HP] release     | 9  | 1   | 37  | +0     | -7  | [M] | Projectile
+  Mega Buster (charged) (air)              | air [HP] release | -  | -   | -   | -      | -   | [-] | Soft KD
+  Mega Uppercut (LP)                       | 623+LP           | 12 | 15  | 27  | Launch | -24 | [M] |
+  Mega Uppercut (HP)                       | 623+HP           | 9  | 29  | 29  | Launch | -40 | [M] |
+  Mega Uppercut (air) (LP)                 | air 623+LP       | 5  | 15  | 41  | Launch | -35 | [M] |
+  Mega Uppercut (air) (HP)                 | air 623+HP       | 5  | 29  | 35  | Launch | -43 | [M] |
+  Weapon Activation                        | 236+P            | 26 | 1   | 39  | Launch | +1  | [M] | Projectile
+  Weapon Activation (air)                  | air 236+P        | 2  | 16  | 6   | +8     | +7  | [M] | Projectile
+  Special Weapon Change: Rock Ball (LK)    | 236+LK           | -  | -   | 27  | -      | -   | [M] |
+  Special Weapon Change: Rock Ball (HK)    | 236+HK           | -  | -   | 27  | -      | -   | [M] |
+  Special Weapon Change: Tornado Hold (LK) | 623+LK           | -  | -   | 27  | -      | -   | [M] |
+  Special Weapon Change: Tornado Hold (HK) | 623+HK           | -  | -   | 27  | -      | -   | [M] |
+  Special Weapon Change: Leaf Shield (LK)  | 214+LK           | -  | -   | 27  | -      | -   | [M] |
+  Special Weapon Change: Leaf Shield (HK)  | 214+HK           | -  | -   | 27  | -      | -   | [M] |
 
 Hypers
 ------
-  Move           | Input  | St | Act | Rec | Hit | Blk | Src | Properties
-  ---------------+--------+----+-----+-----+-----+-----+-----+--------------------
-  Rush Drill     | 236+KK | 51 | 1   | 0   | +20 | +26 | [M] | Dur:180F
-  Beat Plane     | 214+KK | -  | -   | 92  | -   | -   | [M] | Projectile,Dur:180F
-  Hyper Mega Man | 236+PP | 20 | 36  | 136 | KD  | -30 | [M] | Invuln:10-33F
+  Move                 | Input      | St | Act | Rec | Hit | Blk | Src | Properties
+  ---------------------+------------+----+-----+-----+-----+-----+-----+--------------------
+  Rush Drill           | 236+KK     | 51 | 1   | 0   | +20 | +26 | [M] | Dur:180F
+  Beat Plane           | 214+KK     | -  | -   | 92  | -   | -   | [M] | Projectile,Dur:180F
+  Beat Plane (air)     | air 214+KK | -  | -   | 92  | -   | -   | [M] | Projectile,Dur:180F
+  Hyper Mega Man       | 236+PP     | 20 | 36  | 136 | KD  | -30 | [M] | Invuln:10-33F
+  Hyper Mega Man (air) | air 236+PP | 21 | 36  | 128 | KD  | -23 | [M] | Invuln:10-34F
 
 [M] = measured in game, [C] = computed from the character data, [-] = no frame data
 
@@ -75,4 +81,7 @@ Notes
 -----
   * Mega Uppercut (LP): start-up or recovery depends on a held button or a code timer
   * Mega Uppercut (HP): start-up or recovery depends on a held button or a code timer
+  * Mega Uppercut (air) (LP): start-up or recovery depends on a held button or a code timer
+  * Mega Uppercut (air) (HP): start-up or recovery depends on a held button or a code timer
   * Beat Plane: start-up or recovery depends on a held button or a code timer
+  * Beat Plane (air): start-up or recovery depends on a held button or a code timer

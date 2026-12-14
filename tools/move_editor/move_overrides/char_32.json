@@ -10,7 +10,37 @@
   "throw_names": {
     "j.4/6+HP": "Air Throw"
   },
-  "moves": {},
+  "moves": {
+    "sp_tackle": {
+      "air_variant": {
+        "name": "Power Tackle (air)",
+        "ground_states_remove": [
+          "21:3"
+        ],
+        "notes": [
+          "In the air only high enough above the floor, once a jump. It ends in animation 21:3 where the ground version ends in 21:2."
+        ]
+      }
+    },
+    "sp_swing": {
+      "air_variant": {
+        "name": "Giant Swing (air)",
+        "states_remove": [
+          "21:6",
+          "21:7"
+        ],
+        "ground_states_remove": [
+          "21:9",
+          "21:10"
+        ]
+      }
+    },
+    "sp_dive": {
+      "air_variant": {
+        "name": "Super Dive (air)"
+      }
+    }
+  },
   "command_names": {
     "j.6HP": "Jump Forward HP"
   }

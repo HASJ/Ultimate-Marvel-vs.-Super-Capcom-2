@@ -327,5 +327,43 @@
     "code_timers": [
       "shaft_up:2796 timer0 {'*': 0}"
     ]
+  },
+  {
+    "char": "24",
+    "name": "Cammy",
+    "move_id": "sp_killerbee_air:*",
+    "move": "Killer Bee Assault (air)",
+    "input": "air 214+PP",
+    "kind": "HYPER",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "-",
+      "act": "-",
+      "rec": "-",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "41",
+      "act": "-",
+      "rec": "-",
+      "hit": "KD",
+      "blk": "-49"
+    },
+    "deltas": {
+      "st": null,
+      "hit": null,
+      "blk": null
+    },
+    "note": "st_from_hit,contact_cut,keep_act,keep_rec",
+    "code_timers": [
+      "killerbee_init:2146 timer0 {'*': 32}",
+      "killerbee_init:2147 timer1 {'*': 0}",
+      "killerbee_dive:2254 timer1 {'*': 1}",
+      "killerbee_dive:2268 timer0 {'*': 16}",
+      "killerbee_catch:2469 timer1 {'*': 8}",
+      "killerbee_keep:2485 timer1 {'*': 24}"
+    ]
   }
 ]

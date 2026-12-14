@@ -108,9 +108,9 @@
     "computed": {
       "st": "11",
       "act": "-",
-      "rec": "25",
+      "rec": "105",
       "hit": "Launch",
-      "blk": "-2",
+      "blk": "-82",
       "air": "Launch"
     },
     "measured": {
@@ -118,13 +118,13 @@
       "act": "1",
       "rec": "49",
       "hit": "Launch",
-      "blk": "-2",
+      "blk": "-82",
       "air": "Launch"
     },
     "deltas": {
       "st": -1,
       "act": null,
-      "rec": 24
+      "rec": -56
     },
     "note": "unblocked",
     "code_timers": [
@@ -151,9 +151,9 @@
     "computed": {
       "st": "13",
       "act": "-",
-      "rec": "32",
+      "rec": "112",
       "hit": "Launch",
-      "blk": "-9",
+      "blk": "-89",
       "air": "Launch"
     },
     "measured": {
@@ -161,13 +161,13 @@
       "act": "1",
       "rec": "61",
       "hit": "Launch",
-      "blk": "-9",
+      "blk": "-89",
       "air": "Launch"
     },
     "deltas": {
       "st": -1,
       "act": null,
-      "rec": 29
+      "rec": -51
     },
     "note": "unblocked",
     "code_timers": [
@@ -556,6 +556,49 @@
       "apple_hit_keep:1888 timer0 {'LK': 24, 'HK': 24}",
       "apple_dish:1943 timer0 {'LK': 2, 'HK': 2}",
       "apple_dish:1952 timer0 {'LK': 32, 'HK': 32}"
+    ]
+  },
+  {
+    "char": "1f",
+    "name": "B.B. Hood",
+    "move_id": "sp_cheer_air:*",
+    "move": "Cheer & Fire (horizontal, air)",
+    "input": "air 623+K",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "4",
+      "act": "-",
+      "rec": "76",
+      "hit": "Launch",
+      "blk": "-",
+      "air": "Launch"
+    },
+    "measured": {
+      "st": "10",
+      "act": "1",
+      "rec": "49",
+      "hit": "Launch",
+      "blk": "-32",
+      "air": "Launch"
+    },
+    "deltas": {
+      "st": 6,
+      "act": null,
+      "rec": -27
+    },
+    "note": "",
+    "code_timers": [
+      "shl1f_00_spark_main:75 timer1 {'LP': 15, 'HP': 15}",
+      "shl1f_00_spark_main:76 timer0 {'LP': 15, 'HP': 15}",
+      "shl1f_00_spark_main:85 timer1 {'LP': 4, 'HP': 4}",
+      "shl1f_00_spark_main:86 timer0 {'LP': 25}",
+      "shl1f_00_spark_main:87 timer0 {'HP': 30}",
+      "shl1f_00_spark_main:112 timer1 {'LP': 4, 'HP': 4}",
+      "shl1f_00_spark_main:123 timer0 {'LP': 0, 'HP': 0}",
+      "cheer_init:2107 timer0 {'LP': 5, 'HP': 5}",
+      "cheer_wait:2137 cancel_timer {'LP': 16, 'HP': 16}"
     ]
   }
 ]

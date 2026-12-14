@@ -42,6 +42,7 @@ MOVE	SPEC	Air Tatsumaki Senpuukyaku (HK)	air 214+HK	7	27(9)	7	Launch	+8	M	AirFin
 MOVE	SPEC	Air Hadouken (LP)	air 236+LP	11	1	49	-18	-25	M	AirFin,Projectile
 MOVE	SPEC	Air Hadouken (HP)	air 236+HP	11	1	55	-24	-31	M	AirFin,Projectile
 MOVE	HYPER	Shinkuu Hadouken	236+PP	27	1	111	KD	-16	M	Projectile
+MOVE	HYPER	Shinkuu Hadouken (air)	air 236+PP	15	1	131	KD	-36	M	Projectile
 MOVE	HYPER	Shinkuu Tatsumaki Senpuukyaku	214+KK	29	108	11	KD	-4	M	
 MOVE	HYPER	Shin Shoryuken	623+PP	16	42	43	KD	-56	M	Invuln:1-25F
 NOTE	Jump MP: recovery continues in a later state, so it is not listed

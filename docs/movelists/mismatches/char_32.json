@@ -209,5 +209,109 @@
       "dive_init:1425 timer0 {'*': 50}",
       "dive_rise:1461 timer0 {'*': 0}"
     ]
+  },
+  {
+    "char": "32",
+    "name": "Colossus",
+    "move_id": "sp_swing_air:LP",
+    "move": "Giant Swing (air) (LP)",
+    "input": "air 236+LP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "22",
+      "act": "30",
+      "rec": "-",
+      "hit": "-",
+      "blk": "-",
+      "air": "Launch"
+    },
+    "measured": {
+      "st": "22",
+      "act": "10",
+      "rec": "23",
+      "hit": "KD",
+      "blk": "-8",
+      "air": "KD"
+    },
+    "deltas": {
+      "act": -20,
+      "air": null
+    },
+    "note": "",
+    "code_timers": [
+      "swing_move:1266 timer0 {'LP': 10, 'HP': 20}"
+    ]
+  },
+  {
+    "char": "32",
+    "name": "Colossus",
+    "move_id": "sp_swing_air:HP",
+    "move": "Giant Swing (air) (HP)",
+    "input": "air 236+HP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "22",
+      "act": "30",
+      "rec": "-",
+      "hit": "-",
+      "blk": "-",
+      "air": "Launch"
+    },
+    "measured": {
+      "st": "22",
+      "act": "20",
+      "rec": "23",
+      "hit": "KD",
+      "blk": "-18",
+      "air": "KD"
+    },
+    "deltas": {
+      "act": -10,
+      "air": null
+    },
+    "note": "",
+    "code_timers": [
+      "swing_move:1266 timer0 {'LP': 10, 'HP': 20}"
+    ]
+  },
+  {
+    "char": "32",
+    "name": "Colossus",
+    "move_id": "sp_dive_air:*",
+    "move": "Super Dive (air)",
+    "input": "air 236+PP",
+    "kind": "HYPER",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "7",
+      "act": "4",
+      "rec": "-",
+      "hit": "HKD",
+      "blk": "-",
+      "air": "HKD",
+      "down": "OTG"
+    },
+    "measured": {
+      "st": "7",
+      "act": "90",
+      "rec": "52",
+      "hit": "HKD",
+      "blk": "-38",
+      "air": "HKD",
+      "down": "OTG"
+    },
+    "deltas": {
+      "act": 86
+    },
+    "note": "",
+    "code_timers": [
+      "dive_init:1425 timer0 {'*': 50}",
+      "dive_rise:1461 timer0 {'*': 0}"
+    ]
   }
 ]

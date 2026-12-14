@@ -31,5 +31,6 @@ MOVE	SPEC	Hyakuretsutou	P mash	5	53(23)	17	-3	-11	M	Projectile
 MOVE	SPEC	Running Hyakuretsutou	6,6+P	1	43(23)	66	Launch	-48	M	Calc:Rec
 MOVE	HYPER	Raimeiken	236+KK	21	1	125	Launch	-3	M	Projectile
 MOVE	HYPER	Cho-Shuriken	236+PP	22	1	77	Launch	-42	M	AirFin,Projectile
+MOVE	HYPER	Cho-Shuriken (air)	air 236+PP	13	-	35	Launch	-	C	AirFin,Projectile
 MOVE	HYPER	Toki-Rai / Toki-Hyo / Toki-En (P / LK / HK)	214+KK/PP	-	-	95	-	-	M	Dur:1152F,Armor
 NOTE	Jump HK: start-up or recovery depends on a held button or a code timer

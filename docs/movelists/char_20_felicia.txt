@@ -49,17 +49,19 @@ Command Normals
 
 Specials
 --------
-  Move                 | Input   | St | Act    | Rec | Hit    | Blk | Src | Properties
-  ---------------------+---------+----+--------+-----+--------+-----+-----+-----------
-  Delta Kick (LK)      | 623+LK  | 7  | 34(30) | 34  | KD     | -20 | [M] |
-  Delta Kick (HK)      | 623+HK  | 7  | 40(36) | 34  | KD     | -25 | [M] |
-  Rolling Buckler (LP) | 236+LP  | 5  | 29     | 12  | -17    | -24 | [M] |
-  Rolling Buckler (HP) | 236+HP  | 7  | 8      | -   | -19    | -26 | [M] | Calc:Act
-  Sand Splash (LK)     | 236+LK  | 10 | 3      | 33  | Launch | -2  | [M] |
-  Sand Splash (HK)     | 236+HK  | 10 | 3      | 33  | Launch | -2  | [M] |
-  Cat Spike (LP)       | 623+LP  | 10 | 4      | 29  | KD     | -15 | [M] |
-  Cat Spike (HP)       | 623+HP  | 19 | 4      | 26  | KD     | -12 | [M] |
-  Hell Cat             | 63214+K | -  | -      | 26  | -      | -   | [M] | Throw
+  Move                  | Input      | St | Act    | Rec | Hit    | Blk | Src | Properties
+  ----------------------+------------+----+--------+-----+--------+-----+-----+-----------
+  Delta Kick (LK)       | 623+LK     | 7  | 34(30) | 34  | KD     | -20 | [M] |
+  Delta Kick (HK)       | 623+HK     | 7  | 40(36) | 34  | KD     | -25 | [M] |
+  Delta Kick (air) (LK) | air 623+LK | 1  | 36(32) | 34  | KD     | -19 | [M] |
+  Delta Kick (air) (HK) | air 623+HK | 1  | 37(33) | 34  | KD     | -20 | [M] |
+  Rolling Buckler (LP)  | 236+LP     | 5  | 29     | 12  | -17    | -24 | [M] |
+  Rolling Buckler (HP)  | 236+HP     | 7  | 8      | -   | -19    | -26 | [M] | Calc:Act
+  Sand Splash (LK)      | 236+LK     | 10 | 3      | 33  | Launch | -2  | [M] |
+  Sand Splash (HK)      | 236+HK     | 10 | 3      | 33  | Launch | -2  | [M] |
+  Cat Spike (LP)        | 623+LP     | 10 | 4      | 29  | KD     | -15 | [M] |
+  Cat Spike (HP)        | 623+HP     | 19 | 4      | 26  | KD     | -12 | [M] |
+  Hell Cat              | 63214+K    | -  | -      | 26  | -      | -   | [M] | Throw
 
 Hypers
 ------

@@ -22,7 +22,12 @@ JOB	cmd_j_6hp	CMD	j.6HP	stand	close,air:12
 JOB	throw_j_4_6_hp	CMD	j.4+HP	none	skip
 JOB	sp_tackle:LK	SPEC	236+LK	auto	close
 JOB	sp_tackle:HK	SPEC	236+HK	auto	close
+JOB	sp_tackle_air:LK	SPEC	air 236+LK	auto	close,air:12
+JOB	sp_tackle_air:HK	SPEC	air 236+HK	auto	close,air:12
 JOB	sp_swing:LP	SPEC	236+LP	auto	close
 JOB	sp_swing:HP	SPEC	236+HP	auto	close
+JOB	sp_swing_air:LP	SPEC	air 236+LP	auto	close,air:12
+JOB	sp_swing_air:HP	SPEC	air 236+HP	auto	close,air:12
 JOB	sp_armor:*	HYPER	214+PP	none	mid,gauge:3,non_attack
 JOB	sp_dive:*	HYPER	236+PP	auto	close,gauge:3
+JOB	sp_dive_air:*	HYPER	air 236+PP	auto	close,air:12,gauge:3

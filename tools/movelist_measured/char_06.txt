@@ -35,3 +35,6 @@ RES	06	sp_sweep:*	OK	24	1	1	44	-	-	st_from_hit,whiffed,unblocked	-	OTG
 RES	06	sp_rapid:*	OK	10	11	5	21	-	-	whiffed,unblocked	-	-
 RES	06	sp_super:*	OK	28	1	1	80	-3	-	st_from_hit,unblocked	Launch	-
 RES	06	sp_mega:*	OK	35	1	1	108	KD	-25	st_from_hit	KD	OTG
+RES	06	sp_blast_air:*	OK	17	1	1	36	-	-	whiffed,unblocked,not_air	-	-
+RES	06	sp_super_air:*	OK	29	1	1	77	+0	-7		Launch	OTG
+RES	06	sp_mega_air:*	OK	29	1	1	92	KD	-9		KD	-

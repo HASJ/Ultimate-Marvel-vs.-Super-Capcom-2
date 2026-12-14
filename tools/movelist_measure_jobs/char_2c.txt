@@ -21,10 +21,15 @@ JOB	norm_jhk	NORM	j.HK	stand	close,air:12
 JOB	cmd_j_2lk	CMD	j.2LK	stand	close,air:12
 JOB	sp_disrupt:LP	SPEC	41236+LP	auto	mid
 JOB	sp_disrupt:HP	SPEC	41236+HP	auto	mid
+JOB	sp_disrupt_air:LP	SPEC	air 41236+LP	auto	mid,air:12
+JOB	sp_disrupt_air:HP	SPEC	air 41236+HP	auto	mid,air:12
 JOB	sp_grav:*	SPEC	63214+LK	auto	close
+JOB	sp_grav_air:*	SPEC	air 63214+LK	auto	close,air:12
 JOB	sp_fly:*	SPEC	214+KK	none	mid,non_attack
+JOB	sp_fly_air:*	SPEC	air 214+KK	none	mid,air:12,non_attack
 JOB	sp_jblast:*	SPEC	air 896+LP	auto	close,air:12
 JOB	sp_field:LK	SPEC	41236+LK	none	mid,non_attack
 JOB	sp_field:HK	SPEC	41236+HK	none	mid,non_attack
 JOB	sp_shock:*	HYPER	236+PP	auto	close,gauge:3
 JOB	sp_tempest:*	HYPER	236+KK	auto	close,gauge:3
+JOB	sp_tempest_air:*	HYPER	air 236+KK	auto	close,air:12,gauge:3

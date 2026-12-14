@@ -51,13 +51,17 @@ MOVE	CMD	Jump HK, stick down	j.2HK	15	20	6	-2	-7	M	Overhead
 MOVE	CMD	Command Throw	63214+HP	-	-	-	-	-	-	Throw
 MOVE	CMD	Air Throw	j.2/4/6+HP	-	-	-	-	-	-	Throw
 MOVE	SPEC	Yoga Fire	236+P	17	1	35	-20	-14	M	AirFin,Projectile
+MOVE	SPEC	Yoga Fire (air)	air 236+P	21	1	35	-	-	M	AirFin,Projectile
 MOVE	SPEC	Yoga Flame (LP)	63214+LP	25	1	61	KD	-40	M	Projectile
 MOVE	SPEC	Yoga Flame (HP)	63214+HP	31	1	107	KD	-35	M	Projectile
 MOVE	SPEC	Yoga Blast (LK)	63214+LK	15	1	51	KD	-30	M	Projectile,Calc:Blk
 MOVE	SPEC	Yoga Blast (HK)	63214+HK	19	1	100	KD	-22	M	Projectile,Calc:Blk
 MOVE	SPEC	Yoga Teleport (L)	623/421+PP/KK	-	-	92	-	-	M	Invuln:1-50F
 MOVE	SPEC	Yoga Teleport (H)	623/421+PP/KK	-	-	92	-	-	M	Invuln:1-50F
+MOVE	SPEC	Yoga Teleport (air) (L)	air 623/421+PP/KK	-	-	92	-	-	M	Invuln:1-50F
+MOVE	SPEC	Yoga Teleport (air) (H)	air 623/421+PP/KK	-	-	92	-	-	M	Invuln:1-50F
 MOVE	SPEC	Yoga Float	214+KK	-	-	20	-	-	M	
+MOVE	SPEC	Yoga Float (air)	air 214+KK	-	-	20	-	-	M	
 MOVE	HYPER	Yoga Inferno	236+PP	34	1	155	HKD	-42	M	AirFin
 MOVE	HYPER	Yoga Strike	236+KK	-	-	130	-	-	M	
 NOTE	2LK (far): timing depends on the code-controlled slide and follow-up; total timing is unknown

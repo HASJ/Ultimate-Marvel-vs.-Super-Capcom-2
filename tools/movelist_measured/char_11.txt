@@ -30,3 +30,6 @@ RES	11	sp_grenade:HP	OK	28	1	1	49	-	-	whiffed,unblocked	-	-
 RES	11	sp_hstars:*	OK	17	33	33	32	Launch	-17	far_whiff	Launch	OTG
 RES	11	sp_tyrant:*	OK	44	1	1	104	KD	-77		-	OTG
 RES	11	sp_rocket:*	OK	9	4	4	261	KD	-64		KD	OTG
+RES	11	sp_stars_air:LP	OK	9	19	19	24	Launch	-4		Launch	-
+RES	11	sp_stars_air:HP	OK	17	34	34	25	Launch	-5		Launch	-
+RES	11	sp_hstars_air:*	OK	17	34	34	24	Launch	-4		Launch	-

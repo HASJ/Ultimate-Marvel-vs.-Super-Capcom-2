@@ -216,5 +216,30 @@
       "pls2f_04_move:157 timer0 {'LP': 8, 'LK': 8, 'HP': 8, 'HK': 8}",
       "elem_k_init:1639 timer0 {'LP': 32, 'LK': 32, 'HP': 32, 'HK': 32}"
     ]
+  },
+  {
+    "char": "2f",
+    "name": "Silver Samurai",
+    "move_id": "sp_hshuriken_air:*",
+    "move": "Cho-Shuriken (air)",
+    "input": "air 236+PP",
+    "kind": "HYPER",
+    "air": true,
+    "status": "NO_ATTACK",
+    "computed": {
+      "st": "13",
+      "act": "-",
+      "rec": "35",
+      "hit": "Launch",
+      "blk": "-"
+    },
+    "measured": null,
+    "deltas": {},
+    "note": "hyper_not_started",
+    "code_timers": [
+      "shl2f_00_init:91 timer0 {'LP': 64, 'HP': 64}",
+      "shl2f_00_init:92 timer1 {'LP': 100, 'HP': 100}",
+      "shl2f_00_move:202 timer1 {'LP': 1000, 'HP': 1000}"
+    ]
   }
 ]

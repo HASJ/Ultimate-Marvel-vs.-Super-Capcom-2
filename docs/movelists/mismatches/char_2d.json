@@ -299,5 +299,26 @@
     "code_timers": [
       "hsmash_init:1953 timer0 {'LK': 10, 'HK': 10}"
     ]
+  },
+  {
+    "char": "2d",
+    "name": "Shuma-Gorath",
+    "move_id": "sp_smash_air:LK",
+    "move": "Mystic Smash (air) (LK)",
+    "input": "air [4]6+LK",
+    "kind": "SPEC",
+    "air": true,
+    "status": "NO_ATTACK",
+    "computed": {
+      "st": "49",
+      "act": "10",
+      "rec": "-",
+      "hit": "Launch",
+      "blk": "-"
+    },
+    "measured": null,
+    "deltas": {},
+    "note": "no_hitbox",
+    "code_timers": []
   }
 ]

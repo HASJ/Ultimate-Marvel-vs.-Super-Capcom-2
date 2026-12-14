@@ -36,3 +36,12 @@ RES	04	sp_magic:*	OK	-	-	-	350	-	-	non_attack
 RES	04	sp_cobras:*	OK	-	-	-	224	-	-	non_attack		
 RES	04	sp_illusion:*	OK	15	9	9	0	Launch	+9		-	OTG
 RES	04	sp_coffins:*	OK	-	-	-	332	-	-	non_attack		
+RES	04	sp_coffin_air:L	OK	-	-	-	67	-	-	non_attack		
+RES	04	sp_coffin_air:H	OK	-	-	-	67	-	-	non_attack		
+RES	04	sp_cobra_air:LP	OK	16	11	11	14	Launch	-7		Launch	-
+RES	04	sp_cobra_air:HP	OK	22	14	14	27	Launch	-23		Launch	-
+RES	04	sp_mummy_air:LP	OK	-	-	-	56	-	-	non_attack		
+RES	04	sp_mummy_air:HP	OK	-	-	-	56	-	-	non_attack		
+RES	04	sp_magic_air:*	OK	-	-	-	225	-	-	non_attack		
+RES	04	sp_cobras_air:*	OK	-	-	-	224	-	-	non_attack		
+RES	04	sp_coffins_air:*	OK	-	-	-	325	-	-	non_attack		

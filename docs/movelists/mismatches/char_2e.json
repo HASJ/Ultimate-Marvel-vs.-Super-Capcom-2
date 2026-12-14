@@ -368,5 +368,83 @@
       "destroyer_move:2058 timer0 {'*': 48}",
       "destroyer_shot:2084 timer0 {'*': 64}"
     ]
+  },
+  {
+    "char": "2e",
+    "name": "War Machine",
+    "move_id": "sp_cannon_air:LP",
+    "move": "Shoulder Cannon (air) (LP)",
+    "input": "air 236+LP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "10",
+      "act": "-",
+      "rec": "45",
+      "hit": "-",
+      "blk": "-",
+      "air": "Launch"
+    },
+    "measured": {
+      "st": "10",
+      "act": "1",
+      "rec": "45",
+      "hit": "-8",
+      "blk": "-",
+      "air": "Launch"
+    },
+    "deltas": {
+      "act": null
+    },
+    "note": "unblocked,air_low",
+    "code_timers": [
+      "cannon_move:1428 timer0 {'LP': 0, 'HP': 0}",
+      "cannon_move:1429 cancel_timer {'LP': 16, 'HP': 16}",
+      "cannon_shot:1441 timer0 {'LP': 3, 'HP': 3}",
+      "cannon_air_init:1488 timer1 {'LP': 0, 'HP': 0}",
+      "cannon_air_move:1500 timer0 {'LP': 0, 'HP': 0}",
+      "cannon_air_move:1501 cancel_timer {'LP': 16, 'HP': 16}",
+      "cannon_air_shot:1512 timer0 {'LP': 3, 'HP': 3}"
+    ]
+  },
+  {
+    "char": "2e",
+    "name": "War Machine",
+    "move_id": "sp_cannon_air:HP",
+    "move": "Shoulder Cannon (air) (HP)",
+    "input": "air 236+HP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "21",
+      "act": "-",
+      "rec": "58",
+      "hit": "-",
+      "blk": "-",
+      "air": "Launch"
+    },
+    "measured": {
+      "st": "21",
+      "act": "1",
+      "rec": "58",
+      "hit": "-13",
+      "blk": "-",
+      "air": "Launch"
+    },
+    "deltas": {
+      "act": null
+    },
+    "note": "unblocked,air_low",
+    "code_timers": [
+      "cannon_move:1428 timer0 {'LP': 0, 'HP': 0}",
+      "cannon_move:1429 cancel_timer {'LP': 16, 'HP': 16}",
+      "cannon_shot:1441 timer0 {'LP': 3, 'HP': 3}",
+      "cannon_air_init:1488 timer1 {'LP': 0, 'HP': 0}",
+      "cannon_air_move:1500 timer0 {'LP': 0, 'HP': 0}",
+      "cannon_air_move:1501 cancel_timer {'LP': 16, 'HP': 16}",
+      "cannon_air_shot:1512 timer0 {'LP': 3, 'HP': 3}"
+    ]
   }
 ]

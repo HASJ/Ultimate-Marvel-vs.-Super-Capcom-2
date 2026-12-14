@@ -21,6 +21,28 @@
           "distance": "close",
           "setup": "close"
         }
+      },
+      "air_variant": {
+        "states_remove": [
+          "21:0"
+        ],
+        "hits_remove": [
+          "0x30"
+        ],
+        "ground_states_remove": [
+          "21:2"
+        ],
+        "ground_hits_remove": [
+          "0x3d"
+        ]
+      }
+    },
+    "sp_buster_air": {
+      "measure": {
+        "*": {
+          "distance": "close",
+          "setup": "close,air:12"
+        }
       }
     },
     "sp_flower": {
@@ -29,6 +51,28 @@
         "*": {
           "distance": "close",
           "setup": "close"
+        }
+      },
+      "air_variant": {
+        "states_remove": [
+          "21:3"
+        ],
+        "hits_remove": [
+          "0x33"
+        ],
+        "ground_states_remove": [
+          "21:5"
+        ],
+        "ground_hits_remove": [
+          "0x34"
+        ]
+      }
+    },
+    "sp_flower_air": {
+      "measure": {
+        "*": {
+          "distance": "close",
+          "setup": "close,air:12"
         }
       }
     },
@@ -40,6 +84,43 @@
           "distance": "close",
           "non_attack": true
         }
+      },
+      "air_variant": {
+        "states_remove": [
+          "21:9",
+          "21:10",
+          "21:11",
+          "21:13"
+        ],
+        "hits_remove": [
+          "0x39",
+          "0x3a"
+        ],
+        "ground_states_remove": [
+          "21:14"
+        ],
+        "notes": [
+          "In the air only while the Leaf Shield is out: it throws the shield."
+        ]
+      }
+    },
+    "sp_item_air": {
+      "measure": {
+        "*": {
+          "distance": "close",
+          "non_attack": true,
+          "setup": "close,air:12"
+        }
+      }
+    },
+    "sp_hyper_roll": {
+      "air_variant": {
+        "states_remove": [
+          "22:1"
+        ],
+        "ground_states_remove": [
+          "22:2"
+        ]
       }
     },
     "sp_item_sel": {

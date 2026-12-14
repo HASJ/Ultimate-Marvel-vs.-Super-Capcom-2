@@ -1,6 +1,6 @@
 # Computed versus measured mismatches: Morrigan (03)
 
-16 move(s) where the in-game measurement differs from the computed frame data.
+21 move(s) where the in-game measurement differs from the computed frame data.
 
 ## Morrigan (03): Stand HP `norm_5hp`
 
@@ -193,10 +193,10 @@ Input `236+KK`, status OK.
 | Field | Computed | Measured | Delta |
 |-------|---------:|---------:|------:|
 | st | 30 | 30 |  |
-| act | 8 | 8 |  |
-| rec | - | - |  |
-| hit | - | KD |  |
-| blk | - | -39 |  |
+| act | 38 | 38 |  |
+| rec | 20 | 20 |  |
+| hit | -39 | KD |  |
+| blk | -39 | -39 |  |
 | vs air | Launch | KD |  |
 | vs downed | OTG | OTG |  |
 
@@ -248,3 +248,77 @@ Input `623+PP`, status OK.
 
 Harness note: st_from_hit
 - code timer: `silhouette_wait:2729 timer0 {'LP': 300, 'HP': 300}`
+
+## Morrigan (03): Soul Fist (air) (LP) `sp_soul_air:LP`
+
+Input `air 236+LP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 11 | 11 |  |
+| act | - | 1 |  |
+| rec | 44 | 44 |  |
+| hit | - | - |  |
+| blk | - | - |  |
+
+Harness note: whiffed,unblocked,not_air
+
+## Morrigan (03): Soul Fist (air) (HP) `sp_soul_air:HP`
+
+Input `air 236+HP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 11 | 11 |  |
+| act | - | 1 |  |
+| rec | 44 | 44 |  |
+| hit | - | - |  |
+| blk | - | - |  |
+
+Harness note: whiffed,unblocked,not_air
+
+## Morrigan (03): Shadow Blade (air) (LP) `sp_blade_air:LP`
+
+Input `air 623+LP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 33 | 7 | -26 |
+| act | 12 | 12 |  |
+| rec | 8 | 43 | +35 |
+| hit | KD | KD |  |
+| blk | - | - |  |
+
+Harness note: whiffed,unblocked,not_air
+
+## Morrigan (03): Shadow Blade (air) (HP) `sp_blade_air:HP`
+
+Input `air 623+HP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 30 | 4 | -26 |
+| act | 18 | 18 |  |
+| rec | 8 | 50 | +42 |
+| hit | KD | KD |  |
+| blk | - | - |  |
+
+Harness note: whiffed,unblocked,not_air
+
+## Morrigan (03): Darkness Illusion (air) `sp_illusion_air:*`
+
+Input `air 236+KK`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 95 | 22 | -73 |
+| act | 8 | 28 | +20 |
+| rec | - | 34 |  |
+| hit | - | KD |  |
+| blk | - | -44 |  |
+| vs air | Launch | KD |  |
+- code timer: `shl03_03_illusion_appear:109 timer0 {'LK': 1, 'HK': 1}`
+- code timer: `shl03_03_illusion_land:192 timer0 {'LK': 30, 'HK': 30}`
+- code timer: `shl03_03_jillusion_appear:230 timer0 {'LK': 1, 'HK': 1}`
+- code timer: `illusion_wait:2813 timer0 {'LK': 40, 'HK': 40}`
+- code timer: `jillusion_wait:3213 timer0 {'LK': 30, 'HK': 30}`

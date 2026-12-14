@@ -27,6 +27,56 @@
     "j.4/6+HP": "Air Throw"
   },
   "moves": {
+    "sp_hyakuretsu": {
+      "states_add": [
+        [
+          21,
+          13
+        ],
+        [
+          21,
+          15
+        ],
+        [
+          21,
+          16
+        ],
+        [
+          21,
+          18
+        ]
+      ],
+      "hits_add": [
+        [
+          "0x53"
+        ],
+        [
+          "0x55"
+        ]
+      ],
+      "air_variant": {
+        "states_remove": [
+          "21:7",
+          "21:9",
+          "21:10",
+          "21:12"
+        ],
+        "hits_remove": [
+          "0x4d",
+          "0x4f"
+        ],
+        "ground_states_remove": [
+          "21:13",
+          "21:15",
+          "21:16",
+          "21:18"
+        ],
+        "ground_hits_remove": [
+          "0x53",
+          "0x55"
+        ]
+      }
+    },
     "sp_shichisei": {
       "name": "Shichisei Ranka",
       "properties": [
@@ -36,6 +86,14 @@
         "*": {
           "distance": "close",
           "setup": "close,air:12,gauge:3"
+        }
+      }
+    },
+    "sp_hyakuretsu_air": {
+      "measure": {
+        "*": {
+          "input": "LK,LK,LK,LK,LK,LK,LK,LK",
+          "display": "air K mash"
         }
       }
     }

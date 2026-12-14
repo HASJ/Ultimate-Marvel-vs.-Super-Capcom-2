@@ -31,3 +31,10 @@ RES	26	sp_fly:*	OK	-	-	-	20	-	-	non_attack
 RES	26	sp_nightmare:*	OK	31	65	61	22	KD	-34	far_clock,keep_rec	KD	OTG
 RES	26	sp_crusher:*	OK	34	20	11	30	KD	-27	st_from_hit,contact_cut,keep_act,keep_rec	KD	-
 RES	26	sp_explosion:*	OK	27	1	1	79	KD	-9	st_from_hit,contact_cut,keep_act,keep_rec	KD	-
+RES	26	sp_knee_air:*	OK	13	15	15	28	KD	-14		Launch	OTG
+RES	26	sp_warp_air:L	OK	-	-	-	73	-	-	non_attack		
+RES	26	sp_warp_air:H	OK	-	-	-	73	-	-	non_attack		
+RES	26	sp_head_air:*	OK	21	11	11	98	-	-	far_clock,keep_rec,whiffed,not_air	-	-
+RES	26	sp_skull_air:*	OK	41	22	22	22	-	-	whiffed,not_air	-	-
+RES	26	sp_fly_air:*	OK	-	-	-	20	-	-	non_attack		
+RES	26	sp_crusher_air:*	OK	22	39	39	6	KD	-2		KD	-
