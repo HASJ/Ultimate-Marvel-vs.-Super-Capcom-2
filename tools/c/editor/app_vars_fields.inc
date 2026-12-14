@@ -157,6 +157,7 @@
     /* bounce */
     const char *var_bounce_prop, *var_bounce_need_air, *var_bounce_no_fly, *var_bounce_height;
     /* "Against an Airborne Opponent" (air_hit_rules, src/pl_bounce.c): the version on show, then its fields */
+    const char *var_hd_audit; /* the readout of "Also Decided Outside This Hit Row" */
     const char *var_air_level, *var_air_on, *var_air_down, *var_air_launch, *var_air_vector, *var_air_power;
     /* cancel options */
     const char *var_cancel_status, *var_cancel_jump, *var_cancel_special, *var_cancel_hyper, *var_cancel_separate;

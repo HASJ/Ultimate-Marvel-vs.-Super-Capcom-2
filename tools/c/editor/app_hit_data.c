@@ -20,6 +20,7 @@
 
 #include "constants.h"
 #include "field_bits.h"
+#include "hit_audit.h"
 #include "mismatch_triage.h"
 #include "pyfloat.h"
 
@@ -346,6 +347,24 @@ void app_air_launch_set(App *app, int64_t vector, int64_t power)
     sync_air_to_ui(app, false);
 }
 
+/* "Also Decided Outside This Hit Row": move code that changes the opponent's reaction, rule tables and engine lines
+   that name the hit row, and what an opponent in another stance takes (lib/hit_audit.h). The source is read once a
+   run, on the first hit row shown. */
+void app_sync_hit_audit(App *app)
+{
+    const HitData *hd = app_current_hit_data(app);
+    if (!hd || app->no_active_hit_data || !app->repo_root) {
+        tkc_var_set(app->tk, app->var_hd_audit, "");
+        return;
+    }
+    if (!app->hit_audit) app->hit_audit = hit_audit_new(app->repo_root);
+    const ActionEntry *act = app->current_action;
+    char *text = hit_audit_row_text(app->hit_audit, app->char_id, app->current_atck_no, hd->damage_type & CONST_DM_NO_MASK,
+                                    act ? &act->routine_hints : NULL);
+    tkc_var_set(app->tk, app->var_hd_audit, *text ? text : APP_AUDIT_NONE);
+    free(text);
+}
+
 void app_sync_hit_data_to_ui(App *app)
 {
     const HitData *hd = app_current_hit_data(app);
@@ -360,6 +379,7 @@ void app_sync_hit_data_to_ui(App *app)
         sync_air_to_ui(app, pick);
     }
     app_sync_cancel_to_ui(app);
+    app_sync_hit_audit(app);
     if (!hd) return;
 
     Tkc *tk = app->tk;
@@ -575,6 +595,7 @@ bool app_on_hit_data_changed(App *app)
     app->suppress_callbacks = false;
     const ConstIdNameDesc *dm = constants_dm_type(dm_no);
     tkc_var_set(tk, app->var_hd_dm_desc, dm ? dm->desc : "");
+    app_sync_hit_audit(app); /* the reaction decides what another stance takes */
     app_update_physics_readouts(app);
     app_redraw_canvas(app);
     app_refresh_attack_table(app);
@@ -682,5 +703,6 @@ void app_on_bounce_changed(App *app)
 
 void app_hit_data_free(App *app)
 {
-    (void)app;
+    hit_audit_free(app->hit_audit);
+    app->hit_audit = NULL;
 }

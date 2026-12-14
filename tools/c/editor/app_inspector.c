@@ -381,6 +381,14 @@ static void air_cell(App *app, const char *cell)
     app->air_widgets[4] = air_spin(app, r, "Air Knockback Power (0..15):", app->var_air_power, 15, "hd_air_power");
 }
 
+/* What decides this hit outside its hit row, found in the game's source (lib/hit_audit.h): read-only. */
+static void audit_cell(App *app, const char *cell)
+{
+    Tkc *tk = app->tk;
+    const char *box = section(tk, cell, "Also Decided Outside This Hit Row (found in the game's source)");
+    readout(tk, box, app->var_hd_audit, "Plain.TLabel", NULL, "0");
+}
+
 static void gauge_cell(App *app, const char *cell)
 {
     Tkc *tk = app->tk;
@@ -498,6 +506,7 @@ void app_build_inspector(App *app, const char *parent)
     guard_cell(app, column_flow_cell(flow));
     flow = tab(app, inspector_tabs[1]);
     knockback_cell(app, column_flow_cell(flow));
+    audit_cell(app, column_flow_cell(flow));
     bounce_cell(app, column_flow_cell(flow));
     air_cell(app, column_flow_cell(flow));
     flow = tab(app, inspector_tabs[2]);

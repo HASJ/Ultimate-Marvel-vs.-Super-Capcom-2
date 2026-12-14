@@ -40,7 +40,7 @@ static void test_inspector_has_three_merged_tabs_with_every_old_section(void)
 {
     OPEN();
     static const char *const names[] = {"Hit, Guard & Stun", "Knockback & Bounce", "Gauge, Cancels & Other"};
-    static const size_t counts[] = {2, 3, 3};
+    static const size_t counts[] = {2, 4, 3};
     TKC(tk, app->insp, "tabs");
     StrList tabs = tkc_result_list(tk);
     CHECK_INT_EQ(tabs.n, 3);

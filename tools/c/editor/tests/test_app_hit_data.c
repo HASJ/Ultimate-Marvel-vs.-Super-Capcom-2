@@ -521,6 +521,29 @@ static void test_the_airborne_block_edits_saves_and_drags(void)
     app_test_shared_end();
 }
 
+/* "Also Decided Outside This Hit Row": the readout names the code of Akuma's dive kick that takes the opponent's
+   recoveries (s_pl1e.c, kuujin_hard_down) and what the push-back does to an opponent in the air; a hit with nothing
+   outside its row says so only when its reaction is the same in every stance. */
+static void test_the_audit_readout_names_what_is_outside_the_hit_row(void)
+{
+    OPEN(0x1E);
+    app_select_atck_no(app, 0x15, false);
+    REQUIRE(app_current_hit_data(app) && !app->no_active_hit_data);
+    const char *text = tkc_var_get(tk, app->var_hd_audit);
+    CHECK(strstr(text, "kuujin_hard_down") != NULL);
+    CHECK(strstr(text, "ukemi_flag") != NULL && strstr(text, "src/s_pl1e.c:") != NULL);
+    CHECK(strstr(text, "air_hit_rules") == NULL); /* a table the form edits is not repeated */
+    HitData *hd = app_current_hit_data(app);
+    int64_t old = hd->damage_type;
+    hd->damage_type = 0;
+    app_sync_hit_data_to_ui(app);
+    CHECK(strstr(tkc_var_get(tk, app->var_hd_audit), "Opponent in the air: reacts as 1:") != NULL);
+    CHECK(strstr(tkc_var_get(tk, app->var_hd_audit), "Opponent lying down:") != NULL);
+    hd->damage_type = old;
+    app_sync_hit_data_to_ui(app);
+    app_test_shared_end();
+}
+
 void suite_app_hit_data(void)
 {
     test_an_unreadable_hit_data_field_reports_why();
@@ -534,6 +557,7 @@ void suite_app_hit_data(void)
     test_invalid_hit_data_edit_is_atomic();
     test_a_hit_data_spin_arrow_pushes_one_undo();
     test_07_gui_smoke_and_hitbox_drag();
+    test_the_audit_readout_names_what_is_outside_the_hit_row();
     test_hit_row_survives_the_form_for_every_byte_value();
     test_a_named_level_replaces_an_unknown_label();
     test_the_hit_form_lists_the_users_of_its_row();

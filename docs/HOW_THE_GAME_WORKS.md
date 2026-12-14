@@ -1258,6 +1258,11 @@ change `dm_no` before `dm_tbl` is called:
     `dm_lv`; the angle also replaces the attacker's own direction on a hit that uses it (`ATCK_DIR`).
   - The move editor writes the rows: the "Against an Airborne Opponent" block of its Knockback & Bounce tab. Akuma's
     light dive (`j236LK`, a hard knockdown) is the one row.
+- Not everything that decides a hit is in its hit row or in these tables: a character's own code can write the
+  opponent's reaction fields while its move runs (and such a write is lost when the move is cancelled in the hit
+  stop), give the attack an attribute, and the engine names some hit rows in its own code. `tools/c/build/hit_audit`
+  lists every such place from the source, and the move editor shows them for the hit row on show ("Also Decided
+  Outside This Hit Row"); see `tools/c/README.md`.
 - The first wall contact from a wall-bounce hit rebounds. The second stops the fighter at the wall and drops
   them straight into a soft knockdown. Later wall-bounce hits follow their launch into a soft knockdown, with normal
   wall limits and no wall-hit reaction. Forced wall bounces follow the same rule.

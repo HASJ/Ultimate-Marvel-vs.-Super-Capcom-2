@@ -1249,8 +1249,6 @@ static bool draw_canvas_items(App *app)
         {
             double lx, ly;
             if (air_launch_get(app, app->current_atck_no, &lx, &ly)) {
-                bool own_air = false;
-                bool own = dm_no_has_arrow(dm_no, &own_air);
                 double away = face_right ? 1.0 : -1.0;
                 double own_x = own ? disp_vx * away : 0.0;
                 double own_y = own ? -disp_vy : 0.0;

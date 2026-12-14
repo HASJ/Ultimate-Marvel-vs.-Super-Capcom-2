@@ -914,6 +914,9 @@ void app_on_bounce_changed(App *app);    /* _on_bounce_changed (4222) */
 extern const char *const APP_AIR_LEVELS[3]; /* Both versions, Light version, Heavy version */
 extern const char *const APP_AIR_DOWNS[3];  /* the hit row's own reaction, soft knockdown, hard knockdown */
 void app_on_air_changed(App *app);       /* a field of the block was edited */
+/* "Also Decided Outside This Hit Row": what lib/hit_audit.h finds for the hit row and state on show */
+#define APP_AUDIT_NONE "Nothing found: the hit row and the rules on this tab decide this hit."
+void app_sync_hit_audit(App *app);
 void app_on_air_level_selected(App *app); /* the Version choice: the fields show that version */
 /* The airborne rule of the version on show for the current hit row, NULL when it has none; mutable for the canvas's
  * drag, which goes through app_air_launch_set. */

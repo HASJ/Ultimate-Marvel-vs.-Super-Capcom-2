@@ -5,6 +5,9 @@
     int64_t air_pick_char, air_pick_row;
     bool air_picked;
     const char *air_widgets[5];
+    /* "Also Decided Outside This Hit Row": the findings of lib/hit_audit.h, read from the game's source the first
+     * time a hit row is shown and kept for the run */
+    struct HitAudit *hit_audit;
     /* the tip of the canvas's own airborne launch arrow, which a drag moves (app_canvas.c) */
     bool air_tip_on;
     double air_tip_px[2], air_start_px[2];

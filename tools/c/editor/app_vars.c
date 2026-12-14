@@ -249,6 +249,7 @@ static void init_vars(App *app)
         {&app->var_bounce_no_fly, "bounce_no_fly", "1"},
         {&app->var_bounce_height, "bounce_height", "0.0"},
         /* against an airborne opponent */
+        {&app->var_hd_audit, "hd_audit", ""},
         {&app->var_air_level, "air_level", APP_AIR_LEVELS[0]},
         {&app->var_air_on, "air_on", "0"},
         {&app->var_air_down, "air_down", APP_AIR_DOWNS[0]},
