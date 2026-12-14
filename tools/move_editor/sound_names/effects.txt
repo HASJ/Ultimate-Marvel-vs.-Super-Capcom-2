@@ -1,0 +1,178 @@
+# The shared sound effects (SE_COMN.BIN): <number> <use|heard> <name>. A frame asks for effect N with se 128 + N.
+# "use" is taken from where the sound is used, nobody heard it; "heard" is a person's, and stays.
+0	use	hit, light
+# used by: src/sound.c: dm_se_req (hit_se_tbl)
+# used by: attack rows with Hit Sound 1, 5, 9, 20 (454 rows in the cast)
+# used by: Rogue: Shun Goku Satsu (Akuma's power); SonSon: win pose; Mega Man: Weapon Activation; Akuma: Shun Goku Satsu; Charlie: throw; Sakura: Shun Goku Satsu; Dhalsim: throw; Ken: in code: nml_k_roll; Gambit: throw, in code: nml_k_hold, in code: jump_k_start; Captain Commando: throw
+1	use	hit, medium
+# used by: src/sound.c: dm_se_req (hit_se_tbl)
+# used by: attack rows with Hit Sound 2, 6, 10 (634 rows in the cast)
+# used by: Iceman: throw; Rogue: Shun Goku Satsu (Akuma's power); Captain America: throw; Amingo: throw; Marrow: in code: nml_p_hit, in code: jump_p_hit; Akuma: Shun Goku Satsu; B.B. Hood: Apple for You; Sakura: Shun Goku Satsu, throw; Dan: throw
+2	use	hit, heavy
+# used by: src/sound.c: dm_se_req (hit_se_tbl)
+# used by: attack rows with Hit Sound 3, 7, 11 (974 rows in the cast)
+# used by: Guile: throw; Wolverine: in code: nml_k_jump, in code: nml_k_hold_hit; Ruby Heart: intro, throw, Rafale Cannon; Felicia: Please Help Me; Dhalsim: throw; Juggernaut: throw; Spiral: in code: nml_p_move; Jin: in code: nml_k_mash; Wolverine (Bone): in code: nml_k_jump, in code: nml_k_hold_hit; Servbot: throw
+3	use	hit, special
+# used by: src/sound.c: dm_se_req (hit_se_tbl)
+# used by: attack rows with Hit Sound 4, 8, 12 (572 rows in the cast)
+# used by: Hulk: j.HP, jumping punches; Hayato: throw; B.B. Hood: Apple for You; Thanos: throw
+4	use	hit, Hit Sound 13
+# used by: attack rows with Hit Sound 13 (91 rows in the cast)
+# used by: Hayato: Black Hayato; Marrow: throw; Captain Commando: in code: pls38_02_main
+5	use	hit, Hit Sound 14
+# used by: attack rows with Hit Sound 14 (41 rows in the cast)
+# used by: Wolverine: in code: nml_p_hold_hit, in code: nml_k_slam, in code: jump_p_hold_hit, in code: jump_p_leap_start; Jill: throw; Hayato: Black Hayato; B.B. Hood: throw, Beautiful Memory; Silver Samurai: intro; Wolverine (Bone): in code: nml_p_hold_hit, in code: nml_k_slam, in code: jump_p_hold_hit, in code: jump_p_leap_start
+6	use	hit, Hit Sound 15, 16
+# used by: attack rows with Hit Sound 15, 16 (242 rows in the cast)
+# used by: Jill: Tyrant Escape; Hayato: Black Hayato, throw; Marrow: throw; B.B. Hood: throw
+7	use	hit, Hit Sound 21
+# used by: attack rows with Hit Sound 21 (23 rows in the cast)
+# used by: Jill: throw; B.B. Hood: Smile & Missile, Apple for You
+8	use	hit, Hit Sound 17, 18
+# used by: attack rows with Hit Sound 17, 18 (128 rows in the cast)
+9	use	hit, Hit Sound 22
+# used by: attack rows with Hit Sound 22 (7 rows in the cast)
+# used by: Thanos: throw, Soul Gem
+10	use	hit, Hit Sound 23
+# used by: attack rows with Hit Sound 23 (0 rows in the cast)
+# used by: Silver Samurai: in code: shl2f_04_move
+11	use	hit, Hit Sound 24
+# used by: attack rows with Hit Sound 24 (0 rows in the cast)
+# used by: Amingo: throw; Sakura: throw
+12	use	hit, Hit Sound 25
+# used by: attack rows with Hit Sound 25 (2 rows in the cast)
+# used by: Zangief: throw, in code: nml_k_hold; Jill: Zombie Escape
+13	use	hit, Hit Sound 19
+# used by: attack rows with Hit Sound 19 (16 rows in the cast)
+# used by: Venom: Venom Web
+14	use	hit, Hit Sound 26
+# used by: attack rows with Hit Sound 26 (6 rows in the cast)
+# used by: SonSon: throw
+15	use	hit, Hit Sound 27
+# used by: attack rows with Hit Sound 27 (8 rows in the cast)
+# used by: Felicia: throw
+16	use	hit, Hit Sound 28
+# used by: attack rows with Hit Sound 28 (12 rows in the cast)
+17	use	hit on a heavy body, light
+# used by: src/sound.c: heavy_se (heavy_se_tbl)
+18	use	hit on a heavy body, medium
+# used by: src/sound.c: heavy_se (heavy_se_tbl)
+19	use	hit on a heavy body, heavy
+# used by: src/sound.c: heavy_se (heavy_se_tbl)
+20	use	swing, light
+# used by: include/pl_def.h: SE_SWING_L
+# used by: Ryu: Shinkuu Tatsumaki Senpuukyaku, standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Zangief: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Guile: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Morrigan: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Anakaris: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Strider Hiryu: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Cyclops: Rapid Punches, standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Wolverine: standing kicks, crouching kicks, jumping kicks; Psylocke: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Iceman: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Rogue: 5LP, 5LK, 2LP, 2LK, j.LP, jumping punches, j.LK, jumping kicks; Captain America: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Spider-Man: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks, in code: pl0c_upper; Hulk: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Venom: standing punches, crouching punches, standing kicks, crouching kicks; Doctor Doom: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Tron Bonne: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Jill: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Hayato: standing kicks, crouching kicks, jumping kicks; Ruby Heart: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; SonSon: Seiten Rengeki, special moves, standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Amingo: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Marrow: standing kicks, crouching kicks, jumping kicks; Cable: 5LP, 5LK, 2LP, 2LK, j.LP, jumping punches, j.LK, jumping kicks; Chun-Li: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Mega Man: special moves, standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Roll: special moves, standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Akuma: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; B.B. Hood: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Felicia: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Charlie: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Sakura: Shououken, Dark Shououken, Air Shououken, Dark Air Shououken, Midare Zakura, Dark Midare Zakura, in code: nml_atck, in code: jump_atck; Dan: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Cammy: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Dhalsim: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks, in code: lever_atck1_move; M. Bison: 5MK, taunt, command moves, standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Ken: intro, standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Gambit: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Juggernaut: in code: nml_atck, in code: jump_atck; Storm: 5LK, 2LK, j.LK, jumping kicks; Sabretooth: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks, in code: crouch_hp_init; Magneto: in code: jump_atck; Shuma-Gorath: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; War Machine: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Silver Samurai: j.LK, jumping kicks; Omega Red: standing punches, crouching punches, standing kicks, crouching kicks, jumping kicks; Spiral: 5HP, standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Colossus: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Iron Man: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Sentinel: standing punches, crouching punches, standing kicks, crouching kicks; Blackheart: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Thanos: 5LP, 5LK, 2LP, 2LK, j.LP, jumping punches, j.LK, jumping kicks, taunt, command moves; Jin: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Captain Commando: in code: nml_atck, in code: jump_atck; Wolverine (Bone): standing kicks, crouching kicks, jumping kicks
+21	use	swing, medium
+# used by: include/pl_def.h: SE_SWING_M
+# used by: Ryu: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Zangief: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks, in code: pl01_upper; Guile: Sonic Hurricane, standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Morrigan: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Anakaris: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Cyclops: Rapid Punches, Cyclone Kick, standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks, in code: pl06_upper; Wolverine: standing kicks, crouching kicks, jumping kicks; Psylocke: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks, in code: pl08_upper; Iceman: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Rogue: 5MP, 5MK, 2MP, 2MK, j.MP, jumping punches, j.MK, jumping kicks; Captain America: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Spider-Man: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks, in code: pl0c_upper; Hulk: 5LP, 2MP, 2MK, standing punches, standing kicks, jumping punches, jumping kicks; Venom: standing punches, crouching punches, standing kicks, crouching kicks, in code: pl0e_upper; Doctor Doom: standing punches, crouching punches, standing kicks, crouching kicks, jumping kicks, in code: pl0f_upper; Tron Bonne: standing punches, crouching kicks, jumping punches, jumping kicks; Jill: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Hayato: standing kicks, crouching kicks, jumping kicks; Ruby Heart: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; SonSon: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks, Wall Walk; Amingo: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks, in code: pl15_upper; Marrow: standing kicks, crouching kicks, jumping kicks, in code: pl16_upper; Cable: 5MP, 5MK, 2MP, 2MK, j.MP, jumping punches, j.MK, jumping kicks, Electrap, special moves, in code: pl17_upper; Chun-Li: Senretsukyaku, standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Mega Man: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Roll: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Akuma: 6+HP, 6+HK, taunt, command moves, standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; B.B. Hood: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks, in code: pl1f_upper; Felicia: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Charlie: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks, in code: snapback_jump; Sakura: in code: nml_atck, in code: jump_atck, in code: pl22_upper; Dan: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Cammy: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Dhalsim: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks, in code: lever_atck1_move, in code: pl25_upper; M. Bison: 5HK, standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Ken: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Gambit: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Juggernaut: in code: nml_atck, in code: jump_atck; Storm: j.MK, jumping kicks; Sabretooth: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Magneto: in code: jump_atck; Shuma-Gorath: 5HK, standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks, in code: pl2d_upper; War Machine: standing punches, crouching punches, standing kicks, jumping kicks; Omega Red: standing punches, standing kicks, crouching kicks, jumping punches, jumping kicks, in code: pl30_upper; Spiral: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Colossus: standing punches, standing kicks, crouching kicks; Iron Man: standing punches, crouching punches, standing kicks, jumping kicks; Sentinel: crouching kicks; Blackheart: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks, in code: pl35_upper; Thanos: 5MP, 5MK, 5HK, 2MP, 2MK, j.MP, jumping punches, j.MK, jumping kicks, taunt, command moves; Jin: 5MK, 2MK, j.HK, jumping kicks, taunt, command moves, standing punches, crouching punches, jumping punches, jumping kicks, in code: upper_init, in code: punch_init; Captain Commando: in code: nml_atck, in code: jump_atck, in code: pl38_upper; Wolverine (Bone): standing kicks, crouching kicks, jumping kicks
+22	use	swing, heavy
+# used by: include/pl_def.h: SE_SWING_H
+# used by: Ryu: 6+HP, 6+HK, Tatsumaki Senpuukyaku, special moves, standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks, in code: pl00_upper; Zangief: standing kicks, jumping punches, jumping kicks, standing punches, crouching punches, crouching kicks, in code: snapback_move; Guile: special moves, standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks, in code: pl02_upper; Morrigan: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks, in code: pl03_upper, in code: snapback_move, Shell Kick (air), throw, Silhouette Blade; Anakaris: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks, in code: pl04_upper, in code: snapback_init, in code: snapback_move; Cyclops: special moves, standing kicks, crouching kicks, jumping punches, jumping kicks; Wolverine: standing kicks, crouching kicks, jumping kicks, in code: dive_nml, in code: pl07_upper; Psylocke: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks, in code: snapback_move; Iceman: taunt, command moves, standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks, in code: pl09_upper; Rogue: 5HP, 5HK, 2HP, 2HK, j.HP, jumping punches, j.HK, j.2HK, taunt, command moves, hyper combos; Captain America: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks, in code: pl0b_upper, in code: snapback_move; Spider-Man: throw, Spider Sting, Web Swing, special moves, standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks, in code: snapback_move; Hulk: 5HP, 5HK, 2HP, 2HK, j.HP, jumping punches, j.HK, jumping kicks, throw, taunt, command moves, special moves; Venom: throw, Web Throw, special moves, standing punches, crouching punches, standing kicks, crouching kicks, in code: snapback_move; Doctor Doom: 5HK, crouching kicks, in code: pl0f_upper; Tron Bonne: 5HP, 2HK, j.HP, jumping punches, taunt, command moves, special moves, standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Jill: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks, in code: pl11_upper, in code: snapback_move; Ruby Heart: standing kicks, jumping kicks, in code: pl13_upper, Rafale Cannon; SonSon: 5HP, 5HK, special moves, standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks, in code: pl14_upper; Amingo: special moves, standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Marrow: standing kicks, crouching kicks, jumping kicks; Cable: 5HP, 5HK, 6+HK, 2HP, 2HK, j.HK, jumping kicks, special moves; Chun-Li: 5HK, j.HP, jumping punches, taunt, command moves, Tenshoukyaku, special moves, Sen'en Shuu, Hazan Tenshoukyaku, standing punches, crouching punches, standing kicks, crouching kicks, jumping kicks, in code: pl1b_upper; Mega Man: jumping kicks; Roll: standing punches, crouching punches, jumping punches, jumping kicks; Akuma: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks, in code: pl1e_upper; B.B. Hood: in code: nml_atck_dash, standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks; Felicia: throw, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks, in code: pl20_upper, in code: snapback_move; Charlie: special moves, standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks, in code: pl21_upper; Sakura: Shunpukyaku, in code: nml_atck, in code: jump_atck, in code: pl22_upper; Dan: special moves, standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks, in code: pl23_upper; Cammy: crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks, in code: pl24_upper, in code: snapback_move; Dhalsim: Yoga Strike, special moves, hyper combos, standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks, in code: lever_atck0_move, in code: lever_atck1_move; M. Bison: 5HP, Double Knee Press, Knee Press Nightmare, crouching punches, standing kicks, jumping punches, jumping kicks, in code: pl26_upper, in code: snapback_move; Ken: special moves, standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks, in code: pl27_upper; Gambit: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks, in code: pl28_upper; Juggernaut: in code: nml_atck, in code: jump_atck, in code: pl29_upper; Storm: j.HK, jumping kicks; Sabretooth: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks, in code: pl2b_upper, in code: crouch_hp_move, in code: snapback_move; Magneto: in code: jump_atck, in code: kick_move, in code: pl2c_upper; Shuma-Gorath: crouching kicks, jumping kicks; War Machine: standing kicks, crouching kicks, jumping kicks, in code: pl2e_upper; Omega Red: 5HK, crouching kicks, jumping kicks; Spiral: 5HK, 2HP, 2HK, j.HP, jumping punches, j.HK, jumping kicks, taunt, command moves, j.2HP, standing punches, crouching punches, jumping punches; Colossus: 5HP, 5HK, 2HP, 2HK, j.HP, j.6HP, j.HK, jumping kicks, throw, taunt, command moves, special moves; Iron Man: standing kicks, crouching kicks, jumping kicks, in code: pl33_upper; Sentinel: standing kicks, in code: pl34_upper; Blackheart: standing punches, crouching punches, standing kicks, crouching kicks, jumping punches, jumping kicks, in code: snapback_move; Thanos: 5MP, 5HP, 4+HK, 2HP, 2HK, j.HP, jumping punches, j.HK, j.2HK, taunt, command moves; Jin: special moves, standing punches, crouching punches, standing kicks, crouching kicks, jumping punches; Captain Commando: in code: nml_atck, in code: jump_atck; Wolverine (Bone): standing kicks, crouching kicks, jumping kicks, in code: dive_nml, in code: pl39_upper, in code: stand_hk_init
+23	use	specials, hypers: 6 chars
+# used by: Ryu: Shoryuken, Shin Shoryuken; Anakaris: throw, Pharaoh Illusion; Tron Bonne: standing kicks; SonSon: Giant LP (downward punch), En'Ou (giant monkey), Giant HP (uppercut); B.B. Hood: taunt, command moves, Shyness & Strike; Ken: intro, Tatsumaki Senpuukyaku
+24	use	other animations, normals: 5 chars
+# used by: Ruby Heart: Tour De Magie; Cable: win pose, taunt, command moves, tag; Silver Samurai: 5LP, 5LK, 2LP, 2LK, j.LP, jumping punches; Captain Commando: taunt, command moves, special moves; Servbot: j.LP, jumping punches
+25	use	other animations, normals: 2 chars
+# used by: Jill: throw; Silver Samurai: 5MP, standing punches, 5MK, 2MP, crouching punches, 2MK, j.MP, jumping punches, j.MK, jumping kicks, taunt, command moves, Running Hyakuretsutou, hyper combos
+26	use	normals, code: 3 chars
+# used by: Ruby Heart: standing punches, crouching punches, jumping punches, in code: snapback_move; Silver Samurai: 5MP, 5HP, standing punches, 5HK, 2HP, 2HK, j.HP, jumping punches, j.HK, jumping kicks, taunt, command moves, Running Hyakuretsutou, in code: hrapid_move; Captain Commando: in code: shl38_00_strike_l_move
+27	use	unused
+28	use	unused
+29	use	unused
+30	use	hyper flash
+# used by: src/sound.c: hyper_flash_se_req; src/pl_sub.c
+31	use	hyper background ends
+# used by: src/pl_team.c: hyper_bg_se_ck
+32	use	unused
+33	use	unused
+34	use	unused
+35	use	throw grabs
+# used by: src/sound.c: nage_se_req
+# used by: Strider Hiryu: jump, landing, taunt, command moves, Kabe Hari Tsuki, Wall Dash; Rogue: Goodnight Sugah; Captain America: Final Justice; Tron Bonne: Beacon Bomb; Marrow: jump, landing; Chun-Li: jump, landing; Servbot: Engo Kougeki, punch, Lunch Rush
+36	use	Cable: in code: hp_loop
+# used by: Cable: in code: hp_loop
+37	use	block
+# used by: src/pl_dmg.c: guard_mark_set
+38	use	block, metal body
+# used by: src/pl_dmg.c: guard_mark_set
+39	use	unused
+40	use	blown off screen, snapback
+# used by: src/pl_dmg.c: pl_damage
+41	use	normals, code: 14 chars
+# used by: Strider Hiryu: dash, 3+HK, Kabe Hari Tsuki, Wall Climb Up/Down; Wolverine: crouching punches; Jill: 2HK; Mega Man: 2HK; Roll: 2HK; Felicia: Rolling Buckler; Sakura: in code: pls22_00_t5; Cammy: Hooligan Combination; Dhalsim: 2LK, 2MK, 2HK; M. Bison: crouching kicks, Knee Press Nightmare; Magneto: 2HK; Jin: in code: crush_c_start; Wolverine (Bone): crouching punches, in code: slide_move; Servbot: special moves
+42	use	specials, code: 6 chars
+# used by: Tron Bonne: Beacon Bomb; Ruby Heart: in code: ef_power_move; SonSon: in code: peach_wait, in code: peach_hit; Amingo: in code: shl15_00_bite; Mega Man: Special Weapon Change: Rock Ball, Special Weapon Change: Tornado Hold, Special Weapon Change: Leaf Shield; Servbot: Engo Kougeki, punch, Lunch Rush
+43	use	unused
+44	use	lands after knockdown
+# used by: src/sound.c: land_se_req
+# used by: Zangief: standing punches, in code: lever_atck0_dive; Tron Bonne: win pose; Jill: Tyrant Escape, Rocket Launcher, Cerberus Escape, Crow Escape, Zombie Escape, projectiles, effects; Cable: throw; B.B. Hood: taunt, command moves; Servbot: intro
+45	use	lands after knockdown, heavy
+# used by: src/sound.c: land_se_req
+46	use	unused
+47	use	code, specials: 5 chars
+# used by: Anakaris: intro, Pharaoh Illusion, Coffin Dance (L), Coffin Dance (H), Pharaoh Magic; Rogue: standing, walking; SonSon: Shienbu, Kingin no Hisago, Pow (ride the effect), En'Ou (giant monkey); Marrow: in code: pls16_00_lid_move; Jin: in code: crush_c_run, in code: crush_c_up, in code: crush_c_back, in code: crush_c_down, in code: crush_c_stop
+48	use	hits the floor
+# used by: src/sound.c: down_se_req, catch_se_req
+# used by: Anakaris: Pharaoh Cobra Throw, Coffin Fall, taunt; Rogue: in code: nml_move_charge; Ken: throw; Shuma-Gorath: in code: dive_fall; Sentinel: in code: shl34_00_punch_fly, in code: shl34_00_floor_ck; Jin: throw; Servbot: hyper combos, King Kobun
+49	use	hits the floor, heavy
+# used by: src/sound.c: down_se_req, catch_se_req
+# used by: Zangief: Spinning Pile Driver, Flying Powerbomb, Mecha Flying Powerbomb, Final Atomic Buster, Ultra Final Atomic Buster; Anakaris: Coffin Dance (L), Coffin Dance (H), Pharaoh Magic; Rogue: intro; SonSon: Tenchi Tsuukan; Akuma: intro; Silver Samurai: in code: hyouga_fall; Colossus: Super Dive; Thanos: Gauntlet Reality; Servbot: King Kobun
+50	use	super jump, wall bounce
+# used by: src/sound.c: sjump_se_req; src/pl_bounce.c
+# used by: Anakaris: Pharaoh Illusion; Strider Hiryu: Ragnarok, Vajra; Jill: Tyrant Escape; Marrow: Ricochet Slash, intro
+51	use	dash
+# used by: src/pl_act.c: act_dash
+52	use	lands after a jump
+# used by: src/sound.c: fall_se_req
+# used by: Psylocke: standing kicks, intro, Psy-Blade, Psy-Thrust, Psy-Maelstrom, Leaping Slash (hidden), throw; Hulk: dash; Ruby Heart: in code: pls13_00_t8_fall, in code: pls13_00_t10_fall; Marrow: Ricochet Slash; Cable: jump, landing; Chun-Li: dash, Sen'en Shuu; Felicia: win pose; Sakura: intro, Midare Zakura, Dark Midare Zakura; Cammy: dash; Gambit: in code: dash_jump, in code: noki_jump, intro, Cajun Strike, Cajun Escape; Silver Samurai: in code: nml_move_stand_hk; Thanos: dash; Captain Commando: dash, in code: shl38_00_strike_x_in
+53	use	lands after a jump, heavy
+# used by: src/sound.c: fall_se_req
+# used by: Hulk: intro; SonSon: En'Ou (giant monkey), in code: enou_auto_walk; Colossus: intro; Servbot: Engo Kougeki, punch, Lunch Rush
+54	use	unused
+55	use	unused
+56	use	unused
+57	use	unused
+58	use	thrown (1 of 2)
+# used by: src/sound.c: nage_se_req
+# used by: SonSon: En'Ou (giant monkey); Blackheart: in code: shl35_03_end; Thanos: throw; Captain Commando: Captain Storm, in code: shl38_02_end
+59	use	thrown (2 of 2)
+# used by: src/sound.c: nage_se_req
+# used by: Juggernaut: Earthquake Punch; Blackheart: in code: pl35_main; Thanos: Gauntlet Reality, Gauntlet Space
+60	use	hyper starts, 1st level
+# used by: src/sound.c: hyper_se_req (dm_se_tbl)
+61	use	hyper starts, 2nd level
+# used by: src/sound.c: hyper_se_req (dm_se_tbl)
+62	use	hyper starts, 3rd level
+# used by: src/sound.c: hyper_se_req (dm_se_tbl)
+63	use	tag in, attacks clash
+# used by: src/pl_team.c, src/pl_main.c; src/pl_dmg.c: clash_mark_set
+64	use	snapback flash
+# used by: src/pl_sub.c: pl_snap_flash
+65	use	unused
+66	use	unused
+67	use	knock-out blow
+# used by: src/pl_dmg.c: ko_se_req
+68	use	pushes away while blocking
+# used by: src/pl_main.c: act_guard_back_init
+69	use	hyper gauge level up
+# used by: src/pl_dmg.c: gauge_add
+70	use	specials, hypers: 2 chars
+# used by: Tron Bonne: Kobun Launch; Mega Man: Beat Plane
+71	use	unused
+72	use	hypers, code: 9 chars
+# used by: Ryu: Shinkuu Hadouken, hyper combos; Morrigan: Finishing Shower; Cyclops: Mega Optic Blast; Mega Man: Hyper Mega Man; Roll: Hyper Roll; Akuma: Messatsu Gou Hadou; War Machine: in code: shl2e_04_open; Iron Man: Proton Cannon; Captain Commando: in code: shl38_02_init
+73	use	code, hypers: 18 chars
+# used by: Zangief: Final Atomic Buster, Ultra Final Atomic Buster; Morrigan: in code: pls03_01_leave; Strider Hiryu: in code: shl05_03_init4, in code: shl05_03_3_wait; Captain America: in code: pls0b_01_head_fly; Tron Bonne: 2HP, taunt, command moves; Jill: win pose, Grenade Launcher, Rocket Launcher; Ruby Heart: Tour De Magie, in code: ef_paretonnre_blast_hit; SonSon: throw; Cable: throw; Mega Man: Weapon Activation, Beat Plane; Roll: Flowers; Dan: intro; Gambit: in code: pls28_00_move, in code: shl28_00_t1_hit, in code: shl28_00_t5_move, in code: shl28_00_t6_hit, in code: shl28_00_t8_move; War Machine: in code: shl2e_02_burst, War Destroyer, Shoulder Cannon, Shoulder Cannon, crouching, Proton Cannon; Iron Man: in code: shl33_02_burst, in code: shl33_05_burst; Sentinel: in code: kick_eff_set, throw, Sentinel Force, Hyper Sentinel Force; Captain Commando: throw, in code: shl38_00_strike_x_shot_move; Servbot: intro
+74	use	hypers, specials: 6 chars
+# used by: Zangief: Final Atomic Buster, Ultra Final Atomic Buster; Strider Hiryu: Formation C (Bomb); Captain America: Final Justice; Tron Bonne: in code: lose_init; Jin: Saotome Dynamite; Captain Commando: Captain Storm
+75	use	specials, other animations: 18 chars
+# used by: Zangief: Vodka Fire (Mecha Zangief); Anakaris: Pharaoh Cobra Throw; Strider Hiryu: Vajra; Rogue: Leap (Ken's power), special moves, hyper combos; Doctor Doom: Sphere Flame; Tron Bonne: dash, 5MK, special moves, Bonne Strike; Jill: Charging Stars; Ruby Heart: Schwarzaile; Cable: special moves; Mega Man: Mega Uppercut, Weapon Activation; Akuma: Gou Shouryuuken, Messatsu Gou Shouryuu; B.B. Hood: Smile & Missile, Cheer & Fire; Cammy: Cannon Spike, special moves, Spiral Arrow, Spin Drive Smasher, Cannon Drill, Cannon Revenge, Cannon Strike, Hooligan Combination, hyper combos, Reverse Shaft Breaker; Ken: Shippuu Jinraikyaku, hyper combos; Silver Samurai: Toki-Rai / Toki-Hyo / Toki-En (P / LK / HK); Jin: Saotome Typhoon, taunt; Captain Commando: 5HP, Captain Fire, special moves, Captain Kick, in code: shl38_00_strike_x_shot, throw; Servbot: Kobun Fire, Bull Mover
+76	use	hypers, code: 10 chars
+# used by: Hayato: Plasma Field; Ruby Heart: Sublimation; SonSon: En'Ou (giant monkey), in code: enou_auto_start; Ken: Shinryuuken; Gambit: Cajun Explosion; Magneto: Magnetic Shockwave; War Machine: War Destroyer; Silver Samurai: in code: homura_move; Blackheart: in code: shl35_02_blast_init, in code: shl35_03_base_shot; Jin: Saotome Cyclone
+77	use	hypers, specials: 3 chars
+# used by: Juggernaut: Earthquake Punch, special moves; Blackheart: Heart of Darkness; Thanos: Gauntlet Reality, Gauntlet Space
+78	use	unused
+79	use	other animations, normals: 7 chars
+# used by: Tron Bonne: j.MP, jumping punches; Cable: throw, Psy-Charge; Akuma: Tatsumaki Zankuukyaku; Gambit: throw; Silver Samurai: Toki-Rai / Toki-Hyo / Toki-En (P / LK / HK); Thanos: Soul Gem, throw; Captain Commando: 2HP, j.HP, jumping punches, throw
+80	use	other animations, hypers: 3 chars
+# used by: Juggernaut: win pose, special moves; Silver Samurai: Toki-Rai / Toki-Hyo / Toki-En (P / LK / HK); Jin: in code: shine_start

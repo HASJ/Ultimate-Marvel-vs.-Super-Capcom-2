@@ -1,0 +1,67 @@
+# The voices of Doctor Doom (PL0F_VOI.BIN): <number> <use|heard> <name>.
+# "use" is taken from where the sound is used, nobody heard it; "heard" is a person's, and stays.
+0	use	knocked out
+# used by: src/pl_dmg.c: pl_damage and the throws' KO (knocked out)
+1	use	hurt, knocked down (1 of 2)
+# used by: src/sound.c: dm_voice_req (hurt, knocked down (1 of 2))
+2	use	hurt, knocked down (2 of 2)
+# used by: src/sound.c: dm_voice_req (hurt, knocked down (2 of 2))
+3	use	light attacks
+# used by: 5LP, 5LK, 2LP, 2LK, j.LP, j.LK; jumping punches, jumping kicks
+4	use	medium attacks
+# used by: 5MP, 5MK, 2MP, 2MK, j.MP, j.MK; jumping punches, jumping kicks, taunt, command moves, special moves, tag, assist
+5	use	7 moves: 5HP, ...
+# used by: 5HP, 5HK, 2HP, 2HK, j.2HK, j.HK, Plasma Beam; jumping kicks, taunt, command moves, special moves
+6	use	throw
+# used by: throw
+7	use	unused
+8	use	unused
+9	use	unused
+10	use	unused
+11	use	unused
+12	use	unused
+13	use	unused
+14	use	unused
+15	use	unused
+16	use	win pose, taunt
+# used by: intro; win pose, taunt
+17	use	unused
+18	use	unused
+19	use	unused
+20	use	Molecular Shield
+# used by: Molecular Shield
+21	use	Photon Array
+# used by: Photon Array
+22	use	Photon Shot
+# used by: Photon Shot; special moves
+23	use	unused
+24	use	unused
+25	use	unused
+26	use	unused
+27	use	unused
+28	use	unused
+29	use	unused
+30	use	j.HP
+# used by: j.HP; jumping punches
+31	use	Photon Shot, Photon Array
+# used by: Photon Shot, Photon Array; special moves
+32	use	Molecular Shield
+# used by: Molecular Shield
+33	use	Molecular Shield
+# used by: Molecular Shield
+34	use	Plasma Beam
+# used by: Plasma Beam; special moves; throw
+35	use	5HP, 2HP, j.MP, Electric Cage
+# used by: 5HP, 2HP, j.MP, Electric Cage; jumping punches, taunt, command moves
+36	use	j.2HK, j.HK, Flight
+# used by: j.2HK, j.HK, Flight; jump, landing, dash, jumping kicks, tag, assist, flight
+# used by: src/pl_fly.c: fly_start3_init (starts flying)
+37	use	unused
+38	use	unused
+39	use	unused
+40	use	unused
+41	use	unused
+42	use	hit or thrown
+# used by: src/sound.c: dm_se_req, nage_se_req (hit or thrown)
+43	use	hit, hyper flash, tag, jump
+# used by: src/sound.c: dm_se_req, hyper_se_req, sjump_se_req, fall_se_req; src/pl_sub.c, src/pl_team.c (hit, hyper flash, tag, jump)

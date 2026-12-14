@@ -1,0 +1,96 @@
+# The voices of Amingo (PL15_VOI.BIN): <number> <use|heard> <name>.
+# "use" is taken from where the sound is used, nobody heard it; "heard" is a person's, and stays.
+0	use	knocked out
+# used by: src/pl_dmg.c: pl_damage and the throws' KO (knocked out)
+1	use	hurt, knocked down (1 of 2)
+# used by: src/sound.c: dm_voice_req (hurt, knocked down (1 of 2))
+2	use	hurt, knocked down (2 of 2)
+# used by: src/sound.c: dm_voice_req (hurt, knocked down (2 of 2))
+3	use	light attacks
+# used by: 5LP, 5LK
+4	use	5HK
+# used by: 5HK
+5	use	5HP
+# used by: 5HP; special moves
+6	use	unused
+7	use	unused
+8	use	unused
+9	use	unused
+10	use	Shokubutsu no Okite
+# used by: Shokubutsu no Okite; intro, taunt, command moves, tag
+11	use	taunt, command moves
+# used by: taunt, command moves
+12	use	unused
+13	use	unused
+14	use	unused
+15	use	win pose, tag, assist, flight
+# used by: win pose, tag, assist, flight
+16	use	unused
+17	use	unused
+18	use	unused
+19	use	unused
+20	use	Daichi no Kodomo
+# used by: Daichi no Kodomo; special moves
+21	use	Midori no Kanki
+# used by: Midori no Kanki
+22	use	hyper combos
+# used by: Taiyou no Megumi, Shokubutsu no Okite
+23	use	Taiyou no Megumi
+# used by: Taiyou no Megumi
+24	use	unused
+25	use	unused
+26	use	unused
+27	use	unused
+28	use	unused
+29	use	unused
+30	use	Midori no Kanki
+# used by: Midori no Kanki
+31	use	Midori no Kanki
+# used by: Midori no Kanki
+32	use	Midori no Kanki
+# used by: Midori no Kanki; special moves
+33	use	2HP
+# used by: 2HP
+34	use	2MK
+# used by: 2MK
+35	use	2HK, Kaze no Sakebi
+# used by: 2HK, Kaze no Sakebi
+36	use	Taiyou no Megumi
+# used by: Taiyou no Megumi
+37	use	Shokubutsu no Okite, Daichi no Kodomo
+# used by: Shokubutsu no Okite, Daichi no Kodomo
+38	use	Shokubutsu no Okite
+# used by: Shokubutsu no Okite
+39	use	Shokubutsu no Okite
+# used by: Shokubutsu no Okite
+40	use	unused
+41	use	unused
+42	use	hit or thrown
+# used by: src/sound.c: dm_se_req, nage_se_req (hit or thrown)
+43	use	hit, hyper flash, tag, jump
+# used by: Taiyou no Megumi
+# used by: src/sound.c: dm_se_req, hyper_se_req, sjump_se_req, fall_se_req; src/pl_sub.c, src/pl_team.c (hit, hyper flash, tag, jump)
+44	use	unused
+45	use	Daichi no Kodomo
+# used by: Daichi no Kodomo; special moves
+46	use	Daichi no Kodomo
+# used by: Daichi no Kodomo
+47	use	Daichi no Kodomo
+# used by: Daichi no Kodomo; projectiles, effects
+48	use	Daichi no Kodomo
+# used by: Daichi no Kodomo
+49	use	unused
+50	use	tag
+# used by: tag
+51	use	Shokubutsu no Okite
+# used by: Shokubutsu no Okite
+52	use	Daichi no Kodomo
+# used by: Daichi no Kodomo
+53	use	Daichi no Kodomo
+# used by: Daichi no Kodomo
+54	use	Daichi no Kodomo
+# used by: Daichi no Kodomo
+55	use	Daichi no Kodomo
+# used by: Daichi no Kodomo
+56	use	unused
+57	use	unused

@@ -1,0 +1,93 @@
+# The voices of Servbot (PL3A_VOI.BIN): <number> <use|heard> <name>.
+# "use" is taken from where the sound is used, nobody heard it; "heard" is a person's, and stays.
+0	use	knocked out
+# used by: src/pl_dmg.c: pl_damage and the throws' KO (knocked out)
+1	use	hurt, knocked down (1 of 2)
+# used by: src/sound.c: dm_voice_req (hurt, knocked down (1 of 2))
+2	use	hurt, knocked down (2 of 2)
+# used by: src/sound.c: dm_voice_req (hurt, knocked down (2 of 2))
+3	use	heavy attacks
+# used by: 5HP, 5HK; taunt, command moves
+4	use	hyper combos
+# used by: King Kobun, Lunch Rush; hyper combos
+5	use	throw
+# used by: throw
+6	use	unused
+7	use	unused
+8	use	unused
+9	use	unused
+10	use	intro
+# used by: intro
+11	use	special moves
+# used by: special moves
+12	use	tag
+# used by: tag
+13	use	Engo Kougeki, punch
+# used by: Engo Kougeki, punch; tag
+14	use	taunt, command moves
+# used by: taunt, command moves
+15	use	special moves
+# used by: Paper Planes (L), Paper Planes (H); win pose, tag
+16	use	unused
+17	use	unused
+18	use	unused
+19	use	unused
+20	use	Kobun Fire
+# used by: Kobun Fire; win pose
+21	use	Kobun Fire
+# used by: Kobun Fire
+22	use	Engo Kougeki, punch, Lunch Rush
+# used by: Engo Kougeki, punch, Lunch Rush
+23	use	Engo Kougeki, punch, Lunch Rush
+# used by: Engo Kougeki, punch, Lunch Rush
+24	use	Engo Kougeki, punch, Lunch Rush
+# used by: Engo Kougeki, punch, Lunch Rush
+25	use	Engo Kougeki, punch, Lunch Rush
+# used by: Engo Kougeki, punch, Lunch Rush
+26	use	Engo Kougeki, punch, Lunch Rush
+# used by: Engo Kougeki, punch, Lunch Rush
+27	use	Engo Kougeki, punch, Lunch Rush
+# used by: Engo Kougeki, punch, Lunch Rush
+28	use	Lunch Rush
+# used by: Lunch Rush
+29	use	unused
+30	use	normal attacks
+# used by: j.MP, j.HP, j.LK, j.MK, j.HK; jumping punches, jumping kicks
+31	use	heavy attacks
+# used by: 2HP, 2HK; hyper combos
+32	use	unused
+33	use	normal attacks
+# used by: 5LP, 5MP, 5LK, 5MK
+34	use	normal attacks
+# used by: 2LP, 2MP, 2LK, 2MK
+35	use	heavy attacks
+# used by: 5HP, 5HK; taunt, command moves
+36	use	King Kobun
+# used by: King Kobun
+37	use	King Kobun
+# used by: King Kobun
+38	use	King Kobun
+# used by: King Kobun; hyper combos
+39	use	Engo Kougeki, punch, Lunch Rush
+# used by: Engo Kougeki, punch, Lunch Rush
+40	use	unused
+41	use	unused
+42	use	hit or thrown
+# used by: src/sound.c: dm_se_req, nage_se_req (hit or thrown)
+43	use	hit, hyper flash, tag, jump
+# used by: src/sound.c: dm_se_req, hyper_se_req, sjump_se_req, fall_se_req; src/pl_sub.c, src/pl_team.c (hit, hyper flash, tag, jump)
+44	use	unused
+45	use	unused
+46	use	unused
+47	use	unused
+48	use	unused
+49	use	unused
+50	use	unused
+51	use	Engo Kougeki, punch, Lunch Rush
+# used by: Engo Kougeki, punch, Lunch Rush
+52	use	Engo Kougeki, punch, Lunch Rush
+# used by: Engo Kougeki, punch, Lunch Rush
+53	use	unused
+54	use	unused
+55	use	unused
+56	use	unused

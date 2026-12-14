@@ -1,0 +1,69 @@
+# The voices of Zangief (PL01_VOI.BIN): <number> <use|heard> <name>.
+# "use" is taken from where the sound is used, nobody heard it; "heard" is a person's, and stays.
+0	use	knocked out
+# used by: src/pl_dmg.c: pl_damage and the throws' KO (knocked out)
+1	use	hurt, knocked down (1 of 2)
+# used by: src/sound.c: dm_voice_req (hurt, knocked down (1 of 2))
+2	use	hurt, knocked down (2 of 2)
+# used by: src/sound.c: dm_voice_req (hurt, knocked down (2 of 2))
+3	use	8 moves: 4+LP, ...
+# used by: 4+LP, 5HK, Flying Powerbomb, Mecha Flying Powerbomb, Double Lariat, Mecha Double Lariat, Quick Double Lariat, Mecha Quick Double Lariat
+4	use	5 moves: 5HP, ...
+# used by: 5HP, j.2LP, j.2LK, Vodka Fire (Mecha Zangief), Iron Body (Mecha Zangief and back); win pose, special moves, tag; standing kicks
+5	use	9 moves: 2MP, ...
+# used by: 2MP, j.2HP, Flying Powerbomb, Mecha Flying Powerbomb, Aerial Russian Slam, Banishing Flat, Spinning Pile Driver, Final Atomic Buster, Ultra Final Atomic Buster; throw, taunt, command moves; throw
+6	use	unused
+7	use	unused
+8	use	unused
+9	use	unused
+10	use	unused
+11	use	unused
+12	use	unused
+13	use	unused
+14	use	unused
+15	use	win pose
+# used by: win pose
+16	use	win pose
+# used by: win pose
+17	use	tag
+# used by: tag
+18	use	taunt, command moves
+# used by: taunt, command moves
+19	use	tag
+# used by: tag
+20	use	hyper combos
+# used by: Final Atomic Buster, Ultra Final Atomic Buster
+21	use	hyper combos
+# used by: Final Atomic Buster, Ultra Final Atomic Buster
+22	use	hyper combos
+# used by: Final Atomic Buster, Ultra Final Atomic Buster
+23	use	unused
+24	use	unused
+25	use	hyper combos
+# used by: Final Atomic Buster, Ultra Final Atomic Buster
+26	use	Siberian Blizzard (Mecha Zangief)
+# used by: Siberian Blizzard (Mecha Zangief)
+27	use	Siberian Blizzard (Mecha Zangief)
+# used by: Siberian Blizzard (Mecha Zangief)
+28	use	unused
+29	use	unused
+30	use	7 moves: Spinning Pile Driver, ...
+# used by: Spinning Pile Driver, Final Atomic Buster, Ultra Final Atomic Buster, Double Lariat, Mecha Double Lariat, Quick Double Lariat, Mecha Quick Double Lariat; throw
+31	use	intro
+# used by: intro
+32	use	throw, in code: crouch_k_hold
+# used by: throw, in code: crouch_k_hold
+33	use	standing, walking
+# used by: standing, walking
+34	use	unused
+35	use	unused
+36	use	unused
+37	use	unused
+38	use	unused
+39	use	unused
+40	use	unused
+41	use	unused
+42	use	hit or thrown
+# used by: src/sound.c: dm_se_req, nage_se_req (hit or thrown)
+43	use	hit, hyper flash, tag, jump
+# used by: src/sound.c: dm_se_req, hyper_se_req, sjump_se_req, fall_se_req; src/pl_sub.c, src/pl_team.c (hit, hyper flash, tag, jump)

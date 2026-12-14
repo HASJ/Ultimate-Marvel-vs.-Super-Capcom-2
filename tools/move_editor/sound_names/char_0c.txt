@@ -1,0 +1,72 @@
+# The voices of Spider-Man (PL0C_VOI.BIN): <number> <use|heard> <name>.
+# "use" is taken from where the sound is used, nobody heard it; "heard" is a person's, and stays.
+0	use	knocked out
+# used by: src/pl_dmg.c: pl_damage and the throws' KO (knocked out)
+1	use	hurt, knocked down (1 of 2)
+# used by: src/sound.c: dm_voice_req (hurt, knocked down (1 of 2))
+2	use	hurt, knocked down (2 of 2)
+# used by: src/sound.c: dm_voice_req (hurt, knocked down (2 of 2))
+3	use	5 moves: 5LP, ...
+# used by: 5LP, 5MK, j.LP, Web Throw, Crawler Assault; dash, standing punches, jumping punches
+4	use	7 moves: 5MP, ...
+# used by: 5MP, 2HP, 2MK, j.HP, j.MK, Crawler Assault, Ultimate Web Throw; dash, jumping punches, jumping kicks, throw, taunt, command moves, special moves
+5	use	6 moves: 5HP, ...
+# used by: 5HP, 5HK, 2HK, j.MP, j.HK, Crawler Assault; jumping punches, jumping kicks, throw, special moves
+6	use	unused
+7	use	unused
+8	use	unused
+9	use	unused
+10	use	projectiles, effects
+# used by: projectiles, effects
+11	use	special moves, projectiles, effects
+# used by: special moves, projectiles, effects
+12	use	projectiles, effects, tag
+# used by: projectiles, effects, tag
+13	use	projectiles, effects, tag
+# used by: projectiles, effects, tag
+14	use	unused
+15	use	win pose
+# used by: win pose
+16	use	win pose
+# used by: win pose
+17	use	intro
+# used by: intro
+18	use	unused
+19	use	unused
+20	use	Maximum Spider
+# used by: Maximum Spider
+21	use	Spider Sting
+# used by: Spider Sting
+22	use	Web Ball
+# used by: Web Ball; special moves
+23	use	Web Swing
+# used by: Web Swing; special moves
+24	use	Web Throw
+# used by: Web Throw
+25	use	Web Throw, Ultimate Web Throw
+# used by: Web Throw, Ultimate Web Throw; special moves
+26	use	unused
+27	use	unused
+28	use	unused
+29	use	unused
+30	use	unused
+31	use	Web Throw
+# used by: Web Throw
+32	use	Web Throw, Ultimate Web Throw
+# used by: Web Throw, Ultimate Web Throw; special moves
+33	use	Web Ball
+# used by: Web Ball; special moves
+34	use	projectiles, effects
+# used by: projectiles, effects
+35	use	Web Ball
+# used by: Web Ball
+36	use	unused
+37	use	unused
+38	use	unused
+39	use	unused
+40	use	unused
+41	use	unused
+42	use	hit or thrown
+# used by: src/sound.c: dm_se_req, nage_se_req (hit or thrown)
+43	use	hit, hyper flash, tag, jump
+# used by: src/sound.c: dm_se_req, hyper_se_req, sjump_se_req, fall_se_req; src/pl_sub.c, src/pl_team.c (hit, hyper flash, tag, jump)

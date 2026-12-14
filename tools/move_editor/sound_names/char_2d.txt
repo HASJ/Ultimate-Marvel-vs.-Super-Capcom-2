@@ -1,0 +1,67 @@
+# The voices of Shuma-Gorath (PL2D_VOI.BIN): <number> <use|heard> <name>.
+# "use" is taken from where the sound is used, nobody heard it; "heard" is a person's, and stays.
+0	use	knocked out
+# used by: src/pl_dmg.c: pl_damage and the throws' KO (knocked out)
+1	use	hurt, knocked down (1 of 2)
+# used by: src/sound.c: dm_voice_req (hurt, knocked down (1 of 2))
+2	use	hurt, knocked down (2 of 2)
+# used by: src/sound.c: dm_voice_req (hurt, knocked down (2 of 2))
+3	use	heavy attacks
+# used by: 5HK, 2HK, j.HK, j.2HK
+4	use	normal attacks
+# used by: 5LP, 5MP, 5MK, 2LP, 2LK, j.LP, j.LK; jumping punches, jumping kicks, taunt, command moves
+5	use	medium attacks
+# used by: 2MP, 2MK, j.MP; jumping punches, throw
+6	use	unused
+7	use	unused
+8	use	unused
+9	use	unused
+10	use	win pose
+# used by: win pose
+11	use	unused
+12	use	unused
+13	use	unused
+14	use	unused
+15	use	win pose, taunt, command moves, spec...
+# used by: win pose, taunt, command moves, special moves, tag
+16	use	unused
+17	use	unused
+18	use	unused
+19	use	unused
+20	use	Mystic Stare
+# used by: Mystic Stare; special moves
+21	use	Mystic Smash
+# used by: Mystic Smash
+22	use	Devitalization
+# used by: Devitalization; throw
+23	use	Chaos Dimension
+# used by: Chaos Dimension
+24	use	unused
+25	use	unused
+26	use	unused
+27	use	unused
+28	use	unused
+29	use	unused
+30	use	in code: noki_init
+# used by: in code: noki_init
+31	use	unused
+32	use	Mystic Stare
+# used by: Mystic Stare
+33	use	throw
+# used by: throw
+34	use	Chaos Dimension
+# used by: Chaos Dimension
+35	use	heavy attacks
+# used by: 5HP, 2HP, j.8HP, j.HP; special moves
+36	use	throw
+# used by: throw
+37	use	unused
+38	use	unused
+39	use	unused
+40	use	unused
+41	use	unused
+42	use	hit or thrown
+# used by: src/sound.c: dm_se_req, nage_se_req (hit or thrown)
+43	use	hit, hyper flash, tag, jump
+# used by: throw
+# used by: src/sound.c: dm_se_req, hyper_se_req, sjump_se_req, fall_se_req; src/pl_sub.c, src/pl_team.c (hit, hyper flash, tag, jump)

@@ -180,6 +180,10 @@ tools/c/build/move_editor_bench.exe --repo . 05 0e 05   # the load bench (below)
 - `pyjson`: Python's `json` module: `pyjson_loads` (with the same `JSONDecodeError` texts), `pyjson_dumps` (indent, `sort_keys`, `ensure_ascii`, float `repr`) and `pyjson_equal` (`==`), over a value tree whose objects keep insertion order. Integers are int64 only, and a lone surrogate is an error. Its numbers go through `pyfloat`.
 ## Historical comparison tools and retained tests
 
+- `sound_names`: the names of the sounds, one text file per character (`char_XX.txt`, its voices) and `effects.txt` in `tools/move_editor/sound_names/`, a line `<number> <use|heard> <name>` per sound with `#` comment lines under it; reading, writing through a temporary file, the generator's merge (a `heard` name stays), a person's rename and the numbers a bank file has an entry for. `sound_names.h` says what a frame's `se` number and the code's voice and effect numbers mean. The suite `sound_names` covers it.
+- `gen_sound_names [--root DIR] [--out DIR] [--char N]...`: fills the names files from where each sound is used (a move's frames or code, another animation's frames, a call in the character's code or the shared code); `cmd/gen_sound_names.c` says how a name is made. Running it again keeps every `heard` name. A whole-cast run takes about two minutes and is the only one that writes `effects.txt`.
+- `sound_render` (`sound/`, in `mvc2sound`): one voice or effect of the disc made into stereo samples by the port's emulated sound hardware, without the game and without a sound device; the clip as a WAV file in memory. Two renders of one sound can differ by a few samples of timing.
+
 The Stage 8 switch retired the 17 standalone comparison commands and the production dump library. Earlier porting sweeps and replay comparisons remain historical evidence. The 19 files in `tests/fixtures/` preserve the printers required by the nine C suites listed above; the other comparison sources are removed. The editor test inventory in `editor/tests/ported_cases.md` records the coverage of former window tests and the reasons for any omissions.
 
 

@@ -1,0 +1,89 @@
+# The voices of Tron Bonne (PL10_VOI.BIN): <number> <use|heard> <name>.
+# "use" is taken from where the sound is used, nobody heard it; "heard" is a person's, and stays.
+0	use	knocked out
+# used by: src/pl_dmg.c: pl_damage and the throws' KO (knocked out)
+1	use	hurt, knocked down (1 of 2)
+# used by: src/sound.c: dm_voice_req (hurt, knocked down (1 of 2))
+2	use	hurt, knocked down (2 of 2)
+# used by: src/sound.c: dm_voice_req (hurt, knocked down (2 of 2))
+3	use	light attacks
+# used by: 5LP, 2LP, j.LP; jumping punches, throw
+4	use	normal attacks
+# used by: 2HP, j.MP; jumping punches, throw, taunt, command moves
+5	use	unused
+6	use	unused
+7	use	unused
+8	use	unused
+9	use	unused
+10	use	intro
+# used by: intro
+11	use	tag
+# used by: tag
+12	use	taunt, command moves
+# used by: taunt, command moves
+13	use	tag
+# used by: tag
+14	use	unused
+15	use	win pose
+# used by: win pose
+16	use	unused
+17	use	unused
+18	use	unused
+19	use	unused
+20	use	5LK, j.MK, Bonne Strike
+# used by: 5LK, j.MK, Bonne Strike; jumping kicks, special moves
+21	use	5HK, Kobun Launch
+# used by: 5HK, Kobun Launch
+22	use	Beacon Bomb
+# used by: Beacon Bomb
+23	use	taunt, command moves, tag
+# used by: taunt, command moves, tag
+24	use	hyper combos
+# used by: King Kobun, Lunch Rush
+25	use	projectiles, effects
+# used by: projectiles, effects
+26	use	Lunch Rush, Beacon Bomb
+# used by: Lunch Rush, Beacon Bomb; taunt, in code: pls10_03_scene_voice
+27	use	Beacon Bomb
+# used by: Beacon Bomb; intro
+28	use	Lunch Rush
+# used by: Lunch Rush; win pose
+29	use	unused
+30	use	normal attacks
+# used by: 5MP, 5HP; standing, walking, turn, special moves, tag
+31	use	standing, walking
+# used by: standing, walking
+32	use	5HK
+# used by: 5HK; dash, throw
+# used by: src/sound.c: fall_se_req (lands after a jump)
+33	use	unused
+34	use	normal attacks
+# used by: 5MP, 5LK, 2MP, 2HP, 2LK, 2HK, j.LK, j.MK, j.HK; crouch, jumping kicks, taunt, command moves, special moves
+35	use	5HP, 2LK, j.HP, j.LK, Bonne Strike
+# used by: 5HP, 2LK, j.HP, j.LK, Bonne Strike; jumping punches, jumping kicks, special moves
+36	use	2MK
+# used by: 2MK
+37	use	Kobun Launch
+# used by: Kobun Launch
+38	use	5HK
+# used by: 5HK
+39	use	in code: shl10_02_move
+# used by: in code: shl10_02_move
+40	use	unused
+41	use	unused
+42	use	hit or thrown
+# used by: src/sound.c: dm_se_req, nage_se_req (hit or thrown)
+43	use	hit, hyper flash, tag, jump
+# used by: j.MP, Bonne Strike; jumping punches
+# used by: src/sound.c: dm_se_req, hyper_se_req, sjump_se_req, fall_se_req; src/pl_sub.c, src/pl_team.c (hit, hyper flash, tag, jump)
+44	use	unused
+45	use	2MP, King Kobun
+# used by: 2MP, King Kobun; special moves, tag
+46	use	Beacon Bomb
+# used by: Beacon Bomb
+47	use	Beacon Bomb, Lunch Rush
+# used by: Beacon Bomb, Lunch Rush
+48	use	projectiles, effects
+# used by: projectiles, effects
+49	use	projectiles, effects
+# used by: projectiles, effects
