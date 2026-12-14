@@ -1,8 +1,5 @@
 /* Akuma (character 1e): the boxes (HIT_BOX, 8 bytes).
-   The attack, body, throw and push boxes that the rows of frame_box_1e name by number. A box is
-   its centre's offset from the character's position (x is negative towards the way it faces,
-   y negative upwards) and half its width and height, in dots; box 0 is no box. The boxes from
-   PUSH_BOX on are the body's for each stance, which keep two characters apart. */
+   Edited by Move Property Editor (mvc2-naomi-dc/tools/move_editor). */
 #include "player.h"
 
 const HIT_BOX hit_1e[] = {
@@ -79,7 +76,7 @@ const HIT_BOX hit_1e[] = {
 	{  -22,   42,  -21,   21 },	/* 69 */
 	{  -85,   20,  -24,   19 },	/* 70 */
 	{  -68,   21,  -67,   18 },	/* 71 */
-	{  -31,   36,  -51,   13 },	/* 72 */
+	{  -35,   40,  -61,   23 },	/* 72 */
 	{    0,   26,  -60,   36 },	/* 73 */
 	{  -50,   26,  -51,   20 },	/* 74 */
 	{  -19,   29,  -43,   20 },	/* 75 */
@@ -137,10 +134,10 @@ const HIT_BOX hit_1e[] = {
 	{  -25,   26,  -69,   12 },	/* 127 */
 	{   37,   26,  -65,   11 },	/* 128 */
 	{  -41,   35,  -57,   42 },	/* 129 */
-	{    2,   18,  -20,   24 },	/* 130: Gou Shouryuuken follow-up, the dive: the fist and forearm under him */
-	{    2,   24,  -67,   30 },	/* 131: the follow-up head down (the dive): the head and body */
-	{   18,   11, -104,   17 },	/* 132: the same, the legs up behind */
-	{   33,   16,  -68,   22 },	/* 133: the follow-up landing, the legs trailing behind */
+	{    2,   18,  -20,   24 },	/* 130 */
+	{    2,   24,  -67,   30 },	/* 131 */
+	{   18,   11, -104,   17 },	/* 132 */
+	{   33,   16,  -68,   22 },	/* 133 */
 	{    0,    0,    0,    0 },	/* 134 */
 	{    0,    0,    0,    0 },	/* 135 */
 	{    0,    0,    0,    0 },	/* 136 */
@@ -259,8 +256,8 @@ const HIT_BOX hit_1e[] = {
 	{    0,    0,    0,    0 },	/* 249 */
 	{    0,    0,    0,    0 },	/* 250 */
 	{    0,   20,  -20,   20 },	/* 251 */
-	{    0,   24,   37,   41 },	/* 252 */
-	{    0,   24,   32,   32 },	/* 253 */
-	{    0,   16,   64,   22 },	/* 254 */
-	{    0,   32,   16,   16 },	/* 255 */
+	{    0,   24,   37,   41 },	/* 252 (PUSH_BOX+STANCE_STAND) */
+	{    0,   24,   32,   32 },	/* 253 (PUSH_BOX+STANCE_CROUCH) */
+	{    0,   16,   64,   22 },	/* 254 (PUSH_BOX+STANCE_AIR) */
+	{    0,   32,   16,   16 },	/* 255 (PUSH_BOX+STANCE_DOWN) */
 };
