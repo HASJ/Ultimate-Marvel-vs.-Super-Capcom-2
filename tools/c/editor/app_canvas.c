@@ -896,6 +896,101 @@ static bool dots_rect_for_box(const App *app, const HitBox *hb, bool is_push, do
 
 /* ---- _redraw_canvas (app.py:3431-3593) ---- */
 
+/* One launch: the arrow of its speed (dots a frame, on the screen: y down) and the arc it flies under the game's
+   gravity, with a note at the arrow's tip. */
+static void traj_draw(App *app, const char *c, double start_px, double start_py, double disp_vx, double disp_vy, double sx, double sy,
+                      double oy, const char *col_arrow, const char *col_arc, const char *note)
+{
+    Tkc *tk = app->tk;
+    double arrow_end_x = start_px + disp_vx * 5.0 * sx;
+    double arrow_end_y = start_py + disp_vy * 5.0 * sy;
+    char *pts[32];
+    size_t n_pts = 0;
+    canvas_line4(tk, c, start_px, start_py, arrow_end_x, arrow_end_y, col_arrow, "2", NULL, "last");
+    if (note) canvas_text(tk, c, arrow_end_x + 4.0, arrow_end_y - 6.0, note, col_arrow, "Consolas 8 normal");
+    for (int t = 0; t < 46; t += 3) {
+        double px_arc = start_px + disp_vx * (double)t * sx;
+        double py_arc = start_py + (disp_vy * (double)t + 0.5 * 0.375 * (double)t * (double)t) * sy;
+        pts[n_pts++] = pyfloat_repr(px_arc);
+        pts[n_pts++] = pyfloat_repr(py_arc);
+        if (py_arc > oy + 20.0) break;
+    }
+    if (n_pts >= 4) {
+        const char *argv[48];
+        size_t na = 0;
+        argv[na++] = c;
+        argv[na++] = "create";
+        argv[na++] = "line";
+        for (size_t i = 0; i < n_pts; i++) argv[na++] = pts[i];
+        argv[na++] = "-fill";
+        argv[na++] = col_arc;
+        argv[na++] = "-dash";
+        argv[na++] = "3 3";
+        argv[na++] = "-width";
+        argv[na++] = "1";
+        argv[na++] = "-smooth";
+        argv[na++] = "1";
+        bool ok = tkc_try_v(tk, argv, na);
+        for (size_t i = 0; i < n_pts; i++) free(pts[i]);
+        if (!ok) util_die("tk: %s", tkc_error(tk));
+    } else {
+        for (size_t i = 0; i < n_pts; i++) free(pts[i]);
+    }
+}
+
+/* The launch an airborne opponent takes in place of the hit row's own, when the two differ: the hit has a bounce
+   rule that needs an opponent in the air (need_air) and a row of launch_rules (src/pl_bounce.c: character, hit row,
+   the speed away from the attacker and up, in dots a frame; each raises the hit's own when that is weaker). The
+   table is not edited here, so it is read once a run. */
+typedef struct AirLaunch {
+    int pl_type, atck_no;
+    double spd_x, spd_y;
+} AirLaunch;
+
+static bool air_launch_get(App *app, int64_t atck_no, double *spd_x, double *spd_y)
+{
+    static AirLaunch rules[64];
+    static int n = -1;
+    bool need_air = false;
+    if (n < 0) {
+        char *path = util_path_join(app->repo_root, "src/pl_bounce.c");
+        FILE *f = fopen(path, "rb");
+        char line[1024];
+        bool in = false;
+        n = 0;
+        free(path);
+        while (f && fgets(line, sizeof line, f)) {
+            char a[64], b[64];
+            double x, y;
+            int id;
+            if (!in) {
+                in = strstr(line, "LAUNCH_RULE launch_rules[]") != NULL;
+                continue;
+            }
+            if (line[0] == '}') break;
+            if (n >= 64 || sscanf(line, " { %63[^, ] , %63[^, ] , %lf%*[fF] , %lf", a, b, &x, &y) != 4) continue;
+            rules[n].pl_type = constants_char_sym_to_id(a, &id) ? id : (int)strtol(a, NULL, 0);
+            rules[n].atck_no = constants_atck_name_to_id(b, &id) ? id : (int)strtol(b, NULL, 0);
+            rules[n].spd_x = x;
+            rules[n].spd_y = y;
+            n++;
+        }
+        if (f) fclose(f);
+    }
+    for (size_t i = 0; i < app->bounce_rules.n; i++) {
+        const BounceRule *r = &app->bounce_rules.v[i];
+        if (r->pl_type == app->char_id && r->atck_no == atck_no && r->need_air) need_air = true;
+    }
+    if (!need_air) return false;
+    for (int i = 0; i < n; i++) {
+        if (rules[i].pl_type != app->char_id || rules[i].atck_no != (int)atck_no) continue;
+        *spd_x = rules[i].spd_x;
+        *spd_y = rules[i].spd_y;
+        return true;
+    }
+    return false;
+}
+
 /* Whether a hit row's reaction launches the opponent along its angle and power. ZU (0) and Sweep (4) do so only on an
    opponent in the air (src/pl_dmg.c's dm_tbl: dm_buttobi and dm_buttobi_ng in the air, a slide or a sweep on the
    ground); *air_only says so. */
@@ -1115,43 +1210,26 @@ static bool draw_canvas_items(App *app)
 
         bool air_only = false;
         if (dm_no_has_arrow(dm_no, &air_only)) {
-            double arrow_end_x = start_px + disp_vx * 5.0 * sx;
-            double arrow_end_y = start_py + disp_vy * 5.0 * sy;
-            canvas_line4(tk, c, start_px, start_py, arrow_end_x, arrow_end_y, theme_c(app->theme, "traj"), "2", NULL,
-                         "last");
-            if (air_only)
-                canvas_text(tk, c, arrow_end_x + 4.0, arrow_end_y - 6.0, "on an airborne opponent",
-                            theme_c(app->theme, "traj"), "Consolas 8 normal");
-
-            char *pts[32];
-            size_t n_pts = 0;
-            for (int t = 0; t < 46; t += 3) {
-                double px_arc = start_px + disp_vx * (double)t * sx;
-                double py_arc = start_py + (disp_vy * (double)t + 0.5 * 0.375 * (double)t * (double)t) * sy;
-                pts[n_pts++] = pyfloat_repr(px_arc);
-                pts[n_pts++] = pyfloat_repr(py_arc);
-                if (py_arc > oy + 20.0) break;
-            }
-            if (n_pts >= 4) {
-                const char *argv[48];
-                size_t na = 0;
-                argv[na++] = c;
-                argv[na++] = "create";
-                argv[na++] = "line";
-                for (size_t i = 0; i < n_pts; i++) argv[na++] = pts[i];
-                argv[na++] = "-fill";
-                argv[na++] = theme_c(app->theme, "traj_arc");
-                argv[na++] = "-dash";
-                argv[na++] = "3 3";
-                argv[na++] = "-width";
-                argv[na++] = "1";
-                argv[na++] = "-smooth";
-                argv[na++] = "1";
-                bool ok = tkc_try_v(tk, argv, na);
-                for (size_t i = 0; i < n_pts; i++) free(pts[i]);
-                if (!ok) util_die("tk: %s", tkc_error(tk));
-            } else {
-                for (size_t i = 0; i < n_pts; i++) free(pts[i]);
+            /* A launch that only an airborne opponent takes is drawn in the air colour. */
+            const char *air_col = theme_c(app->theme, "traj_air");
+            traj_draw(app, c, start_px, start_py, disp_vx, disp_vy, sx, sy, oy, air_only ? air_col : theme_c(app->theme, "traj"),
+                      air_only ? air_col : theme_c(app->theme, "traj_arc"), air_only ? "on an airborne opponent" : NULL);
+        }
+        /* The launch differs against an airborne opponent: a bounce rule that needs one, with a launch of its own
+           (launch_rules, src/pl_bounce.c). A second arrow, in the air colour. */
+        {
+            double lx, ly;
+            if (air_launch_get(app, app->current_atck_no, &lx, &ly)) {
+                bool own_air = false;
+                bool own = dm_no_has_arrow(dm_no, &own_air);
+                double away = face_right ? 1.0 : -1.0;
+                double own_x = own ? disp_vx * away : 0.0;
+                double own_y = own ? -disp_vy : 0.0;
+                double ax = (own_x < lx ? lx : own_x) * away;
+                double ay = -(own_y < ly ? ly : own_y);
+                if (!own || ax != disp_vx || ay != disp_vy)
+                    traj_draw(app, c, start_px, start_py, ax, ay, sx, sy, oy, theme_c(app->theme, "traj_air"),
+                              theme_c(app->theme, "traj_air"), "on an airborne opponent");
             }
         }
     }

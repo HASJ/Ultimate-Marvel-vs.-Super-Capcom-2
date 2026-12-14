@@ -140,8 +140,9 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     {
         "traj",
         "Show predicted launch/knockback velocity vector and parabolic trajectory arc. For the ZU and Sweep reactions "
-        "the arc is labelled 'on an airborne opponent': they launch along it only a target in the air, and slide or "
-        "sweep one on the ground.",
+        "the arc is labelled 'on an airborne opponent' and drawn in blue: they launch along it only a target in the air, "
+        "and slide or sweep one on the ground. A hit whose bounce rule needs an airborne opponent and has a launch of "
+        "its own (launch_rules in src/pl_bounce.c) gets a second, blue arc for that launch.",
     },
     {
         "ai_range",

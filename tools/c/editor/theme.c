@@ -50,6 +50,7 @@ static const char *const theme_modes[] = {"follow", "light", "dark"};
     X("range_box", "#6b7280", "#aaaaaa") \
     X("traj", "#d6336c", "#ff6b6b") \
     X("traj_arc", "#e8590c", "#ffa8a8") \
+    X("traj_air", "#1c7ed6", "#4dabf7") \
     X("tl_bg", "#d9dce3", "#22252c") \
     X("tl_edge", "#8a8f9a", "#444444") \
     X("tl_text", "#ffffff", "#ffffff") \
