@@ -4,7 +4,7 @@ ASSIST	alpha	Captain Fire (H)	Ground	Captain Sword	Pos:+96,Dmg:16,Mid,KD
 ASSIST	beta	Captain Corridor (H)	Anti-air	Captain Sword	Pos:-48,Dmg:22,Mid,Launch,Invuln:1-9F
 ASSIST	gamma	Captain Kick (H)	Expansion	Captain Sword	Pos:+80,Dmg:6,Mid,Launch
 TRAIT	Captain Fire is a flame shot; the air version is a separate shot, and he cannot throw another until a short timer runs out.
-TRAIT	Captain Corridor is invulnerable at the start: 1-7F with the light punch, 1-9F with the heavy one.
+TRAIT	Captain Corridor is invulnerable at the start: 1-7F with the light punch, 1-9F with the heavy one. Once it hits (not on guard) a super jump input cancels it into a super jump, and up alone into a jump.
 TRAIT	Commando Strike calls a helper as an assist is called: Sho with LK, Genity with HK, and Hoover, who fires a missile, with HP and LK together.
 TRAIT	Commando Strike frees Commando at once (it cancels the normal it cuts into) and he poses only if he stands still. In the air or during another special move he only calls the name, and his glasses flash.
 TRAIT	Called in the air, Sho drops from the top of the screen, Genity dives from right above the opponent, and Hoover's missile flies slowly, homes in and takes three hits to stop.

@@ -432,6 +432,7 @@ static const CANCEL_RULE cancel_rules[] = {
 	{ PL_STRIDER        , 1, 0             , 0x02 },	/* Strider Hiryu Ame no Murakumo */
 	{ PL_STRIDER        , 1, 13            , 0x01 },	/* Strider Hiryu Vajra */
 	{ PL_STRIDER        , 1, 7             , 0x02 },	/* Strider Hiryu Air Gram */
+	{ PL_CAPTAIN_COMMANDO, 1, 2            , 0x01 },	/* Captain Commando Captain Corridor, on hit */
 	/* CANCEL_RULES_END */
 	{ 0xff, 0, 0, 0 },
 } ;

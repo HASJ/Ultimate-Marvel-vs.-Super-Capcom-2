@@ -21,5 +21,9 @@
   - [] Frame data for the new call in the movelist and the move editor's frame calculator (bead mvc2-naomi-dc-o63)
   - [-] An assist button pressed within the motion's input window reads as 236+assist, the snapback, as for every character
   - [-] Ground Sho at the closest range: holding forward through the motion walks Commando forward, so Sho starts closer and passes over a standing opponent (the stock dive from that spot)
+- [x] 214P (Captain Corridor)
+  - [x] Once it hits, a super jump input (down, then up) cancels it into a super jump, so he follows the launched opponent up
+    - [x] Up alone gives a normal jump: the cancel rule's jump bit allows both, as for Strider's Vajra
+    - [x] No cancel on a whiff or on guard
 - [x] 236PP, 236KK (Captain Sword, Captain Storm)
   - [x] He can active tag during them, and call assists or tag as usual while their helpers are out (the stock helpers locked every team move)
