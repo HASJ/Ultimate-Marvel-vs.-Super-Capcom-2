@@ -1,10 +1,10 @@
 /*
- * dc_gd.c  The Dreamcast's disc (Shinobi's gdFs) over a folder of its files, read at once in whole 2048-byte
- * sectors; a request is complete when gdFsGetStat next looks, and the drive's door never opens. On the 3DS, the PSP
- * and the MiSTer with MVC2_GD_ASYNC=1, gdFsReqRd32's reads are done on another thread, and complete after as many
- * frames as a drive would take (MVC2_GD_SEEK, GD_RATE), waited for then if need be: the same frames on every run,
- * whatever the card does. With MVC2_GD_AHEAD=1 too, a ...POL.BIN file so read has its ...TEX.BIN read ahead, for the
- * game's gdFsRead.
+ * dc_gd.c  The Dreamcast's disc (Shinobi's gdFs) over a folder of its files, read in whole 2048-byte sectors; the
+ * drive's door never opens. gdFsRead's bytes are read at once. A request's (gdFsReqRd32) are in the game's memory
+ * after as many frames as a drive would take (GD_SEEK, GD_RATE) and no sooner: the same frames on every machine and
+ * every run, whatever the card does. On the 3DS, the PSP and the MiSTer with MVC2_GD_ASYNC=1 a request is read
+ * meanwhile on another thread, into memory of the host's. With MVC2_GD_AHEAD=1 too, a ...POL.BIN file so read has
+ * its ...TEX.BIN read ahead, for the game's gdFsRead.
  */
 
 #include <errno.h>
@@ -76,6 +76,92 @@ static int host_open;
 /* each game handle's file, as the game's state has it and as the host has it open (they differ after a load) */
 static char state_name[GD_MAX_OPEN][32], host_name[GD_MAX_OPEN][32];
 
+/* A read the game asks for (gdFsReqRd32) is in its memory when a drive would have it there, and no sooner: GD_SEEK
+   frames after the request, then GD_RATE bytes a second, counted in the game's frames, so the same on every machine,
+   in every run and on both sides of a netplay game. The handle is READ till then and the drive busy for another
+   request; the game's loader (am_load.c) waits for both. The game counts on a drive's time: between arcade fights a
+   button that skips the computer's team coming in asks for EFKYTEX.BIN while the select scene still copies faces and
+   names into the memory it is read to, and bytes there at once were written over (issue 46: the fight's effects
+   drawn from a mix of the two). Part of the game's state. */
+#define GD_SEEK 5
+#define GD_RATE (4u << 20)
+static struct {
+    int32_t handle;     /* which of gd_files, or -1: no read on its way */
+    int32_t nsct;
+    uint32_t due;       /* the game's frame its bytes are in memory in */
+    void* buf;
+} req = { -1, 0, 0, NULL };
+
+/* frames before a request's first byte: MVC2_GD_SEEK in place of GD_SEEK, but not in netplay (both sides' the same) */
+static unsigned req_seek(void) {
+    static int seek = -1;
+    if (seek < 0) {
+        const char* e = getenv("MVC2_GD_SEEK");
+        seek = e != NULL && atoi(e) >= 0 ? atoi(e) : GD_SEEK;
+        if (seek != GD_SEEK) {
+            host_log("gd: a requested read's first byte %d frames after it is asked for (MVC2_GD_SEEK)", seek);
+        }
+    }
+    return host_frame_us != 0 ? GD_SEEK : (unsigned)seek;
+}
+
+/* A texture file a request read is summed as its bytes land, and again when the first texture is loaded from that
+   memory (nl_tex.c tells sum_check each source): a line in the log if the sums differ, as when a scene wrote there
+   in between. Part of the game's state. */
+#define SUMS 4
+static struct {
+    char name[16];
+    const uint8_t* p;   /* NULL once checked or read over */
+    uint32_t bytes, sum, frame;
+} sums[SUMS];
+static uint32_t sums_next;
+
+static uint32_t sum_of(const uint8_t* p, size_t n) {
+    uint32_t a = 0x811C9DC5u, b = 0x9E3779B1u, w[2];
+    size_t i;
+    for (i = 0; i + 8 <= n; i += 8) {
+        memcpy(w, p + i, 8);
+        a = (a ^ w[0]) * 0x01000193u;
+        b = (b + w[1]) * 0x85EBCA77u;
+        b ^= b >> 15;
+    }
+    return a ^ (b << 16 | b >> 16);
+}
+
+/* n bytes read to p: the sums of what was there before are let go of, and name's kept if it is a texture file */
+static void sum_keep(const char* name, const void* p, size_t n) {
+    const uint8_t* b = p;
+    size_t len = name != NULL ? strlen(name) : 0;
+    int i;
+    for (i = 0; i < SUMS; i++) {
+        if (sums[i].p != NULL && sums[i].p < b + n && b < sums[i].p + sums[i].bytes) {
+            sums[i].p = NULL;
+        }
+    }
+    if (len >= 7 && len < sizeof sums[0].name && strcmp(name + len - 7, "TEX.BIN") == 0) {
+        i = (int)(sums_next++ % SUMS);
+        strcpy(sums[i].name, name);
+        sums[i].p = b;
+        sums[i].bytes = (uint32_t)n;
+        sums[i].sum = sum_of(b, n);
+        sums[i].frame = host_frame();
+    }
+}
+
+static void sum_check(const void* src) {
+    const uint8_t* b = src;
+    int i;
+    for (i = 0; i < SUMS; i++) {
+        if (sums[i].p != NULL && b >= sums[i].p && b < sums[i].p + sums[i].bytes) {
+            if (sum_of(sums[i].p, sums[i].bytes) != sums[i].sum) {
+                host_log("gd %s: its bytes in memory were changed between its read (frame %u) and the first texture "
+                         "loaded from them (frame %u)", sums[i].name, (unsigned)sums[i].frame, host_frame());
+            }
+            sums[i].p = NULL;
+        }
+    }
+}
+
 /* the USA disc is told by its program's size and a few of the files it reads first */
 static const struct {
     const char* name;
@@ -123,6 +209,7 @@ const char* dc_disc_missing(const char* dir) {
 int dc_gd_open(const char* disc_path) {
     dc_gd_warm_stop();      /* the thread reads the folder of the disc before */
     snprintf(root, sizeof root, "%s", disc_path);
+    host_tex_source = sum_check;
 #ifdef GD_READER
     trace = getenv("MVC2_TRACE_GD") != NULL;
 #endif
@@ -185,27 +272,22 @@ static void read_end(const char* what, uint64_t t0, size_t bytes) {
     }
 }
 
-/* MVC2_GD_ASYNC=1: gdFsReqRd32's reads done on ctr_stream.c's reader, the handle READ for the frames a drive of
-   GD_RATE bytes a second would take, so that the game's loader (am_load.c) keeps its frames going as a file is read.
-   Not in netplay, where both sides' reads must be complete in the same frame: at once, as the PC's */
-#define GD_RATE (4u << 20)
-static unsigned gd_seek;    /* frames before a read's first byte, MVC2_GD_SEEK (5) */
+/* MVC2_GD_ASYNC=1: a request read meanwhile on the host's reader (ctr_stream.c, psp_reader.c, mister_reader.c), so
+   that the game's loader (am_load.c) keeps its frames going as a file is read: into memory of the host's, copied to
+   the game's on its own thread at the due frame (waited for then if need be). A file being read ahead is taken from
+   there then instead. Not in netplay, where the read is done at the due frame, as without it */
 static int async_on = -1;
-static GDFS async_gd;       /* the handle whose read is on the reader */
-static unsigned async_due;  /* the game's frame it is complete in */
-static int async_job;       /* 0: taken from the read-ahead at once */
-static long async_pos;      /* the read on the reader: from where, into what, how many bytes */
-static void* async_buf;
-static uint32_t async_bytes;
+static uint8_t* stage;          /* the reader's read of the request: into what, */
+static int stage_handle = -1;   /* for which handle, from where, how many bytes */
+static long stage_pos;
+static uint32_t stage_bytes;
 
 static int gd_async(void) {
     if (async_on < 0) {
-        const char* e = getenv("MVC2_GD_SEEK");
         async_on = getenv("MVC2_GD_ASYNC") != NULL && atoi(getenv("MVC2_GD_ASYNC")) != 0 && host_frame_us == 0;
-        gd_seek = e != NULL && atoi(e) >= 0 ? (unsigned)atoi(e) : 5;
         if (async_on) {
-            host_log("gd: the game's requested reads done on another thread (MVC2_GD_ASYNC), a read's first byte "
-                     "%u frames after it is asked for (MVC2_GD_SEEK), the rest at %u KB a second", gd_seek, GD_RATE >> 10);
+            host_log("gd: the game's requested reads done on another thread (MVC2_GD_ASYNC), in the game's memory %u "
+                     "frames after they are asked for and the rest at %u KB a second", req_seek(), GD_RATE >> 10);
         }
     }
     return async_on;
@@ -213,36 +295,82 @@ static int gd_async(void) {
 
 static void ahead_after(const char* name);
 static void next_after(const char* name, int sync);
+static int ahead_take(GDFS gd, Sint32 nsct, void* buf, int done);
 
-/* the reader's read finished, waited for if need be */
-static void async_end(void) {
-    uint64_t fe = fl_now();
-    PROF_START(t0);
-    float ms = 0.0f;
-    int waited = async_job && host_read_busy();
-    size_t got = async_job ? host_read_end(&ms) : 0;
-    if (async_job && got < async_bytes) {
-        /* never the game's data cleared for a read that failed: it is read here instead */
-        size_t again = dc_file_read(async_gd->f, async_pos, async_buf, async_bytes);
-        host_log("gd %s: the reader read %u of %u bytes at %ld; read here instead: %u (frame %u)", async_gd->name,
-                 (unsigned)got, (unsigned)async_bytes, async_pos, (unsigned)again, host_frame());
+/* the reader's read given up: waited for, as it writes to stage */
+static void stage_drop(void) {
+    if (stage != NULL) {
+        float ms;
+        host_read_end(&ms);
+        free(stage);
+        stage = NULL;
     }
-    host_fills++;
-    async_gd->stat = GDD_STAT_COMPLETE;
-    if (trace) {
-        if (async_job) {
-            host_log("gd read %u KB in %.1f ms on the reader (frame %u%s)", (unsigned)(got >> 10), (double)ms,
-                     host_frame(), waited ? ", waited for" : "");
-        }
-    }
-    ahead_after(async_gd->name);
-    next_after(async_gd->name, 0);
-    async_gd = NULL;
-    PROF_STOP(PZ_GD_READ, t0);
-    fl.end_ns += fl_now() - fe;
+    stage_handle = -1;
 }
 
-#define async_wait(gd) ((gd) == async_gd && (gd) != NULL ? async_end() : (void)0)
+/* the request's bytes read on the reader from now, unless its file is being read ahead or there is no memory for
+   them (they are read at the due frame then) */
+static void stage_start(GDFS gd, uint32_t bytes) {
+    static int told;
+    stage_drop();
+    if (host_ahead_has(dc_gd_path(gd->name))) {
+        return;
+    }
+    if ((stage = malloc(bytes)) == NULL) {
+        if (!told) {
+            told = 1;
+            host_log("gd %s: no memory to read its %u KB ahead of their frame (frame %u)", gd->name, bytes >> 10,
+                     host_frame());
+        }
+        return;
+    }
+    if (!host_read_start(gd->f, gd->pos, stage, bytes)) {
+        free(stage);
+        stage = NULL;
+        return;
+    }
+    stage_handle = (int)(gd - gd_files);
+    stage_pos = gd->pos;
+    stage_bytes = bytes;
+}
+
+/* 1 with the request's sectors copied to the game's memory from the reader's read or the read-ahead */
+static int stage_take(GDFS gd, Sint32 nsct, void* buf) {
+    size_t want = (size_t)nsct * GDD_SCT_SIZE;
+    if (stage != NULL) {
+        PROF_START(t0);
+        float ms = 0.0f;
+        int waited = host_read_busy();
+        size_t got = host_read_end(&ms);
+        int ok = stage_handle == (int)(gd - gd_files) && stage_pos == gd->pos && stage_bytes <= want;
+        if (ok && got < stage_bytes) {
+            host_log("gd %s: the reader read %u of %u bytes at %ld; read here instead (frame %u)", gd->name,
+                     (unsigned)got, (unsigned)stage_bytes, stage_pos, host_frame());
+            ok = 0;
+        }
+        if (ok) {
+#if defined(__PSP__)
+            psp_copy(buf, stage, stage_bytes);
+#else
+            memcpy(buf, stage, stage_bytes);
+#endif
+            memset((char*)buf + stage_bytes, 0, want - stage_bytes);
+            host_fills++;
+            gd->pos += (long)want;
+            gd->stat = GDD_STAT_COMPLETE;
+            if (trace) {
+                host_log("gd read %u KB in %.1f ms on the reader (frame %u%s)", (unsigned)(got >> 10), (double)ms,
+                         host_frame(), waited ? ", waited for" : "");
+            }
+        }
+        free(stage);
+        stage = NULL;
+        stage_handle = -1;
+        PROF_STOP(PZ_GD_READ, t0);
+        return ok;
+    }
+    return ahead_take(gd, nsct, buf, 0);
+}
 
 /* MVC2_GD_AHEAD=1: the files opened lately, and the texture file read ahead after its models' */
 #define AHEAD_MOST 0x1A0000
@@ -567,7 +695,6 @@ static void keep_close_all(void) {
 #else
 #define read_begin() 0
 #define read_end(what, t0, bytes) ((void)(t0))
-#define async_wait(gd) ((void)0)
 #endif
 
 /* the PC's CHD read in place all the same (its files could not be unpacked) */
@@ -905,8 +1032,9 @@ Sint32 gdFsInit(Sint32 max_open, void* work, Sint32 max_dirent, void* dirbuf) {
 
 void gdFsFinish(void) {
     int i;
-    async_wait(async_gd);
+    req.handle = -1;
 #ifdef GD_READER
+    stage_drop();
     host_ahead_drop(1);
     host_small_drop();
     keep_close_all();
@@ -1019,7 +1147,12 @@ void gdFsClose(GDFS gd) {
 }
 
 static void gdFsClose_body(GDFS gd) {
-    async_wait(gd);
+    if (gd != NULL && req.handle >= 0 && gd == &gd_files[req.handle]) {
+        req.handle = -1;        /* closed with its read on its way (the loader's queue stopped): given up */
+#ifdef GD_READER
+        stage_drop();
+#endif
+    }
     if (gd != NULL && gd->f != NULL) {
         PROF_START(t0);
 #ifdef GD_READER
@@ -1068,12 +1201,46 @@ static void read_sectors(GDFS gd, Sint32 nsct, void* buf) {
     PROF_STOP(PZ_GD_READ, t1);
 }
 
+/* the request's bytes put in the game's memory: the reader's or the read-ahead's, else read here */
+static void req_land(void) {
+    GDFS gd = &gd_files[req.handle];
+    uint64_t fe = fl_now();
+    req.handle = -1;
+    state_barrier |= GD_BARRIER;
+    if (gd->f == NULL) {
+        return;
+    }
+#ifdef GD_READER
+    if (!gd_async()) {
+        read_sectors(gd, req.nsct, req.buf);
+    } else {
+        if (!stage_take(gd, req.nsct, req.buf)) {
+            read_sectors(gd, req.nsct, req.buf);
+        }
+        ahead_after(gd->name);
+        next_after(gd->name, 0);
+    }
+#else
+    read_sectors(gd, req.nsct, req.buf);
+#endif
+    sum_keep(state_name[gd - gd_files], req.buf, (size_t)req.nsct * GDD_SCT_SIZE);
+    fl.end_ns += fl_now() - fe;
+}
+
+/* before anything else is done with gd: its request's bytes now */
+static void req_wait(GDFS gd) {
+    if (gd != NULL && req.handle >= 0 && gd == &gd_files[req.handle]) {
+        req_land();
+    }
+}
+
 static Sint32 gdFsRead_body(GDFS gd, Sint32 nsct, void* buf) {
     if (gd == NULL || gd->f == NULL) {
         return -1;
     }
     fl.gd_sync++;
-    async_wait(gd);
+    req_wait(gd);
+    sum_keep(NULL, buf, (size_t)nsct * GDD_SCT_SIZE);
 #ifdef GD_READER
     if (ahead_take(gd, nsct, buf, 0)) {
         return GDD_ERR_OK;
@@ -1122,37 +1289,24 @@ Sint32 gdFsReqRd32(GDFS gd, Sint32 nsct, void* buf) {
     if (gd != NULL) {
         fl.gd_bytes += (uint32_t)nsct * GDD_SCT_SIZE;
     }
-#ifdef GD_READER
-    if (gd_async() && gd->pos < gd->size) {
-        size_t want = (size_t)nsct * GDD_SCT_SIZE;
-        if (async_gd != NULL) {
+    if (gd >= gd_files && gd < &gd_files[GD_MAX_OPEN] && gd->pos < gd->size) {
+        uint32_t want = (uint32_t)nsct * GDD_SCT_SIZE, left = (uint32_t)(gd->size - gd->pos);
+        uint32_t bytes = left < want ? left : want;
+        if (req.handle >= 0) {
             return 0;                   /* the drive busy: asked again */
         }
-        uint32_t bytes = (uint32_t)(gd->size - gd->pos) < want ? (uint32_t)(gd->size - gd->pos) : (uint32_t)want;
-        unsigned due = host_frame() + gd_seek + (unsigned)((bytes * 60ull + GD_RATE - 1) / GD_RATE);
-        if (ahead_take(gd, nsct, buf, 1)) {
-            async_job = 0;              /* in already, but complete when the drive would be */
-        } else {
-            if (host_ahead_has(dc_gd_path(gd->name))) {
-                host_ahead_drop(0);      /* still being read: read here instead */
-            }
-            memset((char*)buf + bytes, 0, want - bytes);
-            async_pos = gd->pos;
-            async_buf = buf;
-            async_bytes = bytes;
-            if (!host_read_start(gd->f, gd->pos, buf, bytes)) {
-                read_sectors(gd, nsct, buf);
-                return nsct;
-            }
-            async_job = 1;
-            gd->pos += (long)want;
-        }
-        async_due = due;
+        req.handle = (int32_t)(gd - gd_files);
+        req.nsct = nsct;
+        req.buf = buf;
+        req.due = host_frame() + req_seek() + (uint32_t)((bytes * 60ull + GD_RATE - 1) / GD_RATE);
         gd->stat = GDD_STAT_READ;
-        async_gd = gd;
+#ifdef GD_READER
+        if (gd_async()) {
+            stage_start(gd, bytes);
+        }
+#endif
         return nsct;
     }
-#endif
     read_sectors(gd, nsct, buf);
     return nsct;
 }
@@ -1162,7 +1316,7 @@ DC_FILE* dc_gd_file(GDFS gd, long* size) {
     if (gd == NULL || gd->f == NULL) {
         return NULL;
     }
-    async_wait(gd);
+    req_wait(gd);
     *size = gd->size;
     return gd->f;
 }
@@ -1173,18 +1327,16 @@ Sint32 gdFsSeek(GDFS gd, Sint32 offset, Sint32 origin) {
     if (gd == NULL || gd->f == NULL) {
         return -1;
     }
-    async_wait(gd);
+    req_wait(gd);
     base = origin == 1 ? gd->pos : origin == 2 ? (gd->size + GDD_SCT_SIZE - 1) / GDD_SCT_SIZE * GDD_SCT_SIZE : 0;
     gd->pos = base + (long)offset * GDD_SCT_SIZE;
     return GDD_ERR_OK;
 }
 
 Sint32 gdFsGetStat(GDFS gd) {
-#ifdef GD_READER
-    if (gd != NULL && gd == async_gd && (int)(host_frame() - async_due) >= 0) {
-        async_end();
+    if (gd != NULL && req.handle >= 0 && gd == &gd_files[req.handle] && (int32_t)(host_frame() - req.due) >= 0) {
+        req_land();
     }
-#endif
     if (gd != NULL && gd->stat == GDD_STAT_READ) {
         fl.gd_wait++;
     }
@@ -1219,6 +1371,9 @@ typedef struct {
     long pos[GD_ALL_OPEN];
     Sint32 stat[GD_ALL_OPEN];
     Sint32 sys_stat;
+    int32_t req_handle, req_nsct;   /* the read on its way (req), which lands in the game's memory at its frame */
+    uint32_t req_due;
+    void* req_buf;
 } DC_GD_STATE;
 
 int dc_gd_handle_index(GDFS gd) {
@@ -1262,6 +1417,10 @@ void dc_gd_state_save(void* out) {
         }
     }
     s.sys_stat = sys_handle.stat;
+    s.req_handle = req.handle;
+    s.req_nsct = req.nsct;
+    s.req_due = req.due;
+    s.req_buf = req.buf;
     memcpy(out, &s, sizeof s);
 }
 
@@ -1295,6 +1454,14 @@ void dc_gd_state_load(const void* in) {
         gd_files[i].stat = s.stat[i];
     }
     sys_handle.stat = s.sys_stat;
+#ifdef GD_READER
+    stage_drop();
+#endif
+    req.handle = s.req_handle;
+    req.nsct = s.req_nsct;
+    req.due = s.req_due;
+    req.buf = s.req_buf;
+    memset(sums, 0, sizeof sums);       /* the sums were of another time's reads */
 }
 
 uint64_t dc_gd_state_hash(void) {
@@ -1303,6 +1470,7 @@ uint64_t dc_gd_state_hash(void) {
     uint64_t h = 14695981039346656037ULL;
     size_t i;
     dc_gd_state_save(&s);
+    s.req_buf = NULL;                   /* an address: not the same in another process */
     for (i = 0; i < sizeof s; i++) {
         h ^= p[i];
         h *= 1099511628211ULL;
@@ -1310,8 +1478,8 @@ uint64_t dc_gd_state_hash(void) {
     return h;
 }
 
-/* the Dreamcast's part of the game's state: its pads and the disc's handles (not the host's files under them), whose
-   reads complete when looked at */
+/* the Dreamcast's part of the game's state: its pads and the disc's handles (not the host's files under them), the
+   read on its way and the texture files' sums */
 void dc_state(STATE_ADD add) {
     int i;
     dc_pads_state(add);
@@ -1322,6 +1490,9 @@ void dc_state(STATE_ADD add) {
         add(&h->size, (size_t)((char*)(&h->stat + 1) - (char*)&h->size), "gd handle");
     }
     add(state_name, sizeof state_name, "gd files");
+    add(&req, sizeof req, "gd request");
+    add(sums, sizeof sums, "gd sums");
+    add(&sums_next, sizeof sums_next, "gd sums next");
 }
 
 /* after a load: the host's files opened and closed to be the state's, so that a load can go back past the game's

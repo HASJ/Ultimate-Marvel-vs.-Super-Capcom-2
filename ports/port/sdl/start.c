@@ -321,12 +321,54 @@ static void read_config(void) {
     }
 }
 
-#ifdef _WIN32
-/* for main_sdl.c's console = yes, before the data is looked for */
+/* for main_sdl.c's log = off and console = yes, before the data is looked for */
 void config_read(void) {
     read_config();
 }
-#endif
+
+/* off, no, false or 0, in any case */
+static int word_off(const char* v) {
+    static const char* const offs[] = { "off", "no", "false", "0" };
+    unsigned i;
+    for (i = 0; i < sizeof offs / sizeof offs[0]; i++) {
+        const char *a = v, *b = offs[i];
+        while (*a != 0 && *b != 0 && (*a | 0x20) == *b) {
+            a++, b++;
+        }
+        if (*a == 0 && *b == 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* the arcade board's countries, as its BIOS numbers them, by their names in mvc2.cfg's region */
+static const char* const regions[REGIONS] = { "japan", "usa", "export", "korea", "australia" };
+
+const char* region_name(int country) {
+    return regions[country >= 0 && country < REGIONS ? country : 1];
+}
+
+/* region= as mvc2.cfg has it now (usa when unset or unknown); the game takes it at its start */
+int config_region(void) {
+    const char* v = config_get("region");
+    int i;
+    for (i = 0; v != NULL && i < REGIONS; i++) {
+        if (strcmp(v, regions[i]) == 0) {
+            return i;
+        }
+    }
+    return 1;
+}
+
+/* log = off in mvc2.cfg, or MVC2_LOG=off for a run (env.txt on the 3DS and PSP): no log written */
+int config_log_off(void) {
+    const char* e = getenv("MVC2_LOG");
+    if (e == NULL) {
+        e = config_get("log");
+    }
+    return e != NULL && word_off(e);
+}
 
 const char* config_get(const char* key) {
     int i;
@@ -450,7 +492,7 @@ int pick_why(void) {
 }
 
 static void front_tell(const char* title, const char* text) {
-    fprintf(stderr, "%s\n%s\n", title, text);
+    host_log("%s: %s", title, text);
     snprintf(told, sizeof told, "%s", text);
 #ifdef __3DS__
     if (getenv("MVC2_FRAMES") == NULL) {   /* a test run shows no boxes */
@@ -484,7 +526,7 @@ static int ask(const char* const path[MODES]) {
              "Which do you want to play? " CONFIG " keeps the choice (mode=); --arcade or --dc picks one for a run.",
              path[ARCADE], path[DC]);
     if (getenv("MVC2_FRAMES") != NULL) {
-        fprintf(stderr, "%s\n", text);
+        host_log("%s", text);
         return -1;
     }
 #if defined(__3DS__)
@@ -742,15 +784,11 @@ int start_game(void) {
     }
     {
         /* the arcade board's country, as its BIOS sets it */
-        static const char* const names[] = { "japan", "usa", "export", "korea", "australia" };
         const char* region = getenv("MVC2_REGION");
         int i;
-        if (region == NULL && getenv("MVC2_FRAMES") == NULL) {
-            region = config_get("region");
-        }
-        host_country = 1;
-        for (i = 0; region != NULL && i < 5; i++) {
-            if (strcmp(region, names[i]) == 0) {
+        host_country = region == NULL && getenv("MVC2_FRAMES") == NULL ? config_region() : 1;
+        for (i = 0; region != NULL && i < REGIONS; i++) {
+            if (strcmp(region, region_name(i)) == 0) {
                 host_country = i;
             }
         }

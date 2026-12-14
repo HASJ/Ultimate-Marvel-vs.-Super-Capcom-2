@@ -20,6 +20,9 @@ PSP-2000/3000.
         mvc2.log        the last run's log
         env.txt         test switches, one NAME=value per line (see Testing)
 
+`log = off` in `mvc2.cfg` (or `MVC2_LOG=off` in `env.txt`) writes no log and leaves the old one as it is. Turn it back
+on before you report a bug.
+
 Put the disc in `disc/`: a CHD, a GDI with its tracks, a CUE with its BINs, an ISO (or BIN) of track 3, or the
 files already extracted. The first start unpacks an image into the folder, once. A CHD made with zstd
 (`chdman createcd -c cdzs,cdfl`) unpacks fastest.
@@ -40,14 +43,15 @@ files already extracted. The first start unpacks an image into the folder, once.
 
 ## Settings
 
-SELECT + TRIANGLE opens the options over the game: CPU clock and screen (4:3 with pillars, 4:3, or stretched). START
-goes back to the game. They're saved in `mvc2.cfg`, one `key = value` per line:
+SELECT + TRIANGLE opens the options over the game: CPU clock, screen (4:3 with pillars, 4:3, or stretched) and
+volume. START goes back to the game. They're saved in `mvc2.cfg`, one `key = value` per line:
 
 - `clock = 222`, `266` or `333`: the CPU speed in MHz (the bus runs at half). 222, the PSP's normal speed, is the
   default and lasts longest on battery. 333 plays smoothest and uses the most power. Other values round to the
   nearest of the three. A new clock takes effect the next time the game starts. The log shows the speeds you
   actually got.
 - `scale = stretch` fills the screen (the default keeps 4:3).
+- `volume = 0` to `100`: the game's volume (100, the default, is the arcade's own level).
 - `pillars = off` leaves the bars beside the 4:3 picture black instead of showing the MARVEL and CAPCOM pillars.
 - `renderer = soft` draws in software instead of with the GE, at 320 by 240 (`render = exact`: 640 by 480).
 

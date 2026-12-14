@@ -18,7 +18,7 @@ if [ ! -d "$src/.git" ]; then
 fi
 git -C "$src" checkout -q -f "$commit"
 git -C "$src" clean -q -fdx -e bin
-git -C "$src" apply "$here/agpl/wrapper/main-spd-quirk.patch" "$here/agpl/wrapper/main-mister.patch"
+git -C "$src" apply "$here/agpl/wrapper/main-spd-quirk.patch" "$here/agpl/wrapper/main-mister.patch" "$here/agpl/wrapper/main-vrr.patch"
 cp "$here/agpl/wrapper/mvc2_wrapper.cpp" "$here/agpl/wrapper/mvc2_joy_shm.h" "$here/agpl/wrapper/Makefile.mvc2" "$src/"
 
 if ! docker image inspect "$img" > /dev/null 2>&1; then

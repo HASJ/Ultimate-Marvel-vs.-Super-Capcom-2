@@ -27,6 +27,10 @@ static inline int key_ctrl(const SDL_Event* e) {
     return (e->key.mod & SDL_KMOD_CTRL) != 0;
 }
 
+static inline int key_shift(const SDL_Event* e) {
+    return (e->key.mod & SDL_KMOD_SHIFT) != 0;
+}
+
 static inline int window_resized(const SDL_Event* e) {
     return e->type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED || e->type == SDL_EVENT_WINDOW_ENTER_FULLSCREEN ||
            e->type == SDL_EVENT_WINDOW_LEAVE_FULLSCREEN;
@@ -118,6 +122,10 @@ static inline int key_alt(const SDL_Event* e) {
 
 static inline int key_ctrl(const SDL_Event* e) {
     return (e->key.keysym.mod & KMOD_CTRL) != 0;
+}
+
+static inline int key_shift(const SDL_Event* e) {
+    return (e->key.keysym.mod & KMOD_SHIFT) != 0;
 }
 
 static inline int window_resized(const SDL_Event* e) {

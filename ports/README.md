@@ -427,7 +427,7 @@ controllers SDL doesn't know.
 
 | Key                          |                                                                   |
 |------------------------------|-------------------------------------------------------------------|
-| F1, or Back + right shoulder | controls screen (pauses the game)                                 |
+| F1, Back + right shoulder, or L3 + R3 | controls screen (pauses the game)                        |
 | F2                           | the arcade's test menu (arcade only)                              |
 | 9                            | the arcade's service button                                       |
 | F3                           | frame times and frame rate                                        |
@@ -479,7 +479,9 @@ bypass `tr_dummy_bypass_host` in `src/pl_sw.c`, `src/pl_dmg.c`, and `src/pl_com.
 cycles each of `l1`, `r1`, `l2`, `r2`, `l3`, `r3`, `select` through `none`, `lp`, `lk`, `hp`, `hk`, `a1`, `a2`,
 `up+a1`, `down+a1`, `up+a2`, `down+a2`, `dash`, `superjump`, `lp+hp`, `lk+hk`, `lp+lk`, `hp+hk`, `a1+a2`, `taunt`,
 `coin`). `mvc2.cfg` keeps the controls (`p1 b1 = key:A, pad:x`; extra slots as `p1 l1 = key:Q, pad:leftshoulder` and
-`p1 l1 action = up+a1`), and the settings, the scaling and the window's size.
+`p1 l1 action = up+a1`), and the settings, the scaling and the window's size. Its `SYSTEM >` page has full screen, the
+sound's output, mode and volume (`volume` in `mvc2.cfg`), `UNLOCK ALL` and `REGION` (`unlock` and `region`; both wait
+for a restart), netplay, the arcade's test menu, a restart of the game and the exit.
 
 The game's own training pause menu has the same training options, and `TRAINING MENU` opens them at once (no first
 page, no Right): a page (`training_menu_5` in `src/pl_sw.c`, port only) with seven tabs on a strip. `MENU` holds

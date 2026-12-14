@@ -63,13 +63,65 @@ int mister_log_line(const char* fmt, va_list ap);   /* port/mister/mister_log.c:
 #endif
 
 void (*host_crumb)(const char* what);
+FILE* host_log_file;    /* a copy of the log, written as it goes (the PC's mvc2.log) */
 
-static FILE* log_file;
+/* a line in one write, so that two threads' lines don't mix; with_frame puts the frame's number before it */
+static void put_line(FILE* f, int with_frame, const char* fmt, va_list ap) {
+    char line[2048];
+    int at = with_frame ? snprintf(line, 32, "[%u] ", frames) : 0;
+    int n = vsnprintf(line + at, sizeof line - 1 - at, fmt, ap);
+    n = n < 0 ? 0 : n < (int)sizeof line - 1 - at ? n : (int)sizeof line - 2 - at;
+    n += at;
+    line[n] = '\n', line[n + 1] = 0;
+    fputs(line, f);
+    fflush(f);
+}
+
 static int log_init;
+
+/* The fork's mvc2.log is opened by the first line of any run, a test run's too (its checks read the file), where
+   upstream opens it after the settings are read and never in a test run. The log before it is kept as mvc2.old.log,
+   as upstream does. MVC2_LOG=0 or off: no file. log = off in mvc2.cfg: main_sdl.c reads the settings before its
+   first line and calls host_log_off. */
+static void log_open(void) {
+    log_init = 1;
+#if !defined(__3DS__) && !defined(__PSP__)
+    {
+        const char* env = getenv("MVC2_LOG");
+        char old[1100];
+        if (host_log_file != NULL || (env != NULL && (strcmp(env, "0") == 0 || strcmp(env, "off") == 0))) {
+            return;
+        }
+        snprintf(old, sizeof old, "%s", host_save_path("mvc2.old.log"));
+        remove(old);
+        rename(host_save_path("mvc2.log"), old);
+        host_log_file = fopen(host_save_path("mvc2.log"), "w");
+    }
+#endif
+}
+
+/* no log file from here on (log = off): one that an early line opened is closed and removed */
+void host_log_off(void) {
+    log_init = 1;
+    if (host_log_file != NULL) {
+        fclose(host_log_file);
+        host_log_file = NULL;
+        remove(host_save_path("mvc2.log"));
+    }
+}
 
 void host_log(const char* fmt, ...) {
     va_list ap;
     va_start(ap, fmt);
+    if (!log_init) {
+        log_open();
+    }
+    if (host_log_file != NULL) {
+        va_list copy;
+        va_copy(copy, ap);
+        put_line(host_log_file, 1, fmt, copy);
+        va_end(copy);
+    }
 #ifdef __3DS__
     if (ctr_log_line(fmt, ap)) {
         va_end(ap);
@@ -87,28 +139,8 @@ void host_log(const char* fmt, ...) {
         return;
     }
 #endif
-#if !defined(__3DS__) && !defined(__PSP__)
-    if (!log_init) {
-        const char* env = getenv("MVC2_LOG");
-        log_init = 1;
-        if (env == NULL || strcmp(env, "0") != 0) {
-            log_file = fopen(host_save_path("mvc2.log"), "w");
-        }
-    }
-    if (log_file != NULL) {
-        va_list ap_file;
-        va_copy(ap_file, ap);
-        fprintf(log_file, "[%u] ", frames);
-        vfprintf(log_file, fmt, ap_file);
-        va_end(ap_file);
-        fputc('\n', log_file);
-        fflush(log_file);
-    }
-#endif
-    vfprintf(stderr, fmt, ap);
+    put_line(stderr, 0, fmt, ap);
     va_end(ap);
-    fputc('\n', stderr);
-    fflush(stderr);
 }
 
 /* whether an environment variable is set to something other than "0": the game's own getenv is a stub */
@@ -324,7 +356,7 @@ void board_stop(void) {
 void board_preserve_restart(int restore, void** out_log, int* out_log_init, int* out_ww) {
     if (!restore) {
 #ifndef __3DS__
-        *out_log = log_file;
+        *out_log = host_log_file;
         *out_log_init = log_init;
 #else
         *out_log = NULL;
@@ -333,7 +365,7 @@ void board_preserve_restart(int restore, void** out_log, int* out_log_init, int*
         *out_ww = ram_write_watch;
     } else {
 #ifndef __3DS__
-        log_file = (FILE*)(*out_log);
+        host_log_file = (FILE*)(*out_log);
         log_init = *out_log_init;
 #endif
         ram_write_watch = *out_ww;

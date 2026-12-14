@@ -3,6 +3,7 @@
  */
 
 #include <math.h>
+#include <time.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -19,6 +20,8 @@
 #endif
 
 #include "naomi_host.h"
+#include "diag.h"
+#include "../nl/nl_port.h"
 #include "snd.h"
 #include "naomi_input.h"
 #include "naomi_state.h"
@@ -61,7 +64,6 @@
 #ifdef _WIN32
 #include "console_win32.h"
 #include "display_win32.h"
-void config_read(void);             /* start.c */
 #endif
 
 void sdl_audio_open(void);         /* sdl_audio.c */
@@ -131,11 +133,14 @@ static void pressed(uint32_t out_bits[2]) {
     while (p != NULL && *p != 0) {
         unsigned at = 0, dur = 5;
         int pl = 0, used = 0;
-        char rest[32];
+        char entry[48], rest[32];
         const char* keyname = rest;
-        if (sscanf(p, "%u+%u:%31[^,]", &at, &dur, rest) == 3) {
+        size_t n = strcspn(p, ",");
+        /* an entry at a time: glibc's sscanf measures the whole string it's given, each call */
+        snprintf(entry, sizeof entry, "%.*s", (int)(n < sizeof entry ? n : sizeof entry - 1), p);
+        if (sscanf(entry, "%u+%u:%31[^,]", &at, &dur, rest) == 3) {
             used = 1;
-        } else if (sscanf(p, "%u:%31[^,]", &at, rest) == 2) {
+        } else if (sscanf(entry, "%u:%31[^,]", &at, rest) == 2) {
             dur = 5;
             used = 1;
         }
@@ -171,8 +176,7 @@ static void pressed(uint32_t out_bits[2]) {
                 }
             }
         }
-        p = strchr(p, ',');
-        p = p != NULL ? p + 1 : NULL;
+        p = p[n] == ',' ? p + n + 1 : NULL;
     }
 }
 
@@ -1272,7 +1276,9 @@ static void show(SDL_Texture* t, int gpu_work) {
 #endif
     SDL_RenderClear(renderer);
 #ifdef MVC2_SDL3
-    if (gpu && gpu_one_to_one && t != NULL) {
+    /* the GPU's frame drawn at the window's size, pixel for pixel; the 640 by 480 screens (the test menu) scaled as
+       ever */
+    if (gpu && gpu_one_to_one && t != NULL && t != screen) {
         int ow, oh;
         SDL_SetRenderLogicalPresentation(renderer, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);
         SDL_GetRenderOutputSize(renderer, &ow, &oh);
@@ -1462,6 +1468,7 @@ void host_present(void) {
         return;
     }
     start = SDL_GetPerformanceCounter();
+    diag_at(DIAG_PRESENT);
     draw = !skip_minimized_draw() || frame_log_hashes || shot_due(presented + 1);
     picture_stale = 0;
     if (draw) {
@@ -1509,15 +1516,21 @@ void host_present(void) {
             SDL_Delay((Uint32)late_ms);
         }
     }
-    if (draw) {
-        show(t, gpu_work);
-    } else {
-        show_dark(0);
+    {
+        Uint64 drawn = SDL_GetPerformanceCounter();
+        double ms = 1000.0 / (double)SDL_GetPerformanceFrequency();
+        if (draw) {
+            show(t, gpu_work);
+        } else {
+            show_dark(0);
+        }
+        present_ticks += SDL_GetPerformanceCounter() - start;
+        diag_shown(frame_rate, (double)(drawn - start) * ms, (double)(SDL_GetPerformanceCounter() - drawn) * ms);
     }
-    present_ticks += SDL_GetPerformanceCounter() - start;
     if (test_run) {
         renderer_press();
     }
+    diag_at(DIAG_GAME);
 }
 
 #ifdef MVC2_SDL3
@@ -1922,11 +1935,18 @@ static void full_restore(void) {
 #ifndef _WIN32
 #include <signal.h>
 static void full_crash(int sig) {
+    diag_fatal(sig);
     full_restore();
     signal(sig, SIG_DFL);
     raise(sig);
 }
 #endif
+
+/* SDL's own messages, into the log */
+static void sdl_said(void* data, int category, SDL_LogPriority priority, const char* message) {
+    (void)data, (void)category, (void)priority;
+    host_log("SDL: %s", message);
+}
 
 /* sizes in pixels, so a whole multiple stays sharp at any display scaling */
 /* the game's title and the mod's version */
@@ -1993,8 +2013,7 @@ static int open_window(void) {
 #ifndef _WIN32
     signal(SIGSEGV, full_crash);
     signal(SIGABRT, full_crash);
-    signal(SIGBUS, full_crash);
-    signal(SIGFPE, full_crash);
+    signal(SIGBUS, full_crash);     /* not SIGFPE: that is host_divzero_install's, a division by zero giving 0 */
 #endif
     for (i = 0; i < 3; i++) {
         if (scale != NULL && strcmp(scale, scalings[i]) == 0) {
@@ -2160,7 +2179,10 @@ static int skip_overlay_picture(void) {
     return 1;
 }
 
-static void present_menu(void) {
+/* F1's screen or the pause's (draw), over the frame the game stopped on, read back at 640 by 480 (upstream's layer
+   over the GPU's own frame is not used: this picture is the one a test's shot saves, and the one the 16:9 view
+   places) */
+static void present_over(void (*draw)(uint32_t* frame, int w, int h)) {
     static uint32_t shown[RD_WIDTH * RD_HEIGHT];
     int gpu_work;
     if (skip_overlay_picture()) {
@@ -2168,7 +2190,7 @@ static void present_menu(void) {
     }
     gpu_work = read_frame();
     memcpy(shown, frame, sizeof shown);
-    menu_draw(shown, RD_WIDTH, RD_HEIGHT);
+    draw(shown, RD_WIDTH, RD_HEIGHT);
     presented++;
     screenshot_buf(shown);
     screen_upload(shown);
@@ -2182,6 +2204,7 @@ static void present_still(void) {
     if (skip_overlay_picture()) {
         return;
     }
+    diag_idle();
     still = training_still();
     if (still != NULL) {
         memcpy(shown, still, sizeof shown);
@@ -2213,6 +2236,8 @@ static void play_progress(uint32_t done, uint32_t total) {
         return;
     }
     SDL_PumpEvents();       /* the events stay queued for the main loop */
+    diag_turn();            /* and the log's watchdog knows the game is alive */
+    diag_idle();
     memset(shown, 0, sizeof shown);
     snprintf(line, sizeof line, "LOADING %u%%", total > 0 ? (unsigned)((uint64_t)done * 100u / total) : 100u);
     menu_text(shown, RD_WIDTH, RD_HEIGHT, (RD_WIDTH - menu_text_width(line, 2)) / 2, RD_HEIGHT / 2 - 8, line,
@@ -2227,6 +2252,7 @@ static void present_net_ui(void) {
     if (skip_overlay_picture()) {
         return;
     }
+    diag_idle();
     gpu_work = read_frame();
     memcpy(shown, frame, sizeof shown);
     net_ui_draw_overlay(shown, RD_WIDTH, RD_HEIGHT);
@@ -2236,19 +2262,12 @@ static void present_net_ui(void) {
     show(screen, gpu_work);
 }
 
+static void present_menu(void) {
+    present_over(menu_draw);
+}
+
 static void present_paused(void) {
-    static uint32_t shown[RD_WIDTH * RD_HEIGHT];
-    int gpu_work;
-    if (skip_overlay_picture()) {
-        return;
-    }
-    gpu_work = read_frame();
-    memcpy(shown, frame, sizeof shown);
-    menu_paused(shown, RD_WIDTH, RD_HEIGHT);
-    presented++;
-    screenshot_buf(shown);
-    screen_upload(shown);
-    show(screen, gpu_work);
+    present_over(menu_paused);
 }
 
 /* broken at spaces into lines of cols characters; the y below it */
@@ -2301,6 +2320,7 @@ static int missing_screen(int argc, char** argv) {
         draw_wrapped(16, y + 12, 100, "ENTER: LOOK AGAIN    ESCAPE: QUIT", 0xFFA0A0A0u);
         screen_upload(frame);
         show(screen, 0);
+        diag_turn();
         while (SDL_PollEvent(&e)) {
             input_event(&e);
             if (window_key(&e)) {
@@ -2332,7 +2352,7 @@ void* host_try_calloc(size_t n, size_t size) {
 
 /* why the game stops: on stderr, and in a box where nobody would read that */
 static void stop_box(const char* text) {
-    fprintf(stderr, "%s\n", text);
+    host_log("%s", text);
     if (!console_read && !test_run) {
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Marvel vs. Capcom 2", text, window);
     }
@@ -2415,6 +2435,12 @@ int main(int argc, char** argv) {
     int exit_rc = 0;
     long frames_left = getenv("MVC2_FRAMES") ? atol(getenv("MVC2_FRAMES")) : -1;
 
+    /* the fork's mvc2.log (and mvc2.old.log, the one before it) is opened by the first line of any run, a test run's
+       too: host_log in naomi_board.c. log = off is read before that line: no file, and the old ones left as they are */
+    config_read();
+    if (config_log_off()) {
+        host_log_off();
+    }
     if (uri_ipc_try_forward_cli(argc, argv)) {
         return 0;
     }
@@ -2446,6 +2472,13 @@ int main(int argc, char** argv) {
 #ifdef _WIN32
     console_read = console_start();
 #endif
+    {
+        time_t now = time(NULL);
+        char when[40];
+        strftime(when, sizeof when, "%Y-%m-%d %H:%M:%S", localtime(&now));
+        host_log("log: %s started %s", argv[0], when);
+    }
+    diag_start(!test_run);      /* a test run's own loops make no turns: no watchdog for them */
     hunting = test_run && hunt_init(0);
 
     if (!naomi_map_ram()) {
@@ -2455,6 +2488,7 @@ int main(int argc, char** argv) {
         return 1;
     }
     host_divzero_install();
+    SDL_SetLogOutputFunction(sdl_said, NULL);
 #ifdef MVC2_SDL3
     if (test_run && !test_window_front()) {     /* a test run's window never takes focus, unless asked in front */
         SDL_SetHint(SDL_HINT_WINDOW_ACTIVATE_WHEN_SHOWN, "0");
@@ -2471,7 +2505,6 @@ int main(int argc, char** argv) {
         return 1;
     }
 #ifdef _WIN32
-    config_read();
     if (config_get("console") != NULL && strcmp(config_get("console"), "yes") == 0) {
         console_open();     /* closed with the game: a stop still shows its box */
     }
@@ -2708,6 +2741,17 @@ int main(int argc, char** argv) {
     while (!quit) {
         SDL_Event e;
         char uri_buf[1024];
+        diag_turn();
+        diag_at(DIAG_EVENTS);
+        if (diag_turns == 600 && getenv("MVC2_DIAG_TEST") != NULL) {
+            /* the log's crash and stall notes, tried: crash or stall */
+            if (strcmp(getenv("MVC2_DIAG_TEST"), "crash") == 0) {
+                volatile int* volatile nowhere = NULL;
+                *nowhere = 1;
+            } else {
+                SDL_Delay(7000);
+            }
+        }
         net_ui_tick();
         if (uri_ipc_poll(uri_buf, sizeof uri_buf)) {
             host_log("URI_IPC RECEIVED uri=%s", uri_buf);
@@ -2832,7 +2876,18 @@ int main(int argc, char** argv) {
         if (test_run && menu_active()) {
             training_inject_keys(presented);
         }
+        switch (menu_take_ask()) {
+        case MENU_ASK_TEST:
+            test_mode_open("ENTER", "ESC");
+            test_open = 1;
+            break;
+        case MENU_ASK_RESTART:
+            restart_req = 1;
+            paused = 0;
+            break;
+        }
         if (test_open) {
+            diag_idle();
             present_test();
             continue;
         }
@@ -2844,6 +2899,9 @@ int main(int argc, char** argv) {
             pause_ask();
         }
         sdl_audio_turn(menu_active() || paused);
+        if (menu_active() || paused) {
+            diag_idle();
+        }
         if (menu_active()) {
             present_menu();
             if (frames_left > 0 && --frames_left == 0) {
@@ -2881,12 +2939,14 @@ int main(int argc, char** argv) {
                 quit = 1;
                 continue;
             }
+            diag_idle();
             SDL_SetWindowTitle(window, window_title());
             rd_begin_frame();
         }
 #ifdef MVC2_NETPLAY
         if (net_on()) {
             int shown;
+            diag_at(DIAG_NETPLAY);
             if (net_fixed) {
                 double s = net_step();
                 s = holds_only() && s < 0 ? 0 : s;
@@ -2896,7 +2956,7 @@ int main(int argc, char** argv) {
                 net_debt -= 1;
                 net_held++;
                 pace();     /* a frame left out, as a front at a fixed rate does */
-                net_keep_coin(&input);
+                net_keep_presses(&input);
                 continue;
             }
             if (net_fixed && net_debt <= -1) {
@@ -2941,6 +3001,7 @@ int main(int argc, char** argv) {
 #endif
         {
             Uint64 start = SDL_GetPerformanceCounter(), presenting = present_ticks;
+            diag_at(DIAG_GAME);
             if (ggpo_glue_is_active()) {
                 if (!ggpo_glue_step_frame(input.player[0], input.player[1])) {
                     quit = 1;
@@ -2975,6 +3036,7 @@ int main(int argc, char** argv) {
                     naomi_run_frame();
                     state_test_after(&input);
                     versus_rec_after_frame();
+                    diag_at(DIAG_SOUND);
                     if (host_is_headless() || training_slow()) {
                         sdl_audio_step_silent();
                     } else {
@@ -3037,6 +3099,12 @@ int main(int argc, char** argv) {
         host_log("netplay: %d frames left out and %d run extra to keep in step (MVC2_NET_FIXED)", net_held, net_extra);
     }
 #endif
+    diag_at(DIAG_EXIT);
+    host_log("exit: asked for, after %u frames shown", presented);
+    diag_stop();
+    if (nl_tex_collisions > 5) {
+        host_log("tex: %u sources with one hash in all, told apart by their bytes", nl_tex_collisions);
+    }
     state_test_report();
     if (ggpo_glue_is_active()) {
         ggpo_glue_finish_and_log();

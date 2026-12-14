@@ -18,6 +18,7 @@
 #include "hunt.h"
 #include "input_sdl.h"
 #include "menu_sdl.h"
+#include "diag.h"
 #include "netmenu_sdl.h"
 #include "rd.h"
 
@@ -42,6 +43,7 @@ static int screens(void) {
 /* drawn again only when something changed: a frame shown waits for the display, which the ping would count */
 static int waiting(void) {
     SDL_Event ev;
+    diag_turn();
     while (SDL_PollEvent(&ev)) {
         input_event(&ev);   /* the controllers found at the start come as events */
         if (page_window_event(&ev)) {
@@ -82,6 +84,7 @@ void net_said(const char* text, int back) {
     redraw = 1;
     for (;;) {
         SDL_Event ev;
+        diag_turn();
         while (SDL_PollEvent(&ev)) {
             input_event(&ev);
             if (page_window_event(&ev)) {
@@ -123,6 +126,17 @@ int net_connect(SDL_Window* window, int back) {
     back_to_game = back;
     redraw = 1;
     front.catches_up = getenv("MVC2_NET_FIXED") == NULL || atoi(getenv("MVC2_NET_FIXED")) != 2;
+#ifdef MVC2_SDL3
+    {
+        const SDL_DisplayMode* m = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
+        front.screen_hz = m != NULL ? m->refresh_rate : 0;
+    }
+#else
+    {
+        SDL_DisplayMode m;
+        front.screen_hz = SDL_GetCurrentDisplayMode(SDL_GetWindowDisplayIndex(window), &m) == 0 ? m.refresh_rate : 0;
+    }
+#endif
     return net_start(&front);
 }
 
@@ -259,7 +273,7 @@ void net_relaunch_go(char** argv) {
             DeleteProcThreadAttributeList(si.lpAttributeList);
             if (!started) {
                 STARTUPINFOW plain;
-                fprintf(stderr, "netplay: starting again with the output kept failed (%lu)\n", GetLastError());
+                host_log("netplay: starting again with the output kept failed (%lu)", GetLastError());
                 memset(&plain, 0, sizeof plain);
                 plain.cb = sizeof plain;
                 started = CreateProcessW(exe, line + 1, NULL, NULL, FALSE, 0, NULL, NULL, &plain, &pi);

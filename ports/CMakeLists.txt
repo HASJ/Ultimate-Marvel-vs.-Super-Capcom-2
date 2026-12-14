@@ -289,8 +289,9 @@ if(WIN32 OR CMAKE_SYSTEM_PROCESSOR MATCHES "x86|i686|AMD64|i386")
     list(TRANSFORM ARC_SOURCES REPLACE "^${GAME}/src/set05_05\.c$" "${PORT}/game/set05_05_host.c")
 endif()
 list(APPEND ARC_SOURCES ${PORT}/game/shl23_00_host.c ${PORT}/game/at02_scene_host.c ${PORT}/game/pl_char_host.c)
-# the fight's state for the OSC output, read by each program with its own headers
-if(MVC2_OSC)
+# the fight's state for the OSC output and netplay's auto delay (its fights' set-ups), read by each program with its
+# own headers
+if(MVC2_OSC OR MVC2_NETPLAY)
     list(APPEND ARC_SOURCES ${PORT}/game/fight.c)
 endif()
 set_source_files_properties(${PORT}/game/shl23_00_host.c ${PORT}/game/at02_scene_host.c ${PORT}/game/pl_char_host.c
@@ -445,7 +446,7 @@ else()
         set(FRONT_SOURCES ${PORT}/mister/main_mister.c ${PORT}/mister/mister_pinedra.c ${PORT}/mister/mister_audio.c
             ${PORT}/mister/mister_save.c ${PORT}/mister/mister_prof.c ${PORT}/mister/mister_input.c ${PORT}/sdl/start.c
             ${PORT}/render/rd_gl1.c ${PORT}/render/rd_gl1_tex.c ${PORT}/mister/mister_reader.c ${PORT}/mister/mister_log.c
-            ${PORT}/sdl/test_mode.c ${PORT}/sdl/menu_font.c ${PORT}/sdl/hunt.c)
+            ${PORT}/sdl/test_mode.c ${PORT}/sdl/menu_font.c ${PORT}/sdl/hunt.c ${PORT}/sdl/diag.c)
         if(MVC2_DC_HOLD)
             list(APPEND FRONT_SOURCES ${PORT}/sdl/disc_hold.c)
             add_compile_definitions(MVC2_DC_HOLD)
@@ -478,7 +479,7 @@ else()
     else()
     set(FRONT_SOURCES ${PORT}/sdl/main_sdl.c ${PORT}/sdl/hunt.c ${PORT}/sdl/start.c ${PORT}/sdl/input_sdl.c
         ${PORT}/sdl/input_extra.c ${PORT}/sdl/input_check.c ${PORT}/sdl/menu_sdl.c
-        ${PORT}/sdl/sdl_audio.c ${PORT}/sdl/sdl_save.c ${PORT}/sdl/test_mode.c)
+        ${PORT}/sdl/sdl_audio.c ${PORT}/sdl/sdl_save.c ${PORT}/sdl/test_mode.c ${PORT}/sdl/diag.c)
     # menu_text is menu_sdl.c's (UTF-8, Unifont past ASCII) on the PC: menu_font.c, its 5 by 7 alone, is the MiSTer's
     # the overlays' glyphs past ASCII, from GNU Unifont (port/font; menu_sdl.c draws them)
     set(UNIFONT_C ${CMAKE_BINARY_DIR}/gen/unifont_data.c)
@@ -701,7 +702,7 @@ function(mvc2_program NAME)
     if(NAME STREQUAL "dc")
         target_compile_definitions(${NAME}_gen PRIVATE MVC2_DC_PROGRAM=1)
     endif()
-    if(MVC2_OSC)
+    if(MVC2_OSC OR MVC2_NETPLAY)
         target_compile_definitions(${NAME}_gen PRIVATE PROGRAM_FIGHT=host_fight)
     endif()
     file(GENERATE OUTPUT ${OUT}/objects.rsp
@@ -785,6 +786,19 @@ if(MVC2_NETPLAY AND NOT PSP)
             target_link_libraries(mvc2-relay PRIVATE ws2_32)
         endif()
     endif()
+    # port/net/test_net_delay.c, built when asked: two sessions on a made-up clock, so GekkoNet again, on that clock
+    add_library(test_net_gekkonet STATIC EXCLUDE_FROM_ALL ${GEKKO_SOURCES})
+    target_compile_features(test_net_gekkonet PRIVATE cxx_std_20)
+    target_include_directories(test_net_gekkonet PUBLIC ${GEKKO}/include
+                               PRIVATE ${GEKKO}/include/private ${GEKKO}/thirdparty)
+    target_compile_definitions(test_net_gekkonet PUBLIC GEKKONET_STATIC GEKKONET_NO_ASIO PRIVATE NDEBUG)
+    target_compile_options(test_net_gekkonet PRIVATE -O2 -w -include ${PORT}/net/test_net_clock.h)
+    if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 11)
+        target_compile_options(test_net_gekkonet PRIVATE -include ${PORT}/net/bit_cast.h)
+    endif()
+    add_executable(test_net_delay EXCLUDE_FROM_ALL ${PORT}/net/test_net_delay.c)
+    target_compile_options(test_net_delay PRIVATE -O2 -Wall)
+    target_link_libraries(test_net_delay PRIVATE test_net_gekkonet $<$<NOT:$<BOOL:${WIN32}>>:m>)
 else()
     set(MVC2_NETPLAY OFF)
 endif()
@@ -1000,7 +1014,7 @@ function(mvc2_executable TARGET)
             COMMENT "Assembling the 3DS renderer's shader")
         target_sources(${TARGET} PRIVATE ${SHADERS}/ctr_render_shbin.h)
         # the pictures (port/ctr/gfx), as LZ11-packed RGBA8 textures; the opaque background RGB565, as the bottom screen
-        foreach(art version left right options_bg native stretch switch controls unlock dip hires lores netplay leave)
+        foreach(art version left right options_bg native stretch switch controls unlock dip hires lores netplay leave region)
             set(format rgba8)
             if(art STREQUAL options_bg)
                 set(format rgb565)
@@ -1052,6 +1066,8 @@ function(mvc2_executable TARGET)
         if(MVC2_MISTER)
             target_include_directories(${TARGET} PRIVATE ${PORT}/mister ${PORT}/sdl)
             target_link_libraries(${TARGET} PRIVATE pthread dl)
+        elseif(NOT WIN32)
+            target_link_libraries(${TARGET} PRIVATE ${CMAKE_DL_LIBS})    # diag.c's dladdr
         endif()
         if(MVC2_SDL3)
             target_compile_definitions(${TARGET} PRIVATE MVC2_SDL3 RD_SDL3)

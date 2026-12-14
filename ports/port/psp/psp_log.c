@@ -82,12 +82,13 @@ static int stderr_write(void* cookie, const char* buf, int n) {
 void psp_log_open(const char* name) {
     char cwd[200];
     SceUID fd;
-    if (getcwd(cwd, sizeof cwd) != NULL) {
+    /* name NULL (log = off): no path, so nothing is written and the old log is left as it is */
+    if (name != NULL && getcwd(cwd, sizeof cwd) != NULL) {
         snprintf(log_path, sizeof log_path, "%s/%s", cwd, name);
-    } else {
+    } else if (name != NULL) {
         snprintf(log_path, sizeof log_path, "%s", name);
     }
-    fd = sceIoOpen(log_path, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
+    fd = log_path[0] != 0 ? sceIoOpen(log_path, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777) : -1;
     if (fd >= 0) {
         sceIoClose(fd);
     }
@@ -125,12 +126,13 @@ void psp_log_hold(int on) {
     }
 }
 
-/* the held lines written out now and the file closed, the log still held: from any thread (the lines taken with
-   interrupts off, as they are added) */
+/* the held lines written out now, the log still held: from any thread (the lines taken with interrupts off, as they
+   are added). Through the open file with MVC2_LOG_SYNC=0 (a second open's close would set the file's length over
+   it), else opened and closed here. Lines not written go back ahead of any added since, as far as they fit */
 void psp_log_flush(void) {
     static char out[sizeof held];
     SceUID fd;
-    int n, k;
+    int n, k, r;
     if (!holding || log_path[0] == 0) {
         return;
     }
@@ -139,10 +141,25 @@ void psp_log_flush(void) {
     memcpy(out, held, (size_t)n);
     nheld = 0;
     sceKernelCpuResumeIntr(k);
-    fd = sceIoOpen(log_path, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_APPEND, 0777);
-    if (fd >= 0) {
-        sceIoWrite(fd, out, n);
+    if (n == 0) {
+        return;
+    }
+    fd = log_fd >= 0 ? log_fd : sceIoOpen(log_path, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_APPEND, 0777);
+    r = fd >= 0 ? sceIoWrite(fd, out, n) : fd;
+    if (fd >= 0 && fd != log_fd) {
         sceIoClose(fd);
+    }
+    r = r < 0 ? 0 : r;
+    if (r < n) {
+        k = sceKernelCpuSuspendIntr();
+        if (n - r + nheld <= (int)sizeof held - (reserve_open ? 0 : HELD_RESERVE)) {
+            memmove(held + n - r, held, (size_t)nheld);
+            memcpy(held, out + r, (size_t)(n - r));
+            nheld += n - r;
+        } else {
+            held_over++;
+        }
+        sceKernelCpuResumeIntr(k);
     }
 }
 

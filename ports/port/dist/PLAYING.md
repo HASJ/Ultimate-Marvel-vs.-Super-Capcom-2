@@ -34,10 +34,11 @@ Another folder can be set in `mvc2.cfg` (`dc = ...`) or given on the command lin
 menu there: its game data and settings (difficulty, timer, free play and the rest). Arrows choose, Enter sets,
 Escape goes back; SAVE & EXIT keeps them for the next game.
 
-- F1: the controls screen (or Back with the right shoulder held). Enter sets a control from the next key
+- F1: the controls screen (or Back with the right shoulder held, or both sticks clicked in). Enter sets a control from the next key
   or button, Delete puts it back, Escape closes. It also sets the renderer, the picture, the sprites, the HUD,
-  `TRAINING DISPLAYS >`, and `TRAINING DUMMY >`. Its `SYSTEM >` page sets full screen, the sound's output and
-  mode, opens Netplay, and exits the game. In training, the game's own pause menu has these two pages too,
+  `TRAINING DISPLAYS >`, and `TRAINING DUMMY >`. Its `SYSTEM >` page sets full screen, the sound's output, mode
+  and volume, `UNLOCK ALL` and `REGION` (these two wait for a restart, so they have a `*`), opens Netplay and the
+  arcade's test menu, restarts the game, and exits it. In training, the game's own pause menu has these two pages too,
   in `TRAINING MENU` (see "Training Dummy" below).
 - F3: frame times.
 - P or Pause: pause, and again to carry on. P only works if no control uses it. Not in netplay or while a replay plays.
@@ -164,6 +165,8 @@ for tiled character sprites. Each setting can also be overridden via environment
   game shares it with other programs by default, or holds it to itself (`SOUND MODE`, `audio_exclusive = on`) for
   the least delay; see "As the arcade". Both change at
   once.
+- Volume: F1 -> `SYSTEM >` -> `SOUND VOLUME`, or `volume` in `mvc2.cfg`, from 0 (off) to 100 (the default). In
+  exclusive mode some sound cards ignore Windows' volume, so turn the game down here.
 
 ### Unlock
 
@@ -174,7 +177,8 @@ games played this way still count in the records.
 
 `region` sets the arcade board's country: `usa` (the default), `japan`, `export`, `korea` or `australia`. The
 Japanese board has its own unlock order, its own CPU difficulty curve, and some different names and pictures. Each
-country has its own warning screen. Changing it resets the test menu's settings to that country's defaults. The
+country has its own warning screen. Changing it resets the test menu's settings to that country's defaults. It's on
+F1's `SYSTEM >` page, in the MiSTer's Game settings and on the 3DS's REGION button too. The
 Dreamcast version is always the USA disc.
 
 ### OSC output (`osc`)
@@ -184,11 +188,23 @@ stage lights or visuals on another program or machine. It sends each team's char
 who's on point, the hyper combo gauge and hypers, the combo count, the clock and the winner. It's off by default and
 costs nothing while off. OSC.md in the source lists the messages.
 
-### Console (Windows)
+### The log
 
-`console = yes` opens a console window next to the game showing what it reports: the data it found, the controllers,
-and why it stopped if it does. Off by default. Started from a terminal, the game writes there anyway. To save it to
-a file: `mvc2.exe > log.txt 2>&1` in cmd, or `.\mvc2.exe 2>&1 | Out-File log.txt` in PowerShell.
+Each run writes `mvc2.log` next to the game: the data it found, the renderer, the sound output, the controllers, and
+why it stopped if it does. The run before is kept as `mvc2.old.log`. Nothing needs turning on.
+
+- **Slowdown:** a minute with any late frames gets a line saying how many and the worst one, and the exit adds a
+  summary of the whole run.
+- **Freezes:** if the game stops for 5 seconds or more, the log says where it was stuck.
+- **Crashes:** the log says where, and `mvc2-crash.dmp` is written next to it.
+
+Attach `mvc2.log` (and `mvc2-crash.dmp`, if there is one) to a bug report. If you've started the game again since,
+send `mvc2.old.log` instead.
+
+`console = yes` (Windows) also opens a console window showing the log as it's written. Off by default.
+
+`log = off` writes no log and no crash dump, and leaves the old ones as they are. Saves and settings are still saved.
+For one run, set `MVC2_LOG=off` instead. Turn it back on before you report a bug.
 
 ## As the arcade
 
@@ -242,6 +258,8 @@ A New 3DS or New 2DS XL can play too, from its bottom screen's NETPLAY button (s
 - **Join with code or IP:** type or paste (Ctrl+V) the host's code, or an `IP:PORT`, then press Enter. On a pad,
   press A and build the code one character at a time with up and down. If you copied a code before opening the
   page, it's filled in for you.
+- **Mode** and **Delay:** leave them on Rollback and Auto, which suit a LAN, a good connection and a far one. See
+  "The feel" below. They're kept in `mvc2.cfg` as `net_mode` and `net_delay`.
 
 If a router blocks the joining side, their screen shows a code of their own. The host pastes it into **Their code**
 on their screen, and then both routers let the other side in.
@@ -283,13 +301,23 @@ side's input stopped for a tenth of a second or more, which points to a bad conn
 The feel:
 
 - **Rollback** (the default on PC, Linux and MiSTer): `net_delay` frames of input delay, and up to `net_prediction`
-  frames (8) played ahead of the other side's input, then fixed when it arrives. `net_delay = auto` (the default)
-  picks the delay from the ping: 1 frame up to about 45 ms one way, then one more frame per 17 ms, up to 5.
+  frames (8) played ahead of the other side's input, then fixed when it arrives. Each side keeps its own delay: more
+  delay means fewer corrections on your own screen, and the other player's game is the same either way.
+  `net_delay = auto` (the default) picks it from the ping as the session starts and again as each match starts,
+  and keeps it for the match: enough for the trip, its jitter and 4 ms to spare, up to `net_delay_most` (2, or 3 on
+  a screen of 120 Hz or more, which shows each frame sooner). What the ping needs past that is rolled back.
+  `auto_delay` (Auto, prefer delay) goes up to 6 frames, enough to cover a long trip: the game feels heavier, but
+  there are far fewer corrections. `auto_rollback` (Auto, prefer rollback) stays at 1: snappier, but on a long trip
+  the characters jump more when they're corrected. A number from 0 to 10 keeps it fixed.
+  **If the other player seems to teleport** (Magneto's dashes show it most), raise your own delay: Auto (prefer
+  delay). More delay, less teleporting, and it only changes your side. A frame of delay for each 33 ms of ping
+  takes it away completely.
 - **Delay-based** (`net_mode = delay`, and always against a 3DS or PSP): each frame waits for the other side's
   input, and nothing is ever replayed. The delay is at least what the ping needs.
 
-The two sides play the lower of their settings: if one plays delay-based, both do. The longer delay and the smaller
-prediction win, and both run at the slower side's frame rate.
+The two sides play the lower of their settings: if one plays delay-based, both do, with the longer delay. The
+smaller prediction wins, and both run at the slower side's frame rate. A button pressed while the game holds a frame
+or waits on a late packet counts in the next frame instead of being lost.
 
 **A LAN tournament:** go wired, with both sides on delay-based and one frame of delay (`net_mode = delay`,
 `net_delay = 1`). On a wired LAN the inputs arrive within a few milliseconds, so nothing is ever replayed, and a late

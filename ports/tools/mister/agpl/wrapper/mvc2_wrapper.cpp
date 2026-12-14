@@ -52,6 +52,7 @@ constexpr const char *kTestRun   = "/tmp/mvc2-run";
 constexpr const char *kLogDir    = "/media/fat/games/mvc2/logs";
 constexpr const char *kLog       = "/media/fat/games/mvc2/logs/wrapper.log";
 constexpr const char *kRunLog    = "/media/fat/games/mvc2/logs/last-run.log";
+constexpr const char *kPrevLog   = "/media/fat/games/mvc2/logs/previous-run.log";
 constexpr off_t       kCtrlPhys  = 0x3A000000;
 
 constexpr int kBitEnable  = 9;
@@ -66,6 +67,38 @@ MisterJoyShm *g_joy;
 volatile sig_atomic_t g_signal;
 bool g_gl;
 int g_vt_fd = -1;
+
+// mvc2.cfg's "log = off" (or env.txt's MVC2_LOG=off): no logs written, the old ones left as they are. Off, no, false
+// or 0, in any case, as the game reads it
+bool value_off(const char *v)
+{
+	while (*v == ' ' || *v == '\t') v++;
+	size_t n = strcspn(v, " \t\r\n#");
+	return (n == 3 && !strncasecmp(v, "off", 3)) || (n == 2 && !strncasecmp(v, "no", 2)) ||
+		(n == 5 && !strncasecmp(v, "false", 5)) || (n == 1 && v[0] == '0');
+}
+
+bool logs_off()
+{
+	char line[256];
+	bool off = false;
+	FILE *f = fopen("/media/fat/games/mvc2/mvc2.cfg", "re");
+	while (f && fgets(line, sizeof line, f))
+	{
+		char *k = line;
+		while (*k == ' ' || *k == '\t') k++;
+		if (strncmp(k, "log", 3)) continue;
+		k += 3;
+		while (*k == ' ' || *k == '\t') k++;
+		if (*k == '=') off = value_off(k + 1);
+	}
+	if (f) fclose(f);
+	f = fopen("/media/fat/games/mvc2/env.txt", "re");
+	while (f && fgets(line, sizeof line, f))
+		if (!strncmp(line, "MVC2_LOG=", 9)) off = value_off(line + 9);
+	if (f) fclose(f);
+	return off;
+}
 
 void logf(const char *fmt, ...)
 {
@@ -229,6 +262,8 @@ void pinedra_settings()
 		}
 		fclose(f);
 	}
+	// MiSTer's main restarts itself with its environment as each core loads, so a setting taken back must be
+	// cleared here too, or an old area would last until a reboot
 	if (area)
 	{
 		char v[16];
@@ -237,7 +272,13 @@ void pinedra_settings()
 		snprintf(v, sizeof(v), "%dx%d", ((640 * area + 50) / 100) & ~1, ((480 * area + 50) / 100) & ~1);
 		setenv("MVC2_PND_SIZE", v, 1);
 	}
+	else
+	{
+		unsetenv("PND_SAFE");
+		unsetenv("MVC2_PND_SIZE");
+	}
 	if (!splash) setenv("PND_SPLASH", "0", 1);
+	else unsetenv("PND_SPLASH");
 	logf("pinedra: area %d, logo %d", area, splash);
 }
 
@@ -371,8 +412,13 @@ constexpr const char *kNetCfg = "/media/fat/games/mvc2/netplay.txt";
 constexpr const char *kCodeChars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 int g_net = NET_NONE;        // this run's
 int g_net_next = -1;         // asked for: the run ended and started again as it
-bool g_net_delay_based = true;
-int g_net_delay = 1;
+bool g_net_delay_based = false;
+// the input delay: the game's net_delay values, and how the page shows them
+constexpr const char *kDelays[] = { "auto", "auto_delay", "auto_rollback", "0", "1", "2", "3", "4", "5", "6" };
+constexpr const char *kDelayNames[] = { "Auto", "Auto (prefer delay)", "Auto (prefer rollback)", "0", "1", "2", "3",
+	"4", "5", "6" };
+constexpr int kDelayChoices = sizeof(kDelays) / sizeof(kDelays[0]);
+int g_net_delay;             // kDelays's
 constexpr int kCodeLength = 18;      // a code's characters, without its two dashes
 char g_net_code[21] = "000000-000000-000000";
 bool g_net_editing;
@@ -386,12 +432,18 @@ void net_load()
 	FILE *f = fopen(kNetCfg, "r");
 	if (!f) return;
 	char line[64];
+	bool v2 = false;     // a file from before rollback and auto were the defaults keeps only its code
 	while (fgets(line, sizeof(line), f))
 	{
 		line[strcspn(line, "\r\n")] = 0;
-		if (!strcmp(line, "mode=rollback")) g_net_delay_based = false;
-		else if (!strcmp(line, "mode=delay")) g_net_delay_based = true;
-		else if (!strncmp(line, "delay=", 6) && line[6] >= '0' && line[6] <= '4' && !line[7]) g_net_delay = line[6] - '0';
+		if (!strcmp(line, "v=2")) v2 = true;
+		else if (!strcmp(line, "mode=rollback") && v2) g_net_delay_based = false;
+		else if (!strcmp(line, "mode=delay") && v2) g_net_delay_based = true;
+		else if (!strncmp(line, "delay=", 6) && v2)
+		{
+			for (int i = 0; i < kDelayChoices; i++)
+				if (!strcmp(line + 6, kDelays[i])) g_net_delay = i;
+		}
 		else if (!strncmp(line, "code=", 5) && strlen(line + 5) == 20 && line[11] == '-' && line[18] == '-')
 		{
 			bool ok = true;
@@ -407,7 +459,8 @@ void net_save()
 {
 	FILE *f = fopen(kNetCfg, "w");
 	if (!f) return;
-	fprintf(f, "mode=%s\ndelay=%d\ncode=%s\n", g_net_delay_based ? "delay" : "rollback", g_net_delay, g_net_code);
+	fprintf(f, "v=2\nmode=%s\ndelay=%s\ncode=%s\n", g_net_delay_based ? "delay" : "rollback", kDelays[g_net_delay],
+		g_net_code);
 	fclose(f);
 }
 
@@ -431,14 +484,25 @@ void put_line(char *line, const char *left, const char *right)
 	snprintf(line + n, 32 - n, "%.*s", r, right);
 }
 
-int net_rows(char (*line)[32], int max, uint32_t *pick, int *raw)
+// s as two lines of up to 27 characters, broken at a space where it can be
+void split_said(const char *s, char *first, char *second)
+{
+	int n = (int)strlen(s), cut = n;
+	if (n > 27)
+	{
+		for (cut = 27; cut > 0 && s[cut] != ' '; cut--) {}
+		if (cut == 0) cut = 27;
+	}
+	snprintf(first, 32, "%.*s", cut, s);
+	snprintf(second, 32, "%.27s", s + cut + (s[cut] == ' '));
+}
+
+int net_rows(char (*line)[32], int max, menu_page_t *page)
 {
 	int n = 0;
-	*pick = 0;
-	*raw = 0;
 	if (g_net_editing)
 	{
-		*raw = 1;
+		page->raw = 1;
 		strcpy(line[n++], " The host's code:");
 		line[n++][0] = 0;
 		snprintf(line[n++], 32, "    %s", g_net_code);
@@ -454,24 +518,47 @@ int net_rows(char (*line)[32], int max, uint32_t *pick, int *raw)
 	}
 	if (g_net == NET_NONE)
 	{
-		*pick = 1 << 0 | 1 << 1 | 1 << 2 | 1 << 4 | 1 << 5;
+		page->pick = 1 << 0 | 1 << 1 | 1 << 2 | 1 << 5 | 1 << 6;
 		strcpy(line[n++], " Host a game");
 		strcpy(line[n++], " Join on this network");
 		strcpy(line[n++], " Join with a code");
 		snprintf(line[n++], 32, "    %s", g_net_code);
-		put_line(line[n++], "Mode:", g_net_delay_based ? "Delay-based" : "Rollback");
-		char d[4];
-		snprintf(d, sizeof(d), "%d", g_net_delay);
-		put_line(line[n++], "Input delay:", d);
 		line[n++][0] = 0;
-		strcpy(line[n++], " Both players start a new");
-		strcpy(line[n++], " game, with the host's");
-		strcpy(line[n++], " settings and no saves.");
-		if (g_net_said[0] && n + 2 < max)
+		put_line(line[n++], "Mode:", g_net_delay_based ? "No rollback" : "Rollback");
+		strcpy(line[n++], " Input delay:");
+		snprintf(line[n++], 32, "    %s", kDelayNames[g_net_delay]);
+		line[n++][0] = 0;
+		if (g_net_delay_based)
+		{
+			strcpy(line[n++], " No rollback: both play the");
+			strcpy(line[n++], " longer of the two delays.");
+		}
+		else if (g_net_delay == 0)
+		{
+			strcpy(line[n++], " Set from the ping as each");
+			strcpy(line[n++], " match starts.");
+		}
+		else
+		{
+			if (g_net_delay == 1) strcpy(line[n++], " More delay, fewer");
+			else if (g_net_delay == 2) strcpy(line[n++], " Less delay, more");
+			else snprintf(line[n++], 32, " Always %d frames (%d ms):", g_net_delay - 3, (g_net_delay - 3) * 17);
+			strcpy(line[n++], g_net_delay <= 2 ? " corrections, on your side." : " your side only.");
+		}
+		if (g_net_said[0] && n + 3 <= max)
 		{
 			line[n++][0] = 0;
-			snprintf(line[n++], 32, " %.27s", g_net_said);
-			if (strlen(g_net_said) > 27) snprintf(line[n++], 32, " %.27s", g_net_said + 27);
+			char a[32], b[32];
+			split_said(g_net_said, a, b);
+			snprintf(line[n++], 32, " %s", a);
+			if (b[0]) snprintf(line[n++], 32, " %s", b);
+		}
+		else if (n + 4 <= max)
+		{
+			line[n++][0] = 0;
+			strcpy(line[n++], " Both players start a new");
+			strcpy(line[n++], " game, with the host's");
+			strcpy(line[n++], " settings and no saves.");
 		}
 		return n;
 	}
@@ -484,8 +571,8 @@ int net_rows(char (*line)[32], int max, uint32_t *pick, int *raw)
 		line[n++][0] = 0;
 		snprintf(v, sizeof(v), ping != ~0u ? "%u ms" : "-", (unsigned)ping);
 		put_line(line[n++], "Ping:", v);
-		put_line(line[n++], "Mode:", st & 0x100 ? "Delay-based" : "Rollback");
-		snprintf(v, sizeof(v), "%u", (unsigned)(st >> 16 & 0xFF));
+		put_line(line[n++], "Mode:", st & 0x100 ? "No rollback" : "Rollback");
+		snprintf(v, sizeof(v), st & 0x400 ? "%u (auto)" : "%u", (unsigned)(st >> 16 & 0xFF));
 		put_line(line[n++], "Input delay:", v);
 	}
 	else if (g_net == NET_HOST)
@@ -533,7 +620,7 @@ int net_rows(char (*line)[32], int max, uint32_t *pick, int *raw)
 		}
 	}
 	line[n++][0] = 0;
-	*pick = 1u << n;
+	page->pick = 1u << n;
 	strcpy(line[n++], (st & 0xFF) == MVC2_NET_PLAYING ? " Leave the game" : " Cancel");
 	return n;
 }
@@ -568,9 +655,9 @@ int net_act(int row, int key)
 	case 0: if (key == MENU_KEY_SELECT) net_restart(NET_HOST); break;
 	case 1: if (key == MENU_KEY_SELECT) net_restart(NET_LAN); break;
 	case 2: if (key == MENU_KEY_SELECT) { g_net_editing = true; g_net_cursor = 0; } break;
-	case 4: g_net_delay_based = !g_net_delay_based; net_save(); break;
-	case 5:
-		g_net_delay = key == MENU_KEY_LEFT ? (g_net_delay + 4) % 5 : (g_net_delay + 1) % 5;
+	case 5: g_net_delay_based = !g_net_delay_based; net_save(); break;
+	case 6:
+		g_net_delay = (g_net_delay + (key == MENU_KEY_LEFT ? kDelayChoices - 1 : 1)) % kDelayChoices;
 		net_save();
 		break;
 	}
@@ -620,31 +707,49 @@ int pause_act(int, int)
 	return MENU_EXTRA_CLOSE;
 }
 
-// The arcade's settings, as its test menu keeps them, on a page of their own: each saved as the test menu's SAVE &
-// EXIT saves it. The game takes them at its start (free play at once), so those say "(restart)", and the page has a
-// restart. Read only in netplay (both sides play the host's), a replay or the test menu. Crop (mvc2.cfg's crop=,
-// lines cut at the top and the bottom for HDMI) is there in both versions and can change any time.
-struct SetLine { const char *name; int max; const char *const *words; int plus; };
+// The arcade's settings, as its test menu keeps them, on two pages of their own: each saved as the test menu's SAVE &
+// EXIT saves it. The game takes most of them at its start, so those have a "*" and the pages have a restart; free
+// play changes at once. Off in netplay (both sides play the host's), a replay or the test menu. Volume (mvc2.cfg's
+// volume=, at once) and crop (crop=, lines cut at the top and the bottom for HDMI) can change any time, unlock
+// (unlock=all: every character and stage at the select) is there in both versions, and the region (region=, the
+// board's country) in the arcade's.
+struct SetLine { const char *name; int max; const char *const *words; int plus; bool restart; };
 const char *const kOffOn[] = { "Off", "On" };
 const char *const kOnOff[] = { "On", "Off" };
 const char *const kSpeeds[] = { "Free", "Normal", "Turbo" };
 const char *const kSounds[] = { "Mono", "Stereo" };
 const char *const kDemo[] = { "Full", "Half" };
-const SetLine kSetLines[MVC2_SETS] = {
-	{ "Difficulty (restart)", 7, nullptr, 1 },
-	{ "Damage (restart)", 3, nullptr, 1 },
-	{ "Timer speed (restart)", 3, nullptr, 1 },
-	{ "Game speed (restart)", 2, kSpeeds, 0 },
-	{ "Continue (restart)", 1, kOffOn, 0 },
-	{ "Join-in (restart)", 1, kOnOff, 0 },
-	{ "Event (restart)", 1, kOffOn, 0 },
-	{ "Sound (restart)", 1, kSounds, 0 },
-	{ "Demo sound (restart)", 1, kDemo, 0 },
-	{ "Free play", 1, kOffOn, 0 },
+const char *const kRegions[] = { "Japan", "USA", "Export", "Korea", "Australia" };
+const SetLine kSetLines[MVC2_SET_REGION + 1] = {
+	{ "Difficulty", 7, nullptr, 1, true },
+	{ "Damage", 3, nullptr, 1, true },
+	{ "Timer speed", 3, nullptr, 1, true },
+	{ "Game speed", 2, kSpeeds, 0, true },
+	{ "Continue", 1, kOffOn, 0, true },
+	{ "Join-in", 1, kOnOff, 0, true },
+	{ "Event", 1, kOffOn, 0, true },
+	{ "Sound", 1, kSounds, 0, true },
+	{ "Demo sound", 1, kDemo, 0, true },
+	{ "Free play", 1, kOffOn, 0, false },
+	{ "Unlock all", 1, kOffOn, 0, true },
+	{ "Region", 4, kRegions, 0, true },
 };
+
+// each page's lines: MVC2_SET_*s, gaps, and the line to the other page
+enum { SET_GAP = -1, SET_OTHER = -3 };	// -2 is MENU_ROW_BACK
+const int kSetPage1[] = { MVC2_SET_DIFFICULTY, MVC2_SET_DAMAGE, MVC2_SET_TIMER, MVC2_SET_SPEED, SET_GAP,
+	MVC2_SET_FREEPLAY, MVC2_SET_CONTINUE, MVC2_SET_JOIN, MVC2_SET_EVENT, MVC2_SET_REGION, SET_GAP, SET_OTHER };
+const int kSetPage2[] = { MVC2_SET_SOUND, MVC2_SET_DEMO, MVC2_SET_VOLUME, SET_GAP, MVC2_SET_UNLOCK, MVC2_SET_CROP,
+	SET_GAP, MVC2_SET_TEST, MVC2_SET_DEFAULTS, SET_GAP, SET_OTHER };
+const int kSetPageDC[] = { MVC2_SET_VOLUME, MVC2_SET_UNLOCK, MVC2_SET_CROP };
+
 uint32_t g_set_serial;
 int g_set_pending = -1, g_set_pending_value;
 uint32_t g_set_shown;
+int g_set_page, g_set_pages = 1;
+int g_set_cursor = -1;            // after a page turn: SET_OTHER's line, or MENU_ROW_BACK
+int8_t g_set_start[16];           // the values the game runs with, to mark the ones changed since
+bool g_set_started;
 
 int set_value(int which)
 {
@@ -662,76 +767,133 @@ void set_ask(int which, int value)
 	logf("settings: %d asked for as %d", which, value);
 }
 
-int g_set_row[16];                // what each line of the page is: an MVC2_SET_*, or -1
+int g_set_row[16];                // what each line of the page is: an MVC2_SET_*, SET_OTHER, or SET_GAP
 
-int set_rows(char (*line)[32], int max, uint32_t *pick, int *raw)
+// a setting's line: its name, "*" when it waits for a restart, and its value, "(new)" when it's changed and waiting
+void set_line(char *line, int which, uint32_t st)
+{
+	char name[24], w[24];
+	int v = set_value(which);
+	bool restart = which == MVC2_SET_CROP || (which <= MVC2_SET_REGION && kSetLines[which].restart);
+	if (which == MVC2_SET_VOLUME) snprintf(name, sizeof(name), "Volume");
+	else if (which == MVC2_SET_CROP) snprintf(name, sizeof(name), "Crop*");
+	else snprintf(name, sizeof(name), "%s%s", kSetLines[which].name, restart ? "*" : "");
+	if (which == MVC2_SET_VOLUME) snprintf(w, sizeof(w), v ? "%d" : "Off", v);
+	else if (which == MVC2_SET_CROP) snprintf(w, sizeof(w), v ? "%d lines" : "Off", v);
+	else if (kSetLines[which].words)
+		snprintf(w, sizeof(w), "%s", v >= 0 && v <= kSetLines[which].max ? kSetLines[which].words[v] : "?");
+	else snprintf(w, sizeof(w), "%d", v + kSetLines[which].plus);
+	if (restart && (st & MVC2_SETS_WAITING) && g_set_started && v != g_set_start[which])
+		strncat(w, " (new)", sizeof(w) - strlen(w) - 1);
+	put_line(line, name, w);
+}
+
+int set_rows(char (*line)[32], int max, menu_page_t *page)
 {
 	uint32_t st = g_joy ? g_joy->set_state : 0;
 	bool off = (st & (MVC2_SETS_NET | MVC2_SETS_SCRIPT | MVC2_SETS_TEST)) || g_net != NET_NONE;
-	bool can = (st & MVC2_SETS_SHOWN) && !off;
-	int n = 0, crop = set_value(MVC2_SET_CROP);
-	*pick = 0;
-	*raw = 0;
-	for (int i = 0; i < 16; i++) g_set_row[i] = -1;
+	bool dc = st & MVC2_SETS_DC;
+	int n = 0, other = -1, crop = set_value(MVC2_SET_CROP);
+	for (int i = 0; i < 16; i++) g_set_row[i] = SET_GAP;
 	if (!(st & (MVC2_SETS_SHOWN | MVC2_SETS_DC)))
 	{
 		strcpy(line[n++], " Not ready yet");
 		return n;
 	}
-	if (st & MVC2_SETS_DC)
+	// what the game runs with: the values whenever nothing waits
+	if (g_joy && !(st & MVC2_SETS_WAITING) && (g_joy->set_taken & 0xFFFF) == (g_set_serial & 0xFFFF))
+	{
+		for (int i = 0; i < 16; i++) g_set_start[i] = g_joy->set_value[i];
+		g_set_started = true;
+	}
+	const int *list = kSetPageDC;
+	int count = sizeof(kSetPageDC) / sizeof(kSetPageDC[0]);
+	g_set_pages = dc ? 1 : 2;
+	if (g_set_page >= g_set_pages) g_set_page = 0;
+	if (dc)
 	{
 		strcpy(line[n++], " The Dreamcast version keeps");
-		strcpy(line[n++], " its settings in its own");
-		strcpy(line[n++], " Options menu.");
+		strcpy(line[n++], " its game settings in its");
+		strcpy(line[n++], " own Options menu.");
 		line[n++][0] = 0;
 	}
-	else
+	else if (g_set_page == 0) list = kSetPage1, count = sizeof(kSetPage1) / sizeof(kSetPage1[0]);
+	else list = kSetPage2, count = sizeof(kSetPage2) / sizeof(kSetPage2[0]);
+	for (int i = 0; i < count && n < max - 3; i++)
 	{
-		for (int i = 0; i < MVC2_SETS; i++)
+		int which = list[i];
+		bool can = !off;
+		if (which == SET_GAP)
 		{
-			const SetLine &l = kSetLines[i];
-			int v = set_value(i);
-			char w[16];
-			if (l.words) snprintf(w, sizeof(w), "%s", v >= 0 && v <= l.max ? l.words[v] : "?");
-			else snprintf(w, sizeof(w), "%d", v + l.plus);
-			put_line(line[n], l.name, w);
-			if (can) *pick |= 1u << n;
-			g_set_row[n++] = i;
+			if (n > 0 && line[n - 1][0]) line[n++][0] = 0;
+			continue;
 		}
-		if (can) *pick |= 1u << n;
-		g_set_row[n] = MVC2_SET_DEFAULTS;
-		strcpy(line[n++], " Default settings");
+		if (which == SET_OTHER)
+		{
+			put_line(line[n], g_set_page == 0 ? "Sound, unlock, test menu" : "Game rules, credits", "\x16");
+			other = n;
+			page->pick |= 1u << n;
+			g_set_row[n++] = SET_OTHER;
+			continue;
+		}
+		if (which == MVC2_SET_VOLUME && !(st & MVC2_SETS_VOLUME)) continue;
+		if (which == MVC2_SET_CROP && crop < 0) continue;
+		if (which == MVC2_SET_UNLOCK && !(st & MVC2_SETS_UNLOCK)) continue;
+		if (which == MVC2_SET_REGION && !(st & MVC2_SETS_REGION)) continue;
+		if (which == MVC2_SET_TEST && !(st & MVC2_SETS_TESTMENU)) continue;
+		if (which == MVC2_SET_TEST) strcpy(line[n], " Test menu");
+		else if (which == MVC2_SET_DEFAULTS) strcpy(line[n], " Default settings");
+		else set_line(line[n], which, st);
+		// volume and crop only change how the game is shown and heard
+		if (which == MVC2_SET_VOLUME || which == MVC2_SET_CROP) can = true;
+		if (can) page->pick |= 1u << n;
+		else page->dim |= 1u << n;
+		g_set_row[n++] = which;
 	}
-	if (crop >= 0)
-	{
-		char w[16];
-		snprintf(w, sizeof(w), crop ? "%d lines" : "Off", crop);
-		put_line(line[n], "Crop (restart)", w);
-		*pick |= 1u << n;
-		g_set_row[n++] = MVC2_SET_CROP;
-	}
-	line[n++][0] = 0;
+	if (n > 0 && line[n - 1][0]) line[n++][0] = 0;
+	const char *page_no = g_set_pages > 1 ? (g_set_page ? "2/2" : "1/2") : "";
 	if (off)
+		put_line(line[n++], g_net != NET_NONE || (st & MVC2_SETS_NET) ? "Off in online play" :
+			st & MVC2_SETS_SCRIPT ? "Off during a replay" : "Off in the test menu", page_no);
+	else put_line(line[n++], "* needs a restart", page_no);
+	// in netplay the restart leaves the session
+	if (!off || g_net != NET_NONE)
 	{
-		strcpy(line[n++], g_net != NET_NONE || (st & MVC2_SETS_NET) ? " Off during online play" :
-			st & MVC2_SETS_SCRIPT ? " Off while a replay plays" : " Off while the test menu is on");
-		if (g_net == NET_NONE || n >= max) return n;	// in netplay the restart leaves the session
+		page->pick |= 1u << n;
+		g_set_row[n] = MVC2_SET_RESTART;
+		strcpy(line[n++], st & MVC2_SETS_WAITING ? " Restart to take the changes" : " Restart the game");
 	}
-	*pick |= 1u << n;
-	g_set_row[n] = MVC2_SET_RESTART;
-	strcpy(line[n++], " Restart the game");
-	if ((st & MVC2_SETS_WAITING) && n < max) strcpy(line[n++], " to take the changes");
+	if (g_set_pages > 1) page->arrows = g_set_page ? OSD_ARROW_LEFT : OSD_ARROW_RIGHT;
+	if (g_set_cursor == SET_OTHER) page->cursor = other;
+	else if (g_set_cursor == MENU_ROW_BACK) page->cursor = n;
+	g_set_cursor = -1;
 	return n;
 }
 
 int set_act(int row, int key)
 {
-	int which = row >= 0 && row < 16 ? g_set_row[row] : -1;
-	if (which >= 0 && which < MVC2_SETS)
+	int which = row == MENU_ROW_BACK ? MENU_ROW_BACK : row >= 0 && row < 16 ? g_set_row[row] : SET_GAP;
+	// left or right where there's no value, or the other page's line chosen: the other page
+	bool turn = which == SET_OTHER || (key != MENU_KEY_SELECT && (which == MENU_ROW_BACK || which == MVC2_SET_TEST ||
+		which == MVC2_SET_DEFAULTS || which == MVC2_SET_RESTART));
+	if (turn)
+	{
+		if (g_set_pages < 2) return MENU_EXTRA_STAY;
+		g_set_page = (g_set_page + 1) % g_set_pages;
+		g_set_cursor = which == MENU_ROW_BACK ? MENU_ROW_BACK : SET_OTHER;
+		return MENU_EXTRA_DRAW;
+	}
+	if (which >= 0 && which <= MVC2_SET_REGION)
 	{
 		int v = set_value(which), top = kSetLines[which].max + 1;
 		v = key == MENU_KEY_LEFT ? (v + top - 1) % top : (v + 1) % top;
 		set_ask(which, v);
+	}
+	else if (which == MVC2_SET_VOLUME)
+	{
+		// 5 a step, 0 to 100, not round: full volume never comes after none
+		int v = set_value(which) / 5 * 5 + (key == MENU_KEY_LEFT ? -5 : 5);
+		set_ask(which, v < 0 ? 0 : v > 100 ? 100 : v);
 	}
 	else if (which == MVC2_SET_CROP)
 	{
@@ -740,8 +902,13 @@ int set_act(int row, int key)
 		v = key == MENU_KEY_LEFT ? (v == 0 ? 120 : (v - 1) / 8 * 8) : (v >= 120 ? 0 : v / 8 * 8 + 8);
 		set_ask(which, v);
 	}
-	else if (which == MVC2_SET_DEFAULTS && key == MENU_KEY_SELECT) set_ask(MVC2_SET_DEFAULTS, 0);
-	else if (which == MVC2_SET_RESTART && key == MENU_KEY_SELECT)
+	else if (which == MVC2_SET_DEFAULTS) set_ask(MVC2_SET_DEFAULTS, 0);
+	else if (which == MVC2_SET_TEST)
+	{
+		set_ask(MVC2_SET_TEST, 0);
+		return MENU_EXTRA_CLOSE;
+	}
+	else if (which == MVC2_SET_RESTART)
 	{
 		if (g_net != NET_NONE) net_restart(NET_NONE);
 		else set_ask(MVC2_SET_RESTART, 0);
@@ -788,7 +955,14 @@ pid_t game_start()
 {
 	if (g_joy) g_joy->unpack_kb_total = 0, g_joy->pause_state = 0, g_joy->set_state = 0;
 	g_unpack_step = -1;
-	int log = open(kRunLog, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
+	int log;
+	if (logs_off()) log = open("/dev/null", O_WRONLY | O_CLOEXEC);
+	else
+	{
+		mkdir(kLogDir, 0755);	// turned on since the core started
+		rename(kRunLog, kPrevLog);	// the run before kept, for a report made after the game was started again
+		log = open(kRunLog, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
+	}
 	pid_t pid = fork();
 	if (pid == 0)
 	{
@@ -817,9 +991,7 @@ pid_t game_start()
 		if (g_net != NET_NONE)
 		{
 			setenv("MVC2_NET_MODE", g_net_delay_based ? "delay" : "rollback", 1);
-			char d[4];
-			snprintf(d, sizeof(d), "%d", g_net_delay);
-			setenv("MVC2_NET_DELAY", d, 1);
+			setenv("MVC2_NET_DELAY", kDelays[g_net_delay], 1);
 		}
 		// a test binary can stand in for the game until the next boot
 		char alt[256] = {};
@@ -884,7 +1056,7 @@ int game_wait(pid_t pid, bool *restart, bool *quit)
 			{
 				char text[96];
 				snprintf(text, sizeof(text), "\n\n Connected\n\n Ping %u ms, %s", (unsigned)g_joy->net_ping,
-					g_joy->net_state & 0x100 ? "delay-based" : "rollback");
+					g_joy->net_state & 0x100 ? "no rollback" : "rollback");
 				InfoMessage(text, 2500, "Netplay");
 			}
 			was = st;
@@ -927,8 +1099,11 @@ int main(int argc, char *argv[])
 	offload_start();
 	fpga_io_init();
 
-	mkdir(kLogDir, 0755);
-	g_log = fopen(kLog, "we");
+	if (!logs_off())
+	{
+		mkdir(kLogDir, 0755);
+		g_log = fopen(kLog, "we");
+	}
 	logf("MiSTer_MVC2 %s, core %s, %s", version + 5, argc > 1 ? argv[1] : "?", argc > 2 ? argv[2] : "no mgl");
 
 	if (!is_fpga_ready(1))
@@ -1062,7 +1237,9 @@ int main(int argc, char *argv[])
 			g_net = NET_NONE;
 			if (g_joy) g_joy->net_state = 0, g_joy->net_code[0] = 0;
 			char text[160];
-			snprintf(text, sizeof(text), "\n\n %.27s\n %.27s", g_net_said, strlen(g_net_said) > 27 ? g_net_said + 27 : "");
+			char a[32], b[32];
+			split_said(g_net_said, a, b);
+			snprintf(text, sizeof(text), "\n\n %s\n %s", a, b);
 			InfoMessage(text, 4000, "Netplay");
 			continue;
 		}

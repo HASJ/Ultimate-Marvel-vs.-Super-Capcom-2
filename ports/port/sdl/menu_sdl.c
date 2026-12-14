@@ -1,5 +1,7 @@
 /*
- * menu_sdl.c  The controls screen (F1): each player's keys and buttons, the renderer, full screen, the sound's output and mode, netplay (netmenu_sdl.c), and exit, over the paused game
+ * menu_sdl.c  The controls screen (F1): each player's keys and buttons, the renderer, and on its SYSTEM page full
+ * screen, the sound's output, mode and volume, unlock all, the region, netplay (netmenu_sdl.c), the test menu, a restart
+ * and exit, over the paused game
  */
 
 #include <ctype.h>
@@ -23,6 +25,7 @@
 #include "utf8.h"
 #include "unifont.h"
 #include "menu_font.h"
+#include "snd.h"
 #ifdef MVC2_NETPLAY
 #include "netmenu_sdl.h"
 #endif
@@ -472,14 +475,20 @@ enum {
     ROW_DEFAULTS,
     ROW_DONE,
     ROWS,
-    /* upstream's rows (full screen, the sound's output and mode, netplay, exit): page 0 has no room for them, so
-       page 5 (SYSTEM >) holds them, its row r being ROW_FULL + r; setting() takes these numbers */
+    /* upstream's rows (full screen, the sound's output, mode and volume, unlock all, the region, netplay, the test
+       menu, a restart, exit): page 0 has no room for them, so page 5 (SYSTEM >) holds them, its row r being
+       ROW_FULL + r; setting() takes these numbers */
     ROW_FULL = ROWS,
     ROW_OUTPUT,
     ROW_MODE,
+    ROW_VOLUME,
+    ROW_UNLOCK,
+    ROW_REGION,
 #ifdef MVC2_NETPLAY
     ROW_NETPLAY,
 #endif
+    ROW_TEST,
+    ROW_RESTART,
     ROW_EXIT
 };
 
@@ -488,9 +497,14 @@ enum {
     SYS_ROW_FULL = 0,
     SYS_ROW_OUTPUT,
     SYS_ROW_MODE,
+    SYS_ROW_VOLUME,
+    SYS_ROW_UNLOCK,
+    SYS_ROW_REGION,
 #ifdef MVC2_NETPLAY
     SYS_ROW_NETPLAY,
 #endif
+    SYS_ROW_TEST,
+    SYS_ROW_RESTART,
     SYS_ROW_EXIT,
     SYS_ROW_BACK,
     SYS_ROWS
@@ -744,6 +758,36 @@ static void change_mode(void) {
     }
 }
 
+/* the sound's volume, at once, kept in mvc2.cfg as volume: 0 to 100 in steps of 5 */
+static void change_volume(int way) {
+    int v = (snd_volume() + 2) / 5 * 5 + way * 5;
+    snd_save_volume(v);
+}
+
+/* unlock= as mvc2.cfg has it; the game takes it at its start */
+static int unlock_saved(void) {
+    const char* v = config_get("unlock");
+    return v != NULL && strcmp(v, "all") == 0;
+}
+
+static int is_arcade(void) {
+    return strstr(game_title(), "Dreamcast") == NULL;
+}
+
+static int unlock_waiting(void) {
+    return unlock_saved() != (host_unlock != 0);
+}
+
+/* region= as mvc2.cfg has it against the board's now (the Dreamcast's disc is always the USA's) */
+static int region_waiting(void) {
+    return is_arcade() && config_region() != host_country;
+}
+
+/* page 5's rows that can't be chosen now: the test menu and the region are the arcade's */
+static int sys_row_off(int r) {
+    return (r == SYS_ROW_TEST || r == SYS_ROW_REGION) && !is_arcade();
+}
+
 static const char* setting(int a, char* buf, size_t size) {
     size_t i;
     if (a == ROW_RENDERER) {
@@ -783,6 +827,12 @@ static const char* setting(int a, char* buf, size_t size) {
     } else if (a == ROW_MODE) {
         static const char* const modes[] = { "SHARED", "EXCLUSIVE", "SHARED (EXCLUSIVE REFUSED)" };
         snprintf(buf, size, "%s", sdl_audio_mode() >= 0 ? modes[sdl_audio_mode()] : "SHARED  (WINDOWS ONLY)");
+    } else if (a == ROW_VOLUME) {
+        snprintf(buf, size, "%d%s", snd_volume(), snd_volume() == 0 ? "  (OFF)" : "");
+    } else if (a == ROW_UNLOCK) {
+        snprintf(buf, size, "%s", unlock_saved() ? "ON" : "OFF");
+    } else if (a == ROW_REGION) {
+        snprintf(buf, size, "%s", region_name(config_region()));
     } else if (renderer_kind() != RENDERER_SOFT) {
         /* OpenGL: the resolution, not the aa */
         int i = gpu_picture(), w = 0, h = 0;
@@ -802,6 +852,7 @@ static const char* setting(int a, char* buf, size_t size) {
 }
 
 static int open_, page, player, row, waiting;
+static int ask;             /* MENU_ASK_*, for main_sdl.c */
 static int dummy_subpage, dummy_char_side;
 static char dummy_msg[64];
 static int nav_axis[2];     /* so a push moves once */
@@ -1174,34 +1225,42 @@ static void draw_bindings_line(int col, int line_num, const BINDING row_bindings
     draw_text(col, line_num, n > 0 ? line : "-", color);
 }
 
-/* page 5: upstream's rows (full screen, the sound's output and mode, netplay, exit), with upstream's labels */
+/* page 5: upstream's rows (full screen, the sound's output, mode and volume, unlock all, the region, netplay, the
+   test menu, a restart, exit), with upstream's labels */
 static void draw_system_page(void) {
     static const char* const names[SYS_ROW_BACK] = {
-        "FULL SCREEN", "SOUND OUTPUT", "SOUND MODE",
+        "FULL SCREEN", "SOUND OUTPUT", "SOUND MODE", "SOUND VOLUME", "UNLOCK ALL*", "REGION*",
 #ifdef MVC2_NETPLAY
         "NETPLAY",
 #endif
-        "EXIT THE GAME",
+        "TEST MENU", "RESTART THE GAME", "EXIT THE GAME",
     };
     char line[200], one[60];
     int r;
     draw_text(0, 0, "SYSTEM", WHITE);
     for (r = 0; r < SYS_ROWS; r++) {
-        uint32_t color = r == row ? YELLOW : WHITE;
+        uint32_t color = sys_row_off(r) ? GREY : r == row ? YELLOW : WHITE;
         if (r == SYS_ROW_BACK) {
             draw_text(0, row_line(r), "BACK", color);
             continue;
         }
-        draw_text(0, row_line(r), names[r], color);
-        if (r <= SYS_ROW_MODE) {     /* the three with a value */
-            snprintf(line, sizeof line, "< %s >", setting(ROWS + r, one, sizeof one));
+        draw_text(0, row_line(r),
+                  r == SYS_ROW_RESTART && (unlock_waiting() || region_waiting()) ? "RESTART TO TAKE THE CHANGES" : names[r],
+                  color);
+        if (r == SYS_ROW_REGION && sys_row_off(r)) {
+            draw_text(15, row_line(r), "USA  (ARCADE ONLY)", color);
+        } else if (r <= SYS_ROW_REGION) {     /* the ones with a value */
+            snprintf(line, sizeof line, "< %s >%s", setting(ROWS + r, one, sizeof one),
+                     (r == SYS_ROW_UNLOCK && unlock_waiting()) || (r == SYS_ROW_REGION && region_waiting()) ? "  (NEW)" : "");
             draw_text(15, row_line(r), line, color);
+        } else if (r == SYS_ROW_TEST) {
+            draw_text(15, row_line(r), sys_row_off(r) ? "F2  (ARCADE ONLY)" : "F2", color);
         }
     }
+    draw_text(0, row_line(SYS_ROWS), "* NEEDS A RESTART", GREY);
     draw_text(0, row_line(SYS_ROWS) + 1, "UP/DOWN CHOOSE   LEFT/RIGHT CHANGE   ENTER/A SET", GREY);
-    draw_text(0, row_line(SYS_ROWS) + 2, "ESC/B BACK", GREY);
+    draw_text(0, row_line(SYS_ROWS) + 2, "ESC/B BACK   DEL/X FULL VOLUME", GREY);
 }
-
 void menu_draw(uint32_t* frame, int w, int h) {
     char line[200], one[60];
     SDL_Gamepad* pad = input_pad(player);
@@ -1318,6 +1377,12 @@ static void close_menu(void) {
     dummy_msg[0] = 0;
     input_save(0);
     input_save(1);
+}
+
+int menu_take_ask(void) {
+    int a = ask;
+    ask = MENU_ASK_NONE;
+    return a;
 }
 
 static void take(const BINDING* b) {
@@ -1577,7 +1642,7 @@ static int fight_row_act(int row, int left, int right, int enter, int reset) {
 }
 
 /* a row of page 5 (row r is ROW_FULL + r); 1 when it goes back to page 0 */
-static int system_row_act(int r, int left, int right, int enter, int back) {
+static int system_row_act(int r, int left, int right, int enter, int reset, int back) {
     int a = ROWS + r;
     if (back || (enter && r == SYS_ROW_BACK)) {
         return 1;
@@ -1588,6 +1653,22 @@ static int system_row_act(int r, int left, int right, int enter, int back) {
         change_output(left ? -1 : 1);
     } else if ((left || right || enter) && a == ROW_MODE) {
         change_mode();
+    } else if ((left || right || reset) && a == ROW_VOLUME) {
+        if (reset) {
+            snd_save_volume(100);
+        } else {
+            change_volume(left ? -1 : 1);
+        }
+    } else if ((left || right || enter) && a == ROW_UNLOCK) {
+        config_set("unlock", unlock_saved() ? "off" : "all");
+    } else if ((left || right || enter) && a == ROW_REGION) {
+        config_set("region", region_name((config_region() + (left ? REGIONS - 1 : 1)) % REGIONS));
+    } else if (enter && a == ROW_TEST) {
+        close_menu();
+        ask = MENU_ASK_TEST;
+    } else if (enter && a == ROW_RESTART) {
+        close_menu();
+        ask = MENU_ASK_RESTART;
     } else if (enter && a == ROW_EXIT) {
         SDL_Event quit = { SDL_EVENT_QUIT };
         close_menu();
@@ -1603,11 +1684,11 @@ static int system_row_act(int r, int left, int right, int enter, int back) {
 static void act(int up, int down, int left, int right, int enter, int reset, int back) {
     int a;
     if (page == 5) {
-        if (up) {
-            row = (row + SYS_ROWS - 1) % SYS_ROWS;
-        } else if (down) {
-            row = (row + 1) % SYS_ROWS;
-        } else if (system_row_act(row, left, right, enter, back)) {
+        if (up || down) {
+            do {    /* round, past the rows that are off */
+                row = (row + (up ? SYS_ROWS - 1 : 1)) % SYS_ROWS;
+            } while (sys_row_off(row));
+        } else if (system_row_act(row, left, right, enter, reset, back)) {
             page = 0;
             row = ROW_SYSTEM;
         }
