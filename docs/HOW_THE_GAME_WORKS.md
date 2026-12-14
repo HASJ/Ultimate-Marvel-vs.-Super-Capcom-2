@@ -581,7 +581,8 @@ the string, heavier into lighter too, and any of its air normals into any other 
 every kind of jump (normal jump, super jump, flight, air dash). `pl_rbeat_pct` (`src/pl_com.c`) gives the character's damage percent:
 the percent its original chain gives (`RBEAT_DEFAULT_PCT`, 80, for a ground chain of all six normals in
 `rbeat_chain_len[]`, less `RBEAT_CHAIN_STEP_PCT`, 5, for each normal short of six: 75 for five, 65 for light > medium
-> heavy, 60 for light into medium or heavy only; air strings use the same) unless `rbeat_rules[]` (between `REVERSE_BEAT_BEGIN` and `REVERSE_BEAT_END`:
+> heavy, 60 for light into medium or heavy only; an air string reads its own jump's chain, the normal jump's or the
+super jump's as `sjump_flag` says, the second and third numbers of the character's row) unless `rbeat_rules[]` (between `REVERSE_BEAT_BEGIN` and `REVERSE_BEAT_END`:
 `{ pl_type, pct }`) has a row for it, which overrides it: 1 to 100, or 0 to turn reverse beat off for that character
 (its strings are then the game's chains, on the ground and in the air). The table is empty: per-character tuning
 waits for the open beta. In `pl_nml_atck_ck`, a source with no normal-cancel rule takes this path instead of its

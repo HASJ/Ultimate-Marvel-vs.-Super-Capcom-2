@@ -238,7 +238,7 @@ static void nav_read(App *app, int char_id, NavLoad *ld)
     c_data_parse_bounce_rules(root, &ld->bounce);
     c_data_parse_cancel_rules(root, &ld->cancel);
     c_data_parse_rbeat_rules(root, &ld->rbeat);
-    ld->rbeat_default = c_data_parse_rbeat_default(root, char_id);
+    ld->rbeat_default = c_data_parse_rbeat_default(root, char_id, ld->rbeat_default_air);
     c_data_parse_chain_off_rules(root, &ld->chain_off);
     c_data_parse_nml_from_rules(root, &ld->from);
     c_data_parse_atck_gauge_tbl(root, &ld->gauge);
@@ -704,6 +704,8 @@ bool app_load_char(App *app, int char_id, bool prompt_dirty)
     ld->cancel = (CancelVec){0};
     app->rbeat_rules = ld->rbeat;
     app->rbeat_default = ld->rbeat_default;
+    app->rbeat_default_air[0] = ld->rbeat_default_air[0];
+    app->rbeat_default_air[1] = ld->rbeat_default_air[1];
     ld->rbeat = (RbeatVec){0};
     app->chain_off_rules = ld->chain_off;
     ld->chain_off = (ChainOffVec){0};

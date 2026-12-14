@@ -665,7 +665,8 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
         "rbeat_default",
         "On: this character uses the reverse beat every character has, with the penalty its original chain gives: "
         "RBEAT_DEFAULT_PCT (src/pl_com.c) for a full six-normal chain, RBEAT_CHAIN_STEP_PCT less for each normal "
-        "short of it (rbeat_chain_len[]). Off: it has an override row in rbeat_rules[] with the switch and percent shown here. Per-character tuning waits for the "
+        "short of it (rbeat_chain_len[]): the ground chain on the ground, the jump's own chain in a normal jump or a "
+        "super jump. Off: it has an override row in rbeat_rules[] with the switch and percent shown here. Per-character tuning waits for the "
         "open beta.\nRead by: src/pl_com.c:pl_rbeat_pct",
     },
     {

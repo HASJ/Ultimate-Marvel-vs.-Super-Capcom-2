@@ -235,6 +235,7 @@ Uint8 pl_nml_atck_ck( PLAYER_WORK *pl_w )
 			if( rb_air ){	/* the hop becomes a jump, and the normal a jump attack (atck_type_set) */
 				pl_w->pl_stance = STANCE_STAND ;
 				pl_air_set( pl_w ) ;
+				rb_pct = pl_rbeat_pct( pl_w ) ;	/* its air normal: the jump's chain gives the percent */
 			}
 		} else {
 			tbl = chain ;

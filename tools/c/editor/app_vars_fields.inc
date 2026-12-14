@@ -15,7 +15,8 @@
     BounceVec bounce_rules;           /* parse_bounce_rules(repo_root) */
     CancelVec cancel_rules;           /* parse_cancel_rules(repo_root) */
     RbeatVec rbeat_rules;             /* parse_rbeat_rules(repo_root): reverse beat override rows */
-    int64_t rbeat_default;            /* RBEAT_DEFAULT_PCT, -1 if missing */
+    int64_t rbeat_default;            /* the character's reverse-beat percent on the ground, -1 if missing */
+    int64_t rbeat_default_air[2];     /* ... in a normal jump and in a super jump */
     ChainOffVec chain_off_rules;      /* parse_chain_off_rules(repo_root): characters with their chains off */
     NmlFromVec from_rules;            /* parse_nml_from_rules(repo_root): "from" limits of the normal cancels */
     NmlNormalVec from_normals;        /* nml_cancels_normals of from_normals_char (owned), for the from-limit controls */

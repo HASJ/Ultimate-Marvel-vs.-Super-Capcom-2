@@ -239,7 +239,12 @@ from trying the characters in training mode):
     gives `RBEAT_DEFAULT_PCT` (80%), and each normal short of six takes `RBEAT_CHAIN_STEP_PCT` (5) more off: 80% for
     the six-normal chain (Strider, Morrigan, Ken, Chun-Li, Iron Man...), 75% for five (the same without HP > HK:
     Wolverine, Anakaris, Cyclops, Marrow, B.B. Hood), 65% for light > medium > heavy (Ryu, Akuma, Captain America...),
-    60% for light into medium or heavy only (Magneto, Zangief, Hulk, Sentinel...). Air strings use the same percent.
+    60% for light into medium or heavy only (Magneto, Zangief, Hulk, Sentinel...).
+  - [x] Air strings are free of the ground chain's scaling unless their own air chain is limited too (the user,
+    2026-12-14): `rbeat_chain_len[]` also holds each character's chain in a normal jump and in a super jump (the table
+    its own code picks with `sjump_flag`), and an air string takes its jump's percent. Magneto chains all six in the
+    air (80%) though his ground chain is two (60%); Ryu chains three in a normal jump (65%) and six in a super jump
+    (80%). Guile's hop (4LK, 4HK) into an air normal reads the normal jump's chain.
   - [x] Per character, set through the move editor: `rbeat_rules[]` in `src/pl_com.c`, next to the cancel rules, holds
     override rows (a percent, or 0 for off); it is empty, so every character uses the percent its chain gives. The editor's Gauge,
     Cancels & Other tab shows whether the character uses the default or an override and edits the override (Use

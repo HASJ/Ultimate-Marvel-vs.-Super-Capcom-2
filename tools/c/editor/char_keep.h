@@ -49,6 +49,7 @@ typedef struct NavLoad {
     CancelVec cancel;
     RbeatVec rbeat;
     int64_t rbeat_default;
+    int64_t rbeat_default_air[2];
     ChainOffVec chain_off;
     NmlFromVec from;
     IntVec gauge;

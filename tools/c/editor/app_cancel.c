@@ -146,9 +146,12 @@ static void sync_rbeat_to_ui(App *app)
     tkc_var_set_int(app->tk, app->var_rbeat_on, on);
     tkc_var_set_int(app->tk, app->var_rbeat_pct, pct);
     app->suppress_callbacks = suppressed;
-    char text[96];
+    char text[160];
     if (def < 0) snprintf(text, sizeof text, "Reverse beat: RBEAT_DEFAULT_PCT not found in src/pl_com.c");
-    else if (i < 0) snprintf(text, sizeof text, "Reverse beat: the default by its chain (%s, %" PRId64 "%%)", def ? "on" : "off", def);
+    else if (i < 0)
+        snprintf(text, sizeof text,
+                 "Reverse beat: the default by its chain (%s, %" PRId64 "%%; jump %" PRId64 "%%, super jump %" PRId64 "%%)",
+                 def ? "on" : "off", def, app->rbeat_default_air[0], app->rbeat_default_air[1]);
     else if (on) snprintf(text, sizeof text, "Reverse beat: this character's override (on, %" PRId64 "%%)", pct);
     else snprintf(text, sizeof text, "Reverse beat: this character's override (off)");
     tkc_var_set(app->tk, app->var_rbeat_status, text);

@@ -1402,12 +1402,14 @@ static void cd_write_same_eol(const char *path, const char *text)
     else if (!util_write_bytes(path, text, strlen(text))) util_die("cannot write %s", path);
 }
 
-/* The reverse-beat percent of character char_id without a row, as pl_rbeat_pct (src/pl_com.c) gives it:
- * RBEAT_DEFAULT_PCT less RBEAT_CHAIN_STEP_PCT for each normal its rbeat_chain_len[] entry (between
- * RBEAT_CHAIN_LEN_BEGIN and RBEAT_CHAIN_LEN_END) is short of six; RBEAT_DEFAULT_PCT itself for an entry of 0, a
- * character past the table or no table; -1 if RBEAT_DEFAULT_PCT is missing */
-int64_t c_data_parse_rbeat_default(const char *root, int64_t char_id)
+/* The reverse-beat percent of character char_id without a row, as pl_rbeat_pct (src/pl_com.c) gives it on the
+ * ground: RBEAT_DEFAULT_PCT less RBEAT_CHAIN_STEP_PCT for each normal its rbeat_chain_len[] row (between
+ * RBEAT_CHAIN_LEN_BEGIN and RBEAT_CHAIN_LEN_END: ground, normal jump, super jump) is short of six; RBEAT_DEFAULT_PCT
+ * itself for an entry of 0, a character past the table or no table; -1 if RBEAT_DEFAULT_PCT is missing. air, when
+ * not NULL, gets the normal jump's and the super jump's percents the same way. */
+int64_t c_data_parse_rbeat_default(const char *root, int64_t char_id, int64_t air[2])
 {
+    int64_t out[3] = {-1, -1, -1};
     size_t mk = cd_mark();
     char *path = cd_tmp(cd_join(root, "src/pl_com.c"));
     int64_t pct = -1;
@@ -1425,26 +1427,29 @@ int64_t c_data_parse_rbeat_default(const char *root, int64_t char_id)
             pyre_match_free(m);
         }
         const char *b = strstr(text, "/* RBEAT_CHAIN_LEN_BEGIN */"), *e = strstr(text, "/* RBEAT_CHAIN_LEN_END */");
+        int64_t len[3] = {0, 0, 0};
         if (pct >= 0 && b && e && e > b && char_id >= 0) {
             b += strlen("/* RBEAT_CHAIN_LEN_BEGIN */");
             char *region = cd_tmp(util_xstrndup(b, (size_t)(e - b)));
             char *body = cd_tmp(c_data_strip_c_comments(region));
-            int64_t idx = 0, len = 0;
+            int64_t idx = 0;
             for (const char *p = body; *p; p++) {
                 if (*p < '0' || *p > '9') continue;
                 char *end;
                 long v = strtol(p, &end, 0);
-                if (idx++ == char_id) {
-                    len = v;
-                    break;
-                }
+                if (idx / 3 == char_id) len[idx % 3] = v;
+                if (++idx / 3 > char_id) break;
                 p = end - 1;
             }
-            if (len > 0 && len <= 6) pct -= step * (6 - len);
         }
+        for (int k = 0; k < 3 && pct >= 0; k++) out[k] = len[k] > 0 && len[k] <= 6 ? pct - step * (6 - len[k]) : pct;
     }
     cd_release(mk);
-    return pct;
+    if (air) {
+        air[0] = out[1];
+        air[1] = out[2];
+    }
+    return out[0];
 }
 
 bool c_data_save_rbeat_rules(const char *root, const RbeatRule *rules, size_t n)

@@ -509,25 +509,84 @@ static const NML_CANCEL_RULE nml_cancel_rules[] = {
    cancel into a lighter normal on hit is a reverse beat: every later hit of that combo does pct percent
    of its damage (dm_calc, pl_dmg.c). The percent follows the character's original chain (the user,
    2026-12-14): the fewer normals the game let it chain, the more reverse beat adds to its strings, so the
-   heavier the penalty. A character whose chain table gives the full six normals (Strider) gets
-   RBEAT_DEFAULT_PCT; each normal its longest ground chain lacks takes RBEAT_CHAIN_STEP_PCT more off.
+   heavier the penalty. A chain table that gives the full six normals (Strider) gets RBEAT_DEFAULT_PCT; each
+   normal the longest chain lacks takes RBEAT_CHAIN_STEP_PCT more off. A ground string reads the ground chain,
+   an air string the chain of its jump (rbeat_chain_len).
    A row of rbeat_rules[] overrides it for one character: pct 1 to 100 (100 for no penalty), or 0 to turn
    reverse beat off for that character (its strings are the game's chains). Per-character tuning waits for
    the open beta. */
 #define RBEAT_DEFAULT_PCT	80
 #define RBEAT_CHAIN_STEP_PCT	5
 
-/* The longest ground chain, in normals, that each character's original chain table allows (lp_tbl to hk_tbl,
-   or nml_tbl, in its s_plXX.c), by pl_type. Air strings use the same number. 6: LP > LK > MP > MK > HP > HK
-   (Strider, Morrigan, Ken); 5: the same without HP > HK (Wolverine, Anakaris); 3: light > medium > heavy (Ryu,
-   Akuma); 2: light > medium or light > heavy, no medium into heavy (Magneto, Zangief); 0: no table read
-   (Abyss), RBEAT_DEFAULT_PCT. */
-static const Uint8 rbeat_chain_len[] = {
+/* The longest chain, in normals, that each character's original chain tables allow (lp_tbl to hk_tbl, j_ and sj_
+   ones, or nml_tbl and jump_tbl, in its s_plXX.c), by pl_type: on the ground, in a normal jump and in a super jump
+   (sjump_flag, which picks the air table in the character's own code). 6: LP > LK > MP > MK > HP > HK (Strider,
+   Morrigan, Ken); 5: the same without HP > HK (Wolverine, Anakaris); 3: light > medium > heavy (Ryu, Akuma); 2: light
+   > medium or light > heavy, no medium into heavy (Magneto, Zangief); 0: no table read (Abyss), RBEAT_DEFAULT_PCT.
+   An air string takes the number of its own jump (the user, 2026-12-14: air combos are free of the ground chain's
+   scaling unless the air chain is limited too): Magneto chains all six in the air, Ryu three in a normal jump and
+   six in a super jump. */
+static const Uint8 rbeat_chain_len[][3] = {
 	/* RBEAT_CHAIN_LEN_BEGIN */
-	3, 2, 3, 6, 5, 6, 5, 5, 6, 3, 6, 3, 3, 2, 2, 3,	/* 00 Ryu .. 0f Doctor Doom */
-	2, 3, 3, 6, 6, 2, 5, 3, 0, 0, 0, 6, 3, 3, 3, 5,	/* 10 Tron Bonne .. 1f B.B. Hood */
-	6, 3, 3, 3, 3, 3, 3, 6, 6, 2, 6, 3, 2, 2, 6, 2,	/* 20 Felicia .. 2f Silver Samurai */
-	3, 3, 2, 6, 2, 2, 6, 2, 6, 5, 3,	/* 30 Omega Red .. 3a Servbot */
+	{ 3, 3, 6 },	/* 00 Ryu */
+	{ 2, 2, 3 },	/* 01 Zangief */
+	{ 3, 3, 6 },	/* 02 Guile */
+	{ 6, 6, 6 },	/* 03 Morrigan */
+	{ 5, 3, 6 },	/* 04 Anakaris */
+	{ 6, 6, 6 },	/* 05 Strider Hiryu */
+	{ 5, 3, 6 },	/* 06 Cyclops */
+	{ 5, 5, 5 },	/* 07 Wolverine */
+	{ 6, 6, 6 },	/* 08 Psylocke */
+	{ 3, 3, 6 },	/* 09 Iceman */
+	{ 6, 3, 6 },	/* 0a Rogue */
+	{ 3, 3, 6 },	/* 0b Captain America */
+	{ 3, 5, 5 },	/* 0c Spider Man */
+	{ 2, 3, 6 },	/* 0d Hulk */
+	{ 2, 2, 5 },	/* 0e Venom */
+	{ 3, 3, 5 },	/* 0f Doctor Doom */
+	{ 2, 2, 6 },	/* 10 Tron Bonne */
+	{ 3, 3, 6 },	/* 11 Jill */
+	{ 3, 3, 6 },	/* 12 Hayato */
+	{ 6, 6, 6 },	/* 13 Ruby Heart */
+	{ 6, 6, 6 },	/* 14 Sonson */
+	{ 2, 2, 6 },	/* 15 Amingo */
+	{ 5, 3, 6 },	/* 16 Marrow */
+	{ 3, 3, 6 },	/* 17 Cable */
+	{ 0, 0, 0 },	/* 18 Abyss Form 1 */
+	{ 0, 0, 0 },	/* 19 Abyss Form 2 */
+	{ 0, 0, 0 },	/* 1a Abyss Form 3 */
+	{ 6, 6, 6 },	/* 1b Chun Li */
+	{ 3, 3, 5 },	/* 1c Mega Man */
+	{ 3, 3, 6 },	/* 1d Roll */
+	{ 3, 3, 6 },	/* 1e Akuma */
+	{ 5, 3, 6 },	/* 1f B B Hood */
+	{ 6, 6, 6 },	/* 20 Felicia */
+	{ 3, 3, 6 },	/* 21 Charlie */
+	{ 3, 3, 6 },	/* 22 Sakura */
+	{ 3, 3, 6 },	/* 23 Dan */
+	{ 3, 3, 6 },	/* 24 Cammy */
+	{ 3, 3, 6 },	/* 25 Dhalsim */
+	{ 3, 3, 6 },	/* 26 M Bison */
+	{ 6, 6, 6 },	/* 27 Ken */
+	{ 6, 6, 6 },	/* 28 Gambit */
+	{ 2, 2, 6 },	/* 29 Juggernaut */
+	{ 6, 6, 6 },	/* 2a Storm */
+	{ 3, 6, 6 },	/* 2b Sabretooth */
+	{ 2, 6, 6 },	/* 2c Magneto */
+	{ 2, 2, 5 },	/* 2d Shuma Gorath */
+	{ 6, 5, 6 },	/* 2e War Machine */
+	{ 2, 2, 6 },	/* 2f Silver Samurai */
+	{ 3, 3, 6 },	/* 30 Omega Red */
+	{ 3, 3, 6 },	/* 31 Spiral */
+	{ 2, 2, 6 },	/* 32 Colossus */
+	{ 6, 5, 6 },	/* 33 Iron Man */
+	{ 2, 2, 6 },	/* 34 Sentinel */
+	{ 2, 2, 5 },	/* 35 Blackheart */
+	{ 6, 6, 6 },	/* 36 Thanos */
+	{ 2, 2, 6 },	/* 37 Jin */
+	{ 6, 3, 6 },	/* 38 Captain Commando */
+	{ 5, 5, 5 },	/* 39 Wolverine Bone */
+	{ 3, 3, 6 },	/* 3a Servbot */
 	/* RBEAT_CHAIN_LEN_END */
 } ;
 typedef struct RBEAT_RULE {
@@ -541,8 +600,9 @@ static const RBEAT_RULE rbeat_rules[] = {
 	{ 0xff, 0 },
 } ;
 
-/* The character's reverse-beat damage percent: its row's, else the one its original chain gives
-   (RBEAT_DEFAULT_PCT less RBEAT_CHAIN_STEP_PCT for each normal short of six); 0 if a row turns it off */
+/* The character's reverse-beat damage percent: its row's, else the one its original chain gives where it is
+   (RBEAT_DEFAULT_PCT less RBEAT_CHAIN_STEP_PCT for each normal short of six: the ground chain on the ground, the
+   jump's chain in STANCE_AIR); 0 if a row turns it off */
 Uint8 pl_rbeat_pct( const PLAYER_WORK *pl_w )
 {
 	const RBEAT_RULE *r ;
@@ -551,7 +611,8 @@ Uint8 pl_rbeat_pct( const PLAYER_WORK *pl_w )
 	for( r = rbeat_rules ; r->pl_type != 0xff ; r ++ ){
 		if( r->pl_type == pl_w->pl_type ) return r->pct ;
 	}
-	n = pl_w->pl_type < sizeof( rbeat_chain_len ) ? rbeat_chain_len[pl_w->pl_type] : 0 ;
+	n = pl_w->pl_type < sizeof( rbeat_chain_len ) / sizeof( rbeat_chain_len[0] )
+		? rbeat_chain_len[pl_w->pl_type][pl_w->pl_stance != STANCE_AIR ? 0 : pl_w->sjump_flag ? 2 : 1] : 0 ;
 	if( !n || n > 6 ) return RBEAT_DEFAULT_PCT ;
 	return RBEAT_DEFAULT_PCT - RBEAT_CHAIN_STEP_PCT * ( 6 - n ) ;
 }

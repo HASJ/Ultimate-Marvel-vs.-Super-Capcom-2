@@ -94,7 +94,7 @@ static void test_reverse_beat_default_override_and_save(void)
     CHECK_INT_EQ(tkc_var_get_bool(tk, app->var_rbeat_default), 1);
     CHECK_INT_EQ(tkc_var_get_bool(tk, app->var_rbeat_on), 1);
     CHECK_STR_EQ(tkc_var_get(tk, app->var_rbeat_pct), "65");
-    CHECK_STR_EQ(tkc_var_get(tk, app->var_rbeat_status), "Reverse beat: the default by its chain (on, 65%)");
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_rbeat_status), "Reverse beat: the default by its chain (on, 65%; jump 65%, super jump 80%)");
     size_t undo_base = app->undo_stack.n;
 
     /* the default's own value writes no row */
@@ -157,7 +157,7 @@ static void test_reverse_beat_default_override_and_save(void)
     tkc_var_set_int(tk, app->var_rbeat_default, 1);
     app_on_rbeat_default_changed(app);
     CHECK(row_of(app, 0) < 0);
-    CHECK_STR_EQ(tkc_var_get(tk, app->var_rbeat_status), "Reverse beat: the default by its chain (on, 65%)");
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_rbeat_status), "Reverse beat: the default by its chain (on, 65%; jump 65%, super jump 80%)");
     REQUIRE(save_and_reread(app, root, &back));
     CHECK_INT_EQ(back.n, 0);
     c_data_rbeat_rules_free(&back);
@@ -196,7 +196,7 @@ static void test_reverse_beat_default_override_and_save(void)
     CHECK(row_of(app, 0) < 0);
     CHECK(!app->rbeat_dirty);
     CHECK_INT_EQ(tkc_var_get_bool(tk, app->var_rbeat_default), 1);
-    CHECK_STR_EQ(tkc_var_get(tk, app->var_rbeat_status), "Reverse beat: the default by its chain (on, 65%)");
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_rbeat_status), "Reverse beat: the default by its chain (on, 65%; jump 65%, super jump 80%)");
 
     DeleteFileA(file);
     RemoveDirectoryA(src_dir);
