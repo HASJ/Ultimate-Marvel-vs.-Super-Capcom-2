@@ -910,6 +910,15 @@ bool app_on_hit_data_changed(App *app);  /* false when a pending form edit is in
 void app_on_vector_slider(App *app);     /* _on_vector_slider (4087) */
 void app_apply_kd_preset(App *app);      /* _apply_kd_preset (4185) */
 void app_on_bounce_changed(App *app);    /* _on_bounce_changed (4222) */
+/* "Against an Airborne Opponent" (air_hit_rules, src/pl_bounce.c; kept in the hit row's BounceRule) */
+extern const char *const APP_AIR_LEVELS[3]; /* Both versions, Light version, Heavy version */
+extern const char *const APP_AIR_DOWNS[3];  /* the hit row's own reaction, soft knockdown, hard knockdown */
+void app_on_air_changed(App *app);       /* a field of the block was edited */
+void app_on_air_level_selected(App *app); /* the Version choice: the fields show that version */
+/* The airborne rule of the version on show for the current hit row, NULL when it has none; mutable for the canvas's
+ * drag, which goes through app_air_launch_set. */
+const BounceAir *app_air_shown(const App *app);
+void app_air_launch_set(App *app, int64_t vector, int64_t power); /* the canvas's drag of the arrow's tip */
 
 /* ---- app_cancel.c, stage 4: the bounce and cancel fields and the physics readouts (app.py:4251-4456) ---- */
 

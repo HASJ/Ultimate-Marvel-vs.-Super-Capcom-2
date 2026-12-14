@@ -111,10 +111,24 @@ typedef struct {
     IntVec anim_indices;
 } WhiffGaugeEntry;
 
+/* What a hit does to an opponent in the air where that differs from its hit row, for one version of its move: a row
+ * of air_hit_rules (src/pl_bounce.c). */
+typedef struct {
+    int64_t on;     /* the version has such a row */
+    int64_t down;   /* 0 the hit row's own reaction, 1 a soft knockdown, 2 a hard one */
+    int64_t launch; /* vector and power take the hit row's place (the table holds 0xff for both when 0) */
+    int64_t vector, power;
+} BounceAir;
+
+/* A hit row's rules in src/pl_bounce.c: its bounce (a row of bounce_rules; prop 0: none) and what it does to an
+ * opponent in the air (air_hit_rules), for the light version of its move (air[0]) and the heavy (air[1]). An entry has
+ * a bounce, an air rule or both. */
 typedef struct {
     int64_t pl_type, atck_no, need_air, prop, no_fly_screen;
     double height;
     char *comment;
+    BounceAir air[2];
+    char air_note[160]; /* the comment of its air_hit_rules rows */
 } BounceRule;
 typedef VEC(BounceRule) BounceVec;
 

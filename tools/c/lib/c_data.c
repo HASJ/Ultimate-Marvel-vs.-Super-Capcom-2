@@ -1004,7 +1004,82 @@ void c_data_parse_bounce_rules(const char *root, BounceVec *out)
         pyre_match_free(rm);
     }
     strlist_free(&lines);
+
+    /* air_hit_rules: { character, hit row, level (0 light, 1 heavy, 2 both), down, vector, power }, joined to the
+       entry of its hit row */
+    m = pyre_search(pyre_cached("/\\*\\s*AIR_HIT_RULES_BEGIN\\s*\\*/(.*?)/\\*\\s*AIR_HIT_RULES_END\\s*\\*/", PYRE_S), text, 0,
+                    PYRE_END);
+    if (m) {
+        lines = util_py_splitlines(cd_grp(m, 1), false);
+        pyre_match_free(m);
+        for (size_t li = 0; li < lines.n; li++) {
+            PyReMatch *rm = pyre_search(row_re, lines.v[li], 0, PYRE_END);
+            StrList parts;
+            BounceRule *r = NULL;
+            BounceAir a = {1, 0, 0, 0, 0};
+            int64_t pl, at, level, vec, pw;
+            int id;
+            if (!rm) continue;
+            parts = brace_parts(cd_grp(rm, 1));
+            if (parts.n < 6) {
+                strlist_free(&parts);
+                pyre_match_free(rm);
+                continue;
+            }
+            pl = constants_char_sym_to_id(parts.v[0], &id) ? id : py_int0(parts.v[0]);
+            at = constants_atck_name_to_id(parts.v[1], &id) ? id : py_int0(parts.v[1]);
+            level = py_int0(parts.v[2]);
+            a.down = py_int0(parts.v[3]);
+            vec = py_int0(parts.v[4]);
+            pw = py_int0(parts.v[5]);
+            a.launch = vec != 0xff && pw != 0xff;
+            a.vector = a.launch ? vec & 31 : 0;
+            a.power = a.launch ? pw & 15 : 0;
+            for (size_t i = 0; i < out->n; i++)
+                if (out->v[i].pl_type == pl && out->v[i].atck_no == at) {
+                    r = &out->v[i];
+                    break;
+                }
+            if (!r) {
+                BounceRule nr;
+                memset(&nr, 0, sizeof nr);
+                nr.pl_type = pl;
+                nr.atck_no = at;
+                nr.comment = util_xstrdup("");
+                VEC_PUSH(out, nr);
+                r = &out->v[out->n - 1];
+            }
+            if (level != 1) r->air[0] = a;
+            if (level != 0) r->air[1] = a;
+            if (!r->air_note[0]) {
+                char *cmt = cd_grp(rm, 2);
+                char *note = util_py_strip(cmt ? cmt : "");
+                snprintf(r->air_note, sizeof r->air_note, "%s", note);
+                free(note);
+            }
+            strlist_free(&parts);
+            pyre_match_free(rm);
+        }
+        strlist_free(&lines);
+    }
     cd_release(mk);
+}
+
+/* One row of air_hit_rules. */
+static void air_row_put(StrBuf *body, const BounceRule *r, int level, const BounceAir *a)
+{
+    const ConstChar *c = constants_char_by_id(r->pl_type);
+    char symbuf[32], namebuf[32];
+    snprintf(symbuf, sizeof symbuf, "%lld", (long long)r->pl_type);
+    sb_puts(body, "\t{ ");
+    cd_sb_ljust(body, c ? c->sym : symbuf, 18);
+    sb_printf(body, ", 0x%02llx, %d, %lld, ", (long long)r->atck_no, level, (long long)a->down);
+    if (a->launch) sb_printf(body, "%lld, %lld },\t/* ", (long long)a->vector, (long long)a->power);
+    else sb_puts(body, "0xff, 0xff },\t/* ");
+    if (r->air_note[0]) sb_puts(body, r->air_note);
+    else sb_printf(body, "%s atck 0x%02llx", c ? c->name : c_data_char_name(r->pl_type, namebuf, sizeof namebuf),
+                   (long long)r->atck_no);
+    sb_puts(body, " */\n");
 }
 
 bool c_data_save_bounce_rules(const char *root, const BounceRule *rules, size_t n)
@@ -1086,6 +1161,37 @@ bool c_data_save_bounce_rules(const char *root, const BounceRule *rules, size_t 
     if (count == 0) {
         cd_release(mk);
         return false;
+    }
+    /* air_hit_rules, between its two marks: a row for each version, one row when both versions are the same */
+    {
+        size_t n_air = 0;
+        sb_init(&body);
+        sb_putc(&body, '\n');
+        for (size_t i = 0; i < n; i++) {
+            const BounceRule *r = &rules[i];
+            const BounceAir *l = &r->air[0], *h = &r->air[1];
+            if (l->on && h->on && l->down == h->down && l->launch == h->launch &&
+                (!l->launch || (l->vector == h->vector && l->power == h->power))) {
+                air_row_put(&body, r, 2, l);
+                n_air++;
+                continue;
+            }
+            if (l->on) air_row_put(&body, r, 0, l), n_air++;
+            if (h->on) air_row_put(&body, r, 1, h), n_air++;
+        }
+        sb_putc(&body, '\t');
+        sb_init(&tpl);
+        sb_puts(&tpl, "\\g<1>");
+        sb_puts(&tpl, body.s);
+        sb_puts(&tpl, "\\g<3>");
+        re = pyre_cached("(/\\*\\s*AIR_HIT_RULES_BEGIN\\s*\\*/)(.*?)(/\\*\\s*AIR_HIT_RULES_END\\s*\\*/)", PYRE_S);
+        new_text = cd_tmp(pyre_subn(re, tpl.s, new_text, 1, &count));
+        sb_free(&tpl);
+        sb_free(&body);
+        if (count == 0 && n_air) { /* a source without the table cannot keep the rows */
+            cd_release(mk);
+            return false;
+        }
     }
     cd_write_text(path, new_text);
     cd_release(mk);

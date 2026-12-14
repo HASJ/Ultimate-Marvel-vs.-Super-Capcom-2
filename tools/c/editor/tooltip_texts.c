@@ -142,7 +142,9 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
         "Show predicted launch/knockback velocity vector and parabolic trajectory arc. For the ZU and Sweep reactions "
         "the arc is labelled 'on an airborne opponent' and drawn in blue: they launch along it only a target in the air, "
         "and slide or sweep one on the ground. A hit whose bounce rule needs an airborne opponent and has a launch of "
-        "its own (launch_rules in src/pl_bounce.c) gets a second, blue arc for that launch.",
+        "its own (launch_rules in src/pl_bounce.c) gets a second, blue arc for that launch. A hit with values of its "
+        "own 'Against an Airborne Opponent' (Knockback & Bounce tab) shows them in blue too: its knockdown as a note, "
+        "its own launch as a blue arc whose tip can be dragged to set the angle and the power.",
     },
     {
         "ai_range",
@@ -597,6 +599,45 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
         "hd_bounce_height",
         "Rebound vertical velocity in DOT_Y units (0 = default: 8.0 ground, 5.5/7.5 wall).\n"
         "Read by: src/pl_bounce.c:bounce_launch_set",
+    },
+    {
+        "hd_air_level",
+        "The version of the move the fields beside show and edit: both, the light one or the heavy one (the "
+        "attacker's atck_level: 0 light, anything else heavy). 'Both versions' writes the two alike. Choosing a "
+        "version changes nothing by itself. Stored in src/pl_bounce.c air_hit_rules[] (its level column).\n"
+        "Read by: src/pl_bounce.c:air_hit_find",
+    },
+    {
+        "hd_air_on",
+        "If checked, this version of the hit has values of its own against an opponent who is in the air when hit. "
+        "Unchecked, an airborne opponent takes the hit row's own reaction, angle and power. A grounded opponent "
+        "always takes the hit row's. Stored in src/pl_bounce.c air_hit_rules[].\n"
+        "Read by: src/pl_bounce.c:air_hit_find",
+    },
+    {
+        "hd_air_down",
+        "The knockdown an airborne opponent ends in. Soft: no air recovery, ground recovery allowed. Hard: neither. "
+        "It applies when the hit knocks the opponent into the air (reactions 1 and 2, which the air row of the "
+        "reaction table also gives the ZU push-back and the sweep); the hit keeps its reaction and poses. PDS takes "
+        "it away like any other knockdown.\n"
+        "Read by: src/pl_bounce.c:pl_bounce_on_damage_post",
+    },
+    {
+        "hd_air_launch",
+        "If checked, an airborne opponent is launched at the angle and power below in place of the hit row's. "
+        "The canvas draws that launch in blue (Trajectory Arc); drag the arrow's tip to set both.\n"
+        "Read by: src/pl_bounce.c:pl_bounce_air_hit_set (called by dm_data_set, src/pl_dmg.c)",
+    },
+    {
+        "hd_air_vector",
+        "Launch angle against an airborne opponent, 0..31, as the hit row's Launch Angle. It also takes the place "
+        "of the attacker's own direction on a hit that uses it (ATCK_DIR).\n"
+        "Read by: src/pl_bounce.c:pl_bounce_air_hit_set",
+    },
+    {
+        "hd_air_power",
+        "Knockback power against an airborne opponent, 0..15, as the hit row's Knockback Power.\n"
+        "Read by: src/pl_bounce.c:pl_bounce_air_hit_set",
     },
     {
         "cancel_jump",
@@ -1543,7 +1584,8 @@ const char *const TOOLTIP_FIELD_KEYS[] = {
     "hd_element", "hd_hit_stop", "hd_guard_time", "hd_sandbag", "hd_sleep", "hd_catch_ng", "hd_piyo", "hd_hit_cnt",
     "hd_jug", "hd_abyss_jug", "hd_kd_preset", "hd_dm_no", "hd_black_combo", "hd_aerial_fin", "hd_fly_screen",
     "hd_no_vec", "hd_no_zu", "hd_pull", "hd_no_weight", "hd_power", "hd_vector", "hd_bounce_prop", "hd_bounce_air",
-    "hd_bounce_nofly", "hd_bounce_height", "cancel_jump", "cancel_special", "cancel_hyper", "cancel_separate", "rbeat_default",
+    "hd_bounce_nofly", "hd_bounce_height", "hd_air_level", "hd_air_on", "hd_air_down", "hd_air_launch", "hd_air_vector",
+    "hd_air_power", "cancel_jump", "cancel_special", "cancel_hyper", "cancel_separate", "rbeat_default",
     "rbeat_on", "rbeat_pct", "chains_on", "from_src", "rbeat_status", "from_status", "btn_from_add",
     "btn_from_remove",
     "hd_mark", "hd_se",

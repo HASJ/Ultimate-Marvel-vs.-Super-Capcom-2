@@ -495,7 +495,7 @@ Deferred from v0.6.50 on 2026-11-26: it came after the tools and the move editor
     - The list is apart from the hyper mark (`A_HYPER` on a hit), which also changes a hit's damage scaling, gauge and guard
   - [ ] The flags and the list of exempt installs are a rules table that the move editor edits, like the bounce rules
   - [x] Every character's vital is 200, up from 144 (`VITAL_MAX`). The heals and the characters' own vital limits keep their point values
-  - [ ] Move editor: properties set per strength of one move, such as a soft knockdown on the light version and a hard one on the heavy, or a different knock-back power or launch angle
+  - [/] Move editor: properties set per strength of one move, such as a soft knockdown on the light version and a hard one on the heavy, or a different knock-back power or launch angle. Done against an opponent in the air: the "Against an Airborne Opponent" block (knockdown, launch angle and power per version, `air_hit_rules` in `src/pl_bounce.c`), shown in blue on the canvas, where the arrow's tip can be dragged. Open: the same against a grounded opponent
   - [x] The floor: a use whose damage would go under 1% (the 22nd) frees the opponent at once, as step 5 does (the user, 2026-12-14)
   - [x] A flagged move can have its own number of free uses in place of the three (the user, 2026-12-14; the table's `free_uses`, set by the move editor)
   - [x] The original game's stun count stays as the backstop for loops with no flagged move. It refills when the combo ends, and still 60 frames after a hit as in the original (the user, 2026-12-14)

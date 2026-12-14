@@ -35,6 +35,7 @@ static const char *const presets[] = {
 
 static void hit_changed(void *ctx) { app_on_hit_data_changed(ctx); }
 static void bounce_changed(void *ctx) { app_on_bounce_changed(ctx); }
+static void air_changed(void *ctx) { app_on_air_changed(ctx); }
 static void cancel_changed(void *ctx) { app_on_cancel_changed(ctx); }
 static void cancel_separate_changed(void *ctx) { app_on_cancel_separate_changed(ctx); }
 static void rbeat_changed(void *ctx) { app_on_rbeat_changed(ctx); }
@@ -56,6 +57,20 @@ static bool bounce_selected(void *ctx, const TkcEvent *ev)
 {
     (void)ev;
     bounce_changed(ctx);
+    return false;
+}
+
+static bool air_selected(void *ctx, const TkcEvent *ev)
+{
+    (void)ev;
+    air_changed(ctx);
+    return false;
+}
+
+static bool air_level_selected(void *ctx, const TkcEvent *ev)
+{
+    (void)ev;
+    app_on_air_level_selected(ctx);
     return false;
 }
 
@@ -326,6 +341,46 @@ static void bounce_cell(App *app, const char *cell)
     tip(app, widget, "hd_bounce_height");
 }
 
+/* What the hit does to an opponent in the air where that differs from the hit row: air_hit_rules (src/pl_bounce.c). */
+static const char *air_spin(App *app, const char *parent, const char *text, const char *var, int hi, const char *key)
+{
+    Tkc *tk = app->tk;
+    char to[16];
+    snprintf(to, sizeof to, "%d", hi);
+    const char *lbl = label(tk, parent, text, "0");
+    const char *widget = TKW(tk, "ttk::spinbox", parent, "spin", "-from", "0", "-to", to, "-textvariable", var, "-width", "5");
+    TKC(tk, "pack", widget, "-side", "left", "-padx", "2 8");
+    char *name = util_py_rstrip_chars(text, ":");
+    app_wire(app, widget, var, air_changed, app, true, 0, hi, name, false, true);
+    free(name);
+    tip(app, lbl, key);
+    tip(app, widget, key);
+    return widget;
+}
+
+static void air_cell(App *app, const char *cell)
+{
+    Tkc *tk = app->tk;
+    const char *box = section(tk, cell, "Against an Airborne Opponent (src/pl_bounce.c)");
+    const char *r = row(tk, box, "0");
+    label(tk, r, "Version:", "0");
+    const char *widget = combo(app, r, app->var_air_level, "16", APP_AIR_LEVELS, 3, "hd_air_level", air_level_selected);
+    TKC(tk, "pack", widget, "-side", "left", "-padx", "4");
+    app->air_widgets[0] = check(app, r, "Different in the Air", app->var_air_on, air_changed, "hd_air_on", "6");
+
+    r = row(tk, box, "3 0");
+    label(tk, r, "Knockdown:", "0");
+    widget = combo(app, r, app->var_air_down, "24", APP_AIR_DOWNS, 3, "hd_air_down", air_selected);
+    TKC(tk, "pack", widget, "-side", "left", "-padx", "4");
+    app->air_widgets[1] = widget;
+
+    r = row(tk, box, "3 0");
+    app->air_widgets[2] = check(app, r, "Own Launch Angle and Power", app->var_air_launch, air_changed, "hd_air_launch", "2");
+    r = row(tk, box, "3 0");
+    app->air_widgets[3] = air_spin(app, r, "Air Launch Angle (0..31):", app->var_air_vector, 31, "hd_air_vector");
+    app->air_widgets[4] = air_spin(app, r, "Air Knockback Power (0..15):", app->var_air_power, 15, "hd_air_power");
+}
+
 static void gauge_cell(App *app, const char *cell)
 {
     Tkc *tk = app->tk;
@@ -444,6 +499,7 @@ void app_build_inspector(App *app, const char *parent)
     flow = tab(app, inspector_tabs[1]);
     knockback_cell(app, column_flow_cell(flow));
     bounce_cell(app, column_flow_cell(flow));
+    air_cell(app, column_flow_cell(flow));
     flow = tab(app, inspector_tabs[2]);
     gauge_cell(app, column_flow_cell(flow));
     cancel_cell(app, column_flow_cell(flow));

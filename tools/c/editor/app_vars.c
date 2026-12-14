@@ -248,6 +248,13 @@ static void init_vars(App *app)
         {&app->var_bounce_need_air, "bounce_need_air", "1"},
         {&app->var_bounce_no_fly, "bounce_no_fly", "1"},
         {&app->var_bounce_height, "bounce_height", "0.0"},
+        /* against an airborne opponent */
+        {&app->var_air_level, "air_level", APP_AIR_LEVELS[0]},
+        {&app->var_air_on, "air_on", "0"},
+        {&app->var_air_down, "air_down", APP_AIR_DOWNS[0]},
+        {&app->var_air_launch, "air_launch", "0"},
+        {&app->var_air_vector, "air_vector", "0"},
+        {&app->var_air_power, "air_power", "0"},
         /* cancel options */
         {&app->var_cancel_status, "cancel_status", "Cancel Options: -"},
         {&app->var_cancel_jump, "cancel_jump", "0"},

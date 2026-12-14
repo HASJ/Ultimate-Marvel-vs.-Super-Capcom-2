@@ -388,12 +388,146 @@ static void test_the_hit_form_lists_the_users_of_its_row(void)
     app_test_shared_end();
 }
 
+static const BounceRule *rule_of_row(const App *app)
+{
+    for (size_t j = 0; j < app->bounce_rules.n; j++) {
+        const BounceRule *r = &app->bounce_rules.v[j];
+        if (r->pl_type == app->char_id && r->atck_no == app->current_atck_no) return r;
+    }
+    return NULL;
+}
+
+/* "Against an Airborne Opponent": the block writes the hit row's rule per version, a drag of the canvas's blue
+   arrow tip sets its angle and power, the rules come back from a saved src/pl_bounce.c, and the block's last value
+   taken away removes the rule. */
+static void test_the_airborne_block_edits_saves_and_drags(void)
+{
+    OPEN(0);
+    REQUIRE(select_normal(app));
+    size_t rules_before = app->bounce_rules.n, undo_before = app->undo_stack.n;
+    REQUIRE(rule_of_row(app) == NULL);
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_air_level), APP_AIR_LEVELS[0]);
+    CHECK(app_air_shown(app) == NULL);
+
+    /* both versions: a hard knockdown, the hit row's own launch */
+    tkc_var_set_int(tk, app->var_air_on, 1);
+    tkc_var_set(tk, app->var_air_down, APP_AIR_DOWNS[2]);
+    app_on_air_changed(app);
+    const BounceRule *r = rule_of_row(app);
+    REQUIRE(r != NULL);
+    CHECK_INT_EQ(app->bounce_rules.n, rules_before + 1);
+    CHECK_INT_EQ(app->undo_stack.n, undo_before + 1);
+    CHECK(r->prop == 0 && r->air[0].on && r->air[1].on);
+    CHECK(r->air[0].down == 2 && r->air[1].down == 2 && !r->air[0].launch);
+    CHECK(app->bounce_dirty && app->dirty_src_c);
+    CHECK(!strncmp(tkc_var_get(tk, app->var_bounce_prop), "0:", 2));
+
+    /* the heavy version alone: a launch of its own */
+    tkc_var_set(tk, app->var_air_level, APP_AIR_LEVELS[2]);
+    app_on_air_level_selected(app);
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_air_on), "1");
+    tkc_var_set_int(tk, app->var_air_launch, 1);
+    tkc_var_set_int(tk, app->var_air_vector, 20);
+    tkc_var_set_int(tk, app->var_air_power, 9);
+    app_on_air_changed(app);
+    r = rule_of_row(app);
+    REQUIRE(r != NULL);
+    CHECK(!r->air[0].launch && r->air[1].launch);
+    CHECK(r->air[1].vector == 20 && r->air[1].power == 9 && r->air[1].down == 2);
+
+    /* a bounce set and taken away again keeps the airborne rule */
+    tkc_var_set(tk, app->var_bounce_prop, "3: Wall Bounce (1 per combo)");
+    app_on_bounce_changed(app);
+    r = rule_of_row(app);
+    REQUIRE(r != NULL);
+    CHECK(r->prop == 3 && r->air[1].launch && r->air[1].vector == 20);
+    tkc_var_set(tk, app->var_bounce_prop, "0");
+    app_on_bounce_changed(app);
+    r = rule_of_row(app);
+    REQUIRE(r != NULL);
+    CHECK(r->prop == 0 && r->air[0].on && r->air[1].vector == 20);
+
+    /* the canvas: the heavy version's launch has a handle at its tip, and a drag of it sets angle and power */
+    tkc_var_set(tk, app->var_show_traj, "1");
+    app_redraw_canvas(app);
+    CHECK(app->air_tip_on);
+    if (app->air_tip_on) {
+        double tx = app->air_tip_px[0], ty = app->air_tip_px[1];
+        double bx = app->air_start_px[0], by = app->air_start_px[1];
+        size_t undo_n = app->undo_stack.n;
+        app_on_canvas_lpress(app, tx, ty);
+        CHECK(app->drag_mode != NULL && !strcmp(app->drag_mode, "air_launch"));
+        /* toward the point at the same angle and twice as far: the angle stays, the power grows */
+        app_on_canvas_ldrag(app, bx + (tx - bx) * 2.0, by + (ty - by) * 2.0);
+        app_on_canvas_lrelease(app);
+        r = rule_of_row(app);
+        REQUIRE(r != NULL);
+        CHECK_INT_EQ(r->air[1].vector, 20);
+        CHECK(r->air[1].power != 9);
+        CHECK(constants_dm_pow_tbl[r->air[1].power] > constants_dm_pow_tbl[9]);
+        CHECK_INT_EQ(app->undo_stack.n, undo_n + 1);
+        CHECK(app->drag_mode == NULL);
+        CHECK_INT_EQ(atoi(tkc_var_get(tk, app->var_air_power)), (int)r->air[1].power);
+    }
+    tkc_var_set(tk, app->var_show_traj, "0");
+
+    /* saved into a copy of src/pl_bounce.c and read back: one row a version, as they differ */
+    r = rule_of_row(app);
+    REQUIRE(r != NULL);
+    BounceAir want[2] = {r->air[0], r->air[1]};
+    char *dir = util_path_join(test_tmp(), "air_hit_root");
+    {
+        char *src_dir = util_path_join(dir, "src");
+        char *from = util_path_join(app->repo_root, "src/pl_bounce.c"), *to = util_path_join(dir, "src/pl_bounce.c");
+        size_t len = 0;
+        unsigned char *bytes = util_read_bytes(from, &len);
+        CHECK(util_mkdirs(src_dir));
+        CHECK(bytes != NULL && util_write_bytes(to, bytes, len));
+        free(bytes);
+        CHECK(c_data_save_bounce_rules(dir, app->bounce_rules.v, app->bounce_rules.n));
+        BounceVec back = {0};
+        c_data_parse_bounce_rules(dir, &back);
+        CHECK_INT_EQ(back.n, app->bounce_rules.n);
+        const BounceRule *got = NULL;
+        for (size_t j = 0; j < back.n; j++)
+            if (back.v[j].pl_type == app->char_id && back.v[j].atck_no == app->current_atck_no) got = &back.v[j];
+        CHECK(got != NULL);
+        if (got) {
+            CHECK(got->prop == 0 && got->air[0].on && got->air[1].on);
+            CHECK(got->air[0].down == want[0].down && !got->air[0].launch);
+            CHECK(got->air[1].launch && got->air[1].vector == want[1].vector && got->air[1].power == want[1].power);
+            CHECK(got->air_note[0] != 0);
+        }
+        /* the game's own row is still there: Akuma's light dive, hard */
+        bool akuma = false;
+        for (size_t j = 0; j < back.n; j++)
+            if (back.v[j].pl_type == 0x1E && back.v[j].atck_no == 0x15)
+                akuma = back.v[j].air[0].on && back.v[j].air[0].down == 2 && !back.v[j].air[1].on;
+        CHECK(akuma);
+        c_data_bounce_rules_free(&back);
+        free(src_dir);
+        free(from);
+        free(to);
+    }
+    free(dir);
+
+    /* both versions without values of their own: the rule is gone */
+    tkc_var_set(tk, app->var_air_level, APP_AIR_LEVELS[0]);
+    app_on_air_level_selected(app);
+    tkc_var_set_int(tk, app->var_air_on, 0);
+    app_on_air_changed(app);
+    CHECK(rule_of_row(app) == NULL);
+    CHECK_INT_EQ(app->bounce_rules.n, rules_before);
+    app_test_shared_end();
+}
+
 void suite_app_hit_data(void)
 {
     test_an_unreadable_hit_data_field_reports_why();
     /* grouped by character: Ryu, Iceman, then Strider (one load each) */
     test_each_kd_preset_sets_its_reaction();
     test_a_bounce_height_that_is_not_a_number_is_0();
+    test_the_airborne_block_edits_saves_and_drags();
     test_the_vector_slider_rounds_to_int_and_applies();
     test_guard_damage_kind_and_type_are_written_whole();
     test_the_pull_box_owns_bit_0_of_the_last_byte();

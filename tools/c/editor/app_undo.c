@@ -930,6 +930,13 @@ static bool bounce_equal(const BounceVec *a, const BounceVec *b)
         const BounceRule *y = &b->v[j];
         if (x->need_air != y->need_air || x->prop != y->prop || x->no_fly_screen != y->no_fly_screen ||
             x->height != y->height || !same_text(x->comment, y->comment)) return false;
+        for (int s = 0; s < 2; s++) {
+            const BounceAir *p = &x->air[s], *q = &y->air[s];
+            if (!p->on != !q->on) return false;
+            if (!p->on) continue;
+            if (p->down != q->down || !p->launch != !q->launch) return false;
+            if (p->launch && (p->vector != q->vector || p->power != q->power)) return false;
+        }
     }
     return true;
 }

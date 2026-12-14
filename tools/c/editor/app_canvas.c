@@ -1208,12 +1208,41 @@ static bool draw_canvas_items(App *app)
         double disp_vx = vx_d * dir_sign;
         double disp_vy = -vy_d;
 
+        /* What the hit does to an opponent in the air by a rule of its own ("Against an Airborne Opponent",
+           air_hit_rules in src/pl_bounce.c), for the version the form shows: its knockdown is named in the note, and
+           a launch of its own takes the hit row's place for that opponent. */
+        const BounceAir *air = app_air_shown(app);
+        const char *air_col = theme_c(app->theme, "traj_air");
+        char air_note[64];
+        snprintf(air_note, sizeof air_note, "on an airborne opponent%s",
+                 air && air->down == 2 ? ": hard knockdown" : air && air->down == 1 ? ": soft knockdown" : "");
         bool air_only = false;
-        if (dm_no_has_arrow(dm_no, &air_only)) {
+        bool own = dm_no_has_arrow(dm_no, &air_only);
+        app->air_tip_on = false;
+        if (own && !(air_only && air && air->launch)) {
             /* A launch that only an airborne opponent takes is drawn in the air colour. */
-            const char *air_col = theme_c(app->theme, "traj_air");
             traj_draw(app, c, start_px, start_py, disp_vx, disp_vy, sx, sy, oy, air_only ? air_col : theme_c(app->theme, "traj"),
-                      air_only ? air_col : theme_c(app->theme, "traj_arc"), air_only ? "on an airborne opponent" : NULL);
+                      air_only ? air_col : theme_c(app->theme, "traj_arc"), air_only ? air_note : NULL);
+        }
+        if (air && air->launch) {
+            double a_rad = (double)((40 - (air->vector & 31)) & 31) * (2.0 * CANVAS_PI / 32.0);
+            double a_pow = (double)constants_dm_pow_tbl[air->power & 15];
+            double avx = a_pow * cos(a_rad) / 150.0 * dir_sign;
+            double avy = -(a_pow * sin(a_rad) / 125.0);
+            traj_draw(app, c, start_px, start_py, avx, avy, sx, sy, oy, air_col, air_col, air_note);
+            /* the tip, with a handle: a drag of it sets the angle and the power (app_on_canvas_ldrag) */
+            app->air_tip_on = true;
+            app->air_start_px[0] = start_px;
+            app->air_start_px[1] = start_py;
+            app->air_tip_px[0] = start_px + avx * 5.0 * sx;
+            app->air_tip_px[1] = start_py + avy * 5.0 * sy;
+            canvas_rect(tk, c, app->air_tip_px[0] - 4.0, app->air_tip_px[1] - 4.0, app->air_tip_px[0] + 4.0,
+                        app->air_tip_px[1] + 4.0, col_handle_fill, air_col, NULL, NULL);
+        } else if (air && air->down && !(own && air_only)) {
+            /* only the knockdown differs: a note where the hit row's arrow ends (or would start) */
+            double tx = own ? start_px + disp_vx * 5.0 * sx : start_px;
+            double ty = own ? start_py + disp_vy * 5.0 * sy : start_py;
+            canvas_text(tk, c, tx + 4.0, ty + 6.0, air_note, air_col, "Consolas 8 normal");
         }
         /* The launch differs against an airborne opponent: a bounce rule that needs one, with a launch of its own
            (launch_rules, src/pl_bounce.c). A second arrow, in the air colour. */
@@ -1353,6 +1382,45 @@ void app_on_canvas_leave(App *app)
     draw_readout(app);
 }
 
+/* The pointer is on the handle at the tip of the hit's own airborne launch arrow (draw_canvas_items). */
+static bool air_tip_at(const App *app, double x, double y)
+{
+    if (!app->air_tip_on) return false;
+    double dx = x - app->air_tip_px[0], dy = y - app->air_tip_px[1];
+    return dx * dx + dy * dy <= 49.0;
+}
+
+/* A drag of that handle: the angle (0..31) and power (0..15) whose arrow ends nearest the pointer. */
+static void air_tip_drag(App *app, double x, double y)
+{
+    double sx = 0.0, sy = 0.0;
+    bool face_right = false;
+    if (!aspect_scales(app, &sx, &sy) || !boolvar_get(app->tk, app->var_face_right, &face_right)) return;
+    double dir_sign = face_right ? -1.0 : 1.0;
+    double best = 0.0;
+    int best_v = -1, best_p = 0;
+    for (int v = 0; v < 32; v++) {
+        double rad = (double)((40 - v) & 31) * (2.0 * CANVAS_PI / 32.0);
+        for (int pw = 0; pw < 16; pw++) {
+            double pow_val = (double)constants_dm_pow_tbl[pw];
+            double ex = app->air_start_px[0] + pow_val * cos(rad) / 150.0 * dir_sign * 5.0 * sx;
+            double ey = app->air_start_px[1] - pow_val * sin(rad) / 125.0 * 5.0 * sy;
+            double d = (ex - x) * (ex - x) + (ey - y) * (ey - y);
+            if (best_v < 0 || d < best) {
+                best = d;
+                best_v = v;
+                best_p = pw;
+            }
+        }
+    }
+    const BounceAir *a = app_air_shown(app);
+    if (!a || (a->vector == best_v && a->power == best_p)) return;
+    app_air_launch_set(app, best_v, best_p);
+    app->drag_moved = true;
+    app_update_physics_readouts(app);
+    app_redraw_canvas(app);
+}
+
 void app_on_canvas_hover(App *app, double x, double y)
 {
     if (!app->canvas) return;
@@ -1360,9 +1428,10 @@ void app_on_canvas_hover(App *app, double x, double y)
     app->readout_px[0] = x;
     app->readout_px[1] = y;
     draw_readout(app);
-    const char *mode = hit_test_handles(app, x, y);
+    const char *mode = air_tip_at(app, x, y) ? "air_launch" : hit_test_handles(app, x, y);
     const char *cursor = "";
-    if (mode) {
+    if (mode && !strcmp(mode, "air_launch")) cursor = "crosshair";
+    else if (mode) {
         if (!strcmp(mode, "nw") || !strcmp(mode, "se")) cursor = "size_nw_se";
         else if (!strcmp(mode, "ne") || !strcmp(mode, "sw")) cursor = "size_ne_sw";
         else if (!strcmp(mode, "n") || !strcmp(mode, "s")) cursor = "sb_v_double_arrow";
@@ -1382,6 +1451,17 @@ void app_on_canvas_lpress(App *app, double x, double y)
     app->drag_past_slop = false;
     app->pick_px[0] = x;
     app->pick_px[1] = y;
+    if (air_tip_at(app, x, y) && app->char_data) { /* the airborne launch arrow's tip: a drag sets its angle and power */
+        app->drag_mode = "air_launch";
+        app->drag_cloned_done = true; /* no box of the frame is touched */
+        app->drag_moved = false;
+        app_group_edit_free(app);
+        app_snapshot_free(app->drag_pre_snapshot);
+        app->drag_pre_snapshot = app_capture_snapshot(app);
+        app->drag_start_px[0] = x;
+        app->drag_start_px[1] = y;
+        return;
+    }
     const char *mode = hit_test_handles(app, x, y);
     if (!mode) {
         if (n_here) {
@@ -1465,6 +1545,10 @@ void app_on_canvas_ldrag(App *app, double x, double y)
         if (mx * mx + my * my <= 9.0) return;
         app->drag_past_slop = true;
     }
+    if (!strcmp(app->drag_mode, "air_launch")) {
+        air_tip_drag(app, x, y);
+        return;
+    }
     if (!app->drag_cloned_done && !app->group_drag) { /* a range on the strip: the same change on every selected frame */
         int g = app_group_drag_begin(app);
         if (g < 0) {
@@ -1542,8 +1626,9 @@ void app_on_canvas_lrelease(App *app)
     const char *group_name = app_group_drag_end(app, app->drag_moved && app->drag_pre_snapshot);
     if (app->drag_moved && app->drag_pre_snapshot) {
         const char *verb = app->drag_mode && !strcmp(app->drag_mode, "move") ? "move" : "resize";
-        app_snapshot_set_name(app->drag_pre_snapshot,
-                              group_name ? group_name : app_undo_box_name(verb, app->selected_box_slot));
+        bool air_drag = app->drag_mode && !strcmp(app->drag_mode, "air_launch");
+        app_snapshot_set_name(app->drag_pre_snapshot, air_drag ? "airborne launch" : group_name ? group_name
+                                                               : app_undo_box_name(verb, app->selected_box_slot));
         VEC_PUSH(&app->undo_stack, app->drag_pre_snapshot);
         app->drag_pre_snapshot = NULL;
         while (app->undo_stack.n > CANVAS_UNDO_LIMIT) {
