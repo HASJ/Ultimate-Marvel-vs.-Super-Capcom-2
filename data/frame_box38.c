@@ -139,4 +139,5 @@ const FRAME_BOX frame_box_38[] = {
 	{  163,            0,     0,     0,     0,            0,     0,      0 },	/* 121: 22LP Sho explosion */
 	{  164,            0,   166,     0,     0,            0,     0,      0 },	/* 122: 22HP Genity rising */
 	{    0,            0,   166,     0,     0,            0,     0,      0 },	/* 123: 22HP Genity telegraph */
+	{  165,            0,     0,     0,     0,            0,     0,      0 },	/* 124: 22LP+HP Hoover flame */
 };

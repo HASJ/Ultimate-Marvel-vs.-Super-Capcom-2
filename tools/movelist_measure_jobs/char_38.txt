@@ -27,9 +27,11 @@ JOB	sp_corridor:HP	SPEC	214+HP	auto	close
 JOB	sp_strike.kick:*	SPEC	236+LK	auto	close
 JOB	sp_strike.hoover:*	SPEC	22+LK	auto	close
 JOB	sp_strike.punch:*	SPEC	22+LP	auto	close
+JOB	sp_strike.hoover_flame:*	SPEC	22+LP+HP	auto	close
 JOB	sp_strike_air.kick:*	SPEC	air 896+LK	none	skip
 JOB	sp_strike_air.hoover:*	SPEC	air 22+LK	none	skip
 JOB	sp_strike_air.punch:*	SPEC	air 22+LP	none	skip
+JOB	sp_strike_air.hoover_flame:*	SPEC	air 22+LP+HP	none	skip
 JOB	sp_kick:LK	SPEC	214+LK	auto	close
 JOB	sp_kick:HK	SPEC	214+HK	auto	close
 JOB	sp_sword:*	HYPER	236+PP	auto	close,gauge:3

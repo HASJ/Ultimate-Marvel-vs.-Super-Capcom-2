@@ -55,6 +55,7 @@ static Uint16 com_storm[] = { 3, COM_GROUND | COM_HYPER | COM_ALL_SW, pl38_sp_st
 static Uint16 com_strike[] = { 3, COM_FREE, pl38_sp_strike, 0, KEY_DOWN, KEY_DOWN | KEY_FORWARD, KEY_FORWARD, KEY_KICK } ;	/* Commando Strike: Sho (LK) or Genity (HK) */
 static Uint16 com_jstrike[] = { 3, COM_FREE, pl38_sp_strike, 0, KEY_UP, KEY_UP | KEY_FORWARD, KEY_FORWARD, KEY_KICK } ;	/* Commando Strike in the air: Sho or Genity */
 static Uint16 com_hoover[] = { 3, COM_FREE, pl38_sp_strike, 0, KEY_DOWN, 0x0000, KEY_DOWN, KEY_KICK } ;	/* Commando Strike: Hoover, on the ground and in the air */
+static Uint16 com_strike_pp[] = { 3, COM_FREE | COM_ALL_SW, pl38_sp_strike, 0, KEY_DOWN, 0x0000, KEY_DOWN, KEY_LP | KEY_HP } ;	/* Commando Strike (22LP+HP): Hoover (flamethrower) */
 static Uint16 com_strike_p[] = { 3, COM_FREE, pl38_sp_strike, 0, KEY_DOWN, 0x0000, KEY_DOWN, KEY_PUNCH } ;	/* Commando Strike (22P): Sho (LP), Genity (HP) */
 static Uint16 com_kick[] = { 3, COM_GROUND, pl38_sp_kick, 0, KEY_DOWN, KEY_DOWN | KEY_BACK, KEY_BACK, KEY_KICK } ;	/* Captain Kick */
 
@@ -115,6 +116,7 @@ void pl38_tbl_set( PLAYER_WORK *pl_w )
 static void strike_p_clear( PLAYER_WORK *pl_w )
 {
 	memset( &pl_w->com_w8, 0, sizeof( COM_WORK ) ) ;
+	memset( &pl_w->com_w9, 0, sizeof( COM_WORK ) ) ;
 }
 
 void pl38_com_ck( PLAYER_WORK *pl_w )
@@ -268,7 +270,8 @@ static Uint8 strike_start( PLAYER_WORK *pl_w, COM_WORK *cw, int kind )
 	Sint16 lvl ;
 
 	if( !mode ) return 0 ;
-	if( kind == 2 ) lvl = ( cw->sw & KEY_HP ) ? 1 : 0 ;
+	if( kind == 3 ) lvl = 2 ;
+	else if( kind == 2 ) lvl = ( cw->sw & KEY_HP ) ? 1 : 0 ;
 	else if( pl_w->cpu_flag ) lvl = pl_w->cpu_atck_pk ;
 	else if( kind ) lvl = 2 ;
 	else lvl = ( cw->sw & 0x0120 ) ? 1 : 0 ;
@@ -313,6 +316,10 @@ static Uint8 strike_ck( PLAYER_WORK *pl_w )
 		return strike_start( pl_w, cw, 0 ) ;
 	}
 	if( com_nml_ck( pl_w, com_hoover, &pl_w->com_w6 ) ) return strike_start( pl_w, &pl_w->com_w6, 1 ) ;
+	if( com_nml_ck( pl_w, com_strike_pp, &pl_w->com_w9 ) ){
+		memset( &pl_w->com_w8, 0, sizeof( COM_WORK ) ) ;
+		return strike_start( pl_w, &pl_w->com_w9, 3 ) ;
+	}
 	if( com_nml_ck( pl_w, com_strike_p, &pl_w->com_w8 ) ) return strike_start( pl_w, &pl_w->com_w8, 2 ) ;
 	return 0 ;
 }

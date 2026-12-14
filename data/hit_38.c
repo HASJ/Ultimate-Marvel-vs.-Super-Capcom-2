@@ -172,7 +172,7 @@ const HIT_BOX hit_38[] = {
 	{    0,   18,    0,   18 },	/* 162: 22LP Sho flying shuriken */
 	{    0,   56,    0,   56 },	/* 163: 22LP Sho explosion */
 	{    0,   44,  -72,   56 },	/* 164: 22HP Genity rising attack */
-	{    0,    0,    0,    0 },	/* 165 */
+	{  -72,   62, -142,   43 },	/* 165: 22LP+HP Hoover flame */
 	{    0,   38,  -68,   52 },	/* 166: 22HP Genity body */
 	{    0,    0,    0,    0 },	/* 167 */
 	{    0,    0,    0,    0 },	/* 168 */

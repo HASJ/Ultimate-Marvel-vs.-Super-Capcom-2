@@ -42,6 +42,7 @@
 #define	pl38_at_shuriken_hit	0x59	/* 22LP Sho: flying shuriken hit that starts the hold (shl38_00 type 24) */
 #define	pl38_at_shuriken_exp	0x5a	/* 22LP Sho: shuriken explosion after the hold, soft knockdown (shl38_00 type 24) */
 #define	pl38_at_genity_up		0x5b	/* 22HP Genity: rising attack from under the opponent (shl38_00 type 26) */
+#define	pl38_at_hoover_flame	0x5c	/* 22LP+HP Hoover: anti-air flamethrower (shl38_00 types 27 and 28) */
 
 /* the character's own work, in tlocal */
 typedef struct PL38_LOCAL_W {

@@ -67,7 +67,7 @@ extern const Sint32 pl38_stand_00[], pl38_stand_00_loop[], pl38_stand_11[], pl38
 	pl38_appear_09[], pl38_appear_10[], pl38_appear_11[], pl38_appear_12[], pl38_extra_02[],
 	pl38_extra_00[], pl38_extra_01[], pl38_extra_03[], pl38_extra_04[], pl38_extra_05[],
 	pl38_extra_06[], pl38_extra_07[], pl38_extra_08[], pl38_extra_09[], pl38_extra_10[],
-	pl38_extra_11[], pl38_extra_12[], pl38_extra_26[], pl38_extra_27[], pl38_extra_28[], pl38_extra_29[], pl38_special_38[],
+	pl38_extra_11[], pl38_extra_12[], pl38_extra_26[], pl38_extra_27[], pl38_extra_28[], pl38_extra_29[], pl38_extra_30[], pl38_special_38[],
 	pl38_special_38_loop[], pl38_extra_13[], pl38_extra_14[], pl38_extra_15[], pl38_extra_16[],
 	pl38_extra_17[], pl38_extra_18[], pl38_extra_19[], pl38_extra_20[], pl38_extra_21[],
 	pl38_extra_25[], pl38_extra_22[], pl38_extra_23[], pl38_extra_24[], pl38_unused_00[],
@@ -245,7 +245,7 @@ const Sint32 *const pl38_extra_tbl[] = {
 	pl38_extra_06, pl38_extra_07, pl38_extra_08, pl38_extra_09, pl38_extra_10, pl38_extra_11,
 	pl38_extra_12, pl38_extra_13, pl38_extra_14, pl38_extra_15, pl38_extra_16, pl38_extra_17,
 	pl38_extra_18, pl38_extra_19, pl38_extra_20, pl38_extra_21, pl38_extra_22, pl38_extra_23,
-	pl38_extra_24, pl38_extra_25, pl38_extra_26, pl38_extra_27, pl38_extra_28, pl38_extra_29, 0,
+	pl38_extra_24, pl38_extra_25, pl38_extra_26, pl38_extra_27, pl38_extra_28, pl38_extra_29, pl38_extra_30, 0,
 };
 
 const Sint32 *const pl38_special_tbl[] = {
@@ -1720,6 +1720,18 @@ const Sint32 pl38_extra_28[] = {
 const Sint32 pl38_extra_29[] = {
 	CG_FRAME(    0,    0,   2, END_OF_DATA,   623, 0x80,   0x00,          0,  0x00,          0,    0,   0,     0,      0, 123 ),
 	CG_NEXT( pl38_extra_29 ),
+};
+
+/* Char_Extra 30: shl38_00_hoover_flame_shot_init (22LP+HP Hoover flame burst) */
+const Sint32 pl38_extra_30[] = {
+	CG_FRAME(    0,    0,   4,           0,   626, 0x80,   0x00,        ATK,  0x00,          0,    0,   0,     0,      0, 124 ),
+	CG_FRAME(    0,    0,   4,           0,   627, 0x80,   0x00,        ATK,  0x00,          0,    0,   0,     0,      0, 124 ),
+	CG_FRAME(    0,    0,   4,           0,   628, 0x80,   0x00,        ATK,  0x00,          0,    0,   0,     0,      0, 124 ),
+	CG_FRAME(    0,    0,   4,           0,   629, 0x80,   0x00,        ATK,  0x00,          0,    0,   0,     0,      0, 124 ),
+	CG_FRAME(    0,    0,   4,           0,   630, 0x80,   0x00,        ATK,  0x00,          0,    0,   0,     0,      0, 124 ),
+	CG_FRAME(    0,    0,   4,           0,   631, 0x80,   0x00,        ATK,  0x00,          0,    0,   0,     0,      0, 124 ),
+	CG_FRAME(    0,    0,   4, END_OF_DATA,   632, 0x80,   0x00,          0,  0x00,          0,    0,   0,     0,      0,   0 ),
+	CG_NEXT( pl38_extra_30 ),
 };
 
 /* Char_Special 38: snapback_init (Snapback) */

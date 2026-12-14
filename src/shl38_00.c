@@ -91,6 +91,8 @@ static void shl38_00_shuriken_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 static void shl38_00_shuriken_shot_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 static void shl38_00_shuriken_stuck_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 static void shl38_00_genity_up_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
+static void shl38_00_hoover_flame_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
+static void shl38_00_hoover_flame_shot_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 
 /*==============================================================*/
 static void shl38_00_main( PLAYER_WORK *ew )
@@ -114,6 +116,8 @@ static void shl38_00_main( PLAYER_WORK *ew )
 		shl38_00_shuriken_shot_main,
 		shl38_00_shuriken_stuck_main,
 		shl38_00_genity_up_main,
+		shl38_00_hoover_flame_main,
+		shl38_00_hoover_flame_shot_main,
 	} ;
 
 	shl38_00_jmp[ew->type]( ew, ew->master_w ) ;
@@ -2237,6 +2241,169 @@ static void shl38_00_genity_up_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 		shl38_00_strike_out( ew, pl_w ) ;
 		break ;
 	}
+}
+
+static void shl38_00_hoover_flame_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
+static void shl38_00_hoover_flame_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
+
+/*==============================================================*/
+/*			22LP+HP: Hoover drops in beside Commando, aims up,	*/
+/*			fires his flamethrower as an anti-air hit, and		*/
+/*			jumps off the screen								*/
+/*==============================================================*/
+static void shl38_00_hoover_flame_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
+{
+	static void ( *shl38_00_hoover_flame_jmp[] )( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) = {
+		shl38_00_hoover_flame_init, shl38_00_hoover_flame_move, shl38_00_end, shl38_00_free,
+	} ;
+
+	PL38_LW( pl_w )->shot_timer = 2 ;
+	PL38_LW( pl_w )->strike_out = 3 ;
+	ew->prio = pl_w->prio ;
+	shl38_00_hoover_flame_jmp[ew->routine_0]( ew, pl_w ) ;
+}
+
+/*==============================================================*/
+static void shl38_00_hoover_flame_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
+{
+	Float x = pl_w->pos.x + ( pl_w->disp_dir ? -DOT_X( 48.0f ) : DOT_X( 48.0f ) ) ;
+	Float left = scr_work.scr_left + DOT_X( 32.0f ) ;
+	Float right = scr_work.scr_right - DOT_X( 32.0f ) ;
+
+	shl38_00_part_init( ew, pl_w ) ;
+	if( x < left ) x = left ;
+	if( x > right ) x = right ;
+	ew->pos.x = x ;
+	ew->pos.y = pl_w->ground_y + DOT_Y( 240.0f ) ;
+	ew->pos.z = pl_w->pos.z ;
+	ew->sub_prio = -8 ;
+	ew->size_top = 128 ;
+	ew->size_bottom = 0 ;
+	ew->size_front = 96 ;
+	ew->size_back = 64 ;
+	ew->spd.x = 0.0f ;
+	ew->spd.y = -DOT_Y( 24.0f ) ;
+	ew->acc.x = ew->acc.y = 0.0f ;
+	pl_shadow_set( ew ) ;
+	ew->be_flag = 1 ;
+	pl_char_set( ew, 20, 15 ) ;
+}
+
+/*--------------------------------------------------------------*/
+static void shl38_00_hoover_flame_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
+{
+	switch( ew->routine_1 ){
+	case 0:
+		ew->pos.y += ew->spd.y ;
+		if( ew->pos.y <= pl_w->ground_y ){
+			ew->pos.y = pl_w->ground_y ;
+			ew->spd.y = 0.0f ;
+			ew->routine_1 = 1 ;
+			ew->timer0 = 3 ;
+			land_dust_set( &ew->pos, -1 ) ;
+			pl_voice_req( pl_w, 25 ) ;
+			pl_char_set( ew, 20, 17 ) ;
+		}
+		break ;
+	case 1:
+		pl_char_move( ew ) ;
+		if( -- ew->timer0 <= 0 ){
+			ew->routine_1 = 2 ;
+			ew->timer0 = 3 ;
+			pl_char_set( ew, 20, 20 ) ;
+		}
+		break ;
+	case 2:
+		pl_char_move( ew ) ;
+		if( -- ew->timer0 <= 0 ){
+			ew->routine_1 = 3 ;
+			ew->timer0 = 50 ;
+			pl_se_req( pl_w, 75 ) ;
+			Shl38_set2( ew, 28, 0 ) ;
+		}
+		break ;
+	case 3:
+		pl_char_move( ew ) ;
+		if( -- ew->timer0 <= 0 ){
+			ew->routine_1 = 4 ;
+			ew->timer0 = 10 ;
+			pl_char_set( ew, 20, 21 ) ;
+		}
+		break ;
+	case 4:
+		pl_char_move( ew ) ;
+		if( -- ew->timer0 <= 0 ){
+			ew->routine_1 = 5 ;
+			pl_char_set( ew, 20, 15 ) ;
+			ew->spd.x = ew->disp_dir ? -DOT_X( 2.0f ) : DOT_X( 2.0f ) ;
+			ew->spd.y = 60.0f ;
+		}
+		break ;
+	case 5:
+		shl38_00_catch_out( ew, pl_w ) ;
+		break ;
+	}
+}
+
+static void shl38_00_hoover_flame_shot_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
+static void shl38_00_hoover_flame_shot_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
+
+/*==============================================================*/
+/*			22LP+HP flamethrower burst (muzzle hit box)		*/
+/*==============================================================*/
+static void shl38_00_hoover_flame_shot_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
+{
+	static void ( *shl38_00_hoover_flame_shot_jmp[] )( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) = {
+		shl38_00_hoover_flame_shot_init, shl38_00_hoover_flame_shot_move, shl38_00_end, shl38_00_free,
+	} ;
+
+	ew->prio = pl_w->prio ;
+	shl38_00_hoover_flame_shot_jmp[ew->routine_0]( ew, pl_w ) ;
+}
+
+/*==============================================================*/
+static void shl38_00_hoover_flame_shot_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
+{
+	PLAYER_WORK *w = ew->ef_w ;
+
+	shl38_00_part_init( ew, pl_w ) ;
+	ew->disp_dir = w->disp_dir ;
+	ew->pos = w->pos ;
+	ew->sub_prio = -1 ;
+	ew->be_flag = 0 ;
+	ew->atck_flag = HIT_ON | HIT_SHOT ;
+	ew->dm_flag = 0 ;
+	ew->atck_no = pl38_at_hoover_flame ;
+	HIT_RESET( ew ) ;
+	ew->timer0 = 2 ;
+	pl_char_set( ew, 20, 30 ) ;
+}
+
+/*--------------------------------------------------------------*/
+static void shl38_00_hoover_flame_shot_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
+{
+	PLAYER_WORK *w = ew->ef_w ;
+
+	if( !w || w->routine_0 >= 2 || w->char_no.w != 0x1414 ){
+		shl38_00_end( ew, pl_w ) ;
+		return ;
+	}
+	ew->pos = w->pos ;
+	if( ew->hit_stop ){
+		ew->hit_stop -- ;
+		return ;
+	}
+	if( ew->hit_flag ){
+		if( ew->timer0 ){
+			ew->timer0 -- ;
+			ew->atck_no = pl38_at_hoover_flame ;
+			HIT_RESET( ew ) ;
+		} else ew->atck_flag = 0 ;
+	}
+	if( pl_char_move( ew ) < 0 ){
+		if( w->routine_1 == 3 ) w->timer0 = 0 ;
+		shl38_00_end( ew, pl_w ) ;
+	} else hit_work_set( ew ) ;
 }
 
 /*--------------------------------------------------------------*/
