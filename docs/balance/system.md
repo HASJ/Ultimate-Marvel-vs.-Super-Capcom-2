@@ -1,0 +1,152 @@
+# Battle system
+
+The changes this mod has made to the rules every character plays by. What one character alone got is in that character's file ([README.md](README.md) lists them). The system changes still planned are in [the roadmap](../Ultimate%20Marvel%20vs%20Super%20Capcom%202.md), and how each rule works in the code is in [HOW_THE_GAME_WORKS.md](../HOW_THE_GAME_WORKS.md).
+
+- Markers: `[x]` done, `[/]` done but not satisfactory yet, `[]` open, `[-]` not a priority now
+- Gauge costs are in points. A level is 144 points, so 25% is 36, 50% is 72, 100% is 144 and 250% is 360
+- A second is 60 frames
+- None of the new mechanics is used by a computer-controlled side
+
+## Inputs and movement
+
+- [x] Dash with LP+HP, on the ground and in the air
+  - [x] Lenient: the two buttons need not land on the same frame (`sw_pair_ck`, `src/pl_com.c`)
+- [x] Super jump with LK+HK, with the same leniency (`pl_sjump_ck`)
+- [x] PC port: a Dash button (`F`) and a Super Jump button (`V`) of their own, not macros of the two-button shortcuts. The extra buttons of a pad can be given the same two actions
+- [x] Kara cancel: the first two frames of a normal, before it touches anything, cancel into a dash or an air dash with the Dash button or both punches (`pl_nml_atck_kara_ok`, `src/pl_main.c`)
+  - Morrigan's 6HK is the one normal without it
+- [x] No guard during an air dash. The guard is back on the frame the dash ends
+- [x] Dash momentum: a forward dash cancelled with `2` or `3` keeps its speed and slows evenly to a stop in 20 frames, through the crouch, the stand-up and the start-up of the next dash. So a wave dash (dash, `2`, dash, `2`...) moves forward on every frame (`pl_dash_slide_set`, `src/pl_act.c`)
+  - [x] Cancelled with `1`, the fighter stops at once
+  - The same for every character. Blackheart's step dash has no speed to carry and still stops. Back dashes are unchanged
+- [x] Super Hop: holding `1`, `2` or `3` for 5 frames in a row while rising in a super jump eases the rise to a stop over 5 frames. The jump keeps a super jump's steering (`pl_hop_ck`, `src/pl_sub.c`)
+  - [x] Works again on each air jump and wall jump chained from a super jump
+  - [x] Only once the fighter is 28 dots above the ground
+  - [x] 2 second cooldown, counted from the landing after a hop. A tag-in clears it
+  - [x] A hit landed in the super jump (not a guarded one) locks the hop until the next rise, the landing, a hit taken or a tag-in, so holding down during an air combo does not stop it
+  - [x] Per character, set in the move editor's Character tab: on or off, the minimum height, the frames the stop takes, the steering and the sideways speed limits. Every character has it on, with the same values, and steers a hop as its super jump
+  - Not in a normal jump, and not in Felicia's own wall jump
+
+## Round start
+
+- [x] After the entrances, the point fighters can walk, crouch, jump, hold guard and dash on the ground or in the air during the READY and FIGHT calls. Attacks, specials, super jumps and flight unlock when the fight begins (`CTRL_READY`)
+
+## Guard
+
+- [x] No limit of one air guard per normal jump
+- [x] A jump attack or an air special no longer stops the fighter from air guarding later in the same normal jump (`jump_guard_ck`, `src/pl_act.c`)
+- [x] In the air, back alone guards every hit. Overheads and lows are a matter of the ground only (`guard_ck`, `src/pl_dmg.c`)
+- [x] No unblockable incoming setups: a fighter that jumps in (the incoming one, a snapped-in one, the counter-tag's air entries) gets 8 frames of auto guard on its landing frame when it lands holding left or right, or out of an air guard (`pl_entry_land_ck`, `src/pl_main.c`)
+- [x] Guard protection: when the first hit of a guard string is an overhead, a low or a crossup, the defender guards every hit from every side and height for that hit's hit stop (`guard_prot_ck`, `src/pl_dmg.c`)
+  - Hits guarded while it runs do not start it again
+  - A hit taken by the auto guard never starts it
+- Pushblock is unchanged. How it works is written down in HOW_THE_GAME_WORKS.md, Pushblock
+
+## Assists
+
+- [x] Both assists can be called in one combo
+- [x] Both assists can be called at the same time. Each then waits at least 3 seconds (180 frames) after it leaves before it can be called again (`pl_assist_out_lockout`, `src/pl_team.c`)
+- [/] Calls during a super jump
+  - [x] During a combo, at no cost (`partner_ck`, `src/pl_com.c`)
+  - [] Outside a combo, for 25%: not in the code, which still refuses the call
+- [x] Calls during a special move, for 25%
+  - In the air, not within 32 dots of the top of the stage
+- [x] Calls during the flying screen
+- [x] Calls during the caller's own ground or air throw, for 25%. The fighter being thrown cannot call
+- [x] Extra assists: Up or Down + Assist calls one of the partner's two other assist types, for 25% more
+  - Up gives the first of the other two in the order Alpha, Beta, Gamma, and Down the last
+  - The stick is read on the press and for two frames after it, not while the call waits
+  - Any other input calls the type picked at the character select, at no cost
+- The costs add up: an extra assist called during a special or a throw is 50%
+
+## Active tag
+
+- [/] Pressing an assist button while that partner is on the screen as an assist hands the control to it, whatever it is doing
+  - [x] Costs 50%
+  - [x] The point has to be free: not hit, thrown, knocked down, dizzy, tagging or in guard stun, and not while the opponent is in the flying screen. The partner has to be on the screen, unhurt and not leaving
+  - [x] The entry spark is blue: the variable counter's spark, tinted, without its green ring
+  - [x] The fighter that was on point stays on the screen, and can be hit, for 2 seconds after it reaches neutral. Then it leaves
+  - [x] It is locked out for 2 more seconds. If the combo is still going it can be called once more as an assist, but not actively tagged back in
+  - [x] With both assists called, only one of them can be actively tagged in
+  - [x] An assist called later in the same combo can be actively tagged into
+  - [x] During a throw: once the thrower can active tag again, a second press tags in the assist it called, for the usual 50%
+
+## Counter-tag
+
+- [x] Tagging while the point fighter is being hit brings the partner in, and the fighter that was hit stays in the combo for the player to protect
+  - [x] Back + LP+LK for the first partner, Back + HP+HK for the second. The stick picks where the partner comes from
+    - DownBack: along the ground
+    - Back: at the incoming height
+    - UpBack: at super jump height
+  - [x] Costs 250%
+    - [x] 100% during the first 10 seconds (600 frames) of the opening round, counted from the moment the players get control
+  - [x] Each team member can be counter-tagged in once a match
+  - [x] The team cannot counter-tag again for 180 frames after the partner has control
+  - [x] Not while the fighter is held by a throw or any other capture, through the hold and the float or fall after it until it recovers. Not while the opponent's point is in the flying screen or a hyper's freeze
+    - [x] Except Magneto's Hyper Grav: from the magnet's hit through the hold and the drag, the held side may counter-tag. The partner comes in and is the point. The held fighter stays caught until the magnets let go, then leaves as any tagged-out point does
+    - [x] Hyper Grav's hold cannot be mashed out of: it always lasts its 64 frames
+- [x] The entry, counted from the activation (`COUNTER_TAG_*`, `include/pl_sub.h`)
+  - [x] Frames 0 to 12: the whole game freezes with the screen's colours inverted. The camera stands still
+    - Buttons pressed during the freeze are kept (the stick is not) and come out on the first frame after it, so the attacker's next chain link, special or jump cancel still happens. A button held through the freeze is not counted twice
+  - [x] Frames 13 to 32: the partner is away, off the screen behind the point, hidden, and it cannot be hit, thrown or pushed
+  - [x] Frames 33 to 49: it walks in from the edge of the screen with its forward dash animation at its own walking speed, and stops about a body width short of the opponent's point. The air entries fall in: from 192 dots to 140 at the incoming height, from 320 to 270 at super jump height
+    - It may block, jump and super jump (the air entries: air guard only), and nothing else
+    - It cannot be hit or thrown until frame 40. From then on a hit is an ordinary hit
+  - [x] Frame 50: full control
+  - [x] The camera stays on the fighter that was tagged out until the partner is in
+  - [x] The entry spark is red: the variable counter's spark, tinted, without its green ring
+
+## Bounces and knockdowns
+
+- [/] Ground bounces and wall bounces, given to single hits by a table: `bounce_rules[]` in `src/pl_bounce.c`, edited in the move editor
+  - [x] A row names a character's hit and gives it a ground bounce, a wall bounce or a forced one of either. It can ask for an airborne opponent, set the height of the rebound and keep the hit from starting the flying screen
+  - [x] One ground bounce a combo for each fighter. A forced ground bounce bounces again
+  - [x] Wall bounces wear off within a combo, forced ones too
+    - The first wall contact rebounds
+    - The second drops the opponent from the wall into a soft knockdown
+    - Later wall-bounce hits follow their knock-back into a soft knockdown, with no wall-hit reaction
+  - [x] A bounce is spent only when the opponent bounces: a launch that lands before the wall, or is interrupted, spends nothing
+  - [x] A bounce ends in a soft knockdown: no air recovery on the way, and the ground recovery when the opponent lands
+  - [x] `hard_down_rules[]`: a bounce that ends in a hard knockdown, and that can drive the opponent to the floor faster than the usual 5 dots a frame
+  - [x] `launch_rules[]`: the speed a wall-bounce hit throws the opponent at, when the hit's own knock-back is weaker. The opponent bounces only if the arc reaches the wall
+  - [x] `soft_down_rules[]`: a hit that keeps its own launch and ends in a soft knockdown, with no bounce
+  - [x] `catch_bounce_rules[]`: a throw whose release bounces the opponent
+  - [x] Not on snapbacks, dizzies, holds and the training sandbag reaction
+  - [x] Training shows the combo's spent bounces as `GB` and `WB`
+  - [/] The animation and the sound effects are lacking
+
+## Chains, cancels and reverse beat
+
+- [x] Reverse beat, for every character: a string may cancel any normal into any other not yet used in it, heavier into lighter too, on hit or block, at the game's usual chain timing (`pl_nml_atck_ck`, `src/pl_act.c`)
+  - [x] On the ground and in the air, in every jump (normal jump, super jump, flight, air dash)
+  - [x] Each normal once a string. Forward or back does not make a plain normal a new one, nor up or down in the air. A command normal is a normal of its own (`rbeat_cmd_nmls[]`, `src/pl_com.c`), and in a string it cancels on hit or block even where its frames forbid a cancel
+  - [x] Every chain of the original game still works: a light button gives what the chain table gives, else the medium once a light of that kind is in the string
+  - [x] Damage penalty: after a cancel into a lighter normal on hit, every later hit of that combo does 80% of its damage, after the game's own scaling (`RBEAT_DEFAULT_PCT`)
+  - [x] A ground command normal that leaves the ground (Guile's 4LK and 4HK) cancels into an air normal not yet used
+  - [x] On trial: a press that would give a normal already used is dropped, and the next button held with it is tried (`RBEAT_DROP_USED`)
+  - [x] Per character in the move editor: the penalty's percent, or off (`rbeat_rules[]`). The table is empty, so everyone has the default
+- [x] Chains can be turned off per character in the move editor (`chain_off_rules[]`). The table is empty
+- [x] Normal-into-normal cancel rules per move (`nml_cancel_rules[]`, `src/pl_com.c`): a normal with at least one row cancels only into the normals its rows list, in place of its chain table. The table is empty
+  - [x] A normal can be used once a string, so a rule cannot loop A into B into A
+- [x] From limits (`nml_from_rules[]`): a normal with at least one row can be cancelled into only from the moves its rows list, on every cancel path. A start from neutral is never limited. The table is empty
+- [x] Jump, special and hyper cancels given to single moves by a table: `cancel_rules[]` in `src/pl_com.c`, edited in the move editor
+  - [x] A row names a normal or a special move and what it cancels into: a jump, special moves, hyper combos
+  - [x] A special's row counts for all its strengths, or for the ones the row names
+  - [x] A jump cancel gives a normal jump on `8` and a super jump on a super jump input
+  - [x] A normal's row counts only while that normal is out
+
+## Hit properties
+
+New fields of a hit row (`include/pl_data.h`), set in the move editor. Both are off on every row unless a character's file says otherwise.
+
+- [x] Extra Hit Stun (`stun_add`): the frames a grounded opponent's hit reaction is held on its last frame. Blocks, air hits and throws do not read it
+- [x] Pull on Grounded Hit/Block (`EX_PULL`): the hit draws a grounded opponent toward the attacker instead of pushing them away, on a hit that slides them along the ground and on a grounded guard
+  - The pull stops where the two bodies meet, so it never shoves the attacker
+  - Half as strong on a guard
+  - At the wall the attacker is not pushed back
+  - Pushblock still pushes the attacker away, and an air guard is not pulled
+
+## Planned
+
+- [] Wall Splat
+- The other open system changes are in the roadmap

@@ -71,6 +71,8 @@ Items that belong to no version yet are under Unscheduled.
 
 ## System
 
+The system changes made so far are written up, as the game plays them, in [balance/system.md](balance/system.md).
+
 Order of work for the open system changes (set 2026-12-04; they come before v0.7, whose character changes will come
 from trying the characters in training mode):
 
@@ -153,8 +155,9 @@ from trying the characters in training mode):
 - Assists
   - [x] Allow assist calls during special moves
     - Costs 25% gauge units
-  - [x] Allow assist calls during super jump
-    - Costs 25% gauge units
+  - [/] Allow assist calls during super jump
+    - [x] During a combo, at no cost (`partner_ck`, `src/pl_com.c`)
+    - [] Outside a combo, for 25% gauge units: not in the code, which still refuses the call
   - [x] Allow assist calls during flying screen
   - [x] Extra assists
     - [x] Characters can use all their assists besides the one selected
