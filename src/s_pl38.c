@@ -1562,7 +1562,8 @@ static void strike_call( PLAYER_WORK *pl_w, int pose )
 	PL38_LW( pl_w )->strike_wait = strike_wait_tbl[lvl] ;
 	PL38_LW( pl_w )->strike_voice = strike_voice_wait_tbl[lvl] ;
 	PL38_LW( pl_w )->strike_flash = pose ? 0 : STRIKE_FLASH ;
-	PL38_LW( pl_w )->strike_air = pl_w->pl_stance == STANCE_AIR ;
+	/* 1 in the air, 2 in the air during a special move: Sho then comes in close over the opponent, so he follows the move up */
+	PL38_LW( pl_w )->strike_air = pl_w->pl_stance != STANCE_AIR ? 0 : pl_w->act_st == N_SPECIAL ? 2 : 1 ;
 	PL38_LW( pl_w )->strike_pose = pose ;
 	PL38_LW( pl_w )->strike_used |= ( Uint8 )( 1 << lvl ) ;
 	if( !pose ) ef_color_set( pl_w, 0, 4, 1 ) ;

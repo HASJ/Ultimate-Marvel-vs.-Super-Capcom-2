@@ -408,6 +408,13 @@ static void shl38_00_mark_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 static void shl38_00_strike_l_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 static void shl38_00_strike_l_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 
+/* Sho called in the air during a special move (sub_type 2, s_pl38.c:strike_call), as when Captain Kick is cut into 896LK:
+   he comes in this many dots over the opponent (never higher than the top of the screen), already diving at
+   STRIKE_L_CUT_SPD dots a frame, and moves from his first frame, so he reaches an opponent the move sent up before
+   they land. From the top of the screen he took 40 frames, and the opponent of Captain Kick was up 30 */
+#define STRIKE_L_CUT_HEIGHT	120.0f
+#define STRIKE_L_CUT_SPD	4.0f
+
 /*==============================================================*/
 static void shl38_00_strike_l_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 {
@@ -464,6 +471,10 @@ static void shl38_00_strike_l_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 		Float y = ew->sub_type ? scr_work.scr_top + DOT_Y( 16.0f ) : ew->pos.y, vy = 0.0f, aim ;
 		int n = 0 ;
 
+		if( ew->sub_type == 2 ){	/* cut into a special move: close over the opponent, already diving */
+			if( em->pos.y + DOT_Y( STRIKE_L_CUT_HEIGHT ) < y ) y = em->pos.y + DOT_Y( STRIKE_L_CUT_HEIGHT ) ;
+			vy = ew->spd.y = -DOT_Y( STRIKE_L_CUT_SPD ) ;
+		}
 		ew->pos.y = y ;
 		while( y > pl_w->ground_y + DOT_Y( 36.0f ) && n < 120 ){
 			y += vy ;
@@ -517,6 +528,12 @@ static void shl38_00_strike_l_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 {
 	switch( ew->routine_1 ){
 	case 0:
+		if( ew->sub_type == 2 ){	/* already diving (STRIKE_L_CUT_SPD) */
+			ew->pos.x += ew->spd.x ;
+			ew->spd.x += ew->acc.x ;
+			ew->pos.y += ew->spd.y ;
+			ew->spd.y += ew->acc.y ;
+		}
 		pl_char_move( ew ) ;
 		if( !ew->cg_type ) return ;
 		ew->routine_2 = 0 ;

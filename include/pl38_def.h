@@ -54,7 +54,7 @@ typedef struct PL38_LOCAL_W {
 	Sint8	strike_wait;	/* frames until a Commando Strike's helper comes in; 0 for none (strike_call, pl38_main) */
 	Sint8	strike_voice;	/* frames until Commando calls the helper's name; 0 for none */
 	Sint8	strike_flash;	/* frames his glasses still flash after a call without the pose */
-	Sint8	strike_air;		/* the call was made in the air: the helper's air version (its shl38_00 sub_type 1) */
+	Sint8	strike_air;		/* the call was made in the air: the helper's air version (its shl38_00 sub_type 1), 2 when it cut into a special move (Sho comes in close, shl38_00 strike_l_init) */
 	Sint8	strike_pose;	/* the call was made on the ground outside a special move: he strikes the pose once he stands still */
 	Uint8	strike_out;		/* kept at 3 while a Commando Strike's helper is out (pl38_main counts it down, twice in a frame his act changes): another call costs gauge (s_pl38.c strike_cost) and the chain goes on (strike_used) */
 	Uint8	strike_used;	/* the helpers called in the chain, a bit for each strike_level: each once until every one has gone (strike_start) */
