@@ -388,6 +388,11 @@ static void shl38_00_mark_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 static void shl38_00_strike_l_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 static void shl38_00_strike_l_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 
+/* Sho (Commando Strike with LK) */
+#define STRIKE_L_SPD		DOT_X( 8.0f )	/* his speed across in the ground version (the stock one had 4 dots a frame) */
+#define STRIKE_L_AIR_HIGH	DOT_Y( 96.0f )	/* the air version starts this far over the top of the screen (it was 16 dots) */
+#define STRIKE_L_AIR_FALL	DOT_Y( 5.0f )	/* and falls at most this fast (with no limit he reached about 11 dots a frame) */
+
 /*==============================================================*/
 static void shl38_00_strike_l_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 {
@@ -424,26 +429,28 @@ static void shl38_00_strike_l_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	ew->pos.y = pl_w->ground_y + DOT_Y( 96.0f ) ;
 	if( ( ew->disp_dir = pl_w->disp_dir ) ){
 		ew->pos.x = pl_w->pos.x + DOT_X( 16.0f ) ;
-		ew->spd.x = DOT_X( 4.0f ) ;
+		ew->spd.x = STRIKE_L_SPD ;
 		ew->spd.y = 0.0f ;
 	} else {
 		ew->pos.x = pl_w->pos.x - DOT_X( 16.0f ) ;
-		ew->spd.x = -DOT_X( 4.0f ) ;
+		ew->spd.x = -STRIKE_L_SPD ;
 		ew->spd.y = 0.0f ;
 	}
 	ew->acc.y = -DOT_Y( 0.375f ) ;
-	/* called in the air (sub_type 1, s_pl38.c:strike_call): Sho comes down from the top of the screen onto the
-	   opponent. He hits only at the end of his dive (under 72 dots up, strike_l_move), with a box 54 dots in front of
-	   him (hit_38 86), so his speed across is the one that puts that box on the opponent when he is 36 dots up */
+	/* called in the air (sub_type 1, s_pl38.c:strike_call): Sho comes down from high over the top of the screen onto
+	   the opponent, his fall held to STRIKE_L_AIR_FALL so he is in sight long enough to react to. He hits only at the
+	   end of his dive (under 72 dots up, strike_l_move), with a box 54 dots in front of him (hit_38 86), so his speed
+	   across is the one that puts that box on the opponent when he is 36 dots up */
 	if( ew->sub_type ){
 		PLAYER_WORK *em = pl_w->target_w ;
-		Float y = scr_work.scr_top + DOT_Y( 16.0f ), vy = 0.0f, aim ;
+		Float y = scr_work.scr_top + STRIKE_L_AIR_HIGH, vy = 0.0f, aim ;
 		int n = 0 ;
 
 		ew->pos.y = y ;
-		while( y > pl_w->ground_y + DOT_Y( 36.0f ) && n < 120 ){
+		while( y > pl_w->ground_y + DOT_Y( 36.0f ) && n < 240 ){
 			y += vy ;
 			vy += ew->acc.y ;
+			if( vy < -STRIKE_L_AIR_FALL ) vy = -STRIKE_L_AIR_FALL ;
 			n ++ ;
 		}
 		ew->disp_dir = em->pos.x >= ew->pos.x ;
@@ -520,6 +527,7 @@ static void shl38_00_strike_l_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 		ew->spd.x += ew->acc.x ;
 		ew->pos.y += ew->spd.y ;
 		ew->spd.y += ew->acc.y ;
+		if( ew->sub_type && ew->spd.y < -STRIKE_L_AIR_FALL ) ew->spd.y = -STRIKE_L_AIR_FALL ;
 		if( !ew->routine_2 && pl_w->ground_y + DOT_Y( 72.0f ) > ew->pos.y ){
 			ew->routine_2 ++ ;
 			pl_char_set( ew, 21, 20 ) ;
@@ -943,12 +951,17 @@ static void shl38_00_strike_x_shot_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 static void shl38_00_strike_x_shot_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 static void strike_x_home( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 
-/* Hoover's missile when Commando called him in the air (sub_type 1): slow, homing, and it takes three hits to stop */
-#define STRIKE_X_HOME_DOTS	3.0f	/* its top speed along each axis, in dots a frame (the ground missile reaches 8) */
+/* Hoover's missile homes in on the opponent. Called in the air (sub_type 1) it is slow and takes three hits to stop;
+   called on the ground (sub_type 0) it is fast, as the stock straight one (4 dots a frame, up to 8), and the first hit
+   stops it */
+#define STRIKE_X_HOME_DOTS	3.0f	/* the air one's top speed along each axis, in dots a frame */
 #define STRIKE_X_HOME_SPD	DOT_X( STRIKE_X_HOME_DOTS )
-#define STRIKE_X_HOME_TURN	0.125f	/* how much it turns toward him each frame, in dots a frame */
-#define STRIKE_X_HOME_LIFE	180		/* frames before it gives up, as if it had left the screen */
-#define STRIKE_X_HOME_HITS	3		/* the hits it takes from his attacks and shots before it is stopped */
+#define STRIKE_X_HOME_TURN	0.125f	/* how much the air one turns toward him each frame, in dots a frame */
+#define STRIKE_X_HOME_LIFE	180		/* frames before the air one gives up, as if it had left the screen */
+#define STRIKE_X_HOME_HITS	3		/* the hits the air one takes from his attacks and shots before it is stopped */
+#define STRIKE_X_FAST_DOTS	8.0f	/* the ground one's top speed along each axis */
+#define STRIKE_X_FAST_TURN	0.375f	/* how much the ground one turns each frame */
+#define STRIKE_X_FAST_LIFE	110		/* its frames before it gives up: Hoover waits 180, and it needs 62 more to end */
 
 /*==============================================================*/
 static void shl38_00_strike_x_shot_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
@@ -1005,29 +1018,31 @@ static void shl38_00_strike_x_shot_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 		ew->acc.x = 0.0f ;
 		ew->timer1 = STRIKE_X_HOME_LIFE ;
 		ew->routine_2 = STRIKE_X_HOME_HITS ;
-	}
+	} else ew->timer1 = STRIKE_X_FAST_LIFE ;	/* the ground one starts as the stock one and homes in too */
 	pl_char_set( ew, 21, 26 ) ;
 	Shl38_set2( ew, 14, 0 ) ;
 	pl_voice_req( pl_w, 25 ) ;
 }
 
 /*==============================================================*/
-/*			The air version's missile steers toward the opponent	*/
-/*			each frame, at most STRIKE_X_HOME_SPD along each axis,	*/
-/*			and faces the way it flies								*/
+/*			The missile steers toward the opponent each frame, at	*/
+/*			most its top speed along each axis (the air one's or	*/
+/*			the ground one's), and faces the way it flies			*/
 /*==============================================================*/
 static void strike_x_home( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 {
 	PLAYER_WORK *em = pl_w->target_w ;
 	Float dx = em->pos.x - ew->pos.x ;
 	Float dy = em->pos.y + DOT_Y( 56.0f ) - ew->pos.y ;	/* his middle */
+	Float top = ew->sub_type ? STRIKE_X_HOME_DOTS : STRIKE_X_FAST_DOTS ;
+	Float turn = ew->sub_type ? STRIKE_X_HOME_TURN : STRIKE_X_FAST_TURN ;
 
-	ew->spd.x += dx > 0.0f ? DOT_X( STRIKE_X_HOME_TURN ) : -DOT_X( STRIKE_X_HOME_TURN ) ;
-	ew->spd.y += dy > 0.0f ? DOT_Y( STRIKE_X_HOME_TURN ) : -DOT_Y( STRIKE_X_HOME_TURN ) ;
-	if( ew->spd.x > STRIKE_X_HOME_SPD ) ew->spd.x = STRIKE_X_HOME_SPD ;
-	if( ew->spd.x < -STRIKE_X_HOME_SPD ) ew->spd.x = -STRIKE_X_HOME_SPD ;
-	if( ew->spd.y > DOT_Y( STRIKE_X_HOME_DOTS ) ) ew->spd.y = DOT_Y( STRIKE_X_HOME_DOTS ) ;
-	if( ew->spd.y < -DOT_Y( STRIKE_X_HOME_DOTS ) ) ew->spd.y = -DOT_Y( STRIKE_X_HOME_DOTS ) ;
+	ew->spd.x += dx > 0.0f ? DOT_X( turn ) : -DOT_X( turn ) ;
+	ew->spd.y += dy > 0.0f ? DOT_Y( turn ) : -DOT_Y( turn ) ;
+	if( ew->spd.x > DOT_X( top ) ) ew->spd.x = DOT_X( top ) ;
+	if( ew->spd.x < -DOT_X( top ) ) ew->spd.x = -DOT_X( top ) ;
+	if( ew->spd.y > DOT_Y( top ) ) ew->spd.y = DOT_Y( top ) ;
+	if( ew->spd.y < -DOT_Y( top ) ) ew->spd.y = -DOT_Y( top ) ;
 	ew->acc.x = ew->acc.y = 0.0f ;
 	ew->disp_dir = ew->spd.x >= 0.0f ;
 	/* turned to point along its flight: the art points the way it faces (disp_dir), a positive rot[2] turns it
@@ -1068,7 +1083,7 @@ static void shl38_00_strike_x_shot_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 			goto move ;
 		} else {
 			pl_char_move( ew ) ;
-			if( ew->sub_type ) strike_x_home( ew, pl_w ) ;
+			strike_x_home( ew, pl_w ) ;
 			ew->pos.x += ew->spd.x ;
 			ew->spd.x += ew->acc.x ;
 			ew->pos.y += ew->spd.y ;
@@ -1085,7 +1100,7 @@ static void shl38_00_strike_x_shot_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 					ew->spd.x = stop ;
 				}
 			}
-			if( !scr_in_x_ck( ew ) || ( ew->sub_type && -- ew->timer1 <= 0 ) ){
+			if( !scr_in_x_ck( ew ) || -- ew->timer1 <= 0 ){
 				PLAYER_WORK *ef_w = ew->ef_w ;
 
 				if( ef_w->routine_1 == 3 ) ef_w->routine_1 = 5 ;

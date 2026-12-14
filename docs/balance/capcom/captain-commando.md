@@ -13,11 +13,15 @@
     - [x] In the air the command is 896K and 896HP+LK, so air 236P (Captain Fire) and air 236HP+LK throw the fireball and never call a helper
     - [/] The flash lights his palette line 0, as Captain Corridor's does; that it lights only the glasses is not checked yet
   - [x] Air versions
-    - [x] Sho (LK) drops from the top of the screen onto the opponent, his speed across aimed so his slash lands on him
+    - [x] Sho (LK) drops from high over the top of the screen onto the opponent, his speed across aimed so his slash lands on him
+      - [x] He starts 96 dots over the top of the screen (16 before) and falls at most 5 dots a frame (about 11 before): on screen 26 frames before he hits, about 15 before
     - [x] Genity (HK) dives straight down from right above the opponent
     - [x] Hoover (HP+LK) falls in, lands and fires a slow homing missile with his own animation
       - [x] The missile turns to face the way it flies
       - [x] It takes three hits from the opponent's attacks and shots before one stops it
+  - [x] Ground versions
+    - [x] Sho crosses the screen at 8 dots a frame (4 in the stock move)
+    - [x] Hoover's missile homes in on the opponent too, faster than the air one: it starts at the stock 4 dots a frame and turns up to 8 along each axis; one hit stops it, as before
   - [x] The movelist lists 236+HP+LK (Hoover) and the air versions
   - [] Frame data for the new call in the movelist and the move editor's frame calculator (bead mvc2-naomi-dc-o63)
   - [-] An assist button pressed within the motion's input window reads as 236+assist, the snapback, as for every character
