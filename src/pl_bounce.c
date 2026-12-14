@@ -66,6 +66,7 @@ static const BOUNCE_RULE bounce_rules[] = {
 	{ PL_STRIDER        , 59            , 0, BOUNCE_PROP_WALL        , 1, 0.00f },	/* Strider Hiryu 3b */
 	{ PL_STRIDER        , 66            , 0, BOUNCE_PROP_GROUND      , 1, 0.00f },	/* Strider Hiryu 42 */
 	{ PL_KEN            , 18            , 1, BOUNCE_PROP_GROUND_FORCED, 1, 0.00f },	/* Ken 12: pl27_at_fwd_hk_1, Forward + HK command n */
+	{ PL_CAPTAIN_COMMANDO, 66           , 0, BOUNCE_PROP_GROUND      , 1, 0.00f },	/* Captain Commando 42: pl38_at_strike_l, Sho's slash (Commando Strike with LK, ground and air, shl38_00 type 5): a ground bounce */
 } ;
 
 /* Launches for rules above: the speed, in dots a frame, a matching wall bounce throws the victim

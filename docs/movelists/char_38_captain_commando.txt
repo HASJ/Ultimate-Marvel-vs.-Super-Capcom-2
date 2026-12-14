@@ -8,7 +8,7 @@ Unique traits
   * Commando Strike calls a helper as an assist is called: Sho with LK, Genity with HK, and Hoover, who fires a missile, with HP and LK together.
   * Commando Strike frees Commando at once (it cancels the normal it cuts into) and he poses only if he stands still. In the air or during another special move he only calls the name, and his glasses flash. In the air the command is 896 in place of 236. Once a helper is out he can call another for a quarter of a gauge level; the air Genity (896HK) costs a quarter more, and another quarter during a special move.
   * Called in the air, Sho drops from the top of the screen, Genity comes spinning down from the top of the screen right onto the opponent, and Hoover's missile flies slowly, homes in and takes three hits to stop. On the ground Genity crosses the screen fast and Hoover's missile homes in at full speed.
-  * Captain Storm is a rush that hits up to five times; Captain Sword is the other hyper.
+  * Sho's slash causes a ground bounce. Captain Storm is a rush that hits up to five times; Captain Sword is the other hyper.
   * 5HP steps forward and 5HK hops forward.
 
 Assists
