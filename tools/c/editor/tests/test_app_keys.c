@@ -938,6 +938,7 @@ static void test_stage_6_keys_and_nofield_rules(void)
      * while a measurement is marked as running (the test root keeps anything else from starting) */
     check_stage_6_key(tk, app, "save", "<Control-s>");
     check_stage_6_key(tk, app, "test_game", "<F5>");
+    check_stage_6_key(tk, app, "push_edits", "<Shift-F5>");
     check_stage_6_key(tk, app, "rebuild", "<Control-b>");
     check_stage_6_key(tk, app, "measure", "<Control-m>");
     AppTestMsgs m;
@@ -948,6 +949,10 @@ static void test_stage_6_keys_and_nofield_rules(void)
     app_test_check_msg(&m, 1, "Save", APP_TEST_SAVE_BUSY);
     CHECK(app_press_key(app, "F5", ent_search, 0));
     app_test_check_msg(&m, 2, "Test in Game", APP_TEST_TEST_BUSY);
+    app_set_status(app, "Ready.");
+    CHECK(app_press_key(app, "Shift-F5", ent_search, 0)); /* push_edits: it says why and shows no box */
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_status),
+                 "Push Edits to Game: a measurement is running; wait for it to finish.");
     app_set_status(app, "Ready.");
     CHECK(app_press_key(app, "Control-m", ent_search, 0));
     CHECK_STR_EQ(tkc_var_get(tk, app->var_status), APP_TEST_MEASURE_BUSY);

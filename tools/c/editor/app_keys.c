@@ -102,6 +102,7 @@ static const struct {
     {"redo_alt", app_redo},
     {"save", act_save},
     {"test_game", app_test_in_game},
+    {"push_edits", app_push_edits},
     {"pane_next", act_pane_next},
     {"pane_prev", act_pane_prev},
     {"play", app_cmd_play},

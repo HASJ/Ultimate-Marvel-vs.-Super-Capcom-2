@@ -542,6 +542,7 @@ void key_add_hints(App *app)
     append_hint(app->tips, app->btn_redo, keymap_accel("redo"));
     append_hint(app->tips, app->btn_save, keymap_accel("save"));
     append_hint(app->tips, app->btn_test_game, keymap_accel("test_game"));
+    append_hint(app->tips, app->btn_push_edits, keymap_accel("push_edits"));
     if (app->move_tree) {
         StrBuf search_hint;
         sb_init(&search_hint);

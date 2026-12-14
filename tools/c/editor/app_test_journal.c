@@ -372,6 +372,82 @@ static bool restore_one(TestJournal *j, size_t i, bool source)
     return ok;
 }
 
+/* the recorded file's index; j->paths.n when path is not recorded */
+static size_t recorded(const TestJournal *j, const char *path)
+{
+    char *p = full(path);
+    size_t i = 0;
+    for (; p && i < j->paths.n; i++) if (!_stricmp(p, j->paths.v[i])) break;
+    if (!p) i = j->paths.n;
+    free(p);
+    return i;
+}
+
+char *test_journal_original(const TestJournal *j, const char *path)
+{
+    size_t i = recorded(j, path);
+    return i < j->paths.n && j->states.v[i] == '+' ? payload(j, i) : NULL;
+}
+
+typedef enum { REPUBLISHED, REPUBLISH_BUSY, REPUBLISH_EDITED, REPUBLISH_UNREADABLE } Republish;
+
+static Republish republish_once(TestJournal *j, size_t i, const char *from)
+{
+    const char *to = j->paths.v[i];
+    bool exists;
+    char now[65] = "-", next[65];
+    if (!ordinary(to, &exists) || (exists && !sha256_file(to, now, NULL))) return REPUBLISH_BUSY;
+    if (strcmp(now, j->hashes.v[i]) && strcmp(now, j->replacements.v[i])) return REPUBLISH_EDITED;
+    if (!sha256_file(from, next, NULL)) return REPUBLISH_UNREADABLE;
+    if (!strcmp(now, next) && !strcmp(j->replacements.v[i], next)) return REPUBLISHED;
+    /* The manifest permits the original and one replacement, so the original goes back before the replacement is
+     * changed: a crash at any step leaves a file the restore accepts. */
+    if (!restore_one(j, i, false)) return REPUBLISH_BUSY;
+    char *tmp = util_path_join(j->dir, "publish.tmp");
+    bool tmp_exists;
+    bool ok = ordinary(tmp, &tmp_exists) && (!tmp_exists || DeleteFileA(tmp)) && ensure_parent(to) &&
+              CopyFileA(from, tmp, TRUE) && flush(tmp);
+    if (ok) {
+        free(j->replacements.v[i]);
+        j->replacements.v[i] = util_xstrdup(next);
+        ok = publish_manifest(j) && allowed(j, to) &&
+             MoveFileExA(tmp, to, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
+    }
+    free(tmp);
+    return ok ? REPUBLISHED : REPUBLISH_BUSY;
+}
+
+bool test_journal_republish(TestJournal *j, const char *from, const char *to, unsigned retry_ms, char **error)
+{
+    *error = NULL;
+    size_t i = recorded(j, to);
+    StrBuf why;
+    sb_init(&why);
+    if (i >= j->paths.n || j->states.v[i] == '=') {
+        sb_printf(&why, "%s is not one of the running test's files", to);
+        *error = sb_take(&why);
+        return false;
+    }
+    ULONGLONG t0 = GetTickCount64();
+    for (;;) {
+        Republish r = republish_once(j, i, from);
+        if (r == REPUBLISHED) {
+            sb_free(&why);
+            return true;
+        }
+        if (r == REPUBLISH_BUSY && GetTickCount64() - t0 < retry_ms) {
+            Sleep(50);
+            continue;
+        }
+        if (r == REPUBLISH_EDITED) sb_printf(&why, "%s was changed outside the editor, so it is left as it is", to);
+        else if (r == REPUBLISH_UNREADABLE) sb_printf(&why, "cannot read %s", from);
+        else sb_printf(&why, "Windows refused to replace %s for %u s (another program holds it open)", to,
+                       retry_ms / 1000);
+        *error = sb_take(&why);
+        return false;
+    }
+}
+
 /* Only the journal's private directory is removed. Never recurse into a reparse point. */
 static bool remove_tree(const char *dir)
 {
@@ -441,7 +517,8 @@ bool test_journal_restore(TestJournal *j, bool sources_only, char **error)
                 DeleteFileA(path);
                 free(path);
             }
-            const char *files[] = {"manifest", "manifest.tmp", "publish.tmp", "restore.tmp", "page.tmp", "dat.tmp"};
+            const char *files[] = {"manifest", "manifest.tmp", "publish.tmp", "restore.tmp", "page.tmp", "dat.tmp",
+                                   "push_page.tmp", "push_dat.tmp"};
             for (size_t i = 0; i < sizeof files / sizeof files[0]; i++) {
                 char *path = util_path_join(done.s, files[i]);
                 DeleteFileA(path);

@@ -6,7 +6,12 @@
  * and a copy of src/pl_bounce.c; test_temp_parent keeps the mvc2_test_ folders under test_tmp(). The launch goes
  * through the test_spawn seam, which records its arguments and starts this test program again as a hidden inert child
  * ("move_editor_tests.exe app_test_game --tg-helper wait=F": it waits until the file F exists, at most a minute). The
- * fake cmake is a .cmd file. Nothing runs the game or a real build, and only files under test_tmp() are written. */
+ * fake cmake is a .cmd file. Nothing runs the game or a real build, and only files under test_tmp() are written.
+ *
+ * Push Edits to Game talks to a fake game, a thread of this program with the port's listener on loopback and its port
+ * file in the scratch root. */
+#include <winsock2.h>
+
 #include "app_test.h"
 #include "app_test_journal.h"
 
@@ -1492,6 +1497,413 @@ static void test_initialization_interruption(void)
     free(pending);
 }
 
+/* ---- Push Edits to Game ---- */
+
+/* The fake game: the port's listener on loopback, its port in ROOT\ports\build-dist\mvc2_ipc.port. It keeps what
+ * PL00_DAT.BIN and the page held when a message came, then answers (answer NULL: it stays silent). */
+static struct {
+    SOCKET sock;
+    HANDLE thread;
+    volatile LONG stop, count;
+    const char *answer;
+    char got[64];
+    unsigned char *dat;
+    size_t dat_len;
+    char *page_text;
+} game;
+
+static DWORD WINAPI fake_game_run(void *arg)
+{
+    (void)arg;
+    while (!game.stop) {
+        fd_set fds;
+        FD_ZERO(&fds);
+        FD_SET(game.sock, &fds);
+        struct timeval tv = {0, 20000};
+        if (select(0, &fds, NULL, NULL, &tv) <= 0) continue;
+        struct sockaddr_in src;
+        int slen = sizeof src;
+        char buf[64];
+        int n = recvfrom(game.sock, buf, (int)sizeof buf - 1, 0, (struct sockaddr *)&src, &slen);
+        if (n <= 0) continue;
+        buf[n] = 0;
+        snprintf(game.got, sizeof game.got, "%s", buf);
+        char *p = dat_path(0x00);
+        free(game.dat);
+        game.dat = util_read_bytes(p, &game.dat_len);
+        free(p);
+        free(game.page_text);
+        game.page_text = read_all(page);
+        InterlockedIncrement(&game.count);
+        if (game.answer)
+            sendto(game.sock, game.answer, (int)strlen(game.answer), 0, (const struct sockaddr *)&src, slen);
+    }
+    return 0;
+}
+
+static char *port_path(void)
+{
+    return fmt("%s\\ports\\build-dist\\mvc2_ipc.port", root);
+}
+
+static void fake_game_start(void)
+{
+    WSADATA wsa;
+    CHECK(WSAStartup(MAKEWORD(2, 2), &wsa) == 0);
+    memset(&game, 0, sizeof game);
+    game.answer = "RELOAD 00 OK: read again for 1 fighter; fight reset, save slots cleared";
+    game.sock = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    struct sockaddr_in sin;
+    memset(&sin, 0, sizeof sin);
+    sin.sin_family = AF_INET;
+    sin.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    int slen = sizeof sin;
+    CHECK(bind(game.sock, (const struct sockaddr *)&sin, sizeof sin) == 0);
+    CHECK(getsockname(game.sock, (struct sockaddr *)&sin, &slen) == 0);
+    char *path = port_path();
+    char text[16];
+    snprintf(text, sizeof text, "%u\n", (unsigned)ntohs(sin.sin_port));
+    put_file(path, text);
+    free(path);
+    game.thread = CreateThread(NULL, 0, fake_game_run, NULL, 0, NULL);
+    CHECK(game.thread != NULL);
+}
+
+static void fake_game_end(void)
+{
+    InterlockedExchange(&game.stop, 1);
+    WaitForSingleObject(game.thread, 10000);
+    CloseHandle(game.thread);
+    closesocket(game.sock);
+    WSACleanup();
+    free(game.dat);
+    free(game.page_text);
+    char *path = port_path();
+    DeleteFileA(path);
+    free(path);
+}
+
+static bool not_pushing(App *app)
+{
+    return !app_push_running(app);
+}
+
+static bool game_asked(App *app)
+{
+    (void)app;
+    return game.count > 0;
+}
+
+static unsigned char *dat_bytes(size_t *n)
+{
+    char *p = dat_path(0x00);
+    unsigned char *b = util_read_bytes(p, n);
+    free(p);
+    return b;
+}
+
+static bool dat_holds(const unsigned char *want, size_t want_len)
+{
+    size_t n = 0;
+    unsigned char *b = dat_bytes(&n);
+    bool same = b && want && n == want_len && !memcmp(b, want, n);
+    free(b);
+    return same;
+}
+
+static void push_and_wait(App *app)
+{
+    app_push_edits(app);
+    CHECK(spin_until(app, not_pushing, 20000));
+}
+
+/* the attack row's damage changes by d, in the data and the form */
+static void edit_damage(App *app, int d)
+{
+    app->char_data->hit_data.v[0].damage += d;
+    app_sync_hit_data_to_ui(app);
+}
+
+#define PUSHED_STATUS "Pushed to the running game."
+
+/* A push after a test replaces the published files again, and again, the message follows the replacement, and the
+ * restore still gives the first originals: a page that was there, and one that was not. */
+static void test_a_push_replaces_the_published_files_and_the_first_original_comes_back(void)
+{
+    reset_files();
+    spawn_reset();
+    App *app = open_app(0x00);
+    CHECK(app != NULL);
+    if (!app || !app->char_data || !app->char_data->hit_data.n) {
+        if (app) end_app();
+        return;
+    }
+    /* the saved baseline on the scratch root, as the editor has it on its repository: it holds PL00_DAT.BIN, which the
+     * test publishes over, and a push must not take that for an outside change */
+    SrcStage *own = app->src_stage, *st = util_xcalloc(1, sizeof *st);
+    SrcPatchErr e = {0};
+    bool opened = src_stage_open(st, root, 0x00, &e);
+    CHECK(opened);
+    src_patch_err_free(&e);
+    if (!opened) {
+        free(st);
+        end_app();
+        return;
+    }
+    app->src_stage = st;
+    app_capture_baseline(app);
+    fake_game_start();
+    edit_damage(app, 5);
+    for (int with_page = 1; with_page >= 0; with_page--) {
+        DeleteFileA(release);
+        if (with_page) put_file(page, "old page\n");
+        else DeleteFileA(page);
+        spawn.block = true;
+        app_test_in_game(app);
+        CHECK(app_test_game_running(app));
+        size_t first_len = 0;
+        unsigned char *first = dat_bytes(&first_len);
+        CHECK(!dat_is_orig(0));
+
+        edit_damage(app, 7);
+        game.count = 0;
+        push_and_wait(app);
+        CHECK_STR_EQ(status(app), PUSHED_STATUS);
+        CHECK_INT_EQ(game.count, 1);
+        CHECK_STR_EQ(game.got, "RELOAD 00");
+        CHECK(!dat_holds(first, first_len) && !dat_is_orig(0));
+        CHECK(dat_holds(game.dat, game.dat_len)); /* the file was in place when the game was asked */
+        CHECK(game.page_text && strcmp(game.page_text, "old page\n"));
+        char *out = app_output_text(app);
+        CHECK(strstr(out, "The game: RELOAD 00 OK: read again for 1 fighter") != NULL);
+        free(out);
+
+        edit_damage(app, -7); /* the edit undone: the third replacement is the first one's bytes */
+        push_and_wait(app);
+        CHECK_INT_EQ(game.count, 2);
+        CHECK(dat_holds(first, first_len));
+        CHECK(app_test_game_running(app));
+        CHECK_STR_EQ(button_text(app), "Stop Test & Restore");
+
+        edit_damage(app, 3);
+        push_and_wait(app);
+        app_test_in_game(app); /* stop and restore */
+        CHECK(dat_is_orig(0));
+        if (with_page) CHECK(file_is(page, "old page\n"));
+        else CHECK(!util_file_exists(page));
+        CHECK(!app_test_pending(app) && !app_mutation_busy(app));
+        CHECK_INT_EQ(temp_dirs(), 0);
+        edit_damage(app, -3);
+        free(first);
+    }
+    edit_damage(app, -5);
+    fake_game_end();
+    put_file(release, "go\n");
+    app->src_stage = own;
+    src_stage_close(st);
+    free(st);
+    app_test_shared_taint(); /* the baseline was taken on the test root's stage */
+    end_app();
+}
+
+static DWORD WINAPI close_later(void *arg)
+{
+    Sleep(600);
+    CloseHandle((HANDLE)arg);
+    return 0;
+}
+
+/* The replace waits while Windows refuses it and gives up after two seconds; a refusal of the game, a file changed
+ * outside the editor and a missing port file are reported; a test stopped under a waiting push restores. */
+static void test_a_push_that_cannot_complete_says_why_and_keeps_the_originals(void)
+{
+    reset_files();
+    spawn_reset();
+    App *app = open_app(0x00);
+    CHECK(app != NULL);
+    if (!app || !app->char_data || !app->char_data->hit_data.n) {
+        if (app) end_app();
+        return;
+    }
+    edit_damage(app, 5);
+    spawn.block = true;
+    put_file(page, "old page\n");
+    app_test_in_game(app);
+    CHECK(app_test_game_running(app));
+    size_t first_len = 0;
+    unsigned char *first = dat_bytes(&first_len);
+    edit_damage(app, 7);
+    char *dat = dat_path(0x00);
+
+    push_and_wait(app); /* no port file: the game has not said where it listens */
+    CHECK(util_startswith(status(app), "Push Edits to Game failed: the game has not said where it listens"));
+
+    fake_game_start();
+    /* held without delete sharing, as the game holds a file it reads: let go after 600 ms */
+    HANDLE held = CreateFileA(dat, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    CHECK(held != INVALID_HANDLE_VALUE);
+    HANDLE closer = CreateThread(NULL, 0, close_later, held, 0, NULL);
+    push_and_wait(app);
+    CHECK_STR_EQ(status(app), PUSHED_STATUS);
+    WaitForSingleObject(closer, 5000);
+    CloseHandle(closer);
+
+    edit_damage(app, 1);
+    held = CreateFileA(dat, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    CHECK(held != INVALID_HANDLE_VALUE);
+    game.count = 0;
+    push_and_wait(app);
+    CHECK(util_startswith(status(app), "Push Edits to Game failed: Windows refused to replace "));
+    CHECK_INT_EQ(game.count, 0); /* the game is not asked to read a file that did not change */
+    CloseHandle(held);
+
+    game.answer = "RELOAD 00 NO: the game is paused";
+    push_and_wait(app);
+    CHECK_STR_EQ(status(app), "Push Edits to Game failed: RELOAD 00 NO: the game is paused");
+
+    size_t pushed_len = 0;
+    unsigned char *pushed = dat_bytes(&pushed_len);
+    put_file(dat, "external edit\n");
+    push_and_wait(app);
+    CHECK(util_startswith(status(app), "Push Edits to Game failed: ") &&
+          strstr(status(app), "was changed outside the editor"));
+    CHECK(file_is(dat, "external edit\n"));
+    CHECK(pushed && util_write_bytes(dat, pushed, pushed_len));
+    free(pushed);
+
+    game.answer = NULL; /* silent: the push waits */
+    game.count = 0;
+    app_push_edits(app);
+    CHECK(app_push_running(app));
+    CHECK_STR_EQ(status(app), "Pushing edits to the running game...");
+    app_push_edits(app);
+    CHECK_STR_EQ(status(app), "Push Edits to Game: a push is already running; its result comes in the status line.");
+    CHECK(spin_until(app, game_asked, 10000));
+    CHECK(app_push_running(app));
+    app_test_in_game(app); /* Stop Test & Restore under the waiting push */
+    CHECK(!app_push_running(app));
+    CHECK_STR_EQ(status(app), "Stopped test game and restored original files (unsaved changes remain in editor).");
+    CHECK(dat_is_orig(0));
+    CHECK(file_is(page, "old page\n"));
+    CHECK(!app_test_pending(app) && !app_mutation_busy(app));
+    CHECK_INT_EQ(temp_dirs(), 0);
+
+    fold_group_set_folded(app->output_fold, true, true); /* the failures opened the Output pane */
+    edit_damage(app, -13);
+    free(dat);
+    free(first);
+    fake_game_end();
+    put_file(release, "go\n");
+    end_app();
+}
+
+/* No game running gives the reason and offers Test in Game; so does a game that has ended. */
+static void test_a_push_with_no_test_game_offers_test_in_game(void)
+{
+    reset_files();
+    spawn_reset();
+    App *app = open_app(0x00);
+    CHECK(app != NULL);
+    if (!app || !app->char_data) {
+        if (app) end_app();
+        return;
+    }
+    static const char *const why = "Push Edits to Game: no game started by Test in Game is running.";
+    app_push_edits(app);
+    CHECK_STR_EQ(status(app), why);
+    CHECK(app_cannot_offered(app));
+    TKC(app->tk, app->cannot_btn, "cget", "-text");
+    CHECK_STR_EQ(tkc_result(app->tk), "Test in Game");
+    CHECK_INT_EQ(spawn.calls, 0);
+    CHECK(dat_is_orig(0));
+    CHECK(!app_test_pending(app) && !app_mutation_busy(app));
+    spawn.block = true;
+    app_cannot_press(app); /* the way out */
+    CHECK_INT_EQ(spawn.calls, 1);
+    CHECK(app_test_game_running(app));
+    app_test_in_game(app);
+
+    start_ended_test(app);
+    app_push_edits(app);
+    CHECK_STR_EQ(status(app), why);
+    CHECK(!app_push_running(app));
+    CHECK(spin_until(app, not_testing, 10000));
+    CHECK(dat_is_orig(0));
+    CHECK_INT_EQ(temp_dirs(), 0);
+    CHECK_INT_EQ(msgs.count, 0);
+    put_file(release, "go\n");
+    end_app();
+}
+
+/* An edit that needs a compile is named and not pushed; a game built with it takes the data edits again, until the
+ * source edits change once more, also by being undone. */
+static void test_a_push_of_an_edit_that_needs_a_compile_is_refused(void)
+{
+    reset_files();
+    spawn_reset();
+    App *app = open_app(0x00);
+    CHECK(app != NULL);
+    if (!app || !app->char_data) {
+        if (app) end_app();
+        return;
+    }
+    fake_game_start();
+    char *cmake = fake_cmake(0, true);
+    app->rebuild_cmake = cmake;
+    spawn.block = true;
+    app_test_in_game(app); /* no edits: no build */
+    CHECK(app_test_game_running(app));
+    size_t first_len = 0;
+    unsigned char *first = dat_bytes(&first_len);
+
+    edit_bounce(app, 7.0);
+    app_push_edits(app);
+    CHECK(!app_push_running(app));
+    CHECK(util_startswith(status(app), "Push Edits to Game sends data edits only, and these need a compile: "));
+    CHECK(strstr(status(app), "bounce") && util_endswith(status(app), ". Test in Game builds them."));
+    CHECK(dat_holds(first, first_len));
+    CHECK_INT_EQ(game.count, 0);
+    CHECK(app_cannot_offered(app));
+    TKC(app->tk, app->cannot_btn, "cget", "-text");
+    CHECK_STR_EQ(tkc_result(app->tk), "Restart Test in Game");
+
+    app_cannot_press(app); /* stops the game and starts a test with a build */
+    CHECK(app_test_build_running(app));
+    app_push_edits(app);
+    CHECK_STR_EQ(status(app), "Push Edits to Game: Test in Game is still preparing its game; push once it has started.");
+    put_file(release, "go\n");
+    CHECK(spin_until(app, not_preparing, 20000));
+    CHECK_INT_EQ(spawn.calls, 2);
+    CHECK(spin_until(app, not_testing, 10000)); /* the stand-in ends once released: the poll restores */
+    DeleteFileA(release);
+
+    free(cmake);
+    cmake = fake_cmake(0, false);
+    app->rebuild_cmake = cmake;
+    app_test_in_game(app); /* built with the bounce edit */
+    CHECK(spin_until(app, not_preparing, 20000));
+    CHECK(app_test_game_running(app));
+    push_and_wait(app);
+    CHECK_STR_EQ(status(app), PUSHED_STATUS);
+    CHECK_INT_EQ(game.count, 1);
+
+    edit_bounce(app, -7.0); /* the edit the game holds is undone */
+    app_push_edits(app);
+    CHECK(strstr(status(app), "need a compile: undone: ") != NULL);
+    CHECK_INT_EQ(game.count, 1);
+
+    app_test_in_game(app);
+    CHECK(dat_is_orig(0));
+    CHECK_INT_EQ(temp_dirs(), 0);
+    CHECK_INT_EQ(msgs.count, 0);
+    app->rebuild_cmake = NULL;
+    free(cmake);
+    free(first);
+    fake_game_end();
+    put_file(release, "go\n");
+    end_app();
+}
+
 void suite_app_test_game(void)
 {
     if (is_helper(__argc, __argv)) tg_helper(__argc, __argv);
@@ -1514,6 +1926,10 @@ void suite_app_test_game(void)
     test_the_test_build_has_a_staged_shot_speed();
     test_a_failed_test_build_restores_everything_and_reports();
     test_a_cancelled_test_build_restores_without_a_box();
+    test_a_push_replaces_the_published_files_and_the_first_original_comes_back();
+    test_a_push_that_cannot_complete_says_why_and_keeps_the_originals();
+    test_a_push_with_no_test_game_offers_test_in_game();
+    test_a_push_of_an_edit_that_needs_a_compile_is_refused();
     test_test_in_game_starts_training_on_the_loaded_character(); /* pl05: the case after it needs no load */
     test_08_strider_moves_sync_undo_discard(); /* pl05, last: the editor loaded pl00 itself, so pl00 costs no load */
     app_test_shared_close();

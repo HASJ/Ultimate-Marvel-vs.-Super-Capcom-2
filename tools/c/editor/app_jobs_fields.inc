@@ -9,6 +9,10 @@
     struct AppTestBuildQueue *testbuild_queue;
     struct AppTestBuildThread *testbuild_thread;
     bool testbuild_pending;
+    /* Push Edits to Game's job (app_test_game.c composes it, app_jobs.c runs it): its poll, queue and thread */
+    TkcTimer *push_after_id;
+    struct AppPushQueue *push_queue; /* not NULL while a push runs */
+    struct AppPushThread *push_thread;
     const char *btn_job_cancel; /* the status bar's Cancel, packed beside the progress bar while a job runs */
     bool job_cancel_off;        /* Cancel is disabled for the running job (installing, writing results, asked) */
     char *measure_cancel_file;  /* the running measurement's cancel file (Cancel creates it); owned; NULL: none */

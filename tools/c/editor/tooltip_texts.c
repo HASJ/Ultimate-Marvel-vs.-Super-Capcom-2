@@ -88,6 +88,13 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
         "e movelist page and the EXE when the game closes.",
     },
     {
+        "push_edits_to_game",
+        "Send the unsaved data edits (frames, boxes, attack rows, the movelist page) to the game Test in Game started"
+        ": it reads the character again inside the fight and resets the training round; save state slots are cleared."
+        " An edit that needs a compile (character properties, shots, assists, the rule tables) is not sent: restart "
+        "Test in Game for it. Sounds, the other picture files and portraits are not read again.",
+    },
+    {
         "measure_movelist",
         "Measure the selected move in the game (mvc2dc.exe, started minimized without taking focus): the row selec"
         "ted in this table when the Movelist workspace is on show, else the Move workspace's move with all its vers"
@@ -1654,7 +1661,7 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
 
 const char *const TOOLTIP_FIELD_KEYS[] = {
     "char", "palette", "form", "category", "action", "move", "live_cm", "frame_group", "version", "sync_toggle",
-    "atck", "undo", "redo", "discard_action", "test_in_game", "measure_movelist", "measure_whole", "measure_chain", "try_move", "try_against", "update_ml_on_save",
+    "atck", "undo", "redo", "discard_action", "test_in_game", "push_edits_to_game", "measure_movelist", "measure_whole", "measure_chain", "try_move", "try_against", "update_ml_on_save",
     "zoom",
     "aspect_43", "face_right", "traj", "ai_range", "clone_shared", "hb_slot", "hb_throw_prox", "timeline", "hb_id",
     "hb_throw", "hb_body3", "hb_lift_on", "hb_lift", "hb_x", "hb_w", "hb_y", "hb_h", "hb_push", "fr_ctr", "fr_spr",

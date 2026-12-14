@@ -310,9 +310,9 @@ static void test_tooltips_end_with_their_key(void)
     tooltips_apply(app->tips, move_tree_view_path(mtv));
     key_add_hints(app);
 
-    const char *widgets[4] = {app->btn_save, app->btn_undo, app->btn_redo, app->btn_test_game};
-    const char *ids[4] = {"save", "undo", "redo", "test_game"};
-    for (int i = 0; i < 4; i++) {
+    const char *widgets[5] = {app->btn_save, app->btn_undo, app->btn_redo, app->btn_test_game, app->btn_push_edits};
+    const char *ids[5] = {"save", "undo", "redo", "test_game", "push_edits"};
+    for (int i = 0; i < 5; i++) {
         ToolTip *t = tooltip_of(app->tips, widgets[i]);
         CHECK(t != NULL);
         if (t) CHECK(strstr(tooltip_text(t), keymap_accel(ids[i])) != NULL);

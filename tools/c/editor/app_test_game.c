@@ -10,8 +10,14 @@
  * reports (a failed build: a short box and the Output pane; a cancel: one status line). Edits made during the build
  * do not go into that test. The editor torn down during the build abandons it (app_test_build_abandoned): the
  * journal stays on disk for the next start's recovery. app_prepare_temp_test_patch keeps the whole preparation, the
- * build included, on the calling thread (the tests use it). The game starts as mvc2dc.exe --training-char=XX. */
+ * build included, on the calling thread (the tests use it). The game starts as mvc2dc.exe --training-char=XX.
+ *
+ * Push Edits to Game (app_push_edits) sends the data edits to that running game: the DAT (from the journal's original)
+ * and the movelist page are composed on the Tk thread into the journal's folder, a job of app_jobs.c replaces the
+ * published files through the journal and sends RELOAD XX (lib/game_reload.c). An edit that needs a compile and that
+ * the running game was not built with (test_built_edits) is refused. A restore ends a push first (app_push_settle). */
 #include "app_test_journal.h"
+#include "game_reload.h"
 
 #include <setjmp.h>
 #include <stdio.h>
@@ -97,7 +103,6 @@ typedef struct AppTestPrep {
     App *app;
     char *root, *dat, *install;
     char *error;
-    uint8_t *parts[4];
     SrcStage prepared;
     StrList source_paths;
     bool include_sources, build_ok;
@@ -145,6 +150,7 @@ static bool restore(App *app, bool ui)
         return false;
     }
     if (!owns_test(app) && !app_mutation_begin(app, "Test")) return false;
+    app_push_settle(app); /* its worker writes through the same journal */
     if (!app->test_backup) app->test_backup = test_journal_open(app, false);
     char *err = NULL;
     bool ok = app->test_backup && test_journal_restore(app->test_backup, false, &err);
@@ -199,24 +205,46 @@ static char *whiff_path(const Prep *p, const char *path)
     return absolute;
 }
 
+/* The loaded character's four parts, compiled and put in a copy of from (a PLxx_DAT.BIN), written at out. */
+static void compile_dat(const CharSourceData *cd, const char *from, const char *out)
+{
+    size_t n[4];
+    uint8_t *parts[4];
+    parts[0] = c_data_compile_char_bin(cd, &n[0]);
+    parts[1] = c_data_compile_frame_box_bin(cd->frame_boxes.v, cd->frame_boxes.n, &n[1]);
+    parts[2] = c_data_compile_hit_box_bin(cd->hit_boxes.v, cd->hit_boxes.n, &n[2]);
+    parts[3] = c_data_compile_hit_data_bin(cd->hit_data.v, cd->hit_data.n, 128, &n[3]);
+    char err[1024] = "";
+    int64_t written = pl_dat_patch_pl_dat(from, (PlSlice){parts[0], n[0]}, (PlSlice){parts[1], n[1]},
+                                          (PlSlice){parts[2], n[2]}, (PlSlice){parts[3], n[3]}, out, err, sizeof err);
+    for (size_t i = 0; i < 4; i++) free(parts[i]);
+    if (written < 0) util_die("%s", err);
+}
+
 static void patch_dat(Prep *p)
 {
-    const CharSourceData *cd = p->app->char_data;
-    size_t n[4];
-    p->parts[0] = c_data_compile_char_bin(cd, &n[0]);
-    p->parts[1] = c_data_compile_frame_box_bin(cd->frame_boxes.v, cd->frame_boxes.n, &n[1]);
-    p->parts[2] = c_data_compile_hit_box_bin(cd->hit_boxes.v, cd->hit_boxes.n, &n[2]);
-    p->parts[3] = c_data_compile_hit_data_bin(cd->hit_data.v, cd->hit_data.n, 128, &n[3]);
-    char err[1024] = "";
     test_journal_record(p->app->test_backup, p->dat);
     char *scratch = util_path_join(test_journal_dir(p->app->test_backup), "dat.tmp");
-    if (pl_dat_patch_pl_dat(p->dat, (PlSlice){p->parts[0], n[0]}, (PlSlice){p->parts[1], n[1]},
-                           (PlSlice){p->parts[2], n[2]}, (PlSlice){p->parts[3], n[3]}, scratch, err, sizeof err) < 0) {
-        free(scratch);
-        util_die("%s", err);
-    }
+    compile_dat(p->app->char_data, p->dat, scratch);
     test_journal_replace(p->app->test_backup, scratch, p->dat);
     free(scratch);
+}
+
+/* The lines of the unsaved edits a push cannot send, the compiled game holding them: the rules and tables of src/, the
+ * staged source operations, and an unnamed area other than the data's and the page's. */
+static StrList compile_edits(App *app)
+{
+    StrList out = {0};
+    app_changes_invalidate(app);
+    const AppChangeVec *v = app_changes(app);
+    for (size_t i = 0; i < v->n; i++) {
+        const AppChange *ch = &v->v[i];
+        bool compile = (ch->kind >= APP_CH_BOUNCE && ch->kind <= APP_CH_SOURCE) ||
+                       (ch->kind == APP_CH_OTHER && strcmp(ch->place, "character data") &&
+                        strcmp(ch->place, "movelist page"));
+        if (compile) strlist_push(&out, ch->line);
+    }
+    return out;
 }
 
 /* Install to the journal's private prefix. Only publish runtime binaries and
@@ -399,7 +427,9 @@ static void prepare_body(void *ctx)
     free(scratch);
     free(page);
     patch_dat(p);
+    strlist_free(&app->test_built_edits);
     if (p->include_sources && (app->dirty_src_c || app_rebuild_needed(app))) {
+        app->test_built_edits = compile_edits(app); /* edits made during the build do not go into this game */
         build_stage(p);
         return;
     }
@@ -412,7 +442,6 @@ static void prep_free(Prep *p)
     free(p->root);
     free(p->dat);
     free(p->install);
-    for (size_t i = 0; i < 4; i++) free(p->parts[i]);
     if (p->prepared.mirror) src_stage_close(&p->prepared);
     strlist_free(&p->source_paths);
     free(p);
@@ -733,6 +762,8 @@ void app_test_game_free(App *app)
 {
     if (!app) return;
     tkc_after_cancel(app->tk, &app->test_after_id);
+    app_push_settle(app);
+    strlist_free(&app->test_built_edits);
     if (app->test_prep) { /* the build job is abandoned (app_jobs_free): nothing is restored under it */
         fprintf(stderr, "Test build still running; original files retained in recovery journal.\n");
         app_test_build_abandoned(app);
@@ -746,4 +777,137 @@ void app_test_game_free(App *app)
     }
     test_journal_free(app->test_backup);
     app->test_backup = NULL;
+}
+
+/* ---- Push Edits to Game ---- */
+
+/* "Restart Test in Game": the running test is stopped and restored, then started again from the editor's data */
+static void restart_test(App *app)
+{
+    app_test_in_game(app);
+    if (!app->test_proc && !app_test_pending(app)) app_test_in_game(app);
+}
+
+static bool has_line(const StrList *list, const char *line)
+{
+    for (size_t i = 0; i < list->n; i++)
+        if (!strcmp(list->v[i], line)) return true;
+    return false;
+}
+
+/* The compile-needing edits of now that the game was not built with, then those it was built with that are undone;
+ * three named, the rest counted. NULL when the two are the same; malloc'ed. */
+static char *edits_differ(const StrList *built, const StrList *now)
+{
+    StrBuf sb;
+    sb_init(&sb);
+    size_t n = 0;
+    for (int undone = 0; undone < 2; undone++) {
+        const StrList *from = undone ? built : now, *in = undone ? now : built;
+        for (size_t i = 0; i < from->n; i++) {
+            if (has_line(in, from->v[i])) continue;
+            if (n++ < 3) sb_printf(&sb, "%s%s%s", sb.len ? "; " : "", undone ? "undone: " : "", from->v[i]);
+        }
+    }
+    if (n > 3) sb_printf(&sb, "; and %zu more", n - 3);
+    if (n) return sb_take(&sb);
+    sb_free(&sb);
+    return NULL;
+}
+
+typedef struct {
+    App *app;
+    char *dat, *page, *dat_new, *page_new, *port_file, *error;
+} Push;
+
+static void push_free(Push *p)
+{
+    free(p->dat);
+    free(p->page);
+    free(p->dat_new);
+    free(p->page_new);
+    free(p->port_file);
+    free(p->error);
+}
+
+/* The new DAT and page, composed into the journal's folder; nothing live is touched */
+static void push_compose(void *ctx)
+{
+    Push *p = ctx;
+    App *app = p->app;
+    char *root = game_root(app);
+    char *dist = fmt("%s\\ports\\build-dist", root);
+    free(root);
+    p->dat = fmt("%s\\disc\\PL%02X_DAT.BIN", dist, app->char_id);
+    p->page = fmt("%s\\movelists\\char_%02x.ml", dist, app->char_id);
+    p->port_file = game_reload_port_file(dist);
+    free(dist);
+    char *text = editor_data_render_temp_ml(app->repo_root, app->char_id, app->char_data, app->char_catalog,
+                                            &app->bounce_rules, app->overrides, &p->error);
+    if (!text) return;
+    p->page_new = util_path_join(test_journal_dir(app->test_backup), "push_page.tmp");
+    bool ok = util_write_bytes(p->page_new, text, strlen(text));
+    free(text);
+    if (!ok) util_die("Could not stage temporary movelist");
+    char *original = test_journal_original(app->test_backup, p->dat);
+    if (!original) {
+        p->error = fmt("The test's journal has no original of %s.", p->dat);
+        return;
+    }
+    p->dat_new = util_path_join(test_journal_dir(app->test_backup), "push_dat.tmp");
+    compile_dat(app->char_data, original, p->dat_new);
+    free(original);
+}
+
+/* why the push cannot start now (NULL: it can), with the way out in *label and *way. A push writes no source file, so the saved
+ * baseline is not checked: it holds PLxx_DAT.BIN, which the running test has published over. */
+static char *push_refusal(App *app, const char **label, AppWayFn *way)
+{
+    *label = NULL;
+    *way = NULL;
+    const char *other = app_push_running(app) ? "a push is already running; its result comes in the status line."
+        : app->test_preparing ? "Test in Game is still preparing its game; push once it has started."
+        : app->try_running ? "Try This Move is measuring; wait for it to finish, or cancel it."
+        : app_measure_running(app) ? "a measurement is running; wait for it to finish."
+        : app_rebuild_running(app) ? "a rebuild is running; wait for it to finish."
+        : NULL;
+    if (other) return fmt("Push Edits to Game: %s", other);
+    if (!app_test_game_running(app) || !app->test_backup) {
+        *label = "Test in Game";
+        *way = app_test_in_game;
+        return util_xstrdup("Push Edits to Game: no game started by Test in Game is running.");
+    }
+    if (!app->no_active_hit_data && !app_on_hit_data_changed(app))
+        return util_xstrdup("Push Edits to Game: correct the invalid hit data fields first.");
+    StrList now = compile_edits(app);
+    char *differ = edits_differ(&app->test_built_edits, &now);
+    strlist_free(&now);
+    if (!differ) return NULL;
+    char *why = fmt("Push Edits to Game sends data edits only, and these need a compile: %s. Test in Game builds them.",
+                    differ);
+    free(differ);
+    *label = "Restart Test in Game";
+    *way = restart_test;
+    return why;
+}
+
+void app_push_edits(App *app)
+{
+    if (!app->char_data) return;
+    const char *label;
+    AppWayFn way;
+    char *why = push_refusal(app, &label, &way);
+    if (why) {
+        app_cannot(app, why, label, way, NULL);
+        free(why);
+        return;
+    }
+    Push p = {.app = app};
+    char *die = NULL;
+    if (!run_caught(push_compose, &p, &die) || p.error)
+        app_report_error(app, "Push Edits to Game failed: %s", die ? die : p.error);
+    else
+        app_start_push_job(app, app->char_id, p.dat_new, p.dat, p.page_new, p.page, p.port_file);
+    free(die);
+    push_free(&p);
 }

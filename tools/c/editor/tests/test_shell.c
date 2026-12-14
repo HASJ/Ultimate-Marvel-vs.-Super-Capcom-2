@@ -258,8 +258,8 @@ static void test_the_toolbar_as_app_py_builds_it(void)
         CHECK_STR_EQ(slaves.v[3], app->workspaces);
         TKC(tk, "winfo", "children", top);
         StrList kids = tkc_result_list(tk);
-        CHECK_INT_EQ(kids.n, 9);
-        if (kids.n == 9) {
+        CHECK_INT_EQ(kids.n, 10);
+        if (kids.n == 10) {
             CHECK_STR_EQ(R("winfo", "class", kids.v[0]), "TLabel");
             CHECK_STR_EQ(R(kids.v[0], "cget", "-text"), "Character:");
             CHECK_PACK(kids.v[0], "-side", "left");
@@ -272,11 +272,12 @@ static void test_the_toolbar_as_app_py_builds_it(void)
             CHECK_STR_EQ(kids.v[6], app->btn_redo);
             CHECK_STR_EQ(kids.v[7], app->btn_save);
             CHECK_STR_EQ(kids.v[8], app->btn_test_game);
+            CHECK_STR_EQ(kids.v[9], app->btn_push_edits);
         }
         strlist_free(&kids);
         TKC(tk, "pack", "slaves", top);
         StrList packed = tkc_result_list(tk);
-        CHECK_INT_EQ(packed.n, 8); /* the form frame is packed only for a character with forms */
+        CHECK_INT_EQ(packed.n, 9); /* the form frame is packed only for a character with forms */
         strlist_free(&packed);
     }
     strlist_free(&slaves);
@@ -322,17 +323,27 @@ static void test_the_toolbar_as_app_py_builds_it(void)
     CHECK_PACK(app->cb_form, "-side", "left");
     CHECK_PACK(app->cb_form, "-padx", "2 8");
 
-    const char *btns[4] = {app->btn_undo, app->btn_redo, app->btn_save, app->btn_test_game};
-    const char *texts[4] = {"Undo", "Redo", "Save", "Test in Game"};
-    const char *states[4] = {"disabled", "disabled", "normal", "normal"};
-    const char *padx[4] = {"8 2", "2", "8 2", "2"};
-    for (int i = 0; i < 4; i++) {
+    const char *btns[5] = {app->btn_undo, app->btn_redo, app->btn_save, app->btn_test_game, app->btn_push_edits};
+    const char *texts[5] = {"Undo", "Redo", "Save", "Test in Game", "Push Edits to Game"};
+    const char *states[5] = {"disabled", "disabled", "normal", "normal", "normal"};
+    const char *padx[5] = {"8 2", "2", "8 2", "2", "2"};
+    for (int i = 0; i < 5; i++) {
         CHECK_STR_EQ(R("winfo", "class", btns[i]), "TButton");
         CHECK_STR_EQ(R(btns[i], "cget", "-text"), texts[i]);
         CHECK_STR_EQ(R(btns[i], "cget", "-state"), states[i]);
         CHECK_PACK(btns[i], "-side", "left");
         CHECK_PACK(btns[i], "-padx", padx[i]);
     }
+    /* the whole row fits the window at its smallest, the longest button text included */
+    TKC(tk, app->btn_test_game, "configure", "-text", "Stop Test & Restore");
+    TKC(tk, "update", "idletasks");
+    TKC(tk, "wm", "minsize", ".");
+    int min_w = atoi(tkc_result(tk));
+    TKC(tk, "winfo", "reqwidth", R("winfo", "parent", app->btn_push_edits));
+    int row_w = atoi(tkc_result(tk));
+    CHECK(row_w > 0 && row_w <= min_w);
+    if (row_w > min_w) fprintf(stderr, "shell: the toolbar needs %d of %d pixels\n", row_w, min_w);
+    TKC(tk, app->btn_test_game, "configure", "-text", "Test in Game");
     app_test_shared_end();
 }
 
@@ -461,6 +472,7 @@ static const char MENUS[] = "cascade File\n"
                             "  command Discard Action []\n"
                             "cascade Build\n"
                             "  command Test in Game [F5]\n"
+                            "  command Push Edits to Game [Shift+F5]\n"
                             "  command Rebuild EXE [Ctrl+B]\n"
                             "  separator\n"
                             "  command Measure & Update Movelist [Ctrl+M]\n"
@@ -539,7 +551,7 @@ static const char *const ITEMS[][2] = {
     {"dup_frame", "Duplicate Frame"}, {"del_frame", "Delete Frame"}, {"find", "Find Move"}, {"goto", "Go to..."},
     {"attack_goto", "Go to Move of Attack Row"}, {"attack_select_all", "Select All Attack Rows"},
     {"attack_scale", "Scale Attack Column..."}, {"attack_copy", "Copy Attack Row Values"},
-    {"attack_paste", "Paste Attack Row Values..."}, {"discard", "Discard Action"}, {"test_game", "Test in Game"},
+    {"attack_paste", "Paste Attack Row Values..."}, {"discard", "Discard Action"}, {"test_game", "Test in Game"}, {"push_edits", "Push Edits to Game"},
     {"rebuild", "Rebuild EXE"},
     {"measure", "Measure & Update Movelist"}, {"measure_whole", "Measure Whole Character"},
     {"measure_chain", "Save, Rebuild & Measure"}, {"try_move", "Try This Move"}, {"ws_1", "Move"}, {"ws_2", "Character"}, {"ws_3", "Assists & Timers"},
@@ -1231,6 +1243,14 @@ static void test_the_stage_6_entries_and_buttons_reach_their_functions(void)
         CHECK_STR_EQ(R(menu, "entrycget", idx, "-accelerator"), keymap_accel(names[i])); /* "" for backups, git */
     }
     CHECK(app->char_data != NULL);
+
+    static const char *const why = "Push Edits to Game: no game started by Test in Game is running.";
+    invoke_named(app, "push_edits");
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_status), why);
+    app_set_status(app, "Ready.");
+    TKC(tk, app->btn_push_edits, "invoke");
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_status), why);
+    app_set_status(app, "Ready.");
 
     app->measure_pending = true;
     invoke_named(app, "save");

@@ -20,6 +20,7 @@ SEQS(redo, "<Control-y>", "<Control-Y>");
 SEQS(redo_alt, "<Control-Shift-z>", "<Control-Shift-Z>");
 SEQS(save, "<Control-s>", "<Control-S>");
 SEQS(test_game, "<F5>");
+SEQS(push_edits, "<Shift-F5>");
 SEQS(reload, "<Control-r>", "<Control-R>");
 SEQS(rebuild, "<Control-b>", "<Control-B>");
 SEQS(measure, "<Control-m>", "<Control-M>");
@@ -78,6 +79,7 @@ const KeymapKey KEYMAP_KEYS[] = {
     KEY(redo_alt, "Ctrl+Shift+Z", "Redo, second key", KEYMAP_TEXT),
     KEY(save, "Ctrl+S", "Save (C + BIN + backup)", KEYMAP_GLOBAL),
     KEY(test_game, "F5", "Test in Game (press again to stop and restore)", KEYMAP_GLOBAL),
+    KEY(push_edits, "Shift+F5", "Push Edits to Game (the game Test in Game started reads the data again)", KEYMAP_GLOBAL),
     KEY(reload, "Ctrl+R", "Reload the character", KEYMAP_GLOBAL),
     KEY(rebuild, "Ctrl+B", "Rebuild EXE (runs in the background)", KEYMAP_GLOBAL),
     KEY(measure, "Ctrl+M", "Measure & Update Movelist: the selected move (runs in the background)", KEYMAP_GLOBAL),

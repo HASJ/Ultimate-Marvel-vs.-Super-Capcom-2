@@ -404,6 +404,11 @@ static void on_test_game(void *ctx)
     app_test_in_game(ctx);
 }
 
+static void on_push_edits(void *ctx)
+{
+    app_push_edits(ctx);
+}
+
 static void on_job_cancel(void *ctx)
 {
     app_jobs_cancel(ctx);
@@ -704,6 +709,7 @@ static void build_menus(App *app)
 
     const char *m_build = sub_menu(app, mb);
     mcmd(app, m_build, "test_game", "Test in Game", on_test_game, app, "test_game", NULL);
+    mcmd(app, m_build, "push_edits", "Push Edits to Game", on_push_edits, app, "push_edits", NULL);
     mcmd(app, m_build, "rebuild", "Rebuild EXE", on_rebuild, app, "rebuild", NULL);
     TKC(tk, m_build, "add", "separator");
     mcmd(app, m_build, "measure", "Measure & Update Movelist", on_measure, app, "measure", NULL);
@@ -977,6 +983,9 @@ static void build_toolbar(App *app)
     app->btn_test_game = button(app, top, "Test in Game", NULL, on_test_game, app);
     TKC(tk, "pack", app->btn_test_game, "-side", "left", "-padx", "2");
     tooltip_attach(app->tips, app->btn_test_game, tooltip_field("test_in_game"));
+    app->btn_push_edits = button(app, top, "Push Edits to Game", NULL, on_push_edits, app);
+    TKC(tk, "pack", app->btn_push_edits, "-side", "left", "-padx", "2");
+    tooltip_attach(app->tips, app->btn_push_edits, tooltip_field("push_edits_to_game"));
 }
 
 /* _mod_version: the text of <repo>/VERSION stripped, "" when it cannot be read; malloc'ed */

@@ -4,8 +4,10 @@
  * hands the result to app_test_build_done), and Try This Move's measurement (app_try.c: JOB_TRY runs
  * measure_movelists alone on the measurement's slot, poll and Cancel, under the "Test" mutation app_try.c holds
  * for the published data, and its finish hands the result to app_try_done; a finished Measure drops the tried
- * rows). These jobs are the only threads of the editor; only one runs at a time, and a running Try refuses Measure
- * and the chain.
+ * rows), and Push Edits to Game (app_start_push_job, composed by app_test_game.c: while the test game runs, the
+ * worker replaces its DAT and page through the test journal and sends RELOAD XX, lib/game_reload.c; 100 ms poll;
+ * app_push_settle ends it before the journal is restored; no Cancel). These jobs are the only threads of the editor;
+ * only one runs at a time, and a running Try refuses Measure and the chain.
  *
  * What Measure measures: Measure & Update Movelist measures the selection, by the move ids its JOB lines have in
  * ROOT\tools\movelist_measure_jobs\char_XX.txt (measure_movelists --moves): the Movelist workspace's selected row when
@@ -68,6 +70,8 @@
  *     rebuild_cmake fails ("RuntimeError: ...") without running anything, so no test can reach the real cmake;
  *   - app_jobs_live_workers (an app.h request) counts the worker threads that have not returned, for the tests. */
 #include "app.h"
+#include "app_test_journal.h"
+#include "game_reload.h"
 
 #include <process.h>
 #include <setjmp.h>
@@ -153,6 +157,13 @@ struct AppRebuildQueue {
 };
 struct AppTestBuildQueue {
     JobQueue q;
+};
+struct AppPushQueue {
+    JobQueue q;
+};
+struct AppPushThread {
+    HANDLE handle;
+    unsigned id;
 };
 /* the UI-side join handle of a worker */
 struct AppMeasureThread {
@@ -359,6 +370,10 @@ typedef struct {
     jmp_buf jump; /* the worker's recovery point */
     char *die;    /* the text of a caught die */
     bool refuse;  /* a rebuild of a test root with no fake cmake: fails without running anything */
+    /* Push Edits to Game: the test's journal (the Tk side joins the worker before it touches it), the composed files
+     * and the live ones they replace, and where the game listens */
+    TestJournal *journal;
+    char *dat_from, *dat_to, *page_from, *page_to, *port_file;
 } Job;
 
 static Job *job_new(JobQueue *q, const char *root, int char_id, const char *cmake, const char *prefix)
@@ -391,6 +406,11 @@ static void job_free(Job *job)
     strlist_free(&job->moves);
     free(job->out_dir);
     free(job->p2);
+    free(job->dat_from);
+    free(job->dat_to);
+    free(job->page_from);
+    free(job->page_to);
+    free(job->port_file);
     free(job->msg);
     free(job->die);
     free(job);
@@ -1675,11 +1695,138 @@ void app_jobs_cancel(App *app)
     app_set_status(app, "Cancelling...");
 }
 
+/* ---- Push Edits to Game ---- */
+
+enum { PUSH_REPLACE_MS = 2000, PUSH_ANSWER_MS = 5000, PUSH_POLL_MS = 100 };
+
+/* The DAT first: when a file cannot be replaced the game is not asked to read */
+static void push_body(Job *job)
+{
+    char *error = NULL;
+    job->ok = test_journal_republish(job->journal, job->dat_from, job->dat_to, PUSH_REPLACE_MS, &error) &&
+              test_journal_republish(job->journal, job->page_from, job->page_to, PUSH_REPLACE_MS, &error);
+    if (!job->ok) {
+        job->msg = error;
+        return;
+    }
+    job->ok = game_reload_send(job->port_file, job->char_id, PUSH_ANSWER_MS, queue_stop, job->q, &job->msg);
+}
+
+static unsigned __stdcall push_main(void *arg)
+{
+    worker_run(arg, push_body);
+    return 0;
+}
+
+bool app_push_running(const App *app)
+{
+    return app->push_queue != NULL;
+}
+
+static void finish_push(App *app, bool ok, const char *msg)
+{
+    if (ok) {
+        char *line = fmt("The game: %s", msg);
+        app_output_append(app, APP_OUT_JOB, line);
+        free(line);
+        app_set_status(app, "Pushed to the running game.");
+    } else {
+        app_report_error(app, "Push Edits to Game failed: %s", msg);
+    }
+}
+
+/* joins the worker (it has published, or app_push_settle has told it to stop waiting) and drops the push */
+static void drop_push(App *app)
+{
+    tkc_after_cancel(app->tk, &app->push_after_id);
+    if (app->push_thread) {
+        join_close(app->push_thread->handle);
+        free(app->push_thread);
+        app->push_thread = NULL;
+    }
+    if (app->push_queue) {
+        queue_abandon(&app->push_queue->q);
+        queue_release(&app->push_queue->q);
+        app->push_queue = NULL;
+    }
+}
+
+static void poll_push(void *ctx)
+{
+    App *app = ctx;
+    if (!app->push_queue) return;
+    if (!root_alive(app)) {
+        app_push_settle(app);
+        return;
+    }
+    bool ok, cancelled;
+    char *msg;
+    QueueLines lines;
+    if (!queue_take(&app->push_queue->q, &ok, &cancelled, &msg, &lines)) {
+        queue_lines_free(&lines);
+        tkc_after(app->tk, &app->push_after_id, PUSH_POLL_MS, poll_push, app);
+        return;
+    }
+    queue_lines_free(&lines);
+    drop_push(app);
+    progress(app, false);
+    finish_push(app, ok, msg ? msg : "");
+    free(msg);
+}
+
+bool app_start_push_job(App *app, int char_id, const char *dat_from, const char *dat_to, const char *page_from,
+                        const char *page_to, const char *port_file)
+{
+    if (app_push_running(app) || !app->test_backup) return false;
+    struct AppPushQueue *q = util_xcalloc(1, sizeof *q);
+    struct AppPushThread *th = util_xcalloc(1, sizeof *th);
+    queue_init(&q->q);
+    Job *job = job_new(&q->q, jobs_root(app), char_id, NULL, NULL);
+    if (!job) util_die("Cannot allocate background job");
+    job->journal = app->test_backup;
+    job->dat_from = util_xstrdup(dat_from);
+    job->dat_to = util_xstrdup(dat_to);
+    job->page_from = util_xstrdup(page_from);
+    job->page_to = util_xstrdup(page_to);
+    job->port_file = util_xstrdup(port_file);
+    progress(app, true);
+    disable_cancel(app); /* seconds: nothing to cancel */
+    app_set_status(app, "Pushing edits to the running game...");
+    tkc_after(app->tk, &app->push_after_id, PUSH_POLL_MS, poll_push, app);
+    app->push_queue = q;
+    app->push_thread = th;
+    th->handle = start_worker(app, job, push_main, &th->id);
+    return true;
+}
+
+void app_push_settle(App *app)
+{
+    if (!app->push_queue) return;
+    JobQueue *q = &app->push_queue->q;
+    EnterCriticalSection(&q->lock);
+    q->cancel = true; /* the wait for the game's answer ends */
+    LeaveCriticalSection(&q->lock);
+    if (app->push_thread && app->push_thread->handle) WaitForSingleObject(app->push_thread->handle, INFINITE);
+    bool ok = false, cancelled;
+    char *msg = NULL;
+    QueueLines lines;
+    bool done = queue_take(q, &ok, &cancelled, &msg, &lines);
+    queue_lines_free(&lines);
+    drop_push(app);
+    if (app->tk && root_alive(app)) {
+        progress(app, false);
+        if (done && ok) app_output_append(app, APP_OUT_JOB, "Pushed to the running game.");
+        else app_output_append(app, APP_OUT_ERROR, "Push Edits to Game did not finish: the test ended.");
+    }
+    free(msg);
+}
+
 /* ---- closing ---- */
 
 void app_jobs_free(App *app)
 {
     if (!app) return;
+    app_push_settle(app);
     drop_measure(app);
     drop_rebuild(app);
     drop_testbuild(app);
