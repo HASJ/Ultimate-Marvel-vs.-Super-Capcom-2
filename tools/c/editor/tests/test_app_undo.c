@@ -181,11 +181,11 @@ static void test_undo_cap_60_and_redo_clear(void)
     CHECK_STR_EQ(menu_entry_state(app, "undo"), "disabled");
     CHECK_STR_EQ(menu_entry_state(app, "redo"), "disabled");
 
-    /* Empty undo / redo are silent no-ops (matching app.py:2203, 2213) */
-    app_set_status(app, "Ready.");
+    /* Empty undo / redo change nothing and say so (app.py:2203, 2213 returned silently) */
     app_undo(app);
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_status), "Nothing to undo.");
     app_redo(app);
-    CHECK_STR_EQ(tkc_var_get(tk, app->var_status), "Ready.");
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_status), "Nothing to redo.");
 
     int64_t base_dmg = app->char_data->hit_data.v[0x30].damage;
 
@@ -974,9 +974,48 @@ static void test_undo_and_redo_name_their_step(void)
     app_test_shared_end();
 }
 
+/* With no step to take, the keys and the second-key menu entry say so in the status line instead of doing nothing. */
+static void test_undo_and_redo_with_no_step_say_so(void)
+{
+    OPEN(app, 0x00);
+    CHECK_INT_EQ(app->undo_stack.n, 0);
+    CHECK_INT_EQ(app->redo_stack.n, 0);
+
+    app_set_status(app, "Ready.");
+    CHECK(app_press_key(app, "Control-z", app->canvas, 0));
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_status), "Nothing to undo.");
+    CHECK(app_press_key(app, "Control-y", app->canvas, 0));
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_status), "Nothing to redo.");
+    app_set_status(app, "Ready.");
+    CHECK(app_press_key(app, "Control-Shift-z", app->canvas, 0));
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_status), "Nothing to redo.");
+    app_set_status(app, "Ready.");
+    const char *menu = NULL;
+    int idx = -1;
+    CHECK(app_menu_entry(app, "redo_alt", &menu, &idx));
+    if (menu && idx >= 0) {
+        char ibuf[16];
+        snprintf(ibuf, sizeof ibuf, "%d", idx);
+        TKC(tk, menu, "invoke", ibuf);
+    }
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_status), "Nothing to redo.");
+
+    /* after the last step is taken, the next key says so */
+    app_push_undo(app, "hit row damage");
+    CHECK(app_press_key(app, "Control-z", app->canvas, 0));
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_status), "Undid: hit row damage");
+    CHECK(app_press_key(app, "Control-z", app->canvas, 0));
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_status), "Nothing to undo.");
+    CHECK(app_press_key(app, "Control-y", app->canvas, 0));
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_status), "Redid: hit row damage");
+    CHECK(app_press_key(app, "Control-y", app->canvas, 0));
+    CHECK_STR_EQ(tkc_var_get(tk, app->var_status), "Nothing to redo.");
+    app_test_shared_end();
+}
 void suite_app_undo(void)
 {
     test_undo_and_redo_name_their_step();
+    test_undo_and_redo_with_no_step_say_so();
     /* the editor opens on Ryu: those tests first, then Strider, then Akuma */
     test_statusbar_first_override_edit();
     test_undo_cap_60_and_redo_clear();

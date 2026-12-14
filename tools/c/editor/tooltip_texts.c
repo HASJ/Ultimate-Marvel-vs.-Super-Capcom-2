@@ -63,11 +63,13 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     },
     {
         "undo",
-        "Undo the last edit to animations, hitboxes, move hit data, bounce rules, or whiff meter (Ctrl+Z).",
+        "Undo the last edit to animations, hitboxes, move hit data, bounce rules, or whiff meter (Ctrl+Z). With no step "
+        "left, the key says \"Nothing to undo.\" in the status line.",
     },
     {
         "redo",
-        "Redo the last undone edit (Ctrl+Shift+Z).",
+        "Redo the last undone edit (Ctrl+Y or Ctrl+Shift+Z). With nothing undone, the key says \"Nothing to redo.\" "
+        "in the status line.",
     },
     {
         "discard_action",

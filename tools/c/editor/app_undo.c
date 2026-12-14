@@ -37,7 +37,9 @@
  *   the Undo and Redo menu entries read "Undo: <name>" and "Redo: <name>" (plain "Undo" / "Redo" with nothing to take,
  *   or for a step with no name), the toolbar buttons' tooltips name it first, and the status after an undo or a redo
  *   reads "Undid: <name>" or "Redid: <name>" (the Python says "Undid last change." and "Redid change.", which a step
- *   with no name keeps). An undone step keeps its name on the redo stack, and a redone one on the undo stack. */
+ *   with no name keeps). An undone step keeps its name on the redo stack, and a redone one on the undo stack.
+ * - an undo or redo with no step to take says "Nothing to undo." / "Nothing to redo." in the status line (the keys and
+ *   the second-key menu entry still run; the Python returns silently). */
 #include "app.h"
 
 #include <stddef.h>
@@ -1359,7 +1361,11 @@ static void did_status(App *app, const char *did, const char *name, const char *
 
 void app_undo(App *app)
 {
-    if (!app || !app->undo_stack.n || !app->char_data) return;
+    if (!app || !app->char_data) return;
+    if (!app->undo_stack.n) {
+        app_set_status(app, "Nothing to undo.");
+        return;
+    }
     EditorSnapshot *cur = app_capture_snapshot(app);
     EditorSnapshot *snap = app->undo_stack.v[app->undo_stack.n - 1];
     char *name = util_xstrdup(app_snapshot_name(snap));
@@ -1383,7 +1389,11 @@ void app_undo(App *app)
 
 void app_redo(App *app)
 {
-    if (!app || !app->redo_stack.n || !app->char_data) return;
+    if (!app || !app->char_data) return;
+    if (!app->redo_stack.n) {
+        app_set_status(app, "Nothing to redo.");
+        return;
+    }
     EditorSnapshot *cur = app_capture_snapshot(app);
     EditorSnapshot *snap = app->redo_stack.v[app->redo_stack.n - 1];
     char *name = util_xstrdup(app_snapshot_name(snap));
