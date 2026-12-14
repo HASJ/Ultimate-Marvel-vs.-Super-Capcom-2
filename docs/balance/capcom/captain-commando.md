@@ -46,3 +46,9 @@
     - [x] A cancel while the move's flash has him lit puts his colours back (he stayed lit, white, until the user's report of 2026-12-14)
 - [x] 236PP, 236KK (Captain Sword, Captain Storm)
   - [x] He can active tag during them, and call assists or tag as usual while their helpers are out (the stock helpers locked every team move)
+- [x] 236PP (Captain Sword)
+  - [x] Its last hit lands: once the blade has hit (not on guard), it holds the opponent at its head as it swings down, never over it nor farther ahead of Commando (the user, 2026-12-14: in the corner, 5HK 236PP almost never got the last hit, as 5HK's launch and the blade's own hits kept the opponent over the bottom of the swing)
+  - [x] The last hit is a hard knockdown after its flight off the screen (air_hit_rules and ground_hit_rules, src/pl_bounce.c)
+  - [x] It lifts an opponent lying down (ATR_DOWN_LIFT), so an OTG last hit takes the same flight off the screen and hard knockdown in place of the small bounce of a hit on the floor
+    - [ ] Not probed: the probe could not land the last hit on an opponent lying down
+  - [-] In the corner it causes a wall splat (the user, 2026-12-14: deferred)

@@ -78,7 +78,7 @@ Input `236+PP`, status OK.
 | st | - | 22 |  |
 | act | - | - |  |
 | rec | - | - |  |
-| hit | - | KD |  |
+| hit | - | HKD |  |
 | blk | - | -33 |  |
 
 Harness note: st_from_hit,contact_cut,keep_act,keep_rec

@@ -8,7 +8,7 @@ TRAIT	Captain Corridor is invulnerable at the start: 1-7F with the light punch, 
 TRAIT	Commando Strike calls a helper as an assist is called: Sho with 236LK, Genity with 236HK, and Hoover, who fires a homing missile, with 22K: slow with LK, fast with HK.
 TRAIT	Commando Strike frees Commando at once (it cancels the normal it cuts into) and he poses only if he stands still. In the air or during another special move he only calls the name, and his glasses flash. In the air Sho and Genity are 896 in place of 236. Once a helper is out he can call another for a quarter of a gauge level, but each helper only once until all of them have left; the air Genity (896HK) costs a quarter more, and another quarter during a special move.
 TRAIT	Called in the air, Sho drops from the top of the screen (during a special move from close over the opponent, so Captain Kick, 896LK combos) and Genity comes spinning down from the top of the screen right onto the opponent; on the ground Genity crosses the screen fast. Hoover's slow missile takes three hits to stop.
-TRAIT	Sho's slash causes a high ground bounce, which each of its three hits keeps. Captain Storm is a rush that hits up to five times; Captain Sword is the other hyper.
+TRAIT	Sho's slash causes a high ground bounce, which each of its three hits keeps. Captain Storm is a rush that hits up to five times; Captain Sword's blade holds the opponent it has hit as it swings down, and its last hit, which also lifts an opponent lying down, sends them off the screen into a hard knockdown.
 TRAIT	5HP steps forward and 5HK hops forward.
 MOVE	NORM	Stand LP	5LP	3	4	6	+2	+1	M	
 MOVE	NORM	Stand MP	5MP	6	2	21	-4	-9	M	Calc:Act
@@ -40,5 +40,5 @@ MOVE	SPEC	Commando Strike (air): Sho or Genity	air 896+K	-	-	-	-	-	-
 MOVE	SPEC	Commando Strike (air): Hoover	air 22+K	-	-	-	-	-	-	
 MOVE	SPEC	Captain Kick (LK)	214+LK	7	22(13)	31	KD	-21	M	
 MOVE	SPEC	Captain Kick (HK)	214+HK	7	24(15)	37	KD	-29	M	
-MOVE	HYPER	Captain Sword	236+PP	22	-	-	KD	-33	M	
+MOVE	HYPER	Captain Sword	236+PP	22	-	-	HKD	-33	M	
 MOVE	HYPER	Captain Storm	236+KK	37	10	39	HKD	-31	M	Calc:Rec

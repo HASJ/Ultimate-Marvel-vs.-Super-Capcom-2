@@ -24,6 +24,7 @@
 #define	pl38_at_t_kick			0x32	/* Partner jump-in attack */
 #define	pl38_at_jfire_l			0x33	/* Captain Fire in the air, light */
 #define	pl38_at_sword			0x34	/* Captain Sword: Commando and shl38_02 */
+#define	pl38_at_sword_last		0x3c	/* Captain Sword's last hit, at the bottom of the swing (shl38_02, its animations' cg_flag1 60) */
 #define	pl38_at_storm			0x3d	/* Captain Storm's rush, up to five hits */
 #define	pl38_at_storm_helper_1	0x3e	/* Captain Storm: helper type 1 flying across the opponent (shl38_01 type 1) */
 #define	pl38_at_storm_helper	0x3f	/* Captain Storm: helper types 0 and 2 flying across the opponent */

@@ -14,6 +14,8 @@ typedef struct SHL38_02_LOCAL_W {
 #define SHL38_02_LW( w )	( ( SHL38_02_LOCAL_W * )&( w )->obj_flag )
 
 static void shl38_02_main( PLAYER_WORK *ew );
+static void shl38_02_last_attr( PLAYER_WORK *ew );
+static void shl38_02_grip( PLAYER_WORK *ew, PLAYER_WORK *pl_w );
 
 /****************************************************************/
 PLAYER_WORK *Shl38_02_set( PLAYER_WORK *pl_w )
@@ -102,6 +104,7 @@ static void shl38_02_init( register PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	ew->dm_flag = HIT_ON | HIT_SHOT ;
 	ew->dir = 0xff ;
 	ew->timer0 = 10 ;
+	ew->timer1 = 0 ;	/* the blade holds the opponent (shl38_02_grip) */
 	ew->spd.y = DOT_Y( 160.0f ) ;
 	x = DOT_X( 8.0f ) ;
 	if( ew->disp_dir ) x = -DOT_X( 8.0f ) ;
@@ -306,12 +309,15 @@ static void shl38_02_head_swing( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 					if( t > 3 && t < 3 ) no = 47 ;	/* 3 twice */
 				}
 				ew->atck_no = no ;
+				shl38_02_last_attr( ew ) ;
 				HIT_RESET( ew ) ;
 			}
 			shl38_02_spd_set( ew, pl_w ) ;
 		}
 		ew->pos.x = pl_w->pos.x + ew->spd.x ;
 		ew->pos.y = pl_w->pos.y + ew->spd.y ;
+		if( ew->hit_flag && !( ew->hit_flag & HR_GUARD ) ) ew->timer1 = 1 ;
+		shl38_02_grip( ew, pl_w ) ;
 		if( !pl_w->hit_flag ) hit_work_set( ew ) ;
 	} else {
 		SHL38_02_LW( ew )->flag = 0 ;
@@ -357,6 +363,7 @@ static void shl38_02_chain_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w, PLAYER_WORK
 				if( t > 3 && t < 3 ) no = 47 ;	/* 3 twice */
 			}
 			ew->atck_no = no ;
+			shl38_02_last_attr( ew ) ;
 			HIT_RESET( ew ) ;
 		}
 	}
@@ -400,7 +407,44 @@ static void shl38_02_chain_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w, PLAYER_WORK
 		if( scr_in_ck( ew ) ) ew->disp_flag = 1 ;
 		else ew->disp_flag = 0 ;
 	} else ew->disp_flag = 0 ;
-	if( ew->hit_flag ) shl38_02_push( ew, ew->em_w ) ;
+	if( ew->hit_flag ){
+		if( !( ew->hit_flag & HR_GUARD ) ) head_w->timer1 = 1 ;	/* the blade holds the opponent from now on */
+		shl38_02_push( ew, ew->em_w ) ;
+	}
+}
+
+/*==============================================================*/
+/*			The last hit (pl38_at_sword_last) lifts an opponent	*/
+/*			lying down (ATR_DOWN_LIFT), so it takes its own		*/
+/*			flight off the screen in place of the bounce of a	*/
+/*			hit on the floor										*/
+/*==============================================================*/
+static void shl38_02_last_attr( PLAYER_WORK *ew )
+{
+	if( ( ew->atck_no & ATCK_NO_MASK ) == pl38_at_sword_last ) ew->atck_attr |= ATR_DOWN_LIFT ;
+	else ew->atck_attr &= ~ATR_DOWN_LIFT ;
+}
+
+/*==============================================================*/
+/*			Once the blade has hit (not on guard), it holds the	*/
+/*			opponent at its head as it swings down (dir 7 to	*/
+/*			12): never over it, nor farther ahead of Commando,	*/
+/*			so the last hit at the bottom of the swing lands. An	*/
+/*			opponent its hits sent up out of its reach (5HK, a	*/
+/*			launcher, in the corner) let that hit miss. The last	*/
+/*			hit lets go										*/
+/*==============================================================*/
+static void shl38_02_grip( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
+{
+	PLAYER_WORK *em = pl_w->target_w ;
+	Float reach, ahead ;
+
+	if( !ew->timer1 || ew->dir < 7 || ew->dir > 12 || !em || em->chain_no || em->routine_1 != PL_DAMAGE ) return ;
+	if( em->pl_stance != STANCE_AIR || ( em->dm_atck_no & ATCK_NO_MASK ) == pl38_at_sword_last ) return ;
+	if( em->pos.y > ew->pos.y ) em->pos.y = ew->pos.y < em->ground_y ? em->ground_y : ew->pos.y ;
+	reach = ew->pos.x - pl_w->pos.x ;
+	ahead = em->pos.x - pl_w->pos.x ;
+	if( reach > 0.0f ? ahead > reach : ahead < reach ) em->pos.x = ew->pos.x ;
 }
 
 /*==============================================================*/
