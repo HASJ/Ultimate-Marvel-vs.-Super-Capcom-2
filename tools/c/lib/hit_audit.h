@@ -87,6 +87,13 @@ void hit_audit_tables(const HitAudit *a, StrList *out);
  * freed; a pointer from an earlier call may be gone after the next. */
 HitAudit *hit_audit_shared(const char *root);
 
+/* Where PDS (src/pl_pds.c) cannot do its work: a hit row that PDS counts (a row of a table whose name starts with
+ * pds_, a test table left out) and whose move's own code writes what PDS takes from a hit step by step (the ground
+ * recovery, the air recovery, the hit stun, the reaction). Such a write comes after the hit and puts the property
+ * back. One line a write, for the hit row atck_no or for every row of the character (atck_no < 0); "" when there is
+ * none. Malloc'ed. */
+char *hit_audit_pds_conflicts(HitAudit *a, int64_t char_id, int64_t atck_no);
+
 /* dm_tbl: the handler an opponent in stance (0 standing, 1 crouching, 2 in the air, 3 lying down) gets from reaction
  * dm_no; NULL when the table has no such entry. */
 const char *hit_audit_handler(const HitAudit *a, int stance, int64_t dm_no);

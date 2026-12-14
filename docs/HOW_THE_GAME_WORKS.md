@@ -1262,7 +1262,9 @@ change `dm_no` before `dm_tbl` is called:
   opponent's reaction fields while its move runs (and such a write is lost when the move is cancelled in the hit
   stop), give the attack an attribute, and the engine names some hit rows in its own code. `tools/c/build/hit_audit`
   lists every such place from the source, and the move editor shows them for the hit row on show ("Also Decided
-  Outside This Hit Row"); see `tools/c/README.md`.
+  Outside This Hit Row"); see `tools/c/README.md`. A write of that kind also comes after PDS has taken a property
+  from the hit and puts it back, so a move with one must not be flagged for PDS as it is: `hit_audit` names every
+  such move, and its test suite fails on one.
 - The generated move lists (`docs/movelists/`) show a hit as these tables leave it on a standing opponent: a bounce
   that needs no airborne opponent and a row of `soft_down_rules` read `KD` in the on-hit column, a bounce with a row
   of `hard_down_rules` reads `HKD`, and a knockdown of `air_hit_rules` is the property `Soft KD vs Air` or

@@ -1,6 +1,8 @@
 /* hit_audit: lists what decides a hit's outcome outside its hit row (lib/hit_audit.h), from the game's source.
  *
- *   hit_audit [--root DIR]              one line a character: how many findings of each kind
+ *   hit_audit [--root DIR]              one line a character: how many findings of each kind, then every hit row
+ *                                       that PDS counts while the move's own code writes what PDS takes
+ *                                       (hit_audit_pds_conflicts); exit code 1 when there is one
  *   hit_audit [--root DIR] XX [XX ...]  the findings of the characters XX (ids in hex), each with the states and
  *                                       hit rows it is tied to
  *
@@ -74,6 +76,9 @@ static void print_char(HitAudit *a, const char *root, int64_t id)
         if (tied > 6) printf("    ... and %zu more states\n", tied - 6);
         if ((it->kind == HA_CODE || it->kind == HA_ATTR) && !tied && !it->atcks.n) printf("    tied to no state or hit row\n");
     }
+    char *conflicts = hit_audit_pds_conflicts(a, id, -1);
+    if (*conflicts) printf("conflict\n    %s\n", conflicts);
+    free(conflicts);
 }
 
 int main(int argc, char **argv)
@@ -91,6 +96,7 @@ int main(int argc, char **argv)
         return 2;
     }
     HitAudit *a = hit_audit_new(root);
+    int conflicts = 0;
     if (first) {
         for (int i = first; i < argc; i++) {
             if (!strcmp(argv[i], "--root")) {
@@ -109,8 +115,13 @@ int main(int argc, char **argv)
             printf("%02llx %-22s code %3zu  attribute %3zu  table %3zu  engine %3zu\n", (long long)id, c->name, n[HA_CODE],
                    n[HA_ATTR], n[HA_TABLE], n[HA_ENGINE]);
         }
+        for (int64_t id = 0; id < 0x3b; id++) { /* after the counts: what PDS cannot take, if anything */
+            char *text = (id >= 0x18 && id <= 0x1a) || !constants_char_by_id(id) ? util_xstrdup("") : hit_audit_pds_conflicts(a, id, -1);
+            if (*text) printf("%sconflict  %02llx  %s\n", conflicts++ ? "" : "\n", (long long)id, text);
+            free(text);
+        }
     }
     hit_audit_free(a);
     free(root);
-    return 0;
+    return conflicts ? 1 : 0;
 }

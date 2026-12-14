@@ -121,5 +121,13 @@ void suite_hit_audit(void)
     CHECK_INT_EQ(hit_audit_row_effects(a, 0x1e, 0x5b), (1u << HA_EFFECT_HARD_DOWN) | (1u << HA_EFFECT_NONE));
     CHECK_INT_EQ(hit_audit_row_effects(a, 0x00, 0x7f), 0);
     CHECK(hit_audit_shared(test_root()) == hit_audit_shared(test_root()));
+
+    /* PDS: no move that PDS counts has code of its own that writes what PDS takes from its hit (a failure names it) */
+    for (int64_t id = 0; id < 0x3b; id++) {
+        if (id >= 0x18 && id <= 0x1a) continue; /* Abyss */
+        char *conflicts = hit_audit_pds_conflicts(a, id, -1);
+        CHECK_STR_EQ(conflicts, "");
+        free(conflicts);
+    }
     hit_audit_free(a);
 }

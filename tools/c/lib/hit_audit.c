@@ -852,6 +852,36 @@ HitAudit *hit_audit_shared(const char *root)
     return a;
 }
 
+/* What PDS takes from a hit, step by step (pds_strip_set, src/pl_bounce.c): the fields that hold it. */
+static const char *const PDS_FIELDS[] = {"ukemi_flag", "recover_ng_flag", "recover_timer", "dm_recover_time", "dm_no"};
+
+char *hit_audit_pds_conflicts(HitAudit *a, int64_t char_id, int64_t atck_no)
+{
+    const HaItems *items = hit_audit_char(a, char_id);
+    StrBuf sb;
+    sb_init(&sb);
+    for (size_t t = 0; t < items->n; t++) {
+        const HaItem *rule = &items->v[t];
+        if (rule->kind != HA_TABLE || strncmp(rule->what, "pds_", 4) || strstr(rule->what, "test")) continue;
+        if (rule->atck_no < 0 || (atck_no >= 0 && rule->atck_no != atck_no)) continue;
+        for (size_t c = 0; c < items->n; c++) {
+            const HaItem *code = &items->v[c];
+            bool taken = false, sets = false;
+            if (code->kind != HA_CODE) continue;
+            for (size_t k = 0; k < sizeof PDS_FIELDS / sizeof PDS_FIELDS[0] && !taken; k++)
+                taken = !strcmp(code->what, PDS_FIELDS[k]);
+            for (size_t k = 0; k < code->atcks.n && !sets; k++) sets = code->atcks.v[k] == rule->atck_no;
+            if (!taken || !sets) continue;
+            if (sb.len) sb_putc(&sb, '\n');
+            sb_printf(&sb, "PDS counts hit row 0x%02llx (%s, %s:%lld), and the move's code writes the opponent's %s after "
+                           "the hit (%s, %s:%lld): PDS cannot take that from it",
+                      (long long)rule->atck_no, rule->what, rule->file, (long long)rule->line, code->what, code->func,
+                      code->file, (long long)code->line);
+        }
+    }
+    return sb_take(&sb);
+}
+
 bool hit_audit_item_applies(const HaItem *it, int64_t atck_no, const StrList *hints)
 {
     if (it->kind == HA_TABLE || it->kind == HA_ENGINE) return atck_no >= 0 && it->atck_no == atck_no;
@@ -904,6 +934,9 @@ char *hit_audit_row_text(HitAudit *a, int64_t char_id, int64_t atck_no, int64_t 
             break;
         }
     }
+    char *conflicts = hit_audit_pds_conflicts(a, char_id, atck_no);
+    if (*conflicts) sb_printf(&sb, "%s%s", sb.len ? "\n" : "", conflicts);
+    free(conflicts);
     const char *stand = hit_audit_handler(a, 0, dm_no);
     for (int st = 1; stand && st < 4; st++) {
         const char *h = hit_audit_handler(a, st, dm_no);
