@@ -106,5 +106,20 @@ void suite_hit_audit(void)
     text = hit_audit_row_text(a, 0x01, 0x7f, 1, NULL);
     CHECK(strstr(text, "Rule table") == NULL && strstr(text, "Move code") == NULL);
     free(text);
+
+    /* the move list's view: every rule table of the source has a known effect (a new table fails here until
+       hit_audit.c says what it does), and a row's effects are those of its tables */
+    StrList tables = {0};
+    hit_audit_tables(a, &tables);
+    CHECK(tables.n >= 6);
+    for (size_t i = 0; i < tables.n; i++) /* on a failure the table's name is the first text */
+        test_check_str(__FILE__, __LINE__, hit_audit_table_effect(tables.v[i]) == HA_EFFECT_UNKNOWN ? tables.v[i] : "",
+                       "", "a rule table with no effect listed in hit_audit.c", "none");
+    strlist_free(&tables);
+    CHECK_INT_EQ(hit_audit_table_effect("some_new_rules"), HA_EFFECT_UNKNOWN);
+    CHECK_INT_EQ(hit_audit_row_effects(a, 0x03, 0x4d), 1u << HA_EFFECT_SOFT_DOWN);
+    CHECK_INT_EQ(hit_audit_row_effects(a, 0x1e, 0x5b), (1u << HA_EFFECT_HARD_DOWN) | (1u << HA_EFFECT_NONE));
+    CHECK_INT_EQ(hit_audit_row_effects(a, 0x00, 0x7f), 0);
+    CHECK(hit_audit_shared(test_root()) == hit_audit_shared(test_root()));
     hit_audit_free(a);
 }

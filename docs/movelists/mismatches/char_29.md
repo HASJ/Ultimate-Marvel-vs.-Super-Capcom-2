@@ -28,8 +28,8 @@ Input `632+LP`, status OK.
 | hit | -29 | +6 | +35 |
 | blk | -36 | -27 | +9 |
 - code timer: `shl29_00_row:114 timer1 {'LP': -1, 'HP': -1}`
-- code timer: `quake_move:782 timer0 {'LP': 46, 'HP': 56}`
-- code timer: `quake_move:787 cancel_timer {'LP': 16, 'HP': 16}`
+- code timer: `quake_move:769 timer0 {'LP': 46, 'HP': 56}`
+- code timer: `quake_move:774 cancel_timer {'LP': 16, 'HP': 16}`
 
 ## Juggernaut (29): Earthquake Punch (HP) `sp_quake:HP`
 
@@ -43,8 +43,8 @@ Input `632+HP`, status OK.
 | hit | -37 | -20 | +17 |
 | blk | -44 | -37 | +7 |
 - code timer: `shl29_00_row:114 timer1 {'LP': -1, 'HP': -1}`
-- code timer: `quake_move:782 timer0 {'LP': 46, 'HP': 56}`
-- code timer: `quake_move:787 cancel_timer {'LP': 16, 'HP': 16}`
+- code timer: `quake_move:769 timer0 {'LP': 46, 'HP': 56}`
+- code timer: `quake_move:774 cancel_timer {'LP': 16, 'HP': 16}`
 
 ## Juggernaut (29): Juggernaut Punch (LP) `sp_punch:LP`
 
@@ -111,6 +111,6 @@ Input `236+PP`, status OK.
 | blk | - | -46 |  |
 
 Harness note: st_from_hit,contact_cut,contact_move
-- code timer: `headcrush_init:839 timer1 {'LP': 0, 'HP': 0}`
-- code timer: `headcrush_start:871 timer0 {'LP': 0, 'HP': 0}`
-- code timer: `headcrush_rush:900 timer0 {'LP': 8, 'HP': 8}`
+- code timer: `headcrush_init:826 timer1 {'LP': 0, 'HP': 0}`
+- code timer: `headcrush_start:858 timer0 {'LP': 0, 'HP': 0}`
+- code timer: `headcrush_rush:887 timer0 {'LP': 8, 'HP': 8}`

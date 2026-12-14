@@ -1000,7 +1000,10 @@ bool gen_build_fill_timing(GenRow *row, const FdPlDatCharData *data, const GenSt
         timing.recovery = recovery;
     }
 
-    if (hit) frame_data_derive_properties(data->char_id, atck_no.value, hit, bounce_rules, n_bounce_rules, &props);
+    if (hit) {
+        frame_data_derive_properties(data->char_id, atck_no.value, hit, bounce_rules, n_bounce_rules, opts.level.present,
+                                     opts.level.value, &props);
+    }
     if (timing.projectile) strlist_push(&props, "Projectile");
     if (n_states > 0 && opts.invuln) {
         FdSpanVec spans = {0};

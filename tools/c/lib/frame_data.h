@@ -291,6 +291,23 @@ void frame_data_function_bodies_free(StrMap *m);
 /* code_defense: {move macro: flags}; out is cleared first. */
 void frame_data_code_defense(const char *repo_root, int64_t char_id, int64_t depth, FdNamedLists *out);
 
+/* The reaction a hit row's hit has in the game, where the rule tables of src/pl_bounce.c change the row's own
+ * (pl_bounce_on_damage_pre), on a standing opponent and at the move's first use in a combo: a bounce that needs no
+ * airborne opponent (a rule of bounce_rules) makes it the launch without the air recovery (2), ending in a hard
+ * knockdown where hard_down_rules has the row (given as 21); without a bounce, a row of soft_down_rules makes it 2
+ * as well. A hold, a dizzy and a snapback (3, 5, 6, 12, 19) take no bounce. */
+int64_t frame_data_rule_reaction(int64_t char_id, int64_t atck_no, int64_t dm_no, const BounceRule *rules, size_t n_rules,
+                                 bool soft_down, bool hard_down);
+/* The reactions of a character's hit rows, known by their place among them: dm[i] is what rows[i]'s hit does. While
+ * one is in use, dm_no_of and reaction_tag answer from it for a hit row of `rows` (and so do the on-hit column and
+ * the properties). frame_data_reactions_use returns the one it replaces (NULL: none), to be put back. */
+typedef struct {
+    const HitData *rows;
+    size_t n;
+    uint8_t *dm;
+} FdReactions;
+const FdReactions *frame_data_reactions_use(const FdReactions *reactions);
+/* dm_no_of: the hit's reaction: the row's own number, or its place's in the reactions in use. */
 int64_t frame_data_dm_no_of(const HitData *hit);
 /* reaction_tag: NULL is None; the text is a static string or "DM<n>" written into buf. */
 const char *frame_data_reaction_tag(const HitData *hit, char buf[24]);
@@ -330,9 +347,11 @@ typedef struct {
 void frame_data_compute_advantage(const FdTiming *t, const HitData *hit, const FdI64Map *ref_damage, int64_t hit_tick,
                                   bool has_hit_row, int64_t hit_row, const HitData *const *other_hits, size_t n_other,
                                   const FdShotHit *shot, bool stop_steps, FdAdvantage *out);
-/* derive_properties: hit NULL is None; out is cleared first (its strings are copies). */
+/* derive_properties: hit NULL is None; out is cleared first (its strings are copies). has_level and level: the
+ * version of the move the row is for (0 light, else heavy), for what its rule does to an opponent in the air only
+ * ("Hard KD vs Air"); without one, both versions are named where they differ ("Hard KD vs Air (L)"). */
 void frame_data_derive_properties(int64_t char_id, int64_t atck_no, const HitData *hit, const BounceRule *rules,
-                                  size_t n_rules, StrList *out);
+                                  size_t n_rules, bool has_level, int64_t level, StrList *out);
 
 /* ---- frame_data_assist.c: assists, timers and move names ---- */
 

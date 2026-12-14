@@ -202,8 +202,32 @@ done:
 
 /* ---- reactions ---- */
 
+static const FdReactions *reactions_in_use;
+
+const FdReactions *frame_data_reactions_use(const FdReactions *reactions)
+{
+    const FdReactions *before = reactions_in_use;
+    reactions_in_use = reactions;
+    return before;
+}
+
+int64_t frame_data_rule_reaction(int64_t char_id, int64_t atck_no, int64_t dm_no, const BounceRule *rules, size_t n_rules,
+                                 bool soft_down, bool hard_down)
+{
+    bool bounce = false;
+    if (dm_no != 3 && dm_no != 5 && dm_no != 6 && dm_no != 12 && dm_no != 19) { /* bounce_hijack_ng */
+        for (size_t i = 0; i < n_rules && !bounce; i++)
+            bounce = rules[i].pl_type == char_id && rules[i].atck_no == atck_no && rules[i].prop && !rules[i].need_air;
+    }
+    if (bounce) return hard_down ? 21 : 2;
+    return soft_down ? 2 : dm_no;
+}
+
 int64_t frame_data_dm_no_of(const HitData *hit)
 {
+    const FdReactions *r = reactions_in_use;
+    if (r && r->n && (uintptr_t)hit >= (uintptr_t)r->rows && (uintptr_t)hit < (uintptr_t)(r->rows + r->n))
+        return r->dm[hit - r->rows];
     return hit->damage_type & CONST_DM_NO_MASK;
 }
 
@@ -519,8 +543,14 @@ void frame_data_compute_advantage(const FdTiming *t, const HitData *hit, const F
     }
 }
 
+/* The tag of what a rule does to an opponent in the air only, for one version: "" when it has none. */
+static const char *air_down_tag(const BounceAir *air)
+{
+    return !air->on ? "" : air->down == 2 ? "Hard KD vs Air" : air->down == 1 ? "Soft KD vs Air" : "";
+}
+
 void frame_data_derive_properties(int64_t char_id, int64_t atck_no, const HitData *hit, const BounceRule *rules,
-                                  size_t n_rules, StrList *out)
+                                  size_t n_rules, bool has_level, int64_t level, StrList *out)
 {
     strlist_free(out);
     if (hit) {
@@ -540,5 +570,16 @@ void frame_data_derive_properties(int64_t char_id, int64_t atck_no, const HitDat
         if (r->pl_type != char_id || r->atck_no != atck_no) continue;
         tag = (r->prop == 1 || r->prop == 2) ? "Ground Bounce" : (r->prop == 3 || r->prop == 4) ? "Wall Bounce" : "";
         if (*tag && !fd_has(out, tag)) strlist_push(out, tag);
+        if (has_level || !strcmp(air_down_tag(&r->air[0]), air_down_tag(&r->air[1]))) {
+            tag = air_down_tag(&r->air[has_level && level ? 1 : 0]);
+            if (*tag && !fd_has(out, tag)) strlist_push(out, tag);
+        } else {
+            for (int v = 0; v < 2; v++) {
+                char both[40];
+                tag = air_down_tag(&r->air[v]);
+                snprintf(both, sizeof both, "%s (%c)", tag, "LH"[v]);
+                if (*tag && !fd_has(out, both)) strlist_push(out, both);
+            }
+        }
     }
 }

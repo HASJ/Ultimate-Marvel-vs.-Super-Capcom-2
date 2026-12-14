@@ -156,12 +156,12 @@
     },
     "note": "",
     "code_timers": [
-      "shl2c_03_start:130 timer0 {'LK': 32, 'HK': 32}",
-      "shl2c_03_start:131 timer1 {'LK': 16, 'HK': 16}",
-      "shl2c_03_fly:158 timer0 {'LK': 64, 'HK': 64}",
-      "shl2c_03_fly:159 timer1 {'LK': 0, 'HK': 0}",
-      "shl2c_03_fly:173 timer1 {'LK': 16, 'HK': 16}",
-      "shl2c_03_hold:217 timer1 {'LK': 4, 'HK': 4}",
+      "shl2c_03_start:175 timer0 {'LK': 32, 'HK': 32}",
+      "shl2c_03_start:176 timer1 {'LK': 16, 'HK': 16}",
+      "shl2c_03_fly:209 timer0 {'LK': 64, 'HK': 64}",
+      "shl2c_03_fly:210 timer1 {'LK': 0, 'HK': 0}",
+      "shl2c_03_fly:223 timer1 {'LK': 16, 'HK': 16}",
+      "shl2c_03_hold:267 timer1 {'LK': 4, 'HK': 4}",
       "grav_move:778 timer1 {'LK': 60, 'HK': 60}",
       "grav_move:781 cancel_timer {'LK': 16, 'HK': 16}"
     ]

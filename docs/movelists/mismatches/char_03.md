@@ -75,7 +75,7 @@ Input `623+HP`, status OK.
 | st | 4 | 4 |  |
 | act | 26 | 26 |  |
 | rec | 48 | 48 |  |
-| hit | Launch | Launch |  |
+| hit | KD | KD |  |
 | blk | -56 | -54 | +2 |
 
 ## Morrigan (03): Darkness Illusion `sp_illusion:*`

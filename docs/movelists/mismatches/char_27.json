@@ -2,28 +2,28 @@
   {
     "char": "27",
     "name": "Ken",
-    "move_id": "norm_5hk",
-    "move": "Stand HK",
-    "input": "5HK",
-    "kind": "NORM",
+    "move_id": "cmd_6_hk",
+    "move": "Inazuma Kick",
+    "input": "6+HK",
+    "kind": "CMD",
     "air": false,
     "status": "OK",
     "computed": {
-      "st": "14",
-      "act": "4",
-      "rec": "24",
-      "hit": "Launch",
-      "blk": "-10"
+      "st": "13",
+      "act": "8",
+      "rec": "12",
+      "hit": "+3",
+      "blk": "-2"
     },
     "measured": {
-      "st": "14",
-      "act": "4",
-      "rec": "24",
-      "hit": "KD",
-      "blk": "-10"
+      "st": "31",
+      "act": "8",
+      "rec": "12",
+      "hit": "+3",
+      "blk": "-2"
     },
     "deltas": {
-      "hit": null
+      "st": 18
     },
     "note": "",
     "code_timers": []
@@ -58,7 +58,7 @@
     "code_timers": [
       "shl27_00_init:94 timer1 {'LP': 32, 'HP': 32}",
       "shl27_00_air_init:206 timer1 {'LP': 24, 'HP': 24}",
-      "hadou_move:1467 cancel_timer {'LP': 100, 'HP': 100}"
+      "hadou_move:1463 cancel_timer {'LP': 100, 'HP': 100}"
     ]
   },
   {
@@ -91,7 +91,7 @@
     "code_timers": [
       "shl27_00_init:94 timer1 {'LP': 32, 'HP': 32}",
       "shl27_00_air_init:206 timer1 {'LP': 24, 'HP': 24}",
-      "hadou_move:1467 cancel_timer {'LP': 100, 'HP': 100}"
+      "hadou_move:1463 cancel_timer {'LP': 100, 'HP': 100}"
     ]
   },
   {
@@ -151,7 +151,7 @@
     },
     "note": "",
     "code_timers": [
-      "tatsumaki_rise:1669 timer0 {'LK': 3, 'HK': 3}"
+      "tatsumaki_rise:1665 timer0 {'LK': 3, 'HK': 3}"
     ]
   },
   {
@@ -182,7 +182,7 @@
     },
     "note": "",
     "code_timers": [
-      "tatsumaki_rise:1669 timer0 {'LK': 3, 'HK': 3}"
+      "tatsumaki_rise:1665 timer0 {'LK': 3, 'HK': 3}"
     ]
   },
   {
@@ -214,7 +214,7 @@
     },
     "note": "",
     "code_timers": [
-      "jtatsumaki_init:1803 timer0 {'LK': 1, 'HK': 3}"
+      "jtatsumaki_init:1799 timer0 {'LK': 1, 'HK': 3}"
     ]
   },
   {
@@ -246,7 +246,7 @@
     },
     "note": "",
     "code_timers": [
-      "jtatsumaki_init:1803 timer0 {'LK': 1, 'HK': 3}"
+      "jtatsumaki_init:1799 timer0 {'LK': 1, 'HK': 3}"
     ]
   },
   {
@@ -337,12 +337,12 @@
     },
     "note": "far_clock,keep_rec",
     "code_timers": [
-      "shippu_init:2470 timer0 {'LK': 0, 'HK': 0}",
-      "shippu_kick:2516 timer0 {'LK': 1, 'HK': 1}",
-      "shippu_kick:2528 timer0 {'LK': 0, 'HK': 0}",
-      "shippu_kick:2530 timer1 {'LK': 4, 'HK': 4}",
-      "shippu_rush:2562 timer0 {'LK': 0, 'HK': 0}",
-      "shippu_mash:2659 timer0 {'LK': 6, 'HK': 6}"
+      "shippu_init:2466 timer0 {'LK': 0, 'HK': 0}",
+      "shippu_kick:2512 timer0 {'LK': 1, 'HK': 1}",
+      "shippu_kick:2524 timer0 {'LK': 0, 'HK': 0}",
+      "shippu_kick:2526 timer1 {'LK': 4, 'HK': 4}",
+      "shippu_rush:2558 timer0 {'LK': 0, 'HK': 0}",
+      "shippu_mash:2655 timer0 {'LK': 6, 'HK': 6}"
     ]
   }
 ]

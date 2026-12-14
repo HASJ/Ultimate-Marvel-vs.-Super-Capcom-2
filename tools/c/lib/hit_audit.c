@@ -8,6 +8,7 @@
 
 #include "constants.h"
 #include "csrc.h"
+#include "input_log.h"
 
 /* The opponent's fields that decide how a hit's reaction goes. A write to one of them through a pointer that is not
  * the function's own work is a finding. */
@@ -20,12 +21,24 @@ static const char *const REACTION_FIELDS[] = {
 /* The tables the move editor edits: their rows are in its form already. */
 static const char *const EDITED_TABLES[] = {"bounce_rules", "air_hit_rules"};
 
-enum { HA_MAX_REACTIONS = 40, HA_DISPATCH = 12, HA_SHARED = 4, HA_UP = 3, HA_DOWN = 4 };
+enum { HA_MAX_REACTIONS = 40, HA_DISPATCH = 12, HA_SHARED = 4, HA_UP = 3, HA_DOWN = 4, HA_ROWS = 128 };
 
 typedef struct {
     int64_t char_id;
     HaItems items;
 } HaCharCache;
+
+typedef struct {
+    char *path;
+    long long size;
+    unsigned long long time;
+} HaTableFile;
+
+/* The effects of a character's table rows, by hit row (hit_audit_row_effects). */
+typedef struct {
+    int64_t char_id;
+    unsigned bits[HA_ROWS];
+} HaCharEffects;
 
 struct HitAudit {
     char *root;
@@ -33,6 +46,8 @@ struct HitAudit {
     char *dm[4][HA_MAX_REACTIONS];       /* dm_tbl */
     size_t n_dm;
     VEC(HaCharCache *) chars;
+    VEC(HaCharEffects *) effects;
+    VEC(HaTableFile) table_files;        /* the files that hold a rule table, as they were when read */
 };
 
 /* ---- small helpers ---- */
@@ -360,6 +375,8 @@ HitAudit *hit_audit_new(const char *root)
 {
     HitAudit *a = util_xcalloc(1, sizeof *a);
     char *src = util_path_join(root, "src");
+    /* a mass read of which a caller uses a little: not noted file by file (hit_audit_note_inputs notes what counts) */
+    bool noting = input_log_suspend(true);
     StrList files = util_list_dir(src, "*.c");
     a->root = util_xstrdup(root);
     for (size_t i = 0; i < files.n; i++) {
@@ -376,6 +393,11 @@ HitAudit *hit_audit_new(const char *root)
             Spans spans = {0};
             snprintf(rel, sizeof rel, "src/%s", files.v[i]);
             if (tables) scan_tables(a, rel, s, raw, &spans);
+            if (spans.n) {
+                HaTableFile tf = {util_path_join(src, files.v[i]), 0, 0};
+                input_log_file_state(tf.path, &tf.size, &tf.time);
+                VEC_PUSH(&a->table_files, tf);
+            }
             if (names) scan_row_names(a, files.v[i], rel, s, &spans);
             if (dm) scan_dm_tbl(a, s);
             VEC_FREE(&spans);
@@ -385,6 +407,7 @@ HitAudit *hit_audit_new(const char *root)
     }
     strlist_free(&files);
     free(src);
+    input_log_suspend(noting);
     return a;
 }
 
@@ -397,6 +420,10 @@ void hit_audit_free(HitAudit *a)
         free(a->chars.v[i]);
     }
     VEC_FREE(&a->chars);
+    for (size_t i = 0; i < a->effects.n; i++) free(a->effects.v[i]);
+    VEC_FREE(&a->effects);
+    for (size_t i = 0; i < a->table_files.n; i++) free(a->table_files.v[i].path);
+    VEC_FREE(&a->table_files);
     for (int r = 0; r < 4; r++)
         for (size_t k = 0; k < HA_MAX_REACTIONS; k++) free(a->dm[r][k]);
     free(a->root);
@@ -724,6 +751,105 @@ bool hit_audit_table_edited(const char *table)
     for (size_t i = 0; i < sizeof EDITED_TABLES / sizeof EDITED_TABLES[0]; i++)
         if (!strcmp(table, EDITED_TABLES[i])) return true;
     return false;
+}
+
+/* What each rule table does to its hit, for the move list. A new table of the source belongs here. */
+static const struct {
+    const char *table;
+    HaEffect effect;
+} TABLE_EFFECTS[] = {
+    {"bounce_rules", HA_EFFECT_NONE},       /* the move list's builder reads it itself (c_data_parse_bounce_rules) */
+    {"air_hit_rules", HA_EFFECT_NONE},      /* the same */
+    {"launch_rules", HA_EFFECT_NONE},       /* the speed of a launch */
+    {"catch_bounce_rules", HA_EFFECT_NONE}, /* a throw's release: a plain throw has no hit row in the move list */
+    {"pds_rules", HA_EFFECT_NONE},          /* PDS counts the move's uses: the first is the hit as it is */
+    {"pds_test_rules", HA_EFFECT_NONE},
+    {"soft_down_rules", HA_EFFECT_SOFT_DOWN},
+    {"hard_down_rules", HA_EFFECT_HARD_DOWN},
+};
+
+HaEffect hit_audit_table_effect(const char *table)
+{
+    for (size_t i = 0; i < sizeof TABLE_EFFECTS / sizeof TABLE_EFFECTS[0]; i++)
+        if (!strcmp(table, TABLE_EFFECTS[i].table)) return TABLE_EFFECTS[i].effect;
+    return HA_EFFECT_UNKNOWN;
+}
+
+/* From the table rows alone (the character's code is not read): hit_audit_note_inputs names what this reads. */
+unsigned hit_audit_row_effects(HitAudit *a, int64_t char_id, int64_t atck_no)
+{
+    HaCharEffects *e = NULL;
+    if (atck_no < 0 || atck_no >= HA_ROWS) return 0;
+    for (size_t i = 0; i < a->effects.n && !e; i++)
+        if (a->effects.v[i]->char_id == char_id) e = a->effects.v[i];
+    if (!e) {
+        bool noting = input_log_suspend(true);
+        StrMap defs = load_defs(a->root, char_id);
+        input_log_suspend(noting);
+        e = util_xcalloc(1, sizeof *e);
+        e->char_id = char_id;
+        for (size_t i = 0; i < a->found.n; i++) {
+            const HaItem *it = &a->found.v[i];
+            int64_t row = it->atck_no;
+            SmapVal v;
+            if (it->kind != HA_TABLE || it->char_id != char_id) continue;
+            if (row < 0 && smap_get(&defs, it->func, &v)) row = v.i & 0x7f;
+            if (row >= 0 && row < HA_ROWS) e->bits[row] |= 1u << hit_audit_table_effect(it->what);
+        }
+        smap_free(&defs);
+        VEC_PUSH(&a->effects, e);
+    }
+    return e->bits[atck_no];
+}
+
+void hit_audit_note_inputs(const HitAudit *a, int64_t char_id)
+{
+    StrList noted = {0};
+    char rel[64];
+    for (size_t i = 0; i < a->found.n; i++) {
+        const HaItem *it = &a->found.v[i];
+        bool skip = it->kind != HA_TABLE || hit_audit_table_effect(it->what) == HA_EFFECT_NONE;
+        for (size_t k = 0; k < noted.n && !skip; k++) skip = !strcmp(noted.v[k], it->file);
+        if (skip) continue;
+        strlist_push(&noted, it->file);
+        input_log_note_join(a->root, it->file);
+    }
+    strlist_free(&noted);
+    snprintf(rel, sizeof rel, "include/pl%02x_def.h", (unsigned)char_id);
+    input_log_note_join(a->root, rel);
+}
+
+void hit_audit_tables(const HitAudit *a, StrList *out)
+{
+    for (size_t i = 0; i < a->found.n; i++) {
+        const HaItem *it = &a->found.v[i];
+        bool listed = it->kind != HA_TABLE;
+        for (size_t k = 0; k < out->n && !listed; k++) listed = !strcmp(out->v[k], it->what);
+        if (!listed) strlist_push(out, it->what);
+    }
+}
+
+HitAudit *hit_audit_shared(const char *root)
+{
+    static VEC(HitAudit *) kept;
+    for (size_t i = 0; i < kept.n; i++) {
+        HitAudit *a = kept.v[i];
+        bool same = true;
+        if (strcmp(a->root, root)) continue;
+        for (size_t k = 0; k < a->table_files.n && same; k++) {
+            long long size;
+            unsigned long long time;
+            input_log_file_state(a->table_files.v[k].path, &size, &time);
+            same = size == a->table_files.v[k].size && time == a->table_files.v[k].time;
+        }
+        if (same) return a;
+        hit_audit_free(a); /* a file of rule tables was written since: read again */
+        kept.v[i] = hit_audit_new(root);
+        return kept.v[i];
+    }
+    HitAudit *a = hit_audit_new(root);
+    VEC_PUSH(&kept, a);
+    return a;
 }
 
 bool hit_audit_item_applies(const HaItem *it, int64_t atck_no, const StrList *hints)

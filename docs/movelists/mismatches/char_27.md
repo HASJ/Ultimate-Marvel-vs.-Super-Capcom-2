@@ -2,17 +2,17 @@
 
 11 move(s) where the in-game measurement differs from the computed frame data.
 
-## Ken (27): Stand HK `norm_5hk`
+## Ken (27): Inazuma Kick `cmd_6_hk`
 
-Input `5HK`, status OK.
+Input `6+HK`, status OK.
 
 | Field | Computed | Measured | Delta |
 |-------|---------:|---------:|------:|
-| st | 14 | 14 |  |
-| act | 4 | 4 |  |
-| rec | 24 | 24 |  |
-| hit | Launch | KD |  |
-| blk | -10 | -10 |  |
+| st | 13 | 31 | +18 |
+| act | 8 | 8 |  |
+| rec | 12 | 12 |  |
+| hit | +3 | +3 |  |
+| blk | -2 | -2 |  |
 
 ## Ken (27): Hadouken (LP) `sp_hadou:LP`
 
@@ -27,7 +27,7 @@ Input `236+LP`, status OK.
 | blk | -18 | -18 |  |
 - code timer: `shl27_00_init:94 timer1 {'LP': 32, 'HP': 32}`
 - code timer: `shl27_00_air_init:206 timer1 {'LP': 24, 'HP': 24}`
-- code timer: `hadou_move:1467 cancel_timer {'LP': 100, 'HP': 100}`
+- code timer: `hadou_move:1463 cancel_timer {'LP': 100, 'HP': 100}`
 
 ## Ken (27): Hadouken (HP) `sp_hadou:HP`
 
@@ -42,7 +42,7 @@ Input `236+HP`, status OK.
 | blk | -21 | -21 |  |
 - code timer: `shl27_00_init:94 timer1 {'LP': 32, 'HP': 32}`
 - code timer: `shl27_00_air_init:206 timer1 {'LP': 24, 'HP': 24}`
-- code timer: `hadou_move:1467 cancel_timer {'LP': 100, 'HP': 100}`
+- code timer: `hadou_move:1463 cancel_timer {'LP': 100, 'HP': 100}`
 
 ## Ken (27): Shouryuuken (HP) `sp_shouryuu:HP`
 
@@ -67,7 +67,7 @@ Input `214+LK`, status OK.
 | rec | 32 | 32 |  |
 | hit | KD | KD |  |
 | blk | -16 | -36 | -20 |
-- code timer: `tatsumaki_rise:1669 timer0 {'LK': 3, 'HK': 3}`
+- code timer: `tatsumaki_rise:1665 timer0 {'LK': 3, 'HK': 3}`
 
 ## Ken (27): Tatsumaki Senpuukyaku (HK) `sp_tatsumaki:HK`
 
@@ -80,7 +80,7 @@ Input `214+HK`, status OK.
 | rec | 44 | 44 |  |
 | hit | KD | KD |  |
 | blk | -28 | -62 | -34 |
-- code timer: `tatsumaki_rise:1669 timer0 {'LK': 3, 'HK': 3}`
+- code timer: `tatsumaki_rise:1665 timer0 {'LK': 3, 'HK': 3}`
 
 ## Ken (27): Tatsumaki Senpuukyaku in the air (LK) `sp_jtatsumaki:LK`
 
@@ -93,7 +93,7 @@ Input `air 214+LK`, status OK.
 | rec | 6 | 18 | +12 |
 | hit | - | +17 |  |
 | blk | - | +16 |  |
-- code timer: `jtatsumaki_init:1803 timer0 {'LK': 1, 'HK': 3}`
+- code timer: `jtatsumaki_init:1799 timer0 {'LK': 1, 'HK': 3}`
 
 ## Ken (27): Tatsumaki Senpuukyaku in the air (HK) `sp_jtatsumaki:HK`
 
@@ -106,7 +106,7 @@ Input `air 214+HK`, status OK.
 | rec | 6 | 2 | -4 |
 | hit | - | +17 |  |
 | blk | - | +16 |  |
-- code timer: `jtatsumaki_init:1803 timer0 {'LK': 1, 'HK': 3}`
+- code timer: `jtatsumaki_init:1799 timer0 {'LK': 1, 'HK': 3}`
 
 ## Ken (27): Shouryuu Reppa `sp_reppa:*`
 
@@ -148,9 +148,9 @@ Input `214+KK`, status OK.
 | blk | -24 | -24 |  |
 
 Harness note: far_clock,keep_rec
-- code timer: `shippu_init:2470 timer0 {'LK': 0, 'HK': 0}`
-- code timer: `shippu_kick:2516 timer0 {'LK': 1, 'HK': 1}`
-- code timer: `shippu_kick:2528 timer0 {'LK': 0, 'HK': 0}`
-- code timer: `shippu_kick:2530 timer1 {'LK': 4, 'HK': 4}`
-- code timer: `shippu_rush:2562 timer0 {'LK': 0, 'HK': 0}`
-- code timer: `shippu_mash:2659 timer0 {'LK': 6, 'HK': 6}`
+- code timer: `shippu_init:2466 timer0 {'LK': 0, 'HK': 0}`
+- code timer: `shippu_kick:2512 timer0 {'LK': 1, 'HK': 1}`
+- code timer: `shippu_kick:2524 timer0 {'LK': 0, 'HK': 0}`
+- code timer: `shippu_kick:2526 timer1 {'LK': 4, 'HK': 4}`
+- code timer: `shippu_rush:2558 timer0 {'LK': 0, 'HK': 0}`
+- code timer: `shippu_mash:2655 timer0 {'LK': 6, 'HK': 6}`

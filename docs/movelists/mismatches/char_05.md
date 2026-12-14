@@ -1,6 +1,6 @@
 # Computed versus measured mismatches: Strider Hiryu (05)
 
-28 move(s) where the in-game measurement differs from the computed frame data.
+27 move(s) where the in-game measurement differs from the computed frame data.
 
 ## Strider Hiryu (05): Slide `cmd_3_hk`
 
@@ -16,6 +16,21 @@ Input `3+HK`, status OK.
 
 Harness note: far_whiff
 
+## Strider Hiryu (05): Ame no Murakumo (HP) `sp_murakumo:HP`
+
+Input `236+HP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 35 | 35 |  |
+| act | 4 | 4 |  |
+| rec | 31 | 31 |  |
+| hit | KD | HKD |  |
+| blk | -17 | -17 |  |
+
+Harness note: far_clock,keep_rec
+- code timer: `murakumo_init:1570 timer0 {'LP': 1, 'HP': 12}`
+
 ## Strider Hiryu (05): Warp (Teleport) (LP) `sp_warp:LP`
 
 Input `421+LP`, status OK.
@@ -29,7 +44,7 @@ Input `421+LP`, status OK.
 | blk | - | - |  |
 
 Harness note: non_attack
-- code timer: `warp_init:1643 timer0 {'LP': 20, 'LK': 20, 'HP': 20, 'HK': 20}`
+- code timer: `warp_init:1638 timer0 {'LP': 20, 'LK': 20, 'HP': 20, 'HK': 20}`
 
 ## Strider Hiryu (05): Warp (Teleport) (HP) `sp_warp:HP`
 
@@ -44,7 +59,7 @@ Input `421+HP`, status OK.
 | blk | - | - |  |
 
 Harness note: non_attack
-- code timer: `warp_init:1643 timer0 {'LP': 20, 'LK': 20, 'HP': 20, 'HK': 20}`
+- code timer: `warp_init:1638 timer0 {'LP': 20, 'LK': 20, 'HP': 20, 'HK': 20}`
 
 ## Strider Hiryu (05): Warp (Teleport) (LK) `sp_warp:LK`
 
@@ -59,7 +74,7 @@ Input `421+LK`, status OK.
 | blk | - | - |  |
 
 Harness note: non_attack
-- code timer: `warp_init:1643 timer0 {'LP': 20, 'LK': 20, 'HP': 20, 'HK': 20}`
+- code timer: `warp_init:1638 timer0 {'LP': 20, 'LK': 20, 'HP': 20, 'HK': 20}`
 
 ## Strider Hiryu (05): Warp (Teleport) (HK) `sp_warp:HK`
 
@@ -74,35 +89,7 @@ Input `421+HK`, status OK.
 | blk | - | - |  |
 
 Harness note: non_attack
-- code timer: `warp_init:1643 timer0 {'LP': 20, 'LK': 20, 'HP': 20, 'HK': 20}`
-
-## Strider Hiryu (05): Low Gram (HK) `sp_lgram:HK`
-
-Input `623+HK`, status OK.
-
-| Field | Computed | Measured | Delta |
-|-------|---------:|---------:|------:|
-| st | 20 | 20 |  |
-| act | 4 | 4 |  |
-| rec | 35 | 35 |  |
-| hit | Launch | KD |  |
-| blk | -13 | -13 |  |
-
-Harness note: st_only,keep_act,keep_rec
-- code timer: `lgram_init:1972 timer0 {'LK': 13, 'HK': 13}`
-
-## Strider Hiryu (05): Air Gram (HP) `sp_jgram:HP`
-
-Input `air 623+HP`, status OK.
-
-| Field | Computed | Measured | Delta |
-|-------|---------:|---------:|------:|
-| st | 19 | 19 |  |
-| act | 4 | 4 |  |
-| rec | 36 | 36 |  |
-| hit | Launch | KD |  |
-| blk | - | -13 |  |
-- code timer: `jgram_init:2021 timer0 {'LP': 14, 'HP': 14}`
+- code timer: `warp_init:1638 timer0 {'LP': 20, 'LK': 20, 'HP': 20, 'HK': 20}`
 
 ## Strider Hiryu (05): Kabe Hari Tsuki (LP) `sp_kabe:LP`
 
@@ -117,10 +104,10 @@ Input `214+LP`, status OK.
 | blk | - | - |  |
 
 Harness note: non_attack
-- code timer: `kabe_init:2091 timer0 {'LP': 32, 'HP': 32}`
-- code timer: `kabe_stick:2144 timer0 {'LP': 300, 'HP': 300}`
-- code timer: `kabe_stick:2145 timer1 {'LP': 0, 'HP': 0}`
-- code timer: `stick_dash_stick:2572 timer0 {'LP': 240, 'HP': 240}`
+- code timer: `kabe_init:2086 timer0 {'LP': 32, 'HP': 32}`
+- code timer: `kabe_stick:2139 timer0 {'LP': 300, 'HP': 300}`
+- code timer: `kabe_stick:2140 timer1 {'LP': 0, 'HP': 0}`
+- code timer: `stick_dash_stick:2567 timer0 {'LP': 240, 'HP': 240}`
 
 ## Strider Hiryu (05): Kabe Hari Tsuki (HP) `sp_kabe:HP`
 
@@ -135,10 +122,10 @@ Input `214+HP`, status OK.
 | blk | - | - |  |
 
 Harness note: non_attack
-- code timer: `kabe_init:2091 timer0 {'LP': 32, 'HP': 32}`
-- code timer: `kabe_stick:2144 timer0 {'LP': 300, 'HP': 300}`
-- code timer: `kabe_stick:2145 timer1 {'LP': 0, 'HP': 0}`
-- code timer: `stick_dash_stick:2572 timer0 {'LP': 240, 'HP': 240}`
+- code timer: `kabe_init:2086 timer0 {'LP': 32, 'HP': 32}`
+- code timer: `kabe_stick:2139 timer0 {'LP': 300, 'HP': 300}`
+- code timer: `kabe_stick:2140 timer1 {'LP': 0, 'HP': 0}`
+- code timer: `stick_dash_stick:2567 timer0 {'LP': 240, 'HP': 240}`
 
 ## Strider Hiryu (05): Wall Slide Kick `sp_kabe>wall_slide_kick`
 
@@ -204,7 +191,7 @@ Input `236+HK`, status OK.
 | st | 14 | 14 |  |
 | act | - | 1 |  |
 | rec | 18 | 18 |  |
-| hit | Launch | Launch |  |
+| hit | KD | KD |  |
 | blk | +10 | +10 |  |
 
 Harness note: whiffed,unblocked
@@ -223,7 +210,7 @@ Input `air 236+LP`, status OK.
 | blk | - | -47 |  |
 
 Harness note: air_low
-- code timer: `jexcalibur_start:2963 timer0 {'LP': 32, 'LK': 32, 'HP': 32, 'HK': 32}`
+- code timer: `jexcalibur_start:2958 timer0 {'LP': 32, 'LK': 32, 'HP': 32, 'HK': 32}`
 
 ## Strider Hiryu (05): Excalibur (HP) `sp_jexcalibur:HP`
 
@@ -238,7 +225,7 @@ Input `air 236+HP`, status OK.
 | blk | - | -4 |  |
 
 Harness note: air_low
-- code timer: `jexcalibur_start:2963 timer0 {'LP': 32, 'LK': 32, 'HP': 32, 'HK': 32}`
+- code timer: `jexcalibur_start:2958 timer0 {'LP': 32, 'LK': 32, 'HP': 32, 'HK': 32}`
 
 ## Strider Hiryu (05): Excalibur (LK) `sp_jexcalibur:LK`
 
@@ -251,7 +238,7 @@ Input `air 236+LK`, status OK.
 | rec | - | 5 |  |
 | hit | KD | KD |  |
 | blk | - | -1 |  |
-- code timer: `jexcalibur_start:2963 timer0 {'LP': 32, 'LK': 32, 'HP': 32, 'HK': 32}`
+- code timer: `jexcalibur_start:2958 timer0 {'LP': 32, 'LK': 32, 'HP': 32, 'HK': 32}`
 
 ## Strider Hiryu (05): Excalibur (HK) `sp_jexcalibur:HK`
 
@@ -264,7 +251,7 @@ Input `air 236+HK`, status OK.
 | rec | - | 23 |  |
 | hit | Launch | Launch |  |
 | blk | - | -5 |  |
-- code timer: `jexcalibur_start:2963 timer0 {'LP': 32, 'LK': 32, 'HP': 32, 'HK': 32}`
+- code timer: `jexcalibur_start:2958 timer0 {'LP': 32, 'LK': 32, 'HP': 32, 'HK': 32}`
 
 ## Strider Hiryu (05): Vajra `sp_vajra:*`
 
@@ -280,8 +267,8 @@ Input `214+K`, status OK.
 
 Harness note: far_clock,keep_rec
 - code timer: `shl05_05_up_init:110 timer0 {'LK': 8, 'HK': 8}`
-- code timer: `vajra_init:3318 timer0 {'LK': 15, 'HK': 15}`
-- code timer: `vajra_start:3331 timer1 {'LK': 8, 'HK': 8}`
+- code timer: `vajra_init:3313 timer0 {'LK': 15, 'HK': 15}`
+- code timer: `vajra_start:3326 timer1 {'LK': 8, 'HK': 8}`
 
 ## Strider Hiryu (05): Ouroboros `sp_ouroboros:*`
 
@@ -314,8 +301,8 @@ Input `236+KK`, status OK.
 
 Harness note: st_from_hit
 - code timer: `shl05_02_hit:563 timer0 {'LK': 24, 'HK': 24}`
-- code timer: `legion_wait:2850 timer0 {'LK': 48, 'HK': 48}`
-- code timer: `legion_move:2872 timer0 {'LK': 8, 'HK': 8}`
+- code timer: `legion_wait:2845 timer0 {'LK': 48, 'HK': 48}`
+- code timer: `legion_move:2867 timer0 {'LK': 8, 'HK': 8}`
 
 ## Strider Hiryu (05): Ragnarok `sp_ragnarok:*`
 
@@ -335,10 +322,10 @@ Harness note: far_whiff
 - code timer: `shl05_04_slash:163 timer0 {'LP': 16, 'HP': 16}`
 - code timer: `shl05_04_wait:206 timer0 {'LP': 16, 'HP': 16}`
 - code timer: `shl05_04_attack:274 timer0 {'LP': 16, 'HP': 16}`
-- code timer: `ragnarok_start:3124 timer0 {'LP': 24, 'HP': 24}`
-- code timer: `ragnarok_dash:3142 timer0 {'LP': 1, 'HP': 1}`
-- code timer: `ragnarok_catch:3197 timer0 {'LP': 12, 'HP': 12}`
-- code timer: `ragnarok_up:3228 timer0 {'LP': 192, 'HP': 192}`
+- code timer: `ragnarok_start:3119 timer0 {'LP': 24, 'HP': 24}`
+- code timer: `ragnarok_dash:3137 timer0 {'LP': 1, 'HP': 1}`
+- code timer: `ragnarok_catch:3192 timer0 {'LP': 12, 'HP': 12}`
+- code timer: `ragnarok_up:3223 timer0 {'LP': 192, 'HP': 192}`
 
 ## Strider Hiryu (05): Formation C (Bomb) (LK) `sp_formation_c:LK`
 

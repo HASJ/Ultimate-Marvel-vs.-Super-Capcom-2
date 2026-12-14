@@ -22,8 +22,8 @@ RES	03	cmd_1_hp	OK	7	4	4	22	+3	-4
 RES	03	cmd_j_2hk	OK	13	7	7	12	+18	+13	
 RES	03	sp_soul:LP	OK	16	1	1	35	+0	-7	st_from_hit
 RES	03	sp_soul:HP	OK	16	1	1	35	+0	-7	st_from_hit
-RES	03	sp_blade:LP	OK	4	12	12	32	Launch	-26	
-RES	03	sp_blade:HP	OK	4	26	26	48	Launch	-54	
+RES	03	sp_blade:LP	OK	4	12	12	32	KD	-26	
+RES	03	sp_blade:HP	OK	4	26	26	48	KD	-54	
 RES	03	sp_vector:*	OK	-	-	-	32	-	-	non_attack
 RES	03	sp_shell:*	OK	13	37	37	0	+21	+14	keep_act,until_land,keep_rec
 RES	03	sp_illusion:*	OK	30	1	1	280	KD	-39	st_from_hit,contact_cut,keep_act,keep_rec

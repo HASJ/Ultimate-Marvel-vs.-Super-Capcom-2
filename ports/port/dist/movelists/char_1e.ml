@@ -46,7 +46,7 @@ MOVE	SPEC	Ashura Senkuu F (LK+HP)	623+LK+HP	-	-	58	-	-	M	Invuln:1-46F;59-88F
 MOVE	SPEC	Ashura Senkuu F (LP+HK)	623+LP+HK	-	-	51	-	-	M	Invuln:1-46F;59-88F
 MOVE	SPEC	Ashura Senkuu B (LK+HP)	421+LK+HP	-	-	30	-	-	M	Invuln:1-46F;59-88F
 MOVE	SPEC	Ashura Senkuu B (LP+HK)	421+LP+HK	-	-	32	-	-	M	Invuln:1-46F;59-88F
-MOVE	SPEC	Tenma Kuujinkyaku (LK)	air 236+LK	13	11	12	+1	+0	M	
+MOVE	SPEC	Tenma Kuujinkyaku (LK)	air 236+LK	13	11	12	+1	+0	M	Hard KD vs Air
 MOVE	SPEC	Tenma Kuujinkyaku (HK)	air 236+HK	17	11	4	+12	+11	M	
 MOVE	HYPER	Tenma Gou Zankuu	air 236+PP	17	1	87	KD	+5	M	Projectile
 MOVE	HYPER	Shun Goku Satsu	LP, LP, 6, LK, HP	5	3	175	KD	-	M	Invuln:54-106F

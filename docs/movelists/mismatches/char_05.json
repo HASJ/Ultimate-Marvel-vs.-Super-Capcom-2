@@ -33,6 +33,37 @@
   {
     "char": "05",
     "name": "Strider Hiryu",
+    "move_id": "sp_murakumo:HP",
+    "move": "Ame no Murakumo (HP)",
+    "input": "236+HP",
+    "kind": "SPEC",
+    "air": false,
+    "status": "OK",
+    "computed": {
+      "st": "35",
+      "act": "4",
+      "rec": "31",
+      "hit": "KD",
+      "blk": "-17"
+    },
+    "measured": {
+      "st": "35",
+      "act": "4",
+      "rec": "31",
+      "hit": "HKD",
+      "blk": "-17"
+    },
+    "deltas": {
+      "hit": null
+    },
+    "note": "far_clock,keep_rec",
+    "code_timers": [
+      "murakumo_init:1570 timer0 {'LP': 1, 'HP': 12}"
+    ]
+  },
+  {
+    "char": "05",
+    "name": "Strider Hiryu",
     "move_id": "sp_warp:LP",
     "move": "Warp (Teleport) (LP)",
     "input": "421+LP",
@@ -58,7 +89,7 @@
     },
     "note": "non_attack",
     "code_timers": [
-      "warp_init:1643 timer0 {'LP': 20, 'LK': 20, 'HP': 20, 'HK': 20}"
+      "warp_init:1638 timer0 {'LP': 20, 'LK': 20, 'HP': 20, 'HK': 20}"
     ]
   },
   {
@@ -89,7 +120,7 @@
     },
     "note": "non_attack",
     "code_timers": [
-      "warp_init:1643 timer0 {'LP': 20, 'LK': 20, 'HP': 20, 'HK': 20}"
+      "warp_init:1638 timer0 {'LP': 20, 'LK': 20, 'HP': 20, 'HK': 20}"
     ]
   },
   {
@@ -120,7 +151,7 @@
     },
     "note": "non_attack",
     "code_timers": [
-      "warp_init:1643 timer0 {'LP': 20, 'LK': 20, 'HP': 20, 'HK': 20}"
+      "warp_init:1638 timer0 {'LP': 20, 'LK': 20, 'HP': 20, 'HK': 20}"
     ]
   },
   {
@@ -151,69 +182,7 @@
     },
     "note": "non_attack",
     "code_timers": [
-      "warp_init:1643 timer0 {'LP': 20, 'LK': 20, 'HP': 20, 'HK': 20}"
-    ]
-  },
-  {
-    "char": "05",
-    "name": "Strider Hiryu",
-    "move_id": "sp_lgram:HK",
-    "move": "Low Gram (HK)",
-    "input": "623+HK",
-    "kind": "SPEC",
-    "air": false,
-    "status": "OK",
-    "computed": {
-      "st": "20",
-      "act": "4",
-      "rec": "35",
-      "hit": "Launch",
-      "blk": "-13"
-    },
-    "measured": {
-      "st": "20",
-      "act": "4",
-      "rec": "35",
-      "hit": "KD",
-      "blk": "-13"
-    },
-    "deltas": {
-      "hit": null
-    },
-    "note": "st_only,keep_act,keep_rec",
-    "code_timers": [
-      "lgram_init:1972 timer0 {'LK': 13, 'HK': 13}"
-    ]
-  },
-  {
-    "char": "05",
-    "name": "Strider Hiryu",
-    "move_id": "sp_jgram:HP",
-    "move": "Air Gram (HP)",
-    "input": "air 623+HP",
-    "kind": "SPEC",
-    "air": true,
-    "status": "OK",
-    "computed": {
-      "st": "19",
-      "act": "4",
-      "rec": "36",
-      "hit": "Launch",
-      "blk": "-"
-    },
-    "measured": {
-      "st": "19",
-      "act": "4",
-      "rec": "36",
-      "hit": "KD",
-      "blk": "-13"
-    },
-    "deltas": {
-      "hit": null
-    },
-    "note": "",
-    "code_timers": [
-      "jgram_init:2021 timer0 {'LP': 14, 'HP': 14}"
+      "warp_init:1638 timer0 {'LP': 20, 'LK': 20, 'HP': 20, 'HK': 20}"
     ]
   },
   {
@@ -244,10 +213,10 @@
     },
     "note": "non_attack",
     "code_timers": [
-      "kabe_init:2091 timer0 {'LP': 32, 'HP': 32}",
-      "kabe_stick:2144 timer0 {'LP': 300, 'HP': 300}",
-      "kabe_stick:2145 timer1 {'LP': 0, 'HP': 0}",
-      "stick_dash_stick:2572 timer0 {'LP': 240, 'HP': 240}"
+      "kabe_init:2086 timer0 {'LP': 32, 'HP': 32}",
+      "kabe_stick:2139 timer0 {'LP': 300, 'HP': 300}",
+      "kabe_stick:2140 timer1 {'LP': 0, 'HP': 0}",
+      "stick_dash_stick:2567 timer0 {'LP': 240, 'HP': 240}"
     ]
   },
   {
@@ -278,10 +247,10 @@
     },
     "note": "non_attack",
     "code_timers": [
-      "kabe_init:2091 timer0 {'LP': 32, 'HP': 32}",
-      "kabe_stick:2144 timer0 {'LP': 300, 'HP': 300}",
-      "kabe_stick:2145 timer1 {'LP': 0, 'HP': 0}",
-      "stick_dash_stick:2572 timer0 {'LP': 240, 'HP': 240}"
+      "kabe_init:2086 timer0 {'LP': 32, 'HP': 32}",
+      "kabe_stick:2139 timer0 {'LP': 300, 'HP': 300}",
+      "kabe_stick:2140 timer1 {'LP': 0, 'HP': 0}",
+      "stick_dash_stick:2567 timer0 {'LP': 240, 'HP': 240}"
     ]
   },
   {
@@ -407,14 +376,14 @@
       "st": "14",
       "act": "-",
       "rec": "18",
-      "hit": "Launch",
+      "hit": "KD",
       "blk": "+10"
     },
     "measured": {
       "st": "14",
       "act": "1",
       "rec": "18",
-      "hit": "Launch",
+      "hit": "KD",
       "blk": "+10"
     },
     "deltas": {
@@ -453,7 +422,7 @@
     },
     "note": "air_low",
     "code_timers": [
-      "jexcalibur_start:2963 timer0 {'LP': 32, 'LK': 32, 'HP': 32, 'HK': 32}"
+      "jexcalibur_start:2958 timer0 {'LP': 32, 'LK': 32, 'HP': 32, 'HK': 32}"
     ]
   },
   {
@@ -484,7 +453,7 @@
     },
     "note": "air_low",
     "code_timers": [
-      "jexcalibur_start:2963 timer0 {'LP': 32, 'LK': 32, 'HP': 32, 'HK': 32}"
+      "jexcalibur_start:2958 timer0 {'LP': 32, 'LK': 32, 'HP': 32, 'HK': 32}"
     ]
   },
   {
@@ -515,7 +484,7 @@
     },
     "note": "",
     "code_timers": [
-      "jexcalibur_start:2963 timer0 {'LP': 32, 'LK': 32, 'HP': 32, 'HK': 32}"
+      "jexcalibur_start:2958 timer0 {'LP': 32, 'LK': 32, 'HP': 32, 'HK': 32}"
     ]
   },
   {
@@ -546,7 +515,7 @@
     },
     "note": "",
     "code_timers": [
-      "jexcalibur_start:2963 timer0 {'LP': 32, 'LK': 32, 'HP': 32, 'HK': 32}"
+      "jexcalibur_start:2958 timer0 {'LP': 32, 'LK': 32, 'HP': 32, 'HK': 32}"
     ]
   },
   {
@@ -580,8 +549,8 @@
     "note": "far_clock,keep_rec",
     "code_timers": [
       "shl05_05_up_init:110 timer0 {'LK': 8, 'HK': 8}",
-      "vajra_init:3318 timer0 {'LK': 15, 'HK': 15}",
-      "vajra_start:3331 timer1 {'LK': 8, 'HK': 8}"
+      "vajra_init:3313 timer0 {'LK': 15, 'HK': 15}",
+      "vajra_start:3326 timer1 {'LK': 8, 'HK': 8}"
     ]
   },
   {
@@ -651,8 +620,8 @@
     "note": "st_from_hit",
     "code_timers": [
       "shl05_02_hit:563 timer0 {'LK': 24, 'HK': 24}",
-      "legion_wait:2850 timer0 {'LK': 48, 'HK': 48}",
-      "legion_move:2872 timer0 {'LK': 8, 'HK': 8}"
+      "legion_wait:2845 timer0 {'LK': 48, 'HK': 48}",
+      "legion_move:2867 timer0 {'LK': 8, 'HK': 8}"
     ]
   },
   {
@@ -688,10 +657,10 @@
       "shl05_04_slash:163 timer0 {'LP': 16, 'HP': 16}",
       "shl05_04_wait:206 timer0 {'LP': 16, 'HP': 16}",
       "shl05_04_attack:274 timer0 {'LP': 16, 'HP': 16}",
-      "ragnarok_start:3124 timer0 {'LP': 24, 'HP': 24}",
-      "ragnarok_dash:3142 timer0 {'LP': 1, 'HP': 1}",
-      "ragnarok_catch:3197 timer0 {'LP': 12, 'HP': 12}",
-      "ragnarok_up:3228 timer0 {'LP': 192, 'HP': 192}"
+      "ragnarok_start:3119 timer0 {'LP': 24, 'HP': 24}",
+      "ragnarok_dash:3137 timer0 {'LP': 1, 'HP': 1}",
+      "ragnarok_catch:3192 timer0 {'LP': 12, 'HP': 12}",
+      "ragnarok_up:3223 timer0 {'LP': 192, 'HP': 192}"
     ]
   },
   {

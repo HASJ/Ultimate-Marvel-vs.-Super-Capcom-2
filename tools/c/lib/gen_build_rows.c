@@ -8,6 +8,7 @@
 
 #include "constants.h"
 #include "frame_data_cmd.h"
+#include "hit_audit.h"
 #include "pyre.h"
 #include "rearm.h"
 #include "routine_run.h"
@@ -364,6 +365,35 @@ static PyJson *routines_of(const PyJson *entry)
         pyjson_free(ref);
     }
     return out;
+}
+
+/* What the game makes of each hit row's reaction where a rule table changes it (frame_data_rule_reaction), from the
+ * bounce rules of the options and the tables hit_audit finds in the source: in use while a page's rows are built, so
+ * that the on-hit column and the properties are the hit's and not only the row's. */
+static const FdReactions *reactions_begin(const GenBuildOptions *options, const FdPlDatCharData *data, FdReactions *mine)
+{
+    const BounceVec *bounce = options->bounce;
+    HitAudit *audit = hit_audit_shared(options->root);
+    hit_audit_note_inputs(audit, data->char_id);
+    mine->rows = data->hit_data.v;
+    mine->n = data->hit_data.n;
+    mine->dm = util_xmalloc(mine->n ? mine->n : 1);
+    for (size_t i = 0; i < mine->n; i++) {
+        unsigned effects = hit_audit_row_effects(audit, data->char_id, (int64_t)i);
+        mine->dm[i] = (uint8_t)frame_data_rule_reaction(data->char_id, (int64_t)i,
+                                                        mine->rows[i].damage_type & CONST_DM_NO_MASK,
+                                                        bounce ? bounce->v : NULL, bounce ? bounce->n : 0,
+                                                        (effects >> HA_EFFECT_SOFT_DOWN) & 1,
+                                                        (effects >> HA_EFFECT_HARD_DOWN) & 1);
+    }
+    return frame_data_reactions_use(mine);
+}
+
+static void reactions_end(const FdReactions *before, FdReactions *mine)
+{
+    frame_data_reactions_use(before);
+    free(mine->dm);
+    memset(mine, 0, sizeof *mine);
 }
 
 static void fill_row(BuildPage *build, GenRow *row, const GenState *states, size_t n_states,
@@ -1352,8 +1382,8 @@ static int assist_air(const BuildPage *build, const FdAssistInfo *assist, const 
     return MC_NONE;
 }
 
-static void assist_hit_props(const BuildPage *build, const HitData *hit, int64_t atck, const FdState *states,
-                             size_t n_states, StrList *props)
+static void assist_hit_props(const BuildPage *build, const HitData *hit, int64_t atck, bool has_level, int64_t level,
+                             const FdState *states, size_t n_states, StrList *props)
 {
     if (hit->damage > 0) VEC_PUSH(props, format("Dmg:%" PRId64, hit->damage));
     int64_t guard = hit->atck_kind & CONST_A_GUARD_MASK;
@@ -1365,7 +1395,7 @@ static void assist_hit_props(const BuildPage *build, const HitData *hit, int64_t
     StrList extra = {0};
     const BounceVec *bounce = build->options->bounce;
     frame_data_derive_properties(build->data->char_id, atck, hit, bounce ? bounce->v : NULL,
-                                  bounce ? bounce->n : 0, &extra);
+                                  bounce ? bounce->n : 0, has_level, level, &extra);
     for (size_t i = 0; i < extra.n; i++) {
         const char *p = extra.v[i];
         if (!has_text(props, p) && strcmp(p, "Overhead") && strcmp(p, "Low") && strcmp(p, "Unblockable") &&
@@ -1431,7 +1461,7 @@ static void build_assists(BuildPage *build, const McCatalog *catalog, const PyJs
                 FdState state = {s->group, s->anim, s->effect};
                 VEC_PUSH(&states, state);
             }
-            if (hit) assist_hit_props(build, hit, atck, states.v, states.n, &row.props);
+            if (hit) assist_hit_props(build, hit, atck, a->has_level, a->level, states.v, states.n, &row.props);
             if (states.n) {
                 FdSpanVec spans = {0};
                 frame_data_invuln_spans(build->data, states.v, states.n, FRAME_DATA_HOLD_DUR, &spans);
@@ -1514,7 +1544,10 @@ bool gen_build_refill(const GenBuildOptions *options, const FdPlDatCharData *dat
                             pyjson_get_int(pyjson_arr_get(nml, 2))};
         opts.nml = &normal;
     }
+    FdReactions reactions;
+    const FdReactions *before = reactions_begin(options, data, &reactions);
     fill_row(&build, &next, row->states.v, row->states.n, row->atck_no, truth(get(r, "air")), &opts);
+    reactions_end(before, &reactions);
     strlist_free(&extra);
     if (build.error) {
         gen_row_free(&next);
@@ -1627,6 +1660,8 @@ bool gen_build_page(const GenBuildOptions *options, int64_t character, const FdP
     free(src_name);
     free(src_path);
     read_command_acts(&build);
+    FdReactions reactions;
+    const FdReactions *reactions_before = reactions_begin(options, data, &reactions);
     span_end();
 
     char *name = gen_page_char_name(character);
@@ -1651,6 +1686,7 @@ bool gen_build_page(const GenBuildOptions *options, int64_t character, const FdP
     span_begin("gen.page.moves");
     build_moves(&build, catalog, overrides, &rows);
     span_end();
+    reactions_end(reactions_before, &reactions);
 
     for (size_t i = 0; i < rows.n; i++) {
         const StrList *notes = &rows.v[i].notes;

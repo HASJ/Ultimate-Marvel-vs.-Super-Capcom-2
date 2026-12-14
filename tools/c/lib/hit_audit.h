@@ -63,6 +63,30 @@ bool hit_audit_table_edited(const char *table);
  * atck_no < 0, hints NULL). */
 bool hit_audit_item_applies(const HaItem *it, int64_t atck_no, const StrList *hints);
 
+/* What a rule table's row does to its hit, by the table's name, for a reader that needs the outcome and not the
+ * line (the move list's builder). A table found in the source that the list in hit_audit.c does not name is
+ * HA_EFFECT_UNKNOWN: the hit_audit test fails until someone says there what the table does. */
+typedef enum {
+    HA_EFFECT_NONE,      /* nothing a move list shows, or a table its builder reads itself (bounce_rules, air_hit_rules) */
+    HA_EFFECT_SOFT_DOWN, /* the hit launches without the air recovery (reaction 2): a soft knockdown */
+    HA_EFFECT_HARD_DOWN, /* the hit's bounce ends in a hard knockdown */
+    HA_EFFECT_UNKNOWN
+} HaEffect;
+HaEffect hit_audit_table_effect(const char *table);
+/* The effects of the table rows of a character's hit row: the bit (1u << effect) of each. */
+unsigned hit_audit_row_effects(HitAudit *a, int64_t char_id, int64_t atck_no);
+/* The audit reads the source without noting it in the input logs (lib/input_log.h): a caller that keeps a record of
+ * what its result depends on notes here what hit_audit_row_effects of the character answers from: the files that hold
+ * a table with an effect, and the character's header of row names. */
+void hit_audit_note_inputs(const HitAudit *a, int64_t char_id);
+/* The rule tables found in the source, each name once, in the order found. Appended to out. */
+void hit_audit_tables(const HitAudit *a, StrList *out);
+
+/* The audit of the repository at root: read on the first call and kept for the process, and read again when a file
+ * that held a rule table has changed since (a table added to another file is seen by a new process only). Not to be
+ * freed; a pointer from an earlier call may be gone after the next. */
+HitAudit *hit_audit_shared(const char *root);
+
 /* dm_tbl: the handler an opponent in stance (0 standing, 1 crouching, 2 in the air, 3 lying down) gets from reaction
  * dm_no; NULL when the table has no such entry. */
 const char *hit_audit_handler(const HitAudit *a, int stance, int64_t dm_no);

@@ -1,6 +1,6 @@
 MVC2ML 1
 CHAR	03	Morrigan	full
-ASSIST	alpha	Shadow Blade (H)	Anti-air	Silhouette Blade	Pos:-48,Dmg:12,Mid,Launch
+ASSIST	alpha	Shadow Blade (H)	Anti-air	Silhouette Blade	Pos:-48,Dmg:12,Mid,KD
 ASSIST	beta	Soul Fist (H)	Projectile	Finishing Shower	Pos:+80,Dmg:15,Mid,Projectile
 ASSIST	gamma	Soul Fist (H)	Balance	Silhouette Blade	Pos:+80,Dmg:15,Mid,Projectile
 TRAIT	Soul Fist (236+P) and Shadow Blade (623+P) use the same command in the air; the air versions have no row of their own.
@@ -31,8 +31,8 @@ MOVE	CMD	Down-back Heavy Punch	1+HP	7	4	22	+3	-4	M
 MOVE	CMD	Jump Down HK (stop)	j.2HK	13	7	12	+18	+13	M	Overhead,AirFin
 MOVE	SPEC	Soul Fist (LP)	236+LP	16	1	35	+0	-7	M	Projectile
 MOVE	SPEC	Soul Fist (HP)	236+HP	16	1	35	+0	-7	M	Projectile
-MOVE	SPEC	Shadow Blade (LP)	623+LP	4	12	32	Launch	-26	M	
-MOVE	SPEC	Shadow Blade (HP)	623+HP	4	26	48	Launch	-54	M	
+MOVE	SPEC	Shadow Blade (LP)	623+LP	4	12	32	KD	-26	M	
+MOVE	SPEC	Shadow Blade (HP)	623+HP	4	26	48	KD	-54	M	
 MOVE	SPEC	Vector Drain	63214+P	-	-	32	-	-	M	Throw
 MOVE	SPEC	Diagonal Soul Fist (LP)	214+LP	16	1	35	+2	-7	M	Projectile,Calc:Blk
 MOVE	SPEC	Diagonal Soul Fist (HP)	214+HP	16	1	35	+0	-7	M	Projectile,Calc:Hit/Blk

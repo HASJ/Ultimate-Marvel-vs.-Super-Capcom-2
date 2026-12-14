@@ -1,6 +1,18 @@
 # Computed versus measured mismatches: Akuma (1e)
 
-20 move(s) where the in-game measurement differs from the computed frame data.
+21 move(s) where the in-game measurement differs from the computed frame data.
+
+## Akuma (1e): Zugai Hasatsu `cmd_6_hp`
+
+Input `6+HP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 17 | 27 | +10 |
+| act | 8 | 8 |  |
+| rec | 16 | 16 |  |
+| hit | -1 | -1 |  |
+| blk | -6 | -6 |  |
 
 ## Akuma (1e): Hop Kick `cmd_6_hk`
 
@@ -124,7 +136,7 @@ Harness note: st_from_hit
 
 ## Akuma (1e): Ashura Senkuu F (LK+HP) `sp_ashura:LP`
 
-Input `623+LP+HK`, status OK.
+Input `623+LK+HP`, status OK.
 
 | Field | Computed | Measured | Delta |
 |-------|---------:|---------:|------:|
@@ -137,17 +149,17 @@ Input `623+LP+HK`, status OK.
 Harness note: non_attack
 - code timer: `pls1e_02_init:52 timer0 {'LP': 8, 'LK': 8, 'HP': 8, 'HK': 8}`
 - code timer: `ashura_ef_set:2291 timer0 {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}`
-- code timer: `ashura_air_init:2315 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}`
-- code timer: `ashura_air_glide:2344 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}`
-- code timer: `ashura_init:2372 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}`
-- code timer: `ashura_move:2394 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}`
-- code timer: `ashura_stop:2417 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}`
-- code timer: `ashura_end:2436 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}`
-- code timer: `ashura_end:2438 cancel_timer {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}`
+- code timer: `ashura_air_init:2320 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}`
+- code timer: `ashura_air_glide:2350 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}`
+- code timer: `ashura_init:2382 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}`
+- code timer: `ashura_move:2404 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}`
+- code timer: `ashura_stop:2427 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}`
+- code timer: `ashura_end:2446 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}`
+- code timer: `ashura_end:2448 cancel_timer {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}`
 
 ## Akuma (1e): Ashura Senkuu F (LP+HK) `sp_ashura:LK`
 
-Input `623+LK+HP`, status OK.
+Input `623+LP+HK`, status OK.
 
 | Field | Computed | Measured | Delta |
 |-------|---------:|---------:|------:|
@@ -160,17 +172,17 @@ Input `623+LK+HP`, status OK.
 Harness note: non_attack
 - code timer: `pls1e_02_init:52 timer0 {'LP': 8, 'LK': 8, 'HP': 8, 'HK': 8}`
 - code timer: `ashura_ef_set:2291 timer0 {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}`
-- code timer: `ashura_air_init:2315 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}`
-- code timer: `ashura_air_glide:2344 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}`
-- code timer: `ashura_init:2372 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}`
-- code timer: `ashura_move:2394 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}`
-- code timer: `ashura_stop:2417 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}`
-- code timer: `ashura_end:2436 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}`
-- code timer: `ashura_end:2438 cancel_timer {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}`
+- code timer: `ashura_air_init:2320 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}`
+- code timer: `ashura_air_glide:2350 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}`
+- code timer: `ashura_init:2382 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}`
+- code timer: `ashura_move:2404 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}`
+- code timer: `ashura_stop:2427 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}`
+- code timer: `ashura_end:2446 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}`
+- code timer: `ashura_end:2448 cancel_timer {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}`
 
 ## Akuma (1e): Ashura Senkuu B (LK+HP) `sp_ashura_b:LP`
 
-Input `421+LP+HK`, status OK.
+Input `421+LK+HP`, status OK.
 
 | Field | Computed | Measured | Delta |
 |-------|---------:|---------:|------:|
@@ -183,13 +195,13 @@ Input `421+LP+HK`, status OK.
 Harness note: non_attack
 - code timer: `pls1e_02_init:52 timer0 {'LP': 8, 'LK': 8, 'HP': 8, 'HK': 8}`
 - code timer: `ashura_ef_set:2291 timer0 {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}`
-- code timer: `ashura_air_init:2315 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}`
-- code timer: `ashura_air_glide:2344 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}`
-- code timer: `ashura_b_init:2475 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}`
+- code timer: `ashura_air_init:2320 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}`
+- code timer: `ashura_air_glide:2350 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}`
+- code timer: `ashura_b_init:2485 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}`
 
 ## Akuma (1e): Ashura Senkuu B (LP+HK) `sp_ashura_b:LK`
 
-Input `421+LK+HP`, status OK.
+Input `421+LP+HK`, status OK.
 
 | Field | Computed | Measured | Delta |
 |-------|---------:|---------:|------:|
@@ -202,9 +214,9 @@ Input `421+LK+HP`, status OK.
 Harness note: non_attack
 - code timer: `pls1e_02_init:52 timer0 {'LP': 8, 'LK': 8, 'HP': 8, 'HK': 8}`
 - code timer: `ashura_ef_set:2291 timer0 {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}`
-- code timer: `ashura_air_init:2315 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}`
-- code timer: `ashura_air_glide:2344 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}`
-- code timer: `ashura_b_init:2475 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}`
+- code timer: `ashura_air_init:2320 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}`
+- code timer: `ashura_air_glide:2350 cancel_timer {'LP': 2, 'LK': 2, 'HP': 2, 'HK': 2}`
+- code timer: `ashura_b_init:2485 timer0 {'LP': 0, 'LK': 0, 'HP': 0, 'HK': 0}`
 
 ## Akuma (1e): Tenma Kuujinkyaku (LK) `sp_kuujin:LK`
 
@@ -217,7 +229,7 @@ Input `air 236+LK`, status OK.
 | rec | - | 12 |  |
 | hit | - | +1 |  |
 | blk | - | +0 |  |
-- code timer: `kuujin_init:3069 timer0 {'LK': 0, 'HK': 0}`
+- code timer: `kuujin_init:3079 timer0 {'LK': 0, 'HK': 0}`
 
 ## Akuma (1e): Tenma Kuujinkyaku (HK) `sp_kuujin:HK`
 
@@ -230,7 +242,7 @@ Input `air 236+HK`, status OK.
 | rec | - | 4 |  |
 | hit | - | +12 |  |
 | blk | - | +11 |  |
-- code timer: `kuujin_init:3069 timer0 {'LK': 0, 'HK': 0}`
+- code timer: `kuujin_init:3079 timer0 {'LK': 0, 'HK': 0}`
 
 ## Akuma (1e): Tenma Gou Zankuu `sp_tenma:*`
 
@@ -263,12 +275,12 @@ Input `LP, LP, 6, LK, HP`, status OK.
 | blk | - | - |  |
 
 Harness note: unblocked
-- code timer: `shungoku_init:2578 timer0 {'LP': 40, 'HP': 40}`
-- code timer: `shungoku_run:2650 timer0 {'LP': 16, 'HP': 16}`
-- code timer: `shungoku_catch:2666 timer0 {'LP': 64, 'HP': 64}`
-- code timer: `shungoku_catch:2667 timer1 {'LP': 4, 'HP': 4}`
-- code timer: `shungoku_hits:2695 timer1 {'LP': 4, 'HP': 4}`
-- code timer: `shungoku_hits:2720 timer0 {'LP': 64, 'HP': 64}`
+- code timer: `shungoku_init:2588 timer0 {'LP': 40, 'HP': 40}`
+- code timer: `shungoku_run:2660 timer0 {'LP': 16, 'HP': 16}`
+- code timer: `shungoku_catch:2676 timer0 {'LP': 64, 'HP': 64}`
+- code timer: `shungoku_catch:2677 timer1 {'LP': 4, 'HP': 4}`
+- code timer: `shungoku_hits:2705 timer1 {'LP': 4, 'HP': 4}`
+- code timer: `shungoku_hits:2730 timer0 {'LP': 64, 'HP': 64}`
 
 ## Akuma (1e): Messatsu Gou Shouryuu `sp_gou_shouryuu:*`
 
@@ -303,7 +315,7 @@ Harness note: st_from_hit
 - code timer: `shl1e_01_head_init:205 timer0 {'LP': 2, 'HP': 2}`
 - code timer: `shl1e_01_head_wait:244 timer0 {'LP': 2, 'HP': 2}`
 - code timer: `shl1e_01_head_wait:252 timer0 {'LP': 2, 'HP': 2}`
-- code timer: `gou_hadou_init:2962 timer0 {'LP': 40, 'HP': 40}`
+- code timer: `gou_hadou_init:2972 timer0 {'LP': 40, 'HP': 40}`
 
 ## Akuma (1e): Messatsu Gou Rasen `sp_gou_rasen:*`
 
@@ -316,6 +328,6 @@ Input `236+KK`, status OK.
 | rec | 50 | 50 |  |
 | hit | Launch | KD |  |
 | blk | - | -88 |  |
-- code timer: `gou_rasen_wait:3410 timer0 {'LK': 45, 'HK': 45}`
-- code timer: `gou_rasen_wait:3411 timer1 {'LK': 0, 'HK': 0}`
-- code timer: `gou_rasen_rise:3439 timer0 {'LK': 1, 'HK': 1}`
+- code timer: `gou_rasen_wait:3422 timer0 {'LK': 45, 'HK': 45}`
+- code timer: `gou_rasen_wait:3423 timer1 {'LK': 0, 'HK': 0}`
+- code timer: `gou_rasen_rise:3451 timer0 {'LK': 1, 'HK': 1}`

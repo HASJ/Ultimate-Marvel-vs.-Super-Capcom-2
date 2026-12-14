@@ -13,7 +13,7 @@ Assists
 -------
   Slot  | Assist           | Type       | THC Hyper        | Details
   ------+------------------+------------+------------------+---------------------------------
-  Alpha | Shadow Blade (H) | Anti-air   | Silhouette Blade | Pos:-48, Dmg:12, Mid, Launch
+  Alpha | Shadow Blade (H) | Anti-air   | Silhouette Blade | Pos:-48, Dmg:12, Mid, KD
   Beta  | Soul Fist (H)    | Projectile | Finishing Shower | Pos:+80, Dmg:15, Mid, Projectile
   Gamma | Soul Fist (H)    | Balance    | Silhouette Blade | Pos:+80, Dmg:15, Mid, Projectile
 
@@ -50,21 +50,21 @@ Command Normals
 
 Specials
 --------
-  Move                             | Input      | St | Act | Rec | Hit    | Blk | Src | Properties
-  ---------------------------------+------------+----+-----+-----+--------+-----+-----+------------------------
-  Soul Fist (LP)                   | 236+LP     | 16 | 1   | 35  | +0     | -7  | [M] | Projectile
-  Soul Fist (HP)                   | 236+HP     | 16 | 1   | 35  | +0     | -7  | [M] | Projectile
-  Shadow Blade (LP)                | 623+LP     | 4  | 12  | 32  | Launch | -26 | [M] |
-  Shadow Blade (HP)                | 623+HP     | 4  | 26  | 48  | Launch | -54 | [M] |
-  Vector Drain                     | 63214+P    | -  | -   | 32  | -      | -   | [M] | Throw
-  Diagonal Soul Fist (LP)          | 214+LP     | 16 | 1   | 35  | +2     | -7  | [M] | Projectile,Calc:Blk
-  Diagonal Soul Fist (HP)          | 214+HP     | 16 | 1   | 35  | +0     | -7  | [M] | Projectile,Calc:Hit/Blk
-  Horizontal Aerial Soul Fist (LP) | air 214+LP | 11 | 1   | 44  | -      | -   | [M] | Air Finisher,Projectile
-  Horizontal Aerial Soul Fist (HP) | air 214+HP | 11 | 1   | 44  | -      | -   | [M] | Air Finisher,Projectile
-  Soul Drain                       | 236+K      | 26 | -   | 35  | +0     | -7  | [C] | Projectile
-  Aerial Soul Drain (LK)           | air 236+LK | 21 | 1   | 44  | -      | -   | [M] | Air Finisher,Projectile
-  Aerial Soul Drain (HK)           | air 236+HK | 21 | 1   | 44  | -      | -   | [M] | Air Finisher,Projectile
-  Shell Kick (air)                 | air 214+K  | 13 | -   | -   | +21    | +14 | [M] | Overhead
+  Move                             | Input      | St | Act | Rec | Hit | Blk | Src | Properties
+  ---------------------------------+------------+----+-----+-----+-----+-----+-----+------------------------
+  Soul Fist (LP)                   | 236+LP     | 16 | 1   | 35  | +0  | -7  | [M] | Projectile
+  Soul Fist (HP)                   | 236+HP     | 16 | 1   | 35  | +0  | -7  | [M] | Projectile
+  Shadow Blade (LP)                | 623+LP     | 4  | 12  | 32  | KD  | -26 | [M] |
+  Shadow Blade (HP)                | 623+HP     | 4  | 26  | 48  | KD  | -54 | [M] |
+  Vector Drain                     | 63214+P    | -  | -   | 32  | -   | -   | [M] | Throw
+  Diagonal Soul Fist (LP)          | 214+LP     | 16 | 1   | 35  | +2  | -7  | [M] | Projectile,Calc:Blk
+  Diagonal Soul Fist (HP)          | 214+HP     | 16 | 1   | 35  | +0  | -7  | [M] | Projectile,Calc:Hit/Blk
+  Horizontal Aerial Soul Fist (LP) | air 214+LP | 11 | 1   | 44  | -   | -   | [M] | Air Finisher,Projectile
+  Horizontal Aerial Soul Fist (HP) | air 214+HP | 11 | 1   | 44  | -   | -   | [M] | Air Finisher,Projectile
+  Soul Drain                       | 236+K      | 26 | -   | 35  | +0  | -7  | [C] | Projectile
+  Aerial Soul Drain (LK)           | air 236+LK | 21 | 1   | 44  | -   | -   | [M] | Air Finisher,Projectile
+  Aerial Soul Drain (HK)           | air 236+HK | 21 | 1   | 44  | -   | -   | [M] | Air Finisher,Projectile
+  Shell Kick (air)                 | air 214+K  | 13 | -   | -   | +21 | +14 | [M] | Overhead
 
 Hypers
 ------

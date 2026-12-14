@@ -59,8 +59,8 @@
     "note": "",
     "code_timers": [
       "shl29_00_row:114 timer1 {'LP': -1, 'HP': -1}",
-      "quake_move:782 timer0 {'LP': 46, 'HP': 56}",
-      "quake_move:787 cancel_timer {'LP': 16, 'HP': 16}"
+      "quake_move:769 timer0 {'LP': 46, 'HP': 56}",
+      "quake_move:774 cancel_timer {'LP': 16, 'HP': 16}"
     ]
   },
   {
@@ -93,8 +93,8 @@
     "note": "",
     "code_timers": [
       "shl29_00_row:114 timer1 {'LP': -1, 'HP': -1}",
-      "quake_move:782 timer0 {'LP': 46, 'HP': 56}",
-      "quake_move:787 cancel_timer {'LP': 16, 'HP': 16}"
+      "quake_move:769 timer0 {'LP': 46, 'HP': 56}",
+      "quake_move:774 cancel_timer {'LP': 16, 'HP': 16}"
     ]
   },
   {
@@ -243,9 +243,9 @@
     },
     "note": "st_from_hit,contact_cut,contact_move",
     "code_timers": [
-      "headcrush_init:839 timer1 {'LP': 0, 'HP': 0}",
-      "headcrush_start:871 timer0 {'LP': 0, 'HP': 0}",
-      "headcrush_rush:900 timer0 {'LP': 8, 'HP': 8}"
+      "headcrush_init:826 timer1 {'LP': 0, 'HP': 0}",
+      "headcrush_start:858 timer0 {'LP': 0, 'HP': 0}",
+      "headcrush_rush:887 timer0 {'LP': 8, 'HP': 8}"
     ]
   }
 ]
