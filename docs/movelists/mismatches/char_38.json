@@ -63,7 +63,7 @@
     },
     "note": "st_from_hit",
     "code_timers": [
-      "fire_move:1016 cancel_timer {'LP': 16, 'HP': 16}"
+      "fire_move:1022 cancel_timer {'LP': 16, 'HP': 16}"
     ]
   },
   {
@@ -98,7 +98,7 @@
     },
     "note": "st_from_hit",
     "code_timers": [
-      "fire_move:1016 cancel_timer {'LP': 16, 'HP': 16}"
+      "fire_move:1022 cancel_timer {'LP': 16, 'HP': 16}"
     ]
   },
   {

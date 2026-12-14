@@ -14,7 +14,7 @@
     - [x] Being hit or thrown before the helper comes cancels it
   - [x] Can be used in the air and during another special move: no pose, Commando only calls the helper's name and his glasses flash
     - [x] In the air the command is 896K and 896HP+LK, so air 236P (Captain Fire) and air 236HP+LK throw the fireball and never call a helper
-    - [/] The flash lights his palette line 0, as Captain Corridor's does; that it lights only the glasses is not checked yet
+    - [ ] The flash is Captain Corridor's, and it lights his whole body white, not only the glasses (the user's screenshot of 2026-12-14 shows the Corridor flash on his whole body)
   - [x] Air versions
     - [x] Sho (LK) drops from the top of the screen onto the opponent, his speed across aimed so his slash lands on him
     - [x] Genity (HK) drops from over the top of the screen, right above the opponent, and dives straight down on him
@@ -35,5 +35,6 @@
   - [x] Once it hits, a super jump input (down, then up) cancels it into a super jump, so he follows the launched opponent up
     - [x] Up alone gives a normal jump: the cancel rule's jump bit allows both, as for Strider's Vajra
     - [x] No cancel on a whiff or on guard
+    - [x] A cancel while the move's flash has him lit puts his colours back (he stayed lit, white, until the user's report of 2026-12-14)
 - [x] 236PP, 236KK (Captain Sword, Captain Storm)
   - [x] He can active tag during them, and call assists or tag as usual while their helpers are out (the stock helpers locked every team move)

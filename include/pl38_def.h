@@ -57,6 +57,7 @@ typedef struct PL38_LOCAL_W {
 	Sint8	strike_air;		/* the call was made in the air: the helper's air version (its shl38_00 sub_type 1) */
 	Sint8	strike_pose;	/* the call was made on the ground outside a special move: he strikes the pose once he stands still */
 	Uint8	strike_out;		/* kept at 2 while a Commando Strike's helper is out: another call costs gauge (s_pl38.c strike_cost) */
+	Uint8	flash_lit;		/* 1 while flash_ck has lit him (Captain Corridor, Captain Storm): pl38_main puts his colours back if he leaves the move lit, as a jump cancel does */
 } PL38_LOCAL_W;
 
 #define	PL38_LW( pl )	( ( PL38_LOCAL_W * )( pl )->tlocal )

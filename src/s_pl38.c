@@ -367,6 +367,12 @@ void pl38_main( PLAYER_WORK *pl_w )
 {
 	if( PL38_LW( pl_w )->shot_timer ) PL38_LW( pl_w )->shot_timer -- ;
 	if( PL38_LW( pl_w )->strike_out ) PL38_LW( pl_w )->strike_out -- ;
+	/* a move that flashes him (flash_ck) puts his colours back at its end; one cancelled while he was lit (Captain
+	   Corridor into a jump) left him lit */
+	if( PL38_LW( pl_w )->flash_lit && pl_w->act_st != N_SPECIAL && pl_w->act_st != N_SUPER ){
+		PL38_LW( pl_w )->flash_lit = 0 ;
+		pl_color_set( pl_w, PC_DEFAULT ) ;
+	}
 	strike_wait_ck( pl_w ) ;
 	strike_pose_ck( pl_w ) ;
 }
@@ -1095,9 +1101,11 @@ static void flash_ck( PLAYER_WORK *pl_w )
 		pl_w->cg_type = 0 ;
 		pl_w->routine_2 ++ ;
 		pl_color_set( pl_w, PC_DEFAULT ) ;
+		PL38_LW( pl_w )->flash_lit = 0 ;
 	} else if( -- PL38_LW( pl_w )->wait_timer < 0 ){
 		PL38_LW( pl_w )->wait_timer = PL38_LW( pl_w )->flash_wait ;
 		PL38_LW( pl_w )->unk_02 ^= 1 ;
+		PL38_LW( pl_w )->flash_lit = PL38_LW( pl_w )->unk_02 & 1 ;
 		if( !( PL38_LW( pl_w )->unk_02 & 1 ) ) pl_color_set( pl_w, PC_DEFAULT ) ;
 		else ef_color_set( pl_w, 0, 4, 1 ) ;
 	}
