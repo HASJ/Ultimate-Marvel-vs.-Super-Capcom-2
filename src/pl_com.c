@@ -4,6 +4,7 @@
 #include "player.h"
 #include "pl1e_def.h"
 #include "pl03_def.h"
+#include "pl2f_def.h"
 #include "pl_act.h"
 
 /* each character's least height for an air dash, in 256ths of 2.142857 */
@@ -611,8 +612,12 @@ Uint8 pl_rbeat_pct( const PLAYER_WORK *pl_w )
 	for( r = rbeat_rules ; r->pl_type != 0xff ; r ++ ){
 		if( r->pl_type == pl_w->pl_type ) return r->pct ;
 	}
+	/* Silver Samurai with the lightning element on (Toki-Rai, elem 1): his code chains every normal, on the ground
+	   and in either jump, through the super jump's tables (nml_atck and jump_atck, s_pl2f.c), so that chain (six
+	   normals, 80%) is read wherever he is (the user, 2026-12-14) */
 	n = pl_w->pl_type < sizeof( rbeat_chain_len ) / sizeof( rbeat_chain_len[0] )
-		? rbeat_chain_len[pl_w->pl_type][pl_w->pl_stance != STANCE_AIR ? 0 : pl_w->sjump_flag ? 2 : 1] : 0 ;
+		? rbeat_chain_len[pl_w->pl_type][( pl_w->pl_type == PL_SILVER_SAMURAI && PL2F_LW( pl_w )->elem == 1 ) ? 2
+			: pl_w->pl_stance != STANCE_AIR ? 0 : pl_w->sjump_flag ? 2 : 1] : 0 ;
 	if( !n || n > 6 ) return RBEAT_DEFAULT_PCT ;
 	return RBEAT_DEFAULT_PCT - RBEAT_CHAIN_STEP_PCT * ( 6 - n ) ;
 }
