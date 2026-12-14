@@ -166,6 +166,49 @@ static void overlay_results(void)
     free(file);
 }
 
+/* The twelfth field of a results line, the measured outcome against an airborne opponent: a difference from what the
+ * data gives (GenRow.air) is a mismatch of its own and a line of the report; an equal one, a move that did not touch
+ * him ("-") and a line written before the field existed are none. */
+static void air_outcomes(void)
+{
+    const char *lp[] = {"4", "3", "8", "+4", "+3"};
+    static const char *const ids[] = {"norm_5lp", "norm_5mp", "norm_5hp", "norm_5lk"};
+    GenCharPage page = gen_page_new(0, "Ryu");
+    for (size_t i = 0; i < 4; i++) {
+        VEC_PUSH(&page.rows, normal("Stand", "5X", ids[i], lp));
+        page.rows.v[i].air = util_xstrdup(i == 1 ? "KD" : "Launch");
+    }
+    GenPages pages = {0};
+    VEC_PUSH(&pages, page);
+    char *file = util_path_join(test_tmp(), "gen_render_air.txt");
+    gen_outputs_write_text(file, GEN_RES_MAGIC "\n"
+        "RES\t00\tnorm_5lp\tOK\t4\t3\t3\t8\t+4\t+3\t\tLaunch\n"
+        "RES\t00\tnorm_5mp\tOK\t4\t3\t3\t8\t+4\t+3\t\tHKD\n"
+        "RES\t00\tnorm_5hp\tOK\t4\t3\t3\t8\t+4\t+3\t\t-\n"
+        "RES\t00\tnorm_5lk\tOK\t4\t3\t3\t8\t+4\t+3\t\n");
+    GenMeasurements results = gen_merge_parse_measured(file);
+    CHECK_INT_EQ(results.n, 4);
+    if (results.n == 4) {
+        CHECK_STR_EQ(results.v[1].air, "HKD");
+        CHECK_STR_EQ(results.v[3].air, "");
+    }
+    PyJson *mismatches = gen_merge_measured(&pages, &results);
+    CHECK_INT_EQ(pyjson_arr_len(mismatches), 1);
+    if (pyjson_arr_len(mismatches) == 1) {
+        const PyJson *entry = pyjson_arr_get(mismatches, 0);
+        CHECK_STR_EQ(pyjson_get_str(pyjson_obj_get(entry, "move_id")), "norm_5mp");
+        CHECK_STR_EQ(pyjson_get_str(pyjson_obj_get(pyjson_obj_get(entry, "computed"), "air")), "KD");
+        CHECK_STR_EQ(pyjson_get_str(pyjson_obj_get(pyjson_obj_get(entry, "measured"), "air")), "HKD");
+    }
+    char *report = gen_render_mismatches(mismatches, NULL);
+    CHECK(strstr(report, "| vs air | KD | HKD |  |\n") != NULL);
+    free(report);
+    pyjson_free(mismatches);
+    gen_merge_measurements_free(&results);
+    gen_pages_free(&pages);
+    free(file);
+}
+
 static jmp_buf bad_header_jump;
 
 static void expect_bad_header(const char *message)
@@ -193,5 +236,7 @@ void suite_gen_render(void)
 {
     fixed_merge_cases();
     overlay_results();
+    air_outcomes();
     bad_header();
+
 }

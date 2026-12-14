@@ -1279,6 +1279,10 @@ change `dm_no` before `dm_tbl` is called:
  that only an opponent in the air takes (`need_air`) is the property `Ground Bounce vs
   Air` or `Wall Bounce vs Air` (`GB vs Air`, `WB vs Air` in the game's own list); any other bounce is `Ground Bounce`
   or `Wall Bounce`. A measured value still takes the computed one's place where the measurement has one.
+  The measurement also hits an opponent held in the air with each move (`ports/README.md`), and the generator compares
+  that outcome with what these tables and the air stance's row of `dm_tbl` give: a difference is in the character's
+  mismatch report (`docs/movelists/mismatches/`, the `vs air` line).
+
 - The first wall contact from a wall-bounce hit rebounds. The second stops the fighter at the wall and drops
   them straight into a soft knockdown. Later wall-bounce hits follow their launch into a soft knockdown, with normal
   wall limits and no wall-hit reaction. Forced wall bounces follow the same rule.

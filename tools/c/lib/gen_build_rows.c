@@ -380,6 +380,16 @@ static const FdReactions *reactions_begin(const GenBuildOptions *options, const 
     mine->dm = util_xmalloc(mine->n ? mine->n : 1);
     for (size_t i = 0; i < mine->n; i++) {
         unsigned effects = hit_audit_row_effects(audit, data->char_id, (int64_t)i);
+        if (options->air) {
+            int64_t dm = mine->rows[i].damage_type & CONST_DM_NO_MASK;
+            const char *handler = hit_audit_handler(audit, 2, dm);
+            mine->dm[i] = (uint8_t)frame_data_air_reaction(data->char_id, (int64_t)i, dm,
+                                                           handler ? hit_audit_reaction_of(audit, handler) : -1,
+                                                           bounce ? bounce->v : NULL, bounce ? bounce->n : 0,
+                                                           (effects >> HA_EFFECT_SOFT_DOWN) & 1,
+                                                           (effects >> HA_EFFECT_HARD_DOWN) & 1);
+            continue;
+        }
         mine->dm[i] = (uint8_t)frame_data_rule_reaction(data->char_id, (int64_t)i,
                                                         mine->rows[i].damage_type & CONST_DM_NO_MASK,
                                                         bounce ? bounce->v : NULL, bounce ? bounce->n : 0,
@@ -1620,9 +1630,36 @@ static void append_clean(StrList *dst, const PyJson *values)
     }
 }
 
+bool gen_build_air_outcomes(const GenBuildOptions *options, GenCharPage *page, char **error)
+{
+    static const char *const names[] = {"HKD", "KD", "Launch", "Snap", "Dizzy", "Freeze"}; /* the harness's names (tm_reaction) */
+    GenBuildOptions air = *options;
+    GenCharPage built;
+    air.air = true;
+    if (!gen_build_page(&air, page->char_id, NULL, NULL, NULL, &built, error)) return false;
+    for (size_t i = 0; i < built.rows.n; i++) {
+        const GenRow *from = &built.rows.v[i];
+        const char *outcome = NULL;
+        if (!*from->move_id) continue;
+        if (has_text(&from->props, "Hard KD vs Air")) outcome = "HKD";
+        else if (has_text(&from->props, "Soft KD vs Air")) outcome = "KD";
+        for (size_t k = 0; !outcome && k < sizeof names / sizeof *names; k++)
+            if (!strcmp(from->hit, names[k])) outcome = names[k];
+        for (size_t j = 0; j < page->rows.n; j++) { /* the row a measurement of this move goes to: the first with its id */
+            GenRow *to = &page->rows.v[j];
+            if (strcmp(to->move_id, from->move_id)) continue;
+            if (!to->air && outcome) to->air = util_xstrdup(outcome);
+            break;
+        }
+    }
+    gen_page_free(&built);
+    return true;
+}
+
 bool gen_build_page(const GenBuildOptions *options, int64_t character, const FdPlDatCharData *data,
                     const McCatalog *catalog, const PyJson *overrides, GenCharPage *out, char **error)
 {
+
     if (error) *error = NULL;
     char *issue = NULL;
     FdPlDatCharData loaded = {0};

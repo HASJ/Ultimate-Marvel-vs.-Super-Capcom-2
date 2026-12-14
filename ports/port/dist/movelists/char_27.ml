@@ -26,7 +26,7 @@ MOVE	NORM	Jump HP	j.HP	9	5	13	+20	+13	M	Overhead,AirFin
 MOVE	NORM	Jump LK	j.LK	4	10	4	+14	+9	M	Overhead
 MOVE	NORM	Jump MK	j.MK	7	3	13	+17	+12	M	Overhead,Calc:Act/Rec
 MOVE	NORM	Jump HK	j.HK	8	6	14	-1	-6	M	Overhead,AirFin
-MOVE	CMD	Inazuma Kick	6+HK	31	8	12	+3	-2	M	Overhead,GB vs Air
+MOVE	CMD	Inazuma Kick	6+HK	13	8	12	+3	-2	M	Overhead,GB vs Air
 MOVE	CMD	Jump Up MK	j.8MK	7	12	12	+17	+12	M	Overhead,Calc:Act/Rec
 MOVE	CMD	Jump Up HK	j.8HK	10	6	13	+19	+12	M	Overhead,AirFin
 MOVE	CMD	Air Throw	j.4/6+HP	-	-	-	-	-	-	Throw

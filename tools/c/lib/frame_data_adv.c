@@ -228,6 +228,20 @@ int64_t frame_data_rule_reaction(int64_t char_id, int64_t atck_no, int64_t dm_no
     return dm_no;
 }
 
+int64_t frame_data_air_reaction(int64_t char_id, int64_t atck_no, int64_t dm_no, int64_t air_dm, const BounceRule *rules,
+                                size_t n_rules, bool soft_down, bool hard_down)
+{
+    bool bounce = false, hijack_ng = dm_no == 3 || dm_no == 5 || dm_no == 6 || dm_no == 12 || dm_no == 19; /* bounce_hijack_ng */
+    if (!hijack_ng) {
+        for (size_t i = 0; i < n_rules && !bounce; i++)
+            bounce = rules[i].pl_type == char_id && rules[i].atck_no == atck_no && rules[i].prop;
+    }
+    if (bounce) return hard_down ? 21 : 2;
+    if (soft_down && !hijack_ng) return 2;
+    return air_dm >= 0 ? air_dm : dm_no;
+}
+
+
 
 int64_t frame_data_dm_no_of(const HitData *hit)
 {

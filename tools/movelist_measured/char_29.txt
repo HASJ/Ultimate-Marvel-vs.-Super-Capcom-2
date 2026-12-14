@@ -13,7 +13,7 @@ RES	29	norm_2mk	OK	11	1	1	0	KD	-21	st_from_hit,keep_act,keep_rec,chain
 RES	29	norm_2hk	OK	15	5	5	44	-23	-30	
 RES	29	norm_jlp	OK	7	14	14	8	-	-	whiffed,unblocked,not_air
 RES	29	norm_jmp	OK	10	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy
-RES	29	norm_jhp	OK	13	5	5	15	-	+17	keep_rec
+RES	29	norm_jhp	OK	13	5	5	15	-	+17	keep_rec	KD
 RES	29	norm_jlk	OK	7	12	12	8	+6	+5	
 RES	29	norm_jmk	OK	12	2	2	0	+18	+13	st_from_hit,keep_act,keep_rec,chain
 RES	29	norm_jhk	OK	13	6	6	14	KD	+17	keep_rec

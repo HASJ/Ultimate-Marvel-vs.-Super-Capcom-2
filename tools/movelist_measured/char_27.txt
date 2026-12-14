@@ -17,7 +17,7 @@ RES	27	norm_jhp	OK	9	5	5	13	+20	+13
 RES	27	norm_jlk	OK	4	10	10	4	+14	+9	
 RES	27	norm_jmk	OK	7	2	2	0	+17	+12	st_from_hit,keep_act,keep_rec,chain
 RES	27	norm_jhk	OK	8	6	6	14	-1	-6	
-RES	27	cmd_6_hk	OK	31	8	8	12	+3	-2	
+RES	27	cmd_6_hk	OK	13	8	8	12	+3	-2		KD
 RES	27	cmd_j_8mk	OK	7	2	2	0	+17	+12	st_from_hit,keep_act,keep_rec,chain
 RES	27	cmd_j_8hk	OK	10	6	6	13	+19	+12	
 RES	27	throw_j_4_6_hp	SKIP	-	-	-	-	-	-	

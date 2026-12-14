@@ -47,6 +47,9 @@ typedef struct {
     PyJson *recipe;
     StrList adv_dash;
     GenOptionalInt run_busy;
+    /* The outcome the data gives the move against an opponent in the air (HKD, KD, Launch ...), NULL when it was not
+     * worked out (gen_build_air_outcomes fills it; a page file does not keep it). */
+    char *air;
 } GenRow;
 
 typedef struct {
@@ -142,7 +145,11 @@ bool gen_outputs_shared_stamp_put(const char *out_root, bool trusted);
 typedef struct {
     int64_t char_id;
     char *move_id, *status, *st, *act, *act_hits, *rec, *hit, *blk, *note;
+    /* The measured outcome against an airborne opponent, the results line's twelfth field: a reaction's name, "-" when
+     * the move did not touch him, "" (or NULL) when it was not tried. */
+    char *air;
 } GenMeasured;
+
 typedef VEC(GenMeasured) GenMeasurements;
 
 GenMeasurements gen_merge_parse_measured(const char *path);

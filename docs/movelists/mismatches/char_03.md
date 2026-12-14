@@ -1,18 +1,6 @@
 # Computed versus measured mismatches: Morrigan (03)
 
-15 move(s) where the in-game measurement differs from the computed frame data.
-
-## Morrigan (03): Stand HK `norm_5hk`
-
-Input `5HK`, status OK.
-
-| Field | Computed | Measured | Delta |
-|-------|---------:|---------:|------:|
-| st | 8 | 8 |  |
-| act | 6 | 6 |  |
-| rec | 27 | 27 |  |
-| hit | Launch | KD |  |
-| blk | -15 | -15 |  |
+14 move(s) where the in-game measurement differs from the computed frame data.
 
 ## Morrigan (03): Hop Kick `cmd_6_hk`
 

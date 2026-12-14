@@ -39,6 +39,13 @@ extern void sdl_audio_step_silent(void);
 #define TM_AIR_DY 4.0f      /* P1 is in the air when it is this far above P2, who stands on the floor (stage units) */
 static int g_air_dummy; /* tm_air_dummy_chain is running (2: its second try, where the chained normal need not touch P2): P2 is held up in the air, so "P1 is in the air" is its own height above the floor, not its height above P2 */
 #define TM_P1_DY(p1, p2) (g_air_dummy ? (p1)->y : (p1)->y - (p2)->y)
+/* The pass of the outcome against an airborne opponent (tm_air_outcome): P2 jumps (the setup token p2:8) and is held this
+   far above the floor (MVC2_CS_HOLD_AIR, after every tick) until something hits him. Low enough that an attack that reaches a
+   standing P2's body reaches him, high enough that he is in the air for the game (STANCE_AIR, in his jump). */
+#define TM_HOVER_Y 8
+static int g_hover;      /* the height P2 is held at; 0 when the pass holds no one */
+static int g_hover_held; /* the last tick's hold took: P2 hangs in the air */
+static int g_hover_done; /* P2 was hit or caught in this pass: no more holding, the reaction runs free */
 #define TM_ACT_SUPER 29     /* N_SUPER (include/pl_def.h): every hyper's routine is entered through act_st_set(pl_w, N_SUPER) (src/pl_main.c:1739) */
 #define TM_EARLY_DELAY 8    /* the proof pass of a box that was still on when P1 landed: the air attack pressed this many frames after the jump */
 
@@ -57,6 +64,7 @@ typedef struct TM_RESULT {
     char hit[16];
     char blk[16];
     char note[112];
+    char air[16]; /* the outcome against an airborne P2 (tm_air_outcome): a reaction name, "-" when the move did not touch him, "" when not tried */
 } TM_RESULT;
 
 /* ---- per-run state ---- */
@@ -85,6 +93,7 @@ typedef struct TM_TRACK {
     int      control_reached;
     int      control_seen;   /* the control phase was seen on an earlier snapshot */
     int      p2_stun;
+    int      p2_air_hit; /* P2 hung in the air (g_hover_held) on the tick before his first hit stun */
     int      p2_block;
     int      saw_air;
     int      saw_down;
@@ -302,6 +311,9 @@ static void tm_observe(void) {
     if (p2->in_hitstun) {
         /* The dummy snapshot preserves the landed no-ukemi reaction in reserved[0]. */
         unsigned reaction = d2->reserved[0] ? d2->reserved[0] : d2->dm_no;
+        if (!g_tr.p2_stun) {
+            g_tr.p2_air_hit = g_hover_held;
+        }
         g_tr.p2_stun = 1;
         if (reaction < 64) {
             g_tr.dm_mask |= 1ull << reaction;
@@ -439,6 +451,15 @@ static void tm_tick(uint32_t p1_bits) {
     sdl_audio_step_silent();
     tm_observe();
     tm_shot_observe();
+    if (g_hover > 0 && g_have_snap && g_api->set_char_state != NULL) {
+        if (g_snap.fighters[g_p2_wn].routine_1 != 0) {
+            g_hover_done = 1;
+        }
+        g_hover_held = !g_hover_done && g_api->set_char_state(1, MVC2_CS_HOLD_AIR, g_hover, 0);
+        if (g_hover_held) {
+            g_p2_bits = 0u; /* he hangs: the stick that made him jump is let go */
+        }
+    }
     if (g_have_snap && g_snap.fighters[g_p1_wn].act_st == 21 && g_dash_cnt < 1000) {
         g_dash_cnt++;
     }
@@ -1184,6 +1205,8 @@ static int tm_reset_and_setup(const TM_JOB* job, int far) {
     g_dash_wait = 0;
     g_dash_gap = 0;
     g_p2_bits = 0u;
+    g_hover_held = 0;
+    g_hover_done = 0;
     g_api->request_reset(place, 0);
     training_run_pending_reset();
     memset(&g_tr, 0, sizeof g_tr);
@@ -1299,6 +1322,7 @@ typedef struct TM_PASS {
     int started;      /* the frame meter recorded a move */
     int p1_attacked;
     int p2_stun, p2_block, saw_air, saw_down;
+    int p2_air_hit;   /* see TM_TRACK */
     unsigned long long dm_mask;
     int st, act, hits, rec;
     int has_adv, adv;
@@ -1446,6 +1470,7 @@ static void tm_run_pass(const TM_JOB* job, int guard, int far, TM_PASS* out) {
     out->rec = slot->last_recovery;
     out->p1_attacked = g_tr.p1_attacked;
     out->p2_stun = g_tr.p2_stun;
+    out->p2_air_hit = g_tr.p2_air_hit;
     out->p2_block = g_tr.p2_block;
     out->saw_air = g_tr.saw_air;
     out->saw_down = g_tr.saw_down;
@@ -2415,6 +2440,51 @@ static void tm_refire_probe(const TM_JOB* job) {
     tm_refire_wait_free();
 }
 
+/* The outcome of the move against an opponent in the air, for the check of what the data says about it (air_hit_rules, a bounce
+   that needs an airborne opponent, the reaction table's row for the air stance): one more contact pass with the guard off and P2
+   hanging in his jump (g_hover). The result is the reaction's name as the hit column gives it (HKD, KD, Launch ...), or "-" when the
+   move did not touch him there (a low attack, a throw) or touched him before he hung. Only a job with a result is tried, and never a
+   job that already moves P2's stick or has no attack. */
+static void tm_air_outcome(const TM_JOB* job, TM_RESULT* res) {
+    TM_JOB aj = *job;
+    TM_PASS up;
+    size_t n = strlen(aj.setup);
+    int chain = tm_job_is_chain(job);
+    int low = g_air_low, not_air = g_not_air, close_used = g_air_close_used;
+
+    if (res->status == NULL || strcmp(res->status, "OK") != 0 || getenv("MVC2_MEASURE_NO_AIR") != NULL || tm_setup_has(job->setup, "p2:") ||
+        tm_setup_has(job->setup, "probe") || tm_setup_has(job->setup, "non_attack") || tm_setup_has(job->setup, "close_in")) {
+        return;
+    }
+    snprintf(aj.setup + n, sizeof aj.setup - n, "%sp2:8", n ? "," : "");
+    g_hover = TM_HOVER_Y;
+    g_air_dummy = 1;
+    if (chain) {
+        tm_run_chain_contact_pass(&aj, TDUMMY_GUARD_OFF, &up);
+    } else {
+        tm_run_contact_pass(&aj, TDUMMY_GUARD_OFF, &up);
+    }
+    g_hover = 0;
+    g_hover_held = 0;
+    g_air_dummy = 0;
+    g_p2_bits = 0u;
+    if (g_api->set_dummy_bypass != NULL) {
+        g_api->set_dummy_bypass(0); /* the p2: token took P2's pad: give it back, as tm_air_dummy_chain does */
+    }
+    g_air_low = low; /* what this pass found on its way says nothing about the row's own notes */
+    g_not_air = not_air;
+    g_air_close_used = close_used;
+    strcpy(res->air, "-");
+    if (up.p2_stun && up.p2_air_hit && (!chain || up.chain_contact)) {
+        const char* tag = tm_reaction(&up);
+        snprintf(res->air, sizeof res->air, "%s", tag != NULL ? tag : "Hit");
+    }
+    if (g_trace) {
+        fprintf(tm_trace_out(), "AIR %s stun=%d air_hit=%d chain=%d/%d mask=%llx down=%d -> %s\n", job->move_id, up.p2_stun, up.p2_air_hit, chain,
+                up.chain_contact, up.dm_mask, up.saw_down, res->air);
+    }
+}
+
 static void tm_measure_job(const TM_JOB* job, TM_RESULT* res) {
     g_trace = g_trace_want && tm_trace_job(job);
     if (g_trace) {
@@ -2429,6 +2499,7 @@ static void tm_measure_job(const TM_JOB* job, TM_RESULT* res) {
     g_not_air = 0;
     g_air_close_used = 0;
     tm_measure_job_passes(job, res);
+    tm_air_outcome(job, res);
     if (getenv("MVC2_MEASURE_REFIRE") != NULL) {
         tm_refire_probe(job);
     }
@@ -2565,8 +2636,11 @@ static void tm_write_result(FILE* out, const TM_JOB* job, const TM_RESULT* r) {
         }
         snprintf(rec, sizeof rec, "%d", r->rec);
     }
-    fprintf(out, "RES\t%02x\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", job->char_id, job->move_id, r->status, st, act,
-            hits, rec, r->hit, r->blk, r->note);
+    /* the twelfth field, the outcome against an airborne P2, is empty where it was not tried: a reader of the first eleven is not
+       disturbed, and a file written before it existed reads as "not tried" */
+    fprintf(out, "RES\t%02x\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", job->char_id, job->move_id, r->status, st, act,
+            hits, rec, r->hit, r->blk, r->note, r->air);
+
     fflush(out);
 }
 

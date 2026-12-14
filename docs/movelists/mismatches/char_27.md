@@ -1,18 +1,6 @@
 # Computed versus measured mismatches: Ken (27)
 
-11 move(s) where the in-game measurement differs from the computed frame data.
-
-## Ken (27): Inazuma Kick `cmd_6_hk`
-
-Input `6+HK`, status OK.
-
-| Field | Computed | Measured | Delta |
-|-------|---------:|---------:|------:|
-| st | 13 | 31 | +18 |
-| act | 8 | 8 |  |
-| rec | 12 | 12 |  |
-| hit | +3 | +3 |  |
-| blk | -2 | -2 |  |
+10 move(s) where the in-game measurement differs from the computed frame data.
 
 ## Ken (27): Hadouken (LP) `sp_hadou:LP`
 

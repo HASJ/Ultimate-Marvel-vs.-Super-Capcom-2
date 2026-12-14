@@ -2,35 +2,6 @@
   {
     "char": "27",
     "name": "Ken",
-    "move_id": "cmd_6_hk",
-    "move": "Inazuma Kick",
-    "input": "6+HK",
-    "kind": "CMD",
-    "air": false,
-    "status": "OK",
-    "computed": {
-      "st": "13",
-      "act": "8",
-      "rec": "12",
-      "hit": "+3",
-      "blk": "-2"
-    },
-    "measured": {
-      "st": "31",
-      "act": "8",
-      "rec": "12",
-      "hit": "+3",
-      "blk": "-2"
-    },
-    "deltas": {
-      "st": 18
-    },
-    "note": "",
-    "code_timers": []
-  },
-  {
-    "char": "27",
-    "name": "Ken",
     "move_id": "sp_hadou:LP",
     "move": "Hadouken (LP)",
     "input": "236+LP",

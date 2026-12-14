@@ -1326,10 +1326,19 @@ static int dc_training_set_char_state( int side, int kind, int a, int b )
 	}
 	case MVC2_CS_MORRIGAN_MIRROR :
 		return pl03_mirror_train_set( w, a ) > 0 ;
+	case MVC2_CS_HOLD_AIR :
+		/* A fighter in a jump of its own is put back at the height, with no fall speed, once it has risen there or
+		   is on the way down: called after each frame, it hangs in the air (in STANCE_AIR) until something hits it. */
+		if( w->routine_1 != PL_NORM || w->act_st != N_JUMP_AIR || w->pl_stance != STANCE_AIR ) return 0 ;
+		if( w->pos.y < w->ground_y + ( Float )a && w->spd.y > 0.0f ) return 0 ;
+		w->pos.y = w->ground_y + ( Float )a ;
+		w->spd.y = 0.0f ;
+		return 1 ;
 	default :
 		return 0 ;
 	}
 }
+
 
 static int dc_training_get_char_state( int side, int kind, int *out_a, int *out_b )
 {

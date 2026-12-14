@@ -411,8 +411,11 @@ char *gen_render_mismatches(const PyJson *entries, const char *title)
             if (delta && pyjson_type(delta) != PYJSON_NULL) sb_printf(&out, "%+" PRId64, pyjson_get_int(delta));
             sb_puts(&out, " |\n");
         }
+        if (computed && pyjson_type(computed) == PYJSON_OBJECT && pyjson_obj_get(computed, "air")) /* the outcome against an airborne opponent, where measured */
+            sb_printf(&out, "| vs air | %s | %s |  |\n", entry_column(computed, "air"), entry_column(measured, "air"));
         const char *note = entry_string(entry, "note");
         if (*note) sb_printf(&out, "\nHarness note: %s\n", note);
+
         const PyJson *timers = pyjson_obj_get(entry, "code_timers");
         for (size_t j = 0; j < pyjson_arr_len(timers); j++)
             sb_printf(&out, "- code timer: `%s`\n", pyjson_get_str(pyjson_arr_get(timers, j)));

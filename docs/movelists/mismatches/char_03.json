@@ -2,35 +2,6 @@
   {
     "char": "03",
     "name": "Morrigan",
-    "move_id": "norm_5hk",
-    "move": "Stand HK",
-    "input": "5HK",
-    "kind": "NORM",
-    "air": false,
-    "status": "OK",
-    "computed": {
-      "st": "8",
-      "act": "6",
-      "rec": "27",
-      "hit": "Launch",
-      "blk": "-15"
-    },
-    "measured": {
-      "st": "8",
-      "act": "6",
-      "rec": "27",
-      "hit": "KD",
-      "blk": "-15"
-    },
-    "deltas": {
-      "hit": null
-    },
-    "note": "",
-    "code_timers": []
-  },
-  {
-    "char": "03",
-    "name": "Morrigan",
     "move_id": "cmd_6_hk",
     "move": "Hop Kick",
     "input": "6+HK",

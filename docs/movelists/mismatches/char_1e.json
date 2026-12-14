@@ -466,14 +466,16 @@
       "act": "6",
       "rec": "-",
       "hit": "-",
-      "blk": "-"
+      "blk": "-",
+      "air": "HKD"
     },
     "measured": {
       "st": "13",
       "act": "11",
       "rec": "12",
       "hit": "+1",
-      "blk": "+0"
+      "blk": "+0",
+      "air": "HKD"
     },
     "deltas": {
       "act": 5
@@ -497,14 +499,16 @@
       "act": "3",
       "rec": "-",
       "hit": "-",
-      "blk": "-"
+      "blk": "-",
+      "air": "Launch"
     },
     "measured": {
       "st": "17",
       "act": "11",
       "rec": "4",
       "hit": "+12",
-      "blk": "+11"
+      "blk": "+11",
+      "air": "Launch"
     },
     "deltas": {
       "act": 8

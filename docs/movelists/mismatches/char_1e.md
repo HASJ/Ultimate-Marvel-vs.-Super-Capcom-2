@@ -229,6 +229,7 @@ Input `air 236+LK`, status OK.
 | rec | - | 12 |  |
 | hit | - | +1 |  |
 | blk | - | +0 |  |
+| vs air | HKD | HKD |  |
 - code timer: `kuujin_init:3079 timer0 {'LK': 0, 'HK': 0}`
 
 ## Akuma (1e): Tenma Kuujinkyaku (HK) `sp_kuujin:HK`
@@ -242,6 +243,7 @@ Input `air 236+HK`, status OK.
 | rec | - | 4 |  |
 | hit | - | +12 |  |
 | blk | - | +11 |  |
+| vs air | Launch | Launch |  |
 - code timer: `kuujin_init:3079 timer0 {'LK': 0, 'HK': 0}`
 
 ## Akuma (1e): Tenma Gou Zankuu `sp_tenma:*`

@@ -299,6 +299,14 @@ void frame_data_code_defense(const char *repo_root, int64_t char_id, int64_t dep
  * gives the row (0 none, 1 soft, 2 hard): where the reaction ends lying down it reads 2 or, hard, 21. */
 int64_t frame_data_rule_reaction(int64_t char_id, int64_t atck_no, int64_t dm_no, const BounceRule *rules, size_t n_rules,
                                  bool soft_down, bool hard_down, int ground_down);
+/* The same for an opponent in the air. air_dm is the reaction whose standing handler the air stance gives dm_no
+ * (dm_tbl's third row, src/pl_dmg.c: a push-back launches, a sweep is the launch without the air recovery), -1 when it
+ * has none of its own. Any bounce of bounce_rules applies, one that needs an airborne opponent included. The knockdown
+ * of air_hit_rules is not in it: it hangs on the move's version, and the row's properties name it (Soft KD vs Air,
+ * Hard KD vs Air). */
+int64_t frame_data_air_reaction(int64_t char_id, int64_t atck_no, int64_t dm_no, int64_t air_dm, const BounceRule *rules,
+                                size_t n_rules, bool soft_down, bool hard_down);
+
 
 /* The reactions of a character's hit rows, known by their place among them: dm[i] is what rows[i]'s hit does. While
  * one is in use, dm_no_of and reaction_tag answer from it for a hit row of `rows` (and so do the on-hit column and

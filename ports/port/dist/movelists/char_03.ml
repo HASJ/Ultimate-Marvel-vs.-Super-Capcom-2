@@ -13,7 +13,7 @@ MOVE	NORM	Stand MP	5MP	7	6	15	-2	-7	M	Calc:Act
 MOVE	NORM	Stand HP	5HP	9	6	22	-1	-8	M	
 MOVE	NORM	Stand LK	5LK	3	2	7	+3	+2	M	
 MOVE	NORM	Stand MK	5MK	6	3	21	-2	-7	M	Calc:Act/Rec
-MOVE	NORM	Stand HK	5HK	8	6	27	KD	-15	M	WB vs Air
+MOVE	NORM	Stand HK	5HK	8	6	27	Launch	-15	M	WB vs Air
 MOVE	NORM	Crouch LP	2LP	4	4	4	+6	+5	M	
 MOVE	NORM	Crouch MP	2MP	4	3	16	+3	-2	M	Calc:Act/Rec
 MOVE	NORM	Crouch HP	2HP	7	6	24	Launch	-12	M	Launcher

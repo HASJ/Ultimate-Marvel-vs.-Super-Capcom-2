@@ -357,6 +357,36 @@ static void test_shot_hit_override(const GenBuildOptions *options)
     pyjson_free(over);
 }
 
+/* The outcome the data gives against an opponent in the air (gen_build_air_outcomes): a push-back launches, a bounce
+ * that needs an airborne opponent ends in a knockdown, and the knockdown of air_hit_rules is the version's own. */
+static void test_air_outcomes(const GenBuildOptions *options)
+{
+    static const struct { int id; const char *move, *want; } cases[] = {
+        {0x1e, "sp_kuujin:LK", "HKD"},   /* air_hit_rules: the light dive is a hard knockdown, the heavy one is not */
+        {0x1e, "sp_kuujin:HK", "Launch"},
+        {0x1e, "norm_5lp", "Launch"},    /* reaction 0 on the air stance: dm_buttobi */
+        {0x03, "norm_5hk", "KD"},        /* a wall bounce only an airborne opponent takes */
+    };
+    GenCharPage page = {0};
+    int loaded = -1;
+    for (size_t i = 0; i < sizeof cases / sizeof *cases; i++) {
+        if (loaded != cases[i].id) {
+            char *error = NULL;
+            if (loaded >= 0) gen_page_free(&page);
+            loaded = -1;
+            if (!load_page(options, cases[i].id, NULL, NULL, &page)) continue;
+            loaded = cases[i].id;
+            CHECK(gen_build_air_outcomes(options, &page, &error));
+            free(error);
+        }
+        const char *got = "(no such row)";
+        for (size_t j = 0; j < page.rows.n; j++)
+            if (!strcmp(page.rows.v[j].move_id, cases[i].move)) got = page.rows.v[j].air ? page.rows.v[j].air : "(none)";
+        CHECK_STR_EQ(got, cases[i].want);
+    }
+    if (loaded >= 0) gen_page_free(&page);
+}
+
 void suite_gen_build(void);
 void suite_gen_build(void)
 {
@@ -381,6 +411,8 @@ void suite_gen_build(void)
     test_omitted_commands(&options);
     test_malformed_timer(&options);
     test_shot_hit_override(&options);
+    test_air_outcomes(&options);
+
     gen_build_timing_clear_caches();
     for (size_t i = 0; i < bounce.n; i++) free(bounce.v[i].comment);
     VEC_FREE(&bounce);

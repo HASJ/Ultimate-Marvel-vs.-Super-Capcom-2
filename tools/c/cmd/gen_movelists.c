@@ -326,6 +326,46 @@ static GenPages collect_pages(const GenCharIds *chars, const char *page_dir, con
     return pages;
 }
 
+/* The outcome the data gives each move against an opponent in the air (GenRow.air), for every page that has such a
+ * measurement: gen_merge_measured then reports a difference. The page is built once more for it, so only those pages. */
+static void fill_air_outcomes(GenPages *pages, const GenMeasurements *measured, const char *root, const char *disc)
+{
+    FdI64Map ref_damage = {0};
+    BounceVec bounce = {0};
+    GenBuildOptions options = {root, disc, &ref_damage, &bounce};
+    bool loaded = false;
+    for (size_t i = 0; i < pages->n; i++) {
+        GenCharPage *page = &pages->v[i];
+        bool wanted = false;
+        char *error = NULL;
+        for (size_t j = 0; j < measured->n && !wanted; j++) {
+            const GenMeasured *m = &measured->v[j];
+            wanted = m->char_id == page->char_id && m->air && *m->air && strcmp(m->air, "-");
+        }
+        if (!wanted) continue;
+        if (!loaded) {
+            FdPlDatCharData ref;
+            calc_root_set(root);
+            if (frame_data_load_char_binary(root, 0, disc, &ref, &error) != FD_OK)
+                util_die("%s", error ? error : "cannot load reference character data");
+            frame_data_damage_durations(&ref, &ref_damage);
+            frame_data_free(&ref);
+            c_data_parse_bounce_rules(root, &bounce);
+            loaded = true;
+        }
+        if (!gen_build_air_outcomes(&options, page, &error)) {
+            char hex[24];
+            gen_page_format_id(page->char_id, hex);
+            fprintf(stderr, "WARN char %s: the outcome against an airborne opponent was not worked out: %s\n", hex,
+                    error ? error : "could not build the page");
+            free(error);
+        }
+    }
+    for (size_t i = 0; i < bounce.n; i++) free(bounce.v[i].comment);
+    VEC_FREE(&bounce);
+    frame_data_map_free(&ref_damage);
+}
+
 static void dump_pages(const GenPages *pages, const char *folder)
 {
     for (size_t i = 0; i < pages->n; i++) {
@@ -922,7 +962,9 @@ int main(int argc, char **argv)
             /* the measured files are noted per character above, not as a listing every character would depend on */
             bool was = input_log_suspend(true);
             GenMeasurements measured = gen_merge_parse_measured(measured_path);
+            if (!page_dir) fill_air_outcomes(&pages, &measured, repo_root, disc);
             mismatches = gen_merge_measured(&pages, &measured);
+
             gen_merge_measurements_free(&measured);
             input_log_suspend(was);
         }

@@ -257,7 +257,13 @@ vsync only lines each frame up with a refresh. `rate` in `mvc2.cfg` changes the 
   A measurement draws no frames, so `MVC2_SHOT` alone saves nothing in one: `MVC2_MEASURE_SHOT=n[,limit]` draws every
   nth tick of the first special P1 performs in each job (at most `limit` frames in the run, 40 by default), and
   `MVC2_SHOT=1,2,3,...` then saves them in order as `shot_1.bmp`, `shot_2.bmp` and so on. `MVC2_MEASURE_REFIRE=1` has P1
-  put the job's motion in again after the job's passes and prints `REFIRE` lines saying whether the move started. `MVC2_MEASURE_P2=03,05,27`
+  put the job's motion in again after the job's passes and prints `REFIRE` lines saying whether the move started. After a job's
+  own passes one more runs for the outcome against an opponent in the air (`tm_air_outcome`): P2 jumps and is held 8 units above
+  the floor in his jump (`MVC2_CS_HOLD_AIR` of `set_char_state`, called after each tick) until the move hits him, and the reaction's
+  name (`HKD`, `KD`, `Launch` ...) is the results line's twelfth field; `-` when the move did not touch him there (a low attack),
+  empty when the pass was not run (a job without a result, a throw's `close_in`, a job that moves P2's stick, a `probe`, a
+  `non_attack`). `MVC2_MEASURE_NO_AIR=1` leaves the pass out. `MVC2_MEASURE_P2=03,05,27`
+
   sets P2's team (three hex ids; Ryu, Strider and Ken by default; `measure_movelists --p2` sets it), for a mirror match. The setup token `cs:<kind>:<a>[:<b>]` sets P1's
   `MVC2_CS_*` character state at the job's start (`cs:11:1` turns Morrigan's Mirror Image on), and the trace reads it back as a
   `FORM cs=` line. `MVC2_DRAIN_TRACE=1` logs a `DRAIN` line each time a Morrigan Soul Drain shot ends (hit, guard or no hit) with both gauges before and after and the points taken;
