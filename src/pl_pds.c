@@ -47,12 +47,14 @@ static int pds_env( int *cache, const char *name )
 	if( *cache < 0 ) *cache = host_env_on( name ) ;
 	return *cache ;
 }
-static int env_test = -1, env_trace = -1, env_step1 = -1, env_step2 = -1, env_step4 = -1 ;
+static int env_test = -1, env_trace = -1, env_step1 = -1, env_step2 = -1, env_step4 = -1, env_floor = -1 ;
 #define	PDS_TEST	pds_env( &env_test, "MVC2_PDS_TEST" )
 #define	PDS_TRACE	pds_env( &env_trace, "MVC2_PDS_TRACE" )
+#define	PDS_TEST_FLOOR	( PDS_TEST && pds_env( &env_floor, "MVC2_PDS_TEST_FLOOR" ) )	/* every flagged hit is as one under the damage floor */
 #define	PDS_TEST_STEP	( PDS_TEST ? pds_env( &env_step1, "MVC2_PDS_TEST_STEP1" ) + pds_env( &env_step2, "MVC2_PDS_TEST_STEP2" ) * 2 + pds_env( &env_step4, "MVC2_PDS_TEST_STEP4" ) * 4 : 0 )
 #else
 #define	PDS_TEST_STEP	0
+#define	PDS_TEST_FLOOR	0
 #define	PDS_TEST	0
 #define	PDS_TRACE	0
 #endif
@@ -113,6 +115,7 @@ void pl_pds_on_hit( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, const HIT_DATA *hd )
 	Uint16 key ;
 	Uint8 bit, free_uses ;
 	int i, slot, n, pct ;
+	Float f ;
 
 	dm_w->pds_pct = 0 ;
 	dm_w->pds_step = 0 ;
@@ -136,12 +139,15 @@ void pl_pds_on_hit( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, const HIT_DATA *hd )
 		if( dm_w->pds_cnt[slot] < 255 ) dm_w->pds_cnt[slot] ++ ;
 	}
 	n = dm_w->pds_cnt[slot] ;
-	pct = 100 ;
-	for( i = 1 ; i < n && pct > 1 ; i ++ ) pct = pct * PDS_DMG_PCT / 100 ;
-	if( pct < 1 ) pct = 1 ;
+	f = 100.0f ;
+	for( i = 1 ; i < n && f >= 1.0f ; i ++ ) f = f * PDS_DMG_PCT / 100.0f ;
+	pct = f < 1.0f ? 1 : ( int )f ;
 	dm_w->pds_pct = ( Uint8 )pct ;
 	free_uses = r->free_uses ? r->free_uses : PDS_FREE_USES ;
 	dm_w->pds_step = ( Uint8 )( ( n > free_uses ? n - free_uses : 0 ) + PDS_TEST_STEP ) ;
+	/* the floor (the user, 2026-12-14): a use whose damage would go under 1 percent (the 22nd at 80 percent a repeat)
+	   deals the 1 percent and frees the opponent, whatever the move's own free uses: every step at once */
+	if( f < 1.0f || PDS_TEST_FLOOR ) dm_w->pds_step = PDS_STEP_ALL ;
 #ifdef HOST_PORT
 	if( PDS_TRACE ) host_log( "PDS f=%u hit p%u work=%d atck=%02x group=%u use=%d pct=%d step=%u on=%d", host_frame(), at_w->pl_no,
 		at_w->work_no, dm_w->dm_atck_no & ATCK_NO_MASK, r->group, n, pct, dm_w->pds_step, dm_w->work_no ) ;

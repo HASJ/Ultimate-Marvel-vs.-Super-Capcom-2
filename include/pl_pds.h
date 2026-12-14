@@ -5,6 +5,7 @@
 
 #define PDS_FREE_USES	3	/* uses of a flagged move in a combo that keep every property but the damage */
 #define PDS_DMG_PCT		80	/* the percent of the last use's damage each repeat deals */
+#define PDS_STEP_ALL	200	/* a pds_step past every step of any move: the move no longer combos */
 #define PDS_SLOTS		6	/* flagged moves followed in one combo on one victim (PLAYER_WORK's pds_key and pds_cnt) */
 
 /* pds_strip: what a hit of a flagged move has lost, the strongest property first */

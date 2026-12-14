@@ -1144,7 +1144,10 @@ guarded, before the damage and the reaction:
   move it last counted and on whom (`pds_at_key`, `pds_at_vict`), and `act_st_set` clears that when the fighter starts
   a new action. A hit row with `A_HYPER` is never counted.
 - Each repeat deals `PDS_DMG_PCT` (80) percent of the use before: 100, 80, 64, 51... `pl_pds_on_hit` leaves the
-  percent in `pds_pct`, and `dm_calc` applies it after every other rate (`pl_pds_dmg`), at least 1.
+  percent in `pds_pct`, and `dm_calc` applies it after every other rate (`pl_pds_dmg`), at least 1. A use whose
+  percent would go under 1 (the 22nd) deals 1 percent and is put past every step at once (`PDS_STEP_ALL`), so the
+  opponent is freed whatever the move's own free uses (`MVC2_PDS_TEST_FLOOR=1`, with `MVC2_PDS_TEST`, treats every
+  flagged hit so).
 - `pds_step` is how many uses past the free ones (`PDS_FREE_USES`, 3, or the row's `free_uses`) the hit is on. Each
   takes the strongest property the hit still has. `pds_strip_set` (`src/pl_bounce.c`, called by
   `pl_bounce_on_damage_pre`) works out what is lost and leaves it in `pds_strip`:
