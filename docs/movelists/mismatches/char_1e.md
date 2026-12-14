@@ -345,10 +345,13 @@ Input `air 236+KK`, status OK.
 
 | Field | Computed | Measured | Delta |
 |-------|---------:|---------:|------:|
-| st | 26 | 25 | -1 |
+| st | 25 | 25 |  |
 | act | 6(4) | 9(5) |  |
 | rec | 2 | 5 | +3 |
 | hit | Launch | KD |  |
 | blk | - | -88 |  |
 | vs air | Launch | KD |  |
 | vs downed | OTG | OTG |  |
+- code timer: `gou_rasen_wait:3422 timer0 {'LK': 45, 'HK': 45}`
+- code timer: `gou_rasen_wait:3423 timer1 {'LK': 0, 'HK': 0}`
+- code timer: `gou_rasen_rise:3451 timer0 {'LK': 1, 'HK': 1}`

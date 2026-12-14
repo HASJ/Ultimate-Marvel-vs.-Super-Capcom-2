@@ -772,6 +772,66 @@ static const char *form_name(const McCatalog *cat, const char *fid)
     return info ? info->name : "";
 }
 
+/* A move that also starts in the air, on the same special-move number (a flag or the stance picks the air path): its air
+ * version becomes a row of its own, keyed `<key>_air`, right after the ground row. The twin keeps the move's number, versions
+ * and super freeze, so the movelist measures it button by button like the ground row. `air_variant` holds:
+ *   name, command               default "<name> (air)" and "air <command>"
+ *   states_remove, hits_remove  what only the ground version uses, taken off the air row
+ *   ground_states_remove, ground_hits_remove   what only the air version uses, taken off the ground row
+ *   notes                       added to the air row's notes
+ * The states both versions play stay on both rows: an edit of one of them changes both. */
+static bool apply_air_variant(McCatalog *cat, McMove *move, const PyJson *vo, char **err)
+{
+    McMove *air;
+    RefVec srem = {0}, gsrem = {0};
+    McIntVec hrem = {0}, ghrem = {0};
+    const PyJson *v;
+    StrBuf sb;
+    size_t at = 0;
+    bool ok;
+    if (!is_type(vo, PYJSON_OBJECT)) util_die("apply_overrides: `air_variant` is not a dict (AttributeError)");
+    ok = ref_set(pyjson_obj_get(vo, "states_remove"), &srem, err) && int_set(pyjson_obj_get(vo, "hits_remove"), &hrem, err) &&
+         ref_set(pyjson_obj_get(vo, "ground_states_remove"), &gsrem, err) && int_set(pyjson_obj_get(vo, "ground_hits_remove"), &ghrem, err);
+    if (!ok) goto done;
+    air = move_catalog_move_copy(move);
+    sb_init(&sb);
+    v = pyjson_obj_get(vo, "name");
+    if (truthy(v)) sb_puts(&sb, need_str(v, "an air variant's `name`"));
+    else sb_printf(&sb, "%s (air)", move->name);
+    free(air->name);
+    air->name = sb_take(&sb);
+    sb_init(&sb);
+    v = pyjson_obj_get(vo, "command");
+    if (v) sb_puts(&sb, need_str(v, "an air variant's `command`"));
+    else if (move->command[0] && strncmp(move->command, "air ", 4) != 0) sb_printf(&sb, "air %s", move->command);
+    else sb_puts(&sb, move->command);
+    free(air->command);
+    air->command = sb_take(&sb);
+    remove_states(&air->states, &srem);
+    remove_hits(&air->hits, &hrem);
+    for (size_t i = 0; i < air->states.n; i++) air->states.v[i]->custom_label = false;
+    move_catalog_label_states(air); /* under the ground key, so the phases read off the functions' names as on the ground row */
+    move_catalog_label_hits(air);
+    sb_init(&sb);
+    sb_printf(&sb, "%s_air", move->key);
+    free(air->key);
+    air->key = sb_take(&sb);
+    extend_strs(&air->notes, pyjson_obj_get(vo, "notes"), "an air variant's `notes`");
+    remove_states(&move->states, &gsrem);
+    remove_hits(&move->hits, &ghrem);
+    while (at < cat->moves.n && cat->moves.v[at] != move) at++;
+    if (at == cat->moves.n) util_die("apply_overrides: the move is not in the catalog (ValueError of list.index)");
+    VEC_PUSH(&cat->moves, air);
+    memmove(&cat->moves.v[at + 2], &cat->moves.v[at + 1], (cat->moves.n - 2 - at) * sizeof *cat->moves.v);
+    cat->moves.v[at + 1] = air;
+done:
+    VEC_FREE(&srem);
+    VEC_FREE(&gsrem);
+    VEC_FREE(&hrem);
+    VEC_FREE(&ghrem);
+    return ok;
+}
+
 static bool apply_move(McCatalog *cat, const char *key, const PyJson *mo, char **err)
 {
     McMove *move = (McMove *)move_catalog_catalog_move_by_key(cat, key);
@@ -928,6 +988,8 @@ static bool apply_move(McCatalog *cat, const char *key, const PyJson *mo, char *
             VEC_FREE(&threm);
         }
     }
+    v = pyjson_obj_get(mo, "air_variant");
+    if (truthy(v) && !apply_air_variant(cat, move, v, err)) goto fail;
     VEC_FREE(&rem);
     VEC_FREE(&hrem);
     return true;

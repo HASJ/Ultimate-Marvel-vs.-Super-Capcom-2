@@ -713,7 +713,7 @@
     "air": true,
     "status": "OK",
     "computed": {
-      "st": "26",
+      "st": "25",
       "act": "6(4)",
       "rec": "2",
       "hit": "Launch",
@@ -731,13 +731,16 @@
       "down": "OTG"
     },
     "deltas": {
-      "st": -1,
       "act": null,
       "rec": 3,
       "hit": null,
       "air": null
     },
     "note": "",
-    "code_timers": []
+    "code_timers": [
+      "gou_rasen_wait:3422 timer0 {'LK': 45, 'HK': 45}",
+      "gou_rasen_wait:3423 timer1 {'LK': 0, 'HK': 0}",
+      "gou_rasen_rise:3451 timer0 {'LK': 1, 'HK': 1}"
+    ]
   }
 ]

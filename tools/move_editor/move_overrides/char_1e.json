@@ -107,50 +107,16 @@
       }
     },
     "sp_gou_rasen": {
-      "hits_remove": [
-        92,
-        93
-      ]
-    }
-  },
-  "extra_moves": [
-    {
-      "key": "sp_gou_rasen_air",
-      "name": "Messatsu Gou Rasen (air)",
-      "command": "air 236+KK",
-      "kind": "Hyper",
-      "states": [
-        [
-          22,
-          10,
-          "Messatsu Gou Rasen (air): start-up"
+      "air_variant": {
+        "hits_remove": [
+          83,
+          84
         ],
-        [
-          22,
-          11,
-          "Messatsu Gou Rasen (air): rise"
-        ],
-        [
-          21,
-          5,
-          "Messatsu Gou Rasen (air): rise / last hit"
-        ],
-        [
-          21,
-          7,
-          "Messatsu Gou Rasen (air): fall"
-        ]
-      ],
-      "hits": [
-        [
-          93,
-          "Messatsu Gou Rasen (air): rising hits"
-        ],
-        [
+        "ground_hits_remove": [
           92,
-          "Messatsu Gou Rasen (air): last hit (wall bounce)"
+          93
         ]
-      ]
+      }
     }
-  ]
+  }
 }
