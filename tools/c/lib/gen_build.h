@@ -38,6 +38,10 @@ bool gen_build_air_outcomes(const GenBuildOptions *options, GenCharPage *page, c
  * a lying fighter (dm_air, named OTG), a snapback stays one (Snap) and a hold stays one (Hold). The rule tables do not
  * apply there. Whether a move reaches a lying body at all is not in the data: only a measurement says. */
 bool gen_build_down_outcomes(const GenBuildOptions *options, GenCharPage *page, char **error);
+/* The outcome a row built with another stance's reactions (GenBuildOptions.air or .down) names, NULL when it names
+ * none; a static string. */
+const char *gen_build_stance_outcome(const GenRow *built, bool down);
+
 
 
 

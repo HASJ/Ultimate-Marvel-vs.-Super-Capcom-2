@@ -176,6 +176,8 @@ static void measured_fields_free(GenMeasured *r)
     free(r->hit);
     free(r->blk);
     free(r->note);
+    free(r->air);
+    free(r->down);
 }
 
 static void table_free(EdMeasuredTable *t)
@@ -793,7 +795,25 @@ bool editor_data_live_row(const char *repo_root, const FdPlDatCharData *pl_data,
     return ok;
 }
 
+const char *editor_data_live_outcome(const char *repo_root, const FdPlDatCharData *pl_data, const EdMove *move,
+                                     const FdI64Map *ref_damage, const BounceVec *bounce_rules, bool down)
+{
+    if (!move->row) return NULL;
+    char *root = editor_data_full_path(repo_root), *err = NULL;
+    GenBuildOptions opt = {root, NULL, ref_damage, bounce_rules, .air = !down, .down = down};
+    GenRow row;
+    const char *outcome = NULL;
+    if (gen_build_refill(&opt, pl_data, move->row, &row, &err)) {
+        outcome = gen_build_stance_outcome(&row, down);
+        gen_row_free(&row);
+    }
+    free(err);
+    free(root);
+    return outcome;
+}
+
 void editor_data_sg_move(const EdMove *m, SgEditorMove *out)
+
 {
     *out = (SgEditorMove){0};
     out->category = util_xstrdup(m->category);

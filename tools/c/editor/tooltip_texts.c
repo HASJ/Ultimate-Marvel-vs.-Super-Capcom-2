@@ -1164,7 +1164,11 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     },
     {
         "live_measured",
-        "Status of the measured row: OK, not measured, or why it failed; which columns differ from [C].",
+        "Status of the measured row: OK, not measured, or why it failed; which columns differ from [C]. Then the measured "
+        "outcome against an opponent in the air (vs air) and against one lying down (vs downed), where the move was "
+        "measured there and touched him; when the data on show gives another outcome the line says which and turns to "
+        "the warning colour.",
+
     },
     {
         "live_recipe",

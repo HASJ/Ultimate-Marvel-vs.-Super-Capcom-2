@@ -176,7 +176,13 @@ bool editor_data_build_editor_moves(const char *repo_root, int64_t char_id, cons
  * "ValueError: '<label>' is an assist entry: it has no frame data row of its own" for an assist. */
 bool editor_data_live_row(const char *repo_root, const FdPlDatCharData *pl_data, const EdMove *move, const FdI64Map *ref_damage,
                           const BounceVec *bounce_rules, GenRow *out, char **err);
+/* The outcome the move's data gives against an opponent in the air (down false) or lying down (down true): the row
+ * computed once more with that stance's reactions (gen_build_stance_outcome). NULL when the data names none, for an
+ * assist entry and when the row could not be computed. A static string. */
+const char *editor_data_live_outcome(const char *repo_root, const FdPlDatCharData *pl_data, const EdMove *move,
+                                     const FdI64Map *ref_damage, const BounceVec *bounce_rules, bool down);
 /* The fields of an EdMove that state_groups reads (SgEditorMove); *out is overwritten, free it with
+
  * state_groups_editor_move_free. */
 void editor_data_sg_move(const EdMove *m, SgEditorMove *out);
 

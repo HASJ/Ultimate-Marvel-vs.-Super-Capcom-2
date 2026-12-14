@@ -549,6 +549,45 @@ static void test_the_audit_readout_names_what_is_outside_the_hit_row(void)
     app_test_shared_end();
 }
 
+/* The live readout shows the measured outcome against an opponent in the air and against one lying down, and marks the
+   line when the data on show gives another: Akuma's light dive is a hard knockdown in the air by its row of
+   air_hit_rules; with that row's knockdown taken away in the unsaved rules, the data gives the launch. */
+static void test_the_live_readout_marks_an_outcome_the_data_does_not_give(void)
+{
+    OPEN(0x1E);
+    const EdMove *em = NULL;
+    for (size_t i = 0; i < app->move_dd.n && !em; i++) {
+        const AppMoveDdRow *r = &app->move_dd.v[i];
+        if (strcmp(r->kind, "move") || !r->em || !r->em->move_id || strcmp(r->em->move_id, "sp_kuujin:LK")) continue;
+        choice_model_set_current(&app->cb_move, (int)i);
+        app_on_move_selected(app);
+        em = r->em;
+    }
+    REQUIRE(em != NULL);
+    app_flush_live_readout(app);
+    const char *text = tkc_var_get(tk, app->var_live_measured);
+    CHECK(strstr(text, "vs air: HKD") != NULL && strstr(text, "vs downed: OTG") != NULL);
+    CHECK(strstr(text, "the data gives") == NULL && !app->live_outcome_diff);
+    TKC(tk, app->live_measured_label, "cget", "-foreground");
+    CHECK_STR_EQ(tkc_result(tk), "");
+
+    BounceRule *rule = NULL;
+    for (size_t i = 0; i < app->bounce_rules.n; i++)
+        if (app->bounce_rules.v[i].pl_type == 0x1E && app->bounce_rules.v[i].atck_no == 0x15) rule = &app->bounce_rules.v[i];
+    REQUIRE(rule != NULL && rule->air[0].on && rule->air[0].down == 2);
+    rule->air[0].down = 0;
+    app_flush_live_readout(app);
+    text = tkc_var_get(tk, app->var_live_measured);
+    CHECK(strstr(text, "vs air: HKD (the data gives Launch)") != NULL);
+    CHECK(app->live_outcome_diff);
+    TKC(tk, app->live_measured_label, "cget", "-foreground");
+    CHECK_STR_EQ(tkc_result(tk), theme_c(app->theme, "warn"));
+    rule->air[0].down = 2;
+    app_flush_live_readout(app);
+    CHECK(!app->live_outcome_diff);
+    app_test_shared_end();
+}
+
 void suite_app_hit_data(void)
 {
     test_an_unreadable_hit_data_field_reports_why();
@@ -563,6 +602,7 @@ void suite_app_hit_data(void)
     test_a_hit_data_spin_arrow_pushes_one_undo();
     test_07_gui_smoke_and_hitbox_drag();
     test_the_audit_readout_names_what_is_outside_the_hit_row();
+    test_the_live_readout_marks_an_outcome_the_data_does_not_give();
     test_hit_row_survives_the_form_for_every_byte_value();
     test_a_named_level_replaces_an_unknown_label();
     test_the_hit_form_lists_the_users_of_its_row();

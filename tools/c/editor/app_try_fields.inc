@@ -16,3 +16,6 @@
     const char *cb_try_against;   /* the "Against" drop-down */
     const char *var_try_against;  /* its text variable */
     const char *live_m_label;     /* the Live grid's [M] row label */
+    const char *live_measured_label; /* the status line under the grid (var_live_measured): in the warning colour while live_outcome_diff */
+    bool live_outcome_diff;       /* the measured outcome against an opponent in the air or lying down is not what the data gives */
+

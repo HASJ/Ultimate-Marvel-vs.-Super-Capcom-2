@@ -675,10 +675,9 @@ void app_build_dock(App *app, const char *parent)
         TKW(tk, "ttk::label", live, "label", "-textvariable", app->var_live_props, "-font", "Consolas 9",
             "-wraplength", "450", "-justify", "left"),
         "-row", "3", "-column", "0", "-columnspan", "6", "-sticky", "w", "-pady", "2 0");
-    TKC(tk, "grid",
-        TKW(tk, "ttk::label", live, "label", "-textvariable", app->var_live_measured, "-font", "Consolas 9",
-            "-wraplength", "450", "-justify", "left"),
-        "-row", "4", "-column", "0", "-columnspan", "6", "-sticky", "w");
+    app->live_measured_label = TKW(tk, "ttk::label", live, "label", "-textvariable", app->var_live_measured, "-font",
+                                   "Consolas 9", "-wraplength", "450", "-justify", "left");
+    TKC(tk, "grid", app->live_measured_label, "-row", "4", "-column", "0", "-columnspan", "6", "-sticky", "w");
     app_build_try_bar(app, live, "5"); /* Try This Move and its "Against" (app_try.c) */
     TKC(tk, "pack",
         TKW(tk, "ttk::label", mv_frame, "label", "-textvariable", app->var_live_recipe, "-style", "Muted.TLabel",
@@ -742,6 +741,7 @@ void app_refresh_live_readout(App *app)
         app->live_c = NULL;
     }
     app->live_m = NULL;
+    app->live_outcome_diff = false;
     memset(app->live_diff, 0, sizeof app->live_diff);
 
     const char *c_vals[5] = {"-", "-", "-", "-", "-"};
@@ -788,7 +788,6 @@ void app_refresh_live_readout(App *app)
             free(recipe_txt);
             return;
         }
-        frame_data_free(&pl);
         app->live_c = row;
         c_vals[0] = row->st ? row->st : "-";
         c_vals[1] = row->act ? row->act : "-";
@@ -860,7 +859,21 @@ void app_refresh_live_readout(App *app)
             } else {
                 sb_puts(&msb, "  matches [C]");
             }
+            /* the measured outcome against an opponent in the air and against one lying down, beside what the data
+               on show gives for the same: a difference marks the line (the warning colour) */
+            const char *const got[2] = {meas->air, meas->down};
+            static const char *const versus[2] = {"vs air", "vs downed"};
+            for (int k = 0; k < 2; k++) {
+                if (!got[k] || !*got[k] || !strcmp(got[k], "-")) continue;
+                const char *want = editor_data_live_outcome(app->repo_root, &pl, em, ref, &app->bounce_rules, k == 1);
+                sb_printf(&msb, "  %s: %s", versus[k], got[k]);
+                if (want && strcmp(want, got[k])) {
+                    sb_printf(&msb, " (the data gives %s)", want);
+                    app->live_outcome_diff = true;
+                }
+            }
         }
+        frame_data_free(&pl);
         free(measured_txt);
         measured_txt = sb_take(&msb);
     }
@@ -878,7 +891,11 @@ void app_refresh_live_readout(App *app)
             TKC(app->tk, app->live_cells[1][i], "configure", "-text", has_m_vals ? m_bufs[i] : "-", "-bg", bg, "-fg",
                 fg);
     }
+    if (app->live_measured_label)
+        TKC(app->tk, app->live_measured_label, "configure", "-foreground",
+            app->live_outcome_diff ? theme_c(app->theme, "warn") : "");
     app_try_mark(app, tried != NULL);
+
     tkc_var_set(app->tk, app->var_live_props, props_txt);
     tkc_var_set(app->tk, app->var_live_measured, measured_txt);
     tkc_var_set(app->tk, app->var_live_recipe, recipe_txt);

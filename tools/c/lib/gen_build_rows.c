@@ -1637,13 +1637,23 @@ static void append_clean(StrList *dst, const PyJson *values)
     }
 }
 
-/* The page built once more with the reactions of another stance, and each row's on-hit column kept as that outcome. */
-static bool stance_outcomes(const GenBuildOptions *options, GenCharPage *page, bool down, char **error)
+const char *gen_build_stance_outcome(const GenRow *built, bool down)
 {
     static const char *const air_names[] = {"HKD", "KD", "Launch", "Snap", "Dizzy", "Freeze"}; /* the harness's names (tm_reaction) */
     static const char *const down_names[] = {"OTG", "Snap"};                                   /* tm_down_outcome */
     const char *const *names = down ? down_names : air_names;
     size_t n_names = down ? sizeof down_names / sizeof *down_names : sizeof air_names / sizeof *air_names;
+    if (down && (!strcmp(built->hit, "DM5") || !strcmp(built->hit, "DM6"))) return "Hold";
+    if (!down && has_text(&built->props, "Hard KD vs Air")) return "HKD";
+    if (!down && has_text(&built->props, "Soft KD vs Air")) return "KD";
+    for (size_t k = 0; k < n_names; k++)
+        if (!strcmp(built->hit, names[k])) return names[k];
+    return NULL;
+}
+
+/* The page built once more with the reactions of another stance, and each row's on-hit column kept as that outcome. */
+static bool stance_outcomes(const GenBuildOptions *options, GenCharPage *page, bool down, char **error)
+{
     GenBuildOptions other = *options;
     GenCharPage built;
     other.air = !down;
@@ -1651,14 +1661,10 @@ static bool stance_outcomes(const GenBuildOptions *options, GenCharPage *page, b
     if (!gen_build_page(&other, page->char_id, NULL, NULL, NULL, &built, error)) return false;
     for (size_t i = 0; i < built.rows.n; i++) {
         const GenRow *from = &built.rows.v[i];
-        const char *outcome = NULL;
         if (!*from->move_id) continue;
-        if (down && (!strcmp(from->hit, "DM5") || !strcmp(from->hit, "DM6"))) outcome = "Hold";
-        if (!down && has_text(&from->props, "Hard KD vs Air")) outcome = "HKD";
-        else if (!down && has_text(&from->props, "Soft KD vs Air")) outcome = "KD";
-        for (size_t k = 0; !outcome && k < n_names; k++)
-            if (!strcmp(from->hit, names[k])) outcome = names[k];
-        for (size_t j = 0; j < page->rows.n; j++) { /* the row a measurement of this move goes to: the first with its id */
+        const char *outcome = gen_build_stance_outcome(from, down);
+        for (size_t j = 0; j < page->rows.n; j++) {
+ /* the row a measurement of this move goes to: the first with its id */
             GenRow *to = &page->rows.v[j];
             char **slot = down ? &to->down : &to->air;
             if (strcmp(to->move_id, from->move_id)) continue;
