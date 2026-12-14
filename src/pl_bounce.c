@@ -121,33 +121,44 @@ static const HARD_DOWN_RULE hard_down_rules[] = {
 	{ PL_AKUMA, 0x5b, 12.0f },	/* Akuma Gou Shouryuuken follow-up 22HP (pl1e_at_fu_hp): slammed down at 12 dots a frame, bounced, then down hard */
 } ;
 
-/* Hits that end in a knockdown only against an opponent in the air: the hit keeps its row's reaction and poses, and a
-   victim it knocks into the air (reactions 1 and 2) cannot recover in the air (recover_ng_flag) and, when hard is 1,
-   not on the floor either (ukemi_flag 0, dm_buttobi_down). A grounded victim takes the row's own reaction. level picks
-   the version of the move (the attacker's atck_level): 0 light, 1 heavy, 2 both. Applied on the hit itself
-   (pl_bounce_on_damage_post), so a cancel in the hit stop keeps it. The first table of properties by strength; the
-   move editor does not read it yet. */
-typedef struct AIR_DOWN_RULE {
+/* What a hit does to an opponent in the air where that differs from its hit row: the move editor's "Against an
+   airborne opponent" block writes the rows between the two marks, one for a hit row and a version of its move. A
+   grounded victim always takes the row's own reaction.
+   level: the version of the move (the attacker's atck_level): 0 light, 1 heavy, 2 both.
+   down: 0 the row's own reaction; 1 a soft knockdown: a victim the hit knocks into the air (reactions 1 and 2) cannot
+   recover in the air (recover_ng_flag) but can on the floor (ukemi_flag 120); 2 a hard knockdown: not on the floor
+   either (ukemi_flag 0, dm_buttobi_down). The hit keeps its row's reaction and poses.
+   vector, power: the launch angle (0..31) and knock-back power (0..15) in place of the row's (dm_dir and dm_lv,
+   pl_bounce_air_hit_set, called by dm_data_set in src/pl_dmg.c); AIR_HIT_OWN keeps the row's.
+   The knockdown is applied on the hit itself (pl_bounce_on_damage_post), so a cancel in the hit stop keeps it. */
+#define AIR_HIT_OWN 0xff
+
+typedef struct AIR_HIT_RULE {
 	Uint8 pl_type;
 	Uint8 atck_no;
 	Uint8 level;
-	Uint8 hard;
-} AIR_DOWN_RULE;
+	Uint8 down;
+	Uint8 vector;
+	Uint8 power;
+} AIR_HIT_RULE;
 
-static const AIR_DOWN_RULE air_down_rules[] = {
-	{ PL_AKUMA, 0x15, 0, 1 },	/* Akuma Tenma Kuujinkyaku, the light dive j236LK (pl1e_at_kuujin, s_pl1e.c): a hard knockdown */
+static const AIR_HIT_RULE air_hit_rules[] = {
+	/* AIR_HIT_RULES_BEGIN */
+	{ PL_AKUMA          , 0x15, 0, 2, 0xff, 0xff },	/* Akuma Tenma Kuujinkyaku, the light dive j236LK (pl1e_at_kuujin, s_pl1e.c): a hard knockdown */
+	/* AIR_HIT_RULES_END */
+	{ 0xff, 0xff, 0, 0, 0xff, 0xff }
 } ;
 
-static const AIR_DOWN_RULE *air_down_find( const PLAYER_WORK *dm_w, const PLAYER_WORK *at_w )
+static const AIR_HIT_RULE *air_hit_find( const PLAYER_WORK *dm_w, const PLAYER_WORK *at_w )
 {
 	const PLAYER_WORK *own = dm_w->dm_at_w ? dm_w->dm_at_w : at_w ;
 	Uint8 atck_no = ( Uint8 )( dm_w->dm_atck_no & ATCK_NO_MASK ) ;
 	int i ;
-	int count = ( int )( sizeof( air_down_rules ) / sizeof( air_down_rules[0] ) ) ;
+	int count = ( int )( sizeof( air_hit_rules ) / sizeof( air_hit_rules[0] ) ) - 1 ;
 
 	if( !own ) return 0 ;
 	for( i = 0 ; i < count ; i ++ ){
-		const AIR_DOWN_RULE *r = &air_down_rules[i] ;
+		const AIR_HIT_RULE *r = &air_hit_rules[i] ;
 
 		if( r->pl_type != own->pl_type || r->atck_no != atck_no ) continue ;
 		if( r->level != 2 && r->level != !!own->atck_level ) continue ;
@@ -156,17 +167,29 @@ static const AIR_DOWN_RULE *air_down_find( const PLAYER_WORK *dm_w, const PLAYER
 	return 0 ;
 }
 
-/* PDS (pl_pds.c) takes the rule away once the air recovery is given back (PDS_TECH), and makes a hard one soft
+/* The launch of a hit on an opponent in the air: called by dm_data_set (src/pl_dmg.c) once it has taken the hit row's
+   angle and power, before the reaction reads them. */
+void pl_bounce_air_hit_set( PLAYER_WORK *dm_w, const PLAYER_WORK *at_w )
+{
+	const AIR_HIT_RULE *r ;
+
+	if( !dm_w || dm_w->pl_stance != STANCE_AIR ) return ;
+	if( !( r = air_hit_find( dm_w, at_w ) ) ) return ;
+	if( r->vector != AIR_HIT_OWN ) dm_w->dm_dir = r->vector & 31 ;
+	if( r->power != AIR_HIT_OWN ) dm_w->dm_lv = r->power & 15 ;
+}
+
+/* PDS (pl_pds.c) takes the knockdown away once the air recovery is given back (PDS_TECH), and makes a hard one soft
    (PDS_NO_HARD). */
 static void air_down_apply( PLAYER_WORK *dm_w, const PLAYER_WORK *at_w )
 {
-	const AIR_DOWN_RULE *r ;
+	const AIR_HIT_RULE *r ;
 
 	if( !dm_w->vital_new || ( dm_w->pds_strip & PDS_TECH ) ) return ;	/* routine_1 becomes PL_DAMAGE only after this hook */
 	if( ( dm_w->dm_no != 1 && dm_w->dm_no != 2 ) || dm_w->pl_stance != STANCE_AIR ) return ;
-	if( !( r = air_down_find( dm_w, at_w ) ) ) return ;
+	if( !( r = air_hit_find( dm_w, at_w ) ) || !r->down ) return ;
 	dm_w->recover_ng_flag = 1 ;
-	dm_w->ukemi_flag = r->hard && !( dm_w->pds_strip & PDS_NO_HARD ) ? 0 : 120 ;
+	dm_w->ukemi_flag = r->down == 2 && !( dm_w->pds_strip & PDS_NO_HARD ) ? 0 : 120 ;
 }
 
 /* Raises the victim's speed to at least spd_x (dots a frame, away from the attacker) and spd_y (up). */
@@ -480,14 +503,14 @@ void pl_bounce_combo_reset( const PLAYER_WORK *pl_w )
 
 /* PDS (pl_pds.c): what this hit of a flagged move loses. pds_step is how many uses past its free ones it is on, and
    each takes the strongest property the hit still has, in this order: its bounce (a rule of bounce_rules), its hard
-   knockdown (a rule of hard_down_rules, a row of reaction 21, a hard rule of air_down_rules), the air recovery it
-   refuses (any of those, a rule of soft_down_rules or air_down_rules, a row of reaction 2), then its hit stun three
+   knockdown (a rule of hard_down_rules, a row of reaction 21, a hard row of air_hit_rules), the air recovery it
+   refuses (any of those, a rule of soft_down_rules, a knockdown of air_hit_rules, a row of reaction 2), then its hit stun three
    times, and at last it stops comboing. A hit starts at the first of them it has. Left in pds_strip for the reaction,
    pl_bounce_on_damage_post and the training display. Only the launches and the push-back are touched (reactions 0, 1,
    2 and 21, or a bounce): a freeze, a shock, a dizzy, a curse, a snapback, a hold and a knock-out keep what they do. */
 static Uint8 pds_strip_set( PLAYER_WORK *dm_w, const PLAYER_WORK *at_w, int has_bounce, int has_hard, int has_soft )
 {
-	const AIR_DOWN_RULE *air ;
+	const AIR_HIT_RULE *air ;
 	int left = dm_w->pds_step ;
 	int no = dm_w->dm_no ;
 	int has_tech_ng, stun ;
@@ -496,8 +519,9 @@ static Uint8 pds_strip_set( PLAYER_WORK *dm_w, const PLAYER_WORK *at_w, int has_
 	dm_w->pds_strip = 0 ;
 	if( !left || !dm_w->vital_new || bounce_hijack_ng( dm_w ) ) return 0 ;
 	if( !has_bounce && no != 0 && no != 1 && no != 2 && no != 21 ) return 0 ;
-	air = dm_w->pl_stance == STANCE_AIR ? air_down_find( dm_w, at_w ) : 0 ;
-	if( no == 21 || ( air && air->hard ) ) has_hard = 1 ;
+	air = dm_w->pl_stance == STANCE_AIR ? air_hit_find( dm_w, at_w ) : 0 ;
+	if( air && !air->down ) air = 0 ;
+	if( no == 21 || ( air && air->down == 2 ) ) has_hard = 1 ;
 	has_tech_ng = has_bounce || has_hard || has_soft || air || no == 2 ;
 	if( has_bounce && left ){ strip |= PDS_NO_BOUNCE ; left -- ; }
 	if( has_hard && left ){ strip |= PDS_NO_HARD ; left -- ; }

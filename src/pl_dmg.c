@@ -437,6 +437,7 @@ static void dm_data_set( register PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
 	dm_w->dm_dir = hd->vector ;
 	if( dm_w->dm_atck_no & ATCK_DIR ) dm_w->dm_dir = at_w->dir ;
 	dm_w->dm_lv = hd->power ;
+	pl_bounce_air_hit_set( dm_w, at_w ) ;	/* the launch of its own a hit has on an opponent in the air (air_hit_rules) */
 	if( ( Uint16 )at_w->atck_attr & ATR_KNOCK_AWAY ){
 		dm_w->dm_no = 10 ;
 		dm_w->dm_dir = 0 ;

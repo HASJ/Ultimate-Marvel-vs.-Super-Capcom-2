@@ -1154,9 +1154,9 @@ guarded, before the damage and the reaction:
   `pl_bounce_on_damage_pre`) works out what is lost and leaves it in `pds_strip`:
   1. `PDS_NO_BOUNCE`: the bounce of a `bounce_rules` row, forced or not. The victim flies and falls into the move's
      own knockdown, as a spent bounce does.
-  2. `PDS_NO_HARD`: a hard knockdown (a `hard_down_rules` row, a hit row of reaction 21, a hard `air_down_rules` row)
+  2. `PDS_NO_HARD`: a hard knockdown (a `hard_down_rules` row, a hit row of reaction 21, a hard `air_hit_rules` row)
      is a soft one.
-  3. `PDS_TECH`: the air recovery the hit refused (any of the above, a `soft_down_rules` or `air_down_rules` row, a hit
+  3. `PDS_TECH`: the air recovery the hit refused (any of the above, a `soft_down_rules` row, a knockdown of `air_hit_rules`, a hit
      row of reaction 2) is allowed: the hit's own launch, reaction 1.
   4. The hit stun is cut to 3/4, 1/2 and 1/4, for three uses (`PDS_STUN_MASK`). `pl_pds_react`, called by `pl_damage`
      once the reaction is set, cuts a launch's time before the air recovery (`recover_timer`, reaction 1) and a
@@ -1225,11 +1225,18 @@ change `dm_no` before `dm_tbl` is called:
   Forced ground bounces can rebound again. A bounce ends in a soft knockdown (`ukemi_flag` 120, the ground recovery
   allowed), except for a hit a row of `hard_down_rules` names: that one ends hard (`ukemi_flag` 0), and the row can
   drive the fighter to the floor faster than the usual 5 dots a frame.
-- A hit that a row of `air_down_rules` (`src/pl_bounce.c`) names ends in a knockdown only against an opponent in the
-  air: it keeps its row's reaction, and a victim it knocks into the air cannot recover there (`recover_ng_flag`) nor,
-  when the row's `hard` is 1, on the floor (`ukemi_flag` 0). A row's `level` picks the light version, the heavy or
-  both (the attacker's `atck_level`). `pl_bounce_on_damage_post` applies it on the hit itself, so a cancel in the hit
-  stop keeps it. Akuma's light dive (`j236LK`) is the one row. The move editor does not show these rows yet.
+- `air_hit_rules` (`src/pl_bounce.c`, between `AIR_HIT_RULES_BEGIN` and `AIR_HIT_RULES_END`) holds what a hit does
+  to an opponent in the air where that differs from its hit row. A grounded opponent always takes the hit row's own
+  values. A row names the character, the hit row and a `level`: the light version of the move, the heavy or both
+  (the attacker's `atck_level`).
+  - `down`: 1 is a soft knockdown and 2 a hard one. The hit keeps its row's reaction, and a victim it knocks into the
+    air cannot recover there (`recover_ng_flag`) nor, when hard, on the floor (`ukemi_flag` 0).
+    `pl_bounce_on_damage_post` applies it on the hit itself, so a cancel in the hit stop keeps it.
+  - `vector` and `power`: the launch angle and knock-back power in place of the hit row's (`0xff` keeps the row's).
+    `pl_bounce_air_hit_set`, called by `dm_data_set` once it has taken the row's values, writes them to `dm_dir` and
+    `dm_lv`; the angle also replaces the attacker's own direction on a hit that uses it (`ATCK_DIR`).
+  - The move editor writes the rows: the "Against an Airborne Opponent" block of its Knockback & Bounce tab. Akuma's
+    light dive (`j236LK`, a hard knockdown) is the one row.
 - The first wall contact from a wall-bounce hit rebounds. The second stops the fighter at the wall and drops
   them straight into a soft knockdown. Later wall-bounce hits follow their launch into a soft knockdown, with normal
   wall limits and no wall-hit reaction. Forced wall bounces follow the same rule.
