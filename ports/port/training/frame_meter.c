@@ -421,7 +421,7 @@ static void test_init_snap(MVC2_TRAINING_SNAPSHOT* snap, unsigned int f) {
         snap->fighters[i].work_no = (unsigned char)i;
         snap->fighters[i].side = (unsigned char)(i & 1);
         snap->fighters[i].team_no = (unsigned char)(i / 2);
-        snap->fighters[i].vital = 144;
+        snap->fighters[i].vital = 200;
         snap->fighters[i].active_slot = (i < 2) ? 1 : 0;
         snap->fighters[i].actionable = (i < 2) ? 1 : 0;
     }

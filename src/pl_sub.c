@@ -212,8 +212,8 @@ static void pl_restart_set( PLAYER_WORK *pl_w )
 	pl_w->disp_zm_x = 1.6666666f ;
 	pl_w->disp_zm_y = 2.142857f ;
 	pl_w->alpha = 1.0f ;
-	pl_w->vital_new = 144 ;
-	pl_w->vital_red = 144 ;
+	pl_w->vital_new = VITAL_MAX ;
+	pl_w->vital_red = VITAL_MAX ;
 	pl_w->ko_flag = 0 ;
 	if( pl_w->team_no && ABYSS_CK( pl_w ) ){
 		pl_w->vital_new = 0 ;
@@ -272,8 +272,8 @@ static void boss_change_set( PLAYER_WORK *pl_w, int no )
 			pl_w->vital_red = 0 ;
 			nw->be_flag = 1 ;
 			nw->disp_flag = 0 ;
-			nw->vital_new = 144 ;
-			nw->vital_red = 144 ;
+			nw->vital_new = VITAL_MAX ;
+			nw->vital_red = VITAL_MAX ;
 			nw->pos.x = pl_w->pos.x ;
 			t = pl_w->team_no ;
 			pl_w->team_no = nw->team_no ;

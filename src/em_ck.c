@@ -65,7 +65,7 @@ int em_lv_ck( PLAYER_WORK *pl_w )
 
 	if( pl_w->cpu_lock_flag ) return 0 ;
 	if( Sys->cpu_level_max ) return 0 ;
-	lv = vital_lv_tbl[pl_w->vital_new >> 3] ;
+	lv = vital_lv_tbl[( pl_w->vital_new * 144 / VITAL_MAX ) >> 3] ;	/* the table is by the original game's points */
 	time = vs_sys_work.cpu_time ;
 	half = 0 ;
 	if( time % 10 > 4 ) half = 8 ;

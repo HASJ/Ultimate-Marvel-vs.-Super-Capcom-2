@@ -22,7 +22,7 @@
  *   - the tail that runs the surviving magnets to Push_work after the fighter's own move has ended.
  *
  * Unmodeled on the victim's side (the throw model's precedent, routine_run_throw.c rr_ground_throw_damage): hit marks,
- * the hit sound and voice, combo scaling (vital_new is held as 144 minus the hit data's damage, a floor of the real
+ * the hit sound and voice, combo scaling (vital_new is held as 200 minus the hit data's damage, a floor of the real
  * value because scaling only reduces damage, and only its truthiness is read), the victim's reaction pose and animation
  * clock, act_st_set(N_CAUGHT), pl_color_set, pl_char_set(Caught) and pl_rot_ofs_set of catch_pos_set, the prio and rot
  * swaps, dm_elem, sjump_w, catch_dm_cnt, ukemi_flag, the opponent's own processing between the hit and the capture,
@@ -97,8 +97,8 @@ static RrWork *grav_new_ryu(RrMachine *m, const char *name, int pl_no, int64_t d
     rrv_put_int(w, "routine_1", RRV_PL_NORM);
     rrv_put_int(w, "routine_2", 0);
     rrv_put_int(w, "routine_3", 0);
-    rrv_put_int(w, "vital_new", 144);
-    rrv_put_int(w, "vital_red", 144);
+    rrv_put_int(w, "vital_new", 200);
+    rrv_put_int(w, "vital_red", 200);
     rrv_put_int(w, "be_flag", 1);
     rrv_put_int(w, "dm_flag", 0x80); /* HIT_PL */
     rrv_put_int(w, "atck_flag", 0);
@@ -587,7 +587,7 @@ static RrStatus grav_hit_pass(RrMachine *m, RrGrav *g, const RrxWorkVec *alive)
         rrv_set_hit_target(w, g->v.work);
         rrv_put_work(g->v.work, "dm_hit_w", w);
         rrv_put_int(g->v.work, "routine_1", 3); /* PL_DAMAGE */
-        rrv_put_int(g->v.work, "vital_new", 144 - hd->damage);
+        rrv_put_int(g->v.work, "vital_new", 200 - hd->damage);
         g->f.hit_tick = t;
         g->f.hit_magnet = (int32_t)type;
         return RS_OK;

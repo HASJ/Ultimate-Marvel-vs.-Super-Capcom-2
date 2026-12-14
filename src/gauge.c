@@ -594,7 +594,7 @@ static void vital_bar_main( PLAYER_WORK *ew )
 
 	ew->fade = ew->ef_w->fade ;
 	pl_w = ew->master_w ;
-	ew->scale.x = ( Float )pl_w->vital_new / 144.0f ;
+	ew->scale.x = ( Float )pl_w->vital_new / ( Float )VITAL_MAX ;
 	if( ew->timer1 < pl_w->vital_new && pl_w->team_no ) vital_flash_set( ew, pl_w ) ;
 	ew->timer1 = pl_w->vital_new ;
 }
@@ -677,7 +677,7 @@ static void vital_red_main( PLAYER_WORK *ew )
 
 	ew->fade = ew->ef_w->fade ;
 	pl_w = ew->master_w ;
-	ew->scale.x = ( Float )pl_w->vital_red / 144.0f ;
+	ew->scale.x = ( Float )pl_w->vital_red / ( Float )VITAL_MAX ;
 }
 
 /*==============================================================*/

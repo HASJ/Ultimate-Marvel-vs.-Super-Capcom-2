@@ -16,7 +16,7 @@
  *
  * Unmodeled victim side (the throw model's precedent): hit marks, the throw spark (nage_hit_set), wall and landing dust,
  * the slam's quake (it moves only the eye's height, after the last read of it), sounds and voices, colours, the combo
- * counter display and damage scaling (vital is a floor: 144 minus the hit data's damage). pl_push_ck never acts in the
+ * counter display and damage scaling (vital is a floor: 200 minus the hit data's damage). pl_push_ck never acts in the
  * route (rr_bee_after refuses the run if it would). */
 #include <math.h>
 #include <stdio.h>
@@ -128,7 +128,7 @@ RrStatus rr_bee_setup(RrMachine *m, const RrRunOpts *opts, const char *entry)
     g->v.stance = RRV_ST_STAND;
     g->v.pl_dir = g->v.disp_dir = (int)(opts->facing ^ 1);
     g->v.dm_flag = 0x80;
-    g->v.vital = 144;
+    g->v.vital = 200;
     RrWork *w = routine_run_work_new(m->arena, calc_sym("bee_rival"), NULL);
     VEC_PUSH(&m->works, w);
     g->v.work = w;

@@ -108,21 +108,21 @@ static const RrRoundEntry rr_round_table[] = {
      * shl05_00_move (src/shl05_00.c:128), shl05_02_4_wait (src/shl05_02.c:656) and shl37_01_0_ride
      * (src/shl37_01.c:246). After the move's end only a tag changes it. */
     {false, -1, "disp_flag", 1, {NULL, NULL}, false, false},
-    /* pl_w->vital_new (the fighter's life) is 144 on every member of both teams: pl_restart_set at round start
+    /* pl_w->vital_new (the fighter's life) is 200 on every member of both teams: pl_restart_set at round start
      * (src/s_play.c:288 -> src/pl_sub.c:192-226, :214; a team's Abyss partner gets 0 at :217-219, Abyss is out of the
      * editor's scope). Of the common code before the first action nothing writes it (src/pl_main.c:179-212, pl_act.c).
      * It falls only by a hit of the opponent's (src/pl_dmg.c:436-443,1192-1199,2366 and hold_damage :2299-2310), which a
      * still opponent does not give, and by the fighter's own vital_sub (src/pl_dmg.c:2263-2279, through vital_add with
      * a negative amount, :2225,2246). A heal (vital_add, vital_add_dmg, src/pl_dmg.c:2220-2260) stops at vital_red,
-     * which is 144 too (src/pl_sub.c:215), and vital_red_recover only runs off the fight (!be_flag, src/pl_dmg.c:2415).
+     * which is 200 too (src/pl_sub.c:215), and vital_red_recover only runs off the fight (!be_flag, src/pl_dmg.c:2415).
      * Two home rules of the DC build change it with time alone (src/pl_dmg.c:2423-2457, Sys->no_ko_flag fills it and
      * Sys->vital_drain takes 1 every 100 frames from the 100th on, never below 1); the preview, like every entry here,
      * reads the game's ordinary rules. With the partners' shared life (Sys->share_vital, team_ko_set,
      * src/pl_dmg.c:2462-2471) a partner gets the point's, 144 too. Read by shl05_00_circle (src/shl05_00.c:143) and
      * shl05_02_4_wait (src/shl05_02.c:660), both `!ew->master_w->vital_new`. After the move's end only the
      * opponent's hit (on the opponent's input) changes it. */
-    {false, -1, "vital_new", 144, {NULL, NULL}, false, false},
-    {false, -1, "vital_new", 144, {NULL, NULL}, false, true},
+    {false, -1, "vital_new", 200, {NULL, NULL}, false, false},
+    {false, -1, "vital_new", 200, {NULL, NULL}, false, true},
     /* Rogue's stolen power: PL0A_LOCAL_W.power_type and glow_timer (include/pl0a_def.h:46-58) and the powers' timers
      * pl_w->tlocal[TM_POWER_1..TM_WAIT] = tlocal[11..19] (include/pl0a_def.h:35-43) are 0 by tlocal_clear
      * (src/pl_sub.c:408,433-436); the round-start effect pls0a_01 (src/pl_sub.c:510-511) writes none of them. Of her own

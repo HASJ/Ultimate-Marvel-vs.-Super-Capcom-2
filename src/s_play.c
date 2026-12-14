@@ -765,8 +765,8 @@ void demo_main( void )
 	Sys->game_timer ++ ;
 	demo_jmp[Sys->r_no_2]() ;
 	for( i = 0 ; i < 6 ; i ++ ){
-		pl_work[i].vital_new = 144 ;
-		pl_work[i].vital_red = 144 ;
+		pl_work[i].vital_new = VITAL_MAX ;
+		pl_work[i].vital_red = VITAL_MAX ;
 	}
 	if( Sys->play_timer != -1 ) Sys->play_timer ++ ;
 	side_flag_clr() ;

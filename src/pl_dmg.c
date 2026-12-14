@@ -2347,7 +2347,7 @@ void vital_add( PLAYER_WORK *pl_w, Sint16 no )
 		if( d ){
 			if( d < 0 ) vital_sub( pl_w, no ) ;
 			else {
-				if( ( pl_w->vital_new += no ) > 144 ) pl_w->vital_new = 144 ;
+				if( ( pl_w->vital_new += no ) > VITAL_MAX ) pl_w->vital_new = VITAL_MAX ;
 				if( pl_w->vital_new > pl_w->vital_red ) pl_w->vital_new = pl_w->vital_red ;
 			}
 #ifdef TARGET_DC
@@ -2372,7 +2372,7 @@ void vital_add_dmg( PLAYER_WORK *pl_w, Sint16 no )
 				training_note_damage_host( ( pl_w->pl_no ^ 1 ) & 1, -no, 0 ) ;
 #endif
 			} else {
-				if( ( pl_w->vital_new += no ) > 144 ) pl_w->vital_new = 144 ;
+				if( ( pl_w->vital_new += no ) > VITAL_MAX ) pl_w->vital_new = VITAL_MAX ;
 				if( pl_w->vital_new > pl_w->vital_red ) pl_w->vital_new = pl_w->vital_red ;
 			}
 #ifdef TARGET_DC
@@ -2559,8 +2559,8 @@ void vital_drain_move( void )
 			pl_w = vs_sys_w->team_w[i][0] ;
 			if( pl_w->vital_fill_cnt && pl_w->be_flag && pl_w->routine_1 == PL_NORM && -- pl_w->vital_fill_cnt <= 0 ){
 				pl_w->vital_fill_cnt = 1 ;
-				if( ( pl_w->vital_new += 2 ) > 144 ) pl_w->vital_new = 144 ;
-				if( ( pl_w->vital_red += 2 ) > 144 ) pl_w->vital_red = 144 ;
+				if( ( pl_w->vital_new += 2 ) > VITAL_MAX ) pl_w->vital_new = VITAL_MAX ;
+				if( ( pl_w->vital_red += 2 ) > VITAL_MAX ) pl_w->vital_red = VITAL_MAX ;
 				team_ko_set( pl_w ) ;
 			}
 		}

@@ -117,7 +117,7 @@ typedef struct RrBeeFacts {
     int32_t hit_atck[RR_BEE_HITS];  /* its atck_no */
     int32_t catch_tick, slam_tick, land_tick, fighter_end;
     int32_t stop_ticks;             /* ticks the fighter spent in hit stop */
-    int32_t vital;                  /* the opponent's vitality floor at the end (144 at the start) */
+    int32_t vital;                  /* the opponent's vitality floor at the end (200 at the start) */
     int32_t track_n;                /* positions after each tick, from tick 1 */
     float fx[RR_BEE_TRACK], fy[RR_BEE_TRACK], rx[RR_BEE_TRACK], ry[RR_BEE_TRACK];
 } RrBeeFacts;

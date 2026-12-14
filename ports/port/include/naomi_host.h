@@ -49,7 +49,7 @@ typedef struct {
 enum { HOST_SCENE_BOOT, HOST_SCENE_ATTRACT, HOST_SCENE_DEMO, HOST_SCENE_SELECT, HOST_SCENE_VERSUS, HOST_SCENE_FIGHT,
        HOST_SCENE_RESULT, HOST_SCENE_CONTINUE, HOST_SCENE_ENDING, HOST_SCENE_OVER, HOST_SCENE_MENU };
 typedef struct {
-    int16_t vital, vital_red;   /* 144 full, 0 once beaten; the red part, which comes back, ends at vital_red */
+    int16_t vital, vital_red;   /* 200 full, 0 once beaten; the red part, which comes back, ends at vital_red */
     uint8_t pl_type;
     uint8_t team_no;            /* its place in the team: 0 on point */
     uint8_t assist;             /* its assist type: 0 alpha, 1 beta, 2 gamma */

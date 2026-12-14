@@ -318,7 +318,7 @@ static Uint32 bcd_conv( Sint32 n )
 }
 
 /****************************************************************/
-/*			The winner's vital left, 200 points for each 144	*/
+/*			The winner's vital left, 200 points for each VITAL_MAX	*/
 /*			of it, with 300 for each player at full vital		*/
 /****************************************************************/
 void vital_bonus( Uint32 *hi, Uint32 *lo )
@@ -333,11 +333,11 @@ void vital_bonus( Uint32 *hi, Uint32 *lo )
 		*lo = vs_sys_w->team_w[win][0]->vital_new ;
 		*lo += vs_sys_w->team_w[win][1]->vital_new ;
 		*lo += vs_sys_w->team_w[win][2]->vital_new ;
-		*lo = ( Float )*lo * 200.0f / 144.0f ;
+		*lo = ( Float )*lo * 200.0f / ( Float )VITAL_MAX ;
 		*lo = bcd_conv( *lo ) ;
 		full = 0x300 ;
 		for( i = 0 ; i < 3 ; i ++ ){
-			if( vs_sys_w->team_w[win][i]->vital_new == 0x90 ){
+			if( vs_sys_w->team_w[win][i]->vital_new == VITAL_MAX ){
 				d = ( Uint8 * )lo ;
 				s = ( Uint8 * )&full ;
 				bcd_carry = 0 ;

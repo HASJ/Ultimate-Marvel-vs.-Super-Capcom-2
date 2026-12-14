@@ -45,7 +45,7 @@ static const char* const pl_name[PL_NAMES] = {
 static const char* const scene_name[] = { "boot", "attract", "demo", "select", "versus", "fight", "result",
                                           "continue", "ending", "gameover", "menu" };
 
-#define VITAL_MAX 144   /* a character's full vital */
+#define VITAL_MAX 200   /* a character's full vital (VITAL_MAX of include/pl_work.h) */
 #define GAUGE_MAX 144   /* a level of the hyper combo gauge */
 
 static osc_sock_t sock = OSC_BAD;

@@ -5,7 +5,7 @@
 #include "pl_bounce.h"
 
 #define VS_ROUND_SIZE	0x94	/* the part of vs_sys_work set up again for each fight */
-#define FULL_VITAL	432	/* a team's three vitals, untouched */
+#define FULL_VITAL	( VITAL_MAX * 3 )	/* a team's three vitals, untouched */
 
 /* the streams of the boss's second and third forms */
 #ifdef TARGET_DC

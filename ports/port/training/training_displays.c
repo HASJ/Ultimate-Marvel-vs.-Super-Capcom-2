@@ -842,7 +842,7 @@ int training_displays_run_check_cli(void) {
     snap.sides[0].damage_scale_pct = 85;
     snap.sides[0].counter_tags_left = 2;
     snap.fighters[0].active_slot = 1;
-    snap.fighters[0].vital = 144;
+    snap.fighters[0].vital = 200;
     snap.fighters[0].vital_red = 60;
     snap.fighters[1].active_slot = 1;
     snap.fighters[1].vital = 100;

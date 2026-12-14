@@ -1356,7 +1356,7 @@ static const struct {
      "Hyper meter removed from the victim's team each drain event. Maximum 72 before the optional double-gauge rule.", 72},
 };
 
-/* pl_dmg.c:vital_add/vital_sub clamp health at 0..144. Larger health
+/* pl_dmg.c:vital_add/vital_sub clamp health at 0..200. Larger health
  * magnitudes are unnecessary for one event. gauge_add uses Sint16
  * arithmetic and handles only ONE carry/borrow of 144 per call, and
  * TARGET_DC may double the signed argument before that arithmetic.

@@ -705,7 +705,7 @@ The last few slots are spare, and a handful of characters use one for something 
 ### Teams
 
 A side's three fighters all exist for the whole fight. `team_no` says where each one stands (0 on point, 1 and 2
-behind), and `be_flag` says whether it's on screen. Vital (the game's word for health) is 144 for everyone, in
+behind), and `be_flag` says whether it's on screen. Vital (the game's word for health) is 200 for everyone (`VITAL_MAX`, `include/pl_work.h`; the original game's 144 until 2026-12-14), in
 `vital_new`. Characters differ in how much damage they take from a hit, not in how much vital they have.
 
 A fighter never switches itself out. It writes a request number into `change_req`, and after all six fighters have
@@ -1113,7 +1113,7 @@ counts. In the air the guard takes the air knock-back and `Char_Air_Guard` 2
    by the ninth hit and to almost nothing by the seventeenth. Hyper combos use kinder rows.
 3. The defender's rate (`def_rate_tbl`). This is where characters differ: Ryu takes 32/32, Zangief 28/32, Morrigan
    38/32.
-4. A rate for low vital: at 36 points or fewer the fighter takes three quarters, at 19 or fewer five eighths.
+4. A rate for low vital: at a quarter of the bar or less (50 points, the original's 36) the fighter takes three quarters, at 26 or fewer (the original's 19) five eighths.
 5. The operator's DAMAGE LEVEL setting (`damage_level`: 16, 32, 48 or 64 over 32), and any power-ups running on either
    side (`atck_pow`, `def_pow`).
 6. The mod's reverse-beat penalty: `rb_pen` percent of the result while the victim's combo has had a reverse beat

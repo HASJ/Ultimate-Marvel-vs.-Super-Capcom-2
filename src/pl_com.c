@@ -1068,7 +1068,7 @@ Uint8 pl_change_ck( PLAYER_WORK *pl_w )
 #else
 		if( Sys->no_ko_flag && training_work.side > 0 && !( training_work.side & 1 << pl_w->pl_no ) && Sys->dummy_change ){
 #endif
-			if( pl_w->vital_new > 20 ) return 0 ;
+			if( pl_w->vital_new > VITAL_PART( 20 ) ) return 0 ;
 			no = ( Rnd() & 1 ) + 1 ;
 		} else
 #endif

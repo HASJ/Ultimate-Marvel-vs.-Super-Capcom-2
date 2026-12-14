@@ -615,7 +615,7 @@ static int ef12_ck_wait( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 }
 
 /*==============================================================*/
-/*			A vital of 32 or less, once for each player			*/
+/*			A vital of 32 of the original 144 or less, once for each player			*/
 /*==============================================================*/
 static int ef12_ck_vital( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 {
@@ -624,7 +624,7 @@ static int ef12_ck_vital( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	if( vs_sys_work.vs_st != VS_FIGHT ) return 1 ;
 	bit = 1 << ( pl_w->work_no >> 1 ) ;
 	if( EF12_MARK( ew ) & bit ) return 1 ;
-	if( pl_w->vital_new > 32 ) return 1 ;
+	if( pl_w->vital_new > VITAL_PART( 32 ) ) return 1 ;
 	EF12_MARK( ew ) |= bit ;
 	EF12_KIND( ew ) = 12 ;
 	ew->routine_1 = 0 ;

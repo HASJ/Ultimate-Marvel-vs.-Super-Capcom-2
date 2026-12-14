@@ -52,8 +52,8 @@ RrCoilScenario rr_coil_scenario_default(void)
     RrCoilScenario s;
     memset(&s, 0, sizeof s);
     s.punch_at = s.kick_at = s.throw_at = s.chain_at = -1;
-    s.omega_vital = s.omega_red = 144;
-    s.victim_vital = s.victim_red = 144;
+    s.omega_vital = s.omega_red = 200;
+    s.victim_vital = s.victim_red = 200;
     return s;
 }
 
@@ -150,8 +150,8 @@ RrStatus rr_coil_setup(RrMachine *m, const RrRunOpts *opts, const char *entry)
         return rr_unknown("coil capture scenario outside Omega Red's coil");
     const RrCoilScenario *sc = opts->preview_coil;
     if (!sc->grips) return rr_unknown("coil capture needs Omega Red's DAT grip table");
-    if (sc->omega_vital <= 0 || sc->omega_vital > 144 || sc->omega_red < sc->omega_vital || sc->omega_red > 144 ||
-        sc->victim_vital <= 0 || sc->victim_vital > 144 || sc->victim_red < sc->victim_vital || sc->victim_red > 144 ||
+    if (sc->omega_vital <= 0 || sc->omega_vital > 200 || sc->omega_red < sc->omega_vital || sc->omega_red > 200 ||
+        sc->victim_vital <= 0 || sc->victim_vital > 200 || sc->victim_red < sc->victim_vital || sc->victim_red > 200 ||
         sc->omega_gauge < 0 || sc->omega_gauge > 144 || sc->victim_gauge < 0 || sc->victim_gauge > 144 ||
         sc->omega_level < 0 || sc->omega_level > 5 || sc->victim_level < 0 || sc->victim_level > 5)
         return rr_unknown("coil capture scenario values outside a fight's range");
@@ -389,7 +389,7 @@ static RrStatus vital_add(struct RrCoil *c, RrWork *w, int64_t no)
         rrv_put_int(w, "vital_new", vital); rrv_put_int(w, "vital_red", red);
         return RS_OK;
     }
-    if ((vital += no) > 144) vital = 144;
+    if ((vital += no) > 200) vital = 200;
     if (vital > red) vital = red;
     rrv_put_int(w, "vital_new", vital);
     return RS_OK;
@@ -422,7 +422,7 @@ static int64_t dm_calc(const HitData *hd, int64_t dm_hit_cnt, int64_t vital, int
 {
     static const uint8_t rate0[20] = {0x20, 0x20, 0x20, 0x20, 0x1e, 0x1c, 0x1a, 0x18, 0x10, 0x0e,
                                       0x0c, 0x0a, 0x08, 0x06, 0x04, 0x02, 0x01, 0x01, 0x01, 0x01};
-    static const int16_t vital_rate[4][2] = {{19, 20}, {36, 24}, {999, 32}, {999, 32}};
+    static const int16_t vital_rate[4][2] = {{26, 20}, {50, 24}, {999, 32}, {999, 32}};
     float d = (float)dmg, rate = 32.0f, def, f;
     int64_t lv = (uint8_t)dm_hit_cnt;
     if (lv > 19) lv = 19;

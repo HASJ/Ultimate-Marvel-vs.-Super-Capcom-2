@@ -317,7 +317,7 @@ RrStatus rr_ground_throw_check(RrMachine *m, CalcVal *out)
         !known(f,"catch_atck_ng_timer",0) || !known(f,"pl_stance",stance) ||
         !known(f,"disp_dir",1) || !known(e,"disp_dir",0) ||
         !known(e,"pl_type",0) || !known(e,"pl_stance",victim_stance) ||
-        !known(e,"be_flag",1) || !known(e,"vital_new",144) ||
+        !known(e,"be_flag",1) || !known(e,"vital_new",200) ||
         !known(e,"nml_catch_ng_timer",0) || !known(e,"dm_flag",-128) ||
         !known(e,"change_req",0) || !known(e,"team_no",0) ||
         !known(e,"catch_cnt",0) || !known(e,"routine_1",0) ||
@@ -423,7 +423,7 @@ RrStatus rr_ground_throw_start(RrMachine *m, const RrRunOpts *opts)
     put(f,"pl_dir",1);put(f,"disp_dir",1);
     put(e,"pl_dir",0);put(e,"disp_dir",0);
     put(e,"pl_type",0);put(e,"work_no",1);put(e,"pl_no",1);
-    put(e,"be_flag",1);put(e,"vital_new",144);put(e,"dm_flag",-128);
+    put(e,"be_flag",1);put(e,"vital_new",200);put(e,"dm_flag",-128);
     put(e,"nml_catch_ng_timer",0);put(e,"change_req",0);put(e,"team_no",0);
     put(e,"catch_cnt",0);put(e,"catch_dm_cnt",0);put(e,"dm_elem",0);
     put(e,"cpu_flag",0);

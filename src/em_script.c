@@ -1931,7 +1931,7 @@ static int partner_change( PLAYER_WORK *pl_w, CPU_SCRIPT *sc )
 	if( cmd_start_ck( pl_w, 3 ) ){
 		cmd_read( pl_w, sc, 0 ) ;
 		no = 0 ;
-		vital = 145 ;
+		vital = VITAL_MAX + 1 ;
 		em = pl_w->target_w ;
 		i = 0 ;
 		w = &pl_work[1 >> ( pl_w->pl_no & 1 )] ;
@@ -2045,7 +2045,7 @@ static int if_vital( PLAYER_WORK *pl_w, CPU_SCRIPT *sc )
 
 	cmd_read( pl_w, sc, 0 ) ;
 	cmd_read( pl_w, sc, 2 ) ;
-	vital = pl_w->cpu_prm.l * 144 / 200 ;
+	vital = pl_w->cpu_prm.l * VITAL_MAX / 200 ;
 	return if_ck( pl_w, sc, pl_w->vital_new <= vital ) ;
 }
 
@@ -2060,7 +2060,7 @@ static int if_em_vital( PLAYER_WORK *pl_w, CPU_SCRIPT *sc )
 	cmd_read( pl_w, sc, 0 ) ;
 	cmd_read( pl_w, sc, 2 ) ;
 	em = pl_w->target_w ;
-	vital = pl_w->cpu_prm.l * 144 / 200 ;
+	vital = pl_w->cpu_prm.l * VITAL_MAX / 200 ;
 	return if_ck( pl_w, sc, em->vital_new <= vital ) ;
 }
 
@@ -2096,7 +2096,7 @@ static int if_team_vital( PLAYER_WORK *pl_w, CPU_SCRIPT *sc )
 	w = &pl_work[pl_w->pl_no] ;
 	vital = 0 ;
 	for( i = 0 ; i < 3 ; i ++, w += 2 ) vital += w->vital_new ;
-	a = vital * 144 / 200 ;
+	a = ( vital * 144 / VITAL_MAX ) * 144 / 200 ;	/* the team's vital in the original game's points, as the original compared it */
 	b = pl_w->cpu_prm.l * 144 / 200 ;
 	return if_ck( pl_w, sc, a <= b ) ;
 }
@@ -2114,7 +2114,7 @@ static int if_em_team_vital( PLAYER_WORK *pl_w, CPU_SCRIPT *sc )
 	w = &pl_work[pl_w->pl_no ^ 1] ;
 	vital = 0 ;
 	for( i = 0 ; i < 3 ; i ++, w += 2 ) vital += w->vital_new ;
-	a = vital * 144 / 200 ;
+	a = ( vital * 144 / VITAL_MAX ) * 144 / 200 ;	/* the team's vital in the original game's points, as the original compared it */
 	b = pl_w->cpu_prm.l * 144 / 200 ;
 	return if_ck( pl_w, sc, a <= b ) ;
 }

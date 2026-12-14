@@ -3,7 +3,7 @@
 #include "player.h"
 
 #define LEVEL_MAX	32
-#define FULL_VITAL	432	/* a team's three vitals, untouched */
+#define FULL_VITAL	( VITAL_MAX * 3 )	/* a team's three vitals, untouched */
 
 /* tables by the setting Sys->cpu_level_type: the first for setting 0, the second for the rest */
 static Sint16 hit_rate_tbl0[4] = { 80, 50, 40, 0 } ;

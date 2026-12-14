@@ -3,6 +3,11 @@
 #ifndef PL_WORK_H
 #define PL_WORK_H
 
+/* a player's full vital: 200 in this mod (the user, 2026-12-14), 144 in the original game */
+#define VITAL_MAX	200
+/* a number of vital points of the original game's 144 as the same share of VITAL_MAX */
+#define VITAL_PART( n )	( ( n ) * VITAL_MAX / 144 )
+
 /* one command being read from the stick and buttons */
 typedef struct COM_WORK {
 	Uint8	step;	/* 000: the step reached, an index of the reader's jump table; 0 waits for the start */
