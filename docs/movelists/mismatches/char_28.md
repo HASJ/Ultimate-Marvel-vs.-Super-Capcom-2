@@ -13,6 +13,7 @@ Input `236+LP`, status OK.
 | rec | 27 | 26 | -1 |
 | hit | KD | KD |  |
 | blk | -8 | -6 | +2 |
+| vs air | KD | KD |  |
 
 Harness note: st_from_hit
 - code timer: `card_init:1197 timer0 {'LP': 0, 'HP': 0}`
@@ -28,6 +29,7 @@ Input `236+HP`, status OK.
 | rec | 27 | 26 | -1 |
 | hit | KD | KD |  |
 | blk | -8 | -6 | +2 |
+| vs air | KD | KD |  |
 
 Harness note: st_from_hit
 - code timer: `card_init:1197 timer0 {'LP': 0, 'HP': 0}`
@@ -43,6 +45,7 @@ Input `214+LP`, status OK.
 | rec | 30 | 29 | -1 |
 | hit | KD | KD |  |
 | blk | -11 | -11 |  |
+| vs air | KD | KD |  |
 
 Harness note: unblocked
 - code timer: `trick_init:1277 timer0 {'LP': 0, 'HP': 0}`
@@ -58,6 +61,7 @@ Input `214+HP`, status OK.
 | rec | 32 | 31 | -1 |
 | hit | KD | KD |  |
 | blk | -13 | -13 |  |
+| vs air | KD | KD |  |
 
 Harness note: unblocked
 - code timer: `trick_init:1277 timer0 {'LP': 0, 'HP': 0}`
@@ -73,6 +77,8 @@ Input `623+HP`, status OK.
 | rec | 6 | 6 |  |
 | hit | +13 | KD |  |
 | blk | +6 | +1 | -5 |
+| vs air | Launch | KD |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: far_clock,keep_rec
 
@@ -122,6 +128,8 @@ Input `236+PP`, status OK.
 | rec | 211 | 164 | -47 |
 | hit | KD | KD |  |
 | blk | -192 | -50 | +142 |
+| vs air | KD | KD |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit
 - code timer: `royal_init:1664 timer0 {'LP': 0, 'HP': 0}`
@@ -139,6 +147,8 @@ Input `214+KK`, status OK.
 | rec | 39 | 34 | -5 |
 | hit | KD | KD |  |
 | blk | -21 | +11 | +32 |
+| vs air | KD | KD |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit
 - code timer: `shl28_01_3_init:308 timer1 {'*': 4}`

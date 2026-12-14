@@ -1,29 +1,29 @@
 MVC2MRES 1
-RES	0f	norm_5lp	OK	5	4	4	8	+0	-	unblocked
-RES	0f	norm_5mp	OK	9	10	10	16	-7	-	st_from_hit,keep_act,chain,unblocked
-RES	0f	norm_5hp	OK	13	4	4	24	Launch	-10	
-RES	0f	norm_5lk	OK	6	4	4	14	-6	-7	
-RES	0f	norm_5mk	OK	7	4	4	26	Launch	-16	st_from_hit,keep_act,chain
-RES	0f	norm_5hk	OK	13	10	8	20	+1	-6	
-RES	0f	norm_2lp	OK	5	3	3	8	+1	+0	
-RES	0f	norm_2mp	OK	7	4	4	16	-1	-6	st_from_hit,keep_act,chain
-RES	0f	norm_2hp	OK	14	4	4	32	Launch	-18	
-RES	0f	norm_2lk	OK	5	3	3	14	-5	-6	
-RES	0f	norm_2mk	OK	7	4	4	15	+0	-5	st_from_hit,keep_act,chain
-RES	0f	norm_2hk	OK	9	4	4	25	KD	-11	
-RES	0f	norm_jlp	OK	5	16	16	8	+11	+10	
-RES	0f	norm_jmp	OK	9	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy,air_close
-RES	0f	norm_jhp	SKIP	-	-	-	-	-	-	
-RES	0f	norm_jlk	OK	5	12	12	10	+9	+8	
-RES	0f	norm_jmk	OK	7	1	1	0	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed,air_close
-RES	0f	norm_jhk	OK	13	31	31	0	KD	-19	far_whiff,keep_act,until_land,keep_rec
-RES	0f	cmd_j_2hk	OK	13	23	23	0	KD	-19	keep_act,until_land,keep_rec
-RES	0f	throw_j_4_6_hp_hk	SKIP	-	-	-	-	-	-	
-RES	0f	sp_plasma:LP	OK	20	1	1	43	Launch	-16	st_from_hit
-RES	0f	sp_plasma:HP	OK	20	1	1	43	Launch	-16	st_from_hit
-RES	0f	sp_photon:*	OK	28	4	4	52	Launch	-31	
-RES	0f	sp_shield:*	OK	2	1	1	129	Launch	-16	st_from_hit
-RES	0f	sp_fly:*	OK	-	-	-	14	-	-	non_attack
-RES	0f	sp_array:*	OK	28	89	81	21	HKD	-38	st_from_hit
-RES	0f	sp_cage:*	OK	25	1	1	93	Launch	-32	st_from_hit,contact_cut,keep_act,keep_rec
-RES	0f	sp_flame:*	OK	15	3	3	70	Launch	-51	
+RES	0f	norm_5lp	OK	5	4	4	8	+0	-	unblocked	Launch	-
+RES	0f	norm_5mp	OK	9	10	10	16	-7	-	st_from_hit,keep_act,chain,unblocked	Launch	
+RES	0f	norm_5hp	OK	13	4	4	24	Launch	-10		Launch	-
+RES	0f	norm_5lk	OK	6	4	4	14	-6	-7		Launch	OTG
+RES	0f	norm_5mk	OK	7	4	4	26	Launch	-16	st_from_hit,keep_act,chain	Launch	
+RES	0f	norm_5hk	OK	13	10	8	20	+1	-6		Launch	OTG
+RES	0f	norm_2lp	OK	5	3	3	8	+1	+0		Launch	OTG
+RES	0f	norm_2mp	OK	7	4	4	16	-1	-6	st_from_hit,keep_act,chain	Launch	
+RES	0f	norm_2hp	OK	14	4	4	32	Launch	-18		Launch	OTG
+RES	0f	norm_2lk	OK	5	3	3	14	-5	-6		-	OTG
+RES	0f	norm_2mk	OK	7	4	4	15	+0	-5	st_from_hit,keep_act,chain	-	
+RES	0f	norm_2hk	OK	9	4	4	25	KD	-11		KD	OTG
+RES	0f	norm_jlp	OK	5	16	16	8	+11	+10		Launch	-
+RES	0f	norm_jmp	OK	9	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy,air_close	-	
+RES	0f	norm_jhp	SKIP	-	-	-	-	-	-			
+RES	0f	norm_jlk	OK	5	12	12	10	+9	+8		Launch	OTG
+RES	0f	norm_jmk	OK	7	1	1	0	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed,air_close	Launch	
+RES	0f	norm_jhk	OK	13	31	31	0	KD	-19	far_whiff,keep_act,until_land,keep_rec	KD	OTG
+RES	0f	cmd_j_2hk	OK	13	23	23	0	KD	-19	keep_act,until_land,keep_rec	KD	OTG
+RES	0f	throw_j_4_6_hp_hk	SKIP	-	-	-	-	-	-			
+RES	0f	sp_plasma:LP	OK	20	1	1	43	Launch	-16	st_from_hit	Launch	-
+RES	0f	sp_plasma:HP	OK	20	1	1	43	Launch	-16	st_from_hit	Launch	-
+RES	0f	sp_photon:*	OK	28	4	4	52	Launch	-31		Launch	OTG
+RES	0f	sp_shield:*	OK	2	1	1	129	Launch	-16	st_from_hit	Launch	OTG
+RES	0f	sp_fly:*	OK	-	-	-	14	-	-	non_attack		
+RES	0f	sp_array:*	OK	28	89	81	21	HKD	-38	st_from_hit	HKD	OTG
+RES	0f	sp_cage:*	OK	25	1	1	93	Launch	-32	st_from_hit,contact_cut,keep_act,keep_rec	Launch	-
+RES	0f	sp_flame:*	OK	15	3	3	70	Launch	-51		Launch	-

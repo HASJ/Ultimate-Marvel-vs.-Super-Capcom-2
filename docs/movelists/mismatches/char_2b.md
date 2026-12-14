@@ -13,6 +13,7 @@ Input `5LP`, status OK.
 | rec | 8 | 8 |  |
 | hit | +4 | +4 |  |
 | blk | +3 | -6 | -9 |
+| vs air | Launch | Launch |  |
 
 ## Sabretooth (2b): Wild Fang `sp_fang:*`
 
@@ -25,6 +26,7 @@ Input `63214+P`, status OK.
 | rec | 16 | 16 |  |
 | hit | -19 | HKD |  |
 | blk | - | -20 |  |
+| vs air | Launch | HKD |  |
 
 ## Sabretooth (2b): Berserker Claw X `sp_clawx:*`
 
@@ -54,6 +56,8 @@ Input `63214+KK`, status OK.
 | rec | 26 | 181 | +155 |
 | hit | -2 | -20 | -18 |
 | blk | -3 | -25 | -22 |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit
 - code timer: `shl2b_01_init:86 timer0 {'LK': 20, 'HK': 20}`

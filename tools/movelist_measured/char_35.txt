@@ -1,26 +1,26 @@
 MVC2MRES 1
-RES	35	norm_5lp	OK	6	4	4	4	+4	+3	
-RES	35	norm_5mp	OK	13	6	6	28	Launch	-20	st_from_hit,keep_act,chain
-RES	35	norm_5hp	OK	17	2	2	38	Launch	+12	
-RES	35	norm_5lk	OK	6	2	2	6	+4	+3	
-RES	35	norm_5mk	OK	10	8	8	12	-1	-6	st_from_hit,keep_act,chain
-RES	35	norm_5hk	OK	11	14	14	44	Freeze	+6	
-RES	35	norm_2lp	OK	3	3	3	6	+3	+2	
-RES	35	norm_2mp	SKIP	-	-	-	-	-	-	
-RES	35	norm_2hp	OK	13	26	14	23	Launch	+15	
-RES	35	norm_2lk	OK	5	3	3	8	+1	+0	
-RES	35	norm_2mk	OK	8	12	12	6	+1	-4	st_from_hit,keep_act,chain
-RES	35	norm_2hk	SKIP	-	-	-	-	-	-	
-RES	35	norm_jlp	OK	3	10	10	3	+11	+10	
-RES	35	norm_jmp	SKIP	-	-	-	-	-	-	
-RES	35	norm_jhp	SKIP	-	-	-	-	-	-	
-RES	35	norm_jlk	OK	5	10	10	10	+11	+10	
-RES	35	norm_jmk	OK	8	1	1	0	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed
-RES	35	norm_jhk	SKIP	-	-	-	-	-	-	
-RES	35	sp_thunder:LP	OK	18	1	1	86	KD	-55	st_from_hit
-RES	35	sp_thunder:HP	OK	18	1	1	86	KD	-	unblocked
-RES	35	sp_heart:*	OK	19	1	1	155	Launch	-4	
-RES	35	sp_armageddon:*	OK	32	1	1	97	KD	+20	st_from_hit
-RES	35	sp_judgement:*	OK	20	1	1	119	Launch	-	st_from_hit,unblocked
-RES	35	sp_inferno:LP	OK	33	1	1	79	KD	-59	
-RES	35	sp_inferno:HP	OK	33	1	1	79	KD	-59	st_from_hit
+RES	35	norm_5lp	OK	6	4	4	4	+4	+3		Launch	-
+RES	35	norm_5mp	OK	13	6	6	28	Launch	-20	st_from_hit,keep_act,chain	Launch	
+RES	35	norm_5hp	OK	17	2	2	38	Launch	+12		Launch	-
+RES	35	norm_5lk	OK	6	2	2	6	+4	+3		Launch	-
+RES	35	norm_5mk	OK	10	8	8	12	-1	-6	st_from_hit,keep_act,chain	Launch	
+RES	35	norm_5hk	OK	11	14	14	44	Freeze	+6		Freeze	OTG
+RES	35	norm_2lp	OK	3	3	3	6	+3	+2		Launch	OTG
+RES	35	norm_2mp	SKIP	-	-	-	-	-	-			
+RES	35	norm_2hp	OK	13	26	14	23	Launch	+15		Launch	OTG
+RES	35	norm_2lk	OK	5	3	3	8	+1	+0		-	OTG
+RES	35	norm_2mk	OK	8	12	12	6	+1	-4	st_from_hit,keep_act,chain	-	
+RES	35	norm_2hk	SKIP	-	-	-	-	-	-			
+RES	35	norm_jlp	OK	3	10	10	3	+11	+10		Launch	-
+RES	35	norm_jmp	SKIP	-	-	-	-	-	-			
+RES	35	norm_jhp	SKIP	-	-	-	-	-	-			
+RES	35	norm_jlk	OK	5	10	10	10	+11	+10		Launch	-
+RES	35	norm_jmk	OK	8	1	1	0	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed	Launch	
+RES	35	norm_jhk	SKIP	-	-	-	-	-	-			
+RES	35	sp_thunder:LP	OK	18	1	1	86	KD	-55	st_from_hit	KD	OTG
+RES	35	sp_thunder:HP	OK	18	1	1	86	KD	-	unblocked	KD	-
+RES	35	sp_inferno:LP	OK	33	1	1	79	KD	-59		KD	OTG
+RES	35	sp_inferno:HP	OK	33	1	1	79	KD	-59	st_from_hit	KD	OTG
+RES	35	sp_heart:*	OK	19	1	1	155	Launch	-4		Launch	OTG
+RES	35	sp_armageddon:*	OK	32	1	1	97	KD	+20	st_from_hit	KD	OTG
+RES	35	sp_judgement:*	OK	20	1	1	119	Launch	-	st_from_hit,unblocked	Launch	-

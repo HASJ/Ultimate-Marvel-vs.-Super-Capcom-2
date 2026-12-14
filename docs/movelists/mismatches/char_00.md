@@ -13,6 +13,7 @@ Input `6+HK`, status OK.
 | rec | 4 | 14 | +10 |
 | hit | +6 | -4 | -10 |
 | blk | +5 | -5 | -10 |
+| vs air | Launch | Launch |  |
 
 ## Ryu (00): Hadouken (LP) `sp_hadou:LP`
 
@@ -25,6 +26,7 @@ Input `236+LP`, status OK.
 | rec | 41 | 41 |  |
 | hit | -10 | -10 |  |
 | blk | -17 | -17 |  |
+| vs air | Launch | Launch |  |
 
 ## Ryu (00): Hadouken (HP) `sp_hadou:HP`
 
@@ -37,6 +39,7 @@ Input `236+HP`, status OK.
 | rec | 43 | 43 |  |
 | hit | -12 | -12 |  |
 | blk | -19 | -19 |  |
+| vs air | Launch | Launch |  |
 
 Harness note: st_from_hit
 
@@ -51,6 +54,7 @@ Input `air 214+LK`, status OK.
 | rec | 9 | 31 | +22 |
 | hit | Launch | Launch |  |
 | blk | - | +8 |  |
+| vs air | Launch | Launch |  |
 - code timer: `jtatsu_init:1350 timer0 {'LK': 0, 'HK': 2}`
 
 ## Ryu (00): Air Tatsumaki Senpuukyaku (HK) `sp_jtatsu:HK`
@@ -64,6 +68,7 @@ Input `air 214+HK`, status OK.
 | rec | 9 | 7 | -2 |
 | hit | Launch | Launch |  |
 | blk | - | +8 |  |
+| vs air | Launch | Launch |  |
 - code timer: `jtatsu_init:1350 timer0 {'LK': 0, 'HK': 2}`
 
 ## Ryu (00): Air Hadouken (LP) `sp_jhadou:LP`
@@ -77,6 +82,7 @@ Input `air 236+LP`, status OK.
 | rec | 49 | 49 |  |
 | hit | - | -18 |  |
 | blk | - | -25 |  |
+| vs air | Launch | Launch |  |
 
 Harness note: air_low
 
@@ -91,6 +97,7 @@ Input `air 236+HP`, status OK.
 | rec | 55 | 55 |  |
 | hit | - | -24 |  |
 | blk | - | -31 |  |
+| vs air | Launch | Launch |  |
 
 Harness note: air_low
 
@@ -105,6 +112,7 @@ Input `236+PP`, status OK.
 | rec | 57 | 111 | +54 |
 | hit | KD | KD |  |
 | blk | -40 | -16 | +24 |
+| vs air | KD | KD |  |
 
 Harness note: st_from_hit
 - code timer: `pls00_01_init:86 timer0 {'LP': 0, 'HP': 0}`
@@ -121,6 +129,7 @@ Input `623+PP`, status OK.
 | rec | 43 | 43 |  |
 | hit | KD | KD |  |
 | blk | -66 | -56 | +10 |
+| vs air | KD | KD |  |
 - code timer: `shin_shouryu_init:1830 timer0 {'*': 0}`
 - code timer: `shin_shouryu_dash:1876 timer1 {'*': 1}`
 - code timer: `shin_shouryu_dash:1882 timer1 {'*': 0}`

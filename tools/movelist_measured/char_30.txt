@@ -1,27 +1,27 @@
 MVC2MRES 1
-RES	30	norm_5lp	OK	4	3	3	11	-2	-3	
-RES	30	norm_5mp	OK	9	4	4	16	Launch	-6	st_from_hit,keep_act,chain
-RES	30	norm_5hp	OK	13	4	4	34	-1	-8	
-RES	30	norm_5lk	OK	5	4	4	4	+4	+3	
-RES	30	norm_5mk	OK	7	4	4	18	-3	-8	st_from_hit,keep_act,chain
-RES	30	norm_5hk	OK	15	2	2	26	-1	-8	
-RES	30	norm_2lp	OK	4	3	3	5	+4	+3	
-RES	30	norm_2mp	OK	8	1	1	0	-2	-7	st_from_hit,keep_act,keep_rec,chain
-RES	30	norm_2hp	OK	14	36	36	3	+4	-3	
-RES	30	norm_2lk	OK	4	3	3	3	+6	+5	
-RES	30	norm_2mk	OK	7	3	3	12	+4	-1	st_from_hit,keep_act,chain
-RES	30	norm_2hk	SKIP	-	-	-	-	-	-	
-RES	30	norm_jlp	OK	4	6	6	9	-3	-4	
-RES	30	norm_jmp	OK	9	1	1	0	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed
-RES	30	norm_jhp	OK	15	13	13	13	+18	+13	keep_rec
-RES	30	norm_jlk	OK	5	4	4	6	+10	+9	air_low
-RES	30	norm_jmk	OK	5	1	1	0	+18	+13	st_from_hit,keep_act,keep_rec,chain
-RES	30	norm_jhk	OK	13	12	12	16	+16	+11	keep_rec
-RES	30	sp_coil:LP	OK	23	4	4	59	Launch	-10	st_from_hit,contact_cut,keep_act,keep_rec
-RES	30	sp_coil:HP	OK	23	4	4	72	-	-	whiffed,unblocked
-RES	30	sp_jcoil:LK	OK	16	4	4	55	Launch	-	unblocked,air_low,not_air
-RES	30	sp_jcoil:HK	OK	16	4	4	56	-12	-	far_whiff,unblocked,air_low,not_air
-RES	30	sp_strike:LK	OK	14	40	40	25	Launch	-10	far_clock,keep_rec
-RES	30	sp_strike:HK	OK	14	40	40	11	Launch	+4	
-RES	30	sp_destroyer:*	OK	34	1	1	126	KD	-37	st_from_hit,contact_cut,keep_act,keep_rec
-RES	30	sp_jdestroyer:*	OK	23	16	16	12	KD	+5	air_low
+RES	30	norm_5lp	OK	4	3	3	11	-2	-3		Launch	-
+RES	30	norm_5mp	OK	9	4	4	16	Launch	-6	st_from_hit,keep_act,chain	Launch	
+RES	30	norm_5hp	OK	13	4	4	34	-1	-8		Launch	OTG
+RES	30	norm_5lk	OK	5	4	4	4	+4	+3		Launch	-
+RES	30	norm_5mk	OK	7	4	4	18	-3	-8	st_from_hit,keep_act,chain	Launch	
+RES	30	norm_5hk	OK	15	2	2	26	-1	-8		Launch	-
+RES	30	norm_2lp	OK	4	3	3	5	+4	+3		Launch	OTG
+RES	30	norm_2mp	OK	8	1	1	0	-2	-7	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	30	norm_2hp	OK	14	36	36	3	+4	-3		Launch	-
+RES	30	norm_2lk	OK	4	3	3	3	+6	+5		-	OTG
+RES	30	norm_2mk	OK	7	3	3	12	+4	-1	st_from_hit,keep_act,chain	-	
+RES	30	norm_2hk	SKIP	-	-	-	-	-	-			
+RES	30	norm_jlp	OK	4	6	6	9	-3	-4		Launch	-
+RES	30	norm_jmp	OK	9	1	1	0	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed	Launch	
+RES	30	norm_jhp	OK	15	13	13	13	+18	+13	keep_rec	Launch	-
+RES	30	norm_jlk	OK	5	4	4	6	+10	+9	air_low	Launch	-
+RES	30	norm_jmk	OK	5	1	1	0	+18	+13	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	30	norm_jhk	OK	13	12	12	16	+16	+11	keep_rec	Launch	-
+RES	30	sp_coil:LP	OK	23	4	4	59	Launch	-10	st_from_hit,contact_cut,keep_act,keep_rec	Launch	-
+RES	30	sp_coil:HP	OK	23	4	4	72	-	-	whiffed,unblocked	-	-
+RES	30	sp_jcoil:LK	OK	16	4	4	55	Launch	-	unblocked,air_low,not_air	Launch	-
+RES	30	sp_jcoil:HK	OK	16	4	4	56	-12	-	far_whiff,unblocked,air_low,not_air	-	-
+RES	30	sp_strike:LK	OK	14	40	40	25	Launch	-10	far_clock,keep_rec	Launch	-
+RES	30	sp_strike:HK	OK	14	40	40	11	Launch	+4		Launch	-
+RES	30	sp_destroyer:*	OK	34	1	1	126	KD	-37	st_from_hit,contact_cut,keep_act,keep_rec	KD	OTG
+RES	30	sp_jdestroyer:*	OK	23	16	16	12	KD	+5	air_low	KD	-

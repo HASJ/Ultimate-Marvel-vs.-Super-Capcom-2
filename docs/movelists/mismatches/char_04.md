@@ -13,6 +13,7 @@ Input `5MP`, status OK.
 | rec | 16 | 16 |  |
 | hit | -2 | +0 | +2 |
 | blk | -7 | -5 | +2 |
+| vs air | Launch | Launch |  |
 
 Harness note: st_from_hit,keep_act,chain
 
@@ -46,6 +47,7 @@ Input `LP, LP, 6, LK, HP`, status OK.
 | rec | - | 0 |  |
 | hit | Wall | Launch |  |
 | blk | - | +9 |  |
+| vs downed | OTG | OTG |  |
 - code timer: `shl04_05_init:94 timer1 {'LP': 0, 'HP': 0}`
 - code timer: `fly_move:1724 timer1 {'LP': 0, 'HP': 0}`
 - code timer: `illusion_init:1756 timer1 {'LP': 0, 'HP': 0}`

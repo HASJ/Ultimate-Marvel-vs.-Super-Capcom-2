@@ -13,6 +13,8 @@ Input `2HP`, status OK.
 | rec | 16 | 16 |  |
 | hit | +9 | -7 | -16 |
 | blk | +2 | +2 |  |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: far_whiff
 
@@ -27,6 +29,8 @@ Input `2HK`, status OK.
 | rec | 18 | 18 |  |
 | hit | KD | KD |  |
 | blk | +2 | -7 | -9 |
+| vs air | KD | KD |  |
+| vs downed | OTG | OTG |  |
 
 ## Amingo (15): Midori no Kanki (LP) `sp_midori:LP`
 
@@ -39,6 +43,8 @@ Input `214+LP`, status OK.
 | rec | 12 | 27 | +15 |
 | hit | Launch | KD |  |
 | blk | +4 | -18 | -22 |
+| vs air | Launch | KD |  |
+| vs downed | OTG | OTG |  |
 - code timer: `midori_start:1631 timer0 {'LP': 32}`
 - code timer: `midori_start:1632 timer1 {'LP': 27}`
 - code timer: `midori_start:1641 timer0 {'HP': 24}`
@@ -55,6 +61,8 @@ Input `214+HP`, status OK.
 | rec | 12 | 27 | +15 |
 | hit | Launch | KD |  |
 | blk | +4 | -14 | -18 |
+| vs air | Launch | KD |  |
+| vs downed | OTG | OTG |  |
 - code timer: `midori_start:1631 timer0 {'LP': 32}`
 - code timer: `midori_start:1632 timer1 {'LP': 27}`
 - code timer: `midori_start:1641 timer0 {'HP': 24}`
@@ -71,6 +79,8 @@ Input `236+KK`, status OK.
 | rec | - | 46 |  |
 | hit | Launch | KD |  |
 | blk | - | -32 |  |
+| vs air | Launch | KD |  |
+| vs downed | OTG | OTG |  |
 - code timer: `pls15_02_wait:110 timer0 {'LK': 21, 'HK': 21}`
 - code timer: `taiyou_init:1249 timer0 {'LK': 60, 'HK': 60}`
 - code timer: `taiyou_init:1250 timer1 {'LK': 40, 'HK': 40}`
@@ -86,6 +96,8 @@ Input `214+PP`, status OK.
 | rec | 246 | 258 | +12 |
 | hit | Launch | KD |  |
 | blk | -229 | +0 | +229 |
+| vs air | Launch | KD |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit
 - code timer: `shl15_02_reach:125 timer0 {'LP': 0, 'HP': 0}`

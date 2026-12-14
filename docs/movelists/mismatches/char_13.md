@@ -13,6 +13,7 @@ Input `236+LP`, status OK.
 | rec | 27 | 27 |  |
 | hit | Launch | Launch |  |
 | blk | - | -31 |  |
+| vs air | Launch | Launch |  |
 
 Harness note: far_clock,keep_rec
 - code timer: `schwarz_init:1276 timer0 {'LP': 30, 'HP': 30}`
@@ -30,6 +31,7 @@ Input `236+HP`, status OK.
 | rec | 69 | 69 |  |
 | hit | Launch | Launch |  |
 | blk | - | -88 |  |
+| vs air | Launch | Launch |  |
 - code timer: `schwarz_init:1276 timer0 {'LP': 30, 'HP': 30}`
 - code timer: `schwarz_init:1277 timer1 {'LP': 0, 'HP': 0}`
 - code timer: `schwarz_next:1445 timer0 {'LP': 30, 'HP': 30}`
@@ -45,6 +47,8 @@ Input `236+K`, status OK.
 | rec | 15 | 15 |  |
 | hit | Launch | Launch |  |
 | blk | +16 | +39 | +23 |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 - code timer: `pls13_00_sublimation_init:235 timer0 {'LK': 40, 'HK': 40}`
 - code timer: `ef_sublimation_init:269 timer1 {'LK': 4, 'HK': 4}`
 - code timer: `pls13_00_sublimation_keep:722 timer0 {'LK': 8, 'HK': 8}`
@@ -62,6 +66,7 @@ Input `63214+P`, status OK.
 | rec | 198 | 92 | -106 |
 | hit | Launch | Launch |  |
 | blk | -169 | +0 | +169 |
+| vs air | Launch | Launch |  |
 
 Harness note: st_from_hit
 - code timer: `ef_throw_init:307 timer0 {'LP': 80, 'HP': 80}`
@@ -82,6 +87,7 @@ Input `236+PP`, status OK.
 | rec | 21 | 21 |  |
 | hit | KD | KD |  |
 | blk | - | -26 |  |
+| vs air | KD | KD |  |
 
 Harness note: far_clock,keep_rec
 - code timer: `flammeile_init:1863 timer0 {'LP': 30, 'HP': 30}`
@@ -102,6 +108,8 @@ Input `214+KK`, status OK.
 | rec | 207 | 173 | -34 |
 | hit | -183 | Launch |  |
 | blk | -190 | -73 | +117 |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit
 - code timer: `ef_mille_start:2599 timer0 {'LK': 10, 'HK': 10}`
@@ -118,6 +126,8 @@ Input `236+KK`, status OK.
 | rec | 54 | 248 | +194 |
 | hit | Launch | Launch |  |
 | blk | -29 | -43 | -14 |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit
 - code timer: `ef_paretonnre_start:2120 timer0 {'LK': 60, 'HK': 60}`
@@ -146,6 +156,7 @@ Input `HK, LP, 2, LK, HP`, status OK.
 | rec | 183 | 353 | +170 |
 | hit | Wall | Launch |  |
 | blk | -156 | -59 | +97 |
+| vs downed | OTG | OTG |  |
 - code timer: `ef_magie_fall:1845 timer0 {'LP': 20, 'HP': 20}`
 - code timer: `ef_magie_fall:1854 timer0 {'LP': 0, 'HP': 0}`
 - code timer: `ef_magie_land:1880 timer0 {'LP': 0, 'HP': 0}`

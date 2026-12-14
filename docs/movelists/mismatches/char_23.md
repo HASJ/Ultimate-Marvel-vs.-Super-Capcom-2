@@ -13,6 +13,7 @@ Input `236+LP`, status OK.
 | rec | 33 | 33 |  |
 | hit | Launch | Launch |  |
 | blk | -15 | -15 |  |
+| vs air | Launch | Launch |  |
 - code timer: `shl23_00_gadou_init:126 timer0 {'LP': 4}`
 - code timer: `shl23_00_gadou_init:130 timer0 {'HP': 16}`
 
@@ -27,6 +28,7 @@ Input `236+HP`, status OK.
 | rec | 33 | 33 |  |
 | hit | Launch | Launch |  |
 | blk | -15 | -15 |  |
+| vs air | Launch | Launch |  |
 - code timer: `shl23_00_gadou_init:126 timer0 {'LP': 4}`
 - code timer: `shl23_00_gadou_init:130 timer0 {'HP': 16}`
 
@@ -65,6 +67,7 @@ Input `air 214+HK`, status OK.
 | rec | 20 | 20 |  |
 | hit | KD | -44 |  |
 | blk | - | -51 |  |
+| vs air | KD | KD |  |
 
 ## Dan (23): Premium Sign (LK) `sp_sign:LK`
 
@@ -77,6 +80,7 @@ Input `236+LK`, status OK.
 | rec | 66 | 66 |  |
 | hit | -86 | -13 | +73 |
 | blk | -80 | -7 | +73 |
+| vs air | Launch | Launch |  |
 - code timer: `shl23_00_sign_fly:372 timer0 {'LK': 60, 'HK': 60}`
 - code timer: `shl23_00_sign_fly:380 timer0 {'LK': 30, 'HK': 30}`
 - code timer: `sign_init:2479 timer0 {'LK': 10}`
@@ -93,6 +97,7 @@ Input `236+HK`, status OK.
 | rec | 66 | 66 |  |
 | hit | -86 | -13 | +73 |
 | blk | -80 | -7 | +73 |
+| vs air | Launch | Launch |  |
 - code timer: `shl23_00_sign_fly:372 timer0 {'LK': 60, 'HK': 60}`
 - code timer: `shl23_00_sign_fly:380 timer0 {'LK': 30, 'HK': 30}`
 - code timer: `sign_init:2479 timer0 {'LK': 10}`
@@ -109,6 +114,7 @@ Input `236+PP`, status OK.
 | rec | 55 | 55 |  |
 | hit | Launch | Launch |  |
 | blk | +2 | +2 |  |
+| vs air | Launch | Launch |  |
 - code timer: `shl23_00_shinkuu_init:226 timer0 {'LP': 60, 'HP': 60}`
 
 ## Dan (23): Hisshou Buraiken `sp_buraiken:*`
@@ -122,6 +128,7 @@ Input `214+KK`, status OK.
 | rec | 3 | 50 | +47 |
 | hit | DM5 | KD |  |
 | blk | +13 | -54 | -67 |
+| vs downed | Hold | Hold |  |
 
 ## Dan (23): Otoko Michi `sp_otoko:*`
 

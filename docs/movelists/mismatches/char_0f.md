@@ -13,6 +13,7 @@ Input `236+LP`, status OK.
 | rec | 43 | 43 |  |
 | hit | Launch | Launch |  |
 | blk | -16 | -16 |  |
+| vs air | Launch | Launch |  |
 
 Harness note: st_from_hit
 - code timer: `plasma_gnd_move:1307 cancel_timer {'LP': 16, 'HP': 16}`
@@ -30,6 +31,7 @@ Input `236+HP`, status OK.
 | rec | 43 | 43 |  |
 | hit | Launch | Launch |  |
 | blk | -16 | -16 |  |
+| vs air | Launch | Launch |  |
 
 Harness note: st_from_hit
 - code timer: `plasma_gnd_move:1307 cancel_timer {'LP': 16, 'HP': 16}`
@@ -47,6 +49,8 @@ Input `63214+P`, status OK.
 | rec | 52 | 52 |  |
 | hit | -31 | Launch |  |
 | blk | -38 | -31 | +7 |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 ## Doctor Doom (0f): Molecular Shield `sp_shield:*`
 
@@ -76,6 +80,8 @@ Input `63214+PP`, status OK.
 | rec | 21 | 21 |  |
 | hit | -12 | HKD |  |
 | blk | -19 | -38 | -19 |
+| vs air | Launch | HKD |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit
 - code timer: `array_gnd_start:1622 timer0 {'LP': 90, 'HP': 90}`
@@ -96,6 +102,7 @@ Input `236+PP`, status OK.
 | rec | 47 | 47 |  |
 | hit | -23 | Launch |  |
 | blk | -30 | -32 | -2 |
+| vs air | Launch | Launch |  |
 
 Harness note: st_from_hit,contact_cut,keep_act,keep_rec
 - code timer: `shl0f_00_fly:132 timer0 {'LP': 90, 'HP': 90}`
@@ -112,5 +119,6 @@ Input `236+KK`, status OK.
 | rec | 14 | 70 | +56 |
 | hit | Launch | Launch |  |
 | blk | +6 | -51 | -57 |
+| vs air | Launch | Launch |  |
 - code timer: `shl0f_01_rise:118 timer0 {'LK': 120, 'HK': 120}`
 - code timer: `flame_init:1913 timer0 {'LK': 48, 'HK': 48}`

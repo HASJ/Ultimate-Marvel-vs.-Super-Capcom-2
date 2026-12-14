@@ -1,30 +1,30 @@
 MVC2MRES 1
-RES	0c	norm_5lp	OK	3	2	2	11	-1	-2	
-RES	0c	norm_5mp	OK	5	3	3	30	Launch	-19	st_from_hit,keep_act,chain
-RES	0c	norm_5hp	OK	9	4	4	33	Launch	-19	
-RES	0c	norm_5lk	OK	4	3	3	17	-8	-9	
-RES	0c	norm_5mk	OK	7	6	6	8	+5	-	st_from_hit,keep_act,chain,chain_whiffed
-RES	0c	norm_5hk	OK	8	9	9	20	-4	-11	
-RES	0c	norm_2lp	OK	3	3	3	10	-1	-2	
-RES	0c	norm_2mp	OK	6	1	1	0	+3	-2	st_from_hit,keep_act,keep_rec,chain
-RES	0c	norm_2hp	OK	9	4	4	25	+0	-7	
-RES	0c	norm_2lk	OK	5	2	2	10	+0	-1	
-RES	0c	norm_2mk	OK	6	1	1	0	Launch	-11	st_from_hit,keep_act,keep_rec,chain
-RES	0c	norm_2hk	OK	10	4	4	35	KD	-17	
-RES	0c	norm_jlp	OK	3	10	10	9	-7	-8	
-RES	0c	norm_jmp	OK	5	4	4	0	+8	+7	st_from_hit,keep_act,keep_rec,chain
-RES	0c	norm_jhp	OK	8	5	5	25	+12	+7	
-RES	0c	norm_jlk	OK	3	8	8	11	-7	-8	
-RES	0c	norm_jmk	OK	5	1	1	0	+11	+10	st_from_hit,keep_act,keep_rec,chain
-RES	0c	norm_jhk	OK	8	6	6	27	-20	-25	keep_rec
-RES	0c	sp_sting:LP	OK	5	17	17	27	KD	-36	
-RES	0c	sp_sting:HP	OK	8	24	24	45	KD	-51	
-RES	0c	sp_webball:LP	OK	14	1	1	31	-8	-14	st_from_hit
-RES	0c	sp_webball:HP	OK	29	1	1	37	+30	-20	st_from_hit
-RES	0c	sp_swing:LK	OK	11	24	24	32	KD	-24	far_whiff,keep_rec
-RES	0c	sp_swing:HK	OK	15	26	26	32	KD	-19	far_whiff,keep_rec
-RES	0c	sp_webthrow:LP	OK	25	1	1	103	KD	-8	st_from_hit
-RES	0c	sp_webthrow:HP	OK	20	1	1	40	KD	-	unblocked
-RES	0c	sp_maximum:*	OK	45	62	42	36	KD	-44	st_from_hit,contact_cut,keep_act,keep_rec
-RES	0c	sp_crawler:*	OK	32	61	20	37	KD	-23	far_clock,keep_rec
-RES	0c	sp_hwebthrow:*	OK	49	1	1	71	KD	-54	
+RES	0c	norm_5lp	OK	3	2	2	11	-1	-2		Launch	-
+RES	0c	norm_5mp	OK	5	3	3	30	Launch	-19	st_from_hit,keep_act,chain	Launch	
+RES	0c	norm_5hp	OK	9	4	4	33	Launch	-19		Launch	OTG
+RES	0c	norm_5lk	OK	4	3	3	17	-8	-9		Launch	-
+RES	0c	norm_5mk	OK	7	6	6	8	+5	-	st_from_hit,keep_act,chain,chain_whiffed	Launch	
+RES	0c	norm_5hk	OK	8	9	9	20	-4	-11		Launch	-
+RES	0c	norm_2lp	OK	3	3	3	10	-1	-2		-	OTG
+RES	0c	norm_2mp	OK	6	1	1	0	+3	-2	st_from_hit,keep_act,keep_rec,chain	-	
+RES	0c	norm_2hp	OK	9	4	4	25	+0	-7		Launch	OTG
+RES	0c	norm_2lk	OK	5	2	2	10	+0	-1		-	OTG
+RES	0c	norm_2mk	OK	6	1	1	0	Launch	-11	st_from_hit,keep_act,keep_rec,chain	-	
+RES	0c	norm_2hk	OK	10	4	4	35	KD	-17		-	OTG
+RES	0c	norm_jlp	OK	3	10	10	9	-7	-8		Launch	OTG
+RES	0c	norm_jmp	OK	5	4	4	0	+8	+7	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	0c	norm_jhp	OK	8	5	5	25	+12	+7		Launch	OTG
+RES	0c	norm_jlk	OK	3	8	8	11	-7	-8		Launch	-
+RES	0c	norm_jmk	OK	5	1	1	0	+11	+10	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	0c	norm_jhk	OK	8	6	6	27	-20	-25	keep_rec	Launch	OTG
+RES	0c	sp_sting:LP	OK	5	17	17	27	KD	-36		KD	OTG
+RES	0c	sp_sting:HP	OK	8	24	24	45	KD	-51		KD	OTG
+RES	0c	sp_webball:LP	OK	14	1	1	31	-8	-14	st_from_hit	Launch	-
+RES	0c	sp_webball:HP	OK	29	1	1	37	+30	-20	st_from_hit	Launch	-
+RES	0c	sp_swing:LK	OK	11	24	24	32	KD	-24	far_whiff,keep_rec	KD	-
+RES	0c	sp_swing:HK	OK	15	26	26	32	KD	-19	far_whiff,keep_rec	KD	-
+RES	0c	sp_webthrow:LP	OK	25	1	1	103	KD	-8	st_from_hit	KD	-
+RES	0c	sp_webthrow:HP	OK	20	1	1	40	KD	-	unblocked	KD	-
+RES	0c	sp_maximum:*	OK	45	62	42	36	KD	-44	st_from_hit,contact_cut,keep_act,keep_rec	KD	OTG
+RES	0c	sp_crawler:*	OK	32	61	20	37	KD	-23	far_clock,keep_rec	KD	DM0
+RES	0c	sp_hwebthrow:*	OK	49	1	1	71	KD	-54		KD	OTG

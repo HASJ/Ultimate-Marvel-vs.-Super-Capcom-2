@@ -1,37 +1,37 @@
 MVC2MRES 1
-RES	06	norm_5lp	OK	6	2	2	9	+3	-	unblocked
-RES	06	norm_5mp	OK	10	5	5	16	Launch	-	st_from_hit,keep_act,chain,unblocked
-RES	06	norm_5hp	SKIP	-	-	-	-	-	-	
-RES	06	norm_5lk	OK	4	2	2	10	+0	-1	
-RES	06	norm_5mk	OK	5	1	1	0	+2	-3	st_from_hit,keep_act,keep_rec,chain
-RES	06	norm_5hk	OK	7	10	10	15	+2	-5	
-RES	06	norm_2lp	OK	6	2	2	7	+5	+4	
-RES	06	norm_2mp	OK	7	0	0	0	+9	+4	st_from_hit,keep_act,keep_rec,chain
-RES	06	norm_2hp	SKIP	-	-	-	-	-	-	
-RES	06	norm_2lk	OK	6	2	2	10	+2	+1	
-RES	06	norm_2mk	OK	4	5	5	18	Launch	-9	st_from_hit,keep_act,chain
-RES	06	norm_2hk	OK	9	2	2	29	KD	-13	
-RES	06	norm_jlp	OK	5	10	10	14	+10	+9	
-RES	06	norm_jmp	OK	4	8	8	1	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed
-RES	06	norm_jhp	OK	7	8	8	18	+18	+13	
-RES	06	norm_jlk	OK	5	10	10	12	+9	+8	
-RES	06	norm_jmk	OK	4	1	1	0	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed
-RES	06	norm_jhk	OK	7	3	3	15	+17	+12	air_low
-RES	06	cmd_j_2mp	OK	6	1	1	0	+24	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed
-RES	06	cmd_j_2hp	OK	8	9	9	7	+17	+10	
-RES	06	cmd_j_2lk	OK	5	10	10	14	-5	-10	
-RES	06	cmd_j_2mk	OK	7	1	1	0	+18	+13	st_from_hit,keep_act,keep_rec,chain
-RES	06	cmd_j_2hk	OK	8	7	7	12	+7	+0	
-RES	06	throw_63214_p	SKIP	-	-	-	-	-	-	
-RES	06	throw_1_3_hk	SKIP	-	-	-	-	-	-	
-RES	06	throw_j_4_6_hp	SKIP	-	-	-	-	-	-	
-RES	06	sp_blast:LP	OK	19	1	1	44	-11	-18	st_from_hit
-RES	06	sp_blast:HP	OK	17	1	1	42	-	-	whiffed,unblocked
-RES	06	sp_gene:LP	OK	6	20	20	26	Launch	-28	
-RES	06	sp_gene:HP	OK	6	20	20	34	Launch	-34	
-RES	06	sp_neckbreaker:*	OK	-	-	-	74	-	-	non_attack
-RES	06	sp_cyclone:*	OK	11	21	12	26	-7	-14	
-RES	06	sp_sweep:*	OK	24	1	1	44	-	-	st_from_hit,whiffed,unblocked
-RES	06	sp_rapid:*	OK	10	11	5	21	-	-	whiffed,unblocked
-RES	06	sp_super:*	OK	28	1	1	80	-3	-	st_from_hit,unblocked
-RES	06	sp_mega:*	OK	35	1	1	108	KD	-25	st_from_hit
+RES	06	norm_5lp	OK	6	2	2	9	+3	-	unblocked	Launch	-
+RES	06	norm_5mp	OK	10	5	5	16	Launch	-	st_from_hit,keep_act,chain,unblocked	Launch	
+RES	06	norm_5hp	SKIP	-	-	-	-	-	-			
+RES	06	norm_5lk	OK	4	2	2	10	+0	-1		Launch	-
+RES	06	norm_5mk	OK	5	1	1	0	+2	-3	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	06	norm_5hk	OK	7	10	10	15	+2	-5		Launch	-
+RES	06	norm_2lp	OK	6	2	2	7	+5	+4		Launch	-
+RES	06	norm_2mp	OK	7	0	0	0	+9	+4	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	06	norm_2hp	SKIP	-	-	-	-	-	-			
+RES	06	norm_2lk	OK	6	2	2	10	+2	+1		-	OTG
+RES	06	norm_2mk	OK	4	5	5	18	Launch	-9	st_from_hit,keep_act,chain	-	
+RES	06	norm_2hk	OK	9	2	2	29	KD	-13		-	OTG
+RES	06	norm_jlp	OK	5	10	10	14	+10	+9		Launch	-
+RES	06	norm_jmp	OK	4	8	8	1	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed	Launch	
+RES	06	norm_jhp	OK	7	8	8	18	+18	+13		Launch	-
+RES	06	norm_jlk	OK	5	10	10	12	+9	+8		Launch	-
+RES	06	norm_jmk	OK	4	1	1	0	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed	Launch	
+RES	06	norm_jhk	OK	7	3	3	15	+17	+12	air_low	Launch	-
+RES	06	cmd_j_2mp	OK	6	1	1	0	+24	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed	Launch	
+RES	06	cmd_j_2hp	OK	8	9	9	7	+17	+10		Launch	OTG
+RES	06	cmd_j_2lk	OK	5	10	10	14	-5	-10		Launch	OTG
+RES	06	cmd_j_2mk	OK	7	1	1	0	+18	+13	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	06	cmd_j_2hk	OK	8	7	7	12	+7	+0		Launch	OTG
+RES	06	throw_63214_p	SKIP	-	-	-	-	-	-			
+RES	06	throw_1_3_hk	SKIP	-	-	-	-	-	-			
+RES	06	throw_j_4_6_hp	SKIP	-	-	-	-	-	-			
+RES	06	sp_blast:LP	OK	19	1	1	44	-11	-18	st_from_hit	Launch	-
+RES	06	sp_blast:HP	OK	17	1	1	42	-	-	whiffed,unblocked	-	-
+RES	06	sp_gene:LP	OK	6	20	20	26	Launch	-28		Launch	-
+RES	06	sp_gene:HP	OK	6	20	20	34	Launch	-34		Launch	-
+RES	06	sp_neckbreaker:*	OK	-	-	-	74	-	-	non_attack		
+RES	06	sp_cyclone:*	OK	11	21	12	26	-7	-14		Launch	OTG
+RES	06	sp_sweep:*	OK	24	1	1	44	-	-	st_from_hit,whiffed,unblocked	-	OTG
+RES	06	sp_rapid:*	OK	10	11	5	21	-	-	whiffed,unblocked	-	-
+RES	06	sp_super:*	OK	28	1	1	80	-3	-	st_from_hit,unblocked	Launch	-
+RES	06	sp_mega:*	OK	35	1	1	108	KD	-25	st_from_hit	KD	OTG

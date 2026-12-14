@@ -1,33 +1,33 @@
 MVC2MRES 1
-RES	26	norm_5lp	OK	4	2	2	10	+2	+1	
-RES	26	norm_5mp	OK	7	0	0	0	+5	+0	st_from_hit,keep_act,keep_rec,chain
-RES	26	norm_5hp	OK	11	4	4	16	+7	+0	
-RES	26	norm_5lk	OK	4	2	2	9	+1	+0	
-RES	26	norm_5mk	OK	11	4	4	12	-4	-5	st_from_hit,keep_act,chain
-RES	26	norm_5hk	OK	10	8	8	18	+1	-6	
-RES	26	norm_2lp	OK	3	2	2	7	+3	+2	
-RES	26	norm_2mp	OK	6	4	4	10	+5	+0	st_from_hit,keep_act,chain
-RES	26	norm_2hp	OK	9	6	6	14	Launch	+0	
-RES	26	norm_2lk	OK	4	4	4	8	+0	-1	
-RES	26	norm_2mk	OK	7	4	4	9	+6	+1	st_from_hit,keep_act,chain
-RES	26	norm_2hk	OK	9	20	20	26	KD	-28	
-RES	26	norm_jlp	OK	4	10	10	8	+11	+10	
-RES	26	norm_jmp	OK	7	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy
-RES	26	norm_jhp	OK	10	6	6	15	+23	+16	
-RES	26	norm_jlk	OK	4	12	12	4	+9	+8	
-RES	26	norm_jmk	OK	7	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy
-RES	26	norm_jhk	OK	10	8	8	18	+22	+15	
-RES	26	throw_j_4_6_hp	SKIP	-	-	-	-	-	-	
-RES	26	sp_shot:LP	OK	22	1	1	23	-	-	whiffed,unblocked
-RES	26	sp_shot:HP	OK	22	1	1	23	+18	+11	
-RES	26	sp_knee:LK	OK	10	6	6	22	KD	-7	
-RES	26	sp_knee:HK	OK	10	12	12	22	KD	-13	far_whiff
-RES	26	sp_warp:L	OK	-	-	-	73	-	-	non_attack
-RES	26	sp_warp:H	OK	-	-	-	73	-	-	non_attack
-RES	26	sp_head:*	OK	21	11	11	98	-77	-71	far_clock,keep_rec
-RES	26	sp_skull:*	OK	41	22	22	22	KD	-12	
-RES	26	sp_field:*	OK	45	1	1	5	+27	+33	
-RES	26	sp_fly:*	OK	-	-	-	20	-	-	non_attack
-RES	26	sp_nightmare:*	OK	31	65	61	22	KD	-34	far_clock,keep_rec
-RES	26	sp_crusher:*	OK	34	20	11	30	KD	-27	st_from_hit,contact_cut,keep_act,keep_rec
-RES	26	sp_explosion:*	OK	27	1	1	79	KD	-9	st_from_hit,contact_cut,keep_act,keep_rec
+RES	26	norm_5lp	OK	4	2	2	10	+2	+1		Launch	-
+RES	26	norm_5mp	OK	7	0	0	0	+5	+0	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	26	norm_5hp	OK	11	4	4	16	+7	+0		Launch	-
+RES	26	norm_5lk	OK	4	2	2	9	+1	+0		Launch	-
+RES	26	norm_5mk	OK	11	4	4	12	-4	-5	st_from_hit,keep_act,chain	Launch	
+RES	26	norm_5hk	OK	10	8	8	18	+1	-6		Launch	OTG
+RES	26	norm_2lp	OK	3	2	2	7	+3	+2		Launch	-
+RES	26	norm_2mp	OK	6	4	4	10	+5	+0	st_from_hit,keep_act,chain	Launch	
+RES	26	norm_2hp	OK	9	6	6	14	Launch	+0		Launch	-
+RES	26	norm_2lk	OK	4	4	4	8	+0	-1		-	OTG
+RES	26	norm_2mk	OK	7	4	4	9	+6	+1	st_from_hit,keep_act,chain	-	
+RES	26	norm_2hk	OK	9	20	20	26	KD	-28		-	OTG
+RES	26	norm_jlp	OK	4	10	10	8	+11	+10		-	-
+RES	26	norm_jmp	OK	7	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy	-	
+RES	26	norm_jhp	OK	10	6	6	15	+23	+16		-	-
+RES	26	norm_jlk	OK	4	12	12	4	+9	+8		-	-
+RES	26	norm_jmk	OK	7	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy	-	
+RES	26	norm_jhk	OK	10	8	8	18	+22	+15		-	OTG
+RES	26	throw_j_4_6_hp	SKIP	-	-	-	-	-	-			
+RES	26	sp_shot:LP	OK	22	1	1	23	-	-	whiffed,unblocked	-	-
+RES	26	sp_shot:HP	OK	22	1	1	23	+18	+11		Launch	OTG
+RES	26	sp_knee:LK	OK	10	6	6	22	KD	-7		KD	OTG
+RES	26	sp_knee:HK	OK	10	12	12	22	KD	-13	far_whiff	KD	OTG
+RES	26	sp_warp:L	OK	-	-	-	73	-	-	non_attack		
+RES	26	sp_warp:H	OK	-	-	-	73	-	-	non_attack		
+RES	26	sp_head:*	OK	21	11	11	98	-77	-71	far_clock,keep_rec	Launch	OTG
+RES	26	sp_skull:*	OK	41	22	22	22	KD	-12		KD	OTG
+RES	26	sp_field:*	OK	45	1	1	5	+27	+33		Launch	-
+RES	26	sp_fly:*	OK	-	-	-	20	-	-	non_attack		
+RES	26	sp_nightmare:*	OK	31	65	61	22	KD	-34	far_clock,keep_rec	KD	OTG
+RES	26	sp_crusher:*	OK	34	20	11	30	KD	-27	st_from_hit,contact_cut,keep_act,keep_rec	KD	-
+RES	26	sp_explosion:*	OK	27	1	1	79	KD	-9	st_from_hit,contact_cut,keep_act,keep_rec	KD	-

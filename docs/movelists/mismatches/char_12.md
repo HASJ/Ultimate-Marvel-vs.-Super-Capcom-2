@@ -13,6 +13,7 @@ Input `6+HP`, status OK.
 | rec | 12 | 12 |  |
 | hit | +10 | +10 |  |
 | blk | +3 | +3 |  |
+| vs air | Launch | Launch |  |
 
 ## Hayato (12): Jumping down + HK `cmd_j_2hk`
 
@@ -25,6 +26,8 @@ Input `j.2HK`, status OK.
 | rec | - | 12 |  |
 | hit | - | -26 |  |
 | blk | - | -33 |  |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 ## Hayato (12): Plasma Combo (4 hits) `combo_4lp_lp_lp_lp`
 
@@ -97,6 +100,8 @@ Input `236+LP`, status OK.
 | rec | 32 | 32 |  |
 | hit | -10 | Launch |  |
 | blk | -17 | -17 |  |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: far_clock,keep_rec
 - code timer: `shiden_move:2589 timer0 {'LP': 0, 'HP': 0}`
@@ -112,6 +117,8 @@ Input `236+HP`, status OK.
 | rec | 32 | 32 |  |
 | hit | -10 | Launch |  |
 | blk | -17 | -17 |  |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: far_clock,keep_rec
 - code timer: `shiden_move:2589 timer0 {'LP': 0, 'HP': 0}`
@@ -127,6 +134,7 @@ Input `623+LP`, status OK.
 | rec | 27 | 27 |  |
 | hit | Launch | Launch |  |
 | blk | - | -26 |  |
+| vs air | Launch | Launch |  |
 - code timer: `guren_move:2703 timer0 {'LP': 1, 'HP': 1}`
 - code timer: `guren_up:2732 timer0 {'LP': 6, 'HP': 6}`
 
@@ -141,6 +149,7 @@ Input `623+HP`, status OK.
 | rec | 40 | 40 |  |
 | hit | Launch | Launch |  |
 | blk | - | -55 |  |
+| vs air | Launch | Launch |  |
 - code timer: `guren_move:2703 timer0 {'LP': 1, 'HP': 1}`
 - code timer: `guren_up:2732 timer0 {'LP': 6, 'HP': 6}`
 
@@ -169,6 +178,8 @@ Input `236+KK`, status OK.
 | rec | 113 | 107 | -6 |
 | hit | KD | KD |  |
 | blk | -93 | -93 |  |
+| vs air | KD | KD |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit
 
@@ -183,6 +194,8 @@ Input `236+PP`, status OK.
 | rec | 40 | 40 |  |
 | hit | Launch | Launch |  |
 | blk | -24 | -24 |  |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: far_clock,keep_rec
 - code timer: `rasetsu_move:2952 timer0 {'*': 2}`
@@ -198,6 +211,7 @@ Input `214+KK`, status OK.
 | rec | 59 | 48 | -11 |
 | hit | Wall | Launch |  |
 | blk | -36 | -25 | +11 |
+| vs downed | OTG | OTG |  |
 - code timer: `field_init:183 timer1 {'LK': 1, 'HK': 1}`
 - code timer: `engetsu_init:311 timer0 {'LK': 5, 'HK': 5}`
 - code timer: `engetsu_part_init:332 timer0 {'LK': 6, 'HK': 6}`
@@ -217,5 +231,6 @@ Input `LP, HP, 4, LK, HK`, status OK.
 | rec | 24 | 24 |  |
 | hit | +0 | KD |  |
 | blk | -7 | -6 | +1 |
+| vs downed | OTG | OTG |  |
 - code timer: `black_catch:3221 timer0 {'*': 100}`
 - code timer: `black_cut:3259 timer0 {'*': 80}`

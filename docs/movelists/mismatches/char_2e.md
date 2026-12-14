@@ -13,6 +13,7 @@ Input `2HK`, status OK.
 | rec | 34 | 34 |  |
 | hit | Launch | Launch |  |
 | blk | -16 | -14 | +2 |
+| vs air | Launch | Launch |  |
 
 ## War Machine (2e): Smart Bomb `cmd_hp_lk`
 
@@ -39,6 +40,7 @@ Input `63214+LP`, status OK.
 | rec | 18 | 18 |  |
 | hit | KD | KD |  |
 | blk | -3 | -40 | -37 |
+| vs air | KD | KD |  |
 - code timer: `repulsor_init:1653 timer0 {'LP': 4, 'HP': 4}`
 - code timer: `repulsor_init:1654 timer1 {'LP': 8, 'HP': 12}`
 - code timer: `repulsor_shot:1674 timer1 {'LP': 8, 'HP': 12}`
@@ -55,6 +57,7 @@ Input `63214+HP`, status OK.
 | rec | 21 | 21 |  |
 | hit | KD | KD |  |
 | blk | -6 | -46 | -40 |
+| vs air | KD | KD |  |
 - code timer: `repulsor_init:1653 timer0 {'LP': 4, 'HP': 4}`
 - code timer: `repulsor_init:1654 timer1 {'LP': 8, 'HP': 12}`
 - code timer: `repulsor_shot:1674 timer1 {'LP': 8, 'HP': 12}`
@@ -71,6 +74,7 @@ Input `236+LP`, status OK.
 | rec | 37 | 37 |  |
 | hit | +4 | +1 | -3 |
 | blk | +3 | +3 |  |
+| vs air | Launch | Launch |  |
 
 Harness note: st_from_hit,unblocked
 - code timer: `cannon_move:1428 timer0 {'LP': 0, 'HP': 0}`
@@ -92,6 +96,7 @@ Input `236+HP`, status OK.
 | rec | 54 | 54 |  |
 | hit | +0 | -8 | -8 |
 | blk | -1 | -1 |  |
+| vs air | Launch | Launch |  |
 
 Harness note: st_from_hit,unblocked
 - code timer: `cannon_move:1428 timer0 {'LP': 0, 'HP': 0}`
@@ -113,6 +118,7 @@ Input `236+LK`, status OK.
 | rec | 45 | 45 |  |
 | hit | -4 | -5 | -1 |
 | blk | -5 | -7 | -2 |
+| vs air | Launch | Launch |  |
 
 Harness note: st_from_hit
 - code timer: `ccannon_move:1596 timer0 {'LK': 0, 'HK': 0}`
@@ -130,6 +136,7 @@ Input `236+HK`, status OK.
 | rec | 58 | 58 |  |
 | hit | -4 | -11 | -7 |
 | blk | -5 | -12 | -7 |
+| vs air | Launch | Launch |  |
 
 Harness note: st_from_hit
 - code timer: `ccannon_move:1596 timer0 {'LK': 0, 'HK': 0}`
@@ -147,6 +154,8 @@ Input `236+PP`, status OK.
 | rec | 199 | 199 |  |
 | hit | Launch | KD |  |
 | blk | -45 | -33 | +12 |
+| vs air | Launch | KD |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit
 - code timer: `shl2e_06_head_init:95 timer0 {'LP': 4, 'HP': 4}`
@@ -167,6 +176,8 @@ Input `236+KK`, status OK.
 | rec | 138 | 138 |  |
 | hit | KD | KD |  |
 | blk | -22 | -22 |  |
+| vs air | KD | KD |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit
 - code timer: `pls2e_00_appear_init:94 timer0 {'*': 60}`

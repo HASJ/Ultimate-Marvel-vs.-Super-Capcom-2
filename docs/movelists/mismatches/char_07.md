@@ -13,6 +13,8 @@ Input `j.2HK`, status OK.
 | rec | - | 16 |  |
 | hit | - | +24 |  |
 | blk | - | +17 |  |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 ## Wolverine (07): Tornado Claw (LP) `sp_tornado:LP`
 
@@ -25,6 +27,7 @@ Input `623+LP`, status OK.
 | rec | - | 25 |  |
 | hit | Launch | Launch |  |
 | blk | - | -26 |  |
+| vs air | Launch | Launch |  |
 - code timer: `tornado_init:1352 timer0 {'LP': 0, 'HP': 0}`
 - code timer: `tornado_init:1353 timer1 {'LP': 3, 'HP': 5}`
 - code timer: `tornado_up:1415 timer0 {'LP': 0, 'HP': 0}`
@@ -42,6 +45,7 @@ Input `623+HP`, status OK.
 | rec | - | 39 |  |
 | hit | Launch | Launch |  |
 | blk | - | -42 |  |
+| vs air | Launch | Launch |  |
 - code timer: `tornado_init:1352 timer0 {'LP': 0, 'HP': 0}`
 - code timer: `tornado_init:1353 timer1 {'LP': 3, 'HP': 5}`
 - code timer: `tornado_up:1415 timer0 {'LP': 0, 'HP': 0}`
@@ -59,6 +63,8 @@ Input `236+LP`, status OK.
 | rec | 28 | 34 | +6 |
 | hit | Launch | Launch |  |
 | blk | -11 | -3 | +8 |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 - code timer: `barrage_init:1858 timer0 {'LP': 4, 'HP': 8}`
 - code timer: `barrage_init:1859 timer1 {'LP': 0, 'HP': 0}`
 - code timer: `barrage_move:1923 timer0 {'LP': 1, 'HP': 1}`
@@ -74,6 +80,8 @@ Input `236+HP`, status OK.
 | rec | 40 | 49 | +9 |
 | hit | Launch | Launch |  |
 | blk | -23 | -15 | +8 |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 - code timer: `barrage_init:1858 timer0 {'LP': 4, 'HP': 8}`
 - code timer: `barrage_init:1859 timer1 {'LP': 0, 'HP': 0}`
 - code timer: `barrage_move:1923 timer0 {'LP': 1, 'HP': 1}`
@@ -87,8 +95,10 @@ Input `623+PP`, status OK.
 | st | 40 | 40 |  |
 | act | 12 | 12 |  |
 | rec | - | - |  |
-| hit | - | KD |  |
+| hit | - | HKD |  |
 | blk | - | -9 |  |
+| vs air | Launch | HKD |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit,contact_cut,keep_act,keep_rec
 - code timer: `weapon_x_float_init:2269 timer0 {'LP': 50, 'HP': 50}`
@@ -104,6 +114,8 @@ Input `236+PP`, status OK.
 | rec | 52 | 52 |  |
 | hit | -31 | KD |  |
 | blk | -38 | -38 |  |
+| vs air | Launch | KD |  |
+| vs downed | OTG | DM0 |  |
 
 Harness note: far_clock,keep_rec
 - code timer: `barrage_x_move_init:2413 timer0 {'LP': 17, 'HP': 17}`
@@ -120,6 +132,7 @@ Input `623+KK`, status OK.
 | rec | 36 | 107 | +71 |
 | hit | KD | KD |  |
 | blk | -13 | -38 | -25 |
+| vs air | KD | KD |  |
 - code timer: `shl07_02_init:71 timer0 {'LK': 4, 'HK': 4}`
 - code timer: `shl07_02_move:102 timer1 {'LK': 1, 'HK': 1}`
 - code timer: `fatal_wait:2547 timer0 {'LK': 8, 'HK': 8}`

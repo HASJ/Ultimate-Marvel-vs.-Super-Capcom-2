@@ -1,38 +1,38 @@
 MVC2MRES 1
-RES	02	norm_5lp	OK	4	2	2	9	+1	-	unblocked
-RES	02	norm_5mp	OK	6	2	2	16	+1	-	st_from_hit,keep_act,chain,unblocked
-RES	02	norm_5hp	OK	9	4	4	21	+4	-3	
-RES	02	norm_5lk	OK	5	4	4	8	+0	-1	
-RES	02	norm_5mk	OK	8	4	4	12	+3	-2	st_from_hit,keep_act,chain
-RES	02	norm_5hk	OK	9	3	3	26	-4	-11	
-RES	02	norm_2lp	OK	4	1	1	7	+4	+3	
-RES	02	norm_2mp	OK	6	4	4	13	+2	-3	st_from_hit,keep_act,chain
-RES	02	norm_2hp	OK	8	16	16	12	Launch	-10	
-RES	02	norm_2lk	OK	7	2	2	10	+0	-1	
-RES	02	norm_2mk	OK	8	5	5	20	-6	-11	st_from_hit,keep_act,chain
-RES	02	norm_2hk	OK	8	38	10	12	KD	+1	
-RES	02	norm_jlp	OK	3	10	10	10	-8	-9	
-RES	02	norm_jmp	OK	6	1	1	0	+18	+12	st_from_hit,keep_act,keep_rec,chain
-RES	02	norm_jhp	OK	9	4	4	10	+13	+8	
-RES	02	norm_jlk	OK	5	10	10	6	+5	+4	
-RES	02	norm_jmk	OK	10	1	1	0	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed,air_close
-RES	02	norm_jhk	OK	8	5	5	13	+15	+10	
-RES	02	cmd_6_hp	OK	8	6	6	25	-6	-13	
-RES	02	cmd_4_hp	OK	10	6	6	14	+5	-2	
-RES	02	cmd_4_lk	OK	6	7	7	20	-2	-9	
-RES	02	cmd_4_hk	OK	12	6	6	16	-3	-8	
-RES	02	cmd_6_hk	OK	16	6	6	18	+1	-6	
-RES	02	cmd_j_8hp	OK	9	4	4	10	+16	+11	
-RES	02	cmd_j_8lk	OK	5	10	10	10	+10	+9	
-RES	02	cmd_j_8mk	OK	6	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy
-RES	02	cmd_j_8hk	OK	8	5	5	13	+16	+11	
-RES	02	throw_j_2_4_6_hp_hk	SKIP	-	-	-	-	-	-	
-RES	02	sp_sonic:LP	OK	12	1	1	22	-	-	whiffed,unblocked
-RES	02	sp_sonic:HP	OK	12	1	1	22	+27	+21	
-RES	02	sp_smr:LK	OK	7	5	4	42	Launch	-18	
-RES	02	sp_smr:HK	OK	7	7	6	56	Launch	-45	
-RES	02	sp_jsmr:LK	OK	9	5	4	11	-	-	whiffed,unblocked,not_air
-RES	02	sp_jsmr:HK	OK	7	7	6	19	-	-	whiffed,unblocked,not_air
-RES	02	sp_strike:*	OK	9	77	55	49	HKD	-61	far_whiff
-RES	02	sp_hurricane:*	OK	11	1	1	150	KD	-18	
-RES	02	sp_crossfire:*	OK	24	10	10	24	KD	-20	air_low
+RES	02	norm_5lp	OK	4	2	2	9	+1	-	unblocked	Launch	-
+RES	02	norm_5mp	OK	6	2	2	16	+1	-	st_from_hit,keep_act,chain,unblocked	Launch	
+RES	02	norm_5hp	OK	9	4	4	21	+4	-3		Launch	-
+RES	02	norm_5lk	OK	5	4	4	8	+0	-1		Launch	OTG
+RES	02	norm_5mk	OK	8	4	4	12	+3	-2	st_from_hit,keep_act,chain	Launch	
+RES	02	norm_5hk	OK	9	3	3	26	-4	-11		Launch	-
+RES	02	norm_2lp	OK	4	1	1	7	+4	+3		Launch	-
+RES	02	norm_2mp	OK	6	4	4	13	+2	-3	st_from_hit,keep_act,chain	Launch	
+RES	02	norm_2hp	OK	8	16	16	12	Launch	-10		Launch	OTG
+RES	02	norm_2lk	OK	7	2	2	10	+0	-1		-	OTG
+RES	02	norm_2mk	OK	8	5	5	20	-6	-11	st_from_hit,keep_act,chain	-	
+RES	02	norm_2hk	OK	8	38	10	12	KD	+1		KD	OTG
+RES	02	norm_jlp	OK	3	10	10	10	-8	-9		Launch	OTG
+RES	02	norm_jmp	OK	6	1	1	0	+18	+12	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	02	norm_jhp	OK	9	4	4	10	+13	+8		Launch	OTG
+RES	02	norm_jlk	OK	5	10	10	6	+5	+4		Launch	OTG
+RES	02	norm_jmk	OK	10	1	1	0	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed,air_close	Launch	
+RES	02	norm_jhk	OK	8	5	5	13	+15	+10		Launch	OTG
+RES	02	cmd_6_hp	OK	8	6	6	25	-6	-13		Launch	-
+RES	02	cmd_4_hp	OK	10	6	6	14	+5	-2		Launch	-
+RES	02	cmd_4_lk	OK	6	7	7	20	-2	-9		Launch	-
+RES	02	cmd_4_hk	OK	12	6	6	16	-3	-8		Launch	-
+RES	02	cmd_6_hk	OK	16	6	6	18	+1	-6		Launch	-
+RES	02	cmd_j_8hp	OK	9	4	4	10	+16	+11		Launch	-
+RES	02	cmd_j_8lk	OK	5	10	10	10	+10	+9		Launch	-
+RES	02	cmd_j_8mk	OK	6	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy	-	
+RES	02	cmd_j_8hk	OK	8	5	5	13	+16	+11		Launch	-
+RES	02	throw_j_2_4_6_hp_hk	SKIP	-	-	-	-	-	-			
+RES	02	sp_sonic:LP	OK	12	1	1	22	-	-	whiffed,unblocked	-	-
+RES	02	sp_sonic:HP	OK	12	1	1	22	+27	+21		Launch	-
+RES	02	sp_smr:LK	OK	7	5	4	42	Launch	-18		Launch	-
+RES	02	sp_smr:HK	OK	7	7	6	56	Launch	-45		Launch	-
+RES	02	sp_jsmr:LK	OK	9	5	4	11	-	-	whiffed,unblocked,not_air	-	-
+RES	02	sp_jsmr:HK	OK	7	7	6	19	-	-	whiffed,unblocked,not_air	-	-
+RES	02	sp_strike:*	OK	9	77	55	49	HKD	-61	far_whiff	HKD	OTG
+RES	02	sp_hurricane:*	OK	11	1	1	150	KD	-18		KD	OTG
+RES	02	sp_crossfire:*	OK	24	10	10	24	KD	-20	air_low	KD	-

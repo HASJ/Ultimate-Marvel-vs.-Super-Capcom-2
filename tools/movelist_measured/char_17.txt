@@ -1,31 +1,31 @@
 MVC2MRES 1
-RES	17	norm_5lp	OK	4	2	2	8	+2	-	unblocked
-RES	17	norm_5mp	OK	7	1	1	0	Launch	-	st_from_hit,keep_act,keep_rec,chain,unblocked
-RES	17	norm_5hp	OK	9	2	2	45	+4	-27	
-RES	17	norm_5lk	OK	5	2	2	14	-2	-3	
-RES	17	norm_5mk	OK	8	2	2	21	-4	-9	st_from_hit,keep_act,chain
-RES	17	norm_5hk	OK	11	3	3	24	-2	-9	
-RES	17	norm_2lp	OK	4	2	2	10	+2	+1	
-RES	17	norm_2mp	OK	9	0	0	0	+1	-4	st_from_hit,keep_act,keep_rec,chain
-RES	17	norm_2hp	OK	9	2	2	43	Launch	-25	
-RES	17	norm_2lk	OK	4	2	2	12	+0	-1	
-RES	17	norm_2mk	OK	9	0	0	0	-3	-8	st_from_hit,keep_act,keep_rec,chain
-RES	17	norm_2hk	OK	13	3	3	24	KD	-9	
-RES	17	norm_jlp	OK	4	10	10	11	+11	+10	air_low
-RES	17	norm_jmp	OK	8	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy
-RES	17	norm_jhp	SKIP	-	-	-	-	-	-	
-RES	17	norm_jlk	OK	6	3	3	19	+11	+10	air_low
-RES	17	norm_jmk	OK	8	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy
-RES	17	norm_jhk	OK	13	6	6	18	+21	+14	
-RES	17	cmd_6_hk	OK	20	3	3	28	-9	-14	
-RES	17	throw_j_2_4_6_hk	SKIP	-	-	-	-	-	-	
-RES	17	sp_psycharge:*	OK	14	5	5	17	KD	-	unblocked
-RES	17	sp_psimitar:LP	OK	4	10	10	38	Launch	-30	
-RES	17	sp_psimitar:HP	OK	4	10	10	58	Launch	-50	
-RES	17	sp_viper:LP	OK	23	1	1	52	-16	-23	st_from_hit
-RES	17	sp_viper:HP	OK	24	1	1	78	-18	-25	st_from_hit
-RES	17	sp_crackdown:LK	OK	18	2	2	32	KD	-14	point_blank
-RES	17	sp_crackdown:HK	OK	18	2	2	35	KD	-19	point_blank,far_whiff
-RES	17	sp_electrap:*	OK	35	1	1	11	-	-	whiffed,unblocked
-RES	17	sp_hviper:*	OK	29	1	1	198	Launch	-	st_from_hit,unblocked
-RES	17	sp_timeflip:*	OK	35	1	1	2	KD	+32	st_from_hit
+RES	17	norm_5lp	OK	4	2	2	8	+2	-	unblocked	Launch	-
+RES	17	norm_5mp	OK	7	1	1	0	Launch	-	st_from_hit,keep_act,keep_rec,chain,unblocked	Launch	
+RES	17	norm_5hp	OK	9	2	2	45	+4	-27		Launch	-
+RES	17	norm_5lk	OK	5	2	2	14	-2	-3		Launch	-
+RES	17	norm_5mk	OK	8	2	2	21	-4	-9	st_from_hit,keep_act,chain	Launch	
+RES	17	norm_5hk	OK	11	3	3	24	-2	-9		Launch	-
+RES	17	norm_2lp	OK	4	2	2	10	+2	+1		Launch	-
+RES	17	norm_2mp	OK	9	0	0	0	+1	-4	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	17	norm_2hp	OK	9	2	2	43	Launch	-25		Launch	-
+RES	17	norm_2lk	OK	4	2	2	12	+0	-1		-	OTG
+RES	17	norm_2mk	OK	9	0	0	0	-3	-8	st_from_hit,keep_act,keep_rec,chain	-	
+RES	17	norm_2hk	OK	13	3	3	24	KD	-9		-	OTG
+RES	17	norm_jlp	OK	4	10	10	11	+11	+10	air_low	Launch	-
+RES	17	norm_jmp	OK	8	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy	-	
+RES	17	norm_jhp	SKIP	-	-	-	-	-	-			
+RES	17	norm_jlk	OK	6	3	3	19	+11	+10	air_low	Launch	-
+RES	17	norm_jmk	OK	8	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy	-	
+RES	17	norm_jhk	OK	13	6	6	18	+21	+14		Launch	OTG
+RES	17	cmd_6_hk	OK	20	3	3	28	-9	-14		Launch	-
+RES	17	throw_j_2_4_6_hk	SKIP	-	-	-	-	-	-			
+RES	17	sp_psycharge:*	OK	14	5	5	17	KD	-	unblocked	KD	-
+RES	17	sp_psimitar:LP	OK	4	10	10	38	Launch	-30		Launch	OTG
+RES	17	sp_psimitar:HP	OK	4	10	10	58	Launch	-50		Launch	OTG
+RES	17	sp_viper:LP	OK	23	1	1	52	-16	-23	st_from_hit	Launch	-
+RES	17	sp_viper:HP	OK	24	1	1	78	-18	-25	st_from_hit	Launch	-
+RES	17	sp_crackdown:LK	OK	18	2	2	32	KD	-14	point_blank	KD	-
+RES	17	sp_crackdown:HK	OK	18	2	2	35	KD	-19	point_blank,far_whiff	KD	-
+RES	17	sp_electrap:*	OK	35	1	1	11	-	-	whiffed,unblocked	-	-
+RES	17	sp_hviper:*	OK	29	1	1	198	Launch	-	st_from_hit,unblocked	Launch	-
+RES	17	sp_timeflip:*	OK	35	1	1	2	KD	+32	st_from_hit	KD	OTG

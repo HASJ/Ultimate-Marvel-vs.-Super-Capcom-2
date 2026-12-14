@@ -13,14 +13,16 @@
       "act": "6",
       "rec": "-",
       "hit": "KD",
-      "blk": "-"
+      "blk": "-",
+      "down": "OTG"
     },
     "measured": {
       "st": "18",
       "act": "16",
       "rec": "16",
       "hit": "KD",
-      "blk": "-14"
+      "blk": "-14",
+      "down": "OTG"
     },
     "deltas": {
       "st": 1,
@@ -377,14 +379,16 @@
       "act": "8",
       "rec": "-",
       "hit": "KD",
-      "blk": "-"
+      "blk": "-",
+      "air": "KD"
     },
     "measured": {
       "st": "17",
       "act": "32",
       "rec": "57",
       "hit": "KD",
-      "blk": "-47"
+      "blk": "-47",
+      "air": "KD"
     },
     "deltas": {
       "act": 24
@@ -408,14 +412,16 @@
       "act": "8",
       "rec": "-",
       "hit": "Launch",
-      "blk": "-"
+      "blk": "-",
+      "air": "Launch"
     },
     "measured": {
       "st": "17",
       "act": "24",
       "rec": "34",
       "hit": "Launch",
-      "blk": "-4"
+      "blk": "-4",
+      "air": "Launch"
     },
     "deltas": {
       "act": 16
@@ -439,14 +445,18 @@
       "act": "8",
       "rec": "-",
       "hit": "KD",
-      "blk": "-"
+      "blk": "-",
+      "air": "KD",
+      "down": "OTG"
     },
     "measured": {
       "st": "17",
       "act": "9",
       "rec": "5",
       "hit": "KD",
-      "blk": "-1"
+      "blk": "-1",
+      "air": "KD",
+      "down": "OTG"
     },
     "deltas": {
       "act": 1
@@ -470,14 +480,16 @@
       "act": "8",
       "rec": "-",
       "hit": "Launch",
-      "blk": "-"
+      "blk": "-",
+      "air": "Launch"
     },
     "measured": {
       "st": "17",
       "act": "24",
       "rec": "23",
       "hit": "Launch",
-      "blk": "-5"
+      "blk": "-5",
+      "air": "Launch"
     },
     "deltas": {
       "act": 16
@@ -501,14 +513,18 @@
       "act": "10",
       "rec": "-",
       "hit": "KD",
-      "blk": "-"
+      "blk": "-",
+      "air": "KD",
+      "down": "OTG"
     },
     "measured": {
       "st": "32",
       "act": "17",
       "rec": "-",
       "hit": "KD",
-      "blk": "-7"
+      "blk": "-7",
+      "air": "KD",
+      "down": "OTG"
     },
     "deltas": {
       "st": 14,
@@ -520,116 +536,6 @@
       "shl05_05_up_init:110 timer0 {'LK': 8, 'HK': 8}",
       "vajra_init:3313 timer0 {'LK': 15, 'HK': 15}",
       "vajra_start:3326 timer1 {'LK': 8, 'HK': 8}"
-    ]
-  },
-  {
-    "char": "05",
-    "name": "Strider Hiryu",
-    "move_id": "sp_ouroboros:*",
-    "move": "Ouroboros",
-    "input": "236+PP",
-    "kind": "HYPER",
-    "air": false,
-    "status": "OK",
-    "computed": {
-      "st": "29",
-      "act": "-",
-      "rec": "23",
-      "hit": "-2",
-      "blk": "+4"
-    },
-    "measured": {
-      "st": "29",
-      "act": "1",
-      "rec": "23",
-      "hit": "+232",
-      "blk": "+237"
-    },
-    "deltas": {
-      "act": null,
-      "hit": 234,
-      "blk": 233
-    },
-    "note": "",
-    "code_timers": [
-      "shl05_00_init:97 timer0 {'LP': 240, 'HP': 240}",
-      "shl05_00_init:107 timer1 {'LP': 2, 'HP': 2}",
-      "shl05_00_move:129 timer0 {'LP': 0, 'HP': 0}",
-      "shl05_00_circle:145 timer0 {'LP': 0, 'HP': 0}",
-      "shl05_00_circle:154 timer1 {'LP': 2, 'HP': 2}"
-    ]
-  },
-  {
-    "char": "05",
-    "name": "Strider Hiryu",
-    "move_id": "sp_legion:*",
-    "move": "Legion",
-    "input": "236+KK",
-    "kind": "HYPER",
-    "air": false,
-    "status": "OK",
-    "computed": {
-      "st": "24",
-      "act": "-",
-      "rec": "44",
-      "hit": "KD",
-      "blk": "+13"
-    },
-    "measured": {
-      "st": "24",
-      "act": "1",
-      "rec": "44",
-      "hit": "KD",
-      "blk": "+65"
-    },
-    "deltas": {
-      "act": null,
-      "blk": 52
-    },
-    "note": "st_from_hit",
-    "code_timers": [
-      "shl05_02_hit:563 timer0 {'LK': 24, 'HK': 24}",
-      "legion_wait:2845 timer0 {'LK': 48, 'HK': 48}",
-      "legion_move:2867 timer0 {'LK': 8, 'HK': 8}"
-    ]
-  },
-  {
-    "char": "05",
-    "name": "Strider Hiryu",
-    "move_id": "sp_ragnarok:*",
-    "move": "Ragnarok",
-    "input": "623+PP",
-    "kind": "HYPER",
-    "air": false,
-    "status": "OK",
-    "computed": {
-      "st": "33",
-      "act": "24",
-      "rec": "24",
-      "hit": "-36",
-      "blk": "-7"
-    },
-    "measured": {
-      "st": "33",
-      "act": "24",
-      "rec": "24",
-      "hit": "KD",
-      "blk": "-7"
-    },
-    "deltas": {
-      "hit": null
-    },
-    "note": "far_whiff",
-    "code_timers": [
-      "shl05_04_init:86 timer0 {'LP': 16, 'HP': 16}",
-      "shl05_04_init:87 timer1 {'LP': 3, 'HP': 3}",
-      "shl05_04_slash:163 timer0 {'LP': 16, 'HP': 16}",
-      "shl05_04_wait:206 timer0 {'LP': 16, 'HP': 16}",
-      "shl05_04_attack:274 timer0 {'LP': 16, 'HP': 16}",
-      "ragnarok_start:3119 timer0 {'LP': 24, 'HP': 24}",
-      "ragnarok_dash:3137 timer0 {'LP': 1, 'HP': 1}",
-      "ragnarok_catch:3192 timer0 {'LP': 12, 'HP': 12}",
-      "ragnarok_up:3223 timer0 {'LP': 192, 'HP': 192}"
     ]
   },
   {
@@ -803,5 +709,124 @@
     },
     "note": "non_attack",
     "code_timers": []
+  },
+  {
+    "char": "05",
+    "name": "Strider Hiryu",
+    "move_id": "sp_ouroboros:*",
+    "move": "Ouroboros",
+    "input": "236+PP",
+    "kind": "HYPER",
+    "air": false,
+    "status": "OK",
+    "computed": {
+      "st": "29",
+      "act": "-",
+      "rec": "23",
+      "hit": "-2",
+      "blk": "+4",
+      "down": "OTG"
+    },
+    "measured": {
+      "st": "29",
+      "act": "1",
+      "rec": "23",
+      "hit": "+232",
+      "blk": "+237",
+      "down": "OTG"
+    },
+    "deltas": {
+      "act": null,
+      "hit": 234,
+      "blk": 233
+    },
+    "note": "",
+    "code_timers": [
+      "shl05_00_init:97 timer0 {'LP': 240, 'HP': 240}",
+      "shl05_00_init:107 timer1 {'LP': 2, 'HP': 2}",
+      "shl05_00_move:129 timer0 {'LP': 0, 'HP': 0}",
+      "shl05_00_circle:145 timer0 {'LP': 0, 'HP': 0}",
+      "shl05_00_circle:154 timer1 {'LP': 2, 'HP': 2}"
+    ]
+  },
+  {
+    "char": "05",
+    "name": "Strider Hiryu",
+    "move_id": "sp_legion:*",
+    "move": "Legion",
+    "input": "236+KK",
+    "kind": "HYPER",
+    "air": false,
+    "status": "OK",
+    "computed": {
+      "st": "24",
+      "act": "-",
+      "rec": "44",
+      "hit": "KD",
+      "blk": "+13",
+      "air": "KD",
+      "down": "OTG"
+    },
+    "measured": {
+      "st": "24",
+      "act": "1",
+      "rec": "44",
+      "hit": "KD",
+      "blk": "+65",
+      "air": "KD",
+      "down": "OTG"
+    },
+    "deltas": {
+      "act": null,
+      "blk": 52
+    },
+    "note": "st_from_hit",
+    "code_timers": [
+      "shl05_02_hit:563 timer0 {'LK': 24, 'HK': 24}",
+      "legion_wait:2845 timer0 {'LK': 48, 'HK': 48}",
+      "legion_move:2867 timer0 {'LK': 8, 'HK': 8}"
+    ]
+  },
+  {
+    "char": "05",
+    "name": "Strider Hiryu",
+    "move_id": "sp_ragnarok:*",
+    "move": "Ragnarok",
+    "input": "623+PP",
+    "kind": "HYPER",
+    "air": false,
+    "status": "OK",
+    "computed": {
+      "st": "33",
+      "act": "24",
+      "rec": "24",
+      "hit": "-36",
+      "blk": "-7",
+      "air": "Launch"
+    },
+    "measured": {
+      "st": "33",
+      "act": "24",
+      "rec": "24",
+      "hit": "KD",
+      "blk": "-7",
+      "air": "KD"
+    },
+    "deltas": {
+      "hit": null,
+      "air": null
+    },
+    "note": "far_whiff",
+    "code_timers": [
+      "shl05_04_init:86 timer0 {'LP': 16, 'HP': 16}",
+      "shl05_04_init:87 timer1 {'LP': 3, 'HP': 3}",
+      "shl05_04_slash:163 timer0 {'LP': 16, 'HP': 16}",
+      "shl05_04_wait:206 timer0 {'LP': 16, 'HP': 16}",
+      "shl05_04_attack:274 timer0 {'LP': 16, 'HP': 16}",
+      "ragnarok_start:3119 timer0 {'LP': 24, 'HP': 24}",
+      "ragnarok_dash:3137 timer0 {'LP': 1, 'HP': 1}",
+      "ragnarok_catch:3192 timer0 {'LP': 12, 'HP': 12}",
+      "ragnarok_up:3223 timer0 {'LP': 192, 'HP': 192}"
+    ]
   }
 ]

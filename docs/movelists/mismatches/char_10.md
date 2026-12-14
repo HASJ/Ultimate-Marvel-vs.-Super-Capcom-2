@@ -13,6 +13,7 @@ Input `5HP`, status OK.
 | rec | 47 | 47 |  |
 | hit | Launch | Launch |  |
 | blk | -33 | -54 | -21 |
+| vs air | Launch | Launch |  |
 
 ## Tron Bonne (10): Stand HK `norm_5hk`
 
@@ -25,6 +26,8 @@ Input `5HK`, status OK.
 | rec | 46 | 46 |  |
 | hit | Launch | Launch |  |
 | blk | -24 | +7 | +31 |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 ## Tron Bonne (10): Bonne Strike `sp_strike:*`
 
@@ -37,6 +40,8 @@ Input `236+K`, status OK.
 | rec | - | 33 |  |
 | hit | - | Launch |  |
 | blk | - | -16 |  |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: far_whiff
 - code timer: `strike_init:1446 timer1 {'LK': 1, 'HK': 1}`
@@ -54,6 +59,7 @@ Input `236+LP`, status OK.
 | rec | 33 | 33 |  |
 | hit | -9 | +149 | +158 |
 | blk | -16 | -16 |  |
+| vs air | Launch | Launch |  |
 
 Harness note: st_from_hit
 - code timer: `shl10_04_catch_hit:210 timer0 {'LP': 180, 'HP': 180}`
@@ -80,6 +86,7 @@ Input `236+HP`, status OK.
 | rec | 33 | 33 |  |
 | hit | -9 | +149 | +158 |
 | blk | -16 | -16 |  |
+| vs air | Launch | Launch |  |
 
 Harness note: unblocked
 - code timer: `shl10_04_catch_hit:210 timer0 {'LP': 180, 'HP': 180}`

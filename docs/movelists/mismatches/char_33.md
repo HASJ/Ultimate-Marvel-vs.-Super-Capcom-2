@@ -13,6 +13,7 @@ Input `2HK`, status OK.
 | rec | 36 | 36 |  |
 | hit | Launch | Launch |  |
 | blk | -18 | -16 | +2 |
+| vs air | Launch | Launch |  |
 
 ## Iron Man (33): Smart Bomb `cmd_hp_lk`
 
@@ -39,6 +40,7 @@ Input `63214+LP`, status OK.
 | rec | 8 | 8 |  |
 | hit | KD | KD |  |
 | blk | +7 | -28 | -35 |
+| vs air | KD | KD |  |
 - code timer: `repulsor_init:1496 timer0 {'LP': 4, 'HP': 4}`
 - code timer: `repulsor_init:1497 timer1 {'LP': 8, 'HP': 12}`
 - code timer: `repulsor_shot:1518 timer1 {'LP': 8, 'HP': 12}`
@@ -55,6 +57,7 @@ Input `63214+HP`, status OK.
 | rec | 11 | 11 |  |
 | hit | KD | KD |  |
 | blk | +4 | -36 | -40 |
+| vs air | KD | KD |  |
 - code timer: `repulsor_init:1496 timer0 {'LP': 4, 'HP': 4}`
 - code timer: `repulsor_init:1497 timer1 {'LP': 8, 'HP': 12}`
 - code timer: `repulsor_shot:1518 timer1 {'LP': 8, 'HP': 12}`
@@ -71,6 +74,7 @@ Input `236+LP`, status OK.
 | rec | 41 | 41 |  |
 | hit | +3 | -5 | -8 |
 | blk | +9 | +1 | -8 |
+| vs air | Launch | Launch |  |
 
 Harness note: st_from_hit
 - code timer: `shl33_00_head_init:101 timer0 {'LP': 1, 'HP': 1}`
@@ -91,6 +95,7 @@ Input `236+HP`, status OK.
 | rec | 58 | 58 |  |
 | hit | -1 | -6 | -5 |
 | blk | +5 | +0 | -5 |
+| vs air | Launch | Launch |  |
 
 Harness note: st_from_hit
 - code timer: `shl33_00_head_init:101 timer0 {'LP': 1, 'HP': 1}`
@@ -111,6 +116,7 @@ Input `236+PP`, status OK.
 | rec | 199 | 199 |  |
 | hit | Launch | KD |  |
 | blk | -52 | -31 | +21 |
+| vs air | Launch | KD |  |
 
 Harness note: st_from_hit
 - code timer: `shl33_04_head_init:100 timer0 {'LP': 4, 'HP': 4}`

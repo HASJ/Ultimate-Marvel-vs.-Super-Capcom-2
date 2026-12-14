@@ -1,31 +1,31 @@
 MVC2MRES 1
-RES	09	norm_5lp	OK	5	2	2	10	+0	-1	
-RES	09	norm_5mp	OK	7	2	2	18	-1	-6	st_from_hit,keep_act,chain
-RES	09	norm_5hp	SKIP	-	-	-	-	-	-	
-RES	09	norm_5lk	OK	5	4	4	8	+0	-1	
-RES	09	norm_5mk	OK	7	6	6	10	+3	-2	st_from_hit,keep_act,chain
-RES	09	norm_5hk	SKIP	-	-	-	-	-	-	
-RES	09	norm_2lp	OK	5	4	4	4	+4	+3	
-RES	09	norm_2mp	OK	7	6	6	10	+3	-2	st_from_hit,keep_act,chain
-RES	09	norm_2hp	SKIP	-	-	-	-	-	-	
-RES	09	norm_2lk	OK	5	4	4	6	+2	+1	
-RES	09	norm_2mk	OK	7	6	6	10	+3	-2	st_from_hit,keep_act,chain
-RES	09	norm_2hk	OK	7	8	8	16	Launch	-6	
-RES	09	norm_jlp	SKIP	-	-	-	-	-	-	
-RES	09	norm_jmp	OK	0	1	1	0	+18	-	st_from_hit,keep_act,keep_rec,keep_st,chain,chain_whiffed
-RES	09	norm_jhp	OK	9	2	2	24	+14	+9	
-RES	09	norm_jlk	OK	5	10	10	6	-4	-5	
-RES	09	norm_jmk	OK	8	1	1	0	+18	+12	st_from_hit,keep_act,keep_rec,chain
-RES	09	norm_jhk	OK	10	4	4	16	+9	+8	
-RES	09	cmd_j_2hp	OK	19	1	1	21	+24	+21	keep_rec
-RES	09	cmd_j_2hk	OK	11	8	8	10	+10	+9	
-RES	09	throw_j_4_6_hp	SKIP	-	-	-	-	-	-	
-RES	09	sp_avalanche:LK	OK	31	1	1	72	-	-	st_from_hit,whiffed,unblocked
-RES	09	sp_avalanche:HK	OK	31	1	1	72	-	-	st_from_hit,whiffed,unblocked
-RES	09	sp_beam:LP	OK	20	1	1	47	Launch	-18	st_from_hit
-RES	09	sp_beam:HP	OK	16	1	1	48	-	-	whiffed,unblocked
-RES	09	sp_fist:LP	OK	-	-	-	44	-	-	non_attack
-RES	09	sp_fist:HP	OK	-	-	-	44	-	-	non_attack
-RES	09	sp_jbeam:LP	OK	20	1	1	47	Launch	-8	
-RES	09	sp_jbeam:HP	OK	20	1	1	52	Launch	-26	st_from_hit
-RES	09	sp_arctic:*	OK	16	1	1	153	KD	-35	st_from_hit
+RES	09	norm_5lp	OK	5	2	2	10	+0	-1		Launch	-
+RES	09	norm_5mp	OK	7	2	2	18	-1	-6	st_from_hit,keep_act,chain	Launch	
+RES	09	norm_5hp	SKIP	-	-	-	-	-	-			
+RES	09	norm_5lk	OK	5	4	4	8	+0	-1		Launch	-
+RES	09	norm_5mk	OK	7	6	6	10	+3	-2	st_from_hit,keep_act,chain	Launch	
+RES	09	norm_5hk	SKIP	-	-	-	-	-	-			
+RES	09	norm_2lp	OK	5	4	4	4	+4	+3		Launch	-
+RES	09	norm_2mp	OK	7	6	6	10	+3	-2	st_from_hit,keep_act,chain	Launch	
+RES	09	norm_2hp	SKIP	-	-	-	-	-	-			
+RES	09	norm_2lk	OK	5	4	4	6	+2	+1		-	OTG
+RES	09	norm_2mk	OK	7	6	6	10	+3	-2	st_from_hit,keep_act,chain	-	
+RES	09	norm_2hk	OK	7	8	8	16	Launch	-6		Launch	-
+RES	09	norm_jlp	SKIP	-	-	-	-	-	-			
+RES	09	norm_jmp	OK	0	1	1	0	+18	-	st_from_hit,keep_act,keep_rec,keep_st,chain,chain_whiffed	Launch	
+RES	09	norm_jhp	OK	9	2	2	24	+14	+9		Launch	-
+RES	09	norm_jlk	OK	5	10	10	6	-4	-5		Launch	OTG
+RES	09	norm_jmk	OK	8	1	1	0	+18	+12	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	09	norm_jhk	OK	10	4	4	16	+9	+8		-	-
+RES	09	cmd_j_2hp	OK	19	1	1	21	+24	+21	keep_rec	-	-
+RES	09	cmd_j_2hk	OK	11	8	8	10	+10	+9		-	-
+RES	09	throw_j_4_6_hp	SKIP	-	-	-	-	-	-			
+RES	09	sp_avalanche:LK	OK	31	1	1	72	-	-	st_from_hit,whiffed,unblocked	-	OTG
+RES	09	sp_avalanche:HK	OK	31	1	1	72	-	-	st_from_hit,whiffed,unblocked	-	-
+RES	09	sp_beam:LP	OK	20	1	1	47	Launch	-18	st_from_hit	Launch	-
+RES	09	sp_beam:HP	OK	16	1	1	48	-	-	whiffed,unblocked	-	-
+RES	09	sp_fist:LP	OK	-	-	-	44	-	-	non_attack		
+RES	09	sp_fist:HP	OK	-	-	-	44	-	-	non_attack		
+RES	09	sp_jbeam:LP	OK	20	1	1	47	Launch	-8		Launch	-
+RES	09	sp_jbeam:HP	OK	20	1	1	52	Launch	-26	st_from_hit	Launch	OTG
+RES	09	sp_arctic:*	OK	16	1	1	153	KD	-35	st_from_hit	KD	OTG

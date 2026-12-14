@@ -26,7 +26,7 @@ MOVE	NORM	Jump HP	j.HP	9	6	4	+14	+9	M	Overhead,AirFin
 MOVE	NORM	Jump LK	j.LK	8	10	0	+8	+7	M	Overhead
 MOVE	NORM	Jump MK	j.MK	10	7	9	+18	-	M	Overhead,Calc:Act/Rec
 MOVE	NORM	Jump HK	j.HK	8	6	8	+11	+6	M	Overhead,AirFin
-MOVE	CMD	Zugai Hasatsu	6+HP	27	8	16	-1	-6	M	Overhead
+MOVE	CMD	Zugai Hasatsu	6+HP	17	8	16	-1	-6	M	Overhead
 MOVE	CMD	Hop Kick	6+HK	17	2	9	+8	+3	M	
 MOVE	CMD	Jump Up MK	j.8MK	5	12	4	+16	+11	M	Overhead,Calc:Act/Rec
 MOVE	CMD	Jump Up HK	j.8HK	13	6	9	+13	+8	M	Overhead,AirFin

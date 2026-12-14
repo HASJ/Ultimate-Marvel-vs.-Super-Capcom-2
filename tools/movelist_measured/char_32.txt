@@ -1,27 +1,27 @@
 MVC2MRES 1
-RES	32	norm_5lp	OK	4	4	4	5	+4	+3	
-RES	32	norm_5mp	OK	10	3	3	17	-1	-6	st_from_hit,keep_act,chain
-RES	32	norm_5hp	OK	13	3	3	25	Launch	-10	
-RES	32	norm_5lk	OK	5	5	5	8	-1	-2	
-RES	32	norm_5mk	OK	6	3	3	20	-4	-9	st_from_hit,keep_act,chain
-RES	32	norm_5hk	OK	12	8	8	23	Launch	-11	
-RES	32	norm_2lp	OK	5	4	4	5	+4	+3	
-RES	32	norm_2mp	OK	6	3	3	16	+0	-5	st_from_hit,keep_act,chain
-RES	32	norm_2hp	OK	13	3	3	23	+1	-6	
-RES	32	norm_2lk	OK	5	7	7	8	-1	-2	
-RES	32	norm_2mk	OK	10	2	2	21	-4	-9	st_from_hit,keep_act,chain
-RES	32	norm_2hk	OK	8	5	5	24	KD	-10	
-RES	32	norm_jlp	OK	4	17	17	8	+11	+10	
-RES	32	norm_jmp	OK	8	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy
-RES	32	norm_jhp	OK	10	7	7	20	+24	+17	keep_rec
-RES	32	norm_jlk	OK	5	6	6	16	+11	+10	
-RES	32	norm_jmk	OK	6	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy
-RES	32	norm_jhk	OK	12	5	5	20	+21	+14	keep_rec
-RES	32	cmd_j_6hp	OK	8	9	9	15	+24	+17	
-RES	32	throw_j_4_6_hp	SKIP	-	-	-	-	-	-	
-RES	32	sp_tackle:LK	OK	11	8	8	29	Launch	-19	st_from_hit,contact_cut,keep_act,keep_rec
-RES	32	sp_tackle:HK	OK	11	26	26	43	Launch	-19	
-RES	32	sp_swing:LP	OK	22	10	10	17	KD	-9	
-RES	32	sp_swing:HP	OK	22	20	20	17	KD	-19	
-RES	32	sp_armor:*	OK	-	-	-	108	-	-	non_attack
-RES	32	sp_dive:*	OK	7	86	86	52	HKD	-39	
+RES	32	norm_5lp	OK	4	4	4	5	+4	+3		Launch	-
+RES	32	norm_5mp	OK	10	3	3	17	-1	-6	st_from_hit,keep_act,chain	Launch	
+RES	32	norm_5hp	OK	13	3	3	25	Launch	-10		Launch	-
+RES	32	norm_5lk	OK	5	5	5	8	-1	-2		Launch	-
+RES	32	norm_5mk	OK	6	3	3	20	-4	-9	st_from_hit,keep_act,chain	Launch	
+RES	32	norm_5hk	OK	12	8	8	23	Launch	-11		Launch	-
+RES	32	norm_2lp	OK	5	4	4	5	+4	+3		Launch	-
+RES	32	norm_2mp	OK	6	3	3	16	+0	-5	st_from_hit,keep_act,chain	Launch	
+RES	32	norm_2hp	OK	13	3	3	23	+1	-6		Launch	-
+RES	32	norm_2lk	OK	5	7	7	8	-1	-2		-	OTG
+RES	32	norm_2mk	OK	10	2	2	21	-4	-9	st_from_hit,keep_act,chain	-	
+RES	32	norm_2hk	OK	8	5	5	24	KD	-10		-	OTG
+RES	32	norm_jlp	OK	4	17	17	8	+11	+10		-	-
+RES	32	norm_jmp	OK	8	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy	-	
+RES	32	norm_jhp	OK	10	7	7	20	+24	+17	keep_rec	-	OTG
+RES	32	norm_jlk	OK	5	6	6	16	+11	+10		-	-
+RES	32	norm_jmk	OK	6	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy	-	
+RES	32	norm_jhk	OK	12	5	5	20	+21	+14	keep_rec	Launch	-
+RES	32	cmd_j_6hp	OK	8	9	9	15	+24	+17		-	-
+RES	32	throw_j_4_6_hp	SKIP	-	-	-	-	-	-			
+RES	32	sp_tackle:LK	OK	11	8	8	29	Launch	-19	st_from_hit,contact_cut,keep_act,keep_rec	Launch	OTG
+RES	32	sp_tackle:HK	OK	11	26	26	43	Launch	-19		Launch	OTG
+RES	32	sp_swing:LP	OK	22	10	10	17	KD	-9		KD	OTG
+RES	32	sp_swing:HP	OK	22	20	20	17	KD	-19		KD	OTG
+RES	32	sp_armor:*	OK	-	-	-	108	-	-	non_attack		
+RES	32	sp_dive:*	OK	7	86	86	52	HKD	-39		HKD	-

@@ -13,6 +13,8 @@ Input `5HK`, status OK.
 | rec | 30 | 30 |  |
 | hit | Launch | Launch |  |
 | blk | -43 | -27 | +16 |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 ## Shuma-Gorath (2d): Dive Kick `cmd_j_2hk`
 
@@ -25,6 +27,8 @@ Input `j.2HK`, status OK.
 | rec | 34 | 34 |  |
 | hit | KD | KD |  |
 | blk | - | -23 |  |
+| vs air | KD | KD |  |
+| vs downed | OTG | OTG |  |
 
 ## Shuma-Gorath (2d): Mystic Stare (LP) `sp_stare:LP`
 
@@ -37,6 +41,8 @@ Input `[4]6+LP`, status OK.
 | rec | 32 | 43 | +11 |
 | hit | -19 | -6 | +13 |
 | blk | -13 | -3 | +10 |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 - code timer: `shl2d_00_init:107 timer0 {'LP': 1, 'HP': 1}`
 - code timer: `shl2d_00_init:110 timer0 {'LP': -1, 'HP': -1}`
 - code timer: `shl2d_00_fly:174 timer1 {'LP': 11, 'HP': 11}`
@@ -60,6 +66,8 @@ Input `[4]6+HP`, status OK.
 | rec | 36 | 47 | +11 |
 | hit | -23 | -8 | +15 |
 | blk | -17 | -4 | +13 |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 - code timer: `shl2d_00_init:107 timer0 {'LP': 1, 'HP': 1}`
 - code timer: `shl2d_00_init:110 timer0 {'LP': -1, 'HP': -1}`
 - code timer: `shl2d_00_fly:174 timer1 {'LP': 11, 'HP': 11}`
@@ -83,6 +91,8 @@ Input `[4]6+LK`, status OK.
 | rec | - | 24 |  |
 | hit | Launch | Launch |  |
 | blk | - | -22 |  |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit
 
@@ -111,6 +121,7 @@ Input `236+PP`, status OK.
 | rec | 8 | 8 |  |
 | hit | Launch | Launch |  |
 | blk | -10 | -10 |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: whiffed,unblocked
 - code timer: `pls2d_00_t5_init:377 timer0 {'*': 8}`
@@ -129,6 +140,8 @@ Input `236+KK`, status OK.
 | rec | 139 | 135 | -4 |
 | hit | KD | KD |  |
 | blk | -40 | -36 | +4 |
+| vs air | KD | KD |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit
 - code timer: `hsmash_init:1953 timer0 {'LK': 10, 'HK': 10}`

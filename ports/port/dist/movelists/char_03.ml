@@ -10,7 +10,7 @@ TRAIT	Darkness Illusion (236+KK) is a dash that hits on the ground and in the ai
 TRAIT	Finishing Shower (236+PP) throws a stream of shots; each one's head and tail hit separately.
 MOVE	NORM	Stand LP	5LP	3	3	5	+4	+3	M	Calc:Blk
 MOVE	NORM	Stand MP	5MP	7	6	15	-2	-7	M	Calc:Act
-MOVE	NORM	Stand HP	5HP	9	6	22	-1	-8	M	
+MOVE	NORM	Stand HP	5HP	9	6	22	+26	-8	M	
 MOVE	NORM	Stand LK	5LK	3	2	7	+3	+2	M	
 MOVE	NORM	Stand MK	5MK	6	3	21	-2	-7	M	Calc:Act/Rec
 MOVE	NORM	Stand HK	5HK	8	6	27	Launch	-15	M	WB vs Air
@@ -26,7 +26,7 @@ MOVE	NORM	Jump HP	j.HP	12	4	19	+13	+8	M	Overhead,AirFin
 MOVE	NORM	Jump LK	j.LK	4	11	10	+5	+4	M	Overhead
 MOVE	NORM	Jump MK	j.MK	7	4	13	+18	+13	M	Overhead,Calc:Act/Rec
 MOVE	NORM	Jump HK	j.HK	8	4	21	+13	+8	M	Overhead,AirFin
-MOVE	CMD	Hop Kick	6+HK	14	21	22	-4	-11	M	
+MOVE	CMD	Hop Kick	6+HK	14	21	22	KD	-11	M	
 MOVE	CMD	Down-back Heavy Punch	1+HP	7	4	22	+3	-4	M	
 MOVE	CMD	Jump Down HK (stop)	j.2HK	13	7	12	+18	+13	M	Overhead,AirFin
 MOVE	SPEC	Soul Fist (LP)	236+LP	16	1	35	+0	-7	M	Projectile
@@ -38,7 +38,7 @@ MOVE	SPEC	Diagonal Soul Fist (LP)	214+LP	16	1	35	+2	-7	M	Projectile,Calc:Blk
 MOVE	SPEC	Diagonal Soul Fist (HP)	214+HP	16	1	35	+0	-7	M	Projectile,Calc:Hit/Blk
 MOVE	SPEC	Horizontal Aerial Soul Fist (LP)	air 214+LP	11	1	44	-	-	M	AirFin,Projectile
 MOVE	SPEC	Horizontal Aerial Soul Fist (HP)	air 214+HP	11	1	44	-	-	M	AirFin,Projectile
-MOVE	SPEC	Soul Drain	236+K	26	-	35	+0	-7	C	Projectile
+MOVE	SPEC	Soul Drain	236+K	26	1	35	+0	-7	M	Projectile
 MOVE	SPEC	Aerial Soul Drain (LK)	air 236+LK	21	1	44	-	-	M	AirFin,Projectile
 MOVE	SPEC	Aerial Soul Drain (HK)	air 236+HK	21	1	44	-	-	M	AirFin,Projectile
 MOVE	SPEC	Shell Kick (air)	air 214+K	13	-	-	+21	+14	M	Overhead

@@ -1,60 +1,60 @@
 MVC2MRES 1
-RES	05	norm_5lp	OK	3	4	4	8	+0	-1	
-RES	05	norm_5mp	OK	6	1	1	0	+5	+0	st_from_hit,keep_act,keep_rec,chain
-RES	05	norm_5hp	OK	9	5	5	22	Launch	-2	
-RES	05	norm_5lk	OK	4	3	3	9	+0	-1	
-RES	05	norm_5mk	OK	7	1	1	0	-4	-5	st_from_hit,keep_act,keep_rec,chain
-RES	05	norm_5hk	OK	11	5	5	23	+4	-3	
-RES	05	norm_2lp	OK	3	4	4	9	-1	-2	
-RES	05	norm_2mp	OK	6	1	1	0	+3	-2	st_from_hit,keep_act,keep_rec,chain
-RES	05	norm_2hp	OK	11	4	4	27	Launch	-7	
-RES	05	norm_2lk	OK	4	3	3	9	+0	-1	
-RES	05	norm_2mk	OK	6	1	1	0	+3	-2	st_from_hit,keep_act,keep_rec,chain
-RES	05	norm_2hk	OK	9	4	4	25	KD	-5	
-RES	05	norm_jlp	OK	3	8	8	10	+9	+8	air_low
-RES	05	norm_jmp	OK	6	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy
-RES	05	norm_jhp	OK	9	5	5	25	+12	+7	keep_rec
-RES	05	norm_jlk	OK	4	8	8	12	+0	-1	
-RES	05	norm_jmk	OK	6	2	2	1	+16	+11	st_from_hit,keep_act,keep_rec,chain
-RES	05	norm_jhk	OK	10	5	5	24	+15	+10	keep_rec
-RES	05	cmd_3_hk	OK	18	16	16	16	KD	-14	far_whiff
-RES	05	throw_j_4_6_hp	SKIP	-	-	-	-	-	-	
-RES	05	sp_murakumo:LP	OK	24	4	4	31	KD	-17	far_whiff
-RES	05	sp_murakumo:HP	OK	35	4	4	31	KD	-17	far_clock,keep_rec
-RES	05	sp_warp:LP	OK	-	-	-	23	-	-	non_attack
-RES	05	sp_warp:HP	OK	-	-	-	23	-	-	non_attack
-RES	05	sp_warp:LK	OK	-	-	-	23	-	-	non_attack
-RES	05	sp_warp:HK	OK	-	-	-	23	-	-	non_attack
-RES	05	sp_gram:LP	OK	22	0	0	0	KD	-	st_only,keep_act,keep_rec
-RES	05	sp_gram:HP	OK	22	0	0	0	KD	-	st_only,keep_act,keep_rec
-RES	05	sp_lgram:LK	OK	20	0	0	0	KD	-	st_only,keep_act,keep_rec
-RES	05	sp_lgram:HK	OK	20	0	0	0	KD	-	st_only,keep_act,keep_rec
-RES	05	sp_jgram:LP	OK	19	4	4	36	KD	-13	
-RES	05	sp_jgram:HP	OK	19	4	4	36	KD	-13	
-RES	05	sp_kabe:LP	OK	-	-	-	52	-	-	non_attack
-RES	05	sp_kabe:HP	OK	-	-	-	52	-	-	non_attack
-RES	05	sp_kabe>wall_punch	OK	7	4	4	20	-	-	whiffed,unblocked
-RES	05	sp_kabe>wall_kick_lk	OK	17	4	4	20	-	-	whiffed,unblocked
-RES	05	sp_kabe>wall_kick_hk	OK	17	4	4	20	-	-	whiffed,unblocked
-RES	05	sp_kabe>wall_slide_kick	OK	9	20	20	14	-	-	whiffed,unblocked
-RES	05	sp_kabe>wall_dash	OK	-	-	-	65	-	-	non_attack
-RES	05	sp_kabe>wall_release	OK	-	-	-	26	-	-	non_attack
-RES	05	sp_kabe>wall_climb	SKIP	-	-	-	-	-	-	
-RES	05	sp_formation_a:LK	OK	14	1	1	18	-	-	whiffed,unblocked
-RES	05	sp_formation_a:HK	OK	14	1	1	18	-	-	whiffed,unblocked
-RES	05	sp_jexcalibur:LP	OK	17	32	32	57	KD	-47	air_low
-RES	05	sp_jexcalibur:HP	OK	17	24	24	34	Launch	-4	air_low
-RES	05	sp_jexcalibur:LK	OK	17	9	9	5	KD	-1	
-RES	05	sp_jexcalibur:HK	OK	17	24	24	23	Launch	-5	
-RES	05	sp_vajra:*	OK	32	17	17	15	KD	-7	far_clock,keep_rec
-RES	05	sp_formation_b:LP	OK	-	-	-	24	-	-	non_attack
-RES	05	sp_formation_b:HP	OK	-	-	-	24	-	-	non_attack
-RES	05	sp_ouroboros:*	OK	29	1	1	23	+232	+237	
-RES	05	sp_legion:*	OK	24	1	1	44	KD	+65	st_from_hit
-RES	05	sp_ragnarok:*	OK	33	24	24	24	KD	-7	far_whiff
-RES	05	sp_formation_c:LK	OK	50	1	1	18	-	-	whiffed,unblocked
-RES	05	sp_formation_c:HK	NO_ATTACK	-	-	-	-	-	-	no_hitbox
-RES	05	sp_hwarp:LP	OK	-	-	-	15	-	-	non_attack
-RES	05	sp_hwarp:HP	OK	-	-	-	15	-	-	non_attack
-RES	05	sp_hwarp:LK	OK	-	-	-	15	-	-	non_attack
-RES	05	sp_hwarp:HK	OK	-	-	-	15	-	-	non_attack
+RES	05	norm_5lp	OK	3	4	4	8	+0	-1		Launch	-
+RES	05	norm_5mp	OK	6	1	1	0	+5	+0	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	05	norm_5hp	OK	9	5	5	22	Launch	-2		Launch	-
+RES	05	norm_5lk	OK	4	3	3	9	+0	-1		Launch	OTG
+RES	05	norm_5mk	OK	7	1	1	0	-4	-5	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	05	norm_5hk	OK	11	5	5	23	+4	-3		Launch	OTG
+RES	05	norm_2lp	OK	3	4	4	9	-1	-2		Launch	-
+RES	05	norm_2mp	OK	6	1	1	0	+3	-2	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	05	norm_2hp	OK	11	4	4	27	Launch	-7		Launch	-
+RES	05	norm_2lk	OK	4	3	3	9	+0	-1		-	OTG
+RES	05	norm_2mk	OK	6	1	1	0	+3	-2	st_from_hit,keep_act,keep_rec,chain	-	
+RES	05	norm_2hk	OK	9	4	4	25	KD	-5		-	OTG
+RES	05	norm_jlp	OK	3	8	8	10	+9	+8	air_low	Launch	-
+RES	05	norm_jmp	OK	6	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy	-	
+RES	05	norm_jhp	OK	9	5	5	25	+12	+7	keep_rec	Launch	OTG
+RES	05	norm_jlk	OK	4	8	8	12	+0	-1		Launch	OTG
+RES	05	norm_jmk	OK	6	2	2	1	+16	+11	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	05	norm_jhk	OK	10	5	5	24	+15	+10	keep_rec	Launch	OTG
+RES	05	cmd_3_hk	OK	18	16	16	16	KD	-14	far_whiff	-	OTG
+RES	05	throw_j_4_6_hp	SKIP	-	-	-	-	-	-			
+RES	05	sp_murakumo:LP	OK	24	4	4	31	KD	-17	far_whiff	KD	OTG
+RES	05	sp_murakumo:HP	OK	35	4	4	31	KD	-17	far_clock,keep_rec	KD	OTG
+RES	05	sp_warp:LP	OK	-	-	-	23	-	-	non_attack		
+RES	05	sp_warp:HP	OK	-	-	-	23	-	-	non_attack		
+RES	05	sp_warp:LK	OK	-	-	-	23	-	-	non_attack		
+RES	05	sp_warp:HK	OK	-	-	-	23	-	-	non_attack		
+RES	05	sp_gram:LP	OK	22	0	0	0	KD	-	st_only,keep_act,keep_rec	KD	-
+RES	05	sp_gram:HP	OK	22	0	0	0	KD	-	st_only,keep_act,keep_rec	KD	-
+RES	05	sp_lgram:LK	OK	20	0	0	0	KD	-	st_only,keep_act,keep_rec	KD	-
+RES	05	sp_lgram:HK	OK	20	0	0	0	KD	-	st_only,keep_act,keep_rec	KD	-
+RES	05	sp_jgram:LP	OK	19	4	4	36	KD	-13		KD	-
+RES	05	sp_jgram:HP	OK	19	4	4	36	KD	-13		KD	-
+RES	05	sp_kabe:LP	OK	-	-	-	52	-	-	non_attack		
+RES	05	sp_kabe:HP	OK	-	-	-	52	-	-	non_attack		
+RES	05	sp_kabe>wall_punch	OK	7	4	4	20	-	-	whiffed,unblocked	-	-
+RES	05	sp_kabe>wall_kick_lk	OK	17	4	4	20	-	-	whiffed,unblocked	-	-
+RES	05	sp_kabe>wall_kick_hk	OK	17	4	4	20	-	-	whiffed,unblocked	-	-
+RES	05	sp_kabe>wall_slide_kick	OK	9	20	20	14	-	-	whiffed,unblocked	-	-
+RES	05	sp_kabe>wall_dash	OK	-	-	-	65	-	-	non_attack		
+RES	05	sp_kabe>wall_release	OK	-	-	-	26	-	-	non_attack		
+RES	05	sp_kabe>wall_climb	SKIP	-	-	-	-	-	-			
+RES	05	sp_formation_a:LK	OK	14	1	1	18	-	-	whiffed,unblocked	-	-
+RES	05	sp_formation_a:HK	OK	14	1	1	18	-	-	whiffed,unblocked	-	-
+RES	05	sp_jexcalibur:LP	OK	17	32	32	57	KD	-47	air_low	KD	-
+RES	05	sp_jexcalibur:HP	OK	17	24	24	34	Launch	-4	air_low	Launch	-
+RES	05	sp_jexcalibur:LK	OK	17	9	9	5	KD	-1		KD	OTG
+RES	05	sp_jexcalibur:HK	OK	17	24	24	23	Launch	-5		Launch	-
+RES	05	sp_vajra:*	OK	32	17	17	15	KD	-7	far_clock,keep_rec	KD	OTG
+RES	05	sp_formation_c:LK	OK	50	1	1	18	-	-	whiffed,unblocked	-	-
+RES	05	sp_formation_c:HK	NO_ATTACK	-	-	-	-	-	-	no_hitbox		
+RES	05	sp_formation_b:LP	OK	-	-	-	24	-	-	non_attack		
+RES	05	sp_formation_b:HP	OK	-	-	-	24	-	-	non_attack		
+RES	05	sp_hwarp:LP	OK	-	-	-	15	-	-	non_attack		
+RES	05	sp_hwarp:HP	OK	-	-	-	15	-	-	non_attack		
+RES	05	sp_hwarp:LK	OK	-	-	-	15	-	-	non_attack		
+RES	05	sp_hwarp:HK	OK	-	-	-	15	-	-	non_attack		
+RES	05	sp_ouroboros:*	OK	29	1	1	23	+232	+237		-	OTG
+RES	05	sp_legion:*	OK	24	1	1	44	KD	+65	st_from_hit	KD	OTG
+RES	05	sp_ragnarok:*	OK	33	24	24	24	KD	-7	far_whiff	KD	-

@@ -27,6 +27,7 @@ Input `6+HK`, status OK.
 | rec | 17 | 15 | -2 |
 | hit | +2 | +3 | +1 |
 | blk | -5 | -4 | +1 |
+| vs air | Launch | Launch |  |
 
 ## Psylocke (08): Psy-Blast (LP) `sp_blast:LP`
 
@@ -39,6 +40,7 @@ Input `236+LP`, status OK.
 | rec | 34 | 34 |  |
 | hit | -6 | +26 | +32 |
 | blk | -7 | +25 | +32 |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit
 - code timer: `shl08_00_init:60 timer0 {'LP': 0, 'HP': 0}`
@@ -54,6 +56,7 @@ Input `236+HP`, status OK.
 | rec | 34 | 34 |  |
 | hit | -6 | +26 | +32 |
 | blk | -7 | +24 | +31 |
+| vs air | Launch | Launch |  |
 
 Harness note: st_from_hit
 - code timer: `shl08_00_init:60 timer0 {'LP': 0, 'HP': 0}`
@@ -69,6 +72,8 @@ Input `236+LK`, status OK.
 | rec | - | 21 |  |
 | hit | KD | KD |  |
 | blk | - | -14 |  |
+| vs air | KD | KD |  |
+| vs downed | OTG | OTG |  |
 
 ## Psylocke (08): Psy-Blade (HK) `sp_spin:HK`
 
@@ -81,6 +86,7 @@ Input `236+HK`, status OK.
 | rec | - | 36 |  |
 | hit | KD | KD |  |
 | blk | - | -34 |  |
+| vs air | KD | KD |  |
 
 ## Psylocke (08): Ninjutsu (L) `sp_ninjitsu:L`
 
@@ -156,6 +162,7 @@ Input `236+PP`, status OK.
 | rec | 50 | 50 |  |
 | hit | KD | KD |  |
 | blk | -33 | -44 | -11 |
+| vs air | KD | KD |  |
 
 Harness note: far_clock,keep_rec
 
@@ -170,3 +177,5 @@ Input `236+KK`, status OK.
 | rec | 58 | 58 |  |
 | hit | KD | KD |  |
 | blk | -48 | -93 | -45 |
+| vs air | KD | KD |  |
+| vs downed | OTG | OTG |  |

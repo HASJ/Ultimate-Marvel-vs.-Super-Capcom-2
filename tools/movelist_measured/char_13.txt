@@ -1,30 +1,30 @@
 MVC2MRES 1
-RES	13	norm_5lp	OK	5	3	3	8	+6	-	unblocked
-RES	13	norm_5mp	OK	8	0	0	0	+1	-	st_from_hit,keep_act,keep_rec,chain,unblocked
-RES	13	norm_5hp	OK	9	2	2	34	-4	-11	
-RES	13	norm_5lk	OK	6	3	3	7	+2	+1	
-RES	13	norm_5mk	OK	11	3	3	0	+5	+0	st_from_hit,keep_act,keep_rec,chain
-RES	13	norm_5hk	OK	10	2	2	28	-1	-8	
-RES	13	norm_2lp	OK	5	3	3	7	+5	+4	
-RES	13	norm_2mp	OK	5	0	0	0	Launch	-3	st_from_hit,keep_act,keep_rec,chain
-RES	13	norm_2hp	OK	10	3	3	36	Launch	-18	
-RES	13	norm_2lk	OK	6	3	3	9	+3	+2	
-RES	13	norm_2mk	OK	7	0	0	0	+0	-5	st_from_hit,keep_act,keep_rec,chain
-RES	13	norm_2hk	OK	13	2	2	41	KD	-16	
-RES	13	norm_jlp	OK	5	10	10	8	+11	+10	air_low
-RES	13	norm_jmp	OK	9	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy
-RES	13	norm_jhp	OK	13	3	3	25	-	+16	keep_rec
-RES	13	norm_jlk	OK	6	10	10	6	+10	+9	
-RES	13	norm_jmk	OK	9	6	6	1	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed
-RES	13	norm_jhk	OK	10	3	3	6	-	+13	
-RES	13	throw_j_2_4_6_hp	SKIP	-	-	-	-	-	-	
-RES	13	sp_schwarz:LP	OK	12	38	38	27	Launch	-31	far_clock,keep_rec
-RES	13	sp_schwarz:HP	OK	12	30	30	69	Launch	-88	
-RES	13	sp_fantome:LK	OK	-	-	-	41	-	-	non_attack
-RES	13	sp_fantome:HK	OK	-	-	-	41	-	-	non_attack
-RES	13	sp_sublimation:*	OK	34	1	1	15	Launch	+39	
-RES	13	sp_rafale:*	OK	15	1	1	92	Launch	+0	st_from_hit
-RES	13	sp_flammeile:*	OK	7	38	38	21	KD	-26	far_clock,keep_rec
-RES	13	sp_mille:*	OK	61	1	1	173	Launch	-73	st_from_hit
-RES	13	sp_paretonnre:*	OK	12	1	1	248	Launch	-43	st_from_hit
-RES	13	sp_magie:*	OK	10	2	2	353	Launch	-59	
+RES	13	norm_5lp	OK	5	3	3	8	+6	-	unblocked	Launch	-
+RES	13	norm_5mp	OK	8	0	0	0	+1	-	st_from_hit,keep_act,keep_rec,chain,unblocked	Launch	
+RES	13	norm_5hp	OK	9	2	2	34	-4	-11		Launch	-
+RES	13	norm_5lk	OK	6	3	3	7	+2	+1		-	OTG
+RES	13	norm_5mk	OK	11	3	3	0	+5	+0	st_from_hit,keep_act,keep_rec,chain	-	
+RES	13	norm_5hk	OK	10	2	2	28	-1	-8		Launch	OTG
+RES	13	norm_2lp	OK	5	3	3	7	+5	+4		Launch	OTG
+RES	13	norm_2mp	OK	5	0	0	0	Launch	-3	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	13	norm_2hp	OK	10	3	3	36	Launch	-18		Launch	OTG
+RES	13	norm_2lk	OK	6	3	3	9	+3	+2		-	OTG
+RES	13	norm_2mk	OK	7	0	0	0	+0	-5	st_from_hit,keep_act,keep_rec,chain	-	
+RES	13	norm_2hk	OK	13	2	2	41	KD	-16		KD	OTG
+RES	13	norm_jlp	OK	5	10	10	8	+11	+10	air_low	Launch	-
+RES	13	norm_jmp	OK	9	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy	-	
+RES	13	norm_jhp	OK	13	3	3	25	-	+16	keep_rec	Launch	OTG
+RES	13	norm_jlk	OK	6	10	10	6	+10	+9		Launch	OTG
+RES	13	norm_jmk	OK	9	6	6	1	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed	-	
+RES	13	norm_jhk	OK	10	3	3	6	-	+13		Launch	OTG
+RES	13	throw_j_2_4_6_hp	SKIP	-	-	-	-	-	-			
+RES	13	sp_schwarz:LP	OK	12	38	38	27	Launch	-31	far_clock,keep_rec	Launch	-
+RES	13	sp_schwarz:HP	OK	12	30	30	69	Launch	-88		Launch	-
+RES	13	sp_fantome:LK	OK	-	-	-	41	-	-	non_attack		
+RES	13	sp_fantome:HK	OK	-	-	-	41	-	-	non_attack		
+RES	13	sp_sublimation:*	OK	34	1	1	15	Launch	+39		Launch	OTG
+RES	13	sp_rafale:*	OK	15	1	1	92	Launch	+0	st_from_hit	Launch	-
+RES	13	sp_flammeile:*	OK	7	38	38	21	KD	-26	far_clock,keep_rec	KD	-
+RES	13	sp_mille:*	OK	61	1	1	173	Launch	-73	st_from_hit	Launch	OTG
+RES	13	sp_paretonnre:*	OK	12	1	1	248	Launch	-43	st_from_hit	Launch	OTG
+RES	13	sp_magie:*	OK	10	2	2	353	Launch	-59		Launch	OTG

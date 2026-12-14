@@ -1,26 +1,26 @@
 MVC2MRES 1
-RES	10	norm_5lp	OK	5	6	6	4	+2	+1	
-RES	10	norm_5mp	OK	7	9	9	17	+2	-3	st_from_hit,keep_act,chain
-RES	10	norm_5hp	OK	11	34	14	47	Launch	-54	
-RES	10	norm_5lk	OK	7	12	12	28	KD	-17	
-RES	10	norm_5mk	OK	9	32	32	16	-13	-18	st_from_hit,keep_act,chain
-RES	10	norm_5hk	OK	13	2	2	46	Launch	+7	
-RES	10	norm_2lp	OK	5	6	6	4	+2	+1	
-RES	10	norm_2mp	SKIP	-	-	-	-	-	-	
-RES	10	norm_2hp	OK	11	4	4	38	Launch	-24	
-RES	10	norm_2lk	OK	6	16	16	16	-8	-9	
-RES	10	norm_2mk	OK	11	1	1	0	Launch	-30	st_from_hit,keep_act,keep_rec,chain
-RES	10	norm_2hk	OK	9	14	14	14	KD	-10	
-RES	10	norm_jlp	OK	5	12	12	4	-4	-5	
-RES	10	norm_jmp	OK	9	2	2	0	+17	+12	st_from_hit,keep_act,keep_rec,chain
-RES	10	norm_jhp	OK	11	34	14	4	+23	+16	keep_rec
-RES	10	norm_jlk	OK	7	12	12	16	+6	+7	
-RES	10	norm_jmk	OK	7	4	4	5	+10	+5	st_from_hit,keep_act,keep_rec,chain
-RES	10	norm_jhk	OK	10	2	2	20	+3	-4	
-RES	10	throw_j_2_4_6_hp	SKIP	-	-	-	-	-	-	
-RES	10	sp_strike:*	OK	7	18	18	33	Launch	-16	far_whiff
-RES	10	sp_beacon:LP	OK	44	1	1	33	+149	-16	st_from_hit
-RES	10	sp_beacon:HP	OK	44	1	1	33	+149	-	unblocked
-RES	10	sp_kobun:*	OK	20	1	1	35	-	-	whiffed,unblocked
-RES	10	sp_king:*	OK	12	1	1	138	Launch	-88	st_from_hit
-RES	10	sp_lunch:*	OK	23	4	4	96	HKD	-82	
+RES	10	norm_5lp	OK	5	6	6	4	+2	+1		Launch	-
+RES	10	norm_5mp	OK	7	9	9	17	+2	-3	st_from_hit,keep_act,chain	Launch	
+RES	10	norm_5hp	OK	11	34	14	47	Launch	-54		Launch	-
+RES	10	norm_5lk	OK	7	12	12	28	KD	-17		-	OTG
+RES	10	norm_5mk	OK	9	32	32	16	-13	-18	st_from_hit,keep_act,chain	-	
+RES	10	norm_5hk	OK	13	2	2	46	Launch	+7		Launch	OTG
+RES	10	norm_2lp	OK	5	6	6	4	+2	+1		Launch	OTG
+RES	10	norm_2mp	SKIP	-	-	-	-	-	-			
+RES	10	norm_2hp	OK	11	4	4	38	Launch	-24		Launch	OTG
+RES	10	norm_2lk	OK	6	16	16	16	-8	-9		Launch	OTG
+RES	10	norm_2mk	OK	11	1	1	0	Launch	-30	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	10	norm_2hk	OK	9	14	14	14	KD	-10		-	OTG
+RES	10	norm_jlp	OK	5	12	12	4	-4	-5		Launch	OTG
+RES	10	norm_jmp	OK	9	2	2	0	+17	+12	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	10	norm_jhp	OK	11	34	14	4	+23	+16	keep_rec	Launch	-
+RES	10	norm_jlk	OK	7	12	12	16	+6	+7		Launch	OTG
+RES	10	norm_jmk	OK	7	4	4	5	+10	+5	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	10	norm_jhk	OK	10	2	2	20	+3	-4		Launch	OTG
+RES	10	throw_j_2_4_6_hp	SKIP	-	-	-	-	-	-			
+RES	10	sp_strike:*	OK	7	18	18	33	Launch	-16	far_whiff	Launch	OTG
+RES	10	sp_beacon:LP	OK	44	1	1	33	+149	-16	st_from_hit	Launch	-
+RES	10	sp_beacon:HP	OK	44	1	1	33	+149	-	unblocked	Launch	-
+RES	10	sp_kobun:*	OK	20	1	1	35	-	-	whiffed,unblocked	-	-
+RES	10	sp_king:*	OK	12	1	1	138	Launch	-88	st_from_hit	Launch	OTG
+RES	10	sp_lunch:*	OK	23	4	4	96	HKD	-82		HKD	-

@@ -13,14 +13,18 @@
       "act": "21(18)",
       "rec": "26",
       "hit": "-18",
-      "blk": "-23"
+      "blk": "-23",
+      "air": "Launch",
+      "down": "OTG"
     },
     "measured": {
       "st": "15",
       "act": "21(18)",
       "rec": "26",
       "hit": "-5",
-      "blk": "-20"
+      "blk": "-20",
+      "air": "Launch",
+      "down": "OTG"
     },
     "deltas": {
       "hit": 13,
@@ -146,14 +150,18 @@
       "act": "-",
       "rec": "141",
       "hit": "-118",
-      "blk": "-125"
+      "blk": "-125",
+      "air": "Launch",
+      "down": "OTG"
     },
     "measured": {
       "st": "39",
       "act": "1",
       "rec": "126",
       "hit": "-18",
-      "blk": "-24"
+      "blk": "-24",
+      "air": "Launch",
+      "down": "OTG"
     },
     "deltas": {
       "st": 15,

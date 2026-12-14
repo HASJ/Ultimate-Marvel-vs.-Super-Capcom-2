@@ -33,6 +33,6 @@ MOVE	SPEC	Tornado Claw (LP)	623+LP	7	23	25	Launch	-26	M
 MOVE	SPEC	Tornado Claw (HP)	623+HP	7	25	39	Launch	-42	M	
 MOVE	SPEC	Berserker Barrage (LP)	236+LP	8	1	34	Launch	-3	M	Projectile
 MOVE	SPEC	Berserker Barrage (HP)	236+HP	8	1	40	Launch	-6	M	Projectile
-MOVE	HYPER	Weapon X	623+PP	40	12	-	KD	-9	M	Calc:Act
+MOVE	HYPER	Weapon X	623+PP	40	12	-	HKD	-9	M	Calc:Act
 MOVE	HYPER	Berserker Barrage X	236+PP	74	4	52	KD	-38	M	Calc:Rec
 NOTE	Weapon X: recovery continues in a later state, so it is not listed

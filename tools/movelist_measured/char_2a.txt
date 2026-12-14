@@ -1,30 +1,30 @@
 MVC2MRES 1
-RES	2a	norm_5lp	OK	4	2	2	6	+4	-	unblocked
-RES	2a	norm_5mp	OK	7	1	1	0	+5	-	st_from_hit,keep_act,keep_rec,chain,unblocked
-RES	2a	norm_5hp	OK	11	12	12	10	Launch	-4	
-RES	2a	norm_5lk	OK	5	3	3	8	+1	+0	
-RES	2a	norm_5mk	OK	8	1	1	0	+6	+1	st_from_hit,keep_act,keep_rec,chain
-RES	2a	norm_5hk	OK	11	8	8	16	Launch	-6	
-RES	2a	norm_2lp	OK	4	2	2	7	+3	+2	
-RES	2a	norm_2mp	OK	7	1	1	0	+3	-2	st_from_hit,keep_act,keep_rec,chain
-RES	2a	norm_2hp	OK	11	5	5	16	Launch	-3	
-RES	2a	norm_2lk	OK	4	2	2	8	+2	+1	
-RES	2a	norm_2mk	OK	7	6	6	30	KD	-22	st_from_hit,keep_act,chain
-RES	2a	norm_2hk	OK	9	4	4	24	Launch	-10	
-RES	2a	norm_jlp	OK	5	6	6	5	+9	+8	air_low
-RES	2a	norm_jmp	OK	7	3	3	0	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed
-RES	2a	norm_jhp	OK	11	6	6	18	+22	+15	
-RES	2a	norm_jlk	OK	4	7	7	8	-3	-4	
-RES	2a	norm_jmk	OK	9	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy
-RES	2a	norm_jhk	OK	9	4	4	22	+21	+14	
-RES	2a	cmd_j_8mp	OK	11	1	1	0	+18	-	st_from_hit,keep_act,keep_rec,chain,unblocked,air_close
-RES	2a	cmd_j_2mp	OK	11	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy
-RES	2a	cmd_hp_lk	OK	11	32	32	27	Launch	-15	far_clock,keep_rec
-RES	2a	sp_typhoon:LK	OK	14	1	1	63	-20	-27	st_from_hit
-RES	2a	sp_typhoon:HK	OK	26	1	1	67	-24	-31	st_from_hit
-RES	2a	sp_fly:*	OK	-	-	-	37	-	-	non_attack
-RES	2a	sp_dtyphoon:*	OK	73	1	1	13	Launch	+16	st_from_hit
-RES	2a	sp_jsphere:LP	OK	19	1	1	42	-14	-15	st_from_hit,air_low
-RES	2a	sp_jsphere:HP	OK	19	1	1	36	-8	-	unblocked,air_low,not_air
-RES	2a	sp_lstorm:*	OK	38	1	1	101	KD	-44	st_from_hit
-RES	2a	sp_hail:*	OK	49	1	1	39	KD	+32	st_from_hit
+RES	2a	norm_5lp	OK	4	2	2	6	+4	-	unblocked	Launch	-
+RES	2a	norm_5mp	OK	7	1	1	0	+5	-	st_from_hit,keep_act,keep_rec,chain,unblocked	Launch	
+RES	2a	norm_5hp	OK	11	12	12	10	Launch	-4		Launch	-
+RES	2a	norm_5lk	OK	5	3	3	8	+1	+0		Launch	OTG
+RES	2a	norm_5mk	OK	8	1	1	0	+6	+1	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	2a	norm_5hk	OK	11	8	8	16	Launch	-6		Launch	OTG
+RES	2a	norm_2lp	OK	4	2	2	7	+3	+2		Launch	-
+RES	2a	norm_2mp	OK	7	1	1	0	+3	-2	st_from_hit,keep_act,keep_rec,chain	-	
+RES	2a	norm_2hp	OK	11	5	5	16	Launch	-3		Launch	-
+RES	2a	norm_2lk	OK	4	2	2	8	+2	+1		-	OTG
+RES	2a	norm_2mk	OK	7	6	6	30	KD	-22	st_from_hit,keep_act,chain	-	
+RES	2a	norm_2hk	OK	9	4	4	24	Launch	-10		Launch	OTG
+RES	2a	norm_jlp	OK	5	6	6	5	+9	+8	air_low	Launch	-
+RES	2a	norm_jmp	OK	7	3	3	0	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed	Launch	
+RES	2a	norm_jhp	OK	11	6	6	18	+22	+15		Launch	OTG
+RES	2a	norm_jlk	OK	4	7	7	8	-3	-4		Launch	-
+RES	2a	norm_jmk	OK	9	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy	-	
+RES	2a	norm_jhk	OK	9	4	4	22	+21	+14		Launch	OTG
+RES	2a	cmd_j_8mp	OK	11	1	1	0	+18	-	st_from_hit,keep_act,keep_rec,chain,unblocked,air_close	Launch	
+RES	2a	cmd_j_2mp	OK	11	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy	-	
+RES	2a	cmd_hp_lk	OK	11	32	32	27	Launch	-15	far_clock,keep_rec	Launch	-
+RES	2a	sp_typhoon:LK	OK	14	1	1	63	-20	-27	st_from_hit	Launch	OTG
+RES	2a	sp_typhoon:HK	OK	26	1	1	67	-24	-31	st_from_hit	Launch	OTG
+RES	2a	sp_fly:*	OK	-	-	-	37	-	-	non_attack		
+RES	2a	sp_dtyphoon:*	OK	73	1	1	13	Launch	+16	st_from_hit	Launch	OTG
+RES	2a	sp_jsphere:LP	OK	19	1	1	42	-14	-15	st_from_hit,air_low	Launch	-
+RES	2a	sp_jsphere:HP	OK	19	1	1	36	-8	-	unblocked,air_low,not_air	Launch	-
+RES	2a	sp_lstorm:*	OK	38	1	1	101	KD	-44	st_from_hit	KD	OTG
+RES	2a	sp_hail:*	OK	49	1	1	39	KD	+32	st_from_hit	KD	OTG

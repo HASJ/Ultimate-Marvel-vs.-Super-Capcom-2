@@ -46,14 +46,18 @@
       "act": "12",
       "rec": "-",
       "hit": "Launch",
-      "blk": "-"
+      "blk": "-",
+      "air": "Launch",
+      "down": "OTG"
     },
     "measured": {
       "st": "34",
       "act": "18",
       "rec": "4",
       "hit": "Launch",
-      "blk": "-1"
+      "blk": "-1",
+      "air": "Launch",
+      "down": "OTG"
     },
     "deltas": {
       "st": 1,
@@ -77,14 +81,16 @@
       "act": "-",
       "rec": "37",
       "hit": "-6",
-      "blk": "-13"
+      "blk": "-13",
+      "air": "Launch"
     },
     "measured": {
       "st": "22",
       "act": "1",
       "rec": "37",
       "hit": "-6",
-      "blk": "-13"
+      "blk": "-13",
+      "air": "Launch"
     },
     "deltas": {
       "act": null
@@ -106,14 +112,18 @@
       "act": "21(15)",
       "rec": "36",
       "hit": "Launch",
-      "blk": "-26"
+      "blk": "-26",
+      "air": "Launch",
+      "down": "OTG"
     },
     "measured": {
       "st": "4",
       "act": "21(15)",
       "rec": "36",
       "hit": "Launch",
-      "blk": "-35"
+      "blk": "-35",
+      "air": "Launch",
+      "down": "OTG"
     },
     "deltas": {
       "blk": -9
@@ -135,14 +145,18 @@
       "act": "36(25)",
       "rec": "37",
       "hit": "Launch",
-      "blk": "-27"
+      "blk": "-27",
+      "air": "Launch",
+      "down": "OTG"
     },
     "measured": {
       "st": "4",
       "act": "36(25)",
       "rec": "37",
       "hit": "Launch",
-      "blk": "-50"
+      "blk": "-50",
+      "air": "Launch",
+      "down": "OTG"
     },
     "deltas": {
       "blk": -23
@@ -164,14 +178,18 @@
       "act": "10",
       "rec": "23",
       "hit": "KD",
-      "blk": "-15"
+      "blk": "-15",
+      "air": "KD",
+      "down": "OTG"
     },
     "measured": {
       "st": "25",
       "act": "10",
       "rec": "23",
       "hit": "KD",
-      "blk": "-13"
+      "blk": "-13",
+      "air": "KD",
+      "down": "OTG"
     },
     "deltas": {
       "blk": 2
@@ -196,14 +214,18 @@
       "act": "27(15)",
       "rec": "-",
       "hit": "Launch",
-      "blk": "-"
+      "blk": "-",
+      "air": "Launch",
+      "down": "OTG"
     },
     "measured": {
       "st": "4",
       "act": "50(22)",
       "rec": "21",
       "hit": "Launch",
-      "blk": "-12"
+      "blk": "-12",
+      "air": "Launch",
+      "down": "OTG"
     },
     "deltas": {
       "st": -5,
@@ -229,14 +251,18 @@
       "act": "9(5)",
       "rec": "-",
       "hit": "Launch",
-      "blk": "-"
+      "blk": "-",
+      "air": "Launch",
+      "down": "OTG"
     },
     "measured": {
       "st": "8",
       "act": "40(19)",
       "rec": "25",
       "hit": "Launch",
-      "blk": "-18"
+      "blk": "-18",
+      "air": "Launch",
+      "down": "OTG"
     },
     "deltas": {
       "st": -1,
@@ -262,25 +288,65 @@
       "act": "-",
       "rec": "74",
       "hit": "-50",
-      "blk": "-57"
+      "blk": "-57",
+      "air": "Launch",
+      "down": "OTG"
     },
     "measured": {
       "st": "27",
       "act": "1",
       "rec": "135",
       "hit": "KD",
-      "blk": "-41"
+      "blk": "-41",
+      "air": "KD",
+      "down": "OTG"
     },
     "deltas": {
       "st": 4,
       "act": null,
       "rec": 61,
       "hit": null,
-      "blk": 16
+      "blk": 16,
+      "air": null
     },
     "note": "",
     "code_timers": [
       "shl1b_00_kikoushou_init:215 timer0 {'LP': 8, 'HP': 8}"
+    ]
+  },
+  {
+    "char": "1b",
+    "name": "Chun-Li",
+    "move_id": "sp_senretsu:*",
+    "move": "Senretsukyaku",
+    "input": "236+KK",
+    "kind": "HYPER",
+    "air": false,
+    "status": "OK",
+    "computed": {
+      "st": "27",
+      "act": "65(31)",
+      "rec": "40",
+      "hit": "KD",
+      "blk": "-26",
+      "air": "KD",
+      "down": "OTG"
+    },
+    "measured": {
+      "st": "27",
+      "act": "65(31)",
+      "rec": "40",
+      "hit": "KD",
+      "blk": "-26",
+      "air": "KD",
+      "down": "DM0"
+    },
+    "deltas": {
+      "down": null
+    },
+    "note": "st_from_hit,contact_cut,keep_act,keep_rec",
+    "code_timers": [
+      "senretsu_init:1557 timer0 {'LK': 60, 'HK': 60}"
     ]
   }
 ]

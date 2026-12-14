@@ -1,28 +1,28 @@
 MVC2MRES 1
-RES	16	norm_5lp	OK	4	4	4	10	+2	+1	
-RES	16	norm_5mp	OK	7	0	0	0	+5	+0	st_from_hit,keep_act,keep_rec,chain
-RES	16	norm_5hp	OK	11	3	3	32	Launch	-22	
-RES	16	norm_5lk	OK	4	2	2	9	+3	+2	
-RES	16	norm_5mk	OK	6	0	0	0	+2	-3	st_from_hit,keep_act,keep_rec,chain
-RES	16	norm_5hk	OK	18	3	3	20	+4	-3	
-RES	16	norm_2lp	OK	4	2	2	12	+0	-1	
-RES	16	norm_2mp	OK	7	2	2	15	+2	-3	st_from_hit,keep_act,chain
-RES	16	norm_2hp	OK	9	4	4	32	Launch	-14	
-RES	16	norm_2lk	OK	4	2	2	10	+2	+1	
-RES	16	norm_2mk	OK	6	0	0	0	Launch	+0	st_from_hit,keep_act,keep_rec,chain
-RES	16	norm_2hk	OK	8	3	3	24	KD	-7	
-RES	16	norm_jlp	OK	4	3	3	14	+11	+10	air_low
-RES	16	norm_jmp	OK	7	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy
-RES	16	norm_jhp	OK	9	6	6	16	+17	+12	
-RES	16	norm_jlk	OK	4	8	8	10	+9	+8	air_low
-RES	16	norm_jmk	OK	7	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy
-RES	16	norm_jhk	OK	13	4	4	17	+10	+9	
-RES	16	throw_j_4_6_hp	SKIP	-	-	-	-	-	-	
-RES	16	sp_bone:LP	OK	37	1	1	13	-	-	st_from_hit,whiffed,unblocked
-RES	16	sp_bone:HP	OK	37	1	1	13	-	-	st_from_hit,whiffed,unblocked
-RES	16	sp_spine:*	OK	16	24	24	30	Launch	-36	
-RES	16	sp_ricochet:LK	OK	40	21	21	16	-	-	whiffed,unblocked
-RES	16	sp_ricochet:HK	OK	48	18	18	52	KD	-35	st_from_hit,contact_cut,keep_act,keep_rec
-RES	16	sp_ride:*	OK	30	15	15	16	KD	-30	
-RES	16	sp_stinger:*	OK	28	1	1	78	KD	-37	st_from_hit,contact_cut,keep_act,keep_rec
-RES	16	sp_burst:*	OK	29	1	1	50	Launch	-6	st_from_hit
+RES	16	norm_5lp	OK	4	4	4	10	+2	+1		Launch	-
+RES	16	norm_5mp	OK	7	0	0	0	+5	+0	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	16	norm_5hp	OK	11	3	3	32	Launch	-22		Launch	-
+RES	16	norm_5lk	OK	4	2	2	9	+3	+2		Launch	OTG
+RES	16	norm_5mk	OK	6	0	0	0	+2	-3	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	16	norm_5hk	OK	18	3	3	20	+4	-3		Launch	-
+RES	16	norm_2lp	OK	4	2	2	12	+0	-1		Launch	-
+RES	16	norm_2mp	OK	7	2	2	15	+2	-3	st_from_hit,keep_act,chain	-	
+RES	16	norm_2hp	OK	9	4	4	32	Launch	-14		Launch	OTG
+RES	16	norm_2lk	OK	4	2	2	10	+2	+1		-	OTG
+RES	16	norm_2mk	OK	6	0	0	0	Launch	+0	st_from_hit,keep_act,keep_rec,chain	-	
+RES	16	norm_2hk	OK	8	3	3	24	KD	-7		-	OTG
+RES	16	norm_jlp	OK	4	3	3	14	+11	+10	air_low	Launch	-
+RES	16	norm_jmp	OK	7	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy	-	
+RES	16	norm_jhp	OK	9	6	6	16	+17	+12		Launch	OTG
+RES	16	norm_jlk	OK	4	8	8	10	+9	+8	air_low	Launch	-
+RES	16	norm_jmk	OK	7	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy	-	
+RES	16	norm_jhk	OK	13	4	4	17	+10	+9		Launch	OTG
+RES	16	throw_j_4_6_hp	SKIP	-	-	-	-	-	-			
+RES	16	sp_bone:LP	OK	37	1	1	13	-	-	st_from_hit,whiffed,unblocked	-	-
+RES	16	sp_bone:HP	OK	37	1	1	13	-	-	st_from_hit,whiffed,unblocked	-	-
+RES	16	sp_spine:*	OK	16	24	24	30	Launch	-36		Launch	OTG
+RES	16	sp_ricochet:LK	OK	40	21	21	16	-	-	whiffed,unblocked	-	-
+RES	16	sp_ricochet:HK	OK	48	18	18	52	KD	-35	st_from_hit,contact_cut,keep_act,keep_rec	KD	OTG
+RES	16	sp_ride:*	OK	30	15	15	16	KD	-30		KD	-
+RES	16	sp_stinger:*	OK	28	1	1	78	KD	-37	st_from_hit,contact_cut,keep_act,keep_rec	KD	-
+RES	16	sp_burst:*	OK	29	1	1	50	Launch	-6	st_from_hit	Launch	OTG

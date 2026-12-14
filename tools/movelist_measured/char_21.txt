@@ -1,32 +1,32 @@
 MVC2MRES 1
-RES	21	norm_5lp	OK	5	3	3	4	+5	-	unblocked
-RES	21	norm_5mp	OK	6	8	8	9	+2	-	st_from_hit,keep_act,chain,unblocked
-RES	21	norm_5hp	OK	8	11	11	9	+5	-2	
-RES	21	norm_5lk	OK	5	3	3	12	-3	-4	
-RES	21	norm_5mk	OK	8	2	2	14	+3	-2	st_from_hit,keep_act,chain
-RES	21	norm_5hk	OK	9	4	4	22	-1	-8	
-RES	21	norm_2lp	OK	4	2	2	8	+2	+1	
-RES	21	norm_2mp	OK	6	2	2	12	+5	+0	st_from_hit,keep_act,chain
-RES	21	norm_2hp	OK	9	4	4	21	Launch	-5	
-RES	21	norm_2lk	OK	4	6	6	6	+0	-1	
-RES	21	norm_2mk	OK	6	2	2	20	-3	-8	st_from_hit,keep_act,chain
-RES	21	norm_2hk	OK	8	4	4	24	KD	-10	
-RES	21	norm_jlp	OK	5	10	10	5	-3	-4	
-RES	21	norm_jmp	OK	7	1	1	0	+18	+13	st_from_hit,keep_act,keep_rec,chain
-RES	21	norm_jhp	OK	8	4	4	16	+16	+11	air_low
-RES	21	norm_jlk	OK	5	8	8	6	+11	+10	air_low
-RES	21	norm_jmk	OK	7	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy,chain_whiffed
-RES	21	norm_jhk	OK	9	11	11	11	+16	+11	
-RES	21	cmd_6_hp	OK	13	4	4	20	+1	-	unblocked
-RES	21	cmd_6_hk	OK	10	8	8	11	+6	-1	
-RES	21	cmd_4_hk	OK	23	10	10	17	-8	-13	
-RES	21	cmd_j_2lk	OK	5	10	10	6	+8	+7	
-RES	21	throw_j_4_6_hp	SKIP	-	-	-	-	-	-	
-RES	21	sp_sonic:*	OK	9	1	1	29	-	-	whiffed,unblocked
-RES	21	sp_smr:LK	OK	7	15	15	42	Launch	-24	
-RES	21	sp_smr:HK	OK	7	18	15	55	Launch	-	unblocked
-RES	21	sp_moonsault:LK	OK	16	7	7	4	KD	+12	
-RES	21	sp_moonsault:HK	OK	18	7	7	4	KD	+12	
-RES	21	sp_break:*	OK	33	1	1	55	+8	+9	st_from_hit
-RES	21	sp_justice:*	OK	9	77	52	49	KD	-61	far_whiff
-RES	21	sp_blitz:*	OK	23	15	15	20	KD	-3	far_whiff
+RES	21	norm_5lp	OK	5	3	3	4	+5	-	unblocked	Launch	-
+RES	21	norm_5mp	OK	6	8	8	9	+2	-	st_from_hit,keep_act,chain,unblocked	Launch	
+RES	21	norm_5hp	OK	8	11	11	9	+5	-2		Launch	-
+RES	21	norm_5lk	OK	5	3	3	12	-3	-4		Launch	OTG
+RES	21	norm_5mk	OK	8	2	2	14	+3	-2	st_from_hit,keep_act,chain	Launch	
+RES	21	norm_5hk	OK	9	4	4	22	-1	-8		Launch	-
+RES	21	norm_2lp	OK	4	2	2	8	+2	+1		Launch	-
+RES	21	norm_2mp	OK	6	2	2	12	+5	+0	st_from_hit,keep_act,chain	Launch	
+RES	21	norm_2hp	OK	9	4	4	21	Launch	-5		Launch	-
+RES	21	norm_2lk	OK	4	6	6	6	+0	-1		-	OTG
+RES	21	norm_2mk	OK	6	2	2	20	-3	-8	st_from_hit,keep_act,chain	-	
+RES	21	norm_2hk	OK	8	4	4	24	KD	-10		-	OTG
+RES	21	norm_jlp	OK	5	10	10	5	-3	-4		Launch	OTG
+RES	21	norm_jmp	OK	7	1	1	0	+18	+13	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	21	norm_jhp	OK	8	4	4	16	+16	+11	air_low	Launch	-
+RES	21	norm_jlk	OK	5	8	8	6	+11	+10	air_low	Launch	-
+RES	21	norm_jmk	OK	7	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy,chain_whiffed	-	
+RES	21	norm_jhk	OK	9	11	11	11	+16	+11		Launch	OTG
+RES	21	cmd_6_hp	OK	13	4	4	20	+1	-	unblocked	Launch	-
+RES	21	cmd_6_hk	OK	10	8	8	11	+6	-1		Launch	-
+RES	21	cmd_4_hk	OK	23	10	10	17	-8	-13		Launch	-
+RES	21	cmd_j_2lk	OK	5	10	10	6	+8	+7		Launch	-
+RES	21	throw_j_4_6_hp	SKIP	-	-	-	-	-	-			
+RES	21	sp_sonic:*	OK	9	1	1	29	-	-	whiffed,unblocked	-	-
+RES	21	sp_smr:LK	OK	7	15	15	42	Launch	-24		Launch	-
+RES	21	sp_smr:HK	OK	7	18	15	55	Launch	-	unblocked	Launch	-
+RES	21	sp_moonsault:LK	OK	16	7	7	4	KD	+12		KD	OTG
+RES	21	sp_moonsault:HK	OK	18	7	7	4	KD	+12		KD	OTG
+RES	21	sp_break:*	OK	33	1	1	55	+8	+9	st_from_hit	Launch	OTG
+RES	21	sp_justice:*	OK	9	77	52	49	KD	-61	far_whiff	KD	OTG
+RES	21	sp_blitz:*	OK	23	15	15	20	KD	-3	far_whiff	KD	-

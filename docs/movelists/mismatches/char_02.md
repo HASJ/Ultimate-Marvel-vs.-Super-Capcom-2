@@ -13,6 +13,7 @@ Input `4+LK`, status OK.
 | rec | 3 | 20 | +17 |
 | hit | +15 | -2 | -17 |
 | blk | +8 | -9 | -17 |
+| vs air | Launch | Launch |  |
 
 ## Guile (02): Sonic Boom (LP) `sp_sonic:LP`
 
@@ -39,6 +40,7 @@ Input `[4]6+HP`, status OK.
 | rec | 28 | 22 | -6 |
 | hit | +0 | +27 | +27 |
 | blk | -7 | +21 | +28 |
+| vs air | Launch | Launch |  |
 
 ## Guile (02): Somersault Kick (LK) `sp_smr:LK`
 
@@ -51,6 +53,7 @@ Input `[2]8+LK`, status OK.
 | rec | 42 | 42 |  |
 | hit | Launch | Launch |  |
 | blk | -26 | -18 | +8 |
+| vs air | Launch | Launch |  |
 
 ## Guile (02): Somersault Kick (HK) `sp_smr:HK`
 
@@ -63,6 +66,7 @@ Input `[2]8+HK`, status OK.
 | rec | 56 | 56 |  |
 | hit | Launch | Launch |  |
 | blk | -42 | -45 | -3 |
+| vs air | Launch | Launch |  |
 
 ## Guile (02): Somersault Kick (air) (LK) `sp_jsmr:LK`
 
@@ -105,6 +109,8 @@ Input `214+KK`, status OK.
 | rec | 49 | 49 |  |
 | hit | HKD | HKD |  |
 | blk | - | -61 |  |
+| vs air | HKD | HKD |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: far_whiff
 - code timer: `strike_init:1457 timer0 {'LK': 0, 'HK': 0}`
@@ -122,6 +128,8 @@ Input `236+PP`, status OK.
 | rec | 150 | 150 |  |
 | hit | -9 | KD |  |
 | blk | -16 | -18 | -2 |
+| vs air | Launch | KD |  |
+| vs downed | OTG | OTG |  |
 - code timer: `shl02_01_init:93 timer1 {'LP': 0, 'HP': 0}`
 - code timer: `shl02_01_init:102 timer0 {'LP': 130, 'HP': 130}`
 - code timer: `shl02_01_move:142 timer0 {'LP': 2, 'HP': 2}`

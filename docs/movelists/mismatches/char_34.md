@@ -41,6 +41,7 @@ Input `236+K`, status OK.
 | rec | 70 | 70 |  |
 | hit | -37 | +26 | +63 |
 | blk | -44 | +19 | +63 |
+| vs air | Launch | Launch |  |
 
 Harness note: st_from_hit
 - code timer: `shl34_01_fire:198 timer0 {'LK': 1, 'HK': 1}`
@@ -73,6 +74,7 @@ Input `236+PP`, status OK.
 | rec | 120 | 120 |  |
 | hit | Launch | Launch |  |
 | blk | -5 | -16 | -11 |
+| vs air | Launch | Launch |  |
 - code timer: `plasma_wait:1256 timer0 {'LP': 90, 'HP': 90}`
 
 ## Sentinel (34): Hyper Sentinel Force `sp_hforce:*`
@@ -86,6 +88,7 @@ Input `236+KK`, status OK.
 | rec | 78 | 78 |  |
 | hit | KD | KD |  |
 | blk | -2 | +5 | +7 |
+| vs air | KD | KD |  |
 
 Harness note: st_from_hit
 - code timer: `shl34_01_fire:198 timer0 {'LK': 1, 'HK': 1}`
@@ -105,6 +108,7 @@ Input `air 236+PP`, status OK.
 | rec | - | 13 |  |
 | hit | Launch | KD |  |
 | blk | - | +9 |  |
+| vs air | Launch | KD |  |
 - code timer: `hdrive_wait:1677 timer0 {'LP': 30, 'HP': 30}`
 - code timer: `hdrive_wait:1678 timer1 {'LP': 9, 'HP': 9}`
 - code timer: `hdrive_rush:1702 timer0 {'LP': 1, 'HP': 1}`

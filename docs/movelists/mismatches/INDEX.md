@@ -1,13 +1,13 @@
 # Computed versus measured mismatches
 
-554 move(s) where the in-game measurement differs from the computed frame data.
+559 move(s) where the in-game measurement differs from the computed frame data.
 
 | Character | Moves |
 |-----------|------:|
 | [Ryu (00)](char_00.md) | 9 |
 | [Zangief (01)](char_01.md) | 6 |
 | [Guile (02)](char_02.md) | 10 |
-| [Morrigan (03)](char_03.md) | 14 |
+| [Morrigan (03)](char_03.md) | 16 |
 | [Anakaris (04)](char_04.md) | 3 |
 | [Strider Hiryu (05)](char_05.md) | 26 |
 | [Cyclops (06)](char_06.md) | 7 |
@@ -15,8 +15,8 @@
 | [Psylocke (08)](char_08.md) | 12 |
 | [Iceman (09)](char_09.md) | 8 |
 | [Rogue (0a)](char_0a.md) | 15 |
-| [Captain America (0b)](char_0b.md) | 7 |
-| [Spider-Man (0c)](char_0c.md) | 10 |
+| [Captain America (0b)](char_0b.md) | 8 |
+| [Spider-Man (0c)](char_0c.md) | 11 |
 | [Hulk (0d)](char_0d.md) | 7 |
 | [Venom (0e)](char_0e.md) | 7 |
 | [Doctor Doom (0f)](char_0f.md) | 7 |
@@ -31,10 +31,10 @@
 | [Abyss (Form 1) (18)](char_18.md) | 3 |
 | [Abyss (Form 2) (19)](char_19.md) | 6 |
 | [Abyss (Form 3) (1a)](char_1a.md) | 13 |
-| [Chun-Li (1b)](char_1b.md) | 9 |
+| [Chun-Li (1b)](char_1b.md) | 10 |
 | [Mega Man (1c)](char_1c.md) | 7 |
 | [Roll (1d)](char_1d.md) | 7 |
-| [Akuma (1e)](char_1e.md) | 21 |
+| [Akuma (1e)](char_1e.md) | 20 |
 | [B.B. Hood (1f)](char_1f.md) | 14 |
 | [Felicia (20)](char_20.md) | 10 |
 | [Charlie (21)](char_21.md) | 5 |
@@ -60,6 +60,6 @@
 | [Blackheart (35)](char_35.md) | 10 |
 | [Thanos (36)](char_36.md) | 6 |
 | [Jin (37)](char_37.md) | 12 |
-| [Captain Commando (38)](char_38.md) | 7 |
+| [Captain Commando (38)](char_38.md) | 8 |
 | [Wolverine (Bone) (39)](char_39.md) | 8 |
 | [Servbot (3a)](char_3a.md) | 7 |

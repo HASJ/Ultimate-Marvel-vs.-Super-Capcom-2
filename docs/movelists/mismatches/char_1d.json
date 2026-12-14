@@ -227,14 +227,18 @@
       "act": "40",
       "rec": "4",
       "hit": "KD",
-      "blk": "-26"
+      "blk": "-26",
+      "air": "KD",
+      "down": "OTG"
     },
     "measured": {
       "st": "24",
       "act": "40",
       "rec": "133",
       "hit": "KD",
-      "blk": "-31"
+      "blk": "-31",
+      "air": "KD",
+      "down": "OTG"
     },
     "deltas": {
       "rec": 129,

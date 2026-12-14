@@ -13,6 +13,7 @@ Input `5MK`, status OK.
 | rec | 20 | 20 |  |
 | hit | KD | KD |  |
 | blk | +0 | -11 | -11 |
+| vs air | KD | KD |  |
 
 Harness note: st_from_hit,keep_act,keep_rec,chain
 
@@ -27,6 +28,8 @@ Input `5HK`, status OK.
 | rec | - | - |  |
 | hit | KD | KD |  |
 | blk | - | -20 |  |
+| vs air | KD | KD |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: far_clock,keep_rec
 
@@ -55,6 +58,7 @@ Input `2HK`, status OK.
 | rec | - | 24 |  |
 | hit | KD | KD |  |
 | blk | - | -25 |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: far_whiff
 
@@ -69,6 +73,7 @@ Input `[4]6+LP`, status OK.
 | rec | - | 22 |  |
 | hit | KD | KD |  |
 | blk | - | -5 |  |
+| vs air | KD | KD |  |
 - code timer: `typhoon_dash:1726 timer0 {'LP': 0, 'HP': 0}`
 
 ## Jin (37): Saotome Typhoon (HP) `sp_typhoon:HP`
@@ -82,6 +87,7 @@ Input `[4]6+HP`, status OK.
 | rec | - | - |  |
 | hit | KD | KD |  |
 | blk | - | -19 |  |
+| vs air | KD | KD |  |
 
 Harness note: far_clock,keep_rec
 - code timer: `typhoon_dash:1726 timer0 {'LP': 0, 'HP': 0}`
@@ -97,6 +103,8 @@ Input `[2]8+LP`, status OK.
 | rec | 56 | 65 | +9 |
 | hit | Launch | Launch |  |
 | blk | -39 | -42 | -3 |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 - code timer: `shl37_00_init:125 timer0 {'LP': 20, 'HP': 20}`
 - code timer: `shl37_00_fly:167 timer0 {'LP': 16, 'HP': 16}`
 - code timer: `shl37_00_fly:173 timer0 {'LP': 16, 'HP': 16}`
@@ -113,6 +121,8 @@ Input `[2]8+HP`, status OK.
 | rec | 56 | 65 | +9 |
 | hit | Launch | Launch |  |
 | blk | -39 | -42 | -3 |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 - code timer: `shl37_00_init:125 timer0 {'LP': 20, 'HP': 20}`
 - code timer: `shl37_00_fly:167 timer0 {'LP': 16, 'HP': 16}`
 - code timer: `shl37_00_fly:173 timer0 {'LP': 16, 'HP': 16}`
@@ -129,6 +139,8 @@ Input `63214+K`, status OK.
 | rec | 28 | 28 |  |
 | hit | -13 | KD |  |
 | blk | -20 | -20 |  |
+| vs air | Launch | KD |  |
+| vs downed | OTG | OTG |  |
 
 ## Jin (37): Blodia Vulcan `sp_vulcan:*`
 
@@ -141,6 +153,8 @@ Input `214+PP`, status OK.
 | rec | 162 | 162 |  |
 | hit | KD | KD |  |
 | blk | -145 | -54 | +91 |
+| vs air | KD | KD |  |
+| vs downed | OTG | DM2 |  |
 
 Harness note: st_from_hit,contact_cut,keep_act,keep_rec
 - code timer: `shl37_01_0_in:220 timer0 {'LP': 18, 'HP': 18}`
@@ -162,6 +176,8 @@ Input `236+PP`, status OK.
 | rec | 19 | 75 | +56 |
 | hit | +1 | KD |  |
 | blk | -6 | -43 | -37 |
+| vs air | Launch | KD |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit
 - code timer: `shl37_02_init:86 timer0 {'LP': 0, 'HP': 0}`
@@ -183,6 +199,7 @@ Input `236+KK`, status OK.
 | rec | 28 | 28 |  |
 | hit | Launch | KD |  |
 | blk | - | -26 |  |
+| vs air | Launch | KD |  |
 - code timer: `cyclone_wait:2381 timer0 {'LK': 0, 'HK': 0}`
 - code timer: `cyclone_spin_start:2401 timer1 {'LK': 16, 'HK': 16}`
 - code timer: `cyclone_spin_move:2443 timer0 {'LK': 80, 'HK': 80}`

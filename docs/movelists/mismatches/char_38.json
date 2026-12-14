@@ -13,14 +13,16 @@
       "act": "4",
       "rec": "91",
       "hit": "Launch",
-      "blk": "-75"
+      "blk": "-75",
+      "air": "Launch"
     },
     "measured": {
       "st": "11",
       "act": "4",
       "rec": "39",
       "hit": "Launch",
-      "blk": "-25"
+      "blk": "-25",
+      "air": "Launch"
     },
     "deltas": {
       "rec": -52,
@@ -227,6 +229,38 @@
       "blk": null
     },
     "note": "st_from_hit,contact_cut,keep_act,keep_rec",
+    "code_timers": []
+  },
+  {
+    "char": "38",
+    "name": "Captain Commando",
+    "move_id": "sp_storm:*",
+    "move": "Captain Storm",
+    "input": "236+KK",
+    "kind": "HYPER",
+    "air": false,
+    "status": "OK",
+    "computed": {
+      "st": "37",
+      "act": "10",
+      "rec": "39",
+      "hit": "KD",
+      "blk": "-31",
+      "air": "KD"
+    },
+    "measured": {
+      "st": "37",
+      "act": "10",
+      "rec": "39",
+      "hit": "HKD",
+      "blk": "-31",
+      "air": "HKD"
+    },
+    "deltas": {
+      "hit": null,
+      "air": null
+    },
+    "note": "far_clock,keep_rec",
     "code_timers": []
   }
 ]

@@ -1,30 +1,30 @@
 MVC2MRES 1
-RES	28	norm_5lp	OK	3	4	4	6	+2	-	unblocked
-RES	28	norm_5mp	OK	7	1	1	0	-1	-	st_from_hit,keep_act,keep_rec,chain,unblocked
-RES	28	norm_5hp	OK	11	5	5	33	Launch	-	unblocked
-RES	28	norm_5lk	OK	3	3	3	8	+4	+3	
-RES	28	norm_5mk	OK	7	4	4	10	+5	+0	st_from_hit,keep_act,chain
-RES	28	norm_5hk	OK	10	5	5	13	+8	+1	
-RES	28	norm_2lp	OK	3	2	2	8	+2	+1	
-RES	28	norm_2mp	OK	8	1	1	0	+2	-3	st_from_hit,keep_act,keep_rec,chain
-RES	28	norm_2hp	OK	10	6	6	21	Launch	-3	
-RES	28	norm_2lk	OK	6	4	4	11	+1	+0	
-RES	28	norm_2mk	OK	7	4	4	21	-6	-11	st_from_hit,keep_act,chain
-RES	28	norm_2hk	OK	12	4	4	28	KD	-14	
-RES	28	norm_jlp	OK	4	7	7	10	+10	+9	air_low
-RES	28	norm_jmp	OK	9	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy
-RES	28	norm_jhp	OK	13	5	5	21	+16	+11	
-RES	28	norm_jlk	OK	4	8	8	12	+8	+7	air_low
-RES	28	norm_jmk	OK	8	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy
-RES	28	norm_jhk	OK	9	8	8	14	+15	+10	
-RES	28	throw_j_4_6_hk	SKIP	-	-	-	-	-	-	
-RES	28	sp_card:LP	OK	23	1	1	26	KD	-6	st_from_hit
-RES	28	sp_card:HP	OK	31	1	1	26	KD	-6	st_from_hit
-RES	28	sp_trick:LP	OK	29	1	1	29	KD	-	unblocked
-RES	28	sp_trick:HP	OK	37	1	1	31	KD	-	unblocked
-RES	28	sp_slash:LP	OK	8	2	2	32	KD	-14	
-RES	28	sp_slash:HP	OK	20	34	14	15	KD	+1	far_clock,keep_rec
-RES	28	sp_strike:*	OK	40	5	5	12	-	-	far_clock,keep_rec,whiffed,unblocked
-RES	28	sp_escape:*	OK	38	6	6	46	-	-	whiffed,unblocked
-RES	28	sp_royal:*	OK	5	1	1	164	KD	-50	st_from_hit
-RES	28	sp_explosion:*	OK	50	1	1	34	KD	+11	st_from_hit
+RES	28	norm_5lp	OK	3	4	4	6	+2	-	unblocked	Launch	-
+RES	28	norm_5mp	OK	7	1	1	0	-1	-	st_from_hit,keep_act,keep_rec,chain,unblocked	Launch	
+RES	28	norm_5hp	OK	11	5	5	33	Launch	-	unblocked	Launch	-
+RES	28	norm_5lk	OK	3	3	3	8	+4	+3		Launch	-
+RES	28	norm_5mk	OK	7	4	4	10	+5	+0	st_from_hit,keep_act,chain	Launch	
+RES	28	norm_5hk	OK	10	5	5	13	+8	+1		Launch	-
+RES	28	norm_2lp	OK	3	2	2	8	+2	+1		Launch	-
+RES	28	norm_2mp	OK	8	1	1	0	+2	-3	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	28	norm_2hp	OK	10	6	6	21	Launch	-3		Launch	-
+RES	28	norm_2lk	OK	6	4	4	11	+1	+0		-	OTG
+RES	28	norm_2mk	OK	7	4	4	21	-6	-11	st_from_hit,keep_act,chain	-	
+RES	28	norm_2hk	OK	12	4	4	28	KD	-14		-	OTG
+RES	28	norm_jlp	OK	4	7	7	10	+10	+9	air_low	Launch	-
+RES	28	norm_jmp	OK	9	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy	-	
+RES	28	norm_jhp	OK	13	5	5	21	+16	+11		Launch	OTG
+RES	28	norm_jlk	OK	4	8	8	12	+8	+7	air_low	Launch	-
+RES	28	norm_jmk	OK	8	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy	-	
+RES	28	norm_jhk	OK	9	8	8	14	+15	+10		Launch	-
+RES	28	throw_j_4_6_hk	SKIP	-	-	-	-	-	-			
+RES	28	sp_card:LP	OK	23	1	1	26	KD	-6	st_from_hit	KD	-
+RES	28	sp_card:HP	OK	31	1	1	26	KD	-6	st_from_hit	KD	-
+RES	28	sp_trick:LP	OK	29	1	1	29	KD	-	unblocked	KD	-
+RES	28	sp_trick:HP	OK	37	1	1	31	KD	-	unblocked	KD	-
+RES	28	sp_slash:LP	OK	8	2	2	32	KD	-14		KD	-
+RES	28	sp_slash:HP	OK	20	34	14	15	KD	+1	far_clock,keep_rec	KD	OTG
+RES	28	sp_strike:*	OK	40	5	5	12	-	-	far_clock,keep_rec,whiffed,unblocked	-	-
+RES	28	sp_escape:*	OK	38	6	6	46	-	-	whiffed,unblocked	-	-
+RES	28	sp_royal:*	OK	5	1	1	164	KD	-50	st_from_hit	KD	OTG
+RES	28	sp_explosion:*	OK	50	1	1	34	KD	+11	st_from_hit	KD	OTG

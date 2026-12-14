@@ -13,6 +13,7 @@ Input `5HP`, status OK.
 | rec | 16 | 32 | +16 |
 | hit | Launch | Launch |  |
 | blk | -6 | -22 | -16 |
+| vs air | Launch | Launch |  |
 
 ## Marrow (16): Bone-merang (LP) `sp_bone:LP`
 
@@ -79,6 +80,8 @@ Input `214+HK`, status OK.
 | rec | - | - |  |
 | hit | - | KD |  |
 | blk | - | -35 |  |
+| vs air | Launch | KD |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit,contact_cut,keep_act,keep_rec
 - code timer: `ricochet_turn:1232 timer0 {'LK': 3, 'HK': 3}`
@@ -97,6 +100,7 @@ Input `63214+P`, status OK.
 | rec | 16 | 16 |  |
 | hit | -6 | KD |  |
 | blk | -38 | -30 | +8 |
+| vs air | Launch | KD |  |
 
 ## Marrow (16): Stinger Bones `sp_stinger:*`
 
@@ -109,6 +113,7 @@ Input `236+PP`, status OK.
 | rec | 80 | 80 |  |
 | hit | -56 | KD |  |
 | blk | -63 | -37 | +26 |
+| vs air | Launch | KD |  |
 
 Harness note: st_from_hit,contact_cut,keep_act,keep_rec
 - code timer: `shl16_03_init:72 timer0 {'LP': 0, 'HP': 0}`

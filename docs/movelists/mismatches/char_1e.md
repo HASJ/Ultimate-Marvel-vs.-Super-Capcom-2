@@ -1,18 +1,6 @@
 # Computed versus measured mismatches: Akuma (1e)
 
-21 move(s) where the in-game measurement differs from the computed frame data.
-
-## Akuma (1e): Zugai Hasatsu `cmd_6_hp`
-
-Input `6+HP`, status OK.
-
-| Field | Computed | Measured | Delta |
-|-------|---------:|---------:|------:|
-| st | 17 | 27 | +10 |
-| act | 8 | 8 |  |
-| rec | 16 | 16 |  |
-| hit | -1 | -1 |  |
-| blk | -6 | -6 |  |
+20 move(s) where the in-game measurement differs from the computed frame data.
 
 ## Akuma (1e): Hop Kick `cmd_6_hk`
 
@@ -25,6 +13,7 @@ Input `6+HK`, status OK.
 | rec | 4 | 9 | +5 |
 | hit | +13 | +8 | -5 |
 | blk | +8 | +3 | -5 |
+| vs air | Launch | Launch |  |
 
 ## Akuma (1e): Gou Hadouken (LP) `sp_hadou:LP`
 
@@ -37,6 +26,7 @@ Input `236+LP`, status OK.
 | rec | 43 | 43 |  |
 | hit | -14 | -14 |  |
 | blk | -21 | -21 |  |
+| vs air | Launch | Launch |  |
 
 Harness note: st_from_hit
 
@@ -51,6 +41,7 @@ Input `236+HP`, status OK.
 | rec | 40 | 40 |  |
 | hit | -11 | -11 |  |
 | blk | -18 | -18 |  |
+| vs air | Launch | Launch |  |
 
 Harness note: st_from_hit
 
@@ -65,6 +56,7 @@ Input `623+LP`, status OK.
 | rec | 36 | 36 |  |
 | hit | Launch | KD |  |
 | blk | -32 | -32 |  |
+| vs air | Launch | KD |  |
 - code timer: `pls1e_05_init:94 timer0 {'LP': 0, 'HP': 0}`
 - code timer: `pls1e_05_init:95 timer1 {'LP': 0, 'HP': 0}`
 
@@ -79,6 +71,7 @@ Input `623+HP`, status OK.
 | rec | 62 | 62 |  |
 | hit | Launch | Launch |  |
 | blk | - | -66 |  |
+| vs air | Launch | Launch |  |
 - code timer: `pls1e_05_init:94 timer0 {'LP': 0, 'HP': 0}`
 - code timer: `pls1e_05_init:95 timer1 {'LP': 0, 'HP': 0}`
 
@@ -93,6 +86,7 @@ Input `air 214+LK`, status OK.
 | rec | 9 | 19 | +10 |
 | hit | - | +15 |  |
 | blk | - | +8 |  |
+| vs air | Launch | Launch |  |
 - code timer: `jtatsumaki_init:1992 timer0 {'LK': 1, 'HK': 3}`
 
 ## Akuma (1e): Tatsumaki Zankuukyaku in the air (HK) `sp_jtatsumaki:HK`
@@ -106,6 +100,7 @@ Input `air 214+HK`, status OK.
 | rec | 9 | 7 | -2 |
 | hit | - | +15 |  |
 | blk | - | +8 |  |
+| vs air | Launch | Launch |  |
 - code timer: `jtatsumaki_init:1992 timer0 {'LK': 1, 'HK': 3}`
 
 ## Akuma (1e): Zankuu Hadouken (LP) `sp_zankuu:LP`
@@ -119,6 +114,7 @@ Input `air 236+LP`, status OK.
 | rec | 19 | 19 |  |
 | hit | - | +10 |  |
 | blk | - | +3 |  |
+| vs air | Launch | Launch |  |
 
 ## Akuma (1e): Zankuu Hadouken (HP) `sp_zankuu:HP`
 
@@ -131,6 +127,7 @@ Input `air 236+HP`, status OK.
 | rec | 21 | 21 |  |
 | hit | - | +8 |  |
 | blk | - | +1 |  |
+| vs air | Launch | Launch |  |
 
 Harness note: st_from_hit
 
@@ -259,6 +256,8 @@ Input `air 236+PP`, status OK.
 | rec | 89 | 87 | -2 |
 | hit | KD | KD |  |
 | blk | - | +5 |  |
+| vs air | KD | KD |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit
 - code timer: `shl1e_02_init:120 timer0 {'LP': 0, 'HP': 0}`
@@ -297,6 +296,8 @@ Input `236+PP`, status OK.
 | rec | 64 | 64 |  |
 | hit | Launch | Launch |  |
 | blk | -60 | -54 | +6 |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: far_clock,keep_rec
 
@@ -311,6 +312,7 @@ Input `214+PP`, status OK.
 | rec | 45 | 75 | +30 |
 | hit | KD | KD |  |
 | blk | -24 | -8 | +16 |
+| vs air | KD | KD |  |
 
 Harness note: st_from_hit
 - code timer: `pls1e_01_init:81 timer0 {'LP': 0, 'HP': 0}`
@@ -332,6 +334,7 @@ Input `236+KK`, status OK.
 | rec | 50 | 50 |  |
 | hit | Launch | KD |  |
 | blk | - | -88 |  |
+| vs air | Launch | KD |  |
 - code timer: `gou_rasen_wait:3422 timer0 {'LK': 45, 'HK': 45}`
 - code timer: `gou_rasen_wait:3423 timer1 {'LK': 0, 'HK': 0}`
 - code timer: `gou_rasen_rise:3451 timer0 {'LK': 1, 'HK': 1}`

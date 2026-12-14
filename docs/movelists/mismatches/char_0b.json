@@ -46,14 +46,18 @@
       "act": "16",
       "rec": "15",
       "hit": "Launch",
-      "blk": "-13"
+      "blk": "-13",
+      "air": "Launch",
+      "down": "OTG"
     },
     "measured": {
       "st": "3",
       "act": "16",
       "rec": "30",
       "hit": "Launch",
-      "blk": "-28"
+      "blk": "-28",
+      "air": "Launch",
+      "down": "OTG"
     },
     "deltas": {
       "rec": 15,
@@ -76,14 +80,18 @@
       "act": "24",
       "rec": "16",
       "hit": "Launch",
-      "blk": "-22"
+      "blk": "-22",
+      "air": "Launch",
+      "down": "OTG"
     },
     "measured": {
       "st": "3",
       "act": "24",
       "rec": "47",
       "hit": "Launch",
-      "blk": "-53"
+      "blk": "-53",
+      "air": "Launch",
+      "down": "OTG"
     },
     "deltas": {
       "rec": 31,
@@ -106,14 +114,18 @@
       "act": "15",
       "rec": "32",
       "hit": "Launch",
-      "blk": "-29"
+      "blk": "-29",
+      "air": "Launch",
+      "down": "OTG"
     },
     "measured": {
       "st": "10",
       "act": "15",
       "rec": "32",
       "hit": "Launch",
-      "blk": "-25"
+      "blk": "-25",
+      "air": "Launch",
+      "down": "OTG"
     },
     "deltas": {
       "blk": 4
@@ -135,14 +147,18 @@
       "act": "27",
       "rec": "36",
       "hit": "Launch",
-      "blk": "-45"
+      "blk": "-45",
+      "air": "Launch",
+      "down": "OTG"
     },
     "measured": {
       "st": "12",
       "act": "27",
       "rec": "36",
       "hit": "Launch",
-      "blk": "-41"
+      "blk": "-41",
+      "air": "Launch",
+      "down": "OTG"
     },
     "deltas": {
       "blk": 4
@@ -164,20 +180,60 @@
       "act": "64(38)",
       "rec": "56",
       "hit": "Launch",
-      "blk": "-60"
+      "blk": "-60",
+      "air": "Launch",
+      "down": "OTG"
     },
     "measured": {
       "st": "12",
       "act": "64(38)",
       "rec": "56",
       "hit": "Launch",
-      "blk": "-54"
+      "blk": "-54",
+      "air": "Launch",
+      "down": "OTG"
     },
     "deltas": {
       "blk": 6
     },
     "note": "far_clock,keep_rec",
     "code_timers": []
+  },
+  {
+    "char": "0b",
+    "name": "Captain America",
+    "move_id": "sp_justice:*",
+    "move": "Final Justice",
+    "input": "236+PP",
+    "kind": "HYPER",
+    "air": false,
+    "status": "OK",
+    "computed": {
+      "st": "28",
+      "act": "20",
+      "rec": "36",
+      "hit": "KD",
+      "blk": "-19",
+      "air": "KD",
+      "down": "OTG"
+    },
+    "measured": {
+      "st": "28",
+      "act": "20",
+      "rec": "36",
+      "hit": "HKD",
+      "blk": "-19",
+      "air": "HKD",
+      "down": "OTG"
+    },
+    "deltas": {
+      "hit": null,
+      "air": null
+    },
+    "note": "far_whiff",
+    "code_timers": [
+      "justice_drop:2405 timer0 {'*': 16}"
+    ]
   },
   {
     "char": "0b",
@@ -193,18 +249,21 @@
       "act": "6",
       "rec": "-",
       "hit": "Launch",
-      "blk": "-"
+      "blk": "-",
+      "air": "Launch"
     },
     "measured": {
       "st": "24",
       "act": "6",
       "rec": "-",
       "hit": "KD",
-      "blk": "-8"
+      "blk": "-8",
+      "air": "KD"
     },
     "deltas": {
       "hit": null,
-      "blk": null
+      "blk": null,
+      "air": null
     },
     "note": "st_from_hit,contact_cut,keep_act,keep_rec",
     "code_timers": [

@@ -13,14 +13,16 @@
       "act": "5",
       "rec": "16",
       "hit": "-2",
-      "blk": "-7"
+      "blk": "-7",
+      "air": "Launch"
     },
     "measured": {
       "st": "6",
       "act": "5",
       "rec": "16",
       "hit": "+0",
-      "blk": "-5"
+      "blk": "-5",
+      "air": "Launch"
     },
     "deltas": {
       "hit": 2,
@@ -78,14 +80,16 @@
       "act": "8",
       "rec": "-",
       "hit": "Wall",
-      "blk": "-"
+      "blk": "-",
+      "down": "OTG"
     },
     "measured": {
       "st": "15",
       "act": "9",
       "rec": "0",
       "hit": "Launch",
-      "blk": "+9"
+      "blk": "+9",
+      "down": "OTG"
     },
     "deltas": {
       "act": 1,

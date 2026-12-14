@@ -13,6 +13,8 @@ Input `236+LK`, status OK.
 | rec | 39 | 42 | +3 |
 | hit | Launch | Launch |  |
 | blk | -15 | +11 | +26 |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 - code timer: `shl11_00_a_init:83 timer0 {'LK': 16, 'HK': 16}`
 - code timer: `shl11_00_a_hit_fall:219 timer0 {'LK': 3, 'HK': 3}`
 - code timer: `cerberus_wait:1194 cancel_timer {'LK': 16, 'HK': 16}`
@@ -103,6 +105,8 @@ Input `236+LP`, status OK.
 | rec | - | 23 |  |
 | hit | Launch | KD |  |
 | blk | - | -7 |  |
+| vs air | Launch | KD |  |
+| vs downed | OTG | OTG |  |
 - code timer: `pls11_00_shell_fall:160 timer0 {'LP': 48, 'HP': 48}`
 - code timer: `pls11_00_t1_fall:248 timer0 {'LP': 48, 'HP': 48}`
 - code timer: `pls11_00_appear_move:648 timer0 {'LP': 32, 'HP': 32}`
@@ -126,6 +130,8 @@ Input `236+HP`, status OK.
 | rec | - | 23 |  |
 | hit | Launch | KD |  |
 | blk | - | -7 |  |
+| vs air | Launch | KD |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: far_whiff
 - code timer: `pls11_00_shell_fall:160 timer0 {'LP': 48, 'HP': 48}`
@@ -185,6 +191,8 @@ Input `236+PP`, status OK.
 | rec | 32 | 32 |  |
 | hit | Launch | Launch |  |
 | blk | - | -17 |  |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: far_whiff
 - code timer: `hstars_start:1894 timer0 {'LP': 30, 'HP': 30}`
@@ -205,6 +213,7 @@ Input `214+KK`, status OK.
 | rec | 296 | 104 | -192 |
 | hit | KD | KD |  |
 | blk | -269 | -77 | +192 |
+| vs downed | OTG | OTG |  |
 - code timer: `shl11_03_b_wait:234 timer0 {'LK': 0, 'HK': 0}`
 - code timer: `shl11_03_b_near_wait:322 timer0 {'LK': 4, 'HK': 4}`
 - code timer: `shl11_03_b_near_wait:323 timer1 {'LK': 3, 'HK': 3}`
@@ -235,6 +244,8 @@ Input `236+KK`, status OK.
 | rec | 261 | 261 |  |
 | hit | Launch | KD |  |
 | blk | -247 | -64 | +183 |
+| vs air | Launch | KD |  |
+| vs downed | OTG | OTG |  |
 - code timer: `shl11_02_b_init:261 timer0 {'LK': 4, 'HK': 4}`
 - code timer: `shl11_02_b_fly:291 timer0 {'LK': 4, 'HK': 4}`
 - code timer: `rocket_wait:2163 timer0 {'LK': 7, 'HK': 7}`

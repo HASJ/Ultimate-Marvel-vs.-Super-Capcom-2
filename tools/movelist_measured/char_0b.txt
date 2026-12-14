@@ -1,31 +1,31 @@
 MVC2MRES 1
-RES	0b	norm_5lp	OK	4	2	2	11	-1	-	unblocked
-RES	0b	norm_5mp	OK	8	3	3	19	-3	-	st_from_hit,keep_act,chain,chain_whiffed
-RES	0b	norm_5hp	OK	14	2	2	32	Launch	-16	
-RES	0b	norm_5lk	OK	3	2	2	10	+0	-1	
-RES	0b	norm_5mk	OK	8	6	6	18	-5	-10	st_from_hit,keep_act,chain
-RES	0b	norm_5hk	OK	14	4	4	30	-8	-15	
-RES	0b	norm_2lp	OK	4	2	2	11	+1	+0	
-RES	0b	norm_2mp	OK	7	0	0	0	-1	-6	st_from_hit,keep_act,keep_rec,chain
-RES	0b	norm_2hp	OK	10	2	2	29	Launch	-11	
-RES	0b	norm_2lk	OK	6	2	2	11	-1	-2	
-RES	0b	norm_2mk	OK	7	2	2	20	-3	-8	st_from_hit,keep_act,chain
-RES	0b	norm_2hk	OK	11	8	8	28	KD	-18	
-RES	0b	norm_jlp	OK	4	6	6	10	+2	+1	
-RES	0b	norm_jmp	OK	8	0	0	0	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed
-RES	0b	norm_jhp	OK	13	2	2	25	+12	+7	keep_rec
-RES	0b	norm_jlk	OK	5	9	9	5	+10	+9	
-RES	0b	norm_jmk	OK	8	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy
-RES	0b	norm_jhk	OK	9	6	6	18	+17	+12	
-RES	0b	cmd_j_2hk	OK	10	5	5	18	-4	-9	
-RES	0b	cmd_j_8hk	OK	11	16	16	11	+16	+11	keep_rec
-RES	0b	sp_slash:LP	OK	20	5	5	32	-12	-19	
-RES	0b	sp_slash:HP	OK	14	1	1	31	+1	-6	
-RES	0b	sp_stars:LP	OK	3	16	16	30	Launch	-28	
-RES	0b	sp_stars:HP	OK	3	24	24	47	Launch	-53	
-RES	0b	sp_cartwheel:*	OK	-	-	-	31	-	-	non_attack
-RES	0b	sp_charge:LK	OK	10	15	15	32	Launch	-25	
-RES	0b	sp_charge:HK	OK	12	27	27	36	Launch	-41	far_clock,keep_rec
-RES	0b	sp_hstars:*	OK	12	64	38	56	Launch	-54	far_clock,keep_rec
-RES	0b	sp_justice:*	OK	28	20	20	36	KD	-19	far_whiff
-RES	0b	sp_hcharge:*	OK	24	18	18	20	KD	-8	st_from_hit,contact_cut,keep_act,keep_rec
+RES	0b	norm_5lp	OK	4	2	2	11	-1	-	unblocked	Launch	-
+RES	0b	norm_5mp	OK	8	3	3	19	-3	-	st_from_hit,keep_act,chain,chain_whiffed	Launch	
+RES	0b	norm_5hp	OK	14	2	2	32	Launch	-16		Launch	OTG
+RES	0b	norm_5lk	OK	3	2	2	10	+0	-1		-	OTG
+RES	0b	norm_5mk	OK	8	6	6	18	-5	-10	st_from_hit,keep_act,chain	-	
+RES	0b	norm_5hk	OK	14	4	4	30	-8	-15		Launch	-
+RES	0b	norm_2lp	OK	4	2	2	11	+1	+0		Launch	-
+RES	0b	norm_2mp	OK	7	0	0	0	-1	-6	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	0b	norm_2hp	OK	10	2	2	29	Launch	-11		Launch	OTG
+RES	0b	norm_2lk	OK	6	2	2	11	-1	-2		-	OTG
+RES	0b	norm_2mk	OK	7	2	2	20	-3	-8	st_from_hit,keep_act,chain	-	
+RES	0b	norm_2hk	OK	11	8	8	28	KD	-18		-	OTG
+RES	0b	norm_jlp	OK	4	6	6	10	+2	+1		Launch	OTG
+RES	0b	norm_jmp	OK	8	0	0	0	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed	Launch	
+RES	0b	norm_jhp	OK	13	2	2	25	+12	+7	keep_rec	Launch	OTG
+RES	0b	norm_jlk	OK	5	9	9	5	+10	+9		Launch	-
+RES	0b	norm_jmk	OK	8	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy	-	
+RES	0b	norm_jhk	OK	9	6	6	18	+17	+12		Launch	-
+RES	0b	cmd_j_2hk	OK	10	5	5	18	-4	-9		Launch	OTG
+RES	0b	cmd_j_8hk	OK	11	16	16	11	+16	+11	keep_rec	Launch	-
+RES	0b	sp_slash:LP	OK	20	5	5	32	-12	-19		Launch	-
+RES	0b	sp_slash:HP	OK	14	1	1	31	+1	-6		Launch	-
+RES	0b	sp_stars:LP	OK	3	16	16	30	Launch	-28		Launch	OTG
+RES	0b	sp_stars:HP	OK	3	24	24	47	Launch	-53		Launch	OTG
+RES	0b	sp_cartwheel:*	OK	-	-	-	31	-	-	non_attack		
+RES	0b	sp_charge:LK	OK	10	15	15	32	Launch	-25		Launch	OTG
+RES	0b	sp_charge:HK	OK	12	27	27	36	Launch	-41	far_clock,keep_rec	Launch	OTG
+RES	0b	sp_hstars:*	OK	12	64	38	56	Launch	-54	far_clock,keep_rec	Launch	OTG
+RES	0b	sp_justice:*	OK	28	20	20	36	HKD	-19	far_whiff	HKD	OTG
+RES	0b	sp_hcharge:*	OK	24	18	18	20	KD	-8	st_from_hit,contact_cut,keep_act,keep_rec	KD	-

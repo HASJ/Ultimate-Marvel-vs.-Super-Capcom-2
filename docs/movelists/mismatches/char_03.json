@@ -2,6 +2,39 @@
   {
     "char": "03",
     "name": "Morrigan",
+    "move_id": "norm_5hp",
+    "move": "Stand HP",
+    "input": "5HP",
+    "kind": "NORM",
+    "air": false,
+    "status": "OK",
+    "computed": {
+      "st": "9",
+      "act": "6",
+      "rec": "22",
+      "hit": "-1",
+      "blk": "-8",
+      "air": "Launch",
+      "down": "OTG"
+    },
+    "measured": {
+      "st": "9",
+      "act": "6",
+      "rec": "22",
+      "hit": "+26",
+      "blk": "-8",
+      "air": "Launch",
+      "down": "OTG"
+    },
+    "deltas": {
+      "hit": 27
+    },
+    "note": "",
+    "code_timers": []
+  },
+  {
+    "char": "03",
+    "name": "Morrigan",
     "move_id": "cmd_6_hk",
     "move": "Hop Kick",
     "input": "6+HK",
@@ -19,7 +52,7 @@
       "st": "14",
       "act": "21",
       "rec": "22",
-      "hit": "-4",
+      "hit": "KD",
       "blk": "-11"
     },
     "deltas": {
@@ -46,14 +79,18 @@
       "act": "13",
       "rec": "-",
       "hit": "-",
-      "blk": "-"
+      "blk": "-",
+      "air": "Launch",
+      "down": "OTG"
     },
     "measured": {
       "st": "13",
       "act": "7",
       "rec": "12",
       "hit": "+18",
-      "blk": "+13"
+      "blk": "+13",
+      "air": "Launch",
+      "down": "OTG"
     },
     "deltas": {
       "act": -6
@@ -75,14 +112,16 @@
       "act": "-",
       "rec": "35",
       "hit": "+0",
-      "blk": "-7"
+      "blk": "-7",
+      "air": "Launch"
     },
     "measured": {
       "st": "16",
       "act": "1",
       "rec": "35",
       "hit": "+0",
-      "blk": "-7"
+      "blk": "-7",
+      "air": "Launch"
     },
     "deltas": {
       "act": null
@@ -104,14 +143,16 @@
       "act": "-",
       "rec": "35",
       "hit": "+0",
-      "blk": "-7"
+      "blk": "-7",
+      "air": "Launch"
     },
     "measured": {
       "st": "16",
       "act": "1",
       "rec": "35",
       "hit": "+0",
-      "blk": "-7"
+      "blk": "-7",
+      "air": "Launch"
     },
     "deltas": {
       "act": null
@@ -133,129 +174,22 @@
       "act": "26",
       "rec": "48",
       "hit": "KD",
-      "blk": "-56"
+      "blk": "-56",
+      "air": "KD"
     },
     "measured": {
       "st": "4",
       "act": "26",
       "rec": "48",
       "hit": "KD",
-      "blk": "-54"
+      "blk": "-54",
+      "air": "KD"
     },
     "deltas": {
       "blk": 2
     },
     "note": "",
     "code_timers": []
-  },
-  {
-    "char": "03",
-    "name": "Morrigan",
-    "move_id": "sp_illusion:*",
-    "move": "Darkness Illusion",
-    "input": "236+KK",
-    "kind": "HYPER",
-    "air": false,
-    "status": "OK",
-    "computed": {
-      "st": "30",
-      "act": "8",
-      "rec": "-",
-      "hit": "-",
-      "blk": "-"
-    },
-    "measured": {
-      "st": "30",
-      "act": "8",
-      "rec": "-",
-      "hit": "KD",
-      "blk": "-39"
-    },
-    "deltas": {
-      "hit": null,
-      "blk": null
-    },
-    "note": "st_from_hit,contact_cut,keep_act,keep_rec",
-    "code_timers": [
-      "shl03_03_illusion_appear:109 timer0 {'LK': 1, 'HK': 1}",
-      "shl03_03_illusion_land:192 timer0 {'LK': 30, 'HK': 30}",
-      "shl03_03_jillusion_appear:230 timer0 {'LK': 1, 'HK': 1}",
-      "illusion_wait:2813 timer0 {'LK': 40, 'HK': 40}",
-      "jillusion_wait:3213 timer0 {'LK': 30, 'HK': 30}"
-    ]
-  },
-  {
-    "char": "03",
-    "name": "Morrigan",
-    "move_id": "sp_shower:*",
-    "move": "Finishing Shower",
-    "input": "236+PP",
-    "kind": "HYPER",
-    "air": false,
-    "status": "OK",
-    "computed": {
-      "st": "33",
-      "act": "-",
-      "rec": "128",
-      "hit": "KD",
-      "blk": "-118"
-    },
-    "measured": {
-      "st": "33",
-      "act": "1",
-      "rec": "128",
-      "hit": "KD",
-      "blk": "-40"
-    },
-    "deltas": {
-      "act": null,
-      "blk": 78
-    },
-    "note": "st_from_hit",
-    "code_timers": [
-      "pls03_00_a_init:127 timer0 {'LP': 4, 'HP': 4}",
-      "pls03_00_a_init:128 timer1 {'LP': 8, 'HP': 8}",
-      "pls03_00_a_fly:199 timer1 {'LP': 16, 'HP': 16}",
-      "pls03_00_a_fly:202 timer0 {'LP': 4, 'HP': 4}",
-      "pls03_00_a_fly:204 timer0 {'LP': 1, 'HP': 1}",
-      "pls03_00_a_fly:206 timer0 {'LP': 1, 'HP': 1}",
-      "shower_init:2472 timer0 {'LP': 114, 'HP': 114}",
-      "shower_wait:2495 timer0 {'LP': 44, 'HP': 44}",
-      "shower_pose:2522 timer0 {'LP': 70, 'HP': 70}"
-    ]
-  },
-  {
-    "char": "03",
-    "name": "Morrigan",
-    "move_id": "sp_silhouette:*",
-    "move": "Silhouette Blade",
-    "input": "623+PP",
-    "kind": "HYPER",
-    "air": false,
-    "status": "OK",
-    "computed": {
-      "st": "19",
-      "act": "-",
-      "rec": "76",
-      "hit": "KD",
-      "blk": "-49"
-    },
-    "measured": {
-      "st": "19",
-      "act": "1",
-      "rec": "74",
-      "hit": "KD",
-      "blk": "-39"
-    },
-    "deltas": {
-      "act": null,
-      "rec": -2,
-      "blk": 10
-    },
-    "note": "st_from_hit",
-    "code_timers": [
-      "silhouette_wait:2729 timer0 {'LP': 300, 'HP': 300}"
-    ]
   },
   {
     "char": "03",
@@ -271,14 +205,16 @@
       "act": "-",
       "rec": "35",
       "hit": "+0",
-      "blk": "-7"
+      "blk": "-7",
+      "air": "Launch"
     },
     "measured": {
       "st": "16",
       "act": "1",
       "rec": "35",
       "hit": "+2",
-      "blk": "-7"
+      "blk": "-7",
+      "air": "Launch"
     },
     "deltas": {
       "act": null,
@@ -377,6 +313,37 @@
   {
     "char": "03",
     "name": "Morrigan",
+    "move_id": "sp_drain:*",
+    "move": "Soul Drain",
+    "input": "236+K",
+    "kind": "SPEC",
+    "air": false,
+    "status": "OK",
+    "computed": {
+      "st": "26",
+      "act": "-",
+      "rec": "35",
+      "hit": "+0",
+      "blk": "-7",
+      "air": "Launch"
+    },
+    "measured": {
+      "st": "26",
+      "act": "1",
+      "rec": "35",
+      "hit": "+0",
+      "blk": "-7",
+      "air": "Launch"
+    },
+    "deltas": {
+      "act": null
+    },
+    "note": "st_from_hit",
+    "code_timers": []
+  },
+  {
+    "char": "03",
+    "name": "Morrigan",
     "move_id": "sp_jdrain:LK",
     "move": "Aerial Soul Drain (LK)",
     "input": "air 236+LK",
@@ -388,14 +355,16 @@
       "act": "-",
       "rec": "44",
       "hit": "-",
-      "blk": "-"
+      "blk": "-",
+      "air": "Launch"
     },
     "measured": {
       "st": "21",
       "act": "1",
       "rec": "44",
       "hit": "-",
-      "blk": "-"
+      "blk": "-",
+      "air": "Launch"
     },
     "deltas": {
       "act": null
@@ -431,5 +400,127 @@
     },
     "note": "whiffed,unblocked,not_air",
     "code_timers": []
+  },
+  {
+    "char": "03",
+    "name": "Morrigan",
+    "move_id": "sp_illusion:*",
+    "move": "Darkness Illusion",
+    "input": "236+KK",
+    "kind": "HYPER",
+    "air": false,
+    "status": "OK",
+    "computed": {
+      "st": "30",
+      "act": "8",
+      "rec": "-",
+      "hit": "-",
+      "blk": "-",
+      "air": "Launch",
+      "down": "OTG"
+    },
+    "measured": {
+      "st": "30",
+      "act": "8",
+      "rec": "-",
+      "hit": "KD",
+      "blk": "-39",
+      "air": "KD",
+      "down": "OTG"
+    },
+    "deltas": {
+      "hit": null,
+      "blk": null,
+      "air": null
+    },
+    "note": "st_from_hit,contact_cut,keep_act,keep_rec",
+    "code_timers": [
+      "shl03_03_illusion_appear:109 timer0 {'LK': 1, 'HK': 1}",
+      "shl03_03_illusion_land:192 timer0 {'LK': 30, 'HK': 30}",
+      "shl03_03_jillusion_appear:230 timer0 {'LK': 1, 'HK': 1}",
+      "illusion_wait:2813 timer0 {'LK': 40, 'HK': 40}",
+      "jillusion_wait:3213 timer0 {'LK': 30, 'HK': 30}"
+    ]
+  },
+  {
+    "char": "03",
+    "name": "Morrigan",
+    "move_id": "sp_shower:*",
+    "move": "Finishing Shower",
+    "input": "236+PP",
+    "kind": "HYPER",
+    "air": false,
+    "status": "OK",
+    "computed": {
+      "st": "33",
+      "act": "-",
+      "rec": "128",
+      "hit": "KD",
+      "blk": "-118",
+      "air": "KD",
+      "down": "OTG"
+    },
+    "measured": {
+      "st": "33",
+      "act": "1",
+      "rec": "128",
+      "hit": "KD",
+      "blk": "-40",
+      "air": "KD",
+      "down": "OTG"
+    },
+    "deltas": {
+      "act": null,
+      "blk": 78
+    },
+    "note": "st_from_hit",
+    "code_timers": [
+      "pls03_00_a_init:127 timer0 {'LP': 4, 'HP': 4}",
+      "pls03_00_a_init:128 timer1 {'LP': 8, 'HP': 8}",
+      "pls03_00_a_fly:199 timer1 {'LP': 16, 'HP': 16}",
+      "pls03_00_a_fly:202 timer0 {'LP': 4, 'HP': 4}",
+      "pls03_00_a_fly:204 timer0 {'LP': 1, 'HP': 1}",
+      "pls03_00_a_fly:206 timer0 {'LP': 1, 'HP': 1}",
+      "shower_init:2472 timer0 {'LP': 114, 'HP': 114}",
+      "shower_wait:2495 timer0 {'LP': 44, 'HP': 44}",
+      "shower_pose:2522 timer0 {'LP': 70, 'HP': 70}"
+    ]
+  },
+  {
+    "char": "03",
+    "name": "Morrigan",
+    "move_id": "sp_silhouette:*",
+    "move": "Silhouette Blade",
+    "input": "623+PP",
+    "kind": "HYPER",
+    "air": false,
+    "status": "OK",
+    "computed": {
+      "st": "19",
+      "act": "-",
+      "rec": "76",
+      "hit": "KD",
+      "blk": "-49",
+      "air": "KD",
+      "down": "OTG"
+    },
+    "measured": {
+      "st": "19",
+      "act": "1",
+      "rec": "74",
+      "hit": "KD",
+      "blk": "-39",
+      "air": "KD",
+      "down": "OTG"
+    },
+    "deltas": {
+      "act": null,
+      "rec": -2,
+      "blk": 10
+    },
+    "note": "st_from_hit",
+    "code_timers": [
+      "silhouette_wait:2729 timer0 {'LP': 300, 'HP': 300}"
+    ]
   }
 ]

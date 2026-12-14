@@ -1,38 +1,38 @@
 MVC2MRES 1
-RES	24	norm_5lp	OK	4	2	2	6	+6	+5	
-RES	24	norm_5mp	OK	6	0	0	0	+4	-1	st_from_hit,keep_act,keep_rec,chain
-RES	24	norm_5hp	OK	9	3	3	20	+4	-3	
-RES	24	norm_5lk	OK	4	2	2	8	-	+3	whiffed
-RES	24	norm_5mk	OK	7	0	0	0	+1	-4	st_from_hit,keep_act,keep_rec,chain
-RES	24	norm_5hk	OK	9	4	4	26	Launch	-9	
-RES	24	norm_2lp	OK	4	2	2	8	+2	+1	
-RES	24	norm_2mp	OK	6	2	2	14	+3	-2	st_from_hit,keep_act,chain
-RES	24	norm_2hp	OK	9	4	4	22	Launch	-6	
-RES	24	norm_2lk	OK	4	2	2	10	+2	+1	
-RES	24	norm_2mk	OK	6	2	2	15	+2	-3	st_from_hit,keep_act,chain
-RES	24	norm_2hk	OK	9	6	6	30	KD	-18	
-RES	24	norm_jlp	OK	4	10	10	10	-8	-9	
-RES	24	norm_jmp	OK	6	1	1	0	+18	+13	st_from_hit,keep_act,keep_rec,chain
-RES	24	norm_jhp	OK	9	6	6	17	+16	+11	
-RES	24	norm_jlk	OK	4	10	10	8	-6	-7	
-RES	24	norm_jmk	OK	7	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy
-RES	24	norm_jhk	OK	9	6	6	18	+15	+10	
-RES	24	cmd_4_hk	OK	10	7	7	24	-5	-12	
-RES	24	throw_j_4_6_hp_hk	SKIP	-	-	-	-	-	-	
-RES	24	sp_spike:LK	OK	5	22	22	35	Launch	-43	
-RES	24	sp_spike:HK	OK	5	36	36	49	Launch	-43	
-RES	24	sp_arrow:LK	OK	13	12	12	31	KD	-25	
-RES	24	sp_arrow:HK	OK	13	24	24	30	KD	-36	far_clock,keep_rec
-RES	24	sp_knuckle:LP	OK	25	19	19	12	Launch	+0	
-RES	24	sp_knuckle:HP	OK	33	20	20	12	Launch	+0	
-RES	24	sp_hooligan:LK	OK	67	12	12	22	KD	-16	
-RES	24	sp_hooligan:HK	OK	58	11	11	22	KD	-15	far_clock,keep_rec
-RES	24	sp_revenge:LP	OK	-	-	-	66	-	-	non_attack
-RES	24	sp_revenge:HP	OK	-	-	-	56	-	-	non_attack
-RES	24	sp_strike:LK	OK	19	12	12	10	Launch	-2	
-RES	24	sp_strike:HK	OK	21	9	9	10	Launch	+0	
-RES	24	sp_drill:LK	OK	11	12	12	31	KD	-17	
-RES	24	sp_drill:HK	OK	11	24	24	30	KD	-29	
-RES	24	sp_smasher:*	OK	19	64	60	51	KD	-61	far_clock,keep_rec
-RES	24	sp_killerbee:*	OK	41	63	48	95	KD	-45	st_from_hit,contact_cut,keep_act,keep_rec
-RES	24	sp_shaft:*	OK	14	48	48	76	KD	-101	
+RES	24	norm_5lp	OK	4	2	2	6	+6	+5		Launch	-
+RES	24	norm_5mp	OK	6	0	0	0	+4	-1	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	24	norm_5hp	OK	9	3	3	20	+4	-3		Launch	-
+RES	24	norm_5lk	OK	4	2	2	8	-	+3	whiffed	-	-
+RES	24	norm_5mk	OK	7	0	0	0	+1	-4	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	24	norm_5hk	OK	9	4	4	26	Launch	-9		Launch	-
+RES	24	norm_2lp	OK	4	2	2	8	+2	+1		Launch	OTG
+RES	24	norm_2mp	OK	6	2	2	14	+3	-2	st_from_hit,keep_act,chain	Launch	
+RES	24	norm_2hp	OK	9	4	4	22	Launch	-6		Launch	-
+RES	24	norm_2lk	OK	4	2	2	10	+2	+1		-	OTG
+RES	24	norm_2mk	OK	6	2	2	15	+2	-3	st_from_hit,keep_act,chain	-	
+RES	24	norm_2hk	OK	9	6	6	30	KD	-18		-	OTG
+RES	24	norm_jlp	OK	4	10	10	10	-8	-9		Launch	OTG
+RES	24	norm_jmp	OK	6	1	1	0	+18	+13	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	24	norm_jhp	OK	9	6	6	17	+16	+11		Launch	-
+RES	24	norm_jlk	OK	4	10	10	8	-6	-7		Launch	-
+RES	24	norm_jmk	OK	7	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy	-	
+RES	24	norm_jhk	OK	9	6	6	18	+15	+10		Launch	OTG
+RES	24	cmd_4_hk	OK	10	7	7	24	-5	-12		Launch	OTG
+RES	24	throw_j_4_6_hp_hk	SKIP	-	-	-	-	-	-			
+RES	24	sp_spike:LK	OK	5	22	22	35	Launch	-43		Launch	OTG
+RES	24	sp_spike:HK	OK	5	36	36	49	Launch	-43		Launch	OTG
+RES	24	sp_arrow:LK	OK	13	12	12	31	KD	-25		KD	OTG
+RES	24	sp_arrow:HK	OK	13	24	24	30	KD	-36	far_clock,keep_rec	KD	OTG
+RES	24	sp_knuckle:LP	OK	25	19	19	12	Launch	+0		Launch	-
+RES	24	sp_knuckle:HP	OK	33	20	20	12	Launch	+0		Launch	-
+RES	24	sp_hooligan:LK	OK	67	12	12	22	KD	-16		-	OTG
+RES	24	sp_hooligan:HK	OK	58	11	11	22	KD	-15	far_clock,keep_rec	-	OTG
+RES	24	sp_revenge:LP	OK	-	-	-	66	-	-	non_attack		
+RES	24	sp_revenge:HP	OK	-	-	-	56	-	-	non_attack		
+RES	24	sp_strike:LK	OK	19	12	12	10	Launch	-2		Launch	OTG
+RES	24	sp_strike:HK	OK	21	9	9	10	Launch	+0		Launch	OTG
+RES	24	sp_drill:LK	OK	11	12	12	31	KD	-17		KD	-
+RES	24	sp_drill:HK	OK	11	24	24	30	KD	-29		KD	-
+RES	24	sp_smasher:*	OK	19	64	60	51	KD	-61	far_clock,keep_rec	KD	OTG
+RES	24	sp_killerbee:*	OK	41	63	48	95	KD	-45	st_from_hit,contact_cut,keep_act,keep_rec	KD	OTG
+RES	24	sp_shaft:*	OK	14	48	48	76	KD	-101		KD	OTG

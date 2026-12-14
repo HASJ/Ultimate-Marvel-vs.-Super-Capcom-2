@@ -13,6 +13,7 @@ Input `5HP`, status OK.
 | rec | 26 | 26 |  |
 | hit | -15 | -15 |  |
 | blk | -16 | -28 | -12 |
+| vs air | Launch | Launch |  |
 
 ## B.B. Hood (1f): Crouch HP `norm_2hp`
 
@@ -25,6 +26,8 @@ Input `2HP`, status OK.
 | rec | 28 | 28 |  |
 | hit | -17 | -17 |  |
 | blk | -18 | -30 | -12 |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 ## B.B. Hood (1f): Crouch Back HK `cmd_1_hk`
 
@@ -49,6 +52,7 @@ Input `623+LP`, status OK.
 | rec | 25 | 49 | +24 |
 | hit | Launch | Launch |  |
 | blk | -2 | -2 |  |
+| vs air | Launch | Launch |  |
 
 Harness note: unblocked
 - code timer: `shl1f_00_spark_main:75 timer1 {'LP': 15, 'HP': 15}`
@@ -72,6 +76,7 @@ Input `623+HP`, status OK.
 | rec | 32 | 61 | +29 |
 | hit | Launch | Launch |  |
 | blk | -9 | -9 |  |
+| vs air | Launch | Launch |  |
 
 Harness note: unblocked
 - code timer: `shl1f_00_spark_main:75 timer1 {'LP': 15, 'HP': 15}`
@@ -118,6 +123,7 @@ Input `[4]6+HP`, status OK.
 | rec | 27 | 27 |  |
 | hit | KD | KD |  |
 | blk | -4 | +21 | +25 |
+| vs air | KD | KD |  |
 - code timer: `shl1f_01_init:74 timer0 {'LP': 96, 'HP': 96}`
 - code timer: `pls1f_00_t5_init:235 timer0 {'LP': 129, 'HP': 129}`
 - code timer: `pls1f_00_t6_init:252 timer0 {'LP': 24, 'HP': 24}`
@@ -139,6 +145,7 @@ Input `[4]6+LK`, status OK.
 | rec | 27 | 27 |  |
 | hit | -3 | -3 |  |
 | blk | -4 | -4 |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: whiffed,unblocked
 - code timer: `shl1f_01_init:74 timer0 {'LK': 96, 'HK': 96}`
@@ -162,6 +169,7 @@ Input `[4]6+HK`, status OK.
 | rec | 27 | 27 |  |
 | hit | KD | KD |  |
 | blk | -4 | +15 | +19 |
+| vs downed | OTG | OTG |  |
 - code timer: `shl1f_01_init:74 timer0 {'LK': 96, 'HK': 96}`
 - code timer: `pls1f_00_t5_init:235 timer0 {'LK': 129, 'HK': 129}`
 - code timer: `pls1f_00_t6_init:252 timer0 {'LK': 24, 'HK': 24}`
@@ -183,6 +191,8 @@ Input `[2]8+LP`, status OK.
 | rec | 23 | 23 |  |
 | hit | +1 | +1 |  |
 | blk | +0 | +0 |  |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: keep_rec
 - code timer: `shl1f_01_init:74 timer0 {'LP': 96, 'HP': 96}`
@@ -205,6 +215,7 @@ Input `[2]8+HP`, status OK.
 | rec | 23 | 23 |  |
 | hit | KD | KD |  |
 | blk | +0 | +0 |  |
+| vs air | KD | KD |  |
 
 Harness note: st_from_hit,keep_rec
 - code timer: `shl1f_01_init:74 timer0 {'LP': 96, 'HP': 96}`
@@ -227,6 +238,7 @@ Input `41236+KK`, status OK.
 | rec | 36 | 36 |  |
 | hit | -27 | KD |  |
 | blk | - | -43 |  |
+| vs air | Launch | KD |  |
 - code timer: `pls1f_03_t4:115 timer0 {'LK': 2, 'HK': 2}`
 - code timer: `pls1f_03_t4:125 timer0 {'LK': 2, 'HK': 2}`
 - code timer: `memory_init:1196 timer0 {'LK': 15, 'HK': 15}`
@@ -248,6 +260,7 @@ Input `236+PP`, status OK.
 | rec | 167 | 167 |  |
 | hit | HKD | HKD |  |
 | blk | -143 | -42 | +101 |
+| vs air | HKD | HKD |  |
 
 Harness note: st_from_hit
 - code timer: `pls1f_00_t5_init:235 timer0 {'LP': 129, 'HP': 129}`
@@ -270,6 +283,8 @@ Input `63214+KK`, status OK.
 | rec | 253 | 253 |  |
 | hit | Launch | KD |  |
 | blk | -224 | -224 |  |
+| vs air | Launch | KD |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit,keep_rec,keep_st,keep_act
 - code timer: `shl1f_03_scrap_init:193 timer0 {'LK': 0, 'HK': 0}`

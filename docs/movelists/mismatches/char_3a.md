@@ -41,6 +41,7 @@ Input `214+P`, status OK.
 | rec | 10 | 69 | +59 |
 | hit | Wall | KD |  |
 | blk | +17 | -5 | -22 |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit
 - code timer: `shl3a_01_mode_set:290 timer0 {'LP': 20, 'HP': 20}`
@@ -74,6 +75,8 @@ Input `236+LK`, status OK.
 | rec | 4 | 79 | +75 |
 | hit | +4 | Launch |  |
 | blk | +10 | -105 | -115 |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 - code timer: `bull_roll:1617 timer0 {'LK': 60, 'HK': 60}`
 
 ## Servbot (3a): Bull Mover (HK) `sp_bull:HK`
@@ -87,6 +90,8 @@ Input `236+HK`, status OK.
 | rec | 4 | 79 | +75 |
 | hit | +4 | Launch |  |
 | blk | +10 | -89 | -99 |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: far_whiff
 - code timer: `bull_roll:1617 timer0 {'LK': 60, 'HK': 60}`
@@ -102,6 +107,7 @@ Input `236+PP`, status OK.
 | rec | 12 | 343 | +331 |
 | hit | KD | Launch |  |
 | blk | +3 | -110 | -113 |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit
 - code timer: `shl3a_01_mode_set:290 timer0 {'LP': 20, 'HP': 20}`
@@ -143,5 +149,6 @@ Input `236+KK`, status OK.
 | rec | 1 | 0 | -1 |
 | hit | Wall | KD |  |
 | blk | +2 | +22 | +20 |
+| vs downed | OTG | OTG |  |
 - code timer: `pls3a_03_gather_init:109 timer0 {'LK': 20, 'HK': 20}`
 - code timer: `pls3a_03_gather_in:160 timer0 {'LK': 0, 'HK': 0}`

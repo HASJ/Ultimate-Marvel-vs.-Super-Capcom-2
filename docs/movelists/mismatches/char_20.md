@@ -13,6 +13,8 @@ Input `5HP`, status OK.
 | rec | 20 | 20 |  |
 | hit | +7 | +7 |  |
 | blk | +0 | -7 | -7 |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 ## Felicia (20): Delta Kick (LK) `sp_delta:LK`
 
@@ -25,6 +27,8 @@ Input `623+LK`, status OK.
 | rec | 34 | 34 |  |
 | hit | -24 | KD |  |
 | blk | -31 | -20 | +11 |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 ## Felicia (20): Delta Kick (HK) `sp_delta:HK`
 
@@ -37,6 +41,8 @@ Input `623+HK`, status OK.
 | rec | 34 | 34 |  |
 | hit | -28 | KD |  |
 | blk | -35 | -25 | +10 |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: far_whiff
 
@@ -51,6 +57,7 @@ Input `236+LP`, status OK.
 | rec | - | 12 |  |
 | hit | - | -17 |  |
 | blk | - | -24 |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: far_whiff
 - code timer: `rolling_init:1334 timer0 {'LP': 30, 'HP': 30}`
@@ -66,6 +73,7 @@ Input `236+HP`, status OK.
 | rec | - | - |  |
 | hit | - | -19 |  |
 | blk | - | -26 |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit,contact_cut,keep_act,keep_rec
 - code timer: `rolling_init:1334 timer0 {'LP': 30, 'HP': 30}`
@@ -81,6 +89,8 @@ Input `236+LK`, status OK.
 | rec | 33 | 33 |  |
 | hit | -11 | Launch |  |
 | blk | -18 | -2 | +16 |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 ## Felicia (20): Sand Splash (HK) `sp_sand:HK`
 
@@ -93,6 +103,8 @@ Input `236+HK`, status OK.
 | rec | 33 | 33 |  |
 | hit | -11 | Launch |  |
 | blk | -18 | -2 | +16 |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 ## Felicia (20): Dancing Flash `sp_dancing:*`
 
@@ -105,6 +117,7 @@ Input `236+PP`, status OK.
 | rec | - | - |  |
 | hit | - | KD |  |
 | blk | - | -28 |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit,contact_cut,keep_act,keep_rec
 - code timer: `dancing_start:1839 timer0 {'*': 40}`
@@ -120,6 +133,7 @@ Input `214+KK`, status OK.
 | rec | 82 | 172 | +90 |
 | hit | DM5 | KD |  |
 | blk | -55 | -17 | +38 |
+| vs downed | Hold | Hold |  |
 
 Harness note: st_from_hit
 - code timer: `pls20_00_help_init:257 timer1 {'LK': 0, 'HK': 0}`
@@ -148,6 +162,8 @@ Input `236+KK`, status OK.
 | rec | 138 | 138 |  |
 | hit | -116 | KD |  |
 | blk | -123 | -49 | +74 |
+| vs air | Launch | KD |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit
 - code timer: `shl20_00_ssand_init:327 timer0 {'LK': 0, 'HK': 0}`

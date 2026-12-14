@@ -13,6 +13,8 @@ Input `5HP`, status OK.
 | rec | 26 | 26 |  |
 | hit | -18 | -5 | +13 |
 | blk | -23 | -20 | +3 |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 ## Spiral (31): Dancing Sword: the swords come out `sp_sword:*`
 
@@ -75,6 +77,8 @@ Input `236+PP`, status OK.
 | rec | 141 | 126 | -15 |
 | hit | -118 | -18 | +100 |
 | blk | -125 | -24 | +101 |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit
 - code timer: `shl31_01_shake:261 timer0 {'LP': 20, 'HP': 20}`

@@ -1,33 +1,33 @@
 MVC2MRES 1
-RES	08	norm_5lp	OK	4	3	3	12	-3	-4	
-RES	08	norm_5mp	OK	4	3	3	19	-3	-8	st_from_hit,keep_act,chain
-RES	08	norm_5hp	OK	6	8	8	15	Launch	-	unblocked
-RES	08	norm_5lk	OK	4	3	3	15	+1	+0	
-RES	08	norm_5mk	OK	6	3	3	18	-2	-7	st_from_hit,keep_act,chain
-RES	08	norm_5hk	OK	8	9	9	16	+2	-5	
-RES	08	norm_2lp	OK	4	2	2	9	+1	+0	
-RES	08	norm_2mp	OK	6	6	6	17	-4	-9	st_from_hit,keep_act,chain
-RES	08	norm_2hp	OK	5	8	8	27	Launch	-17	
-RES	08	norm_2lk	OK	4	2	2	10	+0	-1	
-RES	08	norm_2mk	OK	4	4	4	10	Launch	+0	st_from_hit,keep_act,chain
-RES	08	norm_2hk	OK	5	6	6	22	KD	-10	
-RES	08	norm_jlp	OK	5	13	13	4	+5	+4	
-RES	08	norm_jmp	OK	5	3	3	0	+18	+13	st_from_hit,keep_act,keep_rec,chain
-RES	08	norm_jhp	OK	10	4	4	17	+12	+7	
-RES	08	norm_jlk	OK	6	13	13	9	+7	+6	
-RES	08	norm_jmk	OK	6	1	1	0	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed
-RES	08	norm_jhk	OK	13	8	8	8	+13	+8	
-RES	08	cmd_4_hk	OK	30	9	9	16	+2	-	unblocked
-RES	08	cmd_6_hk	OK	22	7	7	15	+3	-4	
-RES	08	cmd_j_8hk	OK	4	16	12	10	Launch	+16	
-RES	08	throw_j_4_6_hk	SKIP	-	-	-	-	-	-	
-RES	08	sp_blast:LP	OK	8	1	1	34	+26	+25	st_from_hit
-RES	08	sp_blast:HP	OK	8	1	1	34	+26	+24	st_from_hit
-RES	08	sp_spin:LK	OK	4	14	14	21	KD	-14	
-RES	08	sp_spin:HK	OK	5	16	16	36	KD	-34	
-RES	08	sp_ninjitsu:L	OK	-	-	-	84	-	-	non_attack
-RES	08	sp_ninjitsu:H	OK	-	-	-	84	-	-	non_attack
-RES	08	sp_leap:*	OK	3	16	12	46	KD	-44	
-RES	08	sp_butterfly:*	OK	20	1	1	135	KD	-18	st_from_hit
-RES	08	sp_thrust:*	OK	25	45	45	59	KD	-44	far_clock,keep_rec
-RES	08	sp_maelstrom:*	OK	12	53	38	58	KD	-93	
+RES	08	norm_5lp	OK	4	3	3	12	-3	-4		Launch	-
+RES	08	norm_5mp	OK	4	3	3	19	-3	-8	st_from_hit,keep_act,chain	Launch	
+RES	08	norm_5hp	OK	6	8	8	15	Launch	-	unblocked	Launch	-
+RES	08	norm_5lk	OK	4	3	3	15	+1	+0		Launch	-
+RES	08	norm_5mk	OK	6	3	3	18	-2	-7	st_from_hit,keep_act,chain	Launch	
+RES	08	norm_5hk	OK	8	9	9	16	+2	-5		Launch	-
+RES	08	norm_2lp	OK	4	2	2	9	+1	+0		Launch	-
+RES	08	norm_2mp	OK	6	6	6	17	-4	-9	st_from_hit,keep_act,chain	Launch	
+RES	08	norm_2hp	OK	5	8	8	27	Launch	-17		Launch	OTG
+RES	08	norm_2lk	OK	4	2	2	10	+0	-1		-	OTG
+RES	08	norm_2mk	OK	4	4	4	10	Launch	+0	st_from_hit,keep_act,chain	-	
+RES	08	norm_2hk	OK	5	6	6	22	KD	-10		KD	OTG
+RES	08	norm_jlp	OK	5	13	13	4	+5	+4		Launch	OTG
+RES	08	norm_jmp	OK	5	3	3	0	+18	+13	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	08	norm_jhp	OK	10	4	4	17	+12	+7		Launch	OTG
+RES	08	norm_jlk	OK	6	13	13	9	+7	+6		Launch	-
+RES	08	norm_jmk	OK	6	1	1	0	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed	Launch	
+RES	08	norm_jhk	OK	13	8	8	8	+13	+8		Launch	OTG
+RES	08	cmd_4_hk	OK	30	9	9	16	+2	-	unblocked	Launch	-
+RES	08	cmd_6_hk	OK	22	7	7	15	+3	-4		Launch	-
+RES	08	cmd_j_8hk	OK	4	16	12	10	Launch	+16		Launch	-
+RES	08	throw_j_4_6_hk	SKIP	-	-	-	-	-	-			
+RES	08	sp_blast:LP	OK	8	1	1	34	+26	+25	st_from_hit	-	OTG
+RES	08	sp_blast:HP	OK	8	1	1	34	+26	+24	st_from_hit	Launch	-
+RES	08	sp_spin:LK	OK	4	14	14	21	KD	-14		KD	OTG
+RES	08	sp_spin:HK	OK	5	16	16	36	KD	-34		KD	-
+RES	08	sp_ninjitsu:L	OK	-	-	-	84	-	-	non_attack		
+RES	08	sp_ninjitsu:H	OK	-	-	-	84	-	-	non_attack		
+RES	08	sp_leap:*	OK	3	16	12	46	KD	-44		-	-
+RES	08	sp_butterfly:*	OK	20	1	1	135	KD	-18	st_from_hit	KD	OTG
+RES	08	sp_thrust:*	OK	25	45	45	59	KD	-44	far_clock,keep_rec	KD	-
+RES	08	sp_maelstrom:*	OK	12	53	38	58	KD	-93		KD	OTG

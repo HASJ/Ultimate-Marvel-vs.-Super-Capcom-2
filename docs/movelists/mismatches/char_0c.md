@@ -1,6 +1,6 @@
 # Computed versus measured mismatches: Spider-Man (0c)
 
-10 move(s) where the in-game measurement differs from the computed frame data.
+11 move(s) where the in-game measurement differs from the computed frame data.
 
 ## Spider-Man (0c): Spider Sting (LP) `sp_sting:LP`
 
@@ -13,6 +13,8 @@ Input `623+LP`, status OK.
 | rec | - | 27 |  |
 | hit | KD | KD |  |
 | blk | - | -36 |  |
+| vs air | KD | KD |  |
+| vs downed | OTG | OTG |  |
 
 ## Spider-Man (0c): Spider Sting (HP) `sp_sting:HP`
 
@@ -25,6 +27,8 @@ Input `623+HP`, status OK.
 | rec | - | 45 |  |
 | hit | KD | KD |  |
 | blk | - | -51 |  |
+| vs air | KD | KD |  |
+| vs downed | OTG | OTG |  |
 
 ## Spider-Man (0c): Web Ball (LP) `sp_webball:LP`
 
@@ -37,6 +41,7 @@ Input `236+LP`, status OK.
 | rec | 31 | 31 |  |
 | hit | -20 | -8 | +12 |
 | blk | -14 | -14 |  |
+| vs air | Launch | Launch |  |
 
 Harness note: st_from_hit
 - code timer: `shl0c_00_fly:177 timer0 {'LP': 0, 'HP': 0}`
@@ -56,6 +61,7 @@ Input `236+HP`, status OK.
 | rec | 37 | 37 |  |
 | hit | -26 | +30 | +56 |
 | blk | -20 | -20 |  |
+| vs air | Launch | Launch |  |
 
 Harness note: st_from_hit
 - code timer: `shl0c_00_fly:177 timer0 {'LP': 0, 'HP': 0}`
@@ -75,6 +81,7 @@ Input `214+LK`, status OK.
 | rec | - | - |  |
 | hit | KD | KD |  |
 | blk | - | -24 |  |
+| vs air | KD | KD |  |
 
 Harness note: far_whiff,keep_rec
 
@@ -89,6 +96,7 @@ Input `214+HK`, status OK.
 | rec | - | - |  |
 | hit | KD | KD |  |
 | blk | - | -19 |  |
+| vs air | KD | KD |  |
 
 Harness note: far_whiff,keep_rec
 
@@ -103,6 +111,7 @@ Input `63214+LP`, status OK.
 | rec | 208 | 103 | -105 |
 | hit | -197 | KD |  |
 | blk | -191 | -8 | +183 |
+| vs air | Launch | KD |  |
 
 Harness note: st_from_hit
 - code timer: `webthrow_shot:1819 cancel_timer {'LP': 16, 'HP': 16}`
@@ -118,6 +127,7 @@ Input `63214+HP`, status OK.
 | rec | 208 | 40 | -168 |
 | hit | -197 | KD |  |
 | blk | -191 | -191 |  |
+| vs air | Launch | KD |  |
 
 Harness note: unblocked
 - code timer: `webthrow_shot:1819 cancel_timer {'LP': 16, 'HP': 16}`
@@ -139,6 +149,22 @@ Harness note: st_from_hit,contact_cut,keep_act,keep_rec
 - code timer: `maximum_dash_start:2155 timer0 {'*': 30}`
 - code timer: `maximum_dash_hit:2309 timer0 {'*': 30}`
 
+## Spider-Man (0c): Crawler Assault `sp_crawler:*`
+
+Input `236+KK`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 32 | 32 |  |
+| act | 61(20) | 61(20) |  |
+| rec | 37 | 37 |  |
+| hit | KD | KD |  |
+| blk | -23 | -23 |  |
+| vs air | KD | KD |  |
+| vs downed | OTG | DM0 |  |
+
+Harness note: far_clock,keep_rec
+
 ## Spider-Man (0c): Ultimate Web Throw `sp_hwebthrow:*`
 
 Input `214+PP`, status OK.
@@ -150,4 +176,6 @@ Input `214+PP`, status OK.
 | rec | 201 | 71 | -130 |
 | hit | -171 | KD |  |
 | blk | -172 | -54 | +118 |
+| vs air | Launch | KD |  |
+| vs downed | OTG | OTG |  |
 - code timer: `hwebthrow_init:2633 timer0 {'LP': 2, 'HP': 2}`

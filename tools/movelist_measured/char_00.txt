@@ -1,37 +1,37 @@
 MVC2MRES 1
-RES	00	norm_5lp	OK	4	3	3	8	+4	+3	
-RES	00	norm_5mp	OK	6	4	4	16	-1	-6	st_from_hit,keep_act,chain
-RES	00	norm_5hp	OK	9	3	3	16	+6	-1	
-RES	00	norm_5lk	OK	4	2	2	12	+0	-1	
-RES	00	norm_5mk	OK	9	6	6	0	-5	-10	st_from_hit,keep_act,keep_rec,chain
-RES	00	norm_5hk	OK	9	8	8	18	-1	-8	
-RES	00	norm_2lp	OK	4	3	3	9	+3	+2	
-RES	00	norm_2mp	OK	7	4	4	10	+5	+0	st_from_hit,keep_act,chain
-RES	00	norm_2hp	OK	10	5	5	21	Launch	-6	
-RES	00	norm_2lk	OK	5	2	2	8	+4	+3	
-RES	00	norm_2mk	OK	7	3	3	13	+3	-2	st_from_hit,keep_act,chain
-RES	00	norm_2hk	OK	10	4	4	33	KD	-19	
-RES	00	norm_jlp	OK	5	10	10	5	+6	+5	
-RES	00	norm_jmp	OK	10	1	1	0	+11	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed
-RES	00	norm_jhp	OK	9	5	5	13	+11	+6	
-RES	00	norm_jlk	OK	8	10	10	0	+7	+6	
-RES	00	norm_jmk	OK	10	1	1	0	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed
-RES	00	norm_jhk	OK	8	6	6	8	+11	+6	
-RES	00	cmd_6_hp	OK	23	8	8	20	+1	-6	
-RES	00	cmd_6_hk	OK	19	2	2	14	-4	-5	
-RES	00	cmd_j_8mk	OK	7	6	6	0	+17	+12	st_from_hit,keep_act,keep_rec,chain
-RES	00	cmd_j_8hk	OK	8	6	6	13	+5	+4	
-RES	00	throw_j_4_6_hk	SKIP	-	-	-	-	-	-	
-RES	00	sp_hadou:LP	OK	7	1	1	41	-10	-17	
-RES	00	sp_hadou:HP	OK	7	1	1	43	-12	-19	st_from_hit
-RES	00	sp_shouryu:LP	OK	4	14	14	38	Launch	-34	
-RES	00	sp_shouryu:HP	OK	5	22	22	59	Launch	-63	
-RES	00	sp_tatsu:LK	OK	12	3	3	25	Launch	-10	
-RES	00	sp_tatsu:HK	OK	12	27	9	25	Launch	-10	
-RES	00	sp_jtatsu:LK	OK	7	3	3	31	Launch	+8	
-RES	00	sp_jtatsu:HK	OK	7	27	9	7	Launch	+8	
-RES	00	sp_jhadou:LP	OK	11	1	1	49	-18	-25	air_low
-RES	00	sp_jhadou:HP	OK	11	1	1	55	-24	-31	air_low
-RES	00	sp_shinkuu:*	OK	27	1	1	111	KD	-16	st_from_hit
-RES	00	sp_shinkuu_tatsu:*	OK	29	108	108	11	KD	-4	
-RES	00	sp_shin_shouryu:*	OK	16	42	42	43	KD	-56	
+RES	00	norm_5lp	OK	4	3	3	8	+4	+3		Launch	-
+RES	00	norm_5mp	OK	6	4	4	16	-1	-6	st_from_hit,keep_act,chain	Launch	
+RES	00	norm_5hp	OK	9	3	3	16	+6	-1		Launch	-
+RES	00	norm_5lk	OK	4	2	2	12	+0	-1		Launch	OTG
+RES	00	norm_5mk	OK	9	6	6	0	-5	-10	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	00	norm_5hk	OK	9	8	8	18	-1	-8		Launch	-
+RES	00	norm_2lp	OK	4	3	3	9	+3	+2		Launch	-
+RES	00	norm_2mp	OK	7	4	4	10	+5	+0	st_from_hit,keep_act,chain	Launch	
+RES	00	norm_2hp	OK	10	5	5	21	Launch	-6		Launch	-
+RES	00	norm_2lk	OK	5	2	2	8	+4	+3		-	OTG
+RES	00	norm_2mk	OK	7	3	3	13	+3	-2	st_from_hit,keep_act,chain	-	
+RES	00	norm_2hk	OK	10	4	4	33	KD	-19		-	OTG
+RES	00	norm_jlp	OK	5	10	10	5	+6	+5		Launch	OTG
+RES	00	norm_jmp	OK	10	1	1	0	+11	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed	-	
+RES	00	norm_jhp	OK	9	5	5	13	+11	+6		Launch	OTG
+RES	00	norm_jlk	OK	8	10	10	0	+7	+6		Launch	OTG
+RES	00	norm_jmk	OK	10	1	1	0	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed	Launch	
+RES	00	norm_jhk	OK	8	6	6	8	+11	+6		Launch	OTG
+RES	00	cmd_6_hp	OK	23	8	8	20	+1	-6		Launch	OTG
+RES	00	cmd_6_hk	OK	19	2	2	14	-4	-5		Launch	-
+RES	00	cmd_j_8mk	OK	7	6	6	0	+17	+12	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	00	cmd_j_8hk	OK	8	6	6	13	+5	+4		Launch	OTG
+RES	00	throw_j_4_6_hk	SKIP	-	-	-	-	-	-			
+RES	00	sp_hadou:LP	OK	7	1	1	41	-10	-17		Launch	-
+RES	00	sp_hadou:HP	OK	7	1	1	43	-12	-19	st_from_hit	Launch	-
+RES	00	sp_shouryu:LP	OK	4	14	14	38	Launch	-34		Launch	-
+RES	00	sp_shouryu:HP	OK	5	22	22	59	Launch	-63		Launch	-
+RES	00	sp_tatsu:LK	OK	12	3	3	25	Launch	-10		Launch	-
+RES	00	sp_tatsu:HK	OK	12	27	9	25	Launch	-10		Launch	-
+RES	00	sp_jtatsu:LK	OK	7	3	3	31	Launch	+8		Launch	-
+RES	00	sp_jtatsu:HK	OK	7	27	9	7	Launch	+8		Launch	-
+RES	00	sp_jhadou:LP	OK	11	1	1	49	-18	-25	air_low	Launch	-
+RES	00	sp_jhadou:HP	OK	11	1	1	55	-24	-31	air_low	Launch	-
+RES	00	sp_shinkuu:*	OK	27	1	1	111	KD	-16	st_from_hit	KD	-
+RES	00	sp_shinkuu_tatsu:*	OK	29	108	108	11	KD	-4		KD	OTG
+RES	00	sp_shin_shouryu:*	OK	16	42	42	43	KD	-56		KD	-

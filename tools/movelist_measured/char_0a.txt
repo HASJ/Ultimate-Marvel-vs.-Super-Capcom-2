@@ -1,33 +1,33 @@
 MVC2MRES 1
-RES	0a	norm_5lp	OK	5	2	2	8	+2	+1	
-RES	0a	norm_5mp	OK	7	1	1	0	+4	-1	st_from_hit,keep_act,keep_rec,chain
-RES	0a	norm_5hp	OK	13	2	2	34	Launch	-11	
-RES	0a	norm_5lk	OK	5	3	3	6	+3	+2	
-RES	0a	norm_5mk	OK	11	4	4	14	+1	-4	st_from_hit,keep_act,chain
-RES	0a	norm_5hk	OK	9	2	2	27	Launch	-13	
-RES	0a	norm_2lp	OK	5	2	2	6	+4	+3	
-RES	0a	norm_2mp	OK	11	10	10	10	+1	-1	st_from_hit,keep_act,chain
-RES	0a	norm_2hp	OK	9	6	6	36	Launch	-24	
-RES	0a	norm_2lk	OK	5	2	2	16	-6	-7	
-RES	0a	norm_2mk	OK	6	1	1	0	-5	-10	st_from_hit,keep_act,keep_rec,chain
-RES	0a	norm_2hk	OK	11	3	3	42	KD	-25	
-RES	0a	norm_jlp	OK	4	8	8	4	+11	+10	air_low
-RES	0a	norm_jmp	OK	3	1	1	0	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed
-RES	0a	norm_jhp	OK	9	6	6	12	+20	+13	
-RES	0a	norm_jlk	OK	6	10	10	8	+9	+8	
-RES	0a	norm_jmk	OK	7	1	1	0	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed
-RES	0a	norm_jhk	OK	10	5	5	12	+23	+16	
-RES	0a	cmd_j_2hk	OK	13	11	11	6	+14	+7	
-RES	0a	sp_repeat:LP	OK	9	37	22	28	Launch	-28	
-RES	0a	sp_repeat:HP	OK	9	52	25	28	Launch	-28	far_whiff
-RES	0a	sp_leap:LK	SKIP	-	-	-	-	-	-	
-RES	0a	sp_leap:HK	SKIP	-	-	-	-	-	-	
-RES	0a	sp_drain:LK	OK	-	-	-	47	-	-	non_attack
-RES	0a	sp_drain:HK	OK	-	-	-	47	-	-	non_attack
-RES	0a	sp_screw:*	SKIP	-	-	-	-	-	-	
-RES	0a	sp_rising:LP	OK	4	36	24	29	KD	-47	
-RES	0a	sp_rising:HP	OK	13	36	24	29	KD	-47	
-RES	0a	sp_dive:LK	OK	59	25	25	28	KD	-11	far_clock,keep_rec
-RES	0a	sp_dive:HK	OK	69	34	34	28	KD	-14	
-RES	0a	sp_sugah:*	OK	22	52	30	176	KD	-13	st_from_hit,contact_cut,keep_act,keep_rec
-RES	0a	sp_shungoku:*	SKIP	-	-	-	-	-	-	
+RES	0a	norm_5lp	OK	5	2	2	8	+2	+1		Launch	-
+RES	0a	norm_5mp	OK	7	1	1	0	+4	-1	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	0a	norm_5hp	OK	13	2	2	34	Launch	-11		Launch	OTG
+RES	0a	norm_5lk	OK	5	3	3	6	+3	+2		Launch	-
+RES	0a	norm_5mk	OK	11	4	4	14	+1	-4	st_from_hit,keep_act,chain	Launch	
+RES	0a	norm_5hk	OK	9	2	2	27	Launch	-13		Launch	-
+RES	0a	norm_2lp	OK	5	2	2	6	+4	+3		Launch	-
+RES	0a	norm_2mp	OK	11	10	10	10	+1	-1	st_from_hit,keep_act,chain	Launch	
+RES	0a	norm_2hp	OK	9	6	6	36	Launch	-24		Launch	OTG
+RES	0a	norm_2lk	OK	5	2	2	16	-6	-7		-	OTG
+RES	0a	norm_2mk	OK	6	1	1	0	-5	-10	st_from_hit,keep_act,keep_rec,chain	-	
+RES	0a	norm_2hk	OK	11	3	3	42	KD	-25		-	OTG
+RES	0a	norm_jlp	OK	4	8	8	4	+11	+10	air_low	Launch	-
+RES	0a	norm_jmp	OK	3	1	1	0	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed	Launch	
+RES	0a	norm_jhp	OK	9	6	6	12	+20	+13		Launch	OTG
+RES	0a	norm_jlk	OK	6	10	10	8	+9	+8		Launch	OTG
+RES	0a	norm_jmk	OK	7	1	1	0	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed	Launch	
+RES	0a	norm_jhk	OK	10	5	5	12	+23	+16		Launch	-
+RES	0a	cmd_j_2hk	OK	13	11	11	6	+14	+7		Launch	OTG
+RES	0a	sp_repeat:LP	OK	9	37	22	28	Launch	-28		Launch	OTG
+RES	0a	sp_repeat:HP	OK	9	52	25	28	Launch	-28	far_whiff	Launch	OTG
+RES	0a	sp_leap:LK	SKIP	-	-	-	-	-	-			
+RES	0a	sp_leap:HK	SKIP	-	-	-	-	-	-			
+RES	0a	sp_drain:LK	OK	-	-	-	47	-	-	non_attack		
+RES	0a	sp_drain:HK	OK	-	-	-	47	-	-	non_attack		
+RES	0a	sp_screw:*	SKIP	-	-	-	-	-	-			
+RES	0a	sp_rising:LP	OK	4	36	24	29	KD	-47		KD	-
+RES	0a	sp_rising:HP	OK	13	36	24	29	KD	-47		KD	-
+RES	0a	sp_dive:LK	OK	59	25	25	28	KD	-11	far_clock,keep_rec	KD	OTG
+RES	0a	sp_dive:HK	OK	69	34	34	28	KD	-14		KD	OTG
+RES	0a	sp_sugah:*	OK	22	52	30	176	KD	-13	st_from_hit,contact_cut,keep_act,keep_rec	KD	OTG
+RES	0a	sp_shungoku:*	SKIP	-	-	-	-	-	-			

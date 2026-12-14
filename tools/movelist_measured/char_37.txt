@@ -1,29 +1,29 @@
 MVC2MRES 1
-RES	37	norm_5lp	OK	3	2	2	13	-2	-3	
-RES	37	norm_5mp	OK	11	1	1	0	Launch	-8	st_from_hit,keep_act,keep_rec,chain
-RES	37	norm_5hp	OK	13	14	14	29	Launch	-13	
-RES	37	norm_5lk	OK	9	4	4	34	-5	-12	
-RES	37	norm_5mk	OK	10	0	0	0	KD	-11	st_from_hit,keep_act,keep_rec,chain
-RES	37	norm_5hk	OK	23	20	20	24	KD	-20	far_clock,keep_rec
-RES	37	norm_2lp	OK	3	1	1	15	-3	-4	
-RES	37	norm_2mp	OK	10	0	0	0	+1	+0	st_from_hit,keep_act,keep_rec,chain
-RES	37	norm_2hp	OK	11	4	4	36	Launch	-12	
-RES	37	norm_2lk	OK	13	4	4	36	-3	-10	
-RES	37	norm_2mk	RANGE_UNPROVEN	-	-	-	-	-	-	chain_not_touched,first=0a00
-RES	37	norm_2hk	OK	15	19	19	24	KD	-25	far_whiff
-RES	37	norm_jlp	OK	3	16	16	8	+6	+5	
-RES	37	norm_jmp	OK	8	11	11	0	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed
-RES	37	norm_jhp	OK	13	6	6	21	+13	+12	keep_rec
-RES	37	norm_jlk	OK	6	12	12	18	+8	+7	
-RES	37	norm_jmk	OK	8	11	11	0	+16	+15	st_from_hit,keep_act,keep_rec,chain,air_close
-RES	37	norm_jhk	OK	9	19	10	12	+18	+17	keep_rec
-RES	37	cmd_j_2hk	OK	13	13	13	0	+24	+17	keep_act,until_land,keep_rec
-RES	37	throw_j_4_6_hp	SKIP	-	-	-	-	-	-	
-RES	37	sp_typhoon:LP	OK	11	32	32	22	KD	-5	
-RES	37	sp_typhoon:HP	OK	15	56	56	34	KD	-19	far_clock,keep_rec
-RES	37	sp_dynamite:LP	OK	9	1	1	65	Launch	-42	
-RES	37	sp_dynamite:HP	OK	9	1	1	65	Launch	-42	
-RES	37	sp_crush:*	OK	24	10	10	28	KD	-20	
-RES	37	sp_vulcan:*	OK	31	1	1	201	KD	-54	st_from_hit,contact_cut,keep_act,keep_rec
-RES	37	sp_blodia:*	OK	19	11	6	75	KD	-43	st_from_hit
-RES	37	sp_cyclone:*	OK	26	49	49	28	KD	-26	
+RES	37	norm_5lp	OK	3	2	2	13	-2	-3		Launch	-
+RES	37	norm_5mp	OK	11	1	1	0	Launch	-8	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	37	norm_5hp	OK	13	14	14	29	Launch	-13		Launch	-
+RES	37	norm_5lk	OK	9	4	4	34	-5	-12		Launch	-
+RES	37	norm_5mk	OK	10	0	0	0	KD	-11	st_from_hit,keep_act,keep_rec,chain	KD	
+RES	37	norm_5hk	OK	23	20	20	24	KD	-20	far_clock,keep_rec	KD	OTG
+RES	37	norm_2lp	OK	3	1	1	15	-3	-4		Launch	-
+RES	37	norm_2mp	OK	10	0	0	0	+1	+0	st_from_hit,keep_act,keep_rec,chain	-	
+RES	37	norm_2hp	OK	11	4	4	36	Launch	-12		Launch	-
+RES	37	norm_2lk	OK	13	4	4	36	-3	-10		Launch	OTG
+RES	37	norm_2mk	RANGE_UNPROVEN	-	-	-	-	-	-	chain_not_touched,first=0a00		
+RES	37	norm_2hk	OK	15	19	19	24	KD	-25	far_whiff	-	OTG
+RES	37	norm_jlp	OK	3	16	16	8	+6	+5		Launch	-
+RES	37	norm_jmp	OK	8	11	11	0	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed	Launch	
+RES	37	norm_jhp	OK	13	6	6	21	+13	+12	keep_rec	Launch	OTG
+RES	37	norm_jlk	OK	6	12	12	18	+8	+7		Launch	OTG
+RES	37	norm_jmk	OK	8	11	11	0	+16	+15	st_from_hit,keep_act,keep_rec,chain,air_close	Launch	
+RES	37	norm_jhk	OK	9	19	10	12	+18	+17	keep_rec	Launch	OTG
+RES	37	cmd_j_2hk	OK	13	13	13	0	+24	+17	keep_act,until_land,keep_rec	Launch	OTG
+RES	37	throw_j_4_6_hp	SKIP	-	-	-	-	-	-			
+RES	37	sp_typhoon:LP	OK	11	32	32	22	KD	-5		KD	-
+RES	37	sp_typhoon:HP	OK	15	56	56	34	KD	-19	far_clock,keep_rec	KD	-
+RES	37	sp_dynamite:LP	OK	9	1	1	65	Launch	-42		Launch	OTG
+RES	37	sp_dynamite:HP	OK	9	1	1	65	Launch	-42		Launch	OTG
+RES	37	sp_crush:*	OK	24	10	10	28	KD	-20		KD	OTG
+RES	37	sp_vulcan:*	OK	31	1	1	201	KD	-54	st_from_hit,contact_cut,keep_act,keep_rec	KD	DM2
+RES	37	sp_blodia:*	OK	19	11	6	75	KD	-43	st_from_hit	KD	OTG
+RES	37	sp_cyclone:*	OK	26	49	49	28	KD	-26		KD	-

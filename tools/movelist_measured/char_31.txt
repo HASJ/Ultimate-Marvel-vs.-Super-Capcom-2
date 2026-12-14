@@ -1,30 +1,30 @@
 MVC2MRES 1
-RES	31	norm_5lp	OK	5	3	3	6	+3	+2	
-RES	31	norm_5mp	OK	7	5	5	10	+4	-1	st_from_hit,keep_act,chain
-RES	31	norm_5hp	OK	15	21	18	26	-5	-20	
-RES	31	norm_5lk	OK	5	5	5	7	+0	-1	
-RES	31	norm_5mk	OK	6	2	2	19	-2	-7	st_from_hit,keep_act,chain
-RES	31	norm_5hk	OK	17	4	4	18	+3	-4	
-RES	31	norm_2lp	OK	5	3	3	6	+3	+2	
-RES	31	norm_2mp	OK	7	5	5	10	+4	-1	st_from_hit,keep_act,chain
-RES	31	norm_2hp	OK	15	8	8	15	Launch	-5	
-RES	31	norm_2lk	OK	5	5	5	7	+0	-1	
-RES	31	norm_2mk	OK	7	8	8	12	-1	-6	st_from_hit,keep_act,chain
-RES	31	norm_2hk	OK	11	4	4	24	Launch	-10	
-RES	31	norm_jlp	OK	4	16	16	10	-14	-15	
-RES	31	norm_jmp	OK	9	1	1	0	+18	+13	st_from_hit,keep_act,keep_rec,chain,air_close
-RES	31	norm_jhp	OK	11	8	8	21	-4	-11	
-RES	31	norm_jlk	OK	5	16	16	11	-15	-16	
-RES	31	norm_jmk	OK	7	1	1	0	+18	+13	st_from_hit,keep_act,keep_rec,chain
-RES	31	norm_jhk	OK	11	4	4	14	-	-	whiffed,unblocked
-RES	31	cmd_j_2mp	OK	7	3	3	0	+16	+11	st_from_hit,keep_act,keep_rec,chain
-RES	31	cmd_j_2hp	OK	11	3	3	24	-2	-9	
-RES	31	cmd_j_8mk	OK	7	1	1	0	+18	+13	st_from_hit,keep_act,keep_rec,chain
-RES	31	throw_j_4_6_hp_hk	SKIP	-	-	-	-	-	-	
-RES	31	sp_sword:*	OK	21	1	1	24	-	-	whiffed,unblocked
-RES	31	sp_tobashi:*	OK	1	1	1	46	-4	-6	st_from_hit
-RES	31	sp_tele:*	OK	-	-	-	64	-	-	non_attack
-RES	31	sp_grapple:*	OK	-	-	-	100	-	-	non_attack
-RES	31	sp_metamor:*	OK	9	2	2	10	Launch	+6	
-RES	31	sp_power:*	OK	-	-	-	81	-	-	non_attack
-RES	31	sp_stampede:*	OK	39	1	1	126	-18	-24	st_from_hit
+RES	31	norm_5lp	OK	5	3	3	6	+3	+2		Launch	-
+RES	31	norm_5mp	OK	7	5	5	10	+4	-1	st_from_hit,keep_act,chain	Launch	
+RES	31	norm_5hp	OK	15	21	18	26	-5	-20		Launch	OTG
+RES	31	norm_5lk	OK	5	5	5	7	+0	-1		Launch	-
+RES	31	norm_5mk	OK	6	2	2	19	-2	-7	st_from_hit,keep_act,chain	Launch	
+RES	31	norm_5hk	OK	17	4	4	18	+3	-4		Launch	-
+RES	31	norm_2lp	OK	5	3	3	6	+3	+2		Launch	OTG
+RES	31	norm_2mp	OK	7	5	5	10	+4	-1	st_from_hit,keep_act,chain	Launch	
+RES	31	norm_2hp	OK	15	8	8	15	Launch	-5		Launch	-
+RES	31	norm_2lk	OK	5	5	5	7	+0	-1		-	OTG
+RES	31	norm_2mk	OK	7	8	8	12	-1	-6	st_from_hit,keep_act,chain	-	
+RES	31	norm_2hk	OK	11	4	4	24	Launch	-10		Launch	-
+RES	31	norm_jlp	OK	4	16	16	10	-14	-15		Launch	-
+RES	31	norm_jmp	OK	9	1	1	0	+18	+13	st_from_hit,keep_act,keep_rec,chain,air_close	Launch	
+RES	31	norm_jhp	OK	11	8	8	21	-4	-11		Launch	-
+RES	31	norm_jlk	OK	5	16	16	11	-15	-16		Launch	-
+RES	31	norm_jmk	OK	7	1	1	0	+18	+13	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	31	norm_jhk	OK	11	4	4	14	-	-	whiffed,unblocked	Launch	-
+RES	31	cmd_j_2mp	OK	7	3	3	0	+16	+11	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	31	cmd_j_2hp	OK	11	3	3	24	-2	-9		Launch	-
+RES	31	cmd_j_8mk	OK	7	1	1	0	+18	+13	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	31	throw_j_4_6_hp_hk	SKIP	-	-	-	-	-	-			
+RES	31	sp_sword:*	OK	21	1	1	24	-	-	whiffed,unblocked	-	-
+RES	31	sp_tobashi:*	OK	1	1	1	46	-4	-6	st_from_hit	Launch	OTG
+RES	31	sp_tele:*	OK	-	-	-	64	-	-	non_attack		
+RES	31	sp_grapple:*	OK	-	-	-	100	-	-	non_attack		
+RES	31	sp_metamor:*	OK	9	2	2	10	Launch	+6		Launch	OTG
+RES	31	sp_power:*	OK	-	-	-	81	-	-	non_attack		
+RES	31	sp_stampede:*	OK	39	1	1	126	-18	-24	st_from_hit	Launch	OTG

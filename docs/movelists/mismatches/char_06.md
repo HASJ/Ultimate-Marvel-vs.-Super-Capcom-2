@@ -51,6 +51,7 @@ Input `623+HP`, status OK.
 | rec | 34 | 34 |  |
 | hit | Launch | Launch |  |
 | blk | -36 | -34 | +2 |
+| vs air | Launch | Launch |  |
 - code timer: `shl06_00_init:65 timer1 {'LP': 257, 'HP': 257}`
 - code timer: `shl06_00_up_init:132 timer0 {'LP': 120, 'HP': 120}`
 - code timer: `kick_init:1578 timer0 {'LP': 1, 'HP': 3}`

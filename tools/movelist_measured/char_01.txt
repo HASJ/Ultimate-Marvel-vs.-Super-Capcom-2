@@ -1,47 +1,47 @@
 MVC2MRES 1
-RES	01	norm_5lp	OK	5	2	2	10	+0	-1	
-RES	01	norm_5mp	OK	7	3	3	17	-1	-6	st_from_hit,keep_act,chain
-RES	01	norm_5hp	OK	17	4	4	20	+5	-2	
-RES	01	norm_5lk	OK	5	2	2	11	-1	-2	
-RES	01	norm_5mk	OK	7	4	4	18	-3	-8	st_from_hit,keep_act,chain
-RES	01	norm_5hk	OK	9	8	8	32	Launch	-18	
-RES	01	norm_2lp	OK	5	2	2	6	+4	+3	
-RES	01	norm_2mp	OK	10	7	7	21	Launch	-14	st_from_hit,keep_act,chain
-RES	01	norm_2hp	OK	15	4	4	21	+0	-7	
-RES	01	norm_2lk	OK	7	4	4	8	+0	-1	
-RES	01	norm_2mk	OK	9	2	2	23	-6	-11	st_from_hit,keep_act,chain
-RES	01	norm_2hk	OK	12	2	2	34	KD	-14	
-RES	01	norm_jlp	OK	7	4	4	18	+11	+10	keep_rec
-RES	01	norm_jmp	OK	13	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy
-RES	01	norm_jhp	OK	14	2	2	14	-	-	keep_rec,whiffed,unblocked,not_air
-RES	01	norm_jlk	OK	7	7	7	8	+11	+10	
-RES	01	norm_jmk	OK	9	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy
-RES	01	norm_jhk	OK	13	3	3	14	+16	+11	keep_rec
-RES	01	cmd_4_lp	OK	23	2	2	49	KD	-37	
-RES	01	cmd_j_2lp	OK	15	9	9	45	KD	-32	
-RES	01	cmd_j_8mp	OK	8	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy
-RES	01	cmd_j_6hp	OK	12	4	4	14	-	-	keep_rec,whiffed,unblocked,not_air
-RES	01	cmd_j_2hp	OK	10	20	20	0	+18	+13	keep_act,until_land,keep_rec
-RES	01	cmd_j_2lk	OK	9	21	21	0	+18	+13	keep_act,until_land,keep_rec
-RES	01	throw_214_lp	SKIP	-	-	-	-	-	-	
-RES	01	throw_j_2_4_6_hp	SKIP	-	-	-	-	-	-	
-RES	01	throw_3_hk	SKIP	-	-	-	-	-	-	
-RES	01	sp_screw:*	SKIP	-	-	-	-	-	-	
-RES	01	sp_russian:LK	SKIP	-	-	-	-	-	-	
-RES	01	sp_russian:HK	SKIP	-	-	-	-	-	-	
-RES	01	sp_lariat:*	OK	5	51	39	15	KD	-	unblocked
-RES	01	sp_qlariat:*	OK	5	18	15	15	Launch	-	unblocked
-RES	01	sp_banish:LP	OK	15	1	1	35	-5	-6	
-RES	01	sp_banish:HP	OK	15	1	1	35	-5	-6	
-RES	01	sp_powerbomb:LK	SKIP	-	-	-	-	-	-	
-RES	01	sp_powerbomb:HK	SKIP	-	-	-	-	-	-	
-RES	01	sp_lariat@mecha:*	OK	5	51	39	15	KD	-	unblocked
-RES	01	sp_qlariat@mecha:*	OK	5	18	15	15	Launch	-	unblocked
-RES	01	sp_powerbomb@mecha:LK	SKIP	-	-	-	-	-	-	
-RES	01	sp_powerbomb@mecha:HK	SKIP	-	-	-	-	-	-	
-RES	01	sp_vodka:LP	OK	26	1	1	69	KD	-	st_from_hit,unblocked
-RES	01	sp_vodka:HP	OK	26	1	1	93	KD	-	st_from_hit,unblocked
-RES	01	sp_fab:*	SKIP	-	-	-	-	-	-	
-RES	01	sp_iron:*	OK	-	-	-	88	-	-	non_attack
-RES	01	sp_uab:*	SKIP	-	-	-	-	-	-	
-RES	01	sp_blizzard:*	OK	11	51	51	46	Launch	-76	
+RES	01	norm_5lp	OK	5	2	2	10	+0	-1		Launch	-
+RES	01	norm_5mp	OK	7	3	3	17	-1	-6	st_from_hit,keep_act,chain	Launch	
+RES	01	norm_5hp	OK	17	4	4	20	+5	-2		Launch	-
+RES	01	norm_5lk	OK	5	2	2	11	-1	-2		Launch	OTG
+RES	01	norm_5mk	OK	7	4	4	18	-3	-8	st_from_hit,keep_act,chain	Launch	
+RES	01	norm_5hk	OK	9	8	8	32	Launch	-18		Launch	-
+RES	01	norm_2lp	OK	5	2	2	6	+4	+3		Launch	-
+RES	01	norm_2mp	OK	10	7	7	21	Launch	-14	st_from_hit,keep_act,chain	Launch	
+RES	01	norm_2hp	OK	15	4	4	21	+0	-7		Launch	-
+RES	01	norm_2lk	OK	7	4	4	8	+0	-1		-	OTG
+RES	01	norm_2mk	OK	9	2	2	23	-6	-11	st_from_hit,keep_act,chain	-	
+RES	01	norm_2hk	OK	12	2	2	34	KD	-14		-	OTG
+RES	01	norm_jlp	OK	7	4	4	18	+11	+10	keep_rec	-	-
+RES	01	norm_jmp	OK	13	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy	-	
+RES	01	norm_jhp	OK	14	2	2	14	-	-	keep_rec,whiffed,unblocked,not_air	-	-
+RES	01	norm_jlk	OK	7	7	7	8	+11	+10		-	-
+RES	01	norm_jmk	OK	9	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy	-	
+RES	01	norm_jhk	OK	13	3	3	14	+16	+11	keep_rec	-	-
+RES	01	cmd_4_lp	OK	23	2	2	49	KD	-37		KD	OTG
+RES	01	cmd_j_2lp	OK	15	9	9	45	KD	-32		-	-
+RES	01	cmd_j_8mp	OK	8	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy	-	
+RES	01	cmd_j_6hp	OK	12	4	4	14	-	-	keep_rec,whiffed,unblocked,not_air	-	-
+RES	01	cmd_j_2hp	OK	10	20	20	0	+18	+13	keep_act,until_land,keep_rec	Launch	-
+RES	01	cmd_j_2lk	OK	9	21	21	0	+18	+13	keep_act,until_land,keep_rec	Launch	-
+RES	01	throw_214_lp	SKIP	-	-	-	-	-	-			
+RES	01	throw_j_2_4_6_hp	SKIP	-	-	-	-	-	-			
+RES	01	throw_3_hk	SKIP	-	-	-	-	-	-			
+RES	01	sp_screw:*	SKIP	-	-	-	-	-	-			
+RES	01	sp_russian:LK	SKIP	-	-	-	-	-	-			
+RES	01	sp_russian:HK	SKIP	-	-	-	-	-	-			
+RES	01	sp_lariat:*	OK	5	51	39	15	KD	-	unblocked	KD	-
+RES	01	sp_qlariat:*	OK	5	18	15	15	Launch	-	unblocked	Launch	-
+RES	01	sp_banish:LP	OK	15	1	1	35	-5	-6		Launch	-
+RES	01	sp_banish:HP	OK	15	1	1	35	-5	-6		Launch	-
+RES	01	sp_powerbomb:LK	SKIP	-	-	-	-	-	-			
+RES	01	sp_powerbomb:HK	SKIP	-	-	-	-	-	-			
+RES	01	sp_lariat@mecha:*	OK	5	51	39	15	KD	-	unblocked	KD	-
+RES	01	sp_qlariat@mecha:*	OK	5	18	15	15	Launch	-	unblocked	Launch	-
+RES	01	sp_powerbomb@mecha:LK	SKIP	-	-	-	-	-	-			
+RES	01	sp_powerbomb@mecha:HK	SKIP	-	-	-	-	-	-			
+RES	01	sp_vodka:LP	OK	26	1	1	69	KD	-	st_from_hit,unblocked	KD	-
+RES	01	sp_vodka:HP	OK	26	1	1	93	KD	-	st_from_hit,unblocked	KD	-
+RES	01	sp_fab:*	SKIP	-	-	-	-	-	-			
+RES	01	sp_iron:*	OK	-	-	-	88	-	-	non_attack		
+RES	01	sp_uab:*	SKIP	-	-	-	-	-	-			
+RES	01	sp_blizzard:*	OK	11	51	51	46	Launch	-76		Launch	-

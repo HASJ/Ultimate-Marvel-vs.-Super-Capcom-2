@@ -27,6 +27,8 @@ Input `41236+HP`, status OK.
 | rec | 23 | 23 |  |
 | hit | +6 | +18 | +12 |
 | blk | -1 | +11 | +12 |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 ## M. Bison (26): Double Knee Press (LK) `sp_knee:LK`
 
@@ -39,6 +41,8 @@ Input `41236+LK`, status OK.
 | rec | 22 | 22 |  |
 | hit | KD | KD |  |
 | blk | -10 | -7 | +3 |
+| vs air | KD | KD |  |
+| vs downed | OTG | OTG |  |
 
 ## M. Bison (26): Double Knee Press (HK) `sp_knee:HK`
 
@@ -51,6 +55,8 @@ Input `41236+HK`, status OK.
 | rec | 22 | 22 |  |
 | hit | KD | KD |  |
 | blk | -16 | -13 | +3 |
+| vs air | KD | KD |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: far_whiff
 
@@ -65,6 +71,8 @@ Input `[2]8+K`, status OK.
 | rec | - | - |  |
 | hit | - | -77 |  |
 | blk | - | -71 |  |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: far_clock,keep_rec
 - code timer: `head_init:1684 timer0 {'LK': 0, 'HK': 0}`
@@ -82,6 +90,8 @@ Input `[2]8+P`, status OK.
 | rec | - | 22 |  |
 | hit | KD | KD |  |
 | blk | - | -12 |  |
+| vs air | KD | KD |  |
+| vs downed | OTG | OTG |  |
 
 ## M. Bison (26): Psycho Field `sp_field:*`
 
@@ -94,6 +104,7 @@ Input `63214+P`, status OK.
 | rec | 5 | 5 |  |
 | hit | +10 | +27 | +17 |
 | blk | +16 | +33 | +17 |
+| vs air | Launch | Launch |  |
 - code timer: `shl26_00_field_head_init:233 timer0 {'LP': 20, 'HP': 20}`
 - code timer: `shl26_00_field_head_wait:261 timer0 {'LP': 20, 'HP': 80}`
 - code timer: `shl26_00_field_head_fly:283 timer0 {'LP': 50, 'HP': 50}`
@@ -114,6 +125,8 @@ Input `236+KK`, status OK.
 | rec | 22 | 22 |  |
 | hit | -35 | KD |  |
 | blk | -36 | -34 | +2 |
+| vs air | Launch | KD |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: far_clock,keep_rec
 - code timer: `shl26_01_fly:175 timer1 {'LK': 2, 'HK': 2}`
@@ -133,6 +146,7 @@ Input `236+PP`, status OK.
 | rec | - | - |  |
 | hit | KD | KD |  |
 | blk | - | -27 |  |
+| vs air | KD | KD |  |
 
 Harness note: st_from_hit,contact_cut,keep_act,keep_rec
 - code timer: `crusher_g_start:2342 timer0 {'LP': 96, 'HP': 96}`
@@ -151,6 +165,7 @@ Input `63214+PP`, status OK.
 | rec | 37 | 37 |  |
 | hit | -12 | KD |  |
 | blk | -19 | -9 | +10 |
+| vs air | Launch | KD |  |
 
 Harness note: st_from_hit,contact_cut,keep_act,keep_rec
 - code timer: `shl26_00_explosion_fly:606 timer0 {'LP': 14, 'HP': 14}`

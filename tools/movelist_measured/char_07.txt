@@ -1,31 +1,31 @@
 MVC2MRES 1
-RES	07	norm_5lp	OK	3	4	4	9	+0	-1	
-RES	07	norm_5mp	OK	5	2	2	18	-1	-6	st_from_hit,keep_act,chain
-RES	07	norm_5hp	OK	7	4	4	34	Launch	-16	
-RES	07	norm_5lk	OK	4	4	4	6	+2	+1	
-RES	07	norm_5mk	OK	6	3	3	15	+1	-4	st_from_hit,keep_act,chain
-RES	07	norm_5hk	OK	7	4	4	31	Launch	-17	
-RES	07	norm_2lp	OK	3	2	2	12	+0	-1	
-RES	07	norm_2mp	OK	6	3	3	18	Launch	-7	st_from_hit,keep_act,chain
-RES	07	norm_2hp	OK	15	6	6	12	-4	+2	
-RES	07	norm_2lk	OK	5	2	2	10	+2	+1	
-RES	07	norm_2mk	OK	6	8	8	16	KD	-10	st_from_hit,keep_act,chain
-RES	07	norm_2hk	OK	9	8	8	20	Launch	-10	
-RES	07	norm_jlp	OK	3	10	10	10	-7	-8	
-RES	07	norm_jmp	OK	5	1	1	0	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed
-RES	07	norm_jhp	OK	7	4	4	20	-3	-8	
-RES	07	norm_jlk	OK	3	13	13	8	-8	-9	
-RES	07	norm_jmk	OK	5	11	11	0	+18	+12	st_from_hit,keep_act,keep_rec,chain,air_close
-RES	07	norm_jhk	OK	7	28	16	8	+18	+13	keep_rec
-RES	07	cmd_3_hp	OK	7	15	15	22	KD	-19	
-RES	07	cmd_j_2hk	OK	8	13	13	16	+24	+17	
-RES	07	sp_tornado:LP	OK	7	23	23	25	Launch	-26	
-RES	07	sp_tornado:HP	OK	7	25	25	39	Launch	-42	
-RES	07	sp_barrage:LP	OK	8	1	1	34	Launch	-3	
-RES	07	sp_barrage:HP	OK	16	1	1	49	Launch	-15	
-RES	07	sp_slash:LP	OK	19	2	2	36	Launch	-20	
-RES	07	sp_slash:HP	OK	25	2	2	36	Launch	-20	far_clock,keep_rec
-RES	07	sp_weapon_x:*	OK	40	91	21	120	KD	-9	st_from_hit,contact_cut,keep_act,keep_rec
-RES	07	sp_barrage_x:*	OK	74	4	4	8	KD	-38	far_clock,keep_rec
-RES	07	sp_fatal:*	OK	28	1	1	107	KD	-38	
-RES	07	sp_charge:*	OK	13	2	2	24	Launch	-7	
+RES	07	norm_5lp	OK	3	4	4	9	+0	-1		Launch	-
+RES	07	norm_5mp	OK	5	2	2	18	-1	-6	st_from_hit,keep_act,chain	Launch	
+RES	07	norm_5hp	OK	7	4	4	34	Launch	-16		Launch	OTG
+RES	07	norm_5lk	OK	4	4	4	6	+2	+1		Launch	OTG
+RES	07	norm_5mk	OK	6	3	3	15	+1	-4	st_from_hit,keep_act,chain	Launch	
+RES	07	norm_5hk	OK	7	4	4	31	Launch	-17		Launch	-
+RES	07	norm_2lp	OK	3	2	2	12	+0	-1		Launch	OTG
+RES	07	norm_2mp	OK	6	3	3	18	Launch	-7	st_from_hit,keep_act,chain	Launch	
+RES	07	norm_2hp	OK	15	6	6	12	-4	+2		Launch	-
+RES	07	norm_2lk	OK	5	2	2	10	+2	+1		-	OTG
+RES	07	norm_2mk	OK	6	8	8	16	KD	-10	st_from_hit,keep_act,chain	-	
+RES	07	norm_2hk	OK	9	8	8	20	Launch	-10		Launch	-
+RES	07	norm_jlp	OK	3	10	10	10	-7	-8		Launch	-
+RES	07	norm_jmp	OK	5	1	1	0	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed	Launch	
+RES	07	norm_jhp	OK	7	4	4	20	-3	-8		Launch	OTG
+RES	07	norm_jlk	OK	3	13	13	8	-8	-9		Launch	OTG
+RES	07	norm_jmk	OK	5	11	11	0	+18	+12	st_from_hit,keep_act,keep_rec,chain,air_close	Launch	
+RES	07	norm_jhk	OK	7	28	16	8	+18	+13	keep_rec	Launch	-
+RES	07	cmd_3_hp	OK	7	15	15	22	KD	-19		-	OTG
+RES	07	cmd_j_2hk	OK	8	13	13	16	+24	+17		Launch	OTG
+RES	07	sp_tornado:LP	OK	7	23	23	25	Launch	-26		Launch	-
+RES	07	sp_tornado:HP	OK	7	25	25	39	Launch	-42		Launch	-
+RES	07	sp_barrage:LP	OK	8	1	1	34	Launch	-3		Launch	OTG
+RES	07	sp_barrage:HP	OK	16	1	1	49	Launch	-15		Launch	OTG
+RES	07	sp_slash:LP	OK	19	2	2	36	Launch	-20		Launch	OTG
+RES	07	sp_slash:HP	OK	25	2	2	36	Launch	-20	far_clock,keep_rec	Launch	OTG
+RES	07	sp_weapon_x:*	OK	40	91	21	120	HKD	-9	st_from_hit,contact_cut,keep_act,keep_rec	HKD	OTG
+RES	07	sp_barrage_x:*	OK	74	4	4	8	KD	-38	far_clock,keep_rec	KD	DM0
+RES	07	sp_fatal:*	OK	28	1	1	107	KD	-38		KD	-
+RES	07	sp_charge:*	OK	13	2	2	24	Launch	-7		Launch	-

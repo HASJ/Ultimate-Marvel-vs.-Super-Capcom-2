@@ -1,28 +1,28 @@
 MVC2MRES 1
-RES	2d	norm_5lp	OK	2	6	6	5	+1	+0	
-RES	2d	norm_5mp	OK	6	2	2	21	-4	-9	st_from_hit,keep_act,chain
-RES	2d	norm_5hp	OK	13	6	6	23	Launch	-5	
-RES	2d	norm_5lk	OK	4	3	3	7	+2	+1	
-RES	2d	norm_5mk	OK	5	10	10	21	Launch	-17	st_from_hit,keep_act,chain
-RES	2d	norm_5hk	OK	9	27	27	30	Launch	-27	
-RES	2d	norm_2lp	OK	4	4	4	3	+5	+4	
-RES	2d	norm_2mp	OK	8	13	13	10	-4	-9	st_from_hit,keep_act,chain
-RES	2d	norm_2hp	OK	15	6	5	26	Launch	-8	
-RES	2d	norm_2lk	OK	3	5	5	3	+4	+3	
-RES	2d	norm_2mk	OK	8	6	6	26	Launch	-18	st_from_hit,keep_act,chain
-RES	2d	norm_2hk	OK	6	2	2	22	Launch	-6	
-RES	2d	norm_jlp	OK	3	8	8	4	+11	+10	air_low
-RES	2d	norm_jmp	OK	3	1	1	0	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed
-RES	2d	norm_jhp	OK	8	4	3	22	Launch	-3	
-RES	2d	norm_jlk	OK	3	9	9	8	-5	-6	
-RES	2d	norm_jmk	OK	7	1	1	0	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed
-RES	2d	norm_jhk	OK	11	8	8	19	+24	+17	
-RES	2d	cmd_j_8hp	OK	8	4	3	22	-	-	whiffed,unblocked
-RES	2d	cmd_j_2hk	OK	3	15	15	34	KD	-23	
-RES	2d	sp_stare:LP	OK	12	1	1	43	-6	-3	
-RES	2d	sp_stare:HP	OK	16	1	1	47	-8	-4	
-RES	2d	sp_smash:LK	OK	25	13	13	24	Launch	-22	st_from_hit
-RES	2d	sp_smash:HK	OK	41	15	15	24	-	-	far_clock,keep_rec,whiffed,unblocked
-RES	2d	sp_devital:*	OK	-	-	-	33	-	-	non_attack
-RES	2d	sp_chaos:*	OK	8	13	13	8	-	-	whiffed,unblocked
-RES	2d	sp_hsmash:*	OK	21	1	1	135	KD	-36	st_from_hit
+RES	2d	norm_5lp	OK	2	6	6	5	+1	+0		Launch	-
+RES	2d	norm_5mp	OK	6	2	2	21	-4	-9	st_from_hit,keep_act,chain	Launch	
+RES	2d	norm_5hp	OK	13	6	6	23	Launch	-5		Launch	-
+RES	2d	norm_5lk	OK	4	3	3	7	+2	+1		-	OTG
+RES	2d	norm_5mk	OK	5	10	10	21	Launch	-17	st_from_hit,keep_act,chain	-	
+RES	2d	norm_5hk	OK	9	27	27	30	Launch	-27		Launch	OTG
+RES	2d	norm_2lp	OK	4	4	4	3	+5	+4		Launch	OTG
+RES	2d	norm_2mp	OK	8	13	13	10	-4	-9	st_from_hit,keep_act,chain	-	
+RES	2d	norm_2hp	OK	15	6	5	26	Launch	-8		Launch	OTG
+RES	2d	norm_2lk	OK	3	5	5	3	+4	+3		-	OTG
+RES	2d	norm_2mk	OK	8	6	6	26	Launch	-18	st_from_hit,keep_act,chain	-	
+RES	2d	norm_2hk	OK	6	2	2	22	Launch	-6		Launch	OTG
+RES	2d	norm_jlp	OK	3	8	8	4	+11	+10	air_low	Launch	-
+RES	2d	norm_jmp	OK	3	1	1	0	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed	Launch	
+RES	2d	norm_jhp	OK	8	4	3	22	Launch	-3		Launch	OTG
+RES	2d	norm_jlk	OK	3	9	9	8	-5	-6		Launch	-
+RES	2d	norm_jmk	OK	7	1	1	0	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed	Launch	
+RES	2d	norm_jhk	OK	11	8	8	19	+24	+17		Launch	OTG
+RES	2d	cmd_j_8hp	OK	8	4	3	22	-	-	whiffed,unblocked	-	-
+RES	2d	cmd_j_2hk	OK	3	15	15	34	KD	-23		KD	OTG
+RES	2d	sp_stare:LP	OK	12	1	1	43	-6	-3		Launch	OTG
+RES	2d	sp_stare:HP	OK	16	1	1	47	-8	-4		Launch	OTG
+RES	2d	sp_smash:LK	OK	25	13	13	24	Launch	-22	st_from_hit	Launch	OTG
+RES	2d	sp_smash:HK	OK	41	15	15	24	-	-	far_clock,keep_rec,whiffed,unblocked	-	-
+RES	2d	sp_devital:*	OK	-	-	-	33	-	-	non_attack		
+RES	2d	sp_chaos:*	OK	8	13	13	8	-	-	whiffed,unblocked	-	OTG
+RES	2d	sp_hsmash:*	OK	21	1	1	135	KD	-36	st_from_hit	KD	OTG

@@ -13,6 +13,7 @@ Input `air 214+LK`, status OK.
 | rec | 3 | 9 | +6 |
 | hit | - | +16 |  |
 | blk | - | +9 |  |
+| vs air | Launch | Launch |  |
 - code timer: `jshunpu_init:2019 timer0 {'LK': 1, 'HK': 3}`
 
 ## Sakura (22): Air Shunpukyaku (HK) `sp_jshunpu:HK`
@@ -26,6 +27,7 @@ Input `air 214+HK`, status OK.
 | rec | 3 | 6 | +3 |
 | hit | - | +13 |  |
 | blk | - | +6 |  |
+| vs air | Launch | Launch |  |
 - code timer: `jshunpu_init:2019 timer0 {'LK': 1, 'HK': 3}`
 
 ## Sakura (22): Shououken (LP) `sp_shouou:LP`
@@ -39,6 +41,7 @@ Input `236+LP`, status OK.
 | rec | - | 27 |  |
 | hit | - | Launch |  |
 | blk | - | -21 |  |
+| vs air | Launch | Launch |  |
 - code timer: `pls22_00_armor:420 timer0 {'LP': 32, 'HP': 32}`
 - code timer: `shouou_init:1435 timer0 {'LP': 16, 'HP': 40}`
 
@@ -53,6 +56,7 @@ Input `236+HP`, status OK.
 | rec | - | - |  |
 | hit | - | Launch |  |
 | blk | - | -42 |  |
+| vs air | Launch | Launch |  |
 
 Harness note: st_from_hit,contact_cut,keep_act,keep_rec
 - code timer: `pls22_00_armor:420 timer0 {'LP': 32, 'HP': 32}`
@@ -69,6 +73,7 @@ Input `214+LP`, status OK.
 | rec | 53 | 53 |  |
 | hit | Launch | Launch |  |
 | blk | -26 | -26 |  |
+| vs air | Launch | Launch |  |
 
 Harness note: unblocked
 - code timer: `hadou_init:1806 timer0 {'LP': 50, 'HP': 60}`
@@ -85,6 +90,7 @@ Input `214+HP`, status OK.
 | rec | 69 | 69 |  |
 | hit | Launch | Launch |  |
 | blk | -42 | -42 |  |
+| vs air | Launch | Launch |  |
 
 Harness note: unblocked
 - code timer: `hadou_init:1806 timer0 {'LP': 50, 'HP': 60}`
@@ -101,6 +107,8 @@ Input `air 214+LP`, status OK.
 | rec | 38 | 38 |  |
 | hit | - | -12 |  |
 | blk | - | -13 |  |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 - code timer: `jhadou_init:1869 timer0 {'LP': 40, 'HP': 54}`
 
 ## Sakura (22): Air Hadouken (HP) `sp_jhadou:HP`
@@ -114,6 +122,8 @@ Input `air 214+HP`, status OK.
 | rec | 48 | 48 |  |
 | hit | - | -22 |  |
 | blk | - | -23 |  |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 - code timer: `jhadou_init:1869 timer0 {'LP': 40, 'HP': 54}`
 
 ## Sakura (22): Air Shououken (LP) `sp_jshouou:LP`
@@ -155,6 +165,7 @@ Input `623+LP`, status OK.
 | rec | - | 24 |  |
 | hit | - | Launch |  |
 | blk | - | -21 |  |
+| vs air | Launch | Launch |  |
 
 Harness note: far_whiff
 - code timer: `shouou_init:1435 timer0 {'LP': 16, 'HP': 40}`
@@ -170,6 +181,7 @@ Input `623+HP`, status OK.
 | rec | - | - |  |
 | hit | - | Launch |  |
 | blk | - | -42 |  |
+| vs air | Launch | Launch |  |
 
 Harness note: st_from_hit,contact_cut,keep_act,keep_rec
 - code timer: `shouou_init:1435 timer0 {'LP': 16, 'HP': 40}`
@@ -185,6 +197,7 @@ Input `236+LP`, status OK.
 | rec | 53 | 53 |  |
 | hit | -19 | -19 |  |
 | blk | -26 | -26 |  |
+| vs air | Launch | Launch |  |
 - code timer: `hadou_init:1806 timer0 {'LP': 50, 'HP': 60}`
 - code timer: `hadou_shot:1824 cancel_timer {'LP': 16, 'HP': 16}`
 
@@ -199,6 +212,7 @@ Input `236+HP`, status OK.
 | rec | 63 | 63 |  |
 | hit | -29 | -29 |  |
 | blk | -36 | -36 |  |
+| vs air | Launch | Launch |  |
 
 Harness note: st_from_hit
 - code timer: `hadou_init:1806 timer0 {'LP': 50, 'HP': 60}`
@@ -215,6 +229,7 @@ Input `air 236+LP`, status OK.
 | rec | 45 | 45 |  |
 | hit | - | -11 |  |
 | blk | - | -18 |  |
+| vs air | Launch | Launch |  |
 - code timer: `jhadou_init:1869 timer0 {'LP': 40, 'HP': 40}`
 
 ## Sakura (22): Dark Air Hadouken (HP) `sp_jhadou@dark:HP`
@@ -228,6 +243,7 @@ Input `air 236+HP`, status OK.
 | rec | 41 | 41 |  |
 | hit | - | -7 |  |
 | blk | - | -14 |  |
+| vs air | Launch | Launch |  |
 
 Harness note: st_from_hit
 - code timer: `jhadou_init:1869 timer0 {'LP': 40, 'HP': 40}`
@@ -305,6 +321,7 @@ Input `214+KK`, status OK.
 | rec | 47 | 47 |  |
 | hit | Launch | KD |  |
 | blk | - | -83 |  |
+| vs air | Launch | KD |  |
 - code timer: `haru_wait:2490 timer0 {'*': 60}`
 
 ## Sakura (22): Midare Zakura `sp_midare:*`
@@ -357,6 +374,8 @@ Input `236+PP`, status OK.
 | rec | 48 | 82 | +34 |
 | hit | KD | KD |  |
 | blk | -27 | -5 | +22 |
+| vs air | KD | KD |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit
 - code timer: `shl22_01_next:139 timer0 {'LP': 2, 'HP': 2}`

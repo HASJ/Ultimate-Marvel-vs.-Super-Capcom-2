@@ -27,6 +27,7 @@ Input `[2]8+LK`, status OK.
 | rec | 42 | 42 |  |
 | hit | Launch | Launch |  |
 | blk | -39 | -24 | +15 |
+| vs air | Launch | Launch |  |
 
 ## Charlie (21): Sonic Break `sp_break:*`
 
@@ -39,6 +40,8 @@ Input `236+PP`, status OK.
 | rec | 11 | 55 | +44 |
 | hit | +13 | +8 | -5 |
 | blk | +6 | +9 | +3 |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit
 - code timer: `break_init:1255 timer0 {'LP': 0, 'HP': 0}`
@@ -56,6 +59,8 @@ Input `214+KK`, status OK.
 | rec | 49 | 49 |  |
 | hit | KD | KD |  |
 | blk | - | -61 |  |
+| vs air | KD | KD |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: far_whiff
 - code timer: `justice_init:1385 timer0 {'LK': 0, 'HK': 0}`

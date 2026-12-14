@@ -44,7 +44,7 @@ Command Normals
 ---------------
   Move          | Input    | St | Act | Rec | Hit | Blk | Src | Properties
   --------------+----------+----+-----+-----+-----+-----+-----+----------------------
-  Zugai Hasatsu | 6+HP     | 27 | 8   | 16  | -1  | -6  | [M] | Overhead
+  Zugai Hasatsu | 6+HP     | 17 | 8   | 16  | -1  | -6  | [M] | Overhead
   Hop Kick      | 6+HK     | 17 | 2   | 9   | +8  | +3  | [M] |
   Jump Up MK    | j.8MK    | 5  | 12  | 4   | +16 | +11 | [M] | Overhead,Calc:Act/Rec
   Jump Up HK    | j.8HK    | 13 | 6   | 9   | +13 | +8  | [M] | Overhead,Air Finisher

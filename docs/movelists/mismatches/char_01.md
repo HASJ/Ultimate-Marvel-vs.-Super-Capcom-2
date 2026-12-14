@@ -25,6 +25,7 @@ Input `623+LP`, status OK.
 | rec | 35 | 35 |  |
 | hit | -5 | -5 |  |
 | blk | -6 | -6 |  |
+| vs air | Launch | Launch |  |
 
 ## Zangief (01): Banishing Flat (HP) `sp_banish:HP`
 
@@ -37,6 +38,7 @@ Input `623+HP`, status OK.
 | rec | 35 | 35 |  |
 | hit | -5 | -5 |  |
 | blk | -6 | -6 |  |
+| vs air | Launch | Launch |  |
 
 ## Zangief (01): Vodka Fire (Mecha Zangief) (LP) `sp_vodka:LP`
 
@@ -49,6 +51,7 @@ Input `236+LP`, status OK.
 | rec | 69 | 69 |  |
 | hit | KD | KD |  |
 | blk | -15 | -15 |  |
+| vs air | KD | KD |  |
 
 Harness note: st_from_hit,unblocked
 - code timer: `shl01_01_init:59 timer0 {'LP': 30, 'HP': 60}`
@@ -65,6 +68,7 @@ Input `236+HP`, status OK.
 | rec | 93 | 93 |  |
 | hit | KD | KD |  |
 | blk | -15 | -15 |  |
+| vs air | KD | KD |  |
 
 Harness note: st_from_hit,unblocked
 - code timer: `shl01_01_init:59 timer0 {'LP': 30, 'HP': 60}`
@@ -81,3 +85,4 @@ Input `360+KK`, status OK.
 | rec | 46 | 46 |  |
 | hit | Launch | Launch |  |
 | blk | -79 | -76 | +3 |
+| vs air | Launch | Launch |  |

@@ -1,28 +1,28 @@
 MVC2MRES 1
-RES	38	norm_5lp	OK	3	4	4	6	+2	+1	
-RES	38	norm_5mp	OK	6	2	2	21	-4	-9	st_from_hit,keep_act,chain
-RES	38	norm_5hp	OK	12	8	8	28	Launch	-18	
-RES	38	norm_5lk	OK	4	2	2	12	-2	-3	
-RES	38	norm_5mk	OK	7	1	1	0	-2	-7	st_from_hit,keep_act,keep_rec,chain
-RES	38	norm_5hk	OK	11	4	4	39	Launch	-25	
-RES	38	norm_2lp	OK	4	3	3	9	+0	-1	
-RES	38	norm_2mp	OK	7	2	2	23	Launch	-11	st_from_hit,keep_act,chain
-RES	38	norm_2hp	OK	9	8	8	25	-8	-15	
-RES	38	norm_2lk	OK	6	2	2	12	-2	-3	
-RES	38	norm_2mk	OK	8	4	4	12	+3	-2	st_from_hit,keep_act,chain
-RES	38	norm_2hk	OK	10	4	4	22	KD	-4	
-RES	38	norm_jlp	OK	3	10	10	12	+11	+10	
-RES	38	norm_jmp	OK	7	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy
-RES	38	norm_jhp	OK	9	8	8	18	+18	+13	
-RES	38	norm_jlk	OK	3	10	10	4	+10	+9	
-RES	38	norm_jmk	OK	6	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy
-RES	38	norm_jhk	OK	9	9	9	10	+23	+16	
-RES	38	sp_fire:LP	OK	16	1	1	48	Launch	-23	st_from_hit
-RES	38	sp_fire:HP	OK	16	1	1	48	KD	-23	st_from_hit
-RES	38	sp_corridor:LP	OK	12	1	1	51	Launch	-34	
-RES	38	sp_corridor:HP	OK	14	1	1	59	Launch	-42	
-RES	38	sp_strike:*	OK	21	1	1	34	Launch	+2	
-RES	38	sp_kick:LK	OK	7	22	13	31	KD	-21	far_whiff
-RES	38	sp_kick:HK	OK	7	24	15	37	KD	-29	far_whiff
-RES	38	sp_sword:*	OK	22	1	1	69	KD	-33	st_from_hit,contact_cut,keep_act,keep_rec
-RES	38	sp_storm:*	OK	37	10	10	151	KD	-31	far_clock,keep_rec
+RES	38	norm_5lp	OK	3	4	4	6	+2	+1		Launch	-
+RES	38	norm_5mp	OK	6	2	2	21	-4	-9	st_from_hit,keep_act,chain	Launch	
+RES	38	norm_5hp	OK	12	8	8	28	Launch	-18		Launch	-
+RES	38	norm_5lk	OK	4	2	2	12	-2	-3		Launch	-
+RES	38	norm_5mk	OK	7	1	1	0	-2	-7	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	38	norm_5hk	OK	11	4	4	39	Launch	-25		Launch	-
+RES	38	norm_2lp	OK	4	3	3	9	+0	-1		Launch	-
+RES	38	norm_2mp	OK	7	2	2	23	Launch	-11	st_from_hit,keep_act,chain	Launch	
+RES	38	norm_2hp	OK	9	8	8	25	-8	-15		Launch	OTG
+RES	38	norm_2lk	OK	6	2	2	12	-2	-3		-	OTG
+RES	38	norm_2mk	OK	8	4	4	12	+3	-2	st_from_hit,keep_act,chain	-	
+RES	38	norm_2hk	OK	10	4	4	22	KD	-4		-	OTG
+RES	38	norm_jlp	OK	3	10	10	12	+11	+10		Launch	-
+RES	38	norm_jmp	OK	7	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy	-	
+RES	38	norm_jhp	OK	9	8	8	18	+18	+13		Launch	-
+RES	38	norm_jlk	OK	3	10	10	4	+10	+9		Launch	-
+RES	38	norm_jmk	OK	6	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy	-	
+RES	38	norm_jhk	OK	9	9	9	10	+23	+16		Launch	-
+RES	38	sp_fire:LP	OK	16	1	1	48	Launch	-23	st_from_hit	Launch	-
+RES	38	sp_fire:HP	OK	16	1	1	48	KD	-23	st_from_hit	KD	-
+RES	38	sp_corridor:LP	OK	12	1	1	51	Launch	-34		Launch	OTG
+RES	38	sp_corridor:HP	OK	14	1	1	59	Launch	-42		Launch	OTG
+RES	38	sp_strike:*	OK	21	1	1	34	Launch	+2		Launch	-
+RES	38	sp_kick:LK	OK	7	22	13	31	KD	-21	far_whiff	KD	-
+RES	38	sp_kick:HK	OK	7	24	15	37	KD	-29	far_whiff	KD	-
+RES	38	sp_sword:*	OK	22	1	1	69	KD	-33	st_from_hit,contact_cut,keep_act,keep_rec	KD	OTG
+RES	38	sp_storm:*	OK	37	10	10	151	HKD	-31	far_clock,keep_rec	HKD	-

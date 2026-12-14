@@ -13,6 +13,7 @@ Input `2MP`, status OK.
 | rec | 10 | 10 |  |
 | hit | -1 | +1 | +2 |
 | blk | -2 | -1 | +1 |
+| vs air | Launch | Launch |  |
 
 Harness note: st_from_hit,keep_act,chain
 
@@ -27,6 +28,8 @@ Input `j.2HK`, status OK.
 | rec | - | 6 |  |
 | hit | - | +14 |  |
 | blk | - | +7 |  |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 ## Rogue (0a): Repeating Punches (LP) `sp_repeat:LP`
 
@@ -163,6 +166,8 @@ Input `623+LK`, status OK.
 | rec | 28 | 28 |  |
 | hit | KD | KD |  |
 | blk | -35 | -11 | +24 |
+| vs air | KD | KD |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: far_clock,keep_rec
 - code timer: `pls0a_02_init:73 timer0 {'LK': 0, 'HK': 0}`
@@ -179,6 +184,8 @@ Input `623+HK`, status OK.
 | rec | 28 | 28 |  |
 | hit | KD | KD |  |
 | blk | -44 | -14 | +30 |
+| vs air | KD | KD |  |
+| vs downed | OTG | OTG |  |
 - code timer: `pls0a_02_init:73 timer0 {'LK': 0, 'HK': 0}`
 - code timer: `pls0a_02_init:90 timer1 {'LK': 23, 'HK': 23}`
 
@@ -193,6 +200,8 @@ Input `236+PP`, status OK.
 | rec | 30 | 30 |  |
 | hit | -34 | KD |  |
 | blk | -20 | -13 | +7 |
+| vs air | Launch | KD |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit,contact_cut,keep_act,keep_rec
 - code timer: `shl0a_00_init:85 timer1 {'LP': 200, 'HP': 200}`

@@ -13,6 +13,7 @@ Input `236+LP`, status OK.
 | rec | 12 | 12 |  |
 | hit | Launch | Launch |  |
 | blk | -12 | +0 | +12 |
+| vs air | Launch | Launch |  |
 
 ## Cammy (24): Axle Spin Knuckle (HP) `sp_knuckle:HP`
 
@@ -25,6 +26,7 @@ Input `236+HP`, status OK.
 | rec | 12 | 12 |  |
 | hit | Launch | Launch |  |
 | blk | -12 | +0 | +12 |
+| vs air | Launch | Launch |  |
 
 ## Cammy (24): Hooligan Combination (LK) `sp_hooligan:LK`
 
@@ -37,6 +39,7 @@ Input `214+LK`, status OK.
 | rec | - | 22 |  |
 | hit | KD | KD |  |
 | blk | - | -16 |  |
+| vs downed | OTG | OTG |  |
 
 ## Cammy (24): Hooligan Combination (HK) `sp_hooligan:HK`
 
@@ -49,6 +52,7 @@ Input `214+HK`, status OK.
 | rec | - | - |  |
 | hit | KD | KD |  |
 | blk | - | -15 |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: far_clock,keep_rec
 
@@ -63,6 +67,8 @@ Input `air 214+LK`, status OK.
 | rec | - | 10 |  |
 | hit | Launch | Launch |  |
 | blk | - | -2 |  |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 ## Cammy (24): Cannon Drill (LK) `sp_drill:LK`
 
@@ -75,6 +81,7 @@ Input `air 236+LK`, status OK.
 | rec | - | 31 |  |
 | hit | KD | KD |  |
 | blk | - | -17 |  |
+| vs air | KD | KD |  |
 
 ## Cammy (24): Cannon Drill (HK) `sp_drill:HK`
 
@@ -87,6 +94,7 @@ Input `air 236+HK`, status OK.
 | rec | - | 30 |  |
 | hit | KD | KD |  |
 | blk | - | -29 |  |
+| vs air | KD | KD |  |
 
 ## Cammy (24): Spin Drive Smasher `sp_smasher:*`
 
@@ -99,6 +107,8 @@ Input `236+KK`, status OK.
 | rec | 51 | 51 |  |
 | hit | KD | KD |  |
 | blk | -69 | -61 | +8 |
+| vs air | KD | KD |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: far_clock,keep_rec
 
@@ -133,4 +143,6 @@ Input `214+KK`, status OK.
 | rec | 76 | 76 |  |
 | hit | KD | KD |  |
 | blk | -106 | -101 | +5 |
+| vs air | KD | KD |  |
+| vs downed | OTG | OTG |  |
 - code timer: `shaft_up:2796 timer0 {'*': 0}`

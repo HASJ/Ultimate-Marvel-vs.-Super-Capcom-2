@@ -13,14 +13,16 @@
       "act": "2",
       "rec": "38",
       "hit": "Launch",
-      "blk": "-22"
+      "blk": "-22",
+      "air": "Launch"
     },
     "measured": {
       "st": "17",
       "act": "2",
       "rec": "38",
       "hit": "Launch",
-      "blk": "+12"
+      "blk": "+12",
+      "air": "Launch"
     },
     "deltas": {
       "blk": 34
@@ -42,18 +44,23 @@
       "act": "14",
       "rec": "44",
       "hit": "-33",
-      "blk": "-40"
+      "blk": "-40",
+      "air": "Launch",
+      "down": "OTG"
     },
     "measured": {
       "st": "11",
       "act": "14",
       "rec": "44",
       "hit": "Freeze",
-      "blk": "+6"
+      "blk": "+6",
+      "air": "Freeze",
+      "down": "OTG"
     },
     "deltas": {
       "hit": null,
-      "blk": 46
+      "blk": 46,
+      "air": null
     },
     "note": "",
     "code_timers": []
@@ -72,14 +79,18 @@
       "act": "26(14)",
       "rec": "23",
       "hit": "-6",
-      "blk": "-13"
+      "blk": "-13",
+      "air": "Launch",
+      "down": "OTG"
     },
     "measured": {
       "st": "13",
       "act": "26(14)",
       "rec": "23",
       "hit": "Launch",
-      "blk": "+15"
+      "blk": "+15",
+      "air": "Launch",
+      "down": "OTG"
     },
     "deltas": {
       "hit": null,
@@ -102,14 +113,18 @@
       "act": "-",
       "rec": "86",
       "hit": "KD",
-      "blk": "-61"
+      "blk": "-61",
+      "air": "KD",
+      "down": "OTG"
     },
     "measured": {
       "st": "18",
       "act": "1",
       "rec": "86",
       "hit": "KD",
-      "blk": "-55"
+      "blk": "-55",
+      "air": "KD",
+      "down": "OTG"
     },
     "deltas": {
       "act": null,
@@ -134,14 +149,16 @@
       "act": "-",
       "rec": "86",
       "hit": "KD",
-      "blk": "-61"
+      "blk": "-61",
+      "air": "KD"
     },
     "measured": {
       "st": "18",
       "act": "1",
       "rec": "86",
       "hit": "KD",
-      "blk": "-61"
+      "blk": "-61",
+      "air": "KD"
     },
     "deltas": {
       "act": null
@@ -149,111 +166,6 @@
     "note": "unblocked",
     "code_timers": [
       "thunder_init:1277 timer0 {'LP': 80, 'HP': 80}"
-    ]
-  },
-  {
-    "char": "35",
-    "name": "Blackheart",
-    "move_id": "sp_heart:*",
-    "move": "Heart of Darkness",
-    "input": "236+PP",
-    "kind": "HYPER",
-    "air": false,
-    "status": "OK",
-    "computed": {
-      "st": "19",
-      "act": "-",
-      "rec": "155",
-      "hit": "Launch",
-      "blk": "-90"
-    },
-    "measured": {
-      "st": "19",
-      "act": "1",
-      "rec": "155",
-      "hit": "Launch",
-      "blk": "-4"
-    },
-    "deltas": {
-      "act": null,
-      "blk": 86
-    },
-    "note": "",
-    "code_timers": [
-      "heart_wait:1089 timer0 {'LP': 128, 'HP': 128}",
-      "heart_wait:1090 timer1 {'LP': 6, 'HP': 6}",
-      "heart_move:1131 timer1 {'LP': 5, 'HP': 5}"
-    ]
-  },
-  {
-    "char": "35",
-    "name": "Blackheart",
-    "move_id": "sp_armageddon:*",
-    "move": "Armageddon",
-    "input": "236+KK",
-    "kind": "HYPER",
-    "air": false,
-    "status": "OK",
-    "computed": {
-      "st": "-",
-      "act": "-",
-      "rec": "-",
-      "hit": "-",
-      "blk": "-"
-    },
-    "measured": {
-      "st": "32",
-      "act": "1",
-      "rec": "97",
-      "hit": "KD",
-      "blk": "+20"
-    },
-    "deltas": {
-      "st": null,
-      "act": null,
-      "rec": null,
-      "hit": null,
-      "blk": null
-    },
-    "note": "st_from_hit",
-    "code_timers": [
-      "armageddon_init:1169 timer0 {'*': 112}"
-    ]
-  },
-  {
-    "char": "35",
-    "name": "Blackheart",
-    "move_id": "sp_judgement:*",
-    "move": "Judgement Day",
-    "input": "214+PP",
-    "kind": "HYPER",
-    "air": false,
-    "status": "OK",
-    "computed": {
-      "st": "20",
-      "act": "-",
-      "rec": "119",
-      "hit": "KD",
-      "blk": "-28"
-    },
-    "measured": {
-      "st": "20",
-      "act": "1",
-      "rec": "119",
-      "hit": "Launch",
-      "blk": "-28"
-    },
-    "deltas": {
-      "act": null,
-      "hit": null
-    },
-    "note": "st_from_hit,unblocked",
-    "code_timers": [
-      "shl35_04_judgement_init:1327 timer0 {'LP': 48, 'HP': 48}",
-      "judgement_init:1395 timer0 {'LP': 96, 'HP': 96}",
-      "judgement_init:1396 timer1 {'LP': 2, 'HP': 2}",
-      "shl35_04_jjudgement_init:1406 timer0 {'LP': 96, 'HP': 96}",
-      "judgement_move:1434 timer1 {'LP': 4, 'HP': 4}"
     ]
   },
   {
@@ -326,6 +238,118 @@
     "code_timers": [
       "inferno_init:1324 timer0 {'LP': 112, 'HP': 112}",
       "inferno_move:1341 cancel_timer {'LP': 16, 'HP': 16}"
+    ]
+  },
+  {
+    "char": "35",
+    "name": "Blackheart",
+    "move_id": "sp_heart:*",
+    "move": "Heart of Darkness",
+    "input": "236+PP",
+    "kind": "HYPER",
+    "air": false,
+    "status": "OK",
+    "computed": {
+      "st": "19",
+      "act": "-",
+      "rec": "155",
+      "hit": "Launch",
+      "blk": "-90",
+      "air": "Launch",
+      "down": "OTG"
+    },
+    "measured": {
+      "st": "19",
+      "act": "1",
+      "rec": "155",
+      "hit": "Launch",
+      "blk": "-4",
+      "air": "Launch",
+      "down": "OTG"
+    },
+    "deltas": {
+      "act": null,
+      "blk": 86
+    },
+    "note": "",
+    "code_timers": [
+      "heart_wait:1089 timer0 {'LP': 128, 'HP': 128}",
+      "heart_wait:1090 timer1 {'LP': 6, 'HP': 6}",
+      "heart_move:1131 timer1 {'LP': 5, 'HP': 5}"
+    ]
+  },
+  {
+    "char": "35",
+    "name": "Blackheart",
+    "move_id": "sp_armageddon:*",
+    "move": "Armageddon",
+    "input": "236+KK",
+    "kind": "HYPER",
+    "air": false,
+    "status": "OK",
+    "computed": {
+      "st": "-",
+      "act": "-",
+      "rec": "-",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "32",
+      "act": "1",
+      "rec": "97",
+      "hit": "KD",
+      "blk": "+20"
+    },
+    "deltas": {
+      "st": null,
+      "act": null,
+      "rec": null,
+      "hit": null,
+      "blk": null
+    },
+    "note": "st_from_hit",
+    "code_timers": [
+      "armageddon_init:1169 timer0 {'*': 112}"
+    ]
+  },
+  {
+    "char": "35",
+    "name": "Blackheart",
+    "move_id": "sp_judgement:*",
+    "move": "Judgement Day",
+    "input": "214+PP",
+    "kind": "HYPER",
+    "air": false,
+    "status": "OK",
+    "computed": {
+      "st": "20",
+      "act": "-",
+      "rec": "119",
+      "hit": "KD",
+      "blk": "-28",
+      "air": "KD"
+    },
+    "measured": {
+      "st": "20",
+      "act": "1",
+      "rec": "119",
+      "hit": "Launch",
+      "blk": "-28",
+      "air": "Launch"
+    },
+    "deltas": {
+      "act": null,
+      "hit": null,
+      "air": null
+    },
+    "note": "st_from_hit,unblocked",
+    "code_timers": [
+      "shl35_04_judgement_init:1327 timer0 {'LP': 48, 'HP': 48}",
+      "judgement_init:1395 timer0 {'LP': 96, 'HP': 96}",
+      "judgement_init:1396 timer1 {'LP': 2, 'HP': 2}",
+      "shl35_04_jjudgement_init:1406 timer0 {'LP': 96, 'HP': 96}",
+      "judgement_move:1434 timer1 {'LP': 4, 'HP': 4}"
     ]
   }
 ]

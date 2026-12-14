@@ -27,6 +27,7 @@ Input `236+LK`, status OK.
 | rec | 72 | 72 |  |
 | hit | Launch | Launch |  |
 | blk | -41 | -41 |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit,whiffed,unblocked
 - code timer: `shl09_02_block_init:137 timer0 {'LK': 180, 'HK': 180}`
@@ -143,6 +144,8 @@ Input `236+PP`, status OK.
 | rec | 59 | 153 | +94 |
 | hit | Launch | KD |  |
 | blk | -28 | -35 | -7 |
+| vs air | Launch | KD |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit
 - code timer: `shl09_01_init:84 timer1 {'LP': 3, 'HP': 3}`

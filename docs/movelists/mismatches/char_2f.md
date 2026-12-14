@@ -13,6 +13,7 @@ Input `236+P`, status OK.
 | rec | 49 | 49 |  |
 | hit | -31 | -11 | +20 |
 | blk | -25 | -4 | +21 |
+| vs air | Launch | Launch |  |
 
 Harness note: st_from_hit
 - code timer: `shl2f_00_init:91 timer0 {'LP': 64, 'HP': 64}`
@@ -31,6 +32,7 @@ Input `P mash`, status OK.
 | rec | - | 17 |  |
 | hit | Launch | -3 |  |
 | blk | - | -11 |  |
+| vs air | Launch | Launch |  |
 - code timer: `rapid_init:1092 timer0 {'LP': 30, 'HP': 30}`
 
 ## Silver Samurai (2f): Running Hyakuretsutou `sp_dash:*`
@@ -44,6 +46,7 @@ Input `6,6+P`, status OK.
 | rec | 66 | 66 |  |
 | hit | Launch | Launch |  |
 | blk | -49 | -48 | +1 |
+| vs air | Launch | Launch |  |
 
 Harness note: far_clock,keep_rec
 
@@ -58,6 +61,8 @@ Input `236+KK`, status OK.
 | rec | 136 | 125 | -11 |
 | hit | Launch | Launch |  |
 | blk | -119 | -3 | +116 |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit
 - code timer: `raimei_init:987 timer0 {'LK': 128, 'HK': 128}`
@@ -74,6 +79,8 @@ Input `236+PP`, status OK.
 | rec | 77 | 77 |  |
 | hit | Launch | Launch |  |
 | blk | -57 | -42 | +15 |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit
 - code timer: `shl2f_00_init:91 timer0 {'LP': 64, 'HP': 64}`

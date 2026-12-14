@@ -13,6 +13,7 @@ Input `2HP`, status OK.
 | rec | 3 | 3 |  |
 | hit | +16 | +4 | -12 |
 | blk | +9 | -3 | -12 |
+| vs air | Launch | Launch |  |
 
 ## Omega Red (30): Carbonadium Coil (LP) `sp_coil:LP`
 
@@ -25,6 +26,7 @@ Input `236+LP`, status OK.
 | rec | - | - |  |
 | hit | - | Launch |  |
 | blk | - | -10 |  |
+| vs air | Launch | Launch |  |
 
 Harness note: st_from_hit,contact_cut,keep_act,keep_rec
 - code timer: `pls30_00_init:88 timer0 {'LP': 0, 'HP': 0}`
@@ -71,6 +73,7 @@ Input `air 236+LK`, status OK.
 | rec | - | 55 |  |
 | hit | - | Launch |  |
 | blk | - | - |  |
+| vs air | Launch | Launch |  |
 
 Harness note: unblocked,air_low,not_air
 - code timer: `pls30_00_init:88 timer0 {'LK': 0, 'HK': 0}`
@@ -117,6 +120,7 @@ Input `236+LK`, status OK.
 | rec | - | - |  |
 | hit | Launch | Launch |  |
 | blk | - | -10 |  |
+| vs air | Launch | Launch |  |
 
 Harness note: far_clock,keep_rec
 - code timer: `shl30_03_move:198 timer0 {'LK': 0, 'HK': 0}`
@@ -143,6 +147,7 @@ Input `236+HK`, status OK.
 | rec | - | 11 |  |
 | hit | Launch | Launch |  |
 | blk | - | +4 |  |
+| vs air | Launch | Launch |  |
 - code timer: `shl30_03_move:198 timer0 {'LK': 0, 'HK': 0}`
 - code timer: `shl30_03_head_move:227 timer0 {'LK': 1, 'HK': 1}`
 - code timer: `shl30_03_head_move:230 timer0 {'LK': 1, 'HK': 1}`

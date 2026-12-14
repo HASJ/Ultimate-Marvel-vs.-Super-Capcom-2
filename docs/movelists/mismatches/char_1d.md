@@ -120,6 +120,8 @@ Input `236+PP`, status OK.
 | rec | 4 | 133 | +129 |
 | hit | KD | KD |  |
 | blk | -26 | -31 | -5 |
+| vs air | KD | KD |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit
 - code timer: `pls1c_00_t4_init:258 timer0 {'LP': 0, 'HP': 0}`

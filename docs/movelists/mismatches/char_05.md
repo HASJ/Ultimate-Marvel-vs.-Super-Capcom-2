@@ -13,6 +13,7 @@ Input `3+HK`, status OK.
 | rec | - | 16 |  |
 | hit | KD | KD |  |
 | blk | - | -14 |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: far_whiff
 
@@ -193,6 +194,7 @@ Input `air 236+LP`, status OK.
 | rec | - | 57 |  |
 | hit | KD | KD |  |
 | blk | - | -47 |  |
+| vs air | KD | KD |  |
 
 Harness note: air_low
 - code timer: `jexcalibur_start:2958 timer0 {'LP': 32, 'LK': 32, 'HP': 32, 'HK': 32}`
@@ -208,6 +210,7 @@ Input `air 236+HP`, status OK.
 | rec | - | 34 |  |
 | hit | Launch | Launch |  |
 | blk | - | -4 |  |
+| vs air | Launch | Launch |  |
 
 Harness note: air_low
 - code timer: `jexcalibur_start:2958 timer0 {'LP': 32, 'LK': 32, 'HP': 32, 'HK': 32}`
@@ -223,6 +226,8 @@ Input `air 236+LK`, status OK.
 | rec | - | 5 |  |
 | hit | KD | KD |  |
 | blk | - | -1 |  |
+| vs air | KD | KD |  |
+| vs downed | OTG | OTG |  |
 - code timer: `jexcalibur_start:2958 timer0 {'LP': 32, 'LK': 32, 'HP': 32, 'HK': 32}`
 
 ## Strider Hiryu (05): Excalibur (HK) `sp_jexcalibur:HK`
@@ -236,6 +241,7 @@ Input `air 236+HK`, status OK.
 | rec | - | 23 |  |
 | hit | Launch | Launch |  |
 | blk | - | -5 |  |
+| vs air | Launch | Launch |  |
 - code timer: `jexcalibur_start:2958 timer0 {'LP': 32, 'LK': 32, 'HP': 32, 'HK': 32}`
 
 ## Strider Hiryu (05): Vajra `sp_vajra:*`
@@ -249,68 +255,13 @@ Input `214+K`, status OK.
 | rec | - | - |  |
 | hit | KD | KD |  |
 | blk | - | -7 |  |
+| vs air | KD | KD |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: far_clock,keep_rec
 - code timer: `shl05_05_up_init:110 timer0 {'LK': 8, 'HK': 8}`
 - code timer: `vajra_init:3313 timer0 {'LK': 15, 'HK': 15}`
 - code timer: `vajra_start:3326 timer1 {'LK': 8, 'HK': 8}`
-
-## Strider Hiryu (05): Ouroboros `sp_ouroboros:*`
-
-Input `236+PP`, status OK.
-
-| Field | Computed | Measured | Delta |
-|-------|---------:|---------:|------:|
-| st | 29 | 29 |  |
-| act | - | 1 |  |
-| rec | 23 | 23 |  |
-| hit | -2 | +232 | +234 |
-| blk | +4 | +237 | +233 |
-- code timer: `shl05_00_init:97 timer0 {'LP': 240, 'HP': 240}`
-- code timer: `shl05_00_init:107 timer1 {'LP': 2, 'HP': 2}`
-- code timer: `shl05_00_move:129 timer0 {'LP': 0, 'HP': 0}`
-- code timer: `shl05_00_circle:145 timer0 {'LP': 0, 'HP': 0}`
-- code timer: `shl05_00_circle:154 timer1 {'LP': 2, 'HP': 2}`
-
-## Strider Hiryu (05): Legion `sp_legion:*`
-
-Input `236+KK`, status OK.
-
-| Field | Computed | Measured | Delta |
-|-------|---------:|---------:|------:|
-| st | 24 | 24 |  |
-| act | - | 1 |  |
-| rec | 44 | 44 |  |
-| hit | KD | KD |  |
-| blk | +13 | +65 | +52 |
-
-Harness note: st_from_hit
-- code timer: `shl05_02_hit:563 timer0 {'LK': 24, 'HK': 24}`
-- code timer: `legion_wait:2845 timer0 {'LK': 48, 'HK': 48}`
-- code timer: `legion_move:2867 timer0 {'LK': 8, 'HK': 8}`
-
-## Strider Hiryu (05): Ragnarok `sp_ragnarok:*`
-
-Input `623+PP`, status OK.
-
-| Field | Computed | Measured | Delta |
-|-------|---------:|---------:|------:|
-| st | 33 | 33 |  |
-| act | 24 | 24 |  |
-| rec | 24 | 24 |  |
-| hit | -36 | KD |  |
-| blk | -7 | -7 |  |
-
-Harness note: far_whiff
-- code timer: `shl05_04_init:86 timer0 {'LP': 16, 'HP': 16}`
-- code timer: `shl05_04_init:87 timer1 {'LP': 3, 'HP': 3}`
-- code timer: `shl05_04_slash:163 timer0 {'LP': 16, 'HP': 16}`
-- code timer: `shl05_04_wait:206 timer0 {'LP': 16, 'HP': 16}`
-- code timer: `shl05_04_attack:274 timer0 {'LP': 16, 'HP': 16}`
-- code timer: `ragnarok_start:3119 timer0 {'LP': 24, 'HP': 24}`
-- code timer: `ragnarok_dash:3137 timer0 {'LP': 1, 'HP': 1}`
-- code timer: `ragnarok_catch:3192 timer0 {'LP': 12, 'HP': 12}`
-- code timer: `ragnarok_up:3223 timer0 {'LP': 192, 'HP': 192}`
 
 ## Strider Hiryu (05): Formation C (Bomb) (LK) `sp_formation_c:LK`
 
@@ -397,3 +348,64 @@ Input `2,2+HK`, status OK.
 | blk | - | - |  |
 
 Harness note: non_attack
+
+## Strider Hiryu (05): Ouroboros `sp_ouroboros:*`
+
+Input `236+PP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 29 | 29 |  |
+| act | - | 1 |  |
+| rec | 23 | 23 |  |
+| hit | -2 | +232 | +234 |
+| blk | +4 | +237 | +233 |
+| vs downed | OTG | OTG |  |
+- code timer: `shl05_00_init:97 timer0 {'LP': 240, 'HP': 240}`
+- code timer: `shl05_00_init:107 timer1 {'LP': 2, 'HP': 2}`
+- code timer: `shl05_00_move:129 timer0 {'LP': 0, 'HP': 0}`
+- code timer: `shl05_00_circle:145 timer0 {'LP': 0, 'HP': 0}`
+- code timer: `shl05_00_circle:154 timer1 {'LP': 2, 'HP': 2}`
+
+## Strider Hiryu (05): Legion `sp_legion:*`
+
+Input `236+KK`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 24 | 24 |  |
+| act | - | 1 |  |
+| rec | 44 | 44 |  |
+| hit | KD | KD |  |
+| blk | +13 | +65 | +52 |
+| vs air | KD | KD |  |
+| vs downed | OTG | OTG |  |
+
+Harness note: st_from_hit
+- code timer: `shl05_02_hit:563 timer0 {'LK': 24, 'HK': 24}`
+- code timer: `legion_wait:2845 timer0 {'LK': 48, 'HK': 48}`
+- code timer: `legion_move:2867 timer0 {'LK': 8, 'HK': 8}`
+
+## Strider Hiryu (05): Ragnarok `sp_ragnarok:*`
+
+Input `623+PP`, status OK.
+
+| Field | Computed | Measured | Delta |
+|-------|---------:|---------:|------:|
+| st | 33 | 33 |  |
+| act | 24 | 24 |  |
+| rec | 24 | 24 |  |
+| hit | -36 | KD |  |
+| blk | -7 | -7 |  |
+| vs air | Launch | KD |  |
+
+Harness note: far_whiff
+- code timer: `shl05_04_init:86 timer0 {'LP': 16, 'HP': 16}`
+- code timer: `shl05_04_init:87 timer1 {'LP': 3, 'HP': 3}`
+- code timer: `shl05_04_slash:163 timer0 {'LP': 16, 'HP': 16}`
+- code timer: `shl05_04_wait:206 timer0 {'LP': 16, 'HP': 16}`
+- code timer: `shl05_04_attack:274 timer0 {'LP': 16, 'HP': 16}`
+- code timer: `ragnarok_start:3119 timer0 {'LP': 24, 'HP': 24}`
+- code timer: `ragnarok_dash:3137 timer0 {'LP': 1, 'HP': 1}`
+- code timer: `ragnarok_catch:3192 timer0 {'LP': 12, 'HP': 12}`
+- code timer: `ragnarok_up:3223 timer0 {'LP': 192, 'HP': 192}`

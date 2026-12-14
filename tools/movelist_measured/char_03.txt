@@ -1,40 +1,39 @@
 MVC2MRES 1
-RES	03	norm_5lp	OK	3	3	3	5	+4	-	unblocked
-RES	03	norm_5mp	OK	7	6	6	15	-2	-7	st_from_hit,keep_act,chain
-RES	03	norm_5hp	OK	9	6	6	22	-1	-8	
-RES	03	norm_5lk	OK	3	2	2	7	+3	+2	
-RES	03	norm_5mk	OK	6	1	1	0	-2	-7	st_from_hit,keep_act,keep_rec,chain
+RES	03	norm_5lp	OK	3	3	3	5	+4	-	unblocked	Launch	-
+RES	03	norm_5mp	OK	7	6	6	15	-2	-7	st_from_hit,keep_act,chain	Launch	
+RES	03	norm_5hp	OK	9	6	6	22	+26	-8		Launch	OTG
+RES	03	norm_5lk	OK	3	2	2	7	+3	+2		Launch	OTG
+RES	03	norm_5mk	OK	6	1	1	0	-2	-7	st_from_hit,keep_act,keep_rec,chain	Launch	
 RES	03	norm_5hk	OK	8	6	6	27	Launch	-15		KD	-
-RES	03	norm_2lp	OK	4	4	4	4	+6	+5	
-RES	03	norm_2mp	OK	4	1	1	0	+3	-2	st_from_hit,keep_act,keep_rec,chain
-RES	03	norm_2hp	OK	7	6	6	24	Launch	-12	
-RES	03	norm_2lk	OK	5	3	3	11	-2	-3	
-RES	03	norm_2mk	OK	7	1	1	0	+2	-3	st_from_hit,keep_act,keep_rec,chain
-RES	03	norm_2hk	OK	11	4	4	24	KD	-10	
-RES	03	norm_jlp	OK	3	8	8	16	-6	-7	
-RES	03	norm_jmp	OK	7	1	1	0	+11	+10	st_from_hit,keep_act,keep_rec,chain,air_close
-RES	03	norm_jhp	OK	12	4	4	19	+13	+8	
-RES	03	norm_jlk	OK	4	11	11	10	+5	+4	
-RES	03	norm_jmk	OK	7	11	11	0	+18	+13	st_from_hit,keep_act,keep_rec,chain
-RES	03	norm_jhk	OK	8	4	4	21	+13	+8	
-RES	03	cmd_6_hk	OK	14	21	21	22	-4	-11	
-RES	03	cmd_1_hp	OK	7	4	4	22	+3	-4	
-RES	03	cmd_j_2hk	OK	13	7	7	12	+18	+13	
-RES	03	sp_soul:LP	OK	16	1	1	35	+0	-7	st_from_hit
-RES	03	sp_soul:HP	OK	16	1	1	35	+0	-7	st_from_hit
-RES	03	sp_blade:LP	OK	4	12	12	32	KD	-26	
-RES	03	sp_blade:HP	OK	4	26	26	48	KD	-54	
-RES	03	sp_vector:*	OK	-	-	-	32	-	-	non_attack
-RES	03	sp_shell:*	OK	13	37	37	0	+21	+14	keep_act,until_land,keep_rec
-RES	03	sp_illusion:*	OK	30	1	1	280	KD	-39	st_from_hit,contact_cut,keep_act,keep_rec
-RES	03	sp_shower:*	OK	33	1	1	128	KD	-40	st_from_hit
-RES	03	sp_silhouette:*	OK	19	1	1	74	KD	-39	st_from_hit
-RES	03	sp_dsoul:LP	OK	16	1	1	35	+2	-	unblocked
-RES	03	sp_dsoul:HP	OK	16	1	1	35	-	-	whiffed,unblocked
-RES	03	sp_jhsoul:LP	OK	11	1	1	44	-	-	whiffed,unblocked,not_air
-RES	03	sp_jhsoul:HP	OK	11	1	1	44	-	-	whiffed,unblocked
-RES	03	sp_drain:LK	OK	26	1	1	35	+0	-7	st_from_hit
-RES	03	sp_drain:HK	OK	26	1	1	35	-	-	whiffed,unblocked
-RES	03	sp_jdrain:LK	OK	21	1	1	44	-	-	whiffed,unblocked,not_air
-RES	03	sp_jdrain:HK	OK	21	1	1	44	-	-	whiffed,unblocked,not_air
-RES	03	pl03_sp_mirror_move:*	OK	-	-	-	81	-	-	non_attack
+RES	03	norm_2lp	OK	4	4	4	4	+6	+5		Launch	-
+RES	03	norm_2mp	OK	4	1	1	0	+3	-2	st_from_hit,keep_act,keep_rec,chain	-	
+RES	03	norm_2hp	OK	7	6	6	24	Launch	-12		Launch	-
+RES	03	norm_2lk	OK	5	3	3	11	-2	-3		-	OTG
+RES	03	norm_2mk	OK	7	1	1	0	+2	-3	st_from_hit,keep_act,keep_rec,chain	-	
+RES	03	norm_2hk	OK	11	4	4	24	KD	-10		-	OTG
+RES	03	norm_jlp	OK	3	8	8	16	-6	-7		Launch	OTG
+RES	03	norm_jmp	OK	7	1	1	0	+11	+10	st_from_hit,keep_act,keep_rec,chain,air_close	Launch	
+RES	03	norm_jhp	OK	12	4	4	19	+13	+8		Launch	OTG
+RES	03	norm_jlk	OK	4	11	11	10	+5	+4		Launch	OTG
+RES	03	norm_jmk	OK	7	11	11	0	+18	+13	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	03	norm_jhk	OK	8	4	4	21	+13	+8		Launch	OTG
+RES	03	cmd_6_hk	OK	14	21	21	22	KD	-11		KD	-
+RES	03	cmd_1_hp	OK	7	4	4	22	+3	-4		-	OTG
+RES	03	cmd_j_2hk	OK	13	7	7	12	+18	+13		Launch	OTG
+RES	03	sp_soul:LP	OK	16	1	1	35	+0	-7	st_from_hit	Launch	-
+RES	03	sp_soul:HP	OK	16	1	1	35	+0	-7	st_from_hit	Launch	-
+RES	03	sp_blade:LP	OK	4	12	12	32	KD	-26		KD	-
+RES	03	sp_blade:HP	OK	4	26	26	48	KD	-54		KD	-
+RES	03	sp_vector:*	OK	-	-	-	32	-	-	non_attack		
+RES	03	sp_dsoul:LP	OK	16	1	1	35	+2	-	unblocked	Launch	-
+RES	03	sp_dsoul:HP	OK	16	1	1	35	-	-	whiffed,unblocked	-	-
+RES	03	sp_jhsoul:LP	OK	11	1	1	44	-	-	whiffed,unblocked,not_air	-	-
+RES	03	sp_jhsoul:HP	OK	11	1	1	44	-	-	whiffed,unblocked	-	-
+RES	03	sp_drain:*	OK	26	1	1	35	+0	-7	st_from_hit	Launch	-
+RES	03	sp_jdrain:LK	OK	21	1	1	44	-	-	whiffed,unblocked,not_air	Launch	-
+RES	03	sp_jdrain:HK	OK	21	1	1	44	-	-	whiffed,unblocked,not_air	-	-
+RES	03	sp_shell:*	OK	13	37	37	0	+21	+14	keep_act,until_land,keep_rec	Launch	-
+RES	03	sp_illusion:*	OK	30	1	1	280	KD	-39	st_from_hit,contact_cut,keep_act,keep_rec	KD	OTG
+RES	03	sp_shower:*	OK	33	1	1	128	KD	-40	st_from_hit	KD	OTG
+RES	03	sp_silhouette:*	OK	19	1	1	74	KD	-39	st_from_hit	KD	OTG
+RES	03	pl03_sp_mirror_move:*	OK	-	-	-	81	-	-	non_attack		

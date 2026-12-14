@@ -13,6 +13,8 @@ Input `236+LP`, status OK.
 | rec | - | 23 |  |
 | hit | Launch | Launch |  |
 | blk | - | -8 |  |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 - code timer: `fang_init:920 timer0 {'LP': 1, 'HP': 1}`
 - code timer: `fang_move:977 timer0 {'LP': 0, 'HP': 0}`
 
@@ -27,6 +29,8 @@ Input `236+HP`, status OK.
 | rec | - | 23 |  |
 | hit | Launch | Launch |  |
 | blk | - | -9 |  |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 - code timer: `fang_init:920 timer0 {'LP': 1, 'HP': 1}`
 - code timer: `fang_move:977 timer0 {'LP': 0, 'HP': 0}`
 
@@ -41,6 +45,8 @@ Input `236+LK`, status OK.
 | rec | 16 | 56 | +40 |
 | hit | Launch | Launch |  |
 | blk | +7 | -21 | -28 |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 - code timer: `pls0e_01_init:74 timer0 {'LK': 8, 'HK': 8}`
 - code timer: `pls0e_01_hold:130 timer0 {'LK': 8, 'HK': 8}`
 
@@ -55,6 +61,7 @@ Input `63214+LP`, status OK.
 | rec | 173 | 103 | -70 |
 | hit | -162 | KD |  |
 | blk | -156 | -156 |  |
+| vs air | Launch | KD |  |
 
 Harness note: st_from_hit,unblocked
 - code timer: `webthrow_init:1107 timer0 {'LP': 0, 'HP': 0}`
@@ -99,6 +106,8 @@ Input `236+PP`, status OK.
 | rec | - | - |  |
 | hit | - | KD |  |
 | blk | - | -36 |  |
+| vs air | Launch | KD |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: far_clock,keep_rec
 - code timer: `pls0e_04_grab_init:90 timer0 {'LP': 40, 'HP': 40}`
@@ -119,6 +128,8 @@ Input `236+KK`, status OK.
 | rec | 21 | 84 | +63 |
 | hit | KD | KD |  |
 | blk | -5 | -44 | -39 |
+| vs air | KD | KD |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit
 - code timer: `shl0e_02_init:60 timer0 {'LK': 0, 'HK': 0}`

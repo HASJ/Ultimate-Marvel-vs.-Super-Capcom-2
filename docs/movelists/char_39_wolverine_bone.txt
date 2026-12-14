@@ -61,7 +61,7 @@ Hypers
 ------
   Move                | Input  | St | Act | Rec | Hit | Blk | Src | Properties
   --------------------+--------+----+-----+-----+-----+-----+-----+-----------
-  Weapon X            | 623+PP | 40 | 12  | -   | KD  | -9  | [M] | Calc:Act
+  Weapon X            | 623+PP | 40 | 12  | -   | HKD | -9  | [M] | Calc:Act
   Berserker Barrage X | 236+PP | 74 | 4   | 52  | KD  | -38 | [M] | Calc:Rec
 
 [M] = measured in game, [C] = computed from the character data, [-] = no frame data

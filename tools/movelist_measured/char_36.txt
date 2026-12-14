@@ -1,29 +1,29 @@
 MVC2MRES 1
-RES	36	norm_5lp	OK	7	2	2	13	-1	-2	
-RES	36	norm_5mp	OK	11	0	0	0	-1	-6	st_from_hit,keep_act,keep_rec,chain
-RES	36	norm_5hp	OK	18	8	8	34	Launch	-	unblocked
-RES	36	norm_5lk	OK	5	4	4	12	-4	-5	
-RES	36	norm_5mk	OK	7	6	6	18	-5	-10	st_from_hit,keep_act,chain
-RES	36	norm_5hk	OK	8	4	4	33	-18	-23	
-RES	36	norm_2lp	OK	5	2	2	15	-5	-6	
-RES	36	norm_2mp	OK	8	1	1	0	Launch	-4	st_from_hit,keep_act,keep_rec,chain
-RES	36	norm_2hp	OK	11	1	1	17	Launch	+0	
-RES	36	norm_2lk	OK	5	2	2	12	-2	-3	
-RES	36	norm_2mk	OK	7	2	2	17	KD	-5	st_from_hit,keep_act,chain
-RES	36	norm_2hk	OK	10	2	2	27	Launch	-	unblocked
-RES	36	norm_jlp	OK	4	10	10	8	+11	+10	air_low
-RES	36	norm_jmp	OK	7	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy
-RES	36	norm_jhp	OK	15	8	8	17	+24	+17	keep_rec
-RES	36	norm_jlk	OK	5	8	8	9	-5	-6	
-RES	36	norm_jmk	OK	7	1	1	0	+18	+12	st_from_hit,keep_act,keep_rec,chain
-RES	36	norm_jhk	OK	10	6	6	22	-3	-10	
-RES	36	cmd_4_hk	OK	9	6	6	23	-4	-	unblocked
-RES	36	cmd_j_2hk	OK	11	14	14	0	-26	-33	keep_act,until_land,keep_rec
-RES	36	sp_titan:LP	OK	9	16	16	35	Launch	-33	far_whiff
-RES	36	sp_titan:HP	OK	11	24	24	36	Launch	-42	far_clock,keep_rec
-RES	36	sp_sphere:LK	OK	20	1	1	29	+72	-1	st_from_hit
-RES	36	sp_sphere:HK	OK	23	1	1	35	+66	-7	st_from_hit
-RES	36	sp_reality:*	OK	16	1	1	176	KD	-112	st_from_hit
-RES	36	sp_space:*	OK	27	1	1	172	HKD	-40	st_from_hit
-RES	36	sp_power:*	OK	13	1	1	70	Launch	+13	st_from_hit
-RES	36	sp_soul:*	OK	13	1	1	210	HKD	-57	st_from_hit
+RES	36	norm_5lp	OK	7	2	2	13	-1	-2		Launch	OTG
+RES	36	norm_5mp	OK	11	0	0	0	-1	-6	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	36	norm_5hp	OK	18	8	8	34	Launch	-	unblocked	Launch	-
+RES	36	norm_5lk	OK	5	4	4	12	-4	-5		Launch	-
+RES	36	norm_5mk	OK	7	6	6	18	-5	-10	st_from_hit,keep_act,chain	Launch	
+RES	36	norm_5hk	OK	8	4	4	33	-18	-23		Launch	-
+RES	36	norm_2lp	OK	5	2	2	15	-5	-6		Launch	-
+RES	36	norm_2mp	OK	8	1	1	0	Launch	-4	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	36	norm_2hp	OK	11	1	1	17	Launch	+0		Launch	-
+RES	36	norm_2lk	OK	5	2	2	12	-2	-3		-	OTG
+RES	36	norm_2mk	OK	7	2	2	17	KD	-5	st_from_hit,keep_act,chain	-	
+RES	36	norm_2hk	OK	10	2	2	27	Launch	-	unblocked	Launch	-
+RES	36	norm_jlp	OK	4	10	10	8	+11	+10	air_low	Launch	-
+RES	36	norm_jmp	OK	7	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy	-	
+RES	36	norm_jhp	OK	15	8	8	17	+24	+17	keep_rec	Launch	-
+RES	36	norm_jlk	OK	5	8	8	9	-5	-6		Launch	OTG
+RES	36	norm_jmk	OK	7	1	1	0	+18	+12	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	36	norm_jhk	OK	10	6	6	22	-3	-10		Launch	OTG
+RES	36	cmd_4_hk	OK	9	6	6	23	-4	-	unblocked	Launch	-
+RES	36	cmd_j_2hk	OK	11	14	14	0	-26	-33	keep_act,until_land,keep_rec	Launch	OTG
+RES	36	sp_titan:LP	OK	9	16	16	35	Launch	-33	far_whiff	Launch	OTG
+RES	36	sp_titan:HP	OK	11	24	24	36	Launch	-42	far_clock,keep_rec	Launch	OTG
+RES	36	sp_sphere:LK	OK	20	1	1	29	+72	-1	st_from_hit	Launch	-
+RES	36	sp_sphere:HK	OK	23	1	1	35	+66	-7	st_from_hit	Launch	-
+RES	36	sp_reality:*	OK	16	1	1	176	KD	-112	st_from_hit	KD	OTG
+RES	36	sp_space:*	OK	27	1	1	172	HKD	-40	st_from_hit	HKD	OTG
+RES	36	sp_power:*	OK	13	1	1	70	Launch	+13	st_from_hit	Launch	OTG
+RES	36	sp_soul:*	OK	13	1	1	210	HKD	-57	st_from_hit	HKD	OTG

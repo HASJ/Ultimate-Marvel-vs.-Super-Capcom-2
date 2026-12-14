@@ -1,35 +1,35 @@
 MVC2MRES 1
-RES	14	norm_5lp	OK	5	2	2	13	-1	-2	
-RES	14	norm_5mp	OK	7	0	0	0	-2	-7	st_from_hit,keep_act,keep_rec,chain,mash_spaced
-RES	14	norm_5hp	OK	10	2	2	42	-9	-16	
-RES	14	norm_5lk	OK	5	2	2	13	-1	-2	
-RES	14	norm_5mk	OK	7	0	0	0	-8	-13	st_from_hit,keep_act,keep_rec,chain
-RES	14	norm_5hk	OK	18	4	4	32	Launch	-18	
-RES	14	norm_2lp	OK	5	2	2	14	-2	-3	
-RES	14	norm_2mp	OK	7	4	4	24	-16	-17	st_from_hit,keep_act,chain,mash_spaced
-RES	14	norm_2hp	OK	11	3	3	28	KD	-13	
-RES	14	norm_2lk	OK	4	2	2	15	-1	-2	
-RES	14	norm_2mk	OK	7	0	0	0	Launch	-4	st_from_hit,keep_act,keep_rec,chain
-RES	14	norm_2hk	OK	11	2	2	32	Launch	-11	
-RES	14	norm_jlp	OK	5	6	6	14	-6	-7	
-RES	14	norm_jmp	OK	7	1	1	0	+18	+12	st_from_hit,keep_act,keep_rec,chain,mash_spaced
-RES	14	norm_jhp	OK	11	6	6	17	+14	+9	
-RES	14	norm_jlk	OK	5	8	8	14	+8	+7	
-RES	14	norm_jmk	OK	7	1	1	1	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed
-RES	14	norm_jhk	OK	9	2	2	21	-9	-10	
-RES	14	cmd_6_hp	OK	10	2	2	31	Launch	-9	
-RES	14	throw_j_4_6_hp	SKIP	-	-	-	-	-	-	
-RES	14	sp_shienbu:*	OK	26	1	1	48	-17	-24	
-RES	14	sp_fuusetsu:*	OK	5	41	17	26	-16	-17	
-RES	14	sp_seiten:LP	OK	5	28	28	19	Launch	-28	
-RES	14	sp_seiten:HP	OK	5	28	28	25	Launch	-33	
-RES	14	sp_hofuku:LK	OK	-	-	-	51	-	-	non_attack
-RES	14	sp_hofuku:HK	OK	-	-	-	61	-	-	non_attack
-RES	14	sp_hisago:*	OK	17	44	44	60	KD	-43	
-RES	14	sp_wall:*	OK	-	-	-	130	-	-	non_attack
-RES	14	giant_lp:*	OK	11	7	7	231	KD	-	keep_rec
-RES	14	giant_hp:*	OK	12	4	4	233	KD	-	keep_rec
-RES	14	giant_rush:*	SKIP	-	-	-	-	-	-	
-RES	14	sp_tenchi:*	OK	13	1	1	95	KD	-39	
-RES	14	sp_pow:*	OK	21	1	1	313	KD	-45	st_from_hit
-RES	14	sp_enou:*	OK	48	30	30	1	KD	-13	
+RES	14	norm_5lp	OK	5	2	2	13	-1	-2		Launch	-
+RES	14	norm_5mp	OK	7	0	0	0	-2	-7	st_from_hit,keep_act,keep_rec,chain,mash_spaced	-	
+RES	14	norm_5hp	OK	10	2	2	42	-9	-16		Launch	OTG
+RES	14	norm_5lk	OK	5	2	2	13	-1	-2		-	OTG
+RES	14	norm_5mk	OK	7	0	0	0	-8	-13	st_from_hit,keep_act,keep_rec,chain	-	
+RES	14	norm_5hk	OK	18	4	4	32	Launch	-18		Launch	-
+RES	14	norm_2lp	OK	5	2	2	14	-2	-3		-	OTG
+RES	14	norm_2mp	OK	7	4	4	24	-16	-17	st_from_hit,keep_act,chain,mash_spaced	-	
+RES	14	norm_2hp	OK	11	3	3	28	KD	-13		-	OTG
+RES	14	norm_2lk	OK	4	2	2	15	-1	-2		-	OTG
+RES	14	norm_2mk	OK	7	0	0	0	Launch	-4	st_from_hit,keep_act,keep_rec,chain	-	
+RES	14	norm_2hk	OK	11	2	2	32	Launch	-11		Launch	-
+RES	14	norm_jlp	OK	5	6	6	14	-6	-7		Launch	OTG
+RES	14	norm_jmp	OK	7	1	1	0	+18	+12	st_from_hit,keep_act,keep_rec,chain,mash_spaced	Launch	
+RES	14	norm_jhp	OK	11	6	6	17	+14	+9		Launch	OTG
+RES	14	norm_jlk	OK	5	8	8	14	+8	+7		Launch	-
+RES	14	norm_jmk	OK	7	1	1	1	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed	-	
+RES	14	norm_jhk	OK	9	2	2	21	-9	-10		Launch	OTG
+RES	14	cmd_6_hp	OK	10	2	2	31	Launch	-9		Launch	OTG
+RES	14	throw_j_4_6_hp	SKIP	-	-	-	-	-	-			
+RES	14	sp_shienbu:*	OK	26	1	1	48	-17	-24		Launch	OTG
+RES	14	sp_fuusetsu:*	OK	5	41	17	26	-16	-17		Launch	OTG
+RES	14	sp_seiten:LP	OK	5	28	28	19	Launch	-28		Launch	OTG
+RES	14	sp_seiten:HP	OK	5	28	28	25	Launch	-33		Launch	OTG
+RES	14	sp_hofuku:LK	OK	-	-	-	51	-	-	non_attack		
+RES	14	sp_hofuku:HK	OK	-	-	-	61	-	-	non_attack		
+RES	14	sp_hisago:*	OK	17	44	44	60	KD	-43		KD	OTG
+RES	14	sp_wall:*	OK	-	-	-	130	-	-	non_attack		
+RES	14	giant_lp:*	OK	11	7	7	231	KD	-	keep_rec	-	-
+RES	14	giant_hp:*	OK	12	4	4	233	KD	-	keep_rec	-	-
+RES	14	giant_rush:*	SKIP	-	-	-	-	-	-			
+RES	14	sp_tenchi:*	OK	13	1	1	95	KD	-39		KD	OTG
+RES	14	sp_pow:*	OK	21	1	1	313	KD	-45	st_from_hit	KD	OTG
+RES	14	sp_enou:*	OK	48	30	30	1	KD	-13		KD	OTG

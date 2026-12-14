@@ -13,14 +13,16 @@
       "act": "38(14)",
       "rec": "26",
       "hit": "-15",
-      "blk": "-16"
+      "blk": "-16",
+      "air": "Launch"
     },
     "measured": {
       "st": "10",
       "act": "38(14)",
       "rec": "26",
       "hit": "-15",
-      "blk": "-28"
+      "blk": "-28",
+      "air": "Launch"
     },
     "deltas": {
       "blk": -12
@@ -42,14 +44,18 @@
       "act": "38(14)",
       "rec": "28",
       "hit": "-17",
-      "blk": "-18"
+      "blk": "-18",
+      "air": "Launch",
+      "down": "OTG"
     },
     "measured": {
       "st": "10",
       "act": "38(14)",
       "rec": "28",
       "hit": "-17",
-      "blk": "-30"
+      "blk": "-30",
+      "air": "Launch",
+      "down": "OTG"
     },
     "deltas": {
       "blk": -12
@@ -104,14 +110,16 @@
       "act": "-",
       "rec": "25",
       "hit": "Launch",
-      "blk": "-2"
+      "blk": "-2",
+      "air": "Launch"
     },
     "measured": {
       "st": "10",
       "act": "1",
       "rec": "49",
       "hit": "Launch",
-      "blk": "-2"
+      "blk": "-2",
+      "air": "Launch"
     },
     "deltas": {
       "st": -1,
@@ -145,14 +153,16 @@
       "act": "-",
       "rec": "32",
       "hit": "Launch",
-      "blk": "-9"
+      "blk": "-9",
+      "air": "Launch"
     },
     "measured": {
       "st": "12",
       "act": "1",
       "rec": "61",
       "hit": "Launch",
-      "blk": "-9"
+      "blk": "-9",
+      "air": "Launch"
     },
     "deltas": {
       "st": -1,
@@ -225,14 +235,16 @@
       "act": "-",
       "rec": "27",
       "hit": "KD",
-      "blk": "-4"
+      "blk": "-4",
+      "air": "KD"
     },
     "measured": {
       "st": "10",
       "act": "1",
       "rec": "27",
       "hit": "KD",
-      "blk": "+21"
+      "blk": "+21",
+      "air": "KD"
     },
     "deltas": {
       "act": null,
@@ -265,14 +277,16 @@
       "act": "-",
       "rec": "27",
       "hit": "-3",
-      "blk": "-4"
+      "blk": "-4",
+      "down": "OTG"
     },
     "measured": {
       "st": "10",
       "act": "1",
       "rec": "27",
       "hit": "-3",
-      "blk": "-4"
+      "blk": "-4",
+      "down": "OTG"
     },
     "deltas": {
       "act": null
@@ -304,14 +318,16 @@
       "act": "-",
       "rec": "27",
       "hit": "KD",
-      "blk": "-4"
+      "blk": "-4",
+      "down": "OTG"
     },
     "measured": {
       "st": "10",
       "act": "1",
       "rec": "27",
       "hit": "KD",
-      "blk": "+15"
+      "blk": "+15",
+      "down": "OTG"
     },
     "deltas": {
       "act": null,
@@ -344,14 +360,18 @@
       "act": "-",
       "rec": "23",
       "hit": "+1",
-      "blk": "+0"
+      "blk": "+0",
+      "air": "Launch",
+      "down": "OTG"
     },
     "measured": {
       "st": "23",
       "act": "1",
       "rec": "23",
       "hit": "+1",
-      "blk": "+0"
+      "blk": "+0",
+      "air": "Launch",
+      "down": "OTG"
     },
     "deltas": {
       "act": null
@@ -382,14 +402,16 @@
       "act": "-",
       "rec": "23",
       "hit": "KD",
-      "blk": "+0"
+      "blk": "+0",
+      "air": "KD"
     },
     "measured": {
       "st": "23",
       "act": "1",
       "rec": "23",
       "hit": "KD",
-      "blk": "+0"
+      "blk": "+0",
+      "air": "KD"
     },
     "deltas": {
       "act": null
@@ -420,18 +442,21 @@
       "act": "16",
       "rec": "36",
       "hit": "-27",
-      "blk": "-"
+      "blk": "-",
+      "air": "Launch"
     },
     "measured": {
       "st": "17",
       "act": "16",
       "rec": "36",
       "hit": "KD",
-      "blk": "-43"
+      "blk": "-43",
+      "air": "KD"
     },
     "deltas": {
       "hit": null,
-      "blk": null
+      "blk": null,
+      "air": null
     },
     "note": "",
     "code_timers": [
@@ -460,14 +485,16 @@
       "act": "-",
       "rec": "167",
       "hit": "HKD",
-      "blk": "-143"
+      "blk": "-143",
+      "air": "HKD"
     },
     "measured": {
       "st": "26",
       "act": "1",
       "rec": "167",
       "hit": "HKD",
-      "blk": "-42"
+      "blk": "-42",
+      "air": "HKD"
     },
     "deltas": {
       "act": null,
@@ -499,17 +526,22 @@
       "act": "-",
       "rec": "253",
       "hit": "Launch",
-      "blk": "-224"
+      "blk": "-224",
+      "air": "Launch",
+      "down": "OTG"
     },
     "measured": {
       "st": "85",
       "act": "-",
       "rec": "253",
       "hit": "KD",
-      "blk": "-224"
+      "blk": "-224",
+      "air": "KD",
+      "down": "OTG"
     },
     "deltas": {
-      "hit": null
+      "hit": null,
+      "air": null
     },
     "note": "st_from_hit,keep_rec,keep_st,keep_act",
     "code_timers": [

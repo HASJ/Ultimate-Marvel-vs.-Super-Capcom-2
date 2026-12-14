@@ -13,6 +13,8 @@ Input `236+P`, status OK.
 | rec | 56 | 48 | -8 |
 | hit | -32 | -17 | +15 |
 | blk | -39 | -24 | +15 |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 - code timer: `pls14_02_aura_init:175 timer0 {'LP': 6, 'HP': 6}`
 - code timer: `pls14_02_aura_swell:198 timer0 {'LP': 3, 'HP': 3}`
 - code timer: `shl14_00_hit:204 timer0 {'LP': 0, 'HP': 0}`
@@ -37,6 +39,8 @@ Input `P mash`, status OK.
 | rec | 2 | 26 | +24 |
 | hit | +15 | -16 | -31 |
 | blk | +14 | -17 | -31 |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 - code timer: `fuusetsu_init:1392 timer0 {'LP': 24, 'HP': 24}`
 - code timer: `fuusetsu_init:1393 timer1 {'LP': 30, 'HP': 30}`
 
@@ -51,6 +55,8 @@ Input `623+LP`, status OK.
 | rec | 19 | 19 |  |
 | hit | Launch | Launch |  |
 | blk | -29 | -28 | +1 |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 - code timer: `seiten_init:1479 timer0 {'LP': 0, 'HP': 0}`
 
 ## SonSon (14): Seiten Rengeki (HP) `sp_seiten:HP`
@@ -64,6 +70,8 @@ Input `623+HP`, status OK.
 | rec | 25 | 25 |  |
 | hit | Launch | Launch |  |
 | blk | - | -33 |  |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 - code timer: `seiten_init:1479 timer0 {'LP': 0, 'HP': 0}`
 
 ## SonSon (14): Hofuku Zenshin (LK) `sp_hofuku:LK`
@@ -107,6 +115,8 @@ Input `63214+P`, status OK.
 | rec | 60 | 60 |  |
 | hit | Launch | KD |  |
 | blk | -43 | -43 |  |
+| vs air | Launch | KD |  |
+| vs downed | OTG | OTG |  |
 - code timer: `pls14_02_aura_init:175 timer0 {'LP': 6, 'HP': 6}`
 - code timer: `pls14_02_aura_swell:198 timer0 {'LP': 3, 'HP': 3}`
 - code timer: `shl14_00_hit:204 timer0 {'LP': 0, 'HP': 0}`
@@ -160,6 +170,8 @@ Input `236+PP`, status OK.
 | rec | 15 | 95 | +80 |
 | hit | KD | KD |  |
 | blk | +2 | -39 | -41 |
+| vs air | KD | KD |  |
+| vs downed | OTG | OTG |  |
 - code timer: `shl14_01_part_set:97 timer1 {'LP': 0, 'HP': 0}`
 - code timer: `shl14_01_init:127 timer0 {'LP': 20, 'HP': 20}`
 - code timer: `shl14_01_fall:261 timer0 {'LP': 10, 'HP': 10}`
@@ -177,6 +189,8 @@ Input `236+KK`, status OK.
 | rec | 213 | 313 | +100 |
 | hit | KD | KD |  |
 | blk | -189 | -45 | +144 |
+| vs air | KD | KD |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit
 - code timer: `shl14_02_init:64 timer0 {'LK': 10, 'HK': 10}`
@@ -209,6 +223,8 @@ Input `214+PP`, status OK.
 | rec | - | 1 |  |
 | hit | KD | KD |  |
 | blk | - | -13 |  |
+| vs air | KD | KD |  |
+| vs downed | OTG | OTG |  |
 - code timer: `pls14_02_aura_init:175 timer0 {'LP': 6, 'HP': 6}`
 - code timer: `pls14_02_aura_swell:198 timer0 {'LP': 3, 'HP': 3}`
 - code timer: `shl14_00_hit:204 timer0 {'LP': 0, 'HP': 0}`

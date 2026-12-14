@@ -1,36 +1,36 @@
 MVC2MRES 1
-RES	27	norm_5lp	OK	4	3	3	8	+1	+0	
-RES	27	norm_5mp	OK	6	4	4	16	-1	-6	st_from_hit,keep_act,chain
-RES	27	norm_5hp	OK	9	3	3	16	+6	-1	
-RES	27	norm_5lk	OK	4	2	2	12	-2	-3	
-RES	27	norm_5mk	OK	7	7	7	20	-8	-13	st_from_hit,keep_act,chain
-RES	27	norm_5hk	OK	14	4	4	24	KD	-10	
-RES	27	norm_2lp	OK	4	3	3	9	+0	-1	
-RES	27	norm_2mp	OK	7	4	4	10	+5	+0	st_from_hit,keep_act,chain
-RES	27	norm_2hp	OK	10	5	5	21	Launch	-6	
-RES	27	norm_2lk	OK	5	2	2	8	+2	+1	
-RES	27	norm_2mk	OK	7	3	3	13	+3	-2	st_from_hit,keep_act,chain
-RES	27	norm_2hk	OK	10	4	4	33	KD	-19	
-RES	27	norm_jlp	OK	5	10	10	5	+6	+5	
-RES	27	norm_jmp	OK	6	2	2	0	+17	+12	st_from_hit,keep_act,keep_rec,chain
-RES	27	norm_jhp	OK	9	5	5	13	+20	+13	
-RES	27	norm_jlk	OK	4	10	10	4	+14	+9	
-RES	27	norm_jmk	OK	7	2	2	0	+17	+12	st_from_hit,keep_act,keep_rec,chain
-RES	27	norm_jhk	OK	8	6	6	14	-1	-6	
+RES	27	norm_5lp	OK	4	3	3	8	+1	+0		Launch	-
+RES	27	norm_5mp	OK	6	4	4	16	-1	-6	st_from_hit,keep_act,chain	Launch	
+RES	27	norm_5hp	OK	9	3	3	16	+6	-1		Launch	-
+RES	27	norm_5lk	OK	4	2	2	12	-2	-3		Launch	OTG
+RES	27	norm_5mk	OK	7	7	7	20	-8	-13	st_from_hit,keep_act,chain	Launch	
+RES	27	norm_5hk	OK	14	4	4	24	KD	-10		KD	-
+RES	27	norm_2lp	OK	4	3	3	9	+0	-1		Launch	-
+RES	27	norm_2mp	OK	7	4	4	10	+5	+0	st_from_hit,keep_act,chain	Launch	
+RES	27	norm_2hp	OK	10	5	5	21	Launch	-6		Launch	-
+RES	27	norm_2lk	OK	5	2	2	8	+2	+1		-	OTG
+RES	27	norm_2mk	OK	7	3	3	13	+3	-2	st_from_hit,keep_act,chain	-	
+RES	27	norm_2hk	OK	10	4	4	33	KD	-19		-	OTG
+RES	27	norm_jlp	OK	5	10	10	5	+6	+5		Launch	OTG
+RES	27	norm_jmp	OK	6	2	2	0	+17	+12	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	27	norm_jhp	OK	9	5	5	13	+20	+13		Launch	OTG
+RES	27	norm_jlk	OK	4	10	10	4	+14	+9		Launch	OTG
+RES	27	norm_jmk	OK	7	2	2	0	+17	+12	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	27	norm_jhk	OK	8	6	6	14	-1	-6		Launch	OTG
 RES	27	cmd_6_hk	OK	13	8	8	12	+3	-2		KD	-
-RES	27	cmd_j_8mk	OK	7	2	2	0	+17	+12	st_from_hit,keep_act,keep_rec,chain
-RES	27	cmd_j_8hk	OK	10	6	6	13	+19	+12	
-RES	27	throw_j_4_6_hp	SKIP	-	-	-	-	-	-	
-RES	27	sp_hadou:LP	OK	12	1	1	40	-11	-18	
-RES	27	sp_hadou:HP	OK	12	1	1	43	-14	-21	
-RES	27	sp_shouryuu:LP	OK	5	18	18	32	KD	-32	
-RES	27	sp_shouryuu:HP	OK	3	32	32	55	HKD	-67	
-RES	27	sp_tatsumaki:LK	OK	3	36	10	32	KD	-36	
-RES	27	sp_tatsumaki:HK	OK	3	36	10	44	KD	-62	
-RES	27	sp_jtatsumaki:LK	OK	7	10	4	18	+17	+16	
-RES	27	sp_jtatsumaki:HK	OK	7	26	8	2	+17	+16	
-RES	27	sp_zenpou:LP	OK	-	-	-	29	-	-	non_attack
-RES	27	sp_zenpou:HP	OK	-	-	-	32	-	-	non_attack
-RES	27	sp_reppa:*	OK	6	62	38	1	KD	-54	far_clock,keep_rec
-RES	27	sp_shinryuu:*	OK	10	51	51	57	KD	-78	
-RES	27	sp_shippu:*	OK	28	126	43	35	KD	-24	far_clock,keep_rec
+RES	27	cmd_j_8mk	OK	7	2	2	0	+17	+12	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	27	cmd_j_8hk	OK	10	6	6	13	+19	+12		Launch	OTG
+RES	27	throw_j_4_6_hp	SKIP	-	-	-	-	-	-			
+RES	27	sp_hadou:LP	OK	12	1	1	40	-11	-18		Launch	-
+RES	27	sp_hadou:HP	OK	12	1	1	43	-14	-21		Launch	-
+RES	27	sp_shouryuu:LP	OK	5	18	18	32	KD	-32		KD	-
+RES	27	sp_shouryuu:HP	OK	3	32	32	55	HKD	-67		HKD	OTG
+RES	27	sp_tatsumaki:LK	OK	3	36	10	32	KD	-36		KD	-
+RES	27	sp_tatsumaki:HK	OK	3	36	10	44	KD	-62		KD	-
+RES	27	sp_jtatsumaki:LK	OK	7	10	4	18	+17	+16		Launch	-
+RES	27	sp_jtatsumaki:HK	OK	7	26	8	2	+17	+16		Launch	-
+RES	27	sp_zenpou:LP	OK	-	-	-	29	-	-	non_attack		
+RES	27	sp_zenpou:HP	OK	-	-	-	32	-	-	non_attack		
+RES	27	sp_reppa:*	OK	6	62	38	1	KD	-54	far_clock,keep_rec	KD	OTG
+RES	27	sp_shinryuu:*	OK	10	51	51	57	KD	-78		KD	OTG
+RES	27	sp_shippu:*	OK	28	126	43	35	KD	-24	far_clock,keep_rec	KD	-

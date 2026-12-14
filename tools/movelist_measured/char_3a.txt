@@ -1,28 +1,28 @@
 MVC2MRES 1
-RES	3a	norm_5lp	OK	7	4	4	4	-	-	whiffed,unblocked
-RES	3a	norm_5mp	OK	7	4	4	4	+11	+6	st_from_hit,keep_act,chain
-RES	3a	norm_5hp	OK	9	4	4	36	Launch	-22	
-RES	3a	norm_5lk	OK	7	4	4	4	-	-	whiffed,unblocked
-RES	3a	norm_5mk	OK	7	4	4	4	+11	+6	st_from_hit,keep_act,chain
-RES	3a	norm_5hk	OK	9	4	4	36	Launch	-22	
-RES	3a	norm_2lp	OK	7	6	6	21	-	-16	whiffed
-RES	3a	norm_2mp	OK	7	6	6	21	-8	-13	st_from_hit,keep_act,chain
-RES	3a	norm_2hp	OK	13	4	4	32	KD	-6	
-RES	3a	norm_2lk	OK	7	6	6	21	-15	-16	
-RES	3a	norm_2mk	OK	7	6	6	21	-8	-13	st_from_hit,keep_act,chain
-RES	3a	norm_2hk	OK	13	4	4	32	KD	-6	
-RES	3a	norm_jlp	OK	5	6	6	12	+1	+0	
-RES	3a	norm_jmp	OK	6	5	5	1	+13	+8	st_from_hit,keep_act,keep_rec,chain
-RES	3a	norm_jhp	OK	9	4	4	28	+14	+7	keep_rec
-RES	3a	norm_jlk	OK	3	4	4	24	-6	-7	
-RES	3a	norm_jmk	OK	3	0	0	0	-7	-9	st_from_hit,keep_act,keep_rec,chain
-RES	3a	norm_jhk	OK	9	4	4	28	+13	+6	keep_rec
-RES	3a	sp_fire:LP	OK	18	1	1	67	-30	-45	
-RES	3a	sp_fire:HP	OK	18	1	1	67	-30	-43	
-RES	3a	sp_engo:*	OK	1	1	1	69	KD	-5	st_from_hit
-RES	3a	sp_plane:L	OK	-	-	-	62	-	-	non_attack
-RES	3a	sp_plane:H	OK	-	-	-	62	-	-	non_attack
-RES	3a	sp_bull:LK	OK	19	61	33	79	Launch	-105	
-RES	3a	sp_bull:HK	OK	19	61	33	79	Launch	-89	far_whiff
-RES	3a	sp_lunch:*	OK	4	2	2	343	Launch	-110	st_from_hit
-RES	3a	sp_king:*	OK	52	5	5	0	KD	+22	
+RES	3a	norm_5lp	OK	7	4	4	4	-	-	whiffed,unblocked	-	OTG
+RES	3a	norm_5mp	OK	7	4	4	4	+11	+6	st_from_hit,keep_act,chain	-	
+RES	3a	norm_5hp	OK	9	4	4	36	Launch	-22		Launch	OTG
+RES	3a	norm_5lk	OK	7	4	4	4	-	-	whiffed,unblocked	-	OTG
+RES	3a	norm_5mk	OK	7	4	4	4	+11	+6	st_from_hit,keep_act,chain	-	
+RES	3a	norm_5hk	OK	9	4	4	36	Launch	-22		Launch	OTG
+RES	3a	norm_2lp	OK	7	6	6	21	-	-16	whiffed	-	OTG
+RES	3a	norm_2mp	OK	7	6	6	21	-8	-13	st_from_hit,keep_act,chain	Launch	
+RES	3a	norm_2hp	OK	13	4	4	32	KD	-6		-	OTG
+RES	3a	norm_2lk	OK	7	6	6	21	-15	-16		-	OTG
+RES	3a	norm_2mk	OK	7	6	6	21	-8	-13	st_from_hit,keep_act,chain	-	
+RES	3a	norm_2hk	OK	13	4	4	32	KD	-6		-	OTG
+RES	3a	norm_jlp	OK	5	6	6	12	+1	+0		Launch	OTG
+RES	3a	norm_jmp	OK	6	5	5	1	+13	+8	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	3a	norm_jhp	OK	9	4	4	28	+14	+7	keep_rec	Launch	OTG
+RES	3a	norm_jlk	OK	3	4	4	24	-6	-7		Launch	OTG
+RES	3a	norm_jmk	OK	3	0	0	0	-7	-9	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	3a	norm_jhk	OK	9	4	4	28	+13	+6	keep_rec	Launch	OTG
+RES	3a	sp_fire:LP	OK	18	1	1	67	-30	-45		-	OTG
+RES	3a	sp_fire:HP	OK	18	1	1	67	-30	-43		Launch	OTG
+RES	3a	sp_engo:*	OK	1	1	1	69	KD	-5	st_from_hit	-	OTG
+RES	3a	sp_plane:L	OK	-	-	-	62	-	-	non_attack		
+RES	3a	sp_plane:H	OK	-	-	-	62	-	-	non_attack		
+RES	3a	sp_bull:LK	OK	19	61	33	79	Launch	-105		Launch	OTG
+RES	3a	sp_bull:HK	OK	19	61	33	79	Launch	-89	far_whiff	Launch	OTG
+RES	3a	sp_lunch:*	OK	4	2	2	343	Launch	-110	st_from_hit	-	OTG
+RES	3a	sp_king:*	OK	52	5	5	0	KD	+22		KD	OTG

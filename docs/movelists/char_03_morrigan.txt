@@ -23,7 +23,7 @@ Normals
   ----------+-------+----+-----+-----+--------+-----+-----+----------------------
   Stand LP  | 5LP   | 3  | 3   | 5   | +4     | +3  | [M] | Calc:Blk
   Stand MP  | 5MP   | 7  | 6   | 15  | -2     | -7  | [M] | Calc:Act
-  Stand HP  | 5HP   | 9  | 6   | 22  | -1     | -8  | [M] |
+  Stand HP  | 5HP   | 9  | 6   | 22  | +26    | -8  | [M] |
   Stand LK  | 5LK   | 3  | 2   | 7   | +3     | +2  | [M] |
   Stand MK  | 5MK   | 6  | 3   | 21  | -2     | -7  | [M] | Calc:Act/Rec
   Stand HK  | 5HK   | 8  | 6   | 27  | Launch | -15 | [M] | Wall Bounce vs Air
@@ -44,7 +44,7 @@ Command Normals
 ---------------
   Move                  | Input | St | Act | Rec | Hit | Blk | Src | Properties
   ----------------------+-------+----+-----+-----+-----+-----+-----+----------------------
-  Hop Kick              | 6+HK  | 14 | 21  | 22  | -4  | -11 | [M] |
+  Hop Kick              | 6+HK  | 14 | 21  | 22  | KD  | -11 | [M] |
   Down-back Heavy Punch | 1+HP  | 7  | 4   | 22  | +3  | -4  | [M] |
   Jump Down HK (stop)   | j.2HK | 13 | 7   | 12  | +18 | +13 | [M] | Overhead,Air Finisher
 
@@ -61,7 +61,7 @@ Specials
   Diagonal Soul Fist (HP)          | 214+HP     | 16 | 1   | 35  | +0  | -7  | [M] | Projectile,Calc:Hit/Blk
   Horizontal Aerial Soul Fist (LP) | air 214+LP | 11 | 1   | 44  | -   | -   | [M] | Air Finisher,Projectile
   Horizontal Aerial Soul Fist (HP) | air 214+HP | 11 | 1   | 44  | -   | -   | [M] | Air Finisher,Projectile
-  Soul Drain                       | 236+K      | 26 | -   | 35  | +0  | -7  | [C] | Projectile
+  Soul Drain                       | 236+K      | 26 | 1   | 35  | +0  | -7  | [M] | Projectile
   Aerial Soul Drain (LK)           | air 236+LK | 21 | 1   | 44  | -   | -   | [M] | Air Finisher,Projectile
   Aerial Soul Drain (HK)           | air 236+HK | 21 | 1   | 44  | -   | -   | [M] | Air Finisher,Projectile
   Shell Kick (air)                 | air 214+K  | 13 | -   | -   | +21 | +14 | [M] | Overhead

@@ -1,34 +1,34 @@
 MVC2MRES 1
-RES	1d	norm_5lp	OK	2	2	2	8	+4	+3	
-RES	1d	norm_5mp	OK	5	0	0	0	+1	-4	st_from_hit,keep_act,keep_rec,chain
-RES	1d	norm_5hp	OK	7	2	2	18	+5	-2	
-RES	1d	norm_5lk	OK	3	10	10	8	-4	-5	
-RES	1d	norm_5mk	OK	5	4	4	20	-5	-10	st_from_hit,keep_act,chain
-RES	1d	norm_5hk	OK	11	9	9	22	Launch	-9	
-RES	1d	norm_2lp	OK	2	2	2	13	+0	-1	
-RES	1d	norm_2mp	OK	4	0	0	0	Launch	-4	st_from_hit,keep_act,keep_rec,chain
-RES	1d	norm_2hp	OK	6	2	2	21	-	-	whiffed,unblocked
-RES	1d	norm_2lk	OK	5	2	2	18	-6	-7	
-RES	1d	norm_2mk	OK	7	0	0	0	+3	-2	st_from_hit,keep_act,keep_rec,chain
-RES	1d	norm_2hk	OK	11	12	12	18	KD	-12	
-RES	1d	norm_jlp	OK	3	19	19	6	+3	+2	
-RES	1d	norm_jmp	OK	7	3	3	0	+16	+11	st_from_hit,keep_act,keep_rec,chain
-RES	1d	norm_jhp	OK	9	2	2	18	+6	+1	
-RES	1d	norm_jlk	OK	3	13	13	8	+2	+1	
-RES	1d	norm_jmk	OK	7	3	3	1	+15	+10	st_from_hit,keep_act,keep_rec,chain
-RES	1d	norm_jhk	OK	8	4	4	12	+8	+3	
-RES	1d	cmd_j_8hk	OK	7	14	14	8	+7	+2	
-RES	1d	throw_j_2_4_6_hp	SKIP	-	-	-	-	-	-	
-RES	1d	sp_buster:*	OK	14	1	1	49	-19	-26	st_from_hit
-RES	1d	sp_flower:*	OK	6	1	1	43	+7	-	unblocked
-RES	1d	sp_item:LP	OK	-	-	-	41	-	-	non_attack
-RES	1d	sp_item:HP	OK	-	-	-	41	-	-	non_attack
-RES	1d	sp_drill:*	OK	67	1	1	0	+20	+18	
-RES	1d	sp_beat:*	OK	-	-	-	113	-	-	non_attack
-RES	1d	sp_hyper_roll:*	OK	24	40	40	133	KD	-31	st_from_hit
-RES	1d	sp_item_sel.ball:LK	OK	-	-	-	37	-	-	non_attack
-RES	1d	sp_item_sel.ball:HK	OK	-	-	-	37	-	-	non_attack
-RES	1d	sp_item_sel.tornado:LK	OK	-	-	-	37	-	-	non_attack
-RES	1d	sp_item_sel.tornado:HK	OK	-	-	-	37	-	-	non_attack
-RES	1d	sp_item_sel.shield:LK	OK	-	-	-	37	-	-	non_attack
-RES	1d	sp_item_sel.shield:HK	OK	-	-	-	37	-	-	non_attack
+RES	1d	norm_5lp	OK	2	2	2	8	+4	+3		Launch	OTG
+RES	1d	norm_5mp	OK	5	0	0	0	+1	-4	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	1d	norm_5hp	OK	7	2	2	18	+5	-2		Launch	OTG
+RES	1d	norm_5lk	OK	3	10	10	8	-4	-5		-	OTG
+RES	1d	norm_5mk	OK	5	4	4	20	-5	-10	st_from_hit,keep_act,chain	-	
+RES	1d	norm_5hk	OK	11	9	9	22	Launch	-9		Launch	OTG
+RES	1d	norm_2lp	OK	2	2	2	13	+0	-1		-	OTG
+RES	1d	norm_2mp	OK	4	0	0	0	Launch	-4	st_from_hit,keep_act,keep_rec,chain	-	
+RES	1d	norm_2hp	OK	6	2	2	21	-	-	whiffed,unblocked	-	OTG
+RES	1d	norm_2lk	OK	5	2	2	18	-6	-7		-	OTG
+RES	1d	norm_2mk	OK	7	0	0	0	+3	-2	st_from_hit,keep_act,keep_rec,chain	-	
+RES	1d	norm_2hk	OK	11	12	12	18	KD	-12		-	OTG
+RES	1d	norm_jlp	OK	3	19	19	6	+3	+2		Launch	OTG
+RES	1d	norm_jmp	OK	7	3	3	0	+16	+11	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	1d	norm_jhp	OK	9	2	2	18	+6	+1		Launch	OTG
+RES	1d	norm_jlk	OK	3	13	13	8	+2	+1		Launch	OTG
+RES	1d	norm_jmk	OK	7	3	3	1	+15	+10	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	1d	norm_jhk	OK	8	4	4	12	+8	+3		Launch	OTG
+RES	1d	cmd_j_8hk	OK	7	14	14	8	+7	+2		Launch	OTG
+RES	1d	throw_j_2_4_6_hp	SKIP	-	-	-	-	-	-			
+RES	1d	sp_buster:*	OK	14	1	1	49	-19	-26	st_from_hit	Launch	OTG
+RES	1d	sp_flower:*	OK	6	1	1	43	+7	-	unblocked	Launch	-
+RES	1d	sp_item:LP	OK	-	-	-	41	-	-	non_attack		
+RES	1d	sp_item:HP	OK	-	-	-	41	-	-	non_attack		
+RES	1d	sp_item_sel.ball:LK	OK	-	-	-	37	-	-	non_attack		
+RES	1d	sp_item_sel.ball:HK	OK	-	-	-	37	-	-	non_attack		
+RES	1d	sp_item_sel.tornado:LK	OK	-	-	-	37	-	-	non_attack		
+RES	1d	sp_item_sel.tornado:HK	OK	-	-	-	37	-	-	non_attack		
+RES	1d	sp_item_sel.shield:LK	OK	-	-	-	37	-	-	non_attack		
+RES	1d	sp_item_sel.shield:HK	OK	-	-	-	37	-	-	non_attack		
+RES	1d	sp_drill:*	OK	67	1	1	0	+20	+18		-	OTG
+RES	1d	sp_beat:*	OK	-	-	-	113	-	-	non_attack		
+RES	1d	sp_hyper_roll:*	OK	24	40	40	133	KD	-31	st_from_hit	KD	OTG

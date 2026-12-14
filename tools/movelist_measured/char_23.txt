@@ -1,37 +1,37 @@
 MVC2MRES 1
-RES	23	norm_5lp	OK	4	4	4	3	+5	-	unblocked
-RES	23	norm_5mp	OK	5	6	6	12	+1	-	st_from_hit,keep_act,chain,unblocked
-RES	23	norm_5hp	OK	13	12	12	8	+5	-2	
-RES	23	norm_5lk	OK	5	4	4	8	+0	-1	
-RES	23	norm_5mk	OK	7	8	8	12	-1	-6	st_from_hit,keep_act,chain
-RES	23	norm_5hk	OK	16	4	4	12	+9	+2	
-RES	23	norm_2lp	OK	4	4	4	4	+4	+3	
-RES	23	norm_2mp	OK	5	4	4	16	-1	-6	st_from_hit,keep_act,chain
-RES	23	norm_2hp	OK	5	12	12	12	Launch	-6	
-RES	23	norm_2lk	OK	6	6	6	8	-2	-3	
-RES	23	norm_2mk	OK	6	6	6	8	+5	+0	st_from_hit,keep_act,chain
-RES	23	norm_2hk	OK	7	6	6	26	KD	-14	
-RES	23	norm_jlp	OK	6	10	10	10	+5	+4	
-RES	23	norm_jmp	OK	6	2	2	0	+17	+12	st_from_hit,keep_act,keep_rec,chain
-RES	23	norm_jhp	OK	15	6	6	4	+13	+8	
-RES	23	norm_jlk	OK	10	7	7	9	+4	+3	
-RES	23	norm_jmk	OK	9	1	1	0	+18	+13	st_from_hit,keep_act,keep_rec,chain
-RES	23	norm_jhk	OK	9	8	8	10	+14	+9	
-RES	23	throw_j_4_6_hp	SKIP	-	-	-	-	-	-	
-RES	23	sp_gadou:LP	OK	13	1	1	33	Launch	-15	
-RES	23	sp_gadou:HP	OK	13	1	1	33	Launch	-15	
-RES	23	sp_kouryuu:LP	OK	5	14	14	29	Launch	-25	
-RES	23	sp_kouryuu:HP	OK	5	22	22	50	Launch	-54	
-RES	23	sp_danku:LK	OK	13	8	8	18	-1	-8	
-RES	23	sp_danku:HK	OK	9	34	24	24	KD	-14	far_whiff
-RES	23	sp_zenten:*	OK	-	-	-	104	-	-	non_attack
-RES	23	sp_kouten:*	OK	-	-	-	104	-	-	non_attack
-RES	23	sp_jdanku:LK	OK	9	8	8	10	+7	+0	air_low
-RES	23	sp_jdanku:HK	OK	5	34	24	20	-44	-51	
-RES	23	sp_sign:LK	OK	14	32	32	66	-13	-7	
-RES	23	sp_sign:HK	OK	64	32	32	66	-13	-7	
-RES	23	sp_shinkuu:*	OK	26	1	1	55	Launch	+2	
-RES	23	sp_rekka:*	OK	6	45	32	46	KD	-50	
-RES	23	sp_buraiken:*	OK	19	98	66	50	KD	-54	
-RES	23	sp_densetsu:*	OK	-	-	-	376	-	-	non_attack
-RES	23	sp_otoko:*	OK	-	-	-	296	-	-	non_attack
+RES	23	norm_5lp	OK	4	4	4	3	+5	-	unblocked	Launch	-
+RES	23	norm_5mp	OK	5	6	6	12	+1	-	st_from_hit,keep_act,chain,unblocked	Launch	
+RES	23	norm_5hp	OK	13	12	12	8	+5	-2		Launch	-
+RES	23	norm_5lk	OK	5	4	4	8	+0	-1		Launch	-
+RES	23	norm_5mk	OK	7	8	8	12	-1	-6	st_from_hit,keep_act,chain	Launch	
+RES	23	norm_5hk	OK	16	4	4	12	+9	+2		Launch	-
+RES	23	norm_2lp	OK	4	4	4	4	+4	+3		Launch	-
+RES	23	norm_2mp	OK	5	4	4	16	-1	-6	st_from_hit,keep_act,chain	Launch	
+RES	23	norm_2hp	OK	5	12	12	12	Launch	-6		Launch	-
+RES	23	norm_2lk	OK	6	6	6	8	-2	-3		-	OTG
+RES	23	norm_2mk	OK	6	6	6	8	+5	+0	st_from_hit,keep_act,chain	-	
+RES	23	norm_2hk	OK	7	6	6	26	KD	-14		-	OTG
+RES	23	norm_jlp	OK	6	10	10	10	+5	+4		Launch	OTG
+RES	23	norm_jmp	OK	6	2	2	0	+17	+12	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	23	norm_jhp	OK	15	6	6	4	+13	+8		Launch	-
+RES	23	norm_jlk	OK	10	7	7	9	+4	+3		Launch	OTG
+RES	23	norm_jmk	OK	9	1	1	0	+18	+13	st_from_hit,keep_act,keep_rec,chain	-	
+RES	23	norm_jhk	OK	9	8	8	10	+14	+9		Launch	-
+RES	23	throw_j_4_6_hp	SKIP	-	-	-	-	-	-			
+RES	23	sp_gadou:LP	OK	13	1	1	33	Launch	-15		Launch	-
+RES	23	sp_gadou:HP	OK	13	1	1	33	Launch	-15		Launch	-
+RES	23	sp_kouryuu:LP	OK	5	14	14	29	Launch	-25		Launch	-
+RES	23	sp_kouryuu:HP	OK	5	22	22	50	Launch	-54		Launch	-
+RES	23	sp_danku:LK	OK	13	8	8	18	-1	-8		Launch	-
+RES	23	sp_danku:HK	OK	9	34	24	24	KD	-14	far_whiff	KD	-
+RES	23	sp_zenten:*	OK	-	-	-	104	-	-	non_attack		
+RES	23	sp_kouten:*	OK	-	-	-	104	-	-	non_attack		
+RES	23	sp_jdanku:LK	OK	9	8	8	10	+7	+0	air_low	Launch	-
+RES	23	sp_jdanku:HK	OK	5	34	24	20	-44	-51		KD	-
+RES	23	sp_sign:LK	OK	14	32	32	66	-13	-7		Launch	-
+RES	23	sp_sign:HK	OK	64	32	32	66	-13	-7		Launch	-
+RES	23	sp_shinkuu:*	OK	26	1	1	55	Launch	+2		Launch	-
+RES	23	sp_rekka:*	OK	6	45	32	46	KD	-50		KD	OTG
+RES	23	sp_buraiken:*	OK	19	98	66	50	KD	-54		KD	Hold
+RES	23	sp_densetsu:*	OK	-	-	-	376	-	-	non_attack		
+RES	23	sp_otoko:*	OK	-	-	-	296	-	-	non_attack		

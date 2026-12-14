@@ -1,53 +1,53 @@
 MVC2MRES 1
-RES	25	norm_5lp:near	OK	5	2	2	4	+6	+5	anim=0700
-RES	25	norm_5lp:far	OK	3	2	2	6	+4	-	unblocked,anim=0703
-RES	25	norm_5mp:near	OK	5	6	6	8	Launch	+0	st_from_hit,keep_act,chain,anim=0701
-RES	25	norm_5mp:far	OK	8	7	7	13	-1	-	st_from_hit,keep_act,chain,unblocked,anim=0704
-RES	25	norm_5hp:near	OK	7	6	6	20	+5	-2	anim=0702
-RES	25	norm_5hp:far	OK	12	0	0	0	-	-	st_only,keep_act,keep_rec,anim=0705
-RES	25	norm_5lk:near	OK	5	2	2	6	+4	+3	st_from_hit,anim=0800
-RES	25	norm_5lk:far	OK	6	5	5	8	-1	-2	anim=0803
-RES	25	norm_5mk:near	OK	9	4	4	12	+3	-2	st_from_hit,keep_act,chain,anim=0801
-RES	25	norm_5mk:far	OK	8	7	7	16	-4	-9	st_from_hit,keep_act,chain,anim=0804
-RES	25	norm_5hk:near	OK	7	6	6	20	Launch	-8	st_from_hit,anim=0802
-RES	25	norm_5hk:far	OK	12	9	9	19	Launch	-10	anim=0805
-RES	25	norm_2lp:near	OK	3	2	2	4	+6	+5	st_from_hit,anim=0900
-RES	25	norm_2lp:far	OK	7	2	2	8	+2	+1	anim=0903
-RES	25	norm_2mp:near	OK	5	4	4	8	+7	+2	st_from_hit,keep_act,chain,anim=0901
-RES	25	norm_2mp:far	OK	8	7	7	11	+1	-4	st_from_hit,keep_act,chain,anim=0904
-RES	25	norm_2hp:near	OK	7	0	0	0	-	-	st_only,keep_act,keep_rec,anim=0902
-RES	25	norm_2hp:far	OK	9	4	4	20	+5	-2	anim=0905
-RES	25	norm_2lk:near	OK	5	2	2	6	+4	+3	st_from_hit,anim=0a00
-RES	25	norm_2lk:far	OK	5	13	13	8	+1	-8	anim=0a03
-RES	25	norm_2mk:near	OK	9	4	4	12	+3	-2	st_from_hit,keep_act,chain,anim=0a01
-RES	25	norm_2mk:far	RANGE_MISMATCH	-	-	-	-	-	-	anim=0a01,want=0a04,gap=190,dy=0
-RES	25	norm_2hk:near	OK	13	6	6	18	KD	-6	st_from_hit,anim=0a02
-RES	25	norm_2hk:far	OK	5	17	17	10	KD	-8	anim=0a05
-RES	25	norm_jlp:near	OK	9	4	4	8	+8	+7	anim=0b00
-RES	25	norm_jlp:far	OK	7	2	2	8	-	-	whiffed,unblocked,anim=0b06
-RES	25	norm_jmp:near	OK	9	2	2	0	+17	+12	st_from_hit,keep_act,keep_rec,chain,anim=0b01
-RES	25	norm_jmp:far	RANGE_UNPROVEN	-	-	-	-	-	-	no_chained_anim,first=0b06,want=0b07,gap=190
-RES	25	norm_jhp:near	OK	13	4	4	8	+15	+10	anim=0b02
-RES	25	norm_jhp:far	OK	13	6	6	24	+17	+10	anim=0b08
-RES	25	norm_jlk:near	OK	4	2	2	4	+6	+5	anim=0c00
-RES	25	norm_jlk:far	OK	8	5	5	9	+3	+2	anim=0c06
-RES	25	norm_jmk:near	OK	7	1	1	0	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed,anim=0c01
-RES	25	norm_jmk:far	OK	8	2	2	0	+17	+12	st_from_hit,keep_act,keep_rec,chain,anim=0c07
-RES	25	norm_jhk:near	OK	9	4	4	8	+16	+11	anim=0c02
-RES	25	norm_jhk:far	OK	10	9	9	13	+17	+12	anim=0c08
-RES	25	cmd_j_2hp	OK	15	37	37	1	+12	+5	
-RES	25	cmd_j_2lk	OK	15	37	37	6	+0	-1	far_whiff
-RES	25	cmd_j_2mk	OK	15	4	4	6	+9	+4	st_from_hit,keep_act,chain
-RES	25	cmd_j_2hk	OK	15	20	20	6	-2	-7	
-RES	25	throw_63214_hp	SKIP	-	-	-	-	-	-	
-RES	25	throw_j_2_4_6_hp	SKIP	-	-	-	-	-	-	
-RES	25	sp_fire:*	OK	17	1	1	35	-20	-14	
-RES	25	sp_frei:LP	OK	25	1	1	61	KD	-40	st_from_hit
-RES	25	sp_frei:HP	OK	31	1	1	107	KD	-35	st_from_hit
-RES	25	sp_brast:LK	OK	15	1	1	51	KD	-	unblocked
-RES	25	sp_brast:HK	OK	19	1	1	100	KD	-	unblocked
-RES	25	sp_teleport:L	OK	-	-	-	92	-	-	non_attack
-RES	25	sp_teleport:H	OK	-	-	-	92	-	-	non_attack
-RES	25	sp_float:*	OK	-	-	-	20	-	-	non_attack
-RES	25	sp_inferno:*	OK	34	1	1	155	HKD	-42	st_from_hit
-RES	25	sp_strike:*	OK	-	-	-	130	-	-	non_attack
+RES	25	norm_5lp:near	OK	5	2	2	4	+6	+5	anim=0700	Launch	-
+RES	25	norm_5lp:far	OK	3	2	2	6	+4	-	unblocked,anim=0703	Launch	-
+RES	25	norm_5mp:near	OK	5	6	6	8	Launch	+0	st_from_hit,keep_act,chain,anim=0701	Launch	
+RES	25	norm_5mp:far	OK	8	7	7	13	-1	-	st_from_hit,keep_act,chain,unblocked,anim=0704	Launch	
+RES	25	norm_5hp:near	OK	7	6	6	20	+5	-2	anim=0702	Launch	-
+RES	25	norm_5hp:far	OK	12	0	0	0	-	-	st_only,keep_act,keep_rec,anim=0705	Launch	-
+RES	25	norm_5lk:near	OK	5	2	2	6	+4	+3	st_from_hit,anim=0800	Launch	-
+RES	25	norm_5lk:far	OK	6	5	5	8	-1	-2	anim=0803	Launch	OTG
+RES	25	norm_5mk:near	OK	9	4	4	12	+3	-2	st_from_hit,keep_act,chain,anim=0801	Launch	
+RES	25	norm_5mk:far	OK	8	7	7	16	-4	-9	st_from_hit,keep_act,chain,anim=0804	Launch	
+RES	25	norm_5hk:near	OK	7	6	6	20	Launch	-8	st_from_hit,anim=0802	Launch	-
+RES	25	norm_5hk:far	OK	12	9	9	19	Launch	-10	anim=0805	Launch	-
+RES	25	norm_2lp:near	OK	3	2	2	4	+6	+5	st_from_hit,anim=0900	Launch	-
+RES	25	norm_2lp:far	OK	7	2	2	8	+2	+1	anim=0903	-	OTG
+RES	25	norm_2mp:near	OK	5	4	4	8	+7	+2	st_from_hit,keep_act,chain,anim=0901	Launch	
+RES	25	norm_2mp:far	OK	8	7	7	11	+1	-4	st_from_hit,keep_act,chain,anim=0904	-	
+RES	25	norm_2hp:near	OK	7	0	0	0	-	-	st_only,keep_act,keep_rec,anim=0902	Launch	-
+RES	25	norm_2hp:far	OK	9	4	4	20	+5	-2	anim=0905	Launch	OTG
+RES	25	norm_2lk:near	OK	5	2	2	6	+4	+3	st_from_hit,anim=0a00	-	OTG
+RES	25	norm_2lk:far	OK	5	13	13	8	+1	-8	anim=0a03	-	OTG
+RES	25	norm_2mk:near	OK	9	4	4	12	+3	-2	st_from_hit,keep_act,chain,anim=0a01	-	
+RES	25	norm_2mk:far	RANGE_MISMATCH	-	-	-	-	-	-	anim=0a01,want=0a04,gap=190,dy=0		
+RES	25	norm_2hk:near	OK	13	6	6	18	KD	-6	st_from_hit,anim=0a02	-	OTG
+RES	25	norm_2hk:far	OK	5	17	17	10	KD	-8	anim=0a05	-	OTG
+RES	25	norm_jlp:near	OK	9	4	4	8	+8	+7	anim=0b00	Launch	-
+RES	25	norm_jlp:far	OK	7	2	2	8	-	-	whiffed,unblocked,anim=0b06	Launch	-
+RES	25	norm_jmp:near	OK	9	2	2	0	+17	+12	st_from_hit,keep_act,keep_rec,chain,anim=0b01	Launch	
+RES	25	norm_jmp:far	RANGE_UNPROVEN	-	-	-	-	-	-	no_chained_anim,first=0b06,want=0b07,gap=190		
+RES	25	norm_jhp:near	OK	13	4	4	8	+15	+10	anim=0b02	Launch	-
+RES	25	norm_jhp:far	OK	13	6	6	24	+17	+10	anim=0b08	Launch	-
+RES	25	norm_jlk:near	OK	4	2	2	4	+6	+5	anim=0c00	Launch	-
+RES	25	norm_jlk:far	OK	8	5	5	9	+3	+2	anim=0c06	Launch	-
+RES	25	norm_jmk:near	OK	7	1	1	0	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed,anim=0c01	Launch	
+RES	25	norm_jmk:far	OK	8	2	2	0	+17	+12	st_from_hit,keep_act,keep_rec,chain,anim=0c07	Launch	
+RES	25	norm_jhk:near	OK	9	4	4	8	+16	+11	anim=0c02	Launch	-
+RES	25	norm_jhk:far	OK	10	9	9	13	+17	+12	anim=0c08	Launch	-
+RES	25	cmd_j_2hp	OK	15	37	37	1	+12	+5		Launch	-
+RES	25	cmd_j_2lk	OK	15	37	37	6	+0	-1	far_whiff	Launch	-
+RES	25	cmd_j_2mk	OK	15	4	4	6	+9	+4	st_from_hit,keep_act,chain	Launch	
+RES	25	cmd_j_2hk	OK	15	20	20	6	-2	-7		Launch	OTG
+RES	25	throw_63214_hp	SKIP	-	-	-	-	-	-			
+RES	25	throw_j_2_4_6_hp	SKIP	-	-	-	-	-	-			
+RES	25	sp_fire:*	OK	17	1	1	35	-20	-14		Launch	-
+RES	25	sp_frei:LP	OK	25	1	1	61	KD	-40	st_from_hit	KD	-
+RES	25	sp_frei:HP	OK	31	1	1	107	KD	-35	st_from_hit	KD	-
+RES	25	sp_brast:LK	OK	15	1	1	51	KD	-	unblocked	KD	-
+RES	25	sp_brast:HK	OK	19	1	1	100	KD	-	unblocked	KD	-
+RES	25	sp_teleport:L	OK	-	-	-	92	-	-	non_attack		
+RES	25	sp_teleport:H	OK	-	-	-	92	-	-	non_attack		
+RES	25	sp_float:*	OK	-	-	-	20	-	-	non_attack		
+RES	25	sp_inferno:*	OK	34	1	1	155	HKD	-42	st_from_hit	HKD	-
+RES	25	sp_strike:*	OK	-	-	-	130	-	-	non_attack		

@@ -27,6 +27,8 @@ Input `236+LK`, status OK.
 | rec | 63 | 63 |  |
 | hit | -29 | -20 | +9 |
 | blk | -36 | -27 | +9 |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit
 - code timer: `shl2a_00_move:91 timer0 {'LK': 28, 'HK': 28}`
@@ -43,6 +45,8 @@ Input `236+HK`, status OK.
 | rec | 67 | 67 |  |
 | hit | -33 | -24 | +9 |
 | blk | -40 | -31 | +9 |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit
 - code timer: `shl2a_00_move:91 timer0 {'LK': 28, 'HK': 28}`
@@ -59,6 +63,8 @@ Input `63214+K`, status OK.
 | rec | 43 | 13 | -30 |
 | hit | Launch | Launch |  |
 | blk | -16 | +16 | +32 |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit
 - code timer: `shl2a_01_init:110 timer0 {'LK': 60, 'HK': 60}`
@@ -75,6 +81,7 @@ Input `air 214+LP`, status OK.
 | rec | 42 | 42 |  |
 | hit | - | -14 |  |
 | blk | - | -15 |  |
+| vs air | Launch | Launch |  |
 
 Harness note: st_from_hit,air_low
 - code timer: `shl2a_04_init:75 timer0 {'LP': 60, 'HP': 60}`
@@ -90,6 +97,7 @@ Input `air 214+HP`, status OK.
 | rec | 36 | 36 |  |
 | hit | - | -8 |  |
 | blk | - | - |  |
+| vs air | Launch | Launch |  |
 
 Harness note: unblocked,air_low,not_air
 - code timer: `shl2a_04_init:75 timer0 {'LP': 60, 'HP': 60}`

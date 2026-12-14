@@ -1,25 +1,25 @@
 MVC2MRES 1
-RES	2f	norm_5lp	OK	5	3	3	20	-11	-	unblocked
-RES	2f	norm_5mp	OK	8	2	2	34	-17	-	st_from_hit,keep_act,chain,unblocked,mash_spaced
-RES	2f	norm_5hp	OK	11	2	2	45	-22	-29	
-RES	2f	norm_5lk	OK	4	4	4	16	-8	-	unblocked
-RES	2f	norm_5mk	OK	9	5	5	22	-8	-	st_from_hit,keep_act,chain,chain_whiffed
-RES	2f	norm_5hk	OK	16	1	1	31	Launch	-14	
-RES	2f	norm_2lp	OK	4	3	3	13	-4	-5	
-RES	2f	norm_2mp	OK	11	3	3	24	-8	-13	st_from_hit,keep_act,chain,mash_spaced
-RES	2f	norm_2hp	OK	11	2	2	37	Launch	-21	
-RES	2f	norm_2lk	OK	5	3	3	12	-3	-4	
-RES	2f	norm_2mk	OK	8	2	2	22	Launch	-10	st_from_hit,keep_act,chain
-RES	2f	norm_2hk	OK	11	3	3	34	KD	-19	
-RES	2f	norm_jlp	OK	6	10	10	16	-14	-15	
-RES	2f	norm_jmp	OK	6	1	1	0	+18	+13	st_from_hit,keep_act,keep_rec,chain,mash_spaced
-RES	2f	norm_jhp	OK	10	2	2	25	-14	-19	keep_rec
-RES	2f	norm_jlk	OK	5	18	18	4	+6	+5	
-RES	2f	norm_jmk	OK	6	1	1	0	+18	+13	st_from_hit,keep_act,keep_rec,chain
-RES	2f	norm_jhk	OK	9	1	1	27	+16	+9	keep_rec
-RES	2f	sp_shuriken:*	OK	14	1	1	49	-11	-4	st_from_hit
-RES	2f	sp_rapid:*	OK	5	53	23	17	-3	-11	
-RES	2f	sp_dash:*	OK	1	43	23	4	Launch	-48	far_clock,keep_rec
-RES	2f	sp_raimei:*	OK	21	1	1	125	Launch	-3	st_from_hit
-RES	2f	sp_hshuriken:*	OK	22	1	1	77	Launch	-42	st_from_hit
-RES	2f	sp_elem_k:*	OK	-	-	-	95	-	-	non_attack
+RES	2f	norm_5lp	OK	5	3	3	20	-11	-	unblocked	Launch	-
+RES	2f	norm_5mp	OK	8	2	2	34	-17	-	st_from_hit,keep_act,chain,unblocked,mash_spaced	Launch	
+RES	2f	norm_5hp	OK	11	2	2	45	-22	-29		Launch	OTG
+RES	2f	norm_5lk	OK	4	4	4	16	-8	-	unblocked	Launch	-
+RES	2f	norm_5mk	OK	9	5	5	22	-8	-	st_from_hit,keep_act,chain,chain_whiffed	Launch	
+RES	2f	norm_5hk	OK	16	1	1	31	Launch	-14		Launch	OTG
+RES	2f	norm_2lp	OK	4	3	3	13	-4	-5		-	OTG
+RES	2f	norm_2mp	OK	11	3	3	24	-8	-13	st_from_hit,keep_act,chain,mash_spaced	-	
+RES	2f	norm_2hp	OK	11	2	2	37	Launch	-21		Launch	OTG
+RES	2f	norm_2lk	OK	5	3	3	12	-3	-4		Launch	-
+RES	2f	norm_2mk	OK	8	2	2	22	Launch	-10	st_from_hit,keep_act,chain	Launch	
+RES	2f	norm_2hk	OK	11	3	3	34	KD	-19		-	OTG
+RES	2f	norm_jlp	OK	6	10	10	16	-14	-15		Launch	OTG
+RES	2f	norm_jmp	OK	6	1	1	0	+18	+13	st_from_hit,keep_act,keep_rec,chain,mash_spaced	Launch	
+RES	2f	norm_jhp	OK	10	2	2	25	-14	-19	keep_rec	Launch	OTG
+RES	2f	norm_jlk	OK	5	18	18	4	+6	+5		Launch	OTG
+RES	2f	norm_jmk	OK	6	1	1	0	+18	+13	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	2f	norm_jhk	OK	9	1	1	27	+16	+9	keep_rec	Launch	OTG
+RES	2f	sp_shuriken:*	OK	14	1	1	49	-11	-4	st_from_hit	Launch	-
+RES	2f	sp_rapid:*	OK	5	53	23	17	-3	-11		Launch	-
+RES	2f	sp_dash:*	OK	1	43	23	4	Launch	-48	far_clock,keep_rec	Launch	-
+RES	2f	sp_raimei:*	OK	21	1	1	125	Launch	-3	st_from_hit	Launch	OTG
+RES	2f	sp_hshuriken:*	OK	22	1	1	77	Launch	-42	st_from_hit	Launch	OTG
+RES	2f	sp_elem_k:*	OK	-	-	-	95	-	-	non_attack		

@@ -13,6 +13,7 @@ Input `236+LK`, status OK.
 | rec | 29 | 29 |  |
 | hit | +6 | +72 | +66 |
 | blk | -1 | -1 |  |
+| vs air | Launch | Launch |  |
 
 Harness note: st_from_hit
 - code timer: `shl36_03_catch:155 timer0 {'LK': 60, 'HK': 60}`
@@ -30,6 +31,7 @@ Input `236+HK`, status OK.
 | rec | 35 | 35 |  |
 | hit | +0 | +66 | +66 |
 | blk | -7 | -7 |  |
+| vs air | Launch | Launch |  |
 
 Harness note: st_from_hit
 - code timer: `shl36_03_catch:155 timer0 {'LK': 60, 'HK': 60}`
@@ -47,6 +49,8 @@ Input `214+PP`, status OK.
 | rec | 176 | 176 |  |
 | hit | Launch | KD |  |
 | blk | -150 | -112 | +38 |
+| vs air | Launch | KD |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit
 - code timer: `shl36_01_move:104 timer0 {'LP': 1, 'HP': 1}`
@@ -68,6 +72,8 @@ Input `236+KK`, status OK.
 | rec | 185 | 172 | -13 |
 | hit | HKD | HKD |  |
 | blk | -168 | -40 | +128 |
+| vs air | HKD | HKD |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit
 - code timer: `pls36_01_init0:117 timer0 {'LK': 140, 'HK': 140}`
@@ -91,6 +97,8 @@ Input `236+PP`, status OK.
 | rec | 70 | 70 |  |
 | hit | Launch | Launch |  |
 | blk | +12 | +13 | +1 |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit
 - code timer: `pls36_03_move:121 timer0 {'LP': 60, 'HP': 60}`
@@ -112,6 +120,8 @@ Input `214+KK`, status OK.
 | rec | 8 | 210 | +202 |
 | hit | +14 | HKD |  |
 | blk | +20 | -57 | -77 |
+| vs air | Launch | HKD |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit
 - code timer: `shl36_04_init:98 timer1 {'LK': 20, 'HK': 20}`

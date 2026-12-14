@@ -13,14 +13,18 @@
       "act": "26",
       "rec": "-",
       "hit": "Launch",
-      "blk": "-"
+      "blk": "-",
+      "air": "Launch",
+      "down": "OTG"
     },
     "measured": {
       "st": "11",
       "act": "26",
       "rec": "-",
       "hit": "Launch",
-      "blk": "-19"
+      "blk": "-19",
+      "air": "Launch",
+      "down": "OTG"
     },
     "deltas": {
       "blk": null
@@ -44,14 +48,18 @@
       "act": "26",
       "rec": "-",
       "hit": "Launch",
-      "blk": "-"
+      "blk": "-",
+      "air": "Launch",
+      "down": "OTG"
     },
     "measured": {
       "st": "11",
       "act": "26",
       "rec": "43",
       "hit": "Launch",
-      "blk": "-19"
+      "blk": "-19",
+      "air": "Launch",
+      "down": "OTG"
     },
     "deltas": {
       "blk": null
@@ -75,19 +83,24 @@
       "act": "30",
       "rec": "-",
       "hit": "-",
-      "blk": "-"
+      "blk": "-",
+      "air": "Launch",
+      "down": "OTG"
     },
     "measured": {
       "st": "22",
       "act": "10",
       "rec": "17",
       "hit": "KD",
-      "blk": "-9"
+      "blk": "-9",
+      "air": "KD",
+      "down": "OTG"
     },
     "deltas": {
       "act": -20,
       "hit": null,
-      "blk": null
+      "blk": null,
+      "air": null
     },
     "note": "",
     "code_timers": [
@@ -108,19 +121,24 @@
       "act": "30",
       "rec": "-",
       "hit": "-",
-      "blk": "-"
+      "blk": "-",
+      "air": "Launch",
+      "down": "OTG"
     },
     "measured": {
       "st": "22",
       "act": "20",
       "rec": "17",
       "hit": "KD",
-      "blk": "-19"
+      "blk": "-19",
+      "air": "KD",
+      "down": "OTG"
     },
     "deltas": {
       "act": -10,
       "hit": null,
-      "blk": null
+      "blk": null,
+      "air": null
     },
     "note": "",
     "code_timers": [
@@ -172,14 +190,16 @@
       "act": "86",
       "rec": "52",
       "hit": "HKD",
-      "blk": "-120"
+      "blk": "-120",
+      "air": "HKD"
     },
     "measured": {
       "st": "7",
       "act": "86",
       "rec": "52",
       "hit": "HKD",
-      "blk": "-39"
+      "blk": "-39",
+      "air": "HKD"
     },
     "deltas": {
       "blk": 81

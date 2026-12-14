@@ -13,6 +13,8 @@ Input `236+LK`, status OK.
 | rec | - | - |  |
 | hit | Launch | Launch |  |
 | blk | - | -19 |  |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit,contact_cut,keep_act,keep_rec
 - code timer: `tackle_move:1150 timer1 {'LK': 0, 'HK': 0}`
@@ -28,6 +30,8 @@ Input `236+HK`, status OK.
 | rec | - | 43 |  |
 | hit | Launch | Launch |  |
 | blk | - | -19 |  |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 - code timer: `tackle_move:1150 timer1 {'LK': 0, 'HK': 0}`
 
 ## Colossus (32): Giant Swing (LP) `sp_swing:LP`
@@ -41,6 +45,8 @@ Input `236+LP`, status OK.
 | rec | - | 17 |  |
 | hit | - | KD |  |
 | blk | - | -9 |  |
+| vs air | Launch | KD |  |
+| vs downed | OTG | OTG |  |
 - code timer: `swing_move:1266 timer0 {'LP': 10, 'HP': 20}`
 
 ## Colossus (32): Giant Swing (HP) `sp_swing:HP`
@@ -54,6 +60,8 @@ Input `236+HP`, status OK.
 | rec | - | 17 |  |
 | hit | - | KD |  |
 | blk | - | -19 |  |
+| vs air | Launch | KD |  |
+| vs downed | OTG | OTG |  |
 - code timer: `swing_move:1266 timer0 {'LP': 10, 'HP': 20}`
 
 ## Colossus (32): Super Armor `sp_armor:*`
@@ -82,5 +90,6 @@ Input `236+PP`, status OK.
 | rec | 52 | 52 |  |
 | hit | HKD | HKD |  |
 | blk | -120 | -39 | +81 |
+| vs air | HKD | HKD |  |
 - code timer: `dive_init:1425 timer0 {'*': 50}`
 - code timer: `dive_rise:1461 timer0 {'*': 0}`

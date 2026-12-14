@@ -1,46 +1,46 @@
 MVC2MRES 1
-RES	1e	norm_5lp	OK	5	3	3	3	+6	-	unblocked
-RES	1e	norm_5mp	OK	4	7	7	14	-2	-	st_from_hit,keep_act,chain,unblocked
-RES	1e	norm_5hp	OK	6	8	8	16	+1	-6	
-RES	1e	norm_5lk	OK	7	10	10	6	-4	-5	
-RES	1e	norm_5mk	OK	6	6	6	8	+5	+0	st_from_hit,keep_act,chain
-RES	1e	norm_5hk	OK	10	8	8	7	+10	+3	
-RES	1e	norm_2lp	OK	4	4	4	4	+4	+3	
-RES	1e	norm_2mp	OK	5	4	4	8	+7	+2	st_from_hit,keep_act,chain
-RES	1e	norm_2hp	OK	5	12	12	11	Launch	-5	
-RES	1e	norm_2lk	OK	5	6	6	4	+2	+1	
-RES	1e	norm_2mk	OK	6	6	6	8	+5	+0	st_from_hit,keep_act,chain
-RES	1e	norm_2hk	OK	7	6	6	26	KD	-14	
-RES	1e	norm_jlp	OK	6	10	10	0	+10	+9	
-RES	1e	norm_jmp	OK	6	2	2	0	+17	+12	st_from_hit,keep_act,keep_rec,chain
-RES	1e	norm_jhp	OK	9	6	6	4	+14	+9	
-RES	1e	norm_jlk	OK	8	10	10	0	+8	+7	
-RES	1e	norm_jmk	OK	10	1	1	0	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed,air_close
-RES	1e	norm_jhk	OK	8	6	6	8	+11	+6	
-RES	1e	cmd_6_hp	OK	27	8	8	16	-1	-6	
-RES	1e	cmd_6_hk	OK	17	2	2	9	+8	+3	
-RES	1e	cmd_j_8mk	OK	5	3	3	0	+16	+11	st_from_hit,keep_act,keep_rec,chain
-RES	1e	cmd_j_8hk	OK	13	6	6	9	+13	+8	
-RES	1e	throw_63214_hk	SKIP	-	-	-	-	-	-	
-RES	1e	throw_j_4_6_hp	SKIP	-	-	-	-	-	-	
-RES	1e	sp_hadou:LP	OK	13	1	1	43	-14	-21	st_from_hit
-RES	1e	sp_hadou:HP	OK	12	1	1	40	-11	-18	st_from_hit
-RES	1e	sp_shouryuu:LP	OK	5	14	14	36	KD	-32	
-RES	1e	sp_shouryuu:HP	OK	2	25	25	62	Launch	-66	
-RES	1e	sp_tatsumaki:LK	OK	3	18	6	20	KD	-4	
-RES	1e	sp_tatsumaki:HK	OK	3	36	10	20	KD	-4	
-RES	1e	sp_jtatsumaki:LK	OK	7	15	6	19	+15	+8	
-RES	1e	sp_jtatsumaki:HK	OK	7	27	9	7	+15	+8	
-RES	1e	sp_zankuu:LP	OK	9	1	1	19	+10	+3	
-RES	1e	sp_zankuu:HP	OK	9	1	1	21	+8	+1	st_from_hit
-RES	1e	sp_ashura:LP	OK	-	-	-	58	-	-	non_attack
-RES	1e	sp_ashura:LK	OK	-	-	-	51	-	-	non_attack
-RES	1e	sp_ashura_b:LP	OK	-	-	-	30	-	-	non_attack
-RES	1e	sp_ashura_b:LK	OK	-	-	-	32	-	-	non_attack
+RES	1e	norm_5lp	OK	5	3	3	3	+6	-	unblocked	Launch	-
+RES	1e	norm_5mp	OK	4	7	7	14	-2	-	st_from_hit,keep_act,chain,unblocked	Launch	
+RES	1e	norm_5hp	OK	6	8	8	16	+1	-6		Launch	-
+RES	1e	norm_5lk	OK	7	10	10	6	-4	-5		Launch	OTG
+RES	1e	norm_5mk	OK	6	6	6	8	+5	+0	st_from_hit,keep_act,chain	Launch	
+RES	1e	norm_5hk	OK	10	8	8	7	+10	+3		Launch	-
+RES	1e	norm_2lp	OK	4	4	4	4	+4	+3		Launch	OTG
+RES	1e	norm_2mp	OK	5	4	4	8	+7	+2	st_from_hit,keep_act,chain	Launch	
+RES	1e	norm_2hp	OK	5	12	12	11	Launch	-5		Launch	-
+RES	1e	norm_2lk	OK	5	6	6	4	+2	+1		-	OTG
+RES	1e	norm_2mk	OK	6	6	6	8	+5	+0	st_from_hit,keep_act,chain	-	
+RES	1e	norm_2hk	OK	7	6	6	26	KD	-14		-	OTG
+RES	1e	norm_jlp	OK	6	10	10	0	+10	+9		Launch	OTG
+RES	1e	norm_jmp	OK	6	2	2	0	+17	+12	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	1e	norm_jhp	OK	9	6	6	4	+14	+9		Launch	OTG
+RES	1e	norm_jlk	OK	8	10	10	0	+8	+7		Launch	OTG
+RES	1e	norm_jmk	OK	10	1	1	0	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed,air_close	-	
+RES	1e	norm_jhk	OK	8	6	6	8	+11	+6		Launch	OTG
+RES	1e	cmd_6_hp	OK	17	8	8	16	-1	-6		Launch	OTG
+RES	1e	cmd_6_hk	OK	17	2	2	9	+8	+3		Launch	-
+RES	1e	cmd_j_8mk	OK	5	3	3	0	+16	+11	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	1e	cmd_j_8hk	OK	13	6	6	9	+13	+8		Launch	OTG
+RES	1e	throw_63214_hk	SKIP	-	-	-	-	-	-			
+RES	1e	throw_j_4_6_hp	SKIP	-	-	-	-	-	-			
+RES	1e	sp_hadou:LP	OK	13	1	1	43	-14	-21	st_from_hit	Launch	-
+RES	1e	sp_hadou:HP	OK	12	1	1	40	-11	-18	st_from_hit	Launch	-
+RES	1e	sp_shouryuu:LP	OK	5	14	14	36	KD	-32		KD	-
+RES	1e	sp_shouryuu:HP	OK	2	25	25	62	Launch	-66		Launch	-
+RES	1e	sp_tatsumaki:LK	OK	3	18	6	20	KD	-4		KD	-
+RES	1e	sp_tatsumaki:HK	OK	3	36	10	20	KD	-4		KD	-
+RES	1e	sp_jtatsumaki:LK	OK	7	15	6	19	+15	+8		Launch	-
+RES	1e	sp_jtatsumaki:HK	OK	7	27	9	7	+15	+8		Launch	-
+RES	1e	sp_zankuu:LP	OK	9	1	1	19	+10	+3		Launch	-
+RES	1e	sp_zankuu:HP	OK	9	1	1	21	+8	+1	st_from_hit	Launch	-
+RES	1e	sp_ashura:LP	OK	-	-	-	58	-	-	non_attack		
+RES	1e	sp_ashura:LK	OK	-	-	-	51	-	-	non_attack		
+RES	1e	sp_ashura_b:LP	OK	-	-	-	30	-	-	non_attack		
+RES	1e	sp_ashura_b:LK	OK	-	-	-	32	-	-	non_attack		
 RES	1e	sp_kuujin:LK	OK	13	11	11	12	+1	+0		HKD	OTG
 RES	1e	sp_kuujin:HK	OK	17	11	11	4	+12	+11		Launch	OTG
-RES	1e	sp_tenma:*	OK	17	1	1	87	KD	+5	st_from_hit
-RES	1e	sp_shungoku:*	OK	5	3	3	175	KD	-	unblocked
-RES	1e	sp_gou_shouryuu:*	OK	5	58	40	64	Launch	-54	far_clock,keep_rec
-RES	1e	sp_gou_hadou:*	OK	28	1	1	75	KD	-8	st_from_hit
-RES	1e	sp_gou_rasen:*	OK	25	42	22	50	KD	-88	
+RES	1e	sp_tenma:*	OK	17	1	1	87	KD	+5	st_from_hit	KD	OTG
+RES	1e	sp_shungoku:*	OK	5	3	3	175	KD	-	unblocked	KD	-
+RES	1e	sp_gou_shouryuu:*	OK	5	58	40	64	Launch	-54	far_clock,keep_rec	Launch	OTG
+RES	1e	sp_gou_hadou:*	OK	28	1	1	75	KD	-8	st_from_hit	KD	-
+RES	1e	sp_gou_rasen:*	OK	25	42	22	50	KD	-88		KD	-

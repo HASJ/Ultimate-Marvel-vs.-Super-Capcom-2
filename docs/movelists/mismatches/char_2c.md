@@ -13,6 +13,7 @@ Input `5HK`, status OK.
 | rec | 16 | 16 |  |
 | hit | Launch | Launch |  |
 | blk | -10 | -12 | -2 |
+| vs air | Launch | Launch |  |
 
 ## Magneto (2c): Crouch HK `norm_2hk`
 
@@ -25,6 +26,7 @@ Input `2HK`, status OK.
 | rec | - | 8 |  |
 | hit | KD | KD |  |
 | blk | - | -25 |  |
+| vs downed | OTG | OTG |  |
 
 ## Magneto (2c): EM Disruptor (LP) `sp_disrupt:LP`
 
@@ -67,6 +69,7 @@ Input `63214+K`, status OK.
 | rec | 55 | 45 | -10 |
 | hit | -44 | Launch |  |
 | blk | -38 | -26 | +12 |
+| vs air | Launch | Launch |  |
 - code timer: `shl2c_03_start:175 timer0 {'LK': 32, 'HK': 32}`
 - code timer: `shl2c_03_start:176 timer1 {'LK': 16, 'HK': 16}`
 - code timer: `shl2c_03_fly:209 timer0 {'LK': 64, 'HK': 64}`
@@ -87,6 +90,7 @@ Input `air 896+P`, status OK.
 | rec | 40 | 40 |  |
 | hit | - | -6 |  |
 | blk | - | -13 |  |
+| vs air | Launch | Launch |  |
 
 Harness note: st_from_hit
 - code timer: `sp_jblast:1066 cancel_timer {'LP': 16, 'HP': 16}`
@@ -102,6 +106,8 @@ Input `236+PP`, status OK.
 | rec | 71 | 87 | +16 |
 | hit | KD | KD |  |
 | blk | -46 | -51 | -5 |
+| vs air | KD | KD |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit
 - code timer: `shl2c_02_shock_wait:145 timer0 {'LP': 10, 'HP': 10}`
@@ -120,6 +126,8 @@ Input `236+KK`, status OK.
 | rec | 141 | 119 | -22 |
 | hit | KD | KD |  |
 | blk | -114 | +11 | +125 |
+| vs air | KD | KD |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit
 - code timer: `tempest_start:847 timer1 {'LK': 96, 'HK': 96}`

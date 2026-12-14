@@ -1,38 +1,38 @@
 MVC2MRES 1
-RES	04	norm_5lp	OK	5	3	3	14	-5	-6	
-RES	04	norm_5mp	OK	6	5	5	16	+0	-5	st_from_hit,keep_act,chain
-RES	04	norm_5hp	OK	10	3	3	23	+2	-5	
-RES	04	norm_5lk	OK	4	3	3	8	+1	+0	
-RES	04	norm_5mk	OK	5	8	8	20	-9	-14	st_from_hit,keep_act,chain
-RES	04	norm_5hk	OK	10	4	4	43	-18	-	unblocked
-RES	04	norm_2lp	OK	4	4	4	12	-4	-5	
-RES	04	norm_2mp	OK	5	10	10	23	-12	-17	st_from_hit,keep_act,chain
-RES	04	norm_2hp	OK	7	4	4	36	Launch	-22	
-RES	04	norm_2lk	OK	4	3	3	12	-3	-4	
-RES	04	norm_2mk	OK	9	5	5	17	-3	-8	st_from_hit,keep_act,chain
-RES	04	norm_2hk	OK	9	4	4	29	KD	-15	
-RES	04	norm_jlp	OK	4	15	15	12	-15	-16	
-RES	04	norm_jmp	OK	6	5	5	28	-14	-19	st_from_hit,keep_act,chain
-RES	04	norm_jhp	OK	7	6	6	27	-14	-19	
-RES	04	norm_jlk	SKIP	-	-	-	-	-	-	
-RES	04	norm_jmk	SKIP	-	-	-	-	-	-	
-RES	04	norm_jhk	SKIP	-	-	-	-	-	-	
-RES	04	cmd_4_lk	OK	23	9	9	12	-2	-7	
-RES	04	cmd_j_1_3lk	OK	13	13	13	0	+1	-4	keep_act,until_land,keep_rec
-RES	04	cmd_j_1_3hk	OK	13	13	13	0	+1	-4	keep_act,until_land,keep_rec
-RES	04	cmd_j_2lk	OK	9	11	11	0	-2	-7	keep_act,until_land,keep_rec
-RES	04	cmd_j_2hk	OK	9	11	11	0	-2	-7	keep_act,until_land,keep_rec
-RES	04	cmd_j_6lk	OK	13	12	12	16	+2	-3	keep_rec
-RES	04	cmd_j_6hk	OK	13	12	12	16	+2	-3	keep_rec
-RES	04	sp_coffin:L	OK	-	-	-	71	-	-	non_attack
-RES	04	sp_coffin:H	OK	-	-	-	71	-	-	non_attack
-RES	04	sp_judgement:LK	OK	-	-	-	59	-	-	non_attack
-RES	04	sp_judgement:HK	OK	-	-	-	91	-	-	non_attack
-RES	04	sp_cobra:LP	OK	16	11	11	14	Launch	-7	
-RES	04	sp_cobra:HP	OK	22	14	14	27	Launch	-23	far_whiff
-RES	04	sp_mummy:LP	OK	-	-	-	56	-	-	non_attack
-RES	04	sp_mummy:HP	OK	-	-	-	56	-	-	non_attack
-RES	04	sp_magic:*	OK	-	-	-	350	-	-	non_attack
-RES	04	sp_cobras:*	OK	-	-	-	224	-	-	non_attack
-RES	04	sp_illusion:*	OK	15	9	9	0	Launch	+9	
-RES	04	sp_coffins:*	OK	-	-	-	332	-	-	non_attack
+RES	04	norm_5lp	OK	5	3	3	14	-5	-6		Launch	-
+RES	04	norm_5mp	OK	6	5	5	16	+0	-5	st_from_hit,keep_act,chain	Launch	
+RES	04	norm_5hp	OK	10	3	3	23	+2	-5		Launch	-
+RES	04	norm_5lk	OK	4	3	3	8	+1	+0		Launch	OTG
+RES	04	norm_5mk	OK	5	8	8	20	-9	-14	st_from_hit,keep_act,chain	Launch	
+RES	04	norm_5hk	OK	10	4	4	43	-18	-	unblocked	Launch	-
+RES	04	norm_2lp	OK	4	4	4	12	-4	-5		Launch	OTG
+RES	04	norm_2mp	OK	5	10	10	23	-12	-17	st_from_hit,keep_act,chain	Launch	
+RES	04	norm_2hp	OK	7	4	4	36	Launch	-22		Launch	OTG
+RES	04	norm_2lk	OK	4	3	3	12	-3	-4		-	OTG
+RES	04	norm_2mk	OK	9	5	5	17	-3	-8	st_from_hit,keep_act,chain	-	
+RES	04	norm_2hk	OK	9	4	4	29	KD	-15		-	OTG
+RES	04	norm_jlp	OK	4	15	15	12	-15	-16		Launch	-
+RES	04	norm_jmp	OK	6	5	5	28	-14	-19	st_from_hit,keep_act,chain	Launch	
+RES	04	norm_jhp	OK	7	6	6	27	-14	-19		Launch	OTG
+RES	04	norm_jlk	SKIP	-	-	-	-	-	-			
+RES	04	norm_jmk	SKIP	-	-	-	-	-	-			
+RES	04	norm_jhk	SKIP	-	-	-	-	-	-			
+RES	04	cmd_4_lk	OK	23	9	9	12	-2	-7		Launch	OTG
+RES	04	cmd_j_1_3lk	OK	13	13	13	0	+1	-4	keep_act,until_land,keep_rec	Launch	-
+RES	04	cmd_j_1_3hk	OK	13	13	13	0	+1	-4	keep_act,until_land,keep_rec	Launch	-
+RES	04	cmd_j_2lk	OK	9	11	11	0	-2	-7	keep_act,until_land,keep_rec	Launch	OTG
+RES	04	cmd_j_2hk	OK	9	11	11	0	-2	-7	keep_act,until_land,keep_rec	Launch	OTG
+RES	04	cmd_j_6lk	OK	13	12	12	16	+2	-3	keep_rec	Launch	-
+RES	04	cmd_j_6hk	OK	13	12	12	16	+2	-3	keep_rec	Launch	-
+RES	04	sp_coffin:L	OK	-	-	-	71	-	-	non_attack		
+RES	04	sp_coffin:H	OK	-	-	-	71	-	-	non_attack		
+RES	04	sp_judgement:LK	OK	-	-	-	59	-	-	non_attack		
+RES	04	sp_judgement:HK	OK	-	-	-	91	-	-	non_attack		
+RES	04	sp_cobra:LP	OK	16	11	11	14	Launch	-7		Launch	-
+RES	04	sp_cobra:HP	OK	22	14	14	27	Launch	-23	far_whiff	Launch	-
+RES	04	sp_mummy:LP	OK	-	-	-	56	-	-	non_attack		
+RES	04	sp_mummy:HP	OK	-	-	-	56	-	-	non_attack		
+RES	04	sp_magic:*	OK	-	-	-	350	-	-	non_attack		
+RES	04	sp_cobras:*	OK	-	-	-	224	-	-	non_attack		
+RES	04	sp_illusion:*	OK	15	9	9	0	Launch	+9		-	OTG
+RES	04	sp_coffins:*	OK	-	-	-	332	-	-	non_attack		

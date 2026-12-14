@@ -1,33 +1,33 @@
 MVC2MRES 1
-RES	20	norm_5lp	OK	4	2	2	9	+1	+0	
-RES	20	norm_5mp	OK	6	2	2	18	-1	-6	st_from_hit,keep_act,chain
-RES	20	norm_5hp	OK	10	11	7	20	+7	-7	
-RES	20	norm_5lk	OK	4	2	2	10	+0	-1	
-RES	20	norm_5mk	OK	6	1	1	0	+2	-3	st_from_hit,keep_act,keep_rec,chain
-RES	20	norm_5hk	OK	9	5	5	15	Launch	+3	
-RES	20	norm_2lp	OK	4	2	2	6	+4	+3	
-RES	20	norm_2mp	OK	6	4	4	12	+3	-2	st_from_hit,keep_act,chain
-RES	20	norm_2hp	OK	8	6	6	10	-	-	whiffed,unblocked
-RES	20	norm_2lk	OK	4	2	2	6	+4	+3	
-RES	20	norm_2mk	OK	6	3	3	16	+0	-5	st_from_hit,keep_act,chain
-RES	20	norm_2hk	OK	9	2	2	19	KD	-1	
-RES	20	norm_jlp	OK	5	10	10	7	-5	-6	
-RES	20	norm_jmp	OK	7	1	1	0	+18	+12	st_from_hit,keep_act,keep_rec,chain,air_close
-RES	20	norm_jhp	OK	9	5	5	11	+22	+15	
-RES	20	norm_jlk	OK	4	10	10	9	+3	+2	
-RES	20	norm_jmk	OK	6	5	5	1	+18	+13	st_from_hit,keep_act,keep_rec,chain
-RES	20	norm_jhk	OK	9	4	4	13	+22	+15	
-RES	20	cmd_4_hk	OK	8	10	6	22	+0	-7	
-RES	20	throw_j_4_6_hp	SKIP	-	-	-	-	-	-	
-RES	20	sp_delta:LK	OK	7	34	30	34	KD	-20	
-RES	20	sp_delta:HK	OK	7	40	36	34	KD	-25	far_whiff
-RES	20	sp_rolling:LP	OK	5	29	29	12	-17	-24	far_whiff
-RES	20	sp_rolling:HP	OK	7	5	5	43	-19	-26	st_from_hit,contact_cut,keep_act,keep_rec
-RES	20	sp_sand:LK	OK	10	3	3	33	Launch	-2	
-RES	20	sp_sand:HK	OK	10	3	3	33	Launch	-2	
-RES	20	sp_spike:LP	OK	10	4	4	29	KD	-15	
-RES	20	sp_spike:HP	OK	19	4	4	26	KD	-12	
-RES	20	sp_hellcat:*	OK	-	-	-	26	-	-	non_attack
-RES	20	sp_dancing:*	OK	12	110	35	41	KD	-28	st_from_hit,contact_cut,keep_act,keep_rec
-RES	20	sp_help:*	OK	2	1	1	172	KD	-17	st_from_hit
-RES	20	sp_ssand:*	OK	8	3	3	138	KD	-49	st_from_hit
+RES	20	norm_5lp	OK	4	2	2	9	+1	+0		Launch	-
+RES	20	norm_5mp	OK	6	2	2	18	-1	-6	st_from_hit,keep_act,chain	Launch	
+RES	20	norm_5hp	OK	10	11	7	20	+7	-7		Launch	OTG
+RES	20	norm_5lk	OK	4	2	2	10	+0	-1		-	OTG
+RES	20	norm_5mk	OK	6	1	1	0	+2	-3	st_from_hit,keep_act,keep_rec,chain	-	
+RES	20	norm_5hk	OK	9	5	5	15	Launch	+3		Launch	-
+RES	20	norm_2lp	OK	4	2	2	6	+4	+3		-	OTG
+RES	20	norm_2mp	OK	6	4	4	12	+3	-2	st_from_hit,keep_act,chain	-	
+RES	20	norm_2hp	OK	8	6	6	10	-	-	whiffed,unblocked	-	-
+RES	20	norm_2lk	OK	4	2	2	6	+4	+3		-	OTG
+RES	20	norm_2mk	OK	6	3	3	16	+0	-5	st_from_hit,keep_act,chain	-	
+RES	20	norm_2hk	OK	9	2	2	19	KD	-1		-	OTG
+RES	20	norm_jlp	OK	5	10	10	7	-5	-6		Launch	OTG
+RES	20	norm_jmp	OK	7	1	1	0	+18	+12	st_from_hit,keep_act,keep_rec,chain,air_close	Launch	
+RES	20	norm_jhp	OK	9	5	5	11	+22	+15		Launch	OTG
+RES	20	norm_jlk	OK	4	10	10	9	+3	+2		Launch	OTG
+RES	20	norm_jmk	OK	6	5	5	1	+18	+13	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	20	norm_jhk	OK	9	4	4	13	+22	+15		Launch	OTG
+RES	20	cmd_4_hk	OK	8	10	6	22	+0	-7		Launch	-
+RES	20	throw_j_4_6_hp	SKIP	-	-	-	-	-	-			
+RES	20	sp_delta:LK	OK	7	34	30	34	KD	-20		Launch	OTG
+RES	20	sp_delta:HK	OK	7	40	36	34	KD	-25	far_whiff	Launch	OTG
+RES	20	sp_rolling:LP	OK	5	29	29	12	-17	-24	far_whiff	-	OTG
+RES	20	sp_rolling:HP	OK	7	5	5	43	-19	-26	st_from_hit,contact_cut,keep_act,keep_rec	-	OTG
+RES	20	sp_sand:LK	OK	10	3	3	33	Launch	-2		Launch	OTG
+RES	20	sp_sand:HK	OK	10	3	3	33	Launch	-2		Launch	OTG
+RES	20	sp_spike:LP	OK	10	4	4	29	KD	-15		KD	-
+RES	20	sp_spike:HP	OK	19	4	4	26	KD	-12		KD	-
+RES	20	sp_hellcat:*	OK	-	-	-	26	-	-	non_attack		
+RES	20	sp_dancing:*	OK	12	110	35	41	KD	-28	st_from_hit,contact_cut,keep_act,keep_rec	-	OTG
+RES	20	sp_help:*	OK	2	1	1	172	KD	-17	st_from_hit	KD	Hold
+RES	20	sp_ssand:*	OK	8	3	3	138	KD	-49	st_from_hit	KD	OTG

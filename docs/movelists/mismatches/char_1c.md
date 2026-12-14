@@ -13,6 +13,7 @@ Input `[HP] release`, status OK.
 | rec | 37 | 37 |  |
 | hit | +0 | +0 |  |
 | blk | -7 | -7 |  |
+| vs air | Launch | Launch |  |
 
 Harness note: st_from_hit
 - code timer: `shl1c_01_init:53 timer0 {'LP': -1, 'HP': -1}`
@@ -28,6 +29,8 @@ Input `623+LP`, status OK.
 | rec | - | 27 |  |
 | hit | Launch | Launch |  |
 | blk | - | -24 |  |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 ## Mega Man (1c): Mega Uppercut (HP) `sp_upper:HP`
 
@@ -40,6 +43,8 @@ Input `623+HP`, status OK.
 | rec | - | 29 |  |
 | hit | Launch | Launch |  |
 | blk | - | -40 |  |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 ## Mega Man (1c): Weapon Activation `sp_item:*`
 
@@ -52,6 +57,8 @@ Input `236+P`, status OK.
 | rec | 248 | 39 | -209 |
 | hit | -220 | Launch |  |
 | blk | -221 | +1 | +222 |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 - code timer: `shl1c_04_a_init:104 timer0 {'LP': 300, 'HP': 300}`
 - code timer: `shl1c_04_a_hold:185 timer0 {'LP': 16, 'HP': 16}`
 - code timer: `shl1c_02_a_wait:207 timer0 {'LP': 8, 'HP': 8}`
@@ -109,6 +116,8 @@ Input `236+PP`, status OK.
 | rec | 4 | 136 | +132 |
 | hit | KD | KD |  |
 | blk | -22 | -30 | -8 |
+| vs air | KD | KD |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit
 - code timer: `pls1c_00_t4_init:258 timer0 {'LP': 0, 'HP': 0}`

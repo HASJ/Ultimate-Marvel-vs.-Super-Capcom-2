@@ -64,7 +64,7 @@ Hypers
   Move                  | Input  | St | Act    | Rec | Hit    | Blk | Src | Properties
   ----------------------+--------+----+--------+-----+--------+-----+-----+-----------
   Hyper Stars & Stripes | 623+PP | 12 | 64(38) | 56  | Launch | -54 | [M] | Calc:Rec
-  Final Justice         | 236+PP | 28 | 20     | 36  | KD     | -19 | [M] |
+  Final Justice         | 236+PP | 28 | 20     | 36  | HKD    | -19 | [M] |
   Hyper Charging Star   | 236+KK | 24 | 6      | -   | KD     | -8  | [M] | Calc:Act
 
 [M] = measured in game, [C] = computed from the character data, [-] = no frame data

@@ -1,32 +1,32 @@
 MVC2MRES 1
-RES	11	norm_5lp	OK	4	2	2	7	+5	+4	
-RES	11	norm_5mp	OK	4	0	0	0	+4	-1	st_from_hit,keep_act,keep_rec,chain
-RES	11	norm_5hp	OK	7	2	2	18	+7	+0	
-RES	11	norm_5lk	OK	4	2	2	11	+1	+0	
-RES	11	norm_5mk	OK	6	0	0	0	+4	-1	st_from_hit,keep_act,keep_rec,chain
-RES	11	norm_5hk	OK	10	5	5	15	+5	-2	
-RES	11	norm_2lp	OK	4	2	2	8	+4	+3	
-RES	11	norm_2mp	OK	4	0	0	0	+4	-1	st_from_hit,keep_act,keep_rec,chain
-RES	11	norm_2hp	OK	5	2	2	18	Launch	+1	
-RES	11	norm_2lk	OK	4	2	2	8	+4	+3	
-RES	11	norm_2mk	OK	7	0	0	0	+4	-1	st_from_hit,keep_act,keep_rec,chain
-RES	11	norm_2hk	OK	10	9	9	18	KD	-9	
-RES	11	norm_jlp	OK	6	10	10	14	+6	+5	
-RES	11	norm_jmp	OK	6	1	1	0	+18	+13	st_from_hit,keep_act,keep_rec,chain
-RES	11	norm_jhp	OK	11	4	4	24	+17	+10	keep_rec
-RES	11	norm_jlk	OK	6	10	10	14	-12	-13	
-RES	11	norm_jmk	OK	6	1	1	0	+18	+11	st_from_hit,keep_act,keep_rec,chain
-RES	11	norm_jhk	OK	14	9	9	15	+18	+11	
-RES	11	throw_j_4_6_hp	SKIP	-	-	-	-	-	-	
-RES	11	sp_cerberus:*	OK	2	1	1	42	Launch	+11	
-RES	11	sp_crow:*	OK	2	1	1	51	-	-	whiffed,unblocked
-RES	11	sp_zombie:LK	OK	37	1	1	7	-	-	whiffed,unblocked
-RES	11	sp_zombie:HK	OK	37	1	1	7	-	-	whiffed,unblocked
-RES	11	sp_return:*	OK	-	-	-	60	-	-	non_attack
-RES	11	sp_stars:LP	OK	9	17	17	23	KD	-7	
-RES	11	sp_stars:HP	OK	20	32	32	23	KD	-7	far_whiff
-RES	11	sp_grenade:LP	OK	28	1	1	49	-	-	whiffed,unblocked
-RES	11	sp_grenade:HP	OK	28	1	1	49	-	-	whiffed,unblocked
-RES	11	sp_hstars:*	OK	17	33	33	32	Launch	-17	far_whiff
-RES	11	sp_tyrant:*	OK	44	1	1	104	KD	-77	
-RES	11	sp_rocket:*	OK	9	4	4	261	KD	-64	
+RES	11	norm_5lp	OK	4	2	2	7	+5	+4		Launch	-
+RES	11	norm_5mp	OK	4	0	0	0	+4	-1	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	11	norm_5hp	OK	7	2	2	18	+7	+0		Launch	-
+RES	11	norm_5lk	OK	4	2	2	11	+1	+0		Launch	-
+RES	11	norm_5mk	OK	6	0	0	0	+4	-1	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	11	norm_5hk	OK	10	5	5	15	+5	-2		Launch	-
+RES	11	norm_2lp	OK	4	2	2	8	+4	+3		Launch	-
+RES	11	norm_2mp	OK	4	0	0	0	+4	-1	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	11	norm_2hp	OK	5	2	2	18	Launch	+1		Launch	-
+RES	11	norm_2lk	OK	4	2	2	8	+4	+3		-	OTG
+RES	11	norm_2mk	OK	7	0	0	0	+4	-1	st_from_hit,keep_act,keep_rec,chain	-	
+RES	11	norm_2hk	OK	10	9	9	18	KD	-9		-	OTG
+RES	11	norm_jlp	OK	6	10	10	14	+6	+5		Launch	-
+RES	11	norm_jmp	OK	6	1	1	0	+18	+13	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	11	norm_jhp	OK	11	4	4	24	+17	+10	keep_rec	Launch	OTG
+RES	11	norm_jlk	OK	6	10	10	14	-12	-13		Launch	OTG
+RES	11	norm_jmk	OK	6	1	1	0	+18	+11	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	11	norm_jhk	OK	14	9	9	15	+18	+11		Launch	OTG
+RES	11	throw_j_4_6_hp	SKIP	-	-	-	-	-	-			
+RES	11	sp_cerberus:*	OK	2	1	1	42	Launch	+11		Launch	OTG
+RES	11	sp_crow:*	OK	2	1	1	51	-	-	whiffed,unblocked	-	-
+RES	11	sp_zombie:LK	OK	37	1	1	7	-	-	whiffed,unblocked	-	-
+RES	11	sp_zombie:HK	OK	37	1	1	7	-	-	whiffed,unblocked	-	-
+RES	11	sp_return:*	OK	-	-	-	60	-	-	non_attack		
+RES	11	sp_stars:LP	OK	9	17	17	23	KD	-7		KD	OTG
+RES	11	sp_stars:HP	OK	20	32	32	23	KD	-7	far_whiff	KD	OTG
+RES	11	sp_grenade:LP	OK	28	1	1	49	-	-	whiffed,unblocked	-	-
+RES	11	sp_grenade:HP	OK	28	1	1	49	-	-	whiffed,unblocked	-	-
+RES	11	sp_hstars:*	OK	17	33	33	32	Launch	-17	far_whiff	Launch	OTG
+RES	11	sp_tyrant:*	OK	44	1	1	104	KD	-77		-	OTG
+RES	11	sp_rocket:*	OK	9	4	4	261	KD	-64		KD	OTG

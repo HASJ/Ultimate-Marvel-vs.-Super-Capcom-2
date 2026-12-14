@@ -1,35 +1,35 @@
 MVC2MRES 1
-RES	1f	norm_5lp	OK	4	4	4	8	+0	-1	
-RES	1f	norm_5mp	OK	10	4	4	16	-1	-6	st_from_hit,keep_act,chain
-RES	1f	norm_5hp	OK	10	38	14	26	-15	-28	
-RES	1f	norm_5lk	OK	5	3	3	9	+0	-1	
-RES	1f	norm_5mk	OK	6	2	2	10	Launch	+6	st_from_hit,keep_act,chain
-RES	1f	norm_5hk	SKIP	-	-	-	-	-	-	
-RES	1f	norm_2lp	OK	5	4	4	8	+0	-1	
-RES	1f	norm_2mp	OK	7	6	6	12	+1	-4	st_from_hit,keep_act,chain
-RES	1f	norm_2hp	OK	10	38	14	28	-17	-30	
-RES	1f	norm_2lk	OK	4	4	4	9	-1	-2	
-RES	1f	norm_2mk	OK	5	2	2	10	+7	+2	st_from_hit,keep_act,chain
-RES	1f	norm_2hk	OK	7	3	3	13	KD	+2	
-RES	1f	norm_jlp	OK	4	10	10	7	-5	-6	
-RES	1f	norm_jmp	OK	7	3	3	7	+9	+4	st_from_hit,keep_act,chain
-RES	1f	norm_jhp	OK	12	14	6	18	+17	+12	
-RES	1f	norm_jlk	OK	5	10	10	6	-4	-5	
-RES	1f	norm_jmk	OK	7	1	1	0	+18	+0	st_from_hit,keep_act,keep_rec,chain
-RES	1f	norm_jhk	SKIP	-	-	-	-	-	-	
-RES	1f	cmd_4_6_hp	OK	13	4	4	19	-	-	whiffed,unblocked
-RES	1f	cmd_6_hk	OK	8	6	6	18	+1	-6	
-RES	1f	cmd_1_hk	OK	14	1	1	35	Launch	-10	
-RES	1f	sp_shyness:*	OK	18	8	8	39	Launch	-29	
-RES	1f	sp_cheer:LP	OK	10	1	1	49	Launch	-	unblocked
-RES	1f	sp_cheer:HP	OK	12	1	1	61	Launch	-	unblocked
-RES	1f	sp_missile:LP	OK	10	1	1	27	-	-	whiffed,unblocked
-RES	1f	sp_missile:HP	OK	10	1	1	27	KD	+21	
-RES	1f	sp_happy:LK	OK	10	1	1	27	-	-	whiffed,unblocked
-RES	1f	sp_happy:HK	OK	10	1	1	27	KD	+15	
-RES	1f	sp_missile_j:LP	OK	23	1	1	30	+1	+0	keep_rec
-RES	1f	sp_missile_j:HP	OK	23	1	1	30	KD	+0	st_from_hit,keep_rec
-RES	1f	sp_tellme:*	OK	-	-	-	30	-	-	non_attack
-RES	1f	sp_memory:*	OK	17	16	16	36	KD	-43	
-RES	1f	sp_hunting:*	OK	26	1	1	167	HKD	-42	st_from_hit
-RES	1f	sp_apple:*	OK	0	0	0	0	KD	-	st_from_hit,keep_rec,keep_st,keep_act
+RES	1f	norm_5lp	OK	4	4	4	8	+0	-1		Launch	-
+RES	1f	norm_5mp	OK	10	4	4	16	-1	-6	st_from_hit,keep_act,chain	Launch	
+RES	1f	norm_5hp	OK	10	38	14	26	-15	-28		Launch	-
+RES	1f	norm_5lk	OK	5	3	3	9	+0	-1		Launch	OTG
+RES	1f	norm_5mk	OK	6	2	2	10	Launch	+6	st_from_hit,keep_act,chain	Launch	
+RES	1f	norm_5hk	SKIP	-	-	-	-	-	-			
+RES	1f	norm_2lp	OK	5	4	4	8	+0	-1		Launch	OTG
+RES	1f	norm_2mp	OK	7	6	6	12	+1	-4	st_from_hit,keep_act,chain	-	
+RES	1f	norm_2hp	OK	10	38	14	28	-17	-30		Launch	OTG
+RES	1f	norm_2lk	OK	4	4	4	9	-1	-2		-	OTG
+RES	1f	norm_2mk	OK	5	2	2	10	+7	+2	st_from_hit,keep_act,chain	-	
+RES	1f	norm_2hk	OK	7	3	3	13	KD	+2		-	OTG
+RES	1f	norm_jlp	OK	4	10	10	7	-5	-6		Launch	-
+RES	1f	norm_jmp	OK	7	3	3	7	+9	+4	st_from_hit,keep_act,chain	Launch	
+RES	1f	norm_jhp	OK	12	14	6	18	+17	+12		Launch	OTG
+RES	1f	norm_jlk	OK	5	10	10	6	-4	-5		Launch	OTG
+RES	1f	norm_jmk	OK	7	1	1	0	+18	+0	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	1f	norm_jhk	SKIP	-	-	-	-	-	-			
+RES	1f	cmd_4_6_hp	OK	13	4	4	19	-	-	whiffed,unblocked	Launch	-
+RES	1f	cmd_6_hk	OK	8	6	6	18	+1	-6		Launch	OTG
+RES	1f	cmd_1_hk	OK	14	1	1	35	Launch	-10		Launch	OTG
+RES	1f	sp_shyness:*	OK	18	8	8	39	Launch	-29		Launch	-
+RES	1f	sp_cheer:LP	OK	10	1	1	49	Launch	-	unblocked	Launch	-
+RES	1f	sp_cheer:HP	OK	12	1	1	61	Launch	-	unblocked	Launch	-
+RES	1f	sp_missile:LP	OK	10	1	1	27	-	-	whiffed,unblocked	-	-
+RES	1f	sp_missile:HP	OK	10	1	1	27	KD	+21		KD	-
+RES	1f	sp_happy:LK	OK	10	1	1	27	-	-	whiffed,unblocked	-	OTG
+RES	1f	sp_happy:HK	OK	10	1	1	27	KD	+15		-	OTG
+RES	1f	sp_missile_j:LP	OK	23	1	1	30	+1	+0	keep_rec	Launch	OTG
+RES	1f	sp_missile_j:HP	OK	23	1	1	30	KD	+0	st_from_hit,keep_rec	KD	-
+RES	1f	sp_tellme:*	OK	-	-	-	30	-	-	non_attack		
+RES	1f	sp_memory:*	OK	17	16	16	36	KD	-43		KD	-
+RES	1f	sp_hunting:*	OK	26	1	1	167	HKD	-42	st_from_hit	HKD	-
+RES	1f	sp_apple:*	OK	0	0	0	0	KD	-	st_from_hit,keep_rec,keep_st,keep_act	KD	OTG

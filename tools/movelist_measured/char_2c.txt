@@ -1,29 +1,29 @@
 MVC2MRES 1
-RES	2c	norm_5lp	OK	3	3	3	9	+2	-	unblocked
-RES	2c	norm_5mp	OK	10	11	11	11	Launch	-	st_from_hit,keep_act,chain,unblocked
+RES	2c	norm_5lp	OK	3	3	3	9	+2	-	unblocked	Launch	-
+RES	2c	norm_5mp	OK	10	11	11	11	Launch	-	st_from_hit,keep_act,chain,unblocked	Launch	
 RES	2c	norm_5hp	OK	6	7	7	24	Launch	-	unblocked	KD	-
-RES	2c	norm_5lk	OK	7	6	6	10	-4	-5	
-RES	2c	norm_5mk	OK	7	1	1	0	+0	-5	st_from_hit,keep_act,keep_rec,chain
-RES	2c	norm_5hk	OK	7	20	18	16	Launch	-12	
-RES	2c	norm_2lp	OK	4	3	3	11	+0	-1	
-RES	2c	norm_2mp	SKIP	-	-	-	-	-	-	
-RES	2c	norm_2hp	OK	7	8	8	25	Launch	-15	
-RES	2c	norm_2lk	OK	2	4	4	9	-1	-2	
-RES	2c	norm_2mk	OK	3	1	1	0	-2	-7	st_from_hit,keep_act,keep_rec,chain
-RES	2c	norm_2hk	OK	7	35	35	8	KD	-25	
-RES	2c	norm_jlp	OK	3	8	8	12	+9	+8	
-RES	2c	norm_jmp	OK	5	1	1	0	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed
-RES	2c	norm_jhp	OK	9	13	13	8	+17	+12	
-RES	2c	norm_jlk	OK	3	10	10	11	+9	+8	
-RES	2c	norm_jmk	OK	3	1	1	0	+18	+13	st_from_hit,keep_act,keep_rec,chain
-RES	2c	norm_jhk	OK	7	6	6	15	+11	+6	
-RES	2c	cmd_j_2lk	OK	3	11	11	9	+10	+9	
-RES	2c	sp_disrupt:LP	OK	5	1	1	44	Launch	-13	st_from_hit,contact_cut,keep_act,keep_rec
-RES	2c	sp_disrupt:HP	OK	12	1	1	50	Launch	-19	st_from_hit,contact_cut,keep_act,keep_rec
-RES	2c	sp_grav:*	OK	25	1	1	45	Launch	-26	
-RES	2c	sp_fly:*	OK	-	-	-	24	-	-	non_attack
-RES	2c	sp_jblast:*	OK	14	1	1	40	-6	-13	st_from_hit
-RES	2c	sp_field:LK	OK	-	-	-	61	-	-	non_attack
-RES	2c	sp_field:HK	OK	-	-	-	57	-	-	non_attack
-RES	2c	sp_shock:*	OK	24	1	1	87	KD	-51	st_from_hit
-RES	2c	sp_tempest:*	OK	36	1	1	119	KD	+11	st_from_hit
+RES	2c	norm_5lk	OK	7	6	6	10	-4	-5		-	OTG
+RES	2c	norm_5mk	OK	7	1	1	0	+0	-5	st_from_hit,keep_act,keep_rec,chain	-	
+RES	2c	norm_5hk	OK	7	20	18	16	Launch	-12		Launch	-
+RES	2c	norm_2lp	OK	4	3	3	11	+0	-1		Launch	-
+RES	2c	norm_2mp	SKIP	-	-	-	-	-	-			
+RES	2c	norm_2hp	OK	7	8	8	25	Launch	-15		Launch	-
+RES	2c	norm_2lk	OK	2	4	4	9	-1	-2		-	OTG
+RES	2c	norm_2mk	OK	3	1	1	0	-2	-7	st_from_hit,keep_act,keep_rec,chain	-	
+RES	2c	norm_2hk	OK	7	35	35	8	KD	-25		-	OTG
+RES	2c	norm_jlp	OK	3	8	8	12	+9	+8		Launch	-
+RES	2c	norm_jmp	OK	5	1	1	0	+18	-	st_from_hit,keep_act,keep_rec,chain,chain_whiffed	Launch	
+RES	2c	norm_jhp	OK	9	13	13	8	+17	+12		Launch	OTG
+RES	2c	norm_jlk	OK	3	10	10	11	+9	+8		Launch	-
+RES	2c	norm_jmk	OK	3	1	1	0	+18	+13	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	2c	norm_jhk	OK	7	6	6	15	+11	+6		Launch	OTG
+RES	2c	cmd_j_2lk	OK	3	11	11	9	+10	+9		Launch	OTG
+RES	2c	sp_disrupt:LP	OK	5	1	1	44	Launch	-13	st_from_hit,contact_cut,keep_act,keep_rec	Launch	-
+RES	2c	sp_disrupt:HP	OK	12	1	1	50	Launch	-19	st_from_hit,contact_cut,keep_act,keep_rec	Launch	-
+RES	2c	sp_grav:*	OK	25	1	1	45	Launch	-26		Launch	-
+RES	2c	sp_fly:*	OK	-	-	-	24	-	-	non_attack		
+RES	2c	sp_jblast:*	OK	14	1	1	40	-6	-13	st_from_hit	Launch	-
+RES	2c	sp_field:LK	OK	-	-	-	61	-	-	non_attack		
+RES	2c	sp_field:HK	OK	-	-	-	57	-	-	non_attack		
+RES	2c	sp_shock:*	OK	24	1	1	87	KD	-51	st_from_hit	KD	OTG
+RES	2c	sp_tempest:*	OK	36	1	1	119	KD	+11	st_from_hit	KD	OTG

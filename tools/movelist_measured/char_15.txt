@@ -1,28 +1,28 @@
 MVC2MRES 1
-RES	15	norm_5lp	OK	4	2	2	12	-2	-3	
-RES	15	norm_5mp	OK	7	1	1	0	+3	-2	st_from_hit,keep_act,keep_rec,chain
-RES	15	norm_5hp	OK	8	21	12	19	+6	-1	
-RES	15	norm_5lk	OK	4	3	3	10	+2	+1	
-RES	15	norm_5mk	OK	8	0	0	0	-1	-6	st_from_hit,keep_act,keep_rec,chain
-RES	15	norm_5hk	OK	10	5	5	33	Launch	-20	
-RES	15	norm_2lp	OK	4	3	3	8	+1	+0	
-RES	15	norm_2mp	OK	7	1	1	0	Launch	+4	st_from_hit,keep_act,keep_rec,chain
-RES	15	norm_2hp	OK	9	20	8	16	-7	+2	far_whiff
-RES	15	norm_2lk	OK	4	3	3	6	+3	+2	
-RES	15	norm_2mk	OK	7	1	1	0	Launch	-6	st_from_hit,keep_act,keep_rec,chain
-RES	15	norm_2hk	OK	10	12	6	18	KD	-7	
-RES	15	norm_jlp	OK	4	10	10	6	-1	-2	
-RES	15	norm_jmp	OK	7	1	1	0	+18	+13	st_from_hit,keep_act,keep_rec,chain,air_close
-RES	15	norm_jhp	OK	12	4	4	17	+17	+12	
-RES	15	norm_jlk	OK	5	10	10	8	+0	-1	
-RES	15	norm_jmk	OK	8	1	1	4	+15	+10	st_from_hit,keep_act,keep_rec,chain
-RES	15	norm_jhk	OK	12	18	10	11	+11	+10	keep_rec
-RES	15	throw_j_4_6_hp	SKIP	-	-	-	-	-	-	
-RES	15	sp_daichi_catch:LK	OK	-	-	-	32	-	-	non_attack
-RES	15	sp_daichi_catch:HK	OK	-	-	-	32	-	-	non_attack
-RES	15	sp_midori:LP	OK	13	35	25	27	KD	-18	
-RES	15	sp_midori:HP	OK	13	27	17	27	KD	-14	
-RES	15	sp_kaze:LP	OK	14	15	9	18	KD	-3	
-RES	15	sp_kaze:HP	OK	14	16	11	37	KD	-20	far_whiff
-RES	15	sp_taiyou:*	OK	15	66	36	46	KD	-32	
-RES	15	sp_okite:*	OK	21	1	1	258	KD	+0	st_from_hit
+RES	15	norm_5lp	OK	4	2	2	12	-2	-3		Launch	-
+RES	15	norm_5mp	OK	7	1	1	0	+3	-2	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	15	norm_5hp	OK	8	21	12	19	+6	-1		Launch	-
+RES	15	norm_5lk	OK	4	3	3	10	+2	+1		-	OTG
+RES	15	norm_5mk	OK	8	0	0	0	-1	-6	st_from_hit,keep_act,keep_rec,chain	-	
+RES	15	norm_5hk	OK	10	5	5	33	Launch	-20		Launch	-
+RES	15	norm_2lp	OK	4	3	3	8	+1	+0		Launch	-
+RES	15	norm_2mp	OK	7	1	1	0	Launch	+4	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	15	norm_2hp	OK	9	20	8	16	-7	+2	far_whiff	Launch	OTG
+RES	15	norm_2lk	OK	4	3	3	6	+3	+2		-	OTG
+RES	15	norm_2mk	OK	7	1	1	0	Launch	-6	st_from_hit,keep_act,keep_rec,chain	-	
+RES	15	norm_2hk	OK	10	12	6	18	KD	-7		KD	OTG
+RES	15	norm_jlp	OK	4	10	10	6	-1	-2		Launch	OTG
+RES	15	norm_jmp	OK	7	1	1	0	+18	+13	st_from_hit,keep_act,keep_rec,chain,air_close	Launch	
+RES	15	norm_jhp	OK	12	4	4	17	+17	+12		Launch	OTG
+RES	15	norm_jlk	OK	5	10	10	8	+0	-1		Launch	OTG
+RES	15	norm_jmk	OK	8	1	1	4	+15	+10	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	15	norm_jhk	OK	12	18	10	11	+11	+10	keep_rec	Launch	OTG
+RES	15	throw_j_4_6_hp	SKIP	-	-	-	-	-	-			
+RES	15	sp_daichi_catch:LK	OK	-	-	-	32	-	-	non_attack		
+RES	15	sp_daichi_catch:HK	OK	-	-	-	32	-	-	non_attack		
+RES	15	sp_midori:LP	OK	13	35	25	27	KD	-18		KD	OTG
+RES	15	sp_midori:HP	OK	13	27	17	27	KD	-14		KD	OTG
+RES	15	sp_kaze:LP	OK	14	15	9	18	KD	-3		KD	OTG
+RES	15	sp_kaze:HP	OK	14	16	11	37	KD	-20	far_whiff	KD	OTG
+RES	15	sp_taiyou:*	OK	15	66	36	46	KD	-32		KD	OTG
+RES	15	sp_okite:*	OK	21	1	1	258	KD	+0	st_from_hit	KD	OTG

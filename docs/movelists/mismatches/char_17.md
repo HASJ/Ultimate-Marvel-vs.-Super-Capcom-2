@@ -13,6 +13,7 @@ Input `5HP`, status OK.
 | rec | 8 | 45 | +37 |
 | hit | +17 | +4 | -13 |
 | blk | +10 | -27 | -37 |
+| vs air | Launch | Launch |  |
 
 ## Cable (17): Psy-Charge `sp_psycharge:*`
 
@@ -25,6 +26,7 @@ Input `63214+P`, status OK.
 | rec | 17 | 17 |  |
 | hit | -10 | KD |  |
 | blk | -4 | -4 |  |
+| vs air | Launch | KD |  |
 
 Harness note: unblocked
 
@@ -39,6 +41,7 @@ Input `236+LP`, status OK.
 | rec | 32 | 52 | +20 |
 | hit | -4 | -16 | -12 |
 | blk | -11 | -23 | -12 |
+| vs air | Launch | Launch |  |
 
 Harness note: st_from_hit
 - code timer: `shl17_00_curve:266 timer1 {'LP': 0, 'HP': 0}`
@@ -56,6 +59,7 @@ Input `236+HP`, status OK.
 | rec | 32 | 78 | +46 |
 | hit | -4 | -18 | -14 |
 | blk | -11 | -25 | -14 |
+| vs air | Launch | Launch |  |
 
 Harness note: st_from_hit
 - code timer: `shl17_00_curve:266 timer1 {'LP': 0, 'HP': 0}`
@@ -73,6 +77,7 @@ Input `236+LK`, status OK.
 | rec | 11 | 32 | +21 |
 | hit | KD | KD |  |
 | blk | +6 | -14 | -20 |
+| vs air | KD | KD |  |
 
 Harness note: point_blank
 - code timer: `shl17_04_show_init:140 timer0 {'LK': 14, 'HK': 14}`
@@ -89,6 +94,7 @@ Input `236+HK`, status OK.
 | rec | 11 | 35 | +24 |
 | hit | KD | KD |  |
 | blk | +6 | -19 | -25 |
+| vs air | KD | KD |  |
 
 Harness note: point_blank,far_whiff
 - code timer: `shl17_04_show_init:140 timer0 {'LK': 14, 'HK': 14}`
@@ -130,6 +136,7 @@ Input `236+PP`, status OK.
 | rec | 26 | 198 | +172 |
 | hit | Launch | Launch |  |
 | blk | +1 | +1 |  |
+| vs air | Launch | Launch |  |
 
 Harness note: st_from_hit,unblocked
 - code timer: `shl17_03_curve:217 timer1 {'LP': 0, 'HP': 0}`
@@ -146,6 +153,8 @@ Input `236+KK`, status OK.
 | rec | 47 | 2 | -45 |
 | hit | -35 | KD |  |
 | blk | -29 | +32 | +61 |
+| vs air | Launch | KD |  |
+| vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit
 - code timer: `shl17_05_init:81 timer0 {'LK': 24, 'HK': 24}`

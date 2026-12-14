@@ -1,34 +1,34 @@
 MVC2MRES 1
-RES	2e	norm_5lp	OK	3	3	3	7	+2	-	unblocked
-RES	2e	norm_5mp	OK	9	7	7	11	+1	-	st_from_hit,keep_act,chain,unblocked
-RES	2e	norm_5hp	SKIP	-	-	-	-	-	-	
-RES	2e	norm_5lk	OK	3	3	3	10	-1	-2	
-RES	2e	norm_5mk	SKIP	-	-	-	-	-	-	
-RES	2e	norm_5hk	OK	10	6	6	35	Launch	-23	
-RES	2e	norm_2lp	OK	4	2	2	9	+1	+0	
-RES	2e	norm_2mp	OK	7	4	4	14	Launch	-4	st_from_hit,keep_act,chain
-RES	2e	norm_2hp	SKIP	-	-	-	-	-	-	
-RES	2e	norm_2lk	OK	8	2	2	13	-3	-4	
-RES	2e	norm_2mk	SKIP	-	-	-	-	-	-	
-RES	2e	norm_2hk	OK	14	3	3	34	Launch	-14	
-RES	2e	norm_jlp	OK	4	12	12	11	+11	+10	
-RES	2e	norm_jmp	SKIP	-	-	-	-	-	-	
-RES	2e	norm_jhp	OK	11	9	9	18	+18	+13	
-RES	2e	norm_jlk	OK	4	10	10	9	-7	-8	
-RES	2e	norm_jmk	OK	7	1	1	0	+18	+13	st_from_hit,keep_act,keep_rec,chain
-RES	2e	norm_jhk	OK	11	6	6	22	+8	+3	
-RES	2e	cmd_j_8hp	OK	9	7	7	22	+18	+13	air_low
-RES	2e	cmd_j_2hp	OK	12	8	8	22	+17	+12	keep_rec
-RES	2e	cmd_j_2hk	OK	9	22	22	0	-26	-31	keep_act,until_land,keep_rec
-RES	2e	cmd_j_8hk	OK	9	10	10	19	Launch	+13	
-RES	2e	cmd_hp_lk	OK	-	-	-	60	-	-	non_attack
-RES	2e	throw_j_4_6_hp	SKIP	-	-	-	-	-	-	
-RES	2e	sp_repulsor:LP	OK	7	68	18	18	KD	-40	
-RES	2e	sp_repulsor:HP	OK	11	81	21	21	KD	-46	
-RES	2e	sp_cannon:LP	OK	15	1	1	37	+1	-	st_from_hit,unblocked
-RES	2e	sp_cannon:HP	OK	22	1	1	54	-8	-	st_from_hit,unblocked
-RES	2e	sp_fly:*	OK	-	-	-	13	-	-	non_attack
-RES	2e	sp_ccannon:LK	OK	14	1	1	45	-5	-7	st_from_hit
-RES	2e	sp_ccannon:HK	OK	17	1	1	58	-11	-12	st_from_hit
-RES	2e	sp_proton:*	OK	29	1	1	199	KD	-33	st_from_hit
-RES	2e	sp_destroyer:*	OK	20	1	1	138	KD	-22	st_from_hit
+RES	2e	norm_5lp	OK	3	3	3	7	+2	-	unblocked	Launch	-
+RES	2e	norm_5mp	OK	9	7	7	11	+1	-	st_from_hit,keep_act,chain,unblocked	Launch	
+RES	2e	norm_5hp	SKIP	-	-	-	-	-	-			
+RES	2e	norm_5lk	OK	3	3	3	10	-1	-2		-	OTG
+RES	2e	norm_5mk	SKIP	-	-	-	-	-	-			
+RES	2e	norm_5hk	OK	10	6	6	35	Launch	-23		Launch	-
+RES	2e	norm_2lp	OK	4	2	2	9	+1	+0		Launch	-
+RES	2e	norm_2mp	OK	7	4	4	14	Launch	-4	st_from_hit,keep_act,chain	-	
+RES	2e	norm_2hp	SKIP	-	-	-	-	-	-			
+RES	2e	norm_2lk	OK	8	2	2	13	-3	-4		-	OTG
+RES	2e	norm_2mk	SKIP	-	-	-	-	-	-			
+RES	2e	norm_2hk	OK	14	3	3	34	Launch	-14		Launch	-
+RES	2e	norm_jlp	OK	4	12	12	11	+11	+10		Launch	-
+RES	2e	norm_jmp	SKIP	-	-	-	-	-	-			
+RES	2e	norm_jhp	OK	11	9	9	18	+18	+13		Launch	-
+RES	2e	norm_jlk	OK	4	10	10	9	-7	-8		Launch	OTG
+RES	2e	norm_jmk	OK	7	1	1	0	+18	+13	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	2e	norm_jhk	OK	11	6	6	22	+8	+3		Launch	OTG
+RES	2e	cmd_j_8hp	OK	9	7	7	22	+18	+13	air_low	Launch	-
+RES	2e	cmd_j_2hp	OK	12	8	8	22	+17	+12	keep_rec	Launch	-
+RES	2e	cmd_j_2hk	OK	9	22	22	0	-26	-31	keep_act,until_land,keep_rec	Launch	OTG
+RES	2e	cmd_j_8hk	OK	9	10	10	19	Launch	+13		Launch	-
+RES	2e	cmd_hp_lk	OK	-	-	-	60	-	-	non_attack		
+RES	2e	throw_j_4_6_hp	SKIP	-	-	-	-	-	-			
+RES	2e	sp_repulsor:LP	OK	7	68	18	18	KD	-40		KD	-
+RES	2e	sp_repulsor:HP	OK	11	81	21	21	KD	-46		KD	-
+RES	2e	sp_cannon:LP	OK	15	1	1	37	+1	-	st_from_hit,unblocked	Launch	-
+RES	2e	sp_cannon:HP	OK	22	1	1	54	-8	-	st_from_hit,unblocked	Launch	-
+RES	2e	sp_fly:*	OK	-	-	-	13	-	-	non_attack		
+RES	2e	sp_ccannon:LK	OK	14	1	1	45	-5	-7	st_from_hit	Launch	-
+RES	2e	sp_ccannon:HK	OK	17	1	1	58	-11	-12	st_from_hit	Launch	-
+RES	2e	sp_proton:*	OK	29	1	1	199	KD	-33	st_from_hit	KD	OTG
+RES	2e	sp_destroyer:*	OK	20	1	1	138	KD	-22	st_from_hit	KD	OTG

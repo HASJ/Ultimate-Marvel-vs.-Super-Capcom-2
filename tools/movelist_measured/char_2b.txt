@@ -1,27 +1,27 @@
 MVC2MRES 1
-RES	2b	norm_5lp	OK	5	11	4	8	+4	-6	
-RES	2b	norm_5mp	OK	9	0	0	0	+1	-4	st_from_hit,keep_act,keep_rec,chain
-RES	2b	norm_5hp	OK	11	20	4	20	Launch	+2	
-RES	2b	norm_5lk	OK	6	2	2	12	+4	+3	
-RES	2b	norm_5mk	OK	8	0	0	0	+4	-1	st_from_hit,keep_act,keep_rec,chain
-RES	2b	norm_5hk	OK	10	4	4	23	+2	-5	
-RES	2b	norm_2lp	OK	5	2	2	11	+3	+2	
-RES	2b	norm_2mp	OK	9	0	0	0	+1	-4	st_from_hit,keep_act,keep_rec,chain
-RES	2b	norm_2hp	OK	11	4	4	19	Launch	+2	
-RES	2b	norm_2lk	OK	5	2	2	12	+4	+3	
-RES	2b	norm_2mk	OK	8	0	0	0	+0	-5	st_from_hit,keep_act,keep_rec,chain
-RES	2b	norm_2hk	OK	11	7	7	30	KD	-16	
-RES	2b	norm_jlp	OK	5	6	6	9	+11	+10	air_low
-RES	2b	norm_jmp	OK	8	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy
-RES	2b	norm_jhp	OK	12	4	4	15	+18	+13	
-RES	2b	norm_jlk	OK	5	8	8	12	+11	+10	air_low
-RES	2b	norm_jmk	OK	9	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy
-RES	2b	norm_jhk	OK	11	4	4	17	+17	+10	
-RES	2b	sp_berserk:LP	OK	11	10	10	32	KD	-15	far_whiff
-RES	2b	sp_berserk:HP	OK	19	4	4	40	KD	-15	st_from_hit,contact_cut,keep_act,keep_rec
-RES	2b	sp_birdie:LK	OK	-	-	-	52	-	-	non_attack
-RES	2b	sp_birdie:HK	OK	-	-	-	52	-	-	non_attack
-RES	2b	sp_fang:*	OK	17	28	28	16	HKD	-20	
-RES	2b	sp_clawx:*	OK	34	101	37	41	KD	-28	far_clock,keep_rec
-RES	2b	sp_hbirdie:*	OK	49	1	1	181	-20	-25	st_from_hit
-RES	2b	sp_weapon:*	OK	35	31	31	23	KD	-25	far_whiff
+RES	2b	norm_5lp	OK	5	11	4	8	+4	-6		Launch	-
+RES	2b	norm_5mp	OK	9	0	0	0	+1	-4	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	2b	norm_5hp	OK	11	20	4	20	Launch	+2		Launch	OTG
+RES	2b	norm_5lk	OK	6	2	2	12	+4	+3		Launch	OTG
+RES	2b	norm_5mk	OK	8	0	0	0	+4	-1	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	2b	norm_5hk	OK	10	4	4	23	+2	-5		Launch	-
+RES	2b	norm_2lp	OK	5	2	2	11	+3	+2		Launch	OTG
+RES	2b	norm_2mp	OK	9	0	0	0	+1	-4	st_from_hit,keep_act,keep_rec,chain	Launch	
+RES	2b	norm_2hp	OK	11	4	4	19	Launch	+2		Launch	-
+RES	2b	norm_2lk	OK	5	2	2	12	+4	+3		-	OTG
+RES	2b	norm_2mk	OK	8	0	0	0	+0	-5	st_from_hit,keep_act,keep_rec,chain	-	
+RES	2b	norm_2hk	OK	11	7	7	30	KD	-16		-	OTG
+RES	2b	norm_jlp	OK	5	6	6	9	+11	+10	air_low	Launch	-
+RES	2b	norm_jmp	OK	8	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy	-	
+RES	2b	norm_jhp	OK	12	4	4	15	+18	+13		Launch	-
+RES	2b	norm_jlk	OK	5	8	8	12	+11	+10	air_low	Launch	-
+RES	2b	norm_jmk	OK	9	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy	-	
+RES	2b	norm_jhk	OK	11	4	4	17	+17	+10		Launch	OTG
+RES	2b	sp_berserk:LP	OK	11	10	10	32	KD	-15	far_whiff	-	OTG
+RES	2b	sp_berserk:HP	OK	19	4	4	40	KD	-15	st_from_hit,contact_cut,keep_act,keep_rec	-	OTG
+RES	2b	sp_birdie:LK	OK	-	-	-	52	-	-	non_attack		
+RES	2b	sp_birdie:HK	OK	-	-	-	52	-	-	non_attack		
+RES	2b	sp_fang:*	OK	17	28	28	16	HKD	-20		HKD	-
+RES	2b	sp_clawx:*	OK	34	101	37	41	KD	-28	far_clock,keep_rec	KD	-
+RES	2b	sp_hbirdie:*	OK	49	1	1	181	-20	-25	st_from_hit	Launch	OTG
+RES	2b	sp_weapon:*	OK	35	31	31	23	KD	-25	far_whiff	KD	-

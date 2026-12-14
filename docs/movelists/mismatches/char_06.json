@@ -89,14 +89,16 @@
       "act": "20",
       "rec": "34",
       "hit": "Launch",
-      "blk": "-36"
+      "blk": "-36",
+      "air": "Launch"
     },
     "measured": {
       "st": "6",
       "act": "20",
       "rec": "34",
       "hit": "Launch",
-      "blk": "-34"
+      "blk": "-34",
+      "air": "Launch"
     },
     "deltas": {
       "blk": 2

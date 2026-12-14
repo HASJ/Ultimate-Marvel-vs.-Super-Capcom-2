@@ -69,6 +69,7 @@ Input `j.2HP`, status OK.
 | rec | - | 1 |  |
 | hit | - | +12 |  |
 | blk | - | +5 |  |
+| vs air | Launch | Launch |  |
 
 ## Dhalsim (25): Jump LK, stick down `cmd_j_2lk`
 
@@ -81,6 +82,7 @@ Input `j.2LK`, status OK.
 | rec | - | 6 |  |
 | hit | - | +0 |  |
 | blk | - | -1 |  |
+| vs air | Launch | Launch |  |
 
 Harness note: far_whiff
 
@@ -95,6 +97,8 @@ Input `j.2HK`, status OK.
 | rec | - | 6 |  |
 | hit | - | -2 |  |
 | blk | - | -7 |  |
+| vs air | Launch | Launch |  |
+| vs downed | OTG | OTG |  |
 
 ## Dhalsim (25): Yoga Fire `sp_fire:*`
 
@@ -107,6 +111,7 @@ Input `236+P`, status OK.
 | rec | 35 | 35 |  |
 | hit | -20 | -20 |  |
 | blk | -14 | -14 |  |
+| vs air | Launch | Launch |  |
 
 ## Dhalsim (25): Yoga Flame (LP) `sp_frei:LP`
 
@@ -119,6 +124,7 @@ Input `63214+LP`, status OK.
 | rec | 61 | 61 |  |
 | hit | KD | KD |  |
 | blk | -40 | -40 |  |
+| vs air | KD | KD |  |
 
 Harness note: st_from_hit
 - code timer: `shl25_01_init:75 timer0 {'HP': 60}`
@@ -136,6 +142,7 @@ Input `63214+HP`, status OK.
 | rec | 107 | 107 |  |
 | hit | KD | KD |  |
 | blk | -35 | -35 |  |
+| vs air | KD | KD |  |
 
 Harness note: st_from_hit
 - code timer: `shl25_01_init:75 timer0 {'HP': 60}`
@@ -153,6 +160,7 @@ Input `63214+LK`, status OK.
 | rec | 51 | 51 |  |
 | hit | KD | KD |  |
 | blk | -30 | -30 |  |
+| vs air | KD | KD |  |
 
 Harness note: unblocked
 - code timer: `shl25_03_init:76 timer0 {'HK': 60}`
@@ -170,6 +178,7 @@ Input `63214+HK`, status OK.
 | rec | 100 | 100 |  |
 | hit | KD | KD |  |
 | blk | -22 | -22 |  |
+| vs air | KD | KD |  |
 
 Harness note: unblocked
 - code timer: `shl25_03_init:76 timer0 {'HK': 60}`
