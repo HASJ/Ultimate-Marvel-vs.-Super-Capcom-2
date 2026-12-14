@@ -349,7 +349,8 @@ void frame_data_compute_advantage(const FdTiming *t, const HitData *hit, const F
                                   const FdShotHit *shot, bool stop_steps, FdAdvantage *out);
 /* derive_properties: hit NULL is None; out is cleared first (its strings are copies). has_level and level: the
  * version of the move the row is for (0 light, else heavy), for what its rule does to an opponent in the air only
- * ("Hard KD vs Air"); without one, both versions are named where they differ ("Hard KD vs Air (L)"). */
+ * ("Hard KD vs Air"); without one, both versions are named where they differ ("Hard KD vs Air (L)"). A bounce rule
+ * is "Ground Bounce" or "Wall Bounce", and "... vs Air" when only an opponent in the air takes it (need_air). */
 void frame_data_derive_properties(int64_t char_id, int64_t atck_no, const HitData *hit, const BounceRule *rules,
                                   size_t n_rules, bool has_level, int64_t level, StrList *out);
 

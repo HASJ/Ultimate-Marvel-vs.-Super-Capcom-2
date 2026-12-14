@@ -1268,7 +1268,9 @@ change `dm_no` before `dm_tbl` is called:
 - The generated move lists (`docs/movelists/`) show a hit as these tables leave it on a standing opponent: a bounce
   that needs no airborne opponent and a row of `soft_down_rules` read `KD` in the on-hit column, a bounce with a row
   of `hard_down_rules` reads `HKD`, and a knockdown of `air_hit_rules` is the property `Soft KD vs Air` or
-  `Hard KD vs Air`. A measured value still takes the computed one's place where the measurement has one.
+  `Hard KD vs Air`. A bounce that only an opponent in the air takes (`need_air`) is the property `Ground Bounce vs
+  Air` or `Wall Bounce vs Air` (`GB vs Air`, `WB vs Air` in the game's own list); any other bounce is `Ground Bounce`
+  or `Wall Bounce`. A measured value still takes the computed one's place where the measurement has one.
 - The first wall contact from a wall-bounce hit rebounds. The second stops the fighter at the wall and drops
   them straight into a soft knockdown. Later wall-bounce hits follow their launch into a soft knockdown, with normal
   wall limits and no wall-hit reaction. Forced wall bounces follow the same rule.

@@ -568,7 +568,10 @@ void frame_data_derive_properties(int64_t char_id, int64_t atck_no, const HitDat
         const BounceRule *r = &rules[i];
         const char *tag;
         if (r->pl_type != char_id || r->atck_no != atck_no) continue;
-        tag = (r->prop == 1 || r->prop == 2) ? "Ground Bounce" : (r->prop == 3 || r->prop == 4) ? "Wall Bounce" : "";
+        /* a bounce only an opponent in the air takes (need_air) says so, as a knockdown of air_hit_rules does */
+        if (r->prop == 1 || r->prop == 2) tag = r->need_air ? "Ground Bounce vs Air" : "Ground Bounce";
+        else if (r->prop == 3 || r->prop == 4) tag = r->need_air ? "Wall Bounce vs Air" : "Wall Bounce";
+        else tag = "";
         if (*tag && !fd_has(out, tag)) strlist_push(out, tag);
         if (has_level || !strcmp(air_down_tag(&r->air[0]), air_down_tag(&r->air[1]))) {
             tag = air_down_tag(&r->air[has_level && level ? 1 : 0]);

@@ -20,10 +20,10 @@ Assists
 Normals
 -------
   Move      | Input | St | Act    | Rec | Hit    | Blk | Src | Properties
-  ----------+-------+----+--------+-----+--------+-----+-----+----------------------
+  ----------+-------+----+--------+-----+--------+-----+-----+----------------------------
   Stand LP  | 5LP   | 3  | 3      | 9   | +2     | +1  | [M] | Calc:Blk
   Stand MP  | 5MP   | 10 | 11     | 11  | Launch | -8  | [M] | Launcher,Calc:Act/Blk
-  Stand HP  | 5HP   | 6  | 7      | 24  | Launch | -10 | [M] | Wall Bounce,Calc:Blk
+  Stand HP  | 5HP   | 6  | 7      | 24  | Launch | -10 | [M] | Wall Bounce vs Air,Calc:Blk
   Stand LK  | 5LK   | 7  | 6      | 10  | -4     | -5  | [M] |
   Stand MK  | 5MK   | 7  | 7      | 19  | +0     | -5  | [M] | Calc:Act/Rec
   Stand HK  | 5HK   | 7  | 20(18) | 16  | Launch | -12 | [M] |

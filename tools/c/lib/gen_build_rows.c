@@ -1363,6 +1363,8 @@ static const char *assist_prop(const char *prop)
 {
     if (!strcmp(prop, "Ground Bounce")) return "GB";
     if (!strcmp(prop, "Wall Bounce")) return "WB";
+    if (!strcmp(prop, "Ground Bounce vs Air")) return "GB vs Air";
+    if (!strcmp(prop, "Wall Bounce vs Air")) return "WB vs Air";
     if (!strcmp(prop, "Air Finisher")) return "AirFin";
     return prop;
 }

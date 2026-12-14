@@ -20,7 +20,7 @@ Assists
 Normals
 -------
   Move      | Input | St | Act | Rec | Hit    | Blk | Src | Properties
-  ----------+-------+----+-----+-----+--------+-----+-----+---------------------------------------------
+  ----------+-------+----+-----+-----+--------+-----+-----+----------------------------------------------------
   Stand LP  | 5LP   | 10 | 3   | 20  | -11    | -12 | [M] |
   Stand MP  | 5MP   | 11 | 6   | 29  | -16    | -21 | [M] | Calc:Act
   Stand HP  | 5HP   | 9  | 8   | 41  | -24    | -31 | [M] |
@@ -35,7 +35,7 @@ Normals
   Crouch HK | 2HK   | 15 | 5   | 44  | -23    | -30 | [M] |
   Jump LP   | j.LP  | 7  | 14  | 8   | -      | -   | [M] | Overhead
   Jump MP   | j.MP  | 10 | 5   | 24  | -      | -   | [M] | Overhead,Calc:Act/Rec
-  Jump HP   | j.HP  | 13 | 5   | 32  | -      | +17 | [M] | Overhead,Air Finisher,Ground Bounce,Calc:Rec
+  Jump HP   | j.HP  | 13 | 5   | 32  | -      | +17 | [M] | Overhead,Air Finisher,Ground Bounce vs Air,Calc:Rec
   Jump LK   | j.LK  | 7  | 12  | 8   | +6     | +5  | [M] | Overhead
   Jump MK   | j.MK  | 12 | 5   | 16  | +18    | +13 | [M] | Overhead,Calc:Act/Rec
   Jump HK   | j.HK  | 13 | 6   | 18  | KD     | +17 | [M] | Overhead,Wall Bounce,Calc:Rec

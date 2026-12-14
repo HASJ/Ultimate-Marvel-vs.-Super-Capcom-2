@@ -46,6 +46,7 @@ char *gen_render_row_props(const GenRow *row, bool abbreviated)
 {
     static const char *const aliases[][2] = {
         {"Ground Bounce", "GB"}, {"Wall Bounce", "WB"},
+        {"Ground Bounce vs Air", "GB vs Air"}, {"Wall Bounce vs Air", "WB vs Air"},
         {"Air Finisher", "AirFin"}, {"Unblockable", "Unblock"},
     };
     StrBuf out;
