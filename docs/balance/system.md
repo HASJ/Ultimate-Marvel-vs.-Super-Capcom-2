@@ -97,11 +97,17 @@ The changes this mod has made to the rules every character plays by. What one ch
   - [x] The camera stays on the fighter that was tagged out until the partner is in
   - [x] The entry spark is red: the variable counter's spark, tinted, without its green ring
 
+## Vital and stun
+
+- [x] Every character's vital is 200, up from 144 (`VITAL_MAX`, `include/pl_work.h`). What the game reads against the vital, such as the rates that change at low vital, keeps the same share of it (`VITAL_PART`)
+- [x] The stun count is full again when the combo on the fighter ends. The refill 60 frames after the last hit stays (`combo_reset`, `src/combo.c`)
+
 ## Bounces and knockdowns
 
 - [/] Ground bounces and wall bounces, given to single hits by a table: `bounce_rules[]` in `src/pl_bounce.c`, edited in the move editor
   - [x] A row names a character's hit and gives it a ground bounce, a wall bounce or a forced one of either. It can ask for an airborne opponent, set the height of the rebound and keep the hit from starting the flying screen
   - [x] One ground bounce a combo for each fighter. A forced ground bounce bounces again
+    - [x] A later hit of the move whose ground bounce is in flight bounces again, so a move of several hits keeps its bounce (`gb_keep`, `src/pl_bounce.c`)
   - [x] Wall bounces wear off within a combo, forced ones too
     - The first wall contact rebounds
     - The second drops the opponent from the wall into a soft knockdown
@@ -112,6 +118,8 @@ The changes this mod has made to the rules every character plays by. What one ch
   - [x] `launch_rules[]`: the speed a wall-bounce hit throws the opponent at, when the hit's own knock-back is weaker. The opponent bounces only if the arc reaches the wall
   - [x] `soft_down_rules[]`: a hit that keeps its own launch and ends in a soft knockdown, with no bounce
   - [x] `catch_bounce_rules[]`: a throw whose release bounces the opponent
+  - [x] `air_hit_rules[]` and `ground_hit_rules[]`: what a hit does to an opponent in the air, or standing or crouching, where that differs from its hit row: a soft or hard knockdown, and the launch angle and power. A row is for the light version of the move, the heavy one or both. An opponent lying down takes neither (`hit_rule_find`, `src/pl_bounce.c`)
+    - The rows: Akuma's light dive (in the air, hard), Hayato's chained knock away (both tables, hard) and the last hit of Captain Commando's Captain Sword (both tables, hard)
   - [x] Not on snapbacks, dizzies, holds and the training sandbag reaction
   - [x] Training shows the combo's spent bounces as `GB` and `WB`
   - [/] The animation and the sound effects are lacking
@@ -171,6 +179,24 @@ The changes this mod has made to the rules every character plays by. What one ch
   - [x] A special's row counts for all its strengths, or for the ones the row names
   - [x] A jump cancel gives a normal jump on `8` and a super jump on a super jump input
   - [x] A normal's row counts only while that normal is out
+
+## PDS: property deterioration
+
+- [/] PDS, the property deterioration system, against infinites and loops: a move used again in one combo deals less and loses its properties, the strongest first (`src/pl_pds.c`)
+  - [x] Counted once per use of a move, not per hit, on the fighter taking the combo. The count clears when the combo ends. Versions of a move can share one count. A hyper combo's hits are never counted (`pl_pds_on_hit`)
+  - [x] Each repeat deals 80% of the use before: 100, 80, 64, 51... after every other damage rate, at least 1 (`PDS_DMG_PCT`, `pl_pds_dmg`)
+  - [x] Past its free uses (3, or the move's own number), each use loses the strongest property the hit still has (`pds_strip_set`, `src/pl_bounce.c`):
+    1. Its ground or wall bounce
+    2. Its hard knockdown: the knockdown is soft
+    3. Its refusal of the air recovery: the opponent can recover in the air
+    4. Its hit stun, cut to 3/4, 1/2 and 1/4 over three uses (Ryu's 5HP on a standing Ryu: 20 frames, then 15, 10 and 5)
+    5. It no longer combos: the opponent is freed at once
+    - Only launches, push-backs and bounces are touched. A freeze, a shock, a dizzy, a curse, a snapback, a hold or a knock-out keeps what it does
+  - [x] The floor: a use whose damage would go under 1% (the 22nd) deals 1% and frees the opponent at once, whatever the move's free uses
+  - [x] Exempt installs: while the attacker is in one, its moves lose no property. The uses still count and the damage still falls, so the steps come at once when the install ends (`pds_exempt_installs`). The list has Hayato's Plasma Field
+  - [x] Training's combat readouts list the combo's counted moves under the attacker's: uses, damage percent, step and what the latest use lost
+  - [] No move is flagged yet: `pds_rules` is empty, so nothing is counted in play
+  - [] The manual tech, where the freed opponent presses to escape, is not built: step 5 stands in for it
 
 ## Hit properties
 
