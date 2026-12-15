@@ -118,6 +118,39 @@ The changes this mod has made to the rules every character plays by. What one ch
       - On the flight to the wall, the fall to the floor and the rise and fall after a ground bounce. The rebound off the wall and the drop from it keep their own upright poses
       - The hit, push and catch boxes are not turned
 
+## Wall splat
+
+- [/] Wall splat: next to a stage end, where there is no room for the flying screen, a hit that would start it sticks the opponent to the wall instead (`pl_wall_splat_on_damage`, `src/pl_bounce.c`)
+  - [x] Every hit that starts the flying screen: an air combo's finisher, and a hit row with the flying screen (Juggernaut Punch). At either stage end; elsewhere the flying screen is as before
+  - [x] "Next to the corner" is: the screen can scroll at most 96 units further toward that side (`WALL_SPLAT_ROOM`)
+  - [x] The opponent flies to the wall, stays stuck for 16 frames, then slides down slowly: from half a dot a frame, faster by 0.03 a frame, up to 3 dots a frame. A victim struck standing in the corner is drawn 48 dots up the wall first
+  - [x] Any hit during it continues the combo as an ordinary hit
+  - [x] Not hit, the opponent lands in a hard knockdown: 20 frames lying down, no ground recovery
+  - [x] None of the flying screen's limits: specials, hypers and assist calls work
+  - [x] The opponent can counter tag at any time, from the hit on
+  - [x] The stuck opponent is drawn in the knockdown's lying pose stood upright, back to the wall, with the hit boxes of an upright body
+  - [x] A grid of light on the wall behind the opponent, which follows them down and goes out when the splat ends (`src/wall_grid.c`)
+  - [x] Only the point is splatted: an assist flies as before
+  - [x] Once a combo for each fighter (`WALL_SPLAT_PER_COMBO`; the user, 2026-12-15): a second such hit in the same combo starts the flying screen as before
+  - [x] A throw whose release starts the flying screen is a wall splat too (the user, 2026-12-15; `pl_wall_splat_on_catch_release`): Hulk's Gamma Tornado, Spider-Man's Web Throw. Those two fling the opponent behind the thrower, so they splat when the thrower has his back to the wall
+  - [x] The next move to hit after the splat deals more (the user, 2026-12-15; `pl_wall_splat_dmg_pct`): the damage percent the combo leaves each of its hits (combo scaling, reverse beat penalty and PDS together) is raised to a step
+    - Over 80%: 110%
+    - 50% to 80%: 80%
+    - 30% to under 50%: 50%
+    - Under 30%: 30%
+    - It lasts that one move, every hit of it, whoever's it is (the point's or an assist's). The next move's hits are scaled as the combo stands by then; the move's own hits have counted in it
+    - [x] The step is worked out for each hit of the move (the user, 2026-12-15), so a long hyper goes down the steps as its hits pile up (Proton Cannon after a 4-hit combo: 110, then 80, 50 and 30)
+    - [?] Heavy hits (`WALL_SPLAT_HEAVY`; asked for by the user on 2026-12-15 as an automatic system for moves that deal most of their damage on the last hit, the rule itself is a proposal): a hit whose row damage is at least twice the average of the move's hits before it gets the step the move's first hit got, when that is the higher one. The game works it out as the hits land, so no move is listed by hand
+      - Akuma's Messatsu Gou Rasen (eleven hits of 4, then 16) after a 3-hit combo: its light hits get 110% and then 80%, its last hit 110% in place of 80% (17 damage in place of 12)
+      - Ken's Shouryuu Reppa (10, six of 3, 8, three of 3, 16): its 8 and its 16 are heavy. Against an opponent on the wall only its first three hits connected in the tests, at any timing tried, so the rule did not come into play there
+      - Captain Commando's Captain Sword (four hits of 2, then 36): its last hit is heavy by these numbers. Not shown in a combo: no combo of his tried splatted before the Sword
+      - A move of equal hits (Proton Cannon) has no heavy hit
+      - Not covered: several strong hits in a row at the end. Each one raises the average, so the third of three equal strong hits is no longer twice it
+      - To decide: the measure (twice the average so far) and what a heavy hit gets (the first hit's step)
+    - [?] A hit at exactly 80% stays at 80%: "above 80%" was read as it says. Kept at 80% for now (the user, 2026-12-15)
+  - [ ] Wall splats given to single moves (Ryu's HK against an airborne opponent). Captain Sword needs none: its last hit starts the flying screen, so in the corner it is a wall splat already (measured 2026-12-15: the opponent sticks 6 frames after the hit and is on the floor 59 frames later)
+  - [ ] Training does not count the combo's wall splat beside `GB` and `WB`
+
 ## Chains, cancels and reverse beat
 
 - [x] Reverse beat, for every character: a string may cancel any normal into any other not yet used in it, heavier into lighter too, on hit or block, at the game's usual chain timing (`pl_nml_atck_ck`, `src/pl_act.c`)
@@ -151,5 +184,4 @@ New fields of a hit row (`include/pl_data.h`), set in the move editor. Both are 
 
 ## Planned
 
-- [] Wall Splat
-- The other open system changes are in the roadmap
+- The open system changes are in the roadmap

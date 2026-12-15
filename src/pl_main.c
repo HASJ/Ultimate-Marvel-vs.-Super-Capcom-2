@@ -2131,6 +2131,7 @@ static void caught_blow_init( PLAYER_WORK *pl_w )
 	pl_w->spd.x = pl_w->back_spd_x ;
 	pl_w->spd.y = pl_w->back_spd_y ;
 	pl_w->timer1 = 0 ;
+	if( pl_wall_splat_on_catch_release( pl_w ) ) return ;	/* at the stage's end a release with the flying screen is a wall splat: the hit state takes the victim (src/pl_bounce.c) */
 	caught_blow_fly( pl_w ) ;
 }
 
@@ -2308,6 +2309,7 @@ static void caught_slam_bound( PLAYER_WORK *pl_w )
 	dm_blow_char_set( pl_w ) ;
 	if( pl_w->pos.y < pl_w->ground_y ) pl_w->pos.y = pl_w->ground_y ;
 	pl_w->timer0 = 0 ;
+	if( pl_wall_splat_on_catch_release( pl_w ) ) return ;	/* the wall splat, as caught_blow_init */
 	caught_slam_fly( pl_w ) ;
 }
 
@@ -2611,6 +2613,7 @@ static void caught_elem_init( PLAYER_WORK *pl_w )
 	pl_w->spd.x = pl_w->back_spd_x ;
 	pl_w->spd.y = pl_w->back_spd_y ;
 	pl_w->timer0 = 0 ;
+	if( pl_wall_splat_on_catch_release( pl_w ) ) return ;	/* the wall splat, as caught_blow_init */
 	caught_elem_fly( pl_w ) ;
 }
 
@@ -2734,6 +2737,7 @@ static void caught_slam_hard_bound( PLAYER_WORK *pl_w )
 	dm_blow_char_set( pl_w ) ;
 	if( pl_w->pos.y < pl_w->ground_y ) pl_w->pos.y = pl_w->ground_y ;
 	pl_w->timer0 = 0 ;
+	if( pl_wall_splat_on_catch_release( pl_w ) ) return ;	/* the wall splat, as caught_blow_init */
 	caught_slam_hard_fly( pl_w ) ;
 }
 
@@ -2930,6 +2934,7 @@ static void caught_burn_init( PLAYER_WORK *pl_w )
 	pl_w->acc.y = -1.2053571f ;
 	pl_w->timer0 = 0 ;
 	pl_w->timer1 = 320 ;
+	pl_wall_splat_on_catch_release( pl_w ) ;	/* the wall splat, as caught_blow_init */
 }
 
 /*--------------------------------------------------------------*/
@@ -3042,6 +3047,7 @@ static void caught_spin_init( PLAYER_WORK *pl_w )
 	pl_w->spd.y = pl_w->back_spd_y ;
 	pl_w->acc.y = -1.2053571f ;
 	pl_w->timer0 = pl_w->spd.y <= 0.0f ? 1 : 0 ;
+	if( pl_wall_splat_on_catch_release( pl_w ) ) return ;	/* the wall splat, as caught_blow_init */
 	caught_spin_fly( pl_w ) ;
 }
 
@@ -3172,6 +3178,7 @@ static void caught_shock_wait( PLAYER_WORK *pl_w )
 	pl_w->spd.x = pl_w->back_spd_x ;
 	pl_w->spd.y = pl_w->back_spd_y ;
 	pl_w->timer0 = 0 ;
+	if( pl_wall_splat_on_catch_release( pl_w ) ) return ;	/* the wall splat, as caught_blow_init */
 	caught_shock_fly( pl_w ) ;
 	}
 }

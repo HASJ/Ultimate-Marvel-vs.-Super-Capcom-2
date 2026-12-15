@@ -1124,6 +1124,9 @@ counts. In the air the guard takes the air knock-back and `Char_Air_Guard` 2
    (see Reverse beat, under Deciding what to do).
 7. The mod's PDS: a repeat of a flagged move in the combo deals 80% of its last use (see PDS, below).
 
+On the move after a wall splat (the mod; see the wall splat, under The reaction) layers 2, 6 and 7 are replaced by one
+step: 110, 80, 50 or 30 percent, by what those layers leave the hit; a heavy hit of the move gets its first hit's step.
+
 The result is never below 1. It comes off `vital_new`, and three quarters of it off `vital_red`. After the damage:
 
 - **Combo.** `combo_hit2` (`src/combo.c`) adds the hit to the attacker's `combo_cnt` and to a count kept on the victim
@@ -1315,6 +1318,60 @@ change `dm_no` before `dm_tbl` is called:
 - In training, `WB` counts wall contacts up to two. A launch that lands before reaching the wall or gets interrupted
   before contact spends neither wall contact. `combo_reset` clears both the ground-bounce flag and the wall count.
   Snapbacks, dizzies, holds and the sandbag reaction are excluded (`bounce_hijack_ng`).
+- The wall splat (the mod, `src/pl_bounce.c`) takes the flying screen's place at a stage end. `pl_damage` calls
+  `pl_wall_splat_on_damage` right after `dm_fly_screen_clr`, so it sees only a hit that is about to start the flying
+  screen (`fly_screen_flag` still set: an air combo's finisher, a hit row with `FLY_SCREEN` such as Juggernaut
+  Punch). It acts when the victim is its side's point (`team_no` 0), alive, in reaction 2, not snapped out, the
+  combo has had no wall splat yet (`WALL_SPLAT_PER_COMBO`, 1: once a combo, the user's ruling of 2026-12-15), and
+  the screen can scroll at most `WALL_SPLAT_ROOM`
+  (96) units further toward the side the hit throws to (`scr_work.eye[0].x` against the stage end less 320). It then
+  clears `fly_screen_flag`, so nothing the flag stands for applies: the attacker's specials, hypers and assist calls
+  (`src/pl_com.c`), the victim's counter tag (`pl_counter_tag_ready_ck`), the camera and the attacker's wall check
+  are as in any combo. A later such hit in the same combo starts the flying screen as before.
+  - Flight (`BOUNCE_MODE_SPLAT_FLY`): the hit's own launch, by its own routine, until `pl_wall_ck` holds the victim
+    at the screen's edge on that side (`wall_flag`). A victim that lands first is down as the hit left it.
+  - Stuck (`BOUNCE_MODE_SPLAT_STICK`, `WALL_SPLAT_STICK` 16 frames): no air recovery; a victim that met the wall
+    under `WALL_SPLAT_MIN_Y` (48 dots, one struck standing in the corner) is drawn up to that height meanwhile.
+  - Slide (`BOUNCE_MODE_SPLAT_SLIDE`): down the wall from `WALL_SPLAT_SLIDE_SPD` (0.5 dots a frame), faster by
+    `WALL_SPLAT_SLIDE_ACC` (0.03) a frame up to `WALL_SPLAT_SLIDE_MAX` (3). Any hit ends the splat and is an ordinary
+    hit of the combo (`bounce_clear_motion`).
+  - The floor (`splat_finish_to_down`): `dm_buttobi_down` with `ukemi_flag` 0 and `dm_down_time` `WALL_SPLAT_DOWN`:
+    the fall's animation, then 20 frames lying down with no ground recovery (mashing shortens it, as any knockdown).
+  - While stuck and sliding the victim is drawn in its lying pose (`Char_Damage` 31) stood up against the wall, head
+    up and back to the wall (`splat_pose_set`: `rot[2]` a quarter turn, drawn facing the wall, the centre of the turn
+    worked out from the sprite's cells so that the feet's end is at the position's height and the back at the stage's
+    end). The frame keeps the boxes of the upright blown-back pose (`Char_Damage` 17), since boxes are not turned.
+  - `wall_grid_set` (`src/wall_grid.c`) puts a grid of light on the wall behind the victim: a model built in the
+    program in the NAOMI library's form (vertex colours, additive, no texture), lying in the plane of the stage's end
+    from the screen's edge into the depth. It is a kind 7 work, drawn 1.45 times as far from the eye and as many
+    times as large, so that it is behind the fighters' sprites and in front of the stage. It follows the victim's
+    middle while `pl_wall_splat_ck` says the splat lasts, then goes out in 10 frames.
+  - A throw is a wall splat the same way. The releases that set the flying screen from the throw's hit row
+    (`caught_blow_init`, `caught_slam_bound`, `caught_elem_init`, `caught_slam_hard_bound`, `caught_burn_init`,
+    `caught_spin_init`, `caught_shock_wait`, `src/pl_main.c`) call `pl_wall_splat_on_catch_release` once the throw's
+    hit is dealt and the knock-back set. Under the same conditions it hands the victim from `PL_CAUGHT` to
+    `PL_DAMAGE` with reaction 2, as `pl_bounce_on_catch_release` does, and the splat goes on as after a hit. Hulk's
+    Gamma Tornado and Spider-Man's Web Throw fling the victim behind the thrower, so they splat with the thrower's
+    back to the wall.
+  - The next move to hit deals more (`pl_wall_splat_dmg_pct`, called by `dm_calc`). From the stick on
+    (`ws_bonus` 1), the first hit of another move than the one that caused the splat makes that move the one the
+    rule is on (`ws_bonus` 2). Each of its hits takes the percent the combo leaves it (the combo scaling, the
+    reverse beat's penalty and PDS's repeat percent together) and gets a step in its place: 110 when it is over
+    80, else 80 from 50 up, 50 from 30 up, 30 under that (`WALL_SPLAT_PCT_TOP`, `_HI`, `_MID`, `_LOW`). A heavy
+    hit gets the step the move's first hit got, when that is the higher one: a hit is heavy when its row damage is
+    at least twice (`WALL_SPLAT_HEAVY`) the average row damage of the move's hits before it (`ws_use_sum` over
+    `ws_use_hits`). Akuma's Messatsu Gou Rasen is eleven hits of 4 and a last of 16, Ken's Shouryuu Reppa 10, six
+    of 3, 8, three of 3 and 16: the last hit comes when the combo has left it the least, and would get the lowest
+    step of the move. The first
+    hit of any other move ends the rule, and so does the combo's end (`pl_bounce_combo_reset`); the hits of the
+    move are counted in the combo as always, so the scaling goes on from there. A move is a fighter and its count
+    of actions (`splat_act_seq`, which `act_st_set` steps through `pl_wall_splat_move_start`); a shot's hit is its
+    owner's move at the time it lands, and an assist's attack can be the move. The training's damage scaling
+    readout shows the step while the rule waits or its move lasts (`pl_wall_splat_next_pct`).
+  - `MVC2_SPLAT_TRACE=1` logs a `WALLSPLAT` line in `mvc2.log` at the hit or the throw's release (`start`, with
+    `throw=1` for a throw), the wall (`stick`), the start of the slide (`slide`) and the floor (`down`), and a `dmg`
+    line for each hit the damage rule is on (`pct=` what the combo left it, `row=` its row damage, `heavy=1` for a
+    heavy hit, `to=` the step) and for the hit that ends it (`end`).
 
 Then `dm_tbl[pl_stance][dm_no]` picks the routine (`src/pl_dmg.c:150-158`, `src/pl_dmg.c:341`), and the stance
 changes it again. A fighter in the air pushed along the ground (`dm_zuri`, 0) is knocked away instead (`dm_buttobi`),
@@ -1708,7 +1765,7 @@ network menu is switched off: `src/dc/net_menu.c` is an empty routine and an unu
 | boxes and hits | `src/hit.c`, `data/hit_XX.c`, `data/frame_boxXX.c`, `data/hit_dtXX.c`, `include/hit_equ.h` |
 | damage, gauges, combos | `src/pl_dmg.c`, `src/pl_dm.c`, `src/chrdef.c`, `src/combo.c`, `include/pl_def.h` (`HIT_RESET`) |
 | hit stop, the hyper combo freeze | `src/pl_main.c` `pl_move_fight`, `src/pl_sub.c` `pl_frame_jump`, `src/hyper_ef.c` |
-| bounces (the mod) | `src/pl_bounce.c` |
+| bounces and the wall splat (the mod) | `src/pl_bounce.c`, `src/wall_grid.c` |
 | the clock and the win | `src/vs_sys.c` |
 | the computer | `src/em_play.c`, `src/em_script.c`, `src/cpu_level.c`, `include/cpu_cmd.h`, `data/taikiXX.c` |
 | sound | `src/sound.c` |

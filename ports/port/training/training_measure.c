@@ -1226,7 +1226,7 @@ static int tm_reset_and_setup(const TM_JOB* job, int far) {
     g_hover_done = 0;
     g_lie_held = 0;
     g_lie_done = 0;
-    g_api->request_reset(place, 0);
+    g_api->request_reset(place, tm_setup_has(setup, "swap") ? 1 : 0); /* swap: the two change places, so at a wall P1 is the one with his back to it */
     training_run_pending_reset();
     memset(&g_tr, 0, sizeof g_tr);
     for (f = 0; f < 10; f++) {
