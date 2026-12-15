@@ -680,6 +680,12 @@ bool app_load_char(App *app, int char_id, bool prompt_dirty)
     clear_live_readout(app);
     /* then the old character, replaced by the new one: its data leaves the App as a NavLoad, which is kept or freed below */
     NavLoad *old = nav_detach(app);
+    /* and the old character's saved baseline: the panels and the tree below draw their Changes marks before the new
+     * baseline is captured (load.baseline), so until then they compare against none, as on the first load, never the new
+     * character's data against the old one's files */
+    app_snapshot_free(app->saved_baseline);
+    app->saved_baseline = NULL;
+    app_changes_invalidate(app);
     app->editor_moves = ld->moves;
     ld->moves = (EdMoves){0};
     app->char_data = ld->cd;

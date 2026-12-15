@@ -892,8 +892,10 @@ static void test_a_changed_scanned_file_that_the_page_did_not_read_is_seen(void)
  * so a cache can hold text NEWER than the first state of the file the log records. A character read from such a cache while the
  * file is later put back to its first size and time must not be given back: its content is the newer text. The trace: the file
  * is saved (another size and time), a preview clears the cache, Ctrl+R fills it with the new text, the file is restored (the old
- * size and time, outside the editor's own writes), then another character and back: the page hits the cache; then another
- * character, a preview, and back to the character, which must be read again. */
+ * size and time, outside the editor's own writes), then another character and back. That load of the other character runs a move
+ * preview, which clears the caches again, so the switch back reads the file as restored (the first state, current); then another
+ * character, a preview, and back to the character, which is given back: its log and its content are the file's first state, and
+ * what it shows is what a fresh load of the scratch repo shows. The newer text never reaches a kept character. */
 static void test_a_cache_filled_with_newer_text_does_not_revive_an_older_file_state(void)
 {
     fresh_scratch("cache");
@@ -925,12 +927,13 @@ static void test_a_cache_filled_with_newer_text_does_not_revive_an_older_file_st
         CHECK(util_write_bytes(x, orig, len)); /* the file as at the first read, put back outside the editor */
         set_write_time(x, &st.ftLastWriteTime);
         CHECK(app_test_load_char(app, CHAR_B));
-        CHECK(app_test_load_char(app, CHAR_A)); /* the page hits the cache: the text of S1 */
+        CHECK_INT_EQ(char_keep_count(app->keep), 0); /* the Ctrl+R read, which holds S1, was not put back */
+        CHECK(app_test_load_char(app, CHAR_A)); /* B's load ran a move preview: the cache is empty, the page reads S0 */
         CHECK(app_test_load_char(app, CHAR_B));
         gen_build_timing_clear_caches(); /* a move preview */
         int hits = app_keep_hits(app);
         CHECK(app_test_load_char(app, CHAR_A));
-        CHECK_INT_EQ(app_keep_hits(app), hits); /* read again, not given back */
+        CHECK_INT_EQ(app_keep_hits(app), hits + 1); /* given back: what it holds is S0, as the disk */
         back = shown_take(app);
         check_shown_is_full(&back, CHAR_A);
     }
