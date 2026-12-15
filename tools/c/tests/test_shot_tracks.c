@@ -28,13 +28,37 @@ typedef struct {
     McCatalog *cat;
     EdMoves moves;
     FdPlDatCharData data;
-    bool skipped; /* another part of the suite runs this test */
+    bool skipped;  /* another part of the suite runs this test */
+    bool borrowed; /* backed by st_cache: rows_close must not free */
 } StRows;
+
+#define ST_MAX_CHARS 64
+static StRows st_cache[ST_MAX_CHARS];
+static bool st_cached[ST_MAX_CHARS];
+
+static void st_cache_free(void)
+{
+    for (int i = 0; i < ST_MAX_CHARS; i++) {
+        if (!st_cached[i]) continue;
+        frame_data_free(&st_cache[i].data);
+        editor_data_moves_free(&st_cache[i].moves);
+        if (st_cache[i].cat) move_catalog_catalog_free(st_cache[i].cat);
+        c_data_free(&st_cache[i].cd);
+        memset(&st_cache[i], 0, sizeof st_cache[i]);
+        st_cached[i] = false;
+    }
+}
 
 static bool rows_open(StRows *g, int id)
 {
     char *err = NULL;
     memset(g, 0, sizeof *g);
+    if (id >= 0 && id < ST_MAX_CHARS && st_cached[id]) {
+        *g = st_cache[id];
+        g->skipped = false;
+        g->borrowed = true;
+        return true;
+    }
     calc_root_set(test_root());
     bool loaded = c_data_load_character(test_root(), id, &g->cd, &err);
     CHECK(loaded);
@@ -52,12 +76,20 @@ static bool rows_open(StRows *g, int id)
     CHECK(built);
     free(err);
     frame_data_from_char_data(id, &g->cd, &g->data);
+    if (built && id >= 0 && id < ST_MAX_CHARS) {
+        st_cache[id] = *g;
+        st_cached[id] = true;
+        g->borrowed = true;
+    }
     return built;
 }
 
 static void rows_close(StRows *g)
 {
-    if (g->skipped) return;
+    if (g->skipped || g->borrowed) {
+        memset(g, 0, sizeof *g);
+        return;
+    }
     frame_data_free(&g->data);
     editor_data_moves_free(&g->moves);
     if (g->cat) move_catalog_catalog_free(g->cat);
@@ -2519,4 +2551,5 @@ void suite_shot_tracks(void)
     rows_close(&p2);
     if (rows_mine(&p2, 0x38)) test_tor_wall_38(&p2);
     rows_close(&p2);
+    st_cache_free();
 }

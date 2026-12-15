@@ -265,9 +265,8 @@ int64_t frame_data_dm_no_of(const HitData *hit)
     return frame_data_dm_no_of_version(hit, reactions_version);
 }
 
-const char *frame_data_reaction_tag(const HitData *hit, char buf[24])
+static const char *reaction_tag_for_dm(int64_t dm, char buf[24])
 {
-    int64_t dm = frame_data_dm_no_of(hit);
     switch (dm) {
     case 0: return NULL;
     case 1:
@@ -289,6 +288,22 @@ const char *frame_data_reaction_tag(const HitData *hit, char buf[24])
     case 11: return "Bound";
     default: snprintf(buf, 24, "DM%lld", (long long)dm); return buf;
     }
+}
+
+const char *frame_data_reaction_tag(const HitData *hit, char buf[24])
+{
+    return reaction_tag_for_dm(frame_data_dm_no_of(hit), buf);
+}
+
+static const char *stance_hit_tag(const HitData *hit, const uint8_t *dm_arr, char buf[24])
+{
+    const FdReactions *r = reactions_in_use;
+    int64_t dm;
+    if (r && dm_arr && r->n && (uintptr_t)hit >= (uintptr_t)r->rows && (uintptr_t)hit < (uintptr_t)(r->rows + r->n))
+        dm = dm_arr[hit - r->rows];
+    else
+        dm = hit->damage_type & CONST_DM_NO_MASK;
+    return reaction_tag_for_dm(dm, buf);
 }
 
 int64_t frame_data_damage_anim_no(const HitData *hit, bool crouching)
@@ -489,14 +504,36 @@ bool frame_data_row_starts(const FdTiming *t, IntVec *out)
 
 static const char *const fd_harness_order[] = {"HKD", "Snap", "Dizzy", "Freeze", "KD", "Launch"};
 
+static void pick_reaction_tag(const HitData *hit, const HitData *const *other_hits, size_t n_other,
+                              const uint8_t *dm_arr, char *out_buf, size_t out_sz)
+{
+    char tbuf[24];
+    const char *tag = dm_arr ? stance_hit_tag(hit, dm_arr, tbuf) : frame_data_reaction_tag(hit, tbuf);
+    for (size_t o = 0; o < sizeof fd_harness_order / sizeof *fd_harness_order; o++) {
+        const char *want = fd_harness_order[o];
+        bool in = tag && !strcmp(tag, want);
+        for (size_t i = 0; !in && i < n_other; i++) {
+            char ob[24];
+            const char *ot;
+            if (!other_hits[i]) continue;
+            ot = dm_arr ? stance_hit_tag(other_hits[i], dm_arr, ob) : frame_data_reaction_tag(other_hits[i], ob);
+            in = ot && !strcmp(ot, want);
+        }
+        if (in) {
+            tag = want;
+            break;
+        }
+    }
+    if (tag) snprintf(out_buf, out_sz, "%s", tag);
+    else out_buf[0] = '\0';
+}
+
 void frame_data_compute_advantage(const FdTiming *t, const HitData *hit, const FdI64Map *ref_damage, int64_t hit_tick,
                                   bool has_hit_row, int64_t hit_row, const HitData *const *other_hits, size_t n_other,
                                   const FdShotHit *shot, bool stop_steps, FdAdvantage *out)
 {
     int64_t ht, remaining, anim;
     ConstMovePhysics phys;
-    const char *tag;
-    char tbuf[24];
     memset(out, 0, sizeof *out);
     if (!hit || !t->has_startup) {
         strcpy(out->on_block, "-");
@@ -546,36 +583,32 @@ void frame_data_compute_advantage(const FdTiming *t, const HitData *hit, const F
     constants_move_physics_free(&phys);
     if ((hit->atck_kind & 0x0F) == CONST_A_GUARD_NG) strcpy(out->on_block, "-");
     else frame_data_format_signed(util_sub(out->blockstun, remaining), out->on_block);
-    tag = frame_data_reaction_tag(hit, tbuf);
-    for (size_t o = 0; o < sizeof fd_harness_order / sizeof *fd_harness_order; o++) {
-        const char *want = fd_harness_order[o];
-        bool in = tag && !strcmp(tag, want);
-        for (size_t i = 0; !in && i < n_other; i++) {
-            char ob[24];
-            const char *ot;
-            if (!other_hits[i]) continue;
-            ot = frame_data_reaction_tag(other_hits[i], ob);
-            in = ot && !strcmp(ot, want);
-        }
-        if (in) {
-            tag = want;
-            break;
+    {
+        char tagbuf[24];
+        pick_reaction_tag(hit, other_hits, n_other, NULL, tagbuf, sizeof tagbuf);
+        if (!tagbuf[0]) {
+            int64_t dm = frame_data_dm_no_of(hit);
+            if (frame_data_map_get(ref_damage, frame_data_damage_anim_no(hit, false), &anim)) {
+                if (dm != 0 && dm != 13) util_die("compute_advantage: KeyError %lld in DM_ZURI_INIT_TICKS", (long long)dm);
+                out->has_hitstun = true;
+                out->hitstun = util_add(anim, 1);
+                frame_data_format_signed(util_sub(out->hitstun, remaining), out->on_hit);
+            } else {
+                strcpy(out->on_hit, "-");
+            }
+        } else {
+            snprintf(out->on_hit, sizeof out->on_hit, "%s", tagbuf);
+            out->has_reaction = true;
+            snprintf(out->reaction, sizeof out->reaction, "%s", tagbuf);
         }
     }
-    if (!tag) {
-        int64_t dm = frame_data_dm_no_of(hit);
-        if (frame_data_map_get(ref_damage, frame_data_damage_anim_no(hit, false), &anim)) {
-            if (dm != 0 && dm != 13) util_die("compute_advantage: KeyError %lld in DM_ZURI_INIT_TICKS", (long long)dm);
-            out->has_hitstun = true;
-            out->hitstun = util_add(anim, 1);
-            frame_data_format_signed(util_sub(out->hitstun, remaining), out->on_hit);
-        } else {
-            strcpy(out->on_hit, "-");
-        }
-    } else {
-        snprintf(out->on_hit, sizeof out->on_hit, "%s", tag);
-        out->has_reaction = true;
-        snprintf(out->reaction, sizeof out->reaction, "%s", tag);
+    if (reactions_in_use && reactions_in_use->dm_air) {
+        pick_reaction_tag(hit, other_hits, n_other, reactions_in_use->dm_air,
+                          out->air_reaction, sizeof out->air_reaction);
+    }
+    if (reactions_in_use && reactions_in_use->dm_down) {
+        pick_reaction_tag(hit, other_hits, n_other, reactions_in_use->dm_down,
+                          out->down_reaction, sizeof out->down_reaction);
     }
 }
 

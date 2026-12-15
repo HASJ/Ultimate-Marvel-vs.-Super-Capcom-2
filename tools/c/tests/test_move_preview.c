@@ -10,6 +10,76 @@
 
 void suite_move_preview(void);
 
+typedef struct {
+    bool loaded_cd;
+    bool loaded_moves;
+    CharSourceData cd;
+    McCatalog *cat;
+    EdMoves moves;
+} MpCharCache;
+
+static MpCharCache mp_cache[0x40];
+
+static const MpCharCache *mp_cache_cd(int id)
+{
+    MpCharCache *c;
+    char *err = NULL;
+    bool loaded;
+    if (id < 0 || id >= 0x40) {
+        CHECK(false);
+        return NULL;
+    }
+    c = &mp_cache[id];
+    if (c->loaded_cd) return c;
+    loaded = c_data_load_character(test_root(), id, &c->cd, &err);
+    CHECK(loaded);
+    free(err);
+    if (!loaded) return NULL;
+    c->loaded_cd = true;
+    return c;
+}
+
+static const MpCharCache *mp_cache_moves(int id)
+{
+    MpCharCache *c = (MpCharCache *)mp_cache_cd(id);
+    char *err = NULL;
+    char *od;
+    bool built;
+    if (!c) return NULL;
+    if (c->loaded_moves) return c;
+    od = move_catalog_override_dir(test_root());
+    c->cat = move_catalog_build_catalog(test_root(), id, NULL, true, NULL, od, &err);
+    free(od);
+    CHECK(c->cat != NULL);
+    free(err);
+    err = NULL;
+    if (!c->cat) return NULL;
+    built = editor_data_build_editor_moves(test_root(), id, &c->cd, c->cat, NULL, NULL, &c->moves, &err);
+    CHECK(built);
+    free(err);
+    if (!built) {
+        editor_data_moves_free(&c->moves);
+        move_catalog_catalog_free(c->cat);
+        c->cat = NULL;
+        return NULL;
+    }
+    c->loaded_moves = true;
+    return c;
+}
+
+static void mp_cache_free(void)
+{
+    for (int i = 0; i < 0x40; i++) {
+        MpCharCache *c = &mp_cache[i];
+        if (c->loaded_moves) {
+            editor_data_moves_free(&c->moves);
+            if (c->cat) move_catalog_catalog_free(c->cat);
+        }
+        if (c->loaded_cd) c_data_free(&c->cd);
+        memset(c, 0, sizeof *c);
+    }
+}
+
 static void test_spans(void)
 {
     FdPlDatCharData data = {0};
@@ -137,26 +207,13 @@ static void check_legion_countdowns(const MovePreview *p, int added)
 
 static void test_real(int id, const char *key, int want, bool forward)
 {
-    CharSourceData cd = {0};
-    char *err = NULL;
-    bool loaded = c_data_load_character(test_root(), id, &cd, &err);
-    CHECK(loaded);
-    free(err);
-    if (!loaded) return;
-    char *od = move_catalog_override_dir(test_root());
-    McCatalog *cat = move_catalog_build_catalog(test_root(), id, NULL, true, NULL, od, &err);
-    free(od);
-    CHECK(cat != NULL);
-    free(err);
-    if (!cat) { c_data_free(&cd); return; }
-    EdMoves moves = {0};
-    CHECK(editor_data_build_editor_moves(test_root(), id, &cd, cat, NULL, NULL, &moves, &err));
-    free(err);
+    const MpCharCache *cached = mp_cache_moves(id);
+    if (!cached) return;
     FdPlDatCharData data = {0};
-    frame_data_from_char_data(id, &cd, &data);
+    frame_data_from_char_data(id, &cached->cd, &data);
     bool found = false;
-    for (size_t i = 0; i < moves.n; i++) {
-        const EdMove *m = &moves.v[i];
+    for (size_t i = 0; i < cached->moves.n; i++) {
+        const EdMove *m = &cached->moves.v[i];
         if (!m->row || (strcmp(m->catalog_key, key) && strcmp(m->move_id, key))) continue;
         found = true;
         MovePreview p = {0};
@@ -244,21 +301,14 @@ static void test_real(int id, const char *key, int want, bool forward)
     }
     CHECK(found);
     frame_data_free(&data);
-    editor_data_moves_free(&moves);
-    move_catalog_catalog_free(cat);
-    c_data_free(&cd);
 }
 
 static void test_wall_punch(void)
 {
-    CharSourceData cd = {0};
-    char *err = NULL;
-    bool loaded = c_data_load_character(test_root(), 0x05, &cd, &err);
-    CHECK(loaded);
-    free(err);
-    if (!loaded) return;
+    const MpCharCache *c = mp_cache_cd(0x05);
+    if (!c) return;
     FdPlDatCharData data = {0};
-    frame_data_from_char_data(0x05, &cd, &data);
+    frame_data_from_char_data(0x05, &c->cd, &data);
     GenRow row = gen_row_new("SPEC", "Wall Punch", "[Wall] P");
     free(row.move_id);
     row.move_id = util_xstrdup("sp_kabe>wall_punch");
@@ -287,19 +337,14 @@ static void test_wall_punch(void)
     move_preview_free(&p);
     gen_row_free(&row);
     frame_data_free(&data);
-    c_data_free(&cd);
 }
 
 static void test_wall_followups(void)
 {
-    CharSourceData cd = {0};
-    char *err = NULL;
-    bool loaded = c_data_load_character(test_root(), 0x05, &cd, &err);
-    CHECK(loaded);
-    free(err);
-    if (!loaded) return;
+    const MpCharCache *c = mp_cache_cd(0x05);
+    if (!c) return;
     FdPlDatCharData data = {0};
-    frame_data_from_char_data(0x05, &cd, &data);
+    frame_data_from_char_data(0x05, &c->cd, &data);
     /* LP wall contact: 33 integrations of DOT_Y(6), -DOT_Y(.25),
      * s_pl05.c:kabe_init/kabe_jump. These four paths execute the
      * follow-up routines from that height, not a concatenated animation. */
@@ -363,32 +408,18 @@ static void test_wall_followups(void)
         gen_row_free(&row);
     }
     frame_data_free(&data);
-    c_data_free(&cd);
 }
 
 static void test_assists(void)
 {
-    CharSourceData cd = {0};
-    char *err = NULL;
-    bool loaded = c_data_load_character(test_root(), 0, &cd, &err);
-    CHECK(loaded);
-    free(err);
-    if (!loaded) return;
-    char *od = move_catalog_override_dir(test_root());
-    McCatalog *cat = move_catalog_build_catalog(test_root(), 0, NULL, true, NULL, od, &err);
-    free(od);
-    CHECK(cat != NULL);
-    free(err);
-    if (!cat) { c_data_free(&cd); return; }
-    EdMoves moves = {0};
-    CHECK(editor_data_build_editor_moves(test_root(), 0, &cd, cat, NULL, NULL, &moves, &err));
-    free(err);
+    const MpCharCache *c = mp_cache_moves(0);
+    if (!c) return;
     FdPlDatCharData data = {0};
-    frame_data_from_char_data(0, &cd, &data);
+    frame_data_from_char_data(0, &c->cd, &data);
     const int durations[] = {85, 50, 63};
     unsigned seen = 0;
-    for (size_t i = 0; i < moves.n; i++) {
-        const EdMove *m = &moves.v[i];
+    for (size_t i = 0; i < c->moves.n; i++) {
+        const EdMove *m = &c->moves.v[i];
         if (!m->assist) continue;
         int slot = -1;
         for (int j = 0; j < 3; j++)
@@ -425,33 +456,17 @@ static void test_assists(void)
     }
     CHECK_INT_EQ(seen, 7);
     frame_data_free(&data);
-    editor_data_moves_free(&moves);
-    move_catalog_catalog_free(cat);
-    c_data_free(&cd);
 }
 
 static void test_normal_continuation(void)
 {
-    CharSourceData cd = {0};
-    char *err = NULL;
-    bool loaded = c_data_load_character(test_root(), 5, &cd, &err);
-    CHECK(loaded);
-    free(err);
-    if (!loaded) return;
-    char *od = move_catalog_override_dir(test_root());
-    McCatalog *cat = move_catalog_build_catalog(test_root(), 5, NULL, true, NULL, od, &err);
-    free(od);
-    CHECK(cat != NULL);
-    free(err);
-    if (!cat) { c_data_free(&cd); return; }
-    EdMoves moves = {0};
-    CHECK(editor_data_build_editor_moves(test_root(), 5, &cd, cat, NULL, NULL, &moves, &err));
-    free(err);
+    const MpCharCache *c = mp_cache_moves(5);
+    if (!c) return;
     FdPlDatCharData data = {0};
-    frame_data_from_char_data(5, &cd, &data);
+    frame_data_from_char_data(5, &c->cd, &data);
     bool found = false;
-    for (size_t i = 0; i < moves.n; i++) {
-        EdMove *m = &moves.v[i];
+    for (size_t i = 0; i < c->moves.n; i++) {
+        EdMove *m = &c->moves.v[i];
         if (!m->row || strcmp(m->label, "Slide") || strcmp(m->category, "Command Normals")) continue;
         found = true;
         MovePreview model = {0};
@@ -480,20 +495,15 @@ static void test_normal_continuation(void)
     }
     CHECK(found);
     frame_data_free(&data);
-    editor_data_moves_free(&moves);
-    move_catalog_catalog_free(cat);
-    c_data_free(&cd);
 }
 
 static void test_ground_throws(void)
 {
     for (int id=0; id<=2; id+=2) {
-        CharSourceData cd={0};
-        char *err=NULL;
-        CHECK(c_data_load_character(test_root(),id,&cd,&err));
-        free(err);
+        const MpCharCache *c = mp_cache_cd(id);
+        if (!c) continue;
         FdPlDatCharData d={0};
-        frame_data_from_char_data(id,&cd,&d);
+        frame_data_from_char_data(id,&c->cd,&d);
         for (unsigned button=1;button<=2;button++) {
             int catch_no=id==0 ? (button==1 ? 1 : 0) : (button==1 ? 0 : 1);
             MovePreview p={0};
@@ -555,7 +565,7 @@ static void test_ground_throws(void)
             free(reason);move_preview_free(&p);
             d.hit_data.v[0x20].hit_stop-=3;
         }
-        frame_data_free(&d);c_data_free(&cd);
+        frame_data_free(&d);
     }
 }
 
@@ -571,9 +581,9 @@ static void test_ground_throw_extension(void)
     };
     for(size_t i=0;i<sizeof routes/sizeof *routes;i++){
         int id=routes[i][0],button=routes[i][1],no=routes[i][2];
-        CharSourceData cd={0};char *err=NULL;
-        if(!c_data_load_character(test_root(),id,&cd,&err)){CHECK(false);free(err);continue;}
-        FdPlDatCharData d={0};frame_data_from_char_data(id,&cd,&d);
+        const MpCharCache *c = mp_cache_cd(id);
+        if (!c) continue;
+        FdPlDatCharData d={0};frame_data_from_char_data(id,&c->cd,&d);
         MovePreview p={0};char *reason=NULL;
         MovePreviewStatus status=move_preview_build_ground_throw(test_root(),test_root(),&d,no,button,&p,&reason);
         if(status!=MOVE_PREVIEW_MODELED) fprintf(stderr,"extension %02x/%d catch %d: %s\n",id,button,no,reason?reason:"unknown");
@@ -612,7 +622,7 @@ static void test_ground_throw_extension(void)
             CHECK_INT_EQ(p.total,0);
             free(reason);
         }
-        frame_data_free(&d);c_data_free(&cd);
+        frame_data_free(&d);
     }
 }
 
@@ -622,19 +632,14 @@ static void test_air_throws(void)
                      0x01,0x08,0x0d,0x1c,0x26,0x31,0x1d};
     const int ticks[]={62,30,42,75,90,34,77,89,60,30,48,57,32,40,36,75,22};
     for (size_t k=0;k<sizeof ids/sizeof *ids;k++) {
-        int id=ids[k]; CharSourceData cd={0}; char *err=NULL;
-        bool loaded=c_data_load_character(test_root(),id,&cd,&err);
-        CHECK(loaded); free(err); if (!loaded) continue;
-        char *od=move_catalog_override_dir(test_root());
-        McCatalog *cat=move_catalog_build_catalog(test_root(),id,NULL,true,NULL,od,&err);
-        free(od); CHECK(cat!=NULL); free(err);
-        if (!cat) {c_data_free(&cd); continue;}
-        EdMoves moves={0}; FdPlDatCharData d={0};
-        CHECK(editor_data_build_editor_moves(test_root(),id,&cd,cat,NULL,NULL,&moves,&err));
-        free(err); frame_data_from_char_data(id,&cd,&d);
+        int id=ids[k];
+        const MpCharCache *c = mp_cache_moves(id);
+        if (!c) continue;
+        FdPlDatCharData d={0};
+        frame_data_from_char_data(id,&c->cd,&d);
         bool found=false;
-        for (size_t i=0;i<moves.n;i++) {
-            const EdMove *m=&moves.v[i];
+        for (size_t i=0;i<c->moves.n;i++) {
+            const EdMove *m=&c->moves.v[i];
             if (!m->row || !m->row->move_id || strncmp(m->row->move_id,"throw_",6) ||
                 strncmp(m->row->input,"j.",2)) continue;
             found=true; MovePreview p={0}; char *reason=NULL;
@@ -661,7 +666,7 @@ static void test_air_throws(void)
             free(reason); move_preview_free(&p);
         }
         CHECK(found);
-        frame_data_free(&d); editor_data_moves_free(&moves); move_catalog_catalog_free(cat); c_data_free(&cd);
+        frame_data_free(&d);
     }
 }
 
@@ -683,4 +688,5 @@ void suite_move_preview(void)
     test_ground_throw_extension();
     test_normal_continuation();
     test_air_throws();
+    mp_cache_free();
 }

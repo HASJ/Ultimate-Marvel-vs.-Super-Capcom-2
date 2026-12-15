@@ -320,6 +320,8 @@ typedef struct {
     size_t n;
     uint8_t *dm;
     uint8_t *dm_heavy;
+    uint8_t *dm_air;
+    uint8_t *dm_down;
 } FdReactions;
 const FdReactions *frame_data_reactions_use(const FdReactions *reactions);
 /* The version of the move dm_no_of and reaction_tag answer for while a row is built (0 light, else heavy). Returns
@@ -345,6 +347,8 @@ typedef struct {
     char on_block[24], on_hit[24];
     bool has_reaction;
     char reaction[24];
+    char air_reaction[24];
+    char down_reaction[24];
 } FdAdvantage;
 
 /* row_starts: false is None; out is cleared first. */

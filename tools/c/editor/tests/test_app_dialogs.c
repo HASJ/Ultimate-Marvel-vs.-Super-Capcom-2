@@ -200,6 +200,7 @@ static void append(const char *root, const char *rel, const char *more)
 /* ---- git on scratch folders only ---- */
 
 static char *no_template, *no_hooks; /* two folders below scratch_base that stay empty */
+static char *tmpl_empty_git, *tmpl_mini_repo; /* per-suite template clones under scratch_base */
 
 /* git -C dir args... (args end with NULL); *out (when not NULL) gets standard output. -1 when git could not run. */
 static int git_run_at(const char *dir, const char *const *args, char **out)
@@ -223,30 +224,15 @@ static int git_run_at(const char *dir, const char *const *args, char **out)
 
 #define GIT_READ(dir, out, ...) git_run_at((dir), (const char *const[]){__VA_ARGS__, NULL}, (out))
 
-/* the two paths name the same directory (git prints forward slashes) */
-static bool same_dir(const char *a, const char *b)
-{
-    char fa[MAX_PATH * 2], fb[MAX_PATH * 2];
-    DWORD na = GetFullPathNameA(a, sizeof fa, fa, NULL), nb = GetFullPathNameA(b, sizeof fb, fb, NULL);
-    if (!na || na >= sizeof fa || !nb || nb >= sizeof fb) return false;
-    while (na && (fa[na - 1] == '\\' || fa[na - 1] == '/')) fa[--na] = '\0';
-    while (nb && (fb[nb - 1] == '\\' || fb[nb - 1] == '/')) fb[--nb] = '\0';
-    return !_stricmp(fa, fb);
-}
-
-/* True only when git's top level of dir is dir itself, and dir is below the scratch folder of this suite. */
+/* True only when dir holds a .git entry directly and is below the scratch folder of this suite.
+ * GIT_CEILING_DIRECTORIES is verified at suite entry so no repository exists above scratch_base. */
 static bool proven_scratch(const char *dir)
 {
     size_t n = strlen(scratch_base);
     bool below = !_strnicmp(dir, scratch_base, n) && (dir[n] == '/' || dir[n] == '\\') && !strstr(dir, "..");
-    char *out = NULL;
-    bool ok = below && GIT_READ(dir, &out, "rev-parse", "--show-toplevel") == 0;
-    if (ok) {
-        char *top = util_py_strip(out);
-        ok = same_dir(top, dir);
-        free(top);
-    }
-    free(out);
+    char *dotgit = below ? cat(dir, ".git") : NULL;
+    bool ok = below && dotgit && GetFileAttributesA(dotgit) != INVALID_FILE_ATTRIBUTES;
+    free(dotgit);
     CHECK(ok);
     if (!ok) fprintf(stderr, "app_dialogs: %s is not proven to be a scratch repository: nothing written\n", dir);
     return ok;
@@ -270,13 +256,8 @@ static bool no_repository_at(const char *dir)
     return code > 0;
 }
 
-/* git init in dir, which must have no repository of its own or above it, then the fixture's own hooks and identity */
-static bool git_init(const char *dir)
+static bool init_raw_git_repo(const char *dir)
 {
-    size_t n = strlen(scratch_base);
-    bool safe = !strncmp(dir, scratch_base, n) && dir[n] == '/' && no_repository_at(dir);
-    CHECK(safe);
-    if (!safe) return false;
     StrBuf template_arg;
     sb_init(&template_arg);
     sb_printf(&template_arg, "--template=%s", no_template);
@@ -287,6 +268,39 @@ static bool git_init(const char *dir)
            GIT_WRITE(dir, "config", "--local", "user.email", "dialog@example.invalid") &&
            GIT_WRITE(dir, "config", "--local", "core.autocrlf", "false") &&
            GIT_WRITE(dir, "config", "--local", "commit.gpgsign", "false");
+}
+
+/* git init in dir, which must have no .git of its own (fenced at suite start), cloned from a per-suite template */
+static bool git_init(const char *dir)
+{
+    size_t n = strlen(scratch_base);
+    char *dotgit = cat(dir, ".git");
+    bool safe = !_strnicmp(dir, scratch_base, n) && (dir[n] == '/' || dir[n] == '\\') && !strstr(dir, "..") &&
+                GetFileAttributesA(dotgit) == INVALID_FILE_ATTRIBUTES;
+    CHECK(safe);
+    if (!safe) {
+        free(dotgit);
+        return false;
+    }
+    if (!tmpl_empty_git) {
+        char *t = cat(scratch_base, "_tmpl_empty_git");
+        remove_tree(t);
+        CHECK(util_mkdirs(t));
+        if (!no_repository_at(t) || !init_raw_git_repo(t)) {
+            remove_tree(t);
+            free(t);
+            free(dotgit);
+            return false;
+        }
+        tmpl_empty_git = t;
+    }
+    char *src_git = cat(tmpl_empty_git, ".git");
+    copy_tree(src_git, dotgit);
+    free(src_git);
+    bool ok = GetFileAttributesA(dotgit) != INVALID_FILE_ATTRIBUTES;
+    free(dotgit);
+    CHECK(ok);
+    return ok;
 }
 
 static char *git_text(const char *dir, const char *const *args)
@@ -318,19 +332,25 @@ static char *fixture(const char *name)
     return dir;
 }
 
-/* a repository with one commit of five small files */
+/* a repository with one commit of five small files, cloned from a per-suite template */
 static char *mini_repo(const char *name)
 {
-    char *dir = fixture(name);
-    put(dir, "data/char_00.c", "int a = 1;\n");
-    put(dir, "src/pl_act.c", "static Sint16 atck_gauge_tbl[4] = { 2, 6, 8, 8 };\n");
-    put(dir, "notes.txt", "notes\n");
-    put(dir, "big.txt", "big\n");
-    put(dir, ".gitignore", "backups/\n");
-    if (!git_init(dir) || !GIT_WRITE(dir, "add", "-A") || !GIT_WRITE(dir, "commit", "-q", "-m", "base")) {
-        free(dir);
-        return NULL;
+    if (!tmpl_mini_repo) {
+        char *t = fixture("_tmpl_mini_repo");
+        put(t, "data/char_00.c", "int a = 1;\n");
+        put(t, "src/pl_act.c", "static Sint16 atck_gauge_tbl[4] = { 2, 6, 8, 8 };\n");
+        put(t, "notes.txt", "notes\n");
+        put(t, "big.txt", "big\n");
+        put(t, ".gitignore", "backups/\n");
+        if (!git_init(t) || !GIT_WRITE(t, "add", "-A") || !GIT_WRITE(t, "commit", "-q", "-m", "base")) {
+            remove_tree(t);
+            free(t);
+            return NULL;
+        }
+        tmpl_mini_repo = t;
     }
+    char *dir = fixture(name);
+    copy_tree(tmpl_mini_repo, dir);
     return dir;
 }
 
@@ -2011,9 +2031,11 @@ void suite_app_dialogs(void)
     restore_git_vars(&inherited);
     strlist_free(&inherited);
     remove_tree(scratch_base);
+    free(tmpl_empty_git);
+    free(tmpl_mini_repo);
     free(config);
     free(no_template);
     free(no_hooks);
     free(scratch_base);
-    no_template = no_hooks = scratch_base = NULL;
+    tmpl_empty_git = tmpl_mini_repo = no_template = no_hooks = scratch_base = NULL;
 }

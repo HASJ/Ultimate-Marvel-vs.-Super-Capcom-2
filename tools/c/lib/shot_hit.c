@@ -220,13 +220,11 @@ static void callees(ShFuncs *f, const char *fname, ShCallees *out)
         sb_init(&sb);
         sb_printf(&sb, "\\b%s\\s*\\[([^\\]]*)\\]", esc);
         pat = sb_take(&sb);
-        re = pyre_compile(pat, 0, NULL);
-        if (!re) util_die("shot_hit: cannot compile %s", pat);
+        re = pyre_cached(pat, 0);
         fa = pyre_findall(re, text, 0, PYRE_END);
         for (size_t i = 0; i < fa.n; i++)
             if (!is_blank(fa.v[i])) strlist_push(&idx, fa.v[i]);
         pyre_findall_free(&fa);
-        pyre_free(re);
         free(pat);
         free(esc);
         for (size_t i = 0; i < idx.n; i++) {
@@ -813,9 +811,7 @@ static CtStatus py_int0(const char *s, int64_t *out)
 
 static PyRe *compile_dyn(const char *pat)
 {
-    PyRe *re = pyre_compile(pat, 0, NULL);
-    if (!re) util_die("shot_hit: cannot compile %s", pat);
-    return re;
+    return pyre_cached(pat, 0);
 }
 
 /* re.compile(rf"{before}{re.escape(name)}{after}") */
@@ -868,7 +864,6 @@ static CtStatus initial_counter(ShFuncs *f, const char *field, const StrList *so
     CtStatus st = CT_OK;
     *found = false;
     for (size_t n = 0; n < sorted_family->n && st == CT_OK; n++) st = int_finds(pat, sh_text(f, sorted_family->v[n]), &vals, true, 0);
-    pyre_free(pat);
     if (st != CT_OK) {
         VEC_FREE(&vals);
         return st;
@@ -895,7 +890,6 @@ static CtStatus initial_counter(ShFuncs *f, const char *field, const StrList *so
             }
             pyre_iter_free(iter);
         }
-        pyre_free(copy_pat);
         if (smap_len(&src_fields) == 1) {
             size_t i = 0;
             const char *sf;
@@ -904,7 +898,6 @@ static CtStatus initial_counter(ShFuncs *f, const char *field, const StrList *so
             smap_next(&src_fields, &i, &sf, &v);
             aux_pat = re_with("->\\s*", sf, "\\s*=\\s*(0[xX][0-9a-fA-F]+|\\d+)\\s*;");
             for (size_t t = 0; aux_texts && t < aux_texts->n && st == CT_OK; t++) st = int_finds(aux_pat, aux_texts->v[t], &vals, false, 1);
-            pyre_free(aux_pat);
             if (st == CT_OK && vals.n == 1) {
                 *found = true;
                 *out = vals.v[0];

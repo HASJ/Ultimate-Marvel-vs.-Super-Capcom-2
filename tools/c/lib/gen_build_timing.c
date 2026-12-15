@@ -21,10 +21,21 @@ typedef struct {
     McSrc *src;
     StrMap file_defs;
     bool has_file_defs;
+    StrMap chain_ptrs;
+    StrMap preview_tables;
+    bool has_preview_tables;
 } CachedSrc;
 
 static StrMap src_cache;
 static bool src_cache_init;
+
+typedef struct {
+    bool found;
+    StrMap defs;
+} HdrDefCacheEnt;
+
+static StrMap hdr_defs_cache; /* "<path>" -> HdrDefCacheEnt * */
+static bool hdr_defs_cache_init;
 
 static StrMap defs_cache; /* "<root>\x1f<cid>" -> McDefs * */
 static bool defs_cache_init;
@@ -167,6 +178,10 @@ void gen_build_timing_clear_caches(void)
         while (smap_next(&src_cache, &it, &k, &v)) {
             CachedSrc *cs = v.p;
             if (cs) {
+                if (cs->has_preview_tables) {
+                    smap_free(&cs->preview_tables);
+                    csrc_int_tables_free(&cs->chain_ptrs);
+                }
                 if (cs->has_file_defs) routine_run_defines_free(&cs->file_defs);
                 move_catalog_src_free(cs->src);
                 free(cs);
@@ -174,6 +189,18 @@ void gen_build_timing_clear_caches(void)
         }
         smap_free(&src_cache);
         src_cache_init = false;
+    }
+    if (hdr_defs_cache_init) {
+        it = 0;
+        while (smap_next(&hdr_defs_cache, &it, &k, &v)) {
+            HdrDefCacheEnt *ent = v.p;
+            if (ent) {
+                if (ent->found) smap_free(&ent->defs);
+                free(ent);
+            }
+        }
+        smap_free(&hdr_defs_cache);
+        hdr_defs_cache_init = false;
     }
     if (defs_cache_init) {
         it = 0;
@@ -241,6 +268,37 @@ static CachedSrc *load_char_src(int char_id)
     cs = load_cached_src(path);
     free(path);
     return cs;
+}
+
+static const StrMap *load_header_defines(const char *root, const char *rel)
+{
+    char *path = util_path_join(root, rel);
+    SmapVal sv;
+    HdrDefCacheEnt *ent;
+    char *raw;
+    if (!hdr_defs_cache_init) {
+        smap_init(&hdr_defs_cache);
+        hdr_defs_cache_init = true;
+    }
+    if (smap_get(&hdr_defs_cache, path, &sv)) {
+        ent = sv.p;
+        fill_hit('h', path);
+        free(path);
+        return ent->found ? &ent->defs : NULL;
+    }
+    fill_remember('h', path);
+    raw = util_read_text(path);
+    ent = util_xcalloc(1, sizeof *ent);
+    if (raw) {
+        char *stripped = csrc_strip_comments(raw);
+        ent->found = true;
+        ent->defs = code_timing_parse_defines(stripped);
+        free(stripped);
+        free(raw);
+    }
+    smap_set(&hdr_defs_cache, path, smap_val_p(ent));
+    free(path);
+    return ent->found ? &ent->defs : NULL;
 }
 
 static const McDefs *cached_defs(int char_id)
@@ -1892,36 +1950,24 @@ run:
         /* Character identity checks (e.g. Strider's Abyss camera
          * exception, Kobun's Tron branch) are engine constants, not
          * per-character move numbers. Read the actual fighter header. */
-        char *path = util_path_join(calc_root(), "include/fighter.h");
-        char *raw = util_read_text(path);
-        free(path);
-        if (raw) {
-            char *stripped = csrc_strip_comments(raw);
-            StrMap fighters = code_timing_parse_defines(stripped);
+        const StrMap *fighters = load_header_defines(calc_root(), "include/fighter.h");
+        if (fighters) {
             size_t it = 0;
             const char *name;
             SmapVal value;
-            while (smap_next(&fighters, &it, &name, &value))
+            while (smap_next(fighters, &it, &name, &value))
                 if (util_startswith(name, "PL_") && !smap_get(&consts, name, NULL)) smap_set(&consts, name, value);
-            smap_free(&fighters);
-            free(stripped);
-            free(raw);
         }
     }
     if (opts.preview && opts.preview_throw_opponent && opts.airborne==0 &&
         routine_run_command_throw_supported(data->char_id,opts.preview_throw_button,opts.preview_throw_no)) {
         const char *headers[]={"include/com.h","include/key.h"};
         for (size_t i=0;i<sizeof headers/sizeof *headers;i++) {
-            char *path=util_path_join(calc_root(),headers[i]);
-            char *raw=util_read_text(path);
-            free(path);
-            if (raw) {
-                char *stripped=csrc_strip_comments(raw);
-                StrMap defs=code_timing_parse_defines(stripped);
+            const StrMap *defs = load_header_defines(calc_root(), headers[i]);
+            if (defs) {
                 size_t it=0; const char *name; SmapVal value;
-                while (smap_next(&defs,&it,&name,&value))
+                while (smap_next(defs,&it,&name,&value))
                     if (!smap_get(&consts,name,NULL)) smap_set(&consts,name,value);
-                smap_free(&defs); free(stripped); free(raw);
             }
         }
     }
@@ -2007,21 +2053,19 @@ run:
         rro.preview_combo = opts.preview_combo;
     }
 
-    StrMap chain_ptrs, preview_tables;
     if (opts.preview) {
-        chain_ptrs = csrc_parse_chain_ptr_tables(cs->src->stripped, &cs->src->int_tables);
-        smap_copy(&preview_tables, &cs->src->int_tables);
-        size_t it = 0;
-        const char *key;
-        SmapVal val;
-        while (smap_next(&chain_ptrs, &it, &key, &val)) smap_set(&preview_tables, key, val);
-        rro.int_tables = &preview_tables;
+        if (!cs->has_preview_tables) {
+            size_t it = 0;
+            const char *key;
+            SmapVal val;
+            cs->chain_ptrs = csrc_parse_chain_ptr_tables(cs->src->stripped, &cs->src->int_tables);
+            smap_copy(&cs->preview_tables, &cs->src->int_tables);
+            while (smap_next(&cs->chain_ptrs, &it, &key, &val)) smap_set(&cs->preview_tables, key, val);
+            cs->has_preview_tables = true;
+        }
+        rro.int_tables = &cs->preview_tables;
     }
     st = routine_run_run(&cs->src->funcs, &cs->src->tables, &consts, data, entry, &rro, &ok, out);
-    if (opts.preview) {
-        smap_free(&preview_tables);
-        csrc_int_tables_free(&chain_ptrs);
-    }
     smap_free(&consts);
     if (st != RS_OK) {
         routine_run_err_clear();

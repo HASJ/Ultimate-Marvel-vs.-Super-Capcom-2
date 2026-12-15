@@ -66,13 +66,11 @@ bool frame_data_c_function_span(const char *src, const char *name, size_t *start
     sb_init(&sb);
     sb_printf(&sb, "\\bvoid\\s*%s\\s*\\([^)]*\\)\\s*\\{", esc);
     pat = sb_take(&sb);
-    re = pyre_compile(pat, 0, NULL);
-    if (!re) util_die("bad pattern %s", pat);
+    re = pyre_cached(pat, 0);
     m = pyre_search(re, src, 0, PYRE_END);
     free(esc);
     free(pat);
     if (!m) {
-        pyre_free(re);
         return false;
     }
     i = (size_t)pyre_m_end(m, 0);
@@ -84,7 +82,6 @@ bool frame_data_c_function_span(const char *src, const char *name, size_t *start
     }
     *end = i;
     pyre_match_free(m);
-    pyre_free(re);
     return true;
 }
 
@@ -922,13 +919,11 @@ static bool fd_function_span(const char *src, const char *name, size_t *start, s
     sb_init(&sb);
     sb_printf(&sb, "^(?:static\\s+)?(?:void|int|Sint\\d+)\\s+%s\\s*\\([^)]*\\)\\s*\\{", esc);
     pat = sb_take(&sb);
-    re = pyre_compile(pat, PYRE_M, NULL);
-    if (!re) util_die("bad pattern %s", pat);
+    re = pyre_cached(pat, PYRE_M);
     m = pyre_search(re, src, 0, PYRE_END);
     free(esc);
     free(pat);
     if (!m) {
-        pyre_free(re);
         return false;
     }
     i = (size_t)pyre_m_end(m, 0);
@@ -940,7 +935,6 @@ static bool fd_function_span(const char *src, const char *name, size_t *start, s
     }
     *end = i;
     pyre_match_free(m);
-    pyre_free(re);
     return true;
 }
 
@@ -1038,8 +1032,7 @@ void frame_data_extract_timer_durations(const char *repo_root, int64_t char_id, 
             sb_printf(&sb, "\\b%s\\s*\\]?\\s*=\\s*(0x[0-9a-fA-F]+|\\d+)\\s*;", esc);
             {
                 char *pat = sb_take(&sb);
-                PyRe *re = pyre_compile(pat, 0, NULL);
-                if (!re) util_die("bad pattern %s", pat);
+                PyRe *re = pyre_cached(pat, 0);
                 it = pyre_finditer(re, before, 0, PYRE_END);
                 while ((m = pyre_iter_next(it)) != NULL) {
                     char *g = pyre_m_group(m, 1);
@@ -1049,7 +1042,6 @@ void frame_data_extract_timer_durations(const char *repo_root, int64_t char_id, 
                     pyre_match_free(m);
                 }
                 pyre_iter_free(it);
-                pyre_free(re);
                 free(pat);
             }
             free(esc);
@@ -1156,8 +1148,7 @@ static bool fd_editor_site(const char *repo_root, const FdTimerSite *ts, FdTimer
     sb_init(&sb);
     sb_printf(&sb, "\\b%s\\s*=\\s*(0x[0-9a-fA-F]+|\\d+)\\s*;", esc);
     char *pat = sb_take(&sb);
-    PyRe *re = pyre_compile(pat, 0, NULL);
-    if (!re) util_die("bad pattern %s", pat);
+    PyRe *re = pyre_cached(pat, 0);
     PyReIter *it = pyre_finditer(re, body, 0, PYRE_END);
     PyReMatch *m;
     size_t n = 0;
@@ -1174,7 +1165,6 @@ static bool fd_editor_site(const char *repo_root, const FdTimerSite *ts, FdTimer
         pyre_match_free(m);
     }
     pyre_iter_free(it);
-    pyre_free(re);
     free(pat);
     free(esc);
     free(body);

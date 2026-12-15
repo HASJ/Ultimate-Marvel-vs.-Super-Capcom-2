@@ -127,6 +127,12 @@ static GenRow read_row(const PyJson *obj)
     if (pyjson_type(form) != PYJSON_NULL) row.form = util_xstrdup(pyjson_get_str(form));
     row.atck_no = read_optional_int(field(obj, "atck_no"));
     row.run_busy = read_optional_int(field(obj, "run_busy"));
+    {
+        const PyJson *air = pyjson_obj_get(obj, "air");
+        const PyJson *down = pyjson_obj_get(obj, "down");
+        if (air && pyjson_type(air) == PYJSON_STRING) row.air = util_xstrdup(pyjson_get_str(air));
+        if (down && pyjson_type(down) == PYJSON_STRING) row.down = util_xstrdup(pyjson_get_str(down));
+    }
     const PyJson *states = field(obj, "states");
     for (size_t i = 0; i < pyjson_arr_len(states); i++) {
         const PyJson *state = pyjson_arr_get(states, i);
@@ -163,6 +169,12 @@ GenCharPage gen_page_read(const char *path)
     if (!obj) util_die("%s: %s", path, error);
     GenCharPage page = gen_page_new(pyjson_get_int(field(obj, "char_id")), pyjson_get_str(field(obj, "name")));
     page.full = pyjson_get_bool(field(obj, "full"));
+    {
+        const PyJson *stances_built = pyjson_obj_get(obj, "stances_built");
+        if (stances_built && pyjson_type(stances_built) == PYJSON_BOOL) {
+            page.stances_built = pyjson_get_bool(stances_built);
+        }
+    }
     page.traits = read_list(field(obj, "traits"));
     page.notes = read_list(field(obj, "notes"));
     const PyJson *assists = field(obj, "assists"), *rows = field(obj, "rows");
@@ -217,6 +229,8 @@ static PyJson *write_row(const GenRow *row)
     pyjson_obj_set(obj, "form", row->form ? pyjson_new_cstr(row->form) : pyjson_new_null());
     WRITE_OBJ(recipe) WRITE_LIST(adv_dash)
     pyjson_obj_set(obj, "run_busy", write_optional_int(row->run_busy));
+    if (row->air) pyjson_obj_set(obj, "air", pyjson_new_cstr(row->air));
+    if (row->down) pyjson_obj_set(obj, "down", pyjson_new_cstr(row->down));
 #undef WRITE_FLAG
 #undef WRITE_OBJ
 #undef WRITE_LIST
@@ -241,6 +255,7 @@ void gen_page_write(const GenCharPage *page, const char *path)
     pyjson_obj_set(obj, "char_id", pyjson_new_int(page->char_id));
     pyjson_obj_set(obj, "name", pyjson_new_cstr(page->name));
     pyjson_obj_set(obj, "full", pyjson_new_bool(page->full));
+    if (page->stances_built) pyjson_obj_set(obj, "stances_built", pyjson_new_bool(true));
     for (size_t i = 0; i < page->assists.n; i++) pyjson_arr_append(assists, write_assist(&page->assists.v[i]));
     pyjson_obj_set(obj, "assists", assists);
     pyjson_obj_set(obj, "traits", write_list(&page->traits));

@@ -1,12 +1,14 @@
 /* gen_build_timing2: Rule A / Rule B advantage and fill_timing of tools/gen_movelists.py (lines 796 to 1326). */
 #include "gen_build_timing.h"
 
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "calc_core.h"
 #include "code_timing_priv.h"
+#include "gen_build.h"
 #include "pyre.h"
 #include "routine_run_priv.h"
 
@@ -283,29 +285,67 @@ static void path_free(PathVec *p)
     VEC_FREE(p);
 }
 
+static bool is_ident_ch(unsigned char c)
+{
+    return isalnum(c) || c == '_';
+}
+
+static bool has_me_first_arg(const char *text, const char *callee)
+{
+    size_t clen = strlen(callee);
+    if (!clen) return false;
+    for (const char *p = text; (p = strstr(p, callee)) != NULL; p++) {
+        if ((p == text || !is_ident_ch((unsigned char)p[-1])) && !is_ident_ch((unsigned char)p[clen])) {
+            const char *q = p + clen;
+            while (*q && util_py_isspace((unsigned char)*q)) q++;
+            if (*q == '(') {
+                q++;
+                while (*q && util_py_isspace((unsigned char)*q)) q++;
+                if (q[0] == 'M' && q[1] == 'E' && !is_ident_ch((unsigned char)q[2])) return true;
+            }
+        }
+    }
+    return false;
+}
+
 static char *fighter_text(const StrMap *funcs, const char *fname, const char *text)
 {
     SmapVal fv;
     StrList params;
-    char *esc, *out;
-    StrBuf pat;
-    PyRe *re;
+    const char *param;
+    size_t plen, tlen;
+    bool bounded;
+    StrBuf out;
     if (!smap_get(funcs, fname, &fv)) return NULL;
     params = code_timing_params(fv.p);
     if (!params.n) {
         strlist_free(&params);
         return NULL;
     }
-    esc = pyre_escape(params.v[0]);
+    param = params.v[0];
+    plen = strlen(param);
+    tlen = strlen(text);
+    bounded = plen > 0 && is_ident_ch((unsigned char)param[0]) && is_ident_ch((unsigned char)param[plen - 1]);
+    sb_init(&out);
+    sb_puts(&out, "");
+    if (!plen || !bounded) {
+        sb_puts(&out, text);
+    } else {
+        size_t i = 0;
+        while (i < tlen) {
+            if (i + plen <= tlen && memcmp(text + i, param, plen) == 0 &&
+                (i == 0 || !is_ident_ch((unsigned char)text[i - 1])) &&
+                (i + plen == tlen || !is_ident_ch((unsigned char)text[i + plen]))) {
+                sb_puts(&out, "ME");
+                i += plen;
+            } else {
+                sb_putc(&out, text[i]);
+                i++;
+            }
+        }
+    }
     strlist_free(&params);
-    sb_init(&pat);
-    sb_printf(&pat, "\\b%s\\b", esc);
-    free(esc);
-    re = pyre_compile(pat.s, 0, NULL);
-    sb_free(&pat);
-    out = pyre_sub(re, "ME", text, 0);
-    pyre_free(re);
-    return out;
+    return sb_take(&out);
 }
 
 static bool can_leave_fn(LeaveCtx *ctx, const char *callee)
@@ -389,21 +429,9 @@ static void leave_walk_node(LeaveCtx *ctx, const char *fname, const CtNode *n, c
             for (size_t i = 0; i < callees.n; i++) {
                 const char *c = callees.v[i];
                 if (smap_get(ctx->funcs, c, NULL) && !strlist_has(stack, c) && strcmp(c, fname) != 0 && can_leave_fn(ctx, c)) {
-                    char *ec = pyre_escape(c);
-                    StrBuf pat;
-                    PyRe *cre;
-                    PyReMatch *cm;
                     bool inlined = false;
-                    sb_init(&pat);
-                    sb_printf(&pat, "\\b%s\\s*\\(\\s*ME\\b", ec);
-                    free(ec);
-                    cre = pyre_compile(pat.s, 0, NULL);
-                    sb_free(&pat);
-                    cm = pyre_search(cre, text, 0, PYRE_END);
-                    pyre_free(cre);
-                    if (cm) {
+                    if (has_me_first_arg(text, c)) {
                         StrList next_stack = {0};
-                        pyre_match_free(cm);
                         for (size_t si = 0; si < stack->n; si++) strlist_push(&next_stack, stack->v[si]);
                         strlist_push(&next_stack, c);
                         inlined = leave_walk_fn(ctx, c, path, &next_stack);
@@ -913,6 +941,10 @@ bool gen_build_fill_timing(GenRow *row, const FdPlDatCharData *data, const GenSt
         }
     }
     row->atck_no = atck_no;
+    free(row->air);
+    row->air = NULL;
+    free(row->down);
+    row->down = NULL;
     hit = atck_no.present ? frame_data_hit(data, atck_no.value) : NULL;
 
     if (!gen_build_spawn_hint_for(data, row->states.v, row->states.n, row->routines, row->spawn, &hint, err)) {
@@ -1192,6 +1224,14 @@ bool gen_build_fill_timing(GenRow *row, const FdPlDatCharData *data, const GenSt
                 set_row_props(row, &filtered);
             }
             set_row_computed(row);
+            {
+                const char *air_o = gen_build_stance_outcome_for(
+                    adv.air_reaction[0] ? adv.air_reaction : "-", &row->props, false);
+                const char *down_o = gen_build_stance_outcome_for(
+                    adv.down_reaction[0] ? adv.down_reaction : "-", &row->props, true);
+                if (air_o) replace_str(&row->air, air_o);
+                if (down_o) replace_str(&row->down, down_o);
+            }
 
             if (strlist_has(&row->props, "Low")) replace_str(&row->guard, "crouch");
             else if (strlist_has(&row->props, "Overhead")) replace_str(&row->guard, "stand");

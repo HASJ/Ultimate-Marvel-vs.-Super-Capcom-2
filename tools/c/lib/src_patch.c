@@ -237,12 +237,10 @@ static bool sp_macro_defined(const char *root, int64_t char_id, const char *macr
     sb_init(&sb);
     sb_printf(&sb, "^[ \\t]*#[ \\t]*define[ \\t]+%s\\b", esc);
     pat = sb_take(&sb);
-    re = pyre_compile(pat, PYRE_M, NULL);
-    if (!re) util_die("bad pattern %s", pat);
+    re = pyre_cached(pat, PYRE_M);
     m = pyre_search(re, text, 0, PYRE_END);
     *defined = m != NULL;
     pyre_match_free(m);
-    pyre_free(re);
     free(pat);
     free(esc);
     free(text);
@@ -337,10 +335,8 @@ static bool sp_set_personal(const char *root, int64_t char_id, SrcPatchSlot slot
         PyRe *re;
         PyReMatch *m;
         snprintf(pat, sizeof pat, "pl%02llx_sp_\\w+", (long long)char_id);
-        re = pyre_compile(pat, 0, NULL);
-        if (!re) util_die("bad pattern %s", pat);
+        re = pyre_cached(pat, 0);
         m = pyre_fullmatch(re, macro, 0, PYRE_END);
-        pyre_free(re);
         if (!m) {
             char *r = code_timing_py_repr_str(macro);
             sp_fail(err, "%s is not a pl%02llx_sp_* move", r, (long long)char_id);

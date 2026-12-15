@@ -375,24 +375,28 @@ static const FdReactions *reactions_begin(const GenBuildOptions *options, const 
     const BounceVec *bounce = options->bounce;
     HitAudit *audit = hit_audit_shared(options->root);
     hit_audit_note_inputs(audit, data->char_id);
+    memset(mine, 0, sizeof *mine);
     mine->rows = data->hit_data.v;
     mine->n = data->hit_data.n;
     mine->dm = util_xmalloc(mine->n ? mine->n : 1);
     mine->dm_heavy = util_xmalloc(mine->n ? mine->n : 1);
+    if (!options->air && !options->down) {
+        mine->dm_air = util_xmalloc(mine->n ? mine->n : 1);
+        mine->dm_down = util_xmalloc(mine->n ? mine->n : 1);
+    }
     for (size_t i = 0; i < mine->n; i++) {
         unsigned effects = hit_audit_row_effects(audit, data->char_id, (int64_t)i);
+        int64_t base_dm = mine->rows[i].damage_type & CONST_DM_NO_MASK;
         if (options->down) {
-            int64_t dm = mine->rows[i].damage_type & CONST_DM_NO_MASK;
-            const char *handler = hit_audit_handler(audit, 3, dm);
-            mine->dm[i] = (uint8_t)(!handler ? dm : !strcmp(handler, "dm_air") ? 24 : !strcmp(handler, "dm_snap") ? 12 :
-                                    !strcmp(handler, "dm_hold") ? 5 : dm);
+            const char *handler = hit_audit_handler(audit, 3, base_dm);
+            mine->dm[i] = (uint8_t)(!handler ? base_dm : !strcmp(handler, "dm_air") ? 24 : !strcmp(handler, "dm_snap") ? 12 :
+                                    !strcmp(handler, "dm_hold") ? 5 : base_dm);
             mine->dm_heavy[i] = mine->dm[i];
             continue;
         }
         if (options->air) {
-            int64_t dm = mine->rows[i].damage_type & CONST_DM_NO_MASK;
-            const char *handler = hit_audit_handler(audit, 2, dm);
-            mine->dm[i] = (uint8_t)frame_data_air_reaction(data->char_id, (int64_t)i, dm,
+            const char *handler = hit_audit_handler(audit, 2, base_dm);
+            mine->dm[i] = (uint8_t)frame_data_air_reaction(data->char_id, (int64_t)i, base_dm,
                                                            handler ? hit_audit_reaction_of(audit, handler) : -1,
                                                            bounce ? bounce->v : NULL, bounce ? bounce->n : 0,
                                                            (effects >> HA_EFFECT_SOFT_DOWN) & 1,
@@ -405,9 +409,24 @@ static const FdReactions *reactions_begin(const GenBuildOptions *options, const 
             int ground_down = c_data_ground_down(bounce ? bounce->v : NULL, bounce ? bounce->n : 0, data->char_id,
                                                  (int64_t)i, v);
             (v ? mine->dm_heavy : mine->dm)[i] = (uint8_t)frame_data_rule_reaction(
-                data->char_id, (int64_t)i, mine->rows[i].damage_type & CONST_DM_NO_MASK, bounce ? bounce->v : NULL,
+                data->char_id, (int64_t)i, base_dm, bounce ? bounce->v : NULL,
                 bounce ? bounce->n : 0, (effects >> HA_EFFECT_SOFT_DOWN) & 1, (effects >> HA_EFFECT_HARD_DOWN) & 1,
                 ground_down);
+        }
+        {
+            const char *air_handler = hit_audit_handler(audit, 2, base_dm);
+            const char *down_handler = hit_audit_handler(audit, 3, base_dm);
+            mine->dm_air[i] = (uint8_t)frame_data_air_reaction(
+                data->char_id, (int64_t)i, base_dm,
+                air_handler ? hit_audit_reaction_of(audit, air_handler) : -1,
+                bounce ? bounce->v : NULL, bounce ? bounce->n : 0,
+                (effects >> HA_EFFECT_SOFT_DOWN) & 1,
+                (effects >> HA_EFFECT_HARD_DOWN) & 1);
+            mine->dm_down[i] = (uint8_t)(!down_handler ? base_dm
+                                         : !strcmp(down_handler, "dm_air") ? 24
+                                         : !strcmp(down_handler, "dm_snap") ? 12
+                                         : !strcmp(down_handler, "dm_hold") ? 5
+                                         : base_dm);
         }
     }
     return frame_data_reactions_use(mine);
@@ -418,6 +437,8 @@ static void reactions_end(const FdReactions *before, FdReactions *mine)
     frame_data_reactions_use(before);
     free(mine->dm);
     free(mine->dm_heavy);
+    free(mine->dm_air);
+    free(mine->dm_down);
     memset(mine, 0, sizeof *mine);
 }
 
@@ -485,6 +506,10 @@ static void mark_code_timed(GenRow *row)
     replace(&row->rec, "-");
     replace(&row->hit, "-");
     replace(&row->blk, "-");
+    free(row->air);
+    row->air = NULL;
+    free(row->down);
+    row->down = NULL;
     drop_list(&row->notes, "recovery continues", false);
     VEC_PUSH(&row->notes, format("%s: timing depends on the code-controlled slide and follow-up; total timing is unknown",
                                  row->name));
@@ -792,6 +817,10 @@ static void force_non_attack(GenRow *row, const FdPlDatCharData *data, const PyJ
     replace(&row->act, "-");
     replace(&row->hit, "-");
     replace(&row->blk, "-");
+    free(row->air);
+    row->air = NULL;
+    free(row->down);
+    row->down = NULL;
     replace(&row->src, "C");
     row->non_attack = true;
     replace(&row->guard, "none");
@@ -1665,23 +1694,33 @@ static void append_clean(StrList *dst, const PyJson *values)
     }
 }
 
-const char *gen_build_stance_outcome(const GenRow *built, bool down)
+const char *gen_build_stance_outcome_for(const char *hit, const StrList *props, bool down)
 {
     static const char *const air_names[] = {"HKD", "KD", "Launch", "Snap", "Dizzy", "Freeze"}; /* the harness's names (tm_reaction) */
     static const char *const down_names[] = {"OTG", "Snap"};                                   /* tm_down_outcome */
     const char *const *names = down ? down_names : air_names;
     size_t n_names = down ? sizeof down_names / sizeof *down_names : sizeof air_names / sizeof *air_names;
-    if (down && (!strcmp(built->hit, "DM5") || !strcmp(built->hit, "DM6"))) return "Hold";
-    if (!down && has_text(&built->props, "Hard KD vs Air")) return "HKD";
-    if (!down && has_text(&built->props, "Soft KD vs Air")) return "KD";
+    if (down && hit && (!strcmp(hit, "DM5") || !strcmp(hit, "DM6"))) return "Hold";
+    if (!down && has_text(props, "Hard KD vs Air")) return "HKD";
+    if (!down && has_text(props, "Soft KD vs Air")) return "KD";
+    if (!hit) return NULL;
     for (size_t k = 0; k < n_names; k++)
-        if (!strcmp(built->hit, names[k])) return names[k];
+        if (!strcmp(hit, names[k])) return names[k];
     return NULL;
+}
+
+const char *gen_build_stance_outcome(const GenRow *built, bool down)
+{
+    return gen_build_stance_outcome_for(built->hit, &built->props, down);
 }
 
 /* The page built once more with the reactions of another stance, and each row's on-hit column kept as that outcome. */
 static bool stance_outcomes(const GenBuildOptions *options, GenCharPage *page, bool down, char **error)
 {
+    if (page->stances_built) {
+        if (error) *error = NULL;
+        return true;
+    }
     GenBuildOptions other = *options;
     GenCharPage built;
     other.air = !down;
@@ -1767,6 +1806,7 @@ bool gen_build_page(const GenBuildOptions *options, int64_t character, const FdP
     char *name = gen_page_char_name(character);
     GenCharPage page = gen_page_new(character, name);
     page.full = truth(get(overrides, "full_page"));
+    page.stances_built = !options->air && !options->down;
     free(name);
     append_clean(&page.traits, get(overrides, "traits"));
     span_begin("gen.page.assists");

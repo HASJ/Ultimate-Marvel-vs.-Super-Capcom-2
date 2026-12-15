@@ -251,6 +251,69 @@ static void test_typed_row_guards(void)
     }
 }
 
+typedef struct {
+    bool loaded;
+    CharSourceData cd;
+    McCatalog *cat;
+    EdMoves moves;
+} FmCharCache;
+
+static FmCharCache fm_cache[0x40];
+
+static const FmCharCache *fm_cache_get(int id)
+{
+    FmCharCache *c;
+    char *err = NULL;
+    char *od;
+    bool loaded, built;
+    if (id < 0 || id >= 0x40) {
+        CHECK(false);
+        return NULL;
+    }
+    c = &fm_cache[id];
+    if (c->loaded) return c;
+    calc_root_set(test_root());
+    loaded = c_data_load_character(test_root(), id, &c->cd, &err);
+    CHECK(loaded);
+    free(err);
+    err = NULL;
+    if (!loaded) return NULL;
+    od = move_catalog_override_dir(test_root());
+    c->cat = move_catalog_build_catalog(test_root(), id, NULL, true, NULL, od, &err);
+    free(od);
+    CHECK(c->cat != NULL);
+    free(err);
+    err = NULL;
+    if (!c->cat) {
+        c_data_free(&c->cd);
+        memset(c, 0, sizeof *c);
+        return NULL;
+    }
+    built = editor_data_build_editor_moves(test_root(), id, &c->cd, c->cat, NULL, NULL, &c->moves, &err);
+    CHECK(built);
+    free(err);
+    if (!built) {
+        editor_data_moves_free(&c->moves);
+        move_catalog_catalog_free(c->cat);
+        c_data_free(&c->cd);
+        memset(c, 0, sizeof *c);
+        return NULL;
+    }
+    c->loaded = true;
+    return c;
+}
+
+static void fm_cache_free(void)
+{
+    for (int i = 0; i < 0x40; i++) {
+        if (!fm_cache[i].loaded) continue;
+        editor_data_moves_free(&fm_cache[i].moves);
+        if (fm_cache[i].cat) move_catalog_catalog_free(fm_cache[i].cat);
+        c_data_free(&fm_cache[i].cd);
+        memset(&fm_cache[i], 0, sizeof fm_cache[i]);
+    }
+}
+
 typedef struct { int id; const char *category, *label; } TypedRow;
 
 /* Set by a test to run a character's rows as if they belonged to another character id. */
@@ -266,18 +329,9 @@ static bool typed_row_remove_illusion_hand, typed_row_camera_collision;
 static bool build_typed_row(const TypedRow *row, MovePreview *p)
 {
     bool ok = false;
-    CharSourceData cd = {0}; char *err = NULL;
-    bool loaded = c_data_load_character(test_root(),row->id,&cd,&err);
-    CHECK(loaded); free(err); err = NULL;
-    if (!loaded) return false;
-    char *od = move_catalog_override_dir(test_root());
-    McCatalog *cat = move_catalog_build_catalog(test_root(),row->id,NULL,true,NULL,od,&err);
-    free(od); CHECK(cat != NULL); free(err); err = NULL;
-    if (!cat) { c_data_free(&cd); return false; }
-    EdMoves moves = {0};
-    CHECK(editor_data_build_editor_moves(test_root(),row->id,&cd,cat,NULL,NULL,&moves,&err));
-    free(err);
-    FdPlDatCharData data = {0}; frame_data_from_char_data(row->id,&cd,&data);
+    const FmCharCache *c = fm_cache_get(row->id);
+    if (!c) return false;
+    FdPlDatCharData data = {0}; frame_data_from_char_data(row->id,&c->cd,&data);
     if (typed_row_remove_strike_box) frame_data_map_free(&data.omega_short_box);
     if (typed_row_remove_coil_anim) frame_data_map_set(&data.start, frame_data_ga_key(27,1), -1);
     if (typed_row_remove_soul_anim >= 0)
@@ -295,8 +349,8 @@ static bool build_typed_row(const TypedRow *row, MovePreview *p)
     }
     if (typed_row_char_override >= 0) data.char_id = typed_row_char_override;
     int found = 0;
-    for (size_t i = 0; i < moves.n; i++) {
-        const EdMove *m = &moves.v[i];
+    for (size_t i = 0; i < c->moves.n; i++) {
+        const EdMove *m = &c->moves.v[i];
         if (strcmp(m->label,row->label) || strcmp(m->category,row->category)) continue;
         char *reason = NULL;
         found++;
@@ -305,7 +359,7 @@ static bool build_typed_row(const TypedRow *row, MovePreview *p)
         free(reason);
     }
     CHECK_INT_EQ(found,1);
-    frame_data_free(&data); editor_data_moves_free(&moves); move_catalog_catalog_free(cat); c_data_free(&cd);
+    frame_data_free(&data);
     return ok;
 }
 
@@ -669,15 +723,11 @@ static void test_killer_bee_hit_route(void)
 
 static void test_mystic_smash_homing(void)
 {
-    CharSourceData cd = {0};
-    char *err = NULL;
-    bool loaded = c_data_load_character(test_root(),0x2d,&cd,&err);
-    CHECK(loaded);
-    free(err);
-    if (!loaded) return;
+    const FmCharCache *c = fm_cache_get(0x2d);
+    if (!c) return;
 
     FdPlDatCharData data = {0};
-    frame_data_from_char_data(0x2d,&cd,&data);
+    frame_data_from_char_data(0x2d,&c->cd,&data);
     StrMap empty;
     smap_init(&empty);
     RrRunOpts opts = routine_run_opts_default();
@@ -724,7 +774,6 @@ static void test_mystic_smash_homing(void)
     rr_machine_free(m);
     smap_free(&empty);
     frame_data_free(&data);
-    c_data_free(&cd);
 }
 
 static void test_king_combo_reset(void)
@@ -937,20 +986,11 @@ static void test_entry_and_input_context(void)
         int id = ids[j];
         if (!fm_mine()) continue;
         fm_ran[id] = true;
-        CharSourceData cd = {0}; char *err = NULL;
-        bool loaded = c_data_load_character(test_root(),id,&cd,&err);
-        CHECK(loaded); free(err); err = NULL;
-        if (!loaded) continue;
-        char *od = move_catalog_override_dir(test_root());
-        McCatalog *cat = move_catalog_build_catalog(test_root(),id,NULL,true,NULL,od,&err);
-        free(od); CHECK(cat != NULL); free(err); err = NULL;
-        if (!cat) { c_data_free(&cd); continue; }
-        EdMoves moves = {0};
-        CHECK(editor_data_build_editor_moves(test_root(),id,&cd,cat,NULL,NULL,&moves,&err));
-        free(err);
-        FdPlDatCharData data = {0}; frame_data_from_char_data(id,&cd,&data);
-        for (size_t i = 0; i < moves.n; i++) {
-            EdMove *m = &moves.v[i];
+        const FmCharCache *c = fm_cache_get(id);
+        if (!c) continue;
+        FdPlDatCharData data = {0}; frame_data_from_char_data(id,&c->cd,&data);
+        for (size_t i = 0; i < c->moves.n; i++) {
+            const EdMove *m = &c->moves.v[i];
             for (size_t k = 0; k < sizeof inventory_routes / sizeof *inventory_routes; k++) {
                 if (inventory_routes[k].id != id || strcmp(inventory_routes[k].label,m->label) ||
                     strcmp(inventory_routes[k].category,m->category)) continue;
@@ -1171,7 +1211,7 @@ static void test_entry_and_input_context(void)
                 free(reason); move_preview_free(&p);
             }
         }
-        frame_data_free(&data); editor_data_moves_free(&moves); move_catalog_catalog_free(cat); c_data_free(&cd);
+        frame_data_free(&data);
     }
     for (size_t k = 0; k < sizeof cases / sizeof *cases; k++) if (fm_ran[cases[k].id]) CHECK_INT_EQ(seen[k],cases[k].count);
     for (size_t k = 0; k < sizeof inventory_routes / sizeof *inventory_routes; k++) if (fm_ran[inventory_routes[k].id]) CHECK_INT_EQ(inventory_seen[k],1);
@@ -1218,25 +1258,12 @@ void suite_preview_fresh_main(void)
         int id = ids[j];
         if (!fm_mine()) continue;
         fm_ran[id] = true;
-        CharSourceData cd = {0};
-        char *err = NULL;
-        bool loaded = c_data_load_character(test_root(), id, &cd, &err);
-        CHECK(loaded);
-        free(err);
-        if (!loaded) continue;
-        char *od = move_catalog_override_dir(test_root());
-        McCatalog *cat = move_catalog_build_catalog(test_root(), id, NULL, true, NULL, od, &err);
-        free(od);
-        CHECK(cat != NULL);
-        free(err);
-        if (!cat) { c_data_free(&cd); continue; }
-        EdMoves moves = {0};
-        CHECK(editor_data_build_editor_moves(test_root(), id, &cd, cat, NULL, NULL, &moves, &err));
-        free(err);
+        const FmCharCache *c = fm_cache_get(id);
+        if (!c) continue;
         FdPlDatCharData data = {0};
-        frame_data_from_char_data(id, &cd, &data);
-        for (size_t i = 0; i < moves.n; i++) {
-            const EdMove *m = &moves.v[i];
+        frame_data_from_char_data(id, &c->cd, &data);
+        for (size_t i = 0; i < c->moves.n; i++) {
+            const EdMove *m = &c->moves.v[i];
             if (!m->row) continue;
             size_t k;
             for (k = 0; k < sizeof cases / sizeof *cases; k++)
@@ -1261,9 +1288,6 @@ void suite_preview_fresh_main(void)
             move_preview_free(&p);
         }
         frame_data_free(&data);
-        editor_data_moves_free(&moves);
-        move_catalog_catalog_free(cat);
-        c_data_free(&cd);
     }
     for (size_t i = 0; i < sizeof seen / sizeof *seen; i++) if (fm_ran[cases[i].id]) CHECK(seen[i]);
     memset(fm_ran, 0, sizeof fm_ran);
@@ -1286,4 +1310,5 @@ void suite_preview_fresh_main(void)
     if (fm_mine()) test_king_combo_reset();
     if (fm_mine()) test_lunch_rush_lifecycle();
     if (fm_mine()) test_camera_routes();
+    fm_cache_free();
 }

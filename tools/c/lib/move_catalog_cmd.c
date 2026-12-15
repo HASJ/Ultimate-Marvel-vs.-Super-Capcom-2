@@ -1,6 +1,7 @@
 /* move_catalog: the command readers of tools/move_editor/move_catalog.py (lines 360 to 655): `_BUTTON_NAMES`, `CommandInfo`,
  * `_key_token`, `_all_sw_button`, `_format_command`, `parse_command_infos`, `_parse_commands`, `_twin_commands`,
  * `_sp_type_compared`, `_parse_sp_table` and `_clean_table_comment`. See move_catalog.h. */
+#include <ctype.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -248,26 +249,24 @@ typedef struct {
 #define CHECK_CALL_RE_TEXT "\\bcom_(nml|tame|seq|rot|renda|hold)_ck\\s*\\(\\s*\\w+\\s*,\\s*(com_\\w+)"
 #define SP_TYPE_SET_RE_TEXT "\\b(?:delay_sp_type|pl_sp_type)\\s*=\\s*(\\w+)"
 
+static bool is_word_ch(unsigned char c)
+{
+    return isalnum(c) || c == '_';
+}
+
 /* The number of matches of `\bname\b` in text. */
 static size_t count_word(const char *name, const char *text)
 {
-    size_t n = 0;
-    char *pat = util_xcalloc(strlen(name) + 5, 1);
-    char *err = NULL;
-    PyRe *re;
-    PyReIter *it;
-    PyReMatch *m;
-    sprintf(pat, "\\b%s\\b", name);
-    re = pyre_compile(pat, 0, &err);
-    if (!re) util_die("pyre: %s", err ? err : "compile failed");
-    it = pyre_finditer(re, text, 0, PYRE_END);
-    while ((m = pyre_iter_next(it)) != NULL) {
-        n++;
-        pyre_match_free(m);
+    size_t len = strlen(name), n = 0;
+    if (!len) return 0;
+    for (const char *p = text; (p = strstr(p, name)) != NULL;) {
+        if ((p == text || !is_word_ch((unsigned char)p[-1])) && !is_word_ch((unsigned char)p[len])) {
+            n++;
+            p += len;
+        } else {
+            p++;
+        }
     }
-    pyre_iter_free(it);
-    pyre_free(re);
-    free(pat);
     return n;
 }
 

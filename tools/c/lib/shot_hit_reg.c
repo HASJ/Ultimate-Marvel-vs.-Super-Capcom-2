@@ -324,9 +324,7 @@ static bool consts_cb(void *ctx, const char *name, int64_t *out) /* lambda n: na
 
 static PyRe *compile_dyn(const char *pat)
 {
-    PyRe *re = pyre_compile(pat, 0, NULL);
-    if (!re) util_die("shot_hit: cannot compile %s", pat);
-    return re;
+    return pyre_cached(pat, 0);
 }
 
 /* _table_column: CT_OK with *found false for None; CT_INTERNAL for the IndexError of a declaration without a space */
@@ -348,7 +346,6 @@ static CtStatus table_column(const char *text, const char *arg, const char *fiel
     {
         PyRe *re = compile_dyn(sb.s);
         head = pyre_search(re, text, 0, PYRE_END);
-        pyre_free(re);
     }
     if (!head) goto done;
     {
@@ -358,7 +355,6 @@ static CtStatus table_column(const char *text, const char *arg, const char *fiel
         sb_printf(&sb, "typedef\\s+struct\\s+\\w*\\s*\\{([^}]*)\\}\\s*%s\\s*;", hesc);
         re = compile_dyn(sb.s);
         sm = pyre_search(re, text, 0, PYRE_END);
-        pyre_free(re);
         free(hesc);
         free(hg);
     }

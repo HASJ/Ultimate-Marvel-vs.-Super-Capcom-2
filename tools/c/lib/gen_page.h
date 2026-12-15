@@ -63,6 +63,7 @@ typedef struct {
     int64_t char_id;
     char *name;
     bool full;
+    bool stances_built;
     VEC(GenAssistRow) assists;
     StrList traits;
     VEC(GenRow) rows;

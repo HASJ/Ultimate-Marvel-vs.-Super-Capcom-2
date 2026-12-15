@@ -41,6 +41,8 @@ bool gen_build_down_outcomes(const GenBuildOptions *options, GenCharPage *page, 
 /* The outcome a row built with another stance's reactions (GenBuildOptions.air or .down) names, NULL when it names
  * none; a static string. */
 const char *gen_build_stance_outcome(const GenRow *built, bool down);
+/* Same outcome rule given an explicit hit reaction tag and property list directly. */
+const char *gen_build_stance_outcome_for(const char *hit, const StrList *props, bool down);
 
 
 

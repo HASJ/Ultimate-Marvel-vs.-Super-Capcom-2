@@ -15,6 +15,7 @@
 #include <windows.h>
 
 #include "mod_version.h"
+#include "proc.h"
 #include "test.h"
 #include "util.h"
 
@@ -77,122 +78,205 @@ static char *scratch_root(void)
     return scratch_dir(false);
 }
 
-static void remove_root(const char *root)
+static char *tmpl_git_root;
+
+static void rm_tree_inner(const char *path)
 {
-    StrBuf sb;
-    sb_init(&sb);
-    sb_printf(&sb, "attrib -r \"%s\\*\" /s /d >NUL 2>&1 & rmdir /s /q \"%s\" >NUL 2>&1", root, root);
-    if (system(sb.s) != 0 || util_file_exists(root)) printf("note: could not remove %s\n", root);
-    sb_free(&sb);
+    DWORD attr = GetFileAttributesA(path);
+    if (attr == INVALID_FILE_ATTRIBUTES) return;
+    if (attr & FILE_ATTRIBUTE_REPARSE_POINT) {
+        if (!RemoveDirectoryA(path)) DeleteFileA(path);
+        return;
+    }
+    if (attr & FILE_ATTRIBUTE_READONLY) SetFileAttributesA(path, attr & ~(DWORD)FILE_ATTRIBUTE_READONLY);
+    if (!(attr & FILE_ATTRIBUTE_DIRECTORY)) {
+        DeleteFileA(path);
+        return;
+    }
+    StrBuf pat;
+    WIN32_FIND_DATAA fd;
+    HANDLE h;
+    sb_init(&pat);
+    sb_printf(&pat, "%s\\*", path);
+    h = FindFirstFileA(pat.s, &fd);
+    sb_free(&pat);
+    if (h != INVALID_HANDLE_VALUE) {
+        do {
+            StrBuf child;
+            if (!strcmp(fd.cFileName, ".") || !strcmp(fd.cFileName, "..")) continue;
+            sb_init(&child);
+            sb_printf(&child, "%s\\%s", path, fd.cFileName);
+            rm_tree_inner(child.s);
+            sb_free(&child);
+        } while (FindNextFileA(h, &fd));
+        FindClose(h);
+    }
+    RemoveDirectoryA(path);
 }
 
-/* git -C root <rest>, only on a root with its own .git. */
-static int git_in(const char *root, const char *rest)
+static void remove_root(const char *root)
+{
+    char tmp[MAX_PATH + 1];
+    DWORD n = GetTempPathA((DWORD)sizeof tmp, tmp);
+    if (!n || n >= sizeof tmp || _strnicmp(root, tmp, n) != 0) {
+        util_die("refusing remove_root outside temp dir: %s", root);
+    }
+    rm_tree_inner(root);
+    if (util_file_exists(root)) printf("note: could not remove %s\n", root);
+}
+
+static void copy_tree_win32(const char *from, const char *to)
+{
+    StrBuf pat;
+    WIN32_FIND_DATAA fd;
+    HANDLE h;
+    sb_init(&pat);
+    sb_printf(&pat, "%s\\*", from);
+    h = FindFirstFileA(pat.s, &fd);
+    sb_free(&pat);
+    if (h == INVALID_HANDLE_VALUE) util_die("cannot list %s", from);
+    if (!util_mkdirs(to)) util_die("cannot mkdir %s", to);
+    do {
+        StrBuf src, dst;
+        if (!strcmp(fd.cFileName, ".") || !strcmp(fd.cFileName, "..")) continue;
+        sb_init(&src);
+        sb_init(&dst);
+        sb_printf(&src, "%s\\%s", from, fd.cFileName);
+        sb_printf(&dst, "%s\\%s", to, fd.cFileName);
+        if (fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) {
+        } else if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
+            copy_tree_win32(src.s, dst.s);
+        } else {
+            if (!CopyFileA(src.s, dst.s, FALSE)) util_die("cannot copy %s to %s", src.s, dst.s);
+        }
+        sb_free(&src);
+        sb_free(&dst);
+    } while (FindNextFileA(h, &fd));
+    FindClose(h);
+}
+
+/* git -C root args... directly via proc_run (no cmd.exe), only on a root with its own .git. */
+static int git_run_argv(const char *root, const char *const *args, size_t nargs, char **out)
 {
     char *gitdir = util_path_join(root, ".git");
-    StrBuf sb;
+    char *root_u8;
+    const char *argv[32] = {"git", "-C"};
+    size_t argc = 3;
+    ProcOptions opt = {0};
+    ProcResult res;
     int rc;
     if (!util_file_exists(gitdir)) util_die("refusing git on %s, which has no .git", root);
     free(gitdir);
     clear_git_env();
-    sb_init(&sb);
-    sb_printf(&sb, "git -C \"%s\" %s >NUL 2>&1", root, rest);
-    rc = system(sb.s);
-    sb_free(&sb);
+    root_u8 = proc_utf8_from_ansi(root);
+    argv[2] = root_u8;
+    for (size_t i = 0; i < nargs && argc < sizeof argv / sizeof argv[0]; i++) argv[argc++] = args[i];
+    opt.timeout_ms = 60000;
+    if (!proc_run(argv, argc, &opt, &res, NULL, NULL)) {
+        free(root_u8);
+        util_die("cannot run git in %s", root);
+    }
+    free(root_u8);
+    rc = res.timed_out ? -1 : res.code;
+    if (out) {
+        char *txt = proc_text(res.out, res.out_len, NULL);
+        *out = util_py_strip(txt ? txt : "");
+        free(txt);
+    }
+    proc_result_free(&res);
     return rc;
 }
 
-/* The trimmed standard output of git -C root <rest>, malloc'ed. */
-static char *git_out(const char *root, const char *rest)
-{
-    char *gitdir = util_path_join(root, ".git");
-    StrBuf cmd, out;
-    char buf[512];
-    FILE *f;
-    if (!util_file_exists(gitdir)) util_die("refusing git on %s, which has no .git", root);
-    free(gitdir);
-    clear_git_env();
-    sb_init(&cmd);
-    sb_printf(&cmd, "git -C \"%s\" %s 2>NUL", root, rest);
-    f = _popen(cmd.s, "r");
-    if (!f) util_die("cannot run %s", cmd.s);
-    sb_init(&out);
-    while (fgets(buf, sizeof buf, f)) sb_puts(&out, buf);
-    _pclose(f);
-    sb_free(&cmd);
-    {
-        char *s = util_py_strip(out.s ? out.s : "");
-        sb_free(&out);
-        return s;
-    }
-}
+#define GIT_ARGV(root, out, ...)                                                         \
+    git_run_argv((root), (const char *const[]){__VA_ARGS__},                             \
+                 sizeof((const char *const[]){__VA_ARGS__}) / sizeof(const char *const), \
+                 (out))
 
 /* The tags line of the reference: "(no git)", "" or "name=HEAD|first|other ..." in sorted order. */
 static char *tags_line(const char *root)
 {
     char *gitdir = util_path_join(root, ".git");
     StrBuf sb;
-    StrList names;
-    char *list, *head, *first;
+    char *refs, *head, *first;
     bool has = util_file_exists(gitdir);
     free(gitdir);
     if (!has) return util_xstrdup("(no git)");
-    list = git_out(root, "tag --list");
-    names = util_py_split_ws(list);
-    free(list);
+    GIT_ARGV(root, &refs, "for-each-ref", "--sort=refname",
+             "--format=%(refname:short)\t%(if)%(*objectname)%(then)%(*objectname)%(else)%(objectname)%(end)",
+             "refs/tags");
     sb_init(&sb);
     sb_puts(&sb, "");
-    if (names.n) {
-        head = git_out(root, "rev-parse HEAD");
-        first = git_out(root, "rev-list --max-parents=0 HEAD");
-        for (size_t i = 0; i < names.n; i++) {
-            StrBuf q;
-            char *c;
-            sb_init(&q);
-            sb_printf(&q, "rev-parse %s^^{commit}", names.v[i]); /* ^^ is a ^ on a cmd.exe line */
-            c = git_out(root, q.s);
-            sb_free(&q);
-            sb_printf(&sb, "%s%s=%s", i ? " " : "", names.v[i],
+    if (*refs) {
+        StrList lines = util_py_split(refs, "\n");
+        GIT_ARGV(root, &head, "rev-parse", "HEAD");
+        GIT_ARGV(root, &first, "rev-list", "--max-parents=0", "HEAD");
+        for (size_t i = 0; i < lines.n; i++) {
+            char *tab = strchr(lines.v[i], '\t');
+            const char *c;
+            if (!tab) continue;
+            *tab = '\0';
+            c = tab + 1;
+            sb_printf(&sb, "%s%s=%s", i ? " " : "", lines.v[i],
                       strcmp(c, head) == 0 ? "HEAD" : strcmp(c, first) == 0 ? "first" : "other");
-            free(c);
         }
+        strlist_free(&lines);
         free(head);
         free(first);
     }
-    strlist_free(&names);
+    free(refs);
     return sb_take(&sb);
 }
 
 static void git_init(const char *root)
 {
-    StrBuf sb;
-    clear_git_env();
-    sb_init(&sb);
-    sb_printf(&sb, "git init -q \"%s\" >NUL 2>&1", root);
-    if (system(sb.s) != 0) util_die("git init failed in %s", root);
-    sb_free(&sb);
+    char *dst_git;
+    if (!tmpl_git_root) {
+        char *t = scratch_root();
+        char *t_u8 = proc_utf8_from_ansi(t);
+        const char *argv[] = {"git", "init", "-q", t_u8};
+        ProcOptions opt = {0};
+        ProcResult res;
+        clear_git_env();
+        opt.timeout_ms = 60000;
+        if (!proc_run(argv, 4, &opt, &res, NULL, NULL) || res.timed_out || res.code != 0) {
+            if (tmpl_git_root) free(tmpl_git_root);
+            free(t_u8);
+            util_die("git init failed in template %s", t);
+        }
+        proc_result_free(&res);
+        free(t_u8);
+        tmpl_git_root = t;
+    }
+    {
+        char *src_git = util_path_join(tmpl_git_root, ".git");
+        dst_git = util_path_join(root, ".git");
+        copy_tree_win32(src_git, dst_git);
+        free(src_git);
+        free(dst_git);
+    }
 }
 
 /* An empty commit in root whose message is the bytes of subject, given to git in a file (-F), so a subject that is not
  * ASCII reaches git as it is. The file is next to root, outside the repository. */
 static void git_commit(const char *root, const char *subject)
 {
-    StrBuf sb;
     char *msg = util_xstrdup(root);
+    char *msg_u8;
     msg = util_xrealloc(msg, strlen(root) + 5);
     strcat(msg, ".msg");
     if (!util_write_bytes(msg, subject, strlen(subject))) util_die("cannot write %s", msg);
-    sb_init(&sb);
-    sb_printf(&sb, "-c user.name=t -c user.email=t@example.invalid commit -q --allow-empty -F \"%s\"", msg);
-    if (git_in(root, sb.s) != 0) util_die("git commit failed in %s", root);
-    sb_free(&sb);
+    msg_u8 = proc_utf8_from_ansi(msg);
+    if (GIT_ARGV(root, NULL, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q",
+                 "--allow-empty", "-F", msg_u8) != 0) {
+        util_die("git commit failed in %s", root);
+    }
+    free(msg_u8);
     remove(msg);
     free(msg);
 }
 
 static void setup_git(const char *root, const VersionCase *c)
 {
-    StrBuf sb;
     if (strcmp(c->git, "-") == 0) return;
     git_init(root);
     if (strcmp(c->git, "init") != 0) {
@@ -201,11 +285,9 @@ static void setup_git(const char *root, const VersionCase *c)
         strlist_free(&subjects);
     }
     if (strcmp(c->pretag, "-") != 0) {
-        char *first = git_out(root, "rev-list --max-parents=0 HEAD");
-        sb_init(&sb);
-        sb_printf(&sb, "tag %s %s", c->pretag, first);
-        if (git_in(root, sb.s) != 0) util_die("git tag failed in %s", root);
-        sb_free(&sb);
+        char *first = NULL;
+        GIT_ARGV(root, &first, "rev-list", "--max-parents=0", "HEAD");
+        if (GIT_ARGV(root, NULL, "tag", c->pretag, first) != 0) util_die("git tag failed in %s", root);
         free(first);
     }
 }
@@ -410,15 +492,13 @@ static void test_worktree(void)
 {
     char *main_root = scratch_root();
     char *wt = scratch_root();
+    char *wt_u8 = proc_utf8_from_ansi(wt);
     char *tagged = NULL, *err = NULL;
-    StrBuf sb;
     bool ok;
     git_init(main_root);
     git_commit(main_root, "v0.1.2.3.4 t");
-    sb_init(&sb);
-    sb_printf(&sb, "worktree add -q --detach \"%s\"", wt);
-    CHECK(git_in(main_root, sb.s) == 0);
-    sb_free(&sb);
+    CHECK(GIT_ARGV(main_root, NULL, "worktree", "add", "-q", "--detach", wt_u8) == 0);
+    free(wt_u8);
     write_version(wt, "v0.1.2.3.4\n");
     ok = mod_version_tag(wt, &tagged, &err);
     CHECK(ok);
@@ -593,4 +673,9 @@ void suite_mod_version(void)
     test_worktree();
     test_special_roots();
     test_find_root_none();
+    if (tmpl_git_root) {
+        remove_root(tmpl_git_root);
+        free(tmpl_git_root);
+        tmpl_git_root = NULL;
+    }
 }

@@ -1328,8 +1328,7 @@ const IntVec *routine_run_effects_const_writes(const char *stem, const char *mem
     esc = pyre_escape(member);
     sb_init(&pat);
     sb_printf(&pat, "->\\s*%s\\b\\s*(\\[[^\\]]*\\]\\s*)?([-+*/%%&|^]=|<<=|>>=|=(?!=)|\\+\\+|--)\\s*([^;]*)", esc);
-    re_w = pyre_compile(pat.s, 0, NULL);
-    if (!re_w) util_die("routine_run_effects const_writes: bad write pattern");
+    re_w = pyre_cached(pat.s, 0);
 
     vals = util_xcalloc(1, sizeof *vals);
     it = pyre_finditer(re_w, f->stripped, 0, PYRE_END);
@@ -1354,19 +1353,16 @@ const IntVec *routine_run_effects_const_writes(const char *stem, const char *mem
         if (!valid) break;
     }
     pyre_iter_free(it);
-    pyre_free(re_w);
 
     if (valid) {
         sb_clear(&pat);
         sb_printf(&pat, "(\\+\\+|--)\\s*\\w+\\s*->\\s*%s\\b", esc);
-        re_pre = pyre_compile(pat.s, 0, NULL);
-        if (!re_pre) util_die("routine_run_effects const_writes: bad pre pattern");
+        re_pre = pyre_cached(pat.s, 0);
         m = pyre_search(re_pre, f->stripped, 0, PYRE_END);
         if (m) {
             valid = false;
             pyre_match_free(m);
         }
-        pyre_free(re_pre);
     }
 
     sb_free(&pat);
@@ -1426,8 +1422,7 @@ bool routine_run_effects_own_index_writes(const char *stem, const char *member)
     sb_init(&pat);
     if (ok) {
         sb_printf(&pat, "->\\s*%s\\b\\s*(\\[[^\\]]*\\]\\s*)?([-+*/%%&|^]=|<<=|>>=|=(?!=)|\\+\\+|--)", esc);
-        re = pyre_compile(pat.s, 0, NULL);
-        if (!re) util_die("routine_run_effects own_index_writes: bad write pattern");
+        re = pyre_cached(pat.s, 0);
         it = pyre_finditer(re, f->stripped, 0, PYRE_END);
         while (ok && (mt = pyre_iter_next(it)) != NULL) {
             char *idx = pyre_m_start(mt, 1) >= 0 ? pyre_m_group(mt, 1) : NULL;
@@ -1442,19 +1437,16 @@ bool routine_run_effects_own_index_writes(const char *stem, const char *member)
             pyre_match_free(mt);
         }
         pyre_iter_free(it);
-        pyre_free(re);
     }
     if (ok) {
         sb_clear(&pat);
         sb_printf(&pat, "(\\+\\+|--)\\s*\\w+\\s*->\\s*%s\\b", esc);
-        re = pyre_compile(pat.s, 0, NULL);
-        if (!re) util_die("routine_run_effects own_index_writes: bad pre pattern");
+        re = pyre_cached(pat.s, 0);
         mt = pyre_search(re, f->stripped, 0, PYRE_END);
         if (mt) {
             ok = false;
             pyre_match_free(mt);
         }
-        pyre_free(re);
     }
     if (ok) {
         char set_prefix[64];
@@ -1464,8 +1456,7 @@ bool routine_run_effects_own_index_writes(const char *stem, const char *member)
         snprintf(set_prefix, sizeof set_prefix, "%s_set", stem);
         sb_clear(&pat);
         sb_printf(&pat, "\\b%s_set\\w*\\s*\\(", stem);
-        re = pyre_compile(pat.s, 0, NULL);
-        if (!re) util_die("routine_run_effects own_index_writes: bad call pattern");
+        re = pyre_cached(pat.s, 0);
         while (ok && smap_next(f->funcs, &fi, &fname, &fv)) {
             char *text = csrc_func_text(fv.p);
             const char *body = strchr(text, '{');
@@ -1482,7 +1473,6 @@ bool routine_run_effects_own_index_writes(const char *stem, const char *member)
             }
             free(text);
         }
-        pyre_free(re);
     }
     sb_free(&pat);
     free(esc);
