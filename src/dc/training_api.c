@@ -744,6 +744,7 @@ static int dc_training_get_snapshot( MVC2_TRAINING_SNAPSHOT *out )
 			if( lv > 19 ) lv = 19 ;
 		}
 		pct = ( float )dm_hit_rate_tbl[0][lv] / 32.0f * 100.0f ;
+		if( opp != NULL && ( m = pl_wall_splat_next_pct( opp, pct ) ) ) pct = ( float )m ;	/* the move after a wall splat: the step in the scaling's place (src/pl_bounce.c) */
 		if( pt != NULL && pt->v_combi_cnt >= 2 ) pct *= 0.875f ;
 		sd->damage_scale_pct = ( short )( pct + 0.5f ) ;
 	}

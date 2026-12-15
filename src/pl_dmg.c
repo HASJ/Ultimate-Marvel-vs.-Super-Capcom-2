@@ -546,7 +546,7 @@ static Sint16 dm_calc( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, HIT_DATA *hd, Sint1
 	Uint8 *tbl ;
 	Uint8 lv ;
 	Float d, rate, def, f, rb_f ;
-	int i ;
+	int i, ws_pct ;
 
 	d = dmg ;
 	if( at_w->cpu_flag ) d *= cpu_atck_rate_tbl[vs_sys_w->cpu_level] / 32.0f ;
@@ -559,6 +559,12 @@ static Sint16 dm_calc( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, HIT_DATA *hd, Sint1
 		rate = tbl[lv] ;
 	}
 	if( dm_w->team_no ) rate += 2.0f ;
+	/* the move after a wall splat (src/pl_bounce.c): what the combo leaves this hit (this rate, the reverse beat's
+	   penalty and PDS's repeat percent, below) is raised to a step, which takes the place of all three */
+	ws_pct = pl_wall_splat_dmg_pct( dm_w, at_w, rate * 100.0f / 32.0f
+		* ( dm_w->rb_pen && dm_w->dm_hit_cnt ? dm_w->rb_pen / 100.0f : 1.0f )
+		* ( dm_w->pds_pct && dm_w->pds_pct < 100 ? dm_w->pds_pct / 100.0f : 1.0f ) ) ;
+	if( ws_pct ) rate = ws_pct * 32.0f / 100.0f ;
 	if( ( d = d * rate / 32.0f ) < 1.0f ) d = 1.0f ;
 	def = def_rate_tbl[dm_w->pl_type] / 32.0f ;
 	if( dm_w->cpu_flag ) def *= cpu_def_rate_tbl[vs_sys_w->cpu_level] / 32.0f ;
@@ -582,10 +588,11 @@ static Sint16 dm_calc( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, HIT_DATA *hd, Sint1
 	if( f < 1.0f ) f = 1.0f ;
 	rb_f = f ;
 	/* reverse beat (pl_act.c rbeat_mark): after a cancel into a lighter normal, the rest of the combo does rb_pen percent */
-	if( dm_w->rb_pen && dm_w->dm_hit_cnt ){
+	if( !ws_pct && dm_w->rb_pen && dm_w->dm_hit_cnt ){
 		if( ( f = f * dm_w->rb_pen / 100.0f ) < 1.0f ) f = 1.0f ;
 	}
-	f = pl_pds_dmg( dm_w, f ) ;	/* PDS: a repeat of a flagged move in the combo deals less */
+	if( ws_pct ) dm_w->pds_pct = 0 ;	/* the wall splat's step stands for the repeat's percent too: used up */
+	else f = pl_pds_dmg( dm_w, f ) ;	/* PDS: a repeat of a flagged move in the combo deals less */
 #ifdef HOST_PORT
 	{
 		static int on = -1 ;

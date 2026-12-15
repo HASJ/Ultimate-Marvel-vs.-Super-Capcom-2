@@ -21,6 +21,9 @@ extern void pl_bounce_hit_rule_set( PLAYER_WORK *dm_w, const PLAYER_WORK *at_w )
 extern int pl_bounce_down_kind( const PLAYER_WORK *pl_w );
 extern void pl_wall_splat_on_damage( PLAYER_WORK *dm_w );
 extern int pl_wall_splat_on_catch_release( PLAYER_WORK *dm_w );
+extern void pl_wall_splat_move_start( const PLAYER_WORK *pl_w );
+extern int pl_wall_splat_dmg_pct( PLAYER_WORK *dm_w, const PLAYER_WORK *at_w, Float pct );
+extern int pl_wall_splat_next_pct( const PLAYER_WORK *dm_w, Float pct );
 extern int pl_wall_splat_ck( const PLAYER_WORK *pl_w );
 
 #endif

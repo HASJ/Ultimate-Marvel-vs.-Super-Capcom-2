@@ -5,7 +5,8 @@
    PL_DAMAGE with dm_no 2) and pl_bounce_turn (the spinning body turned head first along its path).
    The wall splat is here too: pl_wall_splat_on_damage (a hit that would start the flying screen at the stage's
    end sticks the victim to the wall instead) and pl_wall_splat_on_catch_release (a throw's release that would),
-   run by pl_bounce_dm_move like a bounce, and pl_wall_splat_ck. */
+   run by pl_bounce_dm_move like a bounce; pl_wall_splat_ck; and the damage of the move after it
+   (pl_wall_splat_move_start, pl_wall_splat_dmg_pct, pl_wall_splat_next_pct). */
 #include "player.h"
 #include "pl_char.h"
 #include "pl_act.h"
@@ -59,7 +60,10 @@ typedef enum BOUNCE_MODE {
    the corner), is drawn up the wall to that height while it is stuck, so that it has a wall to slide down.
    WALL_SPLAT_SLIDE_SPD, _ACC, _MAX: the slide's speed down the wall, its gain a frame and its limit, in dots.
    WALL_SPLAT_DOWN: the frames the victim lies on the floor after its fall there (dm_down_time).
-   A throw whose release starts the flying screen is a wall splat the same way (pl_wall_splat_on_catch_release). */
+   A throw whose release starts the flying screen is a wall splat the same way (pl_wall_splat_on_catch_release).
+   The next move to hit the stuck, sliding or downed victim in the same combo deals more (pl_wall_splat_dmg_pct):
+   each of its hits has its combo damage percent raised to the step above it, WALL_SPLAT_PCT_TOP when it is over
+   WALL_SPLAT_PCT_HI, else WALL_SPLAT_PCT_HI, _MID or _LOW, whichever is the first it is under. */
 #define WALL_SPLAT_ROOM			96.0f
 #define WALL_SPLAT_PER_COMBO	1
 #define WALL_SPLAT_STICK		16
@@ -68,6 +72,10 @@ typedef enum BOUNCE_MODE {
 #define WALL_SPLAT_SLIDE_ACC	0.03f
 #define WALL_SPLAT_SLIDE_MAX	3.0f
 #define WALL_SPLAT_DOWN			20
+#define WALL_SPLAT_PCT_TOP		110
+#define WALL_SPLAT_PCT_HI		80
+#define WALL_SPLAT_PCT_MID		50
+#define WALL_SPLAT_PCT_LOW		30
 #define WALL_SPLAT_ANG			0x4000	/* rot[2] of the lying pose stood against the wall (splat_pose_set) */
 #define WALL_SPLAT_BACK			32.0f	/* stage units from the stuck victim's position to its back: 35 is the stage's end */
 
@@ -91,6 +99,11 @@ typedef struct PL_BOUNCE_STATE {
 	Uint8 ws_posed;		/* the victim is drawn in the wall splat's pose (splat_pose_set): bounce_clear_motion takes it back */
 	Sint16 ws_timer;	/* frames left stuck to the wall (BOUNCE_MODE_SPLAT_STICK) */
 	Float ws_lift;		/* the rise a frame while stuck, for a victim that hit the wall under WALL_SPLAT_MIN_Y */
+	Uint8 ws_bonus;		/* the wall splat's damage rule (pl_wall_splat_dmg_pct): 1 from the stick until the next move hits, 2 while that move's hits land, 0 otherwise */
+	Uint8 ws_src_work;	/* the move that caused the splat: its fighter (work_no) and that fighter's action count (splat_act_seq). Its later hits are not the next move */
+	Uint16 ws_src_seq;
+	Uint8 ws_use_work;	/* the move the rule is on (ws_bonus 2), the same way */
+	Uint16 ws_use_seq;
 } PL_BOUNCE_STATE;
 
 typedef struct BOUNCE_RULE {
@@ -601,6 +614,7 @@ void pl_bounce_reset_all( void )
 		bounce_state[i].gb_used = 0 ;
 		bounce_state[i].wb_count = 0 ;
 		bounce_state[i].ws_count = 0 ;
+		bounce_state[i].ws_bonus = 0 ;
 		bounce_clear_motion( ( Uint8 )i ) ;
 	}
 }
@@ -611,6 +625,7 @@ void pl_bounce_combo_reset( const PLAYER_WORK *pl_w )
 	bounce_state[pl_w->work_no].gb_used = 0 ;
 	bounce_state[pl_w->work_no].wb_count = 0 ;
 	bounce_state[pl_w->work_no].ws_count = 0 ;
+	bounce_state[pl_w->work_no].ws_bonus = 0 ;
 	bounce_clear_motion( pl_w->work_no ) ;
 }
 
@@ -634,6 +649,15 @@ int pl_wall_splat_ck( const PLAYER_WORK *pl_w )
 	return st->wall_dir ;
 }
 
+/* How many actions each fighter has started (act_st_set, src/pl_act.c, by pl_wall_splat_move_start): a fighter and
+   its count name one move, for the wall splat's damage rule. A shot's hit is its owner's move at the time it hits. */
+static Uint16 splat_act_seq[6] ;
+
+void pl_wall_splat_move_start( const PLAYER_WORK *pl_w )
+{
+	if( pl_w && pl_w->work_no < 6 ) splat_act_seq[pl_w->work_no] ++ ;
+}
+
 /* The stage end (1 right, -1 left) dm_w is about to be splatted on, or 0. dm_w has just been launched by a hit or
    let go by a throw that set the flying screen (fly_screen_flag), with its knock-back in back_spd_x. It is a wall
    splat when dm_w is the point, alive, not snapped out, thrown toward a stage end the screen cannot scroll to by
@@ -653,8 +677,8 @@ static Sint8 splat_side_get( const PLAYER_WORK *dm_w, Float *room_out )
 
 /* The flying screen is called off and dm_w, in reaction 2 (PL_DAMAGE, dm_no 2), flies as a wall splat
    (BOUNCE_MODE_SPLAT_FLY): the launch it was given, by the reaction's own routine (dm_buttobi_fly), until it
-   reaches the wall. */
-static void splat_start( PLAYER_WORK *dm_w, Sint8 dir, Float room, int thrown )
+   reaches the wall. at_w is the fighter whose move did it. */
+static void splat_start( PLAYER_WORK *dm_w, const PLAYER_WORK *at_w, Sint8 dir, Float room, int thrown )
 {
 	PL_BOUNCE_STATE *st = &bounce_state[dm_w->work_no] ;
 
@@ -666,6 +690,8 @@ static void splat_start( PLAYER_WORK *dm_w, Sint8 dir, Float room, int thrown )
 	st->mode = BOUNCE_MODE_SPLAT_FLY ;
 	st->wall_dir = dir ;
 	st->hard_down = 1 ;			/* for the training's readout (pl_bounce_down_kind) */
+	st->ws_src_work = at_w && at_w->work_no < 6 ? at_w->work_no : 0xff ;
+	st->ws_src_seq = st->ws_src_work < 6 ? splat_act_seq[st->ws_src_work] : 0 ;
 #ifdef HOST_PORT
 	if( pl_wall_splat_trace_on() ) host_log( "WALLSPLAT f=%u start pl%d work=%d atck=%02x throw=%d dir=%d room=%.1f x=%.1f y=%.1f spd=%.2f,%.2f", host_frame(), dm_w->pl_no, dm_w->work_no, dm_w->dm_atck_no & ATCK_NO_MASK, thrown, dir, room, dm_w->pos.x, dm_w->pos.y, dm_w->back_spd_x, dm_w->back_spd_y ) ;
 #else
@@ -683,7 +709,7 @@ void pl_wall_splat_on_damage( PLAYER_WORK *dm_w )
 	if( !dm_w || dm_w->work_no >= 6 || dm_w->dm_no != 2 ) return ;
 	if( bounce_state[dm_w->work_no].mode != BOUNCE_MODE_NONE ) return ;
 	if( !( dir = splat_side_get( dm_w, &room ) ) ) return ;
-	splat_start( dm_w, dir, room, 0 ) ;
+	splat_start( dm_w, dm_w->dm_at_w, dir, room, 0 ) ;
 }
 
 /* Called by a throw's release (the caught_ routines of src/pl_main.c that set the flying screen from the throw's
@@ -710,8 +736,65 @@ int pl_wall_splat_on_catch_release( PLAYER_WORK *dm_w )
 	dm_w->scale = dm_w->pl_scale ;
 	dm_w->alpha = 1.0f ;
 	act_st_set( dm_w, N_DAMAGE ) ;
-	splat_start( dm_w, dir, room, 1 ) ;
+	splat_start( dm_w, dm_w->catch_w, dir, room, 1 ) ;
 	return 1 ;
+}
+
+/* The step a combo damage percent is raised to on the move after a wall splat. */
+static int splat_pct_get( Float pct )
+{
+	if( pct > WALL_SPLAT_PCT_HI ) return WALL_SPLAT_PCT_TOP ;
+	if( pct >= WALL_SPLAT_PCT_MID ) return WALL_SPLAT_PCT_HI ;
+	if( pct >= WALL_SPLAT_PCT_LOW ) return WALL_SPLAT_PCT_MID ;
+	return WALL_SPLAT_PCT_LOW ;
+}
+
+/* The wall splat's damage rule (the user, 2026-12-15), called by dm_calc (src/pl_dmg.c) for every hit's damage.
+   pct is the percent the combo leaves this hit: the combo scaling, the reverse beat's penalty and PDS's repeat
+   percent together. Once dm_w has stuck to the wall (ws_bonus 1), the first hit of another move than the one that
+   splatted it makes that move the one the rule is on (ws_bonus 2): each of its hits gets splat_pct_get( pct ) in
+   place of pct, returned here. The first hit of any other move after it ends the rule, and so does the combo's end
+   (pl_bounce_combo_reset). 0: the rule is not on this hit. at_w is the fighter behind the hit. */
+int pl_wall_splat_dmg_pct( PLAYER_WORK *dm_w, const PLAYER_WORK *at_w, Float pct )
+{
+	PL_BOUNCE_STATE *st ;
+	Uint16 seq ;
+	int out ;
+
+	if( !dm_w || dm_w->work_no >= 6 || !at_w || at_w->work_no >= 6 ) return 0 ;
+	st = &bounce_state[dm_w->work_no] ;
+	if( !st->ws_bonus ) return 0 ;
+	seq = splat_act_seq[at_w->work_no] ;
+	if( st->ws_bonus == 1 ){
+		if( at_w->work_no == st->ws_src_work && seq == st->ws_src_seq ) return 0 ;
+		st->ws_bonus = 2 ;
+		st->ws_use_work = at_w->work_no ;
+		st->ws_use_seq = seq ;
+	} else if( at_w->work_no != st->ws_use_work || seq != st->ws_use_seq ){
+		st->ws_bonus = 0 ;
+#ifdef HOST_PORT
+		if( pl_wall_splat_trace_on() ) host_log( "WALLSPLAT f=%u dmg pl%d end by work=%d atck=%02x hitcnt=%d pct=%.1f", host_frame(), dm_w->pl_no, at_w->work_no, dm_w->dm_atck_no & ATCK_NO_MASK, dm_w->dm_hit_cnt, pct ) ;
+#endif
+		return 0 ;
+	}
+	out = splat_pct_get( pct ) ;
+#ifdef HOST_PORT
+	if( pl_wall_splat_trace_on() ) host_log( "WALLSPLAT f=%u dmg pl%d by work=%d atck=%02x hitcnt=%d pct=%.1f to=%d", host_frame(), dm_w->pl_no, at_w->work_no, dm_w->dm_atck_no & ATCK_NO_MASK, dm_w->dm_hit_cnt, pct, out ) ;
+#endif
+	return out ;
+}
+
+/* The same for the training's damage scaling readout (src/dc/training_api.c): what the next hit on dm_w gets in
+   place of pct while the rule is waiting for its move or that move is still under way, else 0. */
+int pl_wall_splat_next_pct( const PLAYER_WORK *dm_w, Float pct )
+{
+	const PL_BOUNCE_STATE *st ;
+
+	if( !dm_w || dm_w->work_no >= 6 ) return 0 ;
+	st = &bounce_state[dm_w->work_no] ;
+	if( !st->ws_bonus ) return 0 ;
+	if( st->ws_bonus == 2 && splat_act_seq[st->ws_use_work] != st->ws_use_seq ) return 0 ;
+	return splat_pct_get( pct ) ;
 }
 
 /* How far the sprite pl_w is drawn with reaches to the left of its position (a negative number) and below it, in
@@ -814,6 +897,7 @@ static int splat_move( PLAYER_WORK *pl_w, PL_BOUNCE_STATE *st )
 			return 0 ;
 		}
 		st->ws_count ++ ;
+		st->ws_bonus = 1 ;		/* the next move to hit deals more (pl_wall_splat_dmg_pct) */
 		st->mode = BOUNCE_MODE_SPLAT_STICK ;
 		st->ws_timer = WALL_SPLAT_STICK ;
 		pl_w->routine_2 = 1 ;
