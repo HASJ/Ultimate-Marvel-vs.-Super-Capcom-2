@@ -131,9 +131,16 @@ The changes this mod has made to the rules every character plays by. What one ch
   - [x] The stuck opponent is drawn in the knockdown's lying pose stood upright, back to the wall, with the hit boxes of an upright body
   - [x] A grid of light on the wall behind the opponent, which follows them down and goes out when the splat ends (`src/wall_grid.c`)
   - [x] Only the point is splatted: an assist flies as before
-  - [?] Once a combo for each fighter (`WALL_SPLAT_PER_COMBO`): a second such hit in the same combo starts the flying screen as before. The limit is a guess, to keep Juggernaut Punch from looping in the corner
-  - [?] A throw whose release starts the flying screen is not a wall splat: it would give a combo after a corner throw
-  - [?] PDS does not know the wall splat yet
+  - [x] Once a combo for each fighter (`WALL_SPLAT_PER_COMBO`; the user, 2026-12-15): a second such hit in the same combo starts the flying screen as before
+  - [x] A throw whose release starts the flying screen is a wall splat too (the user, 2026-12-15; `pl_wall_splat_on_catch_release`): Hulk's Gamma Tornado, Spider-Man's Web Throw. Those two fling the opponent behind the thrower, so they splat when the thrower has his back to the wall
+  - [x] The next move to hit after the splat deals more (the user, 2026-12-15; `pl_wall_splat_dmg_pct`): the damage percent the combo leaves each of its hits (combo scaling, reverse beat penalty and PDS together) is raised to a step
+    - Over 80%: 110%
+    - 50% to 80%: 80%
+    - 30% to under 50%: 50%
+    - Under 30%: 30%
+    - It lasts that one move, every hit of it, whoever's it is (the point's or an assist's). The next move's hits are scaled as the combo stands by then; the move's own hits have counted in it
+    - [?] The step is worked out for each hit of the move, so a long hyper goes down the steps as its hits pile up (Proton Cannon after a 4-hit combo: 110, then 80, 50 and 30). The other reading is one step for the whole move, taken at its first hit
+    - [?] A hit at exactly 80% stays at 80%: "above 80%" was read as it says
   - [ ] Wall splats given to single moves (Ryu's HK against an airborne opponent, Captain Sword in the corner)
   - [ ] Training does not count the combo's wall splat beside `GB` and `WB`
 

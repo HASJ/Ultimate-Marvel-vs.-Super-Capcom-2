@@ -1124,6 +1124,9 @@ counts. In the air the guard takes the air knock-back and `Char_Air_Guard` 2
    (see Reverse beat, under Deciding what to do).
 7. The mod's PDS: a repeat of a flagged move in the combo deals 80% of its last use (see PDS, below).
 
+On the move after a wall splat (the mod; see the wall splat, under The reaction) layers 2, 6 and 7 are replaced by one
+step: 110, 80, 50 or 30 percent.
+
 The result is never below 1. It comes off `vital_new`, and three quarters of it off `vital_red`. After the damage:
 
 - **Combo.** `combo_hit2` (`src/combo.c`) adds the hit to the attacker's `combo_cnt` and to a count kept on the victim
@@ -1319,7 +1322,8 @@ change `dm_no` before `dm_tbl` is called:
   `pl_wall_splat_on_damage` right after `dm_fly_screen_clr`, so it sees only a hit that is about to start the flying
   screen (`fly_screen_flag` still set: an air combo's finisher, a hit row with `FLY_SCREEN` such as Juggernaut
   Punch). It acts when the victim is its side's point (`team_no` 0), alive, in reaction 2, not snapped out, the
-  combo has had no wall splat yet (`WALL_SPLAT_PER_COMBO`, 1), and the screen can scroll at most `WALL_SPLAT_ROOM`
+  combo has had no wall splat yet (`WALL_SPLAT_PER_COMBO`, 1: once a combo, the user's ruling of 2026-12-15), and
+  the screen can scroll at most `WALL_SPLAT_ROOM`
   (96) units further toward the side the hit throws to (`scr_work.eye[0].x` against the stage end less 320). It then
   clears `fly_screen_flag`, so nothing the flag stands for applies: the attacker's specials, hypers and assist calls
   (`src/pl_com.c`), the victim's counter tag (`pl_counter_tag_ready_ck`), the camera and the attacker's wall check
@@ -1342,8 +1346,27 @@ change `dm_no` before `dm_tbl` is called:
     from the screen's edge into the depth. It is a kind 7 work, drawn 1.45 times as far from the eye and as many
     times as large, so that it is behind the fighters' sprites and in front of the stage. It follows the victim's
     middle while `pl_wall_splat_ck` says the splat lasts, then goes out in 10 frames.
-  - `MVC2_SPLAT_TRACE=1` logs a `WALLSPLAT` line in `mvc2.log` at the hit (`start`), the wall (`stick`), the start
-    of the slide (`slide`) and the floor (`down`).
+  - A throw is a wall splat the same way. The releases that set the flying screen from the throw's hit row
+    (`caught_blow_init`, `caught_slam_bound`, `caught_elem_init`, `caught_slam_hard_bound`, `caught_burn_init`,
+    `caught_spin_init`, `caught_shock_wait`, `src/pl_main.c`) call `pl_wall_splat_on_catch_release` once the throw's
+    hit is dealt and the knock-back set. Under the same conditions it hands the victim from `PL_CAUGHT` to
+    `PL_DAMAGE` with reaction 2, as `pl_bounce_on_catch_release` does, and the splat goes on as after a hit. Hulk's
+    Gamma Tornado and Spider-Man's Web Throw fling the victim behind the thrower, so they splat with the thrower's
+    back to the wall.
+  - The next move to hit deals more (`pl_wall_splat_dmg_pct`, called by `dm_calc`). From the stick on
+    (`ws_bonus` 1), the first hit of another move than the one that caused the splat makes that move the one the
+    rule is on (`ws_bonus` 2). Each of its hits takes the percent the combo leaves it (the combo scaling, the
+    reverse beat's penalty and PDS's repeat percent together) and gets a step in its place: 110 when it is over
+    80, else 80 from 50 up, 50 from 30 up, 30 under that (`WALL_SPLAT_PCT_TOP`, `_HI`, `_MID`, `_LOW`). The first
+    hit of any other move ends the rule, and so does the combo's end (`pl_bounce_combo_reset`); the hits of the
+    move are counted in the combo as always, so the scaling goes on from there. A move is a fighter and its count
+    of actions (`splat_act_seq`, which `act_st_set` steps through `pl_wall_splat_move_start`); a shot's hit is its
+    owner's move at the time it lands, and an assist's attack can be the move. The training's damage scaling
+    readout shows the step while the rule waits or its move lasts (`pl_wall_splat_next_pct`).
+  - `MVC2_SPLAT_TRACE=1` logs a `WALLSPLAT` line in `mvc2.log` at the hit or the throw's release (`start`, with
+    `throw=1` for a throw), the wall (`stick`), the start of the slide (`slide`) and the floor (`down`), and a `dmg`
+    line for each hit the damage rule is on (`pct=` what the combo left it, `to=` the step) and for the hit that
+    ends it (`end`).
 
 Then `dm_tbl[pl_stance][dm_no]` picks the routine (`src/pl_dmg.c:150-158`, `src/pl_dmg.c:341`), and the stance
 changes it again. A fighter in the air pushed along the ground (`dm_zuri`, 0) is knocked away instead (`dm_buttobi`),
