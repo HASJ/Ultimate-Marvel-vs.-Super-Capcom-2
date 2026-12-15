@@ -64,12 +64,13 @@ void rd_gpu_filter_prepare_uploads(SDL_GPUCopyPass* copy);
 /* Run filter/upscale passes on newly uploaded sprite clusters before the main render pass. */
 void rd_gpu_filter_run_clusters(SDL_GPUCommandBuffer* cmd, int mode, int scale);
 
-/* The cached upscaled RGBA8 output for (t, palette, mode, scale): the texture that holds it (a page, or its own
-   texture), its place in it in *out_x, *out_y and its size in *out_w, *out_h; NULL if the mode needs no upscaled
-   texture (off/bilinear/cubic) or it exceeds the scratch caps. */
+/* The cached upscaled RGBA8 output for (t, palette, opaque, mode, scale): the texture that holds it (a page, or its
+   own texture), its place in it in *out_x, *out_y and its size in *out_w, *out_h; NULL if the mode needs no upscaled
+   texture (off/bilinear/cubic) or it exceeds the scratch caps. opaque: the state draws it with the texel's alpha
+   taken as 1, so every texel keeps its colour (none is padded over as transparent) */
 SDL_GPUTexture* rd_gpu_filter_upscale_tex(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* src_gpu,
                                           SDL_GPUTexture* pal_tex, const RD_TEXTURE* t,
-                                          int palette, int mode, int scale,
+                                          int palette, int opaque, int mode, int scale,
                                           int* out_w, int* out_h, int* eff_scale, int* out_x, int* out_y);
 
 #endif /* RD_GPU_FILTER_H */

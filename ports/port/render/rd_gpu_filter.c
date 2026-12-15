@@ -45,6 +45,7 @@ typedef struct {
     int16_t palette;
     uint8_t mode;
     uint8_t eff_scale;
+    uint8_t opaque;             /* a texture's: filtered with every texel's alpha taken as 1 */
     uint16_t src_w, src_h;
     uint16_t out_w, out_h;
     SDL_GPUTexture* tex;        /* its page, or (page -1) a texture of its own */
@@ -796,7 +797,7 @@ static void drop_out(FTEX* e) {
 }
 
 static FTEX* find_cached_tex(const RD_TEXTURE* t, uint32_t tex_serial, uint32_t pal_hash,
-                             int16_t palette, int mode, int eff_scale, int src_w, int src_h) {
+                             int16_t palette, int opaque, int mode, int eff_scale, int src_w, int src_h) {
     uint32_t s;
     if (!fcache_ht_ready || nfcache == 0) {
         return NULL;
@@ -805,7 +806,7 @@ static FTEX* find_cached_tex(const RD_TEXTURE* t, uint32_t tex_serial, uint32_t 
     while (fcache_tx_ht[s] >= 0) {
         FTEX* e = &fcache[fcache_tx_ht[s]];
         if (e->t == t && e->tex_serial == tex_serial &&
-            e->pal_hash == pal_hash && e->palette == palette &&
+            e->pal_hash == pal_hash && e->palette == palette && e->opaque == (uint8_t)opaque &&
             e->mode == (uint8_t)mode && e->eff_scale == (uint8_t)eff_scale &&
             e->src_w == (uint16_t)src_w && e->src_h == (uint16_t)src_h) {
             e->used_frame = cur_frame_no;
@@ -1064,7 +1065,7 @@ static int effective_scale_for(int w, int h, int mode, int req_scale) {
 
 SDL_GPUTexture* rd_gpu_filter_upscale_tex(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* src_gpu,
                                           SDL_GPUTexture* pal_tex, const RD_TEXTURE* t,
-                                          int palette, int mode, int scale,
+                                          int palette, int opaque, int mode, int scale,
                                           int* out_w, int* out_h, int* eff_scale, int* out_x, int* out_y) {
     int is_pal, s, ow, oh, eff_w, eff_h;
     uint32_t pal_hash;
@@ -1083,7 +1084,8 @@ SDL_GPUTexture* rd_gpu_filter_upscale_tex(SDL_GPUCommandBuffer* cmd, SDL_GPUText
     }
     is_pal = t->format == RD_PAL4 || t->format == RD_PAL8;
     pal_hash = is_pal ? hash_palette(t->format, palette) : 0u;
-    entry = find_cached_tex(t, t->serial, pal_hash, (int16_t)palette, mode, s, eff_w, eff_h);
+    opaque = opaque && t->format != RD_RGB565;     /* a 565 texel's alpha is 1 already: one entry for both */
+    entry = find_cached_tex(t, t->serial, pal_hash, (int16_t)palette, opaque, mode, s, eff_w, eff_h);
     if (entry != NULL) {
         *out_w = entry->out_w;
         *out_h = entry->out_h;
@@ -1113,7 +1115,7 @@ SDL_GPUTexture* rd_gpu_filter_upscale_tex(SDL_GPUCommandBuffer* cmd, SDL_GPUText
     u.out_w = eff_w;
     u.out_h = eff_h;
     u.param0 = palette;
-    u.param1 = is_pal;
+    u.param1 = is_pal | (opaque ? 2 : 0);
     dispatch_pass(cmd, pipe_pad, scratch_dst(pad_tex), eff_w, eff_h, src_gpu, is_pal ? pal_tex : fdummy, NULL, &u);
 
     if (!run_upscale_pipeline(cmd, pad_tex, eff_w, eff_h, mode, s, out_dst(&e))) {
@@ -1126,6 +1128,7 @@ SDL_GPUTexture* rd_gpu_filter_upscale_tex(SDL_GPUCommandBuffer* cmd, SDL_GPUText
     e.tex_serial = t->serial;
     e.pal_hash = pal_hash;
     e.palette = (int16_t)palette;
+    e.opaque = (uint8_t)opaque;
     e.mode = (uint8_t)mode;
     e.eff_scale = (uint8_t)s;
     e.src_w = (uint16_t)eff_w;

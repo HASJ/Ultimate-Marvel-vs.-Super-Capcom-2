@@ -4885,9 +4885,12 @@ SDL_GPUTexture* rd_gpu_end_frame(SDL_GPUCommandBuffer* cmd) {
                 if (b->cluster_idx < 0 && state_tex[b->state] != NULL &&
                     state_up[b->state].tex == NULL && target_matches(st->origin)) {
                     int j, is_pal = st->tex->format == RD_PAL4 || st->tex->format == RD_PAL8;
+                    /* a state that ignores the texel's alpha has its own output: its texels of alpha 0 keep their
+                       colour (a stage's ARGB1555 square drawn opaque, black otherwise) */
                     for (j = 0; j < b->state; j++) {
                         if (state_up[j].tex != NULL && rd_frame->states[j].tex == st->tex &&
-                            (!is_pal || rd_frame->states[j].palette == st->palette)) {
+                            (!is_pal || rd_frame->states[j].palette == st->palette) &&
+                            (st->tex->format == RD_RGB565 || !rd_frame->states[j].tex_alpha == !st->tex_alpha)) {
                             state_up[b->state] = state_up[j];
                             break;
                         }
@@ -4895,7 +4898,7 @@ SDL_GPUTexture* rd_gpu_end_frame(SDL_GPUCommandBuffer* cmd) {
                     if (state_up[b->state].tex == NULL) {
                         STAT(fup_calls);
                         state_up[b->state].tex = rd_gpu_filter_upscale_tex(
-                            cmd, state_tex[b->state], pal_tex, st->tex, st->palette,
+                            cmd, state_tex[b->state], pal_tex, st->tex, st->palette, !st->tex_alpha,
                             cur_filter, cur_fscale,
                             &state_up[b->state].w, &state_up[b->state].h, &state_up[b->state].eff_scale,
                             &state_up[b->state].x, &state_up[b->state].y);

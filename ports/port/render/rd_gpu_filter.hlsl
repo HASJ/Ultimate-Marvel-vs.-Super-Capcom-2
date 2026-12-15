@@ -28,7 +28,7 @@ cbuffer FilterParams : register(b0, space3) {
     int in_w, in_h;
     int out_w, out_h;
     int param0;     /* pad: pal base | xbr: scale | nnedi3: axis (0=Y, 1=X) | artcnn: layer (1..5) */
-    int param1;     /* pad: is_pal   | nnedi3: do_alpha                    | artcnn: relu */
+    int param1;     /* pad: 1 is_pal, 2 opaque | nnedi3: do_alpha          | artcnn: relu */
     int dst_x, dst_y;   /* the pass's rectangle starts here in its target (an output's place in its page) */
     int src_x, src_y;   /* decode_src's texels start here in tex0 (a canvas's place in the canvas page) */
     int2 fpad;
@@ -52,15 +52,20 @@ float4 load_clamped(Texture2D<float4> t, int2 p, int w, int h) {
     return t.Load(int3(cp, 0));
 }
 
-float4 decode_src(int2 p, int pal_base, int is_pal) {
+/* flags: 1 the texels index the palette, 2 drawn opaque (the state ignores the texel's alpha, so a texel whose alpha
+   is 0 still shows its colour and must not be padded over) */
+float4 decode_src(int2 p, int pal_base, int flags) {
     int2 cp = clamp(p, int2(0, 0), int2(in_w - 1, in_h - 1));
     float4 c;
     cp += int2(src_x, src_y);
-    if (is_pal != 0) {
+    if ((flags & 1) != 0) {
         int idx = (int)(tex0.Load(int3(cp, 0)).r * 255.0 + 0.5);
         c = tex1.Load(int3((pal_base + idx) & 1023, 0, 0));
     } else {
         c = tex0.Load(int3(cp, 0));
+    }
+    if ((flags & 2) != 0) {
+        c.a = 1.0;
     }
     return c;
 }
