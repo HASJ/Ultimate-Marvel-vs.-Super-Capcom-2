@@ -1275,7 +1275,8 @@ change `dm_no` before `dm_tbl` is called:
     Opponent" blocks of its Knockback & Bounce tab, each with a Version choice (light, heavy). Where a hit row has
     more than one row in a table, the first that names the version is the one that counts, in the game
     (`hit_rule_find`) and in the tools. Akuma's light dive (`j236LK`, a hard knockdown in
-    the air) and Hayato's chained knock away (hit row `0x4a`, a hard knockdown in both tables) are the rows. Hayato's
+    the air), Hayato's chained knock away (hit row `0x4a`, a hard knockdown in both tables) and the last hit of Captain
+    Commando's Captain Sword (hit row `0x3c`, a hard knockdown in both tables) are the rows. Hayato's
     came from his code (the user, 2026-12-14): the stock game took the ground recovery in the routine of the chain's
     next attack, each frame while that ran, so the knock away alone ended soft; now it is hard on the hit itself.
 - Not everything that decides a hit is in its hit row or in these tables: a character's own code can write the
