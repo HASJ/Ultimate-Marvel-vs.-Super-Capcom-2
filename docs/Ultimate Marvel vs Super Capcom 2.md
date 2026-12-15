@@ -194,14 +194,16 @@ from trying the characters in training mode):
   invincible move that cancels fast into a hyper combo, such as Cable's Psimitar into the air Hyper Viper Beam. Find a
   way for the rest of the cast
   - Not decided: the way
-- [] (P1) Red Pushblock, or Red Advancing Guard (the user, 2026-12-15): a pushblock powered by the gauge, against
+- [x] (P1) Red Pushblock, or Red Advancing Guard (the user, 2026-12-15): a pushblock powered by the gauge, against
   extremely oppressive situations that are hard or impossible to escape, which testing alone cannot foresee because
-  players are very shrewd at breaking a game
-  - [] LP+HP and a kick (LK or HK) pressed together, where an ordinary pushblock could be asked for
-  - [] Costs 1 gauge level
-  - [] Pushes every opposing fighter on screen, the point and its assists, not only the one whose blow was blocked
-  - [] Pushes twice as far as the ordinary pushblock over the same 28 updates: about 707 world units on the ground,
+  players are very shrewd at breaking a game. How it works is written down in `HOW_THE_GAME_WORKS.md`, Red Pushblock
+  - [x] LP+HP and a kick (LK or HK) pressed together, where an ordinary pushblock could be asked for
+  - [x] Costs 1 gauge level
+  - [x] Pushes every opposing fighter on screen, the point and its assists, not only the one whose blow was blocked
+  - [x] Pushes twice as far as the ordinary pushblock over the same 28 updates: about 707 world units on the ground,
     270 in the air
+    - The screen's edge still stops a fighter: against a cornered defender the point is driven to the far edge,
+      about 570 units away, where the ordinary push moves him 353 (measured 2026-12-15)
   - Not ruled (the supervisor's reading until the user says otherwise):
     - Without a full gauge level the chord gives the ordinary pushblock
     - Each opponent is pushed away from the defender, by where it stands, not behind its own facing as the ordinary

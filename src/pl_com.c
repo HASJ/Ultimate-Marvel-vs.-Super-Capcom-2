@@ -279,15 +279,33 @@ Uint8 pl_air_dash_sw_ck( PLAYER_WORK *pl_w )
 }
 
 /*==============================================================*/
-/*			During a dash: both punches again end it, unless	*/
-/*			guard_back_flag lets the dash go on							*/
+/*			The Red Pushblock's kick: LK or HK down, and not	*/
+/*			down three samples ago (the punches' own chord		*/
+/*			window, sw_pair_ck)									*/
+/*==============================================================*/
+static Uint8 red_push_kick_ck( PLAYER_WORK *pl_w )
+{
+	if( pl_w->cpu_flag ) return 0 ;
+	return ( pl_w->pl_new_lvbt & KEY_KICK & ~pl_w->pl_old2_lvbt ) != 0 ;
+}
+
+/*==============================================================*/
+/*			In a guard: no dash. A guarded hit (guard_back_flag	*/
+/*			20) lets both punches ask for the advancing guard	*/
+/*			(-1), or with a kick in the chord the Red			*/
+/*			Pushblock (GUARD_BACK_RED); a kick pressed while	*/
+/*			the punches are still held turns an ordinary		*/
+/*			request red before it starts						*/
 /*==============================================================*/
 static Uint8 dash_cancel_ck( PLAYER_WORK *pl_w )
 {
 
 	if( pl_w->guard_back_flag > 0 ){
 		if( !( host_dash_now( pl_w ) || dash_punch_ck( pl_w ) ) ) return 1 ;
-		pl_w->guard_back_flag = -1 ;
+		pl_w->guard_back_flag = red_push_kick_ck( pl_w ) ? GUARD_BACK_RED : -1 ;
+	} else if( pl_w->guard_back_flag == -1 && ( pl_w->pl_now_lvbt & KEY_KICK ) && red_push_kick_ck( pl_w )
+	 && ( ( pl_w->pl_new_lvbt & KEY_PUNCH ) == KEY_PUNCH || host_dash_now( pl_w ) ) ){
+		pl_w->guard_back_flag = GUARD_BACK_RED ;
 	}
 	memset( &pl_w->dash_w, 0, sizeof( COM_WORK ) ) ;
 	return 0 ;

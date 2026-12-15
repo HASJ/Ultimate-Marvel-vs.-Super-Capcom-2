@@ -183,6 +183,10 @@ vsync only lines each frame up with a refresh. `rate` in `mvc2.cfg` changes the 
   attack, the combo's hit count, `pct=` the damage percent the combo left the hit, `row=` its row damage, `heavy=1`
   when it is a heavy hit and gets the step of the move's first hit, and `to=` the step it got)
   and for the hit of another move that ends the rule (`end`, with the percent that hit keeps);
+- `MVC2_PB_TRACE=1` logs a `PUSHBLOCK` line in `mvc2.log` when a pushblock starts (`start`: the defender's side and work,
+  `red=1` for a Red Pushblock, `asked=1` when one was asked for, `air=1` in the air, the gauge in points before and
+  after) and one for each fighter each step moves (`step`: its work and team slot, `dx=` the shove that step applied,
+  0 at a wall, and `x=`) (`src/pl_main.c`, `docs/HOW_THE_GAME_WORKS.md`, Red Pushblock);
 - `MVC2_PDS_TRACE=1` logs a `PDS` line in `mvc2.log` for every hit of a move flagged for PDS (its use in the combo, its
   damage percent and its step), for the damage after the percent and for the reaction a step leaves;
   `MVC2_PDS_TEST=1` flags Ryu's six standing normals as one move, Ken's `5HK` as another and Morrigan's `5LP` as a

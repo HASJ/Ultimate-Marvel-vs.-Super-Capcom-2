@@ -41,6 +41,10 @@ The changes this mod has made to the rules every character plays by. What one ch
   - Hits guarded while it runs do not start it again
   - A hit taken by the auto guard never starts it
 - Pushblock is unchanged, pushblock guard cancel (PBGC) included. How both work is written down in HOW_THE_GAME_WORKS.md, Pushblock
+- [x] Red Pushblock (Red Advancing Guard): LP+HP and a kick, where a pushblock could be asked for, costs a gauge level (144), paid when the push starts; with less it is an ordinary pushblock (`guard_back_start`, `src/pl_main.c`)
+  - It pushes every opposing fighter on screen, the point and its assists, away from the defender, twice as far as a pushblock: about 707 units on the ground and 270 in the air, over the pushblock's 28 frames
+  - The screen's edge still stops a fighter: a cornered defender's Red Pushblock drives the point to the far edge, about 570 units away
+  - Its guard wave is red
 
 ## Assists
 

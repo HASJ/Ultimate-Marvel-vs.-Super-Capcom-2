@@ -191,7 +191,7 @@ typedef struct PLAYER_WORK {
 	Uint8	down_hit_flag;	/* 1da: 0xff once hit while down (not by atck_attr 0x800); the knock-down then can't be hit or thrown */
 	Uint8	down_lift_flag;	/* 1db: 0xff when a hit with atck_attr 0x40 struck the player while down; the next hit takes him standing */
 	Uint8	ko_flag;	/* 1dc: 0xff once the player is KO'd (the KO flash and voice are done) */
-	Sint8	guard_back_flag;	/* 1dd: the advancing guard: set (20) by a guarded hit, -1 once both punches ask for it, 0 when it starts */
+	Sint8	guard_back_flag;	/* 1dd: the advancing guard: set (20) by a guarded hit, -1 once both punches ask for it, 0 when it starts; GUARD_BACK_RED for the Red Pushblock */
 	Uint8	guard_timer;	/* 1de: guard stun, from the hit's guard animation; no attacks, and only a variable counter, while set */
 	Uint8	stun_ng_flag;	/* 1df: 0xff once dizzied in this combo, so no more stun is taken; cleared by combo_reset */
 	Sint8	stun_ng_timer;	/* 1e0: frames after a dizzy (180) in which no stun is taken */
@@ -642,6 +642,9 @@ typedef struct PLAYER_WORK {
 /* wall_flag (and vs_sys_work's): the screen edge it is held at */
 #define WALL_RIGHT	0x01	/* at the right edge */
 #define WALL_LEFT	0x02	/* at the left edge */
+
+/* guard_back_flag: besides 20 (a guarded hit arms it), -1 (asked for) and 0 (started or none) */
+#define GUARD_BACK_RED	( -2 )	/* the Red Pushblock: asked for with a kick in the chord, then kept while its push runs */
 
 /* obj_flag, for a model work: how disp.c places and draws it (other works keep their own data there) */
 #define OBJ_POS		0x0001	/* the model is placed at pos */
