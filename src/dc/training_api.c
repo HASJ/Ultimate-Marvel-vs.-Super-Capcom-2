@@ -1,3 +1,9 @@
+/* The training mode's bridge to the PC port (the port's Dreamcast build only): dc_training_api, the table of routines
+   the port's training page and tools call (mvc2_training_api.h). They read the fight's state, the starting places,
+   the settings, a snapshot of the fighters with their boxes on the screen, the dummy's state and a character's
+   gauges and buffs, set them, reset the fight, run the tabbed training menu's pages and the jukebox, and reload a
+   character's data file. */
+
 #ifdef HOST_PORT
 #ifdef TARGET_DC
 #include "player.h"

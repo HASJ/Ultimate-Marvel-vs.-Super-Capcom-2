@@ -1785,6 +1785,7 @@ network menu is switched off: `src/dc/net_menu.c` is an empty routine and an unu
 
 | You want | Start at |
 |---|---|
+| what a file holds | `docs/source_map/README.md` (a line per file, from its opening comment) and a page per character in `docs/source_map/characters/` |
 | boot | `src/bootid.src`, `src/system.c` `system_init`, `src/sys_task.c` `System_Init` |
 | the frame loop | `src/main.c`, `src/sys_task.c` `System_Main` |
 | loading | `src/am_load.c` |
