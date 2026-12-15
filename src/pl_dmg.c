@@ -377,6 +377,7 @@ armor:
 	dm_w->alpha = 1.0f ;
 	act_st_set( dm_w, N_DAMAGE ) ;
 	dm_fly_screen_clr( dm_w ) ;
+	pl_wall_splat_on_damage( dm_w ) ;	/* at the stage's end the flying screen is a wall splat (src/pl_bounce.c) */
 	if( dm_w->fly_screen_flag || dm_w->snap_partner ) pl_se_req( dm_w, 40 ) ;
 	dm_hitmark_set( dm_w, at_w ) ;
 }
