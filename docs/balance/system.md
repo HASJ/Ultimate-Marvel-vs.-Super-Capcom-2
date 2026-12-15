@@ -118,6 +118,25 @@ The changes this mod has made to the rules every character plays by. What one ch
       - On the flight to the wall, the fall to the floor and the rise and fall after a ground bounce. The rebound off the wall and the drop from it keep their own upright poses
       - The hit, push and catch boxes are not turned
 
+## Wall splat
+
+- [/] Wall splat: next to a stage end, where there is no room for the flying screen, a hit that would start it sticks the opponent to the wall instead (`pl_wall_splat_on_damage`, `src/pl_bounce.c`)
+  - [x] Every hit that starts the flying screen: an air combo's finisher, and a hit row with the flying screen (Juggernaut Punch). At either stage end; elsewhere the flying screen is as before
+  - [x] "Next to the corner" is: the screen can scroll at most 96 units further toward that side (`WALL_SPLAT_ROOM`)
+  - [x] The opponent flies to the wall, stays stuck for 16 frames, then slides down slowly: from half a dot a frame, faster by 0.03 a frame, up to 3 dots a frame. A victim struck standing in the corner is drawn 48 dots up the wall first
+  - [x] Any hit during it continues the combo as an ordinary hit
+  - [x] Not hit, the opponent lands in a hard knockdown: 20 frames lying down, no ground recovery
+  - [x] None of the flying screen's limits: specials, hypers and assist calls work
+  - [x] The opponent can counter tag at any time, from the hit on
+  - [x] The stuck opponent is drawn in the knockdown's lying pose stood upright, back to the wall, with the hit boxes of an upright body
+  - [x] A grid of light on the wall behind the opponent, which follows them down and goes out when the splat ends (`src/wall_grid.c`)
+  - [x] Only the point is splatted: an assist flies as before
+  - [?] Once a combo for each fighter (`WALL_SPLAT_PER_COMBO`): a second such hit in the same combo starts the flying screen as before. The limit is a guess, to keep Juggernaut Punch from looping in the corner
+  - [?] A throw whose release starts the flying screen is not a wall splat: it would give a combo after a corner throw
+  - [?] PDS does not know the wall splat yet
+  - [ ] Wall splats given to single moves (Ryu's HK against an airborne opponent, Captain Sword in the corner)
+  - [ ] Training does not count the combo's wall splat beside `GB` and `WB`
+
 ## Chains, cancels and reverse beat
 
 - [x] Reverse beat, for every character: a string may cancel any normal into any other not yet used in it, heavier into lighter too, on hit or block, at the game's usual chain timing (`pl_nml_atck_ck`, `src/pl_act.c`)
@@ -151,5 +170,4 @@ New fields of a hit row (`include/pl_data.h`), set in the move editor. Both are 
 
 ## Planned
 
-- [] Wall Splat
-- The other open system changes are in the roadmap
+- The open system changes are in the roadmap

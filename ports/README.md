@@ -176,6 +176,9 @@ vsync only lines each frame up with a refresh. `rate` in `mvc2.cfg` changes the 
   frame n is shown, as the settings menu does; `n:minimize` and `n:restore` minimize the window and bring it back
   once frame n is shown, each with a line in the log (a test run's hidden window stays hidden and is only taken as
   minimized; a window shown with `MVC2_SHOW_TEST_WINDOW` is put on screen by a restore);
+- `MVC2_SPLAT_TRACE=1` logs a `WALLSPLAT` line in `mvc2.log` for each step of a wall splat (`src/pl_bounce.c`): `start`
+  at the hit (the attack, the side, the units the screen could still scroll, the victim's place and launch), `stick`
+  at the wall (with the count in the combo), `slide` when it starts down, and `down` at the floor;
 - `MVC2_PDS_TRACE=1` logs a `PDS` line in `mvc2.log` for every hit of a move flagged for PDS (its use in the combo, its
   damage percent and its step), for the damage after the percent and for the reaction a step leaves;
   `MVC2_PDS_TEST=1` flags Ryu's six standing normals as one move, Ken's `5HK` as another and Morrigan's `5LP` as a
