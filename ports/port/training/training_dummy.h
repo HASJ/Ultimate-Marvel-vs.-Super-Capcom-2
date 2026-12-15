@@ -24,6 +24,7 @@ typedef enum TDummyPushblock {
     TDUMMY_PB_INSTANT,
     TDUMMY_PB_LATE,
     TDUMMY_PB_RANDOM,
+    TDUMMY_PB_RED,          /* the Red Pushblock (LP+HP+LK) on the first chance; an ordinary one without a gauge level */
     TDUMMY_PB_COUNT
 } TDummyPushblock;
 

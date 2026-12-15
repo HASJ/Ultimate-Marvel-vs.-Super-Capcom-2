@@ -51,6 +51,8 @@ static int g_hover_done; /* P2 was hit or caught in this pass: no more holding, 
 static int g_lie;      /* the pass lays P2 down */
 static int g_lie_held; /* the last tick's call found him lying untouched */
 static int g_lie_done; /* something took him out of it in this pass: no more laying down */
+#define TM_ACT_GUARD 18     /* N_GUARD: routine_2 3 is the advancing guard's push on the ground (src/pl_main.c act_guard_back) */
+#define TM_ACT_AIR_GUARD 19 /* N_AIR_GUARD: routine_2 2 is the push in the air (act_air_guard_back) */
 #define TM_ACT_SUPER 29     /* N_SUPER (include/pl_def.h): every hyper's routine is entered through act_st_set(pl_w, N_SUPER) (src/pl_main.c:1739) */
 #define TM_EARLY_DELAY 8    /* the proof pass of a box that was still on when P1 landed: the air attack pressed this many frames after the jump */
 
@@ -357,6 +359,13 @@ static int g_p2tag_len;
 static int g_p2tag_k = -1; /* the ticks since P2 was first caught or hit in the pass, -1 before */
 static int g_p2mash_at = -1; /* probe token p2mash:<n>:<len>: P2 mashes (all six buttons every other tick, down tapped every fourth) from n ticks after it is first caught or hit, for len ticks; -1 when off */
 static int g_p2mash_len;
+static int g_pbgc_delay = -1; /* probe token p2pbgc:<delay>:<len>:<keys>: P2's pad is nothing from the tick after its advancing guard push
+                                 is first seen (back let go, so the push's end does not guard again) until delay ticks after the push
+                                 ends, then keys for len ticks; -1 when off */
+static int g_pbgc_len;
+static uint32_t g_pbgc_keys;
+static int g_pbgc_k = -1;    /* the ticks since P2's push ended, -1 before */
+static int g_pbgc_push;      /* P2 was in its push on the last snapshot */
 static int g_dash_at;  /* setup token dash_at:N: P1 presses the dash button (HOST_DASH) so that the game reads it while P1's special is on its frame N (the frame the pose shows); 0 for none */
 static int g_dash_cnt; /* the ticks P1's special (act_st 21) has been seen on since the setup: tick 1 is the one the move starts in */
 static int g_dash_wait; /* setup token dash_again:K: ticks left until a second press, K after the first (the first one clears g_dash_at) */
@@ -445,6 +454,28 @@ static void tm_tick(uint32_t p1_bits) {
         }
         if (g_p2tag_k >= 0) {
             g_p2tag_k++;
+        }
+    }
+    if (g_pbgc_delay >= 0 && g_have_snap) {
+        const MVC2_TR_FIGHTER* f2 = &g_snap.fighters[g_p2_wn];
+        int r2 = g_di.fighters[g_p2_wn].routine_2;
+        int push = (f2->act_st == TM_ACT_GUARD && r2 == 3) || (f2->act_st == TM_ACT_AIR_GUARD && r2 == 2);
+        if (g_pbgc_k < 0 && g_pbgc_push && !push) {
+            g_pbgc_k = 0;
+            if (g_trace) {
+                fprintf(tm_trace_out(), "P2PBGC end tick=%d act=%d r2=%d\n", g_probe_k, f2->act_st, r2);
+            }
+        }
+        g_pbgc_push = push;
+        if (push && g_pbgc_k < 0) {
+            in.player[1] = 0u; /* back held at the push's end would guard again, the stun left kept (pl_stand_ret, act_guard) */
+        }
+        if (g_pbgc_k >= 0 && g_pbgc_k < g_pbgc_delay + g_pbgc_len) {
+            in.player[1] = g_pbgc_k >= g_pbgc_delay ? g_pbgc_keys : 0u;
+            if (g_trace && g_pbgc_k == g_pbgc_delay) {
+                fprintf(tm_trace_out(), "P2PBGC press tick=%d keys=%05x\n", g_probe_k, (unsigned)g_pbgc_keys);
+            }
+            g_pbgc_k++;
         }
     }
     host_set_input(&in);
@@ -1926,6 +1957,27 @@ static void tm_run_probe(const TM_JOB* job, TM_RESULT* res) {
     } else if (g_api->set_dummy_bypass != NULL) {
         g_api->set_dummy_bypass(1);
     }
+    {
+        char keys[16] = "";
+        g_pbgc_delay = -1;
+        g_pbgc_k = -1;
+        g_pbgc_push = 0;
+        if (sscanf(strstr(job->setup, "p2pbgc:") ? strstr(job->setup, "p2pbgc:") : "", "p2pbgc:%d:%d:%15[^,]", &g_pbgc_delay, &g_pbgc_len, keys) != 3) {
+            g_pbgc_delay = -1;
+        } else {
+            int chain;
+            /* keys: none, a direction digit (8 jumps), buttons as in an input (LP, PP, LP+HP), or a digit then buttons (2LK) */
+            const char* k = keys;
+            g_pbgc_keys = 0u;
+            if (*k >= '1' && *k <= '9') {
+                g_pbgc_keys |= *k == '8' ? JVS_UP : *k == '2' ? JVS_DOWN : *k == '7' || *k == '9' ? JVS_UP : *k == '1' || *k == '3' ? JVS_DOWN : 0u;
+                k++;
+            }
+            if (strcmp(k, "none") != 0) {
+                g_pbgc_keys |= tm_buttons(k, 0, &chain);
+            }
+        }
+    }
     g_probe_k = 0;
     g_shot_next = g_shot_every > 0;
     tm_run_input(job->input, 0, 0);
@@ -1947,6 +1999,8 @@ static void tm_run_probe(const TM_JOB* job, TM_RESULT* res) {
     g_p2_bits = 0u;
     g_p2tag_at = -1;
     g_p2mash_at = -1;
+    g_pbgc_delay = -1;
+    g_pbgc_k = -1;
     if (g_api->set_dummy_bypass != NULL) {
         g_api->set_dummy_bypass(0); /* the probe's p2: token took P2's pad: give it back */
     }

@@ -33,7 +33,34 @@ int pl_guard_trace_on( void )
 	if( on < 0 ) on = host_env_on( "MVC2_GUARD_TRACE" ) ;
 	return on ;
 }
+/* MVC2_PB_TRACE=1 logs a PUSHBLOCK line when an advancing guard starts (red or not, the gauge before and after) and one
+   for each fighter each of its steps moves */
+static int pl_pb_trace_on( void )
+{
+	static int on = -1 ;
+
+	if( on < 0 ) on = host_env_on( "MVC2_PB_TRACE" ) ;
+	return on ;
+}
 #endif
+/* PBGC (guard_back_tick): the first action the fighter starts in PBGC_WINDOW updates, the push's last one and those
+   after it, gets PBGC_INV frames, from its own first one, in which nothing can hit or throw it (the user, 2026-12-15) */
+#define PBGC_WINDOW	10
+#define PBGC_INV	6
+
+/* The actions that take the PBGC frames: an attack of any kind, a throw, a jump, a super jump or a dash */
+static int pbgc_action_ck( const PLAYER_WORK *pl_w )
+{
+	if( pl_w->routine_1 == PL_CATCH ) return 1 ;
+	if( pl_w->routine_1 != PL_NORM ) return 0 ;
+	switch( pl_w->act_st ){
+	case N_NML_ATCK : case N_CMD_ATCK : case N_SPECIAL : case N_SUPER : case N_CATCH :
+	case N_JUMP : case N_SJUMP : case N_DASH : case N_BACK_DASH : case N_AIR_DASH :
+		return 1 ;
+	}
+	return 0 ;
+}
+
 void pl_move_2( PLAYER_WORK *pl_w );
 void pl_move_3( PLAYER_WORK *pl_w );
 static void appear_move( PLAYER_WORK *pl_w );
@@ -315,6 +342,8 @@ static void pl_move_fight( PLAYER_WORK *pl_w )
 		goto wall ;
 	}
 	if( pl_w->catch_ng_timer ) pl_w->catch_ng_timer -- ;
+	if( pl_w->pbgc_arm ) pl_w->pbgc_arm -- ;
+	if( pl_w->pbgc_inv ) pl_w->pbgc_inv -- ;
 	if( pl_w->nml_catch_ng_timer ) pl_w->nml_catch_ng_timer -- ;
 	if( pl_w->catch_atck_ng_timer ) pl_w->catch_atck_ng_timer -- ;
 	if( pl_w->hit_ng_timer ) pl_w->hit_ng_timer -- ;
@@ -363,6 +392,25 @@ armor :
 	pl_w->dm_flag = -128 ;
 	if( pl_w->catch_ng_timer || pl_w->routine_1 == PL_CATCH || pl_w->routine_1 == PL_CAUGHT && !pl_w->catch_type ) pl_w->dm_flag = 0 ;
 	if( pl_counter_tag_invuln_ck( pl_w ) ) pl_w->dm_flag = 0 ;	/* a counter-tag partner not yet 40 frames in */
+	if( pl_w->pbgc_arm ){	/* PBGC (guard_back_tick): the first action started in the window gets the frames from its own first one */
+		if( pl_w->routine_1 == PL_DAMAGE ) pl_w->pbgc_arm = 0 ;
+		else if( pbgc_action_ck( pl_w ) ){
+			pl_w->pbgc_arm = 0 ;
+			pl_w->pbgc_inv = PBGC_INV ;
+#ifdef HOST_PORT
+			if( pl_pb_trace_on() ) host_log( "PUSHBLOCK f=%u take pl%d work=%d act=%d r1=%d", host_frame(), pl_w->pl_no, pl_w->work_no, pl_w->act_st,
+				pl_w->routine_1 ) ;
+#endif
+		}
+	}
+	if( pl_w->pbgc_inv ){	/* PBGC: nothing hits or throws the fighter; the throw timers end with it */
+		pl_w->dm_flag = 0 ;
+		if( pl_w->catch_ng_timer < 1 ) pl_w->catch_ng_timer = 1 ;
+		if( pl_w->nml_catch_ng_timer < 1 ) pl_w->nml_catch_ng_timer = 1 ;
+#ifdef HOST_PORT
+		if( pl_pb_trace_on() ) host_log( "PUSHBLOCK f=%u inv pl%d work=%d left=%d act=%d", host_frame(), pl_w->pl_no, pl_w->work_no, pl_w->pbgc_inv, pl_w->act_st ) ;
+#endif
+	}
 }
 
 /*==============================================================*/
@@ -1049,6 +1097,122 @@ static void act_guard_end( PLAYER_WORK *pl_w )
 	pl_stand_ret( pl_w ) ;
 }
 
+/* the Red Pushblock: its price, how much farther it pushes, and its guard wave's colour (r, g, b) */
+#define RED_PUSH_COST	144	/* a gauge level */
+#define RED_PUSH_MUL	2.0f
+#define RED_PUSH_COL	1.0f, 0.1f, 0.1f
+
+/*==============================================================*/
+/*			The advancing guard starts, on the ground or in		*/
+/*			the air: a Red Pushblock asked for is paid here, or	*/
+/*			it is an ordinary one. The wave and the sound		*/
+/*==============================================================*/
+static void guard_back_start( PLAYER_WORK *pl_w )
+{
+	VEC3 pos ;
+	Uint8 red, asked = pl_w->guard_back_flag == GUARD_BACK_RED ;
+#ifdef HOST_PORT
+	int gauge0 = *pl_w->gauge_level * 144 + *pl_w->gauge ;
+#endif
+
+	red = asked && pl_gauge_pay( pl_w, RED_PUSH_COST ) ;
+	pl_w->guard_back_flag = red ? GUARD_BACK_RED : 0 ;
+	pl_w->pbgc_stun = 0 ;
+#ifdef HOST_PORT
+	if( pl_pb_trace_on() ) host_log( "PUSHBLOCK f=%u start pl%d work=%d red=%d asked=%d air=%d gauge=%d->%d x=%.2f", host_frame(), pl_w->pl_no,
+		pl_w->work_no, red, asked, pl_w->act_st == N_AIR_GUARD, gauge0, *pl_w->gauge_level * 144 + *pl_w->gauge, pl_w->pos.x ) ;
+#endif
+	pos.x = pl_w->guard_pos.x ;
+	pos.y = pl_w->guard_pos.y ;
+	pos.z = pl_w->pos.z ;
+	if( red ) guard_wave_set_col( &pos, pl_w->disp_dir, RED_PUSH_COL ) ;
+	else guard_wave_set( &pos, pl_w->disp_dir ) ;
+	pl_se_req( pl_w, 68 ) ;
+}
+
+/*==============================================================*/
+/*			A push update: the guard stun of a blow guarded		*/
+/*			during the push runs down (pbgc_stun), as it would	*/
+/*			in the guard's hold. At the push's end, stun still	*/
+/*			left means the push cancelled it (PBGC): the first	*/
+/*			action started in PBGC_WINDOW updates, this one		*/
+/*			included, gets the PBGC frames (pbgc_arm,			*/
+/*			pl_move_fight, whose timers take one off this		*/
+/*			update already)										*/
+/*==============================================================*/
+static void guard_back_tick( PLAYER_WORK *pl_w, Uint8 end )
+{
+	if( pl_w->pbgc_stun ) pl_w->pbgc_stun -- ;
+	if( !end ) return ;
+	pl_w->guard_back_flag = 0 ;
+	if( pl_w->pbgc_stun ) pl_w->pbgc_arm = PBGC_WINDOW + 1 ;
+#ifdef HOST_PORT
+	if( pl_pb_trace_on() ) host_log( "PUSHBLOCK f=%u end pl%d work=%d stun_left=%d arm=%d x=%.2f", host_frame(), pl_w->pl_no, pl_w->work_no,
+		pl_w->pbgc_stun, pl_w->pbgc_arm, pl_w->pos.x ) ;
+#endif
+	pl_w->pbgc_stun = 0 ;
+}
+
+/*--------------------------------------------------------------*/
+/*			The Red Pushblock's step on one fighter: away from	*/
+/*			the defender (behind its own facing when level		*/
+/*			with him), unless it is held at that wall			*/
+/*--------------------------------------------------------------*/
+static void red_push_one( PLAYER_WORK *pl_w, PLAYER_WORK *ew, Float x )
+{
+	Uint8 left ;
+#ifdef HOST_PORT
+	Float x0 = ew->pos.x ;
+#endif
+
+	if( ew->pos.x != pl_w->pos.x ) left = ew->pos.x < pl_w->pos.x ;
+	else left = ew->disp_dir ;
+	if( left ){
+		if( !( ew->wall_flag & WALL_LEFT ) ) ew->pos.x -= x ;
+	} else if( !( ew->wall_flag & WALL_RIGHT ) ) ew->pos.x += x ;
+#ifdef HOST_PORT
+	if( pl_pb_trace_on() ) host_log( "PUSHBLOCK f=%u step pl%d red=1 work=%d team=%d dx=%.2f x=%.2f", host_frame(), pl_w->pl_no, ew->work_no,
+		ew->team_no, ew->pos.x - x0, ew->pos.x ) ;
+#endif
+}
+
+/*--------------------------------------------------------------*/
+/*			One step of the push, x units: the ordinary one		*/
+/*			moves the fighter whose blow was guarded behind its	*/
+/*			facing; the Red Pushblock moves every opposing		*/
+/*			fighter in the fight (be_flag) RED_PUSH_MUL times	*/
+/*			as far												*/
+/*--------------------------------------------------------------*/
+static void guard_back_push( PLAYER_WORK *pl_w, Float x )
+{
+	PLAYER_WORK *wk, *ew ;
+	Uint8 done = 0 ;
+	int j ;
+
+	wk = pl_w->dm_at_w ;
+	if( !wk ) wk = pl_w->target_w ;
+	if( pl_w->guard_back_flag != GUARD_BACK_RED ){
+#ifdef HOST_PORT
+		Float x0 = wk->pos.x ;
+#endif
+		if( wk->disp_dir ) x = -x ;
+		if( !( wk->wall_flag & 1 << wk->disp_dir ) ) wk->pos.x += x ;
+#ifdef HOST_PORT
+		if( pl_pb_trace_on() ) host_log( "PUSHBLOCK f=%u step pl%d red=0 work=%d team=%d dx=%.2f x=%.2f", host_frame(), pl_w->pl_no, wk->work_no,
+			wk->team_no, wk->pos.x - x0, wk->pos.x ) ;
+#endif
+		return ;
+	}
+	x *= RED_PUSH_MUL ;
+	for( j = 0 ; j < 3 ; j ++ ){
+		ew = vs_sys_work.team_w[( pl_w->pl_no & 1 ) ^ 1][j] ;
+		if( !ew || !ew->be_flag ) continue ;
+		red_push_one( pl_w, ew, x ) ;
+		if( ew == wk ) done = 1 ;
+	}
+	if( !done && wk->pl_no != pl_w->pl_no ) red_push_one( pl_w, wk, x ) ;
+}
+
 /*==============================================================*/
 /*			The guard's push back, by the steps of				*/
 /*			guard_back_tbl										*/
@@ -1061,36 +1225,27 @@ static void act_guard_back( PLAYER_WORK *pl_w )
 		0x0400, 0x0400, 0x0400, 0x0200, 0x0200, 0x0200, 0x0200, 0x0100,
 		0x0100, 0x0100, 0x0100, 0x0000,
 	} ;
-	PLAYER_WORK *wk ;
 	Float x ;
 
-	wk = pl_w->dm_at_w ;
-	if( !wk ) wk = pl_w->target_w ;
 	x = guard_back_tbl[pl_w->timer0] * 1.6666666f / 256.0f ;
+	guard_back_tick( pl_w, x == 0.0f ) ;
 	if( x == 0.0f ){
 		pl_stand_ret( pl_w ) ;
 		return ;
 	}
 	pl_w->timer0 ++ ;
-	if( wk->disp_dir ) x = -x ;
-	if( !( wk->wall_flag & 1 << wk->disp_dir ) ) wk->pos.x += x ;
+	guard_back_push( pl_w, x ) ;
 }
 
 /*==============================================================*/
 static void act_guard_back_init( PLAYER_WORK *pl_w )
 {
 	static Sint16 guard_back_end[2] = { -1, -1 } ;
-	VEC3 pos ;
 
 	pl_w->step_adrs = guard_back_end ;
 	pl_w->routine_2 = 3 ;
 	pl_w->timer0 = 0 ;
-	pl_w->guard_back_flag = 0 ;
-	pos.x = pl_w->guard_pos.x ;
-	pos.y = pl_w->guard_pos.y ;
-	pos.z = pl_w->pos.z ;
-	guard_wave_set( &pos, pl_w->disp_dir ) ;
-	pl_se_req( pl_w, 68 ) ;
+	guard_back_start( pl_w ) ;
 }
 
 /*==============================================================*/
@@ -1122,17 +1277,10 @@ static void act_air_guard_start( PLAYER_WORK *pl_w )
 /*--------------------------------------------------------------*/
 static void act_air_guard_hold( PLAYER_WORK *pl_w )
 {
-	VEC3 pos ;
-
 	if( pl_w->guard_back_flag < 0 && pl_w->guard_timer ){
 		pl_w->routine_2 = 2 ;
 		pl_w->timer0 = 28 ;
-		pl_w->guard_back_flag = 0 ;
-		pos.x = pl_w->guard_pos.x ;
-		pos.y = pl_w->guard_pos.y ;
-		pos.z = pl_w->pos.z ;
-		guard_wave_set( &pos, pl_w->disp_dir ) ;
-		pl_se_req( pl_w, 68 ) ;
+		guard_back_start( pl_w ) ;
 		return ;
 	}
 	pl_jump_move( pl_w ) ;
@@ -1192,18 +1340,13 @@ static void pl_entry_land_ck( PLAYER_WORK *pl_w )
 /*--------------------------------------------------------------*/
 static void act_air_guard_back( PLAYER_WORK *pl_w )
 {
-	PLAYER_WORK *wk ;
-	Float x ;
-
-	wk = pl_w->dm_at_w ;
-	if( !wk ) wk = pl_w->target_w ;
-	if( -- pl_w->timer0 <= 0 ){
+	-- pl_w->timer0 ;
+	guard_back_tick( pl_w, pl_w->timer0 <= 0 ) ;
+	if( pl_w->timer0 <= 0 ){
 		pl_jump_ret( pl_w ) ;
 		return ;
 	}
-	x = 5.0f ;
-	if( wk->disp_dir ) x = -5.0f ;
-	if( !( wk->wall_flag & 1 << wk->disp_dir ) ) wk->pos.x += x ;
+	guard_back_push( pl_w, 5.0f ) ;
 }
 
 int pl_nml_atck_kara_ok( const PLAYER_WORK *pl_w )

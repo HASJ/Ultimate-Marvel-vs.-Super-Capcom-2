@@ -1,5 +1,6 @@
 /* The waves of a guard that pushes the attacker back (kind 7 works, set by act 18 at the guard
-   mark): two flashes that fly off sideways and two that spin and fade. */
+   mark): two flashes that fly off sideways and two that spin and fade. guard_wave_set_col makes them
+   in one colour (the Red Pushblock's red): each piece keeps its colour in acc, as clash_ef_set_col does. */
 #include "player.h"
 
 /* the size of the second wave; each effect's turn and the two waves' speed, by the side faced */
@@ -8,6 +9,9 @@ static Sint32 guard_back_rot_tbl[2] = { 0x9555, 0xeaac } ;
 static VEC3 guard_back_spd_tbl[2] = {
 	{ -4.33f, 0.0f, 2.5f }, { 4.33f, 0.0f, 2.5f },
 } ;
+
+/* the colour the pieces being made take (guard_wave_set_col sets it for the call; white otherwise) */
+static Float guard_new_col[3] = { 1.0f, 1.0f, 1.0f } ;
 
 /* each effect's size or turn, its fade, and (a table the code does not use) its offset */
 static MOTION guard_back_a_size_key[] = {
@@ -54,8 +58,9 @@ static void guard_back_a_main( PLAYER_WORK *ew )
 	ew->pos.x += ew->spd.x ;
 	ew->pos.z += ew->spd.z ;
 	ew->fade.r = get_motion( guard_back_a_fade_key, &ew->routine_2, ew->timer0 ) ;
-	ew->fade.g = ew->fade.r ;
-	ew->fade.b = ew->fade.r ;
+	ew->fade.g = ew->fade.r * ew->acc.y ;
+	ew->fade.b = ew->fade.r * ew->acc.z ;
+	ew->fade.r *= ew->acc.x ;
 	ew->timer0 ++ ;
 }
 
@@ -69,6 +74,9 @@ static void guard_back_a_set( VEC3 *pos, int dir )
 		ew->jmp_addr = guard_back_a_main ;
 		ew->obj = obj_efky->obj[12] ;
 		ew->pos = *pos ;
+		ew->acc.x = guard_new_col[0] ;
+		ew->acc.y = guard_new_col[1] ;
+		ew->acc.z = guard_new_col[2] ;
 		ew->rot[1] = guard_back_rot_tbl[dir] ;
 		ew->spd = guard_back_spd_tbl[dir] ;
 		ew->obj_flag = OBJ_POS | OBJ_ROT_Y | OBJ_SCALE | OBJ_FACE_Y | OBJ_FADE ;
@@ -88,8 +96,9 @@ static void guard_back_b_main( PLAYER_WORK *ew )
 	ew->pos.x += ew->spd.x ;
 	ew->pos.z += ew->spd.z ;
 	ew->fade.r = get_motion( guard_back_b_fade_key, &ew->routine_2, ew->timer0 ) ;
-	ew->fade.g = ew->fade.r ;
-	ew->fade.b = ew->fade.r ;
+	ew->fade.g = ew->fade.r * ew->acc.y ;
+	ew->fade.b = ew->fade.r * ew->acc.z ;
+	ew->fade.r *= ew->acc.x ;
 	ew->timer0 ++ ;
 }
 
@@ -103,6 +112,9 @@ static void guard_back_b_set( VEC3 *pos, int dir )
 		ew->jmp_addr = guard_back_b_main ;
 		ew->obj = obj_efky->obj[13] ;
 		ew->pos = *pos ;
+		ew->acc.x = guard_new_col[0] ;
+		ew->acc.y = guard_new_col[1] ;
+		ew->acc.z = guard_new_col[2] ;
 		ew->rot[1] = guard_back_rot_tbl[dir] ;
 		ew->scale = guard_back_scale ;
 		ew->spd = guard_back_spd_tbl[dir] ;
@@ -119,8 +131,9 @@ static void guard_back_c_main( PLAYER_WORK *ew )
 	}
 	ew->rot[0] = ( int )( get_motion( guard_back_c_turn_key, &ew->routine_0, ew->timer0 ) * 65536.0f / 360.0f + 0.5f ) & 0xffff ;
 	ew->fade.r = get_motion( guard_back_c_fade_key, &ew->routine_1, ew->timer0 ) ;
-	ew->fade.g = ew->fade.r ;
-	ew->fade.b = ew->fade.r ;
+	ew->fade.g = ew->fade.r * ew->acc.y ;
+	ew->fade.b = ew->fade.r * ew->acc.z ;
+	ew->fade.r *= ew->acc.x ;
 	ew->timer0 ++ ;
 }
 
@@ -134,6 +147,9 @@ static void guard_back_c_set( VEC3 *pos, int dir )
 		ew->jmp_addr = guard_back_c_main ;
 		ew->obj = obj_efky->obj[14] ;
 		ew->pos = *pos ;
+		ew->acc.x = guard_new_col[0] ;
+		ew->acc.y = guard_new_col[1] ;
+		ew->acc.z = guard_new_col[2] ;
 		ew->rot[1] = guard_back_rot_tbl[dir] ;
 		ew->obj_flag = OBJ_POS | OBJ_ROT_X | OBJ_ROT_Y | OBJ_FACE_Y | OBJ_FADE ;
 	}
@@ -148,8 +164,9 @@ static void guard_back_d_main( PLAYER_WORK *ew )
 	}
 	ew->rot[0] = ( int )( get_motion( guard_back_d_turn_key, &ew->routine_0, ew->timer0 ) * 65536.0f / 360.0f + 0.5f ) & 0xffff ;
 	ew->fade.r = get_motion( guard_back_d_fade_key, &ew->routine_1, ew->timer0 ) ;
-	ew->fade.g = ew->fade.r ;
-	ew->fade.b = ew->fade.r ;
+	ew->fade.g = ew->fade.r * ew->acc.y ;
+	ew->fade.b = ew->fade.r * ew->acc.z ;
+	ew->fade.r *= ew->acc.x ;
 	ew->timer0 ++ ;
 }
 
@@ -163,6 +180,9 @@ static void guard_back_d_set( VEC3 *pos, int dir )
 		ew->jmp_addr = guard_back_d_main ;
 		ew->obj = obj_efky->obj[15] ;
 		ew->pos = *pos ;
+		ew->acc.x = guard_new_col[0] ;
+		ew->acc.y = guard_new_col[1] ;
+		ew->acc.z = guard_new_col[2] ;
 		ew->rot[1] = guard_back_rot_tbl[dir] ;
 		ew->obj_flag = OBJ_POS | OBJ_ROT_X | OBJ_ROT_Y | OBJ_FACE_Y | OBJ_FADE ;
 	}
@@ -175,6 +195,19 @@ void guard_wave_set( VEC3 *pos, int dir )
 	guard_back_b_set( pos, dir ) ;
 	guard_back_c_set( pos, dir ) ;
 	guard_back_d_set( pos, dir ) ;
+}
+
+/****************************************************************/
+/*			The same in one colour: each fade value is times	*/
+/*			r, g and b (1.0 each is guard_wave_set's)			*/
+/****************************************************************/
+void guard_wave_set_col( VEC3 *pos, int dir, Float r, Float g, Float b )
+{
+	guard_new_col[0] = r ;
+	guard_new_col[1] = g ;
+	guard_new_col[2] = b ;
+	guard_wave_set( pos, dir ) ;
+	guard_new_col[0] = guard_new_col[1] = guard_new_col[2] = 1.0f ;
 }
 
 /*==============================================================*/

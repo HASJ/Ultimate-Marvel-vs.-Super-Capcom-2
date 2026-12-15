@@ -368,7 +368,7 @@ Replays keep their own settings, so a change here never alters one that is alrea
 
 - **Scripted (`SCRIPTED (1/3)`):** drives Player 2 through real controller inputs so crossups and unblockables work
   authentically: `GUARD` (`OFF`, `STAND`, `CROUCH`, `AUTO`, `AFTER HIT STAND`, `AFTER HIT CROUCH`), `PUSHBLOCK`
-  (`OFF`, `INSTANT`, `LATE`, `RANDOM`), `AIR TECH` (`OFF`, `FORWARD`, `BACK`, `RANDOM`), `GROUND TECH` (`OFF`, `ROLL`,
+  (`OFF`, `INSTANT`, `LATE`, `RANDOM`, `RED`: the Red Pushblock, LP+HP+LK, at once, which costs it a gauge level), `AIR TECH` (`OFF`, `FORWARD`, `BACK`, `RANDOM`), `GROUND TECH` (`OFF`, `ROLL`,
   `RANDOM`), `INCOMING` (`OFF`, `BLOCK`, `ROLL`, `ATTACK`), `VAR COUNTER` (`OFF`, `A1`, `A2`, `RANDOM`), `COUNTER-TAG` (`OFF`, `GROUND`, `INCOMING`, `SUPERJUMP`,
   `RANDOM`: the dummy counter-tags out of your combo with a down-back, back or up-back entry when it can pay the
   100% gauge in the first 600 fight frames, then 250%) with `PARTNER` (`RANDOM`, `A1`, `A2`), `ON HIT` (`1ST` to `10TH`, `RANDOM`) and `DELAY` (0 to 200

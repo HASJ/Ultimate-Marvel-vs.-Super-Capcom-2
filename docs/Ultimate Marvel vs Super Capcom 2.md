@@ -190,18 +190,25 @@ from trying the characters in training mode):
   - [x] How it works is written down in `HOW_THE_GAME_WORKS.md`, Pushblock (read from the code, 2026-12-04)
   - [x] Pushblock guard cancel (PBGC), which players found, stays as it is. How it works is written down in
     `HOW_THE_GAME_WORKS.md`, Pushblock guard cancel (read from the code, 2026-12-15)
-- [] (P1) PBGC for more characters (the user, 2026-12-15): today it turns into a punish only for characters with an
+- [x] (P1) PBGC for more characters (the user, 2026-12-15): today it turns into a punish only for characters with an
   invincible move that cancels fast into a hyper combo, such as Cable's Psimitar into the air Hyper Viper Beam. Find a
-  way for the rest of the cast
-  - Not decided: the way
-- [] (P1) Red Pushblock, or Red Advancing Guard (the user, 2026-12-15): a pushblock powered by the gauge, against
+  way for the rest of the cast. How it works is written down in `HOW_THE_GAME_WORKS.md`, Pushblock guard cancel, The
+  PBGC frames
+  - [x] Invincible frames at a PBGC (the user, 2026-12-15)
+  - [x] On the first move started after the PBGC: 6 frames from that move's own first frame, in which nothing hits or
+    throws the fighter
+  - [x] A fixed window of 10 frames: the push's last frame and the 9 after it
+- [x] (P1) Red Pushblock, or Red Advancing Guard (the user, 2026-12-15): a pushblock powered by the gauge, against
   extremely oppressive situations that are hard or impossible to escape, which testing alone cannot foresee because
-  players are very shrewd at breaking a game
-  - [] LP+HP and a kick (LK or HK) pressed together, where an ordinary pushblock could be asked for
-  - [] Costs 1 gauge level
-  - [] Pushes every opposing fighter on screen, the point and its assists, not only the one whose blow was blocked
-  - [] Pushes twice as far as the ordinary pushblock over the same 28 updates: about 707 world units on the ground,
+  players are very shrewd at breaking a game. How it works is written down in `HOW_THE_GAME_WORKS.md`, Red Pushblock
+  - [x] LP+HP and a kick (LK or HK) pressed together, where an ordinary pushblock could be asked for
+  - [x] Costs 1 gauge level
+  - [x] Pushes every opposing fighter on screen, the point and its assists, not only the one whose blow was blocked
+  - [x] Pushes twice as far as the ordinary pushblock over the same 28 updates: about 707 world units on the ground,
     270 in the air
+    - The screen's edge still stops a fighter: against a cornered defender the point is driven to the far edge,
+      about 570 units away, where the ordinary push moves him 353 (measured 2026-12-15)
+  - [x] The training dummy's `PUSHBLOCK` option has `RED`
   - Not ruled (the supervisor's reading until the user says otherwise):
     - Without a full gauge level the chord gives the ordinary pushblock
     - Each opponent is pushed away from the defender, by where it stands, not behind its own facing as the ordinary

@@ -58,6 +58,7 @@ typedef struct MOTION {
 extern Float get_motion( MOTION *tbl, Uint8 *no, Sint16 frame );
 
 extern void guard_wave_set( VEC3 *pos, int dir );
+extern void guard_wave_set_col( VEC3 *pos, int dir, Float r, Float g, Float b );	/* the same in one colour (the Red Pushblock) */
 extern PLAYER_WORK *hyper_ef_set( PLAYER_WORK *pl_w, Uint8 no );
 extern void team_mark_set( PLAYER_WORK *pl_w );
 extern void clash_ef_set( VEC3 *pos, int dir );
