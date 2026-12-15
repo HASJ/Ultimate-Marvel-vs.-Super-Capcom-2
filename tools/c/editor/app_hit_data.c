@@ -647,6 +647,7 @@ bool app_on_hit_data_changed(App *app)
     const ConstIdNameDesc *dm = constants_dm_type(dm_no);
     tkc_var_set(tk, app->var_hd_dm_desc, dm ? dm->desc : "");
     app_sync_hit_audit(app); /* the reaction decides what another stance takes */
+    app_sync_pds_to_ui(app); /* A_HYPER overrides the row's PDS settings. */
     app_update_physics_readouts(app);
     app_redraw_canvas(app);
     app_refresh_attack_table(app);

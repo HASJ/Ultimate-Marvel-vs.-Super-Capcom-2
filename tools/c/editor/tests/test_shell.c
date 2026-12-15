@@ -1146,6 +1146,17 @@ static void test_every_entry_and_button_runs_and_none_is_not_built_yet(void)
             if ((is_undo || is_redo) && prepare_undo_redo(app, is_redo)) btns.prepared++;
             else if (app->btn_flag1_jump && !strcmp(b, app->btn_flag1_jump) && prepare_flag1(app, &flag1))
                 btns.prepared++;
+            else if ((app->btn_pds_share && !strcmp(b, app->btn_pds_share)) ||
+                     (app->btn_pds_split && !strcmp(b, app->btn_pds_split)) ||
+                     (app->chk_pds_install && !strcmp(b, app->chk_pds_install))) {
+                btns.dedicated++; /* test_pds_edit_and_undo uses Strider and a multi-row move. */
+                continue;
+            }
+            else if ((app->sound_play_btn && !strcmp(b, app->sound_play_btn)) ||
+                     (app->sound_rename_btn && !strcmp(b, app->sound_rename_btn))) {
+                btns.dedicated++; /* The sound tests in test_app_dock.c select a frame with a sound. */
+                continue;
+            }
             else if (app->chk_cancel_separate && !strcmp(b, app->chk_cancel_separate)) {
                 btns.dedicated++; /* test_app_cancel's test_special_cancel_versions presses it on Strider's Gram */
                 continue;
@@ -1197,7 +1208,7 @@ static void test_every_entry_and_button_runs_and_none_is_not_built_yet(void)
     CHECK_INT_EQ(btns.missing, 0);
     CHECK_INT_EQ(btns.traced + btns.variable_only, btns.intended); /* every intended press ran, once each */
     CHECK(btns.prepared >= 1);          /* flag1 -> atck, and Undo or Redo when the presses before left them disabled */
-    CHECK_INT_EQ(btns.dedicated, 4);    /* Separate per strength; whole-move preview; the two Own Launch checks */
+    CHECK_INT_EQ(btns.dedicated, 9);
     CHECK(btns.traced > 4);
     CHECK(root_alive(tk));
     strlist_free(&buttons);

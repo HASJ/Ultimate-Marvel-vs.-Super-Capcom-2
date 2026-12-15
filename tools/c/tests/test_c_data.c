@@ -11,6 +11,7 @@
 
 #include "c_data.h"
 #include "pl_dat.h"
+#include "hit_audit.h"
 #include "test.h"
 #include "util.h"
 
@@ -1355,8 +1356,54 @@ static void test_frame_box_uses_on_real_data(void)
     c_data_free(&d);
 }
 
+static void test_pds_tables(void)
+{
+    char *root = tmp_dir("pds");
+    PdsData data, saved;
+    write_file(root, "src/pl_pds.c",
+               "typedef struct RULE {\n Uint8 pl_type;\n Uint8 atck_no;\n} RULE;\n"
+               "static const RULE pds_rules[] = {\n/* PDS_RULES_BEGIN */\n{ PL_RYU, 0x12 }, /* exempt */\n/* PDS_RULES_END */\n};\n"
+               "typedef struct OPT {\n Uint8 pl_type;\n Uint8 atck_no;\n Uint8 group;\n Uint8 free_uses;\n} OPT;\n"
+               "static const OPT pds_move_opts[] = {\n/* PDS_OPTS_BEGIN */\n{ PL_RYU, 0x13, 255, 4 }, /* split */\n/* PDS_OPTS_END */\n};\n"
+               "/* PDS_INSTALLS_BEGIN */\nPDS_INST_HAYATO_FIELD,\n/* PDS_INSTALLS_END */\n");
+    /* A default row and an override both count. The whitelist alone opts out. */
+    write_file(root, "src/s_pl00.c",
+               "static void example( PLAYER_WORK *pl_w )\n{\n"
+               "    pl_w->atck_no = 0x12 ;\n    pl_w->atck_no = 0x13 ;\n"
+               "    pl_w->atck_no = 0x14 ;\n    em->recover_timer = 42 ;\n}\n");
+    HitAudit *audit = hit_audit_new(root);
+    char *warnings = hit_audit_pds_conflicts(audit, 0, -1);
+    CHECK(!strstr(warnings, "0x12"));
+    CHECK(strstr(warnings, "0x13") && strstr(warnings, "0x14"));
+    free(warnings);
+    hit_audit_free(audit);
+    c_data_parse_pds(root, &data);
+    CHECK_INT_EQ(data.exempt.n, 1);
+    CHECK_INT_EQ(data.opts.n, 1);
+    CHECK_INT_EQ(data.installs.n, 1);
+    if (data.exempt.n && data.opts.n && data.installs.n) {
+        CHECK_INT_EQ(data.exempt.v[0].atck_no, 0x12);
+        CHECK_INT_EQ(data.opts.v[0].group, 255);
+        CHECK_INT_EQ(data.opts.v[0].free_uses, 4);
+        CHECK_INT_EQ(data.installs.v[0].id, 1);
+        data.opts.v[0].free_uses = 0;
+        data.installs.v[0].id = 9;
+        CHECK(c_data_save_pds(root, &data));
+        c_data_parse_pds(root, &saved);
+        CHECK(c_data_pds_equal(&data, &saved));
+        c_data_pds_free(&saved);
+    }
+    c_data_pds_free(&data);
+    CHECK(c_data_save_pds(root, &(PdsData){0}));
+    c_data_parse_pds(root, &saved);
+    CHECK(!saved.opts.n && !saved.exempt.n && !saved.installs.n);
+    c_data_pds_free(&saved);
+    free(root);
+}
+
 void suite_c_data(void)
 {
+    test_pds_tables();
     test_frame_box_uses_on_real_data();
     test_eval_and_ints();
     test_text_helpers();

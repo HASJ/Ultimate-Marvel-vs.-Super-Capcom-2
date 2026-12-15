@@ -41,6 +41,65 @@ static void test_07_gui_smoke_and_hitbox_drag(void)
     app_test_shared_end();
 }
 
+static void test_pds_edit_and_undo(void)
+{
+    OPEN(0x05);
+    REQUIRE(select_normal(app));
+    size_t opts = app->pds_data.opts.n, exempt = app->pds_data.exempt.n, installs = app->pds_data.installs.n;
+    tkc_var_set_int(tk, app->var_pds_group, 42);
+    tkc_var_set_int(tk, app->var_pds_free_uses, 6);
+    app_on_pds_opt_changed(app);
+    REQUIRE(app->pds_data.opts.n == opts + 1);
+    CHECK_INT_EQ(app->pds_data.opts.v[opts].group, 42);
+    CHECK_INT_EQ(app->pds_data.opts.v[opts].free_uses, 6);
+    CHECK(app->pds_dirty && app->dirty_src_c);
+    tkc_var_set_int(tk, app->var_pds_exempt, 1);
+    app_on_pds_exempt_changed(app);
+    CHECK_INT_EQ(app->pds_data.exempt.n, exempt + 1);
+    TKC(tk, app->chk_pds_install, "invoke");
+    CHECK_INT_EQ(app->pds_data.installs.n, installs + 1);
+    app_undo(app);
+    CHECK_INT_EQ(app->pds_data.installs.n, installs);
+    app_undo(app);
+    CHECK_INT_EQ(app->pds_data.exempt.n, exempt);
+    app_undo(app);
+    CHECK(!app->pds_dirty);
+    CHECK_INT_EQ(app->pds_data.opts.n, opts);
+    app_redo(app);
+    CHECK(app->pds_dirty);
+    tkc_var_set_int(tk, app->var_hd_hyper, 1);
+    CHECK(app_on_hit_data_changed(app));
+    CHECK(strstr(tkc_var_get(tk, app->var_pds_status), "Exempt (hyper)") != NULL);
+    tkc_var_set_int(tk, app->var_hd_hyper, 0);
+    CHECK(app_on_hit_data_changed(app));
+    CHECK(strstr(tkc_var_get(tk, app->var_pds_status), "#42") != NULL);
+    const McMove *multi = NULL;
+    for (size_t i = 0; i < app->char_catalog->moves.n && !multi; i++) {
+        const McMove *mv = app->char_catalog->moves.v[i];
+        for (size_t j = 1; j < mv->hits.n; j++)
+            if (mv->hits.v[j]->atck_no != mv->hits.v[0]->atck_no) multi = mv;
+    }
+    REQUIRE(multi != NULL);
+    app_select_catalog_move(app, multi);
+    TKC(tk, app->btn_pds_share, "invoke");
+    REQUIRE(app->pds_data.opts.n >= 2);
+    for (int split = 0; split <= 1; split++) {
+        if (split) TKC(tk, app->btn_pds_split, "invoke");
+        int64_t first = 0;
+        for (size_t j = 0; j < multi->hits.n; j++) {
+            int64_t row = multi->hits.v[j]->atck_no, group = 0;
+            for (size_t k = 0; k < app->pds_data.opts.n; k++) {
+                const PdsOptRule *opt = &app->pds_data.opts.v[k];
+                if (opt->pl_type == app->char_id && opt->atck_no == row) group = opt->group;
+            }
+            CHECK(group > 0);
+            if (!j) first = group;
+            else if (row != multi->hits.v[0]->atck_no) CHECK((group != first) == split);
+        }
+    }
+    app_test_shared_end();
+}
+
 /* MoveEditorVerificationTests, tools/move_editor/test_editor.py, part 5. */
 static void test_08_strider_moves_sync_undo_discard(void)
 {
@@ -744,6 +803,7 @@ void suite_app_hit_data(void)
     test_hit_row_survives_the_form_for_every_byte_value();
     test_a_named_level_replaces_an_unknown_label();
     test_the_hit_form_lists_the_users_of_its_row();
+    test_pds_edit_and_undo();
     test_08_strider_moves_sync_undo_discard();
     app_test_shared_close();
 }

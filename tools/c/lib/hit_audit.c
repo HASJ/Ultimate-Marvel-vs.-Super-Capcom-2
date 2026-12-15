@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "constants.h"
+#include "c_data.h"
 #include "csrc.h"
 #include "input_log.h"
 
@@ -19,13 +20,14 @@ static const char *const REACTION_FIELDS[] = {
 #define N_REACTION_FIELDS (sizeof REACTION_FIELDS / sizeof REACTION_FIELDS[0])
 
 /* The tables the move editor edits: their rows are in its form already. */
-static const char *const EDITED_TABLES[] = {"bounce_rules", "air_hit_rules", "ground_hit_rules"};
+static const char *const EDITED_TABLES[] = {"bounce_rules", "air_hit_rules", "ground_hit_rules", "pds_rules", "pds_move_opts"};
 
 enum { HA_MAX_REACTIONS = 40, HA_DISPATCH = 12, HA_SHARED = 4, HA_UP = 3, HA_DOWN = 4, HA_ROWS = 128 };
 
 typedef struct {
     int64_t char_id;
     HaItems items;
+    bool pds_skip[HA_ROWS];
 } HaCharCache;
 
 typedef struct {
@@ -740,6 +742,23 @@ const HaItems *hit_audit_char(HitAudit *a, int64_t char_id)
             VEC_PUSH(&c->items, it);
         }
     smap_free(&defs);
+    /* Only the whitelist and hyper flag exclude a row. Group overrides never do. */
+    char rel[48];
+    snprintf(rel, sizeof rel, "data/hit_dt%02llx.c", (long long)char_id);
+    char *path = util_path_join(a->root, rel), *err = NULL;
+    HitDataVec hits = {0};
+    if (util_file_exists(path) && c_data_parse_hit_dt_c(path, &hits, &err)) {
+        for (size_t i = 0; i < hits.n && i < HA_ROWS; i++)
+            c->pds_skip[i] = (hits.v[i].atck_kind & CONST_A_HYPER) != 0;
+        c_data_hit_data_free(&hits);
+    }
+    free(err);
+    free(path);
+    for (size_t i = 0; i < c->items.n; i++) {
+        const HaItem *it = &c->items.v[i];
+        if (it->kind == HA_TABLE && !strcmp(it->what, "pds_rules") && it->atck_no >= 0 && it->atck_no < HA_ROWS)
+            c->pds_skip[it->atck_no] = true;
+    }
     VEC_PUSH(&a->chars, c);
     return &c->items;
 }
@@ -763,8 +782,9 @@ static const struct {
     {"ground_hit_rules", HA_EFFECT_NONE},   /* the same (c_data_ground_down) */
     {"launch_rules", HA_EFFECT_NONE},       /* the speed of a launch */
     {"catch_bounce_rules", HA_EFFECT_NONE}, /* a throw's release: a plain throw has no hit row in the move list */
-    {"pds_rules", HA_EFFECT_NONE},          /* PDS counts the move's uses: the first is the hit as it is */
-    {"pds_test_rules", HA_EFFECT_NONE},
+    {"pds_rules", HA_EFFECT_NONE},          /* PDS whitelist of exempt moves */
+    {"pds_move_opts", HA_EFFECT_NONE},      /* PDS group & free-use overrides */
+    {"pds_test_opts", HA_EFFECT_NONE},
     {"soft_down_rules", HA_EFFECT_SOFT_DOWN},
     {"hard_down_rules", HA_EFFECT_HARD_DOWN},
 };
@@ -861,28 +881,53 @@ HitAudit *hit_audit_shared(const char *root)
 /* What PDS takes from a hit, step by step (pds_strip_set, src/pl_bounce.c): the fields that hold it. */
 static const char *const PDS_FIELDS[] = {"ukemi_flag", "recover_ng_flag", "recover_timer", "dm_recover_time", "dm_no"};
 
+/* The family scan also associates ordinary hit rows with a move's scripted
+ * catches. These writes belong to the catch or hold, outside pds_strip_set.
+ * Keep them visible in the general audit. */
+static bool pds_scripted_write(const HaItem *code)
+{
+    static const struct { const char *file, *func, *field; } reviewed[] = {
+        {"src/s_pl07.c", "weapon_x_float_init", "ukemi_flag"},
+        {"src/s_pl0b.c", "justice_hit_wait", "ukemi_flag"},
+        {"src/s_pl0b.c", "justice_land_ck", "ukemi_flag"},
+        {"src/s_pl0b.c", "justice_throw_init", "ukemi_flag"},
+        {"src/s_pl2d.c", "chaos_catch_drop", "ukemi_flag"},
+        {"src/s_pl2d.c", "devital_catch", "ukemi_flag"},
+        {"src/s_pl2d.c", "devital_throw", "ukemi_flag"},
+        {"src/s_pl2d.c", "power_catch", "ukemi_flag"},
+        /* Only dm_no 9 and 23, while keeping or releasing the hold. */
+        {"src/shl35_04.c", "shl35_04_chk_hold", "recover_timer"},
+        {"src/shl35_04.c", "shl35_04_hit_ck", "recover_timer"},
+        {"src/shl35_04.c", "shl35_04_hk_hold", "recover_timer"},
+    };
+    for (size_t i = 0; i < sizeof reviewed / sizeof reviewed[0]; i++)
+        if (!strcmp(code->file, reviewed[i].file) && !strcmp(code->func, reviewed[i].func) &&
+            !strcmp(code->what, reviewed[i].field)) return true;
+    return false;
+}
+
 char *hit_audit_pds_conflicts(HitAudit *a, int64_t char_id, int64_t atck_no)
 {
     const HaItems *items = hit_audit_char(a, char_id);
     StrBuf sb;
     sb_init(&sb);
-    for (size_t t = 0; t < items->n; t++) {
-        const HaItem *rule = &items->v[t];
-        if (rule->kind != HA_TABLE || strncmp(rule->what, "pds_", 4) || strstr(rule->what, "test")) continue;
-        if (rule->atck_no < 0 || (atck_no >= 0 && rule->atck_no != atck_no)) continue;
-        for (size_t c = 0; c < items->n; c++) {
-            const HaItem *code = &items->v[c];
-            bool taken = false, sets = false;
-            if (code->kind != HA_CODE) continue;
-            for (size_t k = 0; k < sizeof PDS_FIELDS / sizeof PDS_FIELDS[0] && !taken; k++)
-                taken = !strcmp(code->what, PDS_FIELDS[k]);
-            for (size_t k = 0; k < code->atcks.n && !sets; k++) sets = code->atcks.v[k] == rule->atck_no;
-            if (!taken || !sets) continue;
+    const HaCharCache *ch = NULL;
+    for (size_t i = 0; i < a->chars.n; i++)
+        if (&a->chars.v[i]->items == items) ch = a->chars.v[i];
+    for (size_t c = 0; ch && c < items->n; c++) {
+        const HaItem *code = &items->v[c];
+        if (code->kind != HA_CODE) continue;
+        bool taken = false;
+        for (size_t k = 0; k < sizeof PDS_FIELDS / sizeof PDS_FIELDS[0]; k++)
+            if (!strcmp(code->what, PDS_FIELDS[k])) taken = true;
+        if (!taken || pds_scripted_write(code)) continue;
+        for (size_t k = 0; k < code->atcks.n; k++) {
+            int64_t row = code->atcks.v[k];
+            if (row < 0 || row >= HA_ROWS || ch->pds_skip[row] || (atck_no >= 0 && row != atck_no)) continue;
             if (sb.len) sb_putc(&sb, '\n');
-            sb_printf(&sb, "PDS counts hit row 0x%02llx (%s, %s:%lld), and the move's code writes the opponent's %s after "
-                           "the hit (%s, %s:%lld): PDS cannot take that from it",
-                      (long long)rule->atck_no, rule->what, rule->file, (long long)rule->line, code->what, code->func,
-                      code->file, (long long)code->line);
+            sb_printf(&sb, "PDS counts hit row 0x%02llx, and the move's code writes the opponent's %s "
+                           "(%s, %s:%lld). Check whether this overrides PDS.",
+                      (long long)row, code->what, code->func, code->file, (long long)code->line);
         }
     }
     return sb_take(&sb);

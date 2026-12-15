@@ -78,10 +78,10 @@ StrList app_save_targets(const App *app, const char *root)
         const char *fp = app->edited_whiffs.v[i].entry ? app->edited_whiffs.v[i].entry->file_path : NULL;
         if (fp && !in_list(&files, fp)) strlist_push(&files, fp);
     }
-    static const char *const srcs[3] = {"src\\pl_act.c", "src\\pl_bounce.c", "src\\pl_com.c"};
-    const bool dirty[3] = {app->normal_whiff_dirty, app->bounce_dirty,
-                           app->cancel_dirty || app->rbeat_dirty || app->chain_dirty || app->from_dirty};
-    for (int i = 0; i < 3; i++) {
+    static const char *const srcs[4] = {"src\\pl_act.c", "src\\pl_bounce.c", "src\\pl_com.c", "src\\pl_pds.c"};
+    const bool dirty[4] = {app->normal_whiff_dirty, app->bounce_dirty,
+                           app->cancel_dirty || app->rbeat_dirty || app->chain_dirty || app->from_dirty, app->pds_dirty};
+    for (int i = 0; i < 4; i++) {
         if (!dirty[i]) continue;
         char *p = util_path_join(root, srcs[i]);
         if (!in_list(&files, p)) strlist_push(&files, p);
@@ -173,6 +173,7 @@ static void kinds_writing(const App *app, const char *rel, bool kinds[APP_CH_KIN
     if (app_same_path(rel, "src/pl_bounce.c")) kinds[APP_CH_BOUNCE] = true;
     if (app_same_path(rel, "src/pl_com.c"))
         kinds[APP_CH_CANCEL] = kinds[APP_CH_RBEAT] = kinds[APP_CH_CHAINS] = kinds[APP_CH_FROM] = true;
+    if (app_same_path(rel, "src/pl_pds.c")) kinds[APP_CH_PDS] = true;
     if (app_same_path(rel, "src/pl_act.c")) kinds[APP_CH_GAUGE] = true;
     if (app_same_path(rel, ov)) kinds[APP_CH_MOVELIST] = true;
     for (size_t i = 0; app->src_stage && i < app->src_stage->touched.n; i++)

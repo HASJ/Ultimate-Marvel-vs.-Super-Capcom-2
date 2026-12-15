@@ -265,6 +265,7 @@ void app_sync_cancel_to_ui(App *app)
     }
     tkc_var_set(tk, app->var_cancel_status, status.s);
     sb_free(&status);
+    app_sync_pds_to_ui(app);
 }
 
 static void apply_cancel_flags(App *app, const CancelKey *key, unsigned mask, int64_t flags)

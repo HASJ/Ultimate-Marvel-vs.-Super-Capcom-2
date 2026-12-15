@@ -794,6 +794,45 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
         "Save, in the game after Rebuild EXE.",
     },
     {
+        "pds_status",
+        "Property Deterioration System (PDS) status of the selected hit row and character install: whether the row is "
+        "exempt (whitelisted in pds_rules[]), its repeat group and free uses (pds_move_opts[]), and whether this "
+        "character's install hyper is exempt (pds_exempt_installs[]).\nRead by: src/pl_pds.c:pl_pds_on_hit",
+    },
+    {
+        "pds_exempt",
+        "Exempt from PDS: adds or removes the selected hit row in src/pl_pds.c pds_rules[] (whitelist). Every "
+        "non-hyper move is under PDS by default unless whitelisted here.\nRead by: src/pl_pds.c:pds_exempt_find",
+    },
+    {
+        "pds_group",
+        "PDS repeat group (0..255) for this hit row in src/pl_pds.c pds_move_opts[]. 0 uses the engine default "
+        "(specials share by pl_sp_type; normals/assists count per row). Rows with the same non-zero group share a "
+        "single repeat counter per combo.\nRead by: src/pl_pds.c:pl_pds_on_hit",
+    },
+    {
+        "pds_free_uses",
+        "PDS free uses override (0..255) for this hit row in src/pl_pds.c pds_move_opts[]. 0 uses the default (3 free "
+        "uses before PDS steps begin). Set both fields to 0 to remove the override.\n"
+        "Read by: src/pl_pds.c:pl_pds_on_hit",
+    },
+    {
+        "btn_pds_share",
+        "Assigns one shared non-zero group ID across every hit row of the selected move in src/pl_pds.c "
+        "pds_move_opts[], preserving each row's free uses.",
+    },
+    {
+        "btn_pds_split",
+        "Assigns distinct explicit non-zero group IDs across every hit row of the selected move in src/pl_pds.c "
+        "pds_move_opts[], so versions or multi-part attacks are counted separately by PDS.",
+    },
+    {
+        "pds_install",
+        "Exempts this character's install super (Hayato Plasma Field, Strider Ouroboros, Wolverine Berserker Charge, "
+        "etc.) from PDS step progression while active, stored in src/pl_pds.c pds_exempt_installs[]. Repeats during "
+        "an exempt install are still counted and scaled.\nRead by: src/pl_pds.c:pds_exempt_install",
+    },
+    {
         "hd_mark",
         "Visual hit spark graphic ID (0=Small, 1=Medium, 2=Heavy, 4/5=Slash, 128/255=None).\n"
         "Read by: src/pl_dmg.c:dm_hitmark_set (negative = none, else hitmark_set)",
@@ -1666,6 +1705,7 @@ const char *const TOOLTIP_FIELD_KEYS[] = {
     "hd_ground_power", "cancel_jump", "cancel_special", "cancel_hyper", "cancel_separate", "rbeat_default",
     "rbeat_on", "rbeat_pct", "chains_on", "from_src", "rbeat_status", "from_status", "btn_from_add",
     "btn_from_remove",
+    "pds_status", "pds_exempt", "pds_group", "pds_free_uses", "btn_pds_share", "btn_pds_split", "pds_install",
     "hd_mark", "hd_se",
     "hd_score", "hd_range", "hd_cpu_ans", "hd_rbox1", "hd_rbox2", "hd_unk13", "hd_unk15", "hd_unk1a0", "hd_unk1a1",
     "assist_panel", "ml_table", "attack_table", "btn_goto_move", "used_by", "btn_attack_scale", "btn_attack_copy",
@@ -1780,6 +1820,8 @@ const TooltipPair TOOLTIP_TEXT_TIPS[] = {
     {"Apply Preset", "btn_apply_preset"},
     {"Add From", "btn_from_add"},
     {"Remove From", "btn_from_remove"},
+    {"Share Move Group", "btn_pds_share"},
+    {"Split Versions", "btn_pds_split"},
     {"Guard:", "hd_guard"},
     {"Strength:", "hd_strength"},
     {"Element:", "hd_element"},
@@ -1815,6 +1857,8 @@ const TooltipPair TOOLTIP_PREFIX_TIPS[] = {
     {"Chip:", "hd_chip_info"},
     {"Effective:", "hd_guard_time_eff"},
     {"Normal uses ", "whiff_sp_label"},
+    {"PDS:", "pds_status"},
+    {"Exempt Install", "pds_install"},
 };
 const size_t TOOLTIP_N_PREFIX_TIPS = sizeof TOOLTIP_PREFIX_TIPS / sizeof *TOOLTIP_PREFIX_TIPS;
 

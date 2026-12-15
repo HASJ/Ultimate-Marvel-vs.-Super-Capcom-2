@@ -189,6 +189,7 @@ typedef enum {
     APP_CH_RBEAT,    /* the reverse beat row */
     APP_CH_CHAINS,   /* the chains row */
     APP_CH_FROM,     /* the From limits */
+    APP_CH_PDS,      /* PDS whitelist, group/free-use overrides & exempt installs */
     APP_CH_GAUGE,    /* the on-whiff gauge of the normals */
     APP_CH_WHIFF,    /* an edited on-whiff entry of a special */
     APP_CH_SOURCE,   /* a staged source operation (character properties, assists, timers, ...) */
@@ -223,6 +224,7 @@ typedef struct {
     const RbeatVec *rbeat_rules;
     const ChainOffVec *chain_off_rules;
     const NmlFromVec *from_rules;
+    const PdsData *pds_data;
     const IntVec *atck_gauge_tbl;
     const IntVec *whiffs;    /* the amount of every char_data->whiff_gauges entry, edits included */
     const PyJson *overrides; /* NULL: none */
@@ -989,6 +991,12 @@ void app_on_rbeat_default_changed(App *app);   /* reverse beat "Use Default": re
 void app_on_chains_changed(App *app);          /* "Chains": writes or removes the character's row of chain_off_rules[] */
 void app_on_from_add(App *app);                /* "Add From": the selected normal may be cancelled into from the source */
 void app_on_from_remove(App *app);             /* "Remove From": drops the selected normal's rows for the source */
+void app_sync_pds_to_ui(App *app);             /* refreshes Inspector Tab 2 PDS controls */
+void app_on_pds_exempt_changed(App *app);      /* toggles active hit row in pds_rules[] */
+void app_on_pds_opt_changed(App *app);         /* updates active hit row in pds_move_opts[] */
+void app_on_pds_share_move(App *app);          /* assigns shared group ID across current move's hit rows */
+void app_on_pds_split_move(App *app);          /* assigns distinct explicit group IDs across current move's hit rows */
+void app_on_pds_install_changed(App *app);     /* toggles current character's install in pds_exempt_installs[] */
 void app_apply_normal_whiff_table(App *app);  /* _apply_normal_whiff_table (4377); also the Gauge workspace (1948) */
 void app_apply_special_whiff(App *app);       /* _apply_special_whiff (4386) */
 

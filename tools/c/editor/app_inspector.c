@@ -44,6 +44,11 @@ static void rbeat_default_changed(void *ctx) { app_on_rbeat_default_changed(ctx)
 static void chains_changed(void *ctx) { app_on_chains_changed(ctx); }
 static void from_add(void *ctx) { app_on_from_add(ctx); }
 static void from_remove(void *ctx) { app_on_from_remove(ctx); }
+static void pds_exempt_changed(void *ctx) { app_on_pds_exempt_changed(ctx); }
+static void pds_opt_changed(void *ctx) { app_on_pds_opt_changed(ctx); }
+static void pds_share_move(void *ctx) { app_on_pds_share_move(ctx); }
+static void pds_split_move(void *ctx) { app_on_pds_split_move(ctx); }
+static void pds_install_changed(void *ctx) { app_on_pds_install_changed(ctx); }
 static void apply_preset(void *ctx) { app_apply_kd_preset(ctx); }
 static void apply_whiff(void *ctx) { app_apply_special_whiff(ctx); }
 
@@ -133,12 +138,13 @@ static const char *label(Tkc *tk, const char *parent, const char *text, const ch
     return widget;
 }
 
-static void readout(Tkc *tk, const char *parent, const char *var, const char *style, const char *font, const char *pady)
+static const char *readout(Tkc *tk, const char *parent, const char *var, const char *style, const char *font, const char *pady)
 {
     const char *widget = TKW(tk, "ttk::label", parent, "readout", "-textvariable", var,
                              "-style", style, "-justify", "left", "-wraplength", "480");
     if (font) TKC(tk, widget, "configure", "-font", font);
     TKC(tk, "pack", widget, "-anchor", "w", "-pady", pady);
+    return widget;
 }
 
 static void spin(App *app, const char *parent, const char *text, const char *var, int lo, int hi,
@@ -386,7 +392,7 @@ static void air_cell(App *app, const char *cell)
     app->air_widgets[0] = check(app, r, "Different in the Air", app->var_air_on, air_changed, "hd_air_on", "6");
 
     r = row(tk, box, "3 0");
-    label(tk, r, "Knockdown:", "0");
+    tip(app, label(tk, r, "Knockdown:", "0"), "hd_air_down");
     widget = combo(app, r, app->var_air_down, "24", APP_AIR_DOWNS, 3, "hd_air_down", air_selected);
     TKC(tk, "pack", widget, "-side", "left", "-padx", "4");
     app->air_widgets[1] = widget;
@@ -409,7 +415,7 @@ static void ground_cell(App *app, const char *cell)
     app->ground_widgets[0] = check(app, r, "Different on the Ground", app->var_ground_on, ground_changed, "hd_ground_on", "6");
 
     r = row(tk, box, "3 0");
-    label(tk, r, "Knockdown:", "0");
+    tip(app, label(tk, r, "Knockdown:", "0"), "hd_ground_down");
     widget = combo(app, r, app->var_ground_down, "24", APP_AIR_DOWNS, 3, "hd_ground_down", ground_selected);
     TKC(tk, "pack", widget, "-side", "left", "-padx", "4");
     app->ground_widgets[1] = widget;
@@ -429,7 +435,8 @@ static void audit_cell(App *app, const char *cell)
 {
     Tkc *tk = app->tk;
     const char *box = section(tk, cell, "Also Decided Outside This Hit Row (found in the game's source)");
-    readout(tk, box, app->var_hd_audit, "Plain.TLabel", NULL, "0");
+    tooltip_attach(app->tips, readout(tk, box, app->var_hd_audit, "Plain.TLabel", NULL, "0"),
+                   "Source rules and move code that can affect this hit, including potential PDS overrides.");
 }
 
 static void gauge_cell(App *app, const char *cell)
@@ -502,6 +509,50 @@ static void cancel_cell(App *app, const char *cell)
     button(app, r, "Remove From", from_remove, "4");
 }
 
+static const char *pds_button(App *app, const char *parent, const char *text, TkcFn apply, const char *key,
+                              const char *padx)
+{
+    Tkc *tk = app->tk;
+    const char *widget = tkc_path(tk, parent, "button");
+    TKC(tk, "ttk::button", widget, "-text", text, "-command", tkc_command(tk, widget, apply, app));
+    TKC(tk, "pack", widget, "-side", "left", "-padx", padx);
+    tip(app, widget, key);
+    return widget;
+}
+
+static void pds_cell(App *app, const char *cell)
+{
+    Tkc *tk = app->tk;
+    const char *box = section(tk, cell, "PDS - Property Deterioration System (src/pl_pds.c)");
+    tip(app, readout(tk, box, app->var_pds_status, "InfoDark.TLabel", "Consolas 8", "0 3"), "pds_status");
+
+    const char *r = row(tk, box, "0");
+    app->chk_pds_exempt = check(app, r, "Exempt from PDS", app->var_pds_exempt, pds_exempt_changed, "pds_exempt", "2");
+    const char *lbl = label(tk, r, "Group (0=default):", "8 2");
+    app->spn_pds_group = TKW(tk, "ttk::spinbox", r, "spin", "-from", "0", "-to", "255",
+                             "-textvariable", app->var_pds_group, "-width", "4");
+    TKC(tk, "pack", app->spn_pds_group, "-side", "left", "-padx", "2 8");
+    app_wire(app, app->spn_pds_group, app->var_pds_group, pds_opt_changed, app, true, 0, 255, "PDS Group", false, true);
+    tip(app, lbl, "pds_group");
+    tip(app, app->spn_pds_group, "pds_group");
+
+    lbl = label(tk, r, "Free Uses (0=default 3):", "4 2");
+    app->spn_pds_free_uses = TKW(tk, "ttk::spinbox", r, "spin", "-from", "0", "-to", "255",
+                                 "-textvariable", app->var_pds_free_uses, "-width", "4");
+    TKC(tk, "pack", app->spn_pds_free_uses, "-side", "left", "-padx", "2 4");
+    app_wire(app, app->spn_pds_free_uses, app->var_pds_free_uses, pds_opt_changed, app, true, 0, 255,
+             "PDS Free Uses", false, true);
+    tip(app, lbl, "pds_free_uses");
+    tip(app, app->spn_pds_free_uses, "pds_free_uses");
+
+    r = row(tk, box, "3 0");
+    app->btn_pds_share = pds_button(app, r, "Share Move Group", pds_share_move, "btn_pds_share", "2");
+    app->btn_pds_split = pds_button(app, r, "Split Versions", pds_split_move, "btn_pds_split", "4");
+
+    r = row(tk, box, "3 0");
+    app->chk_pds_install = check(app, r, "Exempt Install", app->var_pds_install, pds_install_changed, "pds_install", "2");
+}
+
 static void other_cell(App *app, const char *cell)
 {
     Tkc *tk = app->tk;
@@ -556,6 +607,7 @@ void app_build_inspector(App *app, const char *parent)
     flow = tab(app, inspector_tabs[2]);
     gauge_cell(app, column_flow_cell(flow));
     cancel_cell(app, column_flow_cell(flow));
+    pds_cell(app, column_flow_cell(flow));
     other_cell(app, column_flow_cell(flow));
 }
 

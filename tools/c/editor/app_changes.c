@@ -975,6 +975,81 @@ static void from_all(Ctx *c)
     rules_diff(c, APP_CH_FROM, "rule", &o, &n, false);
 }
 
+static char *pds_exempt_text(const PdsExemptRule *r)
+{
+    StrBuf sb;
+    sb_init(&sb);
+    sb_puts(&sb, "exempt");
+    return with_comment(&sb, r->comment);
+}
+
+static char *pds_opt_text(const PdsOptRule *r)
+{
+    StrBuf sb;
+    sb_init(&sb);
+    sb_printf(&sb, "group %" PRId64 ", free uses %" PRId64, r->group, r->free_uses);
+    return with_comment(&sb, r->comment);
+}
+
+static char *pds_inst_key(const PdsInstallRule *r)
+{
+    const PdsInstallDef *def = c_data_pds_install_by_id(r->id);
+    return def ? fmt("PDS install (%s)", def->label) : fmt("PDS install #%" PRId64, r->id);
+}
+
+static char *pds_inst_text(const PdsInstallRule *r)
+{
+    StrBuf sb;
+    sb_init(&sb);
+    sb_puts(&sb, "exempt");
+    return with_comment(&sb, r->comment);
+}
+
+static void pds_all(Ctx *c)
+{
+    if (!c->base.pds_data) return;
+    {
+        RuleTexts o = {0}, n = {0};
+        for (size_t i = 0; i < c->base.pds_data->exempt.n; i++) {
+            const PdsExemptRule *r = &c->base.pds_data->exempt.v[i];
+            rule_push(&o, row_key(c, r->pl_type, r->atck_no), pds_exempt_text(r),
+                      r->pl_type == c->app->char_id ? r->atck_no : -1);
+        }
+        for (size_t i = 0; i < c->app->pds_data.exempt.n; i++) {
+            const PdsExemptRule *r = &c->app->pds_data.exempt.v[i];
+            rule_push(&n, row_key(c, r->pl_type, r->atck_no), pds_exempt_text(r),
+                      r->pl_type == c->app->char_id ? r->atck_no : -1);
+        }
+        rules_diff(c, APP_CH_PDS, "PDS whitelist", &o, &n, false);
+    }
+    {
+        RuleTexts o = {0}, n = {0};
+        for (size_t i = 0; i < c->base.pds_data->opts.n; i++) {
+            const PdsOptRule *r = &c->base.pds_data->opts.v[i];
+            rule_push(&o, row_key(c, r->pl_type, r->atck_no), pds_opt_text(r),
+                      r->pl_type == c->app->char_id ? r->atck_no : -1);
+        }
+        for (size_t i = 0; i < c->app->pds_data.opts.n; i++) {
+            const PdsOptRule *r = &c->app->pds_data.opts.v[i];
+            rule_push(&n, row_key(c, r->pl_type, r->atck_no), pds_opt_text(r),
+                      r->pl_type == c->app->char_id ? r->atck_no : -1);
+        }
+        rules_diff(c, APP_CH_PDS, "PDS override", &o, &n, true);
+    }
+    {
+        RuleTexts o = {0}, n = {0};
+        for (size_t i = 0; i < c->base.pds_data->installs.n; i++) {
+            const PdsInstallRule *r = &c->base.pds_data->installs.v[i];
+            rule_push(&o, pds_inst_key(r), pds_inst_text(r), -1);
+        }
+        for (size_t i = 0; i < c->app->pds_data.installs.n; i++) {
+            const PdsInstallRule *r = &c->app->pds_data.installs.v[i];
+            rule_push(&n, pds_inst_key(r), pds_inst_text(r), -1);
+        }
+        rules_diff(c, APP_CH_PDS, "PDS install exemption", &o, &n, false);
+    }
+}
+
 /* ---- the on-whiff gauge ---- */
 
 static void gauge_all(Ctx *c)
@@ -1110,12 +1185,13 @@ static const struct {
     {"character data", K(APP_CH_FRAME) | K(APP_CH_BOX) | K(APP_CH_BOX_SET) | K(APP_CH_HIT_ROW)},
     {"character properties", K(APP_CH_SOURCE)},
     {"source", K(APP_CH_SOURCE) | K(APP_CH_WHIFF) | K(APP_CH_GAUGE) | K(APP_CH_BOUNCE) | K(APP_CH_CANCEL) |
-                   K(APP_CH_RBEAT) | K(APP_CH_CHAINS) | K(APP_CH_FROM)},
+                   K(APP_CH_RBEAT) | K(APP_CH_CHAINS) | K(APP_CH_FROM) | K(APP_CH_PDS)},
     {"bounces", K(APP_CH_BOUNCE)},
     {"cancels", K(APP_CH_CANCEL)},
     {"reverse beat", K(APP_CH_RBEAT)},
     {"chains", K(APP_CH_CHAINS)},
     {"from limits", K(APP_CH_FROM)},
+    {"PDS", K(APP_CH_PDS)},
     {"gauge", K(APP_CH_GAUGE) | K(APP_CH_WHIFF)},
     {"movelist page", K(APP_CH_MOVELIST)},
 };
@@ -1253,6 +1329,7 @@ static void compute(App *app)
     cancel_all(&c);
     per_character_all(&c);
     from_all(&c);
+    pds_all(&c);
     gauge_all(&c);
     source_all(&c);
     movelist_all(&c);

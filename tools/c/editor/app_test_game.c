@@ -297,6 +297,7 @@ static void build_stage(Prep *p)
     src_patch_err_free(&setup);
     if (app->bounce_dirty) stage_source(p, "src\\pl_bounce.c");
     if (app->cancel_dirty) stage_source(p, "src\\pl_com.c");
+    if (app->pds_dirty) stage_source(p, "src\\pl_pds.c");
     if (app->normal_whiff_dirty) stage_source(p, "src\\pl_act.c");
     for (size_t i = 0; i < app->edited_whiffs.n; i++) {
         char *path = whiff_path(p, app->edited_whiffs.v[i].entry->file_path);
@@ -335,6 +336,8 @@ static void build_stage(Prep *p)
         util_die("Could not write temporary chain rules");
     if (app->from_dirty && !c_data_save_nml_from_rules(p->prepared.mirror, app->from_rules.v, app->from_rules.n))
         util_die("Could not write temporary from rules");
+    if (app->pds_dirty && !c_data_save_pds(p->prepared.mirror, &app->pds_data))
+        util_die("Could not write temporary PDS rules");
     if (app->normal_whiff_dirty && !c_data_save_atck_gauge_tbl(p->prepared.mirror, app->atck_gauge_tbl.v, app->atck_gauge_tbl.n))
         util_die("Could not write temporary gauge table");
     for (size_t i = 0; i < app->edited_whiffs.n; i++) {

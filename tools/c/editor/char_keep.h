@@ -52,6 +52,7 @@ typedef struct NavLoad {
     int64_t rbeat_default_air[2];
     ChainOffVec chain_off;
     NmlFromVec from;
+    PdsData pds;
     IntVec gauge;
     InputLog *log;  /* what the read saw: owned; the App keeps it while the character is shown, a kept entry while it waits */
     int spans_open; /* the read's timing spans still open: a die jumps out of them, nav_read_guarded ends them */

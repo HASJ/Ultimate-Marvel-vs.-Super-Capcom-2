@@ -306,6 +306,7 @@ static bool write_folder(App *app, const char *root, const AppSaveGen *gen, cons
     pyjson_obj_set(dirty, "rbeat", pyjson_new_bool(app->rbeat_dirty));
     pyjson_obj_set(dirty, "chain", pyjson_new_bool(app->chain_dirty));
     pyjson_obj_set(dirty, "from", pyjson_new_bool(app->from_dirty));
+    pyjson_obj_set(dirty, "pds", pyjson_new_bool(app->pds_dirty));
     pyjson_obj_set(dirty, "gauge", pyjson_new_bool(app->normal_whiff_dirty));
     pyjson_obj_set(dirty, "overrides", pyjson_new_bool(app_overrides_dirty(app)));
     pyjson_obj_set(ix, "dirty", dirty);
@@ -560,9 +561,9 @@ static bool has_file(const Draft *d, const char *rel)
 }
 
 /* The areas of a draft: each restored only when every file it needs is the draft's and none is stale. */
-enum { PART_DATA, PART_BOUNCE, PART_COM, PART_GAUGE, PART_WHIFFS, PART_STAGE, PART_OVERRIDES, PARTS };
+enum { PART_DATA, PART_BOUNCE, PART_COM, PART_PDS, PART_GAUGE, PART_WHIFFS, PART_STAGE, PART_OVERRIDES, PARTS };
 static const char *const part_names[PARTS] = {"character data", "bounces", "cancels, reverse beat, chains or from limits",
-                                              "gauge", "special whiffs", "staged source edits", "movelist page"};
+                                              "PDS", "gauge", "special whiffs", "staged source edits", "movelist page"};
 
 typedef struct {
     bool present[PARTS], ok[PARTS];
@@ -587,6 +588,7 @@ static void plan_parts(const App *app, const Draft *d, Parts *p)
     p->present[PART_DATA] = jbool(dirty, "data");
     p->present[PART_BOUNCE] = jbool(dirty, "bounce");
     p->present[PART_COM] = jbool(dirty, "cancel") || jbool(dirty, "rbeat") || jbool(dirty, "chain") || jbool(dirty, "from");
+    p->present[PART_PDS] = jbool(dirty, "pds");
     p->present[PART_GAUGE] = jbool(dirty, "gauge");
     p->present[PART_OVERRIDES] = jbool(dirty, "overrides");
     const PyJson *whiffs = jarr(d->ix, "whiffs"), *ops = jarr(d->ix, "ops"), *touched = jarr(d->ix, "stage_files");
@@ -601,6 +603,7 @@ static void plan_parts(const App *app, const Draft *d, Parts *p)
     }
     need(d, p, PART_BOUNCE, "src/pl_bounce.c", true);
     need(d, p, PART_COM, "src/pl_com.c", true);
+    need(d, p, PART_PDS, "src/pl_pds.c", true);
     need(d, p, PART_GAUGE, "src/pl_act.c", true);
     snprintf(rel, sizeof rel, "tools/move_editor/move_overrides/char_%02x.json", (unsigned)(app->char_id & 0xff));
     need(d, p, PART_OVERRIDES, rel, false);
@@ -828,6 +831,7 @@ static bool kind_of_part(int part, int kind)
         return kind == APP_CH_FRAME || kind == APP_CH_BOX || kind == APP_CH_BOX_SET || kind == APP_CH_HIT_ROW;
     case PART_BOUNCE: return kind == APP_CH_BOUNCE;
     case PART_COM: return kind == APP_CH_CANCEL || kind == APP_CH_RBEAT || kind == APP_CH_CHAINS || kind == APP_CH_FROM;
+    case PART_PDS: return kind == APP_CH_PDS;
     case PART_GAUGE: return kind == APP_CH_GAUGE;
     case PART_WHIFFS: return kind == APP_CH_WHIFF;
     case PART_STAGE: return kind == APP_CH_SOURCE;
@@ -979,6 +983,12 @@ bool app_drafts_restore(App *app)
                 c_data_nml_from_rules_free(&app->from_rules);
                 app->from_rules = v;
             }
+        }
+        if (p.ok[PART_PDS]) {
+            PdsData v = {0};
+            c_data_parse_pds(d.files, &v);
+            c_data_pds_free(&app->pds_data);
+            app->pds_data = v;
         }
         if (p.ok[PART_GAUGE]) {
             IntVec v = {0};

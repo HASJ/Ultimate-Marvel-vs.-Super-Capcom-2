@@ -182,6 +182,7 @@ void nav_load_free(NavLoad *ld)
     c_data_rbeat_rules_free(&ld->rbeat);
     c_data_chain_off_rules_free(&ld->chain_off);
     c_data_nml_from_rules_free(&ld->from);
+    c_data_pds_free(&ld->pds);
     VEC_FREE(&ld->gauge);
     free(ld->err);
     free(ld);
@@ -241,6 +242,7 @@ static void nav_read(App *app, int char_id, NavLoad *ld)
     ld->rbeat_default = c_data_parse_rbeat_default(root, char_id, ld->rbeat_default_air);
     c_data_parse_chain_off_rules(root, &ld->chain_off);
     c_data_parse_nml_from_rules(root, &ld->from);
+    c_data_parse_pds(root, &ld->pds);
     c_data_parse_atck_gauge_tbl(root, &ld->gauge);
     c_data_parse_chain_tables(root, char_id, &ld->chain);
     nav_span_end(ld);
@@ -449,7 +451,7 @@ static bool nav_keepable(const App *app)
     StrList areas = app_unsaved_areas(app);
     bool clean = areas.n == 0;
     strlist_free(&areas);
-    return clean && !app->dirty_data && !app->dirty_src_c && !app->bounce_dirty && !app->cancel_dirty && !app->rbeat_dirty && !app->chain_dirty && !app->from_dirty &&
+    return clean && !app->dirty_data && !app->dirty_src_c && !app->bounce_dirty && !app->cancel_dirty && !app->rbeat_dirty && !app->chain_dirty && !app->from_dirty && !app->pds_dirty &&
            !app->normal_whiff_dirty && !app->undo_stack.n && !app->redo_stack.n &&
            (!app->src_stage || (!app->src_stage->ops.n && !app->src_stage->touched.n));
 }
@@ -477,6 +479,7 @@ static NavLoad *nav_detach(App *app)
     old->rbeat = app->rbeat_rules;
     old->chain_off = app->chain_off_rules;
     old->from = app->from_rules;
+    old->pds = app->pds_data;
     old->gauge = app->atck_gauge_tbl;
     old->log = app->char_log;
     old->idx_gen = app->char_idx_gen;
@@ -495,6 +498,7 @@ static NavLoad *nav_detach(App *app)
     app->rbeat_rules = (RbeatVec){0};
     app->chain_off_rules = (ChainOffVec){0};
     app->from_rules = (NmlFromVec){0};
+    app->pds_data = (PdsData){0};
     app->atck_gauge_tbl = (IntVec){0};
     app->char_log = NULL;
     return old;
@@ -711,6 +715,8 @@ bool app_load_char(App *app, int char_id, bool prompt_dirty)
     ld->chain_off = (ChainOffVec){0};
     app->from_rules = ld->from;
     ld->from = (NmlFromVec){0};
+    app->pds_data = ld->pds;
+    ld->pds = (PdsData){0};
     app->atck_gauge_tbl = ld->gauge;
     ld->gauge = (IntVec){0};
     app->char_log = ld->log;
@@ -742,6 +748,7 @@ bool app_load_char(App *app, int char_id, bool prompt_dirty)
     app->rbeat_dirty = false;
     app->chain_dirty = false;
     app->from_dirty = false;
+    app->pds_dirty = false;
     app->normal_whiff_dirty = false;
     snapshots_clear(&app->undo_stack);
     snapshots_clear(&app->redo_stack);
@@ -1647,6 +1654,7 @@ StrList app_unsaved_areas(const App *app)
     if (app->rbeat_dirty) strlist_push(&areas, "reverse beat");
     if (app->chain_dirty) strlist_push(&areas, "chains");
     if (app->from_dirty) strlist_push(&areas, "from limits");
+    if (app->pds_dirty) strlist_push(&areas, "PDS");
     if (app->normal_whiff_dirty || app->edited_whiffs.n) strlist_push(&areas, "gauge");
     if (app_overrides_dirty(app)) strlist_push(&areas, "movelist page");
     return areas;

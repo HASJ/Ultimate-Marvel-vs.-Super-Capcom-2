@@ -1364,7 +1364,8 @@ static void test_the_unsaved_warning_names_every_kind(void)
         {offsetof(App, dirty_data), "character data", false}, {offsetof(App, dirty_src_c), "source", true},
         {offsetof(App, bounce_dirty), "bounces", true},       {offsetof(App, cancel_dirty), "cancels", true},
         {offsetof(App, rbeat_dirty), "reverse beat", true},   {offsetof(App, chain_dirty), "chains", true},
-        {offsetof(App, from_dirty), "from limits", true},     {offsetof(App, normal_whiff_dirty), "gauge", true},
+        {offsetof(App, from_dirty), "from limits", true},     {offsetof(App, pds_dirty), "PDS", true},
+        {offsetof(App, normal_whiff_dirty), "gauge", true},
     };
     for (size_t k = 0; k < sizeof kinds / sizeof *kinds; k++) {
         bool *flag = (bool *)((char *)app + kinds[k].field);

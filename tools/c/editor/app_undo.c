@@ -82,6 +82,7 @@ struct EditorSnapshot {
     RbeatVec rbeat_rules;
     ChainOffVec chain_off_rules;
     NmlFromVec from_rules;
+    PdsData pds_data;
     IntVec atck_gauge_tbl;
     AppEditedWhiffs edited_whiffs;
     bool dirty_data;
@@ -308,7 +309,7 @@ static bool disk_image_capture(App *app, EditorSnapshot *snap)
         if (!disk_add(disk, rel)) return false;
     }
     return disk_add(disk, "src/pl_act.c") && disk_add(disk, "src/pl_bounce.c") &&
-           disk_add(disk, "src/pl_com.c");
+           disk_add(disk, "src/pl_com.c") && disk_add(disk, "src/pl_pds.c");
 }
 
 static bool same_source_file(const SourceImageFile *a, const SourceImageFile *b)
@@ -474,12 +475,13 @@ bool app_baseline_accept(App *app, const StrList *rels, char **err)
     char own_src[32], ov_rel[64];
     snprintf(own_src, sizeof own_src, "src/s_pl%02x.c", (unsigned)app->char_id);
     snprintf(ov_rel, sizeof ov_rel, "tools/move_editor/move_overrides/char_%02x.json", (unsigned)app->char_id);
-    bool stage = false, bounce = false, com = false, act = false, chains = false, ov = false;
+    bool stage = false, bounce = false, com = false, pds = false, act = false, chains = false, ov = false;
     for (size_t i = 0; i < rels->n; i++) {
         const char *r = rels->v[i];
         if (image_file(base->source, r)) stage = true;
         bounce |= rel_is(r, "src/pl_bounce.c");
         com |= rel_is(r, "src/pl_com.c");
+        pds |= rel_is(r, "src/pl_pds.c");
         act |= rel_is(r, "src/pl_act.c");
         chains |= rel_is(r, own_src);
         ov |= rel_is(r, ov_rel);
@@ -556,6 +558,23 @@ bool app_baseline_accept(App *app, const StrList *rels, char **err)
         ACCEPT_TABLE(NmlFromVec, from_rules, c_data_parse_nml_from_rules, c_data_nml_from_rules_copy,
                      c_data_nml_from_rules_free, from_equal);
         app->rbeat_default = c_data_parse_rbeat_default(root, app->char_id, app->rbeat_default_air);
+    }
+    if (pds) {
+        PdsData pds_nv = {0};
+        c_data_parse_pds(root, &pds_nv);
+        for (size_t i = 0; i < nh; i++)
+            if (c_data_pds_equal(&h[i]->pds_data, &base->pds_data)) {
+                PdsData pds_c = c_data_pds_copy(&pds_nv);
+                c_data_pds_free(&h[i]->pds_data);
+                h[i]->pds_data = pds_c;
+            }
+        if (c_data_pds_equal(&app->pds_data, &base->pds_data)) {
+            PdsData pds_c = c_data_pds_copy(&pds_nv);
+            c_data_pds_free(&app->pds_data);
+            app->pds_data = pds_c;
+        }
+        c_data_pds_free(&base->pds_data);
+        base->pds_data = pds_nv;
     }
     if (act) ACCEPT_TABLE(IntVec, atck_gauge_tbl, parse_gauge, c_data_intvec_copy, intvec_free, intvec_equal);
     if (chains) {
@@ -639,6 +658,7 @@ static EditorSnapshot *capture_snapshot(App *app, bool fresh)
     snap->rbeat_rules = c_data_rbeat_rules_copy(app->rbeat_rules.v, app->rbeat_rules.n);
     snap->chain_off_rules = c_data_chain_off_rules_copy(app->chain_off_rules.v, app->chain_off_rules.n);
     snap->from_rules = c_data_nml_from_rules_copy(app->from_rules.v, app->from_rules.n);
+    snap->pds_data = c_data_pds_copy(&app->pds_data);
     snap->atck_gauge_tbl = c_data_intvec_copy(app->atck_gauge_tbl.v, app->atck_gauge_tbl.n);
     snap->edited_whiffs = edited_whiffs_copy(&app->edited_whiffs);
     for (size_t i = 0; i < cd->whiff_gauges.n; i++) {
@@ -712,6 +732,7 @@ bool app_saved_data(const App *app, AppSavedData *out)
     out->rbeat_rules = &b->rbeat_rules;
     out->chain_off_rules = &b->chain_off_rules;
     out->from_rules = &b->from_rules;
+    out->pds_data = &b->pds_data;
     out->atck_gauge_tbl = &b->atck_gauge_tbl;
     out->whiffs = &b->effective_whiffs;
     out->overrides = b->overrides;
@@ -744,6 +765,7 @@ void app_snapshot_free(EditorSnapshot *snap)
     c_data_rbeat_rules_free(&snap->rbeat_rules);
     c_data_chain_off_rules_free(&snap->chain_off_rules);
     c_data_nml_from_rules_free(&snap->from_rules);
+    c_data_pds_free(&snap->pds_data);
     VEC_FREE(&snap->atck_gauge_tbl);
     edited_whiffs_free(&snap->edited_whiffs);
     src_stage_ops_free(&snap->src_ops);
@@ -771,6 +793,7 @@ static StrList snapshot_writes(const App *app, const EditorSnapshot *snap)
     if (!cancel_equal(&snap->cancel_rules, &base->cancel_rules) || !rbeat_equal(&snap->rbeat_rules, &base->rbeat_rules) ||
         !chain_off_equal(&snap->chain_off_rules, &base->chain_off_rules) || !from_equal(&snap->from_rules, &base->from_rules))
         strlist_push(&rels, "src/pl_com.c");
+    if (!c_data_pds_equal(&snap->pds_data, &base->pds_data)) strlist_push(&rels, "src/pl_pds.c");
     if (!intvec_equal(&snap->atck_gauge_tbl, &base->atck_gauge_tbl)) strlist_push(&rels, "src/pl_act.c");
     if (!json_same(snap->overrides, base->overrides)) {
         char ov[64];
@@ -992,6 +1015,7 @@ void app_recompute_dirty(App *app)
     app->rbeat_dirty = !rbeat_equal(&app->rbeat_rules, &base->rbeat_rules);
     app->chain_dirty = !chain_off_equal(&app->chain_off_rules, &base->chain_off_rules);
     app->from_dirty = !from_equal(&app->from_rules, &base->from_rules);
+    app->pds_dirty = !c_data_pds_equal(&app->pds_data, &base->pds_data);
     app->normal_whiff_dirty = !same_bytes(app->atck_gauge_tbl.v, app->atck_gauge_tbl.n * sizeof(int64_t),
                                          base->atck_gauge_tbl.v, base->atck_gauge_tbl.n * sizeof(int64_t));
     for (size_t i = 0; i < app->edited_whiffs.n; ) {
@@ -1002,7 +1026,7 @@ void app_recompute_dirty(App *app)
         } else i++;
     }
     app->dirty_src_c = app->bounce_dirty || app->cancel_dirty || app->rbeat_dirty || app->chain_dirty || app->from_dirty ||
-                       app->normal_whiff_dirty ||
+                       app->pds_dirty || app->normal_whiff_dirty ||
                        app->edited_whiffs.n || (app->src_stage && app->src_stage->ops.n);
 }
 
@@ -1071,6 +1095,10 @@ bool app_restore_snapshot(App *app, const EditorSnapshot *snap)
     NmlFromVec fr_copy = c_data_nml_from_rules_copy(snap->from_rules.v, snap->from_rules.n);
     c_data_nml_from_rules_free(&app->from_rules);
     app->from_rules = fr_copy;
+
+    PdsData pds_copy = c_data_pds_copy(&snap->pds_data);
+    c_data_pds_free(&app->pds_data);
+    app->pds_data = pds_copy;
 
     IntVec tbl_copy = c_data_intvec_copy(snap->atck_gauge_tbl.v, snap->atck_gauge_tbl.n);
     VEC_FREE(&app->atck_gauge_tbl);

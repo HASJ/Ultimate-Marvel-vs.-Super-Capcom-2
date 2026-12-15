@@ -236,6 +236,7 @@ static void fresh_root(void)
     }
     copy_in("src/pl_act.c");
     copy_in("src/pl_bounce.c");
+    copy_in("src/pl_pds.c");
     copy_in("src/pl_com.c");
     char *shot = in_root("src/shl00_00.c"); /* a shot file of one literal speed (test_save_writes_a_staged_shot_speed) */
     put_file(shot, SHOT_FILE);
@@ -1852,6 +1853,9 @@ static void test_save_backs_up_then_writes_in_the_python_order(void)
     }
     app->bounce_dirty = true;
     app->cancel_dirty = true;
+    PdsOptRule opt = {0, 0x12, 42, 6, util_xstrdup("save test")};
+    VEC_PUSH(&app->pds_data.opts, opt);
+    app->pds_dirty = true;
     CHECK(stage_op(app, prop_op("walk_fwd", 1100)));
     PyJson *traits = pyjson_new_array();
     pyjson_arr_append(traits, pyjson_new_cstr("Saved in order"));
@@ -1864,7 +1868,7 @@ static void test_save_backs_up_then_writes_in_the_python_order(void)
     char *files = snapshot_files(app);
     const char *order[] = {"ports/build-dist/disc/PL00_DAT.BIN", "data/char_00.c", "data/frame_box00.c",
                            "data/hit_00.c", "data/hit_dt00.c", whiff_rel ? whiff_rel : "data/hit_dt00.c",
-                           "src/pl_act.c", "src/pl_bounce.c", "src/pl_com.c", "src/chrmove.c",
+                           "src/pl_act.c", "src/pl_bounce.c", "src/pl_com.c", "src/pl_pds.c", "src/chrmove.c",
                            "tools/move_editor/move_overrides/char_00.json"};
     StrList got = {0};
     for (const char *p = files; *p;) {
@@ -1888,6 +1892,10 @@ static void test_save_backs_up_then_writes_in_the_python_order(void)
     strlist_free(&got);
     free(files);
     CHECK(!app->dirty_data && !app->normal_whiff_dirty && !app->bounce_dirty && !app->cancel_dirty);
+    PdsData saved;
+    c_data_parse_pds(root, &saved);
+    CHECK(!app->pds_dirty && c_data_pds_equal(&saved, &app->pds_data));
+    c_data_pds_free(&saved);
     CHECK_INT_EQ(app->edited_whiffs.n, 0);
     CHECK_INT_EQ(app->src_stage->ops.n, 0);
     CHECK(!app_overrides_dirty(app));

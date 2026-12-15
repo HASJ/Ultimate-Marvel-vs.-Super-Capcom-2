@@ -1060,6 +1060,9 @@ void c_data_parse_bounce_rules(const char *root, BounceVec *out)
                 char *cmt = cd_grp(rm, 2);
                 char *note = util_py_strip(cmt ? cmt : "");
                 snprintf(side_note, sizeof r->air_note, "%s", note);
+                size_t slen = strlen(side_note);
+                while (slen && (side_note[slen - 1] == ' ' || side_note[slen - 1] == '\t'))
+                    side_note[--slen] = '\0';
                 free(note);
             }
             strlist_free(&parts);
@@ -1552,10 +1555,10 @@ void c_data_rbeat_rules_free(RbeatVec *v)
    Read and written as rbeat_rules[] are: the save rewrites the region between the markers only, with the line ends the
    file has. */
 
-/* the text between the markers (owned by the cd_tmp mark), NULL when the file or the markers are missing */
-static char *cd_region_body(const char *root, const char *begin, const char *end)
+/* the text between the markers in rel (owned by the cd_tmp mark), NULL when the file or the markers are missing */
+static char *cd_file_region_body(const char *root, const char *rel, const char *begin, const char *end)
 {
-    char *path = cd_tmp(cd_join(root, "src/pl_com.c"));
+    char *path = cd_tmp(cd_join(root, rel));
     char pat[160];
     PyReMatch *m;
     char *body;
@@ -1568,19 +1571,18 @@ static char *cd_region_body(const char *root, const char *begin, const char *end
     return body;
 }
 
-/* rewrites the region between the markers with body (rows, each "\t{ ... },...\n"), keeping the file's line ends */
-static bool cd_save_region(const char *root, const char *begin, const char *end, const char *rows)
+static char *cd_region_body(const char *root, const char *begin, const char *end)
 {
-    size_t mk = cd_mark();
-    char *path = cd_tmp(cd_join(root, "src/pl_com.c"));
+    return cd_file_region_body(root, "src/pl_com.c", begin, end);
+}
+
+/* replaces one marker region inside source text (owned by cd_tmp mark), writing match count to out_count */
+static char *cd_replace_region(const char *text, const char *begin, const char *end, const char *rows, size_t *out_count)
+{
     char pat[160];
     StrBuf tpl;
-    char *new_text;
-    size_t count = 0;
-    if (!util_file_exists(path)) {
-        cd_release(mk);
-        return false;
-    }
+    char *res;
+    *out_count = 0;
     snprintf(pat, sizeof pat, "(/\\*\\s*%s\\s*\\*/)(.*?)(/\\*\\s*%s\\s*\\*/)", begin, end);
     sb_init(&tpl);
     sb_puts(&tpl, "\\g<1>\n");
@@ -1589,8 +1591,23 @@ static bool cd_save_region(const char *root, const char *begin, const char *end,
         sb_putc(&tpl, *p);
     }
     sb_puts(&tpl, "\t\\g<3>");
-    new_text = cd_tmp(pyre_subn(pyre_cached(pat, PYRE_S), tpl.s, cd_tmp(cd_read_source_or_die(path)), 1, &count));
+    res = cd_tmp(pyre_subn(pyre_cached(pat, PYRE_S), tpl.s, text, 1, out_count));
     sb_free(&tpl);
+    return res;
+}
+
+/* rewrites the region between the markers in rel with rows, keeping the file's line ends */
+static bool cd_file_save_region(const char *root, const char *rel, const char *begin, const char *end, const char *rows)
+{
+    size_t mk = cd_mark();
+    char *path = cd_tmp(cd_join(root, rel));
+    char *new_text;
+    size_t count = 0;
+    if (!util_file_exists(path)) {
+        cd_release(mk);
+        return false;
+    }
+    new_text = cd_replace_region(cd_tmp(cd_read_source_or_die(path)), begin, end, rows, &count);
     if (count == 0) {
         cd_release(mk);
         return false;
@@ -1598,6 +1615,11 @@ static bool cd_save_region(const char *root, const char *begin, const char *end,
     cd_write_same_eol(path, new_text);
     cd_release(mk);
     return true;
+}
+
+static bool cd_save_region(const char *root, const char *begin, const char *end, const char *rows)
+{
+    return cd_file_save_region(root, "src/pl_com.c", begin, end, rows);
 }
 
 /* the rows of a region: { body } and the comment after it, the body split at its top-level commas */
@@ -1835,6 +1857,237 @@ void c_data_nml_from_rules_free(NmlFromVec *v)
 {
     for (size_t i = 0; i < v->n; i++) free(v->v[i].comment);
     VEC_FREE(v);
+}
+
+/* ---- pds_rules[], pds_move_opts[], and pds_exempt_installs[] of src/pl_pds.c ---- */
+
+static const PdsInstallDef PDS_INSTALL_DEFS[] = {
+    {1, 0x12, -1, "PDS_INST_HAYATO_FIELD", "Plasma Field"},
+    {2, 0x05, -1, "PDS_INST_STRIDER_OUROBOROS", "Ouroboros"},
+    {3, 0x07, 0x39, "PDS_INST_WOLVERINE_CHARGE", "Berserker Charge"},
+    {4, 0x29, -1, "PDS_INST_JUGGERNAUT_POWERUP", "Power Up"},
+    {5, 0x2F, -1, "PDS_INST_SAMURAI_ELEMENT", "Elemental Install (Fire/Ice/Thunder)"},
+    {6, 0x01, -1, "PDS_INST_ZANGIEF_MECHA", "Mecha Zangief"},
+    {7, 0x32, -1, "PDS_INST_COLOSSUS_ARMOR", "Super Armor"},
+    {8, 0x31, -1, "PDS_INST_SPIRAL_DANCE", "Metamorphosis / Speed Up"},
+    {9, 0x03, -1, "PDS_INST_MORRIGAN_MIRROR", "Astral Vision"},
+    {10, 0x2D, -1, "PDS_INST_SHUMA_CHAOS", "Chaos Dimension"},
+};
+
+const PdsInstallDef *c_data_pds_install_defs(size_t *out_n)
+{
+    if (out_n) *out_n = sizeof PDS_INSTALL_DEFS / sizeof PDS_INSTALL_DEFS[0];
+    return PDS_INSTALL_DEFS;
+}
+
+const PdsInstallDef *c_data_pds_install_for_char(int64_t char_id)
+{
+    for (size_t i = 0; i < sizeof PDS_INSTALL_DEFS / sizeof PDS_INSTALL_DEFS[0]; i++) {
+        if (PDS_INSTALL_DEFS[i].char_id == char_id ||
+            (PDS_INSTALL_DEFS[i].char_id2 >= 0 && PDS_INSTALL_DEFS[i].char_id2 == char_id))
+            return &PDS_INSTALL_DEFS[i];
+    }
+    return NULL;
+}
+
+const PdsInstallDef *c_data_pds_install_by_id(int64_t id)
+{
+    for (size_t i = 0; i < sizeof PDS_INSTALL_DEFS / sizeof PDS_INSTALL_DEFS[0]; i++)
+        if (PDS_INSTALL_DEFS[i].id == id) return &PDS_INSTALL_DEFS[i];
+    return NULL;
+}
+
+void c_data_parse_pds(const char *root, PdsData *out)
+{
+    size_t mk = cd_mark();
+    char *rules_reg, *opts_reg, *inst_reg;
+    memset(out, 0, sizeof *out);
+
+    rules_reg = cd_file_region_body(root, "src/pl_pds.c", "PDS_RULES_BEGIN", "PDS_RULES_END");
+    if (rules_reg) {
+        CdRows rows = cd_region_rows(rules_reg);
+        for (size_t i = 0; i < rows.n; i++) {
+            const StrList *p = &rows.v[i].parts;
+            PdsExemptRule r;
+            if (p->n < 2) continue;
+            r.pl_type = cd_char_value(p->v[0]);
+            r.atck_no = py_int0(p->v[1]);
+            if (r.pl_type == 0xFF && r.atck_no == 0xFF) continue;
+            r.comment = util_xstrdup(rows.v[i].comment ? rows.v[i].comment : "");
+            VEC_PUSH(&out->exempt, r);
+        }
+        cd_rows_free(&rows);
+    }
+
+    opts_reg = cd_file_region_body(root, "src/pl_pds.c", "PDS_OPTS_BEGIN", "PDS_OPTS_END");
+    if (opts_reg) {
+        CdRows rows = cd_region_rows(opts_reg);
+        for (size_t i = 0; i < rows.n; i++) {
+            const StrList *p = &rows.v[i].parts;
+            PdsOptRule r;
+            if (p->n < 4) continue;
+            r.pl_type = cd_char_value(p->v[0]);
+            if (r.pl_type == 0xFF) continue;
+            r.atck_no = py_int0(p->v[1]);
+            r.group = py_int0(p->v[2]);
+            r.free_uses = py_int0(p->v[3]);
+            r.comment = util_xstrdup(rows.v[i].comment ? rows.v[i].comment : "");
+            VEC_PUSH(&out->opts, r);
+        }
+        cd_rows_free(&rows);
+    }
+
+    inst_reg = cd_file_region_body(root, "src/pl_pds.c", "PDS_INSTALLS_BEGIN", "PDS_INSTALLS_END");
+    if (inst_reg) {
+        StrList lines = util_py_splitlines(inst_reg, false);
+        PyRe *inst_re = pyre_cached("^\\s*([A-Za-z_][A-Za-z0-9_]*|0[xX][0-9a-fA-F]+|[0-9]+)\\s*,?\\s*(?:/\\*(.*?)\\*/)?", 0);
+        for (size_t li = 0; li < lines.n; li++) {
+            PyReMatch *m = pyre_search(inst_re, lines.v[li], 0, PYRE_END);
+            PdsInstallRule r = {0};
+            char *tok;
+            const PdsInstallDef *def = NULL;
+            if (!m) continue;
+            tok = cd_grp(m, 1);
+            for (size_t k = 0; k < sizeof PDS_INSTALL_DEFS / sizeof PDS_INSTALL_DEFS[0]; k++) {
+                if (!strcmp(tok, PDS_INSTALL_DEFS[k].sym)) {
+                    def = &PDS_INSTALL_DEFS[k];
+                    break;
+                }
+            }
+            r.id = def ? def->id : py_int0(tok);
+            if (r.id > 0) {
+                char *cmt = cd_grp(m, 2);
+                r.comment = util_py_strip(cmt ? cmt : "");
+                VEC_PUSH(&out->installs, r);
+            }
+            pyre_match_free(m);
+        }
+        strlist_free(&lines);
+    }
+
+    cd_release(mk);
+}
+
+static void pds_append_comment(StrBuf *sb, const char *comment)
+{
+    if (comment && *comment) sb_printf(sb, "\t/* %s */\n", comment);
+    else sb_putc(sb, '\n');
+}
+
+bool c_data_save_pds(const char *root, const PdsData *pds)
+{
+    size_t mk = cd_mark();
+    char *path = cd_tmp(cd_join(root, "src/pl_pds.c"));
+    StrBuf rbody, obody, ibody;
+    char *text;
+    size_t c1 = 0, c2 = 0, c3 = 0;
+    if (!pds || !util_file_exists(path)) {
+        cd_release(mk);
+        return false;
+    }
+    sb_init(&rbody);
+    sb_puts(&rbody, "");
+    for (size_t i = 0; i < pds->exempt.n; i++) {
+        const PdsExemptRule *r = &pds->exempt.v[i];
+        char symbuf[32];
+        sb_printf(&rbody, "\t{ %s, 0x%02llx },", cd_char_sym(r->pl_type, symbuf, sizeof symbuf),
+                  (unsigned long long)(r->atck_no & 0xff));
+        pds_append_comment(&rbody, r->comment);
+    }
+    sb_init(&obody);
+    sb_puts(&obody, "");
+    for (size_t i = 0; i < pds->opts.n; i++) {
+        const PdsOptRule *r = &pds->opts.v[i];
+        char symbuf[32];
+        sb_printf(&obody, "\t{ %s, 0x%02llx, %lld, %lld },", cd_char_sym(r->pl_type, symbuf, sizeof symbuf),
+                  (unsigned long long)(r->atck_no & 0xff), (long long)r->group, (long long)r->free_uses);
+        pds_append_comment(&obody, r->comment);
+    }
+    sb_init(&ibody);
+    sb_puts(&ibody, "");
+    for (size_t i = 0; i < pds->installs.n; i++) {
+        const PdsInstallRule *r = &pds->installs.v[i];
+        const PdsInstallDef *def = c_data_pds_install_by_id(r->id);
+        if (def) sb_printf(&ibody, "\t%s,", def->sym);
+        else sb_printf(&ibody, "\t%lld,", (long long)r->id);
+        pds_append_comment(&ibody, r->comment);
+    }
+
+    text = cd_tmp(cd_read_source_or_die(path));
+    text = cd_replace_region(text, "PDS_RULES_BEGIN", "PDS_RULES_END", rbody.s, &c1);
+    text = cd_replace_region(text, "PDS_OPTS_BEGIN", "PDS_OPTS_END", obody.s, &c2);
+    text = cd_replace_region(text, "PDS_INSTALLS_BEGIN", "PDS_INSTALLS_END", ibody.s, &c3);
+    sb_free(&rbody);
+    sb_free(&obody);
+    sb_free(&ibody);
+    if (!c1 || !c2 || !c3) {
+        cd_release(mk);
+        return false;
+    }
+    cd_write_same_eol(path, text);
+    cd_release(mk);
+    return true;
+}
+
+PdsData c_data_pds_copy(const PdsData *src)
+{
+    PdsData out = {0};
+    if (!src) return out;
+    for (size_t i = 0; i < src->exempt.n; i++) {
+        PdsExemptRule r = src->exempt.v[i];
+        r.comment = r.comment ? util_xstrdup(r.comment) : NULL;
+        VEC_PUSH(&out.exempt, r);
+    }
+    for (size_t i = 0; i < src->opts.n; i++) {
+        PdsOptRule r = src->opts.v[i];
+        r.comment = r.comment ? util_xstrdup(r.comment) : NULL;
+        VEC_PUSH(&out.opts, r);
+    }
+    for (size_t i = 0; i < src->installs.n; i++) {
+        PdsInstallRule r = src->installs.v[i];
+        r.comment = r.comment ? util_xstrdup(r.comment) : NULL;
+        VEC_PUSH(&out.installs, r);
+    }
+    return out;
+}
+
+void c_data_pds_free(PdsData *pds)
+{
+    if (!pds) return;
+    for (size_t i = 0; i < pds->exempt.n; i++) free(pds->exempt.v[i].comment);
+    VEC_FREE(&pds->exempt);
+    for (size_t i = 0; i < pds->opts.n; i++) free(pds->opts.v[i].comment);
+    VEC_FREE(&pds->opts);
+    for (size_t i = 0; i < pds->installs.n; i++) free(pds->installs.v[i].comment);
+    VEC_FREE(&pds->installs);
+}
+
+static bool pds_same_str(const char *a, const char *b)
+{
+    return !strcmp(a ? a : "", b ? b : "");
+}
+
+bool c_data_pds_equal(const PdsData *a, const PdsData *b)
+{
+    if (a == b) return true;
+    if (!a || !b) return false;
+    if (a->exempt.n != b->exempt.n || a->opts.n != b->opts.n || a->installs.n != b->installs.n) return false;
+    for (size_t i = 0; i < a->exempt.n; i++) {
+        const PdsExemptRule *x = &a->exempt.v[i], *y = &b->exempt.v[i];
+        if (x->pl_type != y->pl_type || x->atck_no != y->atck_no || !pds_same_str(x->comment, y->comment))
+            return false;
+    }
+    for (size_t i = 0; i < a->opts.n; i++) {
+        const PdsOptRule *x = &a->opts.v[i], *y = &b->opts.v[i];
+        if (x->pl_type != y->pl_type || x->atck_no != y->atck_no || x->group != y->group ||
+            x->free_uses != y->free_uses || !pds_same_str(x->comment, y->comment))
+            return false;
+    }
+    for (size_t i = 0; i < a->installs.n; i++) {
+        const PdsInstallRule *x = &a->installs.v[i], *y = &b->installs.v[i];
+        if (x->id != y->id || !pds_same_str(x->comment, y->comment)) return false;
+    }
+    return true;
 }
 
 void c_data_parse_chain_tables(const char *root, int64_t char_id, StrMap *out)

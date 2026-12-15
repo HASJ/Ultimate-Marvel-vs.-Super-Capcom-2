@@ -177,6 +177,38 @@ typedef struct {
 typedef VEC(NmlFromRule) NmlFromVec;
 
 typedef struct {
+    int64_t pl_type, atck_no;
+    char *comment;
+} PdsExemptRule;
+typedef VEC(PdsExemptRule) PdsExemptVec;
+
+typedef struct {
+    int64_t pl_type, atck_no, group, free_uses;
+    char *comment;
+} PdsOptRule;
+typedef VEC(PdsOptRule) PdsOptVec;
+
+typedef struct {
+    int64_t id;
+    char *comment;
+} PdsInstallRule;
+typedef VEC(PdsInstallRule) PdsInstallVec;
+
+typedef struct {
+    PdsExemptVec exempt;
+    PdsOptVec opts;
+    PdsInstallVec installs;
+} PdsData;
+
+typedef struct {
+    int64_t id;
+    int64_t char_id;
+    int64_t char_id2; /* -1 when single character; 0x39 (Bone Wolverine) for Wolverine */
+    const char *sym;
+    const char *label;
+} PdsInstallDef;
+
+typedef struct {
     int64_t group, anim_idx;
     char *seq_name;
     char *display_label;
@@ -350,6 +382,14 @@ void c_data_parse_nml_from_rules(const char *root, NmlFromVec *out);
 bool c_data_save_nml_from_rules(const char *root, const NmlFromRule *rules, size_t n);
 NmlFromVec c_data_nml_from_rules_copy(const NmlFromRule *v, size_t n);
 void c_data_nml_from_rules_free(NmlFromVec *v);
+const PdsInstallDef *c_data_pds_install_defs(size_t *out_n);
+const PdsInstallDef *c_data_pds_install_for_char(int64_t char_id);
+const PdsInstallDef *c_data_pds_install_by_id(int64_t id);
+void c_data_parse_pds(const char *root, PdsData *out);
+bool c_data_save_pds(const char *root, const PdsData *pds);
+PdsData c_data_pds_copy(const PdsData *src);
+void c_data_pds_free(PdsData *pds);
+bool c_data_pds_equal(const PdsData *a, const PdsData *b);
 /* parse_chain_tables: name -> IntVec * (4 values), in insertion order. */
 void c_data_parse_chain_tables(const char *root, int64_t char_id, StrMap *out);
 void c_data_free_chain_tables(StrMap *m);

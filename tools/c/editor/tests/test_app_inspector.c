@@ -40,7 +40,7 @@ static void test_inspector_has_three_merged_tabs_with_every_old_section(void)
 {
     OPEN();
     static const char *const names[] = {"Hit, Guard & Stun", "Knockback & Bounce", "Gauge, Cancels & Other"};
-    static const size_t counts[] = {2, 5, 3};
+    static const size_t counts[] = {2, 5, 4};
     TKC(tk, app->insp, "tabs");
     StrList tabs = tkc_result_list(tk);
     CHECK_INT_EQ(tabs.n, 3);
@@ -78,7 +78,7 @@ static void test_inspector_cells_reflow_by_width(void)
             if (req > want) want = req;
         }
         const int widths[] = {300, 2 * want, 3 * want + 50, 9000};
-        const int cols[] = {1, 2, 3, 3};
+        const int cols[] = {1, 2, 3, 4};
         for (size_t i = 0; i < 4; i++) {
             column_flow_layout(flow, true, widths[i]);
             CHECK_INT_EQ(column_flow_cols(flow), cols[i]);
@@ -205,7 +205,7 @@ static void check_inspector_tips(App *app, const char *parent, const InspectorTi
         (*controls)++;
         const char *text = R(parent, "cget", "-text");
         CHECK(!strcmp(text, "Apply Preset") || !strcmp(text, "Update pl_gauge_add") || !strcmp(text, "Add From") ||
-              !strcmp(text, "Remove From"));
+              !strcmp(text, "Remove From") || !strcmp(text, "Share Move Group") || !strcmp(text, "Split Versions"));
         CHECK(tooltip_has(app->tips, parent));
     } else if (!strcmp(class_name, "TLabel")) {
         const char *text = R(parent, "cget", "-text");
@@ -230,6 +230,10 @@ static void test_every_inspector_control_has_its_tooltip(void)
     (void)tk;
     /* Python's explicit FIELD_TOOLTIPS keys and label text in _build_inspector. */
     const InspectorTip expected[] = {
+        {app->var_pds_exempt, "pds_exempt", NULL},
+        {app->var_pds_group, "pds_group", "Group (0=default):"},
+        {app->var_pds_free_uses, "pds_free_uses", "Free Uses (0=default 3):"},
+        {app->var_pds_install, "pds_install", NULL},
         {app->var_hd_comment, "hd_comment", NULL},
         {app->var_hd_damage, "hd_damage", "Damage on Hit:"},
         {app->var_hd_special, "hd_special", NULL},
@@ -309,8 +313,8 @@ static void test_every_inspector_control_has_its_tooltip(void)
 
     size_t controls = 0, labels = 0;
     check_inspector_tips(app, app->insp, expected, sizeof expected / sizeof expected[0], &controls, &labels);
-    CHECK_INT_EQ(controls, 79);
-    CHECK_INT_EQ(labels, 32);
+    CHECK_INT_EQ(controls, 85);
+    CHECK_INT_EQ(labels, 34);
     app_test_shared_end();
 }
 

@@ -89,6 +89,7 @@ static void init_state(App *app)
     app->rbeat_default = c_data_parse_rbeat_default(app->repo_root, app->char_id, app->rbeat_default_air);
     c_data_parse_chain_off_rules(app->repo_root, &app->chain_off_rules);
     c_data_parse_nml_from_rules(app->repo_root, &app->from_rules);
+    c_data_parse_pds(app->repo_root, &app->pds_data);
     app->from_normals_char = -1;
     smap_init(&app->chain_tables);
     c_data_parse_atck_gauge_tbl(app->repo_root, &app->atck_gauge_tbl);
@@ -278,6 +279,11 @@ static void init_vars(App *app)
         {&app->var_chains_on, "chains_on", "1"},
         {&app->var_from_status, "from_status", "From limits: -"},
         {&app->var_from_src, "from_src", ""},
+        {&app->var_pds_status, "pds_status", "PDS: -"},
+        {&app->var_pds_exempt, "pds_exempt", "0"},
+        {&app->var_pds_group, "pds_group", "0"},
+        {&app->var_pds_free_uses, "pds_free_uses", "0"},
+        {&app->var_pds_install, "pds_install", "0"},
         /* presentation and AI */
         {&app->var_hd_mark, "hd_mark", "0"},
         {&app->var_hd_se, "hd_se", "0"},
@@ -371,6 +377,7 @@ void app_vars_free(App *app)
     c_data_rbeat_rules_free(&app->rbeat_rules);
     c_data_chain_off_rules_free(&app->chain_off_rules);
     c_data_nml_from_rules_free(&app->from_rules);
+    c_data_pds_free(&app->pds_data);
     nml_cancels_normals_free(&app->from_normals);
     c_data_free_chain_tables(&app->chain_tables);
     VEC_FREE(&app->plain_redirect);

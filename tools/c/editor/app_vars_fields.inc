@@ -176,6 +176,7 @@
     const char *var_hd_unk13, *var_hd_unk15, *var_hd_unk1a0, *var_hd_unk1a1;
     const char *var_status, *var_theme;
     bool suppress_callbacks; /* _suppress_callbacks */
+#include "app_pds_fields.inc"
 
     /* ---- the choice models (452-459): the lists behind the Category / Action / Move / version / hit choices ---- */
     ChoiceModel cb_cat, cb_action, cb_move, cb_version, cb_atck;

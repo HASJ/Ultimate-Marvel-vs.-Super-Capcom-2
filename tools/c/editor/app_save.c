@@ -776,6 +776,11 @@ static void write_rules_and_dat(Save *s)
             util_die("From rules table no longer matches the source");
         s->code_changed = true;
     }
+    if (app->pds_dirty) {
+        if (!c_data_save_pds(s->prepared.mirror, &app->pds_data))
+            util_die("PDS rules table no longer matches the source");
+        s->code_changed = true;
+    }
     if (!in_list(&s->files, s->dat_path)) return;
     char *rel = relative_path(s->root, s->dat_path);
     if (!rel) util_die("Invalid DAT destination");
@@ -879,7 +884,7 @@ static void install_saved_state(Save *s)
     App *app = s->app;
     app->dirty_data = false;
     app->dirty_src_c = false;
-    app->normal_whiff_dirty = app->bounce_dirty = app->cancel_dirty = app->rbeat_dirty = app->chain_dirty = app->from_dirty = false;
+    app->normal_whiff_dirty = app->bounce_dirty = app->cancel_dirty = app->rbeat_dirty = app->chain_dirty = app->from_dirty = app->pds_dirty = false;
     for (size_t i = 0; i < app->edited_whiffs.n; i++) {
         app->edited_whiffs.v[i].entry->amount = app->edited_whiffs.v[i].amount;
         free(app->edited_whiffs.v[i].file_path);
