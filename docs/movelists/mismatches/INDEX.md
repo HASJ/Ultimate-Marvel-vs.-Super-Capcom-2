@@ -1,6 +1,6 @@
 # Computed versus measured mismatches
 
-669 move(s) where the in-game measurement differs from the computed frame data.
+673 move(s) where the in-game measurement differs from the computed frame data.
 
 | Character | Moves |
 |-----------|------:|
@@ -60,6 +60,6 @@
 | [Blackheart (35)](char_35.md) | 11 |
 | [Thanos (36)](char_36.md) | 6 |
 | [Jin (37)](char_37.md) | 12 |
-| [Captain Commando (38)](char_38.md) | 7 |
+| [Captain Commando (38)](char_38.md) | 11 |
 | [Wolverine (Bone) (39)](char_39.md) | 10 |
 | [Servbot (3a)](char_3a.md) | 9 |

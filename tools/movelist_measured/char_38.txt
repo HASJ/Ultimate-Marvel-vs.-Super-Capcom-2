@@ -17,13 +17,19 @@ RES	38	norm_jhp	OK	9	8	8	18	+18	+13		Launch	-
 RES	38	norm_jlk	OK	3	10	10	4	+10	+9		Launch	-
 RES	38	norm_jmk	OK	6	0	0	0	-	-	st_from_hit,keep_act,keep_rec,chain,air_dummy	-	
 RES	38	norm_jhk	OK	9	9	9	10	+23	+16		Launch	-
-RES	38	sp_fire:LP	OK	16	1	1	48	Launch	-23	st_from_hit	Launch	-
-RES	38	sp_fire:HP	OK	16	1	1	48	KD	-23	st_from_hit	KD	-
+RES	38	sp_fire:LP	OK	16	1	1	25	Launch	+0	st_from_hit	Launch	-
+RES	38	sp_fire:HP	OK	16	1	1	25	KD	+0	st_from_hit	KD	-
 RES	38	sp_corridor:LP	OK	12	1	1	51	Launch	-34		Launch	OTG
 RES	38	sp_corridor:HP	OK	14	1	1	59	Launch	-42		Launch	OTG
 RES	38	sp_strike.kick:*	NO_ATTACK	-	-	-	-	-	-	input_not_accepted		
-RES	38	sp_kick:LK	OK	7	22	13	31	KD	-21	far_whiff	KD	-
-RES	38	sp_kick:HK	OK	7	24	15	37	KD	-29	far_whiff	KD	-
+RES	38	sp_kick:LK	OK	7	22	13	4	KD	+6	far_whiff	KD	-
+RES	38	sp_kick:HK	OK	7	24	15	4	KD	+4	far_whiff	KD	-
 RES	38	sp_sword:*	OK	22	1	1	69	HKD	-33	st_from_hit,contact_cut,keep_act,keep_rec	HKD	OTG
-RES	38	sp_storm:*	OK	37	10	10	151	HKD	-31	far_clock,keep_rec	HKD	-
+RES	38	sp_storm:*	OK	17	10	10	127	HKD	-31	far_clock,keep_rec	HKD	-
 RES	38	sp_strike.hoover:*	NO_ATTACK	-	-	-	-	-	-	input_not_accepted		
+RES	38	cmd_j_6hp	OK	9	8	8	18	+18	+13		Launch	-
+RES	38	cmd_j_8hp	OK	9	8	8	18	+18	+13		Launch	-
+RES	38	sp_jkick:LK	OK	3	18	11	3	KD	+10		KD	-
+RES	38	sp_jkick:HK	OK	3	22	13	21	KD	-3		KD	-
+RES	38	sp_fire_air:LP	OK	16	1	1	25	Launch	-	unblocked,air_low,not_air	Launch	-
+RES	38	sp_fire_air:HP	OK	16	1	1	25	Launch	-	unblocked,air_low,not_air	Launch	-

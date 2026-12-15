@@ -1,0 +1,110 @@
+# Sprites added to PL38_DAT.BIN (Captain Commando) by tools/c/build/sprite_import:
+#
+#   sprite_import --dat PL38_DAT.BIN --out NEW_PL38_DAT.BIN --recipe data/sprites/char_38.txt [--verify]
+#
+# Pivot is the torso/hip point (-16, -70) relative to each sprite's origin (ox, oy), i.e. (ox - 16, oy - 70),
+# so body 272 and electric punch effect 393..400 rotate rigidly around the same point.
+
+base_sprites 730
+base_cells 3663
+
+# -38 degrees (j.6HP, forward): body 272 and effect 393..400 (sprites 730..738)
+sprite 272 -38 rotsprite 72,48 0,0;160,0;160,100;0,100
+sprite 393 -38 rotsprite 40,42 0,0;64,0;64,48;0,48
+sprite 394 -38 rotsprite 72,26 0,0;64,0;64,56;0,56
+sprite 395 -38 rotsprite 120,13 0,0;104,0;104,100;0,100
+sprite 396 -38 rotsprite 117,17 0,0;104,0;104,103;0,103
+sprite 397 -38 rotsprite 124,15 0,0;108,0;108,108;0,108
+sprite 398 -38 rotsprite 128,16 0,0;104,0;104,110;0,110
+sprite 399 -38 rotsprite 136,15 0,0;112,0;112,94;0,94
+sprite 400 -38 rotsprite 56,10 0,0;32,0;32,25;0,25
+
+# -76 degrees (j.8HP / j.9HP, diagonal up): body 272 and effect 393..400 (sprites 739..747)
+sprite 272 -76 rotsprite 72,48 0,0;160,0;160,100;0,100
+sprite 393 -76 rotsprite 40,42 0,0;64,0;64,48;0,48
+sprite 394 -76 rotsprite 72,26 0,0;64,0;64,56;0,56
+sprite 395 -76 rotsprite 120,13 0,0;104,0;104,100;0,100
+sprite 396 -76 rotsprite 117,17 0,0;104,0;104,103;0,103
+sprite 397 -76 rotsprite 124,15 0,0;108,0;108,108;0,108
+sprite 398 -76 rotsprite 128,16 0,0;104,0;104,110;0,110
+sprite 399 -76 rotsprite 136,15 0,0;112,0;112,94;0,94
+sprite 400 -76 rotsprite 56,10 0,0;32,0;32,25;0,25
+
+# 748..801: Hoover 22PP, left-facing plume at the tip of sprite 624.
+# One tick per drawing, 30 live, 12 more for hitstop.
+# 790..801: four ember frames each after zero, one or two contacts. Bank 4 is Captain Fire.
+image char_38/hoover_00.png 320,310 bank=4
+image char_38/hoover_01.png 320,310 bank=4
+image char_38/hoover_02.png 320,310 bank=4
+image char_38/hoover_03.png 320,310 bank=4
+image char_38/hoover_04.png 320,310 bank=4
+image char_38/hoover_05.png 320,310 bank=4
+image char_38/hoover_06.png 320,310 bank=4
+image char_38/hoover_07.png 320,310 bank=4
+image char_38/hoover_08.png 320,310 bank=4
+image char_38/hoover_09.png 320,310 bank=4
+image char_38/hoover_10.png 320,310 bank=4
+image char_38/hoover_11.png 320,310 bank=4
+image char_38/hoover_12.png 320,310 bank=4
+image char_38/hoover_13.png 320,310 bank=4
+image char_38/hoover_14.png 320,310 bank=4
+image char_38/hoover_15.png 320,310 bank=4
+image char_38/hoover_16.png 320,310 bank=4
+image char_38/hoover_17.png 320,310 bank=4
+image char_38/hoover_18.png 320,310 bank=4
+image char_38/hoover_19.png 320,310 bank=4
+image char_38/hoover_20.png 320,310 bank=4
+image char_38/hoover_21.png 320,310 bank=4
+image char_38/hoover_22.png 320,310 bank=4
+image char_38/hoover_23.png 320,310 bank=4
+image char_38/hoover_24.png 320,310 bank=4
+image char_38/hoover_25.png 320,310 bank=4
+image char_38/hoover_26.png 320,310 bank=4
+image char_38/hoover_27.png 320,310 bank=4
+image char_38/hoover_28.png 320,310 bank=4
+image char_38/hoover_29.png 320,310 bank=4
+image char_38/hoover_30.png 320,310 bank=4
+image char_38/hoover_31.png 320,310 bank=4
+image char_38/hoover_32.png 320,310 bank=4
+image char_38/hoover_33.png 320,310 bank=4
+image char_38/hoover_34.png 320,310 bank=4
+image char_38/hoover_35.png 320,310 bank=4
+image char_38/hoover_36.png 320,310 bank=4
+image char_38/hoover_37.png 320,310 bank=4
+image char_38/hoover_38.png 320,310 bank=4
+image char_38/hoover_39.png 320,310 bank=4
+image char_38/hoover_40.png 320,310 bank=4
+image char_38/hoover_41.png 320,310 bank=4
+image char_38/hoover_42.png 320,310 bank=4
+image char_38/hoover_43.png 320,310 bank=4
+image char_38/hoover_44.png 320,310 bank=4
+image char_38/hoover_45.png 320,310 bank=4
+image char_38/hoover_46.png 320,310 bank=4
+image char_38/hoover_47.png 320,310 bank=4
+image char_38/hoover_48.png 320,310 bank=4
+image char_38/hoover_49.png 320,310 bank=4
+image char_38/hoover_50.png 320,310 bank=4
+image char_38/hoover_51.png 320,310 bank=4
+image char_38/hoover_52.png 320,310 bank=4
+image char_38/hoover_53.png 320,310 bank=4
+
+# 802: complete the fourth blade for flight. The embedded sprites stay still.
+compose 585
+  paste 585 180 nearest 8,13 11,8;26,8;26,19;11,19 8,13 behind
+  origin 8,13
+end
+
+# 803..814: Sho 22LP, the pressure wave ahead of the flying shuriken (one tick each, a loop). The bow is 21 dots
+# left of the origin, which sits on the star's centre. Bank 3 is the electric blue of the punches.
+image char_38/sho_wave_00.png 32,32 bank=3
+image char_38/sho_wave_01.png 32,32 bank=3
+image char_38/sho_wave_02.png 32,32 bank=3
+image char_38/sho_wave_03.png 32,32 bank=3
+image char_38/sho_wave_04.png 32,32 bank=3
+image char_38/sho_wave_05.png 32,32 bank=3
+image char_38/sho_wave_06.png 32,32 bank=3
+image char_38/sho_wave_07.png 32,32 bank=3
+image char_38/sho_wave_08.png 32,32 bank=3
+image char_38/sho_wave_09.png 32,32 bank=3
+image char_38/sho_wave_10.png 32,32 bank=3
+image char_38/sho_wave_11.png 32,32 bank=3

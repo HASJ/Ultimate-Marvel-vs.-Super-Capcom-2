@@ -1276,7 +1276,8 @@ static void build_command_versions(BuildPage *build, const BuildMove *info, cons
         BuildMove one = *info;
         variant.command = (char *)command;
         variant.alt_commands = (StrList){0};
-        variant.name = format("%s: %s", m->name, string(get(entry, "name"), ""));
+        /* A command can have its own move name while sharing the same routine. */
+        variant.name = format("%s: %s", string(get(entry, "move_name"), m->name), string(get(entry, "name"), ""));
         ids.key = format("%s.%s", m->key, string(get(entry, "id"), ""));
         one.move = &variant;
         size_t n_versions = m->versions.n ? m->versions.n : 1;

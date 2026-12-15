@@ -70,6 +70,7 @@ static const BOUNCE_RULE bounce_rules[] = {
 	{ PL_STRIDER        , 66            , 0, BOUNCE_PROP_GROUND      , 1, 0.00f },	/* Strider Hiryu 42 */
 	{ PL_KEN            , 18            , 1, BOUNCE_PROP_GROUND_FORCED, 1, 0.00f },	/* Ken 12: pl27_at_fwd_hk_1, Forward + HK command n */
 	{ PL_CAPTAIN_COMMANDO, 66           , 0, BOUNCE_PROP_GROUND      , 1, 10.00f },	/* Captain Commando 42: pl38_at_strike_l, Sho's slash (Commando Strike with LK, ground and air, shl38_00 type 5): a ground bounce, higher than the default 8 (the user, 2026-12-14); his later hits keep it (gb_keep) */
+	{ PL_CAPTAIN_COMMANDO, 0x5d         , 0, BOUNCE_PROP_WALL        , 1, 6.50f },	/* Captain Commando 5d: pl38_at_jkick_h_last, Captain Kick in the air with HK (air 214HK), its last hit: thrown at the wall (launch_rules) and off it (the user, 2026-12-14) */
 } ;
 
 /* Launches for rules above: the speed, in dots a frame, a matching wall bounce throws the victim
@@ -87,6 +88,7 @@ static const LAUNCH_RULE launch_rules[] = {
 	{ PL_KEN, ATCK_STAND_HK, 5.0f, 6.5f },	/* Ken 5HK */
 	{ PL_MORRIGAN, ATCK_STAND_HK, 5.0f, 6.5f },	/* Morrigan 5HK */
 	{ PL_AKUMA, 0x5c, 8.0f, 6.5f },	/* Akuma air Messatsu Gou Rasen, its last hit: fast enough to reach the wall from most of the screen */
+	{ PL_CAPTAIN_COMMANDO, 0x5d, 7.0f, 6.5f },	/* Captain Commando air 214HK, its last hit */
 } ;
 
 /* Hits that keep their data's launch (a reaction of BU_O: the same arc, the same KO throw) but end it

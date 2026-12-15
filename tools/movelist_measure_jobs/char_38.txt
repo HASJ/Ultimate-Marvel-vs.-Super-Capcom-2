@@ -18,6 +18,8 @@ JOB	norm_jhp	NORM	j.HP	stand	close,air:12
 JOB	norm_jlk	NORM	j.LK	stand	close,air:12
 JOB	norm_jmk	NORM	j.MK	stand	close,air:12
 JOB	norm_jhk	NORM	j.HK	stand	close,air:12
+JOB	cmd_j_6hp	CMD	j.6HP	stand	close,air:12
+JOB	cmd_j_8hp	CMD	j.8HP	stand	close,air:12
 JOB	sp_fire:LP	SPEC	236+LP	auto	close
 JOB	sp_fire:HP	SPEC	236+HP	auto	close
 JOB	sp_fire_air:LP	SPEC	air 236+LP	auto	close,air:12
@@ -32,6 +34,10 @@ JOB	sp_strike_air.kick:*	SPEC	air 896+LK	none	skip
 JOB	sp_strike_air.hoover:*	SPEC	air 22+LK	none	skip
 JOB	sp_strike_air.punch:*	SPEC	air 22+LP	none	skip
 JOB	sp_strike_air.hoover_flame:*	SPEC	air 22+LP+HP	none	skip
+JOB	sp_jdfire:LP	SPEC	air 214+LP	none	skip
+JOB	sp_jdfire:HP	SPEC	air 214+HP	none	skip
+JOB	sp_jkick:LK	SPEC	air 214+LK	auto	close,air:12
+JOB	sp_jkick:HK	SPEC	air 214+HK	auto	close,air:12
 JOB	sp_kick:LK	SPEC	214+LK	auto	close
 JOB	sp_kick:HK	SPEC	214+HK	auto	close
 JOB	sp_sword:*	HYPER	236+PP	auto	close,gauge:3

@@ -10,10 +10,14 @@
 #define	pl38_sp_storm	6	/* Captain Storm (hyper) */
 #define	pl38_sp_chouhatsu	7	/* Taunt */
 #define	pl38_sp_strike	8	/* Commando Strike */
+#define	pl38_sp_jdfire	9	/* Captain Fire in the air, aimed down (air 214P) */
+#define	pl38_sp_jkick	10	/* Captain Kick in the air (air 214K) */
 #define	pl38_sp_kick	12	/* Captain Kick */
 #define	pl38_sp_snapback	13	/* Snapback */
 
 /* atck_no: the character's own records in the hit table, after the common ATCK_ ones */
+#define	pl38_at_jfwd_hp			0x12	/* Air heavy punch with forward (j.6HP) */
+#define	pl38_at_jup_hp			0x13	/* Air heavy punch with up or up-forward (j.8HP / j.9HP) */
 #define	pl38_at_stand_hk		0x19	/* Standing HK has its own record instead of 5 */
 #define	pl38_at_throw_p			0x20	/* Ground punch throw's grab (catch_no 0, 4, 5) */
 #define	pl38_at_air_throw		0x21	/* Air throw (jump_p_catch) */
@@ -41,8 +45,14 @@
 #define	pl38_at_upper			0x58	/* Launcher (pl38_upper) */
 #define	pl38_at_shuriken_hit	0x59	/* 22LP Sho: flying shuriken hit that starts the hold (shl38_00 type 24) */
 #define	pl38_at_shuriken_exp	0x5a	/* 22LP Sho: shuriken explosion after the hold, soft knockdown (shl38_00 type 24) */
-#define	pl38_at_genity_up		0x5b	/* 22HP Genity: rising attack from under the opponent (shl38_00 type 26) */
+#define	pl38_at_genity_up		0x5b	/* 22HP Genity: air-only arc from the rear corner (shl38_00 type 26) */
 #define	pl38_at_hoover_flame	0x5c	/* 22LP+HP Hoover: anti-air flamethrower (shl38_00 types 27 and 28) */
+#define	pl38_at_jkick_h_last	0x5d	/* Captain Kick in the air with HK, its last hit: a wall bounce (src/pl_bounce.c) */
+
+/* Captain Fire in the air aimed down (air 214P): how far his body and the flame are turned (rot[2], a 16-bit angle),
+   25 degrees with LP and 35 with HP */
+#define	PL38_JDFIRE_L_ANG	4551
+#define	PL38_JDFIRE_H_ANG	6371
 
 /* the character's own work, in tlocal */
 typedef struct PL38_LOCAL_W {
@@ -65,6 +75,9 @@ typedef struct PL38_LOCAL_W {
 	Uint8	strike_used;	/* the helpers called in the chain, a bit for each strike_level: each once until every one has gone (strike_start) */
 	Uint8	strike_fast;	/* the Hoover call was made with HK: his fast missile (LK the slow one) */
 	Uint8	strike_alt;		/* 1 when the call came from 22P (throw helpers), 0 from 236K/896K/22K */
+	Uint16	fire_turn;		/* the turn Captain Fire aimed down (air 214P) gave his body (rot[2]); pl38_main takes it back when the move is over or he is hit */
+	Uint8	jkick_used;		/* no Captain Kick in the air until he is on the ground again: one a jump, and none after the ground one (214K into air 214K) */
+	Uint8	air_no_atk;		/* after Captain Kick with LK he is free in the air but may not attack until he lands */
 	Uint8	flash_lit;		/* 1 while flash_ck has lit him (Captain Corridor, Captain Storm): pl38_main puts his colours back if he leaves the move lit, as a jump cancel does */
 } PL38_LOCAL_W;
 

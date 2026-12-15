@@ -6,7 +6,7 @@
     - [x] He strikes the assist-call pose only once he stands still while the helper is on its way or out
     - [x] The helper comes when the stock move sent it: Sho 3 frames after the call, Genity 11, Hoover 9
     - [x] While a helper is on its way there is no other Commando Strike; while one is out there is no Captain Sword or Captain Storm
-    - [x] Once a helper is out he can call another, for a quarter of a gauge level each time (36 of a level's 144 points); with too little gauge the call does not come out
+    - [x] Every call costs gauge (the user, 2026-12-15; the first call of a chain was free): 16% of a level (23 of a level's 144 points) for the first call, and 25% (36 points) for each call made while a helper is already out. The same for Sho, Genity and Hoover, with 236K, 22K, 22P, 22LP+HP and their air versions; with too little gauge the call does not come out
     - [x] The calls make a chain: Sho, Genity and Hoover each come once in it, and none of them can be called again until every helper of the chain has left (the user, 2026-12-14: Sho, Genity and Hoover can all be out, but not Sho twice)
       - [x] A helper counts as out until his last frame, also on the frame Commando's act changes (pl38_main runs twice then, and the helpers' mark used to run out a frame early)
       - [ ] The refusal with too little gauge is not probed (the probe cannot empty the gauge)
@@ -19,14 +19,14 @@
     - [x] In the air Sho and Genity are 896K, so air 236P (Captain Fire) throws the fireball and never calls a helper
     - [x] Every Commando Strike call flashes his whole body white (Captain Corridor's flash), on ground pose calls as well as in the air or during another special move
   - [x] Air versions
-    - [x] Sho (LK) drops from the top of the screen onto the opponent, his speed across aimed so his slash lands on him
-      - [x] Called during a special move (Captain Kick cut into 896LK) he comes in 120 dots over the opponent, already diving at 4 dots a frame, and moves from his first frame: 214LK or 214HK, 896LK combos, his three hits landing 11 to 14 frames after he comes, before the kicked opponent lands (the user, 2026-12-14; from the top of the screen he came down after they had stood up)
+    - [x] Sho (LK) dives from above and starts his slash near the opponent, including at super jump height
+      - [x] Called during a special move (Captain Kick cut into 896LK) he comes in 120 dots over the opponent, already diving at 4 dots a frame, and moves from his first frame: 214LK or 214HK, 896LK combos, his slash starting as he nears the kicked opponent, before they land (the user, 2026-12-14; from the top of the screen he came down after they had stood up)
     - [x] Genity (HK) comes in at the top of the screen, right above the opponent, and dives straight down on him
       - [x] He comes already spinning and attacking: his position starts 32 dots under the top of the screen, and his body, drawn 26 to 138 dots over it, shows at once; he drops at his dive's first speed (7 dots a frame) down to where his dive starts, 36 dots over the opponent's feet: in sight about 33 frames before he hits (he used to appear right there)
-      - [x] 896HK costs a quarter of a gauge level, and another quarter when it cuts into a special move (Captain Fire in the air)
+      - [x] 896HK costs what every call does (16%, or 25% in a chain) since 2026-12-15: its extra quarter of a level, and the second one when it cut into a special move, are removed
     - [x] Hoover falls in, lands and fires a homing missile with his own animation, the same in the air as on the ground
   - [x] Ground versions
-    - [x] Sho aims his dive at the opponent as the air one does, at most the stock 4 dots a frame either way: he no longer passes over an opponent standing close (point blank, or in a corner), and a far one is still out of his reach
+    - [x] Sho starts the ground slash five frames earlier, below 90 dots instead of 72, and keeps the original late active frames. He aims his dive at the opponent, at most the stock 4 dots a frame either way: he no longer passes over an opponent standing close (point blank, or in a corner), and a far one is still out of his reach
     - [x] Genity runs his stock path 1.5 times as fast (15 dots a frame across, 10 before): the same curve, so he hits where he did, an anti-air that passes over a standing opponent
       - [ ] His animation keeps its stock pace, so his attack's changes come later along the path; not probed against an opponent in the air
   - [x] Hoover's missile homes in on the opponent and turns to face the way it flies
@@ -36,10 +36,10 @@
     - [x] It bounces every time against a standing opponent too: his slash hits three times, and the second hit used to land as the victim left the floor, ending the bounce (gb_used); a later hit of the attack whose bounce is in flight now starts it again (gb_keep, src/pl_bounce.c), for every character
     - [x] The victim rises at 10 dots a frame in place of the default 8 (the user, 2026-12-14: higher): 296 units up at the peak, about 1.5 times as high
   - [x] The movelist lists 22+K (Hoover) and the air versions
-  - [x] 22P (Commando Strike, throw helpers: ground and air, sharing the Strike chain)
-    - [x] 22LP (Sho): spawns on the ground beside Commando (even when called in the air), throws an aimed shuriken that holds a hit victim in place 40 frames while 7 shurikens stick in, then explodes into a soft knockdown
-    - [x] 22HP (Genity): spawns on the ground under the opponent (even when called in the air, with no extra air-Genity gauge cost), steers imperfectly for 10 of 18 telegraph frames before rising at 12 dots/frame in a 3-hit spin launch; chains cleanly with 22LP/236K/22K without allowing repeat Genity in the same chain
-    - [x] 22LP+HP (Hoover): drops in behind Commando (ground or air), lands, aims upward and fires a 3-hit anti-air flamethrower burst (passes over standing opponents, catches jumping ones); chains across all three helpers without allowing repeat Hoover on 22K
+  - [x] Captain Squad (22P and 22PP on the ground and in the air, sharing the Commando Strike chain)
+    - [x] 22LP (Sho): jumps in from outside the rear screen edge (12F) and lands 24 dots inside it on a ground call or directly below Commando on an air call, then throws on his 17th frame (10 before; the user, 2026-12-15) a spinning shuriken (one turn per 16F, 12 dots a frame, 9 before) that pushes a pressure wave ahead of it. It is aimed once, as it leaves his hand, at the opponent's chest (lower against a croucher) and flies that straight line: it does not home (the user, 2026-12-14), so an opponent who moves away from the line is missed. A hit holds for 40F while seven shurikens stick in, then explodes into a soft knockdown
+    - [x] 22HP (Genity): comes in as in 236HK, already spinning, from outside the lower rear screen edge on both calls (the user, 2026-12-15). After the 19F he takes to glide to the corner, without hitting, he tracks the opponent along a 37F rising arc, then exits upward at 8 dots a frame (the user, 2026-12-15: "too fast"; it was 4F, 16F and 12 dots; then 30F and 26F, then the user's 19F and 37F). His spin hits airborne opponents up to three times and misses grounded opponents. No extra air-Genity gauge cost
+    - [x] 22LP+HP (Hoover): drops in behind Commando (ground or air), lands, aims upward and fires a 3-hit anti-air flamethrower burst with up to 30 active frames (one drawing per frame, with the flame still moving during hitstop). The third hit cuts the flame short and sends Hoover into recovery. A muzzle box and a second box following the connected plume cover the flame. Detached sparks and the 4F ember tail do no damage. Calling Hoover again with 22K is still refused
     - [x] Reads after 236P and 214P (and 236PP for 22LP+HP) so Captain Fire, Captain Corridor and Captain Sword keep priority; movelist lists 22+P, 22+LP+HP and their air versions
   - [] Frame data for the new call in the movelist and the move editor's frame calculator (bead mvc2-naomi-dc-o63)
   - [-] An assist button pressed within the motion's input window reads as 236+assist, the snapback, as for every character
@@ -51,9 +51,54 @@
     - [x] A cancel while the move's flash has him lit puts his colours back (he stayed lit, white, until the user's report of 2026-12-14)
 - [x] 236PP, 236KK (Captain Sword, Captain Storm)
   - [x] He can active tag during them, and call assists or tag as usual while their helpers are out (the stock helpers locked every team move)
+- [x] 236KK (Captain Storm; the user, 2026-12-15: it has to combo from a 236HP that hit at full screen)
+  - [x] The wait between his pose and the hyper's flash is 1 frame, 16 before; the rush is 28 dots a frame for 8 frames, 16 dots for 13 before (about the same reach)
+  - [x] Probed at full screen and near the corner: 236HP cancelled into 236KK up to the last frame of the cancel window lands the flame and then every hit of Captain Storm; before, the opponent had landed long before the rush reached him
 - [x] 236PP (Captain Sword)
   - [x] Its last hit lands: once the blade has hit (not on guard), it holds the opponent at its head as it swings down, never over it nor farther ahead of Commando (the user, 2026-12-14: in the corner, 5HK 236PP almost never got the last hit, as 5HK's launch and the blade's own hits kept the opponent over the bottom of the swing)
   - [x] The last hit is a hard knockdown after its flight off the screen (air_hit_rules and ground_hit_rules, src/pl_bounce.c)
   - [x] It lifts an opponent lying down (ATR_DOWN_LIFT), so an OTG last hit takes the same flight off the screen and hard knockdown in place of the small bounce of a hit on the floor
     - [ ] Not probed: the probe could not land the last hit on an opponent lying down
   - [-] In the corner it causes a wall splat (the user, 2026-12-14: deferred)
+- [x] 236P, j236P, j214P (Captain Fire; the user, 2026-12-15: "decrease all of captain's fire recovery")
+  - [x] 25 frames of recovery for all three (the user, same day, after seeing the air one)
+  - [x] On the ground the firing pose holds 17 frames, 40 before: recovery 25 frames, 48 before
+  - [x] In the air (236P and 214P share the animation) it holds 26 frames, 34 before: recovery 25 frames
+- [x] j214P (Captain Fire in the air, aimed down; the user, 2026-12-14: a new command, air 236P stays the straight one)
+  - [x] LP fires 25 degrees down, HP 35: his body and the flame are turned together at run time (rot[2], about the point at his feet), as the disc file has no room for turned flame sprites; the flame's attack boxes are turned to match (two boxes along the long frames)
+  - [x] The same startup, damage and hover as air 236P, and it shares its one use a jump (no limit in a super jump)
+  - [x] His body is straight again when the move ends or he is hit
+- [x] j214K (Captain Kick in the air; the user, 2026-12-14)
+  - [x] No crouch: the knee comes out after 5 frames, drifting forward and up a little, then the kick dives forward and down (LK 11 dots a frame across and 5 down, HK 14 and 6). After a knee that hit (not one that was guarded or missed) there is no dive: the kick flies as the ground one does (slightly up), since the dive went under the popped-up opponent and the second hit missed (the user, 2026-12-15)
+  - [x] LK: short recovery, and he is free in the air as soon as the last hit lands (not on guard), to attack again
+  - [x] HK: the last hit throws the opponent at the wall and bounces him off it (hit row 0x5d, src/pl_bounce.c); longer recovery, then the stock fall and landing pose
+  - [x] Once until he is on the ground again, and never after the ground Captain Kick (214K into j214K)
+- [x] 214K (Captain Kick; the user, 2026-12-14)
+  - [x] Less recovery: the kick's tail is 2 frames shorter and the stock fall and landing pose are gone: when the kick's animation ends he is free in the air, falling as from a jump
+  - [x] After HK, which goes higher, he can attack in the air (normals, air Captain Fire, helper calls), but not Captain Kick in the air
+  - [x] After LK he cannot attack until he lands
+    - [ ] Guarding in the air after LK is not probed
+- 2MP (Crouch MP) (move editor)
+  - [x] frame 5: FrameBox 0x17 to 0x7D (move editor)
+  - [x] frame 3, atk box (box 0x18): x -38 to -41, y -53 to -42, width 17 to 24, height 21 to 32 (move editor)
+  - [x] frame 4, atk box (box 0x1A): x -41 to -46, y -111 to -72, width 19 to 24, height 22 to 61 (move editor)
+  - [x] frame 5, atk box (box 0xEB): x 0 to -45, y 0 to -75, width 0 to 33, height 0 to 66 (move editor)
+  - [x] frame 5, box set 0x7D: added (move editor)
+- 5HK (Stand HK) (move editor)
+  - [x] frame 4, atk box (box 0xEA): x 0 to -49, y 0 to -72, width 0 to 46, height 0 to 64 (move editor)
+  - [x] frame 5, atk box (box 0x14): x -47 to -52, y -82 to -94, width 24 to 29, height 32 to 54 (move editor)
+  - [x] frame 4, box set 0x30: atk box uses box 0x14 to 0xEA (move editor)
+  - [x] Knockback Power (0..15) 3 to 15 (move editor)
+- j.HP (Jump HP) (move editor)
+  - [x] Aerial Finisher on to off (move editor)
+- 214+P (Captain Corridor) (move editor)
+  - [x] attack row 0x31: Knockback Power (0..15) 13 to 12 (move editor)
+- 5MP (Stand MP) (move editor)
+  - [x] Pull on Grounded Hit/Block (EX_PULL) off to on (move editor)
+- 2HP (Crouch HP) (move editor)
+  - [x] Pull on Grounded Hit/Block (EX_PULL) off to on (move editor)
+- [x] j.6HP, j.8HP / j.9HP (aimed air heavy punch)
+  - [x] Share jumping HP's startup (8F, sprites 270 and 271) and recovery (10F, sprite 234), turning the active electric punch (`272` and `Char_Effect` `393..400`, `rotsprite` around the torso/hip pivot) forward (`-38°` on `j.6HP`) or diagonally up (`-76°` on `j.8HP` / `j.9HP`)
+  - [x] Neutral, back, up-back, down and down-forward heavy punch (`j.HP`, `j.4HP`, `j.7HP`, `j.2HP`, `j.3HP`) keep standard jumping HP
+  - [x] Both chain from `j.LP -> j.MP`, deal 13 electric damage with 9F startup / 8F active / 18F recovery (`+18` on hit, `+13` on block), and launch forward (`j.6HP`) or diagonally upward (`j.8HP` / `j.9HP`)
+  - [x] Movelist overrides (`tools/move_editor/move_overrides/char_38.json`), traits and measured movelist updated

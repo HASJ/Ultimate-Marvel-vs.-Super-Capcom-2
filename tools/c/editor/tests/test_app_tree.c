@@ -1122,8 +1122,81 @@ static void test_a_shot_s_computed_group_is_listed_under_its_move(void)
     app_test_shared_end();
 }
 
+static void test_commando_commands(void)
+{
+    OPEN(app, 0x38);
+    static const struct { const char *input; int group, anim, hit; } expected[] = {
+        {"j.6HP", 11, 6, 0x12}, {"j.6HP", 23, 19, 0x12}, {"j.8HP / j.9HP", 11, 7, 0x13}, {"j.8HP / j.9HP", 23, 20, 0x13},
+        {"22+K", 21, 26, 0x44}, {"22+LP", 25, 8, 0x59}, {"22+LP", 25, 9, 0x5a}, {"22+HP", 20, 28, 0x5b}, {"22+LP+HP", 20, 30, 0x5c},
+        {"air 22+K", 21, 26, 0x44}, {"air 22+LP", 25, 8, 0x59}, {"air 22+HP", 20, 28, 0x5b}, {"air 22+LP+HP", 20, 30, 0x5c}
+    };
+    /* what the catalog walk cannot see: the helpers of 236+K, the turned flames of air 214+P, the air kick's own
+     * animations and each kick's last hit; and nothing of the ground move in the two air wrappers */
+    static const struct { const char *key; const char *kind; int a, b; bool want; } catalog[] = {
+        {"sp_strike@", "anim", 21, 18, true}, {"sp_strike@", "anim", 21, 22, true}, {"sp_strike@", "hit", 0x42, 0, true},
+        {"sp_strike@", "hit", 0x43, 0, true}, {"sp_strike_air@", "anim", 21, 18, true}, {"sp_strike_air@", "hit", 0x43, 0, true},
+        {"sp_jdfire@", "anim", 21, 39, true}, {"sp_jdfire@", "anim", 21, 40, true}, {"sp_jdfire@", "anim", 21, 6, true},
+        {"sp_jdfire@", "anim", 21, 0, false}, {"sp_jdfire@", "hit", 48, 0, false}, {"sp_jkick@", "anim", 21, 41, true},
+        {"sp_jkick@", "anim", 21, 42, true}, {"sp_jkick@", "anim", 21, 32, false}, {"sp_jkick@", "hit", 0x5d, 0, true},
+        {"sp_kick@", "hit", 86, 0, true}
+    };
+    for (size_t k = 0; k < sizeof catalog / sizeof catalog[0]; k++) {
+        bool entry = false, item = false;
+        for (size_t f = 0; app->sg_tree && f < app->sg_tree->folders.n; f++)
+            for (size_t i = 0; i < app->sg_tree->folders.v[f]->entries.n; i++) {
+                const SgEntry *e = app->sg_tree->folders.v[f]->entries.v[i];
+                if (strcmp(e->key, catalog[k].key)) continue;
+                entry = true;
+                for (size_t j = 0; j < e->items.n; j++)
+                    if (!strcmp(e->items.v[j]->kind, catalog[k].kind) && e->items.v[j]->ref[0] == catalog[k].a &&
+                        e->items.v[j]->ref[1] == catalog[k].b) item = true;
+            }
+        CHECK(entry);
+        CHECK(item == catalog[k].want);
+    }
+    {   /* the shuriken's wave is in Sho's entry, and Genity's old tell pose is not in his */
+        const char *const inputs[] = {"22+LP", "22+HP"};
+        const int refs[][2] = {{25, 10}, {20, 29}};
+        for (int k = 0; k < 2; k++) {
+            bool item = false;
+            for (size_t f = 0; app->sg_tree && f < app->sg_tree->folders.n; f++)
+                for (size_t i = 0; i < app->sg_tree->folders.v[f]->entries.n; i++) {
+                    const SgEntry *e = app->sg_tree->folders.v[f]->entries.v[i];
+                    if (strcmp(e->input, inputs[k])) continue;
+                    for (size_t j = 0; j < e->items.n; j++)
+                        if (!strcmp(e->items.v[j]->kind, "anim") && e->items.v[j]->ref[0] == refs[k][0] && e->items.v[j]->ref[1] == refs[k][1])
+                            item = true;
+                }
+            CHECK(item == (k == 0));
+        }
+    }
+    for (size_t k = 0; k < sizeof expected / sizeof expected[0]; k++) {
+        int found = 0;
+        for (size_t f = 0; app->sg_tree && f < app->sg_tree->folders.n; f++)
+            for (size_t i = 0; i < app->sg_tree->folders.v[f]->entries.n; i++) {
+                const SgEntry *e = app->sg_tree->folders.v[f]->entries.v[i];
+                if (strcmp(e->input, expected[k].input)) continue;
+                if (strstr(e->input, "22+"))
+                    CHECK(util_startswith(e->name, strstr(e->input, "22+K") ? "Commando Strike" : "Captain Squad"));
+                SmapVal v;
+                CHECK(smap_get(&app->em_by_key, e->key, &v));
+                CHECK(move_tree_view_find(app->move_tree, e->key, NULL, NULL, NULL) != NULL);
+                bool hit = false;
+                for (size_t j = 0; j < e->items.n; j++) {
+                    const SgItem *item = e->items.v[j];
+                    if (!strcmp(item->kind, "hit") && item->ref[0] == expected[k].hit) hit = true;
+                    if (!strcmp(item->kind, "anim") && item->ref[0] == expected[k].group && item->ref[1] == expected[k].anim) found++;
+                }
+                CHECK(hit);
+            }
+        CHECK(found == 1);
+    }
+    app_test_shared_end();
+}
+
 void suite_app_tree(void)
 {
+    test_commando_commands();
     /* the shared editor, on Ryu: the tests that read or pick; the go-to test loads character 01 and goes last of them */
     test_the_move_workspace_as_app_py_builds_it();
     test_the_tree_foot_as_app_py_builds_it();

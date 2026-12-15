@@ -775,6 +775,8 @@ static const RBEAT_CMD_NML rbeat_cmd_nmls[] = {
 	{ PL_IRON_MAN, NML_TGT( NML_AIR, NML_K, NML_H ), NML_DIR_D, 0, 0x15 },	/* j.2HK: pl33_at_jdown_hk, the dive, high enough */
 	{ PL_THANOS, NML_TGT( NML_AIR, NML_K, NML_H ), NML_DIR_D, 0, 0x12 },	/* j.2HK: pl36_at_jdown_hk, the stomp, high enough */
 	{ PL_JIN, NML_TGT( NML_AIR, NML_K, NML_H ), NML_DIR_D, 0, 0x12 },	/* j.2HK: pl37_at_jdown_hk, the dive, high enough */
+	{ PL_CAPTAIN_COMMANDO, NML_TGT( NML_AIR, NML_P, NML_H ), NML_DIR_F, 0, 0x12 },	/* j.6HP: pl38_at_jfwd_hp */
+	{ PL_CAPTAIN_COMMANDO, NML_TGT( NML_AIR, NML_P, NML_H ), NML_DIR_U, 0, 0x13 },	/* j.8HP or j.9HP: pl38_at_jup_hp */
 	{ PL_BONE_WOLVERINE, NML_TGT( NML_AIR, NML_K, NML_H ), NML_DIR_D, 0, 0x13 },	/* j.2HK: atck_no 19, the dive, higher than 240 over the ground */
 	{ 0xff, 0, 0, 0, 0 },
 } ;

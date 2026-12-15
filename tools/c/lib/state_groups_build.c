@@ -537,6 +537,88 @@ static void add_throw_items(SgBuilder *b, SgEntry *e, const ThrowSpec *sp)
     for (size_t i = 0; i < sp->atck_nos.n; i++) state_groups_builder_add(b, e, state_groups_builder_hit_item(b, sp->atck_nos.v[i], "throw", "", ""));
 }
 
+/* Strike calls dispatch through a runtime type table in shl38_00.c. The
+ * catalog walk cannot infer the helper states from the caller's pose. */
+static void commando_helper(SgBuilder *b, const SgEditorMove *em, const char *input,
+                            const char *name, int hit, const SgRef *refs, size_t count)
+{
+    SgEditorMove variant = *em;
+    variant.input = (char *)input;
+    variant.label = (char *)name;
+    variant.has_atck_no = false;
+    SgEntry *e = state_groups_builder_editor_entry(b, &variant);
+    for (size_t i = 0; i < count; i++)
+        state_groups_builder_add(b, e, state_groups_builder_anim_item(b, refs[i].group, refs[i].anim,
+                                 "shl38_00", "", NULL, true, ""));
+    state_groups_builder_add(b, e, state_groups_builder_hit_item(b, hit, "shl38_00", "", ""));
+    if (hit == 0x59)
+        state_groups_builder_add(b, e, state_groups_builder_hit_item(b, 0x5a, "shl38_00", "Explosion", ""));
+    VEC_PUSH(&bf(b, "Specials")->entries, e);
+}
+
+static bool commando_strike(SgBuilder *b, const SgEditorMove *em)
+{
+    static const SgRef missile[] = {{21,24},{21,25},{21,26},{21,27},{21,30},{21,28},{21,29},{21,19}};
+    static const SgRef sho[] = {{20,3},{20,8},{25,8},{25,10},{25,4},{25,9}}; /* jump in, throw, shuriken, its wave, stuck, explosion */
+    static const SgRef genity[] = {{20,28},{20,9}}; /* the spin, leaving */
+    static const SgRef flame[] = {{20,15},{20,17},{20,20},{20,30},{20,21}};
+    bool air = !strcmp(em->catalog_key, "sp_strike_air");
+    if (!air && strcmp(em->catalog_key, "sp_strike")) return false;
+    const char *cmd = air && !strncmp(em->input, "air ", 4) ? em->input + 4 : em->input;
+    if (!strcmp(cmd, "22+K"))
+        commando_helper(b, em, em->input, em->label, 0x44, missile, sizeof missile / sizeof *missile);
+    else if (!strcmp(cmd, "22+P")) {
+        commando_helper(b, em, air ? "air 22+LP" : "22+LP", "Captain Squad: Sho (Shurikens)", 0x59, sho, sizeof sho / sizeof *sho);
+        commando_helper(b, em, air ? "air 22+HP" : "22+HP", "Captain Squad: Genity (Rising Arc)", 0x5b, genity, sizeof genity / sizeof *genity);
+    } else if (!strcmp(cmd, "22+LP+HP"))
+        commando_helper(b, em, em->input, em->label, 0x5c, flame, sizeof flame / sizeof *flame);
+    else return false;
+    return true;
+}
+
+static void drop_item(SgEntry *e, const char *kind, int64_t r0, int64_t r1)
+{
+    for (size_t i = 0; i < e->items.n; i++) {
+        SgItem *it = e->items.v[i];
+        if (strcmp(it->kind, kind) || it->ref[0] != r0 || it->ref[1] != r1) continue;
+        state_groups_item_free(it);
+        memmove(&e->items.v[i], &e->items.v[i + 1], (e->items.n - i - 1) * sizeof *e->items.v);
+        e->items.n--;
+        return;
+    }
+}
+
+/* What the catalog walk cannot see in Captain Commando's specials: the helpers of 236+K come from the type table
+ * of shl38_00.c; air 214+P and air 214+K are wrappers around the ground routines, so the walk gives them the
+ * ground move's states too; and the last hit of each Captain Kick is picked by a nested condition. Runs before
+ * the branches are split, so dropping an item here is safe. */
+static void commando_catalog_fix(SgBuilder *b, const McMove *m, SgEntry *e)
+{
+    if (!strcmp(m->key, "sp_strike") || !strcmp(m->key, "sp_strike_air")) {
+        static const SgRef sho[] = {{21,18},{21,20},{21,21},{20,3}};
+        static const SgRef genity[] = {{21,22},{20,9}};
+        for (size_t i = 0; i < sizeof sho / sizeof *sho; i++)
+            state_groups_builder_add(b, e, state_groups_builder_anim_item(b, sho[i].group, sho[i].anim, "shl38_00", "Sho (LK)", NULL, true, ""));
+        for (size_t i = 0; i < sizeof genity / sizeof *genity; i++)
+            state_groups_builder_add(b, e, state_groups_builder_anim_item(b, genity[i].group, genity[i].anim, "shl38_00", "Genity (HK)", NULL, true, ""));
+        state_groups_builder_add(b, e, state_groups_builder_hit_item(b, 0x42, "shl38_00", "Sho (LK)", ""));
+        state_groups_builder_add(b, e, state_groups_builder_hit_item(b, 0x43, "shl38_00", "Genity (HK)", ""));
+    } else if (!strcmp(m->key, "sp_jdfire")) {
+        drop_item(e, "anim", 21, 0);
+        drop_item(e, "anim", 21, 2);
+        drop_item(e, "hit", 48, 0);
+        drop_item(e, "hit", 74, 0);
+        state_groups_builder_add(b, e, state_groups_builder_anim_item(b, 21, 39, "shl38_00", "Flame, LP (25 degrees down)", NULL, true, ""));
+        state_groups_builder_add(b, e, state_groups_builder_anim_item(b, 21, 40, "shl38_00", "Flame, HP (35 degrees down)", NULL, true, ""));
+    } else if (!strcmp(m->key, "sp_jkick")) {
+        drop_item(e, "anim", 21, 32);
+        drop_item(e, "anim", 21, 34);
+        drop_item(e, "anim", 21, 35);
+        state_groups_builder_add(b, e, state_groups_builder_hit_item(b, 0x5d, "code", "Heavy Kick (HK), last hit: wall bounce", ""));
+    } else if (!strcmp(m->key, "sp_kick"))
+        state_groups_builder_add(b, e, state_groups_builder_hit_item(b, 86, "code", "Heavy Kick (HK), last hit", ""));
+}
+
 SgFolderPtrs state_groups_builder_build(SgBuilder *b)
 {
     VEC(Followups) followups = {0};
@@ -551,8 +633,18 @@ SgFolderPtrs state_groups_builder_build(SgBuilder *b)
     for (size_t i = 0; i < b->nmoves; i++) {
         const SgEditorMove *em = &b->moves[i];
         SgEntry *e;
+        if (b->cd->char_id == 0x38 && commando_strike(b, em)) continue;
         if (!strcmp(em->category, "Specials") || !strcmp(em->category, "Hypers")) continue; /* one entry per catalog move, below */
         e = state_groups_builder_editor_entry(b, em);
+        if (b->cd->char_id == 0x38 && (!strcmp(em->move_id, "cmd_j_6hp") || !strcmp(em->move_id, "cmd_j_8hp"))) {
+            bool up = !strcmp(em->move_id, "cmd_j_8hp");
+            if (up) {
+                free(e->input);
+                e->input = util_xstrdup("j.8HP / j.9HP");
+            }
+            state_groups_builder_add(b, e, state_groups_builder_anim_item(b, 23, up ? 20 : 19,
+                                     "rival", "Electric punch", NULL, true, ""));
+        }
         if (!strcmp(em->category, "Follow-ups")) {
             const McMove *parent = NULL;
             Followups *fu = NULL;
@@ -596,6 +688,7 @@ SgFolderPtrs state_groups_builder_build(SgBuilder *b)
         SgFolder *folder;
         if (!strcmp(m->key, STATE_GROUPS_UNASSIGNED_KEY)) continue;
         e = state_groups_builder_catalog_entry(b, m);
+        if (b->cd->char_id == 0x38) commando_catalog_fix(b, m, e);
         for (size_t k = 0; k < e->items.n; k++) {
             if (strcmp(e->items.v[k]->kind, "anim")) continue;
             any = true;

@@ -377,6 +377,18 @@ void app_populate_move_tree(App *app)
         char *k = ed_key(&app->editor_moves.v[i]);
         smap_set(&app->em_by_key, k, smap_val_p(&app->editor_moves.v[i]));
         free(k);
+        /* Both helper entries share the measured 22+P movelist row. */
+        const EdMove *em = &app->editor_moves.v[i];
+        if (app->char_id == 0x38 && (!strcmp(em->input, "22+P") || !strcmp(em->input, "air 22+P"))) {
+            EdMove alias = *em;
+            bool air = !strcmp(em->input, "air 22+P");
+            for (int hp = 0; hp < 2; hp++) {
+                alias.input = air ? (hp ? "air 22+HP" : "air 22+LP") : (hp ? "22+HP" : "22+LP");
+                k = ed_key(&alias);
+                smap_set(&app->em_by_key, k, smap_val_p(&app->editor_moves.v[i]));
+                free(k);
+            }
+        }
     }
     smap_free(&app->cat_by_key);
     smap_init(&app->cat_by_key);

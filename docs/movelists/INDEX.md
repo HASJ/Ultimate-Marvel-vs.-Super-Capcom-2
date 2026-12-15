@@ -61,6 +61,6 @@ computed from `PLXX_DAT.BIN`.
 | 35 | [Blackheart](char_35_blackheart.txt) | full | 26 | 21 | 0 |
 | 36 | [Thanos](char_36_thanos.txt) | full | 30 | 30 | 0 |
 | 37 | [Jin](char_37_jin.txt) | full | 28 | 26 | 1 |
-| 38 | [Captain Commando](char_38_captain_commando.txt) | full | 36 | 26 | 0 |
+| 38 | [Captain Commando](char_38_captain_commando.txt) | full | 42 | 32 | 0 |
 | 39 | [Wolverine (Bone)](char_39_wolverine_bone.txt) | full | 29 | 29 | 0 |
 | 3a | [Servbot](char_3a_servbot.txt) | full | 29 | 29 | 0 |

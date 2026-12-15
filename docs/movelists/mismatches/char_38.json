@@ -50,9 +50,9 @@
     "measured": {
       "st": "16",
       "act": "1",
-      "rec": "48",
+      "rec": "25",
       "hit": "Launch",
-      "blk": "-23"
+      "blk": "+0"
     },
     "deltas": {
       "st": null,
@@ -63,7 +63,7 @@
     },
     "note": "st_from_hit",
     "code_timers": [
-      "fire_move:1046 cancel_timer {'LP': 16, 'HP': 16}"
+      "fire_move:1156 cancel_timer {'LP': 16, 'HP': 16}"
     ]
   },
   {
@@ -85,9 +85,9 @@
     "measured": {
       "st": "16",
       "act": "1",
-      "rec": "48",
+      "rec": "25",
       "hit": "KD",
-      "blk": "-23"
+      "blk": "+0"
     },
     "deltas": {
       "st": null,
@@ -98,7 +98,7 @@
     },
     "note": "st_from_hit",
     "code_timers": [
-      "fire_move:1046 cancel_timer {'LP': 16, 'HP': 16}"
+      "fire_move:1156 cancel_timer {'LP': 16, 'HP': 16}"
     ]
   },
   {
@@ -208,7 +208,7 @@
     "air": false,
     "status": "OK",
     "computed": {
-      "st": "37",
+      "st": "17",
       "act": "10",
       "rec": "39",
       "hit": "KD",
@@ -216,7 +216,7 @@
       "air": "KD"
     },
     "measured": {
-      "st": "37",
+      "st": "17",
       "act": "10",
       "rec": "39",
       "hit": "HKD",
@@ -229,5 +229,138 @@
     },
     "note": "far_clock,keep_rec",
     "code_timers": []
+  },
+  {
+    "char": "38",
+    "name": "Captain Commando",
+    "move_id": "sp_jkick:LK",
+    "move": "Captain Kick (air) (LK)",
+    "input": "air 214+LK",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "3",
+      "act": "18(11)",
+      "rec": "3",
+      "hit": "Launch",
+      "blk": "-",
+      "air": "Launch"
+    },
+    "measured": {
+      "st": "3",
+      "act": "18(11)",
+      "rec": "3",
+      "hit": "KD",
+      "blk": "+10",
+      "air": "KD"
+    },
+    "deltas": {
+      "hit": null,
+      "air": null
+    },
+    "note": "",
+    "code_timers": []
+  },
+  {
+    "char": "38",
+    "name": "Captain Commando",
+    "move_id": "sp_jkick:HK",
+    "move": "Captain Kick (air) (HK)",
+    "input": "air 214+HK",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "3",
+      "act": "22(13)",
+      "rec": "10",
+      "hit": "Launch",
+      "blk": "-",
+      "air": "Launch"
+    },
+    "measured": {
+      "st": "3",
+      "act": "22(13)",
+      "rec": "21",
+      "hit": "KD",
+      "blk": "-3",
+      "air": "KD"
+    },
+    "deltas": {
+      "rec": 11,
+      "hit": null,
+      "air": null
+    },
+    "note": "",
+    "code_timers": []
+  },
+  {
+    "char": "38",
+    "name": "Captain Commando",
+    "move_id": "sp_fire_air:LP",
+    "move": "Captain Fire (air) (LP)",
+    "input": "air 236+LP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "-",
+      "act": "-",
+      "rec": "-",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "16",
+      "act": "1",
+      "rec": "25",
+      "hit": "Launch",
+      "blk": "-"
+    },
+    "deltas": {
+      "st": null,
+      "act": null,
+      "rec": null,
+      "hit": null
+    },
+    "note": "unblocked,air_low,not_air",
+    "code_timers": [
+      "fire_move:1156 cancel_timer {'LP': 16, 'HP': 16}"
+    ]
+  },
+  {
+    "char": "38",
+    "name": "Captain Commando",
+    "move_id": "sp_fire_air:HP",
+    "move": "Captain Fire (air) (HP)",
+    "input": "air 236+HP",
+    "kind": "SPEC",
+    "air": true,
+    "status": "OK",
+    "computed": {
+      "st": "-",
+      "act": "-",
+      "rec": "-",
+      "hit": "-",
+      "blk": "-"
+    },
+    "measured": {
+      "st": "16",
+      "act": "1",
+      "rec": "25",
+      "hit": "Launch",
+      "blk": "-"
+    },
+    "deltas": {
+      "st": null,
+      "act": null,
+      "rec": null,
+      "hit": null
+    },
+    "note": "unblocked,air_low,not_air",
+    "code_timers": [
+      "fire_move:1156 cancel_timer {'LP': 16, 'HP': 16}"
+    ]
   }
 ]

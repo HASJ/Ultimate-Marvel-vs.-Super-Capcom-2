@@ -90,6 +90,7 @@ static void shl38_00_catch_x_shot_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 static void shl38_00_shuriken_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 static void shl38_00_shuriken_shot_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 static void shl38_00_shuriken_stuck_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
+static void shl38_00_shuriken_wave_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 static void shl38_00_genity_up_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 static void shl38_00_hoover_flame_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 static void shl38_00_hoover_flame_shot_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
@@ -118,6 +119,7 @@ static void shl38_00_main( PLAYER_WORK *ew )
 		shl38_00_genity_up_main,
 		shl38_00_hoover_flame_main,
 		shl38_00_hoover_flame_shot_main,
+		shl38_00_shuriken_wave_main,
 	} ;
 
 	shl38_00_jmp[ew->type]( ew, ew->master_w ) ;
@@ -168,10 +170,19 @@ static void shl38_00_fire_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	HIT_RESET( ew ) ;
 	if( ew->type ){
 		ew->spd.x = -DOT_X( 16.0f ) ;
-		if( ew->disp_dir ) ew->spd.x = -ew->spd.x ;
 		ew->spd.y = DOT_Y( 32.0f ) ;
+		if( ew->type == 4 && ew->sub_type ){
+			/* Captain Fire aimed down (air 214P, sub_type 1 LP and 2 HP): the flame turns with his body (fire_init,
+			   s_pl38.c) about his feet, so its place, 16 dots ahead and 32 up, is turned by the same angle; its
+			   animations 39 and 40 are the straight one with the boxes turned (frame boxes 173 to 184) */
+			ew->rot[2] = ew->sub_type == 1 ? PL38_JDFIRE_L_ANG : PL38_JDFIRE_H_ANG ;
+			ew->spd.x = ew->sub_type == 1 ? -DOT_X( 28.0f ) : -DOT_X( 31.5f ) ;
+			ew->spd.y = ew->sub_type == 1 ? DOT_Y( 22.2f ) : DOT_Y( 17.0f ) ;
+		}
+		if( ew->disp_dir ) ew->spd.x = -ew->spd.x ;
 	} else ew->spd.x = ew->spd.y = 0.0f ;
-	pl_char_set( ew, 21, ( ew->atck_level << 1 ) + 3 ) ;
+	if( ew->type == 4 && ew->sub_type ) pl_char_set( ew, 21, 38 + ew->sub_type ) ;
+	else pl_char_set( ew, 21, ( ew->atck_level << 1 ) + 3 ) ;
 	shl38_00_fire_move( ew, pl_w ) ;
 }
 
@@ -435,7 +446,7 @@ static void shl38_00_strike_l_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	} ;
 
 	PL38_LW( pl_w )->shot_timer = 2 ;	/* no hyper or helper throw of his while it is out; team moves stay free */
-	PL38_LW( pl_w )->strike_out = 3 ;	/* another Commando Strike now costs a quarter of a level (s_pl38.c strike_cost); 3, as pl38_main runs twice in a frame his act changes */
+	PL38_LW( pl_w )->strike_out = 3 ;	/* another Commando Strike now costs 25% of a level, 16% without it (s_pl38.c strike_cost); 3, as pl38_main runs twice in a frame his act changes */
 	shl38_00_strike_l_jmp[ew->routine_0]( ew, pl_w ) ;
 }
 
@@ -472,12 +483,8 @@ static void shl38_00_strike_l_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 		ew->spd.y = 0.0f ;
 	}
 	ew->acc.y = -DOT_Y( 0.375f ) ;
-	/* Sho hits only at the end of his dive (under 72 dots up, strike_l_move), with a box 54 dots in front of him
-	   (hit_38 86), so his speed across is the one that puts that box on the opponent when he is 36 dots up. Called in
-	   the air (sub_type 1, s_pl38.c:strike_call) he comes down from the top of the screen onto the opponent. On the
-	   ground he dives from beside Commando: the stock dive went 4 dots a frame forward whatever the gap, so it passed
-	   over an opponent standing close (point blank, or in a corner); it is aimed the same way, at most that fast
-	   either way, so a far opponent is still out of his reach */
+	/* The ground dive aims its slash (54 dots forward) at landing height.
+	   Air Sho intercepts the opponent higher up when they jump. */
 	{
 		PLAYER_WORK *em = pl_w->target_w ;
 		Float y = ew->sub_type ? scr_work.scr_top + DOT_Y( 16.0f ) : ew->pos.y, vy = 0.0f, aim ;
@@ -488,7 +495,7 @@ static void shl38_00_strike_l_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 			vy = ew->spd.y = -DOT_Y( STRIKE_L_CUT_SPD ) ;
 		}
 		ew->pos.y = y ;
-		while( y > pl_w->ground_y + DOT_Y( 36.0f ) && n < 120 ){
+		while( y > ( ew->sub_type == 1 ? em->pos.y : pl_w->ground_y ) + DOT_Y( 36.0f ) && n < 120 ){
 			y += vy ;
 			vy += ew->acc.y ;
 			n ++ ;
@@ -496,7 +503,10 @@ static void shl38_00_strike_l_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 		if( ew->sub_type ) ew->disp_dir = em->pos.x >= ew->pos.x ;
 		aim = em->pos.x + ( ew->disp_dir ? -DOT_X( 54.0f ) : DOT_X( 54.0f ) ) ;
 		ew->spd.x = ( aim - ew->pos.x ) / ( n ? n : 1 ) ;
-		if( !ew->sub_type ){
+		if( ew->sub_type == 1 ){
+			if( ew->spd.x > DOT_X( 22.0f ) ) ew->spd.x = DOT_X( 22.0f ) ;
+			if( ew->spd.x < -DOT_X( 22.0f ) ) ew->spd.x = -DOT_X( 22.0f ) ;
+		} else if( !ew->sub_type ){
 			if( ew->spd.x > DOT_X( 4.0f ) ) ew->spd.x = DOT_X( 4.0f ) ;
 			if( ew->spd.x < -DOT_X( 4.0f ) ) ew->spd.x = -DOT_X( 4.0f ) ;
 		}
@@ -536,6 +546,21 @@ static void shl38_00_strike_l_hit( PLAYER_WORK *ew )
 static void shl38_00_strike_out( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 
 /*--------------------------------------------------------------*/
+/* Test the slash centre against the target, not the height of the stage.
+   Ground Sho starts five ticks earlier. The air dive retains its landing fallback. */
+static int strike_l_in_range( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
+{
+	PLAYER_WORK *em = pl_w->target_w ;
+	Float dx, dy ;
+
+	if( !ew->sub_type ) return ew->pos.y < pl_w->ground_y + DOT_Y( 90.0f ) ;
+	if( em->pl_stance != STANCE_AIR )
+		return ew->pos.y < pl_w->ground_y + DOT_Y( 72.0f ) ;
+	dx = em->pos.x - ew->pos.x - ( ew->disp_dir ? DOT_X( 54.0f ) : -DOT_X( 54.0f ) ) ;
+	dy = ew->pos.y - em->pos.y ;
+	return dx > -DOT_X( 32.0f ) && dx < DOT_X( 32.0f ) && dy > -DOT_Y( 56.0f ) && dy < DOT_Y( 62.0f ) ;
+}
+
 static void shl38_00_strike_l_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 {
 	switch( ew->routine_1 ){
@@ -573,13 +598,21 @@ static void shl38_00_strike_l_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 			HIT_RESET( ew ) ;
 		}
 		pl_char_move( ew ) ;
+		if( ew->sub_type == 1 && !ew->routine_2 && pl_w->target_w->pl_stance == STANCE_AIR ){
+			PLAYER_WORK *em = pl_w->target_w ;
+			Float dx = em->pos.x - ew->pos.x - ( ew->disp_dir ? DOT_X( 54.0f ) : -DOT_X( 54.0f ) ) ;
+			ew->spd.x = dx * 0.25f ;
+			if( ew->spd.x > DOT_X( 22.0f ) ) ew->spd.x = DOT_X( 22.0f ) ;
+			if( ew->spd.x < -DOT_X( 22.0f ) ) ew->spd.x = -DOT_X( 22.0f ) ;
+		}
 		ew->pos.x += ew->spd.x ;
 		ew->spd.x += ew->acc.x ;
 		ew->pos.y += ew->spd.y ;
 		ew->spd.y += ew->acc.y ;
-		if( !ew->routine_2 && pl_w->ground_y + DOT_Y( 72.0f ) > ew->pos.y ){
+		if( !ew->routine_2 && strike_l_in_range( ew, pl_w ) ){
 			ew->routine_2 ++ ;
 			pl_char_set( ew, 21, 20 ) ;
+			if( !ew->sub_type ) ew->cg_ctr += 5 ;	/* keep the old late reach against crouchers */
 			pl_se_req( pl_w, 26 ) ;
 		}
 		if( pl_w->ground_y > ew->pos.y ){
@@ -638,7 +671,7 @@ static void shl38_00_strike_h_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	} ;
 
 	PL38_LW( pl_w )->shot_timer = 2 ;	/* no hyper or helper throw of his while it is out; team moves stay free */
-	PL38_LW( pl_w )->strike_out = 3 ;	/* another Commando Strike now costs a quarter of a level (s_pl38.c strike_cost); 3, as pl38_main runs twice in a frame his act changes */
+	PL38_LW( pl_w )->strike_out = 3 ;	/* another Commando Strike now costs 25% of a level, 16% without it (s_pl38.c strike_cost); 3, as pl38_main runs twice in a frame his act changes */
 	shl38_00_strike_h_jmp[ew->routine_0]( ew, pl_w ) ;
 }
 
@@ -769,7 +802,7 @@ static void shl38_00_strike_x_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	} ;
 
 	PL38_LW( pl_w )->shot_timer = 2 ;	/* no hyper or helper throw of his while it is out; team moves stay free */
-	PL38_LW( pl_w )->strike_out = 3 ;	/* another Commando Strike now costs a quarter of a level (s_pl38.c strike_cost); 3, as pl38_main runs twice in a frame his act changes */
+	PL38_LW( pl_w )->strike_out = 3 ;	/* another Commando Strike now costs 25% of a level, 16% without it (s_pl38.c strike_cost); 3, as pl38_main runs twice in a frame his act changes */
 	shl38_00_strike_x_jmp[ew->routine_0]( ew, pl_w ) ;
 }
 
@@ -1839,12 +1872,16 @@ static void shl38_00_part_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	ew->prio = pl_w->prio ;
 }
 
+#define SHURIKEN_STARTUP		17		/* frames from Sho's first to the throw (10 before the user's word of 2026-12-15) */
+#define SHURIKEN_JUMP_FRAMES	12		/* of them, his jump in from the rear edge; the rest is the throw pose */
+#define SHURIKEN_JUMP_SPD	14.0f	/* the jump's first speed up, dots a frame: about 42 dots high */
+
 static void shl38_00_shuriken_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 static void shl38_00_shuriken_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 
 /*==============================================================*/
-/*			22LP: Sho spawns on the ground beside Commando		*/
-/*			(even when called in the air), throws a single		*/
+/*			22LP: Sho throws from the rear corner or below		*/
+/*			an airborne Commando. He throws a single		*/
 /*			shuriken, then flips away off the screen			*/
 /*==============================================================*/
 static void shl38_00_shuriken_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
@@ -1860,29 +1897,39 @@ static void shl38_00_shuriken_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 }
 
 /*==============================================================*/
+/* The rear edge of the current view, including when the camera scrolls. */
+static Float squad_corner( PLAYER_WORK *pl_w )
+{
+	return pl_w->disp_dir ? scr_work.scr_left + DOT_X( 24.0f ) : scr_work.scr_right - DOT_X( 24.0f ) ;
+}
+
 static void shl38_00_shuriken_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 {
 	PLAYER_WORK *em = pl_w->target_w ;
-	Float x = pl_w->pos.x + ( pl_w->disp_dir ? -DOT_X( 48.0f ) : DOT_X( 48.0f ) ) ;
-	Float left = scr_work.scr_left + DOT_X( 24.0f ) ;
-	Float right = scr_work.scr_right - DOT_X( 24.0f ) ;
+
+	Float land ;
 
 	shl38_00_part_init( ew, pl_w ) ;
-	if( x < left ) x = left ;
-	if( x > right ) x = right ;
-	ew->pos.x = x ;
+	/* he jumps in from outside the rear edge of the screen (the user, 2026-12-15) and lands where he throws from:
+	   the rear corner, or under Commando on an air call */
+	land = ew->sub_type ? pl_w->pos.x : squad_corner( pl_w ) ;
+	ew->pos.x = pl_w->disp_dir ? scr_work.scr_left - DOT_X( 48.0f ) : scr_work.scr_right + DOT_X( 48.0f ) ;
 	ew->pos.y = pl_w->ground_y ;
 	ew->pos.z = pl_w->pos.z ;
-	ew->disp_dir = em->pos.x >= ew->pos.x ;
+	ew->disp_dir = em->pos.x >= land ;
+	ew->spd.x = ( land - ew->pos.x ) / SHURIKEN_JUMP_FRAMES ;
+	ew->spd.y = DOT_Y( SHURIKEN_JUMP_SPD ) ;
+	ew->acc.y = -DOT_Y( SHURIKEN_JUMP_SPD ) * 2.0f / ( SHURIKEN_JUMP_FRAMES - 1 ) ;
+	ew->atck_flag = 0 ;
 	ew->sub_prio = -8 ;
 	ew->size_top = 80 ;
 	ew->size_bottom = 0 ;
 	ew->size_front = 80 ;
 	ew->size_back = 48 ;
-	ew->timer0 = 10 ;
+	ew->timer0 = SHURIKEN_STARTUP ;
 	pl_shadow_set( ew ) ;
 	ew->be_flag = 1 ;
-	pl_char_set( ew, 20, 8 ) ;
+	pl_char_set( ew, 20, 3 ) ;	/* his jump pose */
 }
 
 /*--------------------------------------------------------------*/
@@ -1890,6 +1937,19 @@ static void shl38_00_shuriken_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 {
 	switch( ew->routine_1 ){
 	case 0:
+		if( ew->timer0 > SHURIKEN_STARTUP - SHURIKEN_JUMP_FRAMES ){	/* the jump in */
+			pl_char_move( ew ) ;
+			ew->pos.x += ew->spd.x ;
+			ew->pos.y += ew->spd.y ;
+			ew->spd.y += ew->acc.y ;
+			if( -- ew->timer0 == SHURIKEN_STARTUP - SHURIKEN_JUMP_FRAMES ){	/* landed: the throw pose */
+				ew->pos.y = pl_w->ground_y ;
+				ew->spd.x = ew->spd.y = ew->acc.y = 0.0f ;
+				land_dust_set( &ew->pos, -1 ) ;
+				pl_char_set( ew, 20, 8 ) ;
+			}
+			break ;
+		}
 		pl_char_move( ew ) ;
 		if( -- ew->timer0 <= 0 ){
 			ew->routine_1 ++ ;
@@ -1913,7 +1973,8 @@ static void shl38_00_shuriken_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	}
 }
 
-#define SHURIKEN_SPEED		9.0f
+#define SHURIKEN_SPEED		12.0f	/* 9 before the user's word of 2026-12-15 ("speedup the projectile by 33%") */
+#define SHURIKEN_SPIN_STEP	0x1000	/* one turn every 16 ticks */
 #define SHURIKEN_LIFE		120
 #define SHURIKEN_HOLD_TIME	40
 
@@ -1937,11 +1998,28 @@ static void shl38_00_shuriken_shot_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 }
 
 /*==============================================================*/
+/* The shuriken does not home (the user, 2026-12-14): it is aimed once, as it leaves Sho's hand, at the opponent's
+   chest where he is then (lower when he crouches), and flies that straight line to the end. In dots, so the line is
+   straight on the screen */
+static void shuriken_aim( PLAYER_WORK *ew, PLAYER_WORK *em )
+{
+	VEC3 dir ;
+
+	dir.x = ( em->pos.x - ew->pos.x ) / DOT_X( 1.0f ) ;
+	dir.y = ( em->pos.y - ew->pos.y ) / DOT_Y( 1.0f ) + ( em->pl_stance == STANCE_CROUCH ? 32.0f : 48.0f ) ;
+	dir.z = 0.0f ;
+	if( nlUnitVector( &dir ) < 1.0f ){
+		dir.x = ew->disp_dir ? 1.0f : -1.0f ;
+		dir.y = 0.0f ;
+	}
+	ew->spd.x = DOT_X( dir.x * SHURIKEN_SPEED ) ;
+	ew->spd.y = DOT_Y( dir.y * SHURIKEN_SPEED ) ;
+}
+
 static void shl38_00_shuriken_shot_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 {
 	PLAYER_WORK *w = ew->ef_w ;
 	PLAYER_WORK *em = pl_w->target_w ;
-	VEC3 dir ;
 
 	shl38_00_part_init( ew, pl_w ) ;
 	ew->disp_dir = w->disp_dir ;
@@ -1954,20 +2032,14 @@ static void shl38_00_shuriken_shot_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	ew->pos.x = w->pos.x + ( ew->disp_dir ? DOT_X( 32.0f ) : -DOT_X( 32.0f ) ) ;
 	ew->pos.y = w->pos.y + DOT_Y( 52.0f ) ;
 	ew->pos.z = w->pos.z ;
-	dir.x = ( em->pos.x - ew->pos.x ) / 1.6666666f ;
-	dir.y = ( em->pos.y + DOT_Y( 48.0f ) - ew->pos.y ) / 2.142857f ;
-	dir.z = 0.0f ;
-	if( nlUnitVector( &dir ) >= 1.0f ){
-		ew->spd.x = DOT_X( dir.x * SHURIKEN_SPEED ) ;
-		ew->spd.y = DOT_Y( dir.y * SHURIKEN_SPEED ) ;
-	} else {
-		ew->spd.x = ew->disp_dir ? DOT_X( SHURIKEN_SPEED ) : -DOT_X( SHURIKEN_SPEED ) ;
-		ew->spd.y = 0.0f ;
-	}
 	ew->acc.x = ew->acc.y = 0.0f ;
+	ew->rot[2] = 0 ;
+	ew->timer1 = 0 ;
+	shuriken_aim( ew, em ) ;
 	ew->timer0 = SHURIKEN_LIFE ;
 	ew->be_flag = 0 ;
 	pl_char_set( ew, 25, 8 ) ;
+	Shl38_set2( ew, 29, 0 ) ;	/* the pressure wave ahead of it */
 }
 
 /*--------------------------------------------------------------*/
@@ -1984,6 +2056,7 @@ static void shl38_00_shuriken_shot_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 				shl38_00_end( ew, pl_w ) ;
 				return ;
 			}
+			ew->rot[2] = 0 ;
 			ew->acc = em->pos ;
 			ew->pos = em->pos ;
 			ew->spd.x = ew->spd.y = 0.0f ;
@@ -2001,10 +2074,13 @@ static void shl38_00_shuriken_shot_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 			shl38_00_end( ew, pl_w ) ;
 			return ;
 		}
+		ew->rot[2] = ( Uint16 )( ew->rot[2] + SHURIKEN_SPIN_STEP ) ;
 		ew->pos.x += ew->spd.x ;
 		ew->pos.y += ew->spd.y ;
 		pl_char_move( ew ) ;
-		if( !scr_in_ck( ew ) || ew->pos.y < pl_w->ground_y || -- ew->timer0 <= 0 ){
+		/* Sho can throw from below the camera during a super jump. */
+		if( !( ew->pos.y < scr_work.scr_bottom && ew->spd.y > 0.0f ? scr_in_x_ck( ew ) : scr_in_ck( ew ) ) ||
+			ew->pos.y < pl_w->ground_y || -- ew->timer0 <= 0 ){
 			shl38_00_end( ew, pl_w ) ;
 			return ;
 		}
@@ -2121,19 +2197,73 @@ static void shl38_00_shuriken_stuck_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	}
 }
 
-#define GENITY_UP_WAIT		18
-#define GENITY_UP_TRACK_STOP	8
-#define GENITY_UP_TRACK_SPD	DOT_X( 1.5f )
-#define GENITY_UP_RISE_SPD	DOT_Y( 12.0f )
+static void shl38_00_shuriken_wave_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
+static void shl38_00_shuriken_wave_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
+
+/*==============================================================*/
+/*			22LP: the pressure wave the flying shuriken			*/
+/*			pushes ahead of it (type 29, made by the shot).		*/
+/*			It points along the flight while the star spins,	*/
+/*			and goes when the shot hits, is guarded or ends		*/
+/*==============================================================*/
+static void shl38_00_shuriken_wave_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
+{
+	static void ( *shl38_00_shuriken_wave_jmp[] )( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) = {
+		shl38_00_shuriken_wave_init, shl38_00_shuriken_wave_move, shl38_00_end, shl38_00_free,
+	} ;
+
+	shl38_00_shuriken_wave_jmp[ew->routine_0]( ew, pl_w ) ;
+}
+
+/*==============================================================*/
+/* The shot runs before its wave each tick (Shl38_set2 puts the wave behind it in the list), so the wave reads the
+   shot's place and speed of this tick. The art is a bow 21 dots ahead of its origin, facing left as the stock sprites:
+   on the star's centre and turned as Hoover's missile is (strike_x_home), the bow sits just ahead of the blades */
+static int shuriken_wave_follow( PLAYER_WORK *ew )
+{
+	PLAYER_WORK *w = ew->ef_w ;
+
+	if( !w || w->type != 24 || w->routine_0 >= 2 || w->routine_1 ) return 0 ;
+	ew->pos = w->pos ;
+	ew->disp_dir = w->spd.x >= 0.0f ;
+	ew->rot[2] = ( Uint16 )( nlAtan256( -w->spd.y / 2.142857f, ( w->spd.x >= 0.0f ? w->spd.x : -w->spd.x ) / 1.6666666f ) << 8 ) ;
+	ew->prio = w->prio ;
+	ew->sub_prio = w->sub_prio - 1 ;	/* in front of the star */
+	return 1 ;
+}
+
+static void shl38_00_shuriken_wave_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
+{
+	shl38_00_part_init( ew, pl_w ) ;
+	ew->be_flag = 0 ;
+	pl_char_set( ew, 25, 10 ) ;
+	if( !shuriken_wave_follow( ew ) ){
+		ew->disp_flag = 0 ;
+		shl38_00_end( ew, pl_w ) ;
+	}
+}
+
+/*--------------------------------------------------------------*/
+static void shl38_00_shuriken_wave_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
+{
+	if( !shuriken_wave_follow( ew ) ){
+		ew->disp_flag = 0 ;
+		shl38_00_end( ew, pl_w ) ;
+		return ;
+	}
+	pl_char_move( ew ) ;
+}
+
+#define GENITY_UP_WAIT		19
+#define GENITY_ARC_FRAMES	37
+#define GENITY_UP_RISE_SPD	DOT_Y( 8.0f )
 
 static void shl38_00_genity_up_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 static void shl38_00_genity_up_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 
 /*==============================================================*/
-/*			22HP: Genity spawns under the opponent on the		*/
-/*			ground, tracks imperfectly during a brief			*/
-/*			telegraph, then rises spinning (up to 3 hits)		*/
-/*==============================================================*/
+/* 22HP: Genity sweeps up from the rear corner, hitting air only. He comes in as he does in 236HK (the user,
+   2026-12-15): from outside the rear edge, already spinning, and glides to the corner during the wait. */
 static void shl38_00_genity_up_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 {
 	static void ( *shl38_00_genity_up_jmp[] )( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) = {
@@ -2149,16 +2279,11 @@ static void shl38_00_genity_up_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 /*==============================================================*/
 static void shl38_00_genity_up_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 {
-	PLAYER_WORK *em = pl_w->target_w ;
-	Float left = scr_work.scr_left + DOT_X( 24.0f ) ;
-	Float right = scr_work.scr_right - DOT_X( 24.0f ) ;
-	Float x = em->pos.x ;
-
 	shl38_00_part_init( ew, pl_w ) ;
-	if( x < left ) x = left ;
-	if( x > right ) x = right ;
-	ew->pos.x = x ;
-	ew->pos.y = pl_w->ground_y ;
+	ew->pos.x = pl_w->disp_dir ? scr_work.scr_left - DOT_X( 64.0f ) : scr_work.scr_right + DOT_X( 64.0f ) ;
+	ew->pos.y = scr_work.scr_bottom ;
+	if( ew->pos.y < pl_w->ground_y ) ew->pos.y = pl_w->ground_y ;
+	ew->disp_dir = pl_w->target_w->pos.x >= ew->pos.x ;
 	ew->pos.z = pl_w->pos.z ;
 	ew->dm_flag = HIT_ON | HIT_OBJ ;
 	ew->atck_flag = 0 ;
@@ -2166,18 +2291,37 @@ static void shl38_00_genity_up_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	ew->size_top = 128 ;
 	ew->size_bottom = 0 ;
 	ew->size_front = ew->size_back = 64 ;
-	ew->spd.x = ew->spd.y = 0.0f ;
+	ew->spd.x = ( squad_corner( pl_w ) - ew->pos.x ) / GENITY_UP_WAIT ;
+	ew->spd.y = 0.0f ;
 	ew->acc.x = ew->acc.y = 0.0f ;
 	ew->timer0 = GENITY_UP_WAIT ;
 	ew->timer1 = 2 ;
-	land_dust_set( &ew->pos, -1 ) ;
+	ew->atck_no = pl38_at_genity_up ;
 	pl_voice_req( pl_w, 26 ) ;
 	pl_shadow_set( ew ) ;
 	ew->be_flag = 1 ;
-	pl_char_set( ew, 20, 29 ) ;
+	pl_char_set( ew, 20, 28 ) ;	/* the spin, from his first frame */
 }
 
 /*--------------------------------------------------------------*/
+/* For a stationary target, x eases out and y accelerates quadratically.
+   Recompute the remaining distance each tick to follow a moving jump. */
+static void genity_arc( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
+{
+	PLAYER_WORK *em = pl_w->target_w ;
+	int left = ew->timer0 ;
+	int step = GENITY_ARC_FRAMES - left ;
+	Float top = em->pos.y - DOT_Y( 12.0f ) ;
+	Float rise ;
+
+	if( top < pl_w->ground_y + DOT_Y( 60.0f ) ) top = pl_w->ground_y + DOT_Y( 60.0f ) ;
+	ew->pos.x += ( em->pos.x - ew->pos.x ) * 2.0f / ( left + 1 ) ;
+	rise = ( top - ew->pos.y ) * ( 2 * step + 1 ) / ( left * ( GENITY_ARC_FRAMES + step ) ) ;
+	if( rise < DOT_Y( 0.5f ) ) rise = DOT_Y( 0.5f ) ;
+	ew->pos.y += rise ;
+	ew->timer0 -- ;
+}
+
 static void shl38_00_genity_up_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 {
 	if( ew->routine_1 < 2 && ew->hit_box_no ){
@@ -2191,49 +2335,33 @@ static void shl38_00_genity_up_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	}
 	switch( ew->routine_1 ){
 	case 0:
-		{
-			PLAYER_WORK *em = pl_w->target_w ;
-			Float left = scr_work.scr_left + DOT_X( 24.0f ) ;
-			Float right = scr_work.scr_right - DOT_X( 24.0f ) ;
-			Float dx = em->pos.x - ew->pos.x ;
-
+		if( -- ew->timer0 > 0 ){
 			pl_char_move( ew ) ;
-			if( ew->timer0 > GENITY_UP_TRACK_STOP ){
-				if( dx > GENITY_UP_TRACK_SPD ) dx = GENITY_UP_TRACK_SPD ;
-				else if( dx < -GENITY_UP_TRACK_SPD ) dx = -GENITY_UP_TRACK_SPD ;
-				ew->pos.x += dx ;
-				if( ew->pos.x < left ) ew->pos.x = left ;
-				if( ew->pos.x > right ) ew->pos.x = right ;
-			}
-			if( -- ew->timer0 <= 0 ){
-				ew->routine_1 = 1 ;
-				ew->atck_flag = HIT_ON | HIT_OBJ ;
-				ew->atck_no = pl38_at_genity_up ;
-				HIT_RESET( ew ) ;
-				ew->spd.x = 0.0f ;
-				ew->spd.y = GENITY_UP_RISE_SPD ;
-				ew->acc.x = ew->acc.y = 0.0f ;
-				pl_char_set( ew, 20, 28 ) ;
-				pl_char_move( ew ) ;
-			}
+			ew->pos.x += ew->spd.x ;
 			hit_work_set( ew ) ;
+			break ;
 		}
-		break ;
+		ew->routine_1 = 1 ;
+		ew->timer0 = GENITY_ARC_FRAMES ;
+		ew->atck_no = pl38_at_genity_up ;
+		HIT_RESET( ew ) ;
+		/* fall through */
 	case 1:
 		if( ew->hit_stop ){
 			ew->hit_stop -- ;
 			hit_work_set( ew ) ;
 			return ;
 		}
-		if( ew->hit_flag ){
-			if( ew->timer1 ){
-				ew->timer1 -- ;
-				ew->atck_no = pl38_at_genity_up ;
-				HIT_RESET( ew ) ;
-			} else ew->atck_flag = 0 ;
+		if( ew->hit_flag && ew->timer1 ){
+			ew->timer1 -- ;
+			ew->atck_no = pl38_at_genity_up ;
+			HIT_RESET( ew ) ;
 		}
-		ew->pos.y += ew->spd.y ;
+		if( ew->timer0 ) genity_arc( ew, pl_w ) ;
+		else ew->pos.y += GENITY_UP_RISE_SPD ;
 		pl_char_move( ew ) ;
+		ew->atck_flag = !ew->hit_flag && pl_w->target_w->pl_stance == STANCE_AIR &&
+			pl_w->target_w->pos.y > pl_w->ground_y ? HIT_ON | HIT_OBJ : 0 ;
 		if( scr_work.scr_top > ew->pos.y ) hit_work_set( ew ) ;
 		else shl38_00_end( ew, pl_w ) ;
 		break ;
@@ -2317,9 +2445,9 @@ static void shl38_00_hoover_flame_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 		pl_char_move( ew ) ;
 		if( -- ew->timer0 <= 0 ){
 			ew->routine_1 = 3 ;
-			ew->timer0 = 50 ;
+			ew->timer0 = 60 ;	/* fallback: 34 frames plus hitstop; the shot normally ends this pose */
 			pl_se_req( pl_w, 75 ) ;
-			Shl38_set2( ew, 28, 0 ) ;
+			if( !Shl38_set2( ew, 28, 0 ) ) ew->timer0 = 0 ;
 		}
 		break ;
 	case 3:
@@ -2369,41 +2497,65 @@ static void shl38_00_hoover_flame_shot_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w 
 	shl38_00_part_init( ew, pl_w ) ;
 	ew->disp_dir = w->disp_dir ;
 	ew->pos = w->pos ;
-	ew->sub_prio = -1 ;
+	ew->sub_prio = w->sub_prio - 1 ;	/* in front of the muzzle */
 	ew->be_flag = 0 ;
 	ew->atck_flag = HIT_ON | HIT_SHOT ;
 	ew->dm_flag = 0 ;
 	ew->atck_no = pl38_at_hoover_flame ;
 	HIT_RESET( ew ) ;
 	ew->timer0 = 2 ;
+	ew->timer1 = 0 ;	/* visual lead over the collision animation */
 	pl_char_set( ew, 20, 30 ) ;
+	hit_work_set( ew ) ;	/* include the first displayed frame */
 }
 
 /*--------------------------------------------------------------*/
 static void shl38_00_hoover_flame_shot_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 {
+	/* data/sprites/char_38.txt: 30 active drawings, 12 for hitstop,
+	   then one four-frame tail per possible number of completed hits. */
+	enum { JET = 748, ACTIVE = 30, STOP = 6, EMBERS = JET + ACTIVE + 2 * STOP, TAIL = 4 } ;
 	PLAYER_WORK *w = ew->ef_w ;
 
 	if( !w || w->routine_0 >= 2 || w->char_no.w != 0x1414 ){
+		ew->disp_flag = 0 ;
 		shl38_00_end( ew, pl_w ) ;
 		return ;
 	}
 	ew->pos = w->pos ;
+	/* The last contact consumes the burst, even during its hitstop. */
+	if( ew->hit_flag && !ew->timer0 ) goto finished ;
 	if( ew->hit_stop ){
+		/* Advance only the artwork while collision and re-hit timing pause. */
+		if( ew->timer1 < 2 * STOP && ew->spr_no >= JET && ew->spr_no < EMBERS - 1 ){
+			ew->spr_no ++ ;
+			ew->frame_box = ew->frame_box_tbl + 132 + ( ew->spr_no - JET - 1 ) ;
+			ew->timer1 ++ ;
+		}
 		ew->hit_stop -- ;
 		return ;
 	}
 	if( ew->hit_flag ){
-		if( ew->timer0 ){
-			ew->timer0 -- ;
-			ew->atck_no = pl38_at_hoover_flame ;
-			HIT_RESET( ew ) ;
-		} else ew->atck_flag = 0 ;
+		ew->timer0 -- ;
+		ew->atck_no = pl38_at_hoover_flame ;
+		HIT_RESET( ew ) ;
 	}
-	if( pl_char_move( ew ) < 0 ){
-		if( w->routine_1 == 3 ) w->timer0 = 0 ;
-		shl38_00_end( ew, pl_w ) ;
-	} else hit_work_set( ew ) ;
+	if( pl_char_move( ew ) >= 0 ){
+		Sint32 spr = ( ( CHAR_DATA * )ew->cg_adrs )->spr_no ;
+		if( ew->timer1 && spr >= JET && spr < JET + ACTIVE ){
+			ew->spr_no = spr + ew->timer1 ;
+			/* Frame box 124 is the ignition, 132..172 follow sprites 749..789. */
+			ew->frame_box = ew->frame_box_tbl + 132 + ( ew->spr_no - JET - 1 ) ;
+		}
+		if( spr >= EMBERS && spr < EMBERS + TAIL ) ew->spr_no = spr + ( 2 - ew->timer0 ) * TAIL ;
+		if( ew->frame_box->atck_box ) hit_work_set( ew ) ;
+		return ;
+	}
+finished:
+	if( w->routine_1 == 3 ) w->timer0 = 0 ;
+	ew->atck_flag = 0 ;
+	ew->disp_flag = 0 ;
+	shl38_00_end( ew, pl_w ) ;
 }
 
 /*--------------------------------------------------------------*/

@@ -55,9 +55,11 @@ static Uint16 com_storm[] = { 3, COM_GROUND | COM_HYPER | COM_ALL_SW, pl38_sp_st
 static Uint16 com_strike[] = { 3, COM_FREE, pl38_sp_strike, 0, KEY_DOWN, KEY_DOWN | KEY_FORWARD, KEY_FORWARD, KEY_KICK } ;	/* Commando Strike: Sho (LK) or Genity (HK) */
 static Uint16 com_jstrike[] = { 3, COM_FREE, pl38_sp_strike, 0, KEY_UP, KEY_UP | KEY_FORWARD, KEY_FORWARD, KEY_KICK } ;	/* Commando Strike in the air: Sho or Genity */
 static Uint16 com_hoover[] = { 3, COM_FREE, pl38_sp_strike, 0, KEY_DOWN, 0x0000, KEY_DOWN, KEY_KICK } ;	/* Commando Strike: Hoover, on the ground and in the air */
-static Uint16 com_strike_pp[] = { 3, COM_FREE | COM_ALL_SW, pl38_sp_strike, 0, KEY_DOWN, 0x0000, KEY_DOWN, KEY_LP | KEY_HP } ;	/* Commando Strike (22LP+HP): Hoover (flamethrower) */
-static Uint16 com_strike_p[] = { 3, COM_FREE, pl38_sp_strike, 0, KEY_DOWN, 0x0000, KEY_DOWN, KEY_PUNCH } ;	/* Commando Strike (22P): Sho (LP), Genity (HP) */
+static Uint16 com_strike_pp[] = { 3, COM_FREE | COM_ALL_SW, pl38_sp_strike, 0, KEY_DOWN, 0x0000, KEY_DOWN, KEY_LP | KEY_HP } ;	/* Captain Squad (22LP+HP): Hoover (flamethrower) */
+static Uint16 com_strike_p[] = { 3, COM_FREE, pl38_sp_strike, 0, KEY_DOWN, 0x0000, KEY_DOWN, KEY_PUNCH } ;	/* Captain Squad (22P): Sho (LP), Genity (HP) */
 static Uint16 com_kick[] = { 3, COM_GROUND, pl38_sp_kick, 0, KEY_DOWN, KEY_DOWN | KEY_BACK, KEY_BACK, KEY_KICK } ;	/* Captain Kick */
+static Uint16 com_jdfire[] = { 3, COM_AIR, pl38_sp_jdfire, 0, KEY_DOWN, KEY_DOWN | KEY_BACK, KEY_BACK, KEY_PUNCH } ;	/* Captain Fire in the air, aimed down */
+static Uint16 com_jkick[] = { 3, COM_AIR, pl38_sp_jkick, 0, KEY_DOWN, KEY_DOWN | KEY_BACK, KEY_BACK, KEY_KICK } ;	/* Captain Kick in the air */
 
 static void ( *pl38_tbl[28])( PLAYER_WORK *pl_w ) = {
 	pl38_main,
@@ -94,6 +96,8 @@ static void strike_pose_ck( PLAYER_WORK *pl_w );
 static Uint8 sword_ck( PLAYER_WORK *pl_w );
 static Uint8 fire_ck( PLAYER_WORK *pl_w );
 static Uint8 jfire_ck( PLAYER_WORK *pl_w );
+static Uint8 jdfire_ck( PLAYER_WORK *pl_w );
+static Uint8 jkick_ck( PLAYER_WORK *pl_w );
 static Uint8 corridor_ck( PLAYER_WORK *pl_w );
 static Uint8 storm_ck( PLAYER_WORK *pl_w );
 static Uint8 strike_ck( PLAYER_WORK *pl_w );
@@ -125,13 +129,17 @@ void pl38_com_ck( PLAYER_WORK *pl_w )
 	if( pl_assist_ck( pl_w ) ) return ;
 	if( pl_change_ck( pl_w ) ) return ;
 	if( pl_vcounter_ck( pl_w ) ) return ;
+	/* free in the air after Captain Kick with LK, but no attack until he lands (kick_free; his normals: jump_atk_cnt) */
+	if( PL38_LW( pl_w )->air_no_atk && pl_w->pl_stance == STANCE_AIR ) return ;
 	if( storm_ck( pl_w ) ) return ;
 	if( corridor_ck( pl_w ) ) return ;
 	if( sword_ck( pl_w ) ) return ;
 	if( fire_ck( pl_w ) ) return ;
 	if( jfire_ck( pl_w ) ) return ;
+	if( jdfire_ck( pl_w ) ) return ;
 	if( strike_ck( pl_w ) ) return ;
 	if( kick_ck( pl_w ) ) return ;
+	if( jkick_ck( pl_w ) ) return ;
 	if( snapback_ck( pl_w ) ) return ;
 	if( chouhatsu_ck( pl_w ) ) return ;
 	pl_dash_ck( pl_w ) ;
@@ -188,6 +196,26 @@ static Uint8 jfire_ck( PLAYER_WORK *pl_w )
 }
 
 /*==============================================================*/
+/*			Captain Fire aimed down, air 214P: it shares the	*/
+/*			air Captain Fire's one a jump							*/
+/*==============================================================*/
+static Uint8 jdfire_ck( PLAYER_WORK *pl_w )
+{
+	if( !com_nml_ck( pl_w, com_jdfire, &pl_w->com_w10 ) ) return 0 ;
+	strike_p_clear( pl_w ) ;
+	if( pl_w->pl_stance == STANCE_AIR && !pl_w->sjump_flag ){
+		if( pl_w->jump_com_cnt ) return 0 ;
+		pl_w->jump_com_cnt ++ ;
+	}
+	com_sw_set( pl_w, &pl_w->com_w10 ) ;
+	pl_w->routine_1 = PL_NORM ;
+	pl_w->routine_2 = pl_w->routine_3 = 0 ;
+	pl_w->pl_sp_type = pl38_sp_jdfire ;
+	act_st_set( pl_w, N_SPECIAL ) ;
+	return 1 ;
+}
+
+/*==============================================================*/
 static Uint8 corridor_ck( PLAYER_WORK *pl_w )
 {
 	if( !com_nml_ck( pl_w, com_corridor, &pl_w->com_w1 ) ) return 0 ;
@@ -236,23 +264,21 @@ static int strike_mode( PLAYER_WORK *pl_w )
 }
 
 /*==============================================================*/
-/*			A call's gauge, in points (a level is 144): a quarter	*/
-/*			of a level while a helper is already out; for Genity	*/
-/*			in the air (896HK) a quarter more, and another one if	*/
-/*			it cuts into a special move							*/
+/*			A call's gauge, in points (a level is 144): 16% of a	*/
+/*			level for every Commando Strike and Captain Squad call,	*/
+/*			25% for a call made while a helper is already out (the	*/
+/*			later calls of a chain). The same for every helper,	*/
+/*			on the ground, in the air and cut into a special move	*/
+/*			(the user, 2026-12-15)									*/
 /*==============================================================*/
-#define STRIKE_COST		36
+#define STRIKE_COST			23	/* 16% of 144 */
+#define STRIKE_CHAIN_COST	36	/* 25% */
 
 static Sint16 strike_cost( PLAYER_WORK *pl_w, Sint16 lvl, int alt )
 {
-	Sint16 cost = 0 ;
-
-	if( PL38_LW( pl_w )->strike_out ) cost += STRIKE_COST ;
-	if( !alt && pl_w->pl_stance == STANCE_AIR && lvl == 1 ){
-		cost += STRIKE_COST ;
-		if( pl_w->act_st == N_SPECIAL ) cost += STRIKE_COST ;
-	}
-	return cost ;
+	( void )lvl ;
+	( void )alt ;
+	return PL38_LW( pl_w )->strike_out ? STRIKE_CHAIN_COST : STRIKE_COST ;
 }
 
 /*==============================================================*/
@@ -337,6 +363,24 @@ static Uint8 kick_ck( PLAYER_WORK *pl_w )
 }
 
 /*==============================================================*/
+/*			Captain Kick in the air, air 214K: once until he is	*/
+/*			on the ground again, and not after the ground one	*/
+/*			(jkick_used)										*/
+/*==============================================================*/
+static Uint8 jkick_ck( PLAYER_WORK *pl_w )
+{
+	if( !com_nml_ck( pl_w, com_jkick, &pl_w->com_w11 ) ) return 0 ;
+	if( PL38_LW( pl_w )->jkick_used ) return 0 ;
+	PL38_LW( pl_w )->jkick_used = 1 ;
+	com_sw_set( pl_w, &pl_w->com_w11 ) ;
+	pl_w->routine_1 = PL_NORM ;
+	pl_w->routine_2 = pl_w->routine_3 = 0 ;
+	pl_w->pl_sp_type = pl38_sp_jkick ;
+	act_st_set( pl_w, N_SPECIAL ) ;
+	return 1 ;
+}
+
+/*==============================================================*/
 static int snapback_ck( PLAYER_WORK *pl_w )
 {
 	if( !pl_snapback_ck( pl_w ) ) return 0 ;
@@ -397,6 +441,14 @@ void pl38_main( PLAYER_WORK *pl_w )
 		PL38_LW( pl_w )->flash_lit = 0 ;
 		pl_color_set( pl_w, PC_DEFAULT ) ;
 	}
+	/* Captain Fire aimed down turned his body: straight again when the move is over or he is hit, unless something
+	   else has turned him since (a bounce turns its victim, pl_bounce_turn) */
+	if( PL38_LW( pl_w )->fire_turn && !( pl_w->routine_1 == PL_NORM && pl_w->act_st == N_SPECIAL && pl_w->pl_sp_type == pl38_sp_jdfire ) ){
+		if( ( Uint16 )pl_w->rot[2] == PL38_LW( pl_w )->fire_turn ) pl_w->rot[2] = 0 ;
+		PL38_LW( pl_w )->fire_turn = 0 ;
+	}
+	/* on the ground again: Captain Kick in the air and his air attacks are his once more */
+	if( pl_w->pl_stance != STANCE_AIR && pl_w->act_st != N_SPECIAL ) PL38_LW( pl_w )->jkick_used = PL38_LW( pl_w )->air_no_atk = 0 ;
 	strike_wait_ck( pl_w ) ;
 	strike_pose_ck( pl_w ) ;
 }
@@ -423,26 +475,75 @@ static void nml_atck( PLAYER_WORK *pl_w )
 /*==============================================================*/
 /*			In the air; a super jump has its own table			*/
 /*==============================================================*/
+static void jump_punch( PLAYER_WORK *pl_w );
+static void jump_kick( PLAYER_WORK *pl_w );
+
 static void jump_atck( PLAYER_WORK *pl_w )
 {
-	register Sint16 ofs ;
-	Sint8 *tbl ;
+	if( pl_w->atck_pk == 1 ) jump_kick( pl_w ) ;
+	else jump_punch( pl_w ) ;
+}
 
-	ofs = pl_w->atck_pk * 12 ;
-	ofs += pl_w->nml_no * 4 ;
-	if( !pl_w->sjump_flag ) tbl = jump_tbl + ofs ;
-	else tbl = sjump_tbl + ofs ;
-	pl_w->chain_tbl = tbl ;
+/*==============================================================*/
+/*			Heavy punch aims forward (6) or diagonal up (8/9)	*/
+/*==============================================================*/
+static void jump_punch( PLAYER_WORK *pl_w )
+{
+	if( !pl_w->sjump_flag ) pl_w->chain_tbl = jump_tbl + pl_w->nml_no * 4 ;
+	else pl_w->chain_tbl = sjump_tbl + pl_w->nml_no * 4 ;
 	pl_w->nml_level = pl_w->nml_no ;
-	pl_w->atck_no = pl_w->atck_pk * 3 + pl_w->nml_no + 12 ;
-	HIT_RESET( pl_w ) ;
-	pl_char_set( pl_w, pl_w->atck_pk + Char_Jump_P, pl_w->nml_no ) ;
-	pl_se_req( pl_w, pl_w->nml_no + 20 ) ;
-	if( !pl_w->atck_pk ){
-		if( pl_w->jump_atk_cnt & JATK_P_MASK ) pl_w->jump_atk_cnt -= 0x01 ;
-	} else {
-		if( pl_w->jump_atk_cnt & JATK_K_MASK ) pl_w->jump_atk_cnt -= 0x10 ;
+	switch( pl_w->nml_no ){
+	case 0:
+		pl_w->char_no.b.no = 0 ;
+		pl_w->atck_no = ATCK_JUMP_LP ;
+		break ;
+	case 1:
+		pl_w->char_no.b.no = 1 ;
+		pl_w->atck_no = ATCK_JUMP_MP ;
+		break ;
+	case 2:
+		pl_w->char_no.b.no = 2 ;
+		pl_w->atck_no = ATCK_JUMP_HP ;
+		if( ( pl_w->atck_lever & KEY_FORWARD ) && !( pl_w->atck_lever & ( KEY_UP | KEY_DOWN ) ) ){
+			pl_w->char_no.b.no = 6 ;
+			pl_w->atck_no = pl38_at_jfwd_hp ;
+		}
+		if( ( pl_w->atck_lever & KEY_UP ) && !( pl_w->atck_lever & KEY_BACK ) ){
+			pl_w->char_no.b.no = 7 ;
+			pl_w->atck_no = pl38_at_jup_hp ;
+		}
+		break ;
 	}
+	HIT_RESET( pl_w ) ;
+	pl_char_set( pl_w, Char_Jump_P, pl_w->char_no.b.no ) ;
+	pl_se_req( pl_w, pl_w->nml_no + 20 ) ;
+	if( pl_w->jump_atk_cnt & JATK_P_MASK ) pl_w->jump_atk_cnt -= 0x01 ;
+}
+
+/*==============================================================*/
+static void jump_kick( PLAYER_WORK *pl_w )
+{
+	if( !pl_w->sjump_flag ) pl_w->chain_tbl = jump_tbl + 12 + pl_w->nml_no * 4 ;
+	else pl_w->chain_tbl = sjump_tbl + 12 + pl_w->nml_no * 4 ;
+	pl_w->nml_level = pl_w->nml_no ;
+	switch( pl_w->nml_no ){
+	case 0:
+		pl_w->char_no.b.no = 0 ;
+		pl_w->atck_no = ATCK_JUMP_LK ;
+		break ;
+	case 1:
+		pl_w->char_no.b.no = 1 ;
+		pl_w->atck_no = ATCK_JUMP_MK ;
+		break ;
+	case 2:
+		pl_w->char_no.b.no = 2 ;
+		pl_w->atck_no = ATCK_JUMP_HK ;
+		break ;
+	}
+	HIT_RESET( pl_w ) ;
+	pl_char_set( pl_w, Char_Jump_K, pl_w->char_no.b.no ) ;
+	pl_se_req( pl_w, pl_w->nml_no + 20 ) ;
+	if( pl_w->jump_atk_cnt & JATK_K_MASK ) pl_w->jump_atk_cnt -= 0x10 ;
 }
 
 /*==============================================================*/
@@ -860,6 +961,8 @@ static void sp_storm( PLAYER_WORK *pl_w );
 static void sp_chouhatsu( PLAYER_WORK *pl_w );
 static void sp_strike( PLAYER_WORK *pl_w );
 static void sp_kick( PLAYER_WORK *pl_w );
+static void sp_jdfire( PLAYER_WORK *pl_w );
+static void sp_jkick( PLAYER_WORK *pl_w );
 static void sp_snapback( PLAYER_WORK *pl_w );
 
 /****************************************************************/
@@ -870,7 +973,7 @@ void pl38_sp_atck( PLAYER_WORK *pl_w )
 {
 	static void ( *pl_sp_tbl[])( PLAYER_WORK *pl_w ) = {
 		sp_sword, sp_fire, sp_corridor, sp_sword, sp_fire, sp_sword, sp_storm, sp_chouhatsu,
-		sp_strike, sp_sword, sp_sword, sp_sword, sp_kick, sp_snapback,
+		sp_strike, sp_jdfire, sp_jkick, sp_sword, sp_kick, sp_snapback,
 	} ;
 
 	pl_sp_tbl[pl_w->pl_sp_type]( pl_w ) ;
@@ -986,7 +1089,10 @@ static void fire_move( PLAYER_WORK *pl_w );
 static void fire_end( PLAYER_WORK *pl_w );
 
 /*==============================================================*/
-/*			On the ground, or in the air as pl38_sp_jfire		*/
+/*			On the ground, or in the air as pl38_sp_jfire, or	*/
+/*			aimed down as pl38_sp_jdfire (air 214P): the same	*/
+/*			move with his body and the flame turned 25 degrees	*/
+/*			(LP) or 35 (HP) down, about the point at his feet	*/
 /*==============================================================*/
 static void sp_fire( PLAYER_WORK *pl_w )
 {
@@ -1020,6 +1126,10 @@ static void fire_init( PLAYER_WORK *pl_w )
 		pl_w->acc.y /= 64.0f ;
 		pl_w->acc.x = 0.0f ;
 		pl_char_set( pl_w, Char_Special, ( pl_w->atck_level << 1 ) + 6 ) ;
+		if( pl_w->pl_sp_type == pl38_sp_jdfire ){
+			PL38_LW( pl_w )->fire_turn = pl_w->atck_level ? PL38_JDFIRE_H_ANG : PL38_JDFIRE_L_ANG ;
+			pl_w->rot[2] = PL38_LW( pl_w )->fire_turn ;
+		}
 	} else {
 		sp_stand_set( pl_w ) ;
 		if( !pl_w->atck_level ){
@@ -1044,7 +1154,7 @@ static void fire_move( PLAYER_WORK *pl_w )
 		pl_w->routine_2 ++ ;
 		pl_w->unk_27b = 0 ;
 		pl_w->cancel_timer = 16 ;
-		if( pl_w->pl_stance == STANCE_AIR ) Shl38_set( pl_w, 4, 0 ) ;
+		if( pl_w->pl_stance == STANCE_AIR ) Shl38_set( pl_w, 4, pl_w->pl_sp_type == pl38_sp_jdfire ? 1 + ( pl_w->atck_level != 0 ) : 0 ) ;	/* the flame: straight, or turned with him */
 		else Shl38_set( pl_w, 0, 0 ) ;
 	}
 }
@@ -1158,6 +1268,13 @@ static void storm_end( PLAYER_WORK *pl_w );
 static void storm_hit( PLAYER_WORK *pl_w );
 static PLAYER_WORK *partner_get( Uint8 pl_no, Uint8 no );
 
+/* Captain Storm's startup (the user, 2026-12-15: it has to combo from a Captain Fire HP that hit at full screen,
+   whose opponent is in the air about 25 frames): the wait between his pose and the hyper's flash, and the rush,
+   in dots a frame and frames. Stock: 16, 16.0f and 12 */
+#define STORM_WAIT		1
+#define STORM_RUSH_SPD	28.0f
+#define STORM_RUSH_TIME	7
+
 /*==============================================================*/
 static void sp_storm( PLAYER_WORK *pl_w )
 {
@@ -1200,7 +1317,7 @@ static void storm_wait( PLAYER_WORK *pl_w )
 		pl_w->cg_prm = 0 ;
 		Shl38_01_set( pl_w, 0, 1 ) ;
 		pl_w->routine_2 ++ ;
-		PL38_LW( pl_w )->wait_timer = 16 ;
+		PL38_LW( pl_w )->wait_timer = STORM_WAIT ;
 	}
 }
 
@@ -1230,7 +1347,7 @@ static void storm_rush( PLAYER_WORK *pl_w )
 	pl_w->delay_timer = 2 ;
 	pl_w->hyper_bg_tm = 5 ;
 	pl_w->routine_2 ++ ;
-	pl_w->spd.x = -DOT_X( 16.0f ) ;
+	pl_w->spd.x = -DOT_X( STORM_RUSH_SPD ) ;
 	pl_w->acc.x = DOT_X( 0.25f ) ;
 	if( pl_w->disp_dir ){
 		pl_w->spd.x = -pl_w->spd.x ;
@@ -1238,7 +1355,7 @@ static void storm_rush( PLAYER_WORK *pl_w )
 	}
 	pl_w->spd.y = 0.0f ;
 	pl_w->acc.y = 0.0f ;
-	PL38_LW( pl_w )->wait_timer = 12 ;
+	PL38_LW( pl_w )->wait_timer = STORM_RUSH_TIME ;
 	pl_char_set( pl_w, Char_Super, 26 ) ;
 }
 
@@ -1620,7 +1737,7 @@ static void strike_wait_ck( PLAYER_WORK *pl_w )
 		lw->strike_wait = 0 ;
 		lw->strike_out = 3 ;	/* out from now on, before the helper's own first frame */
 		if( lw->strike_alt ){
-			Shl38_set( pl_w, strike_alt_type_tbl[lw->strike_level], 0 ) ;
+			Shl38_set( pl_w, strike_alt_type_tbl[lw->strike_level], lw->strike_air ) ;
 		} else {
 			/* the helper's sub_type: the air version for Sho and Genity; for Hoover, who comes the same way on the ground and
 			   in the air, the slow missile (LK) */
@@ -1634,8 +1751,19 @@ static void kick_wait( PLAYER_WORK *pl_w );
 static void kick_rise( PLAYER_WORK *pl_w );
 static void kick_fall( PLAYER_WORK *pl_w );
 static void kick_land( PLAYER_WORK *pl_w );
+static void kick_free( PLAYER_WORK *pl_w, int attack );
 static void spd_set( PLAYER_WORK *pl_w, float *spd );
 
+/*==============================================================*/
+/*			Captain Kick, 214K, and in the air (pl38_sp_jkick,	*/
+/*			air 214K: no crouch, the knee at once). When the	*/
+/*			kick's animation is over he is free in the air		*/
+/*			(kick_free) in place of the stock fall and landing	*/
+/*			pose: on the ground with HK, which goes higher, to	*/
+/*			attack too, with LK only to guard and land; in the	*/
+/*			air with LK, at once when the kick has hit. The air	*/
+/*			HK, whose last hit bounces off the wall, keeps the	*/
+/*			stock fall and landing pose							*/
 /*==============================================================*/
 static void sp_kick( PLAYER_WORK *pl_w )
 {
@@ -1653,21 +1781,31 @@ static void kick_init( PLAYER_WORK *pl_w )
 
 	pl_w->routine_2 ++ ;
 	pl_color_set( pl_w, PC_DEFAULT ) ;
-	sp_stand_set( pl_w ) ;
+	PL38_LW( pl_w )->jkick_used = 1 ;	/* no air one after it */
+	if( pl_w->pl_sp_type == pl38_sp_jkick ){
+		pl_dir_set( pl_w ) ;
+		pl_w->spd.x = pl_w->spd.y = pl_w->acc.x = pl_w->acc.y = 0.0f ;	/* he hangs for the knee's start */
+	} else sp_stand_set( pl_w ) ;
 	pl_gauge_add( pl_w, 10 ) ;
 	no = !pl_w->atck_level ? 81 : 83 ;
 	pl_w->atck_no = no ;
 	HIT_RESET( pl_w ) ;
-	pl_char_set( pl_w, Char_Special, ( pl_w->atck_level << 1 ) + 32 ) ;
-	pl_sp_ef_set( pl_w ) ;
+	if( pl_w->pl_sp_type == pl38_sp_jkick ) pl_char_set( pl_w, Char_Special, 41 + ( pl_w->atck_level != 0 ) ) ;
+	else {
+		pl_char_set( pl_w, Char_Special, ( pl_w->atck_level << 1 ) + 32 ) ;
+		pl_sp_ef_set( pl_w ) ;
+	}
 }
 
 /*--------------------------------------------------------------*/
 static void kick_wait( PLAYER_WORK *pl_w )
 {
-	static float kick_spd[8] = {
+	static float kick_spd[16] = {
 		-DOT_X( 10.0f ), DOT_X( 0.5f ), DOT_Y( 1.5f ), -0.20089285f,
 		-DOT_X( 10.0f ), DOT_X( 0.5f ), DOT_Y( 2.5f ), -0.20089285f,
+		/* in the air (air 214K): the knee drifts forward and up a little */
+		-DOT_X( 6.0f ), DOT_X( 0.25f ), DOT_Y( 1.5f ), -0.20089285f,
+		-DOT_X( 6.0f ), DOT_X( 0.25f ), DOT_Y( 1.5f ), -0.20089285f,
 	} ;
 	int i ;
 
@@ -1675,7 +1813,7 @@ static void kick_wait( PLAYER_WORK *pl_w )
 	if( pl_w->cg_type ){
 		pl_w->cg_type = 0 ;
 		pl_w->routine_2 ++ ;
-		i = pl_w->atck_level * 4 ;
+		i = pl_w->atck_level * 4 + ( pl_w->pl_sp_type == pl38_sp_jkick ? 8 : 0 ) ;
 		spd_set( pl_w, &kick_spd[i] ) ;
 	}
 }
@@ -1700,11 +1838,14 @@ static void spd_set( PLAYER_WORK *pl_w, float *spd )
 /*--------------------------------------------------------------*/
 static void kick_rise( PLAYER_WORK *pl_w )
 {
-	static float kick_fall_spd[8] = {
+	static float kick_fall_spd[16] = {
 		-DOT_X( 11.0f ), DOT_X( 0.25f ), DOT_Y( 1.0f ), -0.13392857f,
 		-DOT_X( 14.0f ), DOT_X( 0.25f ), DOT_Y( 2.0f ), -0.20089285f,
+		/* in the air: the kick dives, forward and down, to the floor */
+		-DOT_X( 11.0f ), DOT_X( 0.25f ), -DOT_Y( 5.0f ), -0.13392857f,
+		-DOT_X( 14.0f ), DOT_X( 0.25f ), -DOT_Y( 6.0f ), -0.20089285f,
 	} ;
-	int i, no ;
+	int i, no, dive ;
 
 	pl_char_move( pl_w ) ;
 	pl_w->pos.x += pl_w->spd.x ;
@@ -1714,10 +1855,14 @@ static void kick_rise( PLAYER_WORK *pl_w )
 	if( pl_w->cg_type ){
 		pl_w->cg_type = 0 ;
 		pl_w->routine_2 ++ ;
-		no = !pl_w->atck_level ? 84 : 86 ;
+		/* the air kick dives unless the knee has hit: the knee pops the opponent up, so the dive went under him and
+		   the kick missed (the user, 2026-12-15); after a hit it flies as the ground one does. A guarded knee keeps
+		   the dive */
+		dive = pl_w->pl_sp_type == pl38_sp_jkick && !( pl_w->hit_flag && !( pl_w->hit_flag & HR_GUARD ) ) ;
+		no = !pl_w->atck_level ? 84 : pl_w->pl_sp_type == pl38_sp_jkick ? pl38_at_jkick_h_last : 86 ;
 		pl_w->atck_no = no ;
 		HIT_RESET( pl_w ) ;
-		i = pl_w->atck_level * 4 ;
+		i = pl_w->atck_level * 4 + ( dive ? 8 : 0 ) ;
 		spd_set( pl_w, &kick_fall_spd[i] ) ;
 	}
 }
@@ -1725,16 +1870,48 @@ static void kick_rise( PLAYER_WORK *pl_w )
 /*--------------------------------------------------------------*/
 static void kick_fall( PLAYER_WORK *pl_w )
 {
+	int air = pl_w->pl_sp_type == pl38_sp_jkick ;
+
+	if( air && !pl_w->atck_level && pl_w->hit_flag && !( pl_w->hit_flag & HR_GUARD ) ){
+		kick_free( pl_w, 1 ) ;	/* the air LK: free once its last hit has landed */
+		return ;
+	}
 	if( pl_char_move( pl_w ) < 0 ){
-		pl_w->routine_2 ++ ;
-		pl_w->acc.y = -DOT_Y( 0.375f ) ;
-		pl_char_set( pl_w, Char_Jump, 10 ) ;
+		if( air && pl_w->atck_level ){
+			pl_w->routine_2 ++ ;
+			pl_w->acc.y = -DOT_Y( 0.375f ) ;
+			pl_char_set( pl_w, Char_Jump, 10 ) ;
+		} else kick_free( pl_w, air || pl_w->atck_level ) ;
 	} else {
 		pl_w->pos.x += pl_w->spd.x ;
 		pl_w->spd.x += pl_w->acc.x ;
 		pl_w->pos.y += pl_w->spd.y ;
 		pl_w->spd.y += pl_w->acc.y ;
+		/* the air kick's dive can reach the floor: LK lands as from a jump, HK in the landing pose (kick_land) */
+		if( air && pl_w->pos.y <= pl_w->ground_y ){
+			if( !pl_w->atck_level ){
+				kick_free( pl_w, 1 ) ;
+				if( pl_land_ck( pl_w ) ) pl_land_set( pl_w ) ;
+			} else pl_w->routine_2 ++ ;
+		}
 	}
+}
+
+/*==============================================================*/
+/*			Free in the air after the kick, falling as from a	*/
+/*			jump with half the kick's speed across. With attack	*/
+/*			he may use his air normals and specials (never		*/
+/*			Captain Kick in the air: jkick_used); without, none	*/
+/*			until he lands (air_no_atk, pl38_com_ck)			*/
+/*==============================================================*/
+static void kick_free( PLAYER_WORK *pl_w, int attack )
+{
+	pl_w->spd.x *= 0.5f ;
+	pl_w->acc.x = 0.0f ;
+	pl_w->jump_com_cnt = 0 ;
+	pl_w->jump_atk_cnt = attack ? JATK_ONE : 0 ;
+	PL38_LW( pl_w )->air_no_atk = !attack ;
+	pl_jump_ret( pl_w ) ;
 }
 
 /*--------------------------------------------------------------*/
@@ -1753,6 +1930,22 @@ static void kick_land( PLAYER_WORK *pl_w )
 		pl_land_ef_set( pl_w ) ;
 		pl_char_set( pl_w, Char_Special, ( pl_w->atck_level << 1 ) + 35 ) ;
 	}
+}
+
+/*==============================================================*/
+/*			Air 214P and air 214K are Captain Fire and Captain	*/
+/*			Kick with pl_sp_type telling them apart; their own	*/
+/*			entries here give each its own move in the catalog	*/
+/*==============================================================*/
+static void sp_jdfire( PLAYER_WORK *pl_w )
+{
+	sp_fire( pl_w ) ;
+}
+
+/*--------------------------------------------------------------*/
+static void sp_jkick( PLAYER_WORK *pl_w )
+{
+	sp_kick( pl_w ) ;
 }
 
 static void snapback_init( PLAYER_WORK *pl_w );
