@@ -554,6 +554,13 @@ MovePreviewStatus move_preview_build_status(const char *repo_root, const char *s
         opts.preview_local_name = pyjson_obj_key(command_sets, 0);
         opts.preview_local_value = pyjson_get_int(pyjson_obj_val(command_sets, 0));
     }
+    /* Akuma's Zankuu Hadouken: zankuu_ck sets zk_cnt 1 for the first of a pair (s_pl1e.c:398), which the shot reads
+     * (shl1e_00.c:211, the second one turns); a preview shows the first. */
+    if (data->char_id == 0x1e && !opts.preview_local_name && key && pyjson_type(key) == PYJSON_STRING &&
+        !strcmp(pyjson_get_str(key), "sp_zankuu")) {
+        opts.preview_local_name = "zk_cnt";
+        opts.preview_local_value = 1;
+    }
     /* s_pl3a.c: the merged punch/kick Engo recipe has no unique
      * sp_type. Select the actual punch command (214+P), light strength
      * for the combined row. */
@@ -1107,13 +1114,19 @@ retry_scenarios:
         opts.preview_jump = corner_excalibur || corner_dive;
         if (corner_dive && initial_opts.normal_lever & 0x1000)
             opts.preview_jump_min_height = 64.0f * 2.142857f; /* s_pl0f.c:540 */
-        /* Ashura accepts two punches or two kicks (s_pl1e.c:242-274,
-         * s_pl22.c:304-330). com_sw_set selects the pair and the heavy
-         * bit; neither catalog's LP/LK version label is a single press. */
+        /* Shin Akuma's Ashura accepts two punches or two kicks
+         * (s_pl22.c:304-330), Akuma's LK+HP or LP+HK (s_pl1e.c:ashura_take,
+         * atck_pk 0 for LK+HP, 1 for LP+HK). com_sw_set selects the pair
+         * and the heavy bit; neither catalog's LP/LK version label is a
+         * single press. */
         if ((data->char_id == 0x1e || data->char_id == 0x22) && row->input) {
             const char *pair = strrchr(row->input, '+');
-            if (pair && (!strcmp(pair, "+PP") || !strcmp(pair, "+KK"))) {
-                opts.preview_special_button = !strcmp(pair, "+PP") ? 1 : 2;
+            size_t in_len = strlen(row->input);
+            bool akuma_pair = data->char_id == 0x1e && in_len > 6 &&
+                (!strcmp(row->input + in_len - 6, "+LK+HP") || !strcmp(row->input + in_len - 6, "+LP+HK"));
+            if (akuma_pair || (pair && (!strcmp(pair, "+PP") || !strcmp(pair, "+KK")))) {
+                opts.preview_special_button = akuma_pair ? (!strcmp(row->input + in_len - 6, "+LK+HP") ? 1 : 2)
+                                                         : !strcmp(pair, "+PP") ? 1 : 2;
                 opts.level = (GenOptionalInt){true, 1};
                 /* s_pl22.c:304-315 selects pl22_sp_ashura_f (16). */
                 if (data->char_id == 0x22)

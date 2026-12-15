@@ -14,11 +14,8 @@
     "sp_tackle": {
       "air_variant": {
         "name": "Power Tackle (air)",
-        "ground_states_remove": [
-          "21:3"
-        ],
         "notes": [
-          "In the air only high enough above the floor, once a jump. It ends in animation 21:3 where the ground version ends in 21:2."
+          "In the air only high enough above the floor, once a jump. It ends in animation 21:3 where the ground LK version ends in 21:2; the ground HK version leaves the floor (tackle_move) and also ends in 21:3, so the ground row keeps it."
         ]
       }
     },

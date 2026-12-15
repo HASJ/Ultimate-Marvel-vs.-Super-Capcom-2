@@ -5,7 +5,7 @@
  *
  * Scenario inputs (explicit, not game defaults):
  *   - the opponent is a living, neutral, standing Ryu with his real idle body boxes (frame_data of char 0), who does
- *     not guard, press or move (renda_get() == 0, no stick input) and has full health (144);
+ *     not guard, press or move (renda_get() == 0, no stick input) and has full health (200);
  *   - the special's strength is the caller's level (opts.level: the preview scenario uses 1, the HK, the tests also 0);
  *     the assist's strength is the one pl2c_sp_assist forces (src/s_pl2c.c:1456-1473, level 1);
  *   - special: Magneto at +-128 dots from the middle facing the opponent at the mirrored place, the round-opening
@@ -90,6 +90,7 @@ static RrWork *grav_new_ryu(RrMachine *m, const char *name, int pl_no, int64_t d
     w->cur = (int32_t)g->v.idle_first;
     rrv_put_int(w, "pl_type", 0);
     rrv_put_int(w, "pl_no", pl_no);
+    rrv_put_int(w, "work_no", pl_no); /* each side's point: pl_work[0] and [1] */
     rrv_put_int(w, "team_no", 0);
     rrv_put_int(w, "chain_no", 0);
     rrv_put_int(w, "disp_dir", disp_dir);
@@ -387,6 +388,22 @@ RrStatus rr_grav_call(RrMachine *m, CalcSym name, const CalcVal *args, size_t n,
         *handled = true;
         return c_sp_catch_ck(m, args[0].u.work, out);
     }
+    /* shl2c_03_catch_ck (src/shl2c_03.c): pl_sp_catch_ck while the opponent is on the point (team_no 0); its own path
+     * for a point counter-tagged out since the hit is outside the scenario. */
+    if (!strcmp(name, "shl2c_03_catch_ck") && n == 1 && args[0].kind == CV_WORK && is_magnet(args[0].u.work)) {
+        int64_t hf, team;
+        *handled = true;
+        if (!rrv_get_int(args[0].u.work, "hit_flag", &hf))
+            return rr_unknown("shl2c_03_catch_ck of a magnet whose hit_flag the run does not hold");
+        if (hf & 0x80) {
+            RrWork *em;
+            if (!rrv_get_work(args[0].u.work, "em_w", &em) || em != g->v.work)
+                return rr_unknown("a Hyper Grav magnet hit a work that is not the scenario opponent");
+            if (!rrv_get_int(em, "team_no", &team) || team)
+                return rr_unknown("shl2c_03_catch_ck: the opponent is not on the point");
+        }
+        return c_sp_catch_ck(m, args[0].u.work, out);
+    }
     if (!strcmp(name, "pl_ef_catch_set") && n == 2 && args[0].kind == CV_WORK && is_magnet(args[0].u.work) &&
         args[1].kind == CV_WORK) {
         *handled = true;
@@ -428,6 +445,16 @@ RrStatus rr_grav_team_point(RrMachine *m, const CalcVal *side, CalcVal *out)
     if (!g || side->kind != CV_INT || side->u.i != 0)
         return rr_unknown("vs_sys_work.team_w of a side the Hyper Grav scenario does not hold");
     *out = routine_run_val_work(g->assist ? g->partner : m->fighter);
+    return RS_OK;
+}
+
+RrStatus rr_grav_pl_work(RrMachine *m, const CalcVal *index, CalcVal *out)
+{
+    RrGrav *g = m->grav;
+    int64_t no;
+    if (!g || index->kind != CV_INT || !rrv_get_int(g->v.work, "work_no", &no) || index->u.i != no)
+        return rr_unknown("pl_work of a work the Hyper Grav scenario does not hold");
+    *out = routine_run_val_work(g->v.work);
     return RS_OK;
 }
 
@@ -583,7 +610,7 @@ static RrStatus grav_hit_pass(RrMachine *m, RrGrav *g, const RrxWorkVec *alive)
         const HitData *hd = frame_data_hit(m->data, atck_no & 0x7f);
         if (!hd) return rr_unknown("Hyper Grav hit: attack %d has no hit data", (int)(atck_no & 0x7f));
         if (hd->hit_stop != 0) return rr_unknown("Hyper Grav hit: hit data %d has a hit stop the run does not model", (int)(atck_no & 0x7f));
-        if (hd->damage < 0 || hd->damage >= 144) return rr_unknown("Hyper Grav hit: the damage would not leave the opponent alive");
+        if (hd->damage < 0 || hd->damage >= 200) return rr_unknown("Hyper Grav hit: the damage would not leave the opponent alive");
         rrv_set_hit_target(w, g->v.work);
         rrv_put_work(g->v.work, "dm_hit_w", w);
         rrv_put_int(g->v.work, "routine_1", 3); /* PL_DAMAGE */

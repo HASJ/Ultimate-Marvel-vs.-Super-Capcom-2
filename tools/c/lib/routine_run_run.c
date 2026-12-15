@@ -302,7 +302,7 @@ static RrStatus rr_heal_setup(RrMachine *m, const RrRunOpts *opts)
     calc_map_set(p->fields,calc_sym("pl_no"),calc_int(0));
     calc_map_set(p->fields,calc_sym("team_no"),calc_int(0));
     calc_map_set(p->fields,calc_sym("disp_dir"),calc_int(opts->facing));
-    /* Explicit recoverable-health scenario: 100 live, 144 recoverable. */
+    /* Explicit recoverable-health scenario: 100 live, 200 recoverable (VITAL_MAX). */
     calc_map_set(p->fields,calc_sym("vital_new"),calc_int(100));
     calc_map_set(p->fields,calc_sym("vital_red"),calc_int(200));
     const char *fields[]={"pos.y","pos.z","ground_y"};

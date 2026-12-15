@@ -43,6 +43,9 @@ void suite_preview_effect_lifecycle(void)
             EdMove *m = &moves.v[i];
             bool beam = id == 0x00 || id == 0x1e || id == 0x22;
             if (strncmp(m->label,cases[k].name,strlen(cases[k].name))) continue;
+            /* an air_variant's own row (key <key>_air) is another move, not in these cases */
+            size_t key_len = m->catalog_key ? strlen(m->catalog_key) : 0;
+            if (key_len > 4 && !strcmp(m->catalog_key + key_len - 4, "_air")) continue;
             bool tyrant = id == 0x11 && !strcmp(cases[k].name,"Tyrant Escape");
             bool magie = id == 0x13 && !strcmp(cases[k].name,"Tour De Magie");
             if ((magie || tyrant || beam || id == 0x1b || id == 0x03 || id == 0x37 || (id == 0x0b && !strcmp(cases[k].name,"Hyper Charging Star"))) ?

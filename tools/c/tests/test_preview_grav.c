@@ -122,6 +122,10 @@ static void test_special_capture(const GravRows *g)
     /* The fighter's move ends the tick after the capture (grav_end: hold_flag set), so it is busy 48 ticks. */
     CHECK_INT_EQ(p.total, 48);
     CHECK_INT_EQ(p.spans.n, 25);
+    if (!p.spans.n) {
+        move_preview_free(&p);
+        return;
+    }
     CHECK_INT_EQ(p.spans.v[0].group, 21);
     CHECK_INT_EQ(p.spans.v[0].anim, 1);
     CHECK(move_preview_at(&p, p.total - 1) != NULL);

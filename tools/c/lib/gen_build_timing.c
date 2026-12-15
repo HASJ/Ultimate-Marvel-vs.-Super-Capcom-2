@@ -1817,6 +1817,13 @@ bool gen_build_routine_run_of(const FdPlDatCharData *data, const GenState *state
         }
     }
     if (!has_first) return false;
+    /* s_pl0e.c:fang_init: on the ground the leap is Char_Special 0 + atck_level, which the catalog's literal scan
+     * cannot attribute to a routine; the ground row lists it (21:0 LP, 21:1 HP, the override's states_add) before the
+     * 21:4 whose routine reaches the move. The run must start in the leap. */
+    if (opts.preview && data->char_id == 0x0e && !opts.airborne && !opts.assist_macro && first.group == 21 &&
+        first.anim == 4 && opts.level.present && (opts.level.value == 0 || opts.level.value == 1) &&
+        n_states && !states[0].effect && states[0].group == 21 && states[0].anim == opts.level.value)
+        first.anim = opts.level.value;
     cs = load_char_src((int)data->char_id);
     if (!cs) return false;
 
@@ -1824,6 +1831,15 @@ bool gen_build_routine_run_of(const FdPlDatCharData *data, const GenState *state
     setters = util_xmalloc((nsetters + 1) * sizeof *setters);
     for (size_t i = 0; i < nsetters; i++) setters[i] = pyjson_get_str(pyjson_arr_get(first_r, i));
     entry = routine_run_entry_for(&cs->src->funcs, setters, nsetters);
+    /* The ground row of Psycho Crusher (s_pl26.c:sp_crusher) and Teleport Dance (s_pl31.c:sp_tele) starts in a
+     * state only the ground branch sets, so the smallest dispatcher found is that branch (crusher_ground,
+     * tele_tele); the move starts in the special's own dispatcher, which picks the branch by routine_2 (0). */
+    if (entry && opts.preview && !opts.airborne && !opts.assist_macro &&
+        ((data->char_id == 0x26 && !strcmp(entry, "crusher_ground")) ||
+         (data->char_id == 0x31 && !strcmp(entry, "tele_tele")))) {
+        CalcSym top = calc_sym(data->char_id == 0x26 ? "sp_crusher" : "sp_tele");
+        if (smap_get(&cs->src->funcs, top, NULL)) entry = top;
+    }
     if (!entry) {
         code_timing_log(setters[0], "run: no single dispatcher starts the move's first state");
         free(setters);
@@ -2098,10 +2114,12 @@ run:
         /* s_pl08.c:thrust_init uses 32 when grounded; the literal scan
          * sees the airborne branch 31 first. The neutral command's
          * default direction is 8 (thrust_init), selecting 25 through
-         * pl08_thrust_char_tbl. thrust_end then enters jump 2. */
+         * pl08_thrust_char_tbl. thrust_end then enters jump 2. The
+         * ground row starts at 32 itself when its air_variant takes the
+         * air start 31 off it. */
         bool ground_thrust = opts.preview && data->char_id == 0x08 &&
             !opts.airborne && !opts.assist_macro && !strcmp(entry,"sp_thrust") &&
-            first.group == 21 && first.anim == 31 && state_in_listed(states,n_states,21,32);
+            first.group == 21 && (first.anim == 31 || first.anim == 32) && state_in_listed(states,n_states,21,32);
         if (ground_thrust) first.anim = 32;
         /* s_pl08.c:spin_init starts Psy-Blade in 21:(11 + atck_level), but
          * the literal scan lists the follow-up setters' 21:11..13 for both
@@ -2276,10 +2294,12 @@ run:
                     /* s_pl07.c:2880-2883,1830-1832,1653-1654:
                      * gamma assist uses direction 2/6 (14), then the
                      * incremented recovery (15) on the no-contact fall.
-                     * c_land_set checks the executed ground crossing. */
+                     * c_land_set checks the executed ground crossing.
+                     * The row lists the air start 9 first, or the ground
+                     * start 8 once its air_variant takes 9 off it. */
                     if (data->char_id == 0x07 && opts.preview_corner_whiff &&
                         opts.assist_macro && !strcmp(opts.assist_macro,"pl07_sp_drill") &&
-                        opts.assist_personal == 2 && first.group == 21 && first.anim == 9 &&
+                        opts.assist_personal == 2 && first.group == 21 && (first.anim == 9 || first.anim == 8) &&
                         out->states.n == first_state + 3 &&
                         out->states.v[first_state].group == 21 && out->states.v[first_state].anim == 8 &&
                         s->group == 21 && prev->group == 21 &&

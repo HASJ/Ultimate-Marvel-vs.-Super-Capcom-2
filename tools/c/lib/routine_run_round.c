@@ -241,6 +241,15 @@ static const RrRoundEntry rr_round_table[] = {
      * a Mystic Smash lands from smash_fall. What would make it false: a Chaos Dimension catch or a throw before the
      * move, which leaves it 1 (or the stance's bit). */
     {false, 0x2d, "type", 0, {NULL, NULL}, true, false},
+    /* Akuma's PL1E_LOCAL_W.zk_air and kj_tk_tm (include/pl1e_def.h:69,81) are 0 by tlocal_clear (src/pl_sub.c:408,
+     * 433-436). by_hand: before the first action his command reader pl1e_com_ck (src/s_pl1e.c:121-125, pl1e_tbl's
+     * command entry, run every frame) writes them, zk_air = 0 on the ground and kj_tk_tm counted down only while above
+     * 0, which keeps both at 0. Every other write is in his moves: zankuu_end counts zk_air (src/s_pl1e.c:2131), the
+     * j236LK jump cancel sets kj_tk_tm (src/s_pl1e.c:3125) and jtatsumaki_init clears it (src/s_pl1e.c:1987). Read by
+     * zankuu_fall's callers (src/s_pl1e.c:2110,2132) and jtatsumaki_init (src/s_pl1e.c:1984). What would make it
+     * false: Zankuu Hadoukens played out earlier in the same jump, or a j236LK jump cancel just before the move. */
+    {true, 0x1e, "zk_air", 0, {NULL, NULL}, true, false},
+    {true, 0x1e, "kj_tk_tm", 0, {NULL, NULL}, true, false},
 };
 
 /* `->name = K ;` with K an integer constant, also at the end of a chain (`a->x = b->y = 0 ;`, src/pl_sub.c:480): the

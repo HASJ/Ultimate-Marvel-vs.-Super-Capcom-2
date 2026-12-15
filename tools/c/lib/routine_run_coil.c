@@ -278,14 +278,15 @@ static bool read_drain(const char *root, int64_t out[4])
     return ok;
 }
 
-/* The interpreter runs calc_root's shl30_01.c; the preview's source root
-   (the editor's staged mirror) may hold edited amounts. The call must be the
-   one char_props maps (same slot, same interpreted amount); the previewed
-   amount then replaces it, as the staged build would run it. */
+/* The interpreter runs the shl30_01.c that routine_run_shot_file_root gives (the editor's staged mirror when it holds
+   the file, else calc_root's); the preview's source root may hold edited amounts. The call must be the one char_props
+   maps (same slot, same interpreted amount); the previewed amount then replaces it, as the staged build would run it. */
 static RrStatus drain_amount(RrMachine *m, struct RrCoil *c, const char *name, int side, int64_t *no)
 {
     if (!c->drain_read) {
-        if (!read_drain(calc_root(), c->drain_src) || !read_drain(m->preview_source_root, c->drain_use))
+        const char *key;
+        const char *run_root = routine_run_shot_file_root("shl30_01", &key);
+        if (!read_drain(run_root, c->drain_src) || !read_drain(m->preview_source_root, c->drain_use))
             return rr_unknown("coil drain amounts are not the editor's drain routine");
         c->drain_read = true;
     }

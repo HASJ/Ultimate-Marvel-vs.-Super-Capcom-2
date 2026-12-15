@@ -33,6 +33,10 @@ RrStatus rr_grav_call(RrMachine *m, CalcSym name, const CalcVal *args, size_t n,
 /* vs_sys_work.team_w[side][0] for shl2c_03_hold: the fighter (special) or Ryu, the point (assist). */
 RrStatus rr_grav_team_point(RrMachine *m, const CalcVal *side, CalcVal *out);
 
+/* &pl_work[ew->work3] for shl2c_03_fly: work3 holds the work number of the fighter's target, which in the scenario is
+ * always the opponent (nobody counter-tags). */
+RrStatus rr_grav_pl_work(RrMachine *m, const CalcVal *index, CalcVal *out);
+
 /* The engine-field reads (hit_flag, hit_box_no, target_w) the generic work reads cannot give: *handled is false when
  * the read is not Hyper Grav's. */
 RrStatus rr_grav_engine_read(RrMachine *m, RrWork *w, CalcSym name, CalcVal *out, bool *handled);

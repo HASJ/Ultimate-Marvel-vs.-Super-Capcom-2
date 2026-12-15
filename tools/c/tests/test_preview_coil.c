@@ -83,7 +83,7 @@ typedef struct {
     int group, first_anim, last_anim, last_first; /* the recovery animation and its first tick */
     int contact, capture, drain, release;
     int hp_events, meter_events;
-    int64_t omega_gauge, victim_vital, victim_red, victim_gauge;
+    int64_t omega_gauge, victim_damage, victim_red_loss, victim_gauge;
 } CoilCase;
 
 static void check_case(CoilChar *c, const CoilCase *k)
@@ -130,11 +130,11 @@ static void check_case(CoilChar *c, const CoilCase *k)
         CHECK_INT_EQ(tr.hit_stop, 12);
         CHECK_INT_EQ(tr.hp_events, k->hp_events);
         CHECK_INT_EQ(tr.meter_events, k->meter_events);
-        CHECK_INT_EQ(tr.omega_vital, 144);
-        CHECK_INT_EQ(tr.omega_red, 144);
+        CHECK_INT_EQ(tr.omega_vital, 200);
+        CHECK_INT_EQ(tr.omega_red, 200);
         CHECK_INT_EQ(tr.omega_gauge, k->omega_gauge);
-        CHECK_INT_EQ(tr.victim_vital, k->victim_vital);
-        CHECK_INT_EQ(tr.victim_red, k->victim_red);
+        CHECK_INT_EQ(200 - tr.victim_vital, k->victim_damage);
+        CHECK_INT_EQ(200 - tr.victim_red, k->victim_red_loss);
         CHECK_INT_EQ(tr.victim_gauge, k->victim_gauge);
     }
     move_preview_free(&p);
@@ -149,18 +149,18 @@ static void check_case(CoilChar *c, const CoilCase *k)
 static void test_coil_captures(CoilChar *c)
 {
     static const CoilCase cases[] = {
-        {"Carbonadium Coil (LP)", 0, 0, -1, -1, 106, 20, 21, 4, 5, 79, 30, 31, -1, 76, 0, 0, 13, 140, 141, 8},
-        {"Carbonadium Coil (LP)", 0, 0, 0, -1, 134, 27, 21, 4, 5, 107, 30, 31, 46, 104, 7, 0, 13, 126, 134, 8},
-        {"Carbonadium Coil (LP)", 0, 0, -1, 0, 134, 27, 21, 4, 5, 107, 30, 31, 46, 104, 0, 7, 20, 140, 141, 0},
-        {"Carbonadium Coil (HP)", 1, 0, -1, -1, 115, 22, 21, 2, 3, 88, 34, 35, -1, 80, 0, 0, 13, 140, 141, 8},
-        {"Carbonadium Coil (HP)", 1, 0, 0, -1, 143, 29, 21, 2, 3, 116, 34, 35, 50, 108, 7, 0, 13, 126, 134, 8},
-        {"Carbonadium Coil (HP)", 1, 0, -1, 0, 143, 29, 21, 2, 3, 116, 34, 35, 50, 108, 0, 7, 20, 140, 141, 0},
-        {"Kuuchuu Carbonadium Coil (LK)", 1, 0, -1, -1, 101, 21, 21, 24, 25, 90, 36, 37, -1, 82, 0, 0, 13, 140, 141, 8},
-        {"Kuuchuu Carbonadium Coil (LK)", 1, 0, 0, -1, 129, 28, 21, 24, 25, 118, 36, 37, 52, 110, 7, 0, 13, 126, 134, 8},
-        {"Kuuchuu Carbonadium Coil (LK)", 1, 0, -1, 0, 129, 28, 21, 24, 25, 118, 36, 37, 52, 110, 0, 7, 20, 140, 141, 0},
-        {"Kuuchuu Carbonadium Coil (HK)", 0, 0, -1, -1, 89, 18, 21, 26, 27, 78, 26, 27, -1, 72, 0, 0, 13, 140, 141, 8},
-        {"Kuuchuu Carbonadium Coil (HK)", 0, 0, 0, -1, 117, 25, 21, 26, 27, 106, 26, 27, 42, 100, 7, 0, 13, 126, 134, 8},
-        {"Kuuchuu Carbonadium Coil (HK)", 0, 0, -1, 0, 117, 25, 21, 26, 27, 106, 26, 27, 42, 100, 0, 7, 20, 140, 141, 0},
+        {"Carbonadium Coil (LP)", 0, 0, -1, -1, 106, 20, 21, 4, 5, 79, 30, 31, -1, 76, 0, 0, 13, 4, 3, 8},
+        {"Carbonadium Coil (LP)", 0, 0, 0, -1, 134, 27, 21, 4, 5, 107, 30, 31, 46, 104, 7, 0, 13, 18, 10, 8},
+        {"Carbonadium Coil (LP)", 0, 0, -1, 0, 134, 27, 21, 4, 5, 107, 30, 31, 46, 104, 0, 7, 20, 4, 3, 0},
+        {"Carbonadium Coil (HP)", 1, 0, -1, -1, 115, 22, 21, 2, 3, 88, 34, 35, -1, 80, 0, 0, 13, 4, 3, 8},
+        {"Carbonadium Coil (HP)", 1, 0, 0, -1, 143, 29, 21, 2, 3, 116, 34, 35, 50, 108, 7, 0, 13, 18, 10, 8},
+        {"Carbonadium Coil (HP)", 1, 0, -1, 0, 143, 29, 21, 2, 3, 116, 34, 35, 50, 108, 0, 7, 20, 4, 3, 0},
+        {"Kuuchuu Carbonadium Coil (LK)", 1, 0, -1, -1, 101, 21, 21, 24, 25, 90, 36, 37, -1, 82, 0, 0, 13, 4, 3, 8},
+        {"Kuuchuu Carbonadium Coil (LK)", 1, 0, 0, -1, 129, 28, 21, 24, 25, 118, 36, 37, 52, 110, 7, 0, 13, 18, 10, 8},
+        {"Kuuchuu Carbonadium Coil (LK)", 1, 0, -1, 0, 129, 28, 21, 24, 25, 118, 36, 37, 52, 110, 0, 7, 20, 4, 3, 0},
+        {"Kuuchuu Carbonadium Coil (HK)", 0, 0, -1, -1, 89, 18, 21, 26, 27, 78, 26, 27, -1, 72, 0, 0, 13, 4, 3, 8},
+        {"Kuuchuu Carbonadium Coil (HK)", 0, 0, 0, -1, 117, 25, 21, 26, 27, 106, 26, 27, 42, 100, 7, 0, 13, 18, 10, 8},
+        {"Kuuchuu Carbonadium Coil (HK)", 0, 0, -1, 0, 117, 25, 21, 26, 27, 106, 26, 27, 42, 100, 0, 7, 20, 4, 3, 0},
     };
     for (size_t i = 0; i < sizeof cases / sizeof *cases; i++) check_case(c, &cases[i]);
 }
@@ -224,7 +224,7 @@ static void test_coil_scope(CoilChar *c)
     /* Values outside a fight's range. */
     static const struct { int64_t ov, orr, vv, vr, og, vg; int dx; const char *why; } bad[] = {
         {0, 144, 144, 144, 0, 0, 0, "outside a fight's range"},
-        {145, 145, 144, 144, 0, 0, 0, "outside a fight's range"},
+        {201, 201, 144, 144, 0, 0, 0, "outside a fight's range"},
         {144, 144, 100, 99, 0, 0, 0, "outside a fight's range"},
         {144, 144, 144, 144, -1, 0, 0, "outside a fight's range"},
         {144, 144, 144, 144, 0, 145, 0, "outside a fight's range"},
@@ -263,7 +263,7 @@ typedef struct {
     int ticks, spans;
     int first_anim, throw_anim, throw_first, end_anim, end_first; /* coil_act_tbl / coil_end_tbl and their first ticks */
     int contact, capture, drain, throw_tick, slam, release, type;
-    int64_t slam_damage, omega_gauge, victim_vital, victim_red, victim_gauge;
+    int64_t slam_damage, omega_gauge, victim_damage, victim_red_loss, victim_gauge;
 } ThrowCase;
 
 static void check_throw(CoilChar *c, const ThrowCase *k)
@@ -321,10 +321,10 @@ static void check_throw(CoilChar *c, const ThrowCase *k)
         CHECK_INT_EQ(tr.damage, 4);
         CHECK_INT_EQ(tr.hit_stop, 12);
         CHECK_INT_EQ(tr.slam_damage, k->slam_damage);
-        CHECK_INT_EQ(tr.omega_vital, 144);
+        CHECK_INT_EQ(tr.omega_vital, 200);
         CHECK_INT_EQ(tr.omega_gauge, k->omega_gauge);
-        CHECK_INT_EQ(tr.victim_vital, k->victim_vital);
-        CHECK_INT_EQ(tr.victim_red, k->victim_red);
+        CHECK_INT_EQ(200 - tr.victim_vital, k->victim_damage);
+        CHECK_INT_EQ(200 - tr.victim_red, k->victim_red_loss);
         CHECK_INT_EQ(tr.victim_gauge, k->victim_gauge);
     }
     move_preview_free(&p);
@@ -340,34 +340,34 @@ static void test_coil_throws(CoilChar *c)
 {
     static const ThrowCase cases[] = {
         /* punch throws, shl30_01_chase_0: the stick picks the path (coil_lever_tbl, s_pl30.c:1195) */
-        {"Specials", LP, -1, 0, 0x0400, false, -1, 0, false, 0, 0, 0, 89, 17, 4, 12, 42, 13, 82, 30, 31, -1, 43, -1, 78, 1, 0, 13, 140, 141, 8},
-        {"Specials", LP, -1, 0, 0x0800, false, -1, 0, false, 0, 0, 0, 89, 17, 4, 12, 42, 13, 82, 30, 31, -1, 43, -1, 78, 1, 0, 13, 140, 141, 8},
-        {"Specials", LP, -1, 0, 0x1000, false, -1, 0, false, 0, 0, 0, 88, 17, 4, 14, 42, 15, 81, 30, 31, -1, 43, -1, 77, 1, 0, 13, 140, 141, 8},
-        {"Specials", LP, -1, 0, 0x2000, false, -1, 0, false, 0, 0, 0, 90, 17, 4, 8, 42, 9, 83, 30, 31, -1, 43, -1, 79, 1, 0, 13, 140, 141, 8},
-        {"Specials", LP, -1, 0, 0x1800, false, -1, 0, false, 0, 0, 0, 82, 16, 4, 18, 42, 19, 77, 30, 31, -1, 43, -1, 73, 1, 0, 13, 140, 141, 8},
+        {"Specials", LP, -1, 0, 0x0400, false, -1, 0, false, 0, 0, 0, 89, 17, 4, 12, 42, 13, 82, 30, 31, -1, 43, -1, 78, 1, 0, 13, 4, 3, 8},
+        {"Specials", LP, -1, 0, 0x0800, false, -1, 0, false, 0, 0, 0, 89, 17, 4, 12, 42, 13, 82, 30, 31, -1, 43, -1, 78, 1, 0, 13, 4, 3, 8},
+        {"Specials", LP, -1, 0, 0x1000, false, -1, 0, false, 0, 0, 0, 88, 17, 4, 14, 42, 15, 81, 30, 31, -1, 43, -1, 77, 1, 0, 13, 4, 3, 8},
+        {"Specials", LP, -1, 0, 0x2000, false, -1, 0, false, 0, 0, 0, 90, 17, 4, 8, 42, 9, 83, 30, 31, -1, 43, -1, 79, 1, 0, 13, 4, 3, 8},
+        {"Specials", LP, -1, 0, 0x1800, false, -1, 0, false, 0, 0, 0, 82, 16, 4, 18, 42, 19, 77, 30, 31, -1, 43, -1, 73, 1, 0, 13, 4, 3, 8},
         /* a later press, and a press after a punch drain has begun */
-        {"Specials", LP, -1, 5, 0x0400, false, -1, 0, false, 0, 0, 0, 94, 19, 4, 12, 47, 13, 87, 30, 31, -1, 48, -1, 83, 1, 0, 13, 140, 141, 8},
-        {"Specials", LP, 0, 20, 0x0400, false, -1, 0, false, 0, 0, 0, 108, 22, 4, 12, 62, 13, 101, 30, 31, 46, 63, -1, 97, 1, 0, 13, 134, 138, 8},
+        {"Specials", LP, -1, 5, 0x0400, false, -1, 0, false, 0, 0, 0, 94, 19, 4, 12, 47, 13, 87, 30, 31, -1, 48, -1, 83, 1, 0, 13, 4, 3, 8},
+        {"Specials", LP, 0, 20, 0x0400, false, -1, 0, false, 0, 0, 0, 108, 22, 4, 12, 62, 13, 101, 30, 31, 46, 63, -1, 97, 1, 0, 13, 10, 6, 8},
         /* kick throws, shl30_01_enter_1 and chase_1 */
-        {"Specials", LP, -1, 0, 0x0400, true, -1, 0, false, 0, 0, 0, 92, 18, 4, 12, 42, 13, 85, 30, 31, -1, 43, -1, 81, 1, 0, 13, 140, 141, 8},
-        {"Specials", LP, -1, 0, 0x2000, true, -1, 0, false, 0, 0, 0, 89, 17, 4, 8, 42, 9, 82, 30, 31, -1, 43, -1, 78, 1, 0, 13, 140, 141, 8},
+        {"Specials", LP, -1, 0, 0x0400, true, -1, 0, false, 0, 0, 0, 92, 18, 4, 12, 42, 13, 85, 30, 31, -1, 43, -1, 81, 1, 0, 13, 4, 3, 8},
+        {"Specials", LP, -1, 0, 0x2000, true, -1, 0, false, 0, 0, 0, 89, 17, 4, 8, 42, 9, 82, 30, 31, -1, 43, -1, 78, 1, 0, 13, 4, 3, 8},
         /* the slam: a second press while the down path's last records run
            (hold tick 30) brings Ryu to the ground, hurts him by
            pl30_at_coil_throw and throws him again by coil_turn */
-        {"Specials", LP, -1, 0, 0x1000, false, 30, 0x0800, false, 0, 0, 0, 123, 25, 4, 14, 42, 13, 116, 30, 31, -1, 43, 76, 112, 1, 10, 21, 130, 134, 16},
+        {"Specials", LP, -1, 0, 0x1000, false, 30, 0x0800, false, 0, 0, 0, 123, 25, 4, 14, 42, 13, 116, 30, 31, -1, 43, 76, 112, 1, 10, 21, 14, 10, 16},
         /* HP throws and slam against a vertically jumping Ryu (victim_jump = 1, victim_jump_at = 0) */
-        {"Specials", HP, -1, 0, 0x0400, false, -1, 0, false, 0, 1, 0, 99, 19, 2, 12, 46, 13, 92, 34, 35, -1, 47, -1, 83, 1, 0, 13, 140, 141, 8},
-        {"Specials", HP, -1, 0, 0x1000, false, -1, 0, false, 0, 1, 0, 98, 19, 2, 14, 46, 15, 91, 34, 35, -1, 47, -1, 82, 1, 0, 13, 140, 141, 8},
-        {"Specials", HP, -1, 0, 0x0400, true, -1, 0, false, 0, 1, 0, 104, 19, 2, 12, 46, 13, 97, 34, 35, -1, 47, -1, 88, 1, 0, 13, 140, 141, 8},
-        {"Specials", HP, -1, 0, 0x1000, false, 30, 0x0800, false, 0, 1, 0, 134, 27, 2, 14, 46, 13, 127, 34, 35, -1, 47, 81, 118, 1, 10, 21, 130, 134, 16},
+        {"Specials", HP, -1, 0, 0x0400, false, -1, 0, false, 0, 1, 0, 99, 19, 2, 12, 46, 13, 92, 34, 35, -1, 47, -1, 83, 1, 0, 13, 4, 3, 8},
+        {"Specials", HP, -1, 0, 0x1000, false, -1, 0, false, 0, 1, 0, 98, 19, 2, 14, 46, 15, 91, 34, 35, -1, 47, -1, 82, 1, 0, 13, 4, 3, 8},
+        {"Specials", HP, -1, 0, 0x0400, true, -1, 0, false, 0, 1, 0, 104, 19, 2, 12, 46, 13, 97, 34, 35, -1, 47, -1, 88, 1, 0, 13, 4, 3, 8},
+        {"Specials", HP, -1, 0, 0x1000, false, 30, 0x0800, false, 0, 1, 0, 134, 27, 2, 14, 46, 13, 127, 34, 35, -1, 47, 81, 118, 1, 10, 21, 14, 10, 16},
         /* the air Coil's throws (jcoil_act, s_pl30.c:1503-1516): LK against jumping Ryu, HK against standing Ryu */
-        {"Specials", LK, -1, 0, 0x0400, false, -1, 0, false, 0, 1, 0, 95, 19, 24, 34, 48, 35, 93, 36, 37, -1, 49, -1, 84, 1, 0, 13, 140, 141, 8},
-        {"Specials", LK, -1, 0, 0x0400, true, -1, 0, false, 0, 1, 0, 100, 19, 24, 34, 48, 35, 98, 36, 37, -1, 49, -1, 89, 1, 0, 13, 140, 141, 8},
-        {"Specials", HK, -1, 0, 0x0400, false, -1, 0, false, 0, 0, 0, 83, 16, 26, 34, 38, 35, 81, 26, 27, -1, 39, -1, 74, 1, 0, 13, 140, 141, 8},
-        {"Specials", HK, -1, 0, 0x0400, true, -1, 0, false, 0, 0, 0, 87, 16, 26, 34, 38, 35, 85, 26, 27, -1, 39, -1, 78, 1, 0, 13, 140, 141, 8},
+        {"Specials", LK, -1, 0, 0x0400, false, -1, 0, false, 0, 1, 0, 95, 19, 24, 34, 48, 35, 93, 36, 37, -1, 49, -1, 84, 1, 0, 13, 4, 3, 8},
+        {"Specials", LK, -1, 0, 0x0400, true, -1, 0, false, 0, 1, 0, 100, 19, 24, 34, 48, 35, 98, 36, 37, -1, 49, -1, 89, 1, 0, 13, 4, 3, 8},
+        {"Specials", HK, -1, 0, 0x0400, false, -1, 0, false, 0, 0, 0, 83, 16, 26, 34, 38, 35, 81, 26, 27, -1, 39, -1, 74, 1, 0, 13, 4, 3, 8},
+        {"Specials", HK, -1, 0, 0x0400, true, -1, 0, false, 0, 0, 0, 87, 16, 26, 34, 38, 35, 85, 26, 27, -1, 39, -1, 78, 1, 0, 13, 4, 3, 8},
         /* the partner: coil_hold throws at once (team_type 8 -> coil_act(0)),
            and a partner's release is catch_type 16 (shl30_01.c:1131-1132) */
-        {"Assists", "Carbonadium Coil", -1, -1, 0, false, -1, 0, false, 0, 0, 0, 88, 15, 4, 16, 42, 17, 81, 30, 31, -1, 43, -1, 77, 16, 0, 13, 140, 141, 8},
+        {"Assists", "Carbonadium Coil", -1, -1, 0, false, -1, 0, false, 0, 0, 0, 88, 15, 4, 16, 42, 17, 81, 30, 31, -1, 43, -1, 77, 16, 0, 13, 4, 3, 8},
     };
     for (size_t i = 0; i < sizeof cases / sizeof *cases; i++) check_throw(c, &cases[i]);
 }
@@ -379,7 +379,7 @@ static void test_coil_throw_guards(CoilChar *c)
     /* A second press before the path's last records (hold tick 2) is not
        read by shl30_01_catch_set: the plain down throw, no slam. */
     static const ThrowCase early = {"Specials", LP, -1, 0, 0x1000, false, 2, 0x0800, false, 0, 0, 0,
-                                    88, 17, 4, 14, 42, 15, 81, 30, 31, -1, 43, -1, 77, 1, 0, 13, 140, 141, 8};
+                                    88, 17, 4, 14, 42, 15, 81, 30, 31, -1, 43, -1, 77, 1, 0, 13, 4, 3, 8};
     check_throw(c, &early);
     const EdMove *lp = coil_row(c, "Specials", LP), *hp = coil_row(c, "Specials", HP);
     const EdMove *lk = coil_row(c, "Specials", LK);

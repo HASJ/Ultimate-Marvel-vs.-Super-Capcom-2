@@ -120,7 +120,7 @@ static void check_connecting(const MovePreview *p, int parity)
     /* The move does not end by its animation: pl_stage_end_ck stands him 12 frames after the last hit stop. */
     CHECK(f->end_by_stage_end);
     CHECK_INT_EQ(f->end_tick, 159);
-    CHECK_INT_EQ(f->vital, 91);
+    CHECK_INT_EQ(f->vital, 200 - 53);
     CHECK_INT_EQ(f->track_n, 158);
     if (f->track_n != 158) return;
     /* The key state path: the group-22 poses of the rise, the dashes and the edges, in order. */

@@ -2673,6 +2673,12 @@ RrStatus routine_run_ev(RrMachine *m, const RrExpr *n, CalcMap *vars, const CFun
     case RX_ADDR: {
         const RrExpr *inner = n->a;
         CalcVal v;
+        /* shl2c_03_fly: em == &pl_work[ew->work3], the target on the frame of the hit (Hyper Grav's scenario). */
+        if (m->grav && fn && !strcmp(fn->name, "shl2c_03_fly") && inner->kind == RX_IDX && inner->a->kind == RX_ID &&
+            !strcmp(inner->a->s, "pl_work")) {
+            if ((st = routine_run_ev(m, inner->b, vars, fn, &v)) != RS_OK) return st;
+            return rr_grav_pl_work(m, &v, out);
+        }
         if (lunch_bytes_context(m) && inner->kind==RX_IDX && inner->a->kind==RX_MEM &&
             !strcmp(inner->a->s,"tlocal") && inner->b->kind==RX_ID && !strcmp(inner->b->s,"TM_PIECE")) {
             CalcVal index;
@@ -3841,7 +3847,7 @@ RrStatus routine_run_call_named(RrMachine *m, CalcSym name, const CalcVal *args,
                 return rr_unknown("Heal requires one source recovery event");
             CalcVal v=routine_run_work_get(partner,calc_sym("vital_new")),
                     red=routine_run_work_get(partner,calc_sym("vital_red"));
-            if(v.kind!=CV_INT || red.kind!=CV_INT || v.u.i<=0 || v.u.i>red.u.i || red.u.i>144)
+            if(v.kind!=CV_INT || red.kind!=CV_INT || v.u.i<=0 || v.u.i>red.u.i || red.u.i>200)
                 return rr_unknown("Heal teammate vitality is unknown");
             int64_t next=v.u.i+args[1].u.i;
             if(next>red.u.i) next=red.u.i;
@@ -4926,6 +4932,19 @@ RrStatus routine_run_call(RrMachine *m, RrWork *work, CalcSym name, const CalcVa
         return rr_coil_throw(m, name, args, n, out); /* routine_run_coil.c: the throw chain */
     if (!smap_get(m->funcs, name, &fv)) return rr_unknown("no routine %s", name);
     fn = fv.p;
+    /* Akuma's zankuu_fall( cur ) (src/s_pl1e.c:2070-2076): ZK_FALL_STEP, DOT_Y( 1.0f ), for each Zankuu Hadouken of the
+     * stay in the air past ZK_FALL_FREE (2), at most ZK_FALL_MAX (4) of them. Its Float return is given here: the
+     * run's own return of the int-times-float product loses it. */
+    if (m->preview && m->data->char_id == 0x1e && !strcmp(name, "zankuu_fall") && n == 1) {
+        CalcVal k;
+        if (args[0].kind != CV_INT) return rr_unknown("zankuu_fall of a count the run does not hold");
+        int64_t past = args[0].u.i > 2 ? args[0].u.i - 2 : 0;
+        if (past > 4) past = 4;
+        RrStatus fst = rrf_literal("2.142857f", &k);
+        if (fst != RS_OK) return fst;
+        fst = rrf_arith("*", calc_int(past), k, out);
+        return fst;
+    }
     if (m->depth >= ROUTINE_RUN_MAX_DEPTH) return rr_unknown("calls nested too deep");
     params = code_timing_params(fn);
     vars = calc_map_new();

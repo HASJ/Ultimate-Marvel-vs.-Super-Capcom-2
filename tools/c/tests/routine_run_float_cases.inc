@@ -76,8 +76,8 @@ static const RrfRunCase RRF_RUNS[] = {
     {"akuma tatsumaki HK", 0x1E, "sp_tatsumaki", 1, 0, -1, -1, -1, -1, 0, 1, 58, -1, -1, -1, -1, -1, -1},
     {"morrigan blade LP", 0x03, "sp_blade", 0, 0, -1, -1, -1, -1, 0, 1, 47, 4, 15, -1, -1, -1, -1},
     {"morrigan blade HP", 0x03, "sp_blade", 1, 0, -1, -1, -1, -1, 0, 1, 77, 4, 29, -1, -1, -1, -1},
-    {"captain kick LK", 0x38, "sp_kick", 0, 0, -1, -1, -1, -1, 0, 1, 59, 7, 28, -1, -1, -1, -1},
-    {"captain kick HK", 0x38, "sp_kick", 1, 0, -1, -1, -1, -1, 0, 1, 67, 7, 30, -1, -1, -1, -1},
+    {"captain kick LK", 0x38, "sp_kick", 0, 0, -1, 12, -1, -1, 0, 1, 32, 7, 28, -1, -1, -1, -1},
+    {"captain kick HK", 0x38, "sp_kick", 1, 0, -1, 12, -1, -1, 0, 1, 34, 7, 30, -1, -1, -1, -1},
     {"charge_no_shield 0", 0x0B, "charge_no_shield", 0, 0, -1, 3, -1, -1, 0, 1, 56, -1, -1, -1, -1, -1, -1},
     {"charge_no_shield 1", 0x0B, "charge_no_shield", 1, 0, -1, 3, -1, -1, 0, 1, 74, -1, -1, -1, -1, -1, -1},
     {"jin hurricane", 0x02, "sp_hurricane", 0, 0, 45, 4, -1, -1, 0, 1, 162, -1, -1, -1, -1, -1, -1},
@@ -93,6 +93,6 @@ static const RrfRunCase RRF_RUNS[] = {
     {"leap", 0x08, "sp_leap", 1, 0, -1, 7, 21, 0, 0, 1, -1, -1, -1, -1, -1, -1, -1},
     {"rocket", 0x11, "sp_rocket", 1, 0, 45, 8, 29, 0, 0, 1, -1, -1, -1, 9, 4, -1, 261},
     {"nightmare", 0x26, "sp_nightmare", 1, 0, 45, 5, 29, 0, 0, 1, -1, -1, -1, 31, 65, 61, 22},
-    {"storm", 0x38, "sp_storm", 1, 0, 45, 6, 29, 0, 0, 1, -1, -1, -1, 37, 10, -1, 39},
+    {"storm", 0x38, "sp_storm", 1, 0, 45, 6, 29, 0, 0, 1, -1, -1, -1, 17, 10, -1, 39},
     {"flammeile", 0x13, "sp_flammeile", 1, 0, 45, 3, 29, 0, 0, 1, -1, -1, -1, 7, 30, -1, 21},
 };
