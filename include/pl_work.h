@@ -326,7 +326,8 @@ typedef struct PLAYER_WORK {
 	Sint16	vital_fill_cnt;	/* 32a: the Dreamcast's training: frames after a hit before the vital fills again */
 	Sint16	vital_red_dm;	/* 32c: the red part taken off by the last hit (3/4 of its damage, at least 1) */
 	Sint16	vital_dm;	/* 32e: the vital the last hit took, which the bar shows falling */
-	Uint8	unk_330[0x340 - 0x330];
+	Uint16	pl_old3_lvbt;	/* 330: held four frames ago, for button pairs */
+	Uint8	unk_332[0x340 - 0x332];
 	Uint16	pl_new_lvbt;	/* 340: stick and buttons held this frame, as read */
 	Uint16	pl_last_lvbt;	/* 342: stick and buttons held the frame before, as read (pl_old_lvbt holds the frame before that) */
 	Uint16	pl_old_lvbt;		/* 344: buttons newly pressed the frame before */

@@ -419,6 +419,7 @@ void pl_change_set( PLAYER_WORK *pl_w, PLAYER_WORK *nw )
 	combo_reset( nw ) ;
 	pl_voice_req( nw, 43 ) ;
 	pl_tlocal_init( nw ) ;
+	nw->pl_old3_lvbt = 0 ;
 	memset( &nw->pl_new_lvbt, 0, 0xc8 ) ;
 	pl_sw_set( pl_w ) ;
 	pl_w->vital_red = pl_w->vital_new ;
@@ -776,6 +777,7 @@ void pl_sw_set( PLAYER_WORK *pl_w )
 		host_ext_now[pl_w->pl_no] = ext & ~host_ext_last[pl_w->pl_no] ;
 	}
 #endif
+	pl_w->pl_old3_lvbt = pl_w->pl_old2_lvbt ;
 	pl_w->pl_old2_lvbt = pl_w->pl_old_lvbt ;
 	pl_w->pl_old_lvbt = pl_w->pl_last_lvbt ;
 	pl_w->pl_last_lvbt = pl_w->pl_sw_old = pl_w->pl_new_lvbt ;

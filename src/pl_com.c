@@ -2,6 +2,8 @@
    combos, counters and snapbacks), the taunt, and the readers for motion, charge and button
    commands. */
 #include "player.h"
+#include "button_timing.h"
+#include "button_pair.h"
 #include "pl1e_def.h"
 #include "pl03_def.h"
 #include "pl2f_def.h"
@@ -83,6 +85,14 @@ static int cpu_renda_ck( PLAYER_WORK *pl_w );
 #define host_sjump_now( pl )	0
 #endif
 
+static int action_pair_ck( const PLAYER_WORK *pl_w, Uint16 pair )
+{
+	return !pl_w->cpu_flag && button_pair_pressed( pair, BUTTON_GAP_FRAMES,
+		pl_w->pl_new_lvbt, pl_w->pl_last_lvbt, pl_w->pl_old_lvbt,
+		pl_w->pl_old2_lvbt, pl_w->pl_old3_lvbt ) ;
+}
+
+/* Counter-tags retain their original timing. */
 static Uint8 sw_pair_ck( PLAYER_WORK *pl_w, Uint16 sw, Uint16 *now )
 {
 	if( pl_w->cpu_flag ) return 0 ;
@@ -102,7 +112,7 @@ static Uint8 dash_punch_ck( PLAYER_WORK *pl_w )
 	if( vs_sys_work.ctrl_flag & CTRL_READY ){
 		return ( pl_w->pad_sw.now & KEY_PUNCH ) == KEY_PUNCH && ( pl_w->pad_sw.old & KEY_PUNCH ) != KEY_PUNCH ;
 	}
-	return sw_pair_ck( pl_w, KEY_PUNCH, &sw ) || sw_now_ck( pl_w, KEY_PUNCH, &sw, 0 ) ;
+	return action_pair_ck( pl_w, KEY_PUNCH ) || sw_now_ck( pl_w, KEY_PUNCH, &sw, 0 ) ;
 }
 
 /****************************************************************/
@@ -188,7 +198,7 @@ Uint8 pl_air_dash_ck( PLAYER_WORK *pl_w, COM_WORK *cw )
 	if( pl_w->target_w->fly_screen_flag ) return 0 ;
 	y = pl_w->ground_y + air_dash_y_tbl[pl_w->pl_type] * 2.142857f / 256.0f ;
 	if( pl_w->pos.y < y ) return 0 ;
-	kara_dash = host_dash_now( pl_w ) || ( vs_sys_work.ctrl_flag & CTRL_READY ? dash_punch_ck( pl_w ) : sw_pair_ck( pl_w, KEY_PUNCH, &sw ) ) ;
+	kara_dash = host_dash_now( pl_w ) || ( vs_sys_work.ctrl_flag & CTRL_READY ? dash_punch_ck( pl_w ) : action_pair_ck( pl_w, KEY_PUNCH ) ) ;
 	if( kara_dash || sw_now_ck( pl_w, 0x0300, &sw, 0 ) ){
 		cw->sw = pl_w->pl_sw_new ;
 	} else {
@@ -365,7 +375,7 @@ Uint8 pl_sjump_ck( PLAYER_WORK *pl_w )
 		return 1 ;
 	}
 #endif
-	if( host_sjump_now( pl_w ) || sw_pair_ck( pl_w, 0x0060, &sw ) ){
+	if( host_sjump_now( pl_w ) || action_pair_ck( pl_w, KEY_KICK ) ){
 		cw->step = 0 ;
 		cw->ok_flag = 2 ;
 		return 1 ;
@@ -1140,9 +1150,18 @@ ng:
 }
 
 /****************************************************************/
-Uint8 pl_change_ck( PLAYER_WORK *pl_w )
+static int tag_buttons_ck( PLAYER_WORK *pl_w, Uint16 pair )
 {
 	Uint16 sw ;
+	if( sw_now_ck( pl_w, pair, &sw, 0 ) ) return 1 ;
+	/* A staggered pair may replace the first normal only during startup.
+	   Keep hit and block chains, including hitstop inputs, intact. */
+	if( pl_w->act_st == N_NML_ATCK && !pl_nml_atck_kara_ok( pl_w ) ) return 0 ;
+	return action_pair_ck( pl_w, pair ) ;
+}
+
+Uint8 pl_change_ck( PLAYER_WORK *pl_w )
+{
 	Uint8 no ;
 
 	if( pl_w->pl_stance == STANCE_AIR || pl_w->pl_stance == STANCE_DOWN ) return 0 ;
@@ -1166,9 +1185,9 @@ Uint8 pl_change_ck( PLAYER_WORK *pl_w )
 #endif
 		{
 			no = 1 ;
-			if( !sw_now_ck( pl_w, 0x0240, &sw, 0 ) ){
+			if( !tag_buttons_ck( pl_w, KEY_LIGHT ) ){
 				no = 2 ;
-				if( !sw_now_ck( pl_w, 0x0120, &sw, 0 ) ) return 0 ;
+				if( !tag_buttons_ck( pl_w, KEY_HEAVY ) ) return 0 ;
 			}
 		}
 	}

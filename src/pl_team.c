@@ -664,7 +664,7 @@ static void change_active_tag( PLAYER_WORK *pl_w, Uint8 idx )
 	memset( &pl_w->dash_w, 0, sizeof( COM_WORK ) * 17 ) ;
 	pl_w->pl_sw_new = pl_w->pl_sw_now = pl_w->pl_sw_old = 0 ;
 	pl_w->pl_new_lvbt = pl_w->pl_now_lvbt = pl_w->pl_last_lvbt = 0 ;
-	pl_w->pl_old_lvbt = pl_w->pl_old2_lvbt = 0 ;
+	pl_w->pl_old_lvbt = pl_w->pl_old2_lvbt = pl_w->pl_old3_lvbt = 0 ;
 	pl_w->pl_stop_new = pl_w->pl_stop_now = 0 ;
 	pl_w->assist_timer[0] = pl_w->assist_timer[1] = 0 ;
 	pl_w->change_timer[0] = pl_w->change_timer[1] = 0 ;
@@ -799,7 +799,7 @@ static void change_counter_tag( PLAYER_WORK *pl_w, Uint8 idx, Uint8 pos_kind )
 	memset( &pl_w->dash_w, 0, sizeof( COM_WORK ) * 17 ) ;
 	pl_w->pl_sw_new = pl_w->pl_sw_now = pl_w->pl_sw_old = 0 ;
 	pl_w->pl_new_lvbt = pl_w->pl_now_lvbt = pl_w->pl_last_lvbt = 0 ;
-	pl_w->pl_old_lvbt = pl_w->pl_old2_lvbt = 0 ;
+	pl_w->pl_old_lvbt = pl_w->pl_old2_lvbt = pl_w->pl_old3_lvbt = 0 ;
 	pl_w->pl_stop_new = pl_w->pl_stop_now = 0 ;
 	pl_w->assist_timer[0] = pl_w->assist_timer[1] = 0 ;
 	pl_w->change_timer[0] = pl_w->change_timer[1] = 0 ;

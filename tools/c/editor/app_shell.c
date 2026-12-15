@@ -414,6 +414,54 @@ static void on_job_cancel(void *ctx)
     app_jobs_cancel(ctx);
 }
 
+/* One global setting, saved independently of the current character. */
+static void on_button_timing(void *ctx)
+{
+    App *app = ctx;
+    Tkc *tk = app->tk;
+    const char *root = app->game_root ? app->game_root : app->repo_root;
+    char *dir = util_path_join(root, "include");
+    char *path = util_path_join(dir, "button_timing.h");
+    char *text = util_read_text(path);
+    const char prefix[] = "#define BUTTON_GAP_FRAMES ";
+    size_t pos = sizeof prefix - 1;
+    if (!text || strncmp(text, prefix, pos) || text[pos] < '0' || text[pos] > '3' ||
+        strcmp(text + pos + 1, "\n")) {
+        tkc_msg_error(tk, ".", "Button Timing", "Missing or invalid include/button_timing.h. No changes made.");
+        goto done;
+    }
+    char msg[384];
+    snprintf(msg, sizeof msg, "Maximum gap between presses for PP dash, KK super jump and both normal tags.\n"
+             "Current setting: %c frames. Hold the first button until the second lands.\n\n"
+             "0 requires the same frame. 3 allows about 50 ms at 60 fps.\n"
+             "Choosing a value saves it for all characters. Rebuild EXE to apply.", text[pos]);
+    int64_t value;
+    TKC(tk, "tk_dialog", ".buttonTiming", "Button Timing", msg, "", "4",
+        "0", "1", "2", "3 (default)", "Cancel");
+    if (!tkc_result_int(tk, &value) || value < 0 || value > 3 || value == text[pos] - '0') goto done;
+    if (!app_mutation_begin(app, "Button Timing")) goto done;
+    char *current = util_read_text(path);
+    char tmp[MAX_PATH];
+    bool ok = current && !strcmp(current, text) && GetTempFileNameA(dir, "gap", 0, tmp);
+    free(current);
+    if (ok) {
+        text[pos] = (char)('0' + value);
+        ok = util_write_text(tmp, text) && app_mark_rebuild_needed(app) &&
+             MoveFileExA(tmp, path, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
+        if (!ok) DeleteFileA(tmp);
+    }
+    if (ok) {
+        app_note_sources_saved(app);
+        app_set_status(app, "Button timing saved for all characters. Rebuild EXE to apply.");
+    }
+    app_mutation_end(app);
+    if (!ok) tkc_msg_error(tk, ".", "Button Timing", "Could not save button timing. Check for external edits or a read-only file.");
+done:
+    free(text);
+    free(path);
+    free(dir);
+}
+
 static void on_rebuild(void *ctx)
 {
     app_on_rebuild_exe(ctx);
@@ -714,6 +762,7 @@ static void build_menus(App *app)
     TKC(tk, m_build, "add", "checkbutton", "-label", "Update movelist (.ml) on Save", "-variable", app->var_update_ml);
     TKC(tk, m_build, "add", "checkbutton", "-label", "Write changes to the balance document", "-variable",
         app->var_balance_doc);
+    mcmd(app, m_build, "button_timing", "Button Timing...", on_button_timing, app, "", NULL);
     TKC(tk, mb, "add", "cascade", "-label", "Build", "-menu", m_build, "-underline", "0");
 
     const char *m_view = sub_menu(app, mb);

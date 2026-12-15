@@ -481,6 +481,7 @@ static const char MENUS[] = "cascade File\n"
                             "  command Save, Rebuild & Measure []\n"
                             "  checkbutton Update movelist (.ml) on Save\n"
                             "  checkbutton Write changes to the balance document\n"
+                            "  command Button Timing... []\n"
                             "cascade View\n"
                             "  cascade Workspace\n"
                             "    command Move [Ctrl+1]\n"
@@ -553,7 +554,7 @@ static const char *const ITEMS[][2] = {
     {"attack_scale", "Scale Attack Column..."}, {"attack_copy", "Copy Attack Row Values"},
     {"attack_paste", "Paste Attack Row Values..."}, {"discard", "Discard Action"}, {"test_game", "Test in Game"},
     {"test_game_alt", "Test in Game (second key)"}, {"push_edits", "Push Edits to Game"},
-    {"rebuild", "Rebuild EXE"},
+    {"rebuild", "Rebuild EXE"}, {"button_timing", "Button Timing..."},
     {"measure", "Measure & Update Movelist"}, {"measure_whole", "Measure Whole Character"},
     {"measure_chain", "Save, Rebuild & Measure"}, {"ws_1", "Move"}, {"ws_2", "Character"}, {"ws_3", "Assists & Timers"},
     {"ws_4", "Movelist"}, {"ws_5", "Tables"}, {"ws_6", "Sprites"}, {"insp_next", "Next tab"}, {"insp_prev", "Previous tab"},
@@ -569,6 +570,30 @@ static const char *const ITEMS[][2] = {
     {"layer_5", "body_box2"}, {"layer_6", "body_box3"}, {"layer_7", "catch_box"}, {"layer_8", "push_box"},
     {"help", "Keyboard Shortcuts"},
 };
+
+static void test_button_timing(void)
+{
+    SHARED(tk, app);
+    char *root = util_path_join(test_tmp(), "button_timing");
+    char *dir = util_path_join(root, "include");
+    char *path = util_path_join(dir, "button_timing.h");
+    CHECK(util_mkdirs(dir));
+    CHECK(util_write_text(path, "#define BUTTON_GAP_FRAMES 3\n"));
+    const char *saved = app->game_root;
+    app->game_root = root;
+    TKC(tk, "after", "100", ".buttonTiming.button1 invoke");
+    invoke_named(app, "button_timing");
+    CHECK(app_rebuild_needed(app));
+    TKC(tk, "after", "100", ".buttonTiming.button4 invoke");
+    invoke_named(app, "button_timing");
+    char *text = util_read_text(path);
+    CHECK_STR_EQ(text, "#define BUTTON_GAP_FRAMES 1\n");
+    app->game_root = saved;
+    free(text);
+    free(path);
+    free(dir);
+    free(root);
+}
 
 static void test_the_menus_as_app_py_builds_them(void)
 {
@@ -1076,6 +1101,7 @@ static void test_every_entry_and_button_runs_and_none_is_not_built_yet(void)
             }
             char what[160];
             snprintf(what, sizeof what, "%s (press %d of %d)", e->label, n, presses);
+            if (!strcmp(e->label, "Button Timing...")) TKC(tk, "after", "100", "destroy .buttonTiming");
             press(app, &menus, what, e->menu, e->index, script, var);
             close_opened_windows(app);
         }
@@ -2248,6 +2274,7 @@ void suite_shell(void)
     test_the_status_bar_as_app_py_builds_it();
     test_six_workspaces();
     test_the_menus_as_app_py_builds_them();
+    test_button_timing();
     test_menus_hold_the_toolbar_commands();
     test_menus_show_every_accelerator();
     test_menu_entries_run_their_commands();

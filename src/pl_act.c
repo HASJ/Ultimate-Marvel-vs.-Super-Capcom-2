@@ -2073,6 +2073,7 @@ void pl_delay_hyper_ck( PLAYER_WORK *pl_w )
 		ew->pl_last_lvbt = pl_w->pl_last_lvbt ;
 		ew->pl_old_lvbt = pl_w->pl_old_lvbt ;
 		ew->pl_old2_lvbt = pl_w->pl_old2_lvbt ;
+		ew->pl_old3_lvbt = pl_w->pl_old3_lvbt ;
 		ew->pl_sw_new = pl_w->pl_sw_new ;
 		ew->pl_sw_now = pl_w->pl_sw_now ;
 		ew->pl_sw_old = pl_w->pl_sw_old ;
