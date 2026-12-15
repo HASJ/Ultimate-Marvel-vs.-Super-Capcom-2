@@ -91,6 +91,9 @@ static int roster(const char *root)
     unsigned counts[EDITOR_DATA_N_CATEGORIES][4] = {{0}};
 #endif
     for (int cid = 0; cid < GEN_ALL_CHARS; cid++) {
+#ifndef PREVIEW_ROSTER_CAPTURE
+        if (!test_part_has((size_t)cid)) continue;
+#endif
         CharSourceData cd = {0};
         char *err = NULL;
         McCatalog *cat = NULL;
@@ -142,7 +145,8 @@ done:
         c_data_free(&cd);
     }
 #ifndef PREVIEW_ROSTER_CAPTURE
-    for (size_t i = 0; i < sizeof baseline / sizeof *baseline; i++) CHECK(seen[i]);
+    for (size_t i = 0; i < sizeof baseline / sizeof *baseline; i++)
+        if (test_part_has((size_t)baseline[i].cid)) CHECK(seen[i]); /* the characters of this part */
     for (int i = 0; i < EDITOR_DATA_N_CATEGORIES; i++)
         printf("    preview %s: %u modeled, %u missing, %u context, %u interpreter failures\n",
                editor_data_categories[i], counts[i][MOVE_PREVIEW_MODELED], counts[i][MOVE_PREVIEW_MISSING_RECIPE],
@@ -157,6 +161,9 @@ int main(int argc, char **argv)
     return argc == 2 ? roster(argv[1]) != 0 : 2;
 }
 #else
+/* in three parts (test.h): character ids by their remainder over 3 */
+TEST_SUITE_PARTS(3)
+
 void suite_preview_roster(void);
 void suite_preview_roster(void)
 {

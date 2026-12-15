@@ -13,8 +13,11 @@
  * (equal files and stamps, children shown by the gen.jobs span,
  * the parallel --dump-pages equal to the serial one), a run whose children all fail (a repository folder with no data/char_00.c)
  * and, last, one full run on out1 in which the children of some characters fail on purpose (MVC2_GEN_TEST_FAIL_CHAR, read only by a
- * --dump-pages run): the files of the failed characters stay and their stamps are gone. Cases run in this order and share the
- * trees, so run the suite as a whole. */
+ * --dump-pages run): the files of the failed characters stay and their stamps are gone.
+ * The suite has four parts (test.h), each with its own copy of the inputs: the --jobs cases and the measured-folder case,
+ * without a full run; then, each after a full run of its own, the stamp, selection and executable cases; the equality with
+ * a second full run (and --changed after INDEX.md is damaged); and the run with failing children. Run whole, they share one
+ * copy and one full run. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -30,6 +33,8 @@
 #include <windows.h> /* last: it defines names the project headers use */
 
 void suite_pages_changed(void);
+
+TEST_SUITE_PARTS(4)
 
 #define N_CHARS GEN_ALL_CHARS
 
@@ -1112,20 +1117,25 @@ void suite_pages_changed(void)
     t.keys05 = NULL;
     copy_inputs(t.repo);
     put_measured(t.out1);
-    case_jobs_equal(&t);
-    case_jobs_fail();
-    case_full_run(&t);
-    case_stamp_content(&t);
-    case_selection_shared(&t);
-    case_selection_other(&t);
-    case_selection_files(&t);
-    case_exe_none(&t);
-    case_exe_one(&t);
-    case_exe_output(&t);
-    case_exe_spelling(&t);
-    case_missing_measured_reports(&t);
-    case_equal_to_full(&t);
-    case_jobs_partial(&t);
+    /* part 1 needs no full run; parts 2 to 4 each make their own (whole, the suite makes one for all of them) */
+    if (test_part_has(0)) {
+        case_jobs_equal(&t);
+        case_jobs_fail();
+        case_missing_measured_reports(&t);
+    }
+    if (test_parts() == 1 || test_part() != 0) case_full_run(&t);
+    if (test_part_has(1)) {
+        case_stamp_content(&t);
+        case_selection_shared(&t);
+        case_selection_other(&t);
+        case_selection_files(&t);
+        case_exe_none(&t);
+        case_exe_one(&t);
+        case_exe_output(&t);
+        case_exe_spelling(&t);
+    }
+    if (test_part_has(2)) case_equal_to_full(&t);
+    if (test_part_has(3)) case_jobs_partial(&t);
     free(t.repo);
     free(t.out1);
     free(t.out2);

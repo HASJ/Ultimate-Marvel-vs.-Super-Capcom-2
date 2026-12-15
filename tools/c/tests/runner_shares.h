@@ -10,7 +10,8 @@
 #define RUNNER_UNKNOWN_SECONDS 10.0
 
 /* Divide the n suites among jobs shares (share_of[i] in 0..jobs-1; jobs < 1 counts as 1). Every suite whose name starts
- * with "pages_" goes in share 0, together (they share generation work and one of them runs minutes alone). Each other
+ * with "pages_" goes in share 0, together (they share generation work and one of them runs minutes alone), but for a part of a split
+ * suite (a name with "#"), which is placed like any other suite. Each other
  * suite goes, longest first (ties: by name, then by position), into the share with the least total so far, the lowest
  * index on a tie. seconds[i] < 0 means unknown and counts as RUNNER_UNKNOWN_SECONDS. Deterministic. */
 void runner_shares(const char *const *names, const double *seconds, size_t n, int jobs, int *share_of);

@@ -22,6 +22,9 @@
 
 void suite_app_dialogs(void);
 
+/* in two parts (test.h): the tests on the shared editor, then those that keep a private one */
+TEST_SUITE_PARTS(2)
+
 #define R(...) (TKC(tk, __VA_ARGS__), tkc_result(tk))
 
 /* ---- messages and errors ---- */
@@ -1981,8 +1984,8 @@ void suite_app_dialogs(void)
     remove_tree(probe);
     free(probe);
 
-    if (fenced) {
-        /* the shared editor first, then the tests that keep a private one */
+    if (fenced && test_part_has(0)) {
+        /* part 1: the tests on the shared editor */
         test_backup_window_filter_rows_and_empty_selection();
         test_get_diff_for_checked_files();
         test_get_recent_commits_limits_and_empty_history();
@@ -1991,6 +1994,9 @@ void suite_app_dialogs(void)
         test_versioned_commit_requires_kind_and_tags();
         test_a_folder_that_is_no_repository_opens_no_window();
         app_test_shared_close();
+    }
+    if (fenced && test_part_has(1)) {
+        /* part 2: the tests that keep a private editor */
         test_05_backup_restore_and_git_helpers();
         test_a_restore_that_cannot_reload_claims_no_success();
         test_a_restore_that_fails_takes_the_callback_error_path();
@@ -1998,11 +2004,10 @@ void suite_app_dialogs(void)
         test_a_closed_window_leaves_nothing_and_opens_again();
         test_the_dialogs_follow_the_theme();
         test_open_windows_survive_the_teardown();
-    } else {
-        fprintf(stderr, "app_dialogs: git reaches a repository above %s: no git test run\n", scratch_base);
     }
+    if (!fenced) fprintf(stderr, "app_dialogs: git reaches a repository above %s: no git test run\n", scratch_base);
 
-    test_remove_tree_never_enters_a_junction();
+    if (test_part_has(1)) test_remove_tree_never_enters_a_junction();
     restore_git_vars(&inherited);
     strlist_free(&inherited);
     remove_tree(scratch_base);

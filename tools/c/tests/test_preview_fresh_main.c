@@ -12,6 +12,18 @@
 
 void suite_preview_fresh_main(void);
 
+/* In two parts (test.h): the suite's steps in turn (each character of a loop over characters, each other test), every part
+ * numbering them alike; fm_ran marks the characters this part ran, whose expected rows it checks. */
+TEST_SUITE_PARTS(2)
+
+static size_t fm_item;
+static bool fm_ran[0x40];
+
+static bool fm_mine(void)
+{
+    return test_part_has(fm_item++);
+}
+
 static const struct {
     int id;
     const char *category, *label;
@@ -923,6 +935,8 @@ static void test_entry_and_input_context(void)
     const int ids[] = {0x00,0x01,0x02,0x03,0x04,0x05,0x06,0x07,0x08,0x09,0x0b,0x0c,0x0e,0x0f,0x10,0x11,0x14,0x15,0x16,0x17,0x1b,0x1c,0x1d,0x1e,0x1f,0x20,0x21,0x22,0x24,0x25,0x26,0x27,0x28,0x29,0x2a,0x2b,0x2c,0x2d,0x2e,0x2f,0x30,0x31,0x32,0x33,0x34,0x36,0x37,0x39,0x3a};
     for (size_t j = 0; j < sizeof ids / sizeof *ids; j++) {
         int id = ids[j];
+        if (!fm_mine()) continue;
+        fm_ran[id] = true;
         CharSourceData cd = {0}; char *err = NULL;
         bool loaded = c_data_load_character(test_root(),id,&cd,&err);
         CHECK(loaded); free(err); err = NULL;
@@ -1159,8 +1173,8 @@ static void test_entry_and_input_context(void)
         }
         frame_data_free(&data); editor_data_moves_free(&moves); move_catalog_catalog_free(cat); c_data_free(&cd);
     }
-    for (size_t k = 0; k < sizeof cases / sizeof *cases; k++) CHECK_INT_EQ(seen[k],cases[k].count);
-    for (size_t k = 0; k < sizeof inventory_routes / sizeof *inventory_routes; k++) CHECK_INT_EQ(inventory_seen[k],1);
+    for (size_t k = 0; k < sizeof cases / sizeof *cases; k++) if (fm_ran[cases[k].id]) CHECK_INT_EQ(seen[k],cases[k].count);
+    for (size_t k = 0; k < sizeof inventory_routes / sizeof *inventory_routes; k++) if (fm_ran[inventory_routes[k].id]) CHECK_INT_EQ(inventory_seen[k],1);
 }
 
 /* The scenario move_preview_build takes (move_preview.c: the plain run, the forward-held run, the neutral jump's first
@@ -1197,9 +1211,13 @@ void suite_preview_fresh_main(void)
     };
     bool seen[sizeof cases / sizeof *cases] = {0};
     const int ids[] = {0x0a,0x0b,0x12,0x37};
+    fm_item = 0;
+    memset(fm_ran, 0, sizeof fm_ran);
     calc_root_set(test_root());
     for (size_t j = 0; j < sizeof ids / sizeof *ids; j++) {
         int id = ids[j];
+        if (!fm_mine()) continue;
+        fm_ran[id] = true;
         CharSourceData cd = {0};
         char *err = NULL;
         bool loaded = c_data_load_character(test_root(), id, &cd, &err);
@@ -1247,24 +1265,25 @@ void suite_preview_fresh_main(void)
         move_catalog_catalog_free(cat);
         c_data_free(&cd);
     }
-    for (size_t i = 0; i < sizeof seen / sizeof *seen; i++) CHECK(seen[i]);
+    for (size_t i = 0; i < sizeof seen / sizeof *seen; i++) if (fm_ran[cases[i].id]) CHECK(seen[i]);
+    memset(fm_ran, 0, sizeof fm_ran);
     test_entry_and_input_context();
-    test_inventory_context_guards();
-    test_installed_giant_context();
-    test_typed_row_guards();
-    test_raimeiken_constructor_scope();
-    test_rogue_typed_rows();
-    test_corner_screen_edge_rows();
-    test_cajun_explosion_guards();
-    test_killer_bee_hit_route();
-    test_death_bite_row();
-    test_omega_strike_rows();
-    test_omega_coil_rows();
-    test_soul_gem_lifecycle();
-    test_heal_assist_lifecycle();
-    test_hyper_grav_lifecycle();
-    test_mystic_smash_homing();
-    test_king_combo_reset();
-    test_lunch_rush_lifecycle();
-    test_camera_routes();
+    if (fm_mine()) test_inventory_context_guards();
+    if (fm_mine()) test_installed_giant_context();
+    if (fm_mine()) test_typed_row_guards();
+    if (fm_mine()) test_raimeiken_constructor_scope();
+    if (fm_mine()) test_rogue_typed_rows();
+    if (fm_mine()) test_corner_screen_edge_rows();
+    if (fm_mine()) test_cajun_explosion_guards();
+    if (fm_mine()) test_killer_bee_hit_route();
+    if (fm_mine()) test_death_bite_row();
+    if (fm_mine()) test_omega_strike_rows();
+    if (fm_mine()) test_omega_coil_rows();
+    if (fm_mine()) test_soul_gem_lifecycle();
+    if (fm_mine()) test_heal_assist_lifecycle();
+    if (fm_mine()) test_hyper_grav_lifecycle();
+    if (fm_mine()) test_mystic_smash_homing();
+    if (fm_mine()) test_king_combo_reset();
+    if (fm_mine()) test_lunch_rush_lifecycle();
+    if (fm_mine()) test_camera_routes();
 }

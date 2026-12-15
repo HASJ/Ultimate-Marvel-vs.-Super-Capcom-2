@@ -311,9 +311,13 @@ static void run_on_cast(int id, void (*test)(App *))
     app_test_shared_end();
 }
 
+/* in four parts (test.h): the characters of the cast in turn, the first to part 1, the second to part 2, and so on */
+TEST_SUITE_PARTS(4)
+
 void suite_whole_cast(void)
 {
+    size_t n = 0;
     for (int id = 0; id < 0x3b; id++)
-        if (!abyss_id(id) && cast_char_has_source(id)) run_on_cast(id, test_the_whole_cast_one_character);
+        if (!abyss_id(id) && cast_char_has_source(id) && test_part_has(n++)) run_on_cast(id, test_the_whole_cast_one_character);
     app_test_shared_close();
 }

@@ -22,7 +22,11 @@
  * test_suites.inc, then the usual totals line. The shares come from runner_shares (the times of earlier runs are in
  * <build>/suite_times/<suite>.txt). A share that ran past --timeout (default 1800 s), ended without its totals line or
  * exited with a code that disagrees with its failures is named, and each suite it did not report counts one failure.
- * --jobs 1, one suite, or a helper option runs everything in this process, as before. */
+ * --jobs 1, one suite, or a helper option runs everything in this process, as before.
+ *
+ * A suite split in parts (TEST_SUITE_PARTS, test.h) also has the names <suite>#1 .. <suite>#n, which only --exact selects.
+ * A parallel run replaces a selected whole split suite by its parts, so they run in separate children and keep times of
+ * their own (suite_times/<suite>#<k>.txt); a run in one process runs it whole. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -35,21 +39,80 @@
 #include "util.h"
 
 #define SUITE(name) void suite_##name(void);
+#define SUITE_PARTS(name, n) void suite_##name(void);
 #include "test_suites.inc"
 #undef SUITE
+#undef SUITE_PARTS
 
 typedef struct {
     const char *name;
     void (*run)(void);
+    int parts; /* its TEST_SUITE_PARTS (test.h), 1 for a suite that is not split */
 } Suite;
 
 static const Suite suites[] = {
-#define SUITE(name) {#name, suite_##name},
+#define SUITE(name) {#name, suite_##name, 1},
+#define SUITE_PARTS(name, n) {#name, suite_##name, (n)},
 #include "test_suites.inc"
 #undef SUITE
+#undef SUITE_PARTS
 };
 
 #define NSUITES (sizeof suites / sizeof suites[0])
+
+/* What a run selects from: every suite whole, under its own name, and each part of a split suite, <suite>#<k> (k from 1).
+ * Filters and a run with no selector take whole suites; --exact takes either. A run in one process runs a whole suite whole
+ * (test_parts() 1); a parallel run replaces a whole split suite by its parts (main), so each part is a suite of its own in
+ * the shares and in suite_times. */
+enum {
+    NENTRIES = 0
+#define SUITE(name) +1
+#define SUITE_PARTS(name, n) +1 + ((n) > 1 ? (n) : 0)
+#include "test_suites.inc"
+#undef SUITE
+#undef SUITE_PARTS
+};
+
+typedef struct {
+    char name[96];
+    const Suite *suite;
+    int part; /* 0-based, or -1 for the whole suite */
+} Entry;
+
+static Entry entries[NENTRIES];
+
+static void entries_make(void)
+{
+    size_t n = 0;
+    for (size_t s = 0; s < NSUITES; s++) {
+        snprintf(entries[n].name, sizeof entries[n].name, "%s", suites[s].name);
+        entries[n].suite = &suites[s];
+        entries[n++].part = -1;
+        for (int k = 0; suites[s].parts > 1 && k < suites[s].parts; k++) {
+            snprintf(entries[n].name, sizeof entries[n].name, "%s#%d", suites[s].name, k + 1);
+            entries[n].suite = &suites[s];
+            entries[n++].part = k;
+        }
+    }
+}
+
+/* the part of a split suite this process is running (test.h) */
+static int cur_part = 0, cur_parts = 1;
+
+int test_part(void)
+{
+    return cur_part;
+}
+
+int test_parts(void)
+{
+    return cur_parts;
+}
+
+int test_part_has(size_t i)
+{
+    return cur_parts <= 1 || (int)(i % (size_t)cur_parts) == cur_part;
+}
 #define MAX_JOBS 8
 #define DEFAULT_TIMEOUT_S 1800
 
@@ -314,16 +377,20 @@ static int run_here(const size_t *sel, size_t nsel, bool record_times)
     int total_checks = 0, total_failures = 0;
     double t_all = seconds_now();
     for (size_t k = 0; k < nsel; k++) {
-        const Suite *s = &suites[sel[k]];
+        const Entry *s = &entries[sel[k]];
         int c0, f0;
         double t0, dt;
         /* Every suite starts with source mirrors inside its test workspace. */
         src_stage_set_temp_dir(test_tmp());
         c0 = test_checks;
         f0 = test_failures;
+        cur_part = s->part < 0 ? 0 : s->part;
+        cur_parts = s->part < 0 ? 1 : s->suite->parts;
         t0 = seconds_now();
-        s->run();
+        s->suite->run();
         dt = seconds_now() - t0;
+        cur_part = 0;
+        cur_parts = 1;
         printf("%s: %d checks, %d failures, %.3f s\n", s->name, test_checks - c0, test_failures - f0, dt);
         if (record_times) write_time(s->name, dt);
         total_checks += test_checks - c0;
@@ -378,9 +445,9 @@ static void print_tail(const char *text, size_t from)
 
 static int run_parallel(const size_t *sel, size_t nsel, int jobs, unsigned long timeout_ms, bool record_times)
 {
-    const char *names[NSUITES];
-    double secs[NSUITES];
-    int share_of[NSUITES];
+    const char *names[NENTRIES];
+    double secs[NENTRIES];
+    int share_of[NENTRIES];
     Job job[MAX_JOBS];
     int nj = 0, job_of_share[MAX_JOBS];
     int total_checks = 0, total_failures = 0;
@@ -391,7 +458,7 @@ static int run_parallel(const size_t *sel, size_t nsel, int jobs, unsigned long 
     if (n == 0 || n >= sizeof exe) util_die("GetModuleFileName failed");
     base = util_xstrdup(tmp_path());
     for (size_t k = 0; k < nsel; k++) {
-        names[k] = suites[sel[k]].name;
+        names[k] = entries[sel[k]].name;
         secs[k] = read_time(names[k]);
     }
     /* a crashing child must not open an error-report window that takes the focus (the mode is inherited) */
@@ -538,7 +605,7 @@ int main(int argc, char **argv)
     int jobs, timeout_s;
     bool no_times;
     RunnerArgs args;
-    size_t sel[NSUITES], nsel = 0;
+    size_t sel[NENTRIES], nsel = 0;
     int rc;
     const char *env_no_times = getenv("MVC2_TEST_NO_TIMES");
     setvbuf(stdout, NULL, _IONBF, 0);
@@ -549,25 +616,46 @@ int main(int argc, char **argv)
     /* an option of a test's own helper process (see runner_parse_args): this process runs the suites itself */
     if (args.foreign) jobs = 1;
     _putenv("MVC2_TEST_NO_TIMES=1"); /* the runs this process starts (children, a test's own cold run) leave the times to it */
+    entries_make();
     for (size_t e = 0; e < args.nexact; e++) {
         bool found = false;
-        for (size_t s = 0; s < NSUITES && !found; s++) found = strcmp(suites[s].name, args.exact[e]) == 0;
+        for (size_t s = 0; s < NENTRIES && !found; s++) found = strcmp(entries[s].name, args.exact[e]) == 0;
         if (!found) {
             printf("no suite is named %s\n", args.exact[e]);
             runner_args_free(&args);
             return 1;
         }
     }
-    for (size_t s = 0; s < NSUITES; s++) {
-        bool want = !args.have_selector;
-        for (size_t i = 0; i < args.nfilters && !want; i++) want = strstr(suites[s].name, args.filters[i]) != NULL;
-        for (size_t i = 0; i < args.nexact && !want; i++) want = strcmp(suites[s].name, args.exact[i]) == 0;
+    for (size_t s = 0; s < NENTRIES; s++) {
+        bool whole = entries[s].part < 0;
+        bool want = !args.have_selector && whole;
+        for (size_t i = 0; i < args.nfilters && !want && whole; i++) want = strstr(entries[s].name, args.filters[i]) != NULL;
+        for (size_t i = 0; i < args.nexact && !want; i++) want = strcmp(entries[s].name, args.exact[i]) == 0;
         if (want) sel[nsel++] = s;
     }
     runner_args_free(&args);
     if (nsel == 0) {
         printf("no suite matches the filters\n");
         return 1;
+    }
+    /* a parallel run puts each part of a whole split suite in the shares as a suite of its own; a part already selected by
+     * --exact is not taken twice */
+    if (jobs > 1) {
+        size_t out[NENTRIES], nout = 0;
+        bool taken[NENTRIES];
+        memset(taken, 0, sizeof taken);
+        for (size_t k = 0; k < nsel; k++) {
+            const Entry *e = &entries[sel[k]];
+            if (e->part < 0 && e->suite->parts > 1) {
+                for (size_t p = sel[k] + 1; p < NENTRIES && entries[p].suite == e->suite; p++)
+                    if (!taken[p]) taken[p] = true, out[nout++] = p;
+            } else if (!taken[sel[k]]) {
+                taken[sel[k]] = true;
+                out[nout++] = sel[k];
+            }
+        }
+        memcpy(sel, out, nout * sizeof *out);
+        nsel = nout;
     }
     if (jobs > (int)nsel) jobs = (int)nsel;
     make_run_tmp();

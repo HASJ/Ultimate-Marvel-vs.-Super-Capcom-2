@@ -22,9 +22,10 @@ static int item_cmp(const void *pa, const void *pb)
     return a->index < b->index ? -1 : a->index > b->index;
 }
 
+/* a part of a split suite (a name with #) does its own setup in its own child: it goes where the times put it */
 static bool is_pages(const char *name)
 {
-    return strncmp(name, "pages_", 6) == 0;
+    return strncmp(name, "pages_", 6) == 0 && !strchr(name, '#');
 }
 
 void runner_shares(const char *const *names, const double *seconds, size_t n, int jobs, int *share_of)
