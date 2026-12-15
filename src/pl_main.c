@@ -47,6 +47,7 @@ static int pl_pb_trace_on( void )
    after it, gets PBGC_INV frames, from its own first one, in which nothing can hit or throw it (the user, 2026-12-15) */
 #define PBGC_WINDOW	10
 #define PBGC_INV	6
+#define PBGC_PUSH	28	/* the push's updates, its last one included (act_guard_back's table, act_air_guard_back's count) */
 
 /* The actions that take the PBGC frames: an attack of any kind, a throw, a jump, a super jump or a dash */
 static int pbgc_action_ck( const PLAYER_WORK *pl_w )
@@ -393,7 +394,7 @@ armor :
 	if( pl_w->catch_ng_timer || pl_w->routine_1 == PL_CATCH || pl_w->routine_1 == PL_CAUGHT && !pl_w->catch_type ) pl_w->dm_flag = 0 ;
 	if( pl_counter_tag_invuln_ck( pl_w ) ) pl_w->dm_flag = 0 ;	/* a counter-tag partner not yet 40 frames in */
 	if( pl_w->pbgc_arm ){	/* PBGC (guard_back_tick): the first action started in the window gets the frames from its own first one */
-		if( pl_w->routine_1 == PL_DAMAGE ) pl_w->pbgc_arm = 0 ;
+		if( pl_w->routine_1 == PL_DAMAGE || pl_w->routine_1 == PL_CAUGHT ) pl_w->pbgc_arm = 0 ;
 		else if( pbgc_action_ck( pl_w ) ){
 			pl_w->pbgc_arm = 0 ;
 			pl_w->pbgc_inv = PBGC_INV ;
@@ -1151,6 +1152,32 @@ static void guard_back_tick( PLAYER_WORK *pl_w, Uint8 end )
 		pl_w->pbgc_stun, pl_w->pbgc_arm, pl_w->pos.x ) ;
 #endif
 	pl_w->pbgc_stun = 0 ;
+}
+
+/****************************************************************/
+/*			The PBGC for the bar under the combo count			*/
+/*			(ef12.c): 2 while the window is open, 1 during a	*/
+/*			push that will end in a PBGC (a blow guarded in		*/
+/*			it will still have stun left on the push's last		*/
+/*			update), with *fill the part of the push done;		*/
+/*			otherwise 0											*/
+/****************************************************************/
+int pl_pbgc_bar_get( const PLAYER_WORK *pl_w, Float *fill )
+{
+	int done ;
+
+	if( !pl_w || !pl_w->be_flag || pl_w->routine_0 != PL_FIGHT || pl_w->routine_1 != PL_NORM ) return 0 ;
+	if( pl_w->pbgc_arm ){
+		*fill = 1.0f ;
+		return 2 ;
+	}
+	if( !pl_w->pbgc_stun ) return 0 ;
+	if( pl_w->act_st == N_GUARD && pl_w->routine_2 == 3 ) done = pl_w->timer0 ;	/* the steps made */
+	else if( pl_w->act_st == N_AIR_GUARD && pl_w->routine_2 == 2 ) done = PBGC_PUSH - pl_w->timer0 ;	/* counted down */
+	else return 0 ;
+	if( pl_w->pbgc_stun <= PBGC_PUSH - done ) return 0 ;	/* each update still to come takes one off it */
+	*fill = ( Float )done / ( Float )PBGC_PUSH ;
+	return 1 ;
 }
 
 /*--------------------------------------------------------------*/

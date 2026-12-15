@@ -9,6 +9,7 @@ extern void obj_col_set( int *obj, int no ) ;
 extern int obj_col_grey_set( int *obj ) ;
 extern void obj_mat_save( int *obj, Float *col ) ;
 extern void obj_mat_load( int *obj, Float *col ) ;
+extern int pl_pbgc_bar_get( const PLAYER_WORK *pl_w, Float *fill ) ;	/* pl_main.c: the PBGC state for the bar */
 extern Float obj_scale_max( VEC3 *scale ) ;
 
 extern void scr_2d_matrix_set( void ) ;
@@ -863,25 +864,50 @@ static void ef12_bar_quad( Float x, Float y, Float z, Float w, Float h, Float r,
 	nlObjPutTrnsl( ef12_bar_obj_get(), a ) ;
 }
 
-static void ef12_bar_tech_ok( Float x0, Float y0, Float z, Float bw, Float bh, int dir_ready )
+/* The bar's letters, 5 rows each: a row's bits, the leftmost column the highest of w bits. One column between letters */
+typedef struct { char ch ; Uint8 w, rows[5] ; } EF12_GLYPH ;
+
+static const EF12_GLYPH ef12_glyphs[] = {
+	{ 'B', 4, { 0x0E, 0x09, 0x0E, 0x09, 0x0E } },
+	{ 'C', 4, { 0x07, 0x08, 0x08, 0x08, 0x07 } },
+	{ 'D', 4, { 0x0E, 0x09, 0x09, 0x09, 0x0E } },
+	{ 'E', 4, { 0x0F, 0x08, 0x0E, 0x08, 0x0F } },
+	{ 'G', 4, { 0x07, 0x08, 0x0B, 0x09, 0x07 } },
+	{ 'H', 4, { 0x09, 0x09, 0x0F, 0x09, 0x09 } },
+	{ 'K', 4, { 0x09, 0x0A, 0x0C, 0x0A, 0x09 } },
+	{ 'O', 4, { 0x06, 0x09, 0x09, 0x09, 0x06 } },
+	{ 'P', 4, { 0x0E, 0x09, 0x0E, 0x08, 0x08 } },
+	{ 'T', 5, { 0x1F, 0x04, 0x04, 0x04, 0x04 } },
+	{ '-', 3, { 0x00, 0x00, 0x07, 0x00, 0x00 } },
+	{ ' ', 1, { 0x00, 0x00, 0x00, 0x00, 0x00 } },
+} ;
+
+static const EF12_GLYPH *ef12_glyph( char c )
 {
-	static const struct { Uint8 w, gap, rows[5] ; } glyphs[9] = {
-		{ 4, 1, { 0x0E, 0x09, 0x09, 0x09, 0x0E } }, /* D */
-		{ 3, 1, { 0x00, 0x00, 0x07, 0x00, 0x00 } }, /* - */
-		{ 5, 1, { 0x1F, 0x04, 0x04, 0x04, 0x04 } }, /* T */
-		{ 4, 1, { 0x0F, 0x08, 0x0E, 0x08, 0x0F } }, /* E */
-		{ 4, 1, { 0x07, 0x08, 0x08, 0x08, 0x07 } }, /* C */
-		{ 4, 1, { 0x09, 0x09, 0x0F, 0x09, 0x09 } }, /* H */
-		{ 0, 2, { 0x00, 0x00, 0x00, 0x00, 0x00 } }, /* ' ' */
-		{ 4, 1, { 0x06, 0x09, 0x09, 0x09, 0x06 } }, /* O */
-		{ 4, 0, { 0x09, 0x0A, 0x0C, 0x0A, 0x09 } }, /* K */
-	} ;
+	unsigned i ;
+
+	for( i = 0 ; i < sizeof( ef12_glyphs ) / sizeof( ef12_glyphs[0] ) ; i ++ ){
+		if( ef12_glyphs[i].ch == c ) return &ef12_glyphs[i] ;
+	}
+	return 0 ;
+}
+
+/* A word centred in the bar, over its shadow: TECH OK, D-TECH OK, PBGC OK */
+static void ef12_bar_text( Float x0, Float y0, Float z, Float bw, Float bh, const char *s )
+{
 	Float cw = 0.16f, ch = 0.14f ;
-	int start = dir_ready ? 0 : 2 ;
-	int total_cols = dir_ready ? 41 : 32 ;
-	Float tx = x0 + ( bw - ( Float )total_cols * cw ) * 0.5f ;
-	Float ty = y0 + ( bh - 5.0f * ch ) * 0.5f ;
+	Float tx, ty ;
+	const EF12_GLYPH *g ;
+	const char *p ;
+	int total_cols = 0 ;
 	int pass ;
+
+	for( p = s ; *p ; p ++ ){
+		if( ( g = ef12_glyph( *p ) ) ) total_cols += g->w + 1 ;
+	}
+	if( total_cols ) total_cols -- ;
+	tx = x0 + ( bw - ( Float )total_cols * cw ) * 0.5f ;
+	ty = y0 + ( bh - 5.0f * ch ) * 0.5f ;
 
 	for( pass = 0 ; pass < 2 ; pass ++ ){
 		Float ox = ( pass == 0 ) ? 0.08f : 0.0f ;
@@ -890,12 +916,14 @@ static void ef12_bar_tech_ok( Float x0, Float y0, Float z, Float bw, Float bh, i
 		Float cg = ( pass == 0 ) ? 0.04f : 1.0f ;
 		Float cb = ( pass == 0 ) ? 0.06f : 1.0f ;
 		Float ca = ( pass == 0 ) ? 0.68f : 0.92f ;
-		int col = 0, gi ;
+		int col = 0 ;
 
-		for( gi = start ; gi < 9 ; gi ++ ){
-			int w = glyphs[gi].w, r ;
+		for( p = s ; *p ; p ++ ){
+			int w, r ;
+			if( !( g = ef12_glyph( *p ) ) ) continue ;
+			w = g->w ;
 			for( r = 0 ; r < 5 ; r ++ ){
-				Uint8 bits = glyphs[gi].rows[r] ;
+				Uint8 bits = g->rows[r] ;
 				int c = 0 ;
 				while( c < w ){
 					if( bits & ( 1u << ( w - 1 - c ) ) ){
@@ -909,12 +937,14 @@ static void ef12_bar_tech_ok( Float x0, Float y0, Float z, Float bw, Float bh, i
 					}
 				}
 			}
-			col += w + glyphs[gi].gap ;
+			col += w + 1 ;
 		}
 	}
 }
 
-static void ef12_bar_draw( const PLAYER_WORK *ew, const PLAYER_WORK *victim, const PDS_BAR_INFO *bar, int has_hit_chr )
+/* pbgc: pl_pbgc_bar_get's answer for the victim when the PDS bar is not shown: 1 a push that will end in a PBGC, 2 the
+   PBGC window, which shows PBGC OK */
+static void ef12_bar_draw( const PLAYER_WORK *ew, const PLAYER_WORK *victim, const PDS_BAR_INFO *bar, int has_hit_chr, int pbgc )
 {
 	Float bx, by, bz, x0, y0, bw, bh, t, fw ;
 	Float br, bg, bb, fr, fg, fb ;
@@ -929,7 +959,14 @@ static void ef12_bar_draw( const PLAYER_WORK *ew, const PLAYER_WORK *victim, con
 	t = 0.125f ;
 	fw = bw * bar->fill ;
 
-	if( bar->dir_ready ){
+	if( pbgc == 2 ){
+		Float pulse = ( Sys->game_timer0 & 8 ) ? 1.0f : 0.0f ;
+		br = 0.85f ; bg = 0.65f ; bb = 1.0f ;
+		fr = 0.62f + 0.25f * pulse ; fg = 0.30f ; fb = 1.0f ;
+	} else if( pbgc ){
+		br = 0.70f ; bg = 0.55f ; bb = 0.90f ;
+		fr = 0.55f ; fg = 0.28f ; fb = 0.85f ;
+	} else if( bar->dir_ready ){
 		Float pulse = ( Sys->game_timer0 & 8 ) ? 1.0f : 0.0f ;
 		br = 1.0f ; bg = 0.85f ; bb = 0.25f ;
 		fr = 1.0f ; fg = 0.78f + 0.18f * pulse ; fb = 0.12f ;
@@ -947,7 +984,7 @@ static void ef12_bar_draw( const PLAYER_WORK *ew, const PLAYER_WORK *victim, con
 		fr = 0.95f ; fg = 0.65f ; fb = 0.18f ;
 	}
 
-	/* Non-overlapping border strips, translucent split interior, then TECH OK when ready */
+	/* Non-overlapping border strips, translucent split interior, then TECH OK when ready or PBGC OK in the window */
 	ef12_bar_quad( x0 - t, y0 + bh, bz, bw + t * 2.0f, t, br, bg, bb, 0.55f ) ;
 	ef12_bar_quad( x0 - t, y0 - t, bz, bw + t * 2.0f, t, br, bg, bb, 0.55f ) ;
 	ef12_bar_quad( x0 - t, y0, bz, t, bh, br, bg, bb, 0.55f ) ;
@@ -958,8 +995,10 @@ static void ef12_bar_draw( const PLAYER_WORK *ew, const PLAYER_WORK *victim, con
 	if( bw - fw > 0.0f ){
 		ef12_bar_quad( x0 + fw, y0, bz, bw - fw, bh, 0.06f, 0.06f, 0.10f, 0.28f ) ;
 	}
-	if( bar->ready ){
-		ef12_bar_tech_ok( x0, y0, bz, bw, bh, bar->dir_ready ) ;
+	if( pbgc == 2 ){
+		ef12_bar_text( x0, y0, bz, bw, bh, "PBGC OK" ) ;
+	} else if( bar->ready ){
+		ef12_bar_text( x0, y0, bz, bw, bh, bar->dir_ready ? "D-TECH OK" : "TECH OK" ) ;
 	}
 	nlObjPutSetFadeColor( 1.0f, 1.0f, 1.0f ) ;
 }
@@ -975,12 +1014,17 @@ void ef12_disp( PLAYER_WORK *ew )
 	Sint8 i ;
 	PLAYER_WORK *victim ;
 	PDS_BAR_INFO bar ;
-	int show_bar, grey ;
+	int show_bar, grey, pbgc = 0 ;
 
 	if( !ew->disp_flag ) return ;
 	chr = EF12_CHR0( ew ) ;
 	victim = ( ew->pl_no < 2 ) ? vs_sys_work.team_w[ew->pl_no ^ 1][0] : 0 ;
 	show_bar = ( vs_sys_work.vs_st == VS_FIGHT && victim && pl_pds_bar_get( victim, &bar ) ) ;
+	if( !show_bar && vs_sys_work.vs_st == VS_FIGHT && victim ){
+		memset( &bar, 0, sizeof( bar ) ) ;
+		pbgc = pl_pbgc_bar_get( victim, &bar.fill ) ;
+		show_bar = pbgc != 0 ;
+	}
 	if( !chr && !show_bar ) return ;
 	grey = chr == ef12_hit_chr && ef12_grey[ew->pl_no & 1] ;	/* the hit count, of a combo that could have been teched out of */
 	if( chr ){
@@ -1039,7 +1083,7 @@ void ef12_disp( PLAYER_WORK *ew )
 		}
 	}
 	if( show_bar ){
-		ef12_bar_draw( ew, victim, &bar, EF12_CHR0( ew ) != 0 ) ;
+		ef12_bar_draw( ew, victim, &bar, EF12_CHR0( ew ) != 0, pbgc ) ;
 	}
 	nlPopMatrix( 1 ) ;
 }
