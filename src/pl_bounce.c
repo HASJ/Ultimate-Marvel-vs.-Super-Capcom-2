@@ -4,7 +4,8 @@
    release, src/pl_main.c: caught_blow_init), pl_bounce_dm_move (the bounce's motion while the victim is in
    PL_DAMAGE with dm_no 2) and pl_bounce_turn (the spinning body turned head first along its path).
    The wall splat is here too: pl_wall_splat_on_damage (a hit that would start the flying screen at the stage's
-   end sticks the victim to the wall instead), run by pl_bounce_dm_move like a bounce, and pl_wall_splat_ck. */
+   end sticks the victim to the wall instead) and pl_wall_splat_on_catch_release (a throw's release that would),
+   run by pl_bounce_dm_move like a bounce, and pl_wall_splat_ck. */
 #include "player.h"
 #include "pl_char.h"
 #include "pl_act.h"
@@ -57,7 +58,8 @@ typedef enum BOUNCE_MODE {
    WALL_SPLAT_MIN_Y: a victim that hits the wall lower than this above the floor, in dots (one struck standing in
    the corner), is drawn up the wall to that height while it is stuck, so that it has a wall to slide down.
    WALL_SPLAT_SLIDE_SPD, _ACC, _MAX: the slide's speed down the wall, its gain a frame and its limit, in dots.
-   WALL_SPLAT_DOWN: the frames the victim lies on the floor after its fall there (dm_down_time). */
+   WALL_SPLAT_DOWN: the frames the victim lies on the floor after its fall there (dm_down_time).
+   A throw whose release starts the flying screen is a wall splat the same way (pl_wall_splat_on_catch_release). */
 #define WALL_SPLAT_ROOM			96.0f
 #define WALL_SPLAT_PER_COMBO	1
 #define WALL_SPLAT_STICK		16
@@ -632,25 +634,30 @@ int pl_wall_splat_ck( const PLAYER_WORK *pl_w )
 	return st->wall_dir ;
 }
 
-/* Called by pl_damage (src/pl_dmg.c) once the hit's reaction is set and dm_fly_screen_clr has had its say: a hit
-   that is about to start the flying screen. When the victim is the point, alive, thrown toward a stage end the
-   screen cannot scroll to by more than WALL_SPLAT_ROOM, and the combo has a wall splat left, the flying screen is
-   called off and the victim flies as a wall splat (BOUNCE_MODE_SPLAT_FLY): the hit's own launch, by its own
-   routine (dm_buttobi_fly), until it reaches the wall. */
-void pl_wall_splat_on_damage( PLAYER_WORK *dm_w )
+/* The stage end (1 right, -1 left) dm_w is about to be splatted on, or 0. dm_w has just been launched by a hit or
+   let go by a throw that set the flying screen (fly_screen_flag), with its knock-back in back_spd_x. It is a wall
+   splat when dm_w is the point, alive, not snapped out, thrown toward a stage end the screen cannot scroll to by
+   more than WALL_SPLAT_ROOM, and the combo has a wall splat left. */
+static Sint8 splat_side_get( const PLAYER_WORK *dm_w, Float *room_out )
 {
-	PL_BOUNCE_STATE *st ;
 	Float room ;
 	Sint8 dir ;
 
-	if( !dm_w || dm_w->work_no >= 6 || !dm_w->fly_screen_flag ) return ;
-	if( dm_w->team_no || !dm_w->vital_new || dm_w->dm_no != 2 || dm_w->snap_partner ) return ;
-	st = &bounce_state[dm_w->work_no] ;
-	if( st->mode != BOUNCE_MODE_NONE || st->ws_count >= WALL_SPLAT_PER_COMBO ) return ;
-	if( dm_w->back_spd_x == 0.0f ) return ;
+	if( !dm_w->fly_screen_flag || dm_w->team_no || !dm_w->vital_new || dm_w->snap_partner ) return 0 ;
+	if( bounce_state[dm_w->work_no].ws_count >= WALL_SPLAT_PER_COMBO || dm_w->back_spd_x == 0.0f ) return 0 ;
 	dir = dm_w->back_spd_x > 0.0f ? 1 : -1 ;
 	room = dir > 0 ? scr_work.stage_right - 320.0f - scr_work.eye[0].x : scr_work.eye[0].x - ( scr_work.stage_left + 320.0f ) ;
-	if( room > WALL_SPLAT_ROOM ) return ;
+	*room_out = room ;
+	return room > WALL_SPLAT_ROOM ? 0 : dir ;
+}
+
+/* The flying screen is called off and dm_w, in reaction 2 (PL_DAMAGE, dm_no 2), flies as a wall splat
+   (BOUNCE_MODE_SPLAT_FLY): the launch it was given, by the reaction's own routine (dm_buttobi_fly), until it
+   reaches the wall. */
+static void splat_start( PLAYER_WORK *dm_w, Sint8 dir, Float room, int thrown )
+{
+	PL_BOUNCE_STATE *st = &bounce_state[dm_w->work_no] ;
+
 	dm_w->fly_screen_flag = 0 ;
 	dm_w->recover_ng_flag = 1 ;
 	dm_w->ukemi_flag = 0 ;
@@ -660,8 +667,51 @@ void pl_wall_splat_on_damage( PLAYER_WORK *dm_w )
 	st->wall_dir = dir ;
 	st->hard_down = 1 ;			/* for the training's readout (pl_bounce_down_kind) */
 #ifdef HOST_PORT
-	if( pl_wall_splat_trace_on() ) host_log( "WALLSPLAT f=%u start pl%d work=%d atck=%02x dir=%d room=%.1f x=%.1f y=%.1f spd=%.2f,%.2f", host_frame(), dm_w->pl_no, dm_w->work_no, dm_w->dm_atck_no & ATCK_NO_MASK, dir, room, dm_w->pos.x, dm_w->pos.y, dm_w->back_spd_x, dm_w->back_spd_y ) ;
+	if( pl_wall_splat_trace_on() ) host_log( "WALLSPLAT f=%u start pl%d work=%d atck=%02x throw=%d dir=%d room=%.1f x=%.1f y=%.1f spd=%.2f,%.2f", host_frame(), dm_w->pl_no, dm_w->work_no, dm_w->dm_atck_no & ATCK_NO_MASK, thrown, dir, room, dm_w->pos.x, dm_w->pos.y, dm_w->back_spd_x, dm_w->back_spd_y ) ;
+#else
+	( void )room ; ( void )thrown ;
 #endif
+}
+
+/* Called by pl_damage (src/pl_dmg.c) once the hit's reaction is set and dm_fly_screen_clr has had its say: a hit
+   that is about to start the flying screen. When splat_side_get says so, it is a wall splat instead. */
+void pl_wall_splat_on_damage( PLAYER_WORK *dm_w )
+{
+	Float room = 0.0f ;
+	Sint8 dir ;
+
+	if( !dm_w || dm_w->work_no >= 6 || dm_w->dm_no != 2 ) return ;
+	if( bounce_state[dm_w->work_no].mode != BOUNCE_MODE_NONE ) return ;
+	if( !( dir = splat_side_get( dm_w, &room ) ) ) return ;
+	splat_start( dm_w, dir, room, 0 ) ;
+}
+
+/* Called by a throw's release (the caught_ routines of src/pl_main.c that set the flying screen from the throw's
+   hit row), once the release has dealt its hit and set the victim's knock-back and pose, with the victim still in
+   PL_CAUGHT. When splat_side_get says so, the victim is handed to the hit state, as pl_bounce_on_catch_release
+   does it (PL_DAMAGE, reaction 2, launched with the throw's knock-back), and flies as a wall splat. Returns 1
+   (the caller returns at once) or 0 and changes nothing. */
+int pl_wall_splat_on_catch_release( PLAYER_WORK *dm_w )
+{
+	Float room = 0.0f ;
+	Sint8 dir ;
+
+	if( !dm_w || dm_w->work_no >= 6 || dm_w->routine_1 != PL_CAUGHT ) return 0 ;
+	if( !( dir = splat_side_get( dm_w, &room ) ) ) return 0 ;
+	bounce_clear_motion( dm_w->work_no ) ;
+	dm_w->dm_no = 2 ;
+	dm_w->routine_1 = PL_DAMAGE ;
+	dm_w->routine_2 = dm_w->routine_3 = 0 ;	/* dm_buttobi_init: the flight starts from back_spd_x and back_spd_y */
+	dm_w->timer0 = 0 ;
+	dm_w->pl_stance = STANCE_AIR ;
+	dm_w->disp_dir = dm_w->pl_dir ;
+	dm_w->disp_flag = 1 ;
+	dm_w->rot[2] = 0 ;
+	dm_w->scale = dm_w->pl_scale ;
+	dm_w->alpha = 1.0f ;
+	act_st_set( dm_w, N_DAMAGE ) ;
+	splat_start( dm_w, dir, room, 1 ) ;
+	return 1 ;
 }
 
 /* How far the sprite pl_w is drawn with reaches to the left of its position (a negative number) and below it, in
