@@ -784,6 +784,7 @@ static int splat_move( PLAYER_WORK *pl_w, PL_BOUNCE_STATE *st )
 		wall_dust_set( pl_w ) ;
 		bounce_wall_vfx( pl_w, st->wall_dir ) ;
 		bounce_quake( pl_w ) ;
+		wall_grid_set( pl_w ) ;
 #ifdef HOST_PORT
 		if( pl_wall_splat_trace_on() ) host_log( "WALLSPLAT f=%u stick pl%d x=%.1f y=%.1f wall=%.1f eye=%.1f n=%d", host_frame(), pl_w->pl_no, pl_w->pos.x, pl_w->pos.y, splat_wall_x( st->wall_dir ), scr_work.eye[0].x, st->ws_count ) ;
 #endif
