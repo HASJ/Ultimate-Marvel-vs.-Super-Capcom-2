@@ -370,6 +370,7 @@ static void test_answers(void)
         }
         dump_ct_log(&sb, 0);
         if (repin_on) ct_repin_note(&repin, i, sb.s, want);
+        if (strcmp(sb.s, want)) fprintf(stderr, "code_timing answer %zu (%s) differs (src %d %s)\n", i, c->name ? c->name : "(effect)", c->src, CT_SRCS[c->src].path ? CT_SRCS[c->src].path : "text");
         CHECK_STR_EQ(sb.s, want);
         free(want);
     }

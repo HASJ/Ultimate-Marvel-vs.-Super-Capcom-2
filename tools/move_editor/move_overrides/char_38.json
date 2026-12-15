@@ -76,14 +76,18 @@
           "id": "kick",
           "command": "236+K",
           "name": "Sho or Genity",
-          "sets": {"strike_level": 0},
+          "sets": {
+            "strike_level": 0
+          },
           "source": "src/s_pl38.c (com_strike, 236+K; strike_start: strike_level is the button's strength, 0 for LK (Sho), 1 for HK (Genity); measured and previewed with LK)"
         },
         {
           "id": "hoover",
           "command": "22+K",
           "name": "Hoover",
-          "sets": {"strike_level": 2},
+          "sets": {
+            "strike_level": 2
+          },
           "source": "src/s_pl38.c (com_hoover, 22+K; strike_start: strike_level 2, strike_fast for HK), src/shl38_00.c (type 7, Hoover, and type 9, his missile: sub_type 1 the slow LK one, previewed)"
         },
         {
@@ -91,7 +95,9 @@
           "command": "22+P",
           "move_name": "Captain Squad",
           "name": "Sho (Shurikens) or Genity (Rising Arc)",
-          "sets": {"strike_alt": 1},
+          "sets": {
+            "strike_alt": 1
+          },
           "source": "src/s_pl38.c (com_strike_p, 22+P; strike_start: LP sets strike_level 0 (Sho), HP sets strike_level 1 (Genity), strike_alt 1), src/shl38_00.c (types 23..26)"
         },
         {
@@ -99,7 +105,9 @@
           "command": "22+LP+HP",
           "move_name": "Captain Squad",
           "name": "Hoover (Flamethrower)",
-          "sets": {"strike_alt": 1},
+          "sets": {
+            "strike_alt": 1
+          },
           "source": "src/s_pl38.c (com_strike_pp, 22+LP+HP; strike_start: strike_level 2, strike_alt 1), src/shl38_00.c (types 27, 28)"
         }
       ],
@@ -120,14 +128,18 @@
           "id": "kick",
           "command": "air 896+K",
           "name": "Sho or Genity",
-          "sets": {"strike_level": 0},
+          "sets": {
+            "strike_level": 0
+          },
           "source": "src/s_pl38.c (com_jstrike, 896+K in the air, so it does not clash with the air Captain Fire; strike_start: strike_level 0 for LK (Sho), 1 for HK (Genity))"
         },
         {
           "id": "hoover",
           "command": "air 22+K",
           "name": "Hoover",
-          "sets": {"strike_level": 2},
+          "sets": {
+            "strike_level": 2
+          },
           "source": "src/s_pl38.c (com_hoover, 22+K in the air too; strike_start: strike_level 2), src/shl38_00.c (type 7 and the homing missile, type 9: sub_type 1 with LK, 0 with HK)"
         },
         {
@@ -135,7 +147,9 @@
           "command": "air 22+P",
           "move_name": "Captain Squad (air)",
           "name": "Sho (Shurikens) or Genity (Rising Arc)",
-          "sets": {"strike_alt": 1},
+          "sets": {
+            "strike_alt": 1
+          },
           "source": "src/s_pl38.c (com_strike_p, 22+P in the air too; strike_alt 1), src/shl38_00.c (types 23..26)"
         },
         {
@@ -143,7 +157,9 @@
           "command": "air 22+LP+HP",
           "move_name": "Captain Squad (air)",
           "name": "Hoover (Flamethrower)",
-          "sets": {"strike_alt": 1},
+          "sets": {
+            "strike_alt": 1
+          },
           "source": "src/s_pl38.c (com_strike_pp, 22+LP+HP in the air too; strike_level 2, strike_alt 1), src/shl38_00.c (types 27, 28)"
         }
       ]

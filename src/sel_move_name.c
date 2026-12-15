@@ -765,6 +765,8 @@ static const SEL_MOVE_NAME sel_move_name_38[] = {
 	{ 6, "Captain Storm" },	/* pl38_sp_storm */
 	{ 7, "Taunt" },	/* pl38_sp_chouhatsu */
 	{ 8, "Commando Strike" },	/* pl38_sp_strike */
+	{ 9, "Air Captain Fire" },	/* pl38_sp_jdfire */
+	{ 10, "Air Captain Kick" },	/* pl38_sp_jkick */
 	{ 12, "Captain Kick" },	/* pl38_sp_kick */
 	{ 13, "Snapback" },	/* pl38_sp_snapback */
 	{ -1, 0 }

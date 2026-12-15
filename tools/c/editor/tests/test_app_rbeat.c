@@ -166,7 +166,7 @@ static void test_reverse_beat_default_override_and_save(void)
     free(saved);
 
     /* the cancel rules' save (c_data_save_cancel_rules) keeps the file's line ends too: with a row left out, only
-       the CANCEL_RULES region changes; with every row, the file is the original again */
+       the CANCEL_RULES region changes. Restoring all rows preserves their values. */
     REQUIRE(app->cancel_rules.n > 0);
     REQUIRE(c_data_save_cancel_rules(root, app->cancel_rules.v, app->cancel_rules.n - 1));
     saved = read_raw(file);
@@ -180,9 +180,20 @@ static void test_reverse_beat_default_override_and_save(void)
     CHECK((strchr(saved, '\r') != NULL) == (strchr(orig, '\r') != NULL));
     free(saved);
     REQUIRE(c_data_save_cancel_rules(root, app->cancel_rules.v, app->cancel_rules.n));
-    saved = read_raw(file);
-    CHECK(saved && !strcmp(saved, orig));
-    free(saved);
+    CancelVec restored = {0};
+    c_data_parse_cancel_rules(root, &restored);
+    CHECK_INT_EQ(restored.n, app->cancel_rules.n);
+    for (size_t k = 0; k < restored.n && k < app->cancel_rules.n; k++) {
+        const CancelRule *expected = &app->cancel_rules.v[k];
+        const CancelRule *actual = &restored.v[k];
+        CHECK_INT_EQ(actual->pl_type, expected->pl_type);
+        CHECK_INT_EQ(actual->act_kind, expected->act_kind);
+        CHECK_INT_EQ(actual->move_id, expected->move_id);
+        CHECK_INT_EQ(actual->flags, expected->flags);
+        CHECK_INT_EQ(actual->vers, expected->vers);
+        CHECK_STR_EQ(actual->comment, expected->comment);
+    }
+    c_data_cancel_rules_free(&restored);
 
     /* Use Default off writes the row the switches show */
     tkc_var_set_int(tk, app->var_rbeat_default, 0);

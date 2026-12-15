@@ -624,7 +624,8 @@ static void test_without_a_stance_the_callers_are_as_before(App *app)
         free(app->current_version_key);
         app->current_version_key = util_xstrdup("HK");
         app_refresh_move_timeline(app);
-        CHECK(strstr(tkc_var_get(app->tk, app->var_move_timing), ": 5 main states,") != NULL);
+        /* the air states are on the air_variant's own row (sp_swing_air), so the ground row lists its 3 either way */
+        CHECK(strstr(tkc_var_get(app->tk, app->var_move_timing), ": 3 main states,") != NULL);
         app->current_editor_move = NULL;
         editor_data_move_free(&em);
     }

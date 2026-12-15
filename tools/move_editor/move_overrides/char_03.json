@@ -26,19 +26,46 @@
     "sp_soul": {
       "name": "Soul Fist",
       "air_variant": {
-        "states_remove": ["21:0", "21:1", "21:11", "21:12"],
-        "hits_remove": [55],
-        "ground_states_remove": ["21:2", "21:3", "21:4", "21:13", "21:14"],
-        "ground_hits_remove": [56]
+        "states_remove": [
+          "21:0",
+          "21:1",
+          "21:11",
+          "21:12"
+        ],
+        "hits_remove": [
+          55
+        ],
+        "ground_states_remove": [
+          "21:2",
+          "21:3",
+          "21:4",
+          "21:13",
+          "21:14"
+        ],
+        "ground_hits_remove": [
+          56
+        ]
       }
     },
     "sp_blade": {
       "name": "Shadow Blade",
       "air_variant": {
-        "states_remove": ["21:5", "21:6"],
-        "hits_remove": [48, 49],
-        "ground_states_remove": ["21:7", "21:8"],
-        "ground_hits_remove": [52, 53]
+        "states_remove": [
+          "21:5",
+          "21:6"
+        ],
+        "hits_remove": [
+          48,
+          49
+        ],
+        "ground_states_remove": [
+          "21:7",
+          "21:8"
+        ],
+        "ground_hits_remove": [
+          52,
+          53
+        ]
       }
     },
     "sp_vector": {
@@ -53,8 +80,25 @@
     "sp_illusion": {
       "name": "Darkness Illusion",
       "air_variant": {
-        "states_remove": ["22:5", "22:6", "22:15", "22:10", "22:16", "22:13", "22:17", "22:18"],
-        "ground_states_remove": ["22:14", "22:7", "22:21", "1:9", "22:22", "22:23", "22:24"]
+        "states_remove": [
+          "22:5",
+          "22:6",
+          "22:15",
+          "22:10",
+          "22:16",
+          "22:13",
+          "22:17",
+          "22:18"
+        ],
+        "ground_states_remove": [
+          "22:14",
+          "22:7",
+          "22:21",
+          "1:9",
+          "22:22",
+          "22:23",
+          "22:24"
+        ]
       }
     },
     "sp_shower": {

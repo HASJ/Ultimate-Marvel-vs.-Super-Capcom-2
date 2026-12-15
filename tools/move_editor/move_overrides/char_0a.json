@@ -58,8 +58,12 @@
         }
       },
       "air_variant": {
-        "states_remove": ["21:23"],
-        "ground_states_remove": ["1:9"]
+        "states_remove": [
+          "21:23"
+        ],
+        "ground_states_remove": [
+          "1:9"
+        ]
       }
     },
     "sp_drain_air": {

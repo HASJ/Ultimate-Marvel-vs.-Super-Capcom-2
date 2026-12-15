@@ -1706,11 +1706,14 @@ static void test_the_stance_of_the_row(void)
     em = stance_em("Follow-ups", "sp_swing", 1);
     CHECK_INT_EQ(editor_data_move_air(swing, &em, NULL), 0); /* a follow-up's own stance */
     editor_data_move_free(&em);
+    /* hit row 57, the air Web Ball, is the air row's since the air rows (air_variant, 2026-12-14) */
+    const McMove *webball_air = cat_move(cat, "sp_webball_air");
     const McHit *hit = NULL;
-    for (size_t i = 0; i < webball->hits.n && !hit; i++)
-        if (webball->hits.v[i]->atck_no == 57) hit = webball->hits.v[i];
+    CHECK(webball_air != NULL);
+    for (size_t i = 0; webball_air && i < webball_air->hits.n && !hit; i++)
+        if (webball_air->hits.v[i]->atck_no == 57) hit = webball_air->hits.v[i];
     CHECK(hit != NULL);
-    if (hit) CHECK_INT_EQ(editor_data_move_air(webball, NULL, hit), 1); /* the hit row picked plays in the air */
+    if (hit) CHECK_INT_EQ(editor_data_move_air(webball_air, NULL, hit), 1); /* the hit row picked plays in the air */
 }
 
 static void test_the_assist_entry_takes_the_assist_rows_stance(void)

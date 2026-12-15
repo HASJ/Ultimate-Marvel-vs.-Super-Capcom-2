@@ -996,7 +996,8 @@ static void test_the_app_callers(void)
     OPEN_ON(tk, app, 0x0C); /* Spider-Man */
     const McMove *swing = move_catalog_catalog_move_by_key(app->char_catalog, "sp_swing");
     const McMove *webball = move_catalog_catalog_move_by_key(app->char_catalog, "sp_webball");
-    REQUIRE(tk, app, swing && webball);
+    const McMove *webball_air = move_catalog_catalog_move_by_key(app->char_catalog, "sp_webball_air");
+    REQUIRE(tk, app, swing && webball && webball_air);
     tkc_var_set(tk, app->var_sync_action_hit, "1");
     /* no row: the ground command */
     app->current_move = NULL;
@@ -1028,23 +1029,23 @@ static void test_the_app_callers(void)
     app->current_atck_no = 0;
     app_set_version(app, "LP");
     CHECK_INT_EQ(app->current_atck_no, 54);
-    /* the air Web Ball row: the air states */
+    /* the air Web Ball: its own row (the air_variant sp_webball_air), with the air states */
     app->current_move = NULL;
     app->current_editor_move = NULL;
     set_vkey(app, "LP");
     app_select_atck_no(app, 57, false);
-    CHECK(app->current_move == webball);
+    CHECK(app->current_move == webball_air);
     const McHit *h57 = NULL;
-    for (size_t i = 0; i < webball->hits.n && !h57; i++)
-        if (webball->hits.v[i]->atck_no == 57) h57 = webball->hits.v[i];
+    for (size_t i = 0; i < webball_air->hits.n && !h57; i++)
+        if (webball_air->hits.v[i]->atck_no == 57) h57 = webball_air->hits.v[i];
     REQUIRE(tk, app, h57 != NULL);
     const char *vk = "LP";
-    for (size_t i = 0; i < webball->versions.n && h57->versions.n; i++)
-        if (move_catalog_strset_has(&h57->versions, webball->versions.v[i].key)) {
-            vk = webball->versions.v[i].key;
+    for (size_t i = 0; i < webball_air->versions.n && h57->versions.n; i++)
+        if (move_catalog_strset_has(&h57->versions, webball_air->versions.v[i].key)) {
+            vk = webball_air->versions.v[i].key;
             break;
         }
-    v = move_catalog_move_states_for(webball, vk, editor_data_move_air(webball, NULL, h57), false);
+    v = move_catalog_move_states_for(webball_air, vk, editor_data_move_air(webball_air, NULL, h57), false);
     REQUIRE(tk, app, v.n > 0);
     CHECK_INT_EQ(v.v[0]->group, 21);
     CHECK_INT_EQ(v.v[0]->anim, 9);

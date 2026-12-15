@@ -130,21 +130,27 @@
           "id": "ball",
           "command": "236+K",
           "name": "Rock Ball",
-          "sets": {"item_sel": 0},
+          "sets": {
+            "item_sel": 0
+          },
           "source": "src/s_pl1d.c:60 (com_item_sel_ball, 236+K), 586-600 (item_sel_ball_ck: item_sel 0 for a player)"
         },
         {
           "id": "tornado",
           "command": "623+K",
           "name": "Tornado Hold",
-          "sets": {"item_sel": 1},
+          "sets": {
+            "item_sel": 1
+          },
           "source": "src/s_pl1d.c:61 (com_item_sel_tornado, 623+K), 603-617 (item_sel_tornado_ck: item_sel 1 for a player)"
         },
         {
           "id": "shield",
           "command": "214+K",
           "name": "Leaf Shield",
-          "sets": {"item_sel": 2},
+          "sets": {
+            "item_sel": 2
+          },
           "source": "src/s_pl1d.c:62 (com_item_sel_shield, 214+K), 620-634 (item_sel_shield_ck: item_sel 2 for a player)"
         }
       ]

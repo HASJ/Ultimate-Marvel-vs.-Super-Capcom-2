@@ -14,8 +14,14 @@
     "sp_avalanche": {
       "name": "Ice Avalanche",
       "air_variant": {
-        "hits_remove": [48, 49],
-        "ground_hits_remove": [50, 51]
+        "hits_remove": [
+          48,
+          49
+        ],
+        "ground_hits_remove": [
+          50,
+          51
+        ]
       }
     },
     "sp_beam": {
@@ -46,8 +52,14 @@
     "sp_arctic": {
       "name": "Arctic Attack",
       "air_variant": {
-        "states_remove": ["22:0", "22:2"],
-        "ground_states_remove": ["22:1", "22:3"],
+        "states_remove": [
+          "22:0",
+          "22:2"
+        ],
+        "ground_states_remove": [
+          "22:1",
+          "22:3"
+        ],
         "notes": [
           "The last pose is group 22 number 6 on the ground and 7 in the air; the list does not show them."
         ]

@@ -1004,11 +1004,11 @@ static void test_shinkuu_hadouken_is_one_block(void)
 {
     const char *head = NULL;
     RowPtrs b;
-    if (block_named(&g_ryu, "Shinkuu Hadouken", &head, &b)) {
+    if (block_named(&g_ryu, "Shinkuu Hadouken  [236+PP]", &head, &b)) {
         char *s = sorted_refs(&b);
         CHECK(strstr(head, "Char_Super") != NULL);
         CHECK(strstr(head, "Char_Effect") != NULL);
-        CHECK_STR_EQ(s, "22,4 22,5 22,6 22,7 23,0 23,2");
+        CHECK_STR_EQ(s, "22,4 22,5 23,0 23,2"); /* 22:6 and 22:7, the air beam, are the air row's (air_variant) */
         for (size_t i = 1; i < b.n; i++) CHECK(b.v[i - 1]->action->group <= b.v[i]->action->group);
         free(s);
     }
@@ -1021,10 +1021,13 @@ static void test_the_beams_stance_ternary_is_decided_by_the_walk(void)
     RowPtrs b;
     CHECK(!state_groups_links_get(&g_ryu.links, 22, 5));
     CHECK(!state_groups_links_get(&g_ryu.links, 22, 7));
-    if (block_named(&g_ryu, "Shinkuu Hadouken", &head, &b)) {
+    if (block_named(&g_ryu, "Shinkuu Hadouken  [236+PP]", &head, &b)) {
         check_row(row_of(&b, 22, 5), "walk", "via shinkuu_beam", "?:");
-        check_row(row_of(&b, 22, 7), "walk", "via shinkuu_beam", "?:");
         check_row(row_of(&b, 22, 4), "walk", "via shinkuu_init", "?:");
+    }
+    VEC_FREE(&b);
+    if (block_named(&g_ryu, "Shinkuu Hadouken (air)", &head, &b)) {
+        check_row(row_of(&b, 22, 7), "walk", "via shinkuu_beam", "?:");
         check_row(row_of(&b, 22, 6), "walk", "via shinkuu_init", "?:");
     }
     VEC_FREE(&b);
@@ -1034,7 +1037,7 @@ static void test_effect_states_are_named_by_the_move_that_spawns_them(void)
 {
     const char *head = NULL;
     RowPtrs b;
-    if (block_named(&g_ryu, "Shinkuu Hadouken", &head, &b)) {
+    if (block_named(&g_ryu, "Shinkuu Hadouken  [236+PP]", &head, &b)) {
         size_t n = 0;
         for (size_t i = 0; i < b.n; i++) {
             if (b.v[i]->action->group != 23) continue;
@@ -1106,10 +1109,10 @@ static void test_shared_common_states_are_not_copied_into_a_move(void)
 /* MegaManTests */
 static void test_hyper_mega_man_lists_all_its_parts_together(void)
 {
-    static const int64_t want[][2] = {{22, 0}, {22, 3}, {22, 4}, {22, 5}, {22, 6}, {22, 1}, {22, 2}, {23, 11}, {27, 43}};
+    static const int64_t want[][2] = {{22, 0}, {22, 3}, {22, 4}, {22, 5}, {22, 6}, {22, 1}, {23, 11}, {27, 43}};
     const char *head = NULL;
     RowPtrs b;
-    if (block_named(&g_mm, "Hyper Mega Man", &head, &b)) {
+    if (block_named(&g_mm, "Hyper Mega Man  [236+PP]", &head, &b)) {
         for (size_t i = 0; i < sizeof want / sizeof want[0]; i++) CHECK(has_ref(&b, want[i][0], want[i][1]));
         CHECK(!state_groups_links_get(&g_mm.links, 22, 1));
         CHECK(!state_groups_links_get(&g_mm.links, 22, 2));
@@ -1118,13 +1121,16 @@ static void test_hyper_mega_man_lists_all_its_parts_together(void)
         CHECK(strstr(head, "Group 27") != NULL);
     }
     VEC_FREE(&b);
+    /* 22:2, the wait in the air, is the air row's (air_variant) */
+    if (block_named(&g_mm, "Hyper Mega Man (air)", &head, &b)) CHECK(has_ref(&b, 22, 2));
+    VEC_FREE(&b);
 }
 
 static void test_phases_are_named_and_walk_order_is_kept(void)
 {
     const char *head = NULL;
     RowPtrs b;
-    if (block_named(&g_mm, "Hyper Mega Man", &head, &b)) {
+    if (block_named(&g_mm, "Hyper Mega Man  [236+PP]", &head, &b)) {
         const SgActionRow *r0 = row_of(&b, 22, 0), *r3 = row_of(&b, 22, 3), *r4 = row_of(&b, 22, 4), *r5 = row_of(&b, 22, 5);
         CHECK(r0 && r3 && r4 && r5);
         if (r0 && r3 && r4 && r5) {
@@ -1145,7 +1151,7 @@ static void test_wait_states_are_linked_by_the_stance_walks(void)
     const char *head = NULL, *st1 = NULL, *st2 = NULL;
     RowPtrs b;
     const McMove *move = NULL;
-    if (block_named(&g_mm, "Hyper Mega Man", &head, &b)) {
+    if (block_named(&g_mm, "Hyper Mega Man  [236+PP]", &head, &b)) {
         for (size_t i = 0; i < b.n; i++) {
             const SgActionRow *r = b.v[i];
             CHECK_STR_EQ(r->via, "walk");
@@ -1156,15 +1162,17 @@ static void test_wait_states_are_linked_by_the_stance_walks(void)
         }
     }
     VEC_FREE(&b);
-    for (size_t i = 0; !move && i < g_mm.cat->moves.n; i++)
-        if (!strcmp(g_mm.cat->moves.v[i]->name, "Hyper Mega Man")) move = g_mm.cat->moves.v[i];
-    CHECK(move != NULL);
-    if (!move) return;
-    for (size_t i = 0; i < move->states.n; i++) {
-        const McState *s = move->states.v[i];
-        if (s->group == 22 && s->anim == 1) st1 = s->stance;
-        if (s->group == 22 && s->anim == 2) st2 = s->stance;
+    for (size_t i = 0; i < g_mm.cat->moves.n; i++) {
+        const McMove *mv = g_mm.cat->moves.v[i];
+        if (strcmp(mv->key, "sp_hyper_rock") && strcmp(mv->key, "sp_hyper_rock_air")) continue;
+        move = mv;
+        for (size_t k = 0; k < mv->states.n; k++) {
+            const McState *s = mv->states.v[k];
+            if (s->group == 22 && s->anim == 1 && !strcmp(mv->key, "sp_hyper_rock")) st1 = s->stance;
+            if (s->group == 22 && s->anim == 2 && !strcmp(mv->key, "sp_hyper_rock_air")) st2 = s->stance;
+        }
     }
+    CHECK(move != NULL);
     CHECK(st1 && st2);
     if (st1) CHECK_STR_EQ(st1, "ground");
     if (st2) CHECK_STR_EQ(st2, "air");
@@ -1183,18 +1191,27 @@ static void test_ternary_targets_are_marked_and_say_how_they_were_linked(void)
         CHECK_STR_EQ(l->key, "sp_rocket");
         CHECK_STR_EQ(l->func, "rocket_wait");
     }
-    if (block_named(&g_sentinel, "Special: Rocket Punch", &head, &b)) {
-        for (int i = 0; i < 2; i++) check_row(row_of(&b, tern[i][0], tern[i][1]), "ternary", "via rocket_wait (either branch of a ?:)", NULL);
-        for (int i = 0; i < 2; i++) check_row(row_of(&b, walk[i][0], walk[i][1]), "walk", "via rocket_init", "?:");
+    /* the ground row and its air row (air_variant) together: a state only the air command plays is the air row's */
+    RowPtrs a = {0};
+    bool g = block_named(&g_sentinel, "Special: Rocket Punch  [236+P]", &head, &b);
+    bool ga = block_named(&g_sentinel, "Special: Rocket Punch (air)", &head, &a);
+    if (g && ga) {
+        for (int i = 0; i < 2; i++) {
+            const SgActionRow *r = row_of(&b, tern[i][0], tern[i][1]);
+            check_row(r ? r : row_of(&a, tern[i][0], tern[i][1]), "ternary", "via rocket_wait (either branch of a ?:)", NULL);
+            r = row_of(&b, walk[i][0], walk[i][1]);
+            check_row(r ? r : row_of(&a, walk[i][0], walk[i][1]), "walk", "via rocket_init", "?:");
+        }
     }
     VEC_FREE(&b);
+    VEC_FREE(&a);
 }
 
 static void test_the_neighbouring_move_is_not_mixed_in(void)
 {
     const char *head = NULL;
     RowPtrs mm, drill;
-    bool a = block_named(&g_mm, "Hyper Mega Man", &head, &mm), d = block_named(&g_mm, "Rush Drill", &head, &drill);
+    bool a = block_named(&g_mm, "Hyper Mega Man  [236+PP]", &head, &mm), d = block_named(&g_mm, "Rush Drill", &head, &drill);
     if (a && d) {
         for (size_t i = 0; i < mm.n; i++) CHECK(!has_ref(&drill, mm.v[i]->action->group, mm.v[i]->action->anim_idx));
         CHECK(has_ref(&drill, 22, 7));

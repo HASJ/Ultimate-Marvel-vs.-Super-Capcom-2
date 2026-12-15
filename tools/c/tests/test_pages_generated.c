@@ -363,7 +363,30 @@ static void test_generated_files_equal_the_tracked_ones(void)
     }
     if (all) {
         GenMeasurements measured = gen_merge_parse_measured(outs.measured);
+        const GenBuildOptions *opts = pages_shared_options();
         CHECK(measured.n > 0);
+        /* the outcomes against an opponent in the air and lying down, as gen_movelists's fill_air_outcomes adds them
+           to every page that has such a measurement before the merge */
+        for (size_t i = 0; opts && i < pages.n; i++) {
+            GenCharPage *page = &pages.v[i];
+            bool wanted = false, wanted_down = false;
+            char *error = NULL;
+            for (size_t j = 0; j < measured.n; j++) {
+                const GenMeasured *m = &measured.v[j];
+                if (m->char_id != page->char_id) continue;
+                wanted = wanted || (m->air && *m->air && strcmp(m->air, "-"));
+                wanted_down = wanted_down || (m->down && *m->down && strcmp(m->down, "-"));
+            }
+            calc_root_set(test_root());
+            pages_shared_clear_caches();
+            if ((wanted && !gen_build_air_outcomes(opts, page, &error)) ||
+                (wanted_down && !gen_build_down_outcomes(opts, page, &error))) {
+                fprintf(stderr, "pages_generated: %02x: the outcomes were not worked out: %s\n",
+                        (unsigned)page->char_id, error ? error : "");
+                CHECK(false);
+            }
+            free(error);
+        }
         mismatches = gen_merge_measured(&pages, &measured);
         gen_merge_measurements_free(&measured);
         for (size_t i = 0; i < pages.n; i++) {

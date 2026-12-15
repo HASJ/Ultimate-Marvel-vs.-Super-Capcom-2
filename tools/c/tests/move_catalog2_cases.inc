@@ -1979,9 +1979,9 @@ static const Mc2Case MC2_CASES[] = {
      "", NULL}},
     {"b:00", "build_catalog", NULL, NULL, 0,
      (const char *const[]){"{\"use_overrides\": true, \"keys\": [\"sp_hadou\", \"sp_jhadou\"], \"actions\": false}", NULL},
-     (const char *const[]){"catalog char=00 moves=10 overrides_used=T\n"
+     (const char *const[]){"catalog char=00 moves=11 overrides_used=T\n"
      "forms none\n"
-     "keys [\"sp_hadou\" \"sp_shouryu\" \"sp_tatsu\" \"sp_jtatsu\" \"sp_jhadou\" \"sp_shinkuu\" \"sp_shinkuu_tatsu\" \"sp_chouhatsu\" \"sp_shin_shouryu\" \"sp_snapback\"]\n"
+     "keys [\"sp_hadou\" \"sp_shouryu\" \"sp_tatsu\" \"sp_jtatsu\" \"sp_jhadou\" \"sp_shinkuu\" \"sp_shinkuu_air\" \"sp_shinkuu_tatsu\" \"sp_chouhatsu\" \"sp_shin_shouryu\" \"sp_snapback\"]\n"
      "move key=\"sp_hadou\" name=\"Hadouken\" command=\"236+P\" kind=\"Special\" sp=[0 7 9 10 12] form=none form_label=\"\" mark=F freeze=F\n"
      " version \"LP\" \"Light Punch (LP)\" [0,0]\n"
      " version \"HP\" \"Heavy Punch (HP)\" [1,0]\n"
@@ -2004,38 +2004,30 @@ static const Mc2Case MC2_CASES[] = {
      " hit 63 versions=[\"LP\"] label=\"Air Hadouken \\xe2\\x80\\x93 Light Punch (LP)\" sym=\"\" note=\"\" vcounter=F effect=F stance=\"\" vc=F\n"
      " hit 64 versions=[\"HP\"] label=\"Air Hadouken \\xe2\\x80\\x93 Heavy Punch (HP)\" sym=\"\" note=\"\" vcounter=F effect=F stance=\"\" vc=F\n"
      " hit 87 versions=[\"HP\" \"LP\"] label=\"Air Hadouken \\xe2\\x80\\x93 Variable Counter \\xe2\\x80\\x93 projectile\" sym=\"pl00_at_vc_hadou\" note=\"Hadouken fired as a variable counter (shl00_00, team_type 3)\" vcounter=T effect=T stance=\"\" vc=T\n"
-     " alts []\n"
-     "",
+     " alts []\n",
      " seen [\"sp_jhadou\" \"jhadou_init\" \"jhadou_move\" \"shl00_00_main\" \"shl00_00_debug\" \"shl00_00_init\" \"shl00_00_work_set\" \"shl00_00_shot_set\" \"shl00_00_move\" \"shl00_00_fly\" \"shl00_00_out\" \"shl00_00_hit\" \"shl00_00_vanish\" \"shl00_00_end\" \"shl00_00_free\" \"shl00_00_main\" \"shl00_00_debug\" \"shl00_00_init\" \"shl00_00_work_set\" \"shl00_00_shot_set\" \"shl00_00_move\" \"shl00_00_fly\" \"shl00_00_out\" \"shl00_00_hit\" \"shl00_00_vanish\" \"shl00_00_end\" \"shl00_00_free\" \"jhadou_xy_move\" \"jhadou_end\"]\n"
      " r2 {\"ground\":none \"air\":0}\n"
      " vlevels {}\n"
      "", NULL}},
     {"b:05", "build_catalog", NULL, NULL, 5,
      (const char *const[]){"{\"use_overrides\": true, \"keys\": [], \"actions\": false}", NULL},
-     (const char *const[]){"catalog char=05 moves=18 overrides_used=T\n"
+     (const char *const[]){"catalog char=05 moves=19 overrides_used=T\n"
      "forms none\n"
-     "keys [\"sp_murakumo\" \"sp_warp\" \"sp_ouroboros\" \"sp_gram\" \"sp_lgram\" \"sp_jgram\" \"sp_kabe\" \"sp_formation_a\" \"sp_legion\" \"sp_jexcalibur\" \"sp_ragnarok\" \"sp_vajra\" \"sp_formation_c\" \"sp_formation_b\" \"sp_formation_b_shot\" \"sp_chouhatsu\" \"sp_snapback\" \"sp_hwarp\"]\n"
+     "keys [\"sp_murakumo\" \"sp_warp\" \"sp_ouroboros\" \"sp_gram\" \"sp_lgram\" \"sp_jgram\" \"sp_kabe\" \"sp_formation_a\" \"sp_legion\" \"sp_jexcalibur\" \"sp_ragnarok\" \"sp_vajra\" \"sp_formation_c\" \"sp_formation_b\" \"sp_formation_b_shot\" \"sp_chouhatsu\" \"sp_snapback\" \"sp_hwarp\" \"sp_hwarp_air\"]\n"
      "", NULL}},
     {"b:0c", "build_catalog", NULL, NULL, 12,
      (const char *const[]){"{\"use_overrides\": true, \"keys\": [\"sp_webball\", \"sp_swing\"], \"actions\": false}", NULL},
-     (const char *const[]){"catalog char=0c moves=9 overrides_used=T\n"
+     (const char *const[]){"catalog char=0c moves=12 overrides_used=T\n"
      "forms none\n"
-     "keys [\"sp_sting\" \"sp_webball\" \"sp_swing\" \"sp_webthrow\" \"sp_maximum\" \"sp_crawler\" \"sp_hwebthrow\" \"sp_chouhatsu\" \"sp_snapback\"]\n"
+     "keys [\"sp_sting\" \"sp_webball\" \"sp_webball_air\" \"sp_swing\" \"sp_swing_air\" \"sp_webthrow\" \"sp_maximum\" \"sp_maximum_air\" \"sp_crawler\" \"sp_hwebthrow\" \"sp_chouhatsu\" \"sp_snapback\"]\n"
      "move key=\"sp_webball\" name=\"Web Ball\" command=\"236+P\" kind=\"Special\" sp=[1] form=none form_label=\"\" mark=F freeze=F\n"
      " version \"LP\" \"Light Punch (LP)\" [0,0]\n"
      " version \"HP\" \"Heavy Punch (HP)\" [1,0]\n"
      " state 21 7 label=\"Web Ball: start-up\" funcs=[\"webball_init\"] versions=[\"LP\"] hits={\"LP\":[54]} effect=F tags=[] custom=F stance=\"ground\" vc=F\n"
      " state 21 8 label=\"Web Ball: start-up\" funcs=[\"webball_init\"] versions=[\"HP\"] hits={\"HP\":[55]} effect=F tags=[] custom=F stance=\"ground\" vc=F\n"
      " state 23 1 label=\"Web Ball: start-up [projectile/effect]\" funcs=[\"shl0c_00_init\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[57] \"HP\":[58]} effect=T tags=[] custom=F stance=\"ground\" vc=F\n"
-     " state 21 9 label=\"Web Ball: start-up\" funcs=[\"webball_init\"] versions=[\"LP\"] hits={\"LP\":[57]} effect=F tags=[] custom=F stance=\"air\" vc=F\n"
-     " state 21 10 label=\"Web Ball: start-up\" funcs=[\"webball_init\"] versions=[\"HP\"] hits={\"HP\":[58]} effect=F tags=[] custom=F stance=\"air\" vc=F\n"
-     " state 23 3 label=\"Web Ball: start-up [projectile/effect]\" funcs=[\"shl0c_00_init\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[57] \"HP\":[58]} effect=T tags=[] custom=F stance=\"air\" vc=F\n"
-     " state 23 5 label=\"Web Ball: fly [projectile/effect]\" funcs=[\"shl0c_00_fly\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[57] \"HP\":[58]} effect=T tags=[] custom=F stance=\"\" vc=F\n"
      " state 0 0 label=\"Web Ball: fly [projectile/effect]\" funcs=[\"shl0c_00_fly\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[57] \"HP\":[58]} effect=T tags=[] custom=F stance=\"\" vc=F\n"
      " state 23 2 label=\"Web Ball: fly (type 0) [projectile/effect]\" funcs=[\"shl0c_00_fly\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[57] \"HP\":[58]} effect=T tags=[\"type\":0] custom=F stance=\"ground\" vc=F\n"
-     " state 23 4 label=\"Web Ball: fly (type 1) [projectile/effect]\" funcs=[\"shl0c_00_fly\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[57] \"HP\":[58]} effect=T tags=[\"type\":1] custom=F stance=\"air\" vc=F\n"
-     " hit 57 versions=[\"LP\"] label=\"Web Ball \\xe2\\x80\\x93 Light Punch (LP)\" sym=\"\" note=\"\" vcounter=F effect=F stance=\"air\" vc=F\n"
-     " hit 58 versions=[\"HP\"] label=\"Web Ball \\xe2\\x80\\x93 Heavy Punch (HP)\" sym=\"\" note=\"\" vcounter=F effect=F stance=\"air\" vc=F\n"
      " hit 54 versions=[\"LP\"] label=\"Web Ball \\xe2\\x80\\x93 Light Punch (LP)\" sym=\"\" note=\"\" vcounter=F effect=F stance=\"ground\" vc=F\n"
      " hit 55 versions=[\"HP\"] label=\"Web Ball \\xe2\\x80\\x93 Heavy Punch (HP)\" sym=\"\" note=\"\" vcounter=F effect=F stance=\"ground\" vc=F\n"
      " timer func=\"shl0c_00_fly\" line=177 field=\"timer0\" values={\"LP\":0 \"HP\":0} text=\"ew->timer0 = t ;\"\n"
@@ -2043,7 +2035,6 @@ static const Mc2Case MC2_CASES[] = {
      " timer func=\"shl0c_00_catch\" line=206 field=\"timer0\" values={\"LP\":0 \"HP\":0} text=\"ew->timer0 = 0 ;\"\n"
      " timer func=\"shl0c_00_hold\" line=232 field=\"timer0\" values={\"LP\":0 \"HP\":0} text=\"ew->timer0 = 0 ;\"\n"
      " timer func=\"shl0c_00_hold\" line=244 field=\"timer0\" values={\"LP\":0 \"HP\":0} text=\"ew->timer0 = 0 ;\"\n"
-     "",
      " alts []\n"
      " seen [\"sp_webball\" \"webball_init\" \"webball_shot\" \"shl0c_00_main\" \"shl0c_00_init\" \"shl0c_00_move\" \"shl0c_00_fly\" \"shl0c_00_catch\" \"pls0c_00_main\" \"pls0c_00_init\" \"pls0c_00_move\" \"pls0c_00_free\" \"shl0c_00_hold\" \"shl0c_00_free_em\" \"shl0c_00_vanish\" \"shl0c_00_end\" \"shl0c_00_free\" \"shl0c_00_main\" \"shl0c_00_init\" \"shl0c_00_move\" \"shl0c_00_fly\" \"shl0c_00_catch\" \"pls0c_00_main\" \"pls0c_00_init\" \"pls0c_00_move\" \"pls0c_00_free\" \"shl0c_00_hold\" \"shl0c_00_free_em\" \"shl0c_00_vanish\" \"shl0c_00_end\" \"shl0c_00_free\" \"webball_end\"]\n"
      " r2 {\"ground\":0 \"air\":0}\n"
@@ -2051,16 +2042,12 @@ static const Mc2Case MC2_CASES[] = {
      "move key=\"sp_swing\" name=\"Web Swing\" command=\"214+K\" kind=\"Special\" sp=[2] form=none form_label=\"\" mark=F freeze=F\n"
      " version \"LK\" \"Light Kick (LK)\" [0,1]\n"
      " version \"HK\" \"Heavy Kick (HK)\" [1,1]\n"
-     " state 21 14 label=\"Web Swing: sp swing start-up\" funcs=[\"sp_swing_init\"] versions=[\"LK\"] hits={\"LK\":[63]} effect=F tags=[] custom=F stance=\"air\" vc=F\n"
-     " state 21 15 label=\"Web Swing: sp swing start-up\" funcs=[\"sp_swing_init\"] versions=[\"HK\"] hits={\"HK\":[63]} effect=F tags=[] custom=F stance=\"air\" vc=F\n"
-     " state 21 16 label=\"Web Swing: swing\" funcs=[\"swing_swing\"] versions=[\"HK\" \"LK\"] hits={\"LK\":[63] \"HK\":[63]} effect=F tags=[] custom=F stance=\"air\" vc=F\n"
      " state 21 11 label=\"Web Swing: sp swing start-up\" funcs=[\"sp_swing_init\"] versions=[\"LK\"] hits={\"LK\":[60]} effect=F tags=[] custom=F stance=\"ground\" vc=F\n"
-     " state 21 12 label=\"Web Swing: sp swing start-up\" funcs=[\"sp_swing_init\"] versions=[\"HK\"] hits={\"HK\":[60]} effect=F tags=[] custom=F stance=\"ground\" vc=F\n"
+     " state 21 12 label=\"Web Swing: sp swing start-up\" funcs=[\"sp_swing_init\"] versions=[\"HK\"] hits={\"HK\":[60]} effect=F tags=[] custom=F stance=\"ground\" vc=F\n",
      " state 21 13 label=\"Web Swing: swing\" funcs=[\"swing_swing\"] versions=[\"HK\" \"LK\"] hits={\"LK\":[60] \"HK\":[60]} effect=F tags=[] custom=F stance=\"ground\" vc=F\n"
      " state 1 3 label=\"Web Swing: Jumping, Super Jump & Landing #3 (common state)\" funcs=[\"sp_swing_end\"] versions=[\"HK\" \"LK\"] hits={\"LK\":[60] \"HK\":[60]} effect=F tags=[] custom=F stance=\"\" vc=F\n"
      " state 23 19 label=\"Web Swing: char set [projectile/effect]\" funcs=[\"pls0c_04_char_set\"] versions=[\"HK\" \"LK\"] hits={} effect=T tags=[] custom=F stance=\"\" vc=F\n"
      " hit 60 versions=[\"HK\" \"LK\"] label=\"Web Swing\" sym=\"\" note=\"\" vcounter=F effect=F stance=\"ground\" vc=F\n"
-     " hit 63 versions=[\"HK\" \"LK\"] label=\"Web Swing\" sym=\"\" note=\"\" vcounter=F effect=F stance=\"air\" vc=F\n"
      " alts []\n"
      " seen [\"sp_swing\" \"sp_swing_init\" \"sp_swing_move\" \"swing_shot\" \"pls0c_04_main\" \"pls0c_04_init\" \"pls0c_04_chain_set\" \"pls0c_04_show\" \"pls0c_04_pos_set\" \"pls0c_04_char_set\" \"pls0c_04_move\" \"pls0c_04_free\" \"pls0c_04_aim\" \"pls0c_04_back_set\" \"pls0c_04_main\" \"pls0c_04_init\" \"pls0c_04_chain_set\" \"pls0c_04_show\" \"pls0c_04_pos_set\" \"pls0c_04_char_set\" \"pls0c_04_move\" \"pls0c_04_free\" \"pls0c_04_aim\" \"pls0c_04_back_set\" \"web_hand_set\" \"swing_pull\" \"swing_swing\" \"sp_swing_end\" \"swing_again\"]\n"
      " r2 {\"ground\":0 \"air\":0}\n"
@@ -2068,9 +2055,9 @@ static const Mc2Case MC2_CASES[] = {
      "", NULL}},
     {"b:0c:actions", "build_catalog", NULL, NULL, 12,
      (const char *const[]){"{\"use_overrides\": true, \"keys\": [\"__unassigned__\"], \"actions\": true}", NULL},
-     (const char *const[]){"catalog char=0c moves=10 overrides_used=T\n"
+     (const char *const[]){"catalog char=0c moves=13 overrides_used=T\n"
      "forms none\n"
-     "keys [\"sp_sting\" \"sp_webball\" \"sp_swing\" \"sp_webthrow\" \"sp_maximum\" \"sp_crawler\" \"sp_hwebthrow\" \"sp_chouhatsu\" \"sp_snapback\" \"__unassigned__\"]\n"
+     "keys [\"sp_sting\" \"sp_webball\" \"sp_webball_air\" \"sp_swing\" \"sp_swing_air\" \"sp_webthrow\" \"sp_maximum\" \"sp_maximum_air\" \"sp_crawler\" \"sp_hwebthrow\" \"sp_chouhatsu\" \"sp_snapback\" \"__unassigned__\"]\n"
      "move key=\"__unassigned__\" name=\"Unassigned special / super / effect states\" command=\"\" kind=\"Other\" sp=[] form=none form_label=\"\" mark=F freeze=F\n"
      " version \"*\" \"All versions\" [0,0 1,0 0,1 1,1]\n"
      " state 21 6 label=\"Char_Special 6:\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n"
@@ -2097,9 +2084,8 @@ static const Mc2Case MC2_CASES[] = {
      " state 22 21 label=\"Char_Super 21:\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n"
      " state 22 22 label=\"Char_Super 22:\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n"
      " state 22 23 label=\"Char_Super 23:\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n"
-     "",
      " state 22 24 label=\"Char_Super 24:\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n"
-     " state 22 25 label=\"Char_Super 25:\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n"
+     " state 22 25 label=\"Char_Super 25:\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n",
      " state 22 26 label=\"Char_Super 26:\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n"
      " state 22 27 label=\"Char_Super 27:\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n"
      " state 22 28 label=\"Char_Super 28: drop_end, pose_end, shl0c_00_fly, act_stand, ...\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n"
@@ -2123,12 +2109,11 @@ static const Mc2Case MC2_CASES[] = {
      " state 23 22 label=\"Char_Effect 22: pls0c_03_b_init\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n"
      " state 23 25 label=\"Char_Effect 25: pls0c_02_char_set, pls0c_05_char_set\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n"
      " state 23 26 label=\"Char_Effect 26: pls0c_03_c_init (26 + no)\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n"
-     "",
      " state 23 27 label=\"Char_Effect 27:\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n"
      " state 23 29 label=\"Char_Effect 29:\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n"
      " state 23 30 label=\"Char_Effect 30:\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n"
      " state 23 31 label=\"Char_Effect 31:\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n"
-     " state 23 32 label=\"Char_Effect 32:\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n"
+     " state 23 32 label=\"Char_Effect 32:\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n",
      " state 23 33 label=\"Char_Effect 33:\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n"
      " state 23 34 label=\"Char_Effect 34:\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n"
      " state 23 35 label=\"Char_Effect 35:\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n"
@@ -2152,14 +2137,13 @@ static const Mc2Case MC2_CASES[] = {
      " state 23 55 label=\"Char_Effect 55:\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n"
      " state 23 56 label=\"Char_Effect 56:\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n"
      " state 23 57 label=\"Char_Effect 57:\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n"
-     "",
      " state 23 58 label=\"Char_Effect 58:\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n"
      " state 23 59 label=\"Char_Effect 59:\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n"
      " state 23 60 label=\"Char_Effect 60:\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n"
      " state 23 61 label=\"Char_Effect 61:\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n"
      " state 23 62 label=\"Char_Effect 62:\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n"
      " state 23 63 label=\"Char_Effect 63:\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n"
-     " state 23 64 label=\"Char_Effect 64:\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n"
+     " state 23 64 label=\"Char_Effect 64:\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n",
      " state 23 65 label=\"Char_Effect 65:\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n"
      " state 23 66 label=\"Char_Effect 66:\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n"
      " state 23 67 label=\"Char_Effect 67:\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n"
@@ -2180,7 +2164,6 @@ static const Mc2Case MC2_CASES[] = {
      " state 23 82 label=\"Char_Effect 82:\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n"
      " state 23 83 label=\"Char_Effect 83:\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n"
      " state 23 84 label=\"Char_Effect 84:\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n"
-     "",
      " state 24 0 label=\"Char_Change 0: act_change_tag_init\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n"
      " state 24 1 label=\"Char_Change 1: act_change_vcounter_init\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n"
      " state 24 2 label=\"Char_Change 2: act_change_out_bound\" funcs=[] versions=[] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n"
@@ -2194,83 +2177,68 @@ static const Mc2Case MC2_CASES[] = {
      "", NULL}},
     {"b:03", "build_catalog", NULL, NULL, 3,
      (const char *const[]){"{\"use_overrides\": true, \"keys\": [\"sp_soul\"], \"actions\": false}", NULL},
-     (const char *const[]){"catalog char=03 moves=14 overrides_used=T\n"
+     (const char *const[]){"catalog char=03 moves=17 overrides_used=T\n"
      "forms none\n"
-     "keys [\"sp_soul\" \"sp_blade\" \"sp_vector\" \"sp_dsoul\" \"sp_jhsoul\" \"sp_illusion\" \"sp_shower\" \"sp_chouhatsu\" \"sp_silhouette\" \"sp_drain\" \"sp_jdrain\" \"pl03_sp_mirror_move\" \"sp_snapback\" \"sp_shell\"]\n"
+     "keys [\"sp_soul\" \"sp_soul_air\" \"sp_blade\" \"sp_blade_air\" \"sp_vector\" \"sp_dsoul\" \"sp_jhsoul\" \"sp_illusion\" \"sp_illusion_air\" \"sp_shower\" \"sp_chouhatsu\" \"sp_silhouette\" \"sp_drain\" \"sp_jdrain\" \"pl03_sp_mirror_move\" \"sp_snapback\" \"sp_shell\"]\n"
      "move key=\"sp_soul\" name=\"Soul Fist\" command=\"236+P\" kind=\"Special\" sp=[0 1 13] form=none form_label=\"\" mark=F freeze=F\n"
      " version \"LP\" \"Light Punch (LP)\" [0,0]\n"
      " version \"HP\" \"Heavy Punch (HP)\" [1,0]\n"
      " state 21 0 label=\"Soul Fist: start-up\" funcs=[\"soul_init\"] versions=[\"LP\"] hits={\"LP\":[55]} effect=F tags=[] custom=F stance=\"ground\" vc=F\n"
      " state 21 1 label=\"Soul Fist: start-up\" funcs=[\"soul_init\"] versions=[\"HP\"] hits={\"HP\":[55]} effect=F tags=[] custom=F stance=\"ground\" vc=F\n"
-     " state 21 2 label=\"Soul Fist: jsoul start-up\" funcs=[\"jsoul_init\"] versions=[\"LP\"] hits={\"LP\":[56]} effect=F tags=[] custom=F stance=\"air\" vc=F\n"
-     " state 21 3 label=\"Soul Fist: jsoul start-up\" funcs=[\"jsoul_init\"] versions=[\"HP\"] hits={\"HP\":[56]} effect=F tags=[] custom=F stance=\"air\" vc=F\n"
-     " state 21 4 label=\"Soul Fist: jsoul move\" funcs=[\"jsoul_move\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[56] \"HP\":[56]} effect=F tags=[] custom=F stance=\"air\" vc=F\n"
      " state 21 11 label=\"Soul Fist: start-up [projectile/effect]\" funcs=[\"shl03_00_soul_init\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[55] \"HP\":[55]} effect=T tags=[] custom=F stance=\"ground\" vc=F\n"
      " state 21 12 label=\"Soul Fist: fly [projectile/effect]\" funcs=[\"shl03_00_soul_fly\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[55] \"HP\":[55]} effect=T tags=[] custom=F stance=\"ground\" vc=F\n"
-     " state 21 13 label=\"Soul Fist: jsoul start-up [projectile/effect]\" funcs=[\"shl03_00_jsoul_init\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[56] \"HP\":[56]} effect=T tags=[] custom=F stance=\"air\" vc=F\n"
-     " state 21 14 label=\"Soul Fist: jsoul fly [projectile/effect]\" funcs=[\"shl03_00_jsoul_fly\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[56] \"HP\":[56]} effect=T tags=[] custom=F stance=\"air\" vc=F\n"
      " hit 55 versions=[\"HP\" \"LP\"] label=\"Soul Fist\" sym=\"pl03_at_soul\" note=\"Soul Fist on the ground (Morrigan and shl03_00)\" vcounter=F effect=F stance=\"ground\" vc=F\n"
-     " hit 56 versions=[\"HP\" \"LP\"] label=\"Soul Fist \\xe2\\x80\\x93 jsoul\" sym=\"pl03_at_jsoul\" note=\"Soul Fist in the air (Morrigan and shl03_00)\" vcounter=F effect=F stance=\"air\" vc=F\n"
      " note \"Light/Heavy (or Punch/Kick) also change behavior in code, e.g. s_pl03.c:1712 `pl_w->char_no.b.no = pl_w->atck_level`\"\n"
      " note \"Light/Heavy (or Punch/Kick) also change behavior in code, e.g. s_pl03.c:1923 `pl_w->char_no.b.no = pl_w->atck_level + 2`\"\n"
      " alts []\n"
-     "",
      " seen [\"sp_soul\" \"soul\" \"soul_init\" \"sp_stand_set\" \"soul_move\" \"shl03_00_main\" \"shl03_00_init\" \"shl03_00_soul_init\" \"shl03_00_move\" \"shl03_00_soul_move\" \"shl03_00_scr_ck\" \"shl03_00_flag_free\" \"shl03_00_soul_fly\" \"shl03_00_drain\" \"shl03_00_soul_hit\" \"shl03_00_end\" \"shl03_00_free\" \"shl03_00_main\" \"shl03_00_init\" \"shl03_00_soul_init\" \"shl03_00_move\" \"shl03_00_soul_move\" \"shl03_00_scr_ck\" \"shl03_00_flag_free\" \"shl03_00_soul_fly\" \"shl03_00_drain\" \"shl03_00_soul_hit\" \"shl03_00_end\" \"shl03_00_free\" \"jsoul\" \"jsoul_init\" \"jsoul_move\" \"shl03_00_main\" \"shl03_00_init\" \"shl03_00_jsoul_init\" \"shl03_00_move\" \"shl03_00_jsoul_move\" \"shl03_00_scr_ck\" \"shl03_00_flag_free\" \"shl03_00_jsoul_fly\" \"shl03_00_drain\" \"shl03_00_jsoul_hit\" \"shl03_00_end\" \"shl03_00_free\" \"shl03_00_main\" \"shl03_00_init\" \"shl03_00_jsoul_init\" \"shl03_00_move\" \"shl03_00_jsoul_move\" \"shl03_00_scr_ck\" \"shl03_00_flag_free\" \"shl03_00_jsoul_fly\" \"shl03_00_drain\" \"shl03_00_jsoul_hit\" \"shl03_00_end\" \"shl03_00_free\" \"jsoul_land\"]\n"
      " r2 {\"ground\":0 \"air\":1}\n"
      " vlevels {}\n"
      "", NULL}},
     {"b:0f", "build_catalog", NULL, NULL, 15,
      (const char *const[]){"{\"use_overrides\": true, \"keys\": [\"sp_plasma\"], \"actions\": false}", NULL},
-     (const char *const[]){"catalog char=0f moves=9 overrides_used=T\n"
+     (const char *const[]){"catalog char=0f moves=13 overrides_used=T\n"
      "forms none\n"
-     "keys [\"sp_plasma\" \"sp_photon\" \"sp_shield\" \"sp_array\" \"sp_cage\" \"sp_flame\" \"sp_chouhatsu\" \"sp_snapback\" \"sp_fly\"]\n"
+     "keys [\"sp_plasma\" \"sp_plasma_air\" \"sp_photon\" \"sp_photon_air\" \"sp_shield\" \"sp_array\" \"sp_array_air\" \"sp_cage\" \"sp_flame\" \"sp_chouhatsu\" \"sp_snapback\" \"sp_fly\" \"sp_fly_air\"]\n"
      "move key=\"sp_plasma\" name=\"Plasma Beam\" command=\"236+P\" kind=\"Special\" sp=[0] form=none form_label=\"\" mark=F freeze=F\n"
      " version \"LP\" \"Light Punch (LP)\" [0,0]\n"
      " version \"HP\" \"Heavy Punch (HP)\" [1,0]\n"
      " state 21 0 label=\"Plasma Beam: gnd start-up\" funcs=[\"plasma_gnd_init\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[50] \"HP\":[51]} effect=F tags=[] custom=F stance=\"ground\" vc=F\n"
-     " state 21 1 label=\"Plasma Beam: air start-up\" funcs=[\"plasma_air_init\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[52] \"HP\":[53]} effect=F tags=[] custom=F stance=\"air\" vc=F\n"
-     " state 21 2 label=\"Plasma Beam: air move\" funcs=[\"plasma_air_move\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[52] \"HP\":[53]} effect=F tags=[] custom=F stance=\"air\" vc=F\n"
-     " state 23 16 label=\"Plasma Beam: start-up [projectile/effect]\" funcs=[\"shl0f_03_0_init\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[52] \"HP\":[53]} effect=T tags=[] custom=F stance=\"\" vc=F\n"
      " state 23 23 label=\"Plasma Beam: start-up [projectile/effect]\" funcs=[\"shl0f_03_1_init\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[52 50] \"HP\":[53 51]} effect=T tags=[] custom=F stance=\"\" vc=F\n"
+     " state 23 24 label=\"Plasma Beam: the beam's body from the ground\" funcs=[] versions=[] hits={} effect=F tags=[] custom=T stance=\"\" vc=F\n"
      " hit 50 versions=[\"LP\"] label=\"Plasma Beam \\xe2\\x80\\x93 Light Punch (LP)\" sym=\"\" note=\"\" vcounter=F effect=F stance=\"ground\" vc=F\n"
      " hit 51 versions=[\"HP\"] label=\"Plasma Beam \\xe2\\x80\\x93 Heavy Punch (HP)\" sym=\"\" note=\"\" vcounter=F effect=F stance=\"ground\" vc=F\n"
-     " hit 52 versions=[\"LP\"] label=\"Plasma Beam \\xe2\\x80\\x93 Light Punch (LP)\" sym=\"\" note=\"\" vcounter=F effect=F stance=\"air\" vc=F\n"
-     " hit 53 versions=[\"HP\"] label=\"Plasma Beam \\xe2\\x80\\x93 Heavy Punch (HP)\" sym=\"\" note=\"\" vcounter=F effect=F stance=\"air\" vc=F\n"
      " timer func=\"plasma_gnd_move\" line=1307 field=\"cancel_timer\" values={\"LP\":16 \"HP\":16} text=\"pl_w->cancel_timer = 16 ;\"\n"
      " timer func=\"plasma_air_init\" line=1340 field=\"timer0\" values={\"LP\":48 \"HP\":48} text=\"pl_w->timer0 = 48 ;\"\n"
      " timer func=\"plasma_air_move\" line=1354 field=\"cancel_timer\" values={\"LP\":16 \"HP\":16} text=\"pl_w->cancel_timer = 16 ;\"\n"
      " alts []\n"
-     "",
      " seen [\"sp_plasma\" \"plasma_gnd\" \"plasma_gnd_init\" \"plasma_gnd_move\" \"shl0f_03_main\" \"shl0f_03_0_main\" \"shl0f_03_0_init\" \"shl0f_03_0_move\" \"shl0f_03_0_wait\" \"shl0f_03_end\" \"shl0f_03_free\" \"shl0f_03_main\" \"shl0f_03_0_main\" \"shl0f_03_0_init\" \"shl0f_03_0_move\" \"shl0f_03_0_wait\" \"shl0f_03_end\" \"shl0f_03_free\" \"shl0f_03_main\" \"shl0f_03_1_main\" \"shl0f_03_1_init\" \"shl0f_03_1_move\" \"shl0f_03_1_fly\" \"shl0f_03_end\" \"shl0f_03_free\" \"shl0f_03_main\" \"shl0f_03_1_main\" \"shl0f_03_1_init\" \"shl0f_03_1_move\" \"shl0f_03_1_fly\" \"shl0f_03_end\" \"shl0f_03_free\" \"plasma_sub\" \"plasma_air\" \"plasma_air_init\" \"plasma_air_move\" \"shl0f_03_main\" \"shl0f_03_0_main\" \"shl0f_03_0_init\" \"shl0f_03_0_move\" \"shl0f_03_0_wait\" \"shl0f_03_end\" \"shl0f_03_free\" \"shl0f_03_main\" \"shl0f_03_0_main\" \"shl0f_03_0_init\" \"shl0f_03_0_move\" \"shl0f_03_0_wait\" \"shl0f_03_end\" \"shl0f_03_free\" \"shl0f_03_main\" \"shl0f_03_1_main\" \"shl0f_03_1_init\" \"shl0f_03_1_move\" \"shl0f_03_1_fly\" \"shl0f_03_end\" \"shl0f_03_free\" \"shl0f_03_main\" \"shl0f_03_1_main\" \"shl0f_03_1_init\" \"shl0f_03_1_move\" \"shl0f_03_1_fly\" \"shl0f_03_end\" \"shl0f_03_free\" \"air_move\" \"plasma_air_end\"]\n"
      " r2 {\"ground\":0 \"air\":0}\n"
      " vlevels {}\n"
      "", NULL}},
     {"b:1c", "build_catalog", NULL, NULL, 28,
      (const char *const[]){"{\"use_overrides\": true, \"keys\": [\"sp_buster\"], \"actions\": false}", NULL},
-     (const char *const[]){"catalog char=1c moves=9 overrides_used=T\n"
+     (const char *const[]){"catalog char=1c moves=14 overrides_used=T\n"
      "forms none\n"
-     "keys [\"sp_buster\" \"sp_upper\" \"sp_chouhatsu\" \"sp_drill\" \"sp_beat\" \"sp_item\" \"sp_hyper_rock\" \"sp_snapback\" \"sp_item_sel\"]\n"
+     "keys [\"sp_buster\" \"sp_buster_air\" \"sp_upper\" \"sp_upper_air\" \"sp_chouhatsu\" \"sp_drill\" \"sp_beat\" \"sp_beat_air\" \"sp_item\" \"sp_item_air\" \"sp_hyper_rock\" \"sp_hyper_rock_air\" \"sp_snapback\" \"sp_item_sel\"]\n"
      "move key=\"sp_buster\" name=\"Mega Buster (charged)\" command=\"[HP] release\" kind=\"Special\" sp=[0 1] form=none form_label=\"\" mark=F freeze=F\n"
      " version \"LP\" \"Light Punch (LP)\" [0,0]\n"
      " version \"HP\" \"Heavy Punch (HP)\" [1,0]\n"
      " state 21 0 label=\"Mega Buster (charged): stand start-up\" funcs=[\"buster_stand_init\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[49] \"HP\":[49]} effect=F tags=[] custom=F stance=\"ground\" vc=F\n"
      " state 21 1 label=\"Mega Buster (charged): crouch start-up\" funcs=[\"buster_crouch_init\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[49] \"HP\":[49]} effect=F tags=[] custom=F stance=\"crouch\" vc=F\n"
-     " state 21 2 label=\"Mega Buster (charged): air start-up\" funcs=[\"buster_air_init\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[61] \"HP\":[61]} effect=F tags=[] custom=F stance=\"air\" vc=F\n"
      " state 23 3 label=\"Mega Buster (charged): fly [projectile/effect]\" funcs=[\"shl1c_01_fly\"] versions=[\"HP\" \"LP\"] hits={} effect=T tags=[] custom=F stance=\"\" vc=F\n"
      " hit 49 versions=[\"HP\" \"LP\"] label=\"Mega Buster (charged)\" sym=\"pl1c_at_buster\" note=\"Charged Mega Buster, standing or crouching\" vcounter=F effect=F stance=\"ground\" vc=F\n"
-     " hit 61 versions=[\"HP\" \"LP\"] label=\"Mega Buster (charged) \\xe2\\x80\\x93 buster air\" sym=\"pl1c_at_buster_air\" note=\"Charged Mega Buster in the air\" vcounter=F effect=F stance=\"air\" vc=F\n"
      " timer func=\"shl1c_01_init\" line=53 field=\"timer0\" values={\"LP\":-1 \"HP\":-1} text=\"ew->timer0 = -1 ;\"\n"
      " alts []\n"
-     "",
      " seen [\"sp_buster\" \"buster_stand\" \"buster_stand_init\" \"buster_crouch\" \"buster_crouch_init\" \"buster_crouch_shot\" \"pls1c_00_main\" \"pls1c_00_init\" \"pls1c_00_move\" \"pls1c_00_t1\" \"pls1c_00_pos_set\" \"pls1c_00_end\" \"pls1c_00_free\" \"pls1c_00_main\" \"pls1c_00_init\" \"pls1c_00_move\" \"pls1c_00_t1\" \"pls1c_00_pos_set\" \"pls1c_00_end\" \"pls1c_00_free\" \"shl1c_01_main\" \"shl1c_01_init\" \"shl1c_01_move\" \"shl1c_01_fly\" \"shl1c_01_hit\" \"shl1c_01_end\" \"shl1c_01_free\" \"shl1c_01_main\" \"shl1c_01_init\" \"shl1c_01_move\" \"shl1c_01_fly\" \"shl1c_01_hit\" \"shl1c_01_end\" \"shl1c_01_free\" \"color_start\" \"color_move\" \"buster_crouch_end\" \"buster_air\" \"buster_air_init\" \"buster_air_shot\" \"pls1c_00_main\" \"pls1c_00_init\" \"pls1c_00_move\" \"pls1c_00_t1\" \"pls1c_00_pos_set\" \"pls1c_00_end\" \"pls1c_00_free\" \"pls1c_00_main\" \"pls1c_00_init\" \"pls1c_00_move\" \"pls1c_00_t1\" \"pls1c_00_pos_set\" \"pls1c_00_end\" \"pls1c_00_free\" \"shl1c_01_main\" \"shl1c_01_init\" \"shl1c_01_move\" \"shl1c_01_fly\" \"shl1c_01_hit\" \"shl1c_01_end\" \"shl1c_01_free\" \"shl1c_01_main\" \"shl1c_01_init\" \"shl1c_01_move\" \"shl1c_01_fly\" \"shl1c_01_hit\" \"shl1c_01_end\" \"shl1c_01_free\" \"air_move\" \"buster_air_end\" \"buster_stand_shot\" \"pls1c_00_main\" \"pls1c_00_init\" \"pls1c_00_move\" \"pls1c_00_t1\" \"pls1c_00_pos_set\" \"pls1c_00_end\" \"pls1c_00_free\" \"pls1c_00_main\" \"pls1c_00_init\" \"pls1c_00_move\" \"pls1c_00_t1\" \"pls1c_00_pos_set\" \"pls1c_00_end\" \"pls1c_00_free\" \"shl1c_01_main\" \"shl1c_01_init\" \"shl1c_01_move\" \"shl1c_01_fly\" \"shl1c_01_hit\" \"shl1c_01_end\" \"shl1c_01_free\" \"shl1c_01_main\" \"shl1c_01_init\" \"shl1c_01_move\" \"shl1c_01_fly\" \"shl1c_01_hit\" \"shl1c_01_end\" \"shl1c_01_free\" \"buster_stand_end\"]\n"
      " r2 {\"ground\":0 \"air\":0}\n"
      " vlevels {}\n"
      "", NULL}},
     {"b:11", "build_catalog", NULL, NULL, 17,
      (const char *const[]){"{\"use_overrides\": true, \"keys\": [\"sp_grenade\"], \"actions\": false}", NULL},
-     (const char *const[]){"catalog char=11 moves=12 overrides_used=T\n"
+     (const char *const[]){"catalog char=11 moves=14 overrides_used=T\n"
      "forms none\n"
-     "keys [\"sp_cerberus\" \"sp_crow\" \"sp_zombie\" \"sp_return\" \"sp_stars\" \"sp_grenade\" \"sp_hstars\" \"sp_tyrant\" \"sp_rocket\" \"sp_heal\" \"sp_chouhatsu\" \"sp_snapback\"]\n"
+     "keys [\"sp_cerberus\" \"sp_crow\" \"sp_zombie\" \"sp_return\" \"sp_stars\" \"sp_stars_air\" \"sp_grenade\" \"sp_hstars\" \"sp_hstars_air\" \"sp_tyrant\" \"sp_rocket\" \"sp_heal\" \"sp_chouhatsu\" \"sp_snapback\"]\n"
      "move key=\"sp_grenade\" name=\"Grenade Launcher\" command=\"623+P\" kind=\"Special\" sp=[5] form=none form_label=\"\" mark=F freeze=F\n"
      " version \"LP\" \"Light Punch (LP)\" [0,0]\n"
      " version \"HP\" \"Heavy Punch (HP)\" [1,0]\n"
@@ -2294,11 +2262,11 @@ static const Mc2Case MC2_CASES[] = {
      "", NULL}},
     {"b:01", "build_catalog", NULL, NULL, 1,
      (const char *const[]){"{\"use_overrides\": true, \"keys\": [\"sp_vodka\"], \"actions\": false}", NULL},
-     (const char *const[]){"catalog char=01 moves=17 overrides_used=T\n"
+     (const char *const[]){"catalog char=01 moves=20 overrides_used=T\n"
      "forms var=\"armor_flag\" default=\"normal\" n=2\n"
      " form \"normal\" value=0 name=\"Zangief\" short=\"Zangief\" enter=\"\" setup=\"\"\n"
      " form \"mecha\" value=128 name=\"Mecha Zangief\" short=\"Mecha\" enter=\"421+LK\" setup=\"gauge:1\"\n"
-     "keys [\"sp_lariat\" \"sp_lariat@mecha\" \"sp_qlariat\" \"sp_qlariat@mecha\" \"sp_banish\" \"sp_screw\" \"sp_powerbomb\" \"sp_powerbomb@mecha\" \"sp_fab\" \"sp_russian\" \"sp_team\" \"sp_chouhatsu\" \"sp_uab\" \"sp_iron\" \"sp_vodka\" \"sp_blizzard\" \"sp_snapback\"]\n"
+     "keys [\"sp_lariat\" \"sp_lariat_air\" \"sp_lariat@mecha\" \"sp_qlariat\" \"sp_qlariat_air\" \"sp_qlariat@mecha\" \"sp_banish\" \"sp_screw\" \"sp_screw_air\" \"sp_powerbomb\" \"sp_powerbomb@mecha\" \"sp_fab\" \"sp_russian\" \"sp_team\" \"sp_chouhatsu\" \"sp_uab\" \"sp_iron\" \"sp_vodka\" \"sp_blizzard\" \"sp_snapback\"]\n"
      "move key=\"sp_vodka\" name=\"Vodka Fire (Mecha Zangief)\" command=\"236+P\" kind=\"Special\" sp=[19] form=\"mecha\" form_label=\"Mecha Zangief\" mark=F freeze=F\n"
      " version \"LP\" \"Light Punch (LP)\" [0,0]\n"
      " version \"HP\" \"Heavy Punch (HP)\" [1,0]\n"
@@ -2316,16 +2284,14 @@ static const Mc2Case MC2_CASES[] = {
      "", NULL}},
     {"b:04", "build_catalog", NULL, NULL, 4,
      (const char *const[]){"{\"use_overrides\": true, \"keys\": [\"sp_magic\"], \"actions\": false}", NULL},
-     (const char *const[]){"catalog char=04 moves=10 overrides_used=T\n"
+     (const char *const[]){"catalog char=04 moves=16 overrides_used=T\n"
      "forms none\n"
-     "keys [\"sp_coffin\" \"sp_judgement\" \"sp_cobra\" \"sp_mummy\" \"sp_magic\" \"sp_cobras\" \"sp_illusion\" \"sp_coffins\" \"sp_snapback\" \"sp_chouhatsu\"]\n"
+     "keys [\"sp_coffin\" \"sp_coffin_air\" \"sp_judgement\" \"sp_cobra\" \"sp_cobra_air\" \"sp_mummy\" \"sp_mummy_air\" \"sp_magic\" \"sp_magic_air\" \"sp_cobras\" \"sp_cobras_air\" \"sp_illusion\" \"sp_coffins\" \"sp_coffins_air\" \"sp_snapback\" \"sp_chouhatsu\"]\n"
      "move key=\"sp_magic\" name=\"Pharaoh Magic\" command=\"HK, LP, 2, LK, HP\" kind=\"Hyper\" sp=[4] form=none form_label=\"\" mark=F freeze=T\n"
      " version \"LP\" \"Light Punch (LP)\" [0,0]\n"
      " version \"HP\" \"Heavy Punch (HP)\" [1,0]\n"
-     " state 22 3 label=\"Pharaoh Magic: start-up\" funcs=[\"magic_init\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[64] \"HP\":[64]} effect=F tags=[] custom=F stance=\"air\" vc=F\n"
      " state 22 0 label=\"Pharaoh Magic: start-up\" funcs=[\"magic_init\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[64] \"HP\":[64]} effect=F tags=[] custom=F stance=\"ground\" vc=F\n"
      " state 22 2 label=\"Pharaoh Magic: wait\" funcs=[\"magic_wait\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[64] \"HP\":[64]} effect=F tags=[] custom=F stance=\"ground\" vc=F\n"
-     " state 22 5 label=\"Pharaoh Magic: wait\" funcs=[\"magic_wait\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[64] \"HP\":[64]} effect=F tags=[] custom=F stance=\"air\" vc=F\n"
      " state 22 14 label=\"Pharaoh Magic: start-up [projectile/effect]\" funcs=[\"shl04_00_magic_init\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[67] \"HP\":[67]} effect=T tags=[] custom=F stance=\"\" vc=F\n"
      " hit 64 versions=[\"HP\" \"LP\"] label=\"Pharaoh Magic\" sym=\"pl04_at_magic\" note=\"Pharaoh Magic (hyper), ground and air\" vcounter=F effect=F stance=\"\" vc=F\n"
      " hit 67 versions=[\"HP\" \"LP\"] label=\"Pharaoh Magic \\xe2\\x80\\x93 projectile \\xe2\\x80\\x93 magic coffin\" sym=\"pl04_at_magic_coffin\" note=\"The coffin dropped after Pharaoh Magic's fourth shot (shl04_00 type 2)\" vcounter=F effect=T stance=\"\" vc=F\n"
@@ -2341,9 +2307,9 @@ static const Mc2Case MC2_CASES[] = {
      "", NULL}},
     {"b:28", "build_catalog", NULL, NULL, 40,
      (const char *const[]){"{\"use_overrides\": true, \"keys\": [\"sp_slash\", \"sp_explosion\"], \"actions\": false}", NULL},
-     (const char *const[]){"catalog char=28 moves=11 overrides_used=T\n"
+     (const char *const[]){"catalog char=28 moves=12 overrides_used=T\n"
      "forms none\n"
-     "keys [\"sp_t_kick\" \"sp_card\" \"sp_trick\" \"sp_slash\" \"sp_strike\" \"sp_royal\" \"sp_chouhatsu\" \"sp_escape\" \"sp_explosion\" \"sp_crouch_hp\" \"sp_snapback\"]\n"
+     "keys [\"sp_t_kick\" \"sp_card\" \"sp_card_air\" \"sp_trick\" \"sp_slash\" \"sp_strike\" \"sp_royal\" \"sp_chouhatsu\" \"sp_escape\" \"sp_explosion\" \"sp_crouch_hp\" \"sp_snapback\"]\n"
      "move key=\"sp_slash\" name=\"Cajun Slash\" command=\"623+P\" kind=\"Special\" sp=[3 8] form=none form_label=\"\" mark=F freeze=F\n"
      " version \"LP\" \"Light Punch (LP)\" [0,0]\n"
      " version \"HP\" \"Heavy Punch (HP)\" [1,0]\n"
@@ -2367,8 +2333,7 @@ static const Mc2Case MC2_CASES[] = {
      " state 22 13 label=\"Cajun Explosion: start-up [projectile/effect]\" funcs=[\"shl28_01_2_init\"] versions=[\"*\"] hits={\"*\":[72]} effect=T tags=[] custom=F stance=\"\" vc=F\n"
      " state 22 11 label=\"Cajun Explosion: move [projectile/effect]\" funcs=[\"shl28_01_2_move\"] versions=[\"*\"] hits={\"*\":[72]} effect=T tags=[] custom=F stance=\"\" vc=F\n"
      " state 22 8 label=\"Cajun Explosion: start-up [projectile/effect]\" funcs=[\"shl28_01_init\"] versions=[\"*\"] hits={\"*\":[72]} effect=T tags=[] custom=F stance=\"\" vc=F\n"
-     "",
-     " state 22 9 label=\"Cajun Explosion: start-up [projectile/effect]\" funcs=[\"shl28_01_init\"] versions=[\"*\"] hits={\"*\":[72]} effect=T tags=[] custom=F stance=\"\" vc=F\n"
+     " state 22 9 label=\"Cajun Explosion: start-up [projectile/effect]\" funcs=[\"shl28_01_init\"] versions=[\"*\"] hits={\"*\":[72]} effect=T tags=[] custom=F stance=\"\" vc=F\n",
      " state 22 10 label=\"Cajun Explosion: start-up [projectile/effect]\" funcs=[\"shl28_01_init\"] versions=[\"*\"] hits={\"*\":[72]} effect=T tags=[] custom=F stance=\"\" vc=F\n"
      " hit 72 versions=[\"*\"] label=\"Cajun Explosion\" sym=\"pl28_at_explosion\" note=\"Cajun Explosion hyper (player and shl28_01)\" vcounter=F effect=F stance=\"\" vc=F\n"
      " hit 71 versions=[\"*\"] label=\"Cajun Explosion \\xe2\\x80\\x93 projectile \\xe2\\x80\\x93 royal shower\" sym=\"pl28_at_royal_shower\" note=\"Royal Flush: the shower of cards (shl28_00 kind 9)\" vcounter=F effect=T stance=\"\" vc=F\n"
@@ -2382,9 +2347,9 @@ static const Mc2Case MC2_CASES[] = {
      "", NULL}},
     {"b:2f", "build_catalog", NULL, NULL, 47,
      (const char *const[]){"{\"use_overrides\": true, \"keys\": [\"sp_elem_k\", \"sp_bushin\"], \"actions\": false}", NULL},
-     (const char *const[]){"catalog char=2f moves=15 overrides_used=T\n"
+     (const char *const[]){"catalog char=2f moves=16 overrides_used=T\n"
      "forms none\n"
-     "keys [\"sp_shuriken\" \"sp_jshuriken\" \"sp_raimei\" \"sp_rapid\" \"sp_bushin\" \"sp_hyouga\" \"sp_dash\" \"sp_hrapid\" \"sp_hshuriken\" \"sp_09\" \"sp_elem_k\" \"sp_chouhatsu\" \"sp_snapback\" \"sp_crouch_hp\" \"sp_homura\"]\n"
+     "keys [\"sp_shuriken\" \"sp_jshuriken\" \"sp_raimei\" \"sp_rapid\" \"sp_bushin\" \"sp_hyouga\" \"sp_dash\" \"sp_hrapid\" \"sp_hshuriken\" \"sp_hshuriken_air\" \"sp_09\" \"sp_elem_k\" \"sp_chouhatsu\" \"sp_snapback\" \"sp_crouch_hp\" \"sp_homura\"]\n"
      "move key=\"sp_elem_k\" name=\"Toki-Rai / Toki-Hyo / Toki-En (P / LK / HK)\" command=\"214+K\" kind=\"Hyper\" sp=[10 11 12] form=none form_label=\"\" mark=F freeze=T\n"
      " version \"LP\" \"Light Punch (LP)\" [0,0]\n"
      " version \"HP\" \"Heavy Punch (HP)\" [1,0]\n"
@@ -2401,8 +2366,7 @@ static const Mc2Case MC2_CASES[] = {
      " timer func=\"pls2f_04_init\" line=121 field=\"timer0\" values={\"LP\":0 \"LK\":0 \"HP\":0 \"HK\":0} text=\"ew->timer0 = 0 ;\"\n"
      " timer func=\"pls2f_04_move\" line=157 field=\"timer0\" values={\"LP\":8 \"LK\":8 \"HP\":8 \"HK\":8} text=\"ew->timer0 = tm_tbl[no] ;\"\n"
      " timer func=\"elem_k_init\" line=1639 field=\"timer0\" values={\"LP\":32 \"LK\":32 \"HP\":32 \"HK\":32} text=\"pl_w->timer0 = 32 ;\"\n"
-     " alts [\"214+P\"]\n"
-     "",
+     " alts [\"214+P\"]\n",
      " seen [\"sp_elem_k\" \"elem_k_init\" \"elem_k_set\" \"pls2f_04_main\" \"pls2f_04_init\" \"pls2f_04_move\" \"pls2f_04_main\" \"pls2f_04_init\" \"pls2f_04_move\" \"pls2f_04_mark_set\" \"pls2f_04_free\" \"pls2f_04_wait\" \"pls2f_04_mark_set\" \"pls2f_04_free\" \"pls2f_04_wait\" \"pls2f_04_main\" \"pls2f_04_init\" \"pls2f_04_move\" \"pls2f_04_main\" \"pls2f_04_init\" \"pls2f_04_move\" \"pls2f_04_mark_set\" \"pls2f_04_free\" \"pls2f_04_wait\" \"pls2f_04_mark_set\" \"pls2f_04_free\" \"pls2f_04_wait\" \"pls2f_04_main\" \"pls2f_04_init\" \"pls2f_04_move\" \"pls2f_04_main\" \"pls2f_04_init\" \"pls2f_04_move\" \"pls2f_04_mark_set\" \"pls2f_04_free\" \"pls2f_04_wait\" \"pls2f_04_mark_set\" \"pls2f_04_free\" \"pls2f_04_wait\" \"pls2f_04_main\" \"pls2f_04_init\" \"pls2f_04_move\" \"pls2f_04_main\" \"pls2f_04_init\" \"pls2f_04_move\" \"pls2f_04_mark_set\" \"pls2f_04_free\" \"pls2f_04_wait\" \"pls2f_04_mark_set\" \"pls2f_04_free\" \"pls2f_04_wait\" \"pls2f_03_main\" \"pls2f_03_init\" \"pls2f_03_move\" \"pls2f_03_free\" \"pls2f_03_wait\" \"pls2f_03_main\" \"pls2f_03_init\" \"pls2f_03_move\" \"pls2f_03_free\" \"pls2f_03_wait\" \"pls2f_03_main\" \"pls2f_03_init\" \"pls2f_03_move\" \"pls2f_03_free\" \"pls2f_03_wait\" \"pls2f_03_main\" \"pls2f_03_init\" \"pls2f_03_move\" \"pls2f_03_free\" \"pls2f_03_wait\" \"pls2f_02_main\" \"pls2f_02_init\" \"pls2f_02_step\" \"pls2f_02_t0\" \"pls2f_02_main\" \"pls2f_02_init\" \"pls2f_02_step\" \"pls2f_02_t0\" \"pls2f_02_next\" \"pls2f_02_mark_set\" \"pls2f_02_t1\" \"pls2f_02_free\" \"pls2f_02_next\" \"pls2f_02_mark_set\" \"pls2f_02_t1\" \"pls2f_02_free\" \"pls2f_02_main\" \"pls2f_02_init\" \"pls2f_02_step\" \"pls2f_02_t0\" \"pls2f_02_main\" \"pls2f_02_init\" \"pls2f_02_step\" \"pls2f_02_t0\" \"pls2f_02_next\" \"pls2f_02_mark_set\" \"pls2f_02_t1\" \"pls2f_02_free\" \"pls2f_02_next\" \"pls2f_02_mark_set\" \"pls2f_02_t1\" \"pls2f_02_free\" \"pls2f_02_main\" \"pls2f_02_init\" \"pls2f_02_step\" \"pls2f_02_t0\" \"pls2f_02_main\" \"pls2f_02_init\" \"pls2f_02_step\" \"pls2f_02_t0\" \"pls2f_02_next\" \"pls2f_02_mark_set\" \"pls2f_02_t1\" \"pls2f_02_free\" \"pls2f_02_next\" \"pls2f_02_mark_set\" \"pls2f_02_t1\" \"pls2f_02_free\" \"pls2f_02_main\" \"pls2f_02_init\" \"pls2f_02_step\" \"pls2f_02_t0\" \"pls2f_02_main\" \"pls2f_02_init\" \"pls2f_02_step\" \"pls2f_02_t0\" \"pls2f_02_next\" \"pls2f_02_mark_set\" \"pls2f_02_t1\" \"pls2f_02_free\" \"pls2f_02_next\" \"pls2f_02_mark_set\" \"pls2f_02_t1\" \"pls2f_02_free\" \"pls2f_01_main\" \"pls2f_01_init\" \"pls2f_01_move\" \"pls2f_01_free\" \"pls2f_01_wait\" \"pls2f_01_main\" \"pls2f_01_init\" \"pls2f_01_move\" \"pls2f_01_free\" \"pls2f_01_wait\" \"pls2f_01_main\" \"pls2f_01_init\" \"pls2f_01_move\" \"pls2f_01_free\" \"pls2f_01_wait\" \"pls2f_01_main\" \"pls2f_01_init\" \"pls2f_01_move\" \"pls2f_01_free\" \"pls2f_01_wait\" \"elem_k_wait\" \"elem_k_end\" \"atck_end\"]\n"
      " r2 {\"ground\":0 \"air\":none}\n"
      " vlevels {}\n"
@@ -2410,8 +2374,7 @@ static const Mc2Case MC2_CASES[] = {
      " version \"L\" \"Light (LP/LK)\" [0,0 0,1]\n"
      " version \"H\" \"Heavy (HP/HK)\" [1,0 1,1]\n"
      " state 21 15 label=\"Bushin (not used): start-up\" funcs=[\"bushin_init\"] versions=[\"H\" \"L\"] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n"
-     "",
-     " state 21 16 label=\"Bushin (not used): move\" funcs=[\"bushin_move\"] versions=[\"H\" \"L\"] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n"
+     " state 21 16 label=\"Bushin (not used): move\" funcs=[\"bushin_move\"] versions=[\"H\" \"L\"] hits={} effect=F tags=[] custom=F stance=\"\" vc=F\n",
      " state 20 4 label=\"Bushin (not used): start-up [projectile/effect]\" funcs=[\"shl2f_03_init\"] versions=[\"H\" \"L\"] hits={} effect=T tags=[] custom=F stance=\"\" vc=F\n"
      " state 20 3 label=\"Bushin (not used): move [projectile/effect]\" funcs=[\"shl2f_03_move\"] versions=[\"H\" \"L\"] hits={} effect=T tags=[] custom=F stance=\"\" vc=F\n"
      " timer func=\"shl2f_03_init\" line=53 field=\"timer0\" values={\"L\":120 \"H\":120} text=\"ew->timer0 = 120 ;\"\n"
@@ -2426,9 +2389,9 @@ static const Mc2Case MC2_CASES[] = {
      "", NULL}},
     {"b:1f", "build_catalog", NULL, NULL, 31,
      (const char *const[]){"{\"use_overrides\": true, \"keys\": [\"sp_cheer\", \"sp02\"], \"actions\": false}", NULL},
-     (const char *const[]){"catalog char=1f moves=12 overrides_used=T\n"
+     (const char *const[]){"catalog char=1f moves=13 overrides_used=T\n"
      "forms none\n"
-     "keys [\"sp_memory\" \"sp_hunting\" \"sp02\" \"sp_apple\" \"sp_shyness\" \"sp_cheer\" \"sp_missile\" \"sp_happy\" \"sp_missile_j\" \"sp_tellme\" \"sp_snapback\" \"sp_chouhatsu\"]\n"
+     "keys [\"sp_memory\" \"sp_hunting\" \"sp02\" \"sp_apple\" \"sp_shyness\" \"sp_cheer\" \"sp_cheer_air\" \"sp_missile\" \"sp_happy\" \"sp_missile_j\" \"sp_tellme\" \"sp_snapback\" \"sp_chouhatsu\"]\n"
      "move key=\"sp_cheer\" name=\"Cheer & Fire\" command=\"623+P\" kind=\"Special\" sp=[5 12] form=none form_label=\"\" mark=F freeze=F\n"
      " version \"LP\" \"Light Punch (LP)\" [0,0]\n"
      " version \"HP\" \"Heavy Punch (HP)\" [1,0]\n"
@@ -2440,14 +2403,17 @@ static const Mc2Case MC2_CASES[] = {
      " state 23 21 label=\"Cheer & Fire: spark main (type 1) [projectile/effect]\" funcs=[\"shl1f_00_spark_main\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[72 75 50] \"HP\":[73 75 51]} effect=T tags=[\"type\":1] custom=F stance=\"\" vc=F\n"
      " state 23 18 label=\"Cheer & Fire: spark main (type 0) [projectile/effect]\" funcs=[\"shl1f_00_spark_main\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[72 75 50] \"HP\":[73 75 51]} effect=T tags=[\"type\":0] custom=F stance=\"\" vc=F\n"
      " state 23 20 label=\"Cheer & Fire: spark main (type 0) [projectile/effect]\" funcs=[\"shl1f_00_spark_main\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[72 75 50] \"HP\":[73 75 51]} effect=T tags=[\"type\":0] custom=F stance=\"\" vc=F\n"
+     " state 21 13 label=\"\" funcs=[] versions=[] hits={} effect=F tags=[] custom=T stance=\"\" vc=F\n"
+     " state 21 14 label=\"\" funcs=[] versions=[] hits={} effect=F tags=[] custom=T stance=\"\" vc=F\n"
+     " state 21 17 label=\"\" funcs=[] versions=[] hits={} effect=F tags=[] custom=T stance=\"\" vc=F\n"
+     " state 21 18 label=\"\" funcs=[] versions=[] hits={} effect=F tags=[] custom=T stance=\"\" vc=F\n"
      " hit 72 versions=[\"HP\" \"LP\"] label=\"Cheer & Fire \\xe2\\x80\\x93 cheer k\" sym=\"pl1f_at_cheer_k\" note=\"Cheer & Fire, kick (horizontal, also in the air) version\" vcounter=F effect=F stance=\"\" vc=F\n"
      " hit 50 versions=[\"HP\" \"LP\"] label=\"Cheer & Fire\" sym=\"pl1f_at_cheer\" note=\"Cheer & Fire, punch (angled) version\" vcounter=F effect=F stance=\"\" vc=F\n"
      " hit 75 versions=[\"HP\" \"LP\"] label=\"Cheer & Fire \\xe2\\x80\\x93 projectile \\xe2\\x80\\x93 cheer assist\" sym=\"pl1f_at_cheer_assist\" note=\"Cheer & Fire's flame (shl1f_00 spark), with a hit only as a partner's attack (team_type 8)\" vcounter=F effect=T stance=\"\" vc=F\n"
      " hit 51 versions=[\"HP\"] label=\"Cheer & Fire \\xe2\\x80\\x93 Heavy Punch (HP) \\xe2\\x80\\x93 projectile\" sym=\"\" note=\"\" vcounter=F effect=T stance=\"\" vc=F\n"
-     " hit 73 versions=[\"HP\"] label=\"Cheer & Fire \\xe2\\x80\\x93 Heavy Punch (HP) \\xe2\\x80\\x93 projectile\" sym=\"\" note=\"\" vcounter=F effect=T stance=\"\" vc=F\n"
+     " hit 73 versions=[\"HP\"] label=\"Cheer & Fire \\xe2\\x80\\x93 Heavy Punch (HP) \\xe2\\x80\\x93 projectile\" sym=\"\" note=\"\" vcounter=F effect=T stance=\"\" vc=F\n",
      " timer func=\"shl1f_00_spark_main\" line=75 field=\"timer1\" values={\"LP\":15 \"HP\":15} text=\"ew->timer1 = 15 ;\"\n"
      " timer func=\"shl1f_00_spark_main\" line=76 field=\"timer0\" values={\"LP\":15 \"HP\":15} text=\"ew->timer0 = 15 ;\"\n"
-     "",
      " timer func=\"shl1f_00_spark_main\" line=85 field=\"timer1\" values={\"LP\":4 \"HP\":4} text=\"ew->timer1 = 4 ;\"\n"
      " timer func=\"shl1f_00_spark_main\" line=86 field=\"timer0\" values={\"LP\":25} text=\"ew->timer0 = 25 ;\"\n"
      " timer func=\"shl1f_00_spark_main\" line=87 field=\"timer0\" values={\"HP\":30} text=\"ew->timer0 = 30 ;\"\n"
@@ -2468,9 +2434,9 @@ static const Mc2Case MC2_CASES[] = {
      "", NULL}},
     {"b:3a", "build_catalog", NULL, NULL, 58,
      (const char *const[]){"{\"use_overrides\": true, \"keys\": [\"sp_engo\"], \"actions\": false}", NULL},
-     (const char *const[]){"catalog char=3a moves=10 overrides_used=T\n"
+     (const char *const[]){"catalog char=3a moves=11 overrides_used=T\n"
      "forms none\n"
-     "keys [\"sp_fire\" \"sp_engo\" \"sp_snapback\" \"sp_lunch\" \"sp_chouhatsu\" \"sp_king\" \"sp_rking\" \"sp_plane\" \"sp_bull\" \"sp_tackle\"]\n"
+     "keys [\"sp_fire\" \"sp_fire_air\" \"sp_engo\" \"sp_snapback\" \"sp_lunch\" \"sp_chouhatsu\" \"sp_king\" \"sp_rking\" \"sp_plane\" \"sp_bull\" \"sp_tackle\"]\n"
      "move key=\"sp_engo\" name=\"Engo Kougeki, punch\" command=\"214+P\" kind=\"Special\" sp=[1 7] form=none form_label=\"\" mark=F freeze=F\n"
      " version \"LP\" \"Light Punch (LP)\" [0,0]\n"
      " version \"HP\" \"Heavy Punch (HP)\" [1,0]\n"
@@ -2486,8 +2452,7 @@ static const Mc2Case MC2_CASES[] = {
      " state 23 41 label=\"Engo Kougeki, punch: mode set [projectile/effect]\" funcs=[\"shl3a_01_mode_set\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[86 79 85 80 83 84 81] \"HP\":[86 79 85 80 83 84 81]} effect=T tags=[] custom=F stance=\"\" vc=F\n"
      " state 23 40 label=\"Engo Kougeki, punch: mode set [projectile/effect]\" funcs=[\"shl3a_01_mode_set\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[86 79 85 80 83 84 81] \"HP\":[86 79 85 80 83 84 81]} effect=T tags=[] custom=F stance=\"\" vc=F\n"
      " state 23 39 label=\"Engo Kougeki, punch: mode set [projectile/effect]\" funcs=[\"shl3a_01_mode_set\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[86 79 85 80 83 84 81] \"HP\":[86 79 85 80 83 84 81]} effect=T tags=[] custom=F stance=\"\" vc=F\n"
-     "",
-     " state 17 0 label=\"Engo Kougeki, punch: mode set [projectile/effect]\" funcs=[\"shl3a_01_mode_set\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[86 79 85 80 83 84 81] \"HP\":[86 79 85 80 83 84 81]} effect=T tags=[] custom=F stance=\"\" vc=F\n"
+     " state 17 0 label=\"Engo Kougeki, punch: mode set [projectile/effect]\" funcs=[\"shl3a_01_mode_set\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[86 79 85 80 83 84 81] \"HP\":[86 79 85 80 83 84 81]} effect=T tags=[] custom=F stance=\"\" vc=F\n",
      " state 1 9 label=\"Engo Kougeki, punch: mode set [projectile/effect]\" funcs=[\"shl3a_01_mode_set\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[86 79 85 80 83 84 81] \"HP\":[86 79 85 80 83 84 81]} effect=T tags=[] custom=F stance=\"\" vc=F\n"
      " state 23 49 label=\"Engo Kougeki, punch: mode set [projectile/effect]\" funcs=[\"shl3a_01_mode_set\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[86 79 85 80 83 84 81] \"HP\":[86 79 85 80 83 84 81]} effect=T tags=[] custom=F stance=\"\" vc=F\n"
      " state 23 50 label=\"Engo Kougeki, punch: mode set [projectile/effect]\" funcs=[\"shl3a_01_mode_set\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[86 79 85 80 83 84 81] \"HP\":[86 79 85 80 83 84 81]} effect=T tags=[] custom=F stance=\"\" vc=F\n"
@@ -2500,9 +2465,8 @@ static const Mc2Case MC2_CASES[] = {
      " state 23 51 label=\"Engo Kougeki, punch: mode landing item [projectile/effect]\" funcs=[\"shl3a_01_mode_land_item\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[80] \"HP\":[80]} effect=T tags=[] custom=F stance=\"\" vc=F\n"
      " hit 79 versions=[\"HP\" \"LP\"] label=\"Engo Kougeki, punch \\xe2\\x80\\x93 projectile \\xe2\\x80\\x93 lunch first\" sym=\"pl3a_at_lunch_first\" note=\"Lunch Rush's first piece (shl3a_01 mode 1, type 0)\" vcounter=F effect=T stance=\"\" vc=F\n"
      " hit 85 versions=[\"HP\" \"LP\"] label=\"Engo Kougeki, punch \\xe2\\x80\\x93 projectile \\xe2\\x80\\x93 lunch burst\" sym=\"pl3a_at_lunch_burst\" note=\"The gamma type's Lunch Rush (sp_lunch_burst) and the burst's pieces that bounce in (mode 2)\" vcounter=F effect=T stance=\"\" vc=F\n"
-     "",
      " hit 80 versions=[\"HP\" \"LP\"] label=\"Engo Kougeki, punch \\xe2\\x80\\x93 projectile \\xe2\\x80\\x93 engo k h\" sym=\"pl3a_at_engo_k_h\" note=\"Engo Kougeki kick, heavy: the servbot flying in from the far edge (mode 3, up to 3 hits)\" vcounter=F effect=T stance=\"\" vc=F\n"
-     " hit 83 versions=[\"HP\" \"LP\"] label=\"Engo Kougeki, punch \\xe2\\x80\\x93 projectile \\xe2\\x80\\x93 engo k l\" sym=\"pl3a_at_engo_k_l\" note=\"Engo Kougeki kick, light: the servbot falling from above him (mode 4)\" vcounter=F effect=T stance=\"\" vc=F\n"
+     " hit 83 versions=[\"HP\" \"LP\"] label=\"Engo Kougeki, punch \\xe2\\x80\\x93 projectile \\xe2\\x80\\x93 engo k l\" sym=\"pl3a_at_engo_k_l\" note=\"Engo Kougeki kick, light: the servbot falling from above him (mode 4)\" vcounter=F effect=T stance=\"\" vc=F\n",
      " hit 84 versions=[\"HP\" \"LP\"] label=\"Engo Kougeki, punch \\xe2\\x80\\x93 projectile \\xe2\\x80\\x93 lunch burst fly\" sym=\"pl3a_at_lunch_burst_fly\" note=\"The gamma type's Lunch Rush: the burst's pieces that fly in from the screen's edge (mode 6)\" vcounter=F effect=T stance=\"\" vc=F\n"
      " hit 81 versions=[\"HP\" \"LP\"] label=\"Engo Kougeki, punch \\xe2\\x80\\x93 projectile \\xe2\\x80\\x93 engo h\" sym=\"pl3a_at_engo_h\" note=\"Engo Kougeki punch, heavy: the servbot running in that grabs (mode 7)\" vcounter=F effect=T stance=\"\" vc=F\n"
      " hit 48 versions=[\"HP\" \"LP\"] label=\"Engo Kougeki, punch \\xe2\\x80\\x93 projectile \\xe2\\x80\\x93 fire\" sym=\"pl3a_at_fire\" note=\"Kobun Fire (fire_init); also the tackle (tackle_init) and shl3a_04's pieces\" vcounter=F effect=T stance=\"\" vc=F\n"
@@ -2521,37 +2485,30 @@ static const Mc2Case MC2_CASES[] = {
      " timer func=\"shl3a_01_mode_set\" line=542 field=\"timer0\" values={\"LP\":30 \"HP\":30} text=\"ew->timer0 = 30 ;\"\n"
      " timer func=\"shl3a_01_mode_set\" line=546 field=\"timer0\" values={\"LP\":120 \"HP\":120} text=\"ew->timer0 = 120 ;\"\n"
      " timer func=\"shl3a_01_mode_lunch\" line=608 field=\"timer1\" values={\"LP\":0 \"HP\":0} text=\"ew->timer1 = 0 ;\"\n"
-     "",
      " timer func=\"shl3a_01_mode_lunch\" line=627 field=\"timer0\" values={\"LP\":2 \"HP\":2} text=\"pl_w->timer0 = v ;\"\n"
      " timer func=\"shl3a_01_mode_catch_start\" line=848 field=\"timer0\" values={\"LP\":120 \"HP\":120} text=\"ew->timer0 = 120 ;\"\n"
      " timer func=\"shl3a_01_mode_catch_start\" line=849 field=\"timer1\" values={\"LP\":60 \"HP\":60} text=\"ew->timer1 = 60 ;\"\n"
      " timer func=\"sp_engo\" line=1507 field=\"timer0\" values={\"LP\":60 \"HP\":60} text=\"pl_w->timer0 = 60 ;\"\n"
      " timer func=\"sp_engo\" line=1517 field=\"cancel_timer\" values={\"LP\":16 \"HP\":16} text=\"pl_w->cancel_timer = 16 ;\"\n"
-     " alts []\n"
-     "",
-     " seen [\"sp_engo\" \"shl3a_01_main\" \"shl3a_01_init\" \"shl3a_01_body_set\" \"shl3a_01_move\" \"shl3a_01_end\" \"shl3a_01_mode_run\" \"shl3a_01_mode_set\" \"shl3a_01_main\" \"shl3a_01_init\" \"shl3a_01_body_set\" \"shl3a_01_move\" \"shl3a_01_end\" \"shl3a_01_mode_run\" \"shl3a_01_mode_set\" \"shl3a_04_main\" \"shl3a_04_carry_main\" \"shl3a_04_carry_init\" \"shl3a_04_carry_move\" \"shl3a_04_end\" \"shl3a_04_item_hit\" \"shl3a_04_free\" \"shl3a_04_item_main\" \"shl3a_04_item_init\" \"shl3a_04_item_move\" \"shl3a_04_main\" \"shl3a_04_carry_main\" \"shl3a_04_carry_init\" \"shl3a_04_carry_move\" \"shl3a_04_end\" \"shl3a_04_item_hit\" \"shl3a_04_free\" \"shl3a_04_item_main\" \"shl3a_04_item_init\" \"shl3a_04_item_move\" \"shl3a_01_piece_set\" \"shl3a_01_mode_lunch\" \"shl3a_01_mode_burst_bound\" \"shl3a_01_mode_fly\" \"shl3a_01_mode_dive\" \"shl3a_01_mode_fall\" \"shl3a_01_mode_burst_fly\" \"shl3a_01_mode_catch\" \"shl3a_01_mode_catch_run\" \"shl3a_01_em_pos\" \"shl3a_01_mode_catch_start\" \"shl3a_01_mode_catch_hold\" \"shl3a_01_mode_hit_bound\" \"shl3a_01_mode_hit_fall\" \"shl3a_01_mode",
-     "_run_out\" \"shl3a_01_mode_rebound\" \"shl3a_01_mode_hop\" \"shl3a_01_mode_wait\" \"shl3a_01_mode_get_up\" \"shl3a_01_mode_land\" \"shl3a_01_mode_drop\" \"shl3a_01_main\" \"shl3a_01_init\" \"shl3a_01_body_set\" \"shl3a_01_move\" \"shl3a_01_end\" \"shl3a_01_mode_run\" \"shl3a_01_mode_set\" \"shl3a_01_piece_set\" \"shl3a_01_mode_lunch\" \"shl3a_01_mode_burst_bound\" \"shl3a_01_mode_fly\" \"shl3a_01_mode_dive\" \"shl3a_01_mode_fall\" \"shl3a_01_mode_burst_fly\" \"shl3a_01_mode_catch\" \"shl3a_01_mode_catch_run\" \"shl3a_01_em_pos\" \"shl3a_01_mode_catch_start\" \"shl3a_01_mode_catch_hold\" \"shl3a_01_mode_hit_bound\" \"shl3a_01_mode_hit_fall\" \"shl3a_01_mode_run_out\" \"shl3a_01_mode_rebound\" \"shl3a_01_mode_hop\" \"shl3a_01_mode_wait\" \"shl3a_01_mode_get_up\" \"shl3a_01_mode_land\" \"shl3a_01_mode_drop\" \"shl3a_01_mode_land_item\" \"shl3a_01_mode_carry\" \"shl3a_01_mode_watch\" \"shl3a_01_mode_turn_back\" \"shl3a_01_free\" \"shl3a_01_mode_land_item\" \"shl3a_01_mode_carry\" \"shl3a_01_mode_watch\" \"shl3a_01_mode_turn_back\" \"shl3a_01_free\" \"shl3a_01_piece_set\" \"shl3a_",
-     "01_mode_lunch\" \"shl3a_01_mode_burst_bound\" \"shl3a_01_mode_fly\" \"shl3a_01_mode_dive\" \"shl3a_01_mode_fall\" \"shl3a_01_mode_burst_fly\" \"shl3a_01_mode_catch\" \"shl3a_01_mode_catch_run\" \"shl3a_01_em_pos\" \"shl3a_01_mode_catch_start\" \"shl3a_01_mode_catch_hold\" \"shl3a_01_mode_hit_bound\" \"shl3a_01_mode_hit_fall\" \"shl3a_01_mode_run_out\" \"shl3a_01_mode_rebound\" \"shl3a_01_mode_hop\" \"shl3a_01_mode_wait\" \"shl3a_01_mode_get_up\" \"shl3a_01_mode_land\" \"shl3a_01_mode_drop\" \"shl3a_01_mode_land_item\" \"shl3a_01_mode_carry\" \"shl3a_01_mode_watch\" \"shl3a_01_mode_turn_back\" \"shl3a_01_free\" \"shl3a_01_main\" \"shl3a_01_init\" \"shl3a_01_body_set\" \"shl3a_01_move\" \"shl3a_01_end\" \"shl3a_01_mode_run\" \"shl3a_01_mode_set\" \"shl3a_01_main\" \"shl3a_01_init\" \"shl3a_01_body_set\" \"shl3a_01_move\" \"shl3a_01_end\" \"shl3a_01_mode_run\" \"shl3a_01_mode_set\" \"shl3a_04_main\" \"shl3a_04_carry_main\" \"shl3a_04_carry_init\" \"shl3a_04_carry_move\" \"shl3a_04_end\" \"shl3a_04_item_hit\" \"shl3a_04_free\" \"shl3a_04_item_main\" \"shl3a_04_item_init\" \"shl3a_04_",
-     "item_move\" \"shl3a_04_main\" \"shl3a_04_carry_main\" \"shl3a_04_carry_init\" \"shl3a_04_carry_move\" \"shl3a_04_end\" \"shl3a_04_item_hit\" \"shl3a_04_free\" \"shl3a_04_item_main\" \"shl3a_04_item_init\" \"shl3a_04_item_move\" \"shl3a_01_piece_set\" \"shl3a_01_mode_lunch\" \"shl3a_01_mode_burst_bound\" \"shl3a_01_mode_fly\" \"shl3a_01_mode_dive\" \"shl3a_01_mode_fall\" \"shl3a_01_mode_burst_fly\" \"shl3a_01_mode_catch\" \"shl3a_01_mode_catch_run\" \"shl3a_01_em_pos\" \"shl3a_01_mode_catch_start\" \"shl3a_01_mode_catch_hold\" \"shl3a_01_mode_hit_bound\" \"shl3a_01_mode_hit_fall\" \"shl3a_01_mode_run_out\" \"shl3a_01_mode_rebound\" \"shl3a_01_mode_hop\" \"shl3a_01_mode_wait\" \"shl3a_01_mode_get_up\" \"shl3a_01_mode_land\" \"shl3a_01_mode_drop\" \"shl3a_01_main\" \"shl3a_01_init\" \"shl3a_01_body_set\" \"shl3a_01_move\" \"shl3a_01_end\" \"shl3a_01_mode_run\" \"shl3a_01_mode_set\" \"shl3a_01_piece_set\" \"shl3a_01_mode_lunch\" \"shl3a_01_mode_burst_bound\" \"shl3a_01_mode_fly\" \"shl3a_01_mode_dive\" \"shl3a_01_mode_fall\" \"shl3a_01_mode_burst_fly\" \"shl3a_01_mode_catch\" \"shl",
-     "3a_01_mode_catch_run\" \"shl3a_01_em_pos\" \"shl3a_01_mode_catch_start\" \"shl3a_01_mode_catch_hold\" \"shl3a_01_mode_hit_bound\" \"shl3a_01_mode_hit_fall\" \"shl3a_01_mode_run_out\" \"shl3a_01_mode_rebound\" \"shl3a_01_mode_hop\" \"shl3a_01_mode_wait\" \"shl3a_01_mode_get_up\" \"shl3a_01_mode_land\" \"shl3a_01_mode_drop\" \"shl3a_01_mode_land_item\" \"shl3a_01_mode_carry\" \"shl3a_01_mode_watch\" \"shl3a_01_mode_turn_back\" \"shl3a_01_free\" \"shl3a_01_mode_land_item\" \"shl3a_01_mode_carry\" \"shl3a_01_mode_watch\" \"shl3a_01_mode_turn_back\" \"shl3a_01_free\" \"shl3a_01_piece_set\" \"shl3a_01_mode_lunch\" \"shl3a_01_mode_burst_bound\" \"shl3a_01_mode_fly\" \"shl3a_01_mode_dive\" \"shl3a_01_mode_fall\" \"shl3a_01_mode_burst_fly\" \"shl3a_01_mode_catch\" \"shl3a_01_mode_catch_run\" \"shl3a_01_em_pos\" \"shl3a_01_mode_catch_start\" \"shl3a_01_mode_catch_hold\" \"shl3a_01_mode_hit_bound\" \"shl3a_01_mode_hit_fall\" \"shl3a_01_mode_run_out\" \"shl3a_01_mode_rebound\" \"shl3a_01_mode_hop\" \"shl3a_01_mode_wait\" \"shl3a_01_mode_get_up\" \"shl3a_01_mode_land\" \"shl3a_01_mode_drop\" \"shl3a_01_mode_land_item\" \"shl3a_01_mode_carry\" \"shl3a_01_mode_watch\" \"shl3a_01_mode_turn_back\" \"shl3a_01_free\" \"shl3a_01_main\" \"shl3a_01_init\" \"shl3a_01_body_set\" \"shl3a_01_move\" \"shl3a_01_end\" \"shl3a_01_mode_run\" \"shl3a_01_mode_set\" \"shl3a_01_piece_set\" \"shl3a_01_mode_lunch\" \"shl3a_01_mode_burst_bound\" \"shl3a_01_mode_fly\" \"shl3a_01_mode_dive\" \"shl3a_01_mode_fall\" \"shl3a_01_mode_burst_fly\" \"shl3a_01_mode_catch\" \"shl3a_01_mode_catch_run\" \"shl3a_01_em_pos\" \"shl3a_01_mode_catch_start\" \"shl3a_01_mode_catch_hold\" \"shl3a_01_mode_hit_bound\" \"shl3a_01_mode_hit_fall\" \"shl3a_01_mode_run_out\" \"shl3a_01_mode_rebound\" \"shl3a_01_mode_hop\" \"shl3a_01_mode_wait\" \"shl3a_01_mode_get_up\" \"shl3a_01_mode_land\" \"shl3a_01_mode_drop\" \"shl3a_01_mode_land_item\" \"shl3a_01_mode_carry\" \"shl3a_01_mode_watch\" \"shl3a_01_mode_turn_back\" \"shl3a_01_free\" \"shl3a_01_main\" \"shl3a_01_init\" \"shl3a_01_body_set\" \"shl3a_01_move\" \"shl3a_01_end\" \"shl3a_01_mode_run\" \"shl3a_01_mode_set\" \"shl3a_01_piece_set\" \"shl3a_01_mode_lunch\" \"shl3a_01_mode_burst_bound\" \"shl3a_01_mode_fly\" \"shl3a_01_mode_dive\" \"shl3a_01_mode_fall\" \"shl3a_01_mode_burst_fly\" \"shl3a_01_mode_catch\" \"shl3a_01_mode_catch_run\" \"shl3a_01_em_pos\" \"shl3a_01_mode_catch_start\" \"shl3a_01_mode_catch_hold\" \"shl3a_01_mode_hit_bound\" \"shl3a_01_mode_hit_fall\" \"shl3a_01_mode_run_out\" \"shl3a_01_mode_rebound\" \"shl3a_01_mode_hop\" \"shl3a_01_mode_wait\" \"shl3a_01_mode_get_up\" \"shl3a_01_mode_land\" \"shl3a_01_mode_drop\" \"shl3a_01_mode_land_item\" \"shl3a_01_mode_carry\" \"shl3a_01_mode_watch\" \"shl3a_01_mode_turn_back\" \"shl3a_01_free\" \"pl3a_stand_ret\"]\n"
+     " alts []\n",
+     " seen [\"sp_engo\" \"shl3a_01_main\" \"shl3a_01_init\" \"shl3a_01_body_set\" \"shl3a_01_move\" \"shl3a_01_end\" \"shl3a_01_mode_run\" \"shl3a_01_mode_set\" \"shl3a_01_main\" \"shl3a_01_init\" \"shl3a_01_body_set\" \"shl3a_01_move\" \"shl3a_01_end\" \"shl3a_01_mode_run\" \"shl3a_01_mode_set\" \"shl3a_04_main\" \"shl3a_04_carry_main\" \"shl3a_04_carry_init\" \"shl3a_04_carry_move\" \"shl3a_04_end\" \"shl3a_04_item_hit\" \"shl3a_04_free\" \"shl3a_04_item_main\" \"shl3a_04_item_init\" \"shl3a_04_item_move\" \"shl3a_04_main\" \"shl3a_04_carry_main\" \"shl3a_04_carry_init\" \"shl3a_04_carry_move\" \"shl3a_04_end\" \"shl3a_04_item_hit\" \"shl3a_04_free\" \"shl3a_04_item_main\" \"shl3a_04_item_init\" \"shl3a_04_item_move\" \"shl3a_01_piece_set\" \"shl3a_01_mode_lunch\" \"shl3a_01_mode_burst_bound\" \"shl3a_01_mode_fly\" \"shl3a_01_mode_dive\" \"shl3a_01_mode_fall\" \"shl3a_01_mode_burst_fly\" \"shl3a_01_mode_catch\" \"shl3a_01_mode_catch_run\" \"shl3a_01_em_pos\" \"shl3a_01_mode_catch_start\" \"shl3a_01_mode_catch_hold\" \"shl3a_01_mode_hit_bound\" \"shl3a_01_mode_hit_fall\" \"shl3a_01_mode_run_out\" \"shl3a_01_mode_rebound\" \"shl3a_01_mode_hop\" \"shl3a_01_mode_wait\" \"shl3a_01_mode_get_up\" \"shl3a_01_mode_land\" \"shl3a_01_mode_drop\" \"shl3a_01_main\" \"shl3a_01_init\" \"shl3a_01_body_set\" \"shl3a_01_move\" \"shl3a_01_end\" \"shl3a_01_mode_run\" \"shl3a_01_mode_set\" \"shl3a_01_piece_set\" \"shl3a_01_mode_lunch\" \"shl3a_01_mode_burst_bound\" \"shl3a_01_mode_fly\" \"shl3a_01_mode_dive\" \"shl3a_01_mode_fall\" \"shl3a_01_mode_burst_fly\" \"shl3a_01_mode_catch\" \"shl3a_01_mode_catch_run\" \"shl3a_01_em_pos\" \"shl3a_01_mode_catch_start\" \"shl3a_01_mode_catch_hold\" \"shl3a_01_mode_hit_bound\" \"shl3a_01_mode_hit_fall\" \"shl3a_01_mode_run_out\" \"shl3a_01_mode_rebound\" \"shl3a_01_mode_hop\" \"shl3a_01_mode_wait\" \"shl3a_01_mode_get_up\" \"shl3a_01_mode_land\" \"shl3a_01_mode_drop\" \"shl3a_01_mode_land_item\" \"shl3a_01_mode_carry\" \"shl3a_01_mode_watch\" \"shl3a_01_mode_turn_back\" \"shl3a_01_free\" \"shl3a_01_mode_land_item\" \"shl3a_01_mode_carry\" \"shl3a_01_mode_watch\" \"shl3a_01_mode_turn_back\" \"shl3a_01_free\" \"shl3a_01_piece_set\" \"shl3a_01_mode_lunch\" \"shl3a_01_mode_burst_bound\" \"shl3a_01_mode_fly\" \"shl3a_01_mode_dive\" \"shl3a_01_mode_fall\" \"shl3a_01_mode_burst_fly\" \"shl3a_01_mode_catch\" \"shl3a_01_mode_catch_run\" \"shl3a_01_em_pos\" \"shl3a_01_mode_catch_start\" \"shl3a_01_mode_catch_hold\" \"shl3a_01_mode_hit_bound\" \"shl3a_01_mode_hit_fall\" \"shl3a_01_mode_run_out\" \"shl3a_01_mode_rebound\" \"shl3a_01_mode_hop\" \"shl3a_01_mode_wait\" \"shl3a_01_mode_get_up\" \"shl3a_01_mode_land\" \"shl3a_01_mode_drop\" \"shl3a_01_mode_land_item\" \"shl3a_01_mode_carry\" \"shl3a_01_mode_watch\" \"shl3a_01_mode_turn_back\" \"shl3a_01_free\" \"shl3a_01_main\" \"shl3a_01_init\" \"shl3a_01_body_set\" \"shl3a_01_move\" \"shl3a_01_end\" \"shl3a_01_mode_run\" \"shl3a_01_mode_set\" \"shl3a_01_main\" \"shl3a_01_init\" \"shl3a_01_body_se",
+     "t\" \"shl3a_01_move\" \"shl3a_01_end\" \"shl3a_01_mode_run\" \"shl3a_01_mode_set\" \"shl3a_04_main\" \"shl3a_04_carry_main\" \"shl3a_04_carry_init\" \"shl3a_04_carry_move\" \"shl3a_04_end\" \"shl3a_04_item_hit\" \"shl3a_04_free\" \"shl3a_04_item_main\" \"shl3a_04_item_init\" \"shl3a_04_item_move\" \"shl3a_04_main\" \"shl3a_04_carry_main\" \"shl3a_04_carry_init\" \"shl3a_04_carry_move\" \"shl3a_04_end\" \"shl3a_04_item_hit\" \"shl3a_04_free\" \"shl3a_04_item_main\" \"shl3a_04_item_init\" \"shl3a_04_item_move\" \"shl3a_01_piece_set\" \"shl3a_01_mode_lunch\" \"shl3a_01_mode_burst_bound\" \"shl3a_01_mode_fly\" \"shl3a_01_mode_dive\" \"shl3a_01_mode_fall\" \"shl3a_01_mode_burst_fly\" \"shl3a_01_mode_catch\" \"shl3a_01_mode_catch_run\" \"shl3a_01_em_pos\" \"shl3a_01_mode_catch_start\" \"shl3a_01_mode_catch_hold\" \"shl3a_01_mode_hit_bound\" \"shl3a_01_mode_hit_fall\" \"shl3a_01_mode_run_out\" \"shl3a_01_mode_rebound\" \"shl3a_01_mode_hop\" \"shl3a_01_mode_wait\" \"shl3a_01_mode_get_up\" \"shl3a_01_mode_land\" \"shl3a_01_mode_drop\" \"shl3a_01_main\" \"shl3a_01_init\" \"shl3a_01_body_set\" \"shl3a_01_move\" \"shl3a_01_end\" \"shl3a_01_mode_run\" \"shl3a_01_mode_set\" \"shl3a_01_piece_set\" \"shl3a_01_mode_lunch\" \"shl3a_01_mode_burst_bound\" \"shl3a_01_mode_fly\" \"shl3a_01_mode_dive\" \"shl3a_01_mode_fall\" \"shl3a_01_mode_burst_fly\" \"shl3a_01_mode_catch\" \"shl3a_01_mode_catch_run\" \"shl3a_01_em_pos\" \"shl3a_01_mode_catch_start\" \"shl3a_01_mode_catch_hold\" \"shl3a_01_mode_hit_bound\" \"shl3a_01_mode_hit_fall\" \"shl3a_01_mode_run_out\" \"shl3a_01_mode_rebound\" \"shl3a_01_mode_hop\" \"shl3a_01_mode_wait\" \"shl3a_01_mode_get_up\" \"shl3a_01_mode_land\" \"shl3a_01_mode_drop\" \"shl3a_01_mode_land_item\" \"shl3a_01_mode_carry\" \"shl3a_01_mode_watch\" \"shl3a_01_mode_turn_back\" \"shl3a_01_free\" \"shl3a_01_mode_land_item\" \"shl3a_01_mode_carry\" \"shl3a_01_mode_watch\" \"shl3a_01_mode_turn_back\" \"shl3a_01_free\" \"shl3a_01_piece_set\" \"shl3a_01_mode_lunch\" \"shl3a_01_mode_burst_bound\" \"shl3a_01_mode_fly\" \"shl3a_01_mode_dive\" \"shl3a_01_mode_fall\" \"shl3a_01_mode_burst_fly\" \"shl3a_01_mode_catch\" \"shl3a_01_mode_catch_run\" \"shl3a_01_em_pos\" \"shl3a_01_mode_catch_start\" \"shl3a_01_mode_catch_hold\" \"shl3a_01_mode_hit_bound\" \"shl3a_01_mode_hit_fall\" \"shl3a_01_mode_run_out\" \"shl3a_01_mode_rebound\" \"shl3a_01_mode_hop\" \"shl3a_01_mode_wait\" \"shl3a_01_mode_get_up\" \"shl3a_01_mode_land\" \"shl3a_01_mode_drop\" \"shl3a_01_mode_land_item\" \"shl3a_01_mode_carry\" \"shl3a_01_mode_watch\" \"shl3a_01_mode_turn_back\" \"shl3a_01_free\" \"shl3a_01_main\" \"shl3a_01_init\" \"shl3a_01_body_set\" \"shl3a_01_move\" \"shl3a_01_end\" \"shl3a_01_mode_run\" \"shl3a_01_mode_set\" \"shl3a_01_piece_set\" \"shl3a_01_mode_lunch\" \"shl3a_01_mode_burst_bound\" \"shl3a_01_mode_fly\" \"shl3a_01_mode_dive\" \"shl3a_01_mode_fall\" \"shl3a_01_mode_burst_fly\" \"shl3a_01_mode_catch\" \"shl3a_01_mode_catch_run\" \"shl3a_01_em_pos\" \"shl3a_01_mode_cat",
+     "ch_start\" \"shl3a_01_mode_catch_hold\" \"shl3a_01_mode_hit_bound\" \"shl3a_01_mode_hit_fall\" \"shl3a_01_mode_run_out\" \"shl3a_01_mode_rebound\" \"shl3a_01_mode_hop\" \"shl3a_01_mode_wait\" \"shl3a_01_mode_get_up\" \"shl3a_01_mode_land\" \"shl3a_01_mode_drop\" \"shl3a_01_mode_land_item\" \"shl3a_01_mode_carry\" \"shl3a_01_mode_watch\" \"shl3a_01_mode_turn_back\" \"shl3a_01_free\" \"shl3a_01_main\" \"shl3a_01_init\" \"shl3a_01_body_set\" \"shl3a_01_move\" \"shl3a_01_end\" \"shl3a_01_mode_run\" \"shl3a_01_mode_set\" \"shl3a_01_piece_set\" \"shl3a_01_mode_lunch\" \"shl3a_01_mode_burst_bound\" \"shl3a_01_mode_fly\" \"shl3a_01_mode_dive\" \"shl3a_01_mode_fall\" \"shl3a_01_mode_burst_fly\" \"shl3a_01_mode_catch\" \"shl3a_01_mode_catch_run\" \"shl3a_01_em_pos\" \"shl3a_01_mode_catch_start\" \"shl3a_01_mode_catch_hold\" \"shl3a_01_mode_hit_bound\" \"shl3a_01_mode_hit_fall\" \"shl3a_01_mode_run_out\" \"shl3a_01_mode_rebound\" \"shl3a_01_mode_hop\" \"shl3a_01_mode_wait\" \"shl3a_01_mode_get_up\" \"shl3a_01_mode_land\" \"shl3a_01_mode_drop\" \"shl3a_01_mode_land_item\" \"shl3a_01_mode_carry\" \"shl3a_01_mode_watch\" \"shl3a_01_mode_turn_back\" \"shl3a_01_free\" \"pl3a_stand_ret\"]\n",
      " r2 {\"ground\":0 \"air\":none}\n"
      " vlevels {}\n"
      "", NULL}},
     {"b:06", "build_catalog", NULL, NULL, 6,
      (const char *const[]){"{\"use_overrides\": true, \"keys\": [\"sp_blast\", \"sp_gene\"], \"actions\": false}", NULL},
-     (const char *const[]){"catalog char=06 moves=10 overrides_used=T\n"
+     (const char *const[]){"catalog char=06 moves=13 overrides_used=T\n"
      "forms none\n"
-     "keys [\"sp_blast\" \"sp_super\" \"sp_mega\" \"sp_gene\" \"sp_neckbreaker\" \"sp_cyclone\" \"sp_sweep\" \"sp_rapid\" \"sp_chouhatsu\" \"sp_snapback\"]\n"
+     "keys [\"sp_blast\" \"sp_blast_air\" \"sp_super\" \"sp_super_air\" \"sp_mega\" \"sp_mega_air\" \"sp_gene\" \"sp_neckbreaker\" \"sp_cyclone\" \"sp_sweep\" \"sp_rapid\" \"sp_chouhatsu\" \"sp_snapback\"]\n"
      "move key=\"sp_blast\" name=\"Optic Blast\" command=\"236+P\" kind=\"Special\" sp=[0 5 6 10 13] form=none form_label=\"\" mark=F freeze=F\n"
      " version \"LP\" \"Light Punch (LP)\" [0,0]\n"
      " version \"HP\" \"Heavy Punch (HP)\" [1,0]\n"
-     " state 21 3 label=\"Optic Blast: start-up\" funcs=[\"blast_init\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[49 52 65] \"HP\":[50 52 65]} effect=F tags=[] custom=F stance=\"air\" vc=F\n"
-     " state 21 7 label=\"Optic Blast: stop\" funcs=[\"blast_stop\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[52] \"HP\":[52]} effect=F tags=[] custom=F stance=\"air\" vc=F\n"
      " state 21 0 label=\"Optic Blast: start-up\" funcs=[\"blast_init\"] versions=[\"LP\"] hits={\"LP\":[49 52 65]} effect=F tags=[] custom=F stance=\"ground\" vc=F\n"
      " state 21 2 label=\"Optic Blast: start-up\" funcs=[\"blast_init\"] versions=[\"HP\"] hits={\"HP\":[50 52 65]} effect=F tags=[] custom=F stance=\"ground\" vc=F\n"
      " state 21 4 label=\"Optic Blast: stop\" funcs=[\"blast_stop\"] versions=[\"LP\"] hits={\"LP\":[49 65]} effect=F tags=[] custom=F stance=\"ground\" vc=F\n"
      " state 21 6 label=\"Optic Blast: stop\" funcs=[\"blast_stop\"] versions=[\"HP\"] hits={\"HP\":[50 65]} effect=F tags=[] custom=F stance=\"ground\" vc=F\n"
-     " hit 52 versions=[\"HP\" \"LP\"] label=\"Optic Blast \\xe2\\x80\\x93 jblast\" sym=\"pl06_at_jblast\" note=\"Optic Blast in the air\" vcounter=F effect=F stance=\"air\" vc=F\n"
      " hit 49 versions=[\"LP\"] label=\"Optic Blast \\xe2\\x80\\x93 Light Punch (LP)\" sym=\"\" note=\"\" vcounter=F effect=F stance=\"ground\" vc=F\n"
      " hit 50 versions=[\"HP\"] label=\"Optic Blast \\xe2\\x80\\x93 Heavy Punch (HP)\" sym=\"\" note=\"\" vcounter=F effect=F stance=\"ground\" vc=F\n"
      " hit 65 versions=[\"HP\" \"LP\"] label=\"Optic Blast\" sym=\"\" note=\"\" vcounter=F effect=F stance=\"ground\" vc=T\n"
@@ -2561,15 +2518,14 @@ static const Mc2Case MC2_CASES[] = {
      " timer func=\"blast_init\" line=1152 field=\"timer0\" values={\"HP\":10} text=\"pl_w->timer0 = 10 ;\"\n"
      " timer func=\"blast_fire\" line=1179 field=\"timer0\" values={\"LP\":8 \"HP\":8} text=\"pl_w->timer0 = 8 ;\"\n"
      " note \"Light/Heavy (or Punch/Kick) also change behavior in code, e.g. s_pl06.c:1142 `no = pl_w->atck_level + 0x31`\"\n"
-     " note \"Light/Heavy (or Punch/Kick) also change behavior in code, e.g. s_pl06.c:1192 `pl_w->char_no.b.no = !pl_w->atck_level \077 4 : 6`\"\n"
+     " note \"Light/Heavy (or Punch/Kick) also change behavior in code, e.g. s_pl06.c:1192 `pl_w->char_no.b.no = !pl_w->atck_level ? 4 : 6`\"\n"
      " alts []\n"
-     "",
      " seen [\"sp_blast\" \"blast_init\" \"blast_start\" \"shl06_01_main\" \"shl06_01_init\" \"shl06_01_move\" \"shl06_01_head_move\" \"shl06_01_flash\" \"shl06_01_pos_set\" \"shl06_01_blast_pos\" \"shl06_01_sweep_pos\" \"shl06_01_catch_pos\" \"shl06_01_char_set\" \"shl06_01_trail_move\" \"shl06_01_trail_pos\" \"shl06_01_in_view\" \"shl06_01_hit\" \"shl06_01_hit_box\" \"shl06_01_end\" \"shl06_01_free\" \"shl06_01_main\" \"shl06_01_init\" \"shl06_01_move\" \"shl06_01_head_move\" \"shl06_01_flash\" \"shl06_01_pos_set\" \"shl06_01_blast_pos\" \"shl06_01_sweep_pos\" \"shl06_01_catch_pos\" \"shl06_01_char_set\" \"shl06_01_trail_move\" \"shl06_01_trail_pos\" \"shl06_01_in_view\" \"shl06_01_hit\" \"shl06_01_hit_box\" \"shl06_01_end\" \"shl06_01_free\" \"blast_fire\" \"beam_flash\" \"blast_stop\" \"blast_end\"]\n"
      " r2 {\"ground\":none \"air\":0}\n"
      " vlevels {}\n"
      "move key=\"sp_gene\" name=\"Gene Splice\" command=\"623+P\" kind=\"Special\" sp=[3] form=none form_label=\"\" mark=F freeze=F\n"
      " version \"LP\" \"Light Punch (LP)\" [0,0]\n"
-     " version \"HP\" \"Heavy Punch (HP)\" [1,0]\n"
+     " version \"HP\" \"Heavy Punch (HP)\" [1,0]\n",
      " state 20 2 label=\"Gene Splice: Launcher, Snapback, Command Normals, Taunt #2 (common state)\" funcs=[\"kick_init\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[48 72] \"HP\":[48 72]} effect=F tags=[] custom=F stance=\"\" vc=F\n"
      " state 20 6 label=\"Gene Splice: Launcher, Snapback, Command Normals, Taunt #6 (common state)\" funcs=[\"kick_rise\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[48 72] \"HP\":[48 72]} effect=F tags=[] custom=F stance=\"\" vc=F\n"
      " state 20 3 label=\"Gene Splice: Launcher, Snapback, Command Normals, Taunt #3 (common state)\" funcs=[\"kick_fall\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[48 72] \"HP\":[48 72]} effect=F tags=[] custom=F stance=\"\" vc=F\n"
@@ -2583,7 +2539,6 @@ static const Mc2Case MC2_CASES[] = {
      " timer func=\"shl06_00_up_init\" line=132 field=\"timer0\" values={\"LP\":120 \"HP\":120} text=\"ew->timer0 = 120 ;\"\n"
      " timer func=\"kick_init\" line=1578 field=\"timer0\" values={\"LP\":1 \"HP\":3} text=\"pl_w->timer0 = pl_w->atck_level * 2 + 1 ;\"\n"
      " note \"Light/Heavy (or Punch/Kick) also change behavior in code, e.g. s_pl06.c:1578 `pl_w->timer0 = pl_w->atck_level * 2 + 1`\"\n"
-     "",
      " note \"Light/Heavy (or Punch/Kick) also change behavior in code, e.g. s_pl06.c:1580 `spd[0] = kick_spd[pl_w->atck_level][0]`\"\n"
      " note \"Light/Heavy (or Punch/Kick) also change behavior in code, e.g. s_pl06.c:1582 `pl_w->spd.y = kick_spd[pl_w->atck_level][1]`\"\n"
      " alts []\n"
@@ -2626,20 +2581,16 @@ static const Mc2Case MC2_CASES[] = {
      "", NULL}},
     {"b:17", "build_catalog", NULL, NULL, 23,
      (const char *const[]){"{\"use_overrides\": true, \"keys\": [\"sp_viper\"], \"actions\": false}", NULL},
-     (const char *const[]){"catalog char=17 moves=9 overrides_used=T\n"
+     (const char *const[]){"catalog char=17 moves=12 overrides_used=T\n"
      "forms none\n"
-     "keys [\"sp_hviper\" \"sp_timeflip\" \"sp_psycharge\" \"sp_psimitar\" \"sp_viper\" \"sp_crackdown\" \"sp_electrap\" \"sp_chouhatsu\" \"sp_snapback\"]\n"
+     "keys [\"sp_hviper\" \"sp_hviper_air\" \"sp_timeflip\" \"sp_psycharge\" \"sp_psimitar\" \"sp_viper\" \"sp_viper_air\" \"sp_crackdown\" \"sp_electrap\" \"sp_electrap_air\" \"sp_chouhatsu\" \"sp_snapback\"]\n"
      "move key=\"sp_viper\" name=\"Viper Beam\" command=\"236+P\" kind=\"Special\" sp=[4] form=none form_label=\"\" mark=F freeze=F\n"
      " version \"LP\" \"Light Punch (LP)\" [0,0]\n"
      " version \"HP\" \"Heavy Punch (HP)\" [1,0]\n"
-     " state 21 7 label=\"Viper Beam: start-up\" funcs=[\"viper_init\"] versions=[\"HP\"] hits={\"HP\":[69]} effect=F tags=[] custom=F stance=\"air\" vc=F\n"
-     " state 21 6 label=\"Viper Beam: start-up\" funcs=[\"viper_init\"] versions=[\"LP\"] hits={\"LP\":[56]} effect=F tags=[] custom=F stance=\"air\" vc=F\n"
-     " state 21 3 label=\"Viper Beam: start-up\" funcs=[\"viper_init\"] versions=[\"HP\"] hits={\"HP\":[69]} effect=F tags=[] custom=F stance=\"ground\" vc=F\n"
      " state 21 2 label=\"Viper Beam: start-up\" funcs=[\"viper_init\"] versions=[\"LP\"] hits={\"LP\":[56]} effect=F tags=[] custom=F stance=\"ground\" vc=F\n"
-     " state 21 8 label=\"Viper Beam: move\" funcs=[\"viper_move\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[56] \"HP\":[69]} effect=F tags=[] custom=F stance=\"\" vc=F\n"
+     " state 21 3 label=\"Viper Beam: start-up\" funcs=[\"viper_init\"] versions=[\"HP\"] hits={\"HP\":[69]} effect=F tags=[] custom=F stance=\"ground\" vc=F\n"
      " state 21 4 label=\"Viper Beam: move\" funcs=[\"viper_move\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[56] \"HP\":[69]} effect=F tags=[] custom=F stance=\"ground\" vc=F\n"
-     " state 21 9 label=\"Viper Beam: wait\" funcs=[\"viper_wait\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[56] \"HP\":[69]} effect=F tags=[] custom=F stance=\"\" vc=F\n"
-     " state 23 4 label=\"Viper Beam: start-up [projectile/effect]\" funcs=[\"pls17_00_init\"] versions=[\"HP\" \"LP\"] hits={} effect=T tags=[] custom=F stance=\"\" vc=F\n"
+     " state 21 5 label=\"Viper Beam: the ground version's end\" funcs=[] versions=[] hits={} effect=F tags=[] custom=T stance=\"\" vc=F\n"
      " state 23 3 label=\"Viper Beam: start-up [projectile/effect]\" funcs=[\"pls17_00_init\"] versions=[\"HP\" \"LP\"] hits={} effect=T tags=[] custom=F stance=\"\" vc=F\n"
      " state 23 2 label=\"Viper Beam: start-up [projectile/effect]\" funcs=[\"shl17_00_init\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[56] \"HP\":[56]} effect=T tags=[] custom=F stance=\"\" vc=F\n"
      " state 23 1 label=\"Viper Beam: start-up [projectile/effect]\" funcs=[\"shl17_00_init\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[56] \"HP\":[56]} effect=T tags=[] custom=F stance=\"\" vc=F\n"
@@ -2647,48 +2598,41 @@ static const Mc2Case MC2_CASES[] = {
      " hit 69 versions=[\"HP\"] label=\"Viper Beam \\xe2\\x80\\x93 Heavy Punch (HP) \\xe2\\x80\\x93 viper h\" sym=\"pl17_at_viper_h\" note=\"Viper Beam, heavy\" vcounter=F effect=F stance=\"\" vc=F\n"
      " hit 56 versions=[\"HP\" \"LP\"] label=\"Viper Beam \\xe2\\x80\\x93 viper l\" sym=\"pl17_at_viper_l\" note=\"Viper Beam, light (shl17_00's hits; Cable too, from the Japanese disc on)\" vcounter=F effect=F stance=\"\" vc=F\n"
      " timer func=\"shl17_00_curve\" line=266 field=\"timer1\" values={\"LP\":0 \"HP\":0} text=\"ew->timer1 = 0 ;\"\n"
-     " timer func=\"viper_move\" line=1764 field=\"timer1\" values={\"LP\":14 \"HP\":40} text=\"pl_w->timer1 = pl_w->atck_level \077 40 : 14 ;\"\n"
+     " timer func=\"viper_move\" line=1764 field=\"timer1\" values={\"LP\":14 \"HP\":40} text=\"pl_w->timer1 = pl_w->atck_level ? 40 : 14 ;\"\n"
      " timer func=\"viper_move\" line=1765 field=\"cancel_timer\" values={\"LP\":16 \"HP\":16} text=\"pl_w->cancel_timer = 16 ;\"\n"
-     "",
-     " note \"Light/Heavy (or Punch/Kick) also change behavior in code, e.g. s_pl17.c:1764 `pl_w->timer1 = pl_w->atck_level \077 40 : 14`\"\n"
-     " alts []\n"
+     " note \"Light/Heavy (or Punch/Kick) also change behavior in code, e.g. s_pl17.c:1764 `pl_w->timer1 = pl_w->atck_level ? 40 : 14`\"\n"
+     " alts []\n",
      " seen [\"sp_viper\" \"beam_lv_ck\" \"viper_init\" \"sp_stand_set\" \"viper_move\" \"pls17_00_main\" \"pls17_00_init\" \"pls17_00_move\" \"pls17_00_free\" \"pls17_00_end\" \"pls17_00_main\" \"pls17_00_init\" \"pls17_00_move\" \"pls17_00_free\" \"pls17_00_end\" \"pls17_00_main\" \"pls17_00_init\" \"pls17_00_move\" \"pls17_00_free\" \"pls17_00_end\" \"pls17_00_main\" \"pls17_00_init\" \"pls17_00_move\" \"pls17_00_free\" \"pls17_00_end\" \"shl17_00_main\" \"shl17_00_init\" \"shl17_00_move\" \"shl17_00_hit_set\" \"shl17_00_hit_next\" \"shl17_00_free\" \"shl17_00_out_ck\" \"shl17_00_curve\" \"shl17_00_end\" \"shl17_00_main\" \"shl17_00_init\" \"shl17_00_move\" \"shl17_00_hit_set\" \"shl17_00_hit_next\" \"shl17_00_free\" \"shl17_00_out_ck\" \"shl17_00_curve\" \"shl17_00_end\" \"land_ck\" \"viper_wait\" \"viper_end\"]\n"
      " r2 {\"ground\":0 \"air\":0}\n"
      " vlevels {}\n"
      "", NULL}},
     {"b:08", "build_catalog", NULL, NULL, 8,
      (const char *const[]){"{\"use_overrides\": true, \"keys\": [\"sp_blast\"], \"actions\": false}", NULL},
-     (const char *const[]){"catalog char=08 moves=9 overrides_used=T\n"
+     (const char *const[]){"catalog char=08 moves=14 overrides_used=T\n"
      "forms none\n"
-     "keys [\"sp_blast\" \"sp_spin\" \"sp_butterfly\" \"sp_thrust\" \"sp_ninjitsu\" \"sp_chouhatsu\" \"sp_maelstrom\" \"sp_leap\" \"sp_snapback\"]\n"
+     "keys [\"sp_blast\" \"sp_blast_air\" \"sp_spin\" \"sp_spin_air\" \"sp_butterfly\" \"sp_butterfly_air\" \"sp_thrust\" \"sp_thrust_air\" \"sp_ninjitsu\" \"sp_ninjitsu_air\" \"sp_chouhatsu\" \"sp_maelstrom\" \"sp_leap\" \"sp_snapback\"]\n"
      "move key=\"sp_blast\" name=\"Psy-Blast\" command=\"236+P\" kind=\"Special\" sp=[0] form=none form_label=\"\" mark=F freeze=F\n"
      " version \"LP\" \"Light Punch (LP)\" [0,0]\n"
      " version \"HP\" \"Heavy Punch (HP)\" [1,0]\n"
-     " state 21 1 label=\"Psy-Blast: start-up\" funcs=[\"blast_init\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[61 63 85] \"HP\":[61 63 85]} effect=F tags=[] custom=F stance=\"air\" vc=F\n"
      " state 21 0 label=\"Psy-Blast: start-up\" funcs=[\"blast_init\"] versions=[\"HP\" \"LP\"] hits={\"LP\":[59 61 63 85] \"HP\":[60 63 61 85]} effect=F tags=[] custom=F stance=\"ground\" vc=F\n"
-     " state 21 5 label=\"Psy-Blast: start-up [projectile/effect]\" funcs=[\"shl08_00_init\"] versions=[\"LP\"] hits={\"LP\":[63 61]} effect=T tags=[] custom=F stance=\"air\" vc=F\n"
      " state 27 0 label=\"Psy-Blast: start-up [projectile/effect]\" funcs=[\"pls08_01_init\"] versions=[\"HP\" \"LP\"] hits={} effect=T tags=[] custom=F stance=\"\" vc=F\n"
      " state 27 1 label=\"Psy-Blast: start-up [projectile/effect]\" funcs=[\"pls08_01_init\"] versions=[\"HP\" \"LP\"] hits={} effect=T tags=[] custom=F stance=\"\" vc=F\n"
-     " state 21 6 label=\"Psy-Blast: start-up [projectile/effect]\" funcs=[\"shl08_00_init\"] versions=[\"HP\"] hits={\"HP\":[63 61]} effect=T tags=[] custom=F stance=\"air\" vc=F\n"
      " state 21 2 label=\"Psy-Blast: start-up [projectile/effect]\" funcs=[\"shl08_00_init\"] versions=[\"LP\"] hits={\"LP\":[63 61]} effect=T tags=[] custom=F stance=\"ground\" vc=F\n"
      " state 21 3 label=\"Psy-Blast: start-up [projectile/effect]\" funcs=[\"shl08_00_init\"] versions=[\"HP\"] hits={\"HP\":[63 61]} effect=T tags=[] custom=F stance=\"ground\" vc=F\n"
-     " hit 63 versions=[\"HP\" \"LP\"] label=\"Psy-Blast \\xe2\\x80\\x93 jblast\" sym=\"pl08_at_jblast\" note=\"Psy-Blast in the air, M and H\" vcounter=F effect=F stance=\"air\" vc=F\n"
-     " hit 61 versions=[\"HP\" \"LP\"] label=\"Psy-Blast \\xe2\\x80\\x93 blast h\" sym=\"pl08_at_blast_h\" note=\"Psy-Blast: heavy from the ground (0x3b + level), and light in the air\" vcounter=F effect=F stance=\"air\" vc=F\n"
      " hit 59 versions=[\"LP\"] label=\"Psy-Blast \\xe2\\x80\\x93 Light Punch (LP)\" sym=\"\" note=\"\" vcounter=F effect=F stance=\"ground\" vc=F\n"
      " hit 60 versions=[\"HP\"] label=\"Psy-Blast \\xe2\\x80\\x93 Heavy Punch (HP)\" sym=\"\" note=\"\" vcounter=F effect=F stance=\"ground\" vc=F\n"
      " hit 85 versions=[\"HP\" \"LP\"] label=\"Psy-Blast \\xe2\\x80\\x93 Variable Counter\" sym=\"pl08_at_blast_vc\" note=\"Psy-Blast as a variable counter (team_type 3)\" vcounter=T effect=F stance=\"\" vc=T\n"
      " timer func=\"shl08_00_init\" line=60 field=\"timer0\" values={\"LP\":0 \"HP\":0} text=\"ew->timer0 = 0 ;\"\n"
      " alts []\n"
-     "",
      " seen [\"sp_blast\" \"blast_init\" \"blast_move\" \"shl08_00_main\" \"shl08_00_init\" \"shl08_00_move\" \"shl08_00_fall\" \"pls08_01_main\" \"pls08_01_init\" \"pls08_01_move\" \"pls08_01_end\" \"pls08_01_free\" \"shl08_00_end\" \"shl08_00_end_init\" \"shl08_00_end_move\" \"shl08_00_free\" \"shl08_00_main\" \"shl08_00_init\" \"shl08_00_move\" \"shl08_00_fly\" \"pls08_01_main\" \"pls08_01_init\" \"pls08_01_move\" \"pls08_01_end\" \"pls08_01_free\" \"shl08_00_end\" \"shl08_00_end_init\" \"shl08_00_end_move\" \"shl08_00_free\" \"shl08_00_main\" \"shl08_00_init\" \"shl08_00_move\" \"shl08_00_fall\" \"shl08_00_end\" \"shl08_00_end_init\" \"shl08_00_end_move\" \"shl08_00_free\" \"shl08_00_main\" \"shl08_00_init\" \"shl08_00_move\" \"shl08_00_fly\" \"shl08_00_end\" \"shl08_00_end_init\" \"shl08_00_end_move\" \"shl08_00_free\"]\n"
      " r2 {\"ground\":0 \"air\":0}\n"
      " vlevels {}\n"
      "", NULL}},
     {"b:20", "build_catalog", NULL, NULL, 32,
      (const char *const[]){"{\"use_overrides\": true, \"keys\": [\"sp_delta\"], \"actions\": false}", NULL},
-     (const char *const[]){"catalog char=20 moves=10 overrides_used=T\n"
+     (const char *const[]){"catalog char=20 moves=11 overrides_used=T\n"
      "forms none\n"
-     "keys [\"sp_delta\" \"sp_rolling\" \"sp_sand\" \"sp_spike\" \"sp_hellcat\" \"sp_dancing\" \"sp_help\" \"sp_ssand\" \"sp_snapback\" \"sp_chouhatsu\"]\n"
+     "keys [\"sp_delta\" \"sp_delta_air\" \"sp_rolling\" \"sp_sand\" \"sp_spike\" \"sp_hellcat\" \"sp_dancing\" \"sp_help\" \"sp_ssand\" \"sp_snapback\" \"sp_chouhatsu\"]\n"
      "move key=\"sp_delta\" name=\"Delta Kick\" command=\"623+K\" kind=\"Special\" sp=[0] form=none form_label=\"\" mark=F freeze=F\n"
      " version \"LK\" \"Light Kick (LK)\" [0,1]\n"
      " version \"HK\" \"Heavy Kick (HK)\" [1,1]\n"
@@ -2700,39 +2644,28 @@ static const Mc2Case MC2_CASES[] = {
      " state 21 5 label=\"Delta Kick: fall\" funcs=[\"delta_fall\"] versions=[\"HK\"] hits={\"HK\":[55 91]} effect=F tags=[] custom=F stance=\"\" vc=F\n"
      " state 21 6 label=\"Delta Kick: on hit fall\" funcs=[\"delta_hit_fall\"] versions=[\"LK\"] hits={\"LK\":[53]} effect=F tags=[] custom=F stance=\"\" vc=F\n"
      " state 21 7 label=\"Delta Kick: on hit fall\" funcs=[\"delta_hit_fall\"] versions=[\"HK\"] hits={\"HK\":[55]} effect=F tags=[] custom=F stance=\"\" vc=F\n"
-     " state 21 28 label=\"Delta Kick: air start-up\" funcs=[\"delta_air_init\"] versions=[\"LK\"] hits={\"LK\":[84]} effect=F tags=[] custom=F stance=\"\" vc=F\n"
-     " state 21 29 label=\"Delta Kick: air start-up\" funcs=[\"delta_air_init\"] versions=[\"HK\"] hits={\"HK\":[86]} effect=F tags=[] custom=F stance=\"\" vc=F\n"
      " hit 48 versions=[\"LK\"] label=\"Delta Kick \\xe2\\x80\\x93 Light Kick (LK)\" sym=\"\" note=\"\" vcounter=F effect=F stance=\"\" vc=F\n"
      " hit 50 versions=[\"HK\"] label=\"Delta Kick \\xe2\\x80\\x93 Heavy Kick (HK)\" sym=\"\" note=\"\" vcounter=F effect=F stance=\"\" vc=F\n"
-     " hit 85 versions=[\"LK\"] label=\"Delta Kick \\xe2\\x80\\x93 Light Kick (LK)\" sym=\"\" note=\"\" vcounter=F effect=F stance=\"\" vc=F\n"
-     " hit 87 versions=[\"HK\"] label=\"Delta Kick \\xe2\\x80\\x93 Heavy Kick (HK)\" sym=\"\" note=\"\" vcounter=F effect=F stance=\"\" vc=F\n"
      " hit 49 versions=[\"LK\"] label=\"Delta Kick \\xe2\\x80\\x93 Light Kick (LK)\" sym=\"\" note=\"\" vcounter=F effect=F stance=\"\" vc=F\n"
      " hit 51 versions=[\"HK\"] label=\"Delta Kick \\xe2\\x80\\x93 Heavy Kick (HK)\" sym=\"\" note=\"\" vcounter=F effect=F stance=\"\" vc=F\n"
-     " hit 88 versions=[\"LK\"] label=\"Delta Kick \\xe2\\x80\\x93 Light Kick (LK)\" sym=\"\" note=\"\" vcounter=F effect=F stance=\"\" vc=F\n"
-     " hit 90 versions=[\"HK\"] label=\"Delta Kick \\xe2\\x80\\x93 Heavy Kick (HK)\" sym=\"\" note=\"\" vcounter=F effect=F stance=\"\" vc=F\n"
      " hit 52 versions=[\"LK\"] label=\"Delta Kick \\xe2\\x80\\x93 Light Kick (LK)\" sym=\"\" note=\"\" vcounter=F effect=F stance=\"\" vc=F\n"
      " hit 54 versions=[\"HK\"] label=\"Delta Kick \\xe2\\x80\\x93 Heavy Kick (HK)\" sym=\"\" note=\"\" vcounter=F effect=F stance=\"\" vc=F\n"
-     "",
-     " hit 89 versions=[\"LK\"] label=\"Delta Kick \\xe2\\x80\\x93 Light Kick (LK)\" sym=\"\" note=\"\" vcounter=F effect=F stance=\"\" vc=F\n"
-     " hit 91 versions=[\"HK\"] label=\"Delta Kick \\xe2\\x80\\x93 Heavy Kick (HK)\" sym=\"\" note=\"\" vcounter=F effect=F stance=\"\" vc=F\n"
      " hit 53 versions=[\"LK\"] label=\"Delta Kick \\xe2\\x80\\x93 Light Kick (LK)\" sym=\"\" note=\"\" vcounter=F effect=F stance=\"\" vc=F\n"
      " hit 55 versions=[\"HK\"] label=\"Delta Kick \\xe2\\x80\\x93 Heavy Kick (HK)\" sym=\"\" note=\"\" vcounter=F effect=F stance=\"\" vc=F\n"
-     " hit 84 versions=[\"LK\"] label=\"Delta Kick \\xe2\\x80\\x93 Light Kick (LK)\" sym=\"\" note=\"\" vcounter=F effect=F stance=\"\" vc=F\n"
-     " hit 86 versions=[\"HK\"] label=\"Delta Kick \\xe2\\x80\\x93 Heavy Kick (HK)\" sym=\"\" note=\"\" vcounter=F effect=F stance=\"\" vc=F\n"
      " note \"Light/Heavy (or Punch/Kick) also change behavior in code, e.g. s_pl20.c:1122 `pl_w->spd.y = delta_rise_spd[pl_w->atck_level][0]`\"\n"
      " note \"Light/Heavy (or Punch/Kick) also change behavior in code, e.g. s_pl20.c:1123 `pl_w->acc.y = delta_rise_spd[pl_w->atck_level][1]`\"\n"
      " note \"Light/Heavy (or Punch/Kick) also change behavior in code, e.g. s_pl20.c:1164 `pl_w->timer0 += pl_w->atck_level`\"\n"
-     " note \"Light/Heavy (or Punch/Kick) also change behavior in code, e.g. s_pl20.c:1197 `no = pl_w->atck_level \077 7 : 6`\"\n"
-     " alts []\n"
+     " note \"Light/Heavy (or Punch/Kick) also change behavior in code, e.g. s_pl20.c:1197 `no = pl_w->atck_level ? 7 : 6`\"\n"
+     " alts []\n",
      " seen [\"sp_delta\" \"delta_ground\" \"delta_init\" \"delta_start\" \"delta_rise\" \"delta_fall\" \"delta_move\" \"delta_hit_fall\" \"delta_land\" \"delta_air\" \"delta_air_init\" \"delta_air_start\"]\n"
      " r2 {\"ground\":none \"air\":none}\n"
      " vlevels {}\n"
      "", NULL}},
     {"b:24", "build_catalog", NULL, NULL, 36,
      (const char *const[]){"{\"use_overrides\": true, \"keys\": [\"sp_spike\"], \"actions\": false}", NULL},
-     (const char *const[]){"catalog char=24 moves=12 overrides_used=T\n"
+     (const char *const[]){"catalog char=24 moves=13 overrides_used=T\n"
      "forms none\n"
-     "keys [\"sp_spike\" \"sp_arrow\" \"sp_knuckle\" \"sp_hooligan\" \"sp_chouhatsu\" \"sp_revenge\" \"sp_smasher\" \"sp_strike\" \"sp_drill\" \"sp_killerbee\" \"sp_snapback\" \"sp_shaft\"]\n"
+     "keys [\"sp_spike\" \"sp_arrow\" \"sp_knuckle\" \"sp_hooligan\" \"sp_chouhatsu\" \"sp_revenge\" \"sp_smasher\" \"sp_strike\" \"sp_drill\" \"sp_killerbee\" \"sp_killerbee_air\" \"sp_snapback\" \"sp_shaft\"]\n"
      "move key=\"sp_spike\" name=\"Cannon Spike\" command=\"623+K\" kind=\"Special\" sp=[0 4 10 12] form=none form_label=\"\" mark=F freeze=F\n"
      " version \"LK\" \"Light Kick (LK)\" [0,1]\n"
      " version \"HK\" \"Heavy Kick (HK)\" [1,1]\n"
@@ -2743,9 +2676,9 @@ static const Mc2Case MC2_CASES[] = {
      " state 21 5 label=\"Cannon Spike: fall\" funcs=[\"spike_fall\"] versions=[\"HK\" \"LK\"] hits={\"LK\":[48] \"HK\":[50]} effect=F tags=[] custom=F stance=\"\" vc=F\n"
      " hit 48 versions=[\"LK\"] label=\"Cannon Spike \\xe2\\x80\\x93 Light Kick (LK)\" sym=\"\" note=\"\" vcounter=F effect=F stance=\"\" vc=F\n"
      " hit 50 versions=[\"HK\"] label=\"Cannon Spike \\xe2\\x80\\x93 Heavy Kick (HK)\" sym=\"\" note=\"\" vcounter=F effect=F stance=\"\" vc=F\n"
-     " note \"Light/Heavy (or Punch/Kick) also change behavior in code, e.g. s_pl24.c:1087 `pl_w->char_no.b.no = pl_w->atck_level \077 2 : 0U`\"\n"
-     " note \"Light/Heavy (or Punch/Kick) also change behavior in code, e.g. s_pl24.c:1103 `pl_w->spd.x = pl_w->pl_dir \077 spike_spd_tbl[pl_w->atck_level][0] : -spike_spd_tbl[pl_w->atck_level][0]`\"\n"
-     " note \"Light/Heavy (or Punch/Kick) also change behavior in code, e.g. s_pl24.c:1104 `pl_w->acc.x = pl_w->pl_dir \077 spike_spd_tbl[pl_w->atck_level][1] : -spike_spd_tbl[pl_w->atck_level][1]`\"\n"
+     " note \"Light/Heavy (or Punch/Kick) also change behavior in code, e.g. s_pl24.c:1087 `pl_w->char_no.b.no = pl_w->atck_level ? 2 : 0U`\"\n"
+     " note \"Light/Heavy (or Punch/Kick) also change behavior in code, e.g. s_pl24.c:1103 `pl_w->spd.x = pl_w->pl_dir ? spike_spd_tbl[pl_w->atck_level][0] : -spike_spd_tbl[pl_w->atck_level][0]`\"\n"
+     " note \"Light/Heavy (or Punch/Kick) also change behavior in code, e.g. s_pl24.c:1104 `pl_w->acc.x = pl_w->pl_dir ? spike_spd_tbl[pl_w->atck_level][1] : -spike_spd_tbl[pl_w->atck_level][1]`\"\n"
      " note \"Light/Heavy (or Punch/Kick) also change behavior in code, e.g. s_pl24.c:1105 `pl_w->spd.y = spike_spd_tbl[pl_w->atck_level][2]`\"\n"
      " alts []\n"
      " seen [\"sp_spike\" \"spike_init\" \"spike_start\" \"spike_hit\" \"spike_up\" \"spike_fall\" \"spike_land\"]\n"
@@ -2809,9 +2742,9 @@ static const Mc2Case MC2_CASES[] = {
      "", NULL}},
     {"b:29", "build_catalog", NULL, NULL, 41,
      (const char *const[]){"{\"use_overrides\": true, \"keys\": [\"pl_stand_ret\"], \"actions\": false}", NULL},
-     (const char *const[]){"catalog char=29 moves=8 overrides_used=T\n"
+     (const char *const[]){"catalog char=29 moves=9 overrides_used=T\n"
      "forms none\n"
-     "keys [\"sp_quake\" \"sp_headcrush\" \"sp_powerup\" \"sp_punch\" \"sp_chouhatsu\" \"pl_stand_ret\" \"sp_press\" \"sp_snapback\"]\n"
+     "keys [\"sp_quake\" \"sp_headcrush\" \"sp_powerup\" \"sp_punch\" \"sp_chouhatsu\" \"pl_stand_ret\" \"sp_press\" \"sp_press_air\" \"sp_snapback\"]\n"
      "move key=\"pl_stand_ret\" name=\"Unused 214+KK (no effect)\" command=\"\" kind=\"Special\" sp=[5 6 8] form=none form_label=\"\" mark=F freeze=F\n"
      " version \"*\" \"All versions\" [0,0 0,1 1,0 1,1]\n"
      " alts []\n"
@@ -2821,9 +2754,9 @@ static const Mc2Case MC2_CASES[] = {
      "", NULL}},
     {"b:31", "build_catalog", NULL, NULL, 49,
      (const char *const[]){"{\"use_overrides\": true, \"keys\": [\"sp_hmetamor\"], \"actions\": false}", NULL},
-     (const char *const[]){"catalog char=31 moves=14 overrides_used=T\n"
+     (const char *const[]){"catalog char=31 moves=21 overrides_used=T\n"
      "forms none\n"
-     "keys [\"sp_sword\" \"sp_tobashi\" \"sp_tele\" \"sp_grapple\" \"sp_metamor\" \"sp_snapback\" \"sp_chouhatsu\" \"sp_swords\" \"sp_stand_hp\" \"sp_crouch_hp\" \"sp_power\" \"sp_speed\" \"sp_hmetamor\" \"sp_stampede\"]\n"
+     "keys [\"sp_sword\" \"sp_sword_air\" \"sp_tobashi\" \"sp_tobashi_air\" \"sp_tele\" \"sp_tele_air\" \"sp_grapple\" \"sp_grapple_air\" \"sp_metamor\" \"sp_metamor_air\" \"sp_snapback\" \"sp_chouhatsu\" \"sp_swords\" \"sp_stand_hp\" \"sp_crouch_hp\" \"sp_power\" \"sp_power_air\" \"sp_speed\" \"sp_speed_air\" \"sp_hmetamor\" \"sp_stampede\"]\n"
      "move key=\"sp_hmetamor\" name=\"Hyper Metamorphose (gamma team hyper)\" command=\"\" kind=\"Special\" sp=[12] form=none form_label=\"\" mark=F freeze=T\n"
      " version \"*\" \"All versions\" [0,0 0,1 1,0 1,1]\n"
      " state 22 9 label=\"Hyper Metamorphose (gamma team hyper): start-up\" funcs=[\"hmetamor_init\"] versions=[\"*\"] hits={\"*\":[56]} effect=F tags=[] custom=F stance=\"\" vc=F\n"
@@ -2838,9 +2771,9 @@ static const Mc2Case MC2_CASES[] = {
      "", NULL}},
     {"b:39", "build_catalog", NULL, NULL, 57,
      (const char *const[]){"{\"use_overrides\": true, \"keys\": [\"sp_fatal\", \"sp_charge\"], \"actions\": false}", NULL},
-     (const char *const[]){"catalog char=39 moves=13 overrides_used=T\n"
+     (const char *const[]){"catalog char=39 moves=15 overrides_used=T\n"
      "forms none\n"
-     "keys [\"sp_tornado\" \"sp_drill\" \"sp_berserker\" \"sp_slash\" \"sp_weapon_x\" \"sp_berserker_x\" \"sp_fatal\" \"sp_charge\" \"sp_snapback\" \"sp_chouhatsu\" \"sp_stand_hp\" \"sp_stand_hk\" \"sp_slide\"]\n"
+     "keys [\"sp_tornado\" \"sp_tornado_air\" \"sp_drill\" \"sp_drill_air\" \"sp_berserker\" \"sp_slash\" \"sp_weapon_x\" \"sp_berserker_x\" \"sp_fatal\" \"sp_charge\" \"sp_snapback\" \"sp_chouhatsu\" \"sp_stand_hp\" \"sp_stand_hk\" \"sp_slide\"]\n"
      "move key=\"sp_fatal\" name=\"Fatal Claw (not used)\" command=\"\" kind=\"Hyper\" sp=[6] form=none form_label=\"\" mark=F freeze=T\n"
      " version \"L\" \"Light (LP/LK)\" [0,0 0,1]\n"
      " version \"H\" \"Heavy (HP/HK)\" [1,0 1,1]\n"
@@ -2860,8 +2793,7 @@ static const Mc2Case MC2_CASES[] = {
      "move key=\"sp_charge\" name=\"Berserker Charge (not used)\" command=\"\" kind=\"Hyper\" sp=[7] form=none form_label=\"\" mark=F freeze=T\n"
      " version \"L\" \"Light (LP/LK)\" [0,0 0,1]\n"
      " version \"H\" \"Heavy (HP/HK)\" [1,0 1,1]\n"
-     " state 22 14 label=\"Berserker Charge (not used): start-up\" funcs=[\"charge_init\"] versions=[\"H\" \"L\"] hits={\"L\":[96] \"H\":[96]} effect=F tags=[] custom=F stance=\"\" vc=F\n"
-     "",
+     " state 22 14 label=\"Berserker Charge (not used): start-up\" funcs=[\"charge_init\"] versions=[\"H\" \"L\"] hits={\"L\":[96] \"H\":[96]} effect=F tags=[] custom=F stance=\"\" vc=F\n",
      " state 27 6 label=\"Berserker Charge (not used): move [projectile/effect]\" funcs=[\"pls07_00_move7\"] versions=[\"H\" \"L\"] hits={} effect=T tags=[] custom=F stance=\"\" vc=F\n"
      " hit 96 versions=[\"H\" \"L\"] label=\"Berserker Charge (not used)\" sym=\"pl39_at_charge\" note=\"Berserker Charge (sp_charge)\" vcounter=F effect=F stance=\"\" vc=F\n"
      " alts []\n"

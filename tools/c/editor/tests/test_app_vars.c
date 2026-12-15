@@ -309,9 +309,10 @@ static void test_the_choice_models(void)
     CHECK_STR_EQ(app->cb_move.var, app->var_move);
     CHECK_STR_EQ(app->cb_version.var, app->var_version);
     CHECK_STR_EQ(app->cb_atck.var, app->var_atck);
-    /* Ryu's startup choices include category headers and the all-moves row. */
-    CHECK_INT_EQ(choice_model_count(&app->cb_action), 242);
-    CHECK_INT_EQ(choice_model_count(&app->cb_move), 50);
+    /* Ryu's startup choices include category headers and the all-moves row (with the air Shinkuu Hadouken's own row,
+     * its air_variant). */
+    CHECK_INT_EQ(choice_model_count(&app->cb_action), 243);
+    CHECK_INT_EQ(choice_model_count(&app->cb_move), 51);
     CHECK_INT_EQ(choice_model_count(&app->cb_version), 1);
     CHECK_INT_EQ(choice_model_count(&app->cb_atck), 128);
     CHECK_INT_EQ(choice_model_current(&app->cb_action), 0);

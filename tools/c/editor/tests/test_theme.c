@@ -53,9 +53,10 @@ static bool is_colour(const char *s)
 static void test_the_two_palettes_are_complete(Tkc *tk)
 {
     start(tk);
-    CHECK_INT_EQ(THEME_N_ROLES, 43);
+    CHECK_INT_EQ(THEME_N_ROLES, 44);
     CHECK_STR_EQ(THEME_ROLES[0], "bg");
-    CHECK_STR_EQ(THEME_ROLES[42], "tl_marker_edge");
+    CHECK_STR_EQ(THEME_ROLES[42], "tl_throw");
+    CHECK_STR_EQ(THEME_ROLES[43], "tl_marker_edge");
     CHECK_STR_EQ(theme_light("bg"), "#f0f0f0");
     CHECK_STR_EQ(theme_dark("bg"), "#202124");
     CHECK_STR_EQ(theme_light("canvas_bg"), "#f3f4f8");

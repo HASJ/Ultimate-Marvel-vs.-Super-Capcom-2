@@ -458,7 +458,7 @@ static bool outside_change(App *app, OutsideKind kind)
     case OUT_BOUNCE: {
         BounceVec v = c_data_bounce_rules_copy(app->bounce_rules.v, app->bounce_rules.n);
         bool ok = v.n > 0;
-        if (ok) v.v[v.n - 1].height += 2.0;
+        if (ok) v.v[0].height += 2.0; /* A bounce row, independent of the reaction-only rows at the end. */
         ok = ok && c_data_save_bounce_rules(root, v.v, v.n);
         c_data_bounce_rules_free(&v);
         return ok;

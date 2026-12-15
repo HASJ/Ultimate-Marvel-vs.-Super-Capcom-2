@@ -13,8 +13,12 @@
     },
     "sp_drill": {
       "air_variant": {
-        "states_remove": ["21:8"],
-        "ground_states_remove": ["21:9"],
+        "states_remove": [
+          "21:8"
+        ],
+        "ground_states_remove": [
+          "21:9"
+        ],
         "notes": [
           "The dash's direction poses (group 21, numbers 10 to 18) and its hit (atck_no 82 plus the direction) are chosen at run time from the stick and are not in the lists."
         ]
@@ -40,7 +44,9 @@
     "sp_fatal": {
       "name": "Fatal Claw",
       "air_variant": {
-        "states_remove": ["22:11"],
+        "states_remove": [
+          "22:11"
+        ],
         "notes": [
           "The air start pose is group 22 number 12 (the ground one's number plus one); the list does not show it."
         ]

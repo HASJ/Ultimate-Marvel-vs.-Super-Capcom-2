@@ -53,10 +53,18 @@
         }
       },
       "air_variant": {
-        "states_remove": ["21:0"],
-        "hits_remove": [50],
-        "ground_states_remove": ["21:1"],
-        "ground_hits_remove": [52]
+        "states_remove": [
+          "21:0"
+        ],
+        "hits_remove": [
+          50
+        ],
+        "ground_states_remove": [
+          "21:1"
+        ],
+        "ground_hits_remove": [
+          52
+        ]
       }
     },
     "sp_qlariat": {
@@ -73,10 +81,18 @@
         }
       },
       "air_variant": {
-        "states_remove": ["21:2"],
-        "hits_remove": [51],
-        "ground_states_remove": ["21:3"],
-        "ground_hits_remove": [53]
+        "states_remove": [
+          "21:2"
+        ],
+        "hits_remove": [
+          51
+        ],
+        "ground_states_remove": [
+          "21:3"
+        ],
+        "ground_hits_remove": [
+          53
+        ]
       }
     },
     "sp_lariat@mecha": {
@@ -101,10 +117,27 @@
     "sp_screw": {
       "name": "Spinning Pile Driver",
       "air_variant": {
-        "states_remove": ["15:8", "15:9", "15:10", "15:11", "15:13"],
-        "hits_remove": [38],
-        "ground_states_remove": ["15:15", "15:16", "15:17", "15:18", "15:20"],
-        "ground_hits_remove": [61, 62]
+        "states_remove": [
+          "15:8",
+          "15:9",
+          "15:10",
+          "15:11",
+          "15:13"
+        ],
+        "hits_remove": [
+          38
+        ],
+        "ground_states_remove": [
+          "15:15",
+          "15:16",
+          "15:17",
+          "15:18",
+          "15:20"
+        ],
+        "ground_hits_remove": [
+          61,
+          62
+        ]
       }
     },
     "sp_powerbomb": {

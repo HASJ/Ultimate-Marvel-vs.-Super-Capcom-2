@@ -71,10 +71,24 @@
         }
       },
       "air_variant": {
-        "states_remove": ["21:0", "21:2", "21:4", "21:6"],
-        "hits_remove": [49, 50, 65],
-        "ground_states_remove": ["21:3", "21:7"],
-        "ground_hits_remove": [52]
+        "states_remove": [
+          "21:0",
+          "21:2",
+          "21:4",
+          "21:6"
+        ],
+        "hits_remove": [
+          49,
+          50,
+          65
+        ],
+        "ground_states_remove": [
+          "21:3",
+          "21:7"
+        ],
+        "ground_hits_remove": [
+          52
+        ]
       }
     },
     "sp_blast_air": {
@@ -92,8 +106,12 @@
         }
       },
       "air_variant": {
-        "states_remove": ["21:9"],
-        "ground_states_remove": ["21:27"],
+        "states_remove": [
+          "21:9"
+        ],
+        "ground_states_remove": [
+          "21:27"
+        ],
         "notes": [
           "The beam's aim animations (the ground version's group 21 numbers 10 to 25, this one's 28 to 43, and the end poses 26 and 44) are picked at run time from the beam's direction and are not in the lists."
         ]
@@ -114,8 +132,14 @@
         }
       },
       "air_variant": {
-        "states_remove": ["22:8", "22:1"],
-        "ground_states_remove": ["22:9", "22:10"]
+        "states_remove": [
+          "22:8",
+          "22:1"
+        ],
+        "ground_states_remove": [
+          "22:9",
+          "22:10"
+        ]
       }
     },
     "sp_mega_air": {

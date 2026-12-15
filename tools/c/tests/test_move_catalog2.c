@@ -1075,23 +1075,26 @@ static void test_sakura(void)
 
 static void test_ground_or_air(void)
 {
-    static const char *const effects[3] = {"23,1 23,3 23,5 0,0 23,2 23,4", "23,1 23,5 0,0 23,2", "23,3 23,5 0,0 23,4"};
-    const McMove *w = mv("b:0c", "sp_webball"), *m;
+    static const char *const effects[2] = {"23,1 0,0 23,2", "23,3 23,5 0,0 23,4"};
+    const McMove *w = mv("b:0c", "sp_webball"), *wa = mv("b:0c", "sp_webball_air"), *m;
     const char *const vkeys[2] = {"LP", "HP"};
-    if (w) {
+    /* Since the air rows (air_variant, 2026-12-14) the ground move keeps the ground states and its _air move the air
+       ones: each stance still has its own animation and its own ball. */
+    if (w && wa) {
         /* test_each_stance_has_its_own_animation */
         CHECK_STR_EQ(sfor(w, "LP", 0, false, 0, true, false), "21,7,ground");
-        CHECK_STR_EQ(sfor(w, "LP", 1, false, 0, true, false), "21,9,air");
+        CHECK_STR_EQ(sfor(wa, "LP", 1, false, 0, true, false), "21,9,air");
         CHECK_STR_EQ(sfor(w, "HP", 0, false, 0, true, false), "21,8,ground");
-        CHECK_STR_EQ(sfor(w, "HP", 1, false, 0, true, false), "21,10,air");
-        /* test_no_stance_gives_both */
-        CHECK_STR_EQ(sfor(w, "LP", MC_NONE, false, 0, true, true), "21,7,ground 21,9,air");
-        CHECK_STR_EQ(sfor(w, "HP", MC_NONE, false, 0, true, true), "21,8,ground 21,10,air");
+        CHECK_STR_EQ(sfor(wa, "HP", 1, false, 0, true, false), "21,10,air");
+        /* test_no_stance_gives_the_rows_own */
+        CHECK_STR_EQ(sfor(w, "LP", MC_NONE, false, 0, true, true), "21,7,ground");
+        CHECK_STR_EQ(sfor(w, "HP", MC_NONE, false, 0, true, true), "21,8,ground");
+        CHECK_STR_EQ(sfor(wa, "LP", MC_NONE, false, 0, true, true), "21,9,air");
+        CHECK_STR_EQ(sfor(wa, "HP", MC_NONE, false, 0, true, true), "21,10,air");
         /* test_each_stance_spawns_its_own_ball */
         for (int v = 0; v < 2; v++) {
-            CHECK_STR_EQ(sfor(w, vkeys[v], MC_NONE, false, 1, false, false), effects[0]);
-            CHECK_STR_EQ(sfor(w, vkeys[v], 0, false, 1, false, false), effects[1]);
-            CHECK_STR_EQ(sfor(w, vkeys[v], 1, false, 1, false, false), effects[2]);
+            CHECK_STR_EQ(sfor(w, vkeys[v], 0, false, 1, false, false), effects[0]);
+            CHECK_STR_EQ(sfor(wa, vkeys[v], 1, false, 1, false, false), effects[1]);
         }
     }
     /* test_a_stance_branch_gives_two_states */
@@ -1132,11 +1135,13 @@ static void test_start_routine(void)
     const McMove *m;
     const char *const vkeys[2] = {"LP", "HP"};
     /* test_the_soul_fist_plays_its_stance_routine */
+    if ((m = mv("b:03", "sp_soul_air"))) {
+        CHECK_STR_EQ(sfor(m, "LP", 1, false, 0, false, false), "21,2 21,4");
+        CHECK_STR_EQ(sfor(m, "HP", 1, false, 0, false, false), "21,3 21,4");
+    }
     if ((m = mv("b:03", "sp_soul"))) {
         CHECK_STR_EQ(sfor(m, "LP", 0, false, 0, false, false), "21,0");
-        CHECK_STR_EQ(sfor(m, "LP", 1, false, 0, false, false), "21,2 21,4");
         CHECK_STR_EQ(sfor(m, "HP", 0, false, 0, false, false), "21,1");
-        CHECK_STR_EQ(sfor(m, "HP", 1, false, 0, false, false), "21,3 21,4");
         /* test_the_ground_soul_fist_has_its_own_shot */
         for (int v = 0; v < 2; v++) {
             const char *shots = sfor(m, vkeys[v], 0, false, 1, false, false);
@@ -1146,19 +1151,23 @@ static void test_start_routine(void)
     }
     /* test_the_plasma_beam_plays_its_stance_routine */
     if ((m = mv("b:0f", "sp_plasma")))
-        for (int v = 0; v < 2; v++) {
-            CHECK_STR_EQ(sfor(m, vkeys[v], 0, false, 0, false, false), "21,0");
-            CHECK_STR_EQ(sfor(m, vkeys[v], 1, false, 0, false, false), "21,1 21,2");
-        }
+        for (int v = 0; v < 2; v++) /* 23:24, the beam's body from the ground, is the override's own state */
+            CHECK_STR_EQ(sfor(m, vkeys[v], 0, false, 0, false, false), "21,0 23,24");
+    if ((m = mv("b:0f", "sp_plasma_air")))
+        for (int v = 0; v < 2; v++) CHECK_STR_EQ(sfor(m, vkeys[v], 1, false, 0, false, false), "21,1 21,2");
     /* test_the_buster_plays_its_stance_routine */
     if ((m = mv("b:1c", "sp_buster"))) {
         size_t nv = m->versions.n ? m->versions.n : 1;
         for (size_t v = 0; v < nv; v++) {
             const char *vk = m->versions.n ? m->versions.v[v].key : "*";
             CHECK_STR_EQ(sfor(m, vk, 0, false, 0, false, false), "21,0");
-            CHECK_STR_EQ(sfor(m, vk, 1, false, 0, false, false), "21,2");
             CHECK(has(sfor(m, vk, MC_NONE, false, -1, true, false), "21,1,crouch"));
         }
+    }
+    if ((m = mv("b:1c", "sp_buster_air"))) {
+        size_t nv = m->versions.n ? m->versions.n : 1;
+        for (size_t v = 0; v < nv; v++)
+            CHECK_STR_EQ(sfor(m, m->versions.n ? m->versions.v[v].key : "*", 1, false, 0, false, false), "21,2");
     }
     /* test_the_check_sets_the_routine, test_the_move_sets_the_routine_in_the_air */
     if ((m = derived("file:check-sets"))) CHECK_STR_EQ(sall(m, -1, true, true), "21,0,ground 21,2,air 21,4,air");
@@ -1258,11 +1267,13 @@ static void test_stance_hits(void)
     /* test_the_web_ball_hit_follows_the_stance */
     if ((m = mv("b:0c", "sp_webball"))) {
         CHECK_INT_EQ(prim(m, "LP", 0), 54);
-        CHECK_INT_EQ(prim(m, "LP", 1), 57);
         CHECK_INT_EQ(prim(m, "HP", 0), 55);
-        CHECK_INT_EQ(prim(m, "HP", 1), 58);
         CHECK(!has(hfor(m, "LP", 0, false, -1), "57"));
         CHECK(!has(hfor(m, "HP", 0, false, -1), "58"));
+    }
+    if ((m = mv("b:0c", "sp_webball_air"))) {
+        CHECK_INT_EQ(prim(m, "LP", 1), 57);
+        CHECK_INT_EQ(prim(m, "HP", 1), 58);
     }
     /* test_the_air_hadouken_takes_its_table */
     if ((m = mv("b:22", "sp_jhadou"))) {
@@ -1366,11 +1377,10 @@ static void test_variable_counter_rows(void)
         /* test_the_optic_blast_takes_the_fighters_row */
         for (int v = 0; v < 2; v++) {
             CHECK_INT_EQ(prim(m, vkeys[v], 0), want[v]);
-            CHECK_INT_EQ(prim(m, vkeys[v], 1), 0x34);
             CHECK(!has(hfor(m, vkeys[v], MC_NONE, false, -1), "65"));
         }
-        /* test_the_editors_lists_keep_the_variable_counter_row_with_a_mark */
-        CHECK_STR_EQ(hall(m, -1, -1, true), "49 50 52 65");
+        /* test_the_editors_lists_keep_the_variable_counter_row_with_a_mark (52, the air blast, is sp_blast_air's) */
+        CHECK_STR_EQ(hall(m, -1, -1, true), "49 50 65");
         CHECK_STR_EQ(hall(m, -1, 1, true), "65");
         for (int v = 0; v < 2; v++) {
             CHECK(!has(hfor(m, vkeys[v], 0, false, -1), "65"));
@@ -1378,6 +1388,8 @@ static void test_variable_counter_rows(void)
             CHECK_INT_EQ(prim(m, vkeys[v], 0), want[v]);
         }
     }
+    if ((m = mv("b:06", "sp_blast_air")))
+        for (int v = 0; v < 2; v++) CHECK_INT_EQ(prim(m, vkeys[v], 1), 0x34);
     /* test_a_shot_that_reads_its_fighters_team_type_keeps_its_own_row */
     if ((m = mv("b:06", "sp_gene"))) {
         CHECK_STR_EQ(hall(m, -1, -1, true), "48 66 72 73");

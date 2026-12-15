@@ -247,9 +247,9 @@ static void undo_to_clean(App *app)
 static void test_reverse_beat_and_chains(void)
 {
     OPEN(0x00);
-    tkc_var_set_int(tk, app->var_rbeat_pct, 65);
+    tkc_var_set_int(tk, app->var_rbeat_pct, 70);
     app_on_rbeat_changed(app);
-    check_line(only_of_kind(app, APP_CH_RBEAT), "reverse beat: default to on, 65% \"Ryu reverse beat\"");
+    check_line(only_of_kind(app, APP_CH_RBEAT), "reverse beat: default to on, 70% \"Ryu reverse beat\"");
     check_rule(app);
     undo_to_clean(app);
     tkc_var_set_int(tk, app->var_chains_on, 0);
@@ -439,7 +439,7 @@ static void test_changes_tab_lists_the_lines(void)
 
     tkc_var_set_int(tk, app->var_chains_on, 0);
     app_on_chains_changed(app);
-    tkc_var_set_int(tk, app->var_rbeat_pct, 65);
+    tkc_var_set_int(tk, app->var_rbeat_pct, 70);
     app_on_rbeat_changed(app);
     CHECK(app->changes_after != NULL); /* the refresh waits for the burst to end */
     app_changes_refresh_views(app);
