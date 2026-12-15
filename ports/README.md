@@ -186,7 +186,11 @@ vsync only lines each frame up with a refresh. `rate` in `mvc2.cfg` changes the 
 - `MVC2_PB_TRACE=1` logs a `PUSHBLOCK` line in `mvc2.log` when a pushblock starts (`start`: the defender's side and work,
   `red=1` for a Red Pushblock, `asked=1` when one was asked for, `air=1` in the air, the gauge in points before and
   after) and one for each fighter each step moves (`step`: its work and team slot, `dx=` the shove that step applied,
-  0 at a wall, and `x=`) (`src/pl_main.c`, `docs/HOW_THE_GAME_WORKS.md`, Red Pushblock);
+  0 at a wall, and `x=`); at the push's end an `end` line (`stun_left=` the guard stun a blow guarded in the push still
+  had, `arm=11` when that opens the PBGC window: 11, less the one the same update's timers take, leaves 10 updates),
+  a `take` line when the first action in the window takes the PBGC frames (`act=` its action), and an `inv` line for
+  each of those 6 frames (`left=`) (`src/pl_main.c`, `docs/HOW_THE_GAME_WORKS.md`, Red Pushblock and Pushblock guard
+  cancel);
 - `MVC2_PDS_TRACE=1` logs a `PDS` line in `mvc2.log` for every hit of a move flagged for PDS (its use in the combo, its
   damage percent and its step), for the damage after the percent and for the reaction a step leaves;
   `MVC2_PDS_TEST=1` flags Ryu's six standing normals as one move, Ken's `5HK` as another and Morrigan's `5LP` as a

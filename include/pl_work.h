@@ -510,7 +510,10 @@ typedef struct PLAYER_WORK {
 	Uint8	pds_cnt[6];	/* 592: PDS: the uses of each move of pds_key in the combo */
 	Uint8	pds_slot;	/* 598: PDS: on the fighter taking a hit, 1 + the slot of pds_key this hit's flagged move is in; 0 when the hit is of no flagged move */
 	Uint8	pds_lost[6];	/* 599: PDS: what the latest use of each move of pds_key lost (its pds_strip), PDS_LOST_EXEMPT when an exempt install kept its properties; for the training display (pl_pds_slot_get) */
-	Uint8	unk_59f[0x5a4 - 0x59f];
+	Uint8	pbgc_stun;	/* 59f: PBGC (pl_main.c): the guard stun a blow guarded during the advancing guard's push would still have, counted down with the push; at the push's end, any left opens pbgc_arm */
+	Uint8	pbgc_arm;	/* 5a0: PBGC: frames left in which the first action the fighter starts gets pbgc_inv (pbgc_action_ck) */
+	Uint8	pbgc_inv;	/* 5a1: PBGC: frames left in which nothing can hit or throw the fighter (pl_move_fight sets dm_flag and the throw timers) */
+	Uint8	unk_5a2[0x5a4 - 0x5a2];
 } PLAYER_WORK;
 
 /* pl_tbl: a character's routines */

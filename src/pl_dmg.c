@@ -786,6 +786,7 @@ static void guard_char_set( PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
 	}
 	dm_w->guard_timer = no[0] ;
 	if( ( dm_w->act_st == N_GUARD && dm_w->routine_2 == 3 ) || ( dm_w->act_st == N_AIR_GUARD && dm_w->routine_2 == 2 ) ){
+		dm_w->pbgc_stun = no[0] ;	/* guarded during the advancing guard's push: its stun runs down with the push (PBGC, pl_main.c) */
 		if( dm_w->pl_stance == STANCE_AIR ) return ;
 		no[0] = 3 ;
 		if( !dm_w->dm_at_w->fly_flag ){
