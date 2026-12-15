@@ -6,6 +6,7 @@
 #include "pl_color.h"
 #include "pl_act.h"
 #include "pl_bounce.h"
+#include "pl_pds.h"
 #include "pl03_def.h"
 
 extern Uint8 pl_nml_atck_ck( PLAYER_WORK *pl_w );	/* s_pl14 declares it as an int */
@@ -187,7 +188,9 @@ void player_move( PLAYER_WORK *pl_w )
 			return ;
 		}
 	}
+	pl_pds_ctx_player( pl_w ) ;
 	player_jmp[pl_w->routine_0]( pl_w ) ;
+	pl_pds_ctx_clear() ;
 	pl_bounce_turn( pl_w ) ;	/* a bounce's spin: head first along its path, upright once it is over */
 }
 
@@ -279,6 +282,7 @@ static void pl_move_fight( PLAYER_WORK *pl_w )
 	}
 	if( 1 ) pl_w->change_req = 0 ;
 	else if( pl_w->cpu_flag ) em_play( pl_w ) ;
+	pl_pds_tech_input_tick( pl_w ) ;
 	pl_wait_com_ck( pl_w ) ;
 	if( pl_w->delay_flag ) pl_delay_hyper_ck( pl_w ) ;
 	if( pl_w->unk_23f ) pl_w->unk_23f -- ;
@@ -863,7 +867,10 @@ static void act_air_recover( PLAYER_WORK *pl_w )
 	else {
 		dm_blow_move( pl_w ) ;
 		if( pl_char_move( pl_w ) < 0 ) goto fall ;
-		if( pl_nml_atck_ck( pl_w ) ) return ;
+		if( pl_pds_tech_atk_ok( pl_w ) && pl_nml_atck_ck( pl_w ) ){
+			pl_w->catch_ng_timer = 0 ;
+			return ;
+		}
 		if( pl_guard_req_ck( pl_w ) ) return ;
 		if( pl_land_ck( pl_w ) ) pl_land_set( pl_w ) ;
 	}
@@ -2133,6 +2140,7 @@ static void caught_blow_init( PLAYER_WORK *pl_w )
 	pl_w->spd.y = pl_w->back_spd_y ;
 	pl_w->timer1 = 0 ;
 	if( pl_wall_splat_on_catch_release( pl_w ) ) return ;	/* at the stage's end a release with the flying screen is a wall splat: the hit state takes the victim (src/pl_bounce.c) */
+	pl_pds_tech_init_caught( pl_w ) ;
 	caught_blow_fly( pl_w ) ;
 }
 
@@ -2154,13 +2162,7 @@ static void caught_blow_fly( PLAYER_WORK *pl_w )
 		pl_w->timer1 = 1 ;
 		dm_fall_char_set( pl_w ) ;
 	}
-	if( pl_w->dm_no != 2 && -- pl_w->recover_timer < 0 && pl_w->vital_new ){
-		pl_w->routine_2 = 3 ;
-		pl_w->jump_atk_cnt = -1 ;
-		pl_w->sjump_flag = 1 ;
-		pl_char_set( pl_w, Char_Damage, 30 ) ;
-		caught_end( pl_w ) ;
-	}
+	if( pl_w->dm_no != 2 && pl_pds_tech_fly_ck( pl_w ) ) return ;
 	else if( pl_w->spd.y <= 0.0f && pl_land_ck( pl_w ) ){
 		pl_w->nml_catch_ng_timer = 2 ;
 		pl_w->escape_timer = 5 ;
@@ -2636,13 +2638,7 @@ static void caught_elem_fly( PLAYER_WORK *pl_w )
 		pl_w->timer0 = 1 ;
 		dm_fall_char_set( pl_w ) ;
 	}
-	if( pl_w->dm_no != 2 && -- pl_w->recover_timer < 0 && pl_w->vital_new ){
-		pl_w->routine_2 = 3 ;
-		pl_w->jump_atk_cnt = -1 ;
-		pl_w->sjump_flag = 1 ;
-		pl_char_set( pl_w, Char_Damage, 30 ) ;
-		caught_end( pl_w ) ;
-	}
+	if( pl_w->dm_no != 2 && pl_pds_tech_fly_ck( pl_w ) ) return ;
 	else if( pl_w->spd.y <= 0.0f && pl_land_ck( pl_w ) ){
 		pl_w->routine_2 ++ ;
 		pl_w->nml_catch_ng_timer = 2 ;
@@ -2882,13 +2878,7 @@ static void caught_toss_fly( PLAYER_WORK *pl_w )
 		pl_w->timer0 = 1 ;
 		dm_fall_char_set( pl_w ) ;
 	}
-	if( pl_w->dm_no != 2 && -- pl_w->recover_timer < 0 && pl_w->vital_new ){
-		pl_w->routine_2 = 3 ;
-		pl_w->jump_atk_cnt = -1 ;
-		pl_w->sjump_flag = 1 ;
-		pl_char_set( pl_w, Char_Damage, 30 ) ;
-		caught_end( pl_w ) ;
-	}
+	if( pl_w->dm_no != 2 && pl_pds_tech_fly_ck( pl_w ) ) return ;
 	else if( pl_w->spd.y <= 0.0f && pl_land_ck( pl_w ) ){
 		pl_w->routine_2 ++ ;
 		pl_w->nml_catch_ng_timer = 2 ;
@@ -3076,13 +3066,7 @@ static void caught_spin_fly( PLAYER_WORK *pl_w )
 		pl_char_set( pl_w, Char_Damage, 29 ) ;
 		pl_w->timer0 = 1 ;
 	}
-	if( pl_w->dm_no != 2 && -- pl_w->recover_timer < 0 && pl_w->vital_new ){
-		pl_w->routine_2 = 3 ;
-		pl_w->jump_atk_cnt = -1 ;
-		pl_w->sjump_flag = 1 ;
-		pl_char_set( pl_w, Char_Damage, 30 ) ;
-		caught_end( pl_w ) ;
-	}
+	if( pl_w->dm_no != 2 && pl_pds_tech_fly_ck( pl_w ) ) return ;
 	else if( pl_w->spd.y <= 0.0f && pl_land_ck( pl_w ) ){
 		pl_w->nml_catch_ng_timer = 2 ;
 		pl_w->escape_timer = 5 ;

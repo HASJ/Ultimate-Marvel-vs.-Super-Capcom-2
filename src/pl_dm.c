@@ -272,6 +272,7 @@ static void dm_zuri_move( PLAYER_WORK *pl_w )
 			pl_stand_ret( pl_w ) ;
 			return ;
 		}
+		pl_pds_tech_zuri_tick( pl_w ) ;
 		dm_back_move( pl_w ) ;
 		if( pl_w->timer1 > 0 && ( pl_w->cg_end_flag & CG_END ) && pl_w->cg_ctr == 1 ){ pl_w->timer1 -- ; return ; }	/* the hit's stun_add: hold the last frame */
 		for( n = pl_pds_zuri_steps( pl_w ) ; n > 0 ; n -- ){	/* PDS, step 4: a cut hit stun steps the animation faster */
@@ -323,37 +324,22 @@ static void dm_buttobi_fly( PLAYER_WORK *pl_w )
 		down_se_req( pl_w ) ;
 		wall_dust_set( pl_w ) ;
 	}
-	if( ( pl_w->pds_strip & PDS_END ) && pl_w->dm_no == 1 && !pl_w->recover_ng_flag && pl_w->vital_new ){
-		pl_act_set( pl_w, N_AIR_RECOVER ) ;	/* PDS, step 5: the move no longer combos. The air recovery by itself, at once, until the manual tech is built */
-		return ;
-	}
-	if( !pl_w->recover_ng_flag && pl_w->vital_new && -- pl_w->recover_timer < 0 ){
-		pl_w->recover_timer = 0 ;
-		if( pl_w->spd.y < -DOT_Y( 6.0f ) ){
-			pl_act_set( pl_w, N_AIR_RECOVER ) ;
-			return ;
-		}
-	}
+	if( pl_pds_tech_fly_ck( pl_w ) ) return ;
 	if( pl_w->timer0 ){
 		if( -- pl_w->timer0 == 0 ) dm_blow_char_set( pl_w ) ;
 	}
-	if( !pl_w->timer1 ){
-		if( pl_w->spd.y >= 0.0f ) return ;
-		if( !pl_w->timer0 ){
-			pl_w->timer1 = 0xff ;
-			dm_fall_char_set( pl_w ) ;
-		}
+	if( !pl_w->timer1 && pl_w->spd.y < 0.0f ){
+		pl_w->timer1 = 0xff ;
+		dm_fall_char_set( pl_w ) ;
 	}
 	if( pl_w->spd.y < 0.0f && pl_land_ck( pl_w ) ){
-		if( pl_w->vital_new && !pl_w->recover_ng_flag ){
+		land_se_req( pl_w ) ;
+		land_dust_set( &pl_w->pos, pl_w->pl_no ) ;
+		if( pl_w->vital_new && !pl_w->recover_ng_flag && pl_pds_tech_auto_on( pl_w ) ){
 			pl_w->spd.y = -( pl_w->spd.y / 2.0f ) ;
-			land_se_req( pl_w ) ;
-			land_dust_set( &pl_w->pos, pl_w->pl_no ) ;
 			pl_act_set( pl_w, N_AIR_RECOVER ) ;
 		}
 		else {
-			land_se_req( pl_w ) ;
-			land_dust_set( &pl_w->pos, pl_w->pl_no ) ;
 			if( pl_w->fly_screen_flag ){
 				LAND_QUAKE( pl_w ) ;
 			}
@@ -521,20 +507,14 @@ static void dm_07_1( PLAYER_WORK *pl_w )
 		down_se_req( pl_w ) ;
 		wall_dust_set( pl_w ) ;
 	}
-	if( !pl_w->recover_ng_flag && pl_w->vital_new && -- pl_w->recover_timer < 0 ){
-		pl_w->recover_timer = 0 ;
-		if( pl_w->spd.y < -DOT_Y( 6.0f ) ){
-			pl_act_set( pl_w, N_AIR_RECOVER ) ;
-			return ;
-		}
-	}
+	if( pl_pds_tech_fly_ck( pl_w ) ) return ;
 	if( pl_w->timer0 ){
 		if( -- pl_w->timer0 <= 0 ) pl_char_set( pl_w, Char_Damage, 17 ) ;
 	}
 	if( pl_w->spd.y <= 0.0f && pl_land_ck( pl_w ) ){
 		land_se_req( pl_w ) ;
 		land_dust_set( &pl_w->pos, pl_w->pl_no ) ;
-		if( !pl_w->recover_ng_flag && pl_w->vital_new ){
+		if( !pl_w->recover_ng_flag && pl_w->vital_new && pl_pds_tech_auto_on( pl_w ) ){
 			pl_w->spd.y = -( pl_w->spd.y / 2.0f ) ;
 			pl_act_set( pl_w, N_AIR_RECOVER ) ;
 		}
@@ -992,13 +972,7 @@ static void dm_slam_fly( PLAYER_WORK *pl_w )
 		down_se_req( pl_w ) ;
 		wall_dust_set( pl_w ) ;
 	}
-	if( !pl_w->recover_ng_flag && pl_w->vital_new && -- pl_w->recover_timer < 0 ){
-		pl_w->recover_timer = 0 ;
-		if( pl_w->spd.y < -DOT_Y( 6.0f ) ){
-			pl_act_set( pl_w, N_AIR_RECOVER ) ;
-			return ;
-		}
-	}
+	if( pl_pds_tech_fly_ck( pl_w ) ) return ;
 	if( !pl_w->timer1 ){
 		if( pl_w->spd.y >= 0.0f ) return ;
 		if( !pl_w->timer0 ){
@@ -1007,15 +981,13 @@ static void dm_slam_fly( PLAYER_WORK *pl_w )
 		}
 	}
 	if( pl_w->spd.y < 0.0f && pl_land_ck( pl_w ) ){
-		if( pl_w->vital_new && !pl_w->recover_ng_flag ){
+		land_se_req( pl_w ) ;
+		land_dust_set( &pl_w->pos, pl_w->pl_no ) ;
+		if( pl_w->vital_new && !pl_w->recover_ng_flag && pl_pds_tech_auto_on( pl_w ) ){
 			pl_w->spd.y = -( pl_w->spd.y / 2.0f ) ;
-			land_se_req( pl_w ) ;
-			land_dust_set( &pl_w->pos, pl_w->pl_no ) ;
 			pl_act_set( pl_w, N_AIR_RECOVER ) ;
 		}
 		else {
-			land_se_req( pl_w ) ;
-			land_dust_set( &pl_w->pos, pl_w->pl_no ) ;
 			if( pl_w->fly_screen_flag ){
 				LAND_QUAKE( pl_w ) ;
 			}

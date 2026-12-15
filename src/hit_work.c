@@ -1,6 +1,7 @@
 /* The works: the pool every effect and shot takes its work from, the lists that run them each
    frame, and the draw lists that sort them by priority. */
 #include "player.h"
+#include "pl_pds.h"
 
 #define WORK_KEEP	10	/* works only Pull_work can take */
 
@@ -60,11 +61,15 @@ void Work_chain_init( Uint8 chain_no )
 void Work_move( Uint8 chain_no )
 {
 	PLAYER_WORK *work ;
+	int pds_ctx ;
 
 	work = Work_chain_top[chain_no] ;
 	if( !work ) return ;
+	pds_ctx = ( chain_no == CHAIN_SHL || chain_no == CHAIN_SHL_ST || chain_no == CHAIN_PLS || chain_no == CHAIN_PLS_ST ) ;
 	do {
+		if( pds_ctx ) pl_pds_ctx_work( work ) ;
 		work->jmp_addr( work ) ;
+		if( pds_ctx ) pl_pds_ctx_clear() ;
 		work = work->work_next ;
 	} while( work ) ;
 }
@@ -93,6 +98,7 @@ PLAYER_WORK *Pull_work( PLAYER_WORK *m_work, Uint8 chain_no, Uint8 flag )
 	memset( work, 0, WORK_SIZE ) ;
 	work->chain_no = chain_no ;
 	Pull_work_jmp[flag]( m_work, work, chain_no ) ;
+	pl_pds_work_alloc( work ) ;
 	return work ;
 }
 

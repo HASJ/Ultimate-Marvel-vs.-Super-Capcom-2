@@ -67,14 +67,15 @@ typedef struct MVC2_TR_FIGHTER {
     unsigned short anim_no;          /* the animation pl_char_set() last set: group << 8 | number (CHAR_NO). A chained normal is
                                         a new animation; a later atck_no change inside one animation keeps the same value */
     unsigned char shot_dash_cnt;     /* Morrigan (char_no 3) only, else 0: the dash cancels out of her shot moves made in this combo (PL03_SHOT_DASH_COMBO_MAX is the limit) */
-    unsigned char pds_n;             /* PDS (src/pl_pds.c): the flagged moves the combo on this fighter has used, 0 to MVC2_TR_PDS_MAX */
+    unsigned char pds_n;             /* PDS (src/pl_pds.c): the moves the combo on this fighter has used, 0 to MVC2_TR_PDS_MAX */
     struct MVC2_TR_PDS {
         unsigned char char_no;       /* the attacker's character */
-        unsigned char group;         /* the move's group in pds_rules */
+        unsigned char group;         /* the move's group, special sp_type, or row atck_no */
         unsigned char cnt;           /* its uses in the combo */
         unsigned char pct;           /* the percent of damage its latest use dealt */
         unsigned char free_uses;     /* the uses that keep every property */
         unsigned char lost;          /* what its latest use lost (MVC2_TR_PDS_* bits) */
+        unsigned char kind;          /* 1: hit row (atck_no), 2: special (sp_type), 3: explicit group */
     } pds[6];
 } MVC2_TR_FIGHTER;
 

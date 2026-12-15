@@ -627,6 +627,7 @@ static int dc_training_get_snapshot( MVC2_TRAINING_SNAPSHOT *out )
 				f->pds[f->pds_n].pct = si.pct ;
 				f->pds[f->pds_n].free_uses = si.free_uses ;
 				f->pds[f->pds_n].lost = si.lost ;
+				f->pds[f->pds_n].kind = si.kind ;
 				f->pds_n ++ ;
 			}
 		}
@@ -940,10 +941,7 @@ static int dc_training_get_dummy_info( MVC2_TR_DUMMY_INFO *out )
 			  w->routine_1 == PL_NORM && w->act_st == N_JUMP_AIR &&
 			  w->team_type == 2 && w->routine_3 == 1 ) ? 1 : 0 ) ;
 		f->can_pushblock = ( unsigned char )( ( w->guard_back_flag > 0 && w->guard_timer > 0 ) ? 1 : 0 ) ;
-		f->can_air_tech = ( unsigned char )(
-			( w->be_flag && w->vital_new > 0 && w->routine_0 == PL_FIGHT &&
-			  ( w->routine_1 == PL_DAMAGE || w->routine_1 == PL_CAUGHT ) &&
-			  w->pl_stance == STANCE_AIR && !w->recover_ng_flag && w->recover_timer <= 0 ) ? 1 : 0 ) ;
+		f->can_air_tech = ( unsigned char )pl_pds_can_air_tech( w ) ;
 		f->can_ground_tech = ( unsigned char )(
 			( w->be_flag && w->vital_new > 0 && w->routine_0 == PL_FIGHT &&
 			  ( w->routine_1 == PL_DAMAGE || w->routine_1 == PL_CAUGHT ) &&

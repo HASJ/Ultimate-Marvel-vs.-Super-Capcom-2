@@ -689,10 +689,17 @@ static void draw_pds(uint32_t* argb, int w, int h, const MVC2_TRAINING_SNAPSHOT*
     for (i = 0; i < td_pds[s].n; i++) {
         const struct MVC2_TR_PDS* p = &td_pds[s].rows[i];
         int step = p->cnt > p->free_uses ? p->cnt - p->free_uses : 0;
-        char lost[12], line[64];
+        char lost[12], tag[8], line[64];
 
         format_pds_lost(p->lost, lost, sizeof lost);
-        snprintf(line, sizeof line, "#%-3d x%-3d %3d%% %-4d %s", (int)p->group, (int)p->cnt, (int)p->pct, step, lost);
+        if (p->kind == 3) {
+            snprintf(tag, sizeof tag, "#%-3u", (unsigned)p->group);
+        } else if (p->kind == 2) {
+            snprintf(tag, sizeof tag, "S%02X ", (unsigned)p->group);
+        } else {
+            snprintf(tag, sizeof tag, "M%02X ", (unsigned)p->group);
+        }
+        snprintf(line, sizeof line, "%-4s x%-3d %3d%% %-4d %s", tag, (int)p->cnt, (int)p->pct, step, lost);
         menu_text(argb, w, h, rx + 4, ry + 11 + i * 9, line, p->lost & ~MVC2_TR_PDS_EXEMPT ? 0xFFFF9898u : 0xFFE6ECF5u, 1);
     }
 }

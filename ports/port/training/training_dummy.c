@@ -632,7 +632,8 @@ static uint32_t run_pushblock(const MVC2_TRAINING_SNAPSHOT* snap, const MVC2_TR_
 static uint32_t run_air_tech(const MVC2_TRAINING_SNAPSHOT* snap,
                              const MVC2_TR_FIGHTER* df,
                              const MVC2_TR_DUMMY_FIGHTER* d_extra) {
-    uint32_t fwd = 0u, back = 0u;
+    uint32_t fwd = 0u, back = 0u, dir = 0u, btn = 0u;
+    int first_frame;
     if (tdummy_cfg.air_tech == TDUMMY_AIR_TECH_OFF || !d_extra->can_air_tech) {
         td_rt.prev_can_air_tech = d_extra->can_air_tech != 0;
         if (!d_extra->can_air_tech) {
@@ -640,7 +641,8 @@ static uint32_t run_air_tech(const MVC2_TRAINING_SNAPSHOT* snap,
         }
         return 0u;
     }
-    if (!td_rt.prev_can_air_tech) {
+    first_frame = !td_rt.prev_can_air_tech;
+    if (first_frame) {
         td_rt.prev_can_air_tech = 1;
         if (tdummy_cfg.air_tech == TDUMMY_AIR_TECH_FORWARD) {
             td_rt.atech_dir = 1;
@@ -652,12 +654,12 @@ static uint32_t run_air_tech(const MVC2_TRAINING_SNAPSHOT* snap,
     }
     cmd_dirs(df, &fwd, &back);
     if (td_rt.atech_dir == 1) {
-        return fwd;
+        dir = fwd;
+    } else if (td_rt.atech_dir == 2) {
+        dir = back;
     }
-    if (td_rt.atech_dir == 2) {
-        return back;
-    }
-    return 0u;
+    btn = (first_frame || (snap->frame_counter & 1u) != 0u) ? JVS_B1 : 0u;
+    return dir | btn;
 }
 
 static uint32_t run_ground_tech(const MVC2_TRAINING_SNAPSHOT* snap,
@@ -1116,7 +1118,7 @@ void training_dummy_apply_p2_input(HOST_INPUT* in) {
     }
     if (gtech_active) {
         out_bits |= gt_bits;
-    } else if (d_extra->can_air_tech && at_bits != 0u) {
+    } else if (d_extra->can_air_tech && tdummy_cfg.air_tech != TDUMMY_AIR_TECH_OFF) {
         out_bits |= at_bits;
     } else {
         out_bits |= g_bits | inc_bits | vc_bits | pb_bits;

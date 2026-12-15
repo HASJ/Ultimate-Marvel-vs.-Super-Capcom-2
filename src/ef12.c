@@ -2,8 +2,13 @@
    player hits first, lands a long combo (the hits, with its bonus), recovers or runs low on vital,
    and counts the hits as the combo goes on. */
 #include "player.h"
+#include "pl_pds.h"
+#include "nl.h"
 
 extern void obj_col_set( int *obj, int no ) ;
+extern int obj_col_grey_set( int *obj ) ;
+extern void obj_mat_save( int *obj, Float *col ) ;
+extern void obj_mat_load( int *obj, Float *col ) ;
 extern Float obj_scale_max( VEC3 *scale ) ;
 
 extern void scr_2d_matrix_set( void ) ;
@@ -39,6 +44,14 @@ typedef struct EF12_NUM_W {
 /* what is drawn and the bonus under it: lists of EF12_CHR, kept as addresses */
 #define EF12_CHR0( w )	( ( EF12_CHR * )( w )->work2 )
 #define EF12_CHR1( w )	( ( EF12_CHR * )( w )->work3 )
+
+/* each side's combo, from its hit count's start to the next: 1 once the victim could have teched out of it by
+   hand (pl_pds_combo_techable), and its number is drawn grey; and the frames it has gone on since, for the "?"
+   after HIT that fades in over EF12_ASK_FRAMES */
+static Uint8 ef12_grey[2] ;
+static Uint16 ef12_grey_t[2] ;
+#define EF12_ASK_FRAMES	120
+#define EF12_ASK_OBJ	43	/* dm00's "?" */
 
 /* where each side's work stands */
 static VEC3 ef12_pos_tbl[2][2] = {
@@ -261,6 +274,8 @@ static void ef12_start( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	EF12_WAIT( ew ) = 0 ;
 	EF12_MARK( ew ) = 0 ;
 	ew->type = 0 ;
+	ef12_grey[ew->pl_no & 1] = 0 ;
+	ef12_grey_t[ew->pl_no & 1] = 0 ;
 	if( pl_w->cpu_flag ) EF12_MARK( ew ) = 0xff ;
 }
 
@@ -373,6 +388,8 @@ static void ef12_hit_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	ew->routine_1 ++ ;
 	ew->timer0 = 0 ;
 	EF12_FLAG( ew ) = 0 ;
+	ef12_grey[ew->pl_no & 1] = 0 ;
+	ef12_grey_t[ew->pl_no & 1] = 0 ;
 	ef12_hit_pos( ew, pl_w ) ;
 	ef12_hit_in( ew, pl_w ) ;
 }
@@ -651,6 +668,8 @@ static int ef12_hits_get( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 		return 0 ;
 	}
 	EF12_HITS( ew ) = n ;
+	if( pl_pds_combo_techable( ew->pl_no ^ 1 ) ) ef12_grey[ew->pl_no & 1] = 1 ;
+	if( ef12_grey[ew->pl_no & 1] && ef12_grey_t[ew->pl_no & 1] < EF12_ASK_FRAMES ) ef12_grey_t[ew->pl_no & 1] ++ ;
 	return 1 ;
 }
 
@@ -763,6 +782,188 @@ static void ef12_hit_digit( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	ew->work3 = 0 ;
 }
 
+/* Procedural 1x1x0 unit quad in NAOMI object format (mode -3 vertex colour, alpha blend) for the hitstun bar */
+static Uint32 ef12_bar_obj[64] ;
+
+static Uint32 ef12_bits( Float f )
+{
+	union { Float f ; Uint32 u ; } v ;
+
+	v.f = f ;
+	return v.u ;
+}
+
+static void ef12_bar_vtx( Uint32 **pp, Float x, Float y )
+{
+	Uint32 *p = *pp ;
+
+	*p ++ = ef12_bits( x ) | 1u ;
+	*p ++ = ef12_bits( y ) ;
+	*p ++ = 0 ;
+	*p ++ = 0 ;
+	*p ++ = 0xFFFFFFFFu ;
+	*p ++ = 0 ;
+	*p ++ = 0 ;
+	*p ++ = 0 ;
+	*pp = p ;
+}
+
+static int *ef12_bar_obj_get( void )
+{
+	Uint32 *p, *len, *prim ;
+	int i ;
+
+	if( ef12_bar_obj[0] ) return ( int * )ef12_bar_obj ;
+	p = ef12_bar_obj ;
+	*p ++ = 1 ;
+	*p ++ = 2 ;	/* no lighting */
+	*p ++ = ef12_bits( 0.5f ) ;
+	*p ++ = ef12_bits( 0.5f ) ;
+	*p ++ = 0 ;
+	*p ++ = ef12_bits( 1.0f ) ;
+	*p ++ = 0x82000002u ;	/* translucent list, Gouraud, no texture */
+	*p ++ = 0xE4000000u ;	/* always pass depth, no depth write */
+	*p ++ = 0x949000C0u ;	/* SRC_ALPHA / INV_SRC_ALPHA, no fog */
+	*p ++ = 0 ;
+	*p ++ = ef12_bar_obj[2] ;
+	*p ++ = ef12_bar_obj[3] ;
+	*p ++ = ef12_bar_obj[4] ;
+	*p ++ = ef12_bar_obj[5] ;
+	*p ++ = 0xFFFFFFFFu ;	/* no texture */
+	*p ++ = 0xFFFFFFFDu ;	/* -3: per-vertex colour */
+	*p ++ = ef12_bits( 1.0f ) ;
+	for( i = 0 ; i < 4 ; i ++ ) *p ++ = ef12_bits( 1.0f ) ;
+	for( i = 0 ; i < 4 ; i ++ ) *p ++ = 0 ;
+	len = p ++ ;
+	prim = p ;
+	*p ++ = 0x40 ;
+	*p ++ = 4 ;
+	ef12_bar_vtx( &p, 0.0f, 0.0f ) ;
+	ef12_bar_vtx( &p, 0.0f, 1.0f ) ;
+	ef12_bar_vtx( &p, 1.0f, 0.0f ) ;
+	ef12_bar_vtx( &p, 1.0f, 1.0f ) ;
+	*len = ( Uint32 )( p - prim ) * 4 ;
+	*p ++ = 0 ;
+	return ( int * )ef12_bar_obj ;
+}
+
+static void ef12_bar_quad( Float x, Float y, Float z, Float w, Float h, Float r, Float g, Float b, Float a )
+{
+	VEC3 sc ;
+
+	if( w <= 0.0f || h <= 0.0f ) return ;
+	sc.x = w ;
+	sc.y = h ;
+	sc.z = 1.0f ;
+	nlUnitMatrix() ;
+	nlTranslate( x, y, z ) ;
+	nlScaleV( &sc ) ;
+	nlSetScaleFactor( w > h ? w : h ) ;
+	nlObjPutSetFadeColor( r, g, b ) ;
+	nlObjPutTrnsl( ef12_bar_obj_get(), a ) ;
+}
+
+static void ef12_bar_tech_ok( Float x0, Float y0, Float z, Float bw, Float bh, int dir_ready )
+{
+	static const struct { Uint8 w, gap, rows[5] ; } glyphs[9] = {
+		{ 4, 1, { 0x0E, 0x09, 0x09, 0x09, 0x0E } }, /* D */
+		{ 3, 1, { 0x00, 0x00, 0x07, 0x00, 0x00 } }, /* - */
+		{ 5, 1, { 0x1F, 0x04, 0x04, 0x04, 0x04 } }, /* T */
+		{ 4, 1, { 0x0F, 0x08, 0x0E, 0x08, 0x0F } }, /* E */
+		{ 4, 1, { 0x07, 0x08, 0x08, 0x08, 0x07 } }, /* C */
+		{ 4, 1, { 0x09, 0x09, 0x0F, 0x09, 0x09 } }, /* H */
+		{ 0, 2, { 0x00, 0x00, 0x00, 0x00, 0x00 } }, /* ' ' */
+		{ 4, 1, { 0x06, 0x09, 0x09, 0x09, 0x06 } }, /* O */
+		{ 4, 0, { 0x09, 0x0A, 0x0C, 0x0A, 0x09 } }, /* K */
+	} ;
+	Float cw = 0.16f, ch = 0.14f ;
+	int start = dir_ready ? 0 : 2 ;
+	int total_cols = dir_ready ? 41 : 32 ;
+	Float tx = x0 + ( bw - ( Float )total_cols * cw ) * 0.5f ;
+	Float ty = y0 + ( bh - 5.0f * ch ) * 0.5f ;
+	int pass ;
+
+	for( pass = 0 ; pass < 2 ; pass ++ ){
+		Float ox = ( pass == 0 ) ? 0.08f : 0.0f ;
+		Float oy = ( pass == 0 ) ? -0.08f : 0.0f ;
+		Float cr = ( pass == 0 ) ? 0.04f : 1.0f ;
+		Float cg = ( pass == 0 ) ? 0.04f : 1.0f ;
+		Float cb = ( pass == 0 ) ? 0.06f : 1.0f ;
+		Float ca = ( pass == 0 ) ? 0.68f : 0.92f ;
+		int col = 0, gi ;
+
+		for( gi = start ; gi < 9 ; gi ++ ){
+			int w = glyphs[gi].w, r ;
+			for( r = 0 ; r < 5 ; r ++ ){
+				Uint8 bits = glyphs[gi].rows[r] ;
+				int c = 0 ;
+				while( c < w ){
+					if( bits & ( 1u << ( w - 1 - c ) ) ){
+						int run = 1 ;
+						while( c + run < w && ( bits & ( 1u << ( w - 1 - ( c + run ) ) ) ) ) run ++ ;
+						ef12_bar_quad( tx + ( Float )( col + c ) * cw + ox, ty + ( Float )( 4 - r ) * ch + oy,
+						               z, ( Float )run * cw, ch, cr, cg, cb, ca ) ;
+						c += run ;
+					} else {
+						c ++ ;
+					}
+				}
+			}
+			col += w + glyphs[gi].gap ;
+		}
+	}
+}
+
+static void ef12_bar_draw( const PLAYER_WORK *ew, const PLAYER_WORK *victim, const PDS_BAR_INFO *bar, int has_hit_chr )
+{
+	Float bx, by, bz, x0, y0, bw, bh, t, fw ;
+	Float br, bg, bb, fr, fg, fb ;
+
+	bx = ( has_hit_chr && ew->type == 2 ) ? ew->pos.x : ( ew->pl_no == 0 ? -40.0f : 16.0f ) ;
+	by = ( has_hit_chr && ew->type == 2 ) ? ew->pos.y : 5.0f ;
+	bz = ew->pos.z ;
+	x0 = bx + 2.0f ;
+	y0 = by - 3.4f ;
+	bw = 8.5f ;
+	bh = 0.90f ;
+	t = 0.125f ;
+	fw = bw * bar->fill ;
+
+	if( bar->dir_ready ){
+		Float pulse = ( Sys->game_timer0 & 8 ) ? 1.0f : 0.0f ;
+		br = 1.0f ; bg = 0.85f ; bb = 0.25f ;
+		fr = 1.0f ; fg = 0.78f + 0.18f * pulse ; fb = 0.12f ;
+	} else if( bar->ready ){
+		br = 0.55f ; bg = 1.0f ; bb = 0.65f ;
+		fr = 0.20f ; fg = 0.95f ; fb = 0.35f ;
+	} else if( bar->air_tech ){
+		br = 0.65f ; bg = 0.75f ; bb = 0.85f ;
+		fr = 0.20f ; fg = 0.80f ; fb = 1.00f ;
+	} else if( victim->pl_stance == STANCE_AIR ){
+		br = 0.78f ; bg = 0.22f ; bb = 0.22f ;
+		fr = 0.75f ; fg = 0.16f ; fb = 0.16f ;
+	} else {
+		br = 0.55f ; bg = 0.55f ; bb = 0.60f ;
+		fr = 0.95f ; fg = 0.65f ; fb = 0.18f ;
+	}
+
+	/* Non-overlapping border strips, translucent split interior, then TECH OK when ready */
+	ef12_bar_quad( x0 - t, y0 + bh, bz, bw + t * 2.0f, t, br, bg, bb, 0.55f ) ;
+	ef12_bar_quad( x0 - t, y0 - t, bz, bw + t * 2.0f, t, br, bg, bb, 0.55f ) ;
+	ef12_bar_quad( x0 - t, y0, bz, t, bh, br, bg, bb, 0.55f ) ;
+	ef12_bar_quad( x0 + bw, y0, bz, t, bh, br, bg, bb, 0.55f ) ;
+	if( fw > 0.0f ){
+		ef12_bar_quad( x0, y0, bz, fw, bh, fr, fg, fb, 0.45f ) ;
+	}
+	if( bw - fw > 0.0f ){
+		ef12_bar_quad( x0 + fw, y0, bz, bw - fw, bh, 0.06f, 0.06f, 0.10f, 0.28f ) ;
+	}
+	if( bar->ready ){
+		ef12_bar_tech_ok( x0, y0, bz, bw, bh, bar->dir_ready ) ;
+	}
+	nlObjPutSetFadeColor( 1.0f, 1.0f, 1.0f ) ;
+}
+
 /****************************************************************/
 /*			Draws the words, in the 2D camera, the fixed		*/
 /*			objects and the digits each in its own place		*/
@@ -772,43 +973,73 @@ void ef12_disp( PLAYER_WORK *ew )
 	EF12_CHR *chr ;
 	Sint8 *digit ;
 	Sint8 i ;
+	PLAYER_WORK *victim ;
+	PDS_BAR_INFO bar ;
+	int show_bar, grey ;
 
 	if( !ew->disp_flag ) return ;
 	chr = EF12_CHR0( ew ) ;
-	if( !chr ) return ;
-	nlPushMatrix( 0 ) ;
-	nlUnitMatrix() ;
-	nlTranslateV( &ew->pos ) ;
-	nlGetMatrix( &ew->obj_mtx ) ;
-	nlPopMatrix( 1 ) ;
+	victim = ( ew->pl_no < 2 ) ? vs_sys_work.team_w[ew->pl_no ^ 1][0] : 0 ;
+	show_bar = ( vs_sys_work.vs_st == VS_FIGHT && victim && pl_pds_bar_get( victim, &bar ) ) ;
+	if( !chr && !show_bar ) return ;
+	grey = chr == ef12_hit_chr && ef12_grey[ew->pl_no & 1] ;	/* the hit count, of a combo that could have been teched out of */
+	if( chr ){
+		nlPushMatrix( 0 ) ;
+		nlUnitMatrix() ;
+		nlTranslateV( &ew->pos ) ;
+		nlGetMatrix( &ew->obj_mtx ) ;
+		nlPopMatrix( 1 ) ;
+	}
 	scr_2d_matrix_set() ;
 	nlPushMatrix( 0 ) ;
-	for( i = 0 ; i < 2 ; i ++ ){
-		nlLoadMatrix( &ew->obj_mtx ) ;
-		if( i ){
-			chr = EF12_CHR1( ew ) ;
-			if( !chr ) break ;
-			nlTranslate( ew->spd.z, -6.0f, 0.0f ) ;
-		}
-		digit = EF12_NUM( ew )->num.bonus ;
-		for( ; chr->col >= 0 ; chr ++ ){
-			nlTranslate( chr->x, 0.0f, 0.0f ) ;
-			if( chr->scl ){
-				nlScaleV( ef12_scale_p[chr->scl & 7] ) ;
-				nlSetScaleFactor( obj_scale_max( ef12_scale_p[chr->scl & 7] ) ) ;
+	if( chr ){
+		for( i = 0 ; i < 2 ; i ++ ){
+			nlLoadMatrix( &ew->obj_mtx ) ;
+			if( i ){
+				chr = EF12_CHR1( ew ) ;
+				if( !chr ) break ;
+				nlTranslate( ew->spd.z, -6.0f, 0.0f ) ;
 			}
-			nlObjPutSetFadeColor( 1.0f, 1.0f, 1.0f ) ;
-			if( chr->slot >= 0 ){
-				if( *digit >= 0 ){
-					if( chr->col > 0 ) obj_col_set( obj_dm00->obj[*digit], chr->col - 1 ) ;
-					nlObjPut( obj_dm00->obj[*digit] ) ;
+			digit = EF12_NUM( ew )->num.bonus ;
+			for( ; chr->col >= 0 ; chr ++ ){
+				nlTranslate( chr->x, 0.0f, 0.0f ) ;
+				if( chr->scl ){
+					nlScaleV( ef12_scale_p[chr->scl & 7] ) ;
+					nlSetScaleFactor( obj_scale_max( ef12_scale_p[chr->scl & 7] ) ) ;
 				}
-				digit ++ ;
-			} else {
-				if( chr->col > 0 ) obj_col_set( obj_dm00->obj[chr->obj], chr->col - 1 ) ;
-				nlObjPut( obj_dm00->obj[chr->obj] ) ;
+				nlObjPutSetFadeColor( 1.0f, 1.0f, 1.0f ) ;
+				if( chr->slot >= 0 ){
+					if( *digit >= 0 ){
+						if( grey && !i ){
+							if( !obj_col_grey_set( obj_dm00->obj[*digit] ) ) nlObjPutSetFadeColor( 0.5f, 0.5f, 0.5f ) ;
+						} else if( chr->col > 0 ) obj_col_set( obj_dm00->obj[*digit], chr->col - 1 ) ;
+						nlObjPut( obj_dm00->obj[*digit] ) ;
+					}
+					digit ++ ;
+				} else {
+					if( chr->col > 0 ) obj_col_set( obj_dm00->obj[chr->obj], chr->col - 1 ) ;
+					nlObjPut( obj_dm00->obj[chr->obj] ) ;
+				}
+			}
+			/* a "?" after HIT, in HIT's colour, coming into sight as the combo that could have been teched out
+			   of goes on */
+			if( grey && !i && ef12_grey_t[ew->pl_no & 1] && EF12_ASK_OBJ < obj_dm00->cnt ){
+				Float a = ( Float )ef12_grey_t[ew->pl_no & 1] / ( Float )EF12_ASK_FRAMES ;
+				int *ask = obj_dm00->obj[EF12_ASK_OBJ] ;
+				Float keep[64] ;	/* its own colour, given back: it is drawn elsewhere too */
+
+				nlTranslate( 2.6f, 0.0f, 0.0f ) ;
+				nlObjPutSetFadeColor( 1.0f, 1.0f, 1.0f ) ;
+				obj_mat_save( ask, keep ) ;
+				obj_col_set( ask, ef12_hit_chr[3].col - 1 ) ;
+				if( a >= 1.0f ) nlObjPut( ask ) ;
+				else nlObjPutTrnsl( ask, a ) ;
+				obj_mat_load( ask, keep ) ;
 			}
 		}
+	}
+	if( show_bar ){
+		ef12_bar_draw( ew, victim, &bar, EF12_CHR0( ew ) != 0 ) ;
 	}
 	nlPopMatrix( 1 ) ;
 }

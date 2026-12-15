@@ -92,7 +92,7 @@ from trying the characters in training mode):
     - Second wall contact drops the victim straight into a soft knockdown.
     - Later wall-bounce hits follow their knockback into a soft knockdown. Normal wall limits apply without a wall-hit reaction.
     - Training displays up to two wall contacts as `WB`. The count resets when the combo ends.
-    - The v0.9.50 PDS also takes the bounce off a flagged move that is repeated in a combo (see
+    - The v0.9.50 PDS also takes the bounce off a counted move that is repeated in a combo (see
       "PDS, the property deterioration system")
 - Movement
   - [x] (P1) Dashes keep their forward momentum when cancelled with `2` (or `3`), so a wave dash (dash, `2` to cancel
@@ -507,42 +507,45 @@ Deferred from v0.6.50 on 2026-11-26: it came after the tools and the move editor
 
 # v0.9.50: PDS, the property deterioration system
 
-- [/] PDS (property deterioration system): the anti-infinite rule and the combo's damage rule, as one system
+- [x] PDS (property deterioration system): the anti-infinite rule and the combo's damage rule, as one system
   - Designed on 2026-12-01, after BlazBlue's Same Move Proration; named and ruled further by the user on 2026-12-14, when the work started
-  - Purpose: end infinites without limiting combo routes. A flagged move that is repeated in one combo loses its properties step by step until it stops comboing. The combo has to end: damage scaling alone lets a player loop to a time-out win
-  - [x] Only flagged moves are counted (`pds_rules`, `src/pl_pds.c`; the table is empty until the move editor flags moves)
+  - Purpose: end infinites without limiting combo routes. A counted move that is repeated in one combo loses its properties step by step until it stops comboing. The combo has to end: damage scaling alone lets a player loop to a time-out win
+  - [x] PDS counts every non-hyper hit row by default. The move editor adds exempt rows to `pds_rules` in `src/pl_pds.c`. The list starts empty.
   - [x] A use counts once per move, not once per hit
-  - [/] The versions of one move (LP, MP and HP, ground and air) share one count by default. The move editor can split them. The engine counts by a row's group; the editor's part is not built
-  - [x] Damage is a property too, and it deteriorates on every use: each repeat of a flagged move in a combo deals 80% of the one before (100, 80, 64, 51...), from the second use on. The game's own combo scaling (`dm_hit_rate_tbl`) and the other rates still apply
-  - [x] A flagged move keeps its other properties for its first three uses in a combo. Three is the default
-  - [x] From the fourth use on, each use takes away the strongest property the move still has (step 5 with its stand-in). The engine derives the steps from the move's own properties:
+  - [x] Special moves and their shots share a count by special type. Normals and assists use the hit row. The editor can share or split groups and override free uses in `pds_move_opts`.
+  - [x] Damage is a property too, and it deteriorates on every use: each repeat of a counted move in a combo deals 80% of the one before (100, 80, 64, 51...), from the second use on. The game's own combo scaling (`dm_hit_rate_tbl`) and the other rates still apply
+  - [x] A counted move keeps its other properties for its first three uses in a combo. Three is the default
+  - [x] From the fourth use on, each use takes away the strongest property the move still has. The engine derives the steps from the move's own properties:
     1. A ground or wall bounce, forced or not, is lost. The move keeps its own knockdown
     2. A hard knockdown becomes a soft knockdown
     3. A hit with no air tech becomes techable
     4. Techable hit stun gets shorter, for three uses
-    5. The move stops comboing: the victim presses to escape, and chooses the direction. It is not a forced flip-out. This is the manual tech below; until that is built the victim recovers by itself at once with the ordinary air recovery (the supervisor's stand-in, not ruled)
+    5. Grounded hitstun ends immediately. In the air the opponent can tech immediately or wait.
     - A move starts at the first step that applies to it: a plain air normal starts at step 4
     - Example: a forced ground bounce with a soft knockdown bounces on uses 1 to 3, gives a soft knockdown on the 4th and techable hit stun on the 5th, less hit stun on the 6th, 7th and 8th, and stops comboing on the 9th
     - Step 4 on a standing push-back has its own code: its hit stun is the length of the animation, which is stepped faster
   - [x] Freeze, shock, dizzy crumple and curse reactions are exempt from the steps for now (the steps touch only the launches and the push-back)
-  - [/] Hyper combos are exempt from every step (they are not counted; the steps are not built)
+  - [x] Hyper combos are exempt from counting and all steps.
   - [x] Installs on a list of exempt installs (Hayato's, for example) are exempt from the steps while they last. Uses made during an exempt install are counted
     - The list is apart from the hyper mark (`A_HYPER` on a hit), which also changes a hit's damage scaling, gauge and guard
     - The list is `pds_exempt_installs` (`src/pl_pds.c`); it ships with Hayato's Plasma Field alone. The engine reads ten installs (`PDS_INST_...`, `include/pl_pds.h`), which are the ones that can be listed
     - During an exempt install each repeat still deals 80% of the one before, and the damage floor still frees the opponent (the supervisor's reading, not ruled)
-  - [/] The flags and the list of exempt installs are a rules table that the move editor edits, like the bounce rules. Both tables are in the engine; the editor's part is not built
+  - [x] The move editor saves move exemptions, group and free-use overrides, and the exempt install list in `src/pl_pds.c`.
   - [x] Every character's vital is 200, up from 144 (`VITAL_MAX`). The heals and the characters' own vital limits keep their point values
-  - [x] Training display: under the combat readouts, a row for each flagged move the combo has used: its group, its uses, the damage percent of the latest use, its step and what that use lost. The rows stay until the next combo uses a flagged move
+  - [x] Training display: under the combat readouts, a row for each counted move the combo has used: its group, its uses, the damage percent of the latest use, its step and what that use lost. The rows stay until the next combo uses a counted move
     - The move is named by its group number: the engine has no move names
   - [x] Move editor: properties set per strength of one move, such as a soft knockdown on the light version and a hard one on the heavy, or a different knock-back power or launch angle. Against an opponent in the air: the "Against an Airborne Opponent" block (knockdown, launch angle and power per version, `air_hit_rules` in `src/pl_bounce.c`), shown in blue on the canvas, where the arrow's tip can be dragged. Against a grounded opponent: the "Against a Grounded Opponent" block (`ground_hit_rules`, the same fields per version), named on the canvas. The move list reads each version's own knockdown
   - [x] The floor: a use whose damage would go under 1% (the 22nd) frees the opponent at once, as step 5 does (the user, 2026-12-14)
-  - [x] A flagged move can have its own number of free uses in place of the three (the user, 2026-12-14; the table's `free_uses`, set by the move editor)
-  - [x] The original game's stun count stays as the backstop for loops with no flagged move. It refills when the combo ends, and still 60 frames after a hit as in the original (the user, 2026-12-14)
-  - [-] Manual tech: techable hit stun needs an input to recover, the player chooses the direction of the tech, and some moves keep the automatic timing. Step 5's escape is part of it. Deferred on 2026-12-14
+  - [x] A counted move can have its own number of free uses in place of the three (the user, 2026-12-14; the table's `free_uses`, set by the move editor)
+  - [x] The original game's stun count stays as the backstop for loops with no counted move. It refills when the combo ends, and still 60 frames after a hit as in the original (the user, 2026-12-14)
+  - [x] Air recovery follows the usual automatic timing before deterioration and on S1, the first hitstun cut. It always uses neutral recovery, even with a direction held (`pds_strip_is_auto`, `pl_pds_tech_fly_ck`).
+  - [x] At step 3, S2, S3 and step 5, press LP, LK, HP or HK to recover when the bar fills. Hold any of the eight directions to steer or leave the stick neutral for normal recovery. S1 takes precedence over an earlier step 3.
+  - [x] A small translucent hitstun bar under the hit counter shows TECH OK when ready and D-TECH OK when direction is available (`ef12_bar_draw`, `src/ef12.c`).
+  - [x] The hit counter's number turns grey for a combo the victim could have teched out of by hand: a hit landed while its manual air tech was open (`missed` in `pl_pds_on_hit` and `pl_pds_combo_techable`, `src/pl_pds.c`; drawn by `ef12_disp`, `src/ef12.c`, with a grey copy of the counter's colour texture that `obj_col_grey_make`, `src/tex_load.c`, loads after dm00's on the port; the Dreamcast build dims the counter's colour instead). The grey stays until the next combo's count starts. A "?" after HIT, in HIT's colour (dm00's object 43), fades in from invisible over the 120 frames (`EF12_ASK_FRAMES`) the combo goes on after it turned grey, and holds where it got to once the combo ends. A hit while the recovery is still automatic (before deterioration, or S1) does not count.
   - Not decided:
     - Nothing at the moment
   - Out of scope: touch of death combos through hyper combos and DHCs, which the steps do not reach (hypers are exempt). See "Increase damage scaling" in v0.5
-  - The telemetry flag "the same move sequence repeating" (Unscheduled) is how loops with no flagged move are found
+  - The telemetry flag "the same move sequence repeating" (Unscheduled) is how loops with no counted move are found
 
 # v1.0: UI/UX and options
 

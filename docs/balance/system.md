@@ -182,7 +182,7 @@ The changes this mod has made to the rules every character plays by. What one ch
 
 ## PDS: property deterioration
 
-- [/] PDS, the property deterioration system, against infinites and loops: a move used again in one combo deals less and loses its properties, the strongest first (`src/pl_pds.c`)
+- [x] PDS, the property deterioration system, against infinites and loops: a move used again in one combo deals less and loses its properties, the strongest first (`src/pl_pds.c`)
   - [x] Counted once per use of a move, not per hit, on the fighter taking the combo. The count clears when the combo ends. Versions of a move can share one count. A hyper combo's hits are never counted (`pl_pds_on_hit`)
   - [x] Each repeat deals 80% of the use before: 100, 80, 64, 51... after every other damage rate, at least 1 (`PDS_DMG_PCT`, `pl_pds_dmg`)
   - [x] Past its free uses (3, or the move's own number), each use loses the strongest property the hit still has (`pds_strip_set`, `src/pl_bounce.c`):
@@ -190,13 +190,16 @@ The changes this mod has made to the rules every character plays by. What one ch
     2. Its hard knockdown: the knockdown is soft
     3. Its refusal of the air recovery: the opponent can recover in the air
     4. Its hit stun, cut to 3/4, 1/2 and 1/4 over three uses (Ryu's 5HP on a standing Ryu: 20 frames, then 15, 10 and 5)
-    5. It no longer combos: the opponent is freed at once
+    5. Grounded hitstun ends immediately. In the air the opponent can tech immediately or wait.
     - Only launches, push-backs and bounces are touched. A freeze, a shock, a dizzy, a curse, a snapback, a hold or a knock-out keeps what it does
   - [x] The floor: a use whose damage would go under 1% (the 22nd) deals 1% and frees the opponent at once, whatever the move's free uses
   - [x] Exempt installs: while the attacker is in one, its moves lose no property. The uses still count and the damage still falls, so the steps come at once when the install ends (`pds_exempt_installs`). The list has Hayato's Plasma Field
   - [x] Training's combat readouts list the combo's counted moves under the attacker's: uses, damage percent, step and what the latest use lost
-  - [] No move is flagged yet: `pds_rules` is empty, so nothing is counted in play
-  - [] The manual tech, where the freed opponent presses to escape, is not built: step 5 stands in for it
+  - [x] PDS counts every non-hyper hit row by default. The move editor adds exempt rows to `pds_rules` in `src/pl_pds.c`. The list starts empty.
+  - [x] Air recovery follows the usual automatic timing before deterioration and on S1, the first hitstun cut. It always uses neutral recovery, even with a direction held (`pds_strip_is_auto`, `pl_pds_tech_fly_ck`).
+  - [x] At step 3, S2, S3 and step 5, press LP, LK, HP or HK to recover when the bar fills. Hold any of the eight directions to steer or leave the stick neutral for normal recovery. S1 takes precedence over an earlier step 3.
+  - [x] A small translucent hitstun bar under the hit counter shows TECH OK when ready and D-TECH OK when direction is available (`ef12_bar_draw`, `src/ef12.c`).
+  - [x] The hit counter's number turns grey for a combo the victim could have teched out of by hand: a hit landed while its manual air tech was open (`missed` in `pl_pds_on_hit` and `pl_pds_combo_techable`, `src/pl_pds.c`; drawn by `ef12_disp`, `src/ef12.c`, with a grey copy of the counter's colour texture that `obj_col_grey_make`, `src/tex_load.c`, loads after dm00's on the port; the Dreamcast build dims the counter's colour instead). The grey stays until the next combo's count starts. A "?" after HIT, in HIT's colour (dm00's object 43), fades in from invisible over the 120 frames (`EF12_ASK_FRAMES`) the combo goes on after it turned grey, and holds where it got to once the combo ends. A hit while the recovery is still automatic (before deterioration, or S1) does not count.
 
 ## Hit properties
 

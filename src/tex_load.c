@@ -696,6 +696,7 @@ void tex_set_0e( void )
 }
 
 void obj_col_get( OBJ_FILE *of ) ;
+void obj_col_grey_make( void ) ;
 
 /****************************************************************/
 /*			Load the textures of scene no: on the Dreamcast,	*/
@@ -724,6 +725,7 @@ void TexLoad( int no )
 #endif
 		tex_load_gauge() ;
 		obj_col_get( obj_dm00 ) ;
+		obj_col_grey_make() ;
 		break ;
 	case 5:
 		tex_load_select() ;
@@ -852,6 +854,68 @@ void obj_col_get( OBJ_FILE *of )
 void obj_col_set( int *obj, int no )
 {
 	obj_mat_load( obj, obj_col_buff[no] ) ;
+}
+
+/* The combo counter's grey: a grey copy of its digits' own colour (colour 1, a 64 by 64 twiddled RGB565 texture
+   of dm00's), loaded in the common texture after dm00's last; ef12_disp draws the hit count with it when the
+   victim could have teched out of the combo (pl_pds_combo_techable). The port only, which names a texture by its
+   index in the material's texture word */
+static Float obj_col_grey[4] ;
+static int obj_col_grey_ok ;
+#ifdef HOST_PORT
+#define OBJ_COL_GREY_TEX_MAX	( 64 * 64 )
+static Uint16 obj_col_grey_tex[OBJ_COL_GREY_TEX_MAX] ;
+static NLthd obj_col_grey_thd[2] ;
+#endif
+
+void obj_col_grey_make( void )
+{
+#ifdef HOST_PORT
+	NLthd *thd ;
+	Uint32 tcw ;
+	Uint16 *src, c ;
+	int n, no, i, r, g, b, y ;
+
+	obj_col_grey_ok = 0 ;
+	thd = obj_dm00->thd ;
+	for( n = 0 ; thd[n].width ; n ++ ) ;
+	memcpy( &tcw, &obj_col_buff[1][3], 4 ) ;
+	no = ( int )( tcw & 0x1fffff ) - 0xc90 ;
+	if( no < 0 || no >= n || 0xc90 + n >= 0xd10 ) return ;	/* 0xd10: dm0a's textures */
+	if( thd[no].type != 0x0101 || thd[no].width * thd[no].height > OBJ_COL_GREY_TEX_MAX ) return ;
+	src = ( Uint16 * )thd[no].address ;
+	for( i = 0 ; i < thd[no].width * thd[no].height ; i ++ ){
+		c = src[i] ;
+		r = ( c >> 11 ) * 255 / 31 ;
+		g = ( c >> 5 & 63 ) * 255 / 63 ;
+		b = ( c & 31 ) * 255 / 31 ;
+		y = ( r * 77 + g * 150 + b * 29 ) >> 8 ;
+		obj_col_grey_tex[i] = ( Uint16 )( ( y >> 3 ) << 11 | ( y >> 2 ) << 5 | ( y >> 3 ) ) ;
+	}
+	obj_col_grey_thd[0] = thd[no] ;
+	obj_col_grey_thd[0].address = obj_col_grey_tex ;
+	obj_col_grey_thd[1].width = 0 ;
+	obj_col_grey_thd[1].type = -1 ;
+	nlSetCommonTextureOffset( 0xc90 + n ) ;
+	if( !nlSpriteLoadTextureOnce( obj_col_grey_thd, NULL, 0 ) ){
+		memcpy( obj_col_grey, obj_col_buff[1], sizeof( obj_col_grey ) ) ;
+		tcw = ( tcw & ~0x1fffffu ) | ( Uint32 )( 0xc90 + n ) ;
+		memcpy( &obj_col_grey[3], &tcw, 4 ) ;
+		obj_col_grey_ok = 1 ;
+	}
+	nlSetCommonTextureOffset( 0xc90 ) ;
+#endif
+}
+
+/* the grey on obj: 1, or 0 (no grey texture: the counter's own colour is set) */
+int obj_col_grey_set( int *obj )
+{
+	if( !obj_col_grey_ok ){
+		obj_col_set( obj, 1 ) ;
+		return 0 ;
+	}
+	obj_mat_load( obj, obj_col_grey ) ;
+	return 1 ;
 }
 
 /****************************************************************/
