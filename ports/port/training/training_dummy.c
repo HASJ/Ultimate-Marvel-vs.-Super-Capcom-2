@@ -145,10 +145,10 @@ static const char* const td_guard_cfg[TDUMMY_GUARD_COUNT] = {
 };
 
 static const char* const td_pb_labels[TDUMMY_PB_COUNT] = {
-    "OFF", "INSTANT", "LATE", "RANDOM"
+    "OFF", "INSTANT", "LATE", "RANDOM", "RED"
 };
 static const char* const td_pb_cfg[TDUMMY_PB_COUNT] = {
-    "off", "instant", "late", "random"
+    "off", "instant", "late", "random", "red"
 };
 
 static const char* const td_atech_labels[TDUMMY_AIR_TECH_COUNT] = {
@@ -609,7 +609,7 @@ static uint32_t run_pushblock(const MVC2_TRAINING_SNAPSHOT* snap, const MVC2_TR_
         td_rt.prev_can_pushblock = 1;
         td_rt.pb_triggered = 0;
         td_rt.pb_frames_seen = 0;
-        if (tdummy_cfg.pushblock == TDUMMY_PB_INSTANT) {
+        if (tdummy_cfg.pushblock == TDUMMY_PB_INSTANT || tdummy_cfg.pushblock == TDUMMY_PB_RED) {
             td_rt.pb_delay = 0;
         } else if (tdummy_cfg.pushblock == TDUMMY_PB_LATE) {
             td_rt.pb_delay = TD_LATE_PB_FRAMES;
@@ -621,7 +621,7 @@ static uint32_t run_pushblock(const MVC2_TRAINING_SNAPSHOT* snap, const MVC2_TR_
     if (!td_rt.pb_triggered) {
         int late_due = (tdummy_cfg.pushblock == TDUMMY_PB_LATE && d_extra->guard_timer <= TD_LATE_PB_MIN_GUARD);
         if (td_rt.pb_frames_seen >= td_rt.pb_delay || late_due) {
-            out = JVS_B1 | JVS_B2;
+            out = JVS_B1 | JVS_B2 | (tdummy_cfg.pushblock == TDUMMY_PB_RED ? JVS_B4 : 0u);
             td_rt.pb_triggered = 1;
         }
     }

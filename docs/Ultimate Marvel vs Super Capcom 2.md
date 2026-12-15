@@ -204,6 +204,7 @@ from trying the characters in training mode):
     270 in the air
     - The screen's edge still stops a fighter: against a cornered defender the point is driven to the far edge,
       about 570 units away, where the ordinary push moves him 353 (measured 2026-12-15)
+  - [x] The training dummy's `PUSHBLOCK` option has `RED`
   - Not ruled (the supervisor's reading until the user says otherwise):
     - Without a full gauge level the chord gives the ordinary pushblock
     - Each opponent is pushed away from the defender, by where it stands, not behind its own facing as the ordinary
