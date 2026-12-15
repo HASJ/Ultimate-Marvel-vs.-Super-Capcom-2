@@ -79,7 +79,8 @@ static char state_name[GD_MAX_OPEN][32], host_name[GD_MAX_OPEN][32];
 /* A read the game asks for (gdFsReqRd32) is in its memory when a drive would have it there, and no sooner: GD_SEEK
    frames after the request, then GD_RATE bytes a second, counted in the game's frames, so the same on every machine,
    in every run and on both sides of a netplay game. The handle is READ till then and the drive busy for another
-   request; the game's loader (am_load.c) waits for both. The game counts on a drive's time: between arcade fights a
+   request; the game's loader (am_load.c) waits for both. A read the game stops asking about still ends: it is done
+   when its frames have passed and another handle's request comes (gdFsReqRd32). The game counts on a drive's time: between arcade fights a
    button that skips the computer's team coming in asks for EFKYTEX.BIN while the select scene still copies faces and
    names into the memory it is read to, and bytes there at once were written over (issue 46: the fight's effects
    drawn from a mix of the two). Part of the game's state. */
@@ -1293,7 +1294,20 @@ Sint32 gdFsReqRd32(GDFS gd, Sint32 nsct, void* buf) {
         uint32_t want = (uint32_t)nsct * GDD_SCT_SIZE, left = (uint32_t)(gd->size - gd->pos);
         uint32_t bytes = left < want ? left : want;
         if (req.handle >= 0) {
-            return 0;                   /* the drive busy: asked again */
+            /* A drive ends its read whether or not the game asks about it again, and the game does not always: the
+               loader's load_init() drops a queue's handle without closing it (at boot the title's set-up does, two
+               frames after attract_09 asked for DM09TEX.BIN), and its first queue asks here each frame without a
+               look at the second's read. Another handle's read is done here once its frames have passed, and no
+               sooner; before, it kept the drive busy for ever and no later request was ever read (issue 325: a
+               black screen after the mode menu) */
+            if (gd == &gd_files[req.handle] || (int32_t)(host_frame() - req.due) < 0) {
+                return 0;               /* the drive busy: asked again */
+            }
+            if (getenv("MVC2_TRACE_GD")) {
+                host_log("gd %s's read done with no one asking, as %s is asked for (frame %u)",
+                         gd_files[req.handle].name, gd->name, host_frame());
+            }
+            req_land();
         }
         req.handle = (int32_t)(gd - gd_files);
         req.nsct = nsct;
