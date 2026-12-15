@@ -9,11 +9,12 @@ The changes this mod has made to the rules every character plays by. What one ch
 
 ## Inputs and movement
 
-- [x] Dash with LP+HP, on the ground and in the air
-  - [x] Lenient: the two buttons need not land on the same frame (`sw_pair_ck`, `src/pl_com.c`)
-- [x] Super jump with LK+HK, with the same leniency (`pl_sjump_ck`)
+- [x] Dash with LP+HP on the ground or in the air, super jump with LK+HK, or tag with LP+LK for the first partner or HP+HK for the second
+  - [x] Press either button first and hold it until the other lands. By default the presses can be up to 3 frames apart (50 ms). A button held longer won't count toward the pair (`action_pair_ck`, `src/pl_com.c`)
+  - [x] In the move editor, **Build → Button Timing…** sets the maximum gap for all characters from 0 (same frame) to 3 frames. Choosing a value saves it to `include/button_timing.h`. Use **Build → Rebuild EXE** to apply it. Counter-tags and dashes during READY keep their own timing
+  - For a quick LP → LK chain, release LP before pressing LK. Holding LP and adding LK during startup can tag instead. Once the normal hits or is blocked, staggered presses won't cancel it into a tag
 - [x] PC port: a Dash button (`F`) and a Super Jump button (`V`) of their own, not macros of the two-button shortcuts. The extra buttons of a pad can be given the same two actions
-- [x] Kara cancel: the first two frames of a normal, before it touches anything, cancel into a dash or an air dash with the Dash button or both punches (`pl_nml_atck_kara_ok`, `src/pl_main.c`)
+- [x] A normal can kara cancel into a dash, air dash or super jump during startup, before it hits or is blocked. The early cancel window follows the Button Timing setting (`pl_nml_atck_kara_ok`, `src/pl_main.c`)
   - Morrigan's 6HK is the one normal without it
 - [x] No guard during an air dash. The guard is back on the frame the dash ends
 - [x] Dash momentum: a forward dash cancelled with `2` or `3` keeps its speed and slows evenly to a stop in 20 frames, through the crouch, the stand-up and the start-up of the next dash. So a wave dash (dash, `2`, dash, `2`...) moves forward on every frame (`pl_dash_slide_set`, `src/pl_act.c`)
