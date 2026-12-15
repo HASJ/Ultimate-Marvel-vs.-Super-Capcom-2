@@ -448,8 +448,19 @@ static void job_die(const char *msg)
 /* ---- --jobs: the pages built by child processes ---- */
 
 #define MAX_JOBS 64
-/* How many child processes build the pages when --jobs is not given. */
+/* How many child processes build the pages when --jobs is not given and MVC2_GEN_JOBS does not say. */
 #define GEN_JOBS_DEFAULT 4
+
+/* The number of jobs when --jobs is not given: MVC2_GEN_JOBS when it holds a number from 1 to MAX_JOBS (a parallel test run
+ * sets it for its children, tests/runner.c, so that its runs of this program do not start more processes than the machine has
+ * cores for), else GEN_JOBS_DEFAULT. Another value is ignored. An explicit --jobs always wins. */
+static int64_t default_jobs(void)
+{
+    const char *env = getenv("MVC2_GEN_JOBS");
+    int64_t n;
+    if (env && *env && util_py_int(env, 10, &n) && n >= 1 && n <= MAX_JOBS) return n;
+    return GEN_JOBS_DEFAULT;
+}
 
 /* The share of each character: assign[i] in [0, n) for chars->v[i]. With the times of earlier builds (ms[i] > 0; -1 unknown) the
  * characters go heaviest first onto the share with the least load (a character with no time counts as the mean of the known
@@ -829,7 +840,7 @@ int main(int argc, char **argv)
             return 2;
         }
     }
-    int64_t jobs = GEN_JOBS_DEFAULT;
+    int64_t jobs = default_jobs();
     if (jobs_text && (!util_py_int(jobs_text, 10, &jobs) || jobs < 1 || jobs > MAX_JOBS)) {
         fputs(usage, stderr);
         fprintf(stderr, "gen_movelists: --jobs takes a number from 1 to %d\n", MAX_JOBS);

@@ -20,36 +20,48 @@
 
 PyRe *rr_member_re(void)
 {
-    return pyre_cached("^\\s*(Uint8|Sint8|Uint16|Sint16|Uint32|Sint32)\\s+(\\w+)\\s*(?:\\[[^\\]]*\\])?\\s*;", PYRE_M);
+    static PyRe *re;
+    if (!re) re = pyre_cached("^\\s*(Uint8|Sint8|Uint16|Sint16|Uint32|Sint32)\\s+(\\w+)\\s*(?:\\[[^\\]]*\\])?\\s*;", PYRE_M);
+    return re;
 }
 
 PyRe *routine_run_foreign_write_re(void)
 {
-    return pyre_cached("->\\s*(\\w+)\\s*(?:\\[[^\\]]*\\]\\s*)*(?:[-+*/%&|^]|<<|>>)?=(?!=)|(?:\\+\\+|--)\\s*\\w+(?:\\s*->\\s*|\\s*\\.\\s*)"
+    static PyRe *re;
+    if (!re) re = pyre_cached("->\\s*(\\w+)\\s*(?:\\[[^\\]]*\\]\\s*)*(?:[-+*/%&|^]|<<|>>)?=(?!=)|(?:\\+\\+|--)\\s*\\w+(?:\\s*->\\s*|\\s*\\.\\s*)"
                        "(\\w+)|->\\s*(\\w+)\\s*(?:\\+\\+|--)",
                        0);
+    return re;
 }
 
 static PyRe *rr_static_re(void)
 {
-    return pyre_cached("^static\\s+(?:const\\s+)?(?:struct\\s+)?[A-Za-z_]\\w*\\s*\\*?\\s*([A-Za-z_]\\w*)\\s*(?:=[^;{(]*)?;", PYRE_M);
+    static PyRe *re;
+    if (!re) re = pyre_cached("^static\\s+(?:const\\s+)?(?:struct\\s+)?[A-Za-z_]\\w*\\s*\\*?\\s*([A-Za-z_]\\w*)\\s*(?:=[^;{(]*)?;", PYRE_M);
+    return re;
 }
 
 static PyRe *rr_field_write_re(void)
 {
-    return pyre_cached("->\\s*([A-Za-z_][\\w.]*)\\s*(?:\\[[^\\]]*\\]\\s*)*(?:[-+*/%&|^]|<<|>>)?=(?!=)"
+    static PyRe *re;
+    if (!re) re = pyre_cached("->\\s*([A-Za-z_][\\w.]*)\\s*(?:\\[[^\\]]*\\]\\s*)*(?:[-+*/%&|^]|<<|>>)?=(?!=)"
                        "|(?:\\+\\+|--)\\s*\\w+\\s*->\\s*([A-Za-z_][\\w.]*)|->\\s*([A-Za-z_][\\w.]*)\\s*(?:\\+\\+|--)",
                        0);
+    return re;
 }
 
 static PyRe *rr_alias_re(void)
 {
-    return pyre_cached("\\b(\\w+)\\s*=\\s*(?:\\(\\s*PLAYER_WORK\\s*\\*\\s*\\)\\s*)?\\w+\\s*->\\s*master_w\\b(?!\\s*->)", 0);
+    static PyRe *re;
+    if (!re) re = pyre_cached("\\b(\\w+)\\s*=\\s*(?:\\(\\s*PLAYER_WORK\\s*\\*\\s*\\)\\s*)?\\w+\\s*->\\s*master_w\\b(?!\\s*->)", 0);
+    return re;
 }
 
 static PyRe *rr_hit_test_re(void)
 {
-    return pyre_cached("^\\(*\\s*\\w+\\s*->\\s*hit_flag\\s*(?:<\\s*0|&\\s*\\w+|!=\\s*0)?\\s*\\)*$", 0);
+    static PyRe *re;
+    if (!re) re = pyre_cached("^\\(*\\s*\\w+\\s*->\\s*hit_flag\\s*(?:<\\s*0|&\\s*\\w+|!=\\s*0)?\\s*\\)*$", 0);
+    return re;
 }
 
 /* _TYPE_TABLE_RE.format(re.escape(name)) */
@@ -66,11 +78,26 @@ static PyRe *rr_type_table_re(const char *name)
     return re;
 }
 
-static PyRe *rr_part_set_re(void) { return pyre_cached("\\b(\\w+_part_set\\w*)\\s*\\(\\s*\\w+\\s*,\\s*(\\d+)\\b", 0); }
+static PyRe *rr_part_set_re(void)
+{
+    static PyRe *re;
+    if (!re) re = pyre_cached("\\b(\\w+_part_set\\w*)\\s*\\(\\s*\\w+\\s*,\\s*(\\d+)\\b", 0);
+    return re;
+}
 static PyRe *rr_type_param_re(void) { return pyre_cached("\\w+\\s*->\\s*type\\s*=\\s*(\\w+)\\s*;", 0); }
 static PyRe *rr_work_func_re(void) { return pyre_cached("->\\s*jmp_addr\\s*=\\s*(\\w+)\\s*;", 0); }
-static PyRe *rr_define_re(void) { return pyre_cached("^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\\w*)[ \t]+(\\S.*?)\\s*$", PYRE_M); }
-PyRe *rr_ident_call_re(void) { return pyre_cached("\\b([A-Za-z_]\\w*)\\s*\\(", 0); }
+static PyRe *rr_define_re(void)
+{
+    static PyRe *re;
+    if (!re) re = pyre_cached("^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\\w*)[ \t]+(\\S.*?)\\s*$", PYRE_M);
+    return re;
+}
+PyRe *rr_ident_call_re(void)
+{
+    static PyRe *re;
+    if (!re) re = pyre_cached("\\b([A-Za-z_]\\w*)\\s*\\(", 0);
+    return re;
+}
 
 /* ---- helpers ---- */
 

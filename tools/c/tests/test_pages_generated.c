@@ -125,8 +125,9 @@ static void copy_ms_files(const char *from, const char *to)
     strlist_free(&names);
 }
 
-/* Fills the whole store with one parallel run of the built gen_movelists (next to the runner): `--jobs <default>
- * --dump-pages <test_tmp>/store_<pid>_<tick> --no-measured --repo-root <root>`, then loads the pages that run wrote. The run cannot start,
+/* Fills the whole store with one parallel run of the built gen_movelists (next to the runner): `--dump-pages
+ * <test_tmp>/store_<pid>_<tick> --no-measured --repo-root <root>` with its default jobs (MVC2_GEN_JOBS, which a parallel test
+ * run sets for its children, else 4), then loads the pages that run wrote. The run cannot start,
  * ends past the 10 minute timeout or ends with any code but 0 and 1: no character has a page (a run that died may have left
  * a page cut off, which the page reader would die on). The run ends with 1, the code of "jobs failed" that comes after the
  * pages were written: the pages of the jobs that worked are loaded. A character with no page file, or a page whose build

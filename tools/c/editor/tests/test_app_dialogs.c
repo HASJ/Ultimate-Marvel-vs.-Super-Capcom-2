@@ -990,13 +990,15 @@ done:
     free(dir);
 }
 
-/* a folder with one backup of data/char_00.c, changed since; the App, with the window open and its row 0 selected */
+/* a folder with one backup of data/char_00.c, changed since; the shared App on it, with the window open and its row 0
+ * selected. The restore tests reload nothing from the fixture (a reload that fails keeps the shown data), and close_app
+ * gives the editor its own repository back. */
 static App *restore_fixture(const char *name, char **dir, Hooks *h, int *errors, BackupWin *b)
 {
     *dir = fixture(name);
     put(*dir, "data/char_00.c", "old\n");
     put(*dir, "src/pl_act.c", "static Sint16 atck_gauge_tbl[4] = { 1, 2, 3, 4 };\n");
-    App *app = open_at(*dir, h, errors);
+    App *app = open_shared_at(*dir, h, errors);
     if (!app) return NULL;
     static const char *const zero[] = {"data/char_00.c"};
     snapshot(app, true, 0, "mine", zero, 1);
@@ -1010,7 +1012,7 @@ static App *restore_fixture(const char *name, char **dir, Hooks *h, int *errors,
     return app;
 }
 
-/* private editor: a restore whose reload fails on purpose */
+/* shared editor: a restore whose reload fails on purpose */
 static void test_a_restore_that_cannot_reload_claims_no_success(void)
 {
     char *dir = NULL;
@@ -1033,7 +1035,7 @@ static void test_a_restore_that_cannot_reload_claims_no_success(void)
     free(dir);
 }
 
-/* private editor: a restore that fails inside a callback */
+/* shared editor: a restore that fails inside a callback */
 static void test_a_restore_that_fails_takes_the_callback_error_path(void)
 {
     char *dir = NULL;
@@ -1076,7 +1078,7 @@ static void test_a_restore_that_fails_takes_the_callback_error_path(void)
     free(dir);
 }
 
-/* private editor: a restore that may reload the character */
+/* shared editor: a restore stopped before it writes or reloads */
 static void test_a_window_destroyed_during_the_question_restores_nothing(void)
 {
     char *dir = NULL;
@@ -2016,11 +2018,12 @@ void suite_app_dialogs(void)
         app_test_shared_close();
     }
     if (fenced && test_part_has(1)) {
-        /* part 2: the tests that keep a private editor */
+        /* part 2: the restores (the three on the shared editor) and the tests that keep a private editor */
         test_05_backup_restore_and_git_helpers();
         test_a_restore_that_cannot_reload_claims_no_success();
         test_a_restore_that_fails_takes_the_callback_error_path();
         test_a_window_destroyed_during_the_question_restores_nothing();
+        app_test_shared_close();
         test_a_closed_window_leaves_nothing_and_opens_again();
         test_the_dialogs_follow_the_theme();
         test_open_windows_survive_the_teardown();

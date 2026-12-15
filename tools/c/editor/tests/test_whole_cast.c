@@ -303,11 +303,15 @@ static bool cast_char_has_source(int id)
     return have;
 }
 
+/* The checks read the model, the strip, the cursor and the Move tree, never the canvas or the Projectiles tab: their
+ * redraws wait for the end of the character (app_defer_redraws), which spares a sprite decode and a tab per pick. */
 static void run_on_cast(int id, void (*test)(App *))
 {
     App *app = app_test_shared_get(id);
     if (!app) return;
+    app_defer_redraws(app, true);
     test(app);
+    app_defer_redraws(app, false);
     app_test_shared_end();
 }
 

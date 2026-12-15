@@ -550,6 +550,11 @@ void app_keys_free(App *app);
 void app_build_centre(App *app, const char *parent);
 void app_redraw_canvas(App *app);
 bool app_try_redraw_canvas(App *app); /* false if the redraw stopped early */
+/* While defer is set, app_redraw_canvas and app_refresh_projectiles do no drawing and only note that they are owed: a
+ * batch of picks whose canvas and Projectiles tab nobody reads (the whole-cast test picks every row of the Move tree
+ * and reads the strip and the cursor) skips decoding a sprite and building the tab per pick. Clearing it pays what is
+ * owed once, so the canvas and the tab show the last pick as they would have. */
+void app_defer_redraws(App *app, bool defer);
 void app_center_canvas(App *app);
 /* _get_frame_box: char_data->frame_boxes[fb_idx], or a zero FrameBox that the next call clears when there is no
  * character or fb_idx is out of range (Python's new FrameBox()) */

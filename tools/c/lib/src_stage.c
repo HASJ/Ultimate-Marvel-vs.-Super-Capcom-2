@@ -273,8 +273,10 @@ static void rm_tree(const char *dir)
                 else DeleteFileA(sub);
             } else if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
                 rm_tree(sub);
-            } else {
-                SetFileAttributesA(sub, FILE_ATTRIBUTE_NORMAL);
+            } else if (!DeleteFileA(sub) && (fd.dwFileAttributes & FILE_ATTRIBUTE_READONLY)) {
+                /* the attributes are tried only when the removal fails: they belong to the file, not the name, and a mirror's
+                 * linked header shares them with the repository's */
+                SetFileAttributesA(sub, fd.dwFileAttributes & ~(DWORD)FILE_ATTRIBUTE_READONLY);
                 DeleteFileA(sub);
             }
         } while (FindNextFileA(h, &fd));
@@ -562,14 +564,32 @@ static void touch_now(const char *path)
     }
 }
 
+/* dst made a hard link to src, for a file no writer changes in a mirror: false (nothing made) when src is not a plain file or
+ * the system refuses; *again false when no link can be made between the two folders at all (another volume, a filesystem
+ * without links), so the open stops asking */
+static bool link_file(const char *src, const char *dst, DWORD attr, bool *again)
+{
+    const DWORD not_plain = FILE_ATTRIBUTE_READONLY | FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM |
+                            FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_ENCRYPTED | FILE_ATTRIBUTE_DIRECTORY;
+    DWORD e;
+    if (attr == INVALID_FILE_ATTRIBUTES || (attr & not_plain)) return false;
+    if (CreateHardLinkA(dst, src, NULL)) return true;
+    e = GetLastError();
+    if (e == ERROR_NOT_SAME_DEVICE || e == ERROR_NOT_SUPPORTED || e == ERROR_INVALID_FUNCTION) *again = false;
+    return false;
+}
+
 /* _copy_files. The mirror also gets every character's include/plXX_def.h (0x00..0x3a) that is not in the list: the C
- * move names of frame_data read them under the root they are given, where the Python reads the real tree's. */
+ * move names of frame_data read them under the root they are given, where the Python reads the real tree's. Those extra
+ * headers are only read: they are hard links to the root's files where the system allows it (link_file), which costs no
+ * copy of their bytes; the stage files the writers change, and that Save and Test in Game copy onto, are always copies. */
 static bool copy_files(SrcStage *st, SrcPatchErr *err)
 {
     span_begin("stage.list");
     StrList rel = src_stage_files_at(st->repo_root, st->char_id);
-    bool ok = true;
-    size_t n_files = 0, n_bytes = 0;
+    const size_t n_stage = rel.n; /* rel.v[n_stage..] are the extra headers */
+    bool ok = true, try_link = true;
+    size_t n_files = 0, n_bytes = 0, n_links = 0;
     char *last_dir = NULL;
     for (int ch = 0; ch < 0x3B; ch++) {
         char hdr[32];
@@ -580,7 +600,7 @@ static bool copy_files(SrcStage *st, SrcPatchErr *err)
     span_begin("stage.copy");
     for (size_t i = 0; i < rel.n && ok; i++) {
         char *src = backup_git_path_join(st->repo_root, rel.v[i]), *dst = backup_git_path_join(st->mirror, rel.v[i]);
-        SrcStageStamp stamp = {util_xstrdup(rel.v[i]), 0, 0, 0};
+        SrcStageStamp stamp = {util_xstrdup(rel.v[i]), 0, 0, 0, false};
         size_t si = st->stamps.n;
         file_stamp(src, &stamp.size, &stamp.mtime); /* before the read: a change after it shows at the next reuse */
         VEC_PUSH(&st->stamps, stamp);
@@ -594,7 +614,14 @@ static bool copy_files(SrcStage *st, SrcPatchErr *err)
             /* the kernel's copy; the copy is a plain file (a writer opens it, and the copy of a hidden or system file is no use) */
             const DWORD plain = FILE_ATTRIBUTE_READONLY | FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM;
             DWORD attr = GetFileAttributesA(src);
-            if (ok && (!CopyFileA(src, dst, FALSE) || ((attr & plain) && !SetFileAttributesA(dst, attr & ~plain))))
+            if (ok && i >= n_stage && try_link && link_file(src, dst, attr, &try_link)) {
+                int64_t dsize;
+                n_files++, n_links++, files_copied++;
+                /* never touched: a link shares its write time with the source. The stamp keeps the time the link shows (the
+                 * source's), which src_stage_reuse compares; an edit in place to the source changes both, and its mtime too. */
+                st->stamps.v[si].linked = true;
+                file_stamp(dst, &dsize, &st->stamps.v[si].copy_time);
+            } else if (ok && (!CopyFileA(src, dst, FALSE) || ((attr & plain) && !SetFileAttributesA(dst, attr & ~plain))))
                 ok = fail_os(err, "copy", src);
             else if (ok) {
                 int64_t dsize;
@@ -613,8 +640,8 @@ static bool copy_files(SrcStage *st, SrcPatchErr *err)
     free(last_dir);
     span_end();
     {
-        char note[64];
-        snprintf(note, sizeof note, "stage.copy.files=%zu.bytes=%zu", n_files, n_bytes);
+        char note[96];
+        snprintf(note, sizeof note, "stage.copy.files=%zu.bytes=%zu.links=%zu", n_files, n_bytes, n_links);
         span_note(note, 0);
     }
     frame_data_clear_source_caches();

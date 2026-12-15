@@ -68,24 +68,40 @@ static char *json_to_str(const PyJson *v)
 
 static PyRe *re_routine_write(void)
 {
-    return pyre_cached(
+    static PyRe *re;
+    if (!re) re = pyre_cached(
         "(?:(?:\\+\\+|--)\\s*(\\w+)\\s*->\\s*routine_[0-3]\\b)|(?:\\b(\\w+)\\s*->\\s*routine_[0-3]\\s*(?:\\+\\+|--|[-+*/|&^]?=(?!=)))",
         0);
+    return re;
 }
-static PyRe *re_field(void) { return pyre_cached("\\b(\\w+)\\s*->\\s*(\\w+(?:\\.\\w+)?)", 0); }
+static PyRe *re_field(void)
+{
+    static PyRe *re;
+    if (!re) re = pyre_cached("\\b(\\w+)\\s*->\\s*(\\w+(?:\\.\\w+)?)", 0);
+    return re;
+}
 static PyRe *re_stepped(void)
 {
-    return pyre_cached(
+    static PyRe *re;
+    if (!re) re = pyre_cached(
         "(?:\\b(\\w+\\s*->\\s*\\w+(?:\\.\\w+)?)\\s*(?:\\+\\+|--|[-+]=))|(?:(?:\\+\\+|--)\\s*(\\w+\\s*->\\s*\\w+(?:\\.\\w+)?))",
         0);
+    return re;
 }
 static PyRe *re_written(void)
 {
-    return pyre_cached(
+    static PyRe *re;
+    if (!re) re = pyre_cached(
         "(?:\\b(\\w+\\s*->\\s*\\w+(?:\\.\\w+)?)\\s*(?:[-+*/|&^]?=(?!=)|\\+\\+|--))|(?:(?:\\+\\+|--)\\s*(\\w+\\s*->\\s*\\w+(?:\\.\\w+)?))",
         0);
+    return re;
 }
-static PyRe *re_callee(void) { return pyre_cached("\\b([A-Za-z_]\\w*)\\s*\\(", 0); }
+static PyRe *re_callee(void)
+{
+    static PyRe *re;
+    if (!re) re = pyre_cached("\\b([A-Za-z_]\\w*)\\s*\\(", 0);
+    return re;
+}
 
 static CalcSym norm_ref(const char *ref)
 {

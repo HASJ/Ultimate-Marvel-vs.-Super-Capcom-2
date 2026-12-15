@@ -638,23 +638,35 @@ void rr_machine_free(RrMachine *m)
 
 RrStatus rr_load_row(RrMachine *m, RrWork *w, int32_t idx)
 {
+    /* the field names, interned once (a symbol lives for the process): a run loads a row at every frame */
+    static CalcSym prm, type, ctr, end_flag, flag1, flag2, atck_flag, rival;
     const CGFrame *r;
+    if (!prm) {
+        type = calc_sym("cg_type");
+        ctr = calc_sym("cg_ctr");
+        end_flag = calc_sym("cg_end_flag");
+        flag1 = calc_sym("cg_flag1");
+        flag2 = calc_sym("cg_flag2");
+        atck_flag = calc_sym("cg_atck_flag");
+        rival = calc_sym("cg_rival");
+        prm = calc_sym("cg_prm"); /* last: it marks the others set */
+    }
     if (w == m->preview_throw_target)
         return rr_unknown("victim animation is not in the fighter's row table");
     if (idx < 0 || (size_t)idx >= m->data->rows.n) return rr_unknown("the animation runs past the character's rows");
     r = &m->data->rows.v[idx];
     w->cur = idx;
-    calc_map_set(w->fields, calc_sym("cg_prm"), calc_int(routine_run_wrap(r->prm, 8, true)));
-    calc_map_set(w->fields, calc_sym("cg_type"), calc_int(routine_run_wrap(r->ftype, 8, true)));
-    calc_map_set(w->fields, calc_sym("cg_ctr"), calc_int(routine_run_wrap(r->ctr, 8, true)));
-    calc_map_set(w->fields, calc_sym("cg_end_flag"), calc_int(routine_run_wrap(r->end, 8, true)));
-    calc_map_set(w->fields, calc_sym("cg_flag1"), calc_int(r->flag1 & 255));
+    calc_map_set(w->fields, prm, calc_int(routine_run_wrap(r->prm, 8, true)));
+    calc_map_set(w->fields, type, calc_int(routine_run_wrap(r->ftype, 8, true)));
+    calc_map_set(w->fields, ctr, calc_int(routine_run_wrap(r->ctr, 8, true)));
+    calc_map_set(w->fields, end_flag, calc_int(routine_run_wrap(r->end, 8, true)));
+    calc_map_set(w->fields, flag1, calc_int(r->flag1 & 255));
     /* CG( pl_w ) = *( CHAR_DATA * )pl_w->cg_adrs copies the frame's cg_flag2 too (src/pl_char.c:105,121;
      * include/pl_data.h:123); an effect frame has none (make_frame leaves 0), and ef_char_set clears it
      * (src/pl_char.c:28,36). Read by pls15_02_hold (src/pls15_02.c:81). */
-    calc_map_set(w->fields, calc_sym("cg_flag2"), calc_int(r->flag2 & 255));
-    calc_map_set(w->fields, calc_sym("cg_atck_flag"), calc_int(r->atck & 255));
-    calc_map_set(w->fields, calc_sym("cg_rival"), calc_int(routine_run_wrap(r->rival & 0xFFFF, 16, true)));
+    calc_map_set(w->fields, flag2, calc_int(r->flag2 & 255));
+    calc_map_set(w->fields, atck_flag, calc_int(r->atck & 255));
+    calc_map_set(w->fields, rival, calc_int(routine_run_wrap(r->rival & 0xFFFF, 16, true)));
     return RS_OK;
 }
 
@@ -1898,25 +1910,30 @@ RrStatus routine_run_key(RrMachine *m, const RrExpr *node, CalcMap *vars, const 
     if (node->kind == RX_IDX) {
         CalcVal obj, iv;
         CalcSym name;
-        StrBuf sb;
+        char buf[256]; /* the key "name[i]", on the stack: this runs for every store into an array */
+        int len;
         if ((st = routine_run_key(m, node->a, vars, fn, &obj, &name)) != RS_OK) return st;
         if ((st = routine_run_ev(m, node->b, vars, fn, &iv)) != RS_OK) return st;
-        sb_init(&sb);
         if (iv.kind != CV_INT) {
             if (routine_run_is_scratch(obj) && obj.kind != CV_OPAQUE) {
-                sb_printf(&sb, "%s[?]", name);
-                *obj_out = obj;
-                *name_out = calc_sym(sb.s);
-                sb_free(&sb);
-                return RS_OK;
+                len = snprintf(buf, sizeof buf, "%s[?]", name);
+            } else {
+                return rr_unknown("an array index the run does not hold");
             }
-            sb_free(&sb);
-            return rr_unknown("an array index the run does not hold");
+        } else {
+            len = snprintf(buf, sizeof buf, "%s[%lld]", name, (long long)iv.u.i);
         }
-        sb_printf(&sb, "%s[%lld]", name, (long long)iv.u.i);
         *obj_out = obj;
-        *name_out = calc_sym(sb.s);
-        sb_free(&sb);
+        if (len >= 0 && (size_t)len < sizeof buf) {
+            *name_out = calc_sym_n(buf, (size_t)len);
+        } else { /* a name too long for the buffer */
+            StrBuf sb;
+            sb_init(&sb);
+            if (iv.kind != CV_INT) sb_printf(&sb, "%s[?]", name);
+            else sb_printf(&sb, "%s[%lld]", name, (long long)iv.u.i);
+            *name_out = calc_sym(sb.s);
+            sb_free(&sb);
+        }
         return RS_OK;
     }
     return rr_unknown("an assignment target the run does not read");

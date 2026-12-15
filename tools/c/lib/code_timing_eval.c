@@ -43,54 +43,74 @@ bool ct_is_engine_call(const char *name)
 
 PyRe *ct_word_re(void)
 {
-    return pyre_cached("[A-Za-z_]\\w*", 0);
+    static PyRe *re;
+    if (!re) re = pyre_cached("[A-Za-z_]\\w*", 0);
+    return re;
 }
 
 PyRe *ct_tok_re(void)
 {
-    return pyre_cached("\\s*(?:(0[xX][0-9a-fA-F]+|\\d+)[uUlL]*(?![\\w.])|([A-Za-z_]\\w*(?:\\s*->\\s*[A-Za-z_]\\w*)*)|"
+    static PyRe *re;
+    if (!re) re = pyre_cached("\\s*(?:(0[xX][0-9a-fA-F]+|\\d+)[uUlL]*(?![\\w.])|([A-Za-z_]\\w*(?:\\s*->\\s*[A-Za-z_]\\w*)*)|"
                        "(==|!=|<=|>=|&&|\\|\\||<<|>>|[-+*/%&|^~!<>()?:,]))",
                        0);
+    return re;
 }
 
 PyRe *ct_lv_re(void)
 {
-    return pyre_cached("^\\s*([A-Za-z_]\\w*)\\s*->\\s*([A-Za-z_]\\w*)\\s*$", 0);
+    static PyRe *re;
+    if (!re) re = pyre_cached("^\\s*([A-Za-z_]\\w*)\\s*->\\s*([A-Za-z_]\\w*)\\s*$", 0);
+    return re;
 }
 
 PyRe *ct_id_re(void)
 {
-    return pyre_cached("^\\s*([A-Za-z_]\\w*)\\s*$", 0);
+    static PyRe *re;
+    if (!re) re = pyre_cached("^\\s*([A-Za-z_]\\w*)\\s*$", 0);
+    return re;
 }
 
 PyRe *ct_call_re(void)
 {
-    return pyre_cached("([A-Za-z_]\\w*)\\s*([(\\[])", 0);
+    static PyRe *re;
+    if (!re) re = pyre_cached("([A-Za-z_]\\w*)\\s*([(\\[])", 0);
+    return re;
 }
 
 PyRe *ct_end_re(void)
 {
-    return pyre_cached("^\\s*pl_char_move2?\\s*\\((.+)\\)\\s*<\\s*0\\s*$", PYRE_S);
+    static PyRe *re;
+    if (!re) re = pyre_cached("^\\s*pl_char_move2?\\s*\\((.+)\\)\\s*<\\s*0\\s*$", PYRE_S);
+    return re;
 }
 
 PyRe *ct_ptr_cast_re(void)
 {
-    return pyre_cached("^\\(\\s*[A-Za-z_]\\w*(?:\\s+[A-Za-z_]\\w*)*\\s*\\*+\\s*\\)\\s*", 0);
+    static PyRe *re;
+    if (!re) re = pyre_cached("^\\(\\s*[A-Za-z_]\\w*(?:\\s+[A-Za-z_]\\w*)*\\s*\\*+\\s*\\)\\s*", 0);
+    return re;
 }
 
 PyRe *ct_alias_name_re(void)
 {
-    return pyre_cached("([A-Za-z_]\\w*\\s*->\\s*[A-Za-z_]\\w*|[A-Za-z_]\\w*)\\s*$", 0);
+    static PyRe *re;
+    if (!re) re = pyre_cached("([A-Za-z_]\\w*\\s*->\\s*[A-Za-z_]\\w*|[A-Za-z_]\\w*)\\s*$", 0);
+    return re;
 }
 
 static PyRe *ws_re(void)
 {
-    return pyre_cached("\\s+", 0);
+    static PyRe *re;
+    if (!re) re = pyre_cached("\\s+", 0);
+    return re;
 }
 
 static PyRe *defines_re(void)
 {
-    return pyre_cached("^[ \\t]*#[ \\t]*define[ \\t]+(\\w+)[ \\t]+(0[xX][0-9a-fA-F]+|\\d+)[uUlL]*\\b", PYRE_M);
+    static PyRe *re;
+    if (!re) re = pyre_cached("^[ \\t]*#[ \\t]*define[ \\t]+(\\w+)[ \\t]+(0[xX][0-9a-fA-F]+|\\d+)[uUlL]*\\b", PYRE_M);
+    return re;
 }
 
 /* ---- repr ---- */

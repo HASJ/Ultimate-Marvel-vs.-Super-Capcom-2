@@ -367,13 +367,65 @@ char *util_read_text(const char *path)
     return s;
 }
 
-bool util_write_bytes(const char *path, const void *data, size_t len)
+static bool write_in_place(const char *path, const void *data, size_t len)
 {
     FILE *f = fopen(path, "wb");
     bool ok;
     if (!f) return false;
     ok = len == 0 || fwrite(data, 1, len, f) == len;
     return fclose(f) == 0 && ok;
+}
+
+/* The number of names (hard links) the existing file at path has; 0 when there is no file or it cannot be asked. */
+static unsigned long link_count(const char *path)
+{
+#ifdef _WIN32
+    BY_HANDLE_FILE_INFORMATION info;
+    unsigned long n = 0;
+    HANDLE h = CreateFileA(path, FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
+                           OPEN_EXISTING, 0, NULL);
+    if (h == INVALID_HANDLE_VALUE) return 0;
+    if (GetFileInformationByHandle(h, &info) && !(info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY))
+        n = info.nNumberOfLinks;
+    CloseHandle(h);
+    return n;
+#else
+    struct stat st;
+    return stat(path, &st) == 0 && S_ISREG(st.st_mode) ? (unsigned long)st.st_nlink : 0;
+#endif
+}
+
+/* A file with more than one name (src_stage links the headers of a mirror to the repository's) is never written in place,
+ * which would change every name's bytes: the new bytes go to a new file next to it, which then takes path's name, so the
+ * other names keep the old file. */
+static bool write_replacing(const char *path, const void *data, size_t len)
+{
+    static long serial;
+    StrBuf tmp;
+    bool ok;
+    sb_init(&tmp);
+#ifdef _WIN32
+    sb_printf(&tmp, "%s.~wl%08lx%08lx", path, (unsigned long)GetCurrentProcessId(),
+              (unsigned long)InterlockedIncrement(&serial));
+#else
+    sb_printf(&tmp, "%s.~wl%08lx", path, (unsigned long)++serial);
+#endif
+    ok = write_in_place(tmp.s, data, len);
+#ifdef _WIN32
+    ok = ok && MoveFileExA(tmp.s, path, MOVEFILE_REPLACE_EXISTING);
+    if (!ok) DeleteFileA(tmp.s);
+#else
+    ok = ok && rename(tmp.s, path) == 0;
+    if (!ok) remove(tmp.s);
+#endif
+    sb_free(&tmp);
+    return ok;
+}
+
+bool util_write_bytes(const char *path, const void *data, size_t len)
+{
+    if (link_count(path) > 1) return write_replacing(path, data, len);
+    return write_in_place(path, data, len);
 }
 
 bool util_write_text(const char *path, const char *text)

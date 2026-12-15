@@ -798,11 +798,13 @@ const RrfFileTables *rrf_file_tables(int char_id)
     bool first = true;
     if (char_id < 0 || char_id > 255) util_die("rrf_file_tables: id %d", char_id);
     if (cache[char_id]) {
-        char rel[64];
-        snprintf(rel, sizeof rel, "src/s_pl%02x.c", char_id);
-        input_log_note_join(calc_root(), rel);
-        snprintf(rel, sizeof rel, "include/pl%02x_def.h", char_id);
-        input_log_note_join(calc_root(), rel);
+        if (input_log_active()) {
+            char rel[64];
+            snprintf(rel, sizeof rel, "src/s_pl%02x.c", char_id);
+            input_log_note_join(calc_root(), rel);
+            snprintf(rel, sizeof rel, "include/pl%02x_def.h", char_id);
+            input_log_note_join(calc_root(), rel);
+        }
         return cache[char_id];
     }
     sb_init(&text);
@@ -968,8 +970,10 @@ CalcVal rrf_moved(CalcArena *a, const RrfRef *p, int64_t k)
 
 const CalcSet *rrf_float_vars(const CalcMap *vars)
 {
+    static CalcSym key; /* interned once: this runs for every name of every float expression */
     CalcVal v;
-    if (!vars || !calc_map_get(vars, calc_sym("$float"), &v)) return NULL;
+    if (!key) key = calc_sym("$float");
+    if (!vars || !calc_map_get(vars, key, &v)) return NULL;
     if (v.kind != CV_NAMES || !v.u.names || !calc_set_len(v.u.names)) return NULL;
     return v.u.names;
 }

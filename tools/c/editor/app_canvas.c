@@ -1306,7 +1306,21 @@ bool app_try_redraw_canvas(App *app)
 
 void app_redraw_canvas(App *app)
 {
+    if (app->redraws_deferred) {
+        app->canvas_owed = true;
+        return;
+    }
     (void)redraw_canvas(app);
+}
+
+void app_defer_redraws(App *app, bool defer)
+{
+    app->redraws_deferred = defer;
+    if (defer) return;
+    bool canvas = app->canvas_owed, proj = app->proj_owed, force = app->proj_owed_force;
+    app->canvas_owed = app->proj_owed = app->proj_owed_force = false;
+    if (proj) app_refresh_projectiles(app, force);
+    if (canvas) app_redraw_canvas(app);
 }
 
 /* ---- Mouse Hitbox Resizing & Moving (app.py:3599-3769) ---- */

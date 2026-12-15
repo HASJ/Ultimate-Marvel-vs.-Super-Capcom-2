@@ -17,7 +17,11 @@
  * The suite has four parts (test.h), each with its own copy of the inputs: the --jobs cases and the measured-folder case,
  * without a full run; then, each after a full run of its own, the stamp, selection and executable cases; the equality with
  * a second full run (and --changed after INDEX.md is damaged); and the run with failing children. Run whole, they share one
- * copy and one full run. */
+ * copy and one full run.
+ *
+ * The out-roots start with the char_XX.ms times of the last pages store fill (seed_times), so that the full runs split the
+ * characters between their jobs by weight from the start. A run that names no --jobs is given MVC2_GEN_JOBS's value, at
+ * least 2, when a parallel test run sets it (jobs_for_runs), else gen_movelists' default. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -274,24 +278,73 @@ static bool trees_equal(const char *a, const char *b)
 
 /* ---- runs of gen_movelists ---- */
 
+/* The --jobs given to a run that names none, as text in buf, or NULL to give none (gen_movelists' own default). Under a
+ * parallel test run MVC2_GEN_JOBS caps the processes of a run that names no --jobs (tests/runner.c); the cases here need a full
+ * run made by child processes (case_jobs_partial makes some of them fail on purpose), so the value is at least 2. */
+static const char *jobs_for_runs(char buf[16])
+{
+    const char *env = getenv("MVC2_GEN_JOBS");
+    int64_t n;
+    if (!env || !*env || !util_py_int(env, 10, &n) || n < 1 || n > 64) return NULL;
+    snprintf(buf, 16, "%d", n < 2 ? 2 : (int)n);
+    return buf;
+}
+
+/* The char_XX.ms times of the last pages store fill (<build>/suite_times/gen_ms, test_pages_generated.c) copied into
+ * out_root's stamps folder, where gen_movelists reads them to balance the characters between its jobs: a full run on a fresh
+ * out-root would otherwise split them blindly. Only files of 1 to 10 digits are copied (gen_movelists reads nothing else);
+ * a run writes its own times over them. The stamps folder holds them beside the stamps, which they are not
+ * (stamp_states and tree_files look at neither). */
+static void seed_times(const char *out_root)
+{
+    char *from = util_path_join(test_build_dir(), "suite_times/gen_ms"), *to = util_path_join(out_root, "tools/movelist_stamps");
+    StrList names = util_list_dir(from, "char_*.ms");
+    if (names.n) util_mkdirs(to);
+    for (size_t i = 0; i < names.n; i++) {
+        char *a = util_path_join(from, names.v[i]), *b = util_path_join(to, names.v[i]);
+        size_t len = 0, n, digits;
+        unsigned char *data = util_read_bytes(a, &len);
+        if (data) {
+            n = len;
+            while (n && (data[n - 1] == '\n' || data[n - 1] == '\r')) n--;
+            for (digits = 0; digits < n && data[digits] >= '0' && data[digits] <= '9'; digits++) {}
+            if (digits == n && n >= 1 && n <= 10) util_write_bytes(b, data, n); /* a file that cannot be written only costs balance */
+        }
+        free(data);
+        free(a);
+        free(b);
+    }
+    strlist_free(&names);
+    free(to);
+    free(from);
+}
+
 /* Runs the built gen_movelists with the arguments after --repo-root and --out-root; the standard output goes to *out, the
- * standard error to *err (either may be NULL). */
+ * standard error to *err (either may be NULL). A run whose arguments name no --jobs gets jobs_for_runs' value. */
 static int run_gen_exe(const char *program, const char *repo, const char *out_root, const char *const *extra, size_t n_extra,
                        char **out, char **errout)
 {
     char *exe = program ? util_xstrdup(program) : program_path("gen_movelists.exe");
-    const char *argv[12];
+    const char *argv[14];
     size_t argc = 0;
     ProcResult res;
     ProcOptions opt = {0};
-    char *err = NULL;
+    char *err = NULL, jobs_buf[16];
+    const char *jobs = jobs_for_runs(jobs_buf);
     int code = -1;
     argv[argc++] = exe;
     argv[argc++] = "--repo-root";
     argv[argc++] = repo;
     argv[argc++] = "--out-root";
     argv[argc++] = out_root;
-    for (size_t i = 0; i < n_extra && argc < sizeof argv / sizeof *argv; i++) argv[argc++] = extra[i];
+    for (size_t i = 0; i < n_extra && argc < sizeof argv / sizeof *argv; i++) {
+        if (!strcmp(extra[i], "--jobs")) jobs = NULL;
+        argv[argc++] = extra[i];
+    }
+    if (jobs && argc + 2 <= sizeof argv / sizeof *argv) {
+        argv[argc++] = "--jobs";
+        argv[argc++] = jobs;
+    }
     opt.timeout_ms = 900000;
     if (out) *out = util_xstrdup("");
     if (errout) *errout = util_xstrdup("");
@@ -879,6 +932,7 @@ static void case_equal_to_full(const Trees *t)
     check_set(t, NULL, "", "after the run for the value edit");
 
     put_measured(t->out2);
+    seed_times(t->out2);
     CHECK_INT_EQ(run_gen(t->repo, t->out2, NULL, 0, NULL), 0); /* the second full run: the reference */
     CHECK(trees_equal(t->out1, t->out2));
     case_shared_outputs(t); /* with the edit still in place, so that out1 stays the tree of these inputs */
@@ -1117,6 +1171,7 @@ void suite_pages_changed(void)
     t.keys05 = NULL;
     copy_inputs(t.repo);
     put_measured(t.out1);
+    seed_times(t.out1);
     /* part 1 needs no full run; parts 2 to 4 each make their own (whole, the suite makes one for all of them) */
     if (test_part_has(0)) {
         case_jobs_equal(&t);

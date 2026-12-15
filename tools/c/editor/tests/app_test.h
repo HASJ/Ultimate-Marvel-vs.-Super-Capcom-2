@@ -58,6 +58,16 @@ static inline App *app_test_open_app(Tkc *tk)
     return app;
 }
 
+/* app_test_open_app on char_id: the one character the window loads (app_new loads 00) */
+static inline App *app_test_open_app_on(Tkc *tk, int char_id)
+{
+    bool (*saved_theme)(void) = app_theme_uses_dark;
+    app_theme_uses_dark = app_test_dark;
+    App *app = app_new_with_char(tk, test_root(), char_id);
+    app_theme_uses_dark = saved_theme;
+    return app;
+}
+
 /* errors must live until app_test_close. NULL means Tk could not start. */
 static inline App *app_test_open(int *errors)
 {
@@ -149,10 +159,19 @@ static inline void app_test_close(App *app, int *errors)
  *     OPEN(id):  App *app = app_test_shared_get(id);     CHECK(app != NULL); if (!app) return;
  *     the test:  as before, on app
  *     the end:   app_test_shared_end();                  (where app_test_close(app, &errors) stood, REQUIRE's too)
- *     suite end: app_test_shared_close();                (once, after the last test)
+ *     suite end: app_test_shared_close();                (once, after the last test: destroys the editor)
  *
- * app_test_shared_get opens the editor on first use (app_new has loaded character 00) and loads char_id only when the
- * editor shows another character or the last test left it unclean; a test that only reads costs no load.
+ * The editor lives in key_event_fixture.c, one per thread (a Tcl interpreter belongs to the thread that made it: a suite
+ * run on a private desktop's thread, key_event_suite, has its own). app_test_shared_close, at the end of each suite,
+ * destroys it (the root, then the App, then the bridge, as app_test_close; the Tk error counter checked), so every suite
+ * starts on a new window; app_test_shared_destroy does the same inside a suite whose next test needs a fresh Tk root. An
+ * editor of the main thread still open when the process exits (a suite that ended early) is destroyed then (atexit).
+ *
+ * app_test_shared_get opens the editor on first use, on char_id itself (app_new_with_char: the one load), and loads
+ * char_id only when the editor shows another character or the last test left it unclean; a test that only reads costs no
+ * load. The characters it keeps for switches (MVC2_EDITOR_KEEP, default 40: char_keep.h) are 4 in a run that does all
+ * its suites in one process (the 32-bit memory checks of the --jobs 1 run hold), 16 in a parallel child (runner.c: its
+ * scratch folder is <run>/job<k>), unless the environment says otherwise.
  * app_test_shared_end checks the Tk error counter (and resets it) and puts back what a test may have replaced (the
  * message hook, tool argv, game_root, rebuild_cmake, test_spawn, app_clock). Then, unless the test called
  * app_test_shared_taint(), it brings the editor back to the loaded state the cheap way: when the data differ from the
@@ -166,9 +185,10 @@ static inline void app_test_close(App *app, int *errors)
  * What the checks cannot see: the editor's own source mirror (a test that writes into app->src_stage->mirror, or
  * points the stage at another root), widgets a test destroys, and ui variables a test leaves changed. The first two
  * call app_test_shared_taint() (the next get reloads) or keep a private app_test_open; the last a test puts back
- * itself (a test that types into a spinbox or flips a checkbox restores the variable before it ends). Keep a private
- * open for a test about app_new/app_free/closing, state remembered between runs, the theme at start, a failed load, or
- * anything that leaves Tk state you cannot put back, and say why in a comment on the test. */
+ * itself (a test that types into a spinbox or flips a checkbox restores the variable before it ends). A test that
+ * points app->repo_root at a fixture puts it back with app_test_rebind_root. Keep a private open for a test about
+ * app_new/app_free/closing, state remembered between runs, the theme at start, a failed load, or anything that leaves
+ * Tk state you cannot put back, and say why in a comment on the test. */
 typedef struct {
     App *app;
     int errors;
@@ -177,16 +197,42 @@ typedef struct {
     __typeof__(((App *)0)->test_spawn) test_spawn;
 } AppTestShared;
 
-static inline AppTestShared *app_test_shared_state(void)
-{
-    static AppTestShared shared;
-    return &shared;
-}
+/* key_event_fixture.c: this thread's shared editor */
+AppTestShared *app_test_shared_state(void);
+/* key_event_fixture.c: destroys this thread's editor when the process exits (the main thread's; once) */
+void app_test_shared_at_exit(void (*destroy)(void));
+/* key_event_fixture.c: whether this thread runs a key_event_suite */
+bool key_event_on_private_desktop(void);
 
 /* The next app_test_shared_get reloads the character, whatever the checks of app_test_shared_end say. */
 static inline void app_test_shared_taint(void)
 {
     app_test_shared_state()->tainted = true;
+}
+
+/* A parallel child of the runner: its scratch folder is <run folder>/job<k> (runner.c, run_parallel). */
+static inline bool app_test_parallel_child(void)
+{
+    const char *tmp = test_tmp();
+    const char *base = tmp + strlen(tmp);
+    while (base > tmp && base[-1] != '\\' && base[-1] != '/') base--;
+    if (strncmp(base, "job", 3) || !base[3]) return false;
+    for (const char *p = base + 3; *p; p++)
+        if (*p < '0' || *p > '9') return false;
+    return true;
+}
+
+/* As app_test_close, for the shared editor: the root, the App, the bridge; the error counter checked. The next
+ * app_test_shared_get builds a new one. */
+static inline void app_test_shared_destroy(void)
+{
+    AppTestShared *s = app_test_shared_state();
+    if (!s->app) return;
+    App *app = s->app;
+    s->app = NULL;
+    s->tainted = false;
+    app_test_close(app, &s->errors);
+    s->errors = 0;
 }
 
 /* NULL (after a failed CHECK) when the editor did not open or char_id did not load. */
@@ -195,11 +241,14 @@ static inline App *app_test_shared_get(int char_id)
     AppTestShared *s = app_test_shared_state();
     if (!s->app) {
         /* the editor keeps recently shown characters (MVC2_EDITOR_KEEP, default 40: char_keep.h); the many tests that load
-         * characters one after another need only a few, so the shared editor keeps 4 unless the run says otherwise */
-        if (!getenv("MVC2_EDITOR_KEEP")) _putenv("MVC2_EDITOR_KEEP=4");
-        s->app = app_test_open(&s->errors);
+         * characters one after another need only a few: 4 in a run of every suite in one process, whose 32-bit memory
+         * must hold the whole run, 16 in a parallel child, which runs a share of the suites */
+        if (!getenv("MVC2_EDITOR_KEEP")) _putenv(app_test_parallel_child() ? "MVC2_EDITOR_KEEP=16" : "MVC2_EDITOR_KEEP=4");
+        Tkc *tk = app_test_open_tk(&s->errors);
+        s->app = tk ? app_test_open_app_on(tk, char_id) : NULL;
         CHECK(s->app != NULL);
         if (!s->app) return NULL;
+        if (!key_event_on_private_desktop()) app_test_shared_at_exit(app_test_shared_destroy);
         s->game_root = s->app->game_root;
         s->rebuild_cmake = s->app->rebuild_cmake;
         s->test_spawn = s->app->test_spawn;
@@ -268,13 +317,26 @@ static inline void app_test_shared_end(void)
     else app_test_shared_forget_history(app);
 }
 
+/* A test that pointed the shared editor at a fixture repository (app->repo_root, the backup manager) puts back the
+ * real one, test_root(), and the next get reloads the character from it. */
+static inline void app_test_rebind_root(App *app)
+{
+    if (strcmp(app->repo_root, test_root())) {
+        free(app->repo_root);
+        app->repo_root = util_xstrdup(test_root());
+    }
+    backup_git_manager_free(&app->backup_mgr);
+    backup_git_manager_init(&app->backup_mgr, app->repo_root);
+    app_test_shared_taint();
+}
+
+/* The end of a suite: the editor is destroyed (app_test_shared_destroy), so the next suite starts on a window of its own.
+ * Kept across suites, it carried what one suite leaves in the window and the App that no test of it puts back (the Output
+ * pane unfolded, folded groups, rows of the reverse beat table...), which the next suite's first test reads as the
+ * state of a new window; a suite reloads its character anyway, so keeping it would have saved only the window's build. */
 static inline void app_test_shared_close(void)
 {
-    AppTestShared *s = app_test_shared_state();
-    if (!s->app) return;
-    App *app = s->app;
-    s->app = NULL;
-    app_test_close(app, &s->errors);
+    app_test_shared_destroy();
 }
 
 /* An error report (app_report_error) said text: the status line is text, the Output pane is open and its last line is

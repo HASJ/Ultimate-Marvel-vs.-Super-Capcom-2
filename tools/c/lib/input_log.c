@@ -60,7 +60,7 @@ static _Thread_local bool noting; /* set while a note lists a folder, so that th
 /* The paths noted lately, by absolute spelling, with the generation of the stack they were noted under (the logs pushed, which
  * only ever gain entries): a note of a path that is in it, under the same stack, would add nothing. A build reads a few
  * hundred files over and over, so this saves the work of the note for most of them. */
-#define NOTE_MEMO 256
+#define NOTE_MEMO 2048
 static _Thread_local struct {
     char *path;
     uint64_t gen;
@@ -517,11 +517,35 @@ bool input_log_exe_path(char *out, size_t cap)
 
 void input_log_note_join(const char *root, const char *rel)
 {
-    char *path;
+    char buf[512];
+    bool absolute;
+    size_t la, lb, need_sep;
     if (!input_log_active()) return;
-    path = util_path_join(root, rel);
-    input_log_note_file(path);
-    free(path);
+    absolute = rel[0] == '/' || rel[0] == '\\';
+#ifdef _WIN32
+    absolute = absolute || (((rel[0] | 0x20) >= 'a' && (rel[0] | 0x20) <= 'z') && rel[1] == ':');
+#endif
+    if (absolute || root[0] == '\0') {
+        input_log_note_file(rel);
+        return;
+    }
+    if (rel[0] == '\0') {
+        input_log_note_file(root);
+        return;
+    }
+    la = strlen(root);
+    lb = strlen(rel);
+    need_sep = (root[la - 1] == '/' || root[la - 1] == '\\') ? 0 : 1;
+    if (la < sizeof buf && lb < sizeof buf && la + need_sep + lb < sizeof buf) {
+        memcpy(buf, root, la);
+        if (need_sep) buf[la] = '/';
+        memcpy(buf + la + need_sep, rel, lb + 1);
+        input_log_note_file(buf);
+    } else {
+        char *path = util_path_join(root, rel);
+        input_log_note_file(path);
+        free(path);
+    }
 }
 
 void input_log_names_hash(const StrList *names, char hex[65])

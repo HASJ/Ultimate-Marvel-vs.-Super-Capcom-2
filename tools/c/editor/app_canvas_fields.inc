@@ -16,3 +16,6 @@
     bool readout_on;          /* the pointer is over the canvas */
     double readout_px[2];     /* where it is, in canvas pixels */
     int wheel_rest;           /* wheel %D not yet a whole notch (120): finer wheels add up to a zoom step */
+    /* app_defer_redraws: while set, app_redraw_canvas and app_refresh_projectiles only note that they are owed */
+    bool redraws_deferred;
+    bool canvas_owed, proj_owed, proj_owed_force;

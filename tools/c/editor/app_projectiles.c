@@ -1501,6 +1501,11 @@ static void add_tab(App *app)
 void app_refresh_projectiles(App *app, bool force)
 {
     if (!app->insp) return;
+    if (app->redraws_deferred) { /* app_defer_redraws: paid when it is cleared */
+        app->proj_owed = true;
+        app->proj_owed_force = app->proj_owed_force || force;
+        return;
+    }
     Tkc *tk = app->tk;
     app_shots_model_check(app); /* the preview of another move or data goes */
     const SgEntry *e = NULL;

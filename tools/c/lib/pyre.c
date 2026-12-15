@@ -307,28 +307,58 @@ void pyre_free(PyRe *re)
     free(re);
 }
 
+typedef struct {
+    PyRe *re;
+    int flags; /* caller's flags argument (pyre_compile normalizes re->flags) */
+} PyReCacheSlot;
+
+static uint32_t cache_hash(const char *pattern, int flags)
+{
+    uint32_t h = 2166136261u;
+    for (const unsigned char *p = (const unsigned char *)pattern; *p; p++) h = (h ^ *p) * 16777619u;
+    h ^= (uint32_t)flags * 2654435761u;
+    return h;
+}
+
+static void cache_grow(PyReCacheSlot **slots, size_t *cap)
+{
+    size_t ncap = *cap ? *cap * 2 : 256, nmask = ncap - 1;
+    PyReCacheSlot *nslots = util_xcalloc(ncap, sizeof *nslots);
+    for (size_t i = 0; i < *cap; i++) {
+        if (!(*slots)[i].re) continue;
+        size_t j = (size_t)cache_hash((*slots)[i].re->pattern, (*slots)[i].flags) & nmask;
+        while (nslots[j].re) j = (j + 1) & nmask;
+        nslots[j] = (*slots)[i];
+    }
+    free(*slots);
+    *slots = nslots;
+    *cap = ncap;
+}
+
 PyRe *pyre_cached(const char *pattern, int flags)
 {
-    static StrMap cache;
-    static bool ready = false;
-    StrBuf key;
-    SmapVal v;
+    static PyReCacheSlot *slots;
+    static size_t cap, count;
+    uint32_t h = cache_hash(pattern, flags);
+    size_t idx;
     PyRe *re;
     char *err = NULL;
-    if (!ready) {
-        smap_init(&cache);
-        ready = true;
-    }
-    sb_init(&key);
-    sb_printf(&key, "%d:%s", flags, pattern);
-    if (smap_get(&cache, key.s, &v)) {
-        sb_free(&key);
-        return v.p;
+    if (!slots) cache_grow(&slots, &cap);
+    idx = (size_t)h & (cap - 1);
+    while (slots[idx].re) {
+        if (slots[idx].flags == flags && strcmp(slots[idx].re->pattern, pattern) == 0) return slots[idx].re;
+        idx = (idx + 1) & (cap - 1);
     }
     re = pyre_compile(pattern, flags, &err);
     if (!re) util_die("bad regex %s: %s", pattern, err);
-    smap_set(&cache, key.s, smap_val_p(re));
-    sb_free(&key);
+    if ((count + 1) * 10 >= cap * 7) {
+        cache_grow(&slots, &cap);
+        idx = (size_t)h & (cap - 1);
+        while (slots[idx].re) idx = (idx + 1) & (cap - 1);
+    }
+    slots[idx].re = re;
+    slots[idx].flags = flags;
+    count++;
     return re;
 }
 

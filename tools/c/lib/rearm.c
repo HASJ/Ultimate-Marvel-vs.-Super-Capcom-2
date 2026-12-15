@@ -172,17 +172,23 @@ bool rearm_nml_group(int64_t group, int64_t *stance, int64_t *pk, int64_t *atck_
 
 static PyRe *reset_re(void)
 {
-    return pyre_cached("^\\s*(?:HIT_RESET\\s*\\(\\s*pl_w\\s*\\)|pl_w->hit_flag\\s*=(?!=)(?:[^;]*=)?\\s*0\\s*)\\s*$", 0);
+    static PyRe *re;
+    if (!re) re = pyre_cached("^\\s*(?:HIT_RESET\\s*\\(\\s*pl_w\\s*\\)|pl_w->hit_flag\\s*=(?!=)(?:[^;]*=)?\\s*0\\s*)\\s*$", 0);
+    return re;
 }
 
 static PyRe *prm_clear_re(void)
 {
-    return pyre_cached("^\\s*pl_w->cg_prm\\s*=\\s*0\\s*$", 0);
+    static PyRe *re;
+    if (!re) re = pyre_cached("^\\s*pl_w->cg_prm\\s*=\\s*0\\s*$", 0);
+    return re;
 }
 
 static PyRe *field_re(void)
 {
-    return pyre_cached("pl_w->cg_(type|flag1|prm)\\b|HI_BYTE\\(\\s*pl_w->cg_rival\\s*\\)", 0);
+    static PyRe *re;
+    if (!re) re = pyre_cached("pl_w->cg_(type|flag1|prm)\\b|HI_BYTE\\(\\s*pl_w->cg_rival\\s*\\)", 0);
+    return re;
 }
 
 /* ---- the re-arm sites of a file ---- */

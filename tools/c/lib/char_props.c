@@ -47,20 +47,37 @@ static double f32(double x)
  * Reading C
  * --------------------------------------------------------------------------- */
 
-static char *cp_mask_fn(const PyReMatch *m, void *ctx)
-{
-    ptrdiff_t s = pyre_m_start(m, 0), e = pyre_m_end(m, 0);
-    char *out = util_xstrndup(m->subject + s, (size_t)(e - s));
-    (void)ctx;
-    for (char *p = out; *p; p++)
-        if (*p != '\n') *p = ' ';
-    return out;
-}
-
-/* _mask: every comment turned into spaces (newlines kept), so offsets and line numbers stay the same */
+/* _mask: every comment turned into spaces (newlines kept), so offsets and line numbers stay the same. The Python's
+ * re.sub of the block-or-line comment pattern (re.S) as one scan: from left to right, a block opener with a closer after
+ * it is a comment up to the first such closer (an opener with none matches neither branch and is passed by one
+ * character), and "//" is one up to the line's end. */
 static char *cp_mask(const char *text)
 {
-    return pyre_sub_fn(pyre_cached("/\\*.*?\\*/|//[^\\n]*", PYRE_S), cp_mask_fn, NULL, text, 0, NULL);
+    size_t n = strlen(text), i = 0;
+    char *out = util_xstrndup(text, n);
+    bool closer_left = true; /* false once no closer follows: none follows any later opener either */
+    while (i + 1 < n) {
+        size_t end = 0;
+        if (text[i] == '/' && text[i + 1] == '*') {
+            const char *close = closer_left ? strstr(text + i + 2, "*/") : NULL;
+            if (!close) {
+                closer_left = false;
+                i++;
+                continue;
+            }
+            end = (size_t)(close - text) + 2;
+        } else if (text[i] == '/' && text[i + 1] == '/') {
+            const char *nl = strchr(text + i + 2, '\n');
+            end = nl ? (size_t)(nl - text) : n;
+        } else {
+            i++;
+            continue;
+        }
+        for (size_t k = i; k < end; k++)
+            if (out[k] != '\n') out[k] = ' ';
+        i = end;
+    }
+    return out;
 }
 
 static int64_t cp_line_of(const char *text, size_t offset)

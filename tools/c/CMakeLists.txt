@@ -101,6 +101,10 @@ add_dependencies(tools_c_tests measure_movelists measure_cli_fixture)
 
 enable_testing()
 add_test(NAME tools_c_tests COMMAND tools_c_tests)
+# The fast tier (tests/runner.c --fast: seconds in all), only under `ctest -C Fast -L fast`, so a plain ctest still
+# runs every suite once.
+add_test(NAME tools_c_tests_fast CONFIGURATIONS Fast COMMAND tools_c_tests --fast)
+set_tests_properties(tools_c_tests_fast PROPERTIES LABELS fast)
 
 # The move editor (tools/c/editor): the Tk bridge and the window modules in the library mvc2editor, their tests in
 # move_editor_tests. Tcl/Tk 8.6 comes from the MSYS2 mingw32 toolchain and only the editor links it, not mvc2tools.
@@ -196,6 +200,8 @@ if(MVC2_EDITOR)
   target_include_directories(move_editor_tests SYSTEM PRIVATE ${MVC2_TCL_INCLUDE_DIR})
   target_link_libraries(move_editor_tests PRIVATE mvc2editor)
   add_test(NAME move_editor_tests COMMAND move_editor_tests)
+  add_test(NAME move_editor_tests_fast CONFIGURATIONS Fast COMMAND move_editor_tests --fast)
+  set_tests_properties(move_editor_tests_fast PROPERTIES LABELS fast)
 
   # The program: the Windows GUI subsystem, so that no console window opens.
   # move_editor.rc holds the icon (Strider's Formation B), which app_shell.c also gives the Tk windows.

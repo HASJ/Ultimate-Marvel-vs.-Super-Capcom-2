@@ -35,11 +35,15 @@ static PyRe *hit_stop_read_re(void) /* _HIT_STOP_READ_RE */
 }
 static PyRe *call_paren_re(void)
 {
-    return pyre_cached("\\b([A-Za-z_]\\w*)\\s*\\(", 0);
+    static PyRe *re;
+    if (!re) re = pyre_cached("\\b([A-Za-z_]\\w*)\\s*\\(", 0);
+    return re;
 }
 static PyRe *call_bracket_re(void)
 {
-    return pyre_cached("\\b([A-Za-z_]\\w*)\\s*\\[", 0);
+    static PyRe *re;
+    if (!re) re = pyre_cached("\\b([A-Za-z_]\\w*)\\s*\\[", 0);
+    return re;
 }
 static PyRe *site_re(void) /* _call_sites */
 {

@@ -275,10 +275,21 @@ static void test_a_box_cannot_be_resized_below_one(App *app)
     CHECK(box_key_setup(app));
     app_test_clock_set(100.0);
     app_test_clock_step(0.01);
-    for (int i = 0; i < 500; i++) app_press_key(app, "<Alt-Left>", app->canvas, 1u);
+    /* Shift+Alt shrinks by 8 a press: the presses that reach 1 (each redraws the whole canvas), then 5 into the clamp */
+    int64_t w0 = hb_of(app, NULL)->w, h0 = hb_of(app, NULL)->h;
+    for (int64_t i = 0; i <= w0 / 8 + 1 && hb_of(app, NULL)->w > 1; i++) app_press_key(app, "<Alt-Left>", app->canvas, 1u);
     CHECK_INT_EQ(hb_of(app, NULL)->w, 1);
-    for (int i = 0; i < 500; i++) app_press_key(app, "<Alt-Up>", app->canvas, 1u);
+    for (int i = 0; i < 5; i++) {
+        app_press_key(app, "<Alt-Left>", app->canvas, 1u);
+        CHECK_INT_EQ(hb_of(app, NULL)->w, 1);
+    }
+    for (int64_t i = 0; i <= h0 / 8 + 1 && hb_of(app, NULL)->h > 1; i++) app_press_key(app, "<Alt-Up>", app->canvas, 1u);
     CHECK_INT_EQ(hb_of(app, NULL)->h, 1);
+    for (int i = 0; i < 5; i++) {
+        app_press_key(app, "<Alt-Up>", app->canvas, 1u);
+        CHECK_INT_EQ(hb_of(app, NULL)->h, 1);
+        CHECK_INT_EQ(hb_of(app, NULL)->w, 1);
+    }
 }
 
 /* BoxKeyTests.test_a_burst_of_arrow_presses_is_one_undo_step (tools/move_editor/test_keyboard2.py) */

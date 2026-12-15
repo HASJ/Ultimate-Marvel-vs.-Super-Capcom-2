@@ -22,53 +22,71 @@ static const int WALK_FREE[] = {RRX_W_PLS, RRX_W_PLS_ST, RRX_W_SHL, RRX_W_SHL_ST
 
 static PyRe *re_lw_macro(void)
 {
-    return pyre_cached(
+    static PyRe *re;
+    if (!re) re = pyre_cached(
         "^\\s*#\\s*define\\s+((?:SHL|PLS)[0-9A-F]{2}_[0-9A-F]{2}_LW)\\s*\\(\\s*\\w+\\s*\\)\\s*"
         "\\(\\s*\\([^)]*\\*\\s*\\)\\s*(?:&\\s*\\(?\\s*\\w+\\s*\\)?\\s*->\\s*(?:obj_flag|obj_mtx)\\b|"
         "EF_WK\\s*\\(\\s*\\w+\\s*\\)\\s*->\\s*work\\b)",
         PYRE_M);
+    return re;
 }
 
 static PyRe *re_offset(void)
 {
-    return pyre_cached("^\\s*(?:struct\\s+)?[A-Za-z_]\\w*\\s*\\**\\s*\\(?\\**\\s*(\\w+)[^;]*;\\s*/\\*\\s*([0-9a-f]{3})\\b",
+    static PyRe *re;
+    if (!re) re = pyre_cached("^\\s*(?:struct\\s+)?[A-Za-z_]\\w*\\s*\\**\\s*\\(?\\**\\s*(\\w+)[^;]*;\\s*/\\*\\s*([0-9a-f]{3})\\b",
                        PYRE_M);
+    return re;
 }
 
 static PyRe *re_atck_flag_write(void)
 {
-    return pyre_cached("->\\s*atck_flag\\s*(?:[|]?=)(?!=)\\s*(?!0\\s*;)", 0);
+    static PyRe *re;
+    if (!re) re = pyre_cached("->\\s*atck_flag\\s*(?:[|]?=)(?!=)\\s*(?!0\\s*;)", 0);
+    return re;
 }
 
 static PyRe *re_member(void)
 {
-    return pyre_cached("^\\s*(Uint8|Sint8|Uint16|Sint16|Uint32|Sint32)\\s+(\\w+)\\s*(?:\\[[^\\]]*\\])?\\s*;", PYRE_M);
+    static PyRe *re;
+    if (!re) re = pyre_cached("^\\s*(Uint8|Sint8|Uint16|Sint16|Uint32|Sint32)\\s+(\\w+)\\s*(?:\\[[^\\]]*\\])?\\s*;", PYRE_M);
+    return re;
 }
 
 static PyRe *re_anchor_bad(void)
 {
-    return pyre_cached("\\bspd\\s*\\.\\s*x\\b|->\\s*pos\\s*=(?!=)|&\\s*\\w+\\s*->\\s*pos\\b|\\bpos\\s*\\.\\s*x\\s*(?:\\+\\+|--)",
+    static PyRe *re;
+    if (!re) re = pyre_cached("\\bspd\\s*\\.\\s*x\\b|->\\s*pos\\s*=(?!=)|&\\s*\\w+\\s*->\\s*pos\\b|\\bpos\\s*\\.\\s*x\\s*(?:\\+\\+|--)",
                        0);
+    return re;
 }
 
 static PyRe *re_pos_x_write(void)
 {
-    return pyre_cached("(\\w+)\\s*->\\s*pos\\.x\\s*([-+*/]?=)(?!=)\\s*([^;]*);", 0);
+    static PyRe *re;
+    if (!re) re = pyre_cached("(\\w+)\\s*->\\s*pos\\.x\\s*([-+*/]?=)(?!=)\\s*([^;]*);", 0);
+    return re;
 }
 
 static PyRe *re_anchor_rhs(void)
 {
-    return pyre_cached("^\\w+\\s*->\\s*master_w\\s*->\\s*pos\\.x$", 0);
+    static PyRe *re;
+    if (!re) re = pyre_cached("^\\w+\\s*->\\s*master_w\\s*->\\s*pos\\.x$", 0);
+    return re;
 }
 
 static PyRe *re_offset_x(void)
 {
-    return pyre_cached("^DOT_X\\s*\\(\\s*(\\d+(?:\\.\\d*)?)f?\\s*\\)$", 0);
+    static PyRe *re;
+    if (!re) re = pyre_cached("^DOT_X\\s*\\(\\s*(\\d+(?:\\.\\d*)?)f?\\s*\\)$", 0);
+    return re;
 }
 
 static PyRe *re_digits(void)
 {
-    return pyre_cached("^\\d+$", 0);
+    static PyRe *re;
+    if (!re) re = pyre_cached("^\\d+$", 0);
+    return re;
 }
 
 /* ---- _offsets ---- */

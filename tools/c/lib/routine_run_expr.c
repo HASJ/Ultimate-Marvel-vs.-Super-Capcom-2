@@ -14,24 +14,43 @@
 
 static PyRe *tok_re(void)
 {
-    return pyre_cached("\\s*(?:(0[xX][0-9a-fA-F]+|\\d+\\.\\d*(?:[eE][-+]?\\d+)?|\\d+)([uUlLfF]*)"
+    static PyRe *re;
+    if (!re) re = pyre_cached("\\s*(?:(0[xX][0-9a-fA-F]+|\\d+\\.\\d*(?:[eE][-+]?\\d+)?|\\d+)([uUlLfF]*)"
                        "|([A-Za-z_]\\w*)"
                        "|(->|\\+\\+|--|<<=|>>=|<<|>>|<=|>=|==|!=|&&|\\|\\||[-+*/%&|^]=|[-+*/%&|^~!<>?:,.()\\[\\]=])"
                        "|('(?:\\\\.|[^'])')|(\"(?:\\\\.|[^\"])*\"))",
                        0);
+    return re;
 }
 
-PyRe *rr_local_w_re(void) { return pyre_cached("^[A-Z0-9_]+_LOCAL_W$", 0); }
-PyRe *rr_lw_macro_re(void) { return pyre_cached("^PL[0-9A-Fa-f]{2}_LW$", 0); }
-PyRe *rr_spawn_re(void) { return pyre_cached("^(shl|pls)[0-9a-f]{2}_[0-9a-f]{2}\\w*_set\\w*$", PYRE_I); }
+PyRe *rr_local_w_re(void)
+{
+    static PyRe *re;
+    if (!re) re = pyre_cached("^[A-Z0-9_]+_LOCAL_W$", 0);
+    return re;
+}
+PyRe *rr_lw_macro_re(void)
+{
+    static PyRe *re;
+    if (!re) re = pyre_cached("^PL[0-9A-Fa-f]{2}_LW$", 0);
+    return re;
+}
+PyRe *rr_spawn_re(void)
+{
+    static PyRe *re;
+    if (!re) re = pyre_cached("^(shl|pls)[0-9a-f]{2}_[0-9a-f]{2}\\w*_set\\w*$", PYRE_I);
+    return re;
+}
 
 PyRe *rr_decl_re(void)
 {
-    return pyre_cached("^\\s*(?:(?:static|const|register)\\s+)*"
+    static PyRe *re;
+    if (!re) re = pyre_cached("^\\s*(?:(?:static|const|register)\\s+)*"
                        "(?P<type>Sint8|Uint8|Sint16|Uint16|Sint32|Uint32|int|short|char|long|unsigned|signed|Float|float|double|VEC3|VEC2|SHL30_01_VEC2"
                        "|PLAYER_WORK|COL_WORK|SHL04_05_MOVE|[A-Z0-9_]+_LOCAL_W|(?:SHL|PLS)[0-9A-F]{2}_[0-9A-F]{2}_[A-Z0-9_]+(?=\\s*\\*)|void(?=\\s*\\*))\\b"
                        "(?P<rest>[\\s*].*)$",
                        PYRE_S);
+    return re;
 }
 
 static const char *const type_words[] = {

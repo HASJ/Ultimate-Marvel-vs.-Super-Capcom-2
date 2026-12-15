@@ -1,7 +1,9 @@
 /* The test runner shared by tools_c_tests and move_editor_tests.
  *
- * Usage: runner [--jobs N] [--timeout S] [--no-times] [--exact NAME ...] [filter ...]. A suite runs when its name
- * contains a filter or is one of the --exact names; with neither, all of them run. --no-times leaves the suite_times
+ * Usage: runner [--jobs N] [--timeout S] [--no-times] [--fast] [--exact NAME ...] [filter ...]. A suite runs when its name
+ * contains a filter or is one of the --exact names; with neither, all of them run. --fast keeps only the suites of the fast
+ * tier (fast_suites: seconds in all, no whole-cast build, no pages store, no editor windows) out of that selection; a run
+ * without it runs every suite selected, as before. --no-times leaves the suite_times
  * files alone (the children of a parallel run get it; gen_movelists' load-balance cache in suite_times/gen_ms is
  * written regardless), as does MVC2_TEST_NO_TIMES=1 in the environment. The suite list
  * comes from test_suites.inc, which CMake writes from the test_*.c files. Any other --option belongs to a helper
@@ -16,9 +18,11 @@
  * folder as it is and removes nothing. <build>/suite_times/ stays outside the per-run folders; a time file is written
  * whole to a temporary name and moved over the old one, so a run that reads it never sees half a file.
  *
- * With --jobs N (default: the logical processors, at most 8) and more than one suite, this process starts up to N
+ * With --jobs N (default: the physical cores, at most 8) and more than one suite, this process starts up to N
  * hidden copies of itself (proc_run: CREATE_NO_WINDOW, no activation, output captured), each with `--exact <its share>`
- * and its own scratch folder (MVC2_TEST_TMP=<run folder>/job<k>). It prints the suite lines in the order of
+ * and its own scratch folder (MVC2_TEST_TMP=<run folder>/job<k>), and, unless the caller's environment sets it,
+ * MVC2_GEN_JOBS (nested_gen_jobs: how many processes a gen_movelists run of a suite starts when it is not given --jobs), so
+ * that the children's own runs of gen_movelists do not crowd the cores the children already fill. It prints the suite lines in the order of
  * test_suites.inc, then the usual totals line. The shares come from runner_shares (the times of earlier runs are in
  * <build>/suite_times/<suite>.txt). A share that ran past --timeout (default 1800 s), ended without its totals line or
  * exited with a code that disagrees with its failures is named, and each suite it did not report counts one failure.
@@ -443,8 +447,41 @@ static void print_tail(const char *text, size_t from)
            text[from + len - 1] == '\n' ? "" : "\n");
 }
 
+/* The physical cores of the machine (GetLogicalProcessorInformation), or the logical processors when it fails. */
+static int physical_cores(void)
+{
+    SYSTEM_LOGICAL_PROCESSOR_INFORMATION *info = NULL;
+    DWORD len = 0;
+    int cores = 0;
+    SYSTEM_INFO si;
+    if (!GetLogicalProcessorInformation(NULL, &len) && GetLastError() == ERROR_INSUFFICIENT_BUFFER && len) {
+        info = util_xmalloc(len);
+        if (GetLogicalProcessorInformation(info, &len)) {
+            for (size_t i = 0; i < len / sizeof *info; i++)
+                if (info[i].Relationship == RelationProcessorCore) cores++;
+        }
+        free(info);
+    }
+    if (cores > 0) return cores;
+    GetSystemInfo(&si);
+    return si.dwNumberOfProcessors > 0 ? (int)si.dwNumberOfProcessors : 1;
+}
+
+/* What a parallel run gives its children as MVC2_GEN_JOBS (the jobs of a gen_movelists run started without --jobs, see
+ * cmd/gen_movelists.c) when the caller's environment does not set it: the suites that run gen_movelists (pages_generated's
+ * store, pages_changed) would each start its default 4 processes beside the run's own children, several times more busy
+ * processes than the machine has cores. Twice the physical cores shared between the children, at least 2 (pages_changed
+ * needs a run with children) and at most 4 (gen_movelists' own default). */
+static int nested_gen_jobs(int jobs)
+{
+    int n = 2 * physical_cores() / (jobs > 0 ? jobs : 1);
+    return n < 2 ? 2 : n > 4 ? 4 : n;
+}
+
 static int run_parallel(const size_t *sel, size_t nsel, int jobs, unsigned long timeout_ms, bool record_times)
 {
+    const char *gen_jobs_env = getenv("MVC2_GEN_JOBS");
+    char gen_jobs[16];
     const char *names[NENTRIES];
     double secs[NENTRIES];
     int share_of[NENTRIES];
@@ -457,6 +494,7 @@ static int run_parallel(const size_t *sel, size_t nsel, int jobs, unsigned long 
     DWORD n = GetModuleFileNameA(NULL, exe, sizeof exe);
     if (n == 0 || n >= sizeof exe) util_die("GetModuleFileName failed");
     base = util_xstrdup(tmp_path());
+    snprintf(gen_jobs, sizeof gen_jobs, "%d", nested_gen_jobs(jobs));
     for (size_t k = 0; k < nsel; k++) {
         names[k] = entries[sel[k]].name;
         secs[k] = read_time(names[k]);
@@ -484,6 +522,7 @@ static int run_parallel(const size_t *sel, size_t nsel, int jobs, unsigned long 
             snprintf(num, sizeof num, "job%d", s);
             dir = util_path_join(base, num);
             proc_env_set(&j->env, "MVC2_TEST_TMP", dir);
+            if (!gen_jobs_env || !*gen_jobs_env) proc_env_set(&j->env, "MVC2_GEN_JOBS", gen_jobs); /* the caller's value stays */
             free(dir);
         }
         j = &job[job_of_share[s]];
@@ -585,18 +624,52 @@ static int run_parallel(const size_t *sel, size_t nsel, int jobs, unsigned long 
 
 /* ---- the command line ---- */
 
+/* The suites of --fast: each takes about two seconds or less on its own, starts no gen_movelists, fills no pages store
+ * (pages_shared.h) and opens no editor window of the app_* kind, so the whole tier ends in seconds. The names of both
+ * programs are here (tools_c_tests and move_editor_tests share this runner); a name a program does not have selects nothing.
+ * A new suite is outside the tier until it is added here. */
+static const char *const fast_suites[] = {
+    /* tools_c_tests */
+    "button_pair", "calc_core", "code_timing_reader", "constants", "csrc", "csrc_walk", "field_bits", "filter_weights",
+    "flash_call", "form_round_trip", "frame_data", "frame_data_cmd", "gen_build_timing", "gen_render", "ken_dash_cancel", "keymap",
+    "mismatch_triage", "move_catalog1", "override_edit", "pl_dat", "pl_spr_pack", "preview_bee", "pyfloat", "pyjson", "pyre",
+    "rearm", "routine_run", "routine_run_effects", "routine_run_expr", "routine_run_float", "sel_move_names", "sel_pose",
+    "session", "sha256", "sign_patch", "sound_names", "span", "state_groups", "throw_states", "util",
+    /* move_editor_tests */
+    "col_flow", "fold_group", "theme", "tkc", "tkc_events", "tooltip",
+};
+
+static bool is_fast(const char *name)
+{
+    for (size_t i = 0; i < sizeof fast_suites / sizeof *fast_suites; i++)
+        if (!strcmp(fast_suites[i], name)) return true;
+    return false;
+}
+
+/* Takes --fast out of argv (runner_parse_args does not know it): true when it was there. */
+static bool take_fast(int *argc, char **argv)
+{
+    bool fast = false;
+    int out = 1;
+    for (int i = 1; i < *argc; i++) {
+        if (!strcmp(argv[i], "--fast")) fast = true;
+        else argv[out++] = argv[i];
+    }
+    argv[out] = NULL;
+    *argc = out;
+    return fast;
+}
+
 static int default_jobs(void)
 {
-    SYSTEM_INFO si;
-    GetSystemInfo(&si);
-    if (si.dwNumberOfProcessors < 1) return 1;
-    return si.dwNumberOfProcessors > MAX_JOBS ? MAX_JOBS : (int)si.dwNumberOfProcessors;
+    int n = physical_cores();
+    return n > MAX_JOBS ? MAX_JOBS : n;
 }
 
 static int usage(const char *bad)
 {
-    fprintf(stderr, "%s%s\nusage: [--jobs N] [--timeout SECONDS] [--no-times] [--exact NAME ...] [filter ...]\n", bad ? bad : "",
-            bad ? ":" : "");
+    fprintf(stderr, "%s%s\nusage: [--jobs N] [--timeout SECONDS] [--no-times] [--fast] [--exact NAME ...] [filter ...]\n",
+            bad ? bad : "", bad ? ":" : "");
     return 2;
 }
 
@@ -608,7 +681,9 @@ int main(int argc, char **argv)
     size_t sel[NENTRIES], nsel = 0;
     int rc;
     const char *env_no_times = getenv("MVC2_TEST_NO_TIMES");
+    bool fast;
     setvbuf(stdout, NULL, _IONBF, 0);
+    fast = take_fast(&argc, argv);
     if (!runner_parse_args(argc, argv, &args)) return usage(args.error);
     jobs = args.jobs ? (args.jobs > MAX_JOBS ? MAX_JOBS : args.jobs) : default_jobs();
     timeout_s = args.timeout_s ? args.timeout_s : DEFAULT_TIMEOUT_S;
@@ -631,6 +706,7 @@ int main(int argc, char **argv)
         bool want = !args.have_selector && whole;
         for (size_t i = 0; i < args.nfilters && !want && whole; i++) want = strstr(entries[s].name, args.filters[i]) != NULL;
         for (size_t i = 0; i < args.nexact && !want; i++) want = strcmp(entries[s].name, args.exact[i]) == 0;
+        if (want && fast) want = is_fast(entries[s].name); /* --fast keeps only the fast suites of the selection */
         if (want) sel[nsel++] = s;
     }
     runner_args_free(&args);

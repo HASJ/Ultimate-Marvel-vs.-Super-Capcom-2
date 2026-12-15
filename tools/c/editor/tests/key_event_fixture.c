@@ -4,6 +4,7 @@
 #include <windows.h>
 #include <tcl.h>
 
+#include "app_test.h"
 #include "key_event_fixture.h"
 #include "test.h"
 
@@ -48,6 +49,33 @@ void key_event_suite(void (*suite)(void))
         CloseHandle(thread);
     }
     CloseDesktop(desktop);
+}
+
+bool key_event_on_private_desktop(void)
+{
+    return private_desktop;
+}
+
+/* app_test.h: the shared editor of each thread. Each suite destroys its editor at app_test_shared_close (with
+ * app_test_shared_at_exit destroying a main-thread editor left open if a suite ends early). */
+static __thread AppTestShared shared_editor;
+
+AppTestShared *app_test_shared_state(void)
+{
+    return &shared_editor;
+}
+
+static void (*shared_destroy)(void);
+
+static void shared_at_exit(void)
+{
+    if (shared_destroy) shared_destroy();
+}
+
+void app_test_shared_at_exit(void (*destroy)(void))
+{
+    if (!shared_destroy) atexit(shared_at_exit);
+    shared_destroy = destroy;
 }
 
 Tkc *key_event_open_tk(char **error)

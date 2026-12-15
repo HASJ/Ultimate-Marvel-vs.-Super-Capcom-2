@@ -26,7 +26,12 @@
  *  - the readers of the mirror stop the program where frame_data's do (a missing src/sel_light.c, for one);
  *  - the mirror also holds a copy of every include/plXX_def.h of the root (ids 0x00 to 0x3a), which stage_files does
  *    not list: frame_data's C move names read the headers of all 59 characters under the root they are given, where
- *    the Python reads those of its own tree, so the C readers stop on a mirror without them. */
+ *    the Python reads those of its own tree, so the C readers stop on a mirror without them. The headers that are not
+ *    stage files (no writer changes them and neither Save nor Test in Game copies onto them) are hard links to the
+ *    root's files when the two folders share an NTFS volume and the source is a plain file (not read-only, hidden or
+ *    system), and copies otherwise; a link keeps the source's write time (it is never touched) and shows an edit made
+ *    in place to the source, which src_stage_reuse sees as a changed source. util_write_bytes replaces a file with more
+ *    than one name instead of writing it in place, so a write into the mirror never reaches the root through a link. */
 #ifndef MVC2TOOLS_SRC_STAGE_H
 #define MVC2TOOLS_SRC_STAGE_H
 
@@ -107,6 +112,7 @@ typedef struct {
     int64_t size;
     uint64_t mtime;
     uint64_t copy_time; /* the write time of the mirror's copy right after the copy (set to the time of the copy) */
+    bool linked;        /* the mirror's file is a hard link to the source (an extra header), not a copy */
 } SrcStageStamp;
 typedef VEC(SrcStageStamp) SrcStageStampVec;
 
@@ -146,7 +152,7 @@ bool src_stage_trash_wait(unsigned ms);
 size_t src_stage_sweep(const char *dir, unsigned min_age_ms);
 void src_stage_sweep_start(void);
 
-/* Files copied into mirrors by this process so far (the tests count what a reuse saves). */
+/* Files copied or linked into mirrors by this process so far (the tests count what a reuse saves). */
 size_t src_stage_files_copied(void);
 /* A mirror of a stage with no staged op can be kept for the next open of its character instead of being removed:
  * src_stage_park drops what the readers cache for it (the caches are keyed by the mirror's folder), and

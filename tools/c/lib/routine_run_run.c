@@ -320,8 +320,18 @@ static RrStatus rr_heal_setup(RrMachine *m, const RrRunOpts *opts)
     return st;
 }
 
-PyRe *rr_assign_re(void) { return pyre_cached("(?<![=!<>])=(?!=)", 0); }
-PyRe *rr_step_re(void) { return pyre_cached("\\+\\+|--", 0); }
+PyRe *rr_assign_re(void)
+{
+    static PyRe *re;
+    if (!re) re = pyre_cached("(?<![=!<>])=(?!=)", 0);
+    return re;
+}
+PyRe *rr_step_re(void)
+{
+    static PyRe *re;
+    if (!re) re = pyre_cached("\\+\\+|--", 0);
+    return re;
+}
 
 bool rr_is_keyword(const char *name)
 {

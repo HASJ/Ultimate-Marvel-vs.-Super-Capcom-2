@@ -44,8 +44,8 @@ static void rm_tree(const char *dir)
             if (!strcmp(fd.cFileName, ".") || !strcmp(fd.cFileName, "..")) continue;
             snprintf(sub, sizeof sub, "%s\\%s", dir, fd.cFileName);
             if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) rm_tree(sub);
-            else {
-                SetFileAttributesA(sub, FILE_ATTRIBUTE_NORMAL);
+            else if (!DeleteFileA(sub)) { /* attributes only on a refusal: a linked header shares them with the repository */
+                SetFileAttributesA(sub, fd.dwFileAttributes & ~(DWORD)FILE_ATTRIBUTE_READONLY);
                 DeleteFileA(sub);
             }
         } while (FindNextFileA(h, &fd));
@@ -1097,11 +1097,119 @@ static void test_a_copy_has_the_time_of_the_copy(void)
     u1.HighPart = a.ftLastWriteTime.dwHighDateTime;
     CHECK(u1.QuadPart >= u0.QuadPart); /* not the month-old time of the source */
     CHECK(src_stage_reuse(&stage)); /* and the stamp holds the time the copy shows */
-    for (size_t i = 0; i < stage.stamps.n; i++)
-        if (stage.stamps.v[i].size >= 0) CHECK(stage.stamps.v[i].copy_time >= u0.QuadPart);
+    for (size_t i = 0; i < stage.stamps.n; i++) {
+        const SrcStageStamp *s = &stage.stamps.v[i];
+        if (s->size < 0) continue;
+        if (s->linked) CHECK(s->copy_time == s->mtime); /* a linked header is never touched: it shows the source's time */
+        else CHECK(s->copy_time >= u0.QuadPart);
+    }
     src_stage_close(&stage);
     free(mchr);
     free(chrdef);
+    rm_tree(tmp);
+    free(tmp);
+}
+
+/* the names a file has and its identity on its volume; false when it cannot be opened */
+static bool file_links(const char *path, DWORD *links, ULONGLONG *id)
+{
+    BY_HANDLE_FILE_INFORMATION info;
+    HANDLE h = CreateFileA(path, FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
+                           OPEN_EXISTING, 0, NULL);
+    bool ok;
+    if (h == INVALID_HANDLE_VALUE) return false;
+    ok = GetFileInformationByHandle(h, &info) != 0;
+    CloseHandle(h);
+    if (ok) {
+        *links = info.nNumberOfLinks;
+        *id = ((ULONGLONG)info.nFileIndexHigh << 32) | info.nFileIndexLow;
+    }
+    return ok;
+}
+
+static const SrcStageStamp *stamp_of(const SrcStage *st, const char *rel)
+{
+    for (size_t i = 0; i < st->stamps.n; i++)
+        if (!strcmp(st->stamps.v[i].rel, rel)) return &st->stamps.v[i];
+    return NULL;
+}
+
+/* The extra headers of a mirror are hard links to the root's files (the stage files and the character's own header are copies,
+ * and so is a read-only header). A write into a linked header through util_write_bytes replaces the mirror's name and leaves the
+ * root's file, its bytes, its time and its identity as they were; util_write_bytes writes a file with one name in place. The
+ * close removes the mirror's names only. */
+static void test_extra_headers_are_links_that_a_write_breaks(void)
+{
+    char *tmp = ed_temp_repo(0x00, "links"), *src12 = backup_git_path_join(tmp, "include/pl12_def.h");
+    char *src13 = backup_git_path_join(tmp, "include/pl13_def.h");
+    SrcStage stage;
+    const SrcStageStamp *s;
+    unsigned char *orig;
+    size_t len = 0;
+    DWORD links = 0;
+    ULONGLONG sid = 0, mid = 0, id2 = 0;
+    WIN32_FILE_ATTRIBUTE_DATA before, after;
+    orig = read_all(src12, &len);
+    CHECK(SetFileAttributesA(src13, FILE_ATTRIBUTE_READONLY));
+    CHECK(GetFileAttributesExA(src12, GetFileExInfoStandard, &before));
+    CHECK(src_stage_open(&stage, tmp, 0x00, &E));
+    s = stamp_of(&stage, "include/pl12_def.h");
+    CHECK(s && s->linked);
+    s = stamp_of(&stage, "include/pl13_def.h");
+    CHECK(s && !s->linked); /* read-only: copied, and the copy is plain */
+    s = stamp_of(&stage, "include/pl00_def.h");
+    CHECK(s && !s->linked); /* the character's own header is a stage file */
+    s = stamp_of(&stage, "src/chrdef.c");
+    CHECK(s && !s->linked);
+    {
+        char *m12 = backup_git_path_join(stage.mirror, "include/pl12_def.h");
+        char *m13 = backup_git_path_join(stage.mirror, "include/pl13_def.h");
+        char *mchr = backup_git_path_join(stage.mirror, "src/chrdef.c");
+        DWORD a13 = GetFileAttributesA(m13);
+        CHECK(a13 != INVALID_FILE_ATTRIBUTES && !(a13 & FILE_ATTRIBUTE_READONLY));
+        CHECK(file_links(src12, &links, &sid) && links == 2);
+        CHECK(file_links(m12, &links, &mid) && links == 2 && mid == sid);
+        CHECK(src_stage_reuse(&stage)); /* a link is current as a copy is */
+        put_bytes(m12, "changed\n", 8);
+        CHECK(same_file(m12, (const unsigned char *)"changed\n", 8));
+        CHECK(same_file(src12, orig, len)); /* the root's header is as it was */
+        CHECK(file_links(src12, &links, &id2) && links == 1 && id2 == sid);
+        CHECK(file_links(m12, &links, &mid) && links == 1 && mid != sid);
+        CHECK(GetFileAttributesExA(src12, GetFileExInfoStandard, &after));
+        CHECK(!memcmp(&after.ftLastWriteTime, &before.ftLastWriteTime, sizeof after.ftLastWriteTime));
+        CHECK(!src_stage_reuse(&stage)); /* the mirror's file was written again */
+        /* a file with one name is written in place: its identity stays */
+        CHECK(file_links(mchr, &links, &mid) && links == 1);
+        put_bytes(mchr, "x", 1);
+        CHECK(file_links(mchr, &links, &id2) && links == 1 && id2 == mid);
+        free(m12);
+        free(m13);
+        free(mchr);
+    }
+    src_stage_close(&stage);
+    CHECK(src_stage_trash_wait(10000));
+    /* an in-place edit of the root's header shows through the link, and the stamp sees the source change */
+    CHECK(src_stage_open(&stage, tmp, 0x00, &E));
+    CHECK(src_stage_reuse(&stage));
+    {
+        HANDLE h = CreateFileA(src12, GENERIC_WRITE, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
+        DWORD wrote = 0;
+        CHECK(h != INVALID_HANDLE_VALUE);
+        if (h != INVALID_HANDLE_VALUE) {
+            CHECK(WriteFile(h, "/", 1, &wrote, NULL) && wrote == 1);
+            CloseHandle(h);
+        }
+    }
+    set_write_time(src12, 5);
+    CHECK(!src_stage_reuse(&stage));
+    src_stage_close(&stage);
+    CHECK(src_stage_trash_wait(10000));
+    CHECK(file_links(src12, &links, &id2) && links == 1 && id2 == sid); /* the close took the mirror's name only */
+    CHECK(util_file_exists(src12));
+    SetFileAttributesA(src13, FILE_ATTRIBUTE_NORMAL);
+    free(orig);
+    free(src12);
+    free(src13);
     rm_tree(tmp);
     free(tmp);
 }
@@ -1385,6 +1493,7 @@ void suite_src_stage(void)
     test_a_mirror_that_cannot_be_renamed_is_left_for_the_sweep();
     test_the_sweep_does_not_follow_a_junction();
     test_a_copy_has_the_time_of_the_copy();
+    test_extra_headers_are_links_that_a_write_breaks();
     test_nml_01_pl_com_is_in_the_staged_files();
     test_nml_02_staging_changes_the_mirror_only();
     test_nml_03_commit_writes_the_real_file();

@@ -240,7 +240,7 @@ static void contained_tree_cases(void)
     /* Capture a burst larger than a pipe buffer from both streams. */
     const char burst[] = "@echo off\r\nfor /L %%i in (1,1,3000) do (\r\necho 1234567890\r\necho 0987654321 1>&2\r\n)\r\n";
     CHECK(util_write_bytes(path, burst, sizeof burst - 1));
-    o.timeout_ms = 15000;
+    o.timeout_ms = 60000; /* generous under parallel runner load: 3000 cmd.exe echoes take ~1.5 s solo */
     if (run(a, sizeof a / sizeof *a, &o, &r)) {
         CHECK(!r.timed_out);
         CHECK_INT_EQ(r.code, 0);

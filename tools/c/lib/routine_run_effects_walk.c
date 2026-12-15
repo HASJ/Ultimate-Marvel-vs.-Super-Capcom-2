@@ -24,7 +24,9 @@ static const int WALK_STOP[2] = {RRX_W_PLS_ST, RRX_W_SHL_ST};
 
 static PyRe *re_stem(void)
 {
-    return pyre_cached("^((?:shl|pls|dm)[0-9a-f]{2}_[0-9a-f]{2})", PYRE_I);
+    static PyRe *re;
+    if (!re) re = pyre_cached("^((?:shl|pls|dm)[0-9a-f]{2}_[0-9a-f]{2})", PYRE_I);
+    return re;
 }
 
 static bool is_effect_work(CalcVal v)

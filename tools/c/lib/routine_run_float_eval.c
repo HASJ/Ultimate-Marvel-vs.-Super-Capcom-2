@@ -2406,10 +2406,12 @@ RrStatus rrf_float_expr(RrMachine *m, const char *text, CalcMap *vars, const CFu
     const RrExpr *tree;
     RrStatus st;
     Fe e;
+    static PyRe *decl_re; /* compiled once: this runs for every statement of a run */
     *taken = false;
     if (m->join_unknown) return RS_OK;
-    dm = pyre_match(pyre_cached("^\\s*(?:const\\s+)?([A-Z_][A-Z0-9_]*)\\s+(\\*?\\s*\\w+(?:\\s*,\\s*\\*?\\s*\\w+)*)\\s*(?:=(.*))?$", PYRE_S),
-                    text, 0, PYRE_END);
+    if (!decl_re)
+        decl_re = pyre_cached("^\\s*(?:const\\s+)?([A-Z_][A-Z0-9_]*)\\s+(\\*?\\s*\\w+(?:\\s*,\\s*\\*?\\s*\\w+)*)\\s*(?:=(.*))?$", PYRE_S);
+    dm = pyre_match(decl_re, text, 0, PYRE_END);
     if (dm) {
         char *ty = pyre_m_group(dm, 1);
         bool is_struct = smap_get(&rrf_file_tables((int)m->data->char_id)->structs, ty, NULL);

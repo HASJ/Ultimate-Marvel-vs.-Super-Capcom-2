@@ -55,12 +55,16 @@ static PyRe *ct_cond_op_re(void) /* leaf_calls, ct 1248 */
 
 PyRe *ct_def_head_re(void)
 {
-    return pyre_cached("^(?:static\\s+|extern\\s+|const\\s+)*[A-Za-z_][\\w \\t\\*]*?[ \\t\\*](\\w+)\\s*\\(([^;{}()]*(?:\\([^;{}()]*\\)[^;{}()]*)*)\\)[ \\t]*\\n\\s*\\{",
+    static PyRe *re;
+    if (!re) re = pyre_cached("^(?:static\\s+|extern\\s+|const\\s+)*[A-Za-z_][\\w \\t\\*]*?[ \\t\\*](\\w+)\\s*\\(([^;{}()]*(?:\\([^;{}()]*\\)[^;{}()]*)*)\\)[ \\t]*\\n\\s*\\{",
                        PYRE_M);
+    return re;
 }
 PyRe *ct_macro_re(void)
 {
-    return pyre_cached("^[ \\t]*#[ \\t]*define[ \\t]+(\\w+)\\(([^)]*)\\)[ \\t]*(.*)$", PYRE_M);
+    static PyRe *re;
+    if (!re) re = pyre_cached("^[ \\t]*#[ \\t]*define[ \\t]+(\\w+)\\(([^)]*)\\)[ \\t]*(.*)$", PYRE_M);
+    return re;
 }
 
 /* ---- small helpers ---- */

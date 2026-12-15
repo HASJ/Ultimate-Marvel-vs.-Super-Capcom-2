@@ -41,8 +41,8 @@ static void rm_tree(const char *dir)
             if (!strcmp(fd.cFileName, ".") || !strcmp(fd.cFileName, "..")) continue;
             snprintf(sub, sizeof sub, "%s\\%s", dir, fd.cFileName);
             if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) rm_tree(sub);
-            else {
-                SetFileAttributesA(sub, FILE_ATTRIBUTE_NORMAL);
+            else if (!DeleteFileA(sub)) { /* attributes only on a refusal: a linked file shares them with the real tree */
+                SetFileAttributesA(sub, fd.dwFileAttributes & ~(DWORD)FILE_ATTRIBUTE_READONLY);
                 DeleteFileA(sub);
             }
         } while (FindNextFileA(h, &fd));
@@ -80,7 +80,10 @@ static void put_bytes(const char *path, const void *data, size_t len)
     if (!util_write_bytes(path, data, len)) util_die("cannot write %s", path);
 }
 
-/* temp_repo(char_id): a copy of the files the properties of one character use, under test_tmp()/char_props/name */
+/* temp_repo(char_id): a copy of the files the properties of one character use, under test_tmp()/char_props/name. Each file
+ * is a hard link to the real tree's where the system allows it (a copy otherwise): every write of the cases goes through
+ * util_write_bytes, which replaces a file with more than one name instead of writing it in place, so the real tree is
+ * never written; nothing here sets a time or an attribute on these files. */
 static char *temp_repo(int cid, const char *name)
 {
     char *base = backup_git_path_join(test_tmp(), "char_props"), *tmp = backup_git_path_join(base, name);
@@ -100,13 +103,18 @@ static char *temp_repo(int cid, const char *name)
     for (size_t i = 0; i < rel.n; i++) {
         char *from = backup_git_path_join(test_root(), rel.v[i]), *to = backup_git_path_join(tmp, rel.v[i]);
         if (util_file_exists(from)) {
-            size_t n;
-            unsigned char *b = read_all(from, &n);
             char *dir = util_xstrdup(to), *slash = strrchr(dir, '\\');
+            const DWORD not_plain = FILE_ATTRIBUTE_READONLY | FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM |
+                                    FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_DIRECTORY;
+            DWORD attr = GetFileAttributesA(from);
             if (slash) *slash = 0;
             util_mkdirs(dir);
-            put_bytes(to, b, n);
-            free(b);
+            if (attr == INVALID_FILE_ATTRIBUTES || (attr & not_plain) || !CreateHardLinkA(to, from, NULL)) {
+                size_t n;
+                unsigned char *b = read_all(from, &n);
+                put_bytes(to, b, n);
+                free(b);
+            }
             free(dir);
         }
         free(from);
@@ -160,6 +168,38 @@ static char *snap_diff(const Snap *a, const Snap *b)
     for (size_t i = 0; i < a->rel.n; i++)
         if (a->lens.v[i] != b->lens.v[i] || memcmp(a->bytes.v[i], b->bytes.v[i], a->lens.v[i]))
             sb_printf(&sb, "%s%s", sb.len ? "," : "", a->rel.v[i]);
+    return sb_take(&sb);
+}
+
+/* the files of written (paths under root) whose bytes differ from base's, joined with ","; a file base does not hold is
+ * listed too */
+static char *snap_diff_written(const Snap *base, const char *root, const StrList *written)
+{
+    StrBuf sb;
+    size_t n = strlen(root);
+    sb_init(&sb);
+    for (size_t i = 0; i < written->n; i++) {
+        const char *p = written->v[i];
+        char *rel;
+        size_t k = 0;
+        bool same = false;
+        if (strncmp(p, root, n) || (p[n] != '\\' && p[n] != '/')) {
+            sb_printf(&sb, "%s%s", sb.len ? "," : "", p);
+            continue;
+        }
+        rel = util_xstrdup(p + n + 1);
+        for (char *c = rel; *c; c++)
+            if (*c == '\\') *c = '/';
+        while (k < base->rel.n && strcmp(base->rel.v[k], rel)) k++;
+        if (k < base->rel.n) {
+            size_t len;
+            unsigned char *b = read_all(p, &len);
+            same = len == base->lens.v[k] && !memcmp(b, base->bytes.v[k], len);
+            free(b);
+        }
+        if (!same) sb_printf(&sb, "%s%s", sb.len ? "," : "", rel);
+        free(rel);
+    }
     return sb_take(&sb);
 }
 
@@ -243,47 +283,123 @@ static bool site_file_is(const char *site, const char *file)
 
 /* ---- ReadTests ---- */
 
-static void test_01_every_character_reads(void)
+/* the lines of a file of the real tree, read once for the whole pass of test_01_03_04 */
+typedef struct {
+    StrList paths;
+    VEC(StrList) lines;
+} LineCache;
+
+static const StrList *cached_lines(LineCache *lc, const char *path)
 {
+    for (size_t i = 0; i < lc->paths.n; i++)
+        if (!strcmp(lc->paths.v[i], path)) return &lc->lines.v[i];
+    {
+        char *text = read_text(path);
+        StrList l = util_py_splitlines(text, false);
+        free(text);
+        strlist_push(&lc->paths, path);
+        VEC_PUSH(&lc->lines, l);
+        return &lc->lines.v[lc->lines.n - 1];
+    }
+}
+
+static void line_cache_free(LineCache *lc)
+{
+    for (size_t i = 0; i < lc->lines.n; i++) strlist_free(&lc->lines.v[i]);
+    VEC_FREE(&lc->lines);
+    strlist_free(&lc->paths);
+}
+
+/* test_01: every character reads, with the same property ids, each in range and read somewhere */
+static void check_01_reads(const CharProps *r, StrList *ids, bool *have)
+{
+    StrList this_ = {0};
+    bool dup = false, peaks = true;
+    for (size_t i = 0; i < r->props.n; i++) {
+        for (size_t k = 0; k < this_.n; k++)
+            if (!strcmp(this_.v[k], r->props.v[i].id)) dup = true;
+        strlist_push(&this_, r->props.v[i].id);
+    }
+    CHECK(!dup);
+    if (!*have) {
+        for (size_t i = 0; i < this_.n; i++) strlist_push(ids, this_.v[i]);
+        *have = true;
+    }
+    CHECK_INT_EQ(this_.n, ids->n);
+    for (size_t i = 0; i < this_.n && i < ids->n; i++) CHECK_STR_EQ(this_.v[i], ids->v[i]);
+    for (size_t i = 0; i < r->props.n; i++) {
+        CharProp *p = &r->props.v[i];
+        CHECK(p->lo <= p->value && p->value <= p->hi);
+        CHECK(p->read_at.n > 0);
+        CHECK(p->description[0] && p->name[0] && p->unit[0]);
+        for (size_t k = 0; k < p->read_at.n; k++) {
+            const char *site = p->read_at.v[k], *colon = strrchr(site, ':');
+            char *f = util_xstrndup(site, (size_t)(colon - site)), *path = backup_git_path_join(test_root(), f);
+            int64_t line = 0;
+            CHECK(util_file_exists(path) && util_py_int(colon + 1, 10, &line) && line > 0);
+            free(path);
+            free(f);
+        }
+    }
+    CHECK_INT_EQ(r->jumps.n, 9);
+    for (size_t i = 0; i < r->jumps.n; i++)
+        if (!(r->jumps.v[i].peak >= 0)) peaks = false;
+    CHECK(peaks);
+    strlist_free(&this_);
+}
+
+/* test_04: every constant names a line of its file that holds it, every read-only entry a file that exists */
+static void check_04_places(const CharProps *r, LineCache *lc)
+{
+    const char *R = test_root();
+    for (size_t i = 0; i < r->constants.n; i++) {
+        CharConstant *k = &r->constants.v[i];
+        char *path = backup_git_path_join(R, k->file);
+        const StrList *lines = cached_lines(lc, path);
+        CHECK(k->line <= (int64_t)lines->n);
+        if ((!strcmp(k->kind, "dots") || !strcmp(k->kind, "raw") || !strcmp(k->kind, "frames")) && k->line >= 1 &&
+            k->line <= (int64_t)lines->n)
+            CHECK(strstr(lines->v[k->line - 1], strrchr(k->id, ':') + 1) != NULL);
+        CHECK(k->description[0] != 0);
+        free(path);
+    }
+    for (size_t i = 0; i < r->readonly.n; i++) {
+        CharReadOnly *k = &r->readonly.v[i];
+        char *path = backup_git_path_join(R, k->file);
+        CHECK(util_file_exists(path) && k->why[0]);
+        free(path);
+    }
+}
+
+/* test_01_every_character_reads, test_03_air_dash_rows_and_families and test_04_constants_and_read_only_have_places in one
+ * pass over the 59 characters: each character is read once, where the three cases read it three times */
+static void test_01_03_04_every_character(void)
+{
+    const char *R = test_root();
     StrList ids = {0};
     bool have = false;
+    LineCache lc = {0};
+    const char *fams[0x3B];
+    CharProps doom, bh, mo, sent;
+    StrBuf doom_s, storm_s, bh_s, own_s, want_own;
+    sb_init(&doom_s);
+    sb_init(&storm_s);
+    sb_init(&bh_s);
+    sb_init(&own_s);
+    sb_init(&want_own);
     for (int c = 0; c < 0x3B; c++) {
-        CharProps r = read_ok(test_root(), c);
-        StrList this_ = {0};
-        bool dup = false, peaks = true;
-        for (size_t i = 0; i < r.props.n; i++) {
-            for (size_t k = 0; k < this_.n; k++)
-                if (!strcmp(this_.v[k], r.props.v[i].id)) dup = true;
-            strlist_push(&this_, r.props.v[i].id);
-        }
-        CHECK(!dup);
-        if (!have) {
-            for (size_t i = 0; i < this_.n; i++) strlist_push(&ids, this_.v[i]);
-            have = true;
-        }
-        CHECK_INT_EQ(this_.n, ids.n);
-        for (size_t i = 0; i < this_.n && i < ids.n; i++) CHECK_STR_EQ(this_.v[i], ids.v[i]);
-        for (size_t i = 0; i < r.props.n; i++) {
-            CharProp *p = &r.props.v[i];
-            CHECK(p->lo <= p->value && p->value <= p->hi);
-            CHECK(p->read_at.n > 0);
-            CHECK(p->description[0] && p->name[0] && p->unit[0]);
-            for (size_t k = 0; k < p->read_at.n; k++) {
-                const char *site = p->read_at.v[k], *colon = strrchr(site, ':');
-                char *f = util_xstrndup(site, (size_t)(colon - site)), *path = backup_git_path_join(test_root(), f);
-                int64_t line = 0;
-                CHECK(util_file_exists(path) && util_py_int(colon + 1, 10, &line) && line > 0);
-                free(path);
-                free(f);
-            }
-        }
-        CHECK_INT_EQ(r.jumps.n, 9);
-        for (size_t i = 0; i < r.jumps.n; i++)
-            if (!(r.jumps.v[i].peak >= 0)) peaks = false;
-        CHECK(peaks);
-        strlist_free(&this_);
+        CharProps r = read_ok(R, c);
+        check_01_reads(&r, &ids, &have);
+        check_04_places(&r, &lc);
+        fams[c] = r.air_dash_family;
         char_props_free(&r);
+        if (!strcmp(fams[c], "doom")) sb_printf(&doom_s, "%02x,", c);
+        if (!strcmp(fams[c], "storm")) sb_printf(&storm_s, "%02x,", c);
+        if (!strcmp(fams[c], "blackheart")) sb_printf(&bh_s, "%02x,", c);
+        if (!strcmp(fams[c], "own")) sb_printf(&own_s, "%02x,", c);
     }
+    line_cache_free(&lc);
+    /* test_01 */
     {
         bool w = false, a = false;
         for (size_t i = 0; i < ids.n; i++) {
@@ -294,6 +410,69 @@ static void test_01_every_character_reads(void)
         CHECK(a);
     }
     strlist_free(&ids);
+    /* test_03 */
+    for (int i = 0; i < CHAR_PROPS_N_AIR_DASH_OWN; i++) sb_printf(&want_own, "%02x,", char_props_air_dash_own[i]);
+    CHECK_STR_EQ(fams[0x00], "default");
+    CHECK_STR_EQ(fams[0x0A], "rogue");
+    CHECK_STR_EQ(doom_s.s, "0f,2e,33,");
+    CHECK_STR_EQ(storm_s.s, "25,2a,2c,");
+    CHECK_STR_EQ(bh_s.s, "35,");
+    CHECK_STR_EQ(own_s.s, want_own.s);
+    doom = read_ok(R, 0x0F);
+    CHECK_INT_EQ(get(&doom, "airdash_0")->value, 1000);
+    CHECK_INT_EQ(get(&doom, "airdash_1")->value, 10);
+    CHECK_INT_EQ(get(&doom, "airdash_2")->value, 24);
+    CHECK(get(&doom, "airdash_0")->used && !get(&doom, "airdash_3")->used);
+    bh = read_ok(R, 0x35);
+    CHECK_INT_EQ(get(&bh, "airdash_0")->value, 2048);
+    CHECK_INT_EQ(get(&bh, "airdash_1")->value, 48);
+    CHECK_INT_EQ(get(&bh, "airdash_3")->value, 768);
+    CHECK_INT_EQ(get(&bh, "airdash_4")->value, -32);
+    CHECK(get(&bh, "airdash_3")->used && !get(&bh, "airdash_2")->used);
+    mo = read_ok(R, 0x03);
+    {
+        bool any = false;
+        char id[16];
+        for (int k = 0; k < 5; k++) {
+            snprintf(id, sizeof id, "airdash_%d", k);
+            if (get(&mo, id)->used) any = true;
+        }
+        CHECK(!any);
+    }
+    char_props_free(&bh);
+    char_props_free(&mo);
+    sb_free(&doom_s);
+    sb_free(&storm_s);
+    sb_free(&bh_s);
+    sb_free(&own_s);
+    sb_free(&want_own);
+    /* test_04 */
+    sent = read_ok(R, 0x34);
+    {
+        size_t n = 0;
+        double v = 0;
+        for (size_t i = 0; i < sent.constants.n; i++)
+            if (!strcmp(sent.constants.v[i].group, "Flight")) {
+                n++;
+                v = sent.constants.v[i].value;
+            }
+        CHECK_INT_EQ(n, 1);
+        CHECK(v == 8.0);
+    }
+    CHECK(doom.readonly.n > 0);
+    {
+        size_t n = 0;
+        const char *expr = "";
+        for (size_t i = 0; i < doom.readonly.n; i++)
+            if (!strcmp(doom.readonly.v[i].group, "Flight")) {
+                n++;
+                expr = doom.readonly.v[i].expr;
+            }
+        CHECK_INT_EQ(n, 1);
+        CHECK(strstr(expr, "600") != NULL);
+    }
+    char_props_free(&sent);
+    char_props_free(&doom);
 }
 
 static void test_02_known_values(void)
@@ -324,120 +503,6 @@ static void test_02_known_values(void)
     CHECK(char_props_prop_dots(get(&z, "def_rate"), &dots) && dots == 0.875);
     char_props_free(&z);
     char_props_free(&ryu);
-}
-
-static void test_03_air_dash_rows_and_families(void)
-{
-    const char *R = test_root();
-    const char *fams[0x3B];
-    CharProps doom, bh, mo;
-    StrBuf doom_s, storm_s, bh_s, own_s, want_own;
-    sb_init(&doom_s);
-    sb_init(&storm_s);
-    sb_init(&bh_s);
-    sb_init(&own_s);
-    sb_init(&want_own);
-    for (int c = 0; c < 0x3B; c++) {
-        CharProps r = read_ok(R, c);
-        fams[c] = r.air_dash_family;
-        char_props_free(&r);
-        if (!strcmp(fams[c], "doom")) sb_printf(&doom_s, "%02x,", c);
-        if (!strcmp(fams[c], "storm")) sb_printf(&storm_s, "%02x,", c);
-        if (!strcmp(fams[c], "blackheart")) sb_printf(&bh_s, "%02x,", c);
-        if (!strcmp(fams[c], "own")) sb_printf(&own_s, "%02x,", c);
-    }
-    for (int i = 0; i < CHAR_PROPS_N_AIR_DASH_OWN; i++) sb_printf(&want_own, "%02x,", char_props_air_dash_own[i]);
-    CHECK_STR_EQ(fams[0x00], "default");
-    CHECK_STR_EQ(fams[0x0A], "rogue");
-    CHECK_STR_EQ(doom_s.s, "0f,2e,33,");
-    CHECK_STR_EQ(storm_s.s, "25,2a,2c,");
-    CHECK_STR_EQ(bh_s.s, "35,");
-    CHECK_STR_EQ(own_s.s, want_own.s);
-    doom = read_ok(R, 0x0F);
-    CHECK_INT_EQ(get(&doom, "airdash_0")->value, 1000);
-    CHECK_INT_EQ(get(&doom, "airdash_1")->value, 10);
-    CHECK_INT_EQ(get(&doom, "airdash_2")->value, 24);
-    CHECK(get(&doom, "airdash_0")->used && !get(&doom, "airdash_3")->used);
-    bh = read_ok(R, 0x35);
-    CHECK_INT_EQ(get(&bh, "airdash_0")->value, 2048);
-    CHECK_INT_EQ(get(&bh, "airdash_1")->value, 48);
-    CHECK_INT_EQ(get(&bh, "airdash_3")->value, 768);
-    CHECK_INT_EQ(get(&bh, "airdash_4")->value, -32);
-    CHECK(get(&bh, "airdash_3")->used && !get(&bh, "airdash_2")->used);
-    mo = read_ok(R, 0x03);
-    {
-        bool any = false;
-        char id[16];
-        for (int k = 0; k < 5; k++) {
-            snprintf(id, sizeof id, "airdash_%d", k);
-            if (get(&mo, id)->used) any = true;
-        }
-        CHECK(!any);
-    }
-    char_props_free(&doom);
-    char_props_free(&bh);
-    char_props_free(&mo);
-    sb_free(&doom_s);
-    sb_free(&storm_s);
-    sb_free(&bh_s);
-    sb_free(&own_s);
-    sb_free(&want_own);
-}
-
-static void test_04_constants_and_read_only_have_places(void)
-{
-    const char *R = test_root();
-    CharProps sent, doom;
-    for (int c = 0; c < 0x3B; c++) {
-        CharProps r = read_ok(R, c);
-        for (size_t i = 0; i < r.constants.n; i++) {
-            CharConstant *k = &r.constants.v[i];
-            char *path = backup_git_path_join(R, k->file), *text = read_text(path);
-            StrList lines = util_py_splitlines(text, false);
-            CHECK(k->line <= (int64_t)lines.n);
-            if ((!strcmp(k->kind, "dots") || !strcmp(k->kind, "raw") || !strcmp(k->kind, "frames")) && k->line >= 1 &&
-                k->line <= (int64_t)lines.n)
-                CHECK(strstr(lines.v[k->line - 1], strrchr(k->id, ':') + 1) != NULL);
-            CHECK(k->description[0] != 0);
-            strlist_free(&lines);
-            free(text);
-            free(path);
-        }
-        for (size_t i = 0; i < r.readonly.n; i++) {
-            CharReadOnly *k = &r.readonly.v[i];
-            char *path = backup_git_path_join(R, k->file);
-            CHECK(util_file_exists(path) && k->why[0]);
-            free(path);
-        }
-        char_props_free(&r);
-    }
-    sent = read_ok(R, 0x34);
-    {
-        size_t n = 0;
-        double v = 0;
-        for (size_t i = 0; i < sent.constants.n; i++)
-            if (!strcmp(sent.constants.v[i].group, "Flight")) {
-                n++;
-                v = sent.constants.v[i].value;
-            }
-        CHECK_INT_EQ(n, 1);
-        CHECK(v == 8.0);
-    }
-    doom = read_ok(R, 0x0F);
-    CHECK(doom.readonly.n > 0);
-    {
-        size_t n = 0;
-        const char *expr = "";
-        for (size_t i = 0; i < doom.readonly.n; i++)
-            if (!strcmp(doom.readonly.v[i].group, "Flight")) {
-                n++;
-                expr = doom.readonly.v[i].expr;
-            }
-        CHECK_INT_EQ(n, 1);
-        CHECK(strstr(expr, "600") != NULL);
-    }
-    char_props_free(&sent);
-    char_props_free(&doom);
 }
 
 static void test_05_jump_simulation(void)
@@ -593,9 +658,11 @@ static void test_11_every_property_patches_and_restores(void)
             CharProp *p = &r.props.v[i];
             int64_t nv = p->value < p->hi ? (p->hi < p->value + 1 ? p->hi : p->value + 1) : p->value - 1;
             CharProps got;
-            Snap now;
+            StrList changed = {0};
+            char *d;
             if (!p->used) continue;
             OK(char_props_set_property(tmp, c, p->id, CHAR_PROPS_INT(nv), &W, &E));
+            for (size_t k = 0; k < W.n; k++) strlist_push(&changed, W.v[k]);
             got = read_ok(tmp, c);
             CHECK_INT_EQ(get(&got, p->id)->value, nv);
             {
@@ -608,7 +675,15 @@ static void test_11_every_property_patches_and_restores(void)
             }
             char_props_free(&got);
             OK(char_props_set_property(tmp, c, p->id, CHAR_PROPS_INT(p->value), &W, &E));
-            now = snapshot(tmp, c);
+            for (size_t k = 0; k < W.n; k++) strlist_push(&changed, W.v[k]);
+            /* only the files the two writes name can differ from the base; the whole set is compared once at the end */
+            d = snap_diff_written(&base, tmp, &changed);
+            CHECK_STR_EQ(d, "");
+            free(d);
+            strlist_free(&changed);
+        }
+        {
+            Snap now = snapshot(tmp, c);
             CHECK_SNAP_SAME(&now, &base);
             snap_free(&now);
         }
@@ -822,10 +897,8 @@ static void test_knock_back_tables_match_chrdef(void)
 
 void suite_char_props(void)
 {
-    test_01_every_character_reads();
+    test_01_03_04_every_character();
     test_02_known_values();
-    test_03_air_dash_rows_and_families();
-    test_04_constants_and_read_only_have_places();
     test_05_jump_simulation();
     test_07_super_hop_tables_are_read_in_pl_sub_and_the_stop_is_clamped();
     test_08_super_hop_steering_goes_through_one_gate();

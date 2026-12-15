@@ -419,19 +419,27 @@ CtInitStep *code_timing_init_step(const StrMap *funcs, const char *setter, const
 
 static PyRe *work_func_re(void)
 {
-    return pyre_cached("\\bjmp_addr\\s*=(?!=)([^;]*);", 0);
+    static PyRe *re;
+    if (!re) re = pyre_cached("\\bjmp_addr\\s*=(?!=)([^;]*);", 0);
+    return re;
 }
 static PyRe *work_func_target_re(void)
 {
-    return pyre_cached("^\\s*(?:\\(.*\\)\\s*)?&?\\s*(\\w+)\\s*$", 0);
+    static PyRe *re;
+    if (!re) re = pyre_cached("^\\s*(?:\\(.*\\)\\s*)?&?\\s*(\\w+)\\s*$", 0);
+    return re;
 }
 static PyRe *field_set_re(void)
 {
-    return pyre_cached("->\\s*(\\w+)\\s*(?:=(?!=)|\\+\\+|--|[-+|&^]=)", 0);
+    static PyRe *re;
+    if (!re) re = pyre_cached("->\\s*(\\w+)\\s*(?:=(?!=)|\\+\\+|--|[-+|&^]=)", 0);
+    return re;
 }
 static PyRe *pre_field_set_re(void)
 {
-    return pyre_cached("(?:\\+\\+|--)\\s*\\w+\\s*->\\s*(\\w+)", 0);
+    static PyRe *re;
+    if (!re) re = pyre_cached("(?:\\+\\+|--)\\s*\\w+\\s*->\\s*(\\w+)", 0);
+    return re;
 }
 
 /* the texts of the file's functions, joined once */
@@ -620,23 +628,33 @@ CtInitStep *code_timing_effect_init_step(const StrMap *funcs, const CtAnim *stat
 
 static PyRe *rival_re(void)
 {
-    return pyre_cached("HI_BYTE\\(\\s*pl_w->cg_rival\\s*\\)\\s*(?:&\\s*(0x[0-9a-fA-F]+|\\d+))?", 0);
+    static PyRe *re;
+    if (!re) re = pyre_cached("HI_BYTE\\(\\s*pl_w->cg_rival\\s*\\)\\s*(?:&\\s*(0x[0-9a-fA-F]+|\\d+))?", 0);
+    return re;
 }
 static PyRe *type_re(void)
 {
-    return pyre_cached("\\bpl_w->cg_type\\b", 0);
+    static PyRe *re;
+    if (!re) re = pyre_cached("\\bpl_w->cg_type\\b", 0);
+    return re;
 }
 static PyRe *flag1_re(void)
 {
-    return pyre_cached("\\bpl_w->cg_flag1\\b", 0);
+    static PyRe *re;
+    if (!re) re = pyre_cached("\\bpl_w->cg_flag1\\b", 0);
+    return re;
 }
 static PyRe *prm_re(void)
 {
-    return pyre_cached("\\bpl_w->cg_prm\\b", 0);
+    static PyRe *re;
+    if (!re) re = pyre_cached("\\bpl_w->cg_prm\\b", 0);
+    return re;
 }
 static PyRe *spawn_call_re(void)
 {
-    return pyre_cached("\\bshl[0-9a-f]{2}_\\w+_set\\s*\\(", 0);
+    static PyRe *re;
+    if (!re) re = pyre_cached("\\bshl[0-9a-f]{2}_\\w+_set\\s*\\(", 0);
+    return re;
 }
 #define CT_FLAG_NUM "(0[xX][0-9a-fA-F]+|\\d+)[uUlL]*"
 
