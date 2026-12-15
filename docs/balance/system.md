@@ -40,7 +40,7 @@ The changes this mod has made to the rules every character plays by. What one ch
 - [x] Guard protection: when the first hit of a guard string is an overhead, a low or a crossup, the defender guards every hit from every side and height for that hit's hit stop (`guard_prot_ck`, `src/pl_dmg.c`)
   - Hits guarded while it runs do not start it again
   - A hit taken by the auto guard never starts it
-- Pushblock is unchanged. How it works is written down in HOW_THE_GAME_WORKS.md, Pushblock
+- Pushblock is unchanged, pushblock guard cancel (PBGC) included. How both work is written down in HOW_THE_GAME_WORKS.md, Pushblock
 
 ## Assists
 

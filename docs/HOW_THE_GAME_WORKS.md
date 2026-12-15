@@ -1450,6 +1450,42 @@ Chip is charged on contact, including the hit that made pushblock available and 
 
 Pushblock uses its own steps instead of counting down normal block stun while it is active. A further normal guarded hit applies hitstop and writes its guard timer, leaving the push count alone. The ground exit can return straight to ordinary guard if the player still meets the guard conditions. That re-entry retains the stored timer, which can count down once ordinary guard hold resumes. The air exit returns to movement. A grounded Variable Counter can also end the push early if its own command and team and meter checks pass. Pushblock itself spends no meter and starts no cooldown timer. It clears the request on entry, and hits blocked during the push do not arm a second one. The next request needs a fresh block outside the push. (`src/pl_main.c:952-972`, `src/pl_main.c:1018-1055`, `src/pl_main.c:1085-1145`, `src/pl_dmg.c:175-181`, `src/pl_dmg.c:691-704`, `src/pl_act.c:47-84`, `src/pl_act.c:800-815`, `src/pl_act.c:1215-1220`, `src/pl_act.c:1291-1310`, `src/pl_act.c:1627-1641`, `src/pl_com.c:857-887`.)
 
+#### Pushblock guard cancel (PBGC)
+
+Read from the code at `6e1cd192` (line numbers are of that commit); not yet checked in a match. Players found this and named it. The game has no feature by that name: it comes from how the push ends, and it stays as it is (the user, 2026-12-15).
+
+A blow blocked during the push writes its guard time to `guard_timer` and gives its hitstop, but it leaves the push count alone. The push ends on its own clock. On the 28th update after entry the ground routine hands the fighter to `pl_stand_ret` and the air routine to `pl_jump_ret`. Neither clears `guard_timer`, and the push never counted it down. Special moves and hyper combos are refused for guard stun only while the fighter's action is a guard, `N_GUARD` or `N_AIR_GUARD`. Once the push has handed the fighter to standing, crouching, walking or jumping, the guard stun left by the later blow holds nothing back. (`src/pl_dmg.c:777-799`, `src/pl_main.c:1048-1070`, `src/pl_main.c:1185-1197`, `src/pl_act.c:62-96`, `src/pl_act.c:105-120`, `src/pl_com.c:1825-1832`, `src/pl_com.c:1889-1895`.)
+
+In updates of the blocking fighter, with hitstop pausing the push:
+
+- **E**, the entry, and **E+1 to E+27**, the 27 pushes, as above.
+- **E+28**, the exit. Each update reads commands before the action runs, so special moves and hyper combos are still refused on this update. What `pl_stand_ret` starts by itself can begin now: a jump with Up held, a crouch, a walk, a command normal or a normal from a fresh press, or a return to guard. (`src/pl_main.c:281`, `src/pl_main.c:336`, `src/pl_act.c:62-96`.)
+- **E+29**, special moves, hyper combos and the dash can start.
+
+In ordinary guard hold, a blow with guard time G leaves the fighter able to act G+1 updates after its hitstop ends: the hold routine counts G down after the hitstop, and the next update's command check sees zero. A blow blocked during the push after s pushes, counting the push of that update, leaves the fighter able to act 29 − s updates after its hitstop ends. The push therefore saves G + s − 28 updates. (`src/pl_main.c:982-1001`, `src/pl_main.c:1048-1070`.)
+
+| Guard time of the later blow | Saves updates from push s | Most saved (s = 27) |
+|---|---|---|
+| 18 (the default; every special-move and hyper hit) | 11 | 17 |
+| 14 | 15 | 13 |
+| 11 | 18 | 10 |
+
+On the blow that armed it, the push costs recovery instead: the fighter acts at E+29, against E+G after an ordinary block, 11 updates later for G = 18. Only two rows of the hit tables give a guard time of their own (1 and 16); the rest take the defaults of 18, 14 and 11, so the push outlasts any single blow's guard stun. The cancel pays only when a second blow lands late in the push. (`src/pl_dmg.c:777-787`, `include/pl_data.h:36`.)
+
+Doing it:
+
+- The command reader runs every update before the hitstop check, so a motion can be entered during the push and its hitstops. Each lever step must follow the one before within 12 to 17 updates, picked at random per step; offline, the home game's command-time option adds 10 updates per setting, never over the network. After the last direction the button has a 15-update timer, counted down before each check: a light button counts while at least 2 are left, 13 updates counting the one with the last direction, and a heavy button while at least 4 are left, 11 updates. (`src/pl_main.c:281`, `src/pl_main.c:303`, `src/pl_com.c:31-40`, `src/pl_com.c:1396-1427`, `src/pl_com.c:1777-1786`, `src/pl_com.c:1819-1822`.)
+- The button step reads a change of the button, a press or a release (`pl_sw_new ^ pl_sw_old`). A press refused during the push leaves the command waiting at its button step, so releasing the button on E+29 or later, inside the button window, starts the move. (`src/pl_com.c:1412-1427`, `src/pl_sub.c:779-783`.)
+- Holding back or down-back on the exit update, while any of the opponent's hit works has an attack out (shots included), returns the fighter to guard through `pl_guard_req_ck`. `act_guard` keeps `guard_timer` when the action before was a guard, so the old guard stun resumes and the cancel is lost. A motion that never touches back, such as →↓↘, avoids this. (`src/pl_act.c:965-979`, `src/pl_act.c:1083-1095`, `src/pl_act.c:1882-1901`.)
+- The air exit goes to the jump, where air special moves and hyper combos can start from E+29 under their own air rules. (`src/pl_main.c:1185-1197`, `src/pl_act.c:105-120`.)
+
+The example players know is Cable's PBGC into Psimitar against Sentinel's Hyper Sentinel Force, cancelled into the air Hyper Viper Beam. These numbers are estimated from the code, not measured:
+
+- Hyper Sentinel Force fires three drone waves, one every 30 of Sentinel's updates. Each blocked hit gives hitstop 10 and guard time 18. The push shoves Sentinel, who owns the drones, and the drones keep flying. (`src/s_pl34.c:1568-1587`, `data/hit_dt34.c:100`.)
+- If wave 2 is blocked 30 updates after wave 1, with wave 1 at t = 0: hitstop runs t = 1 to 10, with LP+HP pressed in it; entry at 11; wave 2 at 30, after 19 pushes; hitstop 31 to 40; the last 8 pushes 41 to 48; exit at 49. Cable can start a special move at 50. An ordinary block of wave 2 would have held him until 59, 9 updates later (18 + 19 − 28), with wave 3 due near 60.
+- Psimitar (→↓↘+P, ground only): its first two poses, 2 and 2 frames, use frame-box row 0, which has no body box, so nothing can hit or throw Cable for 4 frames. The third pose (row 83) brings the attack box and body boxes. Started 1 to 4 frames before wave 3 connects, it passes through. (`src/s_pl17.c:33`, `src/s_pl17.c:167-176`, `data/char_17.c:1404-1409`, `data/frame_box17.c:18`, `data/frame_box17.c:101`.)
+- Starting a special move sets `cancel_timer` to −1, so a hyper combo can cancel it only on frames whose attack flag is `ATK`. Psimitar leaves the ground after its first 8 frames. In the air its `ATK` frames are the first 6 of the rise and the 14 of the pose set at the top of the rise: that is the window for Hyper Viper Beam (↓↘→ + LP+HP), which also needs a gauge level and the jump's one air command. Sentinel is still in his hyper's recovery. (`src/pl_act.c:1468`, `src/pl_com.c:1889-1914`, `src/s_pl17.c:30`, `src/s_pl17.c:131-146`, `src/s_pl17.c:248-256`, `src/s_pl17.c:1605-1669`, `data/char_17.c:1412-1440`, `src/s_pl34.c:1589-1592`.)
+
 #### The PC training dummy
 
 The dummy reads the active fighter's `can_pushblock` bit and guard timer before supplying input for the next game frame. The bit means the marker and guard timer are both positive, so it can be set during hitstop. The dummy sends one sample of LP+HP through the regular game input. A new attempt is chosen when the dummy sees eligibility go from false to true. Hits that keep eligibility true share the same attempt. (`src/dc/training_api.c:902`, `src/dc/training_api.c:912-913`, `ports/port/sdl/main_sdl.c:2489-2499`, `ports/port/training/training_dummy.c:642-674`, `ports/port/training/training_dummy.c:1134-1172`, `ports/port/training/input_display.c:206`.)
