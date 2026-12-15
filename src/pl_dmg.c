@@ -563,7 +563,7 @@ static Sint16 dm_calc( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, HIT_DATA *hd, Sint1
 	   penalty and PDS's repeat percent, below) is raised to a step, which takes the place of all three */
 	ws_pct = pl_wall_splat_dmg_pct( dm_w, at_w, rate * 100.0f / 32.0f
 		* ( dm_w->rb_pen && dm_w->dm_hit_cnt ? dm_w->rb_pen / 100.0f : 1.0f )
-		* ( dm_w->pds_pct && dm_w->pds_pct < 100 ? dm_w->pds_pct / 100.0f : 1.0f ) ) ;
+		* ( dm_w->pds_pct && dm_w->pds_pct < 100 ? dm_w->pds_pct / 100.0f : 1.0f ), dmg ) ;
 	if( ws_pct ) rate = ws_pct * 32.0f / 100.0f ;
 	if( ( d = d * rate / 32.0f ) < 1.0f ) d = 1.0f ;
 	def = def_rate_tbl[dm_w->pl_type] / 32.0f ;

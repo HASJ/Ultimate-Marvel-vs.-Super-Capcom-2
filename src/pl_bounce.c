@@ -63,7 +63,11 @@ typedef enum BOUNCE_MODE {
    A throw whose release starts the flying screen is a wall splat the same way (pl_wall_splat_on_catch_release).
    The next move to hit the stuck, sliding or downed victim in the same combo deals more (pl_wall_splat_dmg_pct):
    each of its hits has its combo damage percent raised to the step above it, WALL_SPLAT_PCT_TOP when it is over
-   WALL_SPLAT_PCT_HI, else WALL_SPLAT_PCT_HI, _MID or _LOW, whichever is the first it is under. */
+   WALL_SPLAT_PCT_HI, else WALL_SPLAT_PCT_HI, _MID or _LOW, whichever is the first it is under.
+   WALL_SPLAT_HEAVY: a hit of that move whose row damage is at least this many times the average row damage of
+   the move's hits before it is a heavy hit, and gets the step the move's first hit got when that is the higher
+   one. So a move that ends many light hits with its strongest (Ken's Shouryuu Reppa, Akuma's Messatsu Gou Rasen)
+   is not paid at the top step for its light hits only. */
 #define WALL_SPLAT_ROOM			96.0f
 #define WALL_SPLAT_PER_COMBO	1
 #define WALL_SPLAT_STICK		16
@@ -76,6 +80,7 @@ typedef enum BOUNCE_MODE {
 #define WALL_SPLAT_PCT_HI		80
 #define WALL_SPLAT_PCT_MID		50
 #define WALL_SPLAT_PCT_LOW		30
+#define WALL_SPLAT_HEAVY		2
 #define WALL_SPLAT_ANG			0x4000	/* rot[2] of the lying pose stood against the wall (splat_pose_set) */
 #define WALL_SPLAT_BACK			32.0f	/* stage units from the stuck victim's position to its back: 35 is the stage's end */
 
@@ -104,6 +109,9 @@ typedef struct PL_BOUNCE_STATE {
 	Uint16 ws_src_seq;
 	Uint8 ws_use_work;	/* the move the rule is on (ws_bonus 2), the same way */
 	Uint16 ws_use_seq;
+	Uint8 ws_use_step;	/* the step that move's first hit got: a heavy hit of the move gets it too (WALL_SPLAT_HEAVY) */
+	Uint16 ws_use_hits;	/* that move's hits so far and the sum of their row damage: the average a heavy hit is measured against */
+	Uint32 ws_use_sum;
 } PL_BOUNCE_STATE;
 
 typedef struct BOUNCE_RULE {
@@ -753,23 +761,29 @@ static int splat_pct_get( Float pct )
    pct is the percent the combo leaves this hit: the combo scaling, the reverse beat's penalty and PDS's repeat
    percent together. Once dm_w has stuck to the wall (ws_bonus 1), the first hit of another move than the one that
    splatted it makes that move the one the rule is on (ws_bonus 2): each of its hits gets splat_pct_get( pct ) in
-   place of pct, returned here. The first hit of any other move after it ends the rule, and so does the combo's end
-   (pl_bounce_combo_reset). 0: the rule is not on this hit. at_w is the fighter behind the hit. */
-int pl_wall_splat_dmg_pct( PLAYER_WORK *dm_w, const PLAYER_WORK *at_w, Float pct )
+   place of pct, returned here. A heavy hit of the move (row, the hit's row damage, is at least WALL_SPLAT_HEAVY
+   times the average of the move's hits before it) gets the step of the move's first hit when that is higher. The
+   first hit of any other move after it ends the rule, and so does the combo's end (pl_bounce_combo_reset). 0: the
+   rule is not on this hit. at_w is the fighter behind the hit. */
+int pl_wall_splat_dmg_pct( PLAYER_WORK *dm_w, const PLAYER_WORK *at_w, Float pct, int row )
 {
 	PL_BOUNCE_STATE *st ;
 	Uint16 seq ;
-	int out ;
+	int out, heavy = 0 ;
 
 	if( !dm_w || dm_w->work_no >= 6 || !at_w || at_w->work_no >= 6 ) return 0 ;
 	st = &bounce_state[dm_w->work_no] ;
 	if( !st->ws_bonus ) return 0 ;
 	seq = splat_act_seq[at_w->work_no] ;
+	if( row < 0 ) row = 0 ;
 	if( st->ws_bonus == 1 ){
 		if( at_w->work_no == st->ws_src_work && seq == st->ws_src_seq ) return 0 ;
 		st->ws_bonus = 2 ;
 		st->ws_use_work = at_w->work_no ;
 		st->ws_use_seq = seq ;
+		st->ws_use_step = 0 ;
+		st->ws_use_hits = 0 ;
+		st->ws_use_sum = 0 ;
 	} else if( at_w->work_no != st->ws_use_work || seq != st->ws_use_seq ){
 		st->ws_bonus = 0 ;
 #ifdef HOST_PORT
@@ -778,8 +792,15 @@ int pl_wall_splat_dmg_pct( PLAYER_WORK *dm_w, const PLAYER_WORK *at_w, Float pct
 		return 0 ;
 	}
 	out = splat_pct_get( pct ) ;
+	if( !st->ws_use_hits ) st->ws_use_step = out ;
+	else if( st->ws_use_step > out && ( Uint32 )row * st->ws_use_hits >= WALL_SPLAT_HEAVY * st->ws_use_sum ){
+		heavy = 1 ;
+		out = st->ws_use_step ;
+	}
+	st->ws_use_hits ++ ;
+	st->ws_use_sum += row ;
 #ifdef HOST_PORT
-	if( pl_wall_splat_trace_on() ) host_log( "WALLSPLAT f=%u dmg pl%d by work=%d atck=%02x hitcnt=%d pct=%.1f to=%d", host_frame(), dm_w->pl_no, at_w->work_no, dm_w->dm_atck_no & ATCK_NO_MASK, dm_w->dm_hit_cnt, pct, out ) ;
+	if( pl_wall_splat_trace_on() ) host_log( "WALLSPLAT f=%u dmg pl%d by work=%d atck=%02x hitcnt=%d pct=%.1f row=%d heavy=%d to=%d", host_frame(), dm_w->pl_no, at_w->work_no, dm_w->dm_atck_no & ATCK_NO_MASK, dm_w->dm_hit_cnt, pct, row, heavy, out ) ;
 #endif
 	return out ;
 }

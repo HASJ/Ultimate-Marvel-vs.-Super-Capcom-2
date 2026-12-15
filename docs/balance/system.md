@@ -139,8 +139,13 @@ The changes this mod has made to the rules every character plays by. What one ch
     - 30% to under 50%: 50%
     - Under 30%: 30%
     - It lasts that one move, every hit of it, whoever's it is (the point's or an assist's). The next move's hits are scaled as the combo stands by then; the move's own hits have counted in it
-    - [?] The step is worked out for each hit of the move, so a long hyper goes down the steps as its hits pile up (Proton Cannon after a 4-hit combo: 110, then 80, 50 and 30). The other reading is one step for the whole move, taken at its first hit
-    - [?] A hit at exactly 80% stays at 80%: "above 80%" was read as it says
+    - [x] The step is worked out for each hit of the move (the user, 2026-12-15), so a long hyper goes down the steps as its hits pile up (Proton Cannon after a 4-hit combo: 110, then 80, 50 and 30)
+    - [?] Heavy hits (`WALL_SPLAT_HEAVY`; asked for by the user on 2026-12-15 as an automatic system for moves that deal most of their damage on the last hit, the rule itself is a proposal): a hit whose row damage is at least twice the average of the move's hits before it gets the step the move's first hit got, when that is the higher one. The game works it out as the hits land, so no move is listed by hand
+      - Akuma's Messatsu Gou Rasen (eleven hits of 4, then 16) after a 3-hit combo: its light hits get 110% and then 80%, its last hit 110% in place of 80% (17 damage in place of 12)
+      - Ken's Shouryuu Reppa (10, six of 3, 8, three of 3, 16): its 8 and its 16 are heavy. Against an opponent on the wall only its first three hits connected in the tests, at any timing tried, so the rule did not come into play there
+      - A move of equal hits (Proton Cannon) has no heavy hit
+      - To decide: the measure (twice the average so far) and what a heavy hit gets (the first hit's step)
+    - [?] A hit at exactly 80% stays at 80%: "above 80%" was read as it says. Kept at 80% for now (the user, 2026-12-15)
   - [ ] Wall splats given to single moves (Ryu's HK against an airborne opponent, Captain Sword in the corner)
   - [ ] Training does not count the combo's wall splat beside `GB` and `WB`
 

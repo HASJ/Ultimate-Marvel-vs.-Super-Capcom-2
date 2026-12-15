@@ -1125,7 +1125,7 @@ counts. In the air the guard takes the air knock-back and `Char_Air_Guard` 2
 7. The mod's PDS: a repeat of a flagged move in the combo deals 80% of its last use (see PDS, below).
 
 On the move after a wall splat (the mod; see the wall splat, under The reaction) layers 2, 6 and 7 are replaced by one
-step: 110, 80, 50 or 30 percent.
+step: 110, 80, 50 or 30 percent, by what those layers leave the hit; a heavy hit of the move gets its first hit's step.
 
 The result is never below 1. It comes off `vital_new`, and three quarters of it off `vital_red`. After the damage:
 
@@ -1357,7 +1357,12 @@ change `dm_no` before `dm_tbl` is called:
     (`ws_bonus` 1), the first hit of another move than the one that caused the splat makes that move the one the
     rule is on (`ws_bonus` 2). Each of its hits takes the percent the combo leaves it (the combo scaling, the
     reverse beat's penalty and PDS's repeat percent together) and gets a step in its place: 110 when it is over
-    80, else 80 from 50 up, 50 from 30 up, 30 under that (`WALL_SPLAT_PCT_TOP`, `_HI`, `_MID`, `_LOW`). The first
+    80, else 80 from 50 up, 50 from 30 up, 30 under that (`WALL_SPLAT_PCT_TOP`, `_HI`, `_MID`, `_LOW`). A heavy
+    hit gets the step the move's first hit got, when that is the higher one: a hit is heavy when its row damage is
+    at least twice (`WALL_SPLAT_HEAVY`) the average row damage of the move's hits before it (`ws_use_sum` over
+    `ws_use_hits`). Akuma's Messatsu Gou Rasen is eleven hits of 4 and a last of 16, Ken's Shouryuu Reppa 10, six
+    of 3, 8, three of 3 and 16: the last hit comes when the combo has left it the least, and would get the lowest
+    step of the move. The first
     hit of any other move ends the rule, and so does the combo's end (`pl_bounce_combo_reset`); the hits of the
     move are counted in the combo as always, so the scaling goes on from there. A move is a fighter and its count
     of actions (`splat_act_seq`, which `act_st_set` steps through `pl_wall_splat_move_start`); a shot's hit is its
@@ -1365,8 +1370,8 @@ change `dm_no` before `dm_tbl` is called:
     readout shows the step while the rule waits or its move lasts (`pl_wall_splat_next_pct`).
   - `MVC2_SPLAT_TRACE=1` logs a `WALLSPLAT` line in `mvc2.log` at the hit or the throw's release (`start`, with
     `throw=1` for a throw), the wall (`stick`), the start of the slide (`slide`) and the floor (`down`), and a `dmg`
-    line for each hit the damage rule is on (`pct=` what the combo left it, `to=` the step) and for the hit that
-    ends it (`end`).
+    line for each hit the damage rule is on (`pct=` what the combo left it, `row=` its row damage, `heavy=1` for a
+    heavy hit, `to=` the step) and for the hit that ends it (`end`).
 
 Then `dm_tbl[pl_stance][dm_no]` picks the routine (`src/pl_dmg.c:150-158`, `src/pl_dmg.c:341`), and the stance
 changes it again. A fighter in the air pushed along the ground (`dm_zuri`, 0) is knocked away instead (`dm_buttobi`),

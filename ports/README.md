@@ -180,7 +180,8 @@ vsync only lines each frame up with a refresh. `rate` in `mvc2.cfg` changes the 
   at the hit or the throw's release (the attack, `throw=1` for a throw, the side, the units the screen could still
   scroll, the victim's place and launch), `stick` at the wall (with the count in the combo), `slide` when it starts
   down, and `down` at the floor; and a `dmg` line for each hit of the move after it (the fighter behind the hit, the
-  attack, the combo's hit count, `pct=` the damage percent the combo left the hit and `to=` the step it got instead)
+  attack, the combo's hit count, `pct=` the damage percent the combo left the hit, `row=` its row damage, `heavy=1`
+  when it is a heavy hit and gets the step of the move's first hit, and `to=` the step it got)
   and for the hit of another move that ends the rule (`end`, with the percent that hit keeps);
 - `MVC2_PDS_TRACE=1` logs a `PDS` line in `mvc2.log` for every hit of a move flagged for PDS (its use in the combo, its
   damage percent and its step), for the damage after the percent and for the reaction a step leaves;
