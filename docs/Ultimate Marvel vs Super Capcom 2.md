@@ -188,6 +188,25 @@ from trying the characters in training mode):
     - Superjump height (UpBack + Tag)
 - [x] (P1) Pushblock
   - [x] How it works is written down in `HOW_THE_GAME_WORKS.md`, Pushblock (read from the code, 2026-12-04)
+  - [x] Pushblock guard cancel (PBGC), which players found, stays as it is. How it works is written down in
+    `HOW_THE_GAME_WORKS.md`, Pushblock guard cancel (read from the code, 2026-12-15)
+- [] (P1) PBGC for more characters (the user, 2026-12-15): today it turns into a punish only for characters with an
+  invincible move that cancels fast into a hyper combo, such as Cable's Psimitar into the air Hyper Viper Beam. Find a
+  way for the rest of the cast
+  - Not decided: the way
+- [] (P1) Red Pushblock, or Red Advancing Guard (the user, 2026-12-15): a pushblock powered by the gauge, against
+  extremely oppressive situations that are hard or impossible to escape, which testing alone cannot foresee because
+  players are very shrewd at breaking a game
+  - [] LP+HP and a kick (LK or HK) pressed together, where an ordinary pushblock could be asked for
+  - [] Costs 1 gauge level
+  - [] Pushes every opposing fighter on screen, the point and its assists, not only the one whose blow was blocked
+  - [] Pushes twice as far as the ordinary pushblock over the same 28 updates: about 707 world units on the ground,
+    270 in the air
+  - Not ruled (the supervisor's reading until the user says otherwise):
+    - Without a full gauge level the chord gives the ordinary pushblock
+    - Each opponent is pushed away from the defender, by where it stands, not behind its own facing as the ordinary
+      push does, so a crossup assist goes the right way
+    - The guard wave is red
 - [x] Allow assist calling during throws
   - [x] The thrower can call an assist during a ground or air throw for 25% of a gauge level.
   - [x] Up or Down + Assist adds the usual 25% extra-assist cost.
