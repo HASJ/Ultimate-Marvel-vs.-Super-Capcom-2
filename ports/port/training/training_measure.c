@@ -366,6 +366,16 @@ static int g_pbgc_len;
 static uint32_t g_pbgc_keys;
 static int g_pbgc_k = -1;    /* the ticks since P2's push ended, -1 before */
 static int g_pbgc_push;      /* P2 was in its push on the last snapshot */
+/* probe token p2at:<tick>:<keys>:<len>, any number of them: P2 holds keys from probe tick <tick> (counted from the job's input,
+   as g_probe_k) for <len> ticks. <keys> is a direction digit (1..9, forward toward P1, read each tick), buttons as in an input
+   (LP, PP, LP+HP, A1), or a digit then buttons (2LK); several tokens give a motion (p2at:40:2:2,p2at:42:3:2,p2at:44:6PP:3). The
+   tokens take P2's pad from the dummy for the whole pass. Made for the recordings of docs/known-bugs (a victim's own move). */
+#define TM_P2AT_MAX 48
+static struct {
+    int at, len, dir;
+    uint32_t btn;
+} g_p2at[TM_P2AT_MAX];
+static int g_p2at_n;
 static int g_dash_at;  /* setup token dash_at:N: P1 presses the dash button (HOST_DASH) so that the game reads it while P1's special is on its frame N (the frame the pose shows); 0 for none */
 static int g_dash_cnt; /* the ticks P1's special (act_st 21) has been seen on since the setup: tick 1 is the one the move starts in */
 static int g_dash_wait; /* setup token dash_again:K: ticks left until a second press, K after the first (the first one clears g_dash_at) */
@@ -476,6 +486,20 @@ static void tm_tick(uint32_t p1_bits) {
                 fprintf(tm_trace_out(), "P2PBGC press tick=%d keys=%05x\n", g_probe_k, (unsigned)g_pbgc_keys);
             }
             g_pbgc_k++;
+        }
+    }
+    if (g_p2at_n > 0 && g_probe_k >= 0 && g_have_snap) {
+        int pi;
+        uint32_t fwd = g_snap.fighters[g_p2_wn].x > g_snap.fighters[g_p1_wn].x ? JVS_LEFT : JVS_RIGHT;
+        uint32_t back = fwd == JVS_LEFT ? JVS_RIGHT : JVS_LEFT;
+        for (pi = 0; pi < g_p2at_n; pi++) {
+            int d = g_p2at[pi].dir;
+            if (g_probe_k < g_p2at[pi].at || g_probe_k >= g_p2at[pi].at + g_p2at[pi].len) {
+                continue;
+            }
+            in.player[1] |= g_p2at[pi].btn;
+            in.player[1] |= d == 1 || d == 2 || d == 3 ? JVS_DOWN : d == 7 || d == 8 || d == 9 ? JVS_UP : 0u;
+            in.player[1] |= d == 1 || d == 4 || d == 7 ? back : d == 3 || d == 6 || d == 9 ? fwd : 0u;
         }
     }
     host_set_input(&in);
@@ -1905,7 +1929,7 @@ static int tm_chain_special_fail(const TM_JOB* job, const TM_PASS* p, TM_RESULT*
    in the caught or hit state and has been out of it for 10 ticks, or 300 ticks. Every tick prints a `P2` line (see tm_tick); with
    MVC2_MEASURE_SHOT=n[,limit] every nth tick from the input's first is drawn. The row's status is OK, its note `probe`. */
 static void tm_run_probe(const TM_JOB* job, TM_RESULT* res) {
-    int f, was_stunned = 0, calm = 0;
+    int f, was_stunned = 0, calm = 0, tail;
 
     if (strstr(job->setup, "dummy:") != NULL) {
         training_dummy_set_defaults(); /* the dummy:<opt>:<val> tokens below start from the default dummy */
@@ -1978,12 +2002,44 @@ static void tm_run_probe(const TM_JOB* job, TM_RESULT* res) {
             }
         }
     }
+    g_p2at_n = 0;
+    {
+        const char* p;
+        for (p = strstr(job->setup, "p2at:"); p != NULL && g_p2at_n < TM_P2AT_MAX; p = strstr(p + 5, "p2at:")) {
+            int at, len, chain;
+            char keys[16];
+            const char* k = keys;
+            if ((p != job->setup && p[-1] != ',') || sscanf(p, "p2at:%d:%15[^:]:%d", &at, keys, &len) != 3) {
+                continue;
+            }
+            g_p2at[g_p2at_n].at = at;
+            g_p2at[g_p2at_n].len = len;
+            g_p2at[g_p2at_n].dir = 0;
+            if (*k >= '1' && *k <= '9') {
+                g_p2at[g_p2at_n].dir = *k - '0';
+                k++;
+            }
+            g_p2at[g_p2at_n].btn = *k != 0 && strcmp(k, "none") != 0 ? tm_buttons(k, 0, &chain) : 0u;
+            g_p2at_n++;
+        }
+        if (g_p2at_n > 0 && g_api->set_dummy_bypass != NULL) {
+            g_api->set_dummy_bypass(1); /* the game reads P2's pad from the host input only while the dummy bypass is on */
+        }
+    }
     g_probe_k = 0;
     g_shot_next = g_shot_every > 0;
     tm_run_input(job->input, 0, 0);
-    for (f = 0; f < TM_PASS_FRAMES && g_have_snap; f++) {
+    /* tail:<n> keeps the pass going until n ticks from the input's first (at most TM_PASS_FRAMES_HYPER), calm or not: a glitch
+       that shows after the hits (a ball left on a fighter, a fighter lost off screen) stays in the shots */
+    tail = tm_setup_int(job->setup, "tail:", 0);
+    if (tail > TM_PASS_FRAMES_HYPER) {
+        tail = TM_PASS_FRAMES_HYPER;
+    }
+    for (f = 0; (f < TM_PASS_FRAMES || g_probe_k < tail) && g_have_snap; f++) {
         if (g_snap.fighters[g_p2_wn].in_hitstun) {
             was_stunned = 1;
+            calm = 0;
+        } else if (g_probe_k < tail) {
             calm = 0;
         } else if (was_stunned && ++calm >= 10 && ((g_p2tag_at < 0 && g_p2mash_at < 0) || g_p2tag_k >= 200)) {
             /* with p2tag or p2mash the pass runs at least 200 ticks after P2 is first caught or hit: the counter tag's
@@ -2001,6 +2057,7 @@ static void tm_run_probe(const TM_JOB* job, TM_RESULT* res) {
     g_p2mash_at = -1;
     g_pbgc_delay = -1;
     g_pbgc_k = -1;
+    g_p2at_n = 0;
     if (g_api->set_dummy_bypass != NULL) {
         g_api->set_dummy_bypass(0); /* the probe's p2: token took P2's pad: give it back */
     }
