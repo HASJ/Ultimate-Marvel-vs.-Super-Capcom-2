@@ -366,8 +366,8 @@ static const char *tip_for_var(const char *var)
     /* key may point into attr, which is freed here: answer with the table's own copy of the key */
     if (tooltip_field(key)) {
         for (size_t i = 0; i < TOOLTIP_N_FIELDS; i++) {
-            if (!strcmp(TOOLTIP_FIELD_KEYS[i], key)) {
-                res = TOOLTIP_FIELD_KEYS[i];
+            if (!strcmp(tooltip_field_key(i), key)) {
+                res = tooltip_field_key(i);
                 break;
             }
         }

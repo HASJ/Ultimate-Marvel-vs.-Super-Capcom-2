@@ -1,4 +1,4 @@
-/* Generated verbatim from tools/move_editor/tooltip.py tables (lines 155-511). */
+/* The editor's hover texts: the field tooltips (FIELD_TOOLTIPS, the one list of keys), the text and prefix lookups and the variable aliases. They began as the tables of the removed tools/move_editor/tooltip.py. */
 #include "tooltip.h"
 
 #include <string.h>
@@ -1212,10 +1212,6 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
         "s (the same rules as the movelist), plus invulnerability when the state has frames without a body box.",
     },
     {
-        "fr_flag1_label",
-        "flag1 as an attack number: the same value read as an atck_no (see the flag1 field).",
-    },
-    {
         "btn_dup_frame",
         "Inserts a copy of the selected frame right after it, in this state's animation.",
     },
@@ -1687,50 +1683,12 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     },
 };
 
-const char *const TOOLTIP_FIELD_KEYS[] = {
-    "char", "palette", "form", "category", "action", "move", "live_cm", "frame_group", "version", "sync_toggle",
-    "atck", "undo", "redo", "discard_action", "test_in_game", "push_edits_to_game", "measure_movelist", "measure_whole", "measure_chain", "update_ml_on_save",
-    "zoom",
-    "aspect_43", "face_right", "traj", "ai_range", "clone_shared", "hb_slot", "hb_throw_prox", "timeline", "hb_id",
-    "hb_throw", "hb_body3", "hb_lift_on", "hb_lift", "hb_x", "hb_w", "hb_y", "hb_h", "hb_push", "fr_ctr", "fr_spr",
-    "fr_box", "fr_atk", "fr_ate", "fr_ng", "fr_flag1", "fr_se", "sound_name", "sound_play", "sound_rename", "sound_rename_entry", "sound_rename_save", "fr_zoom", "fr_prio", "fr_shadow", "fr_prm",
-    "fr_type", "fr_spawn", "fr_flag1_jump", "fr_flag2", "fr_rival", "hd_comment", "hd_damage", "hd_special",
-    "hd_hyper", "hd_cls40", "hd_cls80", "hd_no_chip", "hd_no_scale", "hd_no_combo", "hd_no_ko", "hd_shc",
-    "hd_shc_nogauge", "whiff_normal", "whiff_sp", "hd_guard", "hd_strength", "hd_k_low", "hd_k_back_max",
-    "hd_element", "hd_hit_stop", "hd_guard_time", "hd_sandbag", "hd_sleep", "hd_catch_ng", "hd_piyo", "hd_hit_cnt",
-    "hd_jug", "hd_abyss_jug", "hd_kd_preset", "hd_dm_no", "hd_black_combo", "hd_aerial_fin", "hd_fly_screen",
-    "hd_no_vec", "hd_no_zu", "hd_pull", "hd_no_weight", "hd_power", "hd_vector", "hd_bounce_prop", "hd_bounce_air",
-    "hd_bounce_nofly", "hd_bounce_height", "hd_air_level", "hd_air_on", "hd_air_down", "hd_air_launch", "hd_air_vector",
-    "hd_air_power", "hd_ground_level", "hd_ground_on", "hd_ground_down", "hd_ground_launch", "hd_ground_vector",
-    "hd_ground_power", "cancel_jump", "cancel_special", "cancel_hyper", "cancel_separate", "rbeat_default",
-    "rbeat_on", "rbeat_pct", "chains_on", "from_src", "rbeat_status", "from_status", "btn_from_add",
-    "btn_from_remove",
-    "pds_status", "pds_exempt", "pds_group", "pds_free_uses", "btn_pds_share", "btn_pds_split", "pds_install",
-    "hd_mark", "hd_se",
-    "hd_score", "hd_range", "hd_cpu_ans", "hd_rbox1", "hd_rbox2", "hd_unk13", "hd_unk15", "hd_unk1a0", "hd_unk1a1",
-    "assist_panel", "ml_table", "attack_table", "btn_goto_move", "used_by", "btn_attack_scale", "btn_attack_copy",
-    "btn_attack_paste", "batch_column", "batch_percent", "batch_set", "batch_preview", "batch_fields", "batch_apply",
-    "override_panel", "ov_traits", "ov_name",
-    "ov_properties", "ov_input", "ov_distance",
-    "ov_setup", "ov_non_attack", "ov_attack", "ov_skip", "assist_offset", "timer_frames", "btn_new_attack",
-    "btn_save", "btn_reload", "btn_rebuild", "btn_git", "btn_backups", "btn_center", "canvas", "layer_atk",
-    "layer_atk2", "layer_body0", "layer_body1", "layer_body2", "layer_body3", "layer_catch_box", "layer_push_box",
-    "hb_add", "hb_remove", "hb_clone", "hb_share_info", "hb_slot_note", "hb_lift_note", "btn_first", "btn_prev_frame",
-    "btn_prev_tick", "btn_play", "btn_next_tick", "btn_next_frame", "btn_last", "loop", "speed", "frame_status",
-    "timing_summary", "fr_flag1_label", "btn_dup_frame", "btn_del_frame", "move_timing", "move_notes", "state_speed",
-    "live_st", "live_act", "live_rec", "live_hit", "live_blk", "live_row_c", "live_row_m", "live_props",
-    "live_measured", "live_recipe", "hd_summary", "hd_chip_info", "hd_meter_info", "hd_guard_time_eff", "hd_dm_desc",
-    "hd_physics_detail", "hd_block_gain", "whiff_sp_label", "cancel_status", "btn_apply_normals", "btn_apply_whiff",
-    "btn_apply_preset", "ov_title", "ov_note", "status", "btn_job_cancel", "status_way", "output_pane", "output_text", "changes_list", "sb_char", "sb_dirty", "sb_version", "tree_search",
-    "move_tree", "tree_status", "char_hint", "char_jump_summary", "char_family", "char_shared_note", "gauge_note",
-    "whiff_L", "whiff_M", "whiff_H", "whiff_Ex", "assist_move", "assist_move_2", "assist_type", "assist_offset_label",
-    "assist_jump", "thc_move", "thc_move_2", "thc_jump", "counter_move", "counter_move_2", "counter_note",
-    "assist_props", "timer_title", "timer_row", "timer_unit", "timer_unpatchable",
-    "proj_block", "proj_appears", "proj_anim", "proj_boxes", "proj_props", "proj_speed", "proj_speed_field",
-    "proj_speed_shared", "proj_goto", "proj_goto_other", "proj_goto_off", "proj_show", "show_shots", "show_saved", "balance_doc_on_save",
-    "spr_pick", "spr_grid", "spr_goto", "spr_use", "spr_back", "spr_preview", "spr_target", "spr_note",
-};
-const size_t TOOLTIP_N_FIELDS = sizeof TOOLTIP_FIELD_KEYS / sizeof *TOOLTIP_FIELD_KEYS;
+const size_t TOOLTIP_N_FIELDS = sizeof FIELD_TOOLTIPS / sizeof *FIELD_TOOLTIPS;
+
+const char *tooltip_field_key(size_t i)
+{
+    return i < TOOLTIP_N_FIELDS ? FIELD_TOOLTIPS[i].key : NULL;
+}
 
 const TooltipPair TOOLTIP_TEXT_TIPS[] = {
     {"Character:", "char"},
