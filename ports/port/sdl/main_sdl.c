@@ -2448,6 +2448,8 @@ int main(int argc, char** argv) {
     int exit_rc = 0;
     long frames_left = getenv("MVC2_FRAMES") ? atol(getenv("MVC2_FRAMES")) : -1;
 
+    /* the command line first: config_read resolves the config, log and save paths from --config */
+    cli_save_args(argc, argv);
     /* the fork's mvc2.log (and mvc2.old.log, the one before it) is opened by the first line of any run, a test run's
        too: host_log in naomi_board.c. log = off is read before that line: no file, and the old ones left as they are */
     config_read();
@@ -2476,6 +2478,7 @@ int main(int argc, char** argv) {
        the mod's own link (umvc2:// or umvsc2://, GGPO's) stays in argv for uri_ipc.c and net_ui.c */
     if (!mod_join_arg(argc, argv)) {
         net_ui = net_args(&argc, argv) && frames_left < 0;
+        cli_save_args(argc, argv);     /* net_args took its flags out of argv and shrank argc */
     }
     net_fixed = getenv("MVC2_NET_FIXED") != NULL ? atoi(getenv("MVC2_NET_FIXED")) : 0;
     if (getenv("MVC2_NET_STALL") != NULL) {

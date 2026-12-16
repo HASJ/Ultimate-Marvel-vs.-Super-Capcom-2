@@ -575,12 +575,18 @@ static int option_arity(const char* a) {
     return 0;
 }
 
+/* the command line the cli_ readers answer from; main() saves it first thing (config_read needs --config) and again
+   after net_args has taken its flags out; pick_game saves it too */
+void cli_save_args(int argc, char** argv) {
+    saved_argc = argc;
+    saved_argv = argv;
+}
+
 int pick_game(int argc, char** argv) {
     const char* missing[MODES];
     const char* arg = NULL;
     int flag = -1, i;
-    saved_argc = argc;
-    saved_argv = argv;
+    cli_save_args(argc, argv);
     mode = -1;
     told[0] = 0;
     why = PICK_QUIT;
