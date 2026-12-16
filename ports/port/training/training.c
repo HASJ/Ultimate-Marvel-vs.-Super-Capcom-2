@@ -13,7 +13,7 @@
 #include "training_dummy.h"
 #include "training_jukebox.h"
 #include "training_persist.h"
-#include "ggpo_glue.h"
+#include "net_session.h"
 #include "menu_sdl.h"
 #include "naomi_host.h"
 #include "naomi_input.h"

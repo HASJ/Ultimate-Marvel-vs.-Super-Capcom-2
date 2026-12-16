@@ -11,7 +11,7 @@
 #include "training_jukebox.h"
 #include "training.h"
 #include "training_dummy.h"
-#include "ggpo_glue.h"
+#include "net_session.h"
 #include "naomi_host.h"
 #include "replay.h"
 #include "sdl_front.h"

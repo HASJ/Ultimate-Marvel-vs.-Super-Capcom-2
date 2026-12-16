@@ -37,6 +37,7 @@
 #include "replay.h"
 #include "replay_store.h"
 #include "ggpo_glue.h"
+#include "net_session.h"
 #include "uri_ipc.h"
 #include "net_ui.h"
 #include "savestate.h"

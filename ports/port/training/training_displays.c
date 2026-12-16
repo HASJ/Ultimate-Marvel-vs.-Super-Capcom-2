@@ -16,7 +16,7 @@
 #include "training_keys.h"
 #include "playback.h"
 #include "replay.h"
-#include "ggpo_glue.h"
+#include "net_session.h"
 #include "mvc2_training_api.h"
 #include "frame_meter.h"
 #include "input_display.h"

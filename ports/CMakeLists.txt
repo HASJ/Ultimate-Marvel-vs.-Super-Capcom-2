@@ -921,6 +921,7 @@ function(mvc2_executable TARGET)
             ${PORT}/net/vs_names.c
             ${PORT}/net/net_transport.c
             ${PORT}/net/ggpo_glue.c
+            ${PORT}/net/net_session.c
             ${PORT}/net/uri_ipc.c
             ${PORT}/net/http_client.c
             ${PORT}/net/net_ui.c

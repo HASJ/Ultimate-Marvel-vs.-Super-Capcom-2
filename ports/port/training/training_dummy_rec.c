@@ -30,7 +30,7 @@
 #include "training_dummy_rec.h"
 #include "training_dummy.h"
 #include "training.h"
-#include "ggpo_glue.h"
+#include "net_session.h"
 #include "naomi_host.h"
 #include "naomi_input.h"
 #include "replay.h"

@@ -12,7 +12,7 @@
 #include "training_reload.h"
 #include "training.h"
 #include "training_movelist.h"
-#include "ggpo_glue.h"
+#include "net_session.h"
 #include "naomi_host.h"
 #include "replay.h"
 

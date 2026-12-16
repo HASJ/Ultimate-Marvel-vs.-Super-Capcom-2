@@ -65,8 +65,6 @@ int  ggpo_glue_take_menu_return(char* msg, size_t cap);
 int  net_match_check_cli(void);       /* --netplay-match-check (net_match_check.c) */
 
 int  ggpo_glue_is_active(void);
-int  netplay_session_active(void);   /* a GGPO session or a GekkoNet one (net_play.c): training stays off, its
-                                        host state is in neither's rollback */
 int  ggpo_glue_is_synchronized(void);
 int  ggpo_glue_step_frame(uint32_t local_p1_jvs, uint32_t local_p2_jvs);
 void ggpo_glue_finish_and_log(void);

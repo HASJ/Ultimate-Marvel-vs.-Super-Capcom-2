@@ -1188,15 +1188,6 @@ int ggpo_glue_is_active(void) {
     return gg.active;
 }
 
-int netplay_session_active(void) {
-#ifdef MVC2_NETPLAY
-    if (net_on()) {
-        return 1;
-    }
-#endif
-    return gg.active;
-}
-
 int ggpo_glue_is_synchronized(void) {
     return gg.active && gg.synchronized && !gg.barrier && !ns.ended;
 }
