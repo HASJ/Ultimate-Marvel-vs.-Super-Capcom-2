@@ -22,6 +22,18 @@ The build must stay free of warnings (`-Wall -Wextra -Wpedantic -Wshadow -Wstric
 
 In addition to PCRE2 (`mingw-w64-i686-pcre2`), the configure needs two MSYS2 packages beside the compiler, linked statically into `gen_unifont` and `make_filter_sheet`: `mingw-w64-i686-zlib` and `mingw-w64-i686-libunistring`. Without one of them it stops and names the `pacman` line. The move editor (built by default, see "The move editor") also needs `mingw-w64-i686-tcl`, `mingw-w64-i686-tk` and CMake 3.26; `-DMVC2_EDITOR=OFF` leaves it out.
 
+### Timing a full test run
+
+After a change to suite costs or the worker count, run each executable once with the intended `--jobs` count to refresh its scheduling estimates. A focused or single-process rerun can overwrite those estimates with times measured under a different load. Use `--no-times` for focused checks and for repeated measurements with the same split.
+
+```bash
+tools/c/build/tools_c_tests.exe --jobs 4
+tools/c/build/move_editor_tests.exe --jobs 4
+tools/c/build/move_editor_tests.exe --jobs 1 --no-times --exact shell
+```
+
+For a comparison, save a copy of `tools/c/build/suite_times/` after the refresh. Restore that copy in the benchmark build before each pair, including `gen_ms/`. The generator updates its character timings independently of `--no-times`. Run the two executables in sequence with `--jobs 4 --no-times` and add their elapsed times. Suite durations overlap within each executable.
+
 ## Layout
 
 - `lib/*.c` form the static library `mvc2tools`. A module `foo` declares its functions in `lib/foo.h`, prefixed `foo_`.
