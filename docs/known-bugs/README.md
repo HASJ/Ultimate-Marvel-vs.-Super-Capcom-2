@@ -1,0 +1,173 @@
+# Known bugs, glitches and infinites
+
+The catalog of Marvel vs. Capcom 2's documented bugs, glitches, infinites and unblockables, checked against this repository's code, to be fixed before v0.7 starts (the user, 2026-12-16; Beads epic `mvc2-naomi-dc-0cra`).
+
+- [system.md](system.md): the items that belong to no one character (the dead body, the switch glitch, the super flash, snapbacks, assists, unfly), the causes several character glitches share, the rules that bound endless combos in this build, the differences between versions and the tournament rules.
+- [characters/](characters/): one page per character, named as in [source_map/characters](../source_map/characters/). Wolverine's bone-claw version is on [07-wolverine.md](characters/07-wolverine.md). Abyss is out of scope and has no page.
+- [sources.md](sources.md): where the items come from and what could not be reached.
+
+## How to read an item
+
+Each item has an ID: the character's id and a letter, `G` glitch, `U` unblockable or guard break, `I` infinite or loop, `Q` quirk (an engine oddity players use as a technique), then a number; the system's are `SYS-...`. IDs do not change once given. Each item says what happens and how, who documented it, which versions have it, the code that causes it with the triage's confidence (high, medium, low), whether the Dreamcast build the PC port plays has it, what the mod's rules already do to it, a fix idea, and a recommendation:
+
+- **fix**: a real bug, or a loop PDS does not stop. Listed below, grouped by the change that fixes them.
+- **decide**: the user chooses: keep a technique players value or remove it, or run a test first because the code alone does not settle it.
+- **covered**: the mod already removed it. Most are infinites that repeat a move PDS counts: a move used a fourth time in one combo starts losing hit stun, and the opponent is freed by about its seventh use. The roadmap's intent asks for loops of at most five repeats; PDS allows about seven uses of one move.
+- **keep**: a quirk or technique that harms no one.
+- **not in our build**: closed in the Dreamcast build (`BUILD_DATE=20000529`) or never in this code.
+
+No item was settled by running the game. Items that need a run say so.
+
+## Summary
+
+| Page | Glitches | Unblockables | Infinites | Quirks | Fix | Decide | Covered | Keep | Other |
+|---|---|---|---|---|---|---|---|---|---|
+| [Ryu (00)](characters/00-ryu.md) | 3 | 1 | 1 | 2 | 0 | 2 | 2 | 2 | 1 |
+| [Zangief (01)](characters/01-zangief.md) | 2 | 1 | 2 | 4 | 2 | 0 | 3 | 4 | 0 |
+| [Guile (02)](characters/02-guile.md) | 2 | 0 | 3 | 1 | 0 | 0 | 3 | 1 | 2 |
+| [Morrigan (03)](characters/03-morrigan.md) | 2 | 1 | 5 | 1 | 0 | 1 | 7 | 1 | 0 |
+| [Anakaris (04)](characters/04-anakaris.md) | 0 | 2 | 1 | 2 | 1 | 2 | 0 | 2 | 0 |
+| [Strider Hiryu (05)](characters/05-strider-hiryu.md) | 1 | 2 | 3 | 0 | 0 | 2 | 4 | 0 | 0 |
+| [Cyclops (06)](characters/06-cyclops.md) | 4 | 1 | 3 | 0 | 1 | 3 | 4 | 0 | 0 |
+| [Wolverine (07) and Wolverine with bone claws (39)](characters/07-wolverine.md) | 4 | 0 | 6 | 2 | 0 | 4 | 5 | 3 | 0 |
+| [Psylocke (08)](characters/08-psylocke.md) | 2 | 1 | 7 | 5 | 1 | 3 | 7 | 4 | 0 |
+| [Iceman (09)](characters/09-iceman.md) | 2 | 0 | 2 | 5 | 1 | 2 | 2 | 4 | 0 |
+| [Rogue (0a)](characters/0a-rogue.md) | 3 | 0 | 5 | 2 | 1 | 3 | 5 | 1 | 0 |
+| [Captain America (0b)](characters/0b-captain-america.md) | 1 | 0 | 0 | 4 | 0 | 3 | 0 | 2 | 0 |
+| [Spider-Man (0c)](characters/0c-spider-man.md) | 3 | 0 | 0 | 0 | 1 | 2 | 0 | 0 | 0 |
+| [Hulk (0d)](characters/0d-hulk.md) | 1 | 0 | 2 | 1 | 0 | 2 | 2 | 0 | 0 |
+| [Venom (0e)](characters/0e-venom.md) | 9 | 1 | 0 | 0 | 7 | 2 | 1 | 0 | 0 |
+| [Doctor Doom (0f)](characters/0f-doctor-doom.md) | 1 | 3 | 4 | 0 | 1 | 3 | 3 | 1 | 0 |
+| [Tron Bonne (10)](characters/10-tron-bonne.md) | 1 | 0 | 5 | 1 | 0 | 2 | 4 | 1 | 0 |
+| [Jill (11)](characters/11-jill.md) | 1 | 2 | 3 | 1 | 0 | 2 | 4 | 1 | 0 |
+| [Hayato (12)](characters/12-hayato.md) | 1 | 0 | 4 | 1 | 1 | 0 | 4 | 1 | 0 |
+| [Ruby Heart (13)](characters/13-ruby-heart.md) | 3 | 2 | 3 | 1 | 2 | 2 | 3 | 2 | 0 |
+| [SonSon (14)](characters/14-sonson.md) | 3 | 1 | 1 | 0 | 1 | 3 | 1 | 0 | 0 |
+| [Amingo (15)](characters/15-amingo.md) | 3 | 0 | 6 | 2 | 0 | 4 | 6 | 1 | 0 |
+| [Marrow (16)](characters/16-marrow.md) | 1 | 0 | 1 | 0 | 0 | 1 | 1 | 0 | 0 |
+| [Cable (17)](characters/17-cable.md) | 4 | 2 | 6 | 3 | 3 | 3 | 4 | 5 | 0 |
+| [Chun-Li (1b)](characters/1b-chun-li.md) | 1 | 2 | 4 | 1 | 0 | 1 | 5 | 2 | 0 |
+| [Mega Man (1c)](characters/1c-mega-man.md) | 4 | 1 | 4 | 0 | 1 | 3 | 5 | 0 | 0 |
+| [Roll (1d)](characters/1d-roll.md) | 4 | 0 | 3 | 0 | 0 | 4 | 3 | 0 | 0 |
+| [Akuma (1e)](characters/1e-akuma.md) | 2 | 0 | 5 | 1 | 0 | 2 | 5 | 1 | 0 |
+| [B.B. Hood (1f)](characters/1f-b-b-hood.md) | 2 | 1 | 9 | 1 | 2 | 1 | 9 | 1 | 0 |
+| [Felicia (20)](characters/20-felicia.md) | 2 | 1 | 4 | 0 | 1 | 2 | 3 | 1 | 0 |
+| [Charlie (21)](characters/21-charlie.md) | 0 | 0 | 4 | 1 | 0 | 0 | 4 | 1 | 0 |
+| [Sakura (22)](characters/22-sakura.md) | 0 | 2 | 8 | 2 | 1 | 0 | 9 | 2 | 0 |
+| [Dan (23)](characters/23-dan.md) | 1 | 1 | 4 | 2 | 1 | 2 | 3 | 2 | 0 |
+| [Cammy (24)](characters/24-cammy.md) | 1 | 0 | 7 | 2 | 0 | 2 | 6 | 2 | 0 |
+| [Dhalsim (25)](characters/25-dhalsim.md) | 2 | 1 | 3 | 3 | 2 | 1 | 3 | 3 | 0 |
+| [M. Bison (26)](characters/26-m-bison.md) | 2 | 2 | 2 | 2 | 1 | 4 | 1 | 2 | 0 |
+| [Ken (27)](characters/27-ken.md) | 1 | 1 | 1 | 0 | 0 | 1 | 2 | 0 | 0 |
+| [Gambit (28)](characters/28-gambit.md) | 2 | 1 | 2 | 0 | 1 | 1 | 1 | 2 | 0 |
+| [Juggernaut (29)](characters/29-juggernaut.md) | 1 | 2 | 1 | 1 | 1 | 1 | 1 | 2 | 0 |
+| [Storm (2a)](characters/2a-storm.md) | 1 | 1 | 4 | 2 | 0 | 2 | 4 | 2 | 0 |
+| [Sabretooth (2b)](characters/2b-sabretooth.md) | 1 | 1 | 1 | 2 | 2 | 2 | 1 | 0 | 0 |
+| [Magneto (2c)](characters/2c-magneto.md) | 3 | 3 | 14 | 2 | 2 | 4 | 12 | 4 | 0 |
+| [Shuma-Gorath (2d)](characters/2d-shuma-gorath.md) | 5 | 2 | 3 | 1 | 0 | 7 | 2 | 2 | 0 |
+| [War Machine (2e)](characters/2e-war-machine.md) | 2 | 0 | 5 | 2 | 0 | 1 | 6 | 2 | 0 |
+| [Silver Samurai (2f)](characters/2f-silver-samurai.md) | 3 | 1 | 3 | 3 | 1 | 3 | 3 | 3 | 0 |
+| [Omega Red (30)](characters/30-omega-red.md) | 4 | 0 | 6 | 1 | 1 | 6 | 3 | 1 | 0 |
+| [Spiral (31)](characters/31-spiral.md) | 3 | 2 | 5 | 1 | 0 | 3 | 5 | 3 | 0 |
+| [Colossus (32)](characters/32-colossus.md) | 4 | 0 | 0 | 1 | 1 | 1 | 0 | 3 | 0 |
+| [Iron Man (33)](characters/33-iron-man.md) | 1 | 2 | 5 | 1 | 0 | 2 | 6 | 1 | 0 |
+| [Sentinel (34)](characters/34-sentinel.md) | 4 | 3 | 3 | 2 | 4 | 4 | 3 | 1 | 0 |
+| [Blackheart (35)](characters/35-blackheart.md) | 0 | 2 | 5 | 2 | 0 | 0 | 7 | 2 | 0 |
+| [Thanos (36)](characters/36-thanos.md) | 2 | 1 | 2 | 0 | 1 | 2 | 2 | 0 | 0 |
+| [Jin (37)](characters/37-jin.md) | 2 | 2 | 4 | 0 | 2 | 2 | 3 | 1 | 0 |
+| [Captain Commando (38)](characters/38-captain-commando.md) | 2 | 1 | 3 | 1 | 0 | 1 | 1 | 4 | 1 |
+| [Servbot (3a)](characters/3a-servbot.md) | 5 | 0 | 1 | 2 | 3 | 3 | 1 | 1 | 0 |
+| [Game system (rules shared by all characters)](system.md) | 12 | 4 | 5 | 7 | 9 | 9 | 2 | 8 | 0 |
+| **Total** | 136 | 60 | 203 | 84 | 60 | 128 | 196 | 95 | 4 |
+
+## The fixes
+
+Each group is one change, or a few changes in one place, and closes every item listed with it. The causes are on the items' pages and in [system.md](system.md), Shared causes.
+
+- [ ] **F1. Holds and shots outlive their owner after a DHC or a tag** ([SYS-G3](system.md)). Venom's web keeps a grip on its victim after Venom leaves, and later lets go of a fighter another hyper holds; Thanos's Power Gem ball waits for a release frame that never comes. One function that releases what the leaving fighter holds, called from `change_hyper` and the tag: [0e-G1](characters/0e-venom.md), [0e-G5](characters/0e-venom.md), [0e-G7](characters/0e-venom.md), [1f-G1](characters/1f-b-b-hood.md), [1f-G2](characters/1f-b-b-hood.md), [17-G2](characters/17-cable.md), [36-G1](characters/36-thanos.md). Bead 0cra.2, issue #464.
+- [ ] **F2. A fighter left standing at vital 0** ([SYS-G2](system.md)): nothing sends a standing fighter at 0 into the KO, so it keeps acting (Graveyard, Slow Death, the dead Mega Man's Buster). A safety net in `pl_move_fight`: [0e-G2](characters/0e-venom.md), [0e-G3](characters/0e-venom.md), [0e-G4](characters/0e-venom.md), [1c-G1](characters/1c-mega-man.md), [26-G1](characters/26-m-bison.md). Bead 0cra.3, issue #463.
+- [ ] **F3. The dead body glitch** ([SYS-G1](system.md), [SYS-I1](system.md)): a knocked-out body is never given a living knockdown's protection, and each relaunch restarts its 60-frame wait; PDS clears at every landing, so it cannot stop it: [2c-I7](characters/2c-magneto.md). Bead 0cra.4, issue #462.
+- [ ] **F4. The A2 snapback leaves `atck_level` at 2** ([SYS-G4](system.md)): tables of two entries are then read at index 2 (Gambit's Cajun Strike flies off screen; Ruby Heart's ghost): [28-G1](characters/28-gambit.md), [13-G1](characters/13-ruby-heart.md). Bead 0cra.5, issue #461.
+- [ ] **F5. The variable counter tests only slot 1** ([SYS-G5](system.md), the Alpha Counter glitch). Bead 0cra.6, issue #460.
+- [ ] **F6. A snapback on a held armoured fighter leaves it invisible** ([SYS-G12](system.md), the Ice Metal glitch): the armour branch of `pl_damage`: [01-G1](characters/01-zangief.md), [09-G1](characters/09-iceman.md), [2c-G3](characters/2c-magneto.md), [2f-G1](characters/2f-silver-samurai.md), [32-G4](characters/32-colossus.md). Bead 0cra.7, issue #459.
+- [ ] **F7. Hits during or just after the super flash cannot be guarded** ([SYS-U1](system.md)): the defender is frozen through the flash and then given 10 frames of hit stop that block the guard: [08-U1](characters/08-psylocke.md), [29-U1](characters/29-juggernaut.md). The unblockable DHCs marked decide on Doom's, Ruby Heart's, SonSon's and Iron Man's pages follow the same rule. Bead 0cra.8, issue #458.
+- [ ] **F8. Startup frames without the attack flag cannot be pre-guarded** ([SYS-U2](system.md)): a data audit of the animations: [0f-U1](characters/0f-doctor-doom.md) (Doom's 2HK), [22-U1](characters/22-sakura.md), [25-U1](characters/25-dhalsim.md) (Yoga Strike, which makes DHCs and assists after it unblockable), [34-U1](characters/34-sentinel.md) (Sentinel's laser, cause partly found). Bead 0cra.9, issue #457.
+- [ ] **F9. Two captures share one fighter's catch fields** (Cable's Timelock): the grenade reads its victim through Cable's `catch_w`, which a capture assist overwrites: [17-G1](characters/17-cable.md), [0c-G1](characters/0c-spider-man.md). Bead 0cra.10, issue #456.
+- [ ] **F10. A rotation left on a released fighter** (upside down): clear it on the air release, and stop Omega Red's Coil from placing a fighter it no longer holds: [0e-G6](characters/0e-venom.md), [30-G1](characters/30-omega-red.md), [17-G3](characters/17-cable.md). Bead 0cra.11, issue #455.
+- [ ] **F11. Sentinel's unfly becomes a move** ([34-G1](characters/34-sentinel.md)): already planned in [his balance doc](../balance/marvel/sentinel.md) (22+KK, costs meter to keep). Unfly for the other fliers is a decision ([SYS-Q2](system.md)). Bead 0cra.12, issue #454.
+- [ ] **F12. Sentinel's flight state**: the blue flame stays after a DHC chain ([34-G2](characters/34-sentinel.md)); the flight timer cuts a hyper in progress ([34-G3](characters/34-sentinel.md)). Bead 0cra.13, issue #453.
+- [ ] **F13. A hyper check that writes before it tests the gauge**: Hayato's Plasma Lock ([12-G1](characters/12-hayato.md)); the same order is in Guile's and Charlie's code, to check. Bead 0cra.14, issue #452.
+- [ ] **F14. Ruby Heart's Start button glitch**: two unmasked reads of the stick ([13-G2](characters/13-ruby-heart.md)). Bead 0cra.15, issue #451.
+- [ ] **F15. SonSon's POW fruit re-hits when it strikes an object** (100+ hits against the Servbot team hyper): [14-G3](characters/14-sonson.md), [3a-G2](characters/3a-servbot.md). Bead 0cra.16, issue #450.
+- [ ] **F16. Gambit's Royal Flush loop count can go stale** when its effect cannot be made (the "999 hit" glitch with the Servbot team hyper, cause low): [3a-G1](characters/3a-servbot.md); [28-G2](characters/28-gambit.md) is the same glitch. Bead 0cra.17, issue #449.
+- [ ] **F17. Zangief falls below the floor** when the last grab of his Final or Ultimate Atomic Buster misses: [01-G2](characters/01-zangief.md). Bead 0cra.18, issue #448.
+- [ ] **F18. Anakaris's curse clears PDS**, so the curse loop is endless: [04-I1](characters/04-anakaris.md). Bead 0cra.19, issue #447.
+- [ ] **F19. Cyclops's Super Optic Blast aims one step lower from the right side**: [06-G1](characters/06-cyclops.md). Bead 0cra.20, issue #446.
+- [ ] **F20. A grab hyper after an assist's hit takes one hit only** (Rogue's Good Night Sugar and 21 other moves that use `pl_sp_catch_ck`): [0a-G2](characters/0a-rogue.md). Bead 0cra.21, issue #445.
+- [ ] **F21. Dan's Premium Sign hits are marked as hyper combo hits**: [23-G1](characters/23-dan.md). Bead 0cra.22, issue #444.
+- [ ] **F22. Dhalsim freezes when a Yoga Fire or Yoga Blast flame ends early**: [25-G2](characters/25-dhalsim.md). Bead 0cra.23, issue #443.
+- [ ] **F23. Sabretooth's Birdie checks**: a Hyper Birdie while a Birdie is out ([2b-G1](characters/2b-sabretooth.md), cause low); a DHC into Weapon X Rush comes out as Berserker Claw X ([2b-Q2](characters/2b-sabretooth.md)). Bead 0cra.24, issue #442.
+- [ ] **F24. Vital numbers the 200 bar did not scale**: Jin's Saotome Shine starts at 25% instead of the original 34.7% ([37-G1](characters/37-jin.md)); Servbot's damage smoke ([3a-G5](characters/3a-servbot.md)). Both are the mod's own; an audit of literal vital numbers in the code may find more. Bead 0cra.25, issue #441.
+- [ ] **F25. Jin's taunt loop**: the level-3 taunt re-arms its hit as long as the player mashes, inside one use PDS never counts again: [37-I1](characters/37-jin.md). Bead 0cra.26, issue #440.
+- [ ] **F26. Felicia's Please Help Me holds the opponent forever**: one kitty's catch flag is overwritten: [20-G1](characters/20-felicia.md). Bead 0cra.27, issue #439.
+
+## Decisions for the user
+
+The items marked **decide**, by page. The ones that matter most:
+
+- [?] Unfly for the fliers other than Sentinel ([SYS-Q2](system.md)): keep the air attacks after a flight cancel and after an air recovery, or remove them.
+- [?] The switch glitch and the first-attack glitch ([SYS-Q1](system.md)): tournaments allow the swap; the first attack is the part that is a bug.
+- [?] Juggernaut's power-up kept through a tag ([SYS-G6](system.md)): a famous glitch, allowed at Evo; the 2024 collection made it an option.
+- [?] The double snapback that leaves an assist on screen, and the snapback's "kill frames" ([SYS-Q3](system.md), [SYS-G10](system.md)).
+- [?] The items that need a test run before anything is decided (each says so).
+
+- [?] [Ryu (00)](characters/00-ryu.md): 00-G1 Multiple ground fireballs; 00-G3 Venom bug on Shin Shoryuken (Joo pattern 207)
+- [?] [Morrigan (03)](characters/03-morrigan.md): 03-G1 Off-screen glitches (Variable Combination arc; Vernier Dash after an air block)
+- [?] [Anakaris (04)](characters/04-anakaris.md): 04-U2 Cobra Strike after a wake-up seems unblockable (CPU); 04-Q1 Air stall: unlimited air specials in a super jump
+- [?] [Strider Hiryu (05)](characters/05-strider-hiryu.md): 05-U2 Unconfirmed: c.HK after the flying screen, and the orb walk-under; 05-I1 The Strider and Doom trap (Ouroboros, Doom assist, Warp, repeat)
+- [?] [Cyclops (06)](characters/06-cyclops.md): 06-G2 A snapback during Optic Blast desynchronises the beam (extra hits or lost hits); 06-G3 Amingo bug: the rising kick falls forever; 06-G4 A long combo that keeps both fighters off the screen
+- [?] [Wolverine (07) and Wolverine with bone claws (39)](characters/07-wolverine.md): 07-G1 Bone Weapon X catches an assist and carries on; 07-G2 Bone Weapon X repeats itself (unreproduced report); 07-G3 Air throw freezes both fighters (after a Thanos capture assist, or on an incoming fighter); 07-G4 623KK: a freeze makes him rise endlessly
+- [?] [Psylocke (08)](characters/08-psylocke.md): 08-G1 Her flip kicks (4HK, 6HK) count as grounded in mid-air; 08-G2 War Machine stuck "flashing in the corner" after a Psy-Blast in the air; 08-Q5 Psy-Blade sends a corpse straight up
+- [?] [Iceman (09)](characters/09-iceman.md): 09-G2 Arctic Attack under the "Venom bug": endless ice; 09-Q1 Iceman takes no chip damage from anything that carries HIT_SHOT
+- [?] [Rogue (0a)](characters/0a-rogue.md): 0a-G1 Rogue teleport: s.MK after d.LP, d.MP puts her on the opponent's far side; 0a-G3 The "drain bug": the drained state changes how moves behave; 0a-Q1 The stolen-move checks in her code can never be true
+- [?] [Captain America (0b)](characters/0b-captain-america.md): 0b-G1 Final Justice: a hyper cancel after the first hit leaves the opponent hanging in the air; 0b-Q3 Hyper Stars & Stripes may cross up underneath the opponent mid-juggle; 0b-Q4 Bison's Psycho Crusher against an assist Captain America: the shield moves and hits nothing
+- [?] [Spider-Man (0c)](characters/0c-spider-man.md): 0c-G2 Web Swing freezes if its chain never shows; 0c-G3 Turn-around bug: the main's facing flips at fixed intervals after a chain hit and a Spider-Man swing
+- [?] [Hulk (0d)](characters/0d-hulk.md): 0d-G1 Double Gamma Crush: the Crush hits twice when an assist holds the opponent in the air; 0d-Q1 An unmashable Gamma Crush: the meteor hits before the victim lands
+- [?] [Venom (0e)](characters/0e-venom.md): 0e-G8 Venom throw bug (P throw: victim free after a "cocoon"); 0e-G9 Joo's "Venom bug" family (counter overflows on other characters)
+- [?] [Doctor Doom (0f)](characters/0f-doctor-doom.md): 0f-G1 Joo's "counter bug" moves the opponent (H Viper into a delayed Photon Array); 0f-U2 Air Photon Array is unblockable after the flash; 0f-I4 Joo's pattern 78: "chain, immediate second jump" (develops into an infinite)
+- [?] [Tron Bonne (10)](characters/10-tron-bonne.md): 10-G1 Lunch Rush: Servbots run past without hitting; only the first of two opponents is hit; 10-I3 "Tron's Flying Screen infinite" (video title only) and the "2 infinites" count
+- [?] [Jill (11)](characters/11-jill.md): 11-G1 Tyrant Escape: the hand waits forever for a victim who does not fall; a freed victim freezes in the air; 11-U1 The zombies are unblockable unless the opponent is already guarding
+- [?] [Ruby Heart (13)](characters/13-ruby-heart.md): 13-G3 Joo's barrel bug and low-altitude bug (hitting the partner with Ruby's barrel or chain); 13-U1 Flammeile and Hyper Schwarzaile are unblockable after the flash within about one character length
+- [?] [SonSon (14)](characters/14-sonson.md): 14-G1 POW freeze: a DHC or super cancel during the fruit (the game freezes until time runs out); 14-G2 POW cancelled into Ouroboros (or any DHC hyper): the camera rises, the opposing characters disappear; 14-U1 A fast assist becomes unblockable if En'Ou (the "gorilla super", QCB+PP) is started just before it hits
+- [?] [Amingo (15)](characters/15-amingo.md): 15-G1 Law of Plants underground with the "Zangief bug"; 15-G2 "Amingo bug" (named family, shown on Cyclops); 15-G3 Barrel state: Amingo's normals and 214P do damage 0; 15-Q2 d.HK as a swap blow-off attacker
+- [?] [Marrow (16)](characters/16-marrow.md): 16-G1 Two Bone-merangs at once ("chaos bug")
+- [?] [Cable (17)](characters/17-cable.md): 17-G4 Time Flip clone copies Cable's own motion; 17-U1 AHVB (and HVB) after the flash hits a defender who is not already guarding; 17-Q3 Facing-flip (振り向き) in combos
+- [?] [Chun-Li (1b)](characters/1b-chun-li.md): 1b-G1 Senretsukyaku: the hits break and the opponent can guard the rest
+- [?] [Mega Man (1c)](characters/1c-mega-man.md): 1c-G2 Leaf Shield near death: the life bar goes and the shots never stop (2022 clip); 1c-G3 Leaf Shield and body hit at the same time make a corpse; 1c-G4 "Rush" glitch and bug flight (Venom bug)
+- [?] [Roll (1d)](characters/1d-roll.md): 1d-G1 One-hit-limiter state is lost with Cable alpha and the bug; 1d-G2 Drain bug shown for Rockman as "Roll04"; 1d-G3 Two projectiles on screen (Joo's pattern 171, "Roll05"); 1d-G4 Beat Plane "Rush" with the Venom bug, bug flight (Roll11, Roll12) and the Leaf Shield corpse
+- [?] [Akuma (1e)](characters/1e-akuma.md): 1e-G1 The air Tatsumaki Zankuukyaku does more damage than a Hyper Combo (shared with Ken); 1e-G2 Tatsumaki and other moves repeat forever or freeze with the Venom/Valletta bug
+- [?] [B.B. Hood (1f)](characters/1f-b-b-hood.md): 1f-U1 Hunting, Memory and Apple flash that gives the opponent no time to block (Joo's 1/4 chance)
+- [?] [Felicia (20)](characters/20-felicia.md): 20-G2 Venom bug on Super Sand Splash into Please Help Me (Joo Felicia17); 20-U1 DHC out of Please Help Me always hits (SRK sealhunta 2008)
+- [?] [Dan (23)](characters/23-dan.md): 23-U1 Supers with no guard cue: Otoko Michi and the Chouhatsu Densetsu start (and Joo's 236+KK); 23-Q2 Otoko Michi leaves Dan at 1 life
+- [?] [Cammy (24)](characters/24-cammy.md): 24-G1 Killer Bee Assault keeps diving at an off-screen target (the Cammy half of the Gambit glitch); 24-I2 "One corner infinite" (unnamed)
+- [?] [Dhalsim (25)](characters/25-dhalsim.md): 25-G1 Yoga Teleport resets every air counter, so he can teleport and air dash forever
+- [?] [M. Bison (26)](characters/26-m-bison.md): 26-G2 Knee Press Nightmare cancelled from the slide misses, then does one huge hit; Joo: 236+KK "sprite gets stuck"; 26-U1 Psycho Field as an assist can guard-break if the opponent pushblocks it; 26-I2 Exploding-orb hyper juggled in the corner "infinitely"; 26-Q2 Unfly mode (Bison is one of the flyers)
+- [?] [Ken (27)](characters/27-ken.md): 27-G1 Air Hurricane Kick (j.QCB+K) does more damage than his Hyper Combos, and "ignores damage scaling"
+- [?] [Gambit (28)](characters/28-gambit.md): 28-G2 Servbot and Gambit "999 hit" glitch: Royal Flush keeps repeating until a DHC (Dreamcast only)
+- [?] [Juggernaut (29)](characters/29-juggernaut.md): 29-G1 Cyttorak Power-Up (DP+PP) stays on after a tag-out, for every hit he or his assist does
+- [?] [Storm (2a)](characters/2a-storm.md): 2a-G1 Snapback "endless bounce" on an assisting character (Storm and Magneto players); 2a-Q2 Unfly mode (Storm is one of the flyers)
+- [?] [Sabretooth (2b)](characters/2b-sabretooth.md): 2b-U1 Berserker Claw X (`236+PP`) does not make the opponent block (Joo); 2b-Q1 Jump kicks do not use up the kick allowance of a normal jump (the "one chain exception")
+- [?] [Magneto (2c)](characters/2c-magneto.md): 2c-G1 Shockwave makes Sentinel's assist drones steerable; 2c-U1 Shockwave "unblockable sometimes", and a Shockwave that hits a blocker after the assist is hit; 2c-I9 HK throw on landing, repeated (corner); 2c-Q1 Unfly mode (Magneto is one of the flyers), and extended unfly
+- [?] [Shuma-Gorath (2d)](characters/2d-shuma-gorath.md): 2d-G1 Chaos bug: cross and support states after a Chaos Dimension and a tag; 2d-G2 Chaos Dimension: forced motion, a repeated hyper, blow-up on a point change; 2d-G5 Frozen-pose hurtbox; 2d-U1 Mystic Stare eye explosion, forced by a tag, a DHC or a counter; 2d-U2 Chaos Dimension turns a guarded assist into a hit (Spiral assist); 2d-I2 Corner infinite on Sentinel; 2d-Q1 Devitalization fails while Shuma's assist is out
+- [?] [War Machine (2e)](characters/2e-war-machine.md): 2e-Q1 Unfly mode
+- [?] [Silver Samurai (2f)](characters/2f-silver-samurai.md): 2f-G3 Venom bug and shuriken duplication; shuriken loses hits; 2f-U1 Homuraken and Hyper Hyakuretsutou unblockable after the flash; 2f-Q3 Cannot be thrown while crouching
+- [?] [Omega Red (30)](characters/30-omega-red.md): 30-G2 Air hyper and `236K` freeze when the coil does not hit; 30-G3 DHC out of the Carbonadium Smasher hold: Omega Red vanishes, the opponent spins up; 30-G4 Alpha assist: screen lock release and reversed facing or blow direction; 30-I3 Coil drain and throw loop (vertical coil, upward throw, repeat); 30-I4 Theoretical infinite on big characters; 30-I6 "Orange Omega Red / Doom" corner trap
+- [?] [Spiral (31)](characters/31-spiral.md): 31-G1 Spiral teleport: Metamorphose and jumping LP switch sides with Juggernaut; 31-G3 Super flash before the teleport: she "stayed up there"; 31-I3 Block-stun traps with Sentinel Ground, Sabretooth and Doom (permanent blockstun)
+- [?] [Colossus (32)](characters/32-colossus.md): 32-G2 Variable Counter: the hitbox vanishes under the counter bug
+- [?] [Iron Man (33)](characters/33-iron-man.md): 33-U1 Proton Cannon as a DHC cannot be guarded on its first hit; 33-Q1 Unfly mode (shared with War Machine)
+- [?] [Sentinel (34)](characters/34-sentinel.md): 34-G4 Magneto's Shockwave makes Sentinel's assist drones steerable; 34-U2 A hit that lands in the window after a super flash (drones into Hail Storm); 34-I3 Drone traps in block stun (with Blackheart, Wolverine, Doom, Spiral); 34-Q2 The air throw's hand and a start value outside the screen edge (Joo)
+- [?] [Thanos (36)](characters/36-thanos.md): 36-G2 Counter bug: a chase after a counter (Joo's "Thanos15"); 36-U1 Gauntlet Reality (QCB+PP, written "214+PP") after a delayed hyper combo is unblockable at some distances
+- [?] [Jin (37)](characters/37-jin.md): 37-U1 Follow-ups after Blodia Punch (and after any knockdown) cannot be blocked; 37-U2 Blodia Vulcan and Saotome Cyclone: unblockable against a super jump, and in the window after the flash
+- [?] [Captain Commando (38)](characters/38-captain-commando.md): 38-G2 The anti-air assist hits twice when a hyper flash starts on the frame it hits
+- [?] [Servbot (3a)](characters/3a-servbot.md): 3a-G3 The "Servbot alpha bug" and the "Servbot corpse bug": too many pieces break other things (Joo); 3a-G4 The Kobun pieces negate other characters' projectiles and beams (Dreamcast); 3a-Q2 Beta Chuushoku Rush keeps "running" in place after it hits the wall
+- [?] [Game system (rules shared by all characters)](system.md): SYS-G6 The tag wipes `tlocal` while other state stays (Juggernaut's power-up, Sentinel's blue flame); SYS-G7 An assist hits twice on the super flash frame; SYS-G9 A hyper combo with no gauge (skipping the flash); SYS-G10 Snapbacks kill frames (the snapped side loses frames); SYS-G11 Triple assist (an assist equal to the point character is not counted); SYS-I3 Snapback juggles, the double snap and the endless bounce on an assist; SYS-Q1 Switch glitch and the first attack glitch (versus screen); SYS-Q2 Unfly (air recovery fills the jump-attack counters); SYS-Q3 Double snap (the assist is left on screen)

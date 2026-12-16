@@ -1,0 +1,68 @@
+# Sabretooth (2b)
+
+[5 items kept, 5 dropped as unproven claims, other characters' items or system items (the Hyper Berserker Claw hit count "changing with Variable Combination order", no sequence given; Spiral's sword lockdown with his assist, on Spiral's page; the Venom Web DHC freeze that also froze his Hyper Birdie, a system item; Joo's Marrow sheet mark for Bone Burst on him; Joo's dizzy table row "36 hits, dizzy 54"). Sources: see ../sources.md]
+
+His code is `src/s_pl2b.c`; the Birdie claws are `src/shl2b_00.c` (with `shl2b_01.c` and `pls2b_00.c`). None of these files has a `BUILD_DATE` block, so the arcade and Dreamcast builds are the same for him. The mod has no balance file for him: it changed none of his moves.
+
+## Glitches
+
+### 2b-G1 Birdie that does not fire, and a second Birdie out at once (Hyper Birdie started while a Birdie is out)
+- What happens: Joo lists Hyper Birdie (`63214+KK`): "Birdie comes out but doesn't shoot". A Shoryuken thread says that with a Birdie still on screen and a team hyper (THC) started, Sabretooth can move while the Birdie is still there.
+- How: Joo gives no set-up. The thread: do a Birdie of any strength, then the hyper while it is still on screen; the set-up is hard because the opponent has to block without escaping.
+- Sources: Joo (system sheet, move anomaly list, item 489); SRK thread 12699 "Sabretooth Hyper Birdie Glitch" (Higher-Jin, 2005-07-12).
+- Versions in the sources: not stated.
+- Cause: a candidate, not proven. The Birdie has one flag for all its claws, `birdie_flag` in his local work. `shl2b_00_init` sets it (`src/shl2b_00.c:81`) and the claw clears it only when it has left the screen (`:163`). The two command checks refuse to start while it is set (`birdie_ck`, `src/s_pl2b.c:134-139`; `hbirdie_ck`, `:177-183`), but the check for a hyper entered during another move or as a delayed hyper combo does not: `hbirdie_delay_ck` (`src/s_pl2b.c:252-258`) has no `birdie_flag` test, and `pl_delay_hyper_ck` (`src/pl_act.c:2060-2085`) calls it for the partner of a hyper in progress. So Hyper Birdie can start with a Birdie out. Two claw works then share the one flag: the first to leave clears it while the second is still out, and `hbirdie_move` (`:1643`) ends the hyper when the flag is 0, so it can end, or Sabretooth get control, while a claw is still on screen. I did not trace the THC route of the thread or the "does not shoot" case. Confidence: low.
+- In our build: yes (no build difference in the files).
+- The mod today: nothing.
+- Fix idea: add `if( PL2B_LW( pl_w )->birdie_flag ) return 0 ;` to `hbirdie_delay_ck`, as the other two checks have. If a second claw is wanted, count the claws instead of using one flag. Touches only his file.
+- Recommendation: **fix**: a one-line guard that the two other checks already have; a test run (a Birdie out, then a delayed Hyper Birdie, with `birdie_flag` and the claw works logged) would show if it is what the sources saw.
+
+## Unblockables and guard breaks
+
+### 2b-U1 Berserker Claw X (`236+PP`) does not make the opponent block (Joo)
+- What happens: Joo lists Sabretooth's `236+PP` among the supers whose start flash "doesn't cause the opponent to block", with Akuma, Anakaris, B.B. Hood, Dan, Dhalsim, Sonson, Zangief and the Sakuras. The first hit comes while the defender cannot start a guard.
+- How: Joo gives no set-up. In the community's terms: a hyper after a hit or as a DHC, at close range, against an opponent who has not yet blocked.
+- Sources: Joo (system sheet, item 487).
+- Versions in the sources: not stated.
+- Cause: found for the engine rule, not for Sabretooth in particular. A fighter guards only if already in the guard state when the hit is checked, and the flash freezes the other side and then gives it 10 frames of hit stop that stop its acts (`player_move`, `src/pl_main.c:205-219`; `hyper_ef_nml_move`, `src/hyper_ef.c:84-87`; `hit_ck0`, `src/hit.c:39-46`). A DHC'd partner keeps moving through the flash (`stop_move_flag`), so Berserker Claw X can reach its first hit before the defender may guard. The full path is in `code-jasper.md`, "Unblockables from missing proximity guard, and unblockable DHCs". Confidence: high for the rule, medium for Berserker Claw X.
+- In our build: yes.
+- The mod today: `guard_prot_ck` (`src/pl_dmg.c:666`) guards for the hit stop's length only after a guarded first hit. The 8 frames of auto guard are given only on landing and entry. Nothing is given after a flash.
+- Fix idea: the system fix of `code-jasper.md`: no hit stop that blocks the act for a defender who holds back when the flash ends, or auto guard for the frames after a flash. It touches every hyper.
+- Recommendation: **decide**: a system rule shared by all supers; the user chooses it once (the unblockable DHC is a known technique).
+
+## Infinites and loops
+
+### 2b-I1 Corner throw, then c.LK, c.MK and Wild Fang juggles
+- Loop: "his corner infinite, which involves throwing you, then repeatedly juggling you with C.LK, C.MK and the Wild Fang." Repeating part: c.LK, c.MK, Wild Fang.
+- Conditions: corner. The throw starts it. No other limit is given.
+- Sources: GameFAQs 57829 (b0x0rzkirb0).
+- What ends it in the original: nothing is stated.
+- Against PDS: three moves repeat. c.LK and c.MK are counted by `atck_no`, Wild Fang by its special type (`pl_pds_on_hit`, `src/pl_pds.c:362`). Each has 3 free uses and loses a property per use after that, and each repeat deals 80% of the one before. So the loop ends about the 7th round, and the 22nd use of any one frees the opponent. The throw is not counted, and the count clears only when the combo ends (`combo_reset`), which a juggle does not do. A knockdown from a throw gives no reset by itself.
+- Recommendation: **covered**: PDS bounds it. Not run against him.
+
+## Quirks
+
+### 2b-Q1 Jump kicks do not use up the kick allowance of a normal jump (the "one chain exception")
+- What happens: in a normal jump the other characters have one punch and one kick each (`JATK_ONE`, `include/pl_work.h:644`); `jump_punch` takes the punch (`src/s_pl2b.c:517`) but `jump_kick` (`:521-558`) never takes the kick (compare `src/s_pl00.c:543`). So Sabretooth can start a new kick string again and again in one normal jump, which the others cannot.
+- How: normal jump, then any jump kick, again and again as each ends.
+- Sources: SRK thread 20953 "Flying Screen questions" (System_1's question, TS's answer: "Sabretooth and some other characters are the same way, but I don't think there are more than 4 characters in the game altogether who can do it").
+- Versions in the sources: not stated.
+- Cause: found. The kick count is read by `jump_atck_ck` (`src/s_pl2b.c:467-471`) and by the air guard gate (`src/pl_act.c:1051-1056`) and is never decremented for his kicks. A search of every `s_pl*.c` for `jump_atk_cnt -= 0x10` finds the same gap in four files: Spider-Man (`s_pl0c.c`), Venom (`s_pl0e.c`), Sabretooth (`s_pl2b.c`) and Shuma-Gorath (`s_pl2d.c`), which matches the "no more than four" of the thread. Wolverine (`s_pl07.c`, `s_pl39.c`) has neither decrement and I did not check why (Abyss-only files are ignored). Confidence: high.
+- In our build: yes.
+- The mod today: `jump_guard_ck` always returns 1, so the gap no longer touches the air guard; the reverse beat limits repeats of one normal inside a string, but a new string may start (`docs/HOW_THE_GAME_WORKS.md`, air strings).
+- Fix idea: add `if( pl_w->jump_atk_cnt & JATK_K_MASK ) pl_w->jump_atk_cnt -= 0x10 ;` to `jump_kick`; the same line goes in the other three characters.
+- Recommendation: **decide**: it is an engine quirk players know and use; the choice is whether the four characters keep it. Covers Spider-Man, Venom and Shuma-Gorath too.
+
+### 2b-Q2 Weapon X Rush as a DHC comes out as Berserker Claw X
+- What happens: DHC from M. Bison's Psycho Crusher into Sabretooth's Weapon X Rush (`623+PP`) gives Berserker Claw X (`236+PP`) instead. A reply says the motion has to be timed exactly, as with a V-Ryu in Alpha 3.
+- How: Psycho Crusher, then the Weapon X Rush motion while the DHC is taken; "about three fireball motions" is the advice in the thread.
+- Sources: SRK thread 45207 "New glitch: Can't DHC into Weapon X Rush?" (System_1, 2008-07-31; Cardo_P; xero15).
+- Versions in the sources: not stated.
+- Cause: found for the order, not proven for the report. A hyper entered during another hyper goes through `pl2b_delay_ck` (`src/s_pl2b.c:238-243`), which tries Berserker Claw X, then Hyper Birdie, then Weapon X Rush. The normal checks try Weapon X Rush first (`pl2b_com_ck`, `:108-110`). Both motions can match one stick history (`com_clawx` is down, down-forward, forward; `com_weapon` is forward, down, down-forward, `:52-53`), and the first check wins. Confidence: medium (the order is read from the code; the stick history of the thread is not).
+- In our build: yes.
+- The mod today: nothing.
+- Fix idea: put `weapon_delay_ck` first in `pl2b_delay_ck`, the order of `pl2b_com_ck`.
+- Recommendation: **fix**: a one-line reorder with no side effect but a fair DHC input; a test run (the DHC with both motions in the buffer) would confirm it.
+
+## Port-only
+None documented.

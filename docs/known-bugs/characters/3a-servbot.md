@@ -1,0 +1,102 @@
+# Servbot (3a)
+
+[8 items kept (5 glitches, 0 unblockables and guard breaks, 1 infinite and loop, 2 quirks), 12 dropped as ordinary move properties or Joo's table notes with no recipe (Engo Kougeki missing a stunned opponent, the Exploding Paper Plane's controller properties, hyper armour rules, the tablecover on an invisible table, Strider's Ouroboros not hitting him, Robot Attack's dizzy, the stamina note, life-up crystals and damage per hit, crouching whiffs, Joo's move notes by sheet, Joo's snapback table cells, Vector Drain on Servbot), 0 port-only. Servbot is also called Kobun and Servebot. Sources: see ../sources.md]
+
+Placement: the two team hyper glitches with Gambit and with SonSon (3a-G1 and 3a-G2) are given in full here, because the cause is Servbot's Alpha team hyper (`pl3a_sp_unison`, `src/s_pl3a.c:2219-2227`). Gambit's page and SonSon's page carry a pointer to these two entries.
+
+## Glitches
+
+### 3a-G1 Gambit's Royal Flush keeps going until a delayed hyper combo, with the Servbot team hyper out (Dreamcast only)
+- What happens: "Gambit keeps doing the super until you DHC." Called "Servbot and Gambit 999 hit Glitch" in the FAQ.
+- How: "Choose Gambit and someone big that the assist goes in front of Gambit. Player 2 picks 3 Servbot with Alpha assist. Gambit calls the assist, Player 2 does the triple team super. Gambit does a QCF+PP super. Now Gambit keeps doing the super until you DHC. This only works on the Dreamcast version." (FAQ).
+- Sources: FAQ (Will Moose, 2001, lines 686-693); code-onyx "Servbot and Gambit 999 hit glitch". No independent source was found for it (the web search found none).
+- Versions in the sources: Dreamcast only.
+- Cause: not confirmed; a candidate. Royal Flush (`sp_royal`, `src/s_pl28.c:1644-1790`) has no hit counter: it ends after `timer1` loops of its animation (`royal_move`, `:1718-1727`), and `timer1 = 3` is written only if the type-2 effect was allocated: `ew = shl28_00_set( pl_w, 2 ) ; if( ew ){ ... pl_w->timer1 = 3 ; }` (`royal_wait`, `:1696-1701`). If the effect cannot be allocated, `timer1` keeps whatever Gambit's last move left (`pl_work_set` clears it only at round start), and a large stale value would run the super for that many loops, with the delayed hyper combo window open because `delay_timer = 2` is refreshed every frame (`:1716`). Servbot's Alpha team hyper makes a line of 40 pieces per Servbot (about 120 works for three, `shl3a_01_line_main`) and the assists add more, against a pool of 256 works with 10 kept (`WORK_MAX`, `include/hit_work.h:9`; `work_get` returns 0 when it is empty, `src/hit_work.c:78-82`), so the allocation can fail. The other half of the Royal Flush's own code already knows the pool can run dry: the shower effect has an `ef_ng_flag` fallback (`:1686-1689`). Nothing found says why a big assist in front of Gambit is needed or why only the Dreamcast build. The only Dreamcast difference on this path is the struck fighter's hit stop (`src/hit.c:209-213`, `BUILD_DATE >= 20000529`), which does not touch Gambit's own timer. Confidence: low.
+- In our build: unknown (Dreamcast build, same code).
+- The mod today: nothing.
+- Fix idea: write `timer1 = 3` before the allocation in `royal_wait`, so a failed allocation cannot leave a stale count. Touches only Royal Flush's length when the effect cannot be made.
+- Recommendation: **fix**: the change is safe and local; one test run to confirm (log `timer1`, `work_rest_cnt` and the return of `shl28_00_set( pl_w, 2 )` at `royal_wait` in the described setup).
+
+### 3a-G2 SonSon's POW fruit passes through the Servbot team hyper for 100+ hits (Dreamcast only)
+- What happens: "SonSon's super will do 100+ hits and very good damage."
+- How: SonSon's QCF+KK super (POW) fired from about half screen away, while Player 2 picks three Servbots with the Alpha assist and does the triple team super (FAQ lines 701-705, "Servbot and SonSon Glitch").
+- Sources: FAQ (Will Moose, 2001, lines 697-705); code-onyx "Servbot and SonSon glitch". No independent source was found.
+- Versions in the sources: Dreamcast only.
+- Cause: partly found. The fruit is the catching shot `shl14_02` (`src/shl14_02.c`). In its flight (`shl14_02_fly`, `:161-186`), when the thing it struck is not a player (`em_w->chain_no != 0`, which a Servbot piece is: a solid `HIT_OBJ` body, `shl3a_01_body_set`), it clears the hit, re-arms it (`HIT_RESET`, which also adds to the attack count) and returns before it moves or registers for the next check (`:167-173`). It then moves on the next frame, so it crawls through the cloud of pieces, re-arming on every other frame. If the opponent's body is inside the box in those frames, the opponent takes the hit through the ordinary player path whatever the shot's own target is (`hit_ck_side`, `src/hit.c:55-72`: one hit per frame for each defender, stamped by the first registered). On the Dreamcast build the struck fighter also gets the move's hit stop (`dm_w->hit_stop = hd->hit_stop`, `src/hit.c:209-213`) and stands frozen inside the box (`pl_move_fight`, `src/pl_main.c:336-345`), so each re-armed frame is a new hit; on the arcade build (`BUILD_DATE` 20000225) the struck fighter gets no hit stop and walks out after the first hit, which fits "Dreamcast only". Not proven: whether the opponent and a piece overlap in the same frame (players register ahead of shots, so the opponent may be the first stamped target and the fruit then catches him normally); the Servbot partners being real player works during the team hyper. Confidence: medium-low.
+- In our build: yes, if the inference holds (the Dreamcast code is ours).
+- The mod today: nothing.
+- Fix idea: in `shl14_02_fly`, when the hit is on a non-player, clear the hit and fall through to the movement code instead of returning, or leave `HIT_OBJ` pieces out of the fruit's targets in `hit_ng_tbl` (`src/hit.c:12`); or cap re-arms for each target. The change touches how the POW fruit meets any other shot or object (Servbot pieces, Sentinel's drones, Morrigan's objects).
+- Recommendation: **fix**: a repeated hit by a cap or a pass-through; a test run first (SonSon POW against the Servbot team hyper with `HIT_RESET` and `hit_stop` logged).
+
+### 3a-G3 The "Servbot alpha bug" and the "Servbot corpse bug": too many pieces break other things (Joo)
+- What happens: Joo names two bugs without a recipe: "Servbot corpse bug" and "Servbot-alpha bug". His sheet: "alpha hyper combo: a big crowd of Servbots exceeds the object (and processing) limit so things that should appear don't or existing things vanish; induces various bugs. Gamma hyper combo: many Servbots produce effects different from alpha, so the alpha bug is not only the object count." The corpse bug freezes Omega Red's 236K ("the coil vanishes").
+- How: three Alpha Servbots, the team hyper; the recipe for the corpse bug is not given.
+- Sources: Joo system sheet (names at line 11, Omega Red item at 183, AL. Servbot items 97-98, bug list at 506).
+- Versions in the sources: not stated.
+- Cause: the limits are in the code: the pool has 256 works, 10 kept (`include/hit_work.h:9`, `src/hit_work.c:6, 45`), a side enters at most 94 works into the hit check (`HIT_W_MAX`, `include/hit_work.h:6`) and later ones silently get no hit check (`hit_work_set`, `src/hit.c:281-288`), and an allocation that fails returns 0 to its caller, which must test it (3a-G1 shows a caller that does not). So "things that should appear don't" and "attacks that do not hit" follow from the Alpha team hyper (about 120 pieces plus their parts). The corpse bug was not found. Confidence: medium for the limits, not found for the corpse bug.
+- In our build: yes (same pools).
+- The mod today: nothing.
+- Fix idea: none in general; each caller that ignores a failed allocation is a bug of its own (3a-G1 is one). Raising `HIT_W_MAX` costs hit-check time on every frame.
+- Recommendation: **decide**: keep the limit and fix the callers, or raise it; ask only if Servbot's team hyper is to be tuned. A test run (count `work_rest_cnt` and `hit_work_cnt` during the Alpha hyper) would give the numbers.
+
+### 3a-G4 The Kobun pieces negate other characters' projectiles and beams (Dreamcast)
+- What happens: "For some reason the kobuns negate any move done by another character": Ryu's Shinkuu Hadouken, Jin's Blodia Punch and Vulcan, Cyclops' Mega Optic Blast vanish when they run into the pieces. A fireball thrown in the air vanishes, but the next one comes out normally.
+- How: three Servbots with the Alpha assist, a triple Variable Combination while the opponent throws a fireball or a super.
+- Sources: GameFAQs 7603 Kao Megura (credit Erik Peterson).
+- Versions in the sources: Dreamcast.
+- Cause: the pieces are solid bodies (`HIT_OBJ`, `shl3a_01_body_set`), and the hit table lets a shot meet them: a shot against an object is paired (`hit_ng_tbl[1][2] = 0`, `src/hit.c:12-17`), so a shot that touches a piece takes a hit and ends as it would against any object; the beams that are made of parts end the same way where the parts meet a piece. That the claim names the Dreamcast was not checked in the code (the table is the same in both builds). Confidence: medium (not run).
+- In our build: yes.
+- The mod today: nothing.
+- Fix idea: none needed if intended; to let beams through, drop the pair for beam shots (`hit_ng_tbl`), which touches every shot and object.
+- Recommendation: **decide**: it is a defence of the Alpha hyper by design; keep unless the user wants it removed.
+
+### 3a-G5 His damage smoke starts at an unscaled vitality number (found in the code, not in the sources)
+- What happens: Servbot gives off smoke below a level of vitality, more of it the lower he goes.
+- How: let his vitality fall.
+- Sources: none; found in the code while checking the vitality literals against `VITAL_MAX`.
+- Versions in the sources: not applicable.
+- Cause: `pl3a_main` makes the smoke piece when `vital_new < 32` (`src/s_pl3a.c:307`), and the piece's own check, `pls3a_02_low_vital_move` (`src/pls3a_02.c:244-272`), ends at `>= 32` and uses a table of levels `{ 32, 8, 16, 8, 24, 8, 16, 8 }`. On the original 144-point bar 32 was 22%; this mod's bar is 200 points (`VITAL_MAX`, `include/pl_work.h:7`), so 32 is 16%, and the table's other levels (8, 16, 24) shrink the same way. Other low-life rules use `VITAL_PART` (`src/ef12.c:645`, `src/pl_com.c:1200`). Same family as 37-G1 (Jin's Saotome Shine, literal 50). Confidence: high for the literals; the visual effect was not seen.
+- In our build: yes (the mod's bar made it).
+- The mod today: nothing.
+- Fix idea: `VITAL_PART( 32 )` and the table through `VITAL_PART` in the two places. Touches only the smoke.
+- Recommendation: **fix**: cosmetic, small and in line with the user's scaling rule.
+
+## Quirks
+
+### 3a-Q1 The Kobun "moonwalk" with the King Kobun hammer (2P side)
+- What happens: "you can 'moonwalk' with Kobun by walking forward, then pressing in the opposite direction": he walks the wrong way while swinging the hammer the other way.
+- How: walk forward, then press the other direction "before Kobun takes a second step".
+- Sources: GameFAQs 7603 Kao Megura (credit Chris MacDonald); GameFAQs 7861 Khaotika (lines 197-199): "Activate King Kobun, and quickly move the pad/stick back and forth, ending with holding left or right..the King should now Moonwalk." (Dreamcast).
+- Versions in the sources: not stated; the second guide is for the Dreamcast.
+- Cause: not found (the King Kobun movement was not read). Confidence: not found.
+- In our build: unknown.
+- The mod today: nothing.
+- Fix idea: none until the cause is known.
+- Recommendation: **keep**: harmless and visual.
+
+### 3a-Q2 Beta Chuushoku Rush keeps "running" in place after it hits the wall
+- What happens: "Whenever this super hits a corner, it stops but Kobun still sits there like it's going. That's bad."
+- How: the Beta air strike near the left corner.
+- Sources: GameFAQs 7493 Sailor Bacon.
+- Versions in the sources: not stated.
+- Cause: not found (`sp_lunch_drop` was not read for the wall case). Confidence: not found.
+- In our build: unknown.
+- The mod today: nothing.
+- Fix idea: none until the cause is known.
+- Recommendation: **decide**: the author calls it bad; a test run in the left corner would show whether the strike stays on screen.
+
+## Infinites and loops
+
+### 3a-I1 Servbot's own loop on large characters (Joo's "Servbot12", SRK j.LK, j.MP, j.HK)
+- Loop: Joo's combo table "Servbot12: (NJ, LP MP HP, land) xN against Colossus"; SRK "j.lk, j.mp, j.hk, land, repeat on Doctor Doom-sized characters (unsure if it works on Sentinel or Blackheart)" (Crono_Mashitoka, 2003). Joo counts it among the 47 repeating loops of 33 characters.
+- Conditions: large characters; a normal jump each pass. No corner stated.
+- Sources: Joo combo sheet (lines 339-340, 356, 524); SRK thread of 2003-05-07.
+- What ends it in the original: nothing stated; Servbot's own chip and the victim's size.
+- Against PDS: each j.LK, j.MP and j.HK is a counted row (kind 1 by hit row), and each pass is new actions with the same rows, so after 3 free uses each repeat loses a property and deals 80% of the use before; the 22nd deals 1%. Servbot's hits do 1 damage, so the 80% scale hurts quickly. Not infinite.
+- Recommendation: **covered**.
+
+Loops other characters perform on Servbot (Amingo's corner loop, Psylocke's corner loop, Magneto's flying-screen break, Joo's Jill and Sabretooth loops, Ken's note that his Hurricane loop fails on him, Tron Bonne's launcher loop with Servbot's moves) are on those characters' pages.
+
+## Port-only
+
+None documented.
