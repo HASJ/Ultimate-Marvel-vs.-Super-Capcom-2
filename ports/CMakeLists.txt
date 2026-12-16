@@ -631,6 +631,11 @@ function(mvc2_program NAME)
         list(APPEND EDITS ${PORT}/data/arm_u32.tsv)
     endif()
     file(STRINGS ${SITES} ROWS)
+    # the modules with FMAC rows read every include/*.h (typedef names, function-like macros) to find their sums, so
+    # a header edit remakes their copies; the copies that only get statement edits read no header
+    set(FMAC_STEMS ${ROWS})
+    list(TRANSFORM FMAC_STEMS REPLACE "	.*" "")
+    file(GLOB FMAC_HEADERS CONFIGURE_DEPENDS ${GAME}/include/*.h)
     foreach(e ${EDITS})
         file(STRINGS ${e} MORE)
         list(APPEND ROWS ${MORE})
@@ -648,10 +653,14 @@ function(mvc2_program NAME)
                 if(NOT module STREQUAL stem)
                     set(from ${GAME}/src/${module}.c)
                 endif()
+                set(HDRS)
+                if(module IN_LIST FMAC_STEMS)
+                    set(HDRS ${FMAC_HEADERS})
+                endif()
                 add_custom_command(OUTPUT ${OUT}/fmac/${module}.c
                     COMMAND Python3::Interpreter ${PORT}/tools/fmac.py rewrite ${SITES} ${from} ${OUT}/fmac/${module}.c
                             --symbols=${MAP} ${EDITS}
-                    DEPENDS ${from} ${SITES} ${EDITS} ${MAP} ${PORT}/tools/fmac.py)
+                    DEPENDS ${from} ${HDRS} ${SITES} ${EDITS} ${MAP} ${PORT}/tools/fmac.py)
                 if(NOT module STREQUAL stem)
                     add_custom_command(OUTPUT ${OUT}/fmac/${stem}.c
                         COMMAND ${CMAKE_COMMAND} -E copy ${s} ${OUT}/fmac/${stem}.c

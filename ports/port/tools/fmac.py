@@ -693,7 +693,12 @@ def rewrite(sites, src, out, edits=(), symbols=None):
             sys.exit("%s: these sums are not where SHC fused them (a changed routine: run fmac.py find on it): %s"
                      % (src, sorted(mine - seen)))
         text = mod.render(found)
-    Path(out).write_text('#line 1 "%s"\n' % path.as_posix() + text)
+    # only when it differs: an unchanged copy keeps its time, so the build (restat) does not compile it again after
+    # a header edit that changed nothing in it
+    text = '#line 1 "%s"\n' % path.as_posix() + text
+    out = Path(out)
+    if not out.is_file() or out.read_text(errors="replace") != text:
+        out.write_text(text)
 
 
 if __name__ == "__main__":
