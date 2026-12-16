@@ -634,6 +634,11 @@ int replay_carry_check(const uint8_t* in, uint32_t len) {
 int replay_carry_apply(const uint8_t* in, uint32_t len) {
     if (!replay_carry_check(in, len)) return 0;
     if (in == NULL || len == 0 || !patch_has_carry()) return 1;
+    if (board_program()->match->check_carry == NULL) {
+        /* a patch of ABI below 7 (patch_dll_activate gives its table no check_carry): its set_carry returns nothing */
+        board_program()->match->set_carry(in, (int)len);
+        return 1;
+    }
     return board_program()->match->set_carry(in, (int)len) ? 1 : 0;
 }
 

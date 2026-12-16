@@ -384,7 +384,10 @@ vsync only lines each frame up with a refresh. `rate` in `mvc2.cfg` changes the 
   first match chapter (the match's intro): the select and loading before it run but are not shown, the seeks stop
   there, and the bar, the frame count and the replay list count from it. Replays are
   checked with the game's own state (RAM, `.data`, `.bss`), so they check the same on any build
-  of the exe;
+  of the exe. A replay's carried state is checked whole by the patch's `check_carry` before it is applied
+  (`replay_carry_check`, `replay_carry_apply` in `port/net/replay.c`); a patch of ABI below 7 has no `check_carry`
+  (`match_table_of_abi` in `port/sys/patch_dll.c` gives the host's copy of its match table six entries), so its carry
+  is applied unchecked;
 - `mvc2.exe` (built with `-DMVC2_ARCADE=ON`) runs the arcade's unless `--dc`, `mvc2dc.exe` the Dreamcast's always; no memory card unless `MVC2_VMU=FILE` (a missing file is a blank card);
   `eeprom.bin` and `backup.bin` in the current folder; only `MVC2_UNLOCK`, `MVC2_FREEPLAY` and `MVC2_REGION`, not `unlock =`, `freeplay =` or `region =`;
 - after a console versus fight each player answers a prompt above their gauge: REMATCH, CHARACTER SELECT or QUIT.

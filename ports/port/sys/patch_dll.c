@@ -453,6 +453,27 @@ void patch_dll_unload(void) {
 }
 
 #ifdef _WIN32
+/* A patch's match table is a plain array of function pointers, and check_carry (the seventh, 49d884c2) came with no
+   flag. Every patch of ABI 7 or above was built after it, every one below before it (or, in ABI 6, either side of it:
+   those lose the check). The word past a six-entry table is not a function. */
+_Static_assert(offsetof(MVC2_MATCH_API, check_carry) == 6 * sizeof(void*), "the match table's first six entries");
+
+/* The host's copy of a patch's program for ABI below 7: a match table of the six entries and check_carry NULL (the
+   host tests it: replay_carry_check, replay_carry_apply in net/replay.c). Copies the program it is given, so it
+   composes with the other copies in any order. */
+static const HOST_PROGRAM* match_table_of_abi(const HOST_PROGRAM* prog, int abi) {
+    static HOST_PROGRAM match_prog;
+    static MVC2_MATCH_API match_table;
+    if (abi >= 7 || prog->match == NULL) {
+        return prog;
+    }
+    memset(&match_table, 0, sizeof match_table);
+    memcpy(&match_table, prog->match, offsetof(MVC2_MATCH_API, check_carry));
+    match_prog = *prog;
+    match_prog.match = &match_table;
+    return &match_prog;
+}
+
 /* The size of the snapshot a patch's get_snapshot fills: the bytes it writes, found by calling it on a buffer filled
    with 0xA5. Called before any game code runs, it clears its struct and returns 0 (the clearing comes first in every
    version: src/dc/training_api.c, dc_training_get_snapshot). 0 when no byte was cleared. */
@@ -637,6 +658,7 @@ int patch_dll_activate(const char* patch_id) {
             abi11_prog.training = &abi11_training;
             prog = &abi11_prog;
         }
+        prog = match_table_of_abi(prog, abi);
         prog = hide_foreign_snapshot(prog, patch_id);
     }
     active_hmod = hm;
