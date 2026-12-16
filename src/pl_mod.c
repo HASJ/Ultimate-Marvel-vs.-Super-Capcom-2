@@ -32,8 +32,10 @@ void pl_mod_match_reset( void )
 /****************************************************************/
 void pl_mod_fighter_init( PLAYER_WORK *pl_w )
 {
-	pl_w->hop_cool_cnt = 0 ;
-	pl_w->hop_down_cnt = 0 ;
+	/* the mod's fields at the tail of PLAYER_WORK, from hop_stop_cnt (0x55d) to the end of the struct, start every round and
+	   every training restart clean: a timer left by the round before (PBGC, guard protection, the hop, the dash slide, the
+	   reverse beat, PDS) cannot cross it. Not on a tag or an assist: those go through the change functions, not here */
+	memset( &pl_w->hop_stop_cnt, 0, ( Uint8 * )( pl_w + 1 ) - ( Uint8 * )&pl_w->hop_stop_cnt ) ;
 }
 
 /****************************************************************/

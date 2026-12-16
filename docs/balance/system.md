@@ -31,6 +31,7 @@ The changes this mod has made to the rules every character plays by. What one ch
 ## Round start
 
 - [x] After the entrances, the point fighters can walk, crouch, jump, hold guard and dash on the ground or in the air during the READY and FIGHT calls. Attacks, specials, super jumps and flight unlock when the fight begins (`CTRL_READY`)
+- [x] Every round start and every training restart clear the mod's per-fighter state: the hop, dash slide, reverse beat, PDS and PBGC fields of the fighter, from `hop_stop_cnt` to the end of `PLAYER_WORK` (`pl_mod_fighter_init` in `src/pl_mod.c`, called by `pl_work_set` in `src/pl_sub.c`). A leftover timer no longer crosses a restart. A tag or an assist does not clear them
 
 ## Guard
 

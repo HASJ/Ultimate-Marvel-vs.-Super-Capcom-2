@@ -29,16 +29,17 @@
      reset is needed.
 
    The mod's fields at the tail of PLAYER_WORK (include/pl_work.h, from hop_stop_cnt at 0x55d to the end at 0x5a4):
-   - hop_cool_cnt, hop_down_cnt: pl_mod_fighter_init, from pl_work_set (round start, training restart, game start).
+   - Every field from hop_stop_cnt to the end of the struct: one memset in pl_mod_fighter_init, from pl_work_set (round
+     start, training restart, game start), so a leftover timer does not cross a restart. A tag or an assist does not run it.
    - hop_stop_cnt, hop_active: cleared at move starts, throws and hits (behaviour, not a reset, pinned by
-     tools/c/tests/test_char_props.c); not cleared at fighter init yet.
+     tools/c/tests/test_char_props.c); also cleared at fighter init by the memset above.
    - nml_used, rb_cmd: pl_mod_move_start, when the string of normals ends (act_st_set).
    - rb_pen: pl_mod_combo_reset (combo_reset), on the fighter whose combo ends.
    - rb_no: set by pl_nml_atck_ck before it is read; no reset.
    - dash_slide, dash_slide_spd: cleared in pl_act_set for any act but crouch, crouching, stand-up and dash, before
      act_jmp[act] (inline: it must run there); dash_slide_acc is read only while dash_slide_spd is not 0.
    - entry_land, guard_prot_timer, pbgc_stun, pbgc_arm, pbgc_inv: set and counted down by their systems (src/pl_main.c,
-     src/hit.c); not cleared by a reset yet.
+     src/hit.c); cleared at fighter init by the memset above.
    - pds_pct, pds_step, pds_strip, pds_tick, pds_slot: pl_pds_combo_reset, from pl_mod_combo_reset.
    - fwd_hk_cancel_used (Akuma, 0x5a2): pl_work_init (fighter init, also for the demo's direct calls) and combo_reset on
      the side that made the combo (inline, behind Capcom's early returns). */
