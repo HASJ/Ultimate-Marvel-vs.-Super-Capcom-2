@@ -477,7 +477,7 @@ else()
                          -fprofile-use=${PORT}/mister/pgo -fprofile-correction -Wno-missing-profile -Wno-coverage-mismatch)
         endif()
     else()
-    set(FRONT_SOURCES ${PORT}/sdl/main_sdl.c ${PORT}/sdl/hunt.c ${PORT}/sdl/start.c ${PORT}/sdl/input_sdl.c
+    set(FRONT_SOURCES ${PORT}/sdl/main_sdl.c ${PORT}/sdl/checks.c ${PORT}/sdl/hunt.c ${PORT}/sdl/start.c ${PORT}/sdl/input_sdl.c
         ${PORT}/sdl/input_extra.c ${PORT}/sdl/input_check.c ${PORT}/sdl/menu_sdl.c
         ${PORT}/sdl/sdl_audio.c ${PORT}/sdl/sdl_save.c ${PORT}/sdl/test_mode.c ${PORT}/sdl/diag.c)
     # menu_text is menu_sdl.c's (UTF-8, Unifont past ASCII) on the PC: menu_font.c, its 5 by 7 alone, is the MiSTer's

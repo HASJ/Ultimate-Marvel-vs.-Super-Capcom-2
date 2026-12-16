@@ -16,6 +16,7 @@
 #include "snd.h"
 #include "snd_drv.h"
 #include "naomi_state.h"
+#include "../sdl/check_flags.h"
 
 #define NLSND_RAM 0xA0800000u
 #define NLSND_G2_BASE 0x5F800000u
@@ -91,15 +92,11 @@ int snd_enabled(void) {
         if (e != NULL) {
             sound_on = atoi(e) != 0;
         } else {
-            int keep_snd = cli_has_flag("savestate-check") || cli_has_flag("patch-check") ||
-                           cli_has_flag("training-check") || cli_has_flag("dummy-check") ||
-                           cli_get_opt("replay-verify") != NULL || cli_get_opt("takeover-test") != NULL ||
+            int keep_snd = check_flags_keep_sound() ||
                            cli_get_opt("record") != NULL || cli_get_opt("replay") != NULL ||
-                           cli_has_flag("synctest") || cli_get_opt("synctest") != NULL ||
                            cli_get_opt("p2p") != NULL || cli_get_opt("host-p2p") != NULL ||
                            cli_get_opt("join") != NULL || cli_get_opt("spectate") != NULL ||
                            host_is_netplay_canonical() ||
-                           getenv("MVC2_SAVESTATE_TEST") != NULL || getenv("MVC2_SYNCTEST") != NULL ||
                            getenv("MVC2_NETPLAY") != NULL;
             sound_on = keep_snd || getenv("MVC2_FRAMES") == NULL || getenv("MVC2_WAV") != NULL;
         }

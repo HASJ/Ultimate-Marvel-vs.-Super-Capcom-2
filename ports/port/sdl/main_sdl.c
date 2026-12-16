@@ -50,6 +50,8 @@
 #include "training_measure.h"
 #include "training_pick.h"
 #include "versus_rec.h"
+#include "check_flags.h"
+#include "checks.h"
 #include "vs_names.h"
 #include "playback.h"
 #include "hunt.h"
@@ -399,19 +401,40 @@ static void screenshot_buf(const uint32_t* custom_buf) {
     save_bmp(name, frame, RD_WIDTH, RD_HEIGHT);
 }
 
+/* the HUD layers drawn over the picture, back to front (the netplay one is not here: hud_compose draws it first) */
+static const struct {
+    int (*has_hud)(void);
+    void (*draw)(uint32_t* argb, int w, int h);
+} hud_layers[] = {
+    { training_has_hud, training_draw_hud },
+    { training_dummy_has_hud, training_dummy_draw_hud },
+    { vs_names_has_hud, vs_names_draw },
+    { training_displays_has_hud, training_displays_draw_hud },
+    { training_movelist_has_hud, training_movelist_draw_hud },
+};
+
+/* does a layer have something to show */
+static int hud_layers_shown(void) {
+    size_t i;
+    for (i = 0; i < sizeof hud_layers / sizeof hud_layers[0]; i++) {
+        if (hud_layers[i].has_hud()) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 static void draw_hud_layers(uint32_t* buf) {
-    training_draw_hud(buf, RD_WIDTH, RD_HEIGHT);
-    training_dummy_draw_hud(buf, RD_WIDTH, RD_HEIGHT);
-    vs_names_draw(buf, RD_WIDTH, RD_HEIGHT);
-    training_displays_draw_hud(buf, RD_WIDTH, RD_HEIGHT);
-    training_movelist_draw_hud(buf, RD_WIDTH, RD_HEIGHT);
+    size_t i;
+    for (i = 0; i < sizeof hud_layers / sizeof hud_layers[0]; i++) {
+        hud_layers[i].draw(buf, RD_WIDTH, RD_HEIGHT);
+    }
 }
 
 /* the HUDs are their own layer over the picture: a shot taken under one gets them drawn in */
 static void screenshot(void) {
     static uint32_t with_hud[RD_WIDTH * RD_HEIGHT];
-    int want_hud = training_has_hud() || training_dummy_has_hud() ||
-                   vs_names_has_hud() || training_displays_has_hud() || training_movelist_has_hud();
+    int want_hud = hud_layers_shown();
 #ifdef MVC2_SDL3
     /* MVC2_SHOTWINDOW=1: the window's own picture, the HUDs as show() draws them over it (shot_window) */
     if (getenv("MVC2_SHOTWINDOW") != NULL) {
@@ -1048,9 +1071,7 @@ static void hud_update(SDL_Texture* t, uint32_t* shown, int* ok) {
    when none is shown */
 static int hud_compose(void) {
     int net_hud = net_ui_has_hud() && !net_ui_is_open();
-    int tr_hud = (training_has_hud() || training_dummy_has_hud() ||
-                  vs_names_has_hud() || training_displays_has_hud() || training_movelist_has_hud()) &&
-                 !menu_active() && !net_ui_is_open();
+    int tr_hud = hud_layers_shown() && !menu_active() && !net_ui_is_open();
     if (!net_hud && !tr_hud) {
         return 0;
     }
@@ -2311,7 +2332,7 @@ int page_window_event(const SDL_Event* e) {
 
 /* what data is missing, until Enter finds it (1) or Escape quits (0) */
 static int missing_screen(int argc, char** argv) {
-    if (pick_message()[0] == 0 || getenv("MVC2_FRAMES") != NULL) {
+    if (pick_message()[0] == 0 || test_run) {
         return 0;
     }
     if (!open_window()) {
@@ -2382,7 +2403,7 @@ void host_out_of_memory(const char* what, size_t bytes) {
     snprintf(text, sizeof text, "Out of memory: %s of %lu bytes failed.", what, (unsigned long)bytes);
     host_log("stopped: %s", text);
     sdl_save_flush();
-    if (getenv("MVC2_FRAMES") == NULL) {
+    if (!test_run) {
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Marvel vs. Capcom 2", text, NULL);
     }
     exit(1);
@@ -2414,17 +2435,6 @@ static int mod_join_arg(int argc, char** argv) {
 }
 #endif
 
-/* a command line holds an option starting with the prefix (--name or --name=value) */
-static int has_arg_prefix(int argc, char** argv, const char* prefix) {
-    int i;
-    for (i = 1; i < argc; i++) {
-        if (strncmp(argv[i], prefix, strlen(prefix)) == 0) {
-            return 1;
-        }
-    }
-    return 0;
-}
-
 static void shutdown_front(void) {
     game_stop_reading();
     training_dummy_shutdown();
@@ -2444,7 +2454,13 @@ int main(int argc, char** argv) {
     int quit = 0;
     int exit_rc = 0;
     long frames_left = getenv("MVC2_FRAMES") ? atol(getenv("MVC2_FRAMES")) : -1;
+    int i;
 
+    for (i = 1; i < argc; i++) {        /* raw argv, before anything is opened: no log, no window */
+        if (strncmp(argv[i], "--check-list=", 13) == 0) {
+            return checks_write_list(argv[i] + 13);
+        }
+    }
     /* the command line first: config_read resolves the config, log and save paths from --config */
     cli_save_args(argc, argv);
     /* the fork's mvc2.log (and mvc2.old.log, the one before it) is opened by the first line of any run, a test run's
@@ -2461,15 +2477,8 @@ int main(int argc, char** argv) {
         frames_left = 1500;
     }
 
-    test_run = frames_left >= 0 || getenv("MVC2_HEADLESS") != NULL || has_arg(argc, argv, "--headless") ||
-               has_arg(argc, argv, "--savestate-check") || has_arg(argc, argv, "--patch-check") ||
-               has_arg(argc, argv, "--training-check") || has_arg(argc, argv, "--dummy-check") ||
-               has_arg_prefix(argc, argv, "--measure-movelist") ||
-               has_arg(argc, argv, "--movelist-check") || has_arg(argc, argv, "--display-check") ||
-               has_arg(argc, argv, "--input-check") ||
-               has_arg(argc, argv, "--replay-verify") || has_arg(argc, argv, "--takeover-test") ||
-               has_arg(argc, argv, "--ui-smoke-test") ||
-               has_arg(argc, argv, "--synctest") || getenv("MVC2_SYNCTEST") != NULL;
+    /* a test run: MVC2_FRAMES, or a flag or variable of a row of check_flags.h that says so */
+    test_run = frames_left >= 0 || check_flags_test_run(argc, argv);
 #ifdef MVC2_NETPLAY
     /* upstream's netplay takes --host, --join PEER, --net off and mvc2://join/CODE out of argv; a --join that names
        the mod's own link (umvc2:// or umvsc2://, GGPO's) stays in argv for uri_ipc.c and net_ui.c */
@@ -2596,115 +2605,13 @@ int main(int argc, char** argv) {
             host_log("training: direct launch failed");
         }
     }
-    if (cli_has_flag("savestate-check") || getenv("MVC2_SAVESTATE_TEST") != NULL) {
-        int test_rc = savestate_run_self_test();
-        uri_ipc_listen_stop();
-        shutdown_front();
-        return test_rc;
-    }
-    if (cli_has_flag("patch-check")) {
-        int test_rc = patch_dll_run_self_test();
-        uri_ipc_listen_stop();
-        shutdown_front();
-        return test_rc;
-    }
-    if (cli_has_flag("training-check")) {
-        int test_rc = training_run_check_cli();
-        uri_ipc_listen_stop();
-        shutdown_front();
-        return test_rc;
-    }
-    if (cli_has_flag("dummy-check")) {
-        int test_rc = training_dummy_run_check_cli();
-        uri_ipc_listen_stop();
-        shutdown_front();
-        return test_rc;
-    }
-    if (cli_get_opt("measure-movelist") != NULL) {
-        /* both --measure-movelist <jobs> <out> and --measure-movelist=<jobs> --measure-out=<out> */
-        const char* out_path = cli_get_opt("measure-out") != NULL ? cli_get_opt("measure-out") : cli_get_opt_n("measure-movelist", 1);
-        int test_rc = training_measure_run_cli(cli_get_opt("measure-movelist"), out_path);
-        uri_ipc_listen_stop();
-        shutdown_front();
-        return test_rc;
-    }
-    if (cli_has_flag("vs-names-check")) {
-        int test_rc = vs_names_run_check_cli();
-        uri_ipc_listen_stop();
-        shutdown_front();
-        return test_rc;
-    }
-    if (cli_has_flag("versus-rec-check")) {
-        int test_rc = versus_rec_run_check_cli();
-        uri_ipc_listen_stop();
-        shutdown_front();
-        return test_rc;
-    }
-    if (cli_has_flag("netplay-match-check")) {
-        int test_rc = net_match_check_cli();
-        uri_ipc_listen_stop();
-        shutdown_front();
-        return test_rc;
-    }
-    if (cli_has_flag("replay-chapter-check")) {
-        int test_rc = replay_run_chapter_check_cli();
-        uri_ipc_listen_stop();
-        shutdown_front();
-        return test_rc;
-    }
-    if (cli_has_flag("text-check")) {
-        int test_rc = menu_text_run_check_cli();
-        uri_ipc_listen_stop();
-        shutdown_front();
-        return test_rc;
-    }
-    if (cli_has_flag("display-check")) {
-        int test_rc = training_displays_run_check_cli();
-        uri_ipc_listen_stop();
-        shutdown_front();
-        return test_rc;
-    }
-    if (cli_has_flag("movelist-check")) {
-        int test_rc = training_movelist_run_check_cli();
-        uri_ipc_listen_stop();
-        shutdown_front();
-        return test_rc;
-    }
-    if (cli_has_flag("replay-store-check")) {
-        int test_rc = replay_store_run_check_cli();
-        uri_ipc_listen_stop();
-        shutdown_front();
-        return test_rc;
-    }
-    if (cli_has_flag("replay-sets-check")) {
-        int test_rc = replay_run_sets_check_cli();
-        uri_ipc_listen_stop();
-        shutdown_front();
-        return test_rc;
-    }
-    if (cli_has_flag("input-check")) {
-        int test_rc = input_run_check_cli();
-        uri_ipc_listen_stop();
-        shutdown_front();
-        return test_rc;
-    }
-    if (cli_get_opt("replay-verify") != NULL) {
-        int test_rc = replay_run_verify_cli(cli_get_opt("replay-verify"));
-        uri_ipc_listen_stop();
-        shutdown_front();
-        return test_rc;
-    }
-    if (cli_get_opt("takeover-test") != NULL) {
-        int test_rc = replay_run_takeover_test_cli(cli_get_opt("takeover-test"));
-        uri_ipc_listen_stop();
-        shutdown_front();
-        return test_rc;
-    }
-    if (cli_has_flag("ui-smoke-test")) {
-        int test_rc = net_ui_run_smoke_test();
-        uri_ipc_listen_stop();
-        shutdown_front();
-        return test_rc;
+    {
+        int test_rc;
+        if (checks_run(&test_rc)) {     /* the self-check the command line asked for (check_flags.h) */
+            uri_ipc_listen_stop();
+            shutdown_front();
+            return test_rc;
+        }
     }
     {
         int gg_rc = ggpo_glue_init_from_cli();

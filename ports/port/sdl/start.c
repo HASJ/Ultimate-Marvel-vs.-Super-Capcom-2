@@ -20,6 +20,7 @@
 #endif
 
 #include "naomi_host.h"
+#include "check_flags.h"
 #if defined(_WIN32) && !defined(__3DS__)
 #include "net_ui.h"
 #include "patch_dll.h"
@@ -548,31 +549,9 @@ static int own_mode = -1;   /* netplay: this side's own, while the other side's 
 static const char* path[MODES];
 static int found[MODES];
 
+/* the words after a flag that are its own (check_flags.h), -1 for a flag the table does not know */
 static int option_arity(const char* a) {
-    static const struct {
-        const char* name;
-        int n;
-    } opts[] = {
-        { "--p2p", 3 },
-        { "--measure-movelist", 2 },
-        { "--spectate", 2 },
-        { "--host-p2p", 1 },
-        { "--config", 1 }, { "--join", 1 },
-        { "--relay", 1 }, { "--relay-token", 1 }, { "--delay", 1 }, { "--server", 1 },
-        { "--replay", 1 }, { "--replay-verify", 1 }, { "--takeover-test", 1 }, { "--record", 1 },
-        { "--patch", 1 }, { "--synctest", 1 }, { "--seed", 1 }, { "--match-seed", 1 }, { "--training-char", 1 },
-        { "--net-name", 1 }, { "--net-test-desync", 1 },
-    };
-    size_t i;
-    if (strchr(a, '=') != NULL) {
-        return 0;
-    }
-    for (i = 0; i < sizeof opts / sizeof opts[0]; i++) {
-        if (strcmp(a, opts[i].name) == 0) {
-            return opts[i].n;
-        }
-    }
-    return 0;
+    return check_flag_arity(a);
 }
 
 /* the command line the cli_ readers answer from; main() saves it first thing (config_read needs --config) and again
@@ -583,9 +562,11 @@ void cli_save_args(int argc, char** argv) {
 }
 
 int pick_game(int argc, char** argv) {
+    static int calls;       /* the flags are told once: pick_game runs again when the data is looked for again */
     const char* missing[MODES];
     const char* arg = NULL;
     int flag = -1, i;
+    int first_pass = calls++ == 0;
     cli_save_args(argc, argv);
     mode = -1;
     told[0] = 0;
@@ -597,6 +578,9 @@ int pick_game(int argc, char** argv) {
             flag = DC;
         } else if (argv[i][0] == '-' && argv[i][1] == '-') {
             int ar = option_arity(argv[i]);
+            if (ar < 0 && first_pass) {
+                host_log("unknown flag %s: the port does not read it (the flags are rows of port/sdl/check_flags.h)", argv[i]);
+            }
             while (ar-- > 0 && i + 1 < argc && !(argv[i + 1][0] == '-' && argv[i + 1][1] == '-')) {
                 i++;
             }
@@ -761,7 +745,7 @@ static int unpack_disc(const char* dir) {
 #elif defined(__PSP__)
     psp_tell("Marvel vs. Capcom 2", text);
 #elif !defined(MVC2_MISTER)
-    if (getenv("MVC2_FRAMES") == NULL) {
+    if (!host_is_headless()) {      /* a test run shows no boxes */
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Marvel vs. Capcom 2", text, NULL);
     }
 #endif
