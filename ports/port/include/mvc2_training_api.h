@@ -5,6 +5,18 @@
 #ifndef MVC2_TRAINING_API_H
 #define MVC2_TRAINING_API_H
 
+/* The patch ABI the host and the patches built from this tree speak: dc_game.dll's mvc2_patch_abi() returns it (the
+   text gen_patch_api prints). The host loads a patch of any lower number and trims what that number lacks
+   (patch_dll_activate in port/sys/patch_dll.c); a step is a row of its table. The layout rule, from ABI 13:
+     - a struct that an entry fills never changes again (its size is pinned below, and a patch reports it through
+       `sizes`). A new layout is a new entry that takes the caller's buffer size; the old entry keeps its layout, or
+       becomes NULL (a host reads a NULL entry as "none": no displays, no dummy);
+     - every member added to HOST_PROGRAM, MVC2_MATCH_API or MVC2_TRAINING_API gets an ABI step (this number and the
+       history in the thunk text of tools/c/cmd/gen_patch_api.c) and a row of the table in patch_dll.c;
+     - an exe older than the patch it loads cannot be protected by anything in the exe: the patch's get_snapshot
+       writes its own size into the caller's buffer, so this rule is the only protection. */
+#define MVC2_PATCH_ABI 13
+
 #define MVC2_TRAINING_OFF   0   /* not training mode's play scene */
 #define MVC2_TRAINING_MODE  1   /* training mode: select, loading, intro, native pause */
 #define MVC2_TRAINING_FIGHT 2   /* training fight live: tools may act */
@@ -117,6 +129,14 @@ typedef struct MVC2_TRAINING_SNAPSHOT {
     MVC2_TR_BOX   boxes[MVC2_TR_MAX_BOXES];
 } MVC2_TRAINING_SNAPSHOT;
 
+/* These layouts never change: a host reads what a patch fills with its own copy of them (the layout rule above), so a
+   changed layout is a new entry (and a new struct) and not an edit of one of these. The members are chars, shorts,
+   ints and floats, so the sizes hold on every host. */
+_Static_assert(sizeof(MVC2_TR_BOX) == 24, "MVC2_TR_BOX never changes");
+_Static_assert(sizeof(MVC2_TR_FIGHTER) == 88, "MVC2_TR_FIGHTER never changes");
+_Static_assert(sizeof(MVC2_TR_SIDE) == 20, "MVC2_TR_SIDE never changes");
+_Static_assert(sizeof(MVC2_TRAINING_SNAPSHOT) == 4420, "MVC2_TRAINING_SNAPSHOT never changes");
+
 typedef struct MVC2_TRAINING_POINTS {
     float x[2], y[2];               /* point character of side 0 and side 1 */
     float stage_left, stage_right;  /* scr_work.stage_left / stage_right */
@@ -155,6 +175,8 @@ typedef struct MVC2_TR_DUMMY_INFO {
     unsigned char counter_tag;    /* MVC2_TR_CT_* for the dummy point, zero in old patches */
     MVC2_TR_DUMMY_FIGHTER fighters[6];
 } MVC2_TR_DUMMY_INFO;
+
+_Static_assert(sizeof(MVC2_TR_DUMMY_INFO) == 148, "MVC2_TR_DUMMY_INFO never changes (see the layout rule above)");
 
 typedef enum MVC2_TR_CHAR_STATE {
     MVC2_CS_RUBY_BUFF = 1,             /* a = 0 none / 1..4 buff type; b = timer/level */
@@ -245,6 +267,10 @@ typedef struct MVC2_TRAINING_API {
        still point into the old data. Returns how many fighters took the file, or a MVC2_TR_RELOAD_* (negative) with
        nothing changed. */
     int (*reload_char)(int id);
+    /* ABI 13: the sizes in bytes of the structs the entries above fill, MVC2_TRAINING_SNAPSHOT and MVC2_TR_DUMMY_INFO,
+       as the patch was built. A host that reads either with another size has no use for get_snapshot or
+       get_dummy_info of this patch (patch_dll_activate hides both). Either pointer may be NULL. */
+    void (*sizes)(int* snapshot, int* dummy_info);
 } MVC2_TRAINING_API;
 
 enum { MVC2_TR_JUKEBOX_SONGS = 10 };
@@ -266,6 +292,23 @@ enum {
     MVC2_TR_SAVED_AUTO_GAUGE,           /* 0 normal, 1 refill, 2 infinite (training_gauge) */
     MVC2_TR_SAVED_LIMITLESS,            /* 1 limitless counter-tags (training_limitless_ctags) */
     MVC2_TR_SAVED_COUNT
+};
+
+/* The settings blob of get_settings / set_settings (src/dc/training_api.c, dc_training_get_settings): byte 0 is the
+   version, byte 1 the flags, then the game's options and the button config, and the last MVC2_TR_BLOB_TAIL bytes are the
+   training menu's. The host counts the tail from the blob's end and names a position MVC2_TR_BT_*; it refuses a blob
+   whose first byte is not MVC2_TR_BLOB_VERSION. */
+enum { MVC2_TR_BLOB_VERSION = 1 };
+enum {
+    MVC2_TR_BLOB_F_TAIL = 1,        /* the tail is there (a training session's) */
+    MVC2_TR_BLOB_F_LIMIT_CTAGS = 2, /* the counter-tags are limited */
+    MVC2_TR_BLOB_F_RULES = 4        /* the blob says whether they are (without it the match limit applies) */
+};
+enum { MVC2_TR_BLOB_TAIL = 11, MVC2_TR_BLOB_MIN = MVC2_TR_BLOB_TAIL + 2 };
+enum {
+    MVC2_TR_BT_DUMMY_MODE, MVC2_TR_BT_STANCE, MVC2_TR_BT_GUARD, MVC2_TR_BT_AIR_RECOVER, MVC2_TR_BT_CHANGE,
+    MVC2_TR_BT_DAMAGE_DISP, MVC2_TR_BT_RENDA, MVC2_TR_BT_DAMAGE_LEVEL, MVC2_TR_BT_SPEED, MVC2_TR_BT_AUTO_GAUGE,
+    MVC2_TR_BT_DELAY_HYPER
 };
 
 enum { MVC2_TR_MENU_LEFT = 1, MVC2_TR_MENU_RIGHT = 2, MVC2_TR_MENU_ENTER = 4 };

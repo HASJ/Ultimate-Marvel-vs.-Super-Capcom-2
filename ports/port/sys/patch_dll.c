@@ -453,25 +453,90 @@ void patch_dll_unload(void) {
 }
 
 #ifdef _WIN32
-/* A patch's match table is a plain array of function pointers, and check_carry (the seventh, 49d884c2) came with no
-   flag. Every patch of ABI 7 or above was built after it, every one below before it (or, in ABI 6, either side of it:
-   those lose the check). The word past a six-entry table is not a function. */
-_Static_assert(offsetof(MVC2_MATCH_API, check_carry) == 6 * sizeof(void*), "the match table's first six entries");
+/* The patch ABI table. A patch is loaded with the table of the host that came after it: `abi` is what its
+   mvc2_patch_abi() says (0 with no such export), and a patch that predates a member of one of the three tables the
+   bridge hands over (the program, the match table, the training table) has the host's copy of that table end before
+   it: the member and every one after it NULL, so no call reads a word the patch never wrote. A row is one step:
+   `abi_below` is the first ABI that has the member, `cut` its offset. The next ABI step is the row after the last. */
+enum { ABI_TRAINING, ABI_MATCH, ABI_PROGRAM, ABI_KINDS };
+#define ABI_SIZES 13        /* the first ABI whose training table has `sizes` */
 
-/* The host's copy of a patch's program for ABI below 7: a match table of the six entries and check_carry NULL (the
-   host tests it: replay_carry_check, replay_carry_apply in net/replay.c). Copies the program it is given, so it
-   composes with the other copies in any order. */
-static const HOST_PROGRAM* match_table_of_abi(const HOST_PROGRAM* prog, int abi) {
-    static HOST_PROGRAM match_prog;
-    static MVC2_MATCH_API match_table;
-    if (abi >= 7 || prog->match == NULL) {
-        return prog;
+typedef struct {
+    int abi_below;      /* a patch of a lower ABI lacks the member */
+    int kind;           /* ABI_*: which struct the row cuts */
+    size_t cut;         /* offsetof the first member the patch lacks */
+} ABI_ROW;
+
+/* the training table's cuts, as the number of entries before it: a new member of the table is a new row, and the
+   pointer count below is what the older patches' tables hold */
+_Static_assert(offsetof(MVC2_TRAINING_API, get_settings) == 7 * sizeof(void*), "ABI 3: get_settings");
+_Static_assert(offsetof(MVC2_TRAINING_API, get_snapshot) == 9 * sizeof(void*), "ABI 4: get_snapshot");
+_Static_assert(offsetof(MVC2_TRAINING_API, set_dummy_bypass) == 10 * sizeof(void*), "ABI 5: set_dummy_bypass");
+_Static_assert(offsetof(MVC2_TRAINING_API, set_turbo_bypass) == 14 * sizeof(void*), "ABI 6: set_turbo_bypass");
+_Static_assert(offsetof(MVC2_TRAINING_API, menu_page) == 15 * sizeof(void*), "ABI 7: menu_page");
+_Static_assert(offsetof(MVC2_TRAINING_API, fight_rules) == 17 * sizeof(void*), "ABI 8: fight_rules");
+_Static_assert(offsetof(MVC2_TRAINING_API, menu_native) == 18 * sizeof(void*), "ABI 9: menu_native");
+_Static_assert(offsetof(MVC2_TRAINING_API, jukebox) == 19 * sizeof(void*), "ABI 10: jukebox");
+_Static_assert(offsetof(MVC2_TRAINING_API, set_saved) == 20 * sizeof(void*), "ABI 11: set_saved");
+_Static_assert(offsetof(MVC2_TRAINING_API, reload_char) == 21 * sizeof(void*), "ABI 12: reload_char");
+_Static_assert(offsetof(MVC2_TRAINING_API, sizes) == 22 * sizeof(void*), "ABI 13: sizes");
+/* The match table's seventh entry, check_carry (49d884c2), came with no flag: every patch of ABI 7 or above was built
+   after it, every one below before it (or, in ABI 6, either side of it: those lose the check). The word past a
+   six-entry table is not a function. A patch of ABI 2 has a training table of 4 to 9 entries and the cut of 7 below
+   keeps 7: 14 of its 34 stored builds hand over words that are not functions in entries 4 to 6, and only the
+   self-checks call those. */
+_Static_assert(offsetof(MVC2_MATCH_API, check_carry) == 6 * sizeof(void*), "ABI 7: check_carry");
+
+/* in order of ABI inside each kind: the first row of a kind that is above the patch's ABI is the cut */
+static const ABI_ROW abi_rows[] = {
+    { 3, ABI_TRAINING, offsetof(MVC2_TRAINING_API, get_settings) },
+    { 4, ABI_TRAINING, offsetof(MVC2_TRAINING_API, get_snapshot) },
+    { 5, ABI_TRAINING, offsetof(MVC2_TRAINING_API, set_dummy_bypass) },
+    { 6, ABI_TRAINING, offsetof(MVC2_TRAINING_API, set_turbo_bypass) },
+    { 7, ABI_TRAINING, offsetof(MVC2_TRAINING_API, menu_page) },
+    { 8, ABI_TRAINING, offsetof(MVC2_TRAINING_API, fight_rules) },
+    { 9, ABI_TRAINING, offsetof(MVC2_TRAINING_API, menu_native) },
+    { 10, ABI_TRAINING, offsetof(MVC2_TRAINING_API, jukebox) },
+    { 11, ABI_TRAINING, offsetof(MVC2_TRAINING_API, set_saved) },
+    { 12, ABI_TRAINING, offsetof(MVC2_TRAINING_API, reload_char) },
+    { 13, ABI_TRAINING, offsetof(MVC2_TRAINING_API, sizes) },
+    { 7, ABI_MATCH, offsetof(MVC2_MATCH_API, check_carry) },
+    /* the fight's state (9129d6ed): not an exact cut, since a patch of ABI 8 built after it has the member */
+    { 9, ABI_PROGRAM, offsetof(HOST_PROGRAM, fight) },
+};
+
+/* the host's copy of a patch's program and the tables it points at, made when a row or the size test cuts something
+   (a static: patch_dll_unload runs before the next copy, and the board reads the program pointer on every call) */
+static struct {
+    HOST_PROGRAM prog;
+    MVC2_TRAINING_API training;
+    MVC2_MATCH_API match;
+} abi_copy;
+
+static void abi_own_program(const HOST_PROGRAM** prog) {
+    if (*prog != &abi_copy.prog) {
+        abi_copy.prog = **prog;
+        *prog = &abi_copy.prog;
     }
-    memset(&match_table, 0, sizeof match_table);
-    memcpy(&match_table, prog->match, offsetof(MVC2_MATCH_API, check_carry));
-    match_prog = *prog;
-    match_prog.match = &match_table;
-    return &match_prog;
+}
+
+/* a table of the host's size from the first n bytes of the patch's: the rest zero (n is the patch's own size) */
+static void abi_own_training(const HOST_PROGRAM** prog, size_t n) {
+    abi_own_program(prog);
+    if (abi_copy.prog.training != &abi_copy.training) {
+        memset(&abi_copy.training, 0, sizeof abi_copy.training);
+        memcpy(&abi_copy.training, abi_copy.prog.training, n < sizeof abi_copy.training ? n : sizeof abi_copy.training);
+        abi_copy.prog.training = &abi_copy.training;
+    }
+}
+
+static void abi_own_match(const HOST_PROGRAM** prog, size_t n) {
+    abi_own_program(prog);
+    if (abi_copy.prog.match != &abi_copy.match) {
+        memset(&abi_copy.match, 0, sizeof abi_copy.match);
+        memcpy(&abi_copy.match, abi_copy.prog.match, n < sizeof abi_copy.match ? n : sizeof abi_copy.match);
+        abi_copy.prog.match = &abi_copy.match;
+    }
 }
 
 /* The size of the snapshot a patch's get_snapshot fills: the bytes it writes, found by calling it on a buffer filled
@@ -488,28 +553,64 @@ static int probe_snapshot_size(const MVC2_TRAINING_API* t) {
     return last + 1;
 }
 
-/* Three changes of MVC2_TRAINING_SNAPSHOT kept their patch ABI, so an older patch fills another layout than the one
-   the host reads. The host's copy of such a patch's program has no snapshot and no dummy info: no displays, and the
-   dummy does not act (every user tests both for NULL). */
-static const HOST_PROGRAM* hide_foreign_snapshot(const HOST_PROGRAM* prog, const char* patch_id) {
-    static HOST_PROGRAM hidden_prog;
-    static MVC2_TRAINING_API hidden_training;
-    int size;
-    if (prog->training == NULL || prog->training->get_snapshot == NULL) {
-        return prog;
+/* The host's program for a patch of this ABI: the patch's own when every table of it is the host's, else the copy
+   cut by the rows above. A patch that fills a training snapshot or a dummy-info struct of another size than the host
+   reads (three changes of the snapshot kept their ABI) shows no displays and has no dummy: its get_snapshot and
+   get_dummy_info are NULL in the copy, and every user of them tests that. */
+static const HOST_PROGRAM* patch_program_for_abi(const HOST_PROGRAM* prog, int abi, const char* patch_id) {
+    int taken[ABI_KINDS] = { 0, 0, 0 };
+    size_t i;
+    if (abi < 2) {
+        /* no bridge before ABI 2: the program has only main, reloc, span and the match table */
+        memset(&abi_copy.prog, 0, sizeof abi_copy.prog);
+        abi_copy.prog.main = prog->main;
+        abi_copy.prog.reloc = prog->reloc;
+        abi_copy.prog.span = prog->span;
+        abi_copy.prog.match = prog->match;
+        prog = &abi_copy.prog;
     }
-    size = probe_snapshot_size(prog->training);
-    if (size == (int)sizeof(MVC2_TRAINING_SNAPSHOT)) {
-        return prog;
+    for (i = 0; i < sizeof abi_rows / sizeof abi_rows[0]; i++) {
+        const ABI_ROW* r = &abi_rows[i];
+        if (abi >= r->abi_below || taken[r->kind]) {
+            continue;
+        }
+        taken[r->kind] = 1;
+        if (r->kind == ABI_TRAINING && prog->training != NULL) {
+            abi_own_training(&prog, r->cut);
+        } else if (r->kind == ABI_MATCH && prog->match != NULL) {
+            abi_own_match(&prog, r->cut);
+        } else if (r->kind == ABI_PROGRAM) {
+            abi_own_program(&prog);
+            abi_copy.prog.fight = NULL;
+        }
     }
-    host_log("patch_dll: %s fills a %d-byte training snapshot, the host reads %d: no training displays and no dummy",
-             patch_id, size, (int)sizeof(MVC2_TRAINING_SNAPSHOT));
-    hidden_training = *prog->training;
-    hidden_training.get_snapshot = NULL;
-    hidden_training.get_dummy_info = NULL;
-    hidden_prog = *prog;
-    hidden_prog.training = &hidden_training;
-    return &hidden_prog;
+    if (abi > MVC2_PATCH_ABI) {
+        host_log("patch_dll: %s is patch ABI %d, newer than the exe's %d: the host reads the entries it knows", patch_id,
+                 abi, MVC2_PATCH_ABI);
+    }
+    if (prog->training != NULL && prog->training->get_snapshot != NULL) {
+        int snapshot_size, dummy_size = (int)sizeof(MVC2_TR_DUMMY_INFO);
+        const char* how = "measured";
+        if (abi >= ABI_SIZES && prog->training->sizes != NULL) {
+            /* from ABI 13 the patch says it (the contract) */
+            snapshot_size = 0;
+            dummy_size = 0;
+            prog->training->sizes(&snapshot_size, &dummy_size);
+            how = "reported";
+        } else {
+            /* a patch before it is measured: the one rule for the 226 stored builds without the entry */
+            snapshot_size = probe_snapshot_size(prog->training);
+        }
+        if (snapshot_size != (int)sizeof(MVC2_TRAINING_SNAPSHOT) || dummy_size != (int)sizeof(MVC2_TR_DUMMY_INFO)) {
+            host_log("patch_dll: %s fills a %d-byte training snapshot and a %d-byte dummy info (%s), the host reads %d "
+                     "and %d: no training displays and no dummy", patch_id, snapshot_size, dummy_size, how,
+                     (int)sizeof(MVC2_TRAINING_SNAPSHOT), (int)sizeof(MVC2_TR_DUMMY_INFO));
+            abi_own_training(&prog, sizeof(MVC2_TRAINING_API));
+            abi_copy.training.get_snapshot = NULL;
+            abi_copy.training.get_dummy_info = NULL;
+        }
+    }
+    return prog;
 }
 #endif
 
@@ -567,99 +668,7 @@ int patch_dll_activate(const char* patch_id) {
     {
         mvc2_patch_abi_fn abi_fn = (mvc2_patch_abi_fn)(void*)GetProcAddress(hm, "mvc2_patch_abi");
         int abi = abi_fn != NULL ? abi_fn() : 0;
-        if (abi < 2) {
-            static HOST_PROGRAM legacy_prog;
-            legacy_prog.main = prog->main;
-            legacy_prog.reloc = prog->reloc;
-            legacy_prog.span = prog->span;
-            legacy_prog.match = prog->match;
-            legacy_prog.training = NULL;
-            prog = &legacy_prog;
-        } else if (abi < 3 && prog->training != NULL) {
-            /* a bridge built before the settings calls ends before them: the host's copy has them NULL, so nothing
-               reads past the patch's struct */
-            static HOST_PROGRAM abi2_prog;
-            static MVC2_TRAINING_API abi2_training;
-            memset(&abi2_training, 0, sizeof abi2_training);
-            memcpy(&abi2_training, prog->training, offsetof(MVC2_TRAINING_API, get_settings));
-            abi2_prog = *prog;
-            abi2_prog.training = &abi2_training;
-            prog = &abi2_prog;
-        } else if (abi < 4 && prog->training != NULL) {
-            static HOST_PROGRAM abi3_prog;
-            static MVC2_TRAINING_API abi3_training;
-            memset(&abi3_training, 0, sizeof abi3_training);
-            memcpy(&abi3_training, prog->training, offsetof(MVC2_TRAINING_API, get_snapshot));
-            abi3_prog = *prog;
-            abi3_prog.training = &abi3_training;
-            prog = &abi3_prog;
-        } else if (abi < 5 && prog->training != NULL) {
-            static HOST_PROGRAM abi4_prog;
-            static MVC2_TRAINING_API abi4_training;
-            memset(&abi4_training, 0, sizeof abi4_training);
-            memcpy(&abi4_training, prog->training, offsetof(MVC2_TRAINING_API, set_dummy_bypass));
-            abi4_prog = *prog;
-            abi4_prog.training = &abi4_training;
-            prog = &abi4_prog;
-        } else if (abi < 6 && prog->training != NULL) {
-            static HOST_PROGRAM abi5_prog;
-            static MVC2_TRAINING_API abi5_training;
-            memset(&abi5_training, 0, sizeof abi5_training);
-            memcpy(&abi5_training, prog->training, offsetof(MVC2_TRAINING_API, set_turbo_bypass));
-            abi5_prog = *prog;
-            abi5_prog.training = &abi5_training;
-            prog = &abi5_prog;
-        } else if (abi < 7 && prog->training != NULL) {
-            static HOST_PROGRAM abi6_prog;
-            static MVC2_TRAINING_API abi6_training;
-            memset(&abi6_training, 0, sizeof abi6_training);
-            memcpy(&abi6_training, prog->training, offsetof(MVC2_TRAINING_API, menu_page));
-            abi6_prog = *prog;
-            abi6_prog.training = &abi6_training;
-            prog = &abi6_prog;
-        } else if (abi < 8 && prog->training != NULL) {
-            static HOST_PROGRAM abi7_prog;
-            static MVC2_TRAINING_API abi7_training;
-            memset(&abi7_training, 0, sizeof abi7_training);
-            memcpy(&abi7_training, prog->training, offsetof(MVC2_TRAINING_API, fight_rules));
-            abi7_prog = *prog;
-            abi7_prog.training = &abi7_training;
-            prog = &abi7_prog;
-        } else if (abi < 9 && prog->training != NULL) {
-            static HOST_PROGRAM abi8_prog;
-            static MVC2_TRAINING_API abi8_training;
-            memset(&abi8_training, 0, sizeof abi8_training);
-            memcpy(&abi8_training, prog->training, offsetof(MVC2_TRAINING_API, menu_native));
-            abi8_prog = *prog;
-            abi8_prog.training = &abi8_training;
-            prog = &abi8_prog;
-        } else if (abi < 10 && prog->training != NULL) {
-            static HOST_PROGRAM abi9_prog;
-            static MVC2_TRAINING_API abi9_training;
-            memset(&abi9_training, 0, sizeof abi9_training);
-            memcpy(&abi9_training, prog->training, offsetof(MVC2_TRAINING_API, jukebox));
-            abi9_prog = *prog;
-            abi9_prog.training = &abi9_training;
-            prog = &abi9_prog;
-        } else if (abi < 11 && prog->training != NULL) {
-            static HOST_PROGRAM abi10_prog;
-            static MVC2_TRAINING_API abi10_training;
-            memset(&abi10_training, 0, sizeof abi10_training);
-            memcpy(&abi10_training, prog->training, offsetof(MVC2_TRAINING_API, set_saved));
-            abi10_prog = *prog;
-            abi10_prog.training = &abi10_training;
-            prog = &abi10_prog;
-        } else if (abi < 12 && prog->training != NULL) {
-            static HOST_PROGRAM abi11_prog;
-            static MVC2_TRAINING_API abi11_training;
-            memset(&abi11_training, 0, sizeof abi11_training);
-            memcpy(&abi11_training, prog->training, offsetof(MVC2_TRAINING_API, reload_char));
-            abi11_prog = *prog;
-            abi11_prog.training = &abi11_training;
-            prog = &abi11_prog;
-        }
-        prog = match_table_of_abi(prog, abi);
-        prog = hide_foreign_snapshot(prog, patch_id);
+        prog = patch_program_for_abi(prog, abi, patch_id);
     }
     active_hmod = hm;
     active_prog = prog;

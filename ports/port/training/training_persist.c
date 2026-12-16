@@ -24,9 +24,8 @@
 #include "sdl_front.h"
 
 #define TP_COUNT MVC2_TR_SAVED_AUTO_GAUGE     /* the keyed ones; the gauge and the limitless counter-tags are training_dummy.c's */
-/* get_settings' blob ends with the training menu's eleven bytes: dummy mode, stance, guard, air recover, partner change,
-   damage display, renda, damage level, speed, auto gauge, delay hyper free */
-#define TP_BLOB_TAIL 11
+/* get_settings' blob ends with the training menu's MVC2_TR_BLOB_TAIL bytes (mvc2_training_api.h) */
+#define TP_BLOB_TAIL MVC2_TR_BLOB_TAIL
 
 static const char* const tp_keys[TP_COUNT] = {
     "tr_stance", "tr_dummy_guard", "tr_air_recover", "tr_dummy_change",
@@ -36,7 +35,10 @@ static const char* const tp_keys[TP_COUNT] = {
 static const signed char tp_max[TP_COUNT] = { 3, 3, 2, 2, 2, 8, 4, 3, 2 };
 static const signed char tp_default[TP_COUNT] = { 0, 0, 0, 0, 0, 1, 1, 1, 0 };
 /* the place of each in the blob's tail (the dummy mode is first, the auto gauge before delay_hyper_free: neither is here) */
-static const int tp_blob[TP_COUNT] = { 1, 2, 3, 4, 5, 6, 7, 8, 10 };
+static const int tp_blob[TP_COUNT] = {
+    MVC2_TR_BT_STANCE, MVC2_TR_BT_GUARD, MVC2_TR_BT_AIR_RECOVER, MVC2_TR_BT_CHANGE, MVC2_TR_BT_DAMAGE_DISP,
+    MVC2_TR_BT_RENDA, MVC2_TR_BT_DAMAGE_LEVEL, MVC2_TR_BT_SPEED, MVC2_TR_BT_DELAY_HYPER,
+};
 
 static signed char tp_cache[TP_COUNT];
 static int tp_ready;
@@ -87,7 +89,7 @@ void training_persist_tick(int state) {
         return;
     }
     n = api->get_settings(blob, (int)sizeof blob);
-    if (n < TP_BLOB_TAIL + 2 || !(blob[1] & 1)) {
+    if (n < MVC2_TR_BLOB_MIN || blob[0] != MVC2_TR_BLOB_VERSION || !(blob[1] & MVC2_TR_BLOB_F_TAIL)) {
         return;
     }
     for (i = 0; i < TP_COUNT; i++) {
@@ -106,13 +108,14 @@ int training_persist_wanted(void) {
 void training_persist_carry(uint8_t* carry, int len) {
     int i;
     int gauge, limitless;
-    if (!tp_on() || carry == NULL || len < TP_BLOB_TAIL + 2) {
+    if (!tp_on() || carry == NULL || len < MVC2_TR_BLOB_MIN || carry[0] != MVC2_TR_BLOB_VERSION) {
         return;
     }
     training_fight_stored(&gauge, &limitless);
-    carry[1] = (uint8_t)((carry[1] & ~2) | 1 | 4 | (limitless ? 0 : 2));
+    carry[1] = (uint8_t)((carry[1] & ~MVC2_TR_BLOB_F_LIMIT_CTAGS) | MVC2_TR_BLOB_F_TAIL | MVC2_TR_BLOB_F_RULES |
+                         (limitless ? 0 : MVC2_TR_BLOB_F_LIMIT_CTAGS));
     for (i = 0; i < TP_COUNT; i++) {
         carry[len - TP_BLOB_TAIL + tp_blob[i]] = (uint8_t)tp_cache[i];
     }
-    carry[len - TP_BLOB_TAIL + 9] = (uint8_t)gauge;
+    carry[len - TP_BLOB_TAIL + MVC2_TR_BT_AUTO_GAUGE] = (uint8_t)gauge;
 }

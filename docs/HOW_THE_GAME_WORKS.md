@@ -1806,7 +1806,11 @@ their rules set, and come back to the ring when it ends.
   (`tr_*`, read through the training API's `get_settings`) and hands them to the game through `set_saved` (ABI 11);
   `training_init` starts a training session from them, never a versus or network game, and a canonical boot clears
   them so a replay runs on the carried settings of its file only. The dummy mode is not saved,
-  as it sets who plays the other side. `port/training/training_persist.c` has the rest.
+  as it sets who plays the other side. `port/training/training_persist.c` has the rest. The settings blob's tail
+  positions and flag bits are named in `port/include/mvc2_training_api.h` (`MVC2_TR_BT_*`, `MVC2_TR_BLOB_*`), which
+  also pins the sizes of the structs the bridge fills and holds the layout rule of the patch ABI (`MVC2_PATCH_ABI`;
+  from ABI 13 a patch reports those sizes through `sizes`, and `patch_program_for_abi` in `port/sys/patch_dll.c`
+  hides the snapshot and the dummy of a patch whose layout is not the host's).
 - **The SECRET FACTOR** (`secret.c` to `secret_3.c`, drawn by `dm0f_`) is a shop. Playing earns points, and the
   shop offers three goods at a time: a hidden character, a second colour for one already opened, or the next of
   seven extras (the first costs 1,000 points, and each after it 500 more). What has been bought is kept in the

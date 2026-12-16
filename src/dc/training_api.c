@@ -239,6 +239,9 @@ static int dc_training_side_idle( int side )
 /* version, flags (1: the training menu's settings follow), the options, the button config, the training menu's */
 #define TR_SETTINGS_VERSION 1
 #define TR_SETTINGS_BYTES ( 2 + ( int )sizeof( OPTION_WORK ) + 24 + 11 )
+/* the host names the last 11 bytes and the flags (MVC2_TR_BT_*, MVC2_TR_BLOB_*): the order below is theirs */
+_Static_assert( TR_SETTINGS_VERSION == MVC2_TR_BLOB_VERSION, "the host's blob version" ) ;
+_Static_assert( 11 == MVC2_TR_BLOB_TAIL, "the host's blob tail" ) ;
 
 static int dc_training_get_settings( unsigned char *out, int cap )
 {
@@ -256,6 +259,7 @@ static int dc_training_get_settings( unsigned char *out, int cap )
 			out[n ++] = ( unsigned char )( button_cfg[i][j] >> 8 ) ;
 		}
 	}
+	/* the tail, MVC2_TR_BT_DUMMY_MODE to MVC2_TR_BT_DELAY_HYPER in this order */
 	out[n ++] = ( unsigned char )tw->dummy_mode ;
 	out[n ++] = ( unsigned char )tw->stance ;
 	out[n ++] = ( unsigned char )tw->dummy_guard ;
@@ -1658,6 +1662,14 @@ static int dc_training_reload_char( int id )
 	return n ;
 }
 
+/* ABI 13: the sizes of the structs the entries above fill, for a host that reads them with its own (see the layout
+   rule in mvc2_training_api.h) */
+static void dc_training_sizes( int *snapshot, int *dummy_info )
+{
+	if( snapshot ) *snapshot = sizeof( MVC2_TRAINING_SNAPSHOT ) ;
+	if( dummy_info ) *dummy_info = sizeof( MVC2_TR_DUMMY_INFO ) ;
+}
+
 const MVC2_TRAINING_API dc_training_api = {
 	dc_training_state,
 	dc_training_get_points,
@@ -1681,6 +1693,7 @@ const MVC2_TRAINING_API dc_training_api = {
 	dc_training_jukebox,
 	dc_training_set_saved,
 	dc_training_reload_char,
+	dc_training_sizes,
 } ;
 #endif
 #endif

@@ -1256,8 +1256,8 @@ static void tm_auto_gauge(int on) {
         return;
     }
     slen = g_api->get_settings(sb, (int)sizeof sb);
-    if (slen >= 13) {
-        sb[slen - 2] = (unsigned char)(on != 0);
+    if (slen >= MVC2_TR_BLOB_MIN && sb[0] == MVC2_TR_BLOB_VERSION) {
+        sb[slen - MVC2_TR_BLOB_TAIL + MVC2_TR_BT_AUTO_GAUGE] = (unsigned char)(on != 0);
         g_api->set_settings(sb, slen);
         g_auto_gauge = on != 0;
     }
@@ -2747,9 +2747,9 @@ static int tm_boot(const int p1_team[3], const int p2_team[3]) {
     {
         unsigned char sb[256];
         int slen = g_api->get_settings != NULL ? g_api->get_settings(sb, (int)sizeof sb) : 0;
-        if (slen >= 13) {
-            sb[1] |= 1u;
-            sb[slen - 2] = 1;
+        if (slen >= MVC2_TR_BLOB_MIN && sb[0] == MVC2_TR_BLOB_VERSION) {
+            sb[1] |= MVC2_TR_BLOB_F_TAIL;
+            sb[slen - MVC2_TR_BLOB_TAIL + MVC2_TR_BT_AUTO_GAUGE] = 1;
             g_api->set_settings(sb, slen);
         }
     }
