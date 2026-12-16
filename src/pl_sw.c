@@ -1002,7 +1002,7 @@ void training_init( void )
 	if( Sys->home_mode != HOME_TRAINING ) return ;
 #ifdef HOST_PORT
 	if( training_saved_ok ){
-		tw->stance = training_saved_pick( 0, 3 ) ;
+		tw->stance = training_saved_pick( 0, 4 ) ;
 		tw->dummy_guard = training_saved_pick( 1, 3 ) ;
 		tw->dummy_air_recover = training_saved_pick( 2, 2 ) ;
 		tw->dummy_change = training_saved_pick( 3, 2 ) ;

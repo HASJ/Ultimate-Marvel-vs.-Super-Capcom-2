@@ -32,7 +32,7 @@ static const char* const tp_keys[TP_COUNT] = {
     "tr_damage_disp", "tr_renda_level", "tr_damage_level", "tr_game_speed", "tr_delay_hyper_free",
 };
 /* what each takes: 0 up to max - 1 (training_menu_1 and _2 in the game's pl_sw.c); the game's default */
-static const signed char tp_max[TP_COUNT] = { 3, 3, 2, 2, 2, 8, 4, 3, 2 };
+static const signed char tp_max[TP_COUNT] = { 4, 3, 2, 2, 2, 8, 4, 3, 2 };
 static const signed char tp_default[TP_COUNT] = { 0, 0, 0, 0, 0, 1, 1, 1, 0 };
 /* the place of each in the blob's tail (the dummy mode is first, the auto gauge before delay_hyper_free: neither is here) */
 static const int tp_blob[TP_COUNT] = {
