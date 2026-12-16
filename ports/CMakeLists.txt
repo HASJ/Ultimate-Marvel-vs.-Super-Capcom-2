@@ -103,10 +103,10 @@ if(CMAKE_HOST_WIN32 AND WIN32 AND NOT CMAKE_CROSSCOMPILING)
     set(PORT_UNIFONT_EXE ${PORT_CODEGEN_BIN}/gen_unifont.exe)
     set(PORT_PATCH_API_EXE ${PORT_CODEGEN_BIN}/gen_patch_api.exe)
     ExternalProject_Add(mvc2_port_generators
-        SOURCE_DIR ${GAME}/tools/c
-        BINARY_DIR ${CMAKE_BINARY_DIR}/host-tools/build
+        SOURCE_DIR ${GAME}/tools/c/host
+        BINARY_DIR ${CMAKE_BINARY_DIR}/host-gen/build
         CMAKE_ARGS -DCMAKE_C_COMPILER:FILEPATH=${CMAKE_C_COMPILER}
-                   -DCMAKE_BUILD_TYPE:STRING=RelWithDebInfo -DMVC2_EDITOR:BOOL=OFF
+                   -DCMAKE_BUILD_TYPE:STRING=RelWithDebInfo -DMVC2_HOST_PATCH_API:BOOL=ON
                    -DCMAKE_INSTALL_PREFIX:PATH=${CMAKE_BINARY_DIR}/host-tools/install
                    -DCMAKE_RUNTIME_OUTPUT_DIRECTORY:PATH=${PORT_CODEGEN_BIN}
                    -DCMAKE_RUNTIME_OUTPUT_DIRECTORY_RELWITHDEBINFO:PATH=${PORT_CODEGEN_BIN}

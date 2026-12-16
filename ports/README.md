@@ -104,11 +104,15 @@ missing program. When the prefix has a `disc` folder, the install also runs `too
 character with a sprite recipe (`data/sprites/char_XX.txt`): it rebuilds that character's `PLxx_DAT.BIN` from `data/`
 and the recipe, and writes it only when it differs (`docs/SPRITE_TOOLS.md`).
 
-Native Windows builds compile `gen_unifont` and `gen_patch_api` under the port's build directory.
-They use `tools/c` with `MVC2_EDITOR=OFF` and require the MSYS2 MinGW32 packages for PCRE2, zlib and GNU libunistring.
-Other SDL builds use the standalone `tools/c/host` project and a native host compiler (`MVC2_HOST_C_COMPILER`),
-not the target compiler. The host needs CMake 3.21 or newer, zlib and libunistring; a Windows target also needs
-the patch API generator (OpenSSL Crypto on non-Windows hosts). Use libunistring 1.4.2 (Unicode 17) for the
+Every host build compiles `gen_unifont` and, for a Windows target, `gen_patch_api` from the standalone
+`tools/c/host` project (six source files: `util.c`, `input_log_stub.c`, `sha256.c`, `proc.c` and the two generators),
+under the port's build directory (`host-gen/build` on native Windows, `host-tools/build` for the other hosts).
+Native Windows uses the port's compiler; the other SDL builds use a native host compiler (`MVC2_HOST_C_COMPILER`),
+not the target compiler. The host needs CMake 3.21 or newer, zlib and libunistring (and OpenSSL Crypto for the patch
+API generator on a non-Windows host), and no PCRE2. The project does not link the tools library: `input_log_stub.c`
+defines the two `input_log_note_*` calls that `util.c` makes as empty functions, because neither generator writes a
+stamp or a log, and a third `input_log_*` call in `util.c` is a link error there. The install still needs
+`tools/c/build` (`sign_patch_manifest.exe`, `char_dat_build.exe`). Use libunistring 1.4.2 (Unicode 17) for the
 verified Python 3.15 glyph baseline. The 3DS and PSP do not use these generators. Native generator builds and
 reference parity were verified; cross-host checks covered syntax and the generator harness only. A full cross-port
 build/install was not verified, and Windows-target cross packaging is unsupported: the install still invokes the
