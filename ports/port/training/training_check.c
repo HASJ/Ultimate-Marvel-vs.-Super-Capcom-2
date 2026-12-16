@@ -1122,7 +1122,7 @@ static int check_snapshot_proj(const MVC2_TRAINING_API* api) {
             }
             nlScreenPoint(snap.fighters[wn].x, snap.fighters[wn].y, 0.0f, &sx[i], &sy[i], &sz[i]);
         }
-        for (i = 0; i < snap.box_count; i++) {
+        for (i = 0; i < snap.box_count && i < MVC2_TR_MAX_BOXES; i++) {
             const MVC2_TR_BOX* b = &snap.boxes[i];
             if (b->kind == MVC2_TR_BOX_PUSH && b->side < 2 && !found_push[b->side]) {
                 found_push[b->side] = 1;
@@ -1167,7 +1167,7 @@ static int check_snapshot(const MVC2_TRAINING_API* api) {
                  snap.fighters[p0].act_st);
         return 1;
     }
-    for (f = 0; f < snap.box_count; f++) {
+    for (f = 0; f < snap.box_count && f < MVC2_TR_MAX_BOXES; f++) {
         if (snap.boxes[f].kind == MVC2_TR_BOX_HURT && snap.boxes[f].side == 0) {
             saw_hurt = 1;
             break;
@@ -1196,7 +1196,7 @@ static int check_snapshot(const MVC2_TRAINING_API* api) {
         if (snap.fighters[p0].has_atck_box) {
             saw_box = 1;
         }
-        for (b = 0; b < snap.box_count; b++) {
+        for (b = 0; b < snap.box_count && b < MVC2_TR_MAX_BOXES; b++) {
             if ((snap.boxes[b].kind == MVC2_TR_BOX_ATCK || snap.boxes[b].kind == MVC2_TR_BOX_THROW) &&
                 snap.boxes[b].side == 0 && snap.boxes[b].active) {
                 saw_box |= 2;
@@ -1238,7 +1238,7 @@ static int check_snapshot(const MVC2_TRAINING_API* api) {
             if (snap.fighters[p0].act_st == 21 || snap.fighters[p0].act_st == 29) {
                 saw_sp = (int)snap.fighters[p0].act_st;
             }
-            for (b = 0; b < snap.box_count; b++) {
+            for (b = 0; b < snap.box_count && b < MVC2_TR_MAX_BOXES; b++) {
                 if ((int)snap.boxes[b].kind > max_box_kind) {
                     max_box_kind = (int)snap.boxes[b].kind;
                 }

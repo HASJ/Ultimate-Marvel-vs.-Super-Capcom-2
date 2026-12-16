@@ -335,7 +335,9 @@ vsync only lines each frame up with a refresh. `rate` in `mvc2.cfg` changes the 
 - `--training` boots canonically through the active patch into training's character select; the options, the button
   config and the training menu's settings (the saved `tr_*` ones over them) are carried through the boot. Nothing
   is recorded (training session recording was removed on 2026-12-04); save slots are kept from one stay in
-  training to the next;
+  training to the next. A patch (`--patch <id>`, a replay's or a peer's) whose `get_snapshot` fills a struct of another
+  size than the host's `MVC2_TRAINING_SNAPSHOT` (an older layout) shows no training displays and no dummy, and
+  `mvc2.log` says so (`patch_dll_activate`, `hide_foreign_snapshot` in `port/sys/patch_dll.c`);
 - `--training-char=XX` (or `--training-char XX`; XX a character id in hex, `00` to `3a`) is `--training`'s boot, with
   its settings carried the same way, and then the port picks the teams at the select with player 1's pad, drawing
   nothing and playing no sound, and the game goes on in the training fight. Player 1 is XX with `00` and `27` as

@@ -179,7 +179,8 @@ static void tm_observe(void) {
     const MVC2_TR_DUMMY_FIGHTER* d2;
     int have_dummy_info;
 
-    g_have_snap = g_api->get_snapshot(&g_snap);
+    /* NULL on a patch whose snapshot is not the host's layout (patch_dll_activate) */
+    g_have_snap = g_api->get_snapshot != NULL && g_api->get_dummy_info != NULL && g_api->get_snapshot(&g_snap);
     if (!g_have_snap) {
         return;
     }

@@ -452,6 +452,46 @@ void patch_dll_unload(void) {
 #endif
 }
 
+#ifdef _WIN32
+/* The size of the snapshot a patch's get_snapshot fills: the bytes it writes, found by calling it on a buffer filled
+   with 0xA5. Called before any game code runs, it clears its struct and returns 0 (the clearing comes first in every
+   version: src/dc/training_api.c, dc_training_get_snapshot). 0 when no byte was cleared. */
+static int probe_snapshot_size(const MVC2_TRAINING_API* t) {
+    static unsigned char buf[8192];
+    int i, last = -1;
+    memset(buf, 0xA5, sizeof buf);
+    t->get_snapshot((MVC2_TRAINING_SNAPSHOT*)(void*)buf);
+    for (i = 0; i < (int)sizeof buf; i++) {
+        if (buf[i] == 0) last = i;
+    }
+    return last + 1;
+}
+
+/* Three changes of MVC2_TRAINING_SNAPSHOT kept their patch ABI, so an older patch fills another layout than the one
+   the host reads. The host's copy of such a patch's program has no snapshot and no dummy info: no displays, and the
+   dummy does not act (every user tests both for NULL). */
+static const HOST_PROGRAM* hide_foreign_snapshot(const HOST_PROGRAM* prog, const char* patch_id) {
+    static HOST_PROGRAM hidden_prog;
+    static MVC2_TRAINING_API hidden_training;
+    int size;
+    if (prog->training == NULL || prog->training->get_snapshot == NULL) {
+        return prog;
+    }
+    size = probe_snapshot_size(prog->training);
+    if (size == (int)sizeof(MVC2_TRAINING_SNAPSHOT)) {
+        return prog;
+    }
+    host_log("patch_dll: %s fills a %d-byte training snapshot, the host reads %d: no training displays and no dummy",
+             patch_id, size, (int)sizeof(MVC2_TRAINING_SNAPSHOT));
+    hidden_training = *prog->training;
+    hidden_training.get_snapshot = NULL;
+    hidden_training.get_dummy_info = NULL;
+    hidden_prog = *prog;
+    hidden_prog.training = &hidden_training;
+    return &hidden_prog;
+}
+#endif
+
 int patch_dll_activate(const char* patch_id) {
 #ifdef _WIN32
     char patch_dir[1024], dll_path[1200], disc_path[1200], err[256];
@@ -597,6 +637,7 @@ int patch_dll_activate(const char* patch_id) {
             abi11_prog.training = &abi11_training;
             prog = &abi11_prog;
         }
+        prog = hide_foreign_snapshot(prog, patch_id);
     }
     active_hmod = hm;
     active_prog = prog;

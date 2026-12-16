@@ -164,7 +164,16 @@ static int fetch_snapshot(MVC2_TRAINING_SNAPSHOT* out) {
     if (api == NULL || api->get_snapshot == NULL || !displays_mode_allowed()) {
         return 0;
     }
-    return api->get_snapshot(out) != 0;
+    if (!api->get_snapshot(out)) {
+        return 0;
+    }
+    /* the loops that draw read out->boxes up to box_count: a count the patch filled wrong must not run past the array */
+    if (out->box_count < 0) {
+        out->box_count = 0;
+    } else if (out->box_count > MVC2_TR_MAX_BOXES) {
+        out->box_count = MVC2_TR_MAX_BOXES;
+    }
+    return 1;
 }
 
 void training_displays_tick(void) {
