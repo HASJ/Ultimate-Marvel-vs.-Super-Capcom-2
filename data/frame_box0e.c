@@ -14,7 +14,7 @@
 #include "player.h"
 
 const FRAME_BOX frame_box_0e[] = {
-	/* atck         atck2  body0  body1  body2         body3  catch      0e */
+	/* atck         atck2  body0  body1  body2         body3  catch  catch2 */
 	{    0,            0,     0,     0,     0,            0,     0,      0 },	/* 0 */
 	{    0, 0x8000 | 193,     1,     2,     3,            0,   192,      0 },	/* 1 */
 	{    0, 0x8000 | 193,     4,     5,     0,            0,   196,      0 },	/* 2 */

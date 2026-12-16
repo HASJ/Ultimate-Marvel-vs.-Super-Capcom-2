@@ -35,86 +35,73 @@
 #include "player.h"
 #include "char_tbl.h"
 
-extern const Sint32 pl00_stand_00[], pl00_stand_02[], pl00_stand_03[], pl00_jump_00[],
-	pl00_jump_00_loop[], pl00_jump_01[], pl00_jump_01_loop[], pl00_jump_02[], pl00_jump_02_loop[],
-	pl00_jump_03[], pl00_jump_06[], pl00_jump_09[], pl00_jump_07[], pl00_jump_10[], pl00_jump_08[],
-	pl00_jump_11[], pl00_dash_00[], pl00_dash_00_loop[], pl00_dash_02[], pl00_dash_02_loop[],
-	pl00_dash_01[], pl00_dash_01_loop[], pl00_dash_03[], pl00_dash_03_loop[], pl00_crouch_00[],
-	pl00_crouch_01[], pl00_crouch_02[], pl00_turn_00[], pl00_turn_01[], pl00_guard_00[],
-	pl00_guard_01[], pl00_guard_02[], pl00_guard_03[], pl00_guard_04[], pl00_guard_05[],
-	pl00_guard_06[], pl00_guard_07[], pl00_stand_p_00[], pl00_stand_p_01[], pl00_stand_p_02[],
-	pl00_stand_k_00[], pl00_stand_k_01[], pl00_stand_k_02[], pl00_air_guard_00[],
-	pl00_air_guard_01[], pl00_crouch_p_00[], pl00_crouch_p_01[], pl00_crouch_p_02[], pl00_extra_11[],
-	pl00_crouch_k_00[], pl00_crouch_k_01[], pl00_crouch_k_02[], pl00_jump_p_00[], pl00_jump_p_01[],
-	pl00_jump_p_02[], pl00_jump_k_00[], pl00_jump_k_01[], pl00_jump_k_02[], pl00_get_up_00[],
-	pl00_get_up_01[], pl00_get_up_02[], pl00_get_up_03[], pl00_damage_00[], pl00_damage_01[],
-	pl00_damage_02[], pl00_damage_03[], pl00_damage_04[], pl00_damage_05[], pl00_damage_06[],
-	pl00_damage_07[], pl00_damage_08[], pl00_damage_10[], pl00_damage_11[], pl00_damage_12[],
-	pl00_damage_13[], pl00_damage_13_loop[], pl00_damage_09[], pl00_damage_09_loop[],
-	pl00_damage_16[], pl00_damage_17[], pl00_damage_18[], pl00_damage_19[], pl00_damage_20[],
-	pl00_damage_21[], pl00_damage_22[], pl00_damage_23[], pl00_damage_24[], pl00_damage_25[],
-	pl00_damage_26[], pl00_damage_27[], pl00_damage_31[], pl00_damage_33[], pl00_damage_28[],
-	pl00_damage_29[], pl00_caught_00[], pl00_caught_01[], pl00_caught_02[], pl00_caught_03[],
-	pl00_caught_04[], pl00_caught_05[], pl00_caught_06[], pl00_caught_07[], pl00_caught_08[],
-	pl00_caught_09[], pl00_caught_10[], pl00_caught_11[], pl00_caught_12[], pl00_caught_13[],
-	pl00_caught_14[], pl00_caught_15[], pl00_caught_16[], pl00_caught_17[], pl00_caught_18[],
-	pl00_caught_19[], pl00_caught_20[], pl00_caught_21[], pl00_dizzy_00[], pl00_win_00[],
-	pl00_win_00_loop[], pl00_win_01[], pl00_win_01_loop[], pl00_win_02[], pl00_win_02_loop[],
-	pl00_win_03[], pl00_win_03_loop[], pl00_win_04[], pl00_win_06[], pl00_win_06_loop[],
-	pl00_appear_00[], pl00_appear_00_loop[], pl00_extra_00[], pl00_special_23[], pl00_extra_01[],
-	pl00_extra_01_loop[], pl00_extra_02[], pl00_extra_03[], pl00_extra_04[], pl00_extra_05[],
-	pl00_extra_06[], pl00_extra_07[], pl00_extra_08[], pl00_extra_08_loop[], pl00_extra_09[],
-	pl00_extra_09_loop[], pl00_extra_10[], pl00_special_20[], pl00_change_00[],
-	pl00_change_00_loop[], pl00_change_02[], pl00_change_03[], pl00_change_03_loop[],
-	pl00_change_04[], pl00_catch_00[], pl00_catch_01[], pl00_catch_01_loop[], pl00_catch_02[],
-	pl00_special_11[], pl00_special_11_loop[], pl00_special_12[], pl00_special_12_loop[],
-	pl00_special_13[], pl00_special_00[], pl00_special_01[], pl00_special_22[], pl00_special_14[],
-	pl00_special_15[], pl00_special_16[], pl00_special_16_loop[], pl00_special_17[],
-	pl00_special_17_loop[], pl00_special_02[], pl00_special_03[], pl00_special_04[],
-	pl00_special_06[], pl00_special_05[], pl00_special_07[], pl00_special_08[],
-	pl00_special_08_loop[], pl00_special_09[], pl00_special_09_loop[], pl00_special_10[],
-	pl00_super_00[], pl00_super_00_loop[], pl00_super_01[], pl00_super_08[], pl00_super_02[],
-	pl00_super_03[], pl00_super_09[], pl00_super_09_loop[], pl00_super_10[], pl00_super_10_loop[],
-	pl00_super_16[], pl00_super_11[], pl00_super_11_loop[], pl00_super_12[], pl00_super_12_loop[],
-	pl00_super_13[], pl00_super_13_loop[], pl00_super_14[], pl00_super_14_loop[], pl00_super_15[],
-	pl00_grp25_00[], pl00_grp25_01[], pl00_grp25_02[], pl00_grp25_03[], pl00_grp25_04[],
-	pl00_grp25_05[], pl00_grp25_06[], pl00_grp25_07[], pl00_grp25_08[], pl00_grp25_09[],
-	pl00_grp25_10[], pl00_grp25_11[], pl00_grp25_12[], pl00_grp25_13[], pl00_grp25_14[],
-	pl00_grp25_15[], pl00_grp25_16[], pl00_grp25_17[], pl00_grp25_18[], pl00_grp25_19[],
-	pl00_grp25_20[], pl00_grp25_21[], pl00_grp25_22[], pl00_grp25_23[], pl00_super_04[],
-	pl00_super_04_loop[], pl00_super_05[], pl00_super_06[], pl00_super_06_loop[], pl00_super_07[],
-	pl00_effect_00[], pl00_effect_00_loop[], pl00_effect_02[], pl00_effect_02_loop[],
-	pl00_effect_03[], pl00_effect_03_loop[], pl00_effect_04[], pl00_effect_05[],
-	pl00_effect_05_loop[], pl00_effect_06[], pl00_effect_06_loop[], pl00_effect_07[],
-	pl00_effect_08[], pl00_effect_08_loop[], pl00_effect_09[], pl00_effect_13[];
-extern const Sint32 *const pl00_stand_tbl[], *const pl00_jump_tbl[], *const pl00_dash_tbl[],
-	*const pl00_crouch_tbl[], *const pl00_turn_tbl[], *const pl00_guard_tbl[],
-	*const pl00_air_guard_tbl[], *const pl00_stand_p_tbl[], *const pl00_stand_k_tbl[],
-	*const pl00_crouch_p_tbl[], *const pl00_crouch_k_tbl[], *const pl00_jump_p_tbl[],
-	*const pl00_jump_k_tbl[], *const pl00_damage_tbl[], *const pl00_dizzy_tbl[],
-	*const pl00_catch_tbl[], *const pl00_caught_tbl[], *const pl00_get_up_tbl[],
-	*const pl00_appear_tbl[], *const pl00_win_tbl[], *const pl00_extra_tbl[],
-	*const pl00_special_tbl[], *const pl00_super_tbl[], *const pl00_effect_tbl[],
-	*const pl00_change_tbl[], *const pl00_grp25_tbl[];
+extern const Sint32 pl00_stand_00[], pl00_stand_02[], pl00_stand_03[], pl00_jump_00[], pl00_jump_00_loop[], pl00_jump_01[],
+	pl00_jump_01_loop[], pl00_jump_02[], pl00_jump_02_loop[], pl00_jump_03[], pl00_jump_06[], pl00_jump_09[],
+	pl00_jump_07[], pl00_jump_10[], pl00_jump_08[], pl00_jump_11[], pl00_dash_00[], pl00_dash_00_loop[],
+	pl00_dash_02[], pl00_dash_02_loop[], pl00_dash_01[], pl00_dash_01_loop[], pl00_dash_03[], pl00_dash_03_loop[],
+	pl00_crouch_00[], pl00_crouch_01[], pl00_crouch_02[], pl00_turn_00[], pl00_turn_01[], pl00_guard_00[],
+	pl00_guard_01[], pl00_guard_02[], pl00_guard_03[], pl00_guard_04[], pl00_guard_05[], pl00_guard_06[],
+	pl00_guard_07[], pl00_stand_p_00[], pl00_stand_p_01[], pl00_stand_p_02[], pl00_stand_k_00[], pl00_stand_k_01[],
+	pl00_stand_k_02[], pl00_air_guard_00[], pl00_air_guard_01[], pl00_crouch_p_00[], pl00_crouch_p_01[], pl00_crouch_p_02[],
+	pl00_extra_11[], pl00_crouch_k_00[], pl00_crouch_k_01[], pl00_crouch_k_02[], pl00_jump_p_00[], pl00_jump_p_01[],
+	pl00_jump_p_02[], pl00_jump_k_00[], pl00_jump_k_01[], pl00_jump_k_02[], pl00_get_up_00[], pl00_get_up_01[],
+	pl00_get_up_02[], pl00_get_up_03[], pl00_damage_00[], pl00_damage_01[], pl00_damage_02[], pl00_damage_03[],
+	pl00_damage_04[], pl00_damage_05[], pl00_damage_06[], pl00_damage_07[], pl00_damage_08[], pl00_damage_10[],
+	pl00_damage_11[], pl00_damage_12[], pl00_damage_13[], pl00_damage_13_loop[], pl00_damage_09[], pl00_damage_09_loop[],
+	pl00_damage_16[], pl00_damage_17[], pl00_damage_18[], pl00_damage_19[], pl00_damage_20[], pl00_damage_21[],
+	pl00_damage_22[], pl00_damage_23[], pl00_damage_24[], pl00_damage_25[], pl00_damage_26[], pl00_damage_27[],
+	pl00_damage_31[], pl00_damage_33[], pl00_damage_28[], pl00_damage_29[], pl00_caught_00[], pl00_caught_01[],
+	pl00_caught_02[], pl00_caught_03[], pl00_caught_04[], pl00_caught_05[], pl00_caught_06[], pl00_caught_07[],
+	pl00_caught_08[], pl00_caught_09[], pl00_caught_10[], pl00_caught_11[], pl00_caught_12[], pl00_caught_13[],
+	pl00_caught_14[], pl00_caught_15[], pl00_caught_16[], pl00_caught_17[], pl00_caught_18[], pl00_caught_19[],
+	pl00_caught_20[], pl00_caught_21[], pl00_dizzy_00[], pl00_win_00[], pl00_win_00_loop[], pl00_win_01[],
+	pl00_win_01_loop[], pl00_win_02[], pl00_win_02_loop[], pl00_win_03[], pl00_win_03_loop[], pl00_win_04[],
+	pl00_win_06[], pl00_win_06_loop[], pl00_appear_00[], pl00_appear_00_loop[], pl00_extra_00[], pl00_special_23[],
+	pl00_extra_01[], pl00_extra_01_loop[], pl00_extra_02[], pl00_extra_03[], pl00_extra_04[], pl00_extra_05[],
+	pl00_extra_06[], pl00_extra_07[], pl00_extra_08[], pl00_extra_08_loop[], pl00_extra_09[], pl00_extra_09_loop[],
+	pl00_extra_10[], pl00_special_20[], pl00_change_00[], pl00_change_00_loop[], pl00_change_02[], pl00_change_03[],
+	pl00_change_03_loop[], pl00_change_04[], pl00_catch_00[], pl00_catch_01[], pl00_catch_01_loop[], pl00_catch_02[],
+	pl00_special_11[], pl00_special_11_loop[], pl00_special_12[], pl00_special_12_loop[], pl00_special_13[], pl00_special_00[],
+	pl00_special_01[], pl00_special_22[], pl00_special_14[], pl00_special_15[], pl00_special_16[], pl00_special_16_loop[],
+	pl00_special_17[], pl00_special_17_loop[], pl00_special_02[], pl00_special_03[], pl00_special_04[], pl00_special_06[],
+	pl00_special_05[], pl00_special_07[], pl00_special_08[], pl00_special_08_loop[], pl00_special_09[], pl00_special_09_loop[],
+	pl00_special_10[], pl00_super_00[], pl00_super_00_loop[], pl00_super_01[], pl00_super_08[], pl00_super_02[],
+	pl00_super_03[], pl00_super_09[], pl00_super_09_loop[], pl00_super_10[], pl00_super_10_loop[], pl00_super_16[],
+	pl00_super_11[], pl00_super_11_loop[], pl00_super_12[], pl00_super_12_loop[], pl00_super_13[], pl00_super_13_loop[],
+	pl00_super_14[], pl00_super_14_loop[], pl00_super_15[], pl00_grp25_00[], pl00_grp25_01[], pl00_grp25_02[],
+	pl00_grp25_03[], pl00_grp25_04[], pl00_grp25_05[], pl00_grp25_06[], pl00_grp25_07[], pl00_grp25_08[],
+	pl00_grp25_09[], pl00_grp25_10[], pl00_grp25_11[], pl00_grp25_12[], pl00_grp25_13[], pl00_grp25_14[],
+	pl00_grp25_15[], pl00_grp25_16[], pl00_grp25_17[], pl00_grp25_18[], pl00_grp25_19[], pl00_grp25_20[],
+	pl00_grp25_21[], pl00_grp25_22[], pl00_grp25_23[], pl00_super_04[], pl00_super_04_loop[], pl00_super_05[],
+	pl00_super_06[], pl00_super_06_loop[], pl00_super_07[], pl00_effect_00[], pl00_effect_00_loop[], pl00_effect_02[],
+	pl00_effect_02_loop[], pl00_effect_03[], pl00_effect_03_loop[], pl00_effect_04[], pl00_effect_05[], pl00_effect_05_loop[],
+	pl00_effect_06[], pl00_effect_06_loop[], pl00_effect_07[], pl00_effect_08[], pl00_effect_08_loop[], pl00_effect_09[],
+	pl00_effect_13[];
+extern const Sint32 *const pl00_stand_tbl[], *const pl00_jump_tbl[], *const pl00_dash_tbl[], *const pl00_crouch_tbl[], *const pl00_turn_tbl[],
+	*const pl00_guard_tbl[], *const pl00_air_guard_tbl[], *const pl00_stand_p_tbl[], *const pl00_stand_k_tbl[], *const pl00_crouch_p_tbl[],
+	*const pl00_crouch_k_tbl[], *const pl00_jump_p_tbl[], *const pl00_jump_k_tbl[], *const pl00_damage_tbl[], *const pl00_dizzy_tbl[],
+	*const pl00_catch_tbl[], *const pl00_caught_tbl[], *const pl00_get_up_tbl[], *const pl00_appear_tbl[], *const pl00_win_tbl[],
+	*const pl00_extra_tbl[], *const pl00_special_tbl[], *const pl00_super_tbl[], *const pl00_effect_tbl[], *const pl00_change_tbl[],
+	*const pl00_grp25_tbl[];
 
 /* the sprites' sizes and turns, by a frame's zoom number */
 const SPR_PRM spr_prm_00[16] = {
-	{ 0, 0, 0, 0, 0, 0, 0, 0 },
-	{ 1000, 1000, 0, 0, 0, 0, 0, 0 },
-	{ 1000, 1000, 0, 0, 0, 0, 0, 0 },
-	{ 1000, 1000, 0, 0, 0, 0, 0, 0 },
-	{ 1000, 1000, 0, 0, 0, 0, 0, 0 },
-	{ 1000, 1000, 0, 0, 0, 0, 0, 0 },
-	{ 1000, 1000, 0, 0, 0, 0, 0, 0 },
-	{ 1000, 1000, 0, 0, 0, 0, 0, 0 },
-	{ 1000, 1000, 0, 0, 0, 0, 0, 0 },
-	{ 1000, 1000, 0, 0, 0, 0, 0, 0 },
-	{ 1000, 1000, 0, 0, 0, 0, 0, 0 },
-	{ 1000, 1000, 0, 0, 0, 0, 0, 0 },
-	{ 1000, 1000, 0, 0, 0, 0, 0, 0 },
-	{ 1000, 1000, 0, 0, 0, 0, 0, 0 },
-	{ 1000, 1000, 0, 0, 0, 0, 0, 0 },
-	{ 1000, 1000, 0, 0, 0, 0, 0, 0 },
+	{    0,    0,    0,    0,    0,    0,    0,    0 },
+	{ 1000, 1000,    0,    0,    0,    0,    0,    0 },
+	{ 1000, 1000,    0,    0,    0,    0,    0,    0 },
+	{ 1000, 1000,    0,    0,    0,    0,    0,    0 },
+	{ 1000, 1000,    0,    0,    0,    0,    0,    0 },
+	{ 1000, 1000,    0,    0,    0,    0,    0,    0 },
+	{ 1000, 1000,    0,    0,    0,    0,    0,    0 },
+	{ 1000, 1000,    0,    0,    0,    0,    0,    0 },
+	{ 1000, 1000,    0,    0,    0,    0,    0,    0 },
+	{ 1000, 1000,    0,    0,    0,    0,    0,    0 },
+	{ 1000, 1000,    0,    0,    0,    0,    0,    0 },
+	{ 1000, 1000,    0,    0,    0,    0,    0,    0 },
+	{ 1000, 1000,    0,    0,    0,    0,    0,    0 },
+	{ 1000, 1000,    0,    0,    0,    0,    0,    0 },
+	{ 1000, 1000,    0,    0,    0,    0,    0,    0 },
+	{ 1000, 1000,    0,    0,    0,    0,    0,    0 },
 };
 
 /* the groups */
@@ -258,8 +245,6 @@ const Sint32 *const pl00_grp25_tbl[] = {
 	pl00_grp25_18, pl00_grp25_19, pl00_grp25_20, pl00_grp25_21, pl00_grp25_22, pl00_grp25_23,
 	0,
 };
-
-	/*         prm  type   ctr          end    spr  prio  shadow              atck  flag1          se  zoom  unk  flag2   rival  box */
 
 /* Char_Stand 0: act_stand, appear_move, act_change_gattai_move, act_change_zero_move, ...
    Char_Stand 1
@@ -544,7 +529,7 @@ const Sint32 pl00_guard_07[] = {
 /* Char_Stand_P 0 (light) */
 const Sint32 pl00_stand_p_00[] = {
 	CG_FRAME(    0,    0,    3,           0,   200, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,   8 ),
-	CG_FRAME( 0x80,    0,    3,           0,   201, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,  15 ),
+	CG_FRAME( -128,    0,    3,           0,   201, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,  15 ),
 	CG_FRAME(    0,    0,    5,           0,   201, 0x80,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0, 136 ),
 	CG_FRAME(    0,    0,    3, END_OF_DATA,   200, 0x80,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,   8 ),
 	CG_NEXT( pl00_stand_p_00 ),
@@ -553,7 +538,7 @@ const Sint32 pl00_stand_p_00[] = {
 /* Char_Stand_P 1 (medium) */
 const Sint32 pl00_stand_p_01[] = {
 	CG_FRAME(    0,    0,    5,           0,   202, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,   8 ),
-	CG_FRAME( 0x80,    0,    2,           0,   203, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,  16 ),
+	CG_FRAME( -128,    0,    2,           0,   203, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,  16 ),
 	CG_FRAME(    0,    0,    4,           0,   204, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,  17 ),
 	CG_FRAME(    0,    0,    9,           0,   204, 0x80,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,  91 ),
 	CG_FRAME(    0,    0,    3,           0,   203, 0x80,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,  18 ),
@@ -575,7 +560,7 @@ const Sint32 pl00_stand_p_02[] = {
 /* Char_Stand_K 0 (light) */
 const Sint32 pl00_stand_k_00[] = {
 	CG_FRAME(    0,    0,    3,           0,   208, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,   8 ),
-	CG_FRAME( 0x80,    0,    2,           0,   210, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,  20 ),
+	CG_FRAME( -128,    0,    2,           0,   210, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,  20 ),
 	CG_FRAME(    0,    0,    7,           0,   210, 0x80,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,  21 ),
 	CG_FRAME(    0,    0,    3,           0,   209, 0x80,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,   8 ),
 	CG_FRAME(    0,    0,    2, END_OF_DATA,   207, 0x80,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,   8 ),
@@ -586,7 +571,7 @@ const Sint32 pl00_stand_k_00[] = {
 const Sint32 pl00_stand_k_01[] = {
 	CG_FRAME(    0,    0,    8,           0,   209, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,   8 ),
 	CG_FRAME(    0,    0,    6,           0,   211, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,  22 ),
-	CG_FRAME( 0x80,    1,    4,           0,   212, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,  23 ),
+	CG_FRAME( -128,    1,    4,           0,   212, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,  23 ),
 	CG_FRAME(    0,    0,    9,           0,   212, 0x80,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,  24 ),
 	CG_FRAME(    0,    0,    9,           0,   209, 0x80,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,  24 ),
 	CG_FRAME(    0,    0,    6, END_OF_DATA,   102, 0x80,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,   8 ),
@@ -620,7 +605,7 @@ const Sint32 pl00_air_guard_01[] = {
 /* Char_Crouch_P 0 (light) */
 const Sint32 pl00_crouch_p_00[] = {
 	CG_FRAME(    0,    0,    3,           0,   218, 0x80,   0x40,              ATK,  0x00,          0,    0,   0,     0,      0,   9 ),
-	CG_FRAME( 0x80,    0,    3,           0,   219, 0x80,   0x40,              ATK,  0x00,          0,    0,   0,     0,      0,  28 ),
+	CG_FRAME( -128,    0,    3,           0,   219, 0x80,   0x40,              ATK,  0x00,          0,    0,   0,     0,      0,  28 ),
 	CG_FRAME(    0,    0,    5,           0,   219, 0x80,   0x40,              ATE,  0x00,          0,    0,   0,     0,      0,  29 ),
 	CG_FRAME(    0,    0,    4, END_OF_DATA,   218, 0x80,   0x40,              ATE,  0x00,          0,    0,   0,     0,      0,   9 ),
 	CG_NEXT( pl00_crouch_p_00 ),
@@ -639,7 +624,7 @@ const Sint32 pl00_crouch_p_01[] = {
 /* Char_Crouch_P 2 (heavy) */
 const Sint32 pl00_crouch_p_02[] = {
 	CG_FRAME(    0,    0,    9,           0,   223, 0x80,   0x40,              ATK,  0x00,          0,    0,   0,     0,      0,   9 ),
-	CG_FRAME( 0x80,    0,    2,           0,   224, 0x80,   0x40,          ATK | 7,  0x00,       0x05,    0,   0,     0,      0,  32 ),
+	CG_FRAME( -128,    0,    2,           0,   224, 0x80,   0x40,          ATK | 7,  0x00,       0x05,    0,   0,     0,      0,  32 ),
 	CG_FRAME(    0,    0,    3,           0,   225, 0x80,   0x40,              ATK,  0x00,          0,    0,   0,     0,      0,  33 ),
 	CG_FRAME(    0,    0,   10,           0,   225, 0x80,   0x40,              ATE,  0x00,          0,    0,   0,     0,      0,  34 ),
 	CG_FRAME(    0,    0,    6,           0,   224, 0x80,   0x40,              ATE,  0x00,          0,    0,   0,     0,      0,   9 ),
@@ -650,7 +635,7 @@ const Sint32 pl00_crouch_p_02[] = {
 /* Char_Extra 11: pl00_upper */
 const Sint32 pl00_extra_11[] = {
 	CG_FRAME(    0,    0,    9,           0,   223, 0x80,   0x40,              ATK,  0x00,          0,    0,   0,     0,      0,   9 ),
-	CG_FRAME( 0x80,    0,    2,           0,   224, 0x80,   0x40,          ATK | 7,  0x00,       0x05,    0,   0,     0,      0,  32 ),
+	CG_FRAME( -128,    0,    2,           0,   224, 0x80,   0x40,          ATK | 7,  0x00,       0x05,    0,   0,     0,      0,  32 ),
 	CG_FRAME(    0,    0,    3,           0,   225, 0x80,   0x40,              ATK,  0x00,          0,    0,   0,     0,      0,  33 ),
 	CG_FRAME(    0,    0,   10,           0,   225, 0x80,   0x40,              ATE,  0x00,          0,    0,   0,     0,      0,  34 ),
 	CG_FRAME(    0,    0,    6,           0,   224, 0x80,   0x40,              ATE,  0x00,          0,    0,   0,     0,      0,   9 ),
@@ -661,7 +646,7 @@ const Sint32 pl00_extra_11[] = {
 /* Char_Crouch_K 0 (light) */
 const Sint32 pl00_crouch_k_00[] = {
 	CG_FRAME(    0,    0,    4,           0,   226, 0x80,   0x40,              ATK,  0x00,          0,    0,   0,     0,      0,   9 ),
-	CG_FRAME( 0x80,    0,    2,           0,   227, 0x80,   0x40,              ATK,  0x00,          0,    0,   0,     0,      0,  35 ),
+	CG_FRAME( -128,    0,    2,           0,   227, 0x80,   0x40,              ATK,  0x00,          0,    0,   0,     0,      0,  35 ),
 	CG_FRAME(    0,    0,    4,           0,   227, 0x80,   0x40,              ATE,  0x00,          0,    0,   0,     0,      0,  36 ),
 	CG_FRAME(    0,    0,    4, END_OF_DATA,   226, 0x80,   0x40,              ATE,  0x00,          0,    0,   0,     0,      0,   9 ),
 	CG_NEXT( pl00_crouch_k_00 ),
@@ -713,7 +698,7 @@ const Sint32 pl00_jump_p_01[] = {
 const Sint32 pl00_jump_p_02[] = {
 	CG_FRAME(    0,    0,    2,           0,   234, 0x80,   0x20,              ATK,  0x00,          0,    0,   0,     0,      0,  10 ),
 	CG_FRAME(    0,    0,    6,           0,   236, 0x80,   0x20,              ATK,  0x00,          0,    0,   0,     0,      0,  10 ),
-	CG_FRAME( 0x80,    0,    5,           0,   237, 0x80,   0x20,              ATK,  0x00,          0,    0,   0,     0,      0,  45 ),
+	CG_FRAME( -128,    0,    5,           0,   237, 0x80,   0x20,              ATK,  0x00,          0,    0,   0,     0,      0,  45 ),
 	CG_FRAME(    0,    0,    9,           0,   237, 0x80,   0x20,              ATE,  0x00,          0,    0,   0,     0,      0, 138 ),
 	CG_FRAME(    0,    0,    4, END_OF_DATA,   234, 0x80,   0x20,              ATE,  0x00,          0,    0,   0,     0,      0,  10 ),
 	CG_NEXT( pl00_jump_p_02 ),
@@ -732,7 +717,7 @@ const Sint32 pl00_jump_k_00[] = {
    Char_Jump_K 4 */
 const Sint32 pl00_jump_k_01[] = {
 	CG_FRAME(    0,    0,    6,           0,   238, 0x80,   0x20,              ATK,  0x00,          0,    0,   0,     0,      0,  10 ),
-	CG_FRAME( 0x80,    0,    4,           0,   239, 0x80,   0x20,              ATK,  0x00,          0,    0,   0,     0,      0,  49 ),
+	CG_FRAME( -128,    0,    4,           0,   239, 0x80,   0x20,              ATK,  0x00,          0,    0,   0,     0,      0,  49 ),
 	CG_FRAME(    0,    0,    8,           0,   239, 0x80,   0x20,              ATE,  0x00,          0,    0,   0,     0,      0,  50 ),
 	CG_FRAME(    0,    0,    4, END_OF_DATA,   240, 0x80,   0x20,              ATE,  0x00,          0,    0,   0,     0,      0,  10 ),
 	CG_NEXT( pl00_jump_k_01 ),
@@ -744,7 +729,7 @@ const Sint32 pl00_jump_k_02[] = {
 	CG_FRAME(    0,    0,    1,           0,   245, 0x80,   0x20,              ATK,  0x00,          0,    0,   0,     0,      0,  10 ),
 	CG_FRAME(    0,    0,    3,           0,   246, 0x80,   0x20,              ATK,  0x00,          0,    0,   0,     0,      0,  10 ),
 	CG_FRAME(    0,    0,    3,           0,   241, 0x80,   0x20,              ATK,  0x00,          0,    0,   0,     0,      0,  10 ),
-	CG_FRAME( 0x80,    0,    4,           0,   242, 0x80,   0x20,              ATK,  0x00,          0,    0,   0,     0,      0,  51 ),
+	CG_FRAME( -128,    0,    4,           0,   242, 0x80,   0x20,              ATK,  0x00,          0,    0,   0,     0,      0,  51 ),
 	CG_FRAME(    0,    0,    2,           0,   242, 0x80,   0x20,              ATK,  0x00,          0,    0,   0,     0,      0, 139 ),
 	CG_FRAME(    0,    0,    6,           0,   243, 0x80,   0x20,              ATE,  0x00,          0,    0,   0,     0,      0,  10 ),
 	CG_FRAME(    0,    0,    7, END_OF_DATA,   244, 0x80,   0x20,              ATE,  0x00,          0,    0,   0,     0,      0,  10 ),
@@ -812,7 +797,7 @@ const Sint32 pl00_get_up_03[] = {
 
 /* Char_Damage 0: dm_freeze, dm_freeze_air, caught_dm */
 const Sint32 pl00_damage_00[] = {
-	CG_FRAME( 0x80,    0,    2,           0,   340, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
+	CG_FRAME( -128,    0,    2,           0,   340, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
 	CG_FRAME(    0,    0,    6,           0,   341, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
 	CG_FRAME(    0,    0,    3, END_OF_DATA,   340, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
 	CG_NEXT( pl00_damage_00 ),
@@ -820,8 +805,8 @@ const Sint32 pl00_damage_00[] = {
 
 /* Char_Damage 1 */
 const Sint32 pl00_damage_01[] = {
-	CG_FRAME( 0x80,    0,    2,           0,   341, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
-	CG_FRAME( 0x80,    0,    8,           0,   342, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
+	CG_FRAME( -128,    0,    2,           0,   341, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
+	CG_FRAME( -128,    0,    8,           0,   342, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
 	CG_FRAME(    0,    0,    4,           0,   341, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
 	CG_FRAME(    0,    0,    4, END_OF_DATA,   340, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
 	CG_NEXT( pl00_damage_01 ),
@@ -829,7 +814,7 @@ const Sint32 pl00_damage_01[] = {
 
 /* Char_Damage 2 */
 const Sint32 pl00_damage_02[] = {
-	CG_FRAME( 0x80,    0,    4,           0,   342, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
+	CG_FRAME( -128,    0,    4,           0,   342, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
 	CG_FRAME(    0,    0,    8,           0,   343, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
 	CG_FRAME(    0,    0,    4,           0,   342, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
 	CG_FRAME(    0,    0,    4,           0,   341, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
@@ -839,7 +824,7 @@ const Sint32 pl00_damage_02[] = {
 
 /* Char_Damage 3 */
 const Sint32 pl00_damage_03[] = {
-	CG_FRAME( 0x80,    0,    2,           0,   344, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
+	CG_FRAME( -128,    0,    2,           0,   344, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
 	CG_FRAME(    0,    0,    6,           0,   345, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
 	CG_FRAME(    0,    0,    3, END_OF_DATA,   344, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
 	CG_NEXT( pl00_damage_03 ),
@@ -847,7 +832,7 @@ const Sint32 pl00_damage_03[] = {
 
 /* Char_Damage 4 */
 const Sint32 pl00_damage_04[] = {
-	CG_FRAME( 0x80,    0,    2,           0,   345, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
+	CG_FRAME( -128,    0,    2,           0,   345, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
 	CG_FRAME(    0,    0,    8,           0,   346, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
 	CG_FRAME(    0,    0,    4,           0,   345, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
 	CG_FRAME(    0,    0,    4, END_OF_DATA,   344, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
@@ -856,7 +841,7 @@ const Sint32 pl00_damage_04[] = {
 
 /* Char_Damage 5 */
 const Sint32 pl00_damage_05[] = {
-	CG_FRAME( 0x80,    0,    4,           0,   346, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
+	CG_FRAME( -128,    0,    4,           0,   346, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
 	CG_FRAME(    0,    0,    8,           0,   347, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
 	CG_FRAME(    0,    0,    4,           0,   346, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
 	CG_FRAME(    0,    0,    4,           0,   345, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
@@ -867,14 +852,14 @@ const Sint32 pl00_damage_05[] = {
 /* Char_Damage 6 */
 const Sint32 pl00_damage_06[] = {
 	CG_FRAME(    0,    0,    2,           0,   348, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
-	CG_FRAME( 0x82,    0,    5,           0,   349, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
+	CG_FRAME( -126,    0,    5,           0,   349, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
 	CG_FRAME(    0,    0,    4, END_OF_DATA,   348, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
 	CG_NEXT( pl00_damage_06 ),
 };
 
 /* Char_Damage 7 */
 const Sint32 pl00_damage_07[] = {
-	CG_FRAME( 0x80,    0,    2,           0,   348, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
+	CG_FRAME( -128,    0,    2,           0,   348, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
 	CG_FRAME(    0,    0,   10,           0,   349, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
 	CG_FRAME(    0,    0,    6, END_OF_DATA,   348, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
 	CG_NEXT( pl00_damage_07 ),
@@ -882,8 +867,8 @@ const Sint32 pl00_damage_07[] = {
 
 /* Char_Damage 8 */
 const Sint32 pl00_damage_08[] = {
-	CG_FRAME( 0x80,    0,    2,           0,   348, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
-	CG_FRAME( 0x80,    0,    2,           0,   349, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
+	CG_FRAME( -128,    0,    2,           0,   348, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
+	CG_FRAME( -128,    0,    2,           0,   349, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
 	CG_FRAME(    0,    0,   10,           0,   350, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
 	CG_FRAME(    0,    0,    6,           0,   349, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
 	CG_FRAME(    0,    0,    4, END_OF_DATA,   348, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
@@ -892,7 +877,7 @@ const Sint32 pl00_damage_08[] = {
 
 /* Char_Damage 10: dm_ko_blow */
 const Sint32 pl00_damage_10[] = {
-	CG_FRAME( 0x80,    0,    1,           0,   351, 0x80,   0x20,                0,  0x00,          0,    0,   0,     0,      0,   3 ),
+	CG_FRAME( -128,    0,    1,           0,   351, 0x80,   0x20,                0,  0x00,          0,    0,   0,     0,      0,   3 ),
 	CG_FRAME(    0,    0,    8,           0,   352, 0x80,   0x20,                0,  0x00,          0,    0,   0,     0,      0,   3 ),
 	CG_FRAME(    0,    0,    1, END_OF_DATA,   351, 0x80,   0x20,                0,  0x00,          0,    0,   0,     0,      0,   3 ),
 	CG_NEXT( pl00_damage_10 ),
@@ -900,8 +885,8 @@ const Sint32 pl00_damage_10[] = {
 
 /* Char_Damage 11 */
 const Sint32 pl00_damage_11[] = {
-	CG_FRAME( 0x80,    0,    1,           0,   351, 0x80,   0x20,                0,  0x00,          0,    0,   0,     0,      0,   3 ),
-	CG_FRAME( 0x80,    0,    1,           0,   352, 0x80,   0x20,                0,  0x00,          0,    0,   0,     0,      0,   3 ),
+	CG_FRAME( -128,    0,    1,           0,   351, 0x80,   0x20,                0,  0x00,          0,    0,   0,     0,      0,   3 ),
+	CG_FRAME( -128,    0,    1,           0,   352, 0x80,   0x20,                0,  0x00,          0,    0,   0,     0,      0,   3 ),
 	CG_FRAME(    0,    0,    6,           0,   353, 0x80,   0x20,                0,  0x00,          0,    0,   0,     0,      0,   3 ),
 	CG_FRAME(    0,    0,    1,           0,   352, 0x80,   0x20,                0,  0x00,          0,    0,   0,     0,      0,   3 ),
 	CG_FRAME(    0,    0,    1, END_OF_DATA,   351, 0x80,   0x20,                0,  0x00,          0,    0,   0,     0,      0,   3 ),
@@ -1344,7 +1329,7 @@ const Sint32 pl00_extra_00[] = {
 const Sint32 pl00_special_23[] = {
 	CG_FRAME(    0,    0,    4,           0,   267, 0x80,   0x0e,              ATK,  0x00,          0,    0,   0,     0,      0,   8 ),
 	CG_FRAME(    0,    0,    4,           0,   268, 0x80,   0x0e, ATK | CG_ATCK_NG,  0x00,          0,    0,   0,     0,      0,   8 ),
-	CG_FRAME(    0, 0x80,    4,           0,   269, 0x80,   0x0e, ATK | CG_ATCK_NG,  0x00,          0,    0,   0,     0,      0,   8 ),
+	CG_FRAME(    0, -128,    4,           0,   269, 0x80,   0x0e, ATK | CG_ATCK_NG,  0x00,          0,    0,   0,     0,      0,   8 ),
 	CG_FRAME(    1,    0,    4,           0,   270, 0x80,   0x0e, ATK | CG_ATCK_NG,  0x00,          0,    0,   0,     0,      0,   8 ),
 	CG_FRAME(    1,    0,    4,           0,   271, 0x80,   0x08, ATK | CG_ATCK_NG | 0x15,  0x00, 0x16 | CSE,    0,   0,     0,      0,  63 ),
 	CG_FRAME(    1,    1,    4,           0,   272, 0x80,   0x08, ATK | CG_ATCK_NG | 5,  0x00,       0x03,    0,   0,     0,      0,  64 ),
@@ -1540,10 +1525,10 @@ const Sint32 pl00_change_04[] = {
 
 /* Char_Catch 0: nml_k_set */
 const Sint32 pl00_catch_00[] = {
-	CG_FRAME(    0,    0,   10,           0,   257, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0, 0x0005,   0 ),
-	CG_FRAME(    0,    0,    4,           0,   258, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0, 0x0002,   0 ),
-	CG_FRAME(    0,    0,    4,           0,   259, 0x80,   0x5f,                0,  0x00,          0,    0,   0,     0, 0x0003,   0 ),
-	CG_FRAME(    0,    1,   12,           0,   260, 0x80,   0x5f,                7,  0x00,       0x05,    0,   0,     0, 0x0004,   0 ),
+	CG_FRAME(    0,    0,   10,           0,   257, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      5,   0 ),
+	CG_FRAME(    0,    0,    4,           0,   258, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      2,   0 ),
+	CG_FRAME(    0,    0,    4,           0,   259, 0x80,   0x5f,                0,  0x00,          0,    0,   0,     0,      3,   0 ),
+	CG_FRAME(    0,    1,   12,           0,   260, 0x80,   0x5f,                7,  0x00,       0x05,    0,   0,     0,      4,   0 ),
 	CG_FRAME(    0,    0,   24,           0,   261, 0x80,   0x5f,                0,  0x00,          0,    0,   0,     0,      0,   0 ),
 	CG_FRAME(    0,    0,    4,           0,   262, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   0 ),
 	CG_FRAME(    0,    0,    2, END_OF_DATA,   102, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   0 ),
@@ -1552,12 +1537,12 @@ const Sint32 pl00_catch_00[] = {
 
 /* Char_Catch 1: nml_p_set */
 const Sint32 pl00_catch_01[] = {
-	CG_FRAME(    0,    0,    1,           0,   257, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0, 0x0005,   0 ),
-	CG_FRAME(    0,    0,    8,           0,   263, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0, 0x0006,   0 ),
-	CG_FRAME(    0,    0,    4,           0,   264, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0, 0x0007,   0 ),
-	CG_FRAME(    0,    0,    4,           0,   265, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0, 0x0008,   0 ),
-	CG_FRAME(    0,    0,    4,           0,   266, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0, 0x0009,   0 ),
-	CG_FRAME(    0,    1,   27,           0,   266, 0x80,   0x00,                6,  0x00,       0x04,    0,   0,     0, 0x0009,   0 ),
+	CG_FRAME(    0,    0,    1,           0,   257, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      5,   0 ),
+	CG_FRAME(    0,    0,    8,           0,   263, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      6,   0 ),
+	CG_FRAME(    0,    0,    4,           0,   264, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      7,   0 ),
+	CG_FRAME(    0,    0,    4,           0,   265, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      8,   0 ),
+	CG_FRAME(    0,    0,    4,           0,   266, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      9,   0 ),
+	CG_FRAME(    0,    1,   27,           0,   266, 0x80,   0x00,                6,  0x00,       0x04,    0,   0,     0,      9,   0 ),
 };
 
 const Sint32 pl00_catch_01_loop[] = {
@@ -1627,7 +1612,7 @@ const Sint32 pl00_special_00[] = {
 	CG_FRAME(    0,    0,    1,           0,   276, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,   8 ),
 	CG_FRAME(    0,    0,    4,           0,   277, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,   8 ),
 	CG_FRAME(    0,    0,    1,           0,   278, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,   8 ),
-	CG_FRAME(    0, 0x80,    1,           0,   279, 0x80,   0x49,          ATK | 1,  0x00,       0x15,    0,   0,     0,      0,   8 ),
+	CG_FRAME(    0, -128,    1,           0,   279, 0x80,   0x49,          ATK | 1,  0x00,       0x15,    0,   0,     0,      0,   8 ),
 	CG_FRAME(    0,    0,    1,           0,   279, 0x80,   0x49,          ATK | 9,  0x00,       0x1e,    0,   0,     0,      0,   8 ),
 	CG_FRAME(    0,    0,    2,           0,   279, 0x80,   0x49,              ATK,  0x00,          0,    0,   0,     0,      0,  67 ),
 	CG_FRAME(    0,    0,    4,           0,   307, 0x80,   0x49,              ATK,  0x00,          0,    0,   0,     0,      0,  67 ),
@@ -1648,7 +1633,7 @@ const Sint32 pl00_special_01[] = {
 	CG_FRAME(    0,    0,    1,           0,   276, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,   8 ),
 	CG_FRAME(    0,    0,    4,           0,   277, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,   8 ),
 	CG_FRAME(    0,    0,    1,           0,   278, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,   8 ),
-	CG_FRAME(    0, 0x80,    1,           0,   279, 0x80,   0x49,          ATK | 1,  0x00,       0x15,    0,   0,     0,      0,   8 ),
+	CG_FRAME(    0, -128,    1,           0,   279, 0x80,   0x49,          ATK | 1,  0x00,       0x15,    0,   0,     0,      0,   8 ),
 	CG_FRAME(    0,    0,    1,           0,   279, 0x80,   0x49,          ATK | 9,  0x00,       0x1e,    0,   0,     0,      0,   8 ),
 	CG_FRAME(    0,    0,    2,           0,   279, 0x80,   0x49,              ATK,  0x00,          0,    0,   0,     0,      0,  67 ),
 	CG_FRAME(    0,    0,    4,           0,   307, 0x80,   0x49,              ATK,  0x00,          0,    0,   0,     0,      0,  67 ),
@@ -1669,7 +1654,7 @@ const Sint32 pl00_special_22[] = {
 	CG_FRAME(    0,    0,    1,           0,   276, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,   8 ),
 	CG_FRAME(    0,    0,    4,           0,   277, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,   8 ),
 	CG_FRAME(    0,    0,    1,           0,   278, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,   8 ),
-	CG_FRAME(    0, 0x80,    1,           0,   279, 0x80,   0x49,          ATK | 1,  0x00,       0x15,    0,   0,     0,      0,   8 ),
+	CG_FRAME(    0, -128,    1,           0,   279, 0x80,   0x49,          ATK | 1,  0x00,       0x15,    0,   0,     0,      0,   8 ),
 	CG_FRAME(    0,    0,    1,           0,   279, 0x80,   0x49,          ATK | 9,  0x00,       0x1e,    0,   0,     0,      0,   8 ),
 	CG_FRAME(    0,    0,    2,           0,   279, 0x80,   0x49,              ATK,  0x00,          0,    0,   0,     0,      0,  67 ),
 	CG_FRAME(    0,    0,    4,           0,   307, 0x80,   0x49,              ATE,  0x00,          0,    0,   0,     0,      0,  67 ),
@@ -1694,7 +1679,7 @@ const Sint32 pl00_special_14[] = {
 	CG_FRAME(    0,    0,    5,           0,   298, 0x80,   0x20,              ATK,  0x00,          0,    0,   0,     0,      0,  10 ),
 	CG_FRAME(    0,    0,    1,           0,   299, 0x80,   0x20,              ATK,  0x00,          0,    0,   0,     0,      0,  10 ),
 	CG_FRAME(    0,    0,    4,           0,   300, 0x80,   0x20,              ATK,  0x00,          0,    0,   0,     0,      0,  10 ),
-	CG_FRAME(    0, 0x80,    1,           0,   301, 0x80,   0x4e,          ATK | 1,  0x00,       0x15,    0,   0,     0,      0,  72 ),
+	CG_FRAME(    0, -128,    1,           0,   301, 0x80,   0x4e,          ATK | 1,  0x00,       0x15,    0,   0,     0,      0,  72 ),
 	CG_FRAME(    0,    0,    2,           0,   301, 0x80,   0x4e,          ATK | 9,  0x00,       0x1e,    0,   0,     0,      0,  72 ),
 	CG_FRAME(    0,    0,    3,           0,   302, 0x80,   0x4e,              ATK,  0x00,          0,    0,   0,     0,      0,  72 ),
 	CG_FRAME(    0,    0,    3,           0,   301, 0x80,   0x4e,              ATK,  0x00,          0,    0,   0,     0,      0,  72 ),
@@ -1721,7 +1706,7 @@ const Sint32 pl00_special_15[] = {
 	CG_FRAME(    0,    0,    5,           0,   298, 0x80,   0x20,              ATK,  0x00,          0,    0,   0,     0,      0,  10 ),
 	CG_FRAME(    0,    0,    1,           0,   299, 0x80,   0x20,              ATK,  0x00,          0,    0,   0,     0,      0,  10 ),
 	CG_FRAME(    0,    0,    4,           0,   300, 0x80,   0x20,              ATK,  0x00,          0,    0,   0,     0,      0,  10 ),
-	CG_FRAME(    0, 0x80,    1,           0,   301, 0x80,   0x4e,          ATK | 1,  0x00,       0x15,    0,   0,     0,      0,  72 ),
+	CG_FRAME(    0, -128,    1,           0,   301, 0x80,   0x4e,          ATK | 1,  0x00,       0x15,    0,   0,     0,      0,  72 ),
 	CG_FRAME(    0,    0,    2,           0,   301, 0x80,   0x4e,          ATK | 9,  0x00,       0x1e,    0,   0,     0,      0,  72 ),
 	CG_FRAME(    0,    0,    3,           0,   302, 0x80,   0x4e,              ATK,  0x00,          0,    0,   0,     0,      0,  72 ),
 	CG_FRAME(    0,    0,    3,           0,   301, 0x80,   0x4e,              ATK,  0x00,          0,    0,   0,     0,      0,  72 ),
@@ -1776,14 +1761,14 @@ const Sint32 pl00_special_17_loop[] = {
 
 /* Char_Special 2: shouryu_init (Shoryuken, 2 + atck_level) */
 const Sint32 pl00_special_02[] = {
-	CG_FRAME(    0, 0x80,    1,           0,   280, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,   0 ),
-	CG_FRAME(    0, 0x80,    2,           0,   280, 0x80,   0x00,          ATK | 2,  0x00,       0x16,    0,   0,     0,      0,   0 ),
-	CG_FRAME(   51, 0x80,    4,           0,   281, 0x80,   0x00,       ATK | 0x16,  0x00, 0x17 | CSE,    0,   0,     0,      0,  69 ),
+	CG_FRAME(    0, -128,    1,           0,   280, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,   0 ),
+	CG_FRAME(    0, -128,    2,           0,   280, 0x80,   0x00,          ATK | 2,  0x00,       0x16,    0,   0,     0,      0,   0 ),
+	CG_FRAME(   51, -128,    4,           0,   281, 0x80,   0x00,       ATK | 0x16,  0x00, 0x17 | CSE,    0,   0,     0,      0,  69 ),
 	CG_FRAME(   52,    0,    6,           0,   282, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,  70 ),
 	CG_FRAME(    0,    0,    4,           0,   282, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,  93 ),
 	CG_FRAME(    0,    0,    6,           0,   283, 0x80,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,  71 ),
-	CG_FRAME(    0, 0x80,    2,           0,   284, 0x80,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,  71 ),
-	CG_FRAME(    0, 0x80,    2,           0,   285, 0x80,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,   8 ),
+	CG_FRAME(    0, -128,    2,           0,   284, 0x80,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,  71 ),
+	CG_FRAME(    0, -128,    2,           0,   285, 0x80,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,   8 ),
 	CG_FRAME(    0,    0,    1,           0,   103, 0x80,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,   8 ),
 	CG_FRAME(    0,    0,    6,           0,    69, 0x80,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,   8 ),
 	CG_FRAME(    0,    0,    3,           0,   103, 0x80,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,   8 ),
@@ -1793,14 +1778,14 @@ const Sint32 pl00_special_02[] = {
 
 /* Char_Special 3 */
 const Sint32 pl00_special_03[] = {
-	CG_FRAME(    0, 0x80,    1,           0,   280, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,   0 ),
-	CG_FRAME(    0, 0x80,    3,           0,   280, 0x80,   0x00,          ATK | 2,  0x00,       0x16,    0,   0,     0,      0,   0 ),
-	CG_FRAME(   55, 0x80,    4,           0,   281, 0x80,   0x00,       ATK | 0x16,  0x00, 0x17 | CSE,    0,   0,     0,      0,  69 ),
+	CG_FRAME(    0, -128,    1,           0,   280, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,   0 ),
+	CG_FRAME(    0, -128,    3,           0,   280, 0x80,   0x00,          ATK | 2,  0x00,       0x16,    0,   0,     0,      0,   0 ),
+	CG_FRAME(   55, -128,    4,           0,   281, 0x80,   0x00,       ATK | 0x16,  0x00, 0x17 | CSE,    0,   0,     0,      0,  69 ),
 	CG_FRAME(   56,    0,    6,           0,   282, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,  70 ),
 	CG_FRAME(    0,    0,   12,           0,   282, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,  93 ),
 	CG_FRAME(    0,    0,    6,           0,   283, 0x80,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,  71 ),
-	CG_FRAME(    0, 0x80,    2,           0,   284, 0x80,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,  71 ),
-	CG_FRAME(    0, 0x80,    2,           0,   285, 0x80,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,   8 ),
+	CG_FRAME(    0, -128,    2,           0,   284, 0x80,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,  71 ),
+	CG_FRAME(    0, -128,    2,           0,   285, 0x80,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,   8 ),
 	CG_FRAME(    0,    0,    1,           0,   103, 0x80,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,   8 ),
 	CG_FRAME(    0,    0,    6,           0,    69, 0x80,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,   8 ),
 	CG_FRAME(    0,    0,    3,           0,   103, 0x80,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,   8 ),
@@ -1936,11 +1921,11 @@ const Sint32 pl00_super_03[] = {
 const Sint32 pl00_super_09[] = {
 	CG_FRAME(    0,    0,   12,           0,   280, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,   0 ),
 	CG_FRAME(    0,    1,    4,           0,   280, 0x80,   0x00,              ATK,  0x58,          0,    0,   0,     0,      0,   0 ),
-	CG_FRAME( 0x80,    1,    1,           0,   281, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,  69 ),
+	CG_FRAME( -128,    1,    1,           0,   281, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,  69 ),
 };
 
 const Sint32 pl00_super_09_loop[] = {
-	CG_FRAME( 0x81,    0,    8, END_OF_DATA,   281, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,  69 ),
+	CG_FRAME( -127,    0,    8, END_OF_DATA,   281, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,  69 ),
 	CG_NEXT( pl00_super_09_loop ),
 };
 
@@ -2169,7 +2154,7 @@ const Sint32 pl00_super_04[] = {
 	CG_FRAME(    0,    0,   18,           0,   277, 0x80,   0x00,          ATK | 4,  0x00,       0x14,    0,   0,     0, 0x0300,   8 ),
 	CG_FRAME(    0,    1,    4,           0,   277, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0, 0x0300,   8 ),
 	CG_FRAME(    0,    0,    1,           0,   278, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0, 0x0400,   8 ),
-	CG_FRAME(    0, 0x80,    1,           0,   279, 0x80,   0x49,          ATK | 1,  0x00,       0x15,    0,   0,     0, 0x0500,   8 ),
+	CG_FRAME(    0, -128,    1,           0,   279, 0x80,   0x49,          ATK | 1,  0x00,       0x15,    0,   0,     0, 0x0500,   8 ),
 	CG_FRAME(    0,    0,    1,           0,   279, 0x80,   0x49,       ATK | 0x0a,  0x00, 0x48 | CSE,    0,   0,     0, 0x0500,   8 ),
 };
 
@@ -2199,7 +2184,7 @@ const Sint32 pl00_super_06[] = {
 	CG_FRAME(    0,    0,    8,           0,   299, 0x80,   0x20,          ATK | 4,  0x00,       0x14,    0,   0,     0, 0x0600,  10 ),
 	CG_FRAME(    0,    1,    4,           0,   299, 0x80,   0x20,              ATK,  0x00,          0,    0,   0,     0, 0x0600,  10 ),
 	CG_FRAME(    0,    0,    1,           0,   300, 0x80,   0x20,              ATK,  0x00,          0,    0,   0,     0, 0x0700,  72 ),
-	CG_FRAME(    0, 0x80,    1,           0,   301, 0x80,   0x4e,          ATK | 1,  0x00,       0x15,    0,   0,     0, 0x0800,  72 ),
+	CG_FRAME(    0, -128,    1,           0,   301, 0x80,   0x4e,          ATK | 1,  0x00,       0x15,    0,   0,     0, 0x0800,  72 ),
 	CG_FRAME(    0,    0,    1,           0,   301, 0x80,   0x4e,       ATK | 0x0a,  0x00, 0x48 | CSE,    0,   0,     0, 0x0800,  72 ),
 };
 

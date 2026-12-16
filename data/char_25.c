@@ -35,96 +35,82 @@
 #include "player.h"
 #include "char_tbl.h"
 
-extern const Sint32 pl25_stand_00[], pl25_stand_02[], pl25_stand_03[], pl25_jump_00[],
-	pl25_jump_00_loop[], pl25_jump_01[], pl25_jump_01_loop[], pl25_jump_02[], pl25_jump_02_loop[],
-	pl25_jump_06[], pl25_jump_09[], pl25_jump_07[], pl25_jump_07_loop[], pl25_jump_08[],
-	pl25_jump_08_loop[], pl25_jump_03[], pl25_dash_00[], pl25_dash_00_loop[], pl25_dash_02[],
-	pl25_crouch_00[], pl25_crouch_01[], pl25_crouch_02[], pl25_turn_00[], pl25_turn_01[],
-	pl25_guard_00[], pl25_guard_01[], pl25_guard_04[], pl25_guard_05[], pl25_stand_p_00[],
-	pl25_stand_p_03[], pl25_stand_p_01[], pl25_stand_p_04[], pl25_stand_p_02[], pl25_stand_p_05[],
-	pl25_stand_k_00[], pl25_stand_k_03[], pl25_stand_k_01[], pl25_stand_k_04[], pl25_stand_k_02[],
-	pl25_stand_k_05[], pl25_air_guard_00[], pl25_air_guard_01[], pl25_crouch_p_00[],
-	pl25_crouch_p_03[], pl25_crouch_p_01[], pl25_crouch_p_04[], pl25_crouch_p_02[],
-	pl25_crouch_p_05[], pl25_crouch_k_00[], pl25_crouch_k_03[], pl25_crouch_k_03_loop[],
-	pl25_crouch_k_06[], pl25_crouch_k_07[], pl25_crouch_k_08[], pl25_crouch_k_01[],
-	pl25_crouch_k_04[], pl25_crouch_k_04_loop[], pl25_crouch_k_02[], pl25_crouch_k_05[],
-	pl25_crouch_k_05_loop[], pl25_jump_p_00[], pl25_jump_p_06[], pl25_jump_p_01[], pl25_jump_p_07[],
-	pl25_jump_p_02[], pl25_jump_p_08[], pl25_jump_p_09[], pl25_jump_p_09_loop[], pl25_jump_p_10[],
-	pl25_jump_k_00[], pl25_jump_k_06[], pl25_jump_k_09[], pl25_jump_k_09_loop[], pl25_jump_k_12[],
-	pl25_jump_k_01[], pl25_jump_k_07[], pl25_jump_k_10[], pl25_jump_k_10_loop[], pl25_jump_k_13[],
-	pl25_jump_k_02[], pl25_jump_k_08[], pl25_jump_k_11[], pl25_jump_k_11_loop[], pl25_jump_k_14[],
-	pl25_extra_16[], pl25_get_up_00[], pl25_get_up_01[], pl25_get_up_02[], pl25_get_up_03[],
-	pl25_appear_00[], pl25_win_00[], pl25_win_00_loop[], pl25_win_03[], pl25_win_03_loop[],
-	pl25_win_01[], pl25_win_01_loop[], pl25_win_02[], pl25_win_02_loop[], pl25_win_04[],
-	pl25_effect_00[], pl25_effect_01[], pl25_effect_01_loop[], pl25_change_01[], pl25_change_02[],
-	pl25_change_02_loop[], pl25_change_03[], pl25_change_03_loop[], pl25_damage_00[],
-	pl25_damage_01[], pl25_damage_02[], pl25_damage_03[], pl25_damage_04[], pl25_damage_05[],
-	pl25_damage_06[], pl25_damage_07[], pl25_damage_08[], pl25_damage_10[], pl25_damage_11[],
-	pl25_damage_12[], pl25_damage_13[], pl25_damage_09[], pl25_damage_09_loop[], pl25_damage_16[],
-	pl25_damage_17[], pl25_damage_18[], pl25_damage_19[], pl25_damage_20[], pl25_damage_21[],
-	pl25_damage_22[], pl25_damage_23[], pl25_damage_24[], pl25_damage_25[], pl25_damage_26[],
-	pl25_damage_27[], pl25_damage_30[], pl25_damage_32[], pl25_damage_33[], pl25_damage_28[],
-	pl25_damage_29[], pl25_damage_31[], pl25_dizzy_00[], pl25_catch_00[], pl25_catch_00_loop[],
-	pl25_unused_00[], pl25_unused_01[], pl25_unused_02[], pl25_unused_03[], pl25_unused_04[],
-	pl25_unused_05[], pl25_unused_06[], pl25_unused_07[], pl25_unused_08[], pl25_unused_09[],
-	pl25_unused_10[], pl25_unused_11[], pl25_unused_12[], pl25_unused_13[], pl25_unused_14[],
-	pl25_unused_15[], pl25_unused_16[], pl25_unused_17[], pl25_unused_18[], pl25_unused_19[],
-	pl25_unused_20[], pl25_unused_21[], pl25_unused_22[], pl25_unused_23[], pl25_unused_24[],
-	pl25_unused_25[], pl25_unused_26[], pl25_unused_27[], pl25_unused_28[], pl25_unused_29[],
-	pl25_unused_30[], pl25_unused_31[], pl25_unused_32[], pl25_unused_33[], pl25_unused_34[],
-	pl25_unused_35[], pl25_unused_36[], pl25_unused_37[], pl25_unused_38[], pl25_unused_39[],
-	pl25_unused_40[], pl25_unused_41[], pl25_unused_42[], pl25_unused_43[], pl25_unused_44[],
-	pl25_unused_45[], pl25_unused_46[], pl25_unused_47[], pl25_unused_48[], pl25_unused_49[],
-	pl25_unused_50[], pl25_unused_51[], pl25_unused_52[], pl25_unused_53[], pl25_unused_54[],
-	pl25_unused_55[], pl25_unused_56[], pl25_unused_57[], pl25_unused_58[], pl25_unused_59[],
-	pl25_unused_60[], pl25_unused_61[], pl25_unused_62[], pl25_unused_63[], pl25_unused_64[],
-	pl25_unused_65[], pl25_unused_66[], pl25_unused_67[], pl25_unused_68[], pl25_unused_69[],
-	pl25_unused_70[], pl25_unused_71[], pl25_unused_72[], pl25_unused_73[], pl25_unused_74[],
-	pl25_catch_07[], pl25_catch_01[], pl25_catch_02[], pl25_catch_03[], pl25_catch_04[],
-	pl25_catch_04_loop[], pl25_catch_05[], pl25_catch_06[], pl25_unused_75[], pl25_catch_08[],
-	pl25_caught_00[], pl25_caught_01[], pl25_caught_02[], pl25_caught_03[], pl25_caught_04[],
-	pl25_caught_05[], pl25_caught_06[], pl25_caught_07[], pl25_caught_08[], pl25_caught_09[],
-	pl25_caught_10[], pl25_caught_11[], pl25_caught_12[], pl25_caught_13[], pl25_caught_14[],
-	pl25_caught_15[], pl25_caught_16[], pl25_caught_17[], pl25_caught_18[], pl25_caught_19[],
-	pl25_caught_20[], pl25_caught_21[], pl25_special_00[], pl25_special_11[], pl25_special_07[],
-	pl25_extra_00[], pl25_extra_00_loop[], pl25_extra_01[], pl25_special_08[], pl25_special_09[],
-	pl25_special_10[], pl25_special_01[], pl25_special_02[], pl25_extra_02[], pl25_extra_02_loop[],
-	pl25_extra_03[], pl25_special_03[], pl25_special_04[], pl25_extra_04[], pl25_extra_04_loop[],
-	pl25_extra_05[], pl25_extra_06[], pl25_extra_07[], pl25_unused_76[], pl25_extra_08[],
-	pl25_extra_09[], pl25_extra_10[], pl25_extra_11[], pl25_extra_12[], pl25_special_12[],
-	pl25_extra_13[], pl25_extra_13_loop[], pl25_extra_14[], pl25_special_13[], pl25_extra_15[],
-	pl25_change_04[], pl25_change_04_loop[], pl25_special_05[], pl25_special_06[], pl25_super_00[],
-	pl25_super_06_loop[], pl25_super_06[], pl25_super_02[], pl25_super_01[], pl25_super_07_loop[],
-	pl25_super_07[], pl25_super_03[], pl25_super_04[], pl25_super_08_loop[], pl25_super_08[],
-	pl25_super_05[], pl25_grp25_00[], pl25_grp25_01[];
-extern const Sint32 *const pl25_stand_tbl[], *const pl25_jump_tbl[], *const pl25_dash_tbl[],
-	*const pl25_crouch_tbl[], *const pl25_turn_tbl[], *const pl25_guard_tbl[],
-	*const pl25_air_guard_tbl[], *const pl25_stand_p_tbl[], *const pl25_stand_k_tbl[],
-	*const pl25_crouch_p_tbl[], *const pl25_crouch_k_tbl[], *const pl25_jump_p_tbl[],
-	*const pl25_jump_k_tbl[], *const pl25_damage_tbl[], *const pl25_dizzy_tbl[],
-	*const pl25_catch_tbl[], *const pl25_caught_tbl[], *const pl25_get_up_tbl[],
-	*const pl25_appear_tbl[], *const pl25_win_tbl[], *const pl25_extra_tbl[],
-	*const pl25_special_tbl[], *const pl25_super_tbl[], *const pl25_effect_tbl[],
-	*const pl25_change_tbl[], *const pl25_grp25_tbl[];
+extern const Sint32 pl25_stand_00[], pl25_stand_02[], pl25_stand_03[], pl25_jump_00[], pl25_jump_00_loop[], pl25_jump_01[],
+	pl25_jump_01_loop[], pl25_jump_02[], pl25_jump_02_loop[], pl25_jump_06[], pl25_jump_09[], pl25_jump_07[],
+	pl25_jump_07_loop[], pl25_jump_08[], pl25_jump_08_loop[], pl25_jump_03[], pl25_dash_00[], pl25_dash_00_loop[],
+	pl25_dash_02[], pl25_crouch_00[], pl25_crouch_01[], pl25_crouch_02[], pl25_turn_00[], pl25_turn_01[],
+	pl25_guard_00[], pl25_guard_01[], pl25_guard_04[], pl25_guard_05[], pl25_stand_p_00[], pl25_stand_p_03[],
+	pl25_stand_p_01[], pl25_stand_p_04[], pl25_stand_p_02[], pl25_stand_p_05[], pl25_stand_k_00[], pl25_stand_k_03[],
+	pl25_stand_k_01[], pl25_stand_k_04[], pl25_stand_k_02[], pl25_stand_k_05[], pl25_air_guard_00[], pl25_air_guard_01[],
+	pl25_crouch_p_00[], pl25_crouch_p_03[], pl25_crouch_p_01[], pl25_crouch_p_04[], pl25_crouch_p_02[], pl25_crouch_p_05[],
+	pl25_crouch_k_00[], pl25_crouch_k_03[], pl25_crouch_k_03_loop[], pl25_crouch_k_06[], pl25_crouch_k_07[], pl25_crouch_k_08[],
+	pl25_crouch_k_01[], pl25_crouch_k_04[], pl25_crouch_k_04_loop[], pl25_crouch_k_02[], pl25_crouch_k_05[], pl25_crouch_k_05_loop[],
+	pl25_jump_p_00[], pl25_jump_p_06[], pl25_jump_p_01[], pl25_jump_p_07[], pl25_jump_p_02[], pl25_jump_p_08[],
+	pl25_jump_p_09[], pl25_jump_p_09_loop[], pl25_jump_p_10[], pl25_jump_k_00[], pl25_jump_k_06[], pl25_jump_k_09[],
+	pl25_jump_k_09_loop[], pl25_jump_k_12[], pl25_jump_k_01[], pl25_jump_k_07[], pl25_jump_k_10[], pl25_jump_k_10_loop[],
+	pl25_jump_k_13[], pl25_jump_k_02[], pl25_jump_k_08[], pl25_jump_k_11[], pl25_jump_k_11_loop[], pl25_jump_k_14[],
+	pl25_extra_16[], pl25_get_up_00[], pl25_get_up_01[], pl25_get_up_02[], pl25_get_up_03[], pl25_appear_00[],
+	pl25_win_00[], pl25_win_00_loop[], pl25_win_03[], pl25_win_03_loop[], pl25_win_01[], pl25_win_01_loop[],
+	pl25_win_02[], pl25_win_02_loop[], pl25_win_04[], pl25_effect_00[], pl25_effect_01[], pl25_effect_01_loop[],
+	pl25_change_01[], pl25_change_02[], pl25_change_02_loop[], pl25_change_03[], pl25_change_03_loop[], pl25_damage_00[],
+	pl25_damage_01[], pl25_damage_02[], pl25_damage_03[], pl25_damage_04[], pl25_damage_05[], pl25_damage_06[],
+	pl25_damage_07[], pl25_damage_08[], pl25_damage_10[], pl25_damage_11[], pl25_damage_12[], pl25_damage_13[],
+	pl25_damage_09[], pl25_damage_09_loop[], pl25_damage_16[], pl25_damage_17[], pl25_damage_18[], pl25_damage_19[],
+	pl25_damage_20[], pl25_damage_21[], pl25_damage_22[], pl25_damage_23[], pl25_damage_24[], pl25_damage_25[],
+	pl25_damage_26[], pl25_damage_27[], pl25_damage_30[], pl25_damage_32[], pl25_damage_33[], pl25_damage_28[],
+	pl25_damage_29[], pl25_damage_31[], pl25_dizzy_00[], pl25_catch_00[], pl25_catch_00_loop[], pl25_unused_00[],
+	pl25_unused_01[], pl25_unused_02[], pl25_unused_03[], pl25_unused_04[], pl25_unused_05[], pl25_unused_06[],
+	pl25_unused_07[], pl25_unused_08[], pl25_unused_09[], pl25_unused_10[], pl25_unused_11[], pl25_unused_12[],
+	pl25_unused_13[], pl25_unused_14[], pl25_unused_15[], pl25_unused_16[], pl25_unused_17[], pl25_unused_18[],
+	pl25_unused_19[], pl25_unused_20[], pl25_unused_21[], pl25_unused_22[], pl25_unused_23[], pl25_unused_24[],
+	pl25_unused_25[], pl25_unused_26[], pl25_unused_27[], pl25_unused_28[], pl25_unused_29[], pl25_unused_30[],
+	pl25_unused_31[], pl25_unused_32[], pl25_unused_33[], pl25_unused_34[], pl25_unused_35[], pl25_unused_36[],
+	pl25_unused_37[], pl25_unused_38[], pl25_unused_39[], pl25_unused_40[], pl25_unused_41[], pl25_unused_42[],
+	pl25_unused_43[], pl25_unused_44[], pl25_unused_45[], pl25_unused_46[], pl25_unused_47[], pl25_unused_48[],
+	pl25_unused_49[], pl25_unused_50[], pl25_unused_51[], pl25_unused_52[], pl25_unused_53[], pl25_unused_54[],
+	pl25_unused_55[], pl25_unused_56[], pl25_unused_57[], pl25_unused_58[], pl25_unused_59[], pl25_unused_60[],
+	pl25_unused_61[], pl25_unused_62[], pl25_unused_63[], pl25_unused_64[], pl25_unused_65[], pl25_unused_66[],
+	pl25_unused_67[], pl25_unused_68[], pl25_unused_69[], pl25_unused_70[], pl25_unused_71[], pl25_unused_72[],
+	pl25_unused_73[], pl25_unused_74[], pl25_catch_07[], pl25_catch_01[], pl25_catch_02[], pl25_catch_03[],
+	pl25_catch_04[], pl25_catch_04_loop[], pl25_catch_05[], pl25_catch_06[], pl25_unused_75[], pl25_catch_08[],
+	pl25_caught_00[], pl25_caught_01[], pl25_caught_02[], pl25_caught_03[], pl25_caught_04[], pl25_caught_05[],
+	pl25_caught_06[], pl25_caught_07[], pl25_caught_08[], pl25_caught_09[], pl25_caught_10[], pl25_caught_11[],
+	pl25_caught_12[], pl25_caught_13[], pl25_caught_14[], pl25_caught_15[], pl25_caught_16[], pl25_caught_17[],
+	pl25_caught_18[], pl25_caught_19[], pl25_caught_20[], pl25_caught_21[], pl25_special_00[], pl25_special_11[],
+	pl25_special_07[], pl25_extra_00[], pl25_extra_00_loop[], pl25_extra_01[], pl25_special_08[], pl25_special_09[],
+	pl25_special_10[], pl25_special_01[], pl25_special_02[], pl25_extra_02[], pl25_extra_02_loop[], pl25_extra_03[],
+	pl25_special_03[], pl25_special_04[], pl25_extra_04[], pl25_extra_04_loop[], pl25_extra_05[], pl25_extra_06[],
+	pl25_extra_07[], pl25_unused_76[], pl25_extra_08[], pl25_extra_09[], pl25_extra_10[], pl25_extra_11[],
+	pl25_extra_12[], pl25_special_12[], pl25_extra_13[], pl25_extra_13_loop[], pl25_extra_14[], pl25_special_13[],
+	pl25_extra_15[], pl25_change_04[], pl25_change_04_loop[], pl25_special_05[], pl25_special_06[], pl25_super_00[],
+	pl25_super_06_loop[], pl25_super_06[], pl25_super_02[], pl25_super_01[], pl25_super_07_loop[], pl25_super_07[],
+	pl25_super_03[], pl25_super_04[], pl25_super_08_loop[], pl25_super_08[], pl25_super_05[], pl25_grp25_00[],
+	pl25_grp25_01[];
+extern const Sint32 *const pl25_stand_tbl[], *const pl25_jump_tbl[], *const pl25_dash_tbl[], *const pl25_crouch_tbl[], *const pl25_turn_tbl[],
+	*const pl25_guard_tbl[], *const pl25_air_guard_tbl[], *const pl25_stand_p_tbl[], *const pl25_stand_k_tbl[], *const pl25_crouch_p_tbl[],
+	*const pl25_crouch_k_tbl[], *const pl25_jump_p_tbl[], *const pl25_jump_k_tbl[], *const pl25_damage_tbl[], *const pl25_dizzy_tbl[],
+	*const pl25_catch_tbl[], *const pl25_caught_tbl[], *const pl25_get_up_tbl[], *const pl25_appear_tbl[], *const pl25_win_tbl[],
+	*const pl25_extra_tbl[], *const pl25_special_tbl[], *const pl25_super_tbl[], *const pl25_effect_tbl[], *const pl25_change_tbl[],
+	*const pl25_grp25_tbl[];
 
 /* the sprites' sizes and turns, by a frame's zoom number */
 const SPR_PRM spr_prm_25[16] = {
-	{ 0, 0, 0, 0, 0, 0, 0, 0 },
-	{ 1000, 1000, 0, 0, 0, 0, 0, 0 },
-	{ 1000, 1000, 0, 0, 0, 0, 0, 0 },
-	{ 1000, 1000, 0, 0, 0, 0, 0, 0 },
-	{ 1000, 1000, 0, 0, 0, 0, 0, 0 },
-	{ 1000, 1000, 0, 0, 0, 0, 0, 0 },
-	{ 1000, 1000, 0, 0, 0, 0, 0, 0 },
-	{ 1000, 1000, 0, 0, 0, 0, 0, 0 },
-	{ 1000, 1000, 0, 0, 0, 0, 0, 0 },
-	{ 1000, 1000, 0, 0, 0, 0, 0, 0 },
-	{ 1000, 1000, 0, 0, 0, 0, 0, 0 },
-	{ 1000, 1000, 0, 0, 0, 0, 0, 0 },
-	{ 1000, 1000, 0, 0, 0, 0, 0, 0 },
-	{ 1000, 1000, 0, 0, 0, 0, 0, 0 },
-	{ 1000, 1000, 0, 0, 0, 0, 0, 0 },
-	{ 1000, 1000, 0, 0, 0, 0, 0, 0 },
+	{    0,    0,    0,    0,    0,    0,    0,    0 },
+	{ 1000, 1000,    0,    0,    0,    0,    0,    0 },
+	{ 1000, 1000,    0,    0,    0,    0,    0,    0 },
+	{ 1000, 1000,    0,    0,    0,    0,    0,    0 },
+	{ 1000, 1000,    0,    0,    0,    0,    0,    0 },
+	{ 1000, 1000,    0,    0,    0,    0,    0,    0 },
+	{ 1000, 1000,    0,    0,    0,    0,    0,    0 },
+	{ 1000, 1000,    0,    0,    0,    0,    0,    0 },
+	{ 1000, 1000,    0,    0,    0,    0,    0,    0 },
+	{ 1000, 1000,    0,    0,    0,    0,    0,    0 },
+	{ 1000, 1000,    0,    0,    0,    0,    0,    0 },
+	{ 1000, 1000,    0,    0,    0,    0,    0,    0 },
+	{ 1000, 1000,    0,    0,    0,    0,    0,    0 },
+	{ 1000, 1000,    0,    0,    0,    0,    0,    0 },
+	{ 1000, 1000,    0,    0,    0,    0,    0,    0 },
+	{ 1000, 1000,    0,    0,    0,    0,    0,    0 },
 };
 
 /* the groups */
@@ -271,8 +257,6 @@ const Sint32 *const pl25_grp25_tbl[] = {
 	pl25_grp25_01, pl25_grp25_01, pl25_grp25_01, pl25_grp25_01, pl25_grp25_01, pl25_grp25_01,
 	0,
 };
-
-	/*         prm  type   ctr          end    spr  prio  shadow              atck  flag1          se  zoom  unk  flag2   rival  box */
 
 /* Char_Stand 0: act_stand, appear_move, act_change_gattai_move, act_change_zero_move, ...
    Char_Stand 1
@@ -583,7 +567,7 @@ const Sint32 pl25_stand_p_04[] = {
 const Sint32 pl25_stand_p_02[] = {
 	CG_FRAME(    0,    0,    4,           0,   217, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,  48 ),
 	CG_FRAME(    0,    0,    2,           0,   269, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,  48 ),
-	CG_FRAME( 0x80,    0,    6,           0,   270, 0x80,   0x00,              ATK,  0x00,       0x04,    0,   0,     0,      0,  11 ),
+	CG_FRAME( -128,    0,    6,           0,   270, 0x80,   0x00,              ATK,  0x00,       0x04,    0,   0,     0,      0,  11 ),
 	CG_FRAME(    0,    0,   14,           0,   271, 0x80,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,  48 ),
 	CG_FRAME(    0,    0,    6, END_OF_DATA,   217, 0x80,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,  48 ),
 	CG_NEXT( pl25_stand_p_02 ),
@@ -595,7 +579,7 @@ const Sint32 pl25_stand_p_05[] = {
 	CG_FRAME(    0,    0,    6,           0,   130, 0x80,   0x0a,              ATK,  0x00,          0,    0,   0,     0,      0,  48 ),
 	CG_FRAME(    0,    0,    2,           0,   131, 0x80,   0x0a,              ATK,  0x00,       0x04,    0,   0,     0,      0,  48 ),
 	CG_FRAME(    0,    0,    1,           0,   132, 0x80,   0x0a,              ATK,  0x00,          0,    0,   0,     0,      0,  48 ),
-	CG_FRAME( 0x80,    0,    4,           0,   136, 0x80,   0x48,              ATK,  0x00,          0,    0,   0,     0,      0,  10 ),
+	CG_FRAME( -128,    0,    4,           0,   136, 0x80,   0x48,              ATK,  0x00,          0,    0,   0,     0,      0,  10 ),
 	CG_FRAME(    0,    0,    7,           0,   136, 0x80,   0x48,              ATE,  0x00,          0,    0,   0,     0,      0,  53 ),
 	CG_FRAME(    0,    0,    1,           0,   137, 0x80,   0x48,              ATE,  0x00,          0,    0,   0,     0,      0,  53 ),
 	CG_FRAME(    0,    0,    8,           0,   138, 0x80,   0x48,              ATE,  0x00,          0,    0,   0,     0,      0,  53 ),
@@ -744,7 +728,7 @@ const Sint32 pl25_crouch_p_04[] = {
 /* Char_Crouch_P 2 (heavy) */
 const Sint32 pl25_crouch_p_02[] = {
 	CG_FRAME(    0,    0,    6,           0,   279, 0x80,   0x40,              ATK,  0x00,          0,    0,   0,     0,      0,   2 ),
-	CG_FRAME( 0x80,    0,    6,           0,   280, 0x80,   0x40,              ATK,  0x00,          0,    0,   0,     0,      0,  19 ),
+	CG_FRAME( -128,    0,    6,           0,   280, 0x80,   0x40,              ATK,  0x00,          0,    0,   0,     0,      0,  19 ),
 	CG_FRAME(    0,    0,   12,           0,   281, 0x80,   0x40,              ATE,  0x00,          0,    0,   0,     0,      0,   2 ),
 	CG_FRAME(    0,    0,    6, END_OF_DATA,   279, 0x80,   0x40,              ATE,  0x00,          0,    0,   0,     0,      0,   2 ),
 	CG_NEXT( pl25_crouch_p_02 ),
@@ -755,7 +739,7 @@ const Sint32 pl25_crouch_p_05[] = {
 	CG_FRAME(    0,    0,    6,           0,   159, 0x80,   0x40,              ATK,  0x00,          0,    0,   0,     0,      0,  49 ),
 	CG_FRAME(    0,    0,    1,           0,   160, 0x80,   0x40,              ATK,  0x00,          0,    0,   0,     0,      0,  49 ),
 	CG_FRAME(    0,    0,    1,           0,   161, 0x80,   0x40,              ATK,  0x00,          0,    0,   0,     0,      0,  49 ),
-	CG_FRAME( 0x80,    0,    4,           0,   162, 0x80,   0x40,              ATK,  0x00,          0,    0,   0,     0,      0,  90 ),
+	CG_FRAME( -128,    0,    4,           0,   162, 0x80,   0x40,              ATK,  0x00,          0,    0,   0,     0,      0,  90 ),
 	CG_FRAME(    0,    0,    7,           0,   162, 0x80,   0x40,              ATE,  0x00,          0,    0,   0,     0,      0,  91 ),
 	CG_FRAME(    0,    0,    1,           0,   163, 0x80,   0x40,              ATE,  0x00,          0,    0,   0,     0,      0,  91 ),
 	CG_FRAME(    0,    0,    8,           0,   164, 0x80,   0x40,              ATE,  0x00,          0,    0,   0,     0,      0,  91 ),
@@ -1306,16 +1290,16 @@ const Sint32 pl25_change_03_loop[] = {
 
 /* Char_Damage 0: dm_freeze, dm_freeze_air, caught_dm */
 const Sint32 pl25_damage_00[] = {
-	CG_FRAME( 0x80,    0,    2,           0,   316, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
-	CG_FRAME( 0x81,    0,    6,           0,   317, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
+	CG_FRAME( -128,    0,    2,           0,   316, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
+	CG_FRAME( -127,    0,    6,           0,   317, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
 	CG_FRAME(    0,    0,    3, END_OF_DATA,   316, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
 	CG_NEXT( pl25_damage_00 ),
 };
 
 /* Char_Damage 1 */
 const Sint32 pl25_damage_01[] = {
-	CG_FRAME( 0x80,    0,    2,           0,   317, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
-	CG_FRAME( 0x81,    0,    8,           0,   318, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
+	CG_FRAME( -128,    0,    2,           0,   317, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
+	CG_FRAME( -127,    0,    8,           0,   318, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
 	CG_FRAME(    0,    0,    4,           0,   317, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
 	CG_FRAME(    0,    0,    4, END_OF_DATA,   316, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
 	CG_NEXT( pl25_damage_01 ),
@@ -1323,8 +1307,8 @@ const Sint32 pl25_damage_01[] = {
 
 /* Char_Damage 2 */
 const Sint32 pl25_damage_02[] = {
-	CG_FRAME( 0x80,    0,    4,           0,   318, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
-	CG_FRAME( 0x81,    0,    6,           0,   319, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
+	CG_FRAME( -128,    0,    4,           0,   318, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
+	CG_FRAME( -127,    0,    6,           0,   319, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
 	CG_FRAME(    0,    0,    6,           0,   318, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
 	CG_FRAME(    0,    0,    4,           0,   317, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
 	CG_FRAME(    0,    0,    4, END_OF_DATA,   316, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
@@ -1333,16 +1317,16 @@ const Sint32 pl25_damage_02[] = {
 
 /* Char_Damage 3 */
 const Sint32 pl25_damage_03[] = {
-	CG_FRAME( 0x80,    0,    2,           0,   320, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
-	CG_FRAME( 0x81,    0,    6,           0,   321, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
+	CG_FRAME( -128,    0,    2,           0,   320, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
+	CG_FRAME( -127,    0,    6,           0,   321, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
 	CG_FRAME(    0,    0,    3, END_OF_DATA,   320, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
 	CG_NEXT( pl25_damage_03 ),
 };
 
 /* Char_Damage 4 */
 const Sint32 pl25_damage_04[] = {
-	CG_FRAME( 0x80,    0,    2,           0,   321, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
-	CG_FRAME( 0x81,    0,    8,           0,   322, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
+	CG_FRAME( -128,    0,    2,           0,   321, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
+	CG_FRAME( -127,    0,    8,           0,   322, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
 	CG_FRAME(    0,    0,    4,           0,   321, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
 	CG_FRAME(    0,    0,    4, END_OF_DATA,   320, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
 	CG_NEXT( pl25_damage_04 ),
@@ -1350,8 +1334,8 @@ const Sint32 pl25_damage_04[] = {
 
 /* Char_Damage 5 */
 const Sint32 pl25_damage_05[] = {
-	CG_FRAME( 0x80,    0,    4,           0,   322, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
-	CG_FRAME( 0x81,    0,    6,           0,   323, 0x80,   0x14,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
+	CG_FRAME( -128,    0,    4,           0,   322, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
+	CG_FRAME( -127,    0,    6,           0,   323, 0x80,   0x14,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
 	CG_FRAME(    0,    0,    6,           0,   322, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
 	CG_FRAME(    0,    0,    4,           0,   321, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
 	CG_FRAME(    0,    0,    4, END_OF_DATA,   320, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
@@ -1360,24 +1344,24 @@ const Sint32 pl25_damage_05[] = {
 
 /* Char_Damage 6 */
 const Sint32 pl25_damage_06[] = {
-	CG_FRAME( 0x81,    0,    8,           0,   324, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
+	CG_FRAME( -127,    0,    8,           0,   324, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
 	CG_FRAME(    0,    0,    3, END_OF_DATA,   324, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
 	CG_NEXT( pl25_damage_06 ),
 };
 
 /* Char_Damage 7 */
 const Sint32 pl25_damage_07[] = {
-	CG_FRAME( 0x80,    0,    4,           0,   324, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
-	CG_FRAME( 0x81,    0,    8,           0,   325, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
+	CG_FRAME( -128,    0,    4,           0,   324, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
+	CG_FRAME( -127,    0,    8,           0,   325, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
 	CG_FRAME(    0,    0,    6, END_OF_DATA,   324, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
 	CG_NEXT( pl25_damage_07 ),
 };
 
 /* Char_Damage 8 */
 const Sint32 pl25_damage_08[] = {
-	CG_FRAME( 0x80,    0,    2,           0,   324, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
-	CG_FRAME( 0x80,    0,    4,           0,   325, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
-	CG_FRAME( 0x81,    0,    6,           0,   326, 0x80,   0x54,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
+	CG_FRAME( -128,    0,    2,           0,   324, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
+	CG_FRAME( -128,    0,    4,           0,   325, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
+	CG_FRAME( -127,    0,    6,           0,   326, 0x80,   0x54,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
 	CG_FRAME(    0,    0,    6,           0,   325, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
 	CG_FRAME(    0,    0,    6, END_OF_DATA,   324, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   2 ),
 	CG_NEXT( pl25_damage_08 ),
@@ -1385,17 +1369,17 @@ const Sint32 pl25_damage_08[] = {
 
 /* Char_Damage 10: dm_ko_blow */
 const Sint32 pl25_damage_10[] = {
-	CG_FRAME( 0x80,    0,    2,           0,   327, 0x80,   0x20,                0,  0x00,          0,    0,   0,     0,      0,   3 ),
-	CG_FRAME( 0x81,    0,    4,           0,   328, 0x80,   0x20,                0,  0x00,          0,    0,   0,     0,      0,   3 ),
+	CG_FRAME( -128,    0,    2,           0,   327, 0x80,   0x20,                0,  0x00,          0,    0,   0,     0,      0,   3 ),
+	CG_FRAME( -127,    0,    4,           0,   328, 0x80,   0x20,                0,  0x00,          0,    0,   0,     0,      0,   3 ),
 	CG_FRAME(    0,    0,    4, END_OF_DATA,   327, 0x80,   0x20,                0,  0x00,          0,    0,   0,     0,      0,   3 ),
 	CG_NEXT( pl25_damage_10 ),
 };
 
 /* Char_Damage 11 */
 const Sint32 pl25_damage_11[] = {
-	CG_FRAME( 0x80,    0,    1,           0,   327, 0x80,   0x20,                0,  0x00,          0,    0,   0,     0,      0,   3 ),
-	CG_FRAME( 0x80,    0,    2,           0,   328, 0x80,   0x20,                0,  0x00,          0,    0,   0,     0,      0,   3 ),
-	CG_FRAME( 0x81,    0,    4,           0,   329, 0x80,   0x20,                0,  0x00,          0,    0,   0,     0,      0,   3 ),
+	CG_FRAME( -128,    0,    1,           0,   327, 0x80,   0x20,                0,  0x00,          0,    0,   0,     0,      0,   3 ),
+	CG_FRAME( -128,    0,    2,           0,   328, 0x80,   0x20,                0,  0x00,          0,    0,   0,     0,      0,   3 ),
+	CG_FRAME( -127,    0,    4,           0,   329, 0x80,   0x20,                0,  0x00,          0,    0,   0,     0,      0,   3 ),
 	CG_FRAME(    0,    0,    2,           0,   328, 0x80,   0x20,                0,  0x00,          0,    0,   0,     0,      0,   3 ),
 	CG_FRAME(    0,    0,    1, END_OF_DATA,   327, 0x80,   0x20,                0,  0x00,          0,    0,   0,     0,      0,   3 ),
 	CG_NEXT( pl25_damage_11 ),
@@ -1403,8 +1387,8 @@ const Sint32 pl25_damage_11[] = {
 
 /* Char_Damage 12 */
 const Sint32 pl25_damage_12[] = {
-	CG_FRAME( 0x80,    0,    4,           0,   329, 0x80,   0x20,                0,  0x00,          0,    0,   0,     0,      0,   3 ),
-	CG_FRAME( 0x81,    0,    2,           0,   330, 0x80,   0x20,                0,  0x00,          0,    0,   0,     0,      0,   3 ),
+	CG_FRAME( -128,    0,    4,           0,   329, 0x80,   0x20,                0,  0x00,          0,    0,   0,     0,      0,   3 ),
+	CG_FRAME( -127,    0,    2,           0,   330, 0x80,   0x20,                0,  0x00,          0,    0,   0,     0,      0,   3 ),
 	CG_FRAME(    0,    0,    2,           0,   329, 0x80,   0x20,                0,  0x00,          0,    0,   0,     0,      0,   3 ),
 	CG_FRAME(    0,    0,    1,           0,   328, 0x80,   0x20,                0,  0x00,          0,    0,   0,     0,      0,   3 ),
 	CG_FRAME(    0,    0,    1, END_OF_DATA,   327, 0x80,   0x20,                0,  0x00,          0,    0,   0,     0,      0,   3 ),
@@ -1624,19 +1608,19 @@ const Sint32 pl25_dizzy_00[] = {
 
 /* Char_Catch 0: com_catch_set */
 const Sint32 pl25_catch_00[] = {
-	CG_FRAME(    0,    0,    8,           0,   201, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0, 0x0001,   1 ),
-	CG_FRAME(    0,    0,    8,           0,   202, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0, 0x0002,   1 ),
+	CG_FRAME(    0,    0,    8,           0,   201, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      1,   1 ),
+	CG_FRAME(    0,    0,    8,           0,   202, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      2,   1 ),
 };
 
 const Sint32 pl25_catch_00_loop[] = {
-	CG_FRAME(    0,    0,   10,           0,   203, 0x80,   0x00,                0,  0x01,          0,    0,   0,     0, 0x0003,   1 ),
-	CG_FRAME(    0,    0,    4,           0,   204, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0, 0x0004,   1 ),
-	CG_FRAME(    0,    1,    4,           0,   205, 0x80,   0x00,                0,  0x00,       0x14,    0,   0,     0, 0x0005,   1 ),
-	CG_FRAME(    0,    0,   12, END_OF_DATA,   206, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0, 0x0006,   1 ),
+	CG_FRAME(    0,    0,   10,           0,   203, 0x80,   0x00,                0,  0x01,          0,    0,   0,     0,      3,   1 ),
+	CG_FRAME(    0,    0,    4,           0,   204, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      4,   1 ),
+	CG_FRAME(    0,    1,    4,           0,   205, 0x80,   0x00,                0,  0x00,       0x14,    0,   0,     0,      5,   1 ),
+	CG_FRAME(    0,    0,   12, END_OF_DATA,   206, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      6,   1 ),
 	CG_NEXT( pl25_catch_00_loop ),
 };
 
-const Sint32 pl25_unused_00[] = {	/* nothing reaches it */
+const Sint32 pl25_unused_00[] = {
 	0x000a0000,
 };
 
@@ -1948,9 +1932,9 @@ const Sint32 pl25_catch_07[] = {
 
 /* Char_Catch 1: nml_p_set */
 const Sint32 pl25_catch_01[] = {
-	CG_FRAME(    0,    0,    2,           0,   201, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0, 0x0007,   1 ),
-	CG_FRAME(    0,    0,    4,           0,   202, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0, 0x0008,   1 ),
-	CG_FRAME(    0,    0,    4,           0,   195, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0, 0x0009,   1 ),
+	CG_FRAME(    0,    0,    2,           0,   201, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      7,   1 ),
+	CG_FRAME(    0,    0,    4,           0,   202, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      8,   1 ),
+	CG_FRAME(    0,    0,    4,           0,   195, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      9,   1 ),
 	CG_FRAME(    0,    0,    4,           0,   196, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0, 0x000a,   1 ),
 	CG_FRAME(    0,    0,    4,           0,   197, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0, 0x000b,   1 ),
 	CG_FRAME(    0,    0,    8,           0,   198, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0, 0x000c,   1 ),
@@ -2026,7 +2010,7 @@ const Sint32 pl25_catch_05[] = {
 
 /* Char_Catch 6: nml_k_set */
 const Sint32 pl25_catch_06[] = {
-	CG_FRAME(    0,    0,    8,           0,   201, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0, 0x0001,   1 ),
+	CG_FRAME(    0,    0,    8,           0,   201, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      1,   1 ),
 	CG_FRAME(    0,    0,    6,           0,   297, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0, 0x001b,  48 ),
 	CG_FRAME(    0,   -1,    1,           0,   298, 0x80,   0x00,                0,  0x00,       0x03,    0,   0,     0, 0x001c,  48 ),
 	CG_FRAME(    0,    0,    5,           0,   298, 0x80,   0x00,                0,  0x00, 0x02 | CSE,    0,   0,     0, 0x001c,  48 ),
@@ -2041,7 +2025,7 @@ const Sint32 pl25_catch_06[] = {
 	CG_NEXT( pl25_catch_06 ),
 };
 
-const Sint32 pl25_unused_75[] = {	/* nothing reaches it */
+const Sint32 pl25_unused_75[] = {
 	CG_FRAME(    0,    0,    8,           0,   101, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0, 0x001d,   0 ),
 	CG_FRAME(    0,    0,    6,           0,   303, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0, 0x001e,   0 ),
 	CG_FRAME(    0,   -1,    6,           0,   304, 0x80,   0x00,                0,  0x00,       0x03,    0,   0,     0, 0x001f,   0 ),
@@ -2264,7 +2248,7 @@ const Sint32 pl25_extra_01[] = {
 
 /* Char_Special 8 */
 const Sint32 pl25_special_08[] = {
-	CG_FRAME(    0, 0x80,   60,           0,   296, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,  48 ),
+	CG_FRAME(    0, -128,   60,           0,   296, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,  48 ),
 	CG_FRAME(    0,    0,    6,           0,   297, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,  48 ),
 	CG_FRAME(    0,    0,    6,           0,   298, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,  48 ),
 	CG_FRAME(    0,    0,    6,           0,   299, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,  48 ),
@@ -2275,7 +2259,7 @@ const Sint32 pl25_special_08[] = {
 
 /* Char_Special 9 */
 const Sint32 pl25_special_09[] = {
-	CG_FRAME(    0, 0x80,   60,           0,   302, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,  49 ),
+	CG_FRAME(    0, -128,   60,           0,   302, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,  49 ),
 	CG_FRAME(    0,    0,    6,           0,   303, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,  49 ),
 	CG_FRAME(    0,    0,    6,           0,   304, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,  49 ),
 	CG_FRAME(    0,    0,    6,           0,   305, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,  49 ),
@@ -2286,7 +2270,7 @@ const Sint32 pl25_special_09[] = {
 
 /* Char_Special 10 */
 const Sint32 pl25_special_10[] = {
-	CG_FRAME(    0, 0x80,   60,           0,   308, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,  50 ),
+	CG_FRAME(    0, -128,   60,           0,   308, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,  50 ),
 	CG_FRAME(    0,    0,    6,           0,   309, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,  50 ),
 	CG_FRAME(    0,    0,    6,           0,   310, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,  50 ),
 	CG_FRAME(    0,    0,    6,           0,   311, 0x80,   0x00,                0,  0x00,          0,    0,   0,     0,      0,  50 ),
@@ -2430,7 +2414,7 @@ const Sint32 pl25_extra_07[] = {
 	CG_NEXT( pl25_extra_06 ),
 };
 
-const Sint32 pl25_unused_76[] = {	/* nothing reaches it */
+const Sint32 pl25_unused_76[] = {
 	CG_FRAME(    0,    0,    3,           0,   434, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,   0 ),
 	CG_FRAME(    0,    0,    3,           0,   435, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,   0 ),
 	CG_FRAME(    0,    0,    3,           0,   436, 0x80,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,   0 ),
