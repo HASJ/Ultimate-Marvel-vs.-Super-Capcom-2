@@ -180,7 +180,7 @@ vsync only lines each frame up with a refresh. `rate` in `mvc2.cfg` changes the 
   `(stopped)` when the game ended or the disc was opened again first. The game's reads and its pictures are the same
   with it and without;
 - `MVC2_PRESS=n:key,...` has player 1 press start, up, down, left, right or b1 to b6 at frame n, and
-  `n:coin` and `n:switch` put a coin in or switch versions; `n:pause` pauses and, `MVC2_PAUSE_TURNS` (60) turns
+  `n:coin` puts a coin in; `n:pause` pauses and, `MVC2_PAUSE_TURNS` (60) turns
   later, carries on again (`P` or `Pause` pauses a play by hand, not in netplay or while a replay plays); `n:soft` and `n:gpu` change the renderer once
   frame n is shown, as the settings menu does; `n:minimize` and `n:restore` minimize the window and bring it back
   once frame n is shown, each with a line in the log (a test run's hidden window stays hidden and is only taken as
@@ -485,7 +485,6 @@ controllers SDL doesn't know.
 | 9                            | the arcade's service button                                       |
 | F3                           | frame times and frame rate                                        |
 | P, Pause                     | pause and carry on (P only when no control uses it; not in netplay) |
-| F9                           | switch to the other version                                       |
 | F10                          | scaling: `aspect` (4:3), `integer` (whole multiples) or `stretch` |
 | F11, Alt+Enter               | full screen, `desktop` or `exclusive` (`fullscreen` in mvc2.cfg)  |
 | Escape                       | quit                                                              |
@@ -758,6 +757,3 @@ command line or in environment variables are relative to the current folder. For
     dc = D:/games/mvc2-disc
     mode = dc
     render = exact
-
-F9 switches to the other version while playing, if its data was found too. It's a fresh start, exactly as if you'd
-started that version from the command line.

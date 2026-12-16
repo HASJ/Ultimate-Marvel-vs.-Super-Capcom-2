@@ -103,7 +103,6 @@ void host_set_input(const HOST_INPUT* in) {
 }
 
 static unsigned presented;
-static int switch_req;      /* F9 */
 static int coin_req;
 static int pause_req;       /* MVC2_PRESS's pause: a test's own, the pause kept MVC2_PAUSE_TURNS (60) turns */
 static int select_req[2];   /* a test run's "select" press */
@@ -114,7 +113,7 @@ int host_is_headless(void) {
     return test_run;
 }
 
-/* MVC2_PRESS=[n][+dur]:[p1:|p2:]key,...: player holds key for dur frames (default 5); coin/switch/select/pause at n;
+/* MVC2_PRESS=[n][+dur]:[p1:|p2:]key,...: player holds key for dur frames (default 5); coin/select/pause at n;
    soft/gpu at n are renderer_press's */
 static void pressed(uint32_t out_bits[2]) {
     static const struct {
@@ -153,9 +152,7 @@ static void pressed(uint32_t out_bits[2]) {
                 pl = 1;
                 keyname += 3;
             }
-            if (presented == at && strcmp(keyname, "switch") == 0) {
-                switch_req = 1;
-            } else if (presented == at && strcmp(keyname, "coin") == 0) {
+            if (presented == at && strcmp(keyname, "coin") == 0) {
                 if (coin_at != at) {
                     coin_req = 1;
                     coin_at = at;
@@ -2873,9 +2870,6 @@ int main(int argc, char** argv) {
 #endif
                 quit = 1;
             }
-            if (e.type == SDL_EVENT_KEY_DOWN && key_sym(&e) == SDLK_F9 && !e.key.repeat) {
-                switch_req = 1;
-            }
         }
         {
             /* the text fields take typed text (and the IME's) while one is open */
@@ -2946,12 +2940,11 @@ int main(int argc, char** argv) {
         }
         read_input();
         training_filter_input(&input);
-        if (switch_req || restart_req) {
-            int other = switch_req;
-            switch_req = restart_req = 0;
+        if (restart_req) {
+            restart_req = 0;
             versus_rec_stop();
             sdl_save_flush();       /* the GPU stops and starts again in sdl_restart_hook, through host_restart */
-            if (other ? !switch_game() : (host_restart(), !start_game())) {
+            if (host_restart(), !start_game()) {
                 not_started();
                 quit = 1;
                 continue;
