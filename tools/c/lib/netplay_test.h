@@ -71,7 +71,8 @@ typedef struct {
 
 /* spawn_mvc2dc(mvc2dc, dist_dir, cfg_dir, args, env_extra): makes cfg_dir, removes its mvc2.log, and starts
  * [mvc2dc, "--config", cfg_dir.as_posix(), *args] in dist_dir with this environment plus
- * SDL_WINDOW_ACTIVATE_WHEN_SHOWN=0, SDL_WINDOW_ACTIVATE_WHEN_RAISED=0 and env_extra (nextra "NAME", "value" pairs). */
+ * SDL_WINDOW_ACTIVATE_WHEN_SHOWN=0, SDL_WINDOW_ACTIVATE_WHEN_RAISED=0, MVC2_CONFIG=cfg_dir (the game ignores --config
+ * today: A13) and env_extra (nextra "NAME", "value" pairs). */
 bool np_spawn_mvc2dc(const char *mvc2dc, const char *dist, const char *cfg, const char *const *args, size_t nargs,
                      const char *const *env_extra, size_t nextra, NpChild *c, char **err);
 /* run_mvc2dc(...): spawn, wait up to timeout_s, and return the log text in *log. False on a time-out (the game is

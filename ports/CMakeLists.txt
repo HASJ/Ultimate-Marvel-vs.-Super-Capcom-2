@@ -61,8 +61,8 @@ option(MVC2_MISTER "the MiSTer front end" OFF)
 # two players over UDP with rollback or delay-based (port/net, GekkoNet in port/ext/gekkonet: C++20), on the PC, Linux
 # and the MiSTer; delay-based alone on the 3DS
 option(MVC2_NETPLAY "netplay (PC, Linux, MiSTer and 3DS)" ON)
-# Linux: netplay's code (port/net, GekkoNet, the relay) with ASan and UBSan, the game's own C without, for
-# tools/maint/net_attack.sh
+# Linux: netplay's code (port/net, GekkoNet, the relay) with ASan and UBSan, the game's own C without (no test uses it
+# today: the hostile-network test, test_net_attack, was deleted)
 option(MVC2_NET_SAN "netplay's code with ASan and UBSan (Linux, tests)" OFF)
 set(NET_SAN)
 if(MVC2_NET_SAN)
