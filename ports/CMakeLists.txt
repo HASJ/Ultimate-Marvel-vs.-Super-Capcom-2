@@ -583,7 +583,8 @@ file(GLOB ID_LIB CONFIGURE_DEPENDS ${GAME}/src/lib/libnaomi/nlmath.c ${GAME}/src
      ${GAME}/src/lib/libnaomi/*.h ${GAME}/symbols.txt ${GAME}/symbols_dc.txt ${GAME}/mvc2.sub ${GAME}/mvc2dc.sub)
 file(GLOB ID_POINTERS CONFIGURE_DEPENDS ${POINTERS}/pointers.tsv ${POINTERS}/pointers_dc.tsv)
 file(GLOB ID_PORT CONFIGURE_DEPENDS ${PORT}/game/*.c ${PORT}/naomi/*.c ${PORT}/nl/*.c ${PORT}/snd/*.c ${PORT}/dc/*.c
-     ${PORT}/sys/*.c ${PORT}/include/*.h ${PORT}/data/*.tsv ${PORT}/tools/fmac.py ${PORT}/tools/gen_host.py)
+     ${PORT}/sys/*.c ${PORT}/game/*.h ${PORT}/naomi/*.h ${PORT}/nl/*.h ${PORT}/snd/*.h ${PORT}/dc/*.h ${PORT}/sys/*.h
+     ${PORT}/include/*.h ${PORT}/data/*.tsv ${PORT}/tools/fmac.py ${PORT}/tools/gen_host.py)
 set(ID_ROWS)
 foreach(f ${ID_GAME} ${ID_LIB})
     string(APPEND ID_ROWS "game\t${GAME}\t${f}\n")
