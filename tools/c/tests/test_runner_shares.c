@@ -1,4 +1,5 @@
-/* Tests of runner_shares.c: the division of the suites among the parallel children, the reading of a child's output and of
+/* Tests of runner_shares.c: the division of the suites among the parallel children (with the two parts of pages_changed
+ * that go in one share), the reading of a child's output and of
  * the runner's command line; and of the runner's scratch folders: two top-level runs of the same build at once each get their
  * own <build>/test_tmp/r_* folder and remove it after a pass, and an MVC2_TEST_TMP the caller sets is used as it is.
  *
@@ -104,6 +105,43 @@ static void test_edges(void)
         CHECK_INT_EQ(s[2], 1);
     }
     runner_shares(names, unknown, 0, 2, share_of); /* no suites: nothing to do */
+}
+
+/* Only the selected pair shares setup. Each row lists the expected shares in input order. */
+static void test_parts_together(void)
+{
+    static const struct {
+        int jobs;
+        size_t n;
+        const char *names[6];
+        double sec[6];
+        int want[6];
+    } cases[] = {
+        /* The pair weighs 160, ahead of alpha but behind part 3. */
+        {4, 6, {"pages_changed#1", "pages_changed#2", "pages_changed#3", "pages_changed#4", "alpha", "beta"},
+         {30, 100, 200, 60, 150, 20}, {3, 1, 0, 1, 2, 3}},
+        {4, 6, {"beta", "alpha", "pages_changed#4", "pages_changed#3", "pages_changed#2", "pages_changed#1"},
+         {20, 150, 60, 200, 100, 30}, {3, 2, 1, 0, 1, 3}},
+        {2, 4, {"pages_changed#2", "pages_changed#4", "x", "y"}, {40, 40, 70, 30}, {0, 0, 1, 1}},
+        /* Unknown durations count 10 seconds per part. */
+        {2, 4, {"pages_changed#4", "a", "pages_changed#2", "b"}, {-1, 15, -1, -1}, {0, 1, 0, 1}},
+        {2, 3, {"pages_changed#2", "pages_changed#4", "a"}, {30, -1, 35}, {0, 0, 1}},
+        {1, 2, {"pages_changed#2", "pages_changed#4"}, {30, 20}, {0, 0}},
+        {3, 3, {"pages_changed#1", "pages_changed#3", "pages_changed#4"}, {10, 20, 30}, {2, 1, 0}},
+        {2, 3, {"pages_changed#2", "pages_changed#3", "a"}, {50, 40, 30}, {0, 1, 1}},
+        {6, 6, {"whole_cast#2", "whole_cast#4", "other#2", "other#4", "pages_changed#20", "pages_changed#40"},
+         {9, 8, 7, 6, 5, 4}, {0, 1, 2, 3, 4, 5}},
+        {3, 5, {"pages_changed", "pages_generated", "pages_changed#2", "pages_changed#4", "q"},
+         {300, 100, 50, 50, 20}, {0, 0, 1, 1, 2}},
+    };
+    for (size_t i = 0; i < N_OF(cases); i++) {
+        int got[6];
+        runner_shares(cases[i].names, cases[i].sec, cases[i].n, cases[i].jobs, got);
+        for (size_t j = 0; j < cases[i].n; j++) {
+            if (got[j] != cases[i].want[j]) printf("case %zu, %s\n", i, cases[i].names[j]);
+            CHECK_INT_EQ(got[j], cases[i].want[j]);
+        }
+    }
 }
 
 static void test_parse_complete(void)
@@ -486,6 +524,7 @@ void suite_runner_shares(void)
     test_balance();
     test_deterministic();
     test_edges();
+    test_parts_together();
     test_parse_complete();
     test_parse_missing_totals();
     test_parse_empty_and_lookalikes();

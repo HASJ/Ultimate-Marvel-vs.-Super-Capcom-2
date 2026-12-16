@@ -96,21 +96,15 @@ static void rows_close(StRows *g)
     c_data_free(&g->cd);
 }
 
-/* In three parts (test.h): the suite's own steps in turn, each rows_mine or st_mine of suite_shot_tracks counting one (the
- * rows_open calls inside a test count nothing, so every part numbers the steps alike). */
+/* In three parts (test.h), by character: every rows_mine, in suite_shot_tracks and inside the tests that open their own
+ * rows, belongs to the part its character id falls in, so a character is loaded by one part only (st_cache) and its
+ * cases run there in the suite's order. */
 TEST_SUITE_PARTS(3)
 
-static size_t st_item;
-
-static bool st_mine(void)
-{
-    return test_part_has(st_item++);
-}
-
-/* rows_open for a step of this part; for a step of another part, false, with nothing for rows_close to free */
+/* rows_open for a character of this part; for a character of another part, false, with nothing for rows_close to free */
 static bool rows_mine(StRows *g, int id)
 {
-    if (st_mine()) return rows_open(g, id);
+    if (test_part_has((size_t)id)) return rows_open(g, id);
     memset(g, 0, sizeof *g);
     g->skipped = true;
     return false;
@@ -694,11 +688,11 @@ static void test_vec3_16(const StRows *g)
 static void test_vec3_35_36_38(void)
 {
     StRows r;
-    if (rows_open(&r, 0x35)) test_not_lost_on(&r, "Hypers", "Armageddon", "shl35_02", "the address of a float");
+    if (rows_mine(&r, 0x35)) test_not_lost_on(&r, "Hypers", "Armageddon", "shl35_02", "the address of a float");
     rows_close(&r);
-    if (rows_open(&r, 0x36)) test_not_lost_on(&r, "Hypers", "Power Gem", "shl36_00", "the address of a float");
+    if (rows_mine(&r, 0x36)) test_not_lost_on(&r, "Hypers", "Power Gem", "shl36_00", "the address of a float");
     rows_close(&r);
-    if (rows_open(&r, 0x38)) {
+    if (rows_mine(&r, 0x38)) {
         static const char *const d[] = {"the address of a float", "land_dust_set", NULL};
         test_followed(&r, "Hypers", "Captain Sword", "shl38_00", d);
     }
@@ -715,7 +709,7 @@ static void test_land_dust_09(const StRows *g)
 static void test_quake_04(void)
 {
     StRows r;
-    if (rows_open(&r, 0x04)) {
+    if (rows_mine(&r, 0x04)) {
         static const char *const q[] = {"scr_top", "ground_y", NULL};
         test_followed(&r, "Specials", "Coffin Dance (L)", "shl04_00", q);
         test_followed(&r, "Hypers", "Coffin Fall", "shl04_00", q);
@@ -729,12 +723,12 @@ static void test_quake_04(void)
 static void test_screen_06_14(void)
 {
     StRows r;
-    if (rows_open(&r, 0x06)) {
+    if (rows_mine(&r, 0x06)) {
         static const char *const b[] = {"scr_in_x_ck", NULL};
         test_followed_end(&r, "Throws", "Beam Throw", "shl06_01", RR_SHOT_OPEN, b);
     }
     rows_close(&r);
-    if (rows_open(&r, 0x14)) {
+    if (rows_mine(&r, 0x14)) {
         static const char *const s[] = {"horizontal size or scale", NULL};
         test_followed(&r, "Specials", "Shienbu", "shl14_00", s);
     }
@@ -748,28 +742,28 @@ static void test_screen_06_14(void)
 static void test_floats_g4(void)
 {
     StRows r;
-    if (rows_open(&r, 0x03)) {
+    if (rows_mine(&r, 0x03)) {
         static const char *const pw[] = {"nlPow", NULL};
         test_followed(&r, "Hypers", "Finishing Shower", "pls03_00", pw);
         test_not_lost_on(&r, "Specials", "Diagonal Soul Fist (LP)", "shl03_00", "pl03_aim");
     }
     rows_close(&r);
     static const char *const alpha[] = {"alpha", NULL};
-    if (rows_open(&r, 0x3a)) test_followed(&r, "Normals", "Crouch LP", "shl3a_03", alpha);
+    if (rows_mine(&r, 0x3a)) test_followed(&r, "Normals", "Crouch LP", "shl3a_03", alpha);
     rows_close(&r);
-    if (rows_open(&r, 0x12)) test_followed(&r, "Hypers", "Engetsu", "shl12_00", alpha);
+    if (rows_mine(&r, 0x12)) test_followed(&r, "Hypers", "Engetsu", "shl12_00", alpha);
     rows_close(&r);
-    if (rows_open(&r, 0x13)) test_followed(&r, "Specials", "Sublimation", "pls13_00", alpha);
+    if (rows_mine(&r, 0x13)) test_followed(&r, "Specials", "Sublimation", "pls13_00", alpha);
     rows_close(&r);
-    if (rows_open(&r, 0x16)) test_followed(&r, "Hypers", "Stinger Bones", "pls16_04", alpha);
+    if (rows_mine(&r, 0x16)) test_followed(&r, "Hypers", "Stinger Bones", "pls16_04", alpha);
     rows_close(&r);
-    if (rows_open(&r, 0x22)) {
+    if (rows_mine(&r, 0x22)) {
         static const char *const b[] = {"float pointer outside its array bounds", NULL};
         test_followed(&r, "Specials", "Dark Hadouken (HP)", "shl22_00", b);
         test_not_lost_on(&r, "Specials", "Dark Air Hadouken (LP)", "shl22_00", "float pointer outside");
     }
     rows_close(&r);
-    if (rows_open(&r, 0x35)) {
+    if (rows_mine(&r, 0x35)) {
         static const char *const x[] = {"a float stored where the run does not read", NULL};
         test_followed(&r, "Specials", "Dark Thunder (LP)", "shl35_01", x);
     }
@@ -2190,10 +2184,9 @@ static void test_tor_wall_38(const StRows *g)
 void suite_shot_tracks(void)
 {
     StRows p2;
-    st_item = 0;
     if (rows_mine(&p2, 0x16)) test_vec3_16(&p2);
     rows_close(&p2);
-    if (st_mine()) test_vec3_35_36_38();
+    test_vec3_35_36_38();
     if (rows_mine(&p2, 0x0d)) test_int_pointers_0d(&p2);
     rows_close(&p2);
     if (rows_mine(&p2, 0x0e)) test_int_pointers_0e(&p2);
@@ -2228,9 +2221,9 @@ void suite_shot_tracks(void)
     rows_close(&p2);
     if (rows_mine(&p2, 0x2c)) test_clock_attack_2c(&p2);
     rows_close(&p2);
-    if (st_mine()) test_quake_04();
-    if (st_mine()) test_screen_06_14();
-    if (st_mine()) test_floats_g4();
+    test_quake_04();
+    test_screen_06_14();
+    test_floats_g4();
     if (rows_mine(&p2, 0x2d)) test_records_2d(&p2);
     rows_close(&p2);
     if (rows_mine(&p2, 0x35)) test_round_start_35(&p2);

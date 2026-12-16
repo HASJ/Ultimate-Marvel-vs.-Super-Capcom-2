@@ -22,7 +22,8 @@
 
 void suite_app_dialogs(void);
 
-/* in two parts (test.h): the tests on the shared editor, then those that keep a private one */
+/* in two parts (test.h): the windows' own tests on the shared editor; then the restores, what a window leaves, the theme
+ * and the teardown, of which the first and the last keep a private editor */
 TEST_SUITE_PARTS(2)
 
 #define R(...) (TKC(tk, __VA_ARGS__), tkc_result(tk))
@@ -399,7 +400,7 @@ static App *open_in(const char *dir, Hooks *h, int *errors, bool shared)
     return app;
 }
 
-/* a private editor: the test changes what the shared one cannot put back (reload from the fixture, theme, teardown) */
+/* a private editor: the test changes what the shared one cannot put back (a reload from the fixture, the teardown) */
 static App *open_at(const char *dir, Hooks *h, int *errors)
 {
     return open_in(dir, h, errors, false);
@@ -1695,7 +1696,8 @@ static void close_by(App *app, const char *win, const char *button, int how)
     } else TKC(tk, "destroy", win);
 }
 
-/* private editor: it counts what the window leaves and ends on another theme */
+/* shared editor: what a window leaves is counted from what the editor holds when the test starts, and the theme the
+ * test ends on goes back to the editor's own (follow) */
 static void test_a_closed_window_leaves_nothing_and_opens_again(void)
 {
     char *dir = mini_repo("close");
@@ -1703,7 +1705,7 @@ static void test_a_closed_window_leaves_nothing_and_opens_again(void)
     put(dir, "notes.txt", "changed\n");
     int errors;
     Hooks h;
-    App *app = open_at(dir, &h, &errors);
+    App *app = open_shared_at(dir, &h, &errors);
     if (!app) {
         free(dir);
         return;
@@ -1746,6 +1748,7 @@ static void test_a_closed_window_leaves_nothing_and_opens_again(void)
         git_win_free(&g);
     }
     CHECK_INT_EQ(h.msgs.n, 0);
+    app_set_theme(app, "follow"); /* the shared editor's own mode, while this test's hooks still listen */
     close_app(app, &h, &errors);
     remove_tree(dir);
     free(dir);
@@ -1872,7 +1875,8 @@ static void check_follows_the_theme(App *app, bool git)
     }
 }
 
-/* private editor: it changes the theme and the DWM call */
+/* shared editor: it changes the theme, which goes back to the editor's own (follow) under the fake DWM call, and the
+ * DWM call, which goes back once the editor is given back */
 static void test_the_dialogs_follow_the_theme(void)
 {
     char *dir = mini_repo("theme");
@@ -1881,11 +1885,12 @@ static void test_the_dialogs_follow_the_theme(void)
     int errors;
     Hooks h;
     theme_dwm_call = fake_dwm;
-    App *app = open_at(dir, &h, &errors);
+    App *app = open_shared_at(dir, &h, &errors);
     if (app) {
         check_follows_the_theme(app, false);
         check_follows_the_theme(app, true);
         CHECK_INT_EQ(h.msgs.n, 0);
+        app_set_theme(app, "follow");
         close_app(app, &h, &errors);
     }
     theme_dwm_call = NULL;
@@ -2018,14 +2023,15 @@ void suite_app_dialogs(void)
         app_test_shared_close();
     }
     if (fenced && test_part_has(1)) {
-        /* part 2: the restores (the three on the shared editor) and the tests that keep a private editor */
+        /* part 2: the restore that reloads from its fixture (a private editor), then on the shared editor the three
+         * other restores and the two tests that change the theme and put it back, then the teardown (private editors) */
         test_05_backup_restore_and_git_helpers();
         test_a_restore_that_cannot_reload_claims_no_success();
         test_a_restore_that_fails_takes_the_callback_error_path();
         test_a_window_destroyed_during_the_question_restores_nothing();
-        app_test_shared_close();
         test_a_closed_window_leaves_nothing_and_opens_again();
         test_the_dialogs_follow_the_theme();
+        app_test_shared_close();
         test_open_windows_survive_the_teardown();
     }
     if (!fenced) fprintf(stderr, "app_dialogs: git reaches a repository above %s: no git test run\n", scratch_base);

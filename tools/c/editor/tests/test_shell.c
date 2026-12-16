@@ -69,8 +69,10 @@ static App *open_app(Tkc *tk)
     App *app = open_app(tk)
 
 /* the suite's one editor (Ryu, as app_new loads it), borrowed by the tests that only read the built window or put back
- * what they move; app_test_shared_end gives it back. The tests about the window's own life (closing, the theme, the
- * remembered state, a file on disk, a replaced backup manager) keep an editor of their own with OPEN. */
+ * what they move (the stage 6 test puts back the backup manager it replaces); app_test_shared_end gives it back. The
+ * tests about the window's own life (closing, the theme, the remembered state, a file on disk) keep an editor of their
+ * own with OPEN. Those of them that can follow one another on one editor share it: theme_editor_cases and
+ * window_editor_cases open it, give it to each case in turn and close it. */
 #define SHARED(tk, app)                \
     App *app = app_test_shared_get(0); \
     CHECK(app != NULL);                \
@@ -83,6 +85,23 @@ static void close_all(Tkc *tk, App *app)
     tkc_free(tk);
     CHECK_INT_EQ(errors, 0);
     errors = 0;
+}
+
+/* The end of a case whose editor goes on to the next case: no callback died in it. close_all makes the same check
+ * after the editor's last case. */
+static void end_case(const char *name)
+{
+    if (errors) fprintf(stderr, "shell: %s: %d callback(s) died\n", name, errors);
+    CHECK_INT_EQ(errors, 0);
+    errors = 0;
+}
+
+/* A case's state file is removed: the editor has no state path again, as when it opened, and the next case sets its
+ * own. */
+static void forget_state_path(App *app)
+{
+    free(app->state_path);
+    app->state_path = NULL;
 }
 
 static PyJson *json(const char *text)
@@ -714,9 +733,8 @@ static void test_menu_entries_run_their_commands(void)
 }
 
 /* the plan's case, then View > Theme through its three entries */
-static void test_the_theme_menu_sets_the_theme(void)
-{ /* own editor: the theme is the subject and cannot be put back */
-    OPEN(tk, app);
+static void test_the_theme_menu_sets_the_theme(Tkc *tk, App *app)
+{ /* the theme editor (theme_editor_cases): the theme is the subject, and each step sets the mode it then reads */
     app_set_theme(app, "dark");
     CHECK(theme_is_dark(app->theme));
     CHECK_STR_EQ(tkc_var_get(tk, app->var_theme), "dark");
@@ -760,14 +778,12 @@ static void test_the_theme_menu_sets_the_theme(void)
     dark_answer = false;
     app_set_theme(app, "follow"); /* the mode does not change: theme_set_mode applies again and reads Windows */
     CHECK_STR_EQ(tkc_var_get(tk, app->var_status), "Theme: follow Windows (light).");
-    close_all(tk, app);
 }
 
 /* _on_root_focus_in: the root's focus-in reads Windows again in follow mode, a child's does not, a forced mode does
  * not */
-static void test_the_root_focus_in_reads_windows_again_on_follow(void)
-{ /* own editor: counts the theme reads from the start and changes the theme */
-    OPEN(tk, app);
+static void test_the_root_focus_in_reads_windows_again_on_follow(Tkc *tk, App *app)
+{ /* the theme editor's first case (theme_editor_cases): a new editor, on follow with Windows dark */
     CHECK(theme_is_dark(app->theme));
     int before = dark_reads;
     TKC(tk, "event", "generate", ".", "<FocusIn>"); /* Windows unchanged: one read, nothing applied */
@@ -789,7 +805,6 @@ static void test_the_root_focus_in_reads_windows_again_on_follow(void)
     TKC(tk, "event", "generate", ".", "<FocusIn>");
     CHECK_INT_EQ(dark_reads, before);
     CHECK(theme_is_dark(app->theme));
-    close_all(tk, app);
 }
 
 /* the plan's case: File > Save has its label and its accelerator, and runs app_save_all: under the test root, with a
@@ -1050,11 +1065,11 @@ static void test_the_scan_counts_only_presses_that_ran(void)
  * entry: Git Commit runs git in the repository, so its menu entry is invoked in test_app_dialogs, under that suite's
  * git fence, and shows its message there (test_a_folder_that_is_no_repository_opens_no_window,
  * test_commit_files_uses_only_selected_paths). */
-static void test_every_entry_and_button_runs_and_none_is_not_built_yet(void)
-{ /* own editor: presses every entry and button: the theme, the state path and the backup manager change */
-    OPEN(tk, app);
-    AppTestMsgs m;
-    app_test_record_msgs(tk, &m);
+static void test_every_entry_and_button_runs_and_none_is_not_built_yet(Tkc *tk, App *app, AppTestMsgs *m)
+{ /* the theme editor's last case (theme_editor_cases): it presses every entry and button, so the theme, the state path
+   * and the backup manager change, and the editor is closed after it. m is the caller's: the message hook records in
+   * it until the editor is closed */
+    app_test_record_msgs(tk, m);
     app_test_use_test_root(app);
     free(app->state_path);
     app->state_path = tmp_file("shell_scan_state.json"); /* a close that goes through writes only here */
@@ -1119,7 +1134,7 @@ static void test_every_entry_and_button_runs_and_none_is_not_built_yet(void)
     CHECK_INT_EQ(stage4, 32);
     CHECK(entries >= 14 + 32 + 5);
     bool asked_close = false;
-    for (int i = 0; i < m.count && i < APP_TEST_MSGS; i++) asked_close |= !strcmp(m.title[i], "Measurement running");
+    for (int i = 0; i < m->count && i < APP_TEST_MSGS; i++) asked_close |= !strcmp(m->title[i], "Measurement running");
     CHECK(asked_close); /* Quit ran the close handler, which asked and kept the editor */
 
     StrList buttons = {0};
@@ -1219,7 +1234,6 @@ static void test_every_entry_and_button_runs_and_none_is_not_built_yet(void)
     app_stop_play(app);
     app_test_end_test_root();
     free(backups);
-    close_all(tk, app);
 }
 
 typedef struct {
@@ -1264,8 +1278,9 @@ static void invoke_traced(App *app, const char *name)
  * with none running, Measure and Test in Game stop at the test root's missing mvc2dc.exe. Backups opens the real
  * window, withdrawn as the root is. Git Commit's routing is test_app_dialogs' (it runs git). */
 static void test_the_stage_6_entries_and_buttons_reach_their_functions(void)
-{ /* own editor: replaces the backup manager */
-    OPEN(tk, app);
+{ /* the shared editor, before a test loads another character: the shared end puts back the message hook and what the
+   * test root replaced, this test the backup manager */
+    SHARED(tk, app);
     AppTestMsgs m;
     app_test_record_msgs(tk, &m);
     app_test_use_test_root(app);
@@ -1332,10 +1347,13 @@ static void test_the_stage_6_entries_and_buttons_reach_their_functions(void)
         tkc_destroy(tk, win);
     }
     free(win);
+    /* the window that listed the scratch folder is gone: the borrowed editor gets its own backup manager back */
+    backup_git_manager_free(&app->backup_mgr);
+    backup_git_manager_init(&app->backup_mgr, app->repo_root);
     free(backups);
     CHECK_INT_EQ(m.count, 7);
     app_test_end_test_root();
-    close_all(tk, app);
+    app_test_shared_end();
 }
 
 static void test_the_pane_menu_cycles_focus(void)
@@ -1620,9 +1638,8 @@ static void test_state_round_trips_through_the_editor(void)
 }
 
 /* the rule of the window: a root never mapped keeps the remembered window, a zoomed one included */
-static void test_a_remembered_zoomed_window_is_kept_until_the_root_is_mapped(void)
-{ /* own editor: a remembered window and a state file */
-    OPEN(tk, app);
+static void test_a_remembered_zoomed_window_is_kept_until_the_root_is_mapped(Tkc *tk, App *app)
+{ /* the window editor (window_editor_cases), its root not mapped yet: a remembered window and a state file */
     app->state_path = tmp_file("shell_zoomed.json");
     PyJson *raw = json("{\"window\": {\"w\": 1500, \"h\": 900, \"x\": 10, \"y\": 20, \"zoomed\": true}}");
     PyJson *clean = session_clean_state(raw);
@@ -1640,7 +1657,7 @@ static void test_a_remembered_zoomed_window_is_kept_until_the_root_is_mapped(voi
     pyjson_free(clean);
     pyjson_free(raw);
     remove(app->state_path);
-    close_all(tk, app);
+    forget_state_path(app);
 }
 
 static void test_nothing_remembered_gives_no_window(void)
@@ -1654,9 +1671,9 @@ static void test_nothing_remembered_gives_no_window(void)
     app_test_shared_end();
 }
 
-static void test_a_map_of_the_root_reads_the_window_from_tk(void)
-{ /* own editor: the window geometry */
-    OPEN(tk, app);
+static void test_a_map_of_the_root_reads_the_window_from_tk(Tkc *tk, App *app)
+{ /* the window editor's last case (window_editor_cases): the root stays mapped for the editor's life; the restore
+   * here replaces the remembered window of the case before and ends its waiting zoom */
     PyJson *raw = json("{\"window\": {\"w\": 1500, \"h\": 900, \"x\": 55, \"y\": 66}}");
     PyJson *clean = session_clean_state(raw);
     pyjson_free(app_restore_state(app, raw));
@@ -1683,7 +1700,6 @@ static void test_a_map_of_the_root_reads_the_window_from_tk(void)
     pyjson_free(snap);
     pyjson_free(clean);
     pyjson_free(raw);
-    close_all(tk, app);
 }
 
 /* a widget the snapshot asks is gone before the close: the save still writes, the close still closes. No die can be
@@ -1704,9 +1720,8 @@ static void test_a_save_never_stops_the_close(void)
     close_all(tk, app);
 }
 
-static void test_a_damaged_state_file_leaves_the_editor_as_it_is(void)
-{ /* own editor: a state file on disk */
-    OPEN(tk, app);
+static void test_a_damaged_state_file_leaves_the_editor_as_it_is(App *app)
+{ /* the window editor's first case (window_editor_cases): a state file on disk, which changes nothing */
     app->state_path = tmp_file("shell_damaged.json");
     CHECK(util_write_text(app->state_path, "{ not json"));
     PyJson *got = app_restore_state(app, NULL);
@@ -1714,12 +1729,11 @@ static void test_a_damaged_state_file_leaves_the_editor_as_it_is(void)
     pyjson_free(got);
     CHECK_INT_EQ(app->char_id, 0);
     remove(app->state_path);
-    close_all(tk, app);
+    forget_state_path(app);
 }
 
-static void test_a_remembered_window_larger_than_the_screen_is_fitted(void)
-{ /* own editor: the window geometry */
-    OPEN(tk, app);
+static void test_a_remembered_window_larger_than_the_screen_is_fitted(Tkc *tk, App *app)
+{ /* the window editor (window_editor_cases): the window geometry */
     PyJson *st = json("{\"window\": {\"w\": 10000, \"h\": 600}}");
     pyjson_free(app_restore_state(app, st));
     pyjson_free(st);
@@ -1729,7 +1743,6 @@ static void test_a_remembered_window_larger_than_the_screen_is_fitted(void)
     CHECK(tkc_result_int(tk, &sw));
     int64_t w = atoll(R("wm", "geometry", "."));
     CHECK(w > 0 && w <= sw);
-    close_all(tk, app);
 }
 
 static void test_the_window_geometry_parser_reads_negative_positions(void)
@@ -2046,9 +2059,8 @@ static void test_the_toolbar_and_the_status_bar_have_tips(void)
     app_test_shared_end();
 }
 
-static void test_the_tip_colours_follow_the_theme(void)
-{ /* own editor: changes the theme */
-    OPEN(tk, app);
+static void test_the_tip_colours_follow_the_theme(Tkc *tk, App *app)
+{ /* the theme editor (theme_editor_cases): it changes the theme, and puts back the Save button's tip */
     tkc_update(tk);
     ToolTip *tip = tooltip_of(app->tips, app->btn_save);
     CHECK(tip != NULL);
@@ -2085,8 +2097,12 @@ static void test_the_tip_colours_follow_the_theme(void)
             }
             strlist_free(&ch);
         }
+        /* the editor goes on to the scan: the tip leaves the screen, it waits again as tooltip_attach made it, and the
+         * button loses the active state ttk's own <Enter> binding gave it (no <Leave> follows a generated <Enter>) */
+        tooltip_hide(tip);
+        tooltip_set_delay(tip, 400);
+        TKC(tk, app->btn_save, "state", "!active");
     }
-    close_all(tk, app);
 }
 
 static void test_help_opens_from_its_menu_entry(void)
@@ -2276,6 +2292,44 @@ static void test_a_command_that_cannot_act_says_why_and_offers_the_way(void)
     app_test_shared_end();
 }
 
+/* ---- editors shared by the cases that cannot borrow the suite's ---- */
+
+/* One editor for the four cases that change the theme. The focus-in case is first: it reads a new editor, on follow
+ * with Windows dark, and counts the theme's reads from there. The menu case and the tip case set each mode they read.
+ * The scan is last: it replaces the state path and the backup manager and ends on the theme its last press set, so the
+ * editor is closed after it. It starts on the theme a new editor has, and with the Save button's tip put back. */
+static void theme_editor_cases(void)
+{
+    AppTestMsgs scan_msgs; /* here, not in the scan: its message hook lives until close_all */
+    OPEN(tk, app);
+    test_the_root_focus_in_reads_windows_again_on_follow(tk, app);
+    end_case("the root focus-in case");
+    test_the_theme_menu_sets_the_theme(tk, app);
+    end_case("the theme menu case");
+    test_the_tip_colours_follow_the_theme(tk, app);
+    end_case("the tip colours case");
+    dark_answer = true;
+    app_set_theme(app, "follow"); /* as open_app left it: follow, dark */
+    test_every_entry_and_button_runs_and_none_is_not_built_yet(tk, app, &scan_msgs);
+    close_all(tk, app);
+}
+
+/* One editor for the four cases about the remembered window. Its root is not mapped until the last case, so the three
+ * before it read the remembered window as a new editor does; each restore replaces the remembered window of the case
+ * before (and ends a waiting zoom), and a case that sets a state path removes the file and forgets the path. */
+static void window_editor_cases(void)
+{
+    OPEN(tk, app);
+    test_a_damaged_state_file_leaves_the_editor_as_it_is(app);
+    end_case("the damaged state file case");
+    test_a_remembered_window_larger_than_the_screen_is_fitted(tk, app);
+    end_case("the window larger than the screen case");
+    test_a_remembered_zoomed_window_is_kept_until_the_root_is_mapped(tk, app);
+    end_case("the remembered zoomed window case");
+    test_a_map_of_the_root_reads_the_window_from_tk(tk, app);
+    close_all(tk, app);
+}
+
 void suite_shell(void)
 {
     /* the editor with Ryu, borrowed in turn by the tests that read the built window or put back what they move */
@@ -2301,23 +2355,19 @@ void suite_shell(void)
     test_find_and_go_to_reach_the_move_tree();
     test_the_move_tree_menu_folds_and_unfolds_a_folder();
     test_reload_and_discard_menu_entries();
+    test_the_stage_6_entries_and_buttons_reach_their_functions(); /* on Ryu, before the two that load another */
     test_the_palette_and_form_boxes_change_the_preview();
     test_a_picked_character_is_shown(); /* last: it leaves another character loaded */
     app_test_shared_close();
-    /* an editor of their own: the theme, closing, the remembered state, a replaced backup manager */
-    test_the_theme_menu_sets_the_theme();
-    test_the_root_focus_in_reads_windows_again_on_follow();
-    test_the_stage_6_entries_and_buttons_reach_their_functions();
-    test_every_entry_and_button_runs_and_none_is_not_built_yet();
+    /* an editor of their own: the theme (four cases on one), closing, the remembered state (the four cases about the
+     * window on one), the start-up */
+    theme_editor_cases();
     test_file_quit_saves_and_closes();
     test_the_close_button_saves_and_closes();
     test_a_fresh_editor_remembers_nothing_and_writes_nothing();
     test_state_round_trips_through_the_editor();
-    test_a_remembered_zoomed_window_is_kept_until_the_root_is_mapped();
-    test_a_map_of_the_root_reads_the_window_from_tk();
+    window_editor_cases();
     test_a_save_never_stops_the_close();
-    test_a_damaged_state_file_leaves_the_editor_as_it_is();
-    test_a_remembered_window_larger_than_the_screen_is_fitted();
     test_the_window_geometry_parser_reads_negative_positions();
     test_what_the_shell_cannot_apply_is_kept();
     test_the_start_up_character_is_chosen();
@@ -2326,5 +2376,4 @@ void suite_shell(void)
     test_a_character_that_cannot_be_loaded_gives_ryu();
     test_closing_never_fails_on_the_state_file();
     test_the_repository_is_found();
-    test_the_tip_colours_follow_the_theme();
 }

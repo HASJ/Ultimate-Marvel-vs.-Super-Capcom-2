@@ -13,7 +13,10 @@
  * with "pages_" goes in share 0, together (they share generation work and one of them runs minutes alone), but for a part of a split
  * suite (a name with "#"), which is placed like any other suite. Each other
  * suite goes, longest first (ties: by name, then by position), into the share with the least total so far, the lowest
- * index on a tie. seconds[i] < 0 means unknown and counts as RUNNER_UNKNOWN_SECONDS. Deterministic. */
+ * index on a tie. seconds[i] < 0 means unknown and counts as RUNNER_UNKNOWN_SECONDS. Deterministic.
+ * One exception: "pages_changed#2" and "pages_changed#4", when both are among the names, are placed as one suite (under
+ * the name of the first, with the sum of their times) and get the same share, because part 4 then runs on part 2's tree
+ * (test_pages_changed.c). Either of them without the other is placed like any other suite. */
 void runner_shares(const char *const *names, const double *seconds, size_t n, int jobs, int *share_of);
 
 /* What one child printed about one of its suites. */

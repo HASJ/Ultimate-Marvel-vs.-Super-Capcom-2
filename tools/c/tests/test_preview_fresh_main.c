@@ -65,6 +65,15 @@ static const struct {
     {0x28,"Hypers","Royal Flush",215,47,22,{{0,0},{1,147}},2},
 };
 
+/* These guards give routine_run_run their own functions. The reader keys trees by
+ * address, so release its references before a later source can reuse the storage
+ * (e.g. raimei_move at the former address of sp_pow). */
+static void free_guard_source(McSrc *src)
+{
+    code_timing_reader_caches_clear();
+    move_catalog_src_free(src);
+}
+
 static void test_inventory_context_guards(void)
 {
     static const struct {
@@ -149,7 +158,7 @@ static void test_inventory_context_guards(void)
               !strcmp(code_timing_unknown_log.v[0].text,reason));
         code_timing_log_clear();
         routine_run_result_free(&run);
-        move_catalog_src_free(src);
+        free_guard_source(src);
     }
 }
 
@@ -247,7 +256,7 @@ static void test_typed_row_guards(void)
         }
         code_timing_log_clear();
         routine_run_result_free(&run);
-        move_catalog_src_free(src);
+        free_guard_source(src);
     }
 }
 
@@ -493,7 +502,7 @@ static void test_cajun_explosion_guards(void)
         code_timing_log_clear();
         routine_run_result_free(&run);
     }
-    move_catalog_src_free(src);
+    free_guard_source(src);
 }
 
 static void test_omega_strike_rows(void)

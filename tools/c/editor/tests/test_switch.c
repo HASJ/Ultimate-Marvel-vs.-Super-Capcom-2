@@ -668,13 +668,9 @@ static void test_a_file_put_back_to_its_first_state_does_not_revive_a_character_
  * dropping the entry removes it. */
 static void test_a_kept_character_keeps_its_source_mirror(void)
 {
-    fresh_scratch("mirror");
     int errors = 0;
     App *app = open_on(scratch, CHAR_A, &errors);
-    if (!app) {
-        remove_tree(scratch);
-        return;
-    }
+    if (!app) return;
     char *mirror_a = util_xstrdup(app->src_stage->mirror);
     CHECK(app_test_load_char(app, CHAR_B));
     CHECK_INT_EQ(char_keep_count(app->keep), 1);
@@ -697,20 +693,15 @@ static void test_a_kept_character_keeps_its_source_mirror(void)
     app_test_close(app, &errors);
     CHECK(!util_file_exists(mirror_a_again)); /* closing the editor takes the shown mirror away too */
     free(mirror_a_again);
-    remove_tree(scratch);
 }
 
 /* A file under the kept mirror is gone (a temp cleaner, a user): the entry is taken but its stage is not current, so a new mirror is
  * copied, the old folder is gone from its name at once, and what is shown is what a load shows. */
 static void test_a_damaged_kept_mirror_is_copied_again(void)
 {
-    fresh_scratch("mirror_damaged");
     int errors = 0;
     App *app = open_on(scratch, CHAR_A, &errors);
-    if (!app) {
-        remove_tree(scratch);
-        return;
-    }
+    if (!app) return;
     Shown first = shown_take(app);
     char *mirror_a = util_xstrdup(app->src_stage->mirror);
     CHECK(app_test_load_char(app, CHAR_B));
@@ -734,20 +725,15 @@ static void test_a_damaged_kept_mirror_is_copied_again(void)
     free(mirror_now);
     free(mirror_a);
     shown_free(&first);
-    remove_tree(scratch);
 }
 
 /* A reload of the shown character (Ctrl+R, Restore: app_load_char with the id on show) shows what the files hold: it is never
  * answered from the store, an entry of that id is dropped, and the instance it replaces is freed, not put. */
 static void test_a_reload_of_the_shown_character_is_never_taken_from_the_store(void)
 {
-    fresh_scratch("reload");
     int errors = 0;
     App *app = open_on(scratch, CHAR_A, &errors);
-    if (!app) {
-        remove_tree(scratch);
-        return;
-    }
+    if (!app) return;
     Shown first = shown_take(app);
     CHECK(app_test_load_char(app, CHAR_B));
     CHECK(app_test_load_char(app, CHAR_A));
@@ -772,20 +758,15 @@ static void test_a_reload_of_the_shown_character_is_never_taken_from_the_store(v
     CHECK_INT_EQ(app_keep_hits(app), 2); /* B was kept all along */
     shown_free(&first);
     app_test_close(app, &errors);
-    remove_tree(scratch);
 }
 
 /* The panels keep their widgets across a reload (Ctrl+R), so what a field remembers of the user's last action must go as it
  * does in a fresh field: the red mark of a constant that was typed wrong, and the text a kept field restores on Escape. */
 static void test_a_reload_clears_the_marks_and_memory_of_the_kept_fields(void)
 {
-    fresh_scratch("reload_marks");
     int errors = 0;
     App *app = open_on(scratch, CHAR_A, &errors);
-    if (!app) {
-        remove_tree(scratch);
-        return;
-    }
+    if (!app) return;
     Shown first = shown_take(app);
     const AppCharField *cf = NULL;
     size_t it = 0;
@@ -820,6 +801,59 @@ static void test_a_reload_clears_the_marks_and_memory_of_the_kept_fields(void)
     free(ident);
     shown_free(&first);
     app_test_close(app, &errors);
+}
+
+/* The four mirror and reload cases use fresh editors but only read the scratch repository.
+ * Compare its sorted names and file states after each case, without following links. */
+static void scratch_states(const char *dir, StrBuf *out)
+{
+    StrList names = util_list_dir(dir, "*");
+    for (size_t i = 0; i < names.n; i++) {
+        char *path = join(dir, names.v[i]);
+        WIN32_FILE_ATTRIBUTE_DATA st;
+        if (!GetFileAttributesExA(path, GetFileExInfoStandard, &st) || (st.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT)) {
+            sb_printf(out, "%s\tunreadable or link\n", path);
+        } else if (st.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
+            sb_printf(out, "%s\tfolder\n", path);
+            scratch_states(path, out);
+        } else {
+            sb_printf(out, "%s\t%lu:%lu\t%08lx%08lx\n", path, st.nFileSizeHigh, st.nFileSizeLow,
+                      st.ftLastWriteTime.dwHighDateTime, st.ftLastWriteTime.dwLowDateTime);
+        }
+        free(path);
+    }
+    strlist_free(&names);
+}
+
+static void test_mirrors_and_reloads(void)
+{
+    static const struct {
+        const char *name;
+        void (*run)(void);
+    } cases[] = {
+        {"mirror", test_a_kept_character_keeps_its_source_mirror},
+        {"mirror_damaged", test_a_damaged_kept_mirror_is_copied_again},
+        {"reload", test_a_reload_of_the_shown_character_is_never_taken_from_the_store},
+        {"reload_marks", test_a_reload_clears_the_marks_and_memory_of_the_kept_fields},
+    };
+    StrBuf before;
+    sb_init(&before);
+    for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
+        if (!before.len) {
+            fresh_scratch("shared");
+            scratch_states(scratch, &before);
+            CHECK(before.len > 0);
+        }
+        cases[i].run();
+        StrBuf after;
+        sb_init(&after);
+        scratch_states(scratch, &after);
+        bool same = same_dump(cases[i].name, before.s, after.s);
+        CHECK(same);
+        sb_free(&after);
+        if (!same) sb_clear(&before); /* never pass a modified fixture to another case */
+    }
+    sb_free(&before);
     remove_tree(scratch);
 }
 
@@ -1072,10 +1106,7 @@ void suite_switch(void)
     test_the_store_keeps_at_most_max_characters();
     test_store_rules();
     test_a_file_put_back_to_its_first_state_does_not_revive_a_character_read_meanwhile();
-    test_a_kept_character_keeps_its_source_mirror();
-    test_a_damaged_kept_mirror_is_copied_again();
-    test_a_reload_of_the_shown_character_is_never_taken_from_the_store();
-    test_a_reload_clears_the_marks_and_memory_of_the_kept_fields();
+    test_mirrors_and_reloads();
     test_a_clean_character_whose_file_the_editor_wrote_is_not_taken();
     test_a_changed_scanned_file_that_the_page_did_not_read_is_seen();
     test_a_cache_filled_with_newer_text_does_not_revive_an_older_file_state();

@@ -22,7 +22,7 @@ static int item_cmp(const void *pa, const void *pb)
     return a->index < b->index ? -1 : a->index > b->index;
 }
 
-/* a part of a split suite (a name with #) does its own setup in its own child: it goes where the times put it */
+/* Whole pages suites share the in-process page store. */
 static bool is_pages(const char *name)
 {
     return strncmp(name, "pages_", 6) == 0 && !strchr(name, '#');
@@ -32,7 +32,7 @@ void runner_shares(const char *const *names, const double *seconds, size_t n, in
 {
     double *load;
     Item *rest;
-    size_t nrest = 0;
+    size_t nrest = 0, part2 = n, part4 = n;
     if (n == 0) return;
     if (jobs < 1) jobs = 1;
     load = calloc((size_t)jobs, sizeof *load);
@@ -41,12 +41,21 @@ void runner_shares(const char *const *names, const double *seconds, size_t n, in
         fprintf(stderr, "runner_shares: out of memory\n");
         exit(2);
     }
+    /* Part 4 can reuse part 2's checked tree in the same child. Balance them as one item
+     * with their combined time, keeping each runnable by itself. */
     for (size_t i = 0; i < n; i++) {
+        if (!strcmp(names[i], "pages_changed#2")) part2 = i;
+        if (!strcmp(names[i], "pages_changed#4")) part4 = i;
+    }
+    bool pair = part2 < n && part4 < n;
+    for (size_t i = 0; i < n; i++) {
+        if (pair && i == part4) continue;
         double s = seconds[i] < 0 ? RUNNER_UNKNOWN_SECONDS : seconds[i];
         if (is_pages(names[i])) {
             share_of[i] = 0;
             load[0] += s;
         } else {
+            if (pair && i == part2) s += seconds[part4] < 0 ? RUNNER_UNKNOWN_SECONDS : seconds[part4];
             rest[nrest].name = names[i];
             rest[nrest].seconds = s;
             rest[nrest].index = i;
@@ -62,6 +71,7 @@ void runner_shares(const char *const *names, const double *seconds, size_t n, in
         share_of[rest[k].index] = best;
         load[best] += rest[k].seconds;
     }
+    if (pair) share_of[part4] = share_of[part2];
     free(rest);
     free(load);
 }

@@ -14,10 +14,10 @@
  * the parallel --dump-pages equal to the serial one), a run whose children all fail (a repository folder with no data/char_00.c)
  * and, last, one full run on out1 in which the children of some characters fail on purpose (MVC2_GEN_TEST_FAIL_CHAR, read only by a
  * --dump-pages run): the files of the failed characters stay and their stamps are gone.
- * The suite has four parts (test.h), each with its own copy of the inputs: the --jobs cases and the measured-folder case,
- * without a full run; then, each after a full run of its own, the stamp, selection and executable cases; the equality with
- * a second full run (and --changed after INDEX.md is damaged); and the run with failing children. Run whole, they share one
- * copy and one full run.
+ * Part 1 tests --jobs and missing measurements without a full run. Part 2 checks stamps, selection and the executable.
+ * Part 3 compares with a second full run and checks recovery after INDEX.md damage. Part 4 tests failing children.
+ * A whole run shares one initial tree. In parallel, parts 2 and 4 run in the same child. Part 4 rechecks the stamps
+ * and reuses the tree only if part 2 just passed in the same scratch folder. Otherwise it builds a fresh tree.
  *
  * The out-roots start with the char_XX.ms times of the last pages store fill (seed_times), so that the full runs split the
  * characters between their jobs by weight from the start. A run that names no --jobs is given MVC2_GEN_JOBS's value, at
@@ -420,6 +420,9 @@ static void copy_inputs(const char *to)
     link_one(test_root(), to, "data/char_05.c", true); /* no page reads it: a stamp does not list it */
 }
 
+/* Only the next call in this process can reuse a successful part 2. */
+static char part2_root[MAX_PATH + 1];
+
 static char *fresh_dir(const char *name)
 {
     char *base = util_path_join(test_tmp(), "pages_changed"), *dir;
@@ -513,12 +516,10 @@ static char *all_ids(void)
 
 /* ---- the cases ---- */
 
-static void case_full_run(Trees *t)
+/* out1 is the tree of a full run: every character has a current stamp that lists what every stamp lists, and --changed
+ * selects nothing. */
+static void check_full_stamps(Trees *t)
 {
-    char *out = NULL;
-    int code = run_gen(t->repo, t->out1, NULL, 0, &out);
-    CHECK_INT_EQ(code, 0);
-    free(out);
     for (int64_t id = 0; id < N_CHARS; id++) {
         char *text = stamp_text(t->out1, id);
         CHECK(text != NULL);
@@ -532,6 +533,15 @@ static void case_full_run(Trees *t)
         CHECK(stamp_has_file(t->out1, id, "/ports/build-dist/disc/PL00_DAT.BIN")); /* the reads before the loop */
     }
     check_set(t, NULL, "", "after the full run");
+}
+
+static void case_full_run(Trees *t)
+{
+    char *out = NULL;
+    int code = run_gen(t->repo, t->out1, NULL, 0, &out);
+    CHECK_INT_EQ(code, 0);
+    free(out);
+    check_full_stamps(t);
 }
 
 /* A character's stamp lists its own outputs, and not another's. */
@@ -1163,22 +1173,42 @@ static void case_jobs_partial(const Trees *t)
 
 void suite_pages_changed(void)
 {
-    Trees t;
-    t.repo = fresh_dir("repo");
-    t.out1 = fresh_dir("out1");
-    t.out2 = fresh_dir("out2");
+    Trees t = {0};
+    int failures_before = test_failures;
+    const char *tmp = test_tmp();
+    bool on_part2 = test_parts() > 1 && test_part() == 3 && part2_root[0] && !strcmp(part2_root, tmp);
+    part2_root[0] = '\0'; /* in particular, part 3 replaces the tree */
     t.exe = program_path("gen_movelists.exe");
-    t.keys05 = NULL;
-    copy_inputs(t.repo);
-    put_measured(t.out1);
-    seed_times(t.out1);
-    /* part 1 needs no full run; parts 2 to 4 each make their own (whole, the suite makes one for all of them) */
+    if (on_part2) {
+        char *base = util_path_join(tmp, "pages_changed");
+        t.repo = util_path_join(base, "repo");
+        t.out1 = util_path_join(base, "out1");
+        free(base);
+        if (!util_file_exists(t.repo) || !util_file_exists(t.out1)) {
+            free(t.repo);
+            free(t.out1);
+            on_part2 = false;
+        }
+    }
+    if (!on_part2) {
+        t.repo = fresh_dir("repo");
+        t.out1 = fresh_dir("out1");
+        t.out2 = fresh_dir("out2");
+        copy_inputs(t.repo);
+        put_measured(t.out1);
+        seed_times(t.out1);
+    }
     if (test_part_has(0)) {
         case_jobs_equal(&t);
         case_jobs_fail();
         case_missing_measured_reports(&t);
     }
-    if (test_parts() == 1 || test_part() != 0) case_full_run(&t);
+    if (on_part2) {
+        printf("pages_changed: part 4 runs on the tree of part 2 (%s)\n", t.out1);
+        check_full_stamps(&t);
+    } else if (test_parts() == 1 || test_part() != 0) {
+        case_full_run(&t);
+    }
     if (test_part_has(1)) {
         case_stamp_content(&t);
         case_selection_shared(&t);
@@ -1191,6 +1221,10 @@ void suite_pages_changed(void)
     }
     if (test_part_has(2)) case_equal_to_full(&t);
     if (test_part_has(3)) case_jobs_partial(&t);
+    if (test_parts() > 1 && test_part() == 1 && test_failures == failures_before) {
+        tmp = test_tmp(); /* refresh the environment pointer after the generator calls */
+        if (strlen(tmp) < sizeof part2_root) strcpy(part2_root, tmp);
+    }
     free(t.repo);
     free(t.out1);
     free(t.out2);

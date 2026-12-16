@@ -30,7 +30,8 @@
  *
  * A suite split in parts (TEST_SUITE_PARTS, test.h) also has the names <suite>#1 .. <suite>#n, which only --exact selects.
  * A parallel run replaces a selected whole split suite by its parts, so they run in separate children and keep times of
- * their own (suite_times/<suite>#<k>.txt); a run in one process runs it whole. */
+ * their own (suite_times/<suite>#<k>.txt); a run in one process runs it whole. Two parts share a child by design:
+ * pages_changed#2 and pages_changed#4, when both are selected (runner_shares), each still with its own line and time. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
