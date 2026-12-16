@@ -60,7 +60,7 @@ static void tp_step(uint32_t p1) {
     sdl_audio_step_silent();
 }
 
-const char* training_pick_teams(const int p1_team[3], const int p2_team[3]) {
+const char* training_pick_teams_typed(const int p1_team[3], const int p2_team[3], const int p1_type[3], const int p2_type[3]) {
     const HOST_PROGRAM* prog = board_program();
     MVC2_MATCH_INFO mi;
     int f, side, slot;
@@ -136,6 +136,16 @@ const char* training_pick_teams(const int p1_team[3], const int p2_team[3]) {
             for (f = 0; f < 30; f++) {
                 tp_step(0u);
             }
+            {
+                /* the assist type (src/select.c sel_pl_pick_type): the plates lie in a row, alpha first, and right walks it; any
+                   button decides on the one the cursor is on */
+                const int* types = side == 0 ? p1_type : p2_type;
+                int t = types != NULL ? types[slot] : 0;
+                for (; t > 0; t--) {
+                    tp_step(JVS_RIGHT);
+                    tp_step(0u);
+                }
+            }
             tp_step(JVS_B1);
             for (f = 0; f < 24; f++) {
                 tp_step(0u);
@@ -149,6 +159,10 @@ const char* training_pick_teams(const int p1_team[3], const int p2_team[3]) {
         return "did not reach MVC2_TRAINING_FIGHT";
     }
     return NULL;
+}
+
+const char* training_pick_teams(const int p1_team[3], const int p2_team[3]) {
+    return training_pick_teams_typed(p1_team, p2_team, NULL, NULL);
 }
 
 int training_start_on_char(const char* arg) {

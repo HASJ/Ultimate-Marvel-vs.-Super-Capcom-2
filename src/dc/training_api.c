@@ -28,6 +28,7 @@ int tr_turbo_bypass_host = 0 ;
 
 extern void training_restart_host( void ) ;
 extern void rnd_set( Uint32 seed ) ;
+extern Uint16 rnd_state_get( void ) ;
 extern void nlRandomSeed( int seed ) ;
 extern Uint32 stream_started_count( void ) ;
 extern Sint32 stream_is_playing( void ) ;
@@ -1386,6 +1387,26 @@ static int dc_training_set_char_state( int side, int kind, int a, int b )
 		w->ukemi_flag = 0 ;
 		pl_char_set( w, Char_Damage, 26 ) ;
 		return 1 ;
+	case MVC2_CS_VITAL :
+		/* The point fighter's vital (the game's 200 scale) with the bar and the combo's reference set to it: the measuring
+		   harness's way to a knock-out in one hit. */
+		if( a < 1 ) a = 1 ;
+		if( a > VITAL_MAX ) a = VITAL_MAX ;
+		w->vital_new = w->vital_red = w->combo_vital = w->combo_damage = ( Sint16 )a ;
+		w->vital_dm = 0 ;
+		return 1 ;
+	case MVC2_CS_TRAINING_KO :
+		/* a = 1: the training's no-knock-out rule off (Sys->no_ko_flag 0: vital is not filled again after a hit, a fighter
+		   at 0 is knocked out and the round's KO path runs); a = 0: the rule on again, as training makes it. */
+		if( Sys == NULL || Sys->home_mode != HOME_TRAINING ) return 0 ;
+		Sys->no_ko_flag = a ? 0 : 1 ;
+		return 1 ;
+	case MVC2_CS_RANDOM_SEED :
+		/* the game's random numbers from seed a, as a measurement's training reset starts them (src/dc/training_api.c
+		   training_host_frame: rnd_set and nlRandomSeed) */
+		rnd_set( ( Uint32 )a ) ;
+		nlRandomSeed( a ) ;
+		return 1 ;
 	default :
 
 		return 0 ;
@@ -1496,6 +1517,9 @@ static int dc_training_get_char_state( int side, int kind, int *out_a, int *out_
 	}
 	case MVC2_CS_MORRIGAN_MIRROR :
 		if( ( a = pl03_mirror_train_get( w ) ) < 0 ) return 0 ;
+		break ;
+	case MVC2_CS_RANDOM_SEED :
+		a = ( int )rnd_state_get() ;	/* the random state now: Krnd0 in the high byte, Krnd1 in the low */
 		break ;
 	default :
 		return 0 ;

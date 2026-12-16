@@ -376,6 +376,12 @@ static struct {
     uint32_t btn;
 } g_p2at[TM_P2AT_MAX];
 static int g_p2at_n;
+/* probe token onhit:<keys>:<delay>: P1 presses keys (buttons, a direction digit then buttons, A1, TAG1 ...) on the tick <delay> ticks
+   after P2 is first seen hit or caught in the pass (tick 0: the first tick after the frame that put P2 in the state), for 3 ticks */
+static int g_onhit_at = -1;      /* <delay>; -1 when off */
+static int g_onhit_dir;
+static uint32_t g_onhit_btn;
+static int g_onhit_k = -1;       /* the ticks since P2 was first seen hit or caught, -1 before */
 static int g_dash_at;  /* setup token dash_at:N: P1 presses the dash button (HOST_DASH) so that the game reads it while P1's special is on its frame N (the frame the pose shows); 0 for none */
 static int g_dash_cnt; /* the ticks P1's special (act_st 21) has been seen on since the setup: tick 1 is the one the move starts in */
 static int g_dash_wait; /* setup token dash_again:K: ticks left until a second press, K after the first (the first one clears g_dash_at) */
@@ -425,6 +431,17 @@ static void tm_shot_observe(void) {
     }
 }
 
+static uint32_t tm_dir_bits(int digit);
+
+/* the game's random state (MVC2_CS_RANDOM_SEED, read), for the trace */
+static unsigned tm_rnd_state(void) {
+    int a = 0, b = 0;
+    if (g_api != NULL && g_api->get_char_state != NULL) {
+        g_api->get_char_state(0, MVC2_CS_RANDOM_SEED, &a, &b);
+    }
+    return (unsigned)a & 0xffffu;
+}
+
 static void tm_tick(uint32_t p1_bits) {
     HOST_INPUT in;
     memset(&in, 0, sizeof in);
@@ -434,6 +451,20 @@ static void tm_tick(uint32_t p1_bits) {
         g_dash_wait = g_dash_gap;
     } else if (g_dash_wait > 0 && --g_dash_wait == 0) {
         p1_bits |= HOST_DASH;
+    }
+    if (g_onhit_at >= 0 && g_have_snap) {
+        if (g_onhit_k < 0 && g_snap.fighters[g_p2_wn].routine_1 != 0) {
+            g_onhit_k = 0;
+        }
+        if (g_onhit_k >= 0) {
+            if (g_onhit_k >= g_onhit_at && g_onhit_k < g_onhit_at + 3) {
+                p1_bits |= tm_dir_bits(g_onhit_dir) | g_onhit_btn;
+                if (g_trace && g_onhit_k == g_onhit_at) {
+                    fprintf(tm_trace_out(), "ONHIT press tick=%d keys=%05x\n", g_probe_k, (unsigned)(tm_dir_bits(g_onhit_dir) | g_onhit_btn));
+                }
+            }
+            g_onhit_k++;
+        }
     }
     in.player[0] = p1_bits;
     training_tick();
@@ -553,8 +584,8 @@ static void tm_tick(uint32_t p1_bits) {
             const MVC2_TR_DUMMY_FIGHTER* d2 = &g_di.fighters[g_p2_wn];
             /* P1 to two decimals: the T line rounds to whole units; cc is the combo P1 is making (its side's combo total), sd the
                dash cancels out of her shot moves that Morrigan has made in it (0 for any other character) */
-            fprintf(tm_trace_out(), "P1 k=%d act=%d x=%.2f y=%.2f cc=%d sd=%d\n", g_probe_k, p1->act_st, p1->x, p1->y, g_snap.sides[0].combo_count,
-                    p1->shot_dash_cnt);
+            fprintf(tm_trace_out(), "P1 k=%d act=%d x=%.2f y=%.2f cc=%d sd=%d ch=%02x rnd=%04x\n", g_probe_k, p1->act_st, p1->x, p1->y, g_snap.sides[0].combo_count,
+                    p1->shot_dash_cnt, (unsigned)p1->char_no, tm_rnd_state());
             fprintf(tm_trace_out(), "P2 k=%d r1=%d r2=%d dm=%d st=%d act=%d vit=%d x=%.1f y=%.1f anim=%04x gb=%d wb=%d hs=%d at=%d gt=%d g1=%d\n", g_probe_k, p2->routine_1,
                     d2->routine_2, d2->dm_no, d2->pl_stance, p2->act_st, p2->vital, p2->x, p2->y, (unsigned)p2->anim_no, p2->gb_used, p2->wb_used,
                     p2->in_hitstop, d2->can_air_tech, d2->can_ground_tech, g_snap.sides[0].gauge_level * 144 + g_snap.sides[0].gauge);
@@ -645,6 +676,18 @@ static uint32_t tm_buttons(const char* s, int hyper, int* chain) {
         } else if (strncmp(s, "KK", 2) == 0) {
             b |= JVS_B4 | JVS_B5;
             s += 2;
+        } else if (strncmp(s, "TAG1", 4) == 0) {
+            b |= JVS_B1 | JVS_B4; /* the tag-in of the first partner: LP+LK (pl_change_ck, src/pl_com.c: tag_buttons_ck on KEY_LIGHT) */
+            s += 4;
+        } else if (strncmp(s, "TAG2", 4) == 0) {
+            b |= JVS_B2 | JVS_B5; /* the second partner: HP+HK (KEY_HEAVY) */
+            s += 4;
+        } else if (strncmp(s, "START", 5) == 0) {
+            /* Start alone (the game's pause key, src/pl_sw.c pause_sw_ck, unless LK is down). The measurement's ticks go to the game as
+               they are set, past the training filter (training_filter_input is in the player's input path only), so this is Start and
+               nothing else; "Start" below keeps the taunt chord */
+            b |= JVS_START;
+            s += 5;
         } else if (strncmp(s, "Start", 5) == 0) {
             /* the taunt, the last key of Dan's and Servbot's taunt-motion moves. The training filter keeps a bare Start for its own
                reset chord (Start + a direction repositions the dummy), so Start goes with LK, the port's taunt chord (input_extra.c) */
@@ -1924,12 +1967,35 @@ static int tm_chain_special_fail(const TM_JOB* job, const TM_PASS* p, TM_RESULT*
     return 1;
 }
 
+/* The probe tokens that set the game's state at the pass's start, after the reset and the setup (the recordings of docs/known-bugs):
+   vit1:<n> / vit2:<n> put the point fighter's vital of P1 / P2 at n (the game's 200 scale, MVC2_CS_VITAL); noheal turns the
+   training's no-knock-out rule off for the pass (MVC2_CS_TRAINING_KO: no refill of vital after a hit, a fighter at 0 is
+   knocked out) and sets *noheal so the pass puts the rule back; seed:<n> starts the game's random numbers from n
+   (MVC2_CS_RANDOM_SEED). A job without them is not touched. */
+static void tm_probe_state_apply(const char* setup, int* noheal) {
+    if (g_api->set_char_state == NULL) {
+        return;
+    }
+    if (tm_setup_has(setup, "vit1:")) {
+        g_api->set_char_state(0, MVC2_CS_VITAL, tm_setup_int(setup, "vit1:", 0), 0);
+    }
+    if (tm_setup_has(setup, "vit2:")) {
+        g_api->set_char_state(1, MVC2_CS_VITAL, tm_setup_int(setup, "vit2:", 0), 0);
+    }
+    if (tm_setup_has(setup, "noheal")) {
+        *noheal = g_api->set_char_state(0, MVC2_CS_TRAINING_KO, 1, 0);
+    }
+    if (tm_setup_has(setup, "seed:")) {
+        g_api->set_char_state(0, MVC2_CS_RANDOM_SEED, tm_setup_int(setup, "seed:", 1), 0);
+    }
+}
+
 /* The setup token `probe`: one pass that only shows what P2 goes through (a throw's victim), for the trace (MVC2_MEASURE_TRACE) and the
    shots (MVC2_MEASURE_SHOT): no frame data is read. P2 stands unguarded; P1 puts the job's input in, and the pass runs until P2 has been
    in the caught or hit state and has been out of it for 10 ticks, or 300 ticks. Every tick prints a `P2` line (see tm_tick); with
    MVC2_MEASURE_SHOT=n[,limit] every nth tick from the input's first is drawn. The row's status is OK, its note `probe`. */
 static void tm_run_probe(const TM_JOB* job, TM_RESULT* res) {
-    int f, was_stunned = 0, calm = 0, tail;
+    int f, was_stunned = 0, calm = 0, tail, noheal = 0;
 
     if (strstr(job->setup, "dummy:") != NULL) {
         training_dummy_set_defaults(); /* the dummy:<opt>:<val> tokens below start from the default dummy */
@@ -1951,6 +2017,7 @@ static void tm_run_probe(const TM_JOB* job, TM_RESULT* res) {
         res->status = "TIMEOUT";
         return;
     }
+    tm_probe_state_apply(job->setup, &noheal);
     fm_init(&g_fm);
     memset(&g_tr, 0, sizeof g_tr);
     if (g_trace && g_have_snap) {
@@ -2026,6 +2093,27 @@ static void tm_run_probe(const TM_JOB* job, TM_RESULT* res) {
             g_api->set_dummy_bypass(1); /* the game reads P2's pad from the host input only while the dummy bypass is on */
         }
     }
+    g_onhit_at = -1;
+    g_onhit_k = -1;
+    {
+        const char* p;
+        for (p = strstr(job->setup, "onhit:"); p != NULL; p = strstr(p + 6, "onhit:")) {
+            char keys[24];
+            int delay, chain;
+            const char* k = keys;
+            if ((p != job->setup && p[-1] != ',') || sscanf(p, "onhit:%23[^:]:%d", keys, &delay) != 2) {
+                continue;
+            }
+            g_onhit_at = delay;
+            g_onhit_dir = 0;
+            if (*k >= '1' && *k <= '9') {
+                g_onhit_dir = *k - '0';
+                k++;
+            }
+            g_onhit_btn = *k != 0 && strcmp(k, "none") != 0 ? tm_buttons(k, 0, &chain) : 0u;
+            break;
+        }
+    }
     g_probe_k = 0;
     g_shot_next = g_shot_every > 0;
     tm_run_input(job->input, 0, 0);
@@ -2052,12 +2140,17 @@ static void tm_run_probe(const TM_JOB* job, TM_RESULT* res) {
         fprintf(tm_trace_out(), "PROBE %s end ticks=%d vit2=%d\n", job->move_id, g_probe_k, g_snap.fighters[g_p2_wn].vital);
     }
     g_probe_k = -1;
+    if (noheal && g_api->set_char_state != NULL) {
+        g_api->set_char_state(0, MVC2_CS_TRAINING_KO, 0, 0); /* the training's no-knock-out rule back on for the next job */
+    }
     g_p2_bits = 0u;
     g_p2tag_at = -1;
     g_p2mash_at = -1;
     g_pbgc_delay = -1;
     g_pbgc_k = -1;
     g_p2at_n = 0;
+    g_onhit_at = -1;
+    g_onhit_k = -1;
     if (g_api->set_dummy_bypass != NULL) {
         g_api->set_dummy_bypass(0); /* the probe's p2: token took P2's pad: give it back */
     }
@@ -2715,8 +2808,26 @@ static void tm_measure_job(const TM_JOB* job, TM_RESULT* res) {
 
 /* -------------------------------------------------------------------- boot */
 
+/* The assist types of a team (boot time: a run's characters are picked once): the setup token `type1:a,b,c` / `type2:a,b,c` of the first
+   job of the character's run (0 alpha, 1 beta, 2 gamma, point fighter first), else the environment variable env (the same
+   "a,b,c"), else all alpha. */
+static void tm_types_read(const char* setup, const char* key, const char* env, int out[3]) {
+    const char* v = NULL;
+    int a, b, c;
+    if (tm_setup_has(setup, key)) {
+        v = strstr(setup, key) + strlen(key);
+    } else {
+        v = getenv(env);
+    }
+    if (v != NULL && sscanf(v, "%d,%d,%d", &a, &b, &c) == 3) {
+        out[0] = a < 0 || a > 2 ? 0 : a;
+        out[1] = b < 0 || b > 2 ? 0 : b;
+        out[2] = c < 0 || c > 2 ? 0 : c;
+    }
+}
+
 /* Boots canonical training and picks the two 3v3 teams with real inputs (training_pick_teams, the same sequence as --dummy-check). */
-static int tm_boot(const int p1_team[3], const int p2_team[3]) {
+static int tm_boot(const int p1_team[3], const int p2_team[3], const int p1_type[3], const int p2_type[3]) {
     const HOST_PROGRAM* prog;
     const char* why;
 
@@ -2735,7 +2846,7 @@ static int tm_boot(const int p1_team[3], const int p2_team[3]) {
     training_dummy_set_defaults();
     training_dummy_reset_runtime(1);
 
-    why = training_pick_teams(p1_team, p2_team);
+    why = training_pick_teams_typed(p1_team, p2_team, p1_type, p2_type);
     if (why != NULL) {
         tm_log_fail("boot", why);
         return 0;
@@ -2751,6 +2862,13 @@ static int tm_boot(const int p1_team[3], const int p2_team[3]) {
             sb[slen - 2] = 1;
             g_api->set_settings(sb, slen);
         }
+    }
+    {
+        MVC2_MATCH_INFO mi; /* the picked types, for the log: 0 alpha, 1 beta, 2 gamma */
+        memset(&mi, 0, sizeof mi);
+        prog->match->get_info(&mi);
+        host_log("MEASURE_MOVELIST types p1=%d,%d,%d p2=%d,%d,%d", mi.p1_assist[0], mi.p1_assist[1], mi.p1_assist[2], mi.p2_assist[0],
+                 mi.p2_assist[1], mi.p2_assist[2]);
     }
     g_boot_ok = 1;
     return 1;
@@ -2865,6 +2983,7 @@ int training_measure_run_cli(const char* jobs_path, const char* out_path) {
     for (i = 0; i < n;) {
         int cid = jobs[i].char_id, j = i;
         int p1_team[3], p2_team[3] = { 0x00, 0x05, 0x27 };
+        int p1_type[3] = { 0, 0, 0 }, p2_type[3] = { 0, 0, 0 }; /* the assist types picked: 0 alpha, 1 beta, 2 gamma */
         int on_grid = training_grid_find(cid, NULL, NULL);
         const char* p2v = getenv("MVC2_MEASURE_P2"); /* P2's team as three hex ids, "03,05,27": a mirror match */
         if (p2v != NULL) {
@@ -2875,6 +2994,8 @@ int training_measure_run_cli(const char* jobs_path, const char* out_path) {
                 p2_team[2] = (int)d;
             }
         }
+        tm_types_read(jobs[i].setup, "type1:", "MVC2_MEASURE_P1_TYPES", p1_type); /* the first job of the character's run has the tokens */
+        tm_types_read(jobs[i].setup, "type2:", "MVC2_MEASURE_P2_TYPES", p2_type);
         while (j < n && jobs[j].char_id == cid) {
             j++;
         }
@@ -2892,7 +3013,7 @@ int training_measure_run_cli(const char* jobs_path, const char* out_path) {
                     p1_team[2] = (int)b;
                 }
             }
-            tm_boot(p1_team, p2_team);
+            tm_boot(p1_team, p2_team, p1_type, p2_type);
             host_log("MEASURE_MOVELIST boot char=%02x ok=%d", cid, g_boot_ok);
             fprintf(stderr, "boot %02x ok=%d\n", cid, g_boot_ok);
             fflush(stderr);

@@ -20,6 +20,10 @@ int training_grid_find(int char_id, int* out_r, int* out_c);
    fight, otherwise why the pick stopped (the game is left where it stopped). */
 const char* training_pick_teams(const int p1_team[3], const int p2_team[3]);
 
+/* The same pick with each member's assist type: p1_type / p2_type are three of 0 alpha, 1 beta, 2 gamma (the plate the
+   select's cursor stops on); NULL for all alpha, which is what training_pick_teams gives. */
+const char* training_pick_teams_typed(const int p1_team[3], const int p2_team[3], const int p1_type[3], const int p2_type[3]);
+
 /* --training-char=XX: a training_boot_direct boot, then P1 = XX with the measurement's default partners, P2 = 00, 05, 27,
    picked with nothing drawn and no sound, and the game left in the training fight. arg is the option's value (a hex id).
    Logs one line either way; on a failure the game is left at training's character select where it can be (as plain

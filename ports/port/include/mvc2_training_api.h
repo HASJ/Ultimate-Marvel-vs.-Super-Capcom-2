@@ -174,6 +174,12 @@ typedef enum MVC2_TR_CHAR_STATE {
                                           while it is called each frame. Returns 1 while it lies there untouched, 0 once anything
                                           else has it (a hit: reaction 24). For the measuring harness's outcome of a hit on an
                                           opponent lying down. */
+    MVC2_CS_VITAL = 14,                /* set only, any character: a = the point fighter's vital, 1 to the full 200 (vital_new, vital_red and the combo's
+                                          reference). For the measuring harness's vit1: / vit2: tokens. */
+    MVC2_CS_TRAINING_KO = 15,          /* set only: a = 1 turns the training's no-knock-out rule off (no refill of vital after a hit, a fighter at 0 is knocked
+                                          out), a = 0 puts it back. Returns 0 outside training. For the harness's noheal token. */
+    MVC2_CS_RANDOM_SEED = 16,          /* set only: the game's random numbers start from seed a. For the harness's seed: token. Get: a = the random state now
+                                          (Krnd0 << 8 | Krnd1). */
     MVC2_CS_HOLD_AIR = 12              /* set only, any character: a = height above the floor (stage units). Holds the fighter there
 
                                           for this frame if it is in a jump of its own (not hit, caught or attacking) and has risen to
