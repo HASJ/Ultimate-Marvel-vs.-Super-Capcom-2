@@ -289,7 +289,6 @@ typedef struct PLAYER_WORK {
 	Sint16	combo_dm_cnt_old;	/* 26e: combo_dm_cnt before the last hit */
 	Sint16	dm_hit_cnt;		/* 270: the hits taken in the combo, cleared by the opponent */
 	Uint8	air_combo_cnt;	/* 272: the super jump juggle hits in the combo; cleared when it ends */
-	Uint8	fwd_hk_cancel_used;	/* Akuma 6HK -> jumping normal cancel used once per combo */
 	Uint8	combo_hit_type;	/* 273: the last hit: 1 from the air, 2 two air hits in a row, 4 on a player in the air, 8 no kind */
 	Uint8	combo_hit_type_old;	/* 274: combo_hit_type before it */
 	Uint8	combo_reset_flag;	/* 275: set while combo_add's hits go on */
@@ -503,19 +502,45 @@ typedef struct PLAYER_WORK {
 	Uint8	rb_no;	/* 57e: reverse beat: the strength (0 L, 1 M, 2 H) pl_nml_atck_ck started the normal under way with (a move may rewrite nml_no: Guile's back LK and HK) */
 	Uint8	pds_pct;	/* 57f: PDS (pl_pds.c): on the fighter taking a hit, the percent of damage this hit of a flagged move deals (0 none); set by pl_pds_on_hit, used once by dm_calc */
 	Uint8	pds_step;	/* 580: PDS: on the fighter taking a hit, how many uses past its free ones this hit's flagged move is on (0 none): the reactions take that many properties off */
-	Uint8	pds_at_vict;	/* 581: PDS: on the attacking work, a bit for each fighter (work_no) the move in pds_at_key has been counted on */
+	Uint8	unk_581;	/* 581: was pds_at_vict: only zeroed, never read */
 	Uint8	pds_strip;	/* 582: PDS: on the fighter taking a hit, what this hit of a flagged move has lost (PDS_NO_BOUNCE, PDS_NO_HARD, PDS_TECH, the hit stun's cuts in PDS_STUN_MASK, PDS_END; pl_pds.h); 0 nothing. Worked out by pl_bounce_on_damage_pre from pds_step */
 	Uint8	pds_tick;	/* 583: PDS: on a fighter pushed back by a hit whose hit stun is cut, the part of an animation step carried to the next frame (dm_zuri_move) */
-	Uint16	pds_at_key;	/* 584: PDS: on the attacking work, the flagged move it last counted a use of (pl_type << 8 | group); 0 none. A fighter's new action clears it (act_st_set) */
-	Uint16	pds_key[6];	/* 586: PDS: on the fighter taking a combo, the flagged moves used in it (PDS_SLOTS); cleared by combo_reset */
-	Uint8	pds_cnt[6];	/* 592: PDS: the uses of each move of pds_key in the combo */
+	Uint8	unk_584[20];	/* 584: was pds_at_key, pds_key[6] and pds_cnt[6] (the combo's counts are in pl_pds.c's pds_victims): only zeroed, never read */
 	Uint8	pds_slot;	/* 598: PDS: on the fighter taking a hit, 1 + the slot of pds_key this hit's flagged move is in; 0 when the hit is of no flagged move */
-	Uint8	pds_lost[6];	/* 599: PDS: what the latest use of each move of pds_key lost (its pds_strip), PDS_LOST_EXEMPT when an exempt install kept its properties; for the training display (pl_pds_slot_get) */
+	Uint8	unk_599[6];	/* 599: was pds_lost[6] (kept in pl_pds.c's pds_victims): only zeroed, never read */
 	Uint8	pbgc_stun;	/* 59f: PBGC (pl_main.c): the guard stun a blow guarded during the advancing guard's push would still have, counted down with the push; at the push's end, any left opens pbgc_arm */
 	Uint8	pbgc_arm;	/* 5a0: PBGC: frames left in which the first action the fighter starts gets pbgc_inv (pbgc_action_ck) */
 	Uint8	pbgc_inv;	/* 5a1: PBGC: frames left in which nothing can hit or throw the fighter (pl_move_fight sets dm_flag and the throw timers) */
-	Uint8	unk_5a2[0x5a4 - 0x5a2];
+	Uint8	fwd_hk_cancel_used;	/* 5a2: Akuma 6HK -> jumping normal cancel used once per combo */
+	Uint8	unk_5a3[0x5a4 - 0x5a3];
 } PLAYER_WORK;
+
+#ifdef HOST_PORT
+/* The size and the offsets of PLAYER_WORK are read by files that do not see this header: ports/port/naomi/state_min.c (the
+   GekkoNet state list repeats the work at the stride 0x5a4) and ports/port/tools/mtrace.py (POOLS); the move runner takes the
+   offsets of the comments. A field added in the middle moves all of them: take a new field from unk_5a3, or change those lists
+   in the same commit. SHC cannot compile _Static_assert, so the checks are for the port only. */
+_Static_assert( sizeof( PLAYER_WORK ) == 0x5a4, "PLAYER_WORK is not 0x5a4 bytes" ) ;
+_Static_assert( __builtin_offsetof( PLAYER_WORK, act_st ) == 0x1d0, "PLAYER_WORK.act_st is not at 0x1d0" ) ;
+_Static_assert( __builtin_offsetof( PLAYER_WORK, disp_x ) == 0xe0, "PLAYER_WORK.disp_x is not at 0xe0" ) ;
+_Static_assert( __builtin_offsetof( PLAYER_WORK, disp_ang ) == 0x104, "PLAYER_WORK.disp_ang is not at 0x104" ) ;
+_Static_assert( __builtin_offsetof( PLAYER_WORK, disp_list ) == 0x10c, "PLAYER_WORK.disp_list is not at 0x10c" ) ;
+_Static_assert( __builtin_offsetof( PLAYER_WORK, disp_ofs_x ) == 0x134, "PLAYER_WORK.disp_ofs_x is not at 0x134" ) ;
+_Static_assert( __builtin_offsetof( PLAYER_WORK, pl_new_lvbt ) == 0x340, "PLAYER_WORK.pl_new_lvbt is not at 0x340" ) ;
+_Static_assert( __builtin_offsetof( PLAYER_WORK, com_w ) == 0x364, "PLAYER_WORK.com_w is not at 0x364" ) ;
+_Static_assert( __builtin_offsetof( PLAYER_WORK, com_w12 ) == 0x3cc, "PLAYER_WORK.com_w12 is not at 0x3cc" ) ;
+_Static_assert( __builtin_offsetof( PLAYER_WORK, gauge ) == 0x408, "PLAYER_WORK.gauge is not at 0x408" ) ;
+_Static_assert( __builtin_offsetof( PLAYER_WORK, entry_routine_1 ) == 0x4bc, "PLAYER_WORK.entry_routine_1 is not at 0x4bc" ) ;
+_Static_assert( __builtin_offsetof( PLAYER_WORK, combo_hit_type ) == 0x273, "PLAYER_WORK.combo_hit_type is not at 0x273" ) ;
+_Static_assert( __builtin_offsetof( PLAYER_WORK, pl_scale ) == 0x284, "PLAYER_WORK.pl_scale is not at 0x284" ) ;
+_Static_assert( __builtin_offsetof( PLAYER_WORK, em_atck_w ) == 0x4b8, "PLAYER_WORK.em_atck_w is not at 0x4b8" ) ;
+_Static_assert( __builtin_offsetof( PLAYER_WORK, hop_stop_cnt ) == 0x55d, "PLAYER_WORK.hop_stop_cnt is not at 0x55d" ) ;
+_Static_assert( __builtin_offsetof( PLAYER_WORK, nml_used ) == 0x560, "PLAYER_WORK.nml_used is not at 0x560" ) ;
+_Static_assert( __builtin_offsetof( PLAYER_WORK, pds_slot ) == 0x598, "PLAYER_WORK.pds_slot is not at 0x598" ) ;
+_Static_assert( __builtin_offsetof( PLAYER_WORK, pbgc_stun ) == 0x59f, "PLAYER_WORK.pbgc_stun is not at 0x59f" ) ;
+_Static_assert( __builtin_offsetof( PLAYER_WORK, pbgc_inv ) == 0x5a1, "PLAYER_WORK.pbgc_inv is not at 0x5a1" ) ;
+_Static_assert( __builtin_offsetof( PLAYER_WORK, fwd_hk_cancel_used ) == 0x5a2, "PLAYER_WORK.fwd_hk_cancel_used is not at 0x5a2" ) ;
+#endif
 
 /* pl_tbl: a character's routines */
 #define TBL_MAIN	0

@@ -838,7 +838,7 @@ static void test_records_2d(const StRows *g)
     test_not_lost_on(g, "Specials", "Mystic Smash (LK)", "shl2d_02", "a frame past the end of animation");
 }
 /* The round start (routine_run_round.c): the fighter's own state a first action of the round reads. PL35_LOCAL_W.shot_no
- * is 0 (src/pl_sub.c:408,433-436; src/shl35_04.c:1887), speed_up_flag is 0 (src/pl_sub.c:354, src/pl_main.c:285-288;
+ * is 0 (pl_work_init in src/pl_sub.c; src/shl35_04.c:1887), speed_up_flag is 0 (pl_work_init, src/pl_main.c:285-288;
  * src/shl09_00.c:188) and PL13_LOCAL_W.mille_shot_flag is 0 (src/shl13_00.c:646,790). */
 static void test_round_start_35(const StRows *g)
 {

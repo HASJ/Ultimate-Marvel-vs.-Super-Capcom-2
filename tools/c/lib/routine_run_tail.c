@@ -45,7 +45,7 @@
  * 941-947,153-161); pl_turn_ck turns only if the fighter has gone past the opponent, and neither of them moves (the run
  * holds no push between the bodies, pl_push at src/pl_sub.c:589-641, for the move either); pl_stand_ck
  * (src/pl_act.c:976-981) acts only while walk_ng_flag is set, which no code sets (pl_work_init's memset clears it,
- * src/pl_sub.c:354). Then pl_fall_ck
+ * src/pl_sub.c). Then pl_fall_ck
  * (src/pl_main.c:399, src/pl_act.c:966-971) leaves the fighter standing only at pos.y == ground_y; else it falls
  * (pl_jump_ret), which is not modelled here. A hovering stance (float_flag, src/pl_main.c:385-397) is not modelled. The
  * stand animation's own end changes the pose of Rogue and Captain Commando (act_stand_end, src/pl_main.c:423-433), and
@@ -610,7 +610,7 @@ static bool stand_pose(RrMachine *m, RrWork *f, int id, bool hb, int64_t wb, int
         return true;
     }
     if (!rrv_get_int(f, "armor_flag", &armor)) {
-        /* Not held: pl_work_init's memset clears it at round start (src/pl_sub.c:354, armor_flag at 0x202,
+        /* Not held: pl_work_init's memset clears it at round start (src/pl_sub.c, armor_flag at 0x202,
          * include/pl_work.h:223), the common code writes only 0 (src/pl_dmg.c:2371, src/pl_sub.c:1816), and of the
          * characters only these six write it (src/s_pl01.c:3798-3799, src/s_pl0a.c:3410-3580, src/s_pl14.c:379-383,
          * src/s_pl2f.c:379-1695, src/s_pl32.c:277-1024, src/s_pl3a.c): for the others it is 0. */
@@ -627,7 +627,7 @@ static bool stand_pose(RrMachine *m, RrWork *f, int id, bool hb, int64_t wb, int
 
 /* fly_flag or sjump_flag at the end call into *v. A preview's move is the fighter's first action of the round, made on
  * the ground or in the air from a normal jump (routine_run_round.c, the head comment): round start clears both
- * (pl_work_init's memset of 0x238 bytes from act_st at 0x1d0, src/pl_sub.c:354; sjump_flag at 0x1fc and fly_flag at
+ * (pl_work_init's memset of 0x238 bytes from act_st at 0x1d0, src/pl_sub.c; sjump_flag at 0x1fc and fly_flag at
  * 0x201, include/pl_work.h:217,222), act_jump clears sjump_flag again (src/pl_act.c:1373) and its fall (act_jump_air,
  * src/pl_main.c:548-567) writes neither. sjump_flag is set by a super jump (act_sjump, src/pl_act.c:1543), a recovery
  * or a tag (src/pl_act.c:1585, src/pl_main.c:1449,1865) and a hit (src/pl_main.c:2012,2376), fly_flag only by a
@@ -1205,7 +1205,7 @@ static void ground_end(RrMachine *m, RrTailField *fs)
         all = d + 1;
         later_why = "a hovering stand (float_flag, src/pl_main.c:385-397) is not modelled";
     }
-    /* walk_ng_flag is cleared at round start (pl_work_init's memset, src/pl_sub.c:354, walk_ng_flag at 0x29d,
+    /* walk_ng_flag is cleared at round start (pl_work_init's memset, src/pl_sub.c, walk_ng_flag at 0x29d,
      * include/pl_work.h:308) and nothing writes it (src/pl_act.c:978 only reads it): pl_stand_ck never acts. */
     for (size_t i = 0; i < 12; i++) {
         if (fs[i].known_until < 1) continue;
@@ -1874,7 +1874,7 @@ static void land_end(RrMachine *m, RrTail *t)
  * leaves on the first frame scr_in_ck fails (:1505, src/o_sub1.c:98-115, rrx_preview_scr_in_ck). act_change_out sets
  * wall_ng_timer and push_ng_timer 2 every frame (:1387-1389), so neither pl_wall_ck nor pl_push moves the hop
  * (src/pl_sub.c:1095,601); pl_wall_wide_ck needs wall_wide_timer (:1132), which round start clears (pl_work_init's
- * memset, src/pl_sub.c:354) and only Cable's own code sets (src/s_pl25.c:1656), and player_move counts it down
+ * memset, src/pl_sub.c) and only Cable's own code sets (src/s_pl25.c:1656), and player_move counts it down
  * (src/pl_main.c:296). */
 /* The fighter's size_top, size_bottom, size_front and size_back, pl_size_tbl's row for the character: pl_work_init
  * (src/pl_sub.c:377-380) is the only code that writes a player's (src/chrdef.c pl_size_tbl). */

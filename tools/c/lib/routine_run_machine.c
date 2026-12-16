@@ -202,7 +202,7 @@ RrMachine *rr_machine_new(const StrMap *funcs, const StrMap *tables, const StrMa
         calc_map_set(fighter->local, calc_sym("com_timer"), calc_int(0));
     }
     if (opts.preview && opts.preview_fresh_entry) {
-        /* pl_sub.c:354-357,408,433-436: reset attack fields and clear
+        /* pl_work_init (src/pl_sub.c): resets the attack fields and clears
          * character locals before a round. This fallback is explicitly
          * a first attack, not a claim about arbitrary prior move history. */
         calc_map_set(fighter->fields, calc_sym("atck_no"), calc_int(0));

@@ -182,7 +182,7 @@ RrStatus rr_coil_setup(RrMachine *m, const RrRunOpts *opts, const char *entry)
         if (s2 != RS_OK) return s2;
     }
     RrWork *f = m->fighter;
-    /* The scenario's fight state (pl_sub.c:356 clears hit_flag; a fresh
+    /* The scenario's fight state (pl_work_init in src/pl_sub.c clears hit_flag; a fresh
        work is zeroed, so catch_flag and hit_box_no start at 0). */
     rrv_put_int(f, "vital_new", sc->omega_vital); rrv_put_int(f, "vital_red", sc->omega_red);
     int64_t v;

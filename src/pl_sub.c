@@ -353,6 +353,7 @@ void pl_work_init( PLAYER_WORK *pl_w )
 	Uint8 n ;
 
 	memset( &pl_w->act_st, 0, 0x238 ) ;
+	pl_w->fwd_hk_cancel_used = 0 ;	/* the flag left Capcom's clear when it moved out of the range */
 	pl_w->atck_no = 0 ;
 	pl_w->hit_flag = 0 ;
 	pl_w->hit_stop = 0 ;

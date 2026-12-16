@@ -1385,7 +1385,7 @@ static RrStatus run_body(const StrMap *funcs, const StrMap *tables, const StrMap
             anchor = RR_ANCHOR_SET;
             st = rrf_fset(m, m->fighter, "pos.x", calc_f32((dir.u.i ? -128.0f : 128.0f) * 1.6666666f));
             /* A grounded start stands still on the ground; never for a jump, a wall action or the coil
-             * (src/pl_sub.c:354: round-start fly_flag is 0). */
+             * (pl_work_init in src/pl_sub.c: round-start fly_flag is 0). */
             if (!opts.airborne && !opts.preview_jump && !opts.preview_wall_action && !opts.preview_coil) {
                 const char *fields[] = {"ground_y", "pos.y", "spd.x", "spd.y", "acc.x", "acc.y"};
                 for (size_t i = 0; i < sizeof fields / sizeof *fields && st == RS_OK; i++)

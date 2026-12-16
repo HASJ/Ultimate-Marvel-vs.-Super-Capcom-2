@@ -1147,10 +1147,12 @@ group, free_uses }`. Rows of one character with the same `group` are one move, s
 count. The table ships empty, so nothing is counted yet. `pl_damage` calls `pl_pds_on_hit` for every hit that was not
 guarded, before the damage and the reaction:
 
-- The count is kept on the fighter taking the combo, like `dm_hit_cnt`: `pds_key` and `pds_cnt`, six slots, cleared by
-  `combo_reset`. A use counts once per move, not once per hit: the attacking work (the fighter, or its shot) keeps the
-  move it last counted and on whom (`pds_at_key`, `pds_at_vict`), and `act_st_set` clears that when the fighter starts
-  a new action. A hit row with `A_HYPER` is never counted.
+- The count is kept on the fighter taking the combo, like `dm_hit_cnt`, but not in `PLAYER_WORK`: the table
+  `pds_victims` of `src/pl_pds.c` has six slots for each of the six works, and `combo_reset` clears it (through
+  `pl_pds_combo_reset`). A use counts once per move, not once per hit: each slot keeps the action number (`pds_act_seq`
+  of the attacking fighter, or of the fighter that threw the shot) that last counted it, and `act_st_set` (through
+  `pl_pds_move_start`) steps that number when the fighter starts a new action. A hit row with `A_HYPER` is never
+  counted.
 - Each repeat deals `PDS_DMG_PCT` (80) percent of the use before: 100, 80, 64, 51... `pl_pds_on_hit` leaves the
   percent in `pds_pct`, and `dm_calc` applies it after every other rate (`pl_pds_dmg`), at least 1. A use whose
   percent would go under 1 (the 22nd) deals 1 percent and is put past every step at once (`PDS_STEP_ALL`), so the
@@ -1176,8 +1178,8 @@ guarded, before the damage and the reaction:
   A hit starts at the first of them it has. Only the launches and the push-back are touched (reactions 0, 1, 2 and
   21, or a bounce): a freeze, a shock, a dizzy, a curse, a snapback, a hold and a knock-out keep what they do.
 - The training's combat readouts show it. `pl_pds_on_hit` leaves the hit's slot in `pds_slot`, and
-  `pl_pds_lost_note` (called by `pl_bounce_on_damage_pre`) keeps what the latest use of each move lost in `pds_lost`
-  (`pds_strip`'s bits, or `PDS_LOST_EXEMPT`). `pl_pds_slot_get` gives a slot's group, uses, damage percent, free uses
+  `pl_pds_lost_note` (called by `pl_bounce_on_damage_pre`) keeps what the latest use of each move lost in the slot's
+  `lost` field of `pds_victims` (`pds_strip`'s bits, or `PDS_LOST_EXEMPT`). `pl_pds_slot_get` gives a slot's group, uses, damage percent, free uses
   and loss; the training snapshot carries them (`pds` in `MVC2_TR_FIGHTER`), and `draw_pds`
   (`ports/port/training/training_displays.c`) draws a row for each under the attacker's readouts.
 - An exempt install takes no step. `pl_pds_install` says which install a fighter is in (`PDS_INST_...`,

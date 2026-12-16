@@ -61,7 +61,7 @@ static const RrRoundEntry rr_round_table[] = {
      * ef_mille_vanish, src/shl13_00.c:2628-2658). Read by the Fantome effects (src/shl13_00.c:790,863,2837). */
     {true, 0x13, "mille_shot_flag", 0, {NULL, NULL}, false, false},
     /* pl_w->speed_up_flag (include/pl_work.h:221, offset 0x200) and the two timers it is made from (include/pl_work.h:356-357,
-     * 0x3ea and 0x3ec) are 0 by pl_work_init's memset( &act_st, 0, 0x238 ) (src/pl_sub.c:354, act_st at 0x1d0);
+     * 0x3ea and 0x3ec) are 0 by pl_work_init's memset( &act_st, 0, 0x238 ) (src/pl_sub.c, act_st at 0x1d0);
      * pl_move_fight makes the flag again from the timers every frame (src/pl_main.c:285-288). Of the common code only
      * pl_dmg.c writes them (speed_up_set, src/pl_dmg.c:2607-2615, which nothing calls, and the clears at :2571,2585); the
      * characters that set a timer do it in their own file (src/s_pl07.c:2714-2715, src/s_pl0a.c:364, src/s_pl31.c:1539,
@@ -224,7 +224,7 @@ static const RrRoundEntry rr_round_table[] = {
     {true, 0x1c, "shield_flag", 0, {NULL, NULL}, false, false},
     {true, 0x1d, "shield_flag", 0, {NULL, NULL}, false, false},
     /* pl_w->wall_ng_timer and wall_wide_timer (include/pl_work.h:210,315, offsets 0x1f4 and 0x324) are 0 by
-     * pl_work_init's memset( &act_st, 0, 0x238 ) (src/pl_sub.c:354, act_st at 0x1d0). The common code before the first
+     * pl_work_init's memset( &act_st, 0, 0x238 ) (src/pl_sub.c, act_st at 0x1d0). The common code before the first
      * action only counts them down while above 0 (src/pl_main.c:295-296); every other common write is a tag or an
      * assist's change action (src/pl_main.c:1365-1824, src/pl_team.c:489-759), a hit (src/pl_dm.c:621,756) or a bounce
      * (src/pl_bounce.c:411), none of which the fighter on point meets before its first action; the characters that

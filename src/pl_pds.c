@@ -313,16 +313,9 @@ void pl_pds_work_alloc( const PLAYER_WORK *work )
 /****************************************************************/
 void pl_pds_combo_reset( PLAYER_WORK *dm_w )
 {
-	int i ;
-
 	if( dm_w->chain_no == CHAIN_PL && dm_w->work_no < 6 ){
 		memset( pds_victims[dm_w->work_no], 0, sizeof( pds_victims[dm_w->work_no] ) ) ;
 		memset( &pds_tech[dm_w->work_no], 0, sizeof( pds_tech[dm_w->work_no] ) ) ;
-	}
-	for( i = 0 ; i < 6 ; i ++ ){
-		dm_w->pds_key[i] = 0 ;
-		dm_w->pds_cnt[i] = 0 ;
-		dm_w->pds_lost[i] = 0 ;
 	}
 	dm_w->pds_slot = 0 ;
 	dm_w->pds_pct = 0 ;
@@ -337,8 +330,6 @@ void pl_pds_combo_reset( PLAYER_WORK *dm_w )
 void pl_pds_move_start( PLAYER_WORK *at_w )
 {
 	if( !at_w || at_w->chain_no != CHAIN_PL ) return ;
-	at_w->pds_at_key = 0 ;
-	at_w->pds_at_vict = 0 ;
 	if( at_w->work_no < 6 ){
 		pds_act_seq[at_w->work_no] ++ ;
 		if( !pds_act_seq[at_w->work_no] ) pds_act_seq[at_w->work_no] = 1 ;
