@@ -3,6 +3,7 @@
 #include "player.h"
 #include "pl_char.h"
 #include "pl_color.h"
+#include "pl_mod.h"
 
 #ifdef HOST_PORT
 extern void host_log( const char *fmt, ... ) ;
@@ -66,6 +67,35 @@ void pl_counter_tag_reset_all( void )
 	memset( counter_tag_in_pos, 0, sizeof( counter_tag_in_pos ) ) ;
 	memset( counter_tag_from_left, 0, sizeof( counter_tag_from_left ) ) ;
 	memset( counter_tag_left, 0, sizeof( counter_tag_left ) ) ;
+}
+
+/*==============================================================*/
+/*			The tag statics of the teams, cleared every frame	*/
+/*			team_change_ck runs before the fight (and by		*/
+/*			pl_mod_round_reset)									*/
+/*==============================================================*/
+void pl_tag_pre_fight_clear( void )
+{
+	int i ;
+
+	double_assist_pending[0] = double_assist_pending[1] = 0 ;
+	active_tag_req[0] = active_tag_req[1] = 0 ;
+	counter_tag_req[0] = counter_tag_req[1] = 0 ;
+	counter_tag_pos_req[0] = counter_tag_pos_req[1] = 0 ;
+	counter_tag_freeze = 0 ;
+	counter_tag_frozen_now = 0 ;
+	counter_tag_wait[0] = counter_tag_wait[1] = 0 ;
+	counter_tag_keys_held[0] = counter_tag_keys_held[1] = 0 ;
+	counter_tag_keys_kept[0] = counter_tag_keys_kept[1] = 0 ;
+	for( i = 0 ; i < 6 ; i ++ ){
+		active_tag_out_pending[i] = 0 ;
+		was_actively_tagged_out[i] = 0 ;
+		active_tag_no_retag[i] = 0 ;
+		active_tag_combo_assist_used[i] = 0 ;
+		counter_tag_out_pending[i] = 0 ;
+		counter_tag_in_pos[i] = 0 ;
+		counter_tag_left[i] = 0 ;
+	}
 }
 
 int pl_counter_tag_ok_ck( PLAYER_WORK *nw )
@@ -518,26 +548,7 @@ static void team_change_ck( void )
 	PLAYER_WORK *w ;
 	int i ;
 
-	if( vs_sys_work.vs_st < VS_FIGHT ){
-		double_assist_pending[0] = double_assist_pending[1] = 0 ;
-		active_tag_req[0] = active_tag_req[1] = 0 ;
-		counter_tag_req[0] = counter_tag_req[1] = 0 ;
-		counter_tag_pos_req[0] = counter_tag_pos_req[1] = 0 ;
-		counter_tag_freeze = 0 ;
-		counter_tag_frozen_now = 0 ;
-		counter_tag_wait[0] = counter_tag_wait[1] = 0 ;
-		counter_tag_keys_held[0] = counter_tag_keys_held[1] = 0 ;
-		counter_tag_keys_kept[0] = counter_tag_keys_kept[1] = 0 ;
-		for( i = 0 ; i < 6 ; i ++ ){
-			active_tag_out_pending[i] = 0 ;
-			was_actively_tagged_out[i] = 0 ;
-			active_tag_no_retag[i] = 0 ;
-			active_tag_combo_assist_used[i] = 0 ;
-			counter_tag_out_pending[i] = 0 ;
-			counter_tag_in_pos[i] = 0 ;
-			counter_tag_left[i] = 0 ;
-		}
-	}
+	if( vs_sys_work.vs_st < VS_FIGHT ) pl_tag_pre_fight_clear() ;
 	for( i = 0 ; i < 6 ; i ++ ) list[i] = &pl_work[i] ;
 	for( i = 0 ; i < 6 ; i ++ ){
 		w = list[i] ;

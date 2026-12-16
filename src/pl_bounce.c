@@ -625,7 +625,6 @@ void pl_bounce_reset_all( void )
 		bounce_state[i].ws_bonus = 0 ;
 		bounce_clear_motion( ( Uint8 )i ) ;
 	}
-	pl_pds_reset_all() ;
 }
 
 void pl_bounce_combo_reset( const PLAYER_WORK *pl_w )

@@ -1545,6 +1545,25 @@ resume at that transition, including the existing opening throw lock. `fight_fra
 Score only counts against the computer (`score_add`). Points come from the first attack of the fight, from every hit
 (by its damage), from combos (hits times hits, in thousands), and from the end bonuses for vital and time left.
 
+### What the mod resets, and where
+
+The mod's state is cleared through `src/pl_mod.c`, not by statements written into Capcom's lifecycle functions.
+`include/pl_mod.h` opens with the list of every mod static and every field of `PLAYER_WORK`'s tail with the function
+that resets it; a new system is added to that list. The rule: **state stays in its system's file, and its reset is
+called from `pl_mod.c`.** The file defines functions only: the game's data lies in the order of the objects, so a
+table or a static in `pl_mod.c` would move all the data after it. Capcom's functions call the seam at these places:
+
+- `vs_round_init` (round start, and a training restart) calls `pl_mod_round_reset`: the bounce state, the PDS state,
+  the counter tag's statics and the tag statics of the teams (`pl_tag_pre_fight_clear`, which `team_change_ck` also
+  runs every frame before `VS_FIGHT`).
+- `pl_work_clear` (game start) calls `pl_mod_match_reset`: the counter tag's statics.
+- `pl_work_set` (each of the six works, at a round start and a training restart) calls `pl_mod_fighter_init`.
+- `combo_reset` calls `pl_mod_combo_reset` on the fighter whose combo ends, before its early returns: the reverse
+  beat's penalty, the spent bounces and the PDS counts. What `combo_reset` does to the attacking side stays in it.
+- `act_st_set` calls `pl_mod_move_start` once `act_st` and `old_act_st` are set: PDS's use counter, the wall
+  splat's move counter and, when a string of normals ends, `nml_used` and `rb_cmd`. The `dash_slide` clear of
+  `pl_act_set` stays where it is: it has to run before `act_jmp[act]`.
+
 ---
 
 ## Worked example: Ryu throws a fireball
@@ -1829,6 +1848,7 @@ network menu is switched off: `src/dc/net_menu.c` is an empty routine and an unu
 | damage, gauges, combos | `src/pl_dmg.c`, `src/pl_dm.c`, `src/chrdef.c`, `src/combo.c`, `include/pl_def.h` (`HIT_RESET`) |
 | hit stop, the hyper combo freeze | `src/pl_main.c` `pl_move_fight`, `src/pl_sub.c` `pl_frame_jump`, `src/hyper_ef.c` |
 | bounces and the wall splat (the mod) | `src/pl_bounce.c`, `src/wall_grid.c` |
+| what the mod resets, and the call that resets it | `include/pl_mod.h` (the list), `src/pl_mod.c` |
 | the clock and the win | `src/vs_sys.c` |
 | the computer | `src/em_play.c`, `src/em_script.c`, `src/cpu_level.c`, `include/cpu_cmd.h`, `data/taikiXX.c` |
 | sound | `src/sound.c` |

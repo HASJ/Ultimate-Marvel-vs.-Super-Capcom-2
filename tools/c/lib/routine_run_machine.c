@@ -4101,7 +4101,7 @@ RrStatus routine_run_call_named(RrMachine *m, CalcSym name, const CalcVal *args,
             return rr_unknown("King Kobun combo reset requires the point fighter and a fresh opposing team");
         /* combo.c:110-123 runs these writes, resets this fighter's bounce
          * state, then reads the opposing team's total. vs_sys_init zeros
-         * the totals and calls pl_bounce_reset_all. This route executes no
+         * the totals and calls pl_mod_round_reset (pl_bounce_reset_all). This route executes no
          * hit or bounce writers, so the bounce reset is idempotent and
          * the untouched opposing total takes the first return. */
         const char *fields[] = {"stun_ng_flag","combo_reset_flag","assist_dm_cnt","combo_dm_cnt","dm_hit_cnt"};

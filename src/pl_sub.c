@@ -6,6 +6,7 @@
 #include "pl_char.h"
 #include "pl_color.h"
 #include "pl_act.h"
+#include "pl_mod.h"
 #include "load.h"
 #ifdef HOST_PORT
 #include "naomi_input.h"
@@ -41,7 +42,6 @@ extern void team_w_set( void );
 extern void pl_assist_out_lockout( PLAYER_WORK *pl_w );
 extern PLAYER_WORK *pl03_mirror_push_hold( PLAYER_WORK *a, PLAYER_WORK *b, Float *keep );
 extern void pl03_mirror_push_end( void );
-extern void pl_counter_tag_reset_all( void );
 extern PLAYER_WORK *pls00_00_set( PLAYER_WORK *pl_w );
 extern PLAYER_WORK *pls03_02_set( PLAYER_WORK *pl_w );
 extern PLAYER_WORK *shl0b_00_set( PLAYER_WORK *pl_w );
@@ -116,7 +116,7 @@ void pl_work_clear( void )
 {
 	pl_work_clear_1p() ;
 	pl_work_clear_2p() ;
-	pl_counter_tag_reset_all() ;
+	pl_mod_match_reset() ;
 }
 
 /*==============================================================*/
@@ -318,8 +318,7 @@ static void pl_work_set( PLAYER_WORK *pl_w )
 		*pl_w->gauge_level = 1 ;
 	}
 	pl_w->gauge_no = 0 ;
-	pl_w->hop_cool_cnt = 0 ;
-	pl_w->hop_down_cnt = 0 ;
+	pl_mod_fighter_init( pl_w ) ;
 	em_round_init( pl_w ) ;
 	pl_work_init( pl_w ) ;
 }

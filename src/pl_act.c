@@ -5,6 +5,7 @@
 #include "pl_color_old.h"
 #include "pl_act.h"
 #include "pl_pds.h"
+#include "pl_mod.h"
 #include "pl1e_def.h"
 
 static void jump_ret_set( PLAYER_WORK *pl_w );
@@ -1454,12 +1455,7 @@ void act_st_set( PLAYER_WORK *pl_w, Uint8 act )
 
 	pl_w->old_act_st = pl_w->act_st ;
 	pl_w->act_st = act ;
-	pl_pds_move_start( pl_w ) ;	/* PDS: a new action's flagged hit is a new use */
-	pl_wall_splat_move_start( pl_w ) ;	/* the wall splat's damage rule is on one move: a new action is another */
-	if( act != N_NML_ATCK || pl_w->old_act_st != N_NML_ATCK ){	/* the string of normals ends: the one reset point */
-		memset( pl_w->nml_used, 0, sizeof( pl_w->nml_used ) ) ;
-		pl_w->rb_cmd = 0 ;
-	}
+	pl_mod_move_start( pl_w, act ) ;
 	if( act != N_SPECIAL && act != N_SUPER ){
 		if( ( pl_w->old_act_st == N_SPECIAL || pl_w->old_act_st == N_SUPER || pl_w->old_act_st == N_CATCH ) && act != 30
 		 && pl_w->team_type != 8 ) pl_w->team_type = 0 ;
