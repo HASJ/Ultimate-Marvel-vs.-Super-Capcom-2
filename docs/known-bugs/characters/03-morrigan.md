@@ -92,7 +92,7 @@
 - In our build: yes for the attack half. The air-guard half is gone: `jump_guard_ck` always returns 1.
 - The mod today: no limit of one air guard; PDS tech (`pl_pds_tech_fly_ck`) adds routes into air recovery, so the state is easier to reach.
 - Fix idea: as in `code-jasper.md`: clamp `act_air_recover` to `JATK_ONE`, or reset in the jump's end. It would remove the technique for every character with a store.
-- Recommendation: **fix** (the user, 2026-12-16): the glitch goes with F11, and its effect becomes part of her character: after a Shell Pierce she can keep attacking in the air (lp, lk, 2HK, lp, Soul Fist) in any jump, with no air recovery needed and no meter (F31). The allowance it gives (today's unfly store: 15 punches and 15 kicks) and when it ends are set by trying it.
+- Recommendation: **fix** (the user, 2026-12-16): the glitch goes with F11, and its effect becomes part of her character: after a Shell Pierce she can keep attacking in the air (lp, lk, 2HK, lp, Soul Fist) in any jump, with no air recovery needed, no meter and no limit: after a Shell Pierce her air attacks are not counted (F31).
 
 ## Port-only
 

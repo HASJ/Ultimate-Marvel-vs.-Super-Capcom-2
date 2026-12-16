@@ -114,7 +114,7 @@ Each group is one change, or a few changes in one place, and closes every item l
 - [ ] **F28. Jin's Blodia beam gap and the Vulcan guard against a jumper** ([37-U1](characters/37-jin.md), [37-U2](characters/37-jin.md); the user, 2026-12-16): the beam keeps its hit registered every frame, so a defender behind a hit assist keeps its guard; the air guard picks its direction with `>=`, as the hold does; the flash case goes with F7. A test run first for each. A downed fighter still cannot guard a hit on the ground, the game's rule for everybody. Bead 0cra.31, issue #469.
 - [ ] **F29. An assist hits twice when a hyper flash starts on its hit frame** ([38-G2](characters/38-captain-commando.md), [SYS-G7](system.md); the user, 2026-12-16): the cause is not found; reproduce it first with the run SYS-G7 describes, then fix the path it shows. Bead 0cra.32, issue #468.
 - [ ] **F30. Snapback juggles fall faster as the same move repeats** ([SYS-I3](system.md); the user, 2026-12-16): the rule is for snapback juggles only. The snapback juggles and the double snap stay, but the victim falls a little faster each time the attacker repeats the same move, and its fall goes back to normal when the attacker does something else. A new rule next to PDS. Bead 0cra.33, issue #467.
-- [ ] **F31. Morrigan keeps attacking after a Shell Pierce, as part of her character** ([03-Q1](characters/03-morrigan.md); the user, 2026-12-16): F11 takes away her Shell Pierce unfly; instead, after a Shell Pierce she can keep attacking in the air (lp, lk, 2HK, lp, Soul Fist) in any jump, with no air recovery needed and no meter. The allowance and when it ends are set by trying it. Bead 0cra.34, issue #471.
+- [ ] **F31. Morrigan keeps attacking after a Shell Pierce, as part of her character** ([03-Q1](characters/03-morrigan.md); the user, 2026-12-16): F11 takes away her Shell Pierce unfly; instead, after a Shell Pierce she can keep attacking in the air (lp, lk, 2HK, lp, Soul Fist) in any jump, with no air recovery needed, no meter and no limit: after a Shell Pierce her air attacks are not counted (the user, 2026-12-16). Bead 0cra.34, issue #471.
 
 ## Decisions for the user
 
@@ -133,7 +133,7 @@ The user's rulings of 2026-12-16 are written into each item's Recommendation lin
 - [x] Thanos's Gauntlet Reality after a delayed hyper combo stays unblockable ([36-U1](characters/36-thanos.md)); F7 leaves it out.
 - [x] Jin's Blodia Punch follow-ups and the Vulcan and Cyclone: fixed (F28, [37-U1](characters/37-jin.md), [37-U2](characters/37-jin.md)).
 - [x] Captain Commando's assist that hits twice on the flash: fixed once reproduced (F29, [38-G2](characters/38-captain-commando.md), [SYS-G7](system.md)).
-- [x] Morrigan's Shell Pierce follow-up becomes part of her character, with no air recovery and no meter (F31, [03-Q1](characters/03-morrigan.md)).
+- [x] Morrigan's Shell Pierce follow-up becomes part of her character, with no air recovery, no meter and no limit (F31, [03-Q1](characters/03-morrigan.md)).
 - [x] Dhalsim's Yoga Float counts as a flight and takes the 22+KK unfly (F11).
 - [x] Jin's 37-U1 is the beam gap only; a downed fighter still cannot guard a hit on the ground (F28).
 - [x] F30's faster fall is for snapback juggles only.
