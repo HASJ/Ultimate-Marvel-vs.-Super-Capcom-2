@@ -442,6 +442,16 @@ bool util_write_text(const char *path, const char *text)
     return ok;
 }
 
+bool util_write_text_like(const char *like_path, const char *path, const char *text)
+{
+    size_t n = 0;
+    unsigned char *old = util_read_bytes(like_path, &n);
+    bool crlf = old && memchr(old, '\r', n);
+    free(old);
+    if (crlf) return util_write_text(path, text);
+    return util_write_bytes(path, text, strlen(text));
+}
+
 bool util_file_exists(const char *path)
 {
     input_log_note_read(path);

@@ -28,8 +28,11 @@ char *cd_read_source(const char *path, char **err);
 char *cd_read_source_or_die(const char *path);
 /* root / rel, malloc'ed */
 char *cd_join(const char *root, const char *rel);
-/* Path.write_text: stops the program when the file cannot be written. */
+/* Writes text with the line ends the file has now (CRLF when it holds a CR, else LF as it is: a new file gets LF), so a
+ * rewrite of one region leaves every other byte as it was. Stops the program when the file cannot be written. */
 void cd_write_text(const char *path, const char *text);
+/* Dies naming table and the character (pl_type below 0: none) when comment holds what c_data_comment_problem refuses. */
+void cd_comment_check(const char *table, int64_t pl_type, const char *comment);
 
 /* f"{v:0{width}x}" for the Python formatting: a negative v prints "-" and its digits, zero padded to width in all. */
 void cd_sb_hex(StrBuf *sb, int64_t v, int width);

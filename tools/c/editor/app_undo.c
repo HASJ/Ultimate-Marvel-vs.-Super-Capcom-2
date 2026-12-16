@@ -1512,7 +1512,7 @@ void app_discard_selected_action(App *app)
         size_t w = 0;
         for (size_t j = 0; j < app->bounce_rules.n; j++) {
             BounceRule *r = &app->bounce_rules.v[j];
-            if (r->pl_type == app->char_id && r->atck_no == aid) free(r->comment);
+            if (r->pl_type == app->char_id && r->atck_no == aid) c_data_bounce_rule_free_text(r);
             else app->bounce_rules.v[w++] = *r;
         }
         app->bounce_rules.n = w;
@@ -1521,6 +1521,8 @@ void app_discard_selected_action(App *app)
             if (br->pl_type == app->char_id && br->atck_no == aid) {
                 BounceRule copy = *br;
                 copy.comment = br->comment ? util_xstrdup(br->comment) : NULL;
+                copy.air_note = br->air_note ? util_xstrdup(br->air_note) : NULL;
+                copy.ground_note = br->ground_note ? util_xstrdup(br->ground_note) : NULL;
                 VEC_PUSH(&app->bounce_rules, copy);
             }
         }

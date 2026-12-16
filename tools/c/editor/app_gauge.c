@@ -628,7 +628,7 @@ static void write_bounce(App *app, int64_t row, const BounceRule *want)
             rules->v[index].prop = rules->v[index].need_air = rules->v[index].no_fly_screen = 0;
             rules->v[index].height = 0.0;
         } else if (index < rules->n) {
-            free(rules->v[index].comment);
+            c_data_bounce_rule_free_text(&rules->v[index]);
             memmove(&rules->v[index], &rules->v[index + 1], (rules->n - index - 1) * sizeof *rules->v);
             rules->n--;
         }
@@ -641,9 +641,9 @@ static void write_bounce(App *app, int64_t row, const BounceRule *want)
                        app_inspector_rule_comment(app->char_id, hd->comment && *hd->comment ? hd->comment : fallback)};
     if (index < rules->n) {
         memcpy(rule.air, rules->v[index].air, sizeof rule.air);
-        memcpy(rule.air_note, rules->v[index].air_note, sizeof rule.air_note);
+        rule.air_note = rules->v[index].air_note; /* the notes move to the new rule */
+        rule.ground_note = rules->v[index].ground_note;
         memcpy(rule.ground, rules->v[index].ground, sizeof rule.ground);
-        memcpy(rule.ground_note, rules->v[index].ground_note, sizeof rule.ground_note);
         free(rules->v[index].comment);
         rules->v[index] = rule;
     } else {

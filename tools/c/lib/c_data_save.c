@@ -1,5 +1,5 @@
 /* c_data_save.c: the _fmt_* helpers and the writers of data/hit_XX.c, frame_boxXX.c, hit_dtXX.c and char_XX.c from
- * c_data.py. Each writer builds the text of "\n".join(lines) and writes it with write_text (so \n becomes \r\n). */
+ * c_data.py. Each writer builds the text of "\n".join(lines) and writes it with cd_write_text (the line ends its file has now; LF for a new file). */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -357,6 +357,7 @@ char *c_data_save_hit_dt_c(const char *root, const CharSourceData *d)
         StrBuf cs;
         if (i >= (int64_t)d->hit_data.n) util_die("IndexError: hit_data[%lld]", (long long)i);
         hd = &d->hit_data.v[i];
+        cd_comment_check("hit data", d->char_id, hd->comment);
         snprintf(idhex, sizeof idhex, "%02llx", (long long)i);
         sb_init(&cs);
         {

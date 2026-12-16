@@ -316,8 +316,7 @@ static GenPages collect_pages(const GenCharIds *chars, const char *page_dir, con
         }
         VEC_PUSH(&pages, page);
     }
-    for (size_t i = 0; i < bounce.n; i++) free(bounce.v[i].comment);
-    VEC_FREE(&bounce);
+    c_data_bounce_rules_free(&bounce);
     frame_data_map_free(&ref_damage);
     if (shared) input_log_free(shared);
     if (logs_out) *logs_out = logs;
@@ -366,8 +365,7 @@ static void fill_air_outcomes(GenPages *pages, const GenMeasurements *measured, 
         }
 
     }
-    for (size_t i = 0; i < bounce.n; i++) free(bounce.v[i].comment);
-    VEC_FREE(&bounce);
+    c_data_bounce_rules_free(&bounce);
     frame_data_map_free(&ref_damage);
 }
 

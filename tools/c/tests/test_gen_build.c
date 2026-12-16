@@ -498,7 +498,6 @@ void suite_gen_build(void)
     test_ground_rule_by_version(&options);
 
     gen_build_timing_clear_caches();
-    for (size_t i = 0; i < bounce.n; i++) free(bounce.v[i].comment);
-    VEC_FREE(&bounce);
+    c_data_bounce_rules_free(&bounce);
     frame_data_map_free(&damage);
 }

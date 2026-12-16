@@ -329,8 +329,7 @@ void editor_data_clear_caches(void)
     for (size_t i = 0; i < bounce_cache.n; i++) {
         free(bounce_cache.v[i].key);
         BounceVec *rules = bounce_cache.v[i].rules;
-        for (size_t j = 0; j < rules->n; j++) free(rules->v[j].comment);
-        VEC_FREE(rules);
+        c_data_bounce_rules_free(rules);
         free(rules);
     }
     VEC_FREE(&bounce_cache);

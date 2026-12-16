@@ -92,7 +92,32 @@ char *cd_join(const char *root, const char *rel)
 
 void cd_write_text(const char *path, const char *text)
 {
-    if (!util_write_text(path, text)) util_die("cannot write %s", path);
+    if (!util_write_text_like(path, path, text)) util_die("cannot write %s", path);
+}
+
+const char *c_data_comment_problem(const char *text)
+{
+    if (!text) return NULL;
+    for (const unsigned char *p = (const unsigned char *)text; *p; p++) {
+        if (*p == '*' && p[1] == '/') return "holds a comment end (*/), which would end the comment there";
+        if (*p < 0x20 || *p == 0x7f) return "holds a control character";
+        if (*p > 0x7f) return "holds a character that is not ASCII (the sources are ASCII)";
+    }
+    return NULL;
+}
+
+void cd_comment_check(const char *table, int64_t pl_type, const char *comment)
+{
+    const char *why = c_data_comment_problem(comment);
+    char namebuf[32], shown[88];
+    size_t k = 0;
+    if (!why) return;
+    for (const unsigned char *p = (const unsigned char *)comment; *p && k + 1 < sizeof shown; p++)
+        shown[k++] = (*p < 0x20 || *p >= 0x7f) ? '?' : (char)*p;
+    shown[k] = '\0';
+    if (pl_type < 0) util_die("cannot save a %s row: its comment %s: \"%s\"", table, why, shown);
+    util_die("cannot save a %s row of %s: its comment %s: \"%s\"", table,
+             c_data_char_name(pl_type, namebuf, sizeof namebuf), why, shown);
 }
 
 void cd_sb_hex(StrBuf *sb, int64_t v, int width)
@@ -1052,18 +1077,14 @@ void c_data_parse_bounce_rules(const char *root, BounceVec *out)
                 r = &out->v[out->n - 1];
             }
             BounceAir *side = ground ? r->ground : r->air;
-            char *side_note = ground ? r->ground_note : r->air_note;
+            char **side_note = ground ? &r->ground_note : &r->air_note;
             /* the game takes the first row of a version (hit_rule_find, src/pl_bounce.c) */
             if (level != 1 && !side[0].on) side[0] = a;
             if (level != 0 && !side[1].on) side[1] = a;
-            if (!side_note[0]) {
+            if (!*side_note || !**side_note) { /* the first row's text, whole */
                 char *cmt = cd_grp(rm, 2);
-                char *note = util_py_strip(cmt ? cmt : "");
-                snprintf(side_note, sizeof r->air_note, "%s", note);
-                size_t slen = strlen(side_note);
-                while (slen && (side_note[slen - 1] == ' ' || side_note[slen - 1] == '\t'))
-                    side_note[--slen] = '\0';
-                free(note);
+                free(*side_note);
+                *side_note = util_py_strip(cmt ? cmt : "");
             }
             strlist_free(&parts);
             pyre_match_free(rm);
@@ -1088,6 +1109,56 @@ int c_data_ground_down(const BounceRule *rules, size_t n, int64_t char_id, int64
     return 0;
 }
 
+/* Appends s to a regex replacement template with every backslash doubled: a backslash of a comment is then literal
+   (a bare one would be an escape of the template: a control character, a group, or nothing). */
+static void cd_tpl_put(StrBuf *tpl, const char *s)
+{
+    for (const char *p = s; *p; p++) {
+        if (*p == '\\') sb_putc(tpl, '\\');
+        sb_putc(tpl, *p);
+    }
+}
+
+/* ---- the writers of marked regions: one machinery for the cancel, reverse beat, chain, From, hit and PDS tables ---- */
+
+/* replaces one marker region inside source text (owned by cd_tmp mark), writing match count to out_count */
+static char *cd_replace_region(const char *text, const char *begin, const char *end, const char *rows, size_t *out_count)
+{
+    char pat[160];
+    StrBuf tpl;
+    char *res;
+    *out_count = 0;
+    snprintf(pat, sizeof pat, "(/\\*\\s*%s\\s*\\*/)(.*?)(/\\*\\s*%s\\s*\\*/)", begin, end);
+    sb_init(&tpl);
+    sb_puts(&tpl, "\\g<1>\n");
+    cd_tpl_put(&tpl, rows);
+    sb_puts(&tpl, "\t\\g<3>");
+    res = cd_tmp(pyre_subn(pyre_cached(pat, PYRE_S), tpl.s, text, 1, out_count));
+    sb_free(&tpl);
+    return res;
+}
+
+/* rewrites the region between the markers in rel with rows, keeping the file's line ends */
+static bool cd_file_save_region(const char *root, const char *rel, const char *begin, const char *end, const char *rows)
+{
+    size_t mk = cd_mark();
+    char *path = cd_tmp(cd_join(root, rel));
+    char *new_text;
+    size_t count = 0;
+    if (!util_file_exists(path)) {
+        cd_release(mk);
+        return false;
+    }
+    new_text = cd_replace_region(cd_tmp(cd_read_source_or_die(path)), begin, end, rows, &count);
+    if (count == 0) {
+        cd_release(mk);
+        return false;
+    }
+    cd_write_text(path, new_text);
+    cd_release(mk);
+    return true;
+}
+
 /* One row of air_hit_rules or of ground_hit_rules. */
 static void hit_row_put(StrBuf *body, const BounceRule *r, int level, const BounceAir *a, const char *note)
 {
@@ -1099,7 +1170,8 @@ static void hit_row_put(StrBuf *body, const BounceRule *r, int level, const Boun
     sb_printf(body, ", 0x%02llx, %d, %lld, ", (long long)r->atck_no, level, (long long)a->down);
     if (a->launch) sb_printf(body, "%lld, %lld },\t/* ", (long long)a->vector, (long long)a->power);
     else sb_puts(body, "0xff, 0xff },\t/* ");
-    if (note[0]) sb_puts(body, note);
+    cd_comment_check("hit rule", r->pl_type, note);
+    if (note && note[0]) sb_puts(body, note);
     else sb_printf(body, "%s atck 0x%02llx", c ? c->name : c_data_char_name(r->pl_type, namebuf, sizeof namebuf),
                    (long long)r->atck_no);
     sb_puts(body, " */\n");
@@ -1150,6 +1222,7 @@ bool c_data_save_bounce_rules(const char *root, const BounceRule *rules, size_t 
             cd_sb_int(&prop_num, r->prop);
             prop_sym = prop_num.s;
         }
+        cd_comment_check("bounce", r->pl_type, r->comment);
         sb_init(&cmt);
         if (r->comment && *r->comment) sb_puts(&cmt, r->comment);
         else {
@@ -1176,7 +1249,7 @@ bool c_data_save_bounce_rules(const char *root, const BounceRule *rules, size_t 
     }
     sb_init(&tpl);
     sb_puts(&tpl, "\\g<1>");
-    sb_puts(&tpl, body.s);
+    cd_tpl_put(&tpl, body.s);
     sb_puts(&tpl, "\\g<3>");
     new_text = cd_tmp(pyre_subn(re, tpl.s, text, 1, &count));
     sb_free(&tpl);
@@ -1190,11 +1263,10 @@ bool c_data_save_bounce_rules(const char *root, const BounceRule *rules, size_t 
     for (int ground = 0; ground < 2; ground++) {
         size_t n_rows = 0;
         sb_init(&body);
-        sb_putc(&body, '\n');
         for (size_t i = 0; i < n; i++) {
             const BounceRule *r = &rules[i];
             const BounceAir *l = ground ? &r->ground[0] : &r->air[0], *h = l + 1;
-            const char *note = ground ? r->ground_note : r->air_note;
+            const char *note = ground ? r->ground_note : r->air_note; /* NULL: no note, the row names its move */
             if (l->on && h->on && l->down == h->down && l->launch == h->launch &&
                 (!l->launch || (l->vector == h->vector && l->power == h->power))) {
                 hit_row_put(&body, r, 2, l, note);
@@ -1204,15 +1276,8 @@ bool c_data_save_bounce_rules(const char *root, const BounceRule *rules, size_t 
             if (l->on) hit_row_put(&body, r, 0, l, note), n_rows++;
             if (h->on) hit_row_put(&body, r, 1, h, note), n_rows++;
         }
-        sb_putc(&body, '\t');
-        sb_init(&tpl);
-        sb_puts(&tpl, "\\g<1>");
-        sb_puts(&tpl, body.s);
-        sb_puts(&tpl, "\\g<3>");
-        re = pyre_cached(ground ? "(/\\*\\s*GROUND_HIT_RULES_BEGIN\\s*\\*/)(.*?)(/\\*\\s*GROUND_HIT_RULES_END\\s*\\*/)"
-                                : "(/\\*\\s*AIR_HIT_RULES_BEGIN\\s*\\*/)(.*?)(/\\*\\s*AIR_HIT_RULES_END\\s*\\*/)", PYRE_S);
-        new_text = cd_tmp(pyre_subn(re, tpl.s, new_text, 1, &count));
-        sb_free(&tpl);
+        new_text = cd_replace_region(new_text, ground ? "GROUND_HIT_RULES_BEGIN" : "AIR_HIT_RULES_BEGIN",
+                                     ground ? "GROUND_HIT_RULES_END" : "AIR_HIT_RULES_END", body.s, &count);
         sb_free(&body);
         if (count == 0 && n_rows) { /* a source without the table cannot keep the rows */
             cd_release(mk);
@@ -1281,25 +1346,11 @@ void c_data_parse_cancel_rules(const char *root, CancelVec *out)
     cd_release(mk);
 }
 
-static void cd_write_same_eol(const char *path, const char *text);
-
 bool c_data_save_cancel_rules(const char *root, const CancelRule *rules, size_t n)
 {
-    size_t mk = cd_mark();
-    char *path = cd_tmp(cd_join(root, "src/pl_com.c"));
-    char *text;
-    PyRe *re;
-    StrBuf body, tpl;
-    char *new_text;
-    size_t count = 0;
-    if (!util_file_exists(path)) {
-        cd_release(mk);
-        return false;
-    }
-    text = cd_tmp(cd_read_source_or_die(path));
-    re = pyre_cached("(/\\*\\s*CANCEL_RULES_BEGIN\\s*\\*/)(.*?)(/\\*\\s*CANCEL_RULES_END\\s*\\*/)", PYRE_S);
+    StrBuf body;
+    bool ok;
     sb_init(&body);
-    sb_putc(&body, '\n');
     for (size_t i = 0; i < n; i++) {
         const CancelRule *r = &rules[i];
         const ConstChar *c;
@@ -1325,6 +1376,7 @@ bool c_data_save_cancel_rules(const char *root, const CancelRule *rules, size_t 
                 cd_sb_hex(&id_str, r->move_id, 2);
             }
         } else cd_sb_int(&id_str, r->move_id);
+        cd_comment_check("cancel", r->pl_type, r->comment);
         sb_init(&cmt);
         if (r->comment && *r->comment) sb_puts(&cmt, r->comment);
         else sb_printf(&cmt, "%s %s %s", char_name, r->act_kind == 1 ? "sp" : "atck", id_str.s);
@@ -1344,21 +1396,9 @@ bool c_data_save_cancel_rules(const char *root, const CancelRule *rules, size_t 
         sb_free(&id_str);
         sb_free(&cmt);
     }
-    sb_puts(&body, "\t"); /* the closing "\t" of lines.append("\t") */
-    sb_init(&tpl);
-    sb_puts(&tpl, "\\g<1>");
-    sb_puts(&tpl, body.s);
-    sb_puts(&tpl, "\\g<3>");
-    new_text = cd_tmp(pyre_subn(re, tpl.s, text, 1, &count));
-    sb_free(&tpl);
+    ok = cd_file_save_region(root, "src/pl_com.c", "CANCEL_RULES_BEGIN", "CANCEL_RULES_END", body.s);
     sb_free(&body);
-    if (count == 0) {
-        cd_release(mk);
-        return false;
-    }
-    cd_write_same_eol(path, new_text);
-    cd_release(mk);
-    return true;
+    return ok;
 }
 
 /* rbeat_rules[] of src/pl_com.c, between REVERSE_BEAT_BEGIN and REVERSE_BEAT_END: { pl_type, pct }, one row per
@@ -1416,18 +1456,6 @@ void c_data_parse_rbeat_rules(const char *root, RbeatVec *out)
     cd_release(mk);
 }
 
-/* Writes text with the line ends the file has now: CRLF only when it has a CR, else LF as it is (cd_write_text
-   always writes CRLF), so a rewrite of one region leaves every other byte of the file as it was. */
-static void cd_write_same_eol(const char *path, const char *text)
-{
-    size_t n = 0;
-    unsigned char *old = util_read_bytes(path, &n);
-    bool crlf = old && memchr(old, '\r', n);
-    free(old);
-    if (crlf) cd_write_text(path, text);
-    else if (!util_write_bytes(path, text, strlen(text))) util_die("cannot write %s", path);
-}
-
 /* The reverse-beat percent of character char_id without a row, as pl_rbeat_pct (src/pl_com.c) gives it on the
  * ground: RBEAT_DEFAULT_PCT less RBEAT_CHAIN_STEP_PCT for each normal its rbeat_chain_len[] row (between
  * RBEAT_CHAIN_LEN_BEGIN and RBEAT_CHAIN_LEN_END: ground, normal jump, super jump) is short of six; RBEAT_DEFAULT_PCT
@@ -1480,21 +1508,9 @@ int64_t c_data_parse_rbeat_default(const char *root, int64_t char_id, int64_t ai
 
 bool c_data_save_rbeat_rules(const char *root, const RbeatRule *rules, size_t n)
 {
-    size_t mk = cd_mark();
-    char *path = cd_tmp(cd_join(root, "src/pl_com.c"));
-    char *text;
-    PyRe *re;
-    StrBuf body, tpl;
-    char *new_text;
-    size_t count = 0;
-    if (!util_file_exists(path)) {
-        cd_release(mk);
-        return false;
-    }
-    text = cd_tmp(cd_read_source_or_die(path));
-    re = pyre_cached("(/\\*\\s*REVERSE_BEAT_BEGIN\\s*\\*/)(.*?)(/\\*\\s*REVERSE_BEAT_END\\s*\\*/)", PYRE_S);
+    StrBuf body;
+    bool ok;
     sb_init(&body);
-    sb_putc(&body, '\n');
     for (size_t i = 0; i < n; i++) {
         const RbeatRule *r = &rules[i];
         const ConstChar *c = constants_char_by_id(r->pl_type);
@@ -1512,24 +1528,13 @@ bool c_data_save_rbeat_rules(const char *root, const RbeatRule *rules, size_t n)
         cd_sb_ljust(&body, char_sym, 18);
         sb_puts(&body, ", ");
         cd_sb_int(&body, r->pct);
+        cd_comment_check("reverse beat", r->pl_type, r->comment);
         if (r->comment && *r->comment) sb_printf(&body, " },\t/* %s */\n", r->comment);
         else sb_printf(&body, " },\t/* %s: reverse beat */\n", char_name);
     }
-    sb_puts(&body, "\t");
-    sb_init(&tpl);
-    sb_puts(&tpl, "\\g<1>");
-    sb_puts(&tpl, body.s);
-    sb_puts(&tpl, "\\g<3>");
-    new_text = cd_tmp(pyre_subn(re, tpl.s, text, 1, &count));
-    sb_free(&tpl);
+    ok = cd_file_save_region(root, "src/pl_com.c", "REVERSE_BEAT_BEGIN", "REVERSE_BEAT_END", body.s);
     sb_free(&body);
-    if (count == 0) {
-        cd_release(mk);
-        return false;
-    }
-    cd_write_same_eol(path, new_text);
-    cd_release(mk);
-    return true;
+    return ok;
 }
 
 RbeatVec c_data_rbeat_rules_copy(const RbeatRule *v, size_t n)
@@ -1574,47 +1579,6 @@ static char *cd_file_region_body(const char *root, const char *rel, const char *
 static char *cd_region_body(const char *root, const char *begin, const char *end)
 {
     return cd_file_region_body(root, "src/pl_com.c", begin, end);
-}
-
-/* replaces one marker region inside source text (owned by cd_tmp mark), writing match count to out_count */
-static char *cd_replace_region(const char *text, const char *begin, const char *end, const char *rows, size_t *out_count)
-{
-    char pat[160];
-    StrBuf tpl;
-    char *res;
-    *out_count = 0;
-    snprintf(pat, sizeof pat, "(/\\*\\s*%s\\s*\\*/)(.*?)(/\\*\\s*%s\\s*\\*/)", begin, end);
-    sb_init(&tpl);
-    sb_puts(&tpl, "\\g<1>\n");
-    for (const char *p = rows; *p; p++) { /* a backslash of a comment is literal in the template */
-        if (*p == '\\') sb_putc(&tpl, '\\');
-        sb_putc(&tpl, *p);
-    }
-    sb_puts(&tpl, "\t\\g<3>");
-    res = cd_tmp(pyre_subn(pyre_cached(pat, PYRE_S), tpl.s, text, 1, out_count));
-    sb_free(&tpl);
-    return res;
-}
-
-/* rewrites the region between the markers in rel with rows, keeping the file's line ends */
-static bool cd_file_save_region(const char *root, const char *rel, const char *begin, const char *end, const char *rows)
-{
-    size_t mk = cd_mark();
-    char *path = cd_tmp(cd_join(root, rel));
-    char *new_text;
-    size_t count = 0;
-    if (!util_file_exists(path)) {
-        cd_release(mk);
-        return false;
-    }
-    new_text = cd_replace_region(cd_tmp(cd_read_source_or_die(path)), begin, end, rows, &count);
-    if (count == 0) {
-        cd_release(mk);
-        return false;
-    }
-    cd_write_same_eol(path, new_text);
-    cd_release(mk);
-    return true;
 }
 
 static bool cd_save_region(const char *root, const char *begin, const char *end, const char *rows)
@@ -1760,6 +1724,7 @@ bool c_data_save_chain_off_rules(const char *root, const ChainOffRule *rules, si
         char symbuf[32], namebuf[32];
         sb_puts(&body, "\t{ ");
         sb_puts(&body, cd_char_sym(rules[i].pl_type, symbuf, sizeof symbuf));
+        cd_comment_check("chains off", rules[i].pl_type, rules[i].comment);
         if (rules[i].comment && *rules[i].comment) sb_printf(&body, " },\t/* %s */\n", rules[i].comment);
         else sb_printf(&body, " },\t/* %s: chains off */\n", c_data_char_name(rules[i].pl_type, namebuf, sizeof namebuf));
     }
@@ -1834,6 +1799,7 @@ bool c_data_save_nml_from_rules(const char *root, const NmlFromRule *rules, size
             if (first) sb_puts(&body, "0");
         }
         sb_printf(&body, ", 0x%02llx", (unsigned long long)r->src);
+        cd_comment_check("From limit", r->pl_type, r->comment);
         if (r->comment && *r->comment) sb_printf(&body, " },\t/* %s */\n", r->comment);
         else sb_printf(&body, " },\t/* %s: from limit */\n", c_data_char_name(r->pl_type, namebuf, sizeof namebuf));
     }
@@ -1968,8 +1934,9 @@ void c_data_parse_pds(const char *root, PdsData *out)
     cd_release(mk);
 }
 
-static void pds_append_comment(StrBuf *sb, const char *comment)
+static void pds_append_comment(StrBuf *sb, const char *table, int64_t pl_type, const char *comment)
 {
+    cd_comment_check(table, pl_type, comment);
     if (comment && *comment) sb_printf(sb, "\t/* %s */\n", comment);
     else sb_putc(sb, '\n');
 }
@@ -1992,7 +1959,7 @@ bool c_data_save_pds(const char *root, const PdsData *pds)
         char symbuf[32];
         sb_printf(&rbody, "\t{ %s, 0x%02llx },", cd_char_sym(r->pl_type, symbuf, sizeof symbuf),
                   (unsigned long long)(r->atck_no & 0xff));
-        pds_append_comment(&rbody, r->comment);
+        pds_append_comment(&rbody, "PDS exempt", r->pl_type, r->comment);
     }
     sb_init(&obody);
     sb_puts(&obody, "");
@@ -2001,7 +1968,7 @@ bool c_data_save_pds(const char *root, const PdsData *pds)
         char symbuf[32];
         sb_printf(&obody, "\t{ %s, 0x%02llx, %lld, %lld },", cd_char_sym(r->pl_type, symbuf, sizeof symbuf),
                   (unsigned long long)(r->atck_no & 0xff), (long long)r->group, (long long)r->free_uses);
-        pds_append_comment(&obody, r->comment);
+        pds_append_comment(&obody, "PDS option", r->pl_type, r->comment);
     }
     sb_init(&ibody);
     sb_puts(&ibody, "");
@@ -2010,7 +1977,7 @@ bool c_data_save_pds(const char *root, const PdsData *pds)
         const PdsInstallDef *def = c_data_pds_install_by_id(r->id);
         if (def) sb_printf(&ibody, "\t%s,", def->sym);
         else sb_printf(&ibody, "\t%lld,", (long long)r->id);
-        pds_append_comment(&ibody, r->comment);
+        pds_append_comment(&ibody, "PDS install", -1, r->comment);
     }
 
     text = cd_tmp(cd_read_source_or_die(path));
@@ -2024,7 +1991,7 @@ bool c_data_save_pds(const char *root, const PdsData *pds)
         cd_release(mk);
         return false;
     }
-    cd_write_same_eol(path, text);
+    cd_write_text(path, text);
     cd_release(mk);
     return true;
 }
@@ -2208,13 +2175,23 @@ BounceVec c_data_bounce_rules_copy(const BounceRule *v, size_t n)
     for (size_t i = 0; i < n; i++) {
         out.v[i] = v[i];
         out.v[i].comment = v[i].comment ? util_xstrdup(v[i].comment) : NULL;
+        out.v[i].air_note = v[i].air_note ? util_xstrdup(v[i].air_note) : NULL;
+        out.v[i].ground_note = v[i].ground_note ? util_xstrdup(v[i].ground_note) : NULL;
     }
     return out;
 }
 
+void c_data_bounce_rule_free_text(BounceRule *r)
+{
+    free(r->comment);
+    free(r->air_note);
+    free(r->ground_note);
+    r->comment = r->air_note = r->ground_note = NULL;
+}
+
 void c_data_bounce_rules_free(BounceVec *v)
 {
-    for (size_t i = 0; i < v->n; i++) free(v->v[i].comment);
+    for (size_t i = 0; i < v->n; i++) c_data_bounce_rule_free_text(&v->v[i]);
     VEC_FREE(v);
 }
 

@@ -318,6 +318,52 @@ static void test_invalid_hit_data_edit_is_atomic(void)
     app_test_shared_end();
 }
 
+/* The Name entry goes into the comments of the game's source, so what a source cannot hold is refused with its reason
+   and the row stays as it was: a comment end, a byte above 0x7f. A backslash is allowed and Saves as typed. */
+static void test_the_name_entry_refuses_what_a_source_cannot_hold(void)
+{
+    OPEN(0);
+    REQUIRE(select_normal(app));
+    HitData *hd = app_current_hit_data(app);
+    char *comment = util_xstrdup(hd->comment ? hd->comment : "");
+    size_t before = app->undo_stack.n;
+    static const char *const bad[] = {"ends */ here", "caf\xc3\xa9"};
+    for (size_t i = 0; i < 2; i++) {
+        tkc_var_set(tk, app->var_hd_comment, bad[i]);
+        CHECK(!app_on_hit_data_changed(app));
+        CHECK_STR_EQ(hd->comment ? hd->comment : "", comment);
+        CHECK_INT_EQ(app->undo_stack.n, before);
+        CHECK(c_data_comment_problem(bad[i]) != NULL);
+    }
+    tkc_var_set(tk, app->var_hd_comment, "back\\slash \\q \\n \\2 \\0 \\\\");
+    CHECK(app_on_hit_data_changed(app));
+    hd = app_current_hit_data(app);
+    CHECK_STR_EQ(hd->comment, "back\\slash \\q \\n \\2 \\0 \\\\");
+    CHECK_INT_EQ(app->undo_stack.n, before + 1);
+    {
+        /* saved into a scratch root and read back */
+        char *dir = util_path_join(test_tmp(), "name_entry_root"), *data_dir = util_path_join(dir, "data");
+        char *path = NULL, *err = NULL;
+        HitDataVec back = {0};
+        CHECK(util_mkdirs(data_dir));
+        path = c_data_save_hit_dt_c(dir, app->char_data);
+        CHECK(path != NULL);
+        CHECK(path && c_data_parse_hit_dt_c(path, &back, &err));
+        CHECK(back.n > (size_t)app->current_atck_no &&
+              strstr(back.v[app->current_atck_no].comment, "back\\slash \\q \\n \\2 \\0 \\\\") != NULL);
+        c_data_hit_data_free(&back);
+        free(err);
+        free(path);
+        free(data_dir);
+        free(dir);
+    }
+    app_undo(app);
+    hd = app_current_hit_data(app);
+    CHECK_STR_EQ(hd->comment ? hd->comment : "", comment);
+    free(comment);
+    app_test_shared_end();
+}
+
 static void test_a_hit_data_spin_arrow_pushes_one_undo(void)
 {
     OPEN(0);
@@ -555,7 +601,7 @@ static void test_the_airborne_block_edits_saves_and_drags(void)
             CHECK(got->prop == 0 && got->air[0].on && got->air[1].on);
             CHECK(got->air[0].down == want[0].down && !got->air[0].launch);
             CHECK(got->air[1].launch && got->air[1].vector == want[1].vector && got->air[1].power == want[1].power);
-            CHECK(got->air_note[0] != 0);
+            CHECK(got->air_note && got->air_note[0] != 0);
         }
         /* the game's own row is still there: Akuma's light dive, hard */
         bool akuma = false;
@@ -692,14 +738,14 @@ static void test_the_grounded_block_edits_and_saves(void)
             /* the game's own row is still there: Hayato's chained knock away, hard on the ground and in the air */
             if (b->pl_type == 0x12 && b->atck_no == 0x4a)
                 hayato = b->ground[0].on && b->ground[1].on && b->ground[0].down == 2 && b->ground[1].down == 2 &&
-                         !b->ground[0].launch && b->air[0].on && b->air[0].down == 2 && b->ground_note[0] != 0;
+                         !b->ground[0].launch && b->air[0].on && b->air[0].down == 2 && b->ground_note && b->ground_note[0] != 0;
         }
         CHECK(got != NULL);
         if (got) {
             CHECK(got->prop == 0 && !got->ground[0].on && got->ground[1].on && !got->air[0].on && !got->air[1].on);
             CHECK(got->ground[1].down == 2 && got->ground[1].launch && got->ground[1].vector == 12 &&
                   got->ground[1].power == 7);
-            CHECK(got->ground_note[0] != 0);
+            CHECK(got->ground_note && got->ground_note[0] != 0);
         }
         CHECK(hayato);
         c_data_bounce_rules_free(&back);
@@ -796,6 +842,7 @@ void suite_app_hit_data(void)
     test_guard_damage_kind_and_type_are_written_whole();
     test_the_pull_box_owns_bit_0_of_the_last_byte();
     test_invalid_hit_data_edit_is_atomic();
+    test_the_name_entry_refuses_what_a_source_cannot_hold();
     test_a_hit_data_spin_arrow_pushes_one_undo();
     test_07_gui_smoke_and_hitbox_drag();
     test_the_audit_readout_names_what_is_outside_the_hit_row();

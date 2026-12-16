@@ -540,8 +540,7 @@ static bool prelude_and_page(const char *root, int64_t cid, bool want_page)
         if (ok) gen_page_free(&page);
         free(error);
     }
-    for (size_t i = 0; i < bounce.n; i++) free(bounce.v[i].comment);
-    VEC_FREE(&bounce);
+    c_data_bounce_rules_free(&bounce);
     frame_data_map_free(&ref_damage);
     return ok;
 }

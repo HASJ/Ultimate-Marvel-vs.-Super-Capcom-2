@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "backup_git.h"
+#include "c_data.h"
 #include "code_timing.h"
 #include "constants.h"
 #include "frame_data_cmd.h"
@@ -484,7 +485,11 @@ bool nml_cancels_format_rule(int64_t pl_type, const NmlRule *rule, char **out, S
         put_hex02(&name, pl_type);
         sb_printf(&sym, "%lld", (long long)pl_type);
     }
-    if (rule->comment && *rule->comment) {
+    if (c_data_comment_problem(rule->comment)) { /* the region could not hold it (c_data.h) */
+        fail(err, "SrcPatchError", "cannot save a normal cancel row of %s: its comment %s", name.s,
+             c_data_comment_problem(rule->comment));
+        ok = false;
+    } else if (rule->comment && *rule->comment) {
         sb_puts(&cmt, rule->comment);
     } else {
         sb_printf(&cmt, "%s 0x", name.s);

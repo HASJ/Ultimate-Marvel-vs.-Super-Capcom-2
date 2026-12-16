@@ -328,18 +328,18 @@ static bool side_write(App *app, int ground, const BounceAir *want, const char *
         index = rules->n - 1;
     }
     BounceRule *r = &rules->v[index];
-    char *side_note = ground ? r->ground_note : r->air_note;
-    if (!side_note[0] && (next[0].on || next[1].on)) { /* the table's rows of this hit row get their comment */
+    char **side_note = ground ? &r->ground_note : &r->air_note;
+    if ((!*side_note || !**side_note) && (next[0].on || next[1].on)) { /* the table's rows of this hit row get their comment */
         const HitData *hd = app_current_hit_data(app);
         char fallback[32];
         snprintf(fallback, sizeof fallback, "0x%02" PRIx64, (uint64_t)app->current_atck_no);
         char *note = app_inspector_rule_comment(app->char_id, hd && hd->comment && *hd->comment ? hd->comment : fallback);
-        snprintf(side_note, sizeof r->air_note, "%s", note);
-        free(note);
+        free(*side_note);
+        *side_note = note;
     }
     memcpy(ground ? r->ground : r->air, next, sizeof r->air);
     if (!r->prop && !c_data_bounce_rule_has_hit_rule(r)) {
-        free(r->comment);
+        c_data_bounce_rule_free_text(r);
         memmove(r, r + 1, (rules->n - index - 1) * sizeof *r);
         rules->n--;
     }
@@ -632,6 +632,12 @@ bool app_on_hit_data_changed(App *app)
 #undef READ
 
     candidate.comment = strip_text(tkc_var_get(tk, app->var_hd_comment));
+    const char *comment_problem = c_data_comment_problem(candidate.comment); /* the name goes into source comments */
+    if (comment_problem) {
+        app_report_error_tk(tk, "The name %s", comment_problem);
+        free(candidate.comment);
+        return false;
+    }
     if (!memcmp(candidate.v, original->v, sizeof candidate.v) &&
         !strcmp(candidate.comment, original->comment ? original->comment : "")) {
         free(candidate.comment);
@@ -725,7 +731,7 @@ void app_on_bounce_changed(App *app)
             rules->v[index].prop = rules->v[index].need_air = rules->v[index].no_fly_screen = 0;
             rules->v[index].height = 0.0;
         } else if (index < rules->n) {
-            free(rules->v[index].comment);
+            c_data_bounce_rule_free_text(&rules->v[index]);
             memmove(&rules->v[index], &rules->v[index + 1], (rules->n - index - 1) * sizeof *rules->v);
             rules->n--;
         }
@@ -740,9 +746,9 @@ void app_on_bounce_changed(App *app)
                            app_inspector_rule_comment(app->char_id, label)};
         if (index < rules->n) {
             memcpy(rule.air, rules->v[index].air, sizeof rule.air);
-            memcpy(rule.air_note, rules->v[index].air_note, sizeof rule.air_note);
+            rule.air_note = rules->v[index].air_note; /* the notes move to the new rule */
+            rule.ground_note = rules->v[index].ground_note;
             memcpy(rule.ground, rules->v[index].ground, sizeof rule.ground);
-            memcpy(rule.ground_note, rules->v[index].ground_note, sizeof rule.ground_note);
             free(rules->v[index].comment);
             rules->v[index] = rule;
         } else {
