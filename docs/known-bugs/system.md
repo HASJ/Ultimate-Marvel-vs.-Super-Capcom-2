@@ -17,7 +17,7 @@ Our build is the Dreamcast USA disc (`TARGET_DC`, `BUILD_DATE=20000529`, `HOST_P
 - In our build: yes. No `BUILD_DATE` block on this path.
 - The mod today: nothing. PDS clears at every landing of the body (`combo_reset`, `src/combo.c:113-126` calls `pl_pds_combo_reset`), so it never accumulates on a corpse; the corpse takes 0 damage, so there is no cost to the attacker. `docs/balance/system.md` has no entry for KO'd fighters.
 - Fix idea: in the `act_down` setup (`pl_act.c:1951-1958`) drop the `!ko_flag` test while a partner is alive (`vs_st < VS_END_WAIT`), so the corpse is untouchable from its landing frame like a living knockdown; or refuse the hit in the KO branch (`pl_damage`, `pl_dmg.c:296`) when `pl_stance == STANCE_DOWN && !vital_new` and a partner lives. Also keep `timer0` between relaunches, so the partner enters at most 60 frames after the first KO. Side effects: the last character's corpse (both partners dead, `vs_st >= VS_END_WAIT`) must stay hittable for the round-end scene; Akuma's `dm_no = 2` special case (`pl_dmg.c:350-352`) and `catch_ko_ck` blows (`pl_dmg.c:2287-2310`).
-- Recommendation: **fix**: the missing protection is a plain bug, it is banned or soft-banned in every ruleset that mentions it, and PDS cannot reach it. One test run settles the window (headless: dummy at vital 1, log `act_st`, `dm_flag`, `catch_ng_timer`, `timer0` per frame).
+- Recommendation: **fix** (the user, 2026-12-16): 2 seconds (120 frames) after the KO the body can no longer be hit, while a partner is alive to come in (F3). The 2 seconds count from the KO and a relaunch does not restart them. The last character's body stays hittable for the round's end, as the fix idea says.
 
 ### SYS-G2 A fighter left standing at vital 0 (Graveyard, Slow Death, the dead Mega Man's Buster)
 - What happens: a fighter reaches vital 0 without going into its knock-down, so it is never replaced. It stands, can act and can be hit; the round does not move on. The FAQ's Grave Yard glitch ("the killed character stays on screen for the rest of the game"), the Slow Death follow-up (tag the dead one out, kill the next the same way: very slow game, graphics vanish) and Mega Man's Buster firing after his death are all this state.
@@ -72,7 +72,7 @@ Our build is the Dreamcast USA disc (`TARGET_DC`, `BUILD_DATE=20000529`, `HOST_P
 - In our build: yes for both (no `BUILD_DATE` in `s_pl29.c`; `TARGET_DC` only adds `drain_timer` in `pl_change_set`).
 - The mod today: nothing. system.md does not mention the power-up.
 - Fix idea: Juggernaut: clear `atck_pow` whenever `!pw_on && !pw_set` in `pl29_main`, or give him a `TBL_TLOCAL_INIT` that zeroes it (check Colossus, Gambit-like characters that keep `atck_pow` across a tag: `s_pl32.c`, `s_pl2f.c`, `s_pl0a.c`). Sentinel: in `change_hyper`, clear `fly_flag` of the incoming fighter as the other tag paths do, and make `pl34_tlocal_init` run `pl_color_set( pl_w, PC_DEFAULT )` when `color_flag` is set before the `memset`. General: let `pl_tlocal_init` call a per-character leave hook first.
-- Recommendation: **decide** for Juggernaut (the user chooses: the power-up through a tag is allowed or on by option in most rulesets and in the Collection; fixing removes his team play of powering up and tagging out); **fix** for Sentinel (a permanent palette and a 65,000-frame flight timer are not a technique).
+- Recommendation: **keep** for Juggernaut (the user, 2026-12-16): he keeps the power-up through a tag. **fix** for Sentinel (F12): a permanent palette and a 65,000-frame flight timer are not a technique.
 
 ### SYS-G7 An assist hits twice on the super flash frame
 - What happens: an assist that hits on the same frame a super flash starts is said to hit twice and double its damage (Captain Commando's anti-air assist). Calling the assist again before its first hit lands lets it hit more than once in some combos.
@@ -83,7 +83,7 @@ Our build is the Dreamcast USA disc (`TARGET_DC`, `BUILD_DATE=20000529`, `HOST_P
 - In our build: unknown.
 - The mod today: nothing. The hit stop of the victim is assigned in `hit_data_set` under `#if BUILD_DATE >= 20000529` (`hit.c:208-213`), which our build has; earlier discs lost it.
 - Fix idea: unknown until the path is found. If it is the re-arm timer: have `Work_move( CHAIN_SHL_ST )` skip works that own hit rows while `game_stop`, or tick their re-hit timers only when `hit_work_set` accepts them.
-- Recommendation: **decide**: needs a test run first (headless: Commando assist, point inputs a hyper so the flash starts on the assist's hit frame, vary by one frame; `RBEAT_TRACE=1` logs every hit's damage). Do not fix before it is reproduced.
+- Recommendation: **fix** (the user, 2026-12-16), ruling on 38-G2 (F29): reproduce it first (headless: Commando assist, point inputs a hyper so the flash starts on the assist's hit frame, vary by one frame; `RBEAT_TRACE=1` logs every hit's damage), then fix the path the run finds.
 
 ### SYS-G8 The super flash freeze and Hyper Gravitation into Magnetic Tempest
 - What happens: during the flash, the other side's fighters do not run and no hit is checked, but shots marked "ST" keep moving. The sources say the flash "kills four frames", so Hyper Gravitation can be followed by Magnetic Tempest at once (the opponent can mash out of Grav).
@@ -116,7 +116,7 @@ Our build is the Dreamcast USA disc (`TARGET_DC`, `BUILD_DATE=20000529`, `HOST_P
 - In our build: yes.
 - The mod today: nothing for this.
 - Fix idea: give the shots whose master is stopped the same `hit_stop`, or skip the 10-frame stop for fighters that own live shots. Changes the timing of every snapback matchup; probably equal to the arcade's, so do not change it without a reference.
-- Recommendation: **decide**: the user chooses between leaving the arcade's timing and making shots obey the master's hit stop. Needs a reference run of the original.
+- Recommendation: **keep** (the user, 2026-12-16): the snapback's kill frames stay as the arcade has them.
 
 ### SYS-G11 Triple assist (an assist equal to the point character is not counted)
 - What happens: an assist that is the same character as the point does not count as an assist, so the assist limits do not apply. Vidness's "triple assist" combo uses this.
@@ -194,7 +194,7 @@ Our build is the Dreamcast USA disc (`TARGET_DC`, `BUILD_DATE=20000529`, `HOST_P
 - Sources: see SYS-G1; Evo 2024 rules ("stalling with post-KO dead body infinites banned, repositioning ok"); Fight Kingdom 2025.
 - What ends it in the original: nothing. The partner enters only after 60 frames with nothing hit.
 - Against PDS: PDS does not apply: `combo_reset` runs at every landing of the body (`pl_act.c:1965`, `pl_main.c:1451`) and calls `pl_pds_combo_reset`, so the use count starts again each time.
-- Recommendation: **fix**: with SYS-G1 (the cause fix ends the loop).
+- Recommendation: **fix**: with SYS-G1 (F3: the body cannot be hit 2 seconds after the KO, the user, 2026-12-16).
 
 ### SYS-I2 A launcher repeated on an assist until it dies ("Everyone vs. Helpers")
 - Loop: after the point is removed (snapback or KO of the point), a launcher repeated on the assist kills it; Cable's Air Hyper Viper Beam repeated on an assist until the meter runs out. The FAQ lists "Vs. Helpers: Assist 1 or 2 (Launch)" for every character.
@@ -210,7 +210,7 @@ Our build is the Dreamcast USA disc (`TARGET_DC`, `BUILD_DATE=20000529`, `HOST_P
 - Sources: wiki System.txt ("Double Snap"); wiki Psylocke; GameFAQs 7603, 12007, 14433; Fandom MvC2 page.
 - What ends it in the original: the assist's death, or the two-character state; nothing for a victim that cannot leave.
 - Against PDS: snapbacks keep what they do, but each repeated non-hyper hit on the left-behind assist is counted, so the repeats end by about the 7th use; a bounce property is lost first. The last-character-invisible claim has no code behind it (cause not found).
-- Recommendation: **decide**: with SYS-Q3 (the double snap itself).
+- Recommendation: **keep** (the user, 2026-12-16), with a new rule: the snapback juggles and the double snap stay, but the victim falls a little faster each time the attacker repeats the same move, and its fall goes back to normal when the attacker does something else (F30).
 
 ### SYS-I4 Throw and OTG loops (a throw resets the one-OTG rule)
 - Loop: knockdown, OTG, throw, OTG again; up to two throws in a combo (JChensor, quoted in GameFAQs 14578); Joo's throw-link tables.
@@ -239,7 +239,7 @@ Our build is the Dreamcast USA disc (`TARGET_DC`, `BUILD_DATE=20000529`, `HOST_P
 - In our build: yes in arcade, versus and training modes; skipped in the home network mode on `TARGET_DC`. The mod added the READY free-movement phase (`CTRL_READY`), which makes the first frame depend only on this sync.
 - The mod today: nothing fixes the hard-coded works 0 and 1. `pl_team.c:1229` already syncs `team_w[i][0]` correctly after a team hyper.
 - Fix idea: in `vs_move_ready`, sync the real points (`vs_w->team_w[0][0]`, `vs_w->team_w[1][0]`, as `pl_team.c:1229` does) or all six works. One line, no known side effect (the same sync runs for works 0 and 1 in every normal start). Open question: whether it repeats every round (`vs_round_init` rebuilds `team_no` each round, so presumably yes).
-- Recommendation: **decide**: the user chooses. Keep: it is a technique players use and a ruleset explicitly allows ("switch glitch OK", Fight Kingdom 2025), and it does no harm in versus. Fix: one line in `vs_move_ready`; it removes the first-frame option select (a held button or a super-jump input comes out on frame 1), the 1-frame crouching LK, and any "perfectly timed" first move, but leaves the team swap itself. A middle way is to keep the swap and sync deliberately, so that no held button counts as a press for anyone.
+- Recommendation: **keep** (the user, 2026-12-16): the switch glitch and the first-attack glitch stay as they are.
 
 ### SYS-Q2 Unfly (air recovery fills the jump-attack counters)
 - What happens: after a hit that makes the victim recover in the air, a flight cancel (Sentinel, War Machine and other fliers) leaves the fighter able to attack, and in the original to air guard, repeatedly until it lands. The state ("unfly mode", 飛行解除) persists through landings and super jumps and ends on a normal jump, after about 14 to 15 air attacks, and (the sources say) on a hard knockdown.
@@ -250,7 +250,7 @@ Our build is the Dreamcast USA disc (`TARGET_DC`, `BUILD_DATE=20000529`, `HOST_P
 - In our build: yes, for the attack half. The air-guard half is gone for everybody (`jump_guard_ck` returns 1, `pl_act.c:1041-1045`; while flying `pl_air_guard_req_ck` still refuses, `pl_act.c:990`). The mod's air reverse beat uses `pl_air_set`, which refills `JATK_ONE` and so ends unfly. PDS adds a route into the state: the manual tech and the auto tech call `act_air_recover` (`src/pl_pds.c:687, 726`; `pl_pds_tech_auto_on`, `pl_dm.c:337-340`).
 - The mod today: system.md, Guard, covers the guard half only.
 - Fix idea: A) clamp `act_air_recover` to `JATK_ONE` (the original probably used -1 so that a recovered fighter can attack freely while `sjump_flag` is set, which passes the gate anyway; the nibbles matter only after `sjump_flag` drops). B) `flight_init` sets `jump_atk_cnt = 0` so the flight's allowance is explicit. A would also change every fighter whose air action after a recovery reads the nibbles with `sjump_flag` cleared (an air dash or wall jump out of a recovery).
-- Recommendation: **decide**: the user chooses. Keeping unfly keeps Sentinel's and War Machine's flight-cancel air game and extended air combos after a flip recovery (a technique the community values). Fixing removes: air normals and air specials after a flight cancel, the free attacks after every air recovery and, with PDS's new routes into the state, the situations where tech gives an attack option. The guard half is already removed, so the decision is only about attacking. For Sentinel it is already decided: his balance doc plans to turn unfly into a move entered by 22+KK that costs meter to keep ([34-G1](characters/34-sentinel.md)); the choice left is what the other fliers (War Machine, Iron Man, Doom, Magneto, Storm and the rest) keep of it.
+- Recommendation: **fix** (the user, 2026-12-16): the unfly glitch is removed from every flier, and unfly becomes a move of its own: 22+KK enters it and it spends meter to stay on (F11). The glitch's store goes with fix A (`act_air_recover` clamped to `JATK_ONE`), which takes it from every character, Morrigan's Shell Pierce use included (03-Q1). The characters with a flight mode in this code: Doctor Doom, Dhalsim (Yoga Float), M. Bison, Storm, Magneto, War Machine, Iron Man and Sentinel. Sentinel's balance doc already describes the move (22+KK, a badge while it is on, 25% more gauge for an assist call during it).
 
 ### SYS-Q3 Double snap (the assist is left on screen)
 - What happens: a snapback that hits both the point and its assist leaves the assist on screen in a knocked-down state while the point is snapped out; the defender's team is not replaced if the snapback uses the button of the slot the assist occupies.
@@ -261,7 +261,7 @@ Our build is the Dreamcast USA disc (`TARGET_DC`, `BUILD_DATE=20000529`, `HOST_P
 - In our build: yes.
 - The mod today: nothing.
 - Fix idea: have the snapped assist leave the field too (give `change_snap` an assist case that calls `pl_change_out`), or let the point's wait ignore a knocked-down assist.
-- Recommendation: **decide**: the user chooses between the free combo on the assist (a classic tactic, bounded by PDS, SYS-I3) and a rule that ends it. Fixing removes the double-snap combo, the "snapback infinite" on the assist and the endless bounce on an assist.
+- Recommendation: **keep** (the user, 2026-12-16): the double snap stays.
 
 ### SYS-Q4 Red life is lost on every entry, a DHC included
 - What happens: a fighter with red life (the part of the bar that recovers) loses it when it comes in: the wiki says a DHC does not cost red life; GameFAQs 7603 says a snapback, Variable Attack, Variable Counter or DHC does.

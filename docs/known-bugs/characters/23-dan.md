@@ -17,7 +17,7 @@ Dropped (15): an "Instant Death" that GameFAQs 7816 lists as item 4 of its fake-
 - In our build: yes.
 - The mod today: PDS never counts an `A_HYPER` row (`pl_pds_on_hit` returns, `src/pl_pds.c:383`), so the sign's hits are outside PDS: no damage fall-off, no property loss. The pieces do 8 and 9 damage and have `NO_VEC | NO_ZU` (no push), so they cannot carry a loop alone, but they can be added to any combo for free.
 - Fix idea: change `A_HYPER` to `A_SPECIAL` on rows 0x4f and 0x51 (`data/hit_dt23.c:122,124`), as row 0x52 has it. Touches the KO flash, the gauge the hit gives and the damage scaling of those two rows only.
-- Recommendation: **fix**: two data fields; it also puts the sign under PDS.
+- Recommendation: **keep** (the user, 2026-12-16): the sign's hits stay marked as hyper combo hits, as in the original.
 
 ## Unblockables and guard breaks
 

@@ -92,7 +92,7 @@
 - In our build: yes for the attack half. The air-guard half is gone: `jump_guard_ck` always returns 1.
 - The mod today: no limit of one air guard; PDS tech (`pl_pds_tech_fly_ck`) adds routes into air recovery, so the state is easier to reach.
 - Fix idea: as in `code-jasper.md`: clamp `act_air_recover` to `JATK_ONE`, or reset in the jump's end. It would remove the technique for every character with a store.
-- Recommendation: **keep** for now: a defining technique of her game, and the same system-level ruling as Sentinel's unfly applies; decide both together.
+- Recommendation: **fix** (the user, 2026-12-16), with every flier's unfly: the fix of the shared store (F11) takes it from her too. She has no flight mode in this code (`s_pl03.c` never sets `fly_flag`), so the 22+KK unfly move does not fit her; whether she gets something in its place is open (README, Decisions).
 
 ## Port-only
 

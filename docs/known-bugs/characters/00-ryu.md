@@ -13,7 +13,7 @@
 - In our build: yes. No `BUILD_DATE` block on this path.
 - The mod today: nothing. Counter-tag and active tag make (a) easier to reach than in the original. The mod's tag rules keep each partner's `tlocal` init as it was.
 - Fix idea: count Ryu's live ground fireballs by scanning the shot list (`CHAIN_SHL`, same `master_w`, type 0) in `hadou_ck`, or move the flag out of `tlocal`. Touches only Ryu. Ken and Akuma use their own copies of the same pattern, so check them if this is fixed.
-- Recommendation: **decide**: harmless and narrow (needs a tag-out and tag-in inside one fireball's flight). Leaning keep. A test run (tag out, tag in, second Hadouken) would confirm (a).
+- Recommendation: **keep** (the user, 2026-12-16): Ryu is allowed several ground fireballs at once.
 
 ### 00-G2 Captain America and Ryu freeze (Final Justice, DHC into Shinkuu Hadouken)
 - What happens: the opponent hangs in the air, frozen until time runs out.

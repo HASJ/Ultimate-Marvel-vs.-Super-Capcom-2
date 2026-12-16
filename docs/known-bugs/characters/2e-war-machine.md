@@ -87,7 +87,7 @@ None documented. (srk-2 thread: System_1 asks whether his laser, which hits twic
 - In our build: yes for the attack half. The air guard half is gone (`jump_guard_ck` returns 1, `src/pl_act.c:1041`).
 - The mod today: no air guard limit; the mod's air reverse beat uses `pl_air_set` which refills `JATK_ONE` (ends unfly, code-jasper.md). PDS ends unfly-based loops like any other.
 - Fix idea: in `fly_init` (War Machine, Iron Man, Doom, Storm...) set `jump_atk_cnt = JATK_ONE`, or clamp `act_air_recover` to `JATK_ONE`. Side effects: every flier, and anyone whose air action after a recovery reads the nibbles (code-jasper.md).
-- Recommendation: **decide**: a system choice, shared by all fliers and by the Sentinel page; it is the technique unfly infinites and combos are built on.
+- Recommendation: **fix** (the user, 2026-12-16): the unfly glitch is removed from every flier, and unfly becomes a move of its own: 22+KK enters it and it spends meter to stay on (F11, [SYS-Q2](../system.md)).
 
 ### 2e-Q2 Flight cancels ending "unfly" air action: `fly` + `j.2HK` dive
 - What happens: the heavy-kick dive (`j.2HK`, high enough: `pos.y > ground_y + 64`) ends flight and the kick nibble at once, so War Machine falls fast and loses his air kicks until he lands.

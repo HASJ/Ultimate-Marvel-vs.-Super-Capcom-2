@@ -56,7 +56,7 @@ None documented. (The sources call several things glitches: Idle Hands' invulner
 - In our build: yes.
 - The mod today: no rule limits air specials in a super jump (system.md has none). The mod's Super Hop and three air dashes a jump add more time in the air. The air guard rule (`jump_guard_ck`) is not part of this.
 - Fix idea: count the air special in a super jump too: drop the `!sjump_flag` test, or give the super jump two. The same test is at the same place in Zangief's Lariat and the other characters that keep a store of air actions, so decide it once for the cast.
-- Recommendation: **decide**: it is a defining plan of the character, with no hit on the opponent while it runs. Rule on the cast, as with Zangief's 01-Q2.
+- Recommendation: **fix** (the user, 2026-12-16): the air stall stays, but from his fourth air special in one super jump he falls faster (F27); the speed is to be set by trying it.
 
 ### 04-Q2 A doll cannot be thrown
 - What happens: "the Miira Drop won't hit someone transformed via the Ouke no Sabaki". Nothing throws a doll: Anakaris's own Mummy Drop, and any other grab.

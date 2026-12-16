@@ -96,7 +96,7 @@ Iron Man's flight, jump attacks and his loops are the same code as War Machine's
 - In our build: yes for the attack half; the air guard half is gone (`jump_guard_ck` returns 1, `src/pl_act.c:1041`).
 - The mod today: no air guard limit; the mod's air reverse beat refills `JATK_ONE` (ends unfly). PDS ends unfly-based loops like any other.
 - Fix idea: as 2e-Q1: set `jump_atk_cnt = JATK_ONE` in `fly_init`, or clamp `act_air_recover`; touches every flier.
-- Recommendation: **decide**: a system choice shared with 2e-Q1 and Sentinel; one answer for all.
+- Recommendation: **fix** (the user, 2026-12-16): the unfly glitch is removed from every flier, and unfly becomes a move of its own: 22+KK enters it and it spends meter to stay on (F11, [SYS-Q2](../system.md)).
 
 ## Port-only
 

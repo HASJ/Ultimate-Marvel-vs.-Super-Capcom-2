@@ -39,7 +39,7 @@ The taunt (37-I1) is the one real bug here. Its first sentence in the sources, "
 - In our build: yes (the rule). The beam gap is unknown.
 - The mod today: nothing. The mod gives a getting-up fighter and an incoming fighter 8 frames of auto guard, not a downed fighter (system.md, Guard).
 - Fix idea: for the beam gap, keep the beam registered every frame (draw `hit_work_set` outside the 8-frame skip, with the re-arm moved elsewhere) or give the defender the guard for the gap. The knockdown rule is a design rule of the game, not a bug.
-- Recommendation: **decide**: the knockdown rule stays as is; spend a test run (Blodia Punch hitting an assist with the point guarding behind it) to settle the beam gap.
+- Recommendation: **fix** (the user, 2026-12-16) (F28): the beam gap is closed, so the Blodia beam keeps its hit registered every frame and a defender behind a hit assist keeps its guard; one test run first to see the gap. A fighter lying down still cannot guard a hit on the ground, which is the game's rule for everybody; the mod already gives a getting-up fighter 8 frames of auto guard.
 
 ### 37-U2 Blodia Vulcan and Saotome Cyclone: unblockable against a super jump, and in the window after the flash
 - What happens: the Vulcan "is UNBLOCKABLE if you're super jumping above him" (Hayato FAQ); it "will more than likely hit you if you super jump (might be a glitch)" and guard-breaks a normal jump (Heat Clarense); "there seems to be some frame of jumping animation where this move just cannot be blocked" as the opponent returns to the ground after a super jump (Mysterious M); a reader's "unblockable gatling gun super against a super-jumping opponent". For the Cyclone, "the first hitbox is post-flash unblockable; later frames can be blocked", and "it cannot be escaped by a super jump".
@@ -50,7 +50,7 @@ The taunt (37-I1) is the one real bug here. Its first sentence in the sources, "
 - In our build: yes for the flash. The air half is smaller than in the original, since `jump_guard_ck` always allows the air guard (`:1041-1045`, system.md Guard), but the direction mismatch is unchanged.
 - The mod today: nothing for either.
 - Fix idea: use `>=` in `pl_air_guard_req_ck` (one character, every fighter) and the system fix of 34-U2 for the flash. The air change touches every air guard.
-- Recommendation: **decide**: the flash case follows 34-U2; the equal-x case needs a test run (Vulcan against a dummy held directly above Jin at each frame) before touching the shared guard code.
+- Recommendation: **fix** (the user, 2026-12-16) (F28): the flash case is closed by F7; the equal-x case by making `pl_air_guard_req_ck` use `>=` as `pl_guard_dir_ck` does, after the test run the item asks for.
 
 ## Infinites and loops
 

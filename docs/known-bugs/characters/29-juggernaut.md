@@ -15,7 +15,7 @@ His code is `src/s_pl29.c`, with the rocks in `src/shl29_00.c`. No `BUILD_DATE` 
 - In our build: yes.
 - The mod today: nothing removes it. PDS knows a Juggernaut power-up install (`PDS_INST_JUGGERNAUT_POWERUP`, `src/pl_pds.c:196-197`) but it is read from `pw_on`, which is 0 after the tag-out, and it is not on the exempt list (`pds_exempt_installs` holds only Hayato's Plasma Field). Vital 200 makes the 1.5 factor weigh less (the same damage is a smaller share).
 - Fix idea: the smallest is in `pl29_main`: clear `atck_pow` whenever `!pw_on && !pw_set`, before the early return. Or give him a `TBL_TLOCAL_INIT` that also zeroes `atck_pow`. Or clear `atck_pow` in `pl_change_out` for everyone (check the other users of the field first: `src/s_pl01.c:466-471` Zangief, `s_pl07.c:342` Wolverine, `s_pl0a.c:3459, 3505` Rogue; not Juggernaut's). To keep it as a rule instead: define it (for example 1.5 for a number of seconds) and write it in `docs/balance/marvel/juggernaut.md`.
-- Recommendation: **decide**: a documented technique that tournaments argue about and that Capcom brought back as an option in the Collection. The user chooses between removing it and writing it down as his rule (in which case it needs a limit, since 1.5x on every hit for the whole match is a large buff in a mod with PDS and the deterioration of repeated moves).
+- Recommendation: **keep** (the user, 2026-12-16): the power-up stays on through a tag, as in the original.
 
 ## Unblockables and guard breaks
 

@@ -130,7 +130,7 @@ His code is `src/s_pl2c.c`; the shots are `src/shl2c_00.c` to `shl2c_03.c`, the 
 - Sources: SRK 16482 "Dead body combos?" (posts #2, #4, #6, #10, #11, 2006); SRK 19789 "Can anyone list mvc2 glitches?" (posts #3 to #6, 2006); SRK 8461 "Can Cable do a deadbody infinite?"; wiki (System, "Dead Body"); `code-jasper.md` "Dead Body glitch".
 - What ends it in the original: nothing; each relaunch restarts the 60-frame wait before the next fighter comes in.
 - Against PDS: PDS does not apply. The body's landing runs `combo_reset` (`src/pl_act.c:1965`, `src/pl_main.c:1451`), which calls `pl_pds_combo_reset`, so no use count builds up across the loop, and the body has no vital to lose.
-- Recommendation: **fix**: a system item (the `act_down` set-up, `src/pl_act.c:1951-1958`, and the KO branch of `pl_damage`, `src/pl_dmg.c:296-318`); the fix of `code-jasper.md` (the corpse is given `catch_ng_timer` and `dm_flag` 0 from the landing frame, and `timer0` is kept between relaunches) closes it for every character. It is the one infinite on this page that PDS cannot stop.
+- Recommendation: **fix**: a system item (F3); the user's rule of 2026-12-16, the body cannot be hit 2 seconds after the KO, closes it for every character. It is the one infinite on this page that PDS cannot stop.
 
 ### 2c-I8 Suki cancel repeats of s.HK and c.HK
 - Loop: "Magneto's s.HK (1 hit) or c.HK ... can be repeatedly Suki Cancelled allowing infinite repetition"; after the Ruby Heart glitch `s.hk; s.hk (1hit) sj u/b ... press s.hk again`. Repeating part: the normal, a super jump cancel that does not jump, the same normal.
@@ -199,7 +199,7 @@ His code is `src/s_pl2c.c`; the shots are `src/shl2c_00.c` to `shl2c_03.c`, the 
 - In our build: yes for the attack half; the air-guard half is gone (`jump_guard_ck`).
 - The mod today: nothing for Magneto; his balance file plans no change. The PDS manual air tech enters `N_AIR_RECOVER`, a new route into the state.
 - Fix idea: write `JATK_ONE` in place of -1 in `act_air_recover`; it changes every flyer. The Sentinel file plans the same state as a paid move.
-- Recommendation: **decide**: one system choice for all flyers, taken with 34-G1.
+- Recommendation: **fix** (the user, 2026-12-16): the unfly glitch is removed from every flier, and unfly becomes a move of its own: 22+KK enters it and it spends meter to stay on (F11, [SYS-Q2](../system.md)).
 
 ### 2c-Q2 Resets into a Tempest that cannot be mashed or rolled out of
 - What happens: a reset (an assist hit, a dash under the opponent as he lands) followed by a Tempest that the opponent cannot mash, roll or block out of. The posters: "the only resets capable are either in the corner or with that TP unmashable"; with Doom the rocks "lift the opponent while the Tempest connects"; the rocks "follow you up" if you jump late.

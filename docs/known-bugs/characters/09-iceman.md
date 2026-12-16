@@ -63,7 +63,7 @@ Loops of other characters that name Iceman as the target (their pages hold the d
 - In our build: yes.
 - The mod today: nothing (the mod's guard rules are about guard direction and stun, not chip).
 - Fix idea: if wanted, limit the test to hits with `ATR_CHIP` shots or to non-hyper effects; one line in `guard_ef_set`.
-- Recommendation: **decide**: the user chooses whether Iceman keeps an exemption that covers every shot and hyper effect (the sources call it "ridiculous"), or whether it should cover only what the wiki says, energy beams.
+- Recommendation: **keep** (the user, 2026-12-16).
 
 ### 09-Q2 Crouching LP also hits behind him
 - What happens: the wiki: "The hitbox behind Iceman is due to programmer error, but it's a really nice thing to have! ... 2LP will hit on either side of you ... fantastic anti-crossup tool that will even autocorrect when chaining out of it".

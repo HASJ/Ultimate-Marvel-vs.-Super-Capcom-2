@@ -24,7 +24,7 @@
 - In our build: unknown.
 - The mod today: nothing.
 - Fix idea: none until the cause is known.
-- Recommendation: **decide**: one report and no cause; a test run (Captain Kick assist hitting a point while the partner's hyper starts, hit trace) would show whether it happens.
+- Recommendation: **fix** (the user, 2026-12-16) (F29, with [SYS-G7](../system.md)): reproduce it first with the run SYS-G7 describes, then fix the double hit.
 
 ## Unblockables and guard breaks
 

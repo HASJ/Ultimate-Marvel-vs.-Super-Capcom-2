@@ -28,7 +28,7 @@
 - In our build: yes, if the mod did not touch the hit stop at the end of the flash (not re-checked in this pass).
 - The mod today: no rule about it.
 - Fix idea: as `code-flint.md`: give the same `hit_stop` to the shots of a stopped fighter, or skip `hit_stop = 10` for a fighter that owns live shots. It changes every snapback against every shot. Do not change without a reference run.
-- Recommendation: **decide**: a real desync with low harm (a snapback is a one-time cost), and a change that touches the whole cast. A run settles the counts.
+- Recommendation: **keep** (the user, 2026-12-16): the snapback's kill frames stay (SYS-G10).
 
 ### 06-G3 Amingo bug: the rising kick falls forever
 - What happens: Joo: the Gene Splice rising attack (623+P) "ends on touching the ground after the ascent, but if it never touches the ground it keeps falling for ever" (the Amingo bug, in his bug list).

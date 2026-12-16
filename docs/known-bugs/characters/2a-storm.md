@@ -15,7 +15,7 @@ Her code is `src/s_pl2a.c`; the shots are `src/shl2a_00.c` to `shl2a_04.c`. No `
 - In our build: unknown.
 - The mod today: the bounce rules do not apply to snapbacks ("Not on snapbacks, dizzies, holds", `docs/balance/system.md`, Bounces and knockdowns), and PDS keeps a snapback's own reaction.
 - Fix idea: none without a recipe.
-- Recommendation: **decide**: one line in a fan wiki with no steps. Ask the wiki for a video, or drop it.
+- Recommendation: **keep** (the user, 2026-12-16): the snapback juggles and the double snap stay; the falling rule of F30 applies to them (SYS-I3).
 
 ## Unblockables and guard breaks
 
@@ -86,7 +86,7 @@ Her code is `src/s_pl2a.c`; the shots are `src/shl2a_00.c` to `shl2a_04.c`. No `
 - In our build: yes for the attack half; the air-guard half is gone.
 - The mod today: `jump_guard_ck` returns 1 always. The mod's PDS manual air tech (`pl_pds_tech_fly_ck`, `src/pl_pds.c:687, 726`) also enters `N_AIR_RECOVER`, which is a new route into this state.
 - Fix idea: `act_air_recover` sets `JATK_ONE` in place of -1, or clear it at the flight start. Affects every flyer.
-- Recommendation: **decide**: a system rule shared with Sentinel, Iron Man, Magneto and others; the user chooses it once.
+- Recommendation: **fix** (the user, 2026-12-16): the unfly glitch is removed from every flier, and unfly becomes a move of its own: 22+KK enters it and it spends meter to stay on (F11, [SYS-Q2](../system.md)).
 
 ## Port-only
 - 2024 Collection: aerial infinites on a cornered opponent (Storm and Cyclops) no longer work, because the opponent is spiked more reliably at the end of the string (Justin Wong's video, EventHubs 2024-07-26). The original has them.

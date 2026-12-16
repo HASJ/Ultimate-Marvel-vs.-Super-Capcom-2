@@ -27,7 +27,7 @@ Checklists marked with...
 | 0.6 | Training mode modernization, plus each character's movelist |
 | 0.6.50 | The move editor, movelist and related tools ported from Python to C |
 | 0.6.70 | Speed and optimization research |
-| Before 0.7 | The game's documented bugs, glitches and infinites fixed (see [known-bugs/](known-bugs/README.md)); its version number is not decided yet |
+| 0.6.90 | The game's documented bugs, glitches and infinites fixed (see [known-bugs/](known-bugs/README.md)) |
 | 0.7 | All characters modified |
 | 0.8 | All assists rebalanced |
 | 0.9 | A hidden new assist type: custom, which allows players to set even jumping moves as assists; all remaining Python tools ported to C; netplay on GekkoNet alone |
@@ -475,14 +475,14 @@ Deferred from v0.6.50 on 2026-11-26: it came after the tools and the move editor
 - [x] Tests: both runners run their suites in parallel hidden processes (`tools_c_tests` 601.8 s to 262.6 s, `move_editor_tests` 700.1 s to 358.4 s), and the pages suites build their pages with a parallel generation
 - [x] Full generation builds the pages in 4 processes: 72.8 s to 41.2 s. Charlie's page (character `21`) alone takes 29 s and bounds the run
 
-# Before v0.7: The documented bugs, glitches and infinites fixed
+# v0.6.90: The documented bugs, glitches and infinites fixed
 
-The user, 2026-12-16: the game's documented bugs, glitches and infinites are fixed before v0.7 starts for real. The catalog is [known-bugs/](known-bugs/README.md): 483 items from GameFAQs, the SuperCombo wiki, the Shoryuken forum archive, Joo's data and fan sites, each checked against the code; the fixes are grouped there as F1 to F26. Beads epic `mvc2-naomi-dc-0cra`.
+The user, 2026-12-16: the game's documented bugs, glitches and infinites are fixed before v0.7 starts for real. The catalog is [known-bugs/](known-bugs/README.md): 483 items from GameFAQs, the SuperCombo wiki, the Shoryuken forum archive, Joo's data and fan sites, each checked against the code; the fixes are grouped there as F1 to F30. Beads epic `mvc2-naomi-dc-0cra`.
 
-- [?] The version number of this step
+- [x] The version number of this step: v0.6.90 (the user, 2026-12-16)
 - [x] Research: the catalog, with each item's cause in the code, whether the Dreamcast build has it and what the mod's rules already do to it
-- [ ] The 26 fixes of [known-bugs/README.md](known-bugs/README.md), The fixes (beads 0cra.2 to 0cra.27, issues #439 to #464)
-- [?] The items marked decide (known-bugs/README.md, Decisions for the user), unfly and the switch glitch first (bead 0cra.28, issue #438)
+- [ ] The fixes F1 to F30 of [known-bugs/README.md](known-bugs/README.md), The fixes; F21 is kept as it is (beads 0cra.2 to 0cra.33)
+- [/] The items marked decide (known-bugs/README.md, Decisions for the user; bead 0cra.28, issue #438): the user ruled on unfly, the switch glitch, Juggernaut, the snapbacks, the dead body and eleven more on 2026-12-16; 105 are still open
 - [ ] The rest of the Shoryuken board's threads read for anything the catalog lacks (about 380 threads named after infinites, loops and tricks; bead 0cra.29, issue #465)
 
 # v0.7: All characters modified

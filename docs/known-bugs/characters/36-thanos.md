@@ -37,7 +37,7 @@
 - In our build: yes.
 - The mod today: nothing.
 - Fix idea: the system fix of 34-U2 (a short guard window at the end of the flash). Nothing character-specific.
-- Recommendation: **decide**: shared with every delayed hyper combo; see 34-U2.
+- Recommendation: **keep** (the user, 2026-12-16): it stays unblockable. F7 (the guard after the flash) must leave Gauntlet Reality out.
 
 ## Infinites and loops
 

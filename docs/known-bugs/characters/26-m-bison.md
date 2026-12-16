@@ -92,7 +92,7 @@ His code is `src/s_pl26.c`, with the shots in `src/shl26_00.c` to `src/shl26_02.
 - In our build: yes for the attack half; the air-guard half is gone (see below).
 - The mod today: `jump_guard_ck` returns 1 always (`src/pl_act.c:1041`), so every fighter can air guard in unfly. The attack half is untouched. The mod's PDS manual air tech (`pl_pds_tech_fly_ck`, `src/pl_pds.c:687, 726`) enters `N_AIR_RECOVER` too, so it also leaves a recovered fighter in this state, a new route into it.
 - Fix idea: set `jump_atk_cnt` to `JATK_ONE` in `act_air_recover` in place of -1, or clear it when a flight starts. It affects every flyer.
-- Recommendation: **decide**: unfly is a valued technique for Sentinel, Iron Man and others, and the user decides it as a system rule, not on Bison's page.
+- Recommendation: **fix** (the user, 2026-12-16): the unfly glitch is removed from every flier, and unfly becomes a move of its own: 22+KK enters it and it spends meter to stay on (F11, [SYS-Q2](../system.md)).
 
 ## Port-only
 - None documented for Bison. SRK 45207 (2008) reports a Psycho Crusher DHC into Sabretooth's Weapon X Rush giving Berserker Claw X; that is an input-priority quirk in Sabretooth's code, listed as 2b-Q1.
