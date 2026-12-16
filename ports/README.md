@@ -61,7 +61,12 @@ or `.bin` of track 3), or its files already extracted.
   (`mvc2.exe`; `mvc2dc.exe` holds the Dreamcast's alone).
 - `port/tools/gen_host.py` finds what a program uses that nothing defines: its data left in place (filled
   from the user's program image at start-up and relocated), fixed buffers, and a stub for each library
-  routine the port lacks yet.
+  routine the port lacks yet. It reads the objects of the link (the response files `gen_host_game.rsp` and
+  `gen_host_host.rsp` that the build writes under `gen/<program>/`), never the build folder, so one commit gives
+  one stub list and one patch id in every folder. The Dreamcast program's stubs and image-bound names are
+  pinned in `port/data/stubs_dc.tsv` and `port/data/bound_dc.tsv`, each with its reason: a routine or an
+  image-bound name outside them (a mod routine or variable lost from `src/`, a new library call) stops the
+  build, naming the name, until it is defined or listed. `mvc2.log` still says when a listed stub is called.
 - `port/naomi/` is the board: main RAM mapped at its arcade address (0x0C000000), the cartridge ROM, the
   game run as a coroutine, its interrupts, and Sega's library routines as the port implements them.
 - `port/dc/` is what the Dreamcast adds: its program from `1ST_READ.BIN`, the disc (gdFs) over a folder,

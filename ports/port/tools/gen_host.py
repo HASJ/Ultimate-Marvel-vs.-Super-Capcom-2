@@ -1,6 +1,10 @@
-"""Write the C a host build needs for what the game's objects (the first OBJDIR) use and no object defines.
+"""Write the C a host build needs for what the game's objects use and no object defines.
 
-usage: gen_host.py DECOMP NM OUTDIR OBJDIR... [--program=arcade|dc] [--prefix=NAME] [--underscore] [--ram-base=ADDRESS]
+usage: gen_host.py DECOMP NM OUTDIR --game-objs=FILE --host-objs=FILE [--program=arcade|dc] [--prefix=NAME]
+                   [--underscore] [--ram-base=ADDRESS]
+
+The two files are response files that the build writes (gen_host_game.rsp, gen_host_host.rsp): the object paths of
+the game and of the host's libraries in this link, one per line. No folder is scanned.
 
 - the program's data, or a fixed RAM buffer: its address (host_defsyms.rsp). The program image is loaded
   there, and its words that point at the C's routines or data are relocated (pointers.tsv);
@@ -77,9 +81,14 @@ def address_of(name, syms):
     return int(m[1], 16) if m else None
 
 
-def run_nm(nm, dirs, out):
+def read_objects(path):
+    """The object paths of a response file the build wrote (one per line): the objects of the link, and no
+    others. A folder scan would also read the objects a renamed or deleted source left behind."""
+    return [l.strip() for l in open(path) if l.strip()]
+
+
+def run_nm(nm, objs, out):
     """nm -S, the objects in a response file: their paths can pass a command line's length"""
-    objs = [p.as_posix() for d in dirs for p in Path(d).rglob("*") if p.suffix in (".o", ".obj")]
     rsp = out / "nm_objects.rsp"
     rsp.write_text("".join('"%s"\n' % o.replace("\\", "\\\\").replace('"', '\\"') for o in objs), newline="\n")
     return subprocess.run([nm, "-S", "@" + str(rsp)], capture_output=True, text=True, check=True).stdout.splitlines()
@@ -127,10 +136,30 @@ def value_stubs(decomp, prog, funcs):
     return [(n, used[n]) for n in funcs if n in used and n not in known]
 
 
+def listed_names(path):
+    """The names of a list file of port/data (name<TAB>reason, as stub_values.tsv)."""
+    return {l.split("\t")[0] for l in open(path) if l.strip()}
+
+
+def unlisted_names(program, funcs, data, fixed):
+    """The lines that name each stub, data name or fixed buffer which port/data/stubs_<program>.tsv or
+    bound_<program>.tsv does not list. A program with no list file is not checked. A listed name that is no
+    longer needed is not reported: it leaves the file when the code that needed it goes."""
+    data_dir = Path(__file__).resolve().parent.parent / "data"
+    stubs, bound = data_dir / f"stubs_{program}.tsv", data_dir / f"bound_{program}.tsv"
+    if not (stubs.is_file() and bound.is_file()):
+        return []
+    known_stubs, known_bound = listed_names(stubs), listed_names(bound)
+    return (["  %s  (a routine nothing defines: stubs_%s.tsv)" % (n, program) for n in funcs if n not in known_stubs]
+            + ["  %s  (data or a fixed buffer the image holds: bound_%s.tsv)" % (n, program)
+               for n in sorted({**data, **fixed}) if n not in known_bound])
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    decomp, nm, out, dirs = Path(args[0]), args[1], Path(args[2]), args[3:]
+    decomp, nm, out = Path(args[0]), args[1], Path(args[2])
     opts = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a)
+    game_objs, host_objs = read_objects(opts["game-objs"]), read_objects(opts["host-objs"])
     prog = PROGRAMS[opts.get("program", "arcade")]
     shift = int(opts.get("ram-base", hex(SH4_RAM)), 0) - SH4_RAM
 
@@ -141,8 +170,8 @@ def main():
     syms, starts = read_symbols(decomp / prog.symbols)
     defines = read_defines(decomp / prog.sub)
     underscore = "--underscore" in sys.argv
-    defined, missing = read_nm(run_nm(nm, dirs, out), underscore)
-    _, game_missing = read_nm(run_nm(nm, dirs[:1], out), underscore)   # what the game itself uses (the first OBJDIR)
+    defined, missing = read_nm(run_nm(nm, game_objs + host_objs, out), underscore)
+    _, game_missing = read_nm(run_nm(nm, game_objs, out), underscore)   # what the game itself uses
     missing &= game_missing
 
     # the host's symbols, by the program's address
@@ -159,6 +188,12 @@ def main():
             fixed[n] = a
         else:
             data[n] = a
+    unlisted = unlisted_names(opts.get("program", "arcade"), funcs, data, fixed)
+    if unlisted:
+        sys.exit("gen_host: the game uses names that nothing defines and that port/data lists do not name. A name "
+                 "lost from src/ would otherwise become a silent stub, or data read from a stub. Define it, or "
+                 "list it with its reason in the file named:\n" + "\n".join(unlisted))
+
     # the words of the program's data that point at what the host defines; those into data left in place stay
     owners = sorted((a, n) for n, a in syms.items())
     owners += [(a, None) for a in starts if a not in syms.values()]   # statics: no name to resolve

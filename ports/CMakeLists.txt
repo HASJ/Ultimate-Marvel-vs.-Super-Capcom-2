@@ -667,8 +667,8 @@ function(mvc2_program NAME)
     target_include_directories(${NAME}_game PRIVATE ${GAME}/include ${PORT}/include)
     target_compile_options(${NAME}_game PRIVATE ${GAME_OPTIONS})
     target_compile_definitions(${NAME}_game PRIVATE ${P_DEFINITIONS})
-    set(HOST_DIRS)
     set(HOST_OBJECTS)
+    set(HOST_OBJS_RSP)
     set(LOCAL_OBJECTS)
     # LOCAL: host routines of this program alone, linked into its relocatable with the game
     if(P_LOCAL)
@@ -680,15 +680,25 @@ function(mvc2_program NAME)
         set(LOCAL_OBJECTS "$<JOIN:$<TARGET_OBJECTS:${NAME}_local>,\n>\n")
     endif()
     foreach(h ${P_HOST})
-        list(APPEND HOST_DIRS ${CMAKE_BINARY_DIR}/CMakeFiles/${h}.dir)
         list(APPEND HOST_OBJECTS $<TARGET_OBJECTS:${h}>)
+        string(APPEND HOST_OBJS_RSP "$<JOIN:$<TARGET_OBJECTS:${h}>,\n>\n")
     endforeach()
+    # gen_host reads the objects of this link, from these two lists, and no folder: an object left in the build
+    # folder by a file that was renamed or deleted would be read as if it were linked
+    # a program with a stubs_<program>.tsv and a bound_<program>.tsv in port/data has those two lists checked: a
+    # routine or an image-bound name outside them stops gen_host
+    set(HOST_LISTS)
+    if(EXISTS ${PORT}/data/stubs_${P_PROGRAM}.tsv AND EXISTS ${PORT}/data/bound_${P_PROGRAM}.tsv)
+        set(HOST_LISTS ${PORT}/data/stubs_${P_PROGRAM}.tsv ${PORT}/data/bound_${P_PROGRAM}.tsv)
+    endif()
+    file(GENERATE OUTPUT ${OUT}/gen_host_game.rsp CONTENT "$<JOIN:$<TARGET_OBJECTS:${NAME}_game>,\n>\n")
+    file(GENERATE OUTPUT ${OUT}/gen_host_host.rsp CONTENT "${HOST_OBJS_RSP}")
     add_custom_command(OUTPUT ${OUT}/host_data.c ${OUT}/host_stubs.c ${OUT}/host_defsyms.rsp ${OUT}/host_rename.txt
         COMMAND Python3::Interpreter ${PORT}/tools/gen_host.py ${GAME} ${CMAKE_NM} ${OUT}
-                ${CMAKE_BINARY_DIR}/CMakeFiles/${NAME}_game.dir ${HOST_DIRS} --program=${P_PROGRAM} --prefix=${NAME}
-                --ram-base=${MVC2_RAM_BASE} ${UNDERSCORE}
+                --game-objs=${OUT}/gen_host_game.rsp --host-objs=${OUT}/gen_host_host.rsp
+                --program=${P_PROGRAM} --prefix=${NAME} --ram-base=${MVC2_RAM_BASE} ${UNDERSCORE}
         DEPENDS ${NAME}_game ${P_HOST} $<TARGET_OBJECTS:${NAME}_game> ${HOST_OBJECTS} ${PORT}/tools/gen_host.py
-                ${PORT}/data/stub_values.tsv
+                ${OUT}/gen_host_game.rsp ${OUT}/gen_host_host.rsp ${PORT}/data/stub_values.tsv ${HOST_LISTS}
                 ${GAME}/symbols.txt ${GAME}/symbols_dc.txt ${GAME}/mvc2.sub ${GAME}/mvc2dc.sub
                 ${POINTERS}/pointers.tsv ${POINTERS}/pointers_dc.tsv
         COMMENT "Finding what the ${P_PROGRAM} program uses that nothing defines")
