@@ -775,6 +775,27 @@ static const PairStrList *psl_get(const PairStrMap *m, int64_t a, int64_t b)
     return NULL;
 }
 
+/* The text inside the leading comment of the source file at path (what c_data_parse_char_c keeps as header_comment),
+ * malloc'ed; "" when the file has none or cannot be read (its parser has already said so). */
+static char *file_header(const char *path)
+{
+    size_t mk = cd_mark();
+    char *err = NULL;
+    char *raw = cd_tmp(cd_read_source(path, &err));
+    PyReMatch *m;
+    char *out;
+    free(err);
+    if (!raw) {
+        cd_release(mk);
+        return util_xstrdup("");
+    }
+    m = pyre_match(pyre_cached("^\\s*/\\*(.*?)\\*/", PYRE_S), raw, 0, PYRE_END);
+    out = m ? pyre_m_group(m, 1) : util_xstrdup("");
+    if (m) pyre_match_free(m);
+    cd_release(mk);
+    return out;
+}
+
 bool c_data_load_character(const char *root, int64_t char_id, CharSourceData *out, char **err)
 {
     size_t mk = cd_mark();
@@ -801,18 +822,21 @@ bool c_data_load_character(const char *root, int64_t char_id, CharSourceData *ou
         cd_release(mk);
         return false;
     }
+    d.frame_box_header = file_header(path);
     snprintf(name, sizeof name, "data/hit_%02llx.c", (long long)char_id);
     path = cd_tmp(cd_join(root, name));
     if (!c_data_parse_hit_c(path, &d.hit_boxes, err)) {
         cd_release(mk);
         return false;
     }
+    d.hit_header = file_header(path);
     snprintf(name, sizeof name, "data/hit_dt%02llx.c", (long long)char_id);
     path = cd_tmp(cd_join(root, name));
     if (!c_data_parse_hit_dt_c(path, &d.hit_data, err)) {
         cd_release(mk);
         return false;
     }
+    d.hit_dt_header = file_header(path);
     d.orig_hit_dt_count = (int64_t)d.hit_data.n;
     while (d.hit_data.n < 128) {
         HitData z;

@@ -582,6 +582,9 @@ void c_data_free(CharSourceData *d)
     const char *key;
     SmapVal val;
     free(d->header_comment);
+    free(d->hit_header);
+    free(d->frame_box_header);
+    free(d->hit_dt_header);
     VEC_FREE(&d->spr_prm);
     strlist_free(&d->char_tbl);
     while (smap_next(&d->group_tables, &it, &key, &val)) {

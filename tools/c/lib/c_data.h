@@ -248,6 +248,9 @@ typedef VEC(WhiffGaugeEntry) WhiffVec;
 typedef struct {
     int64_t char_id;
     char *header_comment;
+    /* The text inside the leading comment of data/hit_XX.c, frame_boxXX.c and hit_dtXX.c, as c_data_load_character reads
+     * it (the explanatory header of the file). Its saver writes it back as it is; "" or NULL: the fixed header. */
+    char *hit_header, *frame_box_header, *hit_dt_header;
     VEC(SprPrm) spr_prm;
     StrList char_tbl;
     StrMap group_tables; /* str -> StrList * (the table's targets) */

@@ -845,9 +845,9 @@ static void test_code_tables_and_savers(void)
             size_t len;
             uint64_t fnv;
             const char *name;
-        } cases[] = {{c_data_save_hit_c, 327, 0x4f5ba3dcabec9123ULL, "data/hit_05.c"},
-                     {c_data_save_frame_box_c, 528, 0x960588b0180cbd5eULL, "data/frame_box05.c"},
-                     {c_data_save_hit_dt_c, 988, 0x0a36ed8f9025541fULL, "data/hit_dt05.c"},
+        } cases[] = {{c_data_save_hit_c, 215, 0x5aff2e396afccdf2ULL, "data/hit_05.c"},
+                     {c_data_save_frame_box_c, 409, 0x953772a6202f9c17ULL, "data/frame_box05.c"},
+                     {c_data_save_hit_dt_c, 869, 0x3bee3c3e85be2426ULL, "data/hit_dt05.c"},
                      {c_data_save_char_c, 1370, 0xf3c312eefa5fbdb7ULL, "data/char_05.c"}};
         for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
             size_t len = 0;
@@ -1205,6 +1205,56 @@ static char *read_all(const char *root, const char *rel)
 /* chain_off_rules[] (CHAIN_RULES_BEGIN/END) and nml_from_rules[] (NML_FROM_RULES_BEGIN/END) of src/pl_com.c: the rows
  * load (symbols and numbers), a save rewrites only its region with the file's own line ends, the empty sets give the
  * shipped file back byte for byte, and a file without the markers is refused */
+/* The explanatory header of hit_XX.c, frame_boxXX.c and hit_dtXX.c is kept by a Save, and a second Save is byte-equal;
+   a file without a header gets the fixed one. */
+static void test_header_comments_kept(void)
+{
+    static const char *const rels[3] = {"data/hit_05.c", "data/frame_box05.c", "data/hit_dt05.c"};
+    static const char *const heads[3] = {"/* Sample hit boxes */\n#include", "/* Sample frame boxes */\n",
+                                         "/* Sample hit data */\n"};
+    char *root = sample_root("headers"), *first[3];
+    CharSourceData d = load_sample(root, 5), d2;
+    CHECK(d.hit_header && !strcmp(d.hit_header, " Sample hit boxes "));
+    CHECK(d.frame_box_header && !strcmp(d.frame_box_header, " Sample frame boxes "));
+    CHECK(d.hit_dt_header && !strcmp(d.hit_dt_header, " Sample hit data "));
+    free(c_data_save_hit_c(root, &d));
+    free(c_data_save_frame_box_c(root, &d));
+    free(c_data_save_hit_dt_c(root, &d));
+    for (int i = 0; i < 3; i++) {
+        char *p = util_path_join(root, rels[i]);
+        first[i] = util_read_text(p);
+        CHECK(first[i] != NULL && util_startswith(first[i], heads[i]));
+        CHECK(first[i] != NULL && strstr(first[i], "Edited by Move Property Editor") == NULL);
+        free(p);
+    }
+    d2 = load_sample(root, 5);
+    free(c_data_save_hit_c(root, &d2));
+    free(c_data_save_frame_box_c(root, &d2));
+    free(c_data_save_hit_dt_c(root, &d2));
+    for (int i = 0; i < 3; i++) {
+        char *p = util_path_join(root, rels[i]);
+        char *second = util_read_text(p);
+        CHECK(first[i] && second && !strcmp(first[i], second));
+        free(second);
+        free(first[i]);
+        free(p);
+    }
+    c_data_free(&d2);
+    /* no header kept (the loader found none): the fixed one */
+    free(d.hit_header);
+    d.hit_header = NULL;
+    free(c_data_save_hit_c(root, &d));
+    {
+        char *p = util_path_join(root, rels[0]), *text = util_read_text(p);
+        CHECK(text && util_startswith(text, "/* ") && strstr(text, "(character 05): the boxes (HIT_BOX, 8 bytes).\n"
+                                                                    "   Edited by Move Property Editor") != NULL);
+        free(text);
+        free(p);
+    }
+    c_data_free(&d);
+    free(root);
+}
+
 /* a hit-rule note is kept whole: 300 characters on the first row of each table come back from parse and save */
 static void test_hit_rule_notes_whole(void)
 {
@@ -1706,6 +1756,7 @@ void suite_c_data(void)
     test_to_bytes_and_compile();
     test_editing_helpers();
     test_code_tables_and_savers();
+    test_header_comments_kept();
     test_hit_rule_notes_whole();
     test_comment_backslashes();
     test_comment_refused();
