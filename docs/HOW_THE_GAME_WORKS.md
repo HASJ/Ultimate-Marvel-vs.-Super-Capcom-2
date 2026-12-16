@@ -571,9 +571,10 @@ bits. A rule target that is already in the mask is refused, which stops `A -> B 
 mask whenever the fighter is not staying in `N_NML_ATCK` (any other action, including a special or a jump), which is the
 single reset point. Ordinary chains are not checked against the mask, except ground strings under reverse beat (below), which is every
 character's unless a row turns it off. Akuma's
-`fwd_hk_cancel_used` is a related one-off that lasts a whole combo: it is cleared by `combo_reset` and gated by
-`combo_cnt`, while the mask lasts one string. A press refused by a from limit (`nml_from_rules[]`, above) starts
-nothing, so it marks nothing; with a character's chains off (`chain_off_rules[]`), its air strings come only from the
+`fwd_hk_cancel_used` is a related one-off that lasts a whole combo: `pl_nml_atck_ck` and `pl_cmd_atck_ck` set it only
+inside a counted combo (`combo_cnt` is not 0, the same gate `pl_nml_atck_ck` refuses the cancel by), and `combo_reset`
+clears it on the three fighters of the side that made the combo, while the mask lasts one string. A press refused by
+a from limit (`nml_from_rules[]`, above) starts nothing, so it marks nothing; with a character's chains off (`chain_off_rules[]`), its air strings come only from the
 normal-cancel rules.
 
 **Reverse beat (mod, every character).** Every character may cancel any of its ground normals into any other not yet in

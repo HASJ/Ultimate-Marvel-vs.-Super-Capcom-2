@@ -114,6 +114,7 @@ void combo_reset( PLAYER_WORK *pl_w )
 {
 	PLAYER_WORK *at_w = vs_sys_work.team_w[pl_w->pl_no ^ 1][0] ;
 	Uint32 pts[2] ;
+	int i ;
 
 	pl_w->stun_ng_flag = 0 ;
 	pl_w->stun_cnt = 80 ;	/* the stun count is full again when the combo ends (the user, 2026-12-14); the refill 60 frames after a hit stays too (stun_reset_timer, pl_main.c) */
@@ -135,7 +136,7 @@ void combo_reset( PLAYER_WORK *pl_w )
 	at_w->combo_cnt = 0 ;
 	at_w->combo_kind = 0 ;
 	at_w->air_combo_cnt = 0 ;
-	at_w->fwd_hk_cancel_used = 0 ;
+	for( i = 0 ; i < 3 ; i ++ ) vs_sys_w->team_w[at_w->pl_no][i]->fwd_hk_cancel_used = 0 ;	/* Akuma's once-per-combo 6HK cancel is free again on the whole team, also on a fighter who tagged out in the combo */
 	pl27_dash_combo_end( at_w ) ;
 	at_w->combo_hit_types = 0 ;
 	at_w->combo_hit_type_old = at_w->combo_hit_type ;

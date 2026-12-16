@@ -6,6 +6,7 @@
   - [x] Decrease recovery
   - [x] Normal cancellable
     - [x] Allow only once per combo
+      - [x] The cancel counts only inside a counted combo: a guarded 6HK cancel, or one with no combo going, does not use up the next combo's cancel, and a combo that ends while Akuma is out of the point frees it again (`pl_nml_atck_ck` and `pl_cmd_atck_ck` in `src/pl_act.c` set the flag only when `combo_cnt` is not 0; `combo_reset` in `src/combo.c` clears it on the whole team; the cancel stays per fighter)
 - [/] j236LK
   - [x] Make it jump cancellable, on a hit, a guard or a whiff (the user, 2026-12-13; the check that refused it on a hit, which the old hold needed, is gone from `kuujin_move` and `kuujin_end`)
     - [] Actions can be taken afterwards even during a normal jump
