@@ -920,7 +920,7 @@ static void btn_config_move( PAUSE_WORK *w )
 /* a setting's byte in the training work */
 static Sint8 *training_setting_ptr( TRAINING_WORK *tw, const TRAINING_SETTING *s )
 {
-	return ( Sint8 * )( ( Uint8 * )tw + s->field ) ;
+	return TRAINING_SETTING_AT( tw, s ) ;
 }
 
 /* the row of the setting a page holds a pointer to (into tw) */

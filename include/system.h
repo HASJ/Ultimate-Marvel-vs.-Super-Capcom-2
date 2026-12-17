@@ -418,6 +418,7 @@ typedef struct TRAINING_SETTING {
 enum { TRAINING_SETTING_COUNT = 12, TRAINING_SAVED_COUNT = 11, TRAINING_TAIL_COUNT = 11 };
 enum { TRAINING_SETTING_READ_ONLY = 1, TRAINING_SETTING_INVERTED = 2 };	/* a command sets it; saved and carried as 1 - field */
 extern const TRAINING_SETTING training_setting_tbl[TRAINING_SETTING_COUNT];
+#define TRAINING_SETTING_AT( tw, s ) ( ( Sint8 * )( ( Uint8 * )( tw ) + ( s )->field ) )	/* a row's byte in the work */
 
 /* a part of a training menu window, in the list a work's work2 points at (pause_obj_disp) */
 typedef struct PAUSE_PART {

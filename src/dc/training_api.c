@@ -238,10 +238,13 @@ static int dc_training_side_idle( int side )
 
 /* version, flags (1: the training menu's settings follow), the options, the button config, the training menu's */
 #define TR_SETTINGS_VERSION 1
-#define TR_SETTINGS_BYTES ( 2 + ( int )sizeof( OPTION_WORK ) + 24 + 11 )
-/* the host names the last 11 bytes and the flags (MVC2_TR_BT_*, MVC2_TR_BLOB_*): the order below is theirs */
+#define TR_SETTINGS_BYTES ( 2 + ( int )sizeof( OPTION_WORK ) + 24 + TRAINING_TAIL_COUNT )
+/* the host names the last bytes and the flags (MVC2_TR_BT_*, MVC2_TR_BLOB_*): the tail's order is the table's
+   (training_setting_tbl in pl_sw.c, its tail column) */
 _Static_assert( TR_SETTINGS_VERSION == MVC2_TR_BLOB_VERSION, "the host's blob version" ) ;
-_Static_assert( 11 == MVC2_TR_BLOB_TAIL, "the host's blob tail" ) ;
+_Static_assert( TRAINING_TAIL_COUNT == MVC2_TR_BLOB_TAIL, "the host's blob tail" ) ;
+_Static_assert( TRAINING_SAVED_COUNT == MVC2_TR_SAVED_COUNT, "the host's saved settings" ) ;
+_Static_assert( TRAINING_SETTING_COUNT == MVC2_TR_NF_COUNT + 2, "the host's native settings, and the gauge and the limitless counter-tags" ) ;
 
 static int dc_training_get_settings( unsigned char *out, int cap )
 {
@@ -259,18 +262,13 @@ static int dc_training_get_settings( unsigned char *out, int cap )
 			out[n ++] = ( unsigned char )( button_cfg[i][j] >> 8 ) ;
 		}
 	}
-	/* the tail, MVC2_TR_BT_DUMMY_MODE to MVC2_TR_BT_DELAY_HYPER in this order */
-	out[n ++] = ( unsigned char )tw->dummy_mode ;
-	out[n ++] = ( unsigned char )tw->stance ;
-	out[n ++] = ( unsigned char )tw->dummy_guard ;
-	out[n ++] = ( unsigned char )tw->dummy_air_recover ;
-	out[n ++] = ( unsigned char )tw->dummy_change ;
-	out[n ++] = ( unsigned char )tw->damage_disp ;
-	out[n ++] = ( unsigned char )tw->renda_level ;
-	out[n ++] = ( unsigned char )tw->damage_level ;
-	out[n ++] = ( unsigned char )tw->game_speed ;
-	out[n ++] = ( unsigned char )tw->auto_gauge ;
-	out[n ++] = ( unsigned char )tw->delay_hyper_free ;
+	/* the tail, MVC2_TR_BT_DUMMY_MODE to MVC2_TR_BT_DELAY_HYPER: each setting at its row's tail position */
+	for( i = 0 ; i < TRAINING_SETTING_COUNT ; i ++ ){
+		const TRAINING_SETTING *s = &training_setting_tbl[i] ;
+
+		if( s->tail >= 0 ) out[n + s->tail] = ( unsigned char )*TRAINING_SETTING_AT( tw, s ) ;
+	}
+	n += TRAINING_TAIL_COUNT ;
 	return n ;
 }
 
@@ -297,20 +295,15 @@ static void dc_training_set_settings( const unsigned char *in, int len )
 		}
 	}
 	if( in[1] & 1 ){
-		tw->dummy_mode = ( Sint8 )in[n ++] ;
-		tw->stance = ( Sint8 )in[n ++] ;
-		tw->dummy_guard = ( Sint8 )in[n ++] ;
-		tw->dummy_air_recover = ( Sint8 )in[n ++] ;
-		tw->dummy_change = ( Sint8 )in[n ++] ;
-		tw->damage_disp = ( Sint8 )in[n ++] ;
-		tw->renda_level = ( Sint8 )in[n ++] ;
-		tw->damage_level = ( Sint8 )in[n ++] ;
-		tw->game_speed = ( Sint8 )in[n ++] ;
-		tw->auto_gauge = ( Sint8 )in[n ++] ;
+		for( i = 0 ; i < TRAINING_SETTING_COUNT ; i ++ ){
+			const TRAINING_SETTING *s = &training_setting_tbl[i] ;
+
+			if( s->tail >= 0 ) *TRAINING_SETTING_AT( tw, s ) = ( Sint8 )in[n + s->tail] ;
+		}
+		n += TRAINING_TAIL_COUNT ;
 		if( tw->auto_gauge < 0 || tw->auto_gauge > TRAINING_GAUGE_INFINITE ) tw->auto_gauge = TRAINING_GAUGE_NORMAL ;
 		/* Recordings with no fight-rule flag used the match limit. */
 		tw->limit_counter_tags = !( in[1] & 4 ) || ( in[1] & 2 ) ;
-		tw->delay_hyper_free = ( Sint8 )in[n ++] ;
 		if( Sys->home_mode == HOME_TRAINING ) training_saved_keep() ;	/* the training start after a canonical boot runs on them */
 	}
 	if( Sys->home_mode == HOME_TRAINING ){
