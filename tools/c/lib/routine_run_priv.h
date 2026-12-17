@@ -87,6 +87,8 @@ RrStatus rr_calls_effect_anim(RrMachine *m, CalcSym name, const CalcVal *args, s
 RrStatus rr_calls_combo(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled);
 /* routine_run_calls_shot.c: branches 17 to 26 */
 RrStatus rr_calls_shot(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled);
+/* routine_run_calls_shield.c: branches 27 to 30 */
+RrStatus rr_calls_shield(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled);
 
 /* ---- routine_run_engine.c ---- */
 
