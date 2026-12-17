@@ -528,7 +528,7 @@ The user, 2026-12-16: the game's documented bugs, glitches and infinites are fix
 - [x] PDS (property deterioration system): the anti-infinite rule and the combo's damage rule, as one system
   - Designed on 2026-12-01, after BlazBlue's Same Move Proration; named and ruled further by the user on 2026-12-14, when the work started
   - Purpose: end infinites without limiting combo routes. A counted move that is repeated in one combo loses its properties step by step until it stops comboing. The combo has to end: damage scaling alone lets a player loop to a time-out win
-  - [x] PDS counts every non-hyper hit row by default. The move editor adds exempt rows to `pds_rules` in `src/pl_pds.c`. The list starts empty.
+  - [x] PDS counts every non-hyper hit row by default. The move editor adds exempt rows to `pds_rules` in `src/pl_pds.c` (its rows are in `src/rules/pds_rules.h`). The list starts empty.
   - [x] A use counts once per move, not once per hit
   - [x] Special moves and their shots share a count by special type. Normals and assists use the hit row. The editor can share or split groups and override free uses in `pds_move_opts`.
   - [x] Damage is a property too, and it deteriorates on every use: each repeat of a counted move in a combo deals 80% of the one before (100, 80, 64, 51...), from the second use on. The game's own combo scaling (`dm_hit_rate_tbl`) and the other rates still apply

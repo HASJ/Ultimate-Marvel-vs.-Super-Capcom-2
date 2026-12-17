@@ -1942,11 +1942,11 @@ static void pds_append_comment(StrBuf *sb, const char *table, int64_t pl_type, c
 bool c_data_save_pds(const char *root, const PdsData *pds)
 {
     size_t mk = cd_mark();
-    char *path = cd_tmp(cd_join(root, src_region_path(SRC_REGION_PDS_RULES)));
+    CdFileEdit edits[3], *e;
+    size_t n_edits = 0;
     StrBuf rbody, obody, ibody;
-    char *text;
     size_t c1 = 0, c2 = 0, c3 = 0;
-    if (!pds || !util_file_exists(path)) {
+    if (!pds || !util_file_exists(cd_tmp(cd_join(root, src_region_path(SRC_REGION_PDS_RULES))))) {
         cd_release(mk);
         return false;
     }
@@ -1978,18 +1978,22 @@ bool c_data_save_pds(const char *root, const PdsData *pds)
         pds_append_comment(&ibody, "PDS install", -1, r->comment);
     }
 
-    text = cd_tmp(cd_read_source_or_die(path));
-    text = cd_replace_region(text, SRC_REGION_PDS_RULES, rbody.s, &c1);
-    text = cd_replace_region(text, SRC_REGION_PDS_OPTS, obody.s, &c2);
-    text = cd_replace_region(text, SRC_REGION_PDS_INSTALLS, ibody.s, &c3);
+    /* each table's region in its own file, or all three in one */
+    e = cd_edit_of(edits, &n_edits, root, SRC_REGION_PDS_RULES);
+    if (e->text) e->text = cd_replace_region(e->text, SRC_REGION_PDS_RULES, rbody.s, &c1);
+    e = cd_edit_of(edits, &n_edits, root, SRC_REGION_PDS_OPTS);
+    if (e->text) e->text = cd_replace_region(e->text, SRC_REGION_PDS_OPTS, obody.s, &c2);
+    e = cd_edit_of(edits, &n_edits, root, SRC_REGION_PDS_INSTALLS);
+    if (e->text) e->text = cd_replace_region(e->text, SRC_REGION_PDS_INSTALLS, ibody.s, &c3);
     sb_free(&rbody);
     sb_free(&obody);
     sb_free(&ibody);
-    if (!c1 || !c2 || !c3) {
+    if (!c1 || !c2 || !c3) { /* nothing is written before every region has been found */
         cd_release(mk);
         return false;
     }
-    cd_write_text(path, text);
+    for (size_t i = 0; i < n_edits; i++)
+        if (edits[i].text && strcmp(edits[i].text, edits[i].orig)) cd_write_text(edits[i].path, edits[i].text);
     cd_release(mk);
     return true;
 }

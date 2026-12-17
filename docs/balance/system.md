@@ -203,7 +203,7 @@ The changes this mod has made to the rules every character plays by. What one ch
   - [x] The floor: a use whose damage would go under 1% (the 22nd) deals 1% and frees the opponent at once, whatever the move's free uses
   - [x] Exempt installs: while the attacker is in one, its moves lose no property. The uses still count and the damage still falls, so the steps come at once when the install ends (`pds_exempt_installs`). The list has Hayato's Plasma Field
   - [x] Training's combat readouts list the combo's counted moves under the attacker's: uses, damage percent, step and what the latest use lost
-  - [x] PDS counts every non-hyper hit row by default. The move editor adds exempt rows to `pds_rules` in `src/pl_pds.c`. The list starts empty.
+  - [x] PDS counts every non-hyper hit row by default. The move editor adds exempt rows to `pds_rules` in `src/pl_pds.c` (its rows are in `src/rules/pds_rules.h`). The list starts empty.
   - [x] Air recovery follows the usual automatic timing before deterioration and on S1, the first hitstun cut. It always uses neutral recovery, even with a direction held (`pds_strip_is_auto`, `pl_pds_tech_fly_ck`).
   - [x] At step 3, S2, S3 and step 5, press LP, LK, HP or HK to recover when the bar fills. Hold any of the eight directions to steer or leave the stick neutral for normal recovery. S1 takes precedence over an earlier step 3.
   - [x] A small translucent hitstun bar under the hit counter shows TECH OK when ready and D-TECH OK when direction is available (`ef12_bar_draw`, `src/ef12_bar.c`).

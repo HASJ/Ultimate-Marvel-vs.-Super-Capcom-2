@@ -801,7 +801,7 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     },
     {
         "pds_exempt",
-        "Exempt from PDS: adds or removes the selected hit row in src/pl_pds.c pds_rules[] (whitelist). Every "
+        "Exempt from PDS: adds or removes the selected hit row in pds_rules[] (src/rules/pds_rules.h; whitelist). Every "
         "non-hyper move is under PDS by default unless whitelisted here.\nRead by: src/pl_pds.c:pds_exempt_find",
     },
     {

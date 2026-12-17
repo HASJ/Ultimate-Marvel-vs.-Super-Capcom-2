@@ -39,8 +39,7 @@ typedef struct PDS_OPT {
 
 /* Exempt moves (whitelist). Move editor owns the region between the two marks. */
 static const PDS_RULE pds_rules[] = {
-	/* PDS_RULES_BEGIN */
-	/* PDS_RULES_END */
+#include "rules/pds_rules.h"
 	{ 0xff, 0xff },	/* the end; no character has this number */
 } ;
 

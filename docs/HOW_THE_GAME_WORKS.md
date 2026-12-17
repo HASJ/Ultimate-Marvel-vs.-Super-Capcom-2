@@ -1147,7 +1147,7 @@ The result is never below 1. It comes off `vital_new`, and three quarters of it 
 - **KO.** If `vital_new` hit zero, `ko_flag` is set and both sides get 10 frames of hit stop.
 
 **PDS, the property deterioration system (mod).** `src/pl_pds.c` counts how often a flagged move is used in one combo.
-The flagged moves are the rows of `pds_rules` (between `PDS_RULES_BEGIN` and `PDS_RULES_END`): `{ pl_type, atck_no,
+The flagged moves are the rows of `pds_rules` (in `src/rules/pds_rules.h`, between `PDS_RULES_BEGIN` and `PDS_RULES_END`): `{ pl_type, atck_no,
 group, free_uses }`. Rows of one character with the same `group` are one move, so the versions of a move share a
 count. The table ships empty, so nothing is counted yet. `pl_damage` calls `pl_pds_on_hit` for every hit that was not
 guarded, before the damage and the reaction:
