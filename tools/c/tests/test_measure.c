@@ -275,6 +275,29 @@ static void stamped_results(void)
     measure_results_free(&merged);
     measure_results_free(&fresh);
 
+    /* the stale classes of character 00: no stamp, the data hash differs (first), the patch id differs, current */
+    MeasureResults classes = {0};
+    measure_results_set(&classes, 0, "a", "RES\t00\ta\tOK");
+    measure_results_set_stamped(&classes, 0, "b", "RES\t00\tb\tOK", "STAMP\tpatch-a\tdddddddddddddddd\tj");
+    measure_results_set_stamped(&classes, 0, "c", "RES\t00\tc\tOK", "STAMP\tpatch-old\tdddddddddddddddd\tj");
+    measure_results_set_stamped(&classes, 0, "d", "RES\t00\td\tOK", "STAMP\tpatch-a\teeeeeeeeeeeeeeee\tj");
+    measure_results_set_stamped(&classes, 0, "e", "RES\t00\te\tOK", "STAMP\tpatch-old\teeeeeeeeeeeeeeee\tj");
+    measure_results_set(&classes, 5, "z", "RES\t05\tz\tOK");
+    MeasureStale stale = measure_stale_count(&classes, 0, "patch-a", "dddddddddddddddd");
+    CHECK_INT_EQ(stale.rows, 5);
+    CHECK_INT_EQ(stale.no_stamp, 1);
+    CHECK_INT_EQ(stale.data_changed, 2);   /* d and e: another data hash, whatever the patch */
+    CHECK_INT_EQ(stale.engine_changed, 1); /* c */
+    CHECK_INT_EQ(stale.current, 1);        /* b */
+    stale = measure_stale_count(&classes, 0, "patch-a", NULL); /* no data file: nothing is "data changed" */
+    CHECK_INT_EQ(stale.data_changed, 0);
+    CHECK_INT_EQ(stale.engine_changed, 2);
+    CHECK_INT_EQ(stale.current, 2);
+    stale = measure_stale_count(&classes, 5, "patch-a", "dddddddddddddddd");
+    CHECK_INT_EQ(stale.rows, 1);
+    CHECK_INT_EQ(stale.no_stamp, 1);
+    measure_results_free(&classes);
+
     /* the game's BUILD line */
     char *id = measure_build_id(GEN_RES_MAGIC "\nBUILD\tumvsc2-20000529-abc\nRES\t00\tx\tOK\n");
     CHECK_STR_EQ(id, "umvsc2-20000529-abc");

@@ -82,6 +82,15 @@ char *measure_job_hash(const char *job_line);
 /* `STAMP<TAB>patch id<TAB>data hash<TAB>job hash`, malloc'ed. */
 char *measure_stamp_line(const char *patch_id, const char *data_hash, const char *job_hash);
 
+/* How the rows of one character stand against the engine now (gen_movelists --stale-measured): PATCH_ID is the build's, DATA_HASH
+ * the character's PLxx_DAT.BIN now (NULL: unknown, no row is counted as changed data). A row with no stamp counts as no_stamp; one
+ * whose stamp holds another data hash as data_changed (the character's data changed, whatever the patch); else one with another
+ * patch id as engine_changed; the rest are current. Every row is in exactly one count. */
+typedef struct {
+    size_t rows, no_stamp, data_changed, engine_changed, current;
+} MeasureStale;
+MeasureStale measure_stale_count(const MeasureResults *rows, int64_t char_id, const char *patch_id, const char *data_hash);
+
 /* What measure_run_batch gives the game beyond measure_game_env; its CONTEXT, which may be NULL (nothing more). */
 typedef struct {
     const char *p2; /* MVC2_MEASURE_P2, player 2's team as "03,05,27"; NULL leaves the variable as this process has it */

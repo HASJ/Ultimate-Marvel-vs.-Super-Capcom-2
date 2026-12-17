@@ -487,6 +487,27 @@ char *measure_stamp_line(const char *patch_id, const char *data_hash, const char
     return sb_take(&line);
 }
 
+MeasureStale measure_stale_count(const MeasureResults *rows, int64_t char_id, const char *patch_id, const char *data_hash)
+{
+    MeasureStale count = {0};
+    for (size_t i = 0; i < rows->n; i++) {
+        const MeasureResult *row = &rows->v[i];
+        if (row->char_id != char_id) continue;
+        count.rows++;
+        if (!row->stamp) {
+            count.no_stamp++;
+            continue;
+        }
+        StrList fields = util_py_split(row->stamp, "\t"); /* STAMP, patch id, data hash, job hash */
+        const char *stamped_patch = fields.n > 1 ? fields.v[1] : "", *stamped_data = fields.n > 2 ? fields.v[2] : "";
+        if (data_hash && strcmp(stamped_data, data_hash)) count.data_changed++;
+        else if (patch_id && strcmp(stamped_patch, patch_id)) count.engine_changed++;
+        else count.current++;
+        strlist_free(&fields);
+    }
+    return count;
+}
+
 StrList measure_game_env(void)
 {
     StrList env = proc_env_current();
