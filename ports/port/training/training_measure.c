@@ -12,6 +12,7 @@
  */
 
 #include <limits.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -106,6 +107,64 @@ static int                      g_control_r2 = -1; /* P1's routine_2 on the last
 
 static FILE* tm_trace_out(void) {
     return g_trace_f != NULL ? g_trace_f : stderr;
+}
+
+/* The field watch (MVC2_MEASURE_WATCH=<who>.<field>,...): the list is parsed by the patch (src/dc/training_api.c tr_watch_set, which
+   owns the table of the player work's fields), so the harness hands it over as text. The patch may be loaded again at a character's
+   boot, so the list is handed over at the start of every job; a bad item is reported once per run, as a WATCHERR line in the results
+   file and in mvc2.log, and the good ones still print. */
+static const char* g_watch_spec;   /* MVC2_MEASURE_WATCH, NULL or empty when no watch is asked for */
+static int         g_watch_on;     /* the patch took at least one item of the list for the job being measured */
+static int         g_watch_errs_done; /* the list's errors are reported */
+static FILE*       g_out_f;        /* the results file (--measure-out), for the WATCHERR lines */
+
+static void tm_watch_arm(void) {
+    char err[MVC2_TR_WATCH_ERR];
+    int n;
+
+    g_watch_on = 0;
+    if (g_watch_spec == NULL || g_watch_spec[0] == 0 || g_api == NULL || g_api->set_char_state == NULL) {
+        return;
+    }
+    err[0] = 0;
+    n = g_api->set_char_state(0, MVC2_CS_WATCH_SET, (int)(intptr_t)g_watch_spec, (int)(intptr_t)err);
+    g_watch_on = n > 0;
+    if (!g_watch_errs_done) {
+        char* line = err;
+        g_watch_errs_done = 1;
+        while (*line != 0) {
+            char* nl = strchr(line, '\n');
+            if (nl != NULL) {
+                *nl = 0;
+            }
+            if (g_out_f != NULL) {
+                fprintf(g_out_f, "WATCHERR %s\n", line);
+                fflush(g_out_f);
+            }
+            host_log("WATCHERR %s", line);
+            if (nl == NULL) {
+                break;
+            }
+            line = nl + 1;
+        }
+    }
+}
+
+/* the " <who>.<field>=<value>" items of the watch for this tick, "" when there is no watch */
+static const char* tm_watch_text(void) {
+    static char buf[MVC2_TR_WATCH_LINE];
+    int a, b;
+
+    buf[0] = 0;
+    if (!g_watch_on || g_api == NULL || g_api->get_char_state == NULL) {
+        return buf;
+    }
+    a = (int)(intptr_t)buf; /* in: the buffer and its size; the patch writes the items into it */
+    b = (int)sizeof buf;
+    if (!g_api->get_char_state(0, MVC2_CS_WATCH_LINE, &a, &b)) {
+        buf[0] = 0;
+    }
+    return buf;
 }
 
 typedef struct TM_TRACK {
@@ -601,6 +660,10 @@ static void tm_tick(uint32_t p1_bits) {
             fprintf(tm_trace_out(), "P2 k=%d r1=%d r2=%d dm=%d st=%d act=%d vit=%d x=%.1f y=%.1f anim=%04x gb=%d wb=%d hs=%d at=%d gt=%d g1=%d\n", g_probe_k, p2->routine_1,
                     d2->routine_2, d2->dm_no, d2->pl_stance, p2->act_st, p2->vital, p2->x, p2->y, (unsigned)p2->anim_no, p2->gb_used, p2->wb_used,
                     p2->in_hitstop, d2->can_air_tech, d2->can_ground_tech, g_snap.sides[0].gauge_level * 144 + g_snap.sides[0].gauge);
+            if (g_watch_on) {
+                /* MVC2_MEASURE_WATCH: the chosen fields of the works and the globals, read now, one line after the P2 line */
+                fprintf(tm_trace_out(), "W k=%d%s\n", g_probe_k, tm_watch_text());
+            }
         }
         if (g_control_phase > 0) {
             /* the control_phase release: P1's phase, whether the phase was seen and whether P1 is released */
@@ -2781,6 +2844,7 @@ static void tm_down_outcome(const TM_JOB* job, TM_RESULT* res) {
 
 static void tm_measure_job(const TM_JOB* job, TM_RESULT* res) {
     g_trace = g_trace_want && tm_trace_job(job);
+    tm_watch_arm();
     if (g_trace) {
         fprintf(tm_trace_out(), "JOB %02x %s input=%s guard=%s setup=%s\n", job->char_id, job->move_id, job->input, job->guard, job->setup);
     }
@@ -3000,6 +3064,10 @@ int training_measure_run_cli(const char* jobs_path, const char* out_path) {
         return 2;
     }
     fputs("MVC2MRES 1\n", out);
+    g_out_f = out;
+    g_watch_spec = getenv("MVC2_MEASURE_WATCH");
+    g_watch_errs_done = 0;
+    g_watch_on = 0;
     training_dummy_set_persist(0);
     tm_shot_init();
     {
@@ -3085,6 +3153,7 @@ int training_measure_run_cli(const char* jobs_path, const char* out_path) {
         }
     }
     fclose(out);
+    g_out_f = NULL;
     free(jobs);
     if (g_trace_f != NULL) {
         fclose(g_trace_f);

@@ -9,7 +9,10 @@
 #include "player.h"
 #include "pl_bounce.h"
 #include "pl_pds.h"
+#include <stddef.h>
+#include <stdint.h>
 #include "pl05_def.h"
+#include "pl07_def.h"
 #include "pl0a_def.h"
 #include "pl2f_def.h"
 #include "pl31_def.h"
@@ -41,6 +44,12 @@ extern void training_rule_set_host( void ) ;
 extern int training_menu_native_host( int op, int a, int b ) ;
 extern void training_saved_set( const Sint8 *v ) ;
 extern void training_saved_keep( void ) ;
+extern int sprintf( char *s, const char *fmt, ... ) ;	/* the game's headers declare memset by hand and clash with <string.h>; the port gives the game these libc calls (gen_host.py LIBC) but not snprintf or strtoul */
+extern unsigned long strlen( const char *s ) ;
+extern int strcmp( const char *a, const char *b ) ;
+extern int strncmp( const char *a, const char *b, unsigned long n ) ;
+extern char *strchr( const char *s, int c ) ;
+extern char *strcpy( char *d, const char *s ) ;
 extern Uint8 dm_hit_rate_tbl[][20] ;
 extern int pl_team_active_tag_lockout_get( int work_no ) ;
 extern int pl_team_counter_tag_used_get( int work_no ) ;
@@ -1057,6 +1066,270 @@ static int tr_fight_or_held( void )
 	       !dc_training_reset_pending() ;
 }
 
+/* The measuring harness's field watch (MVC2_MEASURE_WATCH, ports/port/training/training_measure.c): a list of fields of the
+   six player works, of a work's own local work (tlocal) and of the game's globals, read each tick and printed as one line.
+   MVC2_CS_WATCH_SET gives the list (a = the text, b = a buffer for the errors, one line each), MVC2_CS_WATCH_LINE has the
+   line written (a = the buffer, b = its size). The port and this patch are both 32 bit programs, so the two addresses go
+   through the two ints of set_char_state / get_char_state. Reads only; nothing here changes the game. */
+#define TRW_MAX 64	/* items in a list */
+#define TRW_NAME 32	/* the item's text, who and field */
+enum { TRW_S, TRW_U, TRW_F, TRW_P, TRW_G } ;	/* signed, unsigned, float, a pointer to a work, a global */
+enum { TRW_WORK, TRW_LOCAL } ;	/* where a field is: the player work, its tlocal */
+enum { TRG_REST, TRG_FREE, TRG_SLOW, TRG_KO0, TRG_KO1, TRG_HIT0, TRG_HIT1, TRG_EXCEP, TRG_XMODE, TRG_YMODE, TRG_EXSIDE, TRG_COUNT } ;
+
+typedef struct TR_WATCH_FIELD {
+	const char *name ;
+	Uint16 ofs ;
+	Uint8 size ;
+	Uint8 type ;
+	Uint8 base ;
+} TR_WATCH_FIELD ;
+
+/* a field of PLAYER_WORK by its name: its type (signed, unsigned or float) from the declaration */
+#define TRW_M( f ) ( ( ( PLAYER_WORK * )0 )->f )
+#define TRW_AUTO( f ) { #f, offsetof( PLAYER_WORK, f ), sizeof( TRW_M( f ) ), \
+	__builtin_types_compatible_p( __typeof__( TRW_M( f ) ), float ) ? TRW_F : ( ( __typeof__( TRW_M( f ) ) )-1 < 0 ? TRW_S : TRW_U ), TRW_WORK }
+/* a member of an array or struct inside it, or one whose type the macro cannot test, with its type given */
+#define TRW_AS( n, f, t ) { n, offsetof( PLAYER_WORK, f ), sizeof( TRW_M( f ) ), t, TRW_WORK }
+
+static const TR_WATCH_FIELD tr_watch_fields[] = {
+	/* state */
+	TRW_AUTO( be_flag ), TRW_AUTO( pl_type ), TRW_AUTO( pl_no ), TRW_AUTO( chain_no ), TRW_AUTO( work_no ), TRW_AUTO( routine_0 ),
+	TRW_AUTO( routine_1 ), TRW_AUTO( routine_2 ), TRW_AUTO( routine_3 ), TRW_AUTO( act_st ), TRW_AUTO( old_act_st ),
+	TRW_AUTO( pl_stance ), TRW_AUTO( pl_sp_type ), TRW_AUTO( team_no ), TRW_AUTO( team_no_org ), TRW_AUTO( team_type ),
+	TRW_AUTO( ko_flag ), TRW_AUTO( ef_no ), TRW_AUTO( type ), TRW_AUTO( sub_type ), TRW_AUTO( id ), TRW_AUTO( load_type ),
+	TRW_AUTO( fly_flag ), TRW_AUTO( float_flag ), TRW_AUTO( sjump_flag ), TRW_AUTO( wall_flag ),
+	/* catch */
+	TRW_AUTO( catch_type ), TRW_AUTO( catch_no ), TRW_AUTO( catch_cnt ), TRW_AUTO( catch_flag ), TRW_AUTO( catch_ng_timer ),
+	TRW_AUTO( nml_catch_ng_timer ), TRW_AUTO( catch_dm_cnt ), TRW_AUTO( catch_atck_ng_timer ), TRW_AUTO( escape_timer ),
+	TRW_AUTO( renda_timer ),
+	TRW_AS( "catch_w", catch_w, TRW_P ), TRW_AS( "catch_pair", catch_pair, TRW_P ), TRW_AS( "dm_hit_w", dm_hit_w, TRW_P ),
+	TRW_AS( "dm_at_w", dm_at_w, TRW_P ), TRW_AS( "em_w", em_w, TRW_P ), TRW_AS( "target_w", target_w, TRW_P ),
+	TRW_AS( "ef_w", ef_w, TRW_P ), TRW_AS( "master_w", master_w, TRW_P ), TRW_AS( "em_atck_w", em_atck_w, TRW_P ),
+	/* damage */
+	TRW_AUTO( atck_flag ), TRW_AUTO( dm_flag ), TRW_AUTO( hit_flag ), TRW_AUTO( hit_box_no ), TRW_AUTO( hit_stop ),
+	TRW_AUTO( atck_no ), TRW_AUTO( dm_atck_no ), TRW_AUTO( dm_no ), TRW_AUTO( dm_dir ), TRW_AUTO( dm_lv ), TRW_AUTO( dm_kind ),
+	TRW_AUTO( dm_hit_cnt ), TRW_AUTO( combo_cnt ), TRW_AUTO( combo_dm_cnt ), TRW_AUTO( combo_kind ), TRW_AUTO( combo_hit_type ),
+	TRW_AUTO( renda_cnt ), TRW_AUTO( down_timer ), TRW_AUTO( down_hit_flag ), TRW_AUTO( stun_cnt ), TRW_AUTO( dizzy_timer ),
+	TRW_AUTO( recover_timer ), TRW_AUTO( recover_ng_flag ), TRW_AUTO( ukemi_flag ), TRW_AUTO( hit_ng_timer ),
+	TRW_AUTO( guard_timer ), TRW_AUTO( guard_cnt ), TRW_AUTO( vital_new ), TRW_AUTO( vital_red ), TRW_AUTO( vital_dm ),
+	/* armour, display and position */
+	TRW_AUTO( armor_flag ), TRW_AUTO( armor_timer_flag ), TRW_AUTO( armor_timer ), TRW_AUTO( armor_back_timer ),
+	TRW_AUTO( armor_cnt ), TRW_AUTO( armor_max ), TRW_AUTO( disp_flag ), TRW_AUTO( disp_dir ), TRW_AUTO( pl_dir ),
+	TRW_AUTO( alpha ), TRW_AUTO( rot_ofs_x ), TRW_AUTO( rot_ofs_y ), TRW_AUTO( cg_type ), TRW_AUTO( cg_prm ),
+	TRW_AS( "char_no", char_no, TRW_U ), TRW_AUTO( spr_no ), TRW_AUTO( ground_y ), TRW_AUTO( em_dist ), TRW_AUTO( prio ),
+	TRW_AS( "rot0", rot[0], TRW_S ), TRW_AS( "rot1", rot[1], TRW_S ), TRW_AS( "rot2", rot[2], TRW_S ),
+	TRW_AS( "pos_x", pos.x, TRW_F ), TRW_AS( "pos_y", pos.y, TRW_F ), TRW_AS( "spd_x", spd.x, TRW_F ),
+	TRW_AS( "spd_y", spd.y, TRW_F ), TRW_AS( "acc_y", acc.y, TRW_F ),
+	/* timers */
+	TRW_AUTO( timer0 ), TRW_AUTO( timer1 ), TRW_AUTO( delay_flag ), TRW_AUTO( delay_timer ), TRW_AUTO( hyper_bg ),
+	TRW_AUTO( hyper_bg_tm ), TRW_AUTO( hyper_stop_flag ), TRW_AUTO( hyper_stop_timer ), TRW_AUTO( wall_hit_flag ),
+	TRW_AUTO( wall_ng_timer ), TRW_AUTO( wall_wide_timer ), TRW_AUTO( jump_atk_cnt ), TRW_AUTO( jump_com_cnt ),
+	TRW_AUTO( jump_dash_cnt ), TRW_AUTO( air_jump_cnt ), TRW_AUTO( sp_ng_timer ), TRW_AUTO( atck_ng_timer ),
+	TRW_AUTO( team_ng_timer ), TRW_AUTO( push_ng_timer ), TRW_AUTO( guard_ng_timer ), TRW_AUTO( cancel_timer ),
+	TRW_AUTO( atck_plus_timer ), TRW_AUTO( def_plus_timer ), TRW_AUTO( speed_up_timer ), TRW_AUTO( speed_plus_timer ),
+	TRW_AUTO( stop_move_flag ), TRW_AUTO( stop_move_timer ), TRW_AUTO( partner_no ), TRW_AUTO( change_req ),
+	/* the one local-work field the spec names: Wolverine's (character 07) */
+	{ "hold_st", offsetof( PL07_LOCAL_W, hold_st ), sizeof( ( ( PL07_LOCAL_W * )0 )->hold_st ), TRW_S, TRW_LOCAL },
+} ;
+#define TRW_FIELDS ( sizeof( tr_watch_fields ) / sizeof( tr_watch_fields[0] ) )
+
+static const char *const tr_watch_globals[TRG_COUNT] = {
+	"work_rest_cnt", "work_free_ctr", "slow_bit", "ko_cnt0", "ko_cnt1", "hit_work_cnt0", "hit_work_cnt1", "scr_excep",
+	"scr_x_mode", "scr_y_mode", "scr_excep_side",
+} ;
+
+typedef struct TR_WATCH_ITEM {
+	Uint8 who ;	/* 0 to 5: p1, p2, p1a, p1b, p2a, p2b by the slot in vs_sys_work.team_w; 6 the globals */
+	Uint8 type ;
+	Uint8 size ;
+	Uint8 base ;
+	Uint16 ofs ;	/* the field's offset, or the global's TRG_ */
+	char text[TRW_NAME] ;	/* as written in the list: it names the value in the line */
+} TR_WATCH_ITEM ;
+
+static TR_WATCH_ITEM tr_watch_item[TRW_MAX] ;
+static int tr_watch_count ;
+
+static void tr_watch_err( char *err, int cap, const char *what, const char *tok )
+{
+	char line[160] ;	/* what is under 60 characters and tok under TRW_NAME, bar a list too long to hold, which is cut here */
+	int n ;
+
+	if( err == NULL || cap < 2 ) return ;
+	n = ( int )strlen( err ) ;
+	if( strlen( what ) + strlen( tok ) > 100 ) return ;
+	sprintf( line, "%s '%s'", what, tok ) ;
+	if( n + ( int )strlen( line ) + ( n ? 1 : 0 ) >= cap ) return ;	/* no room: the first lines have said it */
+	if( n ) err[n ++] = '\n' ;
+	strcpy( err + n, line ) ;
+}
+
+/* one "<who>.<field>" token into an item; 0 and a line in err when it is not one */
+static int tr_watch_parse( const char *tok, TR_WATCH_ITEM *it, char *err, int cap )
+{
+	static const char *const whos[] = { "p1", "p2", "p1a", "p1b", "p2a", "p2b", "g" } ;
+	const char *dot = strchr( tok, '.' ) ;
+	const char *f ;
+	char who[8] ;
+	int i, wi = -1, n ;
+
+	if( strlen( tok ) >= TRW_NAME ){ tr_watch_err( err, cap, "item too long", tok ) ; return 0 ; }
+	if( dot == NULL || dot - tok >= ( int )sizeof who ){ tr_watch_err( err, cap, "not who.field", tok ) ; return 0 ; }
+	memcpy( who, tok, dot - tok ) ;
+	who[dot - tok] = 0 ;
+	for( i = 0 ; i < 7 ; i ++ ) if( !strcmp( who, whos[i] ) ) wi = i ;
+	if( wi < 0 ){ tr_watch_err( err, cap, "unknown who", tok ) ; return 0 ; }
+	f = dot + 1 ;
+	memset( it, 0, sizeof *it ) ;
+	it->who = ( Uint8 )wi ;
+	strcpy( it->text, tok ) ;
+	if( wi == 6 ){
+		for( i = 0 ; i < TRG_COUNT ; i ++ ){
+			if( !strcmp( f, tr_watch_globals[i] ) ){ it->type = TRW_G ; it->ofs = ( Uint16 )i ; return 1 ; }
+		}
+		tr_watch_err( err, cap, "unknown global", tok ) ;
+		return 0 ;
+	}
+	if( ( !strncmp( f, "w+", 2 ) && ( n = 2 ) ) || ( !strncmp( f, "lw+", 3 ) && ( n = 3 ) ) ){
+		/* a raw read: <offset in hex>:<1, 2 or 4>, in the work (PLAYER_WORK) or in its tlocal */
+		const char *end = f + n ;
+		unsigned long ofs = 0 ;
+		int sz = 0, local = f[0] == 'l' ;
+		unsigned long room = local ? sizeof( ( ( PLAYER_WORK * )0 )->tlocal ) : sizeof( PLAYER_WORK ) ;
+
+		while( ( *end >= '0' && *end <= '9' ) || ( *end >= 'a' && *end <= 'f' ) || ( *end >= 'A' && *end <= 'F' ) ){
+			ofs = ofs * 16 + ( *end <= '9' ? *end - '0' : ( *end | 0x20 ) - 'a' + 10 ) ;
+			end ++ ;
+			if( ofs > 0xffff ) break ;
+		}
+		if( end == f + n || ofs > 0xffff || *end != ':' || end[1] == 0 || end[2] != 0 ) sz = 0 ;
+		else sz = end[1] - '0' ;
+		if( sz != 1 && sz != 2 && sz != 4 ){ tr_watch_err( err, cap, "bad raw read (w+<hex>:<1|2|4>)", tok ) ; return 0 ; }
+		if( ofs + sz > room ){ tr_watch_err( err, cap, "raw read past the work", tok ) ; return 0 ; }
+		it->type = TRW_U ;
+		it->size = ( Uint8 )sz ;
+		it->base = local ? TRW_LOCAL : TRW_WORK ;
+		it->ofs = ( Uint16 )ofs ;
+		return 1 ;
+	}
+	for( i = 0 ; i < ( int )TRW_FIELDS ; i ++ ){
+		if( !strcmp( f, tr_watch_fields[i].name ) ){
+			it->type = tr_watch_fields[i].type ;
+			it->size = tr_watch_fields[i].size ;
+			it->base = tr_watch_fields[i].base ;
+			it->ofs = tr_watch_fields[i].ofs ;
+			return 1 ;
+		}
+	}
+	tr_watch_err( err, cap, "unknown field", tok ) ;
+	return 0 ;
+}
+
+/* the list as the harness wrote it, one "<who>.<field>" a comma; the items that are good are kept, each bad one is a line in err */
+static int tr_watch_set( const char *spec, char *err, int cap )
+{
+	char buf[2048], *tok, *next ;
+
+	tr_watch_count = 0 ;
+	if( err != NULL && cap > 0 ) err[0] = 0 ;
+	if( spec == NULL ) return 0 ;
+	if( strlen( spec ) >= sizeof buf ){ tr_watch_err( err, cap, "list too long", "" ) ; return 0 ; }
+	strcpy( buf, spec ) ;
+	for( tok = buf ; tok != NULL ; tok = next ){
+		next = strchr( tok, ',' ) ;
+		if( next != NULL ) *next ++ = 0 ;
+		while( *tok == ' ' ) tok ++ ;
+		if( *tok == 0 ){ tr_watch_err( err, cap, "empty item", "" ) ; continue ; }
+		if( tr_watch_count >= TRW_MAX ){ tr_watch_err( err, cap, "too many items", tok ) ; continue ; }
+		if( tr_watch_parse( tok, &tr_watch_item[tr_watch_count], err, cap ) ) tr_watch_count ++ ;
+	}
+	return tr_watch_count ;
+}
+
+/* a pointer to a work as the work number it points to: -1 for NULL, -2 for one that is neither a player's work nor in the pool */
+static int tr_watch_work_no( const PLAYER_WORK *p )
+{
+	if( p == NULL ) return -1 ;
+	if( ( p >= &pl_work[0] && p < &pl_work[6] ) ||
+	    ( ( const Uint8 * )p >= ( const Uint8 * )Global_work && ( const Uint8 * )p < ( const Uint8 * )&Global_work[WORK_MAX] ) ){
+		return p->work_no ;
+	}
+	return -2 ;
+}
+
+static int tr_watch_global( const TR_WATCH_ITEM *it, char *out, int cap )
+{
+	switch( it->ofs ){
+	case TRG_REST : return sprintf( out, "%d", work_rest_cnt ) ;
+	case TRG_FREE : return sprintf( out, "%d", Work_free_ctr ) ;
+	case TRG_SLOW : return sprintf( out, "%u", ( unsigned )vs_sys_work.slow_bit ) ;
+	case TRG_KO0 : return sprintf( out, "%d", vs_sys_work.ko_cnt[0] ) ;
+	case TRG_KO1 : return sprintf( out, "%d", vs_sys_work.ko_cnt[1] ) ;
+	case TRG_HIT0 : return sprintf( out, "%d", hit_work_cnt[0] ) ;
+	case TRG_HIT1 : return sprintf( out, "%d", hit_work_cnt[1] ) ;
+	case TRG_EXCEP : return sprintf( out, "%d/%d", scr_work.x_mode, scr_work.y_mode ) ;	/* the camera's move modes, across / up and down (scr_excep_set) */
+	case TRG_XMODE : return sprintf( out, "%d", scr_work.x_mode ) ;
+	case TRG_YMODE : return sprintf( out, "%d", scr_work.y_mode ) ;
+	default : return sprintf( out, "%d", scr_work.excep_side ) ;
+	}
+}
+
+/* the line's items, " <text>=<value>" each, into buf; its length */
+static int tr_watch_line( char *buf, int cap )
+{
+	int i, n = 0 ;
+
+	if( buf == NULL || cap < 2 ) return 0 ;
+	buf[0] = 0 ;
+	for( i = 0 ; i < tr_watch_count && n < cap - 1 ; i ++ ){
+		const TR_WATCH_ITEM *it = &tr_watch_item[i] ;
+		char val[48] ;
+		const PLAYER_WORK *w = NULL ;
+		const Uint8 *base ;
+		Sint32 sv = 0 ;
+		Uint32 uv = 0 ;
+
+		if( it->type == TRW_G ){
+			tr_watch_global( it, val, sizeof val ) ;
+		} else {
+			static const Uint8 slot[6][2] = { { 0, 0 }, { 1, 0 }, { 0, 1 }, { 0, 2 }, { 1, 1 }, { 1, 2 } } ;
+			w = vs_sys_work.team_w[slot[it->who][0]][slot[it->who][1]] ;
+			if( w == NULL ){
+				strcpy( val, "-" ) ;
+			} else {
+				base = ( const Uint8 * )w + ( it->base == TRW_LOCAL ? offsetof( PLAYER_WORK, tlocal ) : 0 ) + it->ofs ;
+				if( it->type == TRW_F ){
+					float fv ;
+					memcpy( &fv, base, sizeof fv ) ;
+					sprintf( val, "%.2f", fv ) ;
+				} else if( it->type == TRW_P ){
+					const PLAYER_WORK *pw ;
+					memcpy( &pw, base, sizeof pw ) ;
+					sprintf( val, "%d", tr_watch_work_no( pw ) ) ;
+				} else {
+					if( it->size == 1 ){ Uint8 v ; memcpy( &v, base, 1 ) ; sv = ( Sint8 )v ; uv = v ; }
+					else if( it->size == 2 ){ Uint16 v ; memcpy( &v, base, 2 ) ; sv = ( Sint16 )v ; uv = v ; }
+					else { Uint32 v ; memcpy( &v, base, 4 ) ; sv = ( Sint32 )v ; uv = v ; }
+					if( it->type == TRW_S ) sprintf( val, "%d", ( int )sv ) ;
+					else sprintf( val, "%u", ( unsigned )uv ) ;
+				}
+			}
+		}
+		{
+			char piece[TRW_NAME + 56] ;
+			sprintf( piece, " %s=%s", it->text, val ) ;
+			if( n + ( int )strlen( piece ) >= cap ){	/* no room for it: the line says so, not just ends */
+				if( n + 4 < cap ) strcpy( buf + n, " ..." ) ;
+				break ;
+			}
+			strcpy( buf + n, piece ) ;
+			n += ( int )strlen( piece ) ;
+		}
+	}
+	return n < cap ? n : cap - 1 ;
+}
+
 static PLAYER_WORK *tr_point_fighter( int side )
 {
 	PLAYER_WORK *w ;
@@ -1068,7 +1341,12 @@ static PLAYER_WORK *tr_point_fighter( int side )
 
 static int dc_training_set_char_state( int side, int kind, int a, int b )
 {
-	PLAYER_WORK *w = tr_point_fighter( side ) ;
+	PLAYER_WORK *w ;
+
+	if( kind == MVC2_CS_WATCH_SET ){	/* the harness's field watch: a list of fields, no fight needed (see tr_watch_set) */
+		return tr_watch_set( ( const char * )( intptr_t )a, ( char * )( intptr_t )b, MVC2_TR_WATCH_ERR ) ;
+	}
+	w = tr_point_fighter( side ) ;
 	if( w == NULL ) return 0 ;
 
 	switch( kind ){
@@ -1416,9 +1694,14 @@ static int dc_training_set_char_state( int side, int kind, int a, int b )
 
 static int dc_training_get_char_state( int side, int kind, int *out_a, int *out_b )
 {
-	PLAYER_WORK *w = tr_point_fighter( side ) ;
+	PLAYER_WORK *w ;
 	int a = 0, b = 0 ;
 
+	if( kind == MVC2_CS_WATCH_LINE ){	/* the harness's field watch: the line of the list's values (see tr_watch_line) */
+		if( out_a == NULL || out_b == NULL || !tr_fight_or_held() ) return 0 ;
+		return tr_watch_line( ( char * )( intptr_t )*out_a, *out_b ) ;
+	}
+	w = tr_point_fighter( side ) ;
 	if( out_a ) *out_a = 0 ;
 	if( out_b ) *out_b = 0 ;
 	if( w == NULL ) return 0 ;

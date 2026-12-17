@@ -180,6 +180,15 @@ typedef enum MVC2_TR_CHAR_STATE {
                                           out), a = 0 puts it back. Returns 0 outside training. For the harness's noheal token. */
     MVC2_CS_RANDOM_SEED = 16,          /* set only: the game's random numbers start from seed a. For the harness's seed: token. Get: a = the random state now
                                           (Krnd0 << 8 | Krnd1). */
+    MVC2_CS_WATCH_SET = 30,            /* set only, side ignored, no fight needed: the measuring harness's field watch (MVC2_MEASURE_WATCH).
+                                          a = the address of the list's text ("p2.catch_type,g.work_rest_cnt", NUL ended), b = the address
+                                          of a buffer that gets one line for each item that is not a field (unknown who or field, a bad raw
+                                          read), cut by "\n"; its first byte must be 0 or it is appended to, and its size is
+                                          MVC2_TR_WATCH_ERR. Returns how many items were taken. The port and the patch are 32 bit programs,
+                                          so an address goes through an int. */
+    MVC2_CS_WATCH_LINE = 31,           /* get only, side ignored: a = the address of a buffer, b = its size (as ints in *out_a, *out_b, which
+                                          the caller fills before the call). The list's items now, " <text>=<value>" each, are written
+                                          there; returns the text's length. 0 outside a fight. */
     MVC2_CS_HOLD_AIR = 12              /* set only, any character: a = height above the floor (stage units). Holds the fighter there
 
                                           for this frame if it is in a jump of its own (not hit, caught or attacking) and has risen to
@@ -187,6 +196,9 @@ typedef enum MVC2_TR_CHAR_STATE {
                                           for the outcome of a hit on an airborne opponent. */
 
 } MVC2_TR_CHAR_STATE;
+
+#define MVC2_TR_WATCH_ERR 1024 /* the size of the error buffer MVC2_CS_WATCH_SET fills; the watch line buffer is MVC2_TR_WATCH_LINE */
+#define MVC2_TR_WATCH_LINE 4096
 
 typedef struct MVC2_TRAINING_API {
     int  (*state)(void);                            /* MVC2_TRAINING_* */
