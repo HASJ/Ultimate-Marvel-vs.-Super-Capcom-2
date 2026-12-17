@@ -473,7 +473,7 @@ const McVersion *editor_data_hyper_representative(const McMove *move)
 {
     if (!move || strcmp(move->kind, "Hyper") || move->versions.n != 2 || move->alt_commands.n)
         return NULL;
-    /* Both buttons are required by this command. com_sw_set (src/pl_com.c:1478-1481)
+    /* Both buttons are required by this command. com_sw_set (src/pl_com.c:1388-1391)
      * assigns the heavy level last, so there is no separately selectable light version. */
     int pk = util_endswith(move->command, "+PP") ? 0 : util_endswith(move->command, "+KK") ? 1 : -1;
     if (pk < 0) return NULL;

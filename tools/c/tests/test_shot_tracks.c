@@ -838,7 +838,7 @@ static void test_records_2d(const StRows *g)
     test_not_lost_on(g, "Specials", "Mystic Smash (LK)", "shl2d_02", "a frame past the end of animation");
 }
 /* The round start (routine_run_round.c): the fighter's own state a first action of the round reads. PL35_LOCAL_W.shot_no
- * is 0 (pl_work_init in src/pl_sub.c; src/shl35_04.c:1887), speed_up_flag is 0 (pl_work_init, src/pl_main.c:285-288;
+ * is 0 (pl_work_init in src/pl_sub.c; src/shl35_04.c:1887), speed_up_flag is 0 (pl_work_init, src/pl_main.c:261-264;
  * src/shl09_00.c:188) and PL13_LOCAL_W.mille_shot_flag is 0 (src/shl13_00.c:646,790). */
 static void test_round_start_35(const StRows *g)
 {
@@ -866,7 +866,7 @@ static void test_round_start_1f(const StRows *g)
 static void test_round_start_0a(const StRows *g)
 {
     /* The copies are followed; the hidden work that puts them out lives to the move's end tick, where it reads be_flag,
-     * which the player's next input decides (a tag, src/pl_com.c:607), and is lost there. */
+     * which the player's next input decides (a tag, src/pl_com.c:596), and is lost there. */
     static const char *const be[] = {"glow_timer", NULL};
     test_followed(g, "Specials", "Dive Punch (HK)", "pls0a_02", be);
 }
@@ -974,7 +974,7 @@ static void test_tail_ground_1f(const StRows *g)
     test_all_freed(g, "Specials", "Smile & Missile (LP)", "pls1f_00", 16);
 }
 /* N_STAND_UP holds its fields until its animation (Char_Crouch 2 in the character's data) passes its end, then
- * starts N_STAND (src/pl_main.c:637-655): Blackheart's Crouch HP marks read routine_1 (src/shl35_04.c:1884). */
+ * starts N_STAND (src/pl_main.c:613-631): Blackheart's Crouch HP marks read routine_1 (src/shl35_04.c:1884). */
 static void test_tail_stand_up_35(const StRows *g)
 {
     test_followed(g, "Normals", "Stand HP", "shl35_04", tail_gone);
@@ -990,7 +990,7 @@ static void test_tail_either_1c(const StRows *g)
 }
 /* The fighter after an air end call (routine_run_tail.c): pl_jump_ret2's N_JUMP_AIR with jump_ret_set's pose Char_Jump
  * 9, 10 or 11 (src/pl_act.c:99-137), then the fall of pl_jump_move until pl_land_ck lands it (src/pl_sub.c:896-897,
- * src/pl_act.c:1043-1064), pl_land_set's N_LAND (src/pl_act.c:1100-1121) and act_land's N_STAND (src/pl_main.c:582).
+ * src/pl_act.c:1043-1064), pl_land_set's N_LAND (src/pl_act.c:1100-1121) and act_land's N_STAND (src/pl_main.c:558).
  * The jump normals' shots that read the pose are followed: Iceman's (src/shl09_00.c:221), SonSon's
  * (src/pls14_02.c:296), Iron Man's (src/shl33_05.c:118) and Blackheart's (src/shl35_04.c:1222). */
 static void test_tail_air_09(const StRows *g)
@@ -1059,8 +1059,8 @@ static void test_briar_drift_02(const StRows *g)
     test_briar_ends(g, "Specials", "Somersault Kick (air) (HK)", "shl02_06", RR_SHOT_FREED, 1, "camera");
     test_briar_ends(g, "Specials", "Somersault Kick (air) (LK)", "shl02_06", RR_SHOT_FREED, 1, "camera");
 }
-/* Hail Storm: Storm's EX0 (pl2a_float, src/pl_main.c:556, src/s_pl2a.c:1617-1640) slows the fall, the drift moves
- * pos.x to the landing, and after it pos.x stays through the hovering stand (src/pl_main.c:385-397): every hail
+/* Hail Storm: Storm's EX0 (pl2a_float, src/pl_main.c:532, src/s_pl2a.c:1617-1640) slows the fall, the drift moves
+ * pos.x to the landing, and after it pos.x stays through the hovering stand (src/pl_main.c:361-373): every hail
  * stone leaves the screen (src/shl2a_03.c:94). */
 static void test_briar_hail_2a(const StRows *g)
 {
@@ -1234,7 +1234,7 @@ static void test_gale_same_twice(const StRows *g, const char *category, const ch
 
 /* Fern: pl_stand_ret's pl_turn_ck past the still opponent starts N_TURN (src/pl_act.c:59,553-565,1436-1445) and
  * pl_dir_set flips pl_dir and disp_dir (:570-579); act_turn then starts N_STAND when Char_Turn 0 ends
- * (src/pl_main.c:658-666). The shots that read the fighter's action or facing are followed: Captain Storm's
+ * (src/pl_main.c:634-642). The shots that read the fighter's action or facing are followed: Captain Storm's
  * (src/shl38_01.c), Venom Fang's (src/pls0e_00.c), Berserker Claw's (src/pls2b_02.c) and Dive Punch's
  * (src/pls0a_02.c). */
 static const char *const fern_turn_gone[] = {"turns the fighter", NULL};
@@ -1280,16 +1280,16 @@ static void test_fern_main_26(const StRows *g)
     test_followed(g, "Hypers", "Knee Press Nightmare", "shl26_01", fern_main_gone);
 }
 /* A jump normal ends at pl_land_set (c_land_set, routine_run_float_eval.c): the tail gives N_LAND (src/pl_act.c:
- * 1100-1121) and act_land's N_STAND (src/pl_main.c:569-583). Blackheart's Jump HP and Jump HK marks read routine_1
+ * 1100-1121) and act_land's N_STAND (src/pl_main.c:545-559). Blackheart's Jump HP and Jump HK marks read routine_1
  * (src/shl35_04.c:1884) and are freed. */
 static void test_fern_land_35(const StRows *g)
 {
     test_briar_ends(g, "Normals", "Jump HP", "shl35_04", RR_SHOT_FREED, 3, "did not end in a ground or air end call");
     test_briar_ends(g, "Normals", "Jump HK", "shl35_04", RR_SHOT_FREED, 2, "did not end in a ground or air end call");
 }
-/* An assist leaves the fight by itself after pl_stand_ret: team_end_ck starts N_CHANGE (src/pl_team.c:1108-1121),
- * act_change_assist_end stands 40 frames (src/pl_main.c:1772-1797), act_change_out hops off the screen and ends with
- * be_flag and disp_flag 0 (src/pl_main.c:1381-1511). The tail steps it there, so the shots that read the assist's
+/* An assist leaves the fight by itself after pl_stand_ret: team_end_ck starts N_CHANGE (src/pl_team.c:507-520),
+ * act_change_assist_end stands 40 frames (src/pl_main.c:1606-1631), act_change_out hops off the screen and ends with
+ * be_flag and disp_flag 0 (src/pl_main.c:1215-1345). The tail steps it there, so the shots that read the assist's
  * act_st, routine_1, char_no or be_flag are followed to their own end; an empty reason part fails on any loss. */
 static void test_fern_assist_0e(const StRows *g)
 {
@@ -1349,7 +1349,7 @@ static void test_ivy_local_rows_28(const StRows *g)
     test_all_freed(g, "Hypers", "Cajun Explosion", "shl28_01", 37);
 }
 /* The still opponent's hit_stop (rrx_still_rival_hit_stop): 0 from round start, 10 at the flash's end, counted down
- * by its own moves (src/hyper_ef.c:84-89, src/pl_main.c:261-262), so the bats that read it from frame 65 after the
+ * by its own moves (src/hyper_ef.c:84-89, src/pl_main.c:237-238), so the bats that read it from frame 65 after the
  * flash on (src/shl35_02.c:456) read 0 and fly on until they are freed. */
 static void test_ivy_still_rival_hit_stop_35(const StRows *g)
 {
@@ -1357,7 +1357,7 @@ static void test_ivy_still_rival_hit_stop_35(const StRows *g)
     test_all_freed(g, "Hypers", "Armageddon", "shl35_02", 17);
 }
 /* Moss. The preview's fighter stands when the move begins (start_stance, routine_run_tail.c: round start's act_stand,
- * src/pl_main.c:211, src/pl_act.c:1327): pl_stand_ret goes to N_STAND (src/pl_act.c:84) and pl_turn_ck to N_TURN
+ * src/pl_main.c:187, src/pl_act.c:1327): pl_stand_ret goes to N_STAND (src/pl_act.c:84) and pl_turn_ck to N_TURN
  * (:562). Charging Star's shots compare the pose (src/pls0b_00.c:499,598), Hyper Roll's read act_st
  * (src/pls1c_07.c:135,279,427). */
 static void test_moss_stance_0b(const StRows *g)
@@ -1549,7 +1549,7 @@ static bool pike_gather_x(const StRows *g, const char *label, float *out)
     return found;
 }
 /* Blackheart's Inferno is two moves: com_sw_set gives atck_level 0 for a light punch and 1 for a heavy one
- * (src/pl_com.c:1478-1479), and the four fiends of shl35_03_start gather 160 px ahead of him for LP and at the target's
+ * (src/pl_com.c:1388-1389), and the four fiends of shl35_03_start gather 160 px ahead of him for LP and at the target's
  * x for HP (src/shl35_03.c:147-155). Only the shot reads the strength, so the override `strength_versions`
  * (tools/move_editor/move_overrides/char_35.json) gives the move its (LP) and (HP) rows, each run with its own
  * atck_level; the fiends are no longer lost at shl35_03_base_init and are followed to their free. The still opponent
@@ -1847,7 +1847,7 @@ static void test_brook_flight_2e(const StRows *g)
 
 /* Iron Man's Flight: the fighter's height through the take-off and the first flame's on every tick of the hover.
  * fly_init sets spd.y DOT_Y( 6 ) and acc.y -DOT_Y( 0.125 ) and calls fly_move, which each frame adds spd.y to pos.y and
- * acc.y to spd.y (src/s_pl2e.c:1819-1855); after the action pl_wall_ck (src/pl_main.c:299, src/pl_sub.c:1097-1107)
+ * acc.y to spd.y (src/s_pl2e.c:1819-1855); after the action pl_wall_ck (src/pl_main.c:275, src/pl_sub.c:1097-1107)
  * raises a flier by half its depth below ground_y + DOT_Y( 16 ) and lowers it above the still opponent's pos.y (0) +
  * DOT_Y( 128 ). From the floor that gives 23.571 after the first frame, and fly_move's last call (the end call's frame,
  * the flames' first tick) leaves 166.339, which the hover keeps (spd.y and acc.y 0, and pl_wall_ck leaves a height

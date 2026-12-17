@@ -227,7 +227,7 @@ RrStatus rr_c_renda_ck(const RrCall *self, RrMachine *m, RrWork *w, const CalcVa
         return rr_unknown("a press check while the job's input presses buttons during the move");
     /* s_pl2f.c: com_raimei is 236+KK, and raimei_ck dispatches
      * raimei_init on command acceptance. Its immediate raimei_move
-     * therefore sees the activation edge (pl_com.c:1524-1529).
+     * therefore sees the activation edge (pl_com.c:1434-1439).
      * Select that explicit fresh human command, with no later mash. */
     bool raimei_edge = m->preview_fresh_main && m->data->char_id == 0x2f &&
         !m->preview_assist && !m->presses && m->tick == 1 &&

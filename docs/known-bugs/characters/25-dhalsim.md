@@ -100,7 +100,7 @@ Dropped (9): Dhalsim teleporting back to the ground when knocked up (GameFAQs 76
 - How: Yoga Strike connects, then a Delayed Hyper Combo (a DHC) while Dhalsim holds the victim.
 - Sources: GameFAQs 8115 Charles Grey (lines 94-96), Dreamcast; not stated as tested. The Dhalsim case of the system item SYS-Q6.
 - Versions in the sources: Dreamcast.
-- Cause: `change_hyper` calls `catch_ko_ck` (`src/pl_team.c:1084`), which sends a held victim into `dm_ko_set3` (a launch with `recover_ng_flag = 1`, no air recovery) when his `catch_type` is 0 or 13 (`src/pl_dmg.c:2525-2533`). Whether the Strike's victim has such a type before the slam (`strike_slam` sets `catch_type = 1` only at the release, `src/s_pl25.c:2198`) was not read, so the path for the Strike is not shown. Confidence: low.
+- Cause: `change_hyper` calls `catch_ko_ck` (`src/pl_team.c:483`), which sends a held victim into `dm_ko_set3` (a launch with `recover_ng_flag = 1`, no air recovery) when his `catch_type` is 0 or 13 (`src/pl_dmg.c:2525-2533`). Whether the Strike's victim has such a type before the slam (`strike_slam` sets `catch_type = 1` only at the release, `src/s_pl25.c:2198`) was not read, so the path for the Strike is not shown. Confidence: low.
 - In our build: yes if SYS-Q6 applies (no `BUILD_DATE` block on this path).
 - The mod today: PDS leaves holds as they are; a counter-tag is refused while the fighter is held.
 - Fix idea: none; see SYS-Q6 and SYS-G3.

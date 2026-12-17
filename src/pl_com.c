@@ -80,17 +80,6 @@ static int action_pair_ck( const PLAYER_WORK *pl_w, Uint16 pair )
 		pl_w->pl_old2_lvbt, pl_w->pl_old3_lvbt ) ;
 }
 
-/* Counter-tags retain their original timing. */
-static Uint8 sw_pair_ck( PLAYER_WORK *pl_w, Uint16 sw, Uint16 *now )
-{
-	if( pl_w->cpu_flag ) return 0 ;
-	if( ( pl_w->pl_new_lvbt & sw ) != sw ) return 0 ;
-	if( ( pl_w->pl_last_lvbt & sw ) == sw ) return 0 ;
-	if( pl_w->pl_old2_lvbt & sw ) return 0 ;
-	if( now ) *now = pl_w->pl_sw_new ;
-	return 1 ;
-}
-
 /* During READY only the dash reader can see the two-punch shortcut. The
    normal switch words have already been filtered to directions. */
 static Uint8 dash_punch_ck( PLAYER_WORK *pl_w )
@@ -279,7 +268,7 @@ Uint8 pl_air_dash_sw_ck( PLAYER_WORK *pl_w )
 /*==============================================================*/
 /*			The Red Pushblock's kick: LK or HK down, and not	*/
 /*			down three samples ago (the punches' own chord		*/
-/*			window, sw_pair_ck)									*/
+/*			window, sw_pair_ck in pl_tag.c)									*/
 /*==============================================================*/
 static Uint8 red_push_kick_ck( PLAYER_WORK *pl_w )
 {
@@ -1208,85 +1197,6 @@ Uint8 pl_change_ck( PLAYER_WORK *pl_w )
 	act_st_set( pl_w, N_CHANGE ) ;
 	pl_w->routine_2 = pl_w->routine_3 = 0 ;
 	pl_w->change_type = 0 ;
-	return 1 ;
-}
-
-/****************************************************************/
-static int pl_counter_tag_ready_ck( const PLAYER_WORK *pl_w )
-{
-	Sint16 total ;
-
-	if( pl_w == NULL || pl_w->team_no || pl_w->pl_no >= 2 || pl_w->cpu_flag ) return 0 ;
-	if( vs_sys_w->vs_st != VS_FIGHT ) return 0 ;
-#ifdef TARGET_DC
-	if( Sys->partner_ng || Sys->one_char ) return 0 ;
-#endif
-	if( pl_w->vital_new <= 0 || pl_w->ko_flag ) return 0 ;
-	if( pl_w->routine_1 != PL_DAMAGE && !shl2c_03_held_ck( pl_w ) ) return 0 ;	/* hit, or held by Hyper Grav's magnets */
-	if( pl_w->target_w == NULL || pl_w->target_w->fly_screen_flag || pl_w->target_w->hyper_stop_flag ) return 0 ;
-	if( pl_counter_tag_pending_ck( pl_w->pl_no ) ) return 0 ;
-	if( pl_counter_tag_wait_ck( pl_w->pl_no ) ) return 0 ;
-	total = (Sint16)( *pl_w->gauge_level ) * 144 + *pl_w->gauge ;
-	return total >= pl_counter_tag_cost() ;
-}
-
-static Uint16 pl_counter_tag_back_bit( const PLAYER_WORK *pl_w )
-{
-	Float ofs = pl_w->pl_dir ? DOT_X( 14.0f ) : -DOT_X( 14.0f ) ;
-	return ( pl_w->pos.x > pl_w->target_w->pos.x + ofs ) ? KEY_RIGHT : KEY_LEFT ;
-}
-
-static int pl_counter_tag_partner_ck( const PLAYER_WORK *pl_w, Uint8 idx )
-{
-	PLAYER_WORK *nw = vs_sys_w->team_w[pl_w->pl_no][idx] ;
-	return nw != NULL && !nw->be_flag && nw->vital_new > 0
-		&& !( pl_w->delay_change_flag & ( 1 << idx ) ) && pl_counter_tag_ok_ck( nw ) ;
-}
-
-#if defined( HOST_PORT ) && defined( TARGET_DC )
-Uint16 pl_counter_tag_input_options_host( const PLAYER_WORK *pl_w )
-{
-	Uint16 inputs ;
-
-	if( !pl_counter_tag_ready_ck( pl_w ) ) return 0 ;
-	inputs = pl_counter_tag_back_bit( pl_w ) ;
-	if( pl_counter_tag_partner_ck( pl_w, 1 ) ) inputs |= KEY_LP ;
-	if( pl_counter_tag_partner_ck( pl_w, 2 ) ) inputs |= KEY_HP ;
-	return inputs ;
-}
-#endif
-
-Uint8 pl_counter_tag_ck( PLAYER_WORK *pl_w )
-{
-	Uint16 sw, back_bit, fwd_bit ;
-	Uint8 idx, pos_kind ;
-	PLAYER_WORK *nw ;
-
-	if( !pl_counter_tag_ready_ck( pl_w ) ) return 0 ;
-	idx = 1 ;
-	if( !( sw_pair_ck( pl_w, 0x0240, &sw ) || sw_now_ck( pl_w, 0x0240, &sw, 0 ) ) ){
-		idx = 2 ;
-		if( !( sw_pair_ck( pl_w, 0x0120, &sw ) || sw_now_ck( pl_w, 0x0120, &sw, 0 ) ) ) return 0 ;
-	}
-
-	back_bit = pl_counter_tag_back_bit( pl_w ) ;
-	fwd_bit = back_bit ^ ( KEY_LEFT | KEY_RIGHT ) ;
-	if( !( pl_w->pl_new_lvbt & back_bit ) || ( pl_w->pl_new_lvbt & fwd_bit ) ) return 0 ;
-
-	if( pl_w->pl_new_lvbt & KEY_DOWN ) pos_kind = 0 ;
-	else if( pl_w->pl_new_lvbt & KEY_UP ) pos_kind = 2 ;
-	else pos_kind = 1 ;
-
-	nw = vs_sys_w->team_w[pl_w->pl_no][idx] ;
-	if( nw != NULL && !nw->vital_new && !nw->be_flag ) idx ^= 3 ;
-	if( !pl_counter_tag_partner_ck( pl_w, idx ) ) return 0 ;
-
-	pl_counter_tag_req_set( pl_w->pl_no, idx, pos_kind ) ;
-#ifdef HOST_PORT
-	{
-		if( host_env_on( "MVC2_GRAV_TRACE" ) ) host_log( "CTAG f=%u req p%u wn=%u r1=%u ct=%u idx=%u", host_frame(), pl_w->pl_no, pl_w->work_no, pl_w->routine_1, pl_w->catch_type, idx ) ;
-	}
-#endif
 	return 1 ;
 }
 

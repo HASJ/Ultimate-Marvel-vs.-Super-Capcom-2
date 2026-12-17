@@ -24,7 +24,7 @@
 - How: Cyclops LP Optic Blast (also as an assist); the other side snapbacks just before it lands.
 - Sources: SRK thread 27552 (post 1, 2007-08-04); the trigger list in `code-flint.md`.
 - Versions in the sources: not stated.
-- Cause: found for the desync, not for the counts. The snapback flash stops the world for 44 frames and then gives the snapped side's fighters `hit_stop = 10` (`hyper_ef_nml_move`, `src/hyper_ef.c:84-104`). `hit_stop` is read only in the fighter's own move (`src/pl_main.c:336-344`), so the beam's head and trail (`src/shl06_01.c:239-409`) keep running and keep registering hit boxes for 10 frames while their owner is frozen. Mechanism confidence: medium. The hit counts: low. `code-flint.md` also asks whether the original puts the stop on the shots too, somewhere not found.
+- Cause: found for the desync, not for the counts. The snapback flash stops the world for 44 frames and then gives the snapped side's fighters `hit_stop = 10` (`hyper_ef_nml_move`, `src/hyper_ef.c:84-104`). `hit_stop` is read only in the fighter's own move (`src/pl_main.c:312-320`), so the beam's head and trail (`src/shl06_01.c:239-409`) keep running and keep registering hit boxes for 10 frames while their owner is frozen. Mechanism confidence: medium. The hit counts: low. `code-flint.md` also asks whether the original puts the stop on the shots too, somewhere not found.
 - In our build: yes, if the mod did not touch the hit stop at the end of the flash (not re-checked in this pass).
 - The mod today: no rule about it.
 - Fix idea: as `code-flint.md`: give the same `hit_stop` to the shots of a stopped fighter, or skip `hit_stop = 10` for a fighter that owns live shots. It changes every snapback against every shot. Do not change without a reference run.
@@ -46,7 +46,7 @@
 - How: a combo of that kind; no string is given. The Storm case: launch with the Cyclops assist, sj.FP, fall behind the opponent, then FK, air dash up, LK, MP, FK, float.
 - Sources: Capcom News (Joo, 2010-02-22); SRK thread of 2006-12-02 (post 1, Mixup, `srk-4.md`).
 - Versions in the sources: not stated.
-- Cause: not found. Candidates: the wall clamp `pl_wall_ck` (`src/pl_sub.c:1101`) is skipped while the target is in the flying screen (`src/pl_main.c:374`) and `pl_stage_end_ck` brings an off-screen fighter back later; the beams push the opponent up past the camera. No trace ties them to this combo. Confidence: not found.
+- Cause: not found. Candidates: the wall clamp `pl_wall_ck` (`src/pl_sub.c:1101`) is skipped while the target is in the flying screen (`src/pl_main.c:350`) and `pl_stage_end_ck` brings an off-screen fighter back later; the beams push the opponent up past the camera. No trace ties them to this combo. Confidence: not found.
 - In our build: unknown.
 - The mod today: PDS stops a combo of 56 counted hits at 22 uses (`system.md`, Property Deterioration), but hyper hits and holds are not limited, so a hyper-heavy string is not covered.
 - Fix idea: none until a run shows the state.

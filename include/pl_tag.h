@@ -29,6 +29,27 @@ extern Uint8 pl_counter_tag_in_pos_get( const PLAYER_WORK *pl_w );
 extern Uint16 pl_counter_tag_keys_take( const PLAYER_WORK *pl_w );
 extern Float pl_counter_tag_x_get( const PLAYER_WORK *pl_w, int appear );
 extern void pl_assist_out_lockout( PLAYER_WORK *pl_w );
+extern int pl_in_combo_ck( Uint8 pl_no );
 extern Uint8 pl_counter_tag_ck( PLAYER_WORK *pl_w );
+
+/* The counter tag and active tag state that `pl_team.c`'s team change code and the tag code share: per side (2) or per work_no (6). */
+extern Uint8 double_assist_pending[2];
+extern Sint8 assist_extra_req[2][3];
+extern Sint8 assist_saved_personal[6];
+extern Uint8 active_tag_req[2];
+extern Uint8 active_tag_out_pending[6];
+extern Uint8 was_actively_tagged_out[6];
+extern Uint8 active_tag_no_retag[6];
+extern Uint8 active_tag_combo_assist_used[6];
+extern Uint8 counter_tag_req[2];
+extern Uint8 counter_tag_pos_req[2];
+extern Uint8 counter_tag_out_pending[6];
+extern Sint16 counter_tag_wait[2];
+extern void change_active_tag( PLAYER_WORK *pl_w, Uint8 idx );
+extern void change_counter_tag( PLAYER_WORK *pl_w, Uint8 idx, Uint8 pos_kind );
+extern void act_change_counter_tag( PLAYER_WORK *pl_w );
+#ifdef HOST_PORT
+extern void counter_tag_trace( const char *what, const PLAYER_WORK *pl_w );
+#endif
 
 #endif

@@ -43,10 +43,10 @@ The changes this mod has made to the rules every character plays by. What one ch
   - Hits guarded while it runs do not start it again
   - A hit taken by the auto guard never starts it
 - Pushblock is unchanged, pushblock guard cancel (PBGC) included. How both work is written down in HOW_THE_GAME_WORKS.md, Pushblock
-- [x] PBGC frames: when a pushblock ends with guard stun left from a blow guarded during the push, the first move started in the next 10 frames (the push's last frame included) is invincible, to hits and throws, for its first 6 frames (`pbgc_action_ck`, `guard_back_tick`, `src/pl_main.c`)
+- [x] PBGC frames: when a pushblock ends with guard stun left from a blow guarded during the push, the first move started in the next 10 frames (the push's last frame included) is invincible, to hits and throws, for its first 6 frames (`pbgc_action_ck`, `guard_back_tick`, `src/pl_pbgc.c`)
   - A move is a normal, a command normal, a special, a hyper combo, a throw, a jump, a super jump or a dash; guarding, walking and crouching leave the window open, and being hit or thrown closes it
   - The hit stun bar by the opponent's combo count shows it in violet: it fills during a push that will end in a PBGC and reads PBGC OK in the window
-- [x] Red Pushblock (Red Advancing Guard): LP+HP and a kick, where a pushblock could be asked for, costs a gauge level (144), paid when the push starts; with less it is an ordinary pushblock (`guard_back_start`, `src/pl_main.c`)
+- [x] Red Pushblock (Red Advancing Guard): LP+HP and a kick, where a pushblock could be asked for, costs a gauge level (144), paid when the push starts; with less it is an ordinary pushblock (`guard_back_start`, `src/pl_pbgc.c`)
   - It pushes every opposing fighter on screen, the point and its assists, away from the defender, twice as far as a pushblock: about 707 units on the ground and 270 in the air, over the pushblock's 28 frames
   - The screen's edge still stops a fighter: a cornered defender's Red Pushblock drives the point to the far edge, about 570 units away
   - Its guard wave is red
@@ -54,7 +54,7 @@ The changes this mod has made to the rules every character plays by. What one ch
 ## Assists
 
 - [x] Both assists can be called in one combo
-- [x] Both assists can be called at the same time. Each then waits at least 3 seconds (180 frames) after it leaves before it can be called again (`pl_assist_out_lockout`, `src/pl_team.c`)
+- [x] Both assists can be called at the same time. Each then waits at least 3 seconds (180 frames) after it leaves before it can be called again (`pl_assist_out_lockout`, `src/pl_tag.c`)
 - [/] Calls during a super jump
   - [x] During a combo, at no cost (`partner_ck`, `src/pl_com.c`)
   - [] Outside a combo, for 25%: not in the code, which still refuses the call
@@ -206,7 +206,7 @@ The changes this mod has made to the rules every character plays by. What one ch
   - [x] PDS counts every non-hyper hit row by default. The move editor adds exempt rows to `pds_rules` in `src/pl_pds.c`. The list starts empty.
   - [x] Air recovery follows the usual automatic timing before deterioration and on S1, the first hitstun cut. It always uses neutral recovery, even with a direction held (`pds_strip_is_auto`, `pl_pds_tech_fly_ck`).
   - [x] At step 3, S2, S3 and step 5, press LP, LK, HP or HK to recover when the bar fills. Hold any of the eight directions to steer or leave the stick neutral for normal recovery. S1 takes precedence over an earlier step 3.
-  - [x] A small translucent hitstun bar under the hit counter shows TECH OK when ready and D-TECH OK when direction is available (`ef12_bar_draw`, `src/ef12.c`).
+  - [x] A small translucent hitstun bar under the hit counter shows TECH OK when ready and D-TECH OK when direction is available (`ef12_bar_draw`, `src/ef12_bar.c`).
   - [x] The hit counter's number turns grey for a combo the victim could have teched out of by hand: a hit landed while its manual air tech was open (`missed` in `pl_pds_on_hit` and `pl_pds_combo_techable`, `src/pl_pds.c`; drawn by `ef12_disp`, `src/ef12.c`, with a grey copy of the counter's colour texture that `obj_col_grey_make`, `src/tex_load.c`, loads after dm00's on the port; the Dreamcast build dims the counter's colour instead). The grey stays until the next combo's count starts. A "?" after HIT, in HIT's colour (dm00's object 43), fades in from invisible over the 120 frames (`EF12_ASK_FRAMES`) the combo goes on after it turned grey, and holds where it got to once the combo ends. A hit while the recovery is still automatic (before deterioration, or S1) does not count.
 
 ## Hit properties

@@ -288,7 +288,7 @@ static RrStatus rr_heal_setup(RrMachine *m, const RrRunOpts *opts)
     float sy=-y/20.0f-ay*20.0f/2.0f;
     float sx=sign*640.0f/21.0f;
     unsigned t=0;
-    /* pl_sub.c:836-855, pl_main.c:501-519: ordinary Ryu is
+    /* pl_sub.c:836-855, pl_main.c:477-495: ordinary Ryu is
      * already walking, with no speed-up, acceleration or guard.
      * His point position changes during the 21 entrance updates. */
     do { x+=sx; y+=sy; sy+=ay; point+=sign*back; ++t; } while (y>0 && t<120);
@@ -384,7 +384,7 @@ RrStatus rr_record_freeze_tick(RrMachine *m)
     return RS_OK;
 }
 
-/* pl_act.c:167-229,1029-1038, pl_main.c:1139-1165.
+/* pl_act.c:167-229,1029-1038, pl_pbgc.c:79-105.
  * A new button is pressed on the earliest unfrozen tick whose current
  * animation permits chaining after contact. Use the actual retained table,
  * never a separately initialized animation or a hardcoded chain number.
@@ -459,7 +459,7 @@ static RrStatus rr_combo_check_entry(RrMachine *m, const RrComboStep *step)
 /* hit.c:64-98,148-151 and pl_dmg.c:178-180,650-661. An explicit
  * blocking player overlaps the first active attack box of each
  * prerequisite. Stop length is the selected attack's actual hit data.
- * pl_main.c:257-268 and pl_sub.c:1606-1628 run character main and
+ * pl_main.c:233-244 and pl_sub.c:1606-1628 run character main and
  * animation jump during stop, without calling the ordinary attack action. */
 static RrStatus rr_combo_contact(RrMachine *m, const RrComboStep *step, bool *contact)
 {
@@ -583,7 +583,7 @@ static RrStatus rr_run_ticks(RrMachine *m, CalcSym entry, const char *normal_ini
             CalcVal hs = routine_run_work_get(fighter, s_hs);
             if (m->maximum) st = rr_maximum_hit_stop(m, &stopped);
             else if ((m->preview_throw_target || m->bee || m->preview_coil) && hs.kind == CV_INT && hs.u.i > 0 && !calc_set_has(fighter->poisoned, s_hs)) {
-                /* pl_main.c:261-268: catch_flag only for a fighter in PL_CATCH, which the throw model's always is. */
+                /* pl_main.c:237-244: catch_flag only for a fighter in PL_CATCH, which the throw model's always is. */
                 stopped = true;
                 st = routine_run_work_set(m, fighter, s_hs, calc_int(hs.u.i - 1));
                 if (st == RS_OK) st = routine_run_frame_jump(m, fighter);
@@ -747,7 +747,7 @@ static RrStatus rr_run_ticks(RrMachine *m, CalcSym entry, const char *normal_ini
             if (m->preview_coil && (st = rr_coil_finish(m)) != RS_OK) return st;
             if (m->preview_throw_target && !m->preview_throw_released) {
                 /* s_pl10.c:2510-2518 can release and return to jump on
-                 * the same tick. pl_caught (pl_main.c:1905-1907) handles
+                 * the same tick. pl_caught (pl_main.c:1739-1741) handles
                  * an explicit release before inspecting the hold flag.
                  * Only blow release has no additional attacker hit stop. */
                 CalcVal type = routine_run_work_get(m->preview_throw_target, calc_sym("catch_type"));
@@ -779,7 +779,7 @@ static RrStatus rr_run_ticks(RrMachine *m, CalcSym entry, const char *normal_ini
         if (m->bee && (st = rr_bee_after(m, t, stopped)) != RS_OK) return st;
         if (m->preview_coil && (st = rr_coil_victim_tick(m)) != RS_OK) return st;
         if (wall_action == 5) {
-            /* pl_main.c:299, pl_sub.c:1108-1120: after the action,
+            /* pl_main.c:275, pl_sub.c:1108-1120: after the action,
              * clamp to the ordinary walls and publish contact for the
              * next tick. Fixed camera X mode, no wide-wall or fly screen. */
             CalcVal x = rrf_fget(m, fighter, "pos.x");
@@ -791,7 +791,7 @@ static RrStatus rr_run_ticks(RrMachine *m, CalcSym entry, const char *normal_ini
                 (st = routine_run_work_set(m, fighter, calc_sym("wall_flag"), calc_int(flag))) != RS_OK) return st;
         }
         if (m->preview_corner_whiff && !rr_maximum_skips_wall(m, stopped)) {
-            /* pl_main.c:295-300 and pl_sub.c:1089-1120. These routes
+            /* pl_main.c:271-276 and pl_sub.c:1089-1120. These routes
              * use ordinary screen walls. Refuse a flight or timer change
              * rather than silently imposing the ordinary clamp. */
             const char *flags[] = {"wall_ng_timer", "wall_wide_timer", "fly_flag"};
@@ -1118,7 +1118,7 @@ static RrStatus run_body(const StrMap *funcs, const StrMap *tables, const StrMap
         data->char_id == 0x30 && !strcmp(entry,"pl30_sp_atck") && opts.airborne == 0 &&
         opts.assist_personal == 2 && opts.assist_sp_type == 9 && opts.has_level && opts.level == 0) {
         /* Gamma dispatch (s_pl30.c:2448-2464) before either speed
-         * timer applies (pl_sub.c:129,148; pl_main.c:285-288). */
+         * timer applies (pl_sub.c:129,148; pl_main.c:261-264). */
         calc_map_set(m->fighter->fields,calc_sym("speed_up_flag"),calc_int(0));
     }
     if (st == RS_OK && opts.preview && data->char_id == 0x05 && !opts.preview_corner_whiff &&
@@ -1241,7 +1241,7 @@ static RrStatus run_body(const StrMap *funcs, const StrMap *tables, const StrMap
         if (st == RS_OK) st = rrf_fset(m, m->fighter, "pos.x", calc_f32(x));
         if (data->char_id < 0x18 || data->char_id > 0x1a) {
             /* Side zero and unit scale at entry, including the partner landing
-             * (pl_sub.c:130,208,386; pl_team.c:984; pl_main.c:1676). */
+             * (pl_sub.c:130,208,386; pl_team.c:383; pl_main.c:1510). */
             if (st == RS_OK) st = preview_set_default_float(m, m->fighter, "pos.z", 0.0f);
             if (st == RS_OK) st = preview_set_default_float(m, m->fighter, "scale.x", 1.0f);
             if (st == RS_OK) st = preview_set_default_float(m, m->fighter, "scale.y", 1.0f);

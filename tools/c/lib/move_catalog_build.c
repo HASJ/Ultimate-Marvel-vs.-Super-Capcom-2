@@ -641,7 +641,7 @@ typedef struct {
  * button's strength (atck_level), which it otherwise does only when the fighter's own routines read atck_level or atck_pk (see
  * move_catalog_derive_move). It is for a move whose strength only a shot it starts reads: Blackheart's Inferno, whose fiends
  * gather 160 px ahead for a light punch and at the target's x for a heavy one (src/shl35_03.c:147-155), with atck_level set from
- * the button by com_sw_set (src/pl_com.c:1478-1479). The walk does not follow that shot (it starts through shl35_03_start, not a
+ * the button by com_sw_set (src/pl_com.c:1388-1389). The walk does not follow that shot (it starts through shl35_03_start, not a
  * `_set` call). */
 static bool strength_versions_of(const PyJson *data, const char *fname)
 {

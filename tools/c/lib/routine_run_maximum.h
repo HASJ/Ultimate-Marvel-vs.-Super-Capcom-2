@@ -8,7 +8,7 @@
  *
  * Scenario inputs (explicit; see rr_maximum_setup): round-opening positions (+-128 dots, pl_data_tbl.c:150-152), the
  * camera at the middle (eye x 0, eye y 95), the opponent a neutral Ryu with full health who does not guard, and which
- * side pl_list_set (src/pl_team.c:269) moves first on the move's first tick (rr_maximum_parity).
+ * side pl_list_set (src/pl_tag.c:268) moves first on the move's first tick (rr_maximum_parity).
  *
  * Unmodeled on the victim's side (ruling 2 of handoff/answer-spider.md; the throw model's precedent): hit marks, hit
  * and landing sounds, voices, wall and landing dust, colours, vibration, the score, the gauge, combo damage scaling
@@ -34,13 +34,13 @@ bool rr_maximum_scenario(const RrRunOpts *opts, const FdPlDatCharData *data, con
 RrStatus rr_maximum_setup(RrMachine *m, const RrRunOpts *opts);
 
 /* Start of a tick, before the fighter's hit stop test: the flash's end (hyper_ef.c:84-99), the opponent's move when
- * his side is first, and the fighter's pl_stage_end_ck (pl_main.c:257). RS_MOVE_END when that check ends the move. */
+ * his side is first, and the fighter's pl_stage_end_ck (pl_main.c:233). RS_MOVE_END when that check ends the move. */
 RrStatus rr_maximum_before(RrMachine *m, int32_t tick);
 
-/* The fighter's hit stop (pl_main.c:263-270): *stopped is true when this tick is one. */
+/* The fighter's hit stop (pl_main.c:239-246): *stopped is true when this tick is one. */
 RrStatus rr_maximum_hit_stop(RrMachine *m, bool *stopped);
 
-/* pl_main.c:297: the fighter's wall check is skipped while the opponent flies off the screen. */
+/* pl_main.c:273: the fighter's wall check is skipped while the opponent flies off the screen. */
 bool rr_maximum_skips_wall(const RrMachine *m, bool stopped);
 
 /* After the fighter's move and wall check: the opponent's move when his side is second, then pl_push_ck. */

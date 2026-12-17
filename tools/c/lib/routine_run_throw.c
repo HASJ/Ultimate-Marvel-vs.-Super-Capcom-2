@@ -456,7 +456,7 @@ RrStatus rr_ground_throw_start(RrMachine *m, const RrRunOpts *opts)
             /* scr_y_normal resets rise_y each frame and eases eye.y a quarter of the way to 95 plus the higher top's
              * height past 350 (src/scr.c:461-467,873-890), so eye.y at the catch is the replay of both jumps from
              * the camera at rest: each point stays at 0 until its own takeoff, aligned so both reach (fj, ej) on the
-             * frame before the catch, whose pl_nml_atck_ck comes before pl_jump_move (src/pl_main.c:548-561). The
+             * frame before the catch, whose pl_nml_atck_ck comes before pl_jump_move (src/pl_main.c:524-537). The
              * replay must land on the same heights jump_pair found, or the y is left unknown. */
             ThrowJump a=fj0,b=ej0;
             unsigned last=fj.n>ej.n?fj.n:ej.n;
@@ -771,7 +771,7 @@ RrStatus rr_ground_throw_tick(RrMachine *m)
             hit->hit_stop<0 || hit->hit_stop>127)
             return rr_unknown("unmodeled caught release");
         /* caught_blow_init, caught_slam_init, caught_down and
-         * caught_slam_hard_init (pl_main.c:1960,2127,2244,2551).
+         * caught_slam_hard_init (pl_main.c:1794,2127,1932,2239).
          * Slam and down releases install hit stop; caught_down
          * increments catch_cnt by two. */
         put(e,"routine_2",1);put(e,"catch_cnt",type.u.i==3?2:1);put(e,"pl_stance",2);

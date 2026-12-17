@@ -12,14 +12,14 @@
  * Round start is pl_init (src/s_play.c:254) -> pl_work_set (src/pl_sub.c:291-323) -> pl_work_init
  * (src/pl_sub.c:329-409), which clears the character's tlocal (tlocal_clear, src/pl_sub.c:408,433-436) and starts the
  * character's round-start effects (pl_char_init, src/pl_sub.c:409,493-555). Then the entrance runs (pl_move_appear ->
- * TBL_APPEAR, src/pl_main.c:179-194), the fighter stands (appear_wait -> pl_act_set( N_STAND ), src/pl_main.c:199-212)
+ * TBL_APPEAR, src/pl_main.c:155-170), the fighter stands (appear_wait -> pl_act_set( N_STAND ), src/pl_main.c:175-188)
  * and pl_restart (src/s_play.c:288, src/pl_sub.c:192-226) leaves these values alone. Between that and the first action
- * the character's main (TBL_MAIN, src/pl_main.c:257) runs every frame.
+ * the character's main (TBL_MAIN, src/pl_main.c:233) runs every frame.
  *
  * So an entry of the table is used for a character only when no function of the character's own file that its entrance
  * or its main reaches, and no effect file that they or pl_char_init start for it, writes a member of that name
  * (rr_round_written) with anything but the entry's round-start value: a write of the constant value itself keeps it.
- * The common code between round start and the first action (pl_main.c:179-212 and pl_act.c's
+ * The common code between round start and the first action (pl_main.c:155-188 and pl_act.c's
  * act_stand, act_walk, act_jump and pl_act_set) is checked by hand for each entry, in its comment. An entry marked by_hand
  * is not scanned: the character's own code writes it before the first action only in a way the scan cannot tell keeps
  * the round-start value (a countdown that stops at 0), and its comment cites each of those writes. */
@@ -62,7 +62,7 @@ static const RrRoundEntry rr_round_table[] = {
     {true, 0x13, "mille_shot_flag", 0, {NULL, NULL}, false, false},
     /* pl_w->speed_up_flag (include/pl_work.h:221, offset 0x200) and the two timers it is made from (include/pl_work.h:356-357,
      * 0x3ea and 0x3ec) are 0 by pl_work_init's memset( &act_st, 0, 0x238 ) (src/pl_sub.c, act_st at 0x1d0);
-     * pl_move_fight makes the flag again from the timers every frame (src/pl_main.c:285-288). Of the common code only
+     * pl_move_fight makes the flag again from the timers every frame (src/pl_main.c:261-264). Of the common code only
      * pl_dmg.c writes them (speed_up_set, src/pl_dmg.c:2607-2615, which nothing calls, and the clears at :2571,2585); the
      * characters that set a timer do it in their own file (src/s_pl07.c:2714-2715, src/s_pl0a.c:364, src/s_pl31.c:1539,
      * src/s_pl39.c:2682). Read by shl09_00_move (src/shl09_00.c:188). */
@@ -88,29 +88,29 @@ static const RrRoundEntry rr_round_table[] = {
     /* pl_w->team_no (include/pl_work.h:371) is the player's place in the team, 0 on point: the point starts the match
      * with 0 (pl_work_clear_1p and _2p, src/pl_sub.c:127-133,146-152; vs_sys_init, src/vs_sys.c:68-73, with the point's
      * team_order 0, src/s_play.c:106). The fighter of a preview that is not an assist's is on point. Only a change
-     * writes it again (src/pl_team.c:434-436,570-572,705-709,735,780-795,825-826,919-925,1015-1016 and
-     * src/pl_sub.c:278-279), and a change comes from the player's tag or assist input (src/pl_com.c:607) or from the
+     * writes it again (src/pl_team.c:108-110,244-246,318-324,414-415, src/pl_tag.c:434-438,464,509-524,554-555 and
+     * src/pl_sub.c:278-279), and a change comes from the player's tag or assist input (src/pl_com.c:596) or from the
      * point's KO, which a still opponent does not give. Read by shl11_01_a_move (src/shl11_01.c:164) and
      * shl1f_03_scrap_move (src/shl1f_03.c:298). After the move's end only a tag changes it. */
     {false, -1, "team_no", 0, {NULL, NULL}, false, false},
     /* pl_w->be_flag (include/pl_work.h:39) is set while the work is in the fight: pl_init sets it to 1 on the point
      * (src/pl_sub.c:171). Of the common code only a change clears it on the player who leaves (pl_change_out,
-     * src/pl_sub.c:455-457, from the change actions at src/pl_main.c:1505-1508 and src/pl_team.c:1018-1021; the KO
-     * change, src/pl_sub.c:266-269; the team changes, src/pl_team.c:785,789), and a change comes from the player's input
+     * src/pl_sub.c:455-457, from the change actions at src/pl_main.c:1339-1342 and src/pl_team.c:417-420; the KO
+     * change, src/pl_sub.c:266-269; the team changes, src/pl_tag.c:514,789), and a change comes from the player's input
      * or the point's KO, as for team_no. Read by pls0a_02_move (src/pls0a_02.c:98). After the move's end only a tag
      * changes it. */
     {false, -1, "be_flag", 1, {NULL, NULL}, false, false},
     /* pl_w->disp_flag (include/pl_work.h:100) is 1 on the point: pl_init sets it to be_flag (src/pl_sub.c:171,178). Of the
-     * common code before the first action nothing writes it (src/pl_main.c:179-212; pl_act.c writes only 1, in
+     * common code before the first action nothing writes it (src/pl_main.c:155-188; pl_act.c writes only 1, in
      * pl_stand_ret and pl_jump_ret2, src/pl_act.c:49,101); only a change clears it on the player who leaves
-     * (src/pl_main.c:1505-1508, src/pl_sub.c:266-273,455-458, src/pl_team.c:785,789,1017) and pl_win_team_set on the
+     * (src/pl_main.c:1339-1342, src/pl_sub.c:266-273,455-458, src/pl_tag.c:514,789,416) and pl_win_team_set on the
      * loser (src/pl_sub.c:1823). A character's entrance that writes 1 (src/s_pl05.c:1089) keeps it. Read by
      * shl05_00_move (src/shl05_00.c:128), shl05_02_4_wait (src/shl05_02.c:656) and shl37_01_0_ride
      * (src/shl37_01.c:246). After the move's end only a tag changes it. */
     {false, -1, "disp_flag", 1, {NULL, NULL}, false, false},
     /* pl_w->vital_new (the fighter's life) is 200 on every member of both teams: pl_restart_set at round start
      * (src/s_play.c:288 -> src/pl_sub.c:192-226, :214; a team's Abyss partner gets 0 at :217-219, Abyss is out of the
-     * editor's scope). Of the common code before the first action nothing writes it (src/pl_main.c:179-212, pl_act.c).
+     * editor's scope). Of the common code before the first action nothing writes it (src/pl_main.c:155-188, pl_act.c).
      * It falls only by a hit of the opponent's (src/pl_dmg.c:436-443,1192-1199,2366 and hold_damage :2299-2310), which a
      * still opponent does not give, and by the fighter's own vital_sub (src/pl_dmg.c:2263-2279, through vital_add with
      * a negative amount, :2225,2246). A heal (vital_add, vital_add_dmg, src/pl_dmg.c:2220-2260) stops at vital_red,
@@ -146,14 +146,14 @@ static const RrRoundEntry rr_round_table[] = {
     {false, 0x0a, "tlocal[18]", 0, {NULL, NULL}, true, false},
     {false, 0x0a, "tlocal[19]", 0, {NULL, NULL}, true, false},
     /* pl_w->jump_dir (include/pl_work.h) is -1 when the fighter first stands: appear_wait's pl_act_set( N_STAND )
-     * (src/pl_main.c:211) runs act_stand, which writes -1 (src/pl_act.c:1328). Of the common code only actions write it
-     * otherwise, each on the player's input or a hit: the walk (src/pl_act.c:1360, src/pl_main.c:472-475, by the stick
+     * (src/pl_main.c:187) runs act_stand, which writes -1 (src/pl_act.c:1328). Of the common code only actions write it
+     * otherwise, each on the player's input or a hit: the walk (src/pl_act.c:1360, src/pl_main.c:448-451, by the stick
      * held back or forward; a walk that ends with the stick released stands again, :506-507, and act_stand writes -1),
      * the jumps (src/pl_act.c:351,1381-1383,1554-1560), the dashes (:1464,1500,1510), the escape (:1734), jump_ret_set
-     * (:134), the throw, get-up, fall and change actions (src/pl_main.c:443,826,1194,1448), the damage actions
+     * (:134), the throw, get-up, fall and change actions (src/pl_main.c:419,802,1194,1282), the damage actions
      * (src/pl_dm.c) and the computer's scripts (src/em_script.c, cpu_flag only). The scan checks the character's own
      * code. So it is false when the move's command is finished from a walk (a charge's held back walks back:
-     * act_walk's pl_cmd_atck_ck starts the special with jump_dir 1, src/pl_main.c:489) or from any other of those
+     * act_walk's pl_cmd_atck_ck starts the special with jump_dir 1, src/pl_main.c:465) or from any other of those
      * actions; the preview gives the command's directions no frames (in line with the stand at the move's start,
      * routine_run_tail.c start_stance), so this is one version of the game's. An air special's preview starts from a
      * neutral normal jump (the user's ruling), whose act_jump writes -1 as well (src/pl_act.c:1381); a run that gives
@@ -170,7 +170,7 @@ static const RrRoundEntry rr_round_table[] = {
     {true, 0x11, "charge_flag", 0, {NULL, NULL}, false, false},
     /* An assist's partner. Round start sets the work of every member of the team, not the point's only (pl_init's loop
      * over j, src/pl_sub.c:168-181 -> pl_work_set -> pl_work_init's tlocal_clear, :408). The call-in writes none of the
-     * partner's tlocal (change_delay, src/pl_team.c:952-989; act_change_assist, src/pl_main.c:1652-1696, and its
+     * partner's tlocal (change_delay, src/pl_team.c:351-388; act_change_assist, src/pl_main.c:1486-1530, and its
      * pl_assist_in_set, src/pl_act.c:1177-1209); only a change into the point sets it again (pl_change_set's
      * pl_tlocal_init, src/pl_sub.c:415-420). So a member's tlocal holds its round-start value until that member has
      * acted on point, which an ordinary assist preview assumes as the point's preview assumes it of the point. */
@@ -225,8 +225,8 @@ static const RrRoundEntry rr_round_table[] = {
     {true, 0x1d, "shield_flag", 0, {NULL, NULL}, false, false},
     /* pl_w->wall_ng_timer and wall_wide_timer (include/pl_work.h:210,315, offsets 0x1f4 and 0x324) are 0 by
      * pl_work_init's memset( &act_st, 0, 0x238 ) (src/pl_sub.c, act_st at 0x1d0). The common code before the first
-     * action only counts them down while above 0 (src/pl_main.c:295-296); every other common write is a tag or an
-     * assist's change action (src/pl_main.c:1365-1824, src/pl_team.c:489-759), a hit (src/pl_dm.c:621,756) or a bounce
+     * action only counts them down while above 0 (src/pl_main.c:271-272); every other common write is a tag or an
+     * assist's change action (src/pl_main.c:1199-1658, src/pl_team.c:163-281, src/pl_tag.c:337-488), a hit (src/pl_dm.c:621,756) or a bounce
      * (src/pl_bounce.c:411), none of which the fighter on point meets before its first action; the characters that
      * set one do it in their own files, which the scan checks. Read by pl_wall_ck (src/pl_sub.c:1095-1096): a flier's
      * height under the still opponent (still_rival_wall_y, routine_run_float_eval.c). What would make it false: a tag,

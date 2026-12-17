@@ -4,7 +4,7 @@
 
 | Row | Move | Deltas | Tags | Cause |
 |-----|------|--------|------|-------|
-| `30:norm_2hp` | Omega Red: Crouch HP | hit -12, blk -12 |  | The harness starts P1 72 dots from P2 at the wall. Each hit pushes P1 back (back_step_2): the fourth re-armed hit (tick 44, box 67) starts at 228 dots on hit and 264 on block, against a reach of 218 and 223, and misses. The measured advantage is the third hit's (+4/-3), 12 frames before the last hit the routine re-arms. (situational, `src/dc/training_api.c:16,112,118-121; ports/port/training/training_measure.c:1014-1015,1332; src/pl_dmg.c:177-178,841-848,1022-1040,1325-1331,2516-2527; src/pl_main.c:262-268,909-916; src/pl_dm.c:259-269; src/pl_sub.c:1108-1119; src/chrdef.c:16; src/s_pl30.c:607-618`) |
+| `30:norm_2hp` | Omega Red: Crouch HP | hit -12, blk -12 |  | The harness starts P1 72 dots from P2 at the wall. Each hit pushes P1 back (back_step_2): the fourth re-armed hit (tick 44, box 67) starts at 228 dots on hit and 264 on block, against a reach of 218 and 223, and misses. The measured advantage is the third hit's (+4/-3), 12 frames before the last hit the routine re-arms. (situational, `src/dc/training_api.c:16,112,118-121; ports/port/training/training_measure.c:1014-1015,1332; src/pl_dmg.c:177-178,841-848,1022-1040,1325-1331,2516-2527; src/pl_main.c:238-244,885-892; src/pl_dm.c:259-269; src/pl_sub.c:1108-1119; src/chrdef.c:16; src/s_pl30.c:607-618`) |
 
 ## proj-special (4)
 

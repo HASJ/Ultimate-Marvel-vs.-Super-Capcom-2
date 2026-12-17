@@ -1089,11 +1089,11 @@ void rrx_shot_tail(RrMachine *m, int32_t t)
      * reads them is lost there, with the cause added to its reason.
      *
      * The values routine_run_round.c gave the fighter stay as they are: only the player's next input changes them (a
-     * tag for team_no, be_flag and disp_flag, pl_com.c:607, change_tag at pl_team.c:701-709 and its change_out at
-     * pl_main.c:1505-1508; another special or hyper for the rest, named in each entry's comment), and a preview shows
+     * tag for team_no, be_flag and disp_flag, pl_com.c:596, change_tag at pl_tag.c:430-438 and its change_out at
+     * pl_main.c:1339-1342; another special or hyper for the rest, named in each entry's comment), and a preview shows
      * the move alone, with no input after it. An assist is different: it leaves the fight by itself on that change_out
-     * once its attack is over (team_end_ck, pl_team.c:1108-1121; act_change_assist_end, pl_main.c:1772-1797,
-     * change_type 2; act_change_out's hop, pl_main.c:1381-1511), which routine_run_tail.c (assist_end) steps through
+     * once its attack is over (team_end_ck, pl_team.c:507-520; act_change_assist_end, pl_main.c:1606-1631,
+     * change_type 2; act_change_out's hop, pl_main.c:1215-1345), which routine_run_tail.c (assist_end) steps through
      * to the frame it leaves the screen: be_flag and disp_flag 0. */
     RrTail tail;
     /* The corner scenario (routine_run_run.c, preview_corner_whiff) holds its camera's x at the stage end,

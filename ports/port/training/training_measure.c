@@ -53,7 +53,7 @@ static int g_lie_held; /* the last tick's call found him lying untouched */
 static int g_lie_done; /* something took him out of it in this pass: no more laying down */
 #define TM_ACT_GUARD 18     /* N_GUARD: routine_2 3 is the advancing guard's push on the ground (src/pl_main.c act_guard_back) */
 #define TM_ACT_AIR_GUARD 19 /* N_AIR_GUARD: routine_2 2 is the push in the air (act_air_guard_back) */
-#define TM_ACT_SUPER 29     /* N_SUPER (include/pl_def.h): every hyper's routine is entered through act_st_set(pl_w, N_SUPER) (src/pl_main.c:1739) */
+#define TM_ACT_SUPER 29     /* N_SUPER (include/pl_def.h): every hyper's routine is entered through act_st_set(pl_w, N_SUPER) (src/pl_main.c:1573) */
 #define TM_EARLY_DELAY 8    /* the proof pass of a box that was still on when P1 landed: the air attack pressed this many frames after the jump */
 
 typedef struct TM_JOB {
@@ -677,9 +677,9 @@ static int g_mash_waits;  /* the presses of this job that tm_chain_press held ba
 
 #define TM_N_NML_ATCK 20 /* act_st of a normal attack: N_NML_ATCK, include/pl_def.h:88, set by nml_atck_set (pl_act.c:1032) */
 
-/* The mash specials. com_renda_ck (src/pl_com.c:1034-1085) counts the press edges of one button kind (pl_sw_now, an edge:
+/* The mash specials. com_renda_ck (src/pl_com.c:1023-1074) counts the press edges of one button kind (pl_sw_now, an edge:
    pl_sub.c:767), each within com[1] ticks of the one before, and starts the special at the com[0]th. The command check that
-   calls it runs on every tick, hitstop included (pl_wait_com_ck at pl_main.c:249, before the hitstop test at :259). Three
+   calls it runs on every tick, hitstop included (pl_wait_com_ck at pl_main.c:225, before the hitstop test at :259). Three
    characters call it, all with 4 presses within 10 ticks, and a chain's second press is that button kind for them: */
 #define TM_MASH_PRESSES 4 /* com[0] */
 #define TM_MASH_WINDOW 10 /* com[1]: a press counts when it comes fewer ticks than this after the one before */
@@ -737,7 +737,7 @@ static void tm_chain_press(int digit, uint32_t btn) {
     int mash = tm_mash(btn), tick = 2, last_edge = 0, run = 1, down = 1;
     if (g_chain_tight) {
         /* the game takes the chain (pl_act.c pl_nml_atck_ck) only on a new press: pl_now_lvbt is the press's first tick
-           (pl_sub.c:767), and pl_stop_now keeps one made during hitstop (pl_main.c:262). So release the button for a tick, wait for
+           (pl_sub.c:767), and pl_stop_now keeps one made during hitstop (pl_main.c:238). So release the button for a tick, wait for
            the hitstop, and press once inside it: the chain starts on the first tick after the hitstop, and one press costs the mash
            count only one edge */
         int buffered = 0;
@@ -837,8 +837,8 @@ static void tm_chain_press(int digit, uint32_t btn) {
                 while (tick - last_edge <= TM_MASH_WINDOW) {
                     tm_tick(tm_dir_bits(digit));
                     tick++;
-                    /* a press buffered in the light normal's hitstop (pl_stop_now, pl_main.c:262) starts the chained normal on the
-                       first tick after it (act_nml_atck, pl_main.c:1160): no press follows a chained move that is out */
+                    /* a press buffered in the light normal's hitstop (pl_stop_now, pl_main.c:238) starts the chained normal on the
+                       first tick after it (act_nml_atck, pl_pbgc.c:100): no press follows a chained move that is out */
                     if (tm_chain_out()) {
                         return;
                     }

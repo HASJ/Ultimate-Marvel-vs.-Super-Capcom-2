@@ -1,6 +1,6 @@
 /* Cammy's Killer Bee Assault against a living Ryu: see routine_run_bee.h.
  *
- * Frame order (src/all_move.c:15-53, src/pl_team.c:185-224, src/hit.c:38-46): pl_list_set builds the move list starting
+ * Frame order (src/all_move.c:15-53, src/pl_tag.c:184-223, src/hit.c:38-46): pl_list_set builds the move list starting
  * with side game_timer0 & 1 (a caught player goes to the second list), the players move, pl_push_ck, the effect lists,
  * scr_move, then the hit check. Cammy's routine is interpreted by the machine; everything of Ryu's and the camera is
  * here, from the lines cited at each function.
@@ -464,7 +464,7 @@ static RrStatus ryu_buttobi(RrMachine *m, RrBee *g)
     return RS_OK;
 }
 
-/* pl_main.c:2117-2198 caught_slam for a victim that stays alive and is knocked down (dm_no 2). */
+/* pl_tag.c:710-777, pl_main.c:1873-1886 caught_slam for a victim that stays alive and is knocked down (dm_no 2). */
 static RrStatus ryu_slam(RrMachine *m, RrBee *g)
 {
     RrWork *f = m->fighter;
@@ -543,7 +543,7 @@ static RrStatus ryu_slam(RrMachine *m, RrBee *g)
     }
 }
 
-/* pl_main.c:1895-1929 pl_caught. catch_no 0xc6 carries CATCH_ESC_NG, so pl_catch_escape cannot break the hold. */
+/* pl_main.c:1729-1763 pl_caught. catch_no 0xc6 carries CATCH_ESC_NG, so pl_catch_escape cannot break the hold. */
 static RrStatus ryu_caught(RrMachine *m, RrBee *g)
 {
     RrWork *f = m->fighter;
@@ -583,7 +583,7 @@ static RrStatus ryu_caught(RrMachine *m, RrBee *g)
     return RS_OK;
 }
 
-/* pl_main.c:222-318 for the dummy. */
+/* pl_main.c:198-294 for the dummy. */
 static RrStatus ryu_move(RrMachine *m, RrBee *g)
 {
     RrStatus st;
@@ -651,7 +651,7 @@ RrStatus rr_bee_after(RrMachine *m, int32_t t, bool stopped)
     RrStatus st = RS_OK;
     (void)stopped;
     if (!g) return RS_OK;
-    /* the fighter's own wall check (pl_main.c:299) */
+    /* the fighter's own wall check (pl_main.c:275) */
     float fx, fy;
     int64_t wng, wwd;
     if (!rrv_get_float(m, f, "pos.x", &fx) || !rrv_get_float(m, f, "pos.y", &fy) || !rrv_get_int(f, "wall_ng_timer", &wng) ||
@@ -672,7 +672,7 @@ RrStatus rr_bee_after(RrMachine *m, int32_t t, bool stopped)
         }
     }
     /* A caught player moves after the fighter: in the second list, or again through the left-out pass on the pass
-     * that catches him (pl_team.c:193-218). */
+     * that catches him (pl_tag.c:193-217). */
     if ((!g->moved || g->v.r1 == RRV_PL_CAUGHT) && (st = ryu_move(m, g)) != RS_OK) return st;
     if (!rrv_get_float(m, f, "pos.x", &fx)) return rr_unknown("Killer Bee Assault: the fighter's position is unknown at tick %d", t);
     /* pl_push_ck (pl_sub.c:565-675) never acts: the fighter keeps push_ng_timer set from the first dive on, and before

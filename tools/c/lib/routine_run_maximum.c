@@ -2,9 +2,9 @@
  *
  * The fighter's own routines (src/s_pl0c.c:1984-2493, src/dm00_05.c) run in the interpreter. What is native here is the
  * opponent and the engine around both players, each with its source:
- *   - the frame order: pl_list_set (src/pl_team.c:260-292), both players, pl_push_ck, the effect lists, scr_move, the
+ *   - the frame order: pl_list_set (src/pl_tag.c:259-291), both players, pl_push_ck, the effect lists, scr_move, the
  *     CHAIN_DM list, then hit_ck0 (src/all_move.c:15-53);
- *   - the opponent's pl_move_fight (src/pl_main.c:222-318): hit stop with dm_ko_shake (src/pl_dmg.c:2530), the idle
+ *   - the opponent's pl_move_fight (src/pl_main.c:198-294): hit stop with dm_ko_shake (src/pl_dmg.c:2530), the idle
  *     stand, pl_dm_move -> dm_buttobi_move (src/pl_dm.c:277-346), dm_blow_move (src/pl_dmg.c:2029), pl_wall_ck
  *     (src/pl_sub.c:1089-1120);
  *   - the hit: hit_ck_side / hit_ck_work / hit_set (src/hit.c:58-180) with rr_contact_boxes, pl_hit_ck
@@ -13,7 +13,7 @@
  *     (src/pl_dmg.c:997-1010, 1293-1307, 1735-1911), the damage animations (src/pl_dmg.c:1714-1757,
  *     src/pl_dm.c:1385-1407) stepped as pl_char_set / pl_char_move do (src/pl_char.c:97-137);
  *   - the end of the flash (src/hyper_ef.c:75-99);
- *   - the fighter's hit stop, pl_stage_end_ck (src/pl_sub.c:1162-1215) and the skipped wall check (src/pl_main.c:297);
+ *   - the fighter's hit stop, pl_stage_end_ck (src/pl_sub.c:1162-1215) and the skipped wall check (src/pl_main.c:273);
  *   - the camera: scr_mode_move's fly-screen follow, scr_x_stop, scr_x_normal, scr_x_pl2, scr_y_pl2 and the other
  *     y modes the move sets (src/scr.c:842-1035, 1377-1418).
  *
@@ -161,7 +161,7 @@ RrStatus rr_maximum_setup(RrMachine *m, const RrRunOpts *opts)
     return st;
 }
 
-/* ---- the opponent's frame (pl_main.c:222-318) ---- */
+/* ---- the opponent's frame (pl_main.c:198-294) ---- */
 
 /* pl_dm.c:1385-1407 */
 static RrStatus ryu_dir_char(RrMaximum *g, int base)

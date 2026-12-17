@@ -38,7 +38,7 @@ Dropped (21): the taunt that does 1 damage and cannot kill (`pl1b_at_chouhatsu`,
 - Sources: GameFAQs 11297 Stuc2k (lines 252-256, 496-503, 563-566), not stated as tested.
 - Versions in the sources: not stated.
 - Cause: (a) and (c) are the original one-air-action rule: a block in a normal jump spent the air guard until landing (`jump_atck_ck`, `src/pl_act.c:1051-1057`), and an incoming tag-in was a normal jump too. (b) is an assist's block stun followed by the DB+HK cross-up of 1b-U1. Confidence: high for the rule, not tested for the strings.
-- In our build: no for the rule-based breaks. `jump_guard_ck` returns 1 always (`src/pl_act.c:1041-1045`) and `pl_entry_land_ck` (`src/pl_main.c:1353`) gives an incoming fighter 8 frames of auto guard on landing. The cross-up of (b) stays (1b-U1), and so does the Hazan Tenshou Kyaku flash rule (SYS-U1).
+- In our build: no for the rule-based breaks. `jump_guard_ck` returns 1 always (`src/pl_act.c:1041-1045`) and `pl_entry_land_ck` (`src/pl_main.c:1187`) gives an incoming fighter 8 frames of auto guard on landing. The cross-up of (b) stays (1b-U1), and so does the Hazan Tenshou Kyaku flash rule (SYS-U1).
 - The mod today: system.md, Guard: "No limit of one air guard per normal jump"; "No unblockable incoming setups".
 - Fix idea: none.
 - Recommendation: **covered**: the rule is gone; the cross-up half is the technique of 1b-U1.
@@ -84,7 +84,7 @@ Dropped (21): the taunt that does 1 damage and cannot kill (`pl1b_at_chouhatsu`,
 - How: air d+HK, on the opponent or a guard.
 - Sources: wiki Chun-Li, Normal Moves and General Info (assist tricks).
 - Versions in the sources: not stated.
-- Cause: `lever_atck2_fall` waits for `hit_flag` (a hit or a guard), then `lever_atck2_bound` sets `jump_atk_cnt = JATK_ONE` and `jump_com_cnt = 0` when the bounce ends (`src/s_pl1b.c:835-880`). `jump_atck_ck` (`src/pl_act.c:1049`) reads both. `partner_ck` has no counter per jump (`src/pl_com.c:1021-1118`), so the "assist counter" of the wiki is the air action counter or no longer exists in the mod. Confidence: high for the counters, not found for the assist count.
+- Cause: `lever_atck2_fall` waits for `hit_flag` (a hit or a guard), then `lever_atck2_bound` sets `jump_atk_cnt = JATK_ONE` and `jump_com_cnt = 0` when the bounce ends (`src/s_pl1b.c:835-880`). `jump_atck_ck` (`src/pl_act.c:1049`) reads both. `partner_ck` has no counter per jump (`src/pl_com.c:1010-1107`), so the "assist counter" of the wiki is the air action counter or no longer exists in the mod. Confidence: high for the counters, not found for the assist count.
 - In our build: yes.
 - The mod today: assists can be called in any jump and at any time (system.md "Assists"), so the extra call is not a difference.
 - Fix idea: none.

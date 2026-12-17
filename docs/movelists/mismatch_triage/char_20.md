@@ -4,7 +4,7 @@
 
 | Row | Move | Deltas | Tags | Cause |
 |-----|------|--------|------|-------|
-| `20:norm_5hp` | Felicia: Stand HP | blk -7 |  | The harness starts P1 72 dots from P2 at the wall. On block the first two hits push P1 back 31 and 24 dots (back_step_2), so the third hit (tick 19, box 41) starts at 127 dots against a reach of 118 and misses; the measured block is the second hit's (-7). On hit P2 spends the first steps after dm_ko_shake, the third hit lands at 96 dots, and the hit column is the third hit's (+7). (situational, `src/dc/training_api.c:16,112,118-121; ports/port/training/training_measure.c:1014-1015,1332; src/pl_dmg.c:177-178,841-848,1022-1040,1325-1331,2516-2527; src/pl_main.c:262-268,909-916; src/pl_dm.c:259-269; src/pl_sub.c:1108-1119; src/chrdef.c:16; src/s_pl20.c:619-631`) |
+| `20:norm_5hp` | Felicia: Stand HP | blk -7 |  | The harness starts P1 72 dots from P2 at the wall. On block the first two hits push P1 back 31 and 24 dots (back_step_2), so the third hit (tick 19, box 41) starts at 127 dots against a reach of 118 and misses; the measured block is the second hit's (-7). On hit P2 spends the first steps after dm_ko_shake, the third hit lands at 96 dots, and the hit column is the third hit's (+7). (situational, `src/dc/training_api.c:16,112,118-121; ports/port/training/training_measure.c:1014-1015,1332; src/pl_dmg.c:177-178,841-848,1022-1040,1325-1331,2516-2527; src/pl_main.c:238-244,885-892; src/pl_dm.c:259-269; src/pl_sub.c:1108-1119; src/chrdef.c:16; src/s_pl20.c:619-631`) |
 
 ## adv-special (5)
 

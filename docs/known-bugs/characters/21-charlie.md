@@ -28,7 +28,7 @@ None documented.
 - Loop: "Also has a nice throw loop." No steps on the wiki. GameFAQs 12846: an OTG `Forward+HK` throw with `c.LK, c.HP` starts a throw loop, "you can only do two throws before you can't do any more"; it can be tech-hit or rolled out of. Reported as taking about two thirds of Cable's life in Dreamcast training. Repeating part: the throw, `c.LK, c.HP`, the throw again, at most twice.
 - Conditions: the first guide: not stated. The second: the victim must not tech hit or roll out.
 - Sources: SuperCombo wiki, Charlie page, section 2; GameFAQs 12846 Nyu-bomber (lines 303-307), tested on the Dreamcast.
-- What ends it in the original: the limit of two throws a combo (`catch_ck` refuses a victim with `catch_cnt >= 2`, `src/hit.c:340`; the count is kept while the victim stays in a combo state, `src/pl_main.c:429-438`), or the victim's tech hit or roll.
+- What ends it in the original: the limit of two throws a combo (`catch_ck` refuses a victim with `catch_cnt >= 2`, `src/hit.c:340`; the count is kept while the victim stays in a combo state, `src/pl_main.c:405-414`), or the victim's tech hit or roll.
 - Against PDS: a loop made only of throws is outside PDS (no `pl_pds_on_hit` for a throw), but the throw limit above ends it at two throws, and `c.LK`, `c.HP` are counted per use. The mod keeps the limit.
 - Recommendation: **covered**: the game's own two-throw limit ends it (not PDS); the damage is large (two thirds of a life in training) but bounded.
 

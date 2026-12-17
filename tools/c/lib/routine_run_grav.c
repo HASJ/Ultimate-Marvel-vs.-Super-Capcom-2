@@ -125,7 +125,7 @@ static RrStatus grav_place(RrMachine *m, RrWork *w, float x)
 }
 
 /* The assist entrance, as rr_heal_setup (src/chrdef.c change_in_ofs_tbl, src/chrmove.c walk_spd_tbl; pl_sub.c:836-855,
- * pl_main.c:501-519): the point partner (Ryu) walks back while the assist drops in; both end where the loop puts them. */
+ * pl_main.c:477-495): the point partner (Ryu) walks back while the assist drops in; both end where the loop puts them. */
 static RrStatus grav_assist_entrance(RrMachine *m, const RrRunOpts *opts, float *x_out, float *point_out)
 {
     CharPropsInts table = {0};

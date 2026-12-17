@@ -134,7 +134,7 @@ static RrStatus coil_wall_ck(RrMachine *m, struct RrCoil *c, RrWork *w)
     return RS_OK;
 }
 
-/* Omega's own pl_wall_ck at the end of pl_move_fight (pl_main.c:299),
+/* Omega's own pl_wall_ck at the end of pl_move_fight (pl_main.c:275),
    after his routine or his hit stop and before the effects. */
 RrStatus rr_coil_after_main(RrMachine *m)
 {
@@ -633,7 +633,7 @@ RrStatus rr_coil_contact(RrMachine *m)
     return apply_hit(m, c, head, &first, agree);
 }
 
-/* ---- the captured Ryu's own tick (pl_main.c:232-318, pl_caught) ---- */
+/* ---- the captured Ryu's own tick (pl_main.c:208-294, pl_caught) ---- */
 
 static RrStatus release(RrMachine *m, struct RrCoil *c, int64_t type)
 {
@@ -684,7 +684,7 @@ RrStatus rr_coil_victim_tick(RrMachine *m)
         if (timer > 0) rrv_put_int(e, "catch_ng_timer", timer - 1);
         if (r1 == RRV_PL_DAMAGE) return rr_unknown("coil victim left hit stop before the capture");
         if (r1 != RRV_PL_CAUGHT) return rr_unknown("coil victim in an unmodeled routine");
-        /* pl_caught, pl_main.c:1895-1929 */
+        /* pl_caught, pl_main.c:1729-1763 */
         int64_t vital, ty, whs, wch, wcf, r3, et;
         rrv_put_int(e, "hop_active", 0); rrv_put_int(e, "fly_flag", 0); rrv_put_int(e, "push_ng_timer", 1);
         if (!rrv_get_int_dflt(e, "vital_new", &vital)) return rr_unknown("coil victim vitality unknown");

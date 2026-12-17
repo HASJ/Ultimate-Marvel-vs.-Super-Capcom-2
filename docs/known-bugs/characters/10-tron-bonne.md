@@ -69,7 +69,7 @@ None documented. (Joo's "Lunch Rush = unavoidable" is a knockdown table row, not
 - How: Lunch Rush (D, DF, F + 2P) on point or by DHC: the Kobuns come out only if the gun hit. In a team hyper combo (`team_type` 4 or 5) they always come out.
 - Sources: wiki Tron_Bonne ("Lunch Rush", "Hyper Lunch Rush" entries, the page contradicts itself).
 - Versions in the sources: not stated.
-- Cause: `lunch_hit_wait` (`src/s_pl10.c:1978-1989`): `if( catch_hit_ck( pl_w ) || pl_w->team_type == 4 || pl_w->team_type == 5 ) routine_2 ++` (the Servbots are fired in `lunch_shot`), `else if( pl_w->cg_type != 1 ) routine_2 += 2` (skips them). `catch_hit_ck` (`:2650-2662`) needs `PL_DAMAGE`, no guard, the opponent on point, not down, alive. `team_type` 5 is set on the partners of a team hyper (`src/pl_team.c:1052`). Confidence: high.
+- Cause: `lunch_hit_wait` (`src/s_pl10.c:1978-1989`): `if( catch_hit_ck( pl_w ) || pl_w->team_type == 4 || pl_w->team_type == 5 ) routine_2 ++` (the Servbots are fired in `lunch_shot`), `else if( pl_w->cg_type != 1 ) routine_2 += 2` (skips them). `catch_hit_ck` (`:2650-2662`) needs `PL_DAMAGE`, no guard, the opponent on point, not down, alive. `team_type` 5 is set on the partners of a team hyper (`src/pl_team.c:451`). Confidence: high.
 - In our build: yes.
 - The mod today: nothing.
 - Fix idea: none.

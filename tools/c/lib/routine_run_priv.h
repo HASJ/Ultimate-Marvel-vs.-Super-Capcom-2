@@ -166,7 +166,7 @@ typedef struct RrTailX {
     int64_t dir;
     const char *why, *sx_why;
 } RrTailX;
-/* storm: Storm's EX0 runs before pl_jump_move each frame of the fall (src/pl_main.c:556): storm_h is ground_ck's
+/* storm: Storm's EX0 runs before pl_jump_move each frame of the fall (src/pl_main.c:532): storm_h is ground_ck's
  * height and storm_top the stage's top (src/o_sub1.c:171-178). */
 typedef struct RrTailFall {
     bool on, storm;

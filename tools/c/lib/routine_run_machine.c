@@ -228,7 +228,7 @@ RrMachine *rr_machine_new(const StrMap *funcs, const StrMap *tables, const StrMa
         if (opts.airborne == 0 && !opts.normal_init)
             calc_map_set(fighter->fields, calc_sym("pl_stance"), calc_int(0));
         if (opts.airborne == 1 && opts.preview_jump) {
-            /* pl_act.c:1373-1397, pl_main.c:529-565: takeoff is
+            /* pl_act.c:1373-1397, pl_main.c:505-541: takeoff is
              * Char_Jump 0/1/2, before attack setup replaces it. */
             calc_map_set(fighter->fields, calc_sym("char_no.b.grp"), calc_int(1));
             calc_map_set(fighter->fields, calc_sym("char_no.b.no"),
@@ -492,7 +492,7 @@ RrMachine *rr_machine_new(const StrMap *funcs, const StrMap *tables, const StrMa
             (data->char_id == 0x12 && opts.assist_sp_type == 0))
             calc_map_set(fighter->fields, calc_sym("team_no"), calc_int(1));
         /* Amingo's assist: the partner's team_no is its slot, 1 or 2 (vs_sys_work.team_w[pl_no][idx], idx 1..2, which
-         * the call-in does not write: change_delay, src/pl_team.c:952-989). shl15_00_set copies it into the shot's
+         * the call-in does not write: change_delay, src/pl_team.c:351-388). shl15_00_set copies it into the shot's
          * id (src/shl15_00.c:19), shl15_00_part_set copies that (:37), and the shot only compares the two
          * (src/shl15_00.c:131,209,283), so slot 1 and slot 2 give the same track; the preview shows the first partner,
          * one version. Nothing else an assist's preview reaches branches on the slot: Amingo's own files read team_no
@@ -2327,7 +2327,7 @@ static RrStatus rr_call_expr(RrMachine *m, const RrExpr *n, CalcMap *vars, const
  * preview reads the clock as the convention below does, (tick - 1) & 15. (A shot's code reads rrx_preview_clock.)
  * - hyper_rock_burst, s_pl1c.c:3892 and hyper_roll_burst, s_pl1d.c:3794: pl_w->dir = Sys->game_timer0 & 1; during
  *   the hyper only pls1c_00_t6 reads it back, to pick ew->disp_flag (pls1c_00.c:294-303); the other readers of a
- *   fighter's dir (pl_fly.c:80-123, dir_move of Beat s_pl1c.c:3262-3264, em_script.c:635, pl_com.c:215,258) run
+ *   fighter's dir (pl_fly.c:80-123, dir_move of Beat s_pl1c.c:3262-3264, em_script.c:635, pl_com.c:204,247) run
  *   outside the hyper and write dir first or are not reached in a preview. */
 static bool rr_clock_picks_look(CalcSym fn)
 {
@@ -3578,7 +3578,7 @@ static void shield_turn(int16_t ox, int16_t oy, int64_t rot, int64_t rox, int64_
  * preview's premises (no hit lands): pl_work_clear zeroes his work (src/pl_sub.c:129,148) and pl_work_set his rot
  * (:298); pl_act_set zeroes rot[2] again at each action (src/pl_act.c:1304), Captain America's own code never writes
  * them (src/s_pl0b.c), and the other writes to a fighter's are his being caught or hit (src/pl_dm.c:25-31,68,105,
- * src/pl_main.c:2576 and the rot[2] = 0 of the damage paths) or another fighter's own code (src/s_pl03.c:2002-2014,
+ * src/pl_main.c:2264 and the rot[2] = 0 of the damage paths) or another fighter's own code (src/s_pl03.c:2002-2014,
  * src/s_pl14.c:1811-1812, src/s_pl32.c:2279). False if he were hit or caught before the shield is drawn. */
 typedef struct ShieldPl { float x, y; int64_t dir, rot, rox, roy; } ShieldPl;
 static RrStatus shield_int0(RrMachine *m, RrWork *w, const char *name, bool *ok, int64_t *out)
@@ -4266,7 +4266,7 @@ RrStatus routine_run_call_named(RrMachine *m, CalcSym name, const CalcVal *args,
     /* burst_ef.c:368-420: burst_set only allocates CHAIN_EF works (burst_smoke/ring/flash/spark_set, which
      * write the new work), counts them in vs_sys_work.burst_cnt and draws nlRand; its first argument is
      * only read (burst_ef.c:373-379, 191-192). Nothing of the fighter or of the shot changes, so in a
-     * preview every caller (pl_main.c:2799, pl_appear.c:80, shl13_00.c, shl33_02.c:189) can skip it. */
+     * preview every caller (pl_main.c:2487, pl_appear.c:80, shl13_00.c, shl33_02.c:189) can skip it. */
     if (m->preview && !strcmp(name, "burst_set") && n == 4 && routine_run_is_work(args[0])) {
         *out = calc_none();
         return RS_OK;
@@ -4613,7 +4613,7 @@ RrStatus routine_run_call_named(RrMachine *m, CalcSym name, const CalcVal *args,
         routine_run_is_work(args[0]) && args[0].u.work == m->fighter &&
         args[1].kind == CV_INT && args[1].u.i == 0)
         return RS_MOVE_END;
-    /* pl_com.c:912-970,1319-1351. The representative fresh standing
+    /* pl_com.c:901-959,1229-1261. The representative fresh standing
      * command uses consecutive direction changes and a new button on
      * the final direction (timer 14, enough for light or heavy).
      * Validate the actual command array before admitting its final edge;
@@ -5846,7 +5846,7 @@ static bool rr_main_guard_false(const RrMachine *m, CalcSym k)
     return false;
 }
 
-/* The character's main (TBL_MAIN, src/pl_main.c:257) failed in the run, which does not run it again: every frame from
+/* The character's main (TBL_MAIN, src/pl_main.c:233) failed in the run, which does not run it again: every frame from
  * now on the game runs it and the run does not know what it writes, so what it writes is unknown. Except a member the
  * main writes only with one integer constant K (routine_run_main_const_writes) that the fighter holds as K: whatever
  * path the main takes, the member is K after it (Silver Samurai's elem_cnt only sets elem = 0, src/s_pl2f.c:373-376;

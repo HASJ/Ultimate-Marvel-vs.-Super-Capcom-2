@@ -97,7 +97,7 @@
 - How: Zangief throw assist, hold, DHC by delay.
 - Sources: Joo (item 56, "the same family as Guile's air HC").
 - Versions in the sources: not stated.
-- Cause: `change_hyper` (`src/pl_team.c:1078-1084`) calls `catch_ko_ck` (`src/pl_dmg.c:2525-2534`), which runs `dm_ko_set3` (`:2258-2272`) on a victim whose `catch_type` is 0 or 13: a launch (`dm_no` 22, `recover_ng_flag` 1). Confidence: high.
+- Cause: `change_hyper` (`src/pl_team.c:477-483`) calls `catch_ko_ck` (`src/pl_dmg.c:2525-2534`), which runs `dm_ko_set3` (`:2258-2272`) on a victim whose `catch_type` is 0 or 13: a launch (`dm_no` 22, `recover_ng_flag` 1). Confidence: high.
 - In our build: yes.
 - The mod today: PDS leaves holds as they are.
 - Fix idea: none.
