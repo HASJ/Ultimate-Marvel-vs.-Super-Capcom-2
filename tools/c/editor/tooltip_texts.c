@@ -806,25 +806,25 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     },
     {
         "pds_group",
-        "PDS repeat group (0..255) for this hit row in src/pl_pds.c pds_move_opts[]. 0 uses the engine default "
+        "PDS repeat group (0..255) for this hit row in pds_move_opts[] (src/rules/pds_move_opts.h). 0 uses the engine default "
         "(specials share by pl_sp_type; normals/assists count per row). Rows with the same non-zero group share a "
         "single repeat counter per combo.\nRead by: src/pl_pds.c:pl_pds_on_hit",
     },
     {
         "pds_free_uses",
-        "PDS free uses override (0..255) for this hit row in src/pl_pds.c pds_move_opts[]. 0 uses the default (3 free "
+        "PDS free uses override (0..255) for this hit row in pds_move_opts[] (src/rules/pds_move_opts.h). 0 uses the default (3 free "
         "uses before PDS steps begin). Set both fields to 0 to remove the override.\n"
         "Read by: src/pl_pds.c:pl_pds_on_hit",
     },
     {
         "btn_pds_share",
-        "Assigns one shared non-zero group ID across every hit row of the selected move in src/pl_pds.c "
-        "pds_move_opts[], preserving each row's free uses.",
+        "Assigns one shared non-zero group ID across every hit row of the selected move in "
+        "pds_move_opts[] (src/rules/pds_move_opts.h), preserving each row's free uses.",
     },
     {
         "btn_pds_split",
-        "Assigns distinct explicit non-zero group IDs across every hit row of the selected move in src/pl_pds.c "
-        "pds_move_opts[], so versions or multi-part attacks are counted separately by PDS.",
+        "Assigns distinct explicit non-zero group IDs across every hit row of the selected move in "
+        "pds_move_opts[] (src/rules/pds_move_opts.h), so versions or multi-part attacks are counted separately by PDS.",
     },
     {
         "pds_install",

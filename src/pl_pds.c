@@ -45,8 +45,7 @@ static const PDS_RULE pds_rules[] = {
 
 /* Per-move overrides (group & free uses). Move editor owns the region between the two marks. */
 static const PDS_OPT pds_move_opts[] = {
-	/* PDS_OPTS_BEGIN */
-	/* PDS_OPTS_END */
+#include "rules/pds_move_opts.h"
 	{ 0xff, 0xff, 0, 0 },	/* the end */
 } ;
 
