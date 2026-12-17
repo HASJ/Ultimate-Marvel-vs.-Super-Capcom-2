@@ -66,7 +66,7 @@ static char *spliced(const char *root, const char *rel)
     return text;
 }
 
-/* a scratch root without the row files that write_file made (src/rules/*.h) */
+/* a scratch root without the row files that write_file made (src/rules/<table>.h) */
 static void remove_row_files(const char *root)
 {
     for (int f = 0; f < SRC_FILE_COUNT; f++) {
