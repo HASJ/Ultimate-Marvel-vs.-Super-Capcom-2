@@ -29,6 +29,14 @@ typedef struct WORK_FAIL {
 static WORK_FAIL work_fail_ring[WORK_FAIL_MAX] ;
 static unsigned work_fail_wr, work_fail_rd ;
 
+/* the work's list by its name (include/hit_work.h): the kind of work being made, which is all the allocator knows of it when no neighbour is given */
+static const char *work_fail_kind( int chain_no )
+{
+	static const char *const name[] = { "PL", "SHL", "SHL_ST", "PLS", "PLS_ST", "SET", "BACK", "EF", "MARK", "FINISH", "DM", "PIT", "FRONT", "PAUSE" } ;
+
+	return chain_no >= 0 && chain_no < ( int )( sizeof name / sizeof name[0] ) ? name[chain_no] : "?" ;
+}
+
 static int work_fail_trace_on( void )
 {
 	static int on = -1 ;
@@ -48,8 +56,8 @@ static void work_fail_log( PLAYER_WORK *m_work, Uint8 chain_no, void *ra )
 	f->chain_no = chain_no ;
 	f->ra = ( unsigned long )ra ;
 	if( work_fail_wr - work_fail_rd > WORK_FAIL_MAX ) work_fail_rd = work_fail_wr - WORK_FAIL_MAX ;
-	if( f->ef < 0 ) host_log( "WORKFAIL f=%u ef=- chain=%d ra=0x%lx wg=0x%lx rest=%d free=%d", f->frame, f->chain_no, f->ra, ( unsigned long )work_get, work_rest_cnt, Work_free_ctr ) ;
-	else host_log( "WORKFAIL f=%u ef=%04x chain=%d ra=0x%lx wg=0x%lx rest=%d free=%d", f->frame, f->ef, f->chain_no, f->ra, ( unsigned long )work_get, work_rest_cnt, Work_free_ctr ) ;
+	if( f->ef < 0 ) host_log( "WORKFAIL f=%u ef=- chain=%d kind=%s ra=0x%lx wg=0x%lx rest=%d free=%d", f->frame, f->chain_no, work_fail_kind( f->chain_no ), f->ra, ( unsigned long )work_get, work_rest_cnt, Work_free_ctr ) ;
+	else host_log( "WORKFAIL f=%u ef=%04x chain=%d kind=%s ra=0x%lx wg=0x%lx rest=%d free=%d", f->frame, f->ef, f->chain_no, work_fail_kind( f->chain_no ), f->ra, ( unsigned long )work_get, work_rest_cnt, Work_free_ctr ) ;
 }
 
 /* the failures not yet taken, one line each ("ef=3401 chain=1 ra=0x.. wg=0x.."), into buf; the length (0 for none) */
@@ -61,11 +69,11 @@ int work_fail_take( char *buf, int cap )
 	buf[0] = 0 ;
 	while( work_fail_rd != work_fail_wr ){
 		const WORK_FAIL *f = &work_fail_ring[work_fail_rd % WORK_FAIL_MAX] ;
-		char line[96] ;
+		char line[112] ;
 		int len ;
 
-		if( f->ef < 0 ) len = sprintf( line, "%sef=- chain=%d ra=0x%lx wg=0x%lx", n ? "\n" : "", f->chain_no, f->ra, ( unsigned long )work_get ) ;
-		else len = sprintf( line, "%sef=%04x chain=%d ra=0x%lx wg=0x%lx", n ? "\n" : "", f->ef, f->chain_no, f->ra, ( unsigned long )work_get ) ;
+		if( f->ef < 0 ) len = sprintf( line, "%sef=- chain=%d kind=%s ra=0x%lx wg=0x%lx", n ? "\n" : "", f->chain_no, work_fail_kind( f->chain_no ), f->ra, ( unsigned long )work_get ) ;
+		else len = sprintf( line, "%sef=%04x chain=%d kind=%s ra=0x%lx wg=0x%lx", n ? "\n" : "", f->ef, f->chain_no, work_fail_kind( f->chain_no ), f->ra, ( unsigned long )work_get ) ;
 		if( n + len >= cap ) break ;
 		strcpy( buf + n, line ) ;
 		n += len ;

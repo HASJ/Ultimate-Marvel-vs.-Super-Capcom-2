@@ -2305,8 +2305,17 @@ static int tm_reset_and_setup(const TM_JOB* job, int far) {
     }
     tm_enter_form(setup);
     n = tm_setup_int(setup, "gauge:", 0);
-    for (f = 0; n > 0 && f < 240 && g_snap.sides[0].gauge_level < n; f++) {
+    if (n > 0 && !g_auto_gauge) {
+        /* with the training's auto gauge off (gauge_off) nothing fills the gauge, so waiting for the level would run 240 ticks and leave the
+           reset's level 1; the level is set as gauge2: sets P2's (MVC2_CS_GAUGE: level n, 0 points within it) */
+        if (!g_api->set_char_state(0, MVC2_CS_GAUGE, n, 0)) {
+            tm_f5_err(job, "gauge: the game refused the gauge");
+        }
         tm_tick(0u);
+    } else {
+        for (f = 0; n > 0 && f < 240 && g_snap.sides[0].gauge_level < n; f++) {
+            tm_tick(0u);
+        }
     }
     if (tm_setup_has(setup, "cs:")) {
         int kind = 0, a = 0, b = 0;
@@ -3264,6 +3273,7 @@ static void tm_run_probe(const TM_JOB* job, TM_RESULT* res) {
         fprintf(tm_trace_out(), "PROBE %s start x=%.1f/%.1f vit2=%d p2: dm_flag=%d act=%d r1=%d p1: act=%d dir=%d\n", job->move_id, g_snap.fighters[g_p1_wn].x,
                 g_snap.fighters[g_p2_wn].x, g_snap.fighters[g_p2_wn].vital, g_snap.fighters[g_p2_wn].dm_flag, g_snap.fighters[g_p2_wn].act_st,
                 g_snap.fighters[g_p2_wn].routine_1, g_snap.fighters[g_p1_wn].act_st, g_snap.fighters[g_p1_wn].dir);
+        fprintf(tm_trace_out(), "GAUGE p1=%d:%d p2=%d:%d\n", g_snap.sides[0].gauge_level, g_snap.sides[0].gauge, g_snap.sides[1].gauge_level, g_snap.sides[1].gauge); /* level:points at the pass's start (the gauge: token, the training's auto gauge) */
     }
     if (g_trace && g_have_snap) {
         int bi; /* P1's throw box and P2's catch boxes at the start: whether a throw is in reach */
