@@ -28,7 +28,7 @@ Dropped (31): ordinary properties (HVB missing a crouching opponent at point bla
 - In our build: yes, shown in round 3: Cable stays in the pin pose with the green hyper background to the end of the 800-frame pass; without the Time Flip presses he falls and stands.
 - The mod today: nothing.
 - Fix idea: the fix of the first link (release the web victim, code-garnet.md) removes this.
-- Recommendation: **fix**: with the Venom and Hood fix; no separate Cable change.
+- Recommendation: **keep** (the user, 2026-12-17, with [SYS-G3](../system.md) and [0e-G1](0e-venom.md)): the Time Flip freeze in the Venom/Hood glitch stays; no separate Cable change.
 
 ### 17-G3 Upside-down Hyper after Omega Red's attack
 - What happens: Cable performs a hyper upside down after recovering from Omega Red's attack.
@@ -63,7 +63,7 @@ Dropped (31): ordinary properties (HVB missing a crouching opponent at point bla
 - In our build: the unblockable exists once P2's `hit_stop` is forced (round 5, `set:147:p2.hit_stop:1:1` is the smallest write that does it; Cable's air Hyper Viper Beam, P2 held in the air at height 190 with back held from tick 100): the beam's first hit lands one tick after the flash-end hit stop runs out and P2 is hit (act 32, the FIRST ATTACK banner, vitality 160 to 141) instead of guarding. No natural route in 8 attempts (rounds 1 to 5): in both routes (a DHC'd Cable and the air route) a defender who presses back at any tick before the beam's first hit guards it (act 18 or 19, chip only), because the press is buffered through the 10 ticks of hit stop (`pl_guard_req_ck`, `pl_stop_now`) and the beam comes 11 ticks (air) or 65 ticks (DHC) after the flash ends, so the one-frame start-up the Cause needs is never reached; one who presses on or after that tick is hit. The sources give the 2009 ports for the report, so a claim from those releases is not ruled out. `hviper_init` has a `BUILD_DATE >= 20000303` branch (`src/s_pl17.c:1342`) that only resets the attack; it is on in the Dreamcast build.
 - The mod today: nothing. `guard_prot_ck` starts only after a guarded first hit; the 8 frames of auto guard (`pl_entry_land_ck`) are only for entries that land.
 - Fix idea: see code-jasper.md (do not give the defender hit stop that blocks the act at the end of the flash, or give an auto guard of N frames when the flash ends). Touches `hyper_ef.c` and affects every hyper.
-- Recommendation: **decide**: it is a system rule (one decision for all hypers, system page). A defender who does nothing before a hyper is hit, which most players accept as a hyper's property; a defender who holds back when the flash starts is not affected.
+- Recommendation: **keep** (the user, 2026-12-17, with [SYS-U1](../system.md)): the system rule for all hypers. A defender who does nothing before a hyper is hit, which most players accept as a hyper's property; a defender who holds back when the flash starts is not affected.
 
 ### 17-U2 Incoming-fighter and guard-break set-ups (j.HP gunshot, jumping HP then AHVB)
 - What happens: a fighter that enters after a KO cannot guard because the original gave one air action per normal jump. The attacker's j.HP bullet, a jump-in attack or the AHVB hits the guard-broken defender. Also a guard break "on the load slowdown" after a KO, and after a tech of an air throw.

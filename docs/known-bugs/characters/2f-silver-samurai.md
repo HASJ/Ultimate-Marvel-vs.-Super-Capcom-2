@@ -52,7 +52,7 @@ The mod's file for him, `docs/balance/marvel/silver-samurai.md`, has one entry: 
 - In our build: yes for Homuraken on point and for Hyper Hyakuretsutou from the Variable Combination, shown in round 4 against a defender who is not in guard when the flash starts; not for the DHC. In round 3 all three routes were guarded with only chip, because P2 held back from tick 0. Homuraken (fire element, `cs:7:1:0`, 236+KK at 120 units): the flash (ticks 19 to 64) gives Ryu 10 ticks of hit stop, the first hit lands at tick 73 inside it, and he takes the full 38 hits (200 to 153) whether he presses back at tick 50 or never; holding back from tick 0, 8, 14 or 18 guards (act 18 from tick 11 to 19), from tick 22 on does not. Plain Raimeiken started the same way is first hit at tick 75, after the hit stop, and is guarded, so it is Homuraken's earlier first hit that lands in the window. Hyper Hyakuretsutou (Variable Combination, Ryu point, Samurai's alpha): flash 94 to 139, first hit at tick 145; P2 holding back from tick 100, 120 or 140 is hit in full, from tick 0, 60 or 80 he guards. The fire element does not survive a DHC (`lw+1c` 0 after a DHC and a tag), so Homuraken is unblockable only on point, not as a DHC partner.
 - The mod today: nothing: guard protection starts only after a guarded hit, the 8 frames of auto guard are for landings.
 - Fix idea: the system fix of code-jasper.md (no 10-frame lock after a flash, or auto guard after it) covers it.
-- Recommendation: **decide**: follows the system rule on flashes; settle that, not the character.
+- Recommendation: **keep** (the user, 2026-12-17, with [SYS-U1](../system.md)): follows the system rule on flashes, which stays.
 
 ## Infinites and loops
 

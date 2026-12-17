@@ -28,7 +28,7 @@ His code is `src/s_pl2b.c`; the Birdie claws are `src/shl2b_00.c` (with `shl2b_0
 - In our build: yes, shown in round 5: Sabretooth on point, Berserker Claw X (`236+PP`) point blank at mid-screen against a Ryu who presses back at tick 97, one tick before the flash starts (the flash is tick 98 to 144): the back is not read, he stands (act 0) through the flash and the claw's four hits take him (act 32, vitality 200 to 153, `GUARDTRACE hit`). With the back held from tick 93 or earlier he is walking back (act 1) and picked up in guard (act 18) at the first contact, chip 1 point (the auto-guarding dummy of rounds 3 and 4 hid it). The DHC the page names is not needed, the point fighter's own claw does it; it is the engine rule applied to this super, the same as the Shockwave (2c-U1) and the Proton Cannon (SYS-U1), not particular to Sabretooth.
 - The mod today: `guard_prot_ck` (`src/pl_dmg.c:666`) guards for the hit stop's length only after a guarded first hit. The 8 frames of auto guard are given only on landing and entry. Nothing is given after a flash.
 - Fix idea: the system fix of `code-jasper.md`: no hit stop that blocks the act for a defender who holds back when the flash ends, or auto guard for the frames after a flash. It touches every hyper.
-- Recommendation: **decide**: a system rule shared by all supers; the user chooses it once (the unblockable DHC is a known technique).
+- Recommendation: **keep** (the user, 2026-12-17, with [SYS-U1](../system.md)): a system rule shared by all supers, chosen once (the unblockable DHC is a known technique).
 
 ## Infinites and loops
 

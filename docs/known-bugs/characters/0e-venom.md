@@ -15,7 +15,7 @@ Common cause of 0e-G1 to 0e-G7: Venom's web grabs the victim with `catch_type` 1
 - In our build: yes, shown in round 1: Venom's Web catches Ryu, Venom is DHC'd into B.B. Hood's Beautiful Memory, and from tick 258 Ryu is back in the normal state (r1 0, walking, jumping) while Hood's sequence still hits him (197 to 189 over 140 ticks): the freed-but-still-hit version, without a total freeze.
 - The mod today: nothing. PDS never counts hyper hits. The mod's counter-tag rule refuses a fighter in a capture, but a victim freed to `PL_NORM` is not in one.
 - Fix idea: in `pls0e_04_grab_move` (`src/pls0e_04.c:109`) end the effect (routine_0 = 2, no `pl_stand_ret`) when `pl_w->catch_w != em || em->catch_w != pl_w || em->routine_1 != PL_CAUGHT || em->catch_type != 6`, or when Venom is no longer in `act_st == N_SUPER` with `pl_sp_type == pl0e_sp_web`. Also make `catch_ko_ck` free `catch_type` 6 and 12, or clear Venom's web effect in `change_hyper`. Touches every DHC out of a web hold (today it leaves the victim held).
-- Recommendation: **fix**: one stale pointer produces freezes, hangs and the zero-health states below. Needs one test run to confirm the frame order (log victim `routine_1`, `catch_type`, `disp_flag`, `catch_w` per frame).
+- Recommendation: **keep** (the user, 2026-12-17, with [SYS-G3](../system.md)): the web's stale effect stays, so the web DHC into Hood's Memory keeps freeing the victim while Hood still holds it. The zero-health states it leads to are closed separately (0e-G2 and F2).
 
 ### 0e-G2 Graveyard: the killed character stays alive at zero health ("Life After Death", Storm zombie, M. Bison version)
 - What happens: the victim dies during Hood's Memory, stays on screen and keeps fighting with an empty life bar. Variants: the KO sound plays and the character moves freely (Storm, near KO, graphical stutters); he tags out and "dies off screen" but the life-bar space stays; the 2025 article says it works "with M. Bison" and the opponent stays alive at zero health.
@@ -59,7 +59,7 @@ Common cause of 0e-G1 to 0e-G7: Venom's web grabs the victim with `catch_type` 1
 - In our build: yes, shown in round 1: Venom's Web catches Ryu and Venom is DHC'd into Strider's Ragnarok (623+PP); the web lets Ryu go and he is in the normal state for about 57 ticks (279 to 336) while Ragnarok still runs, until a hit lands.
 - The mod today: nothing.
 - Fix idea: 0e-G1 point (a).
-- Recommendation: **fix**: by 0e-G1.
+- Recommendation: **keep** (the user, 2026-12-17, with [SYS-G3](../system.md) and 0e-G1): the opponent keeps moving during the Ragnarok after a web DHC.
 
 ### 0e-G6 Upside Down: Omega Red's Coil on a webbed victim
 - What happens: Coil takes the webbed character; he is released in mid-air and stays upside down until the standing frame or flight.
@@ -81,7 +81,7 @@ Common cause of 0e-G1 to 0e-G7: Venom's web grabs the victim with `catch_type` 1
 - In our build: not reproduced (rounds 1 to 5, 6 round-5 attempts; same code): the Jin Cyclone DHC carries the freed web victim (`catch_type` 15) but a fighter in hit stun or `PL_CAUGHT` does not read his pad in this build (the CPU neither), so P2's variable combination, counter tag and assist calls pressed through the hit stun and the carry are never read and the page's second action never happens; he ends visible, free and idle. Forced (`set:300:p2.routine_1:0:20`) P2 does call his assist inside the Cyclone, once, with nothing doubled, hidden or fused. Iron Man's assist cannot be called during the web's hyper (`act_st` 29), only before it, and then his blast hits first or the web catches him after it, ending as without the assist; Anakaris (beta, gamma), Spider-Man (gamma) and Magneto (beta) capture assists double-catch him or add a hit, never leaving him visible and unmoving, hidden past the web or free in a held state. A forced `p2.catch_type` 0 in the web's hold (the gate the page names) crashes the game (the stale pointer of 0e-G1), so nothing can be recorded from it.
 - The mod today: nothing.
 - Fix idea: 0e-G1's fix; test each partner after it.
-- Recommendation: **fix**: by 0e-G1.
+- Recommendation: **keep** (the user, 2026-12-17, with [SYS-G3](../system.md) and 0e-G1): the web with other catchers and DHCs stays as it is.
 
 ### 0e-G8 Venom throw bug (P throw: victim free after a "cocoon")
 - What happens: the punch throw looks as if the cocoon attached, but the victim can move freely, is in state N and can be thrown again (Joo, "ベノム投げバグ"). It uses the "hit stun ended" flag; the victim goes through the same processing as the web's first hit. Joo's combos use it on Chun-Li, Vega, Ruby, Black Heart and others to leave two projectiles on screen.
@@ -103,7 +103,7 @@ Common cause of 0e-G1 to 0e-G7: Venom's web grabs the victim with `catch_type` 1
 - In our build: not reproduced (rounds 1 to 5, 6 round-5 attempts; no recipe): no source gives the state, so six hypotheses were built from what the page says happens and none showed a second projectile, a removed recovery or an interrupted super: 0e-G8's state (a victim hit in the cocoon, free with `catch_type` 6 left on his work) on Ryu and on Chun-Li throws one air Hadouken, not several; Dan's Hissho Buraiken and Black Heart's Inferno last the same ticks against Venom as against Ryu; a victim freed while the cocoon hides him throws one invisible Hadouken; Hulk's Gamma Wave against the CPU as Venom differs only by when it hits. The only Venom-side state seen is the stale `catch_type` 6 after a hold, which no move of Dan, Black Heart, Hulk or Ryu reads.
 - The mod today: nothing.
 - Fix idea: none until the recipe is known; 0e-G1 and 0e-G8 are the likely entries.
-- Recommendation: **decide**: cannot be fixed without a recipe; re-check after 0e-G1's fix whether any of Joo's effects remain (needs a test run with Joo's pattern 207).
+- Recommendation: **decide**: cannot be fixed without a recipe; 0e-G1 stays (kept, SYS-G3), so check whether any of Joo's effects is its own (needs a test run with Joo's pattern 207).
 
 ## Unblockables and guard breaks
 

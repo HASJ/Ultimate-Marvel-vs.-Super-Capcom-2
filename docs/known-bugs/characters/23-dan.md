@@ -30,7 +30,7 @@ Dropped (15): an "Instant Death" that GameFAQs 7816 lists as item 4 of its fake-
 - In our build: yes, shown in round 1: the Ryu assist (A1) is called and Dan starts Chouhatsu Densetsu (236236+Start) 8 ticks later; the assist's jump attack lands a full hit (20) on the auto-guarding dummy, while A1 alone is guarded (chip 2). Otoko Michi and Joo's 236+KK were not tried.
 - The mod today: nothing.
 - Fix idea: ATK on the first frames of `pl23_super_06` (Otoko Michi is a grab, so only the assist trick changes); the Densetsu has no attack, so only the system fix of the flash helps it. See Sakura 22-U1.
-- Recommendation: **decide**: part of the system question about the flash. Dan's cases need the system fix; his data fix would be only `pl23_super_06`.
+- Recommendation: **keep** (the user, 2026-12-17, with [SYS-U1](../system.md)): part of the system question about the flash, which stays. Dan's own data fix would be only `pl23_super_06`; it is not planned.
 
 ## Infinites and loops
 

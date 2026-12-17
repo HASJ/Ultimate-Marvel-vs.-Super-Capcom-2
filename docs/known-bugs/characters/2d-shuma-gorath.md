@@ -85,7 +85,7 @@ Code in this page: `src/shl2d_00.c` (the six eyes), `src/s_pl2d.c` (his moves), 
 - In our build: not reproduced (rounds 2 to 5, 6 round-5 attempts): Spiral's assist stays guarded in every timing when Shuma's Chaos Dimension flash freezes the game and ends, including hits 2 to 10 ticks after it (inside the 10-tick hit stop) and the powered HP after the power-up (A1, `236+PP`, the HP active at tick 208 to 236 with the assist's six hits at 218 to 230): P2 keeps act 18 and takes chip only (200 to 194; 197 with Sentinel's assist), and the touch does not grab him (`pl_sp_catch_ck` refuses a guarding fighter, `src/pl_act.c:942-958`). His guard stun is frozen with him and the assist's hits come 2 to 4 ticks apart, so it never runs out before the next hit. Only with P2's guard forced away does the assist land as a hit and the powered HP catch him (`routine_1` 2, act 31); the game's CPU does not guard the assist at all.
 - The mod today: the hit stop of the flash and the missing auto guard stay as in code-jasper.md; guard protection does not start (no guarded first hit).
 - Fix idea: the system fix of code-jasper.md (no 10-frame act freeze after a flash, or auto guard after it) covers this too.
-- Recommendation: **decide**: it follows the system-level flash rule; settle that rule first (the Super Flash item in the system page).
+- Recommendation: **keep** (the user, 2026-12-17, with [SYS-U1](../system.md)): it follows the system-level flash rule, which stays.
 
 ## Infinites and loops
 

@@ -24,7 +24,7 @@
 - In our build: not reproduced (rounds 1 to 5, 6 round-5 attempts): the flash swept one tick at a time across the kick's hit tick (P1's flash and P2's, Magneto's Shockwave, all three assist types, P2 standing, jumping or held 70 up): the hit either lands the tick before the flash or is moved to after it, one hit of 16 with `dm_hit_cnt` 1, never doubled; two Commando assists give two hits (16 and 12), each once. `hit_ck0` and `hit_work_set` do nothing while `game_stop` is set (`src/hit.c:41,282`), so no phase leaves the hit pending and registered together; the gate for a kick hitting again is the attacker's `hit_flag` (`hit_ck_side`, `src/hit.c:64`): cleared by hand it re-hits at once (four hits in 7 ticks), and the flash path does not clear it.
 - The mod today: nothing.
 - Fix idea: none until the cause is known.
-- Recommendation: **fix** (the user, 2026-12-16) (F29, with [SYS-G7](../system.md)): reproduce it first with the run SYS-G7 describes, then fix the double hit.
+- Recommendation: **keep** (the user, 2026-12-17, with [SYS-G7](../system.md)): the assist's double hit on the flash frame stays.
 
 ## Unblockables and guard breaks
 

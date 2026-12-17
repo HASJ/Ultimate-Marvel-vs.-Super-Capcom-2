@@ -481,8 +481,8 @@ The user, 2026-12-16: the game's documented bugs, glitches and infinites are fix
 
 - [x] The version number of this step: v0.6.90 (the user, 2026-12-16)
 - [x] Research: the catalog, with each item's cause in the code, whether the Dreamcast build has it and what the mod's rules already do to it
-- [ ] The fixes F1 to F31 of [known-bugs/README.md](known-bugs/README.md), The fixes; F21 is kept as it is (beads 0cra.2 to 0cra.34)
-- [/] The items marked decide (known-bugs/README.md, Decisions for the user; bead 0cra.28, issue #438): the user ruled on unfly, the switch glitch, Juggernaut, the snapbacks, the dead body and eleven more on 2026-12-16; 105 are still open
+- [ ] The fixes F1 to F31 of [known-bugs/README.md](known-bugs/README.md), The fixes, except F1, F3, F7 and F29 (dropped, the user, 2026-12-17: the system bugs SYS-G1, SYS-G3, SYS-G7, SYS-G11, SYS-U1 and SYS-I1 are kept); F21 is kept as it is (beads 0cra.2 to 0cra.34)
+- [/] The items marked decide (known-bugs/README.md, Decisions for the user; bead 0cra.28, issue #438): the user ruled on unfly, the switch glitch, Juggernaut, the snapbacks and eleven more on 2026-12-16, and on the dead body, holds and shots that outlive their owner, the unguardable hits after the super flash and the triple assist on 2026-12-17; 90 are still open
 - [ ] The rest of the Shoryuken board's threads read for anything the catalog lacks (about 380 threads named after infinites, loops and tricks; bead 0cra.29, issue #465)
 
 # v0.7: All characters modified

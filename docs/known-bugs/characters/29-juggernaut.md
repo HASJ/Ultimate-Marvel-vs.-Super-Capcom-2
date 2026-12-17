@@ -28,7 +28,7 @@ His code is `src/s_pl29.c`, with the rocks in `src/shl29_00.c`. No `BUILD_DATE` 
 - In our build: yes, shown in round 2: the triple-team super (A1+A2) with Juggernaut and Strider, point blank, against a Ryu who holds back by hand from 23 ticks after the flash began: Juggernaut's Headcrush hits him at once (200 to 198 and a long combo), while with back held from the first tick it is guarded for the whole super (chip 17). So it is unblockable when the defender was not already guarding as the flash started.
 - The mod today: nothing. The auto guard (8 frames) is only given on a landing or an entry, and the guard protection starts only after a guarded hit (`src/pl_dmg.c:666`).
 - Fix idea: system-level: give the defender an auto guard for the frames after a flash ends (as the mod already does after a landing), or drop the 10-frame hit stop's block on the guard act. It touches every DHC and delayed hyper, not Juggernaut alone (see `code-jasper.md`, fix idea).
-- Recommendation: **fix**: one fix for the whole family, to be chosen at system level. Juggernaut's page only records that his Headcrush is one of the hypers it reaches.
+- Recommendation: **keep** (the user, 2026-12-17, with [SYS-U1](../system.md)): the family stays at system level. Juggernaut's page only records that his Headcrush is one of the hypers it reaches.
 
 ### 29-U2 Guard break: corner jumping roundhouse, then jumping Headcrush
 - What happens: the defender blocks `J.Roundhouse` at the peak in the corner, then cannot guard again before the air Headcrush hits.

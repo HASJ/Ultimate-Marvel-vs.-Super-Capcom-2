@@ -28,7 +28,7 @@ Dropped (15): Delayed Hyper Combo of five levels with zero damage (a trick of th
 - In our build: yes, shown in round 2: Venom's Web into B.B. Hood's Beautiful Memory with P2 as Akuma; released from the web while Hood's sequence still pins him, a Tatsumaki (214+HK) starts (act 21) and never ends: he lies in a heap next to Hood, unmoving, to the end of the 880-tick pass (all four start ticks, 258 to 282). He does not spin or move underground. The Hood and Venom glitch it rests on (0e-G1) is not closed.
 - The mod today: nothing.
 - Fix idea: the web-release fix of `code-garnet.md` removes the trigger for all characters at once.
-- Recommendation: **decide**: it follows the Hood and Venom fix (see `17-cable.md`, 17-G2); settle that first, then retest with Akuma.
+- Recommendation: **keep** (the user, 2026-12-17, with [SYS-G3](../system.md)): it follows the Hood and Venom glitch (see `17-cable.md`, 17-G2), which stays; Akuma's Tatsumaki in that state stays with it.
 
 ## Unblockables and guard breaks
 

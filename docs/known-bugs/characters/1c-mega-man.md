@@ -17,7 +17,7 @@ Dropped (15): an item given by Eddy (Rock Ball or another weapon) that an opposi
 - In our build: yes, shown in round 3: after Venom's Web into B.B. Hood's Memory, Mega Man at 1 vitality is dead but standing (`vital_new` 0, `ko_flag` 255, `routine_1` 0, walking and jumping) and, with HP held from tick 100, charges and fires his Buster at Hood. Nothing in `pl_main.c` or `pl_com.c` handles a standing fighter at vital 0.
 - The mod today: nothing. (Counter-tag cannot happen while held, and PDS does not touch a shot with no victim.)
 - Fix idea: the safety net of code-garnet.md: in `pl_main`, any fighter at `routine_1 == PL_NORM` with `vital_new == 0` and `ko_flag` set is sent to the KO blow (`dm_ko_set3`, `src/pl_dmg.c:2258`). That also removes the dead-body family (Graveyard, Slow Death). A narrow fix: `sp_ok_common_ck` returns 0 when `vital_new <= 0`.
-- Recommendation: **fix**: it is on the tournament ban list and the safety net is small (shared with the Hood and Venom fix).
+- Recommendation: **fix**: it is on the tournament ban list and the safety net is small (F2, shared with Venom's 0e-G2 to 0e-G4 and Bison's 26-G1).
 
 ### 1c-G2 Leaf Shield near death: the life bar goes and the shots never stop (2022 clip)
 - What happens: Mega Man near death activates the Leaf Shield and blocks one-point chip hits until the life bar disappears. He then keeps fighting at vital 0; his projectiles never stop hitting (in the clip a shot holds Juggernaut in the air in block stun until he dies).

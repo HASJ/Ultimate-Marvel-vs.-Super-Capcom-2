@@ -30,7 +30,7 @@ Iron Man's flight, jump attacks and his loops are the same code as War Machine's
 - In our build: yes, shown in round 1 (weakly, read from the trace): Dhalsim's Yoga Strike, then a DHC into Iron Man's Proton Cannon; Ken (P2, auto guard) is in act 1 (no guard stun) from tick 65 to 149 while the beam pushes him back, and goes into guard only at tick 151. With Ryu's Shinku Hadoken first he is already in guard, the page's exception.
 - The mod today: nothing (system.md's guard protection starts only after a guarded hit; the 8 frames of auto guard are for landings).
 - Fix idea: the system fix of 0f-U2: do not hold the defender's act for 10 frames at the flash's end, or give the defender `auto_guard_timer` frames when `game_stop` ends. Iron Man needs no change of his own.
-- Recommendation: **decide**: a system choice that every hyper shares; Iron Man is the best-known user. Belongs to the system page; kept here as the pointer.
+- Recommendation: **keep** (the user, 2026-12-17, with [SYS-U1](../system.md)): the Proton Cannon as a DHC stays unguardable on its first hit for a defender not already guarding; Iron Man is the best-known user of the rule. Kept here as the pointer.
 
 ### 33-U2 Guard break: jumping up+roundhouse, then jump normals ending in up+fierce
 - What happens: the defender blocks `J.UP.Roundhouse` in the air, then cannot guard again before the follow-up hits.

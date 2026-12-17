@@ -13,7 +13,7 @@
 - In our build: yes (no `#ifdef`), shown in round 1: Thanos's Power Gem and, right after its flash, a DHC into Ken's Shippuu Jinraikyaku; the big orange ball is not launched, it hangs where Thanos stood (growing) while Ken's hyper plays and goes when Ken's hyper ends. His later return and launch were not recorded.
 - The mod today: nothing; no rule of system.md touches his shots on a delayed hyper combo.
 - Fix idea: end the ball when the master is no longer in the move: in `shl36_00_head_grow`, `if( pl_w->routine_1 || !pl_w->be_flag || pl_w->act_st != N_SUPER || pl_w->pl_sp_type != pl36_sp_power ) shl36_00_end( ew, pl_w )`, and clamp `no` to 0..4. A ball cut off by a DHC then vanishes, as it already does when Thanos is hit. Touches only Thanos's ball.
-- Recommendation: **fix**: a documented bug with a small, local cure.
+- Recommendation: **keep** (the user, 2026-12-17, with [SYS-G3](../system.md)): the Power Gem ball keeps waiting for a release frame that a delayed hyper combo cuts off; the local cure in the Fix idea stays an option.
 
 ### 36-G2 Counter bug: a chase after a counter (Joo's "Thanos15")
 - What happens: "the opponent is moved by a counter, enabling chases (Doom, Thanos)." Joo's combo table marks "SJ > 大P > bubble ... Titan Crush" with a counter-bug chase.
@@ -37,7 +37,7 @@
 - In our build: yes.
 - The mod today: nothing.
 - Fix idea: the system fix of 34-U2 (a short guard window at the end of the flash). Nothing character-specific.
-- Recommendation: **keep** (the user, 2026-12-16): it stays unblockable. F7 (the guard after the flash) must leave Gauntlet Reality out.
+- Recommendation: **keep** (the user, 2026-12-16): it stays unblockable (with [SYS-U1](../system.md), kept 2026-12-17).
 
 ## Infinites and loops
 

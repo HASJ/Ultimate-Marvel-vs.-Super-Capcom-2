@@ -49,7 +49,7 @@
 - In our build: yes, shown in round 1: SonSon calls Psylocke (A1) and starts En'Ou (214+PP) 17 ticks later; Ryu holds back from the tick the flash ends and Psylocke's attack still hits him (200 to 193, the gorilla's hits to 186).
 - The mod today: nothing. The auto guard is only for landings and entries; the guard protection only after a guarded hit.
 - Fix idea: see 0f-U2 (do not hold the defender's act for 10 frames after a flash, or give auto guard after a flash).
-- Recommendation: **decide**: a system choice shared by every super that flashes with an assist on the screen; the SonSon page is one example.
+- Recommendation: **keep** (the user, 2026-12-17, with [SYS-U1](../system.md)): the rule shared by every super that flashes with an assist on the screen; the SonSon page is one example.
 
 ## Infinites and loops
 

@@ -37,7 +37,7 @@
 - In our build: yes, shown in round 1: Doom's air Photon Array (63214+PP) against a Ryu who does nothing in the flash and holds back from the tick it ends; the lasers hit anyway (200 to 145), and with Ryu holding back from the start the Array is blocked (chip only).
 - The mod today: nothing (system.md's guard protection and auto guard do not apply after a flash).
 - Fix idea: at the flash's end do not hold the defender's act for 10 frames, or give the defender `auto_guard_timer` frames when `game_stop` ends (the mod does this on landing already). Touches every hyper combo, DHC and throw done during the freeze.
-- Recommendation: **decide**: a system choice (all hypers share it). Doom is one of several users. Belongs to the system page; kept here for the pointer.
+- Recommendation: **keep** (the user, 2026-12-17, with [SYS-U1](../system.md)): the air Photon Array stays unblockable after the flash for a defender not already guarding. Doom is one of several users; kept here for the pointer.
 
 ### 0f-U3 Guard break: jumping jab into the df+roundhouse launcher (and the incoming j.LP)
 - What happens: Doom guard-breaks a defender: "Jump jab, land, OC.RH, then start the infinite" (SRK 2002, System_1; Cyclops: "same as Doom's, plus another j.LK"); an incoming character is guard-broken by Doom's j.LP (SRK 2006, newplayer, tech_master); "Doom jumping jab then df+roundhouse launcher" (GameFAQs 10987, guard-break list); an air FP throw at very low altitude can relaunch (SRK 89090, techable).

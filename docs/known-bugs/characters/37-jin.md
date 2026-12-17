@@ -50,7 +50,7 @@ The taunt (37-I1) is the one real bug here. Its first sentence in the sources, "
 - In our build: yes for the flash, shown in round 3: Jin's own Saotome Cyclone against a Ryu who holds back only from inside the flash; he gets `hit_stop` 10 at the flash's end and cannot enter guard, the first hit takes him standing (act 0, then 32, 200 to 196) and the tornado carries him up, while with `guard:1` or back held from the start it is guarded. The air half is smaller than in the original, since `jump_guard_ck` always allows the air guard (`:1041-1045`, system.md Guard), but the direction mismatch is unchanged.
 - The mod today: nothing for either.
 - Fix idea: use `>=` in `pl_air_guard_req_ck` (one character, every fighter) and the system fix of 34-U2 for the flash. The air change touches every air guard.
-- Recommendation: **fix** (the user, 2026-12-16) (F28): the flash case is closed by F7; the equal-x case by making `pl_air_guard_req_ck` use `>=` as `pl_guard_dir_ck` does, after the test run the item asks for.
+- Recommendation: **fix** (the user, 2026-12-16) (F28): the equal-x case is closed by making `pl_air_guard_req_ck` use `>=` as `pl_guard_dir_ck` does, after the test run the item asks for. The flash case is kept (the user, 2026-12-17, with [SYS-U1](../system.md)): the Cyclone's first hit in the window after the flash stays unguardable.
 
 ## Infinites and loops
 

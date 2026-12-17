@@ -48,7 +48,7 @@
 - In our build: yes, shown in round 1 for Flammeile (236+PP) from a gap of about 60: Ryu does nothing in the flash and holds back from the tick it ends, the first flame hits 4 ticks later and the whole hyper connects (200 to 185, knock-down). Hyper Schwarzaile was not recorded.
 - The mod today: nothing (the auto guard is only for landings and entries).
 - Fix idea: see 0f-U2 (the flash's end).
-- Recommendation: **decide**: a system choice shared by all hypers.
+- Recommendation: **keep** (the user, 2026-12-17, with [SYS-U1](../system.md)): the post-flash rule shared by all hypers; Flammeile and Hyper Schwarzaile stay as they are.
 
 ### 13-U2 Guard break: jumping jab, then Flammeile
 - What happens: the defender blocks `J.Jab` in the air, then cannot guard again before the Flammeile ("Flan Mer") hits.

@@ -39,7 +39,7 @@ Her code is `src/s_pl08.c`, with the Psy-Blast in `src/shl08_00.c` and the Kocho
 - In our build: yes, shown in round 2: Sonson calls the Psylocke assist (Psy-Blade, alpha) at a P2 holding back and starts the Giant Gorilla (214+PP) just before she hits; when the flash ends the Psy-Blade lands, P2 is knocked down (r1 3) and never starts a guard. The same assist alone, or with the flash 4 ticks later, is guarded (chip only).
 - The mod today: the 8 frames of auto guard (`pl_entry_land_ck`) are only for incoming fighters and getting up; guard protection (`guard_prot_ck`) starts only after a guarded hit. Neither helps here.
 - Fix idea: the system fix of `code-jasper.md` (give the defender auto guard when the flash ends, or no hit stop block on guard); it affects every flash.
-- Recommendation: **fix**: a system unblockable. It belongs on the system page; here only as the assist that uses it best.
+- Recommendation: **keep** (the user, 2026-12-17, with [SYS-U1](../system.md)): a system unblockable that stays; here only as the assist that uses it best.
 
 ## Infinites and loops
 

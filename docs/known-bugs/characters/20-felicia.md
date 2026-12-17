@@ -39,7 +39,7 @@ Dropped (12): the Strider/Doom trap counters (Hyper Sand Splash, Sand Sweeper: m
 - In our build: the DHC that always hits exists once two fields are forced (round 5): Felicia's `delay_flag` 1 and `delay_timer` 20 from tick 120 for 100 ticks (the window of a DHC after the kitties were blocked, which `help_check`'s miss branch closes with `delay_flag` 0, `src/s_pl20.c:2095-2118`) and P2's `act_st` 0 for 3 ticks at the first hit; then Iron Man's delayed Proton Cannon (236+PP, 90 ticks after the super) hits a P2 who blocked the kitties (200 to 162, 30 hits). No natural route in 6 attempts: the DHC always comes during the flash, before any kitty arrives (tick 129 to 135 against the flash's end at 120), a late DHC after the kitties were blocked does not come (the window is shut for good), and with the window forced open the cannon's hits are all blocked, chip only (200 to 185): he is hit only when his guard is out of `N_GUARD` at the cannon's first hit, and nothing Felicia-specific keeps him in block stun. With P2 put in block stun before the flash (a blocked 2LK) every cannon hit is blocked. The SYS-U1 case (no guard on the first hits after a flash) did not come here.
 - The mod today: nothing.
 - Fix idea: the generic flash rule (system page).
-- Recommendation: **decide**: part of the system question about DHC hits during a defender's guard stun.
+- Recommendation: **keep** (the user, 2026-12-17, with [SYS-U1](../system.md)): part of the system question about DHC hits after the flash; nothing Felicia-specific changes.
 
 ## Infinites and loops
 

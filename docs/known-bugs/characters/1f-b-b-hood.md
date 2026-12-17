@@ -15,11 +15,11 @@ Dropped (15): Cool Hunting "60 hits" (a claim, no steps), the invincible crawl (
 - In our build: yes, the code is the same (no `BUILD_DATE` block), shown in round 2 (the 0e-G1 run): Venom's Web over Ryu, DHC into B.B. Hood's Beautiful Memory; from tick 281 Ryu is free (r1 0, walking and jumping) while Hood's Memory goes on pinning and hitting him (200 to 189): the two-owner state. Not frozen, invisible or at zero life.
 - The mod today: nothing.
 - Fix idea: on Venom's page (end the web effect's claim when another fighter catches the victim). Hood needs no change.
-- Recommendation: **fix**, tracked on `0e-venom.md` (one fix there closes every variant).
+- Recommendation: **keep** (the user, 2026-12-17, with [SYS-G3](../system.md) and [0e-G1](0e-venom.md)): the Venom/Hood family stays; the zero-health states it leads to are closed on Venom's page (0e-G2, F2).
 
 ### 1f-G2 Hood and Hayato/Zangief team, "get people stuck above the screen"
 - What happens: the same two-owner state as 1f-G1 with a different first super (Hayato's super, then Beautiful Memory or Hyper Apple For You). SRK thread 4451, posts #8, #9 (BB_Hood 2004).
-- Recommendation: **fix**: with 1f-G1 and [0e-G1](0e-venom.md); one fix.
+- Recommendation: **keep** (the user, 2026-12-17, with [SYS-G3](../system.md), 1f-G1 and [0e-G1](0e-venom.md)): the two-owner state with Hayato's or Zangief's super stays.
 
 ## Unblockables and guard breaks
 
@@ -32,7 +32,7 @@ Dropped (15): Cool Hunting "60 hits" (a claim, no steps), the invincible crawl (
 - In our build: yes for Hyper Apple For You, shown in round 2: used point blank on a Ryu holding back the whole time, Hood's start has no guard cue and he is caught and hit anyway (200 to 181; the grab itself cannot be blocked). Not for Cool Hunting (236+PP): guarded with chip only in rounds 1 and 2 against the same held back; the 1/4 chance cannot be given by input, and Memory was not run.
 - The mod today: nothing. `guard_prot_ck` starts only after a guarded hit; the 8 frames of auto guard (`pl_entry_land_ck`) are given only on landing.
 - Fix idea: system-wide, not Hood's: at the end of the flash give the defender a guard check (or a few frames of auto guard) when it holds back. Apple needs no change (it is a grab).
-- Recommendation: **decide**: it is the system question "may a hyper hit a defender who was not yet guarding when the flash began?". Hood adds no case of its own except Apple, which is a grab anyway.
+- Recommendation: **keep** (the user, 2026-12-17, with [SYS-U1](../system.md)): the system question "may a hyper hit a defender who was not yet guarding when the flash began?" is answered yes. Hood adds no case of its own except Apple, which is a grab anyway.
 
 ## Infinites and loops
 

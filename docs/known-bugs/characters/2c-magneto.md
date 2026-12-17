@@ -50,7 +50,7 @@ His code is `src/s_pl2c.c`; the shots are `src/shl2c_00.c` to `shl2c_03.c`, the 
 - In our build: yes (no build difference), shown in round 3 for the plain Shockwave: a defender who presses back only during the flash is hit by the first pillar and takes the whole Shockwave (8 hits), while one already holding back guards it all with chip only; it is a timing window, not a flag on the move. The assist-first case was not reproduced.
 - The mod today: `guard_prot_ck` (`src/pl_dmg.c:666`) guards from any side for the hit stop only after a guarded hit; the auto guard of 8 frames is given on landing and entry, not after a flash. Nothing else.
 - Fix idea: the system fix of `code-jasper.md` (auto guard for the frames after a flash), or `ATK` on the pillar phase.
-- Recommendation: **decide**: the same system choice as 2b-U1 and `code-jasper.md`; one test run (Shockwave against a dummy that holds back, with `MVC2_GUARD_TRACE`) would show if the pillar phase is the cause.
+- Recommendation: **keep** (the user, 2026-12-17, with [SYS-U1](../system.md)): the same system choice as 2b-U1 and `code-jasper.md`; the Shockwave stays unblockable for a defender who was not already guarding when the flash ends.
 
 ### 2c-U2 Guard breaks: ROM, and `sj.lk sj.hk ad/df lk lk`
 - What happens: the defender blocks in the air, then is hit before he can guard again. "Jump-blocking leaves the defender in trouble because the sequence guard-breaks." Another thread: "the `sj.lk sj.hk ad/df lk lk` is more reliable on push blockers"; no assist, because the assist's block stun lasts too long.
@@ -130,7 +130,7 @@ His code is `src/s_pl2c.c`; the shots are `src/shl2c_00.c` to `shl2c_03.c`, the 
 - Sources: SRK 16482 "Dead body combos?" (posts #2, #4, #6, #10, #11, 2006); SRK 19789 "Can anyone list mvc2 glitches?" (posts #3 to #6, 2006); SRK 8461 "Can Cable do a deadbody infinite?"; wiki (System, "Dead Body"); `code-jasper.md` "Dead Body glitch".
 - What ends it in the original: nothing; each relaunch restarts the 60-frame wait before the next fighter comes in.
 - Against PDS: PDS does not apply. The body's landing runs `combo_reset` (`src/pl_act.c:1965`, `src/pl_main.c:1451`), which calls `pl_pds_combo_reset`, so no use count builds up across the loop, and the body has no vital to lose.
-- Recommendation: **fix**: a system item (F3); the user's rule of 2026-12-16, the body cannot be hit 2 seconds after the KO, closes it for every character. It is the one infinite on this page that PDS cannot stop.
+- Recommendation: **keep** (the user, 2026-12-17, with [SYS-G1](../system.md) and [SYS-I1](../system.md)): the dead-body juggle stays for every character. It is the one infinite on this page that PDS cannot stop.
 
 ### 2c-I8 Suki cancel repeats of s.HK and c.HK
 - Loop: "Magneto's s.HK (1 hit) or c.HK ... can be repeatedly Suki Cancelled allowing infinite repetition"; after the Ruby Heart glitch `s.hk; s.hk (1hit) sj u/b ... press s.hk again`. Repeating part: the normal, a super jump cancel that does not jump, the same normal.
