@@ -532,8 +532,9 @@ is in `N_NML_ATCK`, has hit or been blocked (`hit_flag`), and the current animat
 That frame flag lives in the move's `CG_FRAME` rows (`data/char_XX.c`), so a move whose every frame has it, like Ryu's
 `6HP` (`0xb5`, `0xa5`, `0x60`), can never cancel, with a rule or a chain, until the flag is cleared in the move editor.
 
-Below the gate the move can be listed in the rule table in `src/pl_com.c`, between `NML_CANCEL_RULES_BEGIN` and
-`NML_CANCEL_RULES_END` (tool-owned: the C move editor rewrites it through `tools/c/lib/nml_cancels.c`). A row is
+Below the gate the move can be listed in the rule table `nml_cancel_rules[]` of `src/pl_com.c`, whose rows are in
+`src/rules/nml_cancel_rules.h` (included between the table's braces), between `NML_CANCEL_RULES_BEGIN` and
+`NML_CANCEL_RULES_END` (tool-owned: the C move editor rewrites that file through `tools/c/lib/nml_cancels.c`). A row is
 `{ pl_type, src, tgt, dirs }`:
 
 - `src` is the `atck_no` the fighter is in *when the button is pressed*. A multi-hit move changes it at its later hits

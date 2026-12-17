@@ -12,6 +12,7 @@ const SrcFile src_files[SRC_FILE_COUNT] = {
     [SRC_FILE_COM] = {"src/pl_com.c", "src\\pl_com.c", SRC_FILE_COM},
     [SRC_FILE_PDS] = {"src/pl_pds.c", "src\\pl_pds.c", SRC_FILE_PDS},
     [SRC_FILE_RULES_CANCEL_RULES] = {"src/rules/cancel_rules.h", "src\\rules\\cancel_rules.h", SRC_FILE_COM},
+    [SRC_FILE_RULES_NML_CANCEL_RULES] = {"src/rules/nml_cancel_rules.h", "src\\rules\\nml_cancel_rules.h", SRC_FILE_COM},
 };
 
 /* the regex texts, as string literals, from the marker names */
@@ -22,7 +23,7 @@ const SrcFile src_files[SRC_FILE_COUNT] = {
 
 const SrcRegion src_regions[SRC_REGION_COUNT] = {
     [SRC_REGION_CANCEL_RULES] = MARKED(SRC_FILE_RULES_CANCEL_RULES, "CANCEL_RULES"),
-    [SRC_REGION_NML_CANCEL_RULES] = MARKED(SRC_FILE_COM, "NML_CANCEL_RULES"),
+    [SRC_REGION_NML_CANCEL_RULES] = MARKED(SRC_FILE_RULES_NML_CANCEL_RULES, "NML_CANCEL_RULES"),
     [SRC_REGION_RBEAT_CHAIN_LEN] = MARKED(SRC_FILE_COM, "RBEAT_CHAIN_LEN"),
     [SRC_REGION_REVERSE_BEAT] = MARKED(SRC_FILE_COM, "REVERSE_BEAT"),
     [SRC_REGION_CHAIN_RULES] = MARKED(SRC_FILE_COM, "CHAIN_RULES"),

@@ -496,8 +496,7 @@ typedef struct NML_CANCEL_RULE {
 } NML_CANCEL_RULE;
 
 static const NML_CANCEL_RULE nml_cancel_rules[] = {
-	/* NML_CANCEL_RULES_BEGIN */
-	/* NML_CANCEL_RULES_END */
+#include "rules/nml_cancel_rules.h"
 	{ 0xff, 0, 0, 0 },
 } ;
 

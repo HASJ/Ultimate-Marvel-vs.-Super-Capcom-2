@@ -38,6 +38,7 @@ typedef enum {
     SRC_FILE_PDS,
     /* the row files of src/rules/, each included inside the table of its home file */
     SRC_FILE_RULES_CANCEL_RULES,
+    SRC_FILE_RULES_NML_CANCEL_RULES,
     SRC_FILE_COUNT
 } SrcFileId;
 

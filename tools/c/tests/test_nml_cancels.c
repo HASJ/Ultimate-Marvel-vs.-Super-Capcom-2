@@ -2,7 +2,8 @@
  * the Python's literals: EncodingTests (2), ReadWriteTests (9), NormalsTests (5) and NamesTests (6).
  *
  * temp_repo is the Python's helper: a copy under <build>/test_tmp/nml_cancels/<case> of the files src_stage.stage_files
- * lists that the readers here use (src/s_plXX.c, src/pl_com.c, src/chrdef.c, include/pl_def.h), plus every
+ * lists that the readers here use (src/s_plXX.c, src/pl_com.c, src/chrdef.c, include/pl_def.h) and the row file of the rule region
+ * (src/rules/nml_cancel_rules.h), plus every
  * include/plXX_def.h: the Python's extract_command_normals reads the move names from the headers of its own repo, the
  * C's from the root it is given, so the copy gives the C the headers the Python reads. Its rule region is emptied, as
  * the Python empties it. The real src/ and include/ are only read.
@@ -17,6 +18,7 @@
 #include "backup_git.h"
 #include "nml_cancels.h"
 #include "pyre.h"
+#include "src_regions.h"
 #include "test.h"
 #include "util.h"
 
@@ -92,10 +94,10 @@ static void copy_rel(const char *root, const char *dir, const char *name)
     free(to);
 }
 
-/* pl_com.c's text as the test reads it: read_text, so "\r\n" is "\n" */
-static char *pl_com_text(const char *root)
+/* the text of the file the rule region is in (src/rules/nml_cancel_rules.h) as the test reads it: read_text, so "\r\n" is "\n" */
+static char *rows_text(const char *root)
 {
-    char *path = join3(root, "src", "pl_com.c"), *raw = read_file(path), *text = util_replace(raw, "\r\n", "\n");
+    char *path = backup_git_path_join(root, src_region_path(SRC_REGION_NML_CANCEL_RULES)), *raw = read_file(path), *text = util_replace(raw, "\r\n", "\n");
     free(raw);
     free(path);
     return text;
@@ -117,12 +119,18 @@ static char *temp_repo(const char *name, int char_id, bool crlf)
     snprintf(file_name, sizeof file_name, "s_pl%02x.c", char_id);
     copy_rel(root, "src", file_name);
     for (size_t i = 0; i < N_OF(SRC); i++) copy_rel(root, "src", SRC[i]);
+    {
+        char *rd = join3(root, "src", "rules");
+        if (!util_mkdirs(rd)) util_die("cannot create %s", rd);
+        free(rd);
+    }
+    copy_rel(root, "src/rules", "nml_cancel_rules.h"); /* the rows of the region (src_region_path) */
     hs = util_list_dir(real_inc, "pl*_def.h"); /* plXX_def.h and pl_def.h */
     for (size_t i = 0; i < hs.n; i++) copy_rel(root, "include", hs.v[i]);
     strlist_free(&hs);
-    text = pl_com_text(root);
+    text = rows_text(root);
     m = pyre_search(pyre_cached(REGION, PYRE_S), text, 0, PYRE_END);
-    if (!m) util_die("src/pl_com.c has no rule region");
+    if (!m) util_die("the file of the rule region has no rule region");
     sb_init(&sb);
     sb_putn(&sb, text, (size_t)pyre_m_start(m, 0));
     sb_putn(&sb, text + pyre_m_start(m, 1), (size_t)(pyre_m_end(m, 1) - pyre_m_start(m, 1)));
@@ -136,7 +144,7 @@ static char *temp_repo(const char *name, int char_id, bool crlf)
         free(body);
         body = c;
     }
-    path = join3(root, "src", "pl_com.c");
+    path = backup_git_path_join(root, src_region_path(SRC_REGION_NML_CANCEL_RULES));
     put_file(path, body);
     free(path);
     free(body);
@@ -297,7 +305,7 @@ static void test_read_write(void)
         CHECK_INT_EQ(set(root, RYU, rules, 3), 1);
         if (W.n) {
             const char *b = strrchr(W.v[0], '\\');
-            CHECK_STR_EQ(b ? b + 1 : W.v[0], "pl_com.c");
+            CHECK_STR_EQ(b ? b + 1 : W.v[0], "nml_cancel_rules.h");
         }
         got = read_rules(root);
         rv = nml_cancels_rules_of(&got, RYU);
@@ -305,7 +313,7 @@ static void test_read_write(void)
         for (size_t i = 0; rv && i < rv->n && i < 3; i++)
             CHECK(rv->v[i].src == rules[i].src && rv->v[i].tgt == rules[i].tgt && rv->v[i].dirs == rules[i].dirs);
         nml_cancels_rule_map_free(&got);
-        text = pl_com_text(root);
+        text = rows_text(root);
         CHECK(strstr(text, "{ PL_RYU, 0x12, NML_TGT( NML_CROUCH, NML_P, NML_H ), NML_DIR_ANY },") != NULL);
         CHECK(strstr(text, "NML_DIR_N | NML_DIR_B") != NULL);
         free(text);
@@ -370,13 +378,18 @@ static void test_read_write(void)
     root = temp_repo("rw07", RYU, false);
     {
         NmlRule a = rule(0x00, 8, ANY);
-        char *before = pl_com_text(root), *after, *cb, *ca;
+        char *before = rows_text(root), *after, *cb, *ca;
         set(root, RYU, &a, 1);
-        after = pl_com_text(root);
+        after = rows_text(root);
         cb = pyre_sub(pyre_cached(REGION, PYRE_S), "", before, 0);
         ca = pyre_sub(pyre_cached(REGION, PYRE_S), "", after, 0);
         CHECK_STR_EQ(cb, ca);
-        CHECK(strstr(after, "{ 0xff") != NULL);
+        {
+            char *engine_path = join3(root, "src", "pl_com.c"), *engine = read_file(engine_path);
+            CHECK(strstr(engine, "{ 0xff") != NULL); /* the terminator is in the table's own file, after the include */
+            free(engine);
+            free(engine_path);
+        }
         free(before);
         free(after);
         free(cb);
@@ -388,12 +401,12 @@ static void test_read_write(void)
     root = temp_repo("rw08", RYU, false);
     {
         NmlRule a = rule(0, 8, ANY);
-        char *path = join3(root, "src", "pl_com.c"), *text = pl_com_text(root);
+        char *path = backup_git_path_join(root, src_region_path(SRC_REGION_NML_CANCEL_RULES)), *text = rows_text(root);
         char *x = util_replace(text, "NML_CANCEL_RULES_BEGIN", "X"), *crlf = util_replace(x, "\n", "\r\n");
         put_file(path, crlf);
         CHECK(!nml_cancels_set_rules(root, RYU, &a, 1, &W, &E));
         CHECK(E.type && !strcmp(E.type, "SrcPatchError"));
-        CHECK_STR_EQ(E.msg, "src/pl_com.c has no NML_CANCEL_RULES_BEGIN / NML_CANCEL_RULES_END region");
+        CHECK_STR_EQ(E.msg, "src/rules/nml_cancel_rules.h has no NML_CANCEL_RULES_BEGIN / NML_CANCEL_RULES_END region");
         CHECK_INT_EQ(W.n, 0);
         src_patch_err_free(&E);
         free(path);
@@ -407,7 +420,7 @@ static void test_read_write(void)
     root = temp_repo("rw09", RYU, true);
     {
         NmlRule a = rule(0x00, 8, ANY);
-        char *path = join3(root, "src", "pl_com.c"), *raw, *rest;
+        char *path = backup_git_path_join(root, src_region_path(SRC_REGION_NML_CANCEL_RULES)), *raw, *rest;
         set(root, RYU, &a, 1);
         raw = read_file(path);
         rest = util_replace(raw, "\r\n", "");
