@@ -3592,8 +3592,8 @@ RrStatus rr_web_key_next(RrMachine *m,RrWork *ew,CalcVal *out)
  *  67  throw    pls16_03_set                          throw_target, char 0x16, n 2                                        -
  *  68  throw    pl_catch_ck, pl_catch_ck2             preview, n 1, the fighter                                           -
  *  69  throw    armor_set                             preview, n 4, the fighter                                           -
- *  70  L4914    (every routine of m->funcs)           smap_get( m->funcs )                                                - FIXED
- *  71  L4921    (what m->fx_ops->lw_local takes)      m->fx and m->fx_ops; not taken falls through                        F FIXED
+ *  70  machine  (every routine of m->funcs)           smap_get( m->funcs )                                                - FIXED
+ *  71  machine  (what m->fx_ops->lw_local takes)      m->fx and m->fx_ops; not taken falls through                        F FIXED
  *  72  L4926    (the spawn block: the names of        rr_spawn_re, Shl38_set, shl35_03_start (char 0x35), shl2f_02_start  - FIXED
  *               rr_spawn_re, Shl38_set,               (0x2f), dm00_01_set, dm00_05_set, dm00_09_set, dm00_06_set (coil);
  *               shl35_03_start, shl2f_02_start,       the rest reaches rr_unknown
@@ -3609,18 +3609,6 @@ static RrStatus rr_call_chain(RrMachine *m, CalcSym name, const CalcVal *args, s
 {
     PyReMatch *sm;
     *answered = true;
-    if (smap_get(m->funcs, name, NULL)) {
-        if (rr_pure_inert(m, name, NULL, 0)) {
-            *out = calc_none();
-            return RS_OK;
-        }
-        return routine_run_call(m, m->fighter, name, args, n, out);
-    }
-    if (m->fx && m->fx_ops) {
-        bool taken = false;
-        RrStatus st = m->fx_ops->lw_local(m, name, args, n, &taken, out);
-        if (st != RS_OK || taken) return st;
-    }
     sm = pyre_match(rr_spawn_re(), name, 0, PYRE_END);
     /* Captain Commando's constructor is named Shl38_set, not after
      * its file stem. Keep strict source generation unchanged. */
@@ -3752,6 +3740,34 @@ static RrStatus rr_call_inert(RrMachine *m, CalcSym name, const CalcVal *args, s
     return RS_OK;
 }
 
+/* Branch 70 of the table: the routine's own functions (m->funcs) run as the routine's; the pure inert ones answer None. */
+static RrStatus rr_call_funcs(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled)
+{
+    *handled = true;
+    if (smap_get(m->funcs, name, NULL)) {
+        if (rr_pure_inert(m, name, NULL, 0)) {
+            *out = calc_none();
+            return RS_OK;
+        }
+        return routine_run_call(m, m->fighter, name, args, n, out);
+    }
+    *handled = false;
+    return RS_OK;
+}
+
+/* Branch 71 of the table: the effect stage's own call (m->fx_ops->lw_local), tried before the spawn block. */
+static RrStatus rr_call_fx_local(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled)
+{
+    *handled = true;
+    if (m->fx && m->fx_ops) {
+        bool taken = false;
+        RrStatus st = m->fx_ops->lw_local(m, name, args, n, &taken, out);
+        if (st != RS_OK || taken) return st;
+    }
+    *handled = false;
+    return RS_OK;
+}
+
 /* The runs of routine_run_call_named, tried in this order (the table above says what each branch is): the first that
  * answers (sets *handled, or returns an error) is the answer. */
 static const RrCallRun rr_call_runs[] = {
@@ -3769,6 +3785,8 @@ static const RrCallRun rr_call_runs[] = {
     rr_call_inert,
     rr_calls_quiet,
     rr_calls_throw,
+    rr_call_funcs,
+    rr_call_fx_local,
     rr_call_chain,
 };
 
