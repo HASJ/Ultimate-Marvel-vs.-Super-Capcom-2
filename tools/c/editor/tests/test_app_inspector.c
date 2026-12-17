@@ -183,26 +183,30 @@ static void check_field_tip(App *app, const char *widget, const char *key)
     CHECK_STR_EQ(tip ? tooltip_text(tip) : "", want);
 }
 
+/* which expected members a control or a label of the inspector was found for */
+typedef struct {
+    bool *var, *label; /* one flag per expected entry */
+} InspectorSeen;
+
 static void check_inspector_tips(App *app, const char *parent, const InspectorTip *expected, size_t n,
-                                 size_t *controls, size_t *labels)
+                                 InspectorSeen *seen)
 {
     Tkc *tk = app->tk;
     const char *class_name = R("winfo", "class", parent);
     bool uses_variable = !strcmp(class_name, "TScale") || !strcmp(class_name, "TCheckbutton");
     if (uses_variable || !strcmp(class_name, "TSpinbox") || !strcmp(class_name, "TEntry") ||
         !strcmp(class_name, "TCombobox")) {
-        (*controls)++;
         const char *var = R(parent, "cget", uses_variable ? "-variable" : "-textvariable");
         const char *key = NULL;
         for (size_t i = 0; i < n; i++)
             if (expected[i].var && !strcmp(var, expected[i].var)) {
                 key = expected[i].key;
+                seen->var[i] = true;
                 break;
             }
         CHECK(key != NULL);
         if (key) check_field_tip(app, parent, key);
     } else if (!strcmp(class_name, "TButton")) {
-        (*controls)++;
         const char *text = R(parent, "cget", "-text");
         CHECK(!strcmp(text, "Apply Preset") || !strcmp(text, "Update pl_gauge_add") || !strcmp(text, "Add From") ||
               !strcmp(text, "Remove From") || !strcmp(text, "Share Move Group") || !strcmp(text, "Split Versions"));
@@ -211,7 +215,7 @@ static void check_inspector_tips(App *app, const char *parent, const InspectorTi
         const char *text = R(parent, "cget", "-text");
         for (size_t i = 0; i < n; i++)
             if (expected[i].label && !strcmp(text, expected[i].label)) {
-                (*labels)++;
+                seen->label[i] = true;
                 check_field_tip(app, parent, expected[i].key);
                 break;
             }
@@ -220,7 +224,7 @@ static void check_inspector_tips(App *app, const char *parent, const InspectorTi
     TKC(tk, "winfo", "children", parent);
     StrList children = tkc_result_list(tk);
     for (size_t i = 0; i < children.n; i++)
-        check_inspector_tips(app, children.v[i], expected, n, controls, labels);
+        check_inspector_tips(app, children.v[i], expected, n, seen);
     strlist_free(&children);
 }
 
@@ -311,10 +315,18 @@ static void test_every_inspector_control_has_its_tooltip(void)
         {app->var_hd_unk1a1, "hd_unk1a1", "Ex Flags (unk_1a[1]):"},
     };
 
-    size_t controls = 0, labels = 0;
-    check_inspector_tips(app, app->insp, expected, sizeof expected / sizeof expected[0], &controls, &labels);
-    CHECK_INT_EQ(controls, 85);
-    CHECK_INT_EQ(labels, 34);
+    /* every control and label of the inspector has an entry above (and its tip), and every entry above has its control
+     * and its label: a control or label that goes missing fails here, one that is added fails in check_inspector_tips */
+    enum { N_EXPECTED = sizeof expected / sizeof expected[0] };
+    bool var_seen[N_EXPECTED] = {false}, label_seen[N_EXPECTED] = {false};
+    InspectorSeen seen = {var_seen, label_seen};
+    check_inspector_tips(app, app->insp, expected, N_EXPECTED, &seen);
+    for (size_t i = 0; i < N_EXPECTED; i++) {
+        if (expected[i].var && !var_seen[i]) fprintf(stderr, "inspector: no control for tip %s\n", expected[i].key);
+        if (expected[i].label && !label_seen[i]) fprintf(stderr, "inspector: no label for tip %s\n", expected[i].key);
+        CHECK(!expected[i].var || var_seen[i]);
+        CHECK(!expected[i].label || label_seen[i]);
+    }
     app_test_shared_end();
 }
 
