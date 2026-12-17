@@ -400,6 +400,25 @@ typedef struct TRAINING_WORK {
 	Uint8	unk_1e[0x20 - 0x1e];
 } TRAINING_WORK;
 
+/* One of the training mode's settings (pl_sw.c, training_setting_tbl): where it lives in TRAINING_WORK, what it takes, and
+   its place in each of the orders it is told in: the host's MVC2_TR_NF_* (menu_native), the values saved in mvc2.cfg
+   (MVC2_TR_SAVED_*, set_saved) and the tail of the settings blob (MVC2_TR_BT_*, get_settings); -1 where it has none.
+   The rows run in the order of the blob's tail. A setting is one row; the readers loop over them (pl_sw.c, the training
+   pages, and src/dc/training_api.c, the blob). */
+typedef struct TRAINING_SETTING {
+	Uint8	field;		/* offsetof( TRAINING_WORK, ... ): a Sint8 (limit_counter_tags is a Uint8 holding 0 or 1) */
+	Sint8	max;		/* it takes 0 to max - 1 */
+	Sint8	def;		/* the value of a training start with nothing saved, and what a bad saved value falls back to */
+	Sint8	nf;		/* MVC2_TR_NF_*: the native pages' number for the port's page */
+	Sint8	saved;		/* MVC2_TR_SAVED_*: its place in set_saved's values */
+	Sint8	tail;		/* MVC2_TR_BT_*: its byte in the blob's tail */
+	Uint8	flags;		/* TRAINING_SETTING_* */
+	Uint8	unk_07;
+} TRAINING_SETTING;
+enum { TRAINING_SETTING_COUNT = 12, TRAINING_SAVED_COUNT = 11, TRAINING_TAIL_COUNT = 11 };
+enum { TRAINING_SETTING_READ_ONLY = 1, TRAINING_SETTING_INVERTED = 2 };	/* a command sets it; saved and carried as 1 - field */
+extern const TRAINING_SETTING training_setting_tbl[TRAINING_SETTING_COUNT];
+
 /* a part of a training menu window, in the list a work's work2 points at (pause_obj_disp) */
 typedef struct PAUSE_PART {
 	Sint8	kind;		/* 000: drawn unless 0; -1 ends the list */

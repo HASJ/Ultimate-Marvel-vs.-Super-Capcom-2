@@ -1863,6 +1863,33 @@ void net_rule_init( void )
 	nw->def_team_tbl[1][1] = 0x16 ;
 	nw->def_team_tbl[1][2] = 0x06 ;
 }
+
+/*==============================================================*/
+/*			The training mode's settings, one row each			*/
+/*==============================================================*/
+/* The rows are in the order of the settings blob's tail (src/dc/training_api.c); nf, saved and tail are the port's numbers
+   (MVC2_TR_NF_*, MVC2_TR_SAVED_*, MVC2_TR_BT_* of mvc2_training_api.h), written out here so that the table is the same
+   in the build that has no port. Its readers: training_saved_keep, training_init, training_field, the training pages 2
+   and 4 and the port's blob and its settings_table. A new setting is a field of TRAINING_WORK and a row here (and the
+   count in system.h, a line in the page that shows it and its label in the port's menu). The gauge takes 3 values
+   but its native page only 2 (training_menu_2 keeps that), and limit_counter_tags is saved as 1 - field and goes in
+   the blob's flag byte, not in the tail. */
+#include <stddef.h>
+const TRAINING_SETTING training_setting_tbl[TRAINING_SETTING_COUNT] = {
+	/* field,                                  max, def, nf, saved, tail, flags */
+	{ offsetof( TRAINING_WORK, dummy_mode ),         3, 0,  0, -1,  0, TRAINING_SETTING_READ_ONLY },
+	{ offsetof( TRAINING_WORK, stance ),             4, 0,  1,  0,  1, 0 },
+	{ offsetof( TRAINING_WORK, dummy_guard ),        3, 0,  2,  1,  2, 0 },
+	{ offsetof( TRAINING_WORK, dummy_air_recover ),  2, 0,  3,  2,  3, 0 },
+	{ offsetof( TRAINING_WORK, dummy_change ),       2, 0,  4,  3,  4, 0 },
+	{ offsetof( TRAINING_WORK, damage_disp ),        2, 0,  5,  4,  5, 0 },
+	{ offsetof( TRAINING_WORK, renda_level ),        8, 1,  6,  5,  6, 0 },
+	{ offsetof( TRAINING_WORK, damage_level ),       4, 1,  7,  6,  7, 0 },
+	{ offsetof( TRAINING_WORK, game_speed ),         3, 1,  8,  7,  8, 0 },
+	{ offsetof( TRAINING_WORK, auto_gauge ),         3, TRAINING_GAUGE_NORMAL, -1, 9, 9, 0 },
+	{ offsetof( TRAINING_WORK, delay_hyper_free ),   2, 0,  9,  8, 10, 0 },
+	{ offsetof( TRAINING_WORK, limit_counter_tags ), 2, 0, -1, 10, -1, TRAINING_SETTING_INVERTED },
+} ;
 #endif
 
 /*==============================================================*/
