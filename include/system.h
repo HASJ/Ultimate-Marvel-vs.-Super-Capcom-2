@@ -437,36 +437,6 @@ typedef struct NET_WORK {
 	Uint32	unk_78[2];	/* 078 */
 } NET_WORK;
 
-/* the network's text: the glyph cache over the console's fonts (font.c) and the message log */
-#define FONT_SLOT	320		/* the cache's glyphs in each of its two buffers */
-#define FONT_TEX_NO	0x110		/* the common texture of the first buffer's first glyph */
-#define LOG_LINE	10000		/* the message log's lines, a ring */
-typedef struct FONT_LOG {
-	char	tag[LOG_LINE][8];	/* a line's tag; empty for a line that goes on from the one before */
-	char	name[LOG_LINE][17];	/* who wrote it */
-	char	text[LOG_LINE][43];
-	Sint32	w;			/* the line written next */
-	Sint32	view;			/* the first line shown */
-	Sint32	top;			/* the oldest line kept */
-} FONT_LOG;
-typedef struct FONT_WORK {
-	Uint16	pixel[32][32];		/* 000: the glyph being made */
-	Sint16	code[2][FONT_SLOT];	/* 800: each slot's character (Shift-JIS) */
-	Uint8	flag[2][FONT_SLOT];	/* d00: 1 drawn this frame, 2 to be made, 4 made */
-	Uint8	font[2][FONT_SLOT];	/* f80: its font */
-	Uint8	col[2][FONT_SLOT];	/* 1200: its colours, in font_col_tbl */
-	Uint8	unk_1480[8];
-	Sint32	rows[2];		/* 1488: each font's rows of a glyph */
-	Sint32	bytes[2];		/* 1490: the bytes of a row, four pixels each */
-	Sint32	size[2];		/* 1498: a glyph's record */
-	Uint8	*adrs[2];		/* 14a0: the font's file */
-	Sint32	next[2];		/* 14a8: each buffer's next slot to take */
-	Sint32	buf;			/* 14b0: the buffer made this frame */
-	FONT_LOG	log;		/* 14b4: the message log */
-} FONT_WORK;
-extern FONT_WORK *font_w;
-extern void str_put( Float x, Float y, Float z, Uint32 col, char *str ) ;	/* font_str.c */
-
 #endif
 
 #endif

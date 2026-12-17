@@ -1826,8 +1826,9 @@ The disc has a modem lobby: an entry screen, rooms, player records, a chat log a
 on screen, with the kana input and kana-kanji conversion of the Japanese release). It's drawn by the `dm0d_` files and
 talks to the server through Sega's modem libraries. The USA disc still has all of it, but its network menu is switched
 off, and the PC port never runs it. Its source (`src/dc/dm0d_*.c`, `dm0c_net.c`, `net_menu.c`, `net_scene.c`,
-`net_vms.c`, the text entry of `kbd.c` and `include/dm0d.h`) was removed from the tree after `v0.6.84.5.2`, the last
-version tag that holds it. `src/dc/kbd.c` keeps `kbd_read`, which `src/dc/system.c` calls when port D reports a
+`net_vms.c`, the text entry of `kbd.c`, `include/dm0d.h` and the text font it drew with, `font.c` and `font_str.c`)
+was removed from the tree after `v0.6.84.5.2`, the last version
+tag that holds it. `src/dc/kbd.c` keeps `kbd_read`, which `src/dc/system.c` calls when port D reports a
 keyboard (the port never does): it reads the arrows, Enter and Esc as a pad's keys. The mod's netplay is
 `ports/port/net`, opened from the SCORE ATTACK line (`src/dc/dm0c_menu.c`, `src/dc/home_menu.c`).
 
@@ -1864,4 +1865,4 @@ keyboard (the port never does): it reads the arrows, Enter and Esc as a pad's ke
 | the Dreamcast's loading | `src/dc/am_load.c`, `src/tex_load.c`, `src/pl_sub.c` `pl_work_init` |
 | the home menus | `src/dc/home_menu.c`, `src/dc/secret.c`, `src/vms.c`, the `src/dc/dm*` files |
 | training | `src/pl_sw.c`, `src/dc/pause_*.c`, `include/system.h` `TRAINING_WORK`; the port's tabbed training page: `src/dc/training_api.c` (`menu_page`, `menu_native`), `ports/port/sdl/menu_sdl.c` (`menu_game_*`), the keys it lists: `ports/port/training/training_keys.h` |
-| the network | the lobby's source is removed (last in `v0.6.84.5.2`); what is left of its keyboard and text font: `src/dc/kbd.c`, `src/dc/font.c`; the mod's netplay: `ports/port/net`, `src/dc/home_menu.c` |
+| the network | the lobby's source is removed (last in `v0.6.84.5.2`); what is left of its keyboard: `src/dc/kbd.c` (`kbd_read`); the mod's netplay: `ports/port/net`, `src/dc/home_menu.c` |

@@ -319,8 +319,6 @@ Built for the Dreamcast and the PC port in place of their namesakes in `src/`, a
 - [`dm11_msg.c`](../../src/dc/dm11_msg.c): DM11, the memory card messages at boot: message no's lines, with the card's port drawn after two of them and one line blinking.
 - [`dm12.c`](../../src/dc/dm12.c): One work drawing the first model of obj_dm12; nothing calls it.
 - [`dm_obj.c`](../../src/dc/dm_obj.c): The plain model setter: a work that only draws model no of a file.
-- [`font.c`](../../src/dc/font.c): The network's text font: the console's fonts loaded whole, and a cache of their glyphs made into common textures as they are needed, two buffers of FONT_SLOT taken in turn.
-- [`font_str.c`](../../src/dc/font_str.c): The network's text: strings drawn through the font's glyph cache, and the lobby's message log.
 - [`home_menu.c`](../../src/dc/home_menu.c): The home game's mode menu, the system's task 3: the main menu's ring of modes, OPTION, the SECRET FACTOR and its shop, the memory card menu and the records.
 - [`istack.src`](../../src/dc/istack.src): The stack that interrupts run on, 0x2000 bytes. The start-up's table gives its end (_ISTACK_END), which main hands to nlSetIntrStack.
 - [`kbd.c`](../../src/dc/kbd.c): The keyboard: a real one's keys read as a pad's (kbd_read). The network lobby's text entry, which lived here with the kana input and the kana-kanji conversion, was removed after v0.6.84.5.2, the last version tag that holds it.

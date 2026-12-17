@@ -22,5 +22,4 @@ nlSetFontSize	as above
 nlPrintColor	as above
 nlPrintf	the debug sound page (src/sound.c)
 nlPuts	the library's text printer: mes_puts (src/message.c)
-nlSpriteFreeTextureOnce	font_exit (src/dc/font.c), the Dreamcast's font textures
 nlCommonTextureGetFreeMem	tex_mem_disp, a debug display of the free texture (src/sel_decide.c); its value is accounted for in stub_values.tsv
