@@ -201,7 +201,7 @@ The changes this mod has made to the rules every character plays by. What one ch
     5. Grounded hitstun ends immediately. In the air the opponent can tech immediately or wait.
     - Only launches, push-backs and bounces are touched. A freeze, a shock, a dizzy, a curse, a snapback, a hold or a knock-out keeps what it does
   - [x] The floor: a use whose damage would go under 1% (the 22nd) deals 1% and frees the opponent at once, whatever the move's free uses
-  - [x] Exempt installs: while the attacker is in one, its moves lose no property. The uses still count and the damage still falls, so the steps come at once when the install ends (`pds_exempt_installs`). The list has Hayato's Plasma Field
+  - [x] Exempt installs: while the attacker is in one, its moves lose no property. The uses still count and the damage still falls, so the steps come at once when the install ends (`pds_exempt_installs` in `src/pl_pds.c`, its rows in `src/rules/pds_exempt_installs.h`). The list has Hayato's Plasma Field
   - [x] Training's combat readouts list the combo's counted moves under the attacker's: uses, damage percent, step and what the latest use lost
   - [x] PDS counts every non-hyper hit row by default. The move editor adds exempt rows to `pds_rules` in `src/pl_pds.c` (its rows are in `src/rules/pds_rules.h`). The list starts empty.
   - [x] Air recovery follows the usual automatic timing before deterioration and on S1, the first hitstun cut. It always uses neutral recovery, even with a direction held (`pds_strip_is_auto`, `pl_pds_tech_fly_ck`).

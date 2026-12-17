@@ -1203,7 +1203,7 @@ guarded, before the damage and the reaction:
   | Mirror Image | Morrigan | `on` of `PL03_MIRROR_W` |
   | The power-up after Chaos Dimension | Shuma-Gorath | `power_step` of `PL2D_LOCAL_W` |
 
-  The exempt ones are listed in `pds_exempt_installs` (between `PDS_INSTALLS_BEGIN` and `PDS_INSTALLS_END`); it ships
+  The exempt ones are listed in `pds_exempt_installs` (rows in `src/rules/pds_exempt_installs.h`, between `PDS_INSTALLS_BEGIN` and `PDS_INSTALLS_END`); it ships
   with Hayato's Plasma Field alone. While the fighter behind a hit (its own, or its shot's) is in one, `pl_pds_on_hit`
   sets `pds_step` to 0. The use is still counted and the repeat still deals less, so the steps come at once when the
   install ends, and the damage floor still frees the opponent.

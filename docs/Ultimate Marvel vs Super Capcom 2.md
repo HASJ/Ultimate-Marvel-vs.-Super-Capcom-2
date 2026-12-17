@@ -546,7 +546,7 @@ The user, 2026-12-16: the game's documented bugs, glitches and infinites are fix
   - [x] Hyper combos are exempt from counting and all steps.
   - [x] Installs on a list of exempt installs (Hayato's, for example) are exempt from the steps while they last. Uses made during an exempt install are counted
     - The list is apart from the hyper mark (`A_HYPER` on a hit), which also changes a hit's damage scaling, gauge and guard
-    - The list is `pds_exempt_installs` (`src/pl_pds.c`); it ships with Hayato's Plasma Field alone. The engine reads ten installs (`PDS_INST_...`, `include/pl_pds.h`), which are the ones that can be listed
+    - The list is `pds_exempt_installs` (`src/pl_pds.c`, its rows in `src/rules/pds_exempt_installs.h`); it ships with Hayato's Plasma Field alone. The engine reads ten installs (`PDS_INST_...`, `include/pl_pds.h`), which are the ones that can be listed
     - During an exempt install each repeat still deals 80% of the one before, and the damage floor still frees the opponent (the supervisor's reading, not ruled)
   - [x] The move editor saves move exemptions, group and free-use overrides, and the exempt install list in `src/pl_pds.c`.
   - [x] Every character's vital is 200, up from 144 (`VITAL_MAX`). The heals and the characters' own vital limits keep their point values

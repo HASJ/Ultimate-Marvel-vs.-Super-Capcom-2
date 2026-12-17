@@ -27,6 +27,7 @@ const SrcFile src_files[SRC_FILE_COUNT] = {
     [SRC_FILE_RULES_CATCH_BOUNCE_RULES] = {"src/rules/catch_bounce_rules.h", "src\\rules\\catch_bounce_rules.h", SRC_FILE_BOUNCE},
     [SRC_FILE_RULES_PDS_RULES] = {"src/rules/pds_rules.h", "src\\rules\\pds_rules.h", SRC_FILE_PDS},
     [SRC_FILE_RULES_PDS_MOVE_OPTS] = {"src/rules/pds_move_opts.h", "src\\rules\\pds_move_opts.h", SRC_FILE_PDS},
+    [SRC_FILE_RULES_PDS_EXEMPT_INSTALLS] = {"src/rules/pds_exempt_installs.h", "src\\rules\\pds_exempt_installs.h", SRC_FILE_PDS},
 };
 
 /* the regex texts, as string literals, from the marker names */
@@ -52,7 +53,7 @@ const SrcRegion src_regions[SRC_REGION_COUNT] = {
     [SRC_REGION_GROUND_HIT_RULES] = MARKED(SRC_FILE_RULES_GROUND_HIT_RULES, "GROUND_HIT_RULES"),
     [SRC_REGION_PDS_RULES] = MARKED(SRC_FILE_RULES_PDS_RULES, "PDS_RULES"),
     [SRC_REGION_PDS_OPTS] = MARKED(SRC_FILE_RULES_PDS_MOVE_OPTS, "PDS_OPTS"),
-    [SRC_REGION_PDS_INSTALLS] = MARKED(SRC_FILE_PDS, "PDS_INSTALLS"),
+    [SRC_REGION_PDS_INSTALLS] = MARKED(SRC_FILE_RULES_PDS_EXEMPT_INSTALLS, "PDS_INSTALLS"),
     [SRC_REGION_GAUGE_TBL] = UNMARKED(SRC_FILE_ACT),
     [SRC_REGION_GAUGE_ADD] = UNMARKED(SRC_FILE_ACT),
 };

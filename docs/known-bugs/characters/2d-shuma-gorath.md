@@ -37,7 +37,7 @@ Code in this page: `src/shl2d_00.c` (the six eyes), `src/s_pl2d.c` (his moves), 
 - Versions in the sources: not stated.
 - Cause: `power_color` (`s_pl2d.c:296-312`) clears `power_step` and resets the colour when `power_timer` reaches 0, while a powered attack can still be in the air; the grab itself (`power_move`, `power_jump_move`, `s_pl2d.c:1870-1895`) does not read `power_step`: it asks `pl_sp_catch_ck` (`src/pl_act.c:942`), which wants a hit that is not guarded or armored on a point fighter in `PL_DAMAGE`. So a powered attack started before the timer ends should still grab, and the claim does not match the code. The attacks themselves are chosen only while `power_step` is set (`s_pl2d.c:690`, `774`). Confidence: low.
 - In our build: probably the same as the sources say if they are right; not reproduced.
-- The mod today: nothing. PDS knows the power-up as an install (`PDS_INST_SHUMA_CHAOS`, `src/pl_pds.c:212`), but `pds_exempt_installs` (`src/pl_pds.c:56`) lists only Hayato's field, so Shuma's powered moves lose properties like any other.
+- The mod today: nothing. PDS knows the power-up as an install (`PDS_INST_SHUMA_CHAOS`, `src/pl_pds.c:212`), but `pds_exempt_installs` (`src/rules/pds_exempt_installs.h`) lists only Hayato's field, so Shuma's powered moves lose properties like any other.
 - Fix idea: none until seen. If real, make `power_move` and `power_jump_move` ignore the timer for an attack already out.
 - Recommendation: **keep**: a timed-move exception with no harm; players lose a grab only at the very end.
 

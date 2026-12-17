@@ -829,7 +829,7 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     {
         "pds_install",
         "Exempts this character's install super (Hayato Plasma Field, Strider Ouroboros, Wolverine Berserker Charge, "
-        "etc.) from PDS step progression while active, stored in src/pl_pds.c pds_exempt_installs[]. Repeats during "
+        "etc.) from PDS step progression while active, stored in pds_exempt_installs[] (src/rules/pds_exempt_installs.h). Repeats during "
         "an exempt install are still counted and scaled.\nRead by: src/pl_pds.c:pds_exempt_install",
     },
     {

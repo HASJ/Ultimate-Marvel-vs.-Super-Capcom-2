@@ -52,9 +52,7 @@ static const PDS_OPT pds_move_opts[] = {
 /* The exempt installs (PDS_INST_..., pl_pds.h): while its fighter is in one, moves lose no properties past their
    free uses (though uses still count and damage still scales; 1% floor still frees). Move editor owns the region. */
 static const Uint8 pds_exempt_installs[] = {
-	/* PDS_INSTALLS_BEGIN */
-	PDS_INST_HAYATO_FIELD,
-	/* PDS_INSTALLS_END */
+#include "rules/pds_exempt_installs.h"
 	0,	/* the end */
 } ;
 
