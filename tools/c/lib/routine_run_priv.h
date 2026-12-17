@@ -64,6 +64,10 @@ RrStatus rr_run_main(RrMachine *m);
 void rr_snapshot(RrMachine *m, const CalcMap *vars, RrSnap *out);
 void rr_restore(RrMachine *m, const RrSnap *s, CalcMap *vars);
 void rr_snap_free(RrSnap *s);
+/* The colour cycle (COLOR_STEP) of a preview, and the Web's key pointer list: used by the calls of routine_run_calls_shot.c. */
+bool rr_preview_color_cycle(const RrMachine *m);
+RrStatus rr_color_move(RrMachine *m, CalcVal *out);
+RrStatus rr_web_key_next(RrMachine *m, RrWork *ew, CalcVal *out);
 
 /* ---- the runs of routine_run_call_named (routine_run_machine.c, routine_run_calls_*.c) ---- */
 
@@ -81,6 +85,8 @@ RrStatus rr_calls_heal(RrMachine *m, CalcSym name, const CalcVal *args, size_t n
 RrStatus rr_calls_effect_anim(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled);
 /* routine_run_calls_combo.c: branches 14 to 16 */
 RrStatus rr_calls_combo(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled);
+/* routine_run_calls_shot.c: branches 17 to 26 */
+RrStatus rr_calls_shot(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled);
 
 /* ---- routine_run_engine.c ---- */
 
