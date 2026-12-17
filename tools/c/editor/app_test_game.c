@@ -296,7 +296,7 @@ static void build_stage(Prep *p)
     }
     src_patch_err_free(&setup);
     if (app->bounce_dirty) stage_source(p, "src\\pl_bounce.c");
-    if (app->cancel_dirty) stage_source(p, "src\\pl_com.c");
+    if (app->cancel_dirty || app->rbeat_dirty || app->chain_dirty || app->from_dirty) stage_source(p, "src\\pl_com.c");
     if (app->pds_dirty) stage_source(p, "src\\pl_pds.c");
     if (app->normal_whiff_dirty) stage_source(p, "src\\pl_act.c");
     for (size_t i = 0; i < app->edited_whiffs.n; i++) {

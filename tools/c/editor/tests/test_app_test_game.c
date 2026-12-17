@@ -3,7 +3,7 @@
  * test_31, and adds the restore, exception and race checks of the stage 6 plan's review focus 3 and 4.
  *
  * game_root points at a scratch root holding a dummy mvc2dc.exe and mvc2.exe, copies of PL00_DAT.BIN and PL05_DAT.BIN
- * and a copy of src/pl_bounce.c; test_temp_parent keeps the mvc2_test_ folders under test_tmp(). The launch goes
+ * and copies of src/pl_bounce.c and src/pl_com.c; test_temp_parent keeps the mvc2_test_ folders under test_tmp(). The launch goes
  * through the test_spawn seam, which records its arguments and starts this test program again as a hidden inert child
  * ("move_editor_tests.exe app_test_game --tg-helper wait=F": it waits until the file F exists, at most a minute). The
  * fake cmake is a .cmd file. Nothing runs the game or a real build, and only files under test_tmp() are written.
@@ -57,6 +57,7 @@ static bool is_helper(int argc, char **argv)
 
 static char root[MAX_PATH], temp_parent[MAX_PATH * 2], self_exe[MAX_PATH], release[MAX_PATH * 2];
 static char exe_dc[MAX_PATH * 2], exe_pc[MAX_PATH * 2], page[MAX_PATH * 2], bounce_src[MAX_PATH * 2];
+static char com_src[MAX_PATH * 2]; /* the test root's src/pl_com.c: the reverse beat, chain and From tables are written into it */
 static char shot_src[MAX_PATH * 2]; /* the test root's src/shl00_00.c, while test_the_test_build_has_a_staged_shot_speed runs */
 static unsigned char *orig_dat[2];
 static size_t orig_dat_len[2];
@@ -147,6 +148,7 @@ static bool setup_root(void)
     snprintf(exe_pc, sizeof exe_pc, "%s\\ports\\build-dist\\mvc2.exe", root);
     snprintf(page, sizeof page, "%s\\ports\\build-dist\\movelists\\char_00.ml", root);
     snprintf(bounce_src, sizeof bounce_src, "%s\\src\\pl_bounce.c", root);
+    snprintf(com_src, sizeof com_src, "%s\\src\\pl_com.c", root);
     snprintf(shot_src, sizeof shot_src, "%s\\src\\shl00_00.c", root);
     put_file(exe_dc, "dummy exe\n");
     put_file(exe_pc, "dummy mvc2\n");
@@ -166,6 +168,10 @@ static bool setup_root(void)
     char *real_src = fmt("%s\\src\\pl_bounce.c", test_root());
     put_file(bounce_src, "");
     CHECK(CopyFileA(real_src, bounce_src, FALSE));
+    free(real_src);
+    real_src = fmt("%s\\src\\pl_com.c", test_root());
+    put_file(com_src, "");
+    CHECK(CopyFileA(real_src, com_src, FALSE));
     free(real_src);
     return true;
 }
@@ -1231,6 +1237,126 @@ static void test_the_test_build_runs_on_a_job_thread(void)
     end_app();
 }
 
+/* Test in Game with one table of src/pl_com.c edited alone (defect A1): the reverse beat rules, the chain switch or the
+ * From rules, with their flag and dirty_src_c, and no cancel edit or staged source operation. The temporary build has
+ * the table in the root's src/pl_com.c while it builds (read back with the library's parser and compared with the
+ * editor's), and the file is back to its saved bytes when the game has ended. */
+typedef enum { ALONE_RBEAT, ALONE_CHAIN, ALONE_FROM } AloneTable;
+
+/* the table the root's src/pl_com.c holds now has the editor's rows (comment included) */
+static bool com_holds_table(const App *app, AloneTable t)
+{
+    bool same = false;
+    if (t == ALONE_RBEAT) {
+        RbeatVec back = {0};
+        c_data_parse_rbeat_rules(root, &back);
+        same = back.n == app->rbeat_rules.n;
+        for (size_t i = 0; same && i < back.n; i++)
+            same = back.v[i].pl_type == app->rbeat_rules.v[i].pl_type && back.v[i].pct == app->rbeat_rules.v[i].pct &&
+                   !strcmp(back.v[i].comment ? back.v[i].comment : "",
+                           app->rbeat_rules.v[i].comment ? app->rbeat_rules.v[i].comment : "");
+        c_data_rbeat_rules_free(&back);
+    } else if (t == ALONE_CHAIN) {
+        ChainOffVec back = {0};
+        c_data_parse_chain_off_rules(root, &back);
+        same = back.n == app->chain_off_rules.n;
+        for (size_t i = 0; same && i < back.n; i++)
+            same = back.v[i].pl_type == app->chain_off_rules.v[i].pl_type &&
+                   !strcmp(back.v[i].comment ? back.v[i].comment : "",
+                           app->chain_off_rules.v[i].comment ? app->chain_off_rules.v[i].comment : "");
+        c_data_chain_off_rules_free(&back);
+    } else {
+        NmlFromVec back = {0};
+        c_data_parse_nml_from_rules(root, &back);
+        same = back.n == app->from_rules.n;
+        for (size_t i = 0; same && i < back.n; i++)
+            same = back.v[i].pl_type == app->from_rules.v[i].pl_type && back.v[i].tgt == app->from_rules.v[i].tgt &&
+                   back.v[i].dirs == app->from_rules.v[i].dirs && back.v[i].src == app->from_rules.v[i].src &&
+                   !strcmp(back.v[i].comment ? back.v[i].comment : "",
+                           app->from_rules.v[i].comment ? app->from_rules.v[i].comment : "");
+        c_data_nml_from_rules_free(&back);
+    }
+    return same;
+}
+
+static void table_alone(AloneTable t, bool on)
+{
+    App *app = app_test_shared_get(0x00);
+    if (!app) return;
+    if (on) {
+        if (t == ALONE_RBEAT) {
+            RbeatRule r = {app->char_id, 70, util_xstrdup("Ryu reverse beat 70")};
+            VEC_PUSH(&app->rbeat_rules, r);
+        } else if (t == ALONE_CHAIN) {
+            ChainOffRule r = {app->char_id, util_xstrdup("Ryu chains off")};
+            VEC_PUSH(&app->chain_off_rules, r);
+        } else {
+            NmlFromRule r = {app->char_id, 2, 1, 0, util_xstrdup("Ryu: 5HP from 5LP")};
+            VEC_PUSH(&app->from_rules, r);
+        }
+    } else if (t == ALONE_RBEAT && app->rbeat_rules.n) {
+        free(app->rbeat_rules.v[--app->rbeat_rules.n].comment);
+    } else if (t == ALONE_CHAIN && app->chain_off_rules.n) {
+        free(app->chain_off_rules.v[--app->chain_off_rules.n].comment);
+    } else if (t == ALONE_FROM && app->from_rules.n) {
+        free(app->from_rules.v[--app->from_rules.n].comment);
+    }
+    if (t == ALONE_RBEAT) app->rbeat_dirty = on;
+    else if (t == ALONE_CHAIN) app->chain_dirty = on;
+    else app->from_dirty = on;
+    app->dirty_src_c = on;
+}
+
+static void test_one_table_of_pl_com_alone(AloneTable t)
+{
+    reset_files();
+    spawn_reset();
+    App *app = open_app(0x00);
+    CHECK(app != NULL);
+    if (!app || !app->char_data) {
+        if (app) end_app();
+        return;
+    }
+    char *com_before = read_all(com_src);
+    CHECK(com_before != NULL);
+    CHECK(!app->cancel_dirty && !app->bounce_dirty && !app->pds_dirty && !app->normal_whiff_dirty);
+    table_alone(t, true);
+    char *cmake = fake_cmake(0, true);
+    app->rebuild_cmake = cmake;
+    app_test_in_game(app);
+    CHECK(app->test_preparing);
+    CHECK(app_test_build_running(app));
+    CHECK(com_before && !file_is(com_src, com_before)); /* the edited table is in the live tree while it builds */
+    CHECK(com_holds_table(app, t));
+    put_file(release, "go\n");
+    CHECK(spin_until(app, not_preparing, 20000));
+    CHECK_INT_EQ(spawn.calls, 1);
+    CHECK(spin_until(app, not_testing, 10000));
+    CHECK(file_is(com_src, com_before)); /* and the live file is back */
+    CHECK(!app_test_pending(app) && !app_mutation_busy(app));
+    CHECK_INT_EQ(temp_dirs(), 0);
+    table_alone(t, false);
+    app->rebuild_cmake = NULL;
+    free(com_before);
+    free(cmake);
+    end_app();
+}
+
+static void test_a_reverse_beat_edit_alone_reaches_the_test_build(void)
+{
+    test_one_table_of_pl_com_alone(ALONE_RBEAT);
+}
+
+static void test_a_chain_edit_alone_reaches_the_test_build(void)
+{
+    test_one_table_of_pl_com_alone(ALONE_CHAIN);
+}
+
+static void test_a_from_edit_alone_reaches_the_test_build(void)
+{
+    test_one_table_of_pl_com_alone(ALONE_FROM);
+}
+
 /* Test in Game with a staged shot speed: the temporary build has the new literal in the shot file (src/shl00_00.c of
   * the test root, a small file of one literal speed, through a stage opened on the test root as the editor's own) while
  * it builds, and the file is back to its bytes when the game has ended. */
@@ -1923,6 +2049,9 @@ void suite_app_test_game(void)
     test_initialization_interruption();
     test_rebuild_and_test_game_exclude_each_other();
     test_the_test_build_runs_on_a_job_thread();
+    test_a_reverse_beat_edit_alone_reaches_the_test_build();
+    test_a_chain_edit_alone_reaches_the_test_build();
+    test_a_from_edit_alone_reaches_the_test_build();
     test_the_test_build_has_a_staged_shot_speed();
     test_a_failed_test_build_restores_everything_and_reports();
     test_a_cancelled_test_build_restores_without_a_box();
