@@ -1814,6 +1814,8 @@ int training_measure_run_cli(const char* jobs_path, const char* out_path) {
         return 2;
     }
     fputs(TM_MAGIC_RES "\n", out);
+    /* the patch this run measured, for the tools' stamp of each row (measure.c, stamp_fresh_rows); every reader skips it */
+    fprintf(out, "BUILD\t%s\n", patch_dll_active_id());
     training_dummy_set_persist(0);
     tm_shot_init();
     {
