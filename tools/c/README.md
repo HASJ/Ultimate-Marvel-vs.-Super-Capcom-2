@@ -21,39 +21,7 @@ tools/c/build/tools_c_tests.exe --exact sha256 util   # exactly these suites
 ctest --test-dir tools/c/build -C Fast -L fast --output-on-failure   # fast tier of both executables
 ```
 
-Both test runners (`tools_c_tests` and `move_editor_tests`, one `tests/runner.c`) take `--jobs N` (default: the physical cores, at most 8; a larger N is cut to 8; `--jobs 1` runs everything in the runner's own process),
-`--fast` (keeps only the curated `fast_suites` allow-list out of the selection — suites taking about two seconds or less on their own, with no `gen_movelists`, no pages store and no `app_*` editor windows;
-CMake registers `tools_c_tests_fast` and `move_editor_tests_fast` under `CONFIGURATIONS Fast` with label `fast`, so plain `ctest` still runs every suite once),
-`--exact NAME ...` (run exactly these suites; a name that is not a suite stops the run) and `--timeout S` (seconds a child may run, default 1800).
-A suite split in parts (a `TEST_SUITE_PARTS(n)` line in its `test_<suite>.c`, see `tests/test.h`) also answers to `--exact <suite>#<k>` (k from 1 to n), and only `--exact` selects a part;
-a parallel run replaces a selected whole split suite by its parts, which each have a separate result line and `suite_times` entry, while a run in one process runs it whole.
-The split suites are `pages_changed` (4 parts), `shot_tracks` (3, grouped by character so each character loads in one worker), `preview_roster` (3), `preview_fresh_main` (2) and the editor's `whole_cast` (4) and `app_dialogs` (2).
-With more than one job the runner starts up to N hidden copies of itself (`CreateProcess` with `CREATE_NO_WINDOW`, no window, nothing activated), each with `--exact <its share of the suites>` and its own scratch folder, `MVC2_TEST_TMP=<run folder>/job<k>`,
-and sets `MVC2_GEN_JOBS` (when not already set by the caller) to `clamp(3 * physical_cores / jobs, 2, 4)` so nested `gen_movelists` runs inside children do not oversubscribe CPU cores;
-it collects their output and prints the suite lines in the order of `test_suites.inc` and the usual `total:` line.
-The shares come from `tests/runner_shares.c`:
-every `pages_*` suite but a part of a split one goes in one share (the pages store is filled once per process by one `gen_movelists --dump-pages` run), the others longest first into the share with the least time so far,
-by the times in `<build>/suite_times/<suite>.txt` (one file per suite, written after each run to `<file>.<pid>.tmp` and moved over the old one with `MoveFileEx`, so two runs at once never leave or read half a file; a suite with no time counts 10 s).
-When both `pages_changed#2` and `pages_changed#4` are selected, the runner schedules them together using the sum of their times.
-Part 4 rechecks and reuses the tree from a successful part 2 in the same scratch folder.
-It starts fresh when run alone, after a failure, or when part 3 ran in between.
-Part 3 keeps its independent reference build and damaged-index recovery run.
-A child that ends without the line of a suite, or runs past the timeout, counts one failure per suite it did not report, and the runner names them;
-a share whose suites all reported still counts one failure, named, when its child was stopped at the timeout (for instance a helper process it left running), ended without its `total:` line, or exited with a code that disagrees with the failures it reported (0, else 1).
-The runner reads the last line of a suite and a `total:` line only after the last suite line (a test may echo another run's output), and writes the child's lines again in text mode (no doubled carriage returns);
-the stderr of each child follows the suite lines under a `share k (suites) stderr:` heading.
-The runner sets `SEM_NOGPFAULTERRORBOX` for its children, so that a crash opens no error window that takes the focus.
-An option that is not the runner's own (`--stream-owner-helper` of `tools_c_tests editor_data`, `--jobs-helper`, `--save-helper`, `--tg-helper` of the editor suites: the tests start the runner again as their helper process) is not read, selects nothing and keeps the run in one process,
-so the helper sees its own `argv`;
-every other argument is a filter, as before.
-The runner sets `MVC2_TEST_NO_TIMES=1` for the processes it starts, so that a test's own cold run (`input_log`) does not write the times file.
-A test that needs the build directory asks `test_build_dir()`, not `test_tmp()`, whose folder differs per run and in a child.
-Every top-level run (one started without `MVC2_TEST_TMP` in its environment) makes its own scratch folder `<build>/test_tmp/r_<pid>_<tick>` (hex) and puts it in `MVC2_TEST_TMP`, so its children and the helper processes its tests start inherit it,
-and two runs of the same build at once (two `tools_c_tests`, or `move_editor_tests` beside them) never share scratch files.
-A run that ends with no failure removes its folder at exit; a failed run keeps it, so the files a failed check left (`switch_*_1.txt` and the like) can be read; and each top-level run removes the `r_*` folders more than a day old (runs that were killed), never following a link.
-`<build>/suite_times/` stays outside the run folders.
-A run started with `MVC2_TEST_TMP` set uses that folder as it is and removes nothing.
-The suite `runner_shares` checks this with two top-level runs at once (its helper `--print-test-tmp-helper` prints `test_tmp()`) and two concurrent `--jobs 2 --exact span util` runs.
+The test runners (`tools_c_tests` and `move_editor_tests`), their options, the layout of the tests, the suites that only test and the timing of a full run are in [docs/tests.md](docs/tests.md).
 
 The build must stay free of warnings (`-Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Wmissing-prototypes`).
 Build directories named `tools/c/build*` are git-ignored.
@@ -61,24 +29,6 @@ Build directories named `tools/c/build*` are git-ignored.
 In addition to PCRE2 (`mingw-w64-i686-pcre2`), the configure needs two MSYS2 packages beside the compiler, linked statically into `gen_unifont` and `make_filter_sheet`: `mingw-w64-i686-zlib` and `mingw-w64-i686-libunistring`.
 Without one of them it stops and names the `pacman` line.
 The move editor (built by default, see "The move editor") also needs `mingw-w64-i686-tcl`, `mingw-w64-i686-tk` and CMake 3.26; `-DMVC2_EDITOR=OFF` leaves it out.
-
-### Timing a full test run
-
-After a change to suite costs or the worker count, run each executable once with the intended `--jobs` count to refresh its scheduling estimates.
-A focused or single-process rerun can overwrite those estimates with times measured under a different load.
-Use `--no-times` for focused checks and for repeated measurements with the same split.
-
-```bash
-tools/c/build/tools_c_tests.exe --jobs 4
-tools/c/build/move_editor_tests.exe --jobs 4
-tools/c/build/move_editor_tests.exe --jobs 1 --no-times --exact shell
-```
-
-For a comparison, save a copy of `tools/c/build/suite_times/` after the refresh.
-Restore that copy in the benchmark build before each pair, including `gen_ms/`.
-The generator updates its character timings independently of `--no-times`.
-Run the two executables in sequence with `--jobs 4 --no-times` and add their elapsed times.
-Suite durations overlap within each executable.
 
 ## Layout
 
@@ -92,23 +42,6 @@ Suite durations overlap within each executable.
   CMake lists the suites in `test_suites.inc` in the build directory.
   The tests get the repo root as `MVC2_REPO_ROOT` and write their scratch files under `<build>/test_tmp` (`MVC2_TEST_TMP`, through `test_tmp()`): a top-level run uses its own `<build>/test_tmp/r_<pid>_<tick>`, removed after a pass;
   the environment variable of that name, which a parallel child gets as `<run folder>/job<k>`, takes precedence over the compiled-in value.
-- Each suite line of the runner reads `<suite>: N checks, M failures, S.SSS s`, and the last line `total: S suites, N checks, M failures, S.SSS s`; the seconds are wall time on the performance counter.
-  The editor's `move_editor_tests` prints the same lines.
-- Timing: `lib/span.h` holds `span_begin(name)`, `span_end()`, `span_note(name, ms)`, `span_enabled()` and `span_reload()`.
-  When the environment variable `MVC2_TIMING` names a file (read at the first call; `span_reload` reads it again), each `span_end` appends one line `<depth>\t<name>\t<ms, 3 decimals>` to it (depth 0 for the outermost span, up to 32 deep per thread), written at once and in append mode,
-  so several processes may share the file.
-  Without the variable every call is a no-op costing one branch.
-  The suite `span` (`tests/test_span.c`) checks it.
-  The spans the paths carry (v0.6.70), one pair per step: `editor.start` (the editor's start-up, from after the repository lookup to the first idle of the main loop, the window ready) with `editor.tk_init` (`tkc_new`) and `editor.build_ui` (`build_ui`, also in `app_new`);
-  `load.<hex id>` (`app_load_char` after the unsaved prompt) with `nav_read.c_data`, `nav_read.tables`, `nav_read.normals`, `nav_read.catalog`, `nav_read.pl_dat`,
-  `nav_read.editor_moves` and `nav_read.stage` (the reads of `nav_read`) and `load.panels` (with `panels.character`: `char.parse`, `char.build`, `char.values`; `panels.assists`: `assists.parse`, `assists.clear`, `assists.build`, `assists.timers`, `assists.tips`; and `panels.statusbar`),
-  `load.move_dropdown`, `load.tree`, `load.movelist` (the override panel), `load.actions` (the Action / State list and the attack dropdown), `load.canvas` and `load.baseline` (the refreshes);
-  `gen.changed` (the stamp check of `gen_movelists --changed`, with the sums `gen.changed.files`, `.dirs`, `.tags`, `.values` and `.validate` of its entry checks), `gen.char.<hex id>` (`gen_build_page` of one character in `gen_movelists`) and `gen.outputs` (the writers);
-  `measure.gen_before` (the editor's `gen_movelists.exe --changed --chars XX` run before a measure, `editor_data_measure_and_sync`), `measure.batch` (each game run of `measure_run`) and `measure.gen_after` (`measure_movelists`' regeneration of the pages).
-  Child processes inherit `MVC2_TIMING`, so a measure's `gen_movelists` and the editor's spans share one file.
-- `tests/fixtures/` contains 19 comparison support files (9 C sources and 10 headers) retained solely for `tools_c_tests`; none is linked into `mvc2tools` or a production command.
-  The nine suites using them are `code_timing`, `code_timing_reader`, `flash_call`, `move_catalog1`, `move_catalog2`, `routine_run_expr`, `shot_hit`, `state_groups` and `throw_states`.
-  CMake discovers the sources with its globs.
 
 ## The move editor
 
@@ -684,58 +617,11 @@ tools/c/build/move_editor_bench.exe --repo . 05 0e 05   # the load bench (below)
   their argparse texts (the help names `tools/c/build/gen_movelists` where the Python named `gen_movelists.py`) and exit codes, and a `--root <dir>` option the Python lacks.
   The report (`docs/movelists/mismatches/`), the causes (`docs/movelists/mismatch_causes/`) and the ledger (`docs/movelists/mismatch_triage/`) are folders of per-character files; `gate --base` and `--new` take a folder or one JSON file.
   It writes the Python's output byte for byte on the per-character report and on hand-made sets.
-- `sel_pose` (`tests/test_sel_pose.c`): the six tests of the former `tools/test_sel_pose.py` (deleted after `bd9d7e3`), which check `src/sel_pose.c` (the select preview's taunt and win poses) against `data/char_XX.c`, with the Python's messages.
-  What they read equals the Python on the 59 rows.
-  The suite also writes `<build>/test_tmp/sel_pose/char_XX.txt`, one line per character.
 - `sel_move_names`: the writer half of `tools/sel_move_names.py` (`c_string`, `render`, `assist_moves`, `main`).
   The reader half (`read_moves`) is `frame_data_sel_moves` in `frame_data_assist.c`, which the calculator's move names also use.
   The program `sel_move_names [--root DIR] [--check]` writes `src/sel_move_name.c`.
   With `--check` it lists the assists' moves with no name and exits 1 when one has none or the file is stale, with the Python's lines.
   Equal to the Python per character on the 59 tables and on the whole file.
-- `form_palettes` (`tests/test_form_palettes.c`): the ModeMovesTests of `tools/move_editor/test_form_palettes.py` for the four mode characters (01, 14, 22, 37):
-  the catalog's forms block, the forms of the mode-only moves, and that a frame of each mode-only move draws in other colours in the mode (`ports/build-dist/disc/PLXX_DAT.BIN`).
-  The C editor's form-selection tests are in `editor/tests/test_app_forms.c` (see also `editor/tests/ported_cases.md`); EngineFormulaTests are in `test_pl_dat.c`.
-- `pages_rearm` (`tests/test_pages_rearm.c`):
-  OtherHitsTests, RunHitsTests, RunMotionTests and RunPushTests of `tools/move_editor/test_rearm.py`, and the `reader_none`/`reader_error` cases of RearmRowTests and RunAdvantageRowTests as one case per class on one move each,
-  on fresh builds of Ryu's page with the rearm readers' test overrides (`rearm_set_*_override`; NULL, the default, runs the real reader, and no program sets one).
-  The MEASURED rows of the two classes pin real page rows and are not ported: `pages_generated` compares every generated file with the tracked one.
-- `pages_forms` (`tests/test_pages_forms.c`): SubsetWriteTests of `tools/move_editor/test_form_pages.py` on made-up pages, and DhalsimVariantsTests.test_untagged_measurement_does_not_overlay_a_variant on a copy of Dhalsim's shared page.
-  SakuraPageTests are in `test_gen_build.c`; EditorMoveFormTests are in `test_editor_data.c`.
-  The other three DhalsimVariantsTests pin real rows and are not ported.
-- `pages_movelists` (`tests/test_pages_movelists.c`): the cases of `tools/test_movelists.py` on made-up input: the refill and loops cases on made-up animations, and MergeMeasuredTests on made-up measurements merged into a copy of Ryu's shared page.
-  The cases that pin rows of real pages or check the structure of the written files are not ported: `pages_generated` stands in for them.
-- `pages_movelists3` (`tests/test_pages_movelists3.c`):
-  GeneratorTests.test_check_detects_damage (Ryu's shared page written to an out-root under `test_tmp()`; `gen_movelists --chars 00 --check` passes on it and fails once the .ml is damaged), the round trip of the override files, and the invuln label on made-up spans.
-- `pages_movelists4` (`tests/test_pages_movelists4.c`): AutoMergeTests (4 cases) of `tools/test_movelists.py` with their literals.
-  It runs `gen_movelists` (built next to the runner) four times, each on a fresh out-root under `test_tmp()` holding `tools/movelist_measured/char_00.txt` (`--chars 00`, merged or `--no-measured`), and reads the `.ml` it wrote (about 10 s).
-- `pages_movelists5` (`tests/test_pages_movelists5.c`): the cases of `tools/test_movelists.py` that `mock.patch` a reader on made-up input:
-  SpawnFlagValueTests and SpawnFlagMaskHintTests (`gen_build_set_spawn_flag_override`) and CatalogHitRowsTests' unread command check (`move_catalog_set_ck_level_map_override`), plus OverrideCompatibilityTests' unknown-keys case.
-  NULL, the default, runs the real reader; a test sets one and restores NULL, and no program sets one.
-  No page is built (about 11 s).
-- `pages_routine_run` (`tests/test_pages_routine_run.c`): GeneratorTests.test_no_environment_variable_switches_the_run_off (on Hulk's sp_charge:LK row of the shared page) and StopGainRuleTests on made-up routines, from `tools/move_editor/test_routine_run.py`.
-- `pages_generated` (`tests/test_pages_generated.c`, `tests/pages_shared.h`): the pages the pages suites share, and every generated file against the tracked one.
-  - The store holds every character's page, filled once per process by the first suite that asks for any page (`pages_shared_page`, `pages_shared_copy`):
-    one run of the built `gen_movelists.exe` (next to the runner) with `--dump-pages <test_tmp>/store_<pid>_<tick> --no-measured --repo-root <repo>` (a folder of this process's own,
-    so two runs given the same `MVC2_TEST_TMP` never empty each other's store) and its default `--jobs` (`MVC2_GEN_JOBS` when set by a parallel test run, else 4),
-    hidden (`proc_run`, `CREATE_NO_WINDOW`, `SW_SHOWMINNOACTIVE`, killed with its tree at 10 minutes; `tools_c_tests` depends on the `gen_movelists` target in `CMakeLists.txt`, so a build of the tests also builds it).
-    The store loads each `char_XX.json` with the page reader and removes the folder.
-    The folder is emptied before the run, so that no page of an earlier run can stand in, but the `char_XX.ms` times that balance the jobs are kept in `<build>/suite_times/gen_ms/`:
-    copied into the folder before the run (only files that hold 1 to 10 digits, because `gen_movelists` dies on a number that does not fit) and back after an exit 0 or 1, each written to `<file>.<pid>.tmp` and moved over the old one, so runs at once never read half a file.
-    That folder is written even under `--no-times`, because it is `gen_movelists`' load-balance cache and not the runner's suite times, and the children of a parallel run always run with no-times.
-    The pages are the ones `gen_movelists --no-measured` builds, kept for the other pages suites; nothing is built in the runner's own process (`pages_shared_options`, which the rearm case and `pages_shared_check_fresh_row` use for their own in-process builds, still loads Ryu's data).
-    A failure shows loudly, and the store never falls back to building in process: a run that cannot start, runs past the timeout or ends with any code but 0 and 1 leaves every character with no page (a run that died may have left a page cut off, which the page reader would die on);
-    a run that ends with 1, the code of "jobs failed" that `gen_movelists` returns after it has written the pages of the jobs that worked, has those pages loaded, and only a character with no page file, or whose page carries a "generation failed: ..." note, has none.
-    The gen_movelists output (standard output, a `--- standard error:` line, standard error) goes to stderr, `pages_shared: character XX has no page` follows for each such character a suite asks for, and that suite fails a check.
-    Run the pages suites in one process: started alone, each asks for the run itself (all 59 characters, in parallel, even for a suite that needs one page).
-  - The suite merges the tracked measured results into a copy of the 59 pages and renders every file a full run writes: the .ml, the docs .txt, the jobs, INDEX.md and `docs/movelists/mismatches`.
-  - It compares each with the tracked file byte for byte, naming the file and the first differing line.
-    A tracked character file that the generator does not write is a failure too.
-  - It then runs the whole-page checks on the pages as built: no doubled button pair, every combo_/throw_ job skipped, no 720 on Zangief's page, refill on 0d and 2c, spawn overrides that cite a source, and the measured chain rows.
-- Cases of the Python tests with no C case (the user's ruling of 2026-11-26 on the tests):
-  - the cases that only show which reader a value comes from: the four "rows are as before" cases of `tools/test_movelists.py`, the case of `test_routine_run.py` on the rows without the run, and eight cases of the catalog-forms and flash tests;
-  - the cases that pin rows of a real character's page, for which `pages_generated` stands in:
-    those of `tools/test_movelists.py` and `test_routine_run.py`, the MEASURED tables of `test_rearm.py`, three DhalsimVariantsTests, ShotRowTests (10), FlashRowTests (2), DhalsimFlameTests (1) and MechaLariatTests (3);
-  - the checks of the structure of the written files and of `--check` on the repository, for which the byte comparison of `pages_generated` stands in.
 - `sign_patch`: the former `tools/sign_patch_manifest.py` (deleted after `bd9d7e3`) in `lib/sign_patch.c`.
   The Ed25519 is Monocypher's (built through `lib/monocypher_core.c` and `lib/monocypher_ed25519.c`), and the SHA-256 is `sha256`'s.
   The program `sign_patch_manifest PATCH_DIR PATCH_ID [--seed-file PATH | --seed-hex HEX]`, `sign_patch_manifest [--seed-file PATH | --seed-hex HEX] --pubkey` and `sign_patch_manifest --keygen OUT` takes the Python's arguments and prints its messages with its exit codes.
@@ -1342,14 +1228,6 @@ One whole-roster measure (`--all`, 366 s) with both settings gave rows equal to 
   Run it from the root after a file is added, renamed or its opening comment changed; a run on the same sources writes the same bytes.
 - `sound_render` (`sound/`, in `mvc2sound`): one voice or effect of the disc made into stereo samples by the port's emulated sound hardware, without the game and without a sound device; the clip as a WAV file in memory.
   Two renders of one sound can differ by a few samples of timing.
-
-## Historical comparison tools and retained tests
-
-The Stage 8 switch retired the 17 standalone comparison commands and the production dump library.
-Earlier porting sweeps and replay comparisons remain historical evidence.
-The 19 files in `tests/fixtures/` preserve the printers required by the nine C suites listed above; the other comparison sources are removed.
-The editor test inventory in `editor/tests/ported_cases.md` records the coverage of former window tests and the reasons for any omissions.
-
 
 ## Host generators
 
