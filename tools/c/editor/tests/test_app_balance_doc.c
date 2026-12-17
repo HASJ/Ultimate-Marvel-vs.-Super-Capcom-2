@@ -49,14 +49,7 @@ static char *in_repo(const char *rel)
 
 static void copy_in(const char *rel)
 {
-    char *src = in_repo(rel), *dst = in_root(rel);
-    if (util_file_exists(src)) {
-        fx_mkparent(dst);
-        SetFileAttributesA(dst, FILE_ATTRIBUTE_NORMAL);
-        CHECK(CopyFileA(src, dst, FALSE));
-    }
-    free(src);
-    free(dst);
+    fx_copy_in(test_root(), root, rel);
 }
 
 /* the files a Save of the character reads, writes or backs up (no PLxx_DAT.BIN: the DAT is not installed) */
@@ -202,20 +195,7 @@ static void check_doc(const char *want)
 
 static SrcStage *aside_stage, *scratch_stage;
 static AppTestMsgs msgs;
-static int clock_n;
-
-static void scratch_clock(struct tm *now, void *ctx)
-{
-    (void)ctx;
-    memset(now, 0, sizeof *now);
-    now->tm_year = 126;
-    now->tm_mon = 11;
-    now->tm_mday = 11;
-    now->tm_hour = 12 + clock_n / 3600;
-    now->tm_min = clock_n / 60 % 60;
-    now->tm_sec = clock_n % 60;
-    clock_n++;
-}
+static FxClock backup_clock; /* the backup manager's clock: one second a call */
 
 /* the character on the scratch root, the switch on; NULL (after a failed CHECK) when it did not open */
 static App *open_app_on(int id)
@@ -229,8 +209,8 @@ static App *open_app_on(int id)
     tkc_var_set(app->tk, app->var_balance_doc, "1");
     backup_git_manager_free(&app->backup_mgr);
     backup_git_manager_init(&app->backup_mgr, root);
-    app->backup_mgr.clock = scratch_clock;
-    app->backup_mgr.clock_ctx = NULL;
+    app->backup_mgr.clock = fx_clock;
+    app->backup_mgr.clock_ctx = &backup_clock;
     SrcStage *st = util_xcalloc(1, sizeof *st);
     SrcPatchErr e = {0};
     bool ok = src_stage_open(st, root, app->char_id, &e);

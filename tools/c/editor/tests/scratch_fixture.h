@@ -19,6 +19,10 @@ char *fx_read_all(const char *path);
 /* makes the folder that holds path (a path with back slashes) */
 void fx_mkparent(const char *path);
 
+/* copies the file rel of repo into root (its folders made, a read-only name replaced, a check on the copy); a file the
+ * repository lacks is skipped */
+void fx_copy_in(const char *repo, const char *root, const char *rel);
+
 /* writes text to path (a check on the write), making the folder that holds it first */
 void fx_put_file(const char *path, const char *text);
 
@@ -33,5 +37,12 @@ void fx_copy_tree(const char *src, const char *dst);
 
 /* runs the editor's Tk events until cond(app) holds or ms milliseconds pass; the last answer of cond */
 bool fx_spin_until(App *app, bool (*cond)(App *), unsigned ms);
+
+/* The clock of a scratch backup manager (backup_mgr.clock, with clock_ctx an FxClock the suite owns): 2026-12-11 12:00:00 at
+ * the first call, one second more at each. */
+typedef struct {
+    int n; /* the calls so far */
+} FxClock;
+void fx_clock(struct tm *now, void *ctx);
 
 #endif

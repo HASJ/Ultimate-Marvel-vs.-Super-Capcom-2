@@ -38,6 +38,38 @@ void fx_mkparent(const char *path)
     free(dir);
 }
 
+static char *with_back_slashes(char *p)
+{
+    for (char *s = p; *s; s++)
+        if (*s == '/') *s = '\\';
+    return p;
+}
+
+void fx_copy_in(const char *repo, const char *root, const char *rel)
+{
+    char *src = with_back_slashes(util_path_join(repo, rel)), *dst = with_back_slashes(util_path_join(root, rel));
+    if (util_file_exists(src)) {
+        fx_mkparent(dst);
+        SetFileAttributesA(dst, FILE_ATTRIBUTE_NORMAL);
+        CHECK(CopyFileA(src, dst, FALSE));
+    }
+    free(src);
+    free(dst);
+}
+
+void fx_clock(struct tm *now, void *ctx)
+{
+    FxClock *c = ctx;
+    memset(now, 0, sizeof *now);
+    now->tm_year = 126;
+    now->tm_mon = 11;
+    now->tm_mday = 11;
+    now->tm_hour = 12 + c->n / 3600;
+    now->tm_min = c->n / 60 % 60;
+    now->tm_sec = c->n % 60;
+    c->n++;
+}
+
 void fx_put_file(const char *path, const char *text)
 {
     fx_mkparent(path);

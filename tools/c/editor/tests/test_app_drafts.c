@@ -35,14 +35,7 @@ static char *in_repo(const char *rel)
 
 static void copy_in(const char *rel)
 {
-    char *src = in_repo(rel), *dst = in_root(rel);
-    if (util_file_exists(src)) {
-        fx_mkparent(dst);
-        SetFileAttributesA(dst, FILE_ATTRIBUTE_NORMAL);
-        CHECK(CopyFileA(src, dst, FALSE));
-    }
-    free(src);
-    free(dst);
+    fx_copy_in(test_root(), root, rel);
 }
 
 /* a fresh scratch root: the files Save reads, writes or backs up for pl00; no draft */
@@ -67,20 +60,7 @@ static void fresh_root(void)
 
 /* ---- the scratch editor ---- */
 
-static int clock_n;
-
-static void scratch_clock(struct tm *now, void *ctx)
-{
-    (void)ctx;
-    memset(now, 0, sizeof *now);
-    now->tm_year = 126;
-    now->tm_mon = 11;
-    now->tm_mday = 11;
-    now->tm_hour = 12 + clock_n / 3600;
-    now->tm_min = clock_n / 60 % 60;
-    now->tm_sec = clock_n % 60;
-    clock_n++;
-}
+static FxClock backup_clock; /* the backup manager's clock: one second a call */
 
 static SrcStage *aside_stage, *scratch_stage;
 static AppTestMsgs msgs;
@@ -92,8 +72,8 @@ static bool use_scratch(App *app)
     app->built_generation = app->rebuilding_generation = app->source_generation;
     backup_git_manager_free(&app->backup_mgr);
     backup_git_manager_init(&app->backup_mgr, root);
-    app->backup_mgr.clock = scratch_clock;
-    app->backup_mgr.clock_ctx = NULL;
+    app->backup_mgr.clock = fx_clock;
+    app->backup_mgr.clock_ctx = &backup_clock;
     SrcStage *st = util_xcalloc(1, sizeof *st);
     SrcPatchErr e = {0};
     bool ok = src_stage_open(st, root, 0x00, &e);
