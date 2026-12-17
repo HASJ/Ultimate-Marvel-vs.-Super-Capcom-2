@@ -15,6 +15,7 @@
 #include <setjmp.h>
 #include <stdarg.h>
 
+#include "app_areas.h"
 #include "session.h"
 #include "sha256.h"
 #include "src_regions.h"
@@ -1873,10 +1874,15 @@ static void test_save_backs_up_then_writes_in_the_python_order(void)
 
     CHECK_INT_EQ(save_caught(app), 1);
     char *files = snapshot_files(app);
-    const char *order[] = {"ports/build-dist/disc/PL00_DAT.BIN", "data/char_00.c", "data/frame_box00.c",
-                           "data/hit_00.c", "data/hit_dt00.c", whiff_rel ? whiff_rel : "data/hit_dt00.c",
-                           "src/pl_act.c", "src/pl_bounce.c", "src/pl_com.c", "src/pl_pds.c", "src/chrmove.c",
-                           "tools/move_editor/move_overrides/char_00.json"};
+    /* after the data files and the whiff file: each source file of the edited tables, in the order of the table of files
+       (engine files, then row files), then the staged ones and the overrides */
+    const char *order[6 + SRC_FILE_COUNT + 2] = {"ports/build-dist/disc/PL00_DAT.BIN", "data/char_00.c", "data/frame_box00.c",
+                                                 "data/hit_00.c", "data/hit_dt00.c", whiff_rel ? whiff_rel : "data/hit_dt00.c"};
+    size_t n_order = 6;
+    for (int f = 0; f < SRC_FILE_COUNT; f++)
+        if (app_areas_file_dirty(app, (SrcFileId)f)) order[n_order++] = src_files[f].slash;
+    order[n_order++] = "src/chrmove.c";
+    order[n_order++] = "tools/move_editor/move_overrides/char_00.json";
     StrList got = {0};
     for (const char *p = files; *p;) {
         const char *e = strchr(p, '|');
@@ -1887,7 +1893,7 @@ static void test_save_backs_up_then_writes_in_the_python_order(void)
         p += n + (e ? 1 : 0);
     }
     long last = -1;
-    for (size_t i = 0; i < sizeof order / sizeof order[0]; i++) {
+    for (size_t i = 0; i < n_order; i++) {
         long found = -1;
         for (size_t j = 0; j < got.n && found < 0; j++)
             if (!strcmp(got.v[j], order[i])) found = (long)j;

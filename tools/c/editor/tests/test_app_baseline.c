@@ -435,9 +435,13 @@ static bool make_edit(App *app, EditKind kind)
  * they hold the kind's own file. */
 static void test_the_reported_files_are_the_files_save_writes(void)
 {
-    static const char *const own[EDIT_KINDS] = {"data/hit_00.c", "src/pl_bounce.c", "src/rules/cancel_rules.h", "src/pl_act.c",
-                                                NULL, "tools/move_editor/move_overrides/char_00.json", "src/shl00_00.c",
-                                                "src/pl_com.c", "src/pl_com.c", "src/pl_com.c"};
+    /* the file each kind of edit is written into: the table's own (the file of its region, src_regions) */
+    const char *const own[EDIT_KINDS] = {"data/hit_00.c", src_region_path(SRC_REGION_BOUNCE_RULES), src_region_path(SRC_REGION_CANCEL_RULES),
+                                         "src/pl_act.c", NULL, "tools/move_editor/move_overrides/char_00.json", "src/shl00_00.c",
+                                         src_region_path(SRC_REGION_REVERSE_BEAT), src_region_path(SRC_REGION_CHAIN_RULES),
+                                         src_region_path(SRC_REGION_NML_FROM_RULES)};
+    static const EditKind table_kinds[] = {EDIT_BOUNCE, EDIT_CANCEL, EDIT_GAUGE, EDIT_RBEAT, EDIT_CHAIN, EDIT_FROM};
+    static const char *const engine[] = {"src/pl_bounce.c", "src/pl_com.c", "src/pl_act.c", "src/pl_pds.c"};
     for (int k = 0; k < EDIT_KINDS; k++) {
         App *app = open_app();
         CHECK(app != NULL);
@@ -463,11 +467,11 @@ static void test_the_reported_files_are_the_files_save_writes(void)
         free(dat);
         if (own[k]) CHECK(has_path(&targets, own[k]));
         if (k == EDIT_PROP) CHECK(targets.n > 5);
-        if (k != EDIT_BOUNCE) CHECK(!has_path(&targets, "src/pl_bounce.c"));
-        if (k != EDIT_RBEAT && k != EDIT_CHAIN && k != EDIT_FROM)
-            CHECK(!has_path(&targets, "src/pl_com.c")); /* any of the three tables still in the file is enough */
-        if (k != EDIT_CANCEL) CHECK(!has_path(&targets, "src/rules/cancel_rules.h"));
-        if (k != EDIT_GAUGE) CHECK(!has_path(&targets, "src/pl_act.c"));
+        for (size_t j = 0; j < sizeof table_kinds / sizeof *table_kinds; j++) /* no other table's file, no engine file of its own */
+            if (own[table_kinds[j]] && (!own[k] || strcmp(own[table_kinds[j]], own[k])))
+                CHECK(!has_path(&targets, own[table_kinds[j]]));
+        for (size_t j = 0; j < sizeof engine / sizeof *engine; j++)
+            if (!own[k] || strcmp(engine[j], own[k])) CHECK(!has_path(&targets, engine[j]));
         strlist_free(&changed);
         strlist_free(&targets);
         disk_states_free(&before);

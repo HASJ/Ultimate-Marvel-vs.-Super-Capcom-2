@@ -14,6 +14,7 @@
 
 #include "app_test.h"
 #include "app_test_journal.h"
+#include "src_regions.h"
 
 #include <setjmp.h>
 #include <stdarg.h>
@@ -57,8 +58,14 @@ static bool is_helper(int argc, char **argv)
 
 static char root[MAX_PATH], temp_parent[MAX_PATH * 2], self_exe[MAX_PATH], release[MAX_PATH * 2];
 static char exe_dc[MAX_PATH * 2], exe_pc[MAX_PATH * 2], page[MAX_PATH * 2], bounce_src[MAX_PATH * 2];
-static char com_src[MAX_PATH * 2]; /* the test root's src/pl_com.c: the reverse beat, chain and From tables are written into it */
-static char cancel_rows_src[MAX_PATH * 2]; /* the test root's src/rules/cancel_rules.h: the cancel rules are written into it */
+/* the test root's file of a table (the file of its region, src_regions.h), with the back slashes the launch uses */
+static char *region_src(SrcRegionId r)
+{
+    char *p = fmt("%s\\%s", root, src_region_path(r));
+    for (char *c = p; *c; c++)
+        if (*c == '/') *c = '\\';
+    return p;
+}
 static char shot_src[MAX_PATH * 2]; /* the test root's src/shl00_00.c, while test_the_test_build_has_a_staged_shot_speed runs */
 static unsigned char *orig_dat[2];
 static size_t orig_dat_len[2];
@@ -148,9 +155,11 @@ static bool setup_root(void)
     snprintf(exe_dc, sizeof exe_dc, "%s\\ports\\build-dist\\mvc2dc.exe", root);
     snprintf(exe_pc, sizeof exe_pc, "%s\\ports\\build-dist\\mvc2.exe", root);
     snprintf(page, sizeof page, "%s\\ports\\build-dist\\movelists\\char_00.ml", root);
-    snprintf(bounce_src, sizeof bounce_src, "%s\\src\\pl_bounce.c", root);
-    snprintf(com_src, sizeof com_src, "%s\\src\\pl_com.c", root);
-    snprintf(cancel_rows_src, sizeof cancel_rows_src, "%s\\src\\rules\\cancel_rules.h", root);
+    {
+        char *b = region_src(SRC_REGION_BOUNCE_RULES);
+        snprintf(bounce_src, sizeof bounce_src, "%s", b); /* where the bounce rules are written into */
+        free(b);
+    }
     snprintf(shot_src, sizeof shot_src, "%s\\src\\shl00_00.c", root);
     put_file(exe_dc, "dummy exe\n");
     put_file(exe_pc, "dummy mvc2\n");
@@ -167,18 +176,13 @@ static bool setup_root(void)
         CHECK(util_write_bytes(p, orig_dat[k], orig_dat_len[k]));
         free(p);
     }
-    char *real_src = fmt("%s\\src\\pl_bounce.c", test_root());
-    put_file(bounce_src, "");
-    CHECK(CopyFileA(real_src, bounce_src, FALSE));
-    free(real_src);
-    real_src = fmt("%s\\src\\pl_com.c", test_root());
-    put_file(com_src, "");
-    CHECK(CopyFileA(real_src, com_src, FALSE));
-    free(real_src);
-    real_src = fmt("%s\\src\\rules\\cancel_rules.h", test_root());
-    put_file(cancel_rows_src, "");
-    CHECK(CopyFileA(real_src, cancel_rows_src, FALSE));
-    free(real_src);
+    for (int f = 0; f < SRC_FILE_COUNT; f++) { /* every game source file of the rule tables (engine files and row files) */
+        char *real_src = fmt("%s\\%s", test_root(), src_files[f].back), *dst = fmt("%s\\%s", root, src_files[f].back);
+        put_file(dst, "");
+        CHECK(CopyFileA(real_src, dst, FALSE));
+        free(real_src);
+        free(dst);
+    }
     return true;
 }
 
@@ -1338,7 +1342,10 @@ static void test_one_table_of_pl_com_alone(AloneTable t)
         if (app) end_app();
         return;
     }
-    const char *com_file = t == ALONE_CANCEL ? cancel_rows_src : com_src; /* the file the table is written into */
+    char *com_file = region_src(t == ALONE_CANCEL ? SRC_REGION_CANCEL_RULES
+                                : t == ALONE_RBEAT ? SRC_REGION_REVERSE_BEAT
+                                : t == ALONE_CHAIN ? SRC_REGION_CHAIN_RULES
+                                                   : SRC_REGION_NML_FROM_RULES); /* the file the table is written into */
     char *com_before = read_all(com_file);
     CHECK(com_before != NULL);
     CHECK((t == ALONE_CANCEL || !app->cancel_dirty) && !app->bounce_dirty && !app->pds_dirty && !app->normal_whiff_dirty);
@@ -1355,6 +1362,7 @@ static void test_one_table_of_pl_com_alone(AloneTable t)
     CHECK_INT_EQ(spawn.calls, 1);
     CHECK(spin_until(app, not_testing, 10000));
     CHECK(file_is(com_file, com_before)); /* and the live file is back */
+    free(com_file);
     CHECK(!app_test_pending(app) && !app_mutation_busy(app));
     CHECK_INT_EQ(temp_dirs(), 0);
     table_alone(t, false);

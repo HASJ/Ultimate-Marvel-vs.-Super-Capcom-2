@@ -274,7 +274,7 @@ from trying the characters in training mode):
     (80%). Guile's hop (4LK, 4HK) into an air normal reads the normal jump's chain. Silver Samurai with the lightning
     element on (Toki-Rai) chains through his super jump's tables on the ground and in both jumps, so his reverse beat
     is 80% there (the user, 2026-12-14); without it, 60% on the ground and in a normal jump.
-  - [x] Per character, set through the move editor: `rbeat_rules[]` in `src/pl_com.c`, next to the cancel rules, holds
+  - [x] Per character, set through the move editor: `rbeat_rules[]` in `src/pl_com.c` (its rows in `src/rules/rbeat_rules.h`), next to the cancel rules, holds
     override rows (a percent, or 0 for off); it is empty, so every character uses the percent its chain gives. The editor's Gauge,
     Cancels & Other tab shows whether the character uses the default or an override and edits the override (Use
     Default, Reverse Beat, Damage after one).

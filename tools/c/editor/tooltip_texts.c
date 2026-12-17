@@ -740,14 +740,14 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     {
         "rbeat_on",
         "Reverse beat for this character: in a ground string any ground normal not yet used in it may follow, "
-        "heavier into lighter too. Changing it writes this character's override row of src/pl_com.c rbeat_rules[]; "
+        "heavier into lighter too. Changing it writes this character's override row of rbeat_rules[] (src/rules/rbeat_rules.h); "
         "off is a row with percent 0.\n"
         "Read by: src/pl_com.c:pl_rbeat_pct",
     },
     {
         "rbeat_pct",
         "Damage (1..100%) of every later hit of a combo once a reverse beat cancel into a lighter normal hits; "
-        "rounded down, minimum 1. Changing it writes this character's override row of src/pl_com.c rbeat_rules[].\n"
+        "rounded down, minimum 1. Changing it writes this character's override row of rbeat_rules[] (src/rules/rbeat_rules.h).\n"
         "Read by: src/pl_com.c:pl_rbeat_pct, src/pl_dmg.c:dm_calc",
     },
     {

@@ -531,8 +531,7 @@ typedef struct RBEAT_RULE {
 } RBEAT_RULE;
 
 static const RBEAT_RULE rbeat_rules[] = {
-	/* REVERSE_BEAT_BEGIN */
-	/* REVERSE_BEAT_END */
+#include "rules/rbeat_rules.h"
 	{ 0xff, 0 },
 } ;
 
