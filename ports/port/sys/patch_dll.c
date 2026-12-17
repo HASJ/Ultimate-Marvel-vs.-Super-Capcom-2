@@ -18,6 +18,7 @@
 #include "patch_api_gen.h"
 #include "rd.h"
 #include "savestate.h"
+#include "../env/host_env.h"
 
 extern void sdl_audio_step_silent(void);
 
@@ -255,7 +256,7 @@ int patch_dll_verify_dir(const char* patch_dir, const char* expected_patch_id, c
     uint8_t* sig = NULL;
     uint8_t* man = NULL;
     size_t sig_len = 0, man_len = 0;
-    const char* dev_env = getenv("MVC2_DEV_PATCHES");
+    const char* dev_env = host_env_str("MVC2_DEV_PATCHES");
     int dev_mode = dev_env != NULL && strcmp(dev_env, "1") == 0;
     char man_id[64], dll_name[64], dll_sha_expected[128], dll_sha_actual[65];
     uint64_t dll_size_expected = 0, dll_size_actual = 0;
@@ -769,15 +770,11 @@ static int flip_one_byte_at(const char* path, long offset) {
 int patch_dll_run_self_test(void) {
 #ifdef _WIN32
     char def_dir[1024], tmp_dir[1024], src[1200], dst[1200], err[256];
-    const char* env_old = getenv("MVC2_DEV_PATCHES");
     int f;
 
     if (!ed25519_self_test()) {
         host_log("PATCH_CHECK FAIL: RFC 8032 Ed25519 self-test failed");
         return 1;
-    }
-    if (env_old != NULL && strcmp(env_old, "1") == 0) {
-        SetEnvironmentVariableA("MVC2_DEV_PATCHES", "0");
     }
     if (!find_patch_dir(MVC2_DEFAULT_PATCH_ID, def_dir, sizeof def_dir)) {
         host_log("PATCH_CHECK FAIL: default patch %s not found in build-dist/patches", MVC2_DEFAULT_PATCH_ID);

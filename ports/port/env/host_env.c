@@ -488,3 +488,13 @@ uint64_t host_env_plays_hash(void) {
     }
     return h;
 }
+
+/* whether an environment variable is set to something other than "0": the game's own getenv is a stub, and this is the
+   slot of the patch API that its code asks. The answer comes through the table and is kept at the first ask, by name:
+   the game's code asks every frame and keeps no copy of it, because a copy in its .data is part of the state the replay's
+   hash and the netplay's checks read, so a trace switch set for one run would change that state (A18). The names are
+   compared as text, not by address: a patch DLL's literals can be unloaded and their address used again. */
+int host_env_on(const char* name) {
+    const char* v = host_env_str(name);
+    return v != NULL && strcmp(v, "0") != 0;
+}
