@@ -57,6 +57,25 @@ static size_t padded32(size_t n)
     return (n + 31u) & ~(size_t)31u;
 }
 
+void pl_dat_compile_parts(const CharSourceData *cd, uint8_t *parts[4], size_t len[4])
+{
+    parts[0] = c_data_compile_char_bin(cd, &len[0]);
+    parts[1] = c_data_compile_frame_box_bin(cd->frame_boxes.v, cd->frame_boxes.n, &len[1]);
+    parts[2] = c_data_compile_hit_box_bin(cd->hit_boxes.v, cd->hit_boxes.n, &len[2]);
+    parts[3] = c_data_compile_hit_data_bin(cd->hit_data.v, cd->hit_data.n, 128, &len[3]);
+}
+
+int64_t pl_dat_patch_compiled(const CharSourceData *cd, const char *bin_path, const char *out_path, char *err, size_t err_size)
+{
+    uint8_t *parts[4];
+    size_t n[4];
+    pl_dat_compile_parts(cd, parts, n);
+    int64_t written = pl_dat_patch_pl_dat(bin_path, (PlSlice){parts[0], n[0]}, (PlSlice){parts[1], n[1]},
+                                          (PlSlice){parts[2], n[2]}, (PlSlice){parts[3], n[3]}, out_path, err, err_size);
+    for (int i = 0; i < 4; i++) free(parts[i]);
+    return written;
+}
+
 static void free_compiled(uint8_t *const compiled[4])
 {
     for (int i = 0; i < 4; i++) free(compiled[i]);
@@ -88,11 +107,7 @@ bool pl_dat_build_char(const char *root, int char_id, const char *dat_path, PlDa
         pl_dat_close(&a);
         return false;
     }
-    /* the editor's save (tools/c/editor/app_save.c write_rules_and_dat) */
-    compiled[0] = c_data_compile_char_bin(&cd, &clen[0]);
-    compiled[1] = c_data_compile_frame_box_bin(cd.frame_boxes.v, cd.frame_boxes.n, &clen[1]);
-    compiled[2] = c_data_compile_hit_box_bin(cd.hit_boxes.v, cd.hit_boxes.n, &clen[2]);
-    compiled[3] = c_data_compile_hit_data_bin(cd.hit_data.v, cd.hit_data.n, 128, &clen[3]);
+    pl_dat_compile_parts(&cd, compiled, clen); /* as the editor's save does (tools/c/editor/app_save.c) */
     c_data_free(&cd);
     for (int i = 0; i < 4; i++) {
         repl[5 + i].ptr = compiled[i];

@@ -14,6 +14,8 @@
  * published: a draft (app_drafts.c) is its output. While drafts are on, the close prompt's No keeps the unsaved changes
  * as a draft instead of losing them. */
 #include "app.h"
+#include "app_areas.h"
+#include "pl_dat_build.h"
 #include "sha256.h"
 
 #include <setjmp.h>
@@ -151,7 +153,6 @@ struct Save {
     StrList shot_files; /* the shot files a staged speed edit wrote, repo-relative */
     char *ov_err;
     char *tmp;         /* a message or a path of the step that runs */
-    uint8_t *parts[4];
     PlDatArchive *arc;
     char *key_cat, *key_id, *key_input; /* _rebuild_editor_moves's (category, move_id, input) */
     bool has_key;
@@ -184,7 +185,6 @@ static void save_free(Save *s)
     strlist_free(&s->written);
     free(s->ov_err);
     free(s->tmp);
-    for (int i = 0; i < 4; i++) free(s->parts[i]);
     if (s->arc) {
         pl_dat_close(s->arc);
         free(s->arc);
@@ -677,6 +677,17 @@ static void publish_files(Save *s)
     }
 }
 
+/* What Save says when a table no longer matches its source, by row of app_areas[] */
+static const char *const save_failed[APP_AREA_COUNT] = {
+    [APP_AREA_BOUNCE] = "Bounce rules table no longer matches the source",
+    [APP_AREA_CANCEL] = "Cancel rules table no longer matches the source",
+    [APP_AREA_RBEAT] = "Reverse beat table no longer matches the source",
+    [APP_AREA_CHAINS] = "Chain rules table no longer matches the source",
+    [APP_AREA_FROM] = "From rules table no longer matches the source",
+    [APP_AREA_PDS] = "PDS rules table no longer matches the source",
+    [APP_AREA_GAUGE] = "Normal whiff table no longer matches the source",
+};
+
 /* app.py:5015-5028: the four character files, the normal whiff table, the special whiffs */
 static void write_tables(Save *s)
 {
@@ -690,11 +701,10 @@ static void write_tables(Save *s)
     }
     free(s->tmp);
     s->tmp = NULL;
-    if (app->normal_whiff_dirty) {
-        if (!c_data_save_atck_gauge_tbl(s->prepared.mirror, app->atck_gauge_tbl.v, app->atck_gauge_tbl.n))
-            util_die("Normal whiff table no longer matches the source");
-        s->code_changed = true;
-    }
+    bool wrote; /* the gauge table goes here, before the special whiffs; the other tables follow the rules' order below */
+    int failed = app_areas_write(app, s->prepared.mirror, APP_AREA_GAUGE, APP_AREA_GAUGE, &wrote);
+    if (failed >= 0) util_die("%s", save_failed[failed]);
+    if (wrote) s->code_changed = true;
     for (size_t i = 0; i < app->edited_whiffs.n; i++) {
         WhiffGaugeEntry entry = *app->edited_whiffs.v[i].entry;
         char *rel = relative_path(s->root, entry.file_path);
@@ -751,51 +761,17 @@ static void write_overrides(Save *s)
 static void write_rules_and_dat(Save *s)
 {
     App *app = s->app;
-    if (app->bounce_dirty) {
-        if (!c_data_save_bounce_rules(s->prepared.mirror, app->bounce_rules.v, app->bounce_rules.n))
-            util_die("Bounce rules table no longer matches the source");
-        s->code_changed = true;
-    }
-    if (app->cancel_dirty) {
-        if (!c_data_save_cancel_rules(s->prepared.mirror, app->cancel_rules.v, app->cancel_rules.n))
-            util_die("Cancel rules table no longer matches the source");
-        s->code_changed = true;
-    }
-    if (app->rbeat_dirty) {
-        if (!c_data_save_rbeat_rules(s->prepared.mirror, app->rbeat_rules.v, app->rbeat_rules.n))
-            util_die("Reverse beat table no longer matches the source");
-        s->code_changed = true;
-    }
-    if (app->chain_dirty) {
-        if (!c_data_save_chain_off_rules(s->prepared.mirror, app->chain_off_rules.v, app->chain_off_rules.n))
-            util_die("Chain rules table no longer matches the source");
-        s->code_changed = true;
-    }
-    if (app->from_dirty) {
-        if (!c_data_save_nml_from_rules(s->prepared.mirror, app->from_rules.v, app->from_rules.n))
-            util_die("From rules table no longer matches the source");
-        s->code_changed = true;
-    }
-    if (app->pds_dirty) {
-        if (!c_data_save_pds(s->prepared.mirror, &app->pds_data))
-            util_die("PDS rules table no longer matches the source");
-        s->code_changed = true;
-    }
+    bool wrote;
+    int failed = app_areas_write(app, s->prepared.mirror, APP_AREA_BOUNCE, APP_AREA_PDS, &wrote);
+    if (failed >= 0) util_die("%s", save_failed[failed]);
+    if (wrote) s->code_changed = true;
     if (!in_list(&s->files, s->dat_path)) return;
     char *rel = relative_path(s->root, s->dat_path);
     if (!rel) util_die("Invalid DAT destination");
     s->tmp = util_path_join(s->prepared.mirror, rel);
     free(rel);
-    const CharSourceData *cd = app->char_data;
-    size_t n[4];
-    s->parts[0] = c_data_compile_char_bin(cd, &n[0]);
-    s->parts[1] = c_data_compile_frame_box_bin(cd->frame_boxes.v, cd->frame_boxes.n, &n[1]);
-    s->parts[2] = c_data_compile_hit_box_bin(cd->hit_boxes.v, cd->hit_boxes.n, &n[2]);
-    s->parts[3] = c_data_compile_hit_data_bin(cd->hit_data.v, cd->hit_data.n, 128, &n[3]);
     char err[1024] = "";
-    if (pl_dat_patch_pl_dat(s->tmp, (PlSlice){s->parts[0], n[0]}, (PlSlice){s->parts[1], n[1]},
-                            (PlSlice){s->parts[2], n[2]}, (PlSlice){s->parts[3], n[3]}, NULL, err, sizeof err) < 0)
-        save_die(s, util_xstrdup(err));
+    if (pl_dat_patch_compiled(app->char_data, s->tmp, NULL, err, sizeof err) < 0) save_die(s, util_xstrdup(err));
     s->arc = calloc(1, sizeof *s->arc);
     if (!s->arc) util_die("MemoryError");
     if (!pl_dat_open(s->arc, s->tmp, err, sizeof err)) {
@@ -884,7 +860,7 @@ static void install_saved_state(Save *s)
     App *app = s->app;
     app->dirty_data = false;
     app->dirty_src_c = false;
-    app->normal_whiff_dirty = app->bounce_dirty = app->cancel_dirty = app->rbeat_dirty = app->chain_dirty = app->from_dirty = app->pds_dirty = false;
+    for (int i = 0; i < APP_AREA_COUNT; i++) *app_area_flag(app, &app_areas[i]) = false;
     for (size_t i = 0; i < app->edited_whiffs.n; i++) {
         app->edited_whiffs.v[i].entry->amount = app->edited_whiffs.v[i].amount;
         free(app->edited_whiffs.v[i].file_path);

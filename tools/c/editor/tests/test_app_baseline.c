@@ -338,9 +338,22 @@ static bool save(App *app)
 
 /* ---- the edits a test can make ---- */
 
-typedef enum { EDIT_BOX, EDIT_BOUNCE, EDIT_CANCEL, EDIT_GAUGE, EDIT_PROP, EDIT_OVERRIDE, EDIT_SHOT, EDIT_KINDS } EditKind;
+typedef enum {
+    EDIT_BOX,
+    EDIT_BOUNCE,
+    EDIT_CANCEL,
+    EDIT_GAUGE,
+    EDIT_PROP,
+    EDIT_OVERRIDE,
+    EDIT_SHOT,
+    EDIT_RBEAT,
+    EDIT_CHAIN,
+    EDIT_FROM,
+    EDIT_KINDS
+} EditKind;
 static const char *const edit_names[EDIT_KINDS] = {"hit box",          "bounce rule",       "cancel rule", "normals' whiff gauge",
-                                                   "staged property", "movelist override", "shot speed"};
+                                                   "staged property", "movelist override", "shot speed",
+                                                   "reverse beat rule", "chain switch",    "From rule"};
 
 static bool make_edit(App *app, EditKind kind)
 {
@@ -395,6 +408,21 @@ static bool make_edit(App *app, EditKind kind)
         if (!ok) return false;
         break;
     }
+    case EDIT_RBEAT: { /* the three tables hold no row in src/pl_com.c: an edit adds one */
+        RbeatRule r = {app->char_id, 70, util_xstrdup("baseline test reverse beat")};
+        VEC_PUSH(&app->rbeat_rules, r);
+        break;
+    }
+    case EDIT_CHAIN: {
+        ChainOffRule r = {app->char_id, util_xstrdup("baseline test chains off")};
+        VEC_PUSH(&app->chain_off_rules, r);
+        break;
+    }
+    case EDIT_FROM: {
+        NmlFromRule r = {app->char_id, 2, 1, 0, util_xstrdup("baseline test from")};
+        VEC_PUSH(&app->from_rules, r);
+        break;
+    }
     default:
         return false;
     }
@@ -409,7 +437,8 @@ static bool make_edit(App *app, EditKind kind)
 static void test_the_reported_files_are_the_files_save_writes(void)
 {
     static const char *const own[EDIT_KINDS] = {"data/hit_00.c", "src/pl_bounce.c", "src/pl_com.c", "src/pl_act.c",
-                                                NULL, "tools/move_editor/move_overrides/char_00.json", "src/shl00_00.c"};
+                                                NULL, "tools/move_editor/move_overrides/char_00.json", "src/shl00_00.c",
+                                                "src/pl_com.c", "src/pl_com.c", "src/pl_com.c"};
     for (int k = 0; k < EDIT_KINDS; k++) {
         App *app = open_app();
         CHECK(app != NULL);
@@ -436,7 +465,8 @@ static void test_the_reported_files_are_the_files_save_writes(void)
         if (own[k]) CHECK(has_path(&targets, own[k]));
         if (k == EDIT_PROP) CHECK(targets.n > 5);
         if (k != EDIT_BOUNCE) CHECK(!has_path(&targets, "src/pl_bounce.c"));
-        if (k != EDIT_CANCEL) CHECK(!has_path(&targets, "src/pl_com.c"));
+        if (k != EDIT_CANCEL && k != EDIT_RBEAT && k != EDIT_CHAIN && k != EDIT_FROM)
+            CHECK(!has_path(&targets, "src/pl_com.c")); /* any of the four tables of the file is enough */
         if (k != EDIT_GAUGE) CHECK(!has_path(&targets, "src/pl_act.c"));
         strlist_free(&changed);
         strlist_free(&targets);

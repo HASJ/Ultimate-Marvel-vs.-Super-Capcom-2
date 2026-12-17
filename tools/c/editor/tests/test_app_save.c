@@ -1856,6 +1856,15 @@ static void test_save_backs_up_then_writes_in_the_python_order(void)
     PdsOptRule opt = {0, 0x12, 42, 6, util_xstrdup("save test")};
     VEC_PUSH(&app->pds_data.opts, opt);
     app->pds_dirty = true;
+    RbeatRule rbeat = {0, 70, util_xstrdup("save test reverse beat")};
+    VEC_PUSH(&app->rbeat_rules, rbeat);
+    app->rbeat_dirty = true;
+    ChainOffRule chain = {0, util_xstrdup("save test chains off")};
+    VEC_PUSH(&app->chain_off_rules, chain);
+    app->chain_dirty = true;
+    NmlFromRule from = {0, 2, 1, 0, util_xstrdup("save test from")};
+    VEC_PUSH(&app->from_rules, from);
+    app->from_dirty = true;
     CHECK(stage_op(app, prop_op("walk_fwd", 1100)));
     PyJson *traits = pyjson_new_array();
     pyjson_arr_append(traits, pyjson_new_cstr("Saved in order"));
@@ -1896,6 +1905,36 @@ static void test_save_backs_up_then_writes_in_the_python_order(void)
     c_data_parse_pds(root, &saved);
     CHECK(!app->pds_dirty && c_data_pds_equal(&saved, &app->pds_data));
     c_data_pds_free(&saved);
+    /* the reverse beat, chain and From tables are on disk as the editor holds them, and their flags are clear */
+    CHECK(!app->rbeat_dirty && !app->chain_dirty && !app->from_dirty);
+    RbeatVec rb_back = {0};
+    c_data_parse_rbeat_rules(root, &rb_back);
+    CHECK(rb_back.n == app->rbeat_rules.n && rb_back.n > 0);
+    for (size_t i = 0; i < rb_back.n && i < app->rbeat_rules.n; i++) {
+        CHECK_INT_EQ(rb_back.v[i].pl_type, app->rbeat_rules.v[i].pl_type);
+        CHECK_INT_EQ(rb_back.v[i].pct, app->rbeat_rules.v[i].pct);
+        CHECK_STR_EQ(rb_back.v[i].comment, app->rbeat_rules.v[i].comment);
+    }
+    c_data_rbeat_rules_free(&rb_back);
+    ChainOffVec co_back = {0};
+    c_data_parse_chain_off_rules(root, &co_back);
+    CHECK(co_back.n == app->chain_off_rules.n && co_back.n > 0);
+    for (size_t i = 0; i < co_back.n && i < app->chain_off_rules.n; i++) {
+        CHECK_INT_EQ(co_back.v[i].pl_type, app->chain_off_rules.v[i].pl_type);
+        CHECK_STR_EQ(co_back.v[i].comment, app->chain_off_rules.v[i].comment);
+    }
+    c_data_chain_off_rules_free(&co_back);
+    NmlFromVec fr_back = {0};
+    c_data_parse_nml_from_rules(root, &fr_back);
+    CHECK(fr_back.n == app->from_rules.n && fr_back.n > 0);
+    for (size_t i = 0; i < fr_back.n && i < app->from_rules.n; i++) {
+        CHECK_INT_EQ(fr_back.v[i].pl_type, app->from_rules.v[i].pl_type);
+        CHECK_INT_EQ(fr_back.v[i].tgt, app->from_rules.v[i].tgt);
+        CHECK_INT_EQ(fr_back.v[i].dirs, app->from_rules.v[i].dirs);
+        CHECK_INT_EQ(fr_back.v[i].src, app->from_rules.v[i].src);
+        CHECK_STR_EQ(fr_back.v[i].comment, app->from_rules.v[i].comment);
+    }
+    c_data_nml_from_rules_free(&fr_back);
     CHECK_INT_EQ(app->edited_whiffs.n, 0);
     CHECK_INT_EQ(app->src_stage->ops.n, 0);
     CHECK(!app_overrides_dirty(app));

@@ -541,8 +541,8 @@ static bool make_edit(App *app, EditKind kind)
 
 /* ---- step 1: the writer ---- */
 
-/* For each kind of edit: the draft holds the files a Save would write that the edit changes (PLxx_DAT.BIN left out),
- * byte for byte what a real Save then writes; the scratch root is untouched by the draft; the Save deletes it. */
+/* For each kind of edit: the draft holds the files a Save would write that the edit changes (PLxx_DAT.BIN left out, and
+ * the data files all four), byte for byte what a real Save then writes; the scratch root is untouched by the draft; the Save deletes it. */
 static void test_the_draft_holds_what_save_writes(void)
 {
     for (int k = 0; k < EDIT_KINDS; k++) {
@@ -564,8 +564,11 @@ static void test_the_draft_holds_what_save_writes(void)
         CHECK(app_save_all(app));
         DiskStates after = disk_states();
         StrList written = changed_files(&before, &after);
-        bool same = files.n == written.n;
-        for (size_t i = 0; same && i < files.n; i++) same = in_set(&written, files.v[i]);
+        /* The data files go into the draft as one unit, and a Save writes the bytes they already hold into those the
+         * edit does not change (the data files are in the editor's own form since B2): every file the Save changed is
+         * in the draft, and the draft's other files equal the disk (the byte for byte check below). */
+        bool same = written.n > 0;
+        for (size_t i = 0; same && i < written.n; i++) same = in_set(&files, written.v[i]);
         if (!same) {
             fprintf(stderr, "test_app_drafts: %s\n", edit_names[k]);
             print_list("in the draft", &files);
@@ -728,8 +731,23 @@ static void test_a_crash_loses_nothing(void)
     }
 }
 
-/* Several kinds at once, as one draft: a box, an added frame, an attack row, a cancel rule, a staged property and an
- * override come back together. */
+/* One reverse beat row, one chain switch and one From rule added as one undo step (the three tables hold no row in
+ * src/pl_com.c, so an edit adds one). Not a kind of the per-kind loops: they would make three more runs of each. */
+static void add_reverse_beat_chain_and_from(App *app)
+{
+    app_push_undo(app, "reverse beat, chain and From");
+    RbeatRule rb = {app->char_id, 70, util_xstrdup("draft test reverse beat")};
+    VEC_PUSH(&app->rbeat_rules, rb);
+    ChainOffRule co = {app->char_id, util_xstrdup("draft test chains off")};
+    VEC_PUSH(&app->chain_off_rules, co);
+    NmlFromRule fr = {app->char_id, 2, 1, 0, util_xstrdup("draft test from")};
+    VEC_PUSH(&app->from_rules, fr);
+    app_recompute_dirty(app);
+    app_refresh_statusbar(app);
+}
+
+/* Several kinds at once, as one draft: a box, an added frame, an attack row, a cancel rule, a reverse beat row, a chain
+ * switch, a From rule, a staged property and an override come back together. */
 static void test_a_draft_of_many_kinds(void)
 {
     App *app = open_app();
@@ -737,12 +755,21 @@ static void test_a_draft_of_many_kinds(void)
     if (!app) return;
     static const EditKind kinds[] = {EDIT_BOX, EDIT_ADD_FRAME, EDIT_HIT_ROW, EDIT_CANCEL, EDIT_PROP, EDIT_OVERRIDE};
     for (size_t i = 0; i < sizeof kinds / sizeof kinds[0]; i++) CHECK(make_edit(app, kinds[i]));
+    add_reverse_beat_chain_and_from(app);
+    CHECK(app->rbeat_dirty && app->chain_dirty && app->from_dirty);
     StrList before = change_lines(app);
     CHECK(app_drafts_write_now(app));
     StrList kept = draft_snapshot();
     if (crash_and_reload(app)) {
         StrList after = change_lines(app);
         CHECK(same_list(&before, &after));
+        CHECK_INT_EQ(app->rbeat_rules.n, 1);
+        CHECK_INT_EQ(app->chain_off_rules.n, 1);
+        CHECK_INT_EQ(app->from_rules.n, 1);
+        CHECK(app->rbeat_dirty && app->chain_dirty && app->from_dirty);
+        if (app->rbeat_rules.n) CHECK_STR_EQ(app->rbeat_rules.v[0].comment, "draft test reverse beat");
+        if (app->chain_off_rules.n) CHECK_STR_EQ(app->chain_off_rules.v[0].comment, "draft test chains off");
+        if (app->from_rules.n) CHECK_STR_EQ(app->from_rules.v[0].comment, "draft test from");
         CHECK(app_drafts_write_now(app));
         StrList again = draft_snapshot();
         CHECK(same_list(&kept, &again));

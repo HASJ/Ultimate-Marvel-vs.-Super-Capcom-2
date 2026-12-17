@@ -16,8 +16,10 @@
  * and the movelist page are composed on the Tk thread into the journal's folder, a job of app_jobs.c replaces the
  * published files through the journal and sends RELOAD XX (lib/game_reload.c). An edit that needs a compile and that
  * the running game was not built with (test_built_edits) is refused. A restore ends a push first (app_push_settle). */
+#include "app_areas.h"
 #include "app_test_journal.h"
 #include "game_reload.h"
+#include "pl_dat_build.h"
 
 #include <setjmp.h>
 #include <stdio.h>
@@ -208,17 +210,8 @@ static char *whiff_path(const Prep *p, const char *path)
 /* The loaded character's four parts, compiled and put in a copy of from (a PLxx_DAT.BIN), written at out. */
 static void compile_dat(const CharSourceData *cd, const char *from, const char *out)
 {
-    size_t n[4];
-    uint8_t *parts[4];
-    parts[0] = c_data_compile_char_bin(cd, &n[0]);
-    parts[1] = c_data_compile_frame_box_bin(cd->frame_boxes.v, cd->frame_boxes.n, &n[1]);
-    parts[2] = c_data_compile_hit_box_bin(cd->hit_boxes.v, cd->hit_boxes.n, &n[2]);
-    parts[3] = c_data_compile_hit_data_bin(cd->hit_data.v, cd->hit_data.n, 128, &n[3]);
     char err[1024] = "";
-    int64_t written = pl_dat_patch_pl_dat(from, (PlSlice){parts[0], n[0]}, (PlSlice){parts[1], n[1]},
-                                          (PlSlice){parts[2], n[2]}, (PlSlice){parts[3], n[3]}, out, err, sizeof err);
-    for (size_t i = 0; i < 4; i++) free(parts[i]);
-    if (written < 0) util_die("%s", err);
+    if (pl_dat_patch_compiled(cd, from, out, err, sizeof err) < 0) util_die("%s", err);
 }
 
 static void patch_dat(Prep *p)
@@ -295,10 +288,8 @@ static void build_stage(Prep *p)
         return;
     }
     src_patch_err_free(&setup);
-    if (app->bounce_dirty) stage_source(p, "src\\pl_bounce.c");
-    if (app->cancel_dirty || app->rbeat_dirty || app->chain_dirty || app->from_dirty) stage_source(p, "src\\pl_com.c");
-    if (app->pds_dirty) stage_source(p, "src\\pl_pds.c");
-    if (app->normal_whiff_dirty) stage_source(p, "src\\pl_act.c");
+    for (int f = 0; f < APP_SRC_COUNT; f++) /* the source files of the edited tables (app_areas.h), in Save's order */
+        if (app_areas_file_dirty(app, (AppSrcId)f)) stage_source(p, app_src_files[f].back);
     for (size_t i = 0; i < app->edited_whiffs.n; i++) {
         char *path = whiff_path(p, app->edited_whiffs.v[i].entry->file_path);
         size_t rootlen = strlen(p->root);
@@ -326,20 +317,17 @@ static void build_stage(Prep *p)
         }
         src_patch_err_free(&err);
     }
-    if (app->bounce_dirty && !c_data_save_bounce_rules(p->prepared.mirror, app->bounce_rules.v, app->bounce_rules.n))
-        util_die("Could not write temporary bounce rules");
-    if (app->cancel_dirty && !c_data_save_cancel_rules(p->prepared.mirror, app->cancel_rules.v, app->cancel_rules.n))
-        util_die("Could not write temporary cancel rules");
-    if (app->rbeat_dirty && !c_data_save_rbeat_rules(p->prepared.mirror, app->rbeat_rules.v, app->rbeat_rules.n))
-        util_die("Could not write temporary reverse beat rules");
-    if (app->chain_dirty && !c_data_save_chain_off_rules(p->prepared.mirror, app->chain_off_rules.v, app->chain_off_rules.n))
-        util_die("Could not write temporary chain rules");
-    if (app->from_dirty && !c_data_save_nml_from_rules(p->prepared.mirror, app->from_rules.v, app->from_rules.n))
-        util_die("Could not write temporary from rules");
-    if (app->pds_dirty && !c_data_save_pds(p->prepared.mirror, &app->pds_data))
-        util_die("Could not write temporary PDS rules");
-    if (app->normal_whiff_dirty && !c_data_save_atck_gauge_tbl(p->prepared.mirror, app->atck_gauge_tbl.v, app->atck_gauge_tbl.n))
-        util_die("Could not write temporary gauge table");
+    static const char *const write_failed[APP_AREA_COUNT] = {
+        [APP_AREA_BOUNCE] = "Could not write temporary bounce rules",
+        [APP_AREA_CANCEL] = "Could not write temporary cancel rules",
+        [APP_AREA_RBEAT] = "Could not write temporary reverse beat rules",
+        [APP_AREA_CHAINS] = "Could not write temporary chain rules",
+        [APP_AREA_FROM] = "Could not write temporary from rules",
+        [APP_AREA_PDS] = "Could not write temporary PDS rules",
+        [APP_AREA_GAUGE] = "Could not write temporary gauge table",
+    };
+    int failed = app_areas_write(app, p->prepared.mirror, 0, APP_AREA_COUNT - 1, NULL); /* every edited table, in the list's order */
+    if (failed >= 0) util_die("%s", write_failed[failed]);
     for (size_t i = 0; i < app->edited_whiffs.n; i++) {
         AppEditedWhiff *edit = &app->edited_whiffs.v[i];
         WhiffGaugeEntry copy = *edit->entry;

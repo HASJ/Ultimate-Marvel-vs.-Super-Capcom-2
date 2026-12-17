@@ -213,19 +213,25 @@ typedef struct {
 } AppChange;
 typedef VEC(AppChange) AppChangeVec;
 
+/* The rule tables of src/ (app_areas.h lists them, with their files and functions): what an undo snapshot, a kept
+ * character and the saved baseline hold. The fields have the App's names and types. */
+typedef struct AppTableSet {
+    BounceVec bounce_rules;
+    CancelVec cancel_rules;
+    RbeatVec rbeat_rules;
+    ChainOffVec chain_off_rules;
+    NmlFromVec from_rules;
+    PdsData pds_data;
+    IntVec atck_gauge_tbl;
+} AppTableSet;
+
 /* The saved baseline as app_saved_data gives it (app_undo.c): read-only pointers into it. */
 typedef struct {
     const StrMap *sequences; /* seq_name -> SeqItemVec * */
     const FrameBoxVec *frame_boxes;
     const HitBoxVec *hit_boxes;
     const HitDataVec *hit_data;
-    const BounceVec *bounce_rules;
-    const CancelVec *cancel_rules;
-    const RbeatVec *rbeat_rules;
-    const ChainOffVec *chain_off_rules;
-    const NmlFromVec *from_rules;
-    const PdsData *pds_data;
-    const IntVec *atck_gauge_tbl;
+    const AppTableSet *tables;
     const IntVec *whiffs;    /* the amount of every char_data->whiff_gauges entry, edits included */
     const PyJson *overrides; /* NULL: none */
 } AppSavedData;
