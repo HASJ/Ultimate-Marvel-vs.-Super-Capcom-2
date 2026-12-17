@@ -46,6 +46,7 @@ extern void sdl_audio_step_silent(void);
 #define TM_PASS_FRAMES 300
 #define TM_PASS_FRAMES_BUSY 600
 #define TM_PASS_FRAMES_HYPER (TM_PASS_FRAMES + TM_PASS_FRAMES_BUSY)
+#define TM_TAIL_MAX 3600 /* the longest tail:<n> a probe takes; the other passes keep TM_PASS_FRAMES_HYPER */
 #define TM_ACCEPT_FRAMES 45
 #define TM_CHARGE_FRAMES 50
 #define TM_AIR_DY 4.0f      /* P1 is in the air when it is this far above P2, who stands on the floor (stage units) */
@@ -76,6 +77,7 @@ typedef struct TM_JOB {
     char guard[12];
     char setup[TM_SETUP];
     const char* err; /* the job file's line for this job did not fit (tm_parse_jobs): "field too long" or "line too long"; the job is not run */
+    char errmsg[192]; /* the text err points at when the job's setup has a token tm_f5_check refuses */
 } TM_JOB;
 
 typedef struct TM_RESULT {
@@ -2117,12 +2119,101 @@ static int tm_chain_special_fail(const TM_JOB* job, const TM_PASS* p, TM_RESULT*
     return 1;
 }
 
+static int tm_f5_split(const char* text, char part[][24], int n); /* below, with the token checks */
+static int g_fill_held; /* the pass took works from the pool (fillworks:), to give back at its end */
+
+/* The tokens of round 3 (tm_f5_check has refused a malformed one before the job runs). One line of the trace for each, "F5 <token>
+   <what the game now holds>", read back through get_char_state, so the proof is in the trace itself; a call the game refused
+   (outside a fight, a work pool that already has fewer free works than asked) is an "F5ERR" line there and in mvc2.log.
+     gauge2:<n>   P2's hyper gauge at n levels (MVC2_CS_GAUGE; the training's auto gauge adds to it each frame as to P1's,
+                  unless the setup says gauge_off)
+     vit1b: vit1c: vit2b: vit2c:<n>   the vitality of the first and the second partner (team order) of P1 and of P2
+                  (MVC2_CS_VITAL with the team slot in b), set before ko: so a partner that is knocked out stays so
+     ko:<side>:<n>   side 1 (P1) or 2 (P2): its last n partners knocked out, ko_cnt = n (MVC2_CS_KO)
+     pos:<p1x>:<p2x>[:<p2y>]   both points at the x (MVC2_CS_POS); with p2y, P2 jumps (the pad's up, as the p2:8 token) and is
+                  held p2y above the floor (MVC2_CS_HOLD_AIR, every tick, until he is hit or caught: tm_tick) before the pass's
+                  first tick, the x of both set again on each of those ticks, so the two never push each other off it on the
+                  ground. A height he does not reach in 150 ticks is an F5ERR line. */
+static void tm_f5_err(const TM_JOB* job, const char* what) {
+    if (g_trace) {
+        fprintf(tm_trace_out(), "F5ERR %s\n", what);
+    }
+    if (g_out_f != NULL) {
+        fprintf(g_out_f, "F5ERR %s %s\n", job->move_id, what);
+        fflush(g_out_f);
+    }
+    host_log("F5ERR %s %s", job->move_id, what);
+}
+
+static void tm_pos_apply(const TM_JOB* job, const char* setup) {
+    const char* p = strstr(setup, "pos:");
+    double x1 = 0.0, x2 = 0.0, y2 = 0.0;
+    char part[3][24];
+    int np, f, held = 0;
+    if (p == NULL || (p != setup && p[-1] != ',')) {
+        return;
+    }
+    {
+        char text[80];
+        const char* e = strchr(p, ',');
+        size_t len = e != NULL ? (size_t)(e - p) : strlen(p);
+        if (len >= sizeof text) {
+            return;
+        }
+        memcpy(text, p, len);
+        text[len] = 0;
+        np = tm_f5_split(text + 4, part, 3);
+    }
+    if (np < 2) {
+        return;
+    }
+    x1 = atof(part[0]);
+    x2 = atof(part[1]);
+    y2 = np == 3 ? atof(part[2]) : 0.0;
+    if (!g_api->set_char_state(0, MVC2_CS_POS, (int)(x1 * 100.0 + (x1 < 0 ? -0.5 : 0.5)), 0) ||
+        !g_api->set_char_state(1, MVC2_CS_POS, (int)(x2 * 100.0 + (x2 < 0 ? -0.5 : 0.5)), 0)) {
+        tm_f5_err(job, "pos: the game refused the placement");
+        return;
+    }
+    if (y2 > 0.0) {
+        g_hover = (int)y2;
+        g_hover_held = 0;
+        g_hover_done = 0;
+        g_p2_bits = JVS_UP;
+        if (g_api->set_dummy_bypass != NULL) {
+            g_api->set_dummy_bypass(1); /* the game reads P2's pad from the host input only while the dummy bypass is on */
+        }
+        for (f = 0; f < 150 && !g_hover_held; f++) {
+            tm_tick(0u);
+            g_api->set_char_state(0, MVC2_CS_POS, (int)(x1 * 100.0 + (x1 < 0 ? -0.5 : 0.5)), 0);
+            if (!g_hover_held) {
+                g_api->set_char_state(1, MVC2_CS_POS, (int)(x2 * 100.0 + (x2 < 0 ? -0.5 : 0.5)), 0);
+            }
+        }
+        held = g_hover_held;
+        if (!held) {
+            tm_f5_err(job, "pos: P2 did not reach the height in 150 ticks");
+        }
+    } else {
+        tm_tick(0u);
+        tm_tick(0u); /* the game turns each to face the other */
+    }
+    if (g_trace && g_have_snap) {
+        fprintf(tm_trace_out(), "F5 pos x=%.2f/%.2f y2=%.2f held=%d dir=%d/%d\n", g_snap.fighters[g_p1_wn].x, g_snap.fighters[g_p2_wn].x,
+                g_snap.fighters[g_p2_wn].y, held, g_snap.fighters[g_p1_wn].dir, g_snap.fighters[g_p2_wn].dir);
+    }
+}
+
 /* The probe tokens that set the game's state at the pass's start, after the reset and the setup (the recordings of docs/known-bugs):
    vit1:<n> / vit2:<n> put the point fighter's vital of P1 / P2 at n (the game's 200 scale, MVC2_CS_VITAL); noheal turns the
    training's no-knock-out rule off for the pass (MVC2_CS_TRAINING_KO: no refill of vital after a hit, a fighter at 0 is
    knocked out) and sets *noheal so the pass puts the rule back; seed:<n> starts the game's random numbers from n
-   (MVC2_CS_RANDOM_SEED). A job without them is not touched. */
-static void tm_probe_state_apply(const char* setup, int* noheal) {
+   (MVC2_CS_RANDOM_SEED); then the tokens of round 3 above. A job without them is not touched. */
+static void tm_probe_state_apply(const TM_JOB* job, int* noheal) {
+    const char* setup = job->setup;
+    static const char* const partner_keys[4] = { "vit1b:", "vit1c:", "vit2b:", "vit2c:" };
+    int i;
+
     if (g_api->set_char_state == NULL) {
         return;
     }
@@ -2132,11 +2223,57 @@ static void tm_probe_state_apply(const char* setup, int* noheal) {
     if (tm_setup_has(setup, "vit2:")) {
         g_api->set_char_state(1, MVC2_CS_VITAL, tm_setup_int(setup, "vit2:", 0), 0);
     }
+    for (i = 0; i < 4; i++) {
+        if (tm_setup_has(setup, partner_keys[i])) {
+            int want = tm_setup_int(setup, partner_keys[i], 0), side = i / 2, slot = i % 2 + 1, a = 0, b = slot;
+            if (!g_api->set_char_state(side, MVC2_CS_VITAL, want, slot)) {
+                tm_f5_err(job, partner_keys[i]);
+            } else if (g_trace && g_api->get_char_state != NULL && g_api->get_char_state(side, MVC2_CS_VITAL, &a, &b)) {
+                fprintf(tm_trace_out(), "F5 %s%d vital=%d\n", partner_keys[i], want, a); /* read back */
+            }
+        }
+    }
+    if (tm_setup_has(setup, "gauge2:")) {
+        int want = tm_setup_int(setup, "gauge2:", 0), a = 0, b = 0;
+        if (!g_api->set_char_state(1, MVC2_CS_GAUGE, want, 0)) {
+            tm_f5_err(job, "gauge2: the game refused the gauge");
+        } else if (g_trace && g_api->get_char_state != NULL && g_api->get_char_state(1, MVC2_CS_GAUGE, &a, &b)) {
+            fprintf(tm_trace_out(), "F5 gauge2:%d level=%d\n", want, a);
+        }
+    }
+    if (tm_setup_has(setup, "ko:")) {
+        int side = 0, n = 0, a = 0, b = 0;
+        if (sscanf(strstr(setup, "ko:"), "ko:%d:%d", &side, &n) == 2 && g_api->set_char_state(side - 1, MVC2_CS_KO, n, 0)) {
+            if (g_trace && g_api->get_char_state != NULL && g_api->get_char_state(side - 1, MVC2_CS_KO, &a, &b)) {
+                fprintf(tm_trace_out(), "F5 ko:%d:%d ko_cnt=%d\n", side, n, a);
+            }
+        } else {
+            tm_f5_err(job, "ko: the game refused the knock-out");
+        }
+    }
     if (tm_setup_has(setup, "noheal")) {
         *noheal = g_api->set_char_state(0, MVC2_CS_TRAINING_KO, 1, 0);
     }
     if (tm_setup_has(setup, "seed:")) {
         g_api->set_char_state(0, MVC2_CS_RANDOM_SEED, tm_setup_int(setup, "seed:", 1), 0);
+    }
+    tm_pos_apply(job, setup);
+    if (tm_setup_has(setup, "fillworks:")) {
+        /* last: the works the jump of pos: stirs up are free again when it takes them, and the pass starts with exactly n free */
+        int want = tm_setup_int(setup, "fillworks:", 0), a = 0, b = 0;
+        int ok = g_api->set_char_state(0, MVC2_CS_FILL_WORKS, want, 0);
+        g_fill_held = 1;
+        if (g_api->get_char_state != NULL) {
+            g_api->get_char_state(0, MVC2_CS_FILL_WORKS, &a, &b);
+        }
+        if (g_trace) {
+            fprintf(tm_trace_out(), "F5 fillworks:%d held=%d work_rest_cnt=%d\n", want, a, b);
+        }
+        if (!ok) {
+            char what[64];
+            snprintf(what, sizeof what, "fillworks: %d free works left, %d wanted", b, want);
+            tm_f5_err(job, what);
+        }
     }
 }
 
@@ -2167,7 +2304,7 @@ static void tm_run_probe(const TM_JOB* job, TM_RESULT* res) {
         res->status = "TIMEOUT";
         return;
     }
-    tm_probe_state_apply(job->setup, &noheal);
+    tm_probe_state_apply(job, &noheal);
     fm_init(&g_fm);
     memset(&g_tr, 0, sizeof g_tr);
     if (g_trace && g_have_snap) {
@@ -2267,12 +2404,10 @@ static void tm_run_probe(const TM_JOB* job, TM_RESULT* res) {
     g_probe_k = 0;
     g_shot_next = g_shot_every > 0;
     tm_run_input(job->input, 0, 0);
-    /* tail:<n> keeps the pass going until n ticks from the input's first (at most TM_PASS_FRAMES_HYPER), calm or not: a glitch
-       that shows after the hits (a ball left on a fighter, a fighter lost off screen) stays in the shots */
+    /* tail:<n> keeps the pass going until n ticks from the input's first (at most TM_TAIL_MAX; tm_f5_check refuses a longer one, so
+       it is never cut here), calm or not: a glitch that shows after the hits (a ball left on a fighter, a fighter lost off
+       screen) stays in the shots. Only a probe's tail goes past TM_PASS_FRAMES_HYPER; every other pass keeps its limit. */
     tail = tm_setup_int(job->setup, "tail:", 0);
-    if (tail > TM_PASS_FRAMES_HYPER) {
-        tail = TM_PASS_FRAMES_HYPER;
-    }
     for (f = 0; (f < TM_PASS_FRAMES || g_probe_k < tail) && g_have_snap; f++) {
         if (g_snap.fighters[g_p2_wn].in_hitstun) {
             was_stunned = 1;
@@ -2293,6 +2428,17 @@ static void tm_run_probe(const TM_JOB* job, TM_RESULT* res) {
     if (noheal && g_api->set_char_state != NULL) {
         g_api->set_char_state(0, MVC2_CS_TRAINING_KO, 0, 0); /* the training's no-knock-out rule back on for the next job */
     }
+    if (g_fill_held) {
+        int a = 0, b = 0;
+        g_api->set_char_state(0, MVC2_CS_FILL_WORKS, -1, 0); /* the works fillworks: took go back to the pool */
+        g_fill_held = 0;
+        if (g_trace && g_api->get_char_state != NULL && g_api->get_char_state(0, MVC2_CS_FILL_WORKS, &a, &b)) {
+            fprintf(tm_trace_out(), "F5 fillworks end held=%d work_rest_cnt=%d\n", a, b);
+        }
+    }
+    g_hover = 0; /* pos: with a height held P2 in the air */
+    g_hover_held = 0;
+    g_hover_done = 0;
     g_p2_bits = 0u;
     g_p2tag_at = -1;
     g_p2mash_at = -1;
@@ -3036,6 +3182,130 @@ static int tm_boot(const int p1_team[3], const int p2_team[3], const int p1_type
 
 /* ------------------------------------------------------------------- files */
 
+/* The setup tokens of round 3 (ko:, gauge2:, vit1b: vit1c: vit2b: vit2c:, pos:, fillworks:, tail:) are read with tm_f5_int and
+   tm_f5_num, which take the whole of a number, never a prefix of it, and tm_f5_check refuses a job whose token is malformed or out
+   of range: "JOBERR <id> setup <token>: <what is wrong>" in the results, the job not run, as for a field that does not fit. The
+   limits are the game's: a side 1 or 2 and 0 to 2 partners; 0 to 5 gauge levels; vitality 1 to the full 200 (VITAL_MAX); a
+   fighter between the stage's ends, which the patch keeps at stage_left + 35 and stage_right - 35 (scr_work, src/scr.c:
+   +-1280, so x from -1245 to 1245) with the two at most 570 apart (the camera shows 2 * 285, pl_stage_end_ck); P2's height up
+   to 300 (the top of the highest jump in a hold is reached or the pass says so, tm_pos_apply); a free pool of 0 to 246 works
+   (WORK_MAX 256 less the WORK_KEEP 10 that only Pull_work can take); a tail of 0 to TM_TAIL_MAX ticks. */
+#define TM_STAGE_EDGE 1245.0 /* a fighter's x limit: stage_right - 35 */
+#define TM_POS_SPAN 570.0    /* the farthest the two points can stand apart and both stay on screen */
+#define TM_POS_Y_MAX 300
+#define TM_POOL_FREE_MAX 246
+
+static int tm_f5_int(const char* s, long lo, long hi, long* out) {
+    char* end;
+    long v;
+    if (*s == 0) {
+        return 0;
+    }
+    v = strtol(s, &end, 10);
+    if (*end != 0 || v < lo || v > hi) {
+        return 0;
+    }
+    *out = v;
+    return 1;
+}
+
+/* a decimal number, the whole of the text */
+static int tm_f5_num(const char* s, double lo, double hi, double* out) {
+    char* end;
+    double v;
+    if (*s == 0) {
+        return 0;
+    }
+    v = strtod(s, &end);
+    if (*end != 0 || v < lo || v > hi) {
+        return 0;
+    }
+    *out = v;
+    return 1;
+}
+
+/* the colon-separated parts of text in `part` (up to n of them, each cut), the count; -1 when there are more or a part is too long */
+static int tm_f5_split(const char* text, char part[][24], int n) {
+    int cnt = 0;
+    const char* p = text;
+    for (;;) {
+        const char* c = strchr(p, ':');
+        size_t len = c != NULL ? (size_t)(c - p) : strlen(p);
+        if (cnt >= n || len >= 24) {
+            return -1;
+        }
+        memcpy(part[cnt], p, len);
+        part[cnt][len] = 0;
+        cnt++;
+        if (c == NULL) {
+            return cnt;
+        }
+        p = c + 1;
+    }
+}
+
+/* 1 when every round 3 token of the setup is well formed; else 0 with the reason in err */
+static int tm_f5_check(const char* setup, char* err, size_t errsize) {
+    char buf[TM_SETUP];
+    char* tok;
+    char* save = buf;
+
+    snprintf(buf, sizeof buf, "%s", setup);
+    while (save != NULL) {
+        char part[3][24];
+        long iv, iv2;
+        double d1, d2, d3;
+        int np;
+        tok = save;
+        save = strchr(tok, ',');
+        if (save != NULL) {
+            *save++ = 0;
+        }
+        if (strncmp(tok, "ko:", 3) == 0) {
+            np = tm_f5_split(tok + 3, part, 2);
+            if (np != 2 || !tm_f5_int(part[0], 1, 2, &iv) || !tm_f5_int(part[1], 0, 2, &iv2)) {
+                snprintf(err, errsize, "setup %.40s: ko:<side 1 or 2>:<partners knocked out 0 to 2>", tok);
+                return 0;
+            }
+        } else if (strncmp(tok, "gauge2:", 7) == 0) {
+            if (!tm_f5_int(tok + 7, 0, 5, &iv)) {
+                snprintf(err, errsize, "setup %.40s: gauge2:<levels 0 to 5>", tok);
+                return 0;
+            }
+        } else if (strncmp(tok, "vit1b:", 6) == 0 || strncmp(tok, "vit1c:", 6) == 0 || strncmp(tok, "vit2b:", 6) == 0 || strncmp(tok, "vit2c:", 6) == 0) {
+            if (!tm_f5_int(tok + 6, 1, 200, &iv)) {
+                snprintf(err, errsize, "setup %.40s: the partner's vitality is 1 to 200", tok);
+                return 0;
+            }
+        } else if (strncmp(tok, "pos:", 4) == 0) {
+            np = tm_f5_split(tok + 4, part, 3);
+            if (np < 2 || !tm_f5_num(part[0], -TM_STAGE_EDGE, TM_STAGE_EDGE, &d1) || !tm_f5_num(part[1], -TM_STAGE_EDGE, TM_STAGE_EDGE, &d2) ||
+                (np == 3 && !tm_f5_num(part[2], 1.0, (double)TM_POS_Y_MAX, &d3))) {
+                snprintf(err, errsize, "setup %.40s: pos:<p1 x>:<p2 x>[:<p2 height 1 to %d>], x from -1245 to 1245", tok, TM_POS_Y_MAX);
+                return 0;
+            }
+            if (d1 - d2 > TM_POS_SPAN || d2 - d1 > TM_POS_SPAN) {
+                snprintf(err, errsize, "setup %.40s: the two points at most 570 apart", tok);
+                return 0;
+            }
+        } else if (strncmp(tok, "fillworks:", 10) == 0) {
+            if (!tm_f5_int(tok + 10, 0, TM_POOL_FREE_MAX, &iv)) {
+                snprintf(err, errsize, "setup %.40s: fillworks:<free works left 0 to %d>", tok, TM_POOL_FREE_MAX);
+                return 0;
+            }
+        } else if (strncmp(tok, "tail:", 5) == 0) {
+            if (!tm_f5_int(tok + 5, 0, TM_TAIL_MAX, &iv)) {
+                snprintf(err, errsize, "setup %.40s: tail:<ticks 0 to %d>", tok, TM_TAIL_MAX);
+                return 0;
+            }
+        } else if (strncmp(tok, "ko", 2) == 0 && (tok[2] == 0 || tok[2] == ':')) {
+            snprintf(err, errsize, "setup %.40s: ko:<side 1 or 2>:<partners knocked out 0 to 2>", tok);
+            return 0;
+        }
+    }
+    return 1;
+}
+
 /* The job file's lines are tab-separated. A field that does not fit its buffer (the move id TM_ID_FIELD, the input and the setup
    TM_FIELD) or a line longer than TM_LINE is never cut: the job is kept with its `err` set, training_measure_run_cli prints
    "JOBERR <id> field too long" (or "line too long") for it in the results file and does not run it. A cut field used to run
@@ -3108,6 +3378,15 @@ static int tm_parse_jobs(const char* path, TM_JOB** out_jobs, int* out_n) {
         }
     }
     fclose(f);
+    {
+        int ji;
+        for (ji = 0; ji < n; ji++) {
+            /* set here, not while reading: the array moves when it grows, and err points into the job's own errmsg */
+            if (jobs[ji].err == NULL && !tm_f5_check(jobs[ji].setup, jobs[ji].errmsg, sizeof jobs[ji].errmsg)) {
+                jobs[ji].err = jobs[ji].errmsg;
+            }
+        }
+    }
     *out_jobs = jobs;
     *out_n = n;
     return 1;

@@ -174,8 +174,9 @@ typedef enum MVC2_TR_CHAR_STATE {
                                           while it is called each frame. Returns 1 while it lies there untouched, 0 once anything
                                           else has it (a hit: reaction 24). For the measuring harness's outcome of a hit on an
                                           opponent lying down. */
-    MVC2_CS_VITAL = 14,                /* set only, any character: a = the point fighter's vital, 1 to the full 200 (vital_new, vital_red and the combo's
-                                          reference). For the measuring harness's vit1: / vit2: tokens. */
+    MVC2_CS_VITAL = 14,                /* any character: a = the vital, 1 to the full 200 (vital_new, vital_red and the combo's reference) of the point
+                                          fighter (b = 0) or of the partner in team slot b (1 or 2: the first or second partner, team order). For the
+                                          measuring harness's vit1: / vit2: / vit1b: ... tokens. Get (b in = the slot, 0 to 2): a = the vital now. */
     MVC2_CS_TRAINING_KO = 15,          /* set only: a = 1 turns the training's no-knock-out rule off (no refill of vital after a hit, a fighter at 0 is knocked
                                           out), a = 0 puts it back. Returns 0 outside training. For the harness's noheal token. */
     MVC2_CS_RANDOM_SEED = 16,          /* set only: the game's random numbers start from seed a. For the harness's seed: token. Get: a = the random state now
@@ -201,6 +202,17 @@ typedef enum MVC2_TR_CHAR_STATE {
     MVC2_CS_WORK_FAIL = 34,            /* get only, side ignored: as MVC2_CS_EF_LINES (a = buffer, b = size), the work allocation failures
                                           since the last read, one line each ("ef=3401 chain=1 ra=0x.. wg=0x.."). They are only kept with
                                           MVC2_WORK_TRACE=1 (src/hit_work.c work_fail_take). Returns the text's length. */
+    MVC2_CS_KO = 35,                   /* set: side's last a partners (0 to 2) are knocked out as the game leaves them (vital 0, ko_flag, off the
+                                          field, the back team slots) and vs_sys_work.ko_cnt[side] = a. Get: a = ko_cnt[side]. For the harness's
+                                          ko:<side>:<n> token (src/dc/training_api.c tr_ko_set). */
+    MVC2_CS_POS = 36,                  /* set only: the side's point fighter at stage x = a / 100 (the unit of the trace's x=), still, the camera
+                                          centred between the two points; 0 when x is past the stage's ends (stage_left + 35, stage_right - 35).
+                                          For the harness's pos: token. */
+    MVC2_CS_GAUGE = 37,                /* set: the side's hyper gauge at a levels (0 to 5), 0 points in the level. Get: a = the level. For the
+                                          harness's gauge2: token. */
+    MVC2_CS_FILL_WORKS = 38,           /* set, side ignored: a >= 0 takes works from the pool, with a routine that does nothing, until work_rest_cnt
+                                          is a (returns 1 when it is); a < 0 gives them back. Get: a = the works held, b = work_rest_cnt. For
+                                          the harness's fillworks: token. */
     MVC2_CS_HOLD_AIR = 12              /* set only, any character: a = height above the floor (stage units). Holds the fighter there
 
                                           for this frame if it is in a jump of its own (not hit, caught or attacking) and has risen to

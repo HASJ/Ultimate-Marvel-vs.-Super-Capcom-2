@@ -1331,6 +1331,136 @@ static int tr_watch_line( char *buf, int cap )
 	return n < cap ? n : cap - 1 ;
 }
 
+/* The measuring harness's setup tokens for state its probe cannot set (fillworks:, ko:, pos:, gauge2:, vit1b: and the like,
+   ports/port/training/training_measure.c). They write the game's state the way the game itself leaves it, once, at the pass's
+   start; nothing here runs by itself and nothing is read back each frame.
+
+   fillworks: takes works from the pool with Pull_work (hit_work.c) until work_rest_cnt is the asked number, into the list CHAIN_PAUSE,
+   which Work_move runs only while the game is paused and work_list_disp draws only a work with disp_flag set, with a routine that does
+   nothing and disp_flag 0: they do not draw, hit or move. The harness gives them back at the pass's end (Push_work). A reset runs
+   work_init, which zeroes the whole pool at once, so the given-back test keeps only a work that still carries the idle routine: after
+   a reset the old pointers match nothing and nothing is pushed twice. The effect trace leaves these works out (tr_ef_lines). */
+#define TR_FILL_MAX WORK_MAX
+#define TR_WORK_KEEP 10	/* the works only Pull_work can take: WORK_KEEP in hit_work.c, which keeps it to itself */
+static PLAYER_WORK *tr_fill_w[TR_FILL_MAX] ;
+static int tr_fill_n ;
+
+static void tr_fill_idle( PLAYER_WORK *w )
+{
+}
+
+/* gives back the works fillworks took that are still its; how many */
+static int tr_fill_release( void )
+{
+	int i, n = 0 ;
+
+	for( i = tr_fill_n - 1 ; i >= 0 ; i -- ){
+		PLAYER_WORK *w = tr_fill_w[i] ;
+		if( w->jmp_addr == tr_fill_idle && w->chain_no == CHAIN_PAUSE ){
+			Push_work( w ) ;
+			n ++ ;
+		}
+	}
+	tr_fill_n = 0 ;
+	return n ;
+}
+
+/* the pool down to n free works (work_rest_cnt == n); 1 when it is, 0 when it could not be: n out of 0 to WORK_MAX - TR_WORK_KEEP, or
+   the pool already holds more than that (fewer than n free) */
+static int tr_fill_set( int n )
+{
+	if( n < 0 || n > WORK_MAX - TR_WORK_KEEP || !tr_fight_or_held() ) return 0 ;
+	tr_fill_release() ;
+	while( work_rest_cnt > n && tr_fill_n < TR_FILL_MAX ){
+		PLAYER_WORK *w = Pull_work( NULL, CHAIN_PAUSE, LIST_END ) ;
+
+		if( w == NULL ) break ;
+		w->jmp_addr = tr_fill_idle ;
+		w->disp_flag = 0 ;
+		tr_fill_w[tr_fill_n ++] = w ;
+	}
+	return work_rest_cnt == n ;
+}
+
+/* ko:<side>:<n>: the last n of the side's partners, as the game leaves a partner it has knocked out: vital 0 (vital_new and vital_red as
+   dm_ko_req leaves them), ko_flag 0xff, off the field (be_flag and disp_flag 0, as change_next in pl_team.c takes the dead point
+   off), in the slots at the back of the team (team_w[side][2], then [1]: change_next puts a dead point in the last slot there is),
+   and vs_sys_work.ko_cnt[side] = n, which dm_ko_req counts one for each knock-out. The point stays the point. Nothing in the
+   training rules writes these again: vital_drain_move fills only team_w[side][0], vital_red_recover only a fighter with
+   vital_red above vital_new, and the next reset runs vs_round_init (ko_cnt back to 0) and pl_restart_set (vital_new and
+   ko_flag back). */
+static int tr_ko_set( int side, int n )
+{
+	int i ;
+
+	if( side < 0 || side > 1 || n < 0 || n > 2 || !tr_fight_or_held() ) return 0 ;
+	for( i = 0 ; i < n ; i ++ ){
+		PLAYER_WORK *w = vs_sys_work.team_w[side][2 - i] ;
+
+		if( w == NULL ) return 0 ;
+		w->vital_new = w->vital_red = w->combo_vital = w->combo_damage = 0 ;
+		w->vital_dm = 0 ;
+		w->ko_flag = 0xff ;
+		w->be_flag = w->disp_flag = 0 ;
+	}
+	vs_sys_work.ko_cnt[side] = ( Sint8 )n ;
+	return 1 ;
+}
+
+/* the vital of a partner (team_no 1 or 2 of the side), as MVC2_CS_VITAL sets the point's */
+static int tr_partner_vital_set( int side, int vital, int slot )
+{
+	PLAYER_WORK *w ;
+
+	if( side < 0 || side > 1 || slot < 1 || slot > 2 || !tr_fight_or_held() ) return 0 ;
+	w = vs_sys_work.team_w[side][slot] ;
+	if( w == NULL ) return 0 ;
+	if( vital < 1 ) vital = 1 ;
+	if( vital > VITAL_MAX ) vital = VITAL_MAX ;
+	w->vital_new = w->vital_red = w->combo_vital = w->combo_damage = ( Sint16 )vital ;
+	w->vital_dm = 0 ;
+	return 1 ;
+}
+
+/* gauge2:<n>: the side's hyper gauge at n levels (0 to 5), its points within the level 0, as the training's auto gauge leaves it
+   (gauge_auto_add in pl_team.c adds to team_w[side][0] each frame unless the setup turns it off with gauge_off) */
+static int tr_gauge_set( int side, int level )
+{
+	if( side < 0 || side > 1 || level < 0 || level > 5 || !tr_fight_or_held() ) return 0 ;
+	vs_sys_work.gauge_level[side] = ( Sint8 )level ;
+	vs_sys_work.gauge[side] = 0 ;
+	return 1 ;
+}
+
+/* pos:<p1x>:<p2x>: the side's point fighter at stage x (a = hundredths of a unit: the units of the trace's x= and of
+   training_place_points), still, and the camera centred between the two points as training_place_points does it, so a fighter at
+   the wall is on screen. Between stage_left + 35 and stage_right - 35, the limits pl_stage_end_ck keeps him in. The game turns a
+   free fighter to face the other one by itself. */
+static int tr_pos_set( int side, int hundredths )
+{
+	PLAYER_WORK *w, *o ;
+	float x = ( float )hundredths / 100.0f, cx, min_cx, max_cx ;
+
+	if( side < 0 || side > 1 || !tr_fight_or_held() ) return 0 ;
+	w = vs_sys_work.team_w[side][0] ;
+	o = vs_sys_work.team_w[side ^ 1][0] ;
+	if( w == NULL || o == NULL ) return 0 ;
+	if( x < scr_work.stage_left + 35.0f || x > scr_work.stage_right - 35.0f ) return 0 ;
+	w->pos.x = x ;
+	w->spd.x = 0.0f ;
+	cx = ( w->pos.x + o->pos.x ) * 0.5f ;
+	min_cx = scr_work.stage_left + 285.0f ;
+	max_cx = scr_work.stage_right - 285.0f ;
+	if( cx < min_cx ) cx = min_cx ;
+	if( cx > max_cx ) cx = max_cx ;
+	scr_work.eye_goal.x = cx ;
+	scr_work.target_goal.x = cx ;
+	scr_eye_x_set( 0, 1 ) ;
+	scr_target_x_set( 0, 1 ) ;
+	scr_edge_set() ;
+	return 1 ;
+}
+
 /* The measuring harness's effect trace (MVC2_MEASURE_EF=<ef_no hex>,...|all): the live works of the game's pool whose ef_no is in
    the list, one line each. A work of the pool is live while it is in one of the 13 lists (Work_chain_top[1] to [13], hit_work.c);
    a freed one keeps its old fields but leaves its list. The fighters (pl_work[6], chain 0) are not effects and are not listed.
@@ -1392,6 +1522,7 @@ static int tr_ef_lines( char *buf, int cap )
 			char line[160] ;
 			int len, mw = -1, pl = -1 ;
 
+			if( w->jmp_addr == tr_fill_idle ) continue ;	/* a work fillworks holds is not an effect */
 			if( !tr_ef_all ){
 				for( i = 0 ; i < tr_ef_count && tr_ef_item[i] != w->ef_no ; i ++ ) ;
 				if( i == tr_ef_count ) continue ;
@@ -1438,6 +1569,14 @@ static int dc_training_set_char_state( int side, int kind, int a, int b )
 	if( kind == MVC2_CS_EF_SET ){	/* the harness's effect trace: a list of ef_no, no fight needed (see tr_ef_set) */
 		return tr_ef_set( ( const char * )( intptr_t )a, ( char * )( intptr_t )b, MVC2_TR_WATCH_ERR ) ;
 	}
+	if( kind == MVC2_CS_KO ) return tr_ko_set( side, a ) ;	/* the harness's ko: token: the side's last a partners knocked out */
+	if( kind == MVC2_CS_POS ) return tr_pos_set( side, a ) ;	/* the harness's pos: token: the point at x = a / 100 */
+	if( kind == MVC2_CS_GAUGE ) return tr_gauge_set( side, a ) ;	/* the harness's gauge2: token */
+	if( kind == MVC2_CS_FILL_WORKS ){	/* the harness's fillworks: token: a >= 0 pool down to a free works, a < 0 give them back */
+		if( a < 0 ) return tr_fill_release() >= 0 ;
+		return tr_fill_set( a ) ;
+	}
+	if( kind == MVC2_CS_VITAL && b != 0 ) return tr_partner_vital_set( side, a, b ) ;	/* b = the team slot of a partner, 1 or 2 */
 	w = tr_point_fighter( side ) ;
 	if( w == NULL ) return 0 ;
 
@@ -1800,6 +1939,29 @@ static int dc_training_get_char_state( int side, int kind, int *out_a, int *out_
 	if( kind == MVC2_CS_WORK_FAIL ){	/* the work allocations that failed (src/hit_work.c, kept with MVC2_WORK_TRACE=1) */
 		if( out_a == NULL || out_b == NULL ) return 0 ;
 		return work_fail_take( ( char * )( intptr_t )*out_a, *out_b ) ;
+	}
+	if( kind == MVC2_CS_FILL_WORKS ){	/* a = the works fillworks holds, b = work_rest_cnt now */
+		if( out_a ) *out_a = tr_fill_n ;
+		if( out_b ) *out_b = work_rest_cnt ;
+		return 1 ;
+	}
+	if( kind == MVC2_CS_KO || kind == MVC2_CS_GAUGE || kind == MVC2_CS_VITAL ){	/* read back for the trace: a = ko_cnt / gauge level / vital, b = the vital of a partner's slot */
+		PLAYER_WORK *p ;
+
+		if( side < 0 || side > 1 || !tr_fight_or_held() ) return 0 ;
+		if( kind == MVC2_CS_KO ){
+			if( out_a ) *out_a = vs_sys_work.ko_cnt[side] ;
+			return 1 ;
+		}
+		if( kind == MVC2_CS_GAUGE ){
+			if( out_a ) *out_a = vs_sys_work.gauge_level[side] ;
+			return 1 ;
+		}
+		if( out_b == NULL || *out_b < 0 || *out_b > 2 ) return 0 ;	/* VITAL: b in = the slot (0 the point) */
+		p = vs_sys_work.team_w[side][*out_b] ;
+		if( p == NULL ) return 0 ;
+		if( out_a ) *out_a = p->vital_new ;
+		return 1 ;
 	}
 	w = tr_point_fighter( side ) ;
 	if( out_a ) *out_a = 0 ;
