@@ -426,4 +426,10 @@ typedef struct App { /* MoveEditorApp */
 
 #include "app_sprites.h"
 
+#include "app_move_preview.h"
+
+#include "app_mutation.h"
+
+#include "app_pds.h"
+
 #endif

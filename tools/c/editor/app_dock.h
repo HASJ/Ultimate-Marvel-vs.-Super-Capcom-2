@@ -68,27 +68,6 @@ void app_next_frame(App *app);
 void app_toggle_play(App *app);
 void app_stop_play(App *app);
 void app_dock_free(App *app);
-/* Read-only runtime playback of the selected move. */
-void app_open_move_preview(App *app);
-/* As app_open_move_preview, with the shot file `stem` ("shl00_01") highlighted (its lanes and parts); NULL: none. */
-void app_open_move_preview_shot(App *app, const char *stem);
-/* Highlights the shot file `stem` in the open window (NULL or "" clears it); false when no window of a move with shots is
- * open for the selected move. app_move_preview_highlighted: the stem now highlighted, NULL for none. */
-bool app_move_preview_highlight(App *app, const char *stem);
-const char *app_move_preview_highlighted(const App *app);
-/* The dummy's distance D of the open window (the dragged one while the mouse holds it); NAN when the window has no dummy. */
-double app_move_preview_distance(const App *app);
-void app_close_move_preview(App *app);
-void app_move_preview_seek(App *app, int64_t tick);
-int64_t app_move_preview_total(const App *app);
-int64_t app_move_preview_ticks(const App *app); /* the strip's ticks: the move's total, or more for a move with shots */
-int64_t app_move_preview_tick(const App *app);
-/* Caller frees the text. NULL when the tick has no countdown. */
-char *app_move_preview_countdown_text(const App *app, int64_t tick);
-void app_move_preview_summary(App *app, const GenRow *live_row);
-/* The model of the open "Preview whole move" window when it shows the editor move em; NULL otherwise (no window, a
- * ground throw, another move). */
-const MovePreview *app_move_preview_model_of(const App *app, const EdMove *em);
 
 void app_flush_live_readout(App *app);   /* _flush_live_readout (2725); also jobs (5169) */
 void app_refresh_live_readout(App *app); /* _refresh_live_readout (2738); also on_theme (928) */
