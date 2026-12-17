@@ -30,7 +30,18 @@
 
 extern void sdl_audio_step_silent(void);
 
-#define TM_FIELD 112
+/* The room of a job's input and setup fields (tm_parse_jobs refuses a longer one: JOBERR <id> field too long) and of a line of
+   the job file (TM_LINE; a longer line is refused the same way). A recording's input is a long chain of tokens (20 `h:2:3:LK,w:12`
+   pairs are 260 characters, a 30-press string with air dashes more) and its setup carries every p2at / onhit token. */
+#define TM_FIELD 2048
+#define TM_LINE 8192
+/* the move id: a name, not a chain of tokens, so a job takes 112 for it as it always did (a longer one is refused as well) */
+#define TM_ID_FIELD 112
+/* A setup the harness itself builds from a job's setup (tm_air_job's air:<n> token, the p2:8 of the air passes) has this much room
+   past the longest setup the parser takes, so a derived job always fits and the buffers that copy a setup (TM_SETUP) lose no tail. */
+#define TM_SETUP_EXTRA 32
+#define TM_SETUP (TM_FIELD + TM_SETUP_EXTRA)
+#define TM_KEYS 64 /* a p2at / onhit / p2pbgc key string (LP+HP, 2LK, none), cut by neither the buffer nor the %<n>[ scan set */
 #define TM_PASS_FRAMES 300
 #define TM_PASS_FRAMES_BUSY 600
 #define TM_PASS_FRAMES_HYPER (TM_PASS_FRAMES + TM_PASS_FRAMES_BUSY)
@@ -58,11 +69,12 @@ static int g_lie_done; /* something took him out of it in this pass: no more lay
 
 typedef struct TM_JOB {
     int  char_id;
-    char move_id[TM_FIELD];
+    char move_id[TM_ID_FIELD];
     char sec[12];
     char input[TM_FIELD];
     char guard[12];
-    char setup[TM_FIELD];
+    char setup[TM_SETUP];
+    const char* err; /* the job file's line for this job did not fit (tm_parse_jobs): "field too long" or "line too long"; the job is not run */
 } TM_JOB;
 
 typedef struct TM_RESULT {
@@ -901,7 +913,7 @@ static void tm_chain_press(int digit, uint32_t btn) {
 
 /* One token of an input spec: [charge]motion[+buttons], optional "air " / "j." prefix. Returns 0 if it is empty. */
 static int tm_run_token(const char* tok, int hyper, int charge_in_setup) {
-    char buf[TM_FIELD], digits[16];
+    char buf[TM_SETUP], digits[16];
     const char* p;
     int nd = 0, chain = 0, i, back_charge = 0;
     uint32_t btn;
@@ -1020,7 +1032,7 @@ static int tm_run_token(const char* tok, int hyper, int charge_in_setup) {
 }
 
 static void tm_run_input(const char* input, int hyper, int charge_in_setup) {
-    char buf[TM_FIELD];
+    char buf[TM_SETUP]; /* the input of a job, or a pre: input out of a setup (tm_prelude) */
     char* save = NULL;
     char* tok;
     snprintf(buf, sizeof buf, "%s", input);
@@ -1120,7 +1132,7 @@ static int tm_range_expect(const TM_JOB* job) {
    to get P1 into the stance (Strider's Kabe Hari Tsuki) before its follow-ups are measured. */
 static void tm_prelude(const char* setup) {
     const char* p = strstr(setup, "pre:");
-    char input[TM_FIELD];
+    char input[TM_SETUP];
     char wait[24];
     const char* bar;
     const char* end;
@@ -1670,7 +1682,7 @@ static void tm_run_pass(const TM_JOB* job, int guard, int far, TM_PASS* out) {
 /* A jump-in must reach P2: for an air job the hit and block passes try forward jumps, attacking late in the jump (the
    normal lands on P2) and early, until one connects. The whiff pass keeps the job's own (neutral) jump. */
 static void tm_air_job(const TM_JOB* in, int delay, int fwd, TM_JOB* out) {
-    char tmp[TM_FIELD];
+    char tmp[TM_SETUP];
     char* tok;
     char* save = NULL;
     size_t n = 0;
@@ -1690,7 +1702,7 @@ static void tm_air_job(const TM_JOB* in, int delay, int fwd, TM_JOB* out) {
             continue;
         }
         n = strlen(out->setup);
-        snprintf(out->setup + n, sizeof out->setup - n, "%s%.100s", n ? "," : "", tok);
+        snprintf(out->setup + n, sizeof out->setup - n, "%s%s", n ? "," : "", tok);
     }
     n = strlen(out->setup);
     snprintf(out->setup + n, sizeof out->setup - n, "%s%s:%d", n ? "," : "", fwd ? "air_fwd" : "air", delay);
@@ -2049,11 +2061,11 @@ static void tm_run_probe(const TM_JOB* job, TM_RESULT* res) {
         g_api->set_dummy_bypass(1);
     }
     {
-        char keys[16] = "";
+        char keys[TM_KEYS] = "";
         g_pbgc_delay = -1;
         g_pbgc_k = -1;
         g_pbgc_push = 0;
-        if (sscanf(strstr(job->setup, "p2pbgc:") ? strstr(job->setup, "p2pbgc:") : "", "p2pbgc:%d:%d:%15[^,]", &g_pbgc_delay, &g_pbgc_len, keys) != 3) {
+        if (sscanf(strstr(job->setup, "p2pbgc:") ? strstr(job->setup, "p2pbgc:") : "", "p2pbgc:%d:%d:%63[^,]", &g_pbgc_delay, &g_pbgc_len, keys) != 3) {
             g_pbgc_delay = -1;
         } else {
             int chain;
@@ -2074,9 +2086,9 @@ static void tm_run_probe(const TM_JOB* job, TM_RESULT* res) {
         const char* p;
         for (p = strstr(job->setup, "p2at:"); p != NULL && g_p2at_n < TM_P2AT_MAX; p = strstr(p + 5, "p2at:")) {
             int at, len, chain;
-            char keys[16];
+            char keys[TM_KEYS];
             const char* k = keys;
-            if ((p != job->setup && p[-1] != ',') || sscanf(p, "p2at:%d:%15[^:]:%d", &at, keys, &len) != 3) {
+            if ((p != job->setup && p[-1] != ',') || sscanf(p, "p2at:%d:%63[^:]:%d", &at, keys, &len) != 3) {
                 continue;
             }
             g_p2at[g_p2at_n].at = at;
@@ -2098,10 +2110,10 @@ static void tm_run_probe(const TM_JOB* job, TM_RESULT* res) {
     {
         const char* p;
         for (p = strstr(job->setup, "onhit:"); p != NULL; p = strstr(p + 6, "onhit:")) {
-            char keys[24];
+            char keys[TM_KEYS];
             int delay, chain;
             const char* k = keys;
-            if ((p != job->setup && p[-1] != ',') || sscanf(p, "onhit:%23[^:]:%d", keys, &delay) != 2) {
+            if ((p != job->setup && p[-1] != ',') || sscanf(p, "onhit:%63[^:]:%d", keys, &delay) != 2) {
                 continue;
             }
             g_onhit_at = delay;
@@ -2606,7 +2618,7 @@ static int tm_trace_job(const TM_JOB* job) {
     }
     while (*p) {
         size_t n = strcspn(p, ",");
-        char frag[TM_FIELD];
+        char frag[TM_ID_FIELD]; /* a fragment of a move id: a longer one cannot be in it (a longer id is refused by tm_parse_jobs) */
         snprintf(frag, sizeof frag, "%.*s", (int)(n < sizeof frag - 1 ? n : sizeof frag - 1), p);
         if (frag[0] != 0 && strstr(job->move_id, frag) != NULL) {
             return 1;
@@ -2876,9 +2888,13 @@ static int tm_boot(const int p1_team[3], const int p2_team[3], const int p1_type
 
 /* ------------------------------------------------------------------- files */
 
+/* The job file's lines are tab-separated. A field that does not fit its buffer (the move id TM_ID_FIELD, the input and the setup
+   TM_FIELD) or a line longer than TM_LINE is never cut: the job is kept with its `err` set, training_measure_run_cli prints
+   "JOBERR <id> field too long" (or "line too long") for it in the results file and does not run it. A cut field used to run
+   as if it were the whole one (round 2's 16 presses that stopped after 7). */
 static int tm_parse_jobs(const char* path, TM_JOB** out_jobs, int* out_n) {
     FILE* f = fopen(path, "rb");
-    char line[512];
+    char line[TM_LINE];
     TM_JOB* jobs = NULL;
     int n = 0, cap = 0, cur = -1, first = 1;
 
@@ -2887,9 +2903,16 @@ static int tm_parse_jobs(const char* path, TM_JOB** out_jobs, int* out_n) {
     }
     while (fgets(line, sizeof line, f) != NULL) {
         char* fld[8];
-        int nf = 0;
+        int nf = 0, too_long = 0;
         char* p = line;
         size_t len = strlen(line);
+        if (len + 1 == sizeof line && line[len - 1] != '\n') {
+            /* the line fills the buffer and goes on: drop the rest of it (up to its newline), the job it belongs to is refused */
+            int c;
+            too_long = 1;
+            while ((c = fgetc(f)) != EOF && c != '\n') {
+            }
+        }
         while (len > 0 && (line[len - 1] == '\n' || line[len - 1] == '\r')) {
             line[--len] = 0;
         }
@@ -2908,7 +2931,7 @@ static int tm_parse_jobs(const char* path, TM_JOB** out_jobs, int* out_n) {
         }
         if (strcmp(fld[0], "CHAR") == 0 && nf >= 2) {
             cur = (int)strtol(fld[1], NULL, 16);
-        } else if (strcmp(fld[0], "JOB") == 0 && nf >= 6 && cur >= 0) {
+        } else if (strcmp(fld[0], "JOB") == 0 && (nf >= 6 || (too_long && nf >= 2)) && cur >= 0) {
             TM_JOB* j;
             if (n == cap) {
                 cap = cap ? cap * 2 : 256;
@@ -2922,10 +2945,18 @@ static int tm_parse_jobs(const char* path, TM_JOB** out_jobs, int* out_n) {
             memset(j, 0, sizeof *j);
             j->char_id = cur;
             snprintf(j->move_id, sizeof j->move_id, "%s", fld[1]);
-            snprintf(j->sec, sizeof j->sec, "%s", fld[2]);
-            snprintf(j->input, sizeof j->input, "%s", fld[3]);
-            snprintf(j->guard, sizeof j->guard, "%s", fld[4]);
-            snprintf(j->setup, sizeof j->setup, "%s", fld[5]);
+            if (nf >= 6) { /* a line cut by the buffer may end before its sixth field */
+                snprintf(j->sec, sizeof j->sec, "%s", fld[2]);
+                snprintf(j->input, sizeof j->input, "%s", fld[3]);
+                snprintf(j->guard, sizeof j->guard, "%s", fld[4]);
+                snprintf(j->setup, sizeof j->setup, "%s", fld[5]);
+            }
+            if (too_long) {
+                j->err = "line too long";
+            } else if (strlen(fld[1]) >= sizeof j->move_id || (nf >= 6 && (strlen(fld[3]) >= sizeof j->input || strlen(fld[5]) >= TM_FIELD))) {
+                /* the setup has TM_SETUP_EXTRA more room for the tokens the harness adds to it, but the file's own does not use it */
+                j->err = "field too long";
+            }
         }
     }
     fclose(f);
@@ -3020,7 +3051,17 @@ int training_measure_run_cli(const char* jobs_path, const char* out_path) {
         }
         for (; i < j; i++) {
             TM_RESULT res;
-            if (!on_grid || !g_boot_ok) {
+            if (jobs[i].err != NULL) {
+                /* a job whose line did not fit (tm_parse_jobs) is not run: a cut input or setup would measure something else */
+                fprintf(out, "JOBERR %s %s\n", jobs[i].move_id, jobs[i].err);
+                tm_log_fail(jobs[i].move_id, jobs[i].err);
+                memset(&res, 0, sizeof res);
+                res.status = "SKIP";
+                strcpy(res.hit, "-");
+                strcpy(res.blk, "-");
+                snprintf(res.note, sizeof res.note, "job_error");
+                fail++;
+            } else if (!on_grid || !g_boot_ok) {
                 memset(&res, 0, sizeof res);
                 res.status = "UNSELECTABLE";
                 strcpy(res.hit, "-");
