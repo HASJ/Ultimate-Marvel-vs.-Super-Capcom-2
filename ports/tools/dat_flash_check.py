@@ -1,0 +1,105 @@
+"""Replay the Akuma Gamma → Tenma Gou Zankuu → DAT regression with the Windows port."""
+
+import argparse
+from datetime import datetime, timezone
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+from time import monotonic
+
+
+def read_frames(trace):
+    jobs = {}
+    current = None
+    for line in trace.splitlines():
+        if start := re.match(r"PROBE (\w+) start ", line):
+            current = jobs.setdefault(start[1], {})
+        elif line.startswith("PROBE ") and " end " in line:
+            current = None
+        elif current is not None and (row := re.match(r"(?:P1|P2|W) k=(\d+) (.*)", line)):
+            current.setdefault(int(row[1]), {}).update(re.findall(r"([\w.]+)=([\w.-]+)", row[2]))
+    return jobs
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("exe", type=Path, help="built Windows mvc2dc.exe")
+    parser.add_argument("patch", type=Path, help="matching signed patch directory")
+    parser.add_argument("disc", type=Path, help="Dreamcast disc files directory")
+    parser.add_argument("out", type=Path, help="new directory for this test run")
+    parser.add_argument("--slot", type=int, choices=(1, 2), default=1, help="Akuma's assist slot")
+    args = parser.parse_args()
+    out = args.out.resolve()
+    out.mkdir(parents=True)
+    shutil.copy2(args.exe, out / "mvc2dc.exe")
+    shutil.copy2(args.exe.with_name("SDL3.dll"), out)
+    shutil.copytree(args.patch, out / "patches" / args.patch.name)
+
+    assist, other = f"A{args.slot}", f"A{3 - args.slot}"
+    assist_types = "0,2,0" if args.slot == 1 else "0,0,2"
+    setup = f"probe,mid,tail:310,gauge_off,cs:37:3,type1:{assist_types},seed:1"
+    active_tag = f"w:65,{assist},w:33,{assist}"
+    hyper = active_tag + ",w:8,h:8:7,236+PP"
+    cases = {
+        "flash": (hyper + f",w:20,{assist}", setup, ["2c", "1e", "2c"], [72, 144, 72]),
+        "after_flash": (hyper + f",w:50,{assist}", setup, ["2c", "1e", "2c"], [72, 144, 72]),
+        "wrong_button": (hyper + f",w:20,{other}", setup, ["2c", "1e"], [72, 144]),
+        "short_meter": (
+            hyper.replace(f"65,{assist}", f"65,2{assist}", 1) + f",w:20,{assist}",
+            setup.replace(f"cs:37:3,type1:{assist_types}", "cs:37:2,type1:0,0,0"),
+            ["2c", "1e"], [36, 72, 144],
+        ),
+    }
+    jobs = ["MVC2MJOB 1", "CHAR\t2c\tMagneto"]
+    jobs.extend(f"JOB\t{name}\tHYPER\t{inputs}\tauto\t{options}"
+                for name, (inputs, options, _, _) in cases.items())
+    (out / "jobs.txt").write_text("\n".join(jobs) + "\n", encoding="ascii")
+    env = {**os.environ, "MVC2_FRAMES": "5000", "SDL_WINDOW_ACTIVATE_WHEN_SHOWN": "0",
+           "MVC2_SHOW_TEST_WINDOW": "0", "MVC2_DC_DISC": str(args.disc.resolve()),
+           "MVC2_MEASURE_P1_PARTNERS": "1e,27" if args.slot == 1 else "27,1e",
+           "MVC2_MEASURE_TRACE": str(out / "frames.txt"),
+           "MVC2_MEASURE_WATCH": "p1.hyper_stop_flag,p1a.disp_flag,p1b.disp_flag"}
+    started = monotonic()
+    lines = ["## Results", ""]
+    failed = False
+    try:
+        subprocess.run([out / "mvc2dc.exe", "--measure-movelist=jobs.txt", "--measure-out=results.txt"],
+                       cwd=out, env=env, creationflags=subprocess.CREATE_NO_WINDOW, check=True, timeout=45)
+        frames = read_frames((out / "frames.txt").read_text(encoding="utf-8"))
+        for name, (_, _, expected_points, expected_costs) in cases.items():
+            points, costs = [], []
+            gauge = 0
+            for row in frames.get(name, {}).values():
+                if not points or points[-1] != row["ch"]:
+                    points.append(row["ch"])
+                current = int(row["g1"])
+                if current < gauge:
+                    costs.append(gauge - current)
+                gauge = current
+            passed = points == expected_points and costs == expected_costs
+            if name == "flash":
+                rows = frames.get(name, {})
+                visible = "p1a.disp_flag" if args.slot == 1 else "p1b.disp_flag"
+                flash = [tick for tick, row in rows.items() if row.get("p1.hyper_stop_flag") == "1"]
+                returned = [tick for tick, row in rows.items() if flash and tick > flash[0] and row["ch"] == "2c"]
+                passed &= bool(flash and returned and returned[0] == flash[-1] + 2
+                               and all(rows[tick].get(visible) == "1" for tick in flash))
+            failed |= not passed
+            lines.append(f"- {name} {'passed' if passed else 'failed'}. Point order {points}. Gauge costs {costs}.")
+    except (OSError, subprocess.SubprocessError, KeyError, ValueError) as error:
+        failed = True
+        lines.append(f"- Game or trace failed with {type(error).__name__}.")
+        print(error)
+    finally:
+        lines.extend(["", "## Run metadata", "", f"- UTC {datetime.now(timezone.utc).isoformat()}",
+                      f"- Duration {monotonic() - started:.2f} s", f"- Patch {args.patch.name}",
+                      f"- Akuma's assist slot {args.slot}"])
+        (out / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        print("\n".join(lines))
+    return int(failed)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

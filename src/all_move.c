@@ -1,6 +1,7 @@
 /* The frame's run of the work lists after the hit check, slower while a hyper combo stops the
    game. */
 #include "player.h"
+#include "pl_tag.h"
 
 extern void pl_hyper_stop_ck( PLAYER_WORK *pl_w );
 extern void pl_hyper_stop_clr( PLAYER_WORK *pl_w );
@@ -69,8 +70,14 @@ static Uint8 game_stop_ck( void )
 	Uint8 stop = p1->hyper_stop_flag | p2->hyper_stop_flag ;
 	Uint8 now ;
 
-	if( stop & 1 << p1->pl_no ) pl_hyper_stop_ck( p1 ) ;
-	if( stop & 1 << p2->pl_no ) pl_hyper_stop_ck( p2 ) ;
+	if( stop & 1 << p1->pl_no ){
+		pl_active_tag_flash_input( p1 ) ;
+		pl_hyper_stop_ck( p1 ) ;
+	}
+	if( stop & 1 << p2->pl_no ){
+		pl_active_tag_flash_input( p2 ) ;
+		pl_hyper_stop_ck( p2 ) ;
+	}
 	now = p1->hyper_stop_flag | p2->hyper_stop_flag ;
 	if( stop != now ){
 		if( stop & 1 << p1->pl_no ) pl_hyper_stop_clr( p1 ) ;

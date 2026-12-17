@@ -18,6 +18,7 @@ extern void pl_counter_tag_partner_frame( PLAYER_WORK *pl_w );
 extern int pl_active_tag_pending_ck( Uint8 pl_no );
 extern int pl_assist_slot_ok_ck( PLAYER_WORK *nw, int is_assist );
 extern int pl_active_tag_req_set( const PLAYER_WORK *pl_w, const PLAYER_WORK *nw );
+extern void pl_active_tag_flash_input( const PLAYER_WORK *pl_w );
 extern void pl_active_tag_apply( PLAYER_WORK *pl_w );
 extern int pl_counter_tag_ok_ck( PLAYER_WORK *nw );
 extern Sint16 pl_counter_tag_cost( void );

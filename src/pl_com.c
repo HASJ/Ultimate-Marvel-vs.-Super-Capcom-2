@@ -856,17 +856,7 @@ static int partner_ck( PLAYER_WORK *pl_w, Uint8 no )
 		if( nw->be_flag && nw->team_type == 8 ){
 			*cnt = 0 ;
 			assist_dir_latched[pl_w->pl_no][slot] = 0 ;
-			if( pl_w->cpu_flag || !( pl_w->pl_now_lvbt & sw ) ) return 0 ;
-			if( vs_sys_work.vs_st >= VS_END_WAIT ) return 0 ;
-#ifdef TARGET_DC
-			if( Sys->partner_ng ) return 0 ;
-#endif
-			if( pl_w->team_ng_timer ) return 0 ;	/* a counter-tag partner before its full control may not tag */
-			if( pl_w->target_w->fly_screen_flag ) return 0 ;
-			if( pl_w->vital_new <= 0 || pl_w->routine_1 != PL_NORM
-			 || pl_w->act_st == N_DOWN || pl_w->act_st == N_DIZZY || pl_w->act_st == N_CHANGE ) return 0 ;
-			if( ( pl_w->act_st == N_GUARD && ( pl_w->guard_timer || pl_w->routine_2 == 3 ) )
-			 || ( pl_w->act_st == N_AIR_GUARD && ( pl_w->guard_timer || pl_w->routine_2 == 2 ) ) ) return 0 ;
+			if( !( pl_w->pl_now_lvbt & sw ) ) return 0 ;
 			return pl_active_tag_req_set( pl_w, nw ) ;
 		}
 	}

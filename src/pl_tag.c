@@ -24,8 +24,9 @@ Uint8 double_assist_pending[2] ;	/* bit (1 << team_no) set when both assists wer
 Sint8 assist_extra_req[2][3] = { { -1, -1, -1 }, { -1, -1, -1 } } ;
 Sint8 assist_saved_personal[6] = { -1, -1, -1, -1, -1, -1 } ;
 static struct {
-	Uint8 slot ;	/* partner team_no (1 or 2) requested for active tag this frame */
+	Uint8 slot ;	/* partner team_no (1 or 2) requested for active tag */
 	Uint8 point ;	/* work_no of the fighter who requested it */
+	Uint8 flash ;	/* DAT request waiting for the hyper freeze to end */
 } active_tag_req[2] ;
 static struct {
 	Uint8 point ;	/* work_no of the assist that took point, plus 1 (0 when no return is available) */
@@ -299,6 +300,20 @@ int pl_active_tag_out_frames( const PLAYER_WORK *pl_w )
 	return active_tag_out_pending[pl_w->work_no] * ACTIVE_TAG_LINGER ;
 }
 
+static int active_tag_point_ok( const PLAYER_WORK *pl_w )
+{
+	if( pl_w->cpu_flag || vs_sys_work.vs_st >= VS_END_WAIT ) return 0 ;
+#ifdef TARGET_DC
+	if( Sys->partner_ng ) return 0 ;
+#endif
+	if( pl_w->team_ng_timer || pl_w->target_w->fly_screen_flag ) return 0 ;
+	if( pl_w->vital_new <= 0 || pl_w->routine_1 != PL_NORM
+	 || pl_w->act_st == N_DOWN || pl_w->act_st == N_DIZZY || pl_w->act_st == N_CHANGE ) return 0 ;
+	if( ( pl_w->act_st == N_GUARD && ( pl_w->guard_timer || pl_w->routine_2 == 3 ) )
+	 || ( pl_w->act_st == N_AIR_GUARD && ( pl_w->guard_timer || pl_w->routine_2 == 2 ) ) ) return 0 ;
+	return 1 ;
+}
+
 static int active_tag_kind( const PLAYER_WORK *pl_w, const PLAYER_WORK *nw )
 {
 	Uint8 point = pl_w->work_no, partner = nw->work_no, side = pl_w->pl_no ;
@@ -327,10 +342,31 @@ int pl_assist_slot_ok_ck( PLAYER_WORK *nw, int is_assist )
 
 int pl_active_tag_req_set( const PLAYER_WORK *pl_w, const PLAYER_WORK *nw )
 {
-	if( !active_tag_kind( pl_w, nw ) || *pl_w->gauge_level * 144 + *pl_w->gauge < ACTIVE_TAG_COST ) return 0 ;
+	if( !active_tag_point_ok( pl_w ) || !active_tag_kind( pl_w, nw )
+	 || *pl_w->gauge_level * 144 + *pl_w->gauge < ACTIVE_TAG_COST ) return 0 ;
 	active_tag_req[pl_w->pl_no].slot = nw->team_no ;
 	active_tag_req[pl_w->pl_no].point = pl_w->work_no ;
 	return 1 ;
+}
+
+void pl_active_tag_flash_input( const PLAYER_WORK *pl_w )
+{
+	Uint8 side = pl_w->pl_no ;
+	const PLAYER_WORK *nw, *other_w ;
+	Uint16 buttons ;
+
+	if( pl_w->act_st != N_SUPER || vs_sys_work.vs_st != VS_FIGHT
+	 || ( vs_sys_work.ctrl_flag & ( CTRL_NO_INPUT | CTRL_READY ) )
+	 || ( vs_sys_work.team_hyper_flag & ( 1 << side ) ) || active_tag_req[side].slot
+	 || !( pl_w->pad_sw.on & KEY_ASSIST )
+	 || active_tag_return[side].point != pl_w->work_no + 1 ) return ;
+	nw = &pl_work[active_tag_return[side].partner] ;
+	if( !nw->team_no || active_tag_kind( pl_w, nw ) != ACTIVE_TAG_DELAYED_OUT ) return ;
+	buttons = nw->team_no == 1 ? KEY_A1 : KEY_A2 ;
+	other_w = vs_sys_work.team_w[side][nw->team_no ^ 3] ;
+	if( !other_w->vital_new && !other_w->be_flag ) buttons = KEY_ASSIST ;
+	/* The super flash can skip the fighter's command check. Keep this fresh button press until play resumes. */
+	if( ( pl_w->pad_sw.on & buttons ) && pl_active_tag_req_set( pl_w, nw ) ) active_tag_req[side].flash = 1 ;
 }
 
 void pl_assist_out_lockout( PLAYER_WORK *pl_w )
@@ -359,7 +395,7 @@ void pl_assist_out_lockout( PLAYER_WORK *pl_w )
 /*			Active tag: cancels the on-screen assist into point	*/
 /*			control, leaving the old point to finish to neutral	*/
 /*==============================================================*/
-static void change_active_tag( PLAYER_WORK *pl_w, Uint8 idx )
+static void change_active_tag( PLAYER_WORK *pl_w, Uint8 idx, int buffered )
 {
 	Uint8 pl_no = pl_w->pl_no ;
 	Uint8 other_idx = idx ^ 3 ;
@@ -370,6 +406,8 @@ static void change_active_tag( PLAYER_WORK *pl_w, Uint8 idx )
 	int tag_kind = active_tag_kind( pl_w, nw ) ;
 
 	if( !tag_kind || pl_w->vital_new <= 0 || pl_w->routine_1 != PL_NORM ) return ;
+	if( buffered && ( tag_kind != ACTIVE_TAG_DELAYED_OUT || !active_tag_point_ok( pl_w )
+	 || ( vs_sys_work.ctrl_flag & ( CTRL_NO_INPUT | CTRL_READY ) ) ) ) return ;
 	if( !pl_gauge_pay( pl_w, ACTIVE_TAG_COST ) ) return ;
 
 	/* A regular active tag opens one return. DAT spends it and leaves the original assist out longer. */
@@ -503,9 +541,13 @@ void pl_active_tag_apply( PLAYER_WORK *pl_w )
 		active_tag_return[side].point = 0 ;
 		active_tag_return[side].partner = 0 ;
 	}
-	if( slot && active_tag_req[side].point == pl_w->work_no ) change_active_tag( pl_w, slot ) ;
+	if( slot && active_tag_req[side].point == pl_w->work_no ){
+		if( active_tag_req[side].flash && vs_sys_work.game_stop && vs_sys_work.vs_st == VS_FIGHT ) return ;
+		change_active_tag( pl_w, slot, active_tag_req[side].flash ) ;
+	}
 	active_tag_req[side].slot = 0 ;
 	active_tag_req[side].point = 0 ;
+	active_tag_req[side].flash = 0 ;
 }
 
 /*==============================================================*/
