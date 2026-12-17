@@ -1,4 +1,4 @@
-/* app_dock.h: what other files use of app_dock.c (the banner below says what it is). Only app.h
+/* app_dock.h: what other files use of the dock's four files (the banner below says which). Only app.h
  * includes it: it needs App and the types above struct App. */
 #ifndef MVC2EDITOR_APP_DOCK_H
 #define MVC2EDITOR_APP_DOCK_H
@@ -7,8 +7,9 @@
 #error "app_dock.h is included by app.h only: it needs App and the types above struct App"
 #endif
 
-/* ---- app_dock.c, stage 4: the player, the timelines, the frame fields, the live readout (app.py:1751-1883,
- * 2716-2853, 2927-3383) ---- */
+/* ---- app_dock.c, app_dock_strip.c, app_dock_frame.c and app_dock_play.c, stage 4: the player, the timelines, the
+ * frame fields, the live readout (app.py:1751-1883, 2716-2853, 2927-3383). The four files share this header and
+ * app_dock_priv.h ---- */
 
 void app_build_dock(App *app, const char *parent);
 void app_schedule_live_readout(App *app);

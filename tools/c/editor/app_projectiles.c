@@ -33,7 +33,7 @@
 #include "routine_run.h"
 #include "shot_props.h"
 
-enum { PROJ_FRAME_TYPE_SPAWN = 0x80, /* the spawn flag of a frame's ftype (app_dock.c, app.py:181) */
+enum { PROJ_FRAME_TYPE_SPAWN = 0x80, /* the spawn flag of a frame's ftype (app_dock_priv.h, app.py:181) */
        PROJ_MAX_TRACKS = 6 };        /* preview spawn ticks listed per shot */
 
 /* A row a shot showed in the preview, as a step of a state (app_shots.c) */

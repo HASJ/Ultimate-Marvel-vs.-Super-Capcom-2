@@ -321,7 +321,7 @@ int64_t app_action_first_frame(const App *app)
     return first;
 }
 
-/* ---- Strip Selection: a range of the strip's blocks beside the cursor (app.h) ---- */
+/* ---- Strip Selection: a range of the strip's blocks beside the cursor (app_dock.h) ---- */
 
 /* What a range is made on: the character's data, the strip's first declaration and the strip's frame count. */
 static void sel_sig(const App *app, const void **data, const void **seq, size_t *n)

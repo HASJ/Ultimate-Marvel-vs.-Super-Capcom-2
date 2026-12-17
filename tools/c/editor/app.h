@@ -15,7 +15,8 @@
  * includes after struct App, and their fields, where the section keeps state in struct App, in their own
  * app_<section>_fields.inc (char_panel_fields.inc), included inside struct App below. The exceptions: app_shell,
  * app_baseline, app_move_preview and app_mutation have no fields file; app_pds's, app_pds_fields.inc, comes through
- * app_vars_fields.inc; app_areas.h, app_fields.h and app_test_journal.h are stand-alone headers outside this one. A
+ * app_vars_fields.inc; app_dock.h serves the dock's four files (app_dock.c, app_dock_strip.c, app_dock_frame.c and
+ * app_dock_play.c); app_areas.h, app_fields.h and app_test_journal.h are stand-alone headers outside this one. A
  * section header needs App and the types above struct App, so only this file includes it (each says so, with an
  * #error). The state of __init__ and the variables of _init_vars are app_vars_fields.inc, set by
  * app_vars_init. Every section has a free hook, app_<section>_free, which app_free runs (the stage 6 sections first,
