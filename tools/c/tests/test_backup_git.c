@@ -851,6 +851,111 @@ static void versioned_commits(void)
 }
 #undef VGIT
 
+/* ---- 3. a character's backup holds the four game source files of the rule tables (bead iaug.61) ----
+ * backup_git_default_char_files lists the character's files that exist: PLxx_DAT.BIN, its data files, src/s_plXX.c, then
+ * the files of src_regions.h in Save's order (pl_act, pl_bounce, pl_com, pl_pds). The two added to the Python's list are
+ * the cancel rules, reverse beat, chains, From rules (pl_com.c) and PDS (pl_pds.c): a snapshot without a list of files
+ * and the original baseline keep them, and a restore puts them back. */
+static void test_a_character_backup_holds_the_rule_table_sources(void)
+{
+    static const char *const rel[] = {"ports/build-dist/disc/PL00_DAT.BIN", "data/char_00.c", "data/frame_box00.c",
+                                      "data/hit_00.c",                       "data/hit_dt00.c", "src/s_pl00.c",
+                                      "src/pl_act.c",                        "src/pl_bounce.c", "src/pl_com.c",
+                                      "src/pl_pds.c"};
+    const size_t n_rel = sizeof rel / sizeof *rel;
+    char *root = side_path("t_f61");
+    BackupGitManager m;
+    BackupGitErr e = {0};
+    BackupGitCharId c0 = {true, 0};
+    StrList list;
+    for (size_t i = 0; i < n_rel; i++) {
+        char *under = cat3("t_f61/", rel[i], "");
+        char *full = side_path(under);
+        char text[96];
+        snprintf(text, sizeof text, "/* %s v1 */\n", rel[i]);
+        CHECK(write_file(full, text, strlen(text)));
+        free(under);
+        free(full);
+    }
+    backup_git_manager_init(&m, root);
+
+    /* all ten exist: all ten are listed, in that order, under the root */
+    list = backup_git_default_char_files(&m, 0);
+    CHECK_INT_EQ(list.n, n_rel);
+    for (size_t i = 0; i < list.n && i < n_rel; i++) {
+        char *want = cat3(m.repo_root, "\\", "");
+        char *rel_back = util_replace(rel[i], "/", "\\");
+        char *full = cat3(want, rel_back, "");
+        CHECK_STR_EQ(list.v[i], full);
+        free(want);
+        free(rel_back);
+        free(full);
+    }
+    strlist_free(&list);
+
+    /* a snapshot without a list of files holds all ten, and a restore puts pl_com.c and pl_pds.c back */
+    {
+        BackupGitInfo info;
+        BackupGitInfoList all = {0};
+        StrList restored = {0};
+        bool has_safety = false;
+        BackupGitInfo safety;
+        char *com = cat3(root, "\\src\\", "pl_com.c"), *pds = cat3(root, "\\src\\", "pl_pds.c");
+        char *t;
+        memset(&safety, 0, sizeof safety);
+        CHECK(backup_git_create_snapshot(&m, c0, "f61", "rule table sources", NULL, &info, &e));
+        CHECK_INT_EQ(pyjson_arr_len(info.files), n_rel);
+        for (size_t i = 0; i < pyjson_arr_len(info.files) && i < n_rel; i++)
+            CHECK_STR_EQ(pyjson_get_str(pyjson_arr_get(info.files, i)), rel[i]);
+        CHECK(write_file(com, "/* changed com */\n", 18));
+        CHECK(write_file(pds, "/* changed pds */\n", 18));
+        CHECK(backup_git_restore_backup(&m, &info, &restored, &has_safety, &safety, &e));
+        if (has_safety) backup_git_info_free(&safety);
+        CHECK_INT_EQ(restored.n, n_rel);
+        t = read_all(com);
+        CHECK_STR_EQ(t, "/* src/pl_com.c v1 */\n");
+        free(t);
+        t = read_all(pds);
+        CHECK_STR_EQ(t, "/* src/pl_pds.c v1 */\n");
+        free(t);
+        /* the original baseline, made by the same call, holds them too */
+        CHECK(backup_git_list_backups(&m, c0, &all, &e));
+        CHECK(all.n >= 1 && strcmp(all.v[0].kind, "original") == 0);
+        if (all.n >= 1) CHECK_INT_EQ(pyjson_arr_len(all.v[0].files), n_rel);
+        backup_git_info_list_free(&all);
+        strlist_free(&restored);
+        backup_git_info_free(&info);
+        free(com);
+        free(pds);
+    }
+
+    /* a file that does not exist is left out, the others keep their order: without pl_com.c and pl_pds.c the list is the
+       eight files it held before */
+    {
+        wchar_t *w;
+        char *com = cat3(root, "\\src\\", "pl_com.c"), *pds = cat3(root, "\\src\\", "pl_pds.c");
+        w = bg_wide(com);
+        CHECK(DeleteFileW(w));
+        free(w);
+        w = bg_wide(pds);
+        CHECK(DeleteFileW(w));
+        free(w);
+        list = backup_git_default_char_files(&m, 0);
+        CHECK_INT_EQ(list.n, n_rel - 2);
+        if (list.n == n_rel - 2) {
+            char *tail = util_replace(rel[n_rel - 3], "/", "\\");
+            CHECK(util_endswith(list.v[list.n - 1], tail));
+            free(tail);
+        }
+        strlist_free(&list);
+        free(com);
+        free(pds);
+    }
+    backup_git_manager_free(&m);
+    backup_git_err_free(&e);
+    free(root);
+}
+
 void suite_backup_git(void)
 {
     wchar_t tmpw[MAX_PATH + 2];
@@ -920,6 +1025,7 @@ void suite_backup_git(void)
 
     run_steps();
     test_05();
+    test_a_character_backup_holds_the_rule_table_sources();
     if (have_git) {
         refusals();
         versioned_commits();

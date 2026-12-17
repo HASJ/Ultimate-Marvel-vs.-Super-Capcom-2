@@ -271,7 +271,7 @@ void backup_git_info_list_free(BackupGitInfoList *l)
 StrList backup_git_default_char_files(const BackupGitManager *m, int64_t char_id)
 {
     char *hx = hex02(char_id, false), *HX = hex02(char_id, true);
-    char *rel[8];
+    char *rel[6 + SRC_FILE_COUNT];
     StrList out = {0};
     rel[0] = fmt("ports/build-dist/disc/PL%s_DAT.BIN", HX);
     rel[1] = fmt("data/char_%s.c", hx);
@@ -279,9 +279,9 @@ StrList backup_git_default_char_files(const BackupGitManager *m, int64_t char_id
     rel[3] = fmt("data/hit_%s.c", hx);
     rel[4] = fmt("data/hit_dt%s.c", hx);
     rel[5] = fmt("src/s_pl%s.c", hx);
-    rel[6] = util_xstrdup(src_files[SRC_FILE_ACT].slash);
-    rel[7] = util_xstrdup(src_files[SRC_FILE_BOUNCE].slash);
-    for (int i = 0; i < 8; i++) {
+    /* the game source files that hold the rule tables (src_regions.h), in Save's order: pl_act, pl_bounce, pl_com, pl_pds */
+    for (int f = 0; f < SRC_FILE_COUNT; f++) rel[6 + f] = util_xstrdup(src_files[f].slash);
+    for (int i = 0; i < 6 + SRC_FILE_COUNT; i++) {
         char *p = backup_git_path_join(m->repo_root, rel[i]);
         if (bg_exists(p)) {
             VEC_PUSH(&out, p);
