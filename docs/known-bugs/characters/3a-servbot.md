@@ -44,8 +44,8 @@ Placement: the two team hyper glitches with Gambit and with SonSon (3a-G1 and 3a
 - How: three Servbots with the Alpha assist, a triple Variable Combination while the opponent throws a fireball or a super.
 - Sources: GameFAQs 7603 Kao Megura (credit Erik Peterson).
 - Versions in the sources: Dreamcast.
-- Cause: the pieces are solid bodies (`HIT_OBJ`, `shl3a_01_body_set`), and the hit table lets a shot meet them: a shot against an object is paired (`hit_ng_tbl[1][2] = 0`, `src/hit.c:12-17`), so a shot that touches a piece takes a hit and ends as it would against any object; the beams that are made of parts end the same way where the parts meet a piece. That the claim names the Dreamcast was not checked in the code (the table is the same in both builds). Confidence: medium (not run).
-- In our build: yes.
+- Cause: the pieces are solid bodies (`HIT_OBJ`, `shl3a_01_body_set`), and the hit table lets a shot meet them: a shot against an object is paired (`hit_ng_tbl[1][2] = 0`, `src/hit.c:12-17`), so a shot that touches a piece takes a hit and ends as it would against any object; the beams that are made of parts end the same way where the parts meet a piece. That the claim names the Dreamcast was not checked in the code (the table is the same in both builds). Confidence: medium.
+- In our build: yes, shown in round 3 (the PC port plays the Dreamcast build): Ryu's Shinkuu Hadouken fired into the three Servbots' team hyper ends on the first Kobun piece (1 hit instead of 11), while the same beam against a lone Servbot goes the whole screen and keeps hitting; fired a little earlier it hits 3 times before the pieces close in.
 - The mod today: nothing.
 - Fix idea: none needed if intended; to let beams through, drop the pair for beam shots (`hit_ng_tbl`), which touches every shot and object.
 - Recommendation: **decide**: it is a defence of the Alpha hyper by design; keep unless the user wants it removed.
@@ -80,10 +80,10 @@ Placement: the two team hyper glitches with Gambit and with SonSon (3a-G1 and 3a
 - Sources: GameFAQs 7493 Sailor Bacon.
 - Versions in the sources: not stated.
 - Cause: not found (`sp_lunch_drop` was not read for the wall case). Confidence: not found.
-- In our build: unknown.
+- In our build: a Kobun piece does stay at one spot in its running pose for about 2 seconds after the rush at the left wall, but the same happens at mid-screen, so the stuck pose may be the move's normal end and not a wall effect.
 - The mod today: nothing.
 - Fix idea: none until the cause is known.
-- Recommendation: **decide**: the author calls it bad; a test run in the left corner would show whether the strike stays on screen.
+- Recommendation: **decide**: the author calls it bad; the run shows the same pose away from the wall, so it may be nothing to fix.
 
 ## Infinites and loops
 

@@ -13,9 +13,15 @@
 #include "training_measure_fmt.h"
 #include "training_measure_int.h"
 
+/* The job file's lines are tab-separated. A field that does not fit its buffer (the move id TM_ID_FIELD, the input and the setup
+   TM_FIELD) or a line longer than TM_LINE is never cut: the job is kept with its `err` set, training_measure_run_cli prints
+   "JOBERR <id> field too long" (or "line too long") for it in the results file and does not run it. A cut field used to run
+   as if it were the whole one (round 2's 16 presses that stopped after 7). A job whose input or setup has a malformed token
+   (tm_input_check, tm_f5_check) is refused the same way, with the reason as `err`; one whose setup has a token the harness does not
+   read (training_measure_setup_check) has `bad` set and its row is BAD_SETUP. */
 int tm_parse_jobs(const char* path, TM_JOB** out_jobs, int* out_n) {
     FILE* f = fopen(path, "rb");
-    char line[512];
+    char line[TM_LINE];
     TM_JOB* jobs = NULL;
     int n = 0, cap = 0, cur = -1, first = 1, lineno = 0;
 
@@ -24,19 +30,18 @@ int tm_parse_jobs(const char* path, TM_JOB** out_jobs, int* out_n) {
     }
     while (fgets(line, sizeof line, f) != NULL) {
         char* fld[8];
-        int nf = 0;
+        int nf = 0, too_long = 0;
         char* p = line;
         size_t len = strlen(line);
         char what[48];
         lineno++;
         snprintf(what, sizeof what, "line %d", lineno);
-        if (len == sizeof line - 1 && line[len - 1] != '\n') {
+        if (len + 1 == sizeof line && line[len - 1] != '\n') {
+            /* the line fills the buffer and goes on: drop the rest of it (up to its newline), the job it belongs to is refused */
             int c;
-            /* a line this long is cut here: the rest of it is not a line of its own */
+            too_long = 1;
             while ((c = fgetc(f)) != EOF && c != '\n') {
             }
-            tm_log_fail(what, "the line is longer than 510 bytes and is dropped");
-            continue;
         }
         while (len > 0 && (line[len - 1] == '\n' || line[len - 1] == '\r')) {
             line[--len] = 0;
@@ -56,7 +61,10 @@ int tm_parse_jobs(const char* path, TM_JOB** out_jobs, int* out_n) {
         }
         if (strcmp(fld[0], "CHAR") == 0 && nf >= 2) {
             cur = (int)strtol(fld[1], NULL, 16);
-        } else if (strcmp(fld[0], "JOB") == 0 && nf >= 6 && cur >= 0) {
+            if (too_long) {
+                tm_log_fail(what, "the line is longer than the job file's limit and is cut");
+            }
+        } else if (strcmp(fld[0], "JOB") == 0 && (nf >= 6 || (too_long && nf >= 2)) && cur >= 0) {
             TM_JOB* j;
             if (n == cap) {
                 cap = cap ? cap * 2 : 256;
@@ -70,12 +78,20 @@ int tm_parse_jobs(const char* path, TM_JOB** out_jobs, int* out_n) {
             memset(j, 0, sizeof *j);
             j->char_id = cur;
             snprintf(j->move_id, sizeof j->move_id, "%s", fld[1]);
-            snprintf(j->sec, sizeof j->sec, "%s", fld[2]);
-            snprintf(j->input, sizeof j->input, "%s", fld[3]);
-            snprintf(j->guard, sizeof j->guard, "%s", fld[4]);
-            snprintf(j->setup, sizeof j->setup, "%s", fld[5]);
-            /* the check reads the field whole, not the copy cut to the setup field */
-            if (!training_measure_setup_check(fld[5], j->bad, sizeof j->bad)) {
+            if (nf >= 6) { /* a line cut by the buffer may end before its sixth field */
+                snprintf(j->sec, sizeof j->sec, "%s", fld[2]);
+                snprintf(j->input, sizeof j->input, "%s", fld[3]);
+                snprintf(j->guard, sizeof j->guard, "%s", fld[4]);
+                snprintf(j->setup, sizeof j->setup, "%s", fld[5]);
+            }
+            if (too_long) {
+                j->err = "line too long";
+            } else if (strlen(fld[1]) >= sizeof j->move_id || (nf >= 6 && (strlen(fld[3]) >= sizeof j->input || strlen(fld[5]) >= TM_FIELD))) {
+                /* the setup has TM_SETUP_EXTRA more room for the tokens the harness adds to it, but the file's own does not use it */
+                j->err = "field too long";
+            }
+            /* a setup with a token the harness does not read: the field was not cut, so the check reads the whole of it */
+            if (j->err == NULL && !training_measure_setup_check(j->setup, j->bad, sizeof j->bad)) {
                 tm_log_fail(what, j->bad);
             } else {
                 j->bad[0] = 0;
@@ -86,6 +102,18 @@ int tm_parse_jobs(const char* path, TM_JOB** out_jobs, int* out_n) {
         }
     }
     fclose(f);
+    {
+        int ji;
+        for (ji = 0; ji < n; ji++) {
+            /* set here, not while reading: the array moves when it grows, and err points into the job's own errmsg */
+            if (jobs[ji].err == NULL && !tm_f5_check(jobs[ji].setup, jobs[ji].errmsg, sizeof jobs[ji].errmsg)) {
+                jobs[ji].err = jobs[ji].errmsg;
+            }
+            if (jobs[ji].err == NULL && !tm_input_check(jobs[ji].input, jobs[ji].errmsg, sizeof jobs[ji].errmsg)) {
+                jobs[ji].err = jobs[ji].errmsg;
+            }
+        }
+    }
     *out_jobs = jobs;
     *out_n = n;
     return 1;

@@ -23,6 +23,12 @@ void RndInit( void )
 	Krnd1 = 0xc3 ;
 }
 
+/* The random state (Krnd0 high, Krnd1 low), for the training host's checks */
+Uint16 rnd_state_get( void )
+{
+	return ( Uint16 )( ( Krnd0 << 8 ) | Krnd1 ) ;
+}
+
 void rnd_set( Uint32 seed )
 {
 	Uint32 steps ;

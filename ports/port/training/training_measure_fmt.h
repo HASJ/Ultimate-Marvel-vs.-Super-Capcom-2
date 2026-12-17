@@ -27,9 +27,11 @@
 #define TM_MAGIC_JOB "MVC2MJOB 1"
 #define TM_MAGIC_RES "MVC2MRES 1"
 
-/* A JOB line: JOB <move_id> <sec> <input> <guard> <setup>, tab separated, under a CHAR <hex> <name> line. The setup field
-   holds TM_SETUP_MAX bytes and a terminating zero (a longer setup is not a measurable setup). */
-#define TM_SETUP_FIELD 112
+/* A JOB line: JOB <move_id> <sec> <input> <guard> <setup>, tab separated, under a CHAR <hex> <name> line. The input and the
+   setup fields hold TM_SETUP_MAX bytes and a terminating zero each: a recording's input is a long chain of tokens, and its
+   setup carries every p2at / onhit / on: token. The harness refuses a longer field of a job file (JOBERR <id> field too long,
+   the row SKIP); the generator and the override editor refuse a longer setup (training_measure_setup_check). */
+#define TM_SETUP_FIELD 2048
 #define TM_SETUP_MAX (TM_SETUP_FIELD - 1)
 
 /* A RES row, tab separated: the tag, then twelve values. A reader pads a short row (a file written before air and down
@@ -72,6 +74,7 @@ enum {
 #define TM_TOK_SKIP "skip"
 #define TM_TOK_PROBE "probe"
 #define TM_TOK_NO_IDLE "no_idle"
+#define TM_TOK_NOHEAL "noheal" /* probe: the training's no-knock-out rule off for the pass */
 
 /* Tokens that take a value after the colon (the colon is part of the name). */
 #define TM_TOK_GAUGE "gauge:"
@@ -95,6 +98,23 @@ enum {
 #define TM_TOK_P2MASH "p2mash:"
 #define TM_TOK_P2PBGC "p2pbgc:"
 #define TM_TOK_P2AT "p2at:"
+#define TM_TOK_VIT1 "vit1:" /* probe: the point fighter's vitality of P1 / P2 (1 to 200), and of a partner (b first, c second) */
+#define TM_TOK_VIT2 "vit2:"
+#define TM_TOK_VIT1B "vit1b:"
+#define TM_TOK_VIT1C "vit1c:"
+#define TM_TOK_VIT2B "vit2b:"
+#define TM_TOK_VIT2C "vit2c:"
+#define TM_TOK_SEED "seed:"       /* probe: the game's random numbers start from n */
+#define TM_TOK_TYPE1 "type1:"     /* the assist types of P1's team / P2's team, a,b,c (0 alpha, 1 beta, 2 gamma), read at the boot */
+#define TM_TOK_TYPE2 "type2:"
+#define TM_TOK_ONHIT "onhit:"     /* probe: keys pressed <delay> ticks after P2 is first hit or caught */
+#define TM_TOK_KO "ko:"           /* probe: ko:<side 1 or 2>:<partners knocked out 0 to 2> */
+#define TM_TOK_GAUGE2 "gauge2:"   /* probe: P2's hyper gauge at n levels */
+#define TM_TOK_POS "pos:"         /* probe: pos:<p1 x>:<p2 x>[:<p2 height>] */
+#define TM_TOK_FILLWORKS "fillworks:" /* probe: the game's work pool left with n free works */
+#define TM_TOK_SHOT "shot:"       /* shot:<every>:<limit>[:<start tick>]: the job's own shots */
+#define TM_TOK_ON "on:"           /* probe: on:<event>:<delay>:<chain>, an input on P1's pad timed to an event ('|' for the comma) */
+#define TM_TOK_P2ON "p2on:"       /* probe: the same on P2's pad */
 
 /* The words some values take. */
 #define TM_RANGE_WORD_NEAR "near" /* range:near */
@@ -120,7 +140,11 @@ static inline const TM_SETUP_TOKEN* training_measure_setup_tokens(size_t* n) {
         { TM_TOK_DASH_AT },     { TM_TOK_DASH_AGAIN },   { TM_TOK_P2 },          { TM_TOK_GAP },           { TM_TOK_CHARGE_BACK },
         { TM_TOK_CHARGE_DOWN }, { TM_TOK_AIR },          { TM_TOK_AIR_FWD },     { TM_TOK_CONTROL_PHASE }, { TM_TOK_TAIL },
         { TM_TOK_GUARD },       { TM_TOK_RANGE },        { TM_TOK_PRE },         { TM_TOK_FORM },          { TM_TOK_DUMMY },
-        { TM_TOK_P2TAG },       { TM_TOK_P2MASH },       { TM_TOK_P2PBGC },      { TM_TOK_P2AT },
+        { TM_TOK_P2TAG },       { TM_TOK_P2MASH },       { TM_TOK_P2PBGC },      { TM_TOK_P2AT },          { TM_TOK_NOHEAL },
+        { TM_TOK_VIT1 },        { TM_TOK_VIT2 },         { TM_TOK_VIT1B },       { TM_TOK_VIT1C },         { TM_TOK_VIT2B },
+        { TM_TOK_VIT2C },       { TM_TOK_SEED },         { TM_TOK_TYPE1 },       { TM_TOK_TYPE2 },         { TM_TOK_ONHIT },
+        { TM_TOK_KO },          { TM_TOK_GAUGE2 },       { TM_TOK_POS },         { TM_TOK_FILLWORKS },     { TM_TOK_SHOT },
+        { TM_TOK_ON },          { TM_TOK_P2ON },
     };
     *n = sizeof tokens / sizeof tokens[0];
     return tokens;
@@ -155,6 +179,22 @@ static inline int training_measure_setup_check(const char* setup, char* why, siz
                     if (vn == 0) {
                         snprintf(why, why_n, "setup token %s has no value", tokens[i].name);
                         return 0;
+                    }
+                    if (strcmp(tokens[i].name, TM_TOK_TYPE1) == 0 || strcmp(tokens[i].name, TM_TOK_TYPE2) == 0) {
+                        /* type1:a,b,c: the three assist types are comma separated, so the two after this token are bare digits 0 to 2 that
+                           belong to it and not tokens of their own */
+                        const char* q = p + n;
+                        int k;
+                        int ok = vn == 1 && v[0] >= '0' && v[0] <= '2';
+                        for (k = 0; k < 2 && ok; k++) {
+                            ok = q[0] == ',' && q[1] >= '0' && q[1] <= '2' && (q[2] == ',' || q[2] == 0);
+                            q += 2;
+                        }
+                        if (!ok) {
+                            snprintf(why, why_n, "setup token %s takes three assist types, %sa,b,c with each 0 to 2", tokens[i].name, tokens[i].name);
+                            return 0;
+                        }
+                        n = (size_t)(q - p);
                     }
                     if (strcmp(tokens[i].name, TM_TOK_FORM) == 0 && !training_measure_form_known(v, vn)) {
                         snprintf(why, why_n, "unknown form %.*s (known: " TM_FORM_DARK ")", (int)vn, v);

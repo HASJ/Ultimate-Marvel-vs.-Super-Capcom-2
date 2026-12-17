@@ -41,14 +41,14 @@ One page for both versions. "Wolverine" is the adamantium version (`src/s_pl07.c
 
 ### 07-G4 623KK: a freeze makes him rise endlessly
 - What happens: Joo: if the game freezes during Wolverine's 623KK, he "rises endlessly".
-- How: Joo gives no way to freeze.
+- How: Joo gives no way to freeze. Round 3 found the same rise with no freeze: the Fatal Claw (`623+KK`) with the work pool almost empty (2 or fewer free works).
 - Sources: Joo's Unabridged MvC2 Data, system sheet, section Z item 68.
 - Versions in the sources: not stated.
-- Cause: not found. Tornado Claw's rise is bounded by counters: `tornado_init` sets `timer1 = atck_level * 2 + 3` (`s_pl07.c:1353`, `s_pl39.c:1311`), and `tornado_up` and `tornado_keep` decrement it every spin (`s_pl07.c:1416`, `1436`); the climb stops when it reaches 0 or when no punch was pressed (`tornado_sw_ck`, `1520`). Nothing in the path reads a counter that a hyper freeze would stop, so the "endless rise" would need the freeze to stop the animation advance that ends each spin. Confidence: not found. (The move's command is a punch, so "623KK" may be a different move, or a slip for 623PP.)
-- In our build: unknown.
+- Cause: `623+KK` is the Fatal Claw (`com_fatal`, `s_pl07.c:35`, and the same in `s_pl39.c`), not the Tornado Claw. In `fatal_jump` (`s_pl07.c:2582`) the jump ends and `shl07_02_set` is called for the slash's effect; `fatal_jump` goes on whether it made one or not. `shl07_02_set` makes nothing when `work_rest_cnt <= 2` (`src/shl07_02.c:17`), and only the effect sets `timer1` (`shl07_02.c:102`). `fatal_slash` (`s_pl07.c:2605`) leaves only when `timer1` is set, so with no effect he never starts to fall and keeps rising at the jump's speed divided by 16, with `delay_timer` and `hyper_bg_tm` refreshed each frame, until the pass ends. Confidence: high (seen in a run). What fills the pool in a game is not found.
+- In our build: yes, when 2 or fewer works are free as the slash starts (round 3 filled the pool with the test harness, not with a game move; with 4 or more free works the Fatal Claw lands and hits). A DHC out of the slash was not run.
 - The mod today: nothing.
 - Fix idea: none.
-- Recommendation: **decide**: close as not reproducible unless the user knows the case; one test run (Tornado Claw while a super flash of the opponent runs) would settle it.
+- Recommendation: **decide**: it needs an almost empty work pool, and no game move is known that empties it; close it unless the user knows one.
 
 ## Unblockables and guard breaks
 

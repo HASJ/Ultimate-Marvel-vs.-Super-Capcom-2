@@ -1024,8 +1024,10 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
         " the other forms are entered by their own pre:). Kind of row: non_attack, skip, probe, contact_move, point_blank, no_idle."
         " Variants and probes: range:near, range:far, p2:<digit>, tail:N, guard:N, dummy:<opt>:<val>, p2tag:<n>:<len>,"
         " p2mash:<n>:<len>, p2pbgc:<delay>:<len>:<keys>, p2at:<tick>:<keys>:<len>, cs:<kind>:<a>:<b>, dash_at:N, dash_again:N,"
-        " control_phase:N, control_entry. A token not in this list is refused (the job's status is BAD_SETUP). Empty uses the"
-        " automatic recipe.",
+        " control_phase:N, control_entry. The probes of the recordings: noheal, vit1:N, vit2:N, vit1b:N, vit1c:N, vit2b:N, vit2c:N,"
+        " seed:N, type1:a,b,c, type2:a,b,c, onhit:<keys>:<delay>, ko:<side>:<n>, gauge2:N, pos:<p1x>:<p2x>[:<p2y>], fillworks:N,"
+        " shot:<every>:<limit>[:<start>], on:<event>:<delay>:<chain>, p2on:<event>:<delay>:<chain>. A token not in this list is"
+        " refused (the job's status is BAD_SETUP). Empty uses the automatic recipe.",
     },
     {
         "ov_non_attack",

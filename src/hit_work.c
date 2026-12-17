@@ -7,6 +7,74 @@
 
 #define WORK_W( i )	( ( PLAYER_WORK * )&Global_work[i] )
 
+#ifdef HOST_PORT
+extern void host_log( const char *fmt, ... ) ;
+extern unsigned host_frame( void ) ;
+extern int host_env_on( const char *name ) ;
+
+/* MVC2_WORK_TRACE=1 logs a WORKFAIL line when work_get or Pull_work finds the pool empty (work_rest_cnt 0 or no free work), and
+   keeps the failure for the measuring harness (work_fail_take, read by its trace as a WORKFAIL line with the probe's tick). The
+   allocator does not know what its caller makes (the caller sets ef_no after the work comes), so the line names the effect of
+   m_work (the neighbour the new work was to join: set when the caller chains a second work behind a first) and the caller's
+   return address (ra), next to the address of work_get (wg): the caller's function is the symbol at nm( work_get ) + ra - wg in
+   the game's module. A caller that tests work_rest_cnt itself and gives up never reaches the allocator, so it is not logged.
+   Off, nothing is recorded or printed. */
+#define WORK_FAIL_MAX 16
+typedef struct WORK_FAIL {
+	unsigned frame ;
+	int ef ;	/* m_work's ef_no, -1 for none */
+	int chain_no ;
+	unsigned long ra ;
+} WORK_FAIL ;
+static WORK_FAIL work_fail_ring[WORK_FAIL_MAX] ;
+static unsigned work_fail_wr, work_fail_rd ;
+
+static int work_fail_trace_on( void )
+{
+	static int on = -1 ;
+
+	if( on < 0 ) on = host_env_on( "MVC2_WORK_TRACE" ) ;
+	return on ;
+}
+
+static void work_fail_log( PLAYER_WORK *m_work, Uint8 chain_no, void *ra )
+{
+	WORK_FAIL *f ;
+
+	if( !work_fail_trace_on() ) return ;
+	f = &work_fail_ring[work_fail_wr ++ % WORK_FAIL_MAX] ;
+	f->frame = host_frame() ;
+	f->ef = m_work ? m_work->ef_no : -1 ;
+	f->chain_no = chain_no ;
+	f->ra = ( unsigned long )ra ;
+	if( work_fail_wr - work_fail_rd > WORK_FAIL_MAX ) work_fail_rd = work_fail_wr - WORK_FAIL_MAX ;
+	if( f->ef < 0 ) host_log( "WORKFAIL f=%u ef=- chain=%d ra=0x%lx wg=0x%lx rest=%d free=%d", f->frame, f->chain_no, f->ra, ( unsigned long )work_get, work_rest_cnt, Work_free_ctr ) ;
+	else host_log( "WORKFAIL f=%u ef=%04x chain=%d ra=0x%lx wg=0x%lx rest=%d free=%d", f->frame, f->ef, f->chain_no, f->ra, ( unsigned long )work_get, work_rest_cnt, Work_free_ctr ) ;
+}
+
+/* the failures not yet taken, one line each ("ef=3401 chain=1 ra=0x.. wg=0x.."), into buf; the length (0 for none) */
+int work_fail_take( char *buf, int cap )
+{
+	int n = 0 ;
+
+	if( buf == NULL || cap < 2 ) return 0 ;
+	buf[0] = 0 ;
+	while( work_fail_rd != work_fail_wr ){
+		const WORK_FAIL *f = &work_fail_ring[work_fail_rd % WORK_FAIL_MAX] ;
+		char line[96] ;
+		int len ;
+
+		if( f->ef < 0 ) len = sprintf( line, "%sef=- chain=%d ra=0x%lx wg=0x%lx", n ? "\n" : "", f->chain_no, f->ra, ( unsigned long )work_get ) ;
+		else len = sprintf( line, "%sef=%04x chain=%d ra=0x%lx wg=0x%lx", n ? "\n" : "", f->ef, f->chain_no, f->ra, ( unsigned long )work_get ) ;
+		if( n + len >= cap ) break ;
+		strcpy( buf + n, line ) ;
+		n += len ;
+		work_fail_rd ++ ;
+	}
+	return n ;
+}
+#endif
+
 static void Work_init( void );
 static void Pull_work_top( PLAYER_WORK *m_work, PLAYER_WORK *work, Uint8 chain_no );
 static void Pull_work_end( PLAYER_WORK *m_work, PLAYER_WORK *work, Uint8 chain_no );
@@ -77,7 +145,12 @@ void Work_move( Uint8 chain_no )
 /****************************************************************/
 PLAYER_WORK *work_get( PLAYER_WORK *m_work, Uint8 chain_no, Uint8 flag )
 {
-	if( work_rest_cnt <= 0 ) return 0 ;
+	if( work_rest_cnt <= 0 ){
+#ifdef HOST_PORT
+		work_fail_log( m_work, chain_no, __builtin_return_address( 0 ) ) ;
+#endif
+		return 0 ;
+	}
 	else return Pull_work( m_work, chain_no, flag ) ;
 }
 
@@ -89,7 +162,12 @@ PLAYER_WORK *Pull_work( PLAYER_WORK *m_work, Uint8 chain_no, Uint8 flag )
 	} ;
 	PLAYER_WORK *work ;
 
-	if( !Work_free_ctr ) return 0 ;
+	if( !Work_free_ctr ){
+#ifdef HOST_PORT
+		work_fail_log( m_work, chain_no, __builtin_return_address( 0 ) ) ;
+#endif
+		return 0 ;
+	}
 	work = Work_free_top ;
 	Work_free_top = work->work_prev ;
 	work_rest_cnt -- ;

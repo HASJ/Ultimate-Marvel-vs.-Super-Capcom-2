@@ -196,6 +196,45 @@ typedef enum MVC2_TR_CHAR_STATE {
                                           while it is called each frame. Returns 1 while it lies there untouched, 0 once anything
                                           else has it (a hit: reaction 24). For the measuring harness's outcome of a hit on an
                                           opponent lying down. */
+    MVC2_CS_VITAL = 14,                /* any character: a = the vital, 1 to the full 200 (vital_new, vital_red and the combo's reference) of the point
+                                          fighter (b = 0) or of the partner in team slot b (1 or 2: the first or second partner, team order). For the
+                                          measuring harness's vit1: / vit2: / vit1b: ... tokens. Get (b in = the slot, 0 to 2): a = the vital now. */
+    MVC2_CS_TRAINING_KO = 15,          /* set only: a = 1 turns the training's no-knock-out rule off (no refill of vital after a hit, a fighter at 0 is knocked
+                                          out), a = 0 puts it back. Returns 0 outside training. For the harness's noheal token. */
+    MVC2_CS_RANDOM_SEED = 16,          /* set only: the game's random numbers start from seed a. For the harness's seed: token. Get: a = the random state now
+                                          (Krnd0 << 8 | Krnd1). */
+    MVC2_CS_WATCH_SET = 30,            /* set only, side ignored, no fight needed: the measuring harness's field watch (MVC2_MEASURE_WATCH).
+                                          a = the address of the list's text ("p2.catch_type,g.work_rest_cnt", NUL ended), b = the address
+                                          of a buffer that gets one line for each item that is not a field (unknown who or field, a bad raw
+                                          read), cut by "\n"; its first byte must be 0 or it is appended to, and its size is
+                                          MVC2_TR_WATCH_ERR. Returns how many items were taken. The port and the patch are 32 bit programs,
+                                          so an address goes through an int. */
+    MVC2_CS_WATCH_LINE = 31,           /* get only, side ignored: a = the address of a buffer, b = its size (as ints in *out_a, *out_b, which
+                                          the caller fills before the call). The list's items now, " <text>=<value>" each, are written
+                                          there; returns the text's length. 0 outside a fight. */
+    MVC2_CS_EF_SET = 32,               /* set only, side ignored, no fight needed: the measuring harness's effect trace (MVC2_MEASURE_EF).
+                                          a = the address of the list's text ("3401,3403" or "all", NUL ended), b = a buffer for the items
+                                          that are not an ef_no (as MVC2_CS_WATCH_SET: size MVC2_TR_WATCH_ERR, first byte 0, one line each).
+                                          Returns how many items were taken. */
+    MVC2_CS_EF_LINES = 33,             /* get only, side ignored: a = the address of a buffer, b = its size (as ints in *out_a, *out_b, which the
+                                          caller fills before the call). One line for each live work of the game's pool (Global_work, found
+                                          by its lists) whose ef_no is in the list: "w=.. ef=.. pl=.. r0=.. r1=.. x=.. y=.. disp=.. hit=..
+                                          anim=.. mw=..", cut by "\n"; at most MVC2_TR_EF_MAX of them, then "more=<n>". Returns the text's
+                                          length, 0 for none or outside a fight. */
+    MVC2_CS_WORK_FAIL = 34,            /* get only, side ignored: as MVC2_CS_EF_LINES (a = buffer, b = size), the work allocation failures
+                                          since the last read, one line each ("ef=3401 chain=1 ra=0x.. wg=0x.."). They are only kept with
+                                          MVC2_WORK_TRACE=1 (src/hit_work.c work_fail_take). Returns the text's length. */
+    MVC2_CS_KO = 35,                   /* set: side's last a partners (0 to 2) are knocked out as the game leaves them (vital 0, ko_flag, off the
+                                          field, the back team slots) and vs_sys_work.ko_cnt[side] = a. Get: a = ko_cnt[side]. For the harness's
+                                          ko:<side>:<n> token (src/dc/training_api.c tr_ko_set). */
+    MVC2_CS_POS = 36,                  /* set only: the side's point fighter at stage x = a / 100 (the unit of the trace's x=), still, the camera
+                                          centred between the two points; 0 when x is past the stage's ends (stage_left + 35, stage_right - 35).
+                                          For the harness's pos: token. */
+    MVC2_CS_GAUGE = 37,                /* set: the side's hyper gauge at a levels (0 to 5), 0 points in the level. Get: a = the level. For the
+                                          harness's gauge2: token. */
+    MVC2_CS_FILL_WORKS = 38,           /* set, side ignored: a >= 0 takes works from the pool, with a routine that does nothing, until work_rest_cnt
+                                          is a (returns 1 when it is); a < 0 gives them back. Get: a = the works held, b = work_rest_cnt. For
+                                          the harness's fillworks: token. */
     MVC2_CS_HOLD_AIR = 12              /* set only, any character: a = height above the floor (stage units). Holds the fighter there
 
                                           for this frame if it is in a jump of its own (not hit, caught or attacking) and has risen to
@@ -220,6 +259,11 @@ enum {
     MVC2_TR_SETTING_INVERTED = 2     /* saved (and carried in the blob's flags) as 1 - value: the limitless counter-tags */
 };
 _Static_assert(sizeof(MVC2_TR_SETTING) == 6, "MVC2_TR_SETTING never changes");
+
+#define MVC2_TR_WATCH_ERR 1024 /* the size of the error buffer MVC2_CS_WATCH_SET fills; the watch line buffer is MVC2_TR_WATCH_LINE */
+#define MVC2_TR_WATCH_LINE 4096
+#define MVC2_TR_EF_MAX 32 /* the lines MVC2_CS_EF_LINES gives each tick */
+#define MVC2_TR_EF_LINES 4096
 
 typedef struct MVC2_TRAINING_API {
     int  (*state)(void);                            /* MVC2_TRAINING_* */

@@ -103,14 +103,18 @@ logged at start-up.
 | `MVC2_LOG` | switch | off for 0, off, no, false | port |  | 0 or off: no mvc2.log (naomi_board.c); off, no, false or 0 in any case (start.c's config_log_off); unset follows mvc2.cfg's log |
 | `MVC2_LZ_CACHE` | number | the value | port |  | the LZ unpack cache mode (default 0) |
 | `MVC2_LZ_KEYS` | number | the value | port |  | the LZ cache's key mode |
+| `MVC2_MEASURE_EF` | list | the value | port |  | with MVC2_MEASURE_TRACE: <ef_no hex>,... or all: a probe prints the live works of those effects each tick (E lines; ports/README.md) |
 | `MVC2_MEASURE_JOB` | text | the value | port |  | the jobs MVC2_MEASURE_TRACE follows |
 | `MVC2_MEASURE_NO_AIR` | switch | set at all | port |  | leaves the air pass out; set at all |
 | `MVC2_MEASURE_NO_DOWN` | switch | set at all | port |  | leaves the down pass out; set at all |
 | `MVC2_MEASURE_P1_PARTNERS` | list | the value | port |  | player 1's two partners as hex ids, 39,1b: the assists A1 and A2 call |
+| `MVC2_MEASURE_P1_TYPES` | list | the value | port |  | player 1's three assist types, 0,1,2 (0 alpha, 1 beta, 2 gamma, point fighter first), unless the first job's type1: token says |
 | `MVC2_MEASURE_P2` | list | the value | port | tests | player 2's team as three hex ids, 03,05,27: a mirror match |
+| `MVC2_MEASURE_P2_TYPES` | list | the value | port |  | player 2's three assist types, as MVC2_MEASURE_P1_TYPES (the type2: token) |
 | `MVC2_MEASURE_REFIRE` | switch | set at all | port |  | has a job fire again; set at all |
 | `MVC2_MEASURE_SHOT` | text | the value | port |  | n[,limit]: a measurement draws every n-th tick to be shot with MVC2_SHOT |
 | `MVC2_MEASURE_TRACE` | text | the value | port | tests | traces the measuring ticks (which jobs: the form training_measure.c reads) |
+| `MVC2_MEASURE_WATCH` | list | the value | port |  | with MVC2_MEASURE_TRACE: <who>.<field>,... a probe prints those fields of the player works and the globals each tick (a W line; ports/README.md) |
 | `MVC2_MESH_CHECK` | number | the value | port |  | meshes checked per frame, 0 to 255 (default 64) |
 | `MVC2_MIRROR_HIT_EARLY` | switch | set and not 0 | game | plays | the same 48 frames in, leaving her a point of gauge |
 | `MVC2_MIRROR_HIT_HER` | switch | set and not 0 | game | plays | the opponent's standing LP strikes her 150 frames into the double's following |
@@ -255,5 +259,6 @@ logged at start-up.
 | `MVC2_WATCHFAST` | number | the value | port |  | the watch's fast mode |
 | `MVC2_WATCHMEMO` | number | the value | port |  | the watch's memo mode |
 | `MVC2_WAV` | file or folder | the value | port |  | records the sound to this .wav file (also keeps the sound CPU on in a test run) |
+| `MVC2_WORK_TRACE` | switch | set and not 0 | game |  | logs a WORKFAIL line when the game's work pool is empty (src/hit_work.c); a measuring probe with a trace prints each tick's failures too |
 
-238 names.
+243 names.

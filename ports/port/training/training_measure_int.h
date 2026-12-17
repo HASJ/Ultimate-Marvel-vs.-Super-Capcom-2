@@ -17,7 +17,19 @@
 #include "training.h"
 #include "training_measure_fmt.h"
 
+/* The room of a job's input and setup fields (TM_SETUP_FIELD: tm_parse_jobs refuses a longer one, JOBERR <id> field too long) and of a
+   line of the job file (TM_LINE; a longer line is refused the same way). A recording's input is a long chain of tokens (20 `h:2:3:LK,w:12`
+   pairs are 260 characters, a 30-press string with air dashes more) and its setup carries every p2at / onhit token. */
 #define TM_FIELD TM_SETUP_FIELD
+#define TM_LINE 8192
+/* the move id: a name, not a chain of tokens, so a job takes 112 for it as it always did (a longer one is refused as well) */
+#define TM_ID_FIELD 112
+/* A setup the harness itself builds from a job's setup (tm_air_job's air:<n> token, the p2:8 of the air passes) has this much room
+   past the longest setup the parser takes, so a derived job always fits and the buffers that copy a setup (TM_SETUP) lose no tail. */
+#define TM_SETUP_EXTRA 32
+#define TM_SETUP (TM_FIELD + TM_SETUP_EXTRA)
+#define TM_KEYS 64 /* a p2at / onhit / p2pbgc key string (LP+HP, 2LK, none), cut by neither the buffer nor the %<n>[ scan set */
+#define TM_TAIL_MAX 3600 /* the longest tail:<n> a probe takes; the other passes keep TM_PASS_FRAMES_HYPER */
 #define TM_PASS_FRAMES 300
 #define TM_PASS_FRAMES_BUSY 600
 #define TM_PASS_FRAMES_HYPER (TM_PASS_FRAMES + TM_PASS_FRAMES_BUSY)
@@ -28,6 +40,9 @@
 #define TM_HOVER_Y 8
 #define TM_ACT_GUARD 18     /* N_GUARD: routine_2 3 is the advancing guard's push on the ground (src/pl_main.c act_guard_back) */
 #define TM_ACT_AIR_GUARD 19 /* N_AIR_GUARD: routine_2 2 is the push in the air (act_air_guard_back) */
+#define TM_ACT_GET_UP 17    /* N_GET_UP: getting up off the floor, or rolling up */
+#define TM_ACT_DOWN 23      /* N_DOWN: lying on the floor, or knocked out */
+#define TM_ACT_DAMAGE 32    /* N_DAMAGE: hit, in the damage routine (routine_1 3); a thrown fighter stays N_CAUGHT (31) in it */
 #define TM_ACT_SUPER 29     /* N_SUPER (include/pl_def.h): every hyper's routine is entered through act_st_set(pl_w, N_SUPER) (src/pl_main.c:1573) */
 #define TM_EARLY_DELAY 8    /* the proof pass of a box that was still on when P1 landed: the air attack pressed this many frames after the jump */
 #define TM_P2AT_MAX 48
@@ -50,13 +65,34 @@
 
 typedef struct TM_JOB {
     int  char_id;
-    char move_id[TM_FIELD];
+    char move_id[TM_ID_FIELD];
     char sec[12];
     char input[TM_FIELD];
     char guard[12];
-    char setup[TM_SETUP_FIELD];
+    char setup[TM_SETUP];
     char bad[96]; /* why the setup is refused (training_measure_setup_check): the job is not measured, its row has the status TM_STATUS_BAD_SETUP; "" when it is fine */
+    const char* err; /* the job file's line for this job did not fit, or its setup or input has a token tm_f5_check / tm_input_check refuses ("field too long", "line too long" or the text in errmsg): JOBERR, the job is not run */
+    char errmsg[192]; /* the text err points at for a refused token */
 } TM_JOB;
+
+/* Inputs timed to events, setup tokens on:<event>:<delay>:<chain> (P1's pad) and p2on:<event>:<delay>:<chain> (P2's), probe jobs only
+   (training_measure_input.c: tm_on_parse, tm_on_detect, tm_on_play). */
+#define TM_ON_MAX 16     /* chains in one setup */
+#define TM_ON_TICKS 4096 /* ticks in one chain (a [HP] hold alone is 100) */
+#define TM_REL_FWD  0x01000000u
+#define TM_REL_BACK 0x02000000u
+enum { TM_EV_HIT, TM_EV_GUARD, TM_EV_RELEASE, TM_EV_WAKE, TM_EV_LAND, TM_EV_FLASHEND, TM_EV_PREV, TM_EV_N };
+typedef struct TM_ON {
+    int      owner;            /* 0: P1's pad, 1: P2's */
+    int      ev, fighter, occ; /* the event; the side it is read on (0 P1, 1 P2; -1 for flashend and prev); the nth time it happens */
+    int      delay;            /* ticks after the event the chain's first tick is played (0: the very next tick) */
+    char     text[24];         /* the event as written (hit#2, land2, guard1), for the trace */
+    int      n, first_nz, last_nz; /* the chain is n ticks; the first and the last with a key down (n = last_nz + 1) */
+    int      fired, playing;
+    int      ev_k, pos, wait;
+    int      fin_k;            /* the trace tick (k) of the chain's last tick with a key down, -1 before: the event `prev` of the chain after it */
+    uint32_t bits[TM_ON_TICKS];
+} TM_ON;
 
 typedef struct TM_RESULT {
     const char* status;
@@ -172,7 +208,11 @@ typedef struct TM_CTX {
        and so on, in order (the count of frames drawn, not of ticks); at most `limit` (default 40) in the whole run. The trace says which
        tick each one is. */
     int shot_every;    /* n; 0 off */
-    int shot_limit;
+    int shot_limit;    /* the environment's limit, for the whole run */
+    int shot_env_every; /* the environment's n */
+    int shot_cap;       /* the job stops drawing when shot_count reaches this: the run's limit, or the job's own on top of the count it began at */
+    int shot_start;     /* the first tick of the every-nth ticks drawn (a shot: token: its start tick, 1 by default); 0 for the environment's shots, which draw a probe's first tick and then every nth from its second, a special's first and then every nth */
+    const char* shot_job; /* the move id of the job, for the SHOT lines */
     int shot_count;    /* frames drawn so far */
     int shot_next;     /* the coming tick is drawn */
     int shot_in;       /* P1 was in a special on the last tick */
@@ -218,13 +258,53 @@ typedef struct TM_CTX {
        follows its parity, so a move whose first hit lands only at marginal range connects or whiffs by the parity of the frame
        it is pressed on. One idle frame flips it. */
     int lead_ticks;
+
+    /* The field watch (MVC2_MEASURE_WATCH=<who>.<field>,...): the list is parsed by the patch (src/dc/training_api.c tr_watch_set, which
+       owns the table of the player work's fields), so the harness hands it over as text. The patch may be loaded again at a character's
+       boot, so the list is handed over at the start of every job; a bad item is reported once per run, as a WATCHERR line in the results
+       file and in mvc2.log, and the good ones still print. */
+    const char* watch_spec;   /* MVC2_MEASURE_WATCH, NULL or empty when no watch is asked for */
+    int         watch_on;     /* the patch took at least one item of the list for the job being measured */
+    int         watch_errs_done; /* the list's errors are reported */
+    FILE*       out_f;        /* the results file (--measure-out), for the WATCHERR, EFERR, F5ERR and INPUTERR lines */
+    /* The effect trace (MVC2_MEASURE_EF=<ef_no hex>,...|all): like the watch, the list is parsed by the patch (src/dc/training_api.c
+       tr_ef_set), which reads the game's pool; an item that is not an ef_no is an EFERR line once per run. */
+    const char* ef_spec;      /* MVC2_MEASURE_EF, NULL or empty when no effect trace is asked for */
+    int         ef_on;        /* the patch took at least one item of the list for the job being measured */
+    int         ef_errs_done; /* the list's errors are reported */
+    int         wf_poll;      /* MVC2_WORK_TRACE is set: the patch keeps the work allocation failures, which a tick prints as WORKFAIL */
+
+    /* probe token onhit:<keys>:<delay>: P1 presses keys (buttons, a direction digit then buttons, A1, TAG1 ...) on the tick <delay> ticks
+       after P2 is first seen hit or caught in the pass (tick 0: the first tick after the frame that put P2 in the state), for 3 ticks */
+    int      onhit_at;        /* <delay>; -1 when off */
+    int      onhit_dir;
+    uint32_t onhit_btn;
+    int      onhit_k;         /* the ticks since P2 was first seen hit or caught, -1 before */
+
+    /* on: / p2on: chains (training_measure_input.c) */
+    TM_ON    on[TM_ON_MAX];
+    int      on_n;
+    int      on_bypass;       /* a p2on chain took P2's pad from the dummy on this tick (set_dummy_bypass), given back after it */
+    int      on_cnt[TM_EV_N][2]; /* how often each event has happened, per side, since the pass's first tick */
+    struct {
+        int   init;
+        int   r1[2], act[2], cc[2], down[2], hy;
+        int   rel_pend[2];    /* the fighter left PL_CAUGHT into a fresh hit on the last snapshot: a release only if he is not caught again */
+        float y[2];
+    } on_prev;                /* what the last detection saw, for the edges */
+    uint32_t* rec;            /* tm_on_expand is running: tm_tick appends the pad to this instead of running a frame */
+    int       rec_n, rec_over;
+    uint32_t  rec_buf[TM_ON_TICKS];
+
+    int buttons_bad; /* tm_buttons met a character that is not a button name */
+    int fill_held;   /* the pass took works from the pool (fillworks:), to give back at its end */
 } TM_CTX;
 
 /* The values that are not zero when a run starts. */
 #define TM_CTX_INIT                                                                                                        \
     {                                                                                                                      \
         .control_phase = -1, .control_r2 = -1, .shot_limit = 40, .probe_k = -1, .p2tag_at = -1, .p2tag_k = -1,             \
-        .p2mash_at = -1, .pbgc_delay = -1, .pbgc_k = -1, .auto_gauge = 1,                                                  \
+        .p2mash_at = -1, .pbgc_delay = -1, .pbgc_k = -1, .auto_gauge = 1, .onhit_at = -1, .onhit_k = -1, .shot_job = "",   \
     }
 
 extern TM_CTX g_tm;
@@ -241,6 +321,11 @@ uint32_t tm_dir_bits(int digit); /* the pad bits of a direction digit 1..9, as P
 void tm_hold(int digit, uint32_t btn, int frames);
 uint32_t tm_buttons(const char* s, int hyper, int* chain);
 void tm_run_input(const char* input, int hyper, int charge_in_setup);
+int tm_input_check(const char* input, char* err, size_t errsize); /* 1 when every h: token of a job's input is well formed; else 0 with the reason */
+int tm_on_parse(const char* tok, TM_ON* c, char* err, size_t errsize); /* one on: / p2on: token; fills *c when it is not NULL */
+void tm_on_detect(void);                                       /* the events of the chains, on the snapshot the last tick left */
+void tm_on_play(uint32_t* p1, uint32_t* p2, int* p2_on);       /* one tick of every chain that has fired */
+int tm_on_live(int f);                                         /* the pass must go on: a chain is playing or still waits for its event */
 
 /* ---- training_measure_setup.c ---- */
 int tm_setup_has(const char* setup, const char* key);           /* whether the setup holds the token whole */
@@ -248,9 +333,13 @@ int tm_setup_int(const char* setup, const char* key, int dflt); /* the number af
 int tm_range_tag(const char* setup);                            /* TM_RANGE_NONE, TM_RANGE_NEAR or TM_RANGE_FAR */
 int tm_range_expect(const TM_JOB* job);                         /* the animation a range tag must produce; -1 when none */
 int tm_reset_and_setup(const TM_JOB* job, int far);             /* the reset and the job's setup; 0 when the fight did not start */
+void tm_f5_err(const TM_JOB* job, const char* what);            /* an F5ERR line (trace, results file, mvc2.log) */
+int tm_f5_int(const char* s, long lo, long hi, long* out);      /* the whole of s as a whole number lo..hi */
+int tm_f5_check(const char* setup, char* err, size_t errsize);  /* 1 when every probe-state token of the setup is well formed; else 0 with the reason */
+void tm_probe_state_apply(const TM_JOB* job, int* noheal);      /* the probe tokens that set the game's state at the pass's start */
 
 /* ---- training_measure_io.c ---- */
-int tm_parse_jobs(const char* path, TM_JOB** out_jobs, int* out_n); /* 0 when the file cannot be read; a job whose setup is refused has `bad` set */
+int tm_parse_jobs(const char* path, TM_JOB** out_jobs, int* out_n); /* 0 when the file cannot be read; a job whose setup holds an unknown token has `bad` set, one that does not fit or has a malformed token `err` */
 void tm_write_result(FILE* out, const TM_JOB* job, const TM_RESULT* r);
 
 #endif

@@ -33,8 +33,8 @@ Common cause of 0e-G1 to 0e-G7: Venom's web grabs the victim with `catch_type` 1
 - How: Venom and B.B. Hood; kill with 0e-G2; P2 tags out the dead point; repeat (FAQ).
 - Sources: FAQ (Will Moose, "Slow Death Glitch").
 - Versions in the sources: not stated.
-- Cause: first half explained (tagging out a dead standing point is allowed: `pl_change_ck` has no own-vital test). The slowdown is not found. KO slow motion is `hyper_ef_ko_*` (`src/hyper_ef.c:218-238`, `SLOW_HALF` for 64 frames, only when `vital_new == 0 && team_no == 0`) and does not stay on. Ideas, unverified: bookkeeping that assumes dead fighters are in `N_DOWN`, or per-frame effects exhausting the work pool (`work_rest_cnt`). Confidence: low.
-- In our build: unknown (needs 0e-G2 first, which is present).
+- Cause: first half explained (tagging out a dead standing point is allowed: `pl_change_ck` has no own-vital test). The slowdown is not found. KO slow motion is `hyper_ef_ko_*` (`src/hyper_ef.c:218-238`, `SLOW_HALF` for 64 frames, only when `vital_new == 0 && team_no == 0`) and does not stay on. Round 3 saw the second kill leave the dead fighter lying in `N_DOWN` with a growing pile of one effect's works (about 32 of `ef` 0501), and the work pool emptying (`work_rest_cnt` 173 down to 3 or 4 and staying there), so no new effect can come out; `slow_bit` stays 0, so no slowdown was seen. Whether the real game's slowdown follows from the empty pool is not shown. Confidence: low for the slowdown, high for the pool.
+- In our build: yes for the second kill and the pool: shown in round 3 (Strider killed the same way after Ryu is tagged out, the screen filling with his effect sprites); the slowdown itself was not seen.
 - The mod today: nothing.
 - Fix idea: the 0e-G2 safety net removes the precondition.
 - Recommendation: **fix**: by 0e-G2; **decide** nothing else. Needs a test run with the work-pool count and `slow_bit` logged if it still shows after 0e-G2.

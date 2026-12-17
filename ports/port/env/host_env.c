@@ -261,6 +261,7 @@ const HOST_ENV_ROW host_env_rows[] = {
     ROW("MVC2_DRAIN_TRACE", BOOL, NOT0, GAME, TS, "logs a DRAIN line when a Soul Drain shot ends (src/shl03_00.c)"),
     ROW("MVC2_PDS_TRACE", BOOL, NOT0, GAME, 0, "logs a PDS line for every hit of a PDS move (src/pl_pds.c)"),
     ROW("MVC2_MIRROR_TRACE", BOOL, NOT0, GAME, 0, "logs a line a frame of Morrigan's double (src/pls03_mirror.c)"),
+    ROW("MVC2_WORK_TRACE", BOOL, NOT0, GAME, 0, "logs a WORKFAIL line when the game's work pool is empty (src/hit_work.c); a measuring probe with a trace prints each tick's failures too"),
 
     /* ---- the measuring run (training_measure.c) ---- */
     ROW("MVC2_MEASURE_SHOT", STR, VALUE, HOST, 0, "n[,limit]: a measurement draws every n-th tick to be shot with MVC2_SHOT"),
@@ -271,6 +272,10 @@ const HOST_ENV_ROW host_env_rows[] = {
     ROW("MVC2_MEASURE_JOB", STR, VALUE, HOST, 0, "the jobs MVC2_MEASURE_TRACE follows"),
     ROW("MVC2_MEASURE_P2", LIST, VALUE, HOST, TS, "player 2's team as three hex ids, 03,05,27: a mirror match"),
     ROW("MVC2_MEASURE_P1_PARTNERS", LIST, VALUE, HOST, 0, "player 1's two partners as hex ids, 39,1b: the assists A1 and A2 call"),
+    ROW("MVC2_MEASURE_P1_TYPES", LIST, VALUE, HOST, 0, "player 1's three assist types, 0,1,2 (0 alpha, 1 beta, 2 gamma, point fighter first), unless the first job's type1: token says"),
+    ROW("MVC2_MEASURE_P2_TYPES", LIST, VALUE, HOST, 0, "player 2's three assist types, as MVC2_MEASURE_P1_TYPES (the type2: token)"),
+    ROW("MVC2_MEASURE_WATCH", LIST, VALUE, HOST, 0, "with MVC2_MEASURE_TRACE: <who>.<field>,... a probe prints those fields of the player works and the globals each tick (a W line; ports/README.md)"),
+    ROW("MVC2_MEASURE_EF", LIST, VALUE, HOST, 0, "with MVC2_MEASURE_TRACE: <ef_no hex>,... or all: a probe prints the live works of those effects each tick (E lines; ports/README.md)"),
 
     /* ---- the tools' own: read by programs of tools/c and by the scripts of ports/tools ---- */
     ROW("MVC2_GEN_JOBS", NUM, VALUE, TOOL, 0, "gen_movelists: child processes when --jobs is not given (1 to 64)"),
