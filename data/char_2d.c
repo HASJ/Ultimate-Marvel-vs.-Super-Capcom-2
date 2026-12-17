@@ -67,7 +67,8 @@ extern const Sint32 pl2d_stand_00[], pl2d_stand_02[], pl2d_stand_03[], pl2d_stan
 	pl2d_catch_09[], pl2d_special_15[], pl2d_special_16[], pl2d_special_17[], pl2d_super_00[], pl2d_super_01[],
 	pl2d_super_02[], pl2d_super_03[], pl2d_catch_03[], pl2d_catch_04[], pl2d_catch_05[], pl2d_catch_06[],
 	pl2d_catch_07[], pl2d_super_05[], pl2d_super_07[], pl2d_super_07_loop[], pl2d_super_08[], pl2d_super_09[],
-	pl2d_special_18[], pl2d_special_19[], pl2d_special_19_loop[], pl2d_unused_09[], pl2d_special_20[], pl2d_special_21[], pl2d_effect_00[],
+	pl2d_special_18[], pl2d_special_19[], pl2d_special_19_loop[], pl2d_unused_09[], pl2d_special_20[], pl2d_special_21[],
+	pl2d_special_22[], pl2d_special_23[], pl2d_special_24[], pl2d_effect_00[],
 	pl2d_effect_01[], pl2d_effect_02[], pl2d_effect_02_loop[], pl2d_effect_03[], pl2d_effect_03_loop[], pl2d_effect_04[],
 	pl2d_effect_05[], pl2d_effect_06[], pl2d_effect_06_loop[], pl2d_effect_07[], pl2d_effect_08[], pl2d_effect_09[],
 	pl2d_effect_10[], pl2d_effect_11[], pl2d_effect_12[], pl2d_effect_13[], pl2d_effect_14[], pl2d_effect_15[],
@@ -216,7 +217,7 @@ const Sint32 *const pl2d_special_tbl[] = {
 	pl2d_special_00, pl2d_special_01, pl2d_special_01, pl2d_special_03, pl2d_special_04, pl2d_special_05,
 	pl2d_special_06, pl2d_special_07, pl2d_special_08, pl2d_special_09, pl2d_special_10, pl2d_special_11,
 	pl2d_special_12, pl2d_catch_08, pl2d_catch_09, pl2d_special_15, pl2d_special_16, pl2d_special_17,
-	pl2d_special_18, pl2d_special_19, pl2d_special_20, pl2d_special_21, 0,
+	pl2d_special_18, pl2d_special_19, pl2d_special_20, pl2d_special_21, pl2d_special_22, pl2d_special_23, pl2d_special_24, 0,
 };
 
 const Sint32 *const pl2d_super_tbl[] = {
@@ -2076,9 +2077,11 @@ const Sint32 pl2d_special_20[] = {
 	CG_NEXT( pl2d_special_20 ),
 };
 
-/* Mystic Ray: windup, 37 aiming poses, recovery. */
+/* Mystic Ray: windup and 37 aiming poses. ray_move selects the pose each tick. */
 const Sint32 pl2d_special_21[] = {
-	CG_FRAME(    0,    0,   10,           0,   460, 0xb0,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,  80 ),
+	CG_FRAME(    0,    0,    6,           0,   460, 0xb0,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,  80 ),
+	CG_FRAME(    0,    0,    2,           0,   698, 0xb0,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,  80 ),
+	CG_FRAME(    0,    0,    2,           0,   699, 0xb0,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,  80 ),
 	CG_FRAME(    0,    1,    2,           0,   661, 0xb0,   0x00,              ATK,  0x00,       0x14,    0,   0,     0,      0,  81 ),
 	CG_FRAME(    0,    1,    2,           0,   662, 0xb0,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,  81 ),
 	CG_FRAME(    0,    1,    2,           0,   663, 0xb0,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,  81 ),
@@ -2115,10 +2118,38 @@ const Sint32 pl2d_special_21[] = {
 	CG_FRAME(    0,    1,    1,           0,   694, 0xb0,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,  81 ),
 	CG_FRAME(    0,    1,    1,           0,   695, 0xb0,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,  81 ),
 	CG_FRAME(    0,    1,    1,           0,   696, 0xb0,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,  81 ),
-	CG_FRAME(    0,    1,    1,           0,   697, 0xb0,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,  81 ),
-	CG_FRAME(    0,    0,    7,           0,   466, 0xb0,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,  80 ),
-	CG_FRAME(    0,    0,    6, END_OF_DATA,   660, 0xb0,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,   6 ),
+	CG_FRAME(    0,    1,    1, END_OF_DATA,   697, 0xb0,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,  81 ),
 	CG_NEXT( pl2d_special_21 ),
+};
+
+/* Mystic Ray: draw back from horizontal. */
+const Sint32 pl2d_special_22[] = {
+	CG_FRAME(    0,    0,    2,           0,   700, 0xb0,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,  80 ),
+	CG_FRAME(    0,    0,    2,           0,   701, 0xb0,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,  80 ),
+	CG_FRAME(    0,    0,    2,           0,   702, 0xb0,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,  80 ),
+	CG_FRAME(    0,    0,    1,           0,   261, 0xb0,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,  80 ),
+	CG_FRAME(    0,    0,    6, END_OF_DATA,   660, 0xb0,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,   6 ),
+	CG_NEXT( pl2d_special_22 ),
+};
+
+/* Mystic Ray: draw back from 45 degrees. */
+const Sint32 pl2d_special_23[] = {
+	CG_FRAME(    0,    0,    2,           0,   703, 0xb0,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,  80 ),
+	CG_FRAME(    0,    0,    2,           0,   704, 0xb0,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,  80 ),
+	CG_FRAME(    0,    0,    2,           0,   705, 0xb0,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,  80 ),
+	CG_FRAME(    0,    0,    1,           0,   261, 0xb0,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,  80 ),
+	CG_FRAME(    0,    0,    6, END_OF_DATA,   660, 0xb0,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,   6 ),
+	CG_NEXT( pl2d_special_23 ),
+};
+
+/* Mystic Ray: draw back from vertical. */
+const Sint32 pl2d_special_24[] = {
+	CG_FRAME(    0,    0,    2,           0,   706, 0xb0,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,  80 ),
+	CG_FRAME(    0,    0,    2,           0,   707, 0xb0,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,  80 ),
+	CG_FRAME(    0,    0,    2,           0,   708, 0xb0,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,  80 ),
+	CG_FRAME(    0,    0,    1,           0,   261, 0xb0,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,  80 ),
+	CG_FRAME(    0,    0,    6, END_OF_DATA,   660, 0xb0,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,   6 ),
+	CG_NEXT( pl2d_special_24 ),
 };
 
 /* Char_Effect 0: pls2d_00_t0_init */

@@ -1,300 +1,57 @@
-# Mystic Ray. One pose every 3.75 degrees. The planted legs and the high
-# tentacle use different phases of the standing cycle.
+# Mystic Ray. The six limbs and eye share one body, from firing pose 281.
+# The feet stay planted as the upper body rolls back. The pupil tracks the shot.
 base_sprites 661
 base_cells 2565
 
-# 661
-compose 35
-  erase 0,0;160,0;160,128;0,128 only=9abcd
-  paste 461 0 nearest 42,26 28,16;58,16;58,34;28,34 33,54 behind only=2345678
-  paste 39 57 rotsprite 87,33 84,0;160,0;160,93;127,93;112,55;84,43 45,30 behind only=12345678
-  paste 461 45 rotsprite 62,46 0,0;128,0;128,84;0,84 20,44 only=123456789abc
-end
+image char_2d/ray_00.png 80,150
+image char_2d/ray_01.png 80,150
+image char_2d/ray_02.png 80,150
+image char_2d/ray_03.png 80,150
+image char_2d/ray_04.png 80,150
+image char_2d/ray_05.png 80,150
+image char_2d/ray_06.png 80,150
+image char_2d/ray_07.png 80,150
+image char_2d/ray_08.png 80,150
+image char_2d/ray_09.png 80,150
+image char_2d/ray_10.png 80,150
+image char_2d/ray_11.png 80,150
+image char_2d/ray_12.png 80,150
+image char_2d/ray_13.png 80,150
+image char_2d/ray_14.png 80,150
+image char_2d/ray_15.png 80,150
+image char_2d/ray_16.png 80,150
+image char_2d/ray_17.png 80,150
+image char_2d/ray_18.png 80,150
+image char_2d/ray_19.png 80,150
+image char_2d/ray_20.png 80,150
+image char_2d/ray_21.png 80,150
+image char_2d/ray_22.png 80,150
+image char_2d/ray_23.png 80,150
+image char_2d/ray_24.png 80,150
+image char_2d/ray_25.png 80,150
+image char_2d/ray_26.png 80,150
+image char_2d/ray_27.png 80,150
+image char_2d/ray_28.png 80,150
+image char_2d/ray_29.png 80,150
+image char_2d/ray_30.png 80,150
+image char_2d/ray_31.png 80,150
+image char_2d/ray_32.png 80,150
+image char_2d/ray_33.png 80,150
+image char_2d/ray_34.png 80,150
+image char_2d/ray_35.png 80,150
+image char_2d/ray_36.png 80,150
 
-# 662
-compose 35
-  erase 0,0;160,0;160,128;0,128 only=9abcd
-  paste 461 0 nearest 42,26 28,16;58,16;58,34;28,34 33,54 behind only=2345678
-  paste 40 57 rotsprite 87,33 84,0;160,0;160,93;127,93;112,55;84,43 45,30 behind only=12345678
-  paste 461 41.25 rotsprite 62,46 0,0;128,0;128,84;0,84 20,44 only=123456789abc
-end
+# Uncoil into the first downward pose.
+image char_2d/ray_37.png 80,150
+image char_2d/ray_38.png 80,150
 
-# 663
-compose 36
-  erase 0,0;160,0;160,128;0,128 only=9abcd
-  paste 461 0 nearest 42,26 28,16;58,16;58,34;28,34 43,54 behind only=2345678
-  paste 40 57 rotsprite 87,33 84,0;160,0;160,93;127,93;112,55;84,43 55,30 behind only=12345678
-  paste 461 37.5 rotsprite 62,46 0,0;128,0;128,84;0,84 30,44 only=123456789abc
-end
-
-# 664
-compose 37
-  erase 0,0;160,0;160,128;0,128 only=9abcd
-  paste 461 0 nearest 42,26 28,16;58,16;58,34;28,34 48,54 behind only=2345678
-  paste 41 57 rotsprite 87,42 84,0;160,0;160,102;127,102;112,64;84,52 60,30 behind only=12345678
-  paste 461 33.75 rotsprite 62,46 0,0;128,0;128,84;0,84 35,44 only=123456789abc
-end
-
-# 665
-compose 37
-  erase 0,0;160,0;160,128;0,128 only=9abcd
-  paste 461 0 nearest 42,26 28,16;58,16;58,34;28,34 48,54 behind only=2345678
-  paste 42 57 rotsprite 87,33 84,0;160,0;160,93;127,93;112,55;84,43 60,30 behind only=12345678
-  paste 461 30 rotsprite 62,46 0,0;128,0;128,84;0,84 35,44 only=123456789abc
-end
-
-# 666
-compose 38
-  erase 0,0;160,0;160,128;0,128 only=9abcd
-  paste 461 0 nearest 42,26 28,16;58,16;58,34;28,34 59,45 behind only=2345678
-  paste 42 57 rotsprite 87,33 84,0;160,0;160,93;127,93;112,55;84,43 71,21 behind only=12345678
-  paste 461 26.25 rotsprite 62,46 0,0;128,0;128,84;0,84 46,35 only=123456789abc
-end
-
-# 667
-compose 39
-  erase 0,0;160,0;160,128;0,128 only=9abcd
-  paste 461 0 nearest 42,26 28,16;58,16;58,34;28,34 59,45 behind only=2345678
-  paste 43 57 rotsprite 87,42 84,0;160,0;160,102;127,102;112,64;84,52 71,21 behind only=12345678
-  paste 461 22.5 rotsprite 62,46 0,0;128,0;128,84;0,84 46,35 only=123456789abc
-end
-
-# 668
-compose 39
-  erase 0,0;160,0;160,128;0,128 only=9abcd
-  paste 461 0 nearest 42,26 28,16;58,16;58,34;28,34 59,45 behind only=2345678
-  paste 42 57 rotsprite 87,33 84,0;160,0;160,93;127,93;112,55;84,43 71,21 behind only=12345678
-  paste 461 18.75 rotsprite 62,46 0,0;128,0;128,84;0,84 46,35 only=123456789abc
-end
-
-# 669
-compose 40
-  erase 0,0;160,0;160,128;0,128 only=9abcd
-  paste 461 0 nearest 42,26 28,16;58,16;58,34;28,34 59,45 behind only=2345678
-  paste 42 57 rotsprite 87,33 84,0;160,0;160,93;127,93;112,55;84,43 71,21 behind only=12345678
-  paste 461 15 rotsprite 62,46 0,0;128,0;128,84;0,84 46,35 only=123456789abc
-end
-
-# 670
-compose 41
-  erase 0,0;160,0;160,128;0,128 only=9abcd
-  paste 461 0 nearest 42,26 28,16;58,16;58,34;28,34 59,54 behind only=2345678
-  paste 41 57 rotsprite 87,42 84,0;160,0;160,102;127,102;112,64;84,52 71,30 behind only=12345678
-  paste 461 11.25 rotsprite 62,46 0,0;128,0;128,84;0,84 46,44 only=123456789abc
-end
-
-# 671
-compose 41
-  erase 0,0;160,0;160,128;0,128 only=9abcd
-  paste 461 0 nearest 42,26 28,16;58,16;58,34;28,34 59,54 behind only=2345678
-  paste 40 57 rotsprite 87,33 84,0;160,0;160,93;127,93;112,55;84,43 71,30 behind only=12345678
-  paste 461 7.5 rotsprite 62,46 0,0;128,0;128,84;0,84 46,44 only=123456789abc
-end
-
-# 672
-compose 42
-  erase 0,0;160,0;160,128;0,128 only=9abcd
-  paste 461 0 nearest 42,26 28,16;58,16;58,34;28,34 59,45 behind only=2345678
-  paste 40 57 rotsprite 87,33 84,0;160,0;160,93;127,93;112,55;84,43 71,21 behind only=12345678
-  paste 461 3.75 rotsprite 62,46 0,0;128,0;128,84;0,84 46,35 only=123456789abc
-end
-
-# 673
-compose 43
-  erase 0,0;160,0;160,128;0,128 only=9abcd
-  paste 461 0 nearest 42,26 28,16;58,16;58,34;28,34 59,54 behind only=2345678
-  paste 39 57 rotsprite 87,33 84,0;160,0;160,93;127,93;112,55;84,43 71,30 behind only=12345678
-  paste 461 0 rotsprite 62,46 0,0;128,0;128,84;0,84 46,44 only=123456789abc
-end
-
-# 674
-compose 43
-  erase 0,0;160,0;160,128;0,128 only=9abcd
-  paste 461 0 nearest 42,26 28,16;58,16;58,34;28,34 59,54 behind only=2345678
-  paste 39 57 rotsprite 87,33 84,0;160,0;160,93;127,93;112,55;84,43 71,30 behind only=12345678
-  paste 461 -3.75 rotsprite 62,46 0,0;128,0;128,84;0,84 46,44 only=123456789abc
-end
-
-# 675
-compose 43
-  erase 0,0;160,0;160,128;0,128 only=9abcd
-  paste 461 0 nearest 42,26 28,16;58,16;58,34;28,34 59,54 behind only=2345678
-  paste 38 57 rotsprite 87,33 84,0;160,0;160,93;127,93;112,55;84,43 71,30 behind only=12345678
-  paste 461 -7.5 rotsprite 62,46 0,0;128,0;128,84;0,84 46,44 only=123456789abc
-end
-
-# 676
-compose 44
-  erase 0,0;160,0;160,128;0,128 only=9abcd
-  paste 461 0 nearest 42,26 28,16;58,16;58,34;28,34 43,54 behind only=2345678
-  paste 38 57 rotsprite 87,33 84,0;160,0;160,93;127,93;112,55;84,43 55,30 behind only=12345678
-  paste 461 -11.25 rotsprite 62,46 0,0;128,0;128,84;0,84 30,44 only=123456789abc
-end
-
-# 677
-compose 44
-  erase 0,0;160,0;160,128;0,128 only=9abcd
-  paste 461 0 nearest 42,26 28,16;58,16;58,34;28,34 43,54 behind only=2345678
-  paste 38 57 rotsprite 87,33 84,0;160,0;160,93;127,93;112,55;84,43 55,30 behind only=12345678
-  paste 461 -15 rotsprite 62,46 0,0;128,0;128,84;0,84 30,44 only=123456789abc
-end
-
-# 678
-compose 44
-  erase 0,0;160,0;160,128;0,128 only=9abcd
-  paste 461 0 nearest 42,26 28,16;58,16;58,34;28,34 43,54 behind only=2345678
-  paste 37 57 rotsprite 76,42 73,0;160,0;160,102;116,102;101,64;73,52 55,30 behind only=12345678
-  paste 461 -18.75 rotsprite 62,46 0,0;128,0;128,84;0,84 30,44 only=123456789abc
-end
-
-# 679
-compose 45
-  erase 0,0;160,0;160,128;0,128 only=9abcd
-  paste 461 0 nearest 42,26 28,16;58,16;58,34;28,34 43,54 behind only=2345678
-  paste 37 57 rotsprite 76,42 73,0;160,0;160,102;116,102;101,64;73,52 55,30 behind only=12345678
-  paste 461 -22.5 rotsprite 62,46 0,0;128,0;128,84;0,84 30,44 only=123456789abc
-end
-
-# 680
-compose 45
-  erase 0,0;160,0;160,128;0,128 only=9abcd
-  paste 461 0 nearest 42,26 28,16;58,16;58,34;28,34 43,54 behind only=2345678
-  paste 37 57 rotsprite 76,42 73,0;160,0;160,102;116,102;101,64;73,52 55,30 behind only=12345678
-  paste 461 -26.25 rotsprite 62,46 0,0;128,0;128,84;0,84 30,44 only=123456789abc
-end
-
-# 681
-compose 45
-  erase 0,0;160,0;160,128;0,128 only=9abcd
-  paste 461 0 nearest 42,26 28,16;58,16;58,34;28,34 43,54 behind only=2345678
-  paste 36 57 rotsprite 71,42 68,0;160,0;160,102;111,102;96,64;68,52 55,30 behind only=12345678
-  paste 461 -30 rotsprite 62,46 0,0;128,0;128,84;0,84 30,44 only=123456789abc
-end
-
-# 682
-compose 46
-  erase 0,0;160,0;160,128;0,128 only=9abcd
-  paste 461 0 nearest 42,26 28,16;58,16;58,34;28,34 43,54 behind only=2345678
-  paste 36 57 rotsprite 71,42 68,0;160,0;160,102;111,102;96,64;68,52 55,30 behind only=12345678
-  paste 461 -33.75 rotsprite 62,46 0,0;128,0;128,84;0,84 30,44 only=123456789abc
-end
-
-# 683
-compose 46
-  erase 0,0;160,0;160,128;0,128 only=9abcd
-  paste 461 0 nearest 42,26 28,16;58,16;58,34;28,34 43,54 behind only=2345678
-  paste 36 57 rotsprite 71,42 68,0;160,0;160,102;111,102;96,64;68,52 55,30 behind only=12345678
-  paste 461 -37.5 rotsprite 62,46 0,0;128,0;128,84;0,84 30,44 only=123456789abc
-end
-
-# 684
-compose 46
-  erase 0,0;160,0;160,128;0,128 only=9abcd
-  paste 461 0 nearest 42,26 28,16;58,16;58,34;28,34 43,54 behind only=2345678
-  paste 35 57 rotsprite 61,42 58,0;160,0;160,102;101,102;86,64;58,52 55,30 behind only=12345678
-  paste 461 -41.25 rotsprite 62,46 0,0;128,0;128,84;0,84 30,44 only=123456789abc
-end
-
-# 685
-compose 47
-  erase 0,0;160,0;160,128;0,128 only=9abcd
-  paste 461 0 nearest 42,26 28,16;58,16;58,34;28,34 43,54 behind only=2345678
-  paste 35 57 rotsprite 61,42 58,0;160,0;160,102;101,102;86,64;58,52 55,30 behind only=12345678
-  paste 461 -45 rotsprite 62,46 0,0;128,0;128,84;0,84 30,44 only=123456789abc
-end
-
-# 686
-compose 47
-  erase 0,0;160,0;160,128;0,128 only=9abcd
-  paste 461 0 nearest 42,26 28,16;58,16;58,34;28,34 43,54 behind only=2345678
-  paste 35 57 rotsprite 61,42 58,0;160,0;160,102;101,102;86,64;58,52 55,30 behind only=12345678
-  paste 461 -48.75 rotsprite 62,46 0,0;128,0;128,84;0,84 30,44 only=123456789abc
-end
-
-# 687
-compose 47
-  erase 0,0;160,0;160,128;0,128 only=9abcd
-  paste 461 0 nearest 42,26 28,16;58,16;58,34;28,34 43,54 behind only=2345678
-  paste 36 57 rotsprite 71,42 68,0;160,0;160,102;111,102;96,64;68,52 55,30 behind only=12345678
-  paste 461 -52.5 rotsprite 62,46 0,0;128,0;128,84;0,84 30,44 only=123456789abc
-end
-
-# 688
-compose 32
-  erase 0,0;160,0;160,128;0,128 only=9abcd
-  paste 461 0 nearest 42,26 28,16;58,16;58,34;28,34 43,54 behind only=2345678
-  paste 36 57 rotsprite 71,42 68,0;160,0;160,102;111,102;96,64;68,52 55,30 behind only=12345678
-  paste 461 -56.25 rotsprite 62,46 0,0;128,0;128,84;0,84 30,44 only=123456789abc
-end
-
-# 689
-compose 32
-  erase 0,0;160,0;160,128;0,128 only=9abcd
-  paste 461 0 nearest 42,26 28,16;58,16;58,34;28,34 43,54 behind only=2345678
-  paste 36 57 rotsprite 71,42 68,0;160,0;160,102;111,102;96,64;68,52 55,30 behind only=12345678
-  paste 461 -60 rotsprite 62,46 0,0;128,0;128,84;0,84 30,44 only=123456789abc
-end
-
-# 690
-compose 32
-  erase 0,0;160,0;160,128;0,128 only=9abcd
-  paste 461 0 nearest 42,26 28,16;58,16;58,34;28,34 43,54 behind only=2345678
-  paste 37 57 rotsprite 76,42 73,0;160,0;160,102;116,102;101,64;73,52 55,30 behind only=12345678
-  paste 461 -63.75 rotsprite 62,46 0,0;128,0;128,84;0,84 30,44 only=123456789abc
-end
-
-# 691
-compose 33
-  erase 0,0;160,0;160,128;0,128 only=9abcd
-  paste 461 0 nearest 42,26 28,16;58,16;58,34;28,34 53,54 behind only=2345678
-  paste 37 57 rotsprite 76,42 73,0;160,0;160,102;116,102;101,64;73,52 65,30 behind only=12345678
-  paste 461 -67.5 rotsprite 62,46 0,0;128,0;128,84;0,84 40,44 only=123456789abc
-end
-
-# 692
-compose 33
-  erase 0,0;160,0;160,128;0,128 only=9abcd
-  paste 461 0 nearest 42,26 28,16;58,16;58,34;28,34 53,54 behind only=2345678
-  paste 37 57 rotsprite 76,42 73,0;160,0;160,102;116,102;101,64;73,52 65,30 behind only=12345678
-  paste 461 -71.25 rotsprite 62,46 0,0;128,0;128,84;0,84 40,44 only=123456789abc
-end
-
-# 693
-compose 33
-  erase 0,0;160,0;160,128;0,128 only=9abcd
-  paste 461 0 nearest 42,26 28,16;58,16;58,34;28,34 53,54 behind only=2345678
-  paste 38 57 rotsprite 87,33 84,0;160,0;160,93;127,93;112,55;84,43 65,30 behind only=12345678
-  paste 461 -75 rotsprite 62,46 0,0;128,0;128,84;0,84 40,44 only=123456789abc
-end
-
-# 694
-compose 34
-  erase 0,0;160,0;160,128;0,128 only=9abcd
-  paste 461 0 nearest 42,26 28,16;58,16;58,34;28,34 27,54 behind only=2345678
-  paste 38 57 rotsprite 87,33 84,0;160,0;160,93;127,93;112,55;84,43 39,30 behind only=12345678
-  paste 461 -78.75 rotsprite 62,46 0,0;128,0;128,84;0,84 14,44 only=123456789abc
-end
-
-# 695
-compose 34
-  erase 0,0;160,0;160,128;0,128 only=9abcd
-  paste 461 0 nearest 42,26 28,16;58,16;58,34;28,34 27,54 behind only=2345678
-  paste 38 57 rotsprite 87,33 84,0;160,0;160,93;127,93;112,55;84,43 39,30 behind only=12345678
-  paste 461 -82.5 rotsprite 62,46 0,0;128,0;128,84;0,84 14,44 only=123456789abc
-end
-
-# 696
-compose 34
-  erase 0,0;160,0;160,128;0,128 only=9abcd
-  paste 461 0 nearest 42,26 28,16;58,16;58,34;28,34 27,54 behind only=2345678
-  paste 39 57 rotsprite 87,33 84,0;160,0;160,93;127,93;112,55;84,43 39,30 behind only=12345678
-  paste 461 -86.25 rotsprite 62,46 0,0;128,0;128,84;0,84 14,44 only=123456789abc
-end
-
-# 697
-compose 35
-  erase 0,0;160,0;160,128;0,128 only=9abcd
-  paste 461 0 nearest 42,26 28,16;58,16;58,34;28,34 33,54 behind only=2345678
-  paste 39 57 rotsprite 87,33 84,0;160,0;160,93;127,93;112,55;84,43 45,30 behind only=12345678
-  paste 461 -90 rotsprite 62,46 0,0;128,0;128,84;0,84 20,44 only=123456789abc
-end
+# Draw back from the LP, HP and LP+HP endpoints, three poses each.
+image char_2d/ray_39.png 80,150
+image char_2d/ray_40.png 80,150
+image char_2d/ray_41.png 80,150
+image char_2d/ray_42.png 80,150
+image char_2d/ray_43.png 80,150
+image char_2d/ray_44.png 80,150
+image char_2d/ray_45.png 80,150
+image char_2d/ray_46.png 80,150
+image char_2d/ray_47.png 80,150

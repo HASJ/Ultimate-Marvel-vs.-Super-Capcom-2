@@ -141,7 +141,7 @@ static Uint8 ray_ck( PLAYER_WORK *pl_w )
 
 	if( !com_tame_ck( pl_w, com_ray, cw ) ) return 0 ;
 	/* Older discs lack the complete sweep and its recovery frames. */
-	if( ( ( Sint32 * )pl_w->spr_adrs )[0] < 698 * 4 ) return 0 ;
+	if( ( ( Sint32 * )pl_w->spr_adrs )[0] < 709 * 4 ) return 0 ;
 	com_sw_set( pl_w, cw ) ;
 	if( cw->sw == KEY_PUNCH ) pl_w->atck_level = 2 ;
 	pl_w->routine_1 = PL_NORM ;
@@ -1275,11 +1275,11 @@ static void ray_move( PLAYER_WORK *ew )
 	trail->hit_x = pl->pos.x + ( ew->disp_dir ? 1 : -1 ) * DOT_X( 26 + 38 * nlCos( hit_angle ) ) ;
 	trail->hit_y = pl->pos.y + DOT_Y( 68 + 38 * nlSin( hit_angle ) ) ;
 
-	/* The pupil is 38 dots left of the pivot (62,46) in sprite 461.
+	/* The pupil sits 38 dots from the sweep pivot (26,68) in the aiming poses.
 	   The ground pass holds each pose for two ticks, then one per
 	   tick from horizontal through vertical. */
 	pose = pl->timer0 < 24 ? pl->timer0 / 2 : pl->timer0 - 12 ;
-	pl_char_set2( pl, Char_Special, 21, 1 + pose ) ;
+	pl_char_set2( pl, Char_Special, 21, 3 + pose ) ;
 	pose = ( pose - 12 ) * 0x2000 / 12 ;
 	ew->pos.x += ( ew->disp_dir ? 1 : -1 ) * DOT_X( 26 + 38 * nlCos( pose ) ) ;
 	ew->pos.y += DOT_Y( 68 + 38 * nlSin( pose ) ) ;
@@ -1326,7 +1326,7 @@ static void sp_ray( PLAYER_WORK *pl )
 		if( !pl->cg_type ) break ;
 		ew = work_get( 0, CHAIN_SHL, LIST_END ) ;
 		if( !ew ){
-			pl_char_set2( pl, Char_Special, 21, 38 ) ;
+			pl_char_set( pl, Char_Special, 22 ) ;
 			pl->routine_2 = 3 ;
 			break ;
 		}
@@ -1352,7 +1352,7 @@ static void sp_ray( PLAYER_WORK *pl )
 		break ;
 	case 2:
 		if( ++pl->timer0 >= pl->timer1 ){
-			pl_char_set2( pl, Char_Special, 21, 38 ) ;
+			pl_char_set( pl, Char_Special, 22 + pl->atck_level ) ;
 			pl->routine_2 = 3 ;
 		}
 		break ;
