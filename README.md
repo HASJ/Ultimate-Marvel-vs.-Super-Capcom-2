@@ -1,4 +1,4 @@
-# Ultimate Marvel vs. Super Capcom 2 (`mvc2-naomi-dc` fork)
+# Ultimate Marvel vs. Super Capcom 2
 
 This repository is a gameplay, netplay, and quality-of-life fork of [gibletto/mvc2-naomi-dc](https://github.com/gibletto/mvc2-naomi-dc), the decompilation and native PC/3DS port of *Marvel vs. Capcom 2: New Age of Heroes*.
 
