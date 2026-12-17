@@ -16,9 +16,9 @@
 #include "app_test.h"
 
 #include <inttypes.h>
-#include <stdarg.h>
 
 #include "balance_doc.h"
+#include "scratch_fixture.h"
 #include "session.h"
 #include "src_regions.h"
 
@@ -26,18 +26,6 @@ void suite_app_balance_doc(void);
 
 #define RYU_DOC BALANCE_DOC_DIR "/capcom/ryu.md"
 #define KEN_DOC BALANCE_DOC_DIR "/capcom/ken.md"
-
-static char *fmt(const char *f, ...) UTIL_PRINTF(1, 2);
-static char *fmt(const char *f, ...)
-{
-    StrBuf sb;
-    sb_init(&sb);
-    va_list ap;
-    va_start(ap, f);
-    sb_vprintf(&sb, f, ap);
-    va_end(ap);
-    return sb_take(&sb);
-}
 
 /* ---- the scratch root ---- */
 
@@ -59,22 +47,11 @@ static char *in_repo(const char *rel)
     return p;
 }
 
-static void mkparent(const char *path)
-{
-    char *dir = util_xstrdup(path);
-    char *slash = strrchr(dir, '\\');
-    if (slash) {
-        *slash = 0;
-        util_mkdirs(dir);
-    }
-    free(dir);
-}
-
 static void copy_in(const char *rel)
 {
     char *src = in_repo(rel), *dst = in_root(rel);
     if (util_file_exists(src)) {
-        mkparent(dst);
+        fx_mkparent(dst);
         SetFileAttributesA(dst, FILE_ATTRIBUTE_NORMAL);
         CHECK(CopyFileA(src, dst, FALSE));
     }
@@ -82,70 +59,10 @@ static void copy_in(const char *rel)
     free(dst);
 }
 
-static void copy_tree(const char *src, const char *dst)
-{
-    util_mkdirs(dst);
-    char *pat = fmt("%s\\*", src);
-    WIN32_FIND_DATAA fd;
-    HANDLE h = FindFirstFileA(pat, &fd);
-    free(pat);
-    if (h == INVALID_HANDLE_VALUE) return;
-    do {
-        if (!strcmp(fd.cFileName, ".") || !strcmp(fd.cFileName, "..")) continue;
-        char *s = fmt("%s\\%s", src, fd.cFileName), *d = fmt("%s\\%s", dst, fd.cFileName);
-        if (fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) { /* never followed */
-        } else if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
-            copy_tree(s, d);
-        } else {
-            CHECK(CopyFileA(s, d, FALSE));
-        }
-        free(s);
-        free(d);
-    } while (FindNextFileA(h, &fd));
-    FindClose(h);
-}
-
-/* deletes a folder under test_tmp(); a link is removed as a link and never entered */
-static void remove_tree(const char *dir)
-{
-    size_t n = strlen(test_tmp());
-    if (_strnicmp(dir, test_tmp(), n) || (dir[n] != '\\' && dir[n] != '/')) {
-        CHECK(0);
-        return;
-    }
-    DWORD attr = GetFileAttributesA(dir);
-    if (attr == INVALID_FILE_ATTRIBUTES) return;
-    if (attr & FILE_ATTRIBUTE_REPARSE_POINT) {
-        if (!RemoveDirectoryA(dir)) DeleteFileA(dir);
-        return;
-    }
-    char *pat = fmt("%s\\*", dir);
-    WIN32_FIND_DATAA fd;
-    HANDLE h = FindFirstFileA(pat, &fd);
-    free(pat);
-    if (h != INVALID_HANDLE_VALUE) {
-        do {
-            if (!strcmp(fd.cFileName, ".") || !strcmp(fd.cFileName, "..")) continue;
-            char *p = fmt("%s\\%s", dir, fd.cFileName);
-            if (fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) {
-                if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) RemoveDirectoryA(p);
-                else DeleteFileA(p);
-            } else {
-                SetFileAttributesA(p, FILE_ATTRIBUTE_NORMAL);
-                if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) remove_tree(p);
-                else DeleteFileA(p);
-            }
-            free(p);
-        } while (FindNextFileA(h, &fd));
-        FindClose(h);
-    }
-    RemoveDirectoryA(dir);
-}
-
 /* the files a Save of the character reads, writes or backs up (no PLxx_DAT.BIN: the DAT is not installed) */
 static void fresh_root(int id)
 {
-    remove_tree(root);
+    fx_remove_tree(root);
     util_mkdirs(root);
     static const char *const data[4] = {"data/char_%02x.c", "data/frame_box%02x.c", "data/hit_%02x.c",
                                         "data/hit_dt%02x.c"};
@@ -162,7 +79,7 @@ static void fresh_root(int id)
     snprintf(ov, sizeof ov, "tools/move_editor/move_overrides/char_%02x.json", (unsigned)id);
     copy_in(ov);
     char *inc = in_repo("include"), *dinc = in_root("include");
-    copy_tree(inc, dinc);
+    fx_copy_tree(inc, dinc);
     free(inc);
     free(dinc);
 }
@@ -175,7 +92,7 @@ static char *doc_path(void)
 static void put_doc(const char *text)
 {
     char *p = doc_path();
-    mkparent(p);
+    fx_mkparent(p);
     SetFileAttributesA(p, FILE_ATTRIBUTE_NORMAL);
     CHECK(util_write_bytes(p, text, strlen(text)));
     free(p);
@@ -441,7 +358,7 @@ static const char *app_balance_doc_last_line(App *app)
  * at the end of Ryu's section */
 static char *small_doc(const char *input, const char *mid, const char *ryu_end)
 {
-    return fmt("# Capcom\n\n## Ryu\n\n- [] Make the fireball faster\n  - Startup 10\n- %s\n  - [] Wall bounce on hit\n%s"
+    return fx_fmt("# Capcom\n\n## Ryu\n\n- [] Make the fireball faster\n  - Startup 10\n- %s\n  - [] Wall bounce on hit\n%s"
                "- 2LK\n  - [x] Reduce pushback%s\n\n## Ken\n\n- %s\n  - [x] Hitstop 1 to 2 (move editor)\n\n# Marvel\n\n"
                "## Sentinel\n\n- Fly\n",
                input, mid, ryu_end, input);
@@ -482,7 +399,7 @@ static void test_change_under_an_existing_move(void)
     if (before == 33) REQUIRE(set_hitstop(app, t.row, 34, NULL));
     int64_t after = before == 33 ? 34 : 33;
     CHECK(app_save_all(app));
-    char *line = fmt("  - [x] Hitstop %" PRId64 " to %" PRId64 " (move editor)\n", before, after);
+    char *line = fx_fmt("  - [x] Hitstop %" PRId64 " to %" PRId64 " (move editor)\n", before, after);
     char *want = small_doc(input, line, "");
     check_doc(want);
     check_unowned(doc, want);
@@ -503,14 +420,14 @@ static void test_change_under_an_existing_move(void)
 static void test_new_move_item_same_field_twice_and_back(void)
 {
     OPEN_TARGET();
-    char *doc = fmt("# Capcom\n\n## Ryu\n\n- 2LK\n  - [x] Reduce pushback\n\n## Ken\n\n- 5HK\n  - [] Wall bounce\n");
+    char *doc = fx_fmt("# Capcom\n\n## Ryu\n\n- 2LK\n  - [x] Reduce pushback\n\n## Ken\n\n- 5HK\n  - [] Wall bounce\n");
     put_doc(doc);
     int64_t before = 0;
     REQUIRE(set_hitstop(app, t.row, 40, &before));
     if (before == 40) REQUIRE(set_hitstop(app, t.row, 41, NULL));
     int64_t first = before == 40 ? 41 : 40, second = first + 2;
     CHECK(app_save_all(app));
-    char *want = fmt("# Capcom\n\n## Ryu\n\n- 2LK\n  - [x] Reduce pushback\n- %s (%s) (move editor)\n"
+    char *want = fx_fmt("# Capcom\n\n## Ryu\n\n- 2LK\n  - [x] Reduce pushback\n- %s (%s) (move editor)\n"
                      "  - [x] Hitstop %" PRId64 " to %" PRId64 " (move editor)\n\n## Ken\n\n- 5HK\n  - [] Wall bounce\n",
                      input, name, before, first);
     check_doc(want);
@@ -519,7 +436,7 @@ static void test_new_move_item_same_field_twice_and_back(void)
     /* the same field again */
     REQUIRE(set_hitstop(app, t.row, second, NULL));
     CHECK(app_save_all(app));
-    want = fmt("# Capcom\n\n## Ryu\n\n- 2LK\n  - [x] Reduce pushback\n- %s (%s) (move editor)\n"
+    want = fx_fmt("# Capcom\n\n## Ryu\n\n- 2LK\n  - [x] Reduce pushback\n- %s (%s) (move editor)\n"
                "  - [x] Hitstop %" PRId64 " to %" PRId64 " (move editor)\n\n## Ken\n\n- 5HK\n  - [] Wall bounce\n",
                input, name, before, second);
     check_doc(want);
@@ -545,11 +462,11 @@ static void test_modders_line_with_the_same_words(void)
     REQUIRE(set_hitstop(app, t.row, 50, &before));
     if (before == 50) REQUIRE(set_hitstop(app, t.row, 51, NULL));
     int64_t after = before == 50 ? 51 : 50;
-    char *mine = fmt("  - [x] Hitstop %" PRId64 " to %" PRId64 "\n", before, after);
+    char *mine = fx_fmt("  - [x] Hitstop %" PRId64 " to %" PRId64 "\n", before, after);
     char *doc = small_doc(input, mine, "");
     put_doc(doc);
     CHECK(app_save_all(app));
-    char *both = fmt("%s  - [x] Hitstop %" PRId64 " to %" PRId64 " (move editor)\n", mine, before, after);
+    char *both = fx_fmt("%s  - [x] Hitstop %" PRId64 " to %" PRId64 " (move editor)\n", mine, before, after);
     char *want = small_doc(input, both, "");
     check_doc(want);
     check_unowned(doc, want);
@@ -573,7 +490,7 @@ static void test_modders_line_with_the_same_words(void)
 static void put_list(const char *text)
 {
     char *p = in_root(BALANCE_DOC_LIST);
-    mkparent(p);
+    fx_mkparent(p);
     CHECK(util_write_bytes(p, text, strlen(text)));
     free(p);
 }
@@ -603,7 +520,7 @@ static void test_character_with_no_file(void)
     if (before == 60) REQUIRE(set_hitstop(app, t.row, 61, NULL));
     int64_t after = before == 60 ? 61 : 60;
     CHECK(app_save_all(app));
-    char *want = fmt("# Ryu\n\n- %s (%s) (move editor)\n  - [x] Hitstop %" PRId64 " to %" PRId64 " (move editor)\n",
+    char *want = fx_fmt("# Ryu\n\n- %s (%s) (move editor)\n  - [x] Hitstop %" PRId64 " to %" PRId64 " (move editor)\n",
                      input, name, before, after);
     check_doc(want);
     CHECK(output_has(app, "Balance document: 1 line under Ryu; added to the list in docs/balance/README.md under "
@@ -663,7 +580,7 @@ static void test_marvel_character_with_no_file(void)
 /* The list alone, on scratch READMEs: order, a line that is there, a missing group or README, the line ends. */
 static void test_list_lines(void)
 {
-    remove_tree(root);
+    fx_remove_tree(root);
     util_mkdirs(root);
     CHECK_INT_EQ(balance_doc_list_add(root, "Ryu", "ryu.md"), BALANCE_LIST_NO_README);
     char *path = in_root(BALANCE_DOC_LIST);
@@ -712,7 +629,7 @@ static void test_list_lines(void)
     if (before == 70) REQUIRE(set_hitstop(app, t.row, 71, NULL));
     int64_t after = before == 70 ? 71 : 70;
     CHECK(app_save_all(app));
-    char *line = fmt("  - [x] Hitstop %" PRId64 " to %" PRId64 " (move editor)\n", before, after);
+    char *line = fx_fmt("  - [x] Hitstop %" PRId64 " to %" PRId64 " (move editor)\n", before, after);
     char *want_lf = small_doc(input, line, "");
     char *want = crlf(want_lf);
     check_doc(want);
@@ -743,10 +660,10 @@ static void test_read_only_document(void)
     CHECK(app_save_all(app));
     CHECK(!app_changes(app)->n); /* saved */
     CHECK_INT_EQ(msgs.count, 0);
-    char *err = fmt("Saved, but the balance document was not written. The balance document is read-only: %s", p);
+    char *err = fx_fmt("Saved, but the balance document was not written. The balance document is read-only: %s", p);
     CHECK(output_has(app, err));
     CHECK(output_has(app, "Balance document: 1 line not written:\n")); /* the pane indents the lines after the first */
-    char *lines = fmt(" %s (%s): Hitstop %" PRId64 " to %" PRId64 "\n", input, name, before, after);
+    char *lines = fx_fmt(" %s (%s): Hitstop %" PRId64 " to %" PRId64 "\n", input, name, before, after);
     CHECK(output_has(app, lines));
     char *out = app_output_text(app);
     const char *first = strstr(out, err);
@@ -839,7 +756,7 @@ void suite_app_balance_doc(void)
     test_list_lines();
     test_crlf_is_kept();
     test_read_only_document();
-    remove_tree(root);
+    fx_remove_tree(root);
     char *ryu_after = real_doc(RYU_DOC), *ken_after = real_doc(KEN_DOC);
     CHECK(!strcmp(ryu_before, ryu_after) && !strcmp(ken_before, ken_after)); /* the real documents are untouched */
     char *list_after = real_doc(BALANCE_DOC_LIST);

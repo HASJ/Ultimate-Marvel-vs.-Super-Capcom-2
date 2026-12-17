@@ -7,26 +7,13 @@
  * starts from a fresh copy; a test that saved leaves the shared editor tainted, so the next one loads pl00 again. */
 #include "app_test.h"
 
-#include <stdarg.h>
-
+#include "scratch_fixture.h"
 #include "sha256.h"
 #include "src_regions.h"
 
 void suite_app_baseline(void);
 
 static char root[MAX_PATH]; /* the scratch game root */
-
-static char *fmt(const char *f, ...) UTIL_PRINTF(1, 2);
-static char *fmt(const char *f, ...)
-{
-    StrBuf sb;
-    sb_init(&sb);
-    va_list ap;
-    va_start(ap, f);
-    sb_vprintf(&sb, f, ap);
-    va_end(ap);
-    return sb_take(&sb);
-}
 
 static char *slashes(char *p)
 {
@@ -45,30 +32,9 @@ static char *in_repo(const char *rel)
     return slashes(util_path_join(test_root(), rel));
 }
 
-static void mkparent(const char *path)
-{
-    char *dir = util_xstrdup(path);
-    char *slash = strrchr(dir, '\\');
-    if (slash) {
-        *slash = 0;
-        util_mkdirs(dir);
-    }
-    free(dir);
-}
-
-static char *read_all(const char *path)
-{
-    size_t n = 0;
-    unsigned char *b = util_read_bytes(path, &n);
-    if (!b) return NULL;
-    char *s = util_xstrndup((const char *)b, n);
-    free(b);
-    return s;
-}
-
 static void put_file(const char *path, const char *text)
 {
-    mkparent(path);
+    fx_mkparent(path);
     SetFileAttributesA(path, FILE_ATTRIBUTE_NORMAL);
     CHECK(util_write_bytes(path, text, strlen(text)));
 }
@@ -77,7 +43,7 @@ static void copy_in(const char *rel)
 {
     char *src = in_repo(rel), *dst = in_root(rel);
     if (util_file_exists(src)) {
-        mkparent(dst);
+        fx_mkparent(dst);
         SetFileAttributesA(dst, FILE_ATTRIBUTE_NORMAL);
         CHECK(CopyFileA(src, dst, FALSE));
     }
@@ -85,70 +51,10 @@ static void copy_in(const char *rel)
     free(dst);
 }
 
-static void copy_tree(const char *src, const char *dst)
-{
-    util_mkdirs(dst);
-    char *pat = fmt("%s\\*", src);
-    WIN32_FIND_DATAA fd;
-    HANDLE h = FindFirstFileA(pat, &fd);
-    free(pat);
-    if (h == INVALID_HANDLE_VALUE) return;
-    do {
-        if (!strcmp(fd.cFileName, ".") || !strcmp(fd.cFileName, "..")) continue;
-        char *s = fmt("%s\\%s", src, fd.cFileName), *d = fmt("%s\\%s", dst, fd.cFileName);
-        if (fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) { /* never followed */
-        } else if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
-            copy_tree(s, d);
-        } else {
-            CHECK(CopyFileA(s, d, FALSE));
-        }
-        free(s);
-        free(d);
-    } while (FindNextFileA(h, &fd));
-    FindClose(h);
-}
-
-/* deletes a folder under test_tmp(); a link is removed as a link and never entered */
-static void remove_tree(const char *dir)
-{
-    size_t n = strlen(test_tmp());
-    if (_strnicmp(dir, test_tmp(), n) || (dir[n] != '\\' && dir[n] != '/')) {
-        CHECK(0);
-        return;
-    }
-    DWORD attr = GetFileAttributesA(dir);
-    if (attr == INVALID_FILE_ATTRIBUTES) return;
-    if (attr & FILE_ATTRIBUTE_REPARSE_POINT) {
-        if (!RemoveDirectoryA(dir)) DeleteFileA(dir);
-        return;
-    }
-    char *pat = fmt("%s\\*", dir);
-    WIN32_FIND_DATAA fd;
-    HANDLE h = FindFirstFileA(pat, &fd);
-    free(pat);
-    if (h != INVALID_HANDLE_VALUE) {
-        do {
-            if (!strcmp(fd.cFileName, ".") || !strcmp(fd.cFileName, "..")) continue;
-            char *p = fmt("%s\\%s", dir, fd.cFileName);
-            if (fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) {
-                if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) RemoveDirectoryA(p);
-                else DeleteFileA(p);
-            } else {
-                SetFileAttributesA(p, FILE_ATTRIBUTE_NORMAL);
-                if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) remove_tree(p);
-                else DeleteFileA(p);
-            }
-            free(p);
-        } while (FindNextFileA(h, &fd));
-        FindClose(h);
-    }
-    RemoveDirectoryA(dir);
-}
-
 /* a fresh scratch root: the files Save reads, writes or backs up for pl00 */
 static void fresh_root(void)
 {
-    remove_tree(root);
+    fx_remove_tree(root);
     util_mkdirs(root);
     static const char *const data[4] = {"data/char_00.c", "data/frame_box00.c", "data/hit_00.c", "data/hit_dt00.c"};
     for (int i = 0; i < 4; i++) copy_in(data[i]);
@@ -162,7 +68,7 @@ static void fresh_root(void)
     copy_in("ports/build-dist/disc/PL00_DAT.BIN");
     copy_in("tools/move_editor/move_overrides/char_00.json");
     char *inc = in_repo("include"), *dinc = in_root("include");
-    copy_tree(inc, dinc);
+    fx_copy_tree(inc, dinc);
     free(inc);
     free(dinc);
 }
@@ -250,14 +156,14 @@ typedef VEC(DiskState) DiskStates;
 
 static void walk(DiskStates *out, const char *dir)
 {
-    char *pat = fmt("%s\\*", dir);
+    char *pat = fx_fmt("%s\\*", dir);
     WIN32_FIND_DATAA fd;
     HANDLE h = FindFirstFileA(pat, &fd);
     free(pat);
     if (h == INVALID_HANDLE_VALUE) return;
     do {
         if (!strcmp(fd.cFileName, ".") || !strcmp(fd.cFileName, "..")) continue;
-        char *p = fmt("%s\\%s", dir, fd.cFileName);
+        char *p = fx_fmt("%s\\%s", dir, fd.cFileName);
         if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
             walk(out, p);
             free(p);
@@ -627,16 +533,16 @@ static void test_an_outside_change_to_a_file_save_does_not_write_is_accepted(voi
         CHECK(outside_change(app, (OutsideKind)k));
         CHECK(!table_is_the_disk(app, (OutsideKind)k)); /* the editor still shows the loaded value */
         char *file = in_root(outside_rel_of(k));
-        char *outside = read_all(file);
+        char *outside = fx_read_all(file);
         CHECK(save(app));
         CHECK_INT_EQ(msgs.count, 0);
-        char *now = read_all(file);
+        char *now = fx_read_all(file);
         CHECK(outside && now && !strcmp(outside, now)); /* the outside bytes, byte for byte */
         CHECK_INT_EQ(saved_box_x(), x0 + 1);             /* the box edit was saved */
         CHECK(table_is_the_disk(app, (OutsideKind)k));
         CHECK_INT_EQ(app_changes(app)->n, 0);
         CHECK(!app->dirty_data && !app->dirty_src_c);
-        char *want = fmt("Accepted outside changes to %s (not touched by your edits).", outside_rel_of(k));
+        char *want = fx_fmt("Accepted outside changes to %s (not touched by your edits).", outside_rel_of(k));
         bool said = output_has(app, want);
         if (!said) fprintf(stderr, "test_app_baseline: the Output pane lacks \"%s\"\n", want);
         CHECK(said);
@@ -651,7 +557,7 @@ static void test_an_outside_change_to_a_file_save_does_not_write_is_accepted(voi
         CHECK(!app->dirty_data);
         CHECK(table_is_the_disk(app, (OutsideKind)k));
         CHECK_INT_EQ(app_changes(app)->n, 0);
-        now = (free(now), read_all(file));
+        now = (free(now), fx_read_all(file));
         CHECK(outside && now && !strcmp(outside, now));
         free(now);
         free(outside);
@@ -744,20 +650,20 @@ static void test_undo_and_redo_accept_an_outside_change_the_step_does_not_write(
     CHECK_INT_EQ(app->src_stage->ops.n, 0);
     CHECK_INT_EQ(app->redo_stack.n, 1);
     CHECK_STR_EQ(tkc_var_get(app->tk, app->var_status), "Undid: character walk_fwd");
-    char *accepted = fmt("Accepted outside changes to %s (not touched by your edits).", src_region_path(SRC_REGION_BOUNCE_RULES));
+    char *accepted = fx_fmt("Accepted outside changes to %s (not touched by your edits).", src_region_path(SRC_REGION_BOUNCE_RULES));
     CHECK(output_has(app, accepted));
     free(accepted);
     CHECK(table_is_the_disk(app, OUT_BOUNCE));
     CHECK_INT_EQ(app_changes(app)->n, 0);
     /* and again before the redo */
     char *file = in_root(src_region_path(SRC_REGION_BOUNCE_RULES));
-    char *text = read_all(file);
-    char *more = fmt("%s/* outside, again */\n", text ? text : "");
+    char *text = fx_read_all(file);
+    char *more = fx_fmt("%s/* outside, again */\n", text ? text : "");
     put_file(file, more);
     app_redo(app);
     CHECK_INT_EQ(app->src_stage->ops.n, 1);
     CHECK_STR_EQ(tkc_var_get(app->tk, app->var_status), "Redid: character walk_fwd");
-    char *now = read_all(file);
+    char *now = fx_read_all(file);
     CHECK(now && !strcmp(now, more)); /* never written by the editor */
     free(now);
     free(more);
@@ -781,17 +687,17 @@ static void test_undo_is_refused_by_name_when_the_step_writes_the_changed_file(v
     const char *rel = app->src_stage->touched.n ? app->src_stage->touched.v[0] : "src/chrdef.c";
     char *rel_copy = util_xstrdup(rel);
     char *file = in_root(rel_copy);
-    char *text = read_all(file);
-    char *outside = fmt("%s/* outside */\n", text ? text : "");
+    char *text = fx_read_all(file);
+    char *outside = fx_fmt("%s/* outside */\n", text ? text : "");
     put_file(file, outside);
     app_undo(app);
-    char *want = fmt("Undo refused: %s changed outside the editor, and this step or your unsaved edits write it.",
+    char *want = fx_fmt("Undo refused: %s changed outside the editor, and this step or your unsaved edits write it.",
                      rel_copy);
     CHECK_STR_EQ(tkc_var_get(app->tk, app->var_status), want);
     CHECK_INT_EQ(app->src_stage->ops.n, 1);
     CHECK_INT_EQ(app->undo_stack.n, 1);
     CHECK_INT_EQ(app->redo_stack.n, 0);
-    char *now = read_all(file);
+    char *now = fx_read_all(file);
     CHECK(now && !strcmp(now, outside));
     free(now);
     free(want);
@@ -811,5 +717,5 @@ void suite_app_baseline(void)
     test_undo_and_redo_accept_an_outside_change_the_step_does_not_write();
     test_undo_is_refused_by_name_when_the_step_writes_the_changed_file();
     app_test_shared_close();
-    remove_tree(root);
+    fx_remove_tree(root);
 }
