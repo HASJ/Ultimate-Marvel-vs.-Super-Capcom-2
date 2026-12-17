@@ -297,10 +297,7 @@ typedef struct CATCH_BOUNCE_RULE {
 } CATCH_BOUNCE_RULE;
 
 static const CATCH_BOUNCE_RULE catch_bounce_rules[] = {
-	/* CATCH_BOUNCE_RULES_BEGIN */
-	{ PL_MORRIGAN, pl03_at_throw_p, BOUNCE_PROP_GROUND, 8.00f, 0.0f, 0.0f },	/* Morrigan's ground punch throw (HP) */
-	{ PL_MORRIGAN, pl03_at_throw_k, BOUNCE_PROP_WALL  , 6.50f, 5.0f, 6.5f },	/* Morrigan's ground kick throw (HK): the grip's release */
-	/* CATCH_BOUNCE_RULES_END */
+#include "rules/catch_bounce_rules.h"
 } ;
 
 static void bounce_clear_motion( Uint8 work_no )

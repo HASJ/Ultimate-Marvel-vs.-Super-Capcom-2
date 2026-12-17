@@ -8,7 +8,7 @@
     - [x] Causes a wall bounce
       - Her arm carries the opponent to the edge of the screen before letting go, so the wall is reached from the middle of the screen
   - Same damage as before, taken once. The bounce counts as the combo's ground or wall bounce
-  - A throw's release (`caught_blow`, `src/pl_main.c`) flies the victim on its own and never passes through the bounce system, so `caught_blow_init` calls a hook, `pl_bounce_on_catch_release` (`src/pl_bounce.c`), that hands the victim of a throw listed in `catch_bounce_rules[]` to the hit state and starts the bounce
+  - A throw's release (`caught_blow`, `src/pl_main.c`) flies the victim on its own and never passes through the bounce system, so `caught_blow_init` calls a hook, `pl_bounce_on_catch_release` (`src/pl_bounce.c`), that hands the victim of a throw listed in `catch_bounce_rules[]` (`src/rules/catch_bounce_rules.h`) to the hit state and starts the bounce
   - Her air throw and Vector Drain release another way (`caught_slam`) and are unchanged
 - 5HP
   - [x] Has enough hitstun that Soul Drain can combo at max range
