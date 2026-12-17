@@ -633,7 +633,7 @@ static int run_parallel(const size_t *sel, size_t nsel, int jobs, unsigned long 
  * A new suite is outside the tier until it is added here. */
 static const char *const fast_suites[] = {
     /* tools_c_tests */
-    "button_pair", "calc_core", "code_timing_reader", "constants", "csrc", "csrc_walk", "field_bits", "filter_weights",
+    "button_pair", "calc_core", "code_timing_reader", "constants", "csrc", "csrc_walk", "doc_refs", "field_bits", "filter_weights",
     "flash_call", "form_round_trip", "frame_data", "frame_data_cmd", "gen_build_timing", "gen_render", "ken_dash_cancel", "keymap",
     "mismatch_triage", "move_catalog1", "override_edit", "pl_dat", "pl_spr_pack", "preview_bee", "pyfloat", "pyjson", "pyre",
     "rearm", "routine_run", "routine_run_effects", "routine_run_expr", "routine_run_float", "sel_move_names", "sel_pose",

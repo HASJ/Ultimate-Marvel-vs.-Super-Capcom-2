@@ -58,6 +58,16 @@ The suite `runner_shares` checks this with two top-level runs at once (its helpe
 
 ## The suites that only test
 
+- `doc_refs` (`tests/test_doc_refs.c`): the code references of `docs/HOW_THE_GAME_WORKS.md` and `docs/MOVES_CHANGED_BY_EARLIER_ACTIONS.md`, read on the real docs and sources (no fixture; in the fast tier, about 0.15 s).
+  The docs cite the game's code by name and file, never by `file:line` (a line moves with every edit above it; a name stays until it is renamed), in the form of `docs/balance`: `` (`guard_ck`, `src/pl_dmg.c`) ``.
+  A path span is a code span that is a path with a folder and ends in `.c`, `.h`, `.inc`, `.tsv` or `.src` (a name with `XX` or `YY` in it is a pattern, not a file).
+  The names of a path span are the code spans that are one identifier (a trailing `()` is allowed) directly before it: the nearest joined to it by `, `, ` in ` or ` (` (a line end counts as a space), each earlier one to the next by `, `.
+  A path span with no name before it is a file mention.
+  The suite fails on a file that does not exist; on a name that is not in that file (a function of it by `csrc_parse_functions`, or else a whole word of the file with its comments left out: a macro, a type, a table, a field, an enum constant, a function of a port-style file);
+  on any `path.ext:digits`, a code span of line numbers alone (`:12-14`), a `#L<digits>` anchor and a link into the upstream repository (`github.com/gibletto`).
+  A failure prints the doc, the line, the file, the name and the reason, and a name that is a function of another file is a failure too: the reference is repointed, never skipped.
+  The report has two sections: the results (path spans per doc and kind, names checked as functions or other words, each failure; the same on every run of one tree), then the run metadata.
+  Not read: the generated pages (`docs/movelists`, which keep their lines because a tool writes them), `docs/balance` (named already), the dated cause notes and snapshots, `docs/superpowers` (finished plans) and the roadmap (a record).
 - `sel_pose` (`tests/test_sel_pose.c`): the six tests of the former `tools/test_sel_pose.py` (deleted after `bd9d7e3`), which check `src/sel_pose.c` (the select preview's taunt and win poses) against `data/char_XX.c`, with the Python's messages.
   What they read equals the Python on the 59 rows.
   The suite also writes `<build>/test_tmp/sel_pose/char_XX.txt`, one line per character.
