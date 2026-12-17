@@ -12,6 +12,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "../env/host_env.h"
+
 typedef struct {
     const char* file;
     uint32_t line, col;
@@ -59,7 +61,7 @@ static SITE* site(const LOC* loc, const char* what, const TYPE* t, double v, int
         }
     }
     if (out == NULL) {
-        const char* name = getenv("MVC2_CHECK_LOG");
+        const char* name = host_env_str("MVC2_CHECK_LOG");
         out = fopen(name ? name : "check.log", "w");
         atexit(check_report);
     }

@@ -51,6 +51,7 @@
 #include <time.h>
 #endif
 
+#include "../env/host_env.h"
 #include "naomi_state.h"
 #ifdef _WIN32
 #include "patch_dll.h"
@@ -156,7 +157,7 @@ static void add_kept(void* p, size_t n, const char* name, int live) {
 }
 
 static void add_ram(int live) {
-    const char* e = getenv("MVC2_STATE_RAM");
+    const char* e = host_env_str("MVC2_STATE_RAM");
     if (e == NULL || strcmp(e, "all") == 0) {
         add_kept(HOST_RAM(SH4_RAM_BASE), host_ram_size, "ram", live);
         ram_all = 1;
@@ -239,7 +240,7 @@ static const char* min_why;
 /* The list's text: the built-in one (state_min.c) if MVC2_STATE_MIN is unset, a file's if it names one, NULL for
    MVC2_STATE_MIN=all (save the whole state). Sets *bad if the file can't be read. The caller frees it */
 static char* min_base_lines(int* bad) {
-    const char* path = getenv("MVC2_STATE_MIN");
+    const char* path = host_env_str("MVC2_STATE_MIN");
     char* text = NULL;
     FILE* f;
     long n = -1;
@@ -373,7 +374,7 @@ static int min_runs(void) {
 static int min_read(const HOST_PROGRAM* p) {
     unsigned nsyms, i;
     const STATE_SYM* syms = state_syms(p, &nsyms);
-    const char* path = getenv("MVC2_STATE_MIN") != NULL ? getenv("MVC2_STATE_MIN") : "the build's list";
+    const char* path = host_env_str("MVC2_STATE_MIN") != NULL ? host_env_str("MVC2_STATE_MIN") : "the build's list";
     char line[160];
     int bad = 0, lines = 0, gone = 0, said = 0;
     size_t summed = 0;
@@ -566,8 +567,8 @@ uint32_t state_mode_id(void) {
 /* Skip drawing when rollback replays frames. MVC2_RESIM_NODRAW decides if set. Otherwise on with the small state
    (its checksum leaves out what drawing writes) and off with the whole state */
 int state_resim_nodraw(void) {
-    const char* e = getenv("MVC2_RESIM_NODRAW");
-    const char* m = getenv("MVC2_STATE_MIN");
+    const char* e = host_env_str("MVC2_RESIM_NODRAW");
+    const char* m = host_env_str("MVC2_STATE_MIN");
     return e != NULL ? atoi(e) != 0 : m == NULL || strcmp(m, "all") != 0;
 }
 
@@ -597,7 +598,7 @@ static int min_init(const HOST_PROGRAM* p) {
         }
     }
     stack_most = 128u << 10;
-    if (getenv("MVC2_STATE_REGIONS") != NULL) {
+    if (host_env_str("MVC2_STATE_REGIONS") != NULL) {
         int i;
         for (i = 0; i < nregions; i++) {
             host_log("state: %-24s %7lu bytes%s", region[i].name, (unsigned long)region[i].n,
@@ -618,12 +619,12 @@ int state_init(void) {
     if (p == NULL) {
         return 0;
     }
-    if ((getenv("MVC2_STATE_MIN") == NULL || strcmp(getenv("MVC2_STATE_MIN"), "all") != 0) && !state_sums_only) {
+    if ((host_env_str("MVC2_STATE_MIN") == NULL || strcmp(host_env_str("MVC2_STATE_MIN"), "all") != 0) && !state_sums_only) {
         return min_init(p);
     }
     /* MVC2_STATE_UNDO=0: all copied; 1: main RAM kept by the undo log; 2 (unless told): the program's data and bss
        too */
-    level = getenv("MVC2_STATE_UNDO") != NULL ? atoi(getenv("MVC2_STATE_UNDO")) : 2;
+    level = host_env_str("MVC2_STATE_UNDO") != NULL ? atoi(host_env_str("MVC2_STATE_UNDO")) : 2;
     level = state_sums_only ? 0 : level;
     watch = level > 0 ? state_watch_host() : NULL;
     level = watch != NULL ? level : 0;
@@ -1197,7 +1198,7 @@ static int pieces_init(void) {
     uintptr_t r0 = ram_lo();
     uint32_t u, k, pages = 0, total = 0;
     int i;
-    check_every = getenv("MVC2_STATE_SUMCHECK") != NULL ? (unsigned)atoi(getenv("MVC2_STATE_SUMCHECK")) : 0;
+    check_every = host_env_str("MVC2_STATE_SUMCHECK") != NULL ? (unsigned)atoi(host_env_str("MVC2_STATE_SUMCHECK")) : 0;
     for (i = 0; i < nregions; i++) {
         if (strcmp(region[i].name, "ram") == 0 && nram_regions < 4) {
             ram_regions[nram_regions++] = i;
@@ -1429,9 +1430,9 @@ static uint32_t sum_others(uint32_t h, const void* m, size_t mn) {
 /* MVC2_STATE_SUMS=file: the next four checksums' pieces and regions written there (from frame MVC2_STATE_SUMS_AT),
    to compare two hosts' */
 static int sums_wanted(unsigned frame) {
-    if (sums_left > 0 && sums_file == NULL && getenv("MVC2_STATE_SUMS") != NULL &&
-        frame >= (getenv("MVC2_STATE_SUMS_AT") != NULL ? strtoul(getenv("MVC2_STATE_SUMS_AT"), NULL, 10) : 0)) {
-        sums_file = fopen(getenv("MVC2_STATE_SUMS"), "w");
+    if (sums_left > 0 && sums_file == NULL && host_env_str("MVC2_STATE_SUMS") != NULL &&
+        frame >= (host_env_str("MVC2_STATE_SUMS_AT") != NULL ? strtoul(host_env_str("MVC2_STATE_SUMS_AT"), NULL, 10) : 0)) {
+        sums_file = fopen(host_env_str("MVC2_STATE_SUMS"), "w");
     }
     return sums_file != NULL;
 }
@@ -1523,10 +1524,10 @@ static uint32_t min_hash(const STATE* s) {
     int i, log;
     syms_init();
     if (parts_on < 0) {
-        const char* e = getenv("MVC2_STATE_MIN_PARTS");
+        const char* e = host_env_str("MVC2_STATE_MIN_PARTS");
         parts = e != NULL ? fopen(e, "w") : NULL;
         parts_on = parts != NULL;
-        parts_at = getenv("MVC2_STATE_MIN_PARTS_AT") != NULL ? (unsigned)atoi(getenv("MVC2_STATE_MIN_PARTS_AT")) : 0;
+        parts_at = host_env_str("MVC2_STATE_MIN_PARTS_AT") != NULL ? (unsigned)atoi(host_env_str("MVC2_STATE_MIN_PARTS_AT")) : 0;
     }
     log = parts_on && (parts_at > 0 ? s->frame >= parts_at : s->frame % 500 == 0);
     for (i = 0; i < nregions; i++) {
@@ -1566,7 +1567,7 @@ static void min_compare(const STATE* s) {
         at += kept(i);
     }
     if (on < 0) {
-        on = getenv("MVC2_STATE_MIN_CHECK") != NULL;
+        on = host_env_str("MVC2_STATE_MIN_CHECK") != NULL;
     }
     if (!on) {
         return;
@@ -1756,7 +1757,7 @@ static size_t most_size, least_size = (size_t)-1;
 static void log_start(void) {
     uint32_t lo, hi;
     unsigned long a, b;
-    const char* e = getenv("MVC2_STATE_PEER");
+    const char* e = host_env_str("MVC2_STATE_PEER");
     state_image(&lo, &hi);
     if (log_file != NULL) {
         fprintf(log_file, "# this executable %08X-%08X\n", (unsigned)lo, (unsigned)hi);
@@ -1770,25 +1771,25 @@ static int dump_on;
 
 int state_test_on(void) {
     if (test_n < 0) {
-        const char* e = getenv("MVC2_STATE_TEST");
+        const char* e = host_env_str("MVC2_STATE_TEST");
         test_n = e != NULL ? atoi(e) : 0;
-        test_ahead = getenv("MVC2_STATE_TEST_AHEAD") != NULL ? atoi(getenv("MVC2_STATE_TEST_AHEAD")) : 0;
+        test_ahead = host_env_str("MVC2_STATE_TEST_AHEAD") != NULL ? atoi(host_env_str("MVC2_STATE_TEST_AHEAD")) : 0;
         test_n = test_n > RING_MOST - 2 ? RING_MOST - 2 : test_n;
         ring_n = test_n > 0 ? (unsigned)test_n + 2 : RING_MOST;
-        if (getenv("MVC2_STATE_LOG") != NULL) {
-            log_file = fopen(getenv("MVC2_STATE_LOG"), "w");
+        if (host_env_str("MVC2_STATE_LOG") != NULL) {
+            log_file = fopen(host_env_str("MVC2_STATE_LOG"), "w");
             log_start();
         }
-        if (getenv("MVC2_STATE_MAP") != NULL) {
-            map_file = fopen(getenv("MVC2_STATE_MAP"), "wb");
+        if (host_env_str("MVC2_STATE_MAP") != NULL) {
+            map_file = fopen(host_env_str("MVC2_STATE_MAP"), "wb");
         }
-        if (getenv("MVC2_STATE_XLOG") != NULL) {
-            x_file = fopen(getenv("MVC2_STATE_XLOG"), "wb");
+        if (host_env_str("MVC2_STATE_XLOG") != NULL) {
+            x_file = fopen(host_env_str("MVC2_STATE_XLOG"), "wb");
         }
-        if (getenv("MVC2_STATE_DIRTY") != NULL) {
-            dirty_file = fopen(getenv("MVC2_STATE_DIRTY"), "w");
+        if (host_env_str("MVC2_STATE_DIRTY") != NULL) {
+            dirty_file = fopen(host_env_str("MVC2_STATE_DIRTY"), "w");
         }
-        dump_on = getenv("MVC2_STATE_DUMP") != NULL;
+        dump_on = host_env_str("MVC2_STATE_DUMP") != NULL;
         if (test_n > 0 || log_file != NULL || map_file != NULL || x_file != NULL || dirty_file != NULL || dump_on) {
             board_state_on();
         } else {
@@ -1947,7 +1948,7 @@ static void dirty_frame(void) {
 }
 
 static void dump_frame(void) {
-    const char* e = getenv("MVC2_STATE_DUMP");
+    const char* e = host_env_str("MVC2_STATE_DUMP");
     char name[256];
     FILE* f;
     FILE* t;
@@ -1959,7 +1960,7 @@ static void dump_frame(void) {
     if (e == NULL) {
         return;
     }
-    const char* dir = getenv("MVC2_STATE_DIR") != NULL ? getenv("MVC2_STATE_DIR") : "";
+    const char* dir = host_env_str("MVC2_STATE_DIR") != NULL ? host_env_str("MVC2_STATE_DIR") : "";
     snprintf(name, sizeof name, "%sstate_%u.bin", dir, at);
     f = fopen(name, "wb");
     snprintf(name, sizeof name, "%sstate_%u.txt", dir, at);
@@ -2158,7 +2159,7 @@ static void map_frame(void) {
     uint32_t head[2];
     int i;
     if (!started) {
-        const char* e = getenv("MVC2_STATE_MAP_BLOCK");
+        const char* e = host_env_str("MVC2_STATE_MAP_BLOCK");
         char* where[5] = { HOST_RAM(SH4_RAM_BASE), p->span.data, p->span.bss, host_span_data_begin,
                            host_span_bss_begin };
         size_t n[5] = { host_ram_size, (size_t)(p->span.data_end - p->span.data),
@@ -2301,10 +2302,10 @@ static void canon_hash(const unsigned char* p, size_t n, uint32_t out[3]) {
 
 static int x_load(void) {
     const HOST_PROGRAM* p = board_program();
-    FILE* f = getenv("MVC2_STATE_XSYMS") != NULL ? fopen(getenv("MVC2_STATE_XSYMS"), "r") : NULL;
+    FILE* f = host_env_str("MVC2_STATE_XSYMS") != NULL ? fopen(host_env_str("MVC2_STATE_XSYMS"), "r") : NULL;
     static char line[1024];
     unsigned most = 0;
-    const char* e = getenv("MVC2_STATE_XRAM");
+    const char* e = host_env_str("MVC2_STATE_XRAM");
     x_ram_every = e != NULL && atoi(e) > 0 ? (unsigned)atoi(e) : 1;
     if (f == NULL || fgets(line, sizeof line, f) == NULL || strncmp(line, "xsyms 3", 7) != 0) {
         host_log("state: no MVC2_STATE_XSYMS");

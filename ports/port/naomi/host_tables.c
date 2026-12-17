@@ -11,6 +11,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "../env/host_env.h"
+
 typedef struct {
     const char* file;
     uint32_t line, col;
@@ -126,7 +128,7 @@ static void found(uintptr_t a, uintptr_t n, int write, uintptr_t pc) {
         }
     }
     if (out == NULL) {
-        const char* name = getenv("MVC2_TABLES_LOG");
+        const char* name = host_env_str("MVC2_TABLES_LOG");
         out = fopen(name ? name : "tables.log", "w");
         if (out) {
             fprintf(out, "slide %08x of __asan_register_globals, %d tables\n",

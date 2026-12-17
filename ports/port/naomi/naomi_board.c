@@ -18,6 +18,7 @@
 #endif
 #endif
 
+#include "../env/host_env.h"
 #include "naomi_host.h"
 #include "naomi_input.h"
 #include "coro.h"
@@ -87,7 +88,7 @@ static void log_open(void) {
     log_init = 1;
 #if !defined(__3DS__) && !defined(__PSP__)
     {
-        const char* env = getenv("MVC2_LOG");
+        const char* env = host_env_str("MVC2_LOG");
         char old[1100];
         if (host_log_file != NULL || (env != NULL && (strcmp(env, "0") == 0 || strcmp(env, "off") == 0))) {
             return;
@@ -393,7 +394,7 @@ static void float_mode(void) {
     static int set;     /* 1 once set, 2 once host code was seen to change it */
     uint32_t was = 0, now = 0;
     if (board_flush < 0) {
-        board_flush = getenv("MVC2_FLUSH") == NULL || atoi(getenv("MVC2_FLUSH")) != 0;
+        board_flush = host_env_str("MVC2_FLUSH") == NULL || atoi(host_env_str("MVC2_FLUSH")) != 0;
     }
     if (!board_flush) {
         return;
@@ -517,7 +518,7 @@ static __attribute__((noinline)) void wait_deep(void) {
     coro_switch(host_coro);
     low = wait_low - floor > CLEAR_BELOW ? wait_low - CLEAR_BELOW : floor;    /* a load can move the wait point */
     if (stack_fill < 0) {
-        stack_fill = getenv("MVC2_STATE_FILL") != NULL ? atoi(getenv("MVC2_STATE_FILL")) & 0xFF : 0;
+        stack_fill = host_env_int("MVC2_STATE_FILL", 0) & 0xFF;
     }
 #ifdef MVC2_GAMEZ
     if (cleared) {
@@ -794,7 +795,7 @@ void cache_purge(void* p, int size) {
 static int trace_rom(void) {
     static int on = -1;
     if (on < 0) {
-        on = getenv("MVC2_TRACE_ROM") != NULL;
+        on = host_env_str("MVC2_TRACE_ROM") != NULL;
     }
     return on;
 }
@@ -866,7 +867,7 @@ int32_t nlSysMetricsCpuPowerGet(void) {
         return 6600 + rom_us;       /* netplay: as the other side's */
     }
     if (used == -1) {
-        const char* e = getenv("MVC2_LOAD_KB");
+        const char* e = host_env_str("MVC2_LOAD_KB");
         int32_t blocks = e != NULL ? atoi(e) / 2 : 0;
         used = blocks <= 0 || blocks >= 15000 / 256 ? 0 : 15000 - blocks * 256;
         if (e != NULL && strcmp(e, "pc") == 0) {
