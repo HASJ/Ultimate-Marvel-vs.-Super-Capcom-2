@@ -79,6 +79,8 @@ RrStatus rr_calls_camera(RrMachine *m, CalcSym name, const CalcVal *args, size_t
 RrStatus rr_calls_heal(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled);
 /* routine_run_calls_effect_anim.c: branches 9 to 13 */
 RrStatus rr_calls_effect_anim(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled);
+/* routine_run_calls_combo.c: branches 14 to 16 */
+RrStatus rr_calls_combo(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled);
 
 /* ---- routine_run_engine.c ---- */
 
