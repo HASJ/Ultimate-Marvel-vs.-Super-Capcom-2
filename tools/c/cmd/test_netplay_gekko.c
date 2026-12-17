@@ -23,8 +23,11 @@
  *   patch_mix the host with --patch <the default patch>, the joiner without (the executable's own program): the
  *             hello carries where the program runs from, so the host refuses it and the joiner says the two sides
  *             play different patches.
+ *   play_mix  the host started with MVC2_PDS_TEST=1, one of the 14 MVC2_ switches that change play (the hello carries a hash of
+ *             them, `settings_hash` in net_play.c), the joiner without: the host refuses the hello and the joiner says
+ *             the two sides run with different MVC2_ switches; no session starts.
  *
- *   test_netplay_gekko [--report FILE] [rollback|delay|lag|desync|stress|trace|patch|patch_old|patch_mix ...]
+ *   test_netplay_gekko [--report FILE] [rollback|delay|lag|desync|stress|trace|patch|patch_old|patch_mix|play_mix ...]
  *                                                                                   (default: all)
  *
  * Each run ends by writing a report (FILE, or report.txt in the scratch folder; the last line printed says where) in
@@ -66,7 +69,7 @@
 #define TAIL_SKIP 40
 
 enum { PATCH_NONE, PATCH_DEFAULT, PATCH_OLDER };
-enum { REFUSE_NONE, REFUSE_NAMES, REFUSE_MISMATCH };
+enum { REFUSE_NONE, REFUSE_NAMES, REFUSE_MISMATCH, REFUSE_PLAY };
 
 typedef struct {
     const char *name;
@@ -78,7 +81,7 @@ typedef struct {
     const char *const *env[3]; /* extra environment, "NAME", "value", ..., NULL: [0] both sides, [1] side 1, [2] side 2 */
     int timeout_s;
     int patch[2];  /* the patch each side starts with (--patch): PATCH_NONE, PATCH_DEFAULT, PATCH_OLDER */
-    int refusal;   /* the expected end is a refusal before any session: REFUSE_NAMES, REFUSE_MISMATCH */
+    int refusal;   /* the expected end is a refusal before any session: REFUSE_NAMES, REFUSE_MISMATCH, REFUSE_PLAY */
 } Scenario;
 
 
@@ -87,6 +90,7 @@ static const char *const ENV_LAG[] = {"MVC2_NET_LAG", "40,15,5", NULL};
 static const char *const ENV_DESYNC[] = {"MVC2_NET_TEST_DESYNC", DESYNC_FRAME, NULL};
 static const char *const ENV_STRESS[] = {"MVC2_NET_STRESS", "8", NULL};
 static const char *const ENV_TRACE[] = {"MVC2_GUARD_TRACE", "1", "MVC2_HOP_TRACE", "1", NULL};
+static const char *const ENV_PLAY[] = {"MVC2_PDS_TEST", "1", NULL};
 
 #define NO_PATCH {PATCH_NONE, PATCH_NONE}, REFUSE_NONE
 
@@ -105,6 +109,8 @@ static const Scenario SCENARIOS[] = {
      {NULL, NULL, NULL}, 120, {PATCH_OLDER, PATCH_OLDER}, REFUSE_NAMES},
     {"patch_mix", "the host with --patch <the default patch>, the joiner without: refused, no session", false, false,
      false, false, {NULL, NULL, NULL}, 150, {PATCH_DEFAULT, PATCH_NONE}, REFUSE_MISMATCH},
+    {"play_mix", "the host with MVC2_PDS_TEST=1 (a switch that changes play), the joiner without: refused, no session", false,
+     false, false, false, {NULL, ENV_PLAY, NULL}, 150, {PATCH_NONE, PATCH_NONE}, REFUSE_PLAY},
 };
 
 /* ---- checks ---- */
@@ -398,6 +404,10 @@ static void scenario_run(const Scenario *s, const char *tmp, const char *frames,
                 check(&o->checks, has(logs[i], "only the default patch") && pid[i] && has(logs[i], pid[i]),
                       "side %d: the refusal says that only the default patch plays with rollback, and names the patch",
                       side);
+            } else if (s->refusal == REFUSE_PLAY) {
+                check(&o->checks, has(logs[i], i == 1 ? "The two sides run with different MVC2_ switches that change play"
+                                                       : "refused: The two sides run with different MVC2_ switches that change play"),
+                      "side %d: the refusal says that the two sides run with different MVC2_ switches that change play", side);
             } else if (i == 1) {
                 check(&o->checks, has(logs[i], "The two sides play different patches"),
                       "side 2: the refusal says that the two sides play different patches");

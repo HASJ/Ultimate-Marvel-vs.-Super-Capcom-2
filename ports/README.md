@@ -485,7 +485,7 @@ The `MVC2_*` environment variables are the rows of one table, `port/env/host_env
   `MVC2_NET_TEST_AHEAD=1` (the wait for an input at a match's end is held, as for a peer ahead by the whole prediction
   window), `MVC2_NET_TEST_FAIL_OPEN=n` (match n's session fails to open); `tools/c/build/test_netplay_match [match|ahead|spoof|openfail|kill|desync ...]` (all by default) runs two
   instances over loopback through the `match`, `ahead`, `spoof`, `openfail`, `kill` and `desync` cases (GGPO's);
-  `tools/c/build/test_netplay_gekko [rollback|delay|lag|desync|stress|trace|patch|patch_old|patch_mix ...]` (all by default) does the same for the
+  `tools/c/build/test_netplay_gekko [rollback|delay|lag|desync|stress|trace|patch|patch_old|patch_mix|play_mix ...]` (all by default) does the same for the
   game's own GekkoNet session (`--host`, `--join`, `MVC2_NET_STRESS`) and writes a report (`ports/NETPLAY.md`, "Testing");
   `--netplay-match-check`
   runs three matches in one process (a synctest session each) and checks the files, a match closed mid-fight and one

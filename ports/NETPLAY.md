@@ -54,6 +54,14 @@ The hello carries the patch's id as an 8-byte hash (`HELLO_EXT`, made by `hello_
 the next such field goes), and a host whose patch differs refuses the hello with the words "The two sides play
 different patches" and the patch each side plays, in the log and on the screen.
 
+The hello carries a second 8-byte hash after it: of the 14 `MVC2_` switches that change play, `settings_hash` in `net_play.c` (the
+rows with the `plays` flag in `port/env/host_env.c`, listed in [`ENV.md`](ENV.md): the six `MVC2_PDS_TEST*` ones, the seven
+`MVC2_MIRROR_*` test ones and `MVC2_KEN_DASH_GAUGE`), each as on or off as the game reads it (`host_env_on`). The game reads them
+through `host_env_on` and nothing else exchanged them, so two sides that started with different ones played different games. A
+host whose hash differs refuses the hello (`R_PLAY`), the ready repeats the hello and is checked again (`got_ready`), and the
+words say "The two sides run with different MVC2_ switches that change play". The 11 trace switches and `MVC2_FRAMES` are not
+in it. This is part of `PROTO` 15 (not released yet).
+
 A patch other than the default one (`--patch ID`, `patch_dll_default_id()`) plays delay-based only. A rollback or
 stress session saves the game's state from a list of the program's variable names (`state_syms()` in
 `port/naomi/state_syms.c`), and only the default patch's program has them (its DLL is linked from the same `dc.o` as
@@ -175,7 +183,7 @@ mvc2 --host 7124
 mvc2 --join 127.0.0.1:7124
 ```
 
-`tools/c/build/test_netplay_gekko [rollback|delay|lag|desync|stress|trace|patch|patch_old|patch_mix ...]` does this in a test run for you, hidden: two
+`tools/c/build/test_netplay_gekko [rollback|delay|lag|desync|stress|trace|patch|patch_old|patch_mix|play_mix ...]` does this in a test run for you, hidden: two
 copies of `mvc2dc.exe` play the same fight, and it checks both logs and the two `MVC2_NET_LOG` files, then writes a
 report (`tools/c/README.md`). It is not part of `tools_c_tests`.
 

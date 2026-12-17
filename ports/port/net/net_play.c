@@ -62,19 +62,20 @@
 #endif
 
 #define INPUT_SIZE 4
-/* 15: 14 with the patch id in the hello (the fork's own: a rollback or stress session needs the default patch's names)
+/* 15: 14 with the patch id and a hash of the play-changing MVC2_ switches in the hello (the fork's own: a rollback or stress
+   session needs the default patch's names; the 14 names of port/env/host_env.c that change play, which nothing else exchanges)
    14: upstream's 13 (each side's own delay) with the fork's dash and super jump buttons in an input (the fork's own 13) */
 #define PROTO 15
 #define LATE_MOST 512
 #define HELLO_FIELDS 35       /* then a tag (the room code's key's), and the joining side's public key */
 /* The hello's extension: one 8-byte hash for each thing both sides must have alike besides the game's code (the
-   build). Now the patch (hello_make: own_patch). A new one goes at the end of the list and in HELLO_EXT_SIZE
+   build). Now the patch (hello_make: own_patch) and the MVC2_ switches that change play (settings_hash). A new one goes at the end of the list and in HELLO_EXT_SIZE
    (the room is the zeros of HELLO_SIZE; past 28 bytes HELLO_SIZE and WELCOME_SIZE grow together), is made in
    hello_make, and is compared in the host's M_HELLO case (handle) and in got_ready. The ready that repeats the
    hello is laid out from HELLO_BODY on (READY_*), the cookie hashes the hello up to HELLO_BODY, and the ready's MAC
    covers it all, so nothing else moves. */
 #define HELLO_EXT 75
-#define HELLO_EXT_SIZE 8      /* the patch id's hash */
+#define HELLO_EXT_SIZE 16     /* the patch id's hash, then the hash of the play-changing MVC2_ switches */
 #define HELLO_BODY (HELLO_EXT + HELLO_EXT_SIZE)
 #define HELLO_SIZE 103        /* as long as the welcome, the end zeros */
 #define WELCOME_SIZE 103
@@ -109,13 +110,14 @@
 
 enum { OFF, HOST, JOIN, STRESS };
 enum { M_HELLO = 1, M_WELCOME, M_REFUSE, M_READY = 6, M_GO, M_DATA, M_FIND, M_HERE, M_PUNCH };
-enum { R_FULL = 1, R_VERSION, R_SETTINGS, R_DATA, R_TERMS, R_CODE, R_PATCH, R_MOST = R_PATCH };     /* a refusal's reason */
+enum { R_FULL = 1, R_VERSION, R_SETTINGS, R_DATA, R_TERMS, R_CODE, R_PATCH, R_PLAY, R_MOST = R_PLAY };     /* a refusal's reason */
 static const char* const reasons[] = {
     "The other side refused.", "That game already has its second player.", DIFFERENT,
     "The other side's settings could not be read.", "The other side doesn't have the version you play.",
     "The two sides' netplay settings don't fit together.",
     "That code is old or not this game's: ask the host for its code again.",
     "The two sides play different patches: both need the same one.",
+    "The two sides run with different MVC2_ switches that change play (the PDS and mirror tests, MVC2_KEN_DASH_GAUGE): set them alike, or leave them out.",
 };
 #define FIND_SIZE 14            /* M_FIND and M_HERE: the protocol and the game's code */
 #define LAN_PORT 7000
@@ -509,6 +511,13 @@ static uint64_t own_patch(void) {
     return own_patch_dll() ? (h ^ 'D') * 1099511628211ull : h;
 }
 
+/* the MVC2_ names that change play (the rows with HE_PLAYS in port/env/host_env.c: the PDS test switches, the seven
+   MVC2_MIRROR_ ones, MVC2_KEN_DASH_GAUGE) and whether each is on, hashed: the game reads them through host_env_on and keeps
+   no copy that the two sides could compare, so two sides that start with different ones play different games */
+static uint64_t settings_hash(void) {
+    return host_env_plays_hash();
+}
+
 /* the same for a player: the id, and "built in" when no DLL runs */
 static void own_patch_text(char* out, size_t size) {
     snprintf(out, size, "%s%s", own_patch_id(), own_patch_dll() ? "" : " built into the game");
@@ -759,6 +768,7 @@ static void hello_make(unsigned char* p, int type, uint32_t time) {
     memcpy(p + 43, own_public, 32);
     hello_tag(p + 35, p, join_key);
     put64(p + HELLO_EXT, own_patch());
+    put64(p + HELLO_EXT + 8, settings_hash());
     memset(p + HELLO_BODY, 0, HELLO_SIZE - HELLO_BODY);
 }
 
@@ -896,7 +906,7 @@ static void got_ready(const char* from, const unsigned char* p, int n) {
     uint64_t code;
     int k;
     if (n != READY_SIZE || p[5] != PROTO || get64(p + 6) != build || get64(p + READY_TOKEN) != cookie(from, p) ||
-        p[READY_DELAY] > 10 || get64(p + HELLO_EXT) != own_patch()) {
+        p[READY_DELAY] > 10 || get64(p + HELLO_EXT) != own_patch() || get64(p + HELLO_EXT + 8) != settings_hash()) {
         return;
     }
     if (ready && strcmp(peer, from) != 0) {
@@ -989,6 +999,8 @@ static void handle(const GekkoNetResult* r) {
                 refuse(from, R_VERSION, p, n);
             } else if (get64(p + HELLO_EXT) != own_patch()) {
                 refuse(from, R_PATCH, p, n);
+            } else if (get64(p + HELLO_EXT + 8) != settings_hash()) {
+                refuse(from, R_PLAY, p, n);
             } else if (!hello_terms(p, &t)) {
                 refuse(from, R_SETTINGS, p, n);
             } else if (answer_ok(&welcomes, from)) {
