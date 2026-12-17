@@ -69,7 +69,7 @@ are for a change of pose: one part of the body turned while the rest stays, or a
    `cmake --install` does it for every character outside Abyss, when the prefix has a `disc` folder.
 
 7. **See it in the game.** A measurement run draws no frames; `MVC2_MEASURE_SHOT=1,130` with `MVC2_SHOT=1,2,...,130`
-   saves every tick of the move as `shot_n.bmp` (`ports/README.md`). Morrigan's Diagonal Soul Fist (`dsoul_init` in
+   saves every tick of the move as `shot_n.bmp` (`ports/docs/measuring.md`). Morrigan's Diagonal Soul Fist (`dsoul_init` in
    `src/s_pl03.c`, shot type 2 in `src/shl03_00.c`) is the worked example of a move that uses new sprites and turns its
    shot with `rot[2]`.
 
