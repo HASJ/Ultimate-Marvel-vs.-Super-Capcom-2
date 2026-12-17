@@ -344,6 +344,7 @@ target_compile_options(mvc2_lib PRIVATE ${GAME_OPTIONS})
 # the board and Sega's libraries
 set(NAOMI_SOURCES
     ${PORT}/naomi/naomi_board.c
+    ${PORT}/env/host_env.c
     ${PORT}/sys/fmac_int.c
     ${PORT}/naomi/naomi_rom.c
     ${PORT}/naomi/naomi_zip.c

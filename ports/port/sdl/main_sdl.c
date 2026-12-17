@@ -53,6 +53,7 @@
 #include "versus_rec.h"
 #include "check_flags.h"
 #include "checks.h"
+#include "../env/host_env.h"
 #include "vs_names.h"
 #include "playback.h"
 #include "hunt.h"
@@ -2500,6 +2501,7 @@ int main(int argc, char** argv) {
         char when[40];
         strftime(when, sizeof when, "%Y-%m-%d %H:%M:%S", localtime(&now));
         host_log("log: %s started %s", argv[0], when);
+        host_env_report_unknown();      /* a MVC2_ variable the table of port/env/host_env.c lacks: a misspelt switch */
     }
     diag_start(!test_run);      /* a test run's own loops make no turns: no watchdog for them */
     hunting = test_run && hunt_init(0);
