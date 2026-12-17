@@ -537,6 +537,28 @@ tools/c/build/move_editor_bench.exe --repo . 05 0e 05   # the load bench (below)
 
 ## Modules
 
+### Programs (`cmd/`)
+
+- [gen_patch_api](docs/cmd/gen_patch_api.md): Writes `patch_api_gen.h`, `host_api_fill.c`, `dll_thunks.c` and `patch_id.txt` from `dc.o`
+- [gen_unifont](docs/cmd/gen_unifont.md): Writes the overlays' glyph table from GNU Unifont
+- [make_filter_sheet](docs/cmd/make_filter_sheet.md): Builds RGB PNG sheets from 24- or 32-bit BMP captures
+- [sprite_export](docs/cmd/sprite_export.md): Exports sprites or an animation from a `PLxx_DAT.BIN`, with an optional rotated polygon
+- [sprite_import](docs/cmd/sprite_import.md): Adds new sprites to a character file from a recipe
+- [char_dat_build](docs/cmd/char_dat_build.md): Builds a character's `PLxx_DAT.BIN` from its sources, or checks the installed one
+- [state_list_check](docs/cmd/state_list_check.md): Checks GekkoNet's state list against the build's bss variables
+- [shot_coverage](docs/cmd/shot_coverage.md): Measures how well the move runner knows where a move's shots are
+- [hit_audit](docs/cmd/hit_audit.md): Lists what decides a hit's outcome outside its hit row
+- [decl_audit](docs/cmd/decl_audit.md): Lists the functions that two files of the game's source declare differently
+- [rule_rows_dump](docs/cmd/rule_rows_dump.md): Writes what the tools read of the mod's 17 rule tables into a folder
+- [mod_version](docs/cmd/mod_version.md): The mod's version in `VERSION`: show, the four bumps and `tag`
+- [art_gdip](docs/cmd/art_gdip.md): The two art programs on Windows GDI+ (`dm0c_netplay_art` and `sel_label_art`)
+- [test_netplay](docs/cmd/test_netplay.md): `test_netplay_e2e` and `test_netplay_match`, the two netplay tests that start the game
+- [test_training_settings](docs/cmd/test_training_settings.md): The check of the training settings that `mvc2.cfg` keeps, run by hand with the port installed
+- [gen_movelists](docs/cmd/gen_movelists.md): The movelist pages generator: the build, `--changed`, `--dump-pages`, `--jobs` and `--check` modes
+- [measure_movelists](docs/cmd/measure_movelists.md): The results lines (`RES`) and the stamps of measured moves, and `gen_movelists --stale-measured`
+- [gen_sound_names](docs/cmd/gen_sound_names.md): Fills the sound names files from where each sound is used
+- [gen_source_map](docs/cmd/gen_source_map.md): Writes `docs/source_map/`, the map of the source names
+
 - `util`: the helpers that copy Python behaviour (integers, strings, files, an insertion-ordered string map, a growable string buffer and array).
 - `input_log` and `gen_stamp` (`tests/test_input_log.c`, suite `input_log`): the record of what a run read, the base of "regenerate only what changed".
   `input_log_push(log)` makes a log collect, `input_log_pop` ends it, and the logs form a per-thread stack (a note goes to every pushed log; with none pushed a note does nothing, so no output changes).
@@ -629,135 +651,6 @@ tools/c/build/move_editor_bench.exe --repo . 05 0e 05   # the load bench (below)
   Without a seed it reads `ports/port/tools/dev_patch_seed.hex` under the root, three folders above the program's own folder (`tools/c/build/`).
   Equal to the Python on `manifest.json` and `manifest.sig` of three real patch dlls and a disc folder, with throwaway seeds, and on RFC 8032's test vectors.
   The port's install (`ports/CMakeLists.txt`) runs this program to sign the patch folder, so `tools/c` is built before `cmake --install`; on the installed patch (the default seed) its `manifest.json` and `manifest.sig` equal the Python's.
-- `gen_patch_api`: replaces the former Python generator with `cmd/gen_patch_api.c`.
-  `gen_patch_api NM DC_O OUTDIR [--underscore]` writes `patch_api_gen.h`, `host_api_fill.c`, `dll_thunks.c` and `patch_id.txt` byte for byte as the Python does:
-  the undefined symbols of the port's `dc.o` from `nm -u` (run through `lib/proc` on Windows or a POSIX child process on other hosts), and the patch id hashed from `dc.o` and `dll_thunks.c` (`lib/sha256`).
-  The generated comment lines still name `gen_patch_api.py`, because `dll_thunks.c` is hashed into the id.
-  A failure is one line on stderr and exit code 1, where the Python prints a traceback.
-  Port builds needing the Windows patch API compile and run the C tool automatically on the build machine (see host generators below).
-- `gen_unifont`: replaces the former Python generator with `cmd/gen_unifont.c`.
-  `gen_unifont FONT.hex.gz COMBINING.txt OUT.c` writes the overlays' glyph table from GNU Unifont, matching the Python 3.15 reference `OUT.c` byte for byte.
-  The gzip is read by zlib; the upper case and the NFD decompositions come from GNU libunistring (`u16_toupper` with no language, `u16_normalize`), so the upper-case pairs and decompositions follow libunistring's Unicode version (17.0 with libunistring 1.4.2, the same as Python 3.15's).
-  Windows' own data gives fewer pairs: its NLS calls lack 73 and add 27, its ICU 72.1 (Unicode 15.1) lacks 7.
-  A failure is one line on stderr and exit code 1, where the Python prints a traceback.
-  SDL port builds compile and run the C tool automatically on the build machine (see host generators below).
-- `make_filter_sheet --out PATH [--cols N] [--tile-w N] [--tile-h N] [--box X0,Y0,X1,Y1] LABEL=PATH ...` builds RGB PNG sheets from 24- or 32-bit BMP captures.
-  Its decoded pixels match the Python reference.
-  Compressed PNG bytes can differ across zlib builds.
-- `sprite_export --dat PLxx_DAT.BIN (--spr N[,N...|A-B] | --anim GROUP:ANIM) --out DIR [--color N] [--scale K] [--grid N] [--codes]` writes one PNG per sprite of a character file (`spr_<hex>.png`, and a scaled copy with `--scale`).
-  With `--rotate-poly`, `--pivot`, `--angle` and `--rot-mode nearest|rotsprite|both` it also cuts the polygon out of the sprite, turns it around the pivot and draws it back (`lib/pl_spr_rot.c`), without blending colours; `--poly-preview` draws the polygon and pivot instead.
-  `--codes` also writes `spr_<hex>.txt`, the picture as text: one character per pixel (`.` transparent, a hex digit the colour index, `:` a pixel of another palette line), one grid per palette line, with the coordinates along the top and the left.
-  `sprite_export --dat PLxx_DAT.BIN --recipe FILE --out DIR [--spr ...] [--color N] [--scale K] [--grid N] [--codes]` shows the sprites a recipe adds instead (numbered from its `base_sprites` on), made in memory without writing the character file,
-  with the grid and the text numbered in the coordinates the recipe's steps use.
-  It has no Python original.
-- `sprite_import --dat IN --out OUT --recipe FILE [--verify]` adds new sprites to a character file.
-  The recipe is a tracked text file per character (`data/sprites/char_XX.txt`, format in `docs/SPRITE_TOOLS.md`) with one item per new sprite, in palette indices so every costume colour follows.
-  A `sprite SOURCE ANGLE MODE PIVOT POLYGON` line is an original sprite with one polygon turned as `sprite_export` turns it.
-  An `image FILE X,Y [flip] [bank=N] [colors=RRGGBB,...] [map=RRGGBB:I,...] [alt=MASK.png]` line makes a sprite from a PNG file (read by `lib/png_read.c`, relative to the recipe file's folder; its opaque pixels become palette codes by `map=`, then `colors=`,
-  then a search of palette line `bank` at costume colour 0, and a colour the line has at two indices takes the lower, or the higher where the `alt=` mask PNG is opaque; a colour that maps to nothing is an error naming the pixel; `flip` mirrors the picture and its origin).
-  A `compose BASE` block, closed by `end`, starts from the picture of the sprite `BASE` (an original sprite, or an earlier item of the recipe such as an `image` item, in that item's own pixel grid) and takes it through steps:
-  `turn ANGLE MODE PIVOT POLYGON`, `move POLYGON DX,DY`, `erase POLYGON`, `stripes PERIOD RESIDUES` (the pixel columns whose x modulo PERIOD is one of the digits RESIDUES go), `paste SOURCE ANGLE MODE PIVOT POLYGON X,Y` (a part of an original sprite or of a sprite an earlier item makes),
-  `row X,Y CHARS` (pixels set by hand: `.` leaves one, `0` clears it, `1` to `f` sets that colour index), `bank N` (the palette line of the rows after it) and `origin X,Y`;
-  the words `behind`, `flip` and `only=DIGITS` after a step draw the part only on empty pixels, mirror a pasted part, and take only the pixels of those colour indices.
-  The recipe, the build of the new parts 0 and 1 and the `--verify` checks are in `lib/pl_spr_import.c`, the pictures of the items in `lib/pl_spr_compose.c` (`char_dat_build` calls them too);
-  the cells are cut into 8, 16 and 32 dot squares and packed by `lib/pl_spr_pack.c` (the packer of the cells' LZ, which the game's `lz_unpack` reads), and `pl_dat_assemble` writes the file with parts 0 and 1 grown and the other parts as they were.
-  Old sprite and cell numbers do not change, a second run gives the same file,
-  and `--verify` compares every new sprite with the turned picture (the sprite of a `compose` block or an `image` line with the item made again from the input file and its PNG, palette line and colour index per pixel) and every old sprite with the original file.
-  It has no Python original.
-- `char_dat_build --char XX [--root DIR] [--disc DIR] [--check]` builds a character's `PLxx_DAT.BIN` (`XX` is the id in hex) from the sources, which until now only the move editor's save did, in `lib/pl_dat_build.c`:
-  parts 5 to 8 are compiled from `data/char_XX.c` and its companions with the same calls and arguments as the editor's save (`c_data_load_character`, then `c_data_compile_char_bin`, `_frame_box_bin`, `_hit_box_bin` and `_hit_data_bin` with 128 rows),
-  parts 0 and 1 come from the sprite recipe `data/sprites/char_XX.txt` when it exists (as `sprite_import` makes them) and stay as they are when it does not, and every other part is the file's own.
-  `--root` defaults to the repository found from the current folder upward and `--disc` to `ROOT/ports/build-dist/disc`.
-  The file is written only when the result differs from it, through a temporary file and a rename (so a hard link to the old file keeps the old bytes), and one line says "up to date" or which parts changed, with their old and new sizes.
-  `--check` never writes and exits with status 1 when the file is out of date.
-  It has no Python original.
-- `state_list_check [--root DIR] [--syms FILE] [--max-unlisted BYTES]` checks GekkoNet's state list (`ports/port/naomi/state_min.c` and the supplement `state_mod.c`) against the port build's `gen/dc/state_syms.txt`:
-  it prints the 20 largest bss variables that no line names, and exits 1 when a supplement line names nothing in the build (or names what `state_min.c` or an earlier line names), or when the unlisted bss passes `--max-unlisted` (the constant `MAX_UNLISTED` of the program, 3,200,000 now).
-  The port's install runs it.
-  It has no Python original.
-- `shot_coverage [--out DIR] [ID ...]` measures how well the move runner knows where a move's shots are.
-  It builds the preview of every editor move of each character (`ID` in hex; without one, every character but Abyss, `18`, `19` and `1a`) and writes `DIR/shot_coverage_<id>.txt`, one tab-separated record per line:
-  `M` a modeled move with at least one shot (category, label, input, total, tail, shots, where the shots' positions come from: `anchored`, `differs` or `plain`, and the reason, `-` when none),
-  `S` one line per shot under its move (stem, set routine, first and last preview tick, ticks alive, ticks with x, y and both known, how it ended: `freed`, `left_screen`, `lost`, `cut` or `open`, and the reason of a lost one),
-  `U` a move that is not modeled and has a state played by an effect (category, label, input, status, reason),
-  and last the `T` line of the character's totals (modeled moves, moves with shots, unmodeled moves with an effect, shots, ticks alive, ticks with both known, the five endings, then the moves `anchored`, the moves where the anchored run `differs`, and the shot ticks with x known).
-  Each `T` line, with the id in front, goes to standard output and to `DIR/summary.txt`.
-  `DIR` defaults to `tools/c/build/shot_coverage`.
-  The tracks come from `MovePreview.shots` (the runner records one per shot work in preview runs, and steps the shots alone for up to 600 ticks after the move ends).
-  For a move whose ordinary run has shots and does not know the fighter's x, the preview runs the move a second time with the fighter at its round-start x (`preview_anchor_start`) and takes the shots,
-  the fighter's positions and the tail from that run when it plays the same move (equal total, states, ticks and freeze ticks):
-  `anchored`; when it fails or plays another move the ordinary run's are kept: `differs`, with the reason (`total differs`, `states differ`, `ticks differ`, `freeze ticks differ` or the run's own failure);
-  otherwise `plain` (`x known`, or the runner did not anchor: `x held`, `no facing`, `x unknowable`).
-  It has no Python original.
-  One exception:
-  when the second run followed a shot that sets the fighter's own animation and the ordinary run did not (`RrRoutineRun.shot_anim`), the whole preview (fighter, shots and tail) is the second run's, `anchored` with the reason `a shot sets the fighter's animation`,
-  as the round-start x is the preview's premise:
-  Royal Flush, whose shower cuts the fighter's hold to `cg_ctr` 8 (src/shl28_00.c:926-928) and whose ordinary run loses the type-8 cards on the camera's x first.
-- `hit_audit [--root DIR] [ID ...]` lists what decides a hit's outcome outside its hit row, found in the game's source by its shape and not from a list of moves (`lib/hit_audit.h`).
-  Four kinds:
-  `code`,
-  a character's own code that writes one of the opponent's reaction fields (`ukemi_flag`, `recover_ng_flag`, `dm_no`, `dm_dir`, `dm_lv`, `recover_timer`, `dm_recover_time`, `dm_down_time`, `down_hit_flag`, `down_lift_flag`, `fly_screen_flag`) through a pointer that is not the function's own work;
-  `attribute`, code that gives the attack an `ATR_*` attribute or `ATCK_DIR`; `table`, a row of any table in `src/` whose row type starts with `pl_type` and `atck_no`; `engine`, a line outside the character's own files that names one of its hit rows (`plXX_at_name`).
-  With ids (hex) it prints each finding of those characters with its file and line, the hit rows its function family sets and the states that family plays; without one, a count per character (Abyss left out).
-  A code or attribute finding is tied to a move through its function family: the function, the functions that dispatch to it (three levels up, a dispatcher of more than 12 functions left out) and what those reach (a function more than 4 others share left out).
-  The move editor shows the same findings for the hit row on show ("Also Decided Outside This Hit Row", Knockback & Bounce tab), with what an opponent in the air or lying down takes from the reaction (`dm_tbl`, `src/pl_dmg.c`).
-  It reads the source only: it does not run the game, so it says where an outcome can be decided, not what the outcome is.
-  It has no Python original.
-  The move list's builder takes the rule tables from it:
-  `hit_audit_table_effect` says by a table's name what its rows do to a hit (`soft_down_rules`: the launch without the air recovery; `hard_down_rules`: the bounce ends in a hard knockdown; the others nothing a move list shows, or a table the builder reads itself as the move editor does:
-  `bounce_rules`, `air_hit_rules` and `ground_hit_rules`, through `c_data_parse_bounce_rules`),
-  and `gen_build_page` and `gen_build_refill` (`lib/gen_build_rows.c`) put the resulting reactions in use (`frame_data_reactions_use`, `lib/frame_data.h`) while they build rows, so the on-hit column,
-  the assist details and the properties are what the game makes of the hit on a standing opponent and not only its hit row:
-  a bounce that needs no airborne opponent, and a row of `soft_down_rules`, read `KD`; with a row of `hard_down_rules` the bounce reads `HKD`;
-  a knockdown of `ground_hit_rules` reads `KD` or, hard, `HKD` where the hit's reaction ends lying down,
-  for the row's version (`c_data_ground_down`; the reactions in use hold the light version's in `dm` and the heavy one's in `dm_heavy`, and `frame_data_reactions_version` says which a row is built with);
-  a knockdown that `air_hit_rules` gives against an airborne opponent is the property `Soft KD vs Air` or `Hard KD vs Air` of the row's version.
-  The version is the row's own level or, without one, the one its input's last button gives (`row_rule_level`, `lib/gen_build_rows.c`: LP, LK, MP and MK light, HP and HK heavy, as the game sets `atck_level`), so a normal reads its button's rule.
-  A row whose input names no single button reads the light rule on hit and names both in its properties where they differ (`Hard KD (H)`).
-  The move editor edits both tables in its Knockback & Bounce tab ("Against an Airborne Opponent", "Against a Grounded Opponent"; `editor/app_hit_data.c`), and `c_data_save_bounce_rules` writes each between its two marks in `src/pl_bounce.c`.
-  A bounce that only an opponent in the air takes (`need_air`) is the property `Ground Bounce vs Air` or `Wall Bounce vs Air`.
-  A rule table found in the source that the list in `lib/hit_audit.c` does not name is `HA_EFFECT_UNKNOWN`, and the suite `hit_audit` fails until the list says what it does.
-  The audit's scan of `src/` is not noted in the input logs; `hit_audit_note_inputs` notes the files that hold a table with an effect and the character's header of row names, so a page's stamp depends on those and not on every source file.
-  `hit_audit_shared(root)` keeps one audit per root for the process and reads it again when a file that held a rule table has changed.
-  `hit_audit_pds_conflicts` names every hit row that PDS counts (a non-hyper row outside the `pds_rules` exemption list) while the move's own code writes what PDS takes from a hit (`ukemi_flag`, `recover_ng_flag`, `recover_timer`, `dm_recover_time`, `dm_no`):
-  such a write comes after the hit and puts the property back, so PDS cannot take it.
-  The program prints these after its counts and exits with 1 when there is one, the editor's readout shows the line for the hit row on show, and the suite `hit_audit` fails on any outside reviewed scripted catches and holds.
-  The 20 move-code writes of that day were reviewed on 2026-12-14:
-  Wolverine's and Bone Wolverine's Weapon X, Captain America's Final Justice (3), Shuma-Gorath's catches (4), Captain Commando's Captain Storm, Blackheart's demon hold (4) and Akuma's hold of the air Messatsu Gou Rasen and his follow-up's take-over (3) are scripted catches,
-  holds and finishes that the player cannot cancel and that are not a hit's properties:
-  they stay in code.
-  Hayato's write (`chain08_atck`, the stock game's: the ground recovery of an opponent his chained knock away had sent off, taken each frame while the chain's next attack ran) became a rule on the user's word the same day:
-  hit row `0x4a` is a hard knockdown in `ground_hit_rules` and `air_hit_rules`, and the write is gone.
-- `decl_audit [--root DIR] [--all]` lists the functions that two files of the game's source declare differently (`lib/decl_audit.h`).
-  The game is compiled with `-std=gnu89 -w`, so a prototype that disagrees with its definition is never reported and the call is compiled with the wrong argument or return type.
-  It reads each module as the DC program builds it (`src/*.c` without the files `src/dc` replaces, and `src/dc/*.c` without `strt2.c`; the edits of `board_reads.tsv`, `arg_order.tsv` and `unset_locals.tsv` whose routine is `-` applied), the headers of `include`, `src` and `src/dc`,
-  and the port's `port_prefix.h` and `naomi_host.h`, with `TARGET_DC`, `HOST_PORT` and `BUILD_DATE=20000529` defined.
-  It takes the prototypes, `extern` lines and definitions at file scope, drops the parameter names,
-  and compares the types as the build sees them (`Sint8`, `Uint8`, ... and the plain types by width and sign, `int` and `long` as one, `const` ignored, every pointer one type, `()` matches any parameter list, a declaration that returns `void` agrees with any return).
-  A non-static function is compared across every file with its definition, or with the first declaration when it has none; a static one only inside its own file.
-  A declaration it cannot read (a function pointer, a macro that makes a function) is left out.
-  The allow-list in `lib/decl_audit.c` holds the 23 known differences with their reasons (19 are Capcom's own, 2 are `pl_sub.h`'s paired prototypes that a module selects with a macro, 2 are the wrappers' renames):
-  a difference outside it, an edit row that does not find its text, and an allow-list row that no difference matches any more are failures (exit code 1), so the list shrinks with the code.
-  The results (each failure; with `--all`, the allowed ones with their reason; the counts) come first and are the same on every run; the run metadata (folder, files read, time) follows.
-  The suite `decl_audit` seeds a mismatch into a tree of its own and runs the tool's library on the game's tree (about 1.5 s: not in the fast tier).
-  It has no Python original.
-- `rule_rows_dump --out DIR [--root DIR]` writes what the tools read of the mod's 17 rule tables (`cancel_rules`, `nml_cancel_rules`, `rbeat_chain_len`, `rbeat_rules`, `chain_off_rules`, `nml_from_rules`, `rbeat_cmd_nmls`, `bounce_rules`, `launch_rules`, `hard_down_rules`, `soft_down_rules`,
-  `air_hit_rules`, `ground_hit_rules`, `catch_bounce_rules`, `pds_rules`, `pds_move_opts`, `pds_exempt_installs`) into a folder (`lib/rule_rows.h`):
-  one file `NAME.txt` per table (its rows as the compiler sees them: the file with its `#include "rules/NAME.h"` lines spliced in, comments cut, white space collapsed, one row a line, the sentinel included) and one `reader_NAME.txt` per reader that returns rows (`c_data`'s cancel, reverse beat, chain,
-  From, bounce and PDS parsers, `rbeat_chain_len` through `c_data_parse_rbeat_default`, `nml_cancels_read_rules`, `hit_audit`'s table items).
-  It is the proof of the move of the tables' rows into `src/rules/` (item C1): the dump of the tree before and after must be equal, file by file.
-  The suite `rule_rows_dump` (in the fast tier) dumps the repository's tree, checks that each of the 17 tables is found and that a table read through its include is the same as one written in place,
-  and with `MVC2_RULE_ROWS_BASELINE=DIR` (a folder from an earlier run of the tool) compares every file with it and names each one that differs;
-  it ends with its results, then its run metadata.
-  `rule_rows_dump --dups [--root DIR]` is the same-key check (`rule_rows_dups`):
-  in a table where the first row that matches decides (`rbeat_rules`, `rbeat_cmd_nmls`, `bounce_rules`, `launch_rules`, `hard_down_rules`, `air_hit_rules`, `ground_hit_rules`, `catch_bounce_rules`, `pds_move_opts`) two rows with the same key leave the second dead,
-  and a union merge of two branches' rows keeps both;
-  `rbeat_chain_len` is indexed by `pl_type`, so each of its rows must carry its own type in hex at the start of its comment.
-  It lists each finding and exits with code 1 when there is one.
-  `rbeat_cmd_nmls` rows of one group (Anakaris's j.1K and j.3K) are one move reached twice and are not findings.
-  The suite `rule_keys` (fast tier) runs it on the repository's tables (none allowed) and on scratch roots built to hold each kind of finding.
- Akuma's two writes in `kuujin_hard_down` repeated the row of `air_hit_rules` and would have undone a PDS step:
- they are gone since the same day, after the measurement against an airborne dummy read `HKD` for `j236LK` with them and again without them (the function still stops the dive's loop from hitting again).
 
 - `gen_build_timing`: the timing half of `tools/gen_movelists.py` (`disp_name` through `fill_timing`, lines 211 to 1326) in `lib/gen_build_timing.c` and `gen_build_timing2.c`, with `gen_build_timing.h` the interface the rows half calls.
   It holds:
@@ -768,9 +661,6 @@ tools/c/build/move_editor_bench.exe --repo . 05 0e 05   # the load bench (below)
 
   Equal to the Python on the replay of every `fill_timing` call of the generator's page build (59 characters, 2,199 calls, the whole row after each call and the log lines it adds).
   The routine runs use the full hooks (core, float, effects).
-- `mod_version`: the former `tools/version.py` (deleted after `bd9d7e3`), the mod's version `v0.A.B.C.D` in `VERSION` (read with the Python's check of the form and its `repr` in the message, show, the four bumps, `tag`).
-  `mod_version_tag` runs git only when `ROOT/.git` exists and `git rev-parse --show-toplevel` reports ROOT itself, so git never acts on a parent repository, and git runs without `GIT_DIR`, `GIT_WORK_TREE`, `GIT_COMMON_DIR`,
-  `GIT_INDEX_FILE` and `GIT_OBJECT_DIRECTORY` (stricter than the Python, which passes them on). git is started with `CreateProcessA` and `CREATE_NO_WINDOW`.
 - `move_catalog` part 2: `move_catalog_derive.c`, `move_catalog_build.c` and `move_catalog_ovr.c` (declared at the end of `move_catalog.h`) port the second half of `move_catalog.py`, from `_derive_move` to the end:
   deriving a move, stances and variable counters, naming, forms, `build_catalog`, and the override files (`load_overrides`, `save_overrides`, `dump_overrides`, `apply_overrides`).
   The retained comparison printers are in `tests/fixtures/dump_catalog2.c` and its header.
@@ -895,10 +785,6 @@ tools/c/build/move_editor_bench.exe --repo . 05 0e 05   # the load bench (below)
   `build_move_tree` takes the movelist rows (`SgEditorMove`, the 8 fields `_Builder` reads), the throw specs, the throw kinds and the chains as arguments: the editor supplies them through `editor_data` and `frame_data`.
   The sets `MoveTree.anims()` and `hit_rows()` come back sorted.
   `state_groups_branch.c` (new C, no Python behind it) splits a move entry into its Ground and Air branches from the catalog's stances and the move's `{ X, jX }` jump table (`state_groups_split_branches`).
-- `art_gdip`: the two art programs on Windows GDI+ (`gdiplus`, linked in `CMakeLists.txt`), the C ports of the former `tools/dm0c_netplay_art.ps1` and `tools/sel_label_art.ps1` (both deleted after `8441df9`): `dm0c_netplay_art` (`art_gdip_dm0c_netplay`) and `sel_label_art` (`art_gdip_sel_label`).
-  Each System.Drawing call of the former scripts goes to the flat GDI+ function .NET calls, with .NET's arguments; GDI+ starts as .NET 11 starts it (`GdiplusStartupInputEx`, version 2).
-  The programs are `dm0c_netplay_art [--disc-dir DIR] [--preview FILE] [--root DIR] [--out FILE]` and `sel_label_art [--preview FILE] [--root DIR] [--out FILE] [--header FILE]`; their files are equal, byte for byte, to what the former scripts wrote with pwsh 7.7 on .NET 11.
-  `tests/test_art.c` compares them with the tracked files and skips without Arial or the disc files.
 - `flash_call`: `move_editor/flash_call.py`.
   This is the routine call that starts a hyper's super freeze (`flash_call_find`, with `flash_call_why_none`).
   It stands on `code_timing` and `csrc`.
@@ -924,39 +810,6 @@ tools/c/build/move_editor_bench.exe --repo . 05 0e 05   # the load bench (below)
   The game starts minimized without activation (`SW_SHOWMINNOACTIVE`), the server with `CREATE_NO_WINDOW`.
   `mvc2tools` links `winhttp` and `ws2_32` for it.
 - `proc` also starts a child without waiting (`proc_spawn`, `proc_wait`, `proc_poll`, `proc_kill`, `proc_close`), with a show-window value, creation flags and NUL or no standard handles.
-- The programs `test_netplay_e2e` and `test_netplay_match [match|ahead|spoof|openfail|kill|desync ...]` are the two netplay tests.
-  They start the game (and the first also `netplay-server.exe`), so they are not part of `tools_c_tests`.
-  `--dump DIR` starts nothing and writes the synthetic replay, `without_played_at` of it and the forged packets, one file each.
-  Each was run once for real on 2026-11-26: `test_netplay_match` passed its six scenarios (exit 0, 1278 s) and `test_netplay_e2e` its six steps (exit 0, 45 s).
-  Both drive GGPO.
-  `test_netplay_gekko [--report FILE] [rollback|delay|lag|desync|stress|trace|patch|patch_old|patch_mix|play_mix ...]` (all by default) is the third:
-  it tests the game's own GekkoNet session (`ports/port/net/net_play.c`) with two copies of `mvc2dc.exe --host PORT` and `--join 127.0.0.1:PORT` (one process with `MVC2_NET_STRESS=8` for `stress`), a test run with its own `MVC2_CONFIG` folder and `MVC2_NET_LOG` file for each side,
-  a fixed `MVC2_CLOCK` and a press list that reaches a fight.
-  The scenarios are `rollback`, `delay` (`MVC2_NET_MODE=delay`), `lag` (`MVC2_NET_LAG=40,15,5`), `desync` (`MVC2_NET_TEST_DESYNC` on side 2: both sessions must find the difference and end), `stress`,
-  `trace` (side 1 alone with `MVC2_GUARD_TRACE=1` and `MVC2_HOP_TRACE=1`: the two sides still agree, as the trace variables are not in the state list),
-  `patch` (both sides started with `--patch <the default patch>`, whose DLL is linked from the same `dc.o` as the executable and so shares its state names),
-  `patch_old` (both sides on another patch of `ports/build-dist/patches`: each refuses before it connects, in words that name the patch, and no session starts),
-  `patch_mix` (the host on the default patch's DLL, the joiner on the executable's own program: the hello carries where the program runs from, so the host refuses it) and `play_mix` (the host with `MVC2_PDS_TEST=1`, one of the 14 switches that change play, the joiner without:
-  the hello carries a hash of them, so the host refuses it);
-  each session scenario checks the two `mvc2.log` files (session opened and started, the two sides' data agree, the state list read, no `frame N differs`, `0 desyncs`, an end line, no `can't be kept`, no time-out) and that the two checksum logs agree on every frame both have.
-  It ends by writing a report in two sections, Results (each scenario and check, PASS or FAIL, the same on every run) and Run metadata (times, ports, frame, rollback and checksum counts, the build),
-  to `FILE` or `report.txt` in its scratch folder (the last line printed says where; `NETGEKKO_KEEP` keeps the logs and `NETGEKKO_FRAMES` sets `MVC2_FRAMES`).
-  It exits 1 when a check failed.
-  A scenario takes about 60 to 130 s.
-  First run, 2026-12-16 (v0.6.83.3.8, the default press list, 4600 frames): `delay` (twice) and `desync` pass;
-  `rollback` (twice), `lag` and `stress` fail on `frame N differs` at 3803 to 3808, just after the press list's `b1` of frame 3800 (defect A7: `PLAYER_WORK` was 0x5a8 bytes, so the state list compared the wrong bytes).
-  On v0.6.84.5.2, with B9 (`PLAYER_WORK` is 0x5a4 again), `rollback`, `lag` and `stress` pass.
-- `test_training_settings [--report FILE] [--baseline REPORT] [--char XX] [--patch ID]` is the check of the training settings that `mvc2.cfg` keeps (`ports/port/training/training_persist.c`), run by hand with the port installed (it starts the game, so it is not part of `tools_c_tests`).
-  For each state of `training_limitless_ctags` it writes a scratch config folder whose `mvc2.cfg` holds every keyed setting at its highest value (`tr_stance=3`, `tr_dummy_guard=2`, `tr_air_recover=1`, `tr_dummy_change=1`, `tr_damage_disp=1`, `tr_renda_level=7`, `tr_damage_level=3`, `tr_game_speed=2`,
-  `tr_delay_hyper_free=1`, `training_gauge=infinite`),
-  starts `mvc2dc.exe --training-char=XX` (default `00`) as a test run (hidden, minimized without focus; `MVC2_FRAMES`, `MVC2_CLOCK`, `MVC2_RENDERER=soft`, `MVC2_TRAINING_PERSIST=1`,
-  its own `MVC2_CONFIG`) and reads the `training_persist: settings blob N bytes, fnv1a H, tail ...` line the host logs once at the first live fight.
-  It checks the 11 tail bytes against the values it wrote and, with `--baseline REPORT` (the report of an earlier build), the blob's length and FNV-1a hash against that report's: the blob of a canonical boot must stay byte for byte what it was across a refactor of the settings code.
-  It ends by writing a report in two sections, Results (each case's length, hash, tail and checks, PASS or FAIL, the same on every run) and Run metadata (times, patch id, scratch folder),
-  to `FILE` or `report.txt` in its scratch folder (the last line printed says where; `TRAINSET_KEEP` keeps the folders, `TRAINSET_FRAMES` sets `MVC2_FRAMES`, default 1800).
-  `--patch ID` starts the game on another patch of `ports/build-dist/patches`: an older one has no settings table (ABI 14), so the host's own numbers stand in for it and the tail must still be the same; its blob hash is not the default patch's, so give no `--baseline`.
-  It exits 1 when a check failed.
-  A case takes about 15 s.
 - `routine_run`: the C port of `move_editor/routine_run.py`, the integer core (the float and effects stages install their hooks through `routine_run_hooks.c`).
   `routine_run.h` is the contract the machine, the float stage and the effects stage build on:
   the statuses (`RrStatus` and `routine_run_err` for the six exception classes), the values (`CalcVal` kinds), the works (`RrWork`, `Local`, `Scratch`, `OpaquePtr`, `VsSys`, `ScrWork`, `Fn`, `Tbl`), the ops tables (`RrWorkOps`, `RrScratchOps`, `RrFxOps`), `RrMachine`, `RrRoutineRun`, `RrHooks`,
@@ -1064,130 +917,6 @@ tools/c/build/move_editor_bench.exe --repo . 05 0e 05   # the load bench (below)
   517 matches on 2026-12-17 (a figure to compare with, not a limit: what the existing special cases add up to, most of them in `routine_run_machine.c` (128), `move_preview.c` (89), `routine_run_run.c` (76), `routine_run_float_eval.c` (69) and `gen_build_timing.c` (53);
   `git grep -c -E 'char_id == 0x' -- tools/c/lib` gives the same count per file).
   The engine's own numbers stay the way to see a disagreement: `shot_coverage` and the mismatch reports show where the runner's preview leaves a measured row.
-- `gen_movelists`: `tools/gen_movelists.py`.
-  The first half (`build_page` and everything above `row_props`) is `lib/gen_build_rows.c` (`gen_build.h`) on the timing half `gen_build_timing`.
-  The second half (from `row_props` to the end: the page types, the page texts, `INDEX.md`, the port's `.ml` files, the measure jobs, the overlay of the measured results and the mismatch report `docs/movelists/mismatches/`) is `lib/gen_page.c`, `gen_render.c`, `gen_merge.c` and `gen_outputs.c`.
-  A move whose override has `"strength_versions": true` keeps its versions as rows even when they read the same.
-  A move whose override lists `command_versions` (Mega Man's and Roll's Special Weapon Change: one entry per command with its `id`, `command`, `name` and the tlocal field its `_ck` routine `sets`) gets a row per command and strength,
-  `<move>: <command name> (<strength>)` with the command's own input and the move id `<key>.<id>:<version>`, and the row's recipe carries the field as `command_sets` (`build_command_versions`).
-
-  The program has four modes:
-  - `gen_movelists [--chars IDS] [--out-root DIR] [--repo-root DIR] [--disc DIR] [--merge-measured PATH] [--no-measured] [--jobs N]` builds the pages from the character data, the catalogue and the calculator and writes the outputs.
-    A character whose page fails gets a `WARN` line and a page with the note `generation failed: …`.
-    `--pages DIR` takes the pages from JSON files instead.
-  - `gen_movelists --changed [--chars IDS] [--out-root DIR] [--repo-root DIR] [--disc DIR]` builds the characters in IDS and every character whose stamp is not current, writes their files and updates the shared indexes,
-    and prints `changed: <ids>` (`changed: none` and nothing else when every stamp is current: no file is touched).
-    It takes no `--no-measured`, `--merge-measured`, `--pages` or `--check`.
-    A selection of exactly the 59 characters runs as a full build and rewrites the indexes from scratch.
-    A missing main index or a missing or stale `<out-root>/tools/movelist_stamps/shared.txt` selects all 59, including the first incremental run under an existing out-root without the shared stamp.
-    The shared stamp records the state of both `docs/movelists/INDEX.md` and `docs/movelists/mismatches/INDEX.md`.
-    With no measured folder, a normal build clears old mismatch reports for the characters it rebuilt if the report folder exists.
-    Every build run (full, `--chars`, `--changed`) writes the stamp of each character it built to `<out-root>/tools/movelist_stamps/char_XX.txt` (untracked, `/tools/movelist_stamps/` in `.gitignore`; the format is `lib/gen_stamp.h`):
-    the reads made before the loop (Ryu's `PL00_DAT.BIN`, the bounce rules), the reads of the character's page build and of its rendering (including `tools/movelist_measured/char_XX.txt` of the out-root), the generator's own executable, and, noted right after they are written,
-    the character's own outputs (the `.ml`, the text page, the jobs file and its mismatch report `char_XX.json` and `.md`), so an output deleted or changed by something else makes the character stale.
-    A stamp counts only for the out-root it was written for: one that does not list the character's `.ml` under the out-root being checked (a stamps folder copied from another out-root) is not current.
-    A character whose page failed gets no stamp.
-    A run that does not use the out-root's own measured results (`--no-measured`, `--merge-measured`, `--pages`) writes no stamp and removes those of the characters it builds.
-    A stamp made for another `--repo-root`, `--disc` or generator program (another canonical path to the executable, such as a copy in another worktree) is not current.
-    The selection is `gen_outputs_changed_chars` (`lib/gen_outputs.c`), the function `--changed` calls.
-    The 59 checks run inside one check run (`input_log_check_run_begin/end`, `lib/input_log.h`):
-    while it is open, `input_log_file_state_cached` (the F check), the folder listings (`input_log_hash_dir`, and the listing and the per-file tag masks of `input_log_char_tag_scan`) and `input_log_value_compute` answer each path, folder or value from the first computation, so `src/pl_bounce.c`,
-    which 59 stamps list, is stat'ed once, the listing of `src/*.c` that the 59 T entries hold is made once, each source is scanned for tags once, and a V entry shared by stamps is computed once;
-    `repo_values_validate` (the check that the files the index scanned are unchanged) also runs once per run, and the index is built at the first V entry that needs it.
-    The answers are dropped at the end of the run (the editor never opens one, so its checks look at the disk every time), and a file changed during the run is not seen by it.
-    A stamp is searched as text for the three required F entries (`pl_bounce.c`, `PL00_DAT.BIN`, the executable) instead of being parsed into a log first.
-    The check is split into the spans `gen.changed.files`, `.dirs`, `.tags`, `.values` and `.validate` (sums over all stamps, `gen_stamp_check_spans_note`; the file checks made by `.validate` are also in `.files`).
-    On an unchanged tree of 59 stamps the check took 4.1 s before and 1.0 s after (the 0.6 s left is the repo index built once for the V entries, the 0.2 s of tags is each source read once, measured on 2026-12-02 with other builds running).
-    The suite `pages_changed` (`tests/test_pages_changed.c`) runs the built `gen_movelists` on a copy of the inputs under `test_tmp()`:
-    a full run, `--changed` with nothing changed (nothing built, no file touched), after a touch of `src/s_pl05.c` (`05` only), after an overwritten page of `05` (`05` only), and after a value edit of its overrides, whose tree equals a second full run's byte for byte.
-    It checks that either damaged index selects all 59, a full incremental rebuild repairs the index and removes stray jobs files, and starting the same executable through another case or 8.3 spelling leaves all stamps current.
-    It also checks that a subset run clears stale reports for a rebuilt character when the measured folder is gone;
-    the selections for a touched `src/pl_bounce.c` (the characters whose stamps list it: all 59) and for another size of the executable's entry (all 59) and for the executable at another path (all 59) call the library function and build nothing,
-    as do the selections for a touched `PL05_DAT.BIN` (`05` only) and a touched `data/char_05.c` (none: no page reads it);
-    the stamp of `05` written by a cold `--changed` run lists the same F, D, T and V entries as the one of the full run.
-    It also runs `--chars 00,05,22` with `--jobs 1` and twice with `--jobs 2` (the second split by the times the first left): the trees are equal byte for byte and the stamps of the three equal the `--jobs 1` ones (the entries under the out-root without their states), each with its `.ms` file;
-    and `--chars 05,22 --jobs 2` with an empty repository folder (no `data/char_00.c`), where both children fail: exit code other than 0, both characters named on the standard error, no page, INDEX.md or stamp written; `--dump-pages` with `--jobs 2` writes the same page files as `--jobs 1`;
-    the `gen.jobs` span shows that `--jobs 2` started children and `--jobs 1` did not; and one full run with the child of `22` (and the characters of its share) failing on purpose: exit code 1, their files are as they were, INDEX.md is unchanged, their stamps are gone and no other character is stale.
-  - `--dump-pages DIR` writes the built pages, one JSON file per character, in the Python dataclass's field order, and beside each `char_XX.ms` (the milliseconds its build took); with `--dump-inputs` also `char_XX.inputs` (the stamp text of its input log).
-    An in-process run that dies after it found the repository (the children, which get `--repo-root`, are such runs) leaves its message in `DIR/error.txt`; a parallel `--dump-pages` parent that dies writes no `error.txt`: it removes its temporary folder and prints the message on the standard error.
-    These files are what the children of `--jobs` hand to the parent.
-  - `--jobs N` (1 to 64; when `--jobs` is not given, `default_jobs` in `cmd/gen_movelists.c` honors `MVC2_GEN_JOBS` when in `1..64`, else `GEN_JOBS_DEFAULT` 4: a full `--no-measured` run with known times took 47.4 s at 2, 34.4 s at 4, 35.0 s at 6 and 34.3 s at 8; character `21` alone is about 25 s,
-    so more than 4 gains nothing and 4 starts the fewest processes) builds the pages in N hidden child processes (`CREATE_NO_WINDOW` through `proc_spawn`, a job object that ends them with the parent),
-    in every build mode (full, `--chars`, `--changed`).
-    A run whose build set has fewer than two characters, or `--jobs 1`, builds in the process itself with no child.
-    The parent splits the characters into min(N, characters) shares: by the build times of the last runs, heaviest first onto the share with the least load (a character with no time counts as the mean of the known ones), else interleaved.
-    The times are kept one small file per character, `<out-root>/tools/movelist_stamps/char_XX.ms`, written by every run that builds pages (stamps or not; not by `--pages`).
-    Each child runs `--chars <share> --dump-pages <temp>/gen_movelists_<pid>_<tick>/job<k>` (with `--dump-inputs` when the run writes stamps);
-    the parent loads the pages and reads each character's `char_XX.inputs` back into the log of that page (the states are those of the first read in the child; the parent's own executable entry is the state it had before the children started), then renders and writes every output once,
-    as in a run without `--jobs` (paths use the system code page in the generator and are converted to UTF-8 when launching its children):
-    its own reads while rendering are added to that log, its outputs take their state after its write, and the stamp is written from it.
-    The stamp of a character equals the one a `--jobs 1` run writes (the suite `pages_changed` compares the stamps of `00`, `05` and `22` and the written files of both).
-    A `WARN` line of a failed page is printed by the parent, in character order.
-    If a child fails (exit code other than 0, or no page), the parent names its characters on the standard error (with the child's message from `error.txt`), writes nothing for them,
-    writes the characters of the other children as a subset run (so the old files of the failed ones stay as they were, and INDEX.md keeps their entries when INDEX.md existed before the run; when it did not, the new INDEX.md lacks them),
-    removes the stamps of the failed characters (so the next `--changed` builds them again) and exits with 1;
-    when every child failed it writes nothing at all.
-    A parent that dies removes its temporary folder; folders of killed runs more than a day old are removed at the next parallel run.
-    `--jobs` with `--check` or `--pages` is a usage error (exit 2).
-    With `--dump-pages` it builds the pages in children the same way (the children are given `--jobs 1`), takes the times that guide the split from the `char_XX.ms` files of the dump folder,
-    writes the pages and `.ms` files there and exits 1 when a child failed (the characters of the failed children get no page);
-    the page files equal those of a `--jobs 1` dump (each `.ms` file holds its own run's time).
-    The environment variable `MVC2_GEN_TEST_FAIL_CHAR=<hex id>`, read only by a `--dump-pages` run that builds in process, makes it die when its characters include that id: the tests use it to fail one child on purpose.
-    The spans `gen.jobs` (the children running) and `gen.load` (reading their output) show in `MVC2_TIMING`.
-  - `gen_movelists --check [--chars IDS] [--out-root DIR]` is the output validation mode (`check_outputs`), with the Python's lines and exit code (`CHECK PASS N characters`).
-
-  A full run removes a stale character file.
-  A `--chars` run writes only its characters and the indexes.
-  The built pages equal the Python's byte for byte on the 59 characters.
-  The earlier full parity run (`59 characters, 1853 rows, 594 mismatches`) wrote the 356 tracked files byte for byte, and full and subset out-roots matched the Python reference.
-  That run took about 90 s, against about six minutes for the Python.
-- `measure_movelists`: a results line (`RES`, tab-separated) has eleven fields and, since 2026-12-14, a twelfth: the measured outcome against an opponent in the air (a reaction's name, `-` when the move did not touch him, empty when not tried; a line written before it reads as not tried).
-  The tool keeps each line as the game wrote it.
-  `gen_movelists` works out what the data gives for the same (`gen_build_air_outcomes`, `lib/gen_build.h`: the page is built once more with the reactions of the air stance, `dm_tbl`'s third row through `hit_audit_handler`, any bounce of `bounce_rules` and `soft_down_rules`;
-  a knockdown of `air_hit_rules` is read from the row's own properties),
-  only for a character that has such a measurement, and a difference is a mismatch of its own:
-  the entry's `computed` and `measured` get an `air` value and the report a `vs air` line.
-  A thirteenth field is the same against an opponent lying down (`OTG`, `Snap`, `Hold`, `-`), with `gen_build_down_outcomes` for the data's side (`dm_tbl`'s fourth row: nearly every reaction is the hit on a lying fighter, `dm_air`; the rule tables do not apply there),
-  the entry's `down` value and the report's `vs downed` line.
-  Whether a move reaches a lying body at all is not in the data, so `-` is never a mismatch.
-  The move editor shows both measured outcomes in the status line under its Live `[C]`/`[M]` grid (`vs air: HKD`, `vs downed: OTG`),
-  beside what the data on show gives when that is another (`editor_data_live_outcome`: the move's row computed once more with that stance's reactions, from the unsaved data), and then turns the line to the warning colour (`editor/app_dock_play.c`, `live_outcome_diff`).
-
- The former `tools/measure_movelists.py` (deleted after `bd9d7e3`) in `lib/measure.c` and the program `measure_movelists` (
-`--moves KEY[,KEY...]`, `--chars`, `--all`, `--batch N`, `--timeout SECONDS`, `--no-gen`, `--out-dir DIR`, `--p2 A,B,C`, `--cancel-file PATH`).
-`--timeout` is the seconds one batch may run (default 600; six characters, the default batch, took up to about 200 s on 2026-12-14).
-A batch that ends badly (its time limit, a crash) is a PROBLEM line and exit code 1; in a `--chars` or `--all` run a character it left with only some of its rows gives none, so its file keeps its earlier rows, and a second PROBLEM line names it (`drop_cut_characters`, `lib/measure.c`);
-a `--moves` run keeps every row it got.
-With `--cancel-file PATH` the run stops once PATH exists (looked for before each batch, and by `measure_run_batch` while the game runs, which then ends the game): nothing is written or regenerated, and it prints `CANCELLED` and exits with code 3 (`MeasureRun.cancelled`).
-With `--out-dir DIR` only the run's rows are written, one `DIR/char_XX.txt` per character (`measure_results_path` gives the name, `measure_read_results` reads the folder), replacing a measured character's earlier file there, with no merge into `tools/movelist_measured/` and no regeneration.
-`--p2 A,B,C` (checked by `measure_parse_team`: three hex ids `00` to `3a`, else exit code 2) reaches the game as `MVC2_MEASURE_P2` through the `MeasureGameOptions` that `measure_run_batch` takes as its context.
-After new results it regenerates with `gen_movelists --repo-root ROOT --out-root ROOT` plus the arguments of `measure_regen_args` (`lib/measure.c`): `--chars IDS` (the measured characters, as the Python does) for `--moves`;
-`--changed --chars IDS` for `--chars` (IDS: the requested characters that have a jobs file; an id without one is only reported as a PROBLEM), which rebuilds the measured characters and every character whose stamp is not current (see `gen_movelists --changed`),
-so a Measure & Update of one character costs one character's build;
-no extra argument for `--all`, which rebuilds all 59.
-The batches, the parsing and merging of results, the move selection and the summary equal the Python's on the tracked jobs and results.
-The game launch (`proc_run` with `SW_SHOWMINNOACTIVE`, the Python's environment plus `MVC2_ARMFAST=1` (the sound CPU's table scans run many turns at once and the driver's call (push, nop, branch) runs as one step, with the same registers, flags and cycle count: `measure_game_env`),
-the last line of the game's standard error as the batch note) was run once,
-for one move (`--moves 00:norm_5lp --repo-root ROOT`), before `MVC2_ARMFAST`:
-the result and the regenerated outputs equal the tracked ones.
-With `MVC2_ARMFAST`, one Strider measure (`--chars 05`) took 21.5 s in the game instead of 25.1 s, with rows byte-equal to the earlier measure.
-`measure_game_env` also sets `MVC2_SOUND=0` (the sound emulation off, as the frame-capture runs have it): the same measure took 7.7 s, with equal rows (`MVC2_SNDNATIVE=1` alone: 20.1 s).
-With the sound off no sound CPU runs, so `MVC2_ARMFAST` matters only for a measure run with the sound back on.
-The `measure` suite also runs the built CLI against stand-in game and generator processes.
-It checks the environment passed to the game, the arguments used for regeneration in all three selection modes, `--out-dir` (rows under the folder, the tracked results byte-identical, no regeneration), `--p2` and its usage errors,
-`--cancel-file` (a stand-in game that creates the file and waits is stopped at once, and a file there before the run starts no batch: exit code 3, the tracked results byte-identical), and an accented repository path on Windows code page 1252.
-One whole-roster measure (`--all`, 366 s) with both settings gave rows equal to the tracked ones for all 59 characters (compared after sorting: the merge, not the game, sets the order).
-- `measure_movelists`' stamps and `gen_movelists --stale-measured`: the game writes `BUILD<TAB>patch id` (`patch_dll_active_id()`, `training_measure_run_cli`) after its `MVC2MRES 1` line; every reader but `measure_build_id` skips it.
-  `measure_run` (`stamp_fresh_rows`, `lib/measure.c`) puts a line `STAMP<TAB>patch id<TAB>data hash<TAB>job hash` before each fresh `RES` row of a batch:
-  the id from the `BUILD` line, the first 16 hex digits of the sha256 of the character's `PLxx_DAT.BIN` in the disc folder the game used (`measure_data_hash`), hashed before the launch and again after the run (the rows stay unstamped when it changed),
-  and the first 16 of the sha256 of the row's `JOB` line (`measure_job_hash`).
-  A batch with no `BUILD` line (an older game) gives rows with no stamp.
-  `measure_parse_results` keeps the stamp with its row (`MeasureResult.stamp`), `measure_merge_results` and `measure_merge_moves` carry it, a row measured again replaces the old row whole (its stamp too, even with none), and `measure_render_results` writes the stamp before its row,
-  so a file with no stamps renders byte for byte as before.
-  `gen_movelists --stale-measured [--chars IDS] [--out-root DIR] [--repo-root DIR] [--disc DIR] [--patch-id ID]` writes no page, stamp or measured file;
-  it reads the build's patch id from `ports/build/gen/patch_api/patch_id.txt` under the repository root (it names the file; `--patch-id` overrides), hashes each character's `PLxx_DAT.BIN` now, and prints per character with a measured file its rows and how many have no stamp,
-  a changed data hash (the character's data changed, whatever the patch), a changed patch id (the engine changed) or are current (`measure_stale_count`, each row in one class, the data hash tested first), then a total line.
-  The measured files tracked today have no stamp.
 - `c_data`: the character data reader and writer of `c_data.py`.
   It parses `data/*.c`, `include/plXX_def.h` and `src/s_plXX.c`, compiles the four character binaries, edits boxes, and saves the `.c` files and the tables in `pl_act.c`, `pl_bounce.c`, `pl_com.c` and `pl_pds.c`.
   Every saver writes the line ends its file has now (CRLF when the file holds a CR, else LF; a new file gets LF: `util_write_text_like`), so a Save in a tree that holds LF changes no byte but its own;
@@ -1216,16 +945,6 @@ One whole-roster measure (`--all`, 366 s) with both settings gave rows equal to 
   reading, writing through a temporary file, the generator's merge (a `heard` name stays), a person's rename, the numbers a bank file has an entry for and which numbers of a bank play nothing (read from its data as the driver reads it; nothing is decoded).
   `sound_names.h` says what a frame's `se` number and the code's voice and effect numbers mean.
   The suite `sound_names` covers it.
-- `gen_sound_names [--root DIR] [--out DIR] [--char N]...`: fills the names files from where each sound is used (a move's frames or code, another animation's frames, a call in the character's code or the shared code); `cmd/gen_sound_names.c` says how a name is made.
-  Running it again keeps every `heard` name.
-  A number that plays nothing is named "empty" when nothing uses it, and keeps its name with a `# silent:` comment under it when something does (a `heard` line gets the comment too); "unused" is a number with a recording that nothing was found to use.
-  Without a bank file nothing is said of silence.
-  A whole-cast run takes about two minutes and is the only one that writes `effects.txt`.
-- `gen_source_map [--root DIR]`: writes `docs/source_map/`, the map of the source names:
-  `README.md` with the name patterns, a line for each shared file of `src/`, `src/dc/`, `include/` and `data/` (not `src/lib/`) and the list of characters, and `characters/XX-NAME.md` with each character's code, headers and data.
-  A file's line is the first paragraph of the comment it opens with (`include/button_timing.h`, which the move editor keeps to one line, has its line in the program).
-  The character names are `constants_characters`'.
-  Run it from the root after a file is added, renamed or its opening comment changed; a run on the same sources writes the same bytes.
 - `sound_render` (`sound/`, in `mvc2sound`): one voice or effect of the disc made into stereo samples by the port's emulated sound hardware, without the game and without a sound device; the clip as a WAV file in memory.
   Two renders of one sound can differ by a few samples of timing.
 
