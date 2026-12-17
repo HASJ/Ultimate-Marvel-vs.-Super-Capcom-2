@@ -12,9 +12,15 @@
  * RepoIndexAliasTests.test_an_alias_or_a_cast_of_the_parameter_counts, and the three RefineTests) and the sweep of
  * EveryInitTests, with the Python's literals.
  *
- * Some answers pin source line numbers, which move when the source files gain or lose lines. Run with CT_REPIN=1
- * to rewrite, in ct_cases.inc, the line numbers of every case whose answer differs from the file only in them; then
- * build and run again (the compiled array still holds the old numbers). */
+ * Some answers say where in a source a thing is (`line=N`, `name:N`). In a case on a file of src/ those numbers are
+ * relative, `line=@7` and `name:@7`: the offset from the first line of the function named by `func="..."` or `name`,
+ * so an edit above the function moves nothing; a line outside its function, and every case on text inside the case,
+ * stay absolute. The test compares a row that holds an `@` with the relative form of the engine's answer, and a row
+ * that does not with the absolute one. When a case fails and only its numbers differ, the test says so: CT_REPIN=1
+ * rewrites, in ct_cases.inc, the numbers of every such case; then build and run again (the compiled array still holds
+ * the old numbers). CT_RELATIVIZE=1 does the same for a row of a file of src/ that still holds absolute numbers, which
+ * it writes as relative ones. Both are in fixtures/line_pins.c, with the tests of the helpers (test_line_numbers,
+ * test_relative_numbers) below; test_flash_call.c uses them for fc_cases.inc. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

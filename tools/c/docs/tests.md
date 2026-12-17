@@ -52,9 +52,25 @@ The suite `runner_shares` checks this with two top-level runs at once (its helpe
   `gen.changed` (the stamp check of `gen_movelists --changed`, with the sums `gen.changed.files`, `.dirs`, `.tags`, `.values` and `.validate` of its entry checks), `gen.char.<hex id>` (`gen_build_page` of one character in `gen_movelists`) and `gen.outputs` (the writers);
   `measure.gen_before` (the editor's `gen_movelists.exe --changed --chars XX` run before a measure, `editor_data_measure_and_sync`), `measure.batch` (each game run of `measure_run`) and `measure.gen_after` (`measure_movelists`' regeneration of the pages).
   Child processes inherit `MVC2_TIMING`, so a measure's `gen_movelists` and the editor's spans share one file.
-- `tests/fixtures/` contains 19 comparison support files (9 C sources and 10 headers) retained solely for `tools_c_tests`; none is linked into `mvc2tools` or a production command.
-  The nine suites using them are `code_timing`, `code_timing_reader`, `flash_call`, `move_catalog1`, `move_catalog2`, `routine_run_expr`, `shot_hit`, `state_groups` and `throw_states`.
+- `tests/fixtures/` contains 23 support files (11 C sources and 12 headers) retained solely for `tools_c_tests`; none is linked into `mvc2tools` or a production command.
+  Nine of the sources are comparison printers; the other two are `line_pins` and `src_pin` (see "Pins" below).
+  The suites using them are `code_timing`, `code_timing_reader`, `flash_call`, `move_catalog1`, `move_catalog2`, `move_preview`, `rearm`, `routine_run`, `routine_run_expr`, `shot_hit`, `state_groups` and `throw_states`.
   CMake discovers the sources with its globs.
+
+## Pins: where a test says a thing is in the source
+
+- A test names a thing of the game's source by function and statement, never by the line number of its file: a line moves with every edit above it, a function stays where it is until it is renamed.
+  The expected answers of `code_timing` (`tests/ct_cases.inc`) and `flash_call` (`tests/fc_cases.inc`) hold `line=@N` and `name:@N` in a case on a file of `src/`: N is the offset from the first line of the function (`func="name"` beside `line=`, or the `name` before the colon).
+  A line outside its function, a file name (`s_pl27.c:2918`) and every case on text inside the case stay absolute.
+  The tests compare a row that holds an `@` with the relative form of the engine's answer (`line_pins_relativize`, `tests/fixtures/line_pins.c`) and a row that does not with the absolute one.
+- When a case fails and the answers differ only in their numbers, the test says "only line numbers differ".
+  `CT_REPIN=1` rewrites those numbers in the case file (every other byte kept, in the form the row has); build the tests and run again, since the compiled array still holds the old numbers.
+  `CT_RELATIVIZE=1` rewrites a row of a file of `src/` that still holds absolute numbers as relative ones, and counts on stderr the numbers it left absolute.
+- A hand-written pin in a test (`test_move_preview.c`, `test_routine_run.c`, `test_rearm.c`) calls `src_pin_line(root, file, function, fragment)` (`tests/fixtures/src_pin.c`): the file line of the first line of the function that holds the fragment, a piece of the statement (`->timer0 = `), not of a comment.
+  It stops the run with a message naming file, function and fragment when one is missing.
+- The roster baseline `tests/preview_roster_baseline.inc` has the move's label, its total ticks and its span count after the two hashes; they are not compared, they are what a failure prints (`00 Stand LP (norm_5lp): total 13 -> 14, spans 5 -> 4`).
+  The capture program that writes the rows is `PREVIEW_ROSTER_CAPTURE` in `tests/test_preview_roster.c`; the compile line is in the file's header.
+- A number of the game that a test assumes is read from the source, not copied.
 
 ## The suites that only test
 
