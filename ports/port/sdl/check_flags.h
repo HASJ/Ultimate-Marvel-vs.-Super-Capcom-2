@@ -14,7 +14,7 @@
  *   keeps_sound  1: the sound CPU stays on under MVC2_FRAMES (snd_enabled, ports/port/snd/snd_nl.c)
  *   var          an environment variable that works as the flag, or 0
  *   run          the check's function (checks.c), or 0 when the row is not a check
- *   what         one line for the README (mvc2dc.exe --check-list=FILE prints it)
+ *   what         one line for docs/self-checks.md (mvc2dc.exe --check-list=FILE prints it)
  *
  * The rows of the checks come first, in the order checks.c runs them. This header is also included by snd_nl.c (and so
  * by the move editor's sound library): it holds the rows and the functions below and nothing else, and they call

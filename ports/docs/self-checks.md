@@ -1,0 +1,34 @@
+# The self-checks
+
+Paths in this page are written as in `ports/README.md`: `port/` is under `ports/`; `src/`, `tools/` and `docs/` are under the repository root.
+
+The self-checks are flags of `mvc2dc.exe`, and each is a row of `port/sdl/check_flags.h`, which also says which flags make a run a
+test run and which words after a flag are its own (a `--` flag that has no row is logged as unknown). A check runs once the game has
+started and ends the program with its exit code. Every check and `--headless` (or `MVC2_HEADLESS`, which `0`, `off`, `no` or `false` leave off; it used to be on whenever it was set) is a test run: a hidden window on
+the soft renderer, no audio or gamepad, no focus, and `mvc2.cfg`'s window settings left alone. `MVC2_FRAMES` is another thing: it also
+leaves the player's unlocks and memory card alone and lets `MVC2_CLOCK` act. Tests keep setting
+`MVC2_FRAMES` (`.agent/rules/headless-test.md`): the table is a second safety. `mvc2dc.exe --check-list=FILE` writes the list below and exits (a
+byte-for-byte copy of it: `sed -n '/^<!-- check-flags: begin/,/^<!-- check-flags: end/{//!p}' docs/self-checks.md | cmp - FILE`):
+
+<!-- check-flags: begin -->
+- `--savestate-check` (or the variable `MVC2_SAVESTATE_TEST`): the save state's round trip: save, run on, load, run again, and the two must agree
+- `--patch-check`: the patch DLL loader's self-test
+- `--training-check`: training mode's self-test
+- `--dummy-check`: the scripted dummy's self-test
+- `--measure-movelist`: the movelist measuring run: `--measure-movelist JOBS OUT`, or `--measure-movelist=JOBS --measure-out=OUT`
+- `--vs-names-check`: the versus names' self-test
+- `--versus-rec-check`: the versus recording's self-test
+- `--netplay-match-check`: the netplay match loop's self-test
+- `--replay-chapter-check`: the replay chapters' self-test
+- `--text-check`: the menu text's self-test (case, shaping, the text field)
+- `--display-check`: the training displays' self-test (hitboxes, meter, input display, readouts, the replay overlay)
+- `--movelist-check`: the training movelist's self-test
+- `--replay-store-check`: the replay folders' self-test
+- `--replay-sets-check`: the replay sets' self-test
+- `--input-check`: the input and controls screen's self-test
+- `--replay-verify`: `--replay-verify FILE` plays a replay and checks its hashes
+- `--takeover-test`: `--takeover-test FILE` takes over a replay's side part of the way and checks it
+- `--ui-smoke-test`: the netplay screens' smoke test
+- `--headless` (or the variable `MVC2_HEADLESS`): a test run with no check: the window hidden
+- `--synctest` (or the variable `MVC2_SYNCTEST`): a GGPO synctest session of 1500 frames (`--synctest N`, with `MVC2_FRAMES` not set)
+<!-- check-flags: end -->

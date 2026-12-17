@@ -9,7 +9,7 @@
    when no check was asked. Called once the game has started, in the table's order */
 int checks_run(int* rc);
 
-/* --check-list=FILE: writes the list of the check and test-run flags, as ports/README.md holds it, and returns the
+/* --check-list=FILE: writes the list of the check and test-run flags, as ports/docs/self-checks.md holds it, and returns the
    exit code (0, or 1 when the file cannot be written) */
 int checks_write_list(const char* path);
 
