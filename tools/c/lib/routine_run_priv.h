@@ -89,6 +89,8 @@ RrStatus rr_calls_combo(RrMachine *m, CalcSym name, const CalcVal *args, size_t 
 RrStatus rr_calls_shot(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled);
 /* routine_run_calls_shield.c: branches 27 to 30 */
 RrStatus rr_calls_shield(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled);
+/* routine_run_calls_cosmetic.c: branches 31 to 35 */
+RrStatus rr_calls_cosmetic(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled);
 
 /* ---- routine_run_engine.c ---- */
 

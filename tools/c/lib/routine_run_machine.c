@@ -3548,11 +3548,11 @@ RrStatus rr_web_key_next(RrMachine *m,RrWork *ew,CalcVal *out)
  *  28  shield   shl0b_01_rot_move, shl0b_01_norm_move preview, char 0x0b, n 2, stems shl0b_01 and shl0b_00; not done falls  F  (shield)
  *  29  shield   shl0b_01_move                         preview, char 0x0b, n 2, the shield's disp_flag not held; else falls F  (shield)
  *  30  shield   shield_req                            preview, char 0x0b, n 3, a local of the fighter; no file falls      F  (shield)
- *  31  L4515    BODY_SIZE_SET                         preview, an effect file, n 2                                        -
- *  32  L4529    pl_shadow_set                         preview, an effect file, n 1                                        -
- *  33  L4534    color_set                             the colour cycle, n 2, the fighter, a palette below 12 (6 for 0x1c) -
- *  34  L4543    dir_move[H]                           preview, char 0x36, sp_soul, pls36_03_move, n 2                     -
- *  35  L4548    dir_move[H]                           preview, corner_whiff, char 0x28, sp_strike, strike_fall, n 2       -
+ *  31  cosmetic BODY_SIZE_SET                         preview, an effect file, n 2                                        -
+ *  32  cosmetic pl_shadow_set                         preview, an effect file, n 1                                        -
+ *  33  cosmetic color_set                             the colour cycle, n 2, the fighter, a palette below 12 (6 for 0x1c) -
+ *  34  cosmetic dir_move[H]                           preview, char 0x36, sp_soul, pls36_03_move, n 2                     -
+ *  35  cosmetic dir_move[H]                           preview, corner_whiff, char 0x28, sp_strike, strike_fall, n 2       -
  *  36  L4552    (every name in m->hooks->calls)       smap_get( hooks->calls )                                            - FIXED
  *  37  L4557    (every name in m->hooks->inert)       smap_get( hooks->inert )                                            - FIXED
  *  38  L4564    dm_ef2_set, pl_land_ef_set            preview                                                             -
@@ -3610,47 +3610,6 @@ static RrStatus rr_call_chain(RrMachine *m, CalcSym name, const CalcVal *args, s
     SmapVal sv;
     PyReMatch *sm;
     *answered = true;
-    /* s_pl1c.c/s_pl1d.c: color_set only writes the palette through
-     * ef_color_set, unlike color_start/color_move which control timing. */
-    /* BODY_SIZE_SET( w, l ) is *( Uint32 * )&( w )->size_top = ( l ) (include/pl_work.h:653): four adjacent unsigned
-     * byte extents, size_top to size_back, in little-endian order; an unknown l leaves all four unknown. */
-    if (m->preview && m->fx && m->fx->cur_file && !strcmp(name, "BODY_SIZE_SET") &&
-        n == 2 && routine_run_is_work(args[0]) && args[0].u.work->fx) {
-        static const char *const fields[] = {"size_top","size_bottom","size_front","size_back"};
-        for (unsigned i = 0; i < 4; i++) {
-            RrStatus st = routine_run_work_set(m, args[0].u.work, calc_sym(fields[i]),
-                                               args[1].kind == CV_INT
-                                               ? calc_int(((uint32_t)args[1].u.i >> (i*8)) & 255) : calc_none());
-            if (st != RS_OK) return st;
-        }
-        *out = calc_none();
-        return RS_OK;
-    }
-    /* shadow.c:13-72: the shadow is a CHAIN_BACK sprite that only reads its master (and frees itself once the master's
-     * routine_0 reaches 2); it never writes the master, so a shot's shadow changes nothing the preview follows. */
-    if (m->preview && m->fx && m->fx->cur_file && !strcmp(name, "pl_shadow_set") &&
-        n == 1 && routine_run_is_work(args[0]) && args[0].u.work->fx) {
-        *out = calc_none();
-        return RS_OK;
-    }
-    if (rr_preview_color_cycle(m) && !strcmp(name, "color_set") && n == 2 &&
-        routine_run_is_work(args[0]) && args[0].u.work == m->fighter &&
-        args[1].kind == CV_INT && args[1].u.i >= 0 &&
-        args[1].u.i < (m->data->char_id == 0x1c ? 6 : 12)) {
-        *out = calc_none();
-        return RS_OK;
-    }
-    /* o_sub1.c:dir_move, Cajun Strike's fall only (s_pl28.c:1604). These come before the dir_move call hook
-     * (routine_run_float_eval.c c_dir_move), which takes only a live effect work moving itself. */
-    if (m->preview && m->data->char_id == 0x36 && m->entry && !strcmp(m->entry,"sp_soul") &&
-        n == 2 && !strcmp(name,"dir_move") && !strcmp(m->cur_func,"pls36_03_move")) {
-        *out=calc_none();
-        return rrf_preview_dir_move(m,args[0],args[1]);
-    }
-    if (m->preview && m->preview_corner_whiff && m->data->char_id == 0x28 && n == 2 &&
-        !strcmp(name, "dir_move") && m->entry && !strcmp(m->entry, "sp_strike") &&
-        !strcmp(m->cur_func, "strike_fall"))
-        { *out = calc_none(); return rrf_preview_dir_move(m, args[0], args[1]); }
     if (smap_get(&m->hooks->calls, name, &sv)) {
         const RrCall *c = sv.p;
         RrWork *w = (n > 0 && routine_run_is_work(args[0])) ? args[0].u.work : m->fighter;
@@ -4140,6 +4099,7 @@ static const RrCallRun rr_call_runs[] = {
     rr_calls_combo,
     rr_calls_shot,
     rr_calls_shield,
+    rr_calls_cosmetic,
     rr_call_chain,
 };
 
