@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "engine_values.h"
 #include "routine_run_priv.h"
 #include "routine_run_machine.h"
 #include "routine_run_float.h"
@@ -69,7 +70,7 @@ RrStatus rr_calls_heal(RrMachine *m, CalcSym name, const CalcVal *args, size_t n
                 return rr_unknown("Heal requires one source recovery event");
             CalcVal v=routine_run_work_get(partner,calc_sym("vital_new")),
                     red=routine_run_work_get(partner,calc_sym("vital_red"));
-            if(v.kind!=CV_INT || red.kind!=CV_INT || v.u.i<=0 || v.u.i>red.u.i || red.u.i>200)
+            if(v.kind!=CV_INT || red.kind!=CV_INT || v.u.i<=0 || v.u.i>red.u.i || red.u.i>ENGINE_VITAL_MAX)
                 return rr_unknown("Heal teammate vitality is unknown");
             int64_t next=v.u.i+args[1].u.i;
             if(next>red.u.i) next=red.u.i;

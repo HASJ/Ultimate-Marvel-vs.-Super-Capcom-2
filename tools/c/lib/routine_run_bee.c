@@ -25,6 +25,7 @@
 
 #include "char_props.h"
 #include "code_timing.h"
+#include "engine_values.h"
 #include "frame_data.h"
 #include "routine_run_bee.h"
 #include "routine_run_contact.h"
@@ -129,7 +130,7 @@ RrStatus rr_bee_setup(RrMachine *m, const RrRunOpts *opts, const char *entry)
     g->v.stance = RRV_ST_STAND;
     g->v.pl_dir = g->v.disp_dir = (int)(opts->facing ^ 1);
     g->v.dm_flag = 0x80;
-    g->v.vital = 200;
+    g->v.vital = ENGINE_VITAL_MAX;
     RrWork *w = routine_run_work_new(m->arena, calc_sym("bee_rival"), NULL);
     VEC_PUSH(&m->works, w);
     g->v.work = w;

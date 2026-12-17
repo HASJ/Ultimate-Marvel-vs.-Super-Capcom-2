@@ -12,6 +12,7 @@
 #include "move_preview.h"
 #include "editor_data.h"
 #include "calc_core.h"
+#include "engine_values.h"
 #include "gen_build_timing.h"
 #include "routine_run_maximum.h"
 #include "test.h"
@@ -120,7 +121,7 @@ static void check_connecting(const MovePreview *p, int parity)
     /* The move does not end by its animation: pl_stage_end_ck stands him 12 frames after the last hit stop. */
     CHECK(f->end_by_stage_end);
     CHECK_INT_EQ(f->end_tick, 159);
-    CHECK_INT_EQ(f->vital, 200 - 53);
+    CHECK_INT_EQ(f->vital, ENGINE_VITAL_MAX - 53);
     CHECK_INT_EQ(f->track_n, 158);
     if (f->track_n != 158) return;
     /* The key state path: the group-22 poses of the rise, the dashes and the edges, in order. */

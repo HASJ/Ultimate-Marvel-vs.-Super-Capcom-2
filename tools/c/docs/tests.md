@@ -70,7 +70,7 @@ The suite `runner_shares` checks this with two top-level runs at once (its helpe
   It stops the run with a message naming file, function and fragment when one is missing.
 - The roster baseline `tests/preview_roster_baseline.inc` has the move's label, its total ticks and its span count after the two hashes; they are not compared, they are what a failure prints (`00 Stand LP (norm_5lp): total 13 -> 14, spans 5 -> 4`).
   The capture program that writes the rows is `PREVIEW_ROSTER_CAPTURE` in `tests/test_preview_roster.c`; the compile line is in the file's header.
-- A number of the game that the move runner or a test assumes is read from the source, not copied: `lib/engine_values.h` holds the full vital (`ENGINE_VITAL_MAX`, 200) and the rows of `src/chrdef.c` that the runner copies (the first four rows of `vital_rate_tbl`, row 0 of `dm_hit_rate_tbl`, `def_rate_tbl[0]`).
+- A number of the game that the move runner or a test assumes is read from the source, not copied: `lib/engine_values.h` holds the full vital (`ENGINE_VITAL_MAX`, 200) and the rows of `src/chrdef.c` that the runner copies (the first four rows of `vital_rate_tbl`, row 0 of `dm_hit_rate_tbl`, `def_rate_tbl[0]`), and the move runner (`lib/routine_run_*.c`) and the preview tests use its macros instead of a literal 200 or a copy of those rows.
   The suite `engine_values` (`tests/test_engine_values.c`, in the fast tier) reads `VITAL_MAX` of `include/pl_work.h` and those tables of `src/chrdef.c`, with `VITAL_PART( n )` evaluated as `n * VITAL_MAX / 144`, and fails naming the value that differs; a change of `VITAL_MAX` is one edit in the header of the table.
 
 ## The suites that only test

@@ -28,6 +28,7 @@
 #include <string.h>
 
 #include "csrc.h"
+#include "engine_values.h"
 #include "routine_run.h"
 #include "routine_run_priv.h"
 #include "routine_run_machine.h"
@@ -122,8 +123,8 @@ static const RrRoundEntry rr_round_table[] = {
      * src/pl_dmg.c:2462-2471) a partner gets the point's, 144 too. Read by shl05_00_circle (src/shl05_00.c:143) and
      * shl05_02_4_wait (src/shl05_02.c:660), both `!ew->master_w->vital_new`. After the move's end only the
      * opponent's hit (on the opponent's input) changes it. */
-    {false, -1, "vital_new", 200, {NULL, NULL}, false, false},
-    {false, -1, "vital_new", 200, {NULL, NULL}, false, true},
+    {false, -1, "vital_new", ENGINE_VITAL_MAX, {NULL, NULL}, false, false},
+    {false, -1, "vital_new", ENGINE_VITAL_MAX, {NULL, NULL}, false, true},
     /* Rogue's stolen power: PL0A_LOCAL_W.power_type and glow_timer (include/pl0a_def.h:46-58) and the powers' timers
      * pl_w->tlocal[TM_POWER_1..TM_WAIT] = tlocal[11..19] (include/pl0a_def.h:35-43) are 0 by tlocal_clear
      * (src/pl_sub.c:408,433-436); the round-start effect pls0a_01 (src/pl_sub.c:510-511) writes none of them. Of her own

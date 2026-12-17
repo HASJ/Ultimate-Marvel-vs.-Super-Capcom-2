@@ -26,6 +26,7 @@
 #include <string.h>
 
 #include "c_data.h"
+#include "engine_values.h"
 #include "frame_data.h"
 #include "routine_run_contact.h"
 #include "routine_run_float.h"
@@ -138,7 +139,7 @@ RrStatus rr_maximum_setup(RrMachine *m, const RrRunOpts *opts)
     g->v.pl_dir = g->v.disp_dir = (int)(opts->facing ^ 1);
     g->v.r1 = RRV_PL_NORM;
     g->v.stance = RRV_ST_STAND;
-    g->v.vital = 200;
+    g->v.vital = ENGINE_VITAL_MAX;
     g->eye_x = g->goal_x = 0.0f;
     m->preview_corner_eye_x = 0.0f;
     g->ryu_top = m->preview_camera_rival_top; /* DOT_Y(pl_size_tbl[0][0]) */

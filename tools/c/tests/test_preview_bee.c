@@ -11,6 +11,7 @@
 #include "move_preview.h"
 #include "editor_data.h"
 #include "calc_core.h"
+#include "engine_values.h"
 #include "gen_build_timing.h"
 #include "routine_run_bee.h"
 #include "test.h"
@@ -93,7 +94,7 @@ static void check_events(const RrBeeFacts *f, const int32_t hits[5], int32_t cat
 /* The opponent's vitality floor: 200 less the hit data's damage of the five hits and of the slam (0x26). */
 static int32_t vital_floor(const BeeRows *g, const RrBeeFacts *f)
 {
-    int32_t v = 200;
+    int32_t v = ENGINE_VITAL_MAX;
     for (int i = 0; i < 5; i++) {
         const HitData *hd = frame_data_hit(&g->data, f->hit_atck[i] & 0x7f);
         if (hd) v -= (int32_t)hd->damage;
@@ -114,7 +115,7 @@ static void test_row(const BeeRows *g, const EdMove *m)
     check_events(&p.bee, hits, 106, 182, 215);
     CHECK_INT_EQ(p.bee.parity, 0);
     CHECK_INT_EQ(p.bee.vital, vital_floor(g, &p.bee));
-    CHECK(p.bee.vital > 0 && p.bee.vital < 200);
+    CHECK(p.bee.vital > 0 && p.bee.vital < ENGINE_VITAL_MAX);
     CHECK_INT_EQ(p.bee.track_n, 214);
     CHECK(move_preview_at(&p, p.total - 1) != NULL);
     CHECK(!move_preview_at(&p, p.total));

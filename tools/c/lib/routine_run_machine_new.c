@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "code_timing.h"
+#include "engine_values.h"
 #include "routine_run_priv.h"
 #include "routine_run_machine.h"
 #include "routine_run_float.h"
@@ -179,7 +180,7 @@ RrMachine *rr_machine_new(const StrMap *funcs, const StrMap *tables, const StrMa
             bool king=!m->preview_assist && opts.has_sp_type && opts.sp_type==5;
             calc_map_set(fighter->fields,calc_sym("tlocal[0]"),calc_int(0));
             calc_map_set(fighter->fields,calc_sym("tlocal[9]"),calc_int(0));
-            calc_map_set(fighter->fields,calc_sym("vital_new"),calc_int(200));
+            calc_map_set(fighter->fields,calc_sym("vital_new"),calc_int(ENGINE_VITAL_MAX));
             calc_map_set(fighter->fields,calc_sym("pl_color"),calc_int(0));
             calc_map_set(fighter->fields,calc_sym("obj_flag"),calc_int(king?10:0));
             calc_map_set(fighter->fields,calc_sym("armor_flag"),calc_int(king?0x80:0));
@@ -287,7 +288,7 @@ RrMachine *rr_machine_new(const StrMap *funcs, const StrMap *tables, const StrMa
              * deliberately not assumed clear outside this scenario. */
             calc_map_set(fighter->local, calc_sym("burning_flag"), calc_int(0));
             calc_map_set(fighter->local, calc_sym("burning_end_flag"), calc_int(0));
-            calc_map_set(fighter->fields, calc_sym("vital_new"), calc_int(200));
+            calc_map_set(fighter->fields, calc_sym("vital_new"), calc_int(ENGINE_VITAL_MAX));
         } else if (data->char_id == 0x2d && (opts.normal_init ||
                    (opts.has_sp_type && (opts.sp_type == 0 || (m->preview_corner_whiff && opts.sp_type == 1))))) {
             /* s_pl2d.c:flag_clr, power_color, dive_color; round-local
@@ -297,7 +298,7 @@ RrMachine *rr_machine_new(const StrMap *funcs, const StrMap *tables, const StrMa
             calc_map_set(fighter->local, calc_sym("orb_flag"), calc_int(0));
             calc_map_set(fighter->local, calc_sym("dive_flag"), calc_int(0));
             if (opts.has_sp_type && (opts.sp_type == 0 || (m->preview_corner_whiff && opts.sp_type == 1)))
-                calc_map_set(fighter->fields, calc_sym("vital_new"), calc_int(200));
+                calc_map_set(fighter->fields, calc_sym("vital_new"), calc_int(ENGINE_VITAL_MAX));
             if (opts.airborne == 0) {
                 calc_map_set(fighter->fields, calc_sym("char_no.b.grp"), calc_int(0));
                 calc_map_set(fighter->fields, calc_sym("char_no.b.no"), calc_int(0));
@@ -436,7 +437,7 @@ RrMachine *rr_machine_new(const StrMap *funcs, const StrMap *tables, const StrMa
             calc_map_set(fighter->local, calc_sym("orb_fire_flag"), calc_int(0));
             calc_map_set(fighter->local, calc_sym("orb_flag"), calc_int(0));
             calc_map_set(fighter->local, calc_sym("dive_flag"), calc_int(0));
-            calc_map_set(fighter->fields, calc_sym("vital_new"), calc_int(200));
+            calc_map_set(fighter->fields, calc_sym("vital_new"), calc_int(ENGINE_VITAL_MAX));
         }
         /* pl_main.c:act_change_assist_move selects Char_Stand 0 before
          * calling TBL_SP_ASSIST. This is the animation identity at entry,
@@ -467,7 +468,7 @@ RrMachine *rr_machine_new(const StrMap *funcs, const StrMap *tables, const StrMa
             calc_map_set(fighter->local, calc_sym("burning_end_flag"), calc_int(0));
             calc_map_set(fighter->local, calc_sym("col_timer"), calc_int(0));
             calc_map_set(fighter->local, calc_sym("col_step"), calc_int(0));
-            calc_map_set(fighter->fields, calc_sym("vital_new"), calc_int(200));
+            calc_map_set(fighter->fields, calc_sym("vital_new"), calc_int(ENGINE_VITAL_MAX));
         }
     }
 

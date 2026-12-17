@@ -7,6 +7,7 @@
 #include "move_preview.h"
 #include "editor_data.h"
 #include "calc_core.h"
+#include "engine_values.h"
 #include "routine_run_coil.h"
 #include "routine_run_coil_jump.h"
 #include "char_props.h"
@@ -130,11 +131,11 @@ static void check_case(CoilChar *c, const CoilCase *k)
         CHECK_INT_EQ(tr.hit_stop, 12);
         CHECK_INT_EQ(tr.hp_events, k->hp_events);
         CHECK_INT_EQ(tr.meter_events, k->meter_events);
-        CHECK_INT_EQ(tr.omega_vital, 200);
-        CHECK_INT_EQ(tr.omega_red, 200);
+        CHECK_INT_EQ(tr.omega_vital, ENGINE_VITAL_MAX);
+        CHECK_INT_EQ(tr.omega_red, ENGINE_VITAL_MAX);
         CHECK_INT_EQ(tr.omega_gauge, k->omega_gauge);
-        CHECK_INT_EQ(200 - tr.victim_vital, k->victim_damage);
-        CHECK_INT_EQ(200 - tr.victim_red, k->victim_red_loss);
+        CHECK_INT_EQ(ENGINE_VITAL_MAX - tr.victim_vital, k->victim_damage);
+        CHECK_INT_EQ(ENGINE_VITAL_MAX - tr.victim_red, k->victim_red_loss);
         CHECK_INT_EQ(tr.victim_gauge, k->victim_gauge);
     }
     move_preview_free(&p);
@@ -321,10 +322,10 @@ static void check_throw(CoilChar *c, const ThrowCase *k)
         CHECK_INT_EQ(tr.damage, 4);
         CHECK_INT_EQ(tr.hit_stop, 12);
         CHECK_INT_EQ(tr.slam_damage, k->slam_damage);
-        CHECK_INT_EQ(tr.omega_vital, 200);
+        CHECK_INT_EQ(tr.omega_vital, ENGINE_VITAL_MAX);
         CHECK_INT_EQ(tr.omega_gauge, k->omega_gauge);
-        CHECK_INT_EQ(200 - tr.victim_vital, k->victim_damage);
-        CHECK_INT_EQ(200 - tr.victim_red, k->victim_red_loss);
+        CHECK_INT_EQ(ENGINE_VITAL_MAX - tr.victim_vital, k->victim_damage);
+        CHECK_INT_EQ(ENGINE_VITAL_MAX - tr.victim_red, k->victim_red_loss);
         CHECK_INT_EQ(tr.victim_gauge, k->victim_gauge);
     }
     move_preview_free(&p);

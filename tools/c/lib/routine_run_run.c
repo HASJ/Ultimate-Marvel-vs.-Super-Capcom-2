@@ -6,6 +6,7 @@
 #include <math.h>
 
 #include "code_timing.h"
+#include "engine_values.h"
 #include "routine_run.h"
 #include "routine_run_priv.h"
 #include "routine_run_float.h"
@@ -305,7 +306,7 @@ static RrStatus rr_heal_setup(RrMachine *m, const RrRunOpts *opts)
     calc_map_set(p->fields,calc_sym("disp_dir"),calc_int(opts->facing));
     /* Explicit recoverable-health scenario: 100 live, 200 recoverable (VITAL_MAX). */
     calc_map_set(p->fields,calc_sym("vital_new"),calc_int(100));
-    calc_map_set(p->fields,calc_sym("vital_red"),calc_int(200));
+    calc_map_set(p->fields,calc_sym("vital_red"),calc_int(ENGINE_VITAL_MAX));
     const char *fields[]={"pos.y","pos.z","ground_y"};
     RrStatus st=rrf_fset(m,p,"pos.x",calc_f32(point));
     if(st==RS_OK)st=rrf_fset(m,m->fighter,"pos.x",calc_f32(x));
@@ -1291,7 +1292,7 @@ static RrStatus run_body(const StrMap *funcs, const StrMap *tables, const StrMap
              * The corner opponent is a healthy, stationary Ryu. */
             m->preview_wall_target = routine_run_work_new(m->arena, calc_sym("corner_target"), NULL);
             calc_map_set(m->preview_wall_target->fields, calc_sym("pl_type"), calc_int(0));
-            calc_map_set(m->preview_wall_target->fields, calc_sym("vital_new"), calc_int(200));
+            calc_map_set(m->preview_wall_target->fields, calc_sym("vital_new"), calc_int(ENGINE_VITAL_MAX));
             if (m->preview_dynamic_camera && data->char_id==0x0c)
                 calc_map_set(m->preview_wall_target->fields,calc_sym("routine_1"),calc_int(0)); /* PL_NORM */
             VEC_PUSH(&m->works, m->preview_wall_target);

@@ -1,4 +1,5 @@
 /* routine_run_coil: see routine_run_coil.h. */
+#include "engine_values.h"
 #include "routine_run_coil.h"
 #include "routine_run_coil_jump.h"
 #include "routine_run_priv.h"
@@ -53,8 +54,8 @@ RrCoilScenario rr_coil_scenario_default(void)
     RrCoilScenario s;
     memset(&s, 0, sizeof s);
     s.punch_at = s.kick_at = s.throw_at = s.chain_at = -1;
-    s.omega_vital = s.omega_red = 200;
-    s.victim_vital = s.victim_red = 200;
+    s.omega_vital = s.omega_red = ENGINE_VITAL_MAX;
+    s.victim_vital = s.victim_red = ENGINE_VITAL_MAX;
     return s;
 }
 
@@ -151,8 +152,8 @@ RrStatus rr_coil_setup(RrMachine *m, const RrRunOpts *opts, const char *entry)
         return rr_unknown("coil capture scenario outside Omega Red's coil");
     const RrCoilScenario *sc = opts->preview_coil;
     if (!sc->grips) return rr_unknown("coil capture needs Omega Red's DAT grip table");
-    if (sc->omega_vital <= 0 || sc->omega_vital > 200 || sc->omega_red < sc->omega_vital || sc->omega_red > 200 ||
-        sc->victim_vital <= 0 || sc->victim_vital > 200 || sc->victim_red < sc->victim_vital || sc->victim_red > 200 ||
+    if (sc->omega_vital <= 0 || sc->omega_vital > ENGINE_VITAL_MAX || sc->omega_red < sc->omega_vital || sc->omega_red > ENGINE_VITAL_MAX ||
+        sc->victim_vital <= 0 || sc->victim_vital > ENGINE_VITAL_MAX || sc->victim_red < sc->victim_vital || sc->victim_red > ENGINE_VITAL_MAX ||
         sc->omega_gauge < 0 || sc->omega_gauge > 144 || sc->victim_gauge < 0 || sc->victim_gauge > 144 ||
         sc->omega_level < 0 || sc->omega_level > 5 || sc->victim_level < 0 || sc->victim_level > 5)
         return rr_unknown("coil capture scenario values outside a fight's range");
@@ -391,7 +392,7 @@ static RrStatus vital_add(struct RrCoil *c, RrWork *w, int64_t no)
         rrv_put_int(w, "vital_new", vital); rrv_put_int(w, "vital_red", red);
         return RS_OK;
     }
-    if ((vital += no) > 200) vital = 200;
+    if ((vital += no) > ENGINE_VITAL_MAX) vital = ENGINE_VITAL_MAX;
     if (vital > red) vital = red;
     rrv_put_int(w, "vital_new", vital);
     return RS_OK;
@@ -422,15 +423,14 @@ static RrStatus hold_damage(struct RrCoil *c, RrWork *w, int64_t no)
    rates, chrdef.c:110-113) and no Variable Combination. */
 static int64_t dm_calc(const HitData *hd, int64_t dm_hit_cnt, int64_t vital, int64_t dmg)
 {
-    static const uint8_t rate0[20] = {0x20, 0x20, 0x20, 0x20, 0x1e, 0x1c, 0x1a, 0x18, 0x10, 0x0e,
-                                      0x0c, 0x0a, 0x08, 0x06, 0x04, 0x02, 0x01, 0x01, 0x01, 0x01};
-    static const int16_t vital_rate[4][2] = {{26, 20}, {50, 24}, {999, 32}, {999, 32}};
+    static const uint8_t rate0[20] = ENGINE_DM_HIT_RATE_ROW0;
+    static const int16_t vital_rate[4][2] = ENGINE_VITAL_RATE_ROWS;
     float d = (float)dmg, rate = 32.0f, def, f;
     int64_t lv = (uint8_t)dm_hit_cnt;
     if (lv > 19) lv = 19;
     if (!(hd->hit_flag & NO_SCALE)) rate = rate0[lv];  /* not A_HYPER: checked by the caller */
     if ((d = d * rate / 32.0f) < 1.0f) d = 1.0f;
-    def = 0x20 / 32.0f;                              /* def_rate_tbl[0], Ryu */
+    def = ENGINE_DEF_RATE_RYU / 32.0f;               /* def_rate_tbl[0], Ryu */
     int i;
     for (i = 0; i < 4; i++) if (vital <= vital_rate[i][0]) break;
     rate = vital_rate[i][1] / 32.0f;
