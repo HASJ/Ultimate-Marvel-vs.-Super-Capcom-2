@@ -68,6 +68,7 @@ static int g_lie_done; /* something took him out of it in this pass: no more lay
 #define TM_ACT_AIR_GUARD 19 /* N_AIR_GUARD: routine_2 2 is the push in the air (act_air_guard_back) */
 #define TM_ACT_GET_UP 17    /* N_GET_UP: getting up off the floor, or rolling up */
 #define TM_ACT_DOWN 23      /* N_DOWN: lying on the floor, or knocked out */
+#define TM_ACT_DAMAGE 32    /* N_DAMAGE: hit, in the damage routine (routine_1 3); a thrown fighter stays N_CAUGHT (31) in it */
 #define TM_ACT_SUPER 29    /* N_SUPER (include/pl_def.h): every hyper's routine is entered through act_st_set(pl_w, N_SUPER) (src/pl_main.c:1739) */
 #define TM_EARLY_DELAY 8    /* the proof pass of a box that was still on when P1 landed: the air attack pressed this many frames after the jump */
 
@@ -558,6 +559,7 @@ static int   g_on_cnt[TM_EV_N][2]; /* how often each event has happened, per sid
 static struct {
     int   init;
     int   r1[2], act[2], cc[2], down[2], hy;
+    int   rel_pend[2];         /* the fighter left PL_CAUGHT into a fresh hit on the last snapshot: a release only if he is not caught again */
     float y[2];
 } g_on_prev;                   /* what the last detection saw, for the edges */
 static uint32_t* g_rec;        /* tm_on_expand is running: tm_tick appends the pad to this instead of running a frame */
@@ -624,19 +626,27 @@ static unsigned tm_rnd_state(void) {
      hit      the side's fighter is hit or caught: its own combo-giver's combo count (sides[].combo_count) goes up, or its routine_1
               leaves 0 (the first hit and a throw, as onhit sees them); every hit of a combo counts, a multi-hit move each hit
      guard    the fighter enters N_GUARD / N_AIR_GUARD (a new guard after a tick out of it; a block string is one)
-     release  the fighter's routine_1 leaves PL_CAUGHT
-     wake     the fighter, after N_DOWN / N_GET_UP, is actionable again (MVC2_TR_FIGHTER.actionable, the game's own free-to-act test)
+     release  the fighter's routine_1 leaves PL_CAUGHT and the catcher has let go of him: into the free state (routine_1 0, as the end of
+              Omega Red's coil, and of a Web hold) or into the thrown flight (routine_1 3 still in N_CAUGHT, catch_type set: Magneto's
+              throw). Into N_DAMAGE (a fresh hit) it is no release when he is caught again on the next snapshot: that is a second catcher
+              taking him (Venom's Web hit by the Alpha coil: routine_1 2, 3, 2, `catch_w` changes hands), so such a leave waits one
+              snapshot and, if he is out of PL_CAUGHT still, counts at its own tick (the chain's delay is one shorter then)
+     wake     the fighter, after N_DOWN / N_GET_UP or after being caught (PL_CAUGHT: a sweep, a throw's slam, Omega Red's coil, which
+              leaves him in the air in N_AIR_RECOVER and never in N_DOWN), is actionable again (MVC2_TR_FIGHTER.actionable, the game's
+              own free-to-act test: for the coil's victim N_SJUMP_AIR, a few ticks after the release)
      land     the fighter's height goes from above the floor to the floor
      flashend the hyper freeze (hyper_stop) ends
    `prev` is no state of the game: it fires on the tick after the chain before it played its last key (fin_k). */
 static void tm_on_detect(void) {
     const MVC2_TR_FIGHTER* fi[2];
     int f, i, hy = g_snap.hyper_stop != 0;
+    int late[2] = { 0, 0 }; /* a release counted one snapshot after its tick (the leave into a fresh hit, confirmed) */
 
     fi[0] = &g_snap.fighters[g_p1_wn];
     fi[1] = &g_snap.fighters[g_p2_wn];
     if (!g_on_prev.init) {
         for (f = 0; f < 2; f++) {
+            g_on_prev.rel_pend[f] = 0;
             g_on_prev.r1[f] = 0; /* a fighter already hit at the pass's start counts, as onhit has it */
             g_on_prev.act[f] = fi[f]->act_st;
             g_on_prev.cc[f] = g_snap.sides[f].combo_count;
@@ -656,10 +666,21 @@ static void tm_on_detect(void) {
         if ((act == TM_ACT_GUARD || act == TM_ACT_AIR_GUARD) && !was_guard) {
             g_on_cnt[TM_EV_GUARD][f]++;
         }
-        if (g_on_prev.r1[f] == 2 && r1 != 2) { /* PL_CAUGHT */
-            g_on_cnt[TM_EV_RELEASE][f]++;
+        if (g_on_prev.rel_pend[f]) { /* the leave into a fresh hit of the last snapshot: counted if he is not caught again */
+            g_on_prev.rel_pend[f] = 0;
+            if (r1 != 2) {
+                g_on_cnt[TM_EV_RELEASE][f]++;
+                late[f] = 1;
+            }
         }
-        if (act == TM_ACT_DOWN || act == TM_ACT_GET_UP) {
+        if (g_on_prev.r1[f] == 2 && r1 != 2) { /* PL_CAUGHT */
+            if (r1 == 3 && act == TM_ACT_DAMAGE) {
+                g_on_prev.rel_pend[f] = 1; /* a hit while held: the catcher may only have changed (a second catch) */
+            } else {
+                g_on_cnt[TM_EV_RELEASE][f]++;
+            }
+        }
+        if (r1 == 2 || act == TM_ACT_DOWN || act == TM_ACT_GET_UP) {
             g_on_prev.down[f] = 1;
         }
         if (g_on_prev.down[f] && fi[f]->actionable) {
@@ -682,7 +703,7 @@ static void tm_on_detect(void) {
     g_on_prev.hy = hy;
     for (i = 0; i < g_on_n; i++) {
         TM_ON* c = &g_on[i];
-        int came;
+        int came, lt;
         if (c->fired) {
             continue;
         }
@@ -690,8 +711,9 @@ static void tm_on_detect(void) {
                                    : g_on_cnt[c->ev][c->ev == TM_EV_FLASHEND ? 0 : c->fighter] >= c->occ;
         if (came) {
             c->fired = c->playing = 1;
-            c->ev_k = g_probe_k; /* the k of the last tick's lines, the ones that show the event */
-            c->wait = c->delay;
+            lt = c->ev == TM_EV_RELEASE && c->fighter >= 0 && late[c->fighter];
+            c->ev_k = g_probe_k - lt; /* the k of the last tick's lines, the ones that show the event */
+            c->wait = c->delay > lt ? c->delay - lt : 0;
             c->pos = 0;
         }
     }
