@@ -309,7 +309,7 @@ void line_pins_repin_finish(LinePinsRepin *rp)
         if (util_write_bytes(rp->path, sb.s, sb.len)) {
             fprintf(stderr,
                     "%s: CT_REPIN: re-pinned %zu case(s) in %s. The compiled array still has the old numbers, so "
-                    "this run reports those cases as failures: build the tests and run them again.\n",
+                    "this run may report those cases as failures: build the tests and run them again.\n",
                     rp->tag, rp->changed, rp->path);
         } else {
             fprintf(stderr, "%s: CT_REPIN: cannot write %s\n", rp->tag, rp->path);
