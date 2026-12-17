@@ -20,12 +20,12 @@ Dropped (13): Roll and Jill double team "guarantees the hits" (the author's own 
 - Recommendation: **decide**: one claim, no recipe; drop it unless the user wants a test run.
 
 ### 1d-G2 Drain bug shown for Rockman as "Roll04"
-- What happens: Joo's drain bug (ドレインバグ): "move properties change, float"; the release of Gambit or Colossus; for Rockman the cell is Roll's combo 04 (the combo itself is not in the notes).
+- What happens: Joo's drain bug (ドレインバグ): "move properties change, float"; the release of Gambit or Colossus; for Rockman the cell is Roll's combo 04 (Joo's combo sheet 004, line 1793: Roll4, super jump, light, light, heavy, heavy, land, LK, Roll Buster, against Sentinel).
 - How: not stated.
-- Sources: joo-skill-combo pattern 211 (line 329).
+- Sources: joo-skill-combo pattern 211 (line 329); Joo combo sheet 004 (`dl/misc/joo/01_Combo_sheet004.txt`, line 1793).
 - Versions in the sources: not stated.
 - Cause: not found. Gambit's and Cyclops's release states are the first link; Roll's part is a combo she takes part in. Confidence: not found.
-- In our build: not reproduced (rounds 3 to 5, 6 round-5 attempts): no note writes Roll's combo 04 (joo-skill-combo.md patterns 211 and 1098 give no input). Drained by Rogue's Power Drain (Roll in either seat; the CPU as Rogue), Roll's HP, 2HP, HK and 2HK hit with the same rows as undrained (`dm_no` 0, 0, 1, 4; `dm_kind` 48, 48, 176, 176), so sheet 017's "Roll 2HP becomes a knock-down" and "floating" are not seen; the one change the drain leaves is on Roll herself (`catch_type` 1, `dm_no` 2 and `dm_kind` 160 stay after the release), and a tag-in partner's hits are unchanged. The drain bug it rides on (0a-G3) has no recipe.
+- In our build: not reproduced (rounds 3 to 6): Joo's combo 04 is written (sheet 004, `dl/misc/joo/01_Combo_sheet004.txt` line 1793: Roll4, super jump, light, light, heavy, heavy, land, LK, Roll Buster, against Sentinel) and round 6 played it (13 runs, 170 passes): the air normals hit Ryu from 93 ticks after the input and Sentinel from 108 (his hurtbox is lower), and the rows against Sentinel are the same as against Ryu (air LP `dm_lv` 4, `dm_kind` 144; air HP 6, 160; LK; Roll Buster 6, 176; `dm_no` 0 throughout; the ground chain and 2HP, 2HK, HK too), so nothing changes the hit property on a Sentinel; only the damage differs (his defence). Drained by Rogue's Power Drain (Roll in either seat; the CPU as Rogue), Roll's HP, 2HP, HK and 2HK hit with the same rows as undrained (`dm_no` 0, 0, 1, 4; `dm_kind` 48, 48, 176, 176), so sheet 017's "Roll 2HP becomes a knock-down" and "floating" are not seen; the one change the drain leaves is on Roll herself (`catch_type` 1, `dm_no` 2 and `dm_kind` 160 stay after the release), and a tag-in partner's hits are unchanged. Joo's note may be the damage or the string's range, which the sheet does not say. The drain bug it rides on (0a-G3) has no recipe.
 - The mod today: nothing.
 - Fix idea: none.
 - Recommendation: **decide**: the cause is in other characters' pages (Gambit, Cyclops); revisit there.
