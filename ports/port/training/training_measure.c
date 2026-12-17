@@ -11,7 +11,9 @@
  * (tab separated; see tools/c/lib/gen_page.h)
  */
 
+#include <ctype.h>
 #include <limits.h>
+#include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -96,6 +98,30 @@ typedef struct TM_RESULT {
     char down[16]; /* the same against a P2 lying down (tm_down_outcome) */
 } TM_RESULT;
 
+/* The setup tokens sweep:, until:, untilwin: and sweepall (tm_sweep_parse), the passes of a sweep (tm_sweep_job) and the win test
+   a pass makes each tick (tm_until_tick). A condition is `<item><op><value>`, the item in the field watch's syntax. */
+enum { TM_OP_EQ, TM_OP_NE, TM_OP_GE, TM_OP_LE, TM_OP_GT, TM_OP_LT };
+#define TM_COND_MAX 8       /* conditions joined by + in one until: */
+#define TM_SWEEP_NAMES 2    /* sweep: tokens in one job */
+#define TM_SWEEP_PASSES 1000
+#define TM_SWEEP_NAME 16
+typedef struct TM_COND {
+    char   item[32]; /* as MVC2_TR_READ takes it (the watch's 31 characters) */
+    int    op;
+    double value;
+} TM_COND;
+typedef struct TM_SWEEP {
+    int    n;                                /* sweep: tokens, 1 or 2; the first is the outer loop */
+    char   name[TM_SWEEP_NAMES][TM_SWEEP_NAME];
+    long   from[TM_SWEEP_NAMES], to[TM_SWEEP_NAMES], step[TM_SWEEP_NAMES], count[TM_SWEEP_NAMES];
+    int    all;                              /* sweepall: every pass runs */
+    int    ncond;
+    TM_COND cond[TM_COND_MAX];
+    int    ticks;                            /* the conditions hold on this many consecutive ticks (until:...:<ticks>, 1 by default) */
+    int    win_from, win_to;                 /* untilwin:<from>:<to>: only these ticks of the pass count; 0, 0 for all of them */
+    long   passes;
+} TM_SWEEP;
+
 /* ---- per-run state ---- */
 static const MVC2_TRAINING_API* g_api;
 static MVC2_TRAINING_SNAPSHOT   g_snap;
@@ -106,6 +132,11 @@ static int                      g_p1_wn, g_p2_wn;
 static int                      g_boot_ok;
 static SAVESTATE*               g_clean; /* the game's whole state as tm_boot left it, before the run's first reset: every job starts from it (tm_job_clean) */
 static int                      g_trace; /* the job being measured is traced: one line per frame (see tm_trace_job) */
+static int                      g_sweep_quiet; /* a sweep's search pass is running (tm_sweep_job): no trace and no shots, only the win test */
+static const TM_SWEEP*          g_until_sw;    /* the sweep whose until: conditions tm_until_tick tests; NULL when no job is a sweep */
+static int                      g_until_run;   /* the ticks in a row all the conditions have held, up to this one */
+static int                      g_until_run_k; /* the trace tick (k) the run began on */
+static int                      g_until_win_k; /* the first tick of the run that reached the sweep's ticks; 0 while there is none in this pass */
 static int                      g_trace_want; /* MVC2_MEASURE_TRACE is set */
 static FILE*                    g_trace_f;    /* MVC2_MEASURE_TRACE=<path>: the trace goes to that file (appended) instead of stderr, which
                                                  measure_movelists (tools/c/lib/measure.c) keeps only the last line of */
@@ -627,6 +658,12 @@ static void tm_shot_job(const TM_JOB* job) {
     g_shot_start = 0;
     g_shot_count = 0; /* a job's frames are numbered from 1: the front end's count of frames drawn (the file's number) starts again with it */
     host_present_count_reset();
+    if (g_sweep_quiet) {
+        g_shot_every = 0; /* a sweep's search pass draws nothing: the winning pass is run again with the job's shots (tm_sweep_job) */
+        g_shot_next = 0;
+        rd_discard = 1;
+        return;
+    }
     while (p != NULL && p != job->setup && p[-1] != ',') {
         p = strstr(p + 1, "shot:");
     }
@@ -940,6 +977,60 @@ static int tm_on_live(int f) {
     return pending && f < TM_PASS_FRAMES_HYPER;
 }
 
+/* One until: condition on the state the last tick left: the item is read through the patch (MVC2_CS_WATCH_READ, src/dc/training_api.c
+   tr_watch_read), whatever the watch's list holds. A field that cannot be read now (no fight, no fighter in that team slot) does not hold. */
+static int tm_cond_hold(const TM_COND* c) {
+    MVC2_TR_READ rq;
+    int a, b = 0;
+
+    if (g_api == NULL || g_api->get_char_state == NULL) {
+        return 0;
+    }
+    memset(&rq, 0, sizeof rq);
+    snprintf(rq.item, sizeof rq.item, "%s", c->item);
+    a = (int)(intptr_t)&rq;
+    if (!g_api->get_char_state(0, MVC2_CS_WATCH_READ, &a, &b) || !rq.ok) {
+        return 0;
+    }
+    switch (c->op) {
+    case TM_OP_EQ: return rq.value == c->value;
+    case TM_OP_NE: return rq.value != c->value;
+    case TM_OP_GE: return rq.value >= c->value;
+    case TM_OP_LE: return rq.value <= c->value;
+    case TM_OP_GT: return rq.value > c->value;
+    default:       return rq.value < c->value;
+    }
+}
+
+/* The win test of a sweep's pass, after each tick the pass runs from its input's first (g_probe_k is the trace's k by then): every
+   condition holds on this tick, and so for the sweep's `ticks` ticks in a row, all inside untilwin: if there is one. The first such
+   run wins, its first tick is g_until_win_k, and the pass goes on to its own end as a pass without the test does. */
+static void tm_until_tick(void) {
+    const TM_SWEEP* sw = g_until_sw;
+    int ci, k = g_probe_k, hold = 1;
+
+    if (sw == NULL || g_until_win_k > 0 || k < 1) {
+        return;
+    }
+    if (!g_have_snap || (sw->win_to > 0 && (k < sw->win_from || k > sw->win_to))) {
+        g_until_run = 0;
+        return;
+    }
+    for (ci = 0; ci < sw->ncond && hold; ci++) {
+        hold = tm_cond_hold(&sw->cond[ci]);
+    }
+    if (!hold) {
+        g_until_run = 0;
+        return;
+    }
+    if (++g_until_run == 1) {
+        g_until_run_k = k;
+    }
+    if (g_until_run >= sw->ticks) {
+        g_until_win_k = g_until_run_k;
+    }
+}
+
 static void tm_tick(uint32_t p1_bits) {
     HOST_INPUT in;
     uint32_t on_p2 = 0u;
@@ -1099,6 +1190,9 @@ static void tm_tick(uint32_t p1_bits) {
     }
     if (g_probe_k >= 0 && g_shot_every <= 0) {
         g_probe_k++; /* a probe counts its ticks without shots too */
+    }
+    if (g_probe_k >= 0 && g_until_sw != NULL) {
+        tm_until_tick(); /* a sweep's win test, on the tick the trace's W line below reads */
     }
     if (g_trace && g_have_snap) {
         const MVC2_TR_FIGHTER* p1 = &g_snap.fighters[g_p1_wn];
@@ -3896,7 +3990,10 @@ static int tm_job_clean(const TM_JOB* job) {
 }
 
 static void tm_measure_job(const TM_JOB* job, TM_RESULT* res) {
-    g_trace = g_trace_want && tm_trace_job(job);
+    g_trace = !g_sweep_quiet && g_trace_want && tm_trace_job(job);
+    g_until_run = 0;
+    g_until_run_k = 0;
+    g_until_win_k = 0; /* the win test of a sweep's pass starts with the pass (g_until_sw is the sweep's, or NULL) */
     if (g_trace) {
         fprintf(tm_trace_out(), "JOB %02x %s input=%s guard=%s setup=%s\n", job->char_id, job->move_id, job->input, job->guard, job->setup);
     }
@@ -4258,6 +4355,401 @@ static int tm_input_check(const char* input, char* err, size_t errsize) {
     return 1;
 }
 
+/* ---------------------------------------------------------------- sweeps
+   Setup tokens of a probe job (round 6): sweep:<name>:<from>:<to>[:<step>] (at most two; the first is the outer loop), until:<cond>[+<cond>...][:<ticks>],
+   untilwin:<from>:<to> and sweepall. The job's input and its other setup tokens hold {<name>}; tm_sweep_job runs one pass for each
+   value (each from the run's boot state, tm_job_clean) and tests the until: conditions on every tick (tm_until_tick). The tokens
+   are checked when the job file is read: every pass's expansion goes through the checks a job of its own would (tm_f5_check,
+   tm_input_check), and what only the patch can judge (the until: items, the set: items) when the job is about to run (tm_sweep_check_job). */
+
+static int tm_job_is_sweep(const TM_JOB* job) {
+    return tm_setup_has(job->setup, "sweep:") || tm_setup_has(job->setup, "until:") || tm_setup_has(job->setup, "untilwin:") ||
+           tm_setup_has(job->setup, "sweepall");
+}
+
+/* one cond `<item><op><value>`; the item is the watch's, up to 31 characters, never holding = ! < > */
+static int tm_cond_parse(const char* s, TM_COND* c) {
+    const char* op = strpbrk(s, "=!<>");
+    const char* val;
+    char* end;
+    size_t len;
+
+    if (op == NULL || op == s) {
+        return 0;
+    }
+    len = (size_t)(op - s);
+    if (len >= sizeof c->item) {
+        return 0;
+    }
+    memcpy(c->item, s, len);
+    c->item[len] = 0;
+    if (op[0] == '!' && op[1] == '=') {
+        c->op = TM_OP_NE;
+        val = op + 2;
+    } else if (op[0] == '>' && op[1] == '=') {
+        c->op = TM_OP_GE;
+        val = op + 2;
+    } else if (op[0] == '<' && op[1] == '=') {
+        c->op = TM_OP_LE;
+        val = op + 2;
+    } else if (op[0] == '=') {
+        c->op = TM_OP_EQ;
+        val = op + 1;
+    } else if (op[0] == '>') {
+        c->op = TM_OP_GT;
+        val = op + 1;
+    } else if (op[0] == '<') {
+        c->op = TM_OP_LT;
+        val = op + 1;
+    } else {
+        return 0; /* a lone ! */
+    }
+    if (!((*val >= '0' && *val <= '9') || *val == '-' || *val == '.')) {
+        return 0; /* a number: no sign but -, no inf, no nan */
+    }
+    c->value = strtod(val, &end);
+    return *end == 0;
+}
+
+/* the text after `until:` into the sweep's conditions and ticks: the ticks are a last `:<digits>`, the conditions are cut at a `+` that
+   comes after an operator (before it, a `+` is the one of a raw read `p1a.w+34a:2`) */
+static int tm_until_parse(const char* text, TM_SWEEP* sw) {
+    char buf[256];
+    char* colon;
+    char* p;
+    char* start;
+    int seen_op = 0;
+
+    if (strlen(text) >= sizeof buf) {
+        return 0;
+    }
+    snprintf(buf, sizeof buf, "%s", text);
+    sw->ticks = 1;
+    colon = strrchr(buf, ':');
+    if (colon != NULL && colon[1] != 0 && strspn(colon + 1, "0123456789") == strlen(colon + 1)) {
+        long t = strtol(colon + 1, NULL, 10);
+        if (strlen(colon + 1) > 4 || t < 1 || t > 3600) {
+            return 0;
+        }
+        sw->ticks = (int)t;
+        *colon = 0;
+    }
+    sw->ncond = 0;
+    for (p = start = buf;; p++) {
+        if (*p == '=' || *p == '<' || *p == '>' || *p == '!') {
+            seen_op = 1;
+        }
+        if ((*p == '+' && seen_op) || *p == 0) {
+            int last = *p == 0;
+            *p = 0;
+            if (sw->ncond >= TM_COND_MAX || !tm_cond_parse(start, &sw->cond[sw->ncond])) {
+                return 0;
+            }
+            sw->ncond++;
+            if (last) {
+                break;
+            }
+            start = p + 1;
+            seen_op = 0;
+        }
+    }
+    return 1;
+}
+
+static int tm_sweep_name_ok(const char* s) {
+    size_t n = strlen(s), i;
+    if (n < 1 || n >= TM_SWEEP_NAME) {
+        return 0;
+    }
+    for (i = 0; i < n; i++) {
+        if (!isalnum((unsigned char)s[i]) && s[i] != '_') {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+/* the sweep tokens of a setup into sw; 1 when they are well formed and complete, else 0 with the reason in err */
+static int tm_sweep_parse(const char* setup, TM_SWEEP* sw, char* err, size_t errsize) {
+    char buf[TM_SETUP];
+    char* tok;
+    char* save = buf;
+    int seen_until = 0, seen_win = 0, i;
+
+    memset(sw, 0, sizeof *sw);
+    snprintf(buf, sizeof buf, "%s", setup);
+    while (save != NULL) {
+        char part[4][24];
+        long a = 0, b = 0, st = 1;
+        tok = save;
+        save = strchr(tok, ',');
+        if (save != NULL) {
+            *save++ = 0;
+        }
+        if (strncmp(tok, "sweep:", 6) == 0) {
+            int np = tm_f5_split(tok + 6, part, 4);
+            if (np < 3 || !tm_sweep_name_ok(part[0]) || !tm_f5_int(part[1], -100000, 100000, &a) || !tm_f5_int(part[2], -100000, 100000, &b) ||
+                (np == 4 && !tm_f5_int(part[3], 1, 100000, &st)) || a > b) {
+                snprintf(err, errsize, "setup %.40s: sweep:<name>:<from>:<to>[:<step>], whole numbers, from at most to, step at least 1", tok);
+                return 0;
+            }
+            if (sw->n >= TM_SWEEP_NAMES) {
+                snprintf(err, errsize, "setup %.40s: at most %d sweep: tokens in a job", tok, TM_SWEEP_NAMES);
+                return 0;
+            }
+            for (i = 0; i < sw->n; i++) {
+                if (strcmp(sw->name[i], part[0]) == 0) {
+                    snprintf(err, errsize, "setup %.40s: the name %.16s is swept twice", tok, part[0]);
+                    return 0;
+                }
+            }
+            snprintf(sw->name[sw->n], sizeof sw->name[sw->n], "%s", part[0]);
+            sw->from[sw->n] = a;
+            sw->to[sw->n] = b;
+            sw->step[sw->n] = np == 4 ? st : 1;
+            sw->count[sw->n] = (b - a) / sw->step[sw->n] + 1;
+            sw->n++;
+        } else if (strncmp(tok, "until:", 6) == 0) {
+            if (seen_until || !tm_until_parse(tok + 6, sw)) {
+                snprintf(err, errsize, seen_until ? "setup %.40s: one until: in a job (join conditions with +)"
+                                                  : "setup %.40s: until:<item><op><value>[+<item><op><value>...][:<ticks 1 to 3600>], op = != >= <= > <",
+                         tok);
+                return 0;
+            }
+            seen_until = 1;
+        } else if (strncmp(tok, "untilwin:", 9) == 0) {
+            int np = tm_f5_split(tok + 9, part, 2);
+            if (seen_win || np != 2 || !tm_f5_int(part[0], 1, 99999, &a) || !tm_f5_int(part[1], 1, 99999, &b) || a > b) {
+                snprintf(err, errsize, "setup %.40s: untilwin:<first tick>:<last tick> (once, 1 to 99999, first at most last)", tok);
+                return 0;
+            }
+            seen_win = 1;
+            sw->win_from = (int)a;
+            sw->win_to = (int)b;
+        } else if (strcmp(tok, "sweepall") == 0) {
+            sw->all = 1;
+        } else if (strcmp(tok, "sweep") == 0 || strcmp(tok, "until") == 0 || strcmp(tok, "untilwin") == 0) {
+            snprintf(err, errsize, "setup %.40s: sweep:<name>:<from>:<to>[:<step>], until:<cond>[:<ticks>], untilwin:<from>:<to>", tok);
+            return 0;
+        }
+    }
+    if (sw->n == 0) {
+        snprintf(err, errsize, "setup: until: / untilwin: / sweepall need a sweep: token");
+        return 0;
+    }
+    if (!seen_until) {
+        snprintf(err, errsize, "setup: sweep: needs until:<cond> (the pass that wins is the one it finds)");
+        return 0;
+    }
+    if (!tm_setup_has(setup, "probe")) {
+        snprintf(err, errsize, "setup: sweep: needs the probe token (only a probe pass reads until:)");
+        return 0;
+    }
+    sw->passes = sw->count[0] * (sw->n == 2 ? sw->count[1] : 1);
+    if (sw->passes > TM_SWEEP_PASSES) {
+        snprintf(err, errsize, "setup: the sweep is %ld passes, at most %d", sw->passes, TM_SWEEP_PASSES);
+        return 0;
+    }
+    return 1;
+}
+
+/* the values of pass p (0 to passes - 1): the first name is the outer loop */
+static void tm_sweep_values(const TM_SWEEP* sw, long p, long v[TM_SWEEP_NAMES]) {
+    long i0 = sw->n == 2 ? p / sw->count[1] : p;
+    long i1 = sw->n == 2 ? p % sw->count[1] : 0;
+
+    v[0] = sw->from[0] + i0 * sw->step[0];
+    v[1] = sw->n == 2 ? sw->from[1] + i1 * sw->step[1] : 0;
+}
+
+/* "S=5" or "S=5 T=8" */
+static void tm_sweep_text(const TM_SWEEP* sw, const long v[TM_SWEEP_NAMES], char sep, char* dst, size_t cap) {
+    int i;
+    size_t n = 0;
+
+    dst[0] = 0;
+    for (i = 0; i < sw->n && n + 1 < cap; i++) {
+        if (i > 0) {
+            dst[n++] = sep;
+            dst[n] = 0;
+        }
+        n += (size_t)snprintf(dst + n, cap - n, "%s=%ld", sw->name[i], v[i]);
+        if (n >= cap) {
+            n = cap - 1;
+        }
+    }
+}
+
+/* src with each {name} written out as the pass's value into dst; `used` marks the names it met. 0 with the reason in why when a
+   brace is not a {sweep name} or the result does not fit */
+static int tm_sweep_subst(const char* src, const TM_SWEEP* sw, const long v[TM_SWEEP_NAMES], char* dst, size_t cap, int used[TM_SWEEP_NAMES],
+                          char* why, size_t whysize) {
+    size_t n = 0;
+
+    while (*src != 0) {
+        if (*src == '{') {
+            const char* e = strchr(src, '}');
+            char name[TM_SWEEP_NAME];
+            char num[24];
+            size_t len = e != NULL ? (size_t)(e - src - 1) : 0;
+            int i, found = -1;
+
+            if (e == NULL || len < 1 || len >= TM_SWEEP_NAME) {
+                snprintf(why, whysize, "a '{' that is not {<name>}");
+                return 0;
+            }
+            memcpy(name, src + 1, len);
+            name[len] = 0;
+            for (i = 0; i < sw->n; i++) {
+                if (strcmp(sw->name[i], name) == 0) {
+                    found = i;
+                }
+            }
+            if (found < 0) {
+                snprintf(why, whysize, "{%s} is not a name of a sweep: token", name);
+                return 0;
+            }
+            used[found] = 1;
+            snprintf(num, sizeof num, "%ld", v[found]);
+            if (n + strlen(num) + 1 > cap) {
+                snprintf(why, whysize, "too long once the values are written in");
+                return 0;
+            }
+            memcpy(dst + n, num, strlen(num));
+            n += strlen(num);
+            src = e + 1;
+        } else if (*src == '}') {
+            snprintf(why, whysize, "a '}' without its '{'");
+            return 0;
+        } else {
+            if (n + 2 > cap) {
+                snprintf(why, whysize, "too long once the values are written in");
+                return 0;
+            }
+            dst[n++] = *src++;
+        }
+    }
+    dst[n] = 0;
+    return 1;
+}
+
+/* The job of one pass: the job with its id `<id>@<name>=<v>[,<name2>=<v2>]`, the sweep tokens (sweep: until: untilwin: sweepall) taken
+   out of its setup and every {name} of the input and the setup written out. 0 with the reason in why when it cannot be made. */
+static int tm_sweep_expand(const TM_JOB* base, const TM_SWEEP* sw, const long v[TM_SWEEP_NAMES], int used[TM_SWEEP_NAMES], TM_JOB* out, char* why,
+                           size_t whysize) {
+    char tmp[TM_SETUP];
+    char vals[96];
+    char* tok;
+    char* save = tmp;
+    size_t n = 0;
+
+    *out = *base;
+    out->err = NULL;
+    out->errmsg[0] = 0;
+    tm_sweep_text(sw, v, ',', vals, sizeof vals);
+    if ((size_t)snprintf(out->move_id, sizeof out->move_id, "%s@%s", base->move_id, vals) >= sizeof out->move_id) {
+        snprintf(why, whysize, "the job id is too long with the pass's values after it");
+        return 0;
+    }
+    snprintf(tmp, sizeof tmp, "%s", base->setup);
+    while (save != NULL) {
+        tok = save;
+        save = strchr(tok, ',');
+        if (save != NULL) {
+            *save++ = 0;
+        }
+        if (strncmp(tok, "sweep:", 6) == 0 || strncmp(tok, "until:", 6) == 0 || strncmp(tok, "untilwin:", 9) == 0 || strcmp(tok, "sweepall") == 0 ||
+            *tok == 0) {
+            continue;
+        }
+        n += (size_t)snprintf(out->setup + n, sizeof out->setup - n, "%s%s", n ? "," : "", tok);
+        if (n >= sizeof out->setup) {
+            snprintf(why, whysize, "the setup is too long");
+            return 0;
+        }
+    }
+    out->setup[n] = 0;
+    snprintf(tmp, sizeof tmp, "%s", out->setup);
+    return tm_sweep_subst(tmp, sw, v, out->setup, sizeof out->setup, used, why, whysize) &&
+           tm_sweep_subst(base->input, sw, v, out->input, sizeof out->input, used, why, whysize);
+}
+
+/* the checks of the job file's reading, for a job that holds a sweep: the tokens, then every pass as a job of its own, then every name used.
+   The reason is in job->errmsg; 1 when the job is good */
+static int tm_sweep_validate(TM_JOB* job) {
+    TM_SWEEP sw;
+    TM_JOB pj;
+    char why[160];
+    long p, v[TM_SWEEP_NAMES];
+    int used[TM_SWEEP_NAMES] = { 0, 0 }, i;
+
+    if (strchr(job->move_id, '{') != NULL) {
+        snprintf(job->errmsg, sizeof job->errmsg, "the job id has a '{': a sweep writes its values after the id, not into it");
+        return 0;
+    }
+    if (!tm_sweep_parse(job->setup, &sw, job->errmsg, sizeof job->errmsg)) {
+        return 0;
+    }
+    for (p = 0; p < sw.passes; p++) {
+        char vt[96];
+        tm_sweep_values(&sw, p, v);
+        tm_sweep_text(&sw, v, ' ', vt, sizeof vt);
+        if (!tm_sweep_expand(job, &sw, v, used, &pj, why, sizeof why) || !tm_f5_check(pj.setup, why, sizeof why) ||
+            !tm_input_check(pj.input, why, sizeof why)) {
+            snprintf(job->errmsg, sizeof job->errmsg, "sweep pass %.50s: %.110s", vt, why);
+            return 0;
+        }
+    }
+    for (i = 0; i < sw.n; i++) {
+        if (!used[i]) {
+            snprintf(job->errmsg, sizeof job->errmsg, "setup: the sweep name %.16s is not used as {%.16s} in the input or the setup", sw.name[i], sw.name[i]);
+            return 0;
+        }
+    }
+    return 1;
+}
+
+/* What only the patch can judge, when the job's character is booted: the until: items (MVC2_CS_WATCH_READ) and the set: / seton: items
+   and values of every pass. A refusal is the job's err. */
+static void tm_sweep_check_job(TM_JOB* job) {
+    TM_SWEEP sw;
+    TM_JOB pj;
+    char why[160];
+    long p, v[TM_SWEEP_NAMES];
+    int used[TM_SWEEP_NAMES] = { 0, 0 }, ci;
+
+    if (!tm_sweep_parse(job->setup, &sw, job->errmsg, sizeof job->errmsg)) {
+        job->err = job->errmsg;
+        return;
+    }
+    for (ci = 0; ci < sw.ncond; ci++) {
+        MVC2_TR_READ rq;
+        int a, b = 0;
+        memset(&rq, 0, sizeof rq);
+        snprintf(rq.item, sizeof rq.item, "%s", sw.cond[ci].item);
+        a = (int)(intptr_t)&rq;
+        if (g_api == NULL || g_api->get_char_state == NULL || !g_api->get_char_state(0, MVC2_CS_WATCH_READ, &a, &b)) {
+            snprintf(job->errmsg, sizeof job->errmsg, "setup until:%.40s: %.100s", sw.cond[ci].item, rq.err[0] ? rq.err : "the patch cannot read a field");
+            job->err = job->errmsg;
+            return;
+        }
+    }
+    for (p = 0; p < sw.passes; p++) {
+        tm_sweep_values(&sw, p, v);
+        if (strstr(job->setup, "set") == NULL || !tm_sweep_expand(job, &sw, v, used, &pj, why, sizeof why)) {
+            break;
+        }
+        tm_set_check_job(&pj);
+        if (pj.err != NULL) {
+            char vt[96];
+            tm_sweep_text(&sw, v, ' ', vt, sizeof vt);
+            snprintf(job->errmsg, sizeof job->errmsg, "sweep pass %.50s: %.110s", vt, pj.err);
+            job->err = job->errmsg;
+            return;
+        }
+    }
+}
+
 /* The job file's lines are tab-separated. A field that does not fit its buffer (the move id TM_ID_FIELD, the input and the setup
    TM_FIELD) or a line longer than TM_LINE is never cut: the job is kept with its `err` set, training_measure_run_cli prints
    "JOBERR <id> field too long" (or "line too long") for it in the results file and does not run it. A cut field used to run
@@ -4334,10 +4826,24 @@ static int tm_parse_jobs(const char* path, TM_JOB** out_jobs, int* out_n) {
         int ji;
         for (ji = 0; ji < n; ji++) {
             /* set here, not while reading: the array moves when it grows, and err points into the job's own errmsg */
-            if (jobs[ji].err == NULL && !tm_f5_check(jobs[ji].setup, jobs[ji].errmsg, sizeof jobs[ji].errmsg)) {
-                jobs[ji].err = jobs[ji].errmsg;
+            if (jobs[ji].err != NULL) {
+                continue;
             }
-            if (jobs[ji].err == NULL && !tm_input_check(jobs[ji].input, jobs[ji].errmsg, sizeof jobs[ji].errmsg)) {
+            if (tm_job_is_sweep(&jobs[ji])) {
+                /* each pass is checked as the job it will be (tm_sweep_validate) */
+                if (!tm_sweep_validate(&jobs[ji])) {
+                    jobs[ji].err = jobs[ji].errmsg;
+                }
+                continue;
+            }
+            if (strchr(jobs[ji].input, '{') != NULL || strchr(jobs[ji].setup, '{') != NULL) {
+                snprintf(jobs[ji].errmsg, sizeof jobs[ji].errmsg, "a '{' in the input or the setup of a job with no sweep: token ({<name>} is a sweep's value)");
+                jobs[ji].err = jobs[ji].errmsg;
+                continue;
+            }
+            if (!tm_f5_check(jobs[ji].setup, jobs[ji].errmsg, sizeof jobs[ji].errmsg)) {
+                jobs[ji].err = jobs[ji].errmsg;
+            } else if (!tm_input_check(jobs[ji].input, jobs[ji].errmsg, sizeof jobs[ji].errmsg)) {
                 jobs[ji].err = jobs[ji].errmsg;
             }
         }
@@ -4364,6 +4870,100 @@ static void tm_write_result(FILE* out, const TM_JOB* job, const TM_RESULT* r) {
 
 
     fflush(out);
+}
+
+/* a SWEEP line: in the results file, and in the trace when there is one */
+static void tm_sweep_say(const char* fmt, ...) {
+    char line[320];
+    va_list ap;
+
+    va_start(ap, fmt);
+    vsnprintf(line, sizeof line, fmt, ap);
+    va_end(ap);
+    if (g_out_f != NULL) {
+        fprintf(g_out_f, "%s\n", line);
+        fflush(g_out_f);
+    }
+    if (g_trace_want) {
+        fprintf(tm_trace_out(), "%s\n", line);
+    }
+    host_log("%s", line);
+}
+
+/* A job with sweep: tokens. Each pass is the job with the values written in (tm_sweep_expand), run as a job of its own (tm_measure_job,
+   which starts from the run's boot state) with no trace and no shots, and its until: conditions tested on each of its ticks
+   (tm_until_tick). One line for each pass, "SWEEP <id> <name>=<v>[ <name2>=<v2>] win k=<first tick of the run that won>" or "miss". Without
+   sweepall the first win ends the search; with it every pass runs and writes its result row (id `<id>@<name>=<v>`). Then
+   "SWEEP <id> first_win <name>=<v>..." (or "SWEEP <id> none"), and the first winning pass is run once more as an ordinary job (its
+   trace, watch lines and shots; the job's own shot: token on): its result row is the job's. A replay that does not win on the tick the
+   search did, or ends in another status, is "SWEEP <id> replay_differs": the game did not do the same twice. With no win the job's row has
+   the status NO_WIN. `shown` is the job whose id the row carries; `res` its result. */
+static void tm_sweep_job(const TM_JOB* job, TM_JOB* shown, TM_RESULT* res) {
+    TM_SWEEP sw;
+    TM_JOB pj;
+    char why[192], vt[96];
+    long p, v[TM_SWEEP_NAMES], win_v[TM_SWEEP_NAMES] = { 0, 0 };
+    int used[TM_SWEEP_NAMES] = { 0, 0 };
+    int win_p = -1, win_k = 0;
+    const char* win_status = NULL;
+
+    *shown = *job;
+    memset(res, 0, sizeof *res);
+    strcpy(res->hit, "-");
+    strcpy(res->blk, "-");
+    if (!tm_sweep_parse(job->setup, &sw, why, sizeof why)) {
+        res->status = "SKIP"; /* tm_sweep_validate has passed this job: not reached */
+        snprintf(res->note, sizeof res->note, "sweep_error");
+        return;
+    }
+    g_until_sw = &sw;
+    for (p = 0; p < sw.passes; p++) {
+        tm_sweep_values(&sw, p, v);
+        tm_sweep_text(&sw, v, ' ', vt, sizeof vt);
+        if (!tm_sweep_expand(job, &sw, v, used, &pj, why, sizeof why)) {
+            tm_sweep_say("JOBERR %s sweep pass %s: %s", job->move_id, vt, why);
+            continue;
+        }
+        g_sweep_quiet = 1;
+        tm_measure_job(&pj, res);
+        g_sweep_quiet = 0;
+        if (g_until_win_k > 0) {
+            tm_sweep_say("SWEEP %s %s win k=%d", job->move_id, vt, g_until_win_k);
+        } else {
+            tm_sweep_say("SWEEP %s %s miss", job->move_id, vt);
+        }
+        if (sw.all) {
+            tm_write_result(g_out_f, &pj, res);
+        }
+        if (g_until_win_k > 0 && win_p < 0) {
+            win_p = (int)p;
+            win_k = g_until_win_k;
+            win_status = res->status;
+            win_v[0] = v[0];
+            win_v[1] = v[1];
+            if (!sw.all) {
+                break;
+            }
+        }
+    }
+    if (win_p < 0) {
+        tm_sweep_say("SWEEP %s none", job->move_id);
+        memset(res, 0, sizeof *res);
+        strcpy(res->hit, "-");
+        strcpy(res->blk, "-");
+        res->status = "NO_WIN";
+        snprintf(res->note, sizeof res->note, "sweep_none");
+        g_until_sw = NULL;
+        return;
+    }
+    tm_sweep_text(&sw, win_v, ' ', vt, sizeof vt);
+    tm_sweep_say("SWEEP %s first_win %s", job->move_id, vt);
+    tm_sweep_expand(job, &sw, win_v, used, shown, why, sizeof why);
+    tm_measure_job(shown, res); /* the replay: not quiet, so the trace and the job's shots */
+    if (g_until_win_k != win_k || strcmp(res->status, win_status) != 0) {
+        tm_sweep_say("SWEEP %s replay_differs search k=%d %s, replay k=%d %s", job->move_id, win_k, win_status, g_until_win_k, res->status);
+    }
+    g_until_sw = NULL;
 }
 
 int training_measure_run_cli(const char* jobs_path, const char* out_path) {
@@ -4441,7 +5041,11 @@ int training_measure_run_cli(const char* jobs_path, const char* out_path) {
         }
         for (; i < j; i++) {
             TM_RESULT res;
-            if (jobs[i].err == NULL && on_grid && g_boot_ok && strstr(jobs[i].setup, "set") != NULL) {
+            TM_JOB pass_job;                /* a sweep's winning pass: the job whose row is written */
+            const TM_JOB* shown = &jobs[i];
+            if (jobs[i].err == NULL && on_grid && g_boot_ok && tm_job_is_sweep(&jobs[i])) {
+                tm_sweep_check_job(&jobs[i]); /* the until: items and the passes' set: items are the patch's to judge */
+            } else if (jobs[i].err == NULL && on_grid && g_boot_ok && strstr(jobs[i].setup, "set") != NULL) {
                 tm_set_check_job(&jobs[i]); /* the items of set: / seton: are the patch's to judge */
             }
             if (jobs[i].err != NULL) {
@@ -4462,9 +5066,14 @@ int training_measure_run_cli(const char* jobs_path, const char* out_path) {
                 snprintf(res.note, sizeof res.note, "%s", on_grid ? "boot_failed" : "not_on_grid");
                 fail++;
             } else {
-                tm_measure_job(&jobs[i], &res);
-                host_log("MEASURE_MOVELIST job %02x %s %s", cid, jobs[i].move_id, res.status);
-                fprintf(stderr, "job %02x %s %s\n", cid, jobs[i].move_id, res.status);
+                if (tm_job_is_sweep(&jobs[i])) {
+                    tm_sweep_job(&jobs[i], &pass_job, &res);
+                    shown = &pass_job;
+                } else {
+                    tm_measure_job(&jobs[i], &res);
+                }
+                host_log("MEASURE_MOVELIST job %02x %s %s", cid, shown->move_id, res.status);
+                fprintf(stderr, "job %02x %s %s\n", cid, shown->move_id, res.status);
                 fflush(stderr);
                 if (strcmp(res.status, "OK") == 0) {
                     ok++;
@@ -4474,7 +5083,7 @@ int training_measure_run_cli(const char* jobs_path, const char* out_path) {
                     fail++;
                 }
             }
-            tm_write_result(out, &jobs[i], &res);
+            tm_write_result(out, shown, &res);
         }
     }
     fclose(out);

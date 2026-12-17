@@ -218,6 +218,13 @@ typedef enum MVC2_TR_CHAR_STATE {
                                           "lw+", the value as text, check = 1 to only test them). Returns 1 when the value was written (or, with
                                           check, would be), else 0 with the reason in the request's err. Refuses the globals ("g.") and the
                                           work pointers; the value is cut to the field's own size; a float field takes a decimal. */
+    MVC2_CS_WATCH_READ = 40,           /* get only, side ignored: the measuring harness's until: conditions read one field the watch can name.
+                                          *out_a = the address of an MVC2_TR_READ (the item as MVC2_CS_WATCH_WRITE takes it). Returns 1 when the
+                                          item is one the watch can name and has one number (then ok says whether it was read: 0 outside a fight
+                                          or when the team slot holds no fighter), else 0 with the reason in the request's err. The item need not
+                                          be in the watch's list. A float field is read as it is, an integer by its own size and signedness, a
+                                          work pointer as the work number the watch prints, a global as its number (g.scr_excep, two numbers, is
+                                          refused: g.scr_x_mode and g.scr_y_mode are its halves). */
     MVC2_CS_HOLD_AIR = 12              /* set only, any character: a = height above the floor (stage units). Holds the fighter there
 
                                           for this frame if it is in a jump of its own (not hit, caught or attacking) and has risen to
@@ -239,8 +246,16 @@ typedef struct MVC2_TR_WRITE {
     char err[160];   /* out: why the request was refused */
 } MVC2_TR_WRITE;
 
+/* the request of MVC2_CS_WATCH_READ */
+typedef struct MVC2_TR_READ {
+    char   item[32]; /* "p2.act_st", "p1a.w+34a:2" (the watch's syntax and its 31 characters) */
+    double value;    /* out: the field's number */
+    int    ok;       /* out: 1 when value was read, 0 outside a fight or with no fighter in that team slot */
+    char   err[160]; /* out: why the item was refused */
+} MVC2_TR_READ;
+
 typedef struct MVC2_TRAINING_API {
-    int  (*state)(void);                            /* MVC2_TRAINING_* */
+    int  (*state)(void);                         /* MVC2_TRAINING_* */
     void (*get_points)(MVC2_TRAINING_POINTS* out);  /* zeros unless state() == FIGHT */
     void (*request_reset)(int place, int swap);     /* Task 2 */
     int  (*reset_pending)(void);                    /* Task 2 */

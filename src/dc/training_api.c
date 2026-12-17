@@ -1433,6 +1433,73 @@ static int tr_watch_write( MVC2_TR_WRITE *rq )
 	return 1 ;
 }
 
+/* The harness's until: conditions (MVC2_CS_WATCH_READ, get): one field the watch can name, read as a number each tick. The item goes
+   through tr_watch_parse, so it is the watch's own syntax and table, and need not be in the watch's list. The read is the one
+   tr_watch_line makes (the same slot table, the same size and signedness), as a double. A read-out only: nothing is written. */
+static int tr_watch_read( MVC2_TR_READ *rq )
+{
+	TR_WATCH_ITEM it ;
+	const PLAYER_WORK *w ;
+	const Uint8 *base ;
+
+	if( rq == NULL ) return 0 ;
+	rq->item[sizeof rq->item - 1] = 0 ;
+	rq->err[0] = 0 ;
+	rq->ok = 0 ;
+	rq->value = 0.0 ;
+	if( !tr_watch_parse( rq->item, &it, rq->err, sizeof rq->err ) ) return 0 ;
+	if( it.type == TRW_G && it.ofs == TRG_EXCEP ){
+		tr_watch_err( rq->err, sizeof rq->err, "two numbers (use g.scr_x_mode or g.scr_y_mode)", rq->item ) ;
+		return 0 ;
+	}
+	if( !tr_fight_or_held() ) return 1 ;
+	if( it.type == TRW_G ){
+		switch( it.ofs ){	/* the numbers tr_watch_global prints */
+		case TRG_REST : rq->value = work_rest_cnt ; break ;
+		case TRG_FREE : rq->value = Work_free_ctr ; break ;
+		case TRG_SLOW : rq->value = ( unsigned )vs_sys_work.slow_bit ; break ;
+		case TRG_KO0 : rq->value = vs_sys_work.ko_cnt[0] ; break ;
+		case TRG_KO1 : rq->value = vs_sys_work.ko_cnt[1] ; break ;
+		case TRG_HIT0 : rq->value = hit_work_old[0] ; break ;
+		case TRG_HIT1 : rq->value = hit_work_old[1] ; break ;
+		case TRG_XMODE : rq->value = scr_work.x_mode ; break ;
+		case TRG_YMODE : rq->value = scr_work.y_mode ; break ;
+		default : rq->value = scr_work.excep_side ; break ;
+		}
+		rq->ok = 1 ;
+		return 1 ;
+	}
+	{
+		static const Uint8 slot[6][2] = { { 0, 0 }, { 1, 0 }, { 0, 1 }, { 0, 2 }, { 1, 1 }, { 1, 2 } } ;
+		w = vs_sys_work.team_w[slot[it.who][0]][slot[it.who][1]] ;
+	}
+	if( w == NULL ) return 1 ;
+	base = ( const Uint8 * )w + ( it.base == TRW_LOCAL ? offsetof( PLAYER_WORK, tlocal ) : 0 ) + it.ofs ;
+	if( it.type == TRW_F ){
+		float fv ;
+		memcpy( &fv, base, sizeof fv ) ;
+		rq->value = fv ;
+	} else if( it.type == TRW_P ){
+		const PLAYER_WORK *pw ;
+		memcpy( &pw, base, sizeof pw ) ;
+		rq->value = tr_watch_work_no( pw ) ;
+	} else if( it.size == 1 ){
+		Uint8 v ;
+		memcpy( &v, base, 1 ) ;
+		rq->value = it.type == TRW_S ? ( double )( Sint8 )v : ( double )v ;
+	} else if( it.size == 2 ){
+		Uint16 v ;
+		memcpy( &v, base, 2 ) ;
+		rq->value = it.type == TRW_S ? ( double )( Sint16 )v : ( double )v ;
+	} else {
+		Uint32 v ;
+		memcpy( &v, base, 4 ) ;
+		rq->value = it.type == TRW_S ? ( double )( Sint32 )v : ( double )v ;
+	}
+	rq->ok = 1 ;
+	return 1 ;
+}
+
 /* The measuring harness's setup tokens for state its probe cannot set (fillworks:, ko:, pos:, gauge2:, vit1b: and the like,
    ports/port/training/training_measure.c). They write the game's state the way the game itself leaves it, once, at the pass's
    start; nothing here runs by itself and nothing is read back each frame.
@@ -2039,6 +2106,10 @@ static int dc_training_get_char_state( int side, int kind, int *out_a, int *out_
 	if( kind == MVC2_CS_WATCH_LINE ){	/* the harness's field watch: the line of the list's values (see tr_watch_line) */
 		if( out_a == NULL || out_b == NULL || !tr_fight_or_held() ) return 0 ;
 		return tr_watch_line( ( char * )( intptr_t )*out_a, *out_b ) ;
+	}
+	if( kind == MVC2_CS_WATCH_READ ){	/* the harness's until: conditions: one field as a number (see tr_watch_read) */
+		if( out_a == NULL ) return 0 ;
+		return tr_watch_read( ( MVC2_TR_READ * )( intptr_t )*out_a ) ;
 	}
 	if( kind == MVC2_CS_EF_LINES ){	/* the harness's effect trace: the live works of the list's effects (see tr_ef_lines) */
 		if( out_a == NULL || out_b == NULL || !tr_fight_or_held() ) return 0 ;
