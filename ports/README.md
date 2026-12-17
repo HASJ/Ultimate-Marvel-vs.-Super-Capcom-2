@@ -201,6 +201,8 @@ byte-for-byte copy of it: `sed -n '/^<!-- check-flags: begin/,/^<!-- check-flags
 - `--synctest` (or the variable `MVC2_SYNCTEST`): a GGPO synctest session of 1500 frames (`--synctest N`, with `MVC2_FRAMES` not set)
 <!-- check-flags: end -->
 
+The `MVC2_*` environment variables are the rows of one table, `port/env/host_env.c`, and [`ENV.md`](ENV.md) is that table as a page (`mvc2dc.exe --env-list=FILE` writes it, and `tools/c/build/test_env_list.exe` checks it, with every `MVC2_` name the tools and scripts of this repository use): for each name its kind, its truth rule (the rules differ: `MVC2_HEADLESS=0` still turns it on), who reads it and what it does. A variable that starts with `MVC2_` and has no row is logged once at start-up (`env: MVC2_X is set but no row ...`), so a misspelt switch is no longer ignored in silence. A new switch is a new row, and its page is written again. The code reads them through `host_env_str`, `host_env_int` and `host_env_on` (`port/env/host_env.h`), once each. `host_test_run()` (the hidden window, the soft renderer, no audio: any check, `--headless`, `MVC2_HEADLESS` or `MVC2_FRAMES`) and `host_scripted_run()` (`MVC2_FRAMES` is set: the player's files are left alone) are the two predicates the code asks.
+
 `build/mvc2dc` is the Dreamcast alone, and what this fork builds by default. Test runs show no message boxes and run as fast as they can unless
 `MVC2_FPS` is set:
 
