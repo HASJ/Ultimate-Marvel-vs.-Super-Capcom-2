@@ -64,7 +64,7 @@ No item was settled by running the game. Items that need a run say so.
 | [Storm (2a)](characters/2a-storm.md) | 1 | 1 | 4 | 2 | 1 | 0 | 4 | 3 | 0 |
 | [Sabretooth (2b)](characters/2b-sabretooth.md) | 1 | 1 | 1 | 2 | 2 | 1 | 1 | 1 | 0 |
 | [Magneto (2c)](characters/2c-magneto.md) | 3 | 3 | 14 | 2 | 2 | 2 | 12 | 6 | 0 |
-| [Shuma-Gorath (2d)](characters/2d-shuma-gorath.md) | 5 | 2 | 3 | 1 | 0 | 6 | 2 | 3 | 0 |
+| [Shuma-Gorath (2d)](characters/2d-shuma-gorath.md) | 5 | 2 | 3 | 1 | 1 | 5 | 2 | 3 | 0 |
 | [War Machine (2e)](characters/2e-war-machine.md) | 2 | 0 | 5 | 2 | 1 | 0 | 6 | 2 | 0 |
 | [Silver Samurai (2f)](characters/2f-silver-samurai.md) | 3 | 1 | 3 | 3 | 1 | 2 | 3 | 4 | 0 |
 | [Omega Red (30)](characters/30-omega-red.md) | 4 | 0 | 6 | 1 | 1 | 6 | 3 | 1 | 0 |
@@ -78,7 +78,7 @@ No item was settled by running the game. Items that need a run say so.
 | [Captain Commando (38)](characters/38-captain-commando.md) | 2 | 1 | 3 | 1 | 0 | 0 | 1 | 5 | 1 |
 | [Servbot (3a)](characters/3a-servbot.md) | 5 | 0 | 1 | 2 | 3 | 3 | 1 | 1 | 0 |
 | [Game system (rules shared by all characters)](system.md) | 12 | 4 | 5 | 7 | 6 | 1 | 2 | 19 | 0 |
-| **Total** | 136 | 60 | 203 | 84 | 55 | 90 | 196 | 138 | 4 |
+| **Total** | 136 | 60 | 203 | 84 | 56 | 89 | 196 | 138 | 4 |
 
 ## The fixes
 
@@ -111,6 +111,7 @@ Each group is one change, or a few changes in one place, and closes every item l
 - [ ] **F28. Jin's Blodia beam gap and the Vulcan guard against a jumper** ([37-U1](characters/37-jin.md), [37-U2](characters/37-jin.md); the user, 2026-12-16): the beam keeps its hit registered every frame, so a defender behind a hit assist keeps its guard; the air guard picks its direction with `>=`, as the hold does; the flash case is kept (SYS-U1). A test run first for each. A downed fighter still cannot guard a hit on the ground, the game's rule for everybody. Bead 0cra.31, issue #469.
 - [ ] **F30. Snapback juggles fall faster as the same move repeats** ([SYS-I3](system.md); the user, 2026-12-16): the rule is for snapback juggles only. The snapback juggles and the double snap stay, but the victim falls a little faster each time the attacker repeats the same move, and its fall goes back to normal when the attacker does something else. A new rule next to PDS. Bead 0cra.33, issue #467.
 - [ ] **F31. Morrigan keeps attacking after a Shell Pierce, as part of her character** ([03-Q1](characters/03-morrigan.md); the user, 2026-12-16): F11 takes away her Shell Pierce unfly; instead, after a Shell Pierce she can keep attacking in the air (lp, lk, 2HK, lp, Soul Fist) in any jump, with no air recovery needed, no meter and no limit: after a Shell Pierce her air attacks are not counted (the user, 2026-12-16). Bead 0cra.34, issue #471.
+- [ ] **F32. Mystic Stare's eyes keep their fuse when Shuma leaves** ([2d-U1](characters/2d-shuma-gorath.md); the user, 2026-12-17): a tag, a DHC or a Variable Counter no longer makes the stuck eyes explode at once (`shl2d_00_keep` sets their timers to 1 on `N_CHANGE`); they stay for their normal 480 frames, so the incoming hyper no longer meets a victim in the explosion's hit stun. The explosion itself stays unblockable. A test run of each route first. Bead 0cra.42, issue #489.
 
 Dropped (the user, 2026-12-17: the system bugs SYS-G1, SYS-G3, SYS-G7, SYS-G11, SYS-U1 and SYS-I1 are kept):
 
@@ -137,6 +138,7 @@ The user's rulings of 2026-12-16 and 2026-12-17 are written into each item's Rec
 - [x] Jin's Blodia Punch follow-ups and the Vulcan and Cyclone: fixed (F28, [37-U1](characters/37-jin.md), [37-U2](characters/37-jin.md)).
 - [x] Captain Commando's assist that hits twice on the flash: kept ([38-G2](characters/38-captain-commando.md), [SYS-G7](system.md); the user, 2026-12-17; F29 dropped).
 - [x] Morrigan's Shell Pierce follow-up becomes part of her character, with no air recovery, no meter and no limit (F31, [03-Q1](characters/03-morrigan.md)).
+- [x] Shuma-Gorath's Mystic Stare: the eyes stay for their normal duration and are not set off by Shuma's tag, DHC or Variable Counter (F32, [2d-U1](characters/2d-shuma-gorath.md); the user, 2026-12-17).
 - [x] Dhalsim's Yoga Float counts as a flight and takes the 22+KK unfly (F11).
 - [x] Jin's 37-U1 is the beam gap only; a downed fighter still cannot guard a hit on the ground (F28).
 - [x] F30's faster fall is for snapback juggles only.
@@ -183,7 +185,7 @@ Still open, by page (the items marked **decide**):
 - [?] [Gambit (28)](characters/28-gambit.md): 28-G2 Servbot and Gambit "999 hit" glitch: Royal Flush keeps repeating until a DHC (Dreamcast only)
 - [?] [Sabretooth (2b)](characters/2b-sabretooth.md): 2b-Q1 Jump kicks do not use up the kick allowance of a normal jump (the "one chain exception")
 - [?] [Magneto (2c)](characters/2c-magneto.md): 2c-G1 Shockwave makes Sentinel's assist drones steerable; 2c-I9 HK throw on landing, repeated (corner)
-- [?] [Shuma-Gorath (2d)](characters/2d-shuma-gorath.md): 2d-G1 Chaos bug: cross and support states after a Chaos Dimension and a tag; 2d-G2 Chaos Dimension: forced motion, a repeated hyper, blow-up on a point change; 2d-G5 Frozen-pose hurtbox; 2d-U1 Mystic Stare eye explosion, forced by a tag, a DHC or a counter; 2d-I2 Corner infinite on Sentinel; 2d-Q1 Devitalization fails while Shuma's assist is out
+- [?] [Shuma-Gorath (2d)](characters/2d-shuma-gorath.md): 2d-G1 Chaos bug: cross and support states after a Chaos Dimension and a tag; 2d-G2 Chaos Dimension: forced motion, a repeated hyper, blow-up on a point change; 2d-G5 Frozen-pose hurtbox; 2d-I2 Corner infinite on Sentinel; 2d-Q1 Devitalization fails while Shuma's assist is out
 - [?] [Silver Samurai (2f)](characters/2f-silver-samurai.md): 2f-G3 Venom bug and shuriken duplication; shuriken loses hits; 2f-Q3 Cannot be thrown while crouching
 - [?] [Omega Red (30)](characters/30-omega-red.md): 30-G2 Air hyper and `236K` freeze when the coil does not hit; 30-G3 DHC out of the Carbonadium Smasher hold: Omega Red vanishes, the opponent spins up; 30-G4 Alpha assist: screen lock release and reversed facing or blow direction; 30-I3 Coil drain and throw loop (vertical coil, upward throw, repeat); 30-I4 Theoretical infinite on big characters; 30-I6 "Orange Omega Red / Doom" corner trap
 - [?] [Spiral (31)](characters/31-spiral.md): 31-G1 Spiral teleport: Metamorphose and jumping LP switch sides with Juggernaut; 31-G3 Super flash before the teleport: she "stayed up there"; 31-I3 Block-stun traps with Sentinel Ground, Sabretooth and Doom (permanent blockstun)

@@ -477,12 +477,12 @@ Deferred from v0.6.50 on 2026-11-26: it came after the tools and the move editor
 
 # v0.6.90: The documented bugs, glitches and infinites fixed
 
-The user, 2026-12-16: the game's documented bugs, glitches and infinites are fixed before v0.7 starts for real. The catalog is [known-bugs/](known-bugs/README.md): 483 items from GameFAQs, the SuperCombo wiki, the Shoryuken forum archive, Joo's data and fan sites, each checked against the code; the fixes are grouped there as F1 to F31. Beads epic `mvc2-naomi-dc-0cra`.
+The user, 2026-12-16: the game's documented bugs, glitches and infinites are fixed before v0.7 starts for real. The catalog is [known-bugs/](known-bugs/README.md): 483 items from GameFAQs, the SuperCombo wiki, the Shoryuken forum archive, Joo's data and fan sites, each checked against the code; the fixes are grouped there as F1 to F32. Beads epic `mvc2-naomi-dc-0cra`.
 
 - [x] The version number of this step: v0.6.90 (the user, 2026-12-16)
 - [x] Research: the catalog, with each item's cause in the code, whether the Dreamcast build has it and what the mod's rules already do to it
-- [ ] The fixes F1 to F31 of [known-bugs/README.md](known-bugs/README.md), The fixes, except F1, F3, F7 and F29 (dropped, the user, 2026-12-17: the system bugs SYS-G1, SYS-G3, SYS-G7, SYS-G11, SYS-U1 and SYS-I1 are kept); F21 is kept as it is (beads 0cra.2 to 0cra.34)
-- [/] The items marked decide (known-bugs/README.md, Decisions for the user; bead 0cra.28, issue #438): the user ruled on unfly, the switch glitch, Juggernaut, the snapbacks and eleven more on 2026-12-16, and on the dead body, holds and shots that outlive their owner, the unguardable hits after the super flash and the triple assist on 2026-12-17; 90 are still open
+- [ ] The fixes F1 to F32 of [known-bugs/README.md](known-bugs/README.md), The fixes, except F1, F3, F7 and F29 (dropped, the user, 2026-12-17: the system bugs SYS-G1, SYS-G3, SYS-G7, SYS-G11, SYS-U1 and SYS-I1 are kept); F21 is kept as it is (beads 0cra.2 to 0cra.34, and 0cra.42 for F32)
+- [/] The items marked decide (known-bugs/README.md, Decisions for the user; bead 0cra.28, issue #438): the user ruled on unfly, the switch glitch, Juggernaut, the snapbacks and eleven more on 2026-12-16, and on the dead body, holds and shots that outlive their owner, the unguardable hits after the super flash, the triple assist and Shuma-Gorath's Mystic Stare (F32) on 2026-12-17; 89 are still open
 - [ ] The rest of the Shoryuken board's threads read for anything the catalog lacks (about 380 threads named after infinites, loops and tricks; bead 0cra.29, issue #465)
 
 # v0.7: All characters modified
