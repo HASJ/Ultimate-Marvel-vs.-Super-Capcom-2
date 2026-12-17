@@ -14,6 +14,7 @@
 
 #include "host_cache.h"
 #include "frame_log.h"
+#include "../env/host_env.h"
 #include "naomi_host.h"
 #include "nl_port.h"
 
@@ -177,9 +178,9 @@ int nl_lz_unpack(const void* src, int size, void* dst) {
     uint32_t n;
     LZ_CELL* c;
     if (mode < 0) {
-        const char* e = getenv("MVC2_LZ_CACHE");
+        const char* e = host_env_str("MVC2_LZ_CACHE");
         mode = e == NULL ? 0 : atoi(e);
-        e = getenv("MVC2_LZ_KEYS");
+        e = host_env_str("MVC2_LZ_KEYS");
 #ifdef __PSP__
         keys = e == NULL ? 1 : atoi(e);
 #else
