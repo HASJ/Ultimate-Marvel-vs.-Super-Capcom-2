@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "csrc.h"
 #include "test.h"
 #include "util.h"
 
@@ -18,22 +19,35 @@ static bool lp_ident(char c)
     return lp_digit(c) || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_';
 }
 
+/* The token that starts at s[d]: an optional `@` and digits. The end of it, or d when there is no number. */
+static size_t lp_token_end(const char *s, size_t len, size_t d)
+{
+    size_t e = d;
+    if (e < len && s[e] == '@') e++;
+    if (e >= len || !lp_digit(s[e])) return d;
+    while (e < len && lp_digit(s[e])) e++;
+    return e;
+}
+
 size_t line_pins_numbers(const char *s, size_t len, bool escaped, LinePinsNum *out, size_t cap)
 {
     size_t n = 0, i = 0;
     bool prev_ident = false;
     while (i < len) {
-        size_t d = 0;
+        size_t d = 0, e = 0;
         if (escaped && s[i] == '\\' && i + 1 < len) {
             i += 2;
             prev_ident = false;
             continue;
         }
-        if (i + 5 < len && !strncmp(s + i, "line=", 5) && lp_digit(s[i + 5])) d = i + 5;
-        else if (s[i] == ':' && prev_ident && i + 1 < len && lp_digit(s[i + 1])) d = i + 1;
+        if (i + 5 < len && !strncmp(s + i, "line=", 5)) {
+            e = lp_token_end(s, len, i + 5);
+            if (e != i + 5) d = i + 5;
+        } else if (s[i] == ':' && prev_ident && i + 1 < len) {
+            e = lp_token_end(s, len, i + 1);
+            if (e != i + 1) d = i + 1;
+        }
         if (d) {
-            size_t e = d;
-            while (e < len && lp_digit(s[e])) e++;
             if (n < cap) {
                 out[n].start = d;
                 out[n].len = e - d;
@@ -74,6 +88,17 @@ bool line_pins_same_but_lines(const char *a, const char *b)
     free(xa);
     free(xb);
     return ok;
+}
+
+bool line_pins_has_relative(const char *s)
+{
+    size_t len = strlen(s), n = line_pins_numbers(s, len, false, NULL, 0);
+    LinePinsNum *x = n ? util_xmalloc(n * sizeof *x) : NULL;
+    bool found = false;
+    if (n) line_pins_numbers(s, len, false, x, n);
+    for (size_t k = 0; k < n && !found; k++) found = s[x[k].start] == '@';
+    free(x);
+    return found;
 }
 
 char *line_pins_repin_row(const char *row, const char *old_ans, const char *new_ans)
@@ -120,7 +145,87 @@ char *line_pins_repin_row(const char *row, const char *old_ans, const char *new_
     return sb_take(&sb);
 }
 
+/* ---- the relative form ---- */
+
+/* The function the number at token t belongs to: the name in `func="X"` right after a `line=N`, or right before it, or
+ * the identifier before the colon of `X:N` (not a file name: no `.` before it). Copied into name; false when there is
+ * none. */
+static bool lp_owner(const char *s, size_t len, const LinePinsNum *t, char *name, size_t cap)
+{
+    size_t a, b;
+    if (t->start >= 5 && !strncmp(s + t->start - 5, "line=", 5)) {
+        size_t p = t->start - 5;
+        static const char AFTER[] = " func=\"";
+        size_t e = t->start + t->len;
+        if (e + sizeof AFTER - 1 < len && !strncmp(s + e, AFTER, sizeof AFTER - 1)) {
+            a = e + sizeof AFTER - 1;
+            b = a;
+            while (b < len && s[b] != '"') b++;
+            if (b >= len) return false;
+        } else if (p >= 8 && s[p - 1] == ' ' && s[p - 2] == '"') {
+            b = p - 2;
+            a = b;
+            while (a > 0 && s[a - 1] != '"') a--;
+            if (a < 6 || strncmp(s + a - 6, "func=\"", 6)) return false;
+        } else {
+            return false;
+        }
+    } else {
+        b = t->start - 1; /* the colon */
+        a = b;
+        while (a > 0 && lp_ident(s[a - 1])) a--;
+        if (a == b || (a > 0 && s[a - 1] == '.')) return false;
+    }
+    if (b - a == 0 || b - a >= cap) return false;
+    memcpy(name, s + a, b - a);
+    name[b - a] = 0;
+    return true;
+}
+
+char *line_pins_relativize(const char *answer, const StrMap *funcs, LinePinsStats *stats)
+{
+    size_t len = strlen(answer), n = line_pins_numbers(answer, len, false, NULL, 0), pos = 0;
+    LinePinsNum *x = n ? util_xmalloc(n * sizeof *x) : NULL;
+    LinePinsStats none = {0};
+    StrBuf sb;
+    if (!stats) stats = &none;
+    if (n) line_pins_numbers(answer, len, false, x, n);
+    sb_init(&sb);
+    for (size_t k = 0; k < n; k++) {
+        char name[160], num[40];
+        const CFunc *fn = NULL;
+        long long v;
+        if (answer[x[k].start] == '@') continue; /* already relative */
+        if (x[k].len >= sizeof num) continue;
+        memcpy(num, answer + x[k].start, x[k].len);
+        num[x[k].len] = 0;
+        v = atoll(num);
+        if (lp_owner(answer, len, &x[k], name, sizeof name)) fn = csrc_func_get(funcs, name);
+        if (!fn || !fn->lines.n) {
+            stats->other++;
+            continue;
+        }
+        if (v < fn->line_start || v > fn->lines.v[fn->lines.n - 1].line) {
+            stats->outside++;
+            continue;
+        }
+        sb_putn(&sb, answer + pos, x[k].start - pos);
+        sb_printf(&sb, "@%lld", v - (long long)fn->line_start);
+        pos = x[k].start + x[k].len;
+        stats->made++;
+    }
+    sb_puts(&sb, answer + pos);
+    free(x);
+    return sb_take(&sb);
+}
+
 /* ---- the rewrite of a case file ---- */
+
+bool line_pins_env(const char *name)
+{
+    const char *v = getenv(name);
+    return v && *v && strcmp(v, "0");
+}
 
 bool line_pins_repin_open(LinePinsRepin *rp, const char *tag, const char *root, const char *rel_path, const char *head,
                           size_t want_rows)

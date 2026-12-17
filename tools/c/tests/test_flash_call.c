@@ -9,6 +9,7 @@
  * Some answers pin source line numbers, which move when the source files gain or lose lines. Run with CT_REPIN=1 to
  * rewrite, in fc_cases.inc, the line numbers of every case whose answer differs from the file only in them (see
  * fixtures/line_pins.h); then build and run again (the compiled array still holds the old numbers). */
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -74,8 +75,9 @@ static void test_calls(void)
     StrMap consts[N_OF(FC_CONSTS)];
     StrBuf sb;
     LinePinsRepin repin;
-    const char *env_repin = getenv("CT_REPIN");
-    bool repin_asked = env_repin && *env_repin && strcmp(env_repin, "0"), repin_on = repin_asked;
+    LinePinsStats lp_stats = {0};
+    bool relativize_on = line_pins_env("CT_RELATIVIZE"), repin_flag = line_pins_env("CT_REPIN"),
+         repin_asked = relativize_on || repin_flag, repin_on = repin_asked;
     calc_root_set(test_root());
     if (repin_on)
         repin_on = line_pins_repin_open(&repin, "flash_call", test_root(), "tools/c/tests/fc_cases.inc",
@@ -96,6 +98,8 @@ static void test_calls(void)
         FcStateFuncs *sf = calloc(c->n_states, sizeof *sf);
         char *want = join(c->want);
         FcCall *r;
+        char *rel;
+        const char *got;
         if (!s->loaded) {
             s->loaded = true;
             if (FC_SRCS[c->src].path) {
@@ -123,13 +127,31 @@ static void test_calls(void)
         dump_fc_result(&sb, r);
         flash_call_free(r);
         dump_ct_log(&sb, 0);
-        if (repin_on) line_pins_repin_note(&repin, i, sb.s, want);
-        CHECK_STR_EQ(sb.s, want);
+        /* a row of a case on a file of src/ that holds relative numbers is compared in that form; the rest stay absolute */
+        rel = FC_SRCS[c->src].path ? line_pins_relativize(sb.s, funcs, &lp_stats) : NULL;
+        got = rel && line_pins_has_relative(want) ? rel : sb.s;
+        if (repin_on) {
+            if (relativize_on && rel && !strcmp(sb.s, want)) line_pins_repin_note(&repin, i, rel, want);
+            else if (repin_flag) line_pins_repin_note(&repin, i, got, want);
+        }
+        if (strcmp(got, want)) {
+            fprintf(stderr, "flash_call answer %zu differs (src %d %s)\n", i, c->src,
+                    FC_SRCS[c->src].path ? FC_SRCS[c->src].path : "text");
+            if (line_pins_same_but_lines(got, want))
+                fprintf(stderr, "  only line numbers differ: CT_REPIN=1, rebuild, run again\n");
+        }
+        CHECK_STR_EQ(got, want);
+        free(rel);
         for (size_t k = 0; k < c->n_states; k++) strlist_free(&sf[k].funcs);
         free(sf);
         free(want);
     }
     if (repin_asked) line_pins_repin_finish(&repin);
+    if (relativize_on)
+        fprintf(stderr,
+                "flash_call: CT_RELATIVIZE: %zu numbers are relative now; left absolute: %zu outside their function, "
+                "%zu with no function of the file before them\n",
+                lp_stats.made, lp_stats.outside, lp_stats.other);
     code_timing_log_clear();
     flash_call_why_none_clear();
     code_timing_reader_caches_clear();

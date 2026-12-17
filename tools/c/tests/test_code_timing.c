@@ -76,11 +76,13 @@ static void test_answers(void)
     StrMap consts[N_OF(CT_CONSTS)];
     StrBuf sb;
     LinePinsRepin repin;
-    const char *env_repin = getenv("CT_REPIN");
-    bool repin_asked = env_repin && *env_repin && strcmp(env_repin, "0"), repin_on = repin_asked;
+    LinePinsStats lp_stats = {0};
+    bool relativize_on = line_pins_env("CT_RELATIVIZE"), repin_flag = line_pins_env("CT_REPIN"),
+         repin_asked = relativize_on || repin_flag, repin_on = repin_asked;
     calc_root_set(test_root());
-    if (repin_on) repin_on = line_pins_repin_open(&repin, "code_timing", test_root(), "tools/c/tests/ct_cases.inc",
-                                      "CT_ANSWER_CASES[] = {", N_OF(CT_ANSWER_CASES));
+    if (repin_on)
+        repin_on = line_pins_repin_open(&repin, "code_timing", test_root(), "tools/c/tests/ct_cases.inc",
+                                        "CT_ANSWER_CASES[] = {", N_OF(CT_ANSWER_CASES));
     for (size_t i = 0; i < N_OF(CT_CONSTS); i++) {
         smap_init(&consts[i]);
         for (const CtConst *c = CT_CONSTS[i]; c->name; c++) {
@@ -97,6 +99,8 @@ static void test_answers(void)
         CtAnim st = {c->group, c->anim};
         const CtAnim *sp = c->has_state ? &st : NULL;
         char *want = join(c->want);
+        char *rel;
+        const char *got;
         if (!s->loaded) {
             s->loaded = true;
             if (CT_SRCS[c->src].path) {
@@ -130,12 +134,29 @@ static void test_answers(void)
             code_timing_spawn_flag_free(f);
         }
         dump_ct_log(&sb, 0);
-        if (repin_on) line_pins_repin_note(&repin, i, sb.s, want);
-        if (strcmp(sb.s, want)) fprintf(stderr, "code_timing answer %zu (%s) differs (src %d %s)\n", i, c->name ? c->name : "(effect)", c->src, CT_SRCS[c->src].path ? CT_SRCS[c->src].path : "text");
-        CHECK_STR_EQ(sb.s, want);
+        /* a row of a case on a file of src/ that holds relative numbers is compared in that form; the rest stay absolute */
+        rel = CT_SRCS[c->src].path ? line_pins_relativize(sb.s, funcs, &lp_stats) : NULL;
+        got = rel && line_pins_has_relative(want) ? rel : sb.s;
+        if (repin_on) {
+            if (relativize_on && rel && !strcmp(sb.s, want)) line_pins_repin_note(&repin, i, rel, want);
+            else if (repin_flag) line_pins_repin_note(&repin, i, got, want);
+        }
+        if (strcmp(got, want)) {
+            fprintf(stderr, "code_timing answer %zu (%s) differs (src %d %s)\n", i, c->name ? c->name : "(effect)",
+                    c->src, CT_SRCS[c->src].path ? CT_SRCS[c->src].path : "text");
+            if (line_pins_same_but_lines(got, want))
+                fprintf(stderr, "  only line numbers differ: CT_REPIN=1, rebuild, run again\n");
+        }
+        CHECK_STR_EQ(got, want);
+        free(rel);
         free(want);
     }
     if (repin_asked) line_pins_repin_finish(&repin);
+    if (relativize_on)
+        fprintf(stderr,
+                "code_timing: CT_RELATIVIZE: %zu numbers are relative now; left absolute: %zu outside their function, "
+                "%zu with no function of the file before them\n",
+                lp_stats.made, lp_stats.outside, lp_stats.other);
     code_timing_log_clear();
     code_timing_reader_caches_clear();
     for (size_t i = 0; i < N_OF(CT_SRCS); i++) {
@@ -228,6 +249,74 @@ static void test_line_numbers(void)
         CHECK(strstr(r, "q\nr:6 line=3\n\", NULL}},") != NULL);
         free(r);
     }
+}
+
+/* the relative form: `line=@N` and `name:@N`, and line_pins_relativize, on literals */
+static void test_relative_numbers(void)
+{
+    static const char TEXT[] = "static void a_step( PLAYER_WORK *pl_w )\n{\n\tpl_char_move( pl_w ) ;\n}\n"
+                               "static void b_step( PLAYER_WORK *pl_w )\n{\n\tpl_char_move( pl_w ) ;\n}\n";
+    StrMap funcs = csrc_parse_functions(TEXT); /* a_step: lines 1 to 4, b_step: lines 5 to 8 */
+    LinePinsStats st = {0};
+    LinePinsNum num[4];
+    char *r;
+    /* an `@` and the digits are one number */
+    CHECK_INT_EQ((long long)line_pins_numbers("line=@3 a:@12 b:4", 17, false, NULL, 0), 3);
+    CHECK_INT_EQ((long long)line_pins_numbers("line=@3 a:@12 b:4", 17, false, num, 4), 3);
+    CHECK_INT_EQ((long long)num[0].start, 5);
+    CHECK_INT_EQ((long long)num[0].len, 2); /* `@3` */
+    CHECK_INT_EQ((long long)num[1].start, 10);
+    CHECK_INT_EQ((long long)num[1].len, 3); /* `@12` */
+    CHECK_INT_EQ((long long)line_pins_numbers("line=@ a:@x", 11, false, NULL, 0), 0); /* an `@` alone is no number */
+    CHECK(line_pins_same_but_lines("line=@3 a:@2", "line=@9 a:@40"));
+    CHECK(line_pins_same_but_lines("line=999 a:998", "line=@3 a:@2")); /* absolute against relative: a number each */
+    CHECK(!line_pins_same_but_lines("line=@3", "line=@3 a:@2"));
+    CHECK(line_pins_has_relative("x line=@3"));
+    CHECK(line_pins_has_relative("line=3 a:@2"));
+    CHECK(!line_pins_has_relative("line=3 a:4 mask=@3"));
+    /* the first call: both forms, the function beside `line=` (after it in code_timing's answers, before it in
+     * flash_call's) or before the colon */
+    r = line_pins_relativize("= init steps=F line=3 func=\"a_step\" why=\"calls a_step (a_step:3)\"\n", &funcs, &st);
+    CHECK_STR_EQ(r, "= init steps=F line=@2 func=\"a_step\" why=\"calls a_step (a_step:@2)\"\n");
+    free(r);
+    r = line_pins_relativize("= flash func=\"b_step\" line=7 trigger=\"type\" state=22:0\n", &funcs, &st);
+    CHECK_STR_EQ(r, "= flash func=\"b_step\" line=@2 trigger=\"type\" state=22:0\n"); /* 22:0 is no function's */
+    free(r);
+    CHECK_INT_EQ((long long)st.made, 3);
+    CHECK_INT_EQ((long long)st.other, 1);
+    CHECK_INT_EQ((long long)st.outside, 0);
+    /* the head line is offset 0; the line after the function, a file name, an unknown function and a relative number
+     * stay as they are */
+    r = line_pins_relativize("line=1 func=\"a_step\" line=9 func=\"a_step\" s_pl27.c:3 zz:3 b_step:@1 a_step:4", &funcs,
+                             &st);
+    CHECK_STR_EQ(r, "line=@0 func=\"a_step\" line=9 func=\"a_step\" s_pl27.c:3 zz:3 b_step:@1 a_step:@3");
+    free(r);
+    CHECK_INT_EQ((long long)st.made, 5);
+    CHECK_INT_EQ((long long)st.outside, 1);
+    CHECK_INT_EQ((long long)st.other, 3);
+    r = line_pins_relativize("= none\n", &funcs, NULL); /* no numbers, no stats */
+    CHECK_STR_EQ(r, "= none\n");
+    free(r);
+    /* a row rewritten from the absolute form to the relative one keeps everything else */
+    r = line_pins_repin_row("    {0, 1, \"a_init\", 1, 21LL, 5LL, 0, 0, (const char *const[]){\"= init line=999 func=\\\"a_step\\\" "
+                            "why=\\\"a_step:998\\\"\n\", NULL}},",
+                            "= init line=999 func=\"a_step\" why=\"a_step:998\"\n",
+                            "= init line=@5 func=\"a_step\" why=\"a_step:@4\"\n");
+    CHECK(r != NULL);
+    if (r) {
+        CHECK_STR_EQ(r, "    {0, 1, \"a_init\", 1, 21LL, 5LL, 0, 0, (const char *const[]){\"= init line=@5 func=\\\"a_step\\\" "
+                        "why=\\\"a_step:@4\\\"\n\", NULL}},");
+        free(r);
+    }
+    /* and back, the digits of a relative number found in the row */
+    r = line_pins_repin_row("    {0, 1, \"a\", 1, 0LL, 0LL, 0, 0, (const char *const[]){\"line=@5 a:@4\n\", NULL}},", "line=@5 a:@4\n",
+                            "line=@6 a:@4\n");
+    CHECK(r != NULL);
+    if (r) {
+        CHECK(strstr(r, "\"line=@6 a:@4\n\", NULL}},") != NULL);
+        free(r);
+    }
+    csrc_funcs_free(&funcs);
 }
 
 
@@ -545,6 +634,7 @@ void suite_code_timing(void)
 {
     test_answers();
     test_line_numbers();
+    test_relative_numbers();
     calc_root_set(test_root());
     test_repo_index();
     test_work_entries();
