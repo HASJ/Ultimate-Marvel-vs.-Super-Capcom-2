@@ -11,6 +11,7 @@
 
 #include <SDL3/SDL.h>
 
+#include "../env/host_env.h"
 #include "rd.h"
 #include "rd_gpu.h"
 #include "rd_gpu_filter.h"
@@ -879,10 +880,10 @@ void rd_gpu_frame_size(int* w, int* h) {
 
 bool rd_gpu_init(SDL_GPUDevice* device) {
     SDL_GPUSamplerCreateInfo si;
-    const char* e = getenv("MVC2_GPULAYERS");
-    const char* q = getenv("MVC2_RDQUALITY");
-    const char* g = getenv("MVC2_GPUEDGES");
-    const char* c = getenv("MVC2_GPUCOUNT");
+    const char* e = host_env_str("MVC2_GPULAYERS");
+    const char* q = host_env_str("MVC2_RDQUALITY");
+    const char* g = host_env_str("MVC2_GPUEDGES");
+    const char* c = host_env_str("MVC2_GPUCOUNT");
     SDL_GPUShaderStage vtx = SDL_GPU_SHADERSTAGE_VERTEX, frag = SDL_GPU_SHADERSTAGE_FRAGMENT;
     float n = want_scale;
     dev = device;
@@ -892,11 +893,11 @@ bool rd_gpu_init(SDL_GPUDevice* device) {
     }
     exact_edges = g == NULL || atoi(g) != 0;
     count_on = c == NULL || atoi(c) != 0;
-    sort_on = getenv("MVC2_GPUSORT") == NULL || atoi(getenv("MVC2_GPUSORT")) != 0;
-    if (getenv("MVC2_GPUSTATS") != NULL && stats_f == NULL) {
-        const char* sy = getenv("MVC2_GPUSTATS_SYNC");
-        const char* du = getenv("MVC2_GPUSTATS_DUMP");
-        SDL_strlcpy(stats_path, getenv("MVC2_GPUSTATS"), sizeof stats_path);
+    sort_on = host_env_str("MVC2_GPUSORT") == NULL || atoi(host_env_str("MVC2_GPUSORT")) != 0;
+    if (host_env_str("MVC2_GPUSTATS") != NULL && stats_f == NULL) {
+        const char* sy = host_env_str("MVC2_GPUSTATS_SYNC");
+        const char* du = host_env_str("MVC2_GPUSTATS_DUMP");
+        SDL_strlcpy(stats_path, host_env_str("MVC2_GPUSTATS"), sizeof stats_path);
         stats_f = fopen(stats_path, "w");
         stats_on = stats_f != NULL;
         stats_sync = stats_on && sy != NULL && atoi(sy) != 0;
@@ -2255,7 +2256,7 @@ static int sorter_main(void* arg) {
 
 /* MVC2_SORTTHREADS=n threads with this one, by default as many as CPUs up to 4 */
 static void start_sorters(void) {
-    const char* e = getenv("MVC2_SORTTHREADS");
+    const char* e = host_env_str("MVC2_SORTTHREADS");
     int i, n = e != NULL ? atoi(e) : SDL_GetNumLogicalCPUCores();
     n = n < 1 ? 1 : n > 4 && e == NULL ? 4 : n > SORTERS_MAX ? SORTERS_MAX : n;
     nsorters = 1;
@@ -3670,7 +3671,7 @@ static int sort_trans(int n) {
     nsteps = nsorted = nbatches[RD_TRANS] = npxy = 0;
     cut_base = n;
     if (cut_mode < 0) {
-        const char* c = getenv("MVC2_GPUCUT");
+        const char* c = host_env_str("MVC2_GPUCUT");
         cut_mode = c != NULL ? atoi(c) : 1;
     }
     if (stats_dumping) {
