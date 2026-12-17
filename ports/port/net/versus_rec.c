@@ -25,6 +25,7 @@
 #include "playback.h"
 #include "ggpo_glue.h"
 #include "mvc2_match_api.h"
+#include "../env/host_env.h"
 #include "naomi_host.h"
 #include "naomi_input.h"
 #include "patch_dll.h"
@@ -69,7 +70,7 @@ static int allowed(void) {
     if (V.disabled || ggpo_glue_is_active() || pb_active()) {
         return 0;
     }
-    return V.forced || !host_is_headless() || getenv("MVC2_RECORD_LOCAL") != NULL;
+    return V.forced || !host_is_headless() || host_env_str("MVC2_RECORD_LOCAL") != NULL;
 }
 
 static void start(void) {

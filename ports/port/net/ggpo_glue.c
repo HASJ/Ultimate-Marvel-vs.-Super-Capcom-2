@@ -33,6 +33,7 @@
 #include "match_bot.h"
 #include "savestate.h"
 #include "patch_dll.h"
+#include "../env/host_env.h"
 #include "naomi_host.h"
 #include "naomi_input.h"
 #ifdef MVC2_NETPLAY
@@ -578,7 +579,7 @@ static void sync_diag(const SAVESTATE* s, int frame) {
     uint64_t parts[SAVESTATE_PARTS];
     int k, slot = frame & (DIAG_RING - 1);
     static int on = -1;
-    if (on < 0) on = getenv("MVC2_SYNC_DIAG") != NULL;
+    if (on < 0) on = host_env_str("MVC2_SYNC_DIAG") != NULL;
     if (!on) return;
     savestate_checksum_parts(s, parts);
     if (diag[slot].frame == frame + 1) {
@@ -878,7 +879,7 @@ static int start_match_state(int n) {
     }
     if (n == 0) {
         ns.carry_len = 0;
-        if (getenv("MVC2_NET_TEST_ROUND30") != NULL) {
+        if (host_env_str("MVC2_NET_TEST_ROUND30") != NULL) {
             /* a test: 30-second rounds, so that matches are short. The carry has it, so the file plays back */
             uint8_t c[MVC2R_CARRY_MAX];
             uint32_t len = replay_carry_get(c, sizeof c);
@@ -896,7 +897,7 @@ static int start_match_state(int n) {
 /* a test: MVC2_NET_TEST_FAIL_OPEN=n makes the session of match n (n >= 1) fail to open, as a failed ggpo_start_session
    does; the run has to log NETPLAY_P2P FAIL, release its transport and exit non-zero */
 static int test_fail_open(void) {
-    const char* e = getenv("MVC2_NET_TEST_FAIL_OPEN");
+    const char* e = host_env_str("MVC2_NET_TEST_FAIL_OPEN");
     return e != NULL && ns.match_no >= 1 && ns.match_no == atoi(e);
 }
 
@@ -918,7 +919,7 @@ static int session_open(void) {
     if (p2p) {
         gg.scripted_inputs = cli_has_flag("scripted-inputs") && !ns.bot;
     } else {
-        gg.scripted_inputs = (getenv("MVC2_PRESS") == NULL && !ns.bot) ? 1 : 0;
+        gg.scripted_inputs = (host_env_str("MVC2_PRESS") == NULL && !ns.bot) ? 1 : 0;
     }
     match_bot_init(&gg.bot);
 
@@ -1400,7 +1401,7 @@ static const int bot_choice[3][2] = { { 0, 0 }, { 1, 0 }, { 2, -1 } };
    it holds, so the barrier is reached from that wait alone */
 static int test_hold_at_end(void) {
     static int on = -1;
-    if (on < 0) on = getenv("MVC2_NET_TEST_AHEAD") != NULL ? 1 : 0;
+    if (on < 0) on = host_env_str("MVC2_NET_TEST_AHEAD") != NULL ? 1 : 0;
     return on && gg.track && gg.cand_frame >= 0 && !gg.barrier;
 }
 
@@ -1644,7 +1645,7 @@ void ggpo_glue_get_status(GGPO_GLUE_STATUS* out) {
 
 int ggpo_glue_init_from_cli(void) {
     const char* sync_opt = cli_get_opt("synctest");
-    const char* sync_env = getenv("MVC2_SYNCTEST");
+    const char* sync_env = host_env_str("MVC2_SYNCTEST");
     const char* p2p_side = cli_get_opt_n("p2p", 0);
     const char* p2p_port = cli_get_opt_n("p2p", 1);
     const char* p2p_peer = cli_get_opt_n("p2p", 2);

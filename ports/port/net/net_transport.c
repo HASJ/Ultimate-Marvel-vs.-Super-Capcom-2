@@ -15,6 +15,7 @@
 #include <string.h>
 
 #include "net_transport.h"
+#include "../env/host_env.h"
 #include "naomi_host.h"
 
 #define NETSIM_QUEUE_CAP 256
@@ -112,7 +113,7 @@ static uint32_t xs32(void) {
 }
 
 static void parse_netsim_env(void) {
-    const char* env = getenv("MVC2_NETSIM");
+    const char* env = host_env_str("MVC2_NETSIM");
     const char* p;
     nt.netsim_on = 0;
     nt.delay_ms = 0;

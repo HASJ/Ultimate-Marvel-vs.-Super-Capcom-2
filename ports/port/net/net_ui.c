@@ -25,6 +25,7 @@
 #include "playback_marks.h"
 #include "menu_sdl.h"
 #include "input_sdl.h"
+#include "../env/host_env.h"
 #include "naomi_host.h"
 #include "rd.h"
 #include "utf8.h"
@@ -1289,7 +1290,7 @@ static void handle_http_response(const HTTP_EVENT* ev) {
 /* ---- Public Lifecycle & Deep Links ---- */
 
 int net_ui_init(void) {
-    const char* env_srv = getenv("MVC2_SERVER_URL");
+    const char* env_srv = host_env_str("MVC2_SERVER_URL");
     const char* cli_srv = cli_get_opt("server");
     char ip_buf[64] = "127.0.0.1";
     if (ui.inited) return 1;

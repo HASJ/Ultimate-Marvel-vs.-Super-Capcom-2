@@ -49,6 +49,7 @@
 
 #include "gekkonet.h"
 #include "monocypher.h"
+#include "../env/host_env.h"
 #include "naomi_host.h"
 #include "naomi_state.h"
 #include "net_play.h"
@@ -193,7 +194,7 @@ static uint32_t own_rate(void) {
 /* delay-based play on a side whose display's fixed rate is faster than the agreed one: it leaves a frame out now and
    then, so the other side's input comes at any point of its frame, a frame later at most: one frame more */
 static int rate_slack(void) {
-    const char* e = getenv("MVC2_NET_DELAY_FIXED");
+    const char* e = host_env_str("MVC2_NET_DELAY_FIXED");
     return shared.window == 0 && front->rate > 0 && own_rate() > shared.rate && (e == NULL || atoi(e) != 1);
 }
 
@@ -207,7 +208,7 @@ static int ping_delay(void) {
         return 0;
     }
     if (shared.window == 0) {
-        const char* e = getenv("MVC2_NET_DELAY_FIXED");
+        const char* e = host_env_str("MVC2_NET_DELAY_FIXED");
         if (trip <= frame_ms / 2 || (e != NULL && atoi(e) == 1)) {
             return rate_slack();
         }
@@ -531,7 +532,7 @@ static void reason_text(char* out, size_t size, int why) {
    (the hello) */
 static int patch_refusal(int rollback, char* out, size_t size) {
 #ifdef _WIN32
-    const char* m = getenv("MVC2_STATE_MIN");
+    const char* m = host_env_str("MVC2_STATE_MIN");
     if (!rollback || strcmp(patch_dll_active_id(), patch_dll_default_id()) == 0 || (m != NULL && strcmp(m, "all") == 0)) {
         return 0;
     }
@@ -1053,7 +1054,7 @@ static void stun_ask(double t) {
 
 /* the STUN server, unless net_stun = off (a test run asks none unless MVC2_NET_STUN names one) */
 static void stun_start(void) {
-    const char* e = getenv("MVC2_NET_STUN");
+    const char* e = host_env_str("MVC2_NET_STUN");
     const char* server = e != NULL ? e : test ? NULL : config_get("net_stun") != NULL ? config_get("net_stun")
                                                                                        : STUN_DEFAULT;
     if (server == NULL || strcmp(server, "off") == 0 || !net_udp_resolve(server, stun_to, sizeof stun_to) ||
@@ -1157,8 +1158,8 @@ const char* net_link(void) {
 
 int net_args(int* argc, char** argv) {
     int i, k = 1;
-    const char* e = getenv("MVC2_NET_STRESS");
-    test = getenv("MVC2_FRAMES") != NULL;
+    const char* e = host_env_str("MVC2_NET_STRESS");
+    test = host_env_str("MVC2_FRAMES") != NULL;
     for (i = 1; i < *argc; i++) {
         if (strcmp(argv[i], "--host") == 0) {
             role = HOST;
@@ -1183,7 +1184,7 @@ int net_args(int* argc, char** argv) {
     if (role == OFF && e != NULL && atoi(e) > 0) {
         role = STRESS;
         stress_n = number(e, 1, 30, 8);
-        stress_sums = getenv("MVC2_NET_STRESS_SUMS") != NULL ? number(getenv("MVC2_NET_STRESS_SUMS"), 1, 600, 1) : 1;
+        stress_sums = host_env_str("MVC2_NET_STRESS_SUMS") != NULL ? number(host_env_str("MVC2_NET_STRESS_SUMS"), 1, 600, 1) : 1;
     }
     return role != OFF;
 }
@@ -1199,7 +1200,7 @@ int net_play(void) {
 /* the arcade board's country as start.c reads it: 0 Japan, 1 USA, 2 export, 3 Korea, 4 Australia */
 static int own_country(void) {
     static const char* const names[] = { "japan", "usa", "export", "korea", "australia" };
-    const char* region = getenv("MVC2_REGION") != NULL ? getenv("MVC2_REGION") : test ? NULL : config_get("region");
+    const char* region = host_env_str("MVC2_REGION") != NULL ? host_env_str("MVC2_REGION") : test ? NULL : config_get("region");
     int i;
     for (i = 0; region != NULL && i < 5; i++) {
         if (strcmp(region, names[i]) == 0) {
@@ -1210,8 +1211,8 @@ static int own_country(void) {
 }
 
 static int setting_on(const char* env, const char* key, const char* on) {
-    if (getenv(env) != NULL) {
-        return atoi(getenv(env)) != 0;
+    if (host_env_str(env) != NULL) {
+        return atoi(host_env_str(env)) != 0;
     }
     return !test && config_get(key) != NULL && strcmp(config_get(key), on) == 0;
 }
@@ -1259,22 +1260,22 @@ int net_start(const NET_FRONT* f) {
         host_saves_off = 1;     /* the check leaves the player's saves alone */
         return 1;
     }
-    e = getenv("MVC2_NET_DELAY") != NULL ? getenv("MVC2_NET_DELAY") : config_get("net_delay");
+    e = host_env_str("MVC2_NET_DELAY") != NULL ? host_env_str("MVC2_NET_DELAY") : config_get("net_delay");
     delay_lean = e == NULL ? 0 : strcmp(e, "auto_delay") == 0 ? 1 : strcmp(e, "auto_rollback") == 0 ? -1 : 0;
     delay_auto = e == NULL || strcmp(e, "auto") == 0 || delay_lean != 0;
     delay = delay_auto ? 1 : number(e, 0, 10, 1);
     window = number(config_get("net_prediction"), 0, 16, 8);
     own_port = (unsigned short)number(config_get("net_port"), 0, 65535, 0);
-    delay_most = number(getenv("MVC2_NET_DELAY_MOST") ? getenv("MVC2_NET_DELAY_MOST") : config_get("net_delay_most"),
+    delay_most = number(host_env_str("MVC2_NET_DELAY_MOST") ? host_env_str("MVC2_NET_DELAY_MOST") : config_get("net_delay_most"),
                         1, 10, front->screen_hz >= 120 ? 3 : 2);
     delay_most = delay_lean > 0 ? 6 : delay_lean < 0 ? 1 : delay_most;
-    test_delays = getenv("MVC2_NET_TEST_DELAYS");
-    if ((e = getenv("MVC2_NET_PREDICTION")) != NULL) {
+    test_delays = host_env_str("MVC2_NET_TEST_DELAYS");
+    if ((e = host_env_str("MVC2_NET_PREDICTION")) != NULL) {
         window = number(e, 0, 16, window);
     }
     /* delay-based play (net_mode = delay): a front that can't roll back, or the player's choice */
     lockstep = front->lockstep || (config_get("net_mode") != NULL && strcmp(config_get("net_mode"), "delay") == 0);
-    if ((e = getenv("MVC2_NET_MODE")) != NULL && !front->lockstep) {
+    if ((e = host_env_str("MVC2_NET_MODE")) != NULL && !front->lockstep) {
         lockstep = strcmp(e, "delay") == 0;
     }
     window = lockstep ? 0 : window;
@@ -1292,21 +1293,21 @@ int net_start(const NET_FRONT* f) {
     /* limited saving unless mvc2.cfg says full: one save a frame keeps full speed at 8 frames of lag on the MiSTer,
        where a save per guessed frame doesn't */
     want_limited = config_get("net_saving") == NULL || strcmp(config_get("net_saving"), "full") != 0;
-    if ((e = getenv("MVC2_NET_LIMITED")) != NULL) {
+    if ((e = host_env_str("MVC2_NET_LIMITED")) != NULL) {
         want_limited = atoi(e) != 0;
     }
-    if ((e = getenv("MVC2_NET_LAG")) != NULL) {
+    if ((e = host_env_str("MVC2_NET_LAG")) != NULL) {
         sscanf(e, "%lf,%lf,%lf", &lag, &jitter, &loss);
         rng ^= (uint32_t)(now_ms() * 1000.0);
     }
-    test_desync = test && getenv("MVC2_NET_TEST_DESYNC") != NULL ? atoi(getenv("MVC2_NET_TEST_DESYNC")) : 0;
+    test_desync = test && host_env_str("MVC2_NET_TEST_DESYNC") != NULL ? atoi(host_env_str("MVC2_NET_TEST_DESYNC")) : 0;
     if (test_desync > 0) {
         host_log("netplay: a test: left held from frame %d on this side alone", test_desync);
     }
-    if ((e = getenv("MVC2_NET_CUT")) != NULL) {
+    if ((e = host_env_str("MVC2_NET_CUT")) != NULL) {
         sscanf(e, "%lf,%lf", &cut_every, &cut_for);
     }
-    if ((e = getenv("MVC2_NET_SUM_PARTS")) != NULL) {
+    if ((e = host_env_str("MVC2_NET_SUM_PARTS")) != NULL) {
         sum_parts = number(e, 1, 4096, 256);
     }
     /* both sides must save the same state */
@@ -1333,7 +1334,7 @@ int net_start(const NET_FRONT* f) {
         tell_front(title);
         return 0;
     }
-    e = getenv("MVC2_NET_RELAY") != NULL ? getenv("MVC2_NET_RELAY") : config_get("net_relay");
+    e = host_env_str("MVC2_NET_RELAY") != NULL ? host_env_str("MVC2_NET_RELAY") : config_get("net_relay");
     if (role == HOST && e != NULL && strcmp(e, "off") != 0) {
         char at[32];
         GekkoNetAdapter* w = net_udp_resolve(e, at, sizeof at) ? relay_wrap(sock, at) : NULL;
@@ -1363,7 +1364,7 @@ int net_start(const NET_FRONT* f) {
         return 0;
     }
     if (role == HOST) {
-        e = test ? getenv("MVC2_CLOCK") : NULL;
+        e = test ? host_env_str("MVC2_CLOCK") : NULL;
         shared.dc = (uint8_t)game_is_dc();
         shared.unlock = (uint8_t)setting_on("MVC2_UNLOCK", "unlock", "all");
         shared.freeplay = (uint8_t)setting_on("MVC2_FREEPLAY", "freeplay", "on");
@@ -1376,7 +1377,7 @@ int net_start(const NET_FRONT* f) {
         if (!relayed) {
             stun_start();
         }
-        e = getenv("MVC2_NET_PEER") != NULL ? getenv("MVC2_NET_PEER") : config_get("net_peer");
+        e = host_env_str("MVC2_NET_PEER") != NULL ? host_env_str("MVC2_NET_PEER") : config_get("net_peer");
         if (e != NULL && !relayed && code_read(e, &code_ip, &code_port, NULL)) {
             address_text(punch_to, sizeof punch_to, code_ip, code_port);
             host_log("netplay: opening the way to %s", punch_to);
@@ -1517,7 +1518,7 @@ static int start_session(void) {
     GekkoNetAddress a;
     /* delay-based play runs no frame again: nothing saved, the state only hashed for the checks */
     state_sums_only = role != STRESS && lockstep;
-    if (state_resim_nodraw() && getenv("MVC2_STATE_MIN") != NULL && strcmp(getenv("MVC2_STATE_MIN"), "all") == 0 &&
+    if (state_resim_nodraw() && host_env_str("MVC2_STATE_MIN") != NULL && strcmp(host_env_str("MVC2_STATE_MIN"), "all") == 0 &&
         role != STRESS) {
         /* the whole state's checksum includes what drawing writes, so replays have to draw */
         host_log("netplay: MVC2_RESIM_NODRAW needs the small state, not MVC2_STATE_MIN=all");
@@ -1528,11 +1529,11 @@ static int start_session(void) {
         host_log("netplay: the game's state can't be kept: %s", over_text);
         return 0;
     }
-    if (getenv("MVC2_NET_LOG") != NULL) {
-        log_file = fopen(getenv("MVC2_NET_LOG"), "w");
+    if (host_env_str("MVC2_NET_LOG") != NULL) {
+        log_file = fopen(host_env_str("MVC2_NET_LOG"), "w");
     }
-    if (getenv("MVC2_NET_FRAMES") != NULL) {
-        frames_file = fopen(getenv("MVC2_NET_FRAMES"), "w");
+    if (host_env_str("MVC2_NET_FRAMES") != NULL) {
+        frames_file = fopen(host_env_str("MVC2_NET_FRAMES"), "w");
     }
     memset(&c, 0, sizeof c);
     coin_for = (unsigned)-1, coin_left = 0;
