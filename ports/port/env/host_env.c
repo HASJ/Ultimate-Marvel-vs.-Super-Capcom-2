@@ -274,8 +274,8 @@ const HOST_ENV_ROW host_env_rows[] = {
     ROW("MVC2_MEASURE_P1_PARTNERS", LIST, VALUE, HOST, 0, "player 1's two partners as hex ids, 39,1b: the assists A1 and A2 call"),
     ROW("MVC2_MEASURE_P1_TYPES", LIST, VALUE, HOST, 0, "player 1's three assist types, 0,1,2 (0 alpha, 1 beta, 2 gamma, point fighter first), unless the first job's type1: token says"),
     ROW("MVC2_MEASURE_P2_TYPES", LIST, VALUE, HOST, 0, "player 2's three assist types, as MVC2_MEASURE_P1_TYPES (the type2: token)"),
-    ROW("MVC2_MEASURE_WATCH", LIST, VALUE, HOST, 0, "with MVC2_MEASURE_TRACE: <who>.<field>,... a probe prints those fields of the player works and the globals each tick (a W line; ports/README.md)"),
-    ROW("MVC2_MEASURE_EF", LIST, VALUE, HOST, 0, "with MVC2_MEASURE_TRACE: <ef_no hex>,... or all: a probe prints the live works of those effects each tick (E lines; ports/README.md)"),
+    ROW("MVC2_MEASURE_WATCH", LIST, VALUE, HOST, 0, "with MVC2_MEASURE_TRACE: <who>.<field>,... a probe prints those fields of the player works and the globals each tick (a W line; ports/docs/measuring.md)"),
+    ROW("MVC2_MEASURE_EF", LIST, VALUE, HOST, 0, "with MVC2_MEASURE_TRACE: <ef_no hex>,... or all: a probe prints the live works of those effects each tick (E lines; ports/docs/measuring.md)"),
 
     /* ---- the tools' own: read by programs of tools/c and by the scripts of ports/tools ---- */
     ROW("MVC2_GEN_JOBS", NUM, VALUE, TOOL, 0, "gen_movelists: child processes when --jobs is not given (1 to 64)"),
