@@ -21,7 +21,7 @@
 - Sources: Joo combo table (lines 396 and 508).
 - Versions in the sources: not stated.
 - Cause: not found. "Counter" here is the counter-hit position, not a code term; no code was matched to it. Confidence: not found.
-- In our build: not reproduced (round 3, 1 run, 2 passes; no recipe): the sources name no variable, input or move for the counter bug (the page gives only the notation `SJ > HP > bubble ... Titan Crush`, and the `bubble` is not a Thanos move the code names). The one thing that could be tested, P2's Alpha Counter on the first tick after a guard, is an ordinary one (act 18 to 20, its own lunge), and nothing is left for the watch to read.
+- In our build: not reproduced (rounds 3 to 5, 6 round-5 attempts; no recipe): the sources name no variable, input or move for the counter bug (the page gives only the notation `SJ > HP > bubble ... Titan Crush`). Read as the jump HP, the Death Sphere (`236+K`) as the bubble and Titan Crush (`236+P`), only the jump HP hits, the Sphere and Titan Crush never connect, and nothing moves P2 out of a hit (his x moves only inside the hit); P2's own counter tag after the first hit swaps his partner in with a jump of the point slot's `pos_x` and no chase state; the Alpha Counter after a guarded HP is an ordinary one (act 18 to 20, its own lunge), and nothing is left for the watch to read.
 - The mod today: nothing.
 - Fix idea: none until a recipe is known.
 - Recommendation: **decide**: one source, no recipe. A test run is only worth it if the user has the exact input.

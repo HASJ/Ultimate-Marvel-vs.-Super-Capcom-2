@@ -33,7 +33,7 @@ None documented. (The wiki: "Nothing unblockable".)
 
 ### 24-I2 "One corner infinite" (unnamed)
 - Loop: "Cammy has one corner infinite" and the author does not know it.
-- Conditions: corner.
+- Conditions: corner. Round 5 (6 attempts) did not reproduce it: ground light loops give 2 to 4 hits, and the guide's semi-infinite (c.LK, c.MK, c.HP launch, super jump, j.LP, j.LK, j.MP, Cannon Drill, Killer Bee Assault, dash in, again) lands one pass (200 to 116, 5 hits) but does not chain in this build's timing: the launcher is `2+HP`, the super jump cancel comes only 11 to 13 ticks after it, and P2 air-recovers before the Cannon Drill.
 - Sources: GameFAQs 22878 Heat Clarense, lines 610-612.
 - What ends it in the original: not stated.
 - Against PDS: unknown loop; cannot be judged.

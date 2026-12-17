@@ -25,7 +25,7 @@ Code of the character: `src/s_pl32.c` (moves), `include/pl32_def.h`. The Super A
 - Sources: Joo item 85 "AI. Colossus" (line 218; summary, line 507).
 - Versions in the sources: not stated.
 - Cause: not found. The counter bug is in Joo's "overflow or desync" family (0f-G1); no part of Colossus's Variable Counter code was found that clears `dm_flag` or the hurtbox. Confidence: not found.
-- In our build: not recordable (rounds 3 and 4): the counter bug Variable Counter needs (the overflow family of 0f-G1) has no input in any file of `dl/` or `notes/` (joo-system.md lines 11 and 218) and the harness has no token that sets it.
+- In our build: not reproduced (rounds 3 to 5, 7 round-5 attempts; no recipe): the counter bug the Variable Counter needs (the overflow family of 0f-G1) has no input in any file of `dl/` or `notes/` (joo-system.md lines 11 and 218) and the harness has no token that sets it. Colossus's own Variable Counter (the counter tag out of guard, at three delays after P2's Hadouken is guarded) runs as designed: `dm_flag` is 0 for the tag's 17 invulnerable ticks and -128 again from the tick the partner shows, and a second Hadouken thrown to arrive in or after that window does not hit him; no part of the Variable Counter code clears `dm_flag` or the hurtbox.
 - The mod today: nothing.
 - Fix idea: none.
 - Recommendation: **decide**: a single claim with no inputs; needs a test run (Variable Counter with the counter bug set up as in 0f-G1) or drop.

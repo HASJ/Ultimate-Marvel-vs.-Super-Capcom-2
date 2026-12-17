@@ -13,8 +13,8 @@ Dropped (13): Roll and Jill double team "guarantees the hits" (the author's own 
 - How: no recipe in the notes ("the bug" is not described).
 - Sources: joo-system sheet 2 (line 305; one author's claim).
 - Versions in the sources: not stated.
-- Cause: not found. The limiter is Joo's name for the down-limit (how many hits a body takes before it cannot be launched again). In our build the mod's PDS and the combo reset replace it, so the original state is not read: not looked up in `pl_main.c`, `pl_dmg.c` or `pl_pds.c`. Confidence: not found.
-- In our build: not recordable (rounds 3 and 4): the page does not describe "the bug" and the only source (a forum remark, joo-system.md sheet 7) gives no input; the one-hit limiter (一発リミリ) of the original combo rules is replaced in this build by PDS and the reverse beat (the combo reset), so the original state is not here to read.
+- Cause: not found. The limiter is Joo's name for the down-limit (how many hits a body takes before it cannot be launched again). This build keeps the original limiter beside PDS: `dm_air` (`src/pl_dmg.c:1837-1843`) sets `down_hit_flag` 0xff (unless the attack has `ATR_DOWN_HIT_NG`), `act_st_set` clears it when the next action is not 23 (`src/pl_act.c:1547`) and `act_down` reads it (`:1964`). Confidence: not found for the claim.
+- In our build: not reproduced (rounds 3 to 5, 6 round-5 attempts): the state the claim names is the down limiter, which this build keeps in its original form beside PDS (`down_hit_flag`, set by `dm_air`, `src/pl_dmg.c:1843`; with it forced to 255 the throw's knock-down is skipped and P2 gets up at once), so it exists to be lost. Roll never had it to lose: her only knock-down with a lying phase is the throw (act 23 for 9 ticks), P1 is still in the throw's recovery then, the Cable alpha assist's attack never touches the lying P2, no route gave P2 the limiter state, and the page does not describe "the bug" (a forum remark, joo-system.md sheet 7, gives no input).
 - The mod today: nothing specific (the limiter belongs to the original combo rules, PDS's count is in `combo_reset`).
 - Fix idea: none.
 - Recommendation: **decide**: one claim, no recipe; drop it unless the user wants a test run.
@@ -25,7 +25,7 @@ Dropped (13): Roll and Jill double team "guarantees the hits" (the author's own 
 - Sources: joo-skill-combo pattern 211 (line 329).
 - Versions in the sources: not stated.
 - Cause: not found. Gambit's and Cyclops's release states are the first link; Roll's part is a combo she takes part in. Confidence: not found.
-- In our build: not recordable (rounds 3 and 4): no note writes Roll's combo 04 (joo-skill-combo.md patterns 211 and 1098 give no input), and the drain bug it rides on (0a-G3) has no recipe.
+- In our build: not reproduced (rounds 3 to 5, 6 round-5 attempts): no note writes Roll's combo 04 (joo-skill-combo.md patterns 211 and 1098 give no input). Drained by Rogue's Power Drain (Roll in either seat; the CPU as Rogue), Roll's HP, 2HP, HK and 2HK hit with the same rows as undrained (`dm_no` 0, 0, 1, 4; `dm_kind` 48, 48, 176, 176), so sheet 017's "Roll 2HP becomes a knock-down" and "floating" are not seen; the one change the drain leaves is on Roll herself (`catch_type` 1, `dm_no` 2 and `dm_kind` 160 stay after the release), and a tag-in partner's hits are unchanged. The drain bug it rides on (0a-G3) has no recipe.
 - The mod today: nothing.
 - Fix idea: none.
 - Recommendation: **decide**: the cause is in other characters' pages (Gambit, Cyclops); revisit there.

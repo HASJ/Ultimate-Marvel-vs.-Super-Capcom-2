@@ -10,7 +10,7 @@
 - Sources: Joo (joo-skill-combo.md line 396 combo Doom13, line 508 summary; joo-system.md line 11 and line 115).
 - Versions in the sources: not stated (Joo's 2010 data).
 - Cause: not found. Confidence: not found. Nothing in `src/s_pl0f.c` names a counter shared with the opponent; the effect is probably a fighter's state value left behind by another move, as in Venom's family (see 0e-G9).
-- In our build: not reproduced (rounds 3 and 4, about 4 runs; no recipe): read as P2's counter tag (round 3) the tag-in fighter is carried by the Array like any other; read as the Variable Counter (round 4, `com_vcounter`, P2's pad on `p2on:`) P2 goes to act 29, his partner appears and he takes the Array with his x unchanged (347 to 341) until the hit pushes him: no state moves him and nothing is hidden or stuck. Joo gives no input for the counter bug.
+- In our build: not reproduced (rounds 3 to 5, 6 round-5 attempts; no recipe): read as P2's counter tag (round 3) the tag-in fighter is carried by the Array like any other; read as the Variable Counter (`com_vcounter`, `src/pl_com.c`) P2 goes to act 29, his partner appears (a Colossus point's counter shows Ken's hyper) and he takes the Array with his x unchanged (347 to 341) until the hit pushes him; a later Variable Counter only guards. The beam hit nothing in these jobs (P2 stayed at x 346, vitality 200), so the page's route has no beam hit to move him from. The Array hits a fighter put anywhere on the screen (forced `pos_x` 0 to 500), the game's CPU stands in the flash and does not guard or counter, forced `catch_type` 6 or a hidden P2 changes nothing, and a forced `routine_1` 2 with no catcher crashes the game. P2's pad is not read in Cable's flash and beam, so no jump comes out before the Array. Joo gives no input for the counter bug.
 - The mod today: nothing known.
 - Fix idea: none until the recipe is known.
 - Recommendation: **decide**: no recipe. Ask whether to spend a test run on Joo's Doom13 combo; the effect is a chase, not a freeze.
@@ -78,7 +78,7 @@
 
 ### 0f-I4 Joo's pattern 78: "chain, immediate second jump" (develops into an infinite)
 - Loop: Joo's notation `78 チェーン＞即２段` (chain > immediate 2nd jump), "永パに発展" (develops into an infinite). Doom's cell: combo "Chun-Li24". Repeating part: not given.
-- Conditions: not given (Joo warns the sheet's cells are shifted by one column).
+- Conditions: not given (Joo warns the sheet's cells are shifted by one column). Round 5 (6 attempts) did not reproduce it: Doom's chain, jump cancel and immediate double jump (the `2+HK` launcher whiffs at the range tried, so no jump-cancel state is reached), air chains with an immediate double jump on an opponent held in the air, Chun-Li24 as written (LK, MK, a jump, `cc` 1 to 2: the string does not carry), Doom's flight version and forced loops on a pinned opponent (`cc` 3 at most) each end in an ordinary combo and a landing; holding the stale air-attack count `jump_atk_cnt` at 0 changes nothing.
 - Sources: joo-skill-combo.md (pattern 78, line 321; summary line 524).
 - What ends it in the original: not stated.
 - Against PDS: unknown (the loop's moves are not named). Chains: reverse beat allows each normal once per string, and the "immediate second jump" loop repeats normals, so both rules apply.

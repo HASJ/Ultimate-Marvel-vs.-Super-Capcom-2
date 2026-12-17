@@ -40,7 +40,7 @@ None documented. (Joo's "Lunch Rush = unavoidable" is a knockdown table row, not
 
 ### 10-I3 "Tron's Flying Screen infinite" (video title only) and the "2 infinites" count
 - Loop: none given. web-community.md lists a video named "Dc1: Tron's Flying Screen infinite"; a search summary of a GameFAQs infinite list counts 2 for Tron Bonne.
-- Conditions: not given.
+- Conditions: not given. Round 5 (6 attempts) did not reproduce it: the Beacon Bomb and Kobun Launcher loop (10-I1, in both orders and timed by events), 10-I4's air throw, 10-I2's corner Servbot Launcher loop on Captain Commando and 10-I5's corner loop with Psylocke's assist give a combo count of 1 or 2, the Bomb's claw holding P2 about 180 ticks; `g.scr_excep` stays 0/0 (the fight camera) in every run, even with P2 pinned in the air, so no Flying Screen camera appeared.
 - Sources: web-community.md (video list, line 225; count, line 315).
 - What ends it in the original: not given.
 - Against PDS: unknown, the loop is not known. One of the two counted is probably 10-I1.

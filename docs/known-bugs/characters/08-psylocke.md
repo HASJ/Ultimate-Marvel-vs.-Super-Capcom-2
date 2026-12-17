@@ -23,7 +23,7 @@ Her code is `src/s_pl08.c`, with the Psy-Blast in `src/shl08_00.c` and the Kocho
 - Sources: SRK thread 17054 "Psylocke/Weapon X, air to air" (ParryPerson 2006-06-12).
 - Versions in the sources: not stated.
 - Cause: not found. The blast's hit is an ordinary shot hit (`shl08_00_fly`, `src/shl08_00.c:133-160`); War Machine's own flight state is not read here. Confidence: not found.
-- In our build: not reproduced (rounds 2 to 4, about 3 runs): the air guard ends when War Machine lands (about 50 to 70 ticks, not 4 seconds); in the corner, and with both fighters on super jumps, he goes from the air guard (act 19) to the ground guard (act 18) to neutral with `routine_1` 0, and nothing flashes or holds him for 240 ticks. No stuck pose in any pass.
+- In our build: the hang exists once P2's hit stop is forced (round 5, `seton:guard:1:p2.hit_stop:200:1`, written once a tick after his first guard): War Machine, super-jumped into the corner holding back, air-guards the Psy-Blast (act 19) and hangs there motionless for 224 ticks (3.7 s; the report says 4 seconds), then drops; the pose does not flash. No natural route in 7 attempts: the air guard ends when he lands (8 to 48 ticks of air guard, then the ground; Psylocke's blast and her blast assists, the CPU as P2, the wall hover, all three blast strengths); `guard_timer` held every tick keeps the pose 59 ticks, no gravity alone floats him after the guard, all three held keep it to the end (`act_air_guard_hold`, `src/pl_main.c`), and a forced `armor_flag` changes nothing. What natural state would set a hit stop that long on a guarding fighter was not found.
 - The mod today: nothing.
 - Fix idea: none.
 - Recommendation: **decide**: one report of a stuck War Machine; needs a run (War Machine flying, Psylocke air blast). Belongs on War Machine's page if it exists.
@@ -153,7 +153,7 @@ Other characters' loops start from her assist (Magneto, Cyclops, War Machine, Ir
 - Sources: Joo's Unabridged MvC2 Data, sheet 031 and bug list item 12.
 - Versions in the sources: not stated.
 - Cause: not found. The hit rows of the spin are in `data/hit_dt08.c`; the dead-body relaunch is the shared KO branch (`pl_damage`, `src/pl_dmg.c:296-318`, see `code-jasper.md`, "Dead Body glitch"). Confidence: not found.
-- In our build: not reproduced (rounds 2 to 4, about 7 runs): a knocked-out body in the corner is carried up the blade's path (x 1241 to 1243, y up to 224) the same as a healthy one (y up to 236), and a blade cast on the body during its knock-out launch never reaches it (the body goes the knock-out path of the LP), so there is no second hit and no change in its path.
+- In our build: not reproduced (rounds 1 to 5, 6 round-5 attempts): a corpse sent straight up does happen in the corner (a KO on the blade's first hit: the body is carried up by the second hit, x constant at 1242, y up to 233), but a live fighter in the same corner is carried the same way (y up to 236), so the corpse is not treated differently. In the other cases the KO's own launch takes the body away (y 411; mid-screen, `pos:600:700`, Hulk and Juggernaut as P2, KO on a later hit) and the blade does not reach it, nor does Psylocke's blade assist; only with the body forced into the blade's reach does the second hit land on it, and it then rises to y 160 and falls with no second launch.
 - The mod today: nothing.
 - Fix idea: none.
 - Recommendation: **decide**: only a cosmetic angle unless it interacts with the dead-body loop; the Dead Body glitch is a system page item.
