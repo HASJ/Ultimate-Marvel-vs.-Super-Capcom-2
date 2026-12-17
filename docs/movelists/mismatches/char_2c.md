@@ -70,12 +70,12 @@ Input `63214+K`, status OK.
 | hit | -44 | Launch |  |
 | blk | -38 | -26 | +12 |
 | vs air | Launch | Launch |  |
-- code timer: `shl2c_03_start:175 timer0 {'LK': 32, 'HK': 32}`
-- code timer: `shl2c_03_start:176 timer1 {'LK': 16, 'HK': 16}`
-- code timer: `shl2c_03_fly:209 timer0 {'LK': 64, 'HK': 64}`
-- code timer: `shl2c_03_fly:210 timer1 {'LK': 0, 'HK': 0}`
-- code timer: `shl2c_03_fly:223 timer1 {'LK': 16, 'HK': 16}`
-- code timer: `shl2c_03_hold:267 timer1 {'LK': 4, 'HK': 4}`
+- code timer: `shl2c_03_start:170 timer0 {'LK': 32, 'HK': 32}`
+- code timer: `shl2c_03_start:171 timer1 {'LK': 16, 'HK': 16}`
+- code timer: `shl2c_03_fly:204 timer0 {'LK': 64, 'HK': 64}`
+- code timer: `shl2c_03_fly:205 timer1 {'LK': 0, 'HK': 0}`
+- code timer: `shl2c_03_fly:218 timer1 {'LK': 16, 'HK': 16}`
+- code timer: `shl2c_03_hold:262 timer1 {'LK': 4, 'HK': 4}`
 - code timer: `grav_move:778 timer1 {'LK': 60, 'HK': 60}`
 - code timer: `grav_move:781 cancel_timer {'LK': 16, 'HK': 16}`
 
@@ -172,12 +172,12 @@ Input `air 63214+K`, status OK.
 | hit | - | Launch |  |
 | blk | - | -26 |  |
 | vs air | Launch | Launch |  |
-- code timer: `shl2c_03_start:175 timer0 {'LK': 32, 'HK': 32}`
-- code timer: `shl2c_03_start:176 timer1 {'LK': 16, 'HK': 16}`
-- code timer: `shl2c_03_fly:209 timer0 {'LK': 64, 'HK': 64}`
-- code timer: `shl2c_03_fly:210 timer1 {'LK': 0, 'HK': 0}`
-- code timer: `shl2c_03_fly:223 timer1 {'LK': 16, 'HK': 16}`
-- code timer: `shl2c_03_hold:267 timer1 {'LK': 4, 'HK': 4}`
+- code timer: `shl2c_03_start:170 timer0 {'LK': 32, 'HK': 32}`
+- code timer: `shl2c_03_start:171 timer1 {'LK': 16, 'HK': 16}`
+- code timer: `shl2c_03_fly:204 timer0 {'LK': 64, 'HK': 64}`
+- code timer: `shl2c_03_fly:205 timer1 {'LK': 0, 'HK': 0}`
+- code timer: `shl2c_03_fly:218 timer1 {'LK': 16, 'HK': 16}`
+- code timer: `shl2c_03_hold:262 timer1 {'LK': 4, 'HK': 4}`
 - code timer: `grav_move:778 timer1 {'LK': 60, 'HK': 60}`
 - code timer: `grav_move:781 cancel_timer {'LK': 16, 'HK': 16}`
 

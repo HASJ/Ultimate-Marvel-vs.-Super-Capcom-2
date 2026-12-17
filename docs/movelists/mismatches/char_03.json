@@ -437,8 +437,8 @@
       "shl03_03_illusion_appear:109 timer0 {'LK': 1, 'HK': 1}",
       "shl03_03_illusion_land:192 timer0 {'LK': 30, 'HK': 30}",
       "shl03_03_jillusion_appear:230 timer0 {'LK': 1, 'HK': 1}",
-      "illusion_wait:2813 timer0 {'LK': 40, 'HK': 40}",
-      "jillusion_wait:3213 timer0 {'LK': 30, 'HK': 30}"
+      "illusion_wait:2815 timer0 {'LK': 40, 'HK': 40}",
+      "jillusion_wait:3215 timer0 {'LK': 30, 'HK': 30}"
     ]
   },
   {
@@ -480,9 +480,9 @@
       "pls03_00_a_fly:202 timer0 {'LP': 4, 'HP': 4}",
       "pls03_00_a_fly:204 timer0 {'LP': 1, 'HP': 1}",
       "pls03_00_a_fly:206 timer0 {'LP': 1, 'HP': 1}",
-      "shower_init:2472 timer0 {'LP': 114, 'HP': 114}",
-      "shower_wait:2495 timer0 {'LP': 44, 'HP': 44}",
-      "shower_pose:2522 timer0 {'LP': 70, 'HP': 70}"
+      "shower_init:2474 timer0 {'LP': 114, 'HP': 114}",
+      "shower_wait:2497 timer0 {'LP': 44, 'HP': 44}",
+      "shower_pose:2524 timer0 {'LP': 70, 'HP': 70}"
     ]
   },
   {
@@ -519,7 +519,7 @@
     },
     "note": "st_from_hit",
     "code_timers": [
-      "silhouette_wait:2729 timer0 {'LP': 300, 'HP': 300}"
+      "silhouette_wait:2731 timer0 {'LP': 300, 'HP': 300}"
     ]
   },
   {
@@ -675,8 +675,8 @@
       "shl03_03_illusion_appear:109 timer0 {'LK': 1, 'HK': 1}",
       "shl03_03_illusion_land:192 timer0 {'LK': 30, 'HK': 30}",
       "shl03_03_jillusion_appear:230 timer0 {'LK': 1, 'HK': 1}",
-      "illusion_wait:2813 timer0 {'LK': 40, 'HK': 40}",
-      "jillusion_wait:3213 timer0 {'LK': 30, 'HK': 30}"
+      "illusion_wait:2815 timer0 {'LK': 40, 'HK': 40}",
+      "jillusion_wait:3215 timer0 {'LK': 30, 'HK': 30}"
     ]
   }
 ]
