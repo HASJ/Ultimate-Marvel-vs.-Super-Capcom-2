@@ -188,6 +188,7 @@ logged at start-up.
 | `MVC2_RESOLUTION` | number | the value | port | tests | the render scale of the GPU renderer, 1 or more; 0 for the window's size |
 | `MVC2_REVERB` | number | the value | port |  | reverb: 1 adds a cheap one |
 | `MVC2_ROM` | file or folder | the value | port |  | the arcade ROM folder or file (the arcade program, switched off in this fork) |
+| `MVC2_RULE_ROWS_BASELINE` | file or folder | the value | tools |  | the suite rule_rows_dump compares the 17 rule tables' dump with this folder (from rule_rows_dump --out) |
 | `MVC2_SAVESTATE_TEST` | switch | set at all | port |  | runs the save-state self-test as --savestate-check does; set at all |
 | `MVC2_SERVER_URL` | text | the value | port | tests | the lobby server's URL; wins over --server |
 | `MVC2_SHOT` | list | the value | port | tests | frame numbers saved as shot_n.bmp, comma separated |
@@ -255,4 +256,4 @@ logged at start-up.
 | `MVC2_WATCHMEMO` | number | the value | port |  | the watch's memo mode |
 | `MVC2_WAV` | file or folder | the value | port |  | records the sound to this .wav file (also keeps the sound CPU on in a test run) |
 
-237 names.
+238 names.
