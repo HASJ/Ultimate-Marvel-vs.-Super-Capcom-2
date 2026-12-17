@@ -914,10 +914,41 @@ static void btn_config_move( PAUSE_WORK *w )
 	}
 }
 
+/*==============================================================*/
+/*			The training mode's settings by their table's rows	*/
+/*==============================================================*/
+/* a setting's byte in the training work */
+static Sint8 *training_setting_ptr( TRAINING_WORK *tw, const TRAINING_SETTING *s )
+{
+	return ( Sint8 * )( ( Uint8 * )tw + s->field ) ;
+}
+
+/* the row of the setting a page holds a pointer to (into tw) */
+static const TRAINING_SETTING *training_setting_of( TRAINING_WORK *tw, const Sint8 *item )
+{
+	int i ;
+
+	for( i = 0 ; i < TRAINING_SETTING_COUNT ; i ++ ){
+		if( training_setting_ptr( tw, &training_setting_tbl[i] ) == item ) return &training_setting_tbl[i] ;
+	}
+	return &training_setting_tbl[0] ;	/* never: every item a page holds is a row */
+}
+
+/* what the pages ask of a row: how many values the setting takes, and its default put back */
+static int training_item_max( TRAINING_WORK *tw, const Sint8 *item )
+{
+	return training_setting_of( tw, item )->max ;
+}
+
+static void training_item_reset( TRAINING_WORK *tw, Sint8 *item )
+{
+	*item = training_setting_of( tw, item )->def ;
+}
+
 #ifdef HOST_PORT
 /* the host's saved training settings (mvc2.cfg, patch ABI 11 set_saved), the order of MVC2_TR_SAVED_*: a training start
    (and only that) begins from them; a canonical boot clears them */
-static Sint8 training_saved[11] ;
+static Sint8 training_saved[TRAINING_SAVED_COUNT] ;
 static int training_saved_ok = 0 ;
 
 void training_saved_set( const Sint8 *v )
@@ -925,7 +956,7 @@ void training_saved_set( const Sint8 *v )
 	int i ;
 
 	training_saved_ok = v != NULL ;
-	for( i = 0 ; v != NULL && i < 11 ; i ++ ) training_saved[i] = v[i] ;
+	for( i = 0 ; v != NULL && i < TRAINING_SAVED_COUNT ; i ++ ) training_saved[i] = v[i] ;
 }
 
 /* a settings carry (a canonical boot's, a session's) taken in training: the training start that follows it, which would
@@ -933,24 +964,25 @@ void training_saved_set( const Sint8 *v )
 void training_saved_keep( void )
 {
 	TRAINING_WORK *tw = &training_work ;
+	int i ;
 
-	training_saved[0] = tw->stance ;
-	training_saved[1] = tw->dummy_guard ;
-	training_saved[2] = tw->dummy_air_recover ;
-	training_saved[3] = tw->dummy_change ;
-	training_saved[4] = tw->damage_disp ;
-	training_saved[5] = tw->renda_level ;
-	training_saved[6] = tw->damage_level ;
-	training_saved[7] = tw->game_speed ;
-	training_saved[8] = tw->delay_hyper_free ;
-	training_saved[9] = tw->auto_gauge ;
-	training_saved[10] = !tw->limit_counter_tags ;
+	for( i = 0 ; i < TRAINING_SETTING_COUNT ; i ++ ){
+		const TRAINING_SETTING *s = &training_setting_tbl[i] ;
+		Sint8 v = *training_setting_ptr( tw, s ) ;
+
+		if( s->saved >= 0 ) training_saved[s->saved] = ( s->flags & TRAINING_SETTING_INVERTED ) ? !v : v ;
+	}
 	training_saved_ok = 1 ;
 }
 
-static Sint8 training_saved_pick( int i, int max )
+/* a training start's setting from the saved values: a value out of its range is the setting's default */
+static Sint8 training_saved_pick( const TRAINING_SETTING *s )
 {
-	return training_saved[i] < 0 || training_saved[i] >= max ? 0 : training_saved[i] ;
+	Sint8 v = training_saved[s->saved] ;
+
+	if( v < 0 || v >= s->max ) v = s->def ;
+	else if( s->flags & TRAINING_SETTING_INVERTED ) v = !v ;
+	return v ;
 }
 #endif
 
@@ -978,6 +1010,7 @@ static void training_rule_set( TRAINING_WORK *tw )
 void training_init( void )
 {
 	TRAINING_WORK *tw = &training_work ;
+	int i ;
 
 	tw->menu_on = 0 ;
 	tw->side = 0 ;
@@ -985,34 +1018,17 @@ void training_init( void )
 	tw->cursor = 0 ;
 	tw->cursor2 = 0 ;
 	tw->cursor3 = 0 ;
-	tw->dummy_mode = 0 ;
-	tw->stance = 0 ;
-	tw->dummy_guard = 0 ;
-	tw->dummy_air_recover = 0 ;
-	tw->dummy_change = 0 ;
-	tw->damage_disp = 0 ;
-	tw->delay_hyper_free = 0 ;
-	tw->renda_level = 1 ;
-	tw->damage_level = 1 ;
-	tw->game_speed = 1 ;
-	tw->auto_gauge = TRAINING_GAUGE_NORMAL ;
-	tw->limit_counter_tags = 0 ;
+	for( i = 0 ; i < TRAINING_SETTING_COUNT ; i ++ ) *training_setting_ptr( tw, &training_setting_tbl[i] ) = training_setting_tbl[i].def ;
 	training_rule_set( tw ) ;
 	Sys->no_ko_flag = 0 ;
 	if( Sys->home_mode != HOME_TRAINING ) return ;
 #ifdef HOST_PORT
 	if( training_saved_ok ){
-		tw->stance = training_saved_pick( 0, 4 ) ;
-		tw->dummy_guard = training_saved_pick( 1, 3 ) ;
-		tw->dummy_air_recover = training_saved_pick( 2, 2 ) ;
-		tw->dummy_change = training_saved_pick( 3, 2 ) ;
-		tw->damage_disp = training_saved_pick( 4, 2 ) ;
-		tw->renda_level = training_saved[5] >= 0 && training_saved[5] < 8 ? training_saved[5] : 1 ;
-		tw->damage_level = training_saved[6] >= 0 && training_saved[6] < 4 ? training_saved[6] : 1 ;
-		tw->game_speed = training_saved[7] >= 0 && training_saved[7] < 3 ? training_saved[7] : 1 ;
-		tw->delay_hyper_free = training_saved_pick( 8, 2 ) ;
-		tw->auto_gauge = training_saved_pick( 9, 3 ) ;
-		tw->limit_counter_tags = training_saved[10] == 0 ;
+		for( i = 0 ; i < TRAINING_SETTING_COUNT ; i ++ ){
+			const TRAINING_SETTING *s = &training_setting_tbl[i] ;
+
+			if( s->saved >= 0 ) *training_setting_ptr( tw, s ) = training_saved_pick( s ) ;
+		}
 		training_rule_set( tw ) ;
 	}
 #endif
@@ -1101,20 +1117,15 @@ static Sint8 port_back_tab, port_back_row ;	/* where the page was then */
 /* a native setting, and how many values it has (the native page 2 and page 4 wrap at the same counts) */
 static Sint8 *training_field( int f, int *max, int *def )
 {
-	TRAINING_WORK *tw = &training_work ;
+	int i ;
 
-	*def = 0 ;
-	switch( f ){
-	case MVC2_TR_NF_DUMMY_MODE :	*max = 3 ;	return &tw->dummy_mode ;
-	case MVC2_TR_NF_STANCE :	*max = 4 ;	return &tw->stance ;
-	case MVC2_TR_NF_GUARD :		*max = 3 ;	return &tw->dummy_guard ;
-	case MVC2_TR_NF_AIR_RECOVER :	*max = 2 ;	return &tw->dummy_air_recover ;
-	case MVC2_TR_NF_DUMMY_CHANGE :	*max = 2 ;	return &tw->dummy_change ;
-	case MVC2_TR_NF_DAMAGE_DISP :	*max = 2 ;	return &tw->damage_disp ;
-	case MVC2_TR_NF_MASH :		*max = 8 ;	*def = 1 ;	return &tw->renda_level ;
-	case MVC2_TR_NF_DAMAGE_LEVEL :	*max = 4 ;	*def = 1 ;	return &tw->damage_level ;
-	case MVC2_TR_NF_GAME_SPEED :	*max = 3 ;	*def = 1 ;	return &tw->game_speed ;
-	case MVC2_TR_NF_DELAY_HYPER :	*max = 2 ;	return &tw->delay_hyper_free ;
+	for( i = 0 ; f >= 0 && i < TRAINING_SETTING_COUNT ; i ++ ){
+		const TRAINING_SETTING *s = &training_setting_tbl[i] ;
+
+		if( s->nf != f ) continue ;
+		*max = s->max ;
+		*def = s->def ;
+		return training_setting_ptr( &training_work, s ) ;
 	}
 	return NULL ;
 }
@@ -1341,38 +1352,38 @@ static void training_menu_2( TRAINING_WORK *tw, int side )
 		}
 		switch( tw->cursor2 ){
 		case 0 :
-			max = 2 ;
+			max = 2 ;	/* OFF and ON: the gauge's third value is the port's (INFINITE is ON) */
 			item = &tw->auto_gauge ;
 			break ;
 		case 1 :
-			max = 2 ;
 			item = &tw->delay_hyper_free ;
+			max = training_item_max( tw, item ) ;
 			break ;
 		case 2 :
-			max = 2 ;
 			item = &tw->damage_disp ;
+			max = training_item_max( tw, item ) ;
 			break ;
 		case 3 :
-			max = 8 ;
 			item = &tw->renda_level ;
+			max = training_item_max( tw, item ) ;
 			break ;
 		case 4 :
-			max = 4 ;
 			item = &tw->damage_level ;
+			max = training_item_max( tw, item ) ;
 			break ;
 		case 5 :
-			max = 3 ;
 			item = &tw->game_speed ;
+			max = training_item_max( tw, item ) ;
 			break ;
 		case 6 :
 			max = -1 ;
 			if( sw_work[side].on & decide_sw_get( side ) ){
-				tw->renda_level = 1 ;
-				tw->damage_level = 1 ;
-				tw->game_speed = 1 ;
-				tw->auto_gauge = 0 ;
-				tw->damage_disp = 0 ;
-				tw->delay_hyper_free = 0 ;
+				training_item_reset( tw, &tw->renda_level ) ;
+				training_item_reset( tw, &tw->damage_level ) ;
+				training_item_reset( tw, &tw->game_speed ) ;
+				training_item_reset( tw, &tw->auto_gauge ) ;
+				training_item_reset( tw, &tw->damage_disp ) ;
+				training_item_reset( tw, &tw->delay_hyper_free ) ;
 				na_req( 2 ) ;
 			}
 			break ;
@@ -1500,28 +1511,28 @@ static void training_menu_4( TRAINING_WORK *tw, int side )
 		}
 		switch( tw->cursor3 ){
 		case 0 :
-			max = 4 ;
 			item = &tw->stance ;
+			max = training_item_max( tw, item ) ;
 			break ;
 		case 1 :
-			max = 3 ;
 			item = &tw->dummy_guard ;
+			max = training_item_max( tw, item ) ;
 			break ;
 		case 2 :
-			max = 2 ;
 			item = &tw->dummy_air_recover ;
+			max = training_item_max( tw, item ) ;
 			break ;
 		case 3 :
-			max = 2 ;
 			item = &tw->dummy_change ;
+			max = training_item_max( tw, item ) ;
 			break ;
 		case 4 :
 			max = -1 ;
 			if( sw_work[side].on & decide_sw_get( side ) ){
-				tw->stance = 0 ;
-				tw->dummy_guard = 0 ;
-				tw->dummy_air_recover = 0 ;
-				tw->dummy_change = 0 ;
+				training_item_reset( tw, &tw->stance ) ;
+				training_item_reset( tw, &tw->dummy_guard ) ;
+				training_item_reset( tw, &tw->dummy_air_recover ) ;
+				training_item_reset( tw, &tw->dummy_change ) ;
 				na_req( 2 ) ;
 			}
 			break ;
