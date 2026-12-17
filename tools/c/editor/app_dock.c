@@ -57,13 +57,11 @@
 #include "pyfloat.h"
 #include "util.h"
 
-static const int64_t FRAME_TYPE_SPAWN = 0x80; /* app.py:181 */
+#include "app_dock_priv.h"
 
-/* The frame strip: its height, and the narrowest a step block is drawn (the duration number fits from 16 px, the
- * scroll unit is one such block). A frame strip has the band of brackets above its blocks (STRIP_BAND_H px) and the
- * selection mark under them (STRIP_SEL_H px); a shot row's strip uses the whole height for its blocks. */
-#define TIMELINE_H 50
-#define TIMELINE_H_S "50"
+/* The narrowest a step block of the frame strip is drawn (the duration number fits from 16 px, the scroll unit is one
+ * such block). A frame strip has the band of brackets above its blocks (STRIP_BAND_H px) and the selection mark under
+ * them (STRIP_SEL_H px); a shot row's strip uses the whole height (TIMELINE_H) for its blocks. */
 enum { STRIP_BAND_H = 13, STRIP_SEL_H = 4 };
 static const double TIMELINE_MIN_PX = 14.0;
 
@@ -81,7 +79,7 @@ static bool read_intvar(App *app, const char *var, int64_t *out)
     return false;
 }
 
-static bool read_boolvar(App *app, const char *var, bool *out)
+bool dock_read_boolvar(App *app, const char *var, bool *out)
 {
     Tkc *tk = app->tk;
     char *raw = util_xstrdup(tkc_var_get(tk, var));
@@ -142,10 +140,8 @@ static char *join_props(const StrList *list)
 
 /* ---- forward declarations for static callbacks ---- */
 
-static void prev_tick(App *app);
 static void play_step(void *ctx);
 static void scale_current_state_duration(App *app, double mult, int delta);
-static void jump_to_flag1_atck(App *app);
 static void on_frame_group_folded(void *ctx, FoldGroup *g);
 
 /* ---- Tk callback wrappers ---- */
@@ -162,7 +158,7 @@ static void cb_prev_frame(void *ctx)
 
 static void cb_prev_tick(void *ctx)
 {
-    prev_tick(ctx);
+    dock_prev_tick(ctx);
 }
 
 static void cb_toggle_play(void *ctx)
@@ -328,7 +324,7 @@ static void cb_spawn_toggled(void *ctx)
 
 static void cb_jump_flag1(void *ctx)
 {
-    jump_to_flag1_atck(ctx);
+    dock_jump_to_flag1_atck(ctx);
 }
 
 static void cb_dup_frame(void *ctx)
@@ -357,7 +353,7 @@ static void cb_scale_state(void *ctx)
     scale_current_state_duration(c->app, c->mult, c->delta);
 }
 
-static void cb_flush_live(void *ctx)
+void dock_cb_flush_live(void *ctx)
 {
     app_flush_live_readout(ctx);
 }
@@ -371,7 +367,7 @@ static void cb_jump_state(void *ctx)
 {
     struct AppDockStateCb *c = ctx;
     bool sync = false;
-    if (!read_boolvar(c->app, c->app->var_sync_action_hit, &sync)) return;
+    if (!dock_read_boolvar(c->app, c->app->var_sync_action_hit, &sync)) return;
     app_jump_to_state(c->app, c->group, c->anim, sync);
 }
 
@@ -697,7 +693,7 @@ void app_build_dock(App *app, const char *parent)
 void app_schedule_live_readout(App *app)
 {
     tkc_after_cancel(app->tk, &app->live_after_id);
-    tkc_after(app->tk, &app->live_after_id, APP_LIVE_DEBOUNCE_MS, cb_flush_live, app);
+    tkc_after(app->tk, &app->live_after_id, APP_LIVE_DEBOUNCE_MS, dock_cb_flush_live, app);
     app_close_move_preview(app);
     app_move_preview_summary(app, NULL);
 }
@@ -922,7 +918,7 @@ static bool seq_in_a_table(const CharSourceData *cd, const char *name)
  * The walk goes on while the declarations so far have no END_OF_DATA frame and no CG_NEXT, and the next declaration is
  * a sequence (not a table) that no group table names and that starts with a frame of the same kind (an EF_FRAME and a
  * CG_FRAME have records of different sizes, so one never runs on into the other). A regular sequence is itself. */
-static void anim_seqs(const CharSourceData *cd, CharSequence *first, CharSequence ***out, size_t *n)
+void dock_anim_seqs(const CharSourceData *cd, CharSequence *first, CharSequence ***out, size_t *n)
 {
     VEC(CharSequence *) chain = {0};
     VEC_PUSH(&chain, first);
@@ -965,13 +961,7 @@ static void anim_seqs(const CharSourceData *cd, CharSequence *first, CharSequenc
 /* ---- The animation strip ----
  * A move made of several animation states shows them as one strip, in play order. app->strip_states holds the states
  * (group, anim); empty means the one state current_seq names. current_frame_idx counts over the whole strip and
- * current_action / current_seq follow the cursor (strip_sync_cursor). */
-
-typedef struct {
-    const ActionEntry *act;
-    CharSequence *seq;
-    size_t first, nframes; /* the flat index of the state's first frame and its frame count, split declarations included */
-} StripPart;
+ * current_action / current_seq follow the cursor (dock_strip_sync_cursor). */
 
 static const ActionEntry *dock_find_action(const App *app, int64_t group, int64_t anim)
 {
@@ -1001,7 +991,7 @@ CGFrame **app_anim_frames(const App *app, int64_t group, int64_t anim, size_t *n
     if (!seq) return NULL;
     CharSequence **chain;
     size_t nc;
-    anim_seqs(app->char_data, seq, &chain, &nc);
+    dock_anim_seqs(app->char_data, seq, &chain, &nc);
     VEC(CGFrame *) out = {0};
     for (size_t i = 0; i < nc; i++) {
         size_t nf = 0;
@@ -1014,13 +1004,13 @@ CGFrame **app_anim_frames(const App *app, int64_t group, int64_t anim, size_t *n
     return out.v;
 }
 
-/* Appends one state: its anim_seqs chain to `all` and its part to `parts`. */
+/* Appends one state: its dock_anim_seqs chain to `all` and its part to `parts`. */
 static void strip_add_part(const App *app, SeqPtrs *all, StripParts *parts, size_t *first, const ActionEntry *act,
                            CharSequence *seq)
 {
     CharSequence **chain;
     size_t nc;
-    anim_seqs(app->char_data, seq, &chain, &nc);
+    dock_anim_seqs(app->char_data, seq, &chain, &nc);
     size_t nf = 0;
     for (size_t i = 0; i < nc; i++) {
         VEC_PUSH(all, chain[i]);
@@ -1036,7 +1026,7 @@ static void strip_add_part(const App *app, SeqPtrs *all, StripParts *parts, size
 /* The declarations of the strip in order, flat, and each state's part of the frames. With no strip that is the chain of
  * current_seq. A strip that no longer holds current_seq (a caller set it by hand) is not used. `parts` may be NULL;
  * free what comes back. */
-static void strip_seqs(const App *app, CharSequence ***seqs, size_t *ns, StripPart **parts, size_t *np)
+void dock_strip_seqs(const App *app, CharSequence ***seqs, size_t *ns, StripPart **parts, size_t *np)
 {
     SeqPtrs all = {0};
     StripParts ps = {0};
@@ -1086,7 +1076,7 @@ CGFrame **app_current_frames(const App *app, size_t *n)
     if (!app->current_seq) return NULL;
     CharSequence **seqs;
     size_t ns;
-    strip_seqs(app, &seqs, &ns, NULL, NULL);
+    dock_strip_seqs(app, &seqs, &ns, NULL, NULL);
     size_t cap = 0;
     for (size_t i = 0; i < ns; i++) cap += seqs[i]->items.n;
     CGFrame **out = util_xmalloc((cap + 1) * sizeof *out);
@@ -1108,7 +1098,7 @@ CGFrame **app_state_frames(const App *app, size_t *n)
     CharSequence **seqs;
     size_t ns, np;
     StripPart *parts;
-    strip_seqs(app, &seqs, &ns, &parts, &np);
+    dock_strip_seqs(app, &seqs, &ns, &parts, &np);
     free(seqs);
     size_t at = strip_part_at(parts, np, app->current_frame_idx);
     CGFrame **out = util_xmalloc((nf + 1) * sizeof *out);
@@ -1126,7 +1116,7 @@ int64_t app_current_state_first_frame(const App *app)
     CharSequence **seqs;
     size_t ns, np;
     StripPart *parts;
-    strip_seqs(app, &seqs, &ns, &parts, &np);
+    dock_strip_seqs(app, &seqs, &ns, &parts, &np);
     free(seqs);
     size_t at = strip_part_at(parts, np, app->current_frame_idx);
     int64_t first = at < np ? (int64_t)parts[at].first : 0;
@@ -1139,7 +1129,7 @@ bool app_strip_frame_step(const App *app, int64_t idx, int64_t *group, int64_t *
     CharSequence **seqs;
     size_t ns, np;
     StripPart *parts;
-    strip_seqs(app, &seqs, &ns, &parts, &np);
+    dock_strip_seqs(app, &seqs, &ns, &parts, &np);
     free(seqs);
     size_t total = 0;
     for (size_t i = 0; i < np; i++) total += parts[i].nframes;
@@ -1164,7 +1154,7 @@ int64_t app_action_first_frame(const App *app)
     CharSequence **seqs;
     size_t ns, np;
     StripPart *parts;
-    strip_seqs(app, &seqs, &ns, &parts, &np);
+    dock_strip_seqs(app, &seqs, &ns, &parts, &np);
     free(seqs);
     int64_t first = 0;
     for (size_t i = 0; i < np; i++)
@@ -1183,7 +1173,7 @@ static void sel_sig(const App *app, const void **data, const void **seq, size_t 
 {
     CharSequence **seqs;
     size_t ns, nf = 0;
-    strip_seqs(app, &seqs, &ns, NULL, NULL);
+    dock_strip_seqs(app, &seqs, &ns, NULL, NULL);
     for (size_t i = 0; i < ns; i++)
         for (size_t j = 0; j < seqs[i]->items.n; j++)
             if (seqs[i]->items.v[j].kind == SEQ_ITEM_FRAME) nf++;
@@ -1316,13 +1306,13 @@ static void strip_follow(App *app, const ActionEntry *act, CharSequence *seq)
 
 /* current_action and current_seq follow the cursor: when it crosses into another state of the strip, that state is the
  * current one. */
-static void strip_sync_cursor(App *app)
+void dock_strip_sync_cursor(App *app)
 {
     if (!app->strip_states.n || !app->char_data) return;
     CharSequence **seqs;
     size_t ns, np;
     StripPart *parts;
-    strip_seqs(app, &seqs, &ns, &parts, &np);
+    dock_strip_seqs(app, &seqs, &ns, &parts, &np);
     free(seqs);
     size_t at = strip_part_at(parts, np, app->current_frame_idx);
     const ActionEntry *act = at < np ? parts[at].act : NULL;
@@ -1394,7 +1384,7 @@ static void build_strip(App *app, bool need_current)
         if (!s) continue;
         CharSequence **chain;
         size_t nc;
-        anim_seqs(app->char_data, s, &chain, &nc);
+        dock_anim_seqs(app->char_data, s, &chain, &nc);
         bool seen = false;
         for (size_t k = 0; k < nc; k++) seen = seen || seq_in(&used, chain[k]);
         if (!seen) {
@@ -1443,12 +1433,12 @@ void app_open_strip(App *app)
 }
 
 /* The declaration that holds frame idx of the strip, its item index there and its frame count. */
-static CharSequence *current_frame_owner(App *app, int64_t idx, size_t *item, size_t *owner_frames)
+CharSequence *dock_current_frame_owner(App *app, int64_t idx, size_t *item, size_t *owner_frames)
 {
     if (!app->current_seq || idx < 0) return NULL;
     CharSequence **seqs;
     size_t ns;
-    strip_seqs(app, &seqs, &ns, NULL, NULL);
+    dock_strip_seqs(app, &seqs, &ns, NULL, NULL);
     CharSequence *owner = NULL;
     int64_t seen = -1;
     for (size_t i = 0; i < ns && !owner; i++) {
@@ -1510,7 +1500,7 @@ void app_refresh_move_timeline(App *app)
         if (act && act->seq_name && smap_get(&app->char_data->sequences, act->seq_name, &seq_v)) {
             CharSequence **seqs;
             size_t ns;
-            anim_seqs(app->char_data, seq_v.p, &seqs, &ns); /* a split animation counts its later declarations too */
+            dock_anim_seqs(app->char_data, seq_v.p, &seqs, &ns); /* a split animation counts its later declarations too */
             for (size_t s = 0; s < ns; s++) {
                 size_t nf = 0;
                 CGFrame **frs = c_data_seq_frames(seqs[s], &nf);
@@ -1669,7 +1659,7 @@ int64_t app_frame_dur(const App *app, const CGFrame *fr)
     return frame_data_frame_duration(fr, FRAME_DATA_HOLD_DUR, NULL);
 }
 
-static bool current_state_is_effect(const App *app)
+bool dock_current_state_is_effect(const App *app)
 {
     const ActionEntry *act = app->current_action;
     if (!act) return false;
@@ -1689,7 +1679,7 @@ int64_t *app_current_invuln_spans(App *app, size_t *n)
     CGFrame **frs = app_state_frames(app, &n_frs);
     free(frs);
     const ActionEntry *act = app->current_action;
-    if (!n_frs || !act || !app->char_data || current_state_is_effect(app)) return NULL;
+    if (!n_frs || !act || !app->char_data || dock_current_state_is_effect(app)) return NULL;
 
     FdPlDatCharData pl;
     editor_data_pl_data_from_char(app->char_data, &pl);
@@ -1794,7 +1784,7 @@ AppStripBrackets app_strip_brackets(App *app)
     CharSequence **seqs;
     size_t ns, np;
     StripPart *parts;
-    strip_seqs(app, &seqs, &ns, &parts, &np);
+    dock_strip_seqs(app, &seqs, &ns, &parts, &np);
     free(seqs);
     for (size_t p = 0; p < np; p++)
         if (parts[p].nframes && parts[p].first + parts[p].nframes <= n)
@@ -1904,7 +1894,7 @@ static void update_flag1_button(App *app, const CGFrame *fr)
     }
 }
 
-static void jump_to_flag1_atck(App *app)
+void dock_jump_to_flag1_atck(App *app)
 {
     CGFrame *fr = app_current_frame(app);
     if (!fr) return;
@@ -1932,7 +1922,7 @@ static void sync_die(const char *msg)
 void app_sync_frame_to_ui(App *app)
 {
     Tkc *tk = app->tk;
-    strip_sync_cursor(app);
+    dock_strip_sync_cursor(app);
     size_t n = 0;
     CGFrame **frs = app_current_frames(app, &n);
     CGFrame *fr = app_current_frame(app);
@@ -2032,11 +2022,11 @@ void app_on_frame_fields_changed(App *app)
     FRAME_READ(spr, spr, INT32_MIN, INT32_MAX, -1);
     FRAME_READ(box, box, 0, 65535, 0xFFFF);
     int64_t atck = 0;
-    if (!read_boolvar(app, app->var_fr_atk, &b)) return;
+    if (!dock_read_boolvar(app, app->var_fr_atk, &b)) return;
     if (b) atck |= CONST_ATK;
-    if (!read_boolvar(app, app->var_fr_ate, &b)) return;
+    if (!dock_read_boolvar(app, app->var_fr_ate, &b)) return;
     if (b) atck |= CONST_ATE;
-    if (!read_boolvar(app, app->var_fr_ng, &b)) return;
+    if (!dock_read_boolvar(app, app->var_fr_ng, &b)) return;
     if (b) atck |= CONST_CG_ATCK_NG;
     next.atck = field_bits_merge_bits(next.atck, atck, 0xE0);
     FRAME_READ(flag1, flag1, 0, 255, 0xFF);
@@ -2071,7 +2061,7 @@ void app_on_spawn_toggled(App *app)
     int64_t cur_v = 0;
     if (!read_intvar(app, app->var_fr_type, &cur_v) || cur_v < -128 || cur_v > 255) return;
     bool spawn = false;
-    if (!read_boolvar(app, app->var_fr_spawn, &spawn)) return;
+    if (!dock_read_boolvar(app, app->var_fr_spawn, &spawn)) return;
     int64_t cur = cur_v & 0xFF;
     int64_t nw = spawn ? (cur | FRAME_TYPE_SPAWN) : (cur & ~FRAME_TYPE_SPAWN & 0xFF);
     tkc_var_set_int(app->tk, app->var_fr_type, nw < 128 ? nw : nw - 256);
@@ -2086,7 +2076,7 @@ void app_duplicate_current_frame(App *app)
     CGFrame *fr = app_current_frame(app);
     if (!fr) return;
     size_t i = 0, owner_n = 0;
-    CharSequence *owner = current_frame_owner(app, app->current_frame_idx, &i, &owner_n);
+    CharSequence *owner = dock_current_frame_owner(app, app->current_frame_idx, &i, &owner_n);
     if (!owner) return;
     app_push_undo(app, "duplicate frame");
 
@@ -2110,7 +2100,7 @@ void app_delete_current_frame(App *app)
 {
     if (!app->current_seq) return;
     size_t i = 0, owner_n = 0;
-    CharSequence *owner = current_frame_owner(app, app->current_frame_idx, &i, &owner_n);
+    CharSequence *owner = dock_current_frame_owner(app, app->current_frame_idx, &i, &owner_n);
     if (!owner) return;
     if (owner_n <= 1) { /* the frame's own declaration keeps a frame (a split animation's later part too) */
         tkc_msg_info(app->tk, NULL, "Delete Frame", "Cannot delete the only frame in a sequence.");
@@ -2349,7 +2339,7 @@ void app_refresh_timeline(App *app)
     double total_w = 0.0;
     app_timeline_layout(durs, n, w, TIMELINE_MIN_PX, edges, &total_w);
 
-    bool show_invuln = !current_state_is_effect(app);
+    bool show_invuln = !dock_current_state_is_effect(app);
     Theme *th = app->theme;
     char x0[64], y0[64], x1[64], y1[64];
     char p0[64], p1[64], p2[64], p3[64], p4[64], p5[64], p6[64], p7[64];
@@ -2500,7 +2490,7 @@ void app_refresh_timeline(App *app)
         CharSequence **sq;
         size_t nsq, np;
         StripPart *parts;
-        strip_seqs(app, &sq, &nsq, &parts, &np);
+        dock_strip_seqs(app, &sq, &nsq, &parts, &np);
         free(sq);
         for (size_t p = 1; p < np; p++) {
             if (!parts[p].nframes || !parts[p - 1].nframes || parts[p].first >= n) continue;
@@ -2796,7 +2786,7 @@ void app_timeline_key(App *app, int kind)
     CharSequence **seqs;
     size_t ns, np;
     StripPart *parts;
-    strip_seqs(app, &seqs, &ns, &parts, &np);
+    dock_strip_seqs(app, &seqs, &ns, &parts, &np);
     free(seqs);
     size_t at = strip_part_at(parts, np, app->current_frame_idx);
     int64_t target = -1;
@@ -2884,7 +2874,7 @@ void app_next_frame(App *app)
     app_redraw_canvas(app);
 }
 
-static void prev_tick(App *app)
+void dock_prev_tick(App *app)
 {
     app_stop_play(app);
     if (app_shots_row_move(app, SHOT_ROW_STEP, -1)) return;
@@ -2944,7 +2934,7 @@ void app_advance_ticks(App *app, int64_t ticks)
                 app->current_frame_idx++;
             } else {
                 bool loop = false;
-                if (!read_boolvar(app, app->var_loop, &loop)) {
+                if (!dock_read_boolvar(app, app->var_loop, &loop)) {
                     free(frs);
                     return;
                 }
@@ -2968,7 +2958,7 @@ void app_advance_ticks(App *app, int64_t ticks)
                 changed_frame = true;
             } else {
                 bool loop = false;
-                if (!read_boolvar(app, app->var_loop, &loop)) {
+                if (!dock_read_boolvar(app, app->var_loop, &loop)) {
                     free(frs);
                     return;
                 }
@@ -2987,7 +2977,7 @@ void app_advance_ticks(App *app, int64_t ticks)
                     app->current_frame_idx++;
                 } else {
                     bool loop = false;
-                    if (!read_boolvar(app, app->var_loop, &loop)) {
+                    if (!dock_read_boolvar(app, app->var_loop, &loop)) {
                         free(frs);
                         return;
                     }
