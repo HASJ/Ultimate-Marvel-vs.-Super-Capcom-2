@@ -11,6 +11,22 @@
 #define	pl2d_sp_chouhatsu	6	/* Taunt */
 #define	pl2d_sp_snapback	7	/* Snapback */
 
+#define pl2d_sp_ray     8   /* Mystic Ray */
+#define PL2D_RAY_EF     0x2d03
+#define PL2D_RAY_RADIUS 12.0f
+#define PL2D_IS_RAY( w ) ( ( w )->chain_no == CHAIN_SHL && ( w )->ef_no == PL2D_RAY_EF )
+
+/* Ground contacts in stage coordinates, newest first, in the shot's tlocal. */
+#define PL2D_TRAIL_TICKS 18
+typedef struct PL2D_RAY_W {
+	Float x[PL2D_TRAIL_TICKS] ;
+	Float floor_y ;
+	int count, age, tick ;
+} PL2D_RAY_W ;
+#define PL2D_RAY( w ) ( ( PL2D_RAY_W * )( w )->tlocal )
+
+void pl2d_ray_hit( PLAYER_WORK *ray, PLAYER_WORK *dm, Uint16 no, Float *len ) ;
+
 /* atck_no: the character's own records in the hit table, after the common ATCK_ ones */
 #define	pl2d_at_crouch_mp_2		0x19	/* Second hit of the crouching medium punch */
 #define	pl2d_at_throw_p			0x20	/* Ground punch throw (catch_no 0) */
@@ -26,6 +42,8 @@
 #define	pl2d_at_hsmash			0x3e	/* Hyper Mystic Smash */
 #define	pl2d_at_upper			0x44	/* The launcher (pl2d_upper) */
 #define	pl2d_at_snapback		0x45	/* Snapback */
+
+#define pl2d_at_ray 0x46  /* Mystic Ray */
 
 /* the character's own work, in tlocal */
 typedef struct PL2D_LOCAL_W {

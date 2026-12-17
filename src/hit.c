@@ -1,6 +1,7 @@
 /* The hit check: each side's attacks against the other side's works, box against box, the
    throw checks and the push between players. */
 #include "player.h"
+#include "pl2d_def.h"
 
 extern void clash_mark_set( PLAYER_WORK *pl_w, PLAYER_WORK *em );
 extern void pl_damage_mirror( PLAYER_WORK *dm_w, PLAYER_WORK *at_w );	/* pl_dmg.c */
@@ -233,6 +234,10 @@ static void hit_box_ck( PLAYER_WORK *at_w, PLAYER_WORK *dm_w, Uint16 at_no, Uint
 	register Float d0 ;
 	Float d1 ;
 
+	if( PL2D_IS_RAY( at_w ) ){
+		pl2d_ray_hit( at_w, dm_w, dm_no, len ) ;
+		return ;
+	}
 	ab = &at_w->hit_box_tbl[at_no] ;
 	d0 = ab->x * at_w->scale.x * 1.6666666f ;
 	db = &dm_w->hit_box_tbl[dm_no] ;

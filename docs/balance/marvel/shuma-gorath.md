@@ -1,0 +1,12 @@
+# Shuma-Gorath
+
+- [x] Mystic Ray (new move)
+  - Charge down for 40 counts, then press up and punch on the ground (`ray_ck`, `src/s_pl2d.c`).
+  - The beam starts 45 degrees down and sweeps up from the eye, following the MvC3 example (`shuma-gorath_mystic-glare-move.mkv`).
+    - `[2]8LP` (L) ends horizontal.
+    - `[2]8HP` (M) ends 45 degrees up.
+    - `[2]8LP+HP` (H) ends straight up.
+  - The beam stops at the floor and leaves a fading trail that does no damage (`ray_floor_disp`, `src/disp.c`).
+  - Above the floor it has no range limit and can hit above the screen (`pl2d_ray_hit`, `src/s_pl2d.c`).
+  - Each hit has 4 base damage and can be blocked. The beam can hit again after 4 ticks (`pl2d_at_ray`, `data/hit_dt2d.c`, and `ray_move`, `src/s_pl2d.c`).
+  - Ten aiming poses use Shuma's original colors and tentacles (`pl2d_special_21`, `data/char_2d.c`, and `data/sprites/char_2d.txt`).

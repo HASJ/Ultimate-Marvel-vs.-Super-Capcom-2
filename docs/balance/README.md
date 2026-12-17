@@ -24,6 +24,7 @@ The mod's balance notes: one file for the battle system and one for each charact
   - [Magneto](marvel/magneto.md)
   - [Rogue](marvel/rogue.md)
   - [Sentinel](marvel/sentinel.md)
+  - [Shuma-Gorath](marvel/shuma-gorath.md)
   - [Silver Samurai](marvel/silver-samurai.md)
 
 ## A character's file

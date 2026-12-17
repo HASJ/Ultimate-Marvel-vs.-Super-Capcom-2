@@ -8,6 +8,7 @@
 #include "pl_bounce.h"
 #include "pl_pds.h"
 #include "pl29_def.h"
+#include "pl2d_def.h"
 
 /* the reaction routines take the attacker too */
 typedef void ( *DM_FUNC )( PLAYER_WORK *dm_w, PLAYER_WORK *at_w );
@@ -1407,6 +1408,16 @@ static void hit_pos_get( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, VEC3 *pos )
 	HIT_BOX *dm_box = &dm_w->hit_box_tbl[dm_w->dm_box_no] ;
 	Float p[2] ;
 
+	/* Mystic Ray's shot stays at the eye. Put its spark on the body. */
+	if( PL2D_IS_RAY( at_w ) ){
+		*pos = dm_w->pos ;
+		p[0] = DOT_X( dm_box->x * dm_w->scale.x ) ;
+		p[1] = DOT_Y( dm_box->y * dm_w->scale.y ) ;
+		if( dm_w->disp_dir ) p[0] = -p[0] ;
+		pos->x += p[0] ;
+		pos->y -= p[1] ;
+		return ;
+	}
 	p[0] = at_box->x * at_w->scale.x * 1.6666666f ;
 	p[1] = dm_box->x * dm_w->scale.x * 1.6666666f ;
 	if( at_w->disp_dir ) p[0] = -p[0] ;

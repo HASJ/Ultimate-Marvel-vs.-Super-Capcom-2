@@ -1,6 +1,7 @@
 /* The frame's drawing: the stage's models and the works' models in their lists, the sprites by
    draw priority, and the screen fade. */
 #include "player.h"
+#include "pl2d_def.h"
 #include "char_tbl.h"
 
 extern void ef12_disp( PLAYER_WORK *w ) ;
@@ -524,8 +525,118 @@ static void pl_disp( PLAYER_WORK *w )
 }
 
 /*==============================================================*/
-/*			Draw an effect's sprite								*/
-/*==============================================================*/
+/* Soft diamond for the pupil, floor flare and cooling embers. */
+static void ray_glow( Float x, Float y, Float z, Float rx, Float ry, Uint32 color )
+{
+	NLVERTEX00 v[10] ;
+	int i ;
+
+	for( i = 0 ; i <= 4 ; i++ ){
+		v[2*i].x = x ;
+		v[2*i].y = y ;
+		v[2*i].z = z ;
+		v[2*i].col = color ;
+		v[2*i+1].x = x + rx * nlCos( i * 0x4000 ) ;
+		v[2*i+1].y = y + ry * nlSin( i * 0x4000 ) ;
+		v[2*i+1].z = z ;
+		v[2*i+1].col = 0x00ff00b0 ;
+	}
+	nlDispStripTrnsl( 10, v ) ;
+}
+
+static void ray_floor_disp( PLAYER_WORK *w, Float zoom )
+{
+	PL2D_RAY_W *trail = PL2D_RAY( w ) ;
+	NLVERTEX00 v[2 * PL2D_TRAIL_TICKS] ;
+	Float x, y, z, heat ;
+	int i, n, age ;
+
+	n = PL2D_TRAIL_TICKS - trail->age ;
+	if( n > trail->count ) n = trail->count ;
+	for( i = 0 ; i < n ; i++ ){
+		age = trail->age + i ;
+		heat = 1.0f - ( Float )age / PL2D_TRAIL_TICKS ;
+		nlScreenPoint( trail->x[i], trail->floor_y, w->pos.z, &x, &y, &z ) ;
+		v[2*i].x = x ;
+		v[2*i].y = y - heat * 10 / zoom ;
+		v[2*i].z = w->disp_z ;
+		v[2*i].col = ( ( Uint32 )( 225 * heat ) << 24 ) | 0xff77df ;
+		v[2*i+1] = v[2*i] ;
+		v[2*i+1].y = y + heat * 4 / zoom ;
+		v[2*i+1].col = ( ( Uint32 )( 175 * heat ) << 24 ) | 0x750074 ;
+		if( !age ){
+			ray_glow( x, y, w->disp_z, 66 / zoom, 20 / zoom, 0xffffbaff ) ;
+			ray_glow( x, y, w->disp_z, 24 / zoom, 48 / zoom, 0xffffffff ) ;
+		} else {
+			Float rise = age * ( 4 + ( ( trail->tick - age ) & 7 ) ) * heat ;
+			Float height = 14 + rise ;
+			ray_glow( x, y - height * 0.28f / zoom, w->disp_z, 19 * heat / zoom,
+				height / zoom, ( ( Uint32 )( 245 * heat ) << 24 ) | 0xf22bff ) ;
+			ray_glow( x, y - rise / zoom, w->disp_z, 7 * heat / zoom,
+				16 * heat / zoom, ( ( Uint32 )( 255 * heat ) << 24 ) | 0xffe8ff ) ;
+		}
+	}
+	if( n > 1 ) nlDispStripTrnsl( 2 * n, v ) ;
+}
+
+/* Outer glow, bright rails and a dark purple axis. Clip each edge of
+   the strip independently so even a shallow beam ends flush with the floor. */
+static void ray_disp( PLAYER_WORK *w, Float zoom )
+{
+	static const Float offsets[] = { -2, -1, -0.55f, -0.24f, -0.15f, 0.15f, 0.24f, 0.55f, 1, 2 } ;
+	static const Uint32 colors[] = { 0x00a000ff, 0xe0f500ac, 0xfffffaff, 0xffffdfff, 0xff38004c,
+		0xff38004c, 0xffffdfff, 0xfffffaff, 0xe0f500ac, 0x00a000ff } ;
+	PL2D_RAY_W *trail = PL2D_RAY( w ) ;
+	NLVERTEX00 v[128] ;
+	Float dx = w->spd.x, dy = -w->spd.y ;
+	Float floor_dist = ( w->pos.y - trail->floor_y ) / zoom ;
+	Float length = 1200.0f ;
+	int i, side ;
+
+	if( trail->count ) ray_floor_disp( w, zoom ) ;
+	if( !w->atck_flag ) return ;
+	if( dy > 0 && floor_dist < length * dy ) length = floor_dist / dy ;
+	for( i = 0 ; i < 10 ; i++ ){
+		Float r = offsets[i] * PL2D_RAY_RADIUS / zoom ;
+		Float end = 1200.0f ;
+		if( dy > 0 && floor_dist - dx * r < end * dy ) end = ( floor_dist - dx * r ) / dy ;
+		v[2*i].x = w->disp_x - dy * r ;
+		v[2*i].y = w->disp_y + dx * r ;
+		v[2*i].z = w->disp_z ;
+		v[2*i].col = colors[i] ;
+		v[2*i+1] = v[2*i] ;
+		v[2*i+1].x += dx * end ;
+		v[2*i+1].y += dy * end ;
+	}
+	nlDispStripTrnsl( 20, v ) ;
+
+	/* Two moving, irregular filaments. Their phase follows simulation
+	   time, so pausing or redrawing a frame never advances the effect. */
+	for( side = -1 ; side <= 1 ; side += 2 ){
+		int n = 0 ;
+		for( i = 0 ; i < 64 ; i++ ){
+			int phase = i * 0x1b00 - trail->tick * 0x2500 + side * 0x3000 ;
+			Float t = i * 20.0f ;
+			Float r = side * ( 15 + 6 * nlSin( phase ) + 3 * nlCos( phase * 3 ) ) / zoom ;
+			Float width = side * ( 2 + 1.8f * nlCos( phase ) ) / zoom ;
+			if( t > length ) t = length ;
+			if( dy * t + dx * r > floor_dist ) break ;
+			v[n].x = w->disp_x + dx * t - dy * r ;
+			v[n].y = w->disp_y + dy * t + dx * r ;
+			v[n].z = w->disp_z ;
+			v[n].col = 0xeaffc5ff ;
+			v[n+1] = v[n] ;
+			v[n+1].x -= dy * width ;
+			v[n+1].y += dx * width ;
+			v[n+1].col = 0x88ff00e2 ;
+			n += 2 ;
+			if( t >= length ) break ;
+		}
+		if( n >= 4 ) nlDispStripTrnsl( n, v ) ;
+	}
+	ray_glow( w->disp_x, w->disp_y, w->disp_z, 40 / zoom, 40 / zoom, 0xffffffff ) ;
+}
+
 static void ef_disp( PLAYER_WORK *w )
 {
 	Float sx, sy, sz ;
@@ -552,6 +663,10 @@ static void ef_disp( PLAYER_WORK *w )
 	k = scr_work.eye[1].z / 812.3573f ;
 	w->disp_zm_x /= k ;
 	w->disp_zm_y /= k ;
+	if( PL2D_IS_RAY( w ) ){
+		ray_disp( w, k ) ;
+		return ;
+	}
 	if( w->cg_zoom ){
 		p = ( SPR_PRM * )pl_work[w->work_no].char_adrs + w->cg_zoom ;
 		w->disp_zm_x *= p->zm_x / 1000.0f ;

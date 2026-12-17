@@ -67,7 +67,7 @@ extern const Sint32 pl2d_stand_00[], pl2d_stand_02[], pl2d_stand_03[], pl2d_stan
 	pl2d_catch_09[], pl2d_special_15[], pl2d_special_16[], pl2d_special_17[], pl2d_super_00[], pl2d_super_01[],
 	pl2d_super_02[], pl2d_super_03[], pl2d_catch_03[], pl2d_catch_04[], pl2d_catch_05[], pl2d_catch_06[],
 	pl2d_catch_07[], pl2d_super_05[], pl2d_super_07[], pl2d_super_07_loop[], pl2d_super_08[], pl2d_super_09[],
-	pl2d_special_18[], pl2d_special_19[], pl2d_special_19_loop[], pl2d_unused_09[], pl2d_special_20[], pl2d_effect_00[],
+	pl2d_special_18[], pl2d_special_19[], pl2d_special_19_loop[], pl2d_unused_09[], pl2d_special_20[], pl2d_special_21[], pl2d_effect_00[],
 	pl2d_effect_01[], pl2d_effect_02[], pl2d_effect_02_loop[], pl2d_effect_03[], pl2d_effect_03_loop[], pl2d_effect_04[],
 	pl2d_effect_05[], pl2d_effect_06[], pl2d_effect_06_loop[], pl2d_effect_07[], pl2d_effect_08[], pl2d_effect_09[],
 	pl2d_effect_10[], pl2d_effect_11[], pl2d_effect_12[], pl2d_effect_13[], pl2d_effect_14[], pl2d_effect_15[],
@@ -216,7 +216,7 @@ const Sint32 *const pl2d_special_tbl[] = {
 	pl2d_special_00, pl2d_special_01, pl2d_special_01, pl2d_special_03, pl2d_special_04, pl2d_special_05,
 	pl2d_special_06, pl2d_special_07, pl2d_special_08, pl2d_special_09, pl2d_special_10, pl2d_special_11,
 	pl2d_special_12, pl2d_catch_08, pl2d_catch_09, pl2d_special_15, pl2d_special_16, pl2d_special_17,
-	pl2d_special_18, pl2d_special_19, pl2d_special_20, 0,
+	pl2d_special_18, pl2d_special_19, pl2d_special_20, pl2d_special_21, 0,
 };
 
 const Sint32 *const pl2d_super_tbl[] = {
@@ -2074,6 +2074,24 @@ const Sint32 pl2d_special_20[] = {
 	CG_FRAME(    0,    0,   16,           0,   281, 0x80,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,  17 ),
 	CG_FRAME(    0,    0,    6, END_OF_DATA,   116, 0x80,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,   6 ),
 	CG_NEXT( pl2d_special_20 ),
+};
+
+/* Mystic Ray: windup, ten aiming poses, recovery. */
+const Sint32 pl2d_special_21[] = {
+	CG_FRAME(    0,    0,   10,           0,   460, 0xb0,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,  80 ),
+	CG_FRAME(    0,    1,    6,           0,   661, 0xb0,   0x00,              ATK,  0x00,       0x14,    0,   0,     0,      0,  81 ),
+	CG_FRAME(    0,    1,    6,           0,   662, 0xb0,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,  81 ),
+	CG_FRAME(    0,    1,    6,           0,   663, 0xb0,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,  81 ),
+	CG_FRAME(    0,    1,    6,           0,   664, 0xb0,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,  81 ),
+	CG_FRAME(    0,    1,    6,           0,   665, 0xb0,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,  81 ),
+	CG_FRAME(    0,    1,    6,           0,   666, 0xb0,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,  81 ),
+	CG_FRAME(    0,    1,    6,           0,   667, 0xb0,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,  81 ),
+	CG_FRAME(    0,    1,    6,           0,   668, 0xb0,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,  81 ),
+	CG_FRAME(    0,    1,    6,           0,   669, 0xb0,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,  81 ),
+	CG_FRAME(    0,    1,    6,           0,   670, 0xb0,   0x00,              ATK,  0x00,          0,    0,   0,     0,      0,  81 ),
+	CG_FRAME(    0,    0,    7,           0,   466, 0xb0,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,  80 ),
+	CG_FRAME(    0,    0,    6, END_OF_DATA,   660, 0xb0,   0x00,              ATE,  0x00,          0,    0,   0,     0,      0,   6 ),
+	CG_NEXT( pl2d_special_21 ),
 };
 
 /* Char_Effect 0: pls2d_00_t0_init */
