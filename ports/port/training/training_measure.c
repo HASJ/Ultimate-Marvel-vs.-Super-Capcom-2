@@ -33,6 +33,7 @@
 #include "training_measure.h"
 #include "training_measure_fmt.h"
 #include "training_measure_int.h"
+#include "training_persist.h"
 #include "training_pick.h"
 
 extern void sdl_audio_step_silent(void);
@@ -1789,7 +1790,7 @@ static int tm_boot(const int p1_team[3], const int p2_team[3]) {
         int slen = g_tm.api->get_settings != NULL ? g_tm.api->get_settings(sb, (int)sizeof sb) : 0;
         if (slen >= MVC2_TR_BLOB_MIN && sb[0] == MVC2_TR_BLOB_VERSION) {
             sb[1] |= MVC2_TR_BLOB_F_TAIL;
-            sb[slen - MVC2_TR_BLOB_TAIL + MVC2_TR_BT_AUTO_GAUGE] = 1;
+            sb[training_persist_gauge_index(g_tm.api, slen)] = 1;
             g_tm.api->set_settings(sb, slen);
         }
     }

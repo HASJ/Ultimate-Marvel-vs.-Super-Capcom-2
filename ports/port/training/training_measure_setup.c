@@ -23,6 +23,7 @@
 #include "training_dummy.h"
 #include "training_measure_fmt.h"
 #include "training_measure_int.h"
+#include "training_persist.h"
 
 /* ------------------------------------------------------------------ setup */
 
@@ -267,7 +268,7 @@ static void tm_auto_gauge(int on) {
     }
     slen = g_tm.api->get_settings(sb, (int)sizeof sb);
     if (slen >= MVC2_TR_BLOB_MIN && sb[0] == MVC2_TR_BLOB_VERSION) {
-        sb[slen - MVC2_TR_BLOB_TAIL + MVC2_TR_BT_AUTO_GAUGE] = (unsigned char)(on != 0);
+        sb[training_persist_gauge_index(g_tm.api, slen)] = (unsigned char)(on != 0);
         g_tm.api->set_settings(sb, slen);
         g_tm.auto_gauge = on != 0;
     }

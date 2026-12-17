@@ -237,11 +237,10 @@ static int dc_training_side_idle( int side )
 }
 
 /* version, flags (1: the training menu's settings follow), the options, the button config, the training menu's */
-#define TR_SETTINGS_VERSION 1
+#define TR_SETTINGS_VERSION MVC2_TR_BLOB_VERSION
 #define TR_SETTINGS_BYTES ( 2 + ( int )sizeof( OPTION_WORK ) + 24 + TRAINING_TAIL_COUNT )
 /* the host names the last bytes and the flags (MVC2_TR_BT_*, MVC2_TR_BLOB_*): the tail's order is the table's
    (training_setting_tbl in pl_sw.c, its tail column) */
-_Static_assert( TR_SETTINGS_VERSION == MVC2_TR_BLOB_VERSION, "the host's blob version" ) ;
 _Static_assert( TRAINING_TAIL_COUNT == MVC2_TR_BLOB_TAIL, "the host's blob tail" ) ;
 _Static_assert( TRAINING_SAVED_COUNT == MVC2_TR_SAVED_COUNT, "the host's saved settings" ) ;
 _Static_assert( TRAINING_SETTING_COUNT == MVC2_TR_NF_COUNT + 2, "the host's native settings, and the gauge and the limitless counter-tags" ) ;

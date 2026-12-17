@@ -7,7 +7,10 @@
  * 11 tail bytes. It checks the tail against the values it wrote and, with --baseline, the length and the hash against
  * the report of an earlier build: the blob must be byte for byte what that build gave (the oracle of B14's steps).
  *
- *   test_training_settings [--report FILE] [--baseline REPORT] [--char XX]
+ *   test_training_settings [--report FILE] [--baseline REPORT] [--char XX] [--patch ID]
+ *
+ * --patch ID starts the game with --patch ID (a patch of ports/build-dist/patches): an older one has no settings table,
+ * so it shows the host's own numbers standing in for it. Its blob is not the default patch's: give no --baseline.
  *
  * It ends by writing a report (FILE, or report.txt in the scratch folder; the last line printed says where) in two
  * sections: "Results" (deterministic: each case's checks, blob length, hash and tail) and "Run metadata" (times, the
@@ -49,8 +52,8 @@ static const Case CASES[] = {
 
 typedef struct {
     char name[24];
-    bool ran, found, tail_ok, base_ok;
-    bool base_checked;
+    bool ran, found, tail_ok, base_ok, table_taken;
+    bool base_checked, patch_given;
     int length;
     char hash[12], tail[40];
     double seconds;
@@ -83,18 +86,20 @@ static bool baseline_find(const char *text, const char *name, int *length, char 
     return ok;
 }
 
-static void case_run(const Case *c, const char *tmp, const char *frames, const char *chr, const char *baseline,
-                     Outcome *o)
+static void case_run(const Case *c, const char *tmp, const char *frames, const char *chr, const char *patch,
+                     const char *baseline, Outcome *o)
 {
     char *dir = np_join(tmp, c->name), *cfgfile = np_join(dir, "mvc2.cfg"), *exe = np_join(g_repo, "ports\\build-dist\\mvc2dc.exe"),
          *dist = np_join(g_repo, "ports\\build-dist"), *log = NULL, *err = NULL, *arg = np_fmt("--training-char=%s", chr);
-    const char *args[1];
+    const char *args[3];
+    size_t nargs = 1;
     const char *env[10];
     char *len = NULL, *hash = NULL, *tail = NULL;
     double t0 = np_time();
     FILE *f;
 
     snprintf(o->name, sizeof o->name, "%s", c->name);
+    o->patch_given = patch != NULL;
     util_mkdirs(dir);
     f = fopen(cfgfile, "wb");
     if (!f) {
@@ -105,6 +110,10 @@ static void case_run(const Case *c, const char *tmp, const char *frames, const c
     fputs(c->cfg_limitless, f);
     fclose(f);
     args[0] = arg;
+    if (patch) {
+        args[nargs++] = "--patch";
+        args[nargs++] = patch;
+    }
     env[0] = "MVC2_FRAMES";
     env[1] = frames;
     env[2] = "MVC2_CLOCK";
@@ -113,11 +122,12 @@ static void case_run(const Case *c, const char *tmp, const char *frames, const c
     env[5] = "soft";
     env[6] = "MVC2_TRAINING_PERSIST";
     env[7] = "1";
-    if (!np_run_mvc2dc(exe, dist, dir, args, 1, env, 4, 300, &log, &err)) {
+    if (!np_run_mvc2dc(exe, dist, dir, args, nargs, env, 4, 300, &log, &err)) {
         o->why = err ? err : util_xstrdup("the game did not run to its end");
         goto done;
     }
     o->ran = true;
+    o->table_taken = strstr(log, "training_persist: the game's settings table (") != NULL;
     len = np_search("training_persist: settings blob ([0-9]+) bytes, fnv1a ([0-9a-f]+), tail ([0-9a-f ]+)", log, 1);
     hash = np_search("training_persist: settings blob ([0-9]+) bytes, fnv1a ([0-9a-f]+), tail ([0-9a-f ]+)", log, 2);
     tail = np_search("training_persist: settings blob ([0-9]+) bytes, fnv1a ([0-9a-f]+), tail ([0-9a-f ]+)", log, 3);
@@ -150,7 +160,7 @@ done:
 
 static bool outcome_pass(const Outcome *o)
 {
-    return o->ran && o->found && o->tail_ok && (!o->base_checked || o->base_ok);
+    return o->ran && o->found && o->tail_ok && (!o->base_checked || o->base_ok) && (o->patch_given || o->table_taken);
 }
 
 static void utc(char *out, size_t n)
@@ -161,7 +171,8 @@ static void utc(char *out, size_t n)
 }
 
 static void report_write(FILE *f, const Outcome *o, int n, const char *start, const char *end, double total,
-                         const char *frames, const char *tmp, const char *chr, const char *baseline_path)
+                         const char *frames, const char *tmp, const char *chr, const char *patch,
+                         const char *baseline_path)
 {
     char *vpath = np_join(g_repo, "VERSION"), *version = np_read_text(vpath), *pid, *pp;
     int failed = 0;
@@ -187,14 +198,18 @@ static void report_write(FILE *f, const Outcome *o, int n, const char *start, co
         fprintf(f, "  [%s] the host logged the settings blob at the first live fight\n", o[i].found ? "PASS" : "FAIL");
         fprintf(f, "  [%s] the tail holds every keyed setting at its highest value, the gauge infinite\n",
                 o[i].tail_ok ? "PASS" : "FAIL");
+        if (o[i].patch_given)
+            fprintf(f, "  [info] the host took the game's settings table: %s\n", o[i].table_taken ? "yes" : "no (its own numbers)");
+        else
+            fprintf(f, "  [%s] the host took the game's settings table (ABI 14)\n", o[i].table_taken ? "PASS" : "FAIL");
         if (o[i].base_checked)
             fprintf(f, "  [%s] the blob's length and hash are the baseline's\n", o[i].base_ok ? "PASS" : "FAIL");
         fprintf(f, "\n");
     }
     fprintf(f, "## Run metadata\n\n");
     fprintf(f, "started (UTC): %s\nended (UTC): %s\nduration: %.0f s\n", start, end, total);
-    fprintf(f, "mod version: %s\npatch id: %s\ncharacter: %s\nMVC2_FRAMES: %s\nscratch folder: %s\n", version ? version : "?",
-            pid, chr, frames, tmp);
+    fprintf(f, "mod version: %s\npatch id: %s\ngame started with --patch: %s\ncharacter: %s\nMVC2_FRAMES: %s\n"
+               "scratch folder: %s\n", version ? version : "?", pid, patch ? patch : "(none)", chr, frames, tmp);
     if (baseline_path) fprintf(f, "baseline report: %s\n", baseline_path);
     for (int i = 0; i < n; i++) fprintf(f, "case %s: %.0f s\n", o[i].name, o[i].seconds);
     free(pid);
@@ -205,7 +220,7 @@ static void report_write(FILE *f, const Outcome *o, int n, const char *start, co
 
 int main(int argc, char **argv)
 {
-    const char *report = NULL, *baseline_path = NULL, *chr = "00", *keep = getenv("TRAINSET_KEEP"),
+    const char *report = NULL, *baseline_path = NULL, *chr = "00", *patch = NULL, *keep = getenv("TRAINSET_KEEP"),
                *frames = getenv("TRAINSET_FRAMES");
     char *tmp, *report_path, *baseline = NULL, start[32], end[32];
     Outcome out[N(CASES)];
@@ -220,8 +235,10 @@ int main(int argc, char **argv)
             baseline_path = argv[++i];
         } else if (strcmp(argv[i], "--char") == 0 && i + 1 < argc) {
             chr = argv[++i];
+        } else if (strcmp(argv[i], "--patch") == 0 && i + 1 < argc) {
+            patch = argv[++i];
         } else {
-            fprintf(stderr, "usage: test_training_settings [--report FILE] [--baseline REPORT] [--char XX]\n");
+            fprintf(stderr, "usage: test_training_settings [--report FILE] [--baseline REPORT] [--char XX] [--patch ID]\n");
             return 2;
         }
     }
@@ -239,7 +256,7 @@ int main(int argc, char **argv)
     memset(out, 0, sizeof out);
     utc(start, sizeof start);
     for (size_t k = 0; k < N(CASES); k++) {
-        case_run(&CASES[k], tmp, frames, chr, baseline, &out[k]);
+        case_run(&CASES[k], tmp, frames, chr, patch, baseline, &out[k]);
         printf("[TRAINSET %s] %s (%.0f s)\n", out[k].name, outcome_pass(&out[k]) ? "PASS" : "FAIL", out[k].seconds);
         if (out[k].found) printf("    blob %d bytes, fnv1a %s, tail %s\n", out[k].length, out[k].hash, out[k].tail);
         if (out[k].why) printf("    %s\n", out[k].why);
@@ -254,7 +271,7 @@ int main(int argc, char **argv)
     utc(end, sizeof end);
     f = fopen(report_path, "wb");
     if (f) {
-        report_write(f, out, (int)N(CASES), start, end, np_time() - t0, frames, tmp, chr, baseline_path);
+        report_write(f, out, (int)N(CASES), start, end, np_time() - t0, frames, tmp, chr, patch, baseline_path);
         fclose(f);
     } else {
         printf("cannot write the report %s\n", report_path);
