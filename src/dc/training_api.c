@@ -1431,6 +1431,14 @@ static int tr_watch_write( MVC2_TR_WRITE *rq )
 		w = vs_sys_work.team_w[slot[it.who][0]][slot[it.who][1]] ;
 	}
 	if( w == NULL ){ strcpy( rq->err, "no fighter in that team slot" ) ; return 0 ; }
+	/* A side that becomes the computer's mid-fight (cpu_flag 0 to 1) has none of what the game gives a computer side at a round's start
+	   (em_round_init, src/em_cmd.c): its command scripts were never picked, so em_play's mode 0 reads a null script when em_norm_set
+	   finds a mode set (cmd_start, src/em_script.c, dc_game.dll+0x10C1D). Give it the same start; held writes of 1 over ticks change nothing. */
+	if( it.base == TRW_WORK && it.ofs == offsetof( PLAYER_WORK, cpu_flag ) && ( Uint8 )iv && !w->cpu_flag ){
+		w->cpu_loop_max = 0 ;
+		w->cpu_routine_2 = 0 ;
+		em_init( w ) ;
+	}
 	base = ( Uint8 * )w + ( it.base == TRW_LOCAL ? offsetof( PLAYER_WORK, tlocal ) : 0 ) + it.ofs ;
 	if( it.type == TRW_F ){
 		float f = ( float )fv ;
