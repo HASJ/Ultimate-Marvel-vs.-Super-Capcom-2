@@ -43,11 +43,11 @@ one in place slows down every load (it's still read in place if `disc` isn't wri
 image. A CHD made with zstd (`chdman createcd -c cdzs,cdfl`) unpacks fastest.
 
 Sound: the game's own sound driver runs on an emulated ARM7 and DSP, and the port decodes the Dreamcast's ADX music.
-`MVC2_SOUND=0` turns sound off and `MVC2_WAV=file` records it. The 3DS skips the DSP; `MVC2_REVERB=1` adds a cheap
+`MVC2_SOUND=0` (or `off`, `no`, `false`) turns sound off, any other value turns it on (`MVC2_SOUND=on` used to turn it off), and `MVC2_WAV=file` records it. The 3DS skips the DSP; `MVC2_REVERB=1` adds a cheap
 reverb instead.
 
 Sound: the AICA's own driver runs on an emulated ARM7 with its DSP; the Dreamcast's ADX music is decoded by
-the port. `MVC2_SOUND=0` turns it off; `MVC2_WAV=file` records it. On the 3DS the DSP is off, and `MVC2_REVERB=1` adds a cheap reverb in its place.
+the port. `MVC2_SOUND=0` (or `off`, `no`, `false`) turns it off; `MVC2_WAV=file` records it. On the 3DS the DSP is off, and `MVC2_REVERB=1` adds a cheap reverb in its place.
 
 **No game data is included.** You need your own USA disc: an image of it (a `.chd`, a `.gdi` or Redump `.cue` with its tracks, or an `.iso`
 or `.bin` of track 3), or its files already extracted.

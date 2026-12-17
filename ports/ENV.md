@@ -203,7 +203,7 @@ logged at start-up.
 | `MVC2_SNDTRACE` | text | the value | port |  | the sound CPU's trace spec |
 | `MVC2_SNDWATCH` | text | the value | port |  | the sound driver's watch spec |
 | `MVC2_SORTTHREADS` | number | the value | port |  | threads of the translucent sorter (default: the CPU count, at most 4) |
-| `MVC2_SOUND` | switch | number, not 0 | port | tests | the sound CPU: 0 off; any other number on; unset on, except in a test run; MVC2_SOUND=on is 0 and turns it off |
+| `MVC2_SOUND` | switch | off for 0, off, no, false or empty; any other value on | port | tests | the sound CPU: 0, off, no or false turn it off, any other value on; unset: on, except in a test run (before: only a number not 0 was on, so MVC2_SOUND=on turned it off) |
 | `MVC2_SPLAT_TRACE` | switch | set and not 0 | game |  | logs a WALLSPLAT line for each step of a wall splat (src/pl_bounce.c) |
 | `MVC2_SPRITES` | text | the value | port |  | arcade, sharp, pixel, smooth or texel |
 | `MVC2_STATE_DIR` | file or folder | the value | port |  | the folder the dumps go to |

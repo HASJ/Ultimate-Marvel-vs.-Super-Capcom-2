@@ -89,9 +89,10 @@ static int snd_log;      /* MVC2_SNDLOG: the requests, in the log */
 int snd_enabled(void) {
     if (sound_on < 0) {
         const char* e = host_env_str("MVC2_SOUND");
-        /* on unless MVC2_SOUND=0; deterministic tests and netplay/replays also keep sound CPU active */
+        /* on unless MVC2_SOUND is 0, off, no or false (it was: unless the number is 0, so MVC2_SOUND=on turned it off);
+           deterministic tests and netplay/replays also keep sound CPU active */
         if (e != NULL) {
-            sound_on = atoi(e) != 0;
+            sound_on = host_env_flag("MVC2_SOUND", 1, HE_R_NUM);
         } else {
             int keep_snd = check_flags_keep_sound() ||
                            cli_get_opt("record") != NULL || cli_get_opt("replay") != NULL ||

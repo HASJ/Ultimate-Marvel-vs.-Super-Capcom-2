@@ -15,6 +15,8 @@
 #define HOST_ENV_H
 
 #include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
 
 /* a row's kind: what the value is */
 enum {
@@ -33,7 +35,8 @@ enum {
     HE_R_NUM,     /* on when atoi(value) is not 0; unset is off */
     HE_R_NUMON,   /* off only when atoi(value) is 0; unset is on */
     HE_R_ONE,     /* on only for the exact word 1 */
-    HE_R_WORDS    /* off for 0, off, no or false (MVC2_LOG) */
+    HE_R_WORDS,   /* off for 0, off, no or false (MVC2_LOG) */
+    HE_R_FLAG     /* a switch the unified way: off for 0, off, no, false or empty, on for any other value (host_env_flag) */
 };
 
 /* who reads the name */
@@ -65,6 +68,38 @@ const char* host_env_str(const char* name);
 
 /* atoi of the value, or def when the name is unset */
 int host_env_int(const char* name, int def);
+
+/* a switch's value as a word: off for a number that is 0, and for 0, off, no or false in any case (and empty); on for any other
+   value. The rule of the names that were unified (host_env_flag) */
+static inline int host_env_word_on(const char* v) {
+    static const char* const off[] = { "off", "no", "false" };
+    char* end;
+    long n;
+    size_t i;
+    if (v == NULL || v[0] == 0) {
+        return 0;
+    }
+    n = strtol(v, &end, 10);
+    if (end != v && *end == 0) {
+        return n != 0;
+    }
+    for (i = 0; i < sizeof off / sizeof off[0]; i++) {
+        const char* a = v;
+        const char* b = off[i];
+        while (*a != 0 && *b != 0 && (*a >= 'A' && *a <= 'Z' ? *a + 32 : *a) == *b) {
+            a++, b++;
+        }
+        if (*a == 0 && *b == 0) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+/* a switch read the unified way: def when it is unset, else host_env_word_on. was is the rule it had before (HE_R_SET: on when
+   set at all; HE_R_NUM: on when the number is not 0): where the two differ for the value set, the log says so once, so a script
+   written for the old spelling is noticed */
+int host_env_flag(const char* name, int def, int was);
 
 /* whether the run is scripted: MVC2_FRAMES is set (set at all, so =0 counts). The player's files are left alone: mvc2.cfg's
    unlocks, the memory card, the clock, message boxes. Not the test-run predicate host_test_run (naomi_host.h), which

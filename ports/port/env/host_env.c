@@ -130,7 +130,7 @@ const HOST_ENV_ROW host_env_rows[] = {
     ROW("MVC2_VMU_LATER", BOOL, NUM, HOST, 0, "the memory card read later than the mount; on when not 0"),
 
     /* ---- the sound ---- */
-    ROW("MVC2_SOUND", BOOL, NUM, HOST, TS, "the sound CPU: 0 off; any other number on; unset on, except in a test run; MVC2_SOUND=on is 0 and turns it off"),
+    ROW("MVC2_SOUND", BOOL, FLAG, HOST, TS, "the sound CPU: 0, off, no or false turn it off, any other value on; unset: on, except in a test run (before: only a number not 0 was on, so MVC2_SOUND=on turned it off)"),
     ROW("MVC2_SNDLOG", BOOL, SET, HOST, 0, "logs the sound requests and each ADX song started or stopped; set at all, so =0 turns it on"),
     ROW("MVC2_NETPLAY", BOOL, SET, HOST, 0, "keeps the sound CPU on in a test run, as a netplay session does; set at all"),
     ROW("MVC2_DSP", NUM, VALUE, HOST, 0, "the DSP: a mode number for aica_set_dsp"),
@@ -394,6 +394,28 @@ int host_env_int(const char* name, int def) {
     return v != NULL ? atoi(v) : def;
 }
 
+int host_env_flag(const char* name, int def, int was) {
+    static const char* logged[8];
+    static int nlogged;
+    const char* v = host_env_str(name);
+    int now, before, i;
+    if (v == NULL) {
+        return def;
+    }
+    now = host_env_word_on(v);
+    before = was == HE_R_SET ? 1 : atoi(v) != 0;
+    if (now != before) {
+        for (i = 0; i < nlogged && strcmp(logged[i], name) != 0; i++) {
+        }
+        if (i == nlogged && nlogged < 8) {
+            logged[nlogged++] = name;
+            host_log("env: %s=%s is read as %s now (before: %s)", name, v, now ? "on" : "off",
+                     before ? "on" : "off");
+        }
+    }
+    return now;
+}
+
 int host_env_report_unknown(void) {
     char** e;
     int n = 0;
@@ -422,7 +444,7 @@ int host_env_report_unknown(void) {
 
 static const char* const kind_name[] = { "switch", "number", "text", "list", "file or folder" };
 static const char* const rule_name[] = {
-    "the value", "set at all", "set and not 0", "number, not 0", "off only for number 0", "only 1", "off for 0, off, no, false"
+    "the value", "set at all", "set and not 0", "number, not 0", "off only for number 0", "only 1", "off for 0, off, no, false", "off for 0, off, no, false or empty; any other value on"
 };
 static const char* const owner_name[] = { "port", "game", "tools" };
 

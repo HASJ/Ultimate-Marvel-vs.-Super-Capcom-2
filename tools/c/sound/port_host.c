@@ -91,3 +91,10 @@ int host_scripted_run(void)
 {
     return getenv("MVC2_FRAMES") != NULL;
 }
+
+int host_env_flag(const char *name, int def, int was)
+{
+    const char *v = getenv(name);
+    (void)was;
+    return v ? host_env_word_on(v) : def;
+}
