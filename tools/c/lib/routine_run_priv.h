@@ -72,6 +72,7 @@ void rr_snap_free(RrSnap *s);
  * when the call is not one of its own, so the next run is tried. routine_run_call_named tries the table rr_call_runs of
  * routine_run_machine.c in order and ends in rr_unknown; the order is behaviour (the table above the first run). */
 typedef RrStatus (*RrCallRun)(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled);
+/* The runs of rr_call_runs that live in files of their own, in the order of the table: */
 
 /* ---- routine_run_engine.c ---- */
 
