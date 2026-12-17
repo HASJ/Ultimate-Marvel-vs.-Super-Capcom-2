@@ -11,7 +11,7 @@
  * only files under test_tmp() are written. */
 #include "app_test.h"
 
-#include <stdarg.h>
+#include "scratch_fixture.h"
 
 void suite_app_jobs(void);
 
@@ -72,18 +72,6 @@ static void jobs_helper(int argc, char **argv)
 
 /* ---- the scratch root and the files ---- */
 
-static char *fmt(const char *f, ...) UTIL_PRINTF(1, 2);
-static char *fmt(const char *f, ...)
-{
-    StrBuf sb;
-    sb_init(&sb);
-    va_list ap;
-    va_start(ap, f);
-    sb_vprintf(&sb, f, ap);
-    va_end(ap);
-    return sb_take(&sb);
-}
-
 static char root[MAX_PATH];          /* the scratch game root */
 static char self_exe[MAX_PATH];      /* this program */
 static char release[MAX_PATH * 2];   /* the fakes wait for it */
@@ -92,31 +80,9 @@ static char page_out[MAX_PATH * 2];  /* the installed page the measurement copie
 static char calls_file[MAX_PATH * 2];
 static char args_file[MAX_PATH * 2]; /* the fake measurer writes its arguments there */
 
-static void put_file(const char *path, const char *text)
-{
-    char *dir = util_xstrdup(path);
-    char *slash = strrchr(dir, '\\');
-    if (slash) {
-        *slash = 0;
-        util_mkdirs(dir);
-    }
-    free(dir);
-    CHECK(util_write_bytes(path, text, strlen(text)));
-}
-
-static char *read_all(const char *path)
-{
-    size_t n = 0;
-    unsigned char *b = util_read_bytes(path, &n);
-    if (!b) return NULL;
-    char *s = util_xstrndup((const char *)b, n);
-    free(b);
-    return s;
-}
-
 static int count_lines(const char *path)
 {
-    char *s = read_all(path);
+    char *s = fx_read_all(path);
     int n = 0;
     for (const char *p = s; p && *p; p++) n += *p == '\n';
     free(s);
@@ -132,11 +98,11 @@ static void setup_root(void)
     snprintf(page_out, sizeof page_out, "%s\\ports\\build-dist\\movelists\\char_00.ml", root);
     snprintf(calls_file, sizeof calls_file, "%s\\calls.txt", root);
     snprintf(args_file, sizeof args_file, "%s\\measure_args.txt", root);
-    char *p = fmt("%s\\ports\\build-dist\\mvc2dc.exe", root);
-    put_file(p, "dummy exe\n");
+    char *p = fx_fmt("%s\\ports\\build-dist\\mvc2dc.exe", root);
+    fx_put_file(p, "dummy exe\n");
     free(p);
-    p = fmt("%s\\ports\\port\\dist\\movelists\\char_00.ml", root);
-    put_file(p, "measured page\n");
+    p = fx_fmt("%s\\ports\\port\\dist\\movelists\\char_00.ml", root);
+    fx_put_file(p, "measured page\n");
     free(p);
 }
 
@@ -155,7 +121,7 @@ static void reset_files(void)
 
 static void do_release(void)
 {
-    put_file(release, "go\n");
+    fx_put_file(release, "go\n");
 }
 
 static bool wait_workers(unsigned ms)
@@ -189,7 +155,7 @@ static void fake_reset(void)
 static void fake_lines(const char *text)
 {
     snprintf(fake.lines, sizeof fake.lines, "%s\\lines.txt", root);
-    put_file(fake.lines, text);
+    fx_put_file(fake.lines, text);
 }
 
 static bool fake_tool(void *ctx, const char *repo_root, const char *name, StrList *argv)
@@ -205,25 +171,25 @@ static bool fake_tool(void *ctx, const char *repo_root, const char *name, StrLis
         if (fake.die) util_die("RuntimeError: no python");
         return true;
     }
-    char *a = fmt("argsout=%s", args_file);
+    char *a = fx_fmt("argsout=%s", args_file);
     strlist_push(argv, a);
     free(a);
     if (fake.lines[0]) {
-        a = fmt("lines=%s", fake.lines);
+        a = fx_fmt("lines=%s", fake.lines);
         strlist_push(argv, a);
         free(a);
     }
     if (fake.wait) {
-        a = fmt("wait=%s", release);
+        a = fx_fmt("wait=%s", release);
         strlist_push(argv, a);
         free(a);
     }
     if (fake.done) {
-        a = fmt("done=%s", done_flag);
+        a = fx_fmt("done=%s", done_flag);
         strlist_push(argv, a);
         free(a);
     }
-    a = fmt("exit=%d", fake.code);
+    a = fx_fmt("exit=%d", fake.code);
     strlist_push(argv, a);
     free(a);
     return true;
@@ -232,12 +198,12 @@ static bool fake_tool(void *ctx, const char *repo_root, const char *name, StrLis
 /* the fake cmake: --install exits 0; --build counts the call, then runs the helper (blocked when wait) */
 static char *fake_cmake(int build_exit, bool wait, bool done)
 {
-    char *path = fmt("%s\\fake_cmake.cmd", root);
-    char *text = fmt("@echo off\r\nif \"%%~1\"==\"--install\" exit /b 0\r\necho x>>\"%s\"\r\n"
+    char *path = fx_fmt("%s\\fake_cmake.cmd", root);
+    char *text = fx_fmt("@echo off\r\nif \"%%~1\"==\"--install\" exit /b 0\r\necho x>>\"%s\"\r\n"
                      "\"%s\" app_jobs --jobs-helper %s%s%s%s%s%s exit=%d\r\nexit /b %%errorlevel%%\r\n",
                      calls_file, self_exe, wait ? "\"wait=" : "", wait ? release : "", wait ? "\"" : "",
                      done ? " \"done=" : "", done ? done_flag : "", done ? "\"" : "", build_exit);
-    put_file(path, text);
+    fx_put_file(path, text);
     free(text);
     return path;
 }
@@ -245,12 +211,12 @@ static char *fake_cmake(int build_exit, bool wait, bool done)
 /* the fake cmake of the Output pane tests: --build prints the file lines (then waits when wait) and exits build_exit */
 static char *fake_cmake_lines(int build_exit, const char *lines, bool wait)
 {
-    char *path = fmt("%s\\fake_cmake_lines.cmd", root);
-    char *text = fmt("@echo off\r\nif \"%%~1\"==\"--install\" exit /b 0\r\necho x>>\"%s\"\r\n"
+    char *path = fx_fmt("%s\\fake_cmake_lines.cmd", root);
+    char *text = fx_fmt("@echo off\r\nif \"%%~1\"==\"--install\" exit /b 0\r\necho x>>\"%s\"\r\n"
                      "\"%s\" app_jobs --jobs-helper \"lines=%s\" %s%s%s exit=%d\r\nexit /b %%errorlevel%%\r\n",
                      calls_file, self_exe, lines, wait ? "\"wait=" : "", wait ? release : "", wait ? "\"" : "",
                      build_exit);
-    put_file(path, text);
+    fx_put_file(path, text);
     free(text);
     return path;
 }
@@ -258,11 +224,11 @@ static char *fake_cmake_lines(int build_exit, const char *lines, bool wait)
 /* the fake cmake of the Cancel tests whose --build exits 0 at once and whose --install waits for the release */
 static char *fake_cmake_install_waits(void)
 {
-    char *path = fmt("%s\\fake_cmake_install.cmd", root);
-    char *text = fmt("@echo off\r\nif \"%%~1\"==\"--install\" goto install\r\necho x>>\"%s\"\r\nexit /b 0\r\n"
+    char *path = fx_fmt("%s\\fake_cmake_install.cmd", root);
+    char *text = fx_fmt("@echo off\r\nif \"%%~1\"==\"--install\" goto install\r\necho x>>\"%s\"\r\nexit /b 0\r\n"
                      ":install\r\n\"%s\" app_jobs --jobs-helper \"wait=%s\"\r\nexit /b 0\r\n",
                      calls_file, self_exe, release);
-    put_file(path, text);
+    fx_put_file(path, text);
     free(text);
     return path;
 }
@@ -270,11 +236,11 @@ static char *fake_cmake_install_waits(void)
 /* the file the fakes print: "<stem> 1" to "<stem> n", one a line; its path is malloc'ed */
 static char *numbered_lines(const char *stem, int n)
 {
-    char *path = fmt("%s\\%s.txt", root, stem);
+    char *path = fx_fmt("%s\\%s.txt", root, stem);
     StrBuf sb;
     sb_init(&sb);
     for (int i = 1; i <= n; i++) sb_printf(&sb, "%s %d\r\n", stem, i);
-    put_file(path, sb.s);
+    fx_put_file(path, sb.s);
     sb_free(&sb);
     return path;
 }
@@ -391,10 +357,10 @@ static void setup_app(App *app)
     app->test_spawn = refuse_spawn; /* and Test in Game starts nothing */
     app_test_clock_set(100.0);
     /* the jobs file Measure reads to know which moves the harness can measure: the repository's own */
-    char *jobs = fmt("%s\\tools\\movelist_measure_jobs\\char_00.txt", app->repo_root);
-    char *dir = fmt("%s\\tools\\movelist_measure_jobs", root);
+    char *jobs = fx_fmt("%s\\tools\\movelist_measure_jobs\\char_00.txt", app->repo_root);
+    char *dir = fx_fmt("%s\\tools\\movelist_measure_jobs", root);
     util_mkdirs(dir);
-    char *copy = fmt("%s\\char_00.txt", dir);
+    char *copy = fx_fmt("%s\\char_00.txt", dir);
     CHECK(CopyFileA(jobs, copy, FALSE));
     free(copy);
     free(dir);
@@ -428,17 +394,6 @@ static void end_app(void)
 static const char *status(App *app)
 {
     return tkc_var_get(app->tk, app->var_status);
-}
-
-static bool spin_until(App *app, bool (*cond)(App *), unsigned ms)
-{
-    ULONGLONG t0 = GetTickCount64();
-    while (GetTickCount64() - t0 < ms) {
-        tkc_update(app->tk);
-        if (cond(app)) return true;
-        Sleep(5);
-    }
-    return cond(app);
 }
 
 static bool has_msg(App *app)
@@ -528,7 +483,7 @@ static void test_job_start_unwinds_on_widget_failure(void)
     app_repository_unlock(&other);
     app_start_measure(app, app->char_id);
     CHECK(app_measure_running(app));
-    CHECK(spin_until(app, not_measuring, 20000));
+    CHECK(fx_spin_until(app, not_measuring, 20000));
     CHECK(wait_workers(20000));
     CHECK_INT_EQ(fake.calls, 1);
     end_app();
@@ -584,22 +539,22 @@ static void test_27_measure_button_runs_on_a_worker_thread_and_refreshes(void)
 
     msgs.count = 0;
     do_release();
-    CHECK(spin_until(app, has_msg, 20000));
+    CHECK(fx_spin_until(app, has_msg, 20000));
     CHECK(!app_measure_running(app));
     tkc_update(app->tk);
     CHECK_INT_EQ(msgs.count, 1);
     CHECK(msgs.kind[0] == TKC_MSG_INFO);
     CHECK_STR_EQ(msgs.title[0], "Measure & Update Movelist");
     char *dst_dir = editor_data_dist_movelist_dir(root);
-    char *want = fmt("measured 9 jobs; char_00.ml copied to %s", dst_dir);
-    char *want_msg = fmt("pl00 whole character: %s", want), *want_status = fmt("pl00 movelist updated: %s", want);
+    char *want = fx_fmt("measured 9 jobs; char_00.ml copied to %s", dst_dir);
+    char *want_msg = fx_fmt("pl00 whole character: %s", want), *want_status = fx_fmt("pl00 movelist updated: %s", want);
     CHECK_STR_EQ(msgs.msg[0], want_msg);
     CHECK_STR_EQ(status(app), want_status);
     free(dst_dir);
     free(want);
     free(want_msg);
     free(want_status);
-    char *page = read_all(page_out);
+    char *page = fx_read_all(page_out);
     CHECK(page && !strcmp(page, "measured page\n"));
     free(page);
     CHECK_STR_EQ(menu_state(app, "measure"), "normal");
@@ -633,7 +588,7 @@ static void test_27b_a_finished_measurement_still_counts_as_running_until_its_re
     CHECK_INT_EQ(fake.calls, 1);
     CHECK_INT_EQ(msgs.count, 0);
 
-    CHECK(spin_until(app, has_msg, 5000));
+    CHECK(fx_spin_until(app, has_msg, 5000));
     CHECK(!app_measure_running(app));
     CHECK_STR_EQ(menu_state(app, "measure"), "normal");
     CHECK_INT_EQ(fake.calls, 1);
@@ -658,7 +613,7 @@ static void test_28_measure_failure_is_shown_and_unsaved_edits_are_confirmed(voi
     CHECK_INT_EQ(fake.calls, 0);
 
     /* no installed EXE */
-    char *bare = fmt("%s\\bare_root", root);
+    char *bare = fx_fmt("%s\\bare_root", root);
     util_mkdirs(bare);
     app->game_root = bare;
     app_measure_whole_character(app);
@@ -688,7 +643,7 @@ static void test_28_measure_failure_is_shown_and_unsaved_edits_are_confirmed(voi
     fake_lines("measured 2 jobs\r\nmvc2dc.exe exited with code 3\r\n");
     fake.code = 3;
     app_measure_whole_character(app);
-    CHECK(spin_until(app, not_measuring, 20000));
+    CHECK(fx_spin_until(app, not_measuring, 20000));
     CHECK_INT_EQ(msgs.count, 2);
     CHECK_STR_EQ(msgs.title[1], "Measure & Update Movelist");
     CHECK(msgs.kind[1] == TKC_MSG_ERROR);
@@ -703,7 +658,7 @@ static void test_28_measure_failure_is_shown_and_unsaved_edits_are_confirmed(voi
     fake.code = 0;
     fake.die = 1;
     app_measure_whole_character(app);
-    CHECK(spin_until(app, not_measuring, 20000));
+    CHECK(fx_spin_until(app, not_measuring, 20000));
     CHECK_INT_EQ(msgs.count, 2);
     CHECK(msgs.kind[1] == TKC_MSG_ERROR);
     CHECK_STR_EQ(msgs.msg[1], "pl00 whole character: RuntimeError: no python");
@@ -740,7 +695,7 @@ static void test_measure_shows_progress_and_elapsed_time_in_the_status_bar(void)
     }
     CHECK_STR_EQ(status(app), "Measuring pl00 (1:15): frame 120 of 600");
     do_release();
-    CHECK(spin_until(app, has_msg, 20000));
+    CHECK(fx_spin_until(app, has_msg, 20000));
     CHECK_STR_EQ(bar_manager(app), "");
 
     /* 150 e-acute (U+00E9) and an x: 140 code points stay */
@@ -765,7 +720,7 @@ static void test_measure_shows_progress_and_elapsed_time_in_the_status_bar(void)
         CHECK(util_endswith(status(app), app->measure_last));
     }
     do_release();
-    CHECK(spin_until(app, has_msg, 20000));
+    CHECK(fx_spin_until(app, has_msg, 20000));
     end_app();
 }
 
@@ -803,7 +758,7 @@ static void test_rebuild_runs_in_the_background_and_the_window_stays_live(void)
     CHECK(strstr(status(app), "already running") != NULL);
     CHECK_INT_EQ(count_lines(calls_file), 1); /* a second press does not start a second build */
     do_release();
-    CHECK(spin_until(app, has_msg, 20000));
+    CHECK(fx_spin_until(app, has_msg, 20000));
     CHECK_INT_EQ(msgs.count, 1);
     CHECK(msgs.kind[0] == TKC_MSG_INFO);
     CHECK_STR_EQ(msgs.title[0], "Build Complete");
@@ -835,8 +790,8 @@ static void test_a_finished_rebuild_still_counts_as_running_until_its_result_is_
     app_press_key(app, "Control-b", NULL, 0);
     CHECK(strstr(status(app), "already running") != NULL);
     CHECK_INT_EQ(count_lines(calls_file), 1);
-    CHECK(spin_until(app, has_msg, 5000));
-    CHECK(spin_until(app, not_rebuilding, 5000));
+    CHECK(fx_spin_until(app, has_msg, 5000));
+    CHECK(fx_spin_until(app, not_rebuilding, 5000));
     CHECK_INT_EQ(count_lines(calls_file), 1);
     end_app();
     free(cmake);
@@ -852,14 +807,14 @@ static void test_a_test_root_never_runs_the_real_cmake(void)
     CHECK(app->rebuild_cmake == NULL);
     app->dirty_src_c = true;
     app_on_rebuild_exe(app);
-    CHECK(spin_until(app, has_msg, 20000));
+    CHECK(fx_spin_until(app, has_msg, 20000));
     CHECK_INT_EQ(msgs.count, 1);
     CHECK_STR_EQ(msgs.title[0], "Build Failed");
     CHECK_STR_EQ(msgs.msg[0], "RuntimeError: game_root is a test root and rebuild_cmake is not set; cmake was not run."
                               "\n\nThe whole output is in the Output pane.");
     CHECK(app->dirty_src_c);
     CHECK_INT_EQ(count_lines(calls_file), 0);
-    CHECK(spin_until(app, not_rebuilding, 5000));
+    CHECK(fx_spin_until(app, not_rebuilding, 5000));
     refused--; /* the one refusal this test asked for */
     fold_pane(app);
     app->dirty_src_c = false;
@@ -875,14 +830,14 @@ static void test_a_failed_or_crashed_rebuild_reports_the_error(void)
     CHECK(app != NULL);
     if (!app) return;
     char *cmake = fake_cmake(2, false, false);
-    char *missing = fmt("%s\\no_such_cmake.exe", root);
+    char *missing = fx_fmt("%s\\no_such_cmake.exe", root);
     const char *programs[2] = {cmake, missing};
     for (int i = 0; i < 2; i++) {
         msgs.count = 0;
         app->dirty_src_c = true;
         app->rebuild_cmake = programs[i];
         app_on_rebuild_exe(app);
-        CHECK(spin_until(app, has_msg, 20000));
+        CHECK(fx_spin_until(app, has_msg, 20000));
         CHECK_INT_EQ(msgs.count, 1);
         CHECK(msgs.kind[0] == TKC_MSG_ERROR);
         CHECK_STR_EQ(msgs.title[0], "Build Failed");
@@ -892,7 +847,7 @@ static void test_a_failed_or_crashed_rebuild_reports_the_error(void)
         CHECK_STR_EQ(status(app), "Build failed (see error dialog).");
         CHECK(app->dirty_src_c); /* a failure leaves the edits unbuilt */
         CHECK_STR_EQ(menu_state(app, "rebuild"), "normal");
-        CHECK(spin_until(app, not_rebuilding, 5000));
+        CHECK(fx_spin_until(app, not_rebuilding, 5000));
     }
     CHECK_INT_EQ(app_test_shared_state()->errors, 0);
     CHECK(!app_output_folded(app)); /* a failed build opens the Output pane */
@@ -921,11 +876,11 @@ static void test_rebuild_streams_its_lines_into_the_output_pane(void)
     app_on_rebuild_exe(app);
     CHECK(app_rebuild_running(app));
     pane_want = "  build line 5\n";
-    CHECK(spin_until(app, pane_has_want, 10000)); /* in the pane while cmake still runs */
+    CHECK(fx_spin_until(app, pane_has_want, 10000)); /* in the pane while cmake still runs */
     CHECK(app_rebuild_running(app));
     app_test_pump(app->tk, 600); /* a few polls with their clock */
     do_release();
-    CHECK(spin_until(app, has_msg, 20000));
+    CHECK(fx_spin_until(app, has_msg, 20000));
     CHECK_STR_EQ(msgs.title[0], "Build Complete");
     char *since = pane_since(app, pane_mark);
     CHECK(lines_in_order(since, "build line", 5));
@@ -952,8 +907,8 @@ static void test_a_failed_build_shows_its_last_lines_and_the_pane_has_them_all(v
     app->dirty_src_c = true;
     pane_mark = pane_len(app);
     app_on_rebuild_exe(app);
-    CHECK(spin_until(app, has_msg, 20000));
-    CHECK(spin_until(app, not_rebuilding, 5000));
+    CHECK(fx_spin_until(app, has_msg, 20000));
+    CHECK(fx_spin_until(app, not_rebuilding, 5000));
     CHECK_INT_EQ(msgs.count, 1);
     CHECK(msgs.kind[0] == TKC_MSG_ERROR);
     StrBuf want;
@@ -998,12 +953,12 @@ static void test_measure_lines_go_to_the_output_pane(void)
     pane_mark = pane_len(app);
     app_start_measure(app, 0);
     pane_want = "  measured 4 jobs\n";
-    CHECK(spin_until(app, pane_has_want, 10000));
+    CHECK(fx_spin_until(app, pane_has_want, 10000));
     CHECK(app_measure_running(app));
     app_test_pump(app->tk, 600);
     CHECK(util_startswith(status(app), "Measuring pl00 (0:"));
     do_release();
-    CHECK(spin_until(app, has_msg, 20000));
+    CHECK(fx_spin_until(app, has_msg, 20000));
     char *since = pane_since(app, pane_mark);
     CHECK(lines_in_order(since, "measure line", 4));
     CHECK_INT_EQ(count_of(since, "Measuring pl00 ("), 0);
@@ -1031,7 +986,7 @@ static void test_measure_and_rebuild_do_not_run_together(void)
     CHECK_STR_EQ(msgs.msg[0], "A rebuild is replacing mvc2dc.exe. Wait for it to finish, then measure.");
     CHECK_INT_EQ(fake.calls, 0);
     do_release();
-    CHECK(spin_until(app, not_rebuilding, 20000));
+    CHECK(fx_spin_until(app, not_rebuilding, 20000));
     CHECK(wait_workers(5000));
 
     reset_files();
@@ -1044,7 +999,7 @@ static void test_measure_and_rebuild_do_not_run_together(void)
     CHECK_STR_EQ(msgs.msg[0], "A measurement is using mvc2dc.exe. Wait for it to finish, then rebuild.");
     CHECK(!app_rebuild_running(app));
     do_release();
-    CHECK(spin_until(app, not_measuring, 20000));
+    CHECK(fx_spin_until(app, not_measuring, 20000));
     CHECK_INT_EQ(count_lines(calls_file), 0); /* no build ran */
     end_app();
     free(cmake);
@@ -1074,7 +1029,7 @@ static void test_a_cancelled_rebuild_stops_cmake_and_keeps_the_marker(void)
     app_jobs_cancel(app);
     CHECK_STR_EQ(status(app), "Cancelling...");
     CHECK_STR_EQ(cancel_state(app), "disabled");
-    CHECK(spin_until(app, not_rebuilding, 20000));
+    CHECK(fx_spin_until(app, not_rebuilding, 20000));
     CHECK_INT_EQ(msgs.count, 0);
     CHECK_STR_EQ(status(app), "Rebuild cancelled.");
     char *since = pane_since(app, mark);
@@ -1098,10 +1053,10 @@ static void test_a_cancelled_rebuild_stops_cmake_and_keeps_the_marker(void)
     char *quick = fake_cmake(0, false, false);
     app->rebuild_cmake = quick;
     app_on_rebuild_exe(app);
-    CHECK(spin_until(app, has_msg, 20000));
+    CHECK(fx_spin_until(app, has_msg, 20000));
     CHECK_INT_EQ(msgs.count, 1);
     CHECK_STR_EQ(msgs.title[0], "Build Complete");
-    CHECK(spin_until(app, not_rebuilding, 5000));
+    CHECK(fx_spin_until(app, not_rebuilding, 5000));
     CHECK(!app_rebuild_needed(app));
     CHECK_STR_EQ(cancel_manager(app), "");
     app->rebuild_cmake = NULL;
@@ -1120,16 +1075,16 @@ static void test_cancel_is_disabled_while_the_build_installs(void)
     char *cmake = fake_cmake_install_waits();
     app->rebuild_cmake = cmake;
     app_on_rebuild_exe(app);
-    CHECK(spin_until(app, cancel_disabled, 20000)); /* a poll saw the install phase */
+    CHECK(fx_spin_until(app, cancel_disabled, 20000)); /* a poll saw the install phase */
     CHECK(app_rebuild_running(app));
     CHECK_STR_EQ(cancel_manager(app), "pack");
     app_jobs_cancel(app);
     CHECK(strcmp(status(app), "Cancelling...") != 0);
     do_release();
-    CHECK(spin_until(app, has_msg, 20000));
+    CHECK(fx_spin_until(app, has_msg, 20000));
     CHECK_INT_EQ(msgs.count, 1);
     CHECK_STR_EQ(msgs.title[0], "Build Complete");
-    CHECK(spin_until(app, not_rebuilding, 5000));
+    CHECK(fx_spin_until(app, not_rebuilding, 5000));
     CHECK_STR_EQ(cancel_manager(app), "");
     app->rebuild_cmake = NULL;
     end_app();
@@ -1153,10 +1108,10 @@ static void test_a_cancelled_measurement_copies_nothing(void)
     CHECK_STR_EQ(cancel_manager(app), "pack");
     pane_mark = mark;
     pane_want = "  measure line 1\n";
-    CHECK(spin_until(app, pane_has_want, 10000)); /* the measurer runs and waits */
+    CHECK(fx_spin_until(app, pane_has_want, 10000)); /* the measurer runs and waits */
     app_jobs_cancel(app);
     CHECK(app->measure_cancel_file != NULL); /* the file itself may be gone already: the worker deletes it when the tool stops */
-    CHECK(spin_until(app, not_measuring, 20000));
+    CHECK(fx_spin_until(app, not_measuring, 20000));
     CHECK_INT_EQ(msgs.count, 0);
     CHECK(!util_file_exists(page_out));
     CHECK_STR_EQ(status(app), "pl00 movelist NOT updated: cancelled");
@@ -1178,13 +1133,13 @@ static void test_a_cancelled_measurement_copies_nothing(void)
     CHECK_STR_EQ(cancel_state(app), "normal");
     pane_mark = mark;
     pane_want = "  measured 9 jobs\n";
-    CHECK(spin_until(app, pane_has_want, 10000));
+    CHECK(fx_spin_until(app, pane_has_want, 10000));
     CHECK_STR_EQ(cancel_state(app), "disabled"); /* the results are being written */
     char *flag = util_xstrdup(app->measure_cancel_file ? app->measure_cancel_file : "");
     app_jobs_cancel(app);
     CHECK(!util_file_exists(flag));
     do_release();
-    CHECK(spin_until(app, not_measuring, 20000));
+    CHECK(fx_spin_until(app, not_measuring, 20000));
     CHECK(util_file_exists(page_out));
     CHECK_INT_EQ(msgs.count, 1);
     CHECK(msgs.kind[0] == TKC_MSG_INFO);
@@ -1212,7 +1167,7 @@ static const EdMove *first_assist(App *app)
 /* the fake measurer's arguments after the helper's own; "(none)" when it did not run */
 static char *measured_args(void)
 {
-    char *s = read_all(args_file);
+    char *s = fx_read_all(args_file);
     if (!s) return util_xstrdup("(none)");
     return s;
 }
@@ -1227,7 +1182,7 @@ static bool measure_and_wait(App *app, void (*command)(App *))
     command(app);
     bool ran = app_measure_running(app);
     if (ran) {
-        CHECK(spin_until(app, not_measuring, 20000));
+        CHECK(fx_spin_until(app, not_measuring, 20000));
         CHECK(wait_workers(20000));
     }
     return ran;
@@ -1270,14 +1225,14 @@ static void test_measure_measures_the_selected_move(void)
     char *name = util_xstrdup(app->measure_what ? app->measure_what : "?");
     CHECK_INT_EQ(msgs.count, 1);
     CHECK(msgs.kind[0] == TKC_MSG_INFO);
-    char *want = fmt("pl00 %s: measured 2 jobs; char_00.ml copied to ", name);
+    char *want = fx_fmt("pl00 %s: measured 2 jobs; char_00.ml copied to ", name);
     CHECK(util_startswith(msgs.msg[0], want));
     free(want);
     char *since = pane_since(app, mark);
-    want = fmt("Measure & Update Movelist pl00 %s finished: ok.\n", name);
+    want = fx_fmt("Measure & Update Movelist pl00 %s finished: ok.\n", name);
     CHECK(strstr(since, want) != NULL);
     free(want);
-    want = fmt("Measuring pl00 %s in the game", name);
+    want = fx_fmt("Measuring pl00 %s in the game", name);
     CHECK(strstr(since, want) != NULL);
     free(want);
     free(since);
@@ -1376,8 +1331,8 @@ static void test_the_unsaved_warning_names_every_kind(void)
         CHECK_INT_EQ(msgs.count, 1);
         CHECK(msgs.kind[0] == TKC_MSG_YESNOCANCEL);
         CHECK_STR_EQ(msgs.title[0], "Unsaved changes");
-        char *head = k == 0 || k == 1 ? fmt("Unsaved: %s.\n\n", kinds[k].name)
-                                      : fmt("Unsaved: source, %s.\n\n", kinds[k].name);
+        char *head = k == 0 || k == 1 ? fx_fmt("Unsaved: %s.\n\n", kinds[k].name)
+                                      : fx_fmt("Unsaved: source, %s.\n\n", kinds[k].name);
         CHECK(util_startswith(msgs.msg[0], head));
         if (!util_startswith(msgs.msg[0], head)) printf("  got: %s\n", msgs.msg[0]);
         free(head);
@@ -1538,7 +1493,7 @@ static void test_measure_gate_skips_the_final_copy(void)
     CHECK(editor_data_measure_and_sync(root, 0, NULL, NULL, NULL, 60000, &msg));
     CHECK(msg != NULL && util_startswith(msg, "measured 1 job; char_00.ml copied to "));
     free(msg);
-    char *page = read_all(page_out);
+    char *page = fx_read_all(page_out);
     CHECK(page && !strcmp(page, "measured page\n"));
     free(page);
 }

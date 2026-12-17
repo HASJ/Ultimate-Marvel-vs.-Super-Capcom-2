@@ -33,13 +33,6 @@ static char *in_repo(const char *rel)
     return slashes(util_path_join(test_root(), rel));
 }
 
-static void put_file(const char *path, const char *text)
-{
-    fx_mkparent(path);
-    SetFileAttributesA(path, FILE_ATTRIBUTE_NORMAL);
-    CHECK(util_write_bytes(path, text, strlen(text)));
-}
-
 static void copy_in(const char *rel)
 {
     char *src = in_repo(rel), *dst = in_root(rel);
@@ -937,7 +930,7 @@ static void test_a_draft_of_another_version_is_kept(void)
     if (ix) {
         pyjson_obj_set(ix, "version", pyjson_new_cstr("v0.0.0.0.1"));
         char *text = pyjson_dumps(ix, 1, false, false), *d = draft_dir(), *p = fx_fmt("%s\\draft.json", d);
-        put_file(p, text);
+        fx_put_file_attrs(p, text);
         free(p);
         free(d);
         free(text);

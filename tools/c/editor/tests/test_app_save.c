@@ -87,13 +87,6 @@ static char *in_repo(const char *rel)
     return p;
 }
 
-static void put_file(const char *path, const char *text)
-{
-    fx_mkparent(path);
-    SetFileAttributesA(path, FILE_ATTRIBUTE_NORMAL);
-    CHECK(util_write_bytes(path, text, strlen(text)));
-}
-
 static bool same_bytes(const char *a, const char *b)
 {
     size_t na = 0, nb = 0;
@@ -144,7 +137,7 @@ static void fresh_root(void)
     }
     for (int f = 0; f < SRC_FILE_COUNT; f++) copy_in(src_files[f].slash); /* the game source files of the rule tables: engine files and row files (lib/src_regions.h) */
     char *shot = in_root("src/shl00_00.c"); /* a shot file of one literal speed (test_save_writes_a_staged_shot_speed) */
-    put_file(shot, SHOT_FILE);
+    fx_put_file_attrs(shot, SHOT_FILE);
     free(shot);
     copy_in("ports/build-dist/disc/PL00_DAT.BIN");
     copy_in("tools/move_editor/move_overrides/char_00.json");
@@ -154,23 +147,23 @@ static void fresh_root(void)
     free(inc);
     free(dinc);
     char *p = in_root("ports/build-dist/mvc2dc.exe");
-    put_file(p, "dummy exe\n");
+    fx_put_file_attrs(p, "dummy exe\n");
     free(p);
     p = in_root("ports/port/dist/movelists/char_00.ml");
-    put_file(p, "measured page\n");
+    fx_put_file_attrs(p, "measured page\n");
     free(p);
     snprintf(release, sizeof release, "%s\\release.flag", root);
     snprintf(cmake_path, sizeof cmake_path, "%s\\fake_cmake.cmd", root);
     char *text = fx_fmt("@echo off\r\nif \"%%~1\"==\"--install\" exit /b 0\r\n"
                      "\"%s\" app_save --save-helper \"wait=%s\" exit=0\r\nexit /b %%errorlevel%%\r\n",
                      self_exe, release);
-    put_file(cmake_path, text);
+    fx_put_file_attrs(cmake_path, text);
     free(text);
 }
 
 static void do_release(void)
 {
-    put_file(release, "go\n");
+    fx_put_file_attrs(release, "go\n");
 }
 
 static bool wait_workers(unsigned ms)
@@ -332,7 +325,7 @@ static void scratch_clock(struct tm *now, void *ctx)
     clock_n++;
     if (break_on_clock) {
         if (break_readonly) SetFileAttributesA(break_on_clock, FILE_ATTRIBUTE_READONLY);
-        else put_file(break_on_clock, "/* no table here */\n");
+        else fx_put_file_attrs(break_on_clock, "/* no table here */\n");
         free(break_on_clock);
         break_on_clock = NULL;
         break_readonly = false;
@@ -1301,7 +1294,7 @@ static bool chain_idle(App *app)
 static char *failing_cmake(void)
 {
     char *path = fx_fmt("%s\\fake_cmake_fail.cmd", root);
-    put_file(path, "@echo off\r\nif \"%~1\"==\"--install\" exit /b 0\r\necho the build broke\r\nexit /b 2\r\n");
+    fx_put_file_attrs(path, "@echo off\r\nif \"%~1\"==\"--install\" exit /b 0\r\necho the build broke\r\nexit /b 2\r\n");
     return path;
 }
 
@@ -1918,7 +1911,7 @@ static void test_save_failure_boundaries(void)
     uint64_t hit_time = mtime_of(hit), chr_time = mtime_of(chr);
     CHECK(stage_op(app, prop_op("walk_fwd", 1100)));
     char *broken = in_root(walk_file);
-    put_file(broken, "/* no table here */\n");
+    fx_put_file_attrs(broken, "/* no table here */\n");
     free(broken);
     app->dirty_data = true;
     CHECK_INT_EQ(save_caught(app), 0);
@@ -1939,7 +1932,7 @@ static void test_save_failure_boundaries(void)
     if (!app) return;
     hit_time = mtime_of(hit);
     char *backups = in_root("backups");
-    put_file(backups, "a file where the folder goes\n");
+    fx_put_file_attrs(backups, "a file where the folder goes\n");
     free(backups);
     app->dirty_data = true;
     CHECK_INT_EQ(save_caught(app), 0);
@@ -1975,7 +1968,7 @@ static void test_save_failure_boundaries(void)
     app = open_app(0x00);
     if (!app) return;
     char *bounce = in_root(src_region_path(SRC_REGION_BOUNCE_RULES)); /* the file of the bounce rows */
-    put_file(bounce, "/* no table */\n");
+    fx_put_file_attrs(bounce, "/* no table */\n");
     app->bounce_dirty = true;
     EditorSnapshot *baseline = app->saved_baseline;
     CHECK_INT_EQ(save_caught(app), 0);
@@ -2001,7 +1994,7 @@ static void test_save_failure_boundaries(void)
     CHECK(original_text != NULL);
     if (original_text) {
         char *external = fx_fmt("%s\n/* external edit */\n", original_text);
-        put_file(chr, external);
+        fx_put_file_attrs(chr, external);
         app->dirty_data = true;
         EditorSnapshot *saved = app->saved_baseline;
         CHECK_INT_EQ(save_caught(app), 0);
@@ -2059,7 +2052,7 @@ static void test_save_failure_boundaries(void)
     char *dat = in_root("ports/build-dist/disc/PL00_DAT.BIN");
     char *real_dat = in_repo("ports/build-dist/disc/PL00_DAT.BIN");
     char *dat_before = in_root("dat_before.bin");
-    put_file(dat, "invalid DAT");
+    fx_put_file_attrs(dat, "invalid DAT");
     CHECK(CopyFileA(dat, dat_before, FALSE));
     app->dirty_data = true;
     app->bounce_dirty = true;
@@ -2112,7 +2105,7 @@ static void test_remove_tree_never_enters_a_junction(void)
     fx_remove_tree(tree);
     util_mkdirs(target);
     util_mkdirs(tree);
-    put_file(keep, "keep\n");
+    fx_put_file_attrs(keep, "keep\n");
     char *cmd = fx_fmt("cmd.exe /c mklink /J \"%s\" \"%s\"", link, target);
     STARTUPINFOA si;
     memset(&si, 0, sizeof si);
@@ -2287,7 +2280,7 @@ static void test_close_preserves_unsaved_on_refusal(void)
     char *walk_file = prop_file("walk_fwd", 0x00);
     CHECK(stage_op(app, prop_op("walk_fwd", 1100)));
     char *broken = in_root(walk_file);
-    put_file(broken, "/* no table here */\n");
+    fx_put_file_attrs(broken, "/* no table here */\n");
     free(broken);
     free(walk_file);
     msgs.ync = TKC_MSG_YES;
@@ -2334,11 +2327,11 @@ static void test_save_journal_recovery(void)
     char *old0 = fx_fmt("%s\\old.0", dir), *new0 = fx_fmt("%s\\new.0", dir), *new1 = fx_fmt("%s\\new.1", dir);
     char *existing = in_root("data/recovery_existing.c"), *created = in_root("data/recovery_created.c");
     CHECK(util_mkdirs(dir));
-    put_file(old0, "original\n");
-    put_file(new0, "replacement\n");
-    put_file(new1, "created\n");
-    put_file(existing, "external edit\n");
-    put_file(created, "created\n");
+    fx_put_file_attrs(old0, "original\n");
+    fx_put_file_attrs(new0, "replacement\n");
+    fx_put_file_attrs(new1, "created\n");
+    fx_put_file_attrs(existing, "external edit\n");
+    fx_put_file_attrs(created, "created\n");
     char oh[65], nh0[65], nh1[65], digest[65];
     CHECK(sha256_file(old0, oh, NULL));
     CHECK(sha256_file(new0, nh0, NULL));
@@ -2346,21 +2339,21 @@ static void test_save_journal_recovery(void)
     char *body = fx_fmt("+data\\recovery_existing.c\t%s\t%s\n-data\\recovery_created.c\t-\t%s\n", oh, nh0, nh1);
     sha256_hex_of(body, strlen(body), digest);
     char *manifest = fx_fmt("MVC2-SAVE-2 %s\n%s", digest, body);
-    put_file(pending, manifest);
+    fx_put_file_attrs(pending, manifest);
     free(body);
     free(manifest);
     /* A corrupt original or replacement refuses the entire recovery before
      * even the otherwise safe, independently recoverable entry is touched. */
-    put_file(old0, "corrupt original\n");
+    fx_put_file_attrs(old0, "corrupt original\n");
     CHECK(!app_save_recover(app));
     CHECK(util_file_exists(created));
     CHECK(app_save_pending(app));
-    put_file(old0, "original\n");
-    put_file(new1, "corrupt replacement\n");
+    fx_put_file_attrs(old0, "original\n");
+    fx_put_file_attrs(new1, "corrupt replacement\n");
     CHECK(!app_save_recover(app));
     CHECK(util_file_exists(created));
     CHECK(app_save_pending(app));
-    put_file(new1, "created\n");
+    fx_put_file_attrs(new1, "created\n");
     CHECK(app_save_pending(app));
     CHECK(!app_save_recover(app));
     CHECK(app_save_pending(app));
@@ -2370,7 +2363,7 @@ static void test_save_journal_recovery(void)
     free(text);
     CHECK(util_file_exists(old0));
     CHECK(util_file_exists(new0));
-    put_file(existing, "replacement\n");
+    fx_put_file_attrs(existing, "replacement\n");
     CHECK(app_save_recover(app));
     CHECK(!app_save_pending(app));
     text = fx_read_all(existing);
@@ -2383,10 +2376,10 @@ static void test_save_journal_recovery(void)
     /* A commit marker means the new bytes are authoritative, even if cleanup was interrupted. */
     CHECK(util_mkdirs(dir));
     char *committed = fx_fmt("%s\\committed", dir);
-    put_file(committed, "+data\\recovery_existing.c\n");
-    put_file(old0, "original\n");
-    put_file(new0, "replacement\n");
-    put_file(existing, "replacement\n");
+    fx_put_file_attrs(committed, "+data\\recovery_existing.c\n");
+    fx_put_file_attrs(old0, "original\n");
+    fx_put_file_attrs(new0, "replacement\n");
+    fx_put_file_attrs(existing, "replacement\n");
     CHECK(app_save_recover(app));
     text = fx_read_all(existing);
     CHECK_STR_EQ(text, "replacement\n");

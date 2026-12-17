@@ -19,6 +19,12 @@ char *fx_read_all(const char *path);
 /* makes the folder that holds path (a path with back slashes) */
 void fx_mkparent(const char *path);
 
+/* writes text to path (a check on the write), making the folder that holds it first */
+void fx_put_file(const char *path, const char *text);
+
+/* the same, after the name's attributes are made normal (a read-only file a test left there is replaced) */
+void fx_put_file_attrs(const char *path, const char *text);
+
 /* deletes a folder under test_tmp(); a link is removed as a link and never entered (a path outside it fails a check) */
 void fx_remove_tree(const char *dir);
 

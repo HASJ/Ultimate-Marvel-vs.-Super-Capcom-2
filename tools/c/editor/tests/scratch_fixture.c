@@ -38,6 +38,19 @@ void fx_mkparent(const char *path)
     free(dir);
 }
 
+void fx_put_file(const char *path, const char *text)
+{
+    fx_mkparent(path);
+    CHECK(util_write_bytes(path, text, strlen(text)));
+}
+
+void fx_put_file_attrs(const char *path, const char *text)
+{
+    fx_mkparent(path);
+    SetFileAttributesA(path, FILE_ATTRIBUTE_NORMAL);
+    CHECK(util_write_bytes(path, text, strlen(text)));
+}
+
 void fx_copy_tree(const char *src, const char *dst)
 {
     util_mkdirs(dst);

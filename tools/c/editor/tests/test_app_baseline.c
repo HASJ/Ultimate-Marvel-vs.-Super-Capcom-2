@@ -32,13 +32,6 @@ static char *in_repo(const char *rel)
     return slashes(util_path_join(test_root(), rel));
 }
 
-static void put_file(const char *path, const char *text)
-{
-    fx_mkparent(path);
-    SetFileAttributesA(path, FILE_ATTRIBUTE_NORMAL);
-    CHECK(util_write_bytes(path, text, strlen(text)));
-}
-
 static void copy_in(const char *rel)
 {
     char *src = in_repo(rel), *dst = in_root(rel);
@@ -63,7 +56,7 @@ static void fresh_root(void)
     strlist_free(&files);
     for (int f = 0; f < SRC_FILE_COUNT; f++) copy_in(src_files[f].slash); /* the game source files of the rule tables: engine files and row files (lib/src_regions.h) */
     char *shot = in_root("src/shl00_00.c"); /* a shot file of one literal speed (EDIT_SHOT) */
-    put_file(shot, "void shl00_00_quill( PLAYER_WORK *ew )\r\n{\r\n\tew->spd.x = 3.0f ;\r\n}\r\n");
+    fx_put_file_attrs(shot, "void shl00_00_quill( PLAYER_WORK *ew )\r\n{\r\n\tew->spd.x = 3.0f ;\r\n}\r\n");
     free(shot);
     copy_in("ports/build-dist/disc/PL00_DAT.BIN");
     copy_in("tools/move_editor/move_overrides/char_00.json");
@@ -659,7 +652,7 @@ static void test_undo_and_redo_accept_an_outside_change_the_step_does_not_write(
     char *file = in_root(src_region_path(SRC_REGION_BOUNCE_RULES));
     char *text = fx_read_all(file);
     char *more = fx_fmt("%s/* outside, again */\n", text ? text : "");
-    put_file(file, more);
+    fx_put_file_attrs(file, more);
     app_redo(app);
     CHECK_INT_EQ(app->src_stage->ops.n, 1);
     CHECK_STR_EQ(tkc_var_get(app->tk, app->var_status), "Redid: character walk_fwd");
@@ -689,7 +682,7 @@ static void test_undo_is_refused_by_name_when_the_step_writes_the_changed_file(v
     char *file = in_root(rel_copy);
     char *text = fx_read_all(file);
     char *outside = fx_fmt("%s/* outside */\n", text ? text : "");
-    put_file(file, outside);
+    fx_put_file_attrs(file, outside);
     app_undo(app);
     char *want = fx_fmt("Undo refused: %s changed outside the editor, and this step or your unsaved edits write it.",
                      rel_copy);
