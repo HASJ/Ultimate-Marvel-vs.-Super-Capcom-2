@@ -292,10 +292,6 @@ work was made. `Work_move` walks its list from `Work_chain_top` at the moment it
 `all_work_move` moves the fighters before the effect and shot lists (`all_work_move`, `src/all_move.c`). So a fireball that a
 fighter's routine makes runs its first step later in the same frame.
 
-The first call can come in the same frame the work was made. `Work_move` walks its list from `Work_chain_top` as it is
-when it runs ([src/hit_work.c:60-70](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/hit_work.c#L60-L70)), and `all_work_move` moves the fighters before the effect and shot lists
-([src/all_move.c:18-25](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/all_move.c#L18-L25)). So a fireball made by a fighter's routine runs its first step later in the same frame.
-
 The lists keep kinds of thing apart, so the frame can run them in a fixed order. Their names are in
 `include/hit_work.h`. Lists 1 to 4 are the fight's sprites: shots (`CHAIN_SHL`) and the fighters' effects
 (`CHAIN_PLS`), each with a twin that keeps moving while a hyper combo stops the game. 5 is the stage's objects
@@ -1216,38 +1212,38 @@ guarded, before the damage and the reaction:
 change `dm_no` before `dm_tbl` is called:
 
 - `ATR_FREEZE` in the attacker's `atck_attr` makes it 9, frozen. A freeze on a fighter that's already frozen becomes 1,
-  and so does reaction 20 on a fighter already in it (`dm_data_set`, [src/pl_dmg.c:335-343](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L341-L349)). `ATR_KNOCK_AWAY` makes
-  it 10 ([src/pl_dmg.c:366-369](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L372-L375)).
+  and so does reaction 20 on a fighter already in it (`dm_data_set`, `src/pl_dmg.c`). `ATR_KNOCK_AWAY` makes
+  it 10 (`dm_data_set`, `src/pl_dmg.c`).
 - A fighter whose `stun_cnt` has run out gets 3, dizzy, and one with a `snap_partner` gets 12, the snapback
-  (`pl_damage`, [src/pl_dmg.c:226-229](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L232-L235)).
-- A KO makes it 2 (`pl_damage`, [src/pl_dmg.c:235-246](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L241-L252)).
+  (`pl_damage`, `src/pl_dmg.c`).
+- A KO makes it 2 (`pl_damage`, `src/pl_dmg.c`).
 
-Then `dm_tbl[pl_stance][dm_no]` picks the routine ([src/pl_dmg.c:137-146](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L142-L151), [src/pl_dmg.c:279](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L285)), and the stance can
+Then `dm_tbl[pl_stance][dm_no]` picks the routine (`dm_tbl`, `pl_damage`, `src/pl_dmg.c`), and the stance can
 change it again. A fighter in the air that would be pushed along the ground (`dm_zuri`, 0) is knocked away instead
 (`dm_buttobi`), and a sweep knocks it away too. A fighter lying down takes `dm_air` for nearly every reaction.
 
 ### Push-back
 
 When a fighter is pushed back along the ground, on a guard (`guard_back_set`) or on a hit with reaction 0 (`dm_zuri`,
-which calls the same routine), it slides by a table of steps ([src/pl_dmg.c:692-714](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L700-L722), [src/pl_dmg.c:1185-1192](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L1193-L1200)). The
-table is one of the five in `back_step_tbl` ([src/chrdef.c:14-19](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/chrdef.c#L14-L19)). A row with `K_BACK_MAX` takes the fifth, a row
+which calls the same routine), it slides by a table of steps (`guard_back_set`, `dm_back_set`, `src/pl_dmg.c`). The
+table is one of the five in `back_step_tbl` (`src/chrdef.c`). A row with `K_BACK_MAX` takes the fifth, a row
 with a level in `K_LV_MASK` takes that level's, and any other row takes one by its `power`: the first under 5, the
 second from 5, the third from 12.
 
-`dm_back_move` ([src/pl_dmg.c:864-904](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L872-L912)) takes one step a frame, and a step is the table's number times 1.6666666. A
-guarding fighter steps every frame of `act_guard` ([src/pl_main.c:863-870](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_main.c#L897-L904)), starting the first frame after the hit
+`dm_back_move` (`src/pl_dmg.c`) takes one step a frame, and a step is the table's number times 1.6666666. A
+guarding fighter steps every frame of `act_guard` (`src/pl_main.c`), starting the first frame after the hit
 stop. A fighter hit with reaction 0 spends its first frame of `dm_zuri_move` stopping its fall, and steps from the
-second ([src/pl_dm.c:257-267](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dm.c#L257-L267)). Since the fighters move apart, a later attack box of the same move can miss.
+second (`dm_zuri_move`, `src/pl_dm.c`). Since the fighters move apart, a later attack box of the same move can miss.
 
 At the edge of the screen the attacker gets pushed instead. When the pushed fighter is against the wall behind it, the
 row doesn't have `NO_ZU`, and the attacker isn't at a wall itself, the step moves the attacker back (`dm_back_move`,
-[src/pl_dmg.c:885-896](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L893-L904)). The wall is `wall_flag`, which `pl_wall_ck` sets when it holds the fighter 285 units either
-side of the camera's eye ([src/pl_sub.c:910-921](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_sub.c#L912-L923)).
+`src/pl_dmg.c`). The wall is `wall_flag`, which `pl_wall_ck` sets when it holds the fighter 285 units either
+side of the camera's eye (`pl_wall_ck`, `src/pl_sub.c`).
 
-Three bits of `atck_attr` change the push-back ([include/pl_work.h:527-535](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/include/pl_work.h#L527-L535)). `ATR_BACK_POS` pushes the fighter away
-from where the attacking player stands (`back_move_push`, [src/pl_dmg.c:909-922](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L917-L930)). `ATR_BACK_WORK` pushes it away from
-the work that hit it, on a guard too (`guard_back_set`, [src/pl_dmg.c:699-703](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L707-L711), and `dm_back_move`,
-[src/pl_dmg.c:878-881](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L886-L889)). `ATR_BACK_TURN` pushes it by its own facing (`dm_back_move`, [src/pl_dmg.c:883](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L891)).
+Three bits of `atck_attr` change the push-back (`ATR_BACK_POS`, `ATR_BACK_WORK`, `ATR_BACK_TURN`, `include/pl_work.h`). `ATR_BACK_POS` pushes the fighter away
+from where the attacking player stands (`back_move_push`, `src/pl_dmg.c`). `ATR_BACK_WORK` pushes it away from
+the work that hit it, on a guard too (`guard_back_set`, `src/pl_dmg.c`, and `dm_back_move`,
+`src/pl_dmg.c`). `ATR_BACK_TURN` pushes it by its own facing (`dm_back_move`, `src/pl_dmg.c`).
 `HIT_RESET` clears `atck_attr`, so a routine that sets these bits has to set them again after each reset.
 
 **The reaction is not always the row's.** The row's reaction is only the first word. `pl_damage` and `dm_data_set`
@@ -1381,14 +1377,14 @@ change `dm_no` before `dm_tbl` is called:
     line for each hit the damage rule is on (`pct=` what the combo left it, `row=` its row damage, `heavy=1` for a
     heavy hit, `to=` the step) and for the hit that ends it (`end`).
 
-Then `dm_tbl[pl_stance][dm_no]` picks the routine (`armor_tbl`, `pl_damage`, `src/pl_dmg.c`), and the stance
+Then `dm_tbl[pl_stance][dm_no]` picks the routine (`dm_tbl`, `pl_damage`, `src/pl_dmg.c`), and the stance
 changes it again. A fighter in the air pushed along the ground (`dm_zuri`, 0) is knocked away instead (`dm_buttobi`),
 and a sweep knocks it away too. A fighter lying down takes `dm_air` for nearly every reaction.
 
 ### Push-back
 
 Pushed back along the ground, on a guard (`guard_back_set`) or on a hit with reaction 0 (`dm_zuri`, which calls the
-same routine), the fighter slides by a table of steps (`gauge_add`, `guard_ef_set`, `src/pl_dmg.c`). The table is
+same routine), the fighter slides by a table of steps (`guard_back_set`, `dm_back_set`, `src/pl_dmg.c`). The table is
 one of the five in `back_step_tbl` (`src/chrdef.c`). A row with `K_BACK_MAX` takes the longest, a row with a
 level in `K_LV_MASK` takes that level's, and any other row takes one by its `power`: the first under 5, the second from
 5, the third from 12.
