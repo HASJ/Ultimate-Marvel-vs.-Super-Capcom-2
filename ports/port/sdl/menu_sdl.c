@@ -1956,6 +1956,23 @@ static int nat_step(int field, int delta) {       /* delta 0: the default */
     return api != NULL && api->menu_native != NULL ? api->menu_native(MVC2_TR_NM_STEP, field, delta) : -1;
 }
 
+/* how many values the native setting takes: the game's table (settings_table, ABI 14), else own (today's number), and at
+   most labels, how many names the row has */
+static int nat_max(int field, int own, int labels) {
+    const MVC2_TRAINING_API* api = training_api();
+    MVC2_TR_SETTING rows[16];
+    int n = own, count, i;
+    if (api != NULL && api->settings_table != NULL) {
+        count = api->settings_table(rows, 16, NULL);
+        for (i = 0; i < count && i < 16; i++) {
+            if (rows[i].nf == field && rows[i].max > 0) {
+                n = rows[i].max;
+            }
+        }
+    }
+    return n < labels ? n : labels;
+}
+
 static void nat_cmd(int cmd) {
     const MVC2_TRAINING_API* api = training_api();
     if (api != NULL && api->menu_native != NULL) {
@@ -2624,27 +2641,32 @@ static int game_describe(int tab, int r, GROW* g) {
         } else if (r == GFR_DAMAGE_DISP) {
             g_sw(g, "DAMAGE DISPLAY", nat_get(MVC2_TR_NF_DAMAGE_DISP) > 0, "ON: THE DAMAGE AND THE COMBO ARE SHOWN");
         } else if (r == GFR_MASH) {
+            int n = nat_max(MVC2_TR_NF_MASH, 8, 99);
             v = nat_get(MVC2_TR_NF_MASH);
             snprintf(buf, sizeof buf, "%d", v);
-            g_enum(g, "MASH LEVEL", buf, v < 0 ? 0 : v, 8, "HOW HARD THE COMPUTER MASHES BUTTONS, 0 TO 7");
+            g_enum(g, "MASH LEVEL", buf, v < 0 ? 0 : v, n, "HOW HARD THE COMPUTER MASHES BUTTONS, 0 TO 7");
         } else if (r == GFR_DAMAGE_LEVEL) {
+            int n = nat_max(MVC2_TR_NF_DAMAGE_LEVEL, 4, 4);
             v = nat_get(MVC2_TR_NF_DAMAGE_LEVEL);
-            g_enum(g, "DAMAGE LEVEL", damage[v < 0 || v > 3 ? 1 : v], v < 0 || v > 3 ? 1 : v, 4,
+            g_enum(g, "DAMAGE LEVEL", damage[v < 0 || v >= n ? 1 : v], v < 0 || v >= n ? 1 : v, n,
                    "HOW MUCH DAMAGE HITS DO, AGAINST THE NORMAL AMOUNT");
         } else if (r == GFR_SPEED) {
+            int n = nat_max(MVC2_TR_NF_GAME_SPEED, 3, 3);
             v = nat_get(MVC2_TR_NF_GAME_SPEED);
-            g_enum(g, "GAME SPEED", speeds[v < 0 || v > 2 ? 1 : v], v < 0 || v > 2 ? 1 : v, 3,
+            g_enum(g, "GAME SPEED", speeds[v < 0 || v >= n ? 1 : v], v < 0 || v >= n ? 1 : v, n,
                    "THE GAME'S SPEED, AS THE CHARACTER SELECT'S");
         } else if (r >= GFR_STANCE && r <= GFR_CHANGE) {
             int mode = nat_get(MVC2_TR_NF_DUMMY_MODE);
             if (r == GFR_STANCE) {
+                int n = nat_max(MVC2_TR_NF_STANCE, 4, 4);
                 v = nat_get(MVC2_TR_NF_STANCE);
-                g_enum(g, "DUMMY STANCE", stances[v < 0 || v > 3 ? 0 : v], v < 0 || v > 3 ? 0 : v, 4,
+                g_enum(g, "DUMMY STANCE", stances[v < 0 || v >= n ? 0 : v], v < 0 || v >= n ? 0 : v, n,
                        "WHAT THE DUMMY DOES ON ITS OWN: STANDS, CROUCHES, JUMPS");
                 g->flags |= GF_GAP;
             } else if (r == GFR_GUARD) {
+                int n = nat_max(MVC2_TR_NF_GUARD, 3, 3);
                 v = nat_get(MVC2_TR_NF_GUARD);
-                g_enum(g, "DUMMY GUARD", guards[v < 0 || v > 2 ? 0 : v], v < 0 || v > 2 ? 0 : v, 3,
+                g_enum(g, "DUMMY GUARD", guards[v < 0 || v >= n ? 0 : v], v < 0 || v >= n ? 0 : v, n,
                        "WHEN THE DUMMY BLOCKS: NEVER, AFTER THE FIRST HIT, OR ALWAYS");
             } else if (r == GFR_AIR_RECOVER) {
                 g_sw(g, "AIR RECOVERY", nat_get(MVC2_TR_NF_AIR_RECOVER) > 0, "ON: THE DUMMY RECOVERS IN THE AIR BY ITSELF");
