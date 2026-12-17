@@ -148,7 +148,7 @@ void suite_hit_audit(void)
     /* the readout's text: the soft knockdown rule of Morrigan's 214HP, and nothing for a row with no finding whose
        reaction is the same in every stance */
     char *text = hit_audit_row_text(a, 0x03, 0x4d, 1, NULL);
-    CHECK(strstr(text, "Rule table soft_down_rules, src/pl_bounce.c:") != NULL);
+    CHECK(strstr(text, "Rule table soft_down_rules, src/rules/soft_down_rules.h:") != NULL);
     free(text);
     text = hit_audit_row_text(a, 0x01, 0x7f, 1, NULL);
     CHECK(strstr(text, "Rule table") == NULL && strstr(text, "Move code") == NULL);

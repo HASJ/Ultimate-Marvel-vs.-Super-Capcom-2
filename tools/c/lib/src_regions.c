@@ -23,6 +23,7 @@ const SrcFile src_files[SRC_FILE_COUNT] = {
     [SRC_FILE_RULES_BOUNCE_RULES] = {"src/rules/bounce_rules.h", "src\\rules\\bounce_rules.h", SRC_FILE_BOUNCE},
     [SRC_FILE_RULES_LAUNCH_RULES] = {"src/rules/launch_rules.h", "src\\rules\\launch_rules.h", SRC_FILE_BOUNCE},
     [SRC_FILE_RULES_HARD_DOWN_RULES] = {"src/rules/hard_down_rules.h", "src\\rules\\hard_down_rules.h", SRC_FILE_BOUNCE},
+    [SRC_FILE_RULES_SOFT_DOWN_RULES] = {"src/rules/soft_down_rules.h", "src\\rules\\soft_down_rules.h", SRC_FILE_BOUNCE},
 };
 
 /* the regex texts, as string literals, from the marker names */
@@ -42,7 +43,7 @@ const SrcRegion src_regions[SRC_REGION_COUNT] = {
     [SRC_REGION_BOUNCE_RULES] = MARKED(SRC_FILE_RULES_BOUNCE_RULES, "BOUNCE_RULES"),
     [SRC_REGION_LAUNCH_RULES] = MARKED(SRC_FILE_RULES_LAUNCH_RULES, "LAUNCH_RULES"),
     [SRC_REGION_HARD_DOWN_RULES] = MARKED(SRC_FILE_RULES_HARD_DOWN_RULES, "HARD_DOWN_RULES"),
-    [SRC_REGION_SOFT_DOWN_RULES] = MARKED(SRC_FILE_BOUNCE, "SOFT_DOWN_RULES"),
+    [SRC_REGION_SOFT_DOWN_RULES] = MARKED(SRC_FILE_RULES_SOFT_DOWN_RULES, "SOFT_DOWN_RULES"),
     [SRC_REGION_CATCH_BOUNCE_RULES] = MARKED(SRC_FILE_BOUNCE, "CATCH_BOUNCE_RULES"),
     [SRC_REGION_AIR_HIT_RULES] = MARKED(SRC_FILE_RULES_AIR_HIT_RULES, "AIR_HIT_RULES"),
     [SRC_REGION_GROUND_HIT_RULES] = MARKED(SRC_FILE_RULES_GROUND_HIT_RULES, "GROUND_HIT_RULES"),

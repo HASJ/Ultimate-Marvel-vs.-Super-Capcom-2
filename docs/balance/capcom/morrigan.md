@@ -94,7 +94,7 @@
     - LP aims at 30 degrees
     - HP aims at 60 degrees
       - [x] Causes a soft knockdown on hit
-        - The 60 degree shot has a hit row of its own (4d, `pl03_at_dsoul_h`, a copy of the Soul Fist's row 37) so that `soft_down_rules[]` (`src/pl_bounce.c`) can single it out; damage and the rest of the hit are the same. The Mirror Image's twin of `236HP` is the same shot and knocks down as well
+        - The 60 degree shot has a hit row of its own (4d, `pl03_at_dsoul_h`, a copy of the Soul Fist's row 37) so that `soft_down_rules[]` (`src/rules/soft_down_rules.h`) can single it out; damage and the rest of the hit are the same. The Mirror Image's twin of `236HP` is the same shot and knocks down as well
         - The shot starts at her raised hand and climbs 11 dots a frame, so it passes over a standing opponent at every distance: it hits airborne opponents
     - Ground only. Same damage, hit data and timing as Soul Fist (startup 16, active 1, recovery 35); the shot keeps `236LP`'s or `236HP`'s speed along its angle
     - The shot's sprite is turned to its flight; its hit box is not turned
