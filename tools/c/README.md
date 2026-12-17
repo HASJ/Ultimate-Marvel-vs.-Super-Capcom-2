@@ -549,6 +549,16 @@ tools/c/build/move_editor_bench.exe --repo . 05 0e 05   # the load bench (below)
 - [throw_states](docs/lib/throw_states.md): The throws a character's code starts (`extract_throw_specs`, `extract_chain_states`)
 - [mismatch_triage](docs/lib/mismatch_triage.md): The triage of mismatch rows (from the former `tools/mismatch_triage.py`)
 - [sel_move_names](docs/lib/sel_move_names.md): The writer half of the former `tools/sel_move_names.py`: `c_string`, `render`, `assist_moves`
+- [sign_patch](docs/lib/sign_patch.md): Signing the patch manifest (the former `tools/sign_patch_manifest.py`)
+- [gen_build_timing](docs/lib/gen_build_timing.md): The timing half of `gen_movelists`: `disp_name` through `fill_timing`, the advantage rules
+- [filter_weights](docs/lib/filter_weights.md): The weights of the port's filters (the former `gen_filter_weights.py`)
+- [frame_data](docs/lib/frame_data.md): The frame-data calculator: the `PL??_DAT.BIN` loader, `calc_core` and the command-normal part
+- [code_timing](docs/lib/code_timing.md): The code timing reader and walker (`move_editor/code_timing.py`)
+- [sha256](docs/lib/sha256.md): SHA-256 of a buffer, a stream and a file
+- [proc](docs/lib/proc.md): Hidden child processes: run to the end, or started and waited for later (`proc_spawn`, `proc_wait`)
+- [backup_git](docs/lib/backup_git.md): The editor's backups (`BackupManager`), its git helper (`GitManager`) and `rebuild_pc_port`
+- [field_bits](docs/lib/field_bits.md): The bit helpers of the editor's form handlers
+- [src_patch](docs/lib/src_patch.md): The writers that change one gameplay constant in the game's C source and nothing else
 
 ### Programs (`cmd/`)
 
@@ -572,61 +582,6 @@ tools/c/build/move_editor_bench.exe --repo . 05 0e 05   # the load bench (below)
 - [gen_sound_names](docs/cmd/gen_sound_names.md): Fills the sound names files from where each sound is used
 - [gen_source_map](docs/cmd/gen_source_map.md): Writes `docs/source_map/`, the map of the source names
 
-- `sign_patch`: the former `tools/sign_patch_manifest.py` (deleted after `bd9d7e3`) in `lib/sign_patch.c`.
-  The Ed25519 is Monocypher's (built through `lib/monocypher_core.c` and `lib/monocypher_ed25519.c`), and the SHA-256 is `sha256`'s.
-  The program `sign_patch_manifest PATCH_DIR PATCH_ID [--seed-file PATH | --seed-hex HEX]`, `sign_patch_manifest [--seed-file PATH | --seed-hex HEX] --pubkey` and `sign_patch_manifest --keygen OUT` takes the Python's arguments and prints its messages with its exit codes.
-  Signing writes `manifest.json` and `manifest.sig` into PATCH_DIR, and `--keygen` writes only OUT.
-  Without a seed it reads `ports/port/tools/dev_patch_seed.hex` under the root, three folders above the program's own folder (`tools/c/build/`).
-  Equal to the Python on `manifest.json` and `manifest.sig` of three real patch dlls and a disc folder, with throwaway seeds, and on RFC 8032's test vectors.
-  The port's install (`ports/CMakeLists.txt`) runs this program to sign the patch folder, so `tools/c` is built before `cmake --install`; on the installed patch (the default seed) its `manifest.json` and `manifest.sig` equal the Python's.
-
-- `gen_build_timing`: the timing half of `tools/gen_movelists.py` (`disp_name` through `fill_timing`, lines 211 to 1326) in `lib/gen_build_timing.c` and `gen_build_timing2.c`, with `gen_build_timing.h` the interface the rows half calls.
-  It holds:
-  - the code readers (`init_step_of`, `flash_call_of`, `end_entered_of`, `effect_steps_of`, `spawn_hint_for`, `shot_hit_of`, `shot_atck_no_of`);
-  - `busy_timer`, `loops` and their checks, `super_freeze_ticks`, the hit-row readers and `routine_run_of`;
-  - Rule A and Rule B of the advantage (`leave_kind`, `stop_gain_rule`, `run_timed_advantage`);
-  - `fill_timing`.
-
-  Equal to the Python on the replay of every `fill_timing` call of the generator's page build (59 characters, 2,199 calls, the whole row after each call and the log lines it adds).
-  The routine runs use the full hooks (core, float, effects).
-- `filter_weights`: the former `ports/port/tools/gen_filter_weights.py` (deleted after `bd9d7e3`), which reads the weights of the ArtCNN and NNEDI3 upscalers from the shader files in `ports/port/render/` and writes `rd_gpu_weights.h`.
-  The program is `gen_filter_weights [--verify] [--root ROOT] [--out OUT]`.
-- `frame_data`: `frame_data.h` and `frame_data_load.c`, the loader half of `move_editor/frame_data.py` (`PL??_DAT.BIN` Part 5 and the source path, flat rows, `frame_duration`, `frame_is_active`).
-  Public names start with `frame_data_`, private ones with `fd_`.
-  `frame_data_timing.c`,
-  `frame_data_adv.c` and `frame_data_assist.c` port the calculator half of `move_editor/frame_data.py` up to `assist_type_names` (the timing of a sequence, the move chain and invulnerability, code defense, the hit stop gain, the advantage, the properties, the assists, the timers and the move names);
-  `frame_data_move.c` ports `compute_move_timing` (with `SpawnHint`, `_flash_match` and `_flash_tick`); the command normals are in `frame_data_cmd`.
-- `calc_core`: what every module of the frame-data calculator shares: interned names, an arena, maps and sets that keep insertion order as Python's do, and the tagged value `CalcVal`.
-- `code_timing`: `move_editor/code_timing.py`.
-  The reader (`code_timing_parse.c`: the preprocessor on build constants, the statement parser, the tree cache, parameters and local tables; `code_timing_eval.c`: `evaluate`, `_number`, `parse_defines` and the text helpers),
-  the path runner (`code_timing_interp.c`: the states, the interpreter and the repo index behind `_repo_touches`, read under `calc_root()`) and the answers (`code_timing_answers.c`: `init_step`, `handover_by_end`, `bumps_on_end`, `effect_init_step`, `spawn_flag`).
-  `code_timing_priv.h` holds the names the module's files share.
-  A caller sets `calc_root_set` before an answer, and clears the caches with `code_timing_reader_caches_clear()` before it frees the `CFunc`s.
-  `tests/test_code_timing.c` also holds the cases of `test_code_timing.py` that read the helpers of `code_timing_priv.h` (`_RepoIndex`, `_repo_touches`, `_work_entries`) or the interpreter (`ct_interp_steps`, `ct_interp_refine`, an index of hand-given definitions through `ct_repo_index_add`),
-  and EveryInitTests' sweep of every `*_init` of `src/s_pl*.c`.
-  `ct_test_set_work_entries_unsupported` is a test switch: no program sets it.
-- `sha256`: SHA-256 of a buffer, a stream and a file, equal to `hashlib`.
-  It uses Windows CNG (`bcrypt`) on Windows and OpenSSL Crypto on non-Windows hosts for the standalone patch API generator.
-- `proc`:
-  one hidden child process (`CreateProcessW`, `CREATE_NO_WINDOW`, standard input from `NUL`) with both outputs captured, an optional environment, directory,
-  timeout and show-window value (`use_show_window`, `show_window`, e.g. 7 for `SW_SHOWMINNOACTIVE`) and a callback that gets each chunk of output as it is read (`on_output`);
-  `list2cmdline` and the text mode of `subprocess`.
-- `backup_git`: `backup_git.py`: the move editor's backups (`BackupManager`), its git helper (`GitManager`) and `rebuild_pc_port`.
-  A character's default backup (the original baseline and a snapshot made without a list of files: `backup_git_default_char_files`) holds the files of its `PLxx_DAT.BIN`, its four data files,
-  `src/s_plXX.c` and the four game source files of the rule tables (`src_files[]` of `lib/src_regions.h`: `src/pl_act.c`, `src/pl_bounce.c`, `src/pl_com.c`, `src/pl_pds.c`; the Python's list ended at `pl_bounce.c`), those that exist;
-  a restore of that backup puts all of them back.
-  Every git call drops the `GIT_DIR` family from its environment, and `commit_files` commits only at the top level of the root's own repository; `backup_git.h` lists these and the other differences.
-  `tests/backup_git_cases.inc` holds the Python's results of the comparison's 257 steps.
-  Its tests work only on scratch roots under the temp directory.
-  The program is `backup_tool --root DIR [--time "YYYY-mm-dd HH:MM:SS"] original|snapshot|list|restore|isrepo|status|diff|log|groups|commit|rebuild ...`.
-  `backup_git_rebuild_pc_port_lines` runs the same rebuild and hands each line of cmake's output to a callback while it runs (the move editor's Rebuild EXE puts them in its Output pane);
-  `backup_git_rebuild_pc_port_hooked` adds a phase callback (before `cmake --build` and before `cmake --install`) and a stop question asked while `cmake --build` runs, which ends its process tree (`ProcOptions.should_stop` of `lib/proc.c`) and gives `*cancelled`; the install is never stopped.
-- `field_bits`: `tools/move_editor/field_bits.py`, the bit helpers of the editor's form handlers (`merge_bits`, `choice_label` over a constants table, the `catch_box2` lift word and `lift_note`).
-  `tests/test_field_bits.c` holds the five cases of `test_field_bits.py`.
-- `src_patch`: `tools/move_editor/src_patch.py`, the writers that change one gameplay constant in the game's C source and nothing else of the file.
-  They are `set_assist` / `set_unison` (with the twin routine `plXX_sp_zero` / `plXX_sp_gattai` in the same write), `set_counter`, `set_entry_offset` (`change_in_ofs_tbl`), `set_assist_type` (`sel_glow_step_tbl`) and `set_timer_frames` (a `Timer_Gauge_Set` length, hex kept as hex).
-  Each returns the files it wrote, or false with the `SrcPatchError` text of the Python; where it differs from the Python (the texts of read and write failures, ASCII-only name checks, a missing `sel_light.c`) is listed in `src_patch.h`.
-  The suite `src_patch` holds the 47 cases of `test_src_patch.py` (OverridesTests on `move_catalog`'s override files), all on copies under `test_tmp()`.
 - `char_props`: `tools/move_editor/char_props.py`, a character's movement and body properties in the game's C source:
   the per-character tables of `src/chrmove.c` and `src/chrdef.c` (with names, units, scales, read sites and descriptions), the jumps stepped in float32, and the literal speeds and frames of the character's dash, own air dash, Morrigan's and Ken's air dash tables and Sentinel's flight;
   the writers `set_property`, `set_constant` and `apply_change` change one number through `src_patch`'s file helpers.
@@ -715,10 +670,6 @@ tools/c/build/move_editor_bench.exe --repo . 05 0e 05   # the load bench (below)
   A caller sets `calc_root_set` before an answer.
   `tests/test_shot_hit.c` also holds the seven ComputeAdvantageTests of `test_shot_hit.py` (`frame_data_compute_advantage` with a `ShotHit`), and the cases that mock a reader through the test switches of `shot_hit_priv.h` (`sh_test_set_readers_none`, `sh_test_set_runs_hit_work_set`):
   no program sets them.
-- `frame_data_cmd`: the last third of `move_editor/frame_data.py` (from `CommandNormal` to the end):
-  `extract_plain_normals`, `range_normal_variants`, `extract_command_normals`, `extract_extra_throws` and `extract_target_combos`, which read a character's `src/s_plXX.c` for the normals that have no table.
-  It keeps the Python's cache of a character's source, which `frame_data_cmd_caches_clear` empties, and `frame_data_clear_source_caches` with it; the move names come from `frame_data_move_names`.
-  `tests/test_frame_data_cmd.c` holds the cases of `test_frame_data.py` and `test_movelists.py` that call these functions, with the Python's values in `tests/frame_data_cmd_cases.inc`.
 - `rearm`: `move_editor/rearm.py` whole.
   `rearm.c` holds the reader: `Rearm`, the sites a `HIT_RESET` or a clear of `hit_flag` stands on, `_ShortCircuit` and `_Watch` as `CtInterpHooks` (`value`, `run` and `opaque_replace`), `rearms_in`, `normal_rearm` and `normal_prm_clear`.
   `rearm_hit.c` holds `last_hit`, `advantage` and the lever helpers.
@@ -731,7 +682,6 @@ tools/c/build/move_editor_bench.exe --repo . 05 0e 05   # the load bench (below)
   `make_synthetic_ko_replay`) and `forged_packets`.
   The game starts minimized without activation (`SW_SHOWMINNOACTIVE`), the server with `CREATE_NO_WINDOW`.
   `mvc2tools` links `winhttp` and `ws2_32` for it.
-- `proc` also starts a child without waiting (`proc_spawn`, `proc_wait`, `proc_poll`, `proc_kill`, `proc_close`), with a show-window value, creation flags and NUL or no standard handles.
 - `routine_run`: the C port of `move_editor/routine_run.py`, the integer core (the float and effects stages install their hooks through `routine_run_hooks.c`).
   `routine_run.h` is the contract the machine, the float stage and the effects stage build on:
   the statuses (`RrStatus` and `routine_run_err` for the six exception classes), the values (`CalcVal` kinds), the works (`RrWork`, `Local`, `Scratch`, `OpaquePtr`, `VsSys`, `ScrWork`, `Fn`, `Tbl`), the ops tables (`RrWorkOps`, `RrScratchOps`, `RrFxOps`), `RrMachine`, `RrRoutineRun`, `RrHooks`,
