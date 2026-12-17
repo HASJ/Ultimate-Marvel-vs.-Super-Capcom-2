@@ -945,7 +945,7 @@ static void traj_draw(App *app, const char *c, double start_px, double start_py,
 }
 
 /* The launch an airborne opponent takes in place of the hit row's own, when the two differ: the hit has a bounce
-   rule that needs an opponent in the air (need_air) and a row of launch_rules (src/pl_bounce.c: character, hit row,
+   rule that needs an opponent in the air (need_air) and a row of launch_rules (src/rules/launch_rules.h: character, hit row,
    the speed away from the attacker and up, in dots a frame; each raises the hit's own when that is weaker). The
    table is not edited here, so it is read once a run. */
 typedef struct AirLaunch {
@@ -1269,7 +1269,7 @@ static bool draw_canvas_items(App *app)
             canvas_text(tk, c, tx + 4.0, ty + 6.0, air_note, air_col, "Consolas 8 normal");
         }
         /* The launch differs against an airborne opponent: a bounce rule that needs one, with a launch of its own
-           (launch_rules, src/pl_bounce.c). A second arrow, in the air colour. */
+           (launch_rules, src/rules/launch_rules.h). A second arrow, in the air colour. */
         {
             double lx, ly;
             if (air_launch_get(app, app->current_atck_no, &lx, &ly)) {

@@ -25,7 +25,7 @@
     - 2HP has its own box now (hit box 126), so the other moves that used the old one are unchanged
 - 5HK
   - [x] Causes a wall bounce, only on hit against an airborne opponent
-    - An airborne opponent is flown to the wall and bounces off it (`bounce_rules[]` with `need_air`, `src/rules/bounce_rules.h`, and `launch_rules[]`, `src/pl_bounce.c`)
+    - An airborne opponent is flown to the wall and bounces off it (`bounce_rules[]` with `need_air`, `src/rules/bounce_rules.h`, and `launch_rules[]`, `src/rules/launch_rules.h`)
   - [x] Launches a grounded opponent into the air at launch angle 31. Not a super jump launch: Morrigan does not follow
     - Hit row 05 of `data/hit_dt03.c`: reaction `BU_O`, vector 31, power 10 (the opponent peaks about 290 dots up and is in the air about 39 frames), 60 frames before air recovery. Damage and guard are unchanged
   - [x] The 30 degree Soul Fist combos after it: 5HK cancelled into `214LP`, from point blank up to a distance of about 130 dots between the two characters

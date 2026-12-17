@@ -138,7 +138,7 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
         "Show predicted launch/knockback velocity vector and parabolic trajectory arc. For the ZU and Sweep reactions "
         "the arc is labelled 'on an airborne opponent' and drawn in blue: they launch along it only a target in the air, "
         "and slide or sweep one on the ground. A hit whose bounce rule needs an airborne opponent and has a launch of "
-        "its own (launch_rules in src/pl_bounce.c) gets a second, blue arc for that launch. A hit with values of its "
+        "its own (launch_rules in src/rules/launch_rules.h) gets a second, blue arc for that launch. A hit with values of its "
         "own 'Against an Airborne Opponent' (Knockback & Bounce tab) shows them in blue too: its knockdown as a note, "
         "its own launch as a blue arc whose tip can be dragged to set the angle and the power. A hit with values of "
         "its own 'Against a Grounded Opponent' is labelled 'on a grounded opponent': its own launch is the arc a "

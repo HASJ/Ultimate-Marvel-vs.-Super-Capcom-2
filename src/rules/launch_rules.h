@@ -1,0 +1,7 @@
+/* Rows of launch_rules[], included in the table of src/pl_bounce.c (the move editor writes what is between the two marks) */
+	/* LAUNCH_RULES_BEGIN */
+	{ PL_KEN, ATCK_STAND_HK, 5.0f, 6.5f },	/* Ken 5HK */
+	{ PL_MORRIGAN, ATCK_STAND_HK, 5.0f, 6.5f },	/* Morrigan 5HK */
+	{ PL_AKUMA, 0x5c, 8.0f, 6.5f },	/* Akuma air Messatsu Gou Rasen, its last hit: fast enough to reach the wall from most of the screen */
+	{ PL_CAPTAIN_COMMANDO, 0x5d, 7.0f, 6.5f },	/* Captain Commando air 214HK, its last hit */
+	/* LAUNCH_RULES_END */
