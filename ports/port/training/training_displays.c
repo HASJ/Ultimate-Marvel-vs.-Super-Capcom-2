@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "sdl_front.h"
+#include "../env/host_env.h"
 #include "naomi_host.h"
 #include "naomi_input.h"
 #include "rd.h"
@@ -63,7 +64,7 @@ static int parse_on(const char* v) {
 void training_displays_init(void) {
     int i;
     if (!td_inited) {
-        const char* env = getenv("MVC2_DISPLAYS");
+        const char* env = host_env_str("MVC2_DISPLAYS");
         for (i = 0; i < TD_COUNT; i++) {
             td_enabled[i] = !td_persist ? 0 : parse_on(config_get(td_cfg_keys[i]));
         }

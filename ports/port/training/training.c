@@ -15,6 +15,7 @@
 #include "training_persist.h"
 #include "net_session.h"
 #include "menu_sdl.h"
+#include "../env/host_env.h"
 #include "naomi_host.h"
 #include "naomi_input.h"
 #include "patch_dll.h"
@@ -610,15 +611,43 @@ void training_inject_keys(unsigned display_tick) {
         { "speed100", TRK_SPEED_NORMAL, 0u },
     };
     const char* p;
+    static struct {
+        unsigned at;
+        char name[32];
+    }* list;
+    static int list_n = -1;     /* -1: MVC2_TRAINING_KEYS not read yet; it is read once, as a list of tick:name entries */
+    int k;
 
     if (!host_is_headless()) {
         return;
     }
-    p = getenv("MVC2_TRAINING_KEYS");
-    while (p != NULL && *p != 0) {
-        unsigned at = 0;
-        char name[32];
-        if (sscanf(p, "%u:%31[^,]", &at, name) == 2 && display_tick == at) {
+    if (list_n < 0) {
+        int cap = 0;
+        list_n = 0;
+        for (p = host_env_str("MVC2_TRAINING_KEYS"); p != NULL && *p != 0;) {
+            unsigned at = 0;
+            char name[32];
+            if (sscanf(p, "%u:%31[^,]", &at, name) == 2) {
+                if (list_n == cap) {
+                    void* grown;
+                    cap = cap != 0 ? cap * 2 : 32;
+                    grown = realloc(list, (size_t)cap * sizeof *list);
+                    if (grown == NULL) {
+                        break;
+                    }
+                    list = grown;
+                }
+                list[list_n].at = at;
+                memcpy(list[list_n].name, name, sizeof name);
+                list_n++;
+            }
+            p = strchr(p, ',');
+            p = p != NULL ? p + 1 : NULL;
+        }
+    }
+    for (k = 0; k < list_n; k++) {
+        if (display_tick == list[k].at) {
+            const char* name = list[k].name;
             size_t i;
             if (!training_displays_action(name) && !training_dummy_action(name) && !training_movelist_action(name) &&
                 !menu_headless_action(name)) {
@@ -630,8 +659,6 @@ void training_inject_keys(unsigned display_tick) {
                 }
             }
         }
-        p = strchr(p, ',');
-        p = p != NULL ? p + 1 : NULL;
     }
 }
 

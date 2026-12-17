@@ -12,6 +12,7 @@
 #include "training.h"
 #include "training_dummy.h"
 #include "net_session.h"
+#include "../env/host_env.h"
 #include "naomi_host.h"
 #include "replay.h"
 #include "sdl_front.h"
@@ -58,7 +59,7 @@ static void load(void) {
     }
     jb_value = 0;
     /* MVC2_JUKEBOX (a test run: ignores mvc2.cfg); mvc2.cfg only where the training settings persist (not a plain headless run) */
-    v = getenv("MVC2_JUKEBOX");
+    v = host_env_str("MVC2_JUKEBOX");
     if (v == NULL && persist()) {
         v = config_get("tr_jukebox");
     }

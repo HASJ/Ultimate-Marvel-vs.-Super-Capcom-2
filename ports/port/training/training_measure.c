@@ -22,6 +22,7 @@
 #include <string.h>
 
 #include "frame_meter.h"
+#include "../env/host_env.h"
 #include "naomi_host.h"
 #include "naomi_input.h"
 #include "patch_dll.h"
@@ -223,7 +224,7 @@ static void tm_observe(void) {
 }
 
 static void tm_shot_init(void) {
-    const char* v = getenv("MVC2_MEASURE_SHOT");
+    const char* v = host_env_str("MVC2_MEASURE_SHOT");
     g_tm.shot_every = v != NULL ? atoi(v) : 0;
     if (v != NULL && strchr(v, ',') != NULL && atoi(strchr(v, ',') + 1) > 0) {
         g_tm.shot_limit = atoi(strchr(v, ',') + 1);
@@ -1629,7 +1630,7 @@ static void tm_air_outcome(const TM_JOB* job, TM_RESULT* res) {
     int chain = tm_job_is_chain(job);
     int low = g_tm.air_low, not_air = g_tm.not_air, close_used = g_tm.air_close_used;
 
-    if (res->status == NULL || strcmp(res->status, "OK") != 0 || getenv("MVC2_MEASURE_NO_AIR") != NULL || tm_setup_has(job->setup, TM_TOK_P2) ||
+    if (res->status == NULL || strcmp(res->status, "OK") != 0 || host_env_str("MVC2_MEASURE_NO_AIR") != NULL || tm_setup_has(job->setup, TM_TOK_P2) ||
         tm_setup_has(job->setup, TM_TOK_PROBE) || tm_setup_has(job->setup, TM_TOK_NON_ATTACK) || tm_setup_has(job->setup, TM_TOK_CLOSE_IN)) {
         return;
     }
@@ -1674,7 +1675,7 @@ static void tm_down_outcome(const TM_JOB* job, TM_RESULT* res) {
     int air = tm_job_is_air(job);
     int low = g_tm.air_low, not_air = g_tm.not_air, close_used = g_tm.air_close_used;
 
-    if (res->status == NULL || strcmp(res->status, "OK") != 0 || getenv("MVC2_MEASURE_NO_DOWN") != NULL || tm_setup_has(job->setup, TM_TOK_P2) ||
+    if (res->status == NULL || strcmp(res->status, "OK") != 0 || host_env_str("MVC2_MEASURE_NO_DOWN") != NULL || tm_setup_has(job->setup, TM_TOK_P2) ||
         tm_setup_has(job->setup, TM_TOK_PROBE) || tm_setup_has(job->setup, TM_TOK_NON_ATTACK) || tm_setup_has(job->setup, TM_TOK_CLOSE_IN) ||
         tm_job_is_chain(job)) {
         return;
@@ -1732,7 +1733,7 @@ static void tm_measure_job(const TM_JOB* job, TM_RESULT* res) {
     tm_measure_job_passes(job, res);
     tm_air_outcome(job, res);
     tm_down_outcome(job, res);
-    if (getenv("MVC2_MEASURE_REFIRE") != NULL) {
+    if (host_env_str("MVC2_MEASURE_REFIRE") != NULL) {
         tm_refire_probe(job);
     }
     g_tm.air_act = -1;
@@ -1819,9 +1820,9 @@ int training_measure_run_cli(const char* jobs_path, const char* out_path) {
     training_dummy_set_persist(0);
     tm_shot_init();
     {
-        const char* tv = getenv("MVC2_MEASURE_TRACE");
+        const char* tv = host_env_str("MVC2_MEASURE_TRACE");
         g_tm.trace_want = tv != NULL;
-        g_tm.trace_jobs = getenv("MVC2_MEASURE_JOB");
+        g_tm.trace_jobs = host_env_str("MVC2_MEASURE_JOB");
         if (tv != NULL && tv[0] != 0 && strcmp(tv, "1") != 0) {
             g_tm.trace_f = fopen(tv, "ab");
         }
@@ -1831,7 +1832,7 @@ int training_measure_run_cli(const char* jobs_path, const char* out_path) {
         int cid = jobs[i].char_id, j = i;
         int p1_team[3], p2_team[3] = { 0x00, 0x05, 0x27 };
         int on_grid = training_grid_find(cid, NULL, NULL);
-        const char* p2v = getenv("MVC2_MEASURE_P2"); /* P2's team as three hex ids, "03,05,27": a mirror match */
+        const char* p2v = host_env_str("MVC2_MEASURE_P2"); /* P2's team as three hex ids, "03,05,27": a mirror match */
         if (p2v != NULL) {
             unsigned a, b, d;
             if (sscanf(p2v, "%x,%x,%x", &a, &b, &d) == 3) {
@@ -1850,7 +1851,7 @@ int training_measure_run_cli(const char* jobs_path, const char* out_path) {
             p1_team[1] = cid == 0x00 ? 0x05 : 0x00;
             p1_team[2] = cid == 0x27 ? 0x06 : 0x27;
             {
-                const char* p1v = getenv("MVC2_MEASURE_P1_PARTNERS"); /* P1's two partners as hex ids, "39,1b": the assists A1 and A2 call */
+                const char* p1v = host_env_str("MVC2_MEASURE_P1_PARTNERS"); /* P1's two partners as hex ids, "39,1b": the assists A1 and A2 call */
                 unsigned a, b;
                 if (p1v != NULL && sscanf(p1v, "%x,%x", &a, &b) == 2) {
                     p1_team[1] = (int)a;
