@@ -20,6 +20,7 @@
 
 #include "balance_doc.h"
 #include "session.h"
+#include "src_regions.h"
 
 void suite_app_balance_doc(void);
 
@@ -156,9 +157,7 @@ static void fresh_root(int id)
     StrList files = src_stage_files_at(test_root(), id);
     for (size_t i = 0; i < files.n; i++) copy_in(files.v[i]);
     strlist_free(&files);
-    copy_in("src/pl_act.c");
-    copy_in("src/pl_bounce.c");
-    copy_in("src/pl_com.c");
+    for (int f = 0; f < SRC_FILE_COUNT; f++) copy_in(src_files[f].slash); /* the game source files of the rule tables: engine files and row files (lib/src_regions.h) */
     char ov[64];
     snprintf(ov, sizeof ov, "tools/move_editor/move_overrides/char_%02x.json", (unsigned)id);
     copy_in(ov);

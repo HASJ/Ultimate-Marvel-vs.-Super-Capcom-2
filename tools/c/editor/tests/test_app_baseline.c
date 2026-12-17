@@ -10,6 +10,7 @@
 #include <stdarg.h>
 
 #include "sha256.h"
+#include "src_regions.h"
 
 void suite_app_baseline(void);
 
@@ -154,9 +155,7 @@ static void fresh_root(void)
     StrList files = src_stage_stage_files(0x00);
     for (size_t i = 0; i < files.n; i++) copy_in(files.v[i]);
     strlist_free(&files);
-    copy_in("src/pl_act.c");
-    copy_in("src/pl_bounce.c");
-    copy_in("src/pl_com.c");
+    for (int f = 0; f < SRC_FILE_COUNT; f++) copy_in(src_files[f].slash); /* the game source files of the rule tables: engine files and row files (lib/src_regions.h) */
     char *shot = in_root("src/shl00_00.c"); /* a shot file of one literal speed (EDIT_SHOT) */
     put_file(shot, "void shl00_00_quill( PLAYER_WORK *ew )\r\n{\r\n\tew->spd.x = 3.0f ;\r\n}\r\n");
     free(shot);

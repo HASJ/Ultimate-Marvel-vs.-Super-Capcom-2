@@ -171,7 +171,7 @@ static void kinds_writing(const App *app, const char *rel, bool kinds[APP_CH_KIN
     if (is_data) kinds[APP_CH_FRAME] = kinds[APP_CH_BOX] = kinds[APP_CH_BOX_SET] = kinds[APP_CH_HIT_ROW] = true;
     int file = app_src_file_of(rel);
     for (int i = 0; file >= 0 && i < APP_AREA_COUNT; i++)
-        if (app_areas[i].file == (SrcFileId)file) kinds[app_areas[i].kind] = true;
+        if (app_area_in_file(&app_areas[i], (SrcFileId)file)) kinds[app_areas[i].kind] = true;
     if (app_same_path(rel, ov)) kinds[APP_CH_MOVELIST] = true;
     for (size_t i = 0; app->src_stage && i < app->src_stage->touched.n; i++)
         if (app_same_path(rel, app->src_stage->touched.v[i])) kinds[APP_CH_SOURCE] = true;

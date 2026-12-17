@@ -36,9 +36,10 @@ typedef enum { SRC_FILE_ACT, SRC_FILE_BOUNCE, SRC_FILE_COM, SRC_FILE_PDS, SRC_FI
 typedef struct {
     const char *slash; /* "src/pl_com.c": repo-relative, forward slashes */
     const char *back;  /* "src\\pl_com.c": as the editor's journal manifest and Test in Game spell it */
+    SrcFileId home;    /* the engine file the rows of a row file (src/rules/NAME.h) are included in; its own id for an engine file */
 } SrcFile;
 
-/* The four files in Save's order, indexed by SrcFileId. */
+/* The files in Save's order (the four engine files first, then each row file), indexed by SrcFileId. */
 extern const SrcFile src_files[SRC_FILE_COUNT];
 
 typedef enum {
@@ -98,5 +99,11 @@ typedef struct {
 } SrcLineOrigin;
 typedef VEC(SrcLineOrigin) SrcLineMap;
 char *src_read_spliced(const char *root, const char *rel, StrList *included, SrcLineMap *map);
+
+/* For the tests' scratch roots: writes text as root/rel and, for each table of the file that the table of regions puts in a
+ * row file, moves its region (its two marker lines and what is between them) out of the text into root's copy of that row
+ * file, leaving the `#include "rules/NAME.h"` line of the real source in its place; src_read_spliced gives the text back as
+ * it was written. A text without the markers of a region keeps it in place. */
+bool src_write_split(const char *root, const char *rel, const char *text);
 
 #endif

@@ -560,9 +560,10 @@ static bool has_file(const Draft *d, const char *rel)
 enum { PART_DATA, PART_BOUNCE, PART_COM, PART_PDS, PART_GAUGE, PART_WHIFFS, PART_STAGE, PART_OVERRIDES, PARTS };
 static const char *const part_names[PARTS] = {"character data", "bounces", "cancels, reverse beat, chains or from limits",
                                               "PDS", "gauge", "special whiffs", "staged source edits", "movelist page"};
-/* the part of each source file of src_files[]: the tables saved to it are restored together */
-static const int part_of_file[SRC_FILE_COUNT] = {
-    [SRC_FILE_ACT] = PART_GAUGE, [SRC_FILE_BOUNCE] = PART_BOUNCE, [SRC_FILE_COM] = PART_COM, [SRC_FILE_PDS] = PART_PDS};
+/* the part of each table of app_areas[]: the tables of one part are restored together, each with the files its regions are in */
+static const int part_of_area[APP_AREA_COUNT] = {
+    [APP_AREA_BOUNCE] = PART_BOUNCE, [APP_AREA_CANCEL] = PART_COM, [APP_AREA_RBEAT] = PART_COM, [APP_AREA_CHAINS] = PART_COM,
+    [APP_AREA_FROM] = PART_COM,      [APP_AREA_PDS] = PART_PDS,    [APP_AREA_GAUGE] = PART_GAUGE};
 
 typedef struct {
     bool present[PARTS], ok[PARTS];
@@ -576,7 +577,9 @@ static void need(const Draft *d, Parts *p, int part, const char *rel, bool requi
     if (required && !has_file(d, rel)) p->ok[part] = false;
     if (is_stale(d, rel)) {
         p->ok[part] = false;
-        strlist_push(&p->why[part], rel);
+        bool listed = false;
+        for (size_t i = 0; i < p->why[part].n && !listed; i++) listed = app_same_path(p->why[part].v[i], rel);
+        if (!listed) strlist_push(&p->why[part], rel);
     }
 }
 
@@ -586,7 +589,7 @@ static void plan_parts(const App *app, const Draft *d, Parts *p)
     const PyJson *dirty = pyjson_obj_get(d->ix, "dirty");
     p->present[PART_DATA] = jbool(dirty, "data");
     for (int i = 0; i < APP_AREA_COUNT; i++) /* a file's part is there when any table saved to it is */
-        if (jbool(dirty, app_areas[i].key)) p->present[part_of_file[app_areas[i].file]] = true;
+        if (jbool(dirty, app_areas[i].key)) p->present[part_of_area[i]] = true;
     p->present[PART_OVERRIDES] = jbool(dirty, "overrides");
     const PyJson *whiffs = jarr(d->ix, "whiffs"), *ops = jarr(d->ix, "ops"), *touched = jarr(d->ix, "stage_files");
     p->present[PART_WHIFFS] = whiffs && pyjson_arr_len(whiffs);
@@ -598,7 +601,9 @@ static void plan_parts(const App *app, const Draft *d, Parts *p)
         snprintf(rel, sizeof rel, data[i], (unsigned)(app->char_id & 0xff));
         need(d, p, PART_DATA, rel, true);
     }
-    for (int f = 0; f < SRC_FILE_COUNT; f++) need(d, p, part_of_file[f], src_files[f].slash, true);
+    for (int i = 0; i < APP_AREA_COUNT; i++) /* the files of the regions of each table the draft has edited */
+        for (int k = 0; k < 4 && jbool(dirty, app_areas[i].key) && app_areas[i].regions[k] != SRC_REGION_COUNT; k++)
+            need(d, p, part_of_area[i], src_region_path(app_areas[i].regions[k]), true);
     snprintf(rel, sizeof rel, "tools/move_editor/move_overrides/char_%02x.json", (unsigned)(app->char_id & 0xff));
     need(d, p, PART_OVERRIDES, rel, false);
     for (size_t i = 0; whiffs && i < pyjson_arr_len(whiffs); i++)
@@ -828,7 +833,7 @@ static bool kind_of_part(int part, int kind)
     case PART_PDS:
     case PART_GAUGE:
         for (int i = 0; i < APP_AREA_COUNT; i++)
-            if (part_of_file[app_areas[i].file] == part && (int)app_areas[i].kind == kind) return true;
+            if (part_of_area[i] == part && (int)app_areas[i].kind == kind) return true;
         return false;
     case PART_WHIFFS: return kind == APP_CH_WHIFF;
     case PART_STAGE: return kind == APP_CH_SOURCE;
@@ -951,7 +956,7 @@ bool app_drafts_restore(App *app)
         const PyJson *dirty = pyjson_obj_get(d.ix, "dirty");
         for (int i = 0; i < APP_AREA_COUNT; i++) { /* a table is read from the draft when its file's part is restored and its key is set */
             const AppArea *a = &app_areas[i];
-            if (!p.ok[part_of_file[a->file]] || !jbool(dirty, a->key)) continue;
+            if (!p.ok[part_of_area[i]] || !jbool(dirty, a->key)) continue;
             AppTableSet fresh = {0};
             void *table = app_area_table(app, a);
             a->parse(d.files, app_set_table(&fresh, a));

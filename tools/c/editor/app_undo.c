@@ -516,8 +516,12 @@ bool app_baseline_accept(App *app, const StrList *rels, char **err)
     }
     free(fresh);
     for (int i = 0; i < APP_AREA_COUNT; i++) /* each table of a changed file */
-        if (file_changed[app_areas[i].file]) accept_table(app, h, nh, base, &app_areas[i], root);
-    if (file_changed[SRC_FILE_COM]) app->rbeat_default = c_data_parse_rbeat_default(root, app->char_id, app->rbeat_default_air);
+        for (int f = 0; f < SRC_FILE_COUNT; f++)
+            if (file_changed[f] && app_area_in_file(&app_areas[i], (SrcFileId)f)) {
+                accept_table(app, h, nh, base, &app_areas[i], root);
+                break;
+            }
+    if (file_changed[src_regions[SRC_REGION_RBEAT_CHAIN_LEN].file]) app->rbeat_default = c_data_parse_rbeat_default(root, app->char_id, app->rbeat_default_air);
     if (chains) {
         c_data_free_chain_tables(&app->chain_tables);
         c_data_parse_chain_tables(root, app->char_id, &app->chain_tables);

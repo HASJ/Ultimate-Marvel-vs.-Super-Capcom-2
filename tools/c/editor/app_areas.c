@@ -180,10 +180,10 @@ static bool gauge_save(const char *root, const void *table)
 
 /* ---- the list ---- */
 
-#define AREA_ROW(id, area_name, draft_key, src, change_kind, Type, field, flag, fn)                                    \
+#define AREA_ROW(id, area_name, draft_key, change_kind, Type, field, flag, fn, ...)                                    \
     [id] = {area_name,                                                                                                 \
             draft_key,                                                                                                 \
-            src,                                                                                                       \
+            {__VA_ARGS__, SRC_REGION_COUNT},                                                                           \
             change_kind,                                                                                               \
             offsetof(App, field),                                                                                      \
             offsetof(App, flag),                                                                                       \
@@ -196,18 +196,20 @@ static bool gauge_save(const char *root, const void *table)
             fn##_save}
 
 const AppArea app_areas[APP_AREA_COUNT] = {
-    AREA_ROW(APP_AREA_BOUNCE, "bounces", "bounce", SRC_FILE_BOUNCE, APP_CH_BOUNCE, BounceVec, bounce_rules, bounce_dirty,
-             bounce),
-    AREA_ROW(APP_AREA_CANCEL, "cancels", "cancel", SRC_FILE_COM, APP_CH_CANCEL, CancelVec, cancel_rules, cancel_dirty,
-             cancel),
-    AREA_ROW(APP_AREA_RBEAT, "reverse beat", "rbeat", SRC_FILE_COM, APP_CH_RBEAT, RbeatVec, rbeat_rules, rbeat_dirty,
-             rbeat),
-    AREA_ROW(APP_AREA_CHAINS, "chains", "chain", SRC_FILE_COM, APP_CH_CHAINS, ChainOffVec, chain_off_rules, chain_dirty,
-             chain_off),
-    AREA_ROW(APP_AREA_FROM, "from limits", "from", SRC_FILE_COM, APP_CH_FROM, NmlFromVec, from_rules, from_dirty, from),
-    AREA_ROW(APP_AREA_PDS, "PDS", "pds", SRC_FILE_PDS, APP_CH_PDS, PdsData, pds_data, pds_dirty, pds),
-    AREA_ROW(APP_AREA_GAUGE, "gauge", "gauge", SRC_FILE_ACT, APP_CH_GAUGE, IntVec, atck_gauge_tbl, normal_whiff_dirty,
-             gauge),
+    AREA_ROW(APP_AREA_BOUNCE, "bounces", "bounce", APP_CH_BOUNCE, BounceVec, bounce_rules, bounce_dirty, bounce,
+             SRC_REGION_BOUNCE_RULES, SRC_REGION_AIR_HIT_RULES, SRC_REGION_GROUND_HIT_RULES),
+    AREA_ROW(APP_AREA_CANCEL, "cancels", "cancel", APP_CH_CANCEL, CancelVec, cancel_rules, cancel_dirty, cancel,
+             SRC_REGION_CANCEL_RULES),
+    AREA_ROW(APP_AREA_RBEAT, "reverse beat", "rbeat", APP_CH_RBEAT, RbeatVec, rbeat_rules, rbeat_dirty, rbeat,
+             SRC_REGION_REVERSE_BEAT),
+    AREA_ROW(APP_AREA_CHAINS, "chains", "chain", APP_CH_CHAINS, ChainOffVec, chain_off_rules, chain_dirty, chain_off,
+             SRC_REGION_CHAIN_RULES),
+    AREA_ROW(APP_AREA_FROM, "from limits", "from", APP_CH_FROM, NmlFromVec, from_rules, from_dirty, from,
+             SRC_REGION_NML_FROM_RULES),
+    AREA_ROW(APP_AREA_PDS, "PDS", "pds", APP_CH_PDS, PdsData, pds_data, pds_dirty, pds, SRC_REGION_PDS_RULES,
+             SRC_REGION_PDS_OPTS, SRC_REGION_PDS_INSTALLS),
+    AREA_ROW(APP_AREA_GAUGE, "gauge", "gauge", APP_CH_GAUGE, IntVec, atck_gauge_tbl, normal_whiff_dirty, gauge,
+             SRC_REGION_GAUGE_TBL, SRC_REGION_GAUGE_ADD),
 };
 
 /* The table and flag columns name the App's fields: a row whose field has another type than the set's would copy the
@@ -229,7 +231,7 @@ AREA_TYPES(IntVec, atck_gauge_tbl)
 bool app_areas_file_dirty(const App *app, SrcFileId file)
 {
     for (int i = 0; i < APP_AREA_COUNT; i++)
-        if (app_areas[i].file == file && app_area_dirty(app, &app_areas[i])) return true;
+        if (app_area_in_file(&app_areas[i], file) && app_area_dirty(app, &app_areas[i])) return true;
     return false;
 }
 
@@ -310,7 +312,7 @@ void app_tables_attach(App *app, AppTableSet *set)
 bool app_tables_file_differs(const AppTableSet *a, const AppTableSet *b, SrcFileId file)
 {
     for (int i = 0; i < APP_AREA_COUNT; i++)
-        if (app_areas[i].file == file && !app_areas[i].equal(app_set_table_ro(a, &app_areas[i]), app_set_table_ro(b, &app_areas[i])))
+        if (app_area_in_file(&app_areas[i], file) && !app_areas[i].equal(app_set_table_ro(a, &app_areas[i]), app_set_table_ro(b, &app_areas[i])))
             return true;
     return false;
 }

@@ -7,10 +7,10 @@
 #include "util.h"
 
 const SrcFile src_files[SRC_FILE_COUNT] = {
-    [SRC_FILE_ACT] = {"src/pl_act.c", "src\\pl_act.c"},
-    [SRC_FILE_BOUNCE] = {"src/pl_bounce.c", "src\\pl_bounce.c"},
-    [SRC_FILE_COM] = {"src/pl_com.c", "src\\pl_com.c"},
-    [SRC_FILE_PDS] = {"src/pl_pds.c", "src\\pl_pds.c"},
+    [SRC_FILE_ACT] = {"src/pl_act.c", "src\\pl_act.c", SRC_FILE_ACT},
+    [SRC_FILE_BOUNCE] = {"src/pl_bounce.c", "src\\pl_bounce.c", SRC_FILE_BOUNCE},
+    [SRC_FILE_COM] = {"src/pl_com.c", "src\\pl_com.c", SRC_FILE_COM},
+    [SRC_FILE_PDS] = {"src/pl_pds.c", "src\\pl_pds.c", SRC_FILE_PDS},
 };
 
 /* the regex texts, as string literals, from the marker names */
@@ -123,4 +123,58 @@ char *src_read_spliced(const char *root, const char *rel, StrList *included, Src
     }
     free(text);
     return sb_take(&out);
+}
+
+/* ---- the other way: a text written as root's file with its row regions moved out ---- */
+
+/* the folder of path (forward or back slashes) is made */
+static bool mkparent(const char *path)
+{
+    char *dir = util_xstrdup(path), *cut = strrchr(dir, '/');
+    if (strrchr(dir, '\\') > cut) cut = strrchr(dir, '\\');
+    bool ok = true;
+    if (cut) {
+        *cut = '\0';
+        ok = util_mkdirs(dir);
+    }
+    free(dir);
+    return ok;
+}
+
+bool src_write_split(const char *root, const char *rel, const char *text)
+{
+    char *cur = util_xstrdup(text);
+    bool ok = true;
+    for (int f = 0; f < SRC_FILE_COUNT && ok; f++) {
+        if (src_files[f].home == (SrcFileId)f || strcmp(src_files[src_files[f].home].slash, rel)) continue;
+        for (int r = 0; r < SRC_REGION_COUNT && ok; r++) {
+            if (src_regions[r].file != (SrcFileId)f || !src_regions[r].begin) continue;
+            char begin[96], end[96];
+            snprintf(begin, sizeof begin, "/* %s */", src_regions[r].begin);
+            snprintf(end, sizeof end, "/* %s */", src_regions[r].end);
+            char *b = strstr(cur, begin), *e = b ? strstr(b, end) : NULL;
+            if (!b || !e) continue;
+            while (b > cur && b[-1] != '\n') b--;
+            e += strlen(end);
+            while (*e && *e != '\n') e++;
+            if (*e == '\n') e++;
+            char *piece = util_xstrndup(b, (size_t)(e - b)), *row_path = util_path_join(root, src_files[f].slash);
+            ok = mkparent(row_path) && util_write_bytes(row_path, piece, strlen(piece));
+            free(piece);
+            free(row_path);
+            StrBuf out;
+            sb_init(&out);
+            sb_putn(&out, cur, (size_t)(b - cur));
+            const char *home = src_files[src_files[f].home].slash; /* the include names the row file below the folder of its home */
+            sb_printf(&out, "#include \"%s\"\n", src_files[f].slash + (strrchr(home, '/') - home) + 1);
+            sb_puts(&out, e);
+            free(cur);
+            cur = sb_take(&out);
+        }
+    }
+    char *path = util_path_join(root, rel);
+    ok = ok && mkparent(path) && util_write_bytes(path, cur, strlen(cur));
+    free(path);
+    free(cur);
+    return ok;
 }

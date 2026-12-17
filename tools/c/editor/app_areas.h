@@ -36,7 +36,7 @@ typedef enum {
 typedef struct {
     const char *name; /* the area as the status bar, the Changes list and the draft's notes name it ("bounces") */
     const char *key;  /* its key in the "dirty" object of a draft's index ("bounce") */
-    SrcFileId file;    /* the source file it is saved to */
+    SrcRegionId regions[4]; /* the marked regions it is saved to (lib/src_regions.h), ended by SRC_REGION_COUNT: each region's file is its file */
     AppChangeKind kind; /* the kind of its Changes lines */
     size_t app_table;   /* offsetof(App, table) */
     size_t app_flag;    /* offsetof(App, dirty flag) */
@@ -82,6 +82,14 @@ static inline void *app_set_table(AppTableSet *set, const AppArea *a)
 static inline const void *app_set_table_ro(const AppTableSet *set, const AppArea *a)
 {
     return (const char *)set + a->set_table;
+}
+
+/* One of the table's regions is in the file (a table saved to several regions, as the bounce rules are, is in each file). */
+static inline bool app_area_in_file(const AppArea *a, SrcFileId file)
+{
+    for (int k = 0; k < 4 && a->regions[k] != SRC_REGION_COUNT; k++)
+        if (src_regions[a->regions[k]].file == file) return true;
+    return false;
 }
 
 /* A table of the file has its flag set: the file is one a Save writes, and Test in Game stages. */

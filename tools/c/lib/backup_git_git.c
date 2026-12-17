@@ -344,8 +344,10 @@ void backup_git_suggest_commit_groups(const BackupGitStatusList *items, BackupGi
     }
     for (size_t i = 0; i < items->n; i++) {
         const char *p = items->v[i].path;
-        if (strcmp(p, src_files[SRC_FILE_BOUNCE].slash) == 0 || strcmp(p, "include/pl_bounce.h") == 0)
-            strlist_push(&sel, p);
+        bool bounce_file = strcmp(p, "include/pl_bounce.h") == 0;
+        for (int f = 0; f < SRC_FILE_COUNT && !bounce_file; f++) /* pl_bounce.c and the row files included in it */
+            bounce_file = src_files[f].home == SRC_FILE_BOUNCE && strcmp(p, src_files[f].slash) == 0;
+        if (bounce_file) strlist_push(&sel, p);
     }
     if (sel.n)
         add_group(out, fmt("Bounce rules (%s)", src_files[SRC_FILE_BOUNCE].slash),

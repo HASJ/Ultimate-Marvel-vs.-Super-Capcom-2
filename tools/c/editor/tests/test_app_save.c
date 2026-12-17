@@ -17,6 +17,7 @@
 
 #include "session.h"
 #include "sha256.h"
+#include "src_regions.h"
 
 void suite_app_save(void);
 
@@ -234,10 +235,7 @@ static void fresh_root(void)
         for (size_t i = 0; i < files.n; i++) copy_in(files.v[i]);
         strlist_free(&files);
     }
-    copy_in("src/pl_act.c");
-    copy_in("src/pl_bounce.c");
-    copy_in("src/pl_pds.c");
-    copy_in("src/pl_com.c");
+    for (int f = 0; f < SRC_FILE_COUNT; f++) copy_in(src_files[f].slash); /* the game source files of the rule tables: engine files and row files (lib/src_regions.h) */
     char *shot = in_root("src/shl00_00.c"); /* a shot file of one literal speed (test_save_writes_a_staged_shot_speed) */
     put_file(shot, SHOT_FILE);
     free(shot);

@@ -15,6 +15,7 @@
 
 #include "constants.h"
 #include "key_actions.h"
+#include "src_regions.h"
 
 /* session.py:26 */
 static const char *const inspector_tabs[] = {"Hit, Guard & Stun", "Knockback & Bounce", "Gauge, Cancels & Other"};
@@ -115,6 +116,13 @@ static ColumnFlow *tab(App *app, const char *title)
     ColumnFlow *flow = column_flow_new(app->tk, scrollable_frame_inner(sf), COL_FLOW_MIN_CELL_WIDTH);
     VEC_PUSH(&app->insp_flows, flow);
     return flow;
+}
+
+/* a section title that names the file the rows of a rule table are in (lib/src_regions.h) */
+static const char *rule_title(char *buf, size_t n, const char *what, SrcRegionId region)
+{
+    snprintf(buf, n, "%s (%s)", what, src_region_path(region));
+    return buf;
 }
 
 static const char *section(Tkc *tk, const char *parent, const char *title)
@@ -332,7 +340,8 @@ static void knockback_cell(App *app, const char *cell)
 static void bounce_cell(App *app, const char *cell)
 {
     Tkc *tk = app->tk;
-    const char *box = section(tk, cell, "Ground Bounce & Wall Bounce (src/pl_bounce.c)");
+    char title[160];
+    const char *box = section(tk, cell, rule_title(title, sizeof title, "Ground Bounce & Wall Bounce", SRC_REGION_BOUNCE_RULES));
     const char *r = row(tk, box, "0");
     label(tk, r, "Bounce Property:", "0");
     const char *props[CONSTANTS_N_BOUNCE_PROPS];
@@ -384,7 +393,8 @@ static const char *air_spin(App *app, const char *parent, const char *text, cons
 static void air_cell(App *app, const char *cell)
 {
     Tkc *tk = app->tk;
-    const char *box = section(tk, cell, "Against an Airborne Opponent (src/pl_bounce.c)");
+    char title[160];
+    const char *box = section(tk, cell, rule_title(title, sizeof title, "Against an Airborne Opponent", SRC_REGION_AIR_HIT_RULES));
     const char *r = row(tk, box, "0");
     label(tk, r, "Version:", "0");
     const char *widget = combo(app, r, app->var_air_level, "16", APP_AIR_LEVELS, 3, "hd_air_level", air_level_selected);
@@ -407,7 +417,8 @@ static void air_cell(App *app, const char *cell)
 static void ground_cell(App *app, const char *cell)
 {
     Tkc *tk = app->tk;
-    const char *box = section(tk, cell, "Against a Grounded Opponent (src/pl_bounce.c)");
+    char title[160];
+    const char *box = section(tk, cell, rule_title(title, sizeof title, "Against a Grounded Opponent", SRC_REGION_GROUND_HIT_RULES));
     const char *r = row(tk, box, "0");
     label(tk, r, "Version:", "0");
     const char *widget = combo(app, r, app->var_ground_level, "16", APP_AIR_LEVELS, 3, "hd_ground_level", ground_level_selected);
@@ -473,7 +484,9 @@ static void gauge_cell(App *app, const char *cell)
 static void cancel_cell(App *app, const char *cell)
 {
     Tkc *tk = app->tk;
-    const char *box = section(tk, cell, "Cancel Options (Current & Custom Overrides in src/pl_com.c)");
+    char title[160];
+    snprintf(title, sizeof title, "Cancel Options (Current & Custom Overrides in %s)", src_region_path(SRC_REGION_CANCEL_RULES));
+    const char *box = section(tk, cell, title);
     readout(tk, box, app->var_cancel_status, "InfoDark.TLabel", "Consolas 8", "0 3");
     const char *r = row(tk, box, "0");
     check(app, r, "Grant Jump Cancel", app->var_cancel_jump, cancel_changed, "cancel_jump", "2");
@@ -523,7 +536,8 @@ static const char *pds_button(App *app, const char *parent, const char *text, Tk
 static void pds_cell(App *app, const char *cell)
 {
     Tkc *tk = app->tk;
-    const char *box = section(tk, cell, "PDS - Property Deterioration System (src/pl_pds.c)");
+    char title[160];
+    const char *box = section(tk, cell, rule_title(title, sizeof title, "PDS - Property Deterioration System", SRC_REGION_PDS_RULES));
     tip(app, readout(tk, box, app->var_pds_status, "InfoDark.TLabel", "Consolas 8", "0 3"), "pds_status");
 
     const char *r = row(tk, box, "0");
