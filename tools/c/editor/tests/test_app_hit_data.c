@@ -1,6 +1,7 @@
 
 #include "app_test.h"
 #include "constants.h"
+#include "src_regions.h"
 
 void suite_app_hit_data(void);
 
@@ -9,6 +10,28 @@ void suite_app_hit_data(void);
 #define OPEN(id)                           App *app = app_test_shared_get(id);     CHECK(app != NULL);                    if (!app) return;                      Tkc *tk = app->tk
 
 #define REQUIRE(cond)                    do {                                     bool ok = (cond);                    CHECK(ok);                           if (!ok) {                               app_test_shared_end();               return;                          }                                } while (0)
+
+/* a copy of every game source file of the rule tables (engine files and row files, lib/src_regions.h) in the scratch root dir */
+static bool copy_sources(const App *app, const char *dir)
+{
+    bool ok = true;
+    for (int f = 0; f < SRC_FILE_COUNT; f++) {
+        char *from = util_path_join(app->repo_root, src_files[f].slash), *to = util_path_join(dir, src_files[f].slash);
+        char *parent = util_xstrdup(to), *cut = strrchr(parent, '/');
+        size_t len = 0;
+        unsigned char *bytes = util_read_bytes(from, &len);
+        if (cut) {
+            *cut = 0;
+            ok = util_mkdirs(parent) && ok;
+        }
+        ok = bytes != NULL && util_write_bytes(to, bytes, len) && ok;
+        free(bytes);
+        free(parent);
+        free(to);
+        free(from);
+    }
+    return ok;
+}
 
 static bool select_first_special(App *app)
 {
@@ -576,19 +599,13 @@ static void test_the_airborne_block_edits_saves_and_drags(void)
     }
     tkc_var_set(tk, app->var_show_traj, "0");
 
-    /* saved into a copy of src/pl_bounce.c and read back: one row a version, as they differ */
+    /* saved into a copy of the game sources and read back: one row a version, as they differ */
     r = rule_of_row(app);
     REQUIRE(r != NULL);
     BounceAir want[2] = {r->air[0], r->air[1]};
     char *dir = util_path_join(test_tmp(), "air_hit_root");
     {
-        char *src_dir = util_path_join(dir, "src");
-        char *from = util_path_join(app->repo_root, "src/pl_bounce.c"), *to = util_path_join(dir, "src/pl_bounce.c");
-        size_t len = 0;
-        unsigned char *bytes = util_read_bytes(from, &len);
-        CHECK(util_mkdirs(src_dir));
-        CHECK(bytes != NULL && util_write_bytes(to, bytes, len));
-        free(bytes);
+        CHECK(copy_sources(app, dir));
         CHECK(c_data_save_bounce_rules(dir, app->bounce_rules.v, app->bounce_rules.n));
         BounceVec back = {0};
         c_data_parse_bounce_rules(dir, &back);
@@ -610,9 +627,6 @@ static void test_the_airborne_block_edits_saves_and_drags(void)
                 akuma = back.v[j].air[0].on && back.v[j].air[0].down == 2 && !back.v[j].air[1].on;
         CHECK(akuma);
         c_data_bounce_rules_free(&back);
-        free(src_dir);
-        free(from);
-        free(to);
     }
     free(dir);
 
@@ -716,16 +730,10 @@ static void test_the_grounded_block_edits_and_saves(void)
     REQUIRE(r != NULL);
     CHECK(r->prop == 0 && r->ground[1].on && r->ground[1].down == 2);
 
-    /* saved into a copy of src/pl_bounce.c and read back: the heavy version's row alone, with its comment */
+    /* saved into a copy of the game sources and read back: the heavy version's row alone, with its comment */
     char *dir = util_path_join(test_tmp(), "ground_hit_root");
     {
-        char *src_dir = util_path_join(dir, "src");
-        char *from = util_path_join(app->repo_root, "src/pl_bounce.c"), *to = util_path_join(dir, "src/pl_bounce.c");
-        size_t len = 0;
-        unsigned char *bytes = util_read_bytes(from, &len);
-        CHECK(util_mkdirs(src_dir));
-        CHECK(bytes != NULL && util_write_bytes(to, bytes, len));
-        free(bytes);
+        CHECK(copy_sources(app, dir));
         CHECK(c_data_save_bounce_rules(dir, app->bounce_rules.v, app->bounce_rules.n));
         BounceVec back = {0};
         c_data_parse_bounce_rules(dir, &back);
@@ -749,9 +757,6 @@ static void test_the_grounded_block_edits_and_saves(void)
         }
         CHECK(hayato);
         c_data_bounce_rules_free(&back);
-        free(src_dir);
-        free(from);
-        free(to);
     }
     free(dir);
 

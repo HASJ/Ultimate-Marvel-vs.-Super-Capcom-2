@@ -56,7 +56,7 @@
   - [x] Probed at full screen and near the corner: 236HP cancelled into 236KK up to the last frame of the cancel window lands the flame and then every hit of Captain Storm; before, the opponent had landed long before the rush reached him
 - [x] 236PP (Captain Sword)
   - [x] Its last hit lands: once the blade has hit (not on guard), it holds the opponent at its head as it swings down, never over it nor farther ahead of Commando (the user, 2026-12-14: in the corner, 5HK 236PP almost never got the last hit, as 5HK's launch and the blade's own hits kept the opponent over the bottom of the swing)
-  - [x] The last hit is a hard knockdown after its flight off the screen (air_hit_rules and ground_hit_rules, src/pl_bounce.c)
+  - [x] The last hit is a hard knockdown after its flight off the screen (air_hit_rules in src/rules/air_hit_rules.h and ground_hit_rules in src/pl_bounce.c)
   - [x] It lifts an opponent lying down (ATR_DOWN_LIFT), so an OTG last hit takes the same flight off the screen and hard knockdown in place of the small bounce of a hit on the floor
     - [ ] Not probed: the probe could not land the last hit on an opponent lying down
   - [-] In the corner it causes a wall splat (the user, 2026-12-14: deferred)

@@ -126,7 +126,7 @@ The changes this mod has made to the rules every character plays by. What one ch
   - [x] `launch_rules[]`: the speed a wall-bounce hit throws the opponent at, when the hit's own knock-back is weaker. The opponent bounces only if the arc reaches the wall
   - [x] `soft_down_rules[]`: a hit that keeps its own launch and ends in a soft knockdown, with no bounce
   - [x] `catch_bounce_rules[]`: a throw whose release bounces the opponent
-  - [x] `air_hit_rules[]` and `ground_hit_rules[]`: what a hit does to an opponent in the air, or standing or crouching, where that differs from its hit row: a soft or hard knockdown, and the launch angle and power. A row is for the light version of the move, the heavy one or both. An opponent lying down takes neither (`hit_rule_find`, `src/pl_bounce.c`)
+  - [x] `air_hit_rules[]` (rows in `src/rules/air_hit_rules.h`) and `ground_hit_rules[]`: what a hit does to an opponent in the air, or standing or crouching, where that differs from its hit row: a soft or hard knockdown, and the launch angle and power. A row is for the light version of the move, the heavy one or both. An opponent lying down takes neither (`hit_rule_find`, `src/pl_bounce.c`)
     - The rows: Akuma's light dive (in the air, hard), Hayato's chained knock away (both tables, hard) and the last hit of Captain Commando's Captain Sword (both tables, hard)
   - [x] Not on snapbacks, dizzies, holds and the training sandbag reaction
   - [x] Training shows the combo's spent bounces as `GB` and `WB`

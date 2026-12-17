@@ -1265,7 +1265,7 @@ change `dm_no` before `dm_tbl` is called:
   Forced ground bounces can rebound again. A bounce ends in a soft knockdown (`ukemi_flag` 120, the ground recovery
   allowed), except for a hit a row of `hard_down_rules` names: that one ends hard (`ukemi_flag` 0), and the row can
   drive the fighter to the floor faster than the usual 5 dots a frame.
-- `air_hit_rules` (`src/pl_bounce.c`, between `AIR_HIT_RULES_BEGIN` and `AIR_HIT_RULES_END`) holds what a hit does
+- `air_hit_rules` (declared in `src/pl_bounce.c`; its rows are in `src/rules/air_hit_rules.h`, between `AIR_HIT_RULES_BEGIN` and `AIR_HIT_RULES_END`) holds what a hit does
   to an opponent in the air where that differs from its hit row, and `ground_hit_rules` (the next table, between
   `GROUND_HIT_RULES_BEGIN` and `GROUND_HIT_RULES_END`) the same for an opponent standing or crouching. An opponent
   lying down takes neither. A row names the character, the hit row and a `level`: the light version of the move, the
