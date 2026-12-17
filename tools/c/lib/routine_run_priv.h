@@ -68,6 +68,8 @@ void rr_snap_free(RrSnap *s);
 bool rr_preview_color_cycle(const RrMachine *m);
 RrStatus rr_color_move(RrMachine *m, CalcVal *out);
 RrStatus rr_web_key_next(RrMachine *m, RrWork *ew, CalcVal *out);
+/* base[idx] of a table, a pointer or a view (routine_run_machine.c); the throw calls read the command tables through it. */
+RrStatus rr_index(RrMachine *m, CalcVal base, CalcVal idx, CalcVal *out);
 
 /* ---- the runs of routine_run_call_named (routine_run_machine.c, routine_run_calls_*.c) ---- */
 
@@ -93,6 +95,8 @@ RrStatus rr_calls_shield(RrMachine *m, CalcSym name, const CalcVal *args, size_t
 RrStatus rr_calls_cosmetic(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled);
 /* routine_run_calls_quiet.c: branches 38 to 54 */
 RrStatus rr_calls_quiet(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled);
+/* routine_run_calls_throw.c: branches 55 to 69 */
+RrStatus rr_calls_throw(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled);
 
 /* ---- routine_run_engine.c ---- */
 
