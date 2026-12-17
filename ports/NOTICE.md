@@ -12,7 +12,12 @@ copyright-holders: Olivier Galibert).
 
 ## port/render/rd_gpu_shaders.h
 
-Compiled from `rd_gpu.hlsl` and `rd_gpu_resolve.hlsl` by Microsoft's fxc and dxc (`port/tools/gpu_shaders.sh`); nothing else.
+Compiled from `rd_gpu.hlsl`, `rd_gpu_resolve.hlsl` and `rd_gpu_count.hlsl` by Microsoft's fxc and dxc (`port/tools/gpu_shaders.sh`); nothing else.
+
+## port/render/rd_gpu_filter_shaders.h
+
+Compiled from `rd_gpu_filter.hlsl` by Microsoft's fxc and dxc (`port/tools/gpu_shaders.sh`); nothing else. The ports the
+shader holds (xBR-lv2, NNEDI3 nns32, ArtCNN C4F16) are credited in its own comment.
 
 ## Libraries
 

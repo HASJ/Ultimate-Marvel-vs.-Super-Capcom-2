@@ -1,2 +1,5 @@
 * text=auto eol=lf
 *.bat text eol=crlf
+ports/port/render/rd_gpu_shaders.h -diff -merge linguist-generated
+ports/port/render/rd_gpu_filter_shaders.h -diff -merge linguist-generated
+ports/port/render/rd_gpu_weights.h -diff -merge linguist-generated

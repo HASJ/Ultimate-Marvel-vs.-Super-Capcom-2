@@ -34,6 +34,36 @@ get_filename_component(DEFAULT_DECOMP ${CMAKE_SOURCE_DIR}/.. ABSOLUTE)
 set(MVC2_DECOMP ${DEFAULT_DECOMP} CACHE PATH "the decompilation")
 set(GAME ${MVC2_DECOMP})
 
+# a generated shader header carries, on its second line, the SHA-256 of its sources (port/tools/gpu_shaders.sh writes it:
+# the .hlsl files in the order given, then the script, as LF text). A header whose stamp is not what the sources give stops
+# the configure with the command to run. The sources and the header are configure dependencies, so every build after an
+# edit of one of them configures again and compares. Only the header's first lines are read.
+function(mvc2_check_shader_stamp HEADER MACRO)
+    set(ALL "")
+    foreach(SRC IN LISTS ARGN)
+        file(READ ${SRC} TEXT)
+        string(REPLACE "\r\n" "\n" TEXT "${TEXT}")
+        string(APPEND ALL "${TEXT}")
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${SRC})
+    endforeach()
+    string(SHA256 WANT "${ALL}")
+    file(STRINGS ${HEADER} LINES LIMIT_COUNT 4)
+    set(HAVE "")
+    foreach(LINE IN LISTS LINES)
+        if(LINE MATCHES "^#define ${MACRO} \"([0-9a-f]+)\"")
+            set(HAVE ${CMAKE_MATCH_1})
+        endif()
+    endforeach()
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${HEADER})
+    if(NOT HAVE STREQUAL WANT)
+        get_filename_component(NAME ${HEADER} NAME)
+        message(FATAL_ERROR "${NAME} is stale: its stamp ${MACRO} is not the hash of its sources (.hlsl files and "
+                "port/tools/gpu_shaders.sh). From the repository root, rebuild it with: sh ports/port/tools/gpu_shaders.sh "
+                "(fxc and dxc needed), or, when the change leaves the shaders as they are (a comment), only the stamp: "
+                "sh ports/port/tools/gpu_shaders.sh --stamp")
+    endif()
+endfunction()
+
 # the mod's version (v0.A.B.C.D, bumped by every commit with tools/c/build/mod_version): the window's title, the log and the
 # Windows version information. It goes into a file of its own, never into the game's objects, so a bump changes
 # neither the patch id nor anything a replay checks
@@ -432,6 +462,11 @@ else()
     set(HOST_SOURCES ${PORT}/render/rd_soft.c)
     if(MVC2_SDL3)
         list(APPEND HOST_SOURCES ${PORT}/render/rd_gpu.c ${PORT}/render/rd_gpu_filter.c)
+        mvc2_check_shader_stamp(${PORT}/render/rd_gpu_shaders.h RD_GPU_SHADERS_SRC_HASH
+            ${PORT}/render/rd_gpu.hlsl ${PORT}/render/rd_gpu_resolve.hlsl ${PORT}/render/rd_gpu_count.hlsl
+            ${PORT}/tools/gpu_shaders.sh)
+        mvc2_check_shader_stamp(${PORT}/render/rd_gpu_filter_shaders.h RD_GPU_FILTER_SHADERS_SRC_HASH
+            ${PORT}/render/rd_gpu_filter.hlsl ${PORT}/tools/gpu_shaders.sh)
     endif()
     if(WIN32)
         set(SYS_SOURCES ${PORT}/sys/coro_x86.c ${PORT}/sys/divzero_win32.c ${PORT}/sys/savestate.c)

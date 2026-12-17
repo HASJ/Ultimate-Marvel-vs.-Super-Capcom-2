@@ -6,7 +6,7 @@
  *   - NNEDI3 nns32 win8x4 from mpv-prescalers (LGPLv3)
  *   - ArtCNN C4F16 from Artoriuz/ArtCNN (MIT License)
  *
- * ports/port/tools/build_shaders.ps1 and gpu_shaders.sh compile this into rd_gpu_filter_shaders.h.
+ * ports/port/tools/gpu_shaders.sh compiles this into rd_gpu_filter_shaders.h.
  */
 
 #ifdef __spirv__

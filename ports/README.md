@@ -67,6 +67,16 @@ or `.bin` of track 3), or its files already extracted.
   pinned in `port/data/stubs_dc.tsv` and `port/data/bound_dc.tsv`, each with its reason: a routine or an
   image-bound name outside them (a mod routine or variable lost from `src/`, a new library call) stops the
   build, naming the name, until it is defined or listed. `mvc2.log` still says when a listed stub is called.
+- `port/render/rd_gpu_shaders.h` and `rd_gpu_filter_shaders.h` are generated and committed. `port/tools/gpu_shaders.sh`
+  (the one generator; it needs `sh`, `od`, `sed` and `sha256sum`) builds them from `rd_gpu.hlsl`, `rd_gpu_resolve.hlsl`,
+  `rd_gpu_count.hlsl` and `rd_gpu_filter.hlsl` with fxc (the newest Windows SDK's, or `FXC`) and dxc (`build-deps` of this
+  checkout or of the main one, which is where a worktree finds it, or `DXC`), and stamps each header's second line with the
+  SHA-256 of its sources and of the script (`RD_GPU_SHADERS_SRC_HASH`, `RD_GPU_FILTER_SHADERS_SRC_HASH`). The configure
+  compares the stamps (every build after an edit of a `.hlsl` file or the script configures again) and stops with the
+  command to run; `gpu_shaders.sh --stamp` rewrites only the stamps, for a change that leaves the shaders as they are, a
+  comment. `.gitattributes` marks these two headers and `rd_gpu_weights.h` (from `gen_filter_weights`) `-diff -merge
+  linguist-generated`: `git diff` prints one "Binary files differ" line for them (`git diff --text` prints the lines), a
+  patch that touches one is made with `git diff --binary`, and a conflict in one is resolved by running the script, never by hand.
 - `port/naomi/` is the board: main RAM mapped at its arcade address (0x0C000000), the cartridge ROM, the
   game run as a coroutine, its interrupts, and Sega's library routines as the port implements them.
 - `port/dc/` is what the Dreamcast adds: its program from `1ST_READ.BIN`, the disc (gdFs) over a folder,

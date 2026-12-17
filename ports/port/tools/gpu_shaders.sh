@@ -1,7 +1,14 @@
 #!/bin/sh
 # gpu_shaders.sh: port/render/rd_gpu.hlsl, rd_gpu_resolve.hlsl, rd_gpu_count.hlsl and rd_gpu_filter.hlsl into
 # C shader headers, DXBC (5.1) and SPIR-V. Run from the repo root (or ports/) after changing shaders. FXC: the
-# Windows SDK's fxc.exe; DXC: DirectXShaderCompiler v1.9.2609 (dxc_2026_09_29.zip, sha256 ad31b1fc...).
+# Windows SDK's fxc.exe; DXC: DirectXShaderCompiler v1.9.2609 (dxc_2026_09_29.zip, sha256 ad31b1fc...). Both can be set in
+# the variables FXC and DXC; without them FXC is the newest Windows SDK's, and DXC is ports/build-deps's, in this checkout
+# or else in the main checkout (the one the git folder of every worktree belongs to: only it holds build-deps).
+#
+# Each header's second line is a stamp, RD_GPU_SHADERS_SRC_HASH or RD_GPU_FILTER_SHADERS_SRC_HASH: the SHA-256 of the
+# header's .hlsl files, in the order of the header's own banner, and then of this script, as LF text. The port's CMake
+# computes the same hash and stops when a header's stamp is not it. "gpu_shaders.sh --stamp" rewrites only the banner and
+# the stamp of each header, with no compiler: for a change that leaves the shaders as they are (a comment).
 set -e
 if [ -f port/render/rd_gpu.hlsl ]; then
     P=port
@@ -10,11 +17,52 @@ else
     P=ports/port
     D=ports/build-deps
 fi
-FXC=${FXC:-"/j/Program Files (x86)/Windows Kits/10/bin/10.0.26100.0/x64/fxc.exe"}
-[ -x "$FXC" ] || FXC="/c/Program Files (x86)/Windows Kits/10/bin/10.0.26100.0/x64/fxc.exe"
-DXC=${DXC:-"$D/dxc-v1.9.2609/bin/x64/dxc.exe"}
 OUT="$P/render/rd_gpu_shaders.h"
 FOUT="$P/render/rd_gpu_filter_shaders.h"
+MAIN_BANNER="/* rd_gpu_shaders.h  rd_gpu.hlsl, rd_gpu_resolve.hlsl and rd_gpu_count.hlsl, built by gpu_shaders.sh: do not edit. The next line is checked by the build: gpu_shaders.sh --stamp rewrites it. */"
+FILTER_BANNER="/* rd_gpu_filter_shaders.h  rd_gpu_filter.hlsl, built by gpu_shaders.sh: do not edit. The next line is checked by the build: gpu_shaders.sh --stamp rewrites it. */"
+
+# the SHA-256 of the files given, as LF text, one after the other
+src_hash() {
+    cat "$@" | tr -d '\r' | sha256sum | cut -d' ' -f1
+}
+MAIN_STAMP="#define RD_GPU_SHADERS_SRC_HASH \"$(src_hash "$P/render/rd_gpu.hlsl" "$P/render/rd_gpu_resolve.hlsl" "$P/render/rd_gpu_count.hlsl" "$P/tools/gpu_shaders.sh")\""
+FILTER_STAMP="#define RD_GPU_FILTER_SHADERS_SRC_HASH \"$(src_hash "$P/render/rd_gpu_filter.hlsl" "$P/tools/gpu_shaders.sh")\""
+
+# --stamp: the banner and the stamp of each header, nothing else (the stamp line is inserted when a header has none)
+if [ "$1" = "--stamp" ]; then
+    stamp() {
+        # $1 header, $2 banner, $3 stamp line
+        T=$(mktemp)
+        { echo "$2"; echo "$3"; if sed -n 2p "$1" | grep -q '^#define RD_GPU_[A-Z_]*SRC_HASH '; then tail -n +3 "$1"; else tail -n +2 "$1"; fi; } > "$T"
+        cat "$T" > "$1"
+        rm -f "$T"
+        echo "$1"
+    }
+    stamp "$OUT" "$MAIN_BANNER" "$MAIN_STAMP"
+    stamp "$FOUT" "$FILTER_BANNER" "$FILTER_STAMP"
+    exit 0
+fi
+
+# the compilers: FXC, DXC, else the Windows SDK's newest fxc and the build-deps of this or of the main checkout
+if [ -z "$FXC" ]; then
+    PF=$(printenv 'ProgramFiles(x86)' || true)   # not passed on by every shell: then the system drive's, then C:'s
+    [ -n "$PF" ] && PF=$(cygpath -u "$PF")
+    for ROOT in "$PF" "$(cygpath -u "$SYSTEMDRIVE" 2>/dev/null)/Program Files (x86)" "/c/Program Files (x86)"; do
+        [ -n "$ROOT" ] || continue
+        F=$(ls -d "$ROOT"/Windows\ Kits/10/bin/*/x64/fxc.exe 2>/dev/null | sort -V | tail -n 1)
+        if [ -n "$F" ]; then FXC=$F; break; fi
+    done
+fi
+if [ -z "$DXC" ]; then
+    DXC="$D/dxc-v1.9.2609/bin/x64/dxc.exe"
+    if [ ! -x "$DXC" ]; then
+        COMMON=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)
+        [ -n "$COMMON" ] && DXC="$(cygpath -u "$COMMON")/../ports/build-deps/dxc-v1.9.2609/bin/x64/dxc.exe"
+    fi
+fi
+[ -n "$FXC" ] && [ -x "$FXC" ] || { echo "gpu_shaders.sh: fxc.exe not found: set FXC to the Windows SDK's fxc.exe" >&2; exit 1; }
+[ -x "$DXC" ] || { echo "gpu_shaders.sh: dxc.exe not found: set DXC to DirectXShaderCompiler's dxc.exe (v1.9.2609, ports/build-deps)" >&2; exit 1; }
 TMP=$(mktemp -d)
 W=$(cygpath -w "$TMP")
 export MSYS_NO_PATHCONV=1
@@ -59,7 +107,8 @@ array() {
 }
 
 {
-    echo "/* rd_gpu_shaders.h  rd_gpu.hlsl, rd_gpu_resolve.hlsl and rd_gpu_count.hlsl, built by build_shaders.ps1 / gpu_shaders.sh: do not edit */"
+    echo "$MAIN_BANNER"
+    echo "$MAIN_STAMP"
     echo
     array rd_gpu_vs_dxbc "$TMP/vs.dxbc"
     echo
@@ -135,7 +184,8 @@ if [ -f "$P/render/rd_gpu_filter.hlsl" ]; then
         "$DXC" -nologo -spirv -fspv-target-env=vulkan1.0 -fvk-use-dx-layout -T ps_6_0 -E "$entry" -O3 -Fo "$W\\fil_${key}.spv" "$FHLSL"
     done
     {
-        echo "/* rd_gpu_filter_shaders.h  rd_gpu_filter.hlsl, built by build_shaders.ps1 / gpu_shaders.sh: do not edit */"
+        echo "$FILTER_BANNER"
+        echo "$FILTER_STAMP"
         echo
         array rd_gpu_filter_vs_dxbc "$TMP/fil_vs.dxbc"
         echo
