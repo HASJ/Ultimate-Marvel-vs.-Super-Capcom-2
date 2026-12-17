@@ -1811,6 +1811,14 @@ their rules set, and come back to the ring when it ends.
   also pins the sizes of the structs the bridge fills and holds the layout rule of the patch ABI (`MVC2_PATCH_ABI`;
   from ABI 13 a patch reports those sizes through `sizes`, and `patch_program_for_abi` in `port/sys/patch_dll.c`
   hides the snapshot and the dummy of a patch whose layout is not the host's).
+  The settings are one table, `training_setting_tbl` at the end of `src/pl_sw.c` (declared in `include/system.h`
+  with `TRAINING_SETTING`): a row per field of `training_work` with how many values it takes, its default, and its
+  place in the host's three orders (`MVC2_TR_NF_*`, `MVC2_TR_SAVED_*`, the tail of the blob). `training_saved_keep`,
+  `training_init`, `training_field` (`menu_native`'s settings), the native pages 2 and 4 and the blob's tail
+  (`dc_training_get_settings` and `dc_training_set_settings` in `src/dc/training_api.c`) loop over it, and from
+  ABI 14 the training API's `settings_table` hands it to the host, which keeps its own copy of the numbers only for a
+  patch without that entry. A new setting is a field of `TRAINING_WORK`, a row, the count in `system.h` and the
+  label of its row in the port's page (`menu_sdl.c`).
 - **The SECRET FACTOR** (`secret.c` to `secret_3.c`, drawn by `dm0f_`) is a shop. Playing earns points, and the
   shop offers three goods at a time: a hidden character, a second colour for one already opened, or the next of
   seven extras (the first costs 1,000 points, and each after it 500 more). What has been bought is kept in the

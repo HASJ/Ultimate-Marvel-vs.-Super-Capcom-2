@@ -389,7 +389,7 @@ byte-for-byte copy of it: `sed -n '/^<!-- check-flags: begin/,/^<!-- check-flags
   `mvc2.log` says so. From patch ABI 13 the patch reports the two sizes through the training API's `sizes`; an older
   patch is measured by calling its `get_snapshot` on a filled buffer before any game code runs
   (`patch_program_for_abi` in `port/sys/patch_dll.c`). That function also trims the tables of an older patch by the
-  ABI table `abi_rows` (`MVC2_PATCH_ABI` in `port/include/mvc2_training_api.h` is the number, which
+  ABI table `abi_rows` (`MVC2_PATCH_ABI` in `port/include/mvc2_training_api.h` is the number, 14 today, which
   `tools/c/cmd/gen_patch_api.c` prints into the DLL): a member a patch's ABI predates is NULL in the host's copy, and
   the header states the layout rule for a new ABI step (a struct an entry fills never changes: a new layout is a new
   entry);
@@ -633,6 +633,18 @@ while the menu is open. The character states are read and set while the game is 
   dummy's sub-menu), `tr_damage_disp`, `tr_renda_level`, `tr_damage_level`, `tr_game_speed`, `tr_delay_hyper_free`
   (the settings page; its numbers are the row's choices counted from 0). Not `DUMMY MODE` (dummy, computer, second
   player), which also decides who plays the other side and restarts the fight.
+
+The numbers of these settings (how many values each takes, its default, its place in the blob's tail) are one table in
+the game, `training_setting_tbl` at the end of `src/pl_sw.c`. The game's own pages, `training_init` and the blob
+(`get_settings`, `set_settings`) read it, and ABI 14's `settings_table` gives it to the host: at the first tick that finds
+the entry `training_persist.c` takes the maxima, the defaults and the tail positions from it (and the measuring harness
+the auto gauge's byte, through `training_persist_gauge_index`), reads the `tr_*` keys again against them and the FIGHT
+tab's counts (`nat_max` in `ports/port/sdl/menu_sdl.c`) follow. A patch of an older ABI has no such entry, and
+`training_persist_init` runs before any patch is loaded, so the host keeps today's numbers (`tp_max_own` and the others)
+for them. To add a setting: a field of `TRAINING_WORK`, one row of the table with the count in `include/system.h`, a line in
+the page that shows it (`training_menu_2` or `_4`), and its label in the FIGHT tab. With `MVC2_TRAINING_PERSIST=1` the
+host logs once, at the first live fight, `training_persist: settings blob N bytes, fnv1a H, tail ...`
+(`tools/c/cmd/test_training_settings.c` reads it).
 
 The game starts a training session from them through ABI 11's `set_saved` (`training_init` in `src/pl_sw.c`, training
 mode only: versus and netplay never read them, and training is off in netplay). The `SET TO DEFAULT` rows (F1 and
