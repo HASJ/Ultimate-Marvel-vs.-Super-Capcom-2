@@ -113,6 +113,13 @@ static void tm_ef_arm(void) {
     g_tm.ef_on = tm_list_arm(g_tm.ef_spec, MVC2_CS_EF_SET, &g_tm.ef_errs_done, "EFERR") > 0;
 }
 
+/* The k of this tick's trace lines (P1, P2, W, E), -1 when there are none: in a probe the ticks since its input began (probe_k, already
+   counted for this tick, so its first line says 1), in a measuring pass the ticks it has run since its setup (pass_k, counted after the
+   lines, so its first says 0). tm_tick reads it once and the lines it prints, tm_print_lines too, all say the same k. */
+static int tm_trace_k(void) {
+    return g_tm.probe_k >= 0 ? g_tm.probe_k : g_tm.pass_k;
+}
+
 /* prints the patch's text (lines cut by "\n", from get_char_state kind) each as "<head> k=<tick> <line>" */
 static void tm_print_lines(const char* head, int kind) {
     static char buf[MVC2_TR_EF_LINES];
@@ -130,7 +137,7 @@ static void tm_print_lines(const char* head, int kind) {
         if (nl != NULL) {
             *nl = 0;
         }
-        fprintf(tm_trace_out(), "%s k=%d %s\n", head, g_tm.probe_k, line);
+        fprintf(tm_trace_out(), "%s k=%d %s\n", head, tm_trace_k(), line);
         if (nl == NULL) {
             break;
         }
@@ -577,21 +584,24 @@ void tm_tick(uint32_t p1_bits) {
                 (unsigned)p1->anim_no, sl->in_move, sl->saw_active, sl->has_move_data, sl->last_startup, g_tm.tr.anim_seg, g_tm.tr.cur_clock,
                 g_tm.tr.cur_box, g_tm.snap.fighters[g_tm.p2_wn].in_hitstop, g_tm.snap.fighters[g_tm.p2_wn].in_hitstun,
                 g_tm.snap.fighters[g_tm.p2_wn].in_blockstun, g_tm.snap.hyper_stop, p1->x, g_tm.snap.fighters[g_tm.p2_wn].x, p1->y);
-        if (g_tm.probe_k >= 0) {
-            /* a throw probe: P2's state each tick (routine_1 2 = caught, 3 = hit; dm_no; routine_2; stance; vitality; position;
-               the bounces the combo has spent) */
+        const int tk = tm_trace_k();
+        if (tk >= 0) {
+            /* a probe, or a measuring pass (tm_run_pass): P2's state each tick (routine_1 2 = caught, 3 = hit; dm_no; routine_2; stance;
+               vitality; position; the bounces the combo has spent) */
             const MVC2_TR_FIGHTER* p2 = &g_tm.snap.fighters[g_tm.p2_wn];
             const MVC2_TR_DUMMY_FIGHTER* d2 = &g_tm.di.fighters[g_tm.p2_wn];
             /* P1 to two decimals: the T line rounds to whole units; cc is the combo P1 is making (its side's combo total), sd the
-               dash cancels out of her shot moves that Morrigan has made in it (0 for any other character) */
-            fprintf(tm_trace_out(), "P1 k=%d act=%d x=%.2f y=%.2f cc=%d sd=%d ch=%02x rnd=%04x\n", g_tm.probe_k, p1->act_st, p1->x, p1->y, g_tm.snap.sides[0].combo_count,
-                    p1->shot_dash_cnt, (unsigned)p1->char_no, tm_rnd_state());
-            fprintf(tm_trace_out(), "P2 k=%d r1=%d r2=%d dm=%d st=%d act=%d vit=%d x=%.1f y=%.1f anim=%04x gb=%d wb=%d hs=%d at=%d gt=%d g1=%d\n", g_tm.probe_k, p2->routine_1,
+               dash cancels out of her shot moves that Morrigan has made in it (0 for any other character). The fields after rnd
+               are the newer ones (a recording of docs/known-bugs reads the lines by name, so a new field goes at a line's end):
+               P1's animation, and both fighters' x and y at the snapshot's own precision (fx, fy; the P2 line's x and y keep one decimal) */
+            fprintf(tm_trace_out(), "P1 k=%d act=%d x=%.2f y=%.2f cc=%d sd=%d ch=%02x rnd=%04x anim=%04x fx=%.4f fy=%.4f\n", tk, p1->act_st, p1->x, p1->y,
+                    g_tm.snap.sides[0].combo_count, p1->shot_dash_cnt, (unsigned)p1->char_no, tm_rnd_state(), (unsigned)p1->anim_no, p1->x, p1->y);
+            fprintf(tm_trace_out(), "P2 k=%d r1=%d r2=%d dm=%d st=%d act=%d vit=%d x=%.1f y=%.1f anim=%04x gb=%d wb=%d hs=%d at=%d gt=%d g1=%d fx=%.4f fy=%.4f\n", tk, p2->routine_1,
                     d2->routine_2, d2->dm_no, d2->pl_stance, p2->act_st, p2->vital, p2->x, p2->y, (unsigned)p2->anim_no, p2->gb_used, p2->wb_used,
-                    p2->in_hitstop, d2->can_air_tech, d2->can_ground_tech, g_tm.snap.sides[0].gauge_level * 144 + g_tm.snap.sides[0].gauge);
+                    p2->in_hitstop, d2->can_air_tech, d2->can_ground_tech, g_tm.snap.sides[0].gauge_level * 144 + g_tm.snap.sides[0].gauge, p2->x, p2->y);
             if (g_tm.watch_on) {
                 /* MVC2_MEASURE_WATCH: the chosen fields of the works and the globals, read now, one line after the P2 line */
-                fprintf(tm_trace_out(), "W k=%d%s\n", g_tm.probe_k, tm_watch_text());
+                fprintf(tm_trace_out(), "W k=%d%s\n", tk, tm_watch_text());
             }
             if (g_tm.ef_on) {
                 /* MVC2_MEASURE_EF: the live works of the chosen effects, after the W line (or the P2 line) */
@@ -613,11 +623,14 @@ void tm_tick(uint32_t p1_bits) {
             for (bi = 0; bi < g_tm.snap.box_count && bi < MVC2_TR_MAX_BOXES; bi++) {
                 const MVC2_TR_BOX* b = &g_tm.snap.boxes[bi];
                 if ((b->kind == MVC2_TR_BOX_ATCK && b->side == 0 && b->active) || (b->kind == MVC2_TR_BOX_HURT && b->side == 1)) {
-                    fprintf(tm_trace_out(), "B %c %.0f %.0f %.0f %.0f live=%d fl=%x\n", b->kind == MVC2_TR_BOX_ATCK ? 'A' : 'H', b->x0, b->y0, b->x1, b->y1,
-                            b->active, (unsigned)b->flags);
+                    fprintf(tm_trace_out(), "B %c %.0f %.0f %.0f %.0f live=%d fl=%x own=%d\n", b->kind == MVC2_TR_BOX_ATCK ? 'A' : 'H', b->x0, b->y0, b->x1, b->y1,
+                            b->active, (unsigned)b->flags, (int)b->work_no);
                 }
             }
         }
+    }
+    if (g_tm.pass_k >= 0) {
+        g_tm.pass_k++; /* after the lines: the pass's first tick says k=0 */
     }
 }
 
@@ -754,6 +767,7 @@ static void tm_run_pass(const TM_JOB* job, int guard, int far, TM_PASS* out) {
     g_tm.tr.air_job = tm_job_is_air(job);
     g_tm.control_phase = hyper ? tm_setup_int(job->setup, TM_TOK_CONTROL_PHASE, -1) : -1;
     g_tm.control_entry = g_tm.control_phase > 0 && tm_setup_has(job->setup, TM_TOK_CONTROL_ENTRY);
+    g_tm.pass_k = 0; /* the pass's ticks begin here, with the frame meter: the trace's k (tm_trace_k) counts from the first of them */
     for (f = 0; f < g_tm.lead_ticks; f++) {
         tm_tick(0u);
     }
@@ -781,6 +795,7 @@ static void tm_run_pass(const TM_JOB* job, int guard, int far, TM_PASS* out) {
         }
         tm_tick(0u);
     }
+    g_tm.pass_k = -1;
     g_tm.control_phase = -1;
     g_tm.control_entry = 0;
     out->timed_out = (f >= limit);

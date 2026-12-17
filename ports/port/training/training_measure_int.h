@@ -231,6 +231,7 @@ typedef struct TM_CTX {
     int shot_exec;     /* the specials seen in this job */
     int shot_k;        /* ticks into the current special */
     int probe_k;  /* a throw probe (tm_run_probe) is running: the ticks since its input began; every nth is drawn, special or not */
+    int pass_k;   /* a measuring pass (tm_run_pass) is running its ticks: the ticks it has run since the setup, 0 on the first, -1 outside a pass; the trace's k outside a probe (tm_trace_k) */
     uint32_t p2_bits; /* P2 holds these keys (setup token p2:<digit>, see tm_reset_and_setup); on top of what the scripted dummy presses */
     int p2tag_at; /* probe token p2tag:<n>:<len>: P2 presses the counter tag (back + LP+LK, the buttons every other tick) from n ticks after it is first caught or hit, for len ticks; -1 when off */
     int p2tag_len;
@@ -322,9 +323,9 @@ typedef struct TM_CTX {
 /* The values that are not zero when a run starts. */
 #define TM_CTX_INIT                                                                                                        \
     {                                                                                                                      \
-        .control_phase = -1, .control_r2 = -1, .shot_limit = 40, .probe_k = -1, .p2tag_at = -1, .p2tag_k = -1,             \
-        .p2mash_at = -1, .pbgc_delay = -1, .pbgc_k = -1, .auto_gauge = 1, .onhit_at = -1, .onhit_k = -1, .shot_job = "",   \
-        .set_job = "",                                                                                                     \
+        .control_phase = -1, .control_r2 = -1, .shot_limit = 40, .probe_k = -1, .pass_k = -1, .p2tag_at = -1,              \
+        .p2tag_k = -1, .p2mash_at = -1, .pbgc_delay = -1, .pbgc_k = -1, .auto_gauge = 1, .onhit_at = -1, .onhit_k = -1,    \
+        .shot_job = "", .set_job = "",                                                                                     \
     }
 
 extern TM_CTX g_tm;
