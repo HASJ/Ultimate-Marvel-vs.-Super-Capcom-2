@@ -1159,7 +1159,7 @@ const char* net_link(void) {
 int net_args(int* argc, char** argv) {
     int i, k = 1;
     const char* e = host_env_str("MVC2_NET_STRESS");
-    test = host_env_str("MVC2_FRAMES") != NULL;
+    test = host_scripted_run();
     for (i = 1; i < *argc; i++) {
         if (strcmp(argv[i], "--host") == 0) {
             role = HOST;

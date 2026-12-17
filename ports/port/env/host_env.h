@@ -66,6 +66,11 @@ const char* host_env_str(const char* name);
 /* atoi of the value, or def when the name is unset */
 int host_env_int(const char* name, int def);
 
+/* whether the run is scripted: MVC2_FRAMES is set (set at all, so =0 counts). The player's files are left alone: mvc2.cfg's
+   unlocks, the memory card, the clock, message boxes. Not the test-run predicate host_test_run (naomi_host.h), which
+   decides the window and which a measuring run or MVC2_HEADLESS also makes true without MVC2_FRAMES */
+int host_scripted_run(void);
+
 /* log, once each, the MVC2_* variables of the environment that the table lacks; returns how many */
 int host_env_report_unknown(void);
 

@@ -86,3 +86,8 @@ int host_env_int(const char *name, int def)
     const char *v = getenv(name);
     return v ? atoi(v) : def;
 }
+
+int host_scripted_run(void)
+{
+    return getenv("MVC2_FRAMES") != NULL;
+}

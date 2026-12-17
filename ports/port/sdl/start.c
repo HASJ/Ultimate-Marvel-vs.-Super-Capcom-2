@@ -497,7 +497,7 @@ static void front_tell(const char* title, const char* text) {
     host_log("%s: %s", title, text);
     snprintf(told, sizeof told, "%s", text);
 #ifdef __3DS__
-    if (host_env_str("MVC2_FRAMES") == NULL) {   /* a test run shows no boxes */
+    if (!host_scripted_run()) {   /* a test run shows no boxes */
         ctr_tell(title, text);
     }
 #elif defined(__PSP__)
@@ -527,7 +527,7 @@ static int ask(const char* const path[MODES]) {
              "Both are here: the arcade's ROM set in %s and the Dreamcast's disc files in %s.\n\n"
              "Which do you want to play? " CONFIG " keeps the choice (mode=); --arcade or --dc picks one for a run.",
              path[ARCADE], path[DC]);
-    if (host_env_str("MVC2_FRAMES") != NULL) {
+    if (host_scripted_run()) {
         host_log("%s", text);
         return -1;
     }
@@ -620,7 +620,7 @@ int pick_game(int argc, char** argv) {
     }
     if (flag >= 0) {
         mode = flag;
-    } else if (missing[ARCADE] == NULL && missing[DC] == NULL && host_env_str("MVC2_FRAMES") != NULL) {
+    } else if (missing[ARCADE] == NULL && missing[DC] == NULL && host_scripted_run()) {
         mode = ARCADE;
     } else if (missing[ARCADE] == NULL && missing[DC] == NULL) {
         for (i = 0; i < MODES; i++) {
@@ -770,14 +770,14 @@ int start_game(void) {
     if (unlock != NULL) {
         host_unlock = atoi(unlock) != 0;
     } else {
-        unlock = host_env_str("MVC2_FRAMES") == NULL ? config_get("unlock") : NULL;
+        unlock = !host_scripted_run() ? config_get("unlock") : NULL;
         host_unlock = unlock != NULL && strcmp(unlock, "all") == 0;
     }
     {
         /* the arcade board's country, as its BIOS sets it */
         const char* region = host_env_str("MVC2_REGION");
         int i;
-        host_country = region == NULL && host_env_str("MVC2_FRAMES") == NULL ? config_region() : 1;
+        host_country = region == NULL && !host_scripted_run() ? config_region() : 1;
         for (i = 0; region != NULL && i < REGIONS; i++) {
             if (strcmp(region, region_name(i)) == 0) {
                 host_country = i;
@@ -787,7 +787,7 @@ int start_game(void) {
     if (host_env_str("MVC2_FREEPLAY") != NULL) {
         host_freeplay = atoi(host_env_str("MVC2_FREEPLAY")) != 0;
     } else {
-        host_freeplay = host_env_str("MVC2_FRAMES") == NULL && config_get("freeplay") != NULL &&
+        host_freeplay = !host_scripted_run() && config_get("freeplay") != NULL &&
                         strcmp(config_get("freeplay"), "on") == 0;
     }
 #ifdef MVC2_NETPLAY

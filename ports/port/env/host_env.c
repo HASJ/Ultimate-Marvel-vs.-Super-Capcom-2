@@ -287,6 +287,12 @@ const HOST_ENV_ROW host_env_rows[] = {
 
 const unsigned host_env_nrows = (unsigned)(sizeof host_env_rows / sizeof host_env_rows[0]);
 
+/* the run leaves the player's files alone (mvc2.cfg's unlocks, the memory card, the clock, message boxes): MVC2_FRAMES is set. Not
+   host_test_run (the window), which a measuring run or MVC2_HEADLESS also makes true with no MVC2_FRAMES */
+int host_scripted_run(void) {
+    return host_env_str("MVC2_FRAMES") != NULL;
+}
+
 /* a name the table lacks, answered from the environment, once per name (a patch DLL may ask for one) */
 #define STRAY_MOST 32
 static struct {

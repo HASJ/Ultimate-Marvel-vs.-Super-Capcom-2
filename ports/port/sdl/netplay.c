@@ -38,7 +38,7 @@ static void wait_ms(int ms) {
 
 /* the screens, not a test run's */
 static int screens(void) {
-    return win != NULL && host_env_str("MVC2_FRAMES") == NULL;
+    return win != NULL && !host_scripted_run();
 }
 
 /* drawn again only when something changed: a frame shown waits for the display, which the ping would count */

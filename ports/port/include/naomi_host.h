@@ -318,7 +318,8 @@ int game_take(int dc);              /* netplay: the other side's version, when i
 uint64_t game_data_id(void);        /* netplay: the running game's data, the same where the data is */
 const char* game_title(void);
 void pace_set_rate_scale(double scale);
-int host_is_headless(void);
+int host_test_run(void);            /* a test run: the window hidden, the soft renderer, no audio or gamepad (MVC2_FRAMES, MVC2_HEADLESS, a check flag, a measuring run); host_scripted_run (port/env/host_env.h) is the other predicate */
+#define host_is_headless host_test_run  /* its old name */
 void host_netplay_open(void);
 void host_front_open_netplay(void);
 /* memory the caller can do without: NULL when there is none. On the 3DS any other allocation that fails stops

@@ -308,13 +308,13 @@ int buInit(int capacity, int drives, void* work, void (*func)(void)) {
     (void)work;
     ndone = 0;
     complete = NULL;
-    present = !netplay_locked && (drives & 1) && !host_saves_off && (host_env_str("MVC2_FRAMES") == NULL || host_env_str("MVC2_VMU") != NULL);
+    present = !netplay_locked && (drives & 1) && !host_saves_off && (!host_scripted_run() || host_env_str("MVC2_VMU") != NULL);
     keep = present;
     later = host_env_str("MVC2_VMU_LATER") != NULL && atoi(host_env_str("MVC2_VMU_LATER")) != 0;
     format();
     if (keep) {
         snprintf(path, sizeof path, "%s",
-                 host_env_str("MVC2_FRAMES") != NULL ? host_env_str("MVC2_VMU") : host_save_path("vmu_save_A1.bin"));
+                 host_scripted_run() ? host_env_str("MVC2_VMU") : host_save_path("vmu_save_A1.bin"));
         f = fopen(path, "rb");
         if (f != NULL) {
             if (fread(card, sizeof card, 1, f) != 1) {

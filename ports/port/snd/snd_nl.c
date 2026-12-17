@@ -99,7 +99,7 @@ int snd_enabled(void) {
                            cli_get_opt("join") != NULL || cli_get_opt("spectate") != NULL ||
                            host_is_netplay_canonical() ||
                            host_env_str("MVC2_NETPLAY") != NULL;
-            sound_on = keep_snd || host_env_str("MVC2_FRAMES") == NULL || host_env_str("MVC2_WAV") != NULL;
+            sound_on = keep_snd || !host_scripted_run() || host_env_str("MVC2_WAV") != NULL;
         }
         snd_log = host_env_str("MVC2_SNDLOG") != NULL;
     }

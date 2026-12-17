@@ -113,7 +113,7 @@ static int select_req[2];   /* a test run's "select" press */
 static int test_run;        /* MVC2_FRAMES or headless run: no focus steal, press list only */
 static int console_read = 1;    /* stderr outlives the game: a file, a pipe or the terminal it was started from */
 
-int host_is_headless(void) {
+int host_test_run(void) {
     return test_run;
 }
 
@@ -602,7 +602,7 @@ static int holds_only(void) {
 /* after mvc2.cfg is read: its rate, and each frame's sound as long */
 static void pace_init(void) {
     /* a test run (MVC2_FRAMES, or a headless one) is unpaced unless MVC2_FPS asks */
-    frame_rate = (test_run || host_env_str("MVC2_FRAMES") != NULL) && host_env_str("MVC2_FPS") == NULL ? 0 : config_rate();
+    frame_rate = (test_run || host_scripted_run()) && host_env_str("MVC2_FPS") == NULL ? 0 : config_rate();
     snd_set_rate(frame_rate);
 }
 
