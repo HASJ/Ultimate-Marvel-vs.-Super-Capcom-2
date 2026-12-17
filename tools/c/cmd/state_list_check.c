@@ -22,8 +22,9 @@
 #include "mod_version.h"
 #include "util.h"
 
-/* the unlisted bss the build has when this was written (bytes). F60 (the preview buffer, 2.88 MB) lowers it. */
-#define MAX_UNLISTED 3200000u
+/* the unlisted bss the build has when this was written (bytes), with some room; the select screen's buffer (2.88 MB) is
+ * skipped in state_mod.c (F60) */
+#define MAX_UNLISTED 300000u
 
 typedef struct {
     uint32_t id, size;

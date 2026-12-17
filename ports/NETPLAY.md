@@ -132,6 +132,13 @@ shows in the number of bytes. `tools/c/build/state_list_check` (run by the port'
 the build's names and prints the largest unlisted variables. `MVC2_STATE_MIN=file` tries a list without a rebuild (the
 supplement is still appended), and `MVC2_STATE_MIN_CHECK=1` logs each range that differs when a frame is saved again.
 
+The select screen's preview keeps the two characters' files in a 2.88 MB buffer (`sel_preview_buf`, `src/select.c`);
+it and the tag `sel_preview_held` (which file each half holds) are skipped, so a saved state is 0.43 MB and not 3.3 MB.
+A rollback puts back the preview's type and work but not the file, so `sel_preview_set` loads the file again when the tag
+says the buffer holds another, and puts back `gd_drv_req` that the load sets and clears (the first run did not load
+there, and a load is not otherwise free of effect on the state: the checksum found it). A new load in game code that a
+rollback may run again has the same duty.
+
 ## Safety
 
 - Nothing from the network is loaded as state or handed to the game's code. A peer only sends checked handshake

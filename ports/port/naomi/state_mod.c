@@ -17,12 +17,17 @@
 
 const char state_mod_text[] =
     /* rewritten in full before they are read, so not kept. The label's keys go with its picture: a key restored
-       without the picture could match one drawn later. (sel_preview_buf is not among them: F60) */
+       without the picture could match one drawn later. */
     "mod skip b:dm0c_menu:dm0c_netplay_texels#0\n"
     "mod skip b:sel_label:sel_label_texels#0\n"
     "mod skip b:sel_label:sel_label_key#0\n"
     "mod skip b:sel_label:sel_label_loaded#0\n"
     "mod skip b:sel_label:sel_title_made#0\n"
+    /* the select screen's two character files (2.88 MB): not kept, and the tag of which file each holds goes with it, so
+       that sel_preview_set (src/select.c) loads the file again when a rollback has put back a type the buffer no longer
+       holds. Both are written by that code alone */
+    "mod skip b:select:sel_preview_buf#0\n"
+    "mod skip b:select:sel_preview_held#0\n"
 
     /* the mod's gameplay statics, which play decides and the peers must agree on. pds_victims holds a token made from
        a pointer (pl_pds.c): it is equal on both peers only because the checksum makes the pointers alike (same_word).

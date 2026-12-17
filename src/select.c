@@ -192,6 +192,11 @@ Sint32 def_team_tbl[2][3] = {
 
 #if defined(HOST_PORT) && !defined(__3DS__)
 static Uint8 sel_preview_buf[2][0x160000];
+/* the file each side's buffer holds, plus 1 (0: none). GekkoNet's state leaves the buffer and this tag out (mod skip,
+   ports/port/naomi/state_mod.c) and puts back the rest, so after a rollback sel_preview_type and sel_preview_w name a
+   file that the buffer may no longer hold: sel_preview_set loads it again when the tag says so */
+static Uint8 sel_preview_held[2];
+extern Sint32 gd_drv_req ;	/* system.c: the drive is busy; the again-load leaves it as the state has it */
 #else
 static Uint8 *sel_char_cache[64];
 #endif
@@ -232,7 +237,9 @@ static Uint8 *sel_preview_load( Uint8 side, Uint8 type )
 	src = SEL_FILE_PART( 0x0dd00000, type ) ;
 	Meltw( src, ( Uint16 * )( buf + 0x130000 ) ) ;
 #endif
-#if !(defined(HOST_PORT) && !defined(__3DS__))
+#if defined(HOST_PORT) && !defined(__3DS__)
+	sel_preview_held[side] = ( Uint8 )( type + 1 ) ;
+#else
 	sel_char_cache[type] = buf ;
 #endif
 	return buf ;
@@ -276,6 +283,17 @@ static void sel_preview_set( Uint8 side, Sint8 type, Sint8 color )
 		sel_preview_type[side] = type ;
 		sel_preview_col[side] = -1 ;
 	}
+#if defined(HOST_PORT) && !defined(__3DS__)
+	else if( sel_preview_held[side] != ( Uint8 )( type + 1 ) ){
+		/* a rollback put back the type and the work, not the file (sel_preview_held): the buffer reads the same again.
+		   That is not a game event (the first run did not load here), so what a load leaves in the game's state is put
+		   back: gd_drv_req, which file_read sets and clears and gd_door_ck then polls */
+		Sint32 req = gd_drv_req ;
+		Uint8 *again = sel_preview_load( side, ( Uint8 )type ) ;
+		gd_drv_req = req ;
+		if( !again ) return ;
+	}
+#endif
 	if( sel_preview_col[side] != color ){
 		w->load_color = color ;
 		col_set( ( Uint16 * )w->col_adrs + color * 0x80, w->col_no, 8 ) ;
