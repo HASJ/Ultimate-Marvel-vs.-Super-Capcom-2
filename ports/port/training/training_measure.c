@@ -23,6 +23,7 @@
 #include "patch_dll.h"
 #include "rd.h"
 #include "replay.h"
+#include "savestate.h"
 #include "sdl_front.h"
 #include "training.h"
 #include "training_dummy.h"
@@ -30,6 +31,8 @@
 #include "training_pick.h"
 
 extern void sdl_audio_step_silent(void);
+extern void sdl_audio_notify_rollback(void);
+extern void host_present_count_reset(void); /* ports/port/sdl/main_sdl.c: the next frame drawn is number 1 again */
 
 /* The room of a job's input and setup fields (tm_parse_jobs refuses a longer one: JOBERR <id> field too long) and of a line of
    the job file (TM_LINE; a longer line is refused the same way). A recording's input is a long chain of tokens (20 `h:2:3:LK,w:12`
@@ -101,6 +104,7 @@ static FM_STATE                 g_fm;
 static int                      g_have_snap;
 static int                      g_p1_wn, g_p2_wn;
 static int                      g_boot_ok;
+static SAVESTATE*               g_clean; /* the game's whole state as tm_boot left it, before the run's first reset: every job starts from it (tm_job_clean) */
 static int                      g_trace; /* the job being measured is traced: one line per frame (see tm_trace_job) */
 static int                      g_trace_want; /* MVC2_MEASURE_TRACE is set */
 static FILE*                    g_trace_f;    /* MVC2_MEASURE_TRACE=<path>: the trace goes to that file (appended) instead of stderr, which
@@ -486,14 +490,14 @@ static void tm_observe(void) {
 
 /* MVC2_MEASURE_SHOT=n[,limit]: a measurement draws no frames (rd_discard), so a picture of a special move needs this. During the
    first special P1 performs in each job, every nth tick is drawn: with MVC2_SHOT=1,2,3,... those frames are shot_1.bmp, shot_2.bmp
-   and so on, in order (the count of frames drawn, not of ticks); at most `limit` (default 40) in the whole run. The trace says which
+   and so on, in order (the count of frames drawn, not of ticks); at most `limit` (default 40) in each job. The trace says which
    tick each one is.
    The setup token shot:<every>:<limit>[:<start tick>] gives a job its own (tm_shot_job): every nth tick, at most `limit` frames in
    this job, from the start tick on (a probe's tick, counted from the input's first as the SHOT lines count it; a special's tick
-   in a job that is not a probe). The frame numbers go on from the job before (g_shot_count is the run's), so each job's files
-   are shot_<n>.bmp of its own: MVC2_SHOT lists them all, the game's screenshot (main_sdl.c shot_due) names a file by the
-   number of frames drawn since the run began and a number twice would overwrite it. A job without the token has the
-   environment's shots, as before. */
+   in a job that is not a probe). Every job's frames are numbered from 1 (tm_shot_job: g_shot_count and the front end's count of
+   frames drawn start again, host_present_count_reset): the front end's screenshot (main_sdl.c shot_due) names a file by that
+   count, so a job's shots are shot_1.bmp on whatever the jobs before it drew and write over their files of the same numbers.
+   A job without the token has the environment's shots, numbered the same way. */
 static int g_shot_every;    /* n; 0 off */
 static int g_shot_limit = 40;   /* the environment's limit, for the whole run */
 static int g_shot_env_every;    /* the environment's n */
@@ -606,7 +610,8 @@ static void tm_shot_init(void) {
     g_shot_count = g_shot_next = g_shot_in = g_shot_exec = g_shot_k = 0;
 }
 
-/* The shots of the job about to run (tm_measure_job): the setup's shot:<every>:<limit>[:<start>] or else the environment's.
+/* The shots of the job about to run (tm_measure_job): the setup's shot:<every>:<limit>[:<start>] or else the environment's,
+   counted from 1 whatever the jobs before drew (a warm-up job no longer needs shot:1:1 to leave the numbers to the next one).
    tm_f5_check has already refused a malformed token. A job's own shots need MVC2_SHOT to list their numbers, or they are drawn
    and not saved: that is an F5ERR line, not a silence. rd_discard goes back to 1 so that a job without shots draws nothing,
    whatever the job before left it at. */
@@ -620,6 +625,8 @@ static void tm_shot_job(const TM_JOB* job) {
     g_shot_every = g_shot_env_every;
     g_shot_cap = g_shot_limit;
     g_shot_start = 0;
+    g_shot_count = 0; /* a job's frames are numbered from 1: the front end's count of frames drawn (the file's number) starts again with it */
+    host_present_count_reset();
     while (p != NULL && p != job->setup && p[-1] != ',') {
         p = strstr(p + 1, "shot:");
     }
@@ -3832,8 +3839,68 @@ static void tm_down_outcome(const TM_JOB* job, TM_RESULT* res) {
     }
 }
 
+/* Every job starts as clean as the run's first. What a pass leaves behind in the game is more than the fields a token wrote: the
+   random numbers, the frame counters (Sys->game_timer0's parity decides which side the game handles first, src/pl_team.c:442),
+   the computer's flag a `set:` handed P2 (cpu_flag), the training's options, the gauge. The run's first reset is also not the
+   later ones: training_host_frame reseeds the random numbers and zeroes game_timer0 only once the harness has set the turbo
+   bypass (src/dc/training_api.c), so a first job started from the boot's own state and the jobs after it from
+   the reseeded one (the p2at back press that guarded in the first job and not in the second, bead 0cra.41 and the first-job
+   parts of 0cra.40). So the game's whole state (savestate_save, the one the training's slots keep) is taken at the end of
+   tm_boot, before the first reset, and each job, the first too, loads it back, the way the training's own state load does
+   (training_slot_load): the game starts every job where the first one started. The port's side follows: the dummy's options and
+   its runtime go back to the defaults, the harness's per-pass variables to their start values, and the front end's count of
+   frames drawn to 0 (a job's shots are numbered from 1, tm_shot_job). Returns 1 when the job starts clean, else 0 with an F5ERR
+   line (no state was saved, or the load was refused) and the job runs from where the jobs before it left the game.
+   A sweep's pass (a later feature) calls this too: one function is what "a fresh job" means. The trace gets `CLEAN game_hash=<hex>`
+   (savestate_game_hash, the game's RAM and data after the load), the same at every job's start. */
+static int tm_job_clean(const TM_JOB* job) {
+    int ok = 0;
+
+    if (g_clean == NULL) {
+        tm_f5_err(job, "clean: no game state was kept at the boot, the job starts from where the jobs before it left the game");
+    } else if (!savestate_load(g_clean)) {
+        tm_f5_err(job, "clean: the game refused the state kept at the boot, the job starts from where the jobs before it left the game");
+    } else {
+        sdl_audio_notify_rollback();
+        ok = 1;
+    }
+    training_dummy_set_defaults();
+    training_dummy_set_persist(0); /* the dummy's runtime and its random numbers back to the run's start */
+    g_have_snap = 0;
+    g_air_dummy = 0;
+    g_hover = g_hover_held = g_hover_done = 0;
+    g_lie = g_lie_held = g_lie_done = 0;
+    g_p2_bits = 0u;
+    g_p2tag_at = g_p2mash_at = g_pbgc_delay = g_onhit_at = -1;
+    g_p2tag_k = g_pbgc_k = g_onhit_k = -1;
+    g_pbgc_push = 0;
+    g_p2at_n = 0;
+    g_dash_at = g_dash_cnt = g_dash_wait = g_dash_gap = 0;
+    g_on_n = g_set_n = g_on_due_n = 0;
+    g_on_bypass = 0;
+    g_set_err_done = 0;
+    g_probe_k = -1;
+    g_rec = NULL;
+    g_control_phase = -1;
+    g_control_entry = 0;
+    g_fill_held = 0;
+    g_auto_gauge = 1; /* the state kept at the boot has the auto gauge on */
+    g_air_close = 0;
+    g_chain_tight = 0;
+    g_lead_ticks = 0;
+    memset(&g_tr, 0, sizeof g_tr);
+    if (ok && g_trace) {
+        fprintf(tm_trace_out(), "CLEAN game_hash=%016llx\n", (unsigned long long)savestate_game_hash());
+    }
+    return ok;
+}
+
 static void tm_measure_job(const TM_JOB* job, TM_RESULT* res) {
     g_trace = g_trace_want && tm_trace_job(job);
+    if (g_trace) {
+        fprintf(tm_trace_out(), "JOB %02x %s input=%s guard=%s setup=%s\n", job->char_id, job->move_id, job->input, job->guard, job->setup);
+    }
+    tm_job_clean(job); /* before the watch and the effect trace are handed over: the load puts back the patch's own, which has neither */
     tm_watch_arm();
     tm_ef_arm();
     if (g_wf_poll) {
@@ -3843,9 +3910,6 @@ static void tm_measure_job(const TM_JOB* job, TM_RESULT* res) {
         if (g_api != NULL && g_api->get_char_state != NULL) {
             g_api->get_char_state(0, MVC2_CS_WORK_FAIL, &da, &db); /* the failures of the job before are not this job's */
         }
-    }
-    if (g_trace) {
-        fprintf(tm_trace_out(), "JOB %02x %s input=%s guard=%s setup=%s\n", job->char_id, job->move_id, job->input, job->guard, job->setup);
     }
     g_shot_exec = 0;
     g_shot_in = 0;
@@ -3919,6 +3983,7 @@ static int tm_boot(const int p1_team[3], const int p2_team[3], const int p1_type
     rd_discard = 1;
     training_clear_slots();
     training_dummy_set_defaults();
+    training_dummy_set_persist(0); /* the dummy's runtime and random numbers as at the run's start (the character's first job is as clean as the run's) */
     training_dummy_reset_runtime(1);
 
     why = training_pick_teams_typed(p1_team, p2_team, p1_type, p2_type);
@@ -3944,6 +4009,17 @@ static int tm_boot(const int p1_team[3], const int p2_team[3], const int p1_type
         prog->match->get_info(&mi);
         host_log("MEASURE_MOVELIST types p1=%d,%d,%d p2=%d,%d,%d", mi.p1_assist[0], mi.p1_assist[1], mi.p1_assist[2], mi.p2_assist[0],
                  mi.p2_assist[1], mi.p2_assist[2]);
+    }
+    /* the state every job of this character starts from (tm_job_clean): the fight as the boot leaves it, before the first reset */
+    if (g_clean == NULL) {
+        g_clean = savestate_alloc();
+    }
+    if (g_clean == NULL || !savestate_save(g_clean)) {
+        tm_log_fail("boot", "the game state could not be kept: the jobs do not start clean");
+        if (g_clean != NULL) {
+            savestate_free(g_clean);
+            g_clean = NULL;
+        }
     }
     g_boot_ok = 1;
     return 1;
@@ -4403,6 +4479,10 @@ int training_measure_run_cli(const char* jobs_path, const char* out_path) {
     }
     fclose(out);
     g_out_f = NULL;
+    if (g_clean != NULL) {
+        savestate_free(g_clean);
+        g_clean = NULL;
+    }
     free(jobs);
     if (g_trace_f != NULL) {
         fclose(g_trace_f);

@@ -103,6 +103,13 @@ void host_set_input(const HOST_INPUT* in) {
 }
 
 static unsigned presented;
+
+/* The measuring harness (training_measure.c) starts each job's frames at number 1: a frame saved is shot_<presented>.bmp, so the
+   count goes back to 0 at a job's start and a job's `shot:` frames are shot_1.bmp on, whatever the jobs before drew */
+void host_present_count_reset(void) {
+    presented = 0;
+}
+
 static int switch_req;      /* F9 */
 static int coin_req;
 static int pause_req;       /* MVC2_PRESS's pause: a test's own, the pause kept MVC2_PAUSE_TURNS (60) turns */
