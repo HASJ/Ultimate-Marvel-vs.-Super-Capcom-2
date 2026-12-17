@@ -559,6 +559,16 @@ tools/c/build/move_editor_bench.exe --repo . 05 0e 05   # the load bench (below)
 - [backup_git](docs/lib/backup_git.md): The editor's backups (`BackupManager`), its git helper (`GitManager`) and `rebuild_pc_port`
 - [field_bits](docs/lib/field_bits.md): The bit helpers of the editor's form handlers
 - [src_patch](docs/lib/src_patch.md): The writers that change one gameplay constant in the game's C source and nothing else
+- [char_props](docs/lib/char_props.md): A character's movement and body properties in the game's C source
+- [nml_cancels](docs/lib/nml_cancels.md): The per-move normal-into-normal cancel rules
+- [shot_props](docs/lib/shot_props.md): A shot file's speed assignments (`ew->spd.x`, `ew->spd.y`)
+- [src_stage](docs/lib/src_stage.md): The editor's source edits: assist moves and levels, team hypers, counters, and the staged copy they go through
+- [override_edit](docs/lib/override_edit.md): Where each kind of move (normal, command normal, special, hyper, throw) keeps its edits
+- [editor_data](docs/lib/editor_data.md): The movelist pipeline's view of one character, built from the editor's input
+- [keymap](docs/lib/keymap.md): The editor's keyboard shortcuts as one table, with no Tk
+- [session](docs/lib/editor_session.md): What the editor keeps between runs and how it meets the display, with no Tk
+- [state_groups](docs/lib/state_groups.md): The rows of the editor's Action / State dropdown
+- [flash_call](docs/lib/flash_call.md): The routine call that starts a hyper's super freeze
 
 ### Programs (`cmd/`)
 
@@ -582,89 +592,6 @@ tools/c/build/move_editor_bench.exe --repo . 05 0e 05   # the load bench (below)
 - [gen_sound_names](docs/cmd/gen_sound_names.md): Fills the sound names files from where each sound is used
 - [gen_source_map](docs/cmd/gen_source_map.md): Writes `docs/source_map/`, the map of the source names
 
-- `char_props`: `tools/move_editor/char_props.py`, a character's movement and body properties in the game's C source:
-  the per-character tables of `src/chrmove.c` and `src/chrdef.c` (with names, units, scales, read sites and descriptions), the jumps stepped in float32, and the literal speeds and frames of the character's dash, own air dash, Morrigan's and Ken's air dash tables and Sentinel's flight;
-  the writers `set_property`, `set_constant` and `apply_change` change one number through `src_patch`'s file helpers.
-  A failure is false with the Python's exception class and text in a `SrcPatchErr`; where it differs from the Python is listed in `char_props.h`.
-  The suite `char_props` holds 13 of the 15 cases of `test_char_props.py` and the case of `test_copied_tables.py`, on copies under `test_tmp()`; of the two others, the stage case is in the suite `src_stage` and the last needs a headless run of the port.
-- `nml_cancels`: `tools/move_editor/nml_cancels.py`, the per-move normal-into-normal cancel rules in the `NML_CANCEL_RULES_BEGIN` / `NML_CANCEL_RULES_END` region of `src/pl_com.c`:
-  `read_rules` and `set_rules` (which replaces one character's rows and keeps every other row as it is, CRLF and the `0xff` terminator included; `apply_change` is the `SrcOp("nml", ...)` of `src_stage`), `format_rule` (which refuses a comment the region cannot hold, as `c_data_comment_problem` says),
-  a character's `normals` (the eighteen plain ones and the command normals of `frame_data_cmd`, each with its direction classes and the records it runs), `expand_sources`, `names_for` / `rules_from_names` and `warnings`.
-  A failure is false with the Python's exception class and text in a `SrcPatchErr`;
-  where it differs from the Python (bytes, not Unicode, for strip and the patterns; the texts of read and write failures; a NUL byte stops the program; the move names are read from the given root, so a root without every `include/plXX_def.h` stops the program) is listed in `nml_cancels.h`.
-  The suite `nml_cancels` holds 22 of the 28 cases of `test_nml_cancels.py`, on copies under `test_tmp()`; the six StageTests are in the suite `src_stage`.
-- `shot_props`: a shot file's speed assignments (`ew->spd.x`, `ew->spd.y` in `src/shlXX_YY.c` and `src/plsXX_YY.c`), each called a number, a table or computed (the Projectiles tab's Speed part);
-  the ones that are one plain literal are named by their function and their place among its assignments of the axis,
-  and `shot_props_set_speed` writes a new value into one through `src_patch`'s file helpers (only the sign and the number change; a value equal to the literal's keeps its text, another keeps its form: an integer while whole, a float with the literal's count of decimals and its f),
-  refusing a literal whose value is not the one read, with the file and the line.
-  The suite `shot_props` runs every literal of the cast's 351 shot files (Abyss left out) to another value and back on copies, byte equal afterwards, and prints the counts per file (148 files have at least one literal; 859 literal lines, 118 other numbers, 6 tables, 1412 computed).
-- `src_stage`:
-  `tools/move_editor/src_stage.py`,
-  the editor's source edits (assist moves and levels, team hypers, counters, entry offsets, assist types, timer lengths, character properties and constants, normal cancel rules, and, beyond the Python, the literal speeds of shot files:
-  a "shot" op through `shot_props`) staged as ops on a private mirror of the character's source files (its shot files `src/shlXX_*.c` and `src/plsXX_*.c` too: `src_stage_files_at`) in the temp folder until Save.
-  The readers show the mirror's values; `preflight` replays the ops on a fresh copy, `backup_files` lists the real files a commit writes, and `commit` replays the ops on the real source with the writers of `src_patch`, `char_props` and `nml_cancels`.
-  A failed `reset` keeps the staged ops.
-  The stage files and the character's own header are copied by `CopyFileA` (the copies are plain files: read-only, hidden and system are cleared), each source file's size and write time is noted when it is copied (`SrcStageStamp`), each copy's write time is set to the time of the copy (`touch_now`),
-  and the stamp records that copy time;
-  the remaining non-stage `include/plXX_def.h` headers (read-only: neither the stage writers nor Save/Test in Game write or copy onto them) are hardlinked via `CreateHardLinkA` when on the same NTFS volume and the source is plain (keeping the source's write time untouched;
-  `linked` is set in `SrcStageStamp`, and `util_write_bytes` breaks multi-link files via temp + `MoveFileExA(..., MOVEFILE_REPLACE_EXISTING)` before writing so repo files stay untouched),
-  falling back to `CopyFileA` across volumes or non-plain attributes.
-  `src_stage_open` is timed in the sub-spans `stage.mkdir`, `stage.list`, `stage.copy` (and the line `stage.copy.files=N.bytes=M.links=K`) and `stage.discard` (`src_stage_close`: the rename to trash; the removal is the worker's and is not timed).
-  After it clears the readers' caches for the mirror (`char_props_forget_root`, `frame_data_clear_source_caches`), `src_stage_close` forgets the thread's first-read states of the mirror's files (`input_log_forget_prefix`):
-  every open makes a new folder, so without it each reload (Ctrl+R) would leave its paths in the table; the states of the repository's files stay, and `src_stage_park` forgets none (a parked mirror is read again).
-  `test_closing_a_stage_forgets_its_mirror_states` opens, reads and closes a stage five times and checks that the table grows while the stage is open and is back to its size after each close, and that a repository file edited afterwards is still noted with its first-read state.
-  A stage with no staged op can be parked (`src_stage_park`: the readers' caches for its folder go, as at a close) and used again (`src_stage_reuse`:
-  true when every file the copy listed has the size and write time it had and its mirror copy is there with that size and the write time the stamp recorded for the copy (so a mirror file written again is not current), and no op is staged;
-  `nav_open_stage` also requires the stage's root and character to be the load's; the readers' caches are emptied as at an open; `src_stage_files_copied` counts the files copied by the process, for the tests).
-  The editor does this for a kept character (`nav_open_stage`, `app_load_char`): a switch back that is taken from the store costs the stat of about 140 files (`nav_read.stage` 6 ms against 100 ms for the copy of 72 files, 0.8 MB, that a first load makes).
-  Where it differs from the Python is listed in `src_stage.h`: above all, the mirror also holds every `include/plXX_def.h`, because the C move names are read under the root they are given.
-  `frame_data_timer_source_files` gives it the names of a character's timer sources.
-  The suite `src_stage` holds the stage cases of `test_char_props.py`, `test_frame_data.py`, `test_editor.py` and `test_nml_cancels.py` that need no Tk, and checks the normals of `nml_cancels` on a mirror against the real root,
-  the reuse of a parked stage (only while every source and mirror file is as the copy left it) and the sweep (an orphan and a trash folder are removed, a stage's own mirror and other folders are not, folders younger than the age are not; a folder of the older prefix, `mvc2_src_pl*`, is never taken,
-  new or dated 1981; a helper process of the test exe holds a stage, the sweep spares it, and after the helper is killed a sweep (tried for up to 2 s) removes it, another helper checks that exit waits for 40 mirrors to be removed, a mirror held open without delete sharing keeps its name, emptied,
-  until closed, a junction inside an orphan or named like a mirror is not followed, and copied files get the copy's write time).
-  - Omega Red's Character workspace has a **Carbonadium Coil** group for the four integer drain amounts in `src/shl30_01.c:shl30_01_dm`: health restored (1), victim health lost (2), meter gained (1), victim meter lost (2), per drain event.
-    The source uses punch for health and kick for meter; the values are shared by the ground and air held-opponent drain routine.
-    The team_type 8 assist auto-throws rather than entering that drain loop (s_pl30.c:coil_hold/coil_act).
-    Health fields accept 0..144 internal units (one full health bar); meter fields accept 0..72 before the optional Dreamcast double-gauge rule.
-    All engine arguments are Sint16, but gauge_add performs only one carry/borrow of 144; the 72 cap preserves a legal gauge remainder even when doubled.
-    This is a conservative gameplay-safe editor limit, not the storage type maximum.
-    The sign of each source argument is retained.
-    An unrecognized drain routine is read-only.
-    Edits are staged with Undo/Redo; Save writes the source file with the usual backup, and Rebuild EXE is required.
-    The game's health cap, recoverable health, and gauge rules still apply; these numbers do not set drain frequency, and `move_preview_build_coil` (`routine_run_coil.c`) consumes staged `coil:*` amounts when running the Carbonadium Coil capture preview.
-- `override_edit`: `tools/move_editor/override_edit.py`, where each kind of move (normal, command normal, special, hyper, throw, combo, assist, follow-up) keeps its name, properties and measure hints in `move_overrides/char_XX.json`, and the edits of that JSON in memory:
-  `describe`, `set_field` (an emptied entry is pruned), `get_traits`, `set_traits` and `traits_text`.
-  A refused edit is false with the Python's `ValueError` text.
-  Where it differs from the Python is listed in `override_edit.h` (a malformed override file stops the program; text is matched as bytes; a NUL byte cuts a string).
-  The suite `override_edit` holds the five cases of `OverrideEditTests` (`test_editor.py`) on moves written out as literals; their checks that rebuild the moves after a write wait for `editor_data`.
-- `editor_data`: `tools/move_editor/editor_data.py`, the movelist pipeline's view of one character built from the move editor's in-memory data, in `lib/editor_data.c` and `editor_data_run.c`:
-  the editor's moves by category (assist links with their THC hypers, forms and form index), `live_row` (a move's row computed again after an edit), the measured table (cached per root, behind a lock), `render_temp_ml`, `write_temp_ml` and `restore_ml` for the temporary page in the game folder,
-  and `measure_and_sync`,
-  which runs `gen_movelists.exe --repo-root R --out-root R --changed --chars XX` (the characters whose inputs changed, plus the one being measured) and then `measure_movelists.exe --chars XX` (with `--cancel-file` when the caller gives one: `measure_and_sync_gated`'s Cancel;
-  exit code 3 with a last line `CANCELLED` is a cancel, false with the message "cancelled" and no copy),
-  hidden in a job object that is ended at the timeout, with every process they started.
-  Where it differs from the Python is listed in `editor_data.h`.
-  The suite `editor_data` runs its pass over the characters (live row = page row = binary-page row, and the rendered page against the file on disk) in process for Ryu (`00`), Strider (`05`) and Sakura (`22`).
-  `EDITOR_DATA_TEST_CHARS=lo-hi` (hex, e.g. `00-0e`) runs that pass alone over a wider range on request; it reports `0a`, `16` and `30`, whose tracked pages and `PL??_DAT.BIN` differ from their sources for five normals.
-  The former Tk app cases are covered by the C editor tests (see `editor/tests/ported_cases.md`).
-- `keymap`: `tools/move_editor/keymap.py`, the move editor's keyboard shortcuts as one table, with no Tk:
-  the keys with their Tk sequences, menu text, scope and the widget classes that keep a key (`keymap_applies`), a sequence as a person writes it (`keymap_seq_text`), a key's sequence for a keysym (`keymap_seq_for`), the clashes between sequences and the groups of the F1 sheet.
-  `keymap_clashes` and `keymap_sheet` take the table as an argument, a clash is one line (`scope seq: id id`, in the order the sequences first appear), a sheet row points to its key in that table, and a NULL id or keysym stands for the Python's `None`.
-  The suite `keymap` holds the cases of `test_keyboard2.py` that need no window (`seq_text`, the clashes, the sheet's groups); the cases on handlers, bindings and menus drive the editor's window and come with it.
-- `session`: `tools/move_editor/session.py`, what the move editor keeps between runs and how it meets the display, with no Tk:
-  the state file read and cleaned (`session_load_state`, `session_clean_state`: a missing, damaged or foreign file remembers nothing, a value of the wrong type is dropped), saved through a temp file and a rename (`session_save_state`),
-  DPI awareness asked of Windows before the first window (`session_enable_dpi_awareness`), the Tk scaling kept in range (`session_sane_scaling`, `session_dpi_factor`), a remembered window moved back on the screen (`session_fit_geometry`) and the old inspector tab names (`session_inspector_tab_name`).
-  `session.h` lists where it differs from the Python:
-  a state file with a number beyond int64 or a lone surrogate escape remembers nothing, a string that is not valid UTF-8 is dropped, the temp file carries the process id, `session_default_path` takes the repository root, paths are ANSI, and the DPI calls are loaded by their full System32 path.
-  The suite `session` holds SessionTests of `test_keyboard2.py` and the `clean_state` cases of Polish14Tests (`test_polish14.py`); the DPI case runs on fakes.
-- `state_groups`: `state_groups.py`, the rows of the editor's Action / State dropdown (`group_actions`, `ternary_links`, the name table `STATE_NAMES`) and the move tree (`_Builder`, `build_move_tree`, `MoveTree`).
-  `build_move_tree` takes the movelist rows (`SgEditorMove`, the 8 fields `_Builder` reads), the throw specs, the throw kinds and the chains as arguments: the editor supplies them through `editor_data` and `frame_data`.
-  The sets `MoveTree.anims()` and `hit_rows()` come back sorted.
-  `state_groups_branch.c` (new C, no Python behind it) splits a move entry into its Ground and Air branches from the catalog's stances and the move's `{ X, jX }` jump table (`state_groups_split_branches`).
-- `flash_call`: `move_editor/flash_call.py`.
-  This is the routine call that starts a hyper's super freeze (`flash_call_find`, with `flash_call_why_none`).
-  It stands on `code_timing` and `csrc`.
 - `shot_hit`: `move_editor/shot_hit.py`.
   `shot_hit.c` holds the shot family, `shot_owner_stop`, `shot_atck_no`, `shot_rearm` and `ShotHit`; `shot_hit_reg.c` holds `_RegInterp` (code_timing's path runner with the overrides of `CtInterpHooks`) and `shot_register_lag`; `shot_hit_priv.h` holds the names the two files share.
   A caller sets `calc_root_set` before an answer.
