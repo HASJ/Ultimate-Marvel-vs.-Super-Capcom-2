@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "../env/host_env.h"
 #include "gl_sdl.h"
 #include "rd.h"
 #include "rd_gl1.h"
@@ -74,7 +75,7 @@ static unsigned target(SDL_Renderer* renderer, int w, int h) {
 }
 
 SDL_Renderer* gl_open(SDL_Window* window) {
-    const char* words = getenv("MVC2_GL1");
+    const char* words = host_env_str("MVC2_GL1");
     SDL_Renderer* renderer = SDL_CreateRenderer(window, "opengl");
     const unsigned char*(GLCALL * get_string)(unsigned);
     if (renderer == NULL) {

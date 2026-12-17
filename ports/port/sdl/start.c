@@ -20,6 +20,7 @@
 #endif
 
 #include "naomi_host.h"
+#include "../env/host_env.h"
 #include "check_flags.h"
 #if defined(_WIN32) && !defined(__3DS__)
 #include "net_ui.h"
@@ -194,7 +195,7 @@ static void resolve_config_paths(void) {
     }
     cfg = cli_get_opt("config");
     if (cfg == NULL || cfg[0] == 0) {
-        cfg = getenv("MVC2_CONFIG");
+        cfg = host_env_str("MVC2_CONFIG");
     }
     if (cfg != NULL && cfg[0] != 0) {
         char resolved[1100];
@@ -364,7 +365,7 @@ int config_region(void) {
 
 /* log = off in mvc2.cfg, or MVC2_LOG=off for a run (env.txt on the 3DS and PSP): no log written */
 int config_log_off(void) {
-    const char* e = getenv("MVC2_LOG");
+    const char* e = host_env_str("MVC2_LOG");
     if (e == NULL) {
         e = config_get("log");
     }
@@ -385,7 +386,7 @@ const char* config_get(const char* key) {
    a frame each field), dc (858 by 525 at 27 MHz, the default) or 57 to 61; MVC2_FPS, for a test, any (0 as fast as
    it goes) */
 double config_rate(void) {
-    const char* fps = getenv("MVC2_FPS");
+    const char* fps = host_env_str("MVC2_FPS");
     const char* r = config_get("rate");
     double hz;
     if (fps != NULL) {
@@ -496,7 +497,7 @@ static void front_tell(const char* title, const char* text) {
     host_log("%s: %s", title, text);
     snprintf(told, sizeof told, "%s", text);
 #ifdef __3DS__
-    if (getenv("MVC2_FRAMES") == NULL) {   /* a test run shows no boxes */
+    if (host_env_str("MVC2_FRAMES") == NULL) {   /* a test run shows no boxes */
         ctr_tell(title, text);
     }
 #elif defined(__PSP__)
@@ -526,7 +527,7 @@ static int ask(const char* const path[MODES]) {
              "Both are here: the arcade's ROM set in %s and the Dreamcast's disc files in %s.\n\n"
              "Which do you want to play? " CONFIG " keeps the choice (mode=); --arcade or --dc picks one for a run.",
              path[ARCADE], path[DC]);
-    if (getenv("MVC2_FRAMES") != NULL) {
+    if (host_env_str("MVC2_FRAMES") != NULL) {
         host_log("%s", text);
         return -1;
     }
@@ -590,7 +591,7 @@ int pick_game(int argc, char** argv) {
     }
     read_config();
     for (i = 0; i < MODES; i++) {
-        path[i] = getenv(modes[i].env) != NULL ? getenv(modes[i].env)
+        path[i] = host_env_str(modes[i].env) != NULL ? host_env_str(modes[i].env)
                   : beside_exe(config_get(modes[i].name) != NULL ? config_get(modes[i].name) : modes[i].folder, folder[i],
                                                sizeof folder[i]);
         if (arg != NULL && (flag == i || flag < 0)) {
@@ -619,7 +620,7 @@ int pick_game(int argc, char** argv) {
     }
     if (flag >= 0) {
         mode = flag;
-    } else if (missing[ARCADE] == NULL && missing[DC] == NULL && getenv("MVC2_FRAMES") != NULL) {
+    } else if (missing[ARCADE] == NULL && missing[DC] == NULL && host_env_str("MVC2_FRAMES") != NULL) {
         mode = ARCADE;
     } else if (missing[ARCADE] == NULL && missing[DC] == NULL) {
         for (i = 0; i < MODES; i++) {
@@ -758,7 +759,7 @@ const char* game_title(void) {
 }
 
 int start_game(void) {
-    const char* unlock = getenv("MVC2_UNLOCK");
+    const char* unlock = host_env_str("MVC2_UNLOCK");
 #ifdef MVC2_NETPLAY
     if (own_mode >= 0 && !net_play()) {
         mode = own_mode;    /* alone again after a session */
@@ -769,24 +770,24 @@ int start_game(void) {
     if (unlock != NULL) {
         host_unlock = atoi(unlock) != 0;
     } else {
-        unlock = getenv("MVC2_FRAMES") == NULL ? config_get("unlock") : NULL;
+        unlock = host_env_str("MVC2_FRAMES") == NULL ? config_get("unlock") : NULL;
         host_unlock = unlock != NULL && strcmp(unlock, "all") == 0;
     }
     {
         /* the arcade board's country, as its BIOS sets it */
-        const char* region = getenv("MVC2_REGION");
+        const char* region = host_env_str("MVC2_REGION");
         int i;
-        host_country = region == NULL && getenv("MVC2_FRAMES") == NULL ? config_region() : 1;
+        host_country = region == NULL && host_env_str("MVC2_FRAMES") == NULL ? config_region() : 1;
         for (i = 0; region != NULL && i < REGIONS; i++) {
             if (strcmp(region, region_name(i)) == 0) {
                 host_country = i;
             }
         }
     }
-    if (getenv("MVC2_FREEPLAY") != NULL) {
-        host_freeplay = atoi(getenv("MVC2_FREEPLAY")) != 0;
+    if (host_env_str("MVC2_FREEPLAY") != NULL) {
+        host_freeplay = atoi(host_env_str("MVC2_FREEPLAY")) != 0;
     } else {
-        host_freeplay = getenv("MVC2_FRAMES") == NULL && config_get("freeplay") != NULL &&
+        host_freeplay = host_env_str("MVC2_FRAMES") == NULL && config_get("freeplay") != NULL &&
                         strcmp(config_get("freeplay"), "on") == 0;
     }
 #ifdef MVC2_NETPLAY
@@ -812,7 +813,7 @@ int start_game(void) {
     if (mode == DC) {
         HOST_CRUMB("checking the disc's files");
         /* MVC2_UNPACK_AGAIN=1 (tests): the image unpacked even over its files */
-        int again = getenv("MVC2_UNPACK_AGAIN") != NULL && atoi(getenv("MVC2_UNPACK_AGAIN")) != 0 &&
+        int again = host_env_str("MVC2_UNPACK_AGAIN") != NULL && atoi(host_env_str("MVC2_UNPACK_AGAIN")) != 0 &&
                     dc_image_find(path[mode]) != NULL;
         if (!dc_gd_mount(path[mode]) && (again || dc_disc_missing(path[mode]) != NULL) && !unpack_disc(path[mode])) {
             return 0;
@@ -831,14 +832,14 @@ int start_game(void) {
            MVC2_DC_HOLD=1 says (two threads reading the same files would only fight over the disk). Elsewhere:
            disc_hold (MVC2_DC_HOLD=0 for none) */
 #ifdef _WIN32
-        const char* warm = getenv("MVC2_DISC_WARM");
+        const char* warm = host_env_str("MVC2_DISC_WARM");
         if (warm != NULL ? atoi(warm) != 0 : !host_is_headless()) {
             dc_gd_warm();
         }
 #endif
 #ifdef MVC2_DC_HOLD
 #ifdef _WIN32
-        const char* hold = getenv("MVC2_DC_HOLD");
+        const char* hold = host_env_str("MVC2_DC_HOLD");
         if (hold != NULL && atoi(hold) != 0)
 #endif
         {

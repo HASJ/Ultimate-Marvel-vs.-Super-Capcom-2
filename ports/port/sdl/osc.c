@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "naomi_host.h"
+#include "../env/host_env.h"
 #include "osc.h"
 
 #ifdef _WIN32
@@ -256,21 +257,21 @@ static const HOST_PROGRAM* running(void) {
 
 /* where to send: MVC2_OSC, else mvc2.cfg's osc, as HOST or HOST:PORT (9000); MVC2_OSC_HOST and MVC2_OSC_PORT too */
 static int where(char* host, int size, int* port) {
-    const char* v = getenv("MVC2_OSC");
+    const char* v = host_env_str("MVC2_OSC");
     const char* colon;
     if (v == NULL) {
         v = config_get("osc");
     }
-    if (getenv("MVC2_OSC_HOST") != NULL || getenv("MVC2_OSC_PORT") != NULL) {
-        v = getenv("MVC2_OSC_HOST") != NULL ? getenv("MVC2_OSC_HOST") : "127.0.0.1";
+    if (host_env_str("MVC2_OSC_HOST") != NULL || host_env_str("MVC2_OSC_PORT") != NULL) {
+        v = host_env_str("MVC2_OSC_HOST") != NULL ? host_env_str("MVC2_OSC_HOST") : "127.0.0.1";
     }
     if (v == NULL || *v == 0 || strcmp(v, "off") == 0 || strcmp(v, "0") == 0) {
         return 0;
     }
     colon = strrchr(v, ':');
     *port = colon != NULL ? atoi(colon + 1) : 9000;
-    if (getenv("MVC2_OSC_PORT") != NULL) {
-        *port = atoi(getenv("MVC2_OSC_PORT"));
+    if (host_env_str("MVC2_OSC_PORT") != NULL) {
+        *port = atoi(host_env_str("MVC2_OSC_PORT"));
     }
     snprintf(host, size, "%.*s", colon != NULL ? (int)(colon - v) : (int)strlen(v), v);
     return *port > 0 && *port < 65536;

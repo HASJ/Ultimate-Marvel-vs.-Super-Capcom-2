@@ -14,6 +14,7 @@
 #endif
 
 #include "naomi_host.h"
+#include "../env/host_env.h"
 #include "netplay.h"
 #include "hunt.h"
 #include "input_sdl.h"
@@ -37,7 +38,7 @@ static void wait_ms(int ms) {
 
 /* the screens, not a test run's */
 static int screens(void) {
-    return win != NULL && getenv("MVC2_FRAMES") == NULL;
+    return win != NULL && host_env_str("MVC2_FRAMES") == NULL;
 }
 
 /* drawn again only when something changed: a frame shown waits for the display, which the ping would count */
@@ -125,7 +126,7 @@ int net_connect(SDL_Window* window, int back) {
     win = window;
     back_to_game = back;
     redraw = 1;
-    front.catches_up = getenv("MVC2_NET_FIXED") == NULL || atoi(getenv("MVC2_NET_FIXED")) != 2;
+    front.catches_up = host_env_str("MVC2_NET_FIXED") == NULL || atoi(host_env_str("MVC2_NET_FIXED")) != 2;
 #ifdef MVC2_SDL3
     {
         const SDL_DisplayMode* m = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
