@@ -413,6 +413,7 @@ static void copy_inputs(const char *to)
 {
     link_glob(test_root(), to, "src", "*.c", false);
     link_glob(test_root(), to, "src/dc", "*.c", false);
+    link_glob(test_root(), to, "src/rules", "*.h", false); /* the rows of the rule tables, included in pl_bounce.c and the others */
     link_glob(test_root(), to, "include", "*.h", false);
     link_glob(test_root(), to, "ports/build-dist/disc", "PL*_DAT.BIN", false);
     link_glob(test_root(), to, "tools/move_editor/move_overrides", "char_*.json", true);
@@ -530,6 +531,7 @@ static void check_full_stamps(Trees *t)
         if (text && id == 0x05) t->keys05 = stamp_keys(text);
         free(text);
         CHECK(stamp_has_file(t->out1, id, "/src/pl_bounce.c"));
+        CHECK(stamp_has_file(t->out1, id, "/src/rules/bounce_rules.h")); /* and the row file the bounce rules are read from */
         CHECK(stamp_has_file(t->out1, id, "/ports/build-dist/disc/PL00_DAT.BIN")); /* the reads before the loop */
     }
     check_set(t, NULL, "", "after the full run");
@@ -572,6 +574,12 @@ static void case_selection_shared(const Trees *t)
     check_set(t, NULL, all, "pl_bounce.c touched: all 59");
     edit_undo(&e);
     check_set(t, NULL, "", "pl_bounce.c back as it was");
+
+    /* the bounce rules' row file is read by every build too: an edit of a rule row stales every character */
+    e = edit_start(t->repo, "src/rules/bounce_rules.h", NULL, "\n/* touched by the test */\n");
+    check_set(t, NULL, all, "bounce_rules.h touched: all 59");
+    edit_undo(&e);
+    check_set(t, NULL, "", "bounce_rules.h back as it was");
 
     /* the program at another path (another worktree, a copied exe): its code may differ, so every stamp is out of date */
     {
