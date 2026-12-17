@@ -120,32 +120,15 @@ static void copy_in(const char *rel)
 /* a fresh scratch root: the files Save reads, writes or backs up for pl00 and pl07 */
 static void fresh_root(void)
 {
-    fx_remove_tree(root);
-    util_mkdirs(root);
     static const int ids[2] = {0x00, 0x07};
-    for (int k = 0; k < 2; k++) {
-        static const char *const data[4] = {"data/char_%02x.c", "data/frame_box%02x.c", "data/hit_%02x.c",
-                                            "data/hit_dt%02x.c"};
-        for (int i = 0; i < 4; i++) {
-            char *rel = fx_fmt(data[i], ids[k]);
-            copy_in(rel);
-            free(rel);
-        }
-        StrList files = src_stage_stage_files(ids[k]);
-        for (size_t i = 0; i < files.n; i++) copy_in(files.v[i]);
-        strlist_free(&files);
-    }
-    for (int f = 0; f < SRC_FILE_COUNT; f++) copy_in(src_files[f].slash); /* the game source files of the rule tables: engine files and row files (lib/src_regions.h) */
+    static const char *const files[] = {"ports/build-dist/disc/PL00_DAT.BIN", "tools/move_editor/move_overrides/char_00.json",
+                                        "tools/movelist_measure_jobs/char_00.txt", /* the moves Measure can measure */
+                                        NULL};
+    FxRootSpec spec = {.repo = test_root(), .root = root, .char_ids = ids, .n_char_ids = 2, .files = files};
+    fx_fresh_root(&spec);
     char *shot = in_root("src/shl00_00.c"); /* a shot file of one literal speed (test_save_writes_a_staged_shot_speed) */
     fx_put_file_attrs(shot, SHOT_FILE);
     free(shot);
-    copy_in("ports/build-dist/disc/PL00_DAT.BIN");
-    copy_in("tools/move_editor/move_overrides/char_00.json");
-    copy_in("tools/movelist_measure_jobs/char_00.txt"); /* the moves Measure can measure */
-    char *inc = in_repo("include"), *dinc = in_root("include");
-    fx_copy_tree(inc, dinc);
-    free(inc);
-    free(dinc);
     char *p = in_root("ports/build-dist/mvc2dc.exe");
     fx_put_file_attrs(p, "dummy exe\n");
     free(p);
