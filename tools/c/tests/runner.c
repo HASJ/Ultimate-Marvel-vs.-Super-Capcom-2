@@ -635,7 +635,7 @@ static const char *const fast_suites[] = {
     "flash_call", "form_round_trip", "frame_data", "frame_data_cmd", "gen_build_timing", "gen_render", "ken_dash_cancel", "keymap",
     "mismatch_triage", "move_catalog1", "override_edit", "pl_dat", "pl_spr_pack", "preview_bee", "pyfloat", "pyjson", "pyre",
     "rearm", "routine_run", "routine_run_effects", "routine_run_expr", "routine_run_float", "sel_move_names", "sel_pose",
-    "session", "sha256", "sign_patch", "sound_names", "span", "src_regions", "state_groups", "throw_states", "util",
+    "rule_rows_dump", "session", "sha256", "sign_patch", "sound_names", "span", "src_regions", "state_groups", "throw_states", "util",
     /* move_editor_tests */
     "col_flow", "fold_group", "theme", "tkc", "tkc_events", "tooltip",
 };

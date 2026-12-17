@@ -26,6 +26,8 @@
 #ifndef MVC2TOOLS_SRC_REGIONS_H
 #define MVC2TOOLS_SRC_REGIONS_H
 
+#include "util.h"
+
 typedef enum { SRC_FILE_ACT, SRC_FILE_BOUNCE, SRC_FILE_COM, SRC_FILE_PDS, SRC_FILE_COUNT } SrcFileId;
 
 typedef struct {
@@ -72,5 +74,11 @@ extern const SrcRegion src_regions[SRC_REGION_COUNT];
 
 /* The repo-relative path (forward slashes) of the file a region is in. */
 const char *src_region_path(SrcRegionId id);
+
+/* The text of root/rel (line ends as util_read_text gives them) with every line `#include "rules/NAME.h"` replaced by that
+ * file's text (found beside rel), as the compiler sees a table whose rows are in a file of their own. For a reader that
+ * needs a table's head and its rows in one text (hit_audit, rule_rows). Each file spliced in is pushed to *included as a
+ * repo-relative path (NULL: not wanted). NULL when rel cannot be read; an include that cannot be read stays as it is. */
+char *src_read_spliced(const char *root, const char *rel, StrList *included);
 
 #endif

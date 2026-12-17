@@ -1,7 +1,10 @@
 /* src_regions: see src_regions.h. */
 #include <stddef.h>
+#include <stdio.h>
+#include <string.h>
 
 #include "src_regions.h"
+#include "util.h"
 
 const SrcFile src_files[SRC_FILE_COUNT] = {
     [SRC_FILE_ACT] = {"src/pl_act.c", "src\\pl_act.c"},
@@ -36,4 +39,48 @@ const SrcRegion src_regions[SRC_REGION_COUNT] = {
 const char *src_region_path(SrcRegionId id)
 {
     return src_files[src_regions[id].file].slash;
+}
+
+/* ---- a file's text with its row files spliced in ---- */
+
+
+
+char *src_read_spliced(const char *root, const char *rel, StrList *included)
+{
+    char *path = util_path_join(root, rel), *text = util_read_text(path);
+    free(path);
+    if (!text) return NULL;
+    const char *dir_end = strrchr(rel, '/');
+    size_t dir_len = dir_end ? (size_t)(dir_end - rel) + 1 : 0;
+    StrBuf out;
+    sb_init(&out);
+    const char *p = text;
+    while (*p) {
+        const char *eol = strchr(p, '\n'), *next = eol ? eol + 1 : p + strlen(p);
+        const char *q = p;
+        while (*q == ' ' || *q == '\t') q++;
+        char name[160];
+        int n = 0;
+        if (!strncmp(q, "#include \"rules/", 15) && sscanf(q, "#include \"%159[^\"]\"%n", name, &n) == 1 && n) {
+            char *inc_rel = util_xmalloc(dir_len + strlen(name) + 1);
+            memcpy(inc_rel, rel, dir_len);
+            strcpy(inc_rel + dir_len, name);
+            char *inc_path = util_path_join(root, inc_rel), *inc = util_read_text(inc_path);
+            free(inc_path);
+            if (inc) {
+                sb_puts(&out, inc);
+                if (*inc && inc[strlen(inc) - 1] != '\n') sb_putc(&out, '\n');
+                if (included) strlist_push(included, inc_rel);
+                free(inc);
+                free(inc_rel);
+                p = next;
+                continue;
+            }
+            free(inc_rel);
+        }
+        sb_putn(&out, p, (size_t)(next - p));
+        p = next;
+    }
+    free(text);
+    return sb_take(&out);
 }
