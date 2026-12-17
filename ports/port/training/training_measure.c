@@ -167,6 +167,73 @@ static const char* tm_watch_text(void) {
     return buf;
 }
 
+/* The effect trace (MVC2_MEASURE_EF=<ef_no hex>,...|all): like the watch, the list is parsed by the patch (src/dc/training_api.c
+   tr_ef_set), which reads the game's pool; an item that is not an ef_no is an EFERR line once per run. Each probe tick prints one
+   "E k=<tick> <fields>" line for each live work of the list's effects, and "E k=<tick> more=<n>" for those past 32. */
+static const char* g_ef_spec;         /* MVC2_MEASURE_EF, NULL or empty when no effect trace is asked for */
+static int         g_ef_on;           /* the patch took at least one item of the list for the job being measured */
+static int         g_ef_errs_done;    /* the list's errors are reported */
+static int         g_wf_poll;         /* MVC2_WORK_TRACE is set: the patch keeps the work allocation failures, which a tick prints as WORKFAIL */
+
+static void tm_ef_arm(void) {
+    char err[MVC2_TR_WATCH_ERR];
+    int n;
+
+    g_ef_on = 0;
+    if (g_ef_spec == NULL || g_ef_spec[0] == 0 || g_api == NULL || g_api->set_char_state == NULL) {
+        return;
+    }
+    err[0] = 0;
+    n = g_api->set_char_state(0, MVC2_CS_EF_SET, (int)(intptr_t)g_ef_spec, (int)(intptr_t)err);
+    g_ef_on = n > 0;
+    if (!g_ef_errs_done) {
+        char* line = err;
+        g_ef_errs_done = 1;
+        while (*line != 0) {
+            char* nl = strchr(line, '\n');
+            if (nl != NULL) {
+                *nl = 0;
+            }
+            if (g_out_f != NULL) {
+                fprintf(g_out_f, "EFERR %s\n", line);
+                fflush(g_out_f);
+            }
+            host_log("EFERR %s", line);
+            if (nl == NULL) {
+                break;
+            }
+            line = nl + 1;
+        }
+    }
+}
+
+static int g_probe_k; /* defined below, with its comment */
+
+/* prints the patch's text (lines cut by "\n", from get_char_state kind) each as "<head> k=<tick> <line>" */
+static void tm_print_lines(const char* head, int kind) {
+    static char buf[MVC2_TR_EF_LINES];
+    int a, b;
+    char* line;
+
+    buf[0] = 0;
+    a = (int)(intptr_t)buf;
+    b = (int)sizeof buf;
+    if (g_api == NULL || g_api->get_char_state == NULL || !g_api->get_char_state(0, kind, &a, &b)) {
+        return;
+    }
+    for (line = buf; *line != 0;) {
+        char* nl = strchr(line, '\n');
+        if (nl != NULL) {
+            *nl = 0;
+        }
+        fprintf(tm_trace_out(), "%s k=%d %s\n", head, g_probe_k, line);
+        if (nl == NULL) {
+            break;
+        }
+        line = nl + 1;
+    }
+}
+
 typedef struct TM_TRACK {
     int      p1_attacked;
     int      control_reached;
@@ -664,6 +731,14 @@ static void tm_tick(uint32_t p1_bits) {
                 /* MVC2_MEASURE_WATCH: the chosen fields of the works and the globals, read now, one line after the P2 line */
                 fprintf(tm_trace_out(), "W k=%d%s\n", g_probe_k, tm_watch_text());
             }
+            if (g_ef_on) {
+                /* MVC2_MEASURE_EF: the live works of the chosen effects, after the W line (or the P2 line) */
+                tm_print_lines("E", MVC2_CS_EF_LINES);
+            }
+        }
+        if (g_wf_poll) {
+            /* MVC2_WORK_TRACE: the work allocations that failed since the last tick (src/hit_work.c work_fail_take) */
+            tm_print_lines("WORKFAIL", MVC2_CS_WORK_FAIL);
         }
         if (g_control_phase > 0) {
             /* the control_phase release: P1's phase, whether the phase was seen and whether P1 is released */
@@ -2845,6 +2920,15 @@ static void tm_down_outcome(const TM_JOB* job, TM_RESULT* res) {
 static void tm_measure_job(const TM_JOB* job, TM_RESULT* res) {
     g_trace = g_trace_want && tm_trace_job(job);
     tm_watch_arm();
+    tm_ef_arm();
+    if (g_wf_poll) {
+        char drop[MVC2_TR_EF_LINES];
+        int da = (int)(intptr_t)drop, db = (int)sizeof drop;
+        drop[0] = 0;
+        if (g_api != NULL && g_api->get_char_state != NULL) {
+            g_api->get_char_state(0, MVC2_CS_WORK_FAIL, &da, &db); /* the failures of the job before are not this job's */
+        }
+    }
     if (g_trace) {
         fprintf(tm_trace_out(), "JOB %02x %s input=%s guard=%s setup=%s\n", job->char_id, job->move_id, job->input, job->guard, job->setup);
     }
@@ -3068,6 +3152,10 @@ int training_measure_run_cli(const char* jobs_path, const char* out_path) {
     g_watch_spec = getenv("MVC2_MEASURE_WATCH");
     g_watch_errs_done = 0;
     g_watch_on = 0;
+    g_ef_spec = getenv("MVC2_MEASURE_EF");
+    g_ef_errs_done = 0;
+    g_ef_on = 0;
+    g_wf_poll = getenv("MVC2_WORK_TRACE") != NULL && getenv("MVC2_WORK_TRACE")[0] != '0';
     training_dummy_set_persist(0);
     tm_shot_init();
     {

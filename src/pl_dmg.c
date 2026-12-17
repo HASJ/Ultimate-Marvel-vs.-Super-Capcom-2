@@ -322,10 +322,16 @@ void pl_damage( PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
 		goto armor ;
 	} else if( dm_w->armor_timer_flag && !armor_ck( dm_w ) ){
 armor:
+#ifdef HOST_PORT	/* where the armour branch is decided: the hit line above is printed before the decision (armor_ck changes the armour's count) */
+		if( pl_guard_trace_on() ) host_log( "GUARDTRACE f=%u armor pl%d by_work=%d armor=1 via=%s", host_frame(), dm_w->pl_no, at_w->work_no, dm_w->armor_flag ? "flag" : "timer" ) ;
+#endif
 		armor_back_set( dm_w, at_w ) ;
 		dm_hitmark_set( dm_w, at_w ) ;
 		return ;
 	}
+#ifdef HOST_PORT
+	if( pl_guard_trace_on() ) host_log( "GUARDTRACE f=%u armor pl%d by_work=%d armor=0 via=-", host_frame(), dm_w->pl_no, at_w->work_no ) ;
+#endif
 	if( dm_w->pl_stance != STANCE_DOWN ) pl_dir_set( dm_w ) ;
 	if( !( Rnd() & 1 ) ) dm_voice_req( dm_w ) ;
 #ifdef TARGET_DC	/* the training's dummy, set to guard after the first hit */
@@ -730,6 +736,9 @@ static int guard_ng_ck( PLAYER_WORK *dm_w )
 /*==============================================================*/
 static void armor_guard( PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
 {
+#ifdef HOST_PORT	/* Captain America's shield, Sakura's, Colossus's and Mega Man's: the hit is taken before the hit line, so this is its armor=1 */
+	if( pl_guard_trace_on() ) host_log( "GUARDTRACE f=%u armor pl%d by_work=%d armor=1 via=guard", host_frame(), dm_w->pl_no, at_w->work_no ) ;
+#endif
 	at_w->hit_flag |= HR_ARMOR ;
 	if( at_w->atck_flag & HIT_OWNER ) dm_w->dm_at_w->hit_flag |= HR_ARMOR ;
 	guard_mark_set( dm_w, at_w ) ;

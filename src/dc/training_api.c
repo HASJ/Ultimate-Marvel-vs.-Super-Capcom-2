@@ -29,6 +29,7 @@ int tr_turbo_bypass_host = 0 ;
 #define TR_CLOSE_GAP 120.0f
 #define TR_DEG_ANG( n ) ( ( Sint32 )( ( n ) * 65536.0f / 360.0f + 0.5f ) & 0xffff )
 
+extern int work_fail_take( char *buf, int cap ) ;	/* hit_work.c: the failed work allocations, MVC2_WORK_TRACE */
 extern void training_restart_host( void ) ;
 extern void rnd_set( Uint32 seed ) ;
 extern Uint16 rnd_state_get( void ) ;
@@ -1330,6 +1331,94 @@ static int tr_watch_line( char *buf, int cap )
 	return n < cap ? n : cap - 1 ;
 }
 
+/* The measuring harness's effect trace (MVC2_MEASURE_EF=<ef_no hex>,...|all): the live works of the game's pool whose ef_no is in
+   the list, one line each. A work of the pool is live while it is in one of the 13 lists (Work_chain_top[1] to [13], hit_work.c);
+   a freed one keeps its old fields but leaves its list. The fighters (pl_work[6], chain 0) are not effects and are not listed.
+   MVC2_CS_EF_SET gives the list, MVC2_CS_EF_LINES has the lines written. Reads only. */
+#define TRE_MAX 64	/* items in a list */
+static Uint16 tr_ef_item[TRE_MAX] ;
+static int tr_ef_count ;
+static int tr_ef_all ;
+
+static int tr_ef_set( const char *spec, char *err, int cap )
+{
+	char buf[1024], *tok, *next ;
+	int items = 0 ;
+
+	tr_ef_count = 0 ;
+	tr_ef_all = 0 ;
+	if( err != NULL && cap > 0 ) err[0] = 0 ;
+	if( spec == NULL ) return 0 ;
+	if( strlen( spec ) >= sizeof buf ){ tr_watch_err( err, cap, "list too long", "" ) ; return 0 ; }
+	strcpy( buf, spec ) ;
+	for( tok = buf ; tok != NULL ; tok = next ){
+		const char *p ;
+		unsigned long v = 0 ;
+		int digits = 0 ;
+
+		next = strchr( tok, ',' ) ;
+		if( next != NULL ) *next ++ = 0 ;
+		while( *tok == ' ' ) tok ++ ;
+		if( *tok == 0 ){ tr_watch_err( err, cap, "empty item", "" ) ; continue ; }
+		if( strlen( tok ) >= TRW_NAME ){ tr_watch_err( err, cap, "item too long", tok ) ; continue ; }
+		if( !strcmp( tok, "all" ) ){ tr_ef_all = 1 ; items ++ ; continue ; }
+		p = tok ;
+		if( p[0] == '0' && ( p[1] == 'x' || p[1] == 'X' ) ) p += 2 ;
+		for( ; ( *p >= '0' && *p <= '9' ) || ( *p >= 'a' && *p <= 'f' ) || ( *p >= 'A' && *p <= 'F' ) ; p ++, digits ++ ){
+			v = v * 16 + ( *p <= '9' ? *p - '0' : ( *p | 0x20 ) - 'a' + 10 ) ;
+			if( v > 0xffff ) break ;
+		}
+		if( digits == 0 || *p != 0 || v > 0xffff ){ tr_watch_err( err, cap, "not an ef_no (hex, up to ffff) or all", tok ) ; continue ; }
+		if( tr_ef_count >= TRE_MAX ){ tr_watch_err( err, cap, "too many items", tok ) ; continue ; }
+		tr_ef_item[tr_ef_count ++] = ( Uint16 )v ;
+		items ++ ;
+	}
+	return items ;
+}
+
+/* the live works of the list's effects into buf, one line each and "more=<n>" for those past MVC2_TR_EF_MAX; the text's length */
+static int tr_ef_lines( char *buf, int cap )
+{
+	int chain, i, n = 0, shown = 0, total = 0 ;
+
+	if( buf == NULL || cap < 2 ) return 0 ;
+	buf[0] = 0 ;
+	if( !tr_ef_all && tr_ef_count == 0 ) return 0 ;
+	for( chain = 1 ; chain < LIST_MAX ; chain ++ ){
+		const PLAYER_WORK *w ;
+		int guard = 0 ;
+
+		for( w = Work_chain_top[chain] ; w != NULL && guard < WORK_MAX ; w = w->work_next, guard ++ ){
+			char line[160] ;
+			int len, mw = -1, pl = -1 ;
+
+			if( !tr_ef_all ){
+				for( i = 0 ; i < tr_ef_count && tr_ef_item[i] != w->ef_no ; i ++ ) ;
+				if( i == tr_ef_count ) continue ;
+			}
+			total ++ ;
+			if( shown >= MVC2_TR_EF_MAX ) continue ;
+			if( w->master_w >= &pl_work[0] && w->master_w < &pl_work[6] ){	/* made by a fighter: his side and work number */
+				mw = w->master_w->work_no ;
+				pl = w->master_w->pl_no ;
+			}
+			len = sprintf( line, "%sw=%d ef=%04x pl=%d r0=%d r1=%d x=%.1f y=%.1f disp=%d hit=%d anim=%04x mw=%d", n ? "\n" : "",
+				( int )( ( ( const Uint8 * )w - ( const Uint8 * )Global_work ) / WORK_SIZE ), ( unsigned )w->ef_no, pl, w->routine_0, w->routine_1,
+				w->pos.x, w->pos.y, w->disp_flag, w->hit_flag, ( unsigned )w->char_no.w, mw ) ;
+			if( n + len >= cap ) continue ;	/* no room: it is counted in more= */
+			strcpy( buf + n, line ) ;
+			n += len ;
+			shown ++ ;
+		}
+	}
+	if( total > shown ){
+		char line[40] ;
+		int len = sprintf( line, "%smore=%d", n ? "\n" : "", total - shown ) ;
+		if( n + len < cap ){ strcpy( buf + n, line ) ; n += len ; }
+	}
+	return n ;
+}
+
 static PLAYER_WORK *tr_point_fighter( int side )
 {
 	PLAYER_WORK *w ;
@@ -1345,6 +1434,9 @@ static int dc_training_set_char_state( int side, int kind, int a, int b )
 
 	if( kind == MVC2_CS_WATCH_SET ){	/* the harness's field watch: a list of fields, no fight needed (see tr_watch_set) */
 		return tr_watch_set( ( const char * )( intptr_t )a, ( char * )( intptr_t )b, MVC2_TR_WATCH_ERR ) ;
+	}
+	if( kind == MVC2_CS_EF_SET ){	/* the harness's effect trace: a list of ef_no, no fight needed (see tr_ef_set) */
+		return tr_ef_set( ( const char * )( intptr_t )a, ( char * )( intptr_t )b, MVC2_TR_WATCH_ERR ) ;
 	}
 	w = tr_point_fighter( side ) ;
 	if( w == NULL ) return 0 ;
@@ -1700,6 +1792,14 @@ static int dc_training_get_char_state( int side, int kind, int *out_a, int *out_
 	if( kind == MVC2_CS_WATCH_LINE ){	/* the harness's field watch: the line of the list's values (see tr_watch_line) */
 		if( out_a == NULL || out_b == NULL || !tr_fight_or_held() ) return 0 ;
 		return tr_watch_line( ( char * )( intptr_t )*out_a, *out_b ) ;
+	}
+	if( kind == MVC2_CS_EF_LINES ){	/* the harness's effect trace: the live works of the list's effects (see tr_ef_lines) */
+		if( out_a == NULL || out_b == NULL || !tr_fight_or_held() ) return 0 ;
+		return tr_ef_lines( ( char * )( intptr_t )*out_a, *out_b ) ;
+	}
+	if( kind == MVC2_CS_WORK_FAIL ){	/* the work allocations that failed (src/hit_work.c, kept with MVC2_WORK_TRACE=1) */
+		if( out_a == NULL || out_b == NULL ) return 0 ;
+		return work_fail_take( ( char * )( intptr_t )*out_a, *out_b ) ;
 	}
 	w = tr_point_fighter( side ) ;
 	if( out_a ) *out_a = 0 ;

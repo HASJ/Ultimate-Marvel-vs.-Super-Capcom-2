@@ -189,6 +189,18 @@ typedef enum MVC2_TR_CHAR_STATE {
     MVC2_CS_WATCH_LINE = 31,           /* get only, side ignored: a = the address of a buffer, b = its size (as ints in *out_a, *out_b, which
                                           the caller fills before the call). The list's items now, " <text>=<value>" each, are written
                                           there; returns the text's length. 0 outside a fight. */
+    MVC2_CS_EF_SET = 32,               /* set only, side ignored, no fight needed: the measuring harness's effect trace (MVC2_MEASURE_EF).
+                                          a = the address of the list's text ("3401,3403" or "all", NUL ended), b = a buffer for the items
+                                          that are not an ef_no (as MVC2_CS_WATCH_SET: size MVC2_TR_WATCH_ERR, first byte 0, one line each).
+                                          Returns how many items were taken. */
+    MVC2_CS_EF_LINES = 33,             /* get only, side ignored: a = the address of a buffer, b = its size (as ints in *out_a, *out_b, which the
+                                          caller fills before the call). One line for each live work of the game's pool (Global_work, found
+                                          by its lists) whose ef_no is in the list: "w=.. ef=.. pl=.. r0=.. r1=.. x=.. y=.. disp=.. hit=..
+                                          anim=.. mw=..", cut by "\n"; at most MVC2_TR_EF_MAX of them, then "more=<n>". Returns the text's
+                                          length, 0 for none or outside a fight. */
+    MVC2_CS_WORK_FAIL = 34,            /* get only, side ignored: as MVC2_CS_EF_LINES (a = buffer, b = size), the work allocation failures
+                                          since the last read, one line each ("ef=3401 chain=1 ra=0x.. wg=0x.."). They are only kept with
+                                          MVC2_WORK_TRACE=1 (src/hit_work.c work_fail_take). Returns the text's length. */
     MVC2_CS_HOLD_AIR = 12              /* set only, any character: a = height above the floor (stage units). Holds the fighter there
 
                                           for this frame if it is in a jump of its own (not hit, caught or attacking) and has risen to
@@ -199,6 +211,8 @@ typedef enum MVC2_TR_CHAR_STATE {
 
 #define MVC2_TR_WATCH_ERR 1024 /* the size of the error buffer MVC2_CS_WATCH_SET fills; the watch line buffer is MVC2_TR_WATCH_LINE */
 #define MVC2_TR_WATCH_LINE 4096
+#define MVC2_TR_EF_MAX 32 /* the lines MVC2_CS_EF_LINES gives each tick */
+#define MVC2_TR_EF_LINES 4096
 
 typedef struct MVC2_TRAINING_API {
     int  (*state)(void);                            /* MVC2_TRAINING_* */
