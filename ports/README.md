@@ -101,8 +101,11 @@ The game's C, symbols and pointer tables come from the folder above. To use a se
 the folder has one), from `port/dist`, and `licenses/unifont/`. On Windows the install signs the patch folder with
 `tools/c/build/sign_patch_manifest.exe`: build `tools/c` first (`tools/c/README.md`), or the install stops and names the
 missing program. When the prefix has a `disc` folder, the install also runs `tools/c/build/char_dat_build.exe` for every
-character with a sprite recipe (`data/sprites/char_XX.txt`): it rebuilds that character's `PLxx_DAT.BIN` from `data/`
-and the recipe, and writes it only when it differs (`docs/SPRITE_TOOLS.md`).
+character outside Abyss (every `data/char_XX.c` but ids 18, 19 and 1a): it rebuilds that character's `PLxx_DAT.BIN` from `data/`
+(and the sprite recipe `data/sprites/char_XX.txt`, where there is one) and writes it only when it differs, so a disc folder
+the move editor has not saved into gets the mod's data of every character. A character whose data the tool cannot read stops
+the install and is named. The install prints one line for each file it rebuilt and a last line with the counts
+(`character data: 56 characters checked, 0 rebuilt`); a second install changes nothing (`docs/SPRITE_TOOLS.md`).
 
 Every host build compiles `gen_unifont` and, for a Windows target, `gen_patch_api` from the standalone
 `tools/c/host` project (six source files: `util.c`, `input_log_stub.c`, `sha256.c`, `proc.c` and the two generators),

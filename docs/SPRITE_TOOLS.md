@@ -66,7 +66,7 @@ are for a change of pose: one part of the body turned while the rest stays, or a
 6. **Use the sprites.** An animation row in `data/char_XX.c` names a sprite by number. Copy the animation, put the new
    numbers in, add it to the group's table, and run `char_dat_build` again. The game reads animations from the disc
    file, not from the compiled `data/char_XX.c`, so the file must be rebuilt after every edit of either.
-   `cmake --install` does it for every character that has a recipe, when the prefix has a `disc` folder.
+   `cmake --install` does it for every character outside Abyss, when the prefix has a `disc` folder.
 
 7. **See it in the game.** A measurement run draws no frames; `MVC2_MEASURE_SHOT=1,130` with `MVC2_SHOT=1,2,...,130`
    saves every tick of the move as `shot_n.bmp` (`ports/README.md`). Morrigan's Diagonal Soul Fist (`dsoul_init` in
