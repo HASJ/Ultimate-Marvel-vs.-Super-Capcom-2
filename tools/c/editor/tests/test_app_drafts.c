@@ -28,34 +28,14 @@ static char *in_root(const char *rel)
     return slashes(util_path_join(root, rel));
 }
 
-static char *in_repo(const char *rel)
-{
-    return slashes(util_path_join(test_root(), rel));
-}
-
-static void copy_in(const char *rel)
-{
-    fx_copy_in(test_root(), root, rel);
-}
-
 /* a fresh scratch root: the files Save reads, writes or backs up for pl00; no draft */
 static void fresh_root(void)
 {
-    fx_remove_tree(root);
+    static const int ids[1] = {0x00};
+    static const char *const files[] = {"ports/build-dist/disc/PL00_DAT.BIN", "tools/move_editor/move_overrides/char_00.json", NULL};
     fx_remove_tree(drafts);
-    util_mkdirs(root);
-    static const char *const data[4] = {"data/char_00.c", "data/frame_box00.c", "data/hit_00.c", "data/hit_dt00.c"};
-    for (int i = 0; i < 4; i++) copy_in(data[i]);
-    StrList files = src_stage_stage_files(0x00);
-    for (size_t i = 0; i < files.n; i++) copy_in(files.v[i]);
-    strlist_free(&files);
-    for (int f = 0; f < SRC_FILE_COUNT; f++) copy_in(src_files[f].slash); /* the game source files of the rule tables: engine files and row files (lib/src_regions.h) */
-    copy_in("ports/build-dist/disc/PL00_DAT.BIN");
-    copy_in("tools/move_editor/move_overrides/char_00.json");
-    char *inc = in_repo("include"), *dinc = in_root("include");
-    fx_copy_tree(inc, dinc);
-    free(inc);
-    free(dinc);
+    FxRootSpec spec = {.repo = test_root(), .root = root, .char_ids = ids, .n_char_ids = 1, .files = files};
+    fx_fresh_root(&spec);
 }
 
 /* ---- the scratch editor ---- */
