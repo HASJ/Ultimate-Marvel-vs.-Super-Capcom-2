@@ -182,7 +182,7 @@ The changes this mod has made to the rules every character plays by. What one ch
 - [x] Normal-into-normal cancel rules per move (`nml_cancel_rules[]`, `src/pl_com.c`): a normal with at least one row cancels only into the normals its rows list, in place of its chain table. The table is empty
   - [x] A normal can be used once a string, so a rule cannot loop A into B into A
 - [x] From limits (`nml_from_rules[]`): a normal with at least one row can be cancelled into only from the moves its rows list, on every cancel path. A start from neutral is never limited. The table is empty
-- [x] Jump, special and hyper cancels given to single moves by a table: `cancel_rules[]` in `src/pl_com.c`, edited in the move editor
+- [x] Jump, special and hyper cancels given to single moves by a table: `cancel_rules[]` in `src/pl_com.c`, its rows in `src/rules/cancel_rules.h` (included between the table's braces; `c_data_save_cancel_rules` writes that file), edited in the move editor
   - [x] A row names a normal or a special move and what it cancels into: a jump, special moves, hyper combos
   - [x] A special's row counts for all its strengths, or for the ones the row names
   - [x] A jump cancel gives a normal jump on `8` and a super jump on a super jump input

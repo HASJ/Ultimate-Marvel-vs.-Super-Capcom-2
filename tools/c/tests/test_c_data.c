@@ -12,6 +12,7 @@
 #include "c_data.h"
 #include "nml_cancels.h"
 #include "pl_dat.h"
+#include "src_regions.h"
 #include "hit_audit.h"
 #include "test.h"
 #include "util.h"
@@ -52,8 +53,22 @@ static char *tmp_dir(const char *sub)
     return dir;
 }
 
+/* the text of root/rel with the rows of its tables that are in files of their own spliced in (src_read_spliced), so that a
+   scratch file reads as the sample that was written, wherever the rules of lib/src_regions.c keep each table's rows */
+static char *spliced(const char *root, const char *rel)
+{
+    char *text = src_read_spliced(root, rel, NULL, NULL);
+    if (!text) {
+        char *path = util_path_join(root, rel);
+        text = util_read_text(path);
+        free(path);
+    }
+    return text;
+}
+
 static void write_file(const char *root, const char *rel, const char *text)
 {
+    if (util_startswith(rel, "src/") && util_endswith(rel, ".c") && src_write_split(root, rel, text)) return;
     char *path = util_path_join(root, rel);
     char *dir = util_xstrdup(path);
     char *cut = strrchr(dir, '/');
@@ -716,6 +731,14 @@ static void test_editing_helpers(void)
 static bool file_equals(const char *path, const char *want)
 {
     size_t len;
+    const char *src = strstr(path, "/src/");
+    if (src && util_endswith(path, ".c")) { /* a game source file: its table rows spliced in */
+        char *root = util_xstrndup(path, (size_t)(src - path)), *text = spliced(root, src + 1);
+        bool same = text && !strcmp(text, want);
+        free(text);
+        free(root);
+        return same;
+    }
     unsigned char *b = util_read_bytes(path, &len);
     bool same = b && len == strlen(want) && memcmp(b, want, len) == 0;
     free(b);
@@ -1307,13 +1330,12 @@ static void test_hit_rule_notes_whole(void)
    region, and the text between them returned (malloc'ed) */
 static char *between(const char *root, const char *rel, const char *start, const char *end)
 {
-    char *path = util_path_join(root, rel), *text = util_read_text(path), *mid = NULL;
+    char *text = spliced(root, rel), *mid = NULL;
     size_t ls = strlen(start), le = strlen(end), n = text ? strlen(text) : 0;
     bool whole = text && n >= ls + le && util_startswith(text, start) && util_endswith(text, end);
     CHECK(whole);
     if (whole) mid = util_xstrndup(text + ls, n - ls - le);
     free(text);
-    free(path);
     return mid;
 }
 
@@ -1432,10 +1454,9 @@ static void test_comment_backslashes(void)
    nothing: the source stays as it was */
 static bool text_is(const char *root, const char *rel, const char *want)
 {
-    char *path = util_path_join(root, rel), *text = util_read_text(path);
+    char *text = spliced(root, rel);
     bool same = text && !strcmp(text, want);
     free(text);
-    free(path);
     return same;
 }
 

@@ -709,20 +709,20 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     },
     {
         "cancel_jump",
-        "Grant Jump Cancel on hit (Super Jump on ground, Air Jump in air if character has one). Stored in src/pl_co"
-        "m.c cancel_rules[].\n"
+        "Grant Jump Cancel on hit (Super Jump on ground, Air Jump in air if character has one). Stored in cancel_rules[]"
+        " (rows in src/rules/cancel_rules.h).\n"
         "Read by: src/pl_com.c:pl_sjump_set (custom_jump = cancel_rule_flags & 0x01)",
     },
     {
         "cancel_special",
         "Grant Special Cancel (ignores CG_ATCK_NG on normals, and allows cancelling this special into another speci"
-        "al on hit). Stored in src/pl_com.c cancel_rules[].\n"
+        "al on hit). Stored in cancel_rules[] (rows in src/rules/cancel_rules.h).\n"
         "Read by: src/pl_com.c:sp_ok_common_ck (cancel_rule_flags & 0x02)",
     },
     {
         "cancel_hyper",
-        "Grant Hyper Cancel (ignores CG_ATCK_NG and cancel_timer restrictions on hit/block). Stored in src/pl_com.c"
-        " cancel_rules[].\nRead by: src/pl_com.c:sp_ok_hyper_ck (cancel_rule_flags & 0x04)",
+        "Grant Hyper Cancel (ignores CG_ATCK_NG and cancel_timer restrictions on hit/block). Stored in cancel_rules[]"
+        " (rows in src/rules/cancel_rules.h).\nRead by: src/pl_com.c:sp_ok_hyper_ck (cancel_rule_flags & 0x04)",
     },
     {
         "cancel_separate",
@@ -1325,7 +1325,7 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     },
     {
         "cancel_status",
-        "Which cancels the move's rule in cancel_rules[] (src/pl_com.c) grants: jump, special, hyper.",
+        "Which cancels the move's rule in cancel_rules[] (src/pl_com.c; its rows are in src/rules/cancel_rules.h) grants: jump, special, hyper.",
     },
     {
         "btn_apply_normals",

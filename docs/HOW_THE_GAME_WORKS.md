@@ -560,9 +560,12 @@ records hold the selected hit's `atck_no`); **Add From** writes a row for each r
 box beside it, **Remove From** drops them, and a save rewrites only that region, keeping the file's line ends.
 
 Jump, special and hyper cancel overrides in `cancel_rules[]` are shared across a special's versions by default, and
-the C Move Editor's **Separate per strength** option lets the host port apply them to individual versions. The editor's
-save rewrites only the region between `CANCEL_RULES_BEGIN` and `CANCEL_RULES_END` (`c_data_save_cancel_rules`), with
-the line ends `src/pl_com.c` already has, so every byte outside that region stays as it was.
+the C Move Editor's **Separate per strength** option lets the host port apply them to individual versions. The table is
+declared in `src/pl_com.c`, but its rows are in a file of their own, `src/rules/cancel_rules.h`, which the declaration
+includes between the braces (`#include "rules/cancel_rules.h"`): the compiler sees the same tokens as before. The editor's
+save rewrites only the region between `CANCEL_RULES_BEGIN` and `CANCEL_RULES_END` of that file
+(`c_data_save_cancel_rules`), with the line ends the file already has, so every byte outside that region stays as it was
+and `src/pl_com.c` is not touched.
 
 **The string guard.** Every normal that starts or continues a string (a plain start, a chain, a rule) sets a bit in
 `PLAYER_WORK.nml_used[4]` (offset `0x560`). The bit is the id `((stance * 2 + pk) * 3 + lv) * 5 + dircls`, 0..89, where

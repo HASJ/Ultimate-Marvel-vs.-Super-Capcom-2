@@ -31,7 +31,15 @@
 
 #include "util.h"
 
-typedef enum { SRC_FILE_ACT, SRC_FILE_BOUNCE, SRC_FILE_COM, SRC_FILE_PDS, SRC_FILE_COUNT } SrcFileId;
+typedef enum {
+    SRC_FILE_ACT,
+    SRC_FILE_BOUNCE,
+    SRC_FILE_COM,
+    SRC_FILE_PDS,
+    /* the row files of src/rules/, each included inside the table of its home file */
+    SRC_FILE_RULES_CANCEL_RULES,
+    SRC_FILE_COUNT
+} SrcFileId;
 
 typedef struct {
     const char *slash; /* "src/pl_com.c": repo-relative, forward slashes */

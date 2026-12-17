@@ -94,9 +94,48 @@ static void test_the_unmarked_rows_have_their_pattern_in_their_file(void)
     free(act);
 }
 
+/* A source that has rows in a file of their own, written into a scratch root with src_write_split and read back with
+ * src_read_spliced, comes back as it was; every row file of the table is written with its markers, and the real source
+ * keeps its include line where the region was. Run for every file that has a row file in the table of files. */
+static void test_a_split_write_reads_back_as_it_was(void)
+{
+    char *root = util_path_join(test_tmp(), "src_regions_split");
+    for (int f = 0; f < SRC_FILE_COUNT; f++) {
+        if (src_files[f].home == (SrcFileId)f) continue; /* an engine file, not a row file */
+        const char *home = src_files[src_files[f].home].slash;
+        StrList inc = {0};
+        char *whole = src_read_spliced(test_root(), home, &inc, NULL);
+        CHECK(whole != NULL);
+        if (!whole) continue;
+        CHECK(inc.n >= 1);
+        CHECK(src_write_split(root, home, whole));
+        char *head_path = util_path_join(root, home), *head = util_read_text(head_path);
+        CHECK(head && strstr(head, "#include \"rules/")); /* the real source keeps its include line */
+        free(head);
+        free(head_path);
+        StrList back_inc = {0};
+        char *back = src_read_spliced(root, home, &back_inc, NULL);
+        CHECK(back && !strcmp(back, whole));
+        CHECK_INT_EQ(back_inc.n, inc.n);
+        char *row = util_path_join(root, src_files[f].slash);
+        CHECK(util_file_exists(row)); /* the row file is the scratch root's own */
+        char *real_text = util_read_text(row), *repo_row = read_text_of(src_files[f].slash);
+        CHECK(real_text && repo_row && strstr(real_text, "_BEGIN */") && strstr(real_text, "_END */"));
+        free(real_text);
+        free(repo_row);
+        free(row);
+        free(back);
+        free(whole);
+        strlist_free(&inc);
+        strlist_free(&back_inc);
+    }
+    free(root);
+}
+
 void suite_src_regions(void)
 {
     test_the_four_files_exist_and_agree_in_both_spellings();
     test_every_marker_is_in_its_file_once_and_in_order();
     test_the_unmarked_rows_have_their_pattern_in_their_file();
+    test_a_split_write_reads_back_as_it_was();
 }

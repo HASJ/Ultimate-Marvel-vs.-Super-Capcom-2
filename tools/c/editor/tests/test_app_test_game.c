@@ -58,6 +58,7 @@ static bool is_helper(int argc, char **argv)
 static char root[MAX_PATH], temp_parent[MAX_PATH * 2], self_exe[MAX_PATH], release[MAX_PATH * 2];
 static char exe_dc[MAX_PATH * 2], exe_pc[MAX_PATH * 2], page[MAX_PATH * 2], bounce_src[MAX_PATH * 2];
 static char com_src[MAX_PATH * 2]; /* the test root's src/pl_com.c: the reverse beat, chain and From tables are written into it */
+static char cancel_rows_src[MAX_PATH * 2]; /* the test root's src/rules/cancel_rules.h: the cancel rules are written into it */
 static char shot_src[MAX_PATH * 2]; /* the test root's src/shl00_00.c, while test_the_test_build_has_a_staged_shot_speed runs */
 static unsigned char *orig_dat[2];
 static size_t orig_dat_len[2];
@@ -149,6 +150,7 @@ static bool setup_root(void)
     snprintf(page, sizeof page, "%s\\ports\\build-dist\\movelists\\char_00.ml", root);
     snprintf(bounce_src, sizeof bounce_src, "%s\\src\\pl_bounce.c", root);
     snprintf(com_src, sizeof com_src, "%s\\src\\pl_com.c", root);
+    snprintf(cancel_rows_src, sizeof cancel_rows_src, "%s\\src\\rules\\cancel_rules.h", root);
     snprintf(shot_src, sizeof shot_src, "%s\\src\\shl00_00.c", root);
     put_file(exe_dc, "dummy exe\n");
     put_file(exe_pc, "dummy mvc2\n");
@@ -172,6 +174,10 @@ static bool setup_root(void)
     real_src = fmt("%s\\src\\pl_com.c", test_root());
     put_file(com_src, "");
     CHECK(CopyFileA(real_src, com_src, FALSE));
+    free(real_src);
+    real_src = fmt("%s\\src\\rules\\cancel_rules.h", test_root());
+    put_file(cancel_rows_src, "");
+    CHECK(CopyFileA(real_src, cancel_rows_src, FALSE));
     free(real_src);
     return true;
 }
@@ -1238,10 +1244,11 @@ static void test_the_test_build_runs_on_a_job_thread(void)
 }
 
 /* Test in Game with one table of src/pl_com.c edited alone (defect A1): the reverse beat rules, the chain switch or the
- * From rules, with their flag and dirty_src_c, and no cancel edit or staged source operation. The temporary build has
- * the table in the root's src/pl_com.c while it builds (read back with the library's parser and compared with the
- * editor's), and the file is back to its saved bytes when the game has ended. */
-typedef enum { ALONE_RBEAT, ALONE_CHAIN, ALONE_FROM } AloneTable;
+ * From rules, or the cancel rules (in src/rules/cancel_rules.h), with their flag and dirty_src_c, and no other table's
+ * edit or staged source operation. The temporary build has the table in the root's src/pl_com.c (the cancel rules, in
+ * their row file) while it builds (read back with the library's parser and compared with the editor's), and the file is
+ * back to its saved bytes when the game has ended. */
+typedef enum { ALONE_RBEAT, ALONE_CHAIN, ALONE_FROM, ALONE_CANCEL } AloneTable;
 
 /* the table the root's src/pl_com.c holds now has the editor's rows (comment included) */
 static bool com_holds_table(const App *app, AloneTable t)
@@ -1265,6 +1272,14 @@ static bool com_holds_table(const App *app, AloneTable t)
                    !strcmp(back.v[i].comment ? back.v[i].comment : "",
                            app->chain_off_rules.v[i].comment ? app->chain_off_rules.v[i].comment : "");
         c_data_chain_off_rules_free(&back);
+    } else if (t == ALONE_CANCEL) {
+        CancelVec back = {0};
+        c_data_parse_cancel_rules(root, &back);
+        same = back.n == app->cancel_rules.n;
+        for (size_t i = 0; same && i < back.n; i++)
+            same = back.v[i].pl_type == app->cancel_rules.v[i].pl_type && back.v[i].move_id == app->cancel_rules.v[i].move_id &&
+                   back.v[i].flags == app->cancel_rules.v[i].flags && back.v[i].vers == app->cancel_rules.v[i].vers;
+        c_data_cancel_rules_free(&back);
     } else {
         NmlFromVec back = {0};
         c_data_parse_nml_from_rules(root, &back);
@@ -1290,6 +1305,9 @@ static void table_alone(AloneTable t, bool on)
         } else if (t == ALONE_CHAIN) {
             ChainOffRule r = {app->char_id, util_xstrdup("Ryu chains off")};
             VEC_PUSH(&app->chain_off_rules, r);
+        } else if (t == ALONE_CANCEL) {
+            CancelRule r = {app->char_id, 0, 2, 1 | 4, util_xstrdup("Ryu 5HP cancels"), 0};
+            VEC_PUSH(&app->cancel_rules, r);
         } else {
             NmlFromRule r = {app->char_id, 2, 1, 0, util_xstrdup("Ryu: 5HP from 5LP")};
             VEC_PUSH(&app->from_rules, r);
@@ -1300,8 +1318,11 @@ static void table_alone(AloneTable t, bool on)
         free(app->chain_off_rules.v[--app->chain_off_rules.n].comment);
     } else if (t == ALONE_FROM && app->from_rules.n) {
         free(app->from_rules.v[--app->from_rules.n].comment);
+    } else if (t == ALONE_CANCEL && app->cancel_rules.n) {
+        free(app->cancel_rules.v[--app->cancel_rules.n].comment);
     }
     if (t == ALONE_RBEAT) app->rbeat_dirty = on;
+    else if (t == ALONE_CANCEL) app->cancel_dirty = on;
     else if (t == ALONE_CHAIN) app->chain_dirty = on;
     else app->from_dirty = on;
     app->dirty_src_c = on;
@@ -1317,22 +1338,23 @@ static void test_one_table_of_pl_com_alone(AloneTable t)
         if (app) end_app();
         return;
     }
-    char *com_before = read_all(com_src);
+    const char *com_file = t == ALONE_CANCEL ? cancel_rows_src : com_src; /* the file the table is written into */
+    char *com_before = read_all(com_file);
     CHECK(com_before != NULL);
-    CHECK(!app->cancel_dirty && !app->bounce_dirty && !app->pds_dirty && !app->normal_whiff_dirty);
+    CHECK((t == ALONE_CANCEL || !app->cancel_dirty) && !app->bounce_dirty && !app->pds_dirty && !app->normal_whiff_dirty);
     table_alone(t, true);
     char *cmake = fake_cmake(0, true);
     app->rebuild_cmake = cmake;
     app_test_in_game(app);
     CHECK(app->test_preparing);
     CHECK(app_test_build_running(app));
-    CHECK(com_before && !file_is(com_src, com_before)); /* the edited table is in the live tree while it builds */
+    CHECK(com_before && !file_is(com_file, com_before)); /* the edited table is in the live tree while it builds */
     CHECK(com_holds_table(app, t));
     put_file(release, "go\n");
     CHECK(spin_until(app, not_preparing, 20000));
     CHECK_INT_EQ(spawn.calls, 1);
     CHECK(spin_until(app, not_testing, 10000));
-    CHECK(file_is(com_src, com_before)); /* and the live file is back */
+    CHECK(file_is(com_file, com_before)); /* and the live file is back */
     CHECK(!app_test_pending(app) && !app_mutation_busy(app));
     CHECK_INT_EQ(temp_dirs(), 0);
     table_alone(t, false);
@@ -1355,6 +1377,12 @@ static void test_a_chain_edit_alone_reaches_the_test_build(void)
 static void test_a_from_edit_alone_reaches_the_test_build(void)
 {
     test_one_table_of_pl_com_alone(ALONE_FROM);
+}
+
+/* the cancel rules live in a file of their own (src/rules/cancel_rules.h): it is the one the build has edited */
+static void test_a_cancel_edit_alone_reaches_the_test_build(void)
+{
+    test_one_table_of_pl_com_alone(ALONE_CANCEL);
 }
 
 /* Test in Game with a staged shot speed: the temporary build has the new literal in the shot file (src/shl00_00.c of
@@ -2052,6 +2080,7 @@ void suite_app_test_game(void)
     test_a_reverse_beat_edit_alone_reaches_the_test_build();
     test_a_chain_edit_alone_reaches_the_test_build();
     test_a_from_edit_alone_reaches_the_test_build();
+    test_a_cancel_edit_alone_reaches_the_test_build();
     test_the_test_build_has_a_staged_shot_speed();
     test_a_failed_test_build_restores_everything_and_reports();
     test_a_cancelled_test_build_restores_without_a_box();

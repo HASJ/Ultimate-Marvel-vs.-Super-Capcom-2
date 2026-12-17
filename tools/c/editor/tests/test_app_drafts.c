@@ -926,7 +926,7 @@ static void lose_state(App *app)
     CHECK_INT_EQ(app_changes(app)->n, 0);
 }
 
-/* src/pl_com.c of the scratch root changed as another tool would write it */
+/* src/rules/cancel_rules.h of the scratch root changed as another tool would write it */
 static bool outside_com_change(App *app)
 {
     CancelVec v = c_data_cancel_rules_copy(app->cancel_rules.v, app->cancel_rules.n);
@@ -984,7 +984,7 @@ static void test_a_changed_file_of_the_draft_is_not_restored(void)
     CHECK(same_list(&box, &after)); /* the box came back, the cancel rule did not */
     CHECK(util_endswith(tkc_var_get(app->tk, app->var_status), "Some of it was not restored: see the Output pane."));
     CHECK(output_has(app, "Not restored from the draft: the cancels, reverse beat, chains or from limits, because "
-                          "src/pl_com.c changed outside the editor since the draft was written. Its changes, to redo by "
+                          "src/rules/cancel_rules.h changed outside the editor since the draft was written. Its changes, to redo by "
                           "hand:\n"));
     CHECK(output_has(app, cancel_line ? cancel_line : "?")); /* under the heading, indented */
     CHECK(!app_drafts_exists(app, 0x00));

@@ -3,8 +3,8 @@
  * an override row of rbeat_rules[] (between REVERSE_BEAT_BEGIN and REVERSE_BEAT_END) says otherwise. The editor
  * loads the default and the rows, the switches write or remove the character's row, and the save rewrites the
  * marked region only (c_data_save_rbeat_rules, the writer the Save and Test in Game use), into a copy of the real
- * src/pl_com.c that is then read back. The cancel rules' save (c_data_save_cancel_rules) is checked on the same copy:
- * it keeps the file's line ends, so only its CANCEL_RULES region changes. */
+ * src/pl_com.c that is then read back. The cancel rules' save (c_data_save_cancel_rules) is checked on a copy of their own
+ * file, src/rules/cancel_rules.h: it keeps the file's line ends, so only its CANCEL_RULES region changes. */
 #include "app_test.h"
 #include "c_data.h"
 
@@ -86,6 +86,15 @@ static void test_reverse_beat_default_override_and_save(void)
     char *file = util_path_join(src_dir, "pl_com.c");
     util_mkdirs(src_dir);
     REQUIRE(util_write_bytes(file, orig, strlen(orig)));
+    /* and of the cancel rules' own file, src/rules/cancel_rules.h */
+    char *rules_repo = util_path_join(app->repo_root, "src/rules/cancel_rules.h");
+    char *rules_orig = read_raw(rules_repo);
+    free(rules_repo);
+    REQUIRE(rules_orig != NULL);
+    char *rules_dir = util_path_join(src_dir, "rules");
+    char *rules_file = util_path_join(rules_dir, "cancel_rules.h");
+    util_mkdirs(rules_dir);
+    REQUIRE(util_write_bytes(rules_file, rules_orig, strlen(rules_orig)));
 
     /* load: the default (Ryu chains three normals: 80 - 3 * 5), and no row for Ryu */
     CHECK_INT_EQ(app->rbeat_default, 65);
@@ -169,15 +178,18 @@ static void test_reverse_beat_default_override_and_save(void)
        the CANCEL_RULES region changes. Restoring all rows preserves their values. */
     REQUIRE(app->cancel_rules.n > 0);
     REQUIRE(c_data_save_cancel_rules(root, app->cancel_rules.v, app->cancel_rules.n - 1));
-    saved = read_raw(file);
+    saved = read_raw(rules_file);
     REQUIRE(saved != NULL);
-    REQUIRE(outside_markers(orig, "/* CANCEL_RULES_BEGIN */", "/* CANCEL_RULES_END */", &head0, &tail0)
+    REQUIRE(outside_markers(rules_orig, "/* CANCEL_RULES_BEGIN */", "/* CANCEL_RULES_END */", &head0, &tail0)
             && outside_markers(saved, "/* CANCEL_RULES_BEGIN */", "/* CANCEL_RULES_END */", &head1, &tail1));
     CHECK_INT_EQ(head1, head0);
-    CHECK(!memcmp(saved, orig, head0));
+    CHECK(!memcmp(saved, rules_orig, head0));
     CHECK_STR_EQ(tail1, tail0);
-    CHECK(strcmp(saved, orig) != 0);
-    CHECK((strchr(saved, '\r') != NULL) == (strchr(orig, '\r') != NULL));
+    CHECK(strcmp(saved, rules_orig) != 0);
+    CHECK((strchr(saved, '\r') != NULL) == (strchr(rules_orig, '\r') != NULL));
+    free(saved);
+    saved = read_raw(file); /* the row file is the only one it writes: pl_com.c is as the reverse beat save left it */
+    CHECK(saved && !strcmp(saved, orig));
     free(saved);
     REQUIRE(c_data_save_cancel_rules(root, app->cancel_rules.v, app->cancel_rules.n));
     CancelVec restored = {0};
@@ -209,9 +221,14 @@ static void test_reverse_beat_default_override_and_save(void)
     CHECK_INT_EQ(tkc_var_get_bool(tk, app->var_rbeat_default), 1);
     CHECK_STR_EQ(tkc_var_get(tk, app->var_rbeat_status), "Reverse beat: the default by its chain (on, 65%; jump 65%, super jump 80%)");
 
+    DeleteFileA(rules_file);
+    RemoveDirectoryA(rules_dir);
     DeleteFileA(file);
     RemoveDirectoryA(src_dir);
     RemoveDirectoryA(root);
+    free(rules_file);
+    free(rules_dir);
+    free(rules_orig);
     free(file);
     free(src_dir);
     free(root);

@@ -435,7 +435,7 @@ static bool make_edit(App *app, EditKind kind)
  * they hold the kind's own file. */
 static void test_the_reported_files_are_the_files_save_writes(void)
 {
-    static const char *const own[EDIT_KINDS] = {"data/hit_00.c", "src/pl_bounce.c", "src/pl_com.c", "src/pl_act.c",
+    static const char *const own[EDIT_KINDS] = {"data/hit_00.c", "src/pl_bounce.c", "src/rules/cancel_rules.h", "src/pl_act.c",
                                                 NULL, "tools/move_editor/move_overrides/char_00.json", "src/shl00_00.c",
                                                 "src/pl_com.c", "src/pl_com.c", "src/pl_com.c"};
     for (int k = 0; k < EDIT_KINDS; k++) {
@@ -464,8 +464,9 @@ static void test_the_reported_files_are_the_files_save_writes(void)
         if (own[k]) CHECK(has_path(&targets, own[k]));
         if (k == EDIT_PROP) CHECK(targets.n > 5);
         if (k != EDIT_BOUNCE) CHECK(!has_path(&targets, "src/pl_bounce.c"));
-        if (k != EDIT_CANCEL && k != EDIT_RBEAT && k != EDIT_CHAIN && k != EDIT_FROM)
-            CHECK(!has_path(&targets, "src/pl_com.c")); /* any of the four tables of the file is enough */
+        if (k != EDIT_RBEAT && k != EDIT_CHAIN && k != EDIT_FROM)
+            CHECK(!has_path(&targets, "src/pl_com.c")); /* any of the three tables still in the file is enough */
+        if (k != EDIT_CANCEL) CHECK(!has_path(&targets, "src/rules/cancel_rules.h"));
         if (k != EDIT_GAUGE) CHECK(!has_path(&targets, "src/pl_act.c"));
         strlist_free(&changed);
         strlist_free(&targets);
@@ -478,7 +479,7 @@ static void test_the_reported_files_are_the_files_save_writes(void)
 /* ---- step 2: an outside change to a file the Save does not write is accepted ---- */
 
 typedef enum { OUT_BOUNCE, OUT_ACT, OUT_COM, OUT_KINDS } OutsideKind;
-static const char *const outside_rel[OUT_KINDS] = {"src/pl_bounce.c", "src/pl_act.c", "src/pl_com.c"};
+static const char *const outside_rel[OUT_KINDS] = {"src/pl_bounce.c", "src/pl_act.c", "src/rules/cancel_rules.h"};
 
 /* writes a changed value into the scratch root's shared source with the game's own writers, as another tool would */
 static bool outside_change(App *app, OutsideKind kind)
@@ -622,7 +623,7 @@ static void test_an_outside_change_to_a_file_save_does_not_write_is_accepted(voi
 
 /* ---- step 3: an outside change to a file the Save writes is refused by name ---- */
 
-/* A cancel rule is edited and src/pl_com.c changes outside the editor: Save writes nothing; the box names the file and
+/* A cancel rule is edited and src/rules/cancel_rules.h changes outside the editor: Save writes nothing; the box names the file and
  * the change; No (keep editing) keeps the edit; Yes reloads the character and the edit is gone. */
 static void test_an_outside_change_to_a_file_save_writes_is_refused_by_name(void)
 {
@@ -648,14 +649,14 @@ static void test_an_outside_change_to_a_file_save_writes_is_refused_by_name(void
     CHECK(msgs.kind[0] == TKC_MSG_YESNO);
     CHECK_STR_EQ(msgs.title[0], "Save refused");
     const char *text = msgs.text[0];
-    CHECK(util_startswith(text, "src/pl_com.c changed outside the editor after it was loaded or saved, and your "
+    CHECK(util_startswith(text, "src/rules/cancel_rules.h changed outside the editor after it was loaded or saved, and your "
                                 "unsaved edits write it.\n"));
     CHECK(strstr(text, line) != NULL); /* the change that writes it */
     CHECK(strstr(text, "Nothing was saved") != NULL);
     CHECK(strstr(text, "lose this 1 unsaved change?") != NULL);
     if (!strstr(text, line)) fprintf(stderr, "test_app_baseline: the box says:\n%s\n", text);
     CHECK_STR_EQ(tkc_var_get(app->tk, app->var_status),
-                 "Save refused: src/pl_com.c changed outside the editor; edits remain unsaved.");
+                 "Save refused: src/rules/cancel_rules.h changed outside the editor; edits remain unsaved.");
     /* No: the edit stays */
     CHECK(app->cancel_dirty);
     CHECK_INT_EQ(app_changes(app)->n, 1);
