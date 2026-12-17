@@ -1593,8 +1593,10 @@ static int tm_hold_parse(const char* p, int hyper, int* digit, int* frames, uint
 
 /* An input token the harness refuses while it plays it (an on: / p2on: chain is refused when the job is read, with the reason in its
    JOBERR line, and is not played again): an INPUTERR line in the results and in mvc2.log, and the pass goes on without it */
+static char g_chain_why[96]; /* the reason of the last token refused while an on: / p2on: chain was expanded (tm_on_expand adds it to its error) */
 static void tm_input_err(const char* tok, const char* why) {
     if (g_rec != NULL) {
+        snprintf(g_chain_why, sizeof g_chain_why, "%s", why);
         return;
     }
     if (g_out_f != NULL) {
@@ -1775,8 +1777,9 @@ static int tm_on_expand(const char* chain, char* err, size_t errsize) {
         } else {
             save = NULL;
         }
+        g_chain_why[0] = 0;
         if (!tm_run_token(tok, 0, 0)) {
-            snprintf(err, errsize, "the step '%.20s' is not an input", tok);
+            snprintf(err, errsize, "the step '%.20s' is not an input%s%s", tok, g_chain_why[0] ? ": " : "", g_chain_why);
             ok = 0;
         }
     }
@@ -4181,9 +4184,9 @@ static void tm_measure_job(const TM_JOB* job, TM_RESULT* res) {
 
 /* -------------------------------------------------------------------- boot */
 
-/* The assist types of a team (boot time: a run's characters are picked once): the setup token `type1:a,b,c` / `type2:a,b,c` of the first
-   job of the character's run (0 alpha, 1 beta, 2 gamma, point fighter first), else the environment variable env (the same
-   "a,b,c"), else all alpha. */
+/* The assist types of a team (picked at the team select, at boot): the setup token `type1:a,b,c` / `type2:a,b,c` of the job
+   (0 alpha, 1 beta, 2 gamma, point fighter first), else the environment variable env (the same "a,b,c"), else all alpha. A job whose
+   types differ from the previous job's of the same character starts a new run (tm_measure_movelist boots again for it). */
 static void tm_types_read(const char* setup, const char* key, const char* env, int out[3]) {
     const char* v = NULL;
     int a, b, c;
@@ -4197,6 +4200,13 @@ static void tm_types_read(const char* setup, const char* key, const char* env, i
         out[1] = b < 0 || b > 2 ? 0 : b;
         out[2] = c < 0 || c > 2 ? 0 : c;
     }
+}
+
+/* The assist types a job asks for: its type1: / type2: tokens, else the environment variables, else all alpha (types_read keeps the
+   values it is given when neither is there, so out starts as all alpha). */
+static void tm_job_types(const TM_JOB* job, int p1[3], int p2[3]) {
+    tm_types_read(job->setup, "type1:", "MVC2_MEASURE_P1_TYPES", p1);
+    tm_types_read(job->setup, "type2:", "MVC2_MEASURE_P2_TYPES", p2);
 }
 
 /* Boots canonical training and picks the two 3v3 teams with real inputs (training_pick_teams, the same sequence as --dummy-check). */
@@ -4497,8 +4507,32 @@ static void tm_set_check_job(TM_JOB* job) {
     }
 }
 
-/* 1 when every `h:` token of a job's input is well formed (tm_hold_parse); else 0 with "input <token>: <the form>" in err, and the
-   job is refused whole, as a malformed setup token refuses it. The other tokens of the input language are not checked. */
+/* A token of the setup field written in the input field: the input language reads it as no input, so the job would run without it (an
+   `on:flashend:...` there ran with no DHC). The keys of the setup language, the ones with a colon (a token starts with it) and the
+   bare words (a token is it). */
+static int tm_is_setup_token(const char* tok) {
+    static const char* const keys[] = { "on:", "p2on:", "set:", "seton:", "sweep:", "until:", "untilwin:", "rule:", "tropt:", "type1:", "type2:",
+        "pos:", "gap:", "gauge:", "gauge2:", "tail:", "seed:", "shot:", "p2at:", "p2mash:", "dummy:", "cs:", "ko:", "p2:", "vit1:", "vit2:",
+        "vit1b:", "vit1c:", "vit2b:", "vit2c:", "fillworks:", "air:", "air_fwd:", "charge_back:", "charge_down:", "control_phase:", "range:" };
+    static const char* const words[] = { "probe", "mid", "close_in", "left", "swap", "noheal", "gauge_off", "sweepall", "skip", "non_attack",
+        "no_idle", "point_blank", "contact_move", "control_entry" };
+    size_t i;
+    for (i = 0; i < sizeof keys / sizeof keys[0]; i++) {
+        if (strncmp(tok, keys[i], strlen(keys[i])) == 0) {
+            return 1;
+        }
+    }
+    for (i = 0; i < sizeof words / sizeof words[0]; i++) {
+        if (strcmp(tok, words[i]) == 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* 1 when every `h:` token of a job's input is well formed (tm_hold_parse) and no token is one of the setup field's (tm_is_setup_token);
+   else 0 with "input <token>: <the form>" in err, and the job is refused whole, as a malformed setup token refuses it. The other tokens
+   of the input language are not checked. */
 static int tm_input_check(const char* input, char* err, size_t errsize) {
     char buf[TM_SETUP];
     char* tok;
@@ -4516,6 +4550,10 @@ static int tm_input_check(const char* input, char* err, size_t errsize) {
         }
         while (*tok == ' ') {
             tok++;
+        }
+        if (tm_is_setup_token(tok)) {
+            snprintf(err, errsize, "input %.40s: a setup token, it belongs in the setup field (the input field would ignore it)", tok);
+            return 0;
         }
         if (strncmp(tok, "h:", 2) == 0 && !tm_hold_parse(tok, 0, &digit, &frames, &held, why, sizeof why)) {
             snprintf(err, errsize, "input %.40s: %s", tok, why);
@@ -5185,9 +5223,13 @@ int training_measure_run_cli(const char* jobs_path, const char* out_path) {
                 p2_team[2] = (int)d;
             }
         }
-        tm_types_read(jobs[i].setup, "type1:", "MVC2_MEASURE_P1_TYPES", p1_type); /* the first job of the character's run has the tokens */
-        tm_types_read(jobs[i].setup, "type2:", "MVC2_MEASURE_P2_TYPES", p2_type);
+        tm_job_types(&jobs[i], p1_type, p2_type); /* the types the run's first job asks for */
         while (j < n && jobs[j].char_id == cid) {
+            int q1[3] = { 0, 0, 0 }, q2[3] = { 0, 0, 0 };
+            tm_job_types(&jobs[j], q1, q2);
+            if (memcmp(q1, p1_type, sizeof q1) != 0 || memcmp(q2, p2_type, sizeof q2) != 0) {
+                break; /* a job that asks for other assist types starts a run of its own: the types are picked at the team select, so it boots again */
+            }
             j++;
         }
         chars++;
