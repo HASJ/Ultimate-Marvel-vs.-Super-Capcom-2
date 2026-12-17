@@ -1,6 +1,7 @@
 #include "move_preview.h"
 #include "editor_data.h"
 #include "calc_core.h"
+#include "fixtures/src_pin.h"
 #include "src_stage.h"
 #include "test.h"
 
@@ -183,6 +184,11 @@ static void test_refusal_categories(void)
 
 static void check_legion_countdowns(const MovePreview *p, int added)
 {
+    /* where each countdown is set and ends, by statement: the line of `timer0 = N` in the function that sets it, of `--timer0` in the one that ends it */
+    const int64_t wait_set = src_pin_line(test_root(), "s_pl05.c", "legion_wait", "->timer0 = "),
+                  move_end = src_pin_line(test_root(), "s_pl05.c", "legion_move", "--pl_w->timer0"),
+                  move_set = src_pin_line(test_root(), "s_pl05.c", "legion_move", "->timer0 = "),
+                  keep_end = src_pin_line(test_root(), "s_pl05.c", "legion_keep", "--pl_w->timer0");
     CHECK_INT_EQ(p->countdowns.n, 2);
     if (p->countdowns.n != 2) return;
     const MovePreviewCountdown *first = &p->countdowns.v[0], *last = &p->countdowns.v[1];
@@ -191,15 +197,15 @@ static void check_legion_countdowns(const MovePreview *p, int added)
     CHECK_STR_EQ(first->set_func, "legion_wait");
     CHECK_STR_EQ(first->end_func, "legion_move");
     CHECK_INT_EQ(first->value, 48 + added);
-    CHECK_INT_EQ(first->set_line, 2845);
-    CHECK_INT_EQ(first->end_line, 2861);
+    CHECK_INT_EQ(first->set_line, wait_set);
+    CHECK_INT_EQ(first->end_line, move_end);
     CHECK_STR_EQ(last->field, "timer0");
     CHECK_STR_EQ(last->file, "s_pl05.c");
     CHECK_STR_EQ(last->set_func, "legion_move");
     CHECK_STR_EQ(last->end_func, "legion_keep");
     CHECK_INT_EQ(last->value, 8 + added);
-    CHECK_INT_EQ(last->set_line, 2867);
-    CHECK_INT_EQ(last->end_line, 2880);
+    CHECK_INT_EQ(last->set_line, move_set);
+    CHECK_INT_EQ(last->end_line, keep_end);
     CHECK_INT_EQ(first->last_tick, last->first_tick);
     CHECK_INT_EQ(last->group, 22);
     CHECK_INT_EQ(last->anim, 0);
@@ -237,8 +243,9 @@ static void test_real(int id, const char *key, int want, bool forward)
                     CHECK_STR_EQ(c->set_func, neckbreaker ? "grab_init" : "charge_g_start");
                     CHECK_STR_EQ(c->end_func, neckbreaker ? "grab_run" : "charge_g_move");
                     CHECK_INT_EQ(c->value, neckbreaker ? 28 : 16);
-                    CHECK_INT_EQ(c->set_line, neckbreaker ? 1716 : 1165);
-                    CHECK_INT_EQ(c->end_line, neckbreaker ? 1733 : 1189);
+                    const char *file = neckbreaker ? "s_pl06.c" : "s_pl0d.c";
+                    CHECK_INT_EQ(c->set_line, src_pin_line(test_root(), file, c->set_func, "->timer0 = "));
+                    CHECK_INT_EQ(c->end_line, src_pin_line(test_root(), file, c->end_func, "-- pl_w->timer0"));
                 }
             }
             CHECK_INT_EQ(p.separate_flash, 0);

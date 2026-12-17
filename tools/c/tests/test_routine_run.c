@@ -9,6 +9,7 @@
 
 #include "calc_core.h"
 #include "code_timing.h"
+#include "fixtures/src_pin.h"
 #include "frame_data.h"
 #include "move_catalog_src.h"
 #include "routine_run.h"
@@ -132,6 +133,10 @@ static void test_countdowns(void)
     McSrc *src = load_char_src(0x0d);
     StrMap consts = build_consts(0x0d, src);
     const FdPlDatCharData *data = get_data(0x0d);
+    /* the lines the countdowns are said to be set and end on: by statement, found in the source */
+    const int64_t timer0_set = src_pin_line(test_root(), "s_pl0d.c", "charge_g_start", "->timer0 = charge_time"),
+                  timer1_set = src_pin_line(test_root(), "s_pl0d.c", "charge_g_start", "->timer1 = 8"),
+                  timer0_end = src_pin_line(test_root(), "s_pl0d.c", "charge_g_move", "!-- pl_w->timer0");
     for (int level = 0; level <= 1; level++) {
         RrRunOpts opts = routine_run_opts_default();
         opts.has_level = true;
@@ -154,16 +159,16 @@ static void test_countdowns(void)
             CHECK_STR_EQ(timer0->file, "s_pl0d.c");
             CHECK_INT_EQ(timer0->value, level == 0 ? 16 : 36);
             CHECK_INT_EQ(timer0->steps, timer0->value);
-            CHECK_INT_EQ(timer0->set_line, 1165);
+            CHECK_INT_EQ(timer0->set_line, timer0_set);
             CHECK_STR_EQ(timer0->end_func, "charge_g_move");
-            CHECK_INT_EQ(timer0->end_line, 1189);
+            CHECK_INT_EQ(timer0->end_line, timer0_end);
             CHECK(timer0->ends_routine);
             CHECK(run.states.n >= 2);
             if (run.states.n >= 2) CHECK_INT_EQ(timer0->end_tick, run.states.v[1].tick);
         }
         if (timer1) {
             CHECK_INT_EQ(timer1->value, 8);
-            CHECK_INT_EQ(timer1->set_line, 1166);
+            CHECK_INT_EQ(timer1->set_line, timer1_set);
             CHECK(!timer1->ends_routine);
         }
         routine_run_result_free(&run);

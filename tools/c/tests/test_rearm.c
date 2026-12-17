@@ -13,6 +13,7 @@
 #include "calc_core.h"
 #include "code_timing.h"
 #include "csrc.h"
+#include "fixtures/src_pin.h"
 #include "rearm.h"
 #include "test.h"
 #include "util.h"
@@ -272,7 +273,7 @@ static void test_sibling_version_without_a_rearm_is_empty(void)
     CHECK(rearm_normal_rearm(0x00, 8, 0, 0, NULL, false, &r) && r.n == 0);
     rearm_list_free(&r);
     CHECK(rearm_normal_rearm(0x00, 8, 1, 0, NULL, false, &r) && r.n == 1);
-    if (r.n == 1) CHECK_INT_EQ(r.v[0].line, 647);
+    if (r.n == 1) CHECK_INT_EQ(r.v[0].line, src_pin_line(test_root(), "s_pl00.c", "stand_kick_move", "if( pl_w->cg_type ){"));
     rearm_list_free(&r);
     CHECK(rearm_normal_rearm(0x34, 10, 0, 0x1000, NULL, false, &r) && r.n == 0);
     rearm_list_free(&r);
@@ -302,6 +303,7 @@ static void test_air_normals_without_a_rearm_are_empty(void)
 
 static void test_known_false_operand_stops_the_dive_of_jins_jumping_hk(void)
 {
+    const int64_t dive_line = src_pin_line(test_root(), "s_pl37.c", "jump_hk_move", "cg_type & 8");
     static const char *const KEYS[3] = {NULL, "KEY_BACK", "KEY_FORWARD"};
     RearmList r;
     StrList down = {0};
@@ -316,7 +318,7 @@ static void test_known_false_operand_stops_the_dive_of_jins_jumping_hk(void)
             CHECK_INT_EQ(r.n, 1);
             if (r.n == 1) {
                 CHECK_STR_EQ(r.v[0].func, "jump_hk_move");
-                CHECK_INT_EQ(r.v[0].line, 997);
+                CHECK_INT_EQ(r.v[0].line, dive_line);
                 CHECK_STR_EQ(rearm_signal_name(r.v[0].signal), "type");
                 CHECK_INT_EQ(r.v[0].mask, 8);
             }
@@ -341,7 +343,7 @@ static void test_missing_jump_header_gives_none_for_a_jump_normal(void)
     rearm_set_no_jatk(false);
     rearm_src_cache_clear();
     CHECK(rearm_normal_rearm(0x00, 11, 1, 0, NULL, false, &r) && r.n == 1);
-    if (r.n == 1) CHECK_INT_EQ(r.v[0].line, 736);
+    if (r.n == 1) CHECK_INT_EQ(r.v[0].line, src_pin_line(test_root(), "s_pl00.c", "jump_punch_move", "if( pl_w->cg_type ){"));
     rearm_list_free(&r);
 }
 
