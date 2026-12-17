@@ -185,7 +185,7 @@ mvc2 --join 127.0.0.1:7124
 
 `tools/c/build/test_netplay_gekko [rollback|delay|lag|desync|stress|trace|patch|patch_old|patch_mix|play_mix ...]` does this in a test run for you, hidden: two
 copies of `mvc2dc.exe` play the same fight, and it checks both logs and the two `MVC2_NET_LOG` files, then writes a
-report (`tools/c/README.md`). It is not part of `tools_c_tests`.
+report (`tools/c/docs/cmd/test_netplay.md`). It is not part of `tools_c_tests`.
 
 - `MVC2_NET_LAG=ms,jitter,loss`: a bad connection.
 - `MVC2_NET_CUT=every,for`: a lag switch, sending nothing for `for` ms every `every` ms.

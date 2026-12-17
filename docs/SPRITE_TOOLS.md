@@ -3,7 +3,7 @@
 Three programs in `tools/c` make new sprites for a character and put them in the game's character file: out of the
 sprites it has, or from pictures drawn by hand as PNG files. They were written for Morrigan's Diagonal Soul Fist (her
 upper body turned 30 and 60 degrees), grew for the follow-up to Akuma's Gou Shoryuken (first six poses put together
-from parts of several sprites, now hand-drawn pictures read from PNG files) and work for any character. Their options are listed in `tools/c/README.md`; this page is how to use them together.
+from parts of several sprites, now hand-drawn pictures read from PNG files) and work for any character. Their options are listed in `tools/c/docs/cmd/sprite_export.md`, `tools/c/docs/cmd/sprite_import.md` and `tools/c/docs/cmd/char_dat_build.md`; this page is how to use them together.
 
 | Program | What it does |
 | --- | --- |
