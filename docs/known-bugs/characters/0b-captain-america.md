@@ -54,8 +54,8 @@ None documented. No source lists a combo infinite for him: the SuperCombo wiki p
 - How: not stated; the guide's combo o4.
 - Sources: GameFAQs 8167 (afroshouji).
 - Versions in the sources: not stated.
-- Cause: not found. His fall (`stars_fall`, `s_pl0b.c:1553-1575`) moves by fixed tables with no check against where the opponent is, and `pl_dir_set` turns him only by position at the start. A guess; nothing run (confidence not found).
-- In our build: unknown.
+- Cause: not found. His fall (`stars_fall`, `s_pl0b.c:1553-1575`) moves by fixed tables with no check against where the opponent is, and `pl_dir_set` turns him only by position at the start. Round 4 agrees: `stars_rise` and `stars_fall` read only their tables and `disp_dir`, never the opponent's x, and `pl_stand_ret` (called when the landing animation ends) turns him back to face P2. The cross-up is where P2 is, not a rule in the move. Confidence: medium.
+- In our build: yes, shown in round 4 with P2 held in the air off the wall (`pos:-100:-40:40`, Hyper Stars & Stripes, 623+PP): hits carry P2 forward, Captain America passes him once he leaves the ground, lands about 170 beyond him and turns round, so P2 lands behind him. This is not the guide's corner combo: in the corner the wall holds P2 and he lands on his own side (rounds 3 and 4).
 - The mod today: nothing.
 - Fix idea: none until a run shows where the facing flips.
 - Recommendation: **decide**: needs a test run (the o4 combo; log the opponent's side at the second loop).

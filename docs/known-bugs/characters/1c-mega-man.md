@@ -35,8 +35,8 @@ Dropped (15): an item given by Eddy (Rock Ball or another weapon) that an opposi
 - How: one attack that touches a leaf and the body on the same frame.
 - Sources: joo-system sheet 2, item 76 (section "AF. Rockman, Roll").
 - Versions in the sources: not stated.
-- Cause: not found. The leaves are shots with their own hit and body flags (`HIT_OBJ`, `shl1c_04_b_keep`, `src/shl1c_04.c:293`); a hit that lands on a leaf and the body gives two registered hits on one frame. The corpse state is the same one as 1c-G1 (a fighter at vital 0 not sent to `N_DOWN`). Confidence: low.
-- In our build: unknown.
+- Cause: not found. The leaves are shots with their own hit and body flags (`HIT_OBJ`, `shl1c_04_b_keep`, `src/shl1c_04.c:293`); a hit that lands on a leaf and the body gives two registered hits on one frame. The corpse state is the same one as 1c-G1 (a fighter at vital 0 not sent to `N_DOWN`). Round 4 shows the same mechanism as 1c-G2, reached by one hit: with the leaves up, the one guarded hit takes the leaves and his last point on the same tick. Confidence: low.
+- In our build: yes, shown in round 4: Mega Man at 1 vitality with the Leaf Shield up (select 214+LK, then 236+LP), holding back, guards one Hadouken; the hit takes the leaves and the last point on one tick (`vital_new` 0, `ko_flag` 0, `routine_1` 0, no knock-out blow), and he stays on his feet and walks at 0. Round 3's unguarded hits (7 attacks) took a leaf first and the body died later in the ordinary way, never on the same tick; without the shield the same guarded fireball knocks him out normally.
 - The mod today: nothing.
 - Fix idea: the safety net of 1c-G1.
 - Recommendation: **decide**: one claim by Joo; settle it with the 1c-G1 safety net and a test.
@@ -47,7 +47,7 @@ Dropped (15): an item given by Eddy (Rock Ball or another weapon) that an opposi
 - Sources: joo-system sheet 2, item 75 (lines 198-199); joo-skill-combo lines 389, 398, 511; web-community lines 225 and 314.
 - Versions in the sources: not stated.
 - Cause: not found. The Beat Plane and Rush Drill are controlled forms (`drill_main`, `src/s_pl1c.c:2586`, with `lw->join_sp`, `apart_flag` and `sp_step`). The Venom bug is the family where a held fighter is released by a stale effect (code-garnet.md). A release in the middle of the form would leave `join_sp` or the helpers' state set. Confidence: not found.
-- In our build: unknown.
+- In our build: the bug-time flight shown in round 4, not the "Rush" form: Venom's Web into B.B. Hood's Memory, the web lets go of Mega Man (P2) at tick 256 while Hood's hyper still runs, and a Beat Plane entered then (214+KK) starts; he flies 217 ticks inside Hood's hyper scene and lands free. It is the ordinary plane (the same 217 ticks as one started alone, round 3): no Rush form or changed HP was seen, and `catch_type` 16 was left on him at the end (not compared with a plane alone). Without the plane Mega Man is free from tick 256 and takes Hood's drain. Whether this is Joo's "bug flight" is not known.
 - The mod today: nothing.
 - Fix idea: none until the recipe is known; the web-release fix of code-garnet.md removes the Venom-bug trigger.
 - Recommendation: **decide**: needs the recipe (the user may know a video).

@@ -36,7 +36,7 @@ Dropped (31): ordinary properties (HVB missing a crouching opponent at point bla
 - Sources: web-community (Justin Wong review, EventHubs 2026-11-21); code-garnet.md "Upside Down glitch".
 - Versions in the sources: not stated.
 - Cause: the coil's code writes the victim's `rot[2]` through `catch_pos_set` (`src/pl_dm.c:69`) and nothing that frees the victim in the air clears it: `pl_jump_ret2` and `jump_ret_set` (`src/pl_act.c:113-143`) do not; only `pl_act_set` (line 1545) does. Confidence: medium-low (the coil's later phases are not traced).
-- In our build: yes (same code).
+- In our build: yes, shown in round 4: Venom's Web holds Cable and Omega Red's coil (assist A1) takes him; he is let go in the air at tick 218 with `rot2` 32768, falls upside down, and a Hyper Viper Beam entered at tick 244 plays with `rot2` 32768 through the whole hyper (act 29), fired from the upside-down pose. The same release without the hyper keeps `rot2` 32768 to the landing (tick 255) and 0 after it. One trap in the setup: while he is free in the air his `pl_dir` reads 1 (it is 0 before the catch and after the landing), and `pl_sw_set` (`src/pl_sub.c:770`) mirrors left and right by `pl_dir`, so the hyper only came out with the motion sent mirrored (214+PP). `catch_pos_set` writes `disp_dir`, not `pl_dir`, so what leaves `pl_dir` turned was not traced.
 - The mod today: nothing.
 - Fix idea: clear `rot[2]` in `jump_ret_set` (or in `pl_jump_ret2`). Cheap; fixes any stale rotation.
 - Recommendation: **fix**: one line.
