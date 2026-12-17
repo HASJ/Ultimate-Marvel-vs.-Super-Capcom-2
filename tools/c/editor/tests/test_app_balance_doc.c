@@ -55,26 +55,11 @@ static void copy_in(const char *rel)
 /* the files a Save of the character reads, writes or backs up (no PLxx_DAT.BIN: the DAT is not installed) */
 static void fresh_root(int id)
 {
-    fx_remove_tree(root);
-    util_mkdirs(root);
-    static const char *const data[4] = {"data/char_%02x.c", "data/frame_box%02x.c", "data/hit_%02x.c",
-                                        "data/hit_dt%02x.c"};
-    for (int i = 0; i < 4; i++) {
-        char rel[64];
-        snprintf(rel, sizeof rel, data[i], (unsigned)id);
-        copy_in(rel);
-    }
-    StrList files = src_stage_files_at(test_root(), id);
-    for (size_t i = 0; i < files.n; i++) copy_in(files.v[i]);
-    strlist_free(&files);
-    for (int f = 0; f < SRC_FILE_COUNT; f++) copy_in(src_files[f].slash); /* the game source files of the rule tables: engine files and row files (lib/src_regions.h) */
     char ov[64];
     snprintf(ov, sizeof ov, "tools/move_editor/move_overrides/char_%02x.json", (unsigned)id);
-    copy_in(ov);
-    char *inc = in_repo("include"), *dinc = in_root("include");
-    fx_copy_tree(inc, dinc);
-    free(inc);
-    free(dinc);
+    const char *const files[] = {ov, NULL};
+    FxRootSpec spec = {.repo = test_root(), .root = root, .char_ids = &id, .n_char_ids = 1, .shot_files = true, .files = files};
+    fx_fresh_root(&spec);
 }
 
 static char *doc_path(void)

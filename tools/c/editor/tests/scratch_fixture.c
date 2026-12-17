@@ -5,6 +5,8 @@
 #include <windows.h>
 
 #include "app_test.h"
+#include "src_regions.h"
+#include "src_stage.h"
 
 char *fx_fmt(const char *f, ...)
 {
@@ -55,6 +57,32 @@ void fx_copy_in(const char *repo, const char *root, const char *rel)
     }
     free(src);
     free(dst);
+}
+
+void fx_fresh_root(const FxRootSpec *spec)
+{
+    fx_remove_tree(spec->root);
+    util_mkdirs(spec->root);
+    static const char *const data[4] = {"data/char_%02x.c", "data/frame_box%02x.c", "data/hit_%02x.c",
+                                        "data/hit_dt%02x.c"};
+    for (size_t k = 0; k < spec->n_char_ids; k++) {
+        for (int i = 0; i < 4; i++) {
+            char *rel = fx_fmt(data[i], spec->char_ids[k]);
+            fx_copy_in(spec->repo, spec->root, rel);
+            free(rel);
+        }
+        StrList files = spec->shot_files ? src_stage_files_at(spec->repo, spec->char_ids[k])
+                                         : src_stage_stage_files(spec->char_ids[k]);
+        for (size_t i = 0; i < files.n; i++) fx_copy_in(spec->repo, spec->root, files.v[i]);
+        strlist_free(&files);
+    }
+    for (int f = 0; f < SRC_FILE_COUNT; f++) fx_copy_in(spec->repo, spec->root, src_files[f].slash);
+    for (const char *const *f = spec->files; f && *f; f++) fx_copy_in(spec->repo, spec->root, *f);
+    char *inc = with_back_slashes(util_path_join(spec->repo, "include"));
+    char *dinc = with_back_slashes(util_path_join(spec->root, "include"));
+    fx_copy_tree(inc, dinc);
+    free(inc);
+    free(dinc);
 }
 
 void fx_clock(struct tm *now, void *ctx)

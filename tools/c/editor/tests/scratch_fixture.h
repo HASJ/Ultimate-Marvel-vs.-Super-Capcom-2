@@ -38,6 +38,21 @@ void fx_copy_tree(const char *src, const char *dst);
 /* runs the editor's Tk events until cond(app) holds or ms milliseconds pass; the last answer of cond */
 bool fx_spin_until(App *app, bool (*cond)(App *), unsigned ms);
 
+/* What a scratch game root is made of (fx_fresh_root). The files that every suite's root holds are in the function: the
+ * game source files of the rule tables (src_files, lib/src_regions.h: engine files and row files) and the include tree.
+ * The suite names the rest, and puts what is its own into the root after the call. */
+typedef struct {
+    const char *repo;         /* the repository the files are copied from (test_root()) */
+    const char *root;         /* the scratch root, under test_tmp(): deleted if it is there, made again */
+    const int *char_ids;      /* of each character: data/char_XX.c, frame_box, hit, hit_dt and its stage files */
+    size_t n_char_ids;
+    bool shot_files;          /* the stage files are src_stage_files_at(repo, id): the repository's shot files too */
+    const char *const *files; /* more repository files, copied as they are; NULL ends the list (NULL: none) */
+} FxRootSpec;
+
+/* makes a fresh scratch root of the spec: the root deleted and made again, then the files copied (each copy a check) */
+void fx_fresh_root(const FxRootSpec *spec);
+
 /* The clock of a scratch backup manager (backup_mgr.clock, with clock_ctx an FxClock the suite owns): 2026-12-11 12:00:00 at
  * the first call, one second more at each. */
 typedef struct {
