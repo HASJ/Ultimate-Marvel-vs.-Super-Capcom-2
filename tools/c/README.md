@@ -4,7 +4,7 @@ The C11 tools and move editor replace the former Python implementation (roadmap 
 The main tools and editor build for 32-bit Windows with MSYS2 MINGW32, like the PC port.
 The standalone `host/` project builds the portable generation tools for the build machine.
 References to Python modules and test cases below describe historical porting provenance, not installed scripts or current commands.
-This file is written one sentence a line, so a change to one sentence is a change to one line.
+This README and the pages under `docs/` are written one sentence a line, so a change to one sentence is a change to one line.
 A sentence of more than about 300 characters breaks after a `;` or a `,` (after a `:` too, and last of all after a `,` inside parentheses), and a line never breaks inside a code span.
 
 ## Build and test
@@ -72,6 +72,10 @@ The editor's pages are in `docs/editor/`:
 - [The editor's tests](docs/editor/tests.md): The shell suite, the shared window, the 32-bit runner and the suites that show a window
 
 ## Modules
+
+Each module has a page of its own under `docs/lib/`, `docs/cmd/` or `docs/editor/`, and the test runners and suites that only test have `docs/tests.md`.
+Paths in a page are relative to `tools/c`, and its first line says so.
+A module's text goes in its page, and this README stays the index: a new module adds a page and one row here.
 
 ### Libraries (`lib/`, `sound/`)
 
