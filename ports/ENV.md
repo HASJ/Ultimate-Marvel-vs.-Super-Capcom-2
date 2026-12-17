@@ -87,7 +87,7 @@ logged at start-up.
 | `MVC2_GRAV_TRACE` | switch | set and not 0 | game |  | logs the counter tag's gravity and wait lines (src/pl_tag.c, pl_team.c, shl2c_03.c) |
 | `MVC2_GROUND_AIR_SURVEY` | file or folder | the value | tools |  | test_ground_air_survey: the folder to write the survey to |
 | `MVC2_GUARD_TRACE` | switch | set and not 0 | game | tests | logs the guard's lines (src/pl_main.c) |
-| `MVC2_HEADLESS` | switch | set at all | port | tests | a test run with no frame count: the window hidden (same as --headless); set at all, so =0 turns it on |
+| `MVC2_HEADLESS` | switch | off for 0, off, no, false or empty; any other value on | port | tests | a test run with no frame count: the window hidden (same as --headless); 0, off, no or false are off, any other value on (before: set at all, so =0 turned it on) |
 | `MVC2_HOP_TRACE` | switch | set and not 0 | game | tests | logs a hop line a frame (src/pl_sub.c): the jump measurement |
 | `MVC2_HUD` | text | the value | port |  | sharp, smooth or arcade |
 | `MVC2_HUNT` | file or folder | the value | port |  | a test run's memory-hunt script |

@@ -18,7 +18,7 @@
  *
  * The rows of the checks come first, in the order checks.c runs them. This header is also included by snd_nl.c (and so
  * by the move editor's sound library): it holds the rows and the functions below and nothing else, and they call
- * nothing but cli_has_flag, cli_get_opt and getenv. MVC2_GAME_ID does not hash it (ports/port/sdl), though snd_nl.c is
+ * nothing but cli_has_flag, cli_get_opt, getenv and host_env_flag. MVC2_GAME_ID does not hash it (ports/port/sdl), though snd_nl.c is
  * hashed: an edit of a row that changes the sound CPU rule changes the game and not the id.
  */
 
@@ -28,6 +28,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "../env/host_env.h"
 #include "naomi_host.h"
 
 #define CF_FLAG 0
@@ -95,7 +96,11 @@
     X(net_bot, CF_FLAG, "net-bot", 0, 0, 0, 0, 0, "a scripted player plays whole matches") \
     X(scripted_inputs, CF_FLAG, "scripted-inputs", 0, 0, 0, 0, 0, "a session plays scripted inputs")
 
+/* a row's variable is set; MVC2_HEADLESS the unified way (host_env_flag: 0, off, no and false are off; it was on whenever set) */
 static inline int check_var_set(const char* var) {
+    if (var != NULL && strcmp(var, "MVC2_HEADLESS") == 0) {
+        return host_env_flag(var, 0, HE_R_SET);
+    }
     return var != NULL && getenv(var) != NULL;
 }
 

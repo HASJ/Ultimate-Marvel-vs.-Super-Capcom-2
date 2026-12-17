@@ -172,7 +172,7 @@ vsync only lines each frame up with a refresh. `rate` in `mvc2.cfg` changes the 
 
 The self-checks are flags of `mvc2dc.exe`, and each is a row of `port/sdl/check_flags.h`, which also says which flags make a run a
 test run and which words after a flag are its own (a `--` flag that has no row is logged as unknown). A check runs once the game has
-started and ends the program with its exit code. Every check and `--headless` (or `MVC2_HEADLESS`) is a test run: a hidden window on
+started and ends the program with its exit code. Every check and `--headless` (or `MVC2_HEADLESS`, which `0`, `off`, `no` or `false` leave off; it used to be on whenever it was set) is a test run: a hidden window on
 the soft renderer, no audio or gamepad, no focus, and `mvc2.cfg`'s window settings left alone. `MVC2_FRAMES` is another thing: it also
 leaves the player's unlocks and memory card alone and lets `MVC2_CLOCK` act. Tests keep setting
 `MVC2_FRAMES` (`.agent/rules/headless-test.md`): the table is a second safety. `mvc2dc.exe --check-list=FILE` writes the list below and exits (a

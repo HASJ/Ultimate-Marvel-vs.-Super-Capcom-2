@@ -29,7 +29,7 @@ extern char** environ;
 const HOST_ENV_ROW host_env_rows[] = {
     /* ---- the run: test runs, frames, the clock, the files ---- */
     ROW("MVC2_FRAMES", NUM, VALUE, GAME, TS, "a test run of that many frames (a hidden window, no audio, the player's files left alone); 0 or empty gives a hidden run that never ends. Also read by the game (src/s_pl27.c: the gate of MVC2_KEN_DASH_GAUGE)"),
-    ROW("MVC2_HEADLESS", BOOL, SET, HOST, TS, "a test run with no frame count: the window hidden (same as --headless); set at all, so =0 turns it on"),
+    ROW("MVC2_HEADLESS", BOOL, FLAG, HOST, TS, "a test run with no frame count: the window hidden (same as --headless); 0, off, no or false are off, any other value on (before: set at all, so =0 turned it on)"),
     ROW("MVC2_SHOW_TEST_WINDOW", STR, VALUE, HOST, 0, "a test run's window: unset hidden; front on screen with focus; any other value minimized without focus"),
     ROW("MVC2_CLOCK", NUM, VALUE, HOST, TS, "UTC seconds that fix the game's clock; acts only in a run with MVC2_FRAMES (a netplay host sends it)"),
     ROW("MVC2_CONFIG", PATH, VALUE, HOST, TS, "the folder (or the .cfg file's folder) of mvc2.cfg, mvc2.log and the saves; --config alone is ignored"),
