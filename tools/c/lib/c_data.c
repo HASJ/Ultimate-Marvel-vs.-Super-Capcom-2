@@ -1469,10 +1469,12 @@ int64_t c_data_parse_rbeat_default(const char *root, int64_t char_id, int64_t ai
 {
     int64_t out[3] = {-1, -1, -1};
     size_t mk = cd_mark();
-    char *path = cd_tmp(cd_join(root, src_region_path(SRC_REGION_RBEAT_CHAIN_LEN)));
+    /* the defines are in the source file the table is declared in, its rows in a file of their own: the text the
+       compiler sees has both (src_read_spliced) */
+    char *text = src_read_spliced(root, src_files[src_files[src_regions[SRC_REGION_RBEAT_CHAIN_LEN].file].home].slash, NULL, NULL);
     int64_t pct = -1;
-    if (util_file_exists(path)) {
-        char *text = cd_tmp(cd_read_source_or_die(path));
+    if (text) {
+        cd_tmp(text);
         PyReMatch *m = pyre_search(pyre_cached("#define\\s+RBEAT_DEFAULT_PCT\\s+(\\d+)", 0), text, 0, PYRE_END);
         if (m) {
             pct = py_int0(cd_grp(m, 1));

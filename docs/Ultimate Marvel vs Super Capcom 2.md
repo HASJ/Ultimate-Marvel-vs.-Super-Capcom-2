@@ -261,7 +261,7 @@ from trying the characters in training mode):
     cancel into a lighter normal on hit makes every later hit of that combo do a percent of its damage (after the
     game's own scaling), until the combo ends.
   - [x] The penalty follows the character's original chain (the user, 2026-12-14): the fewer normals the game let it
-    chain, the more reverse beat gives it, so the heavier the penalty. `rbeat_chain_len[]` (`src/pl_com.c`) holds the
+    chain, the more reverse beat gives it, so the heavier the penalty. `rbeat_chain_len[]` (`src/pl_com.c`, its rows in `src/rules/rbeat_chain_len.h`) holds the
     longest ground chain each character's original table allows; a full six-normal chain (LP > LK > MP > MK > HP > HK)
     gives `RBEAT_DEFAULT_PCT` (80%), and each normal short of six takes `RBEAT_CHAIN_STEP_PCT` (5) more off: 80% for
     the six-normal chain (Strider, Morrigan, Ken, Chun-Li, Iron Man...), 75% for five (the same without HP > HK:

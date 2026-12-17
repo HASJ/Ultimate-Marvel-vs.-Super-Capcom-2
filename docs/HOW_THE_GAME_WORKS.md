@@ -585,7 +585,7 @@ normal-cancel rules.
 the string, heavier into lighter too, and any of its air normals into any other air normal not yet in the string, in
 every kind of jump (normal jump, super jump, flight, air dash). `pl_rbeat_pct` (`src/pl_com.c`) gives the character's damage percent:
 the percent its original chain gives (`RBEAT_DEFAULT_PCT`, 80, for a ground chain of all six normals in
-`rbeat_chain_len[]`, less `RBEAT_CHAIN_STEP_PCT`, 5, for each normal short of six: 75 for five, 65 for light > medium
+`rbeat_chain_len[]` (its rows are in `src/rules/rbeat_chain_len.h`), less `RBEAT_CHAIN_STEP_PCT`, 5, for each normal short of six: 75 for five, 65 for light > medium
 > heavy, 60 for light into medium or heavy only; an air string reads its own jump's chain, the normal jump's or the
 super jump's as `sjump_flag` says, the second and third numbers of the character's row; Silver Samurai with the
 lightning element on, `elem` 1, reads the super jump's chain everywhere, as his own code chains through those tables) unless `rbeat_rules[]` (between `REVERSE_BEAT_BEGIN` and `REVERSE_BEAT_END`:
