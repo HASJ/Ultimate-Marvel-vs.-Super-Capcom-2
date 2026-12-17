@@ -1,0 +1,46 @@
+/* app_nav.h: the section of app.h that the banner below names. app.h includes it, at the place the section
+ * stood, and nothing else does: it needs App and the types above struct App. */
+#ifndef MVC2EDITOR_APP_NAV_H
+#define MVC2EDITOR_APP_NAV_H
+
+#ifndef MVC2EDITOR_APP_H
+#error "app_nav.h is included by app.h only: it needs App and the types above struct App"
+#endif
+
+/* ---- app_nav.c, stage 3 (Task 3.5): loading a character and the navigation ---- */
+
+bool app_load_char(App *app, int char_id, bool prompt_dirty);
+void app_set_form(App *app, int form_idx);
+void app_refresh_action_list(App *app, bool keep_current);
+bool app_jump_to_state(App *app, int64_t group, int64_t anim_idx, bool sync_hit);
+void app_refresh_move_dropdown(App *app);
+void app_refresh_version_dropdown(App *app);
+void app_pick_editor_move(App *app, const EdMove *em);
+void app_select_catalog_move(App *app, const McMove *mv);
+void app_set_version(App *app, const char *vkey);
+void app_sync_hit_from_action(App *app, const ActionEntry *act);
+void app_select_action(App *app, const ActionEntry *act, bool sync_hit);
+void app_refresh_atck_dropdown(App *app);
+void app_select_atck_no(App *app, int64_t atck_no, bool from_sync);
+void app_add_hit_data_entry(App *app);
+void app_refresh_statusbar(App *app);
+void app_refresh_statusbar_at_idle(App *app); /* app_refresh_statusbar when Tk is next idle (app_shell.c) */
+StrList app_unsaved_areas(const App *app); /* the caller frees it */
+bool app_overrides_dirty(const App *app);
+void app_on_char_selected(App *app);
+void app_on_palette_selected(App *app);
+void app_on_form_selected(App *app);
+void app_on_hit_row_spin(App *app);
+void app_on_action_selected(App *app);
+void app_on_move_selected(App *app);
+void app_on_version_selected(App *app);
+void app_on_sync_toggled(App *app);
+bool app_has_attack_hitbox(const FrameBox *fb); /* _has_attack_hitbox: other sections call it too */
+/* _pick_primary_state: the state a move with several states shows first; no item gives (0, 0, false) */
+GenState app_pick_primary_state(App *app, const GenState *states, size_t n);
+/* The same rule on catalog states (stage 5's callers): a borrowed entry of states; NULL or no item gives NULL */
+const McState *app_pick_primary_mc_state(App *app, const McStatePtrs *states);
+char *app_action_dropdown_label(const App *app, const ActionEntry *act); /* malloc'ed; the caller frees it */
+void app_nav_free(App *app);
+
+#endif
