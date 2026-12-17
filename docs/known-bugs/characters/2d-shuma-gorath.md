@@ -124,7 +124,7 @@ Code in this page: `src/shl2d_00.c` (the six eyes), `src/s_pl2d.c` (his moves), 
 - In our build: yes in the hit-stun window only, shown in round 2: Shuma on point calls a second Shuma (the Mystic Stare assist) and inputs Devitalization (63214+LK) 30 ticks later: the assist's eyes explode on Ryu, he is in hit stun (act 32) when the grab comes out and it catches nothing. With the grab 10 or 60 ticks after the call it catches him normally (60: after the hit stun), so the page's "does not work if the assist is out in any way" holds only while the assist's hit has him in hit stun.
 - The mod today: nothing; with the mod an assist can be called during a special, so the case is more common.
 - Fix idea: read `pl_catch_ck` for what makes it refuse with an assist out.
-- Recommendation: **decide**: one source; needs a test run: point Shuma against a standing dummy with the assist out, input Devitalization.
+- Recommendation: **fix** (the user, 2026-12-17) (F33): the Mystic Stare eyes never explode while their victim is held. If the fuse runs out during a hold or a throw, by anyone, the eyes wait and explode 1 frame after the hold ends. Today the fuse in `shl2d_00_keep` (`src/shl2d_00.c`) pauses only while Shuma himself holds (`pl_w->routine_1 != PL_CATCH`); the fix tests the victim (`ew->em_w` in `PL_CAUGHT`) instead, in the same function as F32, and covers the assist's eyes too. It does not change round 2's case, where the assist's eyes went off before the grab and Devitalization met a victim already in hit stun.
 
 ## Port-only
 None documented.
