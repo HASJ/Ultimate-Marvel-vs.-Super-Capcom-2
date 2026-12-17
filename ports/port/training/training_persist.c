@@ -67,6 +67,25 @@ static void tp_save(int i) {
     config_set(tp_keys[i], number);
 }
 
+/* Once per run, at the first live fight with the settings saved: the blob's length, an FNV-1a of all of it and its
+   tail in hex. How a restart's settings are read without a window (tools/c/cmd/test_training_settings.c). */
+static int tp_logged;
+
+static void tp_log_blob(const uint8_t* blob, int n) {
+    uint32_t h = 2166136261u;
+    char tail[MVC2_TR_BLOB_TAIL * 3 + 1];
+    int i;
+    for (i = 0; i < n; i++) {
+        h = (h ^ blob[i]) * 16777619u;
+    }
+    for (i = 0; i < MVC2_TR_BLOB_TAIL; i++) {
+        snprintf(tail + i * 3, 4, "%02x ", blob[n - MVC2_TR_BLOB_TAIL + i]);
+    }
+    tail[MVC2_TR_BLOB_TAIL * 3 - 1] = 0;
+    host_log("training_persist: settings blob %d bytes, fnv1a %08x, tail %s", n, (unsigned)h, tail);
+    tp_logged = 1;
+}
+
 void training_persist_tick(int state) {
     const MVC2_TRAINING_API* api = training_api();
     uint8_t blob[MVC2R_CARRY_MAX + 64];
@@ -91,6 +110,9 @@ void training_persist_tick(int state) {
     n = api->get_settings(blob, (int)sizeof blob);
     if (n < MVC2_TR_BLOB_MIN || blob[0] != MVC2_TR_BLOB_VERSION || !(blob[1] & MVC2_TR_BLOB_F_TAIL)) {
         return;
+    }
+    if (state == MVC2_TRAINING_FIGHT && !tp_logged) {
+        tp_log_blob(blob, n);
     }
     for (i = 0; i < TP_COUNT; i++) {
         int v = (signed char)blob[n - TP_BLOB_TAIL + tp_blob[i]];
