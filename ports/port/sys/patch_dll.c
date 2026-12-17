@@ -480,6 +480,7 @@ _Static_assert(offsetof(MVC2_TRAINING_API, jukebox) == 19 * sizeof(void*), "ABI 
 _Static_assert(offsetof(MVC2_TRAINING_API, set_saved) == 20 * sizeof(void*), "ABI 11: set_saved");
 _Static_assert(offsetof(MVC2_TRAINING_API, reload_char) == 21 * sizeof(void*), "ABI 12: reload_char");
 _Static_assert(offsetof(MVC2_TRAINING_API, sizes) == 22 * sizeof(void*), "ABI 13: sizes");
+_Static_assert(offsetof(MVC2_TRAINING_API, settings_table) == 23 * sizeof(void*), "ABI 14: settings_table");
 /* The match table's seventh entry, check_carry (49d884c2), came with no flag: every patch of ABI 7 or above was built
    after it, every one below before it (or, in ABI 6, either side of it: those lose the check). The word past a
    six-entry table is not a function. A patch of ABI 2 has a training table of 4 to 9 entries and the cut of 7 below
@@ -500,6 +501,7 @@ static const ABI_ROW abi_rows[] = {
     { 11, ABI_TRAINING, offsetof(MVC2_TRAINING_API, set_saved) },
     { 12, ABI_TRAINING, offsetof(MVC2_TRAINING_API, reload_char) },
     { 13, ABI_TRAINING, offsetof(MVC2_TRAINING_API, sizes) },
+    { 14, ABI_TRAINING, offsetof(MVC2_TRAINING_API, settings_table) },
     { 7, ABI_MATCH, offsetof(MVC2_MATCH_API, check_carry) },
     /* the fight's state (9129d6ed): not an exact cut, since a patch of ABI 8 built after it has the member */
     { 9, ABI_PROGRAM, offsetof(HOST_PROGRAM, fight) },

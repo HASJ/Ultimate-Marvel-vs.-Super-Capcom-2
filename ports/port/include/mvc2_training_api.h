@@ -15,7 +15,7 @@
        history in the thunk text of tools/c/cmd/gen_patch_api.c) and a row of the table in patch_dll.c;
      - an exe older than the patch it loads cannot be protected by anything in the exe: the patch's get_snapshot
        writes its own size into the caller's buffer, so this rule is the only protection. */
-#define MVC2_PATCH_ABI 13
+#define MVC2_PATCH_ABI 14
 
 #define MVC2_TRAINING_OFF   0   /* not training mode's play scene */
 #define MVC2_TRAINING_MODE  1   /* training mode: select, loading, intro, native pause */
@@ -204,6 +204,23 @@ typedef enum MVC2_TR_CHAR_STATE {
 
 } MVC2_TR_CHAR_STATE;
 
+/* ABI 14: one of the training mode's native settings, as the game's table describes it (src/pl_sw.c, training_setting_tbl).
+   nf, saved and tail are the place of the setting in the three orders the host is told it in (MVC2_TR_NF_*,
+   MVC2_TR_SAVED_*, MVC2_TR_BT_*), -1 where it has none; it takes 0 to max - 1 and def is its default. Never changes. */
+typedef struct MVC2_TR_SETTING {
+    signed char nf;
+    signed char saved;
+    signed char tail;
+    signed char max;
+    signed char def;
+    unsigned char flags;             /* MVC2_TR_SETTING_* */
+} MVC2_TR_SETTING;
+enum {
+    MVC2_TR_SETTING_READ_ONLY = 1,   /* a command sets it (the dummy mode); menu_native does not step it */
+    MVC2_TR_SETTING_INVERTED = 2     /* saved (and carried in the blob's flags) as 1 - value: the limitless counter-tags */
+};
+_Static_assert(sizeof(MVC2_TR_SETTING) == 6, "MVC2_TR_SETTING never changes");
+
 typedef struct MVC2_TRAINING_API {
     int  (*state)(void);                            /* MVC2_TRAINING_* */
     void (*get_points)(MVC2_TRAINING_POINTS* out);  /* zeros unless state() == FIGHT */
@@ -271,6 +288,11 @@ typedef struct MVC2_TRAINING_API {
        as the patch was built. A host that reads either with another size has no use for get_snapshot or
        get_dummy_info of this patch (patch_dll_activate hides both). Either pointer may be NULL. */
     void (*sizes)(int* snapshot, int* dummy_info);
+    /* ABI 14: the training settings' table. Fills at most cap rows of out (the settings in the order of the blob's
+       tail: the dummy mode first, the limitless counter-tags last) and returns how many the game has; the number of
+       bytes of the blob's tail goes to *tail_count when it is not NULL. Each row says how many values a setting takes
+       and its default, so the host keeps no copy of them. An older patch has no such entry (NULL: the host's own numbers). */
+    int (*settings_table)(MVC2_TR_SETTING* out, int cap, int* tail_count);
 } MVC2_TRAINING_API;
 
 enum { MVC2_TR_JUKEBOX_SONGS = 10 };

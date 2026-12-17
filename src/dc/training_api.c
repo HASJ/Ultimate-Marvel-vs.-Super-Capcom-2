@@ -1663,6 +1663,26 @@ static void dc_training_sizes( int *snapshot, int *dummy_info )
 	if( dummy_info ) *dummy_info = sizeof( MVC2_TR_DUMMY_INFO ) ;
 }
 
+/* ABI 14: the training settings' table (training_setting_tbl in pl_sw.c) for the host, which keeps no copy of its numbers */
+static int dc_training_settings_table( MVC2_TR_SETTING *out, int cap, int *tail_count )
+{
+	int i ;
+
+	if( tail_count ) *tail_count = TRAINING_TAIL_COUNT ;
+	for( i = 0 ; out != NULL && i < cap && i < TRAINING_SETTING_COUNT ; i ++ ){
+		const TRAINING_SETTING *s = &training_setting_tbl[i] ;
+
+		out[i].nf = s->nf ;
+		out[i].saved = s->saved ;
+		out[i].tail = s->tail ;
+		out[i].max = s->max ;
+		out[i].def = s->def ;
+		out[i].flags = ( unsigned char )( ( s->flags & TRAINING_SETTING_READ_ONLY ? MVC2_TR_SETTING_READ_ONLY : 0 ) |
+		                                  ( s->flags & TRAINING_SETTING_INVERTED ? MVC2_TR_SETTING_INVERTED : 0 ) ) ;
+	}
+	return TRAINING_SETTING_COUNT ;
+}
+
 const MVC2_TRAINING_API dc_training_api = {
 	dc_training_state,
 	dc_training_get_points,
@@ -1687,6 +1707,7 @@ const MVC2_TRAINING_API dc_training_api = {
 	dc_training_set_saved,
 	dc_training_reload_char,
 	dc_training_sizes,
+	dc_training_settings_table,
 } ;
 #endif
 #endif
