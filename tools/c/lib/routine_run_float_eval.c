@@ -15,6 +15,7 @@
 #include "routine_run_priv.h"
 #include "routine_run_bee.h"
 #include "routine_run_victim.h"
+#include "routine_run_machine.h"
 #include "char_props.h"
 
 #define N_NML_ATCK 20 /* include/pl_def.h:88-89 */

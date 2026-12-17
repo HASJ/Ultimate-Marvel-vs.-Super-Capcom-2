@@ -17,6 +17,7 @@
 #include "routine_run_float.h"
 #include "routine_run_effects.h"
 #include "routine_run_priv.h"
+#include "routine_run_machine.h"
 #include "test.h"
 #include "util.h"
 

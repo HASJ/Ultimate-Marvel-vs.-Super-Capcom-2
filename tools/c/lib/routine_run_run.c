@@ -16,6 +16,7 @@
 #include "routine_run_maximum.h"
 #include "char_props.h"
 #include "routine_run_coil.h"
+#include "routine_run_machine.h"
 
 static void heal_data_free(void *p)
 {

@@ -5,6 +5,7 @@
 #include "move_catalog_src.h"
 #include "routine_run_float.h"
 #include "routine_run_priv.h"
+#include "routine_run_machine.h"
 #include "test.h"
 #include <stdio.h>
 #include <stdlib.h>

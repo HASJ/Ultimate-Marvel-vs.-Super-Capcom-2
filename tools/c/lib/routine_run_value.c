@@ -14,6 +14,7 @@
 #include "routine_run_grav.h"
 #include "routine_run_float.h"
 #include "routine_run_effects.h"
+#include "routine_run_machine.h"
 
 /* ---- statuses ---- */
 

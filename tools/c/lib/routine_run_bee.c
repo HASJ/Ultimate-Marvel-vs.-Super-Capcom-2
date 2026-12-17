@@ -31,6 +31,7 @@
 #include "routine_run_float.h"
 #include "routine_run_priv.h"
 #include "routine_run_victim.h"
+#include "routine_run_machine.h"
 
 #define DX RR_VICTIM_DOT_X
 #define DY RR_VICTIM_DOT_Y

@@ -93,6 +93,7 @@
 #include "routine_run_float.h"
 #include "routine_run_priv.h"
 #include "routine_run_victim.h"
+#include "routine_run_machine.h"
 #include "util.h"
 
 /* include/pl_def.h:7-9,68-98 */

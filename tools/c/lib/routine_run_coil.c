@@ -6,6 +6,7 @@
 #include "routine_run_effects.h"
 #include "routine_run_contact.h"
 #include "routine_run_victim.h"
+#include "routine_run_machine.h"
 #include "code_timing.h"
 #include "char_props.h"
 #include <math.h>

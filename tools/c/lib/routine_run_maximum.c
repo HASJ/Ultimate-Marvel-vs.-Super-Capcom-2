@@ -32,6 +32,7 @@
 #include "routine_run_maximum.h"
 #include "routine_run_priv.h"
 #include "routine_run_victim.h"
+#include "routine_run_machine.h"
 
 int rr_maximum_parity = 0;
 bool rr_maximum_up_alternate = false;

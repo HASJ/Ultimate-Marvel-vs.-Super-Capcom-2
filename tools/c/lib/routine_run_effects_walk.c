@@ -16,6 +16,7 @@
 #include "routine_run_priv.h"
 #include "routine_run_coil.h"
 #include "routine_run_victim.h"
+#include "routine_run_machine.h"
 #include <math.h>
 
 /* all_move.c: CHAIN_DM runs after the ordinary shot lists, not in freeze. */

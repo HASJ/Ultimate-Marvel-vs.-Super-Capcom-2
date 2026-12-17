@@ -9,6 +9,7 @@
 #include "char_props.h"
 #include "pl_dat.h"
 #include "routine_run_float.h"
+#include "routine_run_machine.h"
 
 static void rrv_data_free(void *p) { frame_data_free(p); }
 

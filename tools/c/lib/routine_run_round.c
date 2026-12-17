@@ -30,6 +30,7 @@
 #include "csrc.h"
 #include "routine_run.h"
 #include "routine_run_priv.h"
+#include "routine_run_machine.h"
 #include "util.h"
 
 typedef struct RrRoundEntry {

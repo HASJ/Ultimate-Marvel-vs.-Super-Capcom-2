@@ -17,6 +17,7 @@
 #include "routine_run_grav.h"
 #include "char_props.h"
 #include "routine_run_coil.h"
+#include "routine_run_machine.h"
 #include "input_log.h"
 #include "frame_data.h"
 #include "pl_dat.h"

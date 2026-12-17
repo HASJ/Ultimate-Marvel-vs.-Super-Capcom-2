@@ -41,6 +41,7 @@
 #include "routine_run_grav.h"
 #include "routine_run_priv.h"
 #include "routine_run_victim.h"
+#include "routine_run_machine.h"
 
 typedef struct GravMag {
     RrWork *w;

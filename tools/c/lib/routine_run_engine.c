@@ -10,6 +10,7 @@
 #include "routine_run.h"
 #include "routine_run_priv.h"
 #include "routine_run_victim.h"
+#include "routine_run_machine.h"
 
 StrList rr_split_semicolons(const char *text)
 {

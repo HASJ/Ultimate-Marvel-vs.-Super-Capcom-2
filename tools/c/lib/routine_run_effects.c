@@ -15,6 +15,7 @@
 #include "routine_run_effects.h"
 #include "routine_run_float.h"
 #include "routine_run_priv.h"
+#include "routine_run_machine.h"
 
 static const int WALK_FREE[] = {RRX_W_PLS, RRX_W_PLS_ST, RRX_W_SHL, RRX_W_SHL_ST, RRX_W_DM};
 

@@ -13,6 +13,7 @@
 #include "move_catalog_src.h"
 #include "routine_run.h"
 #include "routine_run_priv.h"
+#include "routine_run_machine.h"
 #include "test.h"
 #include "util.h"
 

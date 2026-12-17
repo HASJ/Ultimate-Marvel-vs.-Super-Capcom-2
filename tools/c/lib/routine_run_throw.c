@@ -5,6 +5,7 @@
 #include "routine_run_priv.h"
 #include "routine_run_float.h"
 #include "routine_run_victim.h"
+#include "routine_run_machine.h"
 #include "constants.h"
 #include "char_props.h"
 #include <math.h>
