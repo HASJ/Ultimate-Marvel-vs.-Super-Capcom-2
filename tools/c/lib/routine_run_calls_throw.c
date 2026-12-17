@@ -1,6 +1,7 @@
-/* routine_run_calls_throw: the throw scenarios of a preview (catch, hold, hit marks, dust, armor_set) and the last branch before the routine's own functions.
- * Branches 55 to 69 of the table above routine_run_call_named (routine_run_machine.c), moved as they were and in
- * their order; the entry is tried at its place in rr_call_runs. */
+/* routine_run_calls_throw: the throw scenarios of a preview (catch, hold, hit marks, dust, armor_set); armor_set, the last branch
+ * before the routine's own functions, comes with them.
+ * Branches 55 to 69 of the table above routine_run_call_named (routine_run_machine.c), moved as they were and in their
+ * order; the entry rr_calls_throw has its place in rr_call_runs. */
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>

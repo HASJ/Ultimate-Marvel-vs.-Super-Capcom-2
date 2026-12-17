@@ -3496,10 +3496,10 @@ RrStatus rr_web_key_next(RrMachine *m,RrWork *ew,CalcVal *out)
     return RS_OK;
 }
 
-/* routine_run_call_named: a chain of 72 top-level branches. The first branch that matches answers, and the end is
+/* routine_run_call_named: 72 branches, tried in this order. The first branch that matches answers, and the end is
  * rr_unknown( "a call the run does not model" ); so the ORDER IS BEHAVIOUR: a branch moved before or after another that
- * matches the same call changes which one answers. This table is the order, one row per branch (the line is the branch's
- * `if` in this file when the table was written; a commit that moves a branch to another file puts the file's name there).
+ * matches the same call changes which one answers. This table is the order, one row per branch; `where` says where the
+ * branch is (it was a chain of `if` in this one function until the carve into rr_call_runs).
  *   names:   what the branch matches by name (a nested name is one the branch's body tells apart); [H] the name is also
  *            installed in m->hooks->calls (branch 36 answers it, so only a branch before 36 sees it); [I] it is also in
  *            routine_run_core_inert (routine_run_hooks.c; branch 37 answers it, only a branch before 37 sees it).
@@ -3594,97 +3594,16 @@ RrStatus rr_web_key_next(RrMachine *m,RrWork *ew,CalcVal *out)
  *  69  throw    armor_set                             preview, n 4, the fighter                                           -
  *  70  machine  (every routine of m->funcs)           smap_get( m->funcs )                                                - FIXED
  *  71  machine  (what m->fx_ops->lw_local takes)      m->fx and m->fx_ops; not taken falls through                        F FIXED
- *  72  L4926    (the spawn block: the names of        rr_spawn_re, Shl38_set, shl35_03_start (char 0x35), shl2f_02_start  - FIXED
+ *  72  spawn    (the spawn block: the names of        rr_spawn_re, Shl38_set, shl35_03_start (char 0x35), shl2f_02_start  - FIXED
  *               rr_spawn_re, Shl38_set,               (0x2f), dm00_01_set, dm00_05_set, dm00_09_set, dm00_06_set (coil);
  *               shl35_03_start, shl2f_02_start,       the rest reaches rr_unknown
  *               dm00_01/05/06/09_set)
  *
- * The runs are the entries of rr_call_runs (below, before routine_run_call_named), in the order of the table; the
- * `where` column says which entry holds a branch ("machine": a static function below, else routine_run_calls_<where>.c).
- * A run answers by setting *handled and returning its status; a call it does not take leaves *handled false and returns
- * RS_OK, so the next entry is tried; the driver ends in rr_unknown. rr_call_chain holds the branches not yet carved out
- * of this function: it is the last entry of the table.
+ * The branches are carved into the entries of rr_call_runs (below, before routine_run_call_named), in the order of the
+ * table; the `where` column says which entry holds a branch ("machine": a static function below, else the file
+ * routine_run_calls_<where>.c). A run answers by setting *handled and returning its status; a call it does not take leaves
+ * *handled false and returns RS_OK, so the next entry is tried; the driver ends in rr_unknown.
  */
-static RrStatus rr_call_chain(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *answered)
-{
-    PyReMatch *sm;
-    *answered = true;
-    sm = pyre_match(rr_spawn_re(), name, 0, PYRE_END);
-    /* Captain Commando's constructor is named Shl38_set, not after
-     * its file stem. Keep strict source generation unchanged. */
-    bool commando_spawn = m->preview && !strcmp(name, "Shl38_set");
-    /* shl35_03_start is the actual four-work Inferno constructor.
-     * Run it through the normal effect dispatcher, not a dummy call. */
-    bool inferno_spawn = m->preview && m->data->char_id == 0x35 &&
-        !strcmp(name, "shl35_03_start") && n == 1 &&
-        routine_run_is_work(args[0]) && args[0].u.work == m->fighter;
-    /* shl2f_02_start (shl2f_02.c:66-91) is Raimeiken's constructor: 24 effect works from eight Rnd()-chosen
-     * rows. The master's own timeline never reads them; run it through the effect dispatcher. */
-    bool raimei_spawn = m->preview && m->data->char_id == 0x2f && m->entry &&
-        !strcmp(m->entry,"sp_raimei") && !strcmp(name, "shl2f_02_start") && n == 1 &&
-        routine_run_is_work(args[0]) && args[0].u.work == m->fighter;
-    /* Execute reviewed damage-work constructors and their actual list
-     * lifecycle. Only these two source files are supported here. */
-    bool damage_spawn = m->preview_corner_whiff && n == 1 && routine_run_is_work(args[0]) &&
-        args[0].u.work == m->fighter && m->entry && m->cur_func &&
-        ((m->data->char_id == 0x07 && m->preview_assist && !strcmp(m->entry,"pl07_sp_atck") &&
-          !strcmp(name,"dm00_01_set")) ||
-         (m->preview_drill_cmd && !m->preview_assist && !strcmp(m->entry,"pl39_sp_atck") &&
-          !strcmp(m->cur_func,"drill_init") && !strcmp(name,"dm00_01_set")) ||
-         (m->data->char_id == 0x2d && !strcmp(m->entry,"pl2d_sp_atck") &&
-          !strcmp(m->cur_func,"smash_init") && !strcmp(name,"dm00_09_set")) ||
-         (m->data->char_id == 0x0c && !strcmp(m->entry,"sp_maximum") &&
-          !strcmp(m->cur_func,"maximum_dash_start") && !strcmp(name,"dm00_05_set")));
-    /* shl30_01.c:1361: the drain's shake work dm00_06 (routine_run_coil.c) */
-    bool coil_spawn = m->preview_coil && m->data->char_id == 0x30 && n == 3 && m->cur_func &&
-        !strcmp(m->cur_func, "shl30_01_head_drain_set") && !strcmp(name, "dm00_06_set") &&
-        routine_run_is_work(args[0]) && args[0].u.work == m->fighter;
-    if (sm || commando_spawn || inferno_spawn || raimei_spawn || damage_spawn || coil_spawn) {
-        PyReMatch *stem_m;
-        RrSpawn sp = {m->tick, name};
-        RrWork *stub;
-        pyre_match_free(sm);
-        VEC_PUSH(&m->spawns, sp);
-        stem_m = pyre_match(pyre_cached("^((?:shl|pls)[0-9a-f]{2}_[0-9a-f]{2})", PYRE_I), name, 0, PYRE_END);
-        if (stem_m || commando_spawn) {
-            char *stem = commando_spawn ? util_xstrdup("shl38_00") : pyre_m_group(stem_m, 1);
-            int64_t stype = 0;
-            bool has_type;
-            const StrMap *writes;
-            size_t wi = 0;
-            const char *wk;
-            SmapVal wv;
-            pyre_match_free(stem_m);
-            for (char *p = stem; *p; p++) *p = (char)tolower((unsigned char)*p);
-            has_type = routine_run_shot_type_of(stem, args, n, &stype);
-            writes = routine_run_shot_writes(stem, has_type, stype);
-            while (smap_next(writes, &wi, &wk, &wv)) {
-                const StrList *src_l = wv.p;
-                SmapVal pv;
-                StrList *dst_l;
-                if (smap_get(m->pending, wk, &pv)) {
-                    dst_l = pv.p;
-                } else {
-                    dst_l = util_xcalloc(1, sizeof *dst_l);
-                    smap_set(m->pending, wk, smap_val_p(dst_l));
-                }
-                for (size_t j = 0; j < src_l->n; j++) strlist_push(dst_l, src_l->v[j]);
-            }
-            free(stem);
-        }
-        stub = routine_run_work_new(m->arena, name, NULL);
-        VEC_PUSH(&m->spawned, stub);
-        for (size_t i = 0; i < m->hooks->on_spawn.n; i++) {
-            RrStatus st = m->hooks->on_spawn.v[i](m, name, args, n);
-            if (st != RS_OK) return st;
-        }
-        *out = routine_run_val_work(m->spawned.v[m->spawned.n - 1]);
-        return RS_OK;
-    }
-    *answered = false;
-    return RS_OK;
-}
-
 /* Branches 1 and 2 of the table: the scenario of Magneto's Hyper Grav and the one of Cammy's Killer Bee Assault answer
  * first, through the same seam (rr_grav_call and rr_bee_call set *handled themselves). */
 static RrStatus rr_call_grav(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled)
@@ -3787,7 +3706,7 @@ static const RrCallRun rr_call_runs[] = {
     rr_calls_throw,
     rr_call_funcs,
     rr_call_fx_local,
-    rr_call_chain,
+    rr_calls_spawn,
 };
 
 RrStatus routine_run_call_named(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out)

@@ -97,6 +97,8 @@ RrStatus rr_calls_cosmetic(RrMachine *m, CalcSym name, const CalcVal *args, size
 RrStatus rr_calls_quiet(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled);
 /* routine_run_calls_throw.c: branches 55 to 69 */
 RrStatus rr_calls_throw(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled);
+/* routine_run_calls_spawn.c: branches 72 to 72 */
+RrStatus rr_calls_spawn(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled);
 
 /* ---- routine_run_engine.c ---- */
 

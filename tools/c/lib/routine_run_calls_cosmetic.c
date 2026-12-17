@@ -1,6 +1,6 @@
-/* routine_run_calls_cosmetic: a fighter's body in a preview: BODY_SIZE_SET, the shadow, the palette, and the dir_move of two falls.
- * Branches 31 to 35 of the table above routine_run_call_named (routine_run_machine.c), moved as they were and in
- * their order; the entry is tried at its place in rr_call_runs. */
+/* routine_run_calls_cosmetic: a fighter's body in a preview: BODY_SIZE_SET, the shadow, the palette and the dir_move of two falls.
+ * Branches 31 to 35 of the table above routine_run_call_named (routine_run_machine.c), moved as they were and in their
+ * order; the entry rr_calls_cosmetic has its place in rr_call_runs. */
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>

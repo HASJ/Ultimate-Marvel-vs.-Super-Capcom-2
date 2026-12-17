@@ -1,6 +1,6 @@
 /* routine_run_calls_combo: combo_reset of King Kobun and En'Ou, and the smash_homing of char 0x2d (src/combo.c, s_pl2d.c).
- * Branches 14 to 16 of the table above routine_run_call_named (routine_run_machine.c), moved as they were and in
- * their order; the entry is tried at its place in rr_call_runs. */
+ * Branches 14 to 16 of the table above routine_run_call_named (routine_run_machine.c), moved as they were and in their
+ * order; the entry rr_calls_combo has its place in rr_call_runs. */
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>

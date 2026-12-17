@@ -1,6 +1,7 @@
-/* routine_run_calls_quiet: calls a preview answers without running them: spark and dust effects, palette counters, gauges, flashes, Rnd, abs.
- * Branches 38 to 54 of the table above routine_run_call_named (routine_run_machine.c), moved as they were and in
- * their order; the entry is tried at its place in rr_call_runs. */
+/* routine_run_calls_quiet: calls a preview answers without running them: spark and dust effects, palette counters, gauges, flashes,
+ * Rnd and abs.
+ * Branches 38 to 54 of the table above routine_run_call_named (routine_run_machine.c), moved as they were and in their
+ * order; the entry rr_calls_quiet has its place in rr_call_runs. */
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>

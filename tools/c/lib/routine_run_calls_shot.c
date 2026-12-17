@@ -1,6 +1,7 @@
-/* routine_run_calls_shot: a shot's own calls in a preview: the screen test, the Web, the item catch box, random numbers, bursts, kikoushou, palettes.
- * Branches 17 to 26 of the table above routine_run_call_named (routine_run_machine.c), moved as they were and in
- * their order; the entry is tried at its place in rr_call_runs. */
+/* routine_run_calls_shot: a shot's own calls in a preview: the screen test, the Web, the item catch box, random numbers, bursts,
+ * kikoushou and the palettes.
+ * Branches 17 to 26 of the table above routine_run_call_named (routine_run_machine.c), moved as they were and in their
+ * order; the entry rr_calls_shot has its place in rr_call_runs. */
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>

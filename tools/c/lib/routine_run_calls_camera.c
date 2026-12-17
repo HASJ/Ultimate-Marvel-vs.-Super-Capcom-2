@@ -1,6 +1,6 @@
 /* routine_run_calls_camera: the camera calls of a preview (scr_excep_set, scr_excep_clr; src/scr.c).
- * Branches 3 to 5 of the table above routine_run_call_named (routine_run_machine.c), moved as they were and in
- * their order; the entry is tried at its place in rr_call_runs. */
+ * Branches 3 to 5 of the table above routine_run_call_named (routine_run_machine.c), moved as they were and in their
+ * order; the entry rr_calls_camera has its place in rr_call_runs. */
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>

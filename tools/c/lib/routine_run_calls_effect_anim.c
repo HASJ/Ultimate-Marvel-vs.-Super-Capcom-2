@@ -1,6 +1,6 @@
 /* routine_run_calls_effect_anim: the effect sprites' short animation rows (ef_char_set, ef_char_set2, ef_char_move; src/pl_char.c).
- * Branches 9 to 13 of the table above routine_run_call_named (routine_run_machine.c), moved as they were and in
- * their order; the entry is tried at its place in rr_call_runs. */
+ * Branches 9 to 13 of the table above routine_run_call_named (routine_run_machine.c), moved as they were and in their
+ * order; the entry rr_calls_effect_anim has its place in rr_call_runs. */
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>

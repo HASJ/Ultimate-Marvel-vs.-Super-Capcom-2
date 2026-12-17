@@ -1,6 +1,6 @@
-/* routine_run_calls_heal: Jill's heal assist: the reach test, the recovery event and the sprite effect (src/hit_puff.c, pls11_00).
- * Branches 7 to 8 of the table above routine_run_call_named (routine_run_machine.c), moved as they were and in
- * their order; the entry is tried at its place in rr_call_runs. */
+/* routine_run_calls_heal: Jill's heal assist in a preview: the reach test, the recovery event and the sprite effect (pls11_00).
+ * Branches 7 and 8 of the table above routine_run_call_named (routine_run_machine.c), moved as they were and in their
+ * order; the entry rr_calls_heal has its place in rr_call_runs. */
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
