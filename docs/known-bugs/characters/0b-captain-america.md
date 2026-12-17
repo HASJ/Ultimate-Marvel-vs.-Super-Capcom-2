@@ -66,7 +66,7 @@ None documented. No source lists a combo infinite for him: the SuperCombo wiki p
 - Sources: SRK thread 14340, post 5 (System_1, 2005-11-11).
 - Versions in the sources: not stated. One player's post, not confirmed by anyone.
 - Cause: not found. The post may mean the hyper, whose freeze would stop everything but the shield; not traced (confidence not found).
-- In our build: unknown.
+- In our build: yes, shown in round 2: Captain America's alpha assist (Shield Slash) and Bison's Psycho Crusher 24 ticks later, as the shield is thrown: the flash freezes the screen and the shield flies past the crusher and hits nothing (only the crusher's 6-point steps); called 0, 14 or 34 ticks apart the shield does hit. The cause is still not found.
 - The mod today: nothing.
 - Fix idea: none.
 - Recommendation: **decide**: needs a test run, and the Bison page (`26-m-bison.md`) may hold the same post.

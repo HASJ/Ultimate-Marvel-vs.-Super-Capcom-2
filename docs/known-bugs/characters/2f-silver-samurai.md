@@ -36,7 +36,7 @@ The mod's file for him, `docs/balance/marvel/silver-samurai.md`, has one entry: 
 - Sources: Joo `01_Combo` sheet 002 (line 311); `03_Skill2` sheets 028 and 029 (lines 233-234, 239); Joo item 59 (line 165); Cybermitsu (GameFAQs 7684, lines 139-151: 6 hits up close, 3 at full screen).
 - Versions in the sources: not stated.
 - Cause: the shuriken limiter is a counter in his local work: `pl_w->tlocal[TM_SHURIKEN]`, counted down by `pl2f_main` (`src/s_pl2f.c:362`) and set by `sp_shuriken` (`s_pl2f.c:894`). The Venom bug is the system bug of the 0e page; it leaves the counter and the shot works out of step. Not traced. Confidence: low.
-- In our build: unknown.
+- In our build: not recordable (rounds 3 and 4): it needs the Venom bug on Samurai, which has no recipe (joo-skill-combo.md line 23 "Recipe not given") and was not reproduced (0e-G8, 0e-G9), so his stale web state cannot be set; only the hit counts and the clash could be shown without it.
 - The mod today: nothing.
 - Fix idea: none until the Venom bug is understood (see 0e-venom page).
 - Recommendation: **decide**: it depends on the Venom bug; settle that first.
@@ -110,7 +110,7 @@ The mod's file for him, `docs/balance/marvel/silver-samurai.md`, has one entry: 
 - Sources: wiki Silver Samurai page (line 445); SRK thread (#6 System_1, 2004-01-24); Joo `05_Dummy` sheet 4 (line 456).
 - Versions in the sources: not stated.
 - Cause: not found. A throw needs the victim's frame box to have a catch box and the throw box to overlap it (`catch_ck`, `src/hit.c:335-349`). His crouching pose, frame box row 35 (`data/frame_box2f.c:53`, used by `pl2f_crouch_00`), has catch box 7 (`data/hit_2f.c:17`, 16 dots in front, 30 wide, 29 up, 30 high), so the data does not remove it. Whether the box is out of reach of the throw boxes is a test. Confidence: not found.
-- In our build: unknown.
+- In our build: yes, shown in round 1: Ryu's throw (6+HP) on a crouching Silver Samurai (P2 holds down, at the right wall) does not catch him: the input comes out as a normal hit (two small hits of 5), while the same throw on a crouching Ryu catches him (act 31, 16 damage and a bounce).
 - The mod today: nothing.
 - Fix idea: if confirmed, give crouching rows (35, 89) a catch box like his standing rows (rows 5 and 7 have 24 and 11).
 - Recommendation: **decide**: a data check settles it; needs a test run (throw a crouching dummy Silver Samurai from close range).

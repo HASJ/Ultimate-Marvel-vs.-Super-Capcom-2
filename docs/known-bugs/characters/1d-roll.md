@@ -14,7 +14,7 @@ Dropped (13): Roll and Jill double team "guarantees the hits" (the author's own 
 - Sources: joo-system sheet 2 (line 305; one author's claim).
 - Versions in the sources: not stated.
 - Cause: not found. The limiter is Joo's name for the down-limit (how many hits a body takes before it cannot be launched again). In our build the mod's PDS and the combo reset replace it, so the original state is not read: not looked up in `pl_main.c`, `pl_dmg.c` or `pl_pds.c`. Confidence: not found.
-- In our build: unknown.
+- In our build: not recordable (rounds 3 and 4): the page does not describe "the bug" and the only source (a forum remark, joo-system.md sheet 7) gives no input; the one-hit limiter (一発リミリ) of the original combo rules is replaced in this build by PDS and the reverse beat (the combo reset), so the original state is not here to read.
 - The mod today: nothing specific (the limiter belongs to the original combo rules, PDS's count is in `combo_reset`).
 - Fix idea: none.
 - Recommendation: **decide**: one claim, no recipe; drop it unless the user wants a test run.
@@ -25,7 +25,7 @@ Dropped (13): Roll and Jill double team "guarantees the hits" (the author's own 
 - Sources: joo-skill-combo pattern 211 (line 329).
 - Versions in the sources: not stated.
 - Cause: not found. Gambit's and Cyclops's release states are the first link; Roll's part is a combo she takes part in. Confidence: not found.
-- In our build: unknown.
+- In our build: not recordable (rounds 3 and 4): no note writes Roll's combo 04 (joo-skill-combo.md patterns 211 and 1098 give no input), and the drain bug it rides on (0a-G3) has no recipe.
 - The mod today: nothing.
 - Fix idea: none.
 - Recommendation: **decide**: the cause is in other characters' pages (Gambit, Cyclops); revisit there.

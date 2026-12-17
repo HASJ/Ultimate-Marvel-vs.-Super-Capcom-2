@@ -36,7 +36,7 @@ Dropped (17): rules the code writes on purpose (a second Web Ball in the same co
 - Sources: Joo's system sheet 2 (support and cross bugs), item 14; his support-glitch sheet and index item 9 (「振り向きバグ」, the turn-around bug).
 - Versions in the sources: not stated.
 - Cause: not found. The swing writes his position from the chain's end each frame while `swing_st == 1` (`src/pls0c_04.c:306-309`) with no ground clamp until `sp_swing_end` (`s_pl0c.c:1713`), and `swing_again` flips `pl_dir` and `disp_dir` (`s_pl0c.c:1742-1755`); neither is shown to run in this setup. Guess only (confidence not found).
-- In our build: unknown.
+- In our build: not recordable (rounds 2 to 4): the support fighter the bug needs (a tagged-out fighter left on the field after Chaos Dimension and a tag) cannot be made, so Ruby's chain has no target: 2d-G1's 9 runs in round 3 and its round 4 routes left no support on screen. The facing flip has no code candidate beyond `swing_again`'s single turn, which round 3's control showed (`pl_dir` 1 to 0 once).
 - The mod today: nothing.
 - Fix idea: none until a run shows what flips the facing.
 - Recommendation: **decide**: needs a test run (Ruby chain on a support, then Spider-Man's Web Swing; log `pl_dir` and `pos.y` each frame).

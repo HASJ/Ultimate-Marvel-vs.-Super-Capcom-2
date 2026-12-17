@@ -12,7 +12,7 @@ His code is `src/s_pl2c.c`; the shots are `src/shl2c_00.c` to `shl2c_03.c`, the 
 - Sources: EventHubs, 2020-06-30 (web-community).
 - Versions in the sources: not stated.
 - Cause: the whole entry is on `34-sentinel.md`, item 34-G4. Nothing in `src/s_pl2c.c` writes a stick word for an assist. Confidence: not found.
-- In our build: unknown.
+- In our build: not as reported, shown in rounds 2 and 3: the drones' positions are the same tick for tick with the stick up, neutral and down, with or without Magneto's Shockwave, so neither the stick nor the Shockwave steers them; the drones fan out and climb by themselves as part of their normal flight. The page's steering is not reproduced.
 - The mod today: nothing.
 - Fix idea: the one on 34-G4 (the drones read the stick word only while the master is the point).
 - Recommendation: **decide**: see 34-G4; one article and no cause, so a test run would be the next step.
@@ -34,7 +34,7 @@ His code is `src/s_pl2c.c`; the shots are `src/shl2c_00.c` to `shl2c_03.c`, the 
 - Sources: FAQ (Will Moose 2001, "Ice Metal Glitch"); GameFAQs 7603 (Kao Megura); EventHubs video report 2021-04-01; `code-flint.md` "Ice Metal glitch".
 - Versions in the sources: not stated.
 - Cause: the whole entry is on `09-iceman.md`, item 09-G1 (and `01-zangief.md`, 01-G1): `pl_damage` would take the armour branch for a hit on a fighter with `armor_flag` and put a `PL_CAUGHT` victim back to stand while the thrower still holds him (`src/pl_dmg.c:317-327`). But Magneto's throw leaves the victim `catch_type` 0, and `pl_move_fight` sets `dm_flag` to 0 for that on every frame of the hold (`src/pl_main.c:394`), so no snapback reaches the branch. In the slam (`catch_type` 5) Magneto is still in his own throw (act 30) and cannot call one. Magneto's throw does not use Iceman's tint effect; his hold effect is `pls2c_02`. Confidence: high that the hold is out of reach, not found for what makes him invisible.
-- In our build: not reproduced. In round 3 an armoured Colossus held by Magneto's ground throw stayed visible and was slammed and released as usual; the snapback could only be pressed after the throw and never hit him. The air throw was not run.
+- In our build: not reproduced (rounds 1 to 4, about 5 runs): in round 3 an armoured Colossus held by Magneto's ground throw stayed visible and was slammed and released as usual, the snapback could only be pressed after the throw and never hit him. Round 4 ran the air throw (6 passes, Colossus held 150 up): the hold is the same (`routine_1` 2, `catch_type` 0, `dm_flag` 0 every tick, `src/pl_main.c:394`), then `routine_1` 3 with `catch_type` 5 from the slam, with the snapback unpressable (Magneto in act 30); no sample has `routine_1` 2 with `catch_type` nonzero, the state the armour branch needs, so the hold and the slam both keep a hit out of it.
 - The mod today: nothing.
 - Fix idea: the one on 09-G1 (no armour branch for a snapback on a caught fighter; restore the colour and display flags there).
 - Recommendation: **fix**: an invisible fighter is a real bug. One test run on 09-G1 settles both throwers.
@@ -196,7 +196,7 @@ His code is `src/s_pl2c.c`; the shots are `src/shl2c_00.c` to `shl2c_03.c`, the 
 - Sources: SRK 27 (#8, #15, #26); SRK 6882 "Extended unfly?" (posts #2, #8, #16, #17, #27, 2004 to 2005); `code-jasper.md` "Unfly".
 - Versions in the sources: not stated.
 - Cause: found. `act_air_recover` sets `jump_atk_cnt = -1` (`src/pl_act.c:1838`) and the flight start and end do not reset it (`fly_init` and `fly_end`, `src/s_pl2c.c:993-1033`; `fly_end` ends in `pl_jump_ret`). The full entry is on `34-sentinel.md`, item 34-G1, and `2a-storm.md`, 2a-Q2. Confidence: high for the flag.
-- In our build: yes for the attack half; the air-guard half is gone (`jump_guard_ck`).
+- In our build: yes for the attack half, shown in round 2: Magneto jumps, P2 Ryu's Shoryuken hits him out of the air, he air recovers, throws a jump kick, flies (214+KK), cancels the flight and throws a second jump kick in the same air time, which the control without the hit does not get (jump_atk_cnt -1); the "extended unfly" half was not tried (no recipe); the air-guard half is gone (`jump_guard_ck`).
 - The mod today: nothing for Magneto; his balance file plans no change. The PDS manual air tech enters `N_AIR_RECOVER`, a new route into the state.
 - Fix idea: write `JATK_ONE` in place of -1 in `act_air_recover`; it changes every flyer. The Sentinel file plans the same state as a paid move.
 - Recommendation: **fix** (the user, 2026-12-16): the unfly glitch is removed from every flier, and unfly becomes a move of its own: 22+KK enters it and it spends meter to stay on (F11, [SYS-Q2](../system.md)).

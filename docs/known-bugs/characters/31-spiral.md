@@ -14,7 +14,7 @@ Code of the character: `src/s_pl31.c` (moves), `src/shl31_00.c`, `src/shl31_01.c
 - Sources: FAQ (Will Moose 2001), "Spiral Teleport Glitch"; oocities warganic page, glitch 4; code-slate.md "Spiral teleport".
 - Versions in the sources: Dreamcast and arcade.
 - Cause: while `maxspeed_flag` is set every punch is a throw attempt: the jump punch frames (`Char_Super 5` and `6`, `data/char_31.c:1923-1941`) carry no attack box, only a throw reach (`frame_box31.c:100,109`), and `sp_punch_move` (`src/s_pl31.c:1866-1882`) tests `pl_catch_ck` and then `pl_catch_ck2`. `pl_catch_ck2` (`src/hit.c:306`) goes straight to `catch_ck` and skips the stance and down checks of `catch_stance_ck` (`hit.c:321`), so an airborne Spiral can grab a standing fighter. Juggernaut's catch box (`data/hit_29.c:247`, box 240) is the widest in the cast, so the reach overlaps while she is far from him or past his centre line. `catch_pos_set` (`src/pl_dm.c:40`) then moves him in front of her: the sides swap. Confidence: medium (read from the code and the box numbers, not run).
-- In our build: yes (no `BUILD_DATE` block on this path).
+- In our build: yes (no `BUILD_DATE` block on this path), shown in round 1: Spiral's Metamorphose jumps toward Juggernaut and she presses LP above him (a throw attempt with the Metamorphose on): he is moved to her other side and they swap sides; it caught even with LP pressed early in the jump.
 - The mod today: nothing.
 - Fix idea: from code-slate.md: in `sp_punch_move` use `pl_catch_ck` only for an airborne Spiral, or require the victim's stance and side as `catch_stance_ck` does. Touches only her sped-up air punches. The same test would show whether Hulk, Sentinel or Colossus (wide catch boxes) also swap.
 - Recommendation: **decide**: a position swap from a throw that should not reach is a bug, but players use it as a cross-up trick with a cost (a level 3 gauge); the user chooses to remove it or keep it for Juggernaut.
@@ -36,7 +36,7 @@ Code of the character: `src/s_pl31.c` (moves), `src/shl31_00.c`, `src/shl31_01.c
 - Sources: SRK thread (#1 Higher-Jin, 2004-04-10).
 - Versions in the sources: not stated.
 - Cause: not found. `tele_in` (`s_pl31.c:1427-1437`) sets the air state and `jump_atk_cnt = JATK_ONE` when she ends above the ground; a flash that interrupts `tele_out` or `tele_wait` (`s_pl31.c:1389-1424`) while she is hidden (`disp_flag = 0`) would leave her state as it is. Confidence: not found.
-- In our build: unknown.
+- In our build: not as reported, shown in round 1: Spiral vanishes in her Teleport Dance and Ryu's Shinku Hadoken flash freezes the screen while she is hidden (or during the vanish); when it ends she comes back in the air above him, falls and is hit by the beam. She does not stay in the air or get control there: the flash only holds the teleport's timers.
 - The mod today: nothing.
 - Fix idea: none.
 - Recommendation: **decide**: one anonymous report, no inputs; needs a test run (hyper DHC or counter during the teleport's hidden frames) or drop.

@@ -23,7 +23,7 @@ His code is `src/s_pl09.c`, with the ice effects in `src/shl09_0x.c` and the thr
 - Sources: Joo's Unabridged MvC2 Data, system sheet section J items 19 and 21.
 - Versions in the sources: not stated.
 - Cause: not found. In `arctic_keep` the mash is bounded: `timer1` starts at 30 (`src/s_pl09.c:1136`) and a press adds one frame only while `timer1 >= 0` (`s_pl09.c:1192-1195`); both counters are `Sint16` (`include/pl_work.h:57-58`), so no wrap-around. The endless state would need a different counter (the ice effect `shl09_01`) or a state in which `arctic_keep` is not reached. Confidence: not found.
-- In our build: unknown.
+- In our build: not reproduced (rounds 3 and 4, 3 runs): Arctic Attack's timers are bounded: `arctic_init` sets `timer0` 104 and `timer1` 30 (both 16-bit) at every cast, and the move ran 215 ticks plain, 229 mashed and 254 with the work pool emptied (`fillworks:0`: the ice is never made); no setup token reaches the timers after the cast. The Venom-bug state that would corrupt them has no recipe.
 - The mod today: nothing.
 - Fix idea: none.
 - Recommendation: **decide**: close it with the Venom/B.B. Hood items (`code-garnet.md`, "B.B. Hood and Venom glitch") unless one test shows the endless ice without them.

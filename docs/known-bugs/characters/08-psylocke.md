@@ -12,7 +12,7 @@ Her code is `src/s_pl08.c`, with the Psy-Blast in `src/shl08_00.c` and the Kocho
 - Sources: GameFAQs 7603 (Kao Megura, credited to Chris MacDonald); Joo system sheet F item 13; SuperCombo wiki (Psylocke: 6HK and 4HK, "considered grounded for the whole animation").
 - Versions in the sources: not stated.
 - Cause: `src/s_pl08.c:520-544` (`stand_kick`, case 2): the 4HK and 6HK set `pos.y`, `spd.y` and `acc.y` by hand and never `pl_stance = STANCE_AIR`; `stand_kick_move` (`s_pl08.c:776-859`) keeps `pl_stance` as it was. `pl_v_combi_ck` refuses the call only on `pl_stance == STANCE_AIR` (`src/pl_com.c:988`), so the VC is accepted high up. A throw needs the target to be in the thrower's stance class: `catch_stance_ck` (`src/hit.c:321-333`) asks an air thrower for an air target and a ground thrower for `em->pos.y < em->ground_y + 15`, so a standing-class fighter high up is out of reach of both. Confidence: high for the stance and the VC, medium for the throw.
-- In our build: yes.
+- In our build: yes, shown in round 1: Psylocke's 6HK hop (about 75 units up) into the Variable Combination (A1+A2): the hyper flash comes out with her in mid-air (y 72.9).
 - The mod today: the mod's reverse beat treats her 4HK and 6HK as ground command normals (`rbeat_cmd_nmls`, `src/pl_com.c:722-723`); nothing else touches the stance.
 - Fix idea: set `STANCE_AIR` for the part of the flip that is off the ground (and back to `STANCE_STAND` at the landing, `s_pl08.c:810-829`), or add `pos.y > ground_y` to the test in `pl_v_combi_ck`. The first changes the throw, guard and overhead rules for these two moves too.
 - Recommendation: **decide**: the air VC is a known Psylocke tool and the unthrowable flip is a real hole; the user chooses whether the flip should become a true air state.
@@ -23,7 +23,7 @@ Her code is `src/s_pl08.c`, with the Psy-Blast in `src/shl08_00.c` and the Kocho
 - Sources: SRK thread 17054 "Psylocke/Weapon X, air to air" (ParryPerson 2006-06-12).
 - Versions in the sources: not stated.
 - Cause: not found. The blast's hit is an ordinary shot hit (`shl08_00_fly`, `src/shl08_00.c:133-160`); War Machine's own flight state is not read here. Confidence: not found.
-- In our build: unknown.
+- In our build: not reproduced (rounds 2 to 4, about 3 runs): the air guard ends when War Machine lands (about 50 to 70 ticks, not 4 seconds); in the corner, and with both fighters on super jumps, he goes from the air guard (act 19) to the ground guard (act 18) to neutral with `routine_1` 0, and nothing flashes or holds him for 240 ticks. No stuck pose in any pass.
 - The mod today: nothing.
 - Fix idea: none.
 - Recommendation: **decide**: one report of a stuck War Machine; needs a run (War Machine flying, Psylocke air blast). Belongs on War Machine's page if it exists.
@@ -36,7 +36,7 @@ Her code is `src/s_pl08.c`, with the Psy-Blast in `src/shl08_00.c` and the Kocho
 - Sources: SRK thread (srk-2, System_1 2005-06-06 and 2005-06-19); srk-3 (a tested copy in training, Psylocke AAA then Dhalsim `qcf + KK`).
 - Versions in the sources: Dreamcast-era forum (2005).
 - Cause: the key move is the super flash, not Psylocke. During a flash the other side does not run and the defender gets 10 frames of hit stop when it ends: `player_move` (`src/pl_main.c:211-216`), `hyper_ef_nml_move` (`src/hyper_ef.c:84-87`). A fighter cannot enter guard in that time. See `code-jasper.md`, section "Unblockables from missing proximity guard, and unblockable DHCs" (confidence high for the mechanism). Psylocke's assist matters only because it reaches the defender inside that window.
-- In our build: yes.
+- In our build: yes, shown in round 2: Sonson calls the Psylocke assist (Psy-Blade, alpha) at a P2 holding back and starts the Giant Gorilla (214+PP) just before she hits; when the flash ends the Psy-Blade lands, P2 is knocked down (r1 3) and never starts a guard. The same assist alone, or with the flash 4 ticks later, is guarded (chip only).
 - The mod today: the 8 frames of auto guard (`pl_entry_land_ck`) are only for incoming fighters and getting up; guard protection (`guard_prot_ck`) starts only after a guarded hit. Neither helps here.
 - Fix idea: the system fix of `code-jasper.md` (give the defender auto guard when the flash ends, or no hit stop block on guard); it affects every flash.
 - Recommendation: **fix**: a system unblockable. It belongs on the system page; here only as the assist that uses it best.
@@ -153,7 +153,7 @@ Other characters' loops start from her assist (Magneto, Cyclops, War Machine, Ir
 - Sources: Joo's Unabridged MvC2 Data, sheet 031 and bug list item 12.
 - Versions in the sources: not stated.
 - Cause: not found. The hit rows of the spin are in `data/hit_dt08.c`; the dead-body relaunch is the shared KO branch (`pl_damage`, `src/pl_dmg.c:296-318`, see `code-jasper.md`, "Dead Body glitch"). Confidence: not found.
-- In our build: unknown.
+- In our build: not reproduced (rounds 2 to 4, about 7 runs): a knocked-out body in the corner is carried up the blade's path (x 1241 to 1243, y up to 224) the same as a healthy one (y up to 236), and a blade cast on the body during its knock-out launch never reaches it (the body goes the knock-out path of the LP), so there is no second hit and no change in its path.
 - The mod today: nothing.
 - Fix idea: none.
 - Recommendation: **decide**: only a cosmetic angle unless it interacts with the dead-body loop; the Dead Body glitch is a system page item.

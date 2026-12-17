@@ -25,7 +25,7 @@ His code is `src/s_pl2b.c`; the Birdie claws are `src/shl2b_00.c` (with `shl2b_0
 - Sources: Joo (system sheet, item 487).
 - Versions in the sources: not stated.
 - Cause: found for the engine rule, not for Sabretooth in particular. A fighter guards only if already in the guard state when the hit is checked, and the flash freezes the other side and then gives it 10 frames of hit stop that stop its acts (`player_move`, `src/pl_main.c:205-219`; `hyper_ef_nml_move`, `src/hyper_ef.c:84-87`; `hit_ck0`, `src/hit.c:39-46`). A DHC'd partner keeps moving through the flash (`stop_move_flag`), so Berserker Claw X can reach its first hit before the defender may guard. The full path is in `code-jasper.md`, "Unblockables from missing proximity guard, and unblockable DHCs". Confidence: high for the rule, medium for Berserker Claw X.
-- In our build: yes.
+- In our build: not reproduced (rounds 1 to 4, about 8 runs): P2 is in guard (act 18) at the claw's first hit in every position tried (after Dhalsim's hyper or Ryu's Shinku Hadoken, gaps 35 to 260, and in the air under Sabretooth, act 19) and takes 1 point of chip with no `hit` line; at gap 20 the claw never reaches him. The engine rule the Cause names is the same in every build, but this claw's first contact finds him already in guard.
 - The mod today: `guard_prot_ck` (`src/pl_dmg.c:666`) guards for the hit stop's length only after a guarded first hit. The 8 frames of auto guard are given only on landing and entry. Nothing is given after a flash.
 - Fix idea: the system fix of `code-jasper.md`: no hit stop that blocks the act for a defender who holds back when the flash ends, or auto guard for the frames after a flash. It touches every hyper.
 - Recommendation: **decide**: a system rule shared by all supers; the user chooses it once (the unblockable DHC is a known technique).
@@ -48,7 +48,7 @@ His code is `src/s_pl2b.c`; the Birdie claws are `src/shl2b_00.c` (with `shl2b_0
 - Sources: SRK thread 20953 "Flying Screen questions" (System_1's question, TS's answer: "Sabretooth and some other characters are the same way, but I don't think there are more than 4 characters in the game altogether who can do it").
 - Versions in the sources: not stated.
 - Cause: found. The kick count is read by `jump_atck_ck` (`src/s_pl2b.c:467-471`) and by the air guard gate (`src/pl_act.c:1051-1056`) and is never decremented for his kicks. A search of every `s_pl*.c` for `jump_atk_cnt -= 0x10` finds the same gap in four files: Spider-Man (`s_pl0c.c`), Venom (`s_pl0e.c`), Sabretooth (`s_pl2b.c`) and Shuma-Gorath (`s_pl2d.c`), which matches the "no more than four" of the thread. Wolverine (`s_pl07.c`, `s_pl39.c`) has neither decrement and I did not check why (Abyss-only files are ignored). Confidence: high.
-- In our build: yes.
+- In our build: yes, shown in round 1: Sabretooth does one normal jump and throws a jump kick (LK) and then a second jump kick in the same jump; the control with Ryu gets only the first (`MVC2_RBEAT_TRACE` shows two kick starts for Sabretooth and one for Ryu).
 - The mod today: `jump_guard_ck` always returns 1, so the gap no longer touches the air guard; the reverse beat limits repeats of one normal inside a string, but a new string may start (`docs/HOW_THE_GAME_WORKS.md`, air strings).
 - Fix idea: add `if( pl_w->jump_atk_cnt & JATK_K_MASK ) pl_w->jump_atk_cnt -= 0x10 ;` to `jump_kick`; the same line goes in the other three characters.
 - Recommendation: **decide**: it is an engine quirk players know and use; the choice is whether the four characters keep it. Covers Spider-Man, Venom and Shuma-Gorath too.
@@ -59,7 +59,7 @@ His code is `src/s_pl2b.c`; the Birdie claws are `src/shl2b_00.c` (with `shl2b_0
 - Sources: SRK thread 45207 "New glitch: Can't DHC into Weapon X Rush?" (System_1, 2008-07-31; Cardo_P; xero15).
 - Versions in the sources: not stated.
 - Cause: found for the order, not proven for the report. A hyper entered during another hyper goes through `pl2b_delay_ck` (`src/s_pl2b.c:238-243`), which tries Berserker Claw X, then Hyper Birdie, then Weapon X Rush. The normal checks try Weapon X Rush first (`pl2b_com_ck`, `:108-110`). Both motions can match one stick history (`com_clawx` is down, down-forward, forward; `com_weapon` is forward, down, down-forward, `:52-53`), and the first check wins. Confidence: medium (the order is read from the code; the stick history of the thread is not).
-- In our build: yes.
+- In our build: yes, shown in round 1: Bison's Psycho Crusher, then in the DHC window the stick history 6,2,3,6 + PP (both 623 and 236 match): Sabretooth comes in with the ground Berserker Claw X (4-hit slashes) instead of the leaping Weapon X Rush, which a clean 623+PP gives.
 - The mod today: nothing.
 - Fix idea: put `weapon_delay_ck` first in `pl2b_delay_ck`, the order of `pl2b_com_ck`.
 - Recommendation: **fix**: a one-line reorder with no side effect but a fair DHC input; a test run (the DHC with both motions in the buffer) would confirm it.

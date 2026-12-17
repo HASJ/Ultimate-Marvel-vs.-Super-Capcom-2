@@ -14,7 +14,7 @@
   - `caldir_pos_256` (`src/o_sub1.c:197`) is a compass bearing, 0 up and 64 right, so east is step 4 and 16 bearing units are one step.
   - Facing right, an opponent 1 to 15 units below the horizontal truncates to step 4: straight ahead. Facing left, the same angle is bearing 191 to 177, which truncates to 11 and mirrors to 5: one step down. Above the horizontal it is the other way round (right-facing aims up at once, left-facing straight).
   - So the aim is biased one step (22.5 degrees) to the up side for a right-facing Cyclops and to the down side for a left-facing one. Confidence: high.
-- In our build: yes, the code is the same.
+- In our build: yes, the code is the same; shown in round 1: the same Super Optic Blast from both sides of a standing Ryu, level with Cyclops's head from the left and tilted down toward Ryu's body from the right.
 - The mod today: nothing touches it (no balance file for Cyclops).
 - Fix idea: round to the nearest step before the mirror: `( ( bearing + 8 ) / 16 ) & 15`. The stick still steers the beam after the first frame (`super_aim`, `:1399-1414`).
 - Recommendation: **fix**: a left-right asymmetry in one line of code. It changes the opening of a known combo (o7), so say so in the change.
@@ -36,7 +36,7 @@
 - Sources: Joo's workbook (joo-system.md, Cyclops, items 9 and the bug list).
 - Versions in the sources: not stated.
 - Cause: candidate only. In `sp_gene`, `kick_rise` (`src/s_pl06.c:1607-1652`) has no floor test and one exit, the animation's mark 3 (`cg_type == 3`, `:1648-1651`, which also puts out the shot and moves to `kick_fall`). Each punch press during the rise adds 8 dots of speed (`:1634-1636`, up to `atck_level * 2 + 1` times). The floor test (`pl_land_ck`) is only in `kick_land` (`:1671-1688`). If the animation's mark 3 never comes before gravity (`acc.y` -1.2) has pulled him through the floor line, Cyclops keeps falling with nothing to stop him. What would make the mark late is not traced (a hit stop, the boost count). Confidence: low.
-- In our build: unknown.
+- In our build: not reproduced (rounds 2 to 4, 7 runs): every boost taken (13 single presses and 10 mashes, every press timing and hit stop) raised him and every run left the rise through the animation's mark 3 (`routine_2` 1, 2, 3, 4, 0), fell and landed at y 0 in act 0 (`kick_land` ends on `pl_land_ck`); he never fell below the floor and no setup token disturbs the exit.
 - The mod today: nothing.
 - Fix idea: add `if( pl_land_ck( pl_w ) )` handling to `kick_rise` and `kick_fall`, ending the move as `kick_land` does.
 - Recommendation: **decide**: a cheap guard is safe in any case; a run (a rise with all the punch boosts, then a hit stop) shows whether it can be reached.
@@ -47,7 +47,7 @@
 - Sources: Capcom News (Joo, 2010-02-22); SRK thread of 2006-12-02 (post 1, Mixup, `srk-4.md`).
 - Versions in the sources: not stated.
 - Cause: not found. Candidates: the wall clamp `pl_wall_ck` (`src/pl_sub.c:1101`) is skipped while the target is in the flying screen (`src/pl_main.c:374`) and `pl_stage_end_ck` brings an off-screen fighter back later; the beams push the opponent up past the camera. No trace ties them to this combo. Confidence: not found.
-- In our build: unknown.
+- In our build: not reproduced (rounds 3 and 4, 5 runs; no recipe): no string with timings exists. The camera test alone kept both fighters on screen (`g.scr_excep` 0/0), and a j.HP chain (`on:hit#n`) sent P2 away after the first hit with no second hit, so no juggle was built; the eight timed air steps and the Cyclops assist launch were not reached.
 - The mod today: PDS stops a combo of 56 counted hits at 22 uses (`system.md`, Property Deterioration), but hyper hits and holds are not limited, so a hyper-heavy string is not covered.
 - Fix idea: none until a run shows the state.
 - Recommendation: **decide**: a first-hand report with no recipe. See the final test list.

@@ -23,7 +23,7 @@ Her code is `src/s_pl0a.c`, with the drain's effects in `src/shl0a_00.c` and `sr
 - Sources: GameFAQs 7494 (Edwin Chow, note by KronoVortx).
 - Versions in the sources: not stated.
 - Cause: `sugah_dash` and `sugah_catch` turn the first hit into the grab only if `pl_sp_catch_ck( pl_w )` is true (`src/s_pl0a.c:1969`, `2008`). That function refuses unless `pl_w == pl_w->em_w->dm_hit_w` (`src/pl_act.c:949`), the fighter that hit last is Rogue herself. When an assist's hit is the last one recorded on the opponent (or the opponent is in a state other than `PL_DAMAGE`), the test fails and the move falls to `sugah_miss` (`s_pl0a.c:1986`, routine 6): the first hit is all that lands. Twenty-two fighter files use the same function (Wolverine's Weapon X, Guile, Ruby's and Hayato's hypers, and so on), so any hyper built on it has the same hole; Sakura's does not use it. Confidence: high.
-- In our build: yes.
+- In our build: not reproduced (rounds 2 to 4, about 13 runs): Good Night Sugar with an assist out first always ran to its end (the dash hit, the grab and its 12 hits, the last on tick 304 to 330) whichever assist (Cyclops, Cable, Sentinel, Magneto) or call tick: a frozen assist's hit lands at tick 91 to 92, before the dash hit (98 to 114), never in the same tick. With Ryu's Hadouken assist the shot hits P2 before the flash and the dash then misses him altogether (no hit, no grab), which ends the hyper with no hit, not with one hit. The window the Cause needs could not be reached: the call is frozen in the flash and P1's input is not read in the hyper (a harness limit).
 - The mod today: the mod allows both assists to be called in one combo and calls during specials, so an assist hit just before a hyper is more likely than in the original.
 - Fix idea: make `pl_sp_catch_ck` accept any hit of the same team that landed in the same combo (compare `dm_hit_w->team_no` side rather than the pointer); affects the 22 moves that use it.
 - Recommendation: **fix**: a hyper that silently loses most of its hits only because an assist hit first is a bug, and the mod makes the case more common.
@@ -34,7 +34,7 @@ Her code is `src/s_pl0a.c`, with the drain's effects in `src/shl0a_00.c` and `sr
 - Sources: Joo's Unabridged MvC2 Data, sheets 014, 017, patterns 211 and 1098, glossary, index item 3.
 - Versions in the sources: not stated.
 - Cause: not found. `pl_sp_catch_set` stores the victim's element (`dm_elem_old = dm_elem; dm_elem = 0`, `src/pl_act.c:~828-860`) and the drain ends by a hold-release path of its own (`sugah_drop`, `sp_drain_end`); if a release path does not restore these, the victim keeps changed fields. That is a guess. See the same family in `code-flint.md` (a stale `atck_level` after a snapback). Confidence: not found.
-- In our build: unknown.
+- In our build: not reproduced (rounds 3 and 4, 5 runs; no recipe): Power Drain catches the point only, and the harness could not put P2's heavy normal on Rogue after the catch ended. Drained on a support (round 4) the assist is an attacker, not a body the grab takes: it hits Rogue at tick 58 to 60 and cuts the drain, and `catch_type` and `routine_1` stay 0, so no drained support exists in this build. The steps of a drain on a support are in no source.
 - The mod today: nothing.
 - Fix idea: none until a run shows which field stays changed.
 - Recommendation: **decide**: needs a test run (Power Drain then log the victim's `dm_elem`, `catch_type`, `dm_flag` and the hit rows of its normals); until then no fix can be named.
@@ -95,7 +95,7 @@ Rogue's anti-air assist is the start of other characters' loops (Magneto, GameFA
 - Sources: `code-slate.md` (`power_type` overwritten); HOW_THE_GAME_WORKS.md says Rogue's `6HP` with Juggernaut's power "only changes the animation", which the code makes impossible.
 - Versions in the sources: none; this is a code reading, not a report.
 - Cause: `src/s_pl0a.c:3452` (and the same reset in the timer path, `s_pl0a.c:386`). It may be a decompilation artefact; nothing was run. Confidence: medium that the code never reaches the tests, not found whether the original game did.
-- In our build: yes (as read).
+- In our build: yes (as read), shown in round 1: Rogue drains Ken, and once she is free Ken's hyper input 236+KK gives her a plain jump, the same as the control without the drain.
 - The mod today: nothing.
 - Fix idea: move the reset above the `switch` and keep the stolen type until the power ends; it would turn on six unfinished moves.
 - Recommendation: **decide**: whether the stolen moves are a feature the user wants; the table of what she steals needs a test run (drain Ken, input `qcf+PP`).

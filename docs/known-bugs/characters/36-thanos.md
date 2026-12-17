@@ -10,7 +10,7 @@
 - Sources: FAQ (Will Moose, 2001, "Powerball Glitch"); GameFAQs 57829 Hayato FAQ; SuperCombo wiki Thanos ("Fun Stuff"); web-community (glitch 14, credit HellBorn86; web-official lists it for DC and arcade); Joo system sheet ("236+PP: the ball gets stuck to Thanos"); code-onyx "Thanos Powerball glitch".
 - Versions in the sources: DC and arcade (web-official, web-community); the others do not say.
 - Cause: `power_start` creates the ball (`shl36_00_set`, `src/s_pl36.c:1141`) and plays Char_Super 12; the ball is released only by the animation: its third frame has `cg_type` 0x80 (`data/char_36.c:2019-2027`), 5 frames after the ball exists (3 + 2), which is the "3 to 4 frame" window. The ball's grow routine (`shl36_00_head_grow`, `src/shl36_00.c:203-243`) ends only in two cases: Thanos is not in `routine_1 == 0` (hit, caught, thrown: `:211`), or Thanos's animation code goes negative (`cg_type < 0`: the launch, `:215`). Otherwise it follows `shl36_00_ofs[cg_type]` each frame (`:233-242`), with no check that the master is still in the Power Gem or even on the field. A delayed hyper combo (`change_hyper`, `src/pl_team.c:1078-1124`) replaces his animation before the release frame, so the ball is parked in grow state. When Thanos comes back, any animation whose frames carry a negative `cg_type` (the steps of the tackle and the back dash, the LP frame) fires the launch branch, which is what the web-community entry says. In grow state the ball never calls `hit_work_set` (`shl36_00.c:326-330` is the fly state), so it is neither hittable nor damaging. `shl36_00_ofs[5]` has no range check (`:26-32`); the offsets for `cg_type` 0 is {0,0}, the fighter's own origin, which is "his pants". Confidence: high for the mechanism; the stored-up stacking (several balls) was not read.
-- In our build: yes (no `#ifdef`).
+- In our build: yes (no `#ifdef`), shown in round 1: Thanos's Power Gem and, right after its flash, a DHC into Ken's Shippuu Jinraikyaku; the big orange ball is not launched, it hangs where Thanos stood (growing) while Ken's hyper plays and goes when Ken's hyper ends. His later return and launch were not recorded.
 - The mod today: nothing; no rule of system.md touches his shots on a delayed hyper combo.
 - Fix idea: end the ball when the master is no longer in the move: in `shl36_00_head_grow`, `if( pl_w->routine_1 || !pl_w->be_flag || pl_w->act_st != N_SUPER || pl_w->pl_sp_type != pl36_sp_power ) shl36_00_end( ew, pl_w )`, and clamp `no` to 0..4. A ball cut off by a DHC then vanishes, as it already does when Thanos is hit. Touches only Thanos's ball.
 - Recommendation: **fix**: a documented bug with a small, local cure.
@@ -21,7 +21,7 @@
 - Sources: Joo combo table (lines 396 and 508).
 - Versions in the sources: not stated.
 - Cause: not found. "Counter" here is the counter-hit position, not a code term; no code was matched to it. Confidence: not found.
-- In our build: unknown.
+- In our build: not reproduced (round 3, 1 run, 2 passes; no recipe): the sources name no variable, input or move for the counter bug (the page gives only the notation `SJ > HP > bubble ... Titan Crush`, and the `bubble` is not a Thanos move the code names). The one thing that could be tested, P2's Alpha Counter on the first tick after a guard, is an ordinary one (act 18 to 20, its own lunge), and nothing is left for the watch to read.
 - The mod today: nothing.
 - Fix idea: none until a recipe is known.
 - Recommendation: **decide**: one source, no recipe. A test run is only worth it if the user has the exact input.

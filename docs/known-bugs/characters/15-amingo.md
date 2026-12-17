@@ -14,7 +14,7 @@ Dropped (count 13): "negative damage" in Dreamcast training mode when s.HP hits 
 - Sources: Joo system sheet 2 item 43 (digest `15-amingo.md`); system digest "Amingo bug" and "Zangief bug".
 - Versions in the sources: not stated.
 - Cause: candidate only. `okite_catch_pull`, `okite_catch_fly` and `okite_catch_hit` (`src/s_pl15.c:1457-1530`) move and test `pl_w->catch_w` every frame without checking that the victim is still held (`em_w->catch_pair.w == ew`). The seed of the other grab does check it (`shl15_01_hold`, `src/shl15_01.c:244`). If the victim leaves the hold (KO, tag, a hit by a partner) while Amingo's routine goes on, `catch_pos_set` and the speed set in `okite_catch_pull` act on a fighter that is not his captive. Confidence: low (not found, no recipe, the link is unproven).
-- In our build: unknown. The Dreamcast build has this code unchanged; the mod forbids a counter-tag during a capture (system.md "Counter-tag"), which closes one way to lose the victim.
+- In our build: not reproduced (rounds 1 to 4, 7 runs): the lost-victim route (`okite_catch_*` acting on a victim who is gone) is never reached, since Amingo's catch is entered only from the reach, and the reach finds nobody. With Zangief's assist called first, either his hit comes before the catch and Law of Plants takes the victim as normal (alpha and gamma), or Zangief's throw takes the victim first and the hyper reaches into empty air for 120 ticks and ends (beta); a DHC out of the hold lets the victim go and ends him idle, with Amingo never below the floor. The Dreamcast build has this code unchanged; the mod forbids a counter-tag during a capture (system.md "Counter-tag"), which closes one way to lose the victim.
 - The mod today: nothing for the grab itself.
 - Fix idea: in `okite_catch_*` end the catch (go to `okite_catch_end`) when `catch_w->catch_pair.w != pl_w` or the victim has no vital. Touches only `s_pl15.c`.
 - Recommendation: **decide**: Joo's claim has no recipe; it needs a test run (Law of Plants with a victim whose partner is hit by an assist during the hold) before any fix.
@@ -25,7 +25,7 @@ Dropped (count 13): "negative damage" in Dreamcast training mode when s.HP hits 
 - Sources: Joo system sheet 2 items 9, 43, 60; joo-skill-combo lines 24, 324, 429, 520.
 - Versions in the sources: not stated.
 - Cause: not found for Amingo. The Cyclops case belongs to the Cyclops page (`06-cyclops.md`). Confidence: not found.
-- In our build: unknown.
+- In our build: not reproduced (rounds 3 and 4, 1 run, 7 jobs; no recipe of its own): it is Cyclops's rising kick of 06-G3 (Amingo has no part in it). With P1's assist finishing P2 at six moments around the kick, Cyclops rises, falls and lands at y 0 in act 0 every time (the landing at tick 194 to 221, later than the control's because the KO slow motion stretches the kick), and the animation leaves the rise through mark 3 each time.
 - The mod today: nothing.
 - Fix idea: none from this page.
 - Recommendation: **decide**: settled by the Cyclops page; nothing to do on Amingo.
@@ -36,7 +36,7 @@ Dropped (count 13): "negative damage" in Dreamcast training mode when s.HP hits 
 - Sources: joo-skill-combo sheets 013 and 016 (lines 107-111, 140).
 - Versions in the sources: not stated.
 - Cause: not found. The damage comes from the hit row (`data/hit_dt15.c`), which is not zero for these moves, so the 0 must come from the victim's state (a state that reads damage as 0). Confidence: not found.
-- In our build: unknown. The state is a property of the barrel victim, not of Amingo.
+- In our build: not recordable (rounds 3 and 4): the state needs Joo's low-air (barrel) victim, which needs the support state of 13-G3 and 2d-G1 (not made in 9 runs of round 3 and round 4's routes), so there is no state to read Amingo's 214+PP damage in. The state is a property of the barrel victim, not of Amingo.
 - The mod today: nothing.
 - Fix idea: none until the barrel state is understood; if it is on the victim (a state that clears damage), it is a system fix.
 - Recommendation: **decide**: it is the barrel's glitch (check the page of the character whose move is the barrel); no Amingo change.
@@ -116,7 +116,7 @@ None kept. Two claims were checked and dropped:
 - Sources: Joo system sheet 14 (line 463) and sheet 2 items 3 and 4; system digest "Locked hyper, then point-character change".
 - Versions in the sources: not stated.
 - Cause: not found for Amingo; it is the engine's point-change during a locked hit, a system item for the system page. Confidence: not found.
-- In our build: unknown.
+- In our build: not reproduced (rounds 2 to 4, about 8 runs): after Amingo's `2+HK` a point change by TAG1, TAG2 or either assist leaves the victim on the 2+HK's ordinary knockdown (highest point 39); the launches seen are the assists' own hits (y 392 to 1337). The blow-off of Joo's table needs the hits of a locked hyper after the change, and a normal like the 2+HK has none.
 - The mod today: counter-tag keeps the hit fighter in the combo (system.md "Counter-tag"); the attacker's own tag is unchanged.
 - Fix idea: system page.
 - Recommendation: **decide**: it belongs to the system-level item; no Amingo-specific change.

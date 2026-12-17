@@ -12,7 +12,7 @@ Common cause of 0e-G1 to 0e-G7: Venom's web grabs the victim with `catch_type` 1
 - Sources: FAQ (Will Moose 2001, "B.B.Hood and Venom Glitch"); SRK thread 4451 (Dj_Clayface, 2004, "Hyper Apple/Beautiful Memory glitch": works on Dreamcast and Arcade; "if the opponent switches during the glitch, anything done to him/her will be a combo") and thread 11113 (Demon_Dash, 2007); GameFAQs 8306 Crowd-Pleasers (Akuma Hokoru, reader reports); web-community.md glitch 11 (KDX, oocities warganic page); web-official.md; Jmcrofts glitch video via EventHubs 2021 (Storm, see 0e-G2).
 - Versions in the sources: DC and Arcade (web pages; Dj_Clayface: "Dreamcast and Arcade, I don't know about Xbox or PS2"). The FAQ gives none.
 - Cause: the common cause above. Order inside the frame: `memory_dash` (`src/s_pl1f.c:1245-1292`) hits the web victim (a `PL_CAUGHT` type 6 fighter takes hits: `src/pl_main.c:394` zeroes `dm_flag` only for `catch_type` 0), `pl_sp_catch_ck` (`src/pl_act.c:942`) sees `PL_DAMAGE`, `pl_sp_catch_set` (`:831`) makes it `PL_CAUGHT` type 0 with `catch_w` = Hood. Venom's effect then sees `PL_CAUGHT`, not the `PL_DAMAGE` frame that would end it cleanly (`pls0e_04.c:144`). `memory_catch`/`memory_jump`/`memory_fall` (`:1324-1457`) call `catch_damage` (`src/pl_dmg.c:2466`) on the victim wherever it is, never checking `PL_CAUGHT`. After at most about 40 un-frozen frames the effect calls `pl_stand_ret( em )`. The released fighter keeps the second capture's leftovers (`catch_cnt`, `ukemi_flag = 120`, `recover_timer`, `escape_timer`), which would explain the odd results (hangs in the air, frozen until hit, ground special in the air). The many reader effects are not each traced. Confidence: medium (static trace, never run; the frame order of Hood's catch against the victim's own reaction is not proven).
-- In our build: yes.
+- In our build: yes, shown in round 1: Venom's Web catches Ryu, Venom is DHC'd into B.B. Hood's Beautiful Memory, and from tick 258 Ryu is back in the normal state (r1 0, walking, jumping) while Hood's sequence still hits him (197 to 189 over 140 ticks): the freed-but-still-hit version, without a total freeze.
 - The mod today: nothing. PDS never counts hyper hits. The mod's counter-tag rule refuses a fighter in a capture, but a victim freed to `PL_NORM` is not in one.
 - Fix idea: in `pls0e_04_grab_move` (`src/pls0e_04.c:109`) end the effect (routine_0 = 2, no `pl_stand_ret`) when `pl_w->catch_w != em || em->catch_w != pl_w || em->routine_1 != PL_CAUGHT || em->catch_type != 6`, or when Venom is no longer in `act_st == N_SUPER` with `pl_sp_type == pl0e_sp_web`. Also make `catch_ko_ck` free `catch_type` 6 and 12, or clear Venom's web effect in `change_hyper`. Touches every DHC out of a web hold (today it leaves the victim held).
 - Recommendation: **fix**: one stale pointer produces freezes, hangs and the zero-health states below. Needs one test run to confirm the frame order (log victim `routine_1`, `catch_type`, `disp_flag`, `catch_w` per frame).
@@ -23,7 +23,7 @@ Common cause of 0e-G1 to 0e-G7: Venom's web grabs the victim with `catch_type` 1
 - Sources: FAQ (Will Moose, "Grave Yard Glitch"); GameFAQs 8306 (Akuma Hokoru, "Life After Death"); SRK thread 44893 (a CPU Venom/Anakaris interaction that left a player at zero health but alive, not reproduced); web-community.md (Jmcrofts video, EventHubs 2021); web-official.md (EventHubs 2025-08-12, Khanage video; Neoseeker summary).
 - Versions in the sources: not stated.
 - Cause: the last Memory hits go through `catch_damage` -> `catch_hit_set` -> `dm_life_take` (`src/pl_dmg.c:2449-2455`, `2281-2297`) onto a fighter the stale effect already set to `PL_NORM`. Vital reaches 0, `ko_flag = 0xff` and `dm_ko_req` run (KO counter, KO effect), but nothing moves the fighter to `N_DOWN`. A KO is carried out only by the fighter's own `act_down` (`src/pl_main.c:1434-1478`: `pl_appear_set`, `change_req = 2`, then `change_next`, `src/pl_team.c:952-986`). `ko_ck` (`src/vs_sys.c:225-246`) sums team vital; `pl_change_ck` (`src/pl_com.c:1181-1235`) checks the partner's vital; no command check reads own vital. Confidence: medium for "stays standing"; low for Bison's part (not found; two untested ideas: the assist's hit changes the timing, or the second fighter on screen changes `team_no` bookkeeping in `change_hyper`, `src/pl_team.c:1101-1108`).
-- In our build: yes. The `team_ko_set` code in `src/pl_dmg.c` is a home rule for shared vital and does not catch it.
+- In our build: yes, shown in round 2: Ryu at 1 vitality (no-KO rule off), Venom's Web and a DHC into B.B. Hood's Beautiful Memory; the last hits take him to 0 (tick 520) and he is not knocked out: he gets up with an empty bar and acts for the 350 ticks left. The `team_ko_set` code in `src/pl_dmg.c` is a home rule for shared vital and does not catch it.
 - The mod today: nothing. Vital is 200 for all and does not change the path.
 - Fix idea: a safety net in `pl_main`: any fighter with `routine_1 == PL_NORM`, `vital_new == 0` and `ko_flag` is put through `dm_ko_set3` (the blow a throw KO gets). Together with 0e-G1's fix. It also covers other stale-release bugs.
 - Recommendation: **fix**: a dead fighter that fights on can decide a match.
@@ -45,7 +45,7 @@ Common cause of 0e-G1 to 0e-G7: Venom's web grabs the victim with `catch_type` 1
 - Sources: FAQ (Will Moose, lines 767-775).
 - Versions in the sources: not stated.
 - Cause: a consequence of 0e-G2. Mega Man stands at vital 0 in `PL_NORM`, so `pl1c_com_ck` (`src/s_pl1c.c:466`) runs and `buster_ck` (`:481-492`, `com_buster[]` at `:54`) releases the held HP. `sp_ok_common_ck` (`src/pl_com.c:1862-1884`) does not test `vital_new` or `ko_flag`. `shl1c_01_set` (`src/shl1c_01.c:19`) uses `lw->charge_lv` as the hit count (`obj_flag`). `pls1c_02_move` (`src/pls1c_02.c:154-159`) stops the glow on death but keeps `charge_lv`. Confidence: medium-high for the chain.
-- In our build: yes (follows 0e-G2).
+- In our build: yes (follows 0e-G2), shown in round 2: Mega Man at 1 vitality charging HP, webbed by Venom and DHC'd into Hood's Beautiful Memory; the last hits take him to 0 (tick 519) without a knock-out, he lets go of the charge, the charged Buster fires (tick 525) and hits Hood 4 times while he stands with an empty bar.
 - The mod today: nothing.
 - Fix idea: 0e-G2's safety net; or `sp_ok_common_ck` returns 0 when `pl_w->vital_new <= 0` (check that no code relies on a dead fighter acting, for example the SonSon/Servbot armour code in `dm_ko_req`).
 - Recommendation: **fix**: by 0e-G2.
@@ -56,7 +56,7 @@ Common cause of 0e-G1 to 0e-G7: Venom's web grabs the victim with `catch_type` 1
 - Sources: FAQ (Will Moose, "Venom and Strider Glitch"); SRK thread 4921 (Dj_Clayface, 2004: "the opponent could move during the glitch"; System_1 doubted it was a glitch); web-community.md glitch 9 (Vegita Golden Ooharazu).
 - Versions in the sources: DC/Arcade (web pages).
 - Cause: same as 0e-G1. `ragnarok_dash` (`src/s_pl05.c:3125-3162`) uses `pl_sp_catch_ck` and `pl_sp_catch_set` like Memory; Venom's stale effect later calls `pl_stand_ret( em )` on the fighter Strider holds. Open: "can move" may be only `disp_flag = 0` hiding the victim, but the code says `PL_NORM`, so it accepts inputs. Confidence: medium.
-- In our build: yes.
+- In our build: yes, shown in round 1: Venom's Web catches Ryu and Venom is DHC'd into Strider's Ragnarok (623+PP); the web lets Ryu go and he is in the normal state for about 57 ticks (279 to 336) while Ragnarok still runs, until a hit lands.
 - The mod today: nothing.
 - Fix idea: 0e-G1 point (a).
 - Recommendation: **fix**: by 0e-G1.
@@ -67,7 +67,7 @@ Common cause of 0e-G1 to 0e-G7: Venom's web grabs the victim with `catch_type` 1
 - Sources: FAQ (Will Moose, "Upside Down Glitch"); SRK 9265, 44893.
 - Versions in the sources: Dreamcast (SRK 9265, 44893).
 - Cause: `shl30_01_catch_pos` (`src/shl30_01.c:1547-1590`) calls `catch_pos_set` (`src/pl_dm.c:40-70`), which writes the victim's `rot[2]` (`:69`), and the Coil's chase and throw phases have no `PL_CAUGHT` check (only the hold phase has, `shl30_01_head_hold`, `:770-780`). The web's `pl_stand_ret` frees the victim while the Coil still writes. Only `pl_act_set` (`src/pl_act.c:1545`), `pl_damage` (`:374`) and the caught-init functions clear `rot[2]`; `pl_jump_ret`/`pl_jump_ret2` (`:113-143`) do not. Confidence: low-medium (hypothesis; the Coil's later phases `:1100-1300` not traced).
-- In our build: yes.
+- In our build: the double catch yes, shown in round 1: Omega Red's alpha assist (Coil) called 4 ticks before Venom's Web; both hold Ryu, he is tumbled sideways and his height goes below the floor line (y down to -64) before they let him fall. Not shown: a lasting upside-down pose; he is up at once after the release, so the page's last step (`rot[2]` left set) did not happen in this run.
 - The mod today: nothing.
 - Fix idea: stop calling `shl30_01_catch_pos` when the victim is not `PL_CAUGHT` by this Coil; and clear `rot[2]` and `rot_ofs_y` in `pl_jump_ret2` (cheap, cures any stale rotation).
 - Recommendation: **fix**: small and local; the `rot[2]` clear is harmless.
@@ -78,7 +78,7 @@ Common cause of 0e-G1 to 0e-G7: Venom's web grabs the victim with `catch_type` 1
 - Sources: SRK thread 11113 (Demon_Dash, 2007, Iron Man); SRK thread 9263 (System_1, 2004, Jin, Dreamcast); SRK thread 44893 (2008, Anakaris, Dreamcast); SRK thread 11645 "Venom glitch Partners" (title and one line only).
 - Versions in the sources: Dreamcast for Jin and Anakaris; not stated otherwise.
 - Cause: the same stale pointer. A catch or hit by a second source while the web effect is in its hold phase (`pls0e_04_hold`, `:127-136`, which has no `PL_DAMAGE` test) or after Venom has left lets the effect release or hide the victim (`disp_flag = 0` every frame in `pls0e_04_mash`, `:154`) under another owner. Confidence: low (each partner not traced).
-- In our build: yes (same code).
+- In our build: not reproduced (rounds 1 to 4, about 15 runs; same code): the Jin Cyclone DHC carries the freed web victim (`catch_type` 15) but a fighter in hit stun or `PL_CAUGHT` does not read his pad in this build, so P2's variable combination, counter tag and assist calls pressed through the hit stun and the carry are never read (`p2a.act_st` stays 0) and the second action of the page never happens; he ends visible, free and idle. A call made once he is free is an ordinary call.
 - The mod today: nothing.
 - Fix idea: 0e-G1's fix; test each partner after it.
 - Recommendation: **fix**: by 0e-G1.
@@ -100,7 +100,7 @@ Common cause of 0e-G1 to 0e-G7: Venom's web grabs the victim with `catch_type` 1
 - Sources: Joo (joo-system.md lines 11, 88-91, 189, 199, 413, 503; joo-skill-combo.md lines 23, 73-81, 207, 311, 323-327, 507, 510).
 - Versions in the sources: not stated.
 - Cause: not found. Confidence: not found.
-- In our build: unknown.
+- In our build: not recordable (rounds 2 to 4): no source gives an input, timing or state for the Venom bug on other characters (Joo's pattern 207 and 59 rows give combo names and "target Venom" only), so there is nothing to build; round 4's 0e-G8 state (a victim hit by an assist during the cocoon of the P throw) is tied to no Joo combo.
 - The mod today: nothing.
 - Fix idea: none until the recipe is known; 0e-G1 and 0e-G8 are the likely entries.
 - Recommendation: **decide**: cannot be fixed without a recipe; re-check after 0e-G1's fix whether any of Joo's effects remain (needs a test run with Joo's pattern 207).

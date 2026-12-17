@@ -32,7 +32,7 @@
 - Sources: Joo workbook 02 index item 4 and combo pattern 207.
 - Versions in the sources: not stated.
 - Cause: not found. Nothing in Ryu's code (`src/s_pl00.c`) is involved. The likely source is Venom's web effect, which keeps running after Venom leaves (`pls0e_04_mash`, `src/pls0e_04.c:140-172`, see `code-garnet.md`). Details belong on Venom's page (`0e-venom.md`). Confidence: not found
-- In our build: unknown. `pls0e_04` has no `BUILD_DATE` block.
+- In our build: not reproduced (rounds 3 and 4, 2 runs; no recipe): the literal string (Psylocke's alpha hits Venom, then Shin Shoryuken) lands the whole hyper on Venom with no leftover state (`routine_1` 3, `dm_flag` -128, `catch_type` 0 throughout, no web or cocoon on him; nothing in Ryu's code touches Venom), and no source gives the input of the Venom-side state, so there was nothing to aim at. `pls0e_04` has no `BUILD_DATE` block.
 - The mod today: nothing.
 - Fix idea: the fix is on the Venom side (stop the web effect when `catch_w` or the victim's state no longer match).
 - Recommendation: **decide**: wait for the Venom page; a test run is needed to see what Joo meant for Shin Shoryuken.

@@ -25,7 +25,7 @@ None documented. (The sources call several things glitches: Idle Hands' invulner
 - Sources: SRK thread 4535 "Anakaris unblockable?" (posts 1 to 5, 2004-02-21 to 2008-08-03).
 - Versions in the sources: not stated.
 - Cause: not found. The Cobra Blow is an ordinary hit row (`pl_w->atck_level + 52`, `sp_cobra`, `src/s_pl04.c:1314-1330`, rows 0x34 to 0x37 of `data/hit_dt04.c`). "Block animation behind" fits a fighter that faces away from Anakaris, which the opponent-side `pl_dir_set` can do at close range; this is the cross-up family (`digest/system.md`, the facing item), not a trace of this move. Confidence: not found.
-- In our build: unknown.
+- In our build: not reproduced (rounds 1 to 4, 9 runs): the Cobra Blow is an ordinary blockable hit (rows 0x34 to 0x37): P2 guards it at every timing around his wake-up (act 18); with Anakaris crossing over the lying P2 the Cobra does not reach him at all. The report is about the CPU's own spacing and timing, which the harness cannot give.
 - The mod today: nothing specific.
 - Fix idea: none until it is shown.
 - Recommendation: **decide**: one unconfirmed CPU claim. A run with a human-held dummy at the same spacing settles it (see the test list in my final report).
@@ -53,7 +53,7 @@ None documented. (The sources call several things glitches: Idle Hands' invulner
 - Sources: GameFAQs 14138 EasternPinoy ("all specials can be done in the air infinitely", "not a combo"); 24938 Vegita Part 3.
 - Versions in the sources: Dreamcast pages; no build stated.
 - Cause: `jump_com_cnt` limits an air special to one per normal jump, but every command check skips it when `sjump_flag` is set (`coffin_ck`, `judgement_ck`, `cobra_ck`, `mummy_ck` and the hypers, `src/s_pl04.c:150-265`). Each special starts with `spd.y = 0` and `acc.y = -DOT_Y(0.375)` (`sp_coffin`, `:1237-1262`; the same in the others), a lighter pull than a fall, and the ending `pl_jump_ret` does not clear `sjump_flag`. Confidence: high for the count, medium for the stall length (the fall rate was not measured).
-- In our build: yes.
+- In our build: yes, shown in round 1: after a super jump Anakaris casts three Royal Judgements one after the other and stays at the top of the screen (y 654 for 220 ticks) until the last one ends and he falls; the mod does not limit it.
 - The mod today: no rule limits air specials in a super jump (system.md has none). The mod's Super Hop and three air dashes a jump add more time in the air. The air guard rule (`jump_guard_ck`) is not part of this.
 - Fix idea: count the air special in a super jump too: drop the `!sjump_flag` test, or give the super jump two. The same test is at the same place in Zangief's Lariat and the other characters that keep a store of air actions, so decide it once for the cast.
 - Recommendation: **fix** (the user, 2026-12-16): the air stall stays, but from his fourth air special in one super jump he falls faster (F27); the speed is to be set by trying it.

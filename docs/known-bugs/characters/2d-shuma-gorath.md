@@ -58,7 +58,7 @@ Code in this page: `src/shl2d_00.c` (the six eyes), `src/s_pl2d.c` (his moves), 
 - Sources: Joo `01_Combo` sheet 014 (line 450, index item 10 line 513).
 - Versions in the sources: not stated.
 - Cause: not found. The sheet is a hurtbox oddity, so the place to look is `data/frame_box2d.c` and `data/hit_2d.c` for the frame he holds during a freeze (a hyper flash or a hit stop). Confidence: not found.
-- In our build: unknown.
+- In our build: not reproduced (rounds 3 and 4, 5 runs; no recipe): Shuma frozen by Iceman's 6HP throw (the only freezer that connected, `dm_no` 23) keeps a hurtbox that covers his drawn body in the one pose reached (the thrown-flight frame); the sources name no pose and no `frame_box` audit was made, so no pose with an odd box was found.
 - The mod today: nothing.
 - Fix idea: list the frames of `data/char_2d.c` whose `frame_box2d.c` row has no body box and compare with the frames shown during `hyper_stop`.
 - Recommendation: **decide**: too little to act on; a data audit of the frame boxes would settle it.
@@ -82,7 +82,7 @@ Code in this page: `src/shl2d_00.c` (the six eyes), `src/s_pl2d.c` (his moves), 
 - Sources: SRK thread 61385 "Shuma unblockable" (#1, #3, #5-10, 2009-04-05 to 10-18); SRK thread 18604 #3 (System_1, Chaos Dimension out of blockstun).
 - Versions in the sources: not stated.
 - Cause: not shown by the code. The posters' own explanation is that the Chaos Dimension touch grabs out of guard stun. In this code the touch grab needs the victim to be in `PL_DAMAGE` and not guarding (`pl_sp_catch_ck`, `src/pl_act.c:942-958`), so it cannot take a guarding fighter. What the code does give is the general flash rule of code-jasper.md: the hyper's flash (`pl_hyper_start`, `s_pl2d.c:1620`) freezes the opponent's side, and 10 frames of hit stop follow it (`hyper_ef_nml_move`, `src/hyper_ef.c:84-87`), so a guarded fighter cannot refresh his guard and the assist's next hit lands when the flash ends. Confidence: low.
-- In our build: yes.
+- In our build: not reproduced (rounds 2 to 4, 12 runs): Spiral's assist stays guarded in every timing when Shuma's Chaos Dimension flash freezes the game and ends, including hits 2 to 10 ticks after it (inside the 10-tick hit stop): P2 keeps act 18 and takes chip only, and the touch does not grab him (`pl_sp_catch_ck` refuses a guarding fighter, `src/pl_act.c:942-958`). His guard stun is frozen with him and the assist's hits come 2 to 4 ticks apart, so it never runs out before the next hit.
 - The mod today: the hit stop of the flash and the missing auto guard stay as in code-jasper.md; guard protection does not start (no guarded first hit).
 - Fix idea: the system fix of code-jasper.md (no 10-frame act freeze after a flash, or auto guard after it) covers this too.
 - Recommendation: **decide**: it follows the system-level flash rule; settle that rule first (the Super Flash item in the system page).
@@ -121,7 +121,7 @@ Code in this page: `src/shl2d_00.c` (the six eyes), `src/s_pl2d.c` (his moves), 
 - Sources: TDChateau (GameFAQs 14687, lines 285-286).
 - Versions in the sources: not stated.
 - Cause: not found. `devital_catch` asks `pl_catch_ck( pl_w )` (`s_pl2d.c:1466`) the reason it refuses with an assist out is not visible there. Confidence: not found.
-- In our build: unknown.
+- In our build: yes in the hit-stun window only, shown in round 2: Shuma on point calls a second Shuma (the Mystic Stare assist) and inputs Devitalization (63214+LK) 30 ticks later: the assist's eyes explode on Ryu, he is in hit stun (act 32) when the grab comes out and it catches nothing. With the grab 10 or 60 ticks after the call it catches him normally (60: after the hit stun), so the page's "does not work if the assist is out in any way" holds only while the assist's hit has him in hit stun.
 - The mod today: nothing; with the mod an assist can be called during a special, so the case is more common.
 - Fix idea: read `pl_catch_ck` for what makes it refuse with an assist out.
 - Recommendation: **decide**: one source; needs a test run: point Shuma against a standing dummy with the assist out, input Devitalization.

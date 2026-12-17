@@ -36,7 +36,7 @@ Pointer: the Venom web into Strider's Ragnarok (the opponent can move during the
 - Sources: SRK thread 22621 (posts 24 to 30, 2008-01, "unreliable", it did not work without the flying screen); SRK thread 39681 (post 1 by System_1, 2008-04-10, "no answer").
 - Versions in the sources: not stated.
 - Cause: not found. The first reads as a low meaty on the wake-up frames, which is an ordinary timing, not a missing guard. The second would be a cross: the orbs' shots take the side of the orb (`shl05_01`), so a walk under the opponent could make the shots arrive from the other side, but no trace shows an unblockable. Confidence: not found.
-- In our build: unknown.
+- In our build: not reproduced (rounds 3 and 4, 3 runs): claim 2 (P2 jumping over Strider walking under him with the Ouroboros orbs on, `cs:4:1`): every hit is a guard of Strider's own punch (one of them under the mod's cross-up guard protection) and no orb shot hit or was guarded; claim 1 has no recipe (Strider has no flying-screen move).
 - The mod today: the guard protection rule (`guard_prot_ck`, `src/pl_dmg.c`) guards every hit from every side for the hit stop of a first overhead, low or cross-up; it does not reach a shot that starts the string from behind.
 - Fix idea: none until shown.
 - Recommendation: **decide**: two unconfirmed claims. A run is needed only if they matter (see the final test list).
