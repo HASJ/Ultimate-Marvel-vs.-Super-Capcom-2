@@ -3747,7 +3747,7 @@ static RrStatus shield_part_move(RrMachine *m, RrWork *ew, RrWork *sw, RrWork *m
  *   5  camera   scr_excep_set[I], scr_excep_clr,      the camera observer: no dynamic camera, no bee, no coil, a camera   F
  *               scr_excep_x_clr, scr_excep_y_clr,     x or y still ok; acts on the camera modes, any other name falls
  *               scr_demo_set                          through
- *   6  L3911    dir_move[H]                           bee, cur_func killerbee_dive, n 2                                   -
+ *   6  machine  dir_move[H]                           bee, cur_func killerbee_dive, n 2                                   -
  *   7  L3916    heal_hit_ck, vital_add_dmg,           preview_heal_partner, cur_func heal_hit; other names fall through   F
  *               puff_ef_set
  *   8  L3987    ef_char_set, ef_char_move             preview_heal_partner, effect stem pls11_00                          -
@@ -3836,11 +3836,6 @@ static RrStatus rr_call_chain(RrMachine *m, CalcSym name, const CalcVal *args, s
     SmapVal sv;
     PyReMatch *sm;
     *answered = true;
-    if(m->bee && m->cur_func &&
-       !strcmp(m->cur_func,"killerbee_dive") && !strcmp(name,"dir_move") && n==2) {
-        *out=calc_none();
-        return rrf_preview_dir_move(m,args[0],args[1]);
-    }
     if (m->preview_heal_partner && m->cur_func && !strcmp(m->cur_func,"heal_hit")) {
         RrWork *partner=m->preview_heal_partner;
         if (!strcmp(name,"heal_hit_ck")) {
@@ -4941,12 +4936,26 @@ static RrStatus rr_call_bee(RrMachine *m, CalcSym name, const CalcVal *args, siz
     return rr_bee_call(m, name, args, n, out, handled);
 }
 
+/* Branch 6 of the table: the Killer Bee Assault's dir_move in killerbee_dive. */
+static RrStatus rr_call_bee_dive(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled)
+{
+    *handled = true;
+    if(m->bee && m->cur_func &&
+       !strcmp(m->cur_func,"killerbee_dive") && !strcmp(name,"dir_move") && n==2) {
+        *out=calc_none();
+        return rrf_preview_dir_move(m,args[0],args[1]);
+    }
+    *handled = false;
+    return RS_OK;
+}
+
 /* The runs of routine_run_call_named, tried in this order (the table above says what each branch is): the first that
  * answers (sets *handled, or returns an error) is the answer. */
 static const RrCallRun rr_call_runs[] = {
     rr_call_grav,
     rr_call_bee,
     rr_calls_camera,
+    rr_call_bee_dive,
     rr_call_chain,
 };
 
