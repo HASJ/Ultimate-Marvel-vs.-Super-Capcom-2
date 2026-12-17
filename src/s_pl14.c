@@ -6,11 +6,11 @@
 #include "burst_ef_old.h"
 #include "pl14_def.h"
 
-/* s_pl14 declared this check as an int, where pl_main.c reads a Uint8 */
-extern int pl_nml_atck_ck( PLAYER_WORK *pl_w );
+/* pl_nml_atck_ck returns a Uint8 (pl_main.c); this module once declared it as an int */
+extern Uint8 pl_nml_atck_ck( PLAYER_WORK *pl_w );
 
-/* the routine returns a Uint8; this module called it as an int */
-extern int pl_nml_atck_ck( PLAYER_WORK *pl_w );
+/* the routine returns a Uint8, as it is declared above */
+extern Uint8 pl_nml_atck_ck( PLAYER_WORK *pl_w );
 
 void pl14_main( PLAYER_WORK *pl_w );
 void pl14_com_ck( PLAYER_WORK *pl_w );

@@ -1,22 +1,18 @@
 /* The players' run each frame: the lists of the players in the fight, the team changes (tags,
    partners coming in, team hyper combos and a KO'd point character's replacement) and their draw. */
 #include "player.h"
+#include "pl_hop.h"
+#include "pl_tag.h"
 #include "pl_char.h"
 #include "pl_color.h"
 #include "pl_mod.h"
 
 #ifdef HOST_PORT
-extern void host_log( const char *fmt, ... ) ;
-extern unsigned host_frame( void ) ;
-extern int host_env_on( const char *name ) ;
 
 /* MVC2_GRAV_TRACE=1: a counter-tag asked for, and one that starts (or is refused) */
 static void counter_tag_trace( const char *what, const PLAYER_WORK *pl_w )
 {
-	static int on = -1 ;
-
-	if( on < 0 ) on = host_env_on( "MVC2_GRAV_TRACE" ) ;
-	if( on ) host_log( "CTAG f=%u %s p%u wn=%u r1=%u ct=%u act=%u team=%u", host_frame(), what, pl_w->pl_no, pl_w->work_no,
+	if( host_env_on( "MVC2_GRAV_TRACE" ) ) host_log( "CTAG f=%u %s p%u wn=%u r1=%u ct=%u act=%u team=%u", host_frame(), what, pl_w->pl_no, pl_w->work_no,
 		pl_w->routine_1, pl_w->catch_type, pl_w->act_st, pl_w->team_no ) ;
 }
 #endif
@@ -579,11 +575,9 @@ static void team_change_ck( void )
 		}
 #ifdef HOST_PORT
 		{	/* MVC2_GRAV_TRACE=1: the side's three fighters each frame from a counter tag until its wait is over */
-			static int on = -1 ;
 			PLAYER_WORK *t0 = vs_sys_work.team_w[i][0], *t1 = vs_sys_work.team_w[i][1], *t2 = vs_sys_work.team_w[i][2] ;
 
-			if( on < 0 ) on = host_env_on( "MVC2_GRAV_TRACE" ) ;
-			if( on && counter_tag_wait[i] > 0 ){
+			if( counter_tag_wait[i] > 0 && host_env_on( "MVC2_GRAV_TRACE" ) ){
 				host_log( "TEAM f=%u p%d slot0 wn=%u be=%u r1=%u act=%u ct=%u disp=%u | slot1 wn=%u be=%u r1=%u act=%u ct=%u out=%u | slot2 wn=%u be=%u r1=%u act=%u ct=%u out=%u",
 					host_frame(), i, t0->work_no, t0->be_flag, t0->routine_1, t0->act_st, t0->catch_type, t0->disp_flag,
 					t1->work_no, t1->be_flag, t1->routine_1, t1->act_st, t1->catch_type, counter_tag_out_pending[t1->work_no],

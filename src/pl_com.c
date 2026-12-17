@@ -2,6 +2,9 @@
    combos, counters and snapbacks), the taunt, and the readers for motion, charge and button
    commands. */
 #include "player.h"
+#include "pl_rule.h"
+#include "pl_hop.h"
+#include "pl_tag.h"
 #include "button_timing.h"
 #include "button_pair.h"
 #include "pl1e_def.h"
@@ -11,21 +14,6 @@
 
 /* each character's least height for an air dash, in 256ths of 2.142857 */
 extern Sint16 air_dash_y_tbl[];
-extern void pl_assist_extra_set( Uint8 pl_no, Uint8 team_idx, Sint8 assist_type );
-extern int pl_active_tag_ok_ck( PLAYER_WORK *nw );
-extern int pl_active_tag_pending_ck( Uint8 pl_no );
-extern int pl_assist_slot_ok_ck( PLAYER_WORK *nw, int is_assist );
-extern void pl_active_tag_req_set( Uint8 pl_no, Uint8 team_idx );
-extern int pl_counter_tag_ok_ck( PLAYER_WORK *nw );
-extern Sint16 pl_counter_tag_cost( void );
-extern int pl_counter_tag_pending_ck( Uint8 pl_no );
-extern int pl_counter_tag_wait_ck( Uint8 pl_no );
-extern void pl_counter_tag_req_set( Uint8 pl_no, Uint8 team_idx, Uint8 pos_kind );
-#ifdef HOST_PORT
-extern void host_log( const char *fmt, ... ) ;
-extern unsigned host_frame( void ) ;
-extern int host_env_on( const char *name ) ;
-#endif
 
 /* a command's move number, read as the low byte of com[2] */
 #define COM_NO( com )	( ( Uint8 * )&( com )[2] )[0]
@@ -1296,9 +1284,7 @@ Uint8 pl_counter_tag_ck( PLAYER_WORK *pl_w )
 	pl_counter_tag_req_set( pl_w->pl_no, idx, pos_kind ) ;
 #ifdef HOST_PORT
 	{
-		static int on = -1 ;
-		if( on < 0 ) on = host_env_on( "MVC2_GRAV_TRACE" ) ;
-		if( on ) host_log( "CTAG f=%u req p%u wn=%u r1=%u ct=%u idx=%u", host_frame(), pl_w->pl_no, pl_w->work_no, pl_w->routine_1, pl_w->catch_type, idx ) ;
+		if( host_env_on( "MVC2_GRAV_TRACE" ) ) host_log( "CTAG f=%u req p%u wn=%u r1=%u ct=%u idx=%u", host_frame(), pl_w->pl_no, pl_w->work_no, pl_w->routine_1, pl_w->catch_type, idx ) ;
 	}
 #endif
 	return 1 ;

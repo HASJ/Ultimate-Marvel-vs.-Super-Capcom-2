@@ -19,17 +19,11 @@
 extern void dm_voice_req( PLAYER_WORK *pl_w );
 
 #ifdef HOST_PORT
-extern void host_log( const char *fmt, ... ) ;
-extern unsigned host_frame( void ) ;
-extern int host_env_on( const char *name ) ;
 
 /* MVC2_SPLAT_TRACE=1: a WALLSPLAT line in mvc2.log for each step of a wall splat (start, stick, slide, down) */
 static int pl_wall_splat_trace_on( void )
 {
-	static int on = -1 ;
-
-	if( on < 0 ) on = host_env_on( "MVC2_SPLAT_TRACE" ) ;
-	return on ;
+	return host_env_on( "MVC2_SPLAT_TRACE" ) ;
 }
 #endif
 

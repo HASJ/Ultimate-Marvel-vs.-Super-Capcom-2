@@ -375,9 +375,12 @@ Every header that is not one character's.
 - [`pl_color_old.h`](../../include/pl_color_old.h): Pl_color_set as pl_char.c (which defines it), pl_act and pl_dmg saw it: the colour an int.
 - [`pl_data.h`](../../include/pl_data.h): The records of a character's data: hit boxes, hit data, hold positions, animation frames and the computer's data; and the program's tables by character. player.h includes it.
 - [`pl_def.h`](../../include/pl_def.h): The player's constants: stances, states, acts, animation groups and common sounds, with the tests of a work's character. player.h includes it.
+- [`pl_hop.h`](../../include/pl_hop.h): The mod's hop, dash and walk rules: the ready dash and slide, the hop and its cooldown, the air dash limit and speeds.
 - [`pl_mod.h`](../../include/pl_mod.h): The mod's resets: one list of the mod's state and the function that clears it (src/pl_mod.c). Capcom's lifecycle functions call these in place of the statements they once held, so a new system is reset from one place, and this table answers whether all the mod's state is.
 - [`pl_pds.h`](../../include/pl_pds.h): PDS, the property deterioration system: a flagged move repeated in one combo deals less on every use and, past its free uses, loses its properties step by step (src/pl_pds.c).
+- [`pl_rule.h`](../../include/pl_rule.h): The mod's rule queries: the normal-attack cancel and chain rules, RBEAT and the jump cancel.
 - [`pl_sub.h`](../../include/pl_sub.h): The routines the character modules share: animation, commands, acts, throws, damage, combos, sounds and the helpers of o_sub1.c. player.h includes it.
+- [`pl_tag.h`](../../include/pl_tag.h): The counter tag and the assist extras: the timing of the counter tag in frames, and what the fighters ask of it.
 - [`pl_work.h`](../../include/pl_work.h): PLAYER_WORK, the work of a player and of every effect: the records it holds, the struct, and the values of its fields. player.h includes it.
 - [`player.h`](../../include/player.h): The player work and the routines every character module uses.
 - [`scr.h`](../../include/scr.h): The screen: the fade, the camera (SCR_WORK), the light, fog, brightness and background colour, the stage, the flash, text and the palette. player.h includes it.

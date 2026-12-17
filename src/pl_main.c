@@ -1,6 +1,9 @@
 /* The player's state machine, shared by every character: the entrance, the frame's timers and the
    acts of the normal state (standing, walking, jumping, guarding), throws and being thrown. */
 #include "player.h"
+#include "pl_rule.h"
+#include "pl_hop.h"
+#include "pl_tag.h"
 #include "button_timing.h"
 #include "pl_char.h"
 #include "pl_color.h"
@@ -9,11 +12,7 @@
 #include "pl_pds.h"
 #include "pl03_def.h"
 
-extern Uint8 pl_nml_atck_ck( PLAYER_WORK *pl_w );	/* s_pl14 declares it as an int */
-extern int pl_active_tag_out_ck( PLAYER_WORK *pl_w );
-extern Uint8 pl_counter_tag_in_pos_get( const PLAYER_WORK *pl_w );
-extern Uint16 pl_counter_tag_keys_take( const PLAYER_WORK *pl_w );
-extern Float pl_counter_tag_x_get( const PLAYER_WORK *pl_w, int appear );
+extern Uint8 pl_nml_atck_ck( PLAYER_WORK *pl_w );
 
 static Uint8 nml_atck_frames[2] ;
 
@@ -22,25 +21,16 @@ static void pl_move_appear( PLAYER_WORK *pl_w );
 static void pl_move_fight( PLAYER_WORK *pl_w );
 static void pl_entry_land_ck( PLAYER_WORK *pl_w );
 #ifdef HOST_PORT
-extern void host_log( const char *fmt, ... ) ;
-extern unsigned host_frame( void ) ;
-extern int host_env_on( const char *name ) ;
 /* MVC2_GUARD_TRACE=1 logs the entries' landing guard and the guard protection (pl_dmg.c) */
 int pl_guard_trace_on( void )
 {
-	static int on = -1 ;
-
-	if( on < 0 ) on = host_env_on( "MVC2_GUARD_TRACE" ) ;
-	return on ;
+	return host_env_on( "MVC2_GUARD_TRACE" ) ;
 }
 /* MVC2_PB_TRACE=1 logs a PUSHBLOCK line when an advancing guard starts (red or not, the gauge before and after) and one
    for each fighter each of its steps moves */
 static int pl_pb_trace_on( void )
 {
-	static int on = -1 ;
-
-	if( on < 0 ) on = host_env_on( "MVC2_PB_TRACE" ) ;
-	return on ;
+	return host_env_on( "MVC2_PB_TRACE" ) ;
 }
 #endif
 /* PBGC (guard_back_tick): the first action the fighter starts in PBGC_WINDOW updates, the push's last one and those
@@ -322,11 +312,11 @@ static void pl_move_fight( PLAYER_WORK *pl_w )
 	pl_entry_land_ck( pl_w ) ;
 	if( pl_w->guard_prot_timer ) pl_w->guard_prot_timer -- ;	/* real frames, the hit stop's too */
 #ifdef HOST_PORT
-	if( pl_guard_trace_on() ){	/* an attack's first active frame (CG_ATCK_ON), against the frame its hit lands (pl_dmg.c) */
+	{	/* an attack's first active frame (CG_ATCK_ON), against the frame its hit lands (pl_dmg.c); atk_on follows every frame, traced or not */
 		static Uint8 atk_on[6] ;
 		Uint8 on = ( pl_w->cg_atck_flag & CG_ATCK_ALL ) >= 0x80 ;
 
-		if( on && !atk_on[pl_w->work_no % 6] ) host_log( "GUARDTRACE f=%u atkon pl%d work=%d act=%d par=%d", host_frame(), pl_w->pl_no, pl_w->work_no, pl_w->act_st, Sys->game_timer0 & 1 ) ;
+		if( on && !atk_on[pl_w->work_no % 6] && pl_guard_trace_on() ) host_log( "GUARDTRACE f=%u atkon pl%d work=%d act=%d par=%d", host_frame(), pl_w->pl_no, pl_w->work_no, pl_w->act_st, Sys->game_timer0 & 1 ) ;
 		atk_on[pl_w->work_no % 6] = on ;
 	}
 #endif

@@ -143,10 +143,35 @@ void host_log(const char* fmt, ...) {
     va_end(ap);
 }
 
-/* whether an environment variable is set to something other than "0": the game's own getenv is a stub */
+/* whether an environment variable is set to something other than "0": the game's own getenv is a stub.
+   The answer is kept here by name, the first time it is asked: the game's code asks every frame and keeps no copy of it,
+   because a copy in its .data is part of the state the replay's hash and the netplay's checks read, so a trace switch
+   set for one run would change that state (A18). The names are compared as text, not by address: a patch DLL's literals
+   can be unloaded and their address used again. A name too long for the table, or one past its end, is read every time. */
+#define HOST_ENV_NAMES 64
+#define HOST_ENV_NAME_MAX 48
+static struct {
+    char name[HOST_ENV_NAME_MAX];
+    int on;
+} host_env_seen[HOST_ENV_NAMES];
+static int host_env_seen_n;
+
 int host_env_on(const char* name) {
-    const char* v = getenv(name);
-    return v != NULL && strcmp(v, "0") != 0;
+    size_t len = strlen(name);
+    int i, on;
+    const char* v;
+    if (len < HOST_ENV_NAME_MAX) {
+        for (i = 0; i < host_env_seen_n; i++)
+            if (!strcmp(host_env_seen[i].name, name)) return host_env_seen[i].on;
+    }
+    v = getenv(name);
+    on = v != NULL && strcmp(v, "0") != 0;
+    if (len < HOST_ENV_NAME_MAX && host_env_seen_n < HOST_ENV_NAMES) {
+        memcpy(host_env_seen[host_env_seen_n].name, name, len + 1);
+        host_env_seen[host_env_seen_n].on = on;
+        host_env_seen_n++;
+    }
+    return on;
 }
 
 /* a float returned to a caller expecting an int stays on the x87 stack, which then fills */

@@ -94,7 +94,7 @@ The changes this mod has made to the rules every character plays by. What one ch
   - [x] Not while the fighter is held by a throw or any other capture, through the hold and the float or fall after it until it recovers. Not while the opponent's point is in the flying screen or a hyper's freeze
     - [x] Except Magneto's Hyper Grav: from the magnet's hit through the hold and the drag, the held side may counter-tag. The partner comes in and is the point. The held fighter stays caught until the magnets let go, then leaves as any tagged-out point does
     - [x] Hyper Grav's hold cannot be mashed out of: it always lasts its 64 frames
-- [x] The entry, counted from the activation (`COUNTER_TAG_*`, `include/pl_sub.h`)
+- [x] The entry, counted from the activation (`COUNTER_TAG_*`, `include/pl_tag.h`)
   - [x] Frames 0 to 12: the whole game freezes with the screen's colours inverted. The camera stands still
     - Buttons pressed during the freeze are kept (the stick is not) and come out on the first frame after it, so the attacker's next chain link, special or jump cancel still happens. A button held through the freeze is not counted twice
   - [x] Frames 13 to 32: the partner is away, off the screen behind the point, hidden, and it cannot be hit, thrown or pushed

@@ -1,6 +1,8 @@
 /* The damage code: a player struck or guarding, the damage and stun a hit does, the gauge it
    gives, the knock-back and the reactions, the hit marks, and the vital and armour helpers. */
 #include "player.h"
+#include "pl_hop.h"
+#include "pl03_mirror.h"
 #include "pl_char.h"
 #include "pl_color_old.h"
 #include "pl_bounce.h"
@@ -27,11 +29,6 @@ extern Uint8 handicap_tbl[];	/* the damage rate by the attacker's handicap */
 #ifdef HOST_PORT
 extern int tr_dummy_bypass_host;
 #endif
-#endif
-#ifdef HOST_PORT
-extern void host_log( const char *fmt, ... ) ;
-extern unsigned host_frame( void ) ;
-extern int host_env_on( const char *name ) ;
 #endif
 extern Uint8 cpu_def_rate_tbl[];	/* the computer's defence rate by its level */
 extern Uint8 dm_hit_rate_tbl[][20];	/* the damage rate by the hits in a combo */
@@ -65,8 +62,6 @@ static int guard_ng_ck( PLAYER_WORK *dm_w );
 static int guard_prot_ck( PLAYER_WORK *dm_w, PLAYER_WORK *at_w );
 static void guard_prot_set( PLAYER_WORK *dm_w, PLAYER_WORK *at_w );
 #ifdef HOST_PORT
-extern void host_log( const char *fmt, ... ) ;
-extern unsigned host_frame( void ) ;
 extern int pl_guard_trace_on( void ) ;	/* pl_main.c: MVC2_GUARD_TRACE */
 #endif
 static void armor_guard( PLAYER_WORK *dm_w, PLAYER_WORK *at_w );
@@ -180,7 +175,6 @@ static Uint8 *dm_lv_tbl[4] = { dm_hit_rate_tbl[1], dm_hit_rate_tbl[1], dm_hit_ra
 static Uint8 mir_on, mir_full, mir_guard ;
 static int mirror_hit( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, HIT_DATA *hd );
 static void dm_life_take( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, HIT_DATA *hd, Sint16 dmg );
-extern void pl03_mirror_hit_log( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, int how, int vit_old );	/* pls03_mirror.c: a trace line */
 
 /*==============================================================*/
 /*			The start of a hit: the hit stop, for both of them	*/
@@ -595,9 +589,7 @@ static Sint16 dm_calc( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, HIT_DATA *hd, Sint1
 	else f = pl_pds_dmg( dm_w, f ) ;	/* PDS: a repeat of a flagged move in the combo deals less */
 #ifdef HOST_PORT
 	{
-		static int on = -1 ;
-		if( on < 0 ) on = host_env_on( "MVC2_RBEAT_TRACE" ) ;
-		if( on ) host_log( "RBEAT f=%u hit p%u atck=%02x row=%d hitcnt=%d pen=%u before=%d after=%d",
+		if( host_env_on( "MVC2_RBEAT_TRACE" ) ) host_log( "RBEAT f=%u hit p%u atck=%02x row=%d hitcnt=%d pen=%u before=%d after=%d",
 			host_frame(), at_w->pl_no, dm_w->dm_atck_no & ATCK_NO_MASK, dmg, dm_w->dm_hit_cnt, dm_w->rb_pen, ( Sint16 )rb_f, ( Sint16 )f ) ;
 	}
 #endif

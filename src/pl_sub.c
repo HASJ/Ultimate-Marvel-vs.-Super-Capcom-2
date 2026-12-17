@@ -3,6 +3,9 @@
    flashes, landing effects and the return to standing. */
 #define PL_HYPER_START_NEW
 #include "player.h"
+#include "pl_hop.h"
+#include "pl_tag.h"
+#include "pl03_mirror.h"
 #include "pl_char.h"
 #include "pl_color.h"
 #include "pl_act.h"
@@ -10,9 +13,6 @@
 #include "load.h"
 #ifdef HOST_PORT
 #include "naomi_input.h"
-extern void host_log( const char *fmt, ... ) ;
-extern unsigned host_frame( void ) ;
-extern int host_env_on( const char *name ) ;
 #endif
 
 /* the routine tables pl_char_set() and the character modules fill, one for each work */
@@ -39,9 +39,6 @@ extern void pl38_tbl_set( PLAYER_WORK *pl_w ), pl39_tbl_set( PLAYER_WORK *pl_w )
 
 extern void pl_mark_init( void );
 extern void team_w_set( void );
-extern void pl_assist_out_lockout( PLAYER_WORK *pl_w );
-extern PLAYER_WORK *pl03_mirror_push_hold( PLAYER_WORK *a, PLAYER_WORK *b, Float *keep );
-extern void pl03_mirror_push_end( void );
 extern PLAYER_WORK *pls00_00_set( PLAYER_WORK *pl_w );
 extern PLAYER_WORK *pls03_02_set( PLAYER_WORK *pl_w );
 extern PLAYER_WORK *shl0b_00_set( PLAYER_WORK *pl_w );
@@ -60,7 +57,7 @@ extern void pls38_01_set( PLAYER_WORK *pl_w );
 
 /* the hyper combo flash's effects, screen and sound */
 extern void hyper_wave_start( PLAYER_WORK *pl_w, VEC3 *ofs );
-extern void pl_gauge_sub( PLAYER_WORK *pl_w, Sint8 no );
+extern void pl_gauge_sub( PLAYER_WORK *pl_w, int no );
 extern void hyper_flash_set( VEC3 *pos, Sint16 dir, int a, int b );
 extern void Vib_req( int pl_no, int no );
 extern void hyper_se_req( PLAYER_WORK *pl_w, Uint8 no );
@@ -882,12 +879,13 @@ void pl_step_spd_set( PLAYER_WORK *pl_w )
    measurements (ports/tools/hop_trace.ps1) */
 static void hop_trace( PLAYER_WORK *pl_w )
 {
-	static int on = -1 ;
-	static unsigned seq ;
+	static unsigned seq ;	/* the line's number: it counts with the trace or without it, so the state is the same */
+	unsigned n ;
 
-	if( on < 0 ) on = host_env_on( "MVC2_HOP_TRACE" ) ;
-	if( !on || pl_w->team_no || pl_w->pl_no != 0 ) return ;
-	host_log( "HOPTRACE n=%u f=%u pl=%02x act=%d sj=%d y=%.2f sx=%.3f sy=%.3f cnt=%d cool=%d down=%d hit=%02x dx=%.1f ey=%.1f", seq ++, host_frame(), pl_w->pl_type, pl_w->act_st, pl_w->sjump_flag,
+	if( pl_w->team_no || pl_w->pl_no != 0 ) return ;
+	n = seq ++ ;
+	if( !host_env_on( "MVC2_HOP_TRACE" ) ) return ;
+	host_log( "HOPTRACE n=%u f=%u pl=%02x act=%d sj=%d y=%.2f sx=%.3f sy=%.3f cnt=%d cool=%d down=%d hit=%02x dx=%.1f ey=%.1f", n, host_frame(), pl_w->pl_type, pl_w->act_st, pl_w->sjump_flag,
 		pl_w->pos.y - pl_w->ground_y, pl_w->spd.x, pl_w->spd.y, pl_w->hop_stop_cnt, pl_w->hop_cool_cnt, pl_w->hop_down_cnt, ( Uint8 )pl_w->hit_flag, pl_w->target_w->pos.x - pl_w->pos.x, pl_w->target_w->pos.y - pl_w->target_w->ground_y ) ;
 }
 #endif

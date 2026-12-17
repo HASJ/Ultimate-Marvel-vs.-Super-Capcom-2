@@ -81,9 +81,9 @@ static int pds_env( int *cache, const char *name )
 	if( *cache < 0 ) *cache = host_env_on( name ) ;
 	return *cache ;
 }
-static int env_test = -1, env_trace = -1, env_step1 = -1, env_step2 = -1, env_step4 = -1, env_floor = -1, env_exempt = -1 ;
+static int env_test = -1, env_step1 = -1, env_step2 = -1, env_step4 = -1, env_floor = -1, env_exempt = -1 ;
 #define	PDS_TEST		pds_env( &env_test, "MVC2_PDS_TEST" )
-#define	PDS_TRACE		pds_env( &env_trace, "MVC2_PDS_TRACE" )
+#define	PDS_TRACE		host_env_on( "MVC2_PDS_TRACE" )
 #define	PDS_TEST_EXEMPT	( PDS_TEST && pds_env( &env_exempt, "MVC2_PDS_TEST_EXEMPT" ) )
 #define	PDS_TEST_FLOOR	( PDS_TEST && pds_env( &env_floor, "MVC2_PDS_TEST_FLOOR" ) )
 #define	PDS_TEST_STEP	( PDS_TEST ? pds_env( &env_step1, "MVC2_PDS_TEST_STEP1" ) + pds_env( &env_step2, "MVC2_PDS_TEST_STEP2" ) * 2 + pds_env( &env_step4, "MVC2_PDS_TEST_STEP4" ) * 4 : 0 )

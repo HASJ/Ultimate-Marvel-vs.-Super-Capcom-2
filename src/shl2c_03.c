@@ -7,20 +7,15 @@
 #include "pl2c_def.h"
 
 #ifdef HOST_PORT
-extern void host_log( const char *fmt, ... ) ;
-extern unsigned host_frame( void ) ;
-extern int host_env_on( const char *name ) ;
 extern int pl_counter_tag_pending_ck( Uint8 pl_no ) ;
 extern int pl_counter_tag_wait_ck( Uint8 pl_no ) ;
 
 /* MVC2_GRAV_TRACE=1: each magnet's routine and catch pair, and the victim's state, each frame */
 static void shl2c_03_trace( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 {
-	static int on = -1 ;
 	PLAYER_WORK *em ;
 
-	if( on < 0 ) on = host_env_on( "MVC2_GRAV_TRACE" ) ;
-	if( !on ) return ;
+	if( !host_env_on( "MVC2_GRAV_TRACE" ) ) return ;
 	em = ew->routine_1 >= 2 ? ew->catch_w : pl_w->target_w ;
 	host_log( "GRAV f=%u mag=%u r0=%u r1=%u hold=%d pair=%d em=%u em_r1=%u em_ct=%u em_team=%u em_vit=%d ct_pend=%d ct_wait=%d tgt=%u",
 		host_frame(), ew->type, ew->routine_0, ew->routine_1, PL2C_LW( pl_w )->hold_flag,

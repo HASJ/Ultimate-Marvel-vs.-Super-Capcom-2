@@ -22,6 +22,12 @@ void host_set_imask( int mask ) ;
 #define _builtin_sqrtf( x )		__builtin_sqrtf( x )
 #define _builtin_fabsf( x )		__builtin_fabsf( x )
 
+/* the host's hooks for the fork's trace and test code (port/naomi/naomi_board.c; naomi_host.h declares them for the host):
+   declared here once, so a game file that calls one needs no hand extern */
+extern void host_log( const char *fmt, ... ) ;
+extern unsigned host_frame( void ) ;
+extern int host_env_on( const char *name ) ;
+
 /* SHC's FMAC, c + a * b with one rounding: port/tools/fmac.py writes the sums SHC fused this way. The
    product of two floats is exact in a double; the double is then rounded to a float, as Flycast does it */
 #if defined( __psp__ )

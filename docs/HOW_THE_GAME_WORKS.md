@@ -350,16 +350,16 @@ set, the fighters don't move. A KO sets `slow_bit` to `SLOW_HALF` (every other b
 speed.
 
 **The freeze.** A hyper combo sets its fighter's `hyper_stop_flag`, and `hyper_stop_set` copies it into
-`vs_sys_work.game_stop` (`src/pl_sub.c:1568-1576`). While it is set, `all_work_move` runs only a few of the lists, the
+`vs_sys_work.game_stop` (`src/pl_sub.c:1566-1574`). While it is set, `all_work_move` runs only a few of the lists, the
 screen is at half brightness, `hit_ck0` checks no hits and `hit_work_set` enters nothing (`src/hit.c:41`,
 `src/hit.c:282`), the clock stands still, and `player_move` returns at once for the other side.
 
 The fighter who caused it does not run its move either. `player_move` gives every fighter of that side only
 `pl_frame_jump`, the step of the frames that carry a jump code (see "Hit stop" below), unless the fighter has
-`stop_move_flag` set (`src/pl_main.c:166-172`). Its effects keep moving, because they are in the lists `CHAIN_PLS_ST` and
+`stop_move_flag` set (`src/pl_main.c:156-162`). Its effects keep moving, because they are in the lists `CHAIN_PLS_ST` and
 `CHAIN_SHL_ST` that run during the freeze (`src/all_move.c:27-32`). `stop_move_flag` is set for 16 frames on two
-partners that come in: the variable counter's (`src/pl_team.c:822-824`) and the delayed hyper combo's, which gets
-`team_type` 6 (`src/pl_team.c:911-914`). A character's own hyper combo can set it too, as Ryu's Shinkuu Hadouken does
+partners that come in: the variable counter's (`src/pl_team.c:816-818`) and the delayed hyper combo's, which gets
+`team_type` 6 (`src/pl_team.c:905-908`). A character's own hyper combo can set it too, as Ryu's Shinkuu Hadouken does
 when `team_type` is 6 (`src/s_pl00.c:1491-1496`).
 
 The flash is a work in `CHAIN_PLS_ST` (`src/hyper_ef.c:15`). Its normal initialization sets `timer0` to 44; the move
@@ -367,7 +367,7 @@ routine returns while `--timer0 >= 0`, so an uninterrupted countdown takes 45 ca
 the fighter's own routine time, and the fighter's jump-coded animation frames can advance during it. At the end it gives each
 fighter of the other side 10 frames of hit stop, unless that fighter is being thrown, and ends the freeze with
 `pl_hyper_stop_clr` (`src/hyper_ef.c:68-72`, `src/hyper_ef.c:84-101`). The freeze also ends early when its fighter
-leaves `N_SUPER` and `N_CHANGE` (`pl_hyper_stop_ck`, `src/pl_sub.c:1597`).
+leaves `N_SUPER` and `N_CHANGE` (`pl_hyper_stop_ck`, `src/pl_sub.c:1595`).
 
 ---
 
@@ -399,26 +399,26 @@ Each frame in the fight goes like this:
    only).
 2. `pl_wait_com_ck` runs the character's command check. This is where a finished special-move motion gets noticed,
    whatever the fighter is doing.
-3. Slot 0 of the character's table runs, then `pl_renda_ck`, the mash check (`src/pl_main.c:251-259`).
+3. Slot 0 of the character's table runs, then `pl_renda_ck`, the mash check (`src/pl_main.c:241-249`).
 4. **Hit stop.** If `hit_stop` is above zero it counts down, and the timers and the move are skipped. Buttons pressed
    during the freeze are remembered (`pl_stop_now`), so they aren't lost. The fighter is not wholly frozen: the next
-   section says what still runs (`src/pl_main.c:261-269`).
+   section says what still runs (`src/pl_main.c:251-259`).
 5. The timers count down (`cancel_timer` and the rest), the table for `routine_1` runs, and in the normal state the
-   table for `act_st`. Then the walls: the fighter is kept on the screen and inside the stage (`src/pl_main.c:270-300`).
+   table for `act_st`. Then the walls: the fighter is kept on the screen and inside the stage (`src/pl_main.c:260-290`).
 
 ### Hit stop
 
 A hit stops both fighters. `pl_damage` gives the struck fighter and the attacking work the attack row's `hit_stop`
-(`src/pl_dmg.c:178-179`), on a hit and on a guard alike, since it does so before it asks about the guard. When the
-attacking work is a shot, its player stops too only if the shot's `atck_flag` has `HIT_OWNER` (`src/pl_dmg.c:180`).
+(`src/pl_dmg.c:173-174`), on a hit and on a guard alike, since it does so before it asks about the guard. When the
+attacking work is a shot, its player stops too only if the shot's `atck_flag` has `HIT_OWNER` (`src/pl_dmg.c:175`).
 `HIT_OWNER` also hands the player the shot's `hit_flag` and `em_w` (`src/hit.c:195-199`) and the `HR_GUARD` of a guard
-(`src/pl_dmg.c:659`). Ryu's Hadouken does not set it (`src/shl00_00.c:211`), so Ryu goes on recovering while his
+(`src/pl_dmg.c:651`). Ryu's Hadouken does not set it (`src/shl00_00.c:211`), so Ryu goes on recovering while his
 fireball and its target stop. Marrow's shot `shl16_03` sets it (`src/shl16_03.c:61`).
 
 During its hit stop a fighter still runs its input, its command check and slot 0. Three more things happen
-(`src/pl_main.c:261-269`, `src/pl_main.c:298-300`):
+(`src/pl_main.c:251-259`, `src/pl_main.c:288-290`):
 
-- **The jump code.** Unless the fighter is in `PL_DAMAGE`, `pl_frame_jump` runs (`src/pl_sub.c:1606-1628`). It does
+- **The jump code.** Unless the fighter is in `PL_DAMAGE`, `pl_frame_jump` runs (`src/pl_sub.c:1604-1626`). It does
   nothing unless the frame's `cg_prm` has its top bit (0x80). Then it steps the animation with `pl_char_move`, as a
   free frame would. If that moved the animation to a frame with another `cg_prm`, the low bits pick where it goes
   instead: with 0x40 clear, `cg_prm & 15` sends it back to the frame `( cg_prm & 15 ) - 1` frames before the one that
@@ -427,7 +427,7 @@ During its hit stop a fighter still runs its input, its command check and slot 0
   hit stop does not delay those frames. A routine that uses `cg_prm` as its own signal and clears it after `pl_char_move` takes
   the bit away. Captain Commando's standing heavy punch does this (`src/s_pl38.c:371-377`).
 - **The shake.** `dm_ko_shake` moves a fighter in `PL_DAMAGE` one dot to and fro, by the bits of 0xCCCCCCCC picked by
-  `hit_stop` (`src/pl_dmg.c:2530-2541`). Its comment speaks of a KO, but it shakes every struck fighter.
+  `hit_stop` (`src/pl_dmg.c:2522-2533`). Its comment speaks of a KO, but it shakes every struck fighter.
 - **The walls.** The hit stop jumps to the label `wall`, so `pl_wall_ck` and `pl_wall_wide_ck` still run.
 
 The hyper combo freeze uses the same `pl_frame_jump` for the side that caused it (see "Slow motion and the hyper combo
@@ -441,7 +441,7 @@ walk. Two of the rules behind them:
 
 - **Guard.** `pl_guard_req_ck` starts a guard only when the stick is held away from the opponent *and* the opponent has
   an attack out. Holding back with nothing coming is just walking back. In the air `pl_air_guard_req_ck` asks the same,
-  plus `jump_guard_ck` (`src/pl_act.c:876`), which now always says yes: the original refused an air guard after the
+  plus `jump_guard_ck` (`src/pl_act.c:871`), which now always says yes: the original refused an air guard after the
   jump's air attack or air special, and once per jump (`air_guard_cnt`, gone since `cbfa5ad6`).
 - **Normal attacks.** `pl_nml_atck_ck` takes the button, then gives the throw the first chance: if the character's throw
   check finds someone in reach, the button becomes a throw.
@@ -724,7 +724,7 @@ moved, `team_change_ck` (`src/pl_team.c`) carries out the requests:
   (`vital_red_wait`). The point fighter can call an assist during a ground or air throw for a quarter of a gauge level
   (36 points). Up or Down + Assist adds another 36 points for the extra assist. A fighter being thrown cannot call.
   Once the thrower can active tag again, pressing the assist button while the partner is still on screen can tag it in
-  for 72 points under the usual active-tag rules. The landing is in `act_change_assist_move` (`src/pl_main.c:1676-1694`):
+  for 72 points under the usual active-tag rules. The landing is in `act_change_assist_move` (`src/pl_main.c:1666-1684`):
   the partner falls by its own speeds, and when it reaches the ground it stands (`Char_Stand` 0). If the point fighter
   is being thrown or hit by then (`routine_1` at `PL_CAUGHT` or above), the partner only stands and never attacks.
   The entrance starts with `pl_assist_in_set`, `Char_Jump` 1 and `stun_cnt = 80` (`src/pl_main.c`,
@@ -795,13 +795,13 @@ turns of the stick, `com_renda_ck` for mashing.
 
 **Charge moves.** In a charge command the first number is not a count of steps but the charge time. Guile's Sonic Boom
 is `{ 40, COM_GROUND, pl02_sp_sonic, 0, KEY_BACK, KEY_FORWARD, KEY_PUNCH }` (`src/s_pl02.c:55`): hold back for 40
-frames, then forward, then a punch. `com_tame_ck` (`src/pl_com.c:978-1044`) works in steps:
+frames, then forward, then a punch. `com_tame_ck` (`src/pl_com.c:966-1032`) works in steps:
 
 - `com_tame_start` and `com_tame_hold` count `com[0]` frames with the direction `com[4]` held. Letting go starts the
   count again.
 - `com_tame_release` waits for the direction to be let go. The fighter must still face the same way, unless the charge
   is up or down. Then `com_tame_lever` gives the direction `com[5]` 15 frames (plus the option's `COM_TIME_ADD` on the
-  Dreamcast, `src/pl_com.c:25-32`), and it is checked in the same frame as the release.
+  Dreamcast, `src/pl_com.c:21-29`), and it is checked in the same frame as the release.
 - `com_tame_sw` gives the button `com[6]` the same time again.
 
 So the charge time is a number in the command, and it differs between moves: Cyclops's Running Neckbreaker needs 50
@@ -809,8 +809,8 @@ frames and his Rapid Punches 60 (`src/s_pl06.c:59-60`).
 
 **One command, two moves.** A move done on the ground and in the air is often one routine with two branches on
 `routine_2`. The command check can set the branch: Morrigan's `soul_ck` sets `routine_2 = 0` and `jsoul_ck` sets
-`routine_2 = 1`, and `sp_soul` calls `sp_soul_jmp[routine_2]` (`src/s_pl03.c:229`, `src/s_pl03.c:268`,
-`src/s_pl03.c:1680-1686`). Or the routine sets it from the stance, as Doctor Doom's Plasma Beam does
+`routine_2 = 1`, and `sp_soul` calls `sp_soul_jmp[routine_2]` (`src/s_pl03.c:231`, `src/s_pl03.c:270`,
+`src/s_pl03.c:1682-1688`). Or the routine sets it from the stance, as Doctor Doom's Plasma Beam does
 (`src/s_pl0f.c:1387-1388`).
 
 When the motion and button are in, `com_ok` asks whether the move may start now. `COM_GROUND` and `COM_AIR` are checked
@@ -901,9 +901,9 @@ count of their own:
 - **A timer.** Colossus's `swing_move` sets `timer0` to 10 or 20 by strength, and `swing_rush` ends the rush when it
   runs out, whatever the animation is doing (`src/s_pl32.c:1264-1267`, `src/s_pl32.c:1289-1293`).
 - **A count of marks.** Ryu's air Tatsumaki counts the lines whose `type` is negative in `timer0`
-  (`src/s_pl00.c:1369-1375`), and Ken's Tatsumaki counts the lines with a `cg_prm` (`src/s_pl27.c:1685-1687`). The
+  (`src/s_pl00.c:1369-1375`), and Ken's Tatsumaki counts the lines with a `cg_prm` (`src/s_pl27.c:1680-1682`). The
   number of turns is the count, not the length of the script.
-- **Mashing.** `sw_renda_ck` (`src/pl_com.c:1502-1508`) says whether an attack button was pressed this frame. A partner
+- **Mashing.** `sw_renda_ck` (`src/pl_com.c:1488-1494`) says whether an attack button was pressed this frame. A partner
   (`team_no` not 0) never mashes, and the computer mashes by chance (`cpu_renda_ck`). SonSon's `fuusetsu_move` adds 2
   to `timer0` for each frame with a press during its first 30 frames, and ends when `timer0` runs out
   (`src/s_pl14.c:1392-1393`, `src/s_pl14.c:1430-1439`). A held fighter mashes out of a hold with `hold_renda_set`
@@ -943,12 +943,12 @@ shows the usual pattern (`src/s_pl00.c:1333-1401`). `jtatsu_init` adds to `spd.x
 the jump had them, so the spin keeps the jump's rise or fall. Each frame of the spin moves him and then tests
 `pos.y <= ground_y`. At the ground it puts him on it and starts the landing, `Char_Jump` 3, which then runs to its end.
 
-The jump's own landing is `pl_land_ck` and `pl_land_set` (`src/pl_act.c:1043-1065`, `src/pl_act.c:1100-1119`).
+The jump's own landing is `pl_land_ck` and `pl_land_set` (`src/pl_act.c:1038-1060`, `src/pl_act.c:1095-1114`).
 `pl_land_ck` puts the fighter on `ground_y` and clears `sjump_flag`, `hop_stop_cnt` and `air_guard_cnt`, except while
 `fly_flag` is set. `pl_land_set` stops all speeds, sets `N_LAND` and plays `Char_Jump` 3, 4 or 5 for a jump straight up,
-forward or back (`jump_dir` -1, 0 or 1, `src/pl_act.c:1381-1383`). One exception makes a missed air attack cost more: in `N_NML_ATCK`, when `hit_flag` is clear
+forward or back (`jump_dir` -1, 0 or 1, `src/pl_act.c:1376-1378`). One exception makes a missed air attack cost more: in `N_NML_ATCK`, when `hit_flag` is clear
 and the opponent has not guarded (`guard_cnt` 0), the landing line is 20 dots below the ground
-(`src/pl_act.c:1049-1052`). The fighter falls those 20 dots before it lands.
+(`src/pl_act.c:1044-1047`). The fighter falls those 20 dots before it lands.
 
 An air attack inherits the jump's position, velocity and acceleration at the instant of the command. Its duration
 can therefore depend on jump direction, height, timing of the input, flight state and whether the attack connects.
@@ -981,7 +981,7 @@ actual hold/release path, including any escape or hit-stop assumptions.
 
 On release, `caught_blow_init`, `caught_slam_init` and `caught_slam_hard_init` read the attack row from
 `catch_w->hit_data_tbl[atck_no & ATCK_NO_MASK]`, using the victim's attack number and the linked thrower's table,
-not `dm_hit_w` (`src/pl_main.c:1967`, `2131`, `2555`). The slam initializers also assign the attack row's hit-stop
+not `dm_hit_w` (`src/pl_main.c:1957`, `2131`, `2555`). The slam initializers also assign the attack row's hit-stop
 to both works (`2142`, `2567`). This matters even when the victim's previous damage-source pointer has not been
 set to the thrower.
 
@@ -1035,9 +1035,9 @@ the target's `catch_box`. Fighters also push each other apart, in `pl_push_ck`.
 ### Hitting more than once
 
 `hit_flag` holds the result of the attack. `hit_set` puts `HR_HIT` (0x80) in it on every contact, a guarded one too,
-with the kind bits of what was hit (`src/hit.c:146-151`), and `guard_set` adds `HR_GUARD` (`src/pl_dmg.c:658`). Since
+with the kind bits of what was hit (`src/hit.c:146-151`), and `guard_set` adds `HR_GUARD` (`src/pl_dmg.c:650`). Since
 `HR_HIT` is the top bit and `hit_flag` is an `Sint8`, a routine can test `hit_flag < 0` for "it touched". Moves branch
-on it: Ken's Tatsumaki goes on to a last hit only if a spin has hit (`src/s_pl27.c:1687-1694`), and Captain America's
+on it: Ken's Tatsumaki goes on to a last hit only if a spin has hit (`src/s_pl27.c:1682-1689`), and Captain America's
 Final Justice dash goes on or misses by it (`src/s_pl0b.c:2206-2216`).
 
 While `hit_flag` is set the attacker is passed over, so one attack hits once. A move hits again only when its routine
@@ -1050,7 +1050,7 @@ clears it with `HIT_RESET` (`include/pl_def.h:22-26`), which also clears `atck_a
 
 Each reset is good for one more hit at most, at the first frame after it whose box touches. A routine often writes a
 new `atck_no` with the reset, so each hit reads its own attack row, with its own damage, hit stop and reaction. The
-routine runs in `all_work_move`, before `hit_ck0` in the same frame (`src/s_play.c:347-348`), so an attack re-armed in
+routine runs in `all_work_move`, before `hit_ck0` in the same frame (`src/s_play.c:342-343`), so an attack re-armed in
 a frame can hit in that frame.
 
 ### An attack row
@@ -1077,19 +1077,19 @@ A few flags do a lot of work:
 
 ### What a hit does
 
-`pl_damage` first asks whether the hit was guarded (`src/pl_dmg.c:247`), three ways:
+`pl_damage` first asks whether the hit was guarded (`src/pl_dmg.c:241`), three ways:
 
-- `guard_ck` (`src/pl_dmg.c:577`): the fighter is already in `N_GUARD` or `N_AIR_GUARD`, and on the ground the row's
+- `guard_ck` (`src/pl_dmg.c:571`): the fighter is already in `N_GUARD` or `N_AIR_GUARD`, and on the ground the row's
   guard bits allow its stance. In the air the high/low test is skipped, so back alone guards every hit. A computer
   player's guard can also be a roll of the dice (`em_guard_ck`).
 - `auto_guard_ck`: while `auto_guard_timer` runs, any hit that `guard_ng_ck` allows is guarded, whatever the stick.
-  A fighter that jumped in gets 8 frames of it on its landing frame: `change_in` (`src/pl_team.c:904`, the incoming and
-  the snapped-in fighter) and the counter tag's air entry (`src/pl_main.c:1941`) set `entry_land`, and
-  `pl_entry_land_ck` (`src/pl_main.c:1167`, called after the act each frame) gives the auto guard when the fighter
+  A fighter that jumped in gets 8 frames of it on its landing frame: `change_in` (`src/pl_team.c:898`, the incoming and
+  the snapped-in fighter) and the counter tag's air entry (`src/pl_main.c:1931`) set `entry_land`, and
+  `pl_entry_land_ck` (`src/pl_main.c:1157`, called after the act each frame) gives the auto guard when the fighter
   lands in its own control on point (`routine_1` 0, `team_no` 0) holding left or right, or out of an air guard.
-- `guard_prot_ck` (`src/pl_dmg.c:633`), the guard protection: while `guard_prot_timer` runs, every hit `guard_ng_ck`
+- `guard_prot_ck` (`src/pl_dmg.c:625`), the guard protection: while `guard_prot_timer` runs, every hit `guard_ng_ck`
   allows is guarded from any side and at any height. `guard_set` starts it through `guard_prot_set`
-  (`src/pl_dmg.c:651`) when the guarded hit is the first of a guard string (no guard stun under way: `guard_cnt` or
+  (`src/pl_dmg.c:643`) when the guarded hit is the first of a guard string (no guard stun under way: `guard_cnt` or
   `guard_timer` 0) and is an overhead, a low, or a crossup (it came from the side the held direction doesn't guard).
   A hit taken while the auto guard runs (`auto_guard_timer`) never starts it (the user, 2026-12-04).
   It lasts that hit's hit stop: `hit_stop + 1` frames, counted down in `pl_move_fight` after the act on every frame,
@@ -1103,11 +1103,11 @@ attack box is first switched on (`atkon`, with `game_timer0 & 1`).
 11 frames, unless the row gives its own). Specials and hyper combos do chip damage: the full damage after all the rates
 below, divided by 8, at least 1.
 
-The guard's posture is picked by the attack, not only by the stick (`guard_char_set`, `src/pl_dmg.c:716-730`). On the
+The guard's posture is picked by the attack, not only by the stick (`guard_char_set`, `src/pl_dmg.c:708-722`). On the
 ground the fighter guards crouching (`Char_Guard` 7) against an `A_LO` attack, standing (`Char_Guard` 3) against an
 `A_HI` one, and against any other by whether down is held. Against an attacker with `fly_flag` set only the stick
 counts. In the air the guard takes the air knock-back and `Char_Air_Guard` 2
-(`src/pl_dmg.c:703-715`).
+(`src/pl_dmg.c:695-707`).
 
 **If it hit,** the damage is worked out in layers, each a table lookup and a multiply. Most rates are counted in 32nds:
 
@@ -1212,49 +1212,49 @@ guarded, before the damage and the reaction:
 change `dm_no` before `dm_tbl` is called:
 
 - `ATR_FREEZE` in the attacker's `atck_attr` makes it 9, frozen. A freeze on a fighter that's already frozen becomes 1,
-  and so does reaction 20 on a fighter already in it (`dm_data_set`, [src/pl_dmg.c:341-349](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L341-L349)). `ATR_KNOCK_AWAY` makes
-  it 10 ([src/pl_dmg.c:372-375](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L372-L375)).
+  and so does reaction 20 on a fighter already in it (`dm_data_set`, [src/pl_dmg.c:335-343](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L341-L349)). `ATR_KNOCK_AWAY` makes
+  it 10 ([src/pl_dmg.c:366-369](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L372-L375)).
 - A fighter whose `stun_cnt` has run out gets 3, dizzy, and one with a `snap_partner` gets 12, the snapback
-  (`pl_damage`, [src/pl_dmg.c:232-235](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L232-L235)).
-- A KO makes it 2 (`pl_damage`, [src/pl_dmg.c:241-252](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L241-L252)).
+  (`pl_damage`, [src/pl_dmg.c:226-229](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L232-L235)).
+- A KO makes it 2 (`pl_damage`, [src/pl_dmg.c:235-246](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L241-L252)).
 
-Then `dm_tbl[pl_stance][dm_no]` picks the routine ([src/pl_dmg.c:142-151](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L142-L151), [src/pl_dmg.c:285](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L285)), and the stance can
+Then `dm_tbl[pl_stance][dm_no]` picks the routine ([src/pl_dmg.c:137-146](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L142-L151), [src/pl_dmg.c:279](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L285)), and the stance can
 change it again. A fighter in the air that would be pushed along the ground (`dm_zuri`, 0) is knocked away instead
 (`dm_buttobi`), and a sweep knocks it away too. A fighter lying down takes `dm_air` for nearly every reaction.
 
 ### Push-back
 
 When a fighter is pushed back along the ground, on a guard (`guard_back_set`) or on a hit with reaction 0 (`dm_zuri`,
-which calls the same routine), it slides by a table of steps ([src/pl_dmg.c:700-722](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L700-L722), [src/pl_dmg.c:1193-1200](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L1193-L1200)). The
+which calls the same routine), it slides by a table of steps ([src/pl_dmg.c:692-714](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L700-L722), [src/pl_dmg.c:1185-1192](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L1193-L1200)). The
 table is one of the five in `back_step_tbl` ([src/chrdef.c:14-19](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/chrdef.c#L14-L19)). A row with `K_BACK_MAX` takes the fifth, a row
 with a level in `K_LV_MASK` takes that level's, and any other row takes one by its `power`: the first under 5, the
 second from 5, the third from 12.
 
-`dm_back_move` ([src/pl_dmg.c:872-912](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L872-L912)) takes one step a frame, and a step is the table's number times 1.6666666. A
-guarding fighter steps every frame of `act_guard` ([src/pl_main.c:897-904](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_main.c#L897-L904)), starting the first frame after the hit
+`dm_back_move` ([src/pl_dmg.c:864-904](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L872-L912)) takes one step a frame, and a step is the table's number times 1.6666666. A
+guarding fighter steps every frame of `act_guard` ([src/pl_main.c:887-894](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_main.c#L897-L904)), starting the first frame after the hit
 stop. A fighter hit with reaction 0 spends its first frame of `dm_zuri_move` stopping its fall, and steps from the
 second ([src/pl_dm.c:257-267](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dm.c#L257-L267)). Since the fighters move apart, a later attack box of the same move can miss.
 
 At the edge of the screen the attacker gets pushed instead. When the pushed fighter is against the wall behind it, the
 row doesn't have `NO_ZU`, and the attacker isn't at a wall itself, the step moves the attacker back (`dm_back_move`,
-[src/pl_dmg.c:893-904](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L893-L904)). The wall is `wall_flag`, which `pl_wall_ck` sets when it holds the fighter 285 units either
-side of the camera's eye ([src/pl_sub.c:912-923](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_sub.c#L912-L923)).
+[src/pl_dmg.c:885-896](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L893-L904)). The wall is `wall_flag`, which `pl_wall_ck` sets when it holds the fighter 285 units either
+side of the camera's eye ([src/pl_sub.c:910-921](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_sub.c#L912-L923)).
 
 Three bits of `atck_attr` change the push-back ([include/pl_work.h:527-535](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/include/pl_work.h#L527-L535)). `ATR_BACK_POS` pushes the fighter away
-from where the attacking player stands (`back_move_push`, [src/pl_dmg.c:917-930](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L917-L930)). `ATR_BACK_WORK` pushes it away from
-the work that hit it, on a guard too (`guard_back_set`, [src/pl_dmg.c:707-711](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L707-L711), and `dm_back_move`,
-[src/pl_dmg.c:886-889](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L886-L889)). `ATR_BACK_TURN` pushes it by its own facing (`dm_back_move`, [src/pl_dmg.c:891](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L891)).
+from where the attacking player stands (`back_move_push`, [src/pl_dmg.c:909-922](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L917-L930)). `ATR_BACK_WORK` pushes it away from
+the work that hit it, on a guard too (`guard_back_set`, [src/pl_dmg.c:699-703](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L707-L711), and `dm_back_move`,
+[src/pl_dmg.c:878-881](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L886-L889)). `ATR_BACK_TURN` pushes it by its own facing (`dm_back_move`, [src/pl_dmg.c:883](https://github.com/gibletto/mvc2-naomi-dc/blob/6315d0ef96d45d50d8f07c0b88af37c714e30d38/src/pl_dmg.c#L891)).
 `HIT_RESET` clears `atck_attr`, so a routine that sets these bits has to set them again after each reset.
 
 **The reaction is not always the row's.** The row's reaction is only the first word. `pl_damage` and `dm_data_set`
 change `dm_no` before `dm_tbl` is called:
 
 - `ATR_FREEZE` in the attacker's `atck_attr` makes it 9, frozen. A freeze on a fighter already frozen becomes 1, and so
-  does reaction 20 on a fighter already in it (`src/pl_dmg.c:388-396`). `ATR_KNOCK_AWAY` makes it 10
-  (`src/pl_dmg.c:419-422`).
+  does reaction 20 on a fighter already in it (`src/pl_dmg.c:382-390`). `ATR_KNOCK_AWAY` makes it 10
+  (`src/pl_dmg.c:413-416`).
 - A fighter whose `stun_cnt` has run out gets 3, dizzy, and one with a `snap_partner` gets 12, the snapback
-  (`src/pl_dmg.c:267-270`).
-- A KO makes it 2 (`src/pl_dmg.c:276-287`).
+  (`src/pl_dmg.c:261-264`).
+- A KO makes it 2 (`src/pl_dmg.c:270-281`).
 - The mod's bounces (`src/pl_bounce.c`) make it 2 for a hit that a row of `bounce_rules` names
   (`pl_bounce_on_damage_pre`). `pl_bounce_on_damage_post` sets the motion after the reaction runs. A rule with
   `need_air` applies only to a fighter in `STANCE_AIR`. Each fighter normally gets one ground rebound per combo.
@@ -1377,27 +1377,27 @@ change `dm_no` before `dm_tbl` is called:
     line for each hit the damage rule is on (`pct=` what the combo left it, `row=` its row damage, `heavy=1` for a
     heavy hit, `to=` the step) and for the hit that ends it (`end`).
 
-Then `dm_tbl[pl_stance][dm_no]` picks the routine (`src/pl_dmg.c:150-158`, `src/pl_dmg.c:341`), and the stance
+Then `dm_tbl[pl_stance][dm_no]` picks the routine (`src/pl_dmg.c:145-153`, `src/pl_dmg.c:335`), and the stance
 changes it again. A fighter in the air pushed along the ground (`dm_zuri`, 0) is knocked away instead (`dm_buttobi`),
 and a sweep knocks it away too. A fighter lying down takes `dm_air` for nearly every reaction.
 
 ### Push-back
 
 Pushed back along the ground, on a guard (`guard_back_set`) or on a hit with reaction 0 (`dm_zuri`, which calls the
-same routine), the fighter slides by a table of steps (`src/pl_dmg.c:843-865`, `src/pl_dmg.c:1339-1346`). The table is
+same routine), the fighter slides by a table of steps (`src/pl_dmg.c:835-857`, `src/pl_dmg.c:1331-1338`). The table is
 one of the five in `back_step_tbl` (`src/chrdef.c:14-19`). A row with `K_BACK_MAX` takes the longest, a row with a
 level in `K_LV_MASK` takes that level's, and any other row takes one by its `power`: the first under 5, the second from
 5, the third from 12.
 
-`dm_back_move` (`src/pl_dmg.c:1015-1055`) takes one step a frame, and a step is the table's number times 1.6666666. A
-guarding fighter steps every frame of `act_guard` (`src/pl_main.c:909-916`), from the first frame after the hit stop. A
+`dm_back_move` (`src/pl_dmg.c:1007-1047`) takes one step a frame, and a step is the table's number times 1.6666666. A
+guarding fighter steps every frame of `act_guard` (`src/pl_main.c:899-906`), from the first frame after the hit stop. A
 fighter hit with reaction 0 spends its first frame of `dm_zuri_move` stopping its fall, and steps from the second
 (`src/pl_dm.c:259-270`). Since the fighters move apart, a later attack box of the same move can miss.
 
 At the screen's edge the step goes to the attacker. When the pushed fighter is at the wall behind it, the row lacks
 `NO_ZU`, and the attacker is not at a wall itself, the step moves the attacker back instead
-(`src/pl_dmg.c:1036-1047`). The wall is `wall_flag`, which `pl_wall_ck` sets when it holds the fighter 285 units either
-side of the camera's eye (`src/pl_sub.c:1108-1119`).
+(`src/pl_dmg.c:1028-1039`). The wall is `wall_flag`, which `pl_wall_ck` sets when it holds the fighter 285 units either
+side of the camera's eye (`src/pl_sub.c:1106-1117`).
 
 This fork's `EX_PULL` (bit 0x01 of the row's last byte, `ex_flag`, `include/pl_data.h`) turns `dm_back_move`'s slide
 around for both a reaction-0 grounded hit (`dm_zuri_move`) and a grounded guard (`act_guard`): the steps go toward
@@ -1409,64 +1409,64 @@ editor's check box is "Pull on Grounded Hit/Block (EX_PULL)".
 
 The ordinary wall check is skipped while `wall_ng_timer` or `wall_wide_timer` is nonzero; the latter has its own
 wider check. The ordinary check compares the X coordinates after truncating them to `Sint32`, then clamps the
-actual floating-point position to the edge and sets `WALL_LEFT` or `WALL_RIGHT` (`src/pl_sub.c:1089-1132`). The
+actual floating-point position to the edge and sets `WALL_LEFT` or `WALL_RIGHT` (`src/pl_sub.c:1087-1130`). The
 normal horizontal camera aims to keep both players within 200 units of its goal, or uses their midpoint if
 their separation exceeds 400; the goal is limited to the stage bounds minus 320 units on each side
 (`src/scr.c:842-866`, `1427-1436`). Consequently screen-wall-dependent rush endings are sensitive to the
 camera and opponent positions, rather than to a fixed world X coordinate.
 
 Three bits of `atck_attr` change the push-back (`include/pl_work.h:534-542`). `ATR_BACK_POS` pushes the fighter away
-from where the attacking player stands (`back_move_push`, `src/pl_dmg.c:1060-1073`). `ATR_BACK_WORK` pushes it away from
-the striking work, on a guard too (`src/pl_dmg.c:850-854`, `src/pl_dmg.c:1029-1032`). `ATR_BACK_TURN` pushes it by its
-own facing (`src/pl_dmg.c:1034`). `HIT_RESET` clears `atck_attr`, so a routine that sets these bits sets them again
+from where the attacking player stands (`back_move_push`, `src/pl_dmg.c:1052-1065`). `ATR_BACK_WORK` pushes it away from
+the striking work, on a guard too (`src/pl_dmg.c:842-846`, `src/pl_dmg.c:1021-1024`). `ATR_BACK_TURN` pushes it by its
+own facing (`src/pl_dmg.c:1026`). `HIT_RESET` clears `atck_attr`, so a routine that sets these bits sets them again
 after each reset.
 
 ### Pushblock
 
 Read from the code at `58092560` (line numbers are of that commit); not yet checked in a match.
 
-Pushblock, or advancing guard, is what Light Punch and Heavy Punch do after you block a hit. It works from standing, crouching and air guard. The defender stays in a guard state while the game moves the attacking fighter backward. The ground and air versions use different movement. (`include/key.h:16-17`, `src/pl_com.c:91-102`, `src/pl_com.c:270-279`, `src/pl_dmg.c:691-731`, `src/pl_main.c:1018-1055`, `src/pl_main.c:1085-1145`.)
+Pushblock, or advancing guard, is what Light Punch and Heavy Punch do after you block a hit. It works from standing, crouching and air guard. The defender stays in a guard state while the game moves the attacking fighter backward. The ground and air versions use different movement. (`include/key.h:16-17`, `src/pl_com.c:79-90`, `src/pl_com.c:258-267`, `src/pl_dmg.c:683-723`, `src/pl_main.c:1008-1045`, `src/pl_main.c:1075-1135`.)
 
 #### When the buttons count
 
-Press both punches on the same input sample, or press them close enough together for the chord check. For the staggered press, both must be down now, they must not both have been down on the previous sample, and neither can have been down three samples ago. The PC port's dedicated Dash button works on its press edge too. Double-tapping a direction by itself does not request pushblock. The command has no lever-direction requirement once the guard is armed. (`src/pl_com.c:71-102`, `src/pl_com.c:270-279`, `src/pl_com.c:1525-1533`, `src/pl_sub.c:768-782`.)
+Press both punches on the same input sample, or press them close enough together for the chord check. For the staggered press, both must be down now, they must not both have been down on the previous sample, and neither can have been down three samples ago. The PC port's dedicated Dash button works on its press edge too. Double-tapping a direction by itself does not request pushblock. The command has no lever-direction requirement once the guard is armed. (`src/pl_com.c:59-90`, `src/pl_com.c:258-267`, `src/pl_com.c:1511-1519`, `src/pl_sub.c:765-779`.)
 
-A guarded hit outside pushblock arms the command by setting `guard_back_flag` to 20. That value is a marker. The clock is `guard_timer`, set by the hit's `guard_time` field or by the default of 18 updates, with defaults of 14 and 11 for the two weaker ordinary hit strengths. Taking a guard pose before contact does not arm the command. The button check changes the marker to −1, and the ordinary guard-hold routine starts pushblock if the timer is still positive. The check comes before the timer counts down, so a timer of 1 still works. If the defender leaves guard hold first, that state can no longer start it. (`include/pl_work.h:189`, `include/pl_data.h:72`, `src/pl_com.c:270-279`, `src/pl_dmg.c:677-731`, `src/pl_act.c:1627-1660`, `src/pl_main.c:952-972`, `src/pl_main.c:1085-1128`.)
+A guarded hit outside pushblock arms the command by setting `guard_back_flag` to 20. That value is a marker. The clock is `guard_timer`, set by the hit's `guard_time` field or by the default of 18 updates, with defaults of 14 and 11 for the two weaker ordinary hit strengths. Taking a guard pose before contact does not arm the command. The button check changes the marker to −1, and the ordinary guard-hold routine starts pushblock if the timer is still positive. The check comes before the timer counts down, so a timer of 1 still works. If the defender leaves guard hold first, that state can no longer start it. (`include/pl_work.h:189`, `include/pl_data.h:72`, `src/pl_com.c:258-267`, `src/pl_dmg.c:669-723`, `src/pl_act.c:1622-1655`, `src/pl_main.c:942-962`, `src/pl_main.c:1075-1118`.)
 
-The game moves fighters and reads their commands before it checks the hits for that step. The first input sample that can use a new block is therefore after the step that registered it. The fighter still reads commands in hitstop, so a fresh press during that freeze can queue pushblock. The guard-hold routine runs after hitstop, including after the update that counts hitstop down to zero. Another ordinary blocked hit before entry can replace a pending request by setting the marker back to 20. (`src/s_play.c:356-360`, `src/hit.c:386-405`, `src/pl_main.c:234-255`, `src/pl_main.c:265-284`, `src/pl_main.c:308-315`, `src/s_pl00.c:110-122`, `src/pl_dmg.c:691-709`.)
+The game moves fighters and reads their commands before it checks the hits for that step. The first input sample that can use a new block is therefore after the step that registered it. The fighter still reads commands in hitstop, so a fresh press during that freeze can queue pushblock. The guard-hold routine runs after hitstop, including after the update that counts hitstop down to zero. Another ordinary blocked hit before entry can replace a pending request by setting the marker back to 20. (`src/s_play.c:351-355`, `src/hit.c:386-405`, `src/pl_main.c:224-245`, `src/pl_main.c:255-274`, `src/pl_main.c:298-305`, `src/s_pl00.c:110-122`, `src/pl_dmg.c:683-701`.)
 
 #### What moves
 
-Both versions make the guard wave at the saved contact point and play sound 68 on entry. There is no advancing-guard shove on that update. The following counts are updates of the blocking fighter with hitstop cleared. Other steps, such as skipping a fighter update, can change the time seen on screen. (`src/pl_dmg.c:1252-1263`, `src/pl_main.c:265-284`, `src/pl_main.c:308-315`, `src/pl_main.c:1018-1055`, `src/pl_main.c:1085-1145`, `src/pl_team.c:334-376`.)
+Both versions make the guard wave at the saved contact point and play sound 68 on entry. There is no advancing-guard shove on that update. The following counts are updates of the blocking fighter with hitstop cleared. Other steps, such as skipping a fighter update, can change the time seen on screen. (`src/pl_dmg.c:1244-1255`, `src/pl_main.c:255-274`, `src/pl_main.c:298-305`, `src/pl_main.c:1008-1045`, `src/pl_main.c:1075-1135`, `src/pl_team.c:330-372`.)
 
-- **On the ground**, the usual block recoil runs once before pushblock starts. Entry replaces the defender's recoil steps with an end marker. The ordinary recoil routine still runs, so an attack that uses the velocity-based `ATR_BACK_WORK` path can still move the defender or apply its ordinary wall recoil. The pushblock itself requests 26⅔ world X units per update for 6 updates, then 20 for 4, 13⅓ for 5, 6⅔ for 4, 3⅓ for 4 and 1⅔ for 4. That is 27 pushes totaling about 353⅓ units if every step applies in the same direction. The 28th update after entry ends the push, and the fighter runs its usual standing return checks, including guard, jump and crouch. (`src/pl_main.c:925-932`, `src/pl_main.c:1018-1055`, `src/pl_dmg.c:1023-1063`, `src/pl_dmg.c:1104-1128`, `src/pl_act.c:47-84`.)
-- **In the air**, entry skips the usual jump movement. The active routine keeps skipping jump movement, animation advance and landing checks while it requests 5 world X units per update for 27 updates, for 135 units with every push in the same direction. The 28th update after entry returns the blocker to normal jump, super jump or flight. The air routine holds the blocker up for the push, subject to any other game logic that moves the fighter. (`src/pl_main.c:1085-1145`, `src/pl_act.c:90-119`.)
+- **On the ground**, the usual block recoil runs once before pushblock starts. Entry replaces the defender's recoil steps with an end marker. The ordinary recoil routine still runs, so an attack that uses the velocity-based `ATR_BACK_WORK` path can still move the defender or apply its ordinary wall recoil. The pushblock itself requests 26⅔ world X units per update for 6 updates, then 20 for 4, 13⅓ for 5, 6⅔ for 4, 3⅓ for 4 and 1⅔ for 4. That is 27 pushes totaling about 353⅓ units if every step applies in the same direction. The 28th update after entry ends the push, and the fighter runs its usual standing return checks, including guard, jump and crouch. (`src/pl_main.c:915-922`, `src/pl_main.c:1008-1045`, `src/pl_dmg.c:1015-1055`, `src/pl_dmg.c:1096-1120`, `src/pl_act.c:48-84`.)
+- **In the air**, entry skips the usual jump movement. The active routine keeps skipping jump movement, animation advance and landing checks while it requests 5 world X units per update for 27 updates, for 135 units with every push in the same direction. The 28th update after entry returns the blocker to normal jump, super jump or flight. The air routine holds the blocker up for the push, subject to any other game logic that moves the fighter. (`src/pl_main.c:1075-1135`, `src/pl_act.c:90-119`.)
 
-Each shove adds directly to the attacker's horizontal position. Its speed, action and hitstop are left to the usual game code. The shove goes behind the attacker's current facing, even if the fighters have switched sides since the block. If the attacker already has the wall flag for that direction, the shove is skipped and the step is used up. The attacker's wall is checked even when the blocker is cornered. A skipped shove does not move the blocker in its place. The usual wall checks can also clamp the resulting position, so the table gives requested movement, and actual separation depends on stage position and other movement. (`src/pl_main.c:1029-1038`, `src/pl_main.c:1137-1145`, `src/pl_act.c:570-589`, `include/pl_work.h:620-621`, `src/pl_sub.c:1096-1163`.)
+Each shove adds directly to the attacker's horizontal position. Its speed, action and hitstop are left to the usual game code. The shove goes behind the attacker's current facing, even if the fighters have switched sides since the block. If the attacker already has the wall flag for that direction, the shove is skipped and the step is used up. The attacker's wall is checked even when the blocker is cornered. A skipped shove does not move the blocker in its place. The usual wall checks can also clamp the resulting position, so the table gives requested movement, and actual separation depends on stage position and other movement. (`src/pl_main.c:1019-1028`, `src/pl_main.c:1127-1135`, `src/pl_act.c:565-584`, `include/pl_work.h:620-621`, `src/pl_sub.c:1094-1161`.)
 
 #### Shots, assists and the next hit
 
-The hit code keeps the work for the thing that hit and the fighter who owns it in separate fields. Pushblock reads the fighter field, `dm_at_w`, on every step, using the blocker’s current opponent if that field is empty. A shot such as Ryu's fireball has its owner's work number, so the owner is shoved from wherever they are and the fireball keeps its own movement. An assist's body hit selects the assist's own fighter work, so the assist is shoved. A later guarded hit from a different fighter can change who is shoved on the remaining steps. (`src/hit.c:386-405`, `src/shl00_00.c:174-184`, `src/pl_sub.c:125-151`, `src/pl_com.c:707-716`, `src/pl_team.c:394-410`, `src/pl_team.c:1098-1124`, `src/pl_main.c:1029-1038`, `src/pl_main.c:1137-1145`.)
+The hit code keeps the work for the thing that hit and the fighter who owns it in separate fields. Pushblock reads the fighter field, `dm_at_w`, on every step, using the blocker’s current opponent if that field is empty. A shot such as Ryu's fireball has its owner's work number, so the owner is shoved from wherever they are and the fireball keeps its own movement. An assist's body hit selects the assist's own fighter work, so the assist is shoved. A later guarded hit from a different fighter can change who is shoved on the remaining steps. (`src/hit.c:386-405`, `src/shl00_00.c:174-184`, `src/pl_sub.c:122-148`, `src/pl_com.c:695-704`, `src/pl_team.c:390-406`, `src/pl_team.c:1092-1118`, `src/pl_main.c:1019-1028`, `src/pl_main.c:1127-1135`.)
 
-The defender can keep blocking during the push with the lever released. The usual rules for highs, lows and unguardable attacks still run. On the ground, the push routine keeps the fighter's stance while those rules also read the current Down input. The code therefore allows both ordinary highs and lows with Down held during a standing pushblock, or with Down released during a crouching pushblock. That follows from the two guard checks and the retained stance. It has not been checked in a match. A blow the defender fails to guard takes the ordinary hit path. (`src/pl_dmg.c:229-264`, `src/pl_dmg.c:567-590`, `src/pl_dmg.c:691-702`, `src/pl_char.c:116-135`, `src/pl_main.c:952-972`, `src/pl_main.c:1018-1038`, `src/pl_main.c:1132-1145`.)
+The defender can keep blocking during the push with the lever released. The usual rules for highs, lows and unguardable attacks still run. On the ground, the push routine keeps the fighter's stance while those rules also read the current Down input. The code therefore allows both ordinary highs and lows with Down held during a standing pushblock, or with Down released during a crouching pushblock. That follows from the two guard checks and the retained stance. It has not been checked in a match. A blow the defender fails to guard takes the ordinary hit path. (`src/pl_dmg.c:223-258`, `src/pl_dmg.c:561-584`, `src/pl_dmg.c:683-694`, `src/pl_char.c:116-135`, `src/pl_main.c:942-962`, `src/pl_main.c:1008-1028`, `src/pl_main.c:1122-1135`.)
 
-Chip is charged on contact, including the hit that made pushblock available and any later hit that still reaches and is blocked. The same chip rules and exceptions apply. What the shove can do is move a fighter far enough away that an attack box no longer reaches. Morrigan's Mirror Image body has its own guarded hit path. Its chip and guard mark can happen without granting guard stun or arming pushblock. (`src/s_play.c:356-360`, `src/hit.c:359-381`, `src/hit.c:394-404`, `src/pl_dmg.c:492-516`, `src/pl_dmg.c:649-667`, `src/pl_dmg.c:1171-1211`.)
+Chip is charged on contact, including the hit that made pushblock available and any later hit that still reaches and is blocked. The same chip rules and exceptions apply. What the shove can do is move a fighter far enough away that an attack box no longer reaches. Morrigan's Mirror Image body has its own guarded hit path. Its chip and guard mark can happen without granting guard stun or arming pushblock. (`src/s_play.c:351-355`, `src/hit.c:359-381`, `src/hit.c:394-404`, `src/pl_dmg.c:486-510`, `src/pl_dmg.c:641-659`, `src/pl_dmg.c:1163-1203`.)
 
-Pushblock uses its own steps instead of counting down normal block stun while it is active. A further normal guarded hit applies hitstop and writes its guard timer, leaving the push count alone. The ground exit can return straight to ordinary guard if the player still meets the guard conditions. That re-entry retains the stored timer, which can count down once ordinary guard hold resumes. The air exit returns to movement. A grounded Variable Counter can also end the push early if its own command and team and meter checks pass. Pushblock itself spends no meter and starts no cooldown timer. It clears the request on entry, and hits blocked during the push do not arm a second one. The next request needs a fresh block outside the push. (`src/pl_main.c:952-972`, `src/pl_main.c:1018-1055`, `src/pl_main.c:1085-1145`, `src/pl_dmg.c:175-181`, `src/pl_dmg.c:691-704`, `src/pl_act.c:47-84`, `src/pl_act.c:800-815`, `src/pl_act.c:1215-1220`, `src/pl_act.c:1291-1310`, `src/pl_act.c:1627-1641`, `src/pl_com.c:857-887`.)
+Pushblock uses its own steps instead of counting down normal block stun while it is active. A further normal guarded hit applies hitstop and writes its guard timer, leaving the push count alone. The ground exit can return straight to ordinary guard if the player still meets the guard conditions. That re-entry retains the stored timer, which can count down once ordinary guard hold resumes. The air exit returns to movement. A grounded Variable Counter can also end the push early if its own command and team and meter checks pass. Pushblock itself spends no meter and starts no cooldown timer. It clears the request on entry, and hits blocked during the push do not arm a second one. The next request needs a fresh block outside the push. (`src/pl_main.c:942-962`, `src/pl_main.c:1008-1045`, `src/pl_main.c:1075-1135`, `src/pl_dmg.c:170-176`, `src/pl_dmg.c:683-696`, `src/pl_act.c:48-84`, `src/pl_act.c:795-810`, `src/pl_act.c:1210-1215`, `src/pl_act.c:1286-1305`, `src/pl_act.c:1622-1636`, `src/pl_com.c:845-875`.)
 
 #### Pushblock guard cancel (PBGC)
 
 Read from the code at `6e1cd192` (line numbers are of that commit); not yet checked in a match. Players found this and named it. The game has no feature by that name: it comes from how the push ends, and it stays as it is (the user, 2026-12-15). This fork adds the PBGC frames, at the end of this section, so that more characters can use it.
 
-A blow blocked during the push writes its guard time to `guard_timer` and gives its hitstop, but it leaves the push count alone. The push ends on its own clock. On the 28th update after entry the ground routine hands the fighter to `pl_stand_ret` and the air routine to `pl_jump_ret`. Neither clears `guard_timer`, and the push never counted it down. Special moves and hyper combos are refused for guard stun only while the fighter's action is a guard, `N_GUARD` or `N_AIR_GUARD`. Once the push has handed the fighter to standing, crouching, walking or jumping, the guard stun left by the later blow holds nothing back. (`src/pl_dmg.c:777-799`, `src/pl_main.c:1048-1070`, `src/pl_main.c:1185-1197`, `src/pl_act.c:62-96`, `src/pl_act.c:105-120`, `src/pl_com.c:1825-1832`, `src/pl_com.c:1889-1895`.)
+A blow blocked during the push writes its guard time to `guard_timer` and gives its hitstop, but it leaves the push count alone. The push ends on its own clock. On the 28th update after entry the ground routine hands the fighter to `pl_stand_ret` and the air routine to `pl_jump_ret`. Neither clears `guard_timer`, and the push never counted it down. Special moves and hyper combos are refused for guard stun only while the fighter's action is a guard, `N_GUARD` or `N_AIR_GUARD`. Once the push has handed the fighter to standing, crouching, walking or jumping, the guard stun left by the later blow holds nothing back. (`src/pl_dmg.c:769-791`, `src/pl_main.c:1038-1060`, `src/pl_main.c:1175-1187`, `src/pl_act.c:62-96`, `src/pl_act.c:105-120`, `src/pl_com.c:1811-1818`, `src/pl_com.c:1875-1881`.)
 
 In updates of the blocking fighter, with hitstop pausing the push:
 
 - **E**, the entry, and **E+1 to E+27**, the 27 pushes, as above.
-- **E+28**, the exit. Each update reads commands before the action runs, so special moves and hyper combos are still refused on this update. What `pl_stand_ret` starts by itself can begin now: a jump with Up held, a crouch, a walk, a command normal or a normal from a fresh press, or a return to guard. (`src/pl_main.c:281`, `src/pl_main.c:336`, `src/pl_act.c:62-96`.)
+- **E+28**, the exit. Each update reads commands before the action runs, so special moves and hyper combos are still refused on this update. What `pl_stand_ret` starts by itself can begin now: a jump with Up held, a crouch, a walk, a command normal or a normal from a fresh press, or a return to guard. (`src/pl_main.c:271`, `src/pl_main.c:326`, `src/pl_act.c:62-96`.)
 - **E+29**, special moves, hyper combos and the dash can start.
 
-In ordinary guard hold, a blow with guard time G leaves the fighter able to act G+1 updates after its hitstop ends: the hold routine counts G down after the hitstop, and the next update's command check sees zero. A blow blocked during the push after s pushes, counting the push of that update, leaves the fighter able to act 29 − s updates after its hitstop ends. The push therefore saves G + s − 28 updates. (`src/pl_main.c:982-1001`, `src/pl_main.c:1048-1070`.)
+In ordinary guard hold, a blow with guard time G leaves the fighter able to act G+1 updates after its hitstop ends: the hold routine counts G down after the hitstop, and the next update's command check sees zero. A blow blocked during the push after s pushes, counting the push of that update, leaves the fighter able to act 29 − s updates after its hitstop ends. The push therefore saves G + s − 28 updates. (`src/pl_main.c:972-991`, `src/pl_main.c:1038-1060`.)
 
 | Guard time of the later blow | Saves updates from push s | Most saved (s = 27) |
 |---|---|---|
@@ -1474,29 +1474,29 @@ In ordinary guard hold, a blow with guard time G leaves the fighter able to act 
 | 14 | 15 | 13 |
 | 11 | 18 | 10 |
 
-On the blow that armed it, the push costs recovery instead: the fighter acts at E+29, against E+G after an ordinary block, 11 updates later for G = 18. Only two rows of the hit tables give a guard time of their own (1 and 16); the rest take the defaults of 18, 14 and 11, so the push outlasts any single blow's guard stun. The cancel pays only when a second blow lands late in the push. (`src/pl_dmg.c:777-787`, `include/pl_data.h:36`.)
+On the blow that armed it, the push costs recovery instead: the fighter acts at E+29, against E+G after an ordinary block, 11 updates later for G = 18. Only two rows of the hit tables give a guard time of their own (1 and 16); the rest take the defaults of 18, 14 and 11, so the push outlasts any single blow's guard stun. The cancel pays only when a second blow lands late in the push. (`src/pl_dmg.c:769-779`, `include/pl_data.h:36`.)
 
 Doing it:
 
-- The command reader runs every update before the hitstop check, so a motion can be entered during the push and its hitstops. Each lever step must follow the one before within 12 to 17 updates, picked at random per step; offline, the home game's command-time option adds 10 updates per setting, never over the network. After the last direction the button has a 15-update timer, counted down before each check: a light button counts while at least 2 are left, 13 updates counting the one with the last direction, and a heavy button while at least 4 are left, 11 updates. (`src/pl_main.c:281`, `src/pl_main.c:303`, `src/pl_com.c:31-40`, `src/pl_com.c:1396-1427`, `src/pl_com.c:1777-1786`, `src/pl_com.c:1819-1822`.)
-- The button step reads a change of the button, a press or a release (`pl_sw_new ^ pl_sw_old`). A press refused during the push leaves the command waiting at its button step, so releasing the button on E+29 or later, inside the button window, starts the move. (`src/pl_com.c:1412-1427`, `src/pl_sub.c:779-783`.)
-- Holding back or down-back on the exit update, while any of the opponent's hit works has an attack out (shots included), returns the fighter to guard through `pl_guard_req_ck`. `act_guard` keeps `guard_timer` when the action before was a guard, so the old guard stun resumes and the cancel is lost. A motion that never touches back, such as →↓↘, avoids this. (`src/pl_act.c:965-979`, `src/pl_act.c:1083-1095`, `src/pl_act.c:1882-1901`.)
-- The air exit goes to the jump, where air special moves and hyper combos can start from E+29 under their own air rules. (`src/pl_main.c:1185-1197`, `src/pl_act.c:105-120`.)
+- The command reader runs every update before the hitstop check, so a motion can be entered during the push and its hitstops. Each lever step must follow the one before within 12 to 17 updates, picked at random per step; offline, the home game's command-time option adds 10 updates per setting, never over the network. After the last direction the button has a 15-update timer, counted down before each check: a light button counts while at least 2 are left, 13 updates counting the one with the last direction, and a heavy button while at least 4 are left, 11 updates. (`src/pl_main.c:271`, `src/pl_main.c:293`, `src/pl_com.c:19-28`, `src/pl_com.c:1382-1413`, `src/pl_com.c:1763-1772`, `src/pl_com.c:1805-1808`.)
+- The button step reads a change of the button, a press or a release (`pl_sw_new ^ pl_sw_old`). A press refused during the push leaves the command waiting at its button step, so releasing the button on E+29 or later, inside the button window, starts the move. (`src/pl_com.c:1398-1413`, `src/pl_sub.c:776-780`.)
+- Holding back or down-back on the exit update, while any of the opponent's hit works has an attack out (shots included), returns the fighter to guard through `pl_guard_req_ck`. `act_guard` keeps `guard_timer` when the action before was a guard, so the old guard stun resumes and the cancel is lost. A motion that never touches back, such as →↓↘, avoids this. (`src/pl_act.c:960-974`, `src/pl_act.c:1078-1090`, `src/pl_act.c:1877-1896`.)
+- The air exit goes to the jump, where air special moves and hyper combos can start from E+29 under their own air rules. (`src/pl_main.c:1175-1187`, `src/pl_act.c:105-120`.)
 
 The example players know is Cable's PBGC into Psimitar against Sentinel's Hyper Sentinel Force, cancelled into the air Hyper Viper Beam. These numbers are estimated from the code, not measured:
 
 - Hyper Sentinel Force fires three drone waves, one every 30 of Sentinel's updates. Each blocked hit gives hitstop 10 and guard time 18. The push shoves Sentinel, who owns the drones, and the drones keep flying. (`src/s_pl34.c:1568-1587`, `data/hit_dt34.c:100`.)
 - If wave 2 is blocked 30 updates after wave 1, with wave 1 at t = 0: hitstop runs t = 1 to 10, with LP+HP pressed in it; entry at 11; wave 2 at 30, after 19 pushes; hitstop 31 to 40; the last 8 pushes 41 to 48; exit at 49. Cable can start a special move at 50. An ordinary block of wave 2 would have held him until 59, 9 updates later (18 + 19 − 28), with wave 3 due near 60.
 - Psimitar (→↓↘+P, ground only): its first two poses, 2 and 2 frames, use frame-box row 0, which has no body box, so nothing can hit or throw Cable for 4 frames. The third pose (row 83) brings the attack box and body boxes. Started 1 to 4 frames before wave 3 connects, it passes through. (`src/s_pl17.c:33`, `src/s_pl17.c:167-176`, `data/char_17.c:1404-1409`, `data/frame_box17.c:18`, `data/frame_box17.c:101`.)
-- Starting a special move sets `cancel_timer` to −1, so a hyper combo can cancel it only on frames whose attack flag is `ATK`. Psimitar leaves the ground after its first 8 frames. In the air its `ATK` frames are the first 6 of the rise and the 14 of the pose set at the top of the rise: that is the window for Hyper Viper Beam (↓↘→ + LP+HP), which also needs a gauge level and the jump's one air command. Sentinel is still in his hyper's recovery. (`src/pl_act.c:1468`, `src/pl_com.c:1889-1914`, `src/s_pl17.c:30`, `src/s_pl17.c:131-146`, `src/s_pl17.c:248-256`, `src/s_pl17.c:1605-1669`, `data/char_17.c:1412-1440`, `src/s_pl34.c:1589-1592`.)
+- Starting a special move sets `cancel_timer` to −1, so a hyper combo can cancel it only on frames whose attack flag is `ATK`. Psimitar leaves the ground after its first 8 frames. In the air its `ATK` frames are the first 6 of the rise and the 14 of the pose set at the top of the rise: that is the window for Hyper Viper Beam (↓↘→ + LP+HP), which also needs a gauge level and the jump's one air command. Sentinel is still in his hyper's recovery. (`src/pl_act.c:1463`, `src/pl_com.c:1875-1900`, `src/s_pl17.c:30`, `src/s_pl17.c:131-146`, `src/s_pl17.c:248-256`, `src/s_pl17.c:1605-1669`, `data/char_17.c:1412-1440`, `src/s_pl34.c:1589-1592`.)
 - Measured in the port (below, with Ryu as the defender): wave 2 is guarded 18 updates into the push and leaves 8 updates of guard stun at the exit. A defender who lets go of back and does nothing is hit by wave 3 on the 7th update after the exit.
 
 **The PBGC frames.** This fork's (bead 58d, from the user's design of 2026-12-15), so that a PBGC pays for characters without an invincible move: the first move started after a PBGC is invincible for its first 6 frames. Line numbers are of this fork. Measured in the port on 2026-12-15 with `--measure-movelist` probes (the setup token `p2pbgc`), `MVC2_PB_TRACE` and `MVC2_GUARD_TRACE` (`ports/README.md`).
 
-- **When it is a PBGC.** A blow guarded during the push also writes its guard time to `pbgc_stun`. Each push update counts it down, as the guard's hold would count `guard_timer`, and hitstop stops it as it stops the push. If any is left on the exit update, the push cut that guard stun short: that is a PBGC. A push in which no blow was guarded, or whose last guard stun ran out before the exit, gives nothing. (`src/pl_dmg.c:788-789`, `src/pl_main.c:1126-1144`.)
-- **The window.** 10 updates, the exit update and the 9 after it. The first action the fighter starts in them takes the frames: a normal, a command normal, a special move, a hyper combo, a throw, a jump, a super jump, or a dash on the ground, backward or in the air. Guarding, walking and crouching are not actions and leave the window open. Being hit or thrown closes it, and so does the first action. (`src/pl_main.c:44-61`, `src/pl_main.c:340`, `src/pl_main.c:390-400`.)
-- **The frames.** 6 updates from the action's own first update: nothing hits the fighter (`dm_flag` 0, shots included) and nothing throws it (the throw timers are held at 1 or more). The 6 are counted as the other timers are, so hitstop pauses them. (`src/pl_main.c:341`, `src/pl_main.c:401-407`.)
-- **Holding back at the exit** still returns the fighter to guard with the old guard stun, as above. The guard's start update (`act_guard_start`) still takes a normal or a command normal, which then takes the frames; special moves wait for the stun to run out. (`src/pl_main.c:1013-1025`.)
+- **When it is a PBGC.** A blow guarded during the push also writes its guard time to `pbgc_stun`. Each push update counts it down, as the guard's hold would count `guard_timer`, and hitstop stops it as it stops the push. If any is left on the exit update, the push cut that guard stun short: that is a PBGC. A push in which no blow was guarded, or whose last guard stun ran out before the exit, gives nothing. (`src/pl_dmg.c:780-781`, `src/pl_main.c:1116-1134`.)
+- **The window.** 10 updates, the exit update and the 9 after it. The first action the fighter starts in them takes the frames: a normal, a command normal, a special move, a hyper combo, a throw, a jump, a super jump, or a dash on the ground, backward or in the air. Guarding, walking and crouching are not actions and leave the window open. Being hit or thrown closes it, and so does the first action. (`src/pl_main.c:34-51`, `src/pl_main.c:330`, `src/pl_main.c:380-390`.)
+- **The frames.** 6 updates from the action's own first update: nothing hits the fighter (`dm_flag` 0, shots included) and nothing throws it (the throw timers are held at 1 or more). The 6 are counted as the other timers are, so hitstop pauses them. (`src/pl_main.c:331`, `src/pl_main.c:391-397`.)
+- **Holding back at the exit** still returns the fighter to guard with the old guard stun, as above. The guard's start update (`act_guard_start`) still takes a normal or a command normal, which then takes the frames; special moves wait for the stun to run out. (`src/pl_main.c:1003-1015`.)
 - **The bar.** The bar that shows a fighter's hit stun, by the opponent's combo count (`ef12_bar_draw`, `src/ef12.c`), shows the PBGC too, in violet, whenever it has no hit stun to show. During a push that will end in a PBGC, from the update the later blow is guarded, it fills with the push's progress; in the window it is full, pulses and reads PBGC OK, until the first action, a hit or a throw ends it. (`pl_pbgc_bar_get`, `src/pl_main.c`; `ef12_disp`, `src/ef12.c`.)
 
 Measured, Sentinel's Hyper Sentinel Force against Ryu, who pushblocks wave 1 at once and lets go of back during the push: wave 2 leaves 8 updates of guard stun at the exit. Doing nothing, Ryu is hit by wave 3 on the 7th and 9th updates after the exit, 19 damage. A 5LP pressed on the 1st, 3rd or 5th update after the exit is invincible for 6 frames and is hit on the next one, 11 damage. A 5LP pressed on the 7th update after the exit is invincible through the 12th, and both of wave 3's hits miss. A jump on the 3rd update after the exit is not hit either. With Ryu's 5HP followed by Guile's assist shot, which Ryu guards late in the push (7 updates of stun left), a 5LP on the 9th update after the exit takes the frames and one on the 10th does not. Ryu's Shinkuu Hadouken guarded in the push leaves no stun at the exit, so there is no window.
@@ -1505,11 +1505,11 @@ Measured, Sentinel's Hyper Sentinel Force against Ryu, who pushblocks wave 1 at 
 
 This fork's (bead 8qx, from the user's design of 2026-12-15): a pushblock paid for with a gauge level that pushes every opposing fighter twice as far, against situations that are hard or impossible to escape. Measured in the port on 2026-12-15 with `--measure-movelist` probes and `MVC2_PB_TRACE` (`ports/README.md`).
 
-- **Asking for it.** LP+HP and a kick (LK or HK) together, where an ordinary pushblock could be asked for. The punches go through the ordinary chord check; the kick must be down on that sample and not down three samples before. A kick pressed while an ordinary request waits to start (during hitstop), with both punches still held, turns the request red. The request is `guard_back_flag` −2 (`GUARD_BACK_RED`) in place of −1; when the push can start is the ordinary pushblock's rule. The computer never asks for it. (`src/pl_com.c:286-312`, `include/pl_work.h:646-647`.)
-- **Paying.** The level (144 points) is taken when the push starts, not on the press. A side with less starts an ordinary pushblock and pays nothing, and a request that another guarded hit replaces before it starts costs nothing. With the training's infinite gauge nothing is taken (`pl_gauge_pay`). (`src/pl_main.c:1063-1085`, `src/pl_dmg.c:2934-2948`.)
-- **What moves.** Each step moves every fighter of the opposing side that is in the fight (`be_flag`: the point and any partner on screen, as an assist or coming in), and the fighter whose blow was guarded if it is not one of them. Each is moved away from the defender, by where it stands (behind its own facing when exactly level with him), and skipped while it is held at the wall on that side, as the ordinary push is. The step is twice the ordinary one: on the ground 53⅓ world X units for 6 updates, then 40, 26⅔, 13⅓, 6⅔ and 3⅓, about 706⅔ in all; in the air 10 a step, 270 in all. The number of steps (27, ending on the 28th update), the guard during the push, chip and PBGC are the ordinary pushblock's. (`src/pl_main.c:1090-1143`, `src/pl_main.c:1149-1167`, `src/pl_main.c:1270-1278`.)
+- **Asking for it.** LP+HP and a kick (LK or HK) together, where an ordinary pushblock could be asked for. The punches go through the ordinary chord check; the kick must be down on that sample and not down three samples before. A kick pressed while an ordinary request waits to start (during hitstop), with both punches still held, turns the request red. The request is `guard_back_flag` −2 (`GUARD_BACK_RED`) in place of −1; when the push can start is the ordinary pushblock's rule. The computer never asks for it. (`src/pl_com.c:274-300`, `include/pl_work.h:646-647`.)
+- **Paying.** The level (144 points) is taken when the push starts, not on the press. A side with less starts an ordinary pushblock and pays nothing, and a request that another guarded hit replaces before it starts costs nothing. With the training's infinite gauge nothing is taken (`pl_gauge_pay`). (`src/pl_main.c:1053-1075`, `src/pl_dmg.c:2926-2940`.)
+- **What moves.** Each step moves every fighter of the opposing side that is in the fight (`be_flag`: the point and any partner on screen, as an assist or coming in), and the fighter whose blow was guarded if it is not one of them. Each is moved away from the defender, by where it stands (behind its own facing when exactly level with him), and skipped while it is held at the wall on that side, as the ordinary push is. The step is twice the ordinary one: on the ground 53⅓ world X units for 6 updates, then 40, 26⅔, 13⅓, 6⅔ and 3⅓, about 706⅔ in all; in the air 10 a step, 270 in all. The number of steps (27, ending on the 28th update), the guard during the push, chip and PBGC are the ordinary pushblock's. (`src/pl_main.c:1080-1133`, `src/pl_main.c:1139-1157`, `src/pl_main.c:1260-1268`.)
 - **The screen edge.** The usual wall checks stop a fighter at the edge of the screen, which follows the fighters. Against a cornered defender the point stops there: in the probe (Ryu's 5HP against a cornered Ryu) the red push moved the point 480 units, to 570.6 from the defender, where the ordinary push moves him 353. Against the point, twice as far mostly means to the far edge of the screen. A partner on screen as an assist took all 27 of its shoves (706⅔ units) in the probe of Guile's assist shot, while the point beside it stopped at the edge.
-- **The look.** The guard wave is red (each piece's fade times 1.0, 0.1 and 0.1, `guard_wave_set_col`); the sound is the ordinary one (68). (`src/pl_main.c:1054-1056`, `src/guard_back_ef.c:1-14`, `src/guard_back_ef.c:200-213`.)
+- **The look.** The guard wave is red (each piece's fade times 1.0, 0.1 and 0.1, `guard_wave_set_col`); the sound is the ordinary one (68). (`src/pl_main.c:1044-1046`, `src/guard_back_ef.c:1-14`, `src/guard_back_ef.c:200-213`.)
 
 #### The PC training dummy
 
@@ -1517,10 +1517,10 @@ The dummy reads the active fighter's `can_pushblock` bit and guard timer before 
 
 - **INSTANT** sends the chord on the first eligible call. (`ports/port/training/training_dummy.c:652-673`.)
 - **LATE** waits six eligible calls and sends on the seventh, or sends as soon as it sees at most three ticks left on the guard timer, whichever happens first. These are dummy input calls, so the six-call wait can run during hitstop. (`ports/port/training/training_dummy.c:26-27`, `ports/port/training/training_dummy.c:652-673`, `ports/port/sdl/main_sdl.c:2489-2499`.)
-- **RANDOM** uses one random bit to choose either a delay of zero to five eligible calls or a delay of 255. The long delay effectively skips a normal block window. (`ports/port/training/training_dummy.c:652-673`, `src/pl_dmg.c:683-704`, `src/pl_main.c:969-972`, `src/pl_main.c:1103-1106`.)
+- **RANDOM** uses one random bit to choose either a delay of zero to five eligible calls or a delay of 255. The long delay effectively skips a normal block window. (`ports/port/training/training_dummy.c:652-673`, `src/pl_dmg.c:675-696`, `src/pl_main.c:959-962`, `src/pl_main.c:1093-1096`.)
 - **RED** sends LP+HP+LK, the Red Pushblock, on the first eligible call, as INSTANT does; with less than a gauge level the game starts an ordinary pushblock. As with every setting, a second guarded hit on the next frame (an assist's shot and the point's blow together) replaces the request before the push starts, and the dummy does not press again while eligibility stays true. (`ports/port/training/training_dummy.c:598-631`, `ports/port/training/training_dummy.h:22-28`.)
 
-The guard setting supplies directions separately. A Variable Counter that takes over the directions suppresses the pushblock attempt on that call. An active Counter Tag returns its input early, and a selected tech input can take priority over the punch bits. Timing the chord still leaves the normal engine command and guard-state checks in charge. (`ports/port/training/training_dummy.c:1139-1172`, `src/pl_com.c:270-279`, `src/pl_main.c:952-956`, `src/pl_main.c:1085-1098`.)
+The guard setting supplies directions separately. A Variable Counter that takes over the directions suppresses the pushblock attempt on that call. An active Counter Tag returns its input early, and a selected tech input can take priority over the punch bits. Timing the chord still leaves the normal engine command and guard-state checks in charge. (`ports/port/training/training_dummy.c:1139-1172`, `src/pl_com.c:258-267`, `src/pl_main.c:942-946`, `src/pl_main.c:1075-1088`.)
 
 These timings are read from the source. In particular, the total movement comes from adding the per-update values. Exact on-screen separation at the wall, the high/low cases above, which hit wins when an assist and point attack connect on the same step, and dummy timing during hitstop remain unchecked in a running match.
 

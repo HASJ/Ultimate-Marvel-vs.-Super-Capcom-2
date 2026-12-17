@@ -20,11 +20,6 @@
 #include "pl_color.h"
 #include "pl03_mirror.h"
 
-#ifdef HOST_PORT
-extern void host_log( const char *fmt, ... ) ;
-extern unsigned host_frame( void ) ;
-extern int host_env_on( const char *name ) ;
-#endif
 
 static void mirror_copy_main( PLAYER_WORK *ew );
 
@@ -42,9 +37,9 @@ static int mirror_env( int *cache, const char *name )
 	if( *cache < 0 ) *cache = host_env_on( name ) ;
 	return *cache ;
 }
-static int env_test = -1, env_trace = -1, env_no_auto = -1, env_hit_her = -1, env_hit_early = -1, env_no_push = -1, env_only = -1, env_low = -1 ;
+static int env_test = -1, env_no_auto = -1, env_hit_her = -1, env_hit_early = -1, env_no_push = -1, env_only = -1, env_low = -1 ;
 #define	MIRROR_TEST		mirror_env( &env_test, "MVC2_MIRROR_TEST" )		/* the install is on from the fight's start */
-#define	MIRROR_TRACE	mirror_env( &env_trace, "MVC2_MIRROR_TRACE" )	/* a line a frame in mvc2.log */
+#define	MIRROR_TRACE	host_env_on( "MVC2_MIRROR_TRACE" )	/* a line a frame in mvc2.log */
 #define	MIRROR_NO_AUTO	mirror_env( &env_no_auto, "MVC2_MIRROR_NO_AUTO_GAUGE" )	/* training's auto gauge off while it is on */
 #define	MIRROR_HIT_HER	mirror_env( &env_hit_her, "MVC2_MIRROR_HIT_HER" )	/* the opponent's standing LP strikes her 150 frames into the double's following */
 #define	MIRROR_HIT_EARLY	mirror_env( &env_hit_early, "MVC2_MIRROR_HIT_EARLY" )	/* the same 48 frames in, leaving her a point of gauge */
