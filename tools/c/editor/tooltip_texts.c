@@ -672,14 +672,14 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
         "hd_ground_level",
         "The version of the move the fields beside show and edit: both, the light one or the heavy one (the "
         "attacker's atck_level: 0 light, anything else heavy). 'Both versions' writes the two alike. Choosing a "
-        "version changes nothing by itself. Stored in src/pl_bounce.c ground_hit_rules[] (its level column).\n"
+        "version changes nothing by itself. Stored in ground_hit_rules[] (src/rules/ground_hit_rules.h; its level column).\n"
         "Read by: src/pl_bounce.c:hit_rule_find",
     },
     {
         "hd_ground_on",
         "If checked, this version of the hit has values of its own against an opponent who is on the ground when "
         "hit, standing or crouching. Unchecked, a grounded opponent takes the hit row's own reaction, angle and "
-        "power. An opponent lying down always takes the hit row's. Stored in src/pl_bounce.c ground_hit_rules[].\n"
+        "power. An opponent lying down always takes the hit row's. Stored in ground_hit_rules[] (src/rules/ground_hit_rules.h).\n"
         "Read by: src/pl_bounce.c:hit_rule_find",
     },
     {

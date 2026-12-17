@@ -1326,7 +1326,7 @@ static void test_hit_rule_notes_whole(void)
 {
     char long_note[301];
     StrBuf src;
-    char *root = tmp_dir("hit_rule_notes"), *path, *text;
+    char *root = tmp_dir("hit_rule_notes"), *text;
     BounceVec br = {0}, br2 = {0};
     memset(long_note, 'n', 300);
     long_note[0] = 'A';
@@ -1346,8 +1346,7 @@ static void test_hit_rule_notes_whole(void)
         CHECK(br.v[0].air_note != NULL && strlen(br.v[0].air_note) == 300);
         CHECK(br.v[0].ground_note != NULL && strlen(br.v[0].ground_note) == 301);
         CHECK(c_data_save_bounce_rules(root, br.v, br.n));
-        path = util_path_join(root, "src/pl_bounce.c");
-        text = util_read_text(path);
+        text = spliced(root, "src/pl_bounce.c"); /* the rows may be in row files */
         CHECK(text != NULL && strstr(text, long_note) != NULL && strstr(text, "G") != NULL);
         c_data_parse_bounce_rules(root, &br2);
         CHECK_INT_EQ(br2.n, 1);
@@ -1356,7 +1355,6 @@ static void test_hit_rule_notes_whole(void)
             CHECK(br2.v[0].ground_note && br2.v[0].ground_note[0] == 'G' && strlen(br2.v[0].ground_note) == 301);
         }
         free(text);
-        free(path);
     }
     c_data_bounce_rules_free(&br);
     c_data_bounce_rules_free(&br2);

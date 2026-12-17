@@ -19,6 +19,7 @@ const SrcFile src_files[SRC_FILE_COUNT] = {
     [SRC_FILE_RULES_NML_FROM_RULES] = {"src/rules/nml_from_rules.h", "src\\rules\\nml_from_rules.h", SRC_FILE_COM},
     [SRC_FILE_RULES_RBEAT_CMD_NMLS] = {"src/rules/rbeat_cmd_nmls.h", "src\\rules\\rbeat_cmd_nmls.h", SRC_FILE_COM},
     [SRC_FILE_RULES_AIR_HIT_RULES] = {"src/rules/air_hit_rules.h", "src\\rules\\air_hit_rules.h", SRC_FILE_BOUNCE},
+    [SRC_FILE_RULES_GROUND_HIT_RULES] = {"src/rules/ground_hit_rules.h", "src\\rules\\ground_hit_rules.h", SRC_FILE_BOUNCE},
 };
 
 /* the regex texts, as string literals, from the marker names */
@@ -41,7 +42,7 @@ const SrcRegion src_regions[SRC_REGION_COUNT] = {
     [SRC_REGION_SOFT_DOWN_RULES] = MARKED(SRC_FILE_BOUNCE, "SOFT_DOWN_RULES"),
     [SRC_REGION_CATCH_BOUNCE_RULES] = MARKED(SRC_FILE_BOUNCE, "CATCH_BOUNCE_RULES"),
     [SRC_REGION_AIR_HIT_RULES] = MARKED(SRC_FILE_RULES_AIR_HIT_RULES, "AIR_HIT_RULES"),
-    [SRC_REGION_GROUND_HIT_RULES] = MARKED(SRC_FILE_BOUNCE, "GROUND_HIT_RULES"),
+    [SRC_REGION_GROUND_HIT_RULES] = MARKED(SRC_FILE_RULES_GROUND_HIT_RULES, "GROUND_HIT_RULES"),
     [SRC_REGION_PDS_RULES] = MARKED(SRC_FILE_PDS, "PDS_RULES"),
     [SRC_REGION_PDS_OPTS] = MARKED(SRC_FILE_PDS, "PDS_OPTS"),
     [SRC_REGION_PDS_INSTALLS] = MARKED(SRC_FILE_PDS, "PDS_INSTALLS"),

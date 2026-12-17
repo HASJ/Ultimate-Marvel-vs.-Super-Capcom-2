@@ -61,7 +61,7 @@ None documented. (Dropped: "Azn Mandoo unblockable after an aerial Plasma Field"
 - Sources: Joo (joo-system.md section S. Hayato item 46, bug list line 509); wiki Hayato (section 1).
 - Versions in the sources: not stated.
 - Cause: found in the mod's notes, not by this research: the stock game gave the ground recovery lock only in the routine of the chain's next attack (`chain08_atck`, `src/s_pl12.c:1748`), on each frame while it ran. The knock-away hit (row `0x4a`, `pl12_at_chain_11`) alone ended in a soft knockdown. Confidence: high (the mod's own rule comment, `src/pl_bounce.c:232, 240`).
-- In our build: no for the extra-LP dependence: `ground_hit_rules[]` (`src/pl_bounce.c:240`) and `air_hit_rules[]` (`src/rules/air_hit_rules.h`) give row `0x4a` a hard knockdown on the hit itself.
+- In our build: no for the extra-LP dependence: `ground_hit_rules[]` (`src/rules/ground_hit_rules.h`) and `air_hit_rules[]` (`src/rules/air_hit_rules.h`) give row `0x4a` a hard knockdown on the hit itself.
 - The mod today: covered (docs/balance/capcom/hayato.md, first entry, 2026-12-14).
 - Fix idea: none.
 - Recommendation: **covered**: the mod's rule. The corner-carry OTG from hit 6 is unchanged and not a bug.

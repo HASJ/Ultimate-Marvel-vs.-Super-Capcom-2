@@ -1266,7 +1266,7 @@ change `dm_no` before `dm_tbl` is called:
   allowed), except for a hit a row of `hard_down_rules` names: that one ends hard (`ukemi_flag` 0), and the row can
   drive the fighter to the floor faster than the usual 5 dots a frame.
 - `air_hit_rules` (declared in `src/pl_bounce.c`; its rows are in `src/rules/air_hit_rules.h`, between `AIR_HIT_RULES_BEGIN` and `AIR_HIT_RULES_END`) holds what a hit does
-  to an opponent in the air where that differs from its hit row, and `ground_hit_rules` (the next table, between
+  to an opponent in the air where that differs from its hit row, and `ground_hit_rules` (the next table, rows in `src/rules/ground_hit_rules.h`, between
   `GROUND_HIT_RULES_BEGIN` and `GROUND_HIT_RULES_END`) the same for an opponent standing or crouching. An opponent
   lying down takes neither. A row names the character, the hit row and a `level`: the light version of the move, the
   heavy or both (the attacker's `atck_level`). The stance is the victim's at the hit (`hit_stance`, kept by
