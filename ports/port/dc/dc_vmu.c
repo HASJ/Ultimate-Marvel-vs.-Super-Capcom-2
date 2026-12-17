@@ -8,6 +8,7 @@
 #include <string.h>
 #include <time.h>
 
+#include "../env/host_env.h"
 #include "naomi_host.h"
 #include "naomi_state.h"
 #include "types.h"
@@ -307,13 +308,13 @@ int buInit(int capacity, int drives, void* work, void (*func)(void)) {
     (void)work;
     ndone = 0;
     complete = NULL;
-    present = !netplay_locked && (drives & 1) && !host_saves_off && (getenv("MVC2_FRAMES") == NULL || getenv("MVC2_VMU") != NULL);
+    present = !netplay_locked && (drives & 1) && !host_saves_off && (host_env_str("MVC2_FRAMES") == NULL || host_env_str("MVC2_VMU") != NULL);
     keep = present;
-    later = getenv("MVC2_VMU_LATER") != NULL && atoi(getenv("MVC2_VMU_LATER")) != 0;
+    later = host_env_str("MVC2_VMU_LATER") != NULL && atoi(host_env_str("MVC2_VMU_LATER")) != 0;
     format();
     if (keep) {
         snprintf(path, sizeof path, "%s",
-                 getenv("MVC2_FRAMES") != NULL ? getenv("MVC2_VMU") : host_save_path("vmu_save_A1.bin"));
+                 host_env_str("MVC2_FRAMES") != NULL ? host_env_str("MVC2_VMU") : host_save_path("vmu_save_A1.bin"));
         f = fopen(path, "rb");
         if (f != NULL) {
             if (fread(card, sizeof card, 1, f) != 1) {
