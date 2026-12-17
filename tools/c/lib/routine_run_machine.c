@@ -3824,11 +3824,16 @@ static RrStatus shield_part_move(RrMachine *m, RrWork *ew, RrWork *sw, RrWork *m
  *            rr_spawn_re, Shl38_set,               (0x2f), dm00_01_set, dm00_05_set, dm00_09_set, dm00_06_set (coil);
  *            shl35_03_start, shl2f_02_start,       the rest reaches rr_unknown
  *            dm00_01/05/06/09_set)
+ *
+ * The whole chain is one entry of rr_call_runs (below, before routine_run_call_named): a run answers by setting *answered
+ * and returning its status, and a call it does not take leaves *answered false and returns RS_OK, so the next entry is
+ * tried; the driver ends in rr_unknown.
  */
-RrStatus routine_run_call_named(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out)
+static RrStatus rr_call_chain(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *answered)
 {
     SmapVal sv;
     PyReMatch *sm;
+    *answered = true;
     if (m->grav) {
         bool handled=false;
         RrStatus gs=rr_grav_call(m,name,args,n,out,&handled);
@@ -4994,6 +4999,23 @@ RrStatus routine_run_call_named(RrMachine *m, CalcSym name, const CalcVal *args,
         }
         *out = routine_run_val_work(m->spawned.v[m->spawned.n - 1]);
         return RS_OK;
+    }
+    *answered = false;
+    return RS_OK;
+}
+
+/* The runs of routine_run_call_named, tried in this order (the table above says what each branch is): the first that
+ * answers (sets *handled, or returns an error) is the answer. */
+static const RrCallRun rr_call_runs[] = {
+    rr_call_chain,
+};
+
+RrStatus routine_run_call_named(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out)
+{
+    for (size_t i = 0; i < sizeof rr_call_runs / sizeof *rr_call_runs; i++) {
+        bool handled = false;
+        RrStatus st = rr_call_runs[i](m, name, args, n, out, &handled);
+        if (handled || st != RS_OK) return st;
     }
     return rr_unknown("a call the run does not model: %s", name);
 }

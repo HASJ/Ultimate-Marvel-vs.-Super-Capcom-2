@@ -65,6 +65,14 @@ void rr_snapshot(RrMachine *m, const CalcMap *vars, RrSnap *out);
 void rr_restore(RrMachine *m, const RrSnap *s, CalcMap *vars);
 void rr_snap_free(RrSnap *s);
 
+/* ---- the runs of routine_run_call_named (routine_run_machine.c, routine_run_calls_*.c) ---- */
+
+/* One run of branches of routine_run_call_named, with the signature of rr_grav_call and rr_bee_call: *handled is set
+ * when the run answered the call (its status is the answer, and an error stops the chain), and left false, with RS_OK,
+ * when the call is not one of its own, so the next run is tried. routine_run_call_named tries the table rr_call_runs of
+ * routine_run_machine.c in order and ends in rr_unknown; the order is behaviour (the table above the first run). */
+typedef RrStatus (*RrCallRun)(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled);
+
 /* ---- routine_run_engine.c ---- */
 
 StrList rr_split_semicolons(const char *text);
