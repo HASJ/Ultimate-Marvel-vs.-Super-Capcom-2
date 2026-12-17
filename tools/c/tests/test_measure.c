@@ -275,6 +275,13 @@ static void stamped_results(void)
     measure_results_free(&merged);
     measure_results_free(&fresh);
 
+    /* the game's BUILD line */
+    char *id = measure_build_id(GEN_RES_MAGIC "\nBUILD\tumvsc2-20000529-abc\nRES\t00\tx\tOK\n");
+    CHECK_STR_EQ(id, "umvsc2-20000529-abc");
+    free(id);
+    CHECK(measure_build_id(GEN_RES_MAGIC "\nRES\t00\tx\tOK\n") == NULL); /* a game that predates it */
+    CHECK(measure_build_id("BUILD\t\n") == NULL);
+
     measure_results_free(&plain);
     measure_results_free(&old);
 
@@ -299,6 +306,78 @@ static void stamped_results(void)
     }
     VEC_FREE(&ids);
     free(dir);
+}
+
+/* A game that names its patch: its rows get the stamp of the patch, of the character's data file and of the job line; no stamp
+ * without the BUILD line, or when the data file changed while the batch ran. */
+static MeasureBatchResult build_runner(const char *dist, const char *jobs_name, const char *out_name,
+                                       int64_t timeout, void *context)
+{
+    (void)jobs_name;
+    (void)timeout;
+    const char *change = context; /* NULL, or a data file the "game" rewrites during the run */
+    char *out_path = util_path_join(dist, out_name);
+    gen_outputs_write_text(out_path, GEN_RES_MAGIC "\nBUILD\tumvsc2-test\nRES\t00\tnorm_5lp\tOK\t3\t2\t2\t7\t+4\t+3\t\n");
+    free(out_path);
+    if (change) util_write_text(change, "changed");
+    return (MeasureBatchResult){0, util_xstrdup("")};
+}
+
+static void stamped_orchestration(void)
+{
+    char *dist = util_path_join(test_tmp(), "measure_stamp_dist");
+    char *jobdir = util_path_join(dist, "jobs");
+    char *disc = util_path_join(dist, "disc");
+    char *data = util_path_join(disc, "PL00_DAT.BIN");
+    char *ryu = gen_outputs_char_file(jobdir, 0, ".txt");
+    const char job_line[] = "JOB\tnorm_5lp\tNORM\t5LP\tauto\tclose";
+    char *job_file = NULL;
+    StrBuf file;
+    sb_init(&file);
+    sb_printf(&file, GEN_JOB_MAGIC "\nCHAR\t00\tRyu\n%s\n", job_line);
+    gen_outputs_write_text(ryu, file.s);
+    sb_free(&file);
+    CHECK(util_mkdirs(disc) && util_write_text(data, "abc"));
+    int64_t id = 0;
+    GenCharIds ids = {&id, 1, 1};
+    char *job_hash = measure_job_hash(job_line), *want = NULL;
+    StrBuf expect;
+    sb_init(&expect);
+    sb_printf(&expect, "STAMP\tumvsc2-test\tba7816bf8f01cfea\t%s", job_hash);
+    want = sb_take(&expect);
+
+    MeasureRun run = measure_run(&ids, dist, jobdir, 1, 10, build_runner, NULL, NULL, NULL);
+    CHECK_INT_EQ(run.rows.n, 1);
+    if (run.rows.n == 1) CHECK_STR_EQ(run.rows.v[0].stamp, want); /* sha256("abc") starts ba7816bf8f01cfea */
+    CHECK_INT_EQ(strlen(job_hash), 16);
+    measure_run_free(&run);
+
+    run = measure_run(&ids, dist, jobdir, 1, 10, build_runner, data, NULL, NULL);
+    CHECK_INT_EQ(run.rows.n, 1);
+    if (run.rows.n == 1) CHECK(run.rows.v[0].stamp == NULL); /* the data file changed during the run */
+    measure_run_free(&run);
+
+    CHECK(util_write_text(data, "abc"));
+    size_t calls = 0;
+    run = measure_run(&ids, dist, jobdir, 1, 10, fake_runner, &calls, NULL, NULL);
+    CHECK_INT_EQ(run.rows.n, 1);
+    if (run.rows.n == 1) CHECK(run.rows.v[0].stamp == NULL); /* no BUILD line: an older game */
+    measure_run_free(&run);
+
+    DeleteFileA(data);
+    run = measure_run(&ids, dist, jobdir, 1, 10, build_runner, NULL, NULL, NULL);
+    CHECK_INT_EQ(run.rows.n, 1);
+    if (run.rows.n == 1) CHECK(run.rows.v[0].stamp == NULL); /* no data file to vouch for */
+    measure_run_free(&run);
+
+    free(want);
+    free(job_hash);
+    free(job_file);
+    free(ryu);
+    free(data);
+    free(disc);
+    free(jobdir);
+    free(dist);
 }
 
 static void regen_args(void)
@@ -563,6 +642,7 @@ void suite_measure(void)
     stamped_results();
     summarize();
     orchestration();
+    stamped_orchestration();
     batch_note();
     regen_args();
     measurement_cli();

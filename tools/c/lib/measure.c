@@ -8,6 +8,7 @@
 
 #include "mod_version.h"
 #include "proc.h"
+#include "sha256.h"
 #include "span.h"
 
 const MeasureGroup *measure_find_group(const MeasureGroups *groups, int64_t id)
@@ -439,6 +440,53 @@ StrMap measure_summarize(const StrList *lines)
     return counts;
 }
 
+char *measure_build_id(const char *game_output)
+{
+    StrList lines = util_py_splitlines(game_output, false);
+    char *id = NULL;
+    for (size_t i = 0; i < lines.n && !id; i++) {
+        const char *line = lines.v[i];
+        if (!util_startswith(line, MEASURE_BUILD_TAG "\t")) continue;
+        const char *value = line + sizeof MEASURE_BUILD_TAG;
+        char *field = util_xstrndup(value, strcspn(value, "\t")), *stripped = util_py_strip(field);
+        free(field);
+        if (*stripped) id = stripped;
+        else free(stripped);
+    }
+    strlist_free(&lines);
+    return id;
+}
+
+static char *short_hash_of(const void *data, size_t len)
+{
+    char hex[65];
+    sha256_hex_of(data, len, hex);
+    return util_xstrndup(hex, 16);
+}
+
+char *measure_data_hash(const char *disc, int64_t char_id)
+{
+    char name[48], hex[65];
+    snprintf(name, sizeof name, "PL%02" PRIX64 "_DAT.BIN", char_id);
+    char *path = util_path_join(disc, name);
+    bool ok = sha256_file(path, hex, NULL);
+    free(path);
+    return ok ? util_xstrndup(hex, 16) : NULL;
+}
+
+char *measure_job_hash(const char *job_line)
+{
+    return short_hash_of(job_line, strlen(job_line));
+}
+
+char *measure_stamp_line(const char *patch_id, const char *data_hash, const char *job_hash)
+{
+    StrBuf line;
+    sb_init(&line);
+    sb_printf(&line, MEASURE_STAMP_TAG "\t%s\t%s\t%s", patch_id, data_hash, job_hash);
+    return sb_take(&line);
+}
+
 StrList measure_game_env(void)
 {
     StrList env = proc_env_current();
@@ -590,6 +638,40 @@ static size_t job_count(const MeasureGroup *block)
     return n;
 }
 
+/* Is LINE the job of move MOVE (JOB, the move id, ...)? */
+static bool job_is_for(const char *line, const char *move)
+{
+    if (!util_startswith(line, "JOB\t")) return false;
+    size_t n = strlen(move);
+    return !strncmp(line + 4, move, n) && (line[4 + n] == '\t' || line[4 + n] == 0);
+}
+
+/* The rows a batch measured get a stamp when the game said which patch it ran (its BUILD line, BUILD) and the character's
+ * PLxx_DAT.BIN was the same file before the launch (BEFORE, the hash of each character of GROUP) and after the run: a data file
+ * that changed during the run vouches for nothing. The job hash is of the job line the row was measured with. */
+static void stamp_fresh_rows(MeasureResults *got, const char *build, const MeasureGroups *blocks, const GenCharIds *group,
+                             char *const *before, const char *disc)
+{
+    if (!build) return;
+    for (size_t g = 0; g < group->n; g++) {
+        char *after = measure_data_hash(disc, group->v[g]);
+        bool steady = before[g] && after && !strcmp(before[g], after);
+        const MeasureGroup *block = measure_find_group(blocks, group->v[g]);
+        for (size_t i = 0; steady && i < got->n; i++) {
+            MeasureResult *row = &got->v[i];
+            if (row->char_id != group->v[g]) continue;
+            char *job = NULL;
+            for (size_t j = 1; block && !job && j < block->items.n; j++)
+                if (job_is_for(block->items.v[j], row->move_id)) job = measure_job_hash(block->items.v[j]);
+            char *stamp = measure_stamp_line(build, after, job ? job : "-");
+            free(row->stamp);
+            row->stamp = stamp;
+            free(job);
+        }
+        free(after);
+    }
+}
+
 /* A batch that ended badly (its time limit, a crash) can leave a character with only some of its rows. In a run of
  * whole characters those would replace the character's file and its other rows would be lost, so such a character
  * gives no rows this time, its earlier rows stay, and a problem says so. A character with every row, or with none, is
@@ -631,6 +713,9 @@ static void measure_group(const MeasureGroups *blocks, const GenCharIds *group, 
     char *jobs_path = util_path_join(dist, jobs_name), *out_path = util_path_join(dist, out_name);
     char *names = batch_names(group);
     char *jobs = measure_batch_text(blocks, group);
+    char *disc = util_path_join(dist, "disc");
+    char **data_before = util_xcalloc(group->n, sizeof *data_before);
+    for (size_t i = 0; i < group->n; i++) data_before[i] = measure_data_hash(disc, group->v[i]);
     gen_outputs_write_text(jobs_path, jobs);
     free(jobs);
     remove_if_present(out_path);
@@ -644,7 +729,13 @@ static void measure_group(const MeasureGroups *blocks, const GenCharIds *group, 
     remove_if_present(out_path);
     if (!out) util_die("cannot read %s", out_path);
     MeasureResults got = measure_parse_results(out);
+    char *build = measure_build_id(out);
     free(out);
+    stamp_fresh_rows(&got, build, blocks, group, data_before, disc);
+    free(build);
+    free(disc);
+    for (size_t i = 0; i < group->n; i++) free(data_before[i]);
+    free(data_before);
     char *counts = counts_repr(&got);
     printf("batch %zu: rc=%d rows=%zu %s %s\n", batch_index, result.code, got.n, counts, result.note);
     fflush(stdout);

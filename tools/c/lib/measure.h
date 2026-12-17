@@ -69,6 +69,18 @@ char *measure_render_results(const MeasureResults *rows);
 StrMap measure_summarize(const StrList *lines);
 
 #define MEASURE_STAMP_TAG "STAMP"
+#define MEASURE_BUILD_TAG "BUILD"
+
+/* The patch id on the BUILD line the game writes after its MVC2MRES line (training_measure_run_cli), malloc'ed; NULL when the
+ * text has none (a game that predates it). */
+char *measure_build_id(const char *game_output);
+/* The first 16 hex digits of the sha256 of DISC/PLxx_DAT.BIN (the file the game reads: the disc folder is DIST/disc), malloc'ed;
+ * NULL when it cannot be read. */
+char *measure_data_hash(const char *disc, int64_t char_id);
+/* The first 16 hex digits of the sha256 of a job line, malloc'ed. */
+char *measure_job_hash(const char *job_line);
+/* `STAMP<TAB>patch id<TAB>data hash<TAB>job hash`, malloc'ed. */
+char *measure_stamp_line(const char *patch_id, const char *data_hash, const char *job_hash);
 
 /* What measure_run_batch gives the game beyond measure_game_env; its CONTEXT, which may be NULL (nothing more). */
 typedef struct {
