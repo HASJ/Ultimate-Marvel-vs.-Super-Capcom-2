@@ -471,11 +471,13 @@ static int physical_cores(void)
 /* What a parallel run gives its children as MVC2_GEN_JOBS (the jobs of a gen_movelists run started without --jobs, see
  * cmd/gen_movelists.c) when the caller's environment does not set it: the suites that run gen_movelists (pages_generated's
  * store, pages_changed) would each start its default 4 processes beside the run's own children, several times more busy
- * processes than the machine has cores. Twice the physical cores shared between the children, at least 2 (pages_changed
- * needs a run with children) and at most 4 (gen_movelists' own default). */
+ * processes than the machine has cores. Three times the physical cores shared between the children, at least 2
+ * (pages_changed needs a run with children) and at most 4 (gen_movelists' own default): at four workers on four cores, 3
+ * took the longest pages_changed part from 177 and 193 s to 136 and 142 s and the whole tools run from 335 to 320 s on
+ * average (2026-12-16, two each, alternated), since the other children leave some cores free while its builds run. */
 static int nested_gen_jobs(int jobs)
 {
-    int n = 2 * physical_cores() / (jobs > 0 ? jobs : 1);
+    int n = 3 * physical_cores() / (jobs > 0 ? jobs : 1);
     return n < 2 ? 2 : n > 4 ? 4 : n;
 }
 
