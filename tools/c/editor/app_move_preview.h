@@ -1,5 +1,5 @@
-/* app_move_preview.h: the section of app.h that the banner below names. app.h includes it, at its end, and nothing else
- * does: it needs App and the types above struct App. */
+/* app_move_preview.h: what other files use of app_move_preview.c (the banner below says what it is). Only app.h
+ * includes it: it needs App and the types above struct App. */
 #ifndef MVC2EDITOR_APP_MOVE_PREVIEW_H
 #define MVC2EDITOR_APP_MOVE_PREVIEW_H
 

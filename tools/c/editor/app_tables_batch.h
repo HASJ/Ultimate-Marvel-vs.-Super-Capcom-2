@@ -1,5 +1,5 @@
-/* app_tables_batch.h: the section of app.h that the banner below names. app.h includes it, at the place the section
- * stood, and nothing else does: it needs App and the types above struct App. */
+/* app_tables_batch.h: what other files use of app_tables_batch.c (the banner below says what it is). Only app.h
+ * includes it: it needs App and the types above struct App. */
 #ifndef MVC2EDITOR_APP_TABLES_BATCH_H
 #define MVC2EDITOR_APP_TABLES_BATCH_H
 

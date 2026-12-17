@@ -1,5 +1,5 @@
-/* app_sprites.h: the section of app.h that the banner below names. app.h includes it, at the place the section
- * stood, and nothing else does: it needs App and the types above struct App. */
+/* app_sprites.h: what other files use of app_sprites.c (the banner below says what it is). Only app.h
+ * includes it: it needs App and the types above struct App. */
 #ifndef MVC2EDITOR_APP_SPRITES_H
 #define MVC2EDITOR_APP_SPRITES_H
 

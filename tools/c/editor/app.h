@@ -10,10 +10,16 @@
  * menu entry, toolbar button and key calls its section's function, through app_cannot.c's app_cmd_* where the command
  * needs the Move workspace or a selection (a command that cannot act says why and offers the way).
  *
- * The other sections each have one C file (the port plan's table) and declare their fields in their own
- * app_<section>_fields.inc (char_panel_fields.inc for char_panel.c), included inside struct App below. The state of
- * __init__ and the variables of _init_vars are app_vars_fields.inc, set by app_vars_init. Every section has a free
- * hook, app_<section>_free, which app_free runs (the stage 6 sections first, stage 3 last), then app_vars_free.
+ * The other sections each have one C file (the port plan's table), app_<section>.c (char_panel.c for the Character
+ * workspace), and declare the functions they share in their own app_<section>.h (char_panel.h), which this file
+ * includes after struct App, and their fields, where the section keeps state in struct App, in their own
+ * app_<section>_fields.inc (char_panel_fields.inc), included inside struct App below. The exceptions: app_shell,
+ * app_baseline, app_move_preview and app_mutation have no fields file; app_pds's, app_pds_fields.inc, comes through
+ * app_vars_fields.inc; app_areas.h, app_fields.h and app_test_journal.h are stand-alone headers outside this one. A
+ * section header needs App and the types above struct App, so only this file includes it (each says so, with an
+ * #error). The state of __init__ and the variables of _init_vars are app_vars_fields.inc, set by
+ * app_vars_init. Every section has a free hook, app_<section>_free, which app_free runs (the stage 6 sections first,
+ * stage 3 last), then app_vars_free.
  *
  * Where the C differs from the Python:
  *   - _on_theme catches Tk errors from the three Move workspace refreshes with a local util_die hook;
