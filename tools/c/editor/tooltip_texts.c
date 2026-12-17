@@ -1018,9 +1018,14 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     },
     {
         "ov_setup",
-        "Measure setup tokens, comma separated: close, mid, left, air:N, gauge:N, charge_back:N, pre:<input>|<frame"
-        "s or wait_act>, form:<id> (the character first changes to that form, for example form:dark), non_attack, s"
-        "kip. Empty uses the automatic recipe.",
+        "Measure setup tokens, comma separated (the list is ports/port/training/training_measure_fmt.h). Placement: close, mid,"
+        " left, swap, gap:N, close_in. Jump and charge: air:N, air_fwd:N, charge_back:N, charge_down:N. Gauge: gauge:N, gauge_off."
+        " Before the move: pre:<input>|<frames or wait_act> (';' stands for ',' inside the input), form:dark (Sakura's dark form;"
+        " the other forms are entered by their own pre:). Kind of row: non_attack, skip, probe, contact_move, point_blank, no_idle."
+        " Variants and probes: range:near, range:far, p2:<digit>, tail:N, guard:N, dummy:<opt>:<val>, p2tag:<n>:<len>,"
+        " p2mash:<n>:<len>, p2pbgc:<delay>:<len>:<keys>, p2at:<tick>:<keys>:<len>, cs:<kind>:<a>:<b>, dash_at:N, dash_again:N,"
+        " control_phase:N, control_entry. A token not in this list is refused (the job's status is BAD_SETUP). Empty uses the"
+        " automatic recipe.",
     },
     {
         "ov_non_attack",

@@ -21,7 +21,7 @@
  },
  "11:sp_stars:HP": {
   "cause": "The measurement is the whiff pass from the wide gap (note far_whiff), where no contact cuts the move; before, it was read from the contact pass. The move keeps its attack box for 32 ticks. The model counts the box rows of its animation (4) and reads no exit for the move. Closes with entry 4.3b (the exit of finding R6, Cause 3).",
-  "source": "ports/port/training/training_measure.c:1662-1690",
+  "source": "ports/port/training/training_measure.c (tm_measure_job_passes, the far whiff pass)",
   "kind": "residual"
  },
  "11:sp_stars:LP": {

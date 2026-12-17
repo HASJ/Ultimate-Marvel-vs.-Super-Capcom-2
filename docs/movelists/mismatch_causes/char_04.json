@@ -1,7 +1,7 @@
 {
  "04:norm_5mp": {
-  "cause": "The chain job's 5LP hits from the 120 gap (training_measure.c:979-980) and the 5MP is pressed after it. The 5MP's first box row (box 18, two ticks) lies above the top of the standing dummy's hurt boxes, so the hit lands on the third active tick with box 19: two ticks more advantage on hit and on block than the model, which counts from the first active tick.",
-  "source": "ports/port/training/training_measure.c:979-980,1438-1439,592-628; PL04_DAT.BIN animation 7:1 rows t5 (box 18, 2 ticks) and t7 (box 19)",
+  "cause": "The chain job's 5LP hits from the 120 gap (tm_chain_press in training_measure_input.c) and the 5MP is pressed after it. The 5MP's first box row (box 18, two ticks) lies above the top of the standing dummy's hurt boxes, so the hit lands on the third active tick with box 19: two ticks more advantage on hit and on block than the model, which counts from the first active tick.",
+  "source": "ports/port/training/training_measure_input.c (tm_chain_press, tm_chain_out) and training_measure.c (tm_run_pass); PL04_DAT.BIN animation 7:1 rows t5 (box 18, 2 ticks) and t7 (box 19)",
   "kind": "situational"
  },
  "04:sp_illusion:*": {
@@ -10,8 +10,8 @@
   "kind": "residual"
  },
  "04:sp_magic:*": {
-  "cause": "On a whiff Anakaris's Pharaoh Magic fires one shl04_01 orb, waits in magic_wait until timer1 runs out and plays its ending, and the row computes 201 frames for that path. In magic_wait a set hit_flag sends the routine back to the shot step with timer1 = 43 (src/s_pl04.c:1547-1550), the shot step fires another orb while timer0 is below 4 (src/s_pl04.c:1509,1523), and shl04_01 sets pl_w->hit_flag = HR_HIT on contact (src/shl04_01.c:219-223). The job carries non_attack, so the harness runs one pass at far 0 with the guard off and stores the busy time, from the first frame P1 cannot act until it can again (ports/port/training/training_measure.c:1690-1706). In that pass the leading HK hits the dummy at trace line 83, the hyper's animation 16:00 starts at line 112, the dummy is in hit stop at lines 163, 195, 268 and 341 while 16:00 plays, the ending 16:02 starts at line 415, and P1 can act again at line 440, 350 frames after the first busy frame.",
-  "source": "src/s_pl04.c:1500-1560; src/shl04_01.c:216-226; ports/port/training/training_measure.c:1690-1706; .superpowers/sdd/2026-11-24-movelist-mismatch-fixes/traces-9a/trace-04.txt:83,112,163,195,268,341,415,440",
+  "cause": "On a whiff Anakaris's Pharaoh Magic fires one shl04_01 orb, waits in magic_wait until timer1 runs out and plays its ending, and the row computes 201 frames for that path. In magic_wait a set hit_flag sends the routine back to the shot step with timer1 = 43 (src/s_pl04.c:1547-1550), the shot step fires another orb while timer0 is below 4 (src/s_pl04.c:1509,1523), and shl04_01 sets pl_w->hit_flag = HR_HIT on contact (src/shl04_01.c:219-223). The job carries non_attack, so the harness runs one pass at far 0 with the guard off and stores the busy time, from the first frame P1 cannot act until it can again (ports/port/training/training_measure.c (tm_measure_job_passes, the non_attack pass)). In that pass the leading HK hits the dummy at trace line 83, the hyper's animation 16:00 starts at line 112, the dummy is in hit stop at lines 163, 195, 268 and 341 while 16:00 plays, the ending 16:02 starts at line 415, and P1 can act again at line 440, 350 frames after the first busy frame.",
+  "source": "src/s_pl04.c:1500-1560; src/shl04_01.c:216-226; ports/port/training/training_measure.c (tm_measure_job_passes, the non_attack pass); .superpowers/sdd/2026-11-24-movelist-mismatch-fixes/traces-9a/trace-04.txt:83,112,163,195,268,341,415,440",
   "kind": "situational"
  }
 }

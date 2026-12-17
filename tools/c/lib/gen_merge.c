@@ -20,17 +20,17 @@ static void read_measurements(const char *path, GenMeasurements *out)
     for (size_t i = 1; i < lines.n; i++) {
         StrList fields = util_py_split(lines.v[i], "\t");
         if (!strcmp(fields.v[0], "RES")) {
-            while (fields.n < 13) strlist_push(&fields, "");
+            while (fields.n < TM_RES_FIELDS) strlist_push(&fields, "");
             int64_t id;
-            if (!util_py_int(fields.v[1], 16, &id)) util_die("%s:%zu: invalid character id", path, i + 1);
+            if (!util_py_int(fields.v[TM_RES_CHAR], 16, &id)) util_die("%s:%zu: invalid character id", path, i + 1);
             GenMeasured item = {
                 .char_id = id,
-                .move_id = fields.v[2], .status = fields.v[3], .st = fields.v[4],
-                .act = fields.v[5], .act_hits = fields.v[6], .rec = fields.v[7],
-                .hit = fields.v[8], .blk = fields.v[9], .note = fields.v[10], .air = fields.v[11],
-                .down = fields.v[12],
+                .move_id = fields.v[TM_RES_MOVE], .status = fields.v[TM_RES_STATUS], .st = fields.v[TM_RES_ST],
+                .act = fields.v[TM_RES_ACT], .act_hits = fields.v[TM_RES_ACT_HITS], .rec = fields.v[TM_RES_REC],
+                .hit = fields.v[TM_RES_HIT], .blk = fields.v[TM_RES_BLK], .note = fields.v[TM_RES_NOTE],
+                .air = fields.v[TM_RES_AIR], .down = fields.v[TM_RES_DOWN],
             };
-            for (size_t j = 2; j <= 12; j++) fields.v[j] = NULL;
+            for (size_t j = TM_RES_MOVE; j < TM_RES_FIELDS; j++) fields.v[j] = NULL;
             VEC_PUSH(out, item);
         }
         strlist_free(&fields);

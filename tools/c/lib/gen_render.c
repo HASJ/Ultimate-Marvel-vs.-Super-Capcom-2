@@ -258,8 +258,14 @@ char *gen_render_jobs(const GenCharPage *page)
         if (!*input) continue;
         char *move = gen_render_clean(row->move_id);
         char *clean_input = gen_render_clean(input);
+        /* every setup a job file holds passes here: the builders, the overrides' own setup text, the editor's field. The harness
+           refuses a setup with a token it does not read (a typo would measure another situation), so the job file never holds one */
+        char why[160];
+        if (!training_measure_setup_check(row->setup, why, sizeof why)) {
+            util_die("%s: job %s: %s (setup \"%s\")", page->name, move, why, row->setup);
+        }
         sb_printf(&out, "JOB\t%s\t%s\t%s\t%s\t%s\n", move, row->sec, clean_input,
-                  !strcmp(row->setup, "skip") ? "none" : row->guard, row->setup);
+                  !strcmp(row->setup, TM_TOK_SKIP) ? "none" : row->guard, row->setup);
         free(clean_input);
         free(move);
     }

@@ -283,8 +283,9 @@ static void test_command_pages(const GenBuildOptions *options)
         if (test->char_id == 0x01) {
             const GenRow *lariat = find_row(&page, "sp_lariat@mecha:*");
             const GenRow *quick = find_row(&page, "sp_qlariat@mecha:*");
-            CHECK(lariat && strstr(lariat->setup, "pre:421+LK|wait_act,form:mecha"));
-            CHECK(quick && strstr(quick->setup, "pre:421+LK|wait_act,form:mecha"));
+            /* the mecha rows enter the form by their own pre: token; form:mecha is no token of the harness (training_measure_fmt.h) */
+            CHECK(lariat && strstr(lariat->setup, "pre:421+LK|wait_act") && !strstr(lariat->setup, "form:"));
+            CHECK(quick && strstr(quick->setup, "pre:421+LK|wait_act") && !strstr(quick->setup, "form:"));
         } else if (test->char_id == 0x2e) {
             const GenRow *air = find_row(&page, "cmd_j_8hp");
             CHECK(air && !strcmp(air->measure_input, "j.8HP") && !strcmp(air->setup, "close,air:12"));

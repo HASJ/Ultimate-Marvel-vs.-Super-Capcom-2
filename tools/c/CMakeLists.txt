@@ -19,6 +19,9 @@ add_compile_options(-mfpmath=sse -msse2)
 file(GLOB MVC2TOOLS_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/lib/*.c)
 add_library(mvc2tools STATIC ${MVC2TOOLS_SOURCES})
 target_include_directories(mvc2tools PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/lib)
+# training_measure_fmt.h, the names the measuring harness and the job writers share (it includes nothing from the port).
+# It lives in ports/port/training, not ports/port/include, so the game id does not move with it.
+target_include_directories(mvc2tools PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/../../ports/port/training)
 
 # PCRE2 (10.49, in the MSYS2 mingw32 toolchain), linked statically so no libpcre2-8-0.dll is needed at run time.
 # Only lib/pyre.c uses it; pyre.h hides it. The exact name libpcre2-8.a keeps find_library off the DLL import library.

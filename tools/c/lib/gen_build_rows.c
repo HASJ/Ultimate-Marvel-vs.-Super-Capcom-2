@@ -283,10 +283,10 @@ char *gen_build_combine_inputs(const char *command, const StrList *alternatives)
 
 char *gen_build_setup_for(const char *command, bool air, bool hyper, const char *distance, bool high)
 {
-    const char *charge = util_startswith(command, "[4]") ? ",charge_back:50" :
-                         util_startswith(command, "[2]") ? ",charge_down:50" : "";
-    return format("%s%s%s%s", distance, air ? (high ? ",air:30" : ",air:12") : "",
-                  charge, hyper ? ",gauge:3" : "");
+    const char *charge = util_startswith(command, "[4]") ? "," TM_TOK_CHARGE_BACK "50" :
+                         util_startswith(command, "[2]") ? "," TM_TOK_CHARGE_DOWN "50" : "";
+    return format("%s%s%s%s", distance, air ? (high ? "," TM_TOK_AIR "30" : "," TM_TOK_AIR "12") : "",
+                  charge, hyper ? "," TM_TOK_GAUGE "3" : "");
 }
 
 bool gen_build_presses_in_move(const char *input)
@@ -572,8 +572,8 @@ static void build_normals(BuildPage *build, const PyJson *over, const FdPlainNor
                 recipe(&row, "norm", air, &extra);
                 json_flag(row.recipe, "code_timed", code_timed);
                 recipe_nml(&row, &nml);
-                char *setup = gen_build_setup_for("", air, false, "close", false);
-                take(&row.setup, format("%s,range:%s", setup, variant->name));
+                char *setup = gen_build_setup_for("", air, false, TM_TOK_CLOSE, false);
+                take(&row.setup, format("%s," TM_TOK_RANGE "%s", setup, variant->name));
                 free(setup);
                 if (code_timed) mark_code_timed(&row);
                 VEC_PUSH(rows, row);
@@ -597,11 +597,11 @@ static void build_normals(BuildPage *build, const PyJson *over, const FdPlainNor
                     fill_row(build, &row, &state, 1, atck, air, &opts);
                     recipe(&row, "norm", air, &extra);
                     recipe_nml(&row, &nml);
-                    take(&row.setup, gen_build_setup_for("", air, false, "close", false));
+                    take(&row.setup, gen_build_setup_for("", air, false, TM_TOK_CLOSE, false));
                     if (!strcmp(row.src, "-")) {
                         drop_list(&row.props, "Invuln", true);
                         save_columns(&row);
-                        replace(&row.setup, "skip");
+                        replace(&row.setup, TM_TOK_SKIP);
                     }
                     VEC_PUSH(rows, row);
                 }
@@ -664,7 +664,7 @@ static void build_command_normals(BuildPage *build, const PyJson *over, const Fd
         fill_row(build, &row, &state, 1, (GenOptionalInt){cn->has_atck_no, cn->atck_no}, air, &opts);
         recipe(&row, "cmd", air, &extra);
         recipe_nml(&row, opts.nml);
-        take(&row.setup, gen_build_setup_for(cn->command, air, false, "close", !strcmp(cn->condition, "high")));
+        take(&row.setup, gen_build_setup_for(cn->command, air, false, TM_TOK_CLOSE, !strcmp(cn->condition, "high")));
         if (!strcmp(row.src, "-")) replace(&row.guard, "auto");
         put_command(&commands, &row, false);
         strlist_free(&extra);
@@ -702,10 +702,10 @@ static void build_command_normals(BuildPage *build, const PyJson *over, const Fd
         recipe_nml(&row, opts.nml);
         const char *setup = str_or(get(measure, "setup"), NULL);
         take(&row.setup, setup ? util_xstrdup(setup) : gen_build_setup_for(cmd, air, false,
-                         string(get(measure, "distance"), "close"), false));
+                         string(get(measure, "distance"), TM_TOK_CLOSE), false));
         if (!strcmp(row.src, "-")) {
             if (truth(get(measure, "distance")) || setup) replace(&row.guard, "auto");
-            else replace(&row.setup, "skip");
+            else replace(&row.setup, TM_TOK_SKIP);
         }
         put_command(&commands, &row, true);
         pyjson_free(routine_overrides);
@@ -744,7 +744,7 @@ static void build_combo_rows(BuildPage *build, const FdTargetComboVec *combos, c
         opts.extra_props = &extra;
         fill_row(build, &row, &state, 1, atck, false, &opts);
         recipe(&row, "combo", false, &extra);
-        replace(&row.setup, "skip");
+        replace(&row.setup, TM_TOK_SKIP);
         VEC_PUSH(&row.notes, format("%s: the timing is the last hit's (the whole route is not measured)", combo->notation));
         unique_move_id(&row, &seen);
         VEC_PUSH(rows, row);
@@ -759,7 +759,7 @@ static void build_throw_rows(const FdExtraThrowVec *throws, const PyJson *names,
         GenRow row = command_row(str_or(get(names, t->command), t->name), t->command);
         take(&row.move_id, cmd_id("throw_", t->command));
         take(&row.measure_input, measure_command(t->command));
-        replace(&row.setup, "skip");
+        replace(&row.setup, TM_TOK_SKIP);
         strlist_push(&row.props, "Throw");
         save_columns(&row);
         json_string(row.recipe, "kind", "throw");
@@ -826,9 +826,9 @@ static void force_non_attack(GenRow *row, const FdPlDatCharData *data, const PyJ
     replace(&row->guard, "none");
     StrList current = util_py_split(row->setup, ","), next = {0};
     for (size_t i = 0; i < current.n; i++) {
-        if (strcmp(current.v[i], "non_attack") && strcmp(current.v[i], "skip")) strlist_push(&next, current.v[i]);
+        if (strcmp(current.v[i], TM_TOK_NON_ATTACK) && strcmp(current.v[i], TM_TOK_SKIP)) strlist_push(&next, current.v[i]);
     }
-    strlist_push(&next, "non_attack");
+    strlist_push(&next, TM_TOK_NON_ATTACK);
     take(&row->setup, strlist_join(&next, ","));
     strlist_free(&next);
     strlist_free(&current);
@@ -890,10 +890,10 @@ static void build_followups(BuildPage *build, const GenRow *parent, const PyJson
         json_string(row.recipe, "parent", parent_id);
         row.unused = truth(get(follow, "skip"));
         replace(&row.measure_input, str_or(get(measure, "input"), ""));
-        replace(&row.setup, str_or(get(measure, "setup"), "left"));
+        replace(&row.setup, str_or(get(measure, "setup"), TM_TOK_LEFT));
         if (non_attack) force_non_attack(&row, build->data, opts.busy_timer, opts.freeze);
         if (row.unused || (!strcmp(row.src, "-") && !row.non_attack)) {
-            replace(&row.setup, "skip");
+            replace(&row.setup, TM_TOK_SKIP);
             replace(&row.guard, "none");
             if (strcmp(row.src, "-")) save_columns(&row);
         }
@@ -1129,7 +1129,7 @@ static GenBuildInput move_input(const McMove *move, const char *version, bool hy
 static GenOptionalInt move_facing(const PyJson *over)
 {
     StrList setup = util_py_split(string(get(over, "setup"), ""), ",");
-    bool left = has_text(&setup, "left") || !strcmp(string(get(over, "distance"), ""), "left");
+    bool left = has_text(&setup, TM_TOK_LEFT) || !strcmp(string(get(over, "distance"), ""), TM_TOK_LEFT);
     strlist_free(&setup);
     return (GenOptionalInt){!left, !left};
 }
@@ -1180,10 +1180,10 @@ static BuiltVersion build_version(BuildPage *build, const BuildMove *info, const
     fill_row(build, &row, states.v, states.n, atck, info->air, &opts);
     replace(&row.measure_input, measure);
     take(&row.setup, gen_build_setup_for(m->command, info->air, info->hyper,
-                                        string(get(over, "distance"), row.non_attack ? "mid" : "close"), false));
+                                        string(get(over, "distance"), row.non_attack ? TM_TOK_MID : TM_TOK_CLOSE), false));
     if (row.non_attack) {
         replace(&row.guard, "none");
-        take(&row.setup, format("%s,non_attack", row.setup));
+        take(&row.setup, format("%s," TM_TOK_NON_ATTACK, row.setup));
     }
 
     bool attack = truth(get(over, "attack"));
@@ -1194,7 +1194,7 @@ static BuiltVersion build_version(BuildPage *build, const BuildMove *info, const
         replace(&row.rec, "-");
         replace(&row.guard, "auto");
         take(&row.setup, gen_build_setup_for(m->command, info->air, info->hyper,
-                                            string(get(over, "distance"), "close"), false));
+                                            string(get(over, "distance"), TM_TOK_CLOSE), false));
         save_columns(&row);
     }
     row.timers = list_copy(info->timers);
@@ -1226,11 +1226,15 @@ static BuiltVersion build_version(BuildPage *build, const BuildMove *info, const
     if (non_attack) force_non_attack(&row, build->data, opts.busy_timer, opts.freeze);
     if (truth(get(info->over, "skip"))) {
         row.unused = true;
-        replace(&row.setup, "skip");
+        replace(&row.setup, TM_TOK_SKIP);
         replace(&row.guard, "none");
         forced = false;
     }
-    if (*info->entered && strcmp(row.setup, "skip")) take(&row.setup, format("%s,form:%s", row.setup, info->entered));
+    /* form:<id> only for a form the harness enters (training_measure_form_known): the other forms (Zangief's mecha, Juggernaut's
+       giant) are entered by the move's own pre: token, and a form:mecha the harness does not read is an unknown token */
+    if (*info->entered && strcmp(row.setup, TM_TOK_SKIP) && training_measure_form_known(info->entered, strlen(info->entered))) {
+        take(&row.setup, format("%s," TM_TOK_FORM "%s", row.setup, info->entered));
+    }
     pyjson_free(routines);
     VEC_FREE(&states);
     free(inputs.display);
@@ -1258,7 +1262,7 @@ static void add_version(BuildRows *rows, BuiltVersion *version, const McMove *mo
     take(&row->move_id, format("%s:%s", move->key, key));
     unique_move_id(row, seen);
     if (!strcmp(row->src, "-") && !version->forced) {
-        replace(&row->setup, "skip");
+        replace(&row->setup, TM_TOK_SKIP);
         replace(&row->guard, "none");
     }
     VEC_PUSH(rows, *row);

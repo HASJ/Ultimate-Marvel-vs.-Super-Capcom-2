@@ -11,22 +11,22 @@
  },
  "1e:sp_jtatsumaki:HK": {
   "cause": "Akuma's Tatsumaki Zankuukyaku in the air keeps the jump's vertical speed and gravity (the init only adds to spd.x), spins a counted number of turns and ends on the floor, which the spin and the fall both test, and then plays Jump 1:3, 6 ticks, on the floor. So the move ends where the jump started by the job (air:12) reaches the floor: the measured totals are 40 ticks for both strengths (33 + 7 here), and the active time runs to the landing when the spin is still on. The routine run stops at jtatsumaki_init's branch on the jump's spd.x (line 1509), which it does not hold, so the row keeps the first animation's own 7/3/9 against the measured 7/27(9)/7.",
-  "source": "src/s_pl1e.c:1498-1519; src/s_pl1e.c:1522-1546; src/s_pl1e.c:1549-1568; ports/port/training/training_measure.c:1028-1031; tools/move_editor/frame_data.py:698-700",
+  "source": "src/s_pl1e.c:1498-1519; src/s_pl1e.c:1522-1546; src/s_pl1e.c:1549-1568; ports/port/training/training_measure_setup.c (tm_reset_and_setup, the air: token); tools/move_editor/frame_data.py:698-700",
   "kind": "situational"
  },
  "1e:sp_jtatsumaki:LK": {
   "cause": "Akuma's Tatsumaki Zankuukyaku in the air keeps the jump's vertical speed and gravity (the init only adds to spd.x), spins a counted number of turns and ends on the floor, which the spin and the fall both test, and then plays Jump 1:3, 6 ticks, on the floor. So the move ends where the jump started by the job (air:12) reaches the floor: the measured totals are 40 ticks for both strengths (21 + 19 here), and the active time runs to the landing when the spin is still on. The routine run stops at jtatsumaki_init's branch on the jump's spd.x (line 1509), which it does not hold, so the row keeps the first animation's own 7/3/9 against the measured 7/15(6)/19.",
-  "source": "src/s_pl1e.c:1498-1519; src/s_pl1e.c:1522-1546; src/s_pl1e.c:1549-1568; ports/port/training/training_measure.c:1028-1031; tools/move_editor/frame_data.py:698-700",
+  "source": "src/s_pl1e.c:1498-1519; src/s_pl1e.c:1522-1546; src/s_pl1e.c:1549-1568; ports/port/training/training_measure_setup.c (tm_reset_and_setup, the air: token); tools/move_editor/frame_data.py:698-700",
   "kind": "situational"
  },
  "1e:sp_kuujin:HK": {
   "cause": "Akuma's Tenma Kuujinkyaku HK holds still while cg_type is set (kuujin_move moves him only when it is clear), so the dive at DOT_Y(8) a call starts with the box row of 21:26 at call 17, and its END mark loops box 46 until pos.y reaches the floor, where kuujin_move sets 21:28; kuujin_end steps its 12 ticks up to three times a call, the 4 of recovery measured. The time to the floor depends on the height of the jump, which the job sets with air:12: from that height the box lasts 11 ticks, as it does for LK. The routine run stops at kuujin_move's float compare against ground_y, so the row counts the box row of 21:26 once (3).",
-  "source": "src/s_pl1e.c:2467-2575; src/pl_char.c:101-106; ports/port/training/training_measure.c:1028-1031; tools/gen_movelists.py:796-813",
+  "source": "src/s_pl1e.c:2467-2575; src/pl_char.c:101-106; ports/port/training/training_measure_setup.c (tm_reset_and_setup, the air: token); tools/gen_movelists.py:796-813",
   "kind": "situational"
  },
  "1e:sp_kuujin:LK": {
   "cause": "Akuma's Tenma Kuujinkyaku LK holds still while cg_type is set (kuujin_move moves him only when it is clear), so the dive at DOT_Y(8) a call starts with the box row of 21:25 at call 13, and its END mark loops box 46 until pos.y reaches the floor, where kuujin_move sets 21:27, the 12 ticks of recovery measured. The time to the floor depends on the height of the jump, which the job sets with air:12: from that height the box lasts 11 ticks, and HK, which holds the same height until call 17, also takes 11. The routine run stops at kuujin_move's float compare against ground_y, so the row counts the box row of 21:25 once (6).",
-  "source": "src/s_pl1e.c:2467-2575; src/pl_char.c:101-106; ports/port/training/training_measure.c:1028-1031; tools/gen_movelists.py:796-813",
+  "source": "src/s_pl1e.c:2467-2575; src/pl_char.c:101-106; ports/port/training/training_measure_setup.c (tm_reset_and_setup, the air: token); tools/gen_movelists.py:796-813",
   "kind": "situational"
  }
 }

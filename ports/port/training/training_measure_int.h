@@ -1,0 +1,256 @@
+/*
+ * training_measure_int.h  What the files of the measuring harness share (private to ports/port/training).
+ *
+ * training_measure.c (the passes and the observation), training_measure_input.c (the input tokens), training_measure_setup.c
+ * (the setup tokens) and training_measure_io.c (the job and results files) all work on one run's state, TM_CTX: one struct in
+ * place of the file-level variables the harness had in one file. The names of the job and results files, and the setup
+ * tokens, are in training_measure_fmt.h.
+ */
+
+#ifndef MVC2_TRAINING_MEASURE_INT_H
+#define MVC2_TRAINING_MEASURE_INT_H
+
+#include <stdint.h>
+#include <stdio.h>
+
+#include "frame_meter.h"
+#include "training.h"
+#include "training_measure_fmt.h"
+
+#define TM_FIELD TM_SETUP_FIELD
+#define TM_PASS_FRAMES 300
+#define TM_PASS_FRAMES_BUSY 600
+#define TM_PASS_FRAMES_HYPER (TM_PASS_FRAMES + TM_PASS_FRAMES_BUSY)
+#define TM_ACCEPT_FRAMES 45
+#define TM_CHARGE_FRAMES 50
+#define TM_AIR_DY 4.0f      /* P1 is in the air when it is this far above P2, who stands on the floor (stage units) */
+#define TM_P1_DY(p1, p2) (g_tm.air_dummy ? (p1)->y : (p1)->y - (p2)->y)
+#define TM_HOVER_Y 8
+#define TM_ACT_GUARD 18     /* N_GUARD: routine_2 3 is the advancing guard's push on the ground (src/pl_main.c act_guard_back) */
+#define TM_ACT_AIR_GUARD 19 /* N_AIR_GUARD: routine_2 2 is the push in the air (act_air_guard_back) */
+#define TM_ACT_SUPER 29     /* N_SUPER (include/pl_def.h): every hyper's routine is entered through act_st_set(pl_w, N_SUPER) (src/pl_main.c:1573) */
+#define TM_EARLY_DELAY 8    /* the proof pass of a box that was still on when P1 landed: the air attack pressed this many frames after the jump */
+#define TM_P2AT_MAX 48
+
+/* The range:near / range:far placement (training_measure_setup.c), also read by the passes. */
+#define TM_RANGE_NONE 0
+#define TM_RANGE_NEAR 1
+#define TM_RANGE_FAR  2
+#define TM_RANGE_FAR_GAP   188.5f /* a contact pass: just beyond the 186.67 limit (the walk goes 1.6 units a frame and stops at the first gap >= this; 188.5 ends at 190.1). A chained far normal is pressed a few frames after the light one, and the gap shrinks by then: at 186.9 it came out near */
+#define TM_RANGE_NEAR_GAP  176.0f /* a whiff pass: just inside the limit, as far from P2 as the near variant can stand */
+
+
+/* far = 1 is the whiff pass (the center placement, a 427 gap); TM_FAR_APART is the same with P1 then walked back to the widest gap
+   the screen allows, for a move whose body reaches P2 from 427 (see tm_measure_job_passes) */
+#define TM_FAR_APART 2
+/* the widest gap a pass walks to: the screen keeps each fighter within 285 stage units of its center (src/pl_sub.c:1158,1167), so
+   two fighters stand at most 570 apart, and one that outruns the camera is put into a dash (stage_end_l, src/pl_sub.c:1206), so the
+   walk stops a little short of it */
+#define TM_APART_GAP 540.0f
+
+typedef struct TM_JOB {
+    int  char_id;
+    char move_id[TM_FIELD];
+    char sec[12];
+    char input[TM_FIELD];
+    char guard[12];
+    char setup[TM_SETUP_FIELD];
+    char bad[96]; /* why the setup is refused (training_measure_setup_check): the job is not measured, its row has the status TM_STATUS_BAD_SETUP; "" when it is fine */
+} TM_JOB;
+
+typedef struct TM_RESULT {
+    const char* status;
+    int  st, act, hits, rec;
+    char hit[16];
+    char blk[16];
+    char note[112];
+    char air[16]; /* the outcome against an airborne P2 (tm_air_outcome): a reaction name, "-" when the move did not touch him, "" when not tried */
+    char down[16]; /* the same against a P2 lying down (tm_down_outcome) */
+} TM_RESULT;
+
+typedef struct TM_TRACK {
+    int      p1_attacked;
+    int      control_reached;
+    int      control_seen;   /* the control phase was seen on an earlier snapshot */
+    int      p2_stun;
+    int      p2_air_hit; /* P2 hung in the air (g_hover_held) on the tick before his first hit stun */
+    int      p2_down_hit; /* P2 was hit while he lay (g_lie): the reaction he was in on the first tick after, + 1; 0 when nothing hit him there */
+    int      p2_block;
+    int      saw_air;
+    int      saw_down;
+    unsigned long long dm_mask;
+    int      atck_first;
+    int      chain_ok;   /* the attack number changed after the first one (a MP / MK came out) */
+    int      chain_contact; /* the last attack-number segment with an attack box is a chained one (not the first press's) and touched P2
+                               (hitstop in that segment): a hit or a block. The frame meter starts a new move at every attack-number
+                               change, so its advantage is the last such segment's; a 3-hit chain (Silver Samurai's 5MP) whose last hit
+                               whiffs on block reads a wrong advantage even though an earlier hit was blocked. */
+    int      seg_no;        /* count of attack-number changes in this pass: the number of the segment P1 is in */
+    int      seg_prev_ano;  /* atck_no on the previous attacking frame */
+    int      box_seg;       /* seg_no of the last frame with an attack box (-1 = none yet) */
+    int      idle_run;
+    int      atk_frames;     /* frames P1 was attacking in this pass */
+    int      first_box_idx;  /* the attack frame (1-based) of the first attack box, hitstop or not; 0 = none */
+    int      first_box_st;   /* the first box's attack frame without the hitstop and super-freeze frames before it: its startup on the move's own clock */
+    int      stop_frames;    /* attack frames spent in hitstop or a super freeze so far */
+    int      first_box_hs;   /* the first attack box came out on a hitstop frame (the contact was on its first frame): the frame meter cannot see it */
+    int      p1_hitstop;     /* P1 itself was in hitstop on an attacking frame: its own attack touched P2 (a shot that hits does not do this) */
+    int      move_frames;    /* attacking frames outside hitstop and a super freeze (the move's own clock) */
+    int      move_first_box; /* move_frames at the first attack box; 0 = none */
+    int      move_last_box;  /* move_frames at the last attack box (a multi-part move: its last hit) */
+    int      box_frames;     /* attacking frames with a box on them, outside hitstop and a freeze */
+    int      anim_air;       /* the current animation (the last one that began) began in the air: P1 above P2, who stands on the floor */
+    int      land_seen;      /* P1 reached N_LAND after that animation began (a landing before the animation began does not count) */
+    int      land_air;       /* ...and that animation began in the air (a ground move that takes off, Web Swing, lands too, but it proves nothing about a box) */
+    int      land_prev_atk;  /* ...from an attacking frame: the landing cut the attack off */
+    int      land_prev_box;  /* ...from a frame with an attack box: the box lasted until the landing */
+    int      prev_atk, prev_box;
+    int      busy_frames;    /* frames P1 was not actionable from the first such frame (a move with no hitbox) */
+    int      busy_started;
+    int      busy_done;      /* P1 was actionable again after being busy */
+    /* The chained move's own timeline. The frame meter skips hitstop frames, so a chained normal whose first attack box comes
+       out on the frame the contact starts its hitstop (Felicia's 5MK) is never seen as active, and its startup reads as the
+       light normal's. An animation change (anim_no) tells a chained normal apart from a later atck_no change inside one
+       animation (Juggernaut's 2MP), so the chained move is the animation that follows the light normal's. */
+    unsigned short anim_prev;    /* anim_no on the previous attacking frame */
+    int      anim_seg;           /* count of animation changes while attacking: 0 = the first press's animation (the light normal) */
+    int      light_box;          /* the first animation had an attack box */
+    int      light_contact;      /* ...and a hitstop frame at or after it: the light normal touched P2 */
+    int      cur_clock;          /* the current animation's own clock: attacking frames outside hitstop and a super freeze */
+    int      cur_box;            /* its clock at its first attack box, counting a box on a hitstop frame as one past the clock; 0 = none */
+    int      cur_contact;        /* a hitstop frame at or after that box */
+    int      chain_box;          /* cur_box of the last animation after the first one that had a box */
+    int      chain_anim_contact; /* ...and its contact */
+    int      chain_air;          /* ...and that animation began in the air (anim_air) */
+    int      air_job;            /* the job jumps first (air: / air_fwd:): a chained normal counts only if it began in the air */
+    /* The range proof (range:near / range:far): the animation P1 played on its first attacking frame and how far P2 was then. */
+    unsigned short anim_first;
+    float    gap_first;          /* |P1.x - P2.x| on that frame, stage units */
+    float    dy_first;           /* P1.y - P2.y on that frame */
+    int      act_first;          /* P1's act_st on that frame (N_NML_ATCK for a normal, N_SPECIAL for a special: include/pl_def.h) */
+    /* The chain's stop test (tm_chain_out) met a move that is not a normal attack: a special the second press started */
+    int      chain_special;
+    int      chain_special_act;  /* ...its act_st */
+    unsigned short chain_special_anim; /* ...and its animation */
+    int      saw_super;          /* P1 was in N_SUPER or a super freeze was on after the setup: the hyper the input asked for started */
+} TM_TRACK;
+
+/* ---- per-run state ---- */
+typedef struct TM_CTX {
+    int air_dummy; /* tm_air_dummy_chain is running (2: its second try, where the chained normal need not touch P2): P2 is held up in the air, so "P1 is in the air" is its own height above the floor, not its height above P2 */
+    /* The pass of the outcome against an airborne opponent (tm_air_outcome): P2 jumps (the setup token p2:8) and is held this
+       far above the floor (MVC2_CS_HOLD_AIR, after every tick) until something hits him. Low enough that an attack that reaches a
+       standing P2's body reaches him, high enough that he is in the air for the game (STANCE_AIR, in his jump). */
+    int hover;      /* the height P2 is held at; 0 when the pass holds no one */
+    int hover_held; /* the last tick's hold took: P2 hangs in the air */
+    int hover_done; /* P2 was hit or caught in this pass: no more holding, the reaction runs free */
+    /* The pass of the outcome against an opponent lying down (tm_down_outcome): P2 is laid down (MVC2_CS_LIE_DOWN, after every tick)
+       in the lying step of a knockdown, where a hit still reaches him, until something takes him out of it. */
+    int lie;      /* the pass lays P2 down */
+    int lie_held; /* the last tick's call found him lying untouched */
+    int lie_done; /* something took him out of it in this pass: no more laying down */
+    const MVC2_TRAINING_API* api;
+    MVC2_TRAINING_SNAPSHOT   snap;
+    MVC2_TR_DUMMY_INFO       di;
+    FM_STATE                 fm;
+    int                      have_snap;
+    int                      p1_wn, p2_wn;
+    int                      boot_ok;
+    int                      trace; /* the job being measured is traced: one line per frame (see tm_trace_job) */
+    int                      trace_want; /* MVC2_MEASURE_TRACE is set */
+    FILE*                    trace_f;    /* MVC2_MEASURE_TRACE=<path>: the trace goes to that file (appended) instead of stderr, which
+                                                     measure_movelists (tools/c/lib/measure.c) keeps only the last line of */
+    const char*              trace_jobs; /* MVC2_MEASURE_JOB=<id>[,<id>...]: trace only the jobs whose move id contains one of these */
+    int                      control_phase;
+    int                      control_entry; /* control_entry: the phase's handler reads input on its entry tick */
+    int                      control_r2; /* P1's routine_2 on the last snapshot, for the trace */
+    TM_TRACK tr;
+    int      in_input; /* tm_run_input is still feeding tokens: a short busy run between two of them is not the move */
+
+    /* MVC2_MEASURE_SHOT=n[,limit]: a measurement draws no frames (rd_discard), so a picture of a special move needs this. During the
+       first special P1 performs in each job, every nth tick is drawn: with MVC2_SHOT=1,2,3,... those frames are shot_1.bmp, shot_2.bmp
+       and so on, in order (the count of frames drawn, not of ticks); at most `limit` (default 40) in the whole run. The trace says which
+       tick each one is. */
+    int shot_every;    /* n; 0 off */
+    int shot_limit;
+    int shot_count;    /* frames drawn so far */
+    int shot_next;     /* the coming tick is drawn */
+    int shot_in;       /* P1 was in a special on the last tick */
+    int shot_exec;     /* the specials seen in this job */
+    int shot_k;        /* ticks into the current special */
+    int probe_k;  /* a throw probe (tm_run_probe) is running: the ticks since its input began; every nth is drawn, special or not */
+    uint32_t p2_bits; /* P2 holds these keys (setup token p2:<digit>, see tm_reset_and_setup); on top of what the scripted dummy presses */
+    int p2tag_at; /* probe token p2tag:<n>:<len>: P2 presses the counter tag (back + LP+LK, the buttons every other tick) from n ticks after it is first caught or hit, for len ticks; -1 when off */
+    int p2tag_len;
+    int p2tag_k; /* the ticks since P2 was first caught or hit in the pass, -1 before */
+    int p2mash_at; /* probe token p2mash:<n>:<len>: P2 mashes (all six buttons every other tick, down tapped every fourth) from n ticks after it is first caught or hit, for len ticks; -1 when off */
+    int p2mash_len;
+    int pbgc_delay; /* probe token p2pbgc:<delay>:<len>:<keys>: P2's pad is nothing from the tick after its advancing guard push
+                                     is first seen (back let go, so the push's end does not guard again) until delay ticks after the push
+                                     ends, then keys for len ticks; -1 when off */
+    int pbgc_len;
+    uint32_t pbgc_keys;
+    int pbgc_k;    /* the ticks since P2's push ended, -1 before */
+    int pbgc_push;      /* P2 was in its push on the last snapshot */
+    /* probe token p2at:<tick>:<keys>:<len>, any number of them: P2 holds keys from probe tick <tick> (counted from the job's input,
+       as probe_k) for <len> ticks. <keys> is a direction digit (1..9, forward toward P1, read each tick), buttons as in an input
+       (LP, PP, LP+HP, A1), or a digit then buttons (2LK); several tokens give a motion (p2at:40:2:2,p2at:42:3:2,p2at:44:6PP:3). The
+       tokens take P2's pad from the dummy for the whole pass. Made for the recordings of docs/known-bugs (a victim's own move). */
+    struct {
+        int at, len, dir;
+        uint32_t btn;
+    } p2at[TM_P2AT_MAX];
+    int p2at_n;
+    int dash_at;  /* setup token dash_at:N: P1 presses the dash button (HOST_DASH) so that the game reads it while P1's special is on its frame N (the frame the pose shows); 0 for none */
+    int dash_cnt; /* the ticks P1's special (act_st 21) has been seen on since the setup: tick 1 is the one the move starts in */
+    int dash_wait; /* setup token dash_again:K: ticks left until a second press, K after the first (the first one clears dash_at) */
+    int dash_gap;
+    int chain_tight; /* the chain retry: a ground job's fighters pressed together (tm_close_in) and the second press made in hitstop */
+    int air_close;   /* an air chain's contact pass starts from the pushed-together stand (tm_run_chain_contact_pass); air_close_used: it was the one that touched */
+    int air_close_used;
+    int air_low;     /* a contact pass of this job touched P2 only from the late, low jumps of tm_run_contact_pass (note token air_low) */
+    int air_act;     /* an air job: the act_st its own jump attacked in (the whiff pass), which a contact pass must match; -1 = not known */
+    int not_air;     /* a contact pass of this job put aside a contact made by an attack that was not the air move (tm_air_attack): one it would have taken, or one its result would have shown (note token not_air) */
+    int mash_waits;  /* the presses of this job that tm_chain_press held back from a mash special (see tm_mash) */
+    int auto_gauge; /* the training option "auto gauge" as tm_boot left it (on); a job with the setup token gauge_off turns it off for itself */
+
+    /* Idle frames before the input. The training reset pins Sys->game_timer0 to 0, and the game's processing order (pl_team.c)
+       follows its parity, so a move whose first hit lands only at marginal range connects or whiffs by the parity of the frame
+       it is pressed on. One idle frame flips it. */
+    int lead_ticks;
+} TM_CTX;
+
+/* The values that are not zero when a run starts. */
+#define TM_CTX_INIT                                                                                                        \
+    {                                                                                                                      \
+        .control_phase = -1, .control_r2 = -1, .shot_limit = 40, .probe_k = -1, .p2tag_at = -1, .p2tag_k = -1,             \
+        .p2mash_at = -1, .pbgc_delay = -1, .pbgc_k = -1, .auto_gauge = 1,                                                  \
+    }
+
+extern TM_CTX g_tm;
+
+/* ---- training_measure.c ---- */
+void tm_log_fail(const char* what, const char* why); /* a FAIL line in the log and on stderr */
+void tm_tick(uint32_t p1_bits); /* one frame: the pad bits of P1, then the observation */
+FILE* tm_trace_out(void);       /* where the trace goes: MVC2_MEASURE_TRACE=<path>, else stderr */
+void tm_close_in(void);         /* P1 walks forward until the two fighters are pushed together */
+int tm_job_is_air(const TM_JOB* job);
+
+/* ---- training_measure_input.c ---- */
+uint32_t tm_dir_bits(int digit); /* the pad bits of a direction digit 1..9, as P1 faces */
+void tm_hold(int digit, uint32_t btn, int frames);
+uint32_t tm_buttons(const char* s, int hyper, int* chain);
+void tm_run_input(const char* input, int hyper, int charge_in_setup);
+
+/* ---- training_measure_setup.c ---- */
+int tm_setup_has(const char* setup, const char* key);           /* whether the setup holds the token whole */
+int tm_setup_int(const char* setup, const char* key, int dflt); /* the number after a value token, dflt when it is not there */
+int tm_range_tag(const char* setup);                            /* TM_RANGE_NONE, TM_RANGE_NEAR or TM_RANGE_FAR */
+int tm_range_expect(const TM_JOB* job);                         /* the animation a range tag must produce; -1 when none */
+int tm_reset_and_setup(const TM_JOB* job, int far);             /* the reset and the job's setup; 0 when the fight did not start */
+
+/* ---- training_measure_io.c ---- */
+int tm_parse_jobs(const char* path, TM_JOB** out_jobs, int* out_n); /* 0 when the file cannot be read; a job whose setup is refused has `bad` set */
+void tm_write_result(FILE* out, const TM_JOB* job, const TM_RESULT* r);
+
+#endif

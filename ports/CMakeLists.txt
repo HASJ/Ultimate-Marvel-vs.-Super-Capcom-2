@@ -974,6 +974,9 @@ function(mvc2_executable TARGET)
             ${PORT}/training/training_persist.c
             ${PORT}/training/training_dummy_rec_check.c
             ${PORT}/training/training_measure.c
+            ${PORT}/training/training_measure_input.c
+            ${PORT}/training/training_measure_setup.c
+            ${PORT}/training/training_measure_io.c
             ${PORT}/training/training_pick.c
             ${PORT}/training/training_reload.c)
         if("dc" IN_LIST ARGN)

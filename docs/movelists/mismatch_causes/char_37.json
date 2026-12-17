@@ -31,7 +31,7 @@
  },
  "37:sp_typhoon:HP": {
   "cause": "The clock of the pass from the wide gap gives the active time contact used to cut (56, note far_clock). The model counts 18 box rows and does not follow the routine's timer; its startup (29 against 15) was in the report before.",
-  "source": "ports/port/training/training_measure.c:1662-1690",
+  "source": "ports/port/training/training_measure.c (tm_measure_job_passes, the far whiff pass)",
   "kind": "residual"
  },
  "37:sp_typhoon:LP": {

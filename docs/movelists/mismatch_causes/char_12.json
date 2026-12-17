@@ -6,7 +6,7 @@
  },
  "12:cmd_j_2hk": {
   "cause": "Hayato's j.2HK holds still while 12:6 shows cg_type rows and then falls from rest with acc.y = -DOT_Y(0.375) (dive_init); dive_move keeps him in 12:6 until pos.y < ground_y, then sets the landing 20:21. The END mark of 12:6 goes on into a row of box 35 that loops on itself (pl_char_move), so the box stays on until the landing. The model has no routine for a command normal and counts the box rows of 12:6 once (5 ticks) against the measured 9. The fall time depends on the height of the press (air:12), so no single number is right.",
-  "source": "src/s_pl12.c:1549-1597; src/pl_char.c:101-106; tools/gen_movelists.py:696-700; ports/port/training/training_measure.c:1028-1031; tools/movelist_measure_jobs.txt:638",
+  "source": "src/s_pl12.c:1549-1597; src/pl_char.c:101-106; tools/gen_movelists.py:696-700; ports/port/training/training_measure_setup.c (tm_reset_and_setup, the air: token); tools/movelist_measure_jobs.txt:638",
   "kind": "situational"
  },
  "12:sp_engetsu:*": {

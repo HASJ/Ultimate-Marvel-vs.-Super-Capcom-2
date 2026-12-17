@@ -1,7 +1,7 @@
 {
  "0d:sp_crush:*": {
   "cause": "Hulk's 22:0 ends in the loop row pl0d_super_00_loop (box 57, attack box 62), which is its own CG_NEXT and starts on tick 16, after box 69 on tick 15. crush_rise keeps it running for timer0 = 24 calls and crush_turn waits 10 more calls without stepping, and only then sets 22:1, 22:2 or 22:3, whose box 58 has no attack box (the fall hits with the shots shl0d_00_set starts). So Hulk's own box shows ticks 15 to 49 = 35, the measured active time read from the move's clock (far_clock); the model plays the loop row once and gives 5. The startup of 14 is the same in both, and the recovery is the model's (keep_rec).",
-  "source": "src/s_pl0d.c:1764-1788; src/s_pl0d.c:1791-1810; src/s_pl0d.c:1813-1835; src/s_pl0d.c:1838-1860; src/s_pl0d.c:1866-1908; data/char_0d.c:1151-1166; ports/port/training/training_measure.c:1680-1686",
+  "source": "src/s_pl0d.c:1764-1788; src/s_pl0d.c:1791-1810; src/s_pl0d.c:1813-1835; src/s_pl0d.c:1838-1860; src/s_pl0d.c:1866-1908; data/char_0d.c:1151-1166; ports/port/training/training_measure.c (tm_measure_job_passes, far_clock)",
   "kind": "residual"
  },
  "0d:sp_quake:*": {

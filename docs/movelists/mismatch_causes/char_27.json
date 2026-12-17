@@ -1,12 +1,12 @@
 {
  "27:sp_jtatsumaki:HK": {
   "cause": "Ken's Tatsumaki Senpuukyaku in the air keeps the jump's vertical speed and gravity (the init only adds to spd.x), spins a counted number of turns and ends on the floor, which the spin and the fall both test, and then calls pl_stand_ret at once on the floor (jtatsumaki_landed), with no landing animation. So the move ends where the jump started by the job (air:12) reaches the floor: the measured totals are 34 ticks for both strengths (32 + 2 here), and the active time runs to the landing when the spin is still on. The routine run stops at jtatsumaki_init's branch on the jump's spd.x (line 1764), which it does not hold, so the row keeps the first animation's own 7/2/6 against the measured 7/26(8)/2.",
-  "source": "src/s_pl27.c:1752-1762; src/s_pl27.c:1785-1805; src/s_pl27.c:1808-1839; ports/port/training/training_measure.c:1028-1031; tools/move_editor/frame_data.py:698-700",
+  "source": "src/s_pl27.c:1752-1762; src/s_pl27.c:1785-1805; src/s_pl27.c:1808-1839; ports/port/training/training_measure_setup.c (tm_reset_and_setup, the air: token); tools/move_editor/frame_data.py:698-700",
   "kind": "situational"
  },
  "27:sp_jtatsumaki:LK": {
   "cause": "Ken's Tatsumaki Senpuukyaku in the air keeps the jump's vertical speed and gravity (the init only adds to spd.x), spins a counted number of turns and ends on the floor, which the spin and the fall both test, and then calls pl_stand_ret at once on the floor (jtatsumaki_landed), with no landing animation. So the move ends where the jump started by the job (air:12) reaches the floor: the measured totals are 34 ticks for both strengths (16 + 18 here), and the active time runs to the landing when the spin is still on. The routine run stops at jtatsumaki_init's branch on the jump's spd.x (line 1764), which it does not hold, so the row keeps the first animation's own 7/2/6 against the measured 7/10(4)/18.",
-  "source": "src/s_pl27.c:1752-1762; src/s_pl27.c:1785-1805; src/s_pl27.c:1808-1839; ports/port/training/training_measure.c:1028-1031; tools/move_editor/frame_data.py:698-700",
+  "source": "src/s_pl27.c:1752-1762; src/s_pl27.c:1785-1805; src/s_pl27.c:1808-1839; ports/port/training/training_measure_setup.c (tm_reset_and_setup, the air: token); tools/move_editor/frame_data.py:698-700",
   "kind": "situational"
  },
  "27:sp_reppa:*": {

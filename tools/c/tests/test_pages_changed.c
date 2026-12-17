@@ -1171,6 +1171,30 @@ static void case_jobs_partial(const Trees *t)
     free(err);
 }
 
+/* A setup holds only the tokens the harness reads (training_measure_fmt.h): an override whose setup has a mistyped token stops the
+ * generator, which names the move and the token, and writes no job file (gen_render_jobs). The tree is as it was afterwards. */
+static void case_bad_setup(const Trees *t)
+{
+    static const char *args[] = {"--chars", "05", "--jobs", "1"};
+    char *out_root = fresh_dir("badsetup"), *out = NULL, *err = NULL;
+    char *jobs = util_path_join(out_root, "tools/movelist_measure_jobs");
+    StrList written;
+    Edit e = edit_start(t->repo, "tools/move_editor/move_overrides/char_05.json", "\"setup\": \"mid,gauge:1,non_attack\"",
+                        "\"setup\": \"mid,gauge:1,non_attacc\"");
+    put_measured(out_root);
+    CHECK(run_gen_err(t->repo, out_root, args, 4, &out, &err) != 0);
+    CHECK(strstr(err, "unknown setup token non_attacc") != NULL);
+    CHECK(strstr(err, "job ") != NULL);
+    written = util_list_dir(jobs, "char_*.txt");
+    CHECK_INT_EQ(written.n, 0);
+    strlist_free(&written);
+    edit_undo(&e);
+    free(out);
+    free(err);
+    free(jobs);
+    free(out_root);
+}
+
 void suite_pages_changed(void)
 {
     Trees t = {0};
@@ -1202,6 +1226,7 @@ void suite_pages_changed(void)
         case_jobs_equal(&t);
         case_jobs_fail();
         case_missing_measured_reports(&t);
+        case_bad_setup(&t);
     }
     if (on_part2) {
         printf("pages_changed: part 4 runs on the tree of part 2 (%s)\n", t.out1);

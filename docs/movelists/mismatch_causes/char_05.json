@@ -21,7 +21,7 @@
  },
  "05:sp_jexcalibur:LK": {
   "cause": "Strider's air Excalibur LK sets 21:21 on call 17 and jexcalibur_rush moves him down at DOT_Y(12) a call (rush_spd[2]); it sets the landing 21:27 once pos.y reaches the floor, which from the job's air:12 height is call 26, and 21:27 gives the 20 of recovery measured. Until then the END mark of 21:21 loops two rows of box 87, so the box lasts 9 ticks at this height and fewer or more at others. The routine run stops at jexcalibur_init's test of atck_pk, the button, a value it does not hold, so the row counts the box rows of 21:21 once (8).",
-  "source": "src/s_pl05.c:2782-2841; src/pl_char.c:101-106; ports/port/training/training_measure.c:1028-1031; tools/gen_movelists.py:796-813",
+  "source": "src/s_pl05.c:2782-2841; src/pl_char.c:101-106; ports/port/training/training_measure_setup.c (tm_reset_and_setup, the air: token); tools/gen_movelists.py:796-813",
   "kind": "situational"
  },
  "05:sp_jexcalibur:LP": {

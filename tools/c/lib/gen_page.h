@@ -4,13 +4,14 @@
 
 #include "input_log.h"
 #include "pyjson.h"
+#include "training_measure_fmt.h"
 #include "util.h"
 
 #define GEN_ALL_CHARS 0x3b
 #define GEN_MAX_FIELD 7
 #define GEN_ML_MAGIC "MVC2ML 1"
-#define GEN_JOB_MAGIC "MVC2MJOB 1"
-#define GEN_RES_MAGIC "MVC2MRES 1"
+#define GEN_JOB_MAGIC TM_MAGIC_JOB
+#define GEN_RES_MAGIC TM_MAGIC_RES
 
 typedef VEC(int64_t) GenCharIds;
 

@@ -6,7 +6,7 @@
  },
  "2c:norm_5hk": {
   "cause": "Magneto's 5HK re-arms pl2c_at_stand_hk_2 on its cg_type rows, and the model takes the re-armed hit at rows 6 to 8. Those rows use box 32, whose attack box sits at y -106, above the body boxes of Ryu's crouch guard, which the harness's auto guard holds. So on block the last hit is the first one at tick 7, with a gain of 6: 30 ticks remain and 18 - 30 = -12 against -10.",
-  "source": "src/s_pl2c.c:444-450; src/dc/training_api.c:16,112,120; ports/port/training/training_measure.c:1927-1929; ports/port/training/training_dummy.c:495-502; src/pl_dmg.c:716-729; src/hit.c:64; src/hit.c:230-261; include/pl_def.h:22-26; tools/move_editor/frame_data.py:1129-1184",
+  "source": "src/s_pl2c.c:444-450; src/dc/training_api.c:16,112,120; ports/port/training/training_measure.c (tm_run_pass, the guard option of the pass); ports/port/training/training_dummy.c:495-502; src/pl_dmg.c:716-729; src/hit.c:64; src/hit.c:230-261; include/pl_def.h:22-26; tools/move_editor/frame_data.py:1129-1184",
   "kind": "situational"
  },
  "2c:sp_grav:*": {
