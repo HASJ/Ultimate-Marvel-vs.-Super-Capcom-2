@@ -18,7 +18,7 @@ bool app_on_hit_data_changed(App *app);  /* false when a pending form edit is in
 void app_on_vector_slider(App *app);     /* _on_vector_slider (4087) */
 void app_apply_kd_preset(App *app);      /* _apply_kd_preset (4185) */
 void app_on_bounce_changed(App *app);    /* _on_bounce_changed (4222) */
-/* "Against an Airborne Opponent" (air_hit_rules, src/pl_bounce.c; kept in the hit row's BounceRule) */
+/* "Against an Airborne Opponent" (air_hit_rules, src/rules/air_hit_rules.h; kept in the hit row's BounceRule) */
 extern const char *const APP_AIR_LEVELS[3]; /* Both versions, Light version, Heavy version */
 extern const char *const APP_AIR_DOWNS[3];  /* the hit row's own reaction, soft knockdown, hard knockdown */
 void app_on_air_changed(App *app);       /* a field of the block was edited */
@@ -30,8 +30,8 @@ void app_on_air_level_selected(App *app); /* the Version choice: the fields show
  * drag, which goes through app_air_launch_set. */
 const BounceAir *app_air_shown(const App *app);
 void app_air_launch_set(App *app, int64_t vector, int64_t power); /* the canvas's drag of the arrow's tip */
-/* "Against a Grounded Opponent" (ground_hit_rules, src/pl_bounce.c; kept in the hit row's BounceRule): the same form
- * as the airborne block, with its own Version choice */
+/* "Against a Grounded Opponent" (ground_hit_rules, src/rules/ground_hit_rules.h; kept in the hit row's BounceRule): the
+ * same form as the airborne block, with its own Version choice */
 void app_on_ground_changed(App *app);
 void app_on_ground_level_selected(App *app);
 const BounceAir *app_ground_shown(const App *app); /* the grounded rule of the version on show, NULL when none */
