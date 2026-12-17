@@ -2462,6 +2462,9 @@ int main(int argc, char** argv) {
         if (strncmp(argv[i], "--check-list=", 13) == 0) {
             return checks_write_list(argv[i] + 13);
         }
+        if (strncmp(argv[i], "--env-list=", 11) == 0) {
+            return host_env_write_list(argv[i] + 11);
+        }
     }
     /* the command line first: config_read resolves the config, log and save paths from --config */
     cli_save_args(argc, argv);

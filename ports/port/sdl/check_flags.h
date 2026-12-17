@@ -69,6 +69,7 @@
     X(config, CF_OPT, "config", 1, 0, 0, 0, 0, "the folder or file of mvc2.cfg, the log and the saves") \
     X(measure_out, CF_OPT, "measure-out", 1, 0, 0, 0, 0, "the measuring run's output file") \
     X(check_list, CF_OPT, "check-list", 0, 0, 0, 0, 0, "`--check-list=FILE` writes this list and exits") \
+    X(env_list, CF_OPT, "env-list", 0, 0, 0, 0, 0, "`--env-list=FILE` writes the table of the MVC2_ variables (ports/ENV.md) and exits") \
     X(register_uri, CF_FLAG, "register-uri", 0, 0, 0, 0, 0, "registers the umvsc2:// link, also in a test run") \
     X(training_flag, CF_FLAG, "training", 0, 0, 0, 0, 0, "boots into training's character select") \
     X(training_char, CF_ANY, "training-char", 1, 0, 0, 0, 0, "`--training-char XX`: training with XX on point") \
