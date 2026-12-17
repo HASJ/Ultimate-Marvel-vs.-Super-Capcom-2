@@ -4,8 +4,9 @@ Paths in this page are relative to `tools/c`.
 
 - `routine_run`: the C port of `move_editor/routine_run.py`, the integer core (the float and effects stages install their hooks through `routine_run_hooks.c`).
   `routine_run.h` is the contract the machine, the float stage and the effects stage build on:
-  the statuses (`RrStatus` and `routine_run_err` for the six exception classes), the values (`CalcVal` kinds), the works (`RrWork`, `Local`, `Scratch`, `OpaquePtr`, `VsSys`, `ScrWork`, `Fn`, `Tbl`), the ops tables (`RrWorkOps`, `RrScratchOps`, `RrFxOps`), `RrMachine`, `RrRoutineRun`, `RrHooks`,
+  the statuses (`RrStatus` and `routine_run_err` for the six exception classes), the values (`CalcVal` kinds), the works (`RrWork`, `Local`, `Scratch`, `OpaquePtr`, `VsSys`, `ScrWork`, `Fn`, `Tbl`), the ops tables (`RrWorkOps`, `RrScratchOps`, `RrFxOps`), the `RrMachine` type name, `RrRoutineRun`, `RrHooks`,
   `RrExpr`, `RrRunOpts` and `RrTimingPatch`.
+  `struct RrMachine` itself is in `routine_run_machine.h`: include it only where a member is read.
   `routine_run_value.c` holds the values, `truth` and the work get and set; `routine_run_fields.c` the source and shot analyses and `reach_of`; `routine_run_expr.c` the expression parser;
   `routine_run_machine.c` the `Machine` (animation stepping, field reads and writes, the evaluator, calls, statements, the joins of an unknown `if`, snapshots and the main routine's paths; when the main fails in a preview the run does not run it again and what it writes is unknown,
   except a member it writes only with one integer constant that the fighter holds as that constant, which stays known while the fighter holds it);
@@ -106,6 +107,10 @@ Paths in this page are relative to `tools/c`.
 - The rule for the move runner (`routine_run*`: the machine, the float stage, the effects stage and the scenario modules), since the engine is the oracle (item C4):
   when the runner and the engine disagree on a move, the fix is a general model (a rule the whole routine family follows) or the disagreement is recorded as a cause on the mismatch report; a new `char_id == 0x..` branch or a branch on a routine's name inside `routine_run*` is not a fix.
   The count today is the output of `git grep -o -E 'char_id == 0x' -- tools/c/lib | wc -l` run from the repository root:
-  517 matches on 2026-12-17 (a figure to compare with, not a limit: what the existing special cases add up to, most of them in `routine_run_machine.c` (128), `move_preview.c` (89), `routine_run_run.c` (76), `routine_run_float_eval.c` (69) and `gen_build_timing.c` (53);
+  517 matches on 2026-12-17 (a figure to compare with, not a limit: what the existing special cases add up to, most of them in `move_preview.c` (89), `routine_run_run.c` (76), `routine_run_float_eval.c` (69), `gen_build_timing.c` (53), `routine_run_machine_new.c` (47) and `routine_run_machine.c` (47);
   `git grep -c -E 'char_id == 0x' -- tools/c/lib` gives the same count per file).
   The engine's own numbers stay the way to see a disagreement: `shot_coverage` and the mismatch reports show where the runner's preview leaves a measured row.
+- Where a new call model goes (item C5): the call model of `routine_run_call_named` is the table above it in `routine_run_machine.c` and the entries of `rr_call_runs`; the first entry that answers wins, so the order is behaviour.
+  A new model is a function in the group file whose topic it matches (`routine_run_calls_<topic>.c`: camera, heal, effect_anim, combo, shot, shield, cosmetic, quiet, throw, spawn),
+  put in the table at a place its names allow (never across a name another branch, a hook or the inert table also matches), with its row in the table's comment.
+  `rr_machine_new` and its options are in `routine_run_machine_new.c`.
