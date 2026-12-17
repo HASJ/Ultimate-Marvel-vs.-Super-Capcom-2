@@ -13,7 +13,17 @@
  *   stress    one process, no --host or --join, MVC2_NET_STRESS=8: GekkoNet's stress session runs 8 frames back and
  *             again each frame and compares the checksums.
  *
- *   test_netplay_gekko [--report FILE] [rollback|delay|lag|desync|stress ...]   (default: all)
+ *   patch     rollback with both sides started with --patch <the default patch's id> (ports/build/gen/patch_api/
+ *             patch_id.txt): the program runs from the patch's DLL, whose state names are the executable's.
+ *   patch_old both sides started with --patch <another patch of ports/build-dist/patches>: rollback needs the state's
+ *             names, which only the default patch has, so each refuses before it connects, in words that name the
+ *             patch; no session starts.
+ *   patch_mix the host with --patch <the default patch>, the joiner without (the executable's own program): the
+ *             hello carries where the program runs from, so the host refuses it and the joiner says the two sides
+ *             play different patches.
+ *
+ *   test_netplay_gekko [--report FILE] [rollback|delay|lag|desync|stress|patch|patch_old|patch_mix ...]
+ *                                                                                   (default: all)
  *
  * Each run ends by writing a report (FILE, or report.txt in the scratch folder; the last line printed says where) in
  * two sections: "Results" (deterministic: each scenario and each of its checks, PASS or FAIL, no count that depends on
@@ -53,6 +63,9 @@
 /* frames at the end of the shorter checksum log that a side may hold unconfirmed: not compared */
 #define TAIL_SKIP 40
 
+enum { PATCH_NONE, PATCH_DEFAULT, PATCH_OLDER };
+enum { REFUSE_NONE, REFUSE_NAMES, REFUSE_MISMATCH };
+
 typedef struct {
     const char *name;
     const char *what;
@@ -62,20 +75,31 @@ typedef struct {
     bool desync;     /* the sides are made to differ: a desync is the expected result */
     const char *const *env[3]; /* extra environment, "NAME", "value", ..., NULL: [0] both sides, [1] side 1, [2] side 2 */
     int timeout_s;
+    int patch[2];  /* the patch each side starts with (--patch): PATCH_NONE, PATCH_DEFAULT, PATCH_OLDER */
+    int refusal;   /* the expected end is a refusal before any session: REFUSE_NAMES, REFUSE_MISMATCH */
 } Scenario;
+
 
 static const char *const ENV_DELAY[] = {"MVC2_NET_MODE", "delay", NULL};
 static const char *const ENV_LAG[] = {"MVC2_NET_LAG", "40,15,5", NULL};
 static const char *const ENV_DESYNC[] = {"MVC2_NET_TEST_DESYNC", DESYNC_FRAME, NULL};
 static const char *const ENV_STRESS[] = {"MVC2_NET_STRESS", "8", NULL};
 
+#define NO_PATCH {PATCH_NONE, PATCH_NONE}, REFUSE_NONE
+
 static const Scenario SCENARIOS[] = {
-    {"rollback", "rollback, auto delay", false, true, false, false, {NULL, NULL, NULL}, 300},
-    {"delay", "delay-based (MVC2_NET_MODE=delay)", false, false, true, false, {ENV_DELAY, NULL, NULL}, 300},
-    {"lag", "rollback under MVC2_NET_LAG=40,15,5", false, true, false, false, {ENV_LAG, NULL, NULL}, 300},
+    {"rollback", "rollback, auto delay", false, true, false, false, {NULL, NULL, NULL}, 300, NO_PATCH},
+    {"delay", "delay-based (MVC2_NET_MODE=delay)", false, false, true, false, {ENV_DELAY, NULL, NULL}, 300, NO_PATCH},
+    {"lag", "rollback under MVC2_NET_LAG=40,15,5", false, true, false, false, {ENV_LAG, NULL, NULL}, 300, NO_PATCH},
     {"desync", "side 2 holds left from frame " DESYNC_FRAME " (MVC2_NET_TEST_DESYNC)", false, true, false, true,
-     {NULL, NULL, ENV_DESYNC}, 300},
-    {"stress", "one process, MVC2_NET_STRESS=8", true, false, false, false, {ENV_STRESS, NULL, NULL}, 300},
+     {NULL, NULL, ENV_DESYNC}, 300, NO_PATCH},
+    {"stress", "one process, MVC2_NET_STRESS=8", true, false, false, false, {ENV_STRESS, NULL, NULL}, 300, NO_PATCH},
+    {"patch", "rollback, both sides with --patch <the default patch>", false, true, false, false, {NULL, NULL, NULL}, 300,
+     {PATCH_DEFAULT, PATCH_DEFAULT}, REFUSE_NONE},
+    {"patch_old", "both sides with --patch <an older patch>: refused, no session", false, false, false, false,
+     {NULL, NULL, NULL}, 120, {PATCH_OLDER, PATCH_OLDER}, REFUSE_NAMES},
+    {"patch_mix", "the host with --patch <the default patch>, the joiner without: refused, no session", false, false,
+     false, false, {NULL, NULL, NULL}, 150, {PATCH_DEFAULT, PATCH_NONE}, REFUSE_MISMATCH},
 };
 
 /* ---- checks ---- */
@@ -251,12 +275,35 @@ static char *side_log(const Run *r, int i)
     return t;
 }
 
+/* The ids of the patches (a patch is a folder of ports/build-dist/patches): the default one, which this build's
+ * ports/build/gen/patch_api/patch_id.txt names, and the first other. NULL when there is none. Malloc'ed. */
+static char *patch_default_id(void)
+{
+    char *p = np_join(g_repo, "ports\\build\\gen\\patch_api\\patch_id.txt"), *t = np_read_text(p), *e;
+    free(p);
+    if (!t) return NULL;
+    for (e = t + strlen(t); e > t && (e[-1] == '\n' || e[-1] == '\r' || e[-1] == ' '); e--) e[-1] = 0;
+    return t;
+}
+
+static char *patch_older_id(const char *dflt)
+{
+    char *dir = np_join(g_repo, "ports\\build-dist\\patches"), *r = NULL;
+    StrList l = util_list_dir(dir, "umvsc2-*");
+    for (size_t i = 0; i < l.n && !r; i++)
+        if (!dflt || strcmp(l.v[i], dflt) != 0) r = util_xstrdup(l.v[i]);
+    strlist_free(&l);
+    free(dir);
+    return r;
+}
+
 static void scenario_run(const Scenario *s, const char *tmp, const char *frames, Outcome *o)
 {
     Run r;
     char *err = NULL, *logs[2] = {NULL, NULL}, *portstr = NULL, *peer = NULL;
     bool started = true, any_differs = false, any_counted = false, all_zero = true;
     Sums su[2] = {{0}, {0}};
+    char *pid[2] = {NULL, NULL}, *dflt = NULL;
     double t0 = np_time();
     int sides = s->stress ? 1 : 2;
     memset(&r, 0, sizeof r);
@@ -274,15 +321,27 @@ static void scenario_run(const Scenario *s, const char *tmp, const char *frames,
     if (!s->stress) o->port = np_free_udp_port();
     portstr = np_fmt("%d", o->port);
     peer = np_fmt("127.0.0.1:%d", o->port);
+    if (s->patch[0] || s->patch[1]) {
+        dflt = patch_default_id();
+        for (int i = 0; i < 2; i++)
+            pid[i] = s->patch[i] == PATCH_DEFAULT ? (dflt ? util_xstrdup(dflt) : NULL)
+                     : s->patch[i] == PATCH_OLDER ? patch_older_id(dflt) : NULL;
+        for (int i = 0; i < sides; i++)
+            if (s->patch[i] != PATCH_NONE) check(&o->checks, pid[i] != NULL, "side %d: the patch to start with is here", i + 1);
+    }
 
     /* start: the host first, then the joining side (it keeps knocking until the host answers) */
     for (int i = 0; i < sides && started; i++) {
         const char *env[40];
-        const char *args[2];
+        const char *args[4];
         size_t nargs = 0, nenv = build_env(s, i, &r, frames, env, sizeof env / sizeof env[0]);
         if (!s->stress) {
             args[nargs++] = i == 0 ? "--host" : "--join";
             args[nargs++] = i == 0 ? portstr : peer;
+        }
+        if (pid[i]) {
+            args[nargs++] = "--patch";
+            args[nargs++] = pid[i];
         }
         char *dist = np_join(g_repo, "ports\\build-dist"), *exe = np_join(dist, "mvc2dc.exe");
         started = np_spawn_mvc2dc(exe, dist, r.cfg[i], args, nargs, env, nenv, &r.proc[i], &err);
@@ -311,7 +370,7 @@ static void scenario_run(const Scenario *s, const char *tmp, const char *frames,
         }
         check(&o->checks, !timed_out, "both sessions end by themselves within the time limit");
     }
-    for (int i = 0; i < sides; i++) {
+    for (int i = 0; i < sides && !s->refusal; i++) {
         char *code = np_fmt("side %d exits 0", i + 1);
         check(&o->checks, r.proc[i].p.exited && r.proc[i].p.code == 0, "%s", code);
         free(code);
@@ -323,6 +382,26 @@ static void scenario_run(const Scenario *s, const char *tmp, const char *frames,
         check(&o->checks, there, "side %d: mvc2.log is in its own folder", i + 1);
         logs[i] = side_log(&r, i);
         if (!logs[i]) logs[i] = util_xstrdup("");
+    }
+    if (s->refusal) {
+        /* a refusal before any session: the words are in the logs, and nothing started */
+        for (int i = 0; i < sides; i++) {
+            int side = i + 1;
+            check(&o->checks, !has(logs[i], "netplay: session with") && !has(logs[i], "netplay: started"),
+                  "side %d: no session starts", side);
+            if (s->refusal == REFUSE_NAMES) {
+                check(&o->checks, has(logs[i], "only the default patch") && pid[i] && has(logs[i], pid[i]),
+                      "side %d: the refusal says that only the default patch plays with rollback, and names the patch",
+                      side);
+            } else if (i == 1) {
+                check(&o->checks, has(logs[i], "The two sides play different patches"),
+                      "side 2: the refusal says that the two sides play different patches");
+            } else {
+                check(&o->checks, has(logs[i], "refused: The two sides play different patches"),
+                      "side 1: the host logs that it refused the hello for its patch");
+            }
+        }
+        goto done;
     }
     for (int i = 0; i < sides; i++) {
         const char *log = logs[i];
@@ -382,7 +461,9 @@ done:
     for (int i = 0; i < 2; i++) {
         sums_free(&su[i]);
         free(logs[i]);
+        free(pid[i]);
     }
+    free(dflt);
     free(portstr);
     free(peer);
     o->seconds = np_time() - t0;

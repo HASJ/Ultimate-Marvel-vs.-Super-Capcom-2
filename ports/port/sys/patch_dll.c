@@ -699,6 +699,20 @@ const char* patch_dll_active_id(void) {
     return active_patch_id;
 }
 
+/* the active patch DLL's place in memory, 0 and 0 when the program is the executable's: the words of the game's state
+   that point into it are marks alone, as those into the executable are (naomi_state.c) */
+void patch_dll_image(uintptr_t* lo, uintptr_t* hi) {
+    *lo = *hi = 0;
+#ifdef _WIN32
+    if (active_hmod != NULL) {
+        const IMAGE_DOS_HEADER* dos = (const IMAGE_DOS_HEADER*)active_hmod;
+        const IMAGE_NT_HEADERS* nt = (const IMAGE_NT_HEADERS*)((uintptr_t)active_hmod + (uintptr_t)dos->e_lfanew);
+        *lo = (uintptr_t)active_hmod;
+        *hi = *lo + nt->OptionalHeader.SizeOfImage;
+    }
+#endif
+}
+
 const char* patch_dll_overlay_dir(void) {
     return active_overlay_dir;
 }

@@ -127,6 +127,8 @@ extern int state_sums_only;             /* set before state_init: no saves, only
 uint32_t state_sum_rolling(unsigned frame, unsigned parts);     /* after each frame: a part of the state hashed */
 void state_image(uint32_t* lo, uint32_t* hi);       /* this host's executable's place, for the peer */
 void state_peer_image(uint32_t lo, uint32_t hi);    /* the peer's: a number in it may be a pointer there */
+void state_dll_image(uint32_t* lo, uint32_t* hi);    /* the patch DLL's place (0, 0 without one), for the peer */
+void state_peer_dll_image(uint32_t lo, uint32_t hi);
 uint32_t state_hash(const STATE* s);
 
 /* the checks (MVC2_STATE_TEST, MVC2_STATE_LOG, MVC2_STATE_MAP): before a frame with its input (poked: the front end

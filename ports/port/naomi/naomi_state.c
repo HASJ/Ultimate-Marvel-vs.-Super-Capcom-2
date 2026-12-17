@@ -52,6 +52,9 @@
 #endif
 
 #include "naomi_state.h"
+#ifdef _WIN32
+#include "patch_dll.h"
+#endif
 
 #if defined(__ARM_NEON) || defined(__ARM_NEON__)
 #include <arm_neon.h>
@@ -346,6 +349,15 @@ static int min_read(const HOST_PROGRAM* p) {
     free(min_run);
     min_run = NULL;
     nrun = 0;
+    if (syms == NULL || nsyms == 0) {
+        /* a program the executable has no names for: a patch DLL other than the default patch's (state_syms.c) */
+        host_log("state: this program has no state names (a patch DLL other than the default patch's); no state kept");
+        free(text);
+        free(upto);
+        free(named);
+        fixed_bytes = 0;
+        return 0;
+    }
     bad |= text == NULL || named == NULL;
     while (!bad && *next != 0) {
         size_t k = strcspn(next, "\n");
@@ -717,6 +729,10 @@ static const STATE_SYM* syms;
 static unsigned nsyms;
 static uintptr_t image_lo, image_hi, data_at, bss_at;
 static uint32_t peer_lo, peer_hi;
+/* and the patch DLL's, when the program runs from one (patch_dll.c): its data and its pointers are not in the executable's
+   image, so the words that point into it are marks too */
+static uintptr_t dll_lo, dll_hi;
+static uint32_t peer_dll_lo, peer_dll_hi;
 static unsigned char* name_words;   /* a name's piece as compared */
 static FILE* sums_file;
 static int sums_left = 4;
@@ -739,6 +755,22 @@ void state_peer_image(uint32_t lo, uint32_t hi) {
     pieces_whole = 1;       /* the words in its span hash differently now */
 }
 
+/* the patch DLL's place (0, 0 without one), for the peer */
+void state_dll_image(uint32_t* lo, uint32_t* hi) {
+    uintptr_t a = 0, b = 0;
+#ifdef _WIN32
+    patch_dll_image(&a, &b);
+#endif
+    *lo = (uint32_t)a;
+    *hi = (uint32_t)b;
+}
+
+void state_peer_dll_image(uint32_t lo, uint32_t hi) {
+    peer_dll_lo = lo;
+    peer_dll_hi = hi;
+    pieces_whole = 1;
+}
+
 static int syms_done;
 
 static void syms_init(void) {
@@ -750,6 +782,9 @@ static void syms_init(void) {
     }
     syms_done = 1;
     image_span(&image_lo, &image_hi);
+#ifdef _WIN32
+    patch_dll_image(&dll_lo, &dll_hi);
+#endif
     syms = state_syms(p, &nsyms);
     data_at = (uintptr_t)p->span.data;
     bss_at = (uintptr_t)p->span.bss;
@@ -766,7 +801,8 @@ static uint32_t same_word(uint32_t w) {
     if (w - NAOMI_RAM_BASE < host_ram_size) {
         return w - NAOMI_RAM_BASE + SH4_RAM_BASE;
     }
-    if ((w >= image_lo && w < image_hi) || (w >= peer_lo && w < peer_hi)) {
+    if ((w >= image_lo && w < image_hi) || (w >= peer_lo && w < peer_hi) || (w >= dll_lo && w < dll_hi) ||
+        (w >= peer_dll_lo && w < peer_dll_hi)) {
         return 0xE0000000u;
     }
     return w;
@@ -809,14 +845,18 @@ static void lanes_blocks(uint32_t a[LANES], const unsigned char* d, size_t block
                      sh4 = vdupq_n_u32(SH4_RAM_BASE), ilo = vdupq_n_u32((uint32_t)image_lo),
                      ispan = vdupq_n_u32(span_of(image_lo, image_hi)), plo = vdupq_n_u32(peer_lo),
                      pspan = vdupq_n_u32(span_of(peer_lo, peer_hi)), mark = vdupq_n_u32(0xE0000000u),
+                     dlo = vdupq_n_u32((uint32_t)dll_lo), dspan = vdupq_n_u32(span_of(dll_lo, dll_hi)),
+                     pdlo = vdupq_n_u32(peer_dll_lo), pdspan = vdupq_n_u32(span_of(peer_dll_lo, peer_dll_hi)),
                      fnv = vdupq_n_u32(FNV);
     uint32x4_t x0 = vld1q_u32(a), x1 = vld1q_u32(a + 4);
     size_t b;
     for (b = 0; b < blocks; b++, d += 32) {
         uint32x4_t w0 = vreinterpretq_u32_u8(vld1q_u8(d)), w1 = vreinterpretq_u32_u8(vld1q_u8(d + 16));
         uint32x4_t r0 = vsubq_u32(w0, base), r1 = vsubq_u32(w1, base);
-        uint32x4_t i0 = vorrq_u32(vcltq_u32(vsubq_u32(w0, ilo), ispan), vcltq_u32(vsubq_u32(w0, plo), pspan));
-        uint32x4_t i1 = vorrq_u32(vcltq_u32(vsubq_u32(w1, ilo), ispan), vcltq_u32(vsubq_u32(w1, plo), pspan));
+        uint32x4_t i0 = vorrq_u32(vorrq_u32(vcltq_u32(vsubq_u32(w0, ilo), ispan), vcltq_u32(vsubq_u32(w0, plo), pspan)),
+                                  vorrq_u32(vcltq_u32(vsubq_u32(w0, dlo), dspan), vcltq_u32(vsubq_u32(w0, pdlo), pdspan)));
+        uint32x4_t i1 = vorrq_u32(vorrq_u32(vcltq_u32(vsubq_u32(w1, ilo), ispan), vcltq_u32(vsubq_u32(w1, plo), pspan)),
+                                  vorrq_u32(vcltq_u32(vsubq_u32(w1, dlo), dspan), vcltq_u32(vsubq_u32(w1, pdlo), pdspan)));
         w0 = vbslq_u32(vcltq_u32(r0, size), vaddq_u32(r0, sh4), vbslq_u32(i0, mark, w0));
         w1 = vbslq_u32(vcltq_u32(r1, size), vaddq_u32(r1, sh4), vbslq_u32(i1, mark, w1));
         x0 = vmulq_u32(veorq_u32(x0, w0), fnv);
@@ -833,6 +873,8 @@ static void lanes_blocks(uint32_t a[LANES], const unsigned char* d, size_t block
 static void lanes_blocks(uint32_t a[LANES], const unsigned char* d, size_t blocks) {
     const uint32_t size = host_ram_size, plo = peer_lo, pspan = peer_hi > peer_lo ? peer_hi - peer_lo : 0;
     const uintptr_t ilo = image_lo, ispan = image_hi > image_lo ? image_hi - image_lo : 0;
+    const uintptr_t dlo = dll_lo, dspan = dll_hi > dll_lo ? dll_hi - dll_lo : 0;
+    const uint32_t pdlo = peer_dll_lo, pdspan = peer_dll_hi > peer_dll_lo ? peer_dll_hi - peer_dll_lo : 0;
     while (blocks > 0) {
         size_t run = blocks < LANE_RUN ? blocks : LANE_RUN;
         int l;
@@ -844,7 +886,9 @@ static void lanes_blocks(uint32_t a[LANES], const unsigned char* d, size_t block
                 uint32_t w, r, c;
                 memcpy(&w, p, 4);
                 r = w - NAOMI_RAM_BASE;
-                c = ((uintptr_t)w - ilo < ispan) | (w - plo < pspan) ? 0xE0000000u : w;
+                c = ((uintptr_t)w - ilo < ispan) | (w - plo < pspan) | ((uintptr_t)w - dlo < dspan) | (w - pdlo < pdspan)
+                        ? 0xE0000000u
+                        : w;
                 c = r < size ? r + SH4_RAM_BASE : c;
                 x = (x ^ c) * FNV;
             }
@@ -1278,6 +1322,8 @@ void state_close(void) {
     pieces_mn = 0;
     pieces_whole = 1;
     peer_lo = peer_hi = 0;
+    dll_lo = dll_hi = 0;
+    peer_dll_lo = peer_dll_hi = 0;
     nregions = 0;
     fixed_bytes = stack_most = 0;
     ram_all = 0;

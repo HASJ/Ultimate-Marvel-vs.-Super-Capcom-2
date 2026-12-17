@@ -49,7 +49,26 @@ so neither player sees the other's address.
 | Checksum | every 16th frame | part of the state hashed each frame, compared every 16th |
 
 The two sides agree on the lower of their settings: if either can't roll back, both play delay-based. They also
-need the same release, the same game data and the same protocol (`PROTO` in `net_play.c`, now 14).
+need the same release, the same game data, the same patch and the same protocol (`PROTO` in `net_play.c`, now 15).
+The hello carries the patch's id as an 8-byte hash (`HELLO_EXT`, made by `hello_make`; its head comment says where
+the next such field goes), and a host whose patch differs refuses the hello with the words "The two sides play
+different patches" and the patch each side plays, in the log and on the screen.
+
+A patch other than the default one (`--patch ID`, `patch_dll_default_id()`) plays delay-based only. A rollback or
+stress session saves the game's state from a list of the program's variable names (`state_syms()` in
+`port/naomi/state_syms.c`), and only the default patch's program has them (its DLL is linked from the same `dc.o` as
+the executable's own program, so it shares its names). On any other patch `net_start` refuses before it connects,
+in words that name the patch (`patch_refusal` in `net_play.c`). `MVC2_STATE_MIN=all` (the whole state) needs no names and is not
+refused. A delay-based session on a patch other than the default needs no names, and both sides must play the same
+patch. If the list still can't be read (`state_init` fails), the log says why (`min_read`'s "this program has no state
+names") and the match ends with "This game can't be played online: its state can't be kept."
+
+The patch the hello names is where the program runs from too: the default patch's DLL and the executable's own
+program are both "the default patch", but a run from the DLL and one from the executable are not the same state byte
+for byte (`rank_score` and `rank_win` in `work.c` differ), so the hello hashes whether a DLL runs (`own_patch`) and a
+host and a joiner that differ in that refuse each other. A program that runs from a DLL keeps its pointers in the
+DLL's image, so the checksum marks a word that points into the DLL's image (`patch_dll_image`) as it marks one into the
+executable's, and the handshake's image field sends both places (`IMAGE_SIZE`, `put_image`).
 
 A player's input is 4 bytes in both modes: the JVS buttons as `net_pack_input` (`port/include/naomi_input.h`) packs
 them into 16 bits, low byte first, with the dash and super jump buttons in the low bits the JVS leaves unused (bit 0
@@ -125,7 +144,7 @@ mvc2 --host 7124
 mvc2 --join 127.0.0.1:7124
 ```
 
-`tools/c/build/test_netplay_gekko [rollback|delay|lag|desync|stress ...]` does this in a test run for you, hidden: two
+`tools/c/build/test_netplay_gekko [rollback|delay|lag|desync|stress|patch|patch_old|patch_mix ...]` does this in a test run for you, hidden: two
 copies of `mvc2dc.exe` play the same fight, and it checks both logs and the two `MVC2_NET_LOG` files, then writes a
 report (`tools/c/README.md`). It is not part of `tools_c_tests`.
 
