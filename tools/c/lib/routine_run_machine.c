@@ -3722,6 +3722,109 @@ static RrStatus shield_part_move(RrMachine *m, RrWork *ew, RrWork *sw, RrWork *m
     return routine_run_call_named(m, calc_sym("shl0b_01_disp_ck"), args, 2, &out);
 }
 
+/* routine_run_call_named: a chain of 72 top-level branches. The first branch that matches answers, and the end is
+ * rr_unknown( "a call the run does not model" ); so the ORDER IS BEHAVIOUR: a branch moved before or after another that
+ * matches the same call changes which one answers. This table is the order, one row per branch (the line is the branch's
+ * `if` in this file when the table was written; a commit that moves a branch to another file puts the file's name there).
+ *   names:   what the branch matches by name (a nested name is one the branch's body tells apart); [H] the name is also
+ *            installed in m->hooks->calls (branch 36 answers it, so only a branch before 36 sees it); [I] it is also in
+ *            routine_run_core_inert (routine_run_hooks.c; branch 37 answers it, only a branch before 37 sees it).
+ *   falls:   F the branch can match, act or not, and fall through to the next branch (or to rr_unknown); - it answers
+ *            (returns) once its condition holds. The condition is the whole `if`, so a `-` row can still be passed over
+ *            when its condition fails.
+ *   FIXED:   a point the order of the chain turns on: the two scenario hooks (1, 2), the two hook lookups (36, 37), the
+ *            routine's own functions (70), the effect stage (71) and the spawn block (72). A run of the carve ends at each.
+ *   A name matched by more than one branch, or by a hook or the inert table, keeps its order: scr_excep_set (3, 5, I),
+ *   scr_excep_clr (4, 5, 46), scr_excep_x_clr (5, 45), dir_move (6, 34, 35, H), ef_char_set and ef_char_move (8, 10 to 13),
+ *   ef_char_set2 (9, 13), combo_reset (14, 15), nlRand (21, 22), pl_dir_set (24, I), act_st_set (53, 54). The branches of
+ *   one character are not together: 0x0b 20 and 27 to 30, 0x36 11, 34 and 40, 0x28 35 and 45, 0x17 12 and 24.
+ *
+ *  no  line  names                                 conditions                                                         falls
+ *   1  L3832 (any: rr_grav_call)                   m->grav                                                             F FIXED
+ *   2  L3837 (any: rr_bee_call)                    m->bee                                                              F FIXED
+ *   3  L3842 scr_excep_set[I]                      preview_dynamic_camera; reviewed modes else unknown                 -
+ *   4  L3851 scr_excep_clr                         preview_dynamic_camera, n 0                                         -
+ *   5  L3856 scr_excep_set[I], scr_excep_clr,      the camera observer: no dynamic camera, no bee, no coil, a camera   F
+ *            scr_excep_x_clr, scr_excep_y_clr,     x or y still ok; acts on the camera modes, any other name falls
+ *            scr_demo_set                          through
+ *   6  L3911 dir_move[H]                           bee, cur_func killerbee_dive, n 2                                   -
+ *   7  L3916 heal_hit_ck, vital_add_dmg,           preview_heal_partner, cur_func heal_hit; other names fall through   F
+ *            puff_ef_set
+ *   8  L3987 ef_char_set, ef_char_move             preview_heal_partner, effect stem pls11_00                          -
+ *   9  L4021 ef_char_set2                          preview, n 4, effect stem shl30_03, shl30_01 or (coil) pls30_00     -
+ *  10  L4047 ef_char_set, ef_char_move             preview, char 0x30, stem pls30_00, cur_func pls30_00_ground         -
+ *  11  L4080 ef_char_set, ef_char_move             preview, char 0x36, entry sp_soul, an effect                        -
+ *  12  L4117 ef_char_set, ef_char_move             preview, char 0x17, entry sp_timeflip                               -
+ *  13  L4154 ef_char_set, ef_char_set2,            preview, any live effect (after the particular ones above)          -
+ *            ef_char_move
+ *  14  L4198 combo_reset                           corner_whiff, fresh_main, char 0x3a, sp_king                        -
+ *  15  L4219 combo_reset                           preview, not assist, char 0x14, sp_enou, cur_func enou_*            -
+ *  16  L4238 smash_homing                          corner_whiff, char 0x2d, pl2d_sp_atck, smash_fly                    -
+ *  17  L4274 scr_in_ck                             preview, n 1, a work with an effect, the effect stage is in effect  -
+ *  18  L4277 pls0c_02_key_next, pls0c_02_spin      preview, char 0x0c, stem pls0c_04; the file missing falls through   F
+ *  19  L4289 pls1c_05_box_ck                       preview, an effect file, n 2, stem pls1c_05                         -
+ *  20  L4293 shl0b_00_hit_ck                       corner_whiff, char 0x0b, n 2, stem shl0b_00                         -
+ *  21  L4351 nlRand, nlRandom                      preview, an effect file, n 0                                        -
+ *  22  L4357 nlRand, pls08_01_set                  preview, char 0x08, cur_func thrust_dash; other calls fall through  F
+ *  23  L4374 burst_set                             preview, n 4, a work                                                -
+ *  24  L4378 pl_dir_set[I]                         corner_whiff, wall_target, char 0x17, 0x24, 0x26 or 0x31            -
+ *  25  L4401 shl1b_00_kikoushou_far_ck             preview, char 0x1b, sp_kikoushou, in effect, no throw or combo      -
+ *  26  L4412 color_move                            the colour cycle, n 1, the fighter                                  -
+ *  27  L4417 shl0b_00_frame_set                    preview, char 0x0b, n 2, stem shl0b_00, type 0, sp_slash (or assist) -  (shield)
+ *  28  L4454 shl0b_01_rot_move, shl0b_01_norm_move preview, char 0x0b, n 2, stems shl0b_01 and shl0b_00; not done falls  F  (shield)
+ *  29  L4476 shl0b_01_move                         preview, char 0x0b, n 2, the shield's disp_flag not held; else falls F  (shield)
+ *  30  L4502 shield_req                            preview, char 0x0b, n 3, a local of the fighter; no file falls      F  (shield)
+ *  31  L4515 BODY_SIZE_SET                         preview, an effect file, n 2                                        -
+ *  32  L4529 pl_shadow_set                         preview, an effect file, n 1                                        -
+ *  33  L4534 color_set                             the colour cycle, n 2, the fighter, a palette below 12 (6 for 0x1c) -
+ *  34  L4543 dir_move[H]                           preview, char 0x36, sp_soul, pls36_03_move, n 2                     -
+ *  35  L4548 dir_move[H]                           preview, corner_whiff, char 0x28, sp_strike, strike_fall, n 2       -
+ *  36  L4552 (every name in m->hooks->calls)       smap_get( hooks->calls )                                            - FIXED
+ *  37  L4557 (every name in m->hooks->inert)       smap_get( hooks->inert )                                            - FIXED
+ *  38  L4564 dm_ef2_set, pl_land_ef_set            preview                                                             -
+ *  39  L4570 dust_ofs_set                          preview, n 4, the fighter                                           -
+ *  40  L4577 dm00_0a_set                           preview, char 0x36, n 1, the fighter                                -
+ *  41  L4585 pl03_mirror_main                      preview, char 0x03, n 1, the fighter                                -
+ *  42  L4593 parts_set                             combo_target, or fresh_main with char 0x12; n 1, the fighter        -
+ *  43  L4604 flash_ck                              fresh_main, char 0x2f, n 1, the fighter                             -
+ *  44  L4610 dm00_00_set                           wall_action 5, or corner_whiff with char 0x05; n 1                  -
+ *  45  L4623 scr_excep_x_clr                       preview, corner_whiff, char 0x28, sp_strike or sp_escape, n 0       -
+ *  46  L4632 Timer_Gauge_Set (n 3), scr_excep_clr  preview                                                             -
+ *            (n 0)
+ *  47  L4639 atck_plus_set                         preview, n 3, the fighter                                           -
+ *  48  L4659 pl_hyper_flash (n 3), pl_hyper_flash3 preview, the fighter                                                -
+ *            (n 2)
+ *  49  L4671 dbg_flag_ck                           preview, n 2                                                        -
+ *  50  L4680 host_env_on                           preview, an effect file, n 1                                        -
+ *  51  L4686 Rnd                                   preview, n 0                                                        -
+ *  52  L4692 abs                                   preview, n 1                                                        -
+ *  53  L4701 act_st_set                            assist_init, n 2, the fighter, value 21                             -
+ *  54  L4715 act_st_set                            preview, char 0x1a, cur_func act_set, n 2, value 0                  -
+ *  55  L4725 com_nml_ck                            throw_command, tick 1, cur_func catch_com_ck, n 3                   -
+ *  56  L4750 pl_catch_set                          throw_command, tick 1, cur_func catch_com_ck, n 2                   -
+ *  57  L4759 pls09_05_set                          throw_air, char 0x09, n 1, the fighter                              -
+ *  58  L4768 hold_renda_set, catch_renda_set,      the crouch or command throw of char 0x01 or 0x25, no presses;       F
+ *            hold_renda_ck, catch_renda_ck         any other call falls through
+ *  59  L4794 catch_em_pos_set1                     throw_air, char 0x11, n 2, the throw target                         -
+ *  60  L4801 catch_damage                          throw_target, n 1, the fighter                                      -
+ *  61  L4806 nage_hit_set, catch_gauge_add,        throw_target                                                        -
+ *            catch_se_req
+ *  62  L4814 land_dust_set                         throw_air, throw_target, char 0x1e or 0x05, n 2                     -
+ *  63  L4823 hitmark_set, hit_se_req               throw_target, command 0xc3 or an air throw of 0x28, 0x15, 0x25      -
+ *  64  L4834 jump_k_dust                           throw_air, char 0x27, n 1                                           -
+ *  65  L4842 hit_mark_set, hit_mark_set1,          throw_target, n >= 2, the fighter, a scratch                        -
+ *            catch_hit_mark_set
+ *  66  L4851 pls37_00_set                          throw_air, char 0x37, n 3, values 15 and 0                          -
+ *  67  L4863 pls16_03_set                          throw_target, char 0x16, n 2                                        -
+ *  68  L4873 pl_catch_ck, pl_catch_ck2             preview, n 1, the fighter                                           -
+ *  69  L4885 armor_set                             preview, n 4, the fighter                                           -
+ *  70  L4914 (every routine of m->funcs)           smap_get( m->funcs )                                                - FIXED
+ *  71  L4921 (what m->fx_ops->lw_local takes)      m->fx and m->fx_ops; not taken falls through                        F FIXED
+ *  72  L4926 (the spawn block: the names of        rr_spawn_re, Shl38_set, shl35_03_start (char 0x35), shl2f_02_start  - FIXED
+ *            rr_spawn_re, Shl38_set,               (0x2f), dm00_01_set, dm00_05_set, dm00_09_set, dm00_06_set (coil);
+ *            shl35_03_start, shl2f_02_start,       the rest reaches rr_unknown
+ *            dm00_01/05/06/09_set)
+ */
 RrStatus routine_run_call_named(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out)
 {
     SmapVal sv;
