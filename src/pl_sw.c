@@ -1140,6 +1140,38 @@ int training_menu_native_host( int op, int a, int b )
 	}
 	return -1 ;
 }
+
+/* The measuring harness's tropt: token (MVC2_CS_TROPT, src/dc/training_api.c): one of the FIGHT page's native settings put at the value
+   v, with what training_rule_set does for it written into Sys at once, as the menu does when it closes (the harness never opens it).
+   Only the settings the fight reads from Sys alone: the DELAY HYPER FREE row (Sys->delay_hyper_free, read by pl_delay_hyper_ck
+   and act_st_set, src/pl_act.c), the damage level, the game speed (vs_rule_set takes the frame rate from it) and the damage
+   display. With write 0 it only tests the setting and the value. Returns the value now kept (the value asked, when only testing), or
+   -1 for any other setting or a value the setting does not have. */
+int training_option_host( int f, int v, int write )
+{
+	Sint8 *item ;
+	int max, def ;
+
+	switch( f ){
+	case MVC2_TR_NF_DAMAGE_DISP :
+	case MVC2_TR_NF_DAMAGE_LEVEL :
+	case MVC2_TR_NF_GAME_SPEED :
+	case MVC2_TR_NF_DELAY_HYPER :
+		break ;
+	default :
+		return -1 ;
+	}
+	if( !( item = training_field( f, &max, &def ) ) || v < 0 || v >= max ) return -1 ;
+	if( !write ) return v ;
+	*item = ( Sint8 )v ;
+	switch( f ){
+	case MVC2_TR_NF_DAMAGE_DISP :	Sys->damage_disp = training_work.damage_disp ;	break ;
+	case MVC2_TR_NF_DAMAGE_LEVEL :	Sys->damage_level = training_work.damage_level ;	break ;
+	case MVC2_TR_NF_GAME_SPEED :	Sys->game_speed = training_work.game_speed ;	vs_rule_set( &vs_sys_work ) ;	break ;
+	default :			Sys->delay_hyper_free = training_work.delay_hyper_free ;	break ;
+	}
+	return *item ;
+}
 #endif
 
 /*==============================================================*/

@@ -295,6 +295,9 @@ static void ( *scr_tbl[2] )( void ) = { scr_normal, scr_demo } ;
 
 static PLAYER_WORK *scr_pl1w ;		/* the two players the camera follows */
 static PLAYER_WORK *scr_pl2w ;
+/* a read-out for the measuring harness's g.fly_cam (src/dc/training_api.c): 1 for a frame in which scr_mode_move took the Flying
+   Screen camera (scr_x_pl1/2 and scr_y_pl1/2), cleared by scr_move at each frame's start. Nothing in the game reads it. */
+Uint8 scr_fly_cam ;
 static VEC3 eye_now ;		/* where the eye's and the point's moves are */
 static VEC3 target_now ;
 static VEC3 target_ang ;		/* the turns so far of the point looked at, and of the eye */
@@ -640,6 +643,7 @@ void scr_move( void )
 
 	scr_pl1w = vs_sys_work.team_w[0][0] ;
 	scr_pl2w = vs_sys_work.team_w[1][0] ;
+	scr_fly_cam = 0 ;
 	/* a counter-tag partner runs in from off screen: the camera does not follow it before it has control */
 	if( ( hold = pl_counter_tag_cam_w( 0 ) ) ) scr_pl1w = hold ;
 	if( ( hold = pl_counter_tag_cam_w( 1 ) ) ) scr_pl2w = hold ;
@@ -1401,6 +1405,7 @@ void scr_mode_move( void )
 	}
 	if( scr_pl1w->fly_screen_flag | scr_pl2w->fly_screen_flag ){
 		if( scr_pl1w->hit_stop != scr_pl2w->hit_stop ){
+			scr_fly_cam = 1 ;
 			if( scr_pl1w->fly_screen_flag ){
 				scr_x_pl1( 2 ) ;
 				scr_y_pl1( 4 ) ;
@@ -1412,6 +1417,7 @@ void scr_mode_move( void )
 			return ;
 		}
 		if( !scr_pl1w->hit_stop && !scr_pl2w->hit_stop ){
+			scr_fly_cam = 1 ;
 			if( scr_pl1w->fly_screen_flag ){
 				scr_x_pl1( 2 ) ;
 				scr_y_pl1( 4 ) ;

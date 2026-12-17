@@ -3019,6 +3019,139 @@ static void tm_pos_apply(const TM_JOB* job, const char* setup) {
     }
 }
 
+/* rule:<n>:<v> and tropt:<name>:<v> (round 6, probe jobs): the versus home rule n (0 to 15, the order of net_rule_set, src/pl_sw.c;
+   rule 13 is armor_all, 12 delay_hyper_free) and a training-menu option (delay_hyper_free, damage_level, game_speed, damage_disp:
+   MVC2_TR_NF_*) put at v for the pass, after the reset (the reset runs training_rule_set, which would put the options back from
+   the training's work), and given back at the pass's end (tm_rule_restore) with the value they had. The game's own tables are
+   the patch's: MVC2_CS_RULE and MVC2_CS_TROPT (src/dc/training_api.c, training_option_host in src/pl_sw.c); tm_set_check_job
+   asks it, before the job runs, whether the rule and the value exist (a refusal is the job's JOBERR). The trace gets
+   `F5 rule:<n>=<v>` / `F5 tropt:<name>=<v>` with the value read back when the pass starts and `F5 rule:<n> end=<v>` when it ends. */
+#define TM_RULES 16
+static const struct { const char* name; int id; } tm_tropt_names[] = {
+    { "delay_hyper_free", MVC2_TR_NF_DELAY_HYPER }, { "damage_level", MVC2_TR_NF_DAMAGE_LEVEL },
+    { "game_speed", MVC2_TR_NF_GAME_SPEED }, { "damage_disp", MVC2_TR_NF_DAMAGE_DISP },
+};
+#define TM_TROPTS ((int)(sizeof tm_tropt_names / sizeof tm_tropt_names[0]))
+static int g_rule_held[TM_RULES]; /* the pass wrote rule n: its value before, to put back */
+static int g_rule_old[TM_RULES];
+static int g_tropt_held[TM_TROPTS];
+static int g_tropt_old[TM_TROPTS];
+static int tm_f5_int(const char* s, long lo, long hi, long* out);
+
+/* one rule: / tropt: token (tok starts with its key) into the number of the rule or the index in tm_tropt_names, and the value; the
+   shape only (the largest value of each is the patch's). 0 with the reason in err when it is not rule:<n 0 to 15>:<v 0 to 127> or
+   tropt:<name>:<v 0 to 127>. */
+static int tm_rt_parse(const char* tok, int* idx, int* val, char* err, size_t errsize) {
+    int isrule = tok[0] == 'r';
+    char part[2][24];
+    long n = 0, v = 0;
+    const char* colon = strchr(tok, ':');
+    int i, np = colon != NULL ? tm_f5_split(colon + 1, part, 2) : -1;
+
+    if (np != 2 || !tm_f5_int(part[1], 0, 127, &v)) {
+        snprintf(err, errsize, isrule ? "setup %.40s: rule:<rule 0 to 15>:<value 0 to 127>" : "setup %.40s: tropt:<name>:<value 0 to 127>", tok);
+        return 0;
+    }
+    if (isrule) {
+        if (!tm_f5_int(part[0], 0, TM_RULES - 1, &n)) {
+            snprintf(err, errsize, "setup %.40s: rule:<rule 0 to 15>:<value 0 to 127>", tok);
+            return 0;
+        }
+    } else {
+        n = -1;
+        for (i = 0; i < TM_TROPTS; i++) {
+            if (strcmp(part[0], tm_tropt_names[i].name) == 0) {
+                n = i;
+            }
+        }
+        if (n < 0) {
+            snprintf(err, errsize, "setup %.40s: tropt: has delay_hyper_free, damage_level, game_speed and damage_disp", tok);
+            return 0;
+        }
+    }
+    *idx = (int)n;
+    *val = (int)v;
+    return 1;
+}
+
+/* the pass's start: every rule: and tropt: token of the setup written, each read back */
+static void tm_rule_apply(const TM_JOB* job) {
+    char text[TM_SETUP];
+    char* tok;
+    char* save = text;
+
+    snprintf(text, sizeof text, "%s", job->setup);
+    while (save != NULL) {
+        int idx, val, old, a, b = 0, ok;
+        char err[160];
+        int isrule;
+        tok = save;
+        save = strchr(tok, ',');
+        if (save != NULL) {
+            *save++ = 0;
+        }
+        isrule = strncmp(tok, "rule:", 5) == 0;
+        if ((!isrule && strncmp(tok, "tropt:", 6) != 0) || !tm_rt_parse(tok, &idx, &val, err, sizeof err)) {
+            continue;
+        }
+        {
+            int kind = isrule ? MVC2_CS_RULE : MVC2_CS_TROPT, id = isrule ? idx : tm_tropt_names[idx].id;
+            a = id;
+            old = g_api->get_char_state != NULL && g_api->get_char_state(0, kind, &a, &b) ? a : -1;
+            ok = old >= 0 && g_api->set_char_state(0, kind, id, val);
+            a = id;
+            if (!ok || !g_api->get_char_state(0, kind, &a, &b)) {
+                snprintf(err, sizeof err, "%.60s: the game refused it", tok);
+                tm_f5_err(job, err);
+                continue;
+            }
+            if (isrule) {
+                g_rule_held[idx] = 1;
+                g_rule_old[idx] = old;
+            } else {
+                g_tropt_held[idx] = 1;
+                g_tropt_old[idx] = old;
+            }
+            if (g_trace) {
+                if (isrule) {
+                    fprintf(tm_trace_out(), "F5 rule:%d=%d\n", idx, a);
+                } else {
+                    fprintf(tm_trace_out(), "F5 tropt:%s=%d\n", tm_tropt_names[idx].name, a);
+                }
+            }
+        }
+    }
+}
+
+/* the pass's end: what tm_rule_apply wrote, back to what the game held before it */
+static void tm_rule_restore(void) {
+    int i;
+
+    if (g_api->set_char_state == NULL || g_api->get_char_state == NULL) {
+        return;
+    }
+    for (i = 0; i < TM_RULES; i++) {
+        if (g_rule_held[i]) {
+            int a = i, b = 0;
+            g_api->set_char_state(0, MVC2_CS_RULE, i, g_rule_old[i]);
+            g_rule_held[i] = 0;
+            if (g_trace && g_api->get_char_state(0, MVC2_CS_RULE, &a, &b)) {
+                fprintf(tm_trace_out(), "F5 rule:%d end=%d\n", i, a);
+            }
+        }
+    }
+    for (i = 0; i < TM_TROPTS; i++) {
+        if (g_tropt_held[i]) {
+            int a = tm_tropt_names[i].id, b = 0;
+            g_api->set_char_state(0, MVC2_CS_TROPT, a, g_tropt_old[i]);
+            g_tropt_held[i] = 0;
+            if (g_trace && g_api->get_char_state(0, MVC2_CS_TROPT, &a, &b)) {
+                fprintf(tm_trace_out(), "F5 tropt:%s end=%d\n", tm_tropt_names[i].name, a);
+            }
+        }
+    }
+}
+
 /* The probe tokens that set the game's state at the pass's start, after the reset and the setup (the recordings of docs/known-bugs):
    vit1:<n> / vit2:<n> put the point fighter's vital of P1 / P2 at n (the game's 200 scale, MVC2_CS_VITAL); noheal turns the
    training's no-knock-out rule off for the pass (MVC2_CS_TRAINING_KO: no refill of vital after a hit, a fighter at 0 is
@@ -3032,6 +3165,7 @@ static void tm_probe_state_apply(const TM_JOB* job, int* noheal) {
     if (g_api->set_char_state == NULL) {
         return;
     }
+    tm_rule_apply(job);
     if (tm_setup_has(setup, "vit1:")) {
         g_api->set_char_state(0, MVC2_CS_VITAL, tm_setup_int(setup, "vit1:", 0), 0);
     }
@@ -3298,6 +3432,7 @@ static void tm_run_probe(const TM_JOB* job, TM_RESULT* res) {
     if (noheal && g_api->set_char_state != NULL) {
         g_api->set_char_state(0, MVC2_CS_TRAINING_KO, 0, 0); /* the training's no-knock-out rule back on for the next job */
     }
+    tm_rule_restore(); /* rule: / tropt: back to what the game held before the pass */
     if (g_fill_held) {
         int a = 0, b = 0;
         g_api->set_char_state(0, MVC2_CS_FILL_WORKS, -1, 0); /* the works fillworks: took go back to the pool */
@@ -3978,6 +4113,8 @@ static int tm_job_clean(const TM_JOB* job) {
     g_control_phase = -1;
     g_control_entry = 0;
     g_fill_held = 0;
+    memset(g_rule_held, 0, sizeof g_rule_held); /* the state loaded above holds the rules as the boot left them: nothing to give back */
+    memset(g_tropt_held, 0, sizeof g_tropt_held);
     g_auto_gauge = 1; /* the state kept at the boot has the auto gauge on */
     g_air_close = 0;
     g_chain_tight = 0;
@@ -4191,7 +4328,8 @@ static int tm_f5_check(const char* setup, char* err, size_t errsize) {
     char buf[TM_SETUP];
     char* tok;
     char* save = buf;
-    int nchains = 0, nsets = 0;
+    int nchains = 0, nsets = 0, nrt = 0;
+    int rule_seen[TM_RULES] = { 0 }, tropt_seen[TM_TROPTS] = { 0 };
 
     snprintf(buf, sizeof buf, "%s", setup);
     while (save != NULL) {
@@ -4281,7 +4419,21 @@ static int tm_f5_check(const char* setup, char* err, size_t errsize) {
         } else if (strcmp(tok, "set") == 0 || strcmp(tok, "seton") == 0) {
             snprintf(err, errsize, "setup %.40s: set:<tick>:<item>:<value>[:<len>] or seton:<event>:<delay>:<item>:<value>[:<len>]", tok);
             return 0;
+        } else if (strncmp(tok, "rule:", 5) == 0 || strncmp(tok, "tropt:", 6) == 0 || strcmp(tok, "rule") == 0 || strcmp(tok, "tropt") == 0) {
+            int idx = 0, val = 0, isrule = tok[0] == 'r';
+            if (!tm_rt_parse(tok, &idx, &val, err, errsize)) {
+                return 0;
+            }
+            if (isrule ? rule_seen[idx]++ : tropt_seen[idx]++) {
+                snprintf(err, errsize, "setup %.40s: the same %s twice in a job", tok, isrule ? "rule" : "option");
+                return 0;
+            }
+            nrt++;
         }
+    }
+    if (nrt > 0 && !tm_setup_has(setup, "probe")) {
+        snprintf(err, errsize, "setup: rule: / tropt: need the probe token (only a probe pass writes them)");
+        return 0;
     }
     if (nsets > 0 && !tm_setup_has(setup, "probe")) {
         snprintf(err, errsize, "setup: set: / seton: need the probe token (only a probe pass reads them)");
@@ -4297,6 +4449,10 @@ static int tm_f5_check(const char* setup, char* err, size_t errsize) {
 /* The set: / seton: items and values, asked of the patch (MVC2_CS_WATCH_WRITE with check), which owns the table of fields: tm_f5_check
    only knows the token's shape and the patch is not loaded when the jobs are read, so the job's first run asks, before it starts.
    A refusal is the job's err ("setup <token>: unknown field 'p2.nosuchfield'"), the JOBERR line of the run loop; the next job runs. */
+static int tm_has_patch_tokens(const char* setup) {
+    return strstr(setup, "set") != NULL || strstr(setup, "rule:") != NULL || strstr(setup, "tropt:") != NULL;
+}
+
 static void tm_set_check_job(TM_JOB* job) {
     char buf[TM_SETUP];
     char* tok;
@@ -4311,6 +4467,20 @@ static void tm_set_check_job(TM_JOB* job) {
         save = strchr(tok, ',');
         if (save != NULL) {
             *save++ = 0;
+        }
+        if (strncmp(tok, "rule:", 5) == 0 || strncmp(tok, "tropt:", 6) == 0) {
+            /* the rule and the option are the patch's tables: side 1 only tests them (MVC2_CS_RULE / MVC2_CS_TROPT) */
+            int idx, val, isrule = tok[0] == 'r';
+            if (!tm_rt_parse(tok, &idx, &val, perr, sizeof perr)) {
+                continue; /* tm_f5_check has refused it already */
+            }
+            if (g_api == NULL || g_api->set_char_state == NULL ||
+                !g_api->set_char_state(1, isrule ? MVC2_CS_RULE : MVC2_CS_TROPT, isrule ? idx : tm_tropt_names[idx].id, val)) {
+                snprintf(job->errmsg, sizeof job->errmsg, "setup %.40s: the game has no such %s", tok, isrule ? "value for that rule" : "value for that option");
+                job->err = job->errmsg;
+                return;
+            }
+            continue;
         }
         if ((strncmp(tok, "set:", 4) != 0 && strncmp(tok, "seton:", 6) != 0) || !tm_set_parse(tok, &s, NULL, perr, sizeof perr)) {
             continue; /* not one, or tm_f5_check has refused it already */
@@ -4736,7 +4906,7 @@ static void tm_sweep_check_job(TM_JOB* job) {
     }
     for (p = 0; p < sw.passes; p++) {
         tm_sweep_values(&sw, p, v);
-        if (strstr(job->setup, "set") == NULL || !tm_sweep_expand(job, &sw, v, used, &pj, why, sizeof why)) {
+        if (!tm_has_patch_tokens(job->setup) || !tm_sweep_expand(job, &sw, v, used, &pj, why, sizeof why)) {
             break;
         }
         tm_set_check_job(&pj);
@@ -5045,8 +5215,8 @@ int training_measure_run_cli(const char* jobs_path, const char* out_path) {
             const TM_JOB* shown = &jobs[i];
             if (jobs[i].err == NULL && on_grid && g_boot_ok && tm_job_is_sweep(&jobs[i])) {
                 tm_sweep_check_job(&jobs[i]); /* the until: items and the passes' set: items are the patch's to judge */
-            } else if (jobs[i].err == NULL && on_grid && g_boot_ok && strstr(jobs[i].setup, "set") != NULL) {
-                tm_set_check_job(&jobs[i]); /* the items of set: / seton: are the patch's to judge */
+            } else if (jobs[i].err == NULL && on_grid && g_boot_ok && tm_has_patch_tokens(jobs[i].setup)) {
+                tm_set_check_job(&jobs[i]); /* the items of set: / seton: and the rules of rule: / tropt: are the patch's to judge */
             }
             if (jobs[i].err != NULL) {
                 /* a job whose line did not fit (tm_parse_jobs) is not run: a cut input or setup would measure something else */

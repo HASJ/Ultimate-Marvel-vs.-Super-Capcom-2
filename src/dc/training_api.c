@@ -37,12 +37,14 @@ extern void nlRandomSeed( int seed ) ;
 extern Uint32 stream_started_count( void ) ;
 extern Sint32 stream_is_playing( void ) ;
 extern Sint32 training_jukebox_host( Sint32 song, Sint32 play ) ;
+extern Uint8 scr_fly_cam ;	/* scr.c: the Flying Screen camera taken this frame, the watch's g.fly_cam */
 extern void scr_eye_x_set( int no, int spd ) ;
 extern void scr_target_x_set( int no, int spd ) ;
 extern void scr_edge_set( void ) ;
 extern void sys_set_load( void ) ;
 extern void training_rule_set_host( void ) ;
 extern int training_menu_native_host( int op, int a, int b ) ;
+extern int training_option_host( int f, int v, int write ) ;	/* pl_sw.c: a training option put at a value, the harness's tropt: */
 extern void training_saved_set( const Sint8 *v ) ;
 extern void training_saved_keep( void ) ;
 extern int sprintf( char *s, const char *fmt, ... ) ;	/* the game's headers declare memset by hand and clash with <string.h>; the port gives the game these libc calls (gen_host.py LIBC) but not snprintf or strtoul */
@@ -1087,7 +1089,7 @@ static int tr_fight_or_held( void )
 #define TRW_NAME 32	/* the item's text, who and field */
 enum { TRW_S, TRW_U, TRW_F, TRW_P, TRW_G } ;	/* signed, unsigned, float, a pointer to a work, a global */
 enum { TRW_WORK, TRW_LOCAL } ;	/* where a field is: the player work, its tlocal */
-enum { TRG_REST, TRG_FREE, TRG_SLOW, TRG_KO0, TRG_KO1, TRG_HIT0, TRG_HIT1, TRG_EXCEP, TRG_XMODE, TRG_YMODE, TRG_EXSIDE, TRG_COUNT } ;
+enum { TRG_REST, TRG_FREE, TRG_SLOW, TRG_KO0, TRG_KO1, TRG_HIT0, TRG_HIT1, TRG_EXCEP, TRG_XMODE, TRG_YMODE, TRG_EXSIDE, TRG_FLYCAM, TRG_HBIT0, TRG_HBIT1, TRG_HCNT0, TRG_HCNT1, TRG_COUNT } ;
 
 typedef struct TR_WATCH_FIELD {
 	const char *name ;
@@ -1110,7 +1112,7 @@ static const TR_WATCH_FIELD tr_watch_fields[] = {
 	TRW_AUTO( routine_1 ), TRW_AUTO( routine_2 ), TRW_AUTO( routine_3 ), TRW_AUTO( act_st ), TRW_AUTO( old_act_st ),
 	TRW_AUTO( pl_stance ), TRW_AUTO( pl_sp_type ), TRW_AUTO( team_no ), TRW_AUTO( team_no_org ), TRW_AUTO( team_type ),
 	TRW_AUTO( ko_flag ), TRW_AUTO( ef_no ), TRW_AUTO( type ), TRW_AUTO( sub_type ), TRW_AUTO( id ), TRW_AUTO( load_type ),
-	TRW_AUTO( fly_flag ), TRW_AUTO( float_flag ), TRW_AUTO( sjump_flag ), TRW_AUTO( wall_flag ),
+	TRW_AUTO( fly_flag ), TRW_AUTO( fly_screen_flag ), TRW_AUTO( float_flag ), TRW_AUTO( sjump_flag ), TRW_AUTO( wall_flag ),
 	/* catch */
 	TRW_AUTO( catch_type ), TRW_AUTO( catch_no ), TRW_AUTO( catch_cnt ), TRW_AUTO( catch_flag ), TRW_AUTO( catch_ng_timer ),
 	TRW_AUTO( nml_catch_ng_timer ), TRW_AUTO( catch_dm_cnt ), TRW_AUTO( catch_atck_ng_timer ), TRW_AUTO( escape_timer ),
@@ -1151,7 +1153,7 @@ static const TR_WATCH_FIELD tr_watch_fields[] = {
 
 static const char *const tr_watch_globals[TRG_COUNT] = {
 	"work_rest_cnt", "work_free_ctr", "slow_bit", "ko_cnt0", "ko_cnt1", "hit_work_cnt0", "hit_work_cnt1", "scr_excep",
-	"scr_x_mode", "scr_y_mode", "scr_excep_side",
+	"scr_x_mode", "scr_y_mode", "scr_excep_side", "fly_cam", "hyper_bit0", "hyper_bit1", "hyper_cnt0", "hyper_cnt1",
 } ;
 
 typedef struct TR_WATCH_ITEM {
@@ -1288,6 +1290,12 @@ static int tr_watch_global( const TR_WATCH_ITEM *it, char *out, int cap )
 	case TRG_EXCEP : return sprintf( out, "%d/%d", scr_work.x_mode, scr_work.y_mode ) ;	/* the camera's move modes, across / up and down (scr_excep_set) */
 	case TRG_XMODE : return sprintf( out, "%d", scr_work.x_mode ) ;
 	case TRG_YMODE : return sprintf( out, "%d", scr_work.y_mode ) ;
+	case TRG_FLYCAM : return sprintf( out, "%d", scr_fly_cam ) ;	/* 1 when scr_mode_move took the Flying Screen camera this tick (src/scr.c) */
+	/* each side's hyper combo chain (act_st_set, src/pl_act.c, writes them at an N_SUPER): the bits of the players in it, and the count */
+	case TRG_HBIT0 : return sprintf( out, "%u", ( unsigned )vs_sys_work.hyper_bit[0] ) ;
+	case TRG_HBIT1 : return sprintf( out, "%u", ( unsigned )vs_sys_work.hyper_bit[1] ) ;
+	case TRG_HCNT0 : return sprintf( out, "%u", ( unsigned )vs_sys_work.hyper_cnt[0] ) ;
+	case TRG_HCNT1 : return sprintf( out, "%u", ( unsigned )vs_sys_work.hyper_cnt[1] ) ;
 	default : return sprintf( out, "%d", scr_work.excep_side ) ;
 	}
 }
@@ -1464,6 +1472,11 @@ static int tr_watch_read( MVC2_TR_READ *rq )
 		case TRG_HIT1 : rq->value = hit_work_old[1] ; break ;
 		case TRG_XMODE : rq->value = scr_work.x_mode ; break ;
 		case TRG_YMODE : rq->value = scr_work.y_mode ; break ;
+		case TRG_FLYCAM : rq->value = scr_fly_cam ; break ;
+		case TRG_HBIT0 : rq->value = vs_sys_work.hyper_bit[0] ; break ;
+		case TRG_HBIT1 : rq->value = vs_sys_work.hyper_bit[1] ; break ;
+		case TRG_HCNT0 : rq->value = vs_sys_work.hyper_cnt[0] ; break ;
+		case TRG_HCNT1 : rq->value = vs_sys_work.hyper_cnt[1] ; break ;
 		default : rq->value = scr_work.excep_side ; break ;
 		}
 		rq->ok = 1 ;
@@ -1498,6 +1511,62 @@ static int tr_watch_read( MVC2_TR_READ *rq )
 	}
 	rq->ok = 1 ;
 	return 1 ;
+}
+
+/* The harness's rule:<n>:<v> token (MVC2_CS_RULE): the versus home rule n (0 to 15, the order of net_w.rule[] and of net_rule_set,
+   src/pl_sw.c) put at v in the Sys field the fight reads: net_rule_set copies net_w.rule[] into Sys only when a network game
+   starts, so in the training fight the Sys field is the rule, and net_w is left alone. tr_rule_max is the largest value each
+   rule takes (system.h): the flags 0 or 1, the levels and modes to the largest the game's own menus give. Rule 11 is two bits
+   (one_char, unk_b7) and rule 15 a choice of partner_ng (1) or partner_free (2), as net_rule_set splits them. */
+static const Uint8 tr_rule_max[16] = { 3, 3, 3, 2, 2, 1, 1, 1, 2, 2, 1, 3, 1, 1, 1, 2 } ;
+
+static int tr_rule_set( int n, int v, int write )
+{
+	if( Sys == NULL || n < 0 || n > 15 || v < 0 || v > tr_rule_max[n] ) return 0 ;
+	if( !write ) return 1 ;
+	switch( n ){
+	case 0 : Sys->damage_level = v ; break ;
+	case 1 : Sys->time_speed = v ; break ;
+	case 2 : Sys->round_time_no = v ; break ;
+	case 3 : Sys->speed_fix = v ; break ;
+	case 4 : Sys->auto_gauge = v ; break ;
+	case 5 : Sys->gauge_double = v ; break ;
+	case 6 : Sys->red_vital_keep = v ; break ;
+	case 7 : Sys->vital_drain = v ; break ;
+	case 8 : Sys->red_vital_rule = v ; break ;
+	case 9 : Sys->guard_dm_rule = v ; break ;
+	case 10 : Sys->share_vital = v ; break ;
+	case 11 : Sys->one_char = v & 1 ; Sys->unk_b7 = ( v & 2 ) ? 1 : 0 ; break ;
+	case 12 : Sys->delay_hyper_free = v ; break ;
+	case 13 : Sys->armor_all = v ; break ;
+	case 14 : Sys->unk_b4 = v ; break ;
+	default : Sys->partner_ng = v == 1 ; Sys->partner_free = v == 2 ; break ;
+	}
+	return 1 ;
+}
+
+/* what the fight holds for rule n now, -1 for no such rule */
+static int tr_rule_get( int n )
+{
+	if( Sys == NULL || n < 0 || n > 15 ) return -1 ;
+	switch( n ){
+	case 0 : return Sys->damage_level ;
+	case 1 : return Sys->time_speed ;
+	case 2 : return Sys->round_time_no ;
+	case 3 : return Sys->speed_fix ;
+	case 4 : return Sys->auto_gauge ;
+	case 5 : return Sys->gauge_double ;
+	case 6 : return Sys->red_vital_keep ;
+	case 7 : return Sys->vital_drain ;
+	case 8 : return Sys->red_vital_rule ;
+	case 9 : return Sys->guard_dm_rule ;
+	case 10 : return Sys->share_vital ;
+	case 11 : return ( Sys->one_char ? 1 : 0 ) | ( Sys->unk_b7 ? 2 : 0 ) ;
+	case 12 : return Sys->delay_hyper_free ;
+	case 13 : return Sys->armor_all ;
+	case 14 : return Sys->unk_b4 ;
+	default : return Sys->partner_ng ? 1 : ( Sys->partner_free ? 2 : 0 ) ;
+	}
 }
 
 /* The measuring harness's setup tokens for state its probe cannot set (fillworks:, ko:, pos:, gauge2:, vit1b: and the like,
@@ -1750,6 +1819,8 @@ static int dc_training_set_char_state( int side, int kind, int a, int b )
 		Sys->no_ko_flag = a ? 0 : 1 ;
 		return 1 ;
 	}
+	if( kind == MVC2_CS_RULE ) return tr_rule_set( a, b, side != 1 ) ;	/* the harness's rule: token (side 1: only test n and v) */
+	if( kind == MVC2_CS_TROPT ) return Sys != NULL && training_option_host( a, b, side != 1 ) >= 0 ;	/* the harness's tropt: token (side 1: only test) */
 	if( kind == MVC2_CS_KO ) return tr_ko_set( side, a ) ;	/* the harness's ko: token: the side's last a partners knocked out */
 	if( kind == MVC2_CS_POS ) return tr_pos_set( side, a ) ;	/* the harness's pos: token: the point at x = a / 100 */
 	if( kind == MVC2_CS_GAUGE ) return tr_gauge_set( side, a ) ;	/* the harness's gauge2: token */
@@ -2110,6 +2181,15 @@ static int dc_training_get_char_state( int side, int kind, int *out_a, int *out_
 	if( kind == MVC2_CS_WATCH_READ ){	/* the harness's until: conditions: one field as a number (see tr_watch_read) */
 		if( out_a == NULL ) return 0 ;
 		return tr_watch_read( ( MVC2_TR_READ * )( intptr_t )*out_a ) ;
+	}
+	if( kind == MVC2_CS_RULE || kind == MVC2_CS_TROPT ){	/* the harness's rule: / tropt: read-back: *out_a = the rule or option in, its value out */
+		int v ;
+
+		if( out_a == NULL || Sys == NULL ) return 0 ;
+		v = kind == MVC2_CS_RULE ? tr_rule_get( *out_a ) : training_menu_native_host( MVC2_TR_NM_GET, *out_a, 0 ) ;
+		if( v < 0 ) return 0 ;
+		*out_a = v ;
+		return 1 ;
 	}
 	if( kind == MVC2_CS_EF_LINES ){	/* the harness's effect trace: the live works of the list's effects (see tr_ef_lines) */
 		if( out_a == NULL || out_b == NULL || !tr_fight_or_held() ) return 0 ;

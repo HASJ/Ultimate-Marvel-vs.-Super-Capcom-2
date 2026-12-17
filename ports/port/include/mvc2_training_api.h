@@ -225,7 +225,16 @@ typedef enum MVC2_TR_CHAR_STATE {
                                           be in the watch's list. A float field is read as it is, an integer by its own size and signedness, a
                                           work pointer as the work number the watch prints, a global as its number (g.scr_excep, two numbers, is
                                           refused: g.scr_x_mode and g.scr_y_mode are its halves). */
-    MVC2_CS_HOLD_AIR = 12              /* set only, any character: a = height above the floor (stage units). Holds the fighter there
+    MVC2_CS_RULE = 41,                 /* the measuring harness's rule:<n>:<v> token: the versus home rule n (0 to 15, the order of net_w.rule[] and net_rule_set,
+                                          src/pl_sw.c) in the Sys field the fight reads. Set, side ignored: a = n, b = v; with side 1 it only tests n
+                                          and v (v up to the rule's largest: 1 for a flag, 2 or 3 for the levels). Returns 1 when set (or valid), 0
+                                          for an n or v the rule does not have. Get: *out_a = n in, the value the fight holds out (rule 11: bit 0
+                                          one_char, bit 1 unk_b7; rule 15: 1 partner_ng, 2 partner_free); returns 0 for an n outside 0 to 15. */
+    MVC2_CS_TROPT = 42,                /* the measuring harness's tropt:<name>:<v> token: a training option, by its MVC2_TR_NF_ id, in the training's own
+                                          work and in the Sys field the fight reads (training_option_host, src/pl_sw.c). Set, side ignored: a = the
+                                          id (MVC2_TR_NF_DELAY_HYPER, _DAMAGE_LEVEL, _GAME_SPEED, _DAMAGE_DISP; any other is refused), b = v; with side
+                                          1 it only tests the id and v. Returns 1 when set, 0 when refused. Get: *out_a = the id in, its value out. */
+    MVC2_CS_HOLD_AIR = 12            /* set only, any character: a = height above the floor (stage units). Holds the fighter there
 
                                           for this frame if it is in a jump of its own (not hit, caught or attacking) and has risen to
                                           that height or is falling; returns 1 when it holds. The measuring harness calls it each tick
