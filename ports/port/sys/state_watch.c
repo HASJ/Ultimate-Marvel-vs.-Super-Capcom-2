@@ -9,6 +9,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 
+#include "../env/host_env.h"
 #include "naomi_host.h"
 #include "naomi_state.h"
 
@@ -20,7 +21,7 @@ static int in_ram(const void* p, size_t n) {
 }
 
 static int faults_mode(void) {
-    const char* e = getenv("MVC2_STATE_FAULTS");
+    const char* e = host_env_str("MVC2_STATE_FAULTS");
     return e != NULL ? atoi(e) : 1;
 }
 #endif
@@ -250,7 +251,7 @@ const STATE_WATCH* state_watch_host(void) {
     /* GekkoNet's limited saving goes back to its last save: a few marks are plenty */
     static const STATE_WATCH faults = { PAGE, protect, 12u << 20, 12 }, none = { PAGE, NULL, 4u << 20, 12 };
     static const STATE_WATCH* w;
-    const char* e = getenv("MVC2_STATE_FAULTS");
+    const char* e = host_env_str("MVC2_STATE_FAULTS");
     if (w == NULL) {
         w = &none;
         if ((e == NULL || atoi(e) != 0) && R_SUCCEEDED(svcDuplicateHandle(&self, CUR_PROCESS_HANDLE))) {

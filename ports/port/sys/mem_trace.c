@@ -21,6 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "../env/host_env.h"
 #include "naomi_host.h"
 #include "naomi_state.h"
 #include "mem_trace.h"
@@ -130,15 +131,15 @@ static void add_named(void* p, size_t n, const char* name) {
 
 static void init(void) {
     const HOST_PROGRAM* p = board_program();
-    const char* e = getenv("MVC2_MTRACE_FROM");
+    const char* e = host_env_str("MVC2_MTRACE_FROM");
     inited = 1;
-    if (getenv("MVC2_MTRACE") == NULL || p == NULL) {
+    if (host_env_str("MVC2_MTRACE") == NULL || p == NULL) {
         return;
     }
     from = e != NULL ? (unsigned)atoi(e) : 1;
-    e = getenv("MVC2_MTRACE_WATCH");
+    e = host_env_str("MVC2_MTRACE_WATCH");
     watch_at = e != NULL ? (uintptr_t)strtoul(e, NULL, 16) : 0;
-    e = getenv("MVC2_MTRACE_GAME");
+    e = host_env_str("MVC2_MTRACE_GAME");
     while (e != NULL && *e != 0 && ngame < 8) {
         unsigned long lo, hi;
         if (sscanf(e, "%lx-%lx", &lo, &hi) == 2) {
@@ -303,7 +304,7 @@ void mtrace_frame(void) {
 }
 
 void mtrace_report(void) {
-    const char* dir = getenv("MVC2_MTRACE");
+    const char* dir = host_env_str("MVC2_MTRACE");
     char path[512];
     FILE* f;
     int i;
