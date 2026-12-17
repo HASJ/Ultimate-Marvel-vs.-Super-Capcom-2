@@ -138,7 +138,7 @@ would stop on a false desync when only one side traces. The list and the supplem
 main RAM when the list has `ram` lines), so a new static buffer in `src/` cannot end rollback sessions by itself, and it
 shows in the number of bytes. `tools/c/build/state_list_check` (run by the port's install) checks the supplement against
 the build's names and prints the largest unlisted variables. `MVC2_STATE_MIN=file` tries a list without a rebuild (the
-supplement is still appended), and `MVC2_STATE_MIN_CHECK=1` logs each range that differs when a frame is saved again.
+supplement is still appended), and `MVC2_STATE_MIN_CHECK=1` logs each range that differs when a frame is saved again (`0`, `off`, `no` and `false` are off; it used to be on whenever it was set).
 
 The select screen's preview keeps the two characters' files in a 2.88 MB buffer (`sel_preview_buf`, `src/select.c`);
 it and the tag `sel_preview_held` (which file each half holds) are skipped, so a saved state is 0.43 MB and not 3.3 MB.

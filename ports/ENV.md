@@ -215,7 +215,7 @@ logged at start-up.
 | `MVC2_STATE_MAP` | file or folder | the value | port |  | writes the dirty map to this file |
 | `MVC2_STATE_MAP_BLOCK` | text | the value | port |  | the block size of the map |
 | `MVC2_STATE_MIN` | text | the value | port |  | the list of saved variables: unset the build's, a file's name, or all for the whole state |
-| `MVC2_STATE_MIN_CHECK` | switch | set at all | port |  | logs each range that differs when a frame is saved again; set at all, so =0 turns it on |
+| `MVC2_STATE_MIN_CHECK` | switch | off for 0, off, no, false or empty; any other value on | port |  | logs each range that differs when a frame is saved again; 0, off, no or false are off, any other value on (before: set at all, so =0 turned it on) |
 | `MVC2_STATE_MIN_PARTS` | file or folder | the value | port |  | writes the pieces of the checksum to this file |
 | `MVC2_STATE_MIN_PARTS_AT` | number | the value | port |  | the frame MVC2_STATE_MIN_PARTS starts at |
 | `MVC2_STATE_PEER` | text | the value | port |  | the other host's image span, for comparing two hosts |

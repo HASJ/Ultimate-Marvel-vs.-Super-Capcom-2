@@ -166,7 +166,7 @@ const HOST_ENV_ROW host_env_rows[] = {
     ROW("MVC2_CHECK_LOG", PATH, VALUE, HOST, 0, "MVC2_CHECK builds: the file of the checks' log (default check.log)"),
     ROW("MVC2_TABLES_LOG", PATH, VALUE, HOST, 0, "MVC2_CHECK_TABLES builds: the file of the tables' log (default tables.log)"),
     ROW("MVC2_STATE_MIN", STR, VALUE, HOST, 0, "the list of saved variables: unset the build's, a file's name, or all for the whole state"),
-    ROW("MVC2_STATE_MIN_CHECK", BOOL, SET, HOST, 0, "logs each range that differs when a frame is saved again; set at all, so =0 turns it on"),
+    ROW("MVC2_STATE_MIN_CHECK", BOOL, FLAG, HOST, 0, "logs each range that differs when a frame is saved again; 0, off, no or false are off, any other value on (before: set at all, so =0 turned it on)"),
     ROW("MVC2_STATE_MIN_PARTS", PATH, VALUE, HOST, 0, "writes the pieces of the checksum to this file"),
     ROW("MVC2_STATE_MIN_PARTS_AT", NUM, VALUE, HOST, 0, "the frame MVC2_STATE_MIN_PARTS starts at"),
     ROW("MVC2_STATE_RAM", STR, VALUE, HOST, 0, "which RAM the save state covers (all or a list)"),

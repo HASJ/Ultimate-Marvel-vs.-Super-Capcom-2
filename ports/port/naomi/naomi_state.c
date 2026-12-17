@@ -1567,7 +1567,7 @@ static void min_compare(const STATE* s) {
         at += kept(i);
     }
     if (on < 0) {
-        on = host_env_str("MVC2_STATE_MIN_CHECK") != NULL;
+        on = host_env_flag("MVC2_STATE_MIN_CHECK", 0, HE_R_SET);
     }
     if (!on) {
         return;
