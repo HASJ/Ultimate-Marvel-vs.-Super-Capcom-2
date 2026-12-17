@@ -518,7 +518,7 @@ cancel. The total duration of a target combo cannot be obtained by adding the co
 normals: a successful cancel interrupts the preceding attack before its ordinary recovery ends.
 
 Chains can be turned off per character (mod). `pl_chain_on` (`src/pl_com.c`) is 1 unless `chain_off_rules[]`
-(between `CHAIN_RULES_BEGIN` and `CHAIN_RULES_END`: `{ pl_type }` rows) names the character. With chains off,
+(rows in `src/rules/chain_off_rules.h`, between `CHAIN_RULES_BEGIN` and `CHAIN_RULES_END`: `{ pl_type }` rows) names the character. With chains off,
 `pl_nml_atck_ck` and `rbeat_level` (`src/pl_act.c`) never read the character's `chain_tbl`: no chain in the air, no
 chain on the ground when its reverse beat is off, and no chain-table strength in a reverse-beat string (that string's
 own light-or-medium choice still works). Normal-cancel rules and reverse beat are not affected; a target combo that only

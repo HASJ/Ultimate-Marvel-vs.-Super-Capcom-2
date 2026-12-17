@@ -178,7 +178,7 @@ The changes this mod has made to the rules every character plays by. What one ch
   - [x] A ground command normal that leaves the ground (Guile's 4LK and 4HK) cancels into an air normal not yet used
   - [x] On trial: a press that would give a normal already used is dropped, and the next button held with it is tried (`RBEAT_DROP_USED`)
   - [x] Per character in the move editor: the penalty's percent, or off (`rbeat_rules[]` in `src/pl_com.c`, its rows in `src/rules/rbeat_rules.h`, written by `c_data_save_rbeat_rules`). The table is empty, so everyone has the percent their chain gives
-- [x] Chains can be turned off per character in the move editor (`chain_off_rules[]`). The table is empty
+- [x] Chains can be turned off per character in the move editor (`chain_off_rules[]` in `src/pl_com.c`, its rows in `src/rules/chain_off_rules.h`, written by `c_data_save_chain_off_rules`). The table is empty
 - [x] Normal-into-normal cancel rules per move (`nml_cancel_rules[]` in `src/pl_com.c`, its rows in `src/rules/nml_cancel_rules.h`): a normal with at least one row cancels only into the normals its rows list, in place of its chain table. The table is empty
   - [x] A normal can be used once a string, so a rule cannot loop A into B into A
 - [x] From limits (`nml_from_rules[]`): a normal with at least one row can be cancelled into only from the moves its rows list, on every cancel path. A start from neutral is never limited. The table is empty

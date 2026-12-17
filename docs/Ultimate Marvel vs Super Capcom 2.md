@@ -279,7 +279,7 @@ from trying the characters in training mode):
     Cancels & Other tab shows whether the character uses the default or an override and edits the override (Use
     Default, Reverse Beat, Damage after one).
   - [x] Chains on or off per character, set through the move editor (Chains switch on the same tab): a row of
-    `chain_off_rules[]` in `src/pl_com.c` turns the character's chain tables off, on the ground and in the air, so
+    `chain_off_rules[]` in `src/pl_com.c` (its rows in `src/rules/chain_off_rules.h`) turns the character's chain tables off, on the ground and in the air, so
     only reverse beat and the normal-cancel rules link its normals; a target combo that only the chain table gave is
     lost. The table is empty, so every character keeps its chains.
   - [x] "From" limits in the normal-cancel rules: a row of `nml_from_rules[]` in `src/pl_com.c` lets a target normal be

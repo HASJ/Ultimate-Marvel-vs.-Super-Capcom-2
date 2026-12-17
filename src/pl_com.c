@@ -565,8 +565,7 @@ typedef struct CHAIN_OFF_RULE {
 } CHAIN_OFF_RULE;
 
 static const CHAIN_OFF_RULE chain_off_rules[] = {
-	/* CHAIN_RULES_BEGIN */
-	/* CHAIN_RULES_END */
+#include "rules/chain_off_rules.h"
 	{ 0xff },
 } ;
 

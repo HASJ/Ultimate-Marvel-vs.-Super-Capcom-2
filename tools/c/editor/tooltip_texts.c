@@ -753,8 +753,8 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     {
         "chains_on",
         "Chains for this character: on, its normals cancel into each other through their chain tables (chain_tbl), "
-        "the game's chain combos and target combos. Off writes this character's row of src/pl_com.c "
-        "chain_off_rules[]: its chain tables are never used, on the ground or in the air. Normal-cancel rules and "
+        "the game's chain combos and target combos. Off writes this character's row of chain_off_rules[] "
+        "(src/rules/chain_off_rules.h): its chain tables are never used, on the ground or in the air. Normal-cancel rules and "
         "reverse beat still work.\n"
         "Read by: src/pl_com.c:pl_chain_on, src/pl_act.c:pl_nml_atck_ck",
     },

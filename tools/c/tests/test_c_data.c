@@ -66,6 +66,17 @@ static char *spliced(const char *root, const char *rel)
     return text;
 }
 
+/* a scratch root without the row files that write_file made (src/rules/*.h) */
+static void remove_row_files(const char *root)
+{
+    for (int f = 0; f < SRC_FILE_COUNT; f++) {
+        if (src_files[f].home == (SrcFileId)f) continue;
+        char *path = util_path_join(root, src_files[f].slash);
+        remove(path);
+        free(path);
+    }
+}
+
 static void write_file(const char *root, const char *rel, const char *text)
 {
     if (util_startswith(rel, "src/") && util_endswith(rel, ".c") && src_write_split(root, rel, text)) return;
@@ -1211,7 +1222,9 @@ static void test_snapshot_copy_helpers(void)
     VEC_FREE(&ic);
 }
 
-/* the file's bytes, NUL-terminated (no newline translation) */
+/* the file's bytes, NUL-terminated (no newline translation); in a game source file each line `#include "rules/NAME.h"` is
+ * replaced by the bytes of that row file, so that the text is what the compiler sees (the rows of a table are in a file of
+ * their own) */
 static char *read_all(const char *root, const char *rel)
 {
     char *path = util_path_join(root, rel);
@@ -1222,7 +1235,37 @@ static char *read_all(const char *root, const char *rel)
     s[b ? len : 0] = 0;
     free(b);
     free(path);
-    return s;
+    if (!util_startswith(rel, "src/") || !util_endswith(rel, ".c")) return s;
+    StrBuf out;
+    sb_init(&out);
+    for (const char *p = s; *p;) {
+        const char *eol = strchr(p, '\n'), *next = eol ? eol + 1 : p + strlen(p);
+        if (!strncmp(p, "#include \"rules/", 16)) {
+            const char *q = strchr(p + 10, '"');
+            if (q) {
+                char *name = util_xstrndup(p + 10, (size_t)(q - p - 10)), *row_path = util_path_join(root, "src");
+                char *full = util_path_join(row_path, name);
+                size_t n = 0;
+                unsigned char *rb = util_read_bytes(full, &n);
+                if (rb) {
+                    sb_putn(&out, (const char *)rb, n);
+                    p = next;
+                    free(rb);
+                    free(name);
+                    free(row_path);
+                    free(full);
+                    continue;
+                }
+                free(name);
+                free(row_path);
+                free(full);
+            }
+        }
+        sb_putn(&out, p, (size_t)(next - p));
+        p = next;
+    }
+    free(s);
+    return sb_take(&out);
 }
 
 /* chain_off_rules[] (CHAIN_RULES_BEGIN/END) and nml_from_rules[] (NML_FROM_RULES_BEGIN/END) of src/pl_com.c: the rows
@@ -1673,6 +1716,7 @@ static void test_chain_and_from_rules(void)
 
     /* no markers: nothing loads, a save is refused */
     write_file(root, "src/pl_com.c", "int nothing;\n");
+    remove_row_files(root); /* the row files the earlier writes made would still have the markers */
     c_data_chain_off_rules_free(&co);
     c_data_nml_from_rules_free(&fr);
     c_data_parse_chain_off_rules(root, &co);
