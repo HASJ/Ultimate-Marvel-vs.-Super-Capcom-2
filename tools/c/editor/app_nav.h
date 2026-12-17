@@ -24,7 +24,6 @@ void app_refresh_atck_dropdown(App *app);
 void app_select_atck_no(App *app, int64_t atck_no, bool from_sync);
 void app_add_hit_data_entry(App *app);
 void app_refresh_statusbar(App *app);
-void app_refresh_statusbar_at_idle(App *app); /* app_refresh_statusbar when Tk is next idle (app_shell.c) */
 StrList app_unsaved_areas(const App *app); /* the caller frees it */
 bool app_overrides_dirty(const App *app);
 void app_on_char_selected(App *app);
@@ -53,5 +52,13 @@ bool app_open_tree_entry(App *app, const SgEntry *entry, bool sync_hit);
  * opens the Ground branch of a split entry): its first state is opened, the strip is that branch's and the cursor is on its
  * first frame. False (nothing changed) when the entry has no such branch or the branch no state. */
 bool app_open_tree_branch(App *app, const SgEntry *entry, unsigned branch, bool sync_hit);
+
+/* How many characters app_load_char has loaded into app since it was made (a refused or failed load is not counted). */
+int app_load_count(const App *app);
+/* How many switches app_load_char served from the characters it keeps (char_keep.h) since the App was made. */
+int app_keep_hits(const App *app);
+/* Forgets the kept characters and the shown character's right to be kept (app_nav.c): the editor is about to write, or has written,
+ * files of the repository. */
+void app_keep_clear(App *app);
 
 #endif

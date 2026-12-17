@@ -35,11 +35,6 @@ int64_t app_resolve_box_for_slot(App *app, const FrameBox *fb, const char *slot,
  * frame on show when any other frame names it, then the selected slot's HitBox when another FrameBox names it, once per
  * drag (drag_cloned_done); returns what this call cloned. */
 AppBoxClone app_ensure_unshared_for_drag(App *app);
-/* How many frames besides one name FrameBox fb_idx (app_boxes.c): an edit of a frame clones the row when this is not 0. */
-size_t app_box_other_frames(App *app, int64_t fb_idx);
-/* " FrameBox cloned because 7 other frames use it." and " HitBox cloned because other FrameBoxes use it.", for the
- * clones c holds (nothing for none): the end of an edit's status line (app_boxes.c). */
-void app_box_clone_note(StrBuf *sb, AppBoxClone c);
 void app_on_canvas_hover(App *app, double x, double y);     /* _on_canvas_hover (3641); also the hover readout */
 void app_on_canvas_leave(App *app);                         /* <Leave>: the hover readout is cleared */
 void app_on_canvas_lpress(App *app, double x, double y);    /* _on_canvas_lpress (3656) */
@@ -47,5 +42,18 @@ void app_on_canvas_ldrag(App *app, double x, double y);     /* _on_canvas_ldrag 
 void app_on_canvas_lrelease(App *app);                      /* _on_canvas_lrelease (3750); the event is unused */
 void app_on_canvas_pan_start(App *app, double x, double y); /* _on_canvas_pan_start (3762) */
 void app_on_canvas_pan_move(App *app, double x, double y);  /* _on_canvas_pan_move (3765) */
+
+/* app_canvas.c: draws the sprite of fr with its origin at canvas (x, y), tagged `tags`; bbox gets its rectangle (x0 >
+ * x1 when nothing is drawn). False when the image would be too large (printed). */
+bool app_canvas_sprite_at(App *app, const CGFrame *fr, bool face_right, double sx, double sy, double x, double y,
+                          const char *tags, double bbox[4]);
+/* The frame's SPR_PRM record (zm_x, zm_y, ang, ofs_x, ofs_y, flip) when it has one (cg_zoom not 0, src/disp.c:555). */
+bool app_canvas_frame_prm(const App *app, const CGFrame *fr, int64_t prm[6]);
+/* As app_canvas_sprite_at, with the sprite sized and turned as the game draws a work with xf (and the frame's SPR_PRM
+ * record) and mirrored about its position when flip; nothing is drawn (bbox empty) at a size of 0. The images are
+ * cached with the others; app_canvas_xform_builds counts the ones made. */
+bool app_canvas_sprite_xform_at(App *app, const CGFrame *fr, bool flip, const AppSpriteXform *xf, double sx, double sy,
+                                double x, double y, const char *tags, double bbox[4]);
+size_t app_canvas_xform_builds(void);
 
 #endif

@@ -37,4 +37,12 @@ char *app_failed_build_text(const char *msg);
 int app_jobs_live_workers(void); /* worker threads that have not returned yet (tests) */
 void app_jobs_free(App *app);
 
+/* app_jobs.c, the push's job: replaces dat_to and page_to with dat_from and page_from through app->test_backup,
+ * sends RELOAD char_id to the port of port_file and reports the game's answer. app_push_settle ends a running push and
+ * joins its worker (before the journal is restored or freed). */
+bool app_start_push_job(App *app, int char_id, const char *dat_from, const char *dat_to, const char *page_from,
+                        const char *page_to, const char *port_file);
+bool app_push_running(const App *app);
+void app_push_settle(App *app);
+
 #endif

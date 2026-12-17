@@ -25,4 +25,10 @@ void app_on_hb_flags_changed(App *app);                     /* _on_hb_flags_chan
 void app_on_hb_lift_changed(App *app);                      /* _on_hb_lift_changed (3928) */
 bool app_nudge_box(App *app, int dx, int dy, int dw, int dh, const char *what); /* _nudge_box (key_actions.py:287) */
 
+/* How many frames besides one name FrameBox fb_idx (app_boxes.c): an edit of a frame clones the row when this is not 0. */
+size_t app_box_other_frames(App *app, int64_t fb_idx);
+/* " FrameBox cloned because 7 other frames use it." and " HitBox cloned because other FrameBoxes use it.", for the
+ * clones c holds (nothing for none): the end of an edit's status line (app_boxes.c). */
+void app_box_clone_note(StrBuf *sb, AppBoxClone c);
+
 #endif

@@ -18,8 +18,5 @@ BalanceChangeVec app_balance_doc_changes(App *app, const StrList *records);
 void app_balance_doc_write(App *app, const char *root, const BalanceChangeVec *changes);
 /* the loaded character's document under repo_root, forward slashes (balance_doc_rel_path); malloc'ed */
 char *app_balance_doc_rel_path(const App *app);
-/* The look of the marked move tree rows (tag "changed": the theme's info colour, bold); the theme change calls it. */
-void app_changes_apply_theme(App *app);
-void app_changes_free(App *app);
 
 #endif

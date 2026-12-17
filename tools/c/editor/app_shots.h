@@ -98,20 +98,10 @@ bool app_shots_row_move(App *app, int how, int64_t n);
  * fighter's sprite with the frame the preview shows, against the fighter's place on the shot's first tick at (ox, oy).
  * False when a redraw must stop. */
 bool app_shots_draw_row(App *app, double ox, double oy, double sx, double sy, bool face_right);
-/* app_canvas.c: draws the sprite of fr with its origin at canvas (x, y), tagged `tags`; bbox gets its rectangle (x0 >
- * x1 when nothing is drawn). False when the image would be too large (printed). */
-bool app_canvas_sprite_at(App *app, const CGFrame *fr, bool face_right, double sx, double sy, double x, double y,
-                          const char *tags, double bbox[4]);
-/* A work's scale (kx, ky: scale.x, scale.y), its turn ang (rot[2], 65536 to a circle) and the dots from its position
- * it turns about (rot_ofs_x, rot_ofs_y), as src/disp.c:540-562 takes them. */
-typedef struct { double kx, ky; int32_t ang; int ofs_x, ofs_y; } AppSpriteXform;
-/* The frame's SPR_PRM record (zm_x, zm_y, ang, ofs_x, ofs_y, flip) when it has one (cg_zoom not 0, src/disp.c:555). */
-bool app_canvas_frame_prm(const App *app, const CGFrame *fr, int64_t prm[6]);
-/* As app_canvas_sprite_at, with the sprite sized and turned as the game draws a work with xf (and the frame's SPR_PRM
- * record) and mirrored about its position when flip; nothing is drawn (bbox empty) at a size of 0. The images are
- * cached with the others; app_canvas_xform_builds counts the ones made. */
-bool app_canvas_sprite_xform_at(App *app, const CGFrame *fr, bool flip, const AppSpriteXform *xf, double sx, double sy,
-                                double x, double y, const char *tags, double bbox[4]);
-size_t app_canvas_xform_builds(void);
+
+/* The previews the tab built for itself so far (it builds one, once per move, only while it is the selected tab and
+ * no "Preview whole move" window shows the move), and how long the last one took in seconds. For the tests. */
+int app_projectiles_preview_builds(const App *app);
+double app_projectiles_preview_secs(const App *app);
 
 #endif

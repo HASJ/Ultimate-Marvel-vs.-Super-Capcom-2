@@ -35,13 +35,6 @@ App *app_new_with_fallback(Tkc *tk, const char *repo_root, int char_id, int fall
 /* The character the editor opens with: char_id when char_given (the --char argument), else the state's "char" when it
  * is an int from 0 to GEN_ALL_CHARS - 1, else 0. state may be NULL. */
 int app_initial_char(const PyJson *state, bool char_given, int char_id);
-/* How many characters app_load_char has loaded into app since it was made (a refused or failed load is not counted). */
-int app_load_count(const App *app);
-/* How many switches app_load_char served from the characters it keeps (char_keep.h) since the App was made. */
-int app_keep_hits(const App *app);
-/* Forgets the kept characters and the shown character's right to be kept (app_nav.c): the editor is about to write, or has written,
- * files of the repository. */
-void app_keep_clear(App *app);
 /* No Tk call but tkc_after_cancel of the App's timers and tkc_image_delete of its images
  * (nothing once tkc_free has run): before tkc_free with no event in between, or after it; NULL allowed. */
 void app_free(App *app);
@@ -87,5 +80,7 @@ void app_attach_console(FILE *stream);
 /* f"{char_id:02X}: {name}" with the name of CHAR_BY_ID, else f"{char_id:02X}: pl{char_id:02x}" (app.py:2297-2298);
  * malloc'ed */
 char *app_char_label(int char_id);
+
+void app_refresh_statusbar_at_idle(App *app); /* app_refresh_statusbar when Tk is next idle (app_shell.c) */
 
 #endif

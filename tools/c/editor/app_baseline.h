@@ -31,12 +31,4 @@ AppSettle app_baseline_settle(App *app, const StrList *also_written, StrList *co
  * the modder chose Reload (the caller reloads once its Save has ended). */
 bool app_baseline_refuse_save(App *app, const StrList *conflicts);
 
-/* app_undo.c: the saved baseline against the disk */
-bool app_baseline_drift(App *app, StrList *out);  /* changed files, repo-relative; false: cannot compare */
-const char *app_baseline_root(const App *app);    /* the root of the baseline's files (the stage's) or NULL */
-/* the sha-256 (hex) of the file rel (repo-relative, "/") as the saved baseline holds it, "-" for absent; false when
- * the baseline does not hold the file */
-bool app_baseline_digest(const App *app, const char *rel, char out[65]);
-bool app_baseline_accept(App *app, const StrList *rels, char **err);
-
 #endif

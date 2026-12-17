@@ -305,6 +305,10 @@ typedef struct {
     SoundSilent silent; /* all false when the bank could not be read: nothing is said of silence */
 } AppSoundBank;
 
+/* A work's scale (kx, ky: scale.x, scale.y), its turn ang (rot[2], 65536 to a circle) and the dots from its position
+ * it turns about (rot_ofs_x, rot_ofs_y), as src/disp.c:540-562 takes them. */
+typedef struct { double kx, ky; int32_t ang; int ofs_x, ofs_y; } AppSpriteXform;
+
 typedef struct App { /* MoveEditorApp */
     /* the shell (app_shell.c, stages 1 and 2) */
     Tkc *tk;

@@ -51,4 +51,8 @@ bool app_changes_record_fields(const char *record, char *f[5]);
  * first move that lists its attack row; NULL for a change of no move (a rule of no row, a property, a timer). */
 const SgEntry *app_changes_move_of(const App *app, const AppChange *c);
 
+/* The look of the marked move tree rows (tag "changed": the theme's info colour, bold); the theme change calls it. */
+void app_changes_apply_theme(App *app);
+void app_changes_free(App *app);
+
 #endif
