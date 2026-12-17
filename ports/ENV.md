@@ -192,7 +192,7 @@ logged at start-up.
 | `MVC2_SERVER_URL` | text | the value | port | tests | the lobby server's URL; wins over --server |
 | `MVC2_SHOT` | list | the value | port | tests | frame numbers saved as shot_n.bmp, comma separated |
 | `MVC2_SHOTVIEW` | switch | set at all | port | tests | GPU renderer: a shot is the GPU's view at its own size; set at all |
-| `MVC2_SHOTWINDOW` | switch | set at all | port |  | a shot is the window's own picture at 640 by 480 with the HUDs; set at all, so =0 turns it on |
+| `MVC2_SHOTWINDOW` | switch | off for 0, off, no, false or empty; any other value on | port |  | a shot is the window's own picture at 640 by 480 with the HUDs; 0, off, no or false are off, any other value on (before: set at all, so =0 turned it on) |
 | `MVC2_SHOW_TEST_WINDOW` | text | the value | port |  | a test run's window: unset hidden; front on screen with focus; any other value minimized without focus |
 | `MVC2_SNDCHUNK` | number | the value | port |  | the sound's chunk size |
 | `MVC2_SNDDBG` | number | the value | port |  | sound debug lines every that many frames; set at all also logs the audio device's dry runs |

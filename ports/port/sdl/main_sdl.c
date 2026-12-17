@@ -505,8 +505,8 @@ static void screenshot(void) {
     static uint32_t with_hud[RD_WIDTH * RD_HEIGHT];
     int want_hud = hud_layers_shown();
 #ifdef MVC2_SDL3
-    /* MVC2_SHOTWINDOW=1: the window's own picture, the HUDs as show() draws them over it (shot_window) */
-    if (host_env_str("MVC2_SHOTWINDOW") != NULL) {
+    /* MVC2_SHOTWINDOW=1 (0, off, no or false leave it off; it was on whenever set): the window's own picture, the HUDs as show() draws them over it (shot_window) */
+    if (host_env_flag("MVC2_SHOTWINDOW", 0, HE_R_SET)) {
         if (shot_due(presented)) {
             snprintf(window_shot, sizeof window_shot, "shot_%u.bmp", presented);
         }

@@ -39,7 +39,7 @@ const HOST_ENV_ROW host_env_rows[] = {
     ROW("MVC2_PAUSE_TURNS", NUM, VALUE, HOST, 0, "how many turns a test run keeps a pause (default 60)"),
     ROW("MVC2_SHOT", LIST, VALUE, HOST, TS, "frame numbers saved as shot_n.bmp, comma separated"),
     ROW("MVC2_SHOTVIEW", BOOL, SET, HOST, TS, "GPU renderer: a shot is the GPU's view at its own size; set at all"),
-    ROW("MVC2_SHOTWINDOW", BOOL, SET, HOST, 0, "a shot is the window's own picture at 640 by 480 with the HUDs; set at all, so =0 turns it on"),
+    ROW("MVC2_SHOTWINDOW", BOOL, FLAG, HOST, 0, "a shot is the window's own picture at 640 by 480 with the HUDs; 0, off, no or false are off, any other value on (before: set at all, so =0 turned it on)"),
     ROW("MVC2_LATE", NUM, VALUE, HOST, 0, "a test run waits that many milliseconds in every frame before showing it"),
     ROW("MVC2_FRAMELOG", PATH, VALUE, HOST, TS, "writes a line a frame (milliseconds, disc reads, hashes) to this file"),
     ROW("MVC2_FRAMELOG_NOHASH", BOOL, NUM, HOST, 0, "with MVC2_FRAMELOG: no frame hashes, so a minimized window is not asked to draw; on when not 0"),
