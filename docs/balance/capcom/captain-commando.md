@@ -59,7 +59,6 @@
   - [x] The last hit is a hard knockdown after its flight off the screen (air_hit_rules and ground_hit_rules, src/pl_bounce.c)
   - [x] It lifts an opponent lying down (ATR_DOWN_LIFT), so an OTG last hit takes the same flight off the screen and hard knockdown in place of the small bounce of a hit on the floor
     - [ ] Not probed: the probe could not land the last hit on an opponent lying down
-  - [-] In the corner it causes a wall splat (the user, 2026-12-14: deferred)
 - [x] 236P, j236P, j214P (Captain Fire; the user, 2026-12-15: "decrease all of captain's fire recovery")
   - [x] 25 frames of recovery for all three (the user, same day, after seeing the air one)
   - [x] On the ground the firing pose holds 17 frames, 40 before: recovery 25 frames, 48 before
@@ -77,7 +76,7 @@
   - [x] Less recovery: the kick's tail is 2 frames shorter and the stock fall and landing pose are gone: when the kick's animation ends he is free in the air, falling as from a jump
   - [x] After HK, which goes higher, he can attack in the air (normals, air Captain Fire, helper calls), but not Captain Kick in the air
   - [x] After LK he cannot attack until he lands
-    - [ ] Guarding in the air after LK is not probed
+    - [ ] Not allowed to guard either
 - 2MP (Crouch MP) (move editor)
   - [x] frame 5: FrameBox 0x17 to 0x7D (move editor)
   - [x] frame 3, atk box (box 0x18): x -38 to -41, y -53 to -42, width 17 to 24, height 21 to 32 (move editor)
@@ -113,3 +112,4 @@
   - [x] frame 3, box set 0xB9: added (move editor)
 - 5HP (Stand HP) (move editor)
   - [x] Launch Angle (0..31) 26 to 28 (move editor)
+- [] Calling any of his helpers after a blocked special costs 100% gauge units

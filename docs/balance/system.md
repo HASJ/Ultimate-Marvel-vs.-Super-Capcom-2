@@ -78,6 +78,10 @@ The changes this mod has made to the rules every character plays by. What one ch
   - [x] With both assists called, only one of them can be actively tagged in
   - [x] An assist called later in the same combo can be actively tagged into
   - [x] During a throw: once the thrower can active tag again, a second press tags in the assist it called, for the usual 50%
+  - [x] During a hyper combo (`partner_ck`, `src/pl_com.c`; `change_super_active_tag`, `src/pl_team.c`; `act_change_super_active_tag`, `src/pl_main.c`): pressing an assist button for an off-screen partner on any frame of a hyper combo after its flash (including recovery frames; not during a Team Hyper Combo or the flash's freeze) tags that partner in along the DHC arc (~21 frames, no freeze, blue spark, control on landing) for 100% (144 points)
+    - [x] The previous point fighter continues its hyper combo normally, then waits the usual 2 seconds after reaching neutral before leaving and taking its 2-second lockout
+    - [x] A partner that was used as an assist in the current combo cannot be tagged in this way
+    - [x] An assist already on the screen keeps the usual 50% active tag
 
 ## Counter-tag
 

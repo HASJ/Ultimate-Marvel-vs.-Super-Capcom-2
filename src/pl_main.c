@@ -144,6 +144,9 @@ static void act_change_t_kick( PLAYER_WORK *pl_w );
 static void act_change_call( PLAYER_WORK *pl_w );
 static void act_change_assist_end( PLAYER_WORK *pl_w );
 static void act_change_counter_tag( PLAYER_WORK *pl_w );
+static void act_change_super_active_tag( PLAYER_WORK *pl_w );
+static void act_change_super_active_tag_init( PLAYER_WORK *pl_w );
+static void act_change_super_active_tag_move( PLAYER_WORK *pl_w );
 static void act_cmd_atck( PLAYER_WORK *pl_w );
 static void caught_move( PLAYER_WORK *pl_w );
 void caught_blow( PLAYER_WORK *pl_w );
@@ -1566,10 +1569,10 @@ static void act_escape( PLAYER_WORK *pl_w )
 /*==============================================================*/
 static void act_change( PLAYER_WORK *pl_w )
 {
-	static void ( *act_change_jmp[13] )( PLAYER_WORK *pl_w ) = {
+	static void ( *act_change_jmp[14] )( PLAYER_WORK *pl_w ) = {
 		act_change_tag, act_change_tag_air, act_change_out, act_change_gattai, act_change_vcounter, act_change_zero,
 		act_change_out, act_change_assist, act_change_hyper, act_change_t_kick, act_change_call, act_change_assist_end,
-		act_change_counter_tag,
+		act_change_counter_tag, act_change_super_active_tag,
 	} ;
 
 	act_change_jmp[pl_w->change_type]( pl_w ) ;
@@ -2190,6 +2193,58 @@ static void act_change_counter_tag( PLAYER_WORK *pl_w )
 		pl_w->hop_stop_cnt = 0 ;
 		pl_sjump_top_ck( pl_w ) ;
 	}
+}
+
+/*==============================================================*/
+/*			Super active tag: the partner jumps in along the	*/
+/*			DHC arc and takes control on landing				*/
+/*==============================================================*/
+static void act_change_super_active_tag( PLAYER_WORK *pl_w )
+{
+	static void ( *act_change_super_active_tag_jmp[2] )( PLAYER_WORK *pl_w ) = {
+		act_change_super_active_tag_init, act_change_super_active_tag_move,
+	} ;
+
+	pl_w->catch_ng_timer = 2 ;
+	pl_w->wall_ng_timer = 2 ;
+	pl_w->push_ng_timer = 2 ;
+	act_change_super_active_tag_jmp[pl_w->routine_2]( pl_w ) ;
+}
+
+/*==============================================================*/
+static void act_change_super_active_tag_init( PLAYER_WORK *pl_w )
+{
+	pl_w->routine_2 ++ ;
+	pl_w->wall_flag = 0 ;
+	pl_w->disp_flag = 1 ;
+	pl_w->stun_cnt = 80 ;
+	pl_w->pl_stance = STANCE_AIR ;
+	pl_char_set( pl_w, Char_Jump, 1 ) ;
+	pl_color_set( pl_w, 1 ) ;
+}
+
+/*--------------------------------------------------------------*/
+static void act_change_super_active_tag_move( PLAYER_WORK *pl_w )
+{
+	pl_char_move( pl_w ) ;
+	pl_w->pos.x += pl_w->spd.x ;
+	pl_w->spd.x += pl_w->acc.x ;
+	pl_w->pos.y += pl_w->spd.y ;
+	pl_w->spd.y += pl_w->acc.y ;
+	if( pl_w->pos.y > pl_w->ground_y ) return ;
+	pl_w->pos.y = pl_w->ground_y ;
+	pl_w->pl_stance = STANCE_STAND ;
+	pl_w->spd.x = 0.0f ;
+	pl_w->spd.y = 0.0f ;
+	pl_w->acc.x = 0.0f ;
+	pl_w->acc.y = 0.0f ;
+	pl_w->catch_ng_timer = 0 ;
+	pl_w->wall_ng_timer = 0 ;
+	pl_w->push_ng_timer = 0 ;
+	pl_w->dm_flag = -128 ;
+	pl_dir_set( pl_w ) ;
+	pl_land_ef_set( pl_w ) ;
+	pl_stop_stand_ret( pl_w ) ;
 }
 
 /*==============================================================*/

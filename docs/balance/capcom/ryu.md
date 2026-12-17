@@ -10,9 +10,19 @@
   - HP.Hadoken is now three hits
     - Unless the opponent pushblocks, Ryu is on enough frame advantage to continue his pressure even after 2lk 2mk 236hp
     - On hit, Ryu has enough time after 236hp to dash into the opponent and continue his combo
-- Jodan Sokuto Geri
-  - New move 41236K
+- [] Jodan Sokuto Geri
+  - New move `41236K`
   - Animation can be taken from SF3 or SF5 and then adapted to MvC2's artstyle
   - LK causes a wall bounce on hit
+  - LK is safe on block
   - HK causes a wall splat and the enemy starts sliding down the wall after a few frames, still allowing Ryu to continue his combo
-    - Wall splat only against airborne opponents
+- [] 6HP
+  - Causes a ground bounce on hit
+  - Can be cancelled into normals on block
+  - Can be cancelled into hypers on hit or block
+- [] 6HK
+  - Vaccuums against an airborne opponent
+    - Ryu has enough time and height to air throw the opponent
+- [] HP Air Throw
+  - Soft knockdown
+  - Launches high enough that Ryu can combo into a Shinkuu Hadouken

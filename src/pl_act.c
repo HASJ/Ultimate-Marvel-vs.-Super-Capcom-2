@@ -54,6 +54,8 @@ extern Sint16 brake_acc_tbl[];		/* the ground brake on acc.x */
 
 extern void pl_tlocal_init( PLAYER_WORK *pl_w );
 extern Uint8 pl_counter_tag_ck( PLAYER_WORK *pl_w );
+extern void pl_super_flash_clr( PLAYER_WORK *pl_w );
+extern int pl_active_tag_pending_ck( Uint8 pl_no );
 
 /****************************************************************/
 /*			Back to standing, or on into whatever the stick		*/
@@ -1456,6 +1458,7 @@ void act_st_set( PLAYER_WORK *pl_w, Uint8 act )
 	pl_w->act_st = act ;
 	pl_pds_move_start( pl_w ) ;	/* PDS: a new action's flagged hit is a new use */
 	pl_wall_splat_move_start( pl_w ) ;	/* the wall splat's damage rule is on one move: a new action is another */
+	pl_super_flash_clr( pl_w ) ;
 	if( act != N_NML_ATCK || pl_w->old_act_st != N_NML_ATCK ){	/* the string of normals ends: the one reset point */
 		memset( pl_w->nml_used, 0, sizeof( pl_w->nml_used ) ) ;
 		pl_w->rb_cmd = 0 ;
@@ -2062,6 +2065,8 @@ void pl_delay_hyper_ck( PLAYER_WORK *pl_w )
 {
 	PLAYER_WORK *ew ;
 
+	if( pl_w->team_no ) return ;
+	if( pl_active_tag_pending_ck( pl_w->pl_no ) ) return ;
 	if( pl_w->act_st != N_SUPER ) return ;
 	if( pl_w->change_req ) return ;
 	if( vs_sys_work.ctrl_flag & CTRL_READY ) return ;

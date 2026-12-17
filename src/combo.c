@@ -8,6 +8,7 @@ extern void training_note_combo_reset_host( int at_side ) ;
 #endif
 
 extern void pl27_dash_combo_end( PLAYER_WORK *at_w );
+extern void pl_combo_assist_mark( PLAYER_WORK *at_w );
 
 static Uint8 bcd_add( Uint8 a, Uint8 b );
 static Uint32 bcd_conv( Sint32 n );
@@ -41,6 +42,7 @@ void combo_hit( PLAYER_WORK *dm_w, PLAYER_WORK *ew )
 		dm_w->combo_vital = dm_w->combo_damage = dm_w->vital_new ;
 		dm_w->vital_dm = 0 ;
 	}
+	pl_combo_assist_mark( at_w ) ;
 	if( ++ at_w->combo_cnt > 999 ) at_w->combo_cnt = 999 ;
 	if( ++ dm_w->combo_dm_cnt > 999 ) dm_w->combo_dm_cnt = 999 ;
 	if( ++ dm_w->dm_hit_cnt > 999 ) dm_w->dm_hit_cnt = 999 ;
@@ -74,6 +76,7 @@ void combo_hit2( PLAYER_WORK *dm_w, PLAYER_WORK *ew, HIT_DATA *hd )
 		dm_w->vital_dm = 0 ;
 	}
 	if( hd->hit_flag & NO_COMBO ) return ;
+	pl_combo_assist_mark( at_w ) ;
 	if( ++ at_w->combo_cnt > 999 ) at_w->combo_cnt = 999 ;
 	if( ++ dm_w->combo_dm_cnt > 999 ) dm_w->combo_dm_cnt = 999 ;
 	if( ++ dm_w->dm_hit_cnt > 999 ) dm_w->dm_hit_cnt = 999 ;
@@ -184,6 +187,7 @@ void first_atck_catch( PLAYER_WORK *pl_w )
 void combo_add( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, Sint16 cnt )
 {
 	dm_w->combo_reset_flag = 0xff ;
+	pl_combo_assist_mark( at_w ) ;
 	if( !( dm_w->combo_dm_cnt_old = dm_w->combo_dm_cnt ) ){
 		dm_w->combo_vital = dm_w->combo_damage = dm_w->vital_new ;
 		dm_w->vital_dm = 0 ;
@@ -207,6 +211,7 @@ void combo_add( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, Sint16 cnt )
 void combo_set( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, Sint16 cnt )
 {
 	dm_w->combo_reset_flag = 0xff ;
+	pl_combo_assist_mark( at_w ) ;
 	if( !( dm_w->combo_dm_cnt_old = dm_w->combo_dm_cnt ) ){
 		dm_w->combo_vital = dm_w->combo_damage = dm_w->vital_new ;
 		dm_w->vital_dm = 0 ;

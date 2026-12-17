@@ -1051,6 +1051,344 @@ static int check_counter_tags(void) {
     return 0;
 }
 
+static int sat_start_shinkuu(const MVC2_TRAINING_API* api, uint32_t fwd, MVC2_TRAINING_SNAPSHOT* out_snap) {
+    MVC2_TRAINING_SNAPSHOT snap;
+    const uint32_t seq[8] = {
+        JVS_DOWN,
+        JVS_DOWN,
+        JVS_DOWN | fwd,
+        JVS_DOWN | fwd,
+        fwd,
+        fwd | JVS_B1 | JVS_B2,
+        fwd | JVS_B1 | JVS_B2,
+        0u
+    };
+    int f, p1_wn, saw_flash = 0;
+
+    for (f = 0; f < 8; f++) {
+        step_dummy(seq[f], 0u, NULL);
+    }
+    for (f = 0; f < 160; f++) {
+        step_dummy(0u, 0u, NULL);
+        api->get_snapshot(&snap);
+        p1_wn = snap.sides[0].point_work_no;
+        if (snap.fighters[p1_wn].act_st == 29 && snap.hyper_stop) {
+            saw_flash = 1;
+        }
+        if (saw_flash && snap.fighters[p1_wn].act_st == 29 && !snap.hyper_stop) {
+            if (out_snap != NULL) {
+                *out_snap = snap;
+            }
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static int check_super_active_tag(void) {
+    const int p1[3] = { 0x00, 0x27, 0x06 }; /* Ryu, Ken, Cyclops */
+    const int p2[3] = { 0x00, 0x27, 0x06 };
+    const MVC2_TRAINING_API* api;
+    MVC2_TRAINING_SNAPSHOT snap;
+    MVC2_TR_DUMMY_INFO info;
+    int f, ryu_wn, ken_wn, cyc_wn, before_gauge, after_gauge, ok;
+
+    if (dummy_check_boot_teams(p1, p2) != 0) {
+        return 1;
+    }
+    api = training_api();
+
+    /* 1. Basic Super Active Tag during active super: costs 144, change_type == 13, Ryu finishes super then leaves. */
+    if (!reset_place(api, MVC2_TRAINING_PLACE_RIGHT, 0)) {
+        return dc_fail("super_active_tag", "reset failed for basic test");
+    }
+    training_fight_set_gauge(TR_GAUGE_INFINITE);
+    step_dummy(0u, 0u, NULL);
+    training_fight_set_gauge(TR_GAUGE_NORMAL);
+    api->get_snapshot(&snap);
+    ryu_wn = snap.sides[0].point_work_no;
+    ken_wn = snap.sides[0].assist1_work_no;
+    cyc_wn = snap.sides[0].assist2_work_no;
+    if (!sat_start_shinkuu(api, JVS_RIGHT, &snap)) {
+        return dc_fail("super_active_tag", "Ryu did not reach post-flash N_SUPER");
+    }
+    before_gauge = check_gauge_points(&snap, 0);
+    step_dummy(JVS_B3, 0u, NULL);
+    api->get_snapshot(&snap);
+    api->get_dummy_info(&info);
+    after_gauge = check_gauge_points(&snap, 0);
+    if (snap.sides[0].point_work_no != ken_wn ||
+        info.fighters[ken_wn].change_type != 13 ||
+        snap.fighters[ken_wn].act_st != 28 ||
+        before_gauge - after_gauge != 144 ||
+        snap.hyper_stop != 0 ||
+        !snap.fighters[ryu_wn].active_slot ||
+        snap.fighters[ryu_wn].act_st != 29 ||
+        snap.fighters[ryu_wn].team_type != 8) {
+        host_log("DUMMY_CHECK super_active_tag basic pt=%d ct=%d ken_act=%d spent=%d hstop=%d ryu_slot=%d ryu_act=%d ryu_tt=%d",
+                 snap.sides[0].point_work_no, info.fighters[ken_wn].change_type, snap.fighters[ken_wn].act_st,
+                 before_gauge - after_gauge, snap.hyper_stop, snap.fighters[ryu_wn].active_slot,
+                 snap.fighters[ryu_wn].act_st, snap.fighters[ryu_wn].team_type);
+        return dc_fail("super_active_tag", "basic Super Active Tag state mismatch");
+    }
+    ok = 0;
+    {
+        int saw_combo = 0;
+        for (f = 0; f < 40; f++) {
+            step_dummy(0u, 0u, NULL);
+            api->get_snapshot(&snap);
+            if (snap.sides[0].combo_count > 0) {
+                saw_combo = 1;
+            }
+            if (snap.fighters[ken_wn].actionable) {
+                ok = 1;
+                break;
+            }
+        }
+        if (!ok) {
+            return dc_fail("super_active_tag", "tagged-in partner never landed actionable");
+        }
+        for (f = 0; f < 240; f++) {
+            step_dummy(0u, 0u, NULL);
+            api->get_snapshot(&snap);
+            if (snap.sides[0].combo_count > 0) {
+                saw_combo = 1;
+            }
+            if (!snap.fighters[ryu_wn].active_slot) {
+                break;
+            }
+        }
+        if (!saw_combo || snap.fighters[ryu_wn].active_slot || snap.fighters[ryu_wn].vital_red_wait <= 0) {
+            host_log("DUMMY_CHECK super_active_tag exit combo=%d ryu_slot=%d wait=%d",
+                     saw_combo, snap.fighters[ryu_wn].active_slot, snap.fighters[ryu_wn].vital_red_wait);
+            return dc_fail("super_active_tag", "previous character did not continue super or leave with lockout");
+        }
+    }
+    host_log("DUMMY_CHECK PASS super_active_tag basic");
+
+    /* 2. Insufficient meter (<144): refused cleanly without spending meter. */
+    if (!reset_place(api, MVC2_TRAINING_PLACE_RIGHT, 0)) {
+        return dc_fail("super_active_tag", "reset failed for meter test");
+    }
+    training_fight_set_gauge(TR_GAUGE_REFILL);
+    for (f = 0; f < 100; f++) {
+        step_dummy(0u, 0u, NULL);
+        api->get_snapshot(&snap);
+        if (check_gauge_points(&snap, 0) >= 160) {
+            break;
+        }
+    }
+    training_fight_set_gauge(TR_GAUGE_NORMAL);
+    api->get_snapshot(&snap);
+    if (check_gauge_points(&snap, 0) < 144 || check_gauge_points(&snap, 0) >= 288) {
+        return dc_fail("super_active_tag", "failed to prepare 1-bar meter window");
+    }
+    if (!sat_start_shinkuu(api, JVS_RIGHT, &snap)) {
+        return dc_fail("super_active_tag", "Ryu did not start super in low-meter test");
+    }
+    before_gauge = check_gauge_points(&snap, 0);
+    if (before_gauge >= 144) {
+        return dc_fail("super_active_tag", "remaining meter was not below 144");
+    }
+    step_dummy(JVS_B3, 0u, NULL);
+    step_dummy(0u, 0u, NULL);
+    api->get_snapshot(&snap);
+    if (snap.sides[0].point_work_no != ryu_wn || check_gauge_points(&snap, 0) != before_gauge) {
+        return dc_fail("super_active_tag", "low-meter Super Active Tag was not refused");
+    }
+    host_log("DUMMY_CHECK PASS super_active_tag insufficient_meter");
+
+    /* 3. Recovery frames (after DHC window closes): Char_Super anim 5 still allows Super Active Tag. */
+    if (!reset_place(api, MVC2_TRAINING_PLACE_RIGHT, 0)) {
+        return dc_fail("super_active_tag", "reset failed for recovery test");
+    }
+    training_fight_set_gauge(TR_GAUGE_INFINITE);
+    step_dummy(0u, 0u, NULL);
+    training_fight_set_gauge(TR_GAUGE_NORMAL);
+    if (!sat_start_shinkuu(api, JVS_RIGHT, &snap)) {
+        return dc_fail("super_active_tag", "Ryu did not start super in recovery test");
+    }
+    ok = 0;
+    for (f = 0; f < 160; f++) {
+        step_dummy(0u, 0u, NULL);
+        api->get_snapshot(&snap);
+        if (snap.fighters[ryu_wn].act_st == 29 && snap.fighters[ryu_wn].anim_no == ((22u << 8) | 5u)) {
+            ok = 1;
+            break;
+        }
+    }
+    if (!ok) {
+        return dc_fail("super_active_tag", "never saw Shinkuu Hadouken recovery anim");
+    }
+    before_gauge = check_gauge_points(&snap, 0);
+    step_dummy(JVS_B3, 0u, NULL);
+    api->get_snapshot(&snap);
+    api->get_dummy_info(&info);
+    if (snap.sides[0].point_work_no != ken_wn ||
+        info.fighters[ken_wn].change_type != 13 ||
+        before_gauge - check_gauge_points(&snap, 0) != 144) {
+        return dc_fail("super_active_tag", "recovery-frame Super Active Tag did not fire");
+    }
+    ok = 0;
+    for (f = 0; f < 40; f++) {
+        step_dummy(0u, 0u, NULL);
+        api->get_snapshot(&snap);
+        if (snap.fighters[ken_wn].actionable) {
+            ok = 1;
+            break;
+        }
+    }
+    if (!ok) {
+        return dc_fail("super_active_tag", "recovery-frame tagged partner never became actionable");
+    }
+    host_log("DUMMY_CHECK PASS super_active_tag recovery_frames");
+
+    /* 4. Combo-assist constraint: Ken used as assist in combo is refused after leaving; Cyclops still works. */
+    if (!reset_place(api, MVC2_TRAINING_PLACE_CENTER, 0)) {
+        return dc_fail("super_active_tag", "reset failed for combo-assist constraint test");
+    }
+    training_fight_set_gauge(TR_GAUGE_INFINITE);
+    step_dummy(0u, 0u, NULL);
+    training_fight_set_gauge(TR_GAUGE_NORMAL);
+    for (f = 0; f < 220; f++) {
+        api->get_snapshot(&snap);
+        if (fabsf(snap.fighters[ryu_wn].x - snap.fighters[snap.sides[1].point_work_no].x) <= 75.0f) {
+            break;
+        }
+        step_dummy(JVS_RIGHT, 0u, NULL);
+    }
+    step_dummy(JVS_B1, 0u, NULL);
+    ok = 0;
+    for (f = 0; f < 20; f++) {
+        step_dummy(0u, 0u, NULL);
+        api->get_snapshot(&snap);
+        if (snap.sides[0].combo_count > 0) {
+            ok = 1;
+            break;
+        }
+    }
+    if (!ok) {
+        return dc_fail("super_active_tag", "5LP did not start combo");
+    }
+    step_dummy(JVS_B3, 0u, NULL); /* Call Ken assist during combo */
+    ok = 0;
+    for (f = 0; f < 30; f++) {
+        step_dummy(0u, 0u, NULL);
+        api->get_snapshot(&snap);
+        if (snap.fighters[ken_wn].active_slot && snap.fighters[ken_wn].team_type == 8) {
+            ok = 1;
+            break;
+        }
+    }
+    if (!ok) {
+        return dc_fail("super_active_tag", "Ken assist did not appear in combo");
+    }
+    for (f = 0; f < 90; f++) {
+        step_dummy(0u, 0u, NULL);
+        api->get_snapshot(&snap);
+        api->get_dummy_info(&info);
+        if (info.fighters[ken_wn].change_type == 11) {
+            break;
+        }
+    }
+    if (!sat_start_shinkuu(api, JVS_RIGHT, &snap)) {
+        return dc_fail("super_active_tag", "Ryu did not start super after Ken assist");
+    }
+    ok = 0;
+    for (f = 0; f < 120; f++) {
+        api->get_snapshot(&snap);
+        if (!snap.fighters[ken_wn].active_slot) {
+            ok = 1;
+            break;
+        }
+        step_dummy(0u, 0u, NULL);
+    }
+    if (!ok || snap.fighters[ryu_wn].act_st != 29 || snap.sides[0].combo_count <= 0) {
+        api->get_dummy_info(&info);
+        host_log("DUMMY_CHECK super_active_tag assist_left ok=%d ryu_act=%d ken_slot=%d ken_ct=%d combo=%d",
+                 ok, snap.fighters[ryu_wn].act_st, snap.fighters[ken_wn].active_slot,
+                 info.fighters[ken_wn].change_type, snap.sides[0].combo_count);
+        return dc_fail("super_active_tag", "Ken did not leave during active super combo");
+    }
+    before_gauge = check_gauge_points(&snap, 0);
+    step_dummy(JVS_B3, 0u, NULL); /* Ken was used as assist in combo: must be refused */
+    api->get_snapshot(&snap);
+    if (snap.sides[0].point_work_no != ryu_wn || check_gauge_points(&snap, 0) != before_gauge) {
+        return dc_fail("super_active_tag", "partner used as assist in combo was not refused");
+    }
+    step_dummy(JVS_B6, 0u, NULL); /* Cyclops was NOT used as assist in combo: must succeed */
+    api->get_snapshot(&snap);
+    api->get_dummy_info(&info);
+    if (snap.sides[0].point_work_no != cyc_wn ||
+        info.fighters[cyc_wn].change_type != 13 ||
+        before_gauge - check_gauge_points(&snap, 0) != 144 ||
+        snap.fighters[ryu_wn].act_st != 29) {
+        return dc_fail("super_active_tag", "unused second partner did not Super Active Tag");
+    }
+    host_log("DUMMY_CHECK PASS super_active_tag combo_assist_constraint");
+
+    /* 5. Already-on-screen assist keeps 50% (72-point) Active Tag during a super. */
+    if (!reset_place(api, MVC2_TRAINING_PLACE_RIGHT, 0)) {
+        return dc_fail("super_active_tag", "reset failed for on-screen assist test");
+    }
+    training_fight_set_gauge(TR_GAUGE_INFINITE);
+    step_dummy(0u, 0u, NULL);
+    training_fight_set_gauge(TR_GAUGE_NORMAL);
+    step_dummy(JVS_B3, 0u, NULL);
+    ok = 0;
+    for (f = 0; f < 30; f++) {
+        step_dummy(0u, 0u, NULL);
+        api->get_snapshot(&snap);
+        if (snap.fighters[ken_wn].active_slot && snap.fighters[ken_wn].team_type == 8 &&
+            snap.fighters[ken_wn].y <= snap.fighters[ryu_wn].y + 2.0f) {
+            ok = 1;
+            break;
+        }
+    }
+    if (!ok) {
+        return dc_fail("super_active_tag", "Ken assist did not land for on-screen test");
+    }
+    if (!sat_start_shinkuu(api, JVS_RIGHT, &snap)) {
+        return dc_fail("super_active_tag", "Ryu did not finish flash with Ken on screen");
+    }
+    api->get_dummy_info(&info);
+    if (!snap.fighters[ken_wn].active_slot || snap.fighters[ken_wn].team_type != 8 || info.fighters[ken_wn].change_type == 2) {
+        return dc_fail("super_active_tag", "Ken was not still active on screen after flash");
+    }
+    before_gauge = check_gauge_points(&snap, 0);
+    step_dummy(JVS_B3, 0u, NULL);
+    api->get_snapshot(&snap);
+    api->get_dummy_info(&info);
+    if (snap.sides[0].point_work_no != ken_wn ||
+        before_gauge - check_gauge_points(&snap, 0) != 72 ||
+        info.fighters[ken_wn].change_type == 13 ||
+        snap.fighters[ken_wn].act_st == 28) {
+        host_log("DUMMY_CHECK super_active_tag onscreen pt=%d spent=%d ct=%d act_st=%d",
+                 snap.sides[0].point_work_no, before_gauge - check_gauge_points(&snap, 0),
+                 info.fighters[ken_wn].change_type, snap.fighters[ken_wn].act_st);
+        return dc_fail("super_active_tag", "on-screen assist did not keep 50% Active Tag");
+    }
+    ok = 0;
+    for (f = 0; f < 15; f++) {
+        if (snap.fighters[ken_wn].actionable) {
+            ok = 1;
+            break;
+        }
+        step_dummy(0u, 0u, NULL);
+        api->get_snapshot(&snap);
+    }
+    if (!ok) {
+        host_log("DUMMY_CHECK super_active_tag onscreen_act act_st=%d hitstop=%d",
+                 snap.fighters[ken_wn].act_st, snap.fighters[ken_wn].in_hitstop);
+        return dc_fail("super_active_tag", "on-screen active-tagged partner did not become actionable");
+    }
+    host_log("DUMMY_CHECK PASS super_active_tag onscreen_assist_50pct");
+    training_fight_set_gauge(TR_GAUGE_NORMAL);
+    training_dummy_set_defaults();
+    training_dummy_reset_runtime(0);
+    return 0;
+}
+
 static int exercise_char_state(const MVC2_TRAINING_API* api, int side, int char_id, int kind, int on_a, int on_b) {
     int a = -1, b = -1, f;
     MVC2_TRAINING_SNAPSHOT snap;
@@ -1273,11 +1611,19 @@ int training_dummy_run_check_cli(void) {
         return 1;
     }
 
+    if (only != NULL && strcmp(only, "super-active-tag") == 0) {
+        return check_super_active_tag();
+    }
+
     if (check_counter_tags() != 0) {
         return 1;
     }
     if (only != NULL && strcmp(only, "counter-tag") == 0) {
         return 0;
+    }
+
+    if (check_super_active_tag() != 0) {
+        return 1;
     }
 
     /* Full Milestone 3 recording/mode/facing/reversal suite */

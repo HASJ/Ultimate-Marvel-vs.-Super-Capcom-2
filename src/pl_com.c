@@ -16,6 +16,9 @@ extern int pl_active_tag_ok_ck( PLAYER_WORK *nw );
 extern int pl_active_tag_pending_ck( Uint8 pl_no );
 extern int pl_assist_slot_ok_ck( PLAYER_WORK *nw, int is_assist );
 extern void pl_active_tag_req_set( Uint8 pl_no, Uint8 team_idx );
+extern int pl_super_flashed_ck( const PLAYER_WORK *pl_w );
+extern int pl_super_active_tag_ok_ck( PLAYER_WORK *nw );
+extern void pl_super_active_tag_req_set( Uint8 pl_no, Uint8 team_idx );
 extern int pl_counter_tag_ok_ck( PLAYER_WORK *nw );
 extern Sint16 pl_counter_tag_cost( void );
 extern int pl_counter_tag_pending_ck( Uint8 pl_no );
@@ -1068,6 +1071,26 @@ static int partner_ck( PLAYER_WORK *pl_w, Uint8 no )
 			if( !pl_active_tag_ok_ck( nw ) ) return 0 ;
 			if( !pl_gauge_pay( pl_w, 72 ) ) return 0 ;
 			pl_active_tag_req_set( pl_w->pl_no, nw->team_no ) ;
+			return 1 ;
+		} else if( pl_w->act_st == N_SUPER ){
+			*cnt = 0 ;
+			assist_dir_latched[pl_w->pl_no][slot] = 0 ;
+			if( pl_w->cpu_flag || !( pl_w->pl_now_lvbt & sw ) ) return 0 ;
+			if( vs_sys_work.vs_st >= VS_END_WAIT ) return 0 ;
+#ifdef TARGET_DC
+			if( Sys->partner_ng || Sys->one_char ) return 0 ;
+#endif
+			if( vs_sys_work.game_stop || pl_w->hyper_stop_flag ) return 0 ;
+			if( ( vs_sys_work.team_hyper_flag & ( 1 << pl_w->pl_no ) ) || pl_w->team_type == 4 || pl_w->team_type == 5 ) return 0 ;
+			if( !pl_super_flashed_ck( pl_w ) ) return 0 ;
+			if( pl_w->team_ng_timer ) return 0 ;
+			if( pl_w->target_w->fly_screen_flag ) return 0 ;
+			if( pl_w->vital_new <= 0 || pl_w->routine_1 != PL_NORM ) return 0 ;
+			if( nw->be_flag || nw->vital_new <= 0 || nw->vital_red_wait ) return 0 ;
+			if( pl_w->delay_change_flag & ( 1 << nw->team_no ) ) return 0 ;
+			if( !pl_super_active_tag_ok_ck( nw ) ) return 0 ;
+			if( ( Sint32 )( *pl_w->gauge_level ) * 144 + *pl_w->gauge < 144 ) return 0 ;
+			pl_super_active_tag_req_set( pl_w->pl_no, nw->team_no ) ;
 			return 1 ;
 		}
 	}

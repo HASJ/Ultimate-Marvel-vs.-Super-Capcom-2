@@ -42,6 +42,7 @@ extern void pl_assist_out_lockout( PLAYER_WORK *pl_w );
 extern PLAYER_WORK *pl03_mirror_push_hold( PLAYER_WORK *a, PLAYER_WORK *b, Float *keep );
 extern void pl03_mirror_push_end( void );
 extern void pl_counter_tag_reset_all( void );
+extern void pl_super_flash_set( PLAYER_WORK *pl_w );
 extern PLAYER_WORK *pls00_00_set( PLAYER_WORK *pl_w );
 extern PLAYER_WORK *pls03_02_set( PLAYER_WORK *pl_w );
 extern PLAYER_WORK *shl0b_00_set( PLAYER_WORK *pl_w );
@@ -1417,6 +1418,7 @@ void pl_hyper_start( PLAYER_WORK *pl_w, VEC3 *ofs, Sint8 no )
 		return ;
 	}
 	if( pl_w->team_type == 6 ){
+		pl_super_flash_set( pl_w ) ;
 		hyper_wave_start( pl_w, ofs ) ;
 		pl_gauge_sub( pl_w, no ) ;
 		pl_w->delay_flag = 0xff ;
@@ -1443,6 +1445,7 @@ void pl_hyper_flash( PLAYER_WORK *pl_w, VEC3 *ofs, Sint8 no )
 {
 	VEC3 pos ;
 
+	if( pl_w->act_st == N_SUPER && pl_w->team_type != 4 && pl_w->team_type != 5 ) pl_super_flash_set( pl_w ) ;
 	pl_w->hyper_bg = 1 ;
 	vs_sys_w->hyper_bg_req = ( pl_w->pl_no << 4 ) | 1 ;
 	pl_w->hyper_bg_tm = 16 ;
