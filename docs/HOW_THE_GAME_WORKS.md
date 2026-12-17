@@ -57,8 +57,8 @@ routines to its interrupts:
 ## Boot-up: two programs in one ROM
 
 The program ROM starts with a header the board reads (`src/bootid.src`). It names the game for each region and says
-where the two programs are: the game at 0x1000 (everything in `src/` outside `src/test/`), and the test program at
-0x3C0000 (the operator menus in `src/test/`, covered at the end of this tour).
+where the two programs are: the game at 0x1000 (everything in `src/`), and the test program at
+0x3C0000 (the operator menus, whose source was removed from the tree; covered at the end of this tour).
 
 Both load into the same memory, so only one runs at a time. Between them, at 0x250000, is the fighting data of every
 character (more on that below).
@@ -1735,11 +1735,11 @@ The game makes no sound itself. It sends requests to Sega's sound driver, and th
 
 ## The test program
 
-The second program in the ROM is small. Its `main` (`src/test/main.c`) calls the same `system_init` and then runs
+The second program in the ROM is small. Its `main` (`src/test/main.c`, removed from the tree after `v0.6.84.5.2`, the last version tag that holds `src/test/`) calls the same `system_init` and then runs
 `test_main` once a frame. From the game, `test_mode_jump` hands over to the board's own test menu through Sega's
 library, and the game test is started from there.
 
-Its menus (`src/test/test_mode.c`) are:
+Its menus (`src/test/test_mode.c`, in the same tag) are:
 
 - INPUT TEST: shows every switch as the I/O boards report it.
 - GAME DATA: the book-keeping counters.
@@ -1825,7 +1825,10 @@ their rules set, and come back to the ring when it ends.
 The disc has a modem lobby: an entry screen, rooms, player records, a chat log and a keyboard (`src/dc/kbd.c` reads a
 real one or draws one on screen, with the kana input and kana-kanji conversion of the Japanese release). It's drawn by
 the `dm0d_` files and talks to the server through Sega's modem libraries. The USA disc still has all of it, but its
-network menu is switched off: `src/dc/net_menu.c` is an empty routine and an unused table.
+network menu is switched off, and the PC port never runs it. Its source (`src/dc/dm0d_*.c`, `dm0c_net.c`,
+`net_menu.c`, `net_scene.c` and `net_vms.c`) was removed from the tree after `v0.6.84.5.2`, the last version tag that
+holds it. The mod's netplay is `ports/port/net`, opened from the SCORE ATTACK line (`src/dc/dm0c_menu.c`,
+`src/dc/home_menu.c`).
 
 ---
 
@@ -1856,8 +1859,8 @@ network menu is switched off: `src/dc/net_menu.c` is an empty routine and an unu
 | the clock and the win | `src/vs_sys.c` |
 | the computer | `src/em_play.c`, `src/em_script.c`, `src/cpu_level.c`, `include/cpu_cmd.h`, `data/taikiXX.c` |
 | sound | `src/sound.c` |
-| the test program | `src/test/main.c`, `src/test/test_mode.c` |
+| the test program | removed from the tree (`src/test/main.c`, `src/test/test_mode.c` in the tag `v0.6.84.5.2`) |
 | the Dreamcast's loading | `src/dc/am_load.c`, `src/tex_load.c`, `src/pl_sub.c` `pl_work_init` |
 | the home menus | `src/dc/home_menu.c`, `src/dc/secret.c`, `src/vms.c`, the `src/dc/dm*` files |
 | training | `src/pl_sw.c`, `src/dc/pause_*.c`, `include/system.h` `TRAINING_WORK`; the port's tabbed training page: `src/dc/training_api.c` (`menu_page`, `menu_native`), `ports/port/sdl/menu_sdl.c` (`menu_game_*`), the keys it lists: `ports/port/training/training_keys.h` |
-| the network | `src/dc/dm0d_*.c`, `src/dc/kbd.c`, `src/dc/font.c` |
+| the network | the lobby's source is removed (last in `v0.6.84.5.2`); what is left of its keyboard and text font: `src/dc/kbd.c`, `src/dc/font.c`; the mod's netplay: `ports/port/net`, `src/dc/home_menu.c` |

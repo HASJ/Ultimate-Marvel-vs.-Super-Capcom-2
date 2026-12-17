@@ -165,8 +165,8 @@ sells the extra characters and colours for points, memory card saves, and a netw
 Capcom built it from the arcade source in spring 2000, so most of the files are the arcade's.
 
 Files that differ use `#ifdef TARGET_DC`. Where the disc changed between its own releases, they check the build date
-(`#if BUILD_DATE >= 20000412`). Home-only files are in `src/dc`, and the Dreamcast's build of a Sega library module is
-in `src/dc/lib`. Every routine comes out as the disc's exact bytes:
+(`#if BUILD_DATE >= 20000412`). Home-only files are in `src/dc`. The Dreamcast's builds of Sega library modules (`src/dc/lib`) and
+the arcade's test program (`src/test`) were removed from the tree after `v0.6.84.5.2`, the last tag that holds them. Every routine comes out as the disc's exact bytes:
 
     1ST_READ.BIN    1,809,817 bytes   sha1 b0c3604e3494b12f751793a74fc9b494ed67a30c
 
@@ -207,8 +207,7 @@ Things worth knowing:
 
     src/           game code, one file for each of Capcom's
     src/lib/       Sega library modules the SDK has no matching version of (see Sega's libraries)
-    src/test/      the test menu's own code
-    src/dc/        Dreamcast-only files (src/dc/lib: its builds of Sega's modules)
+    src/dc/        Dreamcast-only files
     data/          the characters' fighting data
     include/       headers; player.h includes the shared ones (pl_work.h has PLAYER_WORK)
     docs/          HOW_THE_GAME_WORKS.md: a tour of the game's code

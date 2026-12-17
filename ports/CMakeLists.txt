@@ -752,7 +752,7 @@ if(MVC2_ARCADE AND NOT PSP)
 endif()
 
 # the Dreamcast's (USA disc): the same modules with its switches, src/dc's in place of their namesakes and
-# its own beside them, but not its start-up (strt2.c) or Sega's library modules (src/dc/lib)
+# its own beside them, but not its start-up (strt2.c); src/dc/lib (Sega's library modules) was removed
 file(GLOB DC_ONLY_SOURCES ${GAME}/src/dc/*.c)
 list(REMOVE_ITEM DC_ONLY_SOURCES ${GAME}/src/dc/strt2.c)
 set(DC_SOURCES ${ARC_SOURCES})
