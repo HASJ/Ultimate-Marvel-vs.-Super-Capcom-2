@@ -1,0 +1,222 @@
+/* line_pins: see line_pins.h. */
+#include "line_pins.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "test.h"
+#include "util.h"
+
+static bool lp_digit(char c)
+{
+    return c >= '0' && c <= '9';
+}
+
+static bool lp_ident(char c)
+{
+    return lp_digit(c) || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_';
+}
+
+size_t line_pins_numbers(const char *s, size_t len, bool escaped, LinePinsNum *out, size_t cap)
+{
+    size_t n = 0, i = 0;
+    bool prev_ident = false;
+    while (i < len) {
+        size_t d = 0;
+        if (escaped && s[i] == '\\' && i + 1 < len) {
+            i += 2;
+            prev_ident = false;
+            continue;
+        }
+        if (i + 5 < len && !strncmp(s + i, "line=", 5) && lp_digit(s[i + 5])) d = i + 5;
+        else if (s[i] == ':' && prev_ident && i + 1 < len && lp_digit(s[i + 1])) d = i + 1;
+        if (d) {
+            size_t e = d;
+            while (e < len && lp_digit(s[e])) e++;
+            if (n < cap) {
+                out[n].start = d;
+                out[n].len = e - d;
+            }
+            n++;
+            i = e;
+            prev_ident = true; /* the last character was a digit */
+            continue;
+        }
+        prev_ident = lp_ident(s[i]);
+        i++;
+    }
+    return n;
+}
+
+bool line_pins_same_but_lines(const char *a, const char *b)
+{
+    size_t la = strlen(a), lb = strlen(b);
+    size_t na = line_pins_numbers(a, la, false, NULL, 0), nb = line_pins_numbers(b, lb, false, NULL, 0);
+    LinePinsNum *xa, *xb;
+    size_t pa = 0, pb = 0;
+    bool ok = true;
+    if (na != nb) return false;
+    if (!na) return la == lb && !memcmp(a, b, la);
+    xa = util_xmalloc(na * sizeof *xa);
+    xb = util_xmalloc(nb * sizeof *xb);
+    line_pins_numbers(a, la, false, xa, na);
+    line_pins_numbers(b, lb, false, xb, nb);
+    for (size_t k = 0; ok && k <= na; k++) {
+        size_t ea = k < na ? xa[k].start : la, eb = k < nb ? xb[k].start : lb;
+        if (ea - pa != eb - pb || memcmp(a + pa, b + pb, ea - pa)) {
+            ok = false;
+        } else if (k < na) {
+            pa = xa[k].start + xa[k].len;
+            pb = xb[k].start + xb[k].len;
+        }
+    }
+    free(xa);
+    free(xb);
+    return ok;
+}
+
+char *line_pins_repin_row(const char *row, const char *old_ans, const char *new_ans)
+{
+    static const char MARK[] = "(const char *const[]){\"", END[] = "\", NULL}}";
+    const char *reg, *end, *p;
+    LinePinsNum *xo, *xn, *xr;
+    size_t n, rlen, pos = 0;
+    StrBuf sb;
+    bool ok = true;
+    if (!line_pins_same_but_lines(old_ans, new_ans)) return NULL;
+    reg = strstr(row, MARK);
+    if (!reg) return NULL;
+    reg += sizeof MARK - 1;
+    end = NULL;
+    for (p = strstr(reg, END); p; p = strstr(p + 1, END)) end = p;
+    if (!end) return NULL;
+    rlen = (size_t)(end - reg);
+    n = line_pins_numbers(old_ans, strlen(old_ans), false, NULL, 0);
+    if (line_pins_numbers(reg, rlen, true, NULL, 0) != n) return NULL;
+    if (!n) return util_xstrdup(row);
+    xo = util_xmalloc(n * sizeof *xo);
+    xn = util_xmalloc(n * sizeof *xn);
+    xr = util_xmalloc(n * sizeof *xr);
+    line_pins_numbers(old_ans, strlen(old_ans), false, xo, n);
+    line_pins_numbers(new_ans, strlen(new_ans), false, xn, n);
+    line_pins_numbers(reg, rlen, true, xr, n);
+    sb_init(&sb);
+    sb_putn(&sb, row, (size_t)(reg - row));
+    for (size_t k = 0; k < n; k++) {
+        if (xr[k].len != xo[k].len || memcmp(reg + xr[k].start, old_ans + xo[k].start, xo[k].len)) ok = false;
+        sb_putn(&sb, reg + pos, xr[k].start - pos);
+        sb_putn(&sb, new_ans + xn[k].start, xn[k].len);
+        pos = xr[k].start + xr[k].len;
+    }
+    sb_puts(&sb, reg + pos);
+    free(xo);
+    free(xn);
+    free(xr);
+    if (!ok) {
+        sb_free(&sb);
+        return NULL;
+    }
+    return sb_take(&sb);
+}
+
+/* ---- the rewrite of a case file ---- */
+
+bool line_pins_repin_open(LinePinsRepin *rp, const char *tag, const char *root, const char *rel_path, const char *head,
+                          size_t want_rows)
+{
+    const char *text, *p;
+    size_t pos, cap = 0;
+    memset(rp, 0, sizeof *rp);
+    rp->tag = util_xstrdup(tag);
+    rp->path = util_path_join(root, rel_path);
+    rp->data = util_read_bytes(rp->path, &rp->len);
+    if (!rp->data) {
+        fprintf(stderr, "%s: CT_REPIN: cannot read %s; nothing is re-pinned\n", tag, rp->path);
+        return false;
+    }
+    text = (const char *)rp->data;
+    p = strstr(text, head);
+    if (p) p = memchr(p, '\n', rp->len - (size_t)(p - text));
+    if (!p) {
+        fprintf(stderr, "%s: CT_REPIN: no `%s` line in %s; nothing is re-pinned\n", tag, head, rp->path);
+        return false;
+    }
+    pos = (size_t)(p - text) + 1;
+    while (pos < rp->len && strncmp(text + pos, "};", 2)) {
+        const char *nl = memchr(text + pos, '\n', rp->len - pos);
+        if (rp->n == cap) {
+            cap = cap ? cap * 2 : 1024;
+            rp->off = realloc(rp->off, cap * sizeof *rp->off);
+            if (!rp->off) util_die("out of memory");
+        }
+        rp->off[rp->n++] = pos;
+        pos = nl ? (size_t)(nl - text) + 1 : rp->len;
+    }
+    if (pos >= rp->len || rp->n != want_rows) {
+        fprintf(stderr,
+                "%s: CT_REPIN: %s has %zu rows after `%s` but the compiled array has %zu; nothing is re-pinned\n", tag,
+                rp->path, rp->n, head, want_rows);
+        return false;
+    }
+    rp->fresh = calloc(rp->n, sizeof *rp->fresh);
+    if (!rp->fresh) util_die("out of memory");
+    return true;
+}
+
+void line_pins_repin_note(LinePinsRepin *rp, size_t i, const char *got, const char *want)
+{
+    const char *text = (const char *)rp->data, *nl;
+    size_t len;
+    char *row, *fresh;
+    if (!strcmp(got, want) || !line_pins_same_but_lines(got, want)) return;
+    nl = memchr(text + rp->off[i], '\n', rp->len - rp->off[i]);
+    len = nl ? (size_t)(nl - text) - rp->off[i] : rp->len - rp->off[i];
+    row = util_xmalloc(len + 1);
+    memcpy(row, text + rp->off[i], len);
+    row[len] = 0;
+    fresh = line_pins_repin_row(row, want, got);
+    free(row);
+    if (!fresh) {
+        fprintf(stderr, "%s: CT_REPIN: case %zu cannot be re-pinned: its numbers are not in the row\n", rp->tag, i);
+        return;
+    }
+    rp->fresh[i] = fresh;
+    rp->changed++;
+}
+
+void line_pins_repin_finish(LinePinsRepin *rp)
+{
+    if (rp->fresh && rp->changed) {
+        StrBuf sb;
+        size_t pos = 0;
+        const char *text = (const char *)rp->data;
+        sb_init(&sb);
+        for (size_t i = 0; i < rp->n; i++) {
+            const char *nl = memchr(text + rp->off[i], '\n', rp->len - rp->off[i]);
+            size_t end = nl ? (size_t)(nl - text) : rp->len;
+            sb_putn(&sb, text + pos, rp->off[i] - pos);
+            if (rp->fresh[i]) sb_puts(&sb, rp->fresh[i]);
+            else sb_putn(&sb, text + rp->off[i], end - rp->off[i]);
+            pos = end;
+        }
+        sb_putn(&sb, text + pos, rp->len - pos);
+        if (util_write_bytes(rp->path, sb.s, sb.len)) {
+            fprintf(stderr,
+                    "%s: CT_REPIN: re-pinned %zu case(s) in %s. The compiled array still has the old numbers, so "
+                    "this run reports those cases as failures: build the tests and run them again.\n",
+                    rp->tag, rp->changed, rp->path);
+        } else {
+            fprintf(stderr, "%s: CT_REPIN: cannot write %s\n", rp->tag, rp->path);
+            CHECK(0 && "CT_REPIN wrote its case file");
+        }
+        sb_free(&sb);
+    }
+    if (rp->fresh)
+        for (size_t i = 0; i < rp->n; i++) free(rp->fresh[i]);
+    free(rp->fresh);
+    free(rp->off);
+    free(rp->data);
+    free(rp->path);
+    free(rp->tag);
+}

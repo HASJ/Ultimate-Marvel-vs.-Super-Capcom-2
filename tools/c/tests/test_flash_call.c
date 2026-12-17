@@ -4,7 +4,11 @@
  * once: each distinct call of flash_call the 40 Python tests make (directly, or through gen_movelists.build_page in
  * FlashRowTests), with the result line and the unknown_log lines lib/dump_fc.c prints for it (the printer the sweep and
  * the replay compare). A case's routines and tables come from the test's own text (csrc_parse_functions,
- * csrc_parse_tables) or from a file of the repo (move_catalog_src_load). */
+ * csrc_parse_tables) or from a file of the repo (move_catalog_src_load).
+ *
+ * Some answers pin source line numbers, which move when the source files gain or lose lines. Run with CT_REPIN=1 to
+ * rewrite, in fc_cases.inc, the line numbers of every case whose answer differs from the file only in them (see
+ * fixtures/line_pins.h); then build and run again (the compiled array still holds the old numbers). */
 #include <stdlib.h>
 #include <string.h>
 
@@ -13,6 +17,7 @@
 #include "csrc.h"
 #include "fixtures/dump_ct.h"
 #include "fixtures/dump_fc.h"
+#include "fixtures/line_pins.h"
 #include "flash_call.h"
 #include "move_catalog_src.h"
 #include "test.h"
@@ -68,7 +73,13 @@ static void test_calls(void)
     LoadedSrc *srcs = calloc(N_OF(FC_SRCS), sizeof *srcs);
     StrMap consts[N_OF(FC_CONSTS)];
     StrBuf sb;
+    LinePinsRepin repin;
+    const char *env_repin = getenv("CT_REPIN");
+    bool repin_asked = env_repin && *env_repin && strcmp(env_repin, "0"), repin_on = repin_asked;
     calc_root_set(test_root());
+    if (repin_on)
+        repin_on = line_pins_repin_open(&repin, "flash_call", test_root(), "tools/c/tests/fc_cases.inc",
+                                        "FC_CALL_CASES[] = {", N_OF(FC_CALL_CASES));
     for (size_t i = 0; i < N_OF(FC_CONSTS); i++) {
         smap_init(&consts[i]);
         for (const FcConst *c = FC_CONSTS[i]; c->name; c++) {
@@ -112,11 +123,13 @@ static void test_calls(void)
         dump_fc_result(&sb, r);
         flash_call_free(r);
         dump_ct_log(&sb, 0);
+        if (repin_on) line_pins_repin_note(&repin, i, sb.s, want);
         CHECK_STR_EQ(sb.s, want);
         for (size_t k = 0; k < c->n_states; k++) strlist_free(&sf[k].funcs);
         free(sf);
         free(want);
     }
+    if (repin_asked) line_pins_repin_finish(&repin);
     code_timing_log_clear();
     flash_call_why_none_clear();
     code_timing_reader_caches_clear();
