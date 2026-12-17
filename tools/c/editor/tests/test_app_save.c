@@ -13,9 +13,9 @@
 #include "app_test.h"
 
 #include <setjmp.h>
-#include <stdarg.h>
 
 #include "app_areas.h"
+#include "scratch_fixture.h"
 #include "session.h"
 #include "sha256.h"
 #include "src_regions.h"
@@ -53,18 +53,6 @@ static void save_helper(int argc, char **argv)
 
 /* ---- paths and files ---- */
 
-static char *fmt(const char *f, ...) UTIL_PRINTF(1, 2);
-static char *fmt(const char *f, ...)
-{
-    StrBuf sb;
-    sb_init(&sb);
-    va_list ap;
-    va_start(ap, f);
-    sb_vprintf(&sb, f, ap);
-    va_end(ap);
-    return sb_take(&sb);
-}
-
 static char root[MAX_PATH];           /* the scratch game root */
 /* the scratch root's src/shl00_00.c: one function that sets the speed with one literal */
 static const char *const SHOT_FILE = "void shl00_00_quill( PLAYER_WORK *ew )\r\n{\r\n\tew->spd.x = 3.0f ;\r\n}\r\n";
@@ -99,32 +87,11 @@ static char *in_repo(const char *rel)
     return p;
 }
 
-static void mkparent(const char *path)
-{
-    char *dir = util_xstrdup(path);
-    char *slash = strrchr(dir, '\\');
-    if (slash) {
-        *slash = 0;
-        util_mkdirs(dir);
-    }
-    free(dir);
-}
-
 static void put_file(const char *path, const char *text)
 {
-    mkparent(path);
+    fx_mkparent(path);
     SetFileAttributesA(path, FILE_ATTRIBUTE_NORMAL);
     CHECK(util_write_bytes(path, text, strlen(text)));
-}
-
-static char *read_all(const char *path)
-{
-    size_t n = 0;
-    unsigned char *b = util_read_bytes(path, &n);
-    if (!b) return NULL;
-    char *s = util_xstrndup((const char *)b, n);
-    free(b);
-    return s;
 }
 
 static bool same_bytes(const char *a, const char *b)
@@ -149,7 +116,7 @@ static void copy_in(const char *rel)
 {
     char *src = in_repo(rel), *dst = in_root(rel);
     if (util_file_exists(src)) {
-        mkparent(dst);
+        fx_mkparent(dst);
         SetFileAttributesA(dst, FILE_ATTRIBUTE_NORMAL);
         CHECK(CopyFileA(src, dst, FALSE));
     }
@@ -157,78 +124,17 @@ static void copy_in(const char *rel)
     free(dst);
 }
 
-static void copy_tree(const char *src, const char *dst)
-{
-    util_mkdirs(dst);
-    char *pat = fmt("%s\\*", src);
-    WIN32_FIND_DATAA fd;
-    HANDLE h = FindFirstFileA(pat, &fd);
-    free(pat);
-    if (h == INVALID_HANDLE_VALUE) return;
-    do {
-        if (!strcmp(fd.cFileName, ".") || !strcmp(fd.cFileName, "..")) continue;
-        char *s = fmt("%s\\%s", src, fd.cFileName), *d = fmt("%s\\%s", dst, fd.cFileName);
-        if (fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) { /* a junction or a link: never followed */
-        } else if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
-            copy_tree(s, d);
-        } else {
-            CHECK(CopyFileA(s, d, FALSE));
-        }
-        free(s);
-        free(d);
-    } while (FindNextFileA(h, &fd));
-    FindClose(h);
-}
-
-/* deletes a folder under test_tmp() and everything in it; a junction or a link (at any level, the folder itself too)
- * is removed as a link and never entered, so nothing outside the scratch folder is touched */
-static void remove_tree(const char *dir)
-{
-    size_t n = strlen(test_tmp());
-    if (_strnicmp(dir, test_tmp(), n) || (dir[n] != '\\' && dir[n] != '/')) {
-        CHECK(0);
-        return;
-    }
-    DWORD attr = GetFileAttributesA(dir);
-    if (attr == INVALID_FILE_ATTRIBUTES) return;
-    if (attr & FILE_ATTRIBUTE_REPARSE_POINT) {
-        if (!RemoveDirectoryA(dir)) DeleteFileA(dir);
-        return;
-    }
-    char *pat = fmt("%s\\*", dir);
-    WIN32_FIND_DATAA fd;
-    HANDLE h = FindFirstFileA(pat, &fd);
-    free(pat);
-    if (h != INVALID_HANDLE_VALUE) {
-        do {
-            if (!strcmp(fd.cFileName, ".") || !strcmp(fd.cFileName, "..")) continue;
-            char *p = fmt("%s\\%s", dir, fd.cFileName);
-            if (fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) {
-                if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) RemoveDirectoryA(p);
-                else DeleteFileA(p);
-            } else {
-                SetFileAttributesA(p, FILE_ATTRIBUTE_NORMAL);
-                if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) remove_tree(p);
-                else DeleteFileA(p);
-            }
-            free(p);
-        } while (FindNextFileA(h, &fd));
-        FindClose(h);
-    }
-    RemoveDirectoryA(dir);
-}
-
 /* a fresh scratch root: the files Save reads, writes or backs up for pl00 and pl07 */
 static void fresh_root(void)
 {
-    remove_tree(root);
+    fx_remove_tree(root);
     util_mkdirs(root);
     static const int ids[2] = {0x00, 0x07};
     for (int k = 0; k < 2; k++) {
         static const char *const data[4] = {"data/char_%02x.c", "data/frame_box%02x.c", "data/hit_%02x.c",
                                             "data/hit_dt%02x.c"};
         for (int i = 0; i < 4; i++) {
-            char *rel = fmt(data[i], ids[k]);
+            char *rel = fx_fmt(data[i], ids[k]);
             copy_in(rel);
             free(rel);
         }
@@ -244,7 +150,7 @@ static void fresh_root(void)
     copy_in("tools/move_editor/move_overrides/char_00.json");
     copy_in("tools/movelist_measure_jobs/char_00.txt"); /* the moves Measure can measure */
     char *inc = in_repo("include"), *dinc = in_root("include");
-    copy_tree(inc, dinc);
+    fx_copy_tree(inc, dinc);
     free(inc);
     free(dinc);
     char *p = in_root("ports/build-dist/mvc2dc.exe");
@@ -255,7 +161,7 @@ static void fresh_root(void)
     free(p);
     snprintf(release, sizeof release, "%s\\release.flag", root);
     snprintf(cmake_path, sizeof cmake_path, "%s\\fake_cmake.cmd", root);
-    char *text = fmt("@echo off\r\nif \"%%~1\"==\"--install\" exit /b 0\r\n"
+    char *text = fx_fmt("@echo off\r\nif \"%%~1\"==\"--install\" exit /b 0\r\n"
                      "\"%s\" app_save --save-helper \"wait=%s\" exit=0\r\nexit /b %%errorlevel%%\r\n",
                      self_exe, release);
     put_file(cmake_path, text);
@@ -288,7 +194,7 @@ static void fnv(uint64_t *h, const void *data, size_t n)
 /* the names, sizes and times of a folder's files (and their bytes when content), in the folder's order */
 static void fp_walk(uint64_t *h, const char *dir, bool recurse, bool content)
 {
-    char *pat = fmt("%s\\*", dir);
+    char *pat = fx_fmt("%s\\*", dir);
     WIN32_FIND_DATAA fd;
     HANDLE f = FindFirstFileA(pat, &fd);
     free(pat);
@@ -296,7 +202,7 @@ static void fp_walk(uint64_t *h, const char *dir, bool recurse, bool content)
     if (f == INVALID_HANDLE_VALUE) return;
     do {
         if (!strcmp(fd.cFileName, ".") || !strcmp(fd.cFileName, "..")) continue;
-        char *p = fmt("%s\\%s", dir, fd.cFileName);
+        char *p = fx_fmt("%s\\%s", dir, fd.cFileName);
         fnv(h, p, strlen(p));
         if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
             if (recurse) fp_walk(h, p, recurse, content);
@@ -367,7 +273,7 @@ static bool fake_tool(void *ctx, const char *repo_root, const char *name, StrLis
         return true;
     }
     if (fake.wait) {
-        char *a = fmt("wait=%s", release);
+        char *a = fx_fmt("wait=%s", release);
         strlist_push(argv, a);
         free(a);
     }
@@ -559,17 +465,6 @@ static const char *status(App *app)
     return tkc_var_get(app->tk, app->var_status);
 }
 
-static bool spin_until(App *app, bool (*cond)(App *), unsigned ms)
-{
-    ULONGLONG t0 = GetTickCount64();
-    while (GetTickCount64() - t0 < ms) {
-        tkc_update(app->tk);
-        if (cond(app)) return true;
-        Sleep(5);
-    }
-    return cond(app);
-}
-
 static bool not_measuring(App *app)
 {
     return !app_measure_running(app);
@@ -593,7 +488,7 @@ static void finish_measure(App *app)
 {
     do_release();
     CHECK(wait_workers(30000));
-    if (app) spin_until(app, not_measuring, 10000);
+    if (app) fx_spin_until(app, not_measuring, 10000);
     fake.wait = false;
 }
 
@@ -621,7 +516,7 @@ static SrcOp prop_op(const char *ident, int64_t value)
 /* the snapshots under the scratch backups */
 static int count_snapshots(void)
 {
-    char *pat = fmt("%s\\backups\\move_editor\\snapshots\\*", root);
+    char *pat = fx_fmt("%s\\backups\\move_editor\\snapshots\\*", root);
     WIN32_FIND_DATAA fd;
     HANDLE h = FindFirstFileA(pat, &fd);
     free(pat);
@@ -657,9 +552,9 @@ static char *snapshot_files(App *app)
 {
     char *name = status_snapshot(app);
     if (!name) return util_xstrdup("");
-    char *path = fmt("%s\\backups\\move_editor\\snapshots\\%s\\manifest.json", root, name);
+    char *path = fx_fmt("%s\\backups\\move_editor\\snapshots\\%s\\manifest.json", root, name);
     free(name);
-    char *text = read_all(path);
+    char *text = fx_read_all(path);
     free(path);
     StrBuf sb;
     sb_init(&sb);
@@ -720,7 +615,7 @@ static StrList split_lines(const char *s)
 /* the lines that differ between two files of the same length in lines */
 static int changed_lines(const char *a_path, const char *b_path, int *n_a, int *n_b)
 {
-    char *a = read_all(a_path), *b = read_all(b_path);
+    char *a = fx_read_all(a_path), *b = fx_read_all(b_path);
     StrList la = split_lines(a ? a : ""), lb = split_lines(b ? b : "");
     *n_a = (int)la.n;
     *n_b = (int)lb.n;
@@ -874,7 +769,7 @@ static void test_save_failure_the_replay_fails_at_the_second_op(void)
     frame_data_timer_source_files(0x07, &timer_files);
     CHECK(timer_files.n > 0);
     if (timer_files.n) {
-        char *rel = fmt("src/%s", timer_files.v[0]);
+        char *rel = fx_fmt("src/%s", timer_files.v[0]);
         break_on_clock = in_root(rel);
         free(rel);
     }
@@ -995,7 +890,7 @@ static void test_save_writes_a_staged_shot_speed(void)
     msgs_reset();
     CHECK_INT_EQ(save_caught(app), 1);
     CHECK_INT_EQ(app->src_stage->ops.n, 0);
-    char *text = read_all(shot);
+    char *text = fx_read_all(shot);
     CHECK(text && strstr(text, "\tew->spd.x = 4.0f ;\r\n"));
     free(text);
     CHECK_INT_EQ(msgs.count, 1);
@@ -1068,7 +963,7 @@ static void test_undo_redo_after_save(void)
     App *app = open_app(0x00);
     if (!app) return;
     int64_t before = staged_walk(app), changed = before == 1100 ? 1101 : 1100;
-    char *value = fmt("%lld", (long long)changed);
+    char *value = fx_fmt("%lld", (long long)changed);
     type_char_field(app, "walk_fwd", value);
     free(value);
     CHECK_INT_EQ(staged_walk(app), changed);
@@ -1142,7 +1037,7 @@ static void test_32_movelist_page_panel_edits_undo_and_save(void)
     CHECK(app != NULL);
     if (!app) return;
     char *ov = in_root("tools/move_editor/move_overrides/char_00.json");
-    char *before = read_all(ov);
+    char *before = fx_read_all(ov);
     CHECK(before != NULL);
     CHECK(!app_overrides_dirty(app));
     const EdMove *hadou = NULL;
@@ -1178,7 +1073,7 @@ static void test_32_movelist_page_panel_edits_undo_and_save(void)
     CHECK_INT_EQ(table_rows_named(app, "Fireball"), hadouken_rows); /* the table */
     CHECK_INT_EQ(table_rows_named(app, "Hadouken"), 0);
     check_sb_dirty(app); /* "No unsaved changes": an override Save leaves no source edit */
-    char *raw = read_all(ov);
+    char *raw = fx_read_all(ov);
     char *text = raw ? util_replace(raw, "\r\n", "\n") : NULL;
     char *err = NULL;
     PyJson *saved = text ? pyjson_loads(text, strlen(text), &err) : NULL;
@@ -1198,7 +1093,7 @@ static void test_32_movelist_page_panel_edits_undo_and_save(void)
     files = snapshot_files(app);
     CHECK(strstr(files, "char_00.json") == NULL);
     free(files);
-    char *again = read_all(ov);
+    char *again = fx_read_all(ov);
     CHECK(again && raw && !strcmp(again, raw));
     CHECK(raw && before && strcmp(raw, before) != 0); /* the hand-made layout was rewritten once, on the change */
     free(again);
@@ -1246,14 +1141,14 @@ static void test_29_update_on_save_measures_only_when_checked_and_rebuilt(void)
     CHECK(wait_workers(5000));
     CHECK_INT_EQ(fake.calls, 0);
     char *snap = status_snapshot(app);
-    char *want = fmt("Saved C sources, patched PL00_DAT.BIN, and kept backup '%s'.", snap ? snap : "?");
+    char *want = fx_fmt("Saved C sources, patched PL00_DAT.BIN, and kept backup '%s'.", snap ? snap : "?");
     CHECK_STR_EQ(status(app), want);
     free(want);
     free(snap);
 
     tkc_var_set(app->tk, app->var_update_ml, "1");
     char *dat = in_root("ports/build-dist/disc/PL00_DAT.BIN");
-    char *kept = fmt("%s.kept", dat);
+    char *kept = fx_fmt("%s.kept", dat);
     CHECK(MoveFileA(dat, kept)); /* no PL00_DAT.BIN installed: nothing measured */
     app_capture_baseline(app); /* fixture models loading without the installed DAT */
     CHECK_INT_EQ(save_caught(app), 1);
@@ -1267,7 +1162,7 @@ static void test_29_update_on_save_measures_only_when_checked_and_rebuilt(void)
     CHECK(wait_workers(5000));
     CHECK_INT_EQ(fake.calls, 0);
     snap = status_snapshot(app);
-    want = fmt("Saved C sources, patched PL00_DAT.BIN, and kept backup '%s'. Movelist not updated: the EXE needs a "
+    want = fx_fmt("Saved C sources, patched PL00_DAT.BIN, and kept backup '%s'. Movelist not updated: the EXE needs a "
                "rebuild first; Save, Rebuild & Measure (Build menu) does both.",
                snap ? snap : "?");
     CHECK_STR_EQ(status(app), want);
@@ -1279,7 +1174,7 @@ static void test_29_update_on_save_measures_only_when_checked_and_rebuilt(void)
     CHECK_INT_EQ(save_caught(app), 1);
     CHECK(wait_workers(20000));
     CHECK_INT_EQ(fake.calls, 1);
-    CHECK(spin_until(app, not_measuring, 20000));
+    CHECK(fx_spin_until(app, not_measuring, 20000));
     CHECK_INT_EQ(msgs.count, 1);
     CHECK_STR_EQ(msgs.title[0], "Measure & Update Movelist");
     free(dat);
@@ -1405,7 +1300,7 @@ static bool chain_idle(App *app)
 /* the cmake of a rebuild that fails: --build prints a line and exits 2 */
 static char *failing_cmake(void)
 {
-    char *path = fmt("%s\\fake_cmake_fail.cmd", root);
+    char *path = fx_fmt("%s\\fake_cmake_fail.cmd", root);
     put_file(path, "@echo off\r\nif \"%~1\"==\"--install\" exit /b 0\r\necho the build broke\r\nexit /b 2\r\n");
     return path;
 }
@@ -1413,7 +1308,7 @@ static char *failing_cmake(void)
 /* "Save, Rebuild & Measure pl00 <what>: <rest>" */
 static char *chain_line(App *app, const char *rest)
 {
-    return fmt("Save, Rebuild & Measure pl00 %s: %s", app->measure_what ? app->measure_what : "?", rest);
+    return fx_fmt("Save, Rebuild & Measure pl00 %s: %s", app->measure_what ? app->measure_what : "?", rest);
 }
 
 /* Save, Rebuild & Measure on the scratch root, with the fake cmake and the fake measurer: a data edit is saved and
@@ -1438,7 +1333,7 @@ static void test_save_rebuild_and_measure_runs_the_steps_in_order(void)
     app->dirty_data = true;
     app_save_rebuild_measure(app);
     CHECK(app_chain_running(app));
-    CHECK(spin_until(app, chain_idle, 30000));
+    CHECK(fx_spin_until(app, chain_idle, 30000));
     CHECK(wait_workers(30000));
     CHECK_INT_EQ(msgs.count, 0);
     CHECK_INT_EQ(fake.calls, 1);
@@ -1460,7 +1355,7 @@ static void test_save_rebuild_and_measure_runs_the_steps_in_order(void)
     msgs_reset();
     fake.calls = 0;
     app_save_rebuild_measure(app);
-    CHECK(spin_until(app, chain_idle, 30000));
+    CHECK(fx_spin_until(app, chain_idle, 30000));
     CHECK(wait_workers(30000));
     CHECK_INT_EQ(msgs.count, 0); /* not Save's "C Code Edited" question, nor the jobs' boxes */
     CHECK_INT_EQ(fake.calls, 1);
@@ -1475,7 +1370,7 @@ static void test_save_rebuild_and_measure_runs_the_steps_in_order(void)
     CHECK(stage_op(app, prop_op("walk_fwd", 1200)));
     fake.calls = 0;
     app_save_rebuild_measure(app);
-    CHECK(spin_until(app, chain_idle, 30000));
+    CHECK(fx_spin_until(app, chain_idle, 30000));
     CHECK(wait_workers(30000));
     CHECK_INT_EQ(msgs.count, 0);
     CHECK_INT_EQ(fake.calls, 0);
@@ -1494,7 +1389,7 @@ static void test_save_rebuild_and_measure_runs_the_steps_in_order(void)
     CHECK(app_rebuild_running(app));
     app_test_pump(app->tk, 500); /* the fake cmake's helper runs and waits */
     app_jobs_cancel(app);
-    CHECK(spin_until(app, chain_idle, 30000));
+    CHECK(fx_spin_until(app, chain_idle, 30000));
     CHECK(wait_workers(30000));
     CHECK_INT_EQ(msgs.count, 0);
     CHECK_INT_EQ(fake.calls, 0);
@@ -1509,7 +1404,7 @@ static void test_save_rebuild_and_measure_runs_the_steps_in_order(void)
     app->dirty_data = true;
     msgs.ync = TKC_MSG_YES;
     app_measure_movelist(app);
-    CHECK(spin_until(app, chain_idle, 30000));
+    CHECK(fx_spin_until(app, chain_idle, 30000));
     CHECK(wait_workers(30000));
     CHECK_INT_EQ(msgs.count, 1);
     CHECK(msgs.kind[0] == TKC_MSG_YESNOCANCEL);
@@ -1543,7 +1438,7 @@ static void test_the_update_on_save_boxes_are_what_save_reads(void)
         CHECK_INT_EQ(save_caught(app), 1);
         CHECK(wait_workers(20000));
         CHECK_INT_EQ(fake.calls, 1);
-        CHECK(spin_until(app, not_measuring, 20000));
+        CHECK(fx_spin_until(app, not_measuring, 20000));
         CHECK_INT_EQ(msgs.count, 1);
         CHECK_STR_EQ(msgs.title[0], "Measure & Update Movelist");
 
@@ -1626,7 +1521,7 @@ static void set_state_path(App *app)
     } else {
         free(app->state_path);
     }
-    app->state_path = fmt("%s\\state.json", root);
+    app->state_path = fx_fmt("%s\\state.json", root);
     DeleteFileA(app->state_path);
 }
 
@@ -1777,7 +1672,7 @@ static void test_a_running_measurement_or_rebuild_asks_first_and_no_keeps_the_ed
     CHECK_STR_EQ(msgs.msg[0], "Wait for the rebuild to finish before closing.");
     CHECK(root_alive(app->tk));
     do_release();
-    CHECK(spin_until(app, not_rebuilding, 20000));
+    CHECK(fx_spin_until(app, not_rebuilding, 20000));
     CHECK(wait_workers(20000));
     CHECK(app->built_generation == app->source_generation);
     end_app(app, true);
@@ -1965,7 +1860,7 @@ static void test_save_backs_up_then_writes_in_the_python_order(void)
     do_release();
     CHECK_INT_EQ(save_caught(app), 1);
     CHECK(app_rebuild_running(app));
-    CHECK(spin_until(app, not_rebuilding, 20000));
+    CHECK(fx_spin_until(app, not_rebuilding, 20000));
     CHECK(wait_workers(20000));
     CHECK_INT_EQ(msgs.count, 2);
     CHECK_STR_EQ(msgs.title[1], "Build Complete");
@@ -2087,7 +1982,7 @@ static void test_save_failure_boundaries(void)
     CHECK(app->bounce_dirty);
     CHECK(app->saved_baseline == baseline);
     CHECK(app->source_generation == app->built_generation);
-    char *text = read_all(bounce);
+    char *text = fx_read_all(bounce);
     CHECK(text && !strcmp(text, "/* no table */\n"));
     free(text);
     free(bounce);
@@ -2102,10 +1997,10 @@ static void test_save_failure_boundaries(void)
      * overwritten by the editor's stale in-memory data. */
     app = open_app(0x00);
     if (!app) return;
-    char *original_text = read_all(chr);
+    char *original_text = fx_read_all(chr);
     CHECK(original_text != NULL);
     if (original_text) {
-        char *external = fmt("%s\n/* external edit */\n", original_text);
+        char *external = fx_fmt("%s\n/* external edit */\n", original_text);
         put_file(chr, external);
         app->dirty_data = true;
         EditorSnapshot *saved = app->saved_baseline;
@@ -2113,7 +2008,7 @@ static void test_save_failure_boundaries(void)
         CHECK(app->dirty_data && app->saved_baseline == saved);
         CHECK_INT_EQ(count_snapshots(), 0);
         CHECK(msgs.count == 1 && strstr(msgs.msg[0], "changed outside the editor"));
-        char *after = read_all(chr);
+        char *after = fx_read_all(chr);
         CHECK_STR_EQ(after, external);
         free(after);
         free(external);
@@ -2185,7 +2080,7 @@ static void test_save_failure_boundaries(void)
     tkc_var_set(app->tk, app->var_update_ml, "1");
     CHECK_INT_EQ(save_caught(app), 1);
     char *snap = status_snapshot(app);
-    char *want = fmt("Saved C sources and kept backup '%s'; PL00_DAT.BIN not installed.", snap ? snap : "?");
+    char *want = fx_fmt("Saved C sources and kept backup '%s'; PL00_DAT.BIN not installed.", snap ? snap : "?");
     CHECK_STR_EQ(status(app), want);
     free(want);
     free(snap);
@@ -2212,13 +2107,13 @@ static void test_save_failure_boundaries(void)
 /* the cleanup never enters a junction: the link goes, the folder it points at stays */
 static void test_remove_tree_never_enters_a_junction(void)
 {
-    char *target = fmt("%s\\junction_target", test_tmp()), *tree = fmt("%s\\junction_tree", test_tmp());
-    char *keep = fmt("%s\\keep.txt", target), *link = fmt("%s\\link", tree);
-    remove_tree(tree);
+    char *target = fx_fmt("%s\\junction_target", test_tmp()), *tree = fx_fmt("%s\\junction_tree", test_tmp());
+    char *keep = fx_fmt("%s\\keep.txt", target), *link = fx_fmt("%s\\link", tree);
+    fx_remove_tree(tree);
     util_mkdirs(target);
     util_mkdirs(tree);
     put_file(keep, "keep\n");
-    char *cmd = fmt("cmd.exe /c mklink /J \"%s\" \"%s\"", link, target);
+    char *cmd = fx_fmt("cmd.exe /c mklink /J \"%s\" \"%s\"", link, target);
     STARTUPINFOA si;
     memset(&si, 0, sizeof si);
     si.cb = sizeof si;
@@ -2233,13 +2128,13 @@ static void test_remove_tree_never_enters_a_junction(void)
     }
     DWORD attr = GetFileAttributesA(link);
     CHECK(made && attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_REPARSE_POINT));
-    remove_tree(tree);
+    fx_remove_tree(tree);
     CHECK(GetFileAttributesA(tree) == INVALID_FILE_ATTRIBUTES); /* the tree and its link are gone */
-    char *kept = read_all(keep);
+    char *kept = fx_read_all(keep);
     CHECK(kept && !strcmp(kept, "keep\n")); /* what the link pointed at is not */
     free(kept);
-    remove_tree(link); /* given a link itself: only the link */
-    remove_tree(target);
+    fx_remove_tree(link); /* given a link itself: only the link */
+    fx_remove_tree(target);
     free(cmd);
     free(target);
     free(tree);
@@ -2257,7 +2152,7 @@ static bool spawn_blocked(const char *const *argv, size_t argc, const ProcSpawnO
     (void)argc;
     (void)opt;
     spawned++;
-    char *wait = fmt("wait=%s", release);
+    char *wait = fx_fmt("wait=%s", release);
     const char *hargv[4] = {self_exe, "app_save", "--save-helper", wait};
     ProcSpawnOptions o;
     memset(&o, 0, sizeof o);
@@ -2272,7 +2167,7 @@ static bool spawn_blocked(const char *const *argv, size_t argc, const ProcSpawnO
 /* the first file named name under dir (malloc'ed), or NULL */
 static char *find_named(const char *dir, const char *name)
 {
-    char *pat = fmt("%s\\*", dir);
+    char *pat = fx_fmt("%s\\*", dir);
     WIN32_FIND_DATAA fd;
     HANDLE h = FindFirstFileA(pat, &fd);
     free(pat);
@@ -2281,7 +2176,7 @@ static char *find_named(const char *dir, const char *name)
     do {
         if (!strcmp(fd.cFileName, ".") || !strcmp(fd.cFileName, "..")) continue;
         if (fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) continue;
-        char *p = fmt("%s\\%s", dir, fd.cFileName);
+        char *p = fx_fmt("%s\\%s", dir, fd.cFileName);
         if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
             found = find_named(p, name);
             free(p);
@@ -2435,8 +2330,8 @@ static void test_save_journal_recovery(void)
     App *app = open_app(0x00);
     if (!app) return;
     char *dir = in_root("backups/move_editor/save_pending");
-    char *pending = fmt("%s\\pending", dir);
-    char *old0 = fmt("%s\\old.0", dir), *new0 = fmt("%s\\new.0", dir), *new1 = fmt("%s\\new.1", dir);
+    char *pending = fx_fmt("%s\\pending", dir);
+    char *old0 = fx_fmt("%s\\old.0", dir), *new0 = fx_fmt("%s\\new.0", dir), *new1 = fx_fmt("%s\\new.1", dir);
     char *existing = in_root("data/recovery_existing.c"), *created = in_root("data/recovery_created.c");
     CHECK(util_mkdirs(dir));
     put_file(old0, "original\n");
@@ -2448,9 +2343,9 @@ static void test_save_journal_recovery(void)
     CHECK(sha256_file(old0, oh, NULL));
     CHECK(sha256_file(new0, nh0, NULL));
     CHECK(sha256_file(new1, nh1, NULL));
-    char *body = fmt("+data\\recovery_existing.c\t%s\t%s\n-data\\recovery_created.c\t-\t%s\n", oh, nh0, nh1);
+    char *body = fx_fmt("+data\\recovery_existing.c\t%s\t%s\n-data\\recovery_created.c\t-\t%s\n", oh, nh0, nh1);
     sha256_hex_of(body, strlen(body), digest);
-    char *manifest = fmt("MVC2-SAVE-2 %s\n%s", digest, body);
+    char *manifest = fx_fmt("MVC2-SAVE-2 %s\n%s", digest, body);
     put_file(pending, manifest);
     free(body);
     free(manifest);
@@ -2470,7 +2365,7 @@ static void test_save_journal_recovery(void)
     CHECK(!app_save_recover(app));
     CHECK(app_save_pending(app));
     CHECK(!util_file_exists(created)); /* unaffected entry was rolled back */
-    char *text = read_all(existing);
+    char *text = fx_read_all(existing);
     CHECK_STR_EQ(text, "external edit\n");
     free(text);
     CHECK(util_file_exists(old0));
@@ -2478,7 +2373,7 @@ static void test_save_journal_recovery(void)
     put_file(existing, "replacement\n");
     CHECK(app_save_recover(app));
     CHECK(!app_save_pending(app));
-    text = read_all(existing);
+    text = fx_read_all(existing);
     CHECK_STR_EQ(text, "original\n");
     free(text);
     CHECK(!util_file_exists(created));
@@ -2487,13 +2382,13 @@ static void test_save_journal_recovery(void)
 
     /* A commit marker means the new bytes are authoritative, even if cleanup was interrupted. */
     CHECK(util_mkdirs(dir));
-    char *committed = fmt("%s\\committed", dir);
+    char *committed = fx_fmt("%s\\committed", dir);
     put_file(committed, "+data\\recovery_existing.c\n");
     put_file(old0, "original\n");
     put_file(new0, "replacement\n");
     put_file(existing, "replacement\n");
     CHECK(app_save_recover(app));
-    text = read_all(existing);
+    text = fx_read_all(existing);
     CHECK_STR_EQ(text, "replacement\n");
     free(text);
     CHECK(!util_file_exists(dir));
@@ -2511,8 +2406,8 @@ static void test_save_writes_its_changes_and_keeps_them_for_the_commit(void)
     CHECK(app != NULL);
     if (!app) return;
     Tkc *tk = app->tk;
-    char *changes = fmt("%s\\save_changes", test_tmp());
-    char *file = fmt("%s\\char_00.txt", changes);
+    char *changes = fx_fmt("%s\\save_changes", test_tmp());
+    char *file = fx_fmt("%s\\char_00.txt", changes);
     DeleteFileA(file);
     app_changes_set_dir(app, changes);
     app_select_atck_no(app, 1, false);
@@ -2530,7 +2425,7 @@ static void test_save_writes_its_changes_and_keeps_them_for_the_commit(void)
         CHECK_INT_EQ(save_caught(app), 1);
         CHECK_INT_EQ(app_changes(app)->n, 0);
         char *text = app_output_text(app);
-        char *want = fmt("Saving 1 change:\n          %s", line);
+        char *want = fx_fmt("Saving 1 change:\n          %s", line);
         CHECK(strstr(text, want) != NULL);
         free(want);
         free(text);
@@ -2538,7 +2433,7 @@ static void test_save_writes_its_changes_and_keeps_them_for_the_commit(void)
     }
     char *saved = util_read_text(file);
     CHECK(saved != NULL);
-    char *want = fmt("Hitstop\t%lld\t%lld\t", (long long)first, (long long)last);
+    char *want = fx_fmt("Hitstop\t%lld\t%lld\t", (long long)first, (long long)last);
     if (saved) {
         CHECK(strstr(saved, want) != NULL);
         CHECK(strchr(saved, '\n') == saved + strlen(saved) - 1); /* one record */
@@ -2547,7 +2442,7 @@ static void test_save_writes_its_changes_and_keeps_them_for_the_commit(void)
     free(saved);
     char *subject = NULL, *body = NULL;
     CHECK(app_changes_commit_text(app, "pl00 (Ryu): ", &subject, &body));
-    want = fmt(": Hitstop %lld to %lld", (long long)first, (long long)last);
+    want = fx_fmt(": Hitstop %lld to %lld", (long long)first, (long long)last);
     CHECK(subject && util_startswith(subject, "pl00 (Ryu): attack row 0x01") && util_endswith(subject, want));
     CHECK(body && util_endswith(body, want));
     free(want);
@@ -2609,5 +2504,5 @@ void suite_app_save(void)
     bool unchanged = real_fingerprint() == real_before;
     if (!unchanged) fprintf(stderr, "test_app_save: a real file changed\n");
     CHECK(unchanged); /* data/, src/, include/, the overrides, ports/build-dist, the backups, the state file */
-    remove_tree(root);
+    fx_remove_tree(root);
 }
