@@ -18,4 +18,12 @@ bool app_apply_saved_sashes(App *app);
 void app_read_sashes(App *app, PyJson *sashes_obj);
 void app_tree_free(App *app);
 
+/* The tree entry of the current move (app->tree_prefer first, when it holds the current state), NULL for none. */
+const SgEntry *app_current_tree_entry(const App *app);
+/* The tree entry with this key, NULL for none. */
+const SgEntry *app_tree_entry_by_key(const App *app, const char *key);
+/* The tree key of an editor move and of a catalog move; malloc'ed. */
+char *app_editor_move_key(const EdMove *em);
+char *app_catalog_move_key(const McMove *mv);
+
 #endif

@@ -43,4 +43,15 @@ const McState *app_pick_primary_mc_state(App *app, const McStatePtrs *states);
 char *app_action_dropdown_label(const App *app, const ActionEntry *act); /* malloc'ed; the caller frees it */
 void app_nav_free(App *app);
 
+/* Puts the Action box on current_action when the list shows it (no selection is made). */
+void app_sync_action_choice(App *app);
+/* A move entry of the tree was picked whatever its kind of row (a movelist row with no state of its own, a throw, a move
+ * that only the tree has): when it has an animation state its strip holds, that state is opened, the strip is the
+ * entry's, and the cursor is on the strip's first frame. False (nothing changed) when it has none. */
+bool app_open_tree_entry(App *app, const SgEntry *entry, bool sync_hit);
+/* A branch of a split move entry was picked (`branch` SG_BRANCH_GROUND or SG_BRANCH_AIR; 0 is app_open_tree_entry, which
+ * opens the Ground branch of a split entry): its first state is opened, the strip is that branch's and the cursor is on its
+ * first frame. False (nothing changed) when the entry has no such branch or the branch no state. */
+bool app_open_tree_branch(App *app, const SgEntry *entry, unsigned branch, bool sync_hit);
+
 #endif

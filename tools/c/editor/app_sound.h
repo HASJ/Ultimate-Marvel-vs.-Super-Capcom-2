@@ -24,6 +24,5 @@ bool app_sound_rename_ok(App *app);
 /* Play: the sound on show made and handed to Windows without waiting; false: no sound, or reported */
 bool app_sound_play(App *app);
 void app_sound_free(App *app);
-void app_on_spawn_toggled(App *app);                        /* _on_spawn_toggled (3066) */
 
 #endif

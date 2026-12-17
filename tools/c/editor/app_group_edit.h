@@ -54,10 +54,5 @@ bool app_group_drag_motion(App *app, int64_t shown_hb, const HitBox *shown);
 /* The release: when the group drag changed something, the step's name ("move atk box on 8 frames", valid until the next
  * call), the form, the strip and the status refreshed; NULL otherwise. Ends the group drag either way. */
 const char *app_group_drag_end(App *app, bool moved);
-int64_t app_frame_dur(const App *app, const CGFrame *fr);   /* _frame_dur (2940) */
-int64_t *app_current_invuln_spans(App *app, size_t *n);     /* _current_invuln_spans (2971): n (start, end) pairs, malloc'ed */
-void app_advance_ticks(App *app, int64_t ticks);            /* _advance_ticks (3297) */
-void app_next_tick(App *app);                               /* next_tick (3293) */
-void app_on_frame_fields_changed(App *app);                 /* _on_frame_fields_changed (3031) */
 
 #endif

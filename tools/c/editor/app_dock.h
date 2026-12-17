@@ -39,23 +39,6 @@ void app_rebuild_strip(App *app);
  * else the strip's first), and the cursor goes to the strip's first frame, current_action following it. The hit row, the
  * move and the version stay as they are. */
 void app_open_strip(App *app);
-/* Puts the Action box on current_action when the list shows it (no selection is made). */
-void app_sync_action_choice(App *app);
-/* The tree entry of the current move (app->tree_prefer first, when it holds the current state), NULL for none. */
-const SgEntry *app_current_tree_entry(const App *app);
-/* The tree entry with this key, NULL for none. */
-const SgEntry *app_tree_entry_by_key(const App *app, const char *key);
-/* A move entry of the tree was picked whatever its kind of row (a movelist row with no state of its own, a throw, a move
- * that only the tree has): when it has an animation state its strip holds, that state is opened, the strip is the
- * entry's, and the cursor is on the strip's first frame. False (nothing changed) when it has none. */
-bool app_open_tree_entry(App *app, const SgEntry *entry, bool sync_hit);
-/* A branch of a split move entry was picked (`branch` SG_BRANCH_GROUND or SG_BRANCH_AIR; 0 is app_open_tree_entry, which
- * opens the Ground branch of a split entry): its first state is opened, the strip is that branch's and the cursor is on its
- * first frame. False (nothing changed) when the entry has no such branch or the branch no state. */
-bool app_open_tree_branch(App *app, const SgEntry *entry, unsigned branch, bool sync_hit);
-/* The tree key of an editor move and of a catalog move; malloc'ed. */
-char *app_editor_move_key(const EdMove *em);
-char *app_catalog_move_key(const McMove *mv);
 CGFrame *app_current_frame(App *app); /* _current_frame: clamps current_frame_idx; NULL for none */
 void app_sync_frame_to_ui(App *app);
 void app_duplicate_current_frame(App *app);
@@ -132,5 +115,12 @@ size_t app_strip_box_uses(App *app, int64_t fb_idx, size_t *outside);
 /* Shift+Left (-1) / Shift+Right (+1): the cursor moves one drawn block that way (no wrap) and the range runs from the
  * anchor to it; the canvas and the fields follow. Nothing on a shot row or a strip with no frames. */
 void app_strip_sel_extend(App *app, int delta);
+
+int64_t app_frame_dur(const App *app, const CGFrame *fr);   /* _frame_dur (2940) */
+int64_t *app_current_invuln_spans(App *app, size_t *n);     /* _current_invuln_spans (2971): n (start, end) pairs, malloc'ed */
+void app_advance_ticks(App *app, int64_t ticks);            /* _advance_ticks (3297) */
+void app_next_tick(App *app);                               /* next_tick (3293) */
+void app_on_frame_fields_changed(App *app);                 /* _on_frame_fields_changed (3031) */
+void app_on_spawn_toggled(App *app);                        /* _on_spawn_toggled (3066) */
 
 #endif
