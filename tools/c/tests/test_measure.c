@@ -216,6 +216,91 @@ static void orchestration(void)
     free(dist);
 }
 
+/* ---- stamps (C4 step 1): a STAMP line before a RES row belongs to that row ---- */
+
+static const char stamped_old[] = GEN_RES_MAGIC "\n"
+    "STAMP\tpatch-a\t1111111111111111\taaaaaaaaaaaaaaaa\n"
+    "RES\t00\tnorm_5lp\tOK\t3\t2\t2\t7\t+4\t+3\t\n"
+    "RES\t00\tnorm_5mp\tOK\t6\t4\t4\t16\t-1\t-6\t\n"
+    "STAMP\tpatch-a\t2222222222222222\tbbbbbbbbbbbbbbbb\n"
+    "RES\t05\tnorm_5lp\tOK\t1\t1\t1\t1\t+0\t+0\t\n";
+
+static void stamped_results(void)
+{
+    MeasureResults old = measure_parse_results(stamped_old);
+    CHECK_INT_EQ(old.n, 3);
+    if (old.n == 3) {
+        CHECK_STR_EQ(old.v[0].stamp, "STAMP\tpatch-a\t1111111111111111\taaaaaaaaaaaaaaaa");
+        CHECK(old.v[1].stamp == NULL); /* a stamp belongs to the one row after it */
+        CHECK_STR_EQ(old.v[2].stamp, "STAMP\tpatch-a\t2222222222222222\tbbbbbbbbbbbbbbbb");
+        CHECK_STR_EQ(old.v[1].line, "RES\t00\tnorm_5mp\tOK\t6\t4\t4\t16\t-1\t-6\t");
+    }
+    char *text = measure_render_results(&old);
+    CHECK_STR_EQ(text, stamped_old); /* the stamps come back before their rows, byte for byte */
+    free(text);
+
+    /* an unstamped file read and merged with a stamped one keeps each row's stamp, in either direction */
+    MeasureResults plain = measure_parse_results(old_results);
+    MeasureResults merged = measure_merge_moves(&plain, &old);
+    text = measure_render_results(&merged);
+    CHECK_STR_EQ(text, stamped_old);
+    free(text);
+    measure_results_free(&merged);
+    merged = measure_merge_moves(&old, &plain); /* the unstamped rows are fresh: they replace the stamped ones, stamp too */
+    CHECK_INT_EQ(merged.n, 3);
+    for (size_t i = 0; i < merged.n; i++) CHECK(merged.v[i].stamp == NULL);
+    measure_results_free(&merged);
+
+    /* a whole character measured again replaces the character, and the other characters keep their stamps */
+    MeasureResults fresh = {0};
+    measure_results_set_stamped(&fresh, 0, "norm_5lp", "RES\t00\tnorm_5lp\tOK\t4\t2\t2\t7\t+4\t+3\t",
+                                "STAMP\tpatch-b\t1111111111111111\tcccccccccccccccc");
+    merged = measure_merge_results(&old, &fresh);
+    CHECK_INT_EQ(merged.n, 2);
+    if (merged.n == 2) {  /* the untouched character first, then the fresh rows */
+        CHECK_STR_EQ(merged.v[1].stamp, "STAMP\tpatch-b\t1111111111111111\tcccccccccccccccc");
+        CHECK_STR_EQ(merged.v[0].stamp, "STAMP\tpatch-a\t2222222222222222\tbbbbbbbbbbbbbbbb");
+    }
+    measure_results_free(&merged);
+    /* one move measured again replaces its row and its stamp (even with none), and leaves the character's other rows as they were */
+    measure_results_set(&fresh, 0, "norm_5lp", "RES\t00\tnorm_5lp\tOK\t5\t2\t2\t7\t+4\t+3\t");
+    merged = measure_merge_moves(&old, &fresh);
+    CHECK_INT_EQ(merged.n, 3);
+    if (merged.n == 3) {
+        CHECK(merged.v[0].stamp == NULL);
+        CHECK_STR_EQ(merged.v[0].line, "RES\t00\tnorm_5lp\tOK\t5\t2\t2\t7\t+4\t+3\t");
+        CHECK(merged.v[1].stamp == NULL);
+        CHECK_STR_EQ(merged.v[2].stamp, "STAMP\tpatch-a\t2222222222222222\tbbbbbbbbbbbbbbbb");
+    }
+    measure_results_free(&merged);
+    measure_results_free(&fresh);
+
+    measure_results_free(&plain);
+    measure_results_free(&old);
+
+    /* every tracked measured file reads and renders back byte for byte, the stamps of the future included */
+    char *dir = util_path_join(test_root(), "tools/movelist_measured");
+    GenCharIds ids = gen_outputs_char_files(dir, ".txt");
+    CHECK(ids.n > 0);
+    for (size_t i = 0; i < ids.n; i++) {
+        char *path = measure_results_path(dir, ids.v[i]);
+        char *file = util_read_text(path);
+        CHECK(file != NULL);
+        if (file) {
+            MeasureResults rows = measure_parse_results(file);
+            char *again = measure_render_results(&rows);
+            if (strcmp(file, again)) fprintf(stderr, "measured file %s does not render back as it is\n", path);
+            CHECK(!strcmp(file, again));
+            free(again);
+            measure_results_free(&rows);
+        }
+        free(file);
+        free(path);
+    }
+    VEC_FREE(&ids);
+    free(dir);
+}
+
 static void regen_args(void)
 {
     int64_t one[] = {5}, two[] = {5, 0x0a};
@@ -475,6 +560,7 @@ void suite_measure(void)
 {
     jobs_and_batches();
     parsed_and_merged_results();
+    stamped_results();
     summarize();
     orchestration();
     batch_note();

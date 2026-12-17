@@ -17,9 +17,13 @@ typedef struct {
 typedef VEC(MeasureGroup) MeasureGroups;
 typedef VEC(GenCharIds) MeasureBatches;
 
+/* A measured row. STAMP is NULL, or the line `STAMP<TAB>patch id<TAB>data hash<TAB>job hash` that stands before the row's RES
+ * line in the file: the patch the game was (the id the game wrote on its BUILD line), the first 16 hex digits of the sha256 of the
+ * character's PLxx_DAT.BIN that run read, and the first 16 of the sha256 of the job line it measured. A row with no stamp (made
+ * before stamps, or by a game that wrote no BUILD line) writes none. */
 typedef struct {
     int64_t char_id;
-    char *move_id, *line;
+    char *move_id, *line, *stamp;
 } MeasureResult;
 
 typedef VEC(MeasureResult) MeasureResults;
@@ -49,7 +53,9 @@ MeasureGroups measure_select_moves(const MeasureGroups *blocks, const MeasureGro
 MeasureBatches measure_make_batches(const GenCharIds *chars, int64_t size);
 void measure_batches_free(MeasureBatches *batches);
 
+/* A row set again replaces the old row whole, its stamp too: measure_results_set leaves it with none. */
 void measure_results_set(MeasureResults *rows, int64_t cid, const char *move, const char *line);
+void measure_results_set_stamped(MeasureResults *rows, int64_t cid, const char *move, const char *line, const char *stamp);
 void measure_results_free(MeasureResults *results);
 MeasureResults measure_parse_results(const char *text);
 MeasureResults measure_read_results(const char *folder);
@@ -61,6 +67,8 @@ MeasureResults measure_merge_results(const MeasureResults *old, const MeasureRes
 MeasureResults measure_merge_moves(const MeasureResults *old, const MeasureResults *fresh);
 char *measure_render_results(const MeasureResults *rows);
 StrMap measure_summarize(const StrList *lines);
+
+#define MEASURE_STAMP_TAG "STAMP"
 
 /* What measure_run_batch gives the game beyond measure_game_env; its CONTEXT, which may be NULL (nothing more). */
 typedef struct {

@@ -236,25 +236,32 @@ void measure_batches_free(MeasureBatches *batches)
     VEC_FREE(batches);
 }
 
-void measure_results_set(MeasureResults *rows, int64_t cid, const char *move, const char *line)
+void measure_results_set_stamped(MeasureResults *rows, int64_t cid, const char *move, const char *line, const char *stamp)
 {
     for (size_t i = 0; i < rows->n; i++) {
         MeasureResult *row = &rows->v[i];
         if (row->char_id != cid || strcmp(row->move_id, move)) continue;
-        char *copy = util_xstrdup(line);
+        char *copy = util_xstrdup(line), *stamp_copy = stamp ? util_xstrdup(stamp) : NULL;
         free(row->line);
+        free(row->stamp);
         row->line = copy;
+        row->stamp = stamp_copy;
         return;
     }
-    MeasureResult row = {cid, util_xstrdup(move), util_xstrdup(line)};
+    MeasureResult row = {cid, util_xstrdup(move), util_xstrdup(line), stamp ? util_xstrdup(stamp) : NULL};
     VEC_PUSH(rows, row);
+}
+
+void measure_results_set(MeasureResults *rows, int64_t cid, const char *move, const char *line)
+{
+    measure_results_set_stamped(rows, cid, move, line, NULL);
 }
 
 static void update_results(MeasureResults *rows, const MeasureResults *incoming)
 {
     for (size_t i = 0; i < incoming->n; i++) {
         const MeasureResult *row = &incoming->v[i];
-        measure_results_set(rows, row->char_id, row->move_id, row->line);
+        measure_results_set_stamped(rows, row->char_id, row->move_id, row->line, row->stamp);
     }
 }
 
@@ -263,6 +270,7 @@ void measure_results_free(MeasureResults *results)
     for (size_t i = 0; i < results->n; i++) {
         free(results->v[i].move_id);
         free(results->v[i].line);
+        free(results->v[i].stamp);
     }
     VEC_FREE(results);
 }
@@ -272,8 +280,13 @@ MeasureResults measure_parse_results(const char *text)
     MeasureResults rows = {0};
     StrList lines = util_py_splitlines(text, false);
     if (valid_header(&lines, GEN_RES_MAGIC)) {
+        const char *pending = NULL; /* the STAMP line that stands before the next RES row */
         for (size_t i = 1; i < lines.n; i++) {
             const char *line = lines.v[i];
+            if (util_startswith(line, MEASURE_STAMP_TAG "\t")) {
+                pending = line;
+                continue;
+            }
             if (!util_startswith(line, "RES\t")) continue;
             const char *sep = strchr(line + 4, '\t');
             if (!sep) continue;
@@ -281,7 +294,8 @@ MeasureResults measure_parse_results(const char *text)
             int64_t id;
             if (!util_py_int(hex, 16, &id)) util_die("invalid result character id: %s", hex);
             char *move = util_xstrndup(sep + 1, strcspn(sep + 1, "\t"));
-            measure_results_set(&rows, id, move, line);
+            measure_results_set_stamped(&rows, id, move, line, pending);
+            pending = NULL;
             free(move);
             free(hex);
         }
@@ -313,7 +327,8 @@ MeasureResults measure_merge_results(const MeasureResults *old, const MeasureRes
     GenCharIds ids = result_ids(fresh);
     for (size_t i = 0; i < old->n; i++) {
         const MeasureResult *row = &old->v[i];
-        if (!contains_id(&ids, row->char_id)) measure_results_set(&merged, row->char_id, row->move_id, row->line);
+        if (!contains_id(&ids, row->char_id))
+            measure_results_set_stamped(&merged, row->char_id, row->move_id, row->line, row->stamp);
     }
     VEC_FREE(&ids);
     update_results(&merged, fresh);
@@ -332,7 +347,9 @@ static void append_character_results(StrBuf *out, const MeasureResults *rows, in
 {
     for (size_t i = 0; i < rows->n; i++) {
         const MeasureResult *row = &rows->v[i];
-        if (row->char_id == id) sb_printf(out, "%s\n", row->line);
+        if (row->char_id != id) continue;
+        if (row->stamp) sb_printf(out, "%s\n", row->stamp);
+        sb_printf(out, "%s\n", row->line);
     }
 }
 
@@ -597,7 +614,7 @@ static void drop_cut_characters(const MeasureGroups *blocks, const GenCharIds *g
         MeasureResults kept = {0};
         for (size_t j = 0; j < got->n; j++)
             if (!contains_id(&cut, got->v[j].char_id))
-                measure_results_set(&kept, got->v[j].char_id, got->v[j].move_id, got->v[j].line);
+                measure_results_set_stamped(&kept, got->v[j].char_id, got->v[j].move_id, got->v[j].line, got->v[j].stamp);
         measure_results_free(got);
         *got = kept;
     }
