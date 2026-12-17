@@ -323,7 +323,7 @@ Built for the Dreamcast and the PC port in place of their namesakes in `src/`, a
 - [`font_str.c`](../../src/dc/font_str.c): The network's text: strings drawn through the font's glyph cache, and the lobby's message log.
 - [`home_menu.c`](../../src/dc/home_menu.c): The home game's mode menu, the system's task 3: the main menu's ring of modes, OPTION, the SECRET FACTOR and its shop, the memory card menu and the records.
 - [`istack.src`](../../src/dc/istack.src): The stack that interrupts run on, 0x2000 bytes. The start-up's table gives its end (_ISTACK_END), which main hands to nlSetIntrStack.
-- [`kbd.c`](../../src/dc/kbd.c): The keyboard: a real one's keys read as a pad's, and the network's text entry, by a real keyboard or the software one on screen, with kana input and kana-kanji conversion.
+- [`kbd.c`](../../src/dc/kbd.c): The keyboard: a real one's keys read as a pad's (kbd_read). The network lobby's text entry, which lived here with the kana input and the kana-kanji conversion, was removed after v0.6.84.5.2, the last version tag that holds it.
 - [`mode8.c`](../../src/dc/mode8.c): The home game's mode 8: the ranking's sheets.
 - [`pause_bg.c`](../../src/dc/pause_bg.c): The training menu's backdrop: obj_stg's model 1 on the pause's list, its picture scrolled while training_work.menu_disp is set.
 - [`pause_cfg.c`](../../src/dc/pause_cfg.c): The training menu's settings page on the pause's list, shown while training_work.page is 2: eight lines, each with its label and its setting, and the cursor.
@@ -355,7 +355,6 @@ Every header that is not one character's.
 - [`com.h`](../../include/com.h): The command tables (pl_com.c): { time or count, kind, move number, 0, the stick and buttons }. The first word is the steps of a motion, the frames of a charge, the presses of a mash or the quarter turns of a rotation. The second is a mash's frames between presses, or else these.
 - [`cpu_cmd.h`](../../include/cpu_cmd.h): The computer's script commands, as a character's command lists write them (data/taikiXX.c, atckXX.c, wariXX.c, yokXX.c and libXX.c). A list is bytes: a command's number, then its parameters. em_script.c has the routine for each command, and tools/chardata.py takes every command's form from this file.
 - [`dm.h`](../../include/dm.h): The home menu's (DM0C to DM12, and the pause's menus): the parts tables its screens are built from, and the routines its modules share.
-- [`dm0d.h`](../../include/dm0d.h): DM0D, the network lobby: what its modules share (dm0d_\*.c)
 - [`ef_char.h`](../../include/ef_char.h): Ef_char_set: set an effect's animation, its group and number as bytes, as pl_char.c defines it; and the frame an effect's animation copies into its work.
 - [`ef_char_old.h`](../../include/ef_char_old.h): Ef_char_set as some older modules declared it: the animation number passed as an int, so the caller extends it (extu.b) before the call. The routine itself takes bytes.
 - [`effect.h`](../../include/effect.h): The effects and shots: the work of one, the common effects' routines, then the damage effects' (dmXX_YY), the stage's (setXX_YY) and each character's (plsXX_YY, shlXX_YY). player.h includes it.

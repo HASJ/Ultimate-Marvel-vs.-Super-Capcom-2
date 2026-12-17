@@ -1822,13 +1822,14 @@ their rules set, and come back to the ring when it ends.
 
 ### The network
 
-The disc has a modem lobby: an entry screen, rooms, player records, a chat log and a keyboard (`src/dc/kbd.c` reads a
-real one or draws one on screen, with the kana input and kana-kanji conversion of the Japanese release). It's drawn by
-the `dm0d_` files and talks to the server through Sega's modem libraries. The USA disc still has all of it, but its
-network menu is switched off, and the PC port never runs it. Its source (`src/dc/dm0d_*.c`, `dm0c_net.c`,
-`net_menu.c`, `net_scene.c` and `net_vms.c`) was removed from the tree after `v0.6.84.5.2`, the last version tag that
-holds it. The mod's netplay is `ports/port/net`, opened from the SCORE ATTACK line (`src/dc/dm0c_menu.c`,
-`src/dc/home_menu.c`).
+The disc has a modem lobby: an entry screen, rooms, player records, a chat log and a keyboard (a real one, or one drawn
+on screen, with the kana input and kana-kanji conversion of the Japanese release). It's drawn by the `dm0d_` files and
+talks to the server through Sega's modem libraries. The USA disc still has all of it, but its network menu is switched
+off, and the PC port never runs it. Its source (`src/dc/dm0d_*.c`, `dm0c_net.c`, `net_menu.c`, `net_scene.c`,
+`net_vms.c`, the text entry of `kbd.c` and `include/dm0d.h`) was removed from the tree after `v0.6.84.5.2`, the last
+version tag that holds it. `src/dc/kbd.c` keeps `kbd_read`, which `src/dc/system.c` calls when port D reports a
+keyboard (the port never does): it reads the arrows, Enter and Esc as a pad's keys. The mod's netplay is
+`ports/port/net`, opened from the SCORE ATTACK line (`src/dc/dm0c_menu.c`, `src/dc/home_menu.c`).
 
 ---
 
