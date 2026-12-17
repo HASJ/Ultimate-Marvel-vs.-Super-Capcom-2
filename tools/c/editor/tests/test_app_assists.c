@@ -18,16 +18,6 @@ typedef VEC(AppAssistThcRow) AppAssistThcRows;
     (void)tk;                           \
     app_refresh_assist_panel(app)
 
-#define REQUIRE(cond)              \
-    do {                           \
-        bool ok_ = (cond);         \
-        CHECK(ok_);                \
-        if (!ok_) {                \
-            app_test_shared_end(); \
-            return;                \
-        }                          \
-    } while (0)
-
 /* OPEN for a test that keeps a private editor (the test says why): it opens one, loads id only when app_new did not show
  * it already, and closes it with app_test_close. */
 #define OPEN_PRIVATE(id)                \
@@ -230,7 +220,7 @@ static void test_22_staged_assist_edits_change_the_view_and_undo_redo(void)
     OPEN(0x00);
     CHECK_INT_EQ(smap_len(&app->assist_widgets), 3);
     Staged alpha = staged(app, "alpha");
-    REQUIRE(alpha.found && alpha.has_level);
+    APP_TEST_REQUIRE(alpha.found && alpha.has_level);
     int64_t want = 1 - alpha.level;
     const char *lh[2] = {"L", "H"};
     tkc_var_set(tk, wv(app, "alpha", "level"), lh[want]);
@@ -335,7 +325,7 @@ static void test_24_counter_that_differs_is_its_own_value(void)
             same = &infos.v[i];
     }
     if (!diff) frame_data_assists_free(&infos);
-    REQUIRE(diff != NULL);
+    APP_TEST_REQUIRE(diff != NULL);
     const char *slot = diff->slot;
     CHECK(wv(app, slot, "cmove") != NULL);
     if (diff->has_counter_level) {
@@ -383,7 +373,7 @@ static void test_26_app_writes_staged_ops_and_timer_spinbox_stages(void)
     OPEN(0x07);
     app_test_shared_taint(); /* the stage goes to a scratch repo below */
     SmapVal v;
-    REQUIRE(smap_get(&app->timer_vars, "pl07_sp_charge", &v));
+    APP_TEST_REQUIRE(smap_get(&app->timer_vars, "pl07_sp_charge", &v));
     int64_t old = -1;
     CHECK(util_py_int(tkc_var_get(tk, v.p), 10, &old));
     tkc_var_set_int(tk, v.p, old + 30);
@@ -393,7 +383,7 @@ static void test_26_app_writes_staged_ops_and_timer_spinbox_stages(void)
     for (size_t i = 0; i < timers.n; i++)
         if (!strcmp(timers.v[i].macro, "pl07_sp_charge")) CHECK_INT_EQ(timers.v[i].frames, old + 30);
     frame_data_timers_free(&timers);
-    REQUIRE(app->src_stage->ops.n == 1);
+    APP_TEST_REQUIRE(app->src_stage->ops.n == 1);
     CHECK_STR_EQ(app->src_stage->ops.v[0].op.kind, "timer");
     char *now = real_src(0x07);
     CHECK_STR_EQ(now, before);
@@ -421,7 +411,7 @@ static void test_26_app_writes_staged_ops_and_timer_spinbox_stages(void)
     for (size_t i = 0; i < timers.n; i++)
         if (!strcmp(timers.v[i].macro, "pl07_sp_charge")) CHECK_INT_EQ(timers.v[i].frames, old + 30);
     frame_data_timers_free(&timers);
-    REQUIRE(smap_get(&app->timer_vars, "pl07_sp_charge", &v));
+    APP_TEST_REQUIRE(smap_get(&app->timer_vars, "pl07_sp_charge", &v));
     CHECK_INT_EQ(atoll(tkc_var_get(tk, v.p)), old + 30); /* the rebuilt row shows the saved value */
     now = real_src(0x07);
     CHECK_STR_EQ(now, before);
@@ -468,13 +458,13 @@ static void test_assist_rows_and_timer_rows_get_tips_when_rebuilt(void)
 static void test_the_app_callers(void)
 {
     OPEN(0x0C);
-    REQUIRE(app->char_catalog != NULL);
+    APP_TEST_REQUIRE(app->char_catalog != NULL);
     McDefs *defs = move_catalog_src_parse_defs(app->repo_root, app->char_id);
     SmapVal v;
     bool has = smap_get(&defs->values, "pl0c_sp_swing", &v);
     const McMove *mv = move_catalog_catalog_move_for_sp(app->char_catalog, has, has ? v.i : 0);
     move_catalog_src_defs_free(defs);
-    REQUIRE(mv != NULL);
+    APP_TEST_REQUIRE(mv != NULL);
     const char *vkey = editor_data_assist_version(mv, true, 1);
     McStatePtrs st = move_catalog_move_states_for(mv, vkey, editor_data_move_air(mv, NULL, NULL), false);
     const McState *want = app_pick_primary_mc_state(app, st.n ? &st : &mv->states);
@@ -521,9 +511,9 @@ static void test_counter_row_labels_and_multi_thc_slot(void)
     OPEN(0x2F);
     FdPersonalSites e = {0};
     src_stage_unison_entries(app->src_stage, &e);
-    REQUIRE(e.n > 3);
+    APP_TEST_REQUIRE(e.n > 3);
     SmapVal v;
-    REQUIRE(smap_get(&app->assist_thc, "gamma", &v));
+    APP_TEST_REQUIRE(smap_get(&app->assist_thc, "gamma", &v));
     const AppAssistThcRows *rows = v.p;
     size_t want = 0;
     for (size_t i = 0; i < e.n; i++) {
@@ -539,14 +529,14 @@ static void test_counter_row_labels_and_multi_thc_slot(void)
         CHECK_INT_EQ(rows->v[i].arg, rows->v[i].key);
         if (i) CHECK(rows->v[i - 1].key < rows->v[i].key);
     }
-    REQUIRE(smap_get(&app->assist_thc, "alpha", &v));
+    APP_TEST_REQUIRE(smap_get(&app->assist_thc, "alpha", &v));
     rows = v.p;
     for (size_t i = 0; i < rows->n; i++) CHECK(!rows->v[i].has_arg);
     CHECK(has_label(tk, app->assist_box, "THC hyper:"));
     /* a level edit on one THC row of the gamma slot names its entry */
     if (want) {
         const AppAssistThcRow *r = NULL;
-        REQUIRE(smap_get(&app->assist_thc, "gamma", &v));
+        APP_TEST_REQUIRE(smap_get(&app->assist_thc, "gamma", &v));
         rows = v.p;
         const FdPersonalSite *cur = NULL;
         for (size_t i = 0; i < rows->n && !r; i++)
@@ -617,16 +607,16 @@ static void test_invalid_offset_and_timer_refresh_silently(void)
     Shown shown = {0};
     tkc_set_msg_hook(tk, record, &shown);
     SmapVal v;
-    REQUIRE(smap_get(&app->timer_vars, "pl07_sp_charge", &v));
+    APP_TEST_REQUIRE(smap_get(&app->timer_vars, "pl07_sp_charge", &v));
     char *old = util_xstrdup(tkc_var_get(tk, v.p));
     tkc_var_set(tk, v.p, "x1");
     app_timer_changed(app, "pl07_sp_charge");
-    REQUIRE(smap_get(&app->timer_vars, "pl07_sp_charge", &v));
+    APP_TEST_REQUIRE(smap_get(&app->timer_vars, "pl07_sp_charge", &v));
     tkc_var_set(tk, v.p, "123456789012345678901234567890y");
     app_timer_changed(app, "pl07_sp_charge");
     CHECK_INT_EQ(shown.titles.n, 0);
     CHECK_INT_EQ(app->src_stage->ops.n, 0);
-    REQUIRE(smap_get(&app->timer_vars, "pl07_sp_charge", &v));
+    APP_TEST_REQUIRE(smap_get(&app->timer_vars, "pl07_sp_charge", &v));
     CHECK_STR_EQ(tkc_var_get(tk, v.p), old);
     app_timer_changed(app, "pl07_sp_charge"); /* unchanged: nothing staged */
     CHECK_INT_EQ(app->src_stage->ops.n, 0);
@@ -651,10 +641,10 @@ static void test_unpatchable_timer_and_no_assist_slots(void)
     /* the mirror (a scratch copy under test_tmp) without the assist routine: no slot to show */
     char *p = util_path_join(app->src_stage->mirror, "src/s_pl00.c");
     char *text = util_read_text(p);
-    REQUIRE(text != NULL);
+    APP_TEST_REQUIRE(text != NULL);
     char *at = strstr(text, "void\tpl00_sp_assist( PLAYER_WORK *pl_w )\n");
     if (!at) free(text);
-    REQUIRE(at != NULL);
+    APP_TEST_REQUIRE(at != NULL);
     memcpy(at + strlen("void\tpl00_sp_assis"), "q", 1);
     CHECK(util_write_text(p, text));
     free(text);
@@ -687,7 +677,7 @@ static void test_twin_prompt_confirm_and_cancel(void)
     app_test_shared_taint(); /* break_twin writes into the stage's mirror */
     break_twin(app);
     Staged alpha = staged(app, "alpha");
-    REQUIRE(alpha.found && alpha.has_level);
+    APP_TEST_REQUIRE(alpha.found && alpha.has_level);
     SrcOp op = SRC_OP("assist", "alpha");
     op.level = SRC_PATCH_INT(1 - alpha.level);
     Shown shown = {0};
@@ -712,7 +702,7 @@ static void test_twin_prompt_confirm_and_cancel(void)
     CHECK_INT_EQ(shown.yesno, 2);
     CHECK_INT_EQ(shown.errors, 0);
     CHECK_INT_EQ(app->undo_stack.n, depth + 1);
-    REQUIRE(app->src_stage->ops.n == 1);
+    APP_TEST_REQUIRE(app->src_stage->ops.n == 1);
     CHECK(!app->src_stage->ops.v[0].op.twin);
     CHECK_INT_EQ(staged(app, "alpha").level, 1 - alpha.level);
     CHECK(app->dirty_src_c);
@@ -793,7 +783,7 @@ static void test_jump_to_macro_miss_messages(void)
     src_stage_assists(app->src_stage, &infos);
     const FdAssistInfo *alpha = info_of(&infos, "alpha");
     if (!alpha) frame_data_assists_free(&infos);
-    REQUIRE(alpha != NULL);
+    APP_TEST_REQUIRE(alpha != NULL);
     McDefs *defs = move_catalog_src_parse_defs(app->repo_root, app->char_id);
     SmapVal v;
     bool has = smap_get(&defs->values, alpha->macro, &v);
@@ -811,14 +801,14 @@ static void test_jump_to_macro_miss_messages(void)
     }
     frame_data_assists_free(&infos);
     if (!target) target = first;
-    REQUIRE(target != NULL);
+    APP_TEST_REQUIRE(target != NULL);
     for (size_t i = 0; i < app->editor_moves.n && !start; i++) {
         const EdMove *m = &app->editor_moves.v[i];
         if (strcmp(m->catalog_key, target->catalog_key) && m->states.n) start = m;
     }
-    REQUIRE(start != NULL);
+    APP_TEST_REQUIRE(start != NULL);
     app_pick_editor_move(app, start);
-    REQUIRE(app->current_editor_move == start);
+    APP_TEST_REQUIRE(app->current_editor_move == start);
     const ActionEntry *start_action = app->current_action;
     app_jump_to_assist_move(app, "alpha");
     CHECK(app->current_editor_move == target);
@@ -964,7 +954,7 @@ static void test_the_two_legion_countdowns_are_their_own_controls(void)
     /* both staged as their own ops; the real sources stay as they are */
     set_timer(app, LEGION_SUMMON, 120);
     set_timer(app, LEGION_HOLD, 45);
-    REQUIRE(app->src_stage->ops.n == 2);
+    APP_TEST_REQUIRE(app->src_stage->ops.n == 2);
     CHECK_STR_EQ(app->src_stage->ops.v[0].op.kind, "timer");
     CHECK_STR_EQ(app->src_stage->ops.v[0].op.key, LEGION_SUMMON);
     CHECK_STR_EQ(app->src_stage->ops.v[1].op.kind, "timer");

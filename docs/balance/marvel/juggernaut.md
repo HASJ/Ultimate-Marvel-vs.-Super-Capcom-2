@@ -1,7 +1,7 @@
 # Juggernaut
 
 - j.HP
-  - [x] Ground bounce on hit, only against an airborne opponent (`bounce_rules[]` with `need_air`, `src/pl_bounce.c`)
+  - [x] Ground bounce on hit, only against an airborne opponent (`bounce_rules[]` with `need_air`, `src/rules/bounce_rules.h`)
     - It counts as the combo's ground bounce
   - [x] Launch Angle 24 to 23, Knockback Power 5 to 11, and `NO_VEC` off
 - j.HK

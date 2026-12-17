@@ -9,6 +9,7 @@
 #include <time.h>
 
 #include "naomi.h"
+#include "../env/host_env.h"
 #include "naomi_host.h"
 #include "naomi_input.h"
 #include "naomi_state.h"
@@ -214,7 +215,7 @@ static void save_file(const char* name, const char* p, int size) {
 
 /* a test run keeps them in the current folder */
 static const char* save_name(const char* name) {
-    return getenv("MVC2_FRAMES") != NULL ? name : host_save_path(name);
+    return host_scripted_run() ? name : host_save_path(name);
 }
 
 /* 0 when the saved data was there; otherwise the game sets its defaults */
@@ -295,7 +296,7 @@ void host_clock(struct tm* out) {
         return;
     }
     if (!looked) {
-        const char* e = getenv("MVC2_FRAMES") != NULL ? getenv("MVC2_CLOCK") : NULL;
+        const char* e = host_scripted_run() ? host_env_str("MVC2_CLOCK") : NULL;
         fixed = e != NULL || host_shared_clock != 0;
         fixed_t = e != NULL ? (time_t)strtoll(e, NULL, 10) : (time_t)host_shared_clock;
         looked = 1;

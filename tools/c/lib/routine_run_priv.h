@@ -64,6 +64,41 @@ RrStatus rr_run_main(RrMachine *m);
 void rr_snapshot(RrMachine *m, const CalcMap *vars, RrSnap *out);
 void rr_restore(RrMachine *m, const RrSnap *s, CalcMap *vars);
 void rr_snap_free(RrSnap *s);
+/* The colour cycle (COLOR_STEP) of a preview, and the Web's key pointer list: used by the calls of routine_run_calls_shot.c. */
+bool rr_preview_color_cycle(const RrMachine *m);
+RrStatus rr_color_move(RrMachine *m, CalcVal *out);
+RrStatus rr_web_key_next(RrMachine *m, RrWork *ew, CalcVal *out);
+/* base[idx] of a table, a pointer or a view (routine_run_machine.c); the throw calls read the command tables through it. */
+RrStatus rr_index(RrMachine *m, CalcVal base, CalcVal idx, CalcVal *out);
+
+/* ---- the runs of routine_run_call_named (routine_run_machine.c, routine_run_calls_*.c) ---- */
+
+/* One run of branches of routine_run_call_named, with the signature of rr_grav_call and rr_bee_call: *handled is set
+ * when the run answered the call (its status is the answer, and an error stops the chain), and left false, with RS_OK,
+ * when the call is not one of its own, so the next run is tried. routine_run_call_named tries the table rr_call_runs of
+ * routine_run_machine.c in order and ends in rr_unknown; the order is behaviour (the table above the first run). */
+typedef RrStatus (*RrCallRun)(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled);
+/* The runs of rr_call_runs that live in files of their own, in the order of the table: */
+/* routine_run_calls_camera.c: branches 3 to 5 */
+RrStatus rr_calls_camera(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled);
+/* routine_run_calls_heal.c: branches 7 to 8 */
+RrStatus rr_calls_heal(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled);
+/* routine_run_calls_effect_anim.c: branches 9 to 13 */
+RrStatus rr_calls_effect_anim(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled);
+/* routine_run_calls_combo.c: branches 14 to 16 */
+RrStatus rr_calls_combo(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled);
+/* routine_run_calls_shot.c: branches 17 to 26 */
+RrStatus rr_calls_shot(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled);
+/* routine_run_calls_shield.c: branches 27 to 30 */
+RrStatus rr_calls_shield(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled);
+/* routine_run_calls_cosmetic.c: branches 31 to 35 */
+RrStatus rr_calls_cosmetic(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled);
+/* routine_run_calls_quiet.c: branches 38 to 54 */
+RrStatus rr_calls_quiet(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled);
+/* routine_run_calls_throw.c: branches 55 to 69 */
+RrStatus rr_calls_throw(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled);
+/* routine_run_calls_spawn.c: branches 72 to 72 */
+RrStatus rr_calls_spawn(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled);
 
 /* ---- routine_run_engine.c ---- */
 
@@ -166,7 +201,7 @@ typedef struct RrTailX {
     int64_t dir;
     const char *why, *sx_why;
 } RrTailX;
-/* storm: Storm's EX0 runs before pl_jump_move each frame of the fall (src/pl_main.c:556): storm_h is ground_ck's
+/* storm: Storm's EX0 runs before pl_jump_move each frame of the fall (src/pl_main.c:532): storm_h is ground_ck's
  * height and storm_top the stage's top (src/o_sub1.c:171-178). */
 typedef struct RrTailFall {
     bool on, storm;

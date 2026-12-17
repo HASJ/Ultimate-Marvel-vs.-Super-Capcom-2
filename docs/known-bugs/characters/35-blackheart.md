@@ -92,7 +92,7 @@ None kept.
 - How: a PP (two punches) after an air normal.
 - Sources: GameFAQs 39947 Dasrik, 7603 Kao Megura.
 - Versions in the sources: not stated.
-- Cause: `pl_air_dash_sw_ck` (`src/pl_com.c:260-289`), called from his main (`src/s_pl35.c:120`): with the dash chord down it starts `N_AIR_DASH` if `pl_nml_atck_kara_ok` allows (the attack flags are cleared, 283-284) or the special rules allow it (`sp_ok_ck`). A hit confirm or whiff is not required. Confidence: medium (the gate `pl_nml_atck_kara_ok` was not read).
+- Cause: `pl_air_dash_sw_ck` (`src/pl_com.c:249-278`), called from his main (`src/s_pl35.c:120`): with the dash chord down it starts `N_AIR_DASH` if `pl_nml_atck_kara_ok` allows (the attack flags are cleared, 283-284) or the special rules allow it (`sp_ok_ck`). A hit confirm or whiff is not required. Confidence: medium (the gate `pl_nml_atck_kara_ok` was not read).
 - In our build: yes (a rule of the air dashers).
 - The mod today: nothing.
 - Fix idea: none.

@@ -62,7 +62,7 @@ static bool is_editor_only(const char *key)
 {
     static const char *const list[] = {
         "hd_kd_preset",   "hb_add",          "hb_remove",        "hb_clone",          "hb_share_info",
-        "hb_slot_note",   "fr_flag1_label",  "fr_flag1_jump",    "hb_lift_note",      "hd_summary",
+        "hb_slot_note",   "fr_flag1_jump",   "hb_lift_note",      "hd_summary",
         "hd_chip_info",   "hd_meter_info",   "hd_guard_time_eff","hd_dm_desc",        "hd_physics_detail",
         "hd_block_gain",  "cancel_status",   "hd_comment",       "assist_panel",      "whiff_sp_label",
         "assist_jump",    "thc_jump",        "assist_props",     "cancel_separate", /* the editor's per-strength mode */
@@ -89,7 +89,7 @@ static void test_game_fields_say_where_the_game_reads_them(void)
 {
     int bad = 0;
     for (size_t i = 0; i < TOOLTIP_N_FIELDS; i++) {
-        const char *k = TOOLTIP_FIELD_KEYS[i];
+        const char *k = tooltip_field_key(i);
         if (!has_game_prefix(k) || is_editor_only(k) || tooltip_field_unknown(k)) continue;
         const char *text = tooltip_field(k);
         if (!text || !strstr(text, "Read by:")) {
@@ -104,11 +104,26 @@ static void test_game_fields_say_where_the_game_reads_them(void)
 static void test_read_by_lines_name_a_source_file(void)
 {
     for (size_t i = 0; i < TOOLTIP_N_FIELDS; i++) {
-        const char *k = TOOLTIP_FIELD_KEYS[i];
+        const char *k = tooltip_field_key(i);
         const char *text = tooltip_field(k);
         const char *rb = text ? strstr(text, "Read by:") : NULL;
         if (rb) CHECK(has_source_prefix(rb + strlen("Read by:")));
     }
+}
+
+/* The one list of keys is the table: every key answers with its own text, none is listed twice, the key past the end is
+   NULL, and the entry nothing attaches (fr_flag1_label) is gone. */
+static void test_the_key_list_is_the_table(void)
+{
+    CHECK(TOOLTIP_N_FIELDS > 290);
+    CHECK(tooltip_field_key(TOOLTIP_N_FIELDS) == NULL);
+    for (size_t i = 0; i < TOOLTIP_N_FIELDS; i++) {
+        const char *k = tooltip_field_key(i);
+        CHECK(k != NULL && *k && tooltip_field(k) != NULL);
+        for (size_t j = i + 1; j < TOOLTIP_N_FIELDS; j++) CHECK(strcmp(k, tooltip_field_key(j)) != 0);
+    }
+    CHECK(tooltip_field("fr_flag1_label") == NULL);
+    CHECK(tooltip_field("fr_flag1_jump") != NULL);
 }
 
 /* TooltipTextTests */
@@ -513,6 +528,7 @@ void suite_tooltip(void)
 {
     test_game_fields_say_where_the_game_reads_them();
     test_read_by_lines_name_a_source_file();
+    test_the_key_list_is_the_table();
     test_unknown_fields_say_so_plainly();
     test_unknown_fields_name_the_reader_or_say_none();
     test_rewritten_hit_box_tips_state_the_game_arithmetic();

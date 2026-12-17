@@ -1,6 +1,8 @@
 /* Morrigan (character 03): command checks, normal attacks, appearance, win and lose poses, special
    moves and hyper combos, throws and the partner moves. */
 #include "player.h"
+#include "pl_rule.h"
+#include "pl_hop.h"
 #include "pl_char.h"
 #include "pl_color.h"
 #include "pl03_def.h"

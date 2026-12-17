@@ -1,4 +1,5 @@
-/* rd_gpu_filter_shaders.h  rd_gpu_filter.hlsl, built by build_shaders.ps1 / gpu_shaders.sh: do not edit */
+/* rd_gpu_filter_shaders.h  rd_gpu_filter.hlsl, built by gpu_shaders.sh: do not edit. The next line is checked by the build: gpu_shaders.sh --stamp rewrites it. */
+#define RD_GPU_FILTER_SHADERS_SRC_HASH "00dc013faf0516c126007b970dbc6df217387d583497d6870f558a7fdf2ab2c3"
 
 static const unsigned char rd_gpu_filter_vs_dxbc[] = {
     68, 88, 66, 67, 201, 11, 226, 144, 25, 82, 188, 102, 178, 94, 81, 83,

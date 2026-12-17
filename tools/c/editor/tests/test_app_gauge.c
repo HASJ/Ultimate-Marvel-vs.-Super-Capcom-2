@@ -10,16 +10,6 @@ void suite_app_gauge(void);
     if (!app) return;                   \
     Tkc *tk = app->tk;
 
-#define REQUIRE(cond)              \
-    do {                           \
-        bool ok_ = (cond);         \
-        CHECK(ok_);                \
-        if (!ok_) {                \
-            app_test_shared_end(); \
-            return;                \
-        }                          \
-    } while (0)
-
 static void check_tip(App *app, const char *widget, const char *key)
 {
     const ToolTip *t = tooltip_of(app->tips, widget);
@@ -45,10 +35,10 @@ static void test_gauge_workspace_initial_values_and_tooltips(void)
     OPEN(0x00);
     IntVec disk = {0};
     c_data_parse_atck_gauge_tbl(test_root(), &disk);
-    REQUIRE(disk.n >= 4);
+    APP_TEST_REQUIRE(disk.n >= 4);
     CHECK_INT_EQ(app->n_whiff_normal, 4);
     for (size_t i = 0; i < 4; i++) {
-        REQUIRE(app->gauge_spins[i] != NULL);
+        APP_TEST_REQUIRE(app->gauge_spins[i] != NULL);
         TKC(tk, app->gauge_spins[i], "get");
         int64_t v = -1;
         CHECK(tkc_result_int(tk, &v));
@@ -63,7 +53,7 @@ static void test_gauge_workspace_initial_values_and_tooltips(void)
     /* the labels: the note, "On Whiff (Normals ...)", then L: M: H: Ex: */
     TKC(tk, "winfo", "children", app->gauge_frame);
     StrList outer = tkc_result_list(tk);
-    REQUIRE(outer.n == 2);
+    APP_TEST_REQUIRE(outer.n == 2);
     check_tip(app, outer.v[0], "gauge_note");
     TKC(tk, "winfo", "children", outer.v[1]);
     StrList row = tkc_result_list(tk);
@@ -160,7 +150,7 @@ static void test_load_char_clears_normal_whiff_dirty(void)
     }
     set_vars(app, next);
     TKC(tk, app->btn_apply_normals, "invoke");
-    REQUIRE(app->normal_whiff_dirty);
+    APP_TEST_REQUIRE(app->normal_whiff_dirty);
     tkc_var_set_int(tk, app->var_whiff_normal[0], next[0] + 10); /* typed, never applied */
     CHECK(app_load_char(app, 0x01, false));
     CHECK_INT_EQ(app->char_id, 0x01);
@@ -210,12 +200,12 @@ static const SgEntry *first_user(App *app, int64_t atck)
 static void test_attack_rows_match_hit_data(void)
 {
     OPEN(0x00);
-    REQUIRE(app->attack_table != NULL);
+    APP_TEST_REQUIRE(app->attack_table != NULL);
     TKC(tk, app->workspaces, "tab", app->ws_gauge, "-text");
     CHECK_STR_EQ(tkc_result(tk), "Tables");
     TKC(tk, "winfo", "children", app->ws_gauge);
     StrList boxes = tkc_result_list(tk);
-    REQUIRE(boxes.n == 2);
+    APP_TEST_REQUIRE(boxes.n == 2);
     CHECK_STR_EQ(boxes.v[0], app->gauge_frame); /* the gauge box stays at the top */
     CHECK_STR_EQ(boxes.v[1], app->attack_box);
     strlist_free(&boxes);
@@ -228,7 +218,7 @@ static void test_attack_rows_match_hit_data(void)
     CHECK_STR_EQ(tkc_result(tk), "Throw Invuln");
 
     const HitDataVec *hd = &app->char_data->hit_data;
-    REQUIRE(hd->n > 0x12);
+    APP_TEST_REQUIRE(hd->n > 0x12);
     TKC(tk, view, "children", "");
     StrList kids = tkc_result_list(tk);
     CHECK_INT_EQ(kids.n, hd->n);
@@ -267,7 +257,7 @@ static void test_attack_rows_match_hit_data(void)
     CHECK(used > 0);
     /* what the hit form shows for the selected row */
     int64_t atck = app->current_atck_no;
-    REQUIRE(atck >= 0 && (uint64_t)atck < hd->n);
+    APP_TEST_REQUIRE(atck >= 0 && (uint64_t)atck < hd->n);
     CHECK_STR_EQ(cell(app, (size_t)atck, "guard"), tkc_var_get(tk, app->var_hd_guard));
     CHECK_STR_EQ(cell(app, (size_t)atck, "strength"), tkc_var_get(tk, app->var_hd_strength));
     CHECK_STR_EQ(cell(app, (size_t)atck, "dm_no"), tkc_var_get(tk, app->var_hd_dm_no));
@@ -278,11 +268,11 @@ static void test_attack_rows_match_hit_data(void)
 static void test_attack_rows_sort_by_damage(void)
 {
     OPEN(0x00);
-    REQUIRE(app->attack_table != NULL);
+    APP_TEST_REQUIRE(app->attack_table != NULL);
     const char *view = movelist_table_view(app->attack_table);
     TKC(tk, view, "heading", "damage", "-command");
     char *script = util_xstrdup(tkc_result(tk));
-    REQUIRE(*script);
+    APP_TEST_REQUIRE(*script);
     TKC(tk, "eval", script);
     TKC(tk, view, "children", "");
     StrList kids = tkc_result_list(tk);
@@ -332,9 +322,9 @@ static void edit_cell(App *app, size_t r, const char *col, const char *text)
 static void test_attack_cell_edit_is_the_hit_form_edit(void)
 {
     OPEN(0x00);
-    REQUIRE(app->attack_table != NULL);
+    APP_TEST_REQUIRE(app->attack_table != NULL);
     size_t r = editable_row(app);
-    REQUIRE(r != SIZE_MAX);
+    APP_TEST_REQUIRE(r != SIZE_MAX);
     int64_t form_row = app->current_atck_no;
     char *form_damage = util_xstrdup(tkc_var_get(tk, app->var_hd_damage));
     int64_t before = app->char_data->hit_data.v[r].damage;
@@ -371,9 +361,9 @@ static void test_attack_cell_edit_is_the_hit_form_edit(void)
 static void test_attack_cell_edit_refused_with_the_form_message(void)
 {
     OPEN(0x00);
-    REQUIRE(app->attack_table != NULL);
+    APP_TEST_REQUIRE(app->attack_table != NULL);
     size_t r = editable_row(app);
-    REQUIRE(r != SIZE_MAX);
+    APP_TEST_REQUIRE(r != SIZE_MAX);
     char *form_damage = util_xstrdup(tkc_var_get(tk, app->var_hd_damage));
     int64_t before = app->char_data->hit_data.v[r].damage;
     size_t depth = app->undo_stack.n;
@@ -428,12 +418,12 @@ static char *row_tags(App *app, size_t r)
 static void test_attack_rows_mark_changes_against_the_saved_file(void)
 {
     OPEN(0x00);
-    REQUIRE(app->attack_table != NULL);
+    APP_TEST_REQUIRE(app->attack_table != NULL);
     const char *view = movelist_table_view(app->attack_table);
     TKC(tk, view, "tag", "configure", "changed", "-foreground");
     CHECK_STR_EQ(tkc_result(tk), theme_c(app->theme, "info"));
     size_t r = editable_row(app);
-    REQUIRE(r != SIZE_MAX);
+    APP_TEST_REQUIRE(r != SIZE_MAX);
     int64_t before = app->char_data->hit_data.v[r].damage;
     char *tags = row_tags(app, r);
     CHECK_STR_EQ(tags, "");
@@ -488,7 +478,7 @@ static void select_attack_row(App *app, size_t r)
 static void test_go_to_move_selects_the_hit_row(void)
 {
     OPEN(0x00);
-    REQUIRE(app->attack_table != NULL && app->btn_goto_move != NULL);
+    APP_TEST_REQUIRE(app->attack_table != NULL && app->btn_goto_move != NULL);
     TKC(tk, app->btn_goto_move, "cget", "-text");
     CHECK_STR_EQ(tkc_result(tk), "Go to Move");
     size_t used = SIZE_MAX, unused = SIZE_MAX;
@@ -499,7 +489,7 @@ static void test_go_to_move_selects_the_hit_row(void)
             unused = r;
         }
     }
-    REQUIRE(used != SIZE_MAX);
+    APP_TEST_REQUIRE(used != SIZE_MAX);
 
     select_attack_row(app, used);
     TKC(tk, app->btn_goto_move, "invoke");
@@ -590,7 +580,7 @@ static StrList menu_entries(App *app, const char *menu, StrList *states)
 static void test_used_by_lists_every_user_of_a_row(void)
 {
     OPEN(0x00);
-    REQUIRE(app->attack_table != NULL && app->used_by_table_btn != NULL && app->used_by_table_menu != NULL);
+    APP_TEST_REQUIRE(app->attack_table != NULL && app->used_by_table_btn != NULL && app->used_by_table_menu != NULL);
     CHECK(tooltip_has(app->tips, app->used_by_table_btn));
     size_t n = app->char_data->hit_data.n;
     int64_t shared = -1, unused = -1, versioned = -1;
@@ -612,7 +602,7 @@ static void test_used_by_lists_every_user_of_a_row(void)
     }
     fprintf(stderr, "app_gauge: Ryu: %zu attack rows, %zu used by two or more tree entries, %zu catalog users the tree "
                     "does not list\n", n, shared_rows, leftovers);
-    REQUIRE(shared >= 0);
+    APP_TEST_REQUIRE(shared >= 0);
 
     size_t k = tree_users(app, shared, entries, 64);
     select_attack_row(app, (size_t)shared);
@@ -625,7 +615,7 @@ static void test_used_by_lists_every_user_of_a_row(void)
     snprintf(want, sizeof want, "Used by (%zu)", labels.n);
     TKC(tk, app->used_by_table_btn, "cget", "-text");
     CHECK_STR_EQ(tkc_result(tk), want);
-    REQUIRE(labels.n >= k);
+    APP_TEST_REQUIRE(labels.n >= k);
     /* each tree entry in order, by its name, or once per version ("Hadouken (LP)") for a catalog move's entry */
     size_t owner[64], j = 0;
     for (size_t i = 0; i < labels.n && i < 64; i++) {
@@ -700,9 +690,9 @@ static void test_used_by_lists_every_user_of_a_row(void)
 static void test_attack_rows_follow_form_edits_and_reload(void)
 {
     OPEN(0x00);
-    REQUIRE(app->attack_table != NULL);
+    APP_TEST_REQUIRE(app->attack_table != NULL);
     int64_t r = app->current_atck_no;
-    REQUIRE(r >= 0 && (uint64_t)r < app->char_data->hit_data.n);
+    APP_TEST_REQUIRE(r >= 0 && (uint64_t)r < app->char_data->hit_data.n);
     int64_t before = app->char_data->hit_data.v[r].hit_stop;
     char want[32];
     snprintf(want, sizeof want, "%lld", (long long)(before < 255 ? before + 1 : before - 1));

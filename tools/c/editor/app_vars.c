@@ -15,6 +15,7 @@
  * - _key_ctx is key_ctx_keysym ("") and key_ctx_state (0); _box_burst None is box_burst.active false;
  * - app_wire records the AppField in a widget-path map for tests, where Python attaches callables to the widget. */
 #include "app.h"
+#include "app_areas.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -83,16 +84,10 @@ typedef struct {
 /* The state of __init__ that is not zero, NULL or empty */
 static void init_state(App *app)
 {
-    c_data_parse_bounce_rules(app->repo_root, &app->bounce_rules);
-    c_data_parse_cancel_rules(app->repo_root, &app->cancel_rules);
-    c_data_parse_rbeat_rules(app->repo_root, &app->rbeat_rules);
+    app_areas_parse(app, app->repo_root); /* the rule tables of src/ (app_areas.h) */
     app->rbeat_default = c_data_parse_rbeat_default(app->repo_root, app->char_id, app->rbeat_default_air);
-    c_data_parse_chain_off_rules(app->repo_root, &app->chain_off_rules);
-    c_data_parse_nml_from_rules(app->repo_root, &app->from_rules);
-    c_data_parse_pds(app->repo_root, &app->pds_data);
     app->from_normals_char = -1;
     smap_init(&app->chain_tables);
-    c_data_parse_atck_gauge_tbl(app->repo_root, &app->atck_gauge_tbl);
 
     app->overrides = pyjson_new_object();
     app->overrides_saved = pyjson_new_object();
@@ -372,16 +367,10 @@ void app_vars_free(App *app)
         free(app->pl_archive);
         app->pl_archive = NULL;
     }
-    c_data_bounce_rules_free(&app->bounce_rules);
-    c_data_cancel_rules_free(&app->cancel_rules);
-    c_data_rbeat_rules_free(&app->rbeat_rules);
-    c_data_chain_off_rules_free(&app->chain_off_rules);
-    c_data_nml_from_rules_free(&app->from_rules);
-    c_data_pds_free(&app->pds_data);
+    app_areas_free(app);
     nml_cancels_normals_free(&app->from_normals);
     c_data_free_chain_tables(&app->chain_tables);
     VEC_FREE(&app->plain_redirect);
-    VEC_FREE(&app->atck_gauge_tbl);
 
     /* the selection */
     VEC_FREE(&app->filtered_actions);

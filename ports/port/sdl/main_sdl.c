@@ -37,6 +37,7 @@
 #include "replay.h"
 #include "replay_store.h"
 #include "ggpo_glue.h"
+#include "net_session.h"
 #include "uri_ipc.h"
 #include "net_ui.h"
 #include "savestate.h"
@@ -50,6 +51,9 @@
 #include "training_measure.h"
 #include "training_pick.h"
 #include "versus_rec.h"
+#include "check_flags.h"
+#include "checks.h"
+#include "../env/host_env.h"
 #include "vs_names.h"
 #include "playback.h"
 #include "hunt.h"
@@ -110,19 +114,75 @@ void host_present_count_reset(void) {
     presented = 0;
 }
 
-static int switch_req;      /* F9 */
 static int coin_req;
 static int pause_req;       /* MVC2_PRESS's pause: a test's own, the pause kept MVC2_PAUSE_TURNS (60) turns */
 static int select_req[2];   /* a test run's "select" press */
 static int test_run;        /* MVC2_FRAMES or headless run: no focus steal, press list only */
 static int console_read = 1;    /* stderr outlives the game: a file, a pipe or the terminal it was started from */
 
-int host_is_headless(void) {
+int host_test_run(void) {
     return test_run;
 }
 
-/* MVC2_PRESS=[n][+dur]:[p1:|p2:]key,...: player holds key for dur frames (default 5); coin/switch/select/pause at n;
-   soft/gpu at n are renderer_press's */
+/* MVC2_PRESS=[n][+dur]:[p1:|p2:]key,...: player holds key for dur frames (default 5); coin/select/pause at n;
+   soft/gpu/minimize/restore at n (no +dur) are renderer_press's. The list is read once, into entries that pressed() and
+   renderer_press() both walk: they took the text apart with sscanf on every frame. An entry that neither form fits is
+   left out, as each of them skipped it. */
+typedef struct {
+    unsigned at, dur;
+    int pl;                 /* 0, or 1 for a p2: entry */
+    int timed;              /* written n+dur:key: pressed()'s alone */
+    int skip;               /* key's p1: or p2: */
+    char key[32];           /* as written, the player's prefix included */
+} PressEntry;
+
+static PressEntry* press_list;
+static int press_n = -1;        /* -1: not read yet */
+static int press_renderer;      /* an entry is renderer_press's */
+
+static void press_read(void) {
+    const char* p = host_env_str("MVC2_PRESS");
+    int cap = 0;
+    press_n = 0;
+    while (p != NULL && *p != 0) {
+        unsigned at = 0, dur = 5;
+        int used = 0, timed = 0;
+        char entry[48], rest[32];
+        size_t n = strcspn(p, ",");
+        snprintf(entry, sizeof entry, "%.*s", (int)(n < sizeof entry ? n : sizeof entry - 1), p);
+        if (sscanf(entry, "%u+%u:%31[^,]", &at, &dur, rest) == 3) {
+            used = timed = 1;
+        } else if (sscanf(entry, "%u:%31[^,]", &at, rest) == 2) {
+            dur = 5;
+            used = 1;
+        }
+        if (used) {
+            PressEntry* e;
+            if (press_n == cap) {
+                PressEntry* grown;
+                cap = cap != 0 ? cap * 2 : 64;
+                grown = realloc(press_list, (size_t)cap * sizeof *press_list);
+                if (grown == NULL) {
+                    return;
+                }
+                press_list = grown;
+            }
+            e = &press_list[press_n++];
+            e->at = at;
+            e->dur = dur;
+            e->timed = timed;
+            e->pl = strncmp(rest, "p2:", 3) == 0;
+            e->skip = strncmp(rest, "p1:", 3) == 0 || strncmp(rest, "p2:", 3) == 0 ? 3 : 0;
+            snprintf(e->key, sizeof e->key, "%s", rest);
+            if (!timed && (strcmp(rest, "soft") == 0 || strcmp(rest, "gpu") == 0 || strcmp(rest, "minimize") == 0 ||
+                           strcmp(rest, "restore") == 0)) {
+                press_renderer = 1;
+            }
+        }
+        p = p[n] == ',' ? p + n + 1 : NULL;
+    }
+}
+
 static void pressed(uint32_t out_bits[2]) {
     static const struct {
         const char* name;
@@ -135,56 +195,38 @@ static void pressed(uint32_t out_bits[2]) {
     };
     static unsigned coin_at = ~0u;      /* a coin is one turn's: netplay's turns waiting for the other side read again */
     static unsigned pause_at = ~0u;
-    const char* p = getenv("MVC2_PRESS");
+    int k;
     out_bits[0] = 0;
     out_bits[1] = 0;
-    while (p != NULL && *p != 0) {
-        unsigned at = 0, dur = 5;
-        int pl = 0, used = 0;
-        char entry[48], rest[32];
-        const char* keyname = rest;
-        size_t n = strcspn(p, ",");
-        /* an entry at a time: glibc's sscanf measures the whole string it's given, each call */
-        snprintf(entry, sizeof entry, "%.*s", (int)(n < sizeof entry ? n : sizeof entry - 1), p);
-        if (sscanf(entry, "%u+%u:%31[^,]", &at, &dur, rest) == 3) {
-            used = 1;
-        } else if (sscanf(entry, "%u:%31[^,]", &at, rest) == 2) {
-            dur = 5;
-            used = 1;
-        }
-        if (used) {
-            if (strncmp(keyname, "p1:", 3) == 0) {
-                pl = 0;
-                keyname += 3;
-            } else if (strncmp(keyname, "p2:", 3) == 0) {
-                pl = 1;
-                keyname += 3;
+    if (press_n < 0) {
+        press_read();
+    }
+    for (k = 0; k < press_n; k++) {
+        const PressEntry* e = &press_list[k];
+        const char* keyname = e->key + e->skip;
+        unsigned at = e->at, dur = e->dur;
+        int pl = e->pl;
+        if (presented == at && strcmp(keyname, "coin") == 0) {
+            if (coin_at != at) {
+                coin_req = 1;
+                coin_at = at;
             }
-            if (presented == at && strcmp(keyname, "switch") == 0) {
-                switch_req = 1;
-            } else if (presented == at && strcmp(keyname, "coin") == 0) {
-                if (coin_at != at) {
-                    coin_req = 1;
-                    coin_at = at;
-                }
-            } else if (presented == at && strcmp(keyname, "pause") == 0) {
-                if (pause_at != at) {
-                    pause_req = 1;
-                    pause_at = at;
-                }
-            } else if (presented == at && strcmp(keyname, "select") == 0) {
-                select_req[pl] = 1;
-            } else if (presented >= at && presented < at + dur) {
-                size_t i;
-                for (i = 0; i < sizeof keys / sizeof keys[0]; i++) {
-                    if (strcmp(keyname, keys[i].name) == 0) {
-                        out_bits[pl] |= keys[i].bit;
-                        break;
-                    }
+        } else if (presented == at && strcmp(keyname, "pause") == 0) {
+            if (pause_at != at) {
+                pause_req = 1;
+                pause_at = at;
+            }
+        } else if (presented == at && strcmp(keyname, "select") == 0) {
+            select_req[pl] = 1;
+        } else if (presented >= at && presented < at + dur) {
+            size_t i;
+            for (i = 0; i < sizeof keys / sizeof keys[0]; i++) {
+                if (strcmp(keyname, keys[i].name) == 0) {
+                    out_bits[pl] |= keys[i].bit;
+                    break;
                 }
             }
         }
-        p = p[n] == ',' ? p + n + 1 : NULL;
     }
 }
 
@@ -357,24 +399,50 @@ static int read_frame(void) {
     return gpu_work;
 }
 
-/* MVC2_SHOT=n,m,...: frames saved as shot_n.bmp */
-static int shot_due(unsigned number) {
-    const char* list = getenv("MVC2_SHOT");
-    char want[16];
-    if (list == NULL) {
-        return 0;
-    }
-    snprintf(want, sizeof want, "%u", number);
-    for (;;) {
+/* MVC2_SHOT=n,m,...: frames saved as shot_n.bmp. Read once; an item that is not a frame's number as it is written (an
+   empty one, 0600, +5) never matched, and is left out. */
+static unsigned* shot_list;
+static int shot_n = -1;     /* -1: not read yet */
+
+static void shot_read(void) {
+    const char* list = host_env_str("MVC2_SHOT");
+    int cap = 0;
+    shot_n = 0;
+    while (list != NULL) {
         size_t n = strcspn(list, ",");
-        if (n == strlen(want) && strncmp(list, want, n) == 0) {
+        char text[16], back[16];
+        unsigned long v;
+        char* end;
+        snprintf(text, sizeof text, "%.*s", (int)(n < sizeof text ? n : sizeof text - 1), list);
+        v = strtoul(text, &end, 10);
+        snprintf(back, sizeof back, "%lu", v);
+        if (n < sizeof text && n > 0 && *end == 0 && strcmp(text, back) == 0 && v <= 0xffffffffu) {
+            if (shot_n == cap) {
+                unsigned* grown;
+                cap = cap != 0 ? cap * 2 : 16;
+                grown = realloc(shot_list, (size_t)cap * sizeof *shot_list);
+                if (grown == NULL) {
+                    return;
+                }
+                shot_list = grown;
+            }
+            shot_list[shot_n++] = (unsigned)v;
+        }
+        list = list[n] == ',' ? list + n + 1 : NULL;
+    }
+}
+
+static int shot_due(unsigned number) {
+    int k;
+    if (shot_n < 0) {
+        shot_read();
+    }
+    for (k = 0; k < shot_n; k++) {
+        if (shot_list[k] == number) {
             return 1;
         }
-        if (list[n] == 0) {
-            return 0;
-        }
-        list += n + 1;
     }
+    return 0;
 }
 
 static void screenshot_buf(const uint32_t* custom_buf) {
@@ -389,7 +457,7 @@ static void screenshot_buf(const uint32_t* custom_buf) {
     }
 #ifdef MVC2_SDL3
     /* MVC2_SHOTVIEW=1: the picture as the window shows it */
-    if (gpu && frame_read != FRAME_CPU_ONLY && getenv("MVC2_SHOTVIEW") != NULL) {
+    if (gpu && frame_read != FRAME_CPU_ONLY && host_env_str("MVC2_SHOTVIEW") != NULL) {
         int w, h;
         uint32_t* big;
         rd_gpu_frame_size(&w, &h);
@@ -409,22 +477,43 @@ static void screenshot_buf(const uint32_t* custom_buf) {
     save_bmp(name, frame, RD_WIDTH, RD_HEIGHT);
 }
 
+/* the HUD layers drawn over the picture, back to front (the netplay one is not here: hud_compose draws it first) */
+static const struct {
+    int (*has_hud)(void);
+    void (*draw)(uint32_t* argb, int w, int h);
+} hud_layers[] = {
+    { training_has_hud, training_draw_hud },
+    { training_dummy_has_hud, training_dummy_draw_hud },
+    { vs_names_has_hud, vs_names_draw },
+    { training_displays_has_hud, training_displays_draw_hud },
+    { training_movelist_has_hud, training_movelist_draw_hud },
+};
+
+/* does a layer have something to show */
+static int hud_layers_shown(void) {
+    size_t i;
+    for (i = 0; i < sizeof hud_layers / sizeof hud_layers[0]; i++) {
+        if (hud_layers[i].has_hud()) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 static void draw_hud_layers(uint32_t* buf) {
-    training_draw_hud(buf, RD_WIDTH, RD_HEIGHT);
-    training_dummy_draw_hud(buf, RD_WIDTH, RD_HEIGHT);
-    vs_names_draw(buf, RD_WIDTH, RD_HEIGHT);
-    training_displays_draw_hud(buf, RD_WIDTH, RD_HEIGHT);
-    training_movelist_draw_hud(buf, RD_WIDTH, RD_HEIGHT);
+    size_t i;
+    for (i = 0; i < sizeof hud_layers / sizeof hud_layers[0]; i++) {
+        hud_layers[i].draw(buf, RD_WIDTH, RD_HEIGHT);
+    }
 }
 
 /* the HUDs are their own layer over the picture: a shot taken under one gets them drawn in */
 static void screenshot(void) {
     static uint32_t with_hud[RD_WIDTH * RD_HEIGHT];
-    int want_hud = training_has_hud() || training_dummy_has_hud() ||
-                   vs_names_has_hud() || training_displays_has_hud() || training_movelist_has_hud();
+    int want_hud = hud_layers_shown();
 #ifdef MVC2_SDL3
-    /* MVC2_SHOTWINDOW=1: the window's own picture, the HUDs as show() draws them over it (shot_window) */
-    if (getenv("MVC2_SHOTWINDOW") != NULL) {
+    /* MVC2_SHOTWINDOW=1 (0, off, no or false leave it off; it was on whenever set): the window's own picture, the HUDs as show() draws them over it (shot_window) */
+    if (host_env_flag("MVC2_SHOTWINDOW", 0, HE_R_SET)) {
         if (shot_due(presented)) {
             snprintf(window_shot, sizeof window_shot, "shot_%u.bmp", presented);
         }
@@ -433,7 +522,7 @@ static void screenshot(void) {
 #endif
     if (shot_due(presented) && want_hud) {
 #ifdef MVC2_SDL3
-        if (gpu && frame_read != FRAME_CPU_ONLY && getenv("MVC2_SHOTVIEW") != NULL) {
+        if (gpu && frame_read != FRAME_CPU_ONLY && host_env_str("MVC2_SHOTVIEW") != NULL) {
             static uint32_t hud_only[RD_WIDTH * RD_HEIGHT];
             int w, h;
             uint32_t* big;
@@ -520,7 +609,7 @@ static int holds_only(void) {
 /* after mvc2.cfg is read: its rate, and each frame's sound as long */
 static void pace_init(void) {
     /* a test run (MVC2_FRAMES, or a headless one) is unpaced unless MVC2_FPS asks */
-    frame_rate = (test_run || getenv("MVC2_FRAMES") != NULL) && getenv("MVC2_FPS") == NULL ? 0 : config_rate();
+    frame_rate = (test_run || host_scripted_run()) && host_env_str("MVC2_FPS") == NULL ? 0 : config_rate();
     snd_set_rate(frame_rate);
 }
 
@@ -820,7 +909,7 @@ static const char* const filter_names[] = { "off", "bilinear", "cubic", "xbr", "
 static const char* const ftarget_names[] = { "all", "sprites", "3d" };
 
 static const char* cfg_or_env(const char* env, const char* key) {
-    const char* e = env != NULL ? getenv(env) : NULL;
+    const char* e = env != NULL ? host_env_str(env) : NULL;
     return (e != NULL && e[0] != 0) ? e : config_get(key);
 }
 
@@ -1058,9 +1147,7 @@ static void hud_update(SDL_Texture* t, uint32_t* shown, int* ok) {
    when none is shown */
 static int hud_compose(void) {
     int net_hud = net_ui_has_hud() && !net_ui_is_open();
-    int tr_hud = (training_has_hud() || training_dummy_has_hud() ||
-                  vs_names_has_hud() || training_displays_has_hud() || training_movelist_has_hud()) &&
-                 !menu_active() && !net_ui_is_open();
+    int tr_hud = hud_layers_shown() && !menu_active() && !net_ui_is_open();
     if (!net_hud && !tr_hud) {
         return 0;
     }
@@ -1381,34 +1468,29 @@ static int frame_log_hashes;
    which is all window_dark() asks: nothing comes on screen. On a window shown by MVC2_SHOW_TEST_WINDOW a restore
    puts it on screen. */
 static void renderer_press(void) {
-    static int any = -1;    /* MVC2_PRESS has such a press: looked for once */
-    const char* p;
-    if (any == 0) {
+    int k;
+    if (press_n < 0) {
+        press_read();
+    }
+    if (!press_renderer) {
         return;
     }
-    p = getenv("MVC2_PRESS");
-    if (any < 0) {
-        any = p != NULL && (strstr(p, ":soft") != NULL || strstr(p, ":gpu") != NULL ||
-                            strstr(p, ":minimize") != NULL || strstr(p, ":restore") != NULL);
-    }
-    while (any && p != NULL && *p != 0) {
-        unsigned at;
-        char key[12];
-        if (sscanf(p, "%u:%11[^,]", &at, key) == 2 && at == presented) {
-            if (strcmp(key, "soft") == 0) {
-                renderer_set(RENDERER_SOFT);
-            } else if (strcmp(key, "gpu") == 0) {
-                renderer_set(RENDERER_GPU);
-            } else if (strcmp(key, "minimize") == 0) {
-                SDL_MinimizeWindow(window);
-                host_log("window: minimized (MVC2_PRESS)");
-            } else if (strcmp(key, "restore") == 0) {
-                SDL_RestoreWindow(window);
-                host_log("window: restored (MVC2_PRESS)");
-            }
+    for (k = 0; k < press_n; k++) {
+        const PressEntry* e = &press_list[k];
+        if (e->timed || e->at != presented) {
+            continue;
         }
-        p = strchr(p, ',');
-        p = p != NULL ? p + 1 : NULL;
+        if (strcmp(e->key, "soft") == 0) {
+            renderer_set(RENDERER_SOFT);
+        } else if (strcmp(e->key, "gpu") == 0) {
+            renderer_set(RENDERER_GPU);
+        } else if (strcmp(e->key, "minimize") == 0) {
+            SDL_MinimizeWindow(window);
+            host_log("window: minimized (MVC2_PRESS)");
+        } else if (strcmp(e->key, "restore") == 0) {
+            SDL_RestoreWindow(window);
+            host_log("window: restored (MVC2_PRESS)");
+        }
     }
 }
 
@@ -1529,7 +1611,7 @@ void host_present(void) {
         /* MVC2_LATE=<ms>: a test run waits that long in every frame before it is shown, so that its frames come late */
         static int late_ms = -1;
         if (late_ms < 0) {
-            late_ms = getenv("MVC2_LATE") != NULL ? atoi(getenv("MVC2_LATE")) : 0;
+            late_ms = host_env_str("MVC2_LATE") != NULL ? atoi(host_env_str("MVC2_LATE")) : 0;
             late_ms = late_ms < 0 ? 0 : late_ms;
         }
         if (late_ms > 0) {
@@ -1761,7 +1843,7 @@ static void close_renderer(void) {
 #ifdef MVC2_SDL3
 /* MVC2_SHOW_TEST_WINDOW=front: a test run's window comes up on screen, in front, and may take focus (Windows) */
 static int test_window_front(void) {
-    const char* v = getenv("MVC2_SHOW_TEST_WINDOW");
+    const char* v = host_env_str("MVC2_SHOW_TEST_WINDOW");
     return v != NULL && strcmp(v, "front") == 0;
 }
 #endif
@@ -1775,7 +1857,7 @@ static int test_window_front(void) {
    a swapchain asked for a window that starts minimized ended the game inside the Vulkan driver. */
 static void test_window_show(void) {
     HWND hwnd;
-    if (getenv("MVC2_SHOW_TEST_WINDOW") == NULL) {
+    if (host_env_str("MVC2_SHOW_TEST_WINDOW") == NULL) {
         return;
     }
     if (test_window_front()) {
@@ -1989,7 +2071,7 @@ static int open_window(void) {
         /* Steam's Game Mode scales a window up to the screen: full screen unless mvc2.cfg says */
         full = "desktop";
     }
-    full = getenv("MVC2_FULLSCREEN") != NULL ? getenv("MVC2_FULLSCREEN") : full;
+    full = host_env_str("MVC2_FULLSCREEN") != NULL ? host_env_str("MVC2_FULLSCREEN") : full;
     kind = full_named(full) < 0 ? FULL_OFF : full_named(full);
     full_kind = full_named(config_get("fullscreen_kind")) > FULL_OFF ? full_named(config_get("fullscreen_kind"))
                                                                      : full_kind;
@@ -2051,10 +2133,10 @@ static int open_window(void) {
         test_window_show();     /* hidden, minimized or in front: MVC2_SHOW_TEST_WINDOW */
     }
     /* the training settings are saved in mvc2.cfg and loaded from it, but a test run keeps its own unless it asks */
-    training_displays_set_persist(keep_settings || getenv("MVC2_TRAINING_PERSIST") != NULL);
+    training_displays_set_persist(keep_settings || host_env_str("MVC2_TRAINING_PERSIST") != NULL);
     training_displays_init();
     training_movelist_init();
-    training_dummy_set_persist(keep_settings || getenv("MVC2_TRAINING_PERSIST") != NULL);
+    training_dummy_set_persist(keep_settings || host_env_str("MVC2_TRAINING_PERSIST") != NULL);
     training_dummy_init();
     training_persist_init();
     return i;
@@ -2321,7 +2403,7 @@ int page_window_event(const SDL_Event* e) {
 
 /* what data is missing, until Enter finds it (1) or Escape quits (0) */
 static int missing_screen(int argc, char** argv) {
-    if (pick_message()[0] == 0 || getenv("MVC2_FRAMES") != NULL) {
+    if (pick_message()[0] == 0 || test_run) {
         return 0;
     }
     if (!open_window()) {
@@ -2392,7 +2474,7 @@ void host_out_of_memory(const char* what, size_t bytes) {
     snprintf(text, sizeof text, "Out of memory: %s of %lu bytes failed.", what, (unsigned long)bytes);
     host_log("stopped: %s", text);
     sdl_save_flush();
-    if (getenv("MVC2_FRAMES") == NULL) {
+    if (!test_run) {
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Marvel vs. Capcom 2", text, NULL);
     }
     exit(1);
@@ -2424,17 +2506,6 @@ static int mod_join_arg(int argc, char** argv) {
 }
 #endif
 
-/* a command line holds an option starting with the prefix (--name or --name=value) */
-static int has_arg_prefix(int argc, char** argv, const char* prefix) {
-    int i;
-    for (i = 1; i < argc; i++) {
-        if (strncmp(argv[i], prefix, strlen(prefix)) == 0) {
-            return 1;
-        }
-    }
-    return 0;
-}
-
 static void shutdown_front(void) {
     game_stop_reading();
     training_dummy_shutdown();
@@ -2453,8 +2524,19 @@ static void shutdown_front(void) {
 int main(int argc, char** argv) {
     int quit = 0;
     int exit_rc = 0;
-    long frames_left = getenv("MVC2_FRAMES") ? atol(getenv("MVC2_FRAMES")) : -1;
+    long frames_left = host_env_str("MVC2_FRAMES") ? atol(host_env_str("MVC2_FRAMES")) : -1;
+    int i;
 
+    for (i = 1; i < argc; i++) {        /* raw argv, before anything is opened: no log, no window */
+        if (strncmp(argv[i], "--check-list=", 13) == 0) {
+            return checks_write_list(argv[i] + 13);
+        }
+        if (strncmp(argv[i], "--env-list=", 11) == 0) {
+            return host_env_write_list(argv[i] + 11);
+        }
+    }
+    /* the command line first: config_read resolves the config, log and save paths from --config */
+    cli_save_args(argc, argv);
     /* the fork's mvc2.log (and mvc2.old.log, the one before it) is opened by the first line of any run, a test run's
        too: host_log in naomi_board.c. log = off is read before that line: no file, and the old ones left as they are */
     config_read();
@@ -2465,28 +2547,22 @@ int main(int argc, char** argv) {
         return 0;
     }
 
-    if (frames_left < 0 && (has_arg(argc, argv, "--synctest") || getenv("MVC2_SYNCTEST") != NULL)) {
+    if (frames_left < 0 && (has_arg(argc, argv, "--synctest") || host_env_str("MVC2_SYNCTEST") != NULL)) {
         frames_left = 1500;
     }
 
-    test_run = frames_left >= 0 || getenv("MVC2_HEADLESS") != NULL || has_arg(argc, argv, "--headless") ||
-               has_arg(argc, argv, "--savestate-check") || has_arg(argc, argv, "--patch-check") ||
-               has_arg(argc, argv, "--training-check") || has_arg(argc, argv, "--dummy-check") ||
-               has_arg_prefix(argc, argv, "--measure-movelist") ||
-               has_arg(argc, argv, "--movelist-check") || has_arg(argc, argv, "--display-check") ||
-               has_arg(argc, argv, "--input-check") ||
-               has_arg(argc, argv, "--replay-verify") || has_arg(argc, argv, "--takeover-test") ||
-               has_arg(argc, argv, "--ui-smoke-test") ||
-               has_arg(argc, argv, "--synctest") || getenv("MVC2_SYNCTEST") != NULL;
+    /* a test run: MVC2_FRAMES, or a flag or variable of a row of check_flags.h that says so */
+    test_run = frames_left >= 0 || check_flags_test_run(argc, argv);
 #ifdef MVC2_NETPLAY
     /* upstream's netplay takes --host, --join PEER, --net off and mvc2://join/CODE out of argv; a --join that names
        the mod's own link (umvc2:// or umvsc2://, GGPO's) stays in argv for uri_ipc.c and net_ui.c */
     if (!mod_join_arg(argc, argv)) {
         net_ui = net_args(&argc, argv) && frames_left < 0;
+        cli_save_args(argc, argv);     /* net_args took its flags out of argv and shrank argc */
     }
-    net_fixed = getenv("MVC2_NET_FIXED") != NULL ? atoi(getenv("MVC2_NET_FIXED")) : 0;
-    if (getenv("MVC2_NET_STALL") != NULL) {
-        sscanf(getenv("MVC2_NET_STALL"), "%d,%d", &stall_every, &stall_ms);
+    net_fixed = host_env_str("MVC2_NET_FIXED") != NULL ? atoi(host_env_str("MVC2_NET_FIXED")) : 0;
+    if (host_env_str("MVC2_NET_STALL") != NULL) {
+        sscanf(host_env_str("MVC2_NET_STALL"), "%d,%d", &stall_every, &stall_ms);
     }
 #endif
 #ifdef _WIN32
@@ -2497,6 +2573,7 @@ int main(int argc, char** argv) {
         char when[40];
         strftime(when, sizeof when, "%Y-%m-%d %H:%M:%S", localtime(&now));
         host_log("log: %s started %s", argv[0], when);
+        host_env_report_unknown();      /* a MVC2_ variable the table of port/env/host_env.c lacks: a misspelt switch */
     }
     diag_start(!test_run);      /* a test run's own loops make no turns: no watchdog for them */
     hunting = test_run && hunt_init(0);
@@ -2544,13 +2621,13 @@ int main(int argc, char** argv) {
         stop_box(text);
         return 1;
     }
-    if (!test_run || getenv("MVC2_FL_AUDIO")) {
+    if (!test_run || host_env_str("MVC2_FL_AUDIO")) {
         sdl_audio_open();
     }
     host_keep_start();
-    frame_log_path = getenv("MVC2_FRAMELOG");
+    frame_log_path = host_env_str("MVC2_FRAMELOG");
     {
-        const char* nohash = getenv("MVC2_FRAMELOG_NOHASH");
+        const char* nohash = host_env_str("MVC2_FRAMELOG_NOHASH");
         frame_log_hashes = frame_log_path != NULL && (nohash == NULL || atoi(nohash) == 0);
     }
     host_picture_invalidate = invalidate_picture;
@@ -2603,115 +2680,13 @@ int main(int argc, char** argv) {
             host_log("training: direct launch failed");
         }
     }
-    if (cli_has_flag("savestate-check") || getenv("MVC2_SAVESTATE_TEST") != NULL) {
-        int test_rc = savestate_run_self_test();
-        uri_ipc_listen_stop();
-        shutdown_front();
-        return test_rc;
-    }
-    if (cli_has_flag("patch-check")) {
-        int test_rc = patch_dll_run_self_test();
-        uri_ipc_listen_stop();
-        shutdown_front();
-        return test_rc;
-    }
-    if (cli_has_flag("training-check")) {
-        int test_rc = training_run_check_cli();
-        uri_ipc_listen_stop();
-        shutdown_front();
-        return test_rc;
-    }
-    if (cli_has_flag("dummy-check")) {
-        int test_rc = training_dummy_run_check_cli();
-        uri_ipc_listen_stop();
-        shutdown_front();
-        return test_rc;
-    }
-    if (cli_get_opt("measure-movelist") != NULL) {
-        /* both --measure-movelist <jobs> <out> and --measure-movelist=<jobs> --measure-out=<out> */
-        const char* out_path = cli_get_opt("measure-out") != NULL ? cli_get_opt("measure-out") : cli_get_opt_n("measure-movelist", 1);
-        int test_rc = training_measure_run_cli(cli_get_opt("measure-movelist"), out_path);
-        uri_ipc_listen_stop();
-        shutdown_front();
-        return test_rc;
-    }
-    if (cli_has_flag("vs-names-check")) {
-        int test_rc = vs_names_run_check_cli();
-        uri_ipc_listen_stop();
-        shutdown_front();
-        return test_rc;
-    }
-    if (cli_has_flag("versus-rec-check")) {
-        int test_rc = versus_rec_run_check_cli();
-        uri_ipc_listen_stop();
-        shutdown_front();
-        return test_rc;
-    }
-    if (cli_has_flag("netplay-match-check")) {
-        int test_rc = net_match_check_cli();
-        uri_ipc_listen_stop();
-        shutdown_front();
-        return test_rc;
-    }
-    if (cli_has_flag("replay-chapter-check")) {
-        int test_rc = replay_run_chapter_check_cli();
-        uri_ipc_listen_stop();
-        shutdown_front();
-        return test_rc;
-    }
-    if (cli_has_flag("text-check")) {
-        int test_rc = menu_text_run_check_cli();
-        uri_ipc_listen_stop();
-        shutdown_front();
-        return test_rc;
-    }
-    if (cli_has_flag("display-check")) {
-        int test_rc = training_displays_run_check_cli();
-        uri_ipc_listen_stop();
-        shutdown_front();
-        return test_rc;
-    }
-    if (cli_has_flag("movelist-check")) {
-        int test_rc = training_movelist_run_check_cli();
-        uri_ipc_listen_stop();
-        shutdown_front();
-        return test_rc;
-    }
-    if (cli_has_flag("replay-store-check")) {
-        int test_rc = replay_store_run_check_cli();
-        uri_ipc_listen_stop();
-        shutdown_front();
-        return test_rc;
-    }
-    if (cli_has_flag("replay-sets-check")) {
-        int test_rc = replay_run_sets_check_cli();
-        uri_ipc_listen_stop();
-        shutdown_front();
-        return test_rc;
-    }
-    if (cli_has_flag("input-check")) {
-        int test_rc = input_run_check_cli();
-        uri_ipc_listen_stop();
-        shutdown_front();
-        return test_rc;
-    }
-    if (cli_get_opt("replay-verify") != NULL) {
-        int test_rc = replay_run_verify_cli(cli_get_opt("replay-verify"));
-        uri_ipc_listen_stop();
-        shutdown_front();
-        return test_rc;
-    }
-    if (cli_get_opt("takeover-test") != NULL) {
-        int test_rc = replay_run_takeover_test_cli(cli_get_opt("takeover-test"));
-        uri_ipc_listen_stop();
-        shutdown_front();
-        return test_rc;
-    }
-    if (cli_has_flag("ui-smoke-test")) {
-        int test_rc = net_ui_run_smoke_test();
-        uri_ipc_listen_stop();
-        shutdown_front();
-        return test_rc;
+    {
+        int test_rc;
+        if (checks_run(&test_rc)) {     /* the self-check the command line asked for (check_flags.h) */
+            uri_ipc_listen_stop();
+            shutdown_front();
+            return test_rc;
+        }
     }
     {
         int gg_rc = ggpo_glue_init_from_cli();
@@ -2763,9 +2738,9 @@ int main(int argc, char** argv) {
         char uri_buf[1024];
         diag_turn();
         diag_at(DIAG_EVENTS);
-        if (diag_turns == 600 && getenv("MVC2_DIAG_TEST") != NULL) {
+        if (diag_turns == 600 && host_env_str("MVC2_DIAG_TEST") != NULL) {
             /* the log's crash and stall notes, tried: crash or stall */
-            if (strcmp(getenv("MVC2_DIAG_TEST"), "crash") == 0) {
+            if (strcmp(host_env_str("MVC2_DIAG_TEST"), "crash") == 0) {
                 volatile int* volatile nowhere = NULL;
                 *nowhere = 1;
             } else {
@@ -2877,9 +2852,6 @@ int main(int argc, char** argv) {
 #endif
                 quit = 1;
             }
-            if (e.type == SDL_EVENT_KEY_DOWN && key_sym(&e) == SDLK_F9 && !e.key.repeat) {
-                switch_req = 1;
-            }
         }
         {
             /* the text fields take typed text (and the IME's) while one is open */
@@ -2916,7 +2888,7 @@ int main(int argc, char** argv) {
             pause_req = 0;
             pause_ask();
         }
-        if (paused && test_run && ++pause_turns > (getenv("MVC2_PAUSE_TURNS") ? atoi(getenv("MVC2_PAUSE_TURNS")) : 60)) {
+        if (paused && test_run && ++pause_turns > (host_env_str("MVC2_PAUSE_TURNS") ? atoi(host_env_str("MVC2_PAUSE_TURNS")) : 60)) {
             pause_ask();
         }
         sdl_audio_turn(menu_active() || paused);
@@ -2950,12 +2922,11 @@ int main(int argc, char** argv) {
         }
         read_input();
         training_filter_input(&input);
-        if (switch_req || restart_req) {
-            int other = switch_req;
-            switch_req = restart_req = 0;
+        if (restart_req) {
+            restart_req = 0;
             versus_rec_stop();
             sdl_save_flush();       /* the GPU stops and starts again in sdl_restart_hook, through host_restart */
-            if (other ? !switch_game() : (host_restart(), !start_game())) {
+            if (host_restart(), !start_game()) {
                 not_started();
                 quit = 1;
                 continue;

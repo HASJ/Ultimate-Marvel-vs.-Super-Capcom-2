@@ -20,6 +20,8 @@
 #endif
 
 #include "naomi_host.h"
+#include "../env/host_env.h"
+#include "check_flags.h"
 #if defined(_WIN32) && !defined(__3DS__)
 #include "net_ui.h"
 #include "patch_dll.h"
@@ -193,7 +195,7 @@ static void resolve_config_paths(void) {
     }
     cfg = cli_get_opt("config");
     if (cfg == NULL || cfg[0] == 0) {
-        cfg = getenv("MVC2_CONFIG");
+        cfg = host_env_str("MVC2_CONFIG");
     }
     if (cfg != NULL && cfg[0] != 0) {
         char resolved[1100];
@@ -363,7 +365,7 @@ int config_region(void) {
 
 /* log = off in mvc2.cfg, or MVC2_LOG=off for a run (env.txt on the 3DS and PSP): no log written */
 int config_log_off(void) {
-    const char* e = getenv("MVC2_LOG");
+    const char* e = host_env_str("MVC2_LOG");
     if (e == NULL) {
         e = config_get("log");
     }
@@ -384,7 +386,7 @@ const char* config_get(const char* key) {
    a frame each field), dc (858 by 525 at 27 MHz, the default) or 57 to 61; MVC2_FPS, for a test, any (0 as fast as
    it goes) */
 double config_rate(void) {
-    const char* fps = getenv("MVC2_FPS");
+    const char* fps = host_env_str("MVC2_FPS");
     const char* r = config_get("rate");
     double hz;
     if (fps != NULL) {
@@ -495,7 +497,7 @@ static void front_tell(const char* title, const char* text) {
     host_log("%s: %s", title, text);
     snprintf(told, sizeof told, "%s", text);
 #ifdef __3DS__
-    if (getenv("MVC2_FRAMES") == NULL) {   /* a test run shows no boxes */
+    if (!host_scripted_run()) {   /* a test run shows no boxes */
         ctr_tell(title, text);
     }
 #elif defined(__PSP__)
@@ -525,7 +527,7 @@ static int ask(const char* const path[MODES]) {
              "Both are here: the arcade's ROM set in %s and the Dreamcast's disc files in %s.\n\n"
              "Which do you want to play? " CONFIG " keeps the choice (mode=); --arcade or --dc picks one for a run.",
              path[ARCADE], path[DC]);
-    if (getenv("MVC2_FRAMES") != NULL) {
+    if (host_scripted_run()) {
         host_log("%s", text);
         return -1;
     }
@@ -548,39 +550,25 @@ static int own_mode = -1;   /* netplay: this side's own, while the other side's 
 static const char* path[MODES];
 static int found[MODES];
 
+/* the words after a flag that are its own (check_flags.h), -1 for a flag the table does not know */
 static int option_arity(const char* a) {
-    static const struct {
-        const char* name;
-        int n;
-    } opts[] = {
-        { "--p2p", 3 },
-        { "--measure-movelist", 2 },
-        { "--spectate", 2 },
-        { "--host-p2p", 1 },
-        { "--config", 1 }, { "--join", 1 },
-        { "--relay", 1 }, { "--relay-token", 1 }, { "--delay", 1 }, { "--server", 1 },
-        { "--replay", 1 }, { "--replay-verify", 1 }, { "--takeover-test", 1 }, { "--record", 1 },
-        { "--patch", 1 }, { "--synctest", 1 }, { "--seed", 1 }, { "--match-seed", 1 }, { "--training-char", 1 },
-        { "--net-name", 1 }, { "--net-test-desync", 1 },
-    };
-    size_t i;
-    if (strchr(a, '=') != NULL) {
-        return 0;
-    }
-    for (i = 0; i < sizeof opts / sizeof opts[0]; i++) {
-        if (strcmp(a, opts[i].name) == 0) {
-            return opts[i].n;
-        }
-    }
-    return 0;
+    return check_flag_arity(a);
+}
+
+/* the command line the cli_ readers answer from; main() saves it first thing (config_read needs --config) and again
+   after net_args has taken its flags out; pick_game saves it too */
+void cli_save_args(int argc, char** argv) {
+    saved_argc = argc;
+    saved_argv = argv;
 }
 
 int pick_game(int argc, char** argv) {
+    static int calls;       /* the flags are told once: pick_game runs again when the data is looked for again */
     const char* missing[MODES];
     const char* arg = NULL;
     int flag = -1, i;
-    saved_argc = argc;
-    saved_argv = argv;
+    int first_pass = calls++ == 0;
+    cli_save_args(argc, argv);
     mode = -1;
     told[0] = 0;
     why = PICK_QUIT;
@@ -591,6 +579,9 @@ int pick_game(int argc, char** argv) {
             flag = DC;
         } else if (argv[i][0] == '-' && argv[i][1] == '-') {
             int ar = option_arity(argv[i]);
+            if (ar < 0 && first_pass) {
+                host_log("unknown flag %s: the port does not read it (the flags are rows of port/sdl/check_flags.h)", argv[i]);
+            }
             while (ar-- > 0 && i + 1 < argc && !(argv[i + 1][0] == '-' && argv[i + 1][1] == '-')) {
                 i++;
             }
@@ -600,7 +591,7 @@ int pick_game(int argc, char** argv) {
     }
     read_config();
     for (i = 0; i < MODES; i++) {
-        path[i] = getenv(modes[i].env) != NULL ? getenv(modes[i].env)
+        path[i] = host_env_str(modes[i].env) != NULL ? host_env_str(modes[i].env)
                   : beside_exe(config_get(modes[i].name) != NULL ? config_get(modes[i].name) : modes[i].folder, folder[i],
                                                sizeof folder[i]);
         if (arg != NULL && (flag == i || flag < 0)) {
@@ -629,7 +620,7 @@ int pick_game(int argc, char** argv) {
     }
     if (flag >= 0) {
         mode = flag;
-    } else if (missing[ARCADE] == NULL && missing[DC] == NULL && getenv("MVC2_FRAMES") != NULL) {
+    } else if (missing[ARCADE] == NULL && missing[DC] == NULL && host_scripted_run()) {
         mode = ARCADE;
     } else if (missing[ARCADE] == NULL && missing[DC] == NULL) {
         for (i = 0; i < MODES; i++) {
@@ -755,7 +746,7 @@ static int unpack_disc(const char* dir) {
 #elif defined(__PSP__)
     psp_tell("Marvel vs. Capcom 2", text);
 #elif !defined(MVC2_MISTER)
-    if (getenv("MVC2_FRAMES") == NULL) {
+    if (!host_is_headless()) {      /* a test run shows no boxes */
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Marvel vs. Capcom 2", text, NULL);
     }
 #endif
@@ -768,7 +759,7 @@ const char* game_title(void) {
 }
 
 int start_game(void) {
-    const char* unlock = getenv("MVC2_UNLOCK");
+    const char* unlock = host_env_str("MVC2_UNLOCK");
 #ifdef MVC2_NETPLAY
     if (own_mode >= 0 && !net_play()) {
         mode = own_mode;    /* alone again after a session */
@@ -779,24 +770,24 @@ int start_game(void) {
     if (unlock != NULL) {
         host_unlock = atoi(unlock) != 0;
     } else {
-        unlock = getenv("MVC2_FRAMES") == NULL ? config_get("unlock") : NULL;
+        unlock = !host_scripted_run() ? config_get("unlock") : NULL;
         host_unlock = unlock != NULL && strcmp(unlock, "all") == 0;
     }
     {
         /* the arcade board's country, as its BIOS sets it */
-        const char* region = getenv("MVC2_REGION");
+        const char* region = host_env_str("MVC2_REGION");
         int i;
-        host_country = region == NULL && getenv("MVC2_FRAMES") == NULL ? config_region() : 1;
+        host_country = region == NULL && !host_scripted_run() ? config_region() : 1;
         for (i = 0; region != NULL && i < REGIONS; i++) {
             if (strcmp(region, region_name(i)) == 0) {
                 host_country = i;
             }
         }
     }
-    if (getenv("MVC2_FREEPLAY") != NULL) {
-        host_freeplay = atoi(getenv("MVC2_FREEPLAY")) != 0;
+    if (host_env_str("MVC2_FREEPLAY") != NULL) {
+        host_freeplay = atoi(host_env_str("MVC2_FREEPLAY")) != 0;
     } else {
-        host_freeplay = getenv("MVC2_FRAMES") == NULL && config_get("freeplay") != NULL &&
+        host_freeplay = !host_scripted_run() && config_get("freeplay") != NULL &&
                         strcmp(config_get("freeplay"), "on") == 0;
     }
 #ifdef MVC2_NETPLAY
@@ -822,7 +813,7 @@ int start_game(void) {
     if (mode == DC) {
         HOST_CRUMB("checking the disc's files");
         /* MVC2_UNPACK_AGAIN=1 (tests): the image unpacked even over its files */
-        int again = getenv("MVC2_UNPACK_AGAIN") != NULL && atoi(getenv("MVC2_UNPACK_AGAIN")) != 0 &&
+        int again = host_env_str("MVC2_UNPACK_AGAIN") != NULL && atoi(host_env_str("MVC2_UNPACK_AGAIN")) != 0 &&
                     dc_image_find(path[mode]) != NULL;
         if (!dc_gd_mount(path[mode]) && (again || dc_disc_missing(path[mode]) != NULL) && !unpack_disc(path[mode])) {
             return 0;
@@ -841,14 +832,14 @@ int start_game(void) {
            MVC2_DC_HOLD=1 says (two threads reading the same files would only fight over the disk). Elsewhere:
            disc_hold (MVC2_DC_HOLD=0 for none) */
 #ifdef _WIN32
-        const char* warm = getenv("MVC2_DISC_WARM");
+        const char* warm = host_env_str("MVC2_DISC_WARM");
         if (warm != NULL ? atoi(warm) != 0 : !host_is_headless()) {
             dc_gd_warm();
         }
 #endif
 #ifdef MVC2_DC_HOLD
 #ifdef _WIN32
-        const char* hold = getenv("MVC2_DC_HOLD");
+        const char* hold = host_env_str("MVC2_DC_HOLD");
         if (hold != NULL && atoi(hold) != 0)
 #endif
         {

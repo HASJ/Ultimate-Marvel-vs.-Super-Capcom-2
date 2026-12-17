@@ -57,5 +57,7 @@ extern int pl03_mirror_train_get( PLAYER_WORK *pl_w );
 /* the push between the point characters (pl_push, src/pl_sub.c): while the double follows her, her body does not shove him */
 extern PLAYER_WORK *pl03_mirror_push_hold( PLAYER_WORK *a, PLAYER_WORK *b, Float *keep );
 extern void pl03_mirror_push_end( void );	/* once a frame, after the pushes */
+/* the hit log of MVC2_MIRROR_TRACE (pls03_mirror.c), called by pl_damage (src/pl_dmg.c) */
+extern void pl03_mirror_hit_log( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, int how, int vit_old );
 
 #endif

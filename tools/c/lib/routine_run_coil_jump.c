@@ -95,16 +95,16 @@ static bool jump_set(RrCoilJump *j, const char **why)
     return true;
 }
 
-/* One player_move of a free Ryu: pl_normal's act (pl_main.c:322-343).
+/* One player_move of a free Ryu: pl_normal's act (pl_main.c:298-319).
    *again: pl_act_set raised move_again_flag (pl_act.c:1307), so
-   pl_work_move runs him once more this frame (pl_team.c:197-200). */
+   pl_work_move runs him once more this frame (pl_tag.c:196-199). */
 static bool player_move(RrCoilJump *j, bool up, bool *again, const char **why)
 {
     int end;
     *again = false;
     switch (j->act) {
     case RR_CJ_STAND:
-        /* act_stand, pl_main.c:358-401. With the stick up alone,
+        /* act_stand, pl_main.c:334-377. With the stick up alone,
            act_stand_ck (404-417) reaches pl_jump_ck (pl_act.c:324-329). */
         if (up) { *again = true; return jump_set(j, why); }
         if (j->cur >= 0 && !char_move(j, &end)) { *why = "Ryu's idle animation is broken"; return false; }
@@ -122,7 +122,7 @@ static bool player_move(RrCoilJump *j, bool up, bool *again, const char **why)
         j->act = RR_CJ_JUMP_AIR;   /* act_jump calls act_jump_air (540) */
         /* fall through */
     case RR_CJ_JUMP_AIR: {
-        /* act_jump_air, pl_main.c:548-566: no button, no guard, Ryu has
+        /* act_jump_air, pl_main.c:524-542: no button, no guard, Ryu has
            no wall jump or air jump (pl_def.h:43-46, air_jump_max_tbl);
            pl_char_move, pl_jump_move (pl_sub.c:895-896), pl_land_ck
            (pl_act.c:1043-1065) and pl_land_set (1100-1120). */
@@ -140,7 +140,7 @@ static bool player_move(RrCoilJump *j, bool up, bool *again, const char **why)
         return true;
     }
     case RR_CJ_LAND:
-        /* act_land, pl_main.c:571-586 */
+        /* act_land, pl_main.c:547-562 */
         if (up) { *again = true; return jump_set(j, why); }
         if (!char_move(j, &end)) { *why = "Ryu's landing animation is broken"; return false; }
         if (end) {

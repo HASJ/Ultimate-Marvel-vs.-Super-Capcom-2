@@ -1,7 +1,7 @@
 {
  "20:norm_5hp": {
   "cause": "The harness starts P1 72 dots from P2 at the wall. On block the first two hits push P1 back 31 and 24 dots (back_step_2), so the third hit (tick 19, box 41) starts at 127 dots against a reach of 118 and misses; the measured block is the second hit's (-7). On hit P2 spends the first steps after dm_ko_shake, the third hit lands at 96 dots, and the hit column is the third hit's (+7).",
-  "source": "src/dc/training_api.c:16,112,118-121; ports/port/training/training_measure.c:1014-1015,1332; src/pl_dmg.c:177-178,841-848,1022-1040,1325-1331,2516-2527; src/pl_main.c:262-268,909-916; src/pl_dm.c:259-269; src/pl_sub.c:1108-1119; src/chrdef.c:16; src/s_pl20.c:619-631",
+  "source": "src/dc/training_api.c:16,112,118-121; ports/port/training/training_measure_setup.c (tm_reset_and_setup, the placement); src/pl_dmg.c:177-178,841-848,1022-1040,1325-1331,2516-2527; src/pl_main.c:262-268,909-916; src/pl_dm.c:259-269; src/pl_sub.c:1108-1119; src/chrdef.c:16; src/s_pl20.c:619-631",
   "kind": "situational"
  },
  "20:sp_delta:HK": {
@@ -21,7 +21,7 @@
  },
  "20:sp_rolling:LP": {
   "cause": "The measurement is the whiff pass from the wide gap (note far_whiff), where no contact cuts the move; before, it was read from the contact pass. The move keeps its attack box for 29 ticks. The model counts the box rows of its animation (16) and reads no exit for the move. Closes with entry 4.3b where a speed or a landing ends the move.",
-  "source": "ports/port/training/training_measure.c:1662-1690",
+  "source": "ports/port/training/training_measure.c (tm_measure_job_passes, the far whiff pass)",
   "kind": "residual"
  },
  "20:sp_sand:HK": {

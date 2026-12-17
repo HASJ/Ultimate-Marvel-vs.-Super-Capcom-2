@@ -4,7 +4,7 @@
 
 | Row | Move | Deltas | Tags | Cause |
 |-----|------|--------|------|-------|
-| `0a:norm_2mp` | Rogue: Crouch MP | hit +2, blk +1 |  | After the chain job's 2LP hit pushes Rogue back, the 2MP's box (box 21) reaches the dummy only as she slides forward: on its third tick on hit and on its second tick against the crouching guard. The advantage is two ticks better on hit and one on block than the model, which counts from the first active tick. (situational, `ports/port/training/training_measure.c:979-980,1438-1439,592-628; PL0A_DAT.BIN animation 9:1 row t10 (box 21, 10 ticks)`) |
+| `0a:norm_2mp` | Rogue: Crouch MP | hit +2, blk +1 |  | After the chain job's 2LP hit pushes Rogue back, the 2MP's box (box 21) reaches the dummy only as she slides forward: on its third tick on hit and on its second tick against the crouching guard. The advantage is two ticks better on hit and one on block than the model, which counts from the first active tick. (situational, `ports/port/training/training_measure_input.c (tm_chain_press, tm_chain_out) and training_measure.c (tm_run_pass); PL0A_DAT.BIN animation 9:1 row t10 (box 21, 10 ticks)`) |
 
 ## busy (2)
 
@@ -25,4 +25,4 @@
 
 | Row | Move | Deltas | Tags | Cause |
 |-----|------|--------|------|-------|
-| `0a:cmd_j_2hk` | Rogue: Jump Down HK | act +7 | air | Rogue's j.2HK sets her dive speed on the cg_type row of 12:5 (jump_dive_start), and jump_dive_fall keeps her in 12:5 until pos.y < ground_y, then sets the landing 1:3. The END mark of 12:5 goes on into two rows of box 43 that loop (pl_char_move), so the box stays on until the landing. The model has no routine for a command normal and counts the box rows of 12:5 once (4 ticks) against the measured 11. The time to the floor depends on the height of the press (air:12), so no single number is right. (situational, `src/s_pl0a.c:542-577; src/pl_char.c:101-106; tools/gen_movelists.py:696-700; ports/port/training/training_measure.c:1028-1031; tools/movelist_measure_jobs.txt:397`) |
+| `0a:cmd_j_2hk` | Rogue: Jump Down HK | act +7 | air | Rogue's j.2HK sets her dive speed on the cg_type row of 12:5 (jump_dive_start), and jump_dive_fall keeps her in 12:5 until pos.y < ground_y, then sets the landing 1:3. The END mark of 12:5 goes on into two rows of box 43 that loop (pl_char_move), so the box stays on until the landing. The model has no routine for a command normal and counts the box rows of 12:5 once (4 ticks) against the measured 11. The time to the floor depends on the height of the press (air:12), so no single number is right. (situational, `src/s_pl0a.c:542-577; src/pl_char.c:101-106; tools/gen_movelists.py:696-700; ports/port/training/training_measure_setup.c (tm_reset_and_setup, the air: token); tools/movelist_measure_jobs.txt:397`) |

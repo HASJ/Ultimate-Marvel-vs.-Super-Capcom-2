@@ -8,6 +8,7 @@
 
 #include "mod_version.h"
 #include "proc.h"
+#include "sha256.h"
 #include "span.h"
 
 const MeasureGroup *measure_find_group(const MeasureGroups *groups, int64_t id)
@@ -236,25 +237,32 @@ void measure_batches_free(MeasureBatches *batches)
     VEC_FREE(batches);
 }
 
-void measure_results_set(MeasureResults *rows, int64_t cid, const char *move, const char *line)
+void measure_results_set_stamped(MeasureResults *rows, int64_t cid, const char *move, const char *line, const char *stamp)
 {
     for (size_t i = 0; i < rows->n; i++) {
         MeasureResult *row = &rows->v[i];
         if (row->char_id != cid || strcmp(row->move_id, move)) continue;
-        char *copy = util_xstrdup(line);
+        char *copy = util_xstrdup(line), *stamp_copy = stamp ? util_xstrdup(stamp) : NULL;
         free(row->line);
+        free(row->stamp);
         row->line = copy;
+        row->stamp = stamp_copy;
         return;
     }
-    MeasureResult row = {cid, util_xstrdup(move), util_xstrdup(line)};
+    MeasureResult row = {cid, util_xstrdup(move), util_xstrdup(line), stamp ? util_xstrdup(stamp) : NULL};
     VEC_PUSH(rows, row);
+}
+
+void measure_results_set(MeasureResults *rows, int64_t cid, const char *move, const char *line)
+{
+    measure_results_set_stamped(rows, cid, move, line, NULL);
 }
 
 static void update_results(MeasureResults *rows, const MeasureResults *incoming)
 {
     for (size_t i = 0; i < incoming->n; i++) {
         const MeasureResult *row = &incoming->v[i];
-        measure_results_set(rows, row->char_id, row->move_id, row->line);
+        measure_results_set_stamped(rows, row->char_id, row->move_id, row->line, row->stamp);
     }
 }
 
@@ -263,6 +271,7 @@ void measure_results_free(MeasureResults *results)
     for (size_t i = 0; i < results->n; i++) {
         free(results->v[i].move_id);
         free(results->v[i].line);
+        free(results->v[i].stamp);
     }
     VEC_FREE(results);
 }
@@ -272,8 +281,13 @@ MeasureResults measure_parse_results(const char *text)
     MeasureResults rows = {0};
     StrList lines = util_py_splitlines(text, false);
     if (valid_header(&lines, GEN_RES_MAGIC)) {
+        const char *pending = NULL; /* the STAMP line that stands before the next RES row */
         for (size_t i = 1; i < lines.n; i++) {
             const char *line = lines.v[i];
+            if (util_startswith(line, MEASURE_STAMP_TAG "\t")) {
+                pending = line;
+                continue;
+            }
             if (!util_startswith(line, "RES\t")) continue;
             const char *sep = strchr(line + 4, '\t');
             if (!sep) continue;
@@ -281,7 +295,8 @@ MeasureResults measure_parse_results(const char *text)
             int64_t id;
             if (!util_py_int(hex, 16, &id)) util_die("invalid result character id: %s", hex);
             char *move = util_xstrndup(sep + 1, strcspn(sep + 1, "\t"));
-            measure_results_set(&rows, id, move, line);
+            measure_results_set_stamped(&rows, id, move, line, pending);
+            pending = NULL;
             free(move);
             free(hex);
         }
@@ -313,7 +328,8 @@ MeasureResults measure_merge_results(const MeasureResults *old, const MeasureRes
     GenCharIds ids = result_ids(fresh);
     for (size_t i = 0; i < old->n; i++) {
         const MeasureResult *row = &old->v[i];
-        if (!contains_id(&ids, row->char_id)) measure_results_set(&merged, row->char_id, row->move_id, row->line);
+        if (!contains_id(&ids, row->char_id))
+            measure_results_set_stamped(&merged, row->char_id, row->move_id, row->line, row->stamp);
     }
     VEC_FREE(&ids);
     update_results(&merged, fresh);
@@ -332,7 +348,9 @@ static void append_character_results(StrBuf *out, const MeasureResults *rows, in
 {
     for (size_t i = 0; i < rows->n; i++) {
         const MeasureResult *row = &rows->v[i];
-        if (row->char_id == id) sb_printf(out, "%s\n", row->line);
+        if (row->char_id != id) continue;
+        if (row->stamp) sb_printf(out, "%s\n", row->stamp);
+        sb_printf(out, "%s\n", row->line);
     }
 }
 
@@ -420,6 +438,74 @@ StrMap measure_summarize(const StrList *lines)
         free(status);
     }
     return counts;
+}
+
+char *measure_build_id(const char *game_output)
+{
+    StrList lines = util_py_splitlines(game_output, false);
+    char *id = NULL;
+    for (size_t i = 0; i < lines.n && !id; i++) {
+        const char *line = lines.v[i];
+        if (!util_startswith(line, MEASURE_BUILD_TAG "\t")) continue;
+        const char *value = line + sizeof MEASURE_BUILD_TAG;
+        char *field = util_xstrndup(value, strcspn(value, "\t")), *stripped = util_py_strip(field);
+        free(field);
+        if (*stripped) id = stripped;
+        else free(stripped);
+    }
+    strlist_free(&lines);
+    return id;
+}
+
+static char *short_hash_of(const void *data, size_t len)
+{
+    char hex[65];
+    sha256_hex_of(data, len, hex);
+    return util_xstrndup(hex, 16);
+}
+
+char *measure_data_hash(const char *disc, int64_t char_id)
+{
+    char name[48], hex[65];
+    snprintf(name, sizeof name, "PL%02" PRIX64 "_DAT.BIN", char_id);
+    char *path = util_path_join(disc, name);
+    bool ok = sha256_file(path, hex, NULL);
+    free(path);
+    return ok ? util_xstrndup(hex, 16) : NULL;
+}
+
+char *measure_job_hash(const char *job_line)
+{
+    return short_hash_of(job_line, strlen(job_line));
+}
+
+char *measure_stamp_line(const char *patch_id, const char *data_hash, const char *job_hash)
+{
+    StrBuf line;
+    sb_init(&line);
+    sb_printf(&line, MEASURE_STAMP_TAG "\t%s\t%s\t%s", patch_id, data_hash, job_hash);
+    return sb_take(&line);
+}
+
+MeasureStale measure_stale_count(const MeasureResults *rows, int64_t char_id, const char *patch_id, const char *data_hash)
+{
+    MeasureStale count = {0};
+    for (size_t i = 0; i < rows->n; i++) {
+        const MeasureResult *row = &rows->v[i];
+        if (row->char_id != char_id) continue;
+        count.rows++;
+        if (!row->stamp) {
+            count.no_stamp++;
+            continue;
+        }
+        StrList fields = util_py_split(row->stamp, "\t"); /* STAMP, patch id, data hash, job hash */
+        const char *stamped_patch = fields.n > 1 ? fields.v[1] : "", *stamped_data = fields.n > 2 ? fields.v[2] : "";
+        if (data_hash && strcmp(stamped_data, data_hash)) count.data_changed++;
+        else if (patch_id && strcmp(stamped_patch, patch_id)) count.engine_changed++;
+        else count.current++;
+        strlist_free(&fields);
+    }
+    return count;
 }
 
 StrList measure_game_env(void)
@@ -573,6 +659,40 @@ static size_t job_count(const MeasureGroup *block)
     return n;
 }
 
+/* Is LINE the job of move MOVE (JOB, the move id, ...)? */
+static bool job_is_for(const char *line, const char *move)
+{
+    if (!util_startswith(line, "JOB\t")) return false;
+    size_t n = strlen(move);
+    return !strncmp(line + 4, move, n) && (line[4 + n] == '\t' || line[4 + n] == 0);
+}
+
+/* The rows a batch measured get a stamp when the game said which patch it ran (its BUILD line, BUILD) and the character's
+ * PLxx_DAT.BIN was the same file before the launch (BEFORE, the hash of each character of GROUP) and after the run: a data file
+ * that changed during the run vouches for nothing. The job hash is of the job line the row was measured with. */
+static void stamp_fresh_rows(MeasureResults *got, const char *build, const MeasureGroups *blocks, const GenCharIds *group,
+                             char *const *before, const char *disc)
+{
+    if (!build) return;
+    for (size_t g = 0; g < group->n; g++) {
+        char *after = measure_data_hash(disc, group->v[g]);
+        bool steady = before[g] && after && !strcmp(before[g], after);
+        const MeasureGroup *block = measure_find_group(blocks, group->v[g]);
+        for (size_t i = 0; steady && i < got->n; i++) {
+            MeasureResult *row = &got->v[i];
+            if (row->char_id != group->v[g]) continue;
+            char *job = NULL;
+            for (size_t j = 1; block && !job && j < block->items.n; j++)
+                if (job_is_for(block->items.v[j], row->move_id)) job = measure_job_hash(block->items.v[j]);
+            char *stamp = measure_stamp_line(build, after, job ? job : "-");
+            free(row->stamp);
+            row->stamp = stamp;
+            free(job);
+        }
+        free(after);
+    }
+}
+
 /* A batch that ended badly (its time limit, a crash) can leave a character with only some of its rows. In a run of
  * whole characters those would replace the character's file and its other rows would be lost, so such a character
  * gives no rows this time, its earlier rows stay, and a problem says so. A character with every row, or with none, is
@@ -597,7 +717,7 @@ static void drop_cut_characters(const MeasureGroups *blocks, const GenCharIds *g
         MeasureResults kept = {0};
         for (size_t j = 0; j < got->n; j++)
             if (!contains_id(&cut, got->v[j].char_id))
-                measure_results_set(&kept, got->v[j].char_id, got->v[j].move_id, got->v[j].line);
+                measure_results_set_stamped(&kept, got->v[j].char_id, got->v[j].move_id, got->v[j].line, got->v[j].stamp);
         measure_results_free(got);
         *got = kept;
     }
@@ -614,6 +734,9 @@ static void measure_group(const MeasureGroups *blocks, const GenCharIds *group, 
     char *jobs_path = util_path_join(dist, jobs_name), *out_path = util_path_join(dist, out_name);
     char *names = batch_names(group);
     char *jobs = measure_batch_text(blocks, group);
+    char *disc = util_path_join(dist, "disc");
+    char **data_before = util_xcalloc(group->n, sizeof *data_before);
+    for (size_t i = 0; i < group->n; i++) data_before[i] = measure_data_hash(disc, group->v[i]);
     gen_outputs_write_text(jobs_path, jobs);
     free(jobs);
     remove_if_present(out_path);
@@ -627,7 +750,13 @@ static void measure_group(const MeasureGroups *blocks, const GenCharIds *group, 
     remove_if_present(out_path);
     if (!out) util_die("cannot read %s", out_path);
     MeasureResults got = measure_parse_results(out);
+    char *build = measure_build_id(out);
     free(out);
+    stamp_fresh_rows(&got, build, blocks, group, data_before, disc);
+    free(build);
+    free(disc);
+    for (size_t i = 0; i < group->n; i++) free(data_before[i]);
+    free(data_before);
     char *counts = counts_repr(&got);
     printf("batch %zu: rc=%d rows=%zu %s %s\n", batch_index, result.code, got.n, counts, result.note);
     fflush(stdout);

@@ -1,4 +1,5 @@
-/* rd_gpu_shaders.h  rd_gpu.hlsl, rd_gpu_resolve.hlsl and rd_gpu_count.hlsl, built by build_shaders.ps1 / gpu_shaders.sh: do not edit */
+/* rd_gpu_shaders.h  rd_gpu.hlsl, rd_gpu_resolve.hlsl and rd_gpu_count.hlsl, built by gpu_shaders.sh: do not edit. The next line is checked by the build: gpu_shaders.sh --stamp rewrites it. */
+#define RD_GPU_SHADERS_SRC_HASH "9df654ecff25200d91824904664d03a512c05adb0143fa23230f66c944597f98"
 
 static const unsigned char rd_gpu_vs_dxbc[] = {
     68, 88, 66, 67, 172, 109, 222, 34, 212, 254, 109, 10, 198, 17, 203, 54,

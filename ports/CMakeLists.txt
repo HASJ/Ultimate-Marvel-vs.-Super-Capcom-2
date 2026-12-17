@@ -34,6 +34,36 @@ get_filename_component(DEFAULT_DECOMP ${CMAKE_SOURCE_DIR}/.. ABSOLUTE)
 set(MVC2_DECOMP ${DEFAULT_DECOMP} CACHE PATH "the decompilation")
 set(GAME ${MVC2_DECOMP})
 
+# a generated shader header carries, on its second line, the SHA-256 of its sources (port/tools/gpu_shaders.sh writes it:
+# the .hlsl files in the order given, then the script, as LF text). A header whose stamp is not what the sources give stops
+# the configure with the command to run. The sources and the header are configure dependencies, so every build after an
+# edit of one of them configures again and compares. Only the header's first lines are read.
+function(mvc2_check_shader_stamp HEADER MACRO)
+    set(ALL "")
+    foreach(SRC IN LISTS ARGN)
+        file(READ ${SRC} TEXT)
+        string(REPLACE "\r\n" "\n" TEXT "${TEXT}")
+        string(APPEND ALL "${TEXT}")
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${SRC})
+    endforeach()
+    string(SHA256 WANT "${ALL}")
+    file(STRINGS ${HEADER} LINES LIMIT_COUNT 4)
+    set(HAVE "")
+    foreach(LINE IN LISTS LINES)
+        if(LINE MATCHES "^#define ${MACRO} \"([0-9a-f]+)\"")
+            set(HAVE ${CMAKE_MATCH_1})
+        endif()
+    endforeach()
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${HEADER})
+    if(NOT HAVE STREQUAL WANT)
+        get_filename_component(NAME ${HEADER} NAME)
+        message(FATAL_ERROR "${NAME} is stale: its stamp ${MACRO} is not the hash of its sources (.hlsl files and "
+                "port/tools/gpu_shaders.sh). From the repository root, rebuild it with: sh ports/port/tools/gpu_shaders.sh "
+                "(fxc and dxc needed), or, when the change leaves the shaders as they are (a comment), only the stamp: "
+                "sh ports/port/tools/gpu_shaders.sh --stamp")
+    endif()
+endfunction()
+
 # the mod's version (v0.A.B.C.D, bumped by every commit with tools/c/build/mod_version): the window's title, the log and the
 # Windows version information. It goes into a file of its own, never into the game's objects, so a bump changes
 # neither the patch id nor anything a replay checks
@@ -61,8 +91,8 @@ option(MVC2_MISTER "the MiSTer front end" OFF)
 # two players over UDP with rollback or delay-based (port/net, GekkoNet in port/ext/gekkonet: C++20), on the PC, Linux
 # and the MiSTer; delay-based alone on the 3DS
 option(MVC2_NETPLAY "netplay (PC, Linux, MiSTer and 3DS)" ON)
-# Linux: netplay's code (port/net, GekkoNet, the relay) with ASan and UBSan, the game's own C without, for
-# tools/maint/net_attack.sh
+# Linux: netplay's code (port/net, GekkoNet, the relay) with ASan and UBSan, the game's own C without (no test uses it
+# today: the hostile-network test, test_net_attack, was deleted)
 option(MVC2_NET_SAN "netplay's code with ASan and UBSan (Linux, tests)" OFF)
 set(NET_SAN)
 if(MVC2_NET_SAN)
@@ -103,10 +133,10 @@ if(CMAKE_HOST_WIN32 AND WIN32 AND NOT CMAKE_CROSSCOMPILING)
     set(PORT_UNIFONT_EXE ${PORT_CODEGEN_BIN}/gen_unifont.exe)
     set(PORT_PATCH_API_EXE ${PORT_CODEGEN_BIN}/gen_patch_api.exe)
     ExternalProject_Add(mvc2_port_generators
-        SOURCE_DIR ${GAME}/tools/c
-        BINARY_DIR ${CMAKE_BINARY_DIR}/host-tools/build
+        SOURCE_DIR ${GAME}/tools/c/host
+        BINARY_DIR ${CMAKE_BINARY_DIR}/host-gen/build
         CMAKE_ARGS -DCMAKE_C_COMPILER:FILEPATH=${CMAKE_C_COMPILER}
-                   -DCMAKE_BUILD_TYPE:STRING=RelWithDebInfo -DMVC2_EDITOR:BOOL=OFF
+                   -DCMAKE_BUILD_TYPE:STRING=RelWithDebInfo -DMVC2_HOST_PATCH_API:BOOL=ON
                    -DCMAKE_INSTALL_PREFIX:PATH=${CMAKE_BINARY_DIR}/host-tools/install
                    -DCMAKE_RUNTIME_OUTPUT_DIRECTORY:PATH=${PORT_CODEGEN_BIN}
                    -DCMAKE_RUNTIME_OUTPUT_DIRECTORY_RELWITHDEBINFO:PATH=${PORT_CODEGEN_BIN}
@@ -314,6 +344,7 @@ target_compile_options(mvc2_lib PRIVATE ${GAME_OPTIONS})
 # the board and Sega's libraries
 set(NAOMI_SOURCES
     ${PORT}/naomi/naomi_board.c
+    ${PORT}/env/host_env.c
     ${PORT}/sys/fmac_int.c
     ${PORT}/naomi/naomi_rom.c
     ${PORT}/naomi/naomi_zip.c
@@ -432,6 +463,11 @@ else()
     set(HOST_SOURCES ${PORT}/render/rd_soft.c)
     if(MVC2_SDL3)
         list(APPEND HOST_SOURCES ${PORT}/render/rd_gpu.c ${PORT}/render/rd_gpu_filter.c)
+        mvc2_check_shader_stamp(${PORT}/render/rd_gpu_shaders.h RD_GPU_SHADERS_SRC_HASH
+            ${PORT}/render/rd_gpu.hlsl ${PORT}/render/rd_gpu_resolve.hlsl ${PORT}/render/rd_gpu_count.hlsl
+            ${PORT}/tools/gpu_shaders.sh)
+        mvc2_check_shader_stamp(${PORT}/render/rd_gpu_filter_shaders.h RD_GPU_FILTER_SHADERS_SRC_HASH
+            ${PORT}/render/rd_gpu_filter.hlsl ${PORT}/tools/gpu_shaders.sh)
     endif()
     if(WIN32)
         set(SYS_SOURCES ${PORT}/sys/coro_x86.c ${PORT}/sys/divzero_win32.c ${PORT}/sys/savestate.c)
@@ -477,7 +513,7 @@ else()
                          -fprofile-use=${PORT}/mister/pgo -fprofile-correction -Wno-missing-profile -Wno-coverage-mismatch)
         endif()
     else()
-    set(FRONT_SOURCES ${PORT}/sdl/main_sdl.c ${PORT}/sdl/hunt.c ${PORT}/sdl/start.c ${PORT}/sdl/input_sdl.c
+    set(FRONT_SOURCES ${PORT}/sdl/main_sdl.c ${PORT}/sdl/checks.c ${PORT}/sdl/hunt.c ${PORT}/sdl/start.c ${PORT}/sdl/input_sdl.c
         ${PORT}/sdl/input_extra.c ${PORT}/sdl/input_check.c ${PORT}/sdl/menu_sdl.c
         ${PORT}/sdl/sdl_audio.c ${PORT}/sdl/sdl_save.c ${PORT}/sdl/test_mode.c ${PORT}/sdl/diag.c)
     # menu_text is menu_sdl.c's (UTF-8, Unifont past ASCII) on the PC: menu_font.c, its 5 by 7 alone, is the MiSTer's
@@ -556,7 +592,7 @@ elseif(NOT NINTENDO_3DS)
 endif()
 # the coroutines and the division by zero, which keep their state when the rest starts again; and the game's state
 # for rollback, which outlasts a restart too
-add_library(mvc2_sys OBJECT ${SYS_SOURCES} ${PORT}/naomi/naomi_state.c ${PORT}/naomi/state_min.c ${PORT}/naomi/state_undo.c
+add_library(mvc2_sys OBJECT ${SYS_SOURCES} ${PORT}/naomi/naomi_state.c ${PORT}/naomi/state_min.c ${PORT}/naomi/state_mod.c ${PORT}/naomi/state_undo.c
             ${PORT}/sys/state_watch.c)
 target_include_directories(mvc2_sys PRIVATE ${PORT}/include ${PORT}/sys ${PORT}/render ${PORT}/snd)
 target_compile_options(mvc2_sys PRIVATE -O2 -std=gnu17 -Wall ${HOST_FLOAT})
@@ -583,7 +619,8 @@ file(GLOB ID_LIB CONFIGURE_DEPENDS ${GAME}/src/lib/libnaomi/nlmath.c ${GAME}/src
      ${GAME}/src/lib/libnaomi/*.h ${GAME}/symbols.txt ${GAME}/symbols_dc.txt ${GAME}/mvc2.sub ${GAME}/mvc2dc.sub)
 file(GLOB ID_POINTERS CONFIGURE_DEPENDS ${POINTERS}/pointers.tsv ${POINTERS}/pointers_dc.tsv)
 file(GLOB ID_PORT CONFIGURE_DEPENDS ${PORT}/game/*.c ${PORT}/naomi/*.c ${PORT}/nl/*.c ${PORT}/snd/*.c ${PORT}/dc/*.c
-     ${PORT}/sys/*.c ${PORT}/include/*.h ${PORT}/data/*.tsv ${PORT}/tools/fmac.py ${PORT}/tools/gen_host.py)
+     ${PORT}/sys/*.c ${PORT}/game/*.h ${PORT}/naomi/*.h ${PORT}/nl/*.h ${PORT}/snd/*.h ${PORT}/dc/*.h ${PORT}/sys/*.h
+     ${PORT}/include/*.h ${PORT}/data/*.tsv ${PORT}/tools/fmac.py ${PORT}/tools/gen_host.py)
 set(ID_ROWS)
 foreach(f ${ID_GAME} ${ID_LIB})
     string(APPEND ID_ROWS "game\t${GAME}\t${f}\n")
@@ -630,6 +667,11 @@ function(mvc2_program NAME)
         list(APPEND EDITS ${PORT}/data/arm_u32.tsv)
     endif()
     file(STRINGS ${SITES} ROWS)
+    # the modules with FMAC rows read every include/*.h (typedef names, function-like macros) to find their sums, so
+    # a header edit remakes their copies; the copies that only get statement edits read no header
+    set(FMAC_STEMS ${ROWS})
+    list(TRANSFORM FMAC_STEMS REPLACE "	.*" "")
+    file(GLOB FMAC_HEADERS CONFIGURE_DEPENDS ${GAME}/include/*.h)
     foreach(e ${EDITS})
         file(STRINGS ${e} MORE)
         list(APPEND ROWS ${MORE})
@@ -647,10 +689,14 @@ function(mvc2_program NAME)
                 if(NOT module STREQUAL stem)
                     set(from ${GAME}/src/${module}.c)
                 endif()
+                set(HDRS)
+                if(module IN_LIST FMAC_STEMS)
+                    set(HDRS ${FMAC_HEADERS})
+                endif()
                 add_custom_command(OUTPUT ${OUT}/fmac/${module}.c
                     COMMAND Python3::Interpreter ${PORT}/tools/fmac.py rewrite ${SITES} ${from} ${OUT}/fmac/${module}.c
                             --symbols=${MAP} ${EDITS}
-                    DEPENDS ${from} ${SITES} ${EDITS} ${MAP} ${PORT}/tools/fmac.py)
+                    DEPENDS ${from} ${HDRS} ${SITES} ${EDITS} ${MAP} ${PORT}/tools/fmac.py)
                 if(NOT module STREQUAL stem)
                     add_custom_command(OUTPUT ${OUT}/fmac/${stem}.c
                         COMMAND ${CMAKE_COMMAND} -E copy ${s} ${OUT}/fmac/${stem}.c
@@ -667,8 +713,8 @@ function(mvc2_program NAME)
     target_include_directories(${NAME}_game PRIVATE ${GAME}/include ${PORT}/include)
     target_compile_options(${NAME}_game PRIVATE ${GAME_OPTIONS})
     target_compile_definitions(${NAME}_game PRIVATE ${P_DEFINITIONS})
-    set(HOST_DIRS)
     set(HOST_OBJECTS)
+    set(HOST_OBJS_RSP)
     set(LOCAL_OBJECTS)
     # LOCAL: host routines of this program alone, linked into its relocatable with the game
     if(P_LOCAL)
@@ -680,15 +726,25 @@ function(mvc2_program NAME)
         set(LOCAL_OBJECTS "$<JOIN:$<TARGET_OBJECTS:${NAME}_local>,\n>\n")
     endif()
     foreach(h ${P_HOST})
-        list(APPEND HOST_DIRS ${CMAKE_BINARY_DIR}/CMakeFiles/${h}.dir)
         list(APPEND HOST_OBJECTS $<TARGET_OBJECTS:${h}>)
+        string(APPEND HOST_OBJS_RSP "$<JOIN:$<TARGET_OBJECTS:${h}>,\n>\n")
     endforeach()
+    # gen_host reads the objects of this link, from these two lists, and no folder: an object left in the build
+    # folder by a file that was renamed or deleted would be read as if it were linked
+    # a program with a stubs_<program>.tsv and a bound_<program>.tsv in port/data has those two lists checked: a
+    # routine or an image-bound name outside them stops gen_host
+    set(HOST_LISTS)
+    if(EXISTS ${PORT}/data/stubs_${P_PROGRAM}.tsv AND EXISTS ${PORT}/data/bound_${P_PROGRAM}.tsv)
+        set(HOST_LISTS ${PORT}/data/stubs_${P_PROGRAM}.tsv ${PORT}/data/bound_${P_PROGRAM}.tsv)
+    endif()
+    file(GENERATE OUTPUT ${OUT}/gen_host_game.rsp CONTENT "$<JOIN:$<TARGET_OBJECTS:${NAME}_game>,\n>\n")
+    file(GENERATE OUTPUT ${OUT}/gen_host_host.rsp CONTENT "${HOST_OBJS_RSP}")
     add_custom_command(OUTPUT ${OUT}/host_data.c ${OUT}/host_stubs.c ${OUT}/host_defsyms.rsp ${OUT}/host_rename.txt
         COMMAND Python3::Interpreter ${PORT}/tools/gen_host.py ${GAME} ${CMAKE_NM} ${OUT}
-                ${CMAKE_BINARY_DIR}/CMakeFiles/${NAME}_game.dir ${HOST_DIRS} --program=${P_PROGRAM} --prefix=${NAME}
-                --ram-base=${MVC2_RAM_BASE} ${UNDERSCORE}
+                --game-objs=${OUT}/gen_host_game.rsp --host-objs=${OUT}/gen_host_host.rsp
+                --program=${P_PROGRAM} --prefix=${NAME} --ram-base=${MVC2_RAM_BASE} ${UNDERSCORE}
         DEPENDS ${NAME}_game ${P_HOST} $<TARGET_OBJECTS:${NAME}_game> ${HOST_OBJECTS} ${PORT}/tools/gen_host.py
-                ${PORT}/data/stub_values.tsv
+                ${OUT}/gen_host_game.rsp ${OUT}/gen_host_host.rsp ${PORT}/data/stub_values.tsv ${HOST_LISTS}
                 ${GAME}/symbols.txt ${GAME}/symbols_dc.txt ${GAME}/mvc2.sub ${GAME}/mvc2dc.sub
                 ${POINTERS}/pointers.tsv ${POINTERS}/pointers_dc.tsv
         COMMENT "Finding what the ${P_PROGRAM} program uses that nothing defines")
@@ -732,7 +788,7 @@ if(MVC2_ARCADE AND NOT PSP)
 endif()
 
 # the Dreamcast's (USA disc): the same modules with its switches, src/dc's in place of their namesakes and
-# its own beside them, but not its start-up (strt2.c) or Sega's library modules (src/dc/lib)
+# its own beside them, but not its start-up (strt2.c); src/dc/lib (Sega's library modules) was removed
 file(GLOB DC_ONLY_SOURCES ${GAME}/src/dc/*.c)
 list(REMOVE_ITEM DC_ONLY_SOURCES ${GAME}/src/dc/strt2.c)
 set(DC_SOURCES ${ARC_SOURCES})
@@ -901,6 +957,7 @@ function(mvc2_executable TARGET)
             ${PORT}/net/vs_names.c
             ${PORT}/net/net_transport.c
             ${PORT}/net/ggpo_glue.c
+            ${PORT}/net/net_session.c
             ${PORT}/net/uri_ipc.c
             ${PORT}/net/http_client.c
             ${PORT}/net/net_ui.c
@@ -918,6 +975,9 @@ function(mvc2_executable TARGET)
             ${PORT}/training/training_persist.c
             ${PORT}/training/training_dummy_rec_check.c
             ${PORT}/training/training_measure.c
+            ${PORT}/training/training_measure_input.c
+            ${PORT}/training/training_measure_setup.c
+            ${PORT}/training/training_measure_io.c
             ${PORT}/training/training_pick.c
             ${PORT}/training/training_reload.c)
         if("dc" IN_LIST ARGN)
@@ -1205,25 +1265,55 @@ if(WIN32 AND NOT NINTENDO_3DS AND NOT PSP)
             message(FATAL_ERROR \"sign_patch_manifest failed with \${_SIGN_RC}\")
         endif()
     ")
-    # the characters whose disc file has a sprite recipe (data/sprites/char_XX.txt): their PLxx_DAT.BIN in the prefix's disc
-    # folder is rebuilt from data/ when it is out of date (char_dat_build writes only when the file differs)
+    # every character outside Abyss (ids 18, 19 and 1a, out of scope): its PLxx_DAT.BIN in the prefix's disc folder is
+    # rebuilt from data/ when it is out of date (char_dat_build writes only when the file differs, and a character whose
+    # data it cannot read stops the install). A character with a sprite recipe (data/sprites/char_XX.txt) is built with it.
     install(CODE "
         if(IS_DIRECTORY \"\${CMAKE_INSTALL_PREFIX}/disc\")
             set(_DAT_EXE \"${GAME}/tools/c/build/char_dat_build.exe\")
             if(NOT EXISTS \"\${_DAT_EXE}\")
                 message(FATAL_ERROR \"\${_DAT_EXE} is missing: build tools/c first (tools/c/README.md)\")
             endif()
-            file(GLOB _DAT_RECIPES \"${GAME}/data/sprites/char_*.txt\")
-            foreach(_RECIPE IN LISTS _DAT_RECIPES)
-                get_filename_component(_DAT_NAME \"\${_RECIPE}\" NAME_WE)
+            file(GLOB _DAT_CHARS \"${GAME}/data/char_??.c\")
+            list(SORT _DAT_CHARS)
+            set(_DAT_SEEN 0)
+            set(_DAT_WRITTEN 0)
+            foreach(_DAT_CHAR IN LISTS _DAT_CHARS)
+                get_filename_component(_DAT_NAME \"\${_DAT_CHAR}\" NAME_WE)
                 string(REGEX REPLACE \"^char_\" \"\" _DAT_ID \"\${_DAT_NAME}\")
+                string(TOLOWER \"\${_DAT_ID}\" _DAT_ID)
+                if(_DAT_ID STREQUAL \"18\" OR _DAT_ID STREQUAL \"19\" OR _DAT_ID STREQUAL \"1a\")
+                    continue()
+                endif()
                 execute_process(
                     COMMAND \"\${_DAT_EXE}\" --char \"\${_DAT_ID}\" --root \"${GAME}\" --disc \"\${CMAKE_INSTALL_PREFIX}/disc\"
-                    RESULT_VARIABLE _DAT_RC)
+                    RESULT_VARIABLE _DAT_RC OUTPUT_VARIABLE _DAT_OUT)
                 if(NOT _DAT_RC EQUAL 0)
                     message(FATAL_ERROR \"char_dat_build --char \${_DAT_ID} failed with \${_DAT_RC}\")
                 endif()
+                math(EXPR _DAT_SEEN \"\${_DAT_SEEN} + 1\")
+                string(FIND \"\${_DAT_OUT}\" \"(written)\" _DAT_POS)
+                if(NOT _DAT_POS EQUAL -1)
+                    math(EXPR _DAT_WRITTEN \"\${_DAT_WRITTEN} + 1\")
+                    string(STRIP \"\${_DAT_OUT}\" _DAT_OUT)
+                    message(STATUS \"\${_DAT_OUT}\")
+                endif()
             endforeach()
+            message(STATUS \"character data: \${_DAT_SEEN} characters checked, \${_DAT_WRITTEN} rebuilt\")
+        endif()
+    ")
+    # GekkoNet's state list against the build's names (tools/c/cmd/state_list_check.c): a line of state_mod.c that names
+    # nothing in the build, or more bss than it allows that no line names, stops the install
+    install(CODE "
+        set(_SLC_EXE \"${GAME}/tools/c/build/state_list_check.exe\")
+        if(NOT EXISTS \"\${_SLC_EXE}\")
+            message(FATAL_ERROR \"\${_SLC_EXE} is missing: build tools/c first (tools/c/README.md)\")
+        endif()
+        execute_process(
+            COMMAND \"\${_SLC_EXE}\" --root \"${GAME}\" --syms \"${GEN}/dc/state_syms.txt\"
+            RESULT_VARIABLE _SLC_RC)
+        if(NOT _SLC_RC EQUAL 0)
+            message(FATAL_ERROR \"state_list_check failed with \${_SLC_RC}\")
         endif()
     ")
 endif()

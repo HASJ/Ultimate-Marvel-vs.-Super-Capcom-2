@@ -24,7 +24,7 @@
 - How: Cyclops LP Optic Blast (also as an assist); the other side snapbacks just before it lands.
 - Sources: SRK thread 27552 (post 1, 2007-08-04); the trigger list in `code-flint.md`.
 - Versions in the sources: not stated.
-- Cause: found for the desync, not for the counts. The snapback flash stops the world for 44 frames and then gives the snapped side's fighters `hit_stop = 10` (`hyper_ef_nml_move`, `src/hyper_ef.c:84-104`). `hit_stop` is read only in the fighter's own move (`src/pl_main.c:336-344`), so the beam's head and trail (`src/shl06_01.c:239-409`) keep running and keep registering hit boxes for 10 frames while their owner is frozen. Mechanism confidence: medium. The hit counts: low. `code-flint.md` also asks whether the original puts the stop on the shots too, somewhere not found.
+- Cause: found for the desync, not for the counts. The snapback flash stops the world for 44 frames and then gives the snapped side's fighters `hit_stop = 10` (`hyper_ef_nml_move`, `src/hyper_ef.c:84-104`). `hit_stop` is read only in the fighter's own move (`src/pl_main.c:312-320`), so the beam's head and trail (`src/shl06_01.c:239-409`) keep running and keep registering hit boxes for 10 frames while their owner is frozen. Mechanism confidence: medium. The hit counts: low. `code-flint.md` also asks whether the original puts the stop on the shots too, somewhere not found.
 - In our build: yes, if the mod did not touch the hit stop at the end of the flash (not re-checked in this pass).
 - The mod today: no rule about it.
 - Fix idea: as `code-flint.md`: give the same `hit_stop` to the shots of a stopped fighter, or skip `hit_stop = 10` for a fighter that owns live shots. It changes every snapback against every shot. Do not change without a reference run.

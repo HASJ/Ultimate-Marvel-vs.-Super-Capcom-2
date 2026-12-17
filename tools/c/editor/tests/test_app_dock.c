@@ -1,5 +1,5 @@
 /* Suite app_dock: the animation player, timeline strip, frame fields, folded groups, move timeline and live readout
- * (editor/app_dock.c), on withdrawn roots with no main loop.
+ * (editor/app_dock.c, app_dock_strip.c, app_dock_frame.c and app_dock_play.c), on withdrawn roots with no main loop.
  *
  * Ports:
  *   - tools/move_editor/test_editor.py: MoveEditorVerificationTests (test_10_timing_ignores_atk_flag_and_throw_box2,

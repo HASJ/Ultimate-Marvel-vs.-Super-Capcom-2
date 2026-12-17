@@ -4,7 +4,7 @@
 
 | Row | Move | Deltas | Tags | Cause |
 |-----|------|--------|------|-------|
-| `29:norm_5mk` | Juggernaut: Stand MK | hit +8, blk +8 |  | After the chain job's 5LK hit pushes Juggernaut back, the 5MK's first box (box 37, eight ticks) falls short of the dummy, and box 38 hits on the ninth active tick: eight ticks more advantage on hit and on block than the model, which counts from the first active tick. (situational, `ports/port/training/training_measure.c:979-980,1438-1439,592-628; PL29_DAT.BIN animation 8:1 rows t6 (box 37, 8 ticks) and t14 (box 38)`) |
+| `29:norm_5mk` | Juggernaut: Stand MK | hit +8, blk +8 |  | After the chain job's 5LK hit pushes Juggernaut back, the 5MK's first box (box 37, eight ticks) falls short of the dummy, and box 38 hits on the ninth active tick: eight ticks more advantage on hit and on block than the model, which counts from the first active tick. (situational, `ports/port/training/training_measure_input.c (tm_chain_press, tm_chain_out) and training_measure.c (tm_run_pass); PL29_DAT.BIN animation 8:1 rows t6 (box 37, 8 ticks) and t14 (box 38)`) |
 
 ## adv-special (4)
 
@@ -19,4 +19,4 @@
 
 | Row | Move | Deltas | Tags | Cause |
 |-----|------|--------|------|-------|
-| `29:sp_headcrush:*` | Juggernaut: Juggernaut Headcrush | act +33 | timers | The model's 6 active frames are not the whole charge. The charge runs until it has hit three times (up to seven with presses), a wall stops it before the first hit, or 80 ticks pass, then the finishing hit plays; it reaches P2 from every gap, so the harness reads the contact pass on the move's own clock (setup token contact_move): first box at 6, last box at 44 from the close gap with no extra presses (39 active), and 44 frames after the last box, the same from all three gaps. The active span grows with the gap and with each extra hit. (situational, `src/s_pl29.c:837,881,885-938; ports/port/training/training_measure.c:1891-1906`) |
+| `29:sp_headcrush:*` | Juggernaut: Juggernaut Headcrush | act +33 | timers | The model's 6 active frames are not the whole charge. The charge runs until it has hit three times (up to seven with presses), a wall stops it before the first hit, or 80 ticks pass, then the finishing hit plays; it reaches P2 from every gap, so the harness reads the contact pass on the move's own clock (setup token contact_move): first box at 6, last box at 44 from the close gap with no extra presses (39 active), and 44 frames after the last box, the same from all three gaps. The active span grows with the gap and with each extra hit. (situational, `src/s_pl29.c:837,881,885-938; ports/port/training/training_measure.c (tm_contact_move, tm_measure_job_passes)`) |

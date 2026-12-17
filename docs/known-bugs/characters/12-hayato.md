@@ -26,7 +26,7 @@ None documented. (Dropped: "Azn Mandoo unblockable after an aerial Plasma Field"
 - Conditions: the Plasma Field (QCB+KK, `com_field`, also in the air) must hit. For the flash he cannot use the Plasma Field, Variable Attack or Variable Combination again, cannot DHC while the timer shows, cannot switch out by himself (Joo); a Variable Counter switches him out and ends it. Corner or midscreen: not stated.
 - Sources: GameFAQs 7409 (Johnny Foodmaster, "either version (DC or Arcade)"), 7603 (Kao Megura), 14001 (bahmat), 22636 (Heat Clarense), 7546 (JChristopher); wiki Hayato ("free supers for about 8 seconds"); Joo (section S. Hayato item 48).
 - What ends it in the original: the timer above the super meter.
-- Against PDS: the mod made the Plasma Field an exempt install (`pds_exempt_installs`, `src/pl_pds.c:56`, `PDS_INST_HAYATO_FIELD`): while it runs his moves keep every property, but their uses still count and damage still falls 80% per repeat; the 22nd use deals 1% and frees the opponent. Hyper combo hits are never counted (`pl_pds_on_hit`, `src/pl_pds.c:383`), so a string of hypers is limited only by the hyper combo damage table. So the Plasma Combo repeats at most about 21 times, and hypers are free of PDS.
+- Against PDS: the mod made the Plasma Field an exempt install (`pds_exempt_installs`, `src/rules/pds_exempt_installs.h`, `PDS_INST_HAYATO_FIELD`): while it runs his moves keep every property, but their uses still count and damage still falls 80% per repeat; the 22nd use deals 1% and frees the opponent. Hyper combo hits are never counted (`pl_pds_on_hit`, `src/pl_pds.c:383`), so a string of hypers is limited only by the hyper combo damage table. So the Plasma Combo repeats at most about 21 times, and hypers are free of PDS.
 - Recommendation: **keep**: the install is the move's design and the mod already chose to exempt it. Whether repeated hypers need a limit is the user's balance call.
 
 ### 12-I2 Joo's Hayato08: LP Plasma x N (Roll)
@@ -61,7 +61,7 @@ None documented. (Dropped: "Azn Mandoo unblockable after an aerial Plasma Field"
 - Sources: Joo (joo-system.md section S. Hayato item 46, bug list line 509); wiki Hayato (section 1).
 - Versions in the sources: not stated.
 - Cause: found in the mod's notes, not by this research: the stock game gave the ground recovery lock only in the routine of the chain's next attack (`chain08_atck`, `src/s_pl12.c:1748`), on each frame while it ran. The knock-away hit (row `0x4a`, `pl12_at_chain_11`) alone ended in a soft knockdown. Confidence: high (the mod's own rule comment, `src/pl_bounce.c:232, 240`).
-- In our build: no for the extra-LP dependence: `ground_hit_rules[]` and `air_hit_rules[]` (`src/pl_bounce.c:232, 240`) give row `0x4a` a hard knockdown on the hit itself.
+- In our build: no for the extra-LP dependence: `ground_hit_rules[]` (`src/rules/ground_hit_rules.h`) and `air_hit_rules[]` (`src/rules/air_hit_rules.h`) give row `0x4a` a hard knockdown on the hit itself.
 - The mod today: covered (docs/balance/capcom/hayato.md, first entry, 2026-12-14).
 - Fix idea: none.
 - Recommendation: **covered**: the mod's rule. The corner-carry OTG from hit 6 is unchanged and not a bug.

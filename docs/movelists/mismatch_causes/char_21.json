@@ -1,7 +1,7 @@
 {
  "21:sp_blitz:*": {
   "cause": "The measurement is the whiffed rush from the wide gap (note far_whiff); before, its active time was the cinematic of the hit (69). The rush has its box for 15 ticks and the model counts 32 box rows. The reason is not known.",
-  "source": "ports/port/training/training_measure.c:1662-1690",
+  "source": "ports/port/training/training_measure.c (tm_measure_job_passes, the far whiff pass)",
   "kind": "residual"
  },
  "21:sp_break:*": {

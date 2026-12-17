@@ -8,6 +8,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "../env/host_env.h"
+
 #define WAYS 256
 
 float __real_nlSin(int ang);
@@ -29,7 +31,7 @@ static int memo_on = -1;
 
 static int on(void) {
     if (memo_on < 0) {
-        const char* e = getenv("MVC2_TRIGMEMO");
+        const char* e = host_env_str("MVC2_TRIGMEMO");
         memo_on = e == NULL || atoi(e) != 0;
     }
     return memo_on;

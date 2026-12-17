@@ -113,6 +113,17 @@ static void test_special_name_properties_and_measure_hints(void)
     e = set_s(&had, over, "distance", "far", NULL);
     CHECK_STR_EQ(e, "distance must be one of close, mid (or empty)");
     free(e);
+    /* a setup holds only the tokens the harness reads (training_measure_fmt.h): a typo is refused and the field is not changed */
+    e = set_s(&had, over, "setup", "close,airr:12", &ch);
+    CHECK_STR_EQ(e, "setup: unknown setup token airr:12");
+    CHECK(!ch);
+    free(e);
+    e = set_s(&had, over, "setup", "air:", &ch);
+    CHECK_STR_EQ(e, "setup: setup token air: has no value");
+    CHECK(!ch);
+    free(e);
+    SAME(over, "{\"moves\": {\"sp_hadou\": {\"name\": \"Fireball\", \"properties\": [\"Foo\", \"Bar\"], "
+               "\"measure\": {\"LP\": {\"distance\": \"mid\", \"setup\": \"air:3\"}}}}}");
     {
         const char *fields[4] = {"name", "properties", "distance", "setup"}; /* emptied fields leave nothing behind */
         for (int i = 0; i < 4; i++) free(set_s(&had, over, fields[i], "", NULL));

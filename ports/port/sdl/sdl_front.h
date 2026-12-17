@@ -143,6 +143,9 @@ static inline SDL_GameController* pad_open_added(const SDL_Event* e) {
 
 #endif
 
+/* start.c: the command line the cli_ readers answer from (host-only: outside the game id, so not in naomi_host.h) */
+void cli_save_args(int argc, char** argv);
+
 /* in the renderer's logical coordinates */
 static inline void render_at(SDL_Renderer* r, SDL_Texture* t, int x, int y, int w, int h) {
 #ifdef MVC2_SDL3

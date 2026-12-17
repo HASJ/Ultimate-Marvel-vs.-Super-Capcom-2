@@ -6,10 +6,12 @@
 #define PATCH_DLL_H
 
 #include <stddef.h>
+#include <stdint.h>
 #include "naomi_host.h"
 
 const char* patch_dll_default_id(void);
 const char* patch_dll_active_id(void);
+void patch_dll_image(uintptr_t* lo, uintptr_t* hi);
 const char* patch_dll_overlay_dir(void);
 
 int patch_dll_verify_dir(const char* patch_dir, const char* expected_patch_id, char* err, size_t err_cap);

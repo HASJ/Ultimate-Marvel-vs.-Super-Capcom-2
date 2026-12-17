@@ -3,7 +3,7 @@
 Three programs in `tools/c` make new sprites for a character and put them in the game's character file: out of the
 sprites it has, or from pictures drawn by hand as PNG files. They were written for Morrigan's Diagonal Soul Fist (her
 upper body turned 30 and 60 degrees), grew for the follow-up to Akuma's Gou Shoryuken (first six poses put together
-from parts of several sprites, now hand-drawn pictures read from PNG files) and work for any character. Their options are listed in `tools/c/README.md`; this page is how to use them together.
+from parts of several sprites, now hand-drawn pictures read from PNG files) and work for any character. Their options are listed in `tools/c/docs/cmd/sprite_export.md`, `tools/c/docs/cmd/sprite_import.md` and `tools/c/docs/cmd/char_dat_build.md`; this page is how to use them together.
 
 | Program | What it does |
 | --- | --- |
@@ -66,10 +66,10 @@ are for a change of pose: one part of the body turned while the rest stays, or a
 6. **Use the sprites.** An animation row in `data/char_XX.c` names a sprite by number. Copy the animation, put the new
    numbers in, add it to the group's table, and run `char_dat_build` again. The game reads animations from the disc
    file, not from the compiled `data/char_XX.c`, so the file must be rebuilt after every edit of either.
-   `cmake --install` does it for every character that has a recipe, when the prefix has a `disc` folder.
+   `cmake --install` does it for every character outside Abyss, when the prefix has a `disc` folder.
 
 7. **See it in the game.** A measurement run draws no frames; `MVC2_MEASURE_SHOT=1,130` with `MVC2_SHOT=1,2,...,130`
-   saves every tick of the move as `shot_n.bmp` (`ports/README.md`). Morrigan's Diagonal Soul Fist (`dsoul_init` in
+   saves every tick of the move as `shot_n.bmp` (`ports/docs/measuring.md`). Morrigan's Diagonal Soul Fist (`dsoul_init` in
    `src/s_pl03.c`, shot type 2 in `src/shl03_00.c`) is the worked example of a move that uses new sprites and turns its
    shot with `rot[2]`.
 

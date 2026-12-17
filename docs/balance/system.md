@@ -31,6 +31,7 @@ The changes this mod has made to the rules every character plays by. What one ch
 ## Round start
 
 - [x] After the entrances, the point fighters can walk, crouch, jump, hold guard and dash on the ground or in the air during the READY and FIGHT calls. Attacks, specials, super jumps and flight unlock when the fight begins (`CTRL_READY`)
+- [x] Every round start and every training restart clear the mod's per-fighter state: the hop, dash slide, reverse beat, PDS and PBGC fields of the fighter, from `hop_stop_cnt` to the end of `PLAYER_WORK` (`pl_mod_fighter_init` in `src/pl_mod.c`, called by `pl_work_set` in `src/pl_sub.c`). A leftover timer no longer crosses a restart. A tag or an assist does not clear them
 
 ## Guard
 
@@ -42,10 +43,10 @@ The changes this mod has made to the rules every character plays by. What one ch
   - Hits guarded while it runs do not start it again
   - A hit taken by the auto guard never starts it
 - Pushblock is unchanged, pushblock guard cancel (PBGC) included. How both work is written down in HOW_THE_GAME_WORKS.md, Pushblock
-- [x] PBGC frames: when a pushblock ends with guard stun left from a blow guarded during the push, the first move started in the next 10 frames (the push's last frame included) is invincible, to hits and throws, for its first 6 frames (`pbgc_action_ck`, `guard_back_tick`, `src/pl_main.c`)
+- [x] PBGC frames: when a pushblock ends with guard stun left from a blow guarded during the push, the first move started in the next 10 frames (the push's last frame included) is invincible, to hits and throws, for its first 6 frames (`pbgc_action_ck`, `guard_back_tick`, `src/pl_pbgc.c`)
   - A move is a normal, a command normal, a special, a hyper combo, a throw, a jump, a super jump or a dash; guarding, walking and crouching leave the window open, and being hit or thrown closes it
   - The hit stun bar by the opponent's combo count shows it in violet: it fills during a push that will end in a PBGC and reads PBGC OK in the window
-- [x] Red Pushblock (Red Advancing Guard): LP+HP and a kick, where a pushblock could be asked for, costs a gauge level (144), paid when the push starts; with less it is an ordinary pushblock (`guard_back_start`, `src/pl_main.c`)
+- [x] Red Pushblock (Red Advancing Guard): LP+HP and a kick, where a pushblock could be asked for, costs a gauge level (144), paid when the push starts; with less it is an ordinary pushblock (`guard_back_start`, `src/pl_pbgc.c`)
   - It pushes every opposing fighter on screen, the point and its assists, away from the defender, twice as far as a pushblock: about 707 units on the ground and 270 in the air, over the pushblock's 28 frames
   - The screen's edge still stops a fighter: a cornered defender's Red Pushblock drives the point to the far edge, about 570 units away
   - Its guard wave is red
@@ -53,7 +54,7 @@ The changes this mod has made to the rules every character plays by. What one ch
 ## Assists
 
 - [x] Both assists can be called in one combo
-- [x] Both assists can be called at the same time. Each then waits at least 3 seconds (180 frames) after it leaves before it can be called again (`pl_assist_out_lockout`, `src/pl_team.c`)
+- [x] Both assists can be called at the same time. Each then waits at least 3 seconds (180 frames) after it leaves before it can be called again (`pl_assist_out_lockout`, `src/pl_tag.c`)
 - [/] Calls during a super jump
   - [x] During a combo, at no cost (`partner_ck`, `src/pl_com.c`)
   - [] Outside a combo, for 25%: not in the code, which still refuses the call
@@ -74,10 +75,26 @@ The changes this mod has made to the rules every character plays by. What one ch
   - [x] The point has to be free: not hit, thrown, knocked down, dizzy, tagging or in guard stun, and not while the opponent is in the flying screen. The partner has to be on the screen, unhurt and not leaving
   - [x] The entry spark is blue: the variable counter's spark, tinted, without its green ring
   - [x] The fighter that was on point stays on the screen, and can be hit, for 2 seconds after it reaches neutral. Then it leaves
-  - [x] It is locked out for 2 more seconds. If the combo is still going it can be called once more as an assist, but not actively tagged back in
+  - [x] After leaving, it is locked out for 2 more seconds. If the combo is still going it can be called once more as an assist, but not actively tagged back in
   - [x] With both assists called, only one of them can be actively tagged in
   - [x] An assist called later in the same combo can be actively tagged into
   - [x] During a throw: once the thrower can active tag again, a second press tags in the assist it called, for the usual 50%
+  - [x] Delayed Assist Tag (DAT)
+    - [x] After an active tag, press the same assist button again to return control to the previous point while that fighter is still on screen and eligible for an active tag. Each active tag allows one return (`active_tag_kind`, `src/pl_tag.c`)
+    - [x] A press during the point fighter's own super flash is kept until play resumes. The previous point must still be eligible when the flash ends (`pl_active_tag_flash_input`, `src/pl_tag.c`)
+    - [x] Returning control costs another 50% meter (`change_active_tag`, `src/pl_tag.c`)
+    - [x] The assist that gives control back stays vulnerable on screen for 4 seconds after reaching neutral, 2 seconds longer than an ordinary active tag (`pl_active_tag_out_frames`, `src/pl_tag.c`)
+  - [x] Super tag: pressing a partner's assist button in the middle of the point's hyper combo, while that partner is off the screen, brings the partner in as the point (`pl_super_tag_ck`, `src/pl_tag.c`, asked from `pl_wait_com_ck`, `src/pl_act.c`)
+    - [x] Costs 100%, on top of what the hyper combo cost: not possible with less (`SUPER_TAG_COST`, `change_super_tag`, `src/pl_tag.c`)
+    - [x] A press during the hyper combo's own flash is kept until play resumes, as for a Delayed Assist Tag (`pl_active_tag_flash_input`, `src/pl_tag.c`). A dead partner's button calls the other partner. Both assist buttons together are the team hyper combo's, not a super tag
+    - [x] The point has to be free as for an active tag (not while the opponent is in the flying screen) and in a hyper combo of its own, not a team hyper combo. The partner has to be alive, off the screen, not waiting out an assist or tag lockout, not already called, and not actively tagged out in the same combo (`super_tag_ok`, `src/pl_tag.c`). A partner already on the screen as an assist is an active tag, as before
+    - [x] The whole game freezes for 6 frames (`SUPER_TAG_FREEZE`, `include/pl_tag.h`: half the counter tag's) with the camera still and the screen's colours not inverted. Buttons pressed during the freeze are kept as in the counter tag's. The incoming fighter's portrait shows during the freeze (see the counter tag's entry)
+    - [x] The partner then runs in from the screen edge behind the point, in view, with its dash animation at twice its walking speed (`SUPER_TAG_RUN_SPEED`, `src/pl_tag.c`), and has full control standing 20 frames after the freeze (`SUPER_TAG_RUN`, `include/pl_tag.h`). It reuses the counter tag's entry (`tag_partner_enter`, `act_change_counter_tag`, `pl_counter_tag_partner_frame`, `src/pl_tag.c`)
+      - [x] It can be hit, thrown and pushed from the first frame: the counter tag's invulnerability does not apply (`pl_counter_tag_invuln_ck`, `src/pl_tag.c`). A hit ends the lock
+      - [x] Until the control it cannot attack, use specials, throw or call partners. It may block, jump and super jump, which end the run
+      - [x] The camera stays on the old point while the partner runs in
+    - [x] The old point finishes its hyper combo as a non-point, then stays on the screen vulnerable for 2 seconds after reaching neutral and leaves, locked out for 2 more seconds, as after an active tag (`change_super_tag`, `src/pl_tag.c`). It cannot be actively tagged back in the same combo. No Delayed Assist Tag return is offered. The combo count goes on with the new point
+    - [x] It does not use up the counter tag's once-a-match allowance for the partner and does not start the counter tag's wait. The entry spark is the active tag's blue
 
 ## Counter-tag
 
@@ -93,9 +110,10 @@ The changes this mod has made to the rules every character plays by. What one ch
   - [x] Not while the fighter is held by a throw or any other capture, through the hold and the float or fall after it until it recovers. Not while the opponent's point is in the flying screen or a hyper's freeze
     - [x] Except Magneto's Hyper Grav: from the magnet's hit through the hold and the drag, the held side may counter-tag. The partner comes in and is the point. The held fighter stays caught until the magnets let go, then leaves as any tagged-out point does
     - [x] Hyper Grav's hold cannot be mashed out of: it always lasts its 64 frames
-- [x] The entry, counted from the activation (`COUNTER_TAG_*`, `include/pl_sub.h`)
+- [x] The entry, counted from the activation (`COUNTER_TAG_*`, `include/pl_tag.h`)
   - [x] Frames 0 to 12: the whole game freezes with the screen's colours inverted. The camera stands still
     - Buttons pressed during the freeze are kept (the stick is not) and come out on the first frame after it, so the attacker's next chain link, special or jump cancel still happens. A button held through the freeze is not counted twice
+    - The incoming fighter's own portrait, the picture the game shows beside a hyper combo's flash, shows on its player's side of the screen for the freeze, a third of the screen's height, with the slanted edge it has toward the middle, and fades out over its last frames (`pl_tag_portrait_show`, `src/pl_tag.c`). It is the first picture of the fighter's picture file (`PLxx_FAC.BIN`, read with the fighter when the fight loads and kept in its data buffer), put into the texture the hyper flash's picture uses (`pl_pic_send`, `src/sel_sub.c`), so it costs no memory and no file read. The super tag shows it too
   - [x] Frames 13 to 32: the partner is away, off the screen behind the point, hidden, and it cannot be hit, thrown or pushed
   - [x] Frames 33 to 49: it walks in from the edge of the screen with its forward dash animation at its own walking speed, and stops about a body width short of the opponent's point. The air entries fall in: from 192 dots to 140 at the incoming height, from 320 to 270 at super jump height
     - It may block, jump and super jump (the air entries: air guard only), and nothing else
@@ -111,7 +129,7 @@ The changes this mod has made to the rules every character plays by. What one ch
 
 ## Bounces and knockdowns
 
-- [/] Ground bounces and wall bounces, given to single hits by a table: `bounce_rules[]` in `src/pl_bounce.c`, edited in the move editor
+- [/] Ground bounces and wall bounces, given to single hits by a table: `bounce_rules[]` in `src/pl_bounce.c`, its rows in `src/rules/bounce_rules.h`, edited in the move editor
   - [x] A row names a character's hit and gives it a ground bounce, a wall bounce or a forced one of either. It can ask for an airborne opponent, set the height of the rebound and keep the hit from starting the flying screen
   - [x] One ground bounce a combo for each fighter. A forced ground bounce bounces again
     - [x] A later hit of the move whose ground bounce is in flight bounces again, so a move of several hits keeps its bounce (`gb_keep`, `src/pl_bounce.c`)
@@ -121,11 +139,11 @@ The changes this mod has made to the rules every character plays by. What one ch
     - Later wall-bounce hits follow their knock-back into a soft knockdown, with no wall-hit reaction
   - [x] A bounce is spent only when the opponent bounces: a launch that lands before the wall, or is interrupted, spends nothing
   - [x] A bounce ends in a soft knockdown: no air recovery on the way, and the ground recovery when the opponent lands
-  - [x] `hard_down_rules[]`: a bounce that ends in a hard knockdown, and that can drive the opponent to the floor faster than the usual 5 dots a frame
-  - [x] `launch_rules[]`: the speed a wall-bounce hit throws the opponent at, when the hit's own knock-back is weaker. The opponent bounces only if the arc reaches the wall
-  - [x] `soft_down_rules[]`: a hit that keeps its own launch and ends in a soft knockdown, with no bounce
-  - [x] `catch_bounce_rules[]`: a throw whose release bounces the opponent
-  - [x] `air_hit_rules[]` and `ground_hit_rules[]`: what a hit does to an opponent in the air, or standing or crouching, where that differs from its hit row: a soft or hard knockdown, and the launch angle and power. A row is for the light version of the move, the heavy one or both. An opponent lying down takes neither (`hit_rule_find`, `src/pl_bounce.c`)
+  - [x] `hard_down_rules[]` (rows in `src/rules/hard_down_rules.h`): a bounce that ends in a hard knockdown, and that can drive the opponent to the floor faster than the usual 5 dots a frame
+  - [x] `launch_rules[]` (rows in `src/rules/launch_rules.h`): the speed a wall-bounce hit throws the opponent at, when the hit's own knock-back is weaker. The opponent bounces only if the arc reaches the wall
+  - [x] `soft_down_rules[]` (rows in `src/rules/soft_down_rules.h`): a hit that keeps its own launch and ends in a soft knockdown, with no bounce
+  - [x] `catch_bounce_rules[]` (rows in `src/rules/catch_bounce_rules.h`): a throw whose release bounces the opponent
+  - [x] `air_hit_rules[]` (rows in `src/rules/air_hit_rules.h`) and `ground_hit_rules[]` (rows in `src/rules/ground_hit_rules.h`): what a hit does to an opponent in the air, or standing or crouching, where that differs from its hit row: a soft or hard knockdown, and the launch angle and power. A row is for the light version of the move, the heavy one or both. An opponent lying down takes neither (`hit_rule_find`, `src/pl_bounce.c`)
     - The rows: Akuma's light dive (in the air, hard), Hayato's chained knock away (both tables, hard) and the last hit of Captain Commando's Captain Sword (both tables, hard)
   - [x] Not on snapbacks, dizzies, holds and the training sandbag reaction
   - [x] Training shows the combo's spent bounces as `GB` and `WB`
@@ -171,17 +189,17 @@ The changes this mod has made to the rules every character plays by. What one ch
 
 - [x] Reverse beat, for every character: a string may cancel any normal into any other not yet used in it, heavier into lighter too, on hit or block, at the game's usual chain timing (`pl_nml_atck_ck`, `src/pl_act.c`)
   - [x] On the ground and in the air, in every jump (normal jump, super jump, flight, air dash)
-  - [x] Each normal once a string. Forward or back does not make a plain normal a new one, nor up or down in the air. A command normal is a normal of its own (`rbeat_cmd_nmls[]`, `src/pl_com.c`), and in a string it cancels on hit or block even where its frames forbid a cancel
+  - [x] Each normal once a string. Forward or back does not make a plain normal a new one, nor up or down in the air. A command normal is a normal of its own (`rbeat_cmd_nmls[]` in `src/pl_com.c`, its rows in `src/rules/rbeat_cmd_nmls.h`), and in a string it cancels on hit or block even where its frames forbid a cancel
   - [x] Every chain of the original game still works: a light button gives what the chain table gives, else the medium once a light of that kind is in the string
-  - [x] Damage penalty: after a cancel into a lighter normal on hit, every later hit of that combo does a percent of its damage, after the game's own scaling: 80% for a character whose original chain has all six normals, 5% less per normal short of six (75% for five, 65% for light > medium > heavy, 60% for light into medium or heavy only; an air string reads its own jump's chain, normal jump or super jump, so it is free of the ground chain's scaling unless the air chain is limited too; `RBEAT_DEFAULT_PCT`, `RBEAT_CHAIN_STEP_PCT`, `rbeat_chain_len[]`)
+  - [x] Damage penalty: after a cancel into a lighter normal on hit, every later hit of that combo does a percent of its damage, after the game's own scaling: 80% for a character whose original chain has all six normals, 5% less per normal short of six (75% for five, 65% for light > medium > heavy, 60% for light into medium or heavy only; an air string reads its own jump's chain, normal jump or super jump, so it is free of the ground chain's scaling unless the air chain is limited too; `RBEAT_DEFAULT_PCT`, `RBEAT_CHAIN_STEP_PCT`, `rbeat_chain_len[]`, its rows in `src/rules/rbeat_chain_len.h`)
   - [x] A ground command normal that leaves the ground (Guile's 4LK and 4HK) cancels into an air normal not yet used
   - [x] On trial: a press that would give a normal already used is dropped, and the next button held with it is tried (`RBEAT_DROP_USED`)
-  - [x] Per character in the move editor: the penalty's percent, or off (`rbeat_rules[]`). The table is empty, so everyone has the percent their chain gives
-- [x] Chains can be turned off per character in the move editor (`chain_off_rules[]`). The table is empty
-- [x] Normal-into-normal cancel rules per move (`nml_cancel_rules[]`, `src/pl_com.c`): a normal with at least one row cancels only into the normals its rows list, in place of its chain table. The table is empty
+  - [x] Per character in the move editor: the penalty's percent, or off (`rbeat_rules[]` in `src/pl_com.c`, its rows in `src/rules/rbeat_rules.h`, written by `c_data_save_rbeat_rules`). The table is empty, so everyone has the percent their chain gives
+- [x] Chains can be turned off per character in the move editor (`chain_off_rules[]` in `src/pl_com.c`, its rows in `src/rules/chain_off_rules.h`, written by `c_data_save_chain_off_rules`). The table is empty
+- [x] Normal-into-normal cancel rules per move (`nml_cancel_rules[]` in `src/pl_com.c`, its rows in `src/rules/nml_cancel_rules.h`): a normal with at least one row cancels only into the normals its rows list, in place of its chain table. The table is empty
   - [x] A normal can be used once a string, so a rule cannot loop A into B into A
-- [x] From limits (`nml_from_rules[]`): a normal with at least one row can be cancelled into only from the moves its rows list, on every cancel path. A start from neutral is never limited. The table is empty
-- [x] Jump, special and hyper cancels given to single moves by a table: `cancel_rules[]` in `src/pl_com.c`, edited in the move editor
+- [x] From limits (`nml_from_rules[]` in `src/pl_com.c`, its rows in `src/rules/nml_from_rules.h`, written by `c_data_save_nml_from_rules`): a normal with at least one row can be cancelled into only from the moves its rows list, on every cancel path. A start from neutral is never limited. The table is empty
+- [x] Jump, special and hyper cancels given to single moves by a table: `cancel_rules[]` in `src/pl_com.c`, its rows in `src/rules/cancel_rules.h` (included between the table's braces; `c_data_save_cancel_rules` writes that file), edited in the move editor
   - [x] A row names a normal or a special move and what it cancels into: a jump, special moves, hyper combos
   - [x] A special's row counts for all its strengths, or for the ones the row names
   - [x] A jump cancel gives a normal jump on `8` and a super jump on a super jump input
@@ -200,12 +218,12 @@ The changes this mod has made to the rules every character plays by. What one ch
     5. Grounded hitstun ends immediately. In the air the opponent can tech immediately or wait.
     - Only launches, push-backs and bounces are touched. A freeze, a shock, a dizzy, a curse, a snapback, a hold or a knock-out keeps what it does
   - [x] The floor: a use whose damage would go under 1% (the 22nd) deals 1% and frees the opponent at once, whatever the move's free uses
-  - [x] Exempt installs: while the attacker is in one, its moves lose no property. The uses still count and the damage still falls, so the steps come at once when the install ends (`pds_exempt_installs`). The list has Hayato's Plasma Field
+  - [x] Exempt installs: while the attacker is in one, its moves lose no property. The uses still count and the damage still falls, so the steps come at once when the install ends (`pds_exempt_installs` in `src/pl_pds.c`, its rows in `src/rules/pds_exempt_installs.h`). The list has Hayato's Plasma Field
   - [x] Training's combat readouts list the combo's counted moves under the attacker's: uses, damage percent, step and what the latest use lost
-  - [x] PDS counts every non-hyper hit row by default. The move editor adds exempt rows to `pds_rules` in `src/pl_pds.c`. The list starts empty.
+  - [x] PDS counts every non-hyper hit row by default. The move editor adds exempt rows to `pds_rules` in `src/pl_pds.c` (its rows are in `src/rules/pds_rules.h`). The list starts empty.
   - [x] Air recovery follows the usual automatic timing before deterioration and on S1, the first hitstun cut. It always uses neutral recovery, even with a direction held (`pds_strip_is_auto`, `pl_pds_tech_fly_ck`).
   - [x] At step 3, S2, S3 and step 5, press LP, LK, HP or HK to recover when the bar fills. Hold any of the eight directions to steer or leave the stick neutral for normal recovery. S1 takes precedence over an earlier step 3.
-  - [x] A small translucent hitstun bar under the hit counter shows TECH OK when ready and D-TECH OK when direction is available (`ef12_bar_draw`, `src/ef12.c`).
+  - [x] A small translucent hitstun bar under the hit counter shows TECH OK when ready and D-TECH OK when direction is available (`ef12_bar_draw`, `src/ef12_bar.c`).
   - [x] The hit counter's number turns grey for a combo the victim could have teched out of by hand: a hit landed while its manual air tech was open (`missed` in `pl_pds_on_hit` and `pl_pds_combo_techable`, `src/pl_pds.c`; drawn by `ef12_disp`, `src/ef12.c`, with a grey copy of the counter's colour texture that `obj_col_grey_make`, `src/tex_load.c`, loads after dm00's on the port; the Dreamcast build dims the counter's colour instead). The grey stays until the next combo's count starts. A "?" after HIT, in HIT's colour (dm00's object 43), fades in from invisible over the 120 frames (`EF12_ASK_FRAMES`) the combo goes on after it turned grey, and holds where it got to once the combo ends. A hit while the recovery is still automatic (before deterioration, or S1) does not count.
 
 ## Hit properties

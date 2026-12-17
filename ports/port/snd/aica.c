@@ -13,6 +13,7 @@
 #include <arm_acle.h>
 #endif
 
+#include "../env/host_env.h"
 #include "naomi_host.h"
 #include "aica.h"
 #include "aica_dsp.h"
@@ -1732,7 +1733,7 @@ void aica_dump(void (*log)(const char* fmt, ...)) {
         }
         log("  ring at %X: %u words not 0, %u with exponent >= 11; efreg %d %d %d %d", rb, nz, z6, dsp.efreg[0], dsp.efreg[1],
             dsp.efreg[2], dsp.efreg[3]);
-        if (getenv("MVC2_DSPDUMP")) {
+        if (host_env_str("MVC2_DSPDUMP")) {
             for (i = 0; i < (uint32_t)dsp_last; i++) {
                 uint32_t o = 0x3400 + i * 16;
                 log("  step %3u: %04X %04X %04X %04X", i, reg16(o), reg16(o + 4), reg16(o + 8), reg16(o + 12));

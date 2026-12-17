@@ -1,5 +1,5 @@
 /* c_data_save.c: the _fmt_* helpers and the writers of data/hit_XX.c, frame_boxXX.c, hit_dtXX.c and char_XX.c from
- * c_data.py. Each writer builds the text of "\n".join(lines) and writes it with write_text (so \n becomes \r\n). */
+ * c_data.py. Each writer builds the text of "\n".join(lines) and writes it with cd_write_text (the line ends its file has now; LF for a new file). */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -214,6 +214,18 @@ static void put_name_line(StrBuf *o, const CharSourceData *d, const char *what)
     sb_printf(o, "): %s\n", what);
 }
 
+/* the header comment of hit_XX.c, frame_boxXX.c and hit_dtXX.c: the file's own text when c_data_load_character kept
+   one (the explanation of its columns), else the fixed name line and "Edited by Move Property Editor" */
+static void put_header(StrBuf *o, const CharSourceData *d, const char *kept, const char *what)
+{
+    if (kept && *kept) {
+        sb_printf(o, "/*%s*/\n", kept);
+        return;
+    }
+    put_name_line(o, d, what);
+    sb_puts(o, "   Edited by Move Property Editor (mvc2-naomi-dc/tools/move_editor). */\n");
+}
+
 static char *write_file(const char *root, const char *prefix, const CharSourceData *d, const StrBuf *o)
 {
     StrBuf name;
@@ -234,8 +246,7 @@ char *c_data_save_hit_c(const char *root, const CharSourceData *d)
     char *path;
     static const char *const st_names[4] = {"PUSH_BOX+STANCE_STAND", "PUSH_BOX+STANCE_CROUCH", "PUSH_BOX+STANCE_AIR", "PUSH_BOX+STANCE_DOWN"};
     sb_init(&o);
-    put_name_line(&o, d, "the boxes (HIT_BOX, 8 bytes).");
-    sb_puts(&o, "   Edited by Move Property Editor (mvc2-naomi-dc/tools/move_editor). */\n");
+    put_header(&o, d, d->hit_header, "the boxes (HIT_BOX, 8 bytes).");
     sb_puts(&o, "#include \"player.h\"\n");
     sb_puts(&o, "\n");
     sb_puts(&o, "const HIT_BOX hit_");
@@ -286,8 +297,7 @@ char *c_data_save_frame_box_c(const char *root, const CharSourceData *d)
     StrBuf o;
     char *path;
     sb_init(&o);
-    put_name_line(&o, d, "the frame boxes (FRAME_BOX, 16 bytes).");
-    sb_puts(&o, "   Edited by Move Property Editor (mvc2-naomi-dc/tools/move_editor). */\n");
+    put_header(&o, d, d->frame_box_header, "the frame boxes (FRAME_BOX, 16 bytes).");
     sb_puts(&o, "#include \"player.h\"\n");
     sb_puts(&o, "\n");
     sb_puts(&o, "const FRAME_BOX frame_box_");
@@ -335,8 +345,7 @@ char *c_data_save_hit_dt_c(const char *root, const CharSourceData *d)
     char *path;
     int64_t last_nonempty = 0, write_count;
     sb_init(&o);
-    put_name_line(&o, d, "the attacks (HIT_DATA, 0x1c bytes).");
-    sb_puts(&o, "   Edited by Move Property Editor (mvc2-naomi-dc/tools/move_editor). */\n");
+    put_header(&o, d, d->hit_dt_header, "the attacks (HIT_DATA, 0x1c bytes).");
     sb_puts(&o, "#include \"player.h\"\n");
     sb_puts(&o, "#include \"hit_equ.h\"\n");
     sb_puts(&o, "\n");
@@ -357,6 +366,7 @@ char *c_data_save_hit_dt_c(const char *root, const CharSourceData *d)
         StrBuf cs;
         if (i >= (int64_t)d->hit_data.n) util_die("IndexError: hit_data[%lld]", (long long)i);
         hd = &d->hit_data.v[i];
+        cd_comment_check("hit data", d->char_id, hd->comment);
         snprintf(idhex, sizeof idhex, "%02llx", (long long)i);
         sb_init(&cs);
         {

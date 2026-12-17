@@ -51,7 +51,11 @@
 #include <time.h>
 #endif
 
+#include "../env/host_env.h"
 #include "naomi_state.h"
+#ifdef _WIN32
+#include "patch_dll.h"
+#endif
 
 #if defined(__ARM_NEON) || defined(__ARM_NEON__)
 #include <arm_neon.h>
@@ -153,7 +157,7 @@ static void add_kept(void* p, size_t n, const char* name, int live) {
 }
 
 static void add_ram(int live) {
-    const char* e = getenv("MVC2_STATE_RAM");
+    const char* e = host_env_str("MVC2_STATE_RAM");
     if (e == NULL || strcmp(e, "all") == 0) {
         add_kept(HOST_RAM(SH4_RAM_BASE), host_ram_size, "ram", live);
         ram_all = 1;
@@ -219,13 +223,24 @@ static const STATE_SYM* sym_find(const STATE_SYM* list, unsigned n, uint32_t id)
    Every bss variable the list doesn't mention is kept anyway, without a checksum. That way a variable added or
    renamed in the decomp after the list was made is still saved. A line for a variable this build doesn't have is
    ignored. A range is cut at the next variable (padding differs by host), and any bytes past a variable's last line
-   are kept too. A bad line, or a range outside its variable or main RAM, rejects the whole list */
-enum { STATE_MIN_MOST = 4 << 20 };  /* cap on the ranges' total (all the game's data is less) */
+   are kept too. A bad line, or a range outside its variable or main RAM, rejects the whole list.
+   The supplement (state_mod.c) follows the list and has two verbs, each naming a whole variable by its text
+   "KIND:MODULE:NAME#RANK" (the text state_syms.py hashes into the id; KIND is b or d):
+     mod skip TEXT      never kept
+     mod sum TEXT       kept and checksummed whole (sym ID 0 SIZE)
+   A line that names nothing in this build, or a variable the list (or an earlier line) already names, rejects the
+   list, and the log quotes it. */
+
+/* The ranges' total may not pass the program's own data and bss (and main RAM, when the list has "ram" lines): no
+   list of its variables keeps more than the program has, and a new static buffer in src/ raises it by itself.
+   min_cap is set at the start of min_read, and min_why says what min_add refused. */
+static size_t min_cap;
+static const char* min_why;
 
 /* The list's text: the built-in one (state_min.c) if MVC2_STATE_MIN is unset, a file's if it names one, NULL for
    MVC2_STATE_MIN=all (save the whole state). Sets *bad if the file can't be read. The caller frees it */
-static char* min_lines(int* bad) {
-    const char* path = getenv("MVC2_STATE_MIN");
+static char* min_base_lines(int* bad) {
+    const char* path = host_env_str("MVC2_STATE_MIN");
     char* text = NULL;
     FILE* f;
     long n = -1;
@@ -256,11 +271,36 @@ static char* min_lines(int* bad) {
     return text;
 }
 
-/* adds a range; 0 if the state would get too big */
+/* The list the reader reads: that text, then the supplement (state_mod.c), so that the reader's main loop sees the
+   supplement before the bss variables nobody named, state_mode_id hashes it, and a trial file (MVC2_STATE_MIN=file)
+   doesn't drop it. NULL for the whole state, as before. The caller frees it */
+static char* min_lines(int* bad) {
+    char* text = min_base_lines(bad);
+    size_t a, b = strlen(state_mod_text);
+    char* more;
+    if (text == NULL || b == 0) {
+        return text;
+    }
+    a = strlen(text);
+    more = realloc(text, a + b + 2);
+    if (more == NULL) {
+        free(text);
+        *bad = 1;
+        return NULL;
+    }
+    if (a > 0 && more[a - 1] != '\n') {
+        more[a++] = '\n';
+    }
+    memcpy(more + a, state_mod_text, b + 1);
+    return more;
+}
+
+/* adds a range; 0 if the state would get too big (min_why says why) */
 static int min_add(char* p, size_t n, int sum, uint32_t seed) {
     static int most;
-    if (n > STATE_MIN_MOST - fixed_bytes) {
-        return 0;                               /* bigger than any real state: a bad list */
+    if (fixed_bytes > min_cap || n > min_cap - fixed_bytes) {
+        min_why = "the ranges pass the program's data and bss";   /* bigger than any real state: a bad list */
+        return 0;
     }
     if (min_r == NULL) {
         most = 0;
@@ -270,6 +310,7 @@ static int min_add(char* p, size_t n, int sum, uint32_t seed) {
         int k = most ? most * 2 : 1024;
         more = realloc(min_r, (size_t)k * sizeof *min_r);
         if (more == NULL) {
+            min_why = "no memory for the ranges";
             return 0;
         }
         min_r = more;
@@ -333,9 +374,10 @@ static int min_runs(void) {
 static int min_read(const HOST_PROGRAM* p) {
     unsigned nsyms, i;
     const STATE_SYM* syms = state_syms(p, &nsyms);
-    const char* path = getenv("MVC2_STATE_MIN") != NULL ? getenv("MVC2_STATE_MIN") : "the build's list";
+    const char* path = host_env_str("MVC2_STATE_MIN") != NULL ? host_env_str("MVC2_STATE_MIN") : "the build's list";
     char line[160];
-    int bad = 0, lines = 0, gone = 0;
+    int bad = 0, lines = 0, gone = 0, said = 0;
+    size_t summed = 0;
     char* text = min_lines(&bad);
     const char* next = text;
     uint32_t* upto = syms != NULL && nsyms > 0 ? calloc(nsyms, sizeof *upto) : NULL;   /* where each variable's lines end */
@@ -346,6 +388,17 @@ static int min_read(const HOST_PROGRAM* p) {
     free(min_run);
     min_run = NULL;
     nrun = 0;
+    if (syms == NULL || nsyms == 0) {
+        /* a program the executable has no names for: a patch DLL other than the default patch's (state_syms.c) */
+        host_log("state: this program has no state names (a patch DLL other than the default patch's); no state kept");
+        free(text);
+        free(upto);
+        free(named);
+        fixed_bytes = 0;
+        return 0;
+    }
+    min_cap = (size_t)(p->span.data_end - p->span.data) + (size_t)(p->span.bss_end - p->span.bss);
+    min_why = NULL;
     bad |= text == NULL || named == NULL;
     while (!bad && *next != 0) {
         size_t k = strcspn(next, "\n");
@@ -374,6 +427,29 @@ static int min_read(const HOST_PROGRAM* p) {
             }
             continue;
         }
+        if (strncmp(at, "mod ", 4) == 0) {
+            /* the supplement: a whole variable by its text, to skip or to sum */
+            int skip = strncmp(at + 4, "skip ", 5) == 0, whole = strncmp(at + 4, "sum ", 4) == 0;
+            const char* name = at + (skip ? 9 : 8);
+            uint32_t h = 2166136261u;
+            const char* c;
+            for (c = name; (skip || whole) && *c != 0; c++) {
+                h = (h ^ (uint32_t)(unsigned char)*c) * 16777619u;     /* state_syms.py's fnv */
+            }
+            s = (skip || whole) && *name != 0 ? sym_find(syms, nsyms, h) : NULL;
+            if (s == NULL || named[s - syms]) {
+                host_log("state: the supplement's line %d %s: %s", lines,
+                         s == NULL ? "names nothing in this build" : "names a variable the list already names", at);
+                bad = said = 1;
+                break;
+            }
+            named[s - syms] = 1;
+            upto[s - syms] = s->size;
+            if (!skip) {
+                bad = !min_add((s->bss ? p->span.bss : p->span.data) + s->off, s->size, 1, s->id);
+            }
+            continue;
+        }
         if (strncmp(at, "nosum ", 6) == 0) {
             at += 6;
             sum = 0;
@@ -397,6 +473,9 @@ static int min_read(const HOST_PROGRAM* p) {
             at += 4;
             off = isxdigit((unsigned char)*at) ? strtoul(at, &end, 16) : 0;
             end = isxdigit((unsigned char)*at) ? end : at;
+            if (!min_ram) {
+                min_cap += host_ram_size;
+            }
             min_ram = ram = 1;
         } else {
             bad = *at != 0;     /* skip empty lines */
@@ -435,13 +514,19 @@ static int min_read(const HOST_PROGRAM* p) {
     free(upto);
     free(named);
     if (bad) {
-        host_log("state: %s line %d isn't a range inside one of the game's names; no state kept", path, lines);
+        if (min_why != NULL) {
+            host_log("state: %s line %d: %s (%lu of %lu bytes); no state kept", path, lines, min_why,
+                     (unsigned long)fixed_bytes, (unsigned long)min_cap);
+        } else if (!said) {
+            host_log("state: %s line %d isn't a range inside one of the game's names; no state kept", path, lines);
+        }
         free(min_r);
         min_r = NULL;
         nmin = 0;
         fixed_bytes = 0;
         return 0;
     }
+    summed = fixed_bytes;
     if (nmin > 0 && !min_runs()) {
         host_log("state: no memory for the list's runs; no state kept");
         free(min_r);
@@ -450,7 +535,9 @@ static int min_read(const HOST_PROGRAM* p) {
         fixed_bytes = 0;
         return 0;
     }
-    host_log("state: %d ranges from %s, %lu bytes in %d runs", nmin, path, (unsigned long)fixed_bytes, nrun);
+    host_log("state: %d ranges from %s, %lu of %lu bytes the cap allows (%lu left), %lu bytes in %d runs", nmin, path,
+             (unsigned long)summed, (unsigned long)min_cap, (unsigned long)(min_cap - summed), (unsigned long)fixed_bytes,
+             nrun);
     if (gone > 0) {
         host_log("state: %d lines name variables this build doesn't have (renamed?), ignored", gone);
     }
@@ -480,8 +567,8 @@ uint32_t state_mode_id(void) {
 /* Skip drawing when rollback replays frames. MVC2_RESIM_NODRAW decides if set. Otherwise on with the small state
    (its checksum leaves out what drawing writes) and off with the whole state */
 int state_resim_nodraw(void) {
-    const char* e = getenv("MVC2_RESIM_NODRAW");
-    const char* m = getenv("MVC2_STATE_MIN");
+    const char* e = host_env_str("MVC2_RESIM_NODRAW");
+    const char* m = host_env_str("MVC2_STATE_MIN");
     return e != NULL ? atoi(e) != 0 : m == NULL || strcmp(m, "all") != 0;
 }
 
@@ -511,7 +598,7 @@ static int min_init(const HOST_PROGRAM* p) {
         }
     }
     stack_most = 128u << 10;
-    if (getenv("MVC2_STATE_REGIONS") != NULL) {
+    if (host_env_str("MVC2_STATE_REGIONS") != NULL) {
         int i;
         for (i = 0; i < nregions; i++) {
             host_log("state: %-24s %7lu bytes%s", region[i].name, (unsigned long)region[i].n,
@@ -532,12 +619,12 @@ int state_init(void) {
     if (p == NULL) {
         return 0;
     }
-    if ((getenv("MVC2_STATE_MIN") == NULL || strcmp(getenv("MVC2_STATE_MIN"), "all") != 0) && !state_sums_only) {
+    if ((host_env_str("MVC2_STATE_MIN") == NULL || strcmp(host_env_str("MVC2_STATE_MIN"), "all") != 0) && !state_sums_only) {
         return min_init(p);
     }
     /* MVC2_STATE_UNDO=0: all copied; 1: main RAM kept by the undo log; 2 (unless told): the program's data and bss
        too */
-    level = getenv("MVC2_STATE_UNDO") != NULL ? atoi(getenv("MVC2_STATE_UNDO")) : 2;
+    level = host_env_str("MVC2_STATE_UNDO") != NULL ? atoi(host_env_str("MVC2_STATE_UNDO")) : 2;
     level = state_sums_only ? 0 : level;
     watch = level > 0 ? state_watch_host() : NULL;
     level = watch != NULL ? level : 0;
@@ -717,6 +804,10 @@ static const STATE_SYM* syms;
 static unsigned nsyms;
 static uintptr_t image_lo, image_hi, data_at, bss_at;
 static uint32_t peer_lo, peer_hi;
+/* and the patch DLL's, when the program runs from one (patch_dll.c): its data and its pointers are not in the executable's
+   image, so the words that point into it are marks too */
+static uintptr_t dll_lo, dll_hi;
+static uint32_t peer_dll_lo, peer_dll_hi;
 static unsigned char* name_words;   /* a name's piece as compared */
 static FILE* sums_file;
 static int sums_left = 4;
@@ -739,6 +830,22 @@ void state_peer_image(uint32_t lo, uint32_t hi) {
     pieces_whole = 1;       /* the words in its span hash differently now */
 }
 
+/* the patch DLL's place (0, 0 without one), for the peer */
+void state_dll_image(uint32_t* lo, uint32_t* hi) {
+    uintptr_t a = 0, b = 0;
+#ifdef _WIN32
+    patch_dll_image(&a, &b);
+#endif
+    *lo = (uint32_t)a;
+    *hi = (uint32_t)b;
+}
+
+void state_peer_dll_image(uint32_t lo, uint32_t hi) {
+    peer_dll_lo = lo;
+    peer_dll_hi = hi;
+    pieces_whole = 1;
+}
+
 static int syms_done;
 
 static void syms_init(void) {
@@ -750,6 +857,9 @@ static void syms_init(void) {
     }
     syms_done = 1;
     image_span(&image_lo, &image_hi);
+#ifdef _WIN32
+    patch_dll_image(&dll_lo, &dll_hi);
+#endif
     syms = state_syms(p, &nsyms);
     data_at = (uintptr_t)p->span.data;
     bss_at = (uintptr_t)p->span.bss;
@@ -766,7 +876,8 @@ static uint32_t same_word(uint32_t w) {
     if (w - NAOMI_RAM_BASE < host_ram_size) {
         return w - NAOMI_RAM_BASE + SH4_RAM_BASE;
     }
-    if ((w >= image_lo && w < image_hi) || (w >= peer_lo && w < peer_hi)) {
+    if ((w >= image_lo && w < image_hi) || (w >= peer_lo && w < peer_hi) || (w >= dll_lo && w < dll_hi) ||
+        (w >= peer_dll_lo && w < peer_dll_hi)) {
         return 0xE0000000u;
     }
     return w;
@@ -809,14 +920,18 @@ static void lanes_blocks(uint32_t a[LANES], const unsigned char* d, size_t block
                      sh4 = vdupq_n_u32(SH4_RAM_BASE), ilo = vdupq_n_u32((uint32_t)image_lo),
                      ispan = vdupq_n_u32(span_of(image_lo, image_hi)), plo = vdupq_n_u32(peer_lo),
                      pspan = vdupq_n_u32(span_of(peer_lo, peer_hi)), mark = vdupq_n_u32(0xE0000000u),
+                     dlo = vdupq_n_u32((uint32_t)dll_lo), dspan = vdupq_n_u32(span_of(dll_lo, dll_hi)),
+                     pdlo = vdupq_n_u32(peer_dll_lo), pdspan = vdupq_n_u32(span_of(peer_dll_lo, peer_dll_hi)),
                      fnv = vdupq_n_u32(FNV);
     uint32x4_t x0 = vld1q_u32(a), x1 = vld1q_u32(a + 4);
     size_t b;
     for (b = 0; b < blocks; b++, d += 32) {
         uint32x4_t w0 = vreinterpretq_u32_u8(vld1q_u8(d)), w1 = vreinterpretq_u32_u8(vld1q_u8(d + 16));
         uint32x4_t r0 = vsubq_u32(w0, base), r1 = vsubq_u32(w1, base);
-        uint32x4_t i0 = vorrq_u32(vcltq_u32(vsubq_u32(w0, ilo), ispan), vcltq_u32(vsubq_u32(w0, plo), pspan));
-        uint32x4_t i1 = vorrq_u32(vcltq_u32(vsubq_u32(w1, ilo), ispan), vcltq_u32(vsubq_u32(w1, plo), pspan));
+        uint32x4_t i0 = vorrq_u32(vorrq_u32(vcltq_u32(vsubq_u32(w0, ilo), ispan), vcltq_u32(vsubq_u32(w0, plo), pspan)),
+                                  vorrq_u32(vcltq_u32(vsubq_u32(w0, dlo), dspan), vcltq_u32(vsubq_u32(w0, pdlo), pdspan)));
+        uint32x4_t i1 = vorrq_u32(vorrq_u32(vcltq_u32(vsubq_u32(w1, ilo), ispan), vcltq_u32(vsubq_u32(w1, plo), pspan)),
+                                  vorrq_u32(vcltq_u32(vsubq_u32(w1, dlo), dspan), vcltq_u32(vsubq_u32(w1, pdlo), pdspan)));
         w0 = vbslq_u32(vcltq_u32(r0, size), vaddq_u32(r0, sh4), vbslq_u32(i0, mark, w0));
         w1 = vbslq_u32(vcltq_u32(r1, size), vaddq_u32(r1, sh4), vbslq_u32(i1, mark, w1));
         x0 = vmulq_u32(veorq_u32(x0, w0), fnv);
@@ -833,6 +948,8 @@ static void lanes_blocks(uint32_t a[LANES], const unsigned char* d, size_t block
 static void lanes_blocks(uint32_t a[LANES], const unsigned char* d, size_t blocks) {
     const uint32_t size = host_ram_size, plo = peer_lo, pspan = peer_hi > peer_lo ? peer_hi - peer_lo : 0;
     const uintptr_t ilo = image_lo, ispan = image_hi > image_lo ? image_hi - image_lo : 0;
+    const uintptr_t dlo = dll_lo, dspan = dll_hi > dll_lo ? dll_hi - dll_lo : 0;
+    const uint32_t pdlo = peer_dll_lo, pdspan = peer_dll_hi > peer_dll_lo ? peer_dll_hi - peer_dll_lo : 0;
     while (blocks > 0) {
         size_t run = blocks < LANE_RUN ? blocks : LANE_RUN;
         int l;
@@ -844,7 +961,9 @@ static void lanes_blocks(uint32_t a[LANES], const unsigned char* d, size_t block
                 uint32_t w, r, c;
                 memcpy(&w, p, 4);
                 r = w - NAOMI_RAM_BASE;
-                c = ((uintptr_t)w - ilo < ispan) | (w - plo < pspan) ? 0xE0000000u : w;
+                c = ((uintptr_t)w - ilo < ispan) | (w - plo < pspan) | ((uintptr_t)w - dlo < dspan) | (w - pdlo < pdspan)
+                        ? 0xE0000000u
+                        : w;
                 c = r < size ? r + SH4_RAM_BASE : c;
                 x = (x ^ c) * FNV;
             }
@@ -1079,7 +1198,7 @@ static int pieces_init(void) {
     uintptr_t r0 = ram_lo();
     uint32_t u, k, pages = 0, total = 0;
     int i;
-    check_every = getenv("MVC2_STATE_SUMCHECK") != NULL ? (unsigned)atoi(getenv("MVC2_STATE_SUMCHECK")) : 0;
+    check_every = host_env_str("MVC2_STATE_SUMCHECK") != NULL ? (unsigned)atoi(host_env_str("MVC2_STATE_SUMCHECK")) : 0;
     for (i = 0; i < nregions; i++) {
         if (strcmp(region[i].name, "ram") == 0 && nram_regions < 4) {
             ram_regions[nram_regions++] = i;
@@ -1278,6 +1397,8 @@ void state_close(void) {
     pieces_mn = 0;
     pieces_whole = 1;
     peer_lo = peer_hi = 0;
+    dll_lo = dll_hi = 0;
+    peer_dll_lo = peer_dll_hi = 0;
     nregions = 0;
     fixed_bytes = stack_most = 0;
     ram_all = 0;
@@ -1309,9 +1430,9 @@ static uint32_t sum_others(uint32_t h, const void* m, size_t mn) {
 /* MVC2_STATE_SUMS=file: the next four checksums' pieces and regions written there (from frame MVC2_STATE_SUMS_AT),
    to compare two hosts' */
 static int sums_wanted(unsigned frame) {
-    if (sums_left > 0 && sums_file == NULL && getenv("MVC2_STATE_SUMS") != NULL &&
-        frame >= (getenv("MVC2_STATE_SUMS_AT") != NULL ? strtoul(getenv("MVC2_STATE_SUMS_AT"), NULL, 10) : 0)) {
-        sums_file = fopen(getenv("MVC2_STATE_SUMS"), "w");
+    if (sums_left > 0 && sums_file == NULL && host_env_str("MVC2_STATE_SUMS") != NULL &&
+        frame >= (host_env_str("MVC2_STATE_SUMS_AT") != NULL ? strtoul(host_env_str("MVC2_STATE_SUMS_AT"), NULL, 10) : 0)) {
+        sums_file = fopen(host_env_str("MVC2_STATE_SUMS"), "w");
     }
     return sums_file != NULL;
 }
@@ -1403,10 +1524,10 @@ static uint32_t min_hash(const STATE* s) {
     int i, log;
     syms_init();
     if (parts_on < 0) {
-        const char* e = getenv("MVC2_STATE_MIN_PARTS");
+        const char* e = host_env_str("MVC2_STATE_MIN_PARTS");
         parts = e != NULL ? fopen(e, "w") : NULL;
         parts_on = parts != NULL;
-        parts_at = getenv("MVC2_STATE_MIN_PARTS_AT") != NULL ? (unsigned)atoi(getenv("MVC2_STATE_MIN_PARTS_AT")) : 0;
+        parts_at = host_env_str("MVC2_STATE_MIN_PARTS_AT") != NULL ? (unsigned)atoi(host_env_str("MVC2_STATE_MIN_PARTS_AT")) : 0;
     }
     log = parts_on && (parts_at > 0 ? s->frame >= parts_at : s->frame % 500 == 0);
     for (i = 0; i < nregions; i++) {
@@ -1446,7 +1567,7 @@ static void min_compare(const STATE* s) {
         at += kept(i);
     }
     if (on < 0) {
-        on = getenv("MVC2_STATE_MIN_CHECK") != NULL;
+        on = host_env_flag("MVC2_STATE_MIN_CHECK", 0, HE_R_SET);
     }
     if (!on) {
         return;
@@ -1636,7 +1757,7 @@ static size_t most_size, least_size = (size_t)-1;
 static void log_start(void) {
     uint32_t lo, hi;
     unsigned long a, b;
-    const char* e = getenv("MVC2_STATE_PEER");
+    const char* e = host_env_str("MVC2_STATE_PEER");
     state_image(&lo, &hi);
     if (log_file != NULL) {
         fprintf(log_file, "# this executable %08X-%08X\n", (unsigned)lo, (unsigned)hi);
@@ -1650,25 +1771,25 @@ static int dump_on;
 
 int state_test_on(void) {
     if (test_n < 0) {
-        const char* e = getenv("MVC2_STATE_TEST");
+        const char* e = host_env_str("MVC2_STATE_TEST");
         test_n = e != NULL ? atoi(e) : 0;
-        test_ahead = getenv("MVC2_STATE_TEST_AHEAD") != NULL ? atoi(getenv("MVC2_STATE_TEST_AHEAD")) : 0;
+        test_ahead = host_env_str("MVC2_STATE_TEST_AHEAD") != NULL ? atoi(host_env_str("MVC2_STATE_TEST_AHEAD")) : 0;
         test_n = test_n > RING_MOST - 2 ? RING_MOST - 2 : test_n;
         ring_n = test_n > 0 ? (unsigned)test_n + 2 : RING_MOST;
-        if (getenv("MVC2_STATE_LOG") != NULL) {
-            log_file = fopen(getenv("MVC2_STATE_LOG"), "w");
+        if (host_env_str("MVC2_STATE_LOG") != NULL) {
+            log_file = fopen(host_env_str("MVC2_STATE_LOG"), "w");
             log_start();
         }
-        if (getenv("MVC2_STATE_MAP") != NULL) {
-            map_file = fopen(getenv("MVC2_STATE_MAP"), "wb");
+        if (host_env_str("MVC2_STATE_MAP") != NULL) {
+            map_file = fopen(host_env_str("MVC2_STATE_MAP"), "wb");
         }
-        if (getenv("MVC2_STATE_XLOG") != NULL) {
-            x_file = fopen(getenv("MVC2_STATE_XLOG"), "wb");
+        if (host_env_str("MVC2_STATE_XLOG") != NULL) {
+            x_file = fopen(host_env_str("MVC2_STATE_XLOG"), "wb");
         }
-        if (getenv("MVC2_STATE_DIRTY") != NULL) {
-            dirty_file = fopen(getenv("MVC2_STATE_DIRTY"), "w");
+        if (host_env_str("MVC2_STATE_DIRTY") != NULL) {
+            dirty_file = fopen(host_env_str("MVC2_STATE_DIRTY"), "w");
         }
-        dump_on = getenv("MVC2_STATE_DUMP") != NULL;
+        dump_on = host_env_str("MVC2_STATE_DUMP") != NULL;
         if (test_n > 0 || log_file != NULL || map_file != NULL || x_file != NULL || dirty_file != NULL || dump_on) {
             board_state_on();
         } else {
@@ -1827,7 +1948,7 @@ static void dirty_frame(void) {
 }
 
 static void dump_frame(void) {
-    const char* e = getenv("MVC2_STATE_DUMP");
+    const char* e = host_env_str("MVC2_STATE_DUMP");
     char name[256];
     FILE* f;
     FILE* t;
@@ -1839,7 +1960,7 @@ static void dump_frame(void) {
     if (e == NULL) {
         return;
     }
-    const char* dir = getenv("MVC2_STATE_DIR") != NULL ? getenv("MVC2_STATE_DIR") : "";
+    const char* dir = host_env_str("MVC2_STATE_DIR") != NULL ? host_env_str("MVC2_STATE_DIR") : "";
     snprintf(name, sizeof name, "%sstate_%u.bin", dir, at);
     f = fopen(name, "wb");
     snprintf(name, sizeof name, "%sstate_%u.txt", dir, at);
@@ -2038,7 +2159,7 @@ static void map_frame(void) {
     uint32_t head[2];
     int i;
     if (!started) {
-        const char* e = getenv("MVC2_STATE_MAP_BLOCK");
+        const char* e = host_env_str("MVC2_STATE_MAP_BLOCK");
         char* where[5] = { HOST_RAM(SH4_RAM_BASE), p->span.data, p->span.bss, host_span_data_begin,
                            host_span_bss_begin };
         size_t n[5] = { host_ram_size, (size_t)(p->span.data_end - p->span.data),
@@ -2181,10 +2302,10 @@ static void canon_hash(const unsigned char* p, size_t n, uint32_t out[3]) {
 
 static int x_load(void) {
     const HOST_PROGRAM* p = board_program();
-    FILE* f = getenv("MVC2_STATE_XSYMS") != NULL ? fopen(getenv("MVC2_STATE_XSYMS"), "r") : NULL;
+    FILE* f = host_env_str("MVC2_STATE_XSYMS") != NULL ? fopen(host_env_str("MVC2_STATE_XSYMS"), "r") : NULL;
     static char line[1024];
     unsigned most = 0;
-    const char* e = getenv("MVC2_STATE_XRAM");
+    const char* e = host_env_str("MVC2_STATE_XRAM");
     x_ram_every = e != NULL && atoi(e) > 0 ? (unsigned)atoi(e) : 1;
     if (f == NULL || fgets(line, sizeof line, f) == NULL || strncmp(line, "xsyms 3", 7) != 0) {
         host_log("state: no MVC2_STATE_XSYMS");

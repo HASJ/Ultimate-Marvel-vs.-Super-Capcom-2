@@ -38,6 +38,7 @@
  * - picking an attack row with Sync on jumps to the row's first user that has a catalog move (app_attack_row_users,
  *   app_gauge.c: tree order), in that user's version when its hit has it; the Python takes the catalog's first move. */
 #include "app.h"
+#include "app_areas.h"
 
 #include <limits.h>
 #include <setjmp.h>
@@ -177,13 +178,7 @@ void nav_load_free(NavLoad *ld)
         if (ld->cd_loaded) c_data_free(ld->cd);
         free(ld->cd);
     }
-    c_data_bounce_rules_free(&ld->bounce);
-    c_data_cancel_rules_free(&ld->cancel);
-    c_data_rbeat_rules_free(&ld->rbeat);
-    c_data_chain_off_rules_free(&ld->chain_off);
-    c_data_nml_from_rules_free(&ld->from);
-    c_data_pds_free(&ld->pds);
-    VEC_FREE(&ld->gauge);
+    app_tables_free(&ld->tables);
     free(ld->err);
     free(ld);
 }
@@ -236,14 +231,8 @@ static void nav_read(App *app, int char_id, NavLoad *ld)
     }
     ld->cd_loaded = true;
     nav_span_begin(ld, "nav_read.tables");
-    c_data_parse_bounce_rules(root, &ld->bounce);
-    c_data_parse_cancel_rules(root, &ld->cancel);
-    c_data_parse_rbeat_rules(root, &ld->rbeat);
+    app_tables_parse(&ld->tables, root);
     ld->rbeat_default = c_data_parse_rbeat_default(root, char_id, ld->rbeat_default_air);
-    c_data_parse_chain_off_rules(root, &ld->chain_off);
-    c_data_parse_nml_from_rules(root, &ld->from);
-    c_data_parse_pds(root, &ld->pds);
-    c_data_parse_atck_gauge_tbl(root, &ld->gauge);
     c_data_parse_chain_tables(root, char_id, &ld->chain);
     nav_span_end(ld);
     nav_span_begin(ld, "nav_read.normals");
@@ -297,7 +286,7 @@ static void nav_read(App *app, int char_id, NavLoad *ld)
     nav_span_end(ld);
     if (ld->err) return;
     nav_span_begin(ld, "nav_read.editor_moves");
-    bool built = editor_data_build_editor_moves(root, char_id, ld->cd, ld->cat, &ld->bounce, ld->ov, &ld->moves,
+    bool built = editor_data_build_editor_moves(root, char_id, ld->cd, ld->cat, &ld->tables.bounce_rules, ld->ov, &ld->moves,
                                                 &ld->err);
     nav_span_end(ld);
     if (!built) {
@@ -451,8 +440,8 @@ static bool nav_keepable(const App *app)
     StrList areas = app_unsaved_areas(app);
     bool clean = areas.n == 0;
     strlist_free(&areas);
-    return clean && !app->dirty_data && !app->dirty_src_c && !app->bounce_dirty && !app->cancel_dirty && !app->rbeat_dirty && !app->chain_dirty && !app->from_dirty && !app->pds_dirty &&
-           !app->normal_whiff_dirty && !app->undo_stack.n && !app->redo_stack.n &&
+    for (int i = 0; i < APP_AREA_COUNT; i++) clean &= !app_area_dirty(app, &app_areas[i]);
+    return clean && !app->dirty_data && !app->dirty_src_c && !app->undo_stack.n && !app->redo_stack.n &&
            (!app->src_stage || (!app->src_stage->ops.n && !app->src_stage->touched.n));
 }
 
@@ -474,13 +463,7 @@ static NavLoad *nav_detach(App *app)
     old->arc = app->pl_archive;
     old->moves = app->editor_moves;
     old->stage = app->src_stage;
-    old->bounce = app->bounce_rules;
-    old->cancel = app->cancel_rules;
-    old->rbeat = app->rbeat_rules;
-    old->chain_off = app->chain_off_rules;
-    old->from = app->from_rules;
-    old->pds = app->pds_data;
-    old->gauge = app->atck_gauge_tbl;
+    app_tables_detach(&old->tables, app); /* the App is left with empty ones */
     old->log = app->char_log;
     old->idx_gen = app->char_idx_gen;
     app->char_data = NULL;
@@ -493,13 +476,6 @@ static NavLoad *nav_detach(App *app)
     app->pl_archive = NULL;
     app->editor_moves = (EdMoves){0};
     app->src_stage = NULL;
-    app->bounce_rules = (BounceVec){0};
-    app->cancel_rules = (CancelVec){0};
-    app->rbeat_rules = (RbeatVec){0};
-    app->chain_off_rules = (ChainOffVec){0};
-    app->from_rules = (NmlFromVec){0};
-    app->pds_data = (PdsData){0};
-    app->atck_gauge_tbl = (IntVec){0};
     app->char_log = NULL;
     return old;
 }
@@ -708,23 +684,10 @@ bool app_load_char(App *app, int char_id, bool prompt_dirty)
     ld->arc = NULL;
     app->src_stage = ld->stage;
     ld->stage = NULL;
-    app->bounce_rules = ld->bounce;
-    ld->bounce = (BounceVec){0};
-    app->cancel_rules = ld->cancel;
-    ld->cancel = (CancelVec){0};
-    app->rbeat_rules = ld->rbeat;
+    app_tables_attach(app, &ld->tables);
     app->rbeat_default = ld->rbeat_default;
     app->rbeat_default_air[0] = ld->rbeat_default_air[0];
     app->rbeat_default_air[1] = ld->rbeat_default_air[1];
-    ld->rbeat = (RbeatVec){0};
-    app->chain_off_rules = ld->chain_off;
-    ld->chain_off = (ChainOffVec){0};
-    app->from_rules = ld->from;
-    ld->from = (NmlFromVec){0};
-    app->pds_data = ld->pds;
-    ld->pds = (PdsData){0};
-    app->atck_gauge_tbl = ld->gauge;
-    ld->gauge = (IntVec){0};
     app->char_log = ld->log;
     ld->log = NULL;
     app->char_idx_gen = ld->idx_gen;
@@ -749,13 +712,7 @@ bool app_load_char(App *app, int char_id, bool prompt_dirty)
     app_sprites_reset(app); /* the Sprites workspace's grid and thumbnails were the old character's */
     app->dirty_data = false;
     app->dirty_src_c = false;
-    app->bounce_dirty = false;
-    app->cancel_dirty = false;
-    app->rbeat_dirty = false;
-    app->chain_dirty = false;
-    app->from_dirty = false;
-    app->pds_dirty = false;
-    app->normal_whiff_dirty = false;
+    for (int i = 0; i < APP_AREA_COUNT; i++) *app_area_flag(app, &app_areas[i]) = false;
     snapshots_clear(&app->undo_stack);
     snapshots_clear(&app->redo_stack);
     set_vkey(app, "*");
@@ -1655,13 +1612,10 @@ StrList app_unsaved_areas(const App *app)
     }
     if (props) strlist_push(&areas, "character properties");
     if (other || (app->dirty_src_c && !props)) strlist_push(&areas, "source");
-    if (app->bounce_dirty) strlist_push(&areas, "bounces");
-    if (app->cancel_dirty) strlist_push(&areas, "cancels");
-    if (app->rbeat_dirty) strlist_push(&areas, "reverse beat");
-    if (app->chain_dirty) strlist_push(&areas, "chains");
-    if (app->from_dirty) strlist_push(&areas, "from limits");
-    if (app->pds_dirty) strlist_push(&areas, "PDS");
-    if (app->normal_whiff_dirty || app->edited_whiffs.n) strlist_push(&areas, "gauge");
+    for (int i = 0; i < APP_AREA_COUNT; i++) { /* the tables, the gauge last: an edited special's whiff is the gauge's too */
+        const AppArea *a = &app_areas[i];
+        if (app_area_dirty(app, a) || (i == APP_AREA_GAUGE && app->edited_whiffs.n)) strlist_push(&areas, a->name);
+    }
     if (app_overrides_dirty(app)) strlist_push(&areas, "movelist page");
     return areas;
 }

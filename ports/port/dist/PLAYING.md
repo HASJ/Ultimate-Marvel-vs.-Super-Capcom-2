@@ -42,7 +42,6 @@ Escape goes back; SAVE & EXIT keeps them for the next game.
   in `TRAINING MENU` (see "Training Dummy" below).
 - F3: frame times.
 - P or Pause: pause, and again to carry on. P only works if no control uses it. Not in netplay or while a replay plays.
-- F9: switch between the arcade and the Dreamcast, in a build with `-DMVC2_ARCADE=ON` that found both versions' data.
 - F10: scaling (aspect, integer, stretch). F11 or Alt+Enter: full screen.
 - F12: toggle hitbox/hurtbox display (in training mode and replays).
 - Ctrl+1 / Ctrl+2 / Ctrl+3 / Ctrl+4: toggle hitboxes, frame meter, input display, and combat readouts (also under F1 -> `TRAINING DISPLAYS >`).
@@ -246,7 +245,7 @@ audio_exclusive = on
 
 Two players over a LAN or the internet ([GekkoNet](https://github.com/HeatXD/GekkoNet)), each using their own
 player 1 controls. Both need the same release and the data for the version the host plays. Both start from the
-game's defaults, with no saves read or written, and use the host's unlock and free play settings. F1, F2, F9 and
+game's defaults, with no saves read or written, and use the host's unlock and free play settings. F1, F2 and
 pause are off while playing. Escape leaves.
 
 A New 3DS or New 2DS XL can play too, from its bottom screen's NETPLAY button (see its `3DS.md`).

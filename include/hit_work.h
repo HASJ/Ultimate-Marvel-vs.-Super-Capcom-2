@@ -9,6 +9,12 @@
 #define WORK_MAX	256	/* works in the pool */
 #define WORK_SIZE	0x1d0	/* each one's size: an effect's work ends where a player's act_st starts */
 typedef struct { Uint8 buff[WORK_SIZE]; } WORK_BUFF;	/* one work of the pool */
+#ifdef HOST_PORT
+/* WORK_SIZE is the stride of the pool in ports/port/naomi/state_min.c (the GekkoNet state list repeats five holes at 0x1d0
+   over the 256 works) and in ports/port/tools/mtrace.py (POOLS). A change of it moves them all: change those lists in the
+   same commit. SHC cannot compile _Static_assert, so the check is for the port only. */
+_Static_assert( WORK_SIZE == 0x1d0, "WORK_SIZE is not 0x1d0" ) ;
+#endif
 #define LIST_MAX	14	/* lists of works */
 /* the lists (chains), a work's chain_no */
 #define CHAIN_PL		0	/* a player: not from the pool */

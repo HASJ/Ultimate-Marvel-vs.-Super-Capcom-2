@@ -2,9 +2,11 @@
  * The engine's catch eligibility is evaluated against actual source hit boxes.
  * Reviewed thrower routines are enumerated below. The victim's release
  * animation/physics are not part of the fighter-only timeline. */
+#include "engine_values.h"
 #include "routine_run_priv.h"
 #include "routine_run_float.h"
 #include "routine_run_victim.h"
+#include "routine_run_machine.h"
 #include "constants.h"
 #include "char_props.h"
 #include <math.h>
@@ -317,7 +319,7 @@ RrStatus rr_ground_throw_check(RrMachine *m, CalcVal *out)
         !known(f,"catch_atck_ng_timer",0) || !known(f,"pl_stance",stance) ||
         !known(f,"disp_dir",1) || !known(e,"disp_dir",0) ||
         !known(e,"pl_type",0) || !known(e,"pl_stance",victim_stance) ||
-        !known(e,"be_flag",1) || !known(e,"vital_new",200) ||
+        !known(e,"be_flag",1) || !known(e,"vital_new",ENGINE_VITAL_MAX) ||
         !known(e,"nml_catch_ng_timer",0) || !known(e,"dm_flag",-128) ||
         !known(e,"change_req",0) || !known(e,"team_no",0) ||
         !known(e,"catch_cnt",0) || !known(e,"routine_1",0) ||
@@ -423,7 +425,7 @@ RrStatus rr_ground_throw_start(RrMachine *m, const RrRunOpts *opts)
     put(f,"pl_dir",1);put(f,"disp_dir",1);
     put(e,"pl_dir",0);put(e,"disp_dir",0);
     put(e,"pl_type",0);put(e,"work_no",1);put(e,"pl_no",1);
-    put(e,"be_flag",1);put(e,"vital_new",200);put(e,"dm_flag",-128);
+    put(e,"be_flag",1);put(e,"vital_new",ENGINE_VITAL_MAX);put(e,"dm_flag",-128);
     put(e,"nml_catch_ng_timer",0);put(e,"change_req",0);put(e,"team_no",0);
     put(e,"catch_cnt",0);put(e,"catch_dm_cnt",0);put(e,"dm_elem",0);
     put(e,"cpu_flag",0);
@@ -456,7 +458,7 @@ RrStatus rr_ground_throw_start(RrMachine *m, const RrRunOpts *opts)
             /* scr_y_normal resets rise_y each frame and eases eye.y a quarter of the way to 95 plus the higher top's
              * height past 350 (src/scr.c:461-467,873-890), so eye.y at the catch is the replay of both jumps from
              * the camera at rest: each point stays at 0 until its own takeoff, aligned so both reach (fj, ej) on the
-             * frame before the catch, whose pl_nml_atck_ck comes before pl_jump_move (src/pl_main.c:548-561). The
+             * frame before the catch, whose pl_nml_atck_ck comes before pl_jump_move (src/pl_main.c:524-537). The
              * replay must land on the same heights jump_pair found, or the y is left unknown. */
             ThrowJump a=fj0,b=ej0;
             unsigned last=fj.n>ej.n?fj.n:ej.n;
@@ -771,7 +773,7 @@ RrStatus rr_ground_throw_tick(RrMachine *m)
             hit->hit_stop<0 || hit->hit_stop>127)
             return rr_unknown("unmodeled caught release");
         /* caught_blow_init, caught_slam_init, caught_down and
-         * caught_slam_hard_init (pl_main.c:1960,2127,2244,2551).
+         * caught_slam_hard_init (pl_main.c:1794,2127,1932,2239).
          * Slam and down releases install hit stop; caught_down
          * increments catch_cnt by two. */
         put(e,"routine_2",1);put(e,"catch_cnt",type.u.i==3?2:1);put(e,"pl_stance",2);

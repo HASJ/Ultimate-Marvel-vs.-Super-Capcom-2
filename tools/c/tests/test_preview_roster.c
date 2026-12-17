@@ -4,7 +4,20 @@
  * row was accepted (1959 entries when the move inventory closed).
  * New successful traces are allowed; old ones must
  * retain the same ordered spans, durations, animation rows and sprite fields.
- * Capture mode is a standalone audit executable, never used by the tests. */
+ * A trace hashes a frame's fields as the data files hold them, so a file that writes a byte another way (B2 wrote the
+ * frame type 0x80 as -128 in 51 characters' data) changes the hash and its rows are captured again; the check is that
+ * the capture with the type masked to 8 bits is the same on the old and the new files.
+ * Each row also holds the move's label, its total ticks and its span count. They are not compared (the hash is); they
+ * are what a failure prints to say what moved ("total 41 -> 43, spans 5 -> 6").
+ * Capture mode is a standalone audit executable, never used by the tests. It prints the rows of the baseline in this
+ * form, for every move the predictor models, and has no CMake target. From the repository root, with
+ * C:\msys64\mingw32\bin first on the PATH and tools/c/build built:
+ *   gcc -std=c11 -O2 -mfpmath=sse -msse2 -D__USE_MINGW_ANSI_STDIO=1 -DPREVIEW_ROSTER_CAPTURE -DPCRE2_STATIC
+ *       -DPCRE2_CODE_UNIT_WIDTH=8 -DMVC2_REPO_ROOT=\"<repo root>\" -DMVC2_TEST_TMP=\"<scratch folder>\" -Itools/c/lib
+ *       -Itools/c/tests -Iports/port/training tools/c/tests/test_preview_roster.c tools/c/build/libmvc2tools.a
+ *       C:/msys64/mingw32/lib/libpcre2-8.a C:/msys64/mingw32/lib/libz.a -lbcrypt -lgdiplus -lwinhttp -lws2_32
+ *       -o <scratch folder>/roster_capture.exe
+ * then `roster_capture.exe <repo root>`: it walks every character, a run of minutes. */
 #include "move_preview.h"
 #include "editor_data.h"
 #include "calc_core.h"
@@ -58,8 +71,21 @@ static uint64_t trace_key(const MovePreview *p)
     return h;
 }
 
-#ifndef PREVIEW_ROSTER_CAPTURE
-typedef struct { int cid; uint64_t key, trace; } Baseline;
+#ifdef PREVIEW_ROSTER_CAPTURE
+/* A string as a C literal: a quote, a backslash and any byte outside 0x20..0x7e escaped (octal, three digits) */
+static void put_c_string(const char *s)
+{
+    putchar('"');
+    for (; *s; s++) {
+        unsigned char c = (unsigned char)*s;
+        if (c == '"' || c == '\\') printf("\\%c", c);
+        else if (c < 0x20 || c > 0x7e) printf("\\%03o", c);
+        else putchar(c);
+    }
+    putchar('"');
+}
+#else
+typedef struct { int cid; uint64_t key, trace; const char *label; int total, spans; } Baseline;
 static const Baseline baseline[] = {
 #include "preview_roster_baseline.inc"
 };
@@ -78,6 +104,23 @@ static bool valid_spans(const MovePreview *p, const FdPlDatCharData *data)
         tick += s->duration;
     }
     return tick == p->total && !move_preview_at(p, tick);
+}
+
+/* What a baseline row that no longer holds says, on stderr: the character, the move's label and id, and what moved. */
+static void report_changed(int cid, const EdMove *m, const Baseline *b, MovePreviewStatus status, const MovePreview *p,
+                           const char *reason, bool duplicate)
+{
+    if (duplicate)
+        fprintf(stderr, "preview baseline changed: %02x %s (%s): the row is found twice\n", cid, m->label, m->move_id);
+    else if (status != MOVE_PREVIEW_MODELED)
+        fprintf(stderr, "preview baseline changed: %02x %s (%s): no longer modeled (total %d, spans %d before): %s\n", cid,
+                m->label, m->move_id, b->total, b->spans, reason ? reason : "no reason");
+    else if (p->total != b->total || (int)p->spans.n != b->spans)
+        fprintf(stderr, "preview baseline changed: %02x %s (%s): total %d -> %d, spans %d -> %d\n", cid, m->label,
+                m->move_id, b->total, (int)p->total, b->spans, (int)p->spans.n);
+    else
+        fprintf(stderr, "preview baseline changed: %02x %s (%s): total %d and spans %d as before, a frame field or a "
+                "span's row differs\n", cid, m->label, m->move_id, b->total, b->spans);
 }
 #endif
 
@@ -110,9 +153,12 @@ static int roster(const char *root)
             MovePreview p = {0};
             char *reason = NULL;
 #ifdef PREVIEW_ROSTER_CAPTURE
-            if (move_preview_build_editor_status(root, root, &data, m, &p, &reason) == MOVE_PREVIEW_MODELED)
-                printf("    {0x%02x, UINT64_C(0x%016" PRIx64 "), UINT64_C(0x%016" PRIx64 ")},\n",
+            if (move_preview_build_editor_status(root, root, &data, m, &p, &reason) == MOVE_PREVIEW_MODELED) {
+                printf("    {0x%02x, UINT64_C(0x%016" PRIx64 "), UINT64_C(0x%016" PRIx64 "), ",
                        cid, move_key(m), trace_key(&p));
+                put_c_string(m->label);
+                printf(", %d, %d},\n", (int)p.total, (int)p.spans.n);
+            }
 #else
             MovePreviewStatus status = move_preview_build_editor_status(root, root, &data, m, &p, &reason);
             int cat_id = editor_data_category_index(m->category);
@@ -124,8 +170,7 @@ static int roster(const char *root)
             for (size_t k = 0; k < sizeof baseline / sizeof *baseline; k++) {
                 if (baseline[k].cid != cid || baseline[k].key != key) continue;
                 bool equal = status == MOVE_PREVIEW_MODELED && trace_key(&p) == baseline[k].trace;
-                if (!equal || seen[k]) fprintf(stderr, "preview baseline changed: %02x %s (%s) %s\n",
-                    cid, m->label, m->move_id, reason ? reason : "trace differs or duplicate key");
+                if (!equal || seen[k]) report_changed(cid, m, &baseline[k], status, &p, reason, seen[k]);
                 CHECK(equal && !seen[k]);
                 seen[k] = true;
             }
@@ -145,8 +190,13 @@ done:
         c_data_free(&cd);
     }
 #ifndef PREVIEW_ROSTER_CAPTURE
-    for (size_t i = 0; i < sizeof baseline / sizeof *baseline; i++)
-        if (test_part_has((size_t)baseline[i].cid)) CHECK(seen[i]); /* the characters of this part */
+    for (size_t i = 0; i < sizeof baseline / sizeof *baseline; i++) {
+        if (!test_part_has((size_t)baseline[i].cid)) continue; /* the characters of this part */
+        if (!seen[i])
+            fprintf(stderr, "preview baseline row never seen: %02x %s (it was total %d, spans %d)\n", baseline[i].cid,
+                    baseline[i].label, baseline[i].total, baseline[i].spans);
+        CHECK(seen[i]);
+    }
     for (int i = 0; i < EDITOR_DATA_N_CATEGORIES; i++)
         printf("    preview %s: %u modeled, %u missing, %u context, %u interpreter failures\n",
                editor_data_categories[i], counts[i][MOVE_PREVIEW_MODELED], counts[i][MOVE_PREVIEW_MISSING_RECIPE],

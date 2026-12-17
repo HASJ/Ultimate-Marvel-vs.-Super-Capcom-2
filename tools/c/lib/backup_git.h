@@ -19,6 +19,9 @@
  *  - backup_git_commit_files commits only when `git -C ROOT rev-parse --show-toplevel` is ROOT itself (the same
  *    directory after both are resolved); otherwise it returns false with a message and runs neither `add` nor `commit`.
  *    The Python would commit to an enclosing repository when ROOT is a plain folder inside one;
+ *  - a character's default backup (backup_git_default_char_files) also holds src/pl_com.c and src/pl_pds.c (the cancel
+ *    rules, the reverse beat, chains, From rules and PDS), which the Python's list, written before those tables lived
+ *    there, lacks;
  *  - the clock is a function pointer (default: the local time) and the build program is an argument (default "cmake"),
  *    so that the tests can fix both.
  * Limits, where the C stops with an error instead of guessing:
@@ -89,7 +92,9 @@ char *backup_git_path_join(const char *a, const char *b);
 /* pathlib's str(Path(p)), malloc'ed. */
 char *backup_git_path_norm(const char *p);
 
-/* default_char_files: the character's files that exist, in the Python's order. */
+/* default_char_files: the character's files that exist: its PLxx_DAT.BIN, its four data files, src/s_plXX.c, then the
+ * game source files of the rule tables in the order of src_regions.h (src/pl_act.c, src/pl_bounce.c, src/pl_com.c,
+ * src/pl_pds.c). The Python's list ends at pl_bounce.c; the last two are added here. */
 StrList backup_git_default_char_files(const BackupGitManager *m, int64_t char_id);
 /* ensure_original_backup(char_id, extra_files); extra may be NULL (None). */
 bool backup_git_ensure_original_backup(const BackupGitManager *m, int64_t char_id, const StrList *extra, BackupGitInfo *out,

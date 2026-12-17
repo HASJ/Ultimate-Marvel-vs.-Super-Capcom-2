@@ -38,6 +38,7 @@
  * kept until the next invalidation; the views that show it are refreshed once, 150 ms after the last invalidation of
  * a burst, so a drag on the canvas does not compute it per motion. */
 #include "app.h"
+#include "app_areas.h"
 
 #include <inttypes.h>
 #include <stdarg.h>
@@ -834,8 +835,8 @@ static char *bounce_text(const BounceRule *r)
 static void bounce_all(Ctx *c)
 {
     RuleTexts o = {0}, n = {0};
-    for (size_t i = 0; i < c->base.bounce_rules->n; i++) {
-        const BounceRule *r = &c->base.bounce_rules->v[i];
+    for (size_t i = 0; i < c->base.tables->bounce_rules.n; i++) {
+        const BounceRule *r = &c->base.tables->bounce_rules.v[i];
         rule_push(&o, row_key(c, r->pl_type, r->atck_no), bounce_text(r), r->pl_type == c->app->char_id ? r->atck_no : -1);
     }
     for (size_t i = 0; i < c->app->bounce_rules.n; i++) {
@@ -878,8 +879,8 @@ static char *cancel_text(const CancelRule *r)
 static void cancel_all(Ctx *c)
 {
     RuleTexts o = {0}, n = {0};
-    for (size_t i = 0; i < c->base.cancel_rules->n; i++) {
-        const CancelRule *r = &c->base.cancel_rules->v[i];
+    for (size_t i = 0; i < c->base.tables->cancel_rules.n; i++) {
+        const CancelRule *r = &c->base.tables->cancel_rules.v[i];
         rule_push(&o, cancel_key(c, r), cancel_text(r), !r->act_kind && r->pl_type == c->app->char_id ? r->move_id : -1);
     }
     for (size_t i = 0; i < c->app->cancel_rules.n; i++) {
@@ -930,10 +931,10 @@ static void push_type(IntVec *types, int64_t t)
 static void per_character_all(Ctx *c)
 {
     IntVec types = {0};
-    for (size_t i = 0; i < c->base.rbeat_rules->n; i++) push_type(&types, c->base.rbeat_rules->v[i].pl_type);
+    for (size_t i = 0; i < c->base.tables->rbeat_rules.n; i++) push_type(&types, c->base.tables->rbeat_rules.v[i].pl_type);
     for (size_t i = 0; i < c->app->rbeat_rules.n; i++) push_type(&types, c->app->rbeat_rules.v[i].pl_type);
     for (size_t i = 0; i < types.n; i++) {
-        char *a = rbeat_text(c->base.rbeat_rules, types.v[i]), *b = rbeat_text(&c->app->rbeat_rules, types.v[i]);
+        char *a = rbeat_text(&c->base.tables->rbeat_rules, types.v[i]), *b = rbeat_text(&c->app->rbeat_rules, types.v[i]);
         if (strcmp(a, b)) add(c, APP_CH_RBEAT, char_key(c, "reverse beat", types.v[i]), util_xstrdup(""), a, b, NULL);
         else {
             free(a);
@@ -941,10 +942,10 @@ static void per_character_all(Ctx *c)
         }
     }
     types.n = 0;
-    for (size_t i = 0; i < c->base.chain_off_rules->n; i++) push_type(&types, c->base.chain_off_rules->v[i].pl_type);
+    for (size_t i = 0; i < c->base.tables->chain_off_rules.n; i++) push_type(&types, c->base.tables->chain_off_rules.v[i].pl_type);
     for (size_t i = 0; i < c->app->chain_off_rules.n; i++) push_type(&types, c->app->chain_off_rules.v[i].pl_type);
     for (size_t i = 0; i < types.n; i++) {
-        char *a = chains_text(c->base.chain_off_rules, types.v[i]), *b = chains_text(&c->app->chain_off_rules, types.v[i]);
+        char *a = chains_text(&c->base.tables->chain_off_rules, types.v[i]), *b = chains_text(&c->app->chain_off_rules, types.v[i]);
         if (strcmp(a, b)) add(c, APP_CH_CHAINS, char_key(c, "chains", types.v[i]), util_xstrdup(""), a, b, NULL);
         else {
             free(a);
@@ -964,8 +965,8 @@ static char *from_text(const NmlFromRule *r)
 static void from_all(Ctx *c)
 {
     RuleTexts o = {0}, n = {0};
-    for (size_t i = 0; i < c->base.from_rules->n; i++) {
-        const NmlFromRule *r = &c->base.from_rules->v[i];
+    for (size_t i = 0; i < c->base.tables->from_rules.n; i++) {
+        const NmlFromRule *r = &c->base.tables->from_rules.v[i];
         rule_push(&o, char_key(c, "From limits", r->pl_type), from_text(r), -1);
     }
     for (size_t i = 0; i < c->app->from_rules.n; i++) {
@@ -1007,11 +1008,11 @@ static char *pds_inst_text(const PdsInstallRule *r)
 
 static void pds_all(Ctx *c)
 {
-    if (!c->base.pds_data) return;
+    if (!c->base.tables) return;
     {
         RuleTexts o = {0}, n = {0};
-        for (size_t i = 0; i < c->base.pds_data->exempt.n; i++) {
-            const PdsExemptRule *r = &c->base.pds_data->exempt.v[i];
+        for (size_t i = 0; i < c->base.tables->pds_data.exempt.n; i++) {
+            const PdsExemptRule *r = &c->base.tables->pds_data.exempt.v[i];
             rule_push(&o, row_key(c, r->pl_type, r->atck_no), pds_exempt_text(r),
                       r->pl_type == c->app->char_id ? r->atck_no : -1);
         }
@@ -1024,8 +1025,8 @@ static void pds_all(Ctx *c)
     }
     {
         RuleTexts o = {0}, n = {0};
-        for (size_t i = 0; i < c->base.pds_data->opts.n; i++) {
-            const PdsOptRule *r = &c->base.pds_data->opts.v[i];
+        for (size_t i = 0; i < c->base.tables->pds_data.opts.n; i++) {
+            const PdsOptRule *r = &c->base.tables->pds_data.opts.v[i];
             rule_push(&o, row_key(c, r->pl_type, r->atck_no), pds_opt_text(r),
                       r->pl_type == c->app->char_id ? r->atck_no : -1);
         }
@@ -1038,8 +1039,8 @@ static void pds_all(Ctx *c)
     }
     {
         RuleTexts o = {0}, n = {0};
-        for (size_t i = 0; i < c->base.pds_data->installs.n; i++) {
-            const PdsInstallRule *r = &c->base.pds_data->installs.v[i];
+        for (size_t i = 0; i < c->base.tables->pds_data.installs.n; i++) {
+            const PdsInstallRule *r = &c->base.tables->pds_data.installs.v[i];
             rule_push(&o, pds_inst_key(r), pds_inst_text(r), -1);
         }
         for (size_t i = 0; i < c->app->pds_data.installs.n; i++) {
@@ -1055,7 +1056,7 @@ static void pds_all(Ctx *c)
 static void gauge_all(Ctx *c)
 {
     static const char *const labels[4] = {"L", "M", "H", "Ex"};
-    const IntVec *o = c->base.atck_gauge_tbl, *n = &c->app->atck_gauge_tbl;
+    const IntVec *o = &c->base.tables->atck_gauge_tbl, *n = &c->app->atck_gauge_tbl;
     for (size_t i = 0; i < o->n || i < n->n; i++) {
         if (i < o->n && i < n->n && o->v[i] == n->v[i]) continue;
         AppChange *ch = add(c, APP_CH_GAUGE, util_xstrdup("on-whiff gauge of the normals"),
@@ -1176,25 +1177,21 @@ static void movelist_all(Ctx *c)
 /* ---- the unsaved areas no line covers ---- */
 
 #define K(kind) (1u << (kind))
-/* The kinds of line that cover each area of app_unsaved_areas: "source" is set by every rule table and the gauge too
- * (dirty_src_c), "character data" by the frames, boxes and attack rows. */
-static const struct {
-    const char *area;
-    unsigned kinds;
-} AREA_KINDS[] = {
-    {"character data", K(APP_CH_FRAME) | K(APP_CH_BOX) | K(APP_CH_BOX_SET) | K(APP_CH_HIT_ROW)},
-    {"character properties", K(APP_CH_SOURCE)},
-    {"source", K(APP_CH_SOURCE) | K(APP_CH_WHIFF) | K(APP_CH_GAUGE) | K(APP_CH_BOUNCE) | K(APP_CH_CANCEL) |
-                   K(APP_CH_RBEAT) | K(APP_CH_CHAINS) | K(APP_CH_FROM) | K(APP_CH_PDS)},
-    {"bounces", K(APP_CH_BOUNCE)},
-    {"cancels", K(APP_CH_CANCEL)},
-    {"reverse beat", K(APP_CH_RBEAT)},
-    {"chains", K(APP_CH_CHAINS)},
-    {"from limits", K(APP_CH_FROM)},
-    {"PDS", K(APP_CH_PDS)},
-    {"gauge", K(APP_CH_GAUGE) | K(APP_CH_WHIFF)},
-    {"movelist page", K(APP_CH_MOVELIST)},
-};
+/* The kinds of line that cover an area of app_unsaved_areas: "source" is set by every rule table and the gauge too
+ * (dirty_src_c), "character data" by the frames, boxes and attack rows, a rule table by its own kind (app_areas.h; the
+ * gauge's area also by the special whiffs). 0: an area this list does not know. */
+static unsigned kinds_covering(const char *area)
+{
+    if (!strcmp(area, "character data")) return K(APP_CH_FRAME) | K(APP_CH_BOX) | K(APP_CH_BOX_SET) | K(APP_CH_HIT_ROW);
+    if (!strcmp(area, "character properties")) return K(APP_CH_SOURCE);
+    if (!strcmp(area, "movelist page")) return K(APP_CH_MOVELIST);
+    unsigned source = K(APP_CH_SOURCE) | K(APP_CH_WHIFF);
+    for (int i = 0; i < APP_AREA_COUNT; i++) source |= K(app_areas[i].kind);
+    if (!strcmp(area, "source")) return source;
+    for (int i = 0; i < APP_AREA_COUNT; i++)
+        if (!strcmp(area, app_areas[i].name)) return K(app_areas[i].kind) | (i == APP_AREA_GAUGE ? K(APP_CH_WHIFF) : 0);
+    return 0;
+}
 #undef K
 
 /* An unsaved area no line names (a reordering of rows, an area this list does not know) gets one line of its own, so
@@ -1205,9 +1202,7 @@ static void uncovered_all(Ctx *c)
     for (size_t j = 0; j < c->out->n; j++) found |= 1u << c->out->v[j].kind;
     StrList areas = app_unsaved_areas(c->app);
     for (size_t i = 0; i < areas.n; i++) {
-        bool covered = false;
-        for (size_t k = 0; k < sizeof AREA_KINDS / sizeof AREA_KINDS[0] && !covered; k++)
-            covered = !strcmp(areas.v[i], AREA_KINDS[k].area) && (found & AREA_KINDS[k].kinds);
+        bool covered = (found & kinds_covering(areas.v[i])) != 0;
         if (!covered)
             add(c, APP_CH_OTHER, util_xstrdup(areas.v[i]), util_xstrdup("changed (the order of its rows, or what the "
                                                                         "list cannot name)"), NULL, NULL, NULL);

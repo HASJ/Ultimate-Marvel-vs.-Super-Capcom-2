@@ -45,15 +45,9 @@ typedef struct NavLoad {
     PlDatArchive *arc;
     EdMoves moves;
     SrcStage *stage;
-    BounceVec bounce;
-    CancelVec cancel;
-    RbeatVec rbeat;
+    AppTableSet tables; /* the rule tables of src/ (app_areas.h) */
     int64_t rbeat_default;
     int64_t rbeat_default_air[2];
-    ChainOffVec chain_off;
-    NmlFromVec from;
-    PdsData pds;
-    IntVec gauge;
     InputLog *log;  /* what the read saw: owned; the App keeps it while the character is shown, a kept entry while it waits */
     int spans_open; /* the read's timing spans still open: a die jumps out of them, nav_read_guarded ends them */
     /* 1 when every V entry of the log came from the page-build index and the process has made only that one

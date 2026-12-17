@@ -1,16 +1,13 @@
 /* Ken (character 27): command checks, normal attacks, dashes, appearance and win poses, special
    moves and hyper combos, throws, partner moves and the wall kick. */
 #include "player.h"
+#include "pl_rule.h"
+#include "pl_hop.h"
 #include "pl_char.h"
 #include "pl_color.h"
 #include "pl27_def.h"
 #include "pl27_dash.h"
 
-#ifdef HOST_PORT
-extern void host_log( const char *fmt, ... ) ;
-extern unsigned host_frame( void ) ;
-extern int host_env_on( const char *name ) ;
-#endif
 
 void pl27_main( PLAYER_WORK *pl_w );
 void pl27_com_ck( PLAYER_WORK *pl_w );
@@ -190,12 +187,10 @@ static int sp_mark_next( PLAYER_WORK *pl_w )
    counted, a no-chain line's is not). The new fields come last, for parsers that read the leading ones */
 static void dash_trace( PLAYER_WORK *pl_w, const char *ev, int kind, int cost )
 {
-	static int on = -1 ;
 	PL27_LOCAL_W *lw = ( PL27_LOCAL_W * )pl_w->tlocal ;
 	PLAYER_WORK *em = pl_w->target_w ;
 
-	if( on < 0 ) on = host_env_on( "MVC2_KEN_DASH_TRACE" ) ;
-	if( !on ) return ;
+	if( !host_env_on( "MVC2_KEN_DASH_TRACE" ) ) return ;
 	host_log( "KENDASH f=%u pl=%d ev=%s kind=%d cost=%d gauge=%d combo=%d guard=%d act=%d sp=%d contact=%d hits=%d em_guard=%d em_dm=%d free=%d row=%d hchain=%d hchain_g=%d",
 		host_frame(), pl_w->pl_no, ev, kind, cost, *pl_w->gauge_level * PL27_GAUGE_LEVEL + *pl_w->gauge,
 		lw->dash_combo_cnt, lw->dash_guard_cnt, pl_w->act_st, pl_w->pl_sp_type, lw->sp_contact, pl_w->combo_cnt,

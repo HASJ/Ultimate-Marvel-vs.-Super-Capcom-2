@@ -471,11 +471,13 @@ static int physical_cores(void)
 /* What a parallel run gives its children as MVC2_GEN_JOBS (the jobs of a gen_movelists run started without --jobs, see
  * cmd/gen_movelists.c) when the caller's environment does not set it: the suites that run gen_movelists (pages_generated's
  * store, pages_changed) would each start its default 4 processes beside the run's own children, several times more busy
- * processes than the machine has cores. Twice the physical cores shared between the children, at least 2 (pages_changed
- * needs a run with children) and at most 4 (gen_movelists' own default). */
+ * processes than the machine has cores. Three times the physical cores shared between the children, at least 2
+ * (pages_changed needs a run with children) and at most 4 (gen_movelists' own default): at four workers on four cores, 3
+ * took the longest pages_changed part from 177 and 193 s to 136 and 142 s and the whole tools run from 335 to 320 s on
+ * average (2026-12-16, two each, alternated), since the other children leave some cores free while its builds run. */
 static int nested_gen_jobs(int jobs)
 {
-    int n = 2 * physical_cores() / (jobs > 0 ? jobs : 1);
+    int n = 3 * physical_cores() / (jobs > 0 ? jobs : 1);
     return n < 2 ? 2 : n > 4 ? 4 : n;
 }
 
@@ -631,11 +633,11 @@ static int run_parallel(const size_t *sel, size_t nsel, int jobs, unsigned long 
  * A new suite is outside the tier until it is added here. */
 static const char *const fast_suites[] = {
     /* tools_c_tests */
-    "button_pair", "calc_core", "code_timing_reader", "constants", "csrc", "csrc_walk", "field_bits", "filter_weights",
+    "button_pair", "calc_core", "code_timing_reader", "constants", "csrc", "csrc_walk", "doc_refs", "engine_values", "field_bits", "filter_weights",
     "flash_call", "form_round_trip", "frame_data", "frame_data_cmd", "gen_build_timing", "gen_render", "ken_dash_cancel", "keymap",
     "mismatch_triage", "move_catalog1", "override_edit", "pl_dat", "pl_spr_pack", "preview_bee", "pyfloat", "pyjson", "pyre",
     "rearm", "routine_run", "routine_run_effects", "routine_run_expr", "routine_run_float", "sel_move_names", "sel_pose",
-    "session", "sha256", "sign_patch", "sound_names", "span", "state_groups", "throw_states", "util",
+    "rule_keys", "rule_rows_dump", "session", "sha256", "sign_patch", "sound_names", "span", "src_regions", "state_groups", "throw_states", "util",
     /* move_editor_tests */
     "col_flow", "fold_group", "theme", "tkc", "tkc_events", "tooltip",
 };

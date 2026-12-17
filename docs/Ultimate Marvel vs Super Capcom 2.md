@@ -228,7 +228,7 @@ from trying the characters in training mode):
     button gives what the chain table gives when it gives anything, so every chain of the original game is unchanged;
     otherwise it gives the medium if a light of that kind (punch or kick) is already in the string, else the light.
     Forward or back does not make a plain normal a new one (5LP then 6LP is refused); a listed command normal is its
-    own: `rbeat_cmd_nmls[]` lists every character's ground command normals (37 rows over 22 characters, Abyss left
+    own: `rbeat_cmd_nmls[]` (rows in `src/rules/rbeat_cmd_nmls.h`) lists every character's ground command normals (37 rows over 22 characters, Abyss left
     out), such as Ryu's 6HP and 6HK or Strider's 3HK. A command normal may follow the plain normal of its button and
     the other way round, and in a string it may be cancelled on hit or block even where its frames forbid a cancel,
     so Strider's 2HK > 3HK > 5LP works. Plain normals keep their no-cancel frames. Inputs that give the same move are
@@ -261,7 +261,7 @@ from trying the characters in training mode):
     cancel into a lighter normal on hit makes every later hit of that combo do a percent of its damage (after the
     game's own scaling), until the combo ends.
   - [x] The penalty follows the character's original chain (the user, 2026-12-14): the fewer normals the game let it
-    chain, the more reverse beat gives it, so the heavier the penalty. `rbeat_chain_len[]` (`src/pl_com.c`) holds the
+    chain, the more reverse beat gives it, so the heavier the penalty. `rbeat_chain_len[]` (`src/pl_com.c`, its rows in `src/rules/rbeat_chain_len.h`) holds the
     longest ground chain each character's original table allows; a full six-normal chain (LP > LK > MP > MK > HP > HK)
     gives `RBEAT_DEFAULT_PCT` (80%), and each normal short of six takes `RBEAT_CHAIN_STEP_PCT` (5) more off: 80% for
     the six-normal chain (Strider, Morrigan, Ken, Chun-Li, Iron Man...), 75% for five (the same without HP > HK:
@@ -274,15 +274,15 @@ from trying the characters in training mode):
     (80%). Guile's hop (4LK, 4HK) into an air normal reads the normal jump's chain. Silver Samurai with the lightning
     element on (Toki-Rai) chains through his super jump's tables on the ground and in both jumps, so his reverse beat
     is 80% there (the user, 2026-12-14); without it, 60% on the ground and in a normal jump.
-  - [x] Per character, set through the move editor: `rbeat_rules[]` in `src/pl_com.c`, next to the cancel rules, holds
+  - [x] Per character, set through the move editor: `rbeat_rules[]` in `src/pl_com.c` (its rows in `src/rules/rbeat_rules.h`), next to the cancel rules, holds
     override rows (a percent, or 0 for off); it is empty, so every character uses the percent its chain gives. The editor's Gauge,
     Cancels & Other tab shows whether the character uses the default or an override and edits the override (Use
     Default, Reverse Beat, Damage after one).
   - [x] Chains on or off per character, set through the move editor (Chains switch on the same tab): a row of
-    `chain_off_rules[]` in `src/pl_com.c` turns the character's chain tables off, on the ground and in the air, so
+    `chain_off_rules[]` in `src/pl_com.c` (its rows in `src/rules/chain_off_rules.h`) turns the character's chain tables off, on the ground and in the air, so
     only reverse beat and the normal-cancel rules link its normals; a target combo that only the chain table gave is
     lost. The table is empty, so every character keeps its chains.
-  - [x] "From" limits in the normal-cancel rules: a row of `nml_from_rules[]` in `src/pl_com.c` lets a target normal be
+  - [x] "From" limits in the normal-cancel rules: a row of `nml_from_rules[]` in `src/pl_com.c` (its rows in `src/rules/nml_from_rules.h`) lets a target normal be
     cancelled into only from the listed source moves, on every cancel path (chains, reverse beat, normal-cancel rules);
     a start from neutral is never limited. The editor's tab lists the selected normal's from limits and adds or removes
     a source (Add From, Remove From). The table is empty.
@@ -401,7 +401,7 @@ Main purpose: balance tuning for the mod. Learning tools for players come later.
       - [x] Some characters' code plays another animation for a plain normal (Ryu's j.LK is group 20 anim 3, not group 12 anim 0), so `[C]` timed the wrong one: `[C]` now follows the code's pick (`extract_plain_normals`), 18 of the 27 changed rows match `[M]`
       - [x] Most medium chain rows (MP/MK after a light) measured the light normal's startup, not the chain move's: the chained move's first hitbox comes out during the light normal's hitstop, so the harness (`ports/port/training/training_measure.c`) never saw it go active. The harness now follows the chained animation (Felicia's 5MK 4 to 6); remeasured, 1537 to 1514 mismatches. Air chains that keep the light's state still can't be timed this way
       - [x] Animation rows with a frame count of 0 are skipped by the game (`pl_char_move`), so `[C]` no longer counts them as a frame or splits an active run on them (3 fewer mismatches)
-      - [/] Air chains: the harness follows the chained air normal, and 81 of the 110 chained j.MP / j.MK rows are measured. The game takes a chain only on a new press (`pl_nml_atck_ck` reads `pl_now_lvbt`, the press's first tick, `src/pl_sub.c:782`, or `pl_stop_now`, a press made during the hitstop, `src/pl_main.c:264`), and the harness's last retry held the button down, so it never chained. It now lets go, presses once in the light normal's hitstop, and tries six more straight-up jumps: 23 more rows are measured (11 of the 12 ground rows that were unproven, 12 air rows), and 14 measured chain rows now read their block or hit advantage from the chained normal itself. 2 stay unproven (`RANGE_UNPROVEN`): Dhalsim's far j.MP (below) and Jin's 2MK, which hops back out of reach (`src/s_pl37.c:828-842`). The other 31 air rows (j.MP / j.MK of 21 characters) had a light normal that reaches a standing Ryu only on the last frame of the fall (Zangief's j.LP touches his torso at y = -2, `src/hit.c:226` `hit_box_ck` on the boxes in the trace), so P1 has landed before the second press, or that passes over his head. They now measure against an airborne dummy (`p2:8`, the last resort of `tm_air_dummy_chain`): all 31 get the chained normal's startup (equal to the computed one on every row), their active frames, recovery, hit and block advantage stay the generator's, and the note says `air_dummy` (Charlie's j.MK also `chain_whiffed`: the light normal's hit knocks P2 out of its reach, so its startup is the animation's first box without a contact)
+      - [/] Air chains: the harness follows the chained air normal, and 81 of the 110 chained j.MP / j.MK rows are measured. The game takes a chain only on a new press (`pl_nml_atck_ck` reads `pl_now_lvbt`, the press's first tick, `src/pl_sub.c:782`, or `pl_stop_now`, a press made during the hitstop, `src/pl_main.c:240`), and the harness's last retry held the button down, so it never chained. It now lets go, presses once in the light normal's hitstop, and tries six more straight-up jumps: 23 more rows are measured (11 of the 12 ground rows that were unproven, 12 air rows), and 14 measured chain rows now read their block or hit advantage from the chained normal itself. 2 stay unproven (`RANGE_UNPROVEN`): Dhalsim's far j.MP (below) and Jin's 2MK, which hops back out of reach (`src/s_pl37.c:828-842`). The other 31 air rows (j.MP / j.MK of 21 characters) had a light normal that reaches a standing Ryu only on the last frame of the fall (Zangief's j.LP touches his torso at y = -2, `src/hit.c:226` `hit_box_ck` on the boxes in the trace), so P1 has landed before the second press, or that passes over his head. They now measure against an airborne dummy (`p2:8`, the last resort of `tm_air_dummy_chain`): all 31 get the chained normal's startup (equal to the computed one on every row), their active frames, recovery, hit and block advantage stay the generator's, and the note says `air_dummy` (Charlie's j.MK also `chain_whiffed`: the light normal's hit knocks P2 out of its reach, so its startup is the animation's first box without a contact)
     - [x] The frame meter's advantage restarts on each new hit or block stun, so a blocked string reads the last hit's advantage (Ryu's 5MK on block read -28, -10 with the fix). Blackheart's 5MP, Juggernaut's 5MK and 2MP and Rogue's 2MP read wrong the same way
     - [x] Mecha Zangief's lariats and giant Son Son's normals are measured in their form; Cable's Crackdown is measured at point-blank
     - [x] The generator reads the move's C routines (`tools/move_editor/code_timing.py`): the init routine's first step, the animation flag that spawns a projectile, and the states entered when the animation before them runs out. Where the code cannot be read it answers nothing, and a move's override cites the source lines instead (`spawn`, `busy_timer`)
@@ -528,9 +528,9 @@ The user, 2026-12-16: the game's documented bugs, glitches and infinites are fix
 - [x] PDS (property deterioration system): the anti-infinite rule and the combo's damage rule, as one system
   - Designed on 2026-12-01, after BlazBlue's Same Move Proration; named and ruled further by the user on 2026-12-14, when the work started
   - Purpose: end infinites without limiting combo routes. A counted move that is repeated in one combo loses its properties step by step until it stops comboing. The combo has to end: damage scaling alone lets a player loop to a time-out win
-  - [x] PDS counts every non-hyper hit row by default. The move editor adds exempt rows to `pds_rules` in `src/pl_pds.c`. The list starts empty.
+  - [x] PDS counts every non-hyper hit row by default. The move editor adds exempt rows to `pds_rules` in `src/pl_pds.c` (its rows are in `src/rules/pds_rules.h`). The list starts empty.
   - [x] A use counts once per move, not once per hit
-  - [x] Special moves and their shots share a count by special type. Normals and assists use the hit row. The editor can share or split groups and override free uses in `pds_move_opts`.
+  - [x] Special moves and their shots share a count by special type. Normals and assists use the hit row. The editor can share or split groups and override free uses in `pds_move_opts` (`src/rules/pds_move_opts.h`).
   - [x] Damage is a property too, and it deteriorates on every use: each repeat of a counted move in a combo deals 80% of the one before (100, 80, 64, 51...), from the second use on. The game's own combo scaling (`dm_hit_rate_tbl`) and the other rates still apply
   - [x] A counted move keeps its other properties for its first three uses in a combo. Three is the default
   - [x] From the fourth use on, each use takes away the strongest property the move still has. The engine derives the steps from the move's own properties:
@@ -546,19 +546,19 @@ The user, 2026-12-16: the game's documented bugs, glitches and infinites are fix
   - [x] Hyper combos are exempt from counting and all steps.
   - [x] Installs on a list of exempt installs (Hayato's, for example) are exempt from the steps while they last. Uses made during an exempt install are counted
     - The list is apart from the hyper mark (`A_HYPER` on a hit), which also changes a hit's damage scaling, gauge and guard
-    - The list is `pds_exempt_installs` (`src/pl_pds.c`); it ships with Hayato's Plasma Field alone. The engine reads ten installs (`PDS_INST_...`, `include/pl_pds.h`), which are the ones that can be listed
+    - The list is `pds_exempt_installs` (`src/pl_pds.c`, its rows in `src/rules/pds_exempt_installs.h`); it ships with Hayato's Plasma Field alone. The engine reads ten installs (`PDS_INST_...`, `include/pl_pds.h`), which are the ones that can be listed
     - During an exempt install each repeat still deals 80% of the one before, and the damage floor still frees the opponent (the supervisor's reading, not ruled)
   - [x] The move editor saves move exemptions, group and free-use overrides, and the exempt install list in `src/pl_pds.c`.
   - [x] Every character's vital is 200, up from 144 (`VITAL_MAX`). The heals and the characters' own vital limits keep their point values
   - [x] Training display: under the combat readouts, a row for each counted move the combo has used: its group, its uses, the damage percent of the latest use, its step and what that use lost. The rows stay until the next combo uses a counted move
     - The move is named by its group number: the engine has no move names
-  - [x] Move editor: properties set per strength of one move, such as a soft knockdown on the light version and a hard one on the heavy, or a different knock-back power or launch angle. Against an opponent in the air: the "Against an Airborne Opponent" block (knockdown, launch angle and power per version, `air_hit_rules` in `src/pl_bounce.c`), shown in blue on the canvas, where the arrow's tip can be dragged. Against a grounded opponent: the "Against a Grounded Opponent" block (`ground_hit_rules`, the same fields per version), named on the canvas. The move list reads each version's own knockdown
+  - [x] Move editor: properties set per strength of one move, such as a soft knockdown on the light version and a hard one on the heavy, or a different knock-back power or launch angle. Against an opponent in the air: the "Against an Airborne Opponent" block (knockdown, launch angle and power per version, `air_hit_rules` in `src/rules/air_hit_rules.h`), shown in blue on the canvas, where the arrow's tip can be dragged. Against a grounded opponent: the "Against a Grounded Opponent" block (`ground_hit_rules`, the same fields per version), named on the canvas. The move list reads each version's own knockdown
   - [x] The floor: a use whose damage would go under 1% (the 22nd) frees the opponent at once, as step 5 does (the user, 2026-12-14)
   - [x] A counted move can have its own number of free uses in place of the three (the user, 2026-12-14; the table's `free_uses`, set by the move editor)
   - [x] The original game's stun count stays as the backstop for loops with no counted move. It refills when the combo ends, and still 60 frames after a hit as in the original (the user, 2026-12-14)
   - [x] Air recovery follows the usual automatic timing before deterioration and on S1, the first hitstun cut. It always uses neutral recovery, even with a direction held (`pds_strip_is_auto`, `pl_pds_tech_fly_ck`).
   - [x] At step 3, S2, S3 and step 5, press LP, LK, HP or HK to recover when the bar fills. Hold any of the eight directions to steer or leave the stick neutral for normal recovery. S1 takes precedence over an earlier step 3.
-  - [x] A small translucent hitstun bar under the hit counter shows TECH OK when ready and D-TECH OK when direction is available (`ef12_bar_draw`, `src/ef12.c`).
+  - [x] A small translucent hitstun bar under the hit counter shows TECH OK when ready and D-TECH OK when direction is available (`ef12_bar_draw`, `src/ef12_bar.c`).
   - [x] The hit counter's number turns grey for a combo the victim could have teched out of by hand: a hit landed while its manual air tech was open (`missed` in `pl_pds_on_hit` and `pl_pds_combo_techable`, `src/pl_pds.c`; drawn by `ef12_disp`, `src/ef12.c`, with a grey copy of the counter's colour texture that `obj_col_grey_make`, `src/tex_load.c`, loads after dm00's on the port; the Dreamcast build dims the counter's colour instead). The grey stays until the next combo's count starts. A "?" after HIT, in HIT's colour (dm00's object 43), fades in from invisible over the 120 frames (`EF12_ASK_FRAMES`) the combo goes on after it turned grey, and holds where it got to once the combo ends. A hit while the recovery is still automatic (before deterioration, or S1) does not count.
   - Not decided:
     - Nothing at the moment

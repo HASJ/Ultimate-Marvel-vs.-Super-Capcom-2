@@ -1,0 +1,25 @@
+nlSysMetricsInit	the library's set-up at the system's start-up (src/dc/system.c, src/system.c); nothing reads a value from it
+nlSysSetTextureSize	as above
+nlSysUseLatency2V	as above
+nlSysSetDirectListTypeLatency2V	as above
+nlSysCreatePunchBuffer	as above
+nlCreateVertexBuffer	as above
+nlSysSetVertexBufferBaseAddress	as above
+nlInitPrint	as above: the library's text printer, set up
+nlPrnIndentOn	as above: the library's text printer, set up
+nlSetBorderColor	as above, and the debug flag of pl_work_disp (src/pl_team.c) that sets the border colour
+nlObjPutMvInit	as above: the model drawing's shadow set-up
+nlObjPutMvSetMode	as above: the model drawing's shadow set-up
+nlInitDrawModel	the model drawing's work areas that game.c and s_play.c hand the library (ScreenVertexBuffer, LightFragmentBuffer)
+nlLightInit	set-up of the library's lights at game.c and s_play.c, beside nlInitDrawModel
+nlObjPutMvSetIntensity	the shadow volume of a fighter's model in obj_disp (src/disp.c): not drawn yet
+nlObjPutMvClosedVolumeUseViewMatrix	as above
+nlSysSetAutoSortMode	SortModeSet (src/o_sub1.c) hands the library its sort mode
+nlLineSetThickness	model_axis_disp (src/model_view.c), the model viewer's axes of the debug page
+nlSingleLineUseViewMatrix	as above
+nlLocate	the library's text printer: a line of the system font (mes_puts, src/message.c) and the debug sound page (src/sound.c)
+nlSetFontSize	as above
+nlPrintColor	as above
+nlPrintf	the debug sound page (src/sound.c)
+nlPuts	the library's text printer: mes_puts (src/message.c)
+nlCommonTextureGetFreeMem	tex_mem_disp, a debug display of the free texture (src/sel_decide.c); its value is accounted for in stub_values.tsv

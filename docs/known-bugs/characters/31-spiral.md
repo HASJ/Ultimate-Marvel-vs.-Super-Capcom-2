@@ -114,7 +114,7 @@ Code of the character: `src/s_pl31.c` (moves), `src/shl31_00.c`, `src/shl31_01.c
 - How: stay in guard stun in her trap; do not hold back.
 - Sources: SRK thread 49698 (#29 Magnetro, 2008-11-07).
 - Versions in the sources: not stated.
-- Cause: a fighter in guard stun is kept in guard by `auto_guard_timer`: it is set to 8 while `guard_timer` runs (`src/pl_main.c:1339`) and `guard_ck` accepts `auto_guard_ck` (`src/pl_dmg.c:655`), so a hit within 8 frames of the last guarded one is guarded with no stick input. Confidence: medium.
+- Cause: a fighter in guard stun is kept in guard by `auto_guard_timer`: it is set to 8 while `guard_timer` runs (`src/pl_main.c:1173`) and `guard_ck` accepts `auto_guard_ck` (`src/pl_dmg.c:655`), so a hit within 8 frames of the last guarded one is guarded with no stick input. Confidence: medium.
 - In our build: yes.
 - The mod today: guard protection extends it for hit stops after an overhead, low or cross-up (`guard_prot_ck`).
 - Fix idea: none.

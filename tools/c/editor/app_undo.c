@@ -40,6 +40,7 @@
  * - an undo or redo with no step to take says "Nothing to undo." / "Nothing to redo." in the status line (the keys and
  *   the second-key menu entry still run; the Python returns silently). */
 #include "app.h"
+#include "app_areas.h"
 
 #include <stddef.h>
 #include <stdio.h>
@@ -77,22 +78,8 @@ struct EditorSnapshot {
     FrameBoxVec frame_boxes;
     HitBoxVec hit_boxes;
     HitDataVec hit_data;
-    BounceVec bounce_rules;
-    CancelVec cancel_rules;
-    RbeatVec rbeat_rules;
-    ChainOffVec chain_off_rules;
-    NmlFromVec from_rules;
-    PdsData pds_data;
-    IntVec atck_gauge_tbl;
+    AppTableSet tables; /* the rule tables of src/ (app_areas.h) */
     AppEditedWhiffs edited_whiffs;
-    bool dirty_data;
-    bool dirty_src_c;
-    bool bounce_dirty;
-    bool cancel_dirty;
-    bool rbeat_dirty;
-    bool chain_dirty;
-    bool from_dirty;
-    bool normal_whiff_dirty;
     bool has_action_ref;
     int64_t action_group;
     int64_t action_anim;
@@ -308,8 +295,9 @@ static bool disk_image_capture(App *app, EditorSnapshot *snap)
         snprintf(rel, sizeof rel, formats[i], (unsigned)app->char_id);
         if (!disk_add(disk, rel)) return false;
     }
-    return disk_add(disk, "src/pl_act.c") && disk_add(disk, "src/pl_bounce.c") &&
-           disk_add(disk, "src/pl_com.c") && disk_add(disk, "src/pl_pds.c");
+    for (int f = 0; f < SRC_FILE_COUNT; f++) /* the four shared sources, in Save's order */
+        if (!disk_add(disk, src_files[f].slash)) return false;
+    return true;
 }
 
 static bool same_source_file(const SourceImageFile *a, const SourceImageFile *b)
@@ -382,27 +370,6 @@ bool app_baseline_digest(const App *app, const char *rel, char out[65])
 
 /* ---- accepting an outside change (app_baseline_accept) ---- */
 
-static bool bounce_equal(const BounceVec *a, const BounceVec *b);
-static bool cancel_equal(const CancelVec *a, const CancelVec *b);
-static bool rbeat_equal(const RbeatVec *a, const RbeatVec *b);
-static bool chain_off_equal(const ChainOffVec *a, const ChainOffVec *b);
-static bool from_equal(const NmlFromVec *a, const NmlFromVec *b);
-
-static bool intvec_equal(const IntVec *a, const IntVec *b)
-{
-    return same_bytes(a->v, a->n * sizeof(int64_t), b->v, b->n * sizeof(int64_t));
-}
-
-static void intvec_free(IntVec *v)
-{
-    VEC_FREE(v);
-}
-
-static void parse_gauge(const char *root, IntVec *out)
-{
-    (void)c_data_parse_atck_gauge_tbl(root, out);
-}
-
 /* the undo and redo steps (an array the caller frees) */
 /* the state an undo or redo has taken and will push once its restore succeeded (app_undo, app_redo): a step too */
 static EditorSnapshot *in_flight;
@@ -420,24 +387,28 @@ static EditorSnapshot **history(App *app, size_t *n)
 
 /* One table read again from root: the baseline takes the disk's rows; the editor and every step whose rows are the
  * baseline's (no edit of the table in them) take them too; a step with its own rows keeps them. */
-#define ACCEPT_TABLE(T, field, parse, copy, freefn, eq)                                                                \
-    do {                                                                                                               \
-        T nv_ = {0};                                                                                                   \
-        parse(root, &nv_);                                                                                             \
-        for (size_t i_ = 0; i_ < nh; i_++)                                                                             \
-            if (eq(&h[i_]->field, &base->field)) {                                                                     \
-                T c_ = copy(nv_.v, nv_.n);                                                                             \
-                freefn(&h[i_]->field);                                                                                 \
-                h[i_]->field = c_;                                                                                     \
-            }                                                                                                          \
-        if (eq(&app->field, &base->field)) {                                                                           \
-            T c_ = copy(nv_.v, nv_.n);                                                                                 \
-            freefn(&app->field);                                                                                       \
-            app->field = c_;                                                                                           \
-        }                                                                                                              \
-        freefn(&base->field);                                                                                          \
-        base->field = nv_;                                                                                             \
-    } while (0)
+static void replace_with_copy(const AppArea *a, void *dst, const void *src)
+{
+    AppTableSet copy = {0};
+    void *c = app_set_table(&copy, a);
+    a->copy(c, src);
+    a->free(dst);
+    memcpy(dst, c, a->size);
+}
+
+static void accept_table(App *app, EditorSnapshot *const *h, size_t nh, EditorSnapshot *base, const AppArea *a, const char *root)
+{
+    AppTableSet fresh = {0};
+    void *nv = app_set_table(&fresh, a), *old = app_set_table(&base->tables, a);
+    a->parse(root, nv);
+    for (size_t i = 0; i < nh; i++) {
+        void *step = app_set_table(&h[i]->tables, a);
+        if (a->equal(step, old)) replace_with_copy(a, step, nv);
+    }
+    if (a->equal(app_area_table(app, a), old)) replace_with_copy(a, app_area_table(app, a), nv);
+    a->free(old);
+    memcpy(old, nv, a->size);
+}
 
 static bool json_same(const PyJson *a, const PyJson *b)
 {
@@ -457,7 +428,8 @@ static bool rel_is(const char *rel, const char *want)
 
 /* The disk's content of each file of rels (repo-relative, from app_baseline_drift) becomes the saved baseline's, and what
  * the editor shows from it is read again: the bounce rules (src/pl_bounce.c), the cancel, reverse beat, chains and From
- * rules (src/pl_com.c), the normals' on-whiff table (src/pl_act.c), the chain tables (src/s_plXX.c), the movelist
+ * rules (src/pl_com.c), the PDS rules (src/pl_pds.c), the normals' on-whiff table (src/pl_act.c; the tables and their files
+ * are listed in app_areas.h), the chain tables (src/s_plXX.c), the movelist
  * overrides, and for a file of the source stage its mirror (made again from the disk with the staged edits replayed) and
  * the Character and Assists panels. The caller makes sure no pending edit writes these files. An undo or redo step
  * whose data of the file are the baseline's takes the new data; a step with its own keeps them. False with *err
@@ -475,14 +447,12 @@ bool app_baseline_accept(App *app, const StrList *rels, char **err)
     char own_src[32], ov_rel[64];
     snprintf(own_src, sizeof own_src, "src/s_pl%02x.c", (unsigned)app->char_id);
     snprintf(ov_rel, sizeof ov_rel, "tools/move_editor/move_overrides/char_%02x.json", (unsigned)app->char_id);
-    bool stage = false, bounce = false, com = false, pds = false, act = false, chains = false, ov = false;
+    bool stage = false, chains = false, ov = false, file_changed[SRC_FILE_COUNT] = {false};
     for (size_t i = 0; i < rels->n; i++) {
         const char *r = rels->v[i];
         if (image_file(base->source, r)) stage = true;
-        bounce |= rel_is(r, "src/pl_bounce.c");
-        com |= rel_is(r, "src/pl_com.c");
-        pds |= rel_is(r, "src/pl_pds.c");
-        act |= rel_is(r, "src/pl_act.c");
+        int f = app_src_file_of(r);
+        if (f >= 0) file_changed[f] = true;
         chains |= rel_is(r, own_src);
         ov |= rel_is(r, ov_rel);
     }
@@ -545,38 +515,13 @@ bool app_baseline_accept(App *app, const StrList *rels, char **err)
         free(fresh[i].bytes);
     }
     free(fresh);
-    if (bounce)
-        ACCEPT_TABLE(BounceVec, bounce_rules, c_data_parse_bounce_rules, c_data_bounce_rules_copy,
-                     c_data_bounce_rules_free, bounce_equal);
-    if (com) {
-        ACCEPT_TABLE(CancelVec, cancel_rules, c_data_parse_cancel_rules, c_data_cancel_rules_copy,
-                     c_data_cancel_rules_free, cancel_equal);
-        ACCEPT_TABLE(RbeatVec, rbeat_rules, c_data_parse_rbeat_rules, c_data_rbeat_rules_copy, c_data_rbeat_rules_free,
-                     rbeat_equal);
-        ACCEPT_TABLE(ChainOffVec, chain_off_rules, c_data_parse_chain_off_rules, c_data_chain_off_rules_copy,
-                     c_data_chain_off_rules_free, chain_off_equal);
-        ACCEPT_TABLE(NmlFromVec, from_rules, c_data_parse_nml_from_rules, c_data_nml_from_rules_copy,
-                     c_data_nml_from_rules_free, from_equal);
-        app->rbeat_default = c_data_parse_rbeat_default(root, app->char_id, app->rbeat_default_air);
-    }
-    if (pds) {
-        PdsData pds_nv = {0};
-        c_data_parse_pds(root, &pds_nv);
-        for (size_t i = 0; i < nh; i++)
-            if (c_data_pds_equal(&h[i]->pds_data, &base->pds_data)) {
-                PdsData pds_c = c_data_pds_copy(&pds_nv);
-                c_data_pds_free(&h[i]->pds_data);
-                h[i]->pds_data = pds_c;
+    for (int i = 0; i < APP_AREA_COUNT; i++) /* each table of a changed file */
+        for (int f = 0; f < SRC_FILE_COUNT; f++)
+            if (file_changed[f] && app_area_in_file(&app_areas[i], (SrcFileId)f)) {
+                accept_table(app, h, nh, base, &app_areas[i], root);
+                break;
             }
-        if (c_data_pds_equal(&app->pds_data, &base->pds_data)) {
-            PdsData pds_c = c_data_pds_copy(&pds_nv);
-            c_data_pds_free(&app->pds_data);
-            app->pds_data = pds_c;
-        }
-        c_data_pds_free(&base->pds_data);
-        base->pds_data = pds_nv;
-    }
-    if (act) ACCEPT_TABLE(IntVec, atck_gauge_tbl, parse_gauge, c_data_intvec_copy, intvec_free, intvec_equal);
+    if (file_changed[src_regions[SRC_REGION_RBEAT_CHAIN_LEN].file]) app->rbeat_default = c_data_parse_rbeat_default(root, app->char_id, app->rbeat_default_air);
     if (chains) {
         c_data_free_chain_tables(&app->chain_tables);
         c_data_parse_chain_tables(root, app->char_id, &app->chain_tables);
@@ -653,13 +598,7 @@ static EditorSnapshot *capture_snapshot(App *app, bool fresh)
     snap->frame_boxes = c_data_frame_boxes_copy(cd->frame_boxes.v, cd->frame_boxes.n);
     snap->hit_boxes = c_data_hit_boxes_copy(cd->hit_boxes.v, cd->hit_boxes.n);
     snap->hit_data = c_data_hit_data_copy(cd->hit_data.v, cd->hit_data.n);
-    snap->bounce_rules = c_data_bounce_rules_copy(app->bounce_rules.v, app->bounce_rules.n);
-    snap->cancel_rules = c_data_cancel_rules_copy(app->cancel_rules.v, app->cancel_rules.n);
-    snap->rbeat_rules = c_data_rbeat_rules_copy(app->rbeat_rules.v, app->rbeat_rules.n);
-    snap->chain_off_rules = c_data_chain_off_rules_copy(app->chain_off_rules.v, app->chain_off_rules.n);
-    snap->from_rules = c_data_nml_from_rules_copy(app->from_rules.v, app->from_rules.n);
-    snap->pds_data = c_data_pds_copy(&app->pds_data);
-    snap->atck_gauge_tbl = c_data_intvec_copy(app->atck_gauge_tbl.v, app->atck_gauge_tbl.n);
+    app_tables_capture(&snap->tables, app);
     snap->edited_whiffs = edited_whiffs_copy(&app->edited_whiffs);
     for (size_t i = 0; i < cd->whiff_gauges.n; i++) {
         const WhiffGaugeEntry *w = &cd->whiff_gauges.v[i];
@@ -668,15 +607,6 @@ static EditorSnapshot *capture_snapshot(App *app, bool fresh)
             if (app->edited_whiffs.v[j].entry == w) amount = app->edited_whiffs.v[j].amount;
         VEC_PUSH(&snap->effective_whiffs, amount);
     }
-
-    snap->dirty_data = app->dirty_data;
-    snap->dirty_src_c = app->dirty_src_c;
-    snap->bounce_dirty = app->bounce_dirty;
-    snap->cancel_dirty = app->cancel_dirty;
-    snap->rbeat_dirty = app->rbeat_dirty;
-    snap->chain_dirty = app->chain_dirty;
-    snap->from_dirty = app->from_dirty;
-    snap->normal_whiff_dirty = app->normal_whiff_dirty;
 
     if (app->current_action) {
         snap->has_action_ref = true;
@@ -727,13 +657,7 @@ bool app_saved_data(const App *app, AppSavedData *out)
     out->frame_boxes = &b->frame_boxes;
     out->hit_boxes = &b->hit_boxes;
     out->hit_data = &b->hit_data;
-    out->bounce_rules = &b->bounce_rules;
-    out->cancel_rules = &b->cancel_rules;
-    out->rbeat_rules = &b->rbeat_rules;
-    out->chain_off_rules = &b->chain_off_rules;
-    out->from_rules = &b->from_rules;
-    out->pds_data = &b->pds_data;
-    out->atck_gauge_tbl = &b->atck_gauge_tbl;
+    out->tables = &b->tables;
     out->whiffs = &b->effective_whiffs;
     out->overrides = b->overrides;
     return true;
@@ -760,13 +684,7 @@ void app_snapshot_free(EditorSnapshot *snap)
     VEC_FREE(&snap->frame_boxes);
     VEC_FREE(&snap->hit_boxes);
     c_data_hit_data_free(&snap->hit_data);
-    c_data_bounce_rules_free(&snap->bounce_rules);
-    c_data_cancel_rules_free(&snap->cancel_rules);
-    c_data_rbeat_rules_free(&snap->rbeat_rules);
-    c_data_chain_off_rules_free(&snap->chain_off_rules);
-    c_data_nml_from_rules_free(&snap->from_rules);
-    c_data_pds_free(&snap->pds_data);
-    VEC_FREE(&snap->atck_gauge_tbl);
+    app_tables_free(&snap->tables);
     edited_whiffs_free(&snap->edited_whiffs);
     src_stage_ops_free(&snap->src_ops);
     source_image_free(snap->source);
@@ -789,12 +707,8 @@ static StrList snapshot_writes(const App *app, const EditorSnapshot *snap)
     if (!base || !base->disk.root) return out;
     const char *root = base->disk.root;
     StrList rels = {0};
-    if (!bounce_equal(&snap->bounce_rules, &base->bounce_rules)) strlist_push(&rels, "src/pl_bounce.c");
-    if (!cancel_equal(&snap->cancel_rules, &base->cancel_rules) || !rbeat_equal(&snap->rbeat_rules, &base->rbeat_rules) ||
-        !chain_off_equal(&snap->chain_off_rules, &base->chain_off_rules) || !from_equal(&snap->from_rules, &base->from_rules))
-        strlist_push(&rels, "src/pl_com.c");
-    if (!c_data_pds_equal(&snap->pds_data, &base->pds_data)) strlist_push(&rels, "src/pl_pds.c");
-    if (!intvec_equal(&snap->atck_gauge_tbl, &base->atck_gauge_tbl)) strlist_push(&rels, "src/pl_act.c");
+    for (int f = 0; f < SRC_FILE_COUNT; f++)
+        if (app_tables_file_differs(&snap->tables, &base->tables, (SrcFileId)f)) strlist_push(&rels, src_files[f].slash);
     if (!json_same(snap->overrides, base->overrides)) {
         char ov[64];
         snprintf(ov, sizeof ov, "tools/move_editor/move_overrides/char_%02x.json", (unsigned)app->char_id);
@@ -938,86 +852,19 @@ static bool data_equal(const CharSourceData *cd, const EditorSnapshot *base)
     return true;
 }
 
-static bool bounce_equal(const BounceVec *a, const BounceVec *b)
-{
-    if (a->n != b->n) return false;
-    /* Compare per-key rule order, ignoring reorderings between independent keys. */
-    for (size_t i = 0; i < a->n; i++) {
-        const BounceRule *x = &a->v[i];
-        size_t ordinal = 0, j = 0;
-        for (size_t k = 0; k < i; k++)
-            if (a->v[k].pl_type == x->pl_type && a->v[k].atck_no == x->atck_no) ordinal++;
-        for (; j < b->n; j++)
-            if (b->v[j].pl_type == x->pl_type && b->v[j].atck_no == x->atck_no && !ordinal--) break;
-        if (j == b->n) return false;
-        const BounceRule *y = &b->v[j];
-        if (x->need_air != y->need_air || x->prop != y->prop || x->no_fly_screen != y->no_fly_screen ||
-            x->height != y->height || !same_text(x->comment, y->comment)) return false;
-        for (int s = 0; s < 4; s++) { /* air_hit_rules' two versions, then ground_hit_rules' */
-            const BounceAir *p = s < 2 ? &x->air[s] : &x->ground[s - 2], *q = s < 2 ? &y->air[s] : &y->ground[s - 2];
-            if (!p->on != !q->on) return false;
-            if (!p->on) continue;
-            if (p->down != q->down || !p->launch != !q->launch) return false;
-            if (p->launch && (p->vector != q->vector || p->power != q->power)) return false;
-        }
-    }
-    return true;
-}
-
-static bool cancel_equal(const CancelVec *a, const CancelVec *b)
-{
-    if (a->n != b->n) return false;
-    for (size_t i = 0; i < a->n; i++) {
-        const CancelRule *x = &a->v[i], *y = &b->v[i];
-        if (x->pl_type != y->pl_type || x->act_kind != y->act_kind || x->move_id != y->move_id ||
-            x->flags != y->flags || x->vers != y->vers || !same_text(x->comment, y->comment)) return false;
-    }
-    return true;
-}
-
-static bool rbeat_equal(const RbeatVec *a, const RbeatVec *b)
-{
-    if (a->n != b->n) return false;
-    for (size_t i = 0; i < a->n; i++) {
-        const RbeatRule *x = &a->v[i], *y = &b->v[i];
-        if (x->pl_type != y->pl_type || x->pct != y->pct || !same_text(x->comment, y->comment)) return false;
-    }
-    return true;
-}
-
-static bool chain_off_equal(const ChainOffVec *a, const ChainOffVec *b)
-{
-    if (a->n != b->n) return false;
-    for (size_t i = 0; i < a->n; i++)
-        if (a->v[i].pl_type != b->v[i].pl_type || !same_text(a->v[i].comment, b->v[i].comment)) return false;
-    return true;
-}
-
-static bool from_equal(const NmlFromVec *a, const NmlFromVec *b)
-{
-    if (a->n != b->n) return false;
-    for (size_t i = 0; i < a->n; i++) {
-        const NmlFromRule *x = &a->v[i], *y = &b->v[i];
-        if (x->pl_type != y->pl_type || x->tgt != y->tgt || x->dirs != y->dirs || x->src != y->src ||
-            !same_text(x->comment, y->comment)) return false;
-    }
-    return true;
-}
-
 void app_recompute_dirty(App *app)
 {
     const EditorSnapshot *base = app->saved_baseline;
     app_changes_invalidate(app);
     if (!base || !app->char_data) return;
     app->dirty_data = !data_equal(app->char_data, base);
-    app->bounce_dirty = !bounce_equal(&app->bounce_rules, &base->bounce_rules);
-    app->cancel_dirty = !cancel_equal(&app->cancel_rules, &base->cancel_rules);
-    app->rbeat_dirty = !rbeat_equal(&app->rbeat_rules, &base->rbeat_rules);
-    app->chain_dirty = !chain_off_equal(&app->chain_off_rules, &base->chain_off_rules);
-    app->from_dirty = !from_equal(&app->from_rules, &base->from_rules);
-    app->pds_dirty = !c_data_pds_equal(&app->pds_data, &base->pds_data);
-    app->normal_whiff_dirty = !same_bytes(app->atck_gauge_tbl.v, app->atck_gauge_tbl.n * sizeof(int64_t),
-                                         base->atck_gauge_tbl.v, base->atck_gauge_tbl.n * sizeof(int64_t));
+    bool tables_dirty = false;
+    for (int i = 0; i < APP_AREA_COUNT; i++) {
+        const AppArea *a = &app_areas[i];
+        bool dirty = !a->equal(app_area_table_ro(app, a), app_set_table_ro(&base->tables, a));
+        *app_area_flag(app, a) = dirty;
+        tables_dirty |= dirty;
+    }
     for (size_t i = 0; i < app->edited_whiffs.n; ) {
         AppEditedWhiff *w = &app->edited_whiffs.v[i];
         if (w->entry && w->amount == w->entry->amount) {
@@ -1025,9 +872,7 @@ void app_recompute_dirty(App *app)
             memmove(w, w + 1, (--app->edited_whiffs.n - i) * sizeof *w);
         } else i++;
     }
-    app->dirty_src_c = app->bounce_dirty || app->cancel_dirty || app->rbeat_dirty || app->chain_dirty || app->from_dirty ||
-                       app->pds_dirty || app->normal_whiff_dirty ||
-                       app->edited_whiffs.n || (app->src_stage && app->src_stage->ops.n);
+    app->dirty_src_c = tables_dirty || app->edited_whiffs.n || (app->src_stage && app->src_stage->ops.n);
 }
 
 static void undo_set_entry(App *app, const EdMove *em, const McMove *mv, const char *vkey)
@@ -1076,33 +921,7 @@ bool app_restore_snapshot(App *app, const EditorSnapshot *snap)
     c_data_hit_data_free(&cd->hit_data);
     cd->hit_data = hd_copy;
 
-    BounceVec br_copy = c_data_bounce_rules_copy(snap->bounce_rules.v, snap->bounce_rules.n);
-    c_data_bounce_rules_free(&app->bounce_rules);
-    app->bounce_rules = br_copy;
-
-    CancelVec cr_copy = c_data_cancel_rules_copy(snap->cancel_rules.v, snap->cancel_rules.n);
-    c_data_cancel_rules_free(&app->cancel_rules);
-    app->cancel_rules = cr_copy;
-
-    RbeatVec rb_copy = c_data_rbeat_rules_copy(snap->rbeat_rules.v, snap->rbeat_rules.n);
-    c_data_rbeat_rules_free(&app->rbeat_rules);
-    app->rbeat_rules = rb_copy;
-
-    ChainOffVec co_copy = c_data_chain_off_rules_copy(snap->chain_off_rules.v, snap->chain_off_rules.n);
-    c_data_chain_off_rules_free(&app->chain_off_rules);
-    app->chain_off_rules = co_copy;
-
-    NmlFromVec fr_copy = c_data_nml_from_rules_copy(snap->from_rules.v, snap->from_rules.n);
-    c_data_nml_from_rules_free(&app->from_rules);
-    app->from_rules = fr_copy;
-
-    PdsData pds_copy = c_data_pds_copy(&snap->pds_data);
-    c_data_pds_free(&app->pds_data);
-    app->pds_data = pds_copy;
-
-    IntVec tbl_copy = c_data_intvec_copy(snap->atck_gauge_tbl.v, snap->atck_gauge_tbl.n);
-    VEC_FREE(&app->atck_gauge_tbl);
-    app->atck_gauge_tbl = tbl_copy;
+    app_tables_restore(app, &snap->tables);
 
     AppEditedWhiffs ew_copy = {0};
     if (snap->source_generation == app->source_generation) {
@@ -1512,15 +1331,17 @@ void app_discard_selected_action(App *app)
         size_t w = 0;
         for (size_t j = 0; j < app->bounce_rules.n; j++) {
             BounceRule *r = &app->bounce_rules.v[j];
-            if (r->pl_type == app->char_id && r->atck_no == aid) free(r->comment);
+            if (r->pl_type == app->char_id && r->atck_no == aid) c_data_bounce_rule_free_text(r);
             else app->bounce_rules.v[w++] = *r;
         }
         app->bounce_rules.n = w;
-        for (size_t j = 0; j < base->bounce_rules.n; j++) {
-            const BounceRule *br = &base->bounce_rules.v[j];
+        for (size_t j = 0; j < base->tables.bounce_rules.n; j++) {
+            const BounceRule *br = &base->tables.bounce_rules.v[j];
             if (br->pl_type == app->char_id && br->atck_no == aid) {
                 BounceRule copy = *br;
                 copy.comment = br->comment ? util_xstrdup(br->comment) : NULL;
+                copy.air_note = br->air_note ? util_xstrdup(br->air_note) : NULL;
+                copy.ground_note = br->ground_note ? util_xstrdup(br->ground_note) : NULL;
                 VEC_PUSH(&app->bounce_rules, copy);
             }
         }

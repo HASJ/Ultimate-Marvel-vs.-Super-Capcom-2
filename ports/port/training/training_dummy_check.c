@@ -26,6 +26,7 @@
 #include "training_dummy.h"
 #include "training_dummy_rec.h"
 #include "menu_sdl.h"
+#include "../env/host_env.h"
 #include "naomi_host.h"
 #include "naomi_input.h"
 #include "patch_dll.h"
@@ -1264,7 +1265,7 @@ static int check_hotkeys_hud_isolation(void) {
 
 int training_dummy_run_check_cli(void) {
     const HOST_PROGRAM* prog = board_program();
-    const char* only = getenv("MVC2_DUMMY_CHECK_ONLY");
+    const char* only = host_env_str("MVC2_DUMMY_CHECK_ONLY");
     if (prog == NULL || prog->training == NULL || prog->match == NULL) {
         return dc_fail("init", "no training bridge (run with Dreamcast version)");
     }

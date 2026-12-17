@@ -9,6 +9,7 @@
 #include <string.h>
 #include <time.h>
 
+#include "../env/host_env.h"
 #include "aica.h"
 #include "arm7.h"
 #include "naomi_host.h"
@@ -16,6 +17,7 @@
 #include "snd.h"
 #include "snd_drv.h"
 #include "naomi_state.h"
+#include "../sdl/check_flags.h"
 
 #define NLSND_RAM 0xA0800000u
 #define NLSND_G2_BASE 0x5F800000u
@@ -86,24 +88,21 @@ static int snd_log;      /* MVC2_SNDLOG: the requests, in the log */
 
 int snd_enabled(void) {
     if (sound_on < 0) {
-        const char* e = getenv("MVC2_SOUND");
-        /* on unless MVC2_SOUND=0; deterministic tests and netplay/replays also keep sound CPU active */
+        const char* e = host_env_str("MVC2_SOUND");
+        /* on unless MVC2_SOUND is 0, off, no or false (it was: unless the number is 0, so MVC2_SOUND=on turned it off);
+           deterministic tests and netplay/replays also keep sound CPU active */
         if (e != NULL) {
-            sound_on = atoi(e) != 0;
+            sound_on = host_env_flag("MVC2_SOUND", 1, HE_R_NUM);
         } else {
-            int keep_snd = cli_has_flag("savestate-check") || cli_has_flag("patch-check") ||
-                           cli_has_flag("training-check") || cli_has_flag("dummy-check") ||
-                           cli_get_opt("replay-verify") != NULL || cli_get_opt("takeover-test") != NULL ||
+            int keep_snd = check_flags_keep_sound() ||
                            cli_get_opt("record") != NULL || cli_get_opt("replay") != NULL ||
-                           cli_has_flag("synctest") || cli_get_opt("synctest") != NULL ||
                            cli_get_opt("p2p") != NULL || cli_get_opt("host-p2p") != NULL ||
                            cli_get_opt("join") != NULL || cli_get_opt("spectate") != NULL ||
                            host_is_netplay_canonical() ||
-                           getenv("MVC2_SAVESTATE_TEST") != NULL || getenv("MVC2_SYNCTEST") != NULL ||
-                           getenv("MVC2_NETPLAY") != NULL;
-            sound_on = keep_snd || getenv("MVC2_FRAMES") == NULL || getenv("MVC2_WAV") != NULL;
+                           host_env_str("MVC2_NETPLAY") != NULL;
+            sound_on = keep_snd || !host_scripted_run() || host_env_str("MVC2_WAV") != NULL;
         }
-        snd_log = getenv("MVC2_SNDLOG") != NULL;
+        snd_log = host_env_flag("MVC2_SNDLOG", 0, HE_R_SET);
     }
     return sound_on;
 }
@@ -347,46 +346,46 @@ int32_t nlsndInit(const void* driver, int32_t mode) {
         host_log("sound: no memory for the sound RAM");
         return -1;
     }
-    if (getenv("MVC2_DSP")) {
-        aica_set_dsp(atoi(getenv("MVC2_DSP")));
+    if (host_env_str("MVC2_DSP")) {
+        aica_set_dsp(atoi(host_env_str("MVC2_DSP")));
     }
-    if (getenv("MVC2_DSPJIT")) {
-        aica_set_dsp_jit(atoi(getenv("MVC2_DSPJIT")));
+    if (host_env_str("MVC2_DSPJIT")) {
+        aica_set_dsp_jit(atoi(host_env_str("MVC2_DSPJIT")));
     }
-    if (getenv("MVC2_REVERB")) {
-        aica_set_reverb(atoi(getenv("MVC2_REVERB")));
+    if (host_env_str("MVC2_REVERB")) {
+        aica_set_reverb(atoi(host_env_str("MVC2_REVERB")));
     }
-    if (getenv("MVC2_ARMRATE")) {
-        aica_set_cpu_rate(atoi(getenv("MVC2_ARMRATE")));
+    if (host_env_str("MVC2_ARMRATE")) {
+        aica_set_cpu_rate(atoi(host_env_str("MVC2_ARMRATE")));
     }
-    arm7_translate(getenv("MVC2_ARMJIT") != NULL && atoi(getenv("MVC2_ARMJIT")) != 0);  /* off until its cache upkeep is safe on hardware */
-    arm7_translate2(getenv("MVC2_ARMJIT2") != NULL ? atoi(getenv("MVC2_ARMJIT2")) : 0);
-    arm7_fast(getenv("MVC2_ARMFAST") != NULL && atoi(getenv("MVC2_ARMFAST")) != 0);
-    arm7_small(getenv("MVC2_ARMSMALL") != NULL ? atoi(getenv("MVC2_ARMSMALL")) : 0);   /* 2: the commonest inline */
-    arm7_dec8(getenv("MVC2_ARMDEC8") != NULL && atoi(getenv("MVC2_ARMDEC8")) != 0);
-    arm7_track(getenv("MVC2_ARMTRACK") == NULL || atoi(getenv("MVC2_ARMTRACK")) != 0);
-    arm7_fiq_fast(getenv("MVC2_FIQFAST") == NULL || atoi(getenv("MVC2_FIQFAST")) != 0);
-    snd_drv_set(getenv("MVC2_SNDNATIVE") != NULL ? atoi(getenv("MVC2_SNDNATIVE")) : 0);
+    arm7_translate(host_env_str("MVC2_ARMJIT") != NULL && atoi(host_env_str("MVC2_ARMJIT")) != 0);  /* off until its cache upkeep is safe on hardware */
+    arm7_translate2(host_env_int("MVC2_ARMJIT2", 0));
+    arm7_fast(host_env_str("MVC2_ARMFAST") != NULL && atoi(host_env_str("MVC2_ARMFAST")) != 0);
+    arm7_small(host_env_int("MVC2_ARMSMALL", 0));   /* 2: the commonest inline */
+    arm7_dec8(host_env_str("MVC2_ARMDEC8") != NULL && atoi(host_env_str("MVC2_ARMDEC8")) != 0);
+    arm7_track(host_env_str("MVC2_ARMTRACK") == NULL || atoi(host_env_str("MVC2_ARMTRACK")) != 0);
+    arm7_fiq_fast(host_env_str("MVC2_FIQFAST") == NULL || atoi(host_env_str("MVC2_FIQFAST")) != 0);
+    snd_drv_set(host_env_int("MVC2_SNDNATIVE", 0));
 #ifdef __3DS__
-    if (getenv("MVC2_SNDREQ_WAIT") != NULL && atoi(getenv("MVC2_SNDREQ_WAIT")) > 0) {
-        req_cycles = atoi(getenv("MVC2_SNDREQ_WAIT"));
+    if (host_env_str("MVC2_SNDREQ_WAIT") != NULL && atoi(host_env_str("MVC2_SNDREQ_WAIT")) > 0) {
+        req_cycles = atoi(host_env_str("MVC2_SNDREQ_WAIT"));
         host_log("sound: a request waits %d of the sound CPU's cycles at most for room (MVC2_SNDREQ_WAIT)", req_cycles);
     }
 #endif
-    if (getenv("MVC2_SNDTRACE")) {
-        aica_trace(getenv("MVC2_SNDTRACE"));
+    if (host_env_str("MVC2_SNDTRACE")) {
+        aica_trace(host_env_str("MVC2_SNDTRACE"));
     }
-    aica_set_mix_fast(getenv("MVC2_MIXFAST") == NULL || atoi(getenv("MVC2_MIXFAST")) != 0);
-    aica_set_timer_fast(getenv("MVC2_TIMERFAST") == NULL || atoi(getenv("MVC2_TIMERFAST")) != 0);
-    aica_set_mix_simd(getenv("MVC2_MIXSIMD") != NULL ? atoi(getenv("MVC2_MIXSIMD")) : 0);
-    if (getenv("MVC2_SNDCHUNK")) {
-        aica_set_chunk(atoi(getenv("MVC2_SNDCHUNK")));
+    aica_set_mix_fast(host_env_str("MVC2_MIXFAST") == NULL || atoi(host_env_str("MVC2_MIXFAST")) != 0);
+    aica_set_timer_fast(host_env_str("MVC2_TIMERFAST") == NULL || atoi(host_env_str("MVC2_TIMERFAST")) != 0);
+    aica_set_mix_simd(host_env_int("MVC2_MIXSIMD", 0));
+    if (host_env_str("MVC2_SNDCHUNK")) {
+        aica_set_chunk(atoi(host_env_str("MVC2_SNDCHUNK")));
     }
-    if (getenv("MVC2_SNDHALF")) {
-        aica_set_half(atoi(getenv("MVC2_SNDHALF")));
+    if (host_env_str("MVC2_SNDHALF")) {
+        aica_set_half(atoi(host_env_str("MVC2_SNDHALF")));
     }
-    if (getenv("MVC2_FILTER")) {
-        aica_set_filter(atoi(getenv("MVC2_FILTER")));
+    if (host_env_str("MVC2_FILTER")) {
+        aica_set_filter(atoi(host_env_str("MVC2_FILTER")));
     }
     aica_sh4_write32(0x00702800, (uint32_t)mode);
     memcpy(aica_ram, d, size & ~3u);
@@ -932,8 +931,8 @@ void snd_prepare(void) {
     uint32_t n = next_count();
     PROF_START(t);
     if (dbg < 0) {
-        dbg = getenv("MVC2_SNDDBG") != NULL;
-        dbg_every = dbg ? atoi(getenv("MVC2_SNDDBG")) : 0;
+        dbg = host_env_str("MVC2_SNDDBG") != NULL;
+        dbg_every = dbg ? atoi(host_env_str("MVC2_SNDDBG")) : 0;
     }
     memset(mix_buf, 0, n * 4);
     if (snd_enabled()) {
@@ -953,7 +952,7 @@ void snd_free(void) {
 }
 
 void snd_close(void) {
-    if (render_frames && getenv("MVC2_SNDDBG")) {
+    if (render_frames && host_env_str("MVC2_SNDDBG")) {
         host_log("sound: %.3f ms a frame over %u frames", (double)render_time * 1000 / CLOCKS_PER_SEC / render_frames,
                  render_frames);
     }

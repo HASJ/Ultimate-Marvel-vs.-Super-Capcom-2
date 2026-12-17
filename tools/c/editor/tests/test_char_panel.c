@@ -354,7 +354,8 @@ static void test_shared_multipliers_are_read_only_with_a_note(void)
     char *note = NULL;
     CHECK_INT_EQ(count_texts(app, "TLabel", "Speed-up multipliers", false, &note), 1);
     if (note) {
-        CHECK(strstr(R(note, "cget", "-text"), "src/pl_sub.c:802") != NULL);
+        CHECK(strstr(R(note, "cget", "-text"), "jump_spd_from in src/pl_sub.c") != NULL);
+        CHECK(strstr(R(note, "cget", "-text"), "pl_walk_spd_set in src/pl_sub.c") != NULL);
         CHECK(strstr(tip_of(app, note), "Read by:") != NULL);
         CHECK_STR_EQ(note, app->char_note);
     }

@@ -17,7 +17,6 @@ extern void act_st_set( PLAYER_WORK *pl_w, Uint8 act );
 
 extern Uint8 pl_v_combi_ck( PLAYER_WORK *pl_w );
 extern Uint8 pl_assist_ck( PLAYER_WORK *pl_w );
-extern void pl_assist_extra_set( Uint8 pl_no, Uint8 team_idx, Sint8 assist_type );
 extern Uint8 pl_change_ck( PLAYER_WORK *pl_w );
 extern Uint8 pl_vcounter_ck( PLAYER_WORK *pl_w );
 extern int pl_snapback_ck( PLAYER_WORK *pl_w );
@@ -27,7 +26,6 @@ extern Uint8 com_seq_ck( PLAYER_WORK *pl_w, Uint16 *com, COM_WORK *cw );
 extern Uint8 com_tame_ck( PLAYER_WORK *pl_w, Uint16 *com, COM_WORK *cw );
 extern void com_sw_set( PLAYER_WORK *pl_w, COM_WORK *cw );
 extern Uint8 pl_dash_ck( PLAYER_WORK *pl_w );
-extern void pl_ready_dash_ck( PLAYER_WORK *pl_w );
 extern Uint8 pl_sjump_ck( PLAYER_WORK *pl_w );
 extern Uint8 pl_air_dash_ck( PLAYER_WORK *pl_w, COM_WORK *cw );
 extern void pl_se_req( PLAYER_WORK *pl_w, Uint8 no );
@@ -36,13 +34,9 @@ extern int pl_far_xy_ck( PLAYER_WORK *pl_w, Float range_x, Float range_y );
 extern void pl_brake_set( PLAYER_WORK *pl_w );
 extern void pl_smoke_set( PLAYER_WORK *pl_w );
 extern void pl_brake_stop( PLAYER_WORK *pl_w );
-extern void pl_dash_slide_move( PLAYER_WORK *pl_w );
 extern void pl_stand_ret( PLAYER_WORK *pl_w );
 extern void pl_jump_hit_ck( PLAYER_WORK *pl_w );
 extern void pl_sjump_ctrl( PLAYER_WORK *pl_w );
-extern void pl_hop_ck( PLAYER_WORK *pl_w );
-extern void pl_hop_cool_ck( PLAYER_WORK *pl_w );
-extern void pl_hop_lock_set( PLAYER_WORK *pl_w );
 extern void pl_jump_move( PLAYER_WORK *pl_w );
 extern void pl_sjump_top_ck( PLAYER_WORK *pl_w );
 extern Uint8 pl_land_ck( PLAYER_WORK *pl_w );
@@ -114,30 +108,14 @@ extern void pl_ef_catch_set( PLAYER_WORK *pl_w, PLAYER_WORK *em_w );
 extern void catch_em_pos_set0( PLAYER_WORK *em, PLAYER_WORK *pl_w );
 extern void pl_catch_pass( PLAYER_WORK *pl_w, PLAYER_WORK *ew );
 extern Uint8 pl_air_dash_sw_ck( PLAYER_WORK *pl_w );
-extern Uint8 pl_air_dash_max( const PLAYER_WORK *pl_w );	/* the air dashes a jump allows */
 extern void hold_renda_set( PLAYER_WORK *pl_w, Sint16 no );
 extern void catch_renda_set( PLAYER_WORK *pl_w, Sint16 no );
 extern int hold_renda_ck( PLAYER_WORK *pl_w );
 extern int hold_renda_move_ck( PLAYER_WORK *pl_w );
 extern int catch_renda_ck( PLAYER_WORK *pl_w );
 extern Uint8 sw_now_ck( PLAYER_WORK *pl_w, Uint16 sw, Uint16 *now, Uint8 no );
-extern int pl_nml_atck_kara_ok( const PLAYER_WORK *pl_w );
-#ifdef HOST_PORT
-extern Uint32 pl_host_ext_now( const PLAYER_WORK *pl_w );
-#endif
 extern Uint8 sp_ok_hyper_ck( PLAYER_WORK *pl_w );
 extern Uint8 sp_ok_ck( PLAYER_WORK *pl_w );
-extern Uint8 pl_cancel_jump_ck( PLAYER_WORK *pl_w );
-extern Uint8 pl_nml_rule_src_ck( const PLAYER_WORK *pl_w );
-extern Sint8 pl_nml_rule_level( const PLAYER_WORK *pl_w, Uint8 stance, Uint8 pk, Uint8 heavy, Uint8 dircls );
-extern Uint8 pl_rbeat_pct( const PLAYER_WORK *pl_w );
-extern Uint8 pl_chain_on( const PLAYER_WORK *pl_w );
-extern Uint8 pl_nml_from_ck( const PLAYER_WORK *pl_w, Uint8 stance, Uint8 pk, Uint8 lv, Uint8 dircls );
-extern Uint8 pl_rbeat_cmd_ck( const PLAYER_WORK *pl_w, Uint8 stance, Uint8 pk, Uint8 lv, Uint8 dircls );
-extern Uint8 pl_rbeat_cmd_key( const PLAYER_WORK *pl_w, Uint8 stance, Uint8 pk, Uint8 lv, Uint8 dircls );
-extern Uint8 pl_rbeat_cmd_atck_key( const PLAYER_WORK *pl_w, Uint8 pk, Uint8 lv, Uint8 atck );
-extern Uint8 pl_rbeat_fwd_first( const PLAYER_WORK *pl_w, Uint8 pk, Uint8 heavy, Uint8 up );
-extern Uint8 pl_dash_sw_ck( PLAYER_WORK *pl_w );
 extern void dir_spd_move( PLAYER_WORK *pl_w, Sint16 no );
 extern int ground_ck( PLAYER_WORK *pl_w );
 extern void pl_color_trans( PLAYER_WORK *pl_w, int no, Uint16 col, int cnt );
@@ -171,19 +149,6 @@ extern void armor_back_move( PLAYER_WORK *pl_w );
 extern void dm_ko_shake( PLAYER_WORK *pl_w );
 extern void pl_frame_jump( PLAYER_WORK *pl_w );
 extern void combo_reset( PLAYER_WORK *pl_w );
-/* The counter tag's timing, in frames of play: the whole-game freeze, then the partner away off screen, then walking in
-   (it may block, jump and super jump but not attack, use specials, throw, dash or call partners); it has full control
-   COUNTER_TAG_TOTAL frames after the activation, and cannot be hit or thrown until COUNTER_TAG_INVULN frames after it. */
-#define COUNTER_TAG_TOTAL	50
-#define COUNTER_TAG_INVULN	40
-#define COUNTER_TAG_FREEZE	13
-#define COUNTER_TAG_AWAY	20
-#define COUNTER_TAG_RUN		( COUNTER_TAG_TOTAL - COUNTER_TAG_FREEZE )	/* frames of play from the freeze's end to the control */
-#define COUNTER_TAG_WALK	( COUNTER_TAG_RUN - COUNTER_TAG_AWAY )
-extern Sint16 pl_counter_tag_left_get( const PLAYER_WORK *pl_w );
-extern int pl_counter_tag_invuln_ck( const PLAYER_WORK *pl_w );
-extern void pl_counter_tag_partner_frame( PLAYER_WORK *pl_w );
-extern Float pl_walk_spd_get( const PLAYER_WORK *pl_w, int back );
 extern void pl_walk_spd_set( PLAYER_WORK *pl_w );
 extern void dm_back_move( PLAYER_WORK *pl_w );
 extern void catch_em_pos_set1( PLAYER_WORK *em, PLAYER_WORK *pl_w );
@@ -207,7 +172,6 @@ extern void vital_add_dmg( PLAYER_WORK *pl_w, Sint16 no );
 extern void def_plus_set( PLAYER_WORK *pl_w, int time, int pow );
 extern void combo_add( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, Sint16 cnt );
 extern void pl_jump_spd_set( PLAYER_WORK *pl_w );
-extern void pl_air_jump_spd_set( PLAYER_WORK *pl_w );
 extern Uint8 sw_on_ck( PLAYER_WORK *pl_w, Uint16 sw, Uint16 *now );
 extern void combo_set( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, Sint16 cnt );
 extern void pl_catch_dir_set( PLAYER_WORK *pl_w );

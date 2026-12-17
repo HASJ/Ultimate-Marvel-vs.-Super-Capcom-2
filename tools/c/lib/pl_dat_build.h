@@ -10,6 +10,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "c_data.h"
 #include "pl_dat.h"
 
 typedef struct {
@@ -29,6 +30,15 @@ typedef struct {
 /* pl_dat_find_root: the repository root (a folder with data/ and include/fighter.h) found from `start` (NULL is the current
  * folder) upward. Malloc'ed; NULL when there is none. */
 char *pl_dat_find_root(const char *start);
+
+/* pl_dat_compile_parts: the four parts of a character's data that the editor's Save and Test in Game, the PLxx_DAT.BIN
+ * build and the install write (parts 5 to 8: c_data_compile_char_bin, _frame_box_bin, _hit_box_bin and _hit_data_bin with 128
+ * rows): malloc'ed, len[i] bytes each. The one place of those four calls. */
+void pl_dat_compile_parts(const CharSourceData *cd, uint8_t *parts[4], size_t len[4]);
+
+/* pl_dat_patch_compiled: compiles cd's four parts and replaces parts 5 to 8 of bin_path with them (pl_dat_patch_pl_dat),
+ * writing out_path (NULL: bin_path itself). Returns the length written, or -1 with a message in err. */
+int64_t pl_dat_patch_compiled(const CharSourceData *cd, const char *bin_path, const char *out_path, char *err, size_t err_size);
 
 /* pl_dat_build_char: builds what dat_path (the PLxx_DAT.BIN of the character) should hold. False with a message in err when
  * a source cannot be read, the recipe is wrong or the file is too big. Free with pl_dat_build_free. */

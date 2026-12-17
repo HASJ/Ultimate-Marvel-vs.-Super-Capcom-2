@@ -17,6 +17,7 @@
 #endif
 
 #include "host_cache.h"
+#include "../env/host_env.h"
 #include "naomi_host.h"
 #include "nl_port.h"
 #include "prof.h"
@@ -968,7 +969,7 @@ static void group_add(int zone, uint32_t a, uint32_t b) {
 static __attribute__((noinline, cold)) int gpu_setup(void) {
     static int failed;
     if (mesh_check < 0) {
-        const char* c = getenv("MVC2_MESH_CHECK");
+        const char* c = host_env_str("MVC2_MESH_CHECK");
         mesh_check = c == NULL ? 64 : atoi(c) < 0 ? 0 : atoi(c) > 255 ? 255 : atoi(c);
     }
     if (meshes == NULL) {
@@ -1046,7 +1047,7 @@ static void draw(const int* obj, const float* model, const float* toscreen, floa
     gpu_put = -1;
 #ifdef MVC2_PROF
     if (prof_groups < 0) {
-        prof_groups = getenv("MVC2_PROF_GROUPS") != NULL ? atoi(getenv("MVC2_PROF_GROUPS")) : 0;
+        prof_groups = host_env_int("MVC2_PROF_GROUPS", 0);
         prof_groups = prof_groups > 0 ? prof_groups : 0;
     }
 #endif
@@ -1136,7 +1137,7 @@ static __attribute__((noinline, cold)) int obj_log_frame(int* logged) {
     static int read;
     static const char* e;
     if (!read) {
-        e = getenv("MVC2_OBJLOG");
+        e = host_env_str("MVC2_OBJLOG");
         read = 1;
     }
     return e != NULL && host_frame() == (unsigned)atoi(e) && (*logged)++ < 200;

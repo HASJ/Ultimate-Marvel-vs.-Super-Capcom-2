@@ -1,7 +1,7 @@
 {
  "3a:sp_bull:HK": {
   "cause": "The whiff pass from the wide gap gives the whiff's recovery (79, as the LK row). Before, the near pass hit with the body and the routine took its hit branch, which the stored row then described. The model computes 4. Closes with entry 4.3b (the roll ends on a speed sign).",
-  "source": "src/s_pl3a.c:1619-1622; ports/port/training/training_measure.c:1662-1690",
+  "source": "src/s_pl3a.c:1619-1622; ports/port/training/training_measure.c (tm_measure_job_passes, the far whiff pass)",
   "kind": "residual"
  },
  "3a:sp_bull:LK": {

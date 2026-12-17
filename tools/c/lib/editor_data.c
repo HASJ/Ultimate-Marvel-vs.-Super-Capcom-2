@@ -329,8 +329,7 @@ void editor_data_clear_caches(void)
     for (size_t i = 0; i < bounce_cache.n; i++) {
         free(bounce_cache.v[i].key);
         BounceVec *rules = bounce_cache.v[i].rules;
-        for (size_t j = 0; j < rules->n; j++) free(rules->v[j].comment);
-        VEC_FREE(rules);
+        c_data_bounce_rules_free(rules);
         free(rules);
     }
     VEC_FREE(&bounce_cache);
@@ -474,7 +473,7 @@ const McVersion *editor_data_hyper_representative(const McMove *move)
 {
     if (!move || strcmp(move->kind, "Hyper") || move->versions.n != 2 || move->alt_commands.n)
         return NULL;
-    /* Both buttons are required by this command. com_sw_set (src/pl_com.c:1478-1481)
+    /* Both buttons are required by this command. com_sw_set (src/pl_com.c:1388-1391)
      * assigns the heavy level last, so there is no separately selectable light version. */
     int pk = util_endswith(move->command, "+PP") ? 0 : util_endswith(move->command, "+KK") ? 1 : -1;
     if (pk < 0) return NULL;

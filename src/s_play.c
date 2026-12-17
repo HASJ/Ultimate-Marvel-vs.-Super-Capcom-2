@@ -4,18 +4,13 @@
 #include "vs_menu.h"
 
 #ifdef HOST_PORT
-extern void host_log( const char *fmt, ... ) ;
-extern unsigned host_frame( void ) ;
-extern int host_env_on( const char *name ) ;
 
 /* MVC2_READY_TRACE=1 logs the announcement and the first fight frames. */
 static void ready_trace( void )
 {
-	static int on = -1 ;
 	PLAYER_WORK *p1 = vs_sys_work.team_w[0][0] ;
 
-	if( on < 0 ) on = host_env_on( "MVC2_READY_TRACE" ) ;
-	if( !on || ( vs_sys_work.vs_st != VS_READY && ( vs_sys_work.vs_st != VS_FIGHT || vs_sys_work.fight_frame > 5 ) ) ) return ;
+	if( !host_env_on( "MVC2_READY_TRACE" ) || ( vs_sys_work.vs_st != VS_READY && ( vs_sys_work.vs_st != VS_FIGHT || vs_sys_work.fight_frame > 5 ) ) ) return ;
 	host_log( "READYTRACE f=%u vs=%u timer=%d fight=%u char=%02x routine=%u act=%u sj=%u x=%.3f y=%.3f ground=%.3f raw=%04x keys=%04x",
 		host_frame(), vs_sys_work.vs_st, vs_sys_work.vs_timer, vs_sys_work.fight_frame, p1->pl_type, p1->routine_0,
 		p1->act_st, p1->sjump_flag, p1->pos.x, p1->pos.y, p1->ground_y, p1->pad_sw.now, p1->pl_new_lvbt ) ;

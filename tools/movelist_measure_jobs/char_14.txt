@@ -32,10 +32,10 @@ JOB	sp_hofuku:LK	SPEC	41236+LK	none	close,non_attack
 JOB	sp_hofuku:HK	SPEC	41236+HK	none	close,non_attack
 JOB	sp_hisago:*	SPEC	63214+LP	auto	close
 JOB	sp_wall:*	SPEC	214+LK	none	close,non_attack
-JOB	giant_lp:*	SPEC	LP	auto	close,gauge:3,pre:214+PP|150,no_idle,form:giant
-JOB	giant_hp:*	SPEC	HP	auto	close,gauge:3,pre:214+PP|150,no_idle,form:giant
+JOB	giant_lp:*	SPEC	LP	auto	close,gauge:3,pre:214+PP|150,no_idle
+JOB	giant_hp:*	SPEC	HP	auto	close,gauge:3,pre:214+PP|150,no_idle
 JOB	giant_rush:*	SPEC	LK	none	skip
 JOB	sp_tenchi:*	HYPER	236+PP	auto	close,gauge:3
 JOB	sp_tenchi_air:*	HYPER	air 236+PP	auto	close,air:12,gauge:3
 JOB	sp_pow:*	HYPER	236+KK	auto	close,gauge:3
-JOB	sp_enou:*	HYPER	214+PP	auto	close,gauge:3,control_phase:1,form:giant
+JOB	sp_enou:*	HYPER	214+PP	auto	close,gauge:3,control_phase:1

@@ -5,6 +5,7 @@
 #include "move_catalog_src.h"
 #include "routine_run_float.h"
 #include "routine_run_priv.h"
+#include "routine_run_machine.h"
 #include "test.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -12,8 +13,11 @@
 
 void suite_preview_fresh_main(void);
 
-/* In two parts (test.h): the suite's steps in turn (each character of a loop over characters, each other test), every part
- * numbering them alike; fm_ran marks the characters this part ran, whose expected rows it checks. */
+/* In two parts (test.h), by character: a step that loads a character (each character of a loop over characters, each
+ * test that previews a character's rows) runs in the part fm_char_part gives that character, so a character is loaded
+ * by one part only (fm_cache) and its steps run there in the suite's order. A test that loads no character takes the
+ * next step in turn (fm_mine), every part numbering those alike. fm_ran marks the characters this part ran, whose
+ * expected rows it checks. */
 TEST_SUITE_PARTS(2)
 
 static size_t fm_item;
@@ -22,6 +26,22 @@ static bool fm_ran[0x40];
 static bool fm_mine(void)
 {
     return test_part_has(fm_item++);
+}
+
+/* The part of each character: 1 for the characters listed, 0 for the rest. The two parts are balanced by the time each
+ * character's steps take in one process (its load, which is most of it, and its previews), heaviest first to the
+ * lighter part. Gambit (28) and SonSon (14) share test_corner_screen_edge_rows, Anakaris (04) and
+ * Spider-Man (0c) share test_camera_routes, so each pair is in one part. */
+static const unsigned char fm_char_part[0x40] = {
+    [0x03] = 1, [0x04] = 1, [0x06] = 1, [0x07] = 1, [0x0b] = 1, [0x0c] = 1, [0x0e] = 1, [0x0f] = 1, [0x11] = 1,
+    [0x17] = 1, [0x1b] = 1, [0x1c] = 1, [0x1f] = 1, [0x21] = 1, [0x22] = 1, [0x26] = 1, [0x27] = 1, [0x29] = 1,
+    [0x2c] = 1, [0x2e] = 1, [0x31] = 1, [0x32] = 1, [0x36] = 1, [0x37] = 1, [0x39] = 1, [0x3a] = 1,
+};
+
+/* Whether the steps of character id belong to this part. */
+static bool fm_mine_char(int id)
+{
+    return id >= 0 && id < 0x40 && test_part_has(fm_char_part[id]);
 }
 
 static const struct {
@@ -993,7 +1013,7 @@ static void test_entry_and_input_context(void)
     const int ids[] = {0x00,0x01,0x02,0x03,0x04,0x05,0x06,0x07,0x08,0x09,0x0b,0x0c,0x0e,0x0f,0x10,0x11,0x14,0x15,0x16,0x17,0x1b,0x1c,0x1d,0x1e,0x1f,0x20,0x21,0x22,0x24,0x25,0x26,0x27,0x28,0x29,0x2a,0x2b,0x2c,0x2d,0x2e,0x2f,0x30,0x31,0x32,0x33,0x34,0x36,0x37,0x39,0x3a};
     for (size_t j = 0; j < sizeof ids / sizeof *ids; j++) {
         int id = ids[j];
-        if (!fm_mine()) continue;
+        if (!fm_mine_char(id)) continue;
         fm_ran[id] = true;
         const FmCharCache *c = fm_cache_get(id);
         if (!c) continue;
@@ -1265,7 +1285,7 @@ void suite_preview_fresh_main(void)
     calc_root_set(test_root());
     for (size_t j = 0; j < sizeof ids / sizeof *ids; j++) {
         int id = ids[j];
-        if (!fm_mine()) continue;
+        if (!fm_mine_char(id)) continue;
         fm_ran[id] = true;
         const FmCharCache *c = fm_cache_get(id);
         if (!c) continue;
@@ -1301,23 +1321,25 @@ void suite_preview_fresh_main(void)
     for (size_t i = 0; i < sizeof seen / sizeof *seen; i++) if (fm_ran[cases[i].id]) CHECK(seen[i]);
     memset(fm_ran, 0, sizeof fm_ran);
     test_entry_and_input_context();
+    /* Each test that previews a character's rows runs in that character's part (the characters it hands to
+     * build_typed_row or fm_cache_get); the others take the steps in turn. */
     if (fm_mine()) test_inventory_context_guards();
     if (fm_mine()) test_installed_giant_context();
     if (fm_mine()) test_typed_row_guards();
-    if (fm_mine()) test_raimeiken_constructor_scope();
-    if (fm_mine()) test_rogue_typed_rows();
-    if (fm_mine()) test_corner_screen_edge_rows();
+    if (fm_mine_char(0x2f)) test_raimeiken_constructor_scope();
+    if (fm_mine_char(0x0a)) test_rogue_typed_rows();
+    if (fm_mine_char(0x28)) test_corner_screen_edge_rows(); /* 28 and 14 */
     if (fm_mine()) test_cajun_explosion_guards();
-    if (fm_mine()) test_killer_bee_hit_route();
-    if (fm_mine()) test_death_bite_row();
-    if (fm_mine()) test_omega_strike_rows();
-    if (fm_mine()) test_omega_coil_rows();
-    if (fm_mine()) test_soul_gem_lifecycle();
-    if (fm_mine()) test_heal_assist_lifecycle();
-    if (fm_mine()) test_hyper_grav_lifecycle();
-    if (fm_mine()) test_mystic_smash_homing();
+    if (fm_mine_char(0x24)) test_killer_bee_hit_route();
+    if (fm_mine_char(0x0e)) test_death_bite_row();
+    if (fm_mine_char(0x30)) test_omega_strike_rows();
+    if (fm_mine_char(0x30)) test_omega_coil_rows();
+    if (fm_mine_char(0x36)) test_soul_gem_lifecycle();
+    if (fm_mine_char(0x11)) test_heal_assist_lifecycle();
+    if (fm_mine_char(0x2c)) test_hyper_grav_lifecycle();
+    if (fm_mine_char(0x2d)) test_mystic_smash_homing();
     if (fm_mine()) test_king_combo_reset();
-    if (fm_mine()) test_lunch_rush_lifecycle();
-    if (fm_mine()) test_camera_routes();
+    if (fm_mine_char(0x3a)) test_lunch_rush_lifecycle();
+    if (fm_mine_char(0x04)) test_camera_routes(); /* 04 and 0c */
     fm_cache_free();
 }

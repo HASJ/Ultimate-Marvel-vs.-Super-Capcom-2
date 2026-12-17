@@ -437,7 +437,7 @@ static void test_snapshot_restores_all_collections(void)
     app_redo(app);
     CHECK_INT_EQ(cd->hit_data.v[0x30].damage, orig_hd_dmg + 13);
 
-    /* Frame index clamp (app_undo.c:261-269): a snapshot frame_idx past the end clamps to n_frames - 1 */
+    /* Frame index clamp (app_restore_snapshot, app_undo.c): a snapshot frame_idx past the end clamps to n_frames - 1 */
     size_t cur_nf = 0;
     CGFrame **cur_frs = app_current_frames(app, &cur_nf);
     free(cur_frs);

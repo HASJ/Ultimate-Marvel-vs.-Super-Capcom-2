@@ -21,7 +21,7 @@
 #include "training_keys.h"
 #include "training_dummy.h"
 #include "replay.h"
-#include "ggpo_glue.h"
+#include "net_session.h"
 #include "mvc2_training_api.h"
 #include "patch_dll.h"
 #include "savestate.h"

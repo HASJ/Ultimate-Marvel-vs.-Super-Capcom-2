@@ -10,7 +10,9 @@
 #include <string.h>
 
 #include "c_data.h"
+#include "nml_cancels.h"
 #include "pl_dat.h"
+#include "src_regions.h"
 #include "hit_audit.h"
 #include "test.h"
 #include "util.h"
@@ -51,8 +53,33 @@ static char *tmp_dir(const char *sub)
     return dir;
 }
 
+/* the text of root/rel with the rows of its tables that are in files of their own spliced in (src_read_spliced), so that a
+   scratch file reads as the sample that was written, wherever the rules of lib/src_regions.c keep each table's rows */
+static char *spliced(const char *root, const char *rel)
+{
+    char *text = src_read_spliced(root, rel, NULL, NULL);
+    if (!text) {
+        char *path = util_path_join(root, rel);
+        text = util_read_text(path);
+        free(path);
+    }
+    return text;
+}
+
+/* a scratch root without the row files that write_file made (src/rules/<table>.h) */
+static void remove_row_files(const char *root)
+{
+    for (int f = 0; f < SRC_FILE_COUNT; f++) {
+        if (src_files[f].home == (SrcFileId)f) continue;
+        char *path = util_path_join(root, src_files[f].slash);
+        remove(path);
+        free(path);
+    }
+}
+
 static void write_file(const char *root, const char *rel, const char *text)
 {
+    if (util_startswith(rel, "src/") && util_endswith(rel, ".c") && src_write_split(root, rel, text)) return;
     char *path = util_path_join(root, rel);
     char *dir = util_xstrdup(path);
     char *cut = strrchr(dir, '/');
@@ -715,6 +742,14 @@ static void test_editing_helpers(void)
 static bool file_equals(const char *path, const char *want)
 {
     size_t len;
+    const char *src = strstr(path, "/src/");
+    if (src && util_endswith(path, ".c")) { /* a game source file: its table rows spliced in */
+        char *root = util_xstrndup(path, (size_t)(src - path)), *text = spliced(root, src + 1);
+        bool same = text && !strcmp(text, want);
+        free(text);
+        free(root);
+        return same;
+    }
     unsigned char *b = util_read_bytes(path, &len);
     bool same = b && len == strlen(want) && memcmp(b, want, len) == 0;
     free(b);
@@ -792,7 +827,7 @@ static void test_code_tables_and_savers(void)
 
     CHECK(c_data_save_atck_gauge_tbl(root, gauge, 4));
     p = util_path_join(root, "src/pl_act.c");
-    CHECK(file_equals(p, "int y;\r\nstatic Sint16 atck_gauge_tbl[4] = { 3, 7, 9, 9 };\r\n"));
+    CHECK(file_equals(p, "int y;\nstatic Sint16 atck_gauge_tbl[4] = { 3, 7, 9, 9 };\n")); /* the sample has LF: the save keeps it */
     free(p);
 
     if (br.n == 4 && cr.n == 4) {
@@ -801,11 +836,11 @@ static void test_code_tables_and_savers(void)
         p = util_path_join(root, "src/pl_bounce.c");
         /* the rule with prop 0 is dropped, an empty comment becomes "<name> atck 0x<id>" */
         CHECK(file_equals(p,
-                          "int x;\r\nstatic const BOUNCE_RULE bounce_rules[] = {\r\n"
-                          "\t{ PL_RYU            , ATCK_STAND_HP , 1, BOUNCE_PROP_GROUND      , 0, 1.25f },\t/* Ryu hp */\r\n"
-                          "\t{ PL_MORRIGAN       , ATCK_STAND_HK , 0, BOUNCE_PROP_WALL_FORCED , 1, 0.75f },\t/* Morrigan atck 0x05 */\r\n"
-                          "\t{ PL_RYU            , ATCK_CROUCH_MP, 1, BOUNCE_PROP_GROUND_FORCED, 0, 0.00f },\t/* Ryu atck 0x07 */\r\n"
-                          "};\r\nint y;\r\n"));
+                          "int x;\nstatic const BOUNCE_RULE bounce_rules[] = {\n/* BOUNCE_RULES_BEGIN */\n"
+                          "\t{ PL_RYU            , ATCK_STAND_HP , 1, BOUNCE_PROP_GROUND      , 0, 1.25f },\t/* Ryu hp */\n"
+                          "\t{ PL_MORRIGAN       , ATCK_STAND_HK , 0, BOUNCE_PROP_WALL_FORCED , 1, 0.75f },\t/* Morrigan atck 0x05 */\n"
+                          "\t{ PL_RYU            , ATCK_CROUCH_MP, 1, BOUNCE_PROP_GROUND_FORCED, 0, 0.00f },\t/* Ryu atck 0x07 */\n"
+                          "\t/* BOUNCE_RULES_END */\n};\nint y;\n"));
         free(p);
         cr.v[0].flags ^= 1;
         CHECK(c_data_save_cancel_rules(root, cr.v, cr.n));
@@ -836,7 +871,7 @@ static void test_code_tables_and_savers(void)
         free(empty);
     }
 
-    /* the four character savers, with the size and hash of what the Python writes */
+    /* the four character savers, with the size and hash of what they write (the sample files hold LF, and a Save keeps it) */
     d = load_sample(root, 5);
     {
         static const struct {
@@ -844,10 +879,10 @@ static void test_code_tables_and_savers(void)
             size_t len;
             uint64_t fnv;
             const char *name;
-        } cases[] = {{c_data_save_hit_c, 337, 0x166d6fade3f92569ULL, "data/hit_05.c"},
-                     {c_data_save_frame_box_c, 538, 0x8a0d0ed5f1b6622cULL, "data/frame_box05.c"},
-                     {c_data_save_hit_dt_c, 1000, 0x8ced05d6ebec39e9ULL, "data/hit_dt05.c"},
-                     {c_data_save_char_c, 1416, 0xe5212b00c2184295ULL, "data/char_05.c"}};
+        } cases[] = {{c_data_save_hit_c, 215, 0x5aff2e396afccdf2ULL, "data/hit_05.c"},
+                     {c_data_save_frame_box_c, 409, 0x953772a6202f9c17ULL, "data/frame_box05.c"},
+                     {c_data_save_hit_dt_c, 869, 0x3bee3c3e85be2426ULL, "data/hit_dt05.c"},
+                     {c_data_save_char_c, 1370, 0xf3c312eefa5fbdb7ULL, "data/char_05.c"}};
         for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
             size_t len = 0;
             unsigned char *b;
@@ -858,7 +893,7 @@ static void test_code_tables_and_savers(void)
             if (b) {
                 CHECK_INT_EQ(len, cases[i].len);
                 CHECK(util_fnv1a64(b, len) == cases[i].fnv);
-                CHECK(len >= 2 && b[len - 1] == '\n' && b[len - 2] == '\r');
+                CHECK(len >= 1 && b[len - 1] == '\n' && memchr(b, '\r', len) == NULL); /* a new file gets LF */
             }
             free(b);
             free(path);
@@ -887,12 +922,12 @@ static void test_code_tables_and_savers(void)
     CHECK_INT_EQ(d.whiff_gauges.v[1].amount, 7);
     p = util_path_join(root, "src/s_pl05.c");
     CHECK(file_equals(p,
-                      "static Sint8 lp_tbl[4] = { 1, 2, 3, 4 };\r\nstatic Sint8 bad_tbl[4] = { 1, 2 };\r\n"
-                      "/* static Sint8 hidden_tbl[4] = { 9, 9, 9, 9 }; */\r\nstatic Sint8 mp_tbl[4] = {-1, 0x10, 3, 0};\r\n\r\n"
-                      "void pl05_move(PLAYER_WORK *pl_w) {\r\n\tpl_w->atck_no = pl05_at_a;\r\n\tpl_char_set( pl_w, Char_Stand_P, 0 ) ;\r\n"
-                      "\tpl_gauge_add( pl_w, 4 ) ;\r\n\tpl_w->atck_no = 3;\r\n"
-                      "\tpl_char_set( pl_w, Char_Stand_P, pl_w->atck_level + 1 ) ;\r\n\tpl_gauge_add( pl_w, 7 ) ;\r\n}\r\n\r\n"
-                      "void pl05_other(PLAYER_WORK *pl_w) {\r\n\tpl_gauge_add( pl_w, 9 ) ;\r\n\tpl_char_set( pl_w, Char_Stand, 0 ) ;\r\n}\r\n"));
+                      "static Sint8 lp_tbl[4] = { 1, 2, 3, 4 };\nstatic Sint8 bad_tbl[4] = { 1, 2 };\n"
+                      "/* static Sint8 hidden_tbl[4] = { 9, 9, 9, 9 }; */\nstatic Sint8 mp_tbl[4] = {-1, 0x10, 3, 0};\n\n"
+                      "void pl05_move(PLAYER_WORK *pl_w) {\n\tpl_w->atck_no = pl05_at_a;\n\tpl_char_set( pl_w, Char_Stand_P, 0 ) ;\n"
+                      "\tpl_gauge_add( pl_w, 4 ) ;\n\tpl_w->atck_no = 3;\n"
+                      "\tpl_char_set( pl_w, Char_Stand_P, pl_w->atck_level + 1 ) ;\n\tpl_gauge_add( pl_w, 7 ) ;\n}\n\n"
+                      "void pl05_other(PLAYER_WORK *pl_w) {\n\tpl_gauge_add( pl_w, 9 ) ;\n\tpl_char_set( pl_w, Char_Stand, 0 ) ;\n}\n"));
     {
         WhiffGaugeEntry e = d.whiff_gauges.v[1];
         e.line_no = 999; /* out of range */
@@ -1187,7 +1222,9 @@ static void test_snapshot_copy_helpers(void)
     VEC_FREE(&ic);
 }
 
-/* the file's bytes, NUL-terminated (no newline translation) */
+/* the file's bytes, NUL-terminated (no newline translation); in a game source file each line `#include "rules/NAME.h"` is
+ * replaced by the bytes of that row file, so that the text is what the compiler sees (the rows of a table are in a file of
+ * their own) */
 static char *read_all(const char *root, const char *rel)
 {
     char *path = util_path_join(root, rel);
@@ -1198,12 +1235,379 @@ static char *read_all(const char *root, const char *rel)
     s[b ? len : 0] = 0;
     free(b);
     free(path);
-    return s;
+    if (!util_startswith(rel, "src/") || !util_endswith(rel, ".c")) return s;
+    StrBuf out;
+    sb_init(&out);
+    for (const char *p = s; *p;) {
+        const char *eol = strchr(p, '\n'), *next = eol ? eol + 1 : p + strlen(p);
+        if (!strncmp(p, "#include \"rules/", 16)) {
+            const char *q = strchr(p + 10, '"');
+            if (q) {
+                char *name = util_xstrndup(p + 10, (size_t)(q - p - 10)), *row_path = util_path_join(root, "src");
+                char *full = util_path_join(row_path, name);
+                size_t n = 0;
+                unsigned char *rb = util_read_bytes(full, &n);
+                if (rb) {
+                    sb_putn(&out, (const char *)rb, n);
+                    p = next;
+                    free(rb);
+                    free(name);
+                    free(row_path);
+                    free(full);
+                    continue;
+                }
+                free(name);
+                free(row_path);
+                free(full);
+            }
+        }
+        sb_putn(&out, p, (size_t)(next - p));
+        p = next;
+    }
+    free(s);
+    return sb_take(&out);
 }
 
 /* chain_off_rules[] (CHAIN_RULES_BEGIN/END) and nml_from_rules[] (NML_FROM_RULES_BEGIN/END) of src/pl_com.c: the rows
  * load (symbols and numbers), a save rewrites only its region with the file's own line ends, the empty sets give the
  * shipped file back byte for byte, and a file without the markers is refused */
+/* The explanatory header of hit_XX.c, frame_boxXX.c and hit_dtXX.c is kept by a Save, and a second Save is byte-equal;
+   a file without a header gets the fixed one. */
+static void test_header_comments_kept(void)
+{
+    static const char *const rels[3] = {"data/hit_05.c", "data/frame_box05.c", "data/hit_dt05.c"};
+    static const char *const heads[3] = {"/* Sample hit boxes */\n#include", "/* Sample frame boxes */\n",
+                                         "/* Sample hit data */\n"};
+    char *root = sample_root("headers"), *first[3];
+    CharSourceData d = load_sample(root, 5), d2;
+    CHECK(d.hit_header && !strcmp(d.hit_header, " Sample hit boxes "));
+    CHECK(d.frame_box_header && !strcmp(d.frame_box_header, " Sample frame boxes "));
+    CHECK(d.hit_dt_header && !strcmp(d.hit_dt_header, " Sample hit data "));
+    free(c_data_save_hit_c(root, &d));
+    free(c_data_save_frame_box_c(root, &d));
+    free(c_data_save_hit_dt_c(root, &d));
+    for (int i = 0; i < 3; i++) {
+        char *p = util_path_join(root, rels[i]);
+        first[i] = util_read_text(p);
+        CHECK(first[i] != NULL && util_startswith(first[i], heads[i]));
+        CHECK(first[i] != NULL && strstr(first[i], "Edited by Move Property Editor") == NULL);
+        free(p);
+    }
+    d2 = load_sample(root, 5);
+    free(c_data_save_hit_c(root, &d2));
+    free(c_data_save_frame_box_c(root, &d2));
+    free(c_data_save_hit_dt_c(root, &d2));
+    for (int i = 0; i < 3; i++) {
+        char *p = util_path_join(root, rels[i]);
+        char *second = util_read_text(p);
+        CHECK(first[i] && second && !strcmp(first[i], second));
+        free(second);
+        free(first[i]);
+        free(p);
+    }
+    c_data_free(&d2);
+    /* no header kept (the loader found none): the fixed one */
+    free(d.hit_header);
+    d.hit_header = NULL;
+    free(c_data_save_hit_c(root, &d));
+    {
+        char *p = util_path_join(root, rels[0]), *text = util_read_text(p);
+        CHECK(text && util_startswith(text, "/* ") && strstr(text, "(character 05): the boxes (HIT_BOX, 8 bytes).\n"
+                                                                    "   Edited by Move Property Editor") != NULL);
+        free(text);
+        free(p);
+    }
+    c_data_free(&d);
+    free(root);
+}
+
+/* a hit-rule note is kept whole: 300 characters on the first row of each table come back from parse and save */
+static void test_hit_rule_notes_whole(void)
+{
+    char long_note[301];
+    StrBuf src;
+    char *root = tmp_dir("hit_rule_notes"), *text;
+    BounceVec br = {0}, br2 = {0};
+    memset(long_note, 'n', 300);
+    long_note[0] = 'A';
+    long_note[299] = 'Z';
+    long_note[300] = '\0';
+    sb_init(&src);
+    sb_printf(&src,
+              "int x;\nstatic const BOUNCE_RULE bounce_rules[] = {\n/* BOUNCE_RULES_BEGIN */\n/* BOUNCE_RULES_END */\n};\n"
+              "/* AIR_HIT_RULES_BEGIN */\n\t{ PL_RYU            , 0x04, 2, 2, 0xff, 0xff },\t/* %s */\n\t/* AIR_HIT_RULES_END */\n"
+              "/* GROUND_HIT_RULES_BEGIN */\n\t{ PL_RYU            , 0x04, 2, 1, 0xff, 0xff },\t/* G%s */\n"
+              "\t/* GROUND_HIT_RULES_END */\n",
+              long_note, long_note);
+    write_file(root, "src/pl_bounce.c", src.s);
+    c_data_parse_bounce_rules(root, &br);
+    CHECK_INT_EQ(br.n, 1);
+    if (br.n == 1) {
+        CHECK(br.v[0].air_note != NULL && strlen(br.v[0].air_note) == 300);
+        CHECK(br.v[0].ground_note != NULL && strlen(br.v[0].ground_note) == 301);
+        CHECK(c_data_save_bounce_rules(root, br.v, br.n));
+        text = spliced(root, "src/pl_bounce.c"); /* the rows may be in row files */
+        CHECK(text != NULL && strstr(text, long_note) != NULL && strstr(text, "G") != NULL);
+        c_data_parse_bounce_rules(root, &br2);
+        CHECK_INT_EQ(br2.n, 1);
+        if (br2.n == 1) {
+            CHECK_STR_EQ(br2.v[0].air_note, long_note);
+            CHECK(br2.v[0].ground_note && br2.v[0].ground_note[0] == 'G' && strlen(br2.v[0].ground_note) == 301);
+        }
+        free(text);
+    }
+    c_data_bounce_rules_free(&br);
+    c_data_bounce_rules_free(&br2);
+    sb_free(&src);
+    free(root);
+}
+
+/* The text of a comment with every backslash form that a regex template would take for an escape: \q \n \2 \0, a
+   doubled one, and a group reference. Each writer of a marked region saves it as typed, and nothing else of the file
+   moves: what comes before the region and after it is byte-equal, and the table reads back with the same text. */
+#define TRICKY_COMMENT "a\\q \\n \\2 \\0 \\\\ \\g<1> z"
+
+/* the file's text with its line ends folded, its start and its end checked against what the sample held around the
+   region, and the text between them returned (malloc'ed) */
+static char *between(const char *root, const char *rel, const char *start, const char *end)
+{
+    char *text = spliced(root, rel), *mid = NULL;
+    size_t ls = strlen(start), le = strlen(end), n = text ? strlen(text) : 0;
+    bool whole = text && n >= ls + le && util_startswith(text, start) && util_endswith(text, end);
+    CHECK(whole);
+    if (whole) mid = util_xstrndup(text + ls, n - ls - le);
+    free(text);
+    return mid;
+}
+
+static void test_comment_backslashes(void)
+{
+    static const char *const com =
+        "int x;\n/* CANCEL_RULES_BEGIN */\n/* CANCEL_RULES_END */\nint y;\n"
+        "/* REVERSE_BEAT_BEGIN */\n/* REVERSE_BEAT_END */\nint z;\n";
+    static const char *const bounce =
+        "int x;\nstatic const BOUNCE_RULE bounce_rules[] = {\n/* BOUNCE_RULES_BEGIN */\n/* BOUNCE_RULES_END */\n};\n"
+        "/* AIR_HIT_RULES_BEGIN */\n/* AIR_HIT_RULES_END */\n"
+        "/* GROUND_HIT_RULES_BEGIN */\n/* GROUND_HIT_RULES_END */\nint y;\n";
+    char *root = tmp_dir("comment_backslashes"), *mid;
+
+    write_file(root, "src/pl_com.c", com);
+    {
+        CancelRule r = {0x27, 1, 5, 0x06, util_xstrdup(TRICKY_COMMENT), 0};
+        CancelVec back = {0};
+        CHECK(c_data_save_cancel_rules(root, &r, 1));
+        mid = between(root, "src/pl_com.c", "int x;\n/* CANCEL_RULES_BEGIN */\n",
+                      "\t/* CANCEL_RULES_END */\nint y;\n/* REVERSE_BEAT_BEGIN */\n/* REVERSE_BEAT_END */\nint z;\n");
+        CHECK_STR_EQ(mid, "\t{ PL_KEN            , 1, 5             , 0x06 },\t/* " TRICKY_COMMENT " */\n");
+        free(mid);
+        c_data_parse_cancel_rules(root, &back);
+        CHECK_INT_EQ(back.n, 1);
+        if (back.n == 1) CHECK_STR_EQ(back.v[0].comment, TRICKY_COMMENT);
+        c_data_cancel_rules_free(&back);
+        free(r.comment);
+    }
+    {
+        RbeatRule r = {0x27, 50, util_xstrdup(TRICKY_COMMENT)};
+        RbeatVec back = {0};
+        CHECK(c_data_save_rbeat_rules(root, &r, 1));
+        mid = between(root, "src/pl_com.c",
+                      "int x;\n/* CANCEL_RULES_BEGIN */\n\t{ PL_KEN            , 1, 5             , 0x06 },\t/* " TRICKY_COMMENT
+                      " */\n\t/* CANCEL_RULES_END */\nint y;\n/* REVERSE_BEAT_BEGIN */\n",
+                      "\t/* REVERSE_BEAT_END */\nint z;\n");
+        CHECK_STR_EQ(mid, "\t{ PL_KEN            , 50 },\t/* " TRICKY_COMMENT " */\n");
+        free(mid);
+        c_data_parse_rbeat_rules(root, &back);
+        CHECK_INT_EQ(back.n, 1);
+        if (back.n == 1) CHECK_STR_EQ(back.v[0].comment, TRICKY_COMMENT);
+        c_data_rbeat_rules_free(&back);
+        free(r.comment);
+    }
+    write_file(root, "src/pl_bounce.c", bounce);
+    {
+        BounceRule r;
+        BounceVec back = {0};
+        memset(&r, 0, sizeof r);
+        r.pl_type = 0x27;
+        r.atck_no = 0x30;
+        r.need_air = 1;
+        r.prop = 1;
+        r.comment = util_xstrdup(TRICKY_COMMENT);
+        r.air[0] = (BounceAir){1, 2, 0, 0, 0};
+        r.air[1] = r.air[0];
+        r.air_note = util_xstrdup(TRICKY_COMMENT " air");
+        r.ground[0] = (BounceAir){1, 1, 0, 0, 0};
+        r.ground[1] = r.ground[0];
+        r.ground_note = util_xstrdup(TRICKY_COMMENT " ground");
+        CHECK(c_data_save_bounce_rules(root, &r, 1));
+        c_data_parse_bounce_rules(root, &back);
+        CHECK_INT_EQ(back.n, 1);
+        if (back.n == 1) {
+            CHECK_STR_EQ(back.v[0].comment, TRICKY_COMMENT);
+            CHECK_STR_EQ(back.v[0].air_note, TRICKY_COMMENT " air");
+            CHECK_STR_EQ(back.v[0].ground_note, TRICKY_COMMENT " ground");
+        }
+        mid = between(root, "src/pl_bounce.c", "int x;\nstatic const BOUNCE_RULE bounce_rules[] = {\n/* BOUNCE_RULES_BEGIN */\n\t{ ",
+                      "\t/* GROUND_HIT_RULES_END */\nint y;\n");
+        if (mid) {
+            const char *hit = strstr(mid, "\n/* AIR_HIT_RULES_BEGIN */\n");
+            CHECK(hit != NULL);
+            /* the declaration, the two regions, and nothing else: each comment once, whole */
+            CHECK(strstr(mid, ",\t/* " TRICKY_COMMENT " */\n\t/* BOUNCE_RULES_END */\n};\n") != NULL);
+            CHECK(strstr(mid, ",\t/* " TRICKY_COMMENT " air */\n\t/* AIR_HIT_RULES_END */\n") != NULL);
+            CHECK(strstr(mid, ",\t/* " TRICKY_COMMENT " ground */\n") != NULL);
+        }
+        free(mid);
+        c_data_bounce_rules_free(&back);
+        c_data_bounce_rule_free_text(&r);
+    }
+    /* the line-end rule: both files were LF and are still LF (no carriage return came in), a CRLF file stays CRLF, and
+       a file that is new is LF */
+    for (int k = 0; k < 2; k++) {
+        char *path = util_path_join(root, k ? "src/pl_bounce.c" : "src/pl_com.c");
+        size_t len = 0;
+        unsigned char *b = util_read_bytes(path, &len);
+        CHECK(b != NULL && memchr(b, '\r', len) == NULL);
+        free(b);
+        free(path);
+    }
+    {
+        char *crlf = util_path_join(root, "like_crlf.txt"), *fresh = util_path_join(root, "like_fresh.txt");
+        size_t len = 0;
+        unsigned char *b;
+        remove(fresh);
+        CHECK(util_write_bytes(crlf, "a\r\nb\r\n", 6));
+        CHECK(util_write_text_like(crlf, crlf, "x\ny\n"));
+        CHECK(file_equals(crlf, "x\r\ny\r\n"));
+        CHECK(util_write_text_like(crlf, fresh, "x\ny\n")); /* the model is another file: its line ends */
+        CHECK(file_equals(fresh, "x\r\ny\r\n"));
+        remove(fresh);
+        CHECK(util_write_text_like(fresh, fresh, "x\ny\n"));
+        b = util_read_bytes(fresh, &len);
+        CHECK(b != NULL && len == 4 && memchr(b, '\r', len) == NULL);
+        free(b);
+        free(crlf);
+        free(fresh);
+    }
+    free(root);
+}
+
+/* a comment with a comment end, a control character or a byte above 0x7f is refused by every saver, which writes
+   nothing: the source stays as it was */
+static bool text_is(const char *root, const char *rel, const char *want)
+{
+    char *text = spliced(root, rel);
+    bool same = text && !strcmp(text, want);
+    free(text);
+    return same;
+}
+
+static void test_comment_refused(void)
+{
+    static const char *const com =
+        "int x;\n/* CANCEL_RULES_BEGIN */\n/* CANCEL_RULES_END */\n/* REVERSE_BEAT_BEGIN */\n/* REVERSE_BEAT_END */\n"
+        "/* CHAIN_RULES_BEGIN */\n/* CHAIN_RULES_END */\n/* NML_FROM_RULES_BEGIN */\n/* NML_FROM_RULES_END */\n";
+    static const char *const bounce =
+        "int x;\nstatic const BOUNCE_RULE bounce_rules[] = {\n/* BOUNCE_RULES_BEGIN */\n/* BOUNCE_RULES_END */\n};\n"
+        "/* AIR_HIT_RULES_BEGIN */\n/* AIR_HIT_RULES_END */\n"
+        "/* GROUND_HIT_RULES_BEGIN */\n/* GROUND_HIT_RULES_END */\n";
+    static const char *const pds =
+        "/* PDS_RULES_BEGIN */\n/* PDS_RULES_END */\n/* PDS_OPTS_BEGIN */\n/* PDS_OPTS_END */\n"
+        "/* PDS_INSTALLS_BEGIN */\n/* PDS_INSTALLS_END */\n";
+    static const char *const end_of_comment = "ends */ here", *const control = "two\nlines", *const not_ascii = "caf\xc3\xa9";
+    char *root = tmp_dir("comment_refused");
+
+    CHECK(c_data_comment_problem(NULL) == NULL);
+    CHECK(c_data_comment_problem("") == NULL);
+    CHECK(c_data_comment_problem("a \\ b * / c \\q") == NULL); /* a backslash and a star are fine */
+    CHECK(c_data_comment_problem(end_of_comment) != NULL);
+    CHECK(c_data_comment_problem(control) != NULL);
+    CHECK(c_data_comment_problem("tab\there") != NULL);
+    CHECK(c_data_comment_problem(not_ascii) != NULL);
+
+    write_file(root, "src/pl_com.c", com);
+    write_file(root, "src/pl_bounce.c", bounce);
+    write_file(root, "src/pl_pds.c", pds);
+    {
+        CancelRule r = {0x27, 1, 5, 0x06, util_xstrdup(end_of_comment), 0};
+        DIES(c_data_save_cancel_rules(root, &r, 1));
+        free(r.comment);
+        CHECK(text_is(root, "src/pl_com.c", com));
+    }
+    {
+        RbeatRule r = {0x27, 50, util_xstrdup(control)};
+        DIES(c_data_save_rbeat_rules(root, &r, 1));
+        free(r.comment);
+        CHECK(text_is(root, "src/pl_com.c", com));
+    }
+    {
+        ChainOffRule r = {0x27, util_xstrdup(not_ascii)};
+        DIES(c_data_save_chain_off_rules(root, &r, 1));
+        free(r.comment);
+        CHECK(text_is(root, "src/pl_com.c", com));
+    }
+    {
+        NmlFromRule r = {0x27, 17, NML_CANCELS_DIR_ANY, 0x12, util_xstrdup(end_of_comment)};
+        DIES(c_data_save_nml_from_rules(root, &r, 1));
+        free(r.comment);
+        CHECK(text_is(root, "src/pl_com.c", com));
+    }
+    {
+        BounceRule r;
+        memset(&r, 0, sizeof r);
+        r.pl_type = 0x27;
+        r.atck_no = 0x30;
+        r.prop = 1;
+        r.comment = util_xstrdup(not_ascii);
+        DIES(c_data_save_bounce_rules(root, &r, 1));
+        CHECK(text_is(root, "src/pl_bounce.c", bounce));
+        free(r.comment);
+        r.comment = util_xstrdup("fine");
+        r.air[0] = (BounceAir){1, 2, 0, 0, 0};
+        r.air[1] = r.air[0];
+        r.air_note = util_xstrdup(end_of_comment); /* a hit rule's note */
+        DIES(c_data_save_bounce_rules(root, &r, 1));
+        CHECK(text_is(root, "src/pl_bounce.c", bounce));
+        c_data_bounce_rule_free_text(&r);
+    }
+    {
+        PdsData p;
+        memset(&p, 0, sizeof p);
+        PdsExemptRule e = {0x27, 0x12, util_xstrdup(control)};
+        VEC_PUSH(&p.exempt, e);
+        DIES(c_data_save_pds(root, &p));
+        CHECK(text_is(root, "src/pl_pds.c", pds));
+        c_data_pds_free(&p);
+    }
+    {
+        NmlRule r = {0x12, 17, NML_CANCELS_DIR_ANY, util_xstrdup(end_of_comment)};
+        char *row = NULL;
+        SrcPatchErr err;
+        CHECK(!nml_cancels_format_rule(0x27, &r, &row, &err));
+        CHECK(row == NULL && err.msg && strstr(err.msg, "comment") != NULL);
+        src_patch_err_free(&err);
+        free(r.comment);
+    }
+    {
+        char *sroot = sample_root("comment_refused_hit_dt");
+        CharSourceData d = load_sample(sroot, 5);
+        char *path = util_path_join(sroot, "data/hit_dt05.c");
+        size_t len = 0;
+        unsigned char *before = util_read_bytes(path, &len), *after;
+        size_t len2 = 0;
+        free(d.hit_data.v[0].comment);
+        d.hit_data.v[0].comment = util_xstrdup(end_of_comment);
+        DIES(c_data_save_hit_dt_c(sroot, &d));
+        after = util_read_bytes(path, &len2);
+        CHECK((before == NULL && after == NULL) || (before && after && len == len2 && !memcmp(before, after, len)));
+        free(before);
+        free(after);
+        free(path);
+        c_data_free(&d);
+        free(sroot);
+    }
+    free(root);
+}
+
 static void test_chain_and_from_rules(void)
 {
     static const char *const lf =
@@ -1310,6 +1714,7 @@ static void test_chain_and_from_rules(void)
 
     /* no markers: nothing loads, a save is refused */
     write_file(root, "src/pl_com.c", "int nothing;\n");
+    remove_row_files(root); /* the row files the earlier writes made would still have the markers */
     c_data_chain_off_rules_free(&co);
     c_data_nml_from_rules_free(&fr);
     c_data_parse_chain_off_rules(root, &co);
@@ -1414,6 +1819,10 @@ void suite_c_data(void)
     test_to_bytes_and_compile();
     test_editing_helpers();
     test_code_tables_and_savers();
+    test_header_comments_kept();
+    test_hit_rule_notes_whole();
+    test_comment_backslashes();
+    test_comment_refused();
     test_chain_and_from_rules();
     test_snapshot_copy_helpers();
     test_all_59_characters_parse_and_compile();

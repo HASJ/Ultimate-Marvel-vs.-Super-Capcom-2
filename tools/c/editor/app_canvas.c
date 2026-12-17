@@ -52,6 +52,7 @@
 
 #include "constants.h"
 #include "pyfloat.h"
+#include "src_regions.h"
 
 static const double CANVAS_PI = 3.14159265358979323846;
 
@@ -944,7 +945,7 @@ static void traj_draw(App *app, const char *c, double start_px, double start_py,
 }
 
 /* The launch an airborne opponent takes in place of the hit row's own, when the two differ: the hit has a bounce
-   rule that needs an opponent in the air (need_air) and a row of launch_rules (src/pl_bounce.c: character, hit row,
+   rule that needs an opponent in the air (need_air) and a row of launch_rules (src/rules/launch_rules.h: character, hit row,
    the speed away from the attacker and up, in dots a frame; each raises the hit's own when that is weaker). The
    table is not edited here, so it is read once a run. */
 typedef struct AirLaunch {
@@ -958,21 +959,18 @@ static bool air_launch_get(App *app, int64_t atck_no, double *spd_x, double *spd
     static int n = -1;
     bool need_air = false;
     if (n < 0) {
-        char *path = util_path_join(app->repo_root, "src/pl_bounce.c");
-        FILE *f = fopen(path, "rb");
-        char line[1024];
-        bool in = false;
+        char *text = src_region_text(app->repo_root, SRC_REGION_LAUNCH_RULES); /* the rows between its markers */
         n = 0;
-        free(path);
-        while (f && fgets(line, sizeof line, f)) {
-            char a[64], b[64];
+        for (const char *p = text; p && *p; ) {
+            char line[1024], a[64], b[64];
             double x, y;
             int id;
-            if (!in) {
-                in = strstr(line, "LAUNCH_RULE launch_rules[]") != NULL;
-                continue;
-            }
-            if (line[0] == '}') break;
+            const char *eol = strchr(p, '\n');
+            size_t len = eol ? (size_t)(eol - p) : strlen(p);
+            if (len >= sizeof line) len = sizeof line - 1;
+            memcpy(line, p, len);
+            line[len] = '\0';
+            p = eol ? eol + 1 : p + strlen(p);
             if (n >= 64 || sscanf(line, " { %63[^, ] , %63[^, ] , %lf%*[fF] , %lf", a, b, &x, &y) != 4) continue;
             rules[n].pl_type = constants_char_sym_to_id(a, &id) ? id : (int)strtol(a, NULL, 0);
             rules[n].atck_no = constants_atck_name_to_id(b, &id) ? id : (int)strtol(b, NULL, 0);
@@ -980,7 +978,7 @@ static bool air_launch_get(App *app, int64_t atck_no, double *spd_x, double *spd
             rules[n].spd_y = y;
             n++;
         }
-        if (f) fclose(f);
+        free(text);
     }
     for (size_t i = 0; i < app->bounce_rules.n; i++) {
         const BounceRule *r = &app->bounce_rules.v[i];
@@ -1214,7 +1212,7 @@ static bool draw_canvas_items(App *app)
         double disp_vy = -vy_d;
 
         /* What the hit does to an opponent in the air by a rule of its own ("Against an Airborne Opponent",
-           air_hit_rules in src/pl_bounce.c), for the version the form shows: its knockdown is named in the note, and
+           air_hit_rules in src/rules/air_hit_rules.h), for the version the form shows: its knockdown is named in the note, and
            a launch of its own takes the hit row's place for that opponent. */
         const BounceAir *air = app_air_shown(app);
         const char *air_col = theme_c(app->theme, "traj_air");
@@ -1271,7 +1269,7 @@ static bool draw_canvas_items(App *app)
             canvas_text(tk, c, tx + 4.0, ty + 6.0, air_note, air_col, "Consolas 8 normal");
         }
         /* The launch differs against an airborne opponent: a bounce rule that needs one, with a launch of its own
-           (launch_rules, src/pl_bounce.c). A second arrow, in the air colour. */
+           (launch_rules, src/rules/launch_rules.h). A second arrow, in the air colour. */
         {
             double lx, ly;
             if (air_launch_get(app, app->current_atck_no, &lx, &ly)) {

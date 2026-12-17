@@ -12,7 +12,7 @@ unchanged, from <https://unifoundry.com/pub/unifont/unifont-18.0.01/>:
 
 `tools/c/cmd/gen_unifont.c` (relative to the repository root) makes the build's glyph table from the first two
 (`unifont_data.c` in the build's `gen/` folder). The port builds and runs this C generator on the build machine;
-the standalone `tools/c/host` project supports non-native SDL builds. Uppercase mappings and decompositions follow
+it is built by the standalone `tools/c/host` project on every host (native Windows included). Uppercase mappings and decompositions follow
 GNU libunistring's Unicode data (Unicode 17 with libunistring 1.4.2, matching the Python 3.15 reference).
 The install puts the font license in `licenses/unifont/`.
 

@@ -22,6 +22,7 @@
 #include "nml_cancels.h"
 #include "proc.h"
 #include "pyre.h"
+#include "src_regions.h"
 #include "src_stage.h"
 #include "test.h"
 #include "util.h"
@@ -591,7 +592,7 @@ static void test_stage_files_and_the_mirror(void)
     for (size_t i = 0; i < 5 && i < f.n; i++) CHECK_STR_EQ(f.v[i], want_head[i]);
     for (size_t i = 0; i < f.n; i++) {
         for (size_t k = i + 1; k < f.n; k++) CHECK(strcmp(f.v[i], f.v[k]) != 0); /* each once */
-        pl_com = pl_com || !strcmp(f.v[i], "src/pl_com.c");
+        pl_com = pl_com || !strcmp(f.v[i], src_region_path(SRC_REGION_NML_CANCEL_RULES)); /* the file of the rule region */
     }
     CHECK(pl_com);
     strlist_free(&f);
@@ -611,7 +612,7 @@ static void test_stage_files_and_the_mirror(void)
     CHECK(!strncmp(mirror + strlen(base), "\\mvc2_src_g_pl1c_", 17));
     CHECK_INT_EQ(strlen(mirror), strlen(base) + 17 + 8);
     {
-        char *p = backup_git_path_join(mirror, "src/s_pl1c.c"), *q = backup_git_path_join(mirror, "src/pl_com.c");
+        char *p = backup_git_path_join(mirror, "src/s_pl1c.c"), *q = backup_git_path_join(mirror, src_region_path(SRC_REGION_NML_CANCEL_RULES));
         char *h = backup_git_path_join(mirror, "include/pl3a_def.h");
         CHECK(util_file_exists(p));
         CHECK(util_file_exists(q));
@@ -1234,9 +1235,9 @@ static void test_timer_source_files(void)
 
 /* ---- test_nml_cancels.py StageTests ---- */
 
-/* test_nml_cancels.py's temp_repo(RYU): a copy of stage_files(char_id) with the rule region of src/pl_com.c emptied
+/* test_nml_cancels.py's temp_repo(RYU): a copy of stage_files(char_id) with the rule region of its file (src/rules/nml_cancel_rules.h) emptied
  * and its line endings made LF (the Python decodes the bytes as UTF-8 with errors="replace" and encodes them again;
- * src/pl_com.c is ASCII, so the bytes are kept here) */
+ * the file is ASCII, so the bytes are kept here) */
 static char *nml_temp_repo(int cid, const char *name)
 {
     char *tmp = fresh_dir(name), *p, *text, *lf;
@@ -1247,7 +1248,7 @@ static char *nml_temp_repo(int cid, const char *name)
     StrBuf sb;
     for (size_t i = 0; i < rel.n; i++) copy_rel(tmp, rel.v[i]);
     strlist_free(&rel);
-    p = backup_git_path_join(tmp, "src/pl_com.c");
+    p = backup_git_path_join(tmp, src_region_path(SRC_REGION_NML_CANCEL_RULES));
     text = (char *)read_all(p, &n);
     lf = malloc(n + 1);
     if (!lf) util_die("out of memory");
@@ -1317,14 +1318,14 @@ static void nml_teardown(NmlCase *c)
     free(c->root);
 }
 
-static void test_nml_01_pl_com_is_in_the_staged_files(void)
+static void test_nml_01_the_rule_region_file_is_in_the_staged_files(void)
 {
     NmlCase c;
     StrList f;
     bool in = false;
     nml_setup(&c, "nml01");
     f = src_stage_stage_files(0x00);
-    for (size_t i = 0; i < f.n; i++) in = in || !strcmp(f.v[i], "src/pl_com.c");
+    for (size_t i = 0; i < f.n; i++) in = in || !strcmp(f.v[i], src_region_path(SRC_REGION_NML_CANCEL_RULES));
     CHECK(in);
     strlist_free(&f);
     nml_teardown(&c);
@@ -1342,7 +1343,7 @@ static void test_nml_02_staging_changes_the_mirror_only(void)
     nml_rows(c.root, 0x00, &chars);
     CHECK_INT_EQ(chars, 0); /* {} */
     bf = src_stage_backup_files(&c.stage);
-    want = backup_git_path_join(c.root, "src/pl_com.c");
+    want = backup_git_path_join(c.root, src_region_path(SRC_REGION_NML_CANCEL_RULES));
     CHECK_INT_EQ(bf.n, 1);
     CHECK_STR_EQ(only(&bf), want);
     free(want);
@@ -1494,7 +1495,7 @@ void suite_src_stage(void)
     test_the_sweep_does_not_follow_a_junction();
     test_a_copy_has_the_time_of_the_copy();
     test_extra_headers_are_links_that_a_write_breaks();
-    test_nml_01_pl_com_is_in_the_staged_files();
+    test_nml_01_the_rule_region_file_is_in_the_staged_files();
     test_nml_02_staging_changes_the_mirror_only();
     test_nml_03_commit_writes_the_real_file();
     test_nml_04_reset_replays_and_drops();

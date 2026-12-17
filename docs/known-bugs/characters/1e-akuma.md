@@ -83,7 +83,7 @@ None documented. (The 2002 SRK line "jump RK Hurricane Kick, launch" under guard
 - How: Shun Goku Satsu (the last hit), then an OTG follow-up.
 - Sources: joo-system (line 414).
 - Versions in the sources: not stated.
-- Cause: `shungoku_end` (`src/s_pl1e.c:2737-2745`) counts the 64 frames of Akuma's recovery and, when they end, sets `pl_w->target_w->catch_ng_timer = 48`. `pl_main` clears `dm_flag` for a fighter with `catch_ng_timer` (`src/pl_main.c:394`), so the target cannot be hit or thrown for 48 more frames, whatever follow-up was made before. It is set on every Shun Goku Satsu, not only after an OTG.
+- Cause: `shungoku_end` (`src/s_pl1e.c:2737-2745`) counts the 64 frames of Akuma's recovery and, when they end, sets `pl_w->target_w->catch_ng_timer = 48`. `pl_main` clears `dm_flag` for a fighter with `catch_ng_timer` (`src/pl_main.c:370`), so the target cannot be hit or thrown for 48 more frames, whatever follow-up was made before. It is set on every Shun Goku Satsu, not only after an OTG.
 - In our build: yes, as the code reads (not run).
 - The mod today: nothing. It is a deliberate set in the move, with no note in `akuma.md`.
 - Fix idea: none; if wanted, shorten the 48 or drop the line.

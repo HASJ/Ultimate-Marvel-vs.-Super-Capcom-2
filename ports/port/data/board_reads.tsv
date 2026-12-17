@@ -43,7 +43,6 @@ shl35_01	-	#include "pl_char_old.h"	#include "pl_char.h"	1
 shl35_02	-	#include "pl_char_old.h"	#include "pl_char.h"	1
 shl35_03	-	#include "pl_char_old.h"	#include "pl_char.h"	1
 pls09_04	-	#include "pl_char_old.h"	extern void pl_char_set( PLAYER_WORK *pl_w, Uint8 group, Uint8 no ) ; extern void ef_char_set2( PLAYER_WORK *ef_w, Uint8 group, Uint8 no, int frame ) ; extern void pl_char_set2( PLAYER_WORK *pl_w, Uint8 group, Sint8 no, Uint8 frame ) ;	1
-s_pl14	-	extern int pl_nml_atck_ck( PLAYER_WORK *pl_w );	extern Uint8 pl_nml_atck_ck( PLAYER_WORK *pl_w );	2
 shock_ef	-	static MOTION shock_a1_key[] = {	static MOTION shock_a1_key[] = { [3] = { 0, 0.0f }, [0] =	1
 shock_ef	-	static MOTION shock_b1_key[] = {	static MOTION shock_b1_key[] = { [3] = { 0, 1.0f }, [0] =	1
 shock_ef	-	static MOTION shock_c1_key[] = {	static MOTION shock_c1_key[] = { [3] = { 0, 1.0f }, [0] =	1

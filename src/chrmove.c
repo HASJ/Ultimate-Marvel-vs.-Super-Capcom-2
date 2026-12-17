@@ -1,5 +1,6 @@
 /* The characters' walking and jumping speeds. A file of data alone, linked after chrdef. */
 #include "player.h"
+#include "pl_hop.h"
 
 /* walking speeds: normal, sped up and armoured */
 Sint16 walk_spd_tbl[59][2] = {

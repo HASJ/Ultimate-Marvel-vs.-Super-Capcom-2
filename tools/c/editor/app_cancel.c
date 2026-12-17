@@ -397,7 +397,7 @@ void app_on_rbeat_default_changed(App *app)
     set_rbeat_row(app, pct);
 }
 
-/* ---- chains on or off: the character's row of chain_off_rules[] (src/pl_com.c) ---- */
+/* ---- chains on or off: the character's row of chain_off_rules[] (src/rules/chain_off_rules.h) ---- */
 
 static ptrdiff_t chain_off_row(const App *app)
 {
@@ -442,7 +442,7 @@ void app_on_chains_changed(App *app)
                            : "Chains: off for this character (its chain tables are never used).");
 }
 
-/* ---- "from" limits of the selected normal as a target: rows of nml_from_rules[] (src/pl_com.c) ---- */
+/* ---- "from" limits of the selected normal as a target: rows of nml_from_rules[] (src/rules/nml_from_rules.h) ---- */
 
 /* the character's normals (nml_cancels_normals), read once per character */
 static const NmlNormalVec *from_normals(App *app)

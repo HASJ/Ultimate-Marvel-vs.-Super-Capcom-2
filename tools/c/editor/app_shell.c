@@ -446,7 +446,7 @@ static void on_button_timing(void *ctx)
     free(current);
     if (ok) {
         text[pos] = (char)('0' + value);
-        ok = util_write_text(tmp, text) && app_mark_rebuild_needed(app) &&
+        ok = util_write_text_like(path, tmp, text) && app_mark_rebuild_needed(app) &&
              MoveFileExA(tmp, path, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
         if (!ok) DeleteFileA(tmp);
     }

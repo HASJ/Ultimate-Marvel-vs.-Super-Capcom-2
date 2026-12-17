@@ -16,4 +16,4 @@
 
 | Row | Move | Deltas | Tags | Cause |
 |-----|------|--------|------|-------|
-| `21:sp_blitz:*` | Charlie: Crossfire Blitz | act -17 | timers | The measurement is the whiffed rush from the wide gap (note far_whiff); before, its active time was the cinematic of the hit (69). The rush has its box for 15 ticks and the model counts 32 box rows. The reason is not known. (residual, `ports/port/training/training_measure.c:1662-1690`) |
+| `21:sp_blitz:*` | Charlie: Crossfire Blitz | act -17 | timers | The measurement is the whiffed rush from the wide gap (note far_whiff); before, its active time was the cinematic of the hit (69). The rush has its box for 15 ticks and the model counts 32 box rows. The reason is not known. (residual, `ports/port/training/training_measure.c (tm_measure_job_passes, the far whiff pass)`) |

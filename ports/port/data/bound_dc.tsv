@@ -1,0 +1,8 @@
+LightFragmentBuffer	the library's light work area that game.c and s_play.c hand nlInitDrawModel; a fixed buffer in the RAM (symbols_dc.txt)
+ScreenVertexBuffer	the library's vertex work area handed to nlInitDrawModel; a fixed buffer in the RAM (symbols_dc.txt)
+_ISTACK_END	the top of the interrupts' stack that the start-up file gives (src/dc/istack.src), read in src/dc/system.c for nlSetIntrStack
+spr_set_cnt_tbl	the sprite sets of each character, in src/spr_tbl.src (data in the code section); read by src/sprite.c, whose only source text is that file
+sys_font_thd	the system font's texture header, loaded at SYS_FONT_ADRS (include/load.h) and used in src/sys_task.c
+sys_spr_thd	the system sprites' texture header, at SYS_SPR_ADRS (include/load.h), used in src/sys_task.c
+unk_0CEC4918	stage 12's file in src/set03_00.c, read at its address in the RAM
+unk_0CEC5020	stage 3's file in src/set03_00.c, read at its address in the RAM

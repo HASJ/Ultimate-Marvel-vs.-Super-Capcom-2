@@ -5,7 +5,7 @@
 - **Branch**: `feat/texture-filters-widescreen`
 - **Target Executable**: `mvc2dc.exe` (`ports/build-dist/mvc2dc.exe`, Dreamcast mode, GPU renderer)
 - **OS / GPU / Drivers**: Windows, NVIDIA GeForce RTX 3060 (Driver `32.0.16.2124`), tested on both **Vulkan** and **Direct3D 12** via `SDL3_GPU`
-- **Shader Compilers**: `fxc.exe` (DXBC SM 5.1) + `dxc.exe` (SPIR-V Vulkan 1.0) via `ports/port/tools/build_shaders.ps1`
+- **Shader Compilers**: `fxc.exe` (DXBC SM 5.1) + `dxc.exe` (SPIR-V Vulkan 1.0) via `ports/port/tools/gpu_shaders.sh` (the script `build_shaders.ps1` of that time, which did the same, is gone)
 - **Capture & Sheet Tooling**: `ports/tools/graphics_test.ps1` (4,650 frames per case, capturing frames `1050`, `2760`, `4600` via `MVC2_SHOTVIEW=1`). The original sheets used the former Python converter; the current harness invokes `tools/c/build/make_filter_sheet.exe` (`tools/c/cmd/make_filter_sheet.c`). The recorded benchmark results are historical and were not rerun for the switch.
 
 ---

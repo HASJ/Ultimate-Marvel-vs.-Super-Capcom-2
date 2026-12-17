@@ -193,7 +193,7 @@ void app_cmd_del_frame(App *app)
         app_delete_current_frame(app);
 }
 
-/* The frame strip's commands (app_dock.c): the range, and the boxes copied and pasted on it. */
+/* The frame strip's commands (app_dock_strip.c): the range, and the boxes copied and pasted on it. */
 void app_cmd_strip_extend(App *app, int dir)
 {
     if (need_move(app, "Extend Selection", "the frame strip", NULL) && need_frames(app, "Extend Selection"))

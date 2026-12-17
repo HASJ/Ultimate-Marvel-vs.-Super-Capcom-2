@@ -3,6 +3,7 @@
 #include "player.h"
 #include "pl_color.h"
 #include "pl_bounce.h"
+#include "pl_mod.h"
 
 #define VS_ROUND_SIZE	0x94	/* the part of vs_sys_work set up again for each fight */
 #define FULL_VITAL	( VITAL_MAX * 3 )	/* a team's three vitals, untouched */
@@ -20,7 +21,6 @@ extern int sprintf( char *s, const char *fmt, ... ) ;
 extern void vs_msg_set( int no ) ;	/* the fight's start and end messages */
 extern void vs_res_set( int no ) ;	/* the result messages */
 extern void finish_ef_set( void ) ;
-extern void pl_counter_tag_reset_all( void ) ;
 
 static void vs_move_init( VS_SYS_WORK *vs_w ) ;
 static void vs_move_wait( VS_SYS_WORK *vs_w ) ;
@@ -91,8 +91,7 @@ void vs_round_init( void )
 	int i ;
 
 	memset( &vs_sys_work, 0, VS_ROUND_SIZE ) ;
-	pl_bounce_reset_all() ;
-	pl_counter_tag_reset_all() ;
+	pl_mod_round_reset() ;
 	vs_sys_work.speed_rate = 6 ;
 	vs_sys_work.speed_cnt = 1 ;
 	vs_sys_work.speed_flag = 0 ;

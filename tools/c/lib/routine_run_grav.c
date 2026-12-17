@@ -35,12 +35,14 @@
 
 #include "char_props.h"
 #include "code_timing.h"
+#include "engine_values.h"
 #include "frame_data.h"
 #include "routine_run_contact.h"
 #include "routine_run_float.h"
 #include "routine_run_grav.h"
 #include "routine_run_priv.h"
 #include "routine_run_victim.h"
+#include "routine_run_machine.h"
 
 typedef struct GravMag {
     RrWork *w;
@@ -98,8 +100,8 @@ static RrWork *grav_new_ryu(RrMachine *m, const char *name, int pl_no, int64_t d
     rrv_put_int(w, "routine_1", RRV_PL_NORM);
     rrv_put_int(w, "routine_2", 0);
     rrv_put_int(w, "routine_3", 0);
-    rrv_put_int(w, "vital_new", 200);
-    rrv_put_int(w, "vital_red", 200);
+    rrv_put_int(w, "vital_new", ENGINE_VITAL_MAX);
+    rrv_put_int(w, "vital_red", ENGINE_VITAL_MAX);
     rrv_put_int(w, "be_flag", 1);
     rrv_put_int(w, "dm_flag", 0x80); /* HIT_PL */
     rrv_put_int(w, "atck_flag", 0);
@@ -125,7 +127,7 @@ static RrStatus grav_place(RrMachine *m, RrWork *w, float x)
 }
 
 /* The assist entrance, as rr_heal_setup (src/chrdef.c change_in_ofs_tbl, src/chrmove.c walk_spd_tbl; pl_sub.c:836-855,
- * pl_main.c:501-519): the point partner (Ryu) walks back while the assist drops in; both end where the loop puts them. */
+ * pl_main.c:477-495): the point partner (Ryu) walks back while the assist drops in; both end where the loop puts them. */
 static RrStatus grav_assist_entrance(RrMachine *m, const RrRunOpts *opts, float *x_out, float *point_out)
 {
     CharPropsInts table = {0};
@@ -610,11 +612,11 @@ static RrStatus grav_hit_pass(RrMachine *m, RrGrav *g, const RrxWorkVec *alive)
         const HitData *hd = frame_data_hit(m->data, atck_no & 0x7f);
         if (!hd) return rr_unknown("Hyper Grav hit: attack %d has no hit data", (int)(atck_no & 0x7f));
         if (hd->hit_stop != 0) return rr_unknown("Hyper Grav hit: hit data %d has a hit stop the run does not model", (int)(atck_no & 0x7f));
-        if (hd->damage < 0 || hd->damage >= 200) return rr_unknown("Hyper Grav hit: the damage would not leave the opponent alive");
+        if (hd->damage < 0 || hd->damage >= ENGINE_VITAL_MAX) return rr_unknown("Hyper Grav hit: the damage would not leave the opponent alive");
         rrv_set_hit_target(w, g->v.work);
         rrv_put_work(g->v.work, "dm_hit_w", w);
         rrv_put_int(g->v.work, "routine_1", 3); /* PL_DAMAGE */
-        rrv_put_int(g->v.work, "vital_new", 200 - hd->damage);
+        rrv_put_int(g->v.work, "vital_new", ENGINE_VITAL_MAX - hd->damage);
         g->f.hit_tick = t;
         g->f.hit_magnet = (int32_t)type;
         return RS_OK;

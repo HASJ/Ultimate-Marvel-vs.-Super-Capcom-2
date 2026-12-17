@@ -28,7 +28,7 @@ RrStatus rr_bee_call(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, 
 /* The engine-field reads of the fighter and the rival the generic work reads cannot give. */
 RrStatus rr_bee_engine_read(RrMachine *m, RrWork *w, CalcSym name, CalcVal *out, bool *handled);
 
-/* One pass (src/all_move.c:15-53, src/pl_team.c:185-224): before the fighter's routine (the rival moves first on the
+/* One pass (src/all_move.c:15-53, src/pl_tag.c:184-223): before the fighter's routine (the rival moves first on the
  * passes pl_list_set puts his side first), and after it (the fighter's wall check, the rival's move, the push, the
  * camera, the hit check). stopped: the fighter spent the pass in hit stop. */
 RrStatus rr_bee_before(RrMachine *m, int32_t t);

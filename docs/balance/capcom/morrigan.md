@@ -8,7 +8,7 @@
     - [x] Causes a wall bounce
       - Her arm carries the opponent to the edge of the screen before letting go, so the wall is reached from the middle of the screen
   - Same damage as before, taken once. The bounce counts as the combo's ground or wall bounce
-  - A throw's release (`caught_blow`, `src/pl_main.c`) flies the victim on its own and never passes through the bounce system, so `caught_blow_init` calls a hook, `pl_bounce_on_catch_release` (`src/pl_bounce.c`), that hands the victim of a throw listed in `catch_bounce_rules[]` to the hit state and starts the bounce
+  - A throw's release (`caught_blow`, `src/pl_main.c`) flies the victim on its own and never passes through the bounce system, so `caught_blow_init` calls a hook, `pl_bounce_on_catch_release` (`src/pl_bounce.c`), that hands the victim of a throw listed in `catch_bounce_rules[]` (`src/rules/catch_bounce_rules.h`) to the hit state and starts the bounce
   - Her air throw and Vector Drain release another way (`caught_slam`) and are unchanged
 - 5HP
   - [x] Has enough hitstun that Soul Drain can combo at max range
@@ -25,7 +25,7 @@
     - 2HP has its own box now (hit box 126), so the other moves that used the old one are unchanged
 - 5HK
   - [x] Causes a wall bounce, only on hit against an airborne opponent
-    - An airborne opponent is flown to the wall and bounces off it (`bounce_rules[]` with `need_air`, and `launch_rules[]`, `src/pl_bounce.c`)
+    - An airborne opponent is flown to the wall and bounces off it (`bounce_rules[]` with `need_air`, `src/rules/bounce_rules.h`, and `launch_rules[]`, `src/rules/launch_rules.h`)
   - [x] Launches a grounded opponent into the air at launch angle 31. Not a super jump launch: Morrigan does not follow
     - Hit row 05 of `data/hit_dt03.c`: reaction `BU_O`, vector 31, power 10 (the opponent peaks about 290 dots up and is in the air about 39 frames), 60 frames before air recovery. Damage and guard are unchanged
   - [x] The 30 degree Soul Fist combos after it: 5HK cancelled into `214LP`, from point blank up to a distance of about 130 dots between the two characters
@@ -36,7 +36,7 @@
   - [x] Soft knockdown
     - The move ends in it through the last hit's bounce. Hits 1 to 3 stay ordinary hit stun: as soft knockdowns the first one drops the opponent and the other three miss
   - [x] Only its last hit causes a very shallow ground bounce
-    - `bounce_rules[]` (`src/pl_bounce.c`) row for hit row 16 (`pl03_at_fwd_hk_last`), bounce height 2.00 against 8.00 for the other ground bounces: the opponent rises about 14 dots for about 12 frames. It counts as the combo's ground bounce
+    - `bounce_rules[]` (`src/rules/bounce_rules.h`) row for hit row 16 (`pl03_at_fwd_hk_last`), bounce height 2.00 against 8.00 for the other ground bounces: the opponent rises about 14 dots for about 12 frames. It counts as the combo's ground bounce
   - [x] The last hit can be cancelled into `2HP` or into a ground special or hyper
     - Only after the last hit has hit (not guarded, not whiffed), and until her hop lands. `2HP` needs the stick down: HP alone gives nothing
     - `2HP` pressed up to about 12 frames after the last hit still reaches the opponent
@@ -94,7 +94,7 @@
     - LP aims at 30 degrees
     - HP aims at 60 degrees
       - [x] Causes a soft knockdown on hit
-        - The 60 degree shot has a hit row of its own (4d, `pl03_at_dsoul_h`, a copy of the Soul Fist's row 37) so that `soft_down_rules[]` (`src/pl_bounce.c`) can single it out; damage and the rest of the hit are the same. The Mirror Image's twin of `236HP` is the same shot and knocks down as well
+        - The 60 degree shot has a hit row of its own (4d, `pl03_at_dsoul_h`, a copy of the Soul Fist's row 37) so that `soft_down_rules[]` (`src/rules/soft_down_rules.h`) can single it out; damage and the rest of the hit are the same. The Mirror Image's twin of `236HP` is the same shot and knocks down as well
         - The shot starts at her raised hand and climbs 11 dots a frame, so it passes over a standing opponent at every distance: it hits airborne opponents
     - Ground only. Same damage, hit data and timing as Soul Fist (startup 16, active 1, recovery 35); the shot keeps `236LP`'s or `236HP`'s speed along its angle
     - The shot's sprite is turned to its flight; its hit box is not turned

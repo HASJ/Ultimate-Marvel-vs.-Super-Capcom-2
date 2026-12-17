@@ -3,7 +3,7 @@
  * test_31, and adds the restore, exception and race checks of the stage 6 plan's review focus 3 and 4.
  *
  * game_root points at a scratch root holding a dummy mvc2dc.exe and mvc2.exe, copies of PL00_DAT.BIN and PL05_DAT.BIN
- * and a copy of src/pl_bounce.c; test_temp_parent keeps the mvc2_test_ folders under test_tmp(). The launch goes
+ * and copies of src/pl_bounce.c and src/pl_com.c; test_temp_parent keeps the mvc2_test_ folders under test_tmp(). The launch goes
  * through the test_spawn seam, which records its arguments and starts this test program again as a hidden inert child
  * ("move_editor_tests.exe app_test_game --tg-helper wait=F": it waits until the file F exists, at most a minute). The
  * fake cmake is a .cmd file. Nothing runs the game or a real build, and only files under test_tmp() are written.
@@ -14,23 +14,12 @@
 
 #include "app_test.h"
 #include "app_test_journal.h"
+#include "scratch_fixture.h"
+#include "src_regions.h"
 
 #include <setjmp.h>
-#include <stdarg.h>
 
 void suite_app_test_game(void);
-
-static char *fmt(const char *f, ...) UTIL_PRINTF(1, 2);
-static char *fmt(const char *f, ...)
-{
-    StrBuf sb;
-    sb_init(&sb);
-    va_list ap;
-    va_start(ap, f);
-    sb_vprintf(&sb, f, ap);
-    va_end(ap);
-    return sb_take(&sb);
-}
 
 /* ---- the helper child ---- */
 
@@ -57,36 +46,22 @@ static bool is_helper(int argc, char **argv)
 
 static char root[MAX_PATH], temp_parent[MAX_PATH * 2], self_exe[MAX_PATH], release[MAX_PATH * 2];
 static char exe_dc[MAX_PATH * 2], exe_pc[MAX_PATH * 2], page[MAX_PATH * 2], bounce_src[MAX_PATH * 2];
+/* the test root's file of a table (the file of its region, src_regions.h), with the back slashes the launch uses */
+static char *region_src(SrcRegionId r)
+{
+    char *p = fx_fmt("%s\\%s", root, src_region_path(r));
+    for (char *c = p; *c; c++)
+        if (*c == '/') *c = '\\';
+    return p;
+}
 static char shot_src[MAX_PATH * 2]; /* the test root's src/shl00_00.c, while test_the_test_build_has_a_staged_shot_speed runs */
 static unsigned char *orig_dat[2];
 static size_t orig_dat_len[2];
 static const int dat_ids[2] = {0x00, 0x05};
 
-static void put_file(const char *path, const char *text)
-{
-    char *dir = util_xstrdup(path);
-    char *slash = strrchr(dir, '\\');
-    if (slash) {
-        *slash = 0;
-        util_mkdirs(dir);
-    }
-    free(dir);
-    CHECK(util_write_bytes(path, text, strlen(text)));
-}
-
-static char *read_all(const char *path)
-{
-    size_t n = 0;
-    unsigned char *b = util_read_bytes(path, &n);
-    if (!b) return NULL;
-    char *s = util_xstrndup((const char *)b, n);
-    free(b);
-    return s;
-}
-
 static bool file_is(const char *path, const char *text)
 {
-    char *s = read_all(path);
+    char *s = fx_read_all(path);
     bool same = s && !strcmp(s, text);
     free(s);
     return same;
@@ -94,7 +69,7 @@ static bool file_is(const char *path, const char *text)
 
 static char *dat_path(int id)
 {
-    return fmt("%s\\ports\\build-dist\\disc\\PL%02X_DAT.BIN", root, id);
+    return fx_fmt("%s\\ports\\build-dist\\disc\\PL%02X_DAT.BIN", root, id);
 }
 
 static bool dat_is_orig(int k)
@@ -121,7 +96,7 @@ static void put_back_dats(void)
 /* the mvc2_test_ folders left behind */
 static int temp_dirs(void)
 {
-    char *pattern = fmt("%s\\mvc2_test_*", temp_parent);
+    char *pattern = fx_fmt("%s\\mvc2_test_*", temp_parent);
     WIN32_FIND_DATAA fd;
     HANDLE h = FindFirstFileA(pattern, &fd);
     free(pattern);
@@ -136,7 +111,7 @@ static int temp_dirs(void)
 
 static bool setup_root(void)
 {
-    char *rel = fmt("%s\\tg_root", test_tmp());
+    char *rel = fx_fmt("%s\\tg_root", test_tmp());
     GetFullPathNameA(rel, (DWORD)sizeof root, root, NULL); /* the full form the messages and the launch use */
     free(rel);
     snprintf(temp_parent, sizeof temp_parent, "%s\\tg_tmp", test_tmp());
@@ -146,12 +121,16 @@ static bool setup_root(void)
     snprintf(exe_dc, sizeof exe_dc, "%s\\ports\\build-dist\\mvc2dc.exe", root);
     snprintf(exe_pc, sizeof exe_pc, "%s\\ports\\build-dist\\mvc2.exe", root);
     snprintf(page, sizeof page, "%s\\ports\\build-dist\\movelists\\char_00.ml", root);
-    snprintf(bounce_src, sizeof bounce_src, "%s\\src\\pl_bounce.c", root);
+    {
+        char *b = region_src(SRC_REGION_BOUNCE_RULES);
+        snprintf(bounce_src, sizeof bounce_src, "%s", b); /* where the bounce rules are written into */
+        free(b);
+    }
     snprintf(shot_src, sizeof shot_src, "%s\\src\\shl00_00.c", root);
-    put_file(exe_dc, "dummy exe\n");
-    put_file(exe_pc, "dummy mvc2\n");
+    fx_put_file(exe_dc, "dummy exe\n");
+    fx_put_file(exe_pc, "dummy mvc2\n");
     for (int k = 0; k < 2; k++) {
-        char *real = fmt("%s\\ports\\build-dist\\disc\\PL%02X_DAT.BIN", test_root(), dat_ids[k]);
+        char *real = fx_fmt("%s\\ports\\build-dist\\disc\\PL%02X_DAT.BIN", test_root(), dat_ids[k]);
         orig_dat[k] = util_read_bytes(real, &orig_dat_len[k]);
         free(real);
         if (!orig_dat[k]) {
@@ -159,14 +138,17 @@ static bool setup_root(void)
             return false;
         }
         char *p = dat_path(dat_ids[k]);
-        put_file(p, "");
+        fx_put_file(p, "");
         CHECK(util_write_bytes(p, orig_dat[k], orig_dat_len[k]));
         free(p);
     }
-    char *real_src = fmt("%s\\src\\pl_bounce.c", test_root());
-    put_file(bounce_src, "");
-    CHECK(CopyFileA(real_src, bounce_src, FALSE));
-    free(real_src);
+    for (int f = 0; f < SRC_FILE_COUNT; f++) { /* every game source file of the rule tables (engine files and row files) */
+        char *real_src = fx_fmt("%s\\%s", test_root(), src_files[f].back), *dst = fx_fmt("%s\\%s", root, src_files[f].back);
+        fx_put_file(dst, "");
+        CHECK(CopyFileA(real_src, dst, FALSE));
+        free(real_src);
+        free(dst);
+    }
     return true;
 }
 
@@ -177,8 +159,8 @@ static void reset_files(void)
     CHECK(app_clear_rebuild_needed(&scratch));
     DeleteFileA(release);
     DeleteFileA(page);
-    put_file(exe_dc, "dummy exe\n");
-    put_file(exe_pc, "dummy mvc2\n");
+    fx_put_file(exe_dc, "dummy exe\n");
+    fx_put_file(exe_pc, "dummy mvc2\n");
     put_back_dats();
 }
 
@@ -186,15 +168,15 @@ static void reset_files(void)
  * helper has waited for the release when wait) */
 static char *fake_cmake(int build_exit, bool wait)
 {
-    char *path = fmt("%s\\fake_cmake.cmd", root);
-    char *helper = wait ? fmt("\"%s\" app_test_game --tg-helper \"wait=%s\"\r\n", self_exe, release) : util_xstrdup("");
-    char *text = fmt("@echo off\r\nif \"%%~1\"==\"--install\" (\r\n"
+    char *path = fx_fmt("%s\\fake_cmake.cmd", root);
+    char *helper = wait ? fx_fmt("\"%s\" app_test_game --tg-helper \"wait=%s\"\r\n", self_exe, release) : util_xstrdup("");
+    char *text = fx_fmt("@echo off\r\nif \"%%~1\"==\"--install\" (\r\n"
                      "  if not exist \"%%~4\" mkdir \"%%~4\"\r\n"
                      "  echo built exe>\"%%~4\\mvc2dc.exe\"\r\n"
                      "  exit /b 0\r\n)\r\n%s"
                      "exit /b %d\r\n",
                      helper, build_exit);
-    put_file(path, text);
+    fx_put_file(path, text);
     free(text);
     free(helper);
     return path;
@@ -233,7 +215,7 @@ static bool fake_spawn(const char *const *argv, size_t argc, const ProcSpawnOpti
         size_t n = strlen(spawn.args);
         snprintf(spawn.args + n, sizeof spawn.args - n, "%s%s", i > 1 ? " " : "", argv[i]);
     }
-    char *installed = read_all(exe_dc);
+    char *installed = fx_read_all(exe_dc);
     snprintf(spawn.exe_text, sizeof spawn.exe_text, "%s", installed ? installed : "");
     free(installed);
     spawn.bounce_same = bounce_expect && file_is(bounce_src, bounce_expect);
@@ -242,7 +224,7 @@ static bool fake_spawn(const char *const *argv, size_t argc, const ProcSpawnOpti
         if (winerr) *winerr = 5;
         return false;
     }
-    char *wait = fmt("wait=%s", spawn.block ? release : "");
+    char *wait = fx_fmt("wait=%s", spawn.block ? release : "");
     const char *hargv[4] = {self_exe, "app_test_game", "--tg-helper", wait};
     ProcSpawnOptions o;
     memset(&o, 0, sizeof o);
@@ -383,17 +365,6 @@ static const char *menu_state(App *app)
     return tkc_result(app->tk);
 }
 
-static bool spin_until(App *app, bool (*cond)(App *), unsigned ms)
-{
-    ULONGLONG t0 = GetTickCount64();
-    while (GetTickCount64() - t0 < ms) {
-        tkc_update(app->tk);
-        if (cond(app)) return true;
-        Sleep(5);
-    }
-    return cond(app);
-}
-
 static const EdMove *pick_move_dd(App *app, const char *category, const char *catalog_key, const char *vkey,
                                   const char *move_id)
 {
@@ -464,13 +435,13 @@ static void test_30_test_in_game_shows_the_edited_page_and_restores_the_old_one(
 
     const char *olds[2] = {"old page\n", NULL}; /* a page was installed / none was */
     for (int i = 0; i < 2; i++) {
-        if (olds[i]) put_file(page, olds[i]);
+        if (olds[i]) fx_put_file(page, olds[i]);
         else DeleteFileA(page);
         char *err = (char *)"unset";
         CHECK(app_prepare_temp_test_patch(app, false, &err));
         CHECK(err == NULL);
         CHECK(util_file_exists(page));
-        char *edited = read_all(page);
+        char *edited = fx_read_all(page);
         CHECK(edited && untouched && strcmp(edited, untouched) != 0);
         free(edited);
         CHECK(!dat_is_orig(0));
@@ -498,8 +469,8 @@ static void test_34_test_in_game_page_shows_an_unsaved_rename_and_leaves_the_fil
         if (app) end_app();
         return;
     }
-    char *ov_path = fmt("%s\\tools\\move_editor\\move_overrides\\char_00.json", test_root());
-    char *ov_bytes = read_all(ov_path);
+    char *ov_path = fx_fmt("%s\\tools\\move_editor\\move_overrides\\char_00.json", test_root());
+    char *ov_bytes = fx_read_all(ov_path);
     CHECK(ov_bytes != NULL);
     PyJson *moves = pyjson_obj_get(app->overrides, "moves");
     PyJson *hadou = moves ? pyjson_obj_get(moves, "sp_hadou") : NULL;
@@ -517,7 +488,7 @@ static void test_34_test_in_game_page_shows_an_unsaved_rename_and_leaves_the_fil
     char *err = (char *)"unset";
     CHECK(app_prepare_temp_test_patch(app, false, &err));
     CHECK(err == NULL);
-    char *text = read_all(page);
+    char *text = fx_read_all(page);
     CHECK(text && strstr(text, "Unsaved Fireball") != NULL);
     free(text);
     CHECK(app_restore_temp_test_patch(app));
@@ -552,7 +523,7 @@ static void test_31_test_in_game_launches_the_dreamcast_exe(void)
     CHECK_INT_EQ(spawn.argc, 2);
     CHECK_STR_EQ(spawn.argv0, exe_dc);
     CHECK_STR_EQ(spawn.args, "--training-char=00");
-    char *dist = fmt("%s\\ports\\build-dist", root);
+    char *dist = fx_fmt("%s\\ports\\build-dist", root);
     CHECK_STR_EQ(spawn.cwd, dist);
     free(dist);
     CHECK_INT_EQ(spawn.show_window, -1); /* no hidden or no-window flags, no redirection */
@@ -564,7 +535,7 @@ static void test_31_test_in_game_launches_the_dreamcast_exe(void)
     CHECK_STR_EQ(status(app),
                  "Testing unsaved changes in mvc2dc.exe (C files untouched; will auto-restore when game closes).");
     CHECK(app->test_after_id != NULL);
-    CHECK(spin_until(app, not_testing, 10000)); /* the game exits at once: the poll restores */
+    CHECK(fx_spin_until(app, not_testing, 10000)); /* the game exits at once: the poll restores */
     CHECK_STR_EQ(status(app), "Test game closed; restored original PLXX_DAT.BIN (unsaved edits kept in editor).");
     CHECK_STR_EQ(button_text(app), "Test in Game");
     CHECK_STR_EQ(menu_label(app), "Test in Game");
@@ -623,7 +594,7 @@ static void test_test_game_restore_on_build_launch_stop_and_exit(void)
     CHECK_INT_EQ(spawn.calls, 0);
     CHECK_INT_EQ(msgs.count, 1);
     CHECK_STR_EQ(msgs.title[0], "Test in Game");
-    char *want = fmt("Could not find %s.\nBuild the PC port first.", exe_dc);
+    char *want = fx_fmt("Could not find %s.\nBuild the PC port first.", exe_dc);
     CHECK_STR_EQ(msgs.msg[0], want);
     free(want);
     CHECK(dat_is_orig(0));
@@ -635,9 +606,9 @@ static void test_test_game_restore_on_build_launch_stop_and_exit(void)
     char *cmake = fake_cmake(1, false);
     app->rebuild_cmake = cmake;
     app->dirty_src_c = true;
-    put_file(page, "old page\n");
+    fx_put_file(page, "old page\n");
     app_test_in_game(app);
-    CHECK(spin_until(app, not_preparing, 20000)); /* the build runs as a job */
+    CHECK(fx_spin_until(app, not_preparing, 20000)); /* the build runs as a job */
     CHECK_INT_EQ(spawn.calls, 0);
     CHECK_INT_EQ(msgs.count, 1);
     CHECK_STR_EQ(msgs.title[0], "Test in Game");
@@ -658,11 +629,11 @@ static void test_test_game_restore_on_build_launch_stop_and_exit(void)
     msgs.count = 0;
     spawn_reset();
     cmake = fake_cmake(0, false);
-    put_file(cmake, "@echo off\r\nexit /b 0\r\n");
+    fx_put_file(cmake, "@echo off\r\nexit /b 0\r\n");
     app->rebuild_cmake = cmake;
     app->dirty_src_c = true;
     app_test_in_game(app);
-    CHECK(spin_until(app, not_preparing, 20000));
+    CHECK(fx_spin_until(app, not_preparing, 20000));
     CHECK_INT_EQ(spawn.calls, 0);
     CHECK_INT_EQ(msgs.count, 1);
     CHECK_STR_EQ(msgs.msg[0], "Temporary installation did not produce mvc2dc.exe.");
@@ -681,7 +652,7 @@ static void test_test_game_restore_on_build_launch_stop_and_exit(void)
     cmake = fake_cmake(0, false);
     app->rebuild_cmake = cmake;
     app_test_in_game(app);
-    CHECK(spin_until(app, not_preparing, 20000));
+    CHECK(fx_spin_until(app, not_preparing, 20000));
     CHECK_INT_EQ(spawn.calls, 1);
     CHECK_INT_EQ(msgs.count, 1);
     CHECK_STR_EQ(msgs.title[0], "Test in Game");
@@ -740,7 +711,7 @@ static void test_test_game_restore_on_build_launch_stop_and_exit(void)
     CHECK_INT_EQ(temp_dirs(), 0);
 
     if (app->char_data->hit_data.n) app->char_data->hit_data.v[0].damage -= 5; /* the edit goes back */
-    put_file(release, "go\n");
+    fx_put_file(release, "go\n");
     end_app();
 }
 
@@ -760,7 +731,7 @@ static void test_closing_the_editor_while_the_game_runs_restores_the_files(void)
     CHECK(app->char_data->hit_data.n > 0); /* an edit, so that the patched DAT differs */
     if (app->char_data->hit_data.n) app->char_data->hit_data.v[0].damage += 5;
     app_sync_hit_data_to_ui(app);
-    put_file(page, "old page\n");
+    fx_put_file(page, "old page\n");
     spawn.block = true;
     app_test_in_game(app);
     CHECK(app_test_game_running(app));
@@ -770,7 +741,7 @@ static void test_closing_the_editor_while_the_game_runs_restores_the_files(void)
     CHECK(dat_is_orig(0));
     CHECK(file_is(page, "old page\n"));
     CHECK_INT_EQ(temp_dirs(), 0);
-    put_file(release, "go\n");
+    fx_put_file(release, "go\n");
 }
 
 /* the statuses var_status shows from now on, kept in ::tg_statuses */
@@ -778,9 +749,9 @@ static void trace_statuses(App *app, bool on)
 {
     Tkc *tk = app->tk;
     const char *var = app->var_status;
-    char *name = util_startswith(var, "::") ? util_xstrdup(var) : fmt("::%s", var);
+    char *name = util_startswith(var, "::") ? util_xstrdup(var) : fx_fmt("::%s", var);
     if (on) {
-        char *body = fmt("lappend ::tg_statuses [set %s]", name);
+        char *body = fx_fmt("lappend ::tg_statuses [set %s]", name);
         TKC(tk, "set", "::tg_statuses", "");
         TKC(tk, "proc", "::tg_status_written", "args", body);
         TKC(tk, "trace", "add", "variable", name, "write", "::tg_status_written");
@@ -829,8 +800,8 @@ static void retried_then_tested(App *app)
     CHECK(!dat_is_orig(0));
     CHECK(!file_is(page, "old page\n")); /* the new test's page */
     CHECK_INT_EQ(temp_dirs(), 1);
-    put_file(release, "go\n");
-    CHECK(spin_until(app, not_testing, 10000)); /* the poll ends the new test */
+    fx_put_file(release, "go\n");
+    CHECK(fx_spin_until(app, not_testing, 10000)); /* the poll ends the new test */
     CHECK(dat_is_orig(0));
     CHECK(dat_is_orig(1));
     CHECK(file_is(page, "old page\n"));
@@ -860,7 +831,7 @@ static void test_a_second_press_after_the_game_ended_restores_first(void)
     app->char_data->hit_data.v[0].damage += 5; /* an edit, so that the patched DAT differs */
 
     /* the restore works */
-    put_file(page, "old page\n");
+    fx_put_file(page, "old page\n");
     start_ended_test(app);
     trace_statuses(app, true);
     spawn.block = true;
@@ -874,8 +845,8 @@ static void test_a_second_press_after_the_game_ended_restores_first(void)
     CHECK_STR_EQ(button_text(app), "Stop Test & Restore");
     CHECK(!dat_is_orig(0));
     CHECK_INT_EQ(temp_dirs(), 1);
-    put_file(release, "go\n");
-    CHECK(spin_until(app, not_testing, 10000)); /* the poll ends the second test */
+    fx_put_file(release, "go\n");
+    CHECK(fx_spin_until(app, not_testing, 10000)); /* the poll ends the second test */
     CHECK(dat_is_orig(0));
     CHECK(dat_is_orig(1));
     CHECK(file_is(page, "old page\n"));
@@ -887,9 +858,9 @@ static void test_a_second_press_after_the_game_ended_restores_first(void)
     /* the page cannot be restored: its failure stays the status, the DAT restored, no second game */
     reset_files();
     spawn_reset();
-    put_file(page, "old page\n");
+    fx_put_file(page, "old page\n");
     start_ended_test(app);
-    char *patched = read_all(page);
+    char *patched = fx_read_all(page);
     HANDLE lock = CreateFileA(page, GENERIC_READ, 0, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
     CHECK(lock != INVALID_HANDLE_VALUE);
     trace_statuses(app, true);
@@ -905,7 +876,7 @@ static void test_a_second_press_after_the_game_ended_restores_first(void)
     CHECK(file_is(old_page, "old page\n"));
     free(old_page);
     free(journal);
-    char *want = fmt("Could not restore %s", page);
+    char *want = fx_fmt("Could not restore %s", page);
     int failed = status_at(app, want, 0);
     CHECK(failed >= 0);
     CHECK(status_at(app, CLOSED_STATUS, failed + 1) < 0); /* a press keeps the failure on screen */
@@ -928,7 +899,7 @@ static void test_a_second_press_after_the_game_ended_restores_first(void)
     /* The DAT cannot be restored: retain the journal and start no second game. */
     reset_files();
     spawn_reset();
-    put_file(page, "old page\n");
+    fx_put_file(page, "old page\n");
     start_ended_test(app);
     char *dat = dat_path(0x00);
     lock = CreateFileA(dat, GENERIC_READ, 0, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
@@ -971,7 +942,7 @@ static void test_test_game_prepare_exception_state(void)
         if (app) end_app();
         return;
     }
-    char *bounce_before = read_all(bounce_src);
+    char *bounce_before = fx_read_all(bounce_src);
     CHECK(bounce_before != NULL);
     CHECK(app->char_data->hit_data.n > 0); /* an edit, so that the patched DAT differs */
     if (app->char_data->hit_data.n) app->char_data->hit_data.v[0].damage += 5;
@@ -979,7 +950,7 @@ static void test_test_game_prepare_exception_state(void)
     if (app->bounce_rules.n) app->bounce_rules.v[0].height += 7.0;
     app->bounce_dirty = true;
     app->dirty_src_c = true;
-    char *missing = fmt("%s\\src\\no_such_pl.c", root);
+    char *missing = fx_fmt("%s\\src\\no_such_pl.c", root);
     WhiffGaugeEntry entry;
     memset(&entry, 0, sizeof entry);
     entry.func_name = (char *)"no_such_func";
@@ -993,13 +964,13 @@ static void test_test_game_prepare_exception_state(void)
     w.entry = &entry;
     w.amount = 9;
     VEC_PUSH(&app->edited_whiffs, w);
-    put_file(page, "old page\n");
+    fx_put_file(page, "old page\n");
 
     char *error = NULL;
     CHECK(!app_prepare_temp_test_patch(app, true, &error));
     CHECK(error != NULL);
     free(error);
-    char *bounce_after = read_all(bounce_src);
+    char *bounce_after = fx_read_all(bounce_src);
     CHECK(bounce_before && bounce_after && !strcmp(bounce_before, bounce_after)); /* the finally put it back */
     free(bounce_after);
     CHECK_INT_EQ(entry.amount, 5);
@@ -1037,7 +1008,7 @@ static void test_restart_recovery(void)
     App *app = open_app(0x00);
     CHECK(app != NULL);
     if (!app) return;
-    put_file(page, "old page\n");
+    fx_put_file(page, "old page\n");
     app->char_data->hit_data.v[0].damage += 5;
     char *err = NULL;
     CHECK(app_prepare_temp_test_patch(app, false, &err));
@@ -1052,19 +1023,19 @@ static void test_restart_recovery(void)
     CHECK(app_mutation_begin(app, "Test"));
     char *dir = test_journal_path(app);
     char *old = util_path_join(dir, "old.0");
-    char *patched_page = read_all(page);
+    char *patched_page = fx_read_all(page);
     CHECK(patched_page != NULL);
-    put_file(page, "external edit\n");
+    fx_put_file(page, "external edit\n");
     CHECK(!app_test_recover(app));
     CHECK(file_is(page, "external edit\n"));
     CHECK(app_test_pending(app));
-    if (patched_page) put_file(page, patched_page);
+    if (patched_page) fx_put_file(page, patched_page);
     free(patched_page);
-    put_file(old, "corrupt original\n");
+    fx_put_file(old, "corrupt original\n");
     CHECK(!app_test_recover(app));
     CHECK(app_test_pending(app));
     CHECK(file_is(old, "corrupt original\n"));
-    put_file(old, "old page\n");
+    fx_put_file(old, "old page\n");
     free(old);
     free(dir);
     CHECK(app_test_recover(app));
@@ -1105,8 +1076,8 @@ static void test_rebuild_and_test_game_exclude_each_other(void)
     CHECK_INT_EQ(msgs.count, 2);
     CHECK_STR_EQ(msgs.title[1], "Measure & Update Movelist");
     CHECK_STR_EQ(msgs.msg[1], "A rebuild is replacing mvc2dc.exe. Wait for it to finish, then measure.");
-    put_file(release, "go\n");
-    CHECK(spin_until(app, rebuild_done, 20000));
+    fx_put_file(release, "go\n");
+    CHECK(fx_spin_until(app, rebuild_done, 20000));
     CHECK_INT_EQ(msgs.count, 3);
     CHECK_STR_EQ(msgs.title[2], "Build Complete");
     CHECK(dat_is_orig(0));
@@ -1131,9 +1102,9 @@ static void test_rebuild_and_test_game_exclude_each_other(void)
     CHECK(app_test_game_running(app));
     CHECK(!app_save_all(app));
     CHECK(!dat_is_orig(0));
-    put_file(release, "go\n");
-    CHECK(spin_until(app, rebuild_done, 20000));
-    CHECK(spin_until(app, not_testing, 10000));
+    fx_put_file(release, "go\n");
+    CHECK(fx_spin_until(app, rebuild_done, 20000));
+    CHECK(fx_spin_until(app, not_testing, 10000));
     CHECK(file_is(exe_dc, "dummy exe\n"));
     CHECK(dat_is_orig(0));
     CHECK_INT_EQ(temp_dirs(), 0);
@@ -1166,7 +1137,7 @@ static void test_the_test_build_runs_on_a_job_thread(void)
         if (app) end_app();
         return;
     }
-    char *bounce_before = read_all(bounce_src);
+    char *bounce_before = fx_read_all(bounce_src);
     CHECK(bounce_before != NULL);
     bounce_expect = bounce_before;
     edit_bounce(app, 7.0);
@@ -1203,8 +1174,8 @@ static void test_the_test_build_runs_on_a_job_thread(void)
     CHECK(!app_load_char(app, 0x05, false)); /* no character switch either */
     CHECK_INT_EQ(app->char_id, 0x00);
 
-    put_file(release, "go\n");
-    CHECK(spin_until(app, not_preparing, 20000));
+    fx_put_file(release, "go\n");
+    CHECK(fx_spin_until(app, not_preparing, 20000));
     CHECK_INT_EQ(spawn.calls, 1);
     CHECK_INT_EQ(msgs.count, 2);
     CHECK_STR_EQ(spawn.exe_text, "built exe\r\n"); /* the runtime was published before the launch */
@@ -1213,7 +1184,7 @@ static void test_the_test_build_runs_on_a_job_thread(void)
     char *out = app_output_text(app);
     CHECK(strstr(out, "Test build finished: ok.") != NULL);
     free(out);
-    CHECK(spin_until(app, not_testing, 10000)); /* the stand-in game exits at once: the poll restores */
+    CHECK(fx_spin_until(app, not_testing, 10000)); /* the stand-in game exits at once: the poll restores */
     CHECK(file_is(bounce_src, bounce_before));
     CHECK(file_is(exe_dc, "dummy exe\n"));
     CHECK(dat_is_orig(0));
@@ -1231,6 +1202,152 @@ static void test_the_test_build_runs_on_a_job_thread(void)
     end_app();
 }
 
+/* Test in Game with one table of src/pl_com.c edited alone (defect A1): the reverse beat rules, the chain switch or the
+ * From rules, or the cancel rules (in src/rules/cancel_rules.h), with their flag and dirty_src_c, and no other table's
+ * edit or staged source operation. The temporary build has the table in the root's src/pl_com.c (the cancel rules, in
+ * their row file) while it builds (read back with the library's parser and compared with the editor's), and the file is
+ * back to its saved bytes when the game has ended. */
+typedef enum { ALONE_RBEAT, ALONE_CHAIN, ALONE_FROM, ALONE_CANCEL } AloneTable;
+
+/* the table the root's src/pl_com.c holds now has the editor's rows (comment included) */
+static bool com_holds_table(const App *app, AloneTable t)
+{
+    bool same = false;
+    if (t == ALONE_RBEAT) {
+        RbeatVec back = {0};
+        c_data_parse_rbeat_rules(root, &back);
+        same = back.n == app->rbeat_rules.n;
+        for (size_t i = 0; same && i < back.n; i++)
+            same = back.v[i].pl_type == app->rbeat_rules.v[i].pl_type && back.v[i].pct == app->rbeat_rules.v[i].pct &&
+                   !strcmp(back.v[i].comment ? back.v[i].comment : "",
+                           app->rbeat_rules.v[i].comment ? app->rbeat_rules.v[i].comment : "");
+        c_data_rbeat_rules_free(&back);
+    } else if (t == ALONE_CHAIN) {
+        ChainOffVec back = {0};
+        c_data_parse_chain_off_rules(root, &back);
+        same = back.n == app->chain_off_rules.n;
+        for (size_t i = 0; same && i < back.n; i++)
+            same = back.v[i].pl_type == app->chain_off_rules.v[i].pl_type &&
+                   !strcmp(back.v[i].comment ? back.v[i].comment : "",
+                           app->chain_off_rules.v[i].comment ? app->chain_off_rules.v[i].comment : "");
+        c_data_chain_off_rules_free(&back);
+    } else if (t == ALONE_CANCEL) {
+        CancelVec back = {0};
+        c_data_parse_cancel_rules(root, &back);
+        same = back.n == app->cancel_rules.n;
+        for (size_t i = 0; same && i < back.n; i++)
+            same = back.v[i].pl_type == app->cancel_rules.v[i].pl_type && back.v[i].move_id == app->cancel_rules.v[i].move_id &&
+                   back.v[i].flags == app->cancel_rules.v[i].flags && back.v[i].vers == app->cancel_rules.v[i].vers;
+        c_data_cancel_rules_free(&back);
+    } else {
+        NmlFromVec back = {0};
+        c_data_parse_nml_from_rules(root, &back);
+        same = back.n == app->from_rules.n;
+        for (size_t i = 0; same && i < back.n; i++)
+            same = back.v[i].pl_type == app->from_rules.v[i].pl_type && back.v[i].tgt == app->from_rules.v[i].tgt &&
+                   back.v[i].dirs == app->from_rules.v[i].dirs && back.v[i].src == app->from_rules.v[i].src &&
+                   !strcmp(back.v[i].comment ? back.v[i].comment : "",
+                           app->from_rules.v[i].comment ? app->from_rules.v[i].comment : "");
+        c_data_nml_from_rules_free(&back);
+    }
+    return same;
+}
+
+static void table_alone(AloneTable t, bool on)
+{
+    App *app = app_test_shared_get(0x00);
+    if (!app) return;
+    if (on) {
+        if (t == ALONE_RBEAT) {
+            RbeatRule r = {app->char_id, 70, util_xstrdup("Ryu reverse beat 70")};
+            VEC_PUSH(&app->rbeat_rules, r);
+        } else if (t == ALONE_CHAIN) {
+            ChainOffRule r = {app->char_id, util_xstrdup("Ryu chains off")};
+            VEC_PUSH(&app->chain_off_rules, r);
+        } else if (t == ALONE_CANCEL) {
+            CancelRule r = {app->char_id, 0, 2, 1 | 4, util_xstrdup("Ryu 5HP cancels"), 0};
+            VEC_PUSH(&app->cancel_rules, r);
+        } else {
+            NmlFromRule r = {app->char_id, 2, 1, 0, util_xstrdup("Ryu: 5HP from 5LP")};
+            VEC_PUSH(&app->from_rules, r);
+        }
+    } else if (t == ALONE_RBEAT && app->rbeat_rules.n) {
+        free(app->rbeat_rules.v[--app->rbeat_rules.n].comment);
+    } else if (t == ALONE_CHAIN && app->chain_off_rules.n) {
+        free(app->chain_off_rules.v[--app->chain_off_rules.n].comment);
+    } else if (t == ALONE_FROM && app->from_rules.n) {
+        free(app->from_rules.v[--app->from_rules.n].comment);
+    } else if (t == ALONE_CANCEL && app->cancel_rules.n) {
+        free(app->cancel_rules.v[--app->cancel_rules.n].comment);
+    }
+    if (t == ALONE_RBEAT) app->rbeat_dirty = on;
+    else if (t == ALONE_CANCEL) app->cancel_dirty = on;
+    else if (t == ALONE_CHAIN) app->chain_dirty = on;
+    else app->from_dirty = on;
+    app->dirty_src_c = on;
+}
+
+static void test_one_table_of_pl_com_alone(AloneTable t)
+{
+    reset_files();
+    spawn_reset();
+    App *app = open_app(0x00);
+    CHECK(app != NULL);
+    if (!app || !app->char_data) {
+        if (app) end_app();
+        return;
+    }
+    char *com_file = region_src(t == ALONE_CANCEL ? SRC_REGION_CANCEL_RULES
+                                : t == ALONE_RBEAT ? SRC_REGION_REVERSE_BEAT
+                                : t == ALONE_CHAIN ? SRC_REGION_CHAIN_RULES
+                                                   : SRC_REGION_NML_FROM_RULES); /* the file the table is written into */
+    char *com_before = fx_read_all(com_file);
+    CHECK(com_before != NULL);
+    CHECK((t == ALONE_CANCEL || !app->cancel_dirty) && !app->bounce_dirty && !app->pds_dirty && !app->normal_whiff_dirty);
+    table_alone(t, true);
+    char *cmake = fake_cmake(0, true);
+    app->rebuild_cmake = cmake;
+    app_test_in_game(app);
+    CHECK(app->test_preparing);
+    CHECK(app_test_build_running(app));
+    CHECK(com_before && !file_is(com_file, com_before)); /* the edited table is in the live tree while it builds */
+    CHECK(com_holds_table(app, t));
+    fx_put_file(release, "go\n");
+    CHECK(fx_spin_until(app, not_preparing, 20000));
+    CHECK_INT_EQ(spawn.calls, 1);
+    CHECK(fx_spin_until(app, not_testing, 10000));
+    CHECK(file_is(com_file, com_before)); /* and the live file is back */
+    free(com_file);
+    CHECK(!app_test_pending(app) && !app_mutation_busy(app));
+    CHECK_INT_EQ(temp_dirs(), 0);
+    table_alone(t, false);
+    app->rebuild_cmake = NULL;
+    free(com_before);
+    free(cmake);
+    end_app();
+}
+
+static void test_a_reverse_beat_edit_alone_reaches_the_test_build(void)
+{
+    test_one_table_of_pl_com_alone(ALONE_RBEAT);
+}
+
+static void test_a_chain_edit_alone_reaches_the_test_build(void)
+{
+    test_one_table_of_pl_com_alone(ALONE_CHAIN);
+}
+
+static void test_a_from_edit_alone_reaches_the_test_build(void)
+{
+    test_one_table_of_pl_com_alone(ALONE_FROM);
+}
+
+/* the cancel rules live in a file of their own (src/rules/cancel_rules.h): it is the one the build has edited */
+static void test_a_cancel_edit_alone_reaches_the_test_build(void)
+{
+    test_one_table_of_pl_com_alone(ALONE_CANCEL);
+}
+
 /* Test in Game with a staged shot speed: the temporary build has the new literal in the shot file (src/shl00_00.c of
   * the test root, a small file of one literal speed, through a stage opened on the test root as the editor's own) while
  * it builds, and the file is back to its bytes when the game has ended. */
@@ -1245,7 +1362,7 @@ static void test_the_test_build_has_a_staged_shot_speed(void)
         return;
     }
     static const char *const shot_text = "void shl00_00_quill( PLAYER_WORK *ew )\r\n{\r\n\tew->spd.x = 3.0f ;\r\n}\r\n";
-    put_file(shot_src, shot_text);
+    fx_put_file(shot_src, shot_text);
     SrcStage *own = app->src_stage, *st = util_xcalloc(1, sizeof *st);
     SrcPatchErr e = {0};
     bool opened = src_stage_open(st, root, 0x00, &e);
@@ -1273,13 +1390,13 @@ static void test_the_test_build_has_a_staged_shot_speed(void)
     app->rebuild_cmake = cmake;
     app_test_in_game(app);
     CHECK(app_test_build_running(app));
-    char *built = read_all(shot_src);
+    char *built = fx_read_all(shot_src);
     CHECK(built && strstr(built, "\tew->spd.x = 4.0f ;\r\n")); /* the build has the staged literal */
     free(built);
-    put_file(release, "go\n");
-    CHECK(spin_until(app, not_preparing, 20000));
+    fx_put_file(release, "go\n");
+    CHECK(fx_spin_until(app, not_preparing, 20000));
     CHECK_INT_EQ(spawn.calls, 1);
-    CHECK(spin_until(app, not_testing, 10000));
+    CHECK(fx_spin_until(app, not_testing, 10000));
     CHECK(file_is(shot_src, shot_text)); /* and the live file is back */
     CHECK_INT_EQ(temp_dirs(), 0);
     app->dirty_src_c = false;
@@ -1305,14 +1422,14 @@ static void test_a_failed_test_build_restores_everything_and_reports(void)
         if (app) end_app();
         return;
     }
-    char *bounce_before = read_all(bounce_src);
+    char *bounce_before = fx_read_all(bounce_src);
     CHECK(bounce_before != NULL);
     edit_bounce(app, 7.0);
     char *cmake = fake_cmake(2, false);
     app->rebuild_cmake = cmake;
-    put_file(page, "old page\n");
+    fx_put_file(page, "old page\n");
     app_test_in_game(app);
-    CHECK(spin_until(app, not_preparing, 20000));
+    CHECK(fx_spin_until(app, not_preparing, 20000));
     CHECK_INT_EQ(spawn.calls, 0);
     CHECK_INT_EQ(msgs.count, 1);
     CHECK_STR_EQ(msgs.title[0], "Test in Game");
@@ -1353,7 +1470,7 @@ static void test_a_cancelled_test_build_restores_without_a_box(void)
         if (app) end_app();
         return;
     }
-    char *bounce_before = read_all(bounce_src);
+    char *bounce_before = fx_read_all(bounce_src);
     CHECK(bounce_before != NULL);
     edit_bounce(app, 7.0);
     char *cmake = fake_cmake(0, true);
@@ -1364,7 +1481,7 @@ static void test_a_cancelled_test_build_restores_without_a_box(void)
     CHECK_STR_EQ(tkc_result(app->tk), "pack");
     Sleep(300); /* cmake --build's waiting child runs */
     app_jobs_cancel(app);
-    CHECK(spin_until(app, not_preparing, 20000));
+    CHECK(fx_spin_until(app, not_preparing, 20000));
     CHECK_INT_EQ(spawn.calls, 0);
     CHECK_INT_EQ(msgs.count, 0);
     CHECK_STR_EQ(status(app), "Test build cancelled; restored original files.");
@@ -1399,7 +1516,7 @@ static void test_closing_during_the_test_build_keeps_the_journal(void)
     App *app = open_private(&errors);
     CHECK(app != NULL);
     if (!app) return;
-    char *bounce_before = read_all(bounce_src);
+    char *bounce_before = fx_read_all(bounce_src);
     CHECK(bounce_before != NULL);
     edit_bounce(app, 7.0);
     char *cmake = fake_cmake(0, true);
@@ -1416,7 +1533,7 @@ static void test_closing_during_the_test_build_keeps_the_journal(void)
     scratch.repo_root = root;
     scratch.test_temp_parent = temp_parent;
     CHECK(test_journal_pending(&scratch));
-    put_file(release, "go\n");
+    fx_put_file(release, "go\n");
     ULONGLONG t0 = GetTickCount64();
     while (app_jobs_live_workers() && GetTickCount64() - t0 < 20000) Sleep(10);
     CHECK_INT_EQ(app_jobs_live_workers(), 0);
@@ -1452,7 +1569,7 @@ static void test_test_in_game_starts_training_on_the_loaded_character(void)
     CHECK_INT_EQ(spawn.argc, 2);
     CHECK_STR_EQ(spawn.argv0, exe_dc);
     CHECK_STR_EQ(spawn.args, "--training-char=05");
-    CHECK(spin_until(app, not_testing, 10000));
+    CHECK(fx_spin_until(app, not_testing, 10000));
     CHECK(dat_is_orig(1));
     CHECK_INT_EQ(temp_dirs(), 0);
     end_app();
@@ -1464,10 +1581,10 @@ static void test_initialization_interruption(void)
     app.repo_root = root;
     app.test_temp_parent = temp_parent;
     char *pending = test_journal_path(&app);
-    char *staging = fmt("%s.initializing.interrupted", pending);
+    char *staging = fx_fmt("%s.initializing.interrupted", pending);
     char *sentinel = util_path_join(staging, "manifest.tmp");
     CHECK(util_mkdirs(staging));
-    put_file(sentinel, "incomplete manifest\n");
+    fx_put_file(sentinel, "incomplete manifest\n");
     CHECK(!test_journal_pending(&app));
     TestJournal *j = test_journal_open(&app, true);
     CHECK(j != NULL);
@@ -1533,7 +1650,7 @@ static DWORD WINAPI fake_game_run(void *arg)
         game.dat = util_read_bytes(p, &game.dat_len);
         free(p);
         free(game.page_text);
-        game.page_text = read_all(page);
+        game.page_text = fx_read_all(page);
         InterlockedIncrement(&game.count);
         if (game.answer)
             sendto(game.sock, game.answer, (int)strlen(game.answer), 0, (const struct sockaddr *)&src, slen);
@@ -1543,7 +1660,7 @@ static DWORD WINAPI fake_game_run(void *arg)
 
 static char *port_path(void)
 {
-    return fmt("%s\\ports\\build-dist\\mvc2_ipc.port", root);
+    return fx_fmt("%s\\ports\\build-dist\\mvc2_ipc.port", root);
 }
 
 static void fake_game_start(void)
@@ -1563,7 +1680,7 @@ static void fake_game_start(void)
     char *path = port_path();
     char text[16];
     snprintf(text, sizeof text, "%u\n", (unsigned)ntohs(sin.sin_port));
-    put_file(path, text);
+    fx_put_file(path, text);
     free(path);
     game.thread = CreateThread(NULL, 0, fake_game_run, NULL, 0, NULL);
     CHECK(game.thread != NULL);
@@ -1614,7 +1731,7 @@ static bool dat_holds(const unsigned char *want, size_t want_len)
 static void push_and_wait(App *app)
 {
     app_push_edits(app);
-    CHECK(spin_until(app, not_pushing, 20000));
+    CHECK(fx_spin_until(app, not_pushing, 20000));
 }
 
 /* the attack row's damage changes by d, in the data and the form */
@@ -1656,7 +1773,7 @@ static void test_a_push_replaces_the_published_files_and_the_first_original_come
     edit_damage(app, 5);
     for (int with_page = 1; with_page >= 0; with_page--) {
         DeleteFileA(release);
-        if (with_page) put_file(page, "old page\n");
+        if (with_page) fx_put_file(page, "old page\n");
         else DeleteFileA(page);
         spawn.block = true;
         app_test_in_game(app);
@@ -1698,7 +1815,7 @@ static void test_a_push_replaces_the_published_files_and_the_first_original_come
     }
     edit_damage(app, -5);
     fake_game_end();
-    put_file(release, "go\n");
+    fx_put_file(release, "go\n");
     app->src_stage = own;
     src_stage_close(st);
     free(st);
@@ -1727,7 +1844,7 @@ static void test_a_push_that_cannot_complete_says_why_and_keeps_the_originals(vo
     }
     edit_damage(app, 5);
     spawn.block = true;
-    put_file(page, "old page\n");
+    fx_put_file(page, "old page\n");
     app_test_in_game(app);
     CHECK(app_test_game_running(app));
     size_t first_len = 0;
@@ -1763,7 +1880,7 @@ static void test_a_push_that_cannot_complete_says_why_and_keeps_the_originals(vo
 
     size_t pushed_len = 0;
     unsigned char *pushed = dat_bytes(&pushed_len);
-    put_file(dat, "external edit\n");
+    fx_put_file(dat, "external edit\n");
     push_and_wait(app);
     CHECK(util_startswith(status(app), "Push Edits to Game failed: ") &&
           strstr(status(app), "was changed outside the editor"));
@@ -1778,7 +1895,7 @@ static void test_a_push_that_cannot_complete_says_why_and_keeps_the_originals(vo
     CHECK_STR_EQ(status(app), "Pushing edits to the running game...");
     app_push_edits(app);
     CHECK_STR_EQ(status(app), "Push Edits to Game: a push is already running; its result comes in the status line.");
-    CHECK(spin_until(app, game_asked, 10000));
+    CHECK(fx_spin_until(app, game_asked, 10000));
     CHECK(app_push_running(app));
     app_test_in_game(app); /* Stop Test & Restore under the waiting push */
     CHECK(!app_push_running(app));
@@ -1793,7 +1910,7 @@ static void test_a_push_that_cannot_complete_says_why_and_keeps_the_originals(vo
     free(dat);
     free(first);
     fake_game_end();
-    put_file(release, "go\n");
+    fx_put_file(release, "go\n");
     end_app();
 }
 
@@ -1827,11 +1944,11 @@ static void test_a_push_with_no_test_game_offers_test_in_game(void)
     app_push_edits(app);
     CHECK_STR_EQ(status(app), why);
     CHECK(!app_push_running(app));
-    CHECK(spin_until(app, not_testing, 10000));
+    CHECK(fx_spin_until(app, not_testing, 10000));
     CHECK(dat_is_orig(0));
     CHECK_INT_EQ(temp_dirs(), 0);
     CHECK_INT_EQ(msgs.count, 0);
-    put_file(release, "go\n");
+    fx_put_file(release, "go\n");
     end_app();
 }
 
@@ -1871,17 +1988,17 @@ static void test_a_push_of_an_edit_that_needs_a_compile_is_refused(void)
     CHECK(app_test_build_running(app));
     app_push_edits(app);
     CHECK_STR_EQ(status(app), "Push Edits to Game: Test in Game is still preparing its game; push once it has started.");
-    put_file(release, "go\n");
-    CHECK(spin_until(app, not_preparing, 20000));
+    fx_put_file(release, "go\n");
+    CHECK(fx_spin_until(app, not_preparing, 20000));
     CHECK_INT_EQ(spawn.calls, 2);
-    CHECK(spin_until(app, not_testing, 10000)); /* the stand-in ends once released: the poll restores */
+    CHECK(fx_spin_until(app, not_testing, 10000)); /* the stand-in ends once released: the poll restores */
     DeleteFileA(release);
 
     free(cmake);
     cmake = fake_cmake(0, false);
     app->rebuild_cmake = cmake;
     app_test_in_game(app); /* built with the bounce edit */
-    CHECK(spin_until(app, not_preparing, 20000));
+    CHECK(fx_spin_until(app, not_preparing, 20000));
     CHECK(app_test_game_running(app));
     push_and_wait(app);
     CHECK_STR_EQ(status(app), PUSHED_STATUS);
@@ -1900,7 +2017,7 @@ static void test_a_push_of_an_edit_that_needs_a_compile_is_refused(void)
     free(cmake);
     free(first);
     fake_game_end();
-    put_file(release, "go\n");
+    fx_put_file(release, "go\n");
     end_app();
 }
 
@@ -1923,6 +2040,10 @@ void suite_app_test_game(void)
     test_initialization_interruption();
     test_rebuild_and_test_game_exclude_each_other();
     test_the_test_build_runs_on_a_job_thread();
+    test_a_reverse_beat_edit_alone_reaches_the_test_build();
+    test_a_chain_edit_alone_reaches_the_test_build();
+    test_a_from_edit_alone_reaches_the_test_build();
+    test_a_cancel_edit_alone_reaches_the_test_build();
     test_the_test_build_has_a_staged_shot_speed();
     test_a_failed_test_build_restores_everything_and_reports();
     test_a_cancelled_test_build_restores_without_a_box();
@@ -1935,7 +2056,7 @@ void suite_app_test_game(void)
     app_test_shared_close();
     test_closing_the_editor_while_the_game_runs_restores_the_files();
     test_closing_during_the_test_build_keeps_the_journal();
-    put_file(release, "go\n");
+    fx_put_file(release, "go\n");
     put_back_dats();
     for (int k = 0; k < 2; k++) free(orig_dat[k]);
     editor_data_set_tool_argv(NULL, NULL);

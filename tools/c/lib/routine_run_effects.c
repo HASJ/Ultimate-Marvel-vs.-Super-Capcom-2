@@ -15,6 +15,7 @@
 #include "routine_run_effects.h"
 #include "routine_run_float.h"
 #include "routine_run_priv.h"
+#include "routine_run_machine.h"
 
 static const int WALK_FREE[] = {RRX_W_PLS, RRX_W_PLS_ST, RRX_W_SHL, RRX_W_SHL_ST, RRX_W_DM};
 
@@ -2145,7 +2146,7 @@ int64_t rrx_preview_clock(const RrMachine *m)
  *
  * Round start clears it (src/pl_sub.c:329,357 pl_work_init, from pl_work_set at src/pl_sub.c:323 and src/s_play.c).
  * Its writers are a hit or a clash landing on it (src/hit.c:196-212,441-442, src/pl_dmg.c), a throw (src/pl_act.c,
- * src/pl_main.c), a tag (src/pl_com.c:850) and the end of a hyper's flash: hyper_ef_nml_move gives every member of the
+ * src/pl_main.c), a tag (src/pl_com.c:839) and the end of a hyper's flash: hyper_ef_nml_move gives every member of the
  * other side with be_flag set and not caught 10 (src/hyper_ef.c:84-89); the point has be_flag set from pl_init
  * (src/pl_sub.c:171), and the still opponent stands (routine_1 PL_NORM). Without a hit, throw or tag, only the flash
  * writes it. The run's one flash is pl_hyper_start with team_type 0 (rr_c_hyper_start), so pl_hyper_flash makes
@@ -2155,16 +2156,16 @@ int64_t rrx_preview_clock(const RrMachine *m)
  * Its frames: on the flash frame G the players move first and the CHAIN_PLS_ST list runs after them with the game stopped
  * (src/all_move.c:17-31), so hyper_ef_nml_init gives timer0 44 on frame G (src/hyper_ef.c:68-72; G + 1 at the latest),
  * its 45th move after that (timer0 down past 0) gives the 10 on frame G + 45 (G + 46 at the latest), before the shot
- * lists of that frame run; on each later frame the opponent's pl_move_fight takes 1 off (src/pl_main.c:261-262) before
+ * lists of that frame run; on each later frame the opponent's pl_move_fight takes 1 off (src/pl_main.c:237-238) before
  * the shots run (src/all_move.c:18-25): player_move runs it, as its be_flag is set, its target (the fighter)
  * hyper_stop_flag was cleared with the flash's end (src/hyper_ef.c:99, src/pl_sub.c:1581-1583) and the game is no longer
- * stopped (src/all_move.c:59-72, src/pl_main.c:158-172). So a shot reads 0 up to frame G + 44 and from frame G + 56 on;
+ * stopped (src/all_move.c:59-72, src/pl_main.c:134-148). So a shot reads 0 up to frame G + 44 and from frame G + 56 on;
  * between, it reads 10 down to 1 on frames whose place the run does not hold to the frame: unknown. If the flash
  * ends earlier (the stop cleared by pl_hyper_stop_ck, src/pl_sub.c:1593-1599, or no work for hyper_ef), hyper_ef_nml_move
  * gives nothing (src/hyper_ef.c:79-82) and it stays 0: the same reads.
  *
  * What would make it false: a hit landing on the opponent (the whiff premise), a second flash (refused by
- * rr_c_hyper_start), a slow-motion frame (vs_sys_work.slow_bit, src/pl_team.c:192) or a frame the opponent's
+ * rr_c_hyper_start), a slow-motion frame (vs_sys_work.slow_bit, src/pl_tag.c:191) or a frame the opponent's
  * player_move skips, none of which an ordinary preview has. Frames are rrx_preview_clock's, from the move's first. */
 RrStatus rrx_still_rival_hit_stop(const RrMachine *m, CalcVal *out)
 {

@@ -1,4 +1,4 @@
-/* Generated verbatim from tools/move_editor/tooltip.py tables (lines 155-511). */
+/* The editor's hover texts: the field tooltips (FIELD_TOOLTIPS, the one list of keys), the text and prefix lookups and the variable aliases. They began as the tables of the removed tools/move_editor/tooltip.py. */
 #include "tooltip.h"
 
 #include <string.h>
@@ -138,7 +138,7 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
         "Show predicted launch/knockback velocity vector and parabolic trajectory arc. For the ZU and Sweep reactions "
         "the arc is labelled 'on an airborne opponent' and drawn in blue: they launch along it only a target in the air, "
         "and slide or sweep one on the ground. A hit whose bounce rule needs an airborne opponent and has a launch of "
-        "its own (launch_rules in src/pl_bounce.c) gets a second, blue arc for that launch. A hit with values of its "
+        "its own (launch_rules in src/rules/launch_rules.h) gets a second, blue arc for that launch. A hit with values of its "
         "own 'Against an Airborne Opponent' (Knockback & Bounce tab) shows them in blue too: its knockdown as a note, "
         "its own launch as a blue arc whose tip can be dragged to set the angle and the power. A hit with values of "
         "its own 'Against a Grounded Opponent' is labelled 'on a grounded opponent': its own launch is the arc a "
@@ -633,14 +633,14 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
         "hd_air_level",
         "The version of the move the fields beside show and edit: both, the light one or the heavy one (the "
         "attacker's atck_level: 0 light, anything else heavy). 'Both versions' writes the two alike. Choosing a "
-        "version changes nothing by itself. Stored in src/pl_bounce.c air_hit_rules[] (its level column).\n"
+        "version changes nothing by itself. Stored in air_hit_rules[] (src/rules/air_hit_rules.h; its level column).\n"
         "Read by: src/pl_bounce.c:hit_rule_find",
     },
     {
         "hd_air_on",
         "If checked, this version of the hit has values of its own against an opponent who is in the air when hit. "
         "Unchecked, an airborne opponent takes the hit row's own reaction, angle and power. A grounded opponent "
-        "always takes the hit row's. Stored in src/pl_bounce.c air_hit_rules[].\n"
+        "always takes the hit row's. Stored in air_hit_rules[] (src/rules/air_hit_rules.h).\n"
         "Read by: src/pl_bounce.c:hit_rule_find",
     },
     {
@@ -672,14 +672,14 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
         "hd_ground_level",
         "The version of the move the fields beside show and edit: both, the light one or the heavy one (the "
         "attacker's atck_level: 0 light, anything else heavy). 'Both versions' writes the two alike. Choosing a "
-        "version changes nothing by itself. Stored in src/pl_bounce.c ground_hit_rules[] (its level column).\n"
+        "version changes nothing by itself. Stored in ground_hit_rules[] (src/rules/ground_hit_rules.h; its level column).\n"
         "Read by: src/pl_bounce.c:hit_rule_find",
     },
     {
         "hd_ground_on",
         "If checked, this version of the hit has values of its own against an opponent who is on the ground when "
         "hit, standing or crouching. Unchecked, a grounded opponent takes the hit row's own reaction, angle and "
-        "power. An opponent lying down always takes the hit row's. Stored in src/pl_bounce.c ground_hit_rules[].\n"
+        "power. An opponent lying down always takes the hit row's. Stored in ground_hit_rules[] (src/rules/ground_hit_rules.h).\n"
         "Read by: src/pl_bounce.c:hit_rule_find",
     },
     {
@@ -709,20 +709,20 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     },
     {
         "cancel_jump",
-        "Grant Jump Cancel on hit (Super Jump on ground, Air Jump in air if character has one). Stored in src/pl_co"
-        "m.c cancel_rules[].\n"
+        "Grant Jump Cancel on hit (Super Jump on ground, Air Jump in air if character has one). Stored in cancel_rules[]"
+        " (rows in src/rules/cancel_rules.h).\n"
         "Read by: src/pl_com.c:pl_sjump_set (custom_jump = cancel_rule_flags & 0x01)",
     },
     {
         "cancel_special",
         "Grant Special Cancel (ignores CG_ATCK_NG on normals, and allows cancelling this special into another speci"
-        "al on hit). Stored in src/pl_com.c cancel_rules[].\n"
+        "al on hit). Stored in cancel_rules[] (rows in src/rules/cancel_rules.h).\n"
         "Read by: src/pl_com.c:sp_ok_common_ck (cancel_rule_flags & 0x02)",
     },
     {
         "cancel_hyper",
-        "Grant Hyper Cancel (ignores CG_ATCK_NG and cancel_timer restrictions on hit/block). Stored in src/pl_com.c"
-        " cancel_rules[].\nRead by: src/pl_com.c:sp_ok_hyper_ck (cancel_rule_flags & 0x04)",
+        "Grant Hyper Cancel (ignores CG_ATCK_NG and cancel_timer restrictions on hit/block). Stored in cancel_rules[]"
+        " (rows in src/rules/cancel_rules.h).\nRead by: src/pl_com.c:sp_ok_hyper_ck (cancel_rule_flags & 0x04)",
     },
     {
         "cancel_separate",
@@ -740,28 +740,28 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     {
         "rbeat_on",
         "Reverse beat for this character: in a ground string any ground normal not yet used in it may follow, "
-        "heavier into lighter too. Changing it writes this character's override row of src/pl_com.c rbeat_rules[]; "
+        "heavier into lighter too. Changing it writes this character's override row of rbeat_rules[] (src/rules/rbeat_rules.h); "
         "off is a row with percent 0.\n"
         "Read by: src/pl_com.c:pl_rbeat_pct",
     },
     {
         "rbeat_pct",
         "Damage (1..100%) of every later hit of a combo once a reverse beat cancel into a lighter normal hits; "
-        "rounded down, minimum 1. Changing it writes this character's override row of src/pl_com.c rbeat_rules[].\n"
+        "rounded down, minimum 1. Changing it writes this character's override row of rbeat_rules[] (src/rules/rbeat_rules.h).\n"
         "Read by: src/pl_com.c:pl_rbeat_pct, src/pl_dmg.c:dm_calc",
     },
     {
         "chains_on",
         "Chains for this character: on, its normals cancel into each other through their chain tables (chain_tbl), "
-        "the game's chain combos and target combos. Off writes this character's row of src/pl_com.c "
-        "chain_off_rules[]: its chain tables are never used, on the ground or in the air. Normal-cancel rules and "
+        "the game's chain combos and target combos. Off writes this character's row of chain_off_rules[] "
+        "(src/rules/chain_off_rules.h): its chain tables are never used, on the ground or in the air. Normal-cancel rules and "
         "reverse beat still work.\n"
         "Read by: src/pl_com.c:pl_chain_on, src/pl_act.c:pl_nml_atck_ck",
     },
     {
         "from_src",
         "From limits of the selected normal (the target). With no row, any normal may cancel into it. Add From "
-        "writes a row of src/pl_com.c nml_from_rules[] for the source picked here (one per record it runs): from "
+        "writes a row of nml_from_rules[] (src/rules/nml_from_rules.h) for the source picked here (one per record it runs): from "
         "then on, a cancel into the selected normal is taken only from a listed source, on every cancel path "
         "(chains, reverse beat, normal-cancel rules). A start from neutral is never limited. Remove From drops the "
         "source's rows.\n"
@@ -776,7 +776,7 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     },
     {
         "from_status",
-        "From limits of the selected normal: the sources its rows of src/pl_com.c nml_from_rules[] list (a cancel "
+        "From limits of the selected normal: the sources its rows of nml_from_rules[] (src/rules/nml_from_rules.h) list (a cancel "
         "into it is taken only from one of them), or none, when any normal may cancel into it. Without a selected "
         "normal it asks for one.\n"
         "Read by: src/pl_com.c:pl_nml_from_ck",
@@ -801,35 +801,35 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     },
     {
         "pds_exempt",
-        "Exempt from PDS: adds or removes the selected hit row in src/pl_pds.c pds_rules[] (whitelist). Every "
+        "Exempt from PDS: adds or removes the selected hit row in pds_rules[] (src/rules/pds_rules.h; whitelist). Every "
         "non-hyper move is under PDS by default unless whitelisted here.\nRead by: src/pl_pds.c:pds_exempt_find",
     },
     {
         "pds_group",
-        "PDS repeat group (0..255) for this hit row in src/pl_pds.c pds_move_opts[]. 0 uses the engine default "
+        "PDS repeat group (0..255) for this hit row in pds_move_opts[] (src/rules/pds_move_opts.h). 0 uses the engine default "
         "(specials share by pl_sp_type; normals/assists count per row). Rows with the same non-zero group share a "
         "single repeat counter per combo.\nRead by: src/pl_pds.c:pl_pds_on_hit",
     },
     {
         "pds_free_uses",
-        "PDS free uses override (0..255) for this hit row in src/pl_pds.c pds_move_opts[]. 0 uses the default (3 free "
+        "PDS free uses override (0..255) for this hit row in pds_move_opts[] (src/rules/pds_move_opts.h). 0 uses the default (3 free "
         "uses before PDS steps begin). Set both fields to 0 to remove the override.\n"
         "Read by: src/pl_pds.c:pl_pds_on_hit",
     },
     {
         "btn_pds_share",
-        "Assigns one shared non-zero group ID across every hit row of the selected move in src/pl_pds.c "
-        "pds_move_opts[], preserving each row's free uses.",
+        "Assigns one shared non-zero group ID across every hit row of the selected move in "
+        "pds_move_opts[] (src/rules/pds_move_opts.h), preserving each row's free uses.",
     },
     {
         "btn_pds_split",
-        "Assigns distinct explicit non-zero group IDs across every hit row of the selected move in src/pl_pds.c "
-        "pds_move_opts[], so versions or multi-part attacks are counted separately by PDS.",
+        "Assigns distinct explicit non-zero group IDs across every hit row of the selected move in "
+        "pds_move_opts[] (src/rules/pds_move_opts.h), so versions or multi-part attacks are counted separately by PDS.",
     },
     {
         "pds_install",
         "Exempts this character's install super (Hayato Plasma Field, Strider Ouroboros, Wolverine Berserker Charge, "
-        "etc.) from PDS step progression while active, stored in src/pl_pds.c pds_exempt_installs[]. Repeats during "
+        "etc.) from PDS step progression while active, stored in pds_exempt_installs[] (src/rules/pds_exempt_installs.h). Repeats during "
         "an exempt install are still counted and scaled.\nRead by: src/pl_pds.c:pds_exempt_install",
     },
     {
@@ -1018,9 +1018,17 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     },
     {
         "ov_setup",
-        "Measure setup tokens, comma separated: close, mid, left, air:N, gauge:N, charge_back:N, pre:<input>|<frame"
-        "s or wait_act>, form:<id> (the character first changes to that form, for example form:dark), non_attack, s"
-        "kip. Empty uses the automatic recipe.",
+        "Measure setup tokens, comma separated (the list is ports/port/training/training_measure_fmt.h). Placement: close, mid,"
+        " left, swap, gap:N, close_in. Jump and charge: air:N, air_fwd:N, charge_back:N, charge_down:N. Gauge: gauge:N, gauge_off."
+        " Before the move: pre:<input>|<frames or wait_act> (';' stands for ',' inside the input), form:dark (Sakura's dark form;"
+        " the other forms are entered by their own pre:). Kind of row: non_attack, skip, probe, contact_move, point_blank, no_idle."
+        " Variants and probes: range:near, range:far, p2:<digit>, tail:N, guard:N, dummy:<opt>:<val>, p2tag:<n>:<len>,"
+        " p2mash:<n>:<len>, p2pbgc:<delay>:<len>:<keys>, p2at:<tick>:<keys>:<len>, cs:<kind>:<a>:<b>, dash_at:N, dash_again:N,"
+        " control_phase:N, control_entry. The probes of the recordings: noheal, vit1:N, vit2:N, vit1b:N, vit1c:N, vit2b:N, vit2c:N,"
+        " seed:N, type1:a,b,c, type2:a,b,c, onhit:<keys>:<delay>, ko:<side>:<n>, gauge2:N, pos:<p1x>:<p2x>[:<p2y>], fillworks:N,"
+        " shot:<every>:<limit>[:<start>], on:<event>:<delay>:<chain>, p2on:<event>:<delay>:<chain>,"
+        " set:<tick>:<item>:<value>[:<len>], seton:<event>:<delay>:<item>:<value>[:<len>]. A token not in this list is"
+        " refused (the job's status is BAD_SETUP). Empty uses the automatic recipe.",
     },
     {
         "ov_non_attack",
@@ -1212,10 +1220,6 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
         "s (the same rules as the movelist), plus invulnerability when the state has frames without a body box.",
     },
     {
-        "fr_flag1_label",
-        "flag1 as an attack number: the same value read as an atck_no (see the flag1 field).",
-    },
-    {
         "btn_dup_frame",
         "Inserts a copy of the selected frame right after it, in this state's animation.",
     },
@@ -1324,7 +1328,7 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     },
     {
         "cancel_status",
-        "Which cancels the move's rule in cancel_rules[] (src/pl_com.c) grants: jump, special, hyper.",
+        "Which cancels the move's rule in cancel_rules[] (src/pl_com.c; its rows are in src/rules/cancel_rules.h) grants: jump, special, hyper.",
     },
     {
         "btn_apply_normals",
@@ -1687,50 +1691,12 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     },
 };
 
-const char *const TOOLTIP_FIELD_KEYS[] = {
-    "char", "palette", "form", "category", "action", "move", "live_cm", "frame_group", "version", "sync_toggle",
-    "atck", "undo", "redo", "discard_action", "test_in_game", "push_edits_to_game", "measure_movelist", "measure_whole", "measure_chain", "update_ml_on_save",
-    "zoom",
-    "aspect_43", "face_right", "traj", "ai_range", "clone_shared", "hb_slot", "hb_throw_prox", "timeline", "hb_id",
-    "hb_throw", "hb_body3", "hb_lift_on", "hb_lift", "hb_x", "hb_w", "hb_y", "hb_h", "hb_push", "fr_ctr", "fr_spr",
-    "fr_box", "fr_atk", "fr_ate", "fr_ng", "fr_flag1", "fr_se", "sound_name", "sound_play", "sound_rename", "sound_rename_entry", "sound_rename_save", "fr_zoom", "fr_prio", "fr_shadow", "fr_prm",
-    "fr_type", "fr_spawn", "fr_flag1_jump", "fr_flag2", "fr_rival", "hd_comment", "hd_damage", "hd_special",
-    "hd_hyper", "hd_cls40", "hd_cls80", "hd_no_chip", "hd_no_scale", "hd_no_combo", "hd_no_ko", "hd_shc",
-    "hd_shc_nogauge", "whiff_normal", "whiff_sp", "hd_guard", "hd_strength", "hd_k_low", "hd_k_back_max",
-    "hd_element", "hd_hit_stop", "hd_guard_time", "hd_sandbag", "hd_sleep", "hd_catch_ng", "hd_piyo", "hd_hit_cnt",
-    "hd_jug", "hd_abyss_jug", "hd_kd_preset", "hd_dm_no", "hd_black_combo", "hd_aerial_fin", "hd_fly_screen",
-    "hd_no_vec", "hd_no_zu", "hd_pull", "hd_no_weight", "hd_power", "hd_vector", "hd_bounce_prop", "hd_bounce_air",
-    "hd_bounce_nofly", "hd_bounce_height", "hd_air_level", "hd_air_on", "hd_air_down", "hd_air_launch", "hd_air_vector",
-    "hd_air_power", "hd_ground_level", "hd_ground_on", "hd_ground_down", "hd_ground_launch", "hd_ground_vector",
-    "hd_ground_power", "cancel_jump", "cancel_special", "cancel_hyper", "cancel_separate", "rbeat_default",
-    "rbeat_on", "rbeat_pct", "chains_on", "from_src", "rbeat_status", "from_status", "btn_from_add",
-    "btn_from_remove",
-    "pds_status", "pds_exempt", "pds_group", "pds_free_uses", "btn_pds_share", "btn_pds_split", "pds_install",
-    "hd_mark", "hd_se",
-    "hd_score", "hd_range", "hd_cpu_ans", "hd_rbox1", "hd_rbox2", "hd_unk13", "hd_unk15", "hd_unk1a0", "hd_unk1a1",
-    "assist_panel", "ml_table", "attack_table", "btn_goto_move", "used_by", "btn_attack_scale", "btn_attack_copy",
-    "btn_attack_paste", "batch_column", "batch_percent", "batch_set", "batch_preview", "batch_fields", "batch_apply",
-    "override_panel", "ov_traits", "ov_name",
-    "ov_properties", "ov_input", "ov_distance",
-    "ov_setup", "ov_non_attack", "ov_attack", "ov_skip", "assist_offset", "timer_frames", "btn_new_attack",
-    "btn_save", "btn_reload", "btn_rebuild", "btn_git", "btn_backups", "btn_center", "canvas", "layer_atk",
-    "layer_atk2", "layer_body0", "layer_body1", "layer_body2", "layer_body3", "layer_catch_box", "layer_push_box",
-    "hb_add", "hb_remove", "hb_clone", "hb_share_info", "hb_slot_note", "hb_lift_note", "btn_first", "btn_prev_frame",
-    "btn_prev_tick", "btn_play", "btn_next_tick", "btn_next_frame", "btn_last", "loop", "speed", "frame_status",
-    "timing_summary", "fr_flag1_label", "btn_dup_frame", "btn_del_frame", "move_timing", "move_notes", "state_speed",
-    "live_st", "live_act", "live_rec", "live_hit", "live_blk", "live_row_c", "live_row_m", "live_props",
-    "live_measured", "live_recipe", "hd_summary", "hd_chip_info", "hd_meter_info", "hd_guard_time_eff", "hd_dm_desc",
-    "hd_physics_detail", "hd_block_gain", "whiff_sp_label", "cancel_status", "btn_apply_normals", "btn_apply_whiff",
-    "btn_apply_preset", "ov_title", "ov_note", "status", "btn_job_cancel", "status_way", "output_pane", "output_text", "changes_list", "sb_char", "sb_dirty", "sb_version", "tree_search",
-    "move_tree", "tree_status", "char_hint", "char_jump_summary", "char_family", "char_shared_note", "gauge_note",
-    "whiff_L", "whiff_M", "whiff_H", "whiff_Ex", "assist_move", "assist_move_2", "assist_type", "assist_offset_label",
-    "assist_jump", "thc_move", "thc_move_2", "thc_jump", "counter_move", "counter_move_2", "counter_note",
-    "assist_props", "timer_title", "timer_row", "timer_unit", "timer_unpatchable",
-    "proj_block", "proj_appears", "proj_anim", "proj_boxes", "proj_props", "proj_speed", "proj_speed_field",
-    "proj_speed_shared", "proj_goto", "proj_goto_other", "proj_goto_off", "proj_show", "show_shots", "show_saved", "balance_doc_on_save",
-    "spr_pick", "spr_grid", "spr_goto", "spr_use", "spr_back", "spr_preview", "spr_target", "spr_note",
-};
-const size_t TOOLTIP_N_FIELDS = sizeof TOOLTIP_FIELD_KEYS / sizeof *TOOLTIP_FIELD_KEYS;
+const size_t TOOLTIP_N_FIELDS = sizeof FIELD_TOOLTIPS / sizeof *FIELD_TOOLTIPS;
+
+const char *tooltip_field_key(size_t i)
+{
+    return i < TOOLTIP_N_FIELDS ? FIELD_TOOLTIPS[i].key : NULL;
+}
 
 const TooltipPair TOOLTIP_TEXT_TIPS[] = {
     {"Character:", "char"},

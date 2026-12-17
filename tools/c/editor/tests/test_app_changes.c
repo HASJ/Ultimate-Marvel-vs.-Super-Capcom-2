@@ -13,16 +13,6 @@ void suite_app_changes(void);
     Tkc *tk = app->tk;                  \
     (void)tk;
 
-#define REQUIRE(cond)              \
-    do {                           \
-        bool ok_ = (cond);         \
-        CHECK(ok_);                \
-        if (!ok_) {                \
-            app_test_shared_end(); \
-            return;                \
-        }                          \
-    } while (0)
-
 /* The rule of the list: it is empty exactly when the status bar names no unsaved area. */
 static void check_rule(App *app)
 {
@@ -83,7 +73,7 @@ static void test_shared_box_edit_is_one_line(void)
         users = box_users(app, (int64_t)i);
         if (users >= 3) h = (int64_t)i;
     }
-    REQUIRE(h > 0);
+    APP_TEST_REQUIRE(h > 0);
     int64_t x = app->char_data->hit_boxes.v[h].x;
     app_push_undo(app, "move atk box");
     app->char_data->hit_boxes.v[h].x = x + 8;
@@ -121,12 +111,12 @@ static void test_nudged_box_lists_its_records(void)
 {
     OPEN(0x00);
     CGFrame *fr = app_current_frame(app);
-    REQUIRE(fr != NULL);
+    APP_TEST_REQUIRE(fr != NULL);
     const char *slots[8];
     size_t n = app_frame_slots(app, slots);
-    REQUIRE(n > 0);
+    APP_TEST_REQUIRE(n > 0);
     app->selected_box_slot = slots[0];
-    REQUIRE(app_nudge_box(app, 2, 0, 0, 0, "move"));
+    APP_TEST_REQUIRE(app_nudge_box(app, 2, 0, 0, 0, "move"));
     const AppChangeVec *v = app_changes(app);
     CHECK(v->n > 0);
     bool box_line = false;
@@ -146,11 +136,11 @@ static void test_nudged_box_lists_its_records(void)
 static void test_attack_row_edit_has_the_form_label(void)
 {
     OPEN(0x00);
-    REQUIRE(app->char_data->hit_data.n > 1);
+    APP_TEST_REQUIRE(app->char_data->hit_data.n > 1);
     app_select_atck_no(app, 1, false);
     app_sync_hit_data_to_ui(app);
     HitData *hd = app_current_hit_data(app);
-    REQUIRE(hd != NULL && !app->no_active_hit_data);
+    APP_TEST_REQUIRE(hd != NULL && !app->no_active_hit_data);
     int64_t r = hd - app->char_data->hit_data.v;
     int64_t before = hd->hit_stop;
     int64_t after = before < 255 ? before + 1 : before - 1;
@@ -184,7 +174,7 @@ static void test_frame_edit_names_state_and_step(void)
     OPEN(0x00);
     app->current_frame_idx = 0;
     CGFrame *fr = app_current_frame(app);
-    REQUIRE(fr != NULL);
+    APP_TEST_REQUIRE(fr != NULL);
     int64_t before = fr->ctr;
     tkc_var_set_int(tk, app->var_fr_ctr, before + 3);
     app_on_frame_fields_changed(app);
@@ -308,7 +298,7 @@ static void test_bounce_cancel_and_from_rules(void)
 static void test_normal_whiff_gauge(void)
 {
     OPEN(0x00);
-    REQUIRE(app->n_whiff_normal == 4 && app->atck_gauge_tbl.n == 4);
+    APP_TEST_REQUIRE(app->n_whiff_normal == 4 && app->atck_gauge_tbl.n == 4);
     int64_t old = app->atck_gauge_tbl.v[1];
     for (size_t i = 0; i < 4; i++) tkc_var_set_int(tk, app->var_whiff_normal[i], app->atck_gauge_tbl.v[i]);
     tkc_var_set_int(tk, app->var_whiff_normal[1], old + 3);
@@ -327,7 +317,7 @@ static void test_staged_assist_edit(void)
 {
     OPEN(0x00);
     SmapVal slot, var;
-    REQUIRE(smap_get(&app->assist_widgets, "alpha", &slot) && smap_get(slot.p, "level", &var));
+    APP_TEST_REQUIRE(smap_get(&app->assist_widgets, "alpha", &slot) && smap_get(slot.p, "level", &var));
     const char *level = var.p;
     char *was = util_xstrdup(tkc_var_get(tk, level));
     tkc_var_set(tk, level, !strcmp(was, "L") ? "H" : "L");
@@ -346,7 +336,7 @@ static void test_staged_assist_edit(void)
 static void test_staged_shot_speed(void)
 {
     OPEN(0x02);
-    REQUIRE(app->src_stage != NULL);
+    APP_TEST_REQUIRE(app->src_stage != NULL);
     ShotSpdSets sets = {0};
     SrcPatchErr e = {0};
     CHECK(shot_props_read(app->src_stage->mirror, "shl02_00", &sets, &e));
@@ -423,7 +413,7 @@ static size_t tab_rows(App *app)
 static void test_changes_tab_lists_the_lines(void)
 {
     OPEN(0x00);
-    REQUIRE(app->changes_tab != NULL && app->changes_view != NULL);
+    APP_TEST_REQUIRE(app->changes_tab != NULL && app->changes_view != NULL);
     TKC(tk, app->output_notebook, "tabs");
     StrList tabs = tkc_result_list(tk);
     CHECK_INT_EQ(tabs.n, 2);
@@ -465,22 +455,22 @@ static void test_changes_go_to_their_place(void)
     size_t n = 0;
     CGFrame **frs = app_state_frames(app, &n);
     free(frs);
-    REQUIRE(n > 1);
+    APP_TEST_REQUIRE(n > 1);
     app->current_frame_idx = app_current_state_first_frame(app) + 1;
     app_sync_frame_to_ui(app);
     CGFrame *edited = app_current_frame(app);
-    REQUIRE(edited != NULL);
+    APP_TEST_REQUIRE(edited != NULL);
     tkc_var_set_int(tk, app->var_fr_ctr, edited->ctr + 1);
     app_on_frame_fields_changed(app);
     const AppChangeVec *v = app_changes(app);
-    REQUIRE(v->n == 1 && v->v[0].has_state);
+    APP_TEST_REQUIRE(v->n == 1 && v->v[0].has_state);
     const ActionEntry *other = NULL;
     for (size_t i = 0; i < app->char_data->actions.n && !other; i++) {
         const ActionEntry *a = &app->char_data->actions.v[i];
         if (a->group != v->v[0].group || a->anim_idx != v->v[0].anim) other = a;
     }
-    REQUIRE(other != NULL);
-    REQUIRE(app_test_pick_state(app, other->group, other->anim_idx));
+    APP_TEST_REQUIRE(other != NULL);
+    APP_TEST_REQUIRE(app_test_pick_state(app, other->group, other->anim_idx));
     TKC(tk, app->workspaces, "select", app->ws_gauge);
     CHECK(app_changes_goto(app, 0));
     TKC(tk, app->workspaces, "select");
@@ -489,15 +479,15 @@ static void test_changes_go_to_their_place(void)
     CHECK(util_startswith(tkc_var_get(tk, app->var_status), "Change: "));
     app_undo(app);
 
-    REQUIRE(app->char_data->hit_data.n > 1);
+    APP_TEST_REQUIRE(app->char_data->hit_data.n > 1);
     app_select_atck_no(app, 1, false);
     app_sync_hit_data_to_ui(app);
     HitData *hd = app_current_hit_data(app);
-    REQUIRE(hd != NULL && !app->no_active_hit_data);
+    APP_TEST_REQUIRE(hd != NULL && !app->no_active_hit_data);
     tkc_var_set_int(tk, app->var_hd_score, hd->score < 255 ? hd->score + 1 : 0);
     CHECK(app_on_hit_data_changed(app));
     v = app_changes(app);
-    REQUIRE(v->n == 1 && v->v[0].atck_no == 1);
+    APP_TEST_REQUIRE(v->n == 1 && v->v[0].atck_no == 1);
     TKC(tk, app->workspaces, "select", app->ws_gauge);
     bool went = app_changes_goto(app, 0);
     TKC(tk, app->workspaces, "select");
@@ -520,7 +510,7 @@ static const char *window_title(App *app)
 static void test_tree_marks_and_title_dot(void)
 {
     OPEN(0x00);
-    REQUIRE(app->move_tree != NULL);
+    APP_TEST_REQUIRE(app->move_tree != NULL);
     app_refresh_statusbar(app);
     app_changes_refresh_views(app);
     CHECK_STR_EQ(window_title(app), APP_TITLE_TEXT);
@@ -530,13 +520,13 @@ static void test_tree_marks_and_title_dot(void)
 
     app->current_frame_idx = app_current_state_first_frame(app);
     CGFrame *fr = app_current_frame(app);
-    REQUIRE(fr != NULL);
+    APP_TEST_REQUIRE(fr != NULL);
     tkc_var_set_int(tk, app->var_fr_ctr, fr->ctr + 1);
     app_on_frame_fields_changed(app);
     app_refresh_statusbar(app);
     CHECK_STR_EQ(window_title(app), APP_TITLE_DOT APP_TITLE_TEXT);
     const AppChangeVec *v = app_changes(app);
-    REQUIRE(v->n >= 1 && v->v[0].has_state);
+    APP_TEST_REQUIRE(v->n >= 1 && v->v[0].has_state);
     int64_t g = v->v[0].group, a = v->v[0].anim;
     app_changes_refresh_views(app);
     marked = move_tree_view_marked(app->move_tree);
@@ -577,12 +567,12 @@ static void test_tree_marks_and_title_dot(void)
 static void test_tree_marks_hit_rows(void)
 {
     OPEN(0x00);
-    REQUIRE(app->move_tree != NULL);
-    REQUIRE(app->char_data->hit_data.n > 1);
+    APP_TEST_REQUIRE(app->move_tree != NULL);
+    APP_TEST_REQUIRE(app->char_data->hit_data.n > 1);
     app_select_atck_no(app, 1, false);
     app_sync_hit_data_to_ui(app);
     HitData *hd = app_current_hit_data(app);
-    REQUIRE(hd != NULL && !app->no_active_hit_data);
+    APP_TEST_REQUIRE(hd != NULL && !app->no_active_hit_data);
     tkc_var_set_int(tk, app->var_hd_score, hd->score < 255 ? hd->score + 1 : 0);
     CHECK(app_on_hit_data_changed(app));
     app_changes_refresh_views(app);
@@ -624,19 +614,19 @@ static size_t ghost_items(App *app)
 static void test_saved_box_ghost(void)
 {
     OPEN(0x00);
-    REQUIRE(app->canvas != NULL && app->var_show_saved != NULL);
+    APP_TEST_REQUIRE(app->canvas != NULL && app->var_show_saved != NULL);
     CHECK_STR_EQ(tkc_var_get(tk, app->var_show_saved), "1");
     CGFrame *fr = app_current_frame(app);
-    REQUIRE(fr != NULL);
+    APP_TEST_REQUIRE(fr != NULL);
     const char *slots[8];
     size_t n = app_frame_slots(app, slots);
-    REQUIRE(n > 0);
+    APP_TEST_REQUIRE(n > 0);
     app->selected_box_slot = slots[0];
     app_redraw_canvas(app);
     CHECK_INT_EQ(app->changes_ghosts, 0);
     CHECK_INT_EQ(ghost_items(app), 0);
     size_t rects = app->box_screen_rects.n;
-    REQUIRE(app_nudge_box(app, 3, 0, 0, 0, "move"));
+    APP_TEST_REQUIRE(app_nudge_box(app, 3, 0, 0, 0, "move"));
     app_redraw_canvas(app);
     CHECK_INT_EQ(app->changes_ghosts, 1);
     CHECK_INT_EQ(ghost_items(app), 1);

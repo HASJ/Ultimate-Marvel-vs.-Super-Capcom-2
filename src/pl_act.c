@@ -1,10 +1,15 @@
 /* The player's shared acts: the returns to standing and jumping that every character's moves end
    in, the checks that start a walk, a jump or an attack from them, throws, landing and act_st_set. */
 #include "player.h"
+#include "pl_rule.h"
+#include "pl_hop.h"
+#include "pl_tag.h"
+#include "pl_bounce.h"
 #include "pl_char.h"
 #include "pl_color_old.h"
 #include "pl_act.h"
 #include "pl_pds.h"
+#include "pl_mod.h"
 #include "pl1e_def.h"
 
 static void jump_ret_set( PLAYER_WORK *pl_w );
@@ -26,9 +31,6 @@ static Uint8 rbeat_air_ck( const PLAYER_WORK *pl_w );
    cancel the player wanted. 0 turns it off: the first used press refuses the cancel, as before. */
 #define RBEAT_DROP_USED		1
 #ifdef HOST_PORT
-extern void host_log( const char *fmt, ... ) ;
-extern unsigned host_frame( void ) ;
-extern int host_env_on( const char *name ) ;
 static void rbeat_refuse_log( const PLAYER_WORK *pl_w, const char *why, Uint16 keys );
 #endif
 static Uint8 pl_air_guard_req_ck( PLAYER_WORK *pl_w );
@@ -53,7 +55,6 @@ extern Sint16 change_in_ofs_tbl[][3];	/* how far in a partner lands, by pl_perso
 extern Sint16 brake_acc_tbl[];		/* the ground brake on acc.x */
 
 extern void pl_tlocal_init( PLAYER_WORK *pl_w );
-extern Uint8 pl_counter_tag_ck( PLAYER_WORK *pl_w );
 
 /****************************************************************/
 /*			Back to standing, or on into whatever the stick		*/
@@ -261,7 +262,7 @@ Uint8 pl_nml_atck_ck( PLAYER_WORK *pl_w )
 		if( sw & KEY_HK ){ no = 2 ; bit = KEY_HK ; }
 	}
 	if( !jump_atck_ck( pl_w ) ) return 0 ;
-	if( pl_w->act_st == N_NML_ATCK && pl_w->pl_type == PL_AKUMA && pl_w->atck_no == pl1e_at_fwd_hk ) pl_w->fwd_hk_cancel_used = 1 ;
+	if( pl_w->act_st == N_NML_ATCK && pl_w->pl_type == PL_AKUMA && pl_w->atck_no == pl1e_at_fwd_hk && pl_w->combo_cnt ) pl_w->fwd_hk_cancel_used = 1 ;
 	pl_w->nml_no = no ;
 	pl_w->atck_lever = pl_w->pl_sw_new & KEY_LEVER ;
 	if( bit & KEY_PUNCH ) pl_w->atck_pk = 0 ;
@@ -294,9 +295,7 @@ Uint8 pl_nml_atck_ck( PLAYER_WORK *pl_w )
 	}
 #ifdef HOST_PORT
 	{	/* MVC2_RBEAT_TRACE=1: every normal started, and from what strength when it cancelled one */
-		static int on = -1 ;
-		if( on < 0 ) on = host_env_on( "MVC2_RBEAT_TRACE" ) ;
-		if( on ) host_log( "RBEAT f=%u p%u start char=%02x atck=%02x stance=%u pk=%u lv=%d from=%d chained=%u beat=%u pen=%u combo=%d used=%08x%08x%08x",
+		if( host_env_on( "MVC2_RBEAT_TRACE" ) ) host_log( "RBEAT f=%u p%u start char=%02x atck=%02x stance=%u pk=%u lv=%d from=%d chained=%u beat=%u pen=%u combo=%d used=%08x%08x%08x",
 			host_frame(), pl_w->pl_no, pl_w->pl_type, pl_w->atck_no & ATCK_NO_MASK, pl_w->pl_stance, pl_w->atck_pk, no, pl_w->nml_chained ? rb_from : -1,
 			pl_w->nml_chained, rb_beat, pl_w->target_w ? pl_w->target_w->rb_pen : 0, pl_w->combo_cnt, pl_w->nml_used[2], pl_w->nml_used[1], pl_w->nml_used[0] ) ;
 	}
@@ -339,10 +338,7 @@ static Sint8 rbeat_level( const PLAYER_WORK *pl_w, Uint16 bit )
    buttons (KEY_ bits) of the press refused, all of them for no_cancel and no_hit, the one tried for used and from */
 static void rbeat_refuse_log( const PLAYER_WORK *pl_w, const char *why, Uint16 keys )
 {
-	static int on = -1 ;
-
-	if( on < 0 ) on = host_env_on( "MVC2_RBEAT_TRACE" ) ;
-	if( on ) host_log( "RBEAT f=%u p%u refuse char=%02x atck=%02x why=%s keys=%03x held=%03x", host_frame(), pl_w->pl_no, pl_w->pl_type, pl_w->atck_no & ATCK_NO_MASK, why, keys & KEY_ATCK, pl_w->pl_stop_now & KEY_ATCK ) ;
+	if( host_env_on( "MVC2_RBEAT_TRACE" ) ) host_log( "RBEAT f=%u p%u refuse char=%02x atck=%02x why=%s keys=%03x held=%03x", host_frame(), pl_w->pl_no, pl_w->pl_type, pl_w->atck_no & ATCK_NO_MASK, why, keys & KEY_ATCK, pl_w->pl_stop_now & KEY_ATCK ) ;
 }
 #endif
 
@@ -474,7 +470,7 @@ int pl_cmd_atck_ck( PLAYER_WORK *pl_w )
 	if( !( sw = pl_w->pl_now_lvbt & cmd_atck_sw_tbl[pl_w->pl_type] ) ) return 0 ;
 	if( ( pl_w->pl_sw_new & KEY_LEVER ) != ( KEY_DOWN | KEY_FORWARD ) ) return 0 ;
 	if( !jump_atck_ck( pl_w ) ) return 0 ;
-	if( pl_w->act_st == N_NML_ATCK && pl_w->pl_type == PL_AKUMA && pl_w->atck_no == pl1e_at_fwd_hk ) pl_w->fwd_hk_cancel_used = 1 ;
+	if( pl_w->act_st == N_NML_ATCK && pl_w->pl_type == PL_AKUMA && pl_w->atck_no == pl1e_at_fwd_hk && pl_w->combo_cnt ) pl_w->fwd_hk_cancel_used = 1 ;
 	if( sw & KEY_HP ) pl_w->atck_pk = 0 ;
 	else pl_w->atck_pk = 1 ;
 	atck_type_set( pl_w ) ;
@@ -1454,12 +1450,7 @@ void act_st_set( PLAYER_WORK *pl_w, Uint8 act )
 
 	pl_w->old_act_st = pl_w->act_st ;
 	pl_w->act_st = act ;
-	pl_pds_move_start( pl_w ) ;	/* PDS: a new action's flagged hit is a new use */
-	pl_wall_splat_move_start( pl_w ) ;	/* the wall splat's damage rule is on one move: a new action is another */
-	if( act != N_NML_ATCK || pl_w->old_act_st != N_NML_ATCK ){	/* the string of normals ends: the one reset point */
-		memset( pl_w->nml_used, 0, sizeof( pl_w->nml_used ) ) ;
-		pl_w->rb_cmd = 0 ;
-	}
+	pl_mod_move_start( pl_w, act ) ;
 	if( act != N_SPECIAL && act != N_SUPER ){
 		if( ( pl_w->old_act_st == N_SPECIAL || pl_w->old_act_st == N_SUPER || pl_w->old_act_st == N_CATCH ) && act != 30
 		 && pl_w->team_type != 8 ) pl_w->team_type = 0 ;
@@ -2051,6 +2042,7 @@ void pl_wait_com_ck( PLAYER_WORK *pl_w )
 		return ;
 	}
 	if( pl_counter_tag_ck( pl_w ) ) return ;
+	if( pl_super_tag_ck( pl_w ) ) return ;
 	pl_w->pl_tbl[TBL_COM_CK]( pl_w ) ;
 }
 

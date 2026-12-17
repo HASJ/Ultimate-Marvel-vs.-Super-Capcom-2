@@ -56,7 +56,7 @@ RrCoilScenario rr_coil_scenario_default(void);
 RrStatus rr_coil_setup(RrMachine *m, const RrRunOpts *opts, const char *entry);
 /* After the effects walk of an unstopped tick (hit.c's hit check order). */
 RrStatus rr_coil_contact(RrMachine *m);
-/* Omega's pl_wall_ck after his routine or hit stop (pl_main.c:299). */
+/* Omega's pl_wall_ck after his routine or hit stop (pl_main.c:275). */
 RrStatus rr_coil_after_main(RrMachine *m);
 RrStatus rr_coil_end_tick(RrMachine *m);
 /* The captured Ryu's own tick (pl_main, pl_caught), after Omega's. */

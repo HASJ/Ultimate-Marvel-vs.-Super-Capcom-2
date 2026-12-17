@@ -509,6 +509,7 @@ void app_attack_copy_row(App *app)
     if (rule) {
         app->batch_copy_bounce = *rule;
         app->batch_copy_bounce.comment = NULL;
+        app->batch_copy_bounce.air_note = app->batch_copy_bounce.ground_note = NULL; /* the copy holds no strings */
     }
     app->batch_copied = true;
     app->batch_copy_char = app->char_id;

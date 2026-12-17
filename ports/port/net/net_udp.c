@@ -49,6 +49,7 @@ typedef int SOCKET;
 #endif
 #endif
 
+#include "../env/host_env.h"
 #include "net_udp.h"
 
 #define PACKET_MOST 1400    /* larger ones are dropped: GekkoNet's are far smaller */
@@ -230,9 +231,9 @@ static void sock_main(void* arg) {
 }
 
 static void thread_start(void) {
-    const char* e = getenv("MVC2_NET_SOCK_THREAD");
-    const char* c = getenv("MVC2_NET_SOCK_CORE");
-    const char* w = getenv("MVC2_NET_SOCK_WAIT");
+    const char* e = host_env_str("MVC2_NET_SOCK_THREAD");
+    const char* c = host_env_str("MVC2_NET_SOCK_CORE");
+    const char* w = host_env_str("MVC2_NET_SOCK_WAIT");
     bool n3ds = false;
     s32 prio = 0x30;
     int core;
@@ -279,7 +280,7 @@ static void wake(void) {
 #else
 static void* sock_main(void* arg) {
     struct pollfd p[2];
-    const char* e = getenv("MVC2_NET_SOCK_CPU");
+    const char* e = host_env_str("MVC2_NET_SOCK_CPU");
     (void)arg;
     if (e != NULL && atoi(e) >= 0 && atoi(e) < CPU_SETSIZE) {
         cpu_set_t set;
@@ -307,7 +308,7 @@ static void* sock_main(void* arg) {
 }
 
 static void thread_start(void) {
-    const char* e = getenv("MVC2_NET_SOCK_THREAD");
+    const char* e = host_env_str("MVC2_NET_SOCK_THREAD");
     if (e == NULL || atoi(e) == 0) {
         return;
     }

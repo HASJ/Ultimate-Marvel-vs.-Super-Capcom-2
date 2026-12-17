@@ -4,7 +4,7 @@
 
 | Row | Move | Deltas | Tags | Cause |
 |-----|------|--------|------|-------|
-| `2d:norm_5hk` | Shuma-Gorath: Stand HK | blk +16 |  | Shuma-Gorath's 5HK re-arms ATCK_STAND_HK on each cg_type row, a re-arm the model's reader does not find, so it counts one hit and -43. Against Ryu's crouch guard the box at tick 9 passes over his body, the hits at ticks 13, 17, 21 and 25 connect, and the box at tick 29 (box 29, attack box at y -95) passes over him again. The last block is tick 25, so 41 ticks remain and 14 - 41 = -27. On hit both sides read Launch. (situational, `src/s_pl2d.c:734-751; src/dc/training_api.c:16,112,120; ports/port/training/training_measure.c:1927-1929; ports/port/training/training_dummy.c:495-502; src/pl_dmg.c:716-729; src/hit.c:64; src/hit.c:230-261; include/pl_def.h:22-26; tools/move_editor/frame_data.py:1129-1184`) |
+| `2d:norm_5hk` | Shuma-Gorath: Stand HK | blk +16 |  | Shuma-Gorath's 5HK re-arms ATCK_STAND_HK on each cg_type row, a re-arm the model's reader does not find, so it counts one hit and -43. Against Ryu's crouch guard the box at tick 9 passes over his body, the hits at ticks 13, 17, 21 and 25 connect, and the box at tick 29 (box 29, attack box at y -95) passes over him again. The last block is tick 25, so 41 ticks remain and 14 - 41 = -27. On hit both sides read Launch. (situational, `src/s_pl2d.c:734-751; src/dc/training_api.c:16,112,120; ports/port/training/training_measure.c (tm_run_pass, the guard option of the pass); ports/port/training/training_dummy.c:495-502; src/pl_dmg.c:716-729; src/hit.c:64; src/hit.c:230-261; include/pl_def.h:22-26; tools/move_editor/frame_data.py:1129-1184`) |
 
 ## proj-spawn (1)
 

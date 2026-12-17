@@ -1,6 +1,7 @@
 #include "move_preview.h"
 #include "frame_data_cmd.h"
 #include "nml_cancels.h"
+#include "src_regions.h"
 #include "routine_run_maximum.h"
 
 #include <limits.h>
@@ -449,7 +450,7 @@ static MovePreviewStatus combo_preview(const char *repo_root, const char *source
     {
         NmlRuleMap rules = {0};
         SrcPatchErr err = {0};
-        char *path = util_path_join(source, "src/pl_com.c");
+        char *path = util_path_join(source, src_region_path(SRC_REGION_NML_CANCEL_RULES));
         bool ok = util_file_exists(path) && nml_cancels_read_rules(source, &rules, &err);
         free(path);
         const NmlRuleVec *r = nml_cancels_rules_of(&rules, data->char_id);
@@ -658,7 +659,7 @@ MovePreviewStatus move_preview_build_status(const char *repo_root, const char *s
         key && pyjson_type(key) == PYJSON_STRING && !strcmp(pyjson_get_str(key),"sp_explosion") &&
         !strcmp(pyjson_get_str(kind),"hyper") && row->input && !strcmp(row->input,"214+KK"))
         opts.sp_type = (GenOptionalInt){true,10};
-    /* s_pl05.c:warp_ck and jexcalibur_ck call com_sw_set; pl_com.c:1478-1481
+    /* s_pl05.c:warp_ck and jexcalibur_ck call com_sw_set; pl_com.c:1388-1391
      * selects punch/kick and level from the accepted command bits. Only
      * use the exact catalog variant, never infer from the animation. */
     if (data->char_id == 0x05 && row->input && key && pyjson_type(key) == PYJSON_STRING &&

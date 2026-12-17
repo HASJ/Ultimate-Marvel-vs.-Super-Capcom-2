@@ -1,0 +1,57 @@
+# Mystic Ray. The six limbs and eye share one body, from firing pose 281.
+# The feet stay planted as the upper body rolls back. The pupil tracks the shot.
+base_sprites 661
+base_cells 2565
+
+image char_2d/ray_00.png 80,150
+image char_2d/ray_01.png 80,150
+image char_2d/ray_02.png 80,150
+image char_2d/ray_03.png 80,150
+image char_2d/ray_04.png 80,150
+image char_2d/ray_05.png 80,150
+image char_2d/ray_06.png 80,150
+image char_2d/ray_07.png 80,150
+image char_2d/ray_08.png 80,150
+image char_2d/ray_09.png 80,150
+image char_2d/ray_10.png 80,150
+image char_2d/ray_11.png 80,150
+image char_2d/ray_12.png 80,150
+image char_2d/ray_13.png 80,150
+image char_2d/ray_14.png 80,150
+image char_2d/ray_15.png 80,150
+image char_2d/ray_16.png 80,150
+image char_2d/ray_17.png 80,150
+image char_2d/ray_18.png 80,150
+image char_2d/ray_19.png 80,150
+image char_2d/ray_20.png 80,150
+image char_2d/ray_21.png 80,150
+image char_2d/ray_22.png 80,150
+image char_2d/ray_23.png 80,150
+image char_2d/ray_24.png 80,150
+image char_2d/ray_25.png 80,150
+image char_2d/ray_26.png 80,150
+image char_2d/ray_27.png 80,150
+image char_2d/ray_28.png 80,150
+image char_2d/ray_29.png 80,150
+image char_2d/ray_30.png 80,150
+image char_2d/ray_31.png 80,150
+image char_2d/ray_32.png 80,150
+image char_2d/ray_33.png 80,150
+image char_2d/ray_34.png 80,150
+image char_2d/ray_35.png 80,150
+image char_2d/ray_36.png 80,150
+
+# Uncoil into the first downward pose.
+image char_2d/ray_37.png 80,150
+image char_2d/ray_38.png 80,150
+
+# Draw back from the LP, HP and LP+HP endpoints, three poses each.
+image char_2d/ray_39.png 80,150
+image char_2d/ray_40.png 80,150
+image char_2d/ray_41.png 80,150
+image char_2d/ray_42.png 80,150
+image char_2d/ray_43.png 80,150
+image char_2d/ray_44.png 80,150
+image char_2d/ray_45.png 80,150
+image char_2d/ray_46.png 80,150
+image char_2d/ray_47.png 80,150

@@ -47,7 +47,7 @@ const char *pointer_tip_window(const PointerTip *p); /* NULL while no tip is sho
 void pointer_tip_set_delay(PointerTip *p, int delay_ms);
 
 const char *tooltip_field(const char *key); /* FIELD_TOOLTIPS.get(key) with "Read by:" lines, or NULL */
-extern const char *const TOOLTIP_FIELD_KEYS[];
+const char *tooltip_field_key(size_t i); /* the key of FIELD_TOOLTIPS[i] (the one list of keys), NULL from TOOLTIP_N_FIELDS on */
 extern const size_t TOOLTIP_N_FIELDS;
 bool tooltip_field_unknown(const char *key);
 int tooltips_apply(Tips *tips, const char *container); /* returns how many tips were added */

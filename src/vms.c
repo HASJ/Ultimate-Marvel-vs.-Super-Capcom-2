@@ -495,7 +495,7 @@ typedef struct VMS_NET_DATA {
    bytes for the upload file running on over the rest) */
 #ifdef TARGET_DC
 static VMS_SYS_DATA vms_sys_buf ;
-extern Uint8 upload_buf[0x6000] ;	/* the upload file's page, which another module makes */
+Uint8 upload_buf[0x6000] ;	/* the upload file's page (the memory card code's own) */
 #define VMS_UP_BUF	upload_buf
 #else
 static Uint8 vms_sys_buf[0x728] ;

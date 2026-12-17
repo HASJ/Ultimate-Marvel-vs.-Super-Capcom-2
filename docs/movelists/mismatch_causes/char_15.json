@@ -6,7 +6,7 @@
  },
  "15:norm_2hp": {
   "cause": "Amingo's 2HP re-arms ATCK_CROUCH_HP when cg_flag1 is set, and the re-armed box 77 sits 202 dots in front of him, so it only meets a body between 138 and 266 dots away. On hit Ryu stands 132 dots away at ticks 25 to 28, the re-armed hit misses, and the last hit is tick 9 with 12 ticks of hit stop and a gain of 4: 32 ticks remain and 25 - 32 = -7 against +9. On block the pushback leaves Ryu 142 dots away, the re-armed hit connects, and the column matches.",
-  "source": "src/s_pl15.c:586-596; src/dc/training_api.c:16,112,120; ports/port/training/training_measure.c:1927-1929; ports/port/training/training_dummy.c:495-502; src/pl_dmg.c:716-729; src/pl_dmg.c:843-864; src/pl_dmg.c:1015-1056; src/chrdef.c:14-19; src/pl_main.c:909-916; src/pl_dm.c:259-269; src/pl_sub.c:1108-1119; src/hit.c:64; src/hit.c:230-261; include/pl_def.h:22-26; tools/move_editor/frame_data.py:1129-1184",
+  "source": "src/s_pl15.c:586-596; src/dc/training_api.c:16,112,120; ports/port/training/training_measure.c (tm_run_pass, the guard option of the pass); ports/port/training/training_dummy.c:495-502; src/pl_dmg.c:716-729; src/pl_dmg.c:843-864; src/pl_dmg.c:1015-1056; src/chrdef.c:14-19; src/pl_main.c:909-916; src/pl_dm.c:259-269; src/pl_sub.c:1108-1119; src/hit.c:64; src/hit.c:230-261; include/pl_def.h:22-26; tools/move_editor/frame_data.py:1129-1184",
   "kind": "situational"
  },
  "15:sp_midori:HP": {

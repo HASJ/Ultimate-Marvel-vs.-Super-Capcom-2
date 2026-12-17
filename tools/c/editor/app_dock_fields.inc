@@ -1,5 +1,6 @@
-/* The fields of app_dock.c (stage 4), inside struct App (app.h): the player, the timelines, the frame fields and the
- * live readout, app.py:1751-1883, 2716-2853, 2927-3383, 5672-5686. All const char * paths are owned by the Tkc;
+/* The fields of the dock (stage 4: app_dock.c, app_dock_strip.c, app_dock_frame.c and app_dock_play.c), inside struct
+ * App (app.h): the player, the timelines, the frame fields and the live readout, app.py:1751-1883, 2716-2853,
+ * 2927-3383, 5672-5686. All const char * paths are owned by the Tkc;
  * tip_flag1_jump and frame_flow are owned by their Tk widgets (freed on <Destroy>). */
 
     const char *timeline;       /* the frame timeline canvas (app.py:1784) */

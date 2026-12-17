@@ -11,12 +11,12 @@
  },
  "24:sp_hooligan:HK": {
   "cause": "In Cammy's Hooligan Combination HK the job's input holds HK for 3 frames, so by the time hooligan_jump tests the buttons (from call 13) no kick or punch is held and it waits for the landing, which in float32 is call 52 (jump set on call 7 with spd.y 15.0, acc.y -DOT_Y(0.375), DOT_Y(48) added on call 13). hooligan_land sets 21:13, and hooligan_stop steps it only while cg_type is clear, so its type 1 row of box 82 (call 58) holds until spd.x, 10.0 less DOT_X(0.375) a call, stops being positive on call 68. The box lasts 68 - 58 + 1 = 11 ticks, as measured. The routine run stops at hooligan_jump's read of target_w, so the row takes the kick, 21:29, after 21:11 (24 + 21 startup, 9 active).",
-  "source": "src/s_pl24.c:1412-1418; src/s_pl24.c:1439-1538; ports/port/training/training_measure.c:716; tools/gen_movelists.py:796-813",
+  "source": "src/s_pl24.c:1412-1418; src/s_pl24.c:1439-1538; ports/port/training/training_measure_input.c (tm_run_token); tools/gen_movelists.py:796-813",
   "kind": "residual"
  },
  "24:sp_hooligan:LK": {
   "cause": "In Cammy's Hooligan Combination LK the job's input holds LK for 3 frames, so by the time hooligan_jump tests the buttons (from call 13) no kick or punch is held and it waits for the landing, which in float32 is call 61 (jump set on call 7 with spd.y DOT_Y(9), acc.y -DOT_Y(0.375), DOT_Y(48) added on call 13). hooligan_land sets 21:13, and hooligan_stop steps it only while cg_type is clear, so its type 1 row of box 82 (call 67) holds until spd.x, DOT_X(2) less DOT_X(0.125) a call, stops being positive on call 78. The box lasts 78 - 67 + 1 = 12 ticks and the four rows after it give the 22 of recovery, as measured. The routine run stops at hooligan_jump's read of target_w, so the row takes the kick, 21:29, after 21:11 (24 + 21 startup, 9 active).",
-  "source": "src/s_pl24.c:1412-1418; src/s_pl24.c:1439-1538; ports/port/training/training_measure.c:716; tools/gen_movelists.py:796-813",
+  "source": "src/s_pl24.c:1412-1418; src/s_pl24.c:1439-1538; ports/port/training/training_measure_input.c (tm_run_token); tools/gen_movelists.py:796-813",
   "kind": "residual"
  },
  "24:sp_smasher:*": {
@@ -26,7 +26,7 @@
  },
  "24:sp_strike:LK": {
   "cause": "Cammy's Cannon Strike LK dives from strike_start on the first row of 21:24 without cg_type, and strike_fall keeps the box until pos.y reaches the floor, where it sets 21:27, the 10 ticks of recovery measured; until then the END mark of 21:24 loops box 93. The time to the floor depends on the height of the jump, which the job sets with air:12, so the measured box of 12 ticks holds for that height alone. The routine run stops at strike_fall's float compare against ground_y, so the row counts the box rows of 21:24 once (9).",
-  "source": "src/s_pl24.c:1948-1983; src/pl_char.c:101-106; ports/port/training/training_measure.c:1028-1031; tools/gen_movelists.py:796-813",
+  "source": "src/s_pl24.c:1948-1983; src/pl_char.c:101-106; ports/port/training/training_measure_setup.c (tm_reset_and_setup, the air: token); tools/gen_movelists.py:796-813",
   "kind": "situational"
  }
 }

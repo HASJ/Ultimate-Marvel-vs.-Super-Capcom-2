@@ -127,6 +127,9 @@ char *util_read_text(const char *path);
 bool util_write_bytes(const char *path, const void *data, size_t len);
 /* Path.write_text() on Windows: every \n is written as \r\n. */
 bool util_write_text(const char *path, const char *text);
+/* Writes text to path with the line ends the file at like_path has now: \r\n when it exists and holds a CR, else \n as
+ * it is (a new file gets LF). like_path is read before path is written, so it may be path itself. */
+bool util_write_text_like(const char *like_path, const char *path, const char *text);
 bool util_file_exists(const char *path); /* a file or a directory */
 /* Sorted names (no directory part) in dir that match pattern, where * and ? are wildcards and case
  * is ignored as the Windows glob does it. An unreadable dir gives an empty list. */

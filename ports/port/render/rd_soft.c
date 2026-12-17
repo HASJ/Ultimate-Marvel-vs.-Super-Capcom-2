@@ -20,6 +20,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "../env/host_env.h"
 #include "rd_sys.h"
 /* SSE2 and NEON give the same pixels as the plain C (RD_PLAIN) */
 #if defined(__SSE2__) && !defined(RD_PLAIN)
@@ -2724,7 +2725,7 @@ static int texel_bytes(const RD_TEXTURE* t) {
 /* MVC2_RDSAVE=n,m,...: those frames into rdframe_N.bin, for port/tools (rd_frame_file.c) */
 static void save_frame(void) {
     static unsigned count;
-    const char* e = getenv("MVC2_RDSAVE");
+    const char* e = host_env_str("MVC2_RDSAVE");
     const RD_TEXTURE** tex;
     int ntex = 0, i, j, k;
     FILE* f;
@@ -2781,7 +2782,7 @@ static void save_frame(void) {
 
 static void log_frame(void) {
     static unsigned count;
-    const char* e = getenv("MVC2_RDLOG");
+    const char* e = host_env_str("MVC2_RDLOG");
     int list, i, px, py;
     count++;
     dbg_pix = -1;
@@ -2794,7 +2795,7 @@ static void log_frame(void) {
     }
     fprintf(dbg_log, "\nbackground %08X %08X %08X z %g\n", rd_frame->background[0].base, rd_frame->background[1].base,
             rd_frame->background[2].base, rd_frame->background[0].z);
-    e = getenv("MVC2_RDPIX");
+    e = host_env_str("MVC2_RDPIX");
     if (e != NULL && sscanf(e, "%d,%d", &px, &py) == 2) {
         dbg_pix = py * RD_WIDTH + px;
     }
@@ -2818,10 +2819,10 @@ static void log_frame(void) {
                     s->tex ? s->tex->width : 0, s->tex ? s->tex->height : 0, s->tex ? s->tex->format : -1,
                     s->tex ? s->tex->levels : 0, x0, y0, x1, y1, z0, z1, t->v[0].base,
                     t->v[0].offset, t->v[0].u, t->v[0].v);
-            if (s->tex != NULL && getenv("MVC2_RDTEX") != NULL) {
+            if (s->tex != NULL && host_env_str("MVC2_RDTEX") != NULL) {
                 dump_texture(s, t->state);
             }
-            if (getenv("MVC2_RDVTX") != NULL && atoi(getenv("MVC2_RDVTX")) == t->state) {
+            if (host_env_str("MVC2_RDVTX") != NULL && atoi(host_env_str("MVC2_RDVTX")) == t->state) {
                 for (k = i; k < j; k++) {
                     const RD_VTX* v = rd_frame->tris[list][k].v;
                     fprintf(dbg_log, "  %.1f,%.1f %.3f,%.3f  %.1f,%.1f %.3f,%.3f  %.1f,%.1f %.3f,%.3f\n", v[0].x, v[0].y, v[0].u,
@@ -3150,8 +3151,8 @@ static void take_quality(void) {
 
 /* MVC2_RDTHREADS=n workers, by default one a CPU */
 static void start_workers(void) {
-    const char* e = getenv("MVC2_RDTHREADS");
-    const char* q = getenv("MVC2_RDQUALITY");
+    const char* e = host_env_str("MVC2_RDTHREADS");
+    const char* q = host_env_str("MVC2_RDQUALITY");
     int i, n = e != NULL ? atoi(e) : rd_cpu_count();
     if (q != NULL) {
         rd_quality(q);
@@ -3192,7 +3193,7 @@ static void report_time(double ms) {
     static int on = -1, frames;
     static double total, most;
     if (on < 0) {
-        on = getenv("MVC2_RDTIME") != NULL;
+        on = host_env_str("MVC2_RDTIME") != NULL;
     }
     if (!on) {
         return;

@@ -12,16 +12,6 @@ void suite_app_movelist(void);
     if (!app) return;                     \
     Tkc *tk = app->tk
 
-#define REQUIRE(cond)                \
-    do {                             \
-        bool ok_ = (cond);           \
-        CHECK(ok_);                  \
-        if (!ok_) {                  \
-            app_test_shared_end();   \
-            return;                  \
-        }                            \
-    } while (0)
-
 static char *em_key(const EdMove *m)
 {
     SgEditorMove sm;
@@ -141,11 +131,11 @@ static void test_32_movelist_page_panel_edits_undo_and_save(void)
 {
     OPEN(0x00);
     CHECK(!app_overrides_dirty(app));
-    REQUIRE(pick(app, "Normals", "norm_5lp", NULL, NULL));
+    APP_TEST_REQUIRE(pick(app, "Normals", "norm_5lp", NULL, NULL));
     CHECK_STR_EQ(state_of(tk, app, "name"), "disabled"); /* a normal's name is fixed */
     CHECK_STR_EQ(state_of(tk, app, "properties"), "normal");
 
-    REQUIRE(pick(app, "Specials", NULL, "sp_hadou", "LP"));
+    APP_TEST_REQUIRE(pick(app, "Specials", NULL, "sp_hadou", "LP"));
     CHECK_STR_EQ(state_of(tk, app, "name"), "normal");
     CHECK_STR_EQ(tkc_var_get(tk, ovar(app, &app->ov_vars, "name")), "Hadouken");
     size_t undo_before = app->undo_stack.n;
@@ -229,7 +219,7 @@ static void test_33_unsaved_override_edits_count_as_unsaved(void)
 static void test_the_table_lists_every_row_of_the_page(void)
 {
     OPEN(0x00);
-    REQUIRE(app->ml_table != NULL);
+    APP_TEST_REQUIRE(app->ml_table != NULL);
     const MlRow *rows[MAX_ROWS];
     size_t n = table_rows(tk, app->ml_table, rows, MAX_ROWS);
     CHECK_INT_EQ(n, app->editor_moves.n);
@@ -239,7 +229,7 @@ static void test_the_table_lists_every_row_of_the_page(void)
         CHECK(rows[i]->ref == &app->editor_moves.v[i]);
         free(k);
     }
-    REQUIRE(n > 0);
+    APP_TEST_REQUIRE(n > 0);
     for (size_t c = 0; c < 6; c++) CHECK(rows[0]->values[c] != NULL);
     const char *c4 = rows[0]->values[4];
     size_t slashes = 0;
@@ -254,7 +244,7 @@ static void test_picking_a_table_row_selects_the_move_and_the_selection_follows(
     OPEN(0x00);
     MovelistTable *tbl = app->ml_table;
     char *target = editable_row(tk, app, 0, true);
-    REQUIRE(target != NULL);
+    APP_TEST_REQUIRE(target != NULL);
     movelist_table_pick(tbl, target);
     tkc_update(tk);
     char *cur = app->current_editor_move ? em_key(app->current_editor_move) : NULL;
@@ -268,7 +258,7 @@ static void test_picking_a_table_row_selects_the_move_and_the_selection_follows(
     for (size_t i = 0; i < n && i < MAX_ROWS && !other; i++)
         if (strcmp(rows[i]->key, target) && others++ == 5) other = rows[i];
     if (!other) free(target);
-    REQUIRE(other != NULL);
+    APP_TEST_REQUIRE(other != NULL);
     char *other_key = util_xstrdup(other->key);
     app_pick_editor_move(app, other->ref); /* the Move workspace picks: the table follows */
     tkc_update(tk);
@@ -285,7 +275,7 @@ static void test_editing_a_cell_goes_through_the_override_and_undo_path(void)
     OPEN(0x00);
     MovelistTable *tbl = app->ml_table;
     char *key = editable_row(tk, app, 0, true);
-    REQUIRE(key != NULL);
+    APP_TEST_REQUIRE(key != NULL);
     char *old = util_xstrdup(cell(app, key, 0));
     size_t depth = app->undo_stack.n;
     CHECK(movelist_table_begin_edit(tbl, movelist_table_row_iid(tbl, key), "name"));
@@ -317,7 +307,7 @@ static void test_esc_cancels_and_an_unchanged_cell_makes_no_undo_step(void)
     OPEN(0x00);
     MovelistTable *tbl = app->ml_table;
     char *key = editable_row(tk, app, 1, true);
-    REQUIRE(key != NULL);
+    APP_TEST_REQUIRE(key != NULL);
     char *before = util_xstrdup(cell(app, key, 1));
     const char *iid = movelist_table_row_iid(tbl, key);
     size_t depth = app->undo_stack.n;
@@ -366,7 +356,7 @@ static void test_enter_on_a_row_opens_the_editor_and_a_cell_without_a_place_is_r
     OPEN(0x00);
     MovelistTable *tbl = app->ml_table;
     char *key = editable_row(tk, app, 0, true);
-    REQUIRE(key != NULL);
+    APP_TEST_REQUIRE(key != NULL);
     const char *view = movelist_table_view(tbl);
     TKC(tk, view, "selection", "set", movelist_table_row_iid(tbl, key));
     run_binding(tk, view, "<Return>");
@@ -430,7 +420,7 @@ static void test_ctrl_z_in_the_traits_box_does_not_run_the_editors_undo(void)
 {
     OPEN(0x00);
     (void)tk;
-    REQUIRE(app->txt_traits != NULL);
+    APP_TEST_REQUIRE(app->txt_traits != NULL);
     app_push_undo(app, "test edit");
     size_t depth = app->undo_stack.n;
     CHECK(!app_press_key(app, "Control-z", app->txt_traits, 0));
@@ -465,7 +455,7 @@ static void test_on_ml_blocked_status_messages(void)
     OPEN(0x00);
     MovelistTable *tbl = app->ml_table;
     const EdMove *em = find_move(app, "Normals", "norm_5lp", NULL, NULL);
-    REQUIRE(em != NULL);
+    APP_TEST_REQUIRE(em != NULL);
     char *key = em_key(em);
     const char *iid = movelist_table_row_iid(tbl, key);
     CHECK(!movelist_table_begin_edit(tbl, iid, "c"));
@@ -542,12 +532,12 @@ static const char *cat_name(const App *app, const char *key)
 static void test_apply_overrides_keeps_selection_and_reindexes_tree_maps(void)
 {
     OPEN(0x00);
-    REQUIRE(pick(app, "Specials", NULL, "sp_hadou", "LP"));
+    APP_TEST_REQUIRE(pick(app, "Specials", NULL, "sp_hadou", "LP"));
     const EdMove *before = app->current_editor_move;
     char *cat = util_xstrdup(before->category), *mid = util_xstrdup(before->move_id), *in = util_xstrdup(before->input);
     char *ckey = util_xstrdup(before->catalog_key);
-    REQUIRE(strstr(before->label, "Fireball") == NULL);
-    REQUIRE(cat_name(app, ckey) && strcmp(cat_name(app, ckey), "Fireball"));
+    APP_TEST_REQUIRE(strstr(before->label, "Fireball") == NULL);
+    APP_TEST_REQUIRE(cat_name(app, ckey) && strcmp(cat_name(app, ckey), "Fireball"));
     tkc_var_set(tk, ovar(app, &app->ov_vars, "name"), "Fireball");
     app_override_field_edited(app, "name");
     /* the rename reached the rebuilt page: the new catalogue and the new move list carry the new name */
@@ -630,7 +620,7 @@ static void test_invalid_override_value_shows_status_and_reverts(void)
         if (st[3].enabled) target = m;
         override_edit_field_states_free(st);
     }
-    REQUIRE(target != NULL);
+    APP_TEST_REQUIRE(target != NULL);
     app_pick_editor_move(app, target);
     const char *var = ovar(app, &app->ov_vars, "distance");
     char *was = util_xstrdup(tkc_var_get(tk, var));
@@ -653,7 +643,7 @@ static void test_invalid_override_value_shows_status_and_reverts(void)
 static void test_the_measure_button_runs_the_measurement(void)
 {
     OPEN(0x00);
-    REQUIRE(app->btn_measure != NULL);
+    APP_TEST_REQUIRE(app->btn_measure != NULL);
     TKC(tk, app->btn_measure, "cget", "-text");
     CHECK_STR_EQ(tkc_result(tk), "Measure & Update Movelist");
     CHECK(tooltip_has(app->tips, app->btn_measure));

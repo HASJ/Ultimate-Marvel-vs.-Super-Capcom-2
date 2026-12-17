@@ -11,7 +11,7 @@ Her code is `src/s_pl2a.c`; the shots are `src/shl2a_00.c` to `shl2a_04.c`. No `
 - How: not stated; a snapback that hits the point and an assist, with the assist as the victim.
 - Sources: web-community (Fandom wiki MvC2 page, wikitext); `system.md` digest "Snapback endless bounce". Related in `code-flint.md`: "What the A2 snapback leaves behind" and "Snapbacks kill frames".
 - Versions in the sources: not stated.
-- Cause: not found. I did not read it. The only snapback code that can hold an assist is the snap states in `src/pl_dm.c:749-861`, and the snapped fighter's `vital_red_wait` and `team_no` swap (`dm_snap_change`, `src/pl_dm.c:820-831`; `change_snap`, `src/pl_team.c:1187-1204`). Confidence: not found.
+- Cause: not found. I did not read it. The only snapback code that can hold an assist is the snap states in `src/pl_dm.c:749-861`, and the snapped fighter's `vital_red_wait` and `team_no` swap (`dm_snap_change`, `src/pl_dm.c:820-831`; `change_snap`, `src/pl_team.c:586-603`). Confidence: not found.
 - In our build: unknown.
 - The mod today: the bounce rules do not apply to snapbacks ("Not on snapbacks, dizzies, holds", `docs/balance/system.md`, Bounces and knockdowns), and PDS keeps a snapback's own reaction.
 - Fix idea: none without a recipe.
@@ -71,7 +71,7 @@ Her code is `src/s_pl2a.c`; the shots are `src/shl2a_00.c` to `shl2a_04.c`. No `
 - How: super jump, air dash up, use Lightning Attack upward, repeat.
 - Sources: GameFAQs 10987 and 8306 (gf-E, "Storm: off top"; the runaway section); gf-H (Storm above the top cannot be hit).
 - Versions in the sources: not stated.
-- Cause: found for the two limits, not for what the camera shows. The Lightning Attack's own clamp is `pos.y > scr_work.stage_top` (`src/s_pl2a.c:1097`; `stage_top` is 900 + 98.4 + 240 = 1238.4, `src/scr.c:366`); her flight is held 96 dots lower (`src/pl_sub.c:1117`). A special in the air needs `pos.y < stage_top - 32` (`sp_ok_common_ck`, `src/pl_com.c:1881`), so within 32 dots of the top she cannot throw a Typhoon; that is the "cannot throw" half. Whether a part of that range is off the visible screen depends on the camera (`scr_move`), which I did not read. Confidence: medium.
+- Cause: found for the two limits, not for what the camera shows. The Lightning Attack's own clamp is `pos.y > scr_work.stage_top` (`src/s_pl2a.c:1097`; `stage_top` is 900 + 98.4 + 240 = 1238.4, `src/scr.c:366`); her flight is held 96 dots lower (`src/pl_sub.c:1117`). A special in the air needs `pos.y < stage_top - 32` (`sp_ok_common_ck`, `src/pl_com.c:1791`), so within 32 dots of the top she cannot throw a Typhoon; that is the "cannot throw" half. Whether a part of that range is off the visible screen depends on the camera (`scr_move`), which I did not read. Confidence: medium.
 - In our build: yes.
 - The mod today: the same top rule is written in `docs/balance/system.md`, Assists ("not within 32 dots of the top of the stage" for calls during a special).
 - Fix idea: none needed; lowering her clamp is a balance change.

@@ -19,17 +19,11 @@
 extern void dm_voice_req( PLAYER_WORK *pl_w );
 
 #ifdef HOST_PORT
-extern void host_log( const char *fmt, ... ) ;
-extern unsigned host_frame( void ) ;
-extern int host_env_on( const char *name ) ;
 
 /* MVC2_SPLAT_TRACE=1: a WALLSPLAT line in mvc2.log for each step of a wall splat (start, stick, slide, down) */
 static int pl_wall_splat_trace_on( void )
 {
-	static int on = -1 ;
-
-	if( on < 0 ) on = host_env_on( "MVC2_SPLAT_TRACE" ) ;
-	return on ;
+	return host_env_on( "MVC2_SPLAT_TRACE" ) ;
 }
 #endif
 
@@ -126,22 +120,7 @@ typedef struct BOUNCE_RULE {
 static PL_BOUNCE_STATE bounce_state[6] ;
 
 static const BOUNCE_RULE bounce_rules[] = {
-	{ PL_AKUMA          , 91            , 0, BOUNCE_PROP_GROUND_FORCED, 1, 8.00f },	/* Akuma Gou Shouryuuken follow-up 22HP (pl1e_at_fu_hp, s_pl1e.c): always bounces, whatever the combo has spent (a forced bounce ignores gb_used), then a hard knockdown (hard_down_rules). The rise is the default 8: the opponent lands 44 ticks after the bounce (peak 191 units up, 22 ticks after it) and Akuma, whose fist-down dive and get-up are short, is free 29 ticks after it, so he can dash (66 or PP) and 2HP before they land: 2HP connects on the way down 39 ticks after the bounce, with 5 ticks to spare (measured with the combo job, the dash at the first tick it is taken) */
-	{ PL_AKUMA          , 92            , 0, BOUNCE_PROP_WALL_FORCED , 1, 6.50f },	/* Akuma air Messatsu Gou Rasen, its last hit (pl1e_at_gou_rasen_air_last, s_pl1e.c): a wall bounce in place of the ground version's flight off the screen; launched toward the wall (launch_rules) */
-	{ PL_MAGNETO        , ATCK_STAND_HP , 1, BOUNCE_PROP_WALL        , 1, 6.50f },	/* Magneto 5HP vs non-grounded opponents */
-	{ PL_KEN            , ATCK_STAND_HK , 0, BOUNCE_PROP_WALL        , 1, 6.50f },	/* Ken 5HK: launches (launch_rules), bounces if it reaches the wall */
-	{ PL_MORRIGAN       , ATCK_STAND_HK , 1, BOUNCE_PROP_WALL        , 1, 6.50f },	/* Morrigan 5HK vs non-grounded opponents: wall bounce (launch_rules); a grounded one takes the hit's own launch (hit row 05) */
-	{ PL_MORRIGAN       , 22            , 0, BOUNCE_PROP_GROUND      , 1, 2.00f },	/* Morrigan 6HK, last hit only (16, pl03_at_fwd_hk_last; a number, as the move list's reader takes no name here): a very shallow ground bounce (he rises 13.7 stage units at most, measured), then the soft knockdown; she may cancel it into 2HP or a special (pl03_com_ck, s_pl03.c) */
-	{ PL_JUGGERNAUT     , ATCK_JUMP_HP  , 1, BOUNCE_PROP_GROUND      , 1, 0.00f },	/* Juggernaut 0e: ATCK_JUMP_HP */
-	{ PL_JUGGERNAUT     , ATCK_JUMP_HK  , 0, BOUNCE_PROP_WALL        , 1, 0.00f },	/* Juggernaut 11: ATCK_JUMP_HK */
-	{ PL_STRIDER        , 48            , 0, BOUNCE_PROP_GROUND      , 1, 0.00f },	/* Strider Hiryu 30 */
-	{ PL_STRIDER        , 50            , 0, BOUNCE_PROP_GROUND      , 1, 0.00f },	/* Strider Hiryu 32 */
-	{ PL_STRIDER        , 75            , 0, BOUNCE_PROP_GROUND      , 1, 0.00f },	/* Strider Hiryu 4b: pl05_at_vajra, Vajra: leap, wa */
-	{ PL_STRIDER        , 59            , 0, BOUNCE_PROP_WALL        , 1, 0.00f },	/* Strider Hiryu 3b */
-	{ PL_STRIDER        , 66            , 0, BOUNCE_PROP_GROUND      , 1, 0.00f },	/* Strider Hiryu 42 */
-	{ PL_KEN            , 18            , 1, BOUNCE_PROP_GROUND_FORCED, 1, 0.00f },	/* Ken 12: pl27_at_fwd_hk_1, Forward + HK command n */
-	{ PL_CAPTAIN_COMMANDO, 66           , 0, BOUNCE_PROP_GROUND      , 1, 10.00f },	/* Captain Commando 42: pl38_at_strike_l, Sho's slash (Commando Strike with LK, ground and air, shl38_00 type 5): a ground bounce, higher than the default 8 (the user, 2026-12-14); his later hits keep it (gb_keep) */
-	{ PL_CAPTAIN_COMMANDO, 0x5d         , 0, BOUNCE_PROP_WALL        , 1, 6.50f },	/* Captain Commando 5d: pl38_at_jkick_h_last, Captain Kick in the air with HK (air 214HK), its last hit: thrown at the wall (launch_rules) and off it (the user, 2026-12-14) */
+#include "rules/bounce_rules.h"
 } ;
 
 /* Launches for rules above: the speed, in dots a frame, a matching wall bounce throws the victim
@@ -156,10 +135,7 @@ typedef struct LAUNCH_RULE {
 } LAUNCH_RULE;
 
 static const LAUNCH_RULE launch_rules[] = {
-	{ PL_KEN, ATCK_STAND_HK, 5.0f, 6.5f },	/* Ken 5HK */
-	{ PL_MORRIGAN, ATCK_STAND_HK, 5.0f, 6.5f },	/* Morrigan 5HK */
-	{ PL_AKUMA, 0x5c, 8.0f, 6.5f },	/* Akuma air Messatsu Gou Rasen, its last hit: fast enough to reach the wall from most of the screen */
-	{ PL_CAPTAIN_COMMANDO, 0x5d, 7.0f, 6.5f },	/* Captain Commando air 214HK, its last hit */
+#include "rules/launch_rules.h"
 } ;
 
 /* Hits that keep their data's launch (a reaction of BU_O: the same arc, the same KO throw) but end it
@@ -172,16 +148,7 @@ typedef struct SOFT_DOWN_RULE {
 } SOFT_DOWN_RULE;
 
 static const SOFT_DOWN_RULE soft_down_rules[] = {
-	{ PL_STRIDER, 0x5d },	/* Strider Formation A, 236HK and the Gamma assist: pl05_at_formation_a_h, the bird (shl05_02 type 6) */
-	/* Morrigan Shadow Blade, ground and air, LP and HP: pl03_special_05..08 hit rows 0x30..0x35. The move's hits
-	   all share a reaction (BU_O) and any of them can be the last the opponent takes, so every row is listed. */
-	{ PL_MORRIGAN, 0x30 },
-	{ PL_MORRIGAN, 0x31 },
-	{ PL_MORRIGAN, 0x32 },
-	{ PL_MORRIGAN, 0x33 },
-	{ PL_MORRIGAN, 0x34 },
-	{ PL_MORRIGAN, 0x35 },
-	{ PL_MORRIGAN, pl03_at_dsoul_h },	/* Morrigan 214HP, the 60 degree Diagonal Soul Fist, and the double's twin of her 236HP */
+#include "rules/soft_down_rules.h"
 } ;
 
 /* Bounces that end in a hard knockdown: the victim cannot recover when it lands (ukemi_flag 0: no ground recovery,
@@ -196,7 +163,7 @@ typedef struct HARD_DOWN_RULE {
 } HARD_DOWN_RULE;
 
 static const HARD_DOWN_RULE hard_down_rules[] = {
-	{ PL_AKUMA, 0x5b, 12.0f },	/* Akuma Gou Shouryuuken follow-up 22HP (pl1e_at_fu_hp): slammed down at 12 dots a frame, bounced, then down hard */
+#include "rules/hard_down_rules.h"
 } ;
 
 /* What a hit does to an opponent in the air (air_hit_rules) or on the ground, standing or crouching
@@ -227,19 +194,12 @@ typedef struct HIT_RULE {
 } HIT_RULE;
 
 static const HIT_RULE air_hit_rules[] = {
-	/* AIR_HIT_RULES_BEGIN */
-	{ PL_AKUMA          , 0x15, 0, 2, 0xff, 0xff },	/* Akuma Tenma Kuujinkyaku, the light dive j236LK (pl1e_at_kuujin, s_pl1e.c): a hard knockdown */
-	{ PL_HAYATO         , 0x4a, 2, 2, 0xff, 0xff },	/* Hayato's chained attack that knocks away (pl12_at_chain_11, s_pl12.c): a hard knockdown, as on the ground (ground_hit_rules) */
-	{ PL_CAPTAIN_COMMANDO, 0x3c, 2, 2, 0xff, 0xff },	/* Captain Commando's Captain Sword, its last hit (pl38_at_sword_last, shl38_02.c): a hard knockdown after its flight off the screen (the user, 2026-12-14) */
-	/* AIR_HIT_RULES_END */
+#include "rules/air_hit_rules.h"
 	{ 0xff, 0xff, 0, 0, 0xff, 0xff }
 } ;
 
 static const HIT_RULE ground_hit_rules[] = {
-	/* GROUND_HIT_RULES_BEGIN */
-	{ PL_HAYATO         , 0x4a, 2, 2, 0xff, 0xff },	/* Hayato's chained attack that knocks away (pl12_at_chain_11, s_pl12.c): a hard knockdown. The stock game took the ground recovery in the routine of the chain's next attack (chain08_atck), each frame while that ran; the rule gives it on the hit itself (the user, 2026-12-14) */
-	{ PL_CAPTAIN_COMMANDO, 0x3c, 2, 2, 0xff, 0xff },	/* Captain Commando's Captain Sword, its last hit (pl38_at_sword_last, shl38_02.c): a hard knockdown, also on an opponent it lifts off the floor (ATR_DOWN_LIFT) (the user, 2026-12-14) */
-	/* GROUND_HIT_RULES_END */
+#include "rules/ground_hit_rules.h"
 	{ 0xff, 0xff, 0, 0, 0xff, 0xff }
 } ;
 
@@ -337,8 +297,7 @@ typedef struct CATCH_BOUNCE_RULE {
 } CATCH_BOUNCE_RULE;
 
 static const CATCH_BOUNCE_RULE catch_bounce_rules[] = {
-	{ PL_MORRIGAN, pl03_at_throw_p, BOUNCE_PROP_GROUND, 8.00f, 0.0f, 0.0f },	/* Morrigan's ground punch throw (HP) */
-	{ PL_MORRIGAN, pl03_at_throw_k, BOUNCE_PROP_WALL  , 6.50f, 5.0f, 6.5f },	/* Morrigan's ground kick throw (HK): the grip's release */
+#include "rules/catch_bounce_rules.h"
 } ;
 
 static void bounce_clear_motion( Uint8 work_no )
@@ -625,7 +584,6 @@ void pl_bounce_reset_all( void )
 		bounce_state[i].ws_bonus = 0 ;
 		bounce_clear_motion( ( Uint8 )i ) ;
 	}
-	pl_pds_reset_all() ;
 }
 
 void pl_bounce_combo_reset( const PLAYER_WORK *pl_w )

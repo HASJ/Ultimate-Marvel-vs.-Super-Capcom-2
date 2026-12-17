@@ -36,6 +36,7 @@
 #endif
 #include "sha256.h"
 #include "util.h"
+#include "../../../ports/port/include/mvc2_training_api.h" /* MVC2_PATCH_ABI */
 
 static const char *const LIBC[] = {
     "memset", "memcpy", "memmove", "memcmp", "strcpy", "strncpy", "strlen", "strcmp", "strncmp", "strcat",
@@ -235,10 +236,11 @@ static char *make_thunks(const StrList *syms, const char *prefix)
         "        const void* p = api->resolve(mvc2_api_names[i]);", "        if (p == NULL) return NULL;",
         "        mvc2_api_fn[i] = p;", "    }", "    return &dc_program;", "}", "",
         "__declspec(dllexport) const char* mvc2_patch_id(void) {", "    return MVC2_DEFAULT_PATCH_ID;", "}", "",
-        "__declspec(dllexport) int mvc2_patch_abi(void) {",
-        "    return 12;     /* 2: training bridge; 3: get_settings/set_settings; 4: get_snapshot; "
-        "5: dummy bypass/info + char_state; 6: turbo bypass; 7: training menu page; 8: fight rules; 9: the training menu's native side; 10: jukebox; 11: saved training settings; 12: a character's data read again */",
-        "}", "", "__asm__(\".text\\n\"");
+        "__declspec(dllexport) int mvc2_patch_abi(void) {");
+    addp(&t, "    return %d;     /* 2: training bridge; 3: get_settings/set_settings; 4: get_snapshot; "
+         "5: dummy bypass/info + char_state; 6: turbo bypass; 7: training menu page; 8: fight rules; 9: the training menu's native side; 10: jukebox; 11: saved training settings; 12: a character's data read again; 13: the sizes of the structs an entry fills; 14: the training settings' table */",
+         MVC2_PATCH_ABI);
+    ADD(&t, "}", "", "__asm__(\".text\\n\"");
     for (size_t i = 0; i < syms->n; i++) {
         addp(&t, "    \".globl %s%s\\n\"", prefix, syms->v[i]);
         addp(&t, "    \"%s%s:\\n\"", prefix, syms->v[i]);

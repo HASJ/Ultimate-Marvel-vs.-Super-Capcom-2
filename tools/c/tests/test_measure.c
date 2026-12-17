@@ -216,6 +216,193 @@ static void orchestration(void)
     free(dist);
 }
 
+/* ---- stamps (C4 step 1): a STAMP line before a RES row belongs to that row ---- */
+
+static const char stamped_old[] = GEN_RES_MAGIC "\n"
+    "STAMP\tpatch-a\t1111111111111111\taaaaaaaaaaaaaaaa\n"
+    "RES\t00\tnorm_5lp\tOK\t3\t2\t2\t7\t+4\t+3\t\n"
+    "RES\t00\tnorm_5mp\tOK\t6\t4\t4\t16\t-1\t-6\t\n"
+    "STAMP\tpatch-a\t2222222222222222\tbbbbbbbbbbbbbbbb\n"
+    "RES\t05\tnorm_5lp\tOK\t1\t1\t1\t1\t+0\t+0\t\n";
+
+static void stamped_results(void)
+{
+    MeasureResults old = measure_parse_results(stamped_old);
+    CHECK_INT_EQ(old.n, 3);
+    if (old.n == 3) {
+        CHECK_STR_EQ(old.v[0].stamp, "STAMP\tpatch-a\t1111111111111111\taaaaaaaaaaaaaaaa");
+        CHECK(old.v[1].stamp == NULL); /* a stamp belongs to the one row after it */
+        CHECK_STR_EQ(old.v[2].stamp, "STAMP\tpatch-a\t2222222222222222\tbbbbbbbbbbbbbbbb");
+        CHECK_STR_EQ(old.v[1].line, "RES\t00\tnorm_5mp\tOK\t6\t4\t4\t16\t-1\t-6\t");
+    }
+    char *text = measure_render_results(&old);
+    CHECK_STR_EQ(text, stamped_old); /* the stamps come back before their rows, byte for byte */
+    free(text);
+
+    /* an unstamped file read and merged with a stamped one keeps each row's stamp, in either direction */
+    MeasureResults plain = measure_parse_results(old_results);
+    MeasureResults merged = measure_merge_moves(&plain, &old);
+    text = measure_render_results(&merged);
+    CHECK_STR_EQ(text, stamped_old);
+    free(text);
+    measure_results_free(&merged);
+    merged = measure_merge_moves(&old, &plain); /* the unstamped rows are fresh: they replace the stamped ones, stamp too */
+    CHECK_INT_EQ(merged.n, 3);
+    for (size_t i = 0; i < merged.n; i++) CHECK(merged.v[i].stamp == NULL);
+    measure_results_free(&merged);
+
+    /* a whole character measured again replaces the character, and the other characters keep their stamps */
+    MeasureResults fresh = {0};
+    measure_results_set_stamped(&fresh, 0, "norm_5lp", "RES\t00\tnorm_5lp\tOK\t4\t2\t2\t7\t+4\t+3\t",
+                                "STAMP\tpatch-b\t1111111111111111\tcccccccccccccccc");
+    merged = measure_merge_results(&old, &fresh);
+    CHECK_INT_EQ(merged.n, 2);
+    if (merged.n == 2) {  /* the untouched character first, then the fresh rows */
+        CHECK_STR_EQ(merged.v[1].stamp, "STAMP\tpatch-b\t1111111111111111\tcccccccccccccccc");
+        CHECK_STR_EQ(merged.v[0].stamp, "STAMP\tpatch-a\t2222222222222222\tbbbbbbbbbbbbbbbb");
+    }
+    measure_results_free(&merged);
+    /* one move measured again replaces its row and its stamp (even with none), and leaves the character's other rows as they were */
+    measure_results_set(&fresh, 0, "norm_5lp", "RES\t00\tnorm_5lp\tOK\t5\t2\t2\t7\t+4\t+3\t");
+    merged = measure_merge_moves(&old, &fresh);
+    CHECK_INT_EQ(merged.n, 3);
+    if (merged.n == 3) {
+        CHECK(merged.v[0].stamp == NULL);
+        CHECK_STR_EQ(merged.v[0].line, "RES\t00\tnorm_5lp\tOK\t5\t2\t2\t7\t+4\t+3\t");
+        CHECK(merged.v[1].stamp == NULL);
+        CHECK_STR_EQ(merged.v[2].stamp, "STAMP\tpatch-a\t2222222222222222\tbbbbbbbbbbbbbbbb");
+    }
+    measure_results_free(&merged);
+    measure_results_free(&fresh);
+
+    /* the stale classes of character 00: no stamp, the data hash differs (first), the patch id differs, current */
+    MeasureResults classes = {0};
+    measure_results_set(&classes, 0, "a", "RES\t00\ta\tOK");
+    measure_results_set_stamped(&classes, 0, "b", "RES\t00\tb\tOK", "STAMP\tpatch-a\tdddddddddddddddd\tj");
+    measure_results_set_stamped(&classes, 0, "c", "RES\t00\tc\tOK", "STAMP\tpatch-old\tdddddddddddddddd\tj");
+    measure_results_set_stamped(&classes, 0, "d", "RES\t00\td\tOK", "STAMP\tpatch-a\teeeeeeeeeeeeeeee\tj");
+    measure_results_set_stamped(&classes, 0, "e", "RES\t00\te\tOK", "STAMP\tpatch-old\teeeeeeeeeeeeeeee\tj");
+    measure_results_set(&classes, 5, "z", "RES\t05\tz\tOK");
+    MeasureStale stale = measure_stale_count(&classes, 0, "patch-a", "dddddddddddddddd");
+    CHECK_INT_EQ(stale.rows, 5);
+    CHECK_INT_EQ(stale.no_stamp, 1);
+    CHECK_INT_EQ(stale.data_changed, 2);   /* d and e: another data hash, whatever the patch */
+    CHECK_INT_EQ(stale.engine_changed, 1); /* c */
+    CHECK_INT_EQ(stale.current, 1);        /* b */
+    stale = measure_stale_count(&classes, 0, "patch-a", NULL); /* no data file: nothing is "data changed" */
+    CHECK_INT_EQ(stale.data_changed, 0);
+    CHECK_INT_EQ(stale.engine_changed, 2);
+    CHECK_INT_EQ(stale.current, 2);
+    stale = measure_stale_count(&classes, 5, "patch-a", "dddddddddddddddd");
+    CHECK_INT_EQ(stale.rows, 1);
+    CHECK_INT_EQ(stale.no_stamp, 1);
+    measure_results_free(&classes);
+
+    /* the game's BUILD line */
+    char *id = measure_build_id(GEN_RES_MAGIC "\nBUILD\tumvsc2-20000529-abc\nRES\t00\tx\tOK\n");
+    CHECK_STR_EQ(id, "umvsc2-20000529-abc");
+    free(id);
+    CHECK(measure_build_id(GEN_RES_MAGIC "\nRES\t00\tx\tOK\n") == NULL); /* a game that predates it */
+    CHECK(measure_build_id("BUILD\t\n") == NULL);
+
+    measure_results_free(&plain);
+    measure_results_free(&old);
+
+    /* every tracked measured file reads and renders back byte for byte, the stamps of the future included */
+    char *dir = util_path_join(test_root(), "tools/movelist_measured");
+    GenCharIds ids = gen_outputs_char_files(dir, ".txt");
+    CHECK(ids.n > 0);
+    for (size_t i = 0; i < ids.n; i++) {
+        char *path = measure_results_path(dir, ids.v[i]);
+        char *file = util_read_text(path);
+        CHECK(file != NULL);
+        if (file) {
+            MeasureResults rows = measure_parse_results(file);
+            char *again = measure_render_results(&rows);
+            if (strcmp(file, again)) fprintf(stderr, "measured file %s does not render back as it is\n", path);
+            CHECK(!strcmp(file, again));
+            free(again);
+            measure_results_free(&rows);
+        }
+        free(file);
+        free(path);
+    }
+    VEC_FREE(&ids);
+    free(dir);
+}
+
+/* A game that names its patch: its rows get the stamp of the patch, of the character's data file and of the job line; no stamp
+ * without the BUILD line, or when the data file changed while the batch ran. */
+static MeasureBatchResult build_runner(const char *dist, const char *jobs_name, const char *out_name,
+                                       int64_t timeout, void *context)
+{
+    (void)jobs_name;
+    (void)timeout;
+    const char *change = context; /* NULL, or a data file the "game" rewrites during the run */
+    char *out_path = util_path_join(dist, out_name);
+    gen_outputs_write_text(out_path, GEN_RES_MAGIC "\nBUILD\tumvsc2-test\nRES\t00\tnorm_5lp\tOK\t3\t2\t2\t7\t+4\t+3\t\n");
+    free(out_path);
+    if (change) util_write_text(change, "changed");
+    return (MeasureBatchResult){0, util_xstrdup("")};
+}
+
+static void stamped_orchestration(void)
+{
+    char *dist = util_path_join(test_tmp(), "measure_stamp_dist");
+    char *jobdir = util_path_join(dist, "jobs");
+    char *disc = util_path_join(dist, "disc");
+    char *data = util_path_join(disc, "PL00_DAT.BIN");
+    char *ryu = gen_outputs_char_file(jobdir, 0, ".txt");
+    const char job_line[] = "JOB\tnorm_5lp\tNORM\t5LP\tauto\tclose";
+    char *job_file = NULL;
+    StrBuf file;
+    sb_init(&file);
+    sb_printf(&file, GEN_JOB_MAGIC "\nCHAR\t00\tRyu\n%s\n", job_line);
+    gen_outputs_write_text(ryu, file.s);
+    sb_free(&file);
+    CHECK(util_mkdirs(disc) && util_write_text(data, "abc"));
+    int64_t id = 0;
+    GenCharIds ids = {&id, 1, 1};
+    char *job_hash = measure_job_hash(job_line), *want = NULL;
+    StrBuf expect;
+    sb_init(&expect);
+    sb_printf(&expect, "STAMP\tumvsc2-test\tba7816bf8f01cfea\t%s", job_hash);
+    want = sb_take(&expect);
+
+    MeasureRun run = measure_run(&ids, dist, jobdir, 1, 10, build_runner, NULL, NULL, NULL);
+    CHECK_INT_EQ(run.rows.n, 1);
+    if (run.rows.n == 1) CHECK_STR_EQ(run.rows.v[0].stamp, want); /* sha256("abc") starts ba7816bf8f01cfea */
+    CHECK_INT_EQ(strlen(job_hash), 16);
+    measure_run_free(&run);
+
+    run = measure_run(&ids, dist, jobdir, 1, 10, build_runner, data, NULL, NULL);
+    CHECK_INT_EQ(run.rows.n, 1);
+    if (run.rows.n == 1) CHECK(run.rows.v[0].stamp == NULL); /* the data file changed during the run */
+    measure_run_free(&run);
+
+    CHECK(util_write_text(data, "abc"));
+    size_t calls = 0;
+    run = measure_run(&ids, dist, jobdir, 1, 10, fake_runner, &calls, NULL, NULL);
+    CHECK_INT_EQ(run.rows.n, 1);
+    if (run.rows.n == 1) CHECK(run.rows.v[0].stamp == NULL); /* no BUILD line: an older game */
+    measure_run_free(&run);
+
+    DeleteFileA(data);
+    run = measure_run(&ids, dist, jobdir, 1, 10, build_runner, NULL, NULL, NULL);
+    CHECK_INT_EQ(run.rows.n, 1);
+    if (run.rows.n == 1) CHECK(run.rows.v[0].stamp == NULL); /* no data file to vouch for */
+    measure_run_free(&run);
+
+    free(want);
+    free(job_hash);
+    free(job_file);
+    free(ryu);
+    free(data);
+    free(disc);
+    free(jobdir);
+    free(dist);
+}
+
 static void regen_args(void)
 {
     int64_t one[] = {5}, two[] = {5, 0x0a};
@@ -475,8 +662,10 @@ void suite_measure(void)
 {
     jobs_and_batches();
     parsed_and_merged_results();
+    stamped_results();
     summarize();
     orchestration();
+    stamped_orchestration();
     batch_note();
     regen_args();
     measurement_cli();

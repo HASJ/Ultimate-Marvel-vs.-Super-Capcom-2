@@ -1,0 +1,254 @@
+"""Replay the super tag cases (Magneto with Akuma and Ken, and with Strider and Akuma) and the counter tag's timing with the Windows port.
+
+A super tag is an assist button pressed in the middle of the point's hyper combo while that partner is off the
+screen. Every case is one measurement job run by its own game process with `MVC2_GRAV_TRACE`, whose log lines
+(`CTAG`, `TAGFREEZE`, `TAGPORTRAIT`, `TAGCTRL`; src/pl_tag.c) say the frame of each step."""
+
+import argparse
+from datetime import datetime, timezone
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+from time import monotonic
+
+MAGNETO, AKUMA, KEN, STRIDER = "2c", "1e", "27", "05"
+ACT_CHANGE, ACT_NML_ATCK, ACT_JUMP, ACT_SUPER = 28, 20, 2, 29
+TEMPEST = "236+KK"
+SUPER_TAG_FREEZE, SUPER_TAG_RUN = 6, 20
+COUNTER_TAG_FREEZE, COUNTER_TAG_TOTAL = 13, 50
+BAR = 144
+# Level 3 in the gauge: the hyper costs a bar, and the super tag the bar after it.
+SETUP = "probe,mid,gauge_off,noheal,cs:37:{level},seed:1,tail:{tail}"
+WATCH = "p1.act_st,p1.team_no,p1.dm_flag,p1.atck_flag,p1a.be_flag,p1a.act_st,p1a.team_type,p1b.be_flag,p1b.act_st,p1b.team_type,p1.routine_1,p1.vital_new"
+
+
+def read_trace(text):
+    """The probe's rows by tick: P1 and P2 lines as `P1.key`, `P2.key`, the watch line as its own item names."""
+    rows = {}
+    current = None
+    for line in text.splitlines():
+        if line.startswith("PROBE ") and " start " in line:
+            rows = {}
+            current = rows
+        elif line.startswith("PROBE ") and " end " in line:
+            current = None
+        elif current is not None and (row := re.match(r"(P1|P2|W) k=(\d+) (.*)", line)):
+            tick = current.setdefault(int(row[2]), {})
+            for key, value in re.findall(r"([\w.]+)=([\w.-]+)", row[3]):
+                tick[key if row[1] == "W" else f"{row[1]}.{key}"] = value
+    return rows
+
+
+def read_log(text):
+    """The trace lines of the game's log: (name, {field: value}) in order."""
+    log = []
+    for line in text.splitlines():
+        if m := re.search(r"\b(CTAG|TAGFREEZE|TAGPORTRAIT|TAGCTRL) (.*)", line):
+            fields = dict(re.findall(r"(\w+)=(-?\w+)", m[2]))
+            if m[1] == "CTAG":
+                fields["what"] = m[2].split()[1] if len(m[2].split()) > 1 else ""
+            log.append((m[1], fields))
+    return log
+
+
+def costs_of(rows):
+    """The gauge a tick spent, in points, in the order they were spent (P2's line g1 is P1's gauge)."""
+    costs, gauge = [], None
+    for tick in sorted(rows):
+        now = int(rows[tick]["P2.g1"])
+        if gauge is not None and now < gauge:
+            costs.append(gauge - now)
+        gauge = now
+    return costs
+
+
+def points_of(rows):
+    points = []
+    for tick in sorted(rows):
+        if not points or points[-1] != rows[tick]["P1.ch"]:
+            points.append(rows[tick]["P1.ch"])
+    return points
+
+
+def hyper_ticks(rows, slot):
+    """The ticks the hyper combo (act 29) ran: by the point, then by the old point in its slot once the point changed."""
+    return sum(1 for r in rows.values() if r["p1.act_st"] == str(ACT_SUPER) and r["P1.ch"] == MAGNETO
+               or slot and r[f"{slot}.act_st"] == str(ACT_SUPER))
+
+
+def super_tag_facts(rows, log):
+    """What a super tag that happened shows: the tick of the swap, the freeze, the run and the control."""
+    ticks = sorted(rows)
+    swap = next((t for t in ticks if rows[t]["P1.ch"] != MAGNETO), None)
+    fire = [f for name, f in log if name == "CTAG" and f["what"] == "super"]
+    freeze = [f for name, f in log if name == "TAGFREEZE"]
+    control = [f for name, f in log if name == "TAGCTRL" and f.get("super") == "1"]
+    return swap, fire, freeze, control
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("exe", type=Path, help="built Windows mvc2dc.exe")
+    parser.add_argument("patch", type=Path, help="matching signed patch directory")
+    parser.add_argument("disc", type=Path, help="Dreamcast disc files directory")
+    parser.add_argument("out", type=Path, help="new directory for this test run")
+    parser.add_argument("--only", help="comma separated case names")
+    parser.add_argument("--shot-case", help="the case whose ticks are drawn")
+    parser.add_argument("--shot-token", help="the setup token that draws them (shot:<every>:<limit>:<first tick>)")
+    parser.add_argument("--shots", help="MVC2_SHOT value: which of the drawn frames are saved as shot_<n>.bmp, comma separated")
+    args = parser.parse_args()
+    out = args.out.resolve()
+    out.mkdir(parents=True)
+    shutil.copy2(args.exe, out / "mvc2dc.exe")
+    shutil.copy2(args.exe.with_name("SDL3.dll"), out)
+    shutil.copytree(args.patch, out / "patches" / args.patch.name)
+
+    # name: (inputs, setup, partners, P1 character, expectation)
+    after = f"w:65,{TEMPEST},w:60,A1"
+    flash = f"w:65,{TEMPEST},w:20,A1"
+    cases = {
+        "after_flash": (after + ",w:40,h:6:30", SETUP.format(level=3, tail=520), "1e,27", "super", {"points": [MAGNETO, AKUMA], "costs": [BAR, BAR], "walk": True}),
+        "flash": (flash + ",w:40,h:6:30", SETUP.format(level=3, tail=520), "1e,27", "super", {"points": [MAGNETO, AKUMA], "costs": [BAR, BAR], "walk": True}),
+        "strider": (after + ",w:40,h:6:30", SETUP.format(level=3, tail=520), "05,1e", "super", {"points": [MAGNETO, STRIDER], "costs": [BAR, BAR], "walk": True}),
+        "slot_two": (f"w:65,{TEMPEST},w:60,A2,w:40", SETUP.format(level=3, tail=520), "1e,27", "super", {"points": [MAGNETO, KEN], "costs": [BAR, BAR]}),
+        "exact_bar": (after + ",w:40", SETUP.format(level=2, tail=520), "1e,27", "super", {"points": [MAGNETO, AKUMA], "costs": [BAR, BAR], "end_gauge": 0}),
+        "short_meter": (after + ",w:40", SETUP.format(level=1, tail=520), "1e,27", "none", {"points": [MAGNETO], "costs": [BAR]}),
+        "no_tag": (f"w:65,{TEMPEST},w:300", SETUP.format(level=3, tail=520), "1e,27", "none", {"points": [MAGNETO], "costs": [BAR]}),
+        "locked": (after + ",w:10,LP,w:4,HP,w:40", SETUP.format(level=3, tail=520), "1e,27", "locked", {"points": [MAGNETO, AKUMA], "costs": [BAR, BAR]}),
+        "hit": (after + ",w:60", SETUP.format(level=3, tail=520).replace("tail:", "set:146:p2.pos_x:-100,p2at:146:HP:3,tail:"), "1e,27", "hit", {"points": [MAGNETO, AKUMA], "costs": [BAR, BAR]}),
+        "jump": (after + ",w:10,8,w:40", SETUP.format(level=3, tail=520), "1e,27", "jump", {"points": [MAGNETO, AKUMA], "costs": [BAR, BAR]}),
+        "counter_tag": ("w:65,close_in,HP,w:200", "probe,close_in,gauge_off,gauge2:3,p2tag:2:8,seed:1,tail:260", "1e,27", "counter", {}),
+        # P2's super tag: Ryu jumps, lands and throws Shinku Hadoken, then presses his first partner's assist button
+        "super_tag_p2": ("w:400", "probe,mid,gauge_off,noheal,gauge2:3,p2at:5:8:3,p2on:land:0:236+PP|w:70|A1,seed:1,tail:400", "1e,27", "super_p2", {}),
+        # P1's counter tag: P2 is put next to Magneto and hits him, and he tags out of the hit (back + LP+LK)
+        "counter_tag_p1": ("w:300", "probe,mid,gauge_off,noheal,cs:37:3,set:60:p2.pos_x:-100,p2at:60:HP:3,on:hit1:2:h:4:3:LP+LK,seed:1,tail:260", "1e,27", "counter", {}),
+    }
+    only = set(args.only.split(",")) if args.only else None
+    env_base = {**os.environ, "MVC2_FRAMES": "3000", "SDL_WINDOW_ACTIVATE_WHEN_SHOWN": "0",
+                "MVC2_SHOW_TEST_WINDOW": "0", "MVC2_DC_DISC": str(args.disc.resolve()),
+                "MVC2_GRAV_TRACE": "1", "MVC2_MEASURE_WATCH": WATCH}
+    started = monotonic()
+    lines = ["## Results", ""]
+    failed = False
+    results = {}
+    try:
+        for name, (inputs, setup, partners, kind, expect) in cases.items():
+            if only and name not in only:
+                continue
+            if name.startswith("counter_tag"):
+                job = ["MVC2MJOB 1", f"CHAR\t{MAGNETO}\tMagneto", f"JOB\t{name}\tNORM\t{inputs}\tauto\t{setup}"]
+            else:
+                job = ["MVC2MJOB 1", f"CHAR\t{MAGNETO}\tMagneto", f"JOB\t{name}\tHYPER\t{inputs}\tauto\t{setup}"]
+            (out / "jobs.txt").write_text("\n".join(job) + "\n", encoding="ascii")
+            env = {**env_base, "MVC2_MEASURE_P1_PARTNERS": partners, "MVC2_MEASURE_TRACE": str(out / f"{name}.trace")}
+            if args.shot_token and name == args.shot_case:
+                env["MVC2_SHOT"] = args.shots or ""
+                job[-1] += "," + args.shot_token
+                (out / "jobs.txt").write_text("\n".join(job) + "\n", encoding="ascii")
+            subprocess.run([out / "mvc2dc.exe", "--measure-movelist=jobs.txt", "--measure-out=results.txt"],
+                           cwd=out, env=env, creationflags=subprocess.CREATE_NO_WINDOW, check=True, timeout=120)
+            shutil.copy2(out / "mvc2.log", out / f"{name}.log")
+            rows = read_trace((out / f"{name}.trace").read_text(encoding="utf-8"))
+            log = read_log((out / f"{name}.log").read_text(encoding="utf-8", errors="replace"))
+            problems = []
+            note = ""
+            if kind == "counter":
+                fire = [int(f["f"]) for n, f in log if n == "CTAG" and f["what"] == "fire"]
+                freeze = [(int(f["f"]), f["invert"]) for n, f in log if n == "TAGFREEZE"]
+                control = [int(f["f"]) for n, f in log if n == "TAGCTRL" and f.get("super") == "0"]
+                portrait = [f for n, f in log if n == "TAGPORTRAIT"]
+                problems += [] if len(fire) == 1 else [f"counter tag fired {len(fire)} times"]
+                problems += [] if len(freeze) == COUNTER_TAG_FREEZE and all(i == "1" for _, i in freeze) else [f"freeze {freeze}"]
+                problems += [] if fire and control and control[0] - fire[0] == COUNTER_TAG_TOTAL else [f"control {control} after {fire}"]
+                problems += [] if len(portrait) == 1 and portrait[0].get("frames") == str(COUNTER_TAG_FREEZE) else [f"portrait {portrait}"]
+                problems += [] if name != "counter_tag_p1" or len(portrait) != 1 or int(portrait[0]["ch"]) == int(partners.split(",")[0], 16) else [f"portrait of {portrait[0]['ch']}, not {partners.split(',')[0]}"]
+                note = f"fired {fire}, freeze {len(freeze)} frames inverted, control {control[0] - fire[0] if fire and control else None} after, portraits {len(portrait)}."
+            elif kind == "super_p2":
+                fire = [f for n, f in log if n == "CTAG" and f["what"] == "super"]
+                freeze = [f for n, f in log if n == "TAGFREEZE"]
+                control = [int(f["f"]) for n, f in log if n == "TAGCTRL" and f.get("super") == "2"]   # super is the old point's work + 1
+                portrait = [f for n, f in log if n == "TAGPORTRAIT"]
+                problems += [] if len(fire) == 1 and fire[0]["wn"] == "1" else [f"super tags {fire}"]
+                problems += [] if len(freeze) == SUPER_TAG_FREEZE and all(f["invert"] == "0" for f in freeze) else [f"freeze {len(freeze)}"]
+                wait = control[0] - int(fire[0]["f"]) if fire and control else None
+                problems += [] if wait == SUPER_TAG_FREEZE + SUPER_TAG_RUN else [f"control {control} after {fire}"]
+                problems += [] if len(portrait) == 1 and portrait[0].get("frames") == str(SUPER_TAG_FREEZE) and int(portrait[0]["wn"]) % 2 == 1 else [f"portrait {portrait}"]
+                note = f"P2's super tag fired {len(fire)} time, freeze {len(freeze)} frames not inverted, control {wait} after, portraits {len(portrait)} on P2's works."
+            else:
+                points, costs = points_of(rows), costs_of(rows)
+                swap, fire, freeze, control = super_tag_facts(rows, log)
+                problems += [] if points == expect["points"] else [f"points {points}"]
+                problems += [] if costs == expect["costs"] else [f"costs {costs}"]
+                if "end_gauge" in expect:
+                    end = int(rows[max(rows)]["P2.g1"])
+                    problems += [] if end == expect["end_gauge"] else [f"gauge at the end {end}"]
+                if kind == "none":
+                    problems += [] if not freeze else [f"freeze {len(freeze)}"]
+                    note = f"points {points}, gauge costs {costs}, no freeze."
+                else:
+                    ticks = sorted(rows)
+                    problems += [] if len(freeze) == SUPER_TAG_FREEZE and all(f["invert"] == "0" for f in freeze) else [f"freeze {len(freeze)}"]
+                    wait = int(control[0]["f"]) - int(fire[0]["f"]) if fire and control else None
+                    # a jump can take two player moves in one frame (move_again_flag), so the lock ends a frame early
+                    if kind == "hit":
+                        # a hit ends the lock early: the log line says the fighter was in damage (r1 3) with frames to go
+                        problems += [] if wait is not None and wait < SUPER_TAG_FREEZE + SUPER_TAG_RUN and control[0]["r1"] == "3" else [f"control {control} after {fire}"]
+                    else:
+                        problems += [] if len(fire) == 1 and wait is not None and SUPER_TAG_FREEZE + SUPER_TAG_RUN - (1 if kind == "jump" else 0) <= wait <= SUPER_TAG_FREEZE + SUPER_TAG_RUN else [f"control {control} after {fire}"]
+                    portrait = [f for n, f in log if n == "TAGPORTRAIT"]
+                    problems += [] if len(portrait) == 1 and portrait[0].get("frames") == str(SUPER_TAG_FREEZE) else [f"portrait {portrait}"]
+                    # the portrait is the incoming fighter's own: the partner that became the point
+                    problems += [] if len(portrait) != 1 or len(points) < 2 or int(portrait[0]["ch"]) == int(points[1], 16) else [f"portrait of {portrait[0]['ch']}, not {points[1]}"]
+                    # the partner is the point from the swap: in N_CHANGE until the control, hittable, then standing
+                    run = [t for t in ticks if swap is not None and swap <= t < swap + SUPER_TAG_FREEZE + SUPER_TAG_RUN]
+                    problems += [] if kind in ("jump", "hit") or all(rows[t]["p1.act_st"] == str(ACT_CHANGE) for t in run) else ["not running the whole time"]
+                    problems += [] if kind == "hit" or all(rows[t]["p1.dm_flag"] == "-128" for t in run[SUPER_TAG_FREEZE:]) else ["not hittable"]
+                    after_run = swap + SUPER_TAG_FREEZE + SUPER_TAG_RUN if swap is not None else None
+                    if kind == "locked":
+                        problems += [] if all(rows[t]["p1.act_st"] != str(ACT_NML_ATCK) for t in run) else ["attacked while locked"]
+                    if kind == "hit":
+                        hurt = [t for t in run if rows[t]["p1.routine_1"] == "3" and int(rows[t]["p1.vital_new"]) < 200]
+                        problems += [] if hurt else ["not hit during the run"]
+                    if kind == "jump":
+                        problems += [] if any(rows[t]["p1.act_st"] in ("2", "3") for t in run) else ["no jump during the run"]
+                    x = [float(rows[t]["P1.x"]) for t in run[SUPER_TAG_FREEZE:]]
+                    ran = abs(x[-1] - x[0]) if x else 0.0
+                    problems += [] if kind in ("jump", "hit") or ran > 100 else [f"ran only {ran:.1f}"]
+                    if expect.get("walk") and after_run is not None:
+                        walked = abs(float(rows[ticks[-1]]["P1.x"]) - float(rows[after_run]["P1.x"]))
+                        problems += [] if walked > 20 else [f"stuck after the control ({walked:.1f})"]
+                    # the old point finishes its hyper combo and leaves
+                    slot = "p1a" if rows[ticks[-1]]["P1.ch"] == partners.split(",")[0] else "p1b"
+                    magneto = [t for t in ticks if swap is not None and t >= swap]
+                    finish = next((t for t in magneto if rows[t][f"{slot}.act_st"] != str(ACT_SUPER)), None)
+                    left = next((t for t in magneto if rows[t][f"{slot}.be_flag"] == "0"), None)
+                    still = rows[swap][f"{slot}.team_type"] if swap is not None else None
+                    problems += [] if kind == "hit" or still == "8" and finish and left and left - finish >= 120 else [f"old point team_type {still}, finished at {finish}, left at {left}"]
+                    note = (f"points {points}, gauge costs {costs}, freeze {len(freeze)} frames not inverted, control "
+                            f"{wait} frames after the tag, ran {ran:.1f} dots, hyper combo {hyper_ticks(rows, slot)} ticks, "
+                            f"old point's hyper ends at tick {finish}, it leaves at tick {left}.")
+            results[name] = (rows, log)
+            failed |= bool(problems)
+            lines.append(f"- {name} {'failed' if problems else 'passed'}. {note}" + (f" Problems: {problems}." if problems else ""))
+        if not only or {"after_flash", "no_tag"} <= only:
+            a, b = hyper_ticks(results["after_flash"][0], "p1a"), hyper_ticks(results["no_tag"][0], None)
+            same = a - b == SUPER_TAG_FREEZE
+            failed |= not same
+            lines.append(f"- hyper_finishes {'passed' if same else 'failed'}. The hyper combo runs {a} ticks with the super tag and {b} without it: "
+                         f"the difference is the freeze ({SUPER_TAG_FREEZE}).")
+    except (OSError, subprocess.SubprocessError, KeyError, ValueError, IndexError) as error:
+        failed = True
+        lines.append(f"- Game or trace failed with {type(error).__name__}: {error}.")
+        print(error)
+    finally:
+        lines.extend(["", "## Run metadata", "", f"- UTC {datetime.now(timezone.utc).isoformat()}",
+                      f"- Duration {monotonic() - started:.2f} s", f"- Patch {args.patch.name}"])
+        (out / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        print("\n".join(lines))
+    return int(failed)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

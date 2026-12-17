@@ -21,7 +21,7 @@
  },
  "02:sp_sonic:HP": {
   "cause": "The startup and recovery differ as in the LP row: the attacking shot shl02_00 leaves on the cg_prm frame at call 12, not on the cg_type flash at tick 6 the model takes (12 against 6, recovery 22 against 28). The advantages depend on the distance: the job holds back for 50 ticks before the input (charge_back:50), so Guile walks back from the 120 gap at 768/256 dots a tick, and the HP shot flies DOT_X(5.0) a tick. The measured +27 and +21 put its contact at tick 33 on the hit pass and tick 34 on the block pass, about 22 ticks after it leaves, where the model puts the hit on the spawn tick.",
-  "source": "src/s_pl02.c:1211-1222; src/shl02_00.c:63-65,88-89; src/chrmove.c:8; src/pl_sub.c:836-846; tools/movelist_measure_jobs.txt:116; ports/port/training/training_measure.c:1020-1023; src/dc/training_api.c:16",
+  "source": "src/s_pl02.c:1211-1222; src/shl02_00.c:63-65,88-89; src/chrmove.c:8; src/pl_sub.c:836-846; tools/movelist_measure_jobs.txt:116; ports/port/training/training_measure_setup.c (tm_reset_and_setup, the charge_back: token); src/dc/training_api.c:16",
   "kind": "situational"
  },
  "02:sp_sonic:LP": {

@@ -1,7 +1,7 @@
 {
  "31:norm_5hp": {
   "cause": "Spiral's 5HP re-arms pl31_at_stand_hp_2 on cg_type rows and ATCK_STAND_HP on cg_prm rows, inside a branch on maxspeed_flag that the model's reader does not follow, so it counts one hit. On hit the last hit is the 0x1a hit at tick 32, which gives -5. On block the box of row 10 (box 35, attack box at y -80) passes over Ryu's crouch guard, so the last block is the ATCK_STAND_HP hit at tick 28 with 14 ticks of blockstun: 34 ticks remain and the result is -20.",
-  "source": "src/s_pl31.c:768-798; include/pl31_def.h:26; include/pl_work.h:571; src/dc/training_api.c:16,112,120; ports/port/training/training_measure.c:1927-1929; ports/port/training/training_dummy.c:495-502; src/pl_dmg.c:716-729; src/hit.c:64; src/hit.c:230-261; include/pl_def.h:22-26; tools/move_editor/frame_data.py:1129-1184",
+  "source": "src/s_pl31.c:768-798; include/pl31_def.h:26; include/pl_work.h:571; src/dc/training_api.c:16,112,120; ports/port/training/training_measure.c (tm_run_pass, the guard option of the pass); ports/port/training/training_dummy.c:495-502; src/pl_dmg.c:716-729; src/hit.c:64; src/hit.c:230-261; include/pl_def.h:22-26; tools/move_editor/frame_data.py:1129-1184",
   "kind": "situational"
  },
  "31:sp_stampede:*": {

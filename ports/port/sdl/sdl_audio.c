@@ -15,6 +15,7 @@
 #include "menu_sdl.h"
 
 #include "naomi_host.h"
+#include "../env/host_env.h"
 #include "snd.h"
 
 #if defined(MVC2_SDL3) && defined(_WIN32)
@@ -93,7 +94,7 @@ static void wav_write(const int16_t* s, int n) {
     static int tried;
     if (!tried) {
         tried = 1;
-        if (getenv("MVC2_WAV") != NULL && (wav = fopen(getenv("MVC2_WAV"), "wb")) != NULL) {
+        if (host_env_str("MVC2_WAV") != NULL && (wav = fopen(host_env_str("MVC2_WAV"), "wb")) != NULL) {
             wav_header();
         }
     }
@@ -464,8 +465,8 @@ void sdl_audio_open(void) {
     }
 #ifdef MVC2_SDL3
     SDL_SetHint(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES, "512");
-    if (getenv("MVC2_DEVWAV") != NULL) {
-        devwav = fopen(getenv("MVC2_DEVWAV"), "wb");
+    if (host_env_str("MVC2_DEVWAV") != NULL) {
+        devwav = fopen(host_env_str("MVC2_DEVWAV"), "wb");
     }
     now_named = config_get("audio_device") != NULL;
     snprintf(now_name, sizeof now_name, "%s", now_named ? config_get("audio_device") : "");
@@ -496,7 +497,7 @@ void sdl_audio_close(void) {
         wav = NULL;
     }
     if (dev) {
-        if (getenv("MVC2_SNDDBG") != NULL) {
+        if (host_env_str("MVC2_SNDDBG") != NULL) {
             host_log("audio: %d frames played at %d Hz, %d dropped, %d ran dry, %d waited, queue %.2f to %.2f "
                     "frames (%.2f at the end)", played, dev_rate, dropped, dry, waited, lo, hi, level);
 #ifdef EXCLUSIVE
@@ -663,7 +664,7 @@ void sdl_audio_frame(void) {
         faded = 0;
         if (reopened) {
             reopened = 0;
-        } else if (dry++ > 0 && getenv("MVC2_SNDDBG") != NULL) {
+        } else if (dry++ > 0 && host_env_str("MVC2_SNDDBG") != NULL) {
             host_log("audio: ran dry after %d frames", played);
         }
     } else if (frames > 4 * target) {

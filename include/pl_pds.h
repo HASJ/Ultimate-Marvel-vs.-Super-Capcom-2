@@ -29,7 +29,7 @@
 #define PDS_INST_MORRIGAN_MIRROR	9	/* Morrigan's Mirror Image (the mod's): PL03_MIRROR's on */
 #define PDS_INST_SHUMA_CHAOS		10	/* Shuma-Gorath's power-up after Chaos Dimension: power_step */
 
-#define PDS_LOST_EXEMPT	0x40	/* in pds_lost only: the use was past its free ones and an exempt install kept its properties */
+#define PDS_LOST_EXEMPT	0x40	/* in the slot's lost field only: the use was past its free ones and an exempt install kept its properties */
 
 /* a move the combo on a fighter has used, for the training display */
 typedef struct PDS_SLOT_INFO {

@@ -540,8 +540,7 @@ static bool prelude_and_page(const char *root, int64_t cid, bool want_page)
         if (ok) gen_page_free(&page);
         free(error);
     }
-    for (size_t i = 0; i < bounce.n; i++) free(bounce.v[i].comment);
-    VEC_FREE(&bounce);
+    c_data_bounce_rules_free(&bounce);
     frame_data_map_free(&ref_damage);
     return ok;
 }
@@ -768,6 +767,7 @@ static void copy_inputs(const char *to_root)
 {
     copy_glob(test_root(), to_root, "src", "*.c");
     copy_glob(test_root(), to_root, "src/dc", "*.c");
+    copy_glob(test_root(), to_root, "src/rules", "*.h"); /* the rows of the rule tables, included in the engine files */
     copy_glob(test_root(), to_root, "include", "*.h");
     copy_one(test_root(), to_root, "ports/build-dist/disc/PL00_DAT.BIN");
     copy_one(test_root(), to_root, "ports/build-dist/disc/PL05_DAT.BIN");

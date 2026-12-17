@@ -9,6 +9,7 @@
 
 #include "host_cache.h"
 #include "frame_log.h"
+#include "../env/host_env.h"
 #include "naomi_host.h"
 #include "nl_port.h"
 #include "prof.h"
@@ -596,7 +597,7 @@ static struct {
 static int tex_skip(void) {
     static int on = -1;
     if (on < 0) {
-        const char* e = getenv("MVC2_TEX_SKIP");
+        const char* e = host_env_str("MVC2_TEX_SKIP");
         on = e == NULL || strcmp(e, "0") != 0;
     }
     return on;
@@ -632,7 +633,7 @@ static uint32_t kept_back, kept_told;
 
 static int keep_freed(void) {
     if (keep_on < 0) {
-        const char* e = getenv("MVC2_TEX_KEEP_FREED");
+        const char* e = host_env_str("MVC2_TEX_KEEP_FREED");
         keep_on = e != NULL && strcmp(e, "0") != 0;
         if (keep_on) {
             host_log("textures: small ones the game frees kept, for the same source loaded again (MVC2_TEX_KEEP_FREED)");
@@ -681,7 +682,7 @@ static int may_wait(const NL_TEX* t, int type, int w, int h, size_t n) {
 #else
     static int on = -1;
     if (on < 0) {
-        const char* e = getenv("MVC2_TEX_LATER");
+        const char* e = host_env_str("MVC2_TEX_LATER");
         on = e != NULL ? atoi(e) != 0 : nl_tex_later;
     }
     return on && n != 0 && texels_made(type, w, h) && drawn - t->used >= RETIRE_FRAMES;

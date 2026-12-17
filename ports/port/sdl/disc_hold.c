@@ -29,6 +29,7 @@
 #endif
 
 #include "naomi_host.h"
+#include "../env/host_env.h"
 #include "disc_hold.h"
 
 #define STEP (1u << 20)             /* bytes a read */
@@ -353,7 +354,7 @@ static void* fill_main(void* arg) {
 #endif
 
 void disc_hold_start(const char* disc_path) {
-    const char* e = getenv("MVC2_DC_HOLD");
+    const char* e = host_env_str("MVC2_DC_HOLD");
     if ((e != NULL && atoi(e) == 0) || (running && strcmp(dir, disc_path) == 0)) {
         return;
     }

@@ -317,6 +317,18 @@ static inline void app_test_shared_end(void)
     else app_test_shared_forget_history(app);
 }
 
+/* A check the rest of the test depends on: when it fails, the test ends the way a normal end does (app_test_shared_end) and
+ * returns. Not for a suite that ends its tests in another way (test_app_balance_doc.c, test_app_nav.c keep their own). */
+#define APP_TEST_REQUIRE(cond)     \
+    do {                           \
+        bool ok_ = (cond);         \
+        CHECK(ok_);                \
+        if (!ok_) {                \
+            app_test_shared_end(); \
+            return;                \
+        }                          \
+    } while (0)
+
 /* A test that pointed the shared editor at a fixture repository (app->repo_root, the backup manager) puts back the
  * real one, test_root(), and the next get reloads the character from it. */
 static inline void app_test_rebind_root(App *app)

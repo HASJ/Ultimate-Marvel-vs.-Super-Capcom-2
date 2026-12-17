@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "sdl_front.h"
+#include "../env/host_env.h"
 #include "naomi_host.h"
 #include "naomi_input.h"
 #include "rd.h"
@@ -16,7 +17,7 @@
 #include "training_keys.h"
 #include "playback.h"
 #include "replay.h"
-#include "ggpo_glue.h"
+#include "net_session.h"
 #include "mvc2_training_api.h"
 #include "frame_meter.h"
 #include "input_display.h"
@@ -63,7 +64,7 @@ static int parse_on(const char* v) {
 void training_displays_init(void) {
     int i;
     if (!td_inited) {
-        const char* env = getenv("MVC2_DISPLAYS");
+        const char* env = host_env_str("MVC2_DISPLAYS");
         for (i = 0; i < TD_COUNT; i++) {
             td_enabled[i] = !td_persist ? 0 : parse_on(config_get(td_cfg_keys[i]));
         }
@@ -164,7 +165,16 @@ static int fetch_snapshot(MVC2_TRAINING_SNAPSHOT* out) {
     if (api == NULL || api->get_snapshot == NULL || !displays_mode_allowed()) {
         return 0;
     }
-    return api->get_snapshot(out) != 0;
+    if (!api->get_snapshot(out)) {
+        return 0;
+    }
+    /* the loops that draw read out->boxes up to box_count: a count the patch filled wrong must not run past the array */
+    if (out->box_count < 0) {
+        out->box_count = 0;
+    } else if (out->box_count > MVC2_TR_MAX_BOXES) {
+        out->box_count = MVC2_TR_MAX_BOXES;
+    }
+    return 1;
 }
 
 void training_displays_tick(void) {

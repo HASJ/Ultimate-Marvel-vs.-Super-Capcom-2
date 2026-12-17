@@ -15,9 +15,9 @@
  *
  * Dict fields: a Python dict keyed by str is a StrMap (insertion order kept). A dict keyed by int is an
  * IntStrMap, and a dict keyed by (int, int) is a vector of PairIntList, both in insertion order and
- * searched linearly (they hold under a few hundred entries). A saver writes with write_text, so its file
- * comes out with \r\n line ends, as the Python's does on Windows; the savers of src/pl_com.c's marked regions
- * (c_data_save_cancel_rules, c_data_save_rbeat_rules) keep the line ends the file has instead. */
+ * searched linearly (they hold under a few hundred entries). A saver writes with the line ends its file has now
+ * (CRLF when the file holds a CR, else LF; a new file gets LF), so a Save in a tree that holds LF changes no byte
+ * but its own. */
 #ifndef MVC2TOOLS_C_DATA_H
 #define MVC2TOOLS_C_DATA_H
 
@@ -112,7 +112,7 @@ typedef struct {
 } WhiffGaugeEntry;
 
 /* What a hit does to an opponent in the air, or to one on the ground, where that differs from its hit row, for one
- * version of its move: a row of air_hit_rules or of ground_hit_rules (src/pl_bounce.c). */
+ * version of its move: a row of air_hit_rules or of ground_hit_rules (src/rules/air_hit_rules.h, src/rules/ground_hit_rules.h). */
 typedef struct {
     int64_t on;     /* the version has such a row */
     int64_t down;   /* 0 the hit row's own reaction, 1 a soft knockdown, 2 a hard one */
@@ -120,7 +120,7 @@ typedef struct {
     int64_t vector, power;
 } BounceAir;
 
-/* A hit row's rules in src/pl_bounce.c: its bounce (a row of bounce_rules; prop 0: none), what it does to an
+/* A hit row's rules (src/rules/bounce_rules.h, air_hit_rules.h, ground_hit_rules.h): its bounce (a row of bounce_rules; prop 0: none), what it does to an
  * opponent in the air (air_hit_rules), for the light version of its move (air[0]) and the heavy (air[1]), and the same
  * for an opponent on the ground, standing or crouching (ground_hit_rules: ground[0] and ground[1]). An entry has at
  * least one of the three (c_data_bounce_rule_has_hit_rule says whether it has one of the last two). */
@@ -129,9 +129,9 @@ typedef struct {
     double height;
     char *comment;
     BounceAir air[2];
-    char air_note[160]; /* the comment of its air_hit_rules rows */
+    char *air_note; /* the comment of its air_hit_rules rows (malloc'ed, NULL: none) */
     BounceAir ground[2];
-    char ground_note[160]; /* the comment of its ground_hit_rules rows */
+    char *ground_note; /* the comment of its ground_hit_rules rows (malloc'ed, NULL: none) */
 } BounceRule;
 typedef VEC(BounceRule) BounceVec;
 
@@ -153,7 +153,7 @@ typedef struct {
 } CancelRule;
 typedef VEC(CancelRule) CancelVec;
 
-/* a row of rbeat_rules[] (src/pl_com.c): it overrides RBEAT_DEFAULT_PCT for one character */
+/* a row of rbeat_rules[] (src/rules/rbeat_rules.h): it overrides RBEAT_DEFAULT_PCT for one character */
 typedef struct {
     int64_t pl_type;
     int64_t pct; /* 1..100: the hits after a reverse beat do pct percent; 0: reverse beat off */
@@ -161,14 +161,14 @@ typedef struct {
 } RbeatRule;
 typedef VEC(RbeatRule) RbeatVec;
 
-/* a row of chain_off_rules[] (src/pl_com.c): the character's chains are off (its chain_tbl is never used) */
+/* a row of chain_off_rules[] (src/rules/chain_off_rules.h): the character's chains are off (its chain_tbl is never used) */
 typedef struct {
     int64_t pl_type;
     char *comment;
 } ChainOffRule;
 typedef VEC(ChainOffRule) ChainOffVec;
 
-/* a row of nml_from_rules[] (src/pl_com.c): the target normal tgt (NML_TGT), pressed with a stick class in dirs, may
+/* a row of nml_from_rules[] (src/rules/nml_from_rules.h): the target normal tgt (NML_TGT), pressed with a stick class in dirs, may
  * be cancelled into from src (an atck_no); a target with rows takes a cancel only from a listed source */
 typedef struct {
     int64_t pl_type, tgt, dirs, src;
@@ -248,6 +248,9 @@ typedef VEC(WhiffGaugeEntry) WhiffVec;
 typedef struct {
     int64_t char_id;
     char *header_comment;
+    /* The text inside the leading comment of data/hit_XX.c, frame_boxXX.c and hit_dtXX.c, as c_data_load_character reads
+     * it (the explanatory header of the file). Its saver writes it back as it is; "" or NULL: the fixed header. */
+    char *hit_header, *frame_box_header, *hit_dt_header;
     VEC(SprPrm) spr_prm;
     StrList char_tbl;
     StrMap group_tables; /* str -> StrList * (the table's targets) */
@@ -287,6 +290,8 @@ HitDataVec c_data_hit_data_copy(const HitData *v, size_t n);
 void c_data_hit_data_free(HitDataVec *v);
 BounceVec c_data_bounce_rules_copy(const BounceRule *v, size_t n);
 void c_data_bounce_rules_free(BounceVec *v);
+/* frees the three strings of one rule (comment, air_note, ground_note), not the struct */
+void c_data_bounce_rule_free_text(BounceRule *r);
 CancelVec c_data_cancel_rules_copy(const CancelRule *v, size_t n);
 void c_data_cancel_rules_free(CancelVec *v);
 IntVec c_data_intvec_copy(const int64_t *v, size_t n);
@@ -393,6 +398,11 @@ bool c_data_pds_equal(const PdsData *a, const PdsData *b);
 /* parse_chain_tables: name -> IntVec * (4 values), in insertion order. */
 void c_data_parse_chain_tables(const char *root, int64_t char_id, StrMap *out);
 void c_data_free_chain_tables(StrMap *m);
+
+/* NULL, or why a comment cannot be written into a source region or a data file: it holds a comment end, a control
+ * character or a byte above 0x7f. A backslash is fine (the writers escape it). The savers die with that reason and the
+ * row's character before they write the file; NULL is no comment. */
+const char *c_data_comment_problem(const char *text);
 
 /* ---- the C writers ---- */
 

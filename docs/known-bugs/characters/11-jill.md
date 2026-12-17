@@ -34,7 +34,7 @@
 - Sources: GameFAQs 10322 (Iceman guide, "Guard breaking is an engine exploit"); wiki Jill (sections 3 and 4); GameFAQs 9003 ReCharredSigh (line 2813, as relayed, not tested).
 - Versions in the sources: not stated.
 - Cause: the original rule that an air attack or air special spent the fighter's air guard until landing (`jump_atck_ck`, `src/pl_act.c:1051-1057`), and an incoming fighter having no guard on landing.
-- In our build: no. `jump_guard_ck` (`src/pl_act.c:1041-1045`) returns 1 always, and `pl_entry_land_ck` (`src/pl_main.c:1353`) gives 8 frames of auto guard to an incoming fighter on landing.
+- In our build: no. `jump_guard_ck` (`src/pl_act.c:1041-1045`) returns 1 always, and `pl_entry_land_ck` (`src/pl_main.c:1187`) gives 8 frames of auto guard to an incoming fighter on landing.
 - The mod today: system.md, Guard ("No limit of one air guard per normal jump"; "No unblockable incoming setups").
 - Fix idea: none.
 - Recommendation: **covered**: the mod's guard rules. (Open: the corner Grenade Launcher set-up also works by plain block stun; that is a trap, not a guard break.)

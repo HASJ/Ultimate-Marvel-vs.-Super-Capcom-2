@@ -39,6 +39,11 @@ typedef struct MVC2_MATCH_INFO {
                                    (no card) only go on without saving */
 } MVC2_MATCH_INFO;
 
+/* pinned like the training structs (the layout rule in mvc2_training_api.h): it grew by appended bytes before the rule
+   (has_home_mode, has_carry, r_no_*), which the host copes with by clearing it before each call. A byte added now
+   is a change of a layout a newer patch would write into an older exe's struct: it needs a new entry. */
+_Static_assert(sizeof(MVC2_MATCH_INFO) == 39, "MVC2_MATCH_INFO never changes (see mvc2_training_api.h)");
+
 /* the state a local versus match carries in from the one before it, which a canonical start would lose: the options
    (round time, speed, the button config), each side's versus record (wins, losses, draws, the wins in a row), and a
    rematch picked at the prompt after the fight (the last select's teams and stage). The game owns the bytes; the host stores them in the replay and gives them back after the same canonical start */

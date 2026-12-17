@@ -4,9 +4,10 @@
  * A Save writes, in this order: PLxx_DAT.BIN when it is installed, the four data files of the character
  * (data/char_xx.c, frame_boxxx.c, hit_xx.c, hit_dtxx.c: every Save makes them again from the editor's character data,
  * edited or not), the file of each edited special's on-whiff entry, src/pl_act.c when the normals' on-whiff table is
- * edited, src/pl_bounce.c when a bounce rule is, src/pl_com.c when a cancel, reverse beat, chains or From rule is, each
- * file the staged source edits change (src_stage_backup_files), and the character's movelist overrides file when an
- * override is edited.
+ * edited, and the file of each region of an edited rule table (src/rules/NAME.h, the row file of the table; listed once
+ * for all the tables, with the engine files, in lib/src_regions.h and app_areas.h), each file the
+ * staged source edits change (src_stage_backup_files), and the character's movelist overrides file when an override is
+ * edited.
  *
  * Outside changes (a git pull, another tool, a hand edit): app_baseline_settle compares the disk with the saved baseline
  * (app_baseline_drift, app_undo.c). A changed file that neither the pending edits nor the caller's extra list writes is
@@ -17,6 +18,7 @@
  * line. Text is never merged and an outside change is never written over. While drafts are on (app_drafts.c) the
  * refusal adds that the unsaved changes of the other files come back after the Reload, from the draft. */
 #include "app.h"
+#include "app_areas.h"
 
 #include <stdarg.h>
 #include <stdlib.h>
@@ -78,12 +80,9 @@ StrList app_save_targets(const App *app, const char *root)
         const char *fp = app->edited_whiffs.v[i].entry ? app->edited_whiffs.v[i].entry->file_path : NULL;
         if (fp && !in_list(&files, fp)) strlist_push(&files, fp);
     }
-    static const char *const srcs[4] = {"src\\pl_act.c", "src\\pl_bounce.c", "src\\pl_com.c", "src\\pl_pds.c"};
-    const bool dirty[4] = {app->normal_whiff_dirty, app->bounce_dirty,
-                           app->cancel_dirty || app->rbeat_dirty || app->chain_dirty || app->from_dirty, app->pds_dirty};
-    for (int i = 0; i < 4; i++) {
-        if (!dirty[i]) continue;
-        char *p = util_path_join(root, srcs[i]);
+    for (int i = 0; i < SRC_FILE_COUNT; i++) { /* Save's order: a file is written when any table of it is edited */
+        if (!app_areas_file_dirty(app, (SrcFileId)i)) continue;
+        char *p = util_path_join(root, src_files[i].back);
         if (!in_list(&files, p)) strlist_push(&files, p);
         free(p);
     }
@@ -170,11 +169,9 @@ static void kinds_writing(const App *app, const char *rel, bool kinds[APP_CH_KIN
     bool is_data = util_startswith(rel, "ports/build-dist/disc/");
     for (int i = 0; i < 4; i++) is_data |= app_same_path(rel, data[i]);
     if (is_data) kinds[APP_CH_FRAME] = kinds[APP_CH_BOX] = kinds[APP_CH_BOX_SET] = kinds[APP_CH_HIT_ROW] = true;
-    if (app_same_path(rel, "src/pl_bounce.c")) kinds[APP_CH_BOUNCE] = true;
-    if (app_same_path(rel, "src/pl_com.c"))
-        kinds[APP_CH_CANCEL] = kinds[APP_CH_RBEAT] = kinds[APP_CH_CHAINS] = kinds[APP_CH_FROM] = true;
-    if (app_same_path(rel, "src/pl_pds.c")) kinds[APP_CH_PDS] = true;
-    if (app_same_path(rel, "src/pl_act.c")) kinds[APP_CH_GAUGE] = true;
+    int file = app_src_file_of(rel);
+    for (int i = 0; file >= 0 && i < APP_AREA_COUNT; i++)
+        if (app_area_in_file(&app_areas[i], (SrcFileId)file)) kinds[app_areas[i].kind] = true;
     if (app_same_path(rel, ov)) kinds[APP_CH_MOVELIST] = true;
     for (size_t i = 0; app->src_stage && i < app->src_stage->touched.n; i++)
         if (app_same_path(rel, app->src_stage->touched.v[i])) kinds[APP_CH_SOURCE] = true;

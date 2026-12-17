@@ -8,5 +8,5 @@
 - Magnetic Blast
   - [ ] Add 3f airdash cancellable window 2f after the projectile has been launched
 - 5HP
-  - [x] Wall bounce on hit, only against an airborne opponent (`bounce_rules[]` with `need_air`, `src/pl_bounce.c`)
+  - [x] Wall bounce on hit, only against an airborne opponent (`bounce_rules[]` with `need_air`, `src/rules/bounce_rules.h`)
     - A grounded opponent takes its launch as before

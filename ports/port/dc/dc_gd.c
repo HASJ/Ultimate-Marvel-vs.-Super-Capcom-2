@@ -13,6 +13,7 @@
 #include <string.h>
 #include <sys/stat.h>
 
+#include "../env/host_env.h"
 #include "naomi_host.h"
 #include "naomi_state.h"
 #include "prof.h"
@@ -97,7 +98,7 @@ static struct {
 static unsigned req_seek(void) {
     static int seek = -1;
     if (seek < 0) {
-        const char* e = getenv("MVC2_GD_SEEK");
+        const char* e = host_env_str("MVC2_GD_SEEK");
         seek = e != NULL && atoi(e) >= 0 ? atoi(e) : GD_SEEK;
         if (seek != GD_SEEK) {
             host_log("gd: a requested read's first byte %d frames after it is asked for (MVC2_GD_SEEK)", seek);
@@ -212,15 +213,15 @@ int dc_gd_open(const char* disc_path) {
     snprintf(root, sizeof root, "%s", disc_path);
     host_tex_source = sum_check;
 #ifdef GD_READER
-    trace = getenv("MVC2_TRACE_GD") != NULL;
+    trace = host_env_str("MVC2_TRACE_GD") != NULL;
 #endif
 #ifdef GD_READER
-    if (!dc_image_mounted() && (getenv("MVC2_GD_LATER") == NULL || atoi(getenv("MVC2_GD_LATER")) != 0)) {
+    if (!dc_image_mounted() && (host_env_str("MVC2_GD_LATER") == NULL || atoi(host_env_str("MVC2_GD_LATER")) != 0)) {
         list_folder();
     }
 #endif
 #if defined(__PSP__)
-    if (getenv("MVC2_GD_OPEN_TEST") != NULL && atoi(getenv("MVC2_GD_OPEN_TEST")) != 0) {
+    if (host_env_str("MVC2_GD_OPEN_TEST") != NULL && atoi(host_env_str("MVC2_GD_OPEN_TEST")) != 0) {
         open_test();
     }
 #endif
@@ -285,7 +286,7 @@ static uint32_t stage_bytes;
 
 static int gd_async(void) {
     if (async_on < 0) {
-        async_on = getenv("MVC2_GD_ASYNC") != NULL && atoi(getenv("MVC2_GD_ASYNC")) != 0 && host_frame_us == 0;
+        async_on = host_env_str("MVC2_GD_ASYNC") != NULL && atoi(host_env_str("MVC2_GD_ASYNC")) != 0 && host_frame_us == 0;
         if (async_on) {
             host_log("gd: the game's requested reads done on another thread (MVC2_GD_ASYNC), in the game's memory %u "
                      "frames after they are asked for and the rest at %u KB a second", req_seek(), GD_RATE >> 10);
@@ -381,7 +382,7 @@ static unsigned opened_n;
 
 static int gd_ahead(void) {
     if (ahead_on < 0) {
-        ahead_on = getenv("MVC2_GD_AHEAD") != NULL && atoi(getenv("MVC2_GD_AHEAD")) != 0;
+        ahead_on = host_env_str("MVC2_GD_AHEAD") != NULL && atoi(host_env_str("MVC2_GD_AHEAD")) != 0;
         if (ahead_on) {
             host_log("gd: a models file's textures read ahead (MVC2_GD_AHEAD)");
         }
@@ -433,7 +434,7 @@ static int next_on = -1;
 static void next_after(const char* name, int sync) {
     unsigned i;
     if (next_on < 0) {
-        next_on = gd_ahead() && getenv("MVC2_GD_NEXT") != NULL && atoi(getenv("MVC2_GD_NEXT")) != 0;
+        next_on = gd_ahead() && host_env_str("MVC2_GD_NEXT") != NULL && atoi(host_env_str("MVC2_GD_NEXT")) != 0;
         if (next_on) {
             host_log("gd: the menus' textures read ahead after the files before them (MVC2_GD_NEXT)");
         }
@@ -506,9 +507,9 @@ static unsigned keep_clock, keep_hits, keep_opens;
 static DC_FILE* keep_take(const char* name, Sint32* size) {
     unsigned i;
     if (keep_on < 0) {
-        keep_on = getenv("MVC2_GD_KEEP") != NULL && atoi(getenv("MVC2_GD_KEEP")) != 0;
-        keep_most = keep_on && atoi(getenv("MVC2_GD_KEEP")) > 1 && atoi(getenv("MVC2_GD_KEEP")) < KEEP_MOST
-                        ? atoi(getenv("MVC2_GD_KEEP"))
+        keep_on = host_env_str("MVC2_GD_KEEP") != NULL && atoi(host_env_str("MVC2_GD_KEEP")) != 0;
+        keep_most = keep_on && atoi(host_env_str("MVC2_GD_KEEP")) > 1 && atoi(host_env_str("MVC2_GD_KEEP")) < KEEP_MOST
+                        ? atoi(host_env_str("MVC2_GD_KEEP"))
                         : KEEP_MOST;
         if (keep_on) {
             host_log("gd: the last %d files closed kept open for the game's next opens (MVC2_GD_KEEP)", keep_most);
@@ -539,7 +540,7 @@ static DC_FILE* keep_take(const char* name, Sint32* size) {
 static void keep_handles_cap(void) {
     static int most = -1;
     if (most < 0) {
-        most = getenv("MVC2_GD_HANDLES") != NULL ? atoi(getenv("MVC2_GD_HANDLES")) : GD_HANDLES;
+        most = host_env_int("MVC2_GD_HANDLES", GD_HANDLES);
         host_log("gd: at most %d of the disc's files kept open (MVC2_GD_HANDLES)", most);
     }
     while (dc_files_open() > most) {
@@ -636,7 +637,7 @@ static void progs_start(char (*who)[3]) {
 static void progs_after_open(const char* name) {
     unsigned k, distinct = 0;
     if (progs_on < 0) {
-        progs_on = getenv("MVC2_GD_PROGS") != NULL && atoi(getenv("MVC2_GD_PROGS")) != 0;
+        progs_on = host_env_str("MVC2_GD_PROGS") != NULL && atoi(host_env_str("MVC2_GD_PROGS")) != 0;
         if (progs_on) {
             host_log("gd: the players' programs read ahead once their voices are read (MVC2_GD_PROGS)");
         }
@@ -711,10 +712,10 @@ void dc_gd_chd_in_place(void) {
    its files could not be unpacked; the MiSTer reads it unless MVC2_DISC_CHD=0. MVC2_DISC_FILES=1 takes the folder's
    files */
 int dc_gd_mount(const char* disc_path) {
-    const char* files = getenv("MVC2_DISC_FILES");
-    const char* chd = getenv("MVC2_DISC_CHD");
+    const char* files = host_env_str("MVC2_DISC_FILES");
+    const char* chd = host_env_str("MVC2_DISC_CHD");
 #if defined(__3DS__) || defined(__PSP__)
-    const char* in_place = getenv("MVC2_DISC_IN_PLACE");
+    const char* in_place = host_env_str("MVC2_DISC_IN_PLACE");
     int chd_ok = chd != NULL && atoi(chd) != 0;
     if (!chd_ok && (in_place == NULL || atoi(in_place) == 0)) {
         files = "1";
@@ -907,7 +908,7 @@ static int file_now(DC_FILE* d, const char* path) {
     __atomic_add_fetch(&files_open, 1, __ATOMIC_RELAXED);
 #ifdef GD_READER
     if (no_buf < 0) {
-        no_buf = getenv("MVC2_GD_NOBUF") != NULL && atoi(getenv("MVC2_GD_NOBUF")) != 0;
+        no_buf = host_env_str("MVC2_GD_NOBUF") != NULL && atoi(host_env_str("MVC2_GD_NOBUF")) != 0;
         if (no_buf) {
             host_log("gd: the files read without stdio's buffer (MVC2_GD_NOBUF)");
         }
@@ -1052,7 +1053,7 @@ static GDFS gdFsOpen_body(const char* fname, void* dirrec);
 /* MVC2_FRAMELOG: each open named, after its time is taken (the line is written through to the log and stderr) */
 static void fl_open_note(const char* fname) {
 #ifndef __3DS__
-    if (getenv("MVC2_FRAMELOG")) {
+    if (host_env_str("MVC2_FRAMELOG")) {
         host_log("fl open %s (frame %u)", fname, host_frame());
     }
 #else
@@ -1127,7 +1128,7 @@ static GDFS gdFsOpen_body(const char* fname, void* dirrec) {
                 snprintf(state_name[i], sizeof state_name[i], "%s", fname);
                 memcpy(host_name[i], state_name[i], sizeof host_name[i]);
             }
-            if (getenv("MVC2_TRACE_GD")) {
+            if (host_env_str("MVC2_TRACE_GD")) {
                 host_log("gd %s %X (frame %u, %d files open)", fname, gd->size, host_frame(), dc_files_open());
             }
             gd->pos = 0;
@@ -1303,7 +1304,7 @@ Sint32 gdFsReqRd32(GDFS gd, Sint32 nsct, void* buf) {
             if (gd == &gd_files[req.handle] || (int32_t)(host_frame() - req.due) < 0) {
                 return 0;               /* the drive busy: asked again */
             }
-            if (getenv("MVC2_TRACE_GD")) {
+            if (host_env_str("MVC2_TRACE_GD")) {
                 host_log("gd %s's read done with no one asking, as %s is asked for (frame %u)",
                          gd_files[req.handle].name, gd->name, host_frame());
             }

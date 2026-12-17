@@ -1,7 +1,7 @@
 {
  "39:cmd_j_2hk": {
   "cause": "Bone Wolverine's j.2HK sets his dive speed on the cg_type row of 12:5 (dive_wait), and dive_fall keeps him in 12:5 until pos.y < ground_y, then sets the landing 1:3. The END mark of 12:5 goes on into two rows of box 204 that loop (pl_char_move), so the box stays on until the landing. The model has no routine for a command normal and counts the box rows of 12:5 once (2 ticks) against the measured 9. The time to the floor depends on the height of the press (air:30), so no single number is right.",
-  "source": "src/s_pl39.c:894-949; src/pl_char.c:101-106; tools/gen_movelists.py:696-700; ports/port/training/training_measure.c:1028-1031; tools/movelist_measure_jobs.txt:1875",
+  "source": "src/s_pl39.c:894-949; src/pl_char.c:101-106; tools/gen_movelists.py:696-700; ports/port/training/training_measure_setup.c (tm_reset_and_setup, the air: token); tools/movelist_measure_jobs.txt:1875",
   "kind": "situational"
  },
  "39:sp_berserker_x:*": {

@@ -118,7 +118,7 @@ None documented.
 - How: air P-throw, D.Roundhouse, throw again.
 - Sources: GameFAQs 14578 ReCharredSigh, lines 1714-1741 (credit JChensor).
 - Versions in the sources: not stated.
-- Cause: the cap of two throws is `em->catch_cnt >= 2` in the throw's hit check (`src/hit.c:340`); `catch_cnt` rises in each throw release (`src/pl_main.c:2288` and following) and is cleared when the defender leaves the listed acts (`src/pl_main.c:429-438`). The OTG rule's own code was not read (the down limiter has no name in the source). Confidence: high for the cap, not found for the OTG reset.
+- Cause: the cap of two throws is `em->catch_cnt >= 2` in the throw's hit check (`src/hit.c:340`); `catch_cnt` rises in each throw release (`src/pl_main.c:1976` and following) and is cleared when the defender leaves the listed acts (`src/pl_main.c:405-414`). The OTG rule's own code was not read (the down limiter has no name in the source). Confidence: high for the cap, not found for the OTG reset.
 - In our build: yes.
 - The mod today: PDS does not count throws (`pl_pds_on_hit` is not called for a catch), but it counts the OTG normals and the finishers.
 - Fix idea: none needed.

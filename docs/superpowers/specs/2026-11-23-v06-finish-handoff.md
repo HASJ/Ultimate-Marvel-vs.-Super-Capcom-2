@@ -44,7 +44,7 @@ Branch `feat/v0.6-training-mode`, HEAD `7522247` (`v0.6.23.3.13`), every commit 
 
 ### To do, in order
 
-- [x] **LOW 3** (the user set it back to to-do on 2026-11-24; done in `7374d8c`). `ports/port/training/training_measure.c:251`: `chain_contact` is set on `g_tr.seg_no > 0` (the attack number changed) without `g_tr.anim_seg > 0` (the animation changed), which `tm_chain_startup` (`:829`) does require. A multi-hit light normal that changes `atck_no` inside one animation could count as the chained normal touching. Suspected only (`handoff/report-review-probe4.md`, finding 3); never tested.
+- [x] **LOW 3** (the user set it back to to-do on 2026-11-24; done in `7374d8c`). `tm_observe` in `ports/port/training/training_measure.c`: `chain_contact` is set on `g_tr.seg_no > 0` (the attack number changed) without `g_tr.anim_seg > 0` (the animation changed), which `tm_chain_startup` does require. A multi-hit light normal that changes `atck_no` inside one animation could count as the chained normal touching. Suspected only (`handoff/report-review-probe4.md`, finding 3); never tested.
   - [x] Add the `anim_seg > 0` condition (2026-11-24 03:37, uncommitted). Read `:205-256` first: `anim_seg` counts animation changes while attacking, `seg_no` attack-number changes.
   - [x] Build, install, `--display-check`, `--training-check` (both exit 0; `build-dist` holds this build).
   - [x] Review before the merge, asked by the user on 2026-11-24: `agy --model "Orchestrator (Neon)"` (the CLI rejects `--effort` for that model), brief `handoff/task-review-final.md`, report `handoff/report-review-final.md`. Scope: `f76a0a7..848f21f` and the LOW 3 change. Eight findings; netplay, the worktree merges and the cleanup commits came out clean.

@@ -9,12 +9,13 @@
 
 #include "move_catalog.h"
 #include "pyre.h"
+#include "training_measure_fmt.h"
 
 const char *const override_edit_fields[OVERRIDE_EDIT_N_FIELDS] = {"name",     "properties", "input",  "distance",
                                                                   "setup",    "non_attack", "attack", "skip"};
 const char *const override_edit_text_fields[5] = {"name", "properties", "input", "distance", "setup"};
 const char *const override_edit_flag_fields[3] = {"non_attack", "attack", "skip"};
-const char *const override_edit_distances[2] = {"close", "mid"};
+const char *const override_edit_distances[2] = {TM_TOK_CLOSE, TM_TOK_MID};
 
 /* _CONTAINERS: the top-level containers whose emptied entries are dropped */
 static const char *const CONTAINERS[5] = {"assists", "normals_extra", "command_names", "throw_names", "moves"};
@@ -510,6 +511,15 @@ bool override_edit_set_field(const OeMove *em, PyJson *over, const char *field, 
         if (!strcmp(field, "distance") && *text && !in_list(text, override_edit_distances, 2)) {
             *err = util_xstrdup("distance must be one of close, mid (or empty)");
             ok = false;
+        } else if (!strcmp(field, "setup") && *text) {
+            /* the harness refuses a setup with a token it does not read (training_measure_fmt.h), so the field takes none */
+            char why[160];
+            if (training_measure_setup_check(text, why, sizeof why)) {
+                pyjson_obj_set(s.cont, s.key, pyjson_new_cstr(text));
+            } else {
+                *err = format("setup: %s", why);
+                ok = false;
+            }
         } else if (*text) {
             pyjson_obj_set(s.cont, s.key, pyjson_new_cstr(text));
         } else {

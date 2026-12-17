@@ -15,7 +15,7 @@ get_filename_component(COMPILER_DIR ${CMAKE_C_COMPILER} DIRECTORY)
 if(MINGW)
     add_compile_definitions(__USE_MINGW_ANSI_STDIO=1)
 endif()
-add_library(generator_util STATIC ${TOOLS}/lib/util.c)
+add_library(generator_util STATIC ${TOOLS}/lib/util.c ${CMAKE_CURRENT_SOURCE_DIR}/input_log_stub.c)
 target_include_directories(generator_util PUBLIC ${TOOLS}/lib)
 
 if(MINGW)

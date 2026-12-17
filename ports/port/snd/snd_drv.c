@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "../env/host_env.h"
 #include "snd_drv.h"
 #include "aica.h"
 #include "arm7.h"
@@ -2827,16 +2828,16 @@ static int pass_checked(void) {
 /* ---- from aica.c ---- */
 
 void snd_drv_set(int m) {
-    const char* e = getenv("MVC2_SNDWATCH");
+    const char* e = host_env_str("MVC2_SNDWATCH");
     mode = m;
     if (e != NULL) {
         watch_max = atoi(e);
     }
-    e = getenv("MVC2_WATCHFAST");
+    e = host_env_str("MVC2_WATCHFAST");
     if (e != NULL) {
         watch_fast = atoi(e);
     }
-    e = getenv("MVC2_WATCHMEMO");
+    e = host_env_str("MVC2_WATCHMEMO");
     if (e != NULL) {
         watch_memo = atoi(e);
     }

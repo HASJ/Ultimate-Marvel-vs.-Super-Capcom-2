@@ -123,10 +123,13 @@ uint32_t state_checksum(const STATE* s);        /* right after its save */
 int state_resim_nodraw(void);           /* 1: replayed frames aren't drawn */
 uint32_t state_mode_id(void);           /* hash of the state list and no-draw setting (0: whole state) */
 extern const char state_min_text[];     /* the built-in state list (state_min.c) */
+extern const char state_mod_text[];     /* its supplement (state_mod.c): whole variables to skip or to sum, by name */
 extern int state_sums_only;             /* set before state_init: no saves, only state_sum_rolling (delay-based play) */
 uint32_t state_sum_rolling(unsigned frame, unsigned parts);     /* after each frame: a part of the state hashed */
 void state_image(uint32_t* lo, uint32_t* hi);       /* this host's executable's place, for the peer */
 void state_peer_image(uint32_t lo, uint32_t hi);    /* the peer's: a number in it may be a pointer there */
+void state_dll_image(uint32_t* lo, uint32_t* hi);    /* the patch DLL's place (0, 0 without one), for the peer */
+void state_peer_dll_image(uint32_t lo, uint32_t hi);
 uint32_t state_hash(const STATE* s);
 
 /* the checks (MVC2_STATE_TEST, MVC2_STATE_LOG, MVC2_STATE_MAP): before a frame with its input (poked: the front end

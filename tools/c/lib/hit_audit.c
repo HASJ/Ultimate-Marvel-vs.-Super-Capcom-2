@@ -10,6 +10,7 @@
 #include "c_data.h"
 #include "csrc.h"
 #include "input_log.h"
+#include "src_regions.h"
 
 /* The opponent's fields that decide how a hit's reaction goes. A write to one of them through a pointer that is not
  * the function's own work is a finding. */
@@ -36,6 +37,12 @@ typedef struct {
     unsigned long long time;
 } HaTableFile;
 
+/* The row files spliced into a file of src/ that holds rule tables (src_read_spliced), repo-relative */
+typedef struct {
+    char *file; /* "src/pl_bounce.c" */
+    StrList rows;
+} HaSpliced;
+
 /* The effects of a character's table rows, by hit row (hit_audit_row_effects). */
 typedef struct {
     int64_t char_id;
@@ -49,7 +56,8 @@ struct HitAudit {
     size_t n_dm;
     VEC(HaCharCache *) chars;
     VEC(HaCharEffects *) effects;
-    VEC(HaTableFile) table_files;        /* the files that hold a rule table, as they were when read */
+    VEC(HaTableFile) table_files;        /* the files that hold a rule table, as they were when read, the row files spliced into them too */
+    VEC(HaSpliced) spliced;              /* the row files of each file that holds a rule table */
 };
 
 /* ---- small helpers ---- */
@@ -382,29 +390,57 @@ HitAudit *hit_audit_new(const char *root)
     StrList files = util_list_dir(src, "*.c");
     a->root = util_xstrdup(root);
     for (size_t i = 0; i < files.n; i++) {
-        char *path = util_path_join(src, files.v[i]);
-        char *raw = util_read_text(path);
-        free(path);
-        if (!raw) continue;
+        /* the file as the compiler sees it: a table whose rows are in a file of their own (src/rules/NAME.h) is read with them */
+        char rel[300];
+        StrList rows = {0};
+        SrcLineMap lines = {0};
+        snprintf(rel, sizeof rel, "src/%s", files.v[i]);
+        char *raw = src_read_spliced(root, rel, &rows, &lines);
+        if (!raw) {
+            strlist_free(&rows);
+            VEC_FREE(&lines);
+            continue;
+        }
+        size_t first_item = a->found.n;
         bool tables = strstr(raw, "pl_type") && strstr(raw, "atck_no") && strstr(raw, "typedef struct");
         bool names = strstr(raw, "_at_") != NULL;
         bool dm = !_stricmp(files.v[i], "pl_dmg.c");
         if (tables || names || dm) {
             char *s = csrc_strip_comments(raw);
-            char rel[300];
             Spans spans = {0};
-            snprintf(rel, sizeof rel, "src/%s", files.v[i]);
             if (tables) scan_tables(a, rel, s, raw, &spans);
             if (spans.n) {
                 HaTableFile tf = {util_path_join(src, files.v[i]), 0, 0};
                 input_log_file_state(tf.path, &tf.size, &tf.time);
                 VEC_PUSH(&a->table_files, tf);
+                for (size_t k = 0; k < rows.n; k++) { /* a row file changed is a table changed */
+                    HaTableFile rf = {util_path_join(root, rows.v[k]), 0, 0};
+                    input_log_file_state(rf.path, &rf.size, &rf.time);
+                    VEC_PUSH(&a->table_files, rf);
+                }
+                if (rows.n) {
+                    HaSpliced sp = {util_xstrdup(rel), {0}};
+                    for (size_t k = 0; k < rows.n; k++) strlist_push(&sp.rows, rows.v[k]);
+                    VEC_PUSH(&a->spliced, sp);
+                }
             }
             if (names) scan_row_names(a, files.v[i], rel, s, &spans);
             if (dm) scan_dm_tbl(a, s);
             VEC_FREE(&spans);
             free(s);
         }
+        /* an item found in a spliced line is in the row file: its file and line are the row file's */
+        for (size_t k = first_item; k < a->found.n; k++) {
+            HaItem *it = &a->found.v[k];
+            if (strcmp(it->file, rel) || it->line < 1 || (size_t)it->line > lines.n) continue;
+            SrcLineOrigin o = lines.v[it->line - 1];
+            if (o.file < 1 || (size_t)o.file > rows.n) continue;
+            free(it->file);
+            it->file = util_xstrdup(rows.v[o.file - 1]);
+            it->line = o.line;
+        }
+        strlist_free(&rows);
+        VEC_FREE(&lines);
         free(raw);
     }
     strlist_free(&files);
@@ -426,6 +462,11 @@ void hit_audit_free(HitAudit *a)
     VEC_FREE(&a->effects);
     for (size_t i = 0; i < a->table_files.n; i++) free(a->table_files.v[i].path);
     VEC_FREE(&a->table_files);
+    for (size_t i = 0; i < a->spliced.n; i++) {
+        free(a->spliced.v[i].file);
+        strlist_free(&a->spliced.v[i].rows);
+    }
+    VEC_FREE(&a->spliced);
     for (int r = 0; r < 4; r++)
         for (size_t k = 0; k < HA_MAX_REACTIONS; k++) free(a->dm[r][k]);
     free(a->root);
@@ -839,6 +880,10 @@ void hit_audit_note_inputs(const HitAudit *a, int64_t char_id)
         if (skip) continue;
         strlist_push(&noted, it->file);
         input_log_note_join(a->root, it->file);
+        /* a row in a file of its own: the table's declaration, in the file that includes it, decides what it is */
+        for (size_t k = 0; k < a->spliced.n; k++)
+            for (size_t j = 0; j < a->spliced.v[k].rows.n; j++)
+                if (!strcmp(a->spliced.v[k].rows.v[j], it->file)) input_log_note_join(a->root, a->spliced.v[k].file);
     }
     strlist_free(&noted);
     snprintf(rel, sizeof rel, "include/pl%02x_def.h", (unsigned)char_id);

@@ -49,7 +49,34 @@ so neither player sees the other's address.
 | Checksum | every 16th frame | part of the state hashed each frame, compared every 16th |
 
 The two sides agree on the lower of their settings: if either can't roll back, both play delay-based. They also
-need the same release, the same game data and the same protocol (`PROTO` in `net_play.c`, now 14).
+need the same release, the same game data, the same patch and the same protocol (`PROTO` in `net_play.c`, now 15).
+The hello carries the patch's id as an 8-byte hash (`HELLO_EXT`, made by `hello_make`; its head comment says where
+the next such field goes), and a host whose patch differs refuses the hello with the words "The two sides play
+different patches" and the patch each side plays, in the log and on the screen.
+
+The hello carries a second 8-byte hash after it: of the 14 `MVC2_` switches that change play, `settings_hash` in `net_play.c` (the
+rows with the `plays` flag in `port/env/host_env.c`, listed in [`ENV.md`](ENV.md): the six `MVC2_PDS_TEST*` ones, the seven
+`MVC2_MIRROR_*` test ones and `MVC2_KEN_DASH_GAUGE`), each as on or off as the game reads it (`host_env_on`). The game reads them
+through `host_env_on` and nothing else exchanged them, so two sides that started with different ones played different games. A
+host whose hash differs refuses the hello (`R_PLAY`), the ready repeats the hello and is checked again (`got_ready`), and the
+words say "The two sides run with different MVC2_ switches that change play". The 11 trace switches and `MVC2_FRAMES` are not
+in it. This is part of `PROTO` 15 (not released yet).
+
+A patch other than the default one (`--patch ID`, `patch_dll_default_id()`) plays delay-based only. A rollback or
+stress session saves the game's state from a list of the program's variable names (`state_syms()` in
+`port/naomi/state_syms.c`), and only the default patch's program has them (its DLL is linked from the same `dc.o` as
+the executable's own program, so it shares its names). On any other patch `net_start` refuses before it connects,
+in words that name the patch (`patch_refusal` in `net_play.c`). `MVC2_STATE_MIN=all` (the whole state) needs no names and is not
+refused. A delay-based session on a patch other than the default needs no names, and both sides must play the same
+patch. If the list still can't be read (`state_init` fails), the log says why (`min_read`'s "this program has no state
+names") and the match ends with "This game can't be played online: its state can't be kept."
+
+The patch the hello names is where the program runs from too: the default patch's DLL and the executable's own
+program are both "the default patch", but a run from the DLL and one from the executable are not the same state byte
+for byte (`rank_score` and `rank_win` in `work.c` differ), so the hello hashes whether a DLL runs (`own_patch`) and a
+host and a joiner that differ in that refuse each other. A program that runs from a DLL keeps its pointers in the
+DLL's image, so the checksum marks a word that points into the DLL's image (`patch_dll_image`) as it marks one into the
+executable's, and the handshake's image field sends both places (`IMAGE_SIZE`, `put_image`).
 
 A player's input is 4 bytes in both modes: the JVS buttons as `net_pack_input` (`port/include/naomi_input.h`) packs
 them into 16 bits, low byte first, with the dash and super jump buttons in the low bits the JVS leaves unused (bit 0
@@ -89,6 +116,37 @@ there are no fused multiply-adds, and the checksum treats pointers the same on e
 each frame at the agreed rate, not a side's own measured one. The arcade's load queue behaves like the PC's on every
 machine, and the Dreamcast's disc reads finish in the frame they're asked for.
 
+## The state list
+
+A rollback session saves, and both sides' checksum covers, the ranges of the game's own variables that a list names
+(`naomi_state.c`, `min_read`): `port/naomi/state_min.c`, made once from traces of the upstream game by
+`port/tools/mtrace.py` (do not edit it), then `port/naomi/state_mod.c`, the supplement, by hand. Every bss variable that
+no line names is kept in each saved state and left out of the checksum, so a difference in it is not found. The
+supplement has two verbs, each naming a whole variable by `KIND:MODULE:NAME#RANK` (`b` or `d`, the object file's base
+name, the name, its rank among equal names; the text `port/tools/state_syms.py` hashes into the variable's id, the
+names are in `build/gen/dc/state_syms.txt`):
+
+- `mod skip TEXT`: never kept, for a buffer the game rewrites in full before it reads it.
+- `mod sum TEXT`: kept and part of the checksum, for state that play decides (the mod's gameplay statics are there:
+  the PDS, the wall splat, the counter tag, the tag and the assist, the dash and super jump inputs, the versus menu).
+
+A line that names nothing in the build, or a variable the list already names, stops the start with its text in the log.
+Never list a variable one peer may write and the other not (a trace's edge detector, an environment's cache): a match
+would stop on a false desync when only one side traces. The list and the supplement are hashed into the build id
+(`state_mode_id`), so builds with different ones refuse each other and no `PROTO` bump is needed. The start logs
+`state: N ranges from ..., M of C bytes the cap allows (L left), ...`; the cap is the program's own data and bss (and
+main RAM when the list has `ram` lines), so a new static buffer in `src/` cannot end rollback sessions by itself, and it
+shows in the number of bytes. `tools/c/build/state_list_check` (run by the port's install) checks the supplement against
+the build's names and prints the largest unlisted variables. `MVC2_STATE_MIN=file` tries a list without a rebuild (the
+supplement is still appended), and `MVC2_STATE_MIN_CHECK=1` logs each range that differs when a frame is saved again (`0`, `off`, `no` and `false` are off; it used to be on whenever it was set).
+
+The select screen's preview keeps the two characters' files in a 2.88 MB buffer (`sel_preview_buf`, `src/select.c`);
+it and the tag `sel_preview_held` (which file each half holds) are skipped, so a saved state is 0.43 MB and not 3.3 MB.
+A rollback puts back the preview's type and work but not the file, so `sel_preview_set` loads the file again when the tag
+says the buffer holds another, and puts back `gd_drv_req` that the load sets and clears (the first run did not load
+there, and a load is not otherwise free of effect on the state: the checksum found it). A new load in game code that a
+rollback may run again has the same duty.
+
 ## Safety
 
 - Nothing from the network is loaded as state or handed to the game's code. A peer only sends checked handshake
@@ -124,6 +182,10 @@ Two copies on one machine:
 mvc2 --host 7124
 mvc2 --join 127.0.0.1:7124
 ```
+
+`tools/c/build/test_netplay_gekko [rollback|delay|lag|desync|stress|trace|patch|patch_old|patch_mix|play_mix ...]` does this in a test run for you, hidden: two
+copies of `mvc2dc.exe` play the same fight, and it checks both logs and the two `MVC2_NET_LOG` files, then writes a
+report (`tools/c/docs/cmd/test_netplay.md`). It is not part of `tools_c_tests`.
 
 - `MVC2_NET_LAG=ms,jitter,loss`: a bad connection.
 - `MVC2_NET_CUT=every,for`: a lag switch, sending nothing for `for` ms every `every` ms.

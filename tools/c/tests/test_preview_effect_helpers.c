@@ -4,6 +4,7 @@
 #include "code_timing.h"
 #include "routine_run_effects.h"
 #include "routine_run_priv.h"
+#include "routine_run_machine.h"
 #include "test.h"
 #include <stdio.h>
 #include <stdlib.h>

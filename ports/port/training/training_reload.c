@@ -12,7 +12,7 @@
 #include "training_reload.h"
 #include "training.h"
 #include "training_movelist.h"
-#include "ggpo_glue.h"
+#include "net_session.h"
 #include "naomi_host.h"
 #include "replay.h"
 
@@ -126,7 +126,7 @@ void training_reload_tick(void) {
             if (snap.fighters[work].char_no != probe_id || !snap.fighters[work].active_slot) {
                 continue;
             }
-            for (i = 0; i < snap.box_count && n < (int)sizeof line - 32; i++) {
+            for (i = 0; i < snap.box_count && i < MVC2_TR_MAX_BOXES && n < (int)sizeof line - 32; i++) {
                 const MVC2_TR_BOX* b = &snap.boxes[i];
                 if (b->work_no == work && b->kind == MVC2_TR_BOX_HURT) {
                     n += snprintf(line + n, sizeof line - n, " %.1fx%.1f", (double)(b->x1 - b->x0),

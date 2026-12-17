@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 
+#include "../../../ports/port/env/host_env.h"
 #include "naomi_host.h"
 #include "naomi_state.h"
 #include "snd.h"
@@ -72,4 +73,28 @@ void s3l_stage(void)
 void s3l_state(STATE_ADD add)
 {
     (void)add;
+}
+
+/* port/env/host_env.h: no table of the port's switches here, the environment is read as it is */
+const char *host_env_str(const char *name)
+{
+    return getenv(name);
+}
+
+int host_env_int(const char *name, int def)
+{
+    const char *v = getenv(name);
+    return v ? atoi(v) : def;
+}
+
+int host_scripted_run(void)
+{
+    return getenv("MVC2_FRAMES") != NULL;
+}
+
+int host_env_flag(const char *name, int def, int was)
+{
+    const char *v = getenv(name);
+    (void)was;
+    return v ? host_env_word_on(v) : def;
 }

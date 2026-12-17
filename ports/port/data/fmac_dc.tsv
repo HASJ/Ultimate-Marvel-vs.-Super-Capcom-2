@@ -36,28 +36,9 @@ disp	pl_disp	2/2	r
 disp	ef_disp	1/2	r
 disp	ef_disp	2/2	r
 dm0c_adjust	adjust_line_main	1/1	l
-dm0c_net	net_cursor_main	1/1	l
-dm0c_net	net_win_main	1/1	l
 dm0c_option	headline_cursor_main	1/1	l
 dm0c_option	headline_select_main	1/1	l
 dm0c_option	option_menu_main	1/1	l
-dm0d_ask	ask_cursor	1/1	l
-dm0d_board	board_cursor	1/1	l
-dm0d_data	data_cursor	1/1	l
-dm0d_entry	entry_cursor	1/1	l
-dm0d_frame	frame_cursor_main	1/1	l
-dm0d_menu	menu_cursor	1/1	l
-dm0d_room	room_cursor0	1/1	l
-dm0d_room	room_cursor1	1/1	l
-dm0d_room	room_arrow_up	1/1	l
-dm0d_room	room_arrow_down	1/1	l
-dm0d_room	room_list_put	1/5	r
-dm0d_room	room_list_put	2/5	r
-dm0d_room	room_list_put	3/5	r
-dm0d_sel	sel_label_main	1/1	l
-dm0d_tab	tab_move	1/1	l
-dm0d_vm	dm0d_vm_msg_cursor_move	1/1	l
-dm0d_win	win_cursor_main	3/3	l
 dm0f_30	dm0f_30_cursor	1/1	l
 dm0f_30	dm0f_30_num_set	2/2	r
 dm0f_menu	dm0f_menu_glow	1/1	l
@@ -91,13 +72,6 @@ em_script	walk_pos	1/1	r
 em_script	walk_pos_y	1/1	r
 em_script	walk_dist_set	1/1	r
 em_script	dash_em	1/1	r
-font_str	log_disp	2/5	r	merged
-font_str	log_disp	3/5	r	merged
-font_str	str_put	2/2	r
-font_str	str_put2	2/2	r
-font_str	log_disp	1/5	r
-font_str	log_disp	4/5	r
-font_str	log_disp	5/5	r
 halo_ef	halo_ring_main	1/1	r
 halo_ef	halo_glow_main	1/3	r
 halo_ef	halo_glow_main	2/3	r
@@ -110,15 +84,6 @@ hit_mark	hit_spark_set	1/2	r
 hit_mark	hit_spark_set	2/2	r
 hit_puff	puff_main	1/2	r
 hit_puff	puff_main	2/2	r
-kbd	kb_disp	1/3	r
-kbd	kb_disp	2/3	r
-kbd	kb_disp	3/3	l
-kbd	kb_disp_key	1/6	r
-kbd	kb_disp_key	2/6	r
-kbd	kb_disp_key	3/6	r
-kbd	kb_disp_key	4/6	r
-kbd	kb_disp_key	5/6	r
-kbd	kb_disp_key	6/6	r
 matrix	vec_polar	2/2	r
 matrix	vec_polar	1/2	l	both
 message	mes_font_disp	1/5	r

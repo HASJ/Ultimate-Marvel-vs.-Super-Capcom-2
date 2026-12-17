@@ -8,7 +8,7 @@
  *   - while a frame of the move's strip is selected, on the first tick of the preview span that shows that frame (the
  *     n-th time the strip plays the state takes the n-th such span), plus the ticks the player has stepped into it;
  *   - while a "shot" row of the move tree is selected (app_tree.c gives a move entry one per shot file its move spawns),
- *     on the tick of that row's strip, which app_dock.c draws one block per tick from the file's first work's first
+ *     on the tick of that row's strip, which app_dock_strip.c draws one block per tick from the file's first work's first
  *     tick to its last work's last; only that file's works, against the fighter's place on the shot's first tick, with
  *     the fighter's sprite (the frame the preview shows) while the move lasts. Nothing of it is editable.
  * Each work is drawn with its sprite and its attack boxes, read-only, at its position minus the fighter's on that

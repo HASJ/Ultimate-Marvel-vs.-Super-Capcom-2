@@ -34,37 +34,37 @@
  * fighter stands when the move begins (start_stance): one version of the game's, since a command can also be finished
  * from a crouch.
  *
- * The frames after it. Each frame pl_move_fight (src/pl_main.c:222-300) runs the character's main (TBL_MAIN, :257),
+ * The frames after it. Each frame pl_move_fight (src/pl_main.c:198-276) runs the character's main (TBL_MAIN, :257),
  * counts cancel_timer down while it is above 0 (:293), and pl_normal (:323-341) runs the action's per-frame routine.
- * N_STAND_UP's (act_stand_up, src/pl_main.c:637-655) starts nothing with nothing pressed (the same checks as below),
+ * N_STAND_UP's (act_stand_up, src/pl_main.c:613-631) starts nothing with nothing pressed (the same checks as below),
  * then pl_fall_ck, and steps the pose: on the frame its pl_char_move passes the animation's end (the character's data,
  * Char_Crouch 2) it starts N_STAND. N_STAND's (act_stand, :356-400): with nothing pressed
  * act_stand_ck (:405-418) starts nothing: pl_sjump_set and pl_dash_set need a command the player's input makes
- * (sjump_w, dash_w, src/pl_com.c:129-139,476-486), pl_cmd_atck_ck and pl_nml_atck_ck a button (src/pl_act.c:300-309,
+ * (sjump_w, dash_w, src/pl_com.c:118-128,465-475), pl_cmd_atck_ck and pl_nml_atck_ck a button (src/pl_act.c:300-309,
  * 165-178), pl_guard_req_ck the stick as above, pl_jump_ck, pl_crouch_ck and pl_walk_ck the stick (src/pl_act.c:324-329,
  * 941-947,153-161); pl_turn_ck turns only if the fighter has gone past the opponent, and neither of them moves (the run
  * holds no push between the bodies, pl_push at src/pl_sub.c:589-641, for the move either); pl_stand_ck
  * (src/pl_act.c:976-981) acts only while walk_ng_flag is set, which no code sets (pl_work_init's memset clears it,
- * src/pl_sub.c:354). Then pl_fall_ck
- * (src/pl_main.c:399, src/pl_act.c:966-971) leaves the fighter standing only at pos.y == ground_y; else it falls
- * (pl_jump_ret), which is not modelled here. A hovering stance (float_flag, src/pl_main.c:385-397) is not modelled. The
- * stand animation's own end changes the pose of Rogue and Captain Commando (act_stand_end, src/pl_main.c:423-433), and
- * Captain America's shield_look sets his pose every frame (src/pl_main.c:398, src/s_pl0b.c:3379-3391): their char_no is
+ * src/pl_sub.c). Then pl_fall_ck
+ * (src/pl_main.c:375, src/pl_act.c:966-971) leaves the fighter standing only at pos.y == ground_y; else it falls
+ * (pl_jump_ret), which is not modelled here. A hovering stance (float_flag, src/pl_main.c:361-373) is not modelled. The
+ * stand animation's own end changes the pose of Rogue and Captain Commando (act_stand_end, src/pl_main.c:399-409), and
+ * Captain America's shield_look sets his pose every frame (src/pl_main.c:374, src/s_pl0b.c:3379-3391): their char_no is
  * unknown on those frames. A field the character's main may write (the field-write scan, or a call that sets an action
  * or a pose, on a line that may run with nothing pressed, no hit and the opponent still: main_scan) is unknown on those
- * frames too. The opponent stands still and the fight goes on (vs_st below VS_WIN, src/pl_main.c:361-367).
+ * frames too. The opponent stands still and the fight goes on (vs_st below VS_WIN, src/pl_main.c:337-343).
  *
  * The air end calls of the fighter's own code (rr_c_end_jump, rr_c_end_air and rr_c_end_sjump, routine_run_engine.c,
  * set end_air_call; see air_end). pl_jump_ret runs pl_dir_set first (src/pl_act.c:90-94): it gives pl_dir and
  * disp_dir, and the fall after a turn is not modelled.
  * pl_jump_ret2 (:99-109) starts N_FLY in a flight (not modelled) and goes on into pl_sjump_ret with sjump_flag; else
  * N_JUMP_AIR, routine_2 1 and jump_ret_set (:126-137): STANCE_AIR, acc.y -DOT_Y( 0.375f ), routine_1 PL_NORM and the
- * pose Char_Jump 9, 10 or 11 by jump_dir. The fighter then falls (act_jump_air, src/pl_main.c:548-567: pl_jump_move,
+ * pose Char_Jump 9, 10 or 11 by jump_dir. The fighter then falls (act_jump_air, src/pl_main.c:524-543: pl_jump_move,
  * src/pl_sub.c:889-920) and lands on the first frame its pos.y is at most ground_y (pl_land_ck and pl_land_set,
  * src/pl_act.c:1043-1064,1100-1121: N_LAND, routine_2 2, the pose Char_Jump 3), which pos.y, spd.y, acc.y and ground_y
- * at the end call decide; act_land (src/pl_main.c:569-583) then starts N_STAND when Char_Jump 3 ends, unless
+ * at the end call decide; act_land (src/pl_main.c:545-559) then starts N_STAND when Char_Jump 3 ends, unless
  * pl_turn_ck turns the fighter. The fall moves pos.y, spd.y and acc.y in the tail (the camera reads them), with Storm's
- * EX0 (pl2a_float, src/pl_main.c:556, src/s_pl2a.c:1617-1640) before pl_jump_move when nothing is held (fall_one).
+ * EX0 (pl2a_float, src/pl_main.c:532, src/s_pl2a.c:1617-1640) before pl_jump_move when nothing is held (fall_one).
  * pos.x and spd.x follow pl_jump_move's sideways step to the landing (jump_limit_tbl's bounds, src/pl_sub.c:898-918),
  * then pl_wall_ck against the camera's eye.x (src/pl_sub.c:1089-1120); pl_push against the still opponent is checked
  * (src/pl_sub.c:589-641) and pos.x is unknown from a frame it may act on (x_setup, x_step). After the landing spd.x is 0
@@ -73,9 +73,9 @@
  * may change, a wall or speed timer not held at 0.
  * After a shot's pl_jump_ret the tail keeps what rr_c_end_air gives (routine_1 and act_st on the end call's frame, from
  * the next frame unknown).
- * An assist leaves the fight by itself after pl_stand_ret (team_end_ck, src/pl_team.c:1108-1121): N_CHANGE with
- * act_change_assist_end (src/pl_main.c:1772-1797), then act_change_out's hop out until it leaves the screen, be_flag
- * and disp_flag 0 (src/pl_main.c:1381-1511): assist_end.
+ * An assist leaves the fight by itself after pl_stand_ret (team_end_ck, src/pl_team.c:507-520): N_CHANGE with
+ * act_change_assist_end (src/pl_main.c:1606-1631), then act_change_out's hop out until it leaves the screen, be_flag
+ * and disp_flag 0 (src/pl_main.c:1215-1345): assist_end.
  * A move that ends at the fighter's own pl_land_set (end_land: a jump normal's landing, a jumping special's) goes on
  * into N_LAND and act_land's N_STAND as after an air end call's landing (land_end).
  * pl_dir and disp_dir are kept as the move left them unless the end call's code gives them: only a turn writes them
@@ -93,6 +93,7 @@
 #include "routine_run_float.h"
 #include "routine_run_priv.h"
 #include "routine_run_victim.h"
+#include "routine_run_machine.h"
 #include "util.h"
 
 /* include/pl_def.h:7-9,68-98 */
@@ -476,7 +477,7 @@ static bool main_writes_float(RrMachine *m, const char *name)
 
 /* main_writes_float less the writes made only in hit stop: a line of a routine the main reaches that writes p->name
  * (or p->base) under a guard p->hit_stop on the same pointer writes nothing in the tail, where the fighter's hit_stop
- * is 0 (air_end stops when it is not held at 0; the fall runs outside hit stop, src/pl_main.c:259-268). Met on Mega
+ * is 0 (air_end stops when it is not held at 0; the fall runs outside hit stop, src/pl_main.c:235-244). Met on Mega
  * Man's and Roll's shake in hit stop (src/s_pl1c.c:706-709, src/s_pl1d.c:706-709). A write the line scan does not
  * find keeps main_writes_float's answer. */
 static bool main_writes_float_out_of_hit_stop(RrMachine *m, const char *name)
@@ -610,7 +611,7 @@ static bool stand_pose(RrMachine *m, RrWork *f, int id, bool hb, int64_t wb, int
         return true;
     }
     if (!rrv_get_int(f, "armor_flag", &armor)) {
-        /* Not held: pl_work_init's memset clears it at round start (src/pl_sub.c:354, armor_flag at 0x202,
+        /* Not held: pl_work_init's memset clears it at round start (src/pl_sub.c, armor_flag at 0x202,
          * include/pl_work.h:223), the common code writes only 0 (src/pl_dmg.c:2371, src/pl_sub.c:1816), and of the
          * characters only these six write it (src/s_pl01.c:3798-3799, src/s_pl0a.c:3410-3580, src/s_pl14.c:379-383,
          * src/s_pl2f.c:379-1695, src/s_pl32.c:277-1024, src/s_pl3a.c): for the others it is 0. */
@@ -627,15 +628,15 @@ static bool stand_pose(RrMachine *m, RrWork *f, int id, bool hb, int64_t wb, int
 
 /* fly_flag or sjump_flag at the end call into *v. A preview's move is the fighter's first action of the round, made on
  * the ground or in the air from a normal jump (routine_run_round.c, the head comment): round start clears both
- * (pl_work_init's memset of 0x238 bytes from act_st at 0x1d0, src/pl_sub.c:354; sjump_flag at 0x1fc and fly_flag at
+ * (pl_work_init's memset of 0x238 bytes from act_st at 0x1d0, src/pl_sub.c; sjump_flag at 0x1fc and fly_flag at
  * 0x201, include/pl_work.h:217,222), act_jump clears sjump_flag again (src/pl_act.c:1373) and its fall (act_jump_air,
- * src/pl_main.c:548-567) writes neither. sjump_flag is set by a super jump (act_sjump, src/pl_act.c:1543), a recovery
- * or a tag (src/pl_act.c:1585, src/pl_main.c:1449,1865) and a hit (src/pl_main.c:2012,2376), fly_flag only by a
+ * src/pl_main.c:524-543) writes neither. sjump_flag is set by a super jump (act_sjump, src/pl_act.c:1543), a recovery
+ * or a tag (src/pl_act.c:1585, src/pl_main.c:1283,1699) and a hit (src/pl_main.c:1846,2064), fly_flag only by a
  * flight's own routine (src/s_pl0f.c:2076, src/s_pl1c.c:3211, src/s_pl1d.c:3113, src/s_pl25.c:2265,
  * src/s_pl26.c:2655, src/s_pl2a.c:1156, src/s_pl2e.c:1829, src/s_pl33.c:1668): none of them comes before such a
  * move. So a flag the move's own run did not write (the run holds no value and has not made it unknown) is 0 at the end
  * call. Only for the tail: the move's run itself is left as it is. Not for an assist, which comes in by its own action
- * (act_change_assist, src/pl_main.c:1652-1696), or Strider's wall action, which starts from his wall cling. */
+ * (act_change_assist, src/pl_main.c:1486-1530), or Strider's wall action, which starts from his wall cling. */
 static bool start_flag(const RrMachine *m, const RrWork *f, const char *name, int64_t *v)
 {
     CalcSym s = calc_sym(name);
@@ -648,7 +649,7 @@ static bool start_flag(const RrMachine *m, const RrWork *f, const char *name, in
 
 /* The same premise for the timers the fall's pos.x reads, which the same memset clears (wall_ng_timer at 0x1f4,
  * wall_wide_timer at 0x324, speed_up_timer at 0x3ea, speed_plus_timer at 0x3ec, include/pl_work.h:210,315,356-357).
- * Of the common code only a tag, a change or an assist (src/pl_main.c:1365-1824, src/pl_team.c:489-759) and a hit
+ * Of the common code only a tag, a change or an assist (src/pl_main.c:1199-1658, src/pl_team.c:163-281, src/pl_tag.c:337-488) and a hit
  * (src/pl_dm.c:621,756, src/pl_bounce.c:411) write the wall timers, and only pl_dmg.c the speed timers (its clears at
  * src/pl_dmg.c:2571,2585 and speed_up_set, :2607-2615, which nothing calls; routine_run_round.c); the rest are a
  * character's own moves, which the run holds. */
@@ -660,14 +661,14 @@ static bool start_timer(const RrMachine *m, const RrWork *f, const char *name, i
 /* pl_stance at the end call into *v. A move started on the ground whose own code never writes pl_stance keeps the
  * stance it started in, which the run holds as the ground (stand or crouch, routine_run_machine.c's GROUND). The
  * preview's fighter stands when the move begins: round start leaves it in act_stand's STANCE_STAND (appear_wait's
- * pl_act_set( N_STAND ), src/pl_main.c:211; act_stand, src/pl_act.c:1327), and the special's own action and pl_act_set
+ * pl_act_set( N_STAND ), src/pl_main.c:187; act_stand, src/pl_act.c:1327), and the special's own action and pl_act_set
  * write no stance (act_special and act_cmd_atck, src/pl_act.c:1669-1671,1767-1769; pl_act_set, :1291-1311). Only the
  * stick held down crouches the fighter before the move (pl_crouch_ck, src/pl_act.c:934-939, from act_stand's checks),
  * and the preview gives the command's directions no frames (the supervisor's ruling of 2026-12-03, in line with the
  * user's premises). So this is one version the game can produce: a command whose directions pass through down
  * (236, 623, 214 + a button) can also be finished while the fighter still crouches from them, and then pl_stand_ret
  * goes to N_STAND_UP (src/pl_act.c:65-68) and pl_turn_ck to N_CROUCH_TURN (:562-563). An assist stands for certain:
- * act_change_assist_move sets STANCE_STAND on landing before it calls the assist's move (src/pl_main.c:1685-1696).
+ * act_change_assist_move sets STANCE_STAND on landing before it calls the assist's move (src/pl_main.c:1519-1530).
  * Not for Strider's wall action, which starts from his wall cling: false there. */
 static bool start_stance(const RrMachine *m, const RrWork *f, int64_t *v)
 {
@@ -787,12 +788,12 @@ static void char_then(RrTailField *fs, int32_t k, int64_t w)
  * Char_Turn 0) or act_crouch_turn (:1448-1457: STANCE_CROUCH, Char_Turn 1). pl_dir_set (:570-579) flips pl_dir on the
  * same test pl_turn_ck made and sets disp_dir to it; with the flipped pl_dir neither finds a turn again, and nothing
  * moves the fighter or the still opponent past each other (see the top), so pl_dir and disp_dir keep it.
- * Each later frame (pl_main.c:658-678) with nothing pressed act_turn and act_crouch_turn start nothing (the checks of the
+ * Each later frame (pl_main.c:634-654) with nothing pressed act_turn and act_crouch_turn start nothing (the checks of the
  * top) but pl_fall_ck, which leaves the fighter only at pos.y == ground_y. On the frame act_turn's pl_char_move passes
  * Char_Turn 0's end it starts N_STAND (:666). act_crouch_turn's starts N_CROUCHING (:677; pl_new_lvbt 0): act_crouching
  * (src/pl_act.c:1412-1421: STANCE_CROUCH, pl_brake_set and sjump_ck leave the fighter as it is at speed 0 on the
  * ground, src/pl_act.c:987-1012 and its sjump_ck, Char_Crouch 1). The next frame N_CROUCHING's routine
- * (src/pl_main.c:614-632) finds no turn and pl_crouch_end_ck (src/pl_act.c:956-961) starts N_STAND_UP with KEY_DOWN not
+ * (src/pl_main.c:590-608) finds no turn and pl_crouch_end_ck (src/pl_act.c:956-961) starts N_STAND_UP with KEY_DOWN not
  * held (act_stand_up, src/pl_act.c:1425-1433: STANCE_STAND, Char_Crouch 2), which ends in N_STAND as after a ground end
  * call. The stance is start_stance's: a move whose own code never writes it turns from the stand. With pos.y or
  * ground_y unknown the turn's kind is unknown from frame 0 and every later frame too (pl_fall_ck). */
@@ -881,7 +882,7 @@ static void turn_end(RrMachine *m, RrTailField *fs, int64_t dir, int64_t stance)
     if (!has_char)
         for (size_t i = 0; i < 4; i++)
             if (fs[i].known_until > s_first) fs[i].known_until = s_first, fs[i].later_why = char_why;
-    /* cancel_timer counts down while above 0 (src/pl_main.c:293); a frame in hit stop skips it (:259-268). */
+    /* cancel_timer counts down while above 0 (src/pl_main.c:269); a frame in hit stop skips it (:259-268). */
     if (fs[7].known_until > 0 && (int8_t)fs[7].val > 0) {
         if (!rrv_get_int(f, "hit_stop", &hs) || hs) {
             fs[7].known_until = 1;
@@ -911,19 +912,19 @@ static void turn_end(RrMachine *m, RrTailField *fs, int64_t dir, int64_t stance)
  * act_st through act_st_set (act_set_first; N_FLY is none of N_SPECIAL, N_SUPER, 30 to 32, :1219-1225), routine_1..3 0
  * and runs act_fly (:1477-1488): STANCE_AIR, spd and acc 0, jump_dir 0 and pl_char_set( Char_Fly, 1 ).
  * Each frame after it, with nothing pressed, pl_fly (src/pl_fly.c:53-73, the action's routine through act_fly,
- * src/pl_main.c:1234-1237) faces the opponent (pl_dir_set, src/pl_act.c:570-579: the same test as a turn, against the
+ * src/pl_main.c:1068-1071) faces the opponent (pl_dir_set, src/pl_act.c:570-579: the same test as a turn, against the
  * still opponent's x), starts nothing (pl_nml_atck_ck, pl_guard_req_ck and pl_air_dash_sw_ck need a button, the stick
- * held away or a dash command, src/pl_act.c:167-178,800-832, src/pl_com.c:231-253), sets fly_lever 0 and with
+ * held away or a dash command, src/pl_act.c:167-178,800-832, src/pl_com.c:220-242), sets fly_lever 0 and with
  * routine_2 0 only steps the pose (pl_char_move, which keeps char_no, src/pl_char.c:97-111) and returns: nothing moves
  * the fighter (fly_pos_move only with the stick held, src/pl_fly.c:75-95); like the stand of ground_end, pl_wall_ck
  * and pl_push are not modelled, the fighter and the still opponent not moving. The flight goes on until the
  * character's own code ends it. Iron Man's main counts fly_timer down each frame of the flight in PL_NORM, before the
- * action (src/s_pl2e.c:284-291, TBL_MAIN at :58, src/pl_main.c:257), and when it reaches 0 outside N_SPECIAL runs
+ * action (src/s_pl2e.c:284-291, TBL_MAIN at :58, src/pl_main.c:233), and when it reaches 0 outside N_SPECIAL runs
  * fly_end (src/s_pl2e.c:1858-1867): fly_flag 0, the speeds 0, acc.y -DOT_Y( 0.375f ), pl_jump_ret, whose fall
  * (pl_jump_ret2's N_JUMP_AIR, src/pl_act.c:99-137) is not modelled here: every field but fly_flag is unknown from that
  * frame T on, and fly_flag stays 0 (only a flight's own routine sets it, start_flag). pos.x and pos.y are given on
  * frame T too: act_jump_air's pl_jump_move adds the spd.y fly_end cleared before it changes it, and an spd.x of 0
- * within Iron Man's jump_limit_tbl bounds (src/pl_main.c:548-567, src/pl_sub.c:889-920, src/chrmove.c:257-275), and
+ * within Iron Man's jump_limit_tbl bounds (src/pl_main.c:524-543, src/pl_sub.c:889-920, src/chrmove.c:257-275), and
  * pos.y is well above ground_y (the take-off's spd.y DOT_Y( 6 ), src/s_pl2e.c:1834-1848), so pl_land_ck finds no
  * landing. Nothing else ends his flight with nothing pressed and no hit (the jump attack of src/s_pl2e.c:552-556 and
  * the flight special's second use, :1821-1824, are the player's). The run holds fly_timer at the end call (the move's
@@ -979,7 +980,7 @@ static bool flight_end(RrMachine *m, RrTail *t)
     field_set(&fs[10], end, 0, NULL);
     field_set(&fs[11], end, ST_AIR, NULL);
     for (size_t i = 0; i < 12; i++) fs[i].later_why = later;
-    /* cancel_timer counts down while above 0, outside hit stop (src/pl_main.c:259-268,293). */
+    /* cancel_timer counts down while above 0, outside hit stop (src/pl_main.c:235-244,269). */
     if (fs[7].known_until > 1 && (int8_t)fs[7].val > 0) {
         if (!rrv_get_int(f, "hit_stop", &hs) || hs) {
             fs[7].known_until = 1;
@@ -1155,7 +1156,7 @@ static void ground_end(RrMachine *m, RrTailField *fs)
     /* act_st_set (src/pl_act.c:1219-1225) */
     act_set_first(f, fs);
     /* char_no: act_stand (src/pl_act.c:1329-1344) for N_STAND, act_stand_up (:1432) for N_STAND_UP. N_STAND_UP's end
-     * starts N_STAND (src/pl_main.c:654), whose act_stand then reads Cable's char_no Char_Crouch 2. */
+     * starts N_STAND (src/pl_main.c:630), whose act_stand then reads Cable's char_no Char_Crouch 2. */
     {
         int64_t wb = 0, g, nn;
         bool hb = rrv_get_int(f, "char_no.w", &wb) ||
@@ -1182,7 +1183,7 @@ static void ground_end(RrMachine *m, RrTailField *fs)
     if (next_act == A_STAND_UP) set_char(fs, 1, (CHAR_CROUCH << 8) | 2, NULL);
     else set_char(fs, has_char ? 1 : 0, stand_w, char_why);
 
-    /* The frames after (see the top). pl_fall_ck runs in both actions (act_stand_up, src/pl_main.c:647; act_stand,
+    /* The frames after (see the top). pl_fall_ck runs in both actions (act_stand_up, src/pl_main.c:623; act_stand,
      * :399). */
     if (next_act == A_STAND_UP) d = anim_end_frame(m->data, CHAR_CROUCH, 2);
     /* float_flag, when not held: only pl_work_init writes it, 1 for Storm and Magneto (FLOAT_CK, include/pl_def.h:56;
@@ -1195,7 +1196,7 @@ static void ground_end(RrMachine *m, RrTailField *fs)
         /* The hovering stand, entered at pos.y == ground_y (the test above): act_stand's set routine sets float_y to
          * pos.y (src/pl_act.c:1319-1323), stand_bob moves pos.y by at most 6 dots from it (bob_tbl, src/pl_main.c:
          * 347-351,452-462), below ground_y + 16 dots, so act_stand puts float_y back for pl_fall_ck, which then finds
-         * pos.y == ground_y and does not fall (src/pl_main.c:385-394, src/pl_act.c:966-971). The bob and the fall check
+         * pos.y == ground_y and does not fall (src/pl_main.c:361-370, src/pl_act.c:966-971). The bob and the fall check
          * change pos.y alone, none of these fields: they are the plain stand's. False if float_y were not ground_y. */
     } else if (next_act == A_STAND_UP && !d) {
         all = 1;
@@ -1205,7 +1206,7 @@ static void ground_end(RrMachine *m, RrTailField *fs)
         all = d + 1;
         later_why = "a hovering stand (float_flag, src/pl_main.c:385-397) is not modelled";
     }
-    /* walk_ng_flag is cleared at round start (pl_work_init's memset, src/pl_sub.c:354, walk_ng_flag at 0x29d,
+    /* walk_ng_flag is cleared at round start (pl_work_init's memset, src/pl_sub.c, walk_ng_flag at 0x29d,
      * include/pl_work.h:308) and nothing writes it (src/pl_act.c:978 only reads it): pl_stand_ck never acts. */
     for (size_t i = 0; i < 12; i++) {
         if (fs[i].known_until < 1) continue;
@@ -1213,7 +1214,7 @@ static void ground_end(RrMachine *m, RrTailField *fs)
         fs[i].later_why = later_why;
     }
     if (all <= 1) return;
-    /* N_STAND_UP's end on frame d: pl_act_set( N_STAND ) (src/pl_main.c:654): act_st N_STAND, old_act_st
+    /* N_STAND_UP's end on frame d: pl_act_set( N_STAND ) (src/pl_main.c:630): act_st N_STAND, old_act_st
      * N_STAND_UP, team_type kept (act_st_set, src/pl_act.c:1219-1225), routine_1..3 0, act_stand's pose. */
     if (next_act == A_STAND_UP) {
         fs[4].switch_k = d;
@@ -1237,7 +1238,7 @@ static void ground_end(RrMachine *m, RrTailField *fs)
             fs[3].val_switch = stand_w & 255;
         }
     }
-    /* cancel_timer counts down while above 0 (src/pl_main.c:293); a frame in hit stop skips it (:259-268). */
+    /* cancel_timer counts down while above 0 (src/pl_main.c:269); a frame in hit stop skips it (:259-268). */
     if (fs[7].known_until > 0 && (int8_t)fs[7].val > 0) {
         if (!rrv_get_int(f, "hit_stop", &hs) || hs) {
             fs[7].known_until = 1;
@@ -1372,13 +1373,13 @@ static void fall_plan(RrTailFall *fl, size_t i, int32_t set_from, int32_t set_un
 
 /* pos.x and spd.x after an air end call. Each frame of the fall pl_jump_move keeps spd.x within the jump's bounds and
  * adds it to pos.x (src/pl_sub.c:898-918), the landing frame's included (pl_land_ck comes after it,
- * src/pl_main.c:561-565), and pl_land_set clears spd.x (src/pl_act.c:1102). After each frame's move pl_wall_ck or
- * pl_wall_wide_ck clamps pos.x to the camera (src/pl_main.c:294-299, src/pl_sub.c:1089-1150), and after every
- * player's move pl_push_ck may push the bodies apart (src/pl_team.c:223, src/pl_sub.c:564-641). Nothing else
+ * src/pl_main.c:537-541), and pl_land_set clears spd.x (src/pl_act.c:1102). After each frame's move pl_wall_ck or
+ * pl_wall_wide_ck clamps pos.x to the camera (src/pl_main.c:270-275, src/pl_sub.c:1089-1150), and after every
+ * player's move pl_push_ck may push the bodies apart (src/pl_tag.c:222, src/pl_sub.c:564-641). Nothing else
  * moves it with nothing pressed: pl_sjump_ctrl steers a super jump only with the stick held (src/pl_sub.c:1046),
  * pl_hop_ck and pl_sjump_top_ck change spd.y and acc.y only (:997-1018,1066-1072), Storm's EX0 moves her only with
  * the stick held (pl2a_float, src/s_pl2a.c:1622-1627), a turn (pl_dir_set) does not move the fighter, a frame in hit
- * stop moves nothing (src/pl_main.c:259-268), and act_land, N_TURN and N_STAND do not move it. In a super jump
+ * stop moves nothing (src/pl_main.c:235-244), and act_land, N_TURN and N_STAND do not move it. In a super jump
  * (act_sjump_air, :764-780) and in a fall this file does not model, spd.x 0 stays 0: every row of jump_limit_tbl,
  * sjump_limit_tbl, hop_limit_tbl and their _up_ tables has a low bound at most 0 and a high one at least 0
  * (src/chrmove.c:257-275,339-358,508-527). A flight's N_FLY (pl_jump_ret2, src/pl_act.c:102; pl_sjump_ret does not look
@@ -1413,7 +1414,7 @@ static void x_setup(RrMachine *m, RrTail *t, bool modelled, const char *stop)
             xs->sx_why = "pl_jump_move's bounds of spd.x follow pl_dir, which is unknown (src/pl_sub.c:911-915)";
         else if (!start_timer(m, f, "speed_up_timer", &up) || !start_timer(m, f, "speed_plus_timer", &plus) || up > 0 ||
                  plus > 0)
-            /* speed_up_flag is made each frame from the timers, which count down (src/pl_main.c:285-288) */
+            /* speed_up_flag is made each frame from the timers, which count down (src/pl_main.c:261-264) */
             xs->sx_why = "pl_jump_move's bounds of spd.x follow speed_up_flag, and speed_up_timer and speed_plus_timer "
                          "are not held at 0 (src/pl_main.c:285-288, src/pl_sub.c:899-901)";
         else if (!jump_bounds(m, xs->dir, &xs->lo, &xs->hi))
@@ -1450,7 +1451,7 @@ static void x_plans(RrTailFall *fl, int32_t lim, const char *why)
     else fall_plan(fl, 3, 0, 0, xs->has_x ? 1 : RRX_TAIL_LIMIT, xs->has_x ? xs->why : NULL);
 }
 
-/* Storm's EX0 in the fall: act_jump_air calls pl_tbl[TBL_EX0] for PL_STORM before pl_jump_move (src/pl_main.c:556; her
+/* Storm's EX0 in the fall: act_jump_air calls pl_tbl[TBL_EX0] for PL_STORM before pl_jump_move (src/pl_main.c:532; her
  * table's entry 24, TBL_EX0 at include/pl_work.h:517, is pl2a_float, src/s_pl2a.c:102-106). With nothing pressed
  * pl2a_float (src/s_pl2a.c:1617-1640) does not drift her (pl_new_lvbt 0, :1622-1627) and does nothing while spd.y > 0
  * or in a flight (fly_flag 0: air_end); else, when ground_ck (src/o_sub1.c:171-178) finds pos.y + h above the stage's
@@ -1530,7 +1531,7 @@ static void air_end(RrMachine *m, RrTail *t)
             stop = "pl_jump_ret's pl_dir_set turns the fighter (src/pl_act.c:92,570-579), not modelled";
     }
     /* fly_flag 0 at the end call stays: no air end call, fall, landing or stand sets it (src/pl_act.c:88-137,
-     * 1100-1121,1314-1345, src/pl_main.c:548-583), only a flight's own routine (start_flag), unless the main may. */
+     * 1100-1121,1314-1345, src/pl_main.c:524-559), only a flight's own routine (start_flag), unless the main may. */
     if (start_flag(m, f, "fly_flag", &fly) && !fly && !main_may_write(m, "fly_flag"))
         field_set(&fs[12], RRX_TAIL_LIMIT, 0, NULL);
     fl->on = true;
@@ -1546,7 +1547,7 @@ static void air_end(RrMachine *m, RrTail *t)
             fs[4].later_why = stop;
         }
         /* pl_dir and disp_dir: pl_jump_ret's pl_dir_set on the end call's frame; from the next frame a landing's turn
-         * (act_land's pl_turn_ck, src/pl_main.c:576) or a flight's pl_dir_set (src/pl_fly.c:62) may change them. */
+         * (act_land's pl_turn_ck, src/pl_main.c:552) or a flight's pl_dir_set (src/pl_fly.c:62) may change them. */
         if (dir_held) dirs_set(fs, 1, turned ? dir ^ 1 : dir, turned ? dir ^ 1 : dir, stop);
         else dirs_until(m, fs, call == RR_END_JUMP_RET ? 0 : 1, stop);
         fall_plan(fl, 0, 0, 0, 1, stop);
@@ -1584,13 +1585,13 @@ static void air_end(RrMachine *m, RrTail *t)
     if (has_jd) set_char(fs, 1, (CHAR_JUMP << 8) | (jd < 0 ? 9 : jd == 1 ? 11 : 10), NULL);
     else set_char(fs, 0, 0, "jump_ret_set's pose depends on jump_dir, which is unknown (src/pl_act.c:131-133)");
 
-    /* The fall: each frame act_jump_air (src/pl_main.c:548-567) with nothing pressed starts no attack, guard, wall
+    /* The fall: each frame act_jump_air (src/pl_main.c:524-543) with nothing pressed starts no attack, guard, wall
      * jump or air jump (pl_nml_atck_ck, pl_guard_req_ck, pl_wall_jump_ck and pl_air_jump_ck need a button or the
      * stick: src/pl_act.c:165-178,810,828,335-351,382-388), keeps the pose (pl_char_move, src/pl_char.c:97-111),
      * pl_hop_ck does nothing without sjump_flag, and pl_jump_move (src/pl_sub.c:889-920) moves it: pos.y += spd.y,
      * then spd.y += acc.y. pl_land_ck (src/pl_act.c:1043-1064) lands it on the first frame pos.y is at most ground_y
      * (N_JUMP_AIR has no N_NML_ATCK offset): pos.y ground_y, STANCE_STAND; pl_guard_req_ck needs the stick, the
-     * player is no CPU (cpu_flag's pl_dir_set, src/pl_main.c:563), so pl_land_set (src/pl_act.c:1100-1121): speeds
+     * player is no CPU (cpu_flag's pl_dir_set, src/pl_main.c:539), so pl_land_set (src/pl_act.c:1100-1121): speeds
      * and accelerations 0, act_st_set( N_LAND ), routine_1 PL_NORM, routine_2 2, the pose Char_Jump 3 (jump_dir is
      * -1). */
     if (sjump) stop = "act_sjump_air (src/pl_main.c:764-780) steers the super jump's fall, not modelled";
@@ -1644,12 +1645,12 @@ static void air_end(RrMachine *m, RrTail *t)
             else known_from(&fs[i], land, vi);
         }
 
-        /* From the next frame act_land (src/pl_main.c:569-583) with nothing pressed starts nothing (the checks of the
+        /* From the next frame act_land (src/pl_main.c:545-559) with nothing pressed starts nothing (the checks of the
          * top) but for pl_turn_ck (:576), which turns the fighter if it has gone past the opponent, and on the frame
          * its pl_char_move passes the end of Char_Jump 3 it starts N_STAND: act_st_set (old_act_st N_LAND), routine_1..3
          * 0, act_stand's pose (src/pl_act.c:1291-1345). N_STAND then goes on as after a ground end call. pl_turn_ck
          * reads pos.x as the frame before left it, which x_step gives: it checks the turn on each frame from land + 1
-         * (turn_from; act_stand's pl_turn_ck from stand_k, src/pl_main.c:412). */
+         * (turn_from; act_stand's pl_turn_ck from stand_k, src/pl_main.c:388). */
         if (!fl->xs.on || fl->xs.dir < 0 || !m->preview_cam_x_ok) {
             all = land + 1;
             later_why = TURN_LAND_NEEDS;
@@ -1692,8 +1693,8 @@ static void air_end(RrMachine *m, RrTail *t)
     fall_plan(fl, 1, 1, all, all, later_why);
     fall_plan(fl, 2, 0, all, all, later_why);
     /* After the landing spd.x is 0 (pl_land_set), and with nothing pressed no action the fighter can then take moves
-     * pos.x: act_land, act_stand and its hovering stand (stand_bob and pl_fall_ck change pos.y only, src/pl_main.c:356-400,
-     * 452-462, and a fall from it keeps spd.x 0), act_turn and act_crouch_turn (src/pl_main.c:658-678), and the
+     * pos.x: act_land, act_stand and its hovering stand (stand_bob and pl_fall_ck change pos.y only, src/pl_main.c:332-376,
+     * 452-462, and a fall from it keeps spd.x 0), act_turn and act_crouch_turn (src/pl_main.c:634-654), and the
      * walk and crouch actions move it by spd.x only (:504,603,625). So pos.x and spd.x go on past the turn, the hovering
      * stand and a landing animation with no end, with either facing and any stance (x_step), unless the character's main
      * may set an action: a write of act_st in a routine it reaches (main_writes_float; act_st_set writes it,
@@ -1715,14 +1716,14 @@ static void air_end(RrMachine *m, RrTail *t)
                                              : "the stand animation's end runs the character's own act_stand_end (src/pl_main.c:390,423-433)";
             }
     /* pl_dir and disp_dir: pl_jump_ret's pl_dir_set gives them, pl_jump_ret2 and pl_sjump_ret leave them, and the fall
-     * keeps them (act_jump_air turns only a CPU, src/pl_main.c:563). After the landing act_land's and act_stand's
-     * pl_turn_ck may turn the fighter (src/pl_main.c:412,576): x_step checks it from turn_from on (tail_cut); without
+     * keeps them (act_jump_air turns only a CPU, src/pl_main.c:539). After the landing act_land's and act_stand's
+     * pl_turn_ck may turn the fighter (src/pl_main.c:388,552): x_step checks it from turn_from on (tail_cut); without
      * that check they are unknown from where the other fields end. */
     if (dir_held) dirs_set(fs, RRX_TAIL_LIMIT, dir, dir, NULL);
     else dirs_until(m, fs, RRX_TAIL_LIMIT, NULL);
     if (land && !fl->xs.turn_from) dirs_until(m, fs, all, later_why);
     dirs_main(m, fs);
-    /* cancel_timer counts down while above 0 (src/pl_main.c:293); hit_stop is 0 here. */
+    /* cancel_timer counts down while above 0 (src/pl_main.c:269); hit_stop is 0 here. */
     if (fs[7].known_until > 0 && (int8_t)fs[7].val > 0) fs[7].count_down = true;
     for (size_t i = 0; i < 12; i++)
         if (fs[i].known_until > 1 && main_may_write(m, after_end[i])) {
@@ -1736,7 +1737,7 @@ static void air_end(RrMachine *m, RrTail *t)
  * and pl_stance at STANCE_STAND before it (the run checks both for Smile & Missile and the drill's landing; a jump
  * normal's too, below). pl_land_set (src/pl_act.c:1100-1121): spd.x, spd.y, acc.x and acc.y 0, act_st_set( N_LAND )
  * (old_act_st, team_type and cancel_timer as act_set_first), routine_1 PL_NORM, routine_2 2, routine_3 the move's, and
- * the pose Char_Jump 3, 4 or 5 for jump_dir -1, 0 or 1. From frame 1 act_land (src/pl_main.c:569-583) runs as after an
+ * the pose Char_Jump 3, 4 or 5 for jump_dir -1, 0 or 1. From frame 1 act_land (src/pl_main.c:545-559) runs as after an
  * air end call's landing (air_end): with nothing pressed it starts nothing but pl_turn_ck's turn (x_step, from frame
  * 1), and on the frame its pl_char_move passes the end of the landing pose it starts N_STAND; pos.y stays at ground_y
  * (pl_fall_ck, src/pl_act.c:966-971) with the speeds 0, and pos.x moves only by pl_wall_ck and pl_push (x_step). */
@@ -1848,7 +1849,7 @@ static void land_end(RrMachine *m, RrTail *t)
                                              : "the stand animation's end runs the character's own act_stand_end (src/pl_main.c:390,423-433)";
             }
     /* pl_dir and disp_dir: pl_land_set keeps them; act_land's and act_stand's pl_turn_ck may turn the fighter
-     * (src/pl_main.c:412,576): x_step checks it from frame 1 (tail_cut). */
+     * (src/pl_main.c:388,552): x_step checks it from frame 1 (tail_cut). */
     if (fl->xs.turn_from) dirs_until(m, fs, RRX_TAIL_LIMIT, NULL);
     else dirs_until(m, fs, all, later_why);
     dirs_main(m, fs);
@@ -1860,13 +1861,13 @@ static void land_end(RrMachine *m, RrTail *t)
         }
 }
 
-/* The frame the assist's hop out (act_change_out_hop, src/pl_main.c:1492-1511) leaves the screen, from act_change_out's
+/* The frame the assist's hop out (act_change_out_hop, src/pl_main.c:1326-1345) leaves the screen, from act_change_out's
  * first frame ko on, or 0 with *why. The assist stands still at the end call's pos.x until ko: pl_stand_ret's action and
- * act_change_assist_end set the speeds 0 (src/pl_act.c:1315-1318,1428,1439, src/pl_main.c:1777-1781), so only pl_wall_ck and
- * pl_push_ck could move it (src/pl_main.c:298, src/pl_team.c:223); pl_wall_ck acts only out of 285 from the camera's
+ * act_change_assist_end set the speeds 0 (src/pl_act.c:1315-1318,1428,1439, src/pl_main.c:1611-1615), so only pl_wall_ck and
+ * pl_push_ck could move it (src/pl_main.c:274, src/pl_tag.c:222); pl_wall_ck acts only out of 285 from the camera's
  * eye.x (src/pl_sub.c:1089-1120, rrv_wall_ck), and pl_push only when the push boxes meet (src/pl_sub.c:589-641,
  * push_may). The camera follows the two points (src/scr.c:842-890), which stand still. On frame ko
- * act_change_out_init (src/pl_main.c:1394-1423) finds STANCE_STAND, so the hop's act_change_out_bound
+ * act_change_out_init (src/pl_main.c:1228-1257) finds STANCE_STAND, so the hop's act_change_out_bound
  * (:1479-1489): pos.y ground_y, spd.x DOT_X( 10 ) away from the way it faces (pl_dir), spd.y DOT_Y( 8 ), acc.y
  * -DOT_Y( 0.375 ), and scale = pl_scale (:1399), the round start's 1.0 (src/pl_sub.c:386-388,402; only round start writes
  * pl_scale; pl_act_set did the same on the end call's frame, src/pl_act.c:1305). Each later frame the hop moves it
@@ -1874,8 +1875,8 @@ static void land_end(RrMachine *m, RrTail *t)
  * leaves on the first frame scr_in_ck fails (:1505, src/o_sub1.c:98-115, rrx_preview_scr_in_ck). act_change_out sets
  * wall_ng_timer and push_ng_timer 2 every frame (:1387-1389), so neither pl_wall_ck nor pl_push moves the hop
  * (src/pl_sub.c:1095,601); pl_wall_wide_ck needs wall_wide_timer (:1132), which round start clears (pl_work_init's
- * memset, src/pl_sub.c:354) and only Cable's own code sets (src/s_pl25.c:1656), and player_move counts it down
- * (src/pl_main.c:296). */
+ * memset, src/pl_sub.c) and only Cable's own code sets (src/s_pl25.c:1656), and player_move counts it down
+ * (src/pl_main.c:272). */
 /* The fighter's size_top, size_bottom, size_front and size_back, pl_size_tbl's row for the character: pl_work_init
  * (src/pl_sub.c:377-380) is the only code that writes a player's (src/chrdef.c pl_size_tbl). */
 static bool body_size(const RrMachine *m, int64_t out[4])
@@ -2048,29 +2049,29 @@ static void assist_field(RrTailField *fs, const int32_t *ks, const int64_t *vs, 
 /* An assist's tail after pl_stand_ret or pl_stop_stand_ret (end_ground). The end call's frame (the tail's frame 0) is
  * the fighter's (ground_end): pl_stand_ret's N_STAND, N_STAND_UP, N_TURN or N_CROUCH_TURN, routine_1..3 0, disp_flag 1
  * (src/pl_act.c:47-85,1291-1306). From the next frame the assist leaves by itself:
- *  - frame 1: pl_work_move runs team_end_ck before any player moves (src/pl_team.c:185-190,1149-1162). For an on-screen
+ *  - frame 1: pl_work_move runs team_end_ck before any player moves (src/pl_tag.c:184-189,548-561). For an on-screen
  *    partner with routine_1 PL_NORM and act_st neither N_CHANGE nor N_DOWN, partner_neutral_ck (:1056-1077) passes a
  *    grounded N_STAND, N_STAND_UP, N_TURN or N_CROUCH_TURN with fly_flag 0, and an assist (team_type 8, which act_st_set
  *    keeps, src/pl_act.c:1222-1223) with no counter tag pending gets change_type 11: act_st_set( N_CHANGE ),
- *    routine_2 = routine_3 = 0 (src/pl_team.c:1110-1121). Its player_move then runs act_change (src/pl_main.c:329,
+ *    routine_2 = routine_3 = 0 (src/pl_team.c:509-520). Its player_move then runs act_change (src/pl_main.c:305,
  *    1319-1327) into act_change_assist_end (:1772-1797): routine_2 1, pos.y ground_y, STANCE_STAND, speeds 0, timer0 40
- *    (120 only after an active tag, pl_active_tag_out_ck, src/pl_team.c:88-91, which needs input), the pose
+ *    (120 after an active tag or 240 after DAT, pl_active_tag_out_frames in src/pl_tag.c, both need input), the pose
  *    Char_Change 4;
  *  - frames 2 .. kc: pl_char_move (which does not write char_no, src/pl_char.c:97-111) and --timer0; on frame kc = 42
- *    timer0 goes below 0: change_type 2, routine_2 = routine_3 = 0 (src/pl_main.c:1791-1795);
- *  - frame ko = kc + 1: act_change_out (src/pl_main.c:1381-1391) runs act_change_out_init (:1394-1423): fly_flag 0, on
+ *    timer0 goes below 0: change_type 2, routine_2 = routine_3 = 0 (src/pl_main.c:1625-1629);
+ *  - frame ko = kc + 1: act_change_out (src/pl_main.c:1215-1225) runs act_change_out_init (:1394-1423): fly_flag 0, on
  *    the ground routine_2 3 and act_change_out_hop's first call (:1492-1497): routine_3 1, act_change_out_bound's
  *    STANCE_AIR and the pose Char_Change 2 (:1479-1489);
- *  - the hop (assist_exit) until scr_in_ck fails: be_flag 0, disp_flag 0 and pl_change_out (src/pl_main.c:1505-1510,
+ *  - the hop (assist_exit) until scr_in_ck fails: be_flag 0, disp_flag 0 and pl_change_out (src/pl_main.c:1339-1344,
  *    src/pl_sub.c:455-486: act_st and old_act_st N_STAND, routine_1..3 0, STANCE_STAND; char_no, team_type and team_no
- *    stay). With be_flag 0 no list holds the work (pl_list_set, src/pl_team.c:260-292), so it is not moved again, and
- *    team_end_ck passes it by (src/pl_team.c:1108).
+ *    stay). With be_flag 0 no list holds the work (pl_list_set, src/pl_tag.c:259-291), so it is not moved again, and
+ *    team_end_ck passes it by (src/pl_team.c:507).
  * team_no stays as the run holds it: nothing here writes it. cancel_timer counts down in each player_move outside hit
- * stop (src/pl_main.c:293) until the exit. pl_dir and disp_dir keep the end call frame's: only pl_turn_ck, which none
+ * stop (src/pl_main.c:269) until the exit. pl_dir and disp_dir keep the end call frame's: only pl_turn_ck, which none
  * of these actions call, would turn it. pos.y, spd.y, acc.y and spd.x are ground_y, 0, 0 and 0 from frame 1 (the
  * same writes) to ko; pos.x stays the end call's to ko (assist_exit); from ko the hop moves them (unknown).
  * Premises: nothing is pressed and the two points stand still (the preview's), and the character's main writes none of
- * the fields these steps read or write (main_may_write; it runs before the action, src/pl_main.c:257). */
+ * the fields these steps read or write (main_may_write; it runs before the action, src/pl_main.c:233). */
 static void assist_end(RrMachine *m, RrTail *t)
 {
     RrTailField *fs = t->f;
@@ -2375,8 +2376,8 @@ static void tail_cut(RrTail *t, int32_t k, const char *why)
 }
 
 /* Frame k's pos.x and spd.x after an air end call (x_setup), after fall_step( k ). In the game's frame the fighter
- * moves (pl_move_fight, src/pl_main.c:222-300: act_land's or act_stand's pl_turn_ck with the pos.x the frame before
- * left, pl_jump_move, then pl_wall_ck), every player's pl_push follows (src/pl_team.c:223), then the shots and the
+ * moves (pl_move_fight, src/pl_main.c:198-276: act_land's or act_stand's pl_turn_ck with the pos.x the frame before
+ * left, pl_jump_move, then pl_wall_ck), every player's pl_push follows (src/pl_tag.c:222), then the shots and the
  * camera (src/all_move.c:21-34): so pl_wall_ck reads the camera's eye.x of frame k - 1, which preview_cam_eye_x holds
  * here (rrx_preview_cam_step comes after the shots of frame k - 1). */
 static void x_step(RrMachine *m, RrTail *t, int32_t k)
@@ -2421,7 +2422,7 @@ static void x_step(RrMachine *m, RrTail *t, int32_t k)
         }
     }
     if (xs->lost) return;
-    /* pl_wall_ck (src/pl_main.c:298, src/pl_sub.c:1089-1120); wall_ng_timer and wall_wide_timer are 0 (x_setup), so
+    /* pl_wall_ck (src/pl_main.c:274, src/pl_sub.c:1089-1120); wall_ng_timer and wall_wide_timer are 0 (x_setup), so
      * pl_wall_wide_ck does nothing (:1127-1128). */
     if (!m->preview_cam_x_ok) {
         x_lose(fl, k, "pl_wall_ck keeps the fighter within 285 of the camera's eye.x, and the camera's x is lost "
@@ -2436,7 +2437,7 @@ static void x_step(RrMachine *m, RrTail *t, int32_t k)
     }
     /* From loose_from on (a turn, the hovering stand or a landing pose with no end; air_end) the fighter's facing and
      * stance are not given: pl_turn_ck writes pl_dir (src/pl_act.c:553-565), and the stand or a crouch picks the
-     * stance (src/pl_main.c:356-400). */
+     * stance (src/pl_main.c:332-376). */
     if (xs->loose_from && k >= xs->loose_from) {
         xs->dir = -1;
         xs->stances = (1u << ST_STAND) | (1u << ST_CROUCH) | (1u << ST_AIR);

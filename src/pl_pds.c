@@ -39,24 +39,20 @@ typedef struct PDS_OPT {
 
 /* Exempt moves (whitelist). Move editor owns the region between the two marks. */
 static const PDS_RULE pds_rules[] = {
-	/* PDS_RULES_BEGIN */
-	/* PDS_RULES_END */
+#include "rules/pds_rules.h"
 	{ 0xff, 0xff },	/* the end; no character has this number */
 } ;
 
 /* Per-move overrides (group & free uses). Move editor owns the region between the two marks. */
 static const PDS_OPT pds_move_opts[] = {
-	/* PDS_OPTS_BEGIN */
-	/* PDS_OPTS_END */
+#include "rules/pds_move_opts.h"
 	{ 0xff, 0xff, 0, 0 },	/* the end */
 } ;
 
 /* The exempt installs (PDS_INST_..., pl_pds.h): while its fighter is in one, moves lose no properties past their
    free uses (though uses still count and damage still scales; 1% floor still frees). Move editor owns the region. */
 static const Uint8 pds_exempt_installs[] = {
-	/* PDS_INSTALLS_BEGIN */
-	PDS_INST_HAYATO_FIELD,
-	/* PDS_INSTALLS_END */
+#include "rules/pds_exempt_installs.h"
 	0,	/* the end */
 } ;
 
@@ -81,9 +77,9 @@ static int pds_env( int *cache, const char *name )
 	if( *cache < 0 ) *cache = host_env_on( name ) ;
 	return *cache ;
 }
-static int env_test = -1, env_trace = -1, env_step1 = -1, env_step2 = -1, env_step4 = -1, env_floor = -1, env_exempt = -1 ;
+static int env_test = -1, env_step1 = -1, env_step2 = -1, env_step4 = -1, env_floor = -1, env_exempt = -1 ;
 #define	PDS_TEST		pds_env( &env_test, "MVC2_PDS_TEST" )
-#define	PDS_TRACE		pds_env( &env_trace, "MVC2_PDS_TRACE" )
+#define	PDS_TRACE		host_env_on( "MVC2_PDS_TRACE" )
 #define	PDS_TEST_EXEMPT	( PDS_TEST && pds_env( &env_exempt, "MVC2_PDS_TEST_EXEMPT" ) )
 #define	PDS_TEST_FLOOR	( PDS_TEST && pds_env( &env_floor, "MVC2_PDS_TEST_FLOOR" ) )
 #define	PDS_TEST_STEP	( PDS_TEST ? pds_env( &env_step1, "MVC2_PDS_TEST_STEP1" ) + pds_env( &env_step2, "MVC2_PDS_TEST_STEP2" ) * 2 + pds_env( &env_step4, "MVC2_PDS_TEST_STEP4" ) * 4 : 0 )
@@ -313,16 +309,9 @@ void pl_pds_work_alloc( const PLAYER_WORK *work )
 /****************************************************************/
 void pl_pds_combo_reset( PLAYER_WORK *dm_w )
 {
-	int i ;
-
 	if( dm_w->chain_no == CHAIN_PL && dm_w->work_no < 6 ){
 		memset( pds_victims[dm_w->work_no], 0, sizeof( pds_victims[dm_w->work_no] ) ) ;
 		memset( &pds_tech[dm_w->work_no], 0, sizeof( pds_tech[dm_w->work_no] ) ) ;
-	}
-	for( i = 0 ; i < 6 ; i ++ ){
-		dm_w->pds_key[i] = 0 ;
-		dm_w->pds_cnt[i] = 0 ;
-		dm_w->pds_lost[i] = 0 ;
 	}
 	dm_w->pds_slot = 0 ;
 	dm_w->pds_pct = 0 ;
@@ -337,8 +326,6 @@ void pl_pds_combo_reset( PLAYER_WORK *dm_w )
 void pl_pds_move_start( PLAYER_WORK *at_w )
 {
 	if( !at_w || at_w->chain_no != CHAIN_PL ) return ;
-	at_w->pds_at_key = 0 ;
-	at_w->pds_at_vict = 0 ;
 	if( at_w->work_no < 6 ){
 		pds_act_seq[at_w->work_no] ++ ;
 		if( !pds_act_seq[at_w->work_no] ) pds_act_seq[at_w->work_no] = 1 ;

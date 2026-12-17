@@ -10,7 +10,7 @@
 #include "training_dummy_rec.h"
 #include "training.h"
 #include "training_keys.h"
-#include "ggpo_glue.h"
+#include "net_session.h"
 #include "menu_sdl.h"
 #include "naomi_host.h"
 #include "replay.h"

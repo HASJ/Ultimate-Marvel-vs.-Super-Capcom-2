@@ -14,6 +14,7 @@
 #include "routine_run_grav.h"
 #include "routine_run_float.h"
 #include "routine_run_effects.h"
+#include "routine_run_machine.h"
 
 /* ---- statuses ---- */
 
@@ -485,7 +486,7 @@ bool rrv_is_pl_work(CalcVal v)
 
 /* A shot's code walking the global pl_work[6] (src/work.c:184) to the opponent's team (src/shl2d_01.c:194-202: em_w =
  * pl_work + (1 >> (pl_w->pl_no & 1)), then em_w += 2 twice). pl_work[i] is side i & 1's work of team_no i >> 1
- * (src/pl_sub.c:121-156); at the round's start team_no 0 is the point (team_w_set, src/pl_team.c:300-310). The
+ * (src/pl_sub.c:121-156); at the round's start team_no 0 is the point (team_w_set, src/pl_tag.c:299-308). The
  * opponent's point is the still opponent the fighter's target_w gives (still_rival); its two partners are off the
  * screen, be_flag 0 (pl_init, src/pl_sub.c:171), and nothing else of them is known. In a later round of a match
  * another of the three can be the point; a reader that visits all three and skips be_flag 0, as shl2d_01_body_ck
@@ -688,7 +689,7 @@ RrStatus routine_run_work_set(RrMachine *m, RrWork *w, CalcSym name, CalcVal v)
     if (w->ops && w->ops->set) return w->ops->set(m, w, name, v);
     if (m->preview_throw_target && w == m->preview_throw_target && m->preview_throw_released) {
         /* s_pl16.c:2192-2209 repeats its release marker on multiple
-         * CG events. caught_blow (pl_main.c:1949-2029) has already
+         * CG events. caught_blow (pl_main.c:1783-1863) has already
          * advanced routine_2; it cannot rerun damage init from these
          * assignments, which never reset routine_1 or routine_2.
          * Accept only the same release, and retain unknown victim state. */

@@ -1,4 +1,4 @@
-# Ultimate Marvel vs. Super Capcom 2 (`mvc2-naomi-dc` fork)
+# Ultimate Marvel vs. Super Capcom 2
 
 This repository is a gameplay, netplay, and quality-of-life fork of [gibletto/mvc2-naomi-dc](https://github.com/gibletto/mvc2-naomi-dc), the decompilation and native PC/3DS port of *Marvel vs. Capcom 2: New Age of Heroes*.
 
@@ -15,7 +15,7 @@ See [docs/Ultimate Marvel vs Super Capcom 2.md](docs/Ultimate%20Marvel%20vs%20Su
 ## Key Changes in This Fork
 
 - **New & Updated Combat Mechanics**
-  - **Active Tag & Counter-Tag:** Tag mechanics and counter-tag support (`src/pl_team.c`, `src/pl_main.c`).
+  - **Active Tag & Counter-Tag:** Tag mechanics and counter-tag support (`src/pl_tag.c`, `src/pl_team.c`, `src/pl_main.c`).
   - **Expanded Assists:** Double assists, extra assists with directional input checks, and special-move assist calls.
   - **Ground & Wall Bounces:** Data-driven ground/wall bounce system and data-driven cancel rule table.
   - **Super Hop:** Holding `1`/`2`/`3` eases a rising superjump to a stop over 5 frames, with fresh stops on air jumps and wall jumps. After a hop, the next one is blocked for 2 seconds counted from the landing (a tag-in clears it).
@@ -165,8 +165,8 @@ sells the extra characters and colours for points, memory card saves, and a netw
 Capcom built it from the arcade source in spring 2000, so most of the files are the arcade's.
 
 Files that differ use `#ifdef TARGET_DC`. Where the disc changed between its own releases, they check the build date
-(`#if BUILD_DATE >= 20000412`). Home-only files are in `src/dc`, and the Dreamcast's build of a Sega library module is
-in `src/dc/lib`. Every routine comes out as the disc's exact bytes:
+(`#if BUILD_DATE >= 20000412`). Home-only files are in `src/dc`. The Dreamcast's builds of Sega library modules (`src/dc/lib`) and
+the arcade's test program (`src/test`) were removed from the tree after `v0.6.84.5.2`, the last tag that holds them. Every routine comes out as the disc's exact bytes:
 
     1ST_READ.BIN    1,809,817 bytes   sha1 b0c3604e3494b12f751793a74fc9b494ed67a30c
 
@@ -207,8 +207,7 @@ Things worth knowing:
 
     src/           game code, one file for each of Capcom's
     src/lib/       Sega library modules the SDK has no matching version of (see Sega's libraries)
-    src/test/      the test menu's own code
-    src/dc/        Dreamcast-only files (src/dc/lib: its builds of Sega's modules)
+    src/dc/        Dreamcast-only files
     data/          the characters' fighting data
     include/       headers; player.h includes the shared ones (pl_work.h has PLAYER_WORK)
     docs/          HOW_THE_GAME_WORKS.md: a tour of the game's code

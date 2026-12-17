@@ -45,7 +45,7 @@
 - Sources: GameFAQs 10987 (guard-break examples); SRK 202 "MVC2: Guard Breaks" (System_1, FOBio 2002); SRK 19936 (incoming guard breaks, posts 25, 26, 39); SRK 89090 "unfly" (Deth-Scyanyde); GameFAQs 9003 ReCharredSigh (lines 2810-2811, Shoryuken.com's list, as relayed); GameFAQs 9517 John "dragonkahn" Le (lines 378-389, the author's method, not stated as tested).
 - Versions in the sources: not stated.
 - Cause: the rule of one air action per normal jump: after an air attack `jump_atck_ck` (`src/pl_act.c:1051-1057`) refused the air guard, so a fighter who jumped and attacked could not guard until landing. The incoming one-air-guard case: an incoming fighter had no guard on landing. The rest is Doom's chain. Confidence: high (it is the guard rule the mod removed).
-- In our build: no for the air-guard half (`jump_guard_ck` always returns 1, `src/pl_act.c:1041-1045`); no for the incoming half (`pl_entry_land_ck`, `src/pl_main.c:1353`, 8 frames of auto guard on the landing). The launcher into the corner infinite is 0f-I2.
+- In our build: no for the air-guard half (`jump_guard_ck` always returns 1, `src/pl_act.c:1041-1045`); no for the incoming half (`pl_entry_land_ck`, `src/pl_main.c:1187`, 8 frames of auto guard on the landing). The launcher into the corner infinite is 0f-I2.
 - The mod today: covered by the Guard section of system.md ("No limit of one air guard per normal jump", "No unblockable incoming setups").
 - Fix idea: none.
 - Recommendation: **covered**: guard rules of the mod.

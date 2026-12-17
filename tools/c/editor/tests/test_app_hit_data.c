@@ -1,6 +1,7 @@
 
 #include "app_test.h"
 #include "constants.h"
+#include "src_regions.h"
 
 void suite_app_hit_data(void);
 
@@ -8,7 +9,27 @@ void suite_app_hit_data(void);
  * character), and app_test_shared_end brings back the data a test edited. */
 #define OPEN(id)                           App *app = app_test_shared_get(id);     CHECK(app != NULL);                    if (!app) return;                      Tkc *tk = app->tk
 
-#define REQUIRE(cond)                    do {                                     bool ok = (cond);                    CHECK(ok);                           if (!ok) {                               app_test_shared_end();               return;                          }                                } while (0)
+/* a copy of every game source file of the rule tables (engine files and row files, lib/src_regions.h) in the scratch root dir */
+static bool copy_sources(const App *app, const char *dir)
+{
+    bool ok = true;
+    for (int f = 0; f < SRC_FILE_COUNT; f++) {
+        char *from = util_path_join(app->repo_root, src_files[f].slash), *to = util_path_join(dir, src_files[f].slash);
+        char *parent = util_xstrdup(to), *cut = strrchr(parent, '/');
+        size_t len = 0;
+        unsigned char *bytes = util_read_bytes(from, &len);
+        if (cut) {
+            *cut = 0;
+            ok = util_mkdirs(parent) && ok;
+        }
+        ok = bytes != NULL && util_write_bytes(to, bytes, len) && ok;
+        free(bytes);
+        free(parent);
+        free(to);
+        free(from);
+    }
+    return ok;
+}
 
 static bool select_first_special(App *app)
 {
@@ -31,7 +52,7 @@ static bool select_normal(App *app)
 static void test_07_gui_smoke_and_hitbox_drag(void)
 {
     OPEN(0x1E);
-    REQUIRE(select_first_special(app));
+    APP_TEST_REQUIRE(select_first_special(app));
     tkc_var_set_int(tk, app->var_hd_damage, 22);
     tkc_var_set_int(tk, app->var_hd_special, 1);
     app_on_hit_data_changed(app);
@@ -44,12 +65,12 @@ static void test_07_gui_smoke_and_hitbox_drag(void)
 static void test_pds_edit_and_undo(void)
 {
     OPEN(0x05);
-    REQUIRE(select_normal(app));
+    APP_TEST_REQUIRE(select_normal(app));
     size_t opts = app->pds_data.opts.n, exempt = app->pds_data.exempt.n, installs = app->pds_data.installs.n;
     tkc_var_set_int(tk, app->var_pds_group, 42);
     tkc_var_set_int(tk, app->var_pds_free_uses, 6);
     app_on_pds_opt_changed(app);
-    REQUIRE(app->pds_data.opts.n == opts + 1);
+    APP_TEST_REQUIRE(app->pds_data.opts.n == opts + 1);
     CHECK_INT_EQ(app->pds_data.opts.v[opts].group, 42);
     CHECK_INT_EQ(app->pds_data.opts.v[opts].free_uses, 6);
     CHECK(app->pds_dirty && app->dirty_src_c);
@@ -79,10 +100,10 @@ static void test_pds_edit_and_undo(void)
         for (size_t j = 1; j < mv->hits.n; j++)
             if (mv->hits.v[j]->atck_no != mv->hits.v[0]->atck_no) multi = mv;
     }
-    REQUIRE(multi != NULL);
+    APP_TEST_REQUIRE(multi != NULL);
     app_select_catalog_move(app, multi);
     TKC(tk, app->btn_pds_share, "invoke");
-    REQUIRE(app->pds_data.opts.n >= 2);
+    APP_TEST_REQUIRE(app->pds_data.opts.n >= 2);
     for (int split = 0; split <= 1; split++) {
         if (split) TKC(tk, app->btn_pds_split, "invoke");
         int64_t first = 0;
@@ -105,7 +126,7 @@ static void test_08_strider_moves_sync_undo_discard(void)
 {
     OPEN(0x05);
     app_select_atck_no(app, 0x4C, false);
-    REQUIRE(app_current_hit_data(app) && !app->no_active_hit_data);
+    APP_TEST_REQUIRE(app_current_hit_data(app) && !app->no_active_hit_data);
     int64_t original = app_current_hit_data(app)->damage;
     tkc_var_set_int(tk, app->var_hd_damage, original + 5);
     app_on_hit_data_changed(app);
@@ -126,7 +147,7 @@ static void test_hit_row_survives_the_form_for_every_byte_value(void)
 {
     OPEN(0x1E);
 
-    REQUIRE(select_first_special(app));
+    APP_TEST_REQUIRE(select_first_special(app));
     HitData *hd = app_current_hit_data(app);
     for (int b = 0; b < 256; b++) {
         for (size_t i = 0; i < C_DATA_HIT_DATA_FIELDS; i++) hd->v[i] = b;
@@ -151,7 +172,7 @@ static void test_hit_row_survives_the_form_for_every_byte_value(void)
 static void test_a_named_level_replaces_an_unknown_label(void)
 {
     OPEN(0x1E);
-    REQUIRE(select_first_special(app));
+    APP_TEST_REQUIRE(select_first_special(app));
     HitData *hd = app_current_hit_data(app);
     hd->damage_kind = 0x60;
     app_sync_hit_data_to_ui(app);
@@ -168,8 +189,8 @@ static void test_a_named_level_replaces_an_unknown_label(void)
 static void test_each_kd_preset_sets_its_reaction(void)
 {
     OPEN(0);
-    REQUIRE(select_normal(app));
-    REQUIRE(app->cb_kd_preset != NULL);
+    APP_TEST_REQUIRE(select_normal(app));
+    APP_TEST_REQUIRE(app->cb_kd_preset != NULL);
     const int want[] = {0, 1, 2, 21, 4, 1, 1, 17, 16, 12};
     TKC(tk, app->cb_kd_preset, "cget", "-values");
     StrList presets = tkc_result_list(tk);
@@ -199,7 +220,7 @@ static void test_each_kd_preset_sets_its_reaction(void)
 static void test_a_bounce_height_that_is_not_a_number_is_0(void)
 {
     OPEN(0);
-    REQUIRE(select_normal(app));
+    APP_TEST_REQUIRE(select_normal(app));
     tkc_var_set(tk, app->var_bounce_prop, "1");
     const char *values[] = {"abc", "nan", "inf"};
     for (size_t i = 0; i < 3; i++) {
@@ -224,10 +245,10 @@ static void test_a_bounce_height_that_is_not_a_number_is_0(void)
 static void test_the_vector_slider_rounds_to_int_and_applies(void)
 {
     OPEN(0);
-    REQUIRE(select_normal(app));
-    REQUIRE(app->insp != NULL);
+    APP_TEST_REQUIRE(select_normal(app));
+    APP_TEST_REQUIRE(app->insp != NULL);
     char *scale = app_test_find_by_var(tk, app->insp, "TScale", app->var_hd_vector);
-    REQUIRE(scale != NULL);
+    APP_TEST_REQUIRE(scale != NULL);
     size_t before = app->undo_stack.n;
     TKC(tk, scale, "set", "18.75");
     CHECK_STR_EQ(tkc_var_get(tk, app->var_hd_vector), "18");
@@ -240,7 +261,7 @@ static void test_the_vector_slider_rounds_to_int_and_applies(void)
 static void test_guard_damage_kind_and_type_are_written_whole(void)
 {
     OPEN(0);
-    REQUIRE(select_normal(app));
+    APP_TEST_REQUIRE(select_normal(app));
     HitData *hd = app_current_hit_data(app);
     hd->atck_kind = hd->damage_kind = hd->damage_type = 255;
     app_sync_hit_data_to_ui(app);
@@ -263,7 +284,7 @@ static void test_guard_damage_kind_and_type_are_written_whole(void)
 static void test_the_pull_box_owns_bit_0_of_the_last_byte(void)
 {
     OPEN(0);
-    REQUIRE(select_normal(app));
+    APP_TEST_REQUIRE(select_normal(app));
     HitData *hd = app_current_hit_data(app);
     hd->unk_1a_1 = 0x40;
     app_sync_hit_data_to_ui(app);
@@ -284,7 +305,7 @@ static void test_the_pull_box_owns_bit_0_of_the_last_byte(void)
 static void test_invalid_hit_data_edit_is_atomic(void)
 {
     OPEN(0);
-    REQUIRE(select_normal(app));
+    APP_TEST_REQUIRE(select_normal(app));
     HitData *hd = app_current_hit_data(app);
     HitData original = *hd;
     char *comment = util_xstrdup(hd->comment ? hd->comment : "");
@@ -318,13 +339,59 @@ static void test_invalid_hit_data_edit_is_atomic(void)
     app_test_shared_end();
 }
 
+/* The Name entry goes into the comments of the game's source, so what a source cannot hold is refused with its reason
+   and the row stays as it was: a comment end, a byte above 0x7f. A backslash is allowed and Saves as typed. */
+static void test_the_name_entry_refuses_what_a_source_cannot_hold(void)
+{
+    OPEN(0);
+    APP_TEST_REQUIRE(select_normal(app));
+    HitData *hd = app_current_hit_data(app);
+    char *comment = util_xstrdup(hd->comment ? hd->comment : "");
+    size_t before = app->undo_stack.n;
+    static const char *const bad[] = {"ends */ here", "caf\xc3\xa9"};
+    for (size_t i = 0; i < 2; i++) {
+        tkc_var_set(tk, app->var_hd_comment, bad[i]);
+        CHECK(!app_on_hit_data_changed(app));
+        CHECK_STR_EQ(hd->comment ? hd->comment : "", comment);
+        CHECK_INT_EQ(app->undo_stack.n, before);
+        CHECK(c_data_comment_problem(bad[i]) != NULL);
+    }
+    tkc_var_set(tk, app->var_hd_comment, "back\\slash \\q \\n \\2 \\0 \\\\");
+    CHECK(app_on_hit_data_changed(app));
+    hd = app_current_hit_data(app);
+    CHECK_STR_EQ(hd->comment, "back\\slash \\q \\n \\2 \\0 \\\\");
+    CHECK_INT_EQ(app->undo_stack.n, before + 1);
+    {
+        /* saved into a scratch root and read back */
+        char *dir = util_path_join(test_tmp(), "name_entry_root"), *data_dir = util_path_join(dir, "data");
+        char *path = NULL, *err = NULL;
+        HitDataVec back = {0};
+        CHECK(util_mkdirs(data_dir));
+        path = c_data_save_hit_dt_c(dir, app->char_data);
+        CHECK(path != NULL);
+        CHECK(path && c_data_parse_hit_dt_c(path, &back, &err));
+        CHECK(back.n > (size_t)app->current_atck_no &&
+              strstr(back.v[app->current_atck_no].comment, "back\\slash \\q \\n \\2 \\0 \\\\") != NULL);
+        c_data_hit_data_free(&back);
+        free(err);
+        free(path);
+        free(data_dir);
+        free(dir);
+    }
+    app_undo(app);
+    hd = app_current_hit_data(app);
+    CHECK_STR_EQ(hd->comment ? hd->comment : "", comment);
+    free(comment);
+    app_test_shared_end();
+}
+
 static void test_a_hit_data_spin_arrow_pushes_one_undo(void)
 {
     OPEN(0);
-    REQUIRE(select_normal(app));
-    REQUIRE(app->insp != NULL);
+    APP_TEST_REQUIRE(select_normal(app));
+    APP_TEST_REQUIRE(app->insp != NULL);
     char *spin = app_test_find_by_var(tk, app->insp, "TSpinbox", app->var_hd_damage);
-    REQUIRE(spin != NULL);
+    APP_TEST_REQUIRE(spin != NULL);
     CHECK(app_field_of(app, spin) != NULL);
     TKC(tk, spin, "cget", "-command");
     StrList command = tkc_result_list(tk);
@@ -350,7 +417,7 @@ static void test_a_hit_data_spin_arrow_pushes_one_undo(void)
 static void test_an_unreadable_hit_data_field_reports_why(void)
 {
     OPEN(0);
-    REQUIRE(select_normal(app));
+    APP_TEST_REQUIRE(select_normal(app));
     char *old = util_xstrdup(tkc_var_get(tk, app->var_hd_vector));
     size_t before = app->undo_stack.n;
     tkc_var_set(tk, app->var_hd_vector, "abc");
@@ -368,7 +435,7 @@ static void test_an_unreadable_hit_data_field_reports_why(void)
 static void test_the_hit_form_lists_the_users_of_its_row(void)
 {
     OPEN(0x05);
-    REQUIRE(app->used_by_form_btn != NULL && app->used_by_form_menu != NULL);
+    APP_TEST_REQUIRE(app->used_by_form_btn != NULL && app->used_by_form_menu != NULL);
     CHECK_STR_EQ((TKC(tk, "winfo", "class", app->used_by_form_btn), tkc_result(tk)), "TMenubutton");
     CHECK(tooltip_has(app->tips, app->used_by_form_btn));
     /* its row is the one of the Name / Note entry */
@@ -401,9 +468,9 @@ static void test_the_hit_form_lists_the_users_of_its_row(void)
             }
         if (k >= 2) row = (int64_t)r;
     }
-    REQUIRE(row >= 0);
+    APP_TEST_REQUIRE(row >= 0);
     app_select_atck_no(app, row, true);
-    REQUIRE(!app->no_active_hit_data && app->current_atck_no == row);
+    APP_TEST_REQUIRE(!app->no_active_hit_data && app->current_atck_no == row);
     const char *menu = app->used_by_form_menu;
     TKC(tk, menu, "cget", "-postcommand");
     char *post = util_xstrdup(tkc_result(tk));
@@ -416,7 +483,7 @@ static void test_the_hit_form_lists_the_users_of_its_row(void)
     snprintf(want, sizeof want, "Used by (%lld)", (long long)(last + 1));
     TKC(tk, app->used_by_form_btn, "cget", "-text");
     CHECK_STR_EQ(tkc_result(tk), want);
-    REQUIRE(last + 1 >= (int64_t)k);
+    APP_TEST_REQUIRE(last + 1 >= (int64_t)k);
     fprintf(stderr, "app_hit_data: Strider's row 0x%02llX: %lld users in the hit form's menu\n", (long long)row,
             (long long)(last + 1));
     /* the tree's entries in order: each by its name, or once per version ("Name (LP)") for a catalog move's entry */
@@ -462,9 +529,9 @@ static const BounceRule *rule_of_row(const App *app)
 static void test_the_airborne_block_edits_saves_and_drags(void)
 {
     OPEN(0);
-    REQUIRE(select_normal(app));
+    APP_TEST_REQUIRE(select_normal(app));
     size_t rules_before = app->bounce_rules.n, undo_before = app->undo_stack.n;
-    REQUIRE(rule_of_row(app) == NULL);
+    APP_TEST_REQUIRE(rule_of_row(app) == NULL);
     CHECK_STR_EQ(tkc_var_get(tk, app->var_air_level), APP_AIR_LEVELS[0]);
     CHECK(app_air_shown(app) == NULL);
 
@@ -473,7 +540,7 @@ static void test_the_airborne_block_edits_saves_and_drags(void)
     tkc_var_set(tk, app->var_air_down, APP_AIR_DOWNS[2]);
     app_on_air_changed(app);
     const BounceRule *r = rule_of_row(app);
-    REQUIRE(r != NULL);
+    APP_TEST_REQUIRE(r != NULL);
     CHECK_INT_EQ(app->bounce_rules.n, rules_before + 1);
     CHECK_INT_EQ(app->undo_stack.n, undo_before + 1);
     CHECK(r->prop == 0 && r->air[0].on && r->air[1].on);
@@ -490,7 +557,7 @@ static void test_the_airborne_block_edits_saves_and_drags(void)
     tkc_var_set_int(tk, app->var_air_power, 9);
     app_on_air_changed(app);
     r = rule_of_row(app);
-    REQUIRE(r != NULL);
+    APP_TEST_REQUIRE(r != NULL);
     CHECK(!r->air[0].launch && r->air[1].launch);
     CHECK(r->air[1].vector == 20 && r->air[1].power == 9 && r->air[1].down == 2);
 
@@ -498,12 +565,12 @@ static void test_the_airborne_block_edits_saves_and_drags(void)
     tkc_var_set(tk, app->var_bounce_prop, "3: Wall Bounce (1 per combo)");
     app_on_bounce_changed(app);
     r = rule_of_row(app);
-    REQUIRE(r != NULL);
+    APP_TEST_REQUIRE(r != NULL);
     CHECK(r->prop == 3 && r->air[1].launch && r->air[1].vector == 20);
     tkc_var_set(tk, app->var_bounce_prop, "0");
     app_on_bounce_changed(app);
     r = rule_of_row(app);
-    REQUIRE(r != NULL);
+    APP_TEST_REQUIRE(r != NULL);
     CHECK(r->prop == 0 && r->air[0].on && r->air[1].vector == 20);
 
     /* the canvas: the heavy version's launch has a handle at its tip, and a drag of it sets angle and power */
@@ -520,7 +587,7 @@ static void test_the_airborne_block_edits_saves_and_drags(void)
         app_on_canvas_ldrag(app, bx + (tx - bx) * 2.0, by + (ty - by) * 2.0);
         app_on_canvas_lrelease(app);
         r = rule_of_row(app);
-        REQUIRE(r != NULL);
+        APP_TEST_REQUIRE(r != NULL);
         CHECK_INT_EQ(r->air[1].vector, 20);
         CHECK(r->air[1].power != 9);
         CHECK(constants_dm_pow_tbl[r->air[1].power] > constants_dm_pow_tbl[9]);
@@ -530,19 +597,13 @@ static void test_the_airborne_block_edits_saves_and_drags(void)
     }
     tkc_var_set(tk, app->var_show_traj, "0");
 
-    /* saved into a copy of src/pl_bounce.c and read back: one row a version, as they differ */
+    /* saved into a copy of the game sources and read back: one row a version, as they differ */
     r = rule_of_row(app);
-    REQUIRE(r != NULL);
+    APP_TEST_REQUIRE(r != NULL);
     BounceAir want[2] = {r->air[0], r->air[1]};
     char *dir = util_path_join(test_tmp(), "air_hit_root");
     {
-        char *src_dir = util_path_join(dir, "src");
-        char *from = util_path_join(app->repo_root, "src/pl_bounce.c"), *to = util_path_join(dir, "src/pl_bounce.c");
-        size_t len = 0;
-        unsigned char *bytes = util_read_bytes(from, &len);
-        CHECK(util_mkdirs(src_dir));
-        CHECK(bytes != NULL && util_write_bytes(to, bytes, len));
-        free(bytes);
+        CHECK(copy_sources(app, dir));
         CHECK(c_data_save_bounce_rules(dir, app->bounce_rules.v, app->bounce_rules.n));
         BounceVec back = {0};
         c_data_parse_bounce_rules(dir, &back);
@@ -555,7 +616,7 @@ static void test_the_airborne_block_edits_saves_and_drags(void)
             CHECK(got->prop == 0 && got->air[0].on && got->air[1].on);
             CHECK(got->air[0].down == want[0].down && !got->air[0].launch);
             CHECK(got->air[1].launch && got->air[1].vector == want[1].vector && got->air[1].power == want[1].power);
-            CHECK(got->air_note[0] != 0);
+            CHECK(got->air_note && got->air_note[0] != 0);
         }
         /* the game's own row is still there: Akuma's light dive, hard */
         bool akuma = false;
@@ -564,9 +625,6 @@ static void test_the_airborne_block_edits_saves_and_drags(void)
                 akuma = back.v[j].air[0].on && back.v[j].air[0].down == 2 && !back.v[j].air[1].on;
         CHECK(akuma);
         c_data_bounce_rules_free(&back);
-        free(src_dir);
-        free(from);
-        free(to);
     }
     free(dir);
 
@@ -603,9 +661,9 @@ static bool canvas_says(App *app, const char *text)
 static void test_the_grounded_block_edits_and_saves(void)
 {
     OPEN(0);
-    REQUIRE(select_normal(app));
+    APP_TEST_REQUIRE(select_normal(app));
     size_t rules_before = app->bounce_rules.n, undo_before = app->undo_stack.n;
-    REQUIRE(rule_of_row(app) == NULL);
+    APP_TEST_REQUIRE(rule_of_row(app) == NULL);
     CHECK_STR_EQ(tkc_var_get(tk, app->var_ground_level), APP_AIR_LEVELS[0]);
     CHECK(app_ground_shown(app) == NULL);
 
@@ -619,7 +677,7 @@ static void test_the_grounded_block_edits_and_saves(void)
     tkc_var_set_int(tk, app->var_ground_power, 7);
     app_on_ground_changed(app);
     const BounceRule *r = rule_of_row(app);
-    REQUIRE(r != NULL);
+    APP_TEST_REQUIRE(r != NULL);
     CHECK_INT_EQ(app->bounce_rules.n, rules_before + 1);
     CHECK_INT_EQ(app->undo_stack.n, undo_before + 1);
     CHECK(r->prop == 0 && !r->ground[0].on && r->ground[1].on && !r->air[0].on && !r->air[1].on);
@@ -651,35 +709,29 @@ static void test_the_grounded_block_edits_and_saves(void)
     tkc_var_set(tk, app->var_air_down, APP_AIR_DOWNS[1]);
     app_on_air_changed(app);
     r = rule_of_row(app);
-    REQUIRE(r != NULL);
+    APP_TEST_REQUIRE(r != NULL);
     CHECK(r->air[0].on && r->air[1].on && r->ground[1].on && !r->ground[0].on);
     tkc_var_set_int(tk, app->var_air_on, 0);
     app_on_air_changed(app);
     r = rule_of_row(app);
-    REQUIRE(r != NULL);
+    APP_TEST_REQUIRE(r != NULL);
     CHECK(!r->air[0].on && !r->air[1].on && r->ground[1].vector == 12);
     /* and so does a bounce */
     tkc_var_set(tk, app->var_bounce_prop, "3: Wall Bounce (1 per combo)");
     app_on_bounce_changed(app);
     r = rule_of_row(app);
-    REQUIRE(r != NULL);
+    APP_TEST_REQUIRE(r != NULL);
     CHECK(r->prop == 3 && r->ground[1].launch && r->ground[1].power == 7);
     tkc_var_set(tk, app->var_bounce_prop, "0");
     app_on_bounce_changed(app);
     r = rule_of_row(app);
-    REQUIRE(r != NULL);
+    APP_TEST_REQUIRE(r != NULL);
     CHECK(r->prop == 0 && r->ground[1].on && r->ground[1].down == 2);
 
-    /* saved into a copy of src/pl_bounce.c and read back: the heavy version's row alone, with its comment */
+    /* saved into a copy of the game sources and read back: the heavy version's row alone, with its comment */
     char *dir = util_path_join(test_tmp(), "ground_hit_root");
     {
-        char *src_dir = util_path_join(dir, "src");
-        char *from = util_path_join(app->repo_root, "src/pl_bounce.c"), *to = util_path_join(dir, "src/pl_bounce.c");
-        size_t len = 0;
-        unsigned char *bytes = util_read_bytes(from, &len);
-        CHECK(util_mkdirs(src_dir));
-        CHECK(bytes != NULL && util_write_bytes(to, bytes, len));
-        free(bytes);
+        CHECK(copy_sources(app, dir));
         CHECK(c_data_save_bounce_rules(dir, app->bounce_rules.v, app->bounce_rules.n));
         BounceVec back = {0};
         c_data_parse_bounce_rules(dir, &back);
@@ -692,20 +744,17 @@ static void test_the_grounded_block_edits_and_saves(void)
             /* the game's own row is still there: Hayato's chained knock away, hard on the ground and in the air */
             if (b->pl_type == 0x12 && b->atck_no == 0x4a)
                 hayato = b->ground[0].on && b->ground[1].on && b->ground[0].down == 2 && b->ground[1].down == 2 &&
-                         !b->ground[0].launch && b->air[0].on && b->air[0].down == 2 && b->ground_note[0] != 0;
+                         !b->ground[0].launch && b->air[0].on && b->air[0].down == 2 && b->ground_note && b->ground_note[0] != 0;
         }
         CHECK(got != NULL);
         if (got) {
             CHECK(got->prop == 0 && !got->ground[0].on && got->ground[1].on && !got->air[0].on && !got->air[1].on);
             CHECK(got->ground[1].down == 2 && got->ground[1].launch && got->ground[1].vector == 12 &&
                   got->ground[1].power == 7);
-            CHECK(got->ground_note[0] != 0);
+            CHECK(got->ground_note && got->ground_note[0] != 0);
         }
         CHECK(hayato);
         c_data_bounce_rules_free(&back);
-        free(src_dir);
-        free(from);
-        free(to);
     }
     free(dir);
 
@@ -725,12 +774,12 @@ static void test_the_audit_readout_names_what_is_outside_the_hit_row(void)
 {
     OPEN(0x1E);
     app_select_atck_no(app, 0x54, false);
-    REQUIRE(app_current_hit_data(app) && !app->no_active_hit_data);
+    APP_TEST_REQUIRE(app_current_hit_data(app) && !app->no_active_hit_data);
     const char *text = tkc_var_get(tk, app->var_hd_audit);
     CHECK(strstr(text, "pl1e_hold_em") != NULL);
     CHECK(strstr(text, "recover_ng_flag") != NULL && strstr(text, "src/s_pl1e.c:") != NULL);
     app_select_atck_no(app, 0x15, false);
-    REQUIRE(app_current_hit_data(app) && !app->no_active_hit_data);
+    APP_TEST_REQUIRE(app_current_hit_data(app) && !app->no_active_hit_data);
     text = tkc_var_get(tk, app->var_hd_audit);
     CHECK(strstr(text, "air_hit_rules") == NULL && strstr(text, "Move code") == NULL);
     HitData *hd = app_current_hit_data(app);
@@ -759,7 +808,7 @@ static void test_the_live_readout_marks_an_outcome_the_data_does_not_give(void)
         choice_model_set_current(&app->cb_move, (int)i);
         app_on_move_selected(app);
     }
-    REQUIRE(em != NULL);
+    APP_TEST_REQUIRE(em != NULL);
     app_flush_live_readout(app);
     const char *text = tkc_var_get(tk, app->var_live_measured);
     CHECK(strstr(text, "vs air: HKD") != NULL && strstr(text, "vs downed: OTG") != NULL);
@@ -770,7 +819,7 @@ static void test_the_live_readout_marks_an_outcome_the_data_does_not_give(void)
     BounceRule *rule = NULL;
     for (size_t i = 0; i < app->bounce_rules.n; i++)
         if (app->bounce_rules.v[i].pl_type == 0x1E && app->bounce_rules.v[i].atck_no == 0x15) rule = &app->bounce_rules.v[i];
-    REQUIRE(rule != NULL && rule->air[0].on && rule->air[0].down == 2);
+    APP_TEST_REQUIRE(rule != NULL && rule->air[0].on && rule->air[0].down == 2);
     rule->air[0].down = 0;
     app_flush_live_readout(app);
     text = tkc_var_get(tk, app->var_live_measured);
@@ -796,6 +845,7 @@ void suite_app_hit_data(void)
     test_guard_damage_kind_and_type_are_written_whole();
     test_the_pull_box_owns_bit_0_of_the_last_byte();
     test_invalid_hit_data_edit_is_atomic();
+    test_the_name_entry_refuses_what_a_source_cannot_hold();
     test_a_hit_data_spin_arrow_pushes_one_undo();
     test_07_gui_smoke_and_hitbox_drag();
     test_the_audit_readout_names_what_is_outside_the_hit_row();

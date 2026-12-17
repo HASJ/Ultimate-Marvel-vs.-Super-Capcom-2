@@ -15,6 +15,7 @@
 #include "routine_run_priv.h"
 #include "routine_run_bee.h"
 #include "routine_run_victim.h"
+#include "routine_run_machine.h"
 #include "char_props.h"
 
 #define N_NML_ATCK 20 /* include/pl_def.h:88-89 */
@@ -2627,7 +2628,7 @@ done:
     return st;
 }
 
-/* pl_main.c:548-566: on idle airborne ticks the attack check precedes
+/* pl_main.c:524-542: on idle airborne ticks the attack check precedes
  * pl_jump_move. Advance only the neutral jump's vertical physics to the
  * first eligible attack tick, excluding the preceding idle ticks. */
 RrStatus rrf_preview_jump_to_height(RrMachine *m, float height)
@@ -2659,7 +2660,7 @@ RrStatus rrf_preview_jump_to_height(RrMachine *m, float height)
  * read by jump_spd_from, src/pl_sub.c:793-813, from act_jump, src/pl_act.c:1366-1397, with jump_dir -1 for a
  * neutral stick, src/pl_act.c:1380-1383), and after the fight camera's round start (routine_run_run.c).
  *
- * Each airborne frame the command check runs first (pl_wait_com_ck -> TBL_COM_CK, src/pl_main.c:251,
+ * Each airborne frame the command check runs first (pl_wait_com_ck -> TBL_COM_CK, src/pl_main.c:227,
  * src/pl_act.c:1790-1797), then act_jump_air moves the fighter (pl_jump_move, src/pl_sub.c:889-920: pos.y += spd.y,
  * spd.y += acc.y, spd.x clamped to jump_limit_tbl and added to pos.x), then the camera follows (scr_move after the
  * fighters, src/all_move.c:18,34). acc.y is negative, so pos.y grows while spd.y > 0. The top frame is the first frame
@@ -3117,7 +3118,7 @@ static RrStatus c_brake_set(const RrCall *self, RrMachine *m, RrWork *w, const C
     return rrf_fset(m, w, "acc.y", calc_f32(0.0f));
 }
 
-/* A flier's height after pl_wall_ck (src/pl_main.c:296-299, src/pl_sub.c:1093-1107) in the ordinary preview, whose
+/* A flier's height after pl_wall_ck (src/pl_main.c:272-275, src/pl_sub.c:1093-1107) in the ordinary preview, whose
  * target_w is the still opponent standing on the floor where the round starts it (pos.y 0, routine_run_value.c's
  * still_rival): with fly_flag set, wall_ng_timer and wall_wide_timer 0 (pl_main.c counts them down before the check,
  * :295-296) and routine_1 not PL_CAUGHT, d = 0 - pos.y + DOT_Y( 128 ) lowers it by d / 8 above that, else it is raised
@@ -3157,18 +3158,18 @@ static bool still_rival_wall_y(RrMachine *m, RrWork *w, CalcVal fly, float *out)
 
 /* The screen's edges after the fighter's action in the ordinary preview (the anchored run from the round-start places,
  * whose camera the run follows: preview_cam_x_ok, rrx_preview_cam_step). After the action pl_move_fight runs pl_wall_ck
- * (src/pl_main.c:297-300), whose second half holds pos.x between the camera's eye[0].x - 285 and eye[0].x + 285 and sets
+ * (src/pl_main.c:273-276), whose second half holds pos.x between the camera's eye[0].x - 285 and eye[0].x + 285 and sets
  * wall_flag (src/pl_sub.c:1108-1119): it compares the Sint32 values, then puts the Float edge. eye[0].x is the camera's
  * of the frame before, since scr_move runs after the players' moves (src/all_move.c:18,34): preview_cam_eye_x, which
  * rrx_after_fighter steps after this hook, the round-start rest 0 on the first frame (src/scr.c:309-368). Only with
- * wall_ng_timer and wall_wide_timer held at 0 (routine_run_round.c; only the counts of pl_main.c:295-296 come between,
+ * wall_ng_timer and wall_wide_timer held at 0 (routine_run_round.c; only the counts of pl_main.c:271-272 come between,
  * which leave 0): with either set pl_wall_ck returns (:1095-1096) and pl_wall_wide_ck clamps with 293.33334 instead
- * (:1132-1154), which this leaves as before. The opponent's fly_screen_flag, which skips both checks (pl_main.c:297),
+ * (:1132-1154), which this leaves as before. The opponent's fly_screen_flag, which skips both checks (pl_main.c:273),
  * is 0 (still_rival_wall_y). Not in a corner, wall-cling, throw, combo, hop, guard, Hyper Grav, Killer Bee, Maximum
  * Spider or Carbonadium Coil run (each has its own route or opponent) nor with the dynamic camera (rrx_camera_frame).
- * pl_push against the still opponent (src/pl_sub.c:589-641, run after both checks by pl_push_ck, src/pl_team.c:223) is
+ * pl_push against the still opponent (src/pl_sub.c:589-641, run after both checks by pl_push_ck, src/pl_tag.c:222) is
  * not modelled: the preview holds no contact. What would make it false: an eye the run does not follow (a move's write
- * of the camera clears preview_cam_x_ok), an opponent that moves, or a hit stop (src/pl_main.c:261-268 skips the
+ * of the camera clears preview_cam_x_ok), an opponent that moves, or a hit stop (src/pl_main.c:237-244 skips the
  * counts, not the checks). */
 static RrStatus still_rival_wall_x(RrMachine *m, RrWork *w)
 {
@@ -3201,7 +3202,7 @@ static RrStatus after_fighter(RrMachine *m, int tick)
     CalcVal fly = calc_int(0);
     calc_map_get(w->fields, calc_sym("fly_flag"), &fly);
     if (!(fly.kind == CV_INT && fly.u.i == 0)) {
-        /* pl_main.c:299-301, pl_sub.c:1089-1107: ordinary wall check
+        /* pl_main.c:275-277, pl_sub.c:1089-1107: ordinary wall check
          * raises a flying fighter toward ground + DOT_Y(16), or lowers
          * it toward the grounded rival. The neutral fresh Beat route
          * has no wall exemption, catch or directional movement. */

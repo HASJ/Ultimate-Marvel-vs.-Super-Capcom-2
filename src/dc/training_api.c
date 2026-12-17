@@ -261,8 +261,13 @@ static int dc_training_side_idle( int side )
 }
 
 /* version, flags (1: the training menu's settings follow), the options, the button config, the training menu's */
-#define TR_SETTINGS_VERSION 1
-#define TR_SETTINGS_BYTES ( 2 + ( int )sizeof( OPTION_WORK ) + 24 + 11 )
+#define TR_SETTINGS_VERSION MVC2_TR_BLOB_VERSION
+#define TR_SETTINGS_BYTES ( 2 + ( int )sizeof( OPTION_WORK ) + 24 + TRAINING_TAIL_COUNT )
+/* the host names the last bytes and the flags (MVC2_TR_BT_*, MVC2_TR_BLOB_*): the tail's order is the table's
+   (training_setting_tbl in pl_sw.c, its tail column) */
+_Static_assert( TRAINING_TAIL_COUNT == MVC2_TR_BLOB_TAIL, "the host's blob tail" ) ;
+_Static_assert( TRAINING_SAVED_COUNT == MVC2_TR_SAVED_COUNT, "the host's saved settings" ) ;
+_Static_assert( TRAINING_SETTING_COUNT == MVC2_TR_NF_COUNT + 2, "the host's native settings, and the gauge and the limitless counter-tags" ) ;
 
 static int dc_training_get_settings( unsigned char *out, int cap )
 {
@@ -280,17 +285,13 @@ static int dc_training_get_settings( unsigned char *out, int cap )
 			out[n ++] = ( unsigned char )( button_cfg[i][j] >> 8 ) ;
 		}
 	}
-	out[n ++] = ( unsigned char )tw->dummy_mode ;
-	out[n ++] = ( unsigned char )tw->stance ;
-	out[n ++] = ( unsigned char )tw->dummy_guard ;
-	out[n ++] = ( unsigned char )tw->dummy_air_recover ;
-	out[n ++] = ( unsigned char )tw->dummy_change ;
-	out[n ++] = ( unsigned char )tw->damage_disp ;
-	out[n ++] = ( unsigned char )tw->renda_level ;
-	out[n ++] = ( unsigned char )tw->damage_level ;
-	out[n ++] = ( unsigned char )tw->game_speed ;
-	out[n ++] = ( unsigned char )tw->auto_gauge ;
-	out[n ++] = ( unsigned char )tw->delay_hyper_free ;
+	/* the tail, MVC2_TR_BT_DUMMY_MODE to MVC2_TR_BT_DELAY_HYPER: each setting at its row's tail position */
+	for( i = 0 ; i < TRAINING_SETTING_COUNT ; i ++ ){
+		const TRAINING_SETTING *s = &training_setting_tbl[i] ;
+
+		if( s->tail >= 0 ) out[n + s->tail] = ( unsigned char )*TRAINING_SETTING_AT( tw, s ) ;
+	}
+	n += TRAINING_TAIL_COUNT ;
 	return n ;
 }
 
@@ -317,20 +318,15 @@ static void dc_training_set_settings( const unsigned char *in, int len )
 		}
 	}
 	if( in[1] & 1 ){
-		tw->dummy_mode = ( Sint8 )in[n ++] ;
-		tw->stance = ( Sint8 )in[n ++] ;
-		tw->dummy_guard = ( Sint8 )in[n ++] ;
-		tw->dummy_air_recover = ( Sint8 )in[n ++] ;
-		tw->dummy_change = ( Sint8 )in[n ++] ;
-		tw->damage_disp = ( Sint8 )in[n ++] ;
-		tw->renda_level = ( Sint8 )in[n ++] ;
-		tw->damage_level = ( Sint8 )in[n ++] ;
-		tw->game_speed = ( Sint8 )in[n ++] ;
-		tw->auto_gauge = ( Sint8 )in[n ++] ;
+		for( i = 0 ; i < TRAINING_SETTING_COUNT ; i ++ ){
+			const TRAINING_SETTING *s = &training_setting_tbl[i] ;
+
+			if( s->tail >= 0 ) *TRAINING_SETTING_AT( tw, s ) = ( Sint8 )in[n + s->tail] ;
+		}
+		n += TRAINING_TAIL_COUNT ;
 		if( tw->auto_gauge < 0 || tw->auto_gauge > TRAINING_GAUGE_INFINITE ) tw->auto_gauge = TRAINING_GAUGE_NORMAL ;
 		/* Recordings with no fight-rule flag used the match limit. */
 		tw->limit_counter_tags = !( in[1] & 4 ) || ( in[1] & 2 ) ;
-		tw->delay_hyper_free = ( Sint8 )in[n ++] ;
 		if( Sys->home_mode == HOME_TRAINING ) training_saved_keep() ;	/* the training start after a canonical boot runs on them */
 	}
 	if( Sys->home_mode == HOME_TRAINING ){
@@ -2494,6 +2490,34 @@ static int dc_training_reload_char( int id )
 	return n ;
 }
 
+/* ABI 13: the sizes of the structs the entries above fill, for a host that reads them with its own (see the layout
+   rule in mvc2_training_api.h) */
+static void dc_training_sizes( int *snapshot, int *dummy_info )
+{
+	if( snapshot ) *snapshot = sizeof( MVC2_TRAINING_SNAPSHOT ) ;
+	if( dummy_info ) *dummy_info = sizeof( MVC2_TR_DUMMY_INFO ) ;
+}
+
+/* ABI 14: the training settings' table (training_setting_tbl in pl_sw.c) for the host, which keeps no copy of its numbers */
+static int dc_training_settings_table( MVC2_TR_SETTING *out, int cap, int *tail_count )
+{
+	int i ;
+
+	if( tail_count ) *tail_count = TRAINING_TAIL_COUNT ;
+	for( i = 0 ; out != NULL && i < cap && i < TRAINING_SETTING_COUNT ; i ++ ){
+		const TRAINING_SETTING *s = &training_setting_tbl[i] ;
+
+		out[i].nf = s->nf ;
+		out[i].saved = s->saved ;
+		out[i].tail = s->tail ;
+		out[i].max = s->max ;
+		out[i].def = s->def ;
+		out[i].flags = ( unsigned char )( ( s->flags & TRAINING_SETTING_READ_ONLY ? MVC2_TR_SETTING_READ_ONLY : 0 ) |
+		                                  ( s->flags & TRAINING_SETTING_INVERTED ? MVC2_TR_SETTING_INVERTED : 0 ) ) ;
+	}
+	return TRAINING_SETTING_COUNT ;
+}
+
 const MVC2_TRAINING_API dc_training_api = {
 	dc_training_state,
 	dc_training_get_points,
@@ -2517,6 +2541,8 @@ const MVC2_TRAINING_API dc_training_api = {
 	dc_training_jukebox,
 	dc_training_set_saved,
 	dc_training_reload_char,
+	dc_training_sizes,
+	dc_training_settings_table,
 } ;
 #endif
 #endif

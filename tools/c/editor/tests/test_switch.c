@@ -308,19 +308,163 @@ static void remove_tree(const char *dir)
     if (inside) remove_below(dir);
 }
 
+/* ---- the input folders, moved from one case's scratch repo to the next ----
+ * Copying data/, src/, include/ and tools/move_editor (1,700 files) for every case costs more than the case's own loads
+ * of the folder's files. A finished case's folders are moved aside (a rename) and moved into the next case's new root,
+ * then put back to what a copy of the repository gives: the same names at every level, and each file with the size,
+ * write time, read-only, hidden and system attributes and bytes of the repository's file (a file that differs is copied
+ * again). Every case still has its own root path, so no cache of the process that is kept by path (the first-read state
+ * of a file in input_log, the page-build index of a root, the tag scans) has seen a path of the new root before.
+ *
+ * The comparison reads with the system calls, never with util_read_bytes or util_list_dir: those note the read in the
+ * input log, and the first read of a path by the thread fixes the state the editor's logs give that path for the life of
+ * the process (input_log_note_read). A file a case changed, read there before it is copied again, would leave its changed
+ * state as the first state of the new root's path; the next case's loads would then never be current and never kept. */
+
+static const char *const input_trees[] = {"data", "src", "include", "tools\\move_editor"};
+#define INPUT_TREES (sizeof input_trees / sizeof input_trees[0])
+
+static char *input_pool; /* test_tmp()\switch_inputs_<pid>: input_trees[i] of the last finished case waits there as <i> */
+
+static int cmp_name(const void *a, const void *b)
+{
+    return strcmp(*(char *const *)a, *(char *const *)b);
+}
+
+/* The sorted names in dir (no "." or ".."), read with FindFirstFileA: no input log note. False when dir cannot be listed. */
+static bool raw_names(const char *dir, StrList *out)
+{
+    *out = (StrList){0};
+    char *pat = join(dir, "*");
+    WIN32_FIND_DATAA fd;
+    HANDLE h = FindFirstFileA(pat, &fd);
+    free(pat);
+    if (h == INVALID_HANDLE_VALUE) return false;
+    do {
+        if (strcmp(fd.cFileName, ".") && strcmp(fd.cFileName, "..")) strlist_push(out, fd.cFileName);
+    } while (FindNextFileA(h, &fd));
+    FindClose(h);
+    if (out->n > 1) qsort(out->v, out->n, sizeof *out->v, cmp_name);
+    return true;
+}
+
+/* True when the two files hold the same size bytes, read in blocks with ReadFile: no input log note and no whole-file buffer */
+static bool raw_same_bytes(const char *a, const char *b, ULONGLONG size)
+{
+    static unsigned char ba[1 << 16], bb[1 << 16];
+    const DWORD share = FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE;
+    HANDLE ha = CreateFileA(a, GENERIC_READ, share, NULL, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, NULL);
+    HANDLE hb = CreateFileA(b, GENERIC_READ, share, NULL, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, NULL);
+    bool same = ha != INVALID_HANDLE_VALUE && hb != INVALID_HANDLE_VALUE;
+    while (same && size > 0) {
+        DWORD want = size < sizeof ba ? (DWORD)size : (DWORD)sizeof ba, ga = 0, gb = 0;
+        same = ReadFile(ha, ba, want, &ga, NULL) && ReadFile(hb, bb, want, &gb, NULL) && ga == want && gb == want &&
+               !memcmp(ba, bb, want);
+        size -= want;
+    }
+    if (ha != INVALID_HANDLE_VALUE) CloseHandle(ha);
+    if (hb != INVALID_HANDLE_VALUE) CloseHandle(hb);
+    return same;
+}
+
+/* The attributes a copy keeps from the repository's file and a case can change */
+#define KEPT_ATTRS (FILE_ATTRIBUTE_READONLY | FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM)
+
+/* Puts the folder dst back to the repository's folder src: false when the two do not hold the same names, a name is a
+ * folder on one side only, either side holds a link, or a file could not be copied again (the caller then removes dst and
+ * copies it whole). *files counts the files looked at, *recopied those copied again. */
+static bool restore_inputs(const char *src, const char *dst, unsigned *files, unsigned *recopied)
+{
+    StrList a, b;
+    bool la = raw_names(src, &a), lb = raw_names(dst, &b);
+    bool ok = la && lb && a.n == b.n;
+    for (size_t i = 0; ok && i < a.n; i++) {
+        if (strcmp(a.v[i], b.v[i])) {
+            ok = false;
+            break;
+        }
+        char *from = join(src, a.v[i]), *to = join(dst, b.v[i]);
+        WIN32_FILE_ATTRIBUTE_DATA orig, copy;
+        if (!GetFileAttributesExA(from, GetFileExInfoStandard, &orig) || !GetFileAttributesExA(to, GetFileExInfoStandard, &copy) ||
+            ((orig.dwFileAttributes | copy.dwFileAttributes) & FILE_ATTRIBUTE_REPARSE_POINT) ||
+            ((orig.dwFileAttributes ^ copy.dwFileAttributes) & FILE_ATTRIBUTE_DIRECTORY)) {
+            ok = false;
+        } else if (orig.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
+            ok = restore_inputs(from, to, files, recopied);
+        } else {
+            (*files)++;
+            ULONGLONG size = ((ULONGLONG)orig.nFileSizeHigh << 32) | orig.nFileSizeLow;
+            /* the bytes too: a case can put a file's size and write time back after changing it */
+            bool same = orig.nFileSizeHigh == copy.nFileSizeHigh && orig.nFileSizeLow == copy.nFileSizeLow &&
+                        CompareFileTime(&orig.ftLastWriteTime, &copy.ftLastWriteTime) == 0 &&
+                        (orig.dwFileAttributes & KEPT_ATTRS) == (copy.dwFileAttributes & KEPT_ATTRS) &&
+                        raw_same_bytes(from, to, size);
+            if (!same) {
+                (*recopied)++;
+                SetFileAttributesA(to, FILE_ATTRIBUTE_NORMAL);
+                ok = DeleteFileA(to) && CopyFileA(from, to, TRUE);
+            }
+        }
+        free(from);
+        free(to);
+    }
+    strlist_free(&a);
+    strlist_free(&b);
+    return ok;
+}
+
+/* The end of a case that made a scratch repo: its input folders go to the pool for the next case (a folder that cannot be
+ * moved, a file of it still open, is removed with the rest and the next case copies it), the rest of the root is removed. */
+static void release_scratch(void)
+{
+    if (input_pool) {
+        for (size_t i = 0; i < INPUT_TREES; i++) {
+            char slot[8];
+            snprintf(slot, sizeof slot, "%u", (unsigned)i);
+            char *from = join(scratch, input_trees[i]), *to = join(input_pool, slot);
+            if (GetFileAttributesA(to) == INVALID_FILE_ATTRIBUTES) MoveFileA(from, to);
+            free(from);
+            free(to);
+        }
+    }
+    remove_tree(scratch);
+}
+
+/* input_trees[i] of the scratch repo at d, from the pool when it holds one that can be put back to the repository's s,
+ * else copied whole. False when the folder could not be made. */
+static bool fill_input_tree(size_t i, const char *s, const char *d)
+{
+    char slot[8];
+    snprintf(slot, sizeof slot, "%u", (unsigned)i);
+    char *pooled = input_pool ? join(input_pool, slot) : NULL;
+    bool moved = pooled && GetFileAttributesA(pooled) != INVALID_FILE_ATTRIBUTES && MoveFileA(pooled, d);
+    free(pooled);
+    if (moved) {
+        unsigned files = 0, recopied = 0;
+        bool restored = restore_inputs(s, d, &files, &recopied);
+        if (restored) return true;
+        remove_below(d);
+        if (GetFileAttributesA(d) != INVALID_FILE_ATTRIBUTES) return false; /* never copy over what is left of another case */
+    }
+    return copy_tree(s, d);
+}
+
 /* A fresh scratch repo, named by the process id so that two runs sharing a build directory do not meet: what a load
  * and a Save read and write (data/, src/, include/, the overrides) and the disc files of the characters the case shows
- * (the editor's first load is A, and 00 is the fallback of a failed one). One check on the whole copy. */
+ * (the editor's first load is A, and 00 is the fallback of a failed one). The input folders come from the pool when
+ * they can be put back to the repository's (fill_input_tree). One check on the whole copy. */
 static void fresh_scratch(const char *name)
 {
     snprintf(scratch, sizeof scratch, "%s\\switch_%s_%lu", test_tmp(), name, (unsigned long)GetCurrentProcessId());
     remove_tree(scratch);
     util_mkdirs(scratch);
+    char *tools_dir = join(scratch, "tools");
+    util_mkdirs(tools_dir); /* the parent of tools\move_editor, for the move from the pool */
+    free(tools_dir);
     bool copied = true;
-    static const char *const trees[] = {"data", "src", "include", "tools\\move_editor"};
-    for (size_t i = 0; i < sizeof trees / sizeof trees[0]; i++) {
-        char *s = join(test_root(), trees[i]), *d = join(scratch, trees[i]);
-        copied = copy_tree(s, d) && copied;
+    for (size_t i = 0; i < INPUT_TREES; i++) {
+        char *s = join(test_root(), input_trees[i]), *d = join(scratch, input_trees[i]);
+        copied = fill_input_tree(i, s, d) && copied;
         free(s);
         free(d);
     }
@@ -402,7 +546,7 @@ static void test_a_saved_field_shows_after_a_switch_back_as_in_a_fresh_load(void
         }
     }
     shown_free(&back);
-    remove_tree(scratch);
+    release_scratch();
 }
 
 
@@ -498,7 +642,7 @@ static void test_a_changed_file_makes_the_kept_character_stale(void)
         app_test_close(app, &errors);
     }
     shown_free(&first);
-    remove_tree(scratch);
+    release_scratch();
 }
 
 /* with room for two characters, loading four keeps two */
@@ -613,12 +757,13 @@ static void test_a_file_put_back_to_its_first_state_does_not_revive_a_character_
     int errors = 0;
     App *app = open_on(scratch, CHAR_A, &errors);
     if (!app) {
-        remove_tree(scratch);
+        release_scratch();
         return;
     }
-    char *text_a = gen_stamp_to_text(app->char_log);
+    /* a read whose log was not current at its end has no log (nav_read_guarded): no text, and the check on x below fails */
+    char *text_a = app->char_log ? gen_stamp_to_text(app->char_log) : NULL;
     CHECK(app_test_load_char(app, CHAR_B));
-    char *text_b = gen_stamp_to_text(app->char_log);
+    char *text_b = app->char_log ? gen_stamp_to_text(app->char_log) : NULL;
     char *x = (text_a && text_b) ? first_common_source(text_a, text_b) : NULL;
     CHECK(x != NULL); /* both pages read a source file: the case is about it */
     size_t len = 0;
@@ -661,7 +806,7 @@ static void test_a_file_put_back_to_its_first_state_does_not_revive_a_character_
         }
     }
     shown_free(&fresh_b);
-    remove_tree(scratch);
+    release_scratch();
 }
 
 /* A kept character keeps its source mirror: the switch back copies nothing and shows the same folder; the entry owns the folder, so
@@ -854,7 +999,7 @@ static void test_mirrors_and_reloads(void)
         if (!same) sb_clear(&before); /* never pass a modified fixture to another case */
     }
     sb_free(&before);
-    remove_tree(scratch);
+    release_scratch();
 }
 
 /* A character that is clean (no unsaved edit, no undo step) whose file the editor wrote is not given back: the Save changed
@@ -886,7 +1031,7 @@ static void test_a_clean_character_whose_file_the_editor_wrote_is_not_taken(void
         }
         app_test_close(app, &errors);
     }
-    remove_tree(scratch);
+    release_scratch();
 }
 
 /* A file the page-build index scanned changes while every file of the page itself stays as it was: the index's own check says
@@ -899,7 +1044,7 @@ static void test_a_changed_scanned_file_that_the_page_did_not_read_is_seen(void)
     App *app = open_on(scratch, CHAR_A, &errors);
     if (app) {
         Shown first = shown_take(app);
-        char *text_a = gen_stamp_to_text(app->char_log);
+        char *text_a = app->char_log ? gen_stamp_to_text(app->char_log) : NULL; /* no log: the check fails, nothing crashes */
         CHECK(text_a != NULL);
         CHECK(app_test_load_char(app, CHAR_B));
         CHECK(ct_repo_index_reads_current()); /* as the scan saw them */
@@ -918,7 +1063,7 @@ static void test_a_changed_scanned_file_that_the_page_did_not_read_is_seen(void)
         shown_free(&first);
         app_test_close(app, &errors);
     }
-    remove_tree(scratch);
+    release_scratch();
 }
 
 
@@ -936,7 +1081,7 @@ static void test_a_cache_filled_with_newer_text_does_not_revive_an_older_file_st
     int errors = 0;
     App *app = open_on(scratch, CHAR_A, &errors);
     if (!app) {
-        remove_tree(scratch);
+        release_scratch();
         return;
     }
     char *x = join(scratch, "src\\s_pl05.c");
@@ -984,7 +1129,7 @@ static void test_a_cache_filled_with_newer_text_does_not_revive_an_older_file_st
         }
     }
     shown_free(&back);
-    remove_tree(scratch);
+    release_scratch();
 }
 
 /* The fast path of the take (snapshot_current: the V entries taken as current without being computed) is closed by the check that
@@ -1091,12 +1236,17 @@ static void test_a_save_empties_the_timing_caches(void)
         free(hf);
         app_test_close(app, &errors);
     }
-    remove_tree(scratch);
+    release_scratch();
 }
 
 
 void suite_switch(void)
 {
+    char pool_name[64];
+    snprintf(pool_name, sizeof pool_name, "switch_inputs_%lu", (unsigned long)GetCurrentProcessId());
+    char *pool_path = join(test_tmp(), pool_name);
+    remove_below(pool_path); /* a pool left by an earlier process of the same id (no check: the path is test_tmp()'s own) */
+    if (CreateDirectoryA(pool_path, NULL)) input_pool = pool_path;
     char *outer_env = keep_env_save(); /* room for the few characters a case keeps, whatever the shared editor set */
     CHECK(_putenv("MVC2_EDITOR_KEEP=8") == 0);
     test_a_switch_back_shows_what_a_load_shows();
@@ -1112,5 +1262,8 @@ void suite_switch(void)
     test_a_cache_filled_with_newer_text_does_not_revive_an_older_file_state();
     test_the_fast_path_is_closed_by_the_files_the_index_scanned();
     test_a_save_empties_the_timing_caches();
+    input_pool = NULL;
+    remove_below(pool_path);
+    free(pool_path);
     keep_env_restore(outer_env);
 }

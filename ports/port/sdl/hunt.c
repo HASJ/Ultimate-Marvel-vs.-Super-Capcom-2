@@ -15,6 +15,7 @@
 #include "naomi_input.h"
 #include "hunt.h"
 #include "naomi_host.h"
+#include "../env/host_env.h"
 
 #define MAX_OPS 400000
 #define MAX_SYMS 32
@@ -273,13 +274,13 @@ static uint32_t peek(uint32_t a, int size) {
 #endif
 
 int hunt_init(int no_log) {
-    const char* script = getenv("MVC2_HUNT");
+    const char* script = host_env_str("MVC2_HUNT");
     const char* s;
     if (script == NULL) {
         return 0;
     }
     quiet = no_log;
-    for (s = getenv("MVC2_HUNT_SYMS"); s != NULL && *s != 0 && nsyms < MAX_SYMS;) {
+    for (s = host_env_str("MVC2_HUNT_SYMS"); s != NULL && *s != 0 && nsyms < MAX_SYMS;) {
         unsigned long a;
         if (sscanf(s, "%31[^=]=%li", syms[nsyms].name, (long*)&a) == 2) {
             syms[nsyms++].addr = (uint32_t)a;
@@ -302,7 +303,7 @@ int hunt_init(int no_log) {
     }
     load(script);
     timer_addr = sym("SystemWork") + 0x1C;    /* game_timer0 */
-    for (s = getenv("MVC2_HUNT_DUMP"); s != NULL && *s != 0 && ndumps < MAX_SYMS;) {
+    for (s = host_env_str("MVC2_HUNT_DUMP"); s != NULL && *s != 0 && ndumps < MAX_SYMS;) {
         char name[64];
         unsigned len;
         if (sscanf(s, "%63[^:]:%i", name, (int*)&len) == 2) {
@@ -312,8 +313,8 @@ int hunt_init(int no_log) {
         s = strchr(s, ',');
         s = s ? s + 1 : NULL;
     }
-    if (getenv("MVC2_HUNT_TRACE") != NULL) {
-        trace = fopen(getenv("MVC2_HUNT_TRACE"), "wb");
+    if (host_env_str("MVC2_HUNT_TRACE") != NULL) {
+        trace = fopen(host_env_str("MVC2_HUNT_TRACE"), "wb");
     }
     return 1;
 }

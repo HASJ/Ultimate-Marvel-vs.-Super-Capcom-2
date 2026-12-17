@@ -7,26 +7,14 @@
  * reloaded leaves the shared editor tainted, so the next one loads pl00 again. */
 #include "app_test.h"
 
-#include <stdarg.h>
-
+#include "scratch_fixture.h"
 #include "sha256.h"
+#include "src_regions.h"
 
 void suite_app_drafts(void);
 
 static char root[MAX_PATH];   /* the scratch game root */
 static char drafts[MAX_PATH]; /* the drafts' folder */
-
-static char *fmt(const char *f, ...) UTIL_PRINTF(1, 2);
-static char *fmt(const char *f, ...)
-{
-    StrBuf sb;
-    sb_init(&sb);
-    va_list ap;
-    va_start(ap, f);
-    sb_vprintf(&sb, f, ap);
-    va_end(ap);
-    return sb_take(&sb);
-}
 
 static char *slashes(char *p)
 {
@@ -40,149 +28,19 @@ static char *in_root(const char *rel)
     return slashes(util_path_join(root, rel));
 }
 
-static char *in_repo(const char *rel)
-{
-    return slashes(util_path_join(test_root(), rel));
-}
-
-static void mkparent(const char *path)
-{
-    char *dir = util_xstrdup(path);
-    char *slash = strrchr(dir, '\\');
-    if (slash) {
-        *slash = 0;
-        util_mkdirs(dir);
-    }
-    free(dir);
-}
-
-static char *read_all(const char *path)
-{
-    size_t n = 0;
-    unsigned char *b = util_read_bytes(path, &n);
-    if (!b) return NULL;
-    char *s = util_xstrndup((const char *)b, n);
-    free(b);
-    return s;
-}
-
-static void put_file(const char *path, const char *text)
-{
-    mkparent(path);
-    SetFileAttributesA(path, FILE_ATTRIBUTE_NORMAL);
-    CHECK(util_write_bytes(path, text, strlen(text)));
-}
-
-static void copy_in(const char *rel)
-{
-    char *src = in_repo(rel), *dst = in_root(rel);
-    if (util_file_exists(src)) {
-        mkparent(dst);
-        SetFileAttributesA(dst, FILE_ATTRIBUTE_NORMAL);
-        CHECK(CopyFileA(src, dst, FALSE));
-    }
-    free(src);
-    free(dst);
-}
-
-static void copy_tree(const char *src, const char *dst)
-{
-    util_mkdirs(dst);
-    char *pat = fmt("%s\\*", src);
-    WIN32_FIND_DATAA fd;
-    HANDLE h = FindFirstFileA(pat, &fd);
-    free(pat);
-    if (h == INVALID_HANDLE_VALUE) return;
-    do {
-        if (!strcmp(fd.cFileName, ".") || !strcmp(fd.cFileName, "..")) continue;
-        char *s = fmt("%s\\%s", src, fd.cFileName), *d = fmt("%s\\%s", dst, fd.cFileName);
-        if (fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) { /* never followed */
-        } else if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
-            copy_tree(s, d);
-        } else {
-            CHECK(CopyFileA(s, d, FALSE));
-        }
-        free(s);
-        free(d);
-    } while (FindNextFileA(h, &fd));
-    FindClose(h);
-}
-
-/* deletes a folder under test_tmp(); a link is removed as a link and never entered */
-static void remove_tree(const char *dir)
-{
-    size_t n = strlen(test_tmp());
-    if (_strnicmp(dir, test_tmp(), n) || (dir[n] != '\\' && dir[n] != '/')) {
-        CHECK(0);
-        return;
-    }
-    DWORD attr = GetFileAttributesA(dir);
-    if (attr == INVALID_FILE_ATTRIBUTES) return;
-    if (attr & FILE_ATTRIBUTE_REPARSE_POINT) {
-        if (!RemoveDirectoryA(dir)) DeleteFileA(dir);
-        return;
-    }
-    char *pat = fmt("%s\\*", dir);
-    WIN32_FIND_DATAA fd;
-    HANDLE h = FindFirstFileA(pat, &fd);
-    free(pat);
-    if (h != INVALID_HANDLE_VALUE) {
-        do {
-            if (!strcmp(fd.cFileName, ".") || !strcmp(fd.cFileName, "..")) continue;
-            char *p = fmt("%s\\%s", dir, fd.cFileName);
-            if (fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) {
-                if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) RemoveDirectoryA(p);
-                else DeleteFileA(p);
-            } else {
-                SetFileAttributesA(p, FILE_ATTRIBUTE_NORMAL);
-                if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) remove_tree(p);
-                else DeleteFileA(p);
-            }
-            free(p);
-        } while (FindNextFileA(h, &fd));
-        FindClose(h);
-    }
-    RemoveDirectoryA(dir);
-}
-
 /* a fresh scratch root: the files Save reads, writes or backs up for pl00; no draft */
 static void fresh_root(void)
 {
-    remove_tree(root);
-    remove_tree(drafts);
-    util_mkdirs(root);
-    static const char *const data[4] = {"data/char_00.c", "data/frame_box00.c", "data/hit_00.c", "data/hit_dt00.c"};
-    for (int i = 0; i < 4; i++) copy_in(data[i]);
-    StrList files = src_stage_stage_files(0x00);
-    for (size_t i = 0; i < files.n; i++) copy_in(files.v[i]);
-    strlist_free(&files);
-    copy_in("src/pl_act.c");
-    copy_in("src/pl_bounce.c");
-    copy_in("src/pl_com.c");
-    copy_in("ports/build-dist/disc/PL00_DAT.BIN");
-    copy_in("tools/move_editor/move_overrides/char_00.json");
-    char *inc = in_repo("include"), *dinc = in_root("include");
-    copy_tree(inc, dinc);
-    free(inc);
-    free(dinc);
+    static const int ids[1] = {0x00};
+    static const char *const files[] = {"ports/build-dist/disc/PL00_DAT.BIN", "tools/move_editor/move_overrides/char_00.json", NULL};
+    fx_remove_tree(drafts);
+    FxRootSpec spec = {.repo = test_root(), .root = root, .char_ids = ids, .n_char_ids = 1, .files = files};
+    fx_fresh_root(&spec);
 }
 
 /* ---- the scratch editor ---- */
 
-static int clock_n;
-
-static void scratch_clock(struct tm *now, void *ctx)
-{
-    (void)ctx;
-    memset(now, 0, sizeof *now);
-    now->tm_year = 126;
-    now->tm_mon = 11;
-    now->tm_mday = 11;
-    now->tm_hour = 12 + clock_n / 3600;
-    now->tm_min = clock_n / 60 % 60;
-    now->tm_sec = clock_n % 60;
-    clock_n++;
-}
+static FxClock backup_clock; /* the backup manager's clock: one second a call */
 
 static SrcStage *aside_stage, *scratch_stage;
 static AppTestMsgs msgs;
@@ -194,8 +52,8 @@ static bool use_scratch(App *app)
     app->built_generation = app->rebuilding_generation = app->source_generation;
     backup_git_manager_free(&app->backup_mgr);
     backup_git_manager_init(&app->backup_mgr, root);
-    app->backup_mgr.clock = scratch_clock;
-    app->backup_mgr.clock_ctx = NULL;
+    app->backup_mgr.clock = fx_clock;
+    app->backup_mgr.clock_ctx = &backup_clock;
     SrcStage *st = util_xcalloc(1, sizeof *st);
     SrcPatchErr e = {0};
     bool ok = src_stage_open(st, root, 0x00, &e);
@@ -271,14 +129,14 @@ typedef VEC(DiskState) DiskStates;
 
 static void walk(DiskStates *out, const char *dir)
 {
-    char *pat = fmt("%s\\*", dir);
+    char *pat = fx_fmt("%s\\*", dir);
     WIN32_FIND_DATAA fd;
     HANDLE h = FindFirstFileA(pat, &fd);
     free(pat);
     if (h == INVALID_HANDLE_VALUE) return;
     do {
         if (!strcmp(fd.cFileName, ".") || !strcmp(fd.cFileName, "..")) continue;
-        char *p = fmt("%s\\%s", dir, fd.cFileName);
+        char *p = fx_fmt("%s\\%s", dir, fd.cFileName);
         if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
             walk(out, p);
             free(p);
@@ -349,13 +207,13 @@ static bool in_set(const StrList *l, const char *rel)
 
 static char *draft_dir(void)
 {
-    return fmt("%s\\char_00", drafts);
+    return fx_fmt("%s\\char_00", drafts);
 }
 
 static PyJson *draft_index(void)
 {
-    char *d = draft_dir(), *p = fmt("%s\\draft.json", d);
-    char *text = read_all(p);
+    char *d = draft_dir(), *p = fx_fmt("%s\\draft.json", d);
+    char *text = fx_read_all(p);
     PyJson *ix = text ? pyjson_loads(text, strlen(text), NULL) : NULL;
     free(text);
     free(p);
@@ -377,8 +235,8 @@ static StrList draft_files(void)
 
 static char *draft_file_text(const char *rel)
 {
-    char *d = draft_dir(), *p = slashes(fmt("%s\\files\\%s", d, rel));
-    char *text = read_all(p);
+    char *d = draft_dir(), *p = slashes(fx_fmt("%s\\files\\%s", d, rel));
+    char *text = fx_read_all(p);
     free(p);
     free(d);
     return text;
@@ -390,7 +248,7 @@ static StrList draft_snapshot(void)
     StrList out = {0}, files = draft_files();
     for (size_t i = 0; i < files.n; i++) {
         char *t = draft_file_text(files.v[i]);
-        char *e = fmt("%s\n%s", files.v[i], t ? t : "(missing)");
+        char *e = fx_fmt("%s\n%s", files.v[i], t ? t : "(missing)");
         strlist_push(&out, e);
         free(e);
         free(t);
@@ -541,8 +399,8 @@ static bool make_edit(App *app, EditKind kind)
 
 /* ---- step 1: the writer ---- */
 
-/* For each kind of edit: the draft holds the files a Save would write that the edit changes (PLxx_DAT.BIN left out),
- * byte for byte what a real Save then writes; the scratch root is untouched by the draft; the Save deletes it. */
+/* For each kind of edit: the draft holds the files a Save would write that the edit changes (PLxx_DAT.BIN left out, and
+ * the data files all four), byte for byte what a real Save then writes; the scratch root is untouched by the draft; the Save deletes it. */
 static void test_the_draft_holds_what_save_writes(void)
 {
     for (int k = 0; k < EDIT_KINDS; k++) {
@@ -564,8 +422,11 @@ static void test_the_draft_holds_what_save_writes(void)
         CHECK(app_save_all(app));
         DiskStates after = disk_states();
         StrList written = changed_files(&before, &after);
-        bool same = files.n == written.n;
-        for (size_t i = 0; same && i < files.n; i++) same = in_set(&written, files.v[i]);
+        /* The data files go into the draft as one unit, and a Save writes the bytes they already hold into those the
+         * edit does not change (the data files are in the editor's own form since B2): every file the Save changed is
+         * in the draft, and the draft's other files equal the disk (the byte for byte check below). */
+        bool same = written.n > 0;
+        for (size_t i = 0; same && i < written.n; i++) same = in_set(&files, written.v[i]);
         if (!same) {
             fprintf(stderr, "test_app_drafts: %s\n", edit_names[k]);
             print_list("in the draft", &files);
@@ -576,7 +437,7 @@ static void test_the_draft_holds_what_save_writes(void)
             char *nl = strchr(kept.v[i], '\n');
             *nl = 0;
             char *p = in_root(kept.v[i]);
-            char *now = read_all(p);
+            char *now = fx_read_all(p);
             bool equal = now && !strcmp(now, nl + 1);
             if (!equal) fprintf(stderr, "test_app_drafts: %s: the draft's %s differs from the saved one\n", edit_names[k],
                                 kept.v[i]);
@@ -617,8 +478,8 @@ static void test_undo_to_the_saved_state_deletes_the_draft(void)
         CHECK_INT_EQ(pyjson_arr_len(pyjson_obj_get(ix, "files")), 4); /* the data files, as one unit */
     }
     pyjson_free(ix);
-    char *d = draft_dir(), *ch = fmt("%s\\changes.txt", d);
-    char *text = read_all(ch);
+    char *d = draft_dir(), *ch = fx_fmt("%s\\changes.txt", d);
+    char *text = fx_read_all(ch);
     CHECK(text && strstr(text, app_changes(app)->v[0].line));
     free(text);
     free(ch);
@@ -697,7 +558,7 @@ static void test_a_crash_loses_nothing(void)
             print_list("changes after the restore", &after);
         }
         CHECK(same);
-        char *want = fmt("(%zu unsaved change%s). Discard Draft puts the saved files back.", before.n,
+        char *want = fx_fmt("(%zu unsaved change%s). Discard Draft puts the saved files back.", before.n,
                          before.n == 1 ? "" : "s");
         const char *status = tkc_var_get(app->tk, app->var_status);
         bool said = util_startswith(status, "Restored the draft of ") && util_endswith(status, want);
@@ -728,8 +589,23 @@ static void test_a_crash_loses_nothing(void)
     }
 }
 
-/* Several kinds at once, as one draft: a box, an added frame, an attack row, a cancel rule, a staged property and an
- * override come back together. */
+/* One reverse beat row, one chain switch and one From rule added as one undo step (the three tables hold no row in
+ * src/pl_com.c, so an edit adds one). Not a kind of the per-kind loops: they would make three more runs of each. */
+static void add_reverse_beat_chain_and_from(App *app)
+{
+    app_push_undo(app, "reverse beat, chain and From");
+    RbeatRule rb = {app->char_id, 70, util_xstrdup("draft test reverse beat")};
+    VEC_PUSH(&app->rbeat_rules, rb);
+    ChainOffRule co = {app->char_id, util_xstrdup("draft test chains off")};
+    VEC_PUSH(&app->chain_off_rules, co);
+    NmlFromRule fr = {app->char_id, 2, 1, 0, util_xstrdup("draft test from")};
+    VEC_PUSH(&app->from_rules, fr);
+    app_recompute_dirty(app);
+    app_refresh_statusbar(app);
+}
+
+/* Several kinds at once, as one draft: a box, an added frame, an attack row, a cancel rule, a reverse beat row, a chain
+ * switch, a From rule, a staged property and an override come back together. */
 static void test_a_draft_of_many_kinds(void)
 {
     App *app = open_app();
@@ -737,12 +613,21 @@ static void test_a_draft_of_many_kinds(void)
     if (!app) return;
     static const EditKind kinds[] = {EDIT_BOX, EDIT_ADD_FRAME, EDIT_HIT_ROW, EDIT_CANCEL, EDIT_PROP, EDIT_OVERRIDE};
     for (size_t i = 0; i < sizeof kinds / sizeof kinds[0]; i++) CHECK(make_edit(app, kinds[i]));
+    add_reverse_beat_chain_and_from(app);
+    CHECK(app->rbeat_dirty && app->chain_dirty && app->from_dirty);
     StrList before = change_lines(app);
     CHECK(app_drafts_write_now(app));
     StrList kept = draft_snapshot();
     if (crash_and_reload(app)) {
         StrList after = change_lines(app);
         CHECK(same_list(&before, &after));
+        CHECK_INT_EQ(app->rbeat_rules.n, 1);
+        CHECK_INT_EQ(app->chain_off_rules.n, 1);
+        CHECK_INT_EQ(app->from_rules.n, 1);
+        CHECK(app->rbeat_dirty && app->chain_dirty && app->from_dirty);
+        if (app->rbeat_rules.n) CHECK_STR_EQ(app->rbeat_rules.v[0].comment, "draft test reverse beat");
+        if (app->chain_off_rules.n) CHECK_STR_EQ(app->chain_off_rules.v[0].comment, "draft test chains off");
+        if (app->from_rules.n) CHECK_STR_EQ(app->from_rules.v[0].comment, "draft test from");
         CHECK(app_drafts_write_now(app));
         StrList again = draft_snapshot();
         CHECK(same_list(&kept, &again));
@@ -870,7 +755,7 @@ static void test_close_cancel_keeps_editing(void)
  * Close destroys the window. */
 static void test_close_no_keeps_a_draft(void)
 {
-    remove_tree(drafts);
+    fx_remove_tree(drafts);
     int errors = 0;
     App *app = app_test_open(&errors);
     CHECK(app != NULL);
@@ -885,7 +770,7 @@ static void test_close_no_keeps_a_draft(void)
     CHECK(app_drafts_exists(app, 0x00));
     CHECK(!(TKC_TRY(app->tk, "winfo", "exists", ".") && !strcmp(tkc_result(app->tk), "1")));
     app_test_close(app, &errors);
-    remove_tree(drafts);
+    fx_remove_tree(drafts);
 }
 
 /* ---- step 4: a draft whose baseline changed ---- */
@@ -900,7 +785,7 @@ static void lose_state(App *app)
     CHECK_INT_EQ(app_changes(app)->n, 0);
 }
 
-/* src/pl_com.c of the scratch root changed as another tool would write it */
+/* src/rules/cancel_rules.h of the scratch root changed as another tool would write it */
 static bool outside_com_change(App *app)
 {
     CancelVec v = c_data_cancel_rules_copy(app->cancel_rules.v, app->cancel_rules.n);
@@ -923,7 +808,7 @@ static bool output_has(App *app, const char *text)
 /* the names of the drafts' folder that start with prefix */
 static int count_named(const char *prefix)
 {
-    char *pat = fmt("%s\\%s*", drafts, prefix);
+    char *pat = fx_fmt("%s\\%s*", drafts, prefix);
     WIN32_FIND_DATAA fd;
     HANDLE h = FindFirstFileA(pat, &fd);
     free(pat);
@@ -958,7 +843,7 @@ static void test_a_changed_file_of_the_draft_is_not_restored(void)
     CHECK(same_list(&box, &after)); /* the box came back, the cancel rule did not */
     CHECK(util_endswith(tkc_var_get(app->tk, app->var_status), "Some of it was not restored: see the Output pane."));
     CHECK(output_has(app, "Not restored from the draft: the cancels, reverse beat, chains or from limits, because "
-                          "src/pl_com.c changed outside the editor since the draft was written. Its changes, to redo by "
+                          "src/rules/cancel_rules.h changed outside the editor since the draft was written. Its changes, to redo by "
                           "hand:\n"));
     CHECK(output_has(app, cancel_line ? cancel_line : "?")); /* under the heading, indented */
     CHECK(!app_drafts_exists(app, 0x00));
@@ -1004,8 +889,8 @@ static void test_a_draft_of_another_version_is_kept(void)
     CHECK(ix != NULL);
     if (ix) {
         pyjson_obj_set(ix, "version", pyjson_new_cstr("v0.0.0.0.1"));
-        char *text = pyjson_dumps(ix, 1, false, false), *d = draft_dir(), *p = fmt("%s\\draft.json", d);
-        put_file(p, text);
+        char *text = pyjson_dumps(ix, 1, false, false), *d = draft_dir(), *p = fx_fmt("%s\\draft.json", d);
+        fx_put_file_attrs(p, text);
         free(p);
         free(d);
         free(text);
@@ -1075,7 +960,7 @@ static void test_discard_draft(void)
  * repository's own files (a draft writes only into its folder). The numbers go to stderr. */
 static void test_the_cost_of_a_large_draft(void)
 {
-    remove_tree(drafts);
+    fx_remove_tree(drafts);
     App *app = app_test_shared_get(0x0C);
     CHECK(app != NULL);
     if (!app) return;
@@ -1092,7 +977,7 @@ static void test_the_cost_of_a_large_draft(void)
         double ms = (double)(GetTickCount64() - t0);
         if (ms < best) best = ms;
     }
-    char *d = fmt("%s\\char_0c", drafts);
+    char *d = fx_fmt("%s\\char_0c", drafts);
     lose_state(app);
     ULONGLONG t0 = GetTickCount64();
     CHECK(app_drafts_restore(app));
@@ -1107,7 +992,7 @@ static void test_the_cost_of_a_large_draft(void)
     tkc_after_cancel(app->tk, &app->draft_after);
     tkc_var_set(app->tk, app->var_balance_doc, "1");
     app_test_shared_end();
-    remove_tree(drafts);
+    fx_remove_tree(drafts);
 }
 
 void suite_app_drafts(void)
@@ -1130,6 +1015,6 @@ void suite_app_drafts(void)
     test_discard_draft();
     test_the_cost_of_a_large_draft();
     app_test_shared_close();
-    remove_tree(root);
-    remove_tree(drafts);
+    fx_remove_tree(root);
+    fx_remove_tree(drafts);
 }

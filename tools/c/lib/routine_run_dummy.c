@@ -15,6 +15,7 @@
 #include "routine_run_float.h"
 #include "routine_run_priv.h"
 #include "routine_run_victim.h"
+#include "routine_run_machine.h"
 
 #define RRX_HR_HIT ((int8_t)0x80) /* include/pl_work.h:553, hit_flag is a Sint8 (include/pl_work.h:147) */
 #define RRX_HIT_OWNER 0x01        /* include/pl_work.h:556 */

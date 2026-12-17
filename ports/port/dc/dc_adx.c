@@ -13,6 +13,7 @@
 
 #include "frame_log.h"
 #include "adx.h"
+#include "../env/host_env.h"
 #include "naomi_host.h"
 #include "naomi_state.h"
 #include "shinobi.h"
@@ -164,7 +165,7 @@ static void ahead_queue(const struct _adx_talk* p) {
 
 static int ahead_wanted(void) {
     if (ahead_on < 0) {
-        ahead_on = getenv("MVC2_ADX_AHEAD") != NULL && atoi(getenv("MVC2_ADX_AHEAD")) != 0;
+        ahead_on = host_env_str("MVC2_ADX_AHEAD") != NULL && atoi(host_env_str("MVC2_ADX_AHEAD")) != 0;
         if (ahead_on) {
             host_log("adx: the music read ahead on another thread (MVC2_ADX_AHEAD)");
         }
@@ -302,7 +303,7 @@ static void music_ahead(ADXT p) {
     DC_FILE* f;
     uint32_t at = p->buf_off + (ADX_SECTORS - 1) * GDD_SCT_SIZE;
     if (on < 0) {
-        on = getenv("MVC2_ADX_AHEAD") == NULL || atoi(getenv("MVC2_ADX_AHEAD")) != 0;
+        on = host_env_str("MVC2_ADX_AHEAD") == NULL || atoi(host_env_str("MVC2_ADX_AHEAD")) != 0;
     }
     if (on && p->buf_len == ADX_BUF && (f = dc_gd_file(p->gd, &size)) != NULL && at < (uint32_t)size &&
         host_music_start(f, (long)at, p->next, ADX_BUF)) {
@@ -695,7 +696,7 @@ static int open_header(ADXT p) {
 }
 
 static void start_log(ADXT p) {
-    if (getenv("MVC2_SNDLOG")) {
+    if (host_env_flag("MVC2_SNDLOG", 0, HE_R_SET)) {
         host_log("adx: %s, %u Hz, %d channels, %u samples, loop %d %u-%u (frame %u)", p->name, p->rate, p->ch,
                  p->total, p->loop, p->loop_start, p->loop_end, host_frame());
     }
@@ -737,8 +738,8 @@ void ADXT_Init(void) {
     static int once;
     if (!once) {
         once = 1;
-        fill.between = getenv("MVC2_ADX_FILL") != NULL && atoi(getenv("MVC2_ADX_FILL")) != 0;
-        fill.thread = getenv("MVC2_ADX_THREAD") != NULL && atoi(getenv("MVC2_ADX_THREAD")) != 0;
+        fill.between = host_env_str("MVC2_ADX_FILL") != NULL && atoi(host_env_str("MVC2_ADX_FILL")) != 0;
+        fill.thread = host_env_str("MVC2_ADX_THREAD") != NULL && atoi(host_env_str("MVC2_ADX_THREAD")) != 0;
         if (fill.between || fill.thread) {
             LightLock_Init(&fill.lock);
             fill.on = 1;
@@ -796,7 +797,7 @@ Sint32 ADXT_IsIbufSafety(ADXT adxt) {
 
 void ADXT_Pause(ADXT adxt, Sint32 sw) {
     if (adxt != NULL) {
-        if (getenv("MVC2_SNDLOG")) {
+        if (host_env_flag("MVC2_SNDLOG", 0, HE_R_SET)) {
             host_log("adx: pause %d at sample %u (frame %u)", (int)sw, adxt->sample, host_frame());
         }
         want.pause = sw;
@@ -897,7 +898,7 @@ void ADXT_Stop(ADXT adxt) {
         }
         heard_on = 0;
         FILL_LOCK();
-        if (adxt->stat == ADXT_STAT_PLAYING && getenv("MVC2_SNDLOG")) {
+        if (adxt->stat == ADXT_STAT_PLAYING && host_env_flag("MVC2_SNDLOG", 0, HE_R_SET)) {
             host_log("adx: stopped at sample %u (frame %u)", adxt->sample, host_frame());
         }
         FILL_UNLOCK();

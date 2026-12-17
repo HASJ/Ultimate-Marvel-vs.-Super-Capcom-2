@@ -8,11 +8,6 @@
 
 static void shl03_00_main( PLAYER_WORK *ew );
 
-#ifdef HOST_PORT
-extern void host_log( const char *fmt, ... ) ;
-extern unsigned host_frame( void ) ;
-extern int host_env_on( const char *name ) ;
-#endif
 
 /*==============================================================*/
 /*			The Soul Drain's shots (types 4 to 7) take gauge	*/
@@ -39,9 +34,7 @@ static void shl03_00_drain( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	if( pl_w->gauge_level && pl_w->gauge ) mine_before = *pl_w->gauge_level * 144 + *pl_w->gauge ;
 #ifdef HOST_PORT
 	{
-		static int trace = -1 ;
-		if( trace < 0 ) trace = host_env_on( "MVC2_DRAIN_TRACE" ) ;
-		on = trace ;
+		on = host_env_on( "MVC2_DRAIN_TRACE" ) ;
 	}
 #endif
 	if( !( ew->hit_flag & HR_HIT ) || !em ) ev = "nohit" ;

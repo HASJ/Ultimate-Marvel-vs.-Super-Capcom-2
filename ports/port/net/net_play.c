@@ -49,6 +49,7 @@
 
 #include "gekkonet.h"
 #include "monocypher.h"
+#include "../env/host_env.h"
 #include "naomi_host.h"
 #include "naomi_state.h"
 #include "net_play.h"
@@ -56,19 +57,40 @@
 #include "net_code.h"
 #include "net_relay.h"
 #include "game_id.h"
+#ifdef _WIN32
+#include "patch_dll.h"
+#endif
 
 #define INPUT_SIZE 4
-#define PROTO 14            /* 14: upstream's 13 (each side's own delay) with the fork's dash and super jump buttons in an input (the fork's own 13) */
+/* 15: 14 with the patch id and a hash of the play-changing MVC2_ switches in the hello (the fork's own: a rollback or stress
+   session needs the default patch's names; the 14 names of port/env/host_env.c that change play, which nothing else exchanges)
+   14: upstream's 13 (each side's own delay) with the fork's dash and super jump buttons in an input (the fork's own 13) */
+#define PROTO 15
 #define LATE_MOST 512
 #define HELLO_FIELDS 35       /* then a tag (the room code's key's), and the joining side's public key */
-#define HELLO_BODY 75
+/* The hello's extension: one 8-byte hash for each thing both sides must have alike besides the game's code (the
+   build). Now the patch (hello_make: own_patch) and the MVC2_ switches that change play (settings_hash). A new one goes at the end of the list and in HELLO_EXT_SIZE
+   (the room is the zeros of HELLO_SIZE; past 28 bytes HELLO_SIZE and WELCOME_SIZE grow together), is made in
+   hello_make, and is compared in the host's M_HELLO case (handle) and in got_ready. The ready that repeats the
+   hello is laid out from HELLO_BODY on (READY_*), the cookie hashes the hello up to HELLO_BODY, and the ready's MAC
+   covers it all, so nothing else moves. */
+#define HELLO_EXT 75
+#define HELLO_EXT_SIZE 16     /* the patch id's hash, then the hash of the play-changing MVC2_ switches */
+#define HELLO_BODY (HELLO_EXT + HELLO_EXT_SIZE)
 #define HELLO_SIZE 103        /* as long as the welcome, the end zeros */
 #define WELCOME_SIZE 103
 #define WELCOME_MAC 87
-#define READY_SIZE 108
-#define READY_MAC 92
-#define GO_SIZE 38
-#define GO_MAC 22
+#define IMAGE_SIZE 16          /* each side's executable's place and its patch DLL's (put_image) */
+/* the ready: the hello's fields, then the token, the joining side's delay from the ping, the image and the MAC */
+#define READY_TOKEN HELLO_BODY
+#define READY_DELAY (READY_TOKEN + 8)
+#define READY_IMAGE (READY_DELAY + 1)
+#define READY_MAC (READY_IMAGE + IMAGE_SIZE)
+#define READY_SIZE (READY_MAC + 16)
+#define GO_IMAGE 13
+#define GO_DELAY (GO_IMAGE + IMAGE_SIZE)
+#define GO_MAC (GO_DELAY + 1)
+#define GO_SIZE (GO_MAC + 16)
 #define REFUSE_SIZE 14        /* the code and the hello's nonce */
 #define TOKEN_SIZE 8
 #define SEAL_SIZE 32          /* a packet after the start: the token, its number, then the bytes and their MAC */
@@ -88,12 +110,14 @@
 
 enum { OFF, HOST, JOIN, STRESS };
 enum { M_HELLO = 1, M_WELCOME, M_REFUSE, M_READY = 6, M_GO, M_DATA, M_FIND, M_HERE, M_PUNCH };
-enum { R_FULL = 1, R_VERSION, R_SETTINGS, R_DATA, R_TERMS, R_CODE, R_MOST = R_CODE };     /* a refusal's reason */
+enum { R_FULL = 1, R_VERSION, R_SETTINGS, R_DATA, R_TERMS, R_CODE, R_PATCH, R_PLAY, R_MOST = R_PLAY };     /* a refusal's reason */
 static const char* const reasons[] = {
     "The other side refused.", "That game already has its second player.", DIFFERENT,
     "The other side's settings could not be read.", "The other side doesn't have the version you play.",
     "The two sides' netplay settings don't fit together.",
     "That code is old or not this game's: ask the host for its code again.",
+    "The two sides play different patches: both need the same one.",
+    "The two sides run with different MVC2_ switches that change play (the PDS and mirror tests, MVC2_KEN_DASH_GAUGE): set them alike, or leave them out.",
 };
 #define FIND_SIZE 14            /* M_FIND and M_HERE: the protocol and the game's code */
 #define LAN_PORT 7000
@@ -172,7 +196,7 @@ static uint32_t own_rate(void) {
 /* delay-based play on a side whose display's fixed rate is faster than the agreed one: it leaves a frame out now and
    then, so the other side's input comes at any point of its frame, a frame later at most: one frame more */
 static int rate_slack(void) {
-    const char* e = getenv("MVC2_NET_DELAY_FIXED");
+    const char* e = host_env_str("MVC2_NET_DELAY_FIXED");
     return shared.window == 0 && front->rate > 0 && own_rate() > shared.rate && (e == NULL || atoi(e) != 1);
 }
 
@@ -186,7 +210,7 @@ static int ping_delay(void) {
         return 0;
     }
     if (shared.window == 0) {
-        const char* e = getenv("MVC2_NET_DELAY_FIXED");
+        const char* e = host_env_str("MVC2_NET_DELAY_FIXED");
         if (trip <= frame_ms / 2 || (e != NULL && atoi(e) == 1)) {
             return rate_slack();
         }
@@ -450,6 +474,87 @@ static int answer_ok(ANSWERS* a, const char* to) {
     return 1;
 }
 
+/* the patch this side plays (patch_dll.c: the default patch's id until another patch's DLL is activated); a build
+   without patch DLLs has none, and its own_patch() is 0 on both sides */
+static const char* own_patch_id(void) {
+#ifdef _WIN32
+    return patch_dll_active_id();
+#else
+    return "";
+#endif
+}
+
+/* 1 when the program runs from a patch DLL, 0 when it is the executable's own: even the default patch's DLL is
+   another build of the same code, and its state is not byte for byte the executable's (the two ranking tables
+   rank_score and rank_win of work.c differ in a stress run, cause not found), so the two can't play each other */
+static int own_patch_dll(void) {
+#ifdef _WIN32
+    uintptr_t lo, hi;
+    patch_dll_image(&lo, &hi);
+    return lo != 0;
+#else
+    return 0;
+#endif
+}
+
+/* the patch and where it runs from, hashed (FNV-1a 64): what the hello carries (the id is a text of up to 63
+   characters) */
+static uint64_t own_patch(void) {
+    const char* c = own_patch_id();
+    uint64_t h = 14695981039346656037ull;
+    if (*c == 0) {
+        return 0;
+    }
+    for (; *c != 0; c++) {
+        h = (h ^ (unsigned char)*c) * 1099511628211ull;
+    }
+    return own_patch_dll() ? (h ^ 'D') * 1099511628211ull : h;
+}
+
+/* the MVC2_ names that change play (the rows with HE_PLAYS in port/env/host_env.c: the PDS test switches, the seven
+   MVC2_MIRROR_ ones, MVC2_KEN_DASH_GAUGE) and whether each is on, hashed: the game reads them through host_env_on and keeps
+   no copy that the two sides could compare, so two sides that start with different ones play different games */
+static uint64_t settings_hash(void) {
+    return host_env_plays_hash();
+}
+
+/* the same for a player: the id, and "built in" when no DLL runs */
+static void own_patch_text(char* out, size_t size) {
+    snprintf(out, size, "%s%s", own_patch_id(), own_patch_dll() ? "" : " built into the game");
+}
+
+/* a refusal's words; a patch's also name this side's patch, so the two sides can be compared */
+static void reason_text(char* out, size_t size, int why) {
+    if (why == R_PATCH) {
+        char patch[128];
+        own_patch_text(patch, sizeof patch);
+        snprintf(out, size, "%s (this side plays %s)", reasons[why], patch);
+    } else {
+        snprintf(out, size, "%s", reasons[why]);
+    }
+}
+
+/* a rollback or stress session saves the game's state from a list of its variables' names, which only the default
+   patch's program has (state_syms.c): on any other patch it can't start, and says so here, before it connects, and
+   not at its first frame. A session of the whole state (MVC2_STATE_MIN=all) needs no names. 1: refused, with the words
+   in out; a delay-based session needs none either (it only hashes the state), but the patch must be the same
+   (the hello) */
+static int patch_refusal(int rollback, char* out, size_t size) {
+#ifdef _WIN32
+    const char* m = host_env_str("MVC2_STATE_MIN");
+    if (!rollback || strcmp(patch_dll_active_id(), patch_dll_default_id()) == 0 || (m != NULL && strcmp(m, "all") == 0)) {
+        return 0;
+    }
+    snprintf(out, size, "Netplay: this game plays the patch %s, and only the default patch (%s) can play with rollback: "
+             "its state can't be kept. Play delay-based (net_mode = delay), or leave out --patch.",
+             patch_dll_active_id(), patch_dll_default_id());
+    return 1;
+#else
+    (void)rollback, (void)out, (void)size;
+    return 0;
+#endif
+}
+
 /* a reason's code and the hello's nonce (zeros if it had none): the words are each side's own */
 static void refuse(const char* to, int why, const unsigned char* hello, int n) {
     static int logged;
@@ -464,7 +569,9 @@ static void refuse(const char* to, int why, const unsigned char* hello, int n) {
     }
     send_to(to, p, REFUSE_SIZE);
     if (logged++ < 20) {
-        host_log("netplay: %s refused: %s", to, reasons[why]);
+        char words[160];
+        reason_text(words, sizeof words, why);
+        host_log("netplay: %s refused: %s", to, words);
     }
 }
 
@@ -621,21 +728,26 @@ static uint32_t text_ip(const char* text) {
     return a << 24 | b << 16 | c << 8 | d;
 }
 
-/* each side's executable's place, where a number in the state may be a pointer there (state_checksum) */
+/* each side's executable's place and its patch DLL's (0, 0 for none), where a number in the state may be a pointer there
+   (state_checksum) */
 static int put_image(unsigned char* p) {
     uint32_t lo, hi;
     state_image(&lo, &hi);
     put32(p, lo);
     put32(p + 4, hi);
-    return 8;
+    state_dll_image(&lo, &hi);
+    put32(p + 8, lo);
+    put32(p + 12, hi);
+    return IMAGE_SIZE;
 }
 
 static int got_image(const unsigned char* p) {
-    uint32_t lo = get32(p), hi = get32(p + 4);
-    if (hi < lo || hi - lo > IMAGE_MOST) {
+    uint32_t lo = get32(p), hi = get32(p + 4), dlo = get32(p + 8), dhi = get32(p + 12);
+    if (hi < lo || hi - lo > IMAGE_MOST || dhi < dlo || dhi - dlo > IMAGE_MOST) {
         return 0;
     }
     state_peer_image(lo, hi);
+    state_peer_dll_image(dlo, dhi);
     return 1;
 }
 
@@ -655,6 +767,8 @@ static void hello_make(unsigned char* p, int type, uint32_t time) {
     memcpy(p + k, nonce, 8);
     memcpy(p + 43, own_public, 32);
     hello_tag(p + 35, p, join_key);
+    put64(p + HELLO_EXT, own_patch());
+    put64(p + HELLO_EXT + 8, settings_hash());
     memset(p + HELLO_BODY, 0, HELLO_SIZE - HELLO_BODY);
 }
 
@@ -791,7 +905,8 @@ static void got_ready(const char* from, const unsigned char* p, int n) {
     TERMS t;
     uint64_t code;
     int k;
-    if (n != READY_SIZE || p[5] != PROTO || get64(p + 6) != build || get64(p + 75) != cookie(from, p) || p[83] > 10) {
+    if (n != READY_SIZE || p[5] != PROTO || get64(p + 6) != build || get64(p + READY_TOKEN) != cookie(from, p) ||
+        p[READY_DELAY] > 10 || get64(p + HELLO_EXT) != own_patch() || get64(p + HELLO_EXT + 8) != settings_hash()) {
         return;
     }
     if (ready && strcmp(peer, from) != 0) {
@@ -804,17 +919,17 @@ static void got_ready(const char* from, const unsigned char* p, int n) {
     if (!ready) {
         KEYS kk;
         if (!hello_terms(p, &t) || !keys_make(&kk, own_public, p + 43, code) || !mac_ok(p, READY_MAC, kk.mac_jh) ||
-            !got_image(p + 84)) {
+            !got_image(p + READY_IMAGE)) {
             return;
         }
         keys = kk;
         shared.limited = t.limited, shared.window = t.window, shared.rate = t.rate, shared.auto_delay = t.auto_delay;
-        shared.delay = p[83] > t.delay ? p[83] : t.delay;   /* the joining side's, from the ping */
+        shared.delay = p[READY_DELAY] > t.delay ? p[READY_DELAY] : t.delay;   /* the joining side's, from the ping */
         if (rate_slack() && shared.delay < 10) {
             shared.delay++;
         }
         peer_catches_up = t.catches_up;
-        memcpy(token, p + 75, TOKEN_SIZE);
+        memcpy(token, p + READY_TOKEN, TOKEN_SIZE);
         have_token = 1;
         snprintf(peer, sizeof peer, "%s", from);
         ready = 1;
@@ -882,6 +997,10 @@ static void handle(const GekkoNetResult* r) {
                 refuse(from, R_CODE, p, n);
             } else if (n != HELLO_SIZE || p[5] != PROTO || get64(p + 6) != build) {
                 refuse(from, R_VERSION, p, n);
+            } else if (get64(p + HELLO_EXT) != own_patch()) {
+                refuse(from, R_PATCH, p, n);
+            } else if (get64(p + HELLO_EXT + 8) != settings_hash()) {
+                refuse(from, R_PLAY, p, n);
             } else if (!hello_terms(p, &t)) {
                 refuse(from, R_SETTINGS, p, n);
             } else if (answer_ok(&welcomes, from)) {
@@ -896,14 +1015,15 @@ static void handle(const GekkoNetResult* r) {
         return;
     }
     if (p[4] == M_REFUSE && !go && n == REFUSE_SIZE && memcmp(p + 6, nonce, 8) == 0) {
-        snprintf(refused, sizeof refused, "%s", reasons[p[5] >= 1 && p[5] <= R_MOST ? p[5] : 0]);
+        reason_text(refused, sizeof refused, p[5] >= 1 && p[5] <= R_MOST ? p[5] : 0);
     } else if (p[4] == M_REFUSE && !welcomed && n != REFUSE_SIZE) {
         refuse_maybe(DIFFERENT);    /* an older release's: words, not a code */
     } else if (p[4] == M_WELCOME && !welcomed && refused[0] == 0) {
         got_welcome(p, n);
     } else if (p[4] == M_GO && ready && !go && n == GO_SIZE && memcmp(p + 5, token, TOKEN_SIZE) == 0 &&
-               mac_ok(p, GO_MAC, keys.mac_hj) && p[21] <= 10 && p[21] >= shared.delay && got_image(p + 13)) {
-        shared.delay = p[21];
+               mac_ok(p, GO_MAC, keys.mac_hj) && p[GO_DELAY] <= 10 && p[GO_DELAY] >= shared.delay &&
+               got_image(p + GO_IMAGE)) {
+        shared.delay = p[GO_DELAY];
         go = 1;
     }
 }
@@ -946,7 +1066,7 @@ static void stun_ask(double t) {
 
 /* the STUN server, unless net_stun = off (a test run asks none unless MVC2_NET_STUN names one) */
 static void stun_start(void) {
-    const char* e = getenv("MVC2_NET_STUN");
+    const char* e = host_env_str("MVC2_NET_STUN");
     const char* server = e != NULL ? e : test ? NULL : config_get("net_stun") != NULL ? config_get("net_stun")
                                                                                        : STUN_DEFAULT;
     if (server == NULL || strcmp(server, "off") == 0 || !net_udp_resolve(server, stun_to, sizeof stun_to) ||
@@ -1050,8 +1170,8 @@ const char* net_link(void) {
 
 int net_args(int* argc, char** argv) {
     int i, k = 1;
-    const char* e = getenv("MVC2_NET_STRESS");
-    test = getenv("MVC2_FRAMES") != NULL;
+    const char* e = host_env_str("MVC2_NET_STRESS");
+    test = host_scripted_run();
     for (i = 1; i < *argc; i++) {
         if (strcmp(argv[i], "--host") == 0) {
             role = HOST;
@@ -1076,7 +1196,7 @@ int net_args(int* argc, char** argv) {
     if (role == OFF && e != NULL && atoi(e) > 0) {
         role = STRESS;
         stress_n = number(e, 1, 30, 8);
-        stress_sums = getenv("MVC2_NET_STRESS_SUMS") != NULL ? number(getenv("MVC2_NET_STRESS_SUMS"), 1, 600, 1) : 1;
+        stress_sums = host_env_str("MVC2_NET_STRESS_SUMS") != NULL ? number(host_env_str("MVC2_NET_STRESS_SUMS"), 1, 600, 1) : 1;
     }
     return role != OFF;
 }
@@ -1092,7 +1212,7 @@ int net_play(void) {
 /* the arcade board's country as start.c reads it: 0 Japan, 1 USA, 2 export, 3 Korea, 4 Australia */
 static int own_country(void) {
     static const char* const names[] = { "japan", "usa", "export", "korea", "australia" };
-    const char* region = getenv("MVC2_REGION") != NULL ? getenv("MVC2_REGION") : test ? NULL : config_get("region");
+    const char* region = host_env_str("MVC2_REGION") != NULL ? host_env_str("MVC2_REGION") : test ? NULL : config_get("region");
     int i;
     for (i = 0; region != NULL && i < 5; i++) {
         if (strcmp(region, names[i]) == 0) {
@@ -1103,8 +1223,8 @@ static int own_country(void) {
 }
 
 static int setting_on(const char* env, const char* key, const char* on) {
-    if (getenv(env) != NULL) {
-        return atoi(getenv(env)) != 0;
+    if (host_env_str(env) != NULL) {
+        return atoi(host_env_str(env)) != 0;
     }
     return !test && config_get(key) != NULL && strcmp(config_get(key), on) == 0;
 }
@@ -1118,6 +1238,7 @@ static void tell_front(const char* text) {
 
 int net_start(const NET_FRONT* f) {
     char title[320];
+    char text[400];
     double start, last = 0, punched = 0;
     uint32_t code_ip;
     uint16_t code_port;
@@ -1141,32 +1262,40 @@ int net_start(const NET_FRONT* f) {
         tell_front("Netplay: the rollback check needs a front end that can roll back.");
         return 0;
     }
+    if (role == STRESS && patch_refusal(1, text, sizeof text)) {
+        tell_front(text);
+        return 0;
+    }
     board_state_on();
     board_flush = 1;            /* both sides' floats the same */
     if (role == STRESS) {
         host_saves_off = 1;     /* the check leaves the player's saves alone */
         return 1;
     }
-    e = getenv("MVC2_NET_DELAY") != NULL ? getenv("MVC2_NET_DELAY") : config_get("net_delay");
+    e = host_env_str("MVC2_NET_DELAY") != NULL ? host_env_str("MVC2_NET_DELAY") : config_get("net_delay");
     delay_lean = e == NULL ? 0 : strcmp(e, "auto_delay") == 0 ? 1 : strcmp(e, "auto_rollback") == 0 ? -1 : 0;
     delay_auto = e == NULL || strcmp(e, "auto") == 0 || delay_lean != 0;
     delay = delay_auto ? 1 : number(e, 0, 10, 1);
     window = number(config_get("net_prediction"), 0, 16, 8);
     own_port = (unsigned short)number(config_get("net_port"), 0, 65535, 0);
-    delay_most = number(getenv("MVC2_NET_DELAY_MOST") ? getenv("MVC2_NET_DELAY_MOST") : config_get("net_delay_most"),
+    delay_most = number(host_env_str("MVC2_NET_DELAY_MOST") ? host_env_str("MVC2_NET_DELAY_MOST") : config_get("net_delay_most"),
                         1, 10, front->screen_hz >= 120 ? 3 : 2);
     delay_most = delay_lean > 0 ? 6 : delay_lean < 0 ? 1 : delay_most;
-    test_delays = getenv("MVC2_NET_TEST_DELAYS");
-    if ((e = getenv("MVC2_NET_PREDICTION")) != NULL) {
+    test_delays = host_env_str("MVC2_NET_TEST_DELAYS");
+    if ((e = host_env_str("MVC2_NET_PREDICTION")) != NULL) {
         window = number(e, 0, 16, window);
     }
     /* delay-based play (net_mode = delay): a front that can't roll back, or the player's choice */
     lockstep = front->lockstep || (config_get("net_mode") != NULL && strcmp(config_get("net_mode"), "delay") == 0);
-    if ((e = getenv("MVC2_NET_MODE")) != NULL && !front->lockstep) {
+    if ((e = host_env_str("MVC2_NET_MODE")) != NULL && !front->lockstep) {
         lockstep = strcmp(e, "delay") == 0;
     }
     window = lockstep ? 0 : window;
     lockstep = window == 0;
+    if (patch_refusal(!lockstep, text, sizeof text)) {
+        tell_front(text);
+        return 0;
+    }
     if (delay_auto && !lockstep) {   /* delay-based play takes its delay from the ping once, as the match starts */
         host_log("netplay: auto delay in rollback%s, from the ping, %d at most (the screen %.0f Hz)",
                  delay_lean > 0 ? ", preferring delay" : delay_lean < 0 ? ", preferring rollback" : "", delay_most,
@@ -1176,21 +1305,21 @@ int net_start(const NET_FRONT* f) {
     /* limited saving unless mvc2.cfg says full: one save a frame keeps full speed at 8 frames of lag on the MiSTer,
        where a save per guessed frame doesn't */
     want_limited = config_get("net_saving") == NULL || strcmp(config_get("net_saving"), "full") != 0;
-    if ((e = getenv("MVC2_NET_LIMITED")) != NULL) {
+    if ((e = host_env_str("MVC2_NET_LIMITED")) != NULL) {
         want_limited = atoi(e) != 0;
     }
-    if ((e = getenv("MVC2_NET_LAG")) != NULL) {
+    if ((e = host_env_str("MVC2_NET_LAG")) != NULL) {
         sscanf(e, "%lf,%lf,%lf", &lag, &jitter, &loss);
         rng ^= (uint32_t)(now_ms() * 1000.0);
     }
-    test_desync = test && getenv("MVC2_NET_TEST_DESYNC") != NULL ? atoi(getenv("MVC2_NET_TEST_DESYNC")) : 0;
+    test_desync = test && host_env_str("MVC2_NET_TEST_DESYNC") != NULL ? atoi(host_env_str("MVC2_NET_TEST_DESYNC")) : 0;
     if (test_desync > 0) {
         host_log("netplay: a test: left held from frame %d on this side alone", test_desync);
     }
-    if ((e = getenv("MVC2_NET_CUT")) != NULL) {
+    if ((e = host_env_str("MVC2_NET_CUT")) != NULL) {
         sscanf(e, "%lf,%lf", &cut_every, &cut_for);
     }
-    if ((e = getenv("MVC2_NET_SUM_PARTS")) != NULL) {
+    if ((e = host_env_str("MVC2_NET_SUM_PARTS")) != NULL) {
         sum_parts = number(e, 1, 4096, 256);
     }
     /* both sides must save the same state */
@@ -1217,7 +1346,7 @@ int net_start(const NET_FRONT* f) {
         tell_front(title);
         return 0;
     }
-    e = getenv("MVC2_NET_RELAY") != NULL ? getenv("MVC2_NET_RELAY") : config_get("net_relay");
+    e = host_env_str("MVC2_NET_RELAY") != NULL ? host_env_str("MVC2_NET_RELAY") : config_get("net_relay");
     if (role == HOST && e != NULL && strcmp(e, "off") != 0) {
         char at[32];
         GekkoNetAdapter* w = net_udp_resolve(e, at, sizeof at) ? relay_wrap(sock, at) : NULL;
@@ -1247,7 +1376,7 @@ int net_start(const NET_FRONT* f) {
         return 0;
     }
     if (role == HOST) {
-        e = test ? getenv("MVC2_CLOCK") : NULL;
+        e = test ? host_env_str("MVC2_CLOCK") : NULL;
         shared.dc = (uint8_t)game_is_dc();
         shared.unlock = (uint8_t)setting_on("MVC2_UNLOCK", "unlock", "all");
         shared.freeplay = (uint8_t)setting_on("MVC2_FREEPLAY", "freeplay", "on");
@@ -1260,7 +1389,7 @@ int net_start(const NET_FRONT* f) {
         if (!relayed) {
             stun_start();
         }
-        e = getenv("MVC2_NET_PEER") != NULL ? getenv("MVC2_NET_PEER") : config_get("net_peer");
+        e = host_env_str("MVC2_NET_PEER") != NULL ? host_env_str("MVC2_NET_PEER") : config_get("net_peer");
         if (e != NULL && !relayed && code_read(e, &code_ip, &code_port, NULL)) {
             address_text(punch_to, sizeof punch_to, code_ip, code_port);
             host_log("netplay: opening the way to %s", punch_to);
@@ -1343,9 +1472,9 @@ int net_start(const NET_FRONT* f) {
             unsigned char p[HELLO_SIZE > READY_SIZE ? HELLO_SIZE : READY_SIZE];
             hello_make(p, ready ? M_READY : M_HELLO, ready ? welcome_time : (uint32_t)t + time_base);
             if (ready) {
-                memcpy(p + 75, token, TOKEN_SIZE);
-                p[83] = (unsigned char)ping_delay();
-                put_image(p + 84);
+                memcpy(p + READY_TOKEN, token, TOKEN_SIZE);
+                p[READY_DELAY] = (unsigned char)ping_delay();
+                put_image(p + READY_IMAGE);
                 mac_put(p, READY_MAC, keys.mac_jh);
             }
             send_to(peer, p, ready ? READY_SIZE : HELLO_SIZE);
@@ -1401,21 +1530,22 @@ static int start_session(void) {
     GekkoNetAddress a;
     /* delay-based play runs no frame again: nothing saved, the state only hashed for the checks */
     state_sums_only = role != STRESS && lockstep;
-    if (state_resim_nodraw() && getenv("MVC2_STATE_MIN") != NULL && strcmp(getenv("MVC2_STATE_MIN"), "all") == 0 &&
+    if (state_resim_nodraw() && host_env_str("MVC2_STATE_MIN") != NULL && strcmp(host_env_str("MVC2_STATE_MIN"), "all") == 0 &&
         role != STRESS) {
         /* the whole state's checksum includes what drawing writes, so replays have to draw */
         host_log("netplay: MVC2_RESIM_NODRAW needs the small state, not MVC2_STATE_MIN=all");
         return 0;
     }
     if (!state_init()) {
-        host_log("netplay: the game's state can't be kept");
+        snprintf(over_text, sizeof over_text, "This game can't be played online: its state can't be kept.");
+        host_log("netplay: the game's state can't be kept: %s", over_text);
         return 0;
     }
-    if (getenv("MVC2_NET_LOG") != NULL) {
-        log_file = fopen(getenv("MVC2_NET_LOG"), "w");
+    if (host_env_str("MVC2_NET_LOG") != NULL) {
+        log_file = fopen(host_env_str("MVC2_NET_LOG"), "w");
     }
-    if (getenv("MVC2_NET_FRAMES") != NULL) {
-        frames_file = fopen(getenv("MVC2_NET_FRAMES"), "w");
+    if (host_env_str("MVC2_NET_FRAMES") != NULL) {
+        frames_file = fopen(host_env_str("MVC2_NET_FRAMES"), "w");
     }
     memset(&c, 0, sizeof c);
     coin_for = (unsigned)-1, coin_left = 0;

@@ -7,6 +7,7 @@
 #include "gen_build.h"
 #include "gen_stamp.h"
 #include "input_log.h"
+#include "measure.h"
 #include "mod_version.h"
 #include "span.h"
 #include "proc.h"
@@ -231,6 +232,60 @@ static int check_outputs(const char *root, const GenCharIds *chars)
     return errors ? 1 : 0;
 }
 
+/* --stale-measured: for each character with a measured file, how its rows stand against this build: the patch id of the build
+ * (PATCH_ID, or the file the port's build writes, ports/build/gen/patch_api/patch_id.txt, under REPO_ROOT) and the character's
+ * PLxx_DAT.BIN now (in DISC, or REPO_ROOT/ports/build-dist/disc). Reports only: no page, stamp or measured file is written. */
+static int stale_measured(const char *out_root, const char *repo_root, const char *disc, const char *patch_id_option,
+                          const GenCharIds *chars)
+{
+    char *patch_id = NULL, *patch_file = NULL;
+    if (patch_id_option && *patch_id_option) {
+        patch_id = util_xstrdup(patch_id_option);
+    } else {
+        patch_file = windows_path(repo_root, "ports/build/gen/patch_api/patch_id.txt");
+        char *text = util_read_text(patch_file);
+        if (!text) {
+            fprintf(stderr, "gen_movelists: cannot read %s: build the port, or give --patch-id\n", patch_file);
+            free(patch_file);
+            return 2;
+        }
+        patch_id = util_py_strip(text);
+        free(text);
+    }
+    char *disc_dir = disc ? util_xstrdup(disc) : windows_path(repo_root, "ports/build-dist/disc");
+    GenOutputs outs = gen_outputs_under(out_root);
+    MeasureResults rows = measure_read_results(outs.measured);
+    size_t total = 0, no_stamp = 0, data_changed = 0, engine_changed = 0, current = 0, listed = 0;
+
+    printf("stale-measured: patch id %s%s%s%s\n", patch_id, patch_file ? " (read from " : "", patch_file ? patch_file : "",
+           patch_file ? ")" : "");
+    printf("stale-measured: data files in %s\n", disc_dir);
+    for (size_t i = 0; i < chars->n; i++) {
+        char *hash = measure_data_hash(disc_dir, chars->v[i]);
+        MeasureStale s = measure_stale_count(&rows, chars->v[i], patch_id, hash);
+        if (s.rows) {
+            printf("char %02llx: %zu rows: no stamp %zu, data changed %zu, engine changed %zu, current %zu%s\n",
+                   (unsigned long long)chars->v[i], s.rows, s.no_stamp, s.data_changed, s.engine_changed, s.current,
+                   hash ? "" : " (no data file)");
+            listed++;
+            total += s.rows;
+            no_stamp += s.no_stamp;
+            data_changed += s.data_changed;
+            engine_changed += s.engine_changed;
+            current += s.current;
+        }
+        free(hash);
+    }
+    printf("stale-measured: %zu characters, %zu rows: no stamp %zu, data changed %zu, engine changed %zu, current %zu\n", listed, total,
+           no_stamp, data_changed, engine_changed, current);
+    measure_results_free(&rows);
+    gen_outputs_free(&outs);
+    free(disc_dir);
+    free(patch_file);
+    free(patch_id);
+    return 0;
+}
+
 static double clock_ms(void)
 {
     LARGE_INTEGER freq, now;
@@ -316,8 +371,7 @@ static GenPages collect_pages(const GenCharIds *chars, const char *page_dir, con
         }
         VEC_PUSH(&pages, page);
     }
-    for (size_t i = 0; i < bounce.n; i++) free(bounce.v[i].comment);
-    VEC_FREE(&bounce);
+    c_data_bounce_rules_free(&bounce);
     frame_data_map_free(&ref_damage);
     if (shared) input_log_free(shared);
     if (logs_out) *logs_out = logs;
@@ -366,8 +420,7 @@ static void fill_air_outcomes(GenPages *pages, const GenMeasurements *measured, 
         }
 
     }
-    for (size_t i = 0; i < bounce.n; i++) free(bounce.v[i].comment);
-    VEC_FREE(&bounce);
+    c_data_bounce_rules_free(&bounce);
     frame_data_map_free(&ref_damage);
 }
 
@@ -790,9 +843,11 @@ int main(int argc, char **argv)
 {
     const char *spec = NULL, *out_root = NULL, *page_dir = NULL, *measured_path = NULL;
     const char *repo_root = NULL, *disc = NULL, *dump_dir = NULL, *jobs_text = NULL;
-    bool check = false, no_measured = false, changed = false, dump_inputs = false;
-    const char *usage = "usage: gen_movelists [--check | --pages DIR | --dump-pages DIR | --changed] [--chars IDS] [--out-root DIR]\n"
-                        "                     [--merge-measured PATH] [--no-measured] [--disc DIR] [--jobs N]\n";
+    const char *patch_id_option = NULL;
+    bool check = false, no_measured = false, changed = false, dump_inputs = false, stale = false;
+    const char *usage = "usage: gen_movelists [--check | --pages DIR | --dump-pages DIR | --changed | --stale-measured] [--chars IDS]\n"
+                        "                     [--out-root DIR] [--merge-measured PATH] [--no-measured] [--disc DIR] [--jobs N]\n"
+                        "                     [--patch-id ID]\n";
 
     for (int i = 1; i < argc; i++) {
         const char *arg = argv[i];
@@ -809,6 +864,10 @@ int main(int argc, char **argv)
             changed = true;
             continue;
         }
+        if (!strcmp(arg, "--stale-measured")) { /* reports; writes nothing */
+            stale = true;
+            continue;
+        }
         if (!strcmp(arg, "--no-measured")) {
             no_measured = true;
             continue;
@@ -823,7 +882,7 @@ int main(int argc, char **argv)
         const struct { const char *name; const char **value; } options[] = {
             {"--chars", &spec}, {"--out-root", &out_root}, {"--pages", &page_dir},
             {"--merge-measured", &measured_path}, {"--disc", &disc}, {"--repo-root", &repo_root},
-            {"--dump-pages", &dump_dir}, {"--jobs", &jobs_text},
+            {"--dump-pages", &dump_dir}, {"--jobs", &jobs_text}, {"--patch-id", &patch_id_option},
         };
         const char **option = NULL;
         for (size_t j = 0; j < sizeof options / sizeof *options; j++) {
@@ -847,7 +906,9 @@ int main(int argc, char **argv)
         return 2;
     }
     if ((dump_dir && (check || page_dir)) || (dump_inputs && !dump_dir) || (jobs_text && (check || page_dir)) ||
-        (changed && (check || page_dir || dump_dir || measured_path || no_measured))) {
+        (changed && (check || page_dir || dump_dir || measured_path || no_measured)) ||
+        (stale && (check || changed || page_dir || dump_dir || measured_path || no_measured || jobs_text)) ||
+        (patch_id_option && !stale)) {
         fputs(usage, stderr);
         return 2;
     }
@@ -863,6 +924,8 @@ int main(int argc, char **argv)
     int result = 0;
     if (check) {
         result = check_outputs(out_root, &chars);
+    } else if (stale) {
+        result = stale_measured(out_root, repo_root, disc, patch_id_option, &chars);
     } else if (dump_dir) {
         InputLog **logs = NULL;
         uint32_t *ms = NULL;
