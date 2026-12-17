@@ -120,6 +120,10 @@ def main():
         "hit": (after + ",w:60", SETUP.format(level=3, tail=520).replace("tail:", "set:146:p2.pos_x:-100,p2at:146:HP:3,tail:"), "1e,27", "hit", {"points": [MAGNETO, AKUMA], "costs": [BAR, BAR]}),
         "jump": (after + ",w:10,8,w:40", SETUP.format(level=3, tail=520), "1e,27", "jump", {"points": [MAGNETO, AKUMA], "costs": [BAR, BAR]}),
         "counter_tag": ("w:65,close_in,HP,w:200", "probe,close_in,gauge_off,gauge2:3,p2tag:2:8,seed:1,tail:260", "1e,27", "counter", {}),
+        # P2's super tag: Ryu jumps, lands and throws Shinku Hadoken, then presses his first partner's assist button
+        "super_tag_p2": ("w:400", "probe,mid,gauge_off,noheal,gauge2:3,p2at:5:8:3,p2on:land:0:236+PP|w:70|A1,seed:1,tail:400", "1e,27", "super_p2", {}),
+        # P1's counter tag: P2 is put next to Magneto and hits him, and he tags out of the hit (back + LP+LK)
+        "counter_tag_p1": ("w:300", "probe,mid,gauge_off,noheal,cs:37:3,set:60:p2.pos_x:-100,p2at:60:HP:3,on:hit1:2:h:4:3:LP+LK,seed:1,tail:260", "1e,27", "counter", {}),
     }
     only = set(args.only.split(",")) if args.only else None
     env_base = {**os.environ, "MVC2_FRAMES": "3000", "SDL_WINDOW_ACTIVATE_WHEN_SHOWN": "0",
@@ -133,7 +137,7 @@ def main():
         for name, (inputs, setup, partners, kind, expect) in cases.items():
             if only and name not in only:
                 continue
-            if name == "counter_tag":
+            if name.startswith("counter_tag"):
                 job = ["MVC2MJOB 1", f"CHAR\t{MAGNETO}\tMagneto", f"JOB\t{name}\tNORM\t{inputs}\tauto\t{setup}"]
             else:
                 job = ["MVC2MJOB 1", f"CHAR\t{MAGNETO}\tMagneto", f"JOB\t{name}\tHYPER\t{inputs}\tauto\t{setup}"]
@@ -159,7 +163,19 @@ def main():
                 problems += [] if len(freeze) == COUNTER_TAG_FREEZE and all(i == "1" for _, i in freeze) else [f"freeze {freeze}"]
                 problems += [] if fire and control and control[0] - fire[0] == COUNTER_TAG_TOTAL else [f"control {control} after {fire}"]
                 problems += [] if len(portrait) == 1 and portrait[0].get("frames") == str(COUNTER_TAG_FREEZE) else [f"portrait {portrait}"]
+                problems += [] if name != "counter_tag_p1" or len(portrait) != 1 or int(portrait[0]["ch"]) == int(partners.split(",")[0], 16) else [f"portrait of {portrait[0]['ch']}, not {partners.split(',')[0]}"]
                 note = f"fired {fire}, freeze {len(freeze)} frames inverted, control {control[0] - fire[0] if fire and control else None} after, portraits {len(portrait)}."
+            elif kind == "super_p2":
+                fire = [f for n, f in log if n == "CTAG" and f["what"] == "super"]
+                freeze = [f for n, f in log if n == "TAGFREEZE"]
+                control = [int(f["f"]) for n, f in log if n == "TAGCTRL" and f.get("super") == "2"]   # super is the old point's work + 1
+                portrait = [f for n, f in log if n == "TAGPORTRAIT"]
+                problems += [] if len(fire) == 1 and fire[0]["wn"] == "1" else [f"super tags {fire}"]
+                problems += [] if len(freeze) == SUPER_TAG_FREEZE and all(f["invert"] == "0" for f in freeze) else [f"freeze {len(freeze)}"]
+                wait = control[0] - int(fire[0]["f"]) if fire and control else None
+                problems += [] if wait == SUPER_TAG_FREEZE + SUPER_TAG_RUN else [f"control {control} after {fire}"]
+                problems += [] if len(portrait) == 1 and portrait[0].get("frames") == str(SUPER_TAG_FREEZE) and int(portrait[0]["wn"]) % 2 == 1 else [f"portrait {portrait}"]
+                note = f"P2's super tag fired {len(fire)} time, freeze {len(freeze)} frames not inverted, control {wait} after, portraits {len(portrait)} on P2's works."
             else:
                 points, costs = points_of(rows), costs_of(rows)
                 swap, fire, freeze, control = super_tag_facts(rows, log)
@@ -183,6 +199,8 @@ def main():
                         problems += [] if len(fire) == 1 and wait is not None and SUPER_TAG_FREEZE + SUPER_TAG_RUN - (1 if kind == "jump" else 0) <= wait <= SUPER_TAG_FREEZE + SUPER_TAG_RUN else [f"control {control} after {fire}"]
                     portrait = [f for n, f in log if n == "TAGPORTRAIT"]
                     problems += [] if len(portrait) == 1 and portrait[0].get("frames") == str(SUPER_TAG_FREEZE) else [f"portrait {portrait}"]
+                    # the portrait is the incoming fighter's own: the partner that became the point
+                    problems += [] if len(portrait) != 1 or len(points) < 2 or int(portrait[0]["ch"]) == int(points[1], 16) else [f"portrait of {portrait[0]['ch']}, not {points[1]}"]
                     # the partner is the point from the swap: in N_CHANGE until the control, hittable, then standing
                     run = [t for t in ticks if swap is not None and swap <= t < swap + SUPER_TAG_FREEZE + SUPER_TAG_RUN]
                     problems += [] if kind in ("jump", "hit") or all(rows[t]["p1.act_st"] == str(ACT_CHANGE) for t in run) else ["not running the whole time"]

@@ -757,8 +757,9 @@ moved, `team_change_ck` (`src/pl_team.c`) carries out the requests:
   recovers is an ordinary hit, and a counter tag out of it is allowed. The counter tag's freeze (`pl_counter_tag_frame`,
   `src/pl_tag.c`) stops every fighter and the camera (`pl_tag_freeze_ck`, `src/pl_tag.c`, read by `all_work_move`,
   `src/all_move.c`), inverts the screen's colours (`pl_counter_tag_invert_ck`, read by `game_disp`, `src/disp.c`) and shows
-  the incoming fighter's face icon enlarged (`pl_tag_portrait_show`, `src/pl_tag.c`), a work of list 11 that runs and is
-  drawn during the freeze.
+  the incoming fighter's own portrait (`pl_tag_portrait_show`, `src/pl_tag.c`): the first picture of its picture file, the
+  one `pl_pic_set` (`src/pl_pic_ef.c`) slides in beside a hyper combo's flash, sent into the same texture by `pl_pic_send`
+  (`src/sel_sub.c`) and drawn by a work of list 11 that runs and is drawn during the freeze.
 - **Super tag** (the mod's). An assist button pressed while the human point is in its hyper combo (`act_st` at `N_SUPER`)
   and that partner is off the screen: `pl_super_tag_ck` (`src/pl_tag.c`), called from `pl_wait_com_ck` (`src/pl_act.c`), or,
   for a press in the hyper combo's flash, where no fighter runs its command check, `pl_active_tag_flash_input`

@@ -184,16 +184,22 @@ static void tag_freeze_set( Uint8 frames, Uint8 invert )
 }
 
 /*==============================================================*/
-/*			The incoming fighter's portrait: its life-bar face	*/
-/*			icon, enlarged on its player's side of the screen,	*/
-/*			for the frames of a tag freeze, fading out at the	*/
-/*			end. A work of list 11 (CHAIN_PIT), which runs and	*/
-/*			draws during the freeze								*/
+/*			The incoming fighter's portrait: the picture the	*/
+/*			game shows beside a hyper combo's flash (the		*/
+/*			first picture of the fighter's picture file, the	*/
+/*			PLxx_FAC file read with each fighter and kept in	*/
+/*			its data buffer), on its player's side of the		*/
+/*			screen for the frames of a tag freeze, fading out	*/
+/*			at the end. A work of list 11 (CHAIN_PIT), which	*/
+/*			runs and draws during the freeze					*/
 /*==============================================================*/
-#define TAG_PORTRAIT_X		32.0f	/* HUD units from the screen's middle: about 150 dots in from its side at this depth */
-#define TAG_PORTRAIT_Y		7.0f	/* HUD units above the screen's middle */
-#define TAG_PORTRAIT_Z		-60.0f	/* the depth: 60 units to the screen's side edge and 45 to its top, so the picture is in front of the fighters */
-#define TAG_PORTRAIT_SCALE	3.2f	/* times the icon's size in its life bar */
+extern void pl_pic_send( PLAYER_WORK *pl_w ) ;
+
+#define TAG_PORTRAIT_OBJ	108		/* the picture's object in obj_dm00: a square drawn with the texture pl_pic_send fills */
+#define TAG_PORTRAIT_X		48.0f	/* HUD units from the screen's middle: 256 dots at this depth, the picture's straight edge 20 dots from the side of the screen */
+#define TAG_PORTRAIT_Y		5.0f	/* HUD units above the screen's middle */
+#define TAG_PORTRAIT_Z		-60.0f	/* the depth: in front of the fighters; 60 units to the screen's side edge and 45 to its top */
+#define TAG_PORTRAIT_SCALE	0.11f	/* times the object's size (150 by 304 units, as the hyper combo's picture is drawn at 1.0): a third of the screen's height */
 #define TAG_PORTRAIT_FADE	3	/* frames it fades out over, at the end */
 
 static void tag_portrait_main( PLAYER_WORK *ew )
@@ -217,19 +223,21 @@ void pl_tag_portrait_show( PLAYER_WORK *nw, int frames )
 {
 	PLAYER_WORK *ew ;
 
-	if( !obj_dm00 || frames <= 0 || nw->work_no >= 6 ) return ;
+	if( !obj_dm00 || frames <= 0 || nw->work_no >= 6 || !nw->pic_adrs || ABYSS_CK( nw ) ) return ;
 #ifdef HOST_PORT
-	if( host_env_on( "MVC2_GRAV_TRACE" ) ) host_log( "TAGPORTRAIT f=%u wn=%u frames=%d", host_frame(), nw->work_no, frames ) ;
+	if( host_env_on( "MVC2_GRAV_TRACE" ) ) host_log( "TAGPORTRAIT f=%u wn=%u ch=%u frames=%d", host_frame(), nw->work_no, ( unsigned )nw->load_type, frames ) ;
 #endif
 	if( ( ew = work_get( 0, CHAIN_PIT, LIST_END ) ) ){
+		pl_pic_send( nw ) ;	/* the fighter's own picture into the texture the object shows: a write of the texture only */
 		ew->disp_flag = 0 ;
 		ew->jmp_addr = tag_portrait_main ;
-		ew->obj = obj_dm00->obj[gauge_icon_obj_get( nw->work_no )] ;
+		ew->obj = obj_dm00->obj[TAG_PORTRAIT_OBJ] ;
 		ew->pos.x = nw->pl_no ? TAG_PORTRAIT_X : -TAG_PORTRAIT_X ;
 		ew->pos.y = TAG_PORTRAIT_Y ;
 		ew->pos.z = TAG_PORTRAIT_Z ;
 		ew->scale.x = ew->scale.y = ew->scale.z = TAG_PORTRAIT_SCALE ;
-		ew->obj_flag = OBJ_POS | OBJ_SCALE | OBJ_TRNSL | OBJ_FADE | OBJ_BRIGHT | OBJ_FIT ;
+		ew->obj_flag = OBJ_POS | OBJ_ROT_Y | OBJ_SCALE | OBJ_TRNSL | OBJ_FADE | OBJ_BRIGHT | OBJ_FIT ;
+		ew->rot[1] = nw->pl_no ? 0x8000 : 0 ;	/* the picture's slanted edge points to the middle of the screen */
 		ew->fade.trnsl = 1.0f ;
 		ew->fade.r = ew->fade.g = ew->fade.b = 1.0f ;
 		ew->timer0 = frames ;

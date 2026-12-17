@@ -27,9 +27,8 @@ extern Uint8 pl_super_tag_ck( PLAYER_WORK *pl_w );
 extern void pl_active_tag_flash_input( const PLAYER_WORK *pl_w );
 extern int pl_tag_freeze_ck( void );
 extern int pl_counter_tag_invert_ck( void );
-/* Shows nw's life-bar face icon, enlarged, on nw's side of the screen for the given frames of the tag freeze, fading out at its end. */
+/* Shows nw's own picture (the one beside a hyper combo's flash, from its picture file), a third of the screen's height, on nw's side of the screen for the given frames of the tag freeze, fading out at its end. */
 extern void pl_tag_portrait_show( PLAYER_WORK *nw, int frames );
-extern Uint32 gauge_icon_obj_get( int work_no );
 extern void pl_active_tag_apply( PLAYER_WORK *pl_w );
 extern int pl_counter_tag_ok_ck( PLAYER_WORK *nw );
 extern Sint16 pl_counter_tag_cost( void );
