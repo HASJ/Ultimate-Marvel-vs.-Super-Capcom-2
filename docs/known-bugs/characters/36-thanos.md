@@ -9,11 +9,11 @@
 - How: Thanos's QCF+PP hyper (Power Gem, "Gauntlet Power"), and delayed hyper combo into another character's hyper "before the ball leaves his hand", a window of 3 to 4 frames, "very very quickly" (wiki).
 - Sources: FAQ (Will Moose, 2001, "Powerball Glitch"); GameFAQs 57829 Hayato FAQ; SuperCombo wiki Thanos ("Fun Stuff"); web-community (glitch 14, credit HellBorn86; web-official lists it for DC and arcade); Joo system sheet ("236+PP: the ball gets stuck to Thanos"); code-onyx "Thanos Powerball glitch".
 - Versions in the sources: DC and arcade (web-official, web-community); the others do not say.
-- Cause: `power_start` creates the ball (`shl36_00_set`, `src/s_pl36.c:1141`) and plays Char_Super 12; the ball is released only by the animation: its third frame has `cg_type` 0x80 (`data/char_36.c:2019-2027`), 5 frames after the ball exists (3 + 2), which is the "3 to 4 frame" window. The ball's grow routine (`shl36_00_head_grow`, `src/shl36_00.c:203-243`) ends only in two cases: Thanos is not in `routine_1 == 0` (hit, caught, thrown: `:211`), or Thanos's animation code goes negative (`cg_type < 0`: the launch, `:215`). Otherwise it follows `shl36_00_ofs[cg_type]` each frame (`:233-242`), with no check that the master is still in the Power Gem or even on the field. A delayed hyper combo (`change_hyper`, `src/pl_team.c:477-523`) replaces his animation before the release frame, so the ball is parked in grow state. When Thanos comes back, any animation whose frames carry a negative `cg_type` (the steps of the tackle and the back dash, the LP frame) fires the launch branch, which is what the web-community entry says. In grow state the ball never calls `hit_work_set` (`shl36_00.c:326-330` is the fly state), so it is neither hittable nor damaging. `shl36_00_ofs[5]` has no range check (`:26-32`); the offsets for `cg_type` 0 is {0,0}, the fighter's own origin, which is "his pants". Confidence: high for the mechanism; the stored-up stacking (several balls) was not read.
-- In our build: yes (no `#ifdef`).
+- Cause: `power_start` creates the ball (`shl36_00_set`, `src/s_pl36.c:1141`) and plays Char_Super 12; the ball is released only by the animation: its third frame has `cg_type` 0x80 (`data/char_36.c:2019-2027`), 5 frames after the ball exists (3 + 2), which is the "3 to 4 frame" window. The ball's grow routine (`shl36_00_head_grow`, `src/shl36_00.c:203-243`) ends only in two cases: Thanos is not in `routine_1 == 0` (hit, caught, thrown: `:211`), or Thanos's animation code goes negative (`cg_type < 0`: the launch, `:215`). Otherwise it follows `shl36_00_ofs[cg_type]` each frame (`:233-242`), with no check that the master is still in the Power Gem or even on the field. A delayed hyper combo (`change_hyper`, `src/pl_team.c:1078-1124`) replaces his animation before the release frame, so the ball is parked in grow state. When Thanos comes back, any animation whose frames carry a negative `cg_type` (the steps of the tackle and the back dash, the LP frame) fires the launch branch, which is what the web-community entry says. In grow state the ball never calls `hit_work_set` (`shl36_00.c:326-330` is the fly state), so it is neither hittable nor damaging. `shl36_00_ofs[5]` has no range check (`:26-32`); the offsets for `cg_type` 0 is {0,0}, the fighter's own origin, which is "his pants". Confidence: high for the mechanism; the stored-up stacking (several balls) was not read.
+- In our build: yes (no `#ifdef`), shown in round 1: Thanos's Power Gem and, right after its flash, a DHC into Ken's Shippuu Jinraikyaku; the big orange ball is not launched, it hangs where Thanos stood (growing) while Ken's hyper plays and goes when Ken's hyper ends. His later return and launch were not recorded.
 - The mod today: nothing; no rule of system.md touches his shots on a delayed hyper combo.
 - Fix idea: end the ball when the master is no longer in the move: in `shl36_00_head_grow`, `if( pl_w->routine_1 || !pl_w->be_flag || pl_w->act_st != N_SUPER || pl_w->pl_sp_type != pl36_sp_power ) shl36_00_end( ew, pl_w )`, and clamp `no` to 0..4. A ball cut off by a DHC then vanishes, as it already does when Thanos is hit. Touches only Thanos's ball.
-- Recommendation: **fix**: a documented bug with a small, local cure.
+- Recommendation: **keep** (the user, 2026-12-17, with [SYS-G3](../system.md)): the Power Gem ball keeps waiting for a release frame that a delayed hyper combo cuts off; the local cure in the Fix idea stays an option.
 
 ### 36-G2 Counter bug: a chase after a counter (Joo's "Thanos15")
 - What happens: "the opponent is moved by a counter, enabling chases (Doom, Thanos)." Joo's combo table marks "SJ > 大P > bubble ... Titan Crush" with a counter-bug chase.
@@ -21,7 +21,7 @@
 - Sources: Joo combo table (lines 396 and 508).
 - Versions in the sources: not stated.
 - Cause: not found. "Counter" here is the counter-hit position, not a code term; no code was matched to it. Confidence: not found.
-- In our build: unknown.
+- In our build: not reproduced (rounds 3 to 5, 6 round-5 attempts; no recipe): the sources name no variable, input or move for the counter bug (the page gives only the notation `SJ > HP > bubble ... Titan Crush`). Read as the jump HP, the Death Sphere (`236+K`) as the bubble and Titan Crush (`236+P`), only the jump HP hits, the Sphere and Titan Crush never connect, and nothing moves P2 out of a hit (his x moves only inside the hit); P2's own counter tag after the first hit swaps his partner in with a jump of the point slot's `pos_x` and no chase state; the Alpha Counter after a guarded HP is an ordinary one (act 18 to 20, its own lunge), and nothing is left for the watch to read.
 - The mod today: nothing.
 - Fix idea: none until a recipe is known.
 - Recommendation: **decide**: one source, no recipe. A test run is only worth it if the user has the exact input.
@@ -37,7 +37,7 @@
 - In our build: yes.
 - The mod today: nothing.
 - Fix idea: the system fix of 34-U2 (a short guard window at the end of the flash). Nothing character-specific.
-- Recommendation: **keep** (the user, 2026-12-16): it stays unblockable. F7 (the guard after the flash) must leave Gauntlet Reality out.
+- Recommendation: **keep** (the user, 2026-12-16): it stays unblockable (with [SYS-U1](../system.md), kept 2026-12-17).
 
 ## Infinites and loops
 

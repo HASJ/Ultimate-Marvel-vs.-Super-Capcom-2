@@ -464,7 +464,7 @@ int tm_f5_check(const char* setup, char* err, size_t errsize) {
     char buf[TM_SETUP];
     char* tok;
     char* save = buf;
-    int nchains = 0;
+    int nchains = 0, nsets = 0;
 
     snprintf(buf, sizeof buf, "%s", setup);
     while (save != NULL) {
@@ -537,13 +537,67 @@ int tm_f5_check(const char* setup, char* err, size_t errsize) {
         } else if (strcmp(tok, "on") == 0 || strcmp(tok, "p2on") == 0) {
             snprintf(err, errsize, "setup %.40s: on:<event>:<delay>:<chain> (p2on: for P2)", tok);
             return 0;
+        } else if (TM_TOK_IS(tok, TM_TOK_SET) || TM_TOK_IS(tok, TM_TOK_SETON)) {
+            TM_SET sv;
+            if (TM_TOK_IS(tok, TM_TOK_SETON)) {
+                if (++nchains > TM_ON_MAX) {
+                    snprintf(err, errsize, "setup %.40s: at most %d on: / p2on: / seton: chains in a job", tok, TM_ON_MAX);
+                    return 0;
+                }
+            } else if (++nsets > TM_SET_MAX) {
+                snprintf(err, errsize, "setup %.40s: at most %d set: tokens in a job", tok, TM_SET_MAX);
+                return 0;
+            }
+            if (!tm_set_parse(tok, &sv, NULL, err, errsize)) {
+                return 0;
+            }
+        } else if (strcmp(tok, "set") == 0 || strcmp(tok, "seton") == 0) {
+            snprintf(err, errsize, "setup %.40s: set:<tick>:<item>:<value>[:<len>] or seton:<event>:<delay>:<item>:<value>[:<len>]", tok);
+            return 0;
         }
+    }
+    if (nsets > 0 && !tm_setup_has(setup, TM_TOK_PROBE)) {
+        snprintf(err, errsize, "setup: set: / seton: need the probe token (only a probe pass reads them)");
+        return 0;
     }
     if (nchains > 0 && !tm_setup_has(setup, TM_TOK_PROBE)) {
         snprintf(err, errsize, "setup: on: / p2on: need the probe token (only a probe pass reads them)");
         return 0;
     }
     return 1;
+}
+
+/* The set: / seton: items and values, asked of the patch (MVC2_CS_WATCH_WRITE with check), which owns the table of fields: tm_f5_check
+   only knows the token's shape and the patch is not loaded when the jobs are read, so the job's first run asks, before it starts.
+   A refusal is the job's err ("setup <token>: unknown field 'p2.nosuchfield'"), the JOBERR line of the run loop; the next job runs. */
+void tm_set_check_job(TM_JOB* job) {
+    char buf[TM_SETUP];
+    char* tok;
+    char* save = buf;
+
+    snprintf(buf, sizeof buf, "%s", job->setup);
+    while (save != NULL) {
+        TM_SET s;
+        MVC2_TR_WRITE rq;
+        char perr[192];
+        tok = save;
+        save = strchr(tok, ',');
+        if (save != NULL) {
+            *save++ = 0;
+        }
+        if (!(TM_TOK_IS(tok, TM_TOK_SET) || TM_TOK_IS(tok, TM_TOK_SETON)) || !tm_set_parse(tok, &s, NULL, perr, sizeof perr)) {
+            continue; /* not one, or tm_f5_check has refused it already */
+        }
+        memset(&rq, 0, sizeof rq);
+        snprintf(rq.item, sizeof rq.item, "%s", s.item);
+        snprintf(rq.value, sizeof rq.value, "%s", s.value);
+        rq.check = 1;
+        if (g_tm.api == NULL || g_tm.api->set_char_state == NULL || !g_tm.api->set_char_state(0, MVC2_CS_WATCH_WRITE, (int)(intptr_t)&rq, 0)) {
+            snprintf(job->errmsg, sizeof job->errmsg, "setup %.40s: %.120s", tok, rq.err[0] ? rq.err : "the patch cannot write a field");
+            job->err = job->errmsg;
+            return;
+        }
+    }
 }
 
 /* The tokens of round 3 (tm_f5_check has refused a malformed one before the job runs). One line of the trace for each, "F5 <token>

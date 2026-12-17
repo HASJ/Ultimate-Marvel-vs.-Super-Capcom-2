@@ -10,7 +10,7 @@
 - Sources: SRK 7623 "Glitch?" (New_Era_Outlaw, 2004-09-26); wiki Tron_Bonne (Lunch Rush entry).
 - Versions in the sources: arcade (SRK); PS2 differs. No `BUILD_DATE` block in Tron's files (`src/s_pl10.c`, `src/shl10_03.c`, `src/pls10_*.c`, `data/*10*.c`).
 - Cause: not found. The Servbots are 40 effects (`shl10_03_set`, `src/shl10_03.c:25-43`, table `shl10_03_atck_tbl` at `:18-24`), each with its own hit box registered by `hit_work_set` (`:128`, `:152`) while it runs; each hit row (`data/hit_dt10.c` rows 33 to 36 and 3e) is a hyper hit of 1 damage. Whether a Servbot misses depends on the target's position and hit state when it passes, and on the 10-frame hit-stop rules; nothing in the file selects "the first character only". Confidence: not found.
-- In our build: unknown.
+- In our build: not as reported, shown in round 2: Ryu and his A1 assist Strider both in front of Tron when the flash ends; the Lunch Rush gun launches both and the Servbots then hit the point fighter (the counter reaches 35 to 37 hits, 200 to 157) while Strider is thrown clear, so whether they would have hit him is not shown. The "run past without hitting" did not show with one or two targets. No `BUILD_DATE` block in Tron's files.
 - The mod today: nothing known.
 - Fix idea: none until a run shows a miss.
 - Recommendation: **decide**: one report from an arcade-only claim. Needs a test run (Lunch Rush against a jumping or recovering dummy) before the user decides.
@@ -40,7 +40,7 @@ None documented. (Joo's "Lunch Rush = unavoidable" is a knockdown table row, not
 
 ### 10-I3 "Tron's Flying Screen infinite" (video title only) and the "2 infinites" count
 - Loop: none given. web-community.md lists a video named "Dc1: Tron's Flying Screen infinite"; a search summary of a GameFAQs infinite list counts 2 for Tron Bonne.
-- Conditions: not given.
+- Conditions: not given. Round 5 (6 attempts) did not reproduce it: the Beacon Bomb and Kobun Launcher loop (10-I1, in both orders and timed by events), 10-I4's air throw, 10-I2's corner Servbot Launcher loop on Captain Commando and 10-I5's corner loop with Psylocke's assist give a combo count of 1 or 2, the Bomb's claw holding P2 about 180 ticks; `g.scr_excep` stays 0/0 (the fight camera) in every run, even with P2 pinned in the air, so no Flying Screen camera appeared.
 - Sources: web-community.md (video list, line 225; count, line 315).
 - What ends it in the original: not given.
 - Against PDS: unknown, the loop is not known. One of the two counted is probably 10-I1.

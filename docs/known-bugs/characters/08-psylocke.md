@@ -11,9 +11,9 @@ Her code is `src/s_pl08.c`, with the Psy-Blast in `src/shl08_00.c` and the Kocho
 - How: GameFAQs 7603: do the back-step kick (`b + HK`) or the forward hop (`f + HK`), then the Variable Combination (PA+PB, two punches) while she is in the air, with Psylocke as Beta or Gamma. Joo: after 6HK she is "the only character who can VC in the air without a special action".
 - Sources: GameFAQs 7603 (Kao Megura, credited to Chris MacDonald); Joo system sheet F item 13; SuperCombo wiki (Psylocke: 6HK and 4HK, "considered grounded for the whole animation").
 - Versions in the sources: not stated.
-- Cause: `src/s_pl08.c:520-544` (`stand_kick`, case 2): the 4HK and 6HK set `pos.y`, `spd.y` and `acc.y` by hand and never `pl_stance = STANCE_AIR`; `stand_kick_move` (`s_pl08.c:776-859`) keeps `pl_stance` as it was. `pl_v_combi_ck` refuses the call only on `pl_stance == STANCE_AIR` (`src/pl_com.c:977`), so the VC is accepted high up. A throw needs the target to be in the thrower's stance class: `catch_stance_ck` (`src/hit.c:321-333`) asks an air thrower for an air target and a ground thrower for `em->pos.y < em->ground_y + 15`, so a standing-class fighter high up is out of reach of both. Confidence: high for the stance and the VC, medium for the throw.
-- In our build: yes.
-- The mod today: the mod's reverse beat treats her 4HK and 6HK as ground command normals (`rbeat_cmd_nmls`, `src/rules/rbeat_cmd_nmls.h:16-17`); nothing else touches the stance.
+- Cause: `src/s_pl08.c:520-544` (`stand_kick`, case 2): the 4HK and 6HK set `pos.y`, `spd.y` and `acc.y` by hand and never `pl_stance = STANCE_AIR`; `stand_kick_move` (`s_pl08.c:776-859`) keeps `pl_stance` as it was. `pl_v_combi_ck` refuses the call only on `pl_stance == STANCE_AIR` (`src/pl_com.c:988`), so the VC is accepted high up. A throw needs the target to be in the thrower's stance class: `catch_stance_ck` (`src/hit.c:321-333`) asks an air thrower for an air target and a ground thrower for `em->pos.y < em->ground_y + 15`, so a standing-class fighter high up is out of reach of both. Confidence: high for the stance and the VC, medium for the throw.
+- In our build: yes, shown in round 1: Psylocke's 6HK hop (about 75 units up) into the Variable Combination (A1+A2): the hyper flash comes out with her in mid-air (y 72.9).
+- The mod today: the mod's reverse beat treats her 4HK and 6HK as ground command normals (`rbeat_cmd_nmls`, `src/pl_com.c:722-723`); nothing else touches the stance.
 - Fix idea: set `STANCE_AIR` for the part of the flip that is off the ground (and back to `STANCE_STAND` at the landing, `s_pl08.c:810-829`), or add `pos.y > ground_y` to the test in `pl_v_combi_ck`. The first changes the throw, guard and overhead rules for these two moves too.
 - Recommendation: **decide**: the air VC is a known Psylocke tool and the unthrowable flip is a real hole; the user chooses whether the flip should become a true air state.
 
@@ -23,7 +23,7 @@ Her code is `src/s_pl08.c`, with the Psy-Blast in `src/shl08_00.c` and the Kocho
 - Sources: SRK thread 17054 "Psylocke/Weapon X, air to air" (ParryPerson 2006-06-12).
 - Versions in the sources: not stated.
 - Cause: not found. The blast's hit is an ordinary shot hit (`shl08_00_fly`, `src/shl08_00.c:133-160`); War Machine's own flight state is not read here. Confidence: not found.
-- In our build: unknown.
+- In our build: the hang exists once P2's hit stop is forced (round 5, `seton:guard:1:p2.hit_stop:200:1`, written once a tick after his first guard): War Machine, super-jumped into the corner holding back, air-guards the Psy-Blast (act 19) and hangs there motionless for 224 ticks (3.7 s; the report says 4 seconds), then drops; the pose does not flash. No natural route in 7 attempts: the air guard ends when he lands (8 to 48 ticks of air guard, then the ground; Psylocke's blast and her blast assists, the CPU as P2, the wall hover, all three blast strengths); `guard_timer` held every tick keeps the pose 59 ticks, no gravity alone floats him after the guard, all three held keep it to the end (`act_air_guard_hold`, `src/pl_main.c`), and a forced `armor_flag` changes nothing. What natural state would set a hit stop that long on a guarding fighter was not found.
 - The mod today: nothing.
 - Fix idea: none.
 - Recommendation: **decide**: one report of a stuck War Machine; needs a run (War Machine flying, Psylocke air blast). Belongs on War Machine's page if it exists.
@@ -35,11 +35,11 @@ Her code is `src/s_pl08.c`, with the Psy-Blast in `src/shl08_00.c` and the Kocho
 - How: SRK, System_1 2005-06-06: call Psylocke AAA, and just before she lands, before the assist starts hitting, `qcb + PP` for Sonson. The defender must not already be in guard.
 - Sources: SRK thread (srk-2, System_1 2005-06-06 and 2005-06-19); srk-3 (a tested copy in training, Psylocke AAA then Dhalsim `qcf + KK`).
 - Versions in the sources: Dreamcast-era forum (2005).
-- Cause: the key move is the super flash, not Psylocke. During a flash the other side does not run and the defender gets 10 frames of hit stop when it ends: `player_move` (`src/pl_main.c:187-192`), `hyper_ef_nml_move` (`src/hyper_ef.c:84-87`). A fighter cannot enter guard in that time. See `code-jasper.md`, section "Unblockables from missing proximity guard, and unblockable DHCs" (confidence high for the mechanism). Psylocke's assist matters only because it reaches the defender inside that window.
-- In our build: yes.
+- Cause: the key move is the super flash, not Psylocke. During a flash the other side does not run and the defender gets 10 frames of hit stop when it ends: `player_move` (`src/pl_main.c:211-216`), `hyper_ef_nml_move` (`src/hyper_ef.c:84-87`). A fighter cannot enter guard in that time. See `code-jasper.md`, section "Unblockables from missing proximity guard, and unblockable DHCs" (confidence high for the mechanism). Psylocke's assist matters only because it reaches the defender inside that window.
+- In our build: yes, shown in round 2: Sonson calls the Psylocke assist (Psy-Blade, alpha) at a P2 holding back and starts the Giant Gorilla (214+PP) just before she hits; when the flash ends the Psy-Blade lands, P2 is knocked down (r1 3) and never starts a guard. The same assist alone, or with the flash 4 ticks later, is guarded (chip only).
 - The mod today: the 8 frames of auto guard (`pl_entry_land_ck`) are only for incoming fighters and getting up; guard protection (`guard_prot_ck`) starts only after a guarded hit. Neither helps here.
 - Fix idea: the system fix of `code-jasper.md` (give the defender auto guard when the flash ends, or no hit stop block on guard); it affects every flash.
-- Recommendation: **fix**: a system unblockable. It belongs on the system page; here only as the assist that uses it best.
+- Recommendation: **keep** (the user, 2026-12-17, with [SYS-U1](../system.md)): a system unblockable that stays; here only as the assist that uses it best.
 
 ## Infinites and loops
 
@@ -153,7 +153,7 @@ Other characters' loops start from her assist (Magneto, Cyclops, War Machine, Ir
 - Sources: Joo's Unabridged MvC2 Data, sheet 031 and bug list item 12.
 - Versions in the sources: not stated.
 - Cause: not found. The hit rows of the spin are in `data/hit_dt08.c`; the dead-body relaunch is the shared KO branch (`pl_damage`, `src/pl_dmg.c:296-318`, see `code-jasper.md`, "Dead Body glitch"). Confidence: not found.
-- In our build: unknown.
+- In our build: not reproduced (rounds 1 to 5, 6 round-5 attempts): a corpse sent straight up does happen in the corner (a KO on the blade's first hit: the body is carried up by the second hit, x constant at 1242, y up to 233), but a live fighter in the same corner is carried the same way (y up to 236), so the corpse is not treated differently. In the other cases the KO's own launch takes the body away (y 411; mid-screen, `pos:600:700`, Hulk and Juggernaut as P2, KO on a later hit) and the blade does not reach it, nor does Psylocke's blade assist; only with the body forced into the blade's reach does the second hit land on it, and it then rises to y 160 and falls with no second launch.
 - The mod today: nothing.
 - Fix idea: none.
 - Recommendation: **decide**: only a cosmetic angle unless it interacts with the dead-body loop; the Dead Body glitch is a system page item.

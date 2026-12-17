@@ -235,6 +235,11 @@ typedef enum MVC2_TR_CHAR_STATE {
     MVC2_CS_FILL_WORKS = 38,           /* set, side ignored: a >= 0 takes works from the pool, with a routine that does nothing, until work_rest_cnt
                                           is a (returns 1 when it is); a < 0 gives them back. Get: a = the works held, b = work_rest_cnt. For
                                           the harness's fillworks: token. */
+    MVC2_CS_WATCH_WRITE = 39,          /* set only, side ignored: the measuring harness's set: / seton: tokens write one field the watch can name.
+                                          a = the address of an MVC2_TR_WRITE (the item "<who>.<field>" or the raw "<who>.w+<hex>:<1|2|4>" /
+                                          "lw+", the value as text, check = 1 to only test them). Returns 1 when the value was written (or, with
+                                          check, would be), else 0 with the reason in the request's err. Refuses the globals ("g.") and the
+                                          work pointers; the value is cut to the field's own size; a float field takes a decimal. */
     MVC2_CS_HOLD_AIR = 12              /* set only, any character: a = height above the floor (stage units). Holds the fighter there
 
                                           for this frame if it is in a jump of its own (not hit, caught or attacking) and has risen to
@@ -264,6 +269,14 @@ _Static_assert(sizeof(MVC2_TR_SETTING) == 6, "MVC2_TR_SETTING never changes");
 #define MVC2_TR_WATCH_LINE 4096
 #define MVC2_TR_EF_MAX 32 /* the lines MVC2_CS_EF_LINES gives each tick */
 #define MVC2_TR_EF_LINES 4096
+
+/* the request of MVC2_CS_WATCH_WRITE */
+typedef struct MVC2_TR_WRITE {
+    char item[32];   /* "p2.vital_new", "p1a.w+1c:2" (the watch's syntax and its 31 characters) */
+    char value[32];  /* decimal (signed) or 0x hex; a decimal with a fraction for a float field */
+    int  check;      /* 1: only test the item and the value, write nothing (needs no fight) */
+    char err[160];   /* out: why the request was refused */
+} MVC2_TR_WRITE;
 
 typedef struct MVC2_TRAINING_API {
     int  (*state)(void);                            /* MVC2_TRAINING_* */

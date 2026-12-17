@@ -54,8 +54,8 @@ None documented. No source lists a combo infinite for him: the SuperCombo wiki p
 - How: not stated; the guide's combo o4.
 - Sources: GameFAQs 8167 (afroshouji).
 - Versions in the sources: not stated.
-- Cause: not found. His fall (`stars_fall`, `s_pl0b.c:1553-1575`) moves by fixed tables with no check against where the opponent is, and `pl_dir_set` turns him only by position at the start. A guess; nothing run (confidence not found).
-- In our build: unknown.
+- Cause: not found. His fall (`stars_fall`, `s_pl0b.c:1553-1575`) moves by fixed tables with no check against where the opponent is, and `pl_dir_set` turns him only by position at the start. Round 4 agrees: `stars_rise` and `stars_fall` read only their tables and `disp_dir`, never the opponent's x, and `pl_stand_ret` (called when the landing animation ends) turns him back to face P2. The cross-up is where P2 is, not a rule in the move. Confidence: medium.
+- In our build: yes, shown in round 4 with P2 held in the air off the wall (`pos:-100:-40:40`, Hyper Stars & Stripes, 623+PP): hits carry P2 forward, Captain America passes him once he leaves the ground, lands about 170 beyond him and turns round, so P2 lands behind him. This is not the guide's corner combo: in the corner the wall holds P2 and he lands on his own side (rounds 3 and 4).
 - The mod today: nothing.
 - Fix idea: none until a run shows where the facing flips.
 - Recommendation: **decide**: needs a test run (the o4 combo; log the opponent's side at the second loop).
@@ -66,7 +66,7 @@ None documented. No source lists a combo infinite for him: the SuperCombo wiki p
 - Sources: SRK thread 14340, post 5 (System_1, 2005-11-11).
 - Versions in the sources: not stated. One player's post, not confirmed by anyone.
 - Cause: not found. The post may mean the hyper, whose freeze would stop everything but the shield; not traced (confidence not found).
-- In our build: unknown.
+- In our build: yes, shown in round 2: Captain America's alpha assist (Shield Slash) and Bison's Psycho Crusher 24 ticks later, as the shield is thrown: the flash freezes the screen and the shield flies past the crusher and hits nothing (only the crusher's 6-point steps); called 0, 14 or 34 ticks apart the shield does hit. The cause is still not found.
 - The mod today: nothing.
 - Fix idea: none.
 - Recommendation: **decide**: needs a test run, and the Bison page (`26-m-bison.md`) may hold the same post.

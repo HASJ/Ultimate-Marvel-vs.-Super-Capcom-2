@@ -83,7 +83,7 @@ Her code is `src/s_pl2a.c`; the shots are `src/shl2a_00.c` to `shl2a_04.c`. No `
 - Sources: SRK 27 (#8, #15, #26); `code-jasper.md` "Unfly".
 - Versions in the sources: not stated.
 - Cause: found. `act_air_recover` sets `jump_atk_cnt = -1`, 15 of each (`src/pl_act.c:1836-1841`), and flight starts and ends do not reset it. The air gate is `jump_atck_ck` (`src/pl_act.c:1051`). Storm's flight is `fly_ck` and the `fly_flag` branch of `s_pl2a.c:278-290, 376`. Confidence: high for the flag, medium for the exits (Jasper's notes).
-- In our build: yes for the attack half; the air-guard half is gone.
+- In our build: yes for the attack half, shown in round 2: Storm jumps, P2 Ryu's Shoryuken hits her out of the air, she air recovers, throws a jump kick, flies (214+KK), cancels the flight and throws a second jump kick in the same air time, which the control without the hit does not get (jump_atk_cnt -1); the air-guard half is gone.
 - The mod today: `jump_guard_ck` returns 1 always. The mod's PDS manual air tech (`pl_pds_tech_fly_ck`, `src/pl_pds.c:687, 726`) also enters `N_AIR_RECOVER`, which is a new route into this state.
 - Fix idea: `act_air_recover` sets `JATK_ONE` in place of -1, or clear it at the flight start. Affects every flyer.
 - Recommendation: **fix** (the user, 2026-12-16): the unfly glitch is removed from every flier, and unfly becomes a move of its own: 22+KK enters it and it spends meter to stay on (F11, [SYS-Q2](../system.md)).

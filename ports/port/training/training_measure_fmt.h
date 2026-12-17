@@ -115,6 +115,8 @@ enum {
 #define TM_TOK_SHOT "shot:"       /* shot:<every>:<limit>[:<start tick>]: the job's own shots */
 #define TM_TOK_ON "on:"           /* probe: on:<event>:<delay>:<chain>, an input on P1's pad timed to an event ('|' for the comma) */
 #define TM_TOK_P2ON "p2on:"       /* probe: the same on P2's pad */
+#define TM_TOK_SET "set:"         /* probe: set:<tick>:<item>:<value>[:<len>], writes a field of a fighter at a tick */
+#define TM_TOK_SETON "seton:"     /* probe: seton:<event>:<delay>:<item>:<value>[:<len>], the same <delay> ticks after an event */
 
 /* The words some values take. */
 #define TM_RANGE_WORD_NEAR "near" /* range:near */
@@ -144,7 +146,7 @@ static inline const TM_SETUP_TOKEN* training_measure_setup_tokens(size_t* n) {
         { TM_TOK_VIT1 },        { TM_TOK_VIT2 },         { TM_TOK_VIT1B },       { TM_TOK_VIT1C },         { TM_TOK_VIT2B },
         { TM_TOK_VIT2C },       { TM_TOK_SEED },         { TM_TOK_TYPE1 },       { TM_TOK_TYPE2 },         { TM_TOK_ONHIT },
         { TM_TOK_KO },          { TM_TOK_GAUGE2 },       { TM_TOK_POS },         { TM_TOK_FILLWORKS },     { TM_TOK_SHOT },
-        { TM_TOK_ON },          { TM_TOK_P2ON },
+        { TM_TOK_ON },          { TM_TOK_P2ON },         { TM_TOK_SET },         { TM_TOK_SETON },
     };
     *n = sizeof tokens / sizeof tokens[0];
     return tokens;

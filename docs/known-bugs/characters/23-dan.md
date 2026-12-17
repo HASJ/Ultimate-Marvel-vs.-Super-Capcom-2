@@ -27,10 +27,10 @@ Dropped (15): an "Instant Death" that GameFAQs 7816 lists as item 4 of its fake-
 - Sources: SRK thread 3 (System_1, 2005, posts #1, #10, #11); Joo data_dhctimes (via zachd).
 - Versions in the sources: not stated.
 - Cause: the defender guards only when the other side has an ATK-flagged work out (`pl_guard_req_ck`, `src/pl_act.c:965-980`; `em_atck_out_ck`, `:1083`). Otoko Michi's start `pl23_super_06` (Char_Super 6, `data/char_23.c:1771`) has `atck` 0 on all frames, and so do the reach and the taunt it plays (`Char_Special 19` for the Densetsu, `src/s_pl23.c:2222`). The flash then freezes the defender and gives it 10 frames of hit stop (`src/hyper_ef.c:84-87`). Joo's "236+KK" is Kouryuu Rekka (`com_rekka`, `src/s_pl23.c:61`), whose start `pl23_super_01` (`data/char_23.c:1710`) has ATK on every frame from the first, so the data does not support Joo for the Rekka; the "complete turn" may be Joo's name for its first 6 frames. Confidence: high for Otoko Michi and the Densetsu, not confirmed for the Rekka.
-- In our build: yes.
+- In our build: yes, shown in round 1: the Ryu assist (A1) is called and Dan starts Chouhatsu Densetsu (236236+Start) 8 ticks later; the assist's jump attack lands a full hit (20) on the auto-guarding dummy, while A1 alone is guarded (chip 2). Otoko Michi and Joo's 236+KK were not tried.
 - The mod today: nothing.
 - Fix idea: ATK on the first frames of `pl23_super_06` (Otoko Michi is a grab, so only the assist trick changes); the Densetsu has no attack, so only the system fix of the flash helps it. See Sakura 22-U1.
-- Recommendation: **decide**: part of the system question about the flash. Dan's cases need the system fix; his data fix would be only `pl23_super_06`.
+- Recommendation: **keep** (the user, 2026-12-17, with [SYS-U1](../system.md)): part of the system question about the flash, which stays. Dan's own data fix would be only `pl23_super_06`; it is not planned.
 
 ## Infinites and loops
 
@@ -86,7 +86,7 @@ Dropped (15): an "Instant Death" that GameFAQs 7816 lists as item 4 of its fake-
 - Sources: SuperCombo wiki, Dan page; Joo sheet AK item 94; GameFAQs gf-1 item 7.
 - Versions in the sources: not stated.
 - Cause: `otoko_hold` ends the grab with `dm_ko_self` (`src/pl_dmg.c:2477`, `src/s_pl23.c:2641-2648`) on the self row `pl23_at_otoko_self` (`data/hit_dt23.c:79`, damage 200, `NO_KO`); `dm_life_take` (`src/pl_dmg.c:455-468`) clamps a `NO_KO` hit at 1 life, whatever Dan had before. The "dies at 1 life" claim is not in this path. Confidence: high for the clamp; the "opponent takes 0" half not found.
-- In our build: yes (damage 200 clamps at 1 for the mod's vital 200 as well).
+- In our build: yes, shown in round 1: Dan's Otoko Michi grabs and explodes, the dummy loses 100 (187 to 87) and Dan ends at 1 vitality ("DANGER"), the NO_KO clamp (damage 200 clamps at 1 for the mod's vital 200 as well).
 - The mod today: vital is 200 (`VITAL_MAX`), so the opponent's 100 is half the bar instead of 69%; nothing else changed.
 - Fix idea: none for the clamp; scale the opponent row with `VITAL_PART( 100 )` if the original share is wanted.
 - Recommendation: **decide**: keep the 100 or restore the original share of the bar with the vital 200.

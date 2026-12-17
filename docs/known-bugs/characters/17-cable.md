@@ -28,7 +28,7 @@ Dropped (31): ordinary properties (HVB missing a crouching opponent at point bla
 - In our build: yes, shown in round 3: Cable stays in the pin pose with the green hyper background to the end of the 800-frame pass; without the Time Flip presses he falls and stands.
 - The mod today: nothing.
 - Fix idea: the fix of the first link (release the web victim, code-garnet.md) removes this.
-- Recommendation: **fix**: with the Venom and Hood fix; no separate Cable change.
+- Recommendation: **keep** (the user, 2026-12-17, with [SYS-G3](../system.md) and [0e-G1](0e-venom.md)): the Time Flip freeze in the Venom/Hood glitch stays; no separate Cable change.
 
 ### 17-G3 Upside-down Hyper after Omega Red's attack
 - What happens: Cable performs a hyper upside down after recovering from Omega Red's attack.
@@ -36,7 +36,7 @@ Dropped (31): ordinary properties (HVB missing a crouching opponent at point bla
 - Sources: web-community (Justin Wong review, EventHubs 2026-11-21); code-garnet.md "Upside Down glitch".
 - Versions in the sources: not stated.
 - Cause: the coil's code writes the victim's `rot[2]` through `catch_pos_set` (`src/pl_dm.c:69`) and nothing that frees the victim in the air clears it: `pl_jump_ret2` and `jump_ret_set` (`src/pl_act.c:113-143`) do not; only `pl_act_set` (line 1545) does. Confidence: medium-low (the coil's later phases are not traced).
-- In our build: yes (same code).
+- In our build: yes, shown in round 4: Venom's Web holds Cable and Omega Red's coil (assist A1) takes him; he is let go in the air at tick 218 with `rot2` 32768, falls upside down, and a Hyper Viper Beam entered at tick 244 plays with `rot2` 32768 through the whole hyper (act 29), fired from the upside-down pose. The same release without the hyper keeps `rot2` 32768 to the landing (tick 255) and 0 after it. One trap in the setup: while he is free in the air his `pl_dir` reads 1 (it is 0 before the catch and after the landing), and `pl_sw_set` (`src/pl_sub.c:770`) mirrors left and right by `pl_dir`, so the hyper only came out with the motion sent mirrored (214+PP). `catch_pos_set` writes `disp_dir`, not `pl_dir`, so what leaves `pl_dir` turned was not traced.
 - The mod today: nothing.
 - Fix idea: clear `rot[2]` in `jump_ret_set` (or in `pl_jump_ret2`). Cheap; fixes any stale rotation.
 - Recommendation: **fix**: one line.
@@ -47,7 +47,7 @@ Dropped (31): ordinary properties (HVB missing a crouching opponent at point bla
 - Sources: joo-system sheet 2, Cable item 7.
 - Versions in the sources: not stated.
 - Cause: not found. `shl17_05` makes the shot from Cable's work (`CHAR_PART_COPY`) and runs its own animations; no read of Cable's motion in `shl17_05_fly` or `shl17_05_catch`. Confidence: not found.
-- In our build: unknown.
+- In our build: not reproduced (rounds 3 to 5, 7 round-5 attempts): the Time Flip works (effect 1700, the shot 1705) show only their own animations (1b06 to 1b09, the shot 1712) in every pass, and the ghosts in the shots stand in the clone's own crouched pose, not Cable's: the clone reads Cable's animation once, at its start (`CHAR_PART_COPY`), `ef_char_set` replaces it on the same tick, and `pls17_04_char_no_p` is written and never read. Cable cannot be hit while the shot flies at the distances where it reaches (`catch_ng_timer` 12 from the flash's end, `dm_flag` 0 from tick 158 to 169); forced (`routine_1` 3 or `team_no` 1 in the flight, the two branches of `shl17_05_fly`) the shot ends with the type-3 clone (1b09) at the shot's position, which is still the clone's own animation.
 - The mod today: nothing.
 - Fix idea: none without footage.
 - Recommendation: **decide**: no recipe; the user can drop it.
@@ -59,11 +59,11 @@ Dropped (31): ordinary properties (HVB missing a crouching opponent at point bla
 - How: Cable's hyper on a defender who is standing without guard when the flash starts.
 - Sources: SRK thread of the 2009 re-release (evilj #39, kingofkod #40); web-official (2009-10-28 patch notes); code-jasper.md "Unblockables from missing proximity guard, and unblockable DHCs".
 - Versions in the sources: the 2009 ports for the report; the mechanism is in every build.
-- Cause: during the flash the opposing fighters do not run (`player_move`, `src/pl_main.c:187`); when it ends `hyper_ef_nml_move` gives each opposing fighter `hit_stop = 10` (`src/hyper_ef.c:84-87`), and a fighter in hit stop does not run its act, so it cannot enter guard (`src/pl_main.c:313-322`). Cable's beam is one frame of start-up: `hviper_move` calls `pl_hyper_start` on the frame cued by the animation, and a DHC'd Cable keeps running through the freeze (`stop_move_flag`, `hviper_init`, `src/s_pl17.c:1333`). The first beam part (`shl17_03_init`, `src/shl17_03.c:129`) is made on that frame. Confidence: high for the freeze and hit stop (read by code-jasper.md and checked in `hyper_ef.c`), medium for the claim about Cable specifically.
-- In our build: yes. `hviper_init` has a `BUILD_DATE >= 20000303` branch (`src/s_pl17.c:1342`) that only resets the attack; it is on in the Dreamcast build.
+- Cause: during the flash the opposing fighters do not run (`player_move`, `src/pl_main.c:211`); when it ends `hyper_ef_nml_move` gives each opposing fighter `hit_stop = 10` (`src/hyper_ef.c:84-87`), and a fighter in hit stop does not run its act, so it cannot enter guard (`src/pl_main.c:337-346`). The claim is that Cable's beam is one frame of start-up, but it is not in this build: `hviper_move` calls `pl_hyper_start` on the frame cued by the animation (`cg_type` 1, `src/s_pl17.c:1376-1381`) and makes the first beam part (`shl17_03_set`, `shl17_03_init` at `src/shl17_03.c:129`) only when that animation ends (`:1361-1375`); the first hit comes 11 ticks (air) or 65 ticks (DHC) after the flash ends (round 5). A DHC'd Cable keeps running through the freeze (`stop_move_flag`, `hviper_init`, `src/s_pl17.c:1333`). Confidence: high for the freeze and hit stop (read by code-jasper.md and checked in `hyper_ef.c`), medium for the claim about Cable specifically.
+- In our build: the unblockable exists once P2's `hit_stop` is forced (round 5, `set:147:p2.hit_stop:1:1` is the smallest write that does it; Cable's air Hyper Viper Beam, P2 held in the air at height 190 with back held from tick 100): the beam's first hit lands one tick after the flash-end hit stop runs out and P2 is hit (act 32, the FIRST ATTACK banner, vitality 160 to 141) instead of guarding. No natural route in 8 attempts (rounds 1 to 5): in both routes (a DHC'd Cable and the air route) a defender who presses back at any tick before the beam's first hit guards it (act 18 or 19, chip only), because the press is buffered through the 10 ticks of hit stop (`pl_guard_req_ck`, `pl_stop_now`) and the beam comes 11 ticks (air) or 65 ticks (DHC) after the flash ends, so the one-frame start-up the Cause needs is never reached; one who presses on or after that tick is hit. The sources give the 2009 ports for the report, so a claim from those releases is not ruled out. `hviper_init` has a `BUILD_DATE >= 20000303` branch (`src/s_pl17.c:1342`) that only resets the attack; it is on in the Dreamcast build.
 - The mod today: nothing. `guard_prot_ck` starts only after a guarded first hit; the 8 frames of auto guard (`pl_entry_land_ck`) are only for entries that land.
 - Fix idea: see code-jasper.md (do not give the defender hit stop that blocks the act at the end of the flash, or give an auto guard of N frames when the flash ends). Touches `hyper_ef.c` and affects every hyper.
-- Recommendation: **decide**: it is a system rule (one decision for all hypers, system page). A defender who does nothing before a hyper is hit, which most players accept as a hyper's property; a defender who holds back when the flash starts is not affected.
+- Recommendation: **keep** (the user, 2026-12-17, with [SYS-U1](../system.md)): the system rule for all hypers. A defender who does nothing before a hyper is hit, which most players accept as a hyper's property; a defender who holds back when the flash starts is not affected.
 
 ### 17-U2 Incoming-fighter and guard-break set-ups (j.HP gunshot, jumping HP then AHVB)
 - What happens: a fighter that enters after a KO cannot guard because the original gave one air action per normal jump. The attacker's j.HP bullet, a jump-in attack or the AHVB hits the guard-broken defender. Also a guard break "on the load slowdown" after a KO, and after a tech of an air throw.
@@ -156,7 +156,7 @@ Dropped (31): ordinary properties (HVB missing a crouching opponent at point bla
 - Sources: joo-skill-combo lines 399 and 512.
 - Versions in the sources: not stated.
 - Cause: not found for Cable; it is the engine's turn at the end of an attack (`pl_dir_set`, `src/pl_act.c`), which the system page should handle. Confidence: not found.
-- In our build: unknown.
+- In our build: not reproduced (rounds 3 to 5, 7 round-5 attempts): in no pass did Cable's or Spider-Man's facing change more than once, at the ordinary landing turn after crossing the opponent (`disp_dir` 1 to 0 at the landing of a forward jump over P2); the repeated, fixed-interval turn of Joo's sheet 4 was not made by inputs. Joo's own combos 06 and 20 (`2+HP`, a neutral jump, `5+HK` in the landing, against Cyclops, Ruby, Dhalsim and Ryu) start with a neutral jump that does not cross the opponent at the page's distances, so their "turn" is that ordinary landing turn. A facing forced to flip every 10 ticks shows on `disp_dir` but breaks the combo (`cc` 1 against 3). Spider-Man's flips (0c-G3) are the designed repeats of `swing_again`.
 - The mod today: nothing.
 - Fix idea: none from this page.
 - Recommendation: **decide**: system-level; the user can drop it.

@@ -13,11 +13,11 @@ Dropped (15): an item given by Eddy (Rock Ball or another weapon) that an opposi
 - How: P1 Venom and B.B. Hood, P2 Mega Man holding HP; kill him with the Hood glitch (Venom Web, DHC into Beautiful Memory); the charge is released while he stands dead.
 - Sources: FAQ (Will Moose 2001, "Megaman Glitch", lines 767-775); code-garnet.md "Mega Man glitch"; wiki-chars-4 tournament ban list ("Megaman glitch").
 - Versions in the sources: not stated; no `BUILD_DATE` branch in the Mega Man files.
-- Cause: the first link is the Hood glitch: a fighter that reaches vital 0 while it is `PL_NORM` is never sent to `N_DOWN` (code-garnet.md, "Graveyard glitch", the KO is only carried out by `act_down`, `src/pl_main.c:1268`). With HP still held, `com_hold_release` fires and `pl1c_sp_buster` starts. `sp_ok_common_ck` (`src/pl_com.c:1772-1794`) tests timers, `act_st`, `routine_1` and the stance, never `vital_new` or `ko_flag`. The charge lives in `com_w` and `lw->charge_lv` (`PL1C_LOCAL_W`); death stops the glow only (`pls1c_02_move`, `src/pls1c_02.c:154`). The shot reads the stored level: `shl1c_01_set` sets `ew->obj_flag = lw->charge_lv` (`src/shl1c_01.c:19`), and `obj_flag` is the number of hits it goes through. Confidence: high for this chain, given the first link (medium: never run).
-- In our build: yes. Nothing in `pl_main.c` or `pl_com.c` handles a standing fighter at vital 0.
+- Cause: the first link is the Hood glitch: a fighter that reaches vital 0 while it is `PL_NORM` is never sent to `N_DOWN` (code-garnet.md, "Graveyard glitch", the KO is only carried out by `act_down`, `src/pl_main.c:1434`). With HP still held, `com_hold_release` fires and `pl1c_sp_buster` starts. `sp_ok_common_ck` (`src/pl_com.c:1862-1884`) tests timers, `act_st`, `routine_1` and the stance, never `vital_new` or `ko_flag`. The charge lives in `com_w` and `lw->charge_lv` (`PL1C_LOCAL_W`); death stops the glow only (`pls1c_02_move`, `src/pls1c_02.c:154`). The shot reads the stored level: `shl1c_01_set` sets `ew->obj_flag = lw->charge_lv` (`src/shl1c_01.c:19`), and `obj_flag` is the number of hits it goes through. Confidence: high for this chain, given the first link (medium: never run).
+- In our build: yes, shown in round 3: after Venom's Web into B.B. Hood's Memory, Mega Man at 1 vitality is dead but standing (`vital_new` 0, `ko_flag` 255, `routine_1` 0, walking and jumping) and, with HP held from tick 100, charges and fires his Buster at Hood. Nothing in `pl_main.c` or `pl_com.c` handles a standing fighter at vital 0.
 - The mod today: nothing. (Counter-tag cannot happen while held, and PDS does not touch a shot with no victim.)
 - Fix idea: the safety net of code-garnet.md: in `pl_main`, any fighter at `routine_1 == PL_NORM` with `vital_new == 0` and `ko_flag` set is sent to the KO blow (`dm_ko_set3`, `src/pl_dmg.c:2258`). That also removes the dead-body family (Graveyard, Slow Death). A narrow fix: `sp_ok_common_ck` returns 0 when `vital_new <= 0`.
-- Recommendation: **fix**: it is on the tournament ban list and the safety net is small (shared with the Hood and Venom fix).
+- Recommendation: **fix**: it is on the tournament ban list and the safety net is small (F2, shared with Venom's 0e-G2 to 0e-G4 and Bison's 26-G1).
 
 ### 1c-G2 Leaf Shield near death: the life bar goes and the shots never stop (2022 clip)
 - What happens: Mega Man near death activates the Leaf Shield and blocks one-point chip hits until the life bar disappears. He then keeps fighting at vital 0; his projectiles never stop hitting (in the clip a shot holds Juggernaut in the air in block stun until he dies).
@@ -35,8 +35,8 @@ Dropped (15): an item given by Eddy (Rock Ball or another weapon) that an opposi
 - How: one attack that touches a leaf and the body on the same frame.
 - Sources: joo-system sheet 2, item 76 (section "AF. Rockman, Roll").
 - Versions in the sources: not stated.
-- Cause: not found. The leaves are shots with their own hit and body flags (`HIT_OBJ`, `shl1c_04_b_keep`, `src/shl1c_04.c:293`); a hit that lands on a leaf and the body gives two registered hits on one frame. The corpse state is the same one as 1c-G1 (a fighter at vital 0 not sent to `N_DOWN`). Confidence: low.
-- In our build: unknown.
+- Cause: not found. The leaves are shots with their own hit and body flags (`HIT_OBJ`, `shl1c_04_b_keep`, `src/shl1c_04.c:293`); a hit that lands on a leaf and the body gives two registered hits on one frame. The corpse state is the same one as 1c-G1 (a fighter at vital 0 not sent to `N_DOWN`). Round 4 shows the same mechanism as 1c-G2, reached by one hit: with the leaves up, the one guarded hit takes the leaves and his last point on the same tick. Confidence: low.
+- In our build: yes, shown in round 4: Mega Man at 1 vitality with the Leaf Shield up (select 214+LK, then 236+LP), holding back, guards one Hadouken; the hit takes the leaves and the last point on one tick (`vital_new` 0, `ko_flag` 0, `routine_1` 0, no knock-out blow), and he stays on his feet and walks at 0. Round 3's unguarded hits (7 attacks) took a leaf first and the body died later in the ordinary way, never on the same tick; without the shield the same guarded fireball knocks him out normally.
 - The mod today: nothing.
 - Fix idea: the safety net of 1c-G1.
 - Recommendation: **decide**: one claim by Joo; settle it with the 1c-G1 safety net and a test.
@@ -47,7 +47,7 @@ Dropped (15): an item given by Eddy (Rock Ball or another weapon) that an opposi
 - Sources: joo-system sheet 2, item 75 (lines 198-199); joo-skill-combo lines 389, 398, 511; web-community lines 225 and 314.
 - Versions in the sources: not stated.
 - Cause: not found. The Beat Plane and Rush Drill are controlled forms (`drill_main`, `src/s_pl1c.c:2586`, with `lw->join_sp`, `apart_flag` and `sp_step`). The Venom bug is the family where a held fighter is released by a stale effect (code-garnet.md). A release in the middle of the form would leave `join_sp` or the helpers' state set. Confidence: not found.
-- In our build: unknown.
+- In our build: the bug-time flight shown in round 4, not the "Rush" form: Venom's Web into B.B. Hood's Memory, the web lets go of Mega Man (P2) at tick 256 while Hood's hyper still runs, and a Beat Plane entered then (214+KK) starts; he flies 217 ticks inside Hood's hyper scene and lands free. It is the ordinary plane (the same 217 ticks as one started alone, round 3): no Rush form or changed HP was seen, and `catch_type` 16 was left on him at the end (not compared with a plane alone). Without the plane Mega Man is free from tick 256 and takes Hood's drain. Whether this is Joo's "bug flight" is not known.
 - The mod today: nothing.
 - Fix idea: none until the recipe is known; the web-release fix of code-garnet.md removes the Venom-bug trigger.
 - Recommendation: **decide**: needs the recipe (the user may know a video).

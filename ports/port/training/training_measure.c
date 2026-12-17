@@ -444,6 +444,7 @@ void tm_tick(uint32_t p1_bits) {
             g_tm.onhit_k++;
         }
     }
+    g_tm.on_due_n = 0;
     if (g_tm.on_n > 0 && g_tm.probe_k >= 0 && g_tm.have_snap) {
         uint32_t on_p1 = 0u;
         tm_on_detect();
@@ -531,6 +532,7 @@ void tm_tick(uint32_t p1_bits) {
             g_tm.api->set_dummy_bypass(g_tm.p2at_n > 0 || training_dummy_bypass_active()); /* as it was without the token */
         }
     }
+    tm_set_apply(); /* the set: / seton: writes: after everything above, just before the game runs the tick */
     host_set_input(&in);
     if (g_tm.api != NULL && g_tm.api->set_turbo_bypass != NULL) {
         g_tm.api->set_turbo_bypass(1); /* one displayed frame is one game tick (no speed-rate catch-up) */
@@ -1292,10 +1294,14 @@ static void tm_run_probe(const TM_JOB* job, TM_RESULT* res) {
         }
     }
     g_tm.on_n = 0;
+    g_tm.set_n = 0;
+    g_tm.on_due_n = 0;
+    g_tm.set_err_done = 0;
+    g_tm.set_job = job->move_id;
     memset(&g_tm.on_prev, 0, sizeof g_tm.on_prev);
     memset(g_tm.on_cnt, 0, sizeof g_tm.on_cnt);
     {
-        /* on: / p2on:, in the order the setup has them (`prev` is the chain before); tm_f5_check has refused a bad one */
+        /* on: / p2on: / seton:, set:, in the order the setup has them (`prev` is the chain before); tm_f5_check has refused a bad one */
         char text[TM_SETUP];
         char* tok;
         char* save = text;
@@ -1310,6 +1316,15 @@ static void tm_run_probe(const TM_JOB* job, TM_RESULT* res) {
             if ((strncmp(tok, TM_TOK_ON, sizeof TM_TOK_ON - 1) == 0 || strncmp(tok, TM_TOK_P2ON, sizeof TM_TOK_P2ON - 1) == 0) && g_tm.on_n < TM_ON_MAX &&
                 tm_on_parse(tok, &g_tm.on[g_tm.on_n], err, sizeof err)) {
                 g_tm.on_n++;
+            } else if (strncmp(tok, TM_TOK_SETON, sizeof TM_TOK_SETON - 1) == 0 && g_tm.on_n < TM_ON_MAX) {
+                TM_SET sv;
+                if (tm_set_parse(tok, &sv, &g_tm.on[g_tm.on_n], err, sizeof err)) {
+                    g_tm.on_n++;
+                }
+            } else if (strncmp(tok, TM_TOK_SET, sizeof TM_TOK_SET - 1) == 0 && g_tm.set_n < TM_SET_MAX) {
+                if (tm_set_parse(tok, &g_tm.set[g_tm.set_n], NULL, err, sizeof err)) {
+                    g_tm.set_n++;
+                }
             }
         }
     }
@@ -1337,7 +1352,11 @@ static void tm_run_probe(const TM_JOB* job, TM_RESULT* res) {
         int oi;
         for (oi = 0; oi < g_tm.on_n; oi++) {
             if (!g_tm.on[oi].fired) {
-                fprintf(tm_trace_out(), "ON %d %s never\n", g_tm.on[oi].owner + 1, g_tm.on[oi].text);
+                if (g_tm.on[oi].owner == 2) {
+                    fprintf(tm_trace_out(), "ON set %s never\n", g_tm.on[oi].text);
+                } else {
+                    fprintf(tm_trace_out(), "ON %d %s never\n", g_tm.on[oi].owner + 1, g_tm.on[oi].text);
+                }
             }
         }
         fprintf(tm_trace_out(), "PROBE %s end ticks=%d vit2=%d\n", job->move_id, g_tm.probe_k, g_tm.snap.fighters[g_tm.p2_wn].vital);
@@ -1347,6 +1366,8 @@ static void tm_run_probe(const TM_JOB* job, TM_RESULT* res) {
     }
     g_tm.probe_k = -1;
     g_tm.on_n = 0;
+    g_tm.set_n = 0;
+    g_tm.on_due_n = 0;
     if (g_tm.on_bypass) {
         g_tm.on_bypass = 0; /* the dummy bypass is given back just below */
     }
@@ -2182,6 +2203,9 @@ int training_measure_run_cli(const char* jobs_path, const char* out_path) {
         }
         for (; i < j; i++) {
             TM_RESULT res;
+            if (jobs[i].err == NULL && jobs[i].bad[0] == 0 && on_grid && g_tm.boot_ok && (strstr(jobs[i].setup, TM_TOK_SET) != NULL || strstr(jobs[i].setup, TM_TOK_SETON) != NULL)) {
+                tm_set_check_job(&jobs[i]); /* the items of set: / seton: are the patch's to judge */
+            }
             if (jobs[i].err != NULL) {
                 /* a job whose line did not fit (tm_parse_jobs), or whose input or setup has a malformed token: not run, a cut input or
                    setup would measure something else */

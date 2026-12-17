@@ -12,7 +12,7 @@ Dropped (15): Killer Bee Assault invincibility (the victim is held, `dm_flag` 0 
 - Sources: FAQ (Will Moose 2001, Gambit Glitch, lines 720-728); GameFAQs 22878 Heat Clarense notes; warganic oocities page "glitch 8"; web-official, web-community.
 - Versions in the sources: arcade only (the Dreamcast is not stated to have it).
 - Cause: `killerbee_wall` (`src/s_pl24.c:2305-2318`) ends the super only when Cammy's own `combo_cnt` is 0 (`killerbee_fall`); otherwise `killerbee_dir_ck` (`:2324-2358`) points the next dive at the target's position, wherever it is, and `killerbee_dive` (`:2237`) turns on the screen edges (`killerbee_ceil_ck`, `_floor_ck`, `_left_ck`, `_right_ck`). `combo_cnt` is cleared only when the victim reaches a neutral state (`combo_reset`, `src/combo.c:110-139`), which a victim stuck off the screen never does. There is no dive counter. The file has no `BUILD_DATE` block, so nothing in the source explains "arcade only". Confidence: medium for the mechanism, low for when it happens (it needs `combo_cnt` above 0, so Cammy must have hit him earlier in the same combo).
-- In our build: yes if the Gambit glitch is, since the exit test is the same in every build.
+- In our build: the setup yes, the loop not shown, round 1: P2 Gambit (A2 snapback, charged Cajun Strike to the left wall) flies off the top of the screen and stays gone; Cammy's Killer Bee Assault dives up toward him (y about 1000) and comes back down, ending after one cycle (`killerbee_fall`) because her `combo_cnt` is 0, which this setup could not raise; the loop needs `combo_cnt` above 0. The exit test is the same in every build.
 - The mod today: nothing. (The Gambit half is open too: see Gambit's page.)
 - Fix idea: end the super after a fixed number of dives without a hit (a counter in `PL24_LOCAL_W`, tested in `killerbee_wall`), or when the target is outside the screen's x range. Touches `src/s_pl24.c` only.
 - Recommendation: **decide**: it only happens after the Gambit glitch, which is the bug to fix; the dive counter is a cheap second guard.
@@ -33,7 +33,7 @@ None documented. (The wiki: "Nothing unblockable".)
 
 ### 24-I2 "One corner infinite" (unnamed)
 - Loop: "Cammy has one corner infinite" and the author does not know it.
-- Conditions: corner.
+- Conditions: corner. Round 5 (6 attempts) did not reproduce it: ground light loops give 2 to 4 hits, and the guide's semi-infinite (c.LK, c.MK, c.HP launch, super jump, j.LP, j.LK, j.MP, Cannon Drill, Killer Bee Assault, dash in, again) lands one pass (200 to 116, 5 hits) but does not chain in this build's timing: the launcher is `2+HP`, the super jump cancel comes only 11 to 13 ticks after it, and P2 air-recovers before the Cannon Drill.
 - Sources: GameFAQs 22878 Heat Clarense, lines 610-612.
 - What ends it in the original: not stated.
 - Against PDS: unknown loop; cannot be judged.

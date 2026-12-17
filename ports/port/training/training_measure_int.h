@@ -77,13 +77,25 @@ typedef struct TM_JOB {
 
 /* Inputs timed to events, setup tokens on:<event>:<delay>:<chain> (P1's pad) and p2on:<event>:<delay>:<chain> (P2's), probe jobs only
    (training_measure_input.c: tm_on_parse, tm_on_detect, tm_on_play). */
-#define TM_ON_MAX 16     /* chains in one setup */
+#define TM_ON_MAX 16     /* chains in one setup (the seton: tokens count among them) */
 #define TM_ON_TICKS 4096 /* ticks in one chain (a [HP] hold alone is 100) */
 #define TM_REL_FWD  0x01000000u
 #define TM_REL_BACK 0x02000000u
 enum { TM_EV_HIT, TM_EV_GUARD, TM_EV_RELEASE, TM_EV_WAKE, TM_EV_LAND, TM_EV_FLASHEND, TM_EV_PREV, TM_EV_N };
+/* setup tokens set:<tick>:<item>:<value>[:<len>] and seton:<event>:<delay>:<item>:<value>[:<len>], probe jobs only: a write into a
+   field of a fighter (<item> as the field watch names it, <who>.<field> or the raw <who>.w+<hex>:<1|2|4>; the patch's
+   MVC2_CS_WATCH_WRITE does it), made on probe tick <tick>, or <delay> ticks after the event, and again each tick for <len> ticks
+   (0: to the pass's end). A seton: is a TM_ON of owner 2 that plays no pad: tm_on_detect fires it as it fires a chain. */
+#define TM_SET_MAX 32
+#define TM_SET_LEN_MAX 3600
+typedef struct TM_SET {
+    int  at, len;              /* the probe tick (set: only); the ticks written (0: to the pass's end) */
+    char item[32], value[32];  /* as MVC2_TR_WRITE */
+    char text[40];             /* the token's head, for the trace */
+} TM_SET;
 typedef struct TM_ON {
-    int      owner;            /* 0: P1's pad, 1: P2's */
+    int      owner;            /* 0: P1's pad, 1: P2's, 2: a seton: write (set) */
+    TM_SET   set;              /* owner 2: what is written */
     int      ev, fighter, occ; /* the event; the side it is read on (0 P1, 1 P2; -1 for flashend and prev); the nth time it happens */
     int      delay;            /* ticks after the event the chain's first tick is played (0: the very next tick) */
     char     text[24];         /* the event as written (hit#2, land2, guard1), for the trace */
@@ -284,6 +296,13 @@ typedef struct TM_CTX {
     /* on: / p2on: chains (training_measure_input.c) */
     TM_ON    on[TM_ON_MAX];
     int      on_n;
+    TM_SET   set[TM_SET_MAX]; /* the set: tokens of the job being measured */
+    int      set_n;
+    int      on_due[TM_ON_MAX];  /* the seton: writes tm_on_play has due on this tick (an index into on), with whether it is the first and the last */
+    int      on_due_first[TM_ON_MAX], on_due_last[TM_ON_MAX];
+    int      on_due_n;
+    int      set_err_done;    /* a write the game refused is reported once for the job (SETERR) */
+    const char* set_job;      /* the move id of the job being measured, for the SETERR line */
     int      on_bypass;       /* a p2on chain took P2's pad from the dummy on this tick (set_dummy_bypass), given back after it */
     int      on_cnt[TM_EV_N][2]; /* how often each event has happened, per side, since the pass's first tick */
     struct {
@@ -305,6 +324,7 @@ typedef struct TM_CTX {
     {                                                                                                                      \
         .control_phase = -1, .control_r2 = -1, .shot_limit = 40, .probe_k = -1, .p2tag_at = -1, .p2tag_k = -1,             \
         .p2mash_at = -1, .pbgc_delay = -1, .pbgc_k = -1, .auto_gauge = 1, .onhit_at = -1, .onhit_k = -1, .shot_job = "",   \
+        .set_job = "",                                                                                                     \
     }
 
 extern TM_CTX g_tm;
@@ -326,6 +346,8 @@ int tm_on_parse(const char* tok, TM_ON* c, char* err, size_t errsize); /* one on
 void tm_on_detect(void);                                       /* the events of the chains, on the snapshot the last tick left */
 void tm_on_play(uint32_t* p1, uint32_t* p2, int* p2_on);       /* one tick of every chain that has fired */
 int tm_on_live(int f);                                         /* the pass must go on: a chain is playing or still waits for its event */
+int tm_set_parse(const char* tok, TM_SET* s, TM_ON* c, char* err, size_t errsize); /* one set: / seton: token; for a seton: also *c when it is not NULL */
+void tm_set_apply(void);                                       /* the set: / seton: writes of this tick, just before the game runs it */
 
 /* ---- training_measure_setup.c ---- */
 int tm_setup_has(const char* setup, const char* key);           /* whether the setup holds the token whole */
@@ -337,6 +359,8 @@ void tm_f5_err(const TM_JOB* job, const char* what);            /* an F5ERR line
 int tm_f5_int(const char* s, long lo, long hi, long* out);      /* the whole of s as a whole number lo..hi */
 int tm_f5_check(const char* setup, char* err, size_t errsize);  /* 1 when every probe-state token of the setup is well formed; else 0 with the reason */
 void tm_probe_state_apply(const TM_JOB* job, int* noheal);      /* the probe tokens that set the game's state at the pass's start */
+
+void tm_set_check_job(TM_JOB* job);                             /* asks the patch whether the items and values of the job's set: / seton: tokens are good; a refusal is job->err */
 
 /* ---- training_measure_io.c ---- */
 int tm_parse_jobs(const char* path, TM_JOB** out_jobs, int* out_n); /* 0 when the file cannot be read; a job whose setup holds an unknown token has `bad` set, one that does not fit or has a malformed token `err` */

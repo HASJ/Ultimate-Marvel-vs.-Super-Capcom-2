@@ -13,8 +13,8 @@ Dropped (13): Roll and Jill double team "guarantees the hits" (the author's own 
 - How: no recipe in the notes ("the bug" is not described).
 - Sources: joo-system sheet 2 (line 305; one author's claim).
 - Versions in the sources: not stated.
-- Cause: not found. The limiter is Joo's name for the down-limit (how many hits a body takes before it cannot be launched again). In our build the mod's PDS and the combo reset replace it, so the original state is not read: not looked up in `pl_main.c`, `pl_dmg.c` or `pl_pds.c`. Confidence: not found.
-- In our build: unknown.
+- Cause: not found. The limiter is Joo's name for the down-limit (how many hits a body takes before it cannot be launched again). This build keeps the original limiter beside PDS: `dm_air` (`src/pl_dmg.c:1837-1843`) sets `down_hit_flag` 0xff (unless the attack has `ATR_DOWN_HIT_NG`), `act_st_set` clears it when the next action is not 23 (`src/pl_act.c:1547`) and `act_down` reads it (`:1964`). Confidence: not found for the claim.
+- In our build: not reproduced (rounds 3 to 5, 6 round-5 attempts): the state the claim names is the down limiter, which this build keeps in its original form beside PDS (`down_hit_flag`, set by `dm_air`, `src/pl_dmg.c:1843`; with it forced to 255 the throw's knock-down is skipped and P2 gets up at once), so it exists to be lost. Roll never had it to lose: her only knock-down with a lying phase is the throw (act 23 for 9 ticks), P1 is still in the throw's recovery then, the Cable alpha assist's attack never touches the lying P2, no route gave P2 the limiter state, and the page does not describe "the bug" (a forum remark, joo-system.md sheet 7, gives no input).
 - The mod today: nothing specific (the limiter belongs to the original combo rules, PDS's count is in `combo_reset`).
 - Fix idea: none.
 - Recommendation: **decide**: one claim, no recipe; drop it unless the user wants a test run.
@@ -25,7 +25,7 @@ Dropped (13): Roll and Jill double team "guarantees the hits" (the author's own 
 - Sources: joo-skill-combo pattern 211 (line 329).
 - Versions in the sources: not stated.
 - Cause: not found. Gambit's and Cyclops's release states are the first link; Roll's part is a combo she takes part in. Confidence: not found.
-- In our build: unknown.
+- In our build: not reproduced (rounds 3 to 5, 6 round-5 attempts): no note writes Roll's combo 04 (joo-skill-combo.md patterns 211 and 1098 give no input). Drained by Rogue's Power Drain (Roll in either seat; the CPU as Rogue), Roll's HP, 2HP, HK and 2HK hit with the same rows as undrained (`dm_no` 0, 0, 1, 4; `dm_kind` 48, 48, 176, 176), so sheet 017's "Roll 2HP becomes a knock-down" and "floating" are not seen; the one change the drain leaves is on Roll herself (`catch_type` 1, `dm_no` 2 and `dm_kind` 160 stay after the release), and a tag-in partner's hits are unchanged. The drain bug it rides on (0a-G3) has no recipe.
 - The mod today: nothing.
 - Fix idea: none.
 - Recommendation: **decide**: the cause is in other characters' pages (Gambit, Cyclops); revisit there.
@@ -47,7 +47,7 @@ Dropped (13): Roll and Jill double team "guarantees the hits" (the author's own 
 - Sources: joo-system sheet 2 items 75 and 76 (lines 198-201); joo-skill-combo lines 398 and 511.
 - Versions in the sources: not stated.
 - Cause: the shared Mega Man code is `drill_main` and the item routines in `src/s_pl1c.c`; Roll's own copy is `pl1d_sp_beat` and `beat_ck` (`src/s_pl1d.c:533-545`, `sp_beat` at line 3272). Not found; see `1c-mega-man.md`, 1c-G3 and 1c-G4. Confidence: not found.
-- In our build: unknown.
+- In our build: the Leaf Shield corpse (Mega Man's 1c-G3) shown in round 4 with Roll: at 1 vitality with the leaves up (214+LK, then 214+LP), holding back, one guarded Hadouken takes the leaves and her last point on one tick (`vital_new` 0, `ko_flag` 0, `routine_1` 0); she stays on her feet and walks at 0. The "Rush" form and the bug flight are not reproduced: the plane in the victim's seat came out ordinary (round 2; Mega Man's version in 1c-G4, round 4), and the bug flight has no recipe, so nothing was run for it.
 - The mod today: nothing.
 - Fix idea: the web-release fix of `code-garnet.md` removes the Venom-bug trigger.
 - Recommendation: **decide**: it follows Mega Man's 1c-G3 and 1c-G4; decide them together.
