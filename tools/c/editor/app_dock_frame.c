@@ -416,7 +416,9 @@ void app_on_frame_fields_changed(App *app)
             app_set_status(app, "Frame field out of range: " #var); \
             return; \
         } \
-        next.field = v & (mask); \
+        /* a field the user did not change keeps the value the file gave it: a data file writes a byte as 0x80 or as \
+           -128 (B2 wrote the second), and only a field typed over is a change of the frame */ \
+        next.field = ((v & (mask)) == (fr->field & (mask))) ? fr->field : (v & (mask)); \
     } while (0)
     FRAME_READ(ctr, ctr, -128, 255, 0xFF);
     FRAME_READ(spr, spr, INT32_MIN, INT32_MAX, -1);
