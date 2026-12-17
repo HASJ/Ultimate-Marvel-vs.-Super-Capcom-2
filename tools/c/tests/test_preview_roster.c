@@ -4,6 +4,9 @@
  * row was accepted (1959 entries when the move inventory closed).
  * New successful traces are allowed; old ones must
  * retain the same ordered spans, durations, animation rows and sprite fields.
+ * A trace hashes a frame's fields as the data files hold them, so a file that writes a byte another way (B2 wrote the
+ * frame type 0x80 as -128 in 51 characters' data) changes the hash and its rows are captured again; the check is that
+ * the capture with the type masked to 8 bits is the same on the old and the new files.
  * Capture mode is a standalone audit executable, never used by the tests. */
 #include "move_preview.h"
 #include "editor_data.h"
