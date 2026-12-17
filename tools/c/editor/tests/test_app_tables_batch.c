@@ -12,16 +12,6 @@ void suite_app_tables_batch(void);
     Tkc *tk = app->tk;                  \
     (void)tk;
 
-#define REQUIRE(cond)              \
-    do {                           \
-        bool ok_ = (cond);         \
-        CHECK(ok_);                \
-        if (!ok_) {                \
-            app_test_shared_end(); \
-            return;                \
-        }                          \
-    } while (0)
-
 static StrList keys_of(const int64_t *rows, size_t n)
 {
     StrList keys = {0};
@@ -77,7 +67,7 @@ static int64_t used_row(App *app, int64_t skip)
 static void test_several_rows_selected(void)
 {
     OPEN(0x00);
-    REQUIRE(app->attack_table != NULL && app->ml_table != NULL);
+    APP_TEST_REQUIRE(app->attack_table != NULL && app->ml_table != NULL);
     const char *view = movelist_table_view(app->attack_table);
     TKC(tk, view, "cget", "-selectmode");
     CHECK_STR_EQ(tkc_result(tk), "extended");
@@ -124,9 +114,9 @@ static void test_several_rows_selected(void)
 static void test_go_to_move_and_used_by_with_several_rows(void)
 {
     OPEN(0x00);
-    REQUIRE(app->attack_table != NULL);
+    APP_TEST_REQUIRE(app->attack_table != NULL);
     int64_t used = used_row(app, app->current_atck_no);
-    REQUIRE(used >= 0);
+    APP_TEST_REQUIRE(used >= 0);
     int64_t other = used == 0 ? 1 : 0;
     const int64_t rows[] = {other, used};
     select_rows(app, rows, 2, used);
@@ -152,9 +142,9 @@ static void test_go_to_move_and_used_by_with_several_rows(void)
 static void test_cell_edit_keeps_the_selection(void)
 {
     OPEN(0x00);
-    REQUIRE(app->attack_table != NULL);
+    APP_TEST_REQUIRE(app->attack_table != NULL);
     const int64_t rows[] = {2, 4, 6};
-    REQUIRE(app->char_data->hit_data.v[4].damage < 255);
+    APP_TEST_REQUIRE(app->char_data->hit_data.v[4].damage < 255);
     select_rows(app, rows, 3, 2);
     char want[24];
     snprintf(want, sizeof want, "%lld", (long long)app->char_data->hit_data.v[4].damage + 1);
@@ -199,7 +189,7 @@ static void test_batch_write_is_one_undo_step(void)
 {
     OPEN(0x00);
     int64_t rows[3], before[3], after[3];
-    REQUIRE(rows_with_damage(app, 10, 200, rows, 3) == 3);
+    APP_TEST_REQUIRE(rows_with_damage(app, 10, 200, rows, 3) == 3);
     size_t damage = col("damage");
     AppAttackWrite w[4];
     for (size_t i = 0; i < 3; i++) {
@@ -209,7 +199,7 @@ static void test_batch_write_is_one_undo_step(void)
     }
     /* the form's row too, in another field: the form shows the new value */
     int64_t form = app->current_atck_no;
-    REQUIRE(form >= 0);
+    APP_TEST_REQUIRE(form >= 0);
     int64_t stop = app->char_data->hit_data.v[form].hit_stop;
     int64_t new_stop = stop < 255 ? stop + 1 : stop - 1;
     w[3] = (AppAttackWrite){form, col("hit_stop"), new_stop, NULL};
@@ -242,7 +232,7 @@ static void test_batch_write_out_of_range_changes_nothing(void)
 {
     OPEN(0x00);
     int64_t rows[3];
-    REQUIRE(rows_with_damage(app, 0, 200, rows, 3) == 3);
+    APP_TEST_REQUIRE(rows_with_damage(app, 0, 200, rows, 3) == 3);
     size_t damage = col("damage");
     int64_t before[3];
     for (size_t i = 0; i < 3; i++) before[i] = app->char_data->hit_data.v[rows[i]].damage;
@@ -340,13 +330,13 @@ static int64_t want_scaled(int64_t old, int64_t pct)
 static void test_scale_column_preview_and_apply(void)
 {
     OPEN(0x00);
-    REQUIRE(app->attack_table != NULL);
+    APP_TEST_REQUIRE(app->attack_table != NULL);
     int64_t rows[4];
-    REQUIRE(rows_with_damage(app, 11, 200, rows, 3) == 3);
+    APP_TEST_REQUIRE(rows_with_damage(app, 11, 200, rows, 3) == 3);
     int64_t zero = -1;
     for (size_t r = 0; r < app->char_data->hit_data.n && zero < 0; r++)
         if ((int64_t)r != app->current_atck_no && !app->char_data->hit_data.v[r].damage) zero = (int64_t)r;
-    REQUIRE(zero >= 0);
+    APP_TEST_REQUIRE(zero >= 0);
     rows[3] = zero;
     select_rows(app, rows, 4, rows[0]);
     /* the column last clicked (a cell edit opened on Damage on Hit and cancelled) is preselected */
@@ -357,7 +347,7 @@ static void test_scale_column_preview_and_apply(void)
     CHECK_INT_EQ(movelist_table_selected_count(app->attack_table), 4);
     TKC(tk, app->btn_attack_scale, "invoke");
     AppBatchDialog *d = app->batch_dialog;
-    REQUIRE(d != NULL && !d->paste);
+    APP_TEST_REQUIRE(d != NULL && !d->paste);
     CHECK_STR_EQ(tkc_var_get(tk, d->var_column), "Damage on Hit");
     CHECK_STR_EQ(tkc_var_get(tk, d->var_mode), "scale");
     CHECK(!apply_enabled(app)); /* no percent typed */
@@ -441,12 +431,12 @@ static void test_scale_rounding_and_set(void)
     int64_t odd = -1;
     for (size_t r = 0; r < app->char_data->hit_data.n && odd < 0; r++)
         if (app->char_data->hit_data.v[r].damage % 2 == 1) odd = (int64_t)r;
-    REQUIRE(odd >= 0);
+    APP_TEST_REQUIRE(odd >= 0);
     int64_t old = app->char_data->hit_data.v[odd].damage;
     select_rows(app, &odd, 1, odd);
     app_cmd_attack_scale(app);
     AppBatchDialog *d = app->batch_dialog;
-    REQUIRE(d != NULL);
+    APP_TEST_REQUIRE(d != NULL);
     tkc_var_set(tk, d->var_column, "Damage on Hit");
     tkc_var_set(tk, d->var_percent, "-50");
     StrList lines = preview_rows(app);
@@ -460,11 +450,11 @@ static void test_scale_rounding_and_set(void)
     CHECK(app->batch_dialog == NULL);
 
     int64_t rows[3];
-    REQUIRE(rows_with_damage(app, 0, 255, rows, 3) == 3);
+    APP_TEST_REQUIRE(rows_with_damage(app, 0, 255, rows, 3) == 3);
     select_rows(app, rows, 3, rows[1]);
     app_cmd_attack_scale(app);
     d = app->batch_dialog;
-    REQUIRE(d != NULL);
+    APP_TEST_REQUIRE(d != NULL);
     tkc_var_set(tk, d->var_column, "Hitstop");
     tkc_var_set(tk, d->var_mode, "set");
     TKC(tk, d->ent_percent, "instate", "disabled");
@@ -551,13 +541,13 @@ static char *number_changes(App *app, int64_t row, int64_t src)
 static void test_copy_and_paste_row_values(void)
 {
     OPEN(0x00);
-    REQUIRE(app->attack_table != NULL);
+    APP_TEST_REQUIRE(app->attack_table != NULL);
     int64_t src = -1, targets[3];
     size_t n = app->char_data->hit_data.n;
     /* a source row and three others that differ from it in some number and in Guard for one */
     for (size_t r = 0; r < n && src < 0; r++)
         if (app->char_data->hit_data.v[r].damage > 0) src = (int64_t)r;
-    REQUIRE(src >= 0);
+    APP_TEST_REQUIRE(src >= 0);
     size_t k = 0;
     for (size_t r = 0; r < n && k < 3; r++) {
         if ((int64_t)r == src) continue;
@@ -565,7 +555,7 @@ static void test_copy_and_paste_row_values(void)
         if (*ch) targets[k++] = (int64_t)r;
         free(ch);
     }
-    REQUIRE(k == 3);
+    APP_TEST_REQUIRE(k == 3);
     select_rows(app, &src, 1, src);
     TKC(tk, app->btn_attack_copy, "invoke");
     CHECK(app->batch_copied);
@@ -585,7 +575,7 @@ static void test_copy_and_paste_row_values(void)
     for (size_t i = 0; i < 3; i++) expect[i] = number_changes(app, targets[i], src);
     TKC(tk, app->btn_attack_paste, "invoke");
     AppBatchDialog *d = app->batch_dialog;
-    REQUIRE(d != NULL && d->paste);
+    APP_TEST_REQUIRE(d != NULL && d->paste);
     CHECK_INT_EQ(d->n_fields, 29); /* the 24 numbers and the 5 choices */
     for (size_t i = 0; i < d->n_fields; i++) {
         bool number = app_attack_column(d->field_cols[i])->kind == APP_ATTACK_NUMBER;
@@ -627,7 +617,7 @@ static void test_copy_and_paste_row_values(void)
     for (size_t i = 0; i < d->n_fields; i++)
         tkc_var_set_int(tk, d->field_vars[i], app_attack_column(d->field_cols[i])->kind == APP_ATTACK_NUMBER);
     size_t guard = field_of(d, "guard");
-    REQUIRE(guard != SIZE_MAX);
+    APP_TEST_REQUIRE(guard != SIZE_MAX);
     int64_t src_guard = app_attack_value(app, src, app_attack_column_index("guard"));
     tkc_var_set_int(tk, d->field_vars[guard], 1); /* a choice ticked: it is pasted too */
 
@@ -667,14 +657,14 @@ static void test_paste_after_a_character_switch(void)
     int64_t row = 2;
     select_rows(app, &row, 1, row);
     app_cmd_attack_copy(app);
-    REQUIRE(app->batch_copied);
-    REQUIRE(app_test_load_char(app, 0x01));
+    APP_TEST_REQUIRE(app->batch_copied);
+    APP_TEST_REQUIRE(app_test_load_char(app, 0x01));
     TKC(tk, app->workspaces, "select", app->ws_gauge);
     select_rows(app, &row, 1, row);
     app_cmd_attack_paste(app);
     CHECK(app->batch_dialog == NULL);
     const ConstChar *ryu = constants_char_by_id(0x00), *chun = constants_char_by_id(0x01);
-    REQUIRE(ryu && chun);
+    APP_TEST_REQUIRE(ryu && chun);
     char want[256];
     snprintf(want, sizeof want, "Paste Row Values: the copied values are %s's (row 0x02) and %s is loaded; copy a row of "
              "%s first.", ryu->name, chun->name, chun->name);
@@ -699,7 +689,7 @@ static void test_after_a_batch_tag_changes_and_used_by(void)
 {
     OPEN(0x00);
     int64_t rows[3];
-    REQUIRE(rows_with_damage(app, 11, 200, rows, 3) == 3);
+    APP_TEST_REQUIRE(rows_with_damage(app, 11, 200, rows, 3) == 3);
     char *used[3];
     size_t users[3];
     int64_t old[3];
@@ -712,10 +702,10 @@ static void test_after_a_batch_tag_changes_and_used_by(void)
     }
     select_rows(app, rows, 3, rows[0]);
     app_cmd_attack_scale(app);
-    REQUIRE(app->batch_dialog != NULL);
+    APP_TEST_REQUIRE(app->batch_dialog != NULL);
     tkc_var_set(tk, app->batch_dialog->var_column, "Damage on Hit");
     tkc_var_set(tk, app->batch_dialog->var_percent, "-10");
-    REQUIRE(app_attack_batch_apply(app));
+    APP_TEST_REQUIRE(app_attack_batch_apply(app));
     char iid[24], want[64];
     for (size_t i = 0; i < 3; i++) {
         snprintf(iid, sizeof iid, "row%lld", (long long)rows[i]);
@@ -735,7 +725,7 @@ static void test_after_a_batch_tag_changes_and_used_by(void)
     /* the selection and its Used by button stay */
     CHECK_INT_EQ(movelist_table_selected_count(app->attack_table), 3);
     const AppChangeVec *changes = app_changes(app);
-    REQUIRE(changes != NULL);
+    APP_TEST_REQUIRE(changes != NULL);
     size_t hit_lines = 0;
     for (size_t k = 0; k < changes->n; k++) {
         const AppChange *ch = &changes->v[k];

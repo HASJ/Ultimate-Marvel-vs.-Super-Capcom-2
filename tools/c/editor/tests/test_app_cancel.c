@@ -10,23 +10,13 @@ void suite_app_cancel(void);
     if (!app) return;                   \
     Tkc *tk = app->tk;
 
-#define REQUIRE(cond)              \
-    do {                           \
-        bool ok = (cond);          \
-        CHECK(ok);                 \
-        if (!ok) {                 \
-            app_test_shared_end(); \
-            return;                \
-        }                          \
-    } while (0)
-
 /* MoveEditorVerificationTests, tools/move_editor/test_editor.py. */
 static void test_09b_redirected_normal_shows_its_chain(void)
 {
     OPEN(0);
-    REQUIRE(app_test_pick_state(app, 20, 3));
+    APP_TEST_REQUIRE(app_test_pick_state(app, 20, 3));
     CHECK(strstr(tkc_var_get(tk, app->var_cancel_status), "Normal Chain:") != NULL);
-    REQUIRE(app_test_pick_state(app, 20, 1));
+    APP_TEST_REQUIRE(app_test_pick_state(app, 20, 1));
     CHECK(strstr(tkc_var_get(tk, app->var_cancel_status), "Normal Chain:") == NULL);
     app_test_shared_end();
 }
@@ -48,12 +38,12 @@ static bool pick_gram(App *app)
 static void test_09_cancel_options_and_overrides(void)
 {
     OPEN(0x05);
-    REQUIRE(app_test_pick_state(app, 7, 0));
+    APP_TEST_REQUIRE(app_test_pick_state(app, 7, 0));
     const char *status = tkc_var_get(tk, app->var_cancel_status);
     CHECK(strstr(status, "Normal Chain:") != NULL);
     CHECK(strstr(status, "HP") != NULL);
 
-    REQUIRE(pick_gram(app));
+    APP_TEST_REQUIRE(pick_gram(app));
     CHECK(strstr(tkc_var_get(tk, app->var_cancel_status), "Special Move") != NULL);
     tkc_var_set_int(tk, app->var_cancel_jump, 1);
     tkc_var_set_int(tk, app->var_cancel_special, 1);
@@ -70,13 +60,13 @@ static void test_09_cancel_options_and_overrides(void)
 static void test_special_cancel_versions(void)
 {
     OPEN(0x05);
-    REQUIRE(app_test_pick_state(app, 7, 0));
+    APP_TEST_REQUIRE(app_test_pick_state(app, 7, 0));
     CHECK(TKC_TRY(tk, app->chk_cancel_separate, "instate", "disabled"));
     CHECK_STR_EQ(tkc_result(tk), "1");
 
-    REQUIRE(pick_gram(app));
+    APP_TEST_REQUIRE(pick_gram(app));
     tkc_var_set_int(tk, app->var_sync_action_hit, 0);
-    REQUIRE(app_jump_to_state(app, 21, 5, false)); /* Gram's shared startup state. */
+    APP_TEST_REQUIRE(app_jump_to_state(app, 21, 5, false)); /* Gram's shared startup state. */
     const ActionEntry *startup = app->current_action;
     c_data_cancel_rules_free(&app->cancel_rules); /* Use a fixture independent of the checkout's authored rules. */
     app_sync_cancel_to_ui(app);
@@ -86,7 +76,7 @@ static void test_special_cancel_versions(void)
 
     tkc_var_set_int(tk, app->var_cancel_jump, 1);
     app_on_cancel_changed(app);
-    REQUIRE(app->cancel_rules.n == 1);
+    APP_TEST_REQUIRE(app->cancel_rules.n == 1);
     CHECK_INT_EQ(app->cancel_rules.v[0].vers, 0);
     free(app->cancel_rules.v[0].comment);
     app->cancel_rules.v[0].comment = util_xstrdup("Gram startup");
@@ -105,7 +95,7 @@ static void test_special_cancel_versions(void)
 
     tkc_var_set_int(tk, app->var_cancel_hyper, 1);
     app_on_cancel_changed(app);
-    REQUIRE(app->cancel_rules.n == rules_n + 1);
+    APP_TEST_REQUIRE(app->cancel_rules.n == rules_n + 1);
     CHECK_INT_EQ(app->cancel_rules.v[rules_n - 1].vers, 0x0b);
     CHECK_STR_EQ(app->cancel_rules.v[rules_n - 1].comment, "Gram startup");
     CHECK_INT_EQ(app->cancel_rules.v[rules_n].vers, 0x04);
@@ -122,7 +112,7 @@ static void test_special_cancel_versions(void)
     CHECK(TKC_TRY(tk, app->chk_cancel_separate, "invoke"));
     CHECK(!tkc_var_get_bool(tk, app->var_cancel_separate));
     CHECK(strstr(tkc_var_get(tk, app->var_status), "all versions") != NULL);
-    REQUIRE(app->cancel_rules.n == rules_n);
+    APP_TEST_REQUIRE(app->cancel_rules.n == rules_n);
     CHECK_INT_EQ(app->cancel_rules.v[rules_n - 1].vers, 0);
     CHECK_STR_EQ(app->cancel_rules.v[rules_n - 1].comment, "Gram startup");
     app_set_version(app, "LP");
@@ -141,7 +131,7 @@ static void test_special_cancel_versions(void)
 static void test_separate_cancel_mode_without_edits_is_transient(void)
 {
     OPEN(0x05);
-    REQUIRE(pick_gram(app));
+    APP_TEST_REQUIRE(pick_gram(app));
     c_data_cancel_rules_free(&app->cancel_rules);
     app_sync_cancel_to_ui(app);
     size_t undo_n = app->undo_stack.n;
@@ -149,9 +139,9 @@ static void test_separate_cancel_mode_without_edits_is_transient(void)
     CHECK(tkc_var_get_bool(tk, app->var_cancel_separate));
     CHECK(!app->cancel_dirty && !app->dirty_src_c);
     CHECK_INT_EQ(app->undo_stack.n, undo_n);
-    REQUIRE(app_test_pick_state(app, 7, 0));
+    APP_TEST_REQUIRE(app_test_pick_state(app, 7, 0));
     CHECK(!tkc_var_get_bool(tk, app->var_cancel_separate));
-    REQUIRE(pick_gram(app));
+    APP_TEST_REQUIRE(pick_gram(app));
     CHECK(!tkc_var_get_bool(tk, app->var_cancel_separate));
     app_test_shared_end();
 }
@@ -159,14 +149,14 @@ static void test_separate_cancel_mode_without_edits_is_transient(void)
 static void test_command_normal_cancel_status_for_all_overrides(void)
 {
     OPEN(0);
-    REQUIRE(app_test_pick_state(app, 20, 1)); /* Ryu's forward HK. */
+    APP_TEST_REQUIRE(app_test_pick_state(app, 20, 1)); /* Ryu's forward HK. */
     size_t n_frames;
     CGFrame **frames = app_current_frames(app, &n_frames);
     bool all_ng = n_frames != 0;
     for (size_t i = 0; i < n_frames; i++)
         all_ng = all_ng && (frames[i]->atck & CONST_CG_ATCK_NG);
     free(frames);
-    REQUIRE(all_ng);
+    APP_TEST_REQUIRE(all_ng);
 
     app_select_atck_no(app, 0x14, true); /* pl00_at_fwd_hk keys the overrides. */
     static const char *const want[] = {
@@ -188,7 +178,7 @@ static void test_command_normal_cancel_status_for_all_overrides(void)
 static void test_the_normal_whiff_table_applies_and_undoes(void)
 {
     OPEN(0);
-    REQUIRE(app->n_whiff_normal == 4 && app->atck_gauge_tbl.n == 4);
+    APP_TEST_REQUIRE(app->n_whiff_normal == 4 && app->atck_gauge_tbl.n == 4);
     int64_t original[4], want[4] = {12, -6, 7, 0};
     memcpy(original, app->atck_gauge_tbl.v, sizeof original);
     for (size_t i = 0; i < 4; i++) tkc_var_set_int(tk, app->var_whiff_normal[i], want[i]);
@@ -207,7 +197,7 @@ static void test_the_normal_whiff_table_applies_and_undoes(void)
 static void test_a_whiff_value_that_is_not_a_number_changes_nothing(void)
 {
     OPEN(0);
-    REQUIRE(app->n_whiff_normal == 4 && app->atck_gauge_tbl.n == 4);
+    APP_TEST_REQUIRE(app->n_whiff_normal == 4 && app->atck_gauge_tbl.n == 4);
     int64_t original[4];
     memcpy(original, app->atck_gauge_tbl.v, sizeof original);
     size_t before = app->undo_stack.n;
@@ -224,7 +214,7 @@ static void test_a_whiff_value_that_is_not_a_number_changes_nothing(void)
 static void test_the_special_whiff_writes_every_entry_of_the_animation(void)
 {
     OPEN(0x05);
-    REQUIRE(pick_gram(app));
+    APP_TEST_REQUIRE(pick_gram(app));
     const ActionEntry *selected = app->current_action;
     /* Two calls in one animation, independent of how many calls the current source matches for Gram. */
     ActionEntry action = *selected;
@@ -256,7 +246,7 @@ static void test_the_special_whiff_writes_every_entry_of_the_animation(void)
 static void test_the_cancel_key_falls_back_to_the_special_move_key(void)
 {
     OPEN(0x05);
-    REQUIRE(pick_gram(app) && app->current_move && app->current_move->sp_types.n);
+    APP_TEST_REQUIRE(pick_gram(app) && app->current_move && app->current_move->sp_types.n);
     int64_t move_id = app->current_move->sp_types.v[0];
     ActionEntry action = *app->current_action;
     const ActionEntry *selected = app->current_action;
@@ -282,8 +272,8 @@ static void test_the_cancel_key_falls_back_to_the_special_move_key(void)
 static void test_an_out_of_range_bounce_property_stops_the_readout(void)
 {
     OPEN(0);
-    REQUIRE(app_test_pick_state(app, 7, 0));
-    REQUIRE(app_current_hit_data(app) && !app->no_active_hit_data);
+    APP_TEST_REQUIRE(app_test_pick_state(app, 7, 0));
+    APP_TEST_REQUIRE(app_current_hit_data(app) && !app->no_active_hit_data);
     char *prop = util_xstrdup(tkc_var_get(tk, app->var_bounce_prop));
     tkc_var_set(tk, app->var_bounce_prop, "999: Unknown");
     tkc_var_set(tk, app->var_hd_physics_detail, "Old detail");
@@ -301,7 +291,7 @@ static void test_physics_readouts_read_as_python_formats_them(void)
     OPEN(0);
     app_select_atck_no(app, 0x0a, false);
     HitData *hd = app_current_hit_data(app);
-    REQUIRE(hd && !app->no_active_hit_data);
+    APP_TEST_REQUIRE(hd && !app->no_active_hit_data);
     const HitData hd_before = *hd; /* the test writes straight into it; the editor is shared, so it is put back below */
     hd->damage = 24;
     hd->damage_type = 0;
@@ -329,7 +319,7 @@ static void test_physics_readouts_read_as_python_formats_them(void)
     CHECK_STR_EQ(tkc_var_get(tk, app->var_hd_meter_info), "Base +9/144 bar (scaled by combo_cnt & gauge_rate_tbl)");
 
     /* Ryu's unedited forward HK has no startup gauge call, A_NOM, K_S and shc=4. */
-    REQUIRE(app_test_pick_state(app, 20, 1));
+    APP_TEST_REQUIRE(app_test_pick_state(app, 20, 1));
     app_select_atck_no(app, 0x14, true);
     tkc_var_set(tk, app->var_bounce_prop, "3: Wall Bounce (1 per combo)");
     app_update_physics_readouts(app);
