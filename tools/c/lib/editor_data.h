@@ -84,7 +84,7 @@ void editor_data_pl_data_from_char(const CharSourceData *cd, FdPlDatCharData *ou
 /* ref_damage(root): Ryu's hitstun by damage animation (PL00_DAT.BIN), cached. NULL with *err when PL00_DAT.BIN cannot be loaded
  * (the Python raises there). The map stays valid until editor_data_clear_caches. */
 const FdI64Map *editor_data_ref_damage(const char *repo_root, char **err);
-/* bounce_rules(root): the rules of src/pl_bounce.c, cached (none when the file is missing); valid until editor_data_clear_caches. */
+/* bounce_rules(root): the rules of src/pl_bounce.c (their rows are in src/rules/), cached (none when the file is missing); valid until editor_data_clear_caches. */
 const BounceVec *editor_data_bounce_rules(const char *repo_root);
 
 typedef struct {

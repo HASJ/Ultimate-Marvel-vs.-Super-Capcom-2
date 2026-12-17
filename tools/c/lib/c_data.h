@@ -112,7 +112,7 @@ typedef struct {
 } WhiffGaugeEntry;
 
 /* What a hit does to an opponent in the air, or to one on the ground, where that differs from its hit row, for one
- * version of its move: a row of air_hit_rules or of ground_hit_rules (src/pl_bounce.c). */
+ * version of its move: a row of air_hit_rules or of ground_hit_rules (src/rules/air_hit_rules.h, src/rules/ground_hit_rules.h). */
 typedef struct {
     int64_t on;     /* the version has such a row */
     int64_t down;   /* 0 the hit row's own reaction, 1 a soft knockdown, 2 a hard one */
@@ -120,7 +120,7 @@ typedef struct {
     int64_t vector, power;
 } BounceAir;
 
-/* A hit row's rules in src/pl_bounce.c: its bounce (a row of bounce_rules; prop 0: none), what it does to an
+/* A hit row's rules (src/rules/bounce_rules.h, air_hit_rules.h, ground_hit_rules.h): its bounce (a row of bounce_rules; prop 0: none), what it does to an
  * opponent in the air (air_hit_rules), for the light version of its move (air[0]) and the heavy (air[1]), and the same
  * for an opponent on the ground, standing or crouching (ground_hit_rules: ground[0] and ground[1]). An entry has at
  * least one of the three (c_data_bounce_rule_has_hit_rule says whether it has one of the last two). */
@@ -153,7 +153,7 @@ typedef struct {
 } CancelRule;
 typedef VEC(CancelRule) CancelVec;
 
-/* a row of rbeat_rules[] (src/pl_com.c): it overrides RBEAT_DEFAULT_PCT for one character */
+/* a row of rbeat_rules[] (src/rules/rbeat_rules.h): it overrides RBEAT_DEFAULT_PCT for one character */
 typedef struct {
     int64_t pl_type;
     int64_t pct; /* 1..100: the hits after a reverse beat do pct percent; 0: reverse beat off */
@@ -161,14 +161,14 @@ typedef struct {
 } RbeatRule;
 typedef VEC(RbeatRule) RbeatVec;
 
-/* a row of chain_off_rules[] (src/pl_com.c): the character's chains are off (its chain_tbl is never used) */
+/* a row of chain_off_rules[] (src/rules/chain_off_rules.h): the character's chains are off (its chain_tbl is never used) */
 typedef struct {
     int64_t pl_type;
     char *comment;
 } ChainOffRule;
 typedef VEC(ChainOffRule) ChainOffVec;
 
-/* a row of nml_from_rules[] (src/pl_com.c): the target normal tgt (NML_TGT), pressed with a stick class in dirs, may
+/* a row of nml_from_rules[] (src/rules/nml_from_rules.h): the target normal tgt (NML_TGT), pressed with a stick class in dirs, may
  * be cancelled into from src (an atck_no); a target with rows takes a cancel only from a listed source */
 typedef struct {
     int64_t pl_type, tgt, dirs, src;

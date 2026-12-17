@@ -158,10 +158,10 @@
     const char *var_hd_power, *var_hd_vector, *var_hd_physics_detail;
     /* bounce */
     const char *var_bounce_prop, *var_bounce_need_air, *var_bounce_no_fly, *var_bounce_height;
-    /* "Against an Airborne Opponent" (air_hit_rules, src/pl_bounce.c): the version on show, then its fields */
+    /* "Against an Airborne Opponent" (air_hit_rules, src/rules/air_hit_rules.h): the version on show, then its fields */
     const char *var_hd_audit; /* the readout of "Also Decided Outside This Hit Row" */
     const char *var_air_level, *var_air_on, *var_air_down, *var_air_launch, *var_air_vector, *var_air_power;
-    /* "Against a Grounded Opponent" (ground_hit_rules, src/pl_bounce.c): the same */
+    /* "Against a Grounded Opponent" (ground_hit_rules, src/rules/ground_hit_rules.h): the same */
     const char *var_ground_level, *var_ground_on, *var_ground_down, *var_ground_launch, *var_ground_vector,
         *var_ground_power;
     /* cancel options */

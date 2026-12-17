@@ -1872,6 +1872,7 @@ keyboard (the port never does): it reads the arrows, Enter and Esc as a pad's ke
 | damage, gauges, combos | `src/pl_dmg.c`, `src/pl_dm.c`, `src/chrdef.c`, `src/combo.c`, `include/pl_def.h` (`HIT_RESET`) |
 | hit stop, the hyper combo freeze | `src/pl_main.c` `pl_move_fight`, `src/pl_sub.c` `pl_frame_jump`, `src/hyper_ef.c` |
 | bounces and the wall splat (the mod) | `src/pl_bounce.c`, `src/wall_grid.c` |
+| the rows of the mod's rule tables (cancels, reverse beat, bounces, PDS) | `src/rules/*.h`, one file for each table, included inside the table in `src/pl_com.c`, `src/pl_bounce.c` or `src/pl_pds.c`; the move editor writes them |
 | what the mod resets, and the call that resets it | `include/pl_mod.h` (the list), `src/pl_mod.c` |
 | the clock and the win | `src/vs_sys.c` |
 | the computer | `src/em_play.c`, `src/em_script.c`, `src/cpu_level.c`, `include/cpu_cmd.h`, `data/taikiXX.c` |

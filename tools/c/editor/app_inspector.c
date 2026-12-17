@@ -372,7 +372,7 @@ static void bounce_cell(App *app, const char *cell)
 }
 
 /* What the hit does to an opponent in the air, and to one on the ground, where that differs from the hit row:
-   air_hit_rules and ground_hit_rules (src/pl_bounce.c). The two blocks are the same form. */
+   air_hit_rules and ground_hit_rules (src/rules/air_hit_rules.h, ground_hit_rules.h). The two blocks are the same form. */
 static const char *air_spin(App *app, const char *parent, const char *text, const char *var, int hi, const char *key,
                             void (*changed)(void *))
 {
@@ -496,7 +496,7 @@ static void cancel_cell(App *app, const char *cell)
     app->chk_cancel_separate = check(app, r, "Separate per strength", app->var_cancel_separate,
                                     cancel_separate_changed, "cancel_separate", "8");
     TKC(tk, app->chk_cancel_separate, "state", "disabled");
-    /* reverse beat: RBEAT_DEFAULT_PCT, or the character's override row of rbeat_rules[] (src/pl_com.c) */
+    /* reverse beat: RBEAT_DEFAULT_PCT, or the character's override row of rbeat_rules[] (src/rules/rbeat_rules.h) */
     readout(tk, box, app->var_rbeat_status, "InfoDark.TLabel", "Consolas 8", "6 0");
     r = row(tk, box, "3 0");
     check(app, r, "Use Default", app->var_rbeat_default, rbeat_default_changed, "rbeat_default", "2");
@@ -508,10 +508,10 @@ static void cancel_cell(App *app, const char *cell)
     app_wire(app, pct, app->var_rbeat_pct, rbeat_changed, app, true, 1, 100, "Damage after one", false, true);
     tip(app, lbl, "rbeat_pct");
     tip(app, pct, "rbeat_pct");
-    /* chains on or off: the character's row of chain_off_rules[] (src/pl_com.c) */
+    /* chains on or off: the character's row of chain_off_rules[] (src/rules/chain_off_rules.h) */
     r = row(tk, box, "3 0");
     check(app, r, "Chains", app->var_chains_on, chains_changed, "chains_on", "2");
-    /* "from" limits of the selected normal as a target: rows of nml_from_rules[] (src/pl_com.c) */
+    /* "from" limits of the selected normal as a target: rows of nml_from_rules[] (src/rules/nml_from_rules.h) */
     readout(tk, box, app->var_from_status, "InfoDark.TLabel", "Consolas 8", "6 0");
     r = row(tk, box, "3 0");
     lbl = label(tk, r, "Source:", "2 2");

@@ -248,7 +248,7 @@ byte-for-byte copy of it: `sed -n '/^<!-- check-flags: begin/,/^<!-- check-flags
 - `MVC2_PDS_TRACE=1` logs a `PDS` line in `mvc2.log` for every hit of a move flagged for PDS (its use in the combo, its
   damage percent and its step), for the damage after the percent and for the reaction a step leaves;
   `MVC2_PDS_TEST=1` flags Ryu's six standing normals as one move, Ken's `5HK` as another and Morrigan's `5LP` as a
-  third, since the table of flagged moves ships empty (`src/pl_pds.c`), and makes her Mirror Image an exempt install
+  third, since the table of flagged moves ships empty (`src/rules/pds_rules.h`), and makes her Mirror Image an exempt install
   (`MVC2_MIRROR_TEST=1` starts her in it; the trace's `exempt=` names the install); with it `MVC2_PDS_TEST_STEP1`, `_STEP2` and `_STEP4` add 1, 2 and 4
   to every flagged hit's step, so one use reaches a step. The trace switches (`MVC2_PDS_TRACE`, `MVC2_RBEAT_TRACE`,
   `MVC2_GUARD_TRACE`, `MVC2_HOP_TRACE` and the other `MVC2_*_TRACE` ones) no longer touch the game's state: the host

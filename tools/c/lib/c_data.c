@@ -1405,7 +1405,7 @@ bool c_data_save_cancel_rules(const char *root, const CancelRule *rules, size_t 
     return ok;
 }
 
-/* rbeat_rules[] of src/pl_com.c, between REVERSE_BEAT_BEGIN and REVERSE_BEAT_END: { pl_type, pct }, one row per
+/* rbeat_rules[] of src/pl_com.c (its rows are in src/rules/rbeat_rules.h), between REVERSE_BEAT_BEGIN and REVERSE_BEAT_END: { pl_type, pct }, one row per
    character with reverse beat. Read and written as the cancel rules are: the save rewrites the region only. */
 void c_data_parse_rbeat_rules(const char *root, RbeatVec *out)
 {
@@ -1565,7 +1565,7 @@ void c_data_rbeat_rules_free(RbeatVec *v)
     VEC_FREE(v);
 }
 
-/* ---- chain_off_rules[] and nml_from_rules[] of src/pl_com.c (chains on or off, "from" limits of the normal cancels) ----
+/* ---- chain_off_rules[] and nml_from_rules[] of src/pl_com.c (rows in src/rules/chain_off_rules.h and nml_from_rules.h; chains on or off, "from" limits of the normal cancels) ----
    Read and written as rbeat_rules[] are: the save rewrites the region between the markers only, with the line ends the
    file has. */
 

@@ -4,8 +4,8 @@
  * A Save writes, in this order: PLxx_DAT.BIN when it is installed, the four data files of the character
  * (data/char_xx.c, frame_boxxx.c, hit_xx.c, hit_dtxx.c: every Save makes them again from the editor's character data,
  * edited or not), the file of each edited special's on-whiff entry, src/pl_act.c when the normals' on-whiff table is
- * edited, src/pl_bounce.c when a bounce rule is, src/pl_com.c when a cancel, reverse beat, chains or From rule is,
- * src/pl_pds.c when a PDS rule is (the four files and their tables are listed once, in app_areas.h), each file the
+ * edited, and the file of each region of an edited rule table (src/rules/NAME.h, the row file of the table; listed once
+ * for all the tables, with the engine files, in lib/src_regions.h and app_areas.h), each file the
  * staged source edits change (src_stage_backup_files), and the character's movelist overrides file when an override is
  * edited.
  *

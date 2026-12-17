@@ -1212,7 +1212,7 @@ static bool draw_canvas_items(App *app)
         double disp_vy = -vy_d;
 
         /* What the hit does to an opponent in the air by a rule of its own ("Against an Airborne Opponent",
-           air_hit_rules in src/pl_bounce.c), for the version the form shows: its knockdown is named in the note, and
+           air_hit_rules in src/rules/air_hit_rules.h), for the version the form shows: its knockdown is named in the note, and
            a launch of its own takes the hit row's place for that opponent. */
         const BounceAir *air = app_air_shown(app);
         const char *air_col = theme_c(app->theme, "traj_air");
