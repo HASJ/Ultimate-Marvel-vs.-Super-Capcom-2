@@ -15,6 +15,10 @@
  *   NML_FROM_RULES    src/pl_com.c   c_data_save_nml_from_rules / c_data_parse_nml_from_rules / pl_nml_from_ck
  *   BOUNCE_RULES, AIR_HIT_RULES, GROUND_HIT_RULES  src/pl_bounce.c  c_data_save_bounce_rules / c_data_parse_bounce_rules /
  *                     bounce_rule_find and hit_rule_find of pl_bounce.c
+ *   LAUNCH_RULES      src/pl_bounce.c  (no writer) / the canvas's air_launch_get (app_canvas.c) / bounce_launch_set
+ *   HARD_DOWN_RULES   src/pl_bounce.c  (no writer) / hit_audit (scan_tables) / hard_down_find
+ *   SOFT_DOWN_RULES   src/pl_bounce.c  (no writer) / hit_audit (scan_tables) / soft_down_ck
+ *   CATCH_BOUNCE_RULES  src/pl_bounce.c  (no writer) / hit_audit (scan_tables) / pl_bounce_on_catch_release
  *   PDS_RULES, PDS_OPTS, PDS_INSTALLS  src/pl_pds.c  c_data_save_pds / c_data_parse_pds / the loops of pl_pds.c
  * Two more rows have a file and no marker: atck_gauge_tbl and the pl_gauge_add line of src/pl_act.c.
  *
@@ -45,6 +49,10 @@ typedef enum {
     SRC_REGION_CHAIN_RULES,
     SRC_REGION_NML_FROM_RULES,
     SRC_REGION_BOUNCE_RULES,
+    SRC_REGION_LAUNCH_RULES,
+    SRC_REGION_HARD_DOWN_RULES,
+    SRC_REGION_SOFT_DOWN_RULES,
+    SRC_REGION_CATCH_BOUNCE_RULES,
     SRC_REGION_AIR_HIT_RULES,
     SRC_REGION_GROUND_HIT_RULES,
     SRC_REGION_PDS_RULES,
@@ -74,10 +82,21 @@ extern const SrcRegion src_regions[SRC_REGION_COUNT];
 /* The repo-relative path (forward slashes) of the file a region is in. */
 const char *src_region_path(SrcRegionId id);
 
+/* The text between the markers of region id in root's copy of its file (the markers' own lines left out; line ends as
+ * util_read_text gives them), malloc'ed; NULL when the file cannot be read or the region has no markers or no such pair. */
+char *src_region_text(const char *root, SrcRegionId id);
+
 /* The text of root/rel (line ends as util_read_text gives them) with every line `#include "rules/NAME.h"` replaced by that
  * file's text (found beside rel), as the compiler sees a table whose rows are in a file of their own. For a reader that
  * needs a table's head and its rows in one text (hit_audit, rule_rows). Each file spliced in is pushed to *included as a
- * repo-relative path (NULL: not wanted). NULL when rel cannot be read; an include that cannot be read stays as it is. */
-char *src_read_spliced(const char *root, const char *rel, StrList *included);
+ * repo-relative path (NULL: not wanted). NULL when rel cannot be read; an include that cannot be read stays as it is.
+ * map (NULL: not wanted; then included may be NULL too) gets one entry for each line of the result: the file it comes from
+ * (0: rel itself, k: the k-th path pushed to *included, which must have been empty at the call) and its line number there,
+ * from 1, so that a reader which reports file and line can name the row file. */
+typedef struct {
+    int file, line;
+} SrcLineOrigin;
+typedef VEC(SrcLineOrigin) SrcLineMap;
+char *src_read_spliced(const char *root, const char *rel, StrList *included, SrcLineMap *map);
 
 #endif

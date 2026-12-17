@@ -27,6 +27,10 @@ const SrcRegion src_regions[SRC_REGION_COUNT] = {
     [SRC_REGION_CHAIN_RULES] = MARKED(SRC_FILE_COM, "CHAIN_RULES"),
     [SRC_REGION_NML_FROM_RULES] = MARKED(SRC_FILE_COM, "NML_FROM_RULES"),
     [SRC_REGION_BOUNCE_RULES] = MARKED(SRC_FILE_BOUNCE, "BOUNCE_RULES"),
+    [SRC_REGION_LAUNCH_RULES] = MARKED(SRC_FILE_BOUNCE, "LAUNCH_RULES"),
+    [SRC_REGION_HARD_DOWN_RULES] = MARKED(SRC_FILE_BOUNCE, "HARD_DOWN_RULES"),
+    [SRC_REGION_SOFT_DOWN_RULES] = MARKED(SRC_FILE_BOUNCE, "SOFT_DOWN_RULES"),
+    [SRC_REGION_CATCH_BOUNCE_RULES] = MARKED(SRC_FILE_BOUNCE, "CATCH_BOUNCE_RULES"),
     [SRC_REGION_AIR_HIT_RULES] = MARKED(SRC_FILE_BOUNCE, "AIR_HIT_RULES"),
     [SRC_REGION_GROUND_HIT_RULES] = MARKED(SRC_FILE_BOUNCE, "GROUND_HIT_RULES"),
     [SRC_REGION_PDS_RULES] = MARKED(SRC_FILE_PDS, "PDS_RULES"),
@@ -41,11 +45,37 @@ const char *src_region_path(SrcRegionId id)
     return src_files[src_regions[id].file].slash;
 }
 
+char *src_region_text(const char *root, SrcRegionId id)
+{
+    const SrcRegion *r = &src_regions[id];
+    if (!r->begin) return NULL;
+    char *path = util_path_join(root, src_region_path(id)), *text = util_read_text(path);
+    free(path);
+    if (!text) return NULL;
+    char begin[96], end[96];
+    snprintf(begin, sizeof begin, "/* %s */", r->begin);
+    snprintf(end, sizeof end, "/* %s */", r->end);
+    char *b = strstr(text, begin), *e = b ? strstr(b, end) : NULL, *out = NULL;
+    if (b && e) {
+        b += strlen(begin);
+        if (*b == '\n') b++;
+        while (e > b && e[-1] != '\n') e--; /* the end marker's own line is left out, with its indent */
+        out = util_xstrndup(b, e > b ? (size_t)(e - b) : 0);
+    }
+    free(text);
+    return out;
+}
+
 /* ---- a file's text with its row files spliced in ---- */
 
+static void map_push(SrcLineMap *map, int file, int line)
+{
+    if (!map) return;
+    SrcLineOrigin o = {file, line};
+    VEC_PUSH(map, o);
+}
 
-
-char *src_read_spliced(const char *root, const char *rel, StrList *included)
+char *src_read_spliced(const char *root, const char *rel, StrList *included, SrcLineMap *map)
 {
     char *path = util_path_join(root, rel), *text = util_read_text(path);
     free(path);
@@ -54,8 +84,11 @@ char *src_read_spliced(const char *root, const char *rel, StrList *included)
     size_t dir_len = dir_end ? (size_t)(dir_end - rel) + 1 : 0;
     StrBuf out;
     sb_init(&out);
+    if (map) *map = (SrcLineMap){0};
     const char *p = text;
+    int line = 0;
     while (*p) {
+        line++;
         const char *eol = strchr(p, '\n'), *next = eol ? eol + 1 : p + strlen(p);
         const char *q = p;
         while (*q == ' ' || *q == '\t') q++;
@@ -71,6 +104,12 @@ char *src_read_spliced(const char *root, const char *rel, StrList *included)
                 sb_puts(&out, inc);
                 if (*inc && inc[strlen(inc) - 1] != '\n') sb_putc(&out, '\n');
                 if (included) strlist_push(included, inc_rel);
+                if (map) {
+                    int k = 0;
+                    for (const char *c = inc; *c; c++)
+                        if (*c == '\n') map_push(map, (int)included->n, ++k);
+                    if (*inc && inc[strlen(inc) - 1] != '\n') map_push(map, (int)included->n, ++k);
+                }
                 free(inc);
                 free(inc_rel);
                 p = next;
@@ -79,6 +118,7 @@ char *src_read_spliced(const char *root, const char *rel, StrList *included)
             free(inc_rel);
         }
         sb_putn(&out, p, (size_t)(next - p));
+        if (eol || *p) map_push(map, 0, line);
         p = next;
     }
     free(text);

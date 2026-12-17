@@ -152,10 +152,12 @@ typedef struct LAUNCH_RULE {
 } LAUNCH_RULE;
 
 static const LAUNCH_RULE launch_rules[] = {
+	/* LAUNCH_RULES_BEGIN */
 	{ PL_KEN, ATCK_STAND_HK, 5.0f, 6.5f },	/* Ken 5HK */
 	{ PL_MORRIGAN, ATCK_STAND_HK, 5.0f, 6.5f },	/* Morrigan 5HK */
 	{ PL_AKUMA, 0x5c, 8.0f, 6.5f },	/* Akuma air Messatsu Gou Rasen, its last hit: fast enough to reach the wall from most of the screen */
 	{ PL_CAPTAIN_COMMANDO, 0x5d, 7.0f, 6.5f },	/* Captain Commando air 214HK, its last hit */
+	/* LAUNCH_RULES_END */
 } ;
 
 /* Hits that keep their data's launch (a reaction of BU_O: the same arc, the same KO throw) but end it
@@ -168,6 +170,7 @@ typedef struct SOFT_DOWN_RULE {
 } SOFT_DOWN_RULE;
 
 static const SOFT_DOWN_RULE soft_down_rules[] = {
+	/* SOFT_DOWN_RULES_BEGIN */
 	{ PL_STRIDER, 0x5d },	/* Strider Formation A, 236HK and the Gamma assist: pl05_at_formation_a_h, the bird (shl05_02 type 6) */
 	/* Morrigan Shadow Blade, ground and air, LP and HP: pl03_special_05..08 hit rows 0x30..0x35. The move's hits
 	   all share a reaction (BU_O) and any of them can be the last the opponent takes, so every row is listed. */
@@ -178,6 +181,7 @@ static const SOFT_DOWN_RULE soft_down_rules[] = {
 	{ PL_MORRIGAN, 0x34 },
 	{ PL_MORRIGAN, 0x35 },
 	{ PL_MORRIGAN, pl03_at_dsoul_h },	/* Morrigan 214HP, the 60 degree Diagonal Soul Fist, and the double's twin of her 236HP */
+	/* SOFT_DOWN_RULES_END */
 } ;
 
 /* Bounces that end in a hard knockdown: the victim cannot recover when it lands (ukemi_flag 0: no ground recovery,
@@ -192,7 +196,9 @@ typedef struct HARD_DOWN_RULE {
 } HARD_DOWN_RULE;
 
 static const HARD_DOWN_RULE hard_down_rules[] = {
+	/* HARD_DOWN_RULES_BEGIN */
 	{ PL_AKUMA, 0x5b, 12.0f },	/* Akuma Gou Shouryuuken follow-up 22HP (pl1e_at_fu_hp): slammed down at 12 dots a frame, bounced, then down hard */
+	/* HARD_DOWN_RULES_END */
 } ;
 
 /* What a hit does to an opponent in the air (air_hit_rules) or on the ground, standing or crouching
@@ -333,8 +339,10 @@ typedef struct CATCH_BOUNCE_RULE {
 } CATCH_BOUNCE_RULE;
 
 static const CATCH_BOUNCE_RULE catch_bounce_rules[] = {
+	/* CATCH_BOUNCE_RULES_BEGIN */
 	{ PL_MORRIGAN, pl03_at_throw_p, BOUNCE_PROP_GROUND, 8.00f, 0.0f, 0.0f },	/* Morrigan's ground punch throw (HP) */
 	{ PL_MORRIGAN, pl03_at_throw_k, BOUNCE_PROP_WALL  , 6.50f, 5.0f, 6.5f },	/* Morrigan's ground kick throw (HK): the grip's release */
+	/* CATCH_BOUNCE_RULES_END */
 } ;
 
 static void bounce_clear_motion( Uint8 work_no )

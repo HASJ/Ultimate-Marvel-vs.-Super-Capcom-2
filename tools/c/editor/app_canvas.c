@@ -959,21 +959,18 @@ static bool air_launch_get(App *app, int64_t atck_no, double *spd_x, double *spd
     static int n = -1;
     bool need_air = false;
     if (n < 0) {
-        char *path = util_path_join(app->repo_root, src_files[SRC_FILE_BOUNCE].slash);
-        FILE *f = fopen(path, "rb");
-        char line[1024];
-        bool in = false;
+        char *text = src_region_text(app->repo_root, SRC_REGION_LAUNCH_RULES); /* the rows between its markers */
         n = 0;
-        free(path);
-        while (f && fgets(line, sizeof line, f)) {
-            char a[64], b[64];
+        for (const char *p = text; p && *p; ) {
+            char line[1024], a[64], b[64];
             double x, y;
             int id;
-            if (!in) {
-                in = strstr(line, "LAUNCH_RULE launch_rules[]") != NULL;
-                continue;
-            }
-            if (line[0] == '}') break;
+            const char *eol = strchr(p, '\n');
+            size_t len = eol ? (size_t)(eol - p) : strlen(p);
+            if (len >= sizeof line) len = sizeof line - 1;
+            memcpy(line, p, len);
+            line[len] = '\0';
+            p = eol ? eol + 1 : p + strlen(p);
             if (n >= 64 || sscanf(line, " { %63[^, ] , %63[^, ] , %lf%*[fF] , %lf", a, b, &x, &y) != 4) continue;
             rules[n].pl_type = constants_char_sym_to_id(a, &id) ? id : (int)strtol(a, NULL, 0);
             rules[n].atck_no = constants_atck_name_to_id(b, &id) ? id : (int)strtol(b, NULL, 0);
@@ -981,7 +978,7 @@ static bool air_launch_get(App *app, int64_t atck_no, double *spd_x, double *spd
             rules[n].spd_y = y;
             n++;
         }
-        if (f) fclose(f);
+        free(text);
     }
     for (size_t i = 0; i < app->bounce_rules.n; i++) {
         const BounceRule *r = &app->bounce_rules.v[i];

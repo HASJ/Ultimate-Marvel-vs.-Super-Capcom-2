@@ -5,6 +5,7 @@
 
 #include "hit_audit.h"
 #include "test.h"
+#include "util.h"
 
 void suite_hit_audit(void);
 
@@ -30,6 +31,42 @@ static bool has_int(const HaInts *v, int64_t x)
     for (size_t i = 0; i < v->n; i++)
         if (v->v[i] == x) return true;
     return false;
+}
+
+/* A table whose rows are in a file of their own (`#include "rules/NAME.h"` inside its initializer) is found as if it were
+ * written in place, and each of its rows names the row file and its line there */
+static void write_at(const char *root, const char *rel, const char *text)
+{
+    char *path = util_path_join(root, rel), *dir = util_xstrdup(path), *cut = strrchr(dir, '/');
+    if (strrchr(dir, '\\') > cut) cut = strrchr(dir, '\\');
+    if (cut) {
+        *cut = '\0';
+        if (!util_mkdirs(dir)) util_die("cannot create %s", dir);
+    }
+    if (!util_write_bytes(path, text, strlen(text))) util_die("cannot write %s", path);
+    free(dir);
+    free(path);
+}
+
+static void test_a_table_with_its_rows_in_an_include(void)
+{
+    char *root = util_path_join(test_tmp(), "hit_audit_include");
+    write_at(root, "src/pl_bounce.c",
+             "typedef struct SOFT_DOWN_RULE {\n\tUint8 pl_type;\n\tUint8 atck_no;\n} SOFT_DOWN_RULE;\n"
+             "static const SOFT_DOWN_RULE soft_down_rules[] = {\n#include \"rules/soft_down_rules.h\"\n} ;\n");
+    write_at(root, "src/rules/soft_down_rules.h",
+             "\t/* SOFT_DOWN_RULES_BEGIN */\n\t{ PL_MORRIGAN, 0x30 },\n\t{ PL_MORRIGAN, 0x31 },\n\t/* SOFT_DOWN_RULES_END */\n");
+    HitAudit *a = hit_audit_new(root);
+    const HaItems *items = hit_audit_char(a, 0x03);
+    const HaItem *it = find(items, HA_TABLE, "soft_down_rules", NULL);
+    CHECK(it != NULL);
+    if (it) {
+        CHECK_STR_EQ(it->file, "src/rules/soft_down_rules.h");
+        CHECK_INT_EQ(it->line, 2);
+    }
+    CHECK_INT_EQ(hit_audit_row_effects(a, 0x03, 0x31) & (1u << HA_EFFECT_SOFT_DOWN), 1u << HA_EFFECT_SOFT_DOWN);
+    hit_audit_free(a);
+    free(root);
 }
 
 void suite_hit_audit(void)
@@ -143,4 +180,5 @@ void suite_hit_audit(void)
         free(conflicts);
     }
     hit_audit_free(a);
+    test_a_table_with_its_rows_in_an_include();
 }

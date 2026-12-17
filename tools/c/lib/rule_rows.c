@@ -136,7 +136,7 @@ bool rule_rows_read(const char *root, RuleTableId id, RuleRows *out)
 {
     *out = (RuleRows){0};
     const RuleTable *t = &rule_tables[id];
-    char *raw = src_read_spliced(root, src_files[t->head].slash, NULL);
+    char *raw = src_read_spliced(root, src_files[t->head].slash, NULL, NULL);
     if (!raw) return false;
     char *m = mask_text(raw);
     size_t open, close;
