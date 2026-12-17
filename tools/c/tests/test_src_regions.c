@@ -87,9 +87,6 @@ static void test_every_marker_is_in_its_file_once_and_in_order(void)
 
 static void test_the_unmarked_rows_have_their_pattern_in_their_file(void)
 {
-    char *bounce = read_text_of(src_region_path(SRC_REGION_BOUNCE_RULES_DECL));
-    CHECK(bounce && strstr(bounce, "bounce_rules"));
-    free(bounce);
     char *act = read_text_of(src_region_path(SRC_REGION_GAUGE_TBL));
     CHECK(act && strstr(act, "atck_gauge_tbl"));
     CHECK(act && strstr(act, "pl_gauge_add"));

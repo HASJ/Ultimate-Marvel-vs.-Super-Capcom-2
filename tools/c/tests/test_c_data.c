@@ -802,11 +802,11 @@ static void test_code_tables_and_savers(void)
         p = util_path_join(root, "src/pl_bounce.c");
         /* the rule with prop 0 is dropped, an empty comment becomes "<name> atck 0x<id>" */
         CHECK(file_equals(p,
-                          "int x;\nstatic const BOUNCE_RULE bounce_rules[] = {\n"
+                          "int x;\nstatic const BOUNCE_RULE bounce_rules[] = {\n/* BOUNCE_RULES_BEGIN */\n"
                           "\t{ PL_RYU            , ATCK_STAND_HP , 1, BOUNCE_PROP_GROUND      , 0, 1.25f },\t/* Ryu hp */\n"
                           "\t{ PL_MORRIGAN       , ATCK_STAND_HK , 0, BOUNCE_PROP_WALL_FORCED , 1, 0.75f },\t/* Morrigan atck 0x05 */\n"
                           "\t{ PL_RYU            , ATCK_CROUCH_MP, 1, BOUNCE_PROP_GROUND_FORCED, 0, 0.00f },\t/* Ryu atck 0x07 */\n"
-                          "};\nint y;\n"));
+                          "\t/* BOUNCE_RULES_END */\n};\nint y;\n"));
         free(p);
         cr.v[0].flags ^= 1;
         CHECK(c_data_save_cancel_rules(root, cr.v, cr.n));
@@ -1268,7 +1268,7 @@ static void test_hit_rule_notes_whole(void)
     long_note[300] = '\0';
     sb_init(&src);
     sb_printf(&src,
-              "int x;\nstatic const BOUNCE_RULE bounce_rules[] = {\n};\n"
+              "int x;\nstatic const BOUNCE_RULE bounce_rules[] = {\n/* BOUNCE_RULES_BEGIN */\n/* BOUNCE_RULES_END */\n};\n"
               "/* AIR_HIT_RULES_BEGIN */\n\t{ PL_RYU            , 0x04, 2, 2, 0xff, 0xff },\t/* %s */\n\t/* AIR_HIT_RULES_END */\n"
               "/* GROUND_HIT_RULES_BEGIN */\n\t{ PL_RYU            , 0x04, 2, 1, 0xff, 0xff },\t/* G%s */\n"
               "\t/* GROUND_HIT_RULES_END */\n",
@@ -1323,7 +1323,7 @@ static void test_comment_backslashes(void)
         "int x;\n/* CANCEL_RULES_BEGIN */\n/* CANCEL_RULES_END */\nint y;\n"
         "/* REVERSE_BEAT_BEGIN */\n/* REVERSE_BEAT_END */\nint z;\n";
     static const char *const bounce =
-        "int x;\nstatic const BOUNCE_RULE bounce_rules[] = {\n};\n"
+        "int x;\nstatic const BOUNCE_RULE bounce_rules[] = {\n/* BOUNCE_RULES_BEGIN */\n/* BOUNCE_RULES_END */\n};\n"
         "/* AIR_HIT_RULES_BEGIN */\n/* AIR_HIT_RULES_END */\n"
         "/* GROUND_HIT_RULES_BEGIN */\n/* GROUND_HIT_RULES_END */\nint y;\n";
     char *root = tmp_dir("comment_backslashes"), *mid;
@@ -1383,13 +1383,13 @@ static void test_comment_backslashes(void)
             CHECK_STR_EQ(back.v[0].air_note, TRICKY_COMMENT " air");
             CHECK_STR_EQ(back.v[0].ground_note, TRICKY_COMMENT " ground");
         }
-        mid = between(root, "src/pl_bounce.c", "int x;\nstatic const BOUNCE_RULE bounce_rules[] = {\n\t{ ",
+        mid = between(root, "src/pl_bounce.c", "int x;\nstatic const BOUNCE_RULE bounce_rules[] = {\n/* BOUNCE_RULES_BEGIN */\n\t{ ",
                       "\t/* GROUND_HIT_RULES_END */\nint y;\n");
         if (mid) {
             const char *hit = strstr(mid, "\n/* AIR_HIT_RULES_BEGIN */\n");
             CHECK(hit != NULL);
             /* the declaration, the two regions, and nothing else: each comment once, whole */
-            CHECK(strstr(mid, ",\t/* " TRICKY_COMMENT " */\n};\n") != NULL);
+            CHECK(strstr(mid, ",\t/* " TRICKY_COMMENT " */\n\t/* BOUNCE_RULES_END */\n};\n") != NULL);
             CHECK(strstr(mid, ",\t/* " TRICKY_COMMENT " air */\n\t/* AIR_HIT_RULES_END */\n") != NULL);
             CHECK(strstr(mid, ",\t/* " TRICKY_COMMENT " ground */\n") != NULL);
         }
@@ -1445,7 +1445,7 @@ static void test_comment_refused(void)
         "int x;\n/* CANCEL_RULES_BEGIN */\n/* CANCEL_RULES_END */\n/* REVERSE_BEAT_BEGIN */\n/* REVERSE_BEAT_END */\n"
         "/* CHAIN_RULES_BEGIN */\n/* CHAIN_RULES_END */\n/* NML_FROM_RULES_BEGIN */\n/* NML_FROM_RULES_END */\n";
     static const char *const bounce =
-        "int x;\nstatic const BOUNCE_RULE bounce_rules[] = {\n};\n"
+        "int x;\nstatic const BOUNCE_RULE bounce_rules[] = {\n/* BOUNCE_RULES_BEGIN */\n/* BOUNCE_RULES_END */\n};\n"
         "/* AIR_HIT_RULES_BEGIN */\n/* AIR_HIT_RULES_END */\n"
         "/* GROUND_HIT_RULES_BEGIN */\n/* GROUND_HIT_RULES_END */\n";
     static const char *const pds =

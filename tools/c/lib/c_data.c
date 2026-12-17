@@ -974,27 +974,21 @@ static int64_t py_int0(const char *s)
     return v;
 }
 
+static char *cd_file_region_body(const char *root, SrcRegionId region);
+
 void c_data_parse_bounce_rules(const char *root, BounceVec *out)
 {
     size_t mk = cd_mark();
-    char *path = cd_tmp(cd_join(root, src_region_path(SRC_REGION_BOUNCE_RULES_DECL)));
-    char *text;
-    PyReMatch *m;
+    char *body;
     StrList lines;
     PyRe *row_re = pyre_cached("\\{([^}]*)\\}\\s*,?\\s*(?:/\\*(.*?)\\*/)?", 0);
-    if (!util_file_exists(path)) {
+    /* bounce_rules[] between BOUNCE_RULES_BEGIN and BOUNCE_RULES_END; without that region there are no rules at all */
+    body = cd_file_region_body(root, SRC_REGION_BOUNCE_RULES);
+    if (!body) {
         cd_release(mk);
         return;
     }
-    text = cd_tmp(cd_read_source_or_die(path));
-    m = pyre_search(pyre_cached("static\\s+const\\s+BOUNCE_RULE\\s+bounce_rules\\s*\\[\\s*\\]\\s*=\\s*\\{(.*?)\\}\\s*;", PYRE_S), text, 0,
-                    PYRE_END);
-    if (!m) {
-        cd_release(mk);
-        return;
-    }
-    lines = util_py_splitlines(cd_grp(m, 1), false);
-    pyre_match_free(m);
+    lines = util_py_splitlines(body, false);
     for (size_t li = 0; li < lines.n; li++) {
         PyReMatch *rm = pyre_search(row_re, lines.v[li], 0, PYRE_END);
         StrList parts;
@@ -1037,11 +1031,9 @@ void c_data_parse_bounce_rules(const char *root, BounceVec *out)
     /* air_hit_rules and ground_hit_rules, each between its two marks: { character, hit row, level (0 light, 1 heavy,
        2 both), down, vector, power }, joined to the entry of its hit row */
     for (int ground = 0; ground < 2; ground++) {
-        m = pyre_search(pyre_cached(src_regions[ground ? SRC_REGION_GROUND_HIT_RULES : SRC_REGION_AIR_HIT_RULES].re1, PYRE_S),
-                        text, 0, PYRE_END);
-        if (!m) continue;
-        lines = util_py_splitlines(cd_grp(m, 1), false);
-        pyre_match_free(m);
+        body = cd_file_region_body(root, ground ? SRC_REGION_GROUND_HIT_RULES : SRC_REGION_AIR_HIT_RULES);
+        if (!body) continue;
+        lines = util_py_splitlines(body, false);
         for (size_t li = 0; li < lines.n; li++) {
             PyReMatch *rm = pyre_search(row_re, lines.v[li], 0, PYRE_END);
             StrList parts;
@@ -1178,23 +1170,31 @@ static void hit_row_put(StrBuf *body, const BounceRule *r, int level, const Boun
     sb_puts(body, " */\n");
 }
 
+/* The source files a save changes: each file read once, its regions replaced one after another in its text, and written
+   only when its text differs (a region in a file of its own is read and written alone) */
+typedef struct {
+    char *path, *orig, *text; /* owned by the cd_tmp mark */
+} CdFileEdit;
+
+static CdFileEdit *cd_edit_of(CdFileEdit *edits, size_t *n, const char *root, SrcRegionId region)
+{
+    char *path = cd_tmp(cd_join(root, src_region_path(region)));
+    for (size_t i = 0; i < *n; i++)
+        if (!strcmp(edits[i].path, path)) return &edits[i];
+    CdFileEdit *e = &edits[(*n)++];
+    e->path = path;
+    e->orig = util_file_exists(path) ? cd_tmp(cd_read_source_or_die(path)) : NULL;
+    e->text = e->orig;
+    return e;
+}
+
 bool c_data_save_bounce_rules(const char *root, const BounceRule *rules, size_t n)
 {
     size_t mk = cd_mark();
-    char *path = cd_tmp(cd_join(root, src_region_path(SRC_REGION_BOUNCE_RULES_DECL)));
-    char *text;
-    PyRe *re;
-    StrBuf body, tpl;
-    char *new_text;
-    size_t count = 0;
-    if (!util_file_exists(path)) {
-        cd_release(mk);
-        return false;
-    }
-    text = cd_tmp(cd_read_source_or_die(path));
-    re = pyre_cached("(static\\s+const\\s+BOUNCE_RULE\\s+bounce_rules\\s*\\[\\s*\\]\\s*=\\s*\\{)(.*?)(\\}\\s*;)", PYRE_S);
+    CdFileEdit edits[3];
+    size_t n_edits = 0, count = 0;
+    StrBuf body;
     sb_init(&body);
-    sb_putc(&body, '\n'); /* "\n".join([""] + lines + [""]): a newline before and after every rule */
     for (size_t i = 0; i < n; i++) {
         const BounceRule *r = &rules[i];
         const ConstChar *c;
@@ -1248,16 +1248,14 @@ bool c_data_save_bounce_rules(const char *root, const BounceRule *rules, size_t 
         sb_free(&prop_num);
         sb_free(&h);
     }
-    sb_init(&tpl);
-    sb_puts(&tpl, "\\g<1>");
-    cd_tpl_put(&tpl, body.s);
-    sb_puts(&tpl, "\\g<3>");
-    new_text = cd_tmp(pyre_subn(re, tpl.s, text, 1, &count));
-    sb_free(&tpl);
-    sb_free(&body);
-    if (count == 0) {
-        cd_release(mk);
-        return false;
+    {
+        CdFileEdit *e = cd_edit_of(edits, &n_edits, root, SRC_REGION_BOUNCE_RULES);
+        if (e->text) e->text = cd_replace_region(e->text, SRC_REGION_BOUNCE_RULES, body.s, &count);
+        sb_free(&body);
+        if (!e->text || count == 0) {
+            cd_release(mk);
+            return false;
+        }
     }
     /* air_hit_rules and ground_hit_rules, each between its two marks: a row for each version, one row when both
        versions are the same */
@@ -1277,15 +1275,20 @@ bool c_data_save_bounce_rules(const char *root, const BounceRule *rules, size_t 
             if (l->on) hit_row_put(&body, r, 0, l, note), n_rows++;
             if (h->on) hit_row_put(&body, r, 1, h, note), n_rows++;
         }
-        new_text = cd_replace_region(new_text, ground ? SRC_REGION_GROUND_HIT_RULES : SRC_REGION_AIR_HIT_RULES, body.s,
-                                     &count);
-        sb_free(&body);
-        if (count == 0 && n_rows) { /* a source without the table cannot keep the rows */
-            cd_release(mk);
-            return false;
+        {
+            SrcRegionId region = ground ? SRC_REGION_GROUND_HIT_RULES : SRC_REGION_AIR_HIT_RULES;
+            CdFileEdit *e = cd_edit_of(edits, &n_edits, root, region);
+            count = 0;
+            if (e->text) e->text = cd_replace_region(e->text, region, body.s, &count);
+            sb_free(&body);
+            if (count == 0 && n_rows) { /* a source without the table cannot keep the rows */
+                cd_release(mk);
+                return false;
+            }
         }
     }
-    cd_write_text(path, new_text);
+    for (size_t i = 0; i < n_edits; i++) /* nothing is written before every region has been found */
+        if (edits[i].text && strcmp(edits[i].text, edits[i].orig)) cd_write_text(edits[i].path, edits[i].text);
     cd_release(mk);
     return true;
 }

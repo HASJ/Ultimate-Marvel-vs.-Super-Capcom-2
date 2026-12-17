@@ -114,11 +114,13 @@ static const char sample_8_path[] = "src/pl_bounce.c";
 static const char sample_8_text[] =
     "int x;\n"
     "static const BOUNCE_RULE bounce_rules[] = {\n"
+    "/* BOUNCE_RULES_BEGIN */\n"
     "\t{ PL_RYU, ATCK_STAND_HP, 1, BOUNCE_PROP_GROUND, 0, 1.50f },\t/* Ryu hp */\n"
     "\t{ 3, 0x05, 0, BOUNCE_PROP_WALL_FORCED, 1, 0.75f },\n"
     "\t{ PL_KEN, ATCK_STAND_LP, 0, BOUNCE_PROP_NONE, 0, 2.0f },\t/* none */\n"
     "\t{ 1, 2 },\n"
     "\t{ PL_RYU, 0x7, 1, 2, 0, bad },\n"
+    "/* BOUNCE_RULES_END */\n"
     "};\n"
     "int y;\n";
 static const char sample_9_path[] = "src/pl_com.c";
