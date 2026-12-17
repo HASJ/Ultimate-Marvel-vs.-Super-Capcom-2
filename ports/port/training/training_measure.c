@@ -487,9 +487,19 @@ static void tm_observe(void) {
 /* MVC2_MEASURE_SHOT=n[,limit]: a measurement draws no frames (rd_discard), so a picture of a special move needs this. During the
    first special P1 performs in each job, every nth tick is drawn: with MVC2_SHOT=1,2,3,... those frames are shot_1.bmp, shot_2.bmp
    and so on, in order (the count of frames drawn, not of ticks); at most `limit` (default 40) in the whole run. The trace says which
-   tick each one is. */
+   tick each one is.
+   The setup token shot:<every>:<limit>[:<start tick>] gives a job its own (tm_shot_job): every nth tick, at most `limit` frames in
+   this job, from the start tick on (a probe's tick, counted from the input's first as the SHOT lines count it; a special's tick
+   in a job that is not a probe). The frame numbers go on from the job before (g_shot_count is the run's), so each job's files
+   are shot_<n>.bmp of its own: MVC2_SHOT lists them all, the game's screenshot (main_sdl.c shot_due) names a file by the
+   number of frames drawn since the run began and a number twice would overwrite it. A job without the token has the
+   environment's shots, as before. */
 static int g_shot_every;    /* n; 0 off */
-static int g_shot_limit = 40;
+static int g_shot_limit = 40;   /* the environment's limit, for the whole run */
+static int g_shot_env_every;    /* the environment's n */
+static int g_shot_cap;          /* the job stops drawing when g_shot_count reaches this: the run's limit, or the job's own on top of the count it began at */
+static int g_shot_start;        /* the first tick of the every-nth ticks drawn (a shot: token: its start tick, 1 by default); 0 for the environment's shots, which draw a probe's first tick and then every nth from its second, a special's first and then every nth */
+static const char* g_shot_job = ""; /* the move id of the job, for the SHOT lines */
 static int g_shot_count;    /* frames drawn so far */
 static int g_shot_next;     /* the coming tick is drawn */
 static int g_shot_in;       /* P1 was in a special on the last tick */
@@ -572,7 +582,49 @@ static void tm_shot_init(void) {
     if (v != NULL && strchr(v, ',') != NULL && atoi(strchr(v, ',') + 1) > 0) {
         g_shot_limit = atoi(strchr(v, ',') + 1);
     }
+    g_shot_env_every = g_shot_every;
+    g_shot_cap = g_shot_limit;
+    g_shot_start = 0;
     g_shot_count = g_shot_next = g_shot_in = g_shot_exec = g_shot_k = 0;
+}
+
+/* The shots of the job about to run (tm_measure_job): the setup's shot:<every>:<limit>[:<start>] or else the environment's.
+   tm_f5_check has already refused a malformed token. A job's own shots need MVC2_SHOT to list their numbers, or they are drawn
+   and not saved: that is an F5ERR line, not a silence. rd_discard goes back to 1 so that a job without shots draws nothing,
+   whatever the job before left it at. */
+static int tm_setup_has(const char* setup, const char* key);
+static void tm_f5_err(const TM_JOB* job, const char* what);
+static void tm_shot_job(const TM_JOB* job) {
+    const char* p = tm_setup_has(job->setup, "shot:") ? strstr(job->setup, "shot:") : NULL;
+    int every = 0, limit = 0, start = 0;
+
+    g_shot_job = job->move_id;
+    g_shot_every = g_shot_env_every;
+    g_shot_cap = g_shot_limit;
+    g_shot_start = 0;
+    while (p != NULL && p != job->setup && p[-1] != ',') {
+        p = strstr(p + 1, "shot:");
+    }
+    if (p != NULL && sscanf(p, "shot:%d:%d:%d", &every, &limit, &start) >= 2) {
+        g_shot_every = every;
+        g_shot_cap = g_shot_count + limit;
+        g_shot_start = start > 0 ? start : 1; /* the job's own shots count from its first tick: 1, 1 + n, 1 + 2n ... */
+        if (getenv("MVC2_SHOT") == NULL) {
+            tm_f5_err(job, "shot: MVC2_SHOT is not set, the frames are drawn and not saved");
+        }
+    }
+    g_shot_next = 0;
+    rd_discard = 1;
+}
+
+/* A probe's first input tick, drawn or not: the one tick tm_shot_observe does not decide, since it decides the tick after the one
+   that ran. Before, this tick was drawn without being counted, so each probe job's files ran one past its SHOT lines. */
+static void tm_shot_probe_first(void) {
+    g_shot_next = g_shot_every > 0 && (g_shot_start == 0 || g_shot_start == 1) && g_shot_count < g_shot_cap;
+    if (g_shot_next) {
+        g_shot_count++;
+        fprintf(tm_trace_out(), "SHOT %d probe_tick=1 job=%s\n", g_shot_count, g_shot_job);
+    }
 }
 
 static void tm_shot_observe(void) {
@@ -582,10 +634,12 @@ static void tm_shot_observe(void) {
     }
     p1 = &g_snap.fighters[g_p1_wn];
     if (g_probe_k >= 0) {
-        g_shot_next = g_probe_k % g_shot_every == 0 && g_shot_count < g_shot_limit;
+        /* the tick after the one that ran is tick k + 2 (the tick numbers of the SHOT lines count from the input's first, 1) */
+        g_shot_next = (g_shot_start > 0 ? g_probe_k + 2 >= g_shot_start && (g_probe_k + 2 - g_shot_start) % g_shot_every == 0
+                                        : g_probe_k % g_shot_every == 0) && g_shot_count < g_shot_cap;
         if (g_shot_next) {
             g_shot_count++;
-            fprintf(tm_trace_out(), "SHOT %d probe_tick=%d\n", g_shot_count, g_probe_k + 2);
+            fprintf(tm_trace_out(), "SHOT %d probe_tick=%d job=%s\n", g_shot_count, g_probe_k + 2, g_shot_job);
         }
         g_probe_k++;
         return;
@@ -598,11 +652,12 @@ static void tm_shot_observe(void) {
         } else {
             g_shot_k++;
         }
-        g_shot_next = g_shot_exec == 1 && g_shot_k % g_shot_every == 0 && g_shot_count < g_shot_limit;
+        g_shot_next = g_shot_exec == 1 && (g_shot_start > 0 ? g_shot_k + 1 >= g_shot_start && (g_shot_k + 1 - g_shot_start) % g_shot_every == 0
+                                                             : g_shot_k % g_shot_every == 0) && g_shot_count < g_shot_cap;
         if (g_shot_next) {
             g_shot_count++;
-            fprintf(tm_trace_out(), "SHOT %d special_tick=%d anim=%04x ano=%02x x=%.0f/%.0f y=%.0f\n", g_shot_count, g_shot_k + 1,
-                    (unsigned)p1->anim_no, (unsigned)p1->atck_no, p1->x, g_snap.fighters[g_p2_wn].x, p1->y);
+            fprintf(tm_trace_out(), "SHOT %d special_tick=%d anim=%04x ano=%02x x=%.0f/%.0f y=%.0f job=%s\n", g_shot_count, g_shot_k + 1,
+                    (unsigned)p1->anim_no, (unsigned)p1->atck_no, p1->x, g_snap.fighters[g_p2_wn].x, p1->y, g_shot_job);
         }
     } else {
         g_shot_in = 0;
@@ -1033,6 +1088,7 @@ static void tm_hold(int digit, uint32_t btn, int frames) {
 /* Parses "LP", "PP", "LP+HP", "any", "MP", "A1" ... into bits. *chain is set to 1 (MP) or 2 (MK): MvC2 has four attack buttons,
    so a medium normal is the light button pressed again during the light normal. A1 and A2 are the assist buttons: 236+A1 is
    the snapback (LP+LK and HP+HK tag, pl_change_ck). */
+static int g_buttons_bad; /* tm_buttons met a character that is not a button name */
 static uint32_t tm_buttons(const char* s, int hyper, int* chain) {
     uint32_t b = 0u;
     *chain = 0;
@@ -1098,6 +1154,9 @@ static uint32_t tm_buttons(const char* s, int hyper, int* chain) {
             b |= hyper ? (JVS_B4 | JVS_B5) : JVS_B4;
             s++;
         } else {
+            if (*s != ' ') {
+                g_buttons_bad = 1; /* a letter that is no button: tm_hold_parse refuses it, the input language elsewhere has always skipped it */
+            }
             s++;
         }
     }
@@ -1302,6 +1361,58 @@ static void tm_chain_press(int digit, uint32_t btn) {
     }
 }
 
+/* The token `h:<D>:<N>[:<buttons>]` of the input language (p starts with "h:"): the direction D (1 to 9, as in a motion) for N ticks
+   (1 to 3600), with the buttons down as well when they are given (`h:6:40:LP`: walk forward 40 ticks with LP held; tm_buttons'
+   names, `+` between them: `h:6:40:LP+LK`). Fills the direction, the ticks and the pad's buttons and returns 1; or returns 0 with the
+   reason in why: the form is not that, N is not a whole number in range, the buttons are empty or have a name that is none. */
+static int tm_hold_parse(const char* p, int hyper, int* digit, int* frames, uint32_t* btn, char* why, size_t whysize) {
+    char* end;
+    long n;
+    int chain = 0;
+
+    *btn = 0u;
+    if (p[2] < '1' || p[2] > '9' || p[3] != ':') {
+        snprintf(why, whysize, "h:<direction 1 to 9>:<ticks 1 to 3600>[:<buttons>]");
+        return 0;
+    }
+    n = strtol(p + 4, &end, 10);
+    if (end == p + 4 || n < 1 || n > 3600 || (*end != 0 && *end != ':' && *end != ' ')) {
+        snprintf(why, whysize, "h:%c:<ticks 1 to 3600, a whole number>[:<buttons>]", p[2]);
+        return 0;
+    }
+    while (*end == ' ') {
+        end++;
+    }
+    if (*end == ':') {
+        const char* names = end + 1;
+        g_buttons_bad = 0;
+        *btn = tm_buttons(names, hyper, &chain);
+        if (*names == 0 || *btn == 0u || g_buttons_bad) {
+            snprintf(why, whysize, "h:%c:%ld:<buttons: LP HP LK HK PP KK MP MK A1 A2 TAG1 TAG2 START Start, joined by +>", p[2], n);
+            return 0;
+        }
+    } else if (*end != 0) {
+        snprintf(why, whysize, "h:%c:%ld has something after the ticks that is not :<buttons>", p[2], n);
+        return 0;
+    }
+    *digit = p[2] - '0';
+    *frames = (int)n;
+    return 1;
+}
+
+/* An input token the harness refuses while it plays it (an on: / p2on: chain is refused when the job is read, with the reason in its
+   JOBERR line, and is not played again): an INPUTERR line in the results and in mvc2.log, and the pass goes on without it */
+static void tm_input_err(const char* tok, const char* why) {
+    if (g_rec != NULL) {
+        return;
+    }
+    if (g_out_f != NULL) {
+        fprintf(g_out_f, "INPUTERR %.40s %s\n", tok, why);
+        fflush(g_out_f);
+    }
+    host_log("INPUTERR %.40s %s", tok, why);
+}
+
 /* One token of an input spec: [charge]motion[+buttons], optional "air " / "j." prefix. Returns 0 if it is empty. */
 static int tm_run_token(const char* tok, int hyper, int charge_in_setup) {
     char buf[TM_SETUP], digits[16];
@@ -1322,15 +1433,22 @@ static int tm_run_token(const char* tok, int hyper, int charge_in_setup) {
         }
         return 1;
     }
-    if (strncmp(p, "h:", 2) == 0 && p[2] >= '1' && p[2] <= '9' && p[3] == ':') {
+    if (strncmp(p, "h:", 2) == 0) {
         /* "h:D:N" holds the direction D (1..9, as in a motion) for N frames with no button: a direction that must still be held
            when a move it started takes its input (Morrigan's air dash reads the stick when the dash itself begins, a few frames
            after the two punches that started it) */
         /* "h:D:N:BTN" holds the buttons BTN (PP, LP, ...) down as well: two punches kept down through a dash, to see that a held
-           button does not start the next one */
-        const char* colon = strchr(p + 4, ':');
-        int held_chain = 0;
-        tm_hold(p[2] - '0', colon ? tm_buttons(colon + 1, hyper, &held_chain) : 0u, atoi(p + 4));
+           button does not start the next one, or a walk with a button held (`h:6:40:LP`; the first of the N frames is the press,
+           so on the ground the normal it starts runs first and the walk goes on after it). A form that is not one of these is
+           refused, not cut (tm_hold_parse). */
+        char why[96];
+        int digit = 0, frames = 0;
+        uint32_t held = 0u;
+        if (!tm_hold_parse(p, hyper, &digit, &frames, &held, why, sizeof why)) {
+            tm_input_err(tok, why);
+            return 0;
+        }
+        tm_hold(digit, held, frames);
         return 1;
     }
     if (strncmp(p, "m:", 2) == 0 && p[2] >= '1' && p[2] <= '9' && p[3] == ':') {
@@ -1879,6 +1997,14 @@ static int tm_reset_and_setup(const TM_JOB* job, int far) {
         tm_tick(0u);
     }
     if (g_api->state() != MVC2_TRAINING_FIGHT || !g_have_snap) {
+        /* A pass that knocked out the last fighter (ko: with a hit that kills, with noheal) ends the round, and the game's round end
+           steps go on from there (src/s_play.c play_end, then the select); the reset above brings the fight back from the end
+           steps (dc_training_round_over, src/dc/training_api.c), and only from them. This is the case where the game had moved
+           on already, or the fight did not start for any other reason: the job is not run and says so. */
+        char what[192];
+        snprintf(what, sizeof what, "the fight is not running after the reset (training state %d): a round end (a knock-out) before this job cannot be undone",
+                 (int)g_api->state());
+        tm_f5_err(job, what);
         return 0;
     }
     tm_enter_form(setup);
@@ -2697,7 +2823,8 @@ static void tm_run_probe(const TM_JOB* job, TM_RESULT* res) {
     }
     training_dummy_reset_runtime(0);
     if (!tm_reset_and_setup(job, 0)) {
-        res->status = "TIMEOUT";
+        res->status = "NO_FIGHT"; /* the F5ERR line before it says why; not a timeout: nothing ran */
+        snprintf(res->note, sizeof res->note, "reset_failed");
         return;
     }
     tm_probe_state_apply(job, &noheal);
@@ -2820,7 +2947,7 @@ static void tm_run_probe(const TM_JOB* job, TM_RESULT* res) {
         }
     }
     g_probe_k = 0;
-    g_shot_next = g_shot_every > 0;
+    tm_shot_probe_first();
     tm_run_input(job->input, 0, 0);
     /* tail:<n> keeps the pass going until n ticks from the input's first (at most TM_TAIL_MAX; tm_f5_check refuses a longer one, so
        it is never cut here), calm or not: a glitch that shows after the hits (a ball left on a fighter, a fighter lost off
@@ -2847,6 +2974,9 @@ static void tm_run_probe(const TM_JOB* job, TM_RESULT* res) {
             }
         }
         fprintf(tm_trace_out(), "PROBE %s end ticks=%d vit2=%d\n", job->move_id, g_probe_k, g_snap.fighters[g_p2_wn].vital);
+    } else if (g_trace && !g_have_snap) {
+        /* the fight is over (a knock-out ended the round): no snapshot any more; the next job's reset brings the fight back */
+        fprintf(tm_trace_out(), "PROBE %s end round_over ticks=%d\n", job->move_id, g_probe_k);
     }
     g_probe_k = -1;
     g_on_n = 0;
@@ -3508,7 +3638,7 @@ static void tm_measure_job(const TM_JOB* job, TM_RESULT* res) {
     }
     g_shot_exec = 0;
     g_shot_in = 0;
-    g_shot_next = 0;
+    tm_shot_job(job);
     g_mash_waits = 0;
     g_air_low = 0;
     g_air_act = -1;
@@ -3727,6 +3857,15 @@ static int tm_f5_check(const char* setup, char* err, size_t errsize) {
                 snprintf(err, errsize, "setup %.40s: tail:<ticks 0 to %d>", tok, TM_TAIL_MAX);
                 return 0;
             }
+        } else if (strncmp(tok, "shot:", 5) == 0) {
+            np = tm_f5_split(tok + 5, part, 3);
+            if (np < 2 || !tm_f5_int(part[0], 1, 3600, &iv) || !tm_f5_int(part[1], 1, 9999, &iv2) || (np == 3 && !tm_f5_int(part[2], 1, 3600, &iv))) {
+                snprintf(err, errsize, "setup %.40s: shot:<every 1 to 3600>:<limit 1 to 9999>[:<start tick 1 to 3600>]", tok);
+                return 0;
+            }
+        } else if (strcmp(tok, "shot") == 0) {
+            snprintf(err, errsize, "setup %.40s: shot:<every>:<limit>[:<start tick>]", tok);
+            return 0;
         } else if (strncmp(tok, "ko", 2) == 0 && (tok[2] == 0 || tok[2] == ':')) {
             snprintf(err, errsize, "setup %.40s: ko:<side 1 or 2>:<partners knocked out 0 to 2>", tok);
             return 0;
@@ -3746,6 +3885,34 @@ static int tm_f5_check(const char* setup, char* err, size_t errsize) {
     if (nchains > 0 && !tm_setup_has(setup, "probe")) {
         snprintf(err, errsize, "setup: on: / p2on: need the probe token (only a probe pass reads them)");
         return 0;
+    }
+    return 1;
+}
+
+/* 1 when every `h:` token of a job's input is well formed (tm_hold_parse); else 0 with "input <token>: <the form>" in err, and the
+   job is refused whole, as a malformed setup token refuses it. The other tokens of the input language are not checked. */
+static int tm_input_check(const char* input, char* err, size_t errsize) {
+    char buf[TM_SETUP];
+    char* tok;
+    char* save = buf;
+
+    snprintf(buf, sizeof buf, "%s", input);
+    while (save != NULL) {
+        char why[96];
+        int digit, frames;
+        uint32_t held;
+        tok = save;
+        save = strchr(tok, ',');
+        if (save != NULL) {
+            *save++ = 0;
+        }
+        while (*tok == ' ') {
+            tok++;
+        }
+        if (strncmp(tok, "h:", 2) == 0 && !tm_hold_parse(tok, 0, &digit, &frames, &held, why, sizeof why)) {
+            snprintf(err, errsize, "input %.40s: %s", tok, why);
+            return 0;
+        }
     }
     return 1;
 }
@@ -3827,6 +3994,9 @@ static int tm_parse_jobs(const char* path, TM_JOB** out_jobs, int* out_n) {
         for (ji = 0; ji < n; ji++) {
             /* set here, not while reading: the array moves when it grows, and err points into the job's own errmsg */
             if (jobs[ji].err == NULL && !tm_f5_check(jobs[ji].setup, jobs[ji].errmsg, sizeof jobs[ji].errmsg)) {
+                jobs[ji].err = jobs[ji].errmsg;
+            }
+            if (jobs[ji].err == NULL && !tm_input_check(jobs[ji].input, jobs[ji].errmsg, sizeof jobs[ji].errmsg)) {
                 jobs[ji].err = jobs[ji].errmsg;
             }
         }

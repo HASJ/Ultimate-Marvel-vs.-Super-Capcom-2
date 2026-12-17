@@ -111,6 +111,17 @@ static int dc_training_reset_pending( void )
 	return tr_req || tr_place_pending ;
 }
 
+/* A round of the training that ended in a knock-out (the no-knock-out rule is off for a pass of the harness's noheal token) and has
+   not left the fight yet: the round's end steps (the end wait, the winner's pose, the fade, the exit) run in play_move (r_no_4 2),
+   and the exit sets r_no_4 3, which play_end takes on to the next stage of the game. Until then training_restart_host brings the
+   fight back as it does from the pause, so a reset is taken in these steps as it is in VS_FIGHT (training_host_frame). */
+static int dc_training_round_over( void )
+{
+	return Sys != NULL && Sys->home_mode == HOME_TRAINING && Sys->r_no_0 == 2 && Sys->r_no_1 == 1 && Sys->r_no_2 == 2 &&
+	       Sys->r_no_3 == 3 && Sys->r_no_4 == 2 && pause_work.pause_flag == 0 &&
+	       ( vs_sys_work.vs_st == VS_END_WAIT || vs_sys_work.vs_st == VS_WIN || vs_sys_work.vs_st == VS_BONUS || vs_sys_work.vs_st == VS_EXIT ) ;
+}
+
 static int dc_training_state( void )
 {
 	if( Sys == NULL || Sys->home_mode != HOME_TRAINING || Sys->r_no_0 != 2 ){
@@ -126,7 +137,7 @@ static int dc_training_state( void )
 
 static void dc_training_request_reset( int place, int swap )
 {
-	if( dc_training_state() != MVC2_TRAINING_FIGHT ) return ;
+	if( dc_training_state() != MVC2_TRAINING_FIGHT && !dc_training_round_over() ) return ;
 	if( dc_training_reset_pending() ) return ;
 	if( place < MVC2_TRAINING_PLACE_CENTER || place > MVC2_TRAINING_PLACE_RIGHT ) return ;
 	tr_req = place + 1 ;
@@ -187,7 +198,7 @@ int training_host_frame( void )
 		tr_turbo_bypass_host = 0 ;
 		return 0 ;
 	}
-	if( tr_req && vs_sys_work.vs_st == VS_FIGHT ){
+	if( tr_req && ( vs_sys_work.vs_st == VS_FIGHT || dc_training_round_over() ) ){
 		tr_place_pending = tr_req ;
 		tr_req = 0 ;
 		tr_seen_not_fight = 0 ;
@@ -1571,6 +1582,15 @@ static int dc_training_set_char_state( int side, int kind, int a, int b )
 	if( kind == MVC2_CS_EF_SET ){	/* the harness's effect trace: a list of ef_no, no fight needed (see tr_ef_set) */
 		return tr_ef_set( ( const char * )( intptr_t )a, ( char * )( intptr_t )b, MVC2_TR_WATCH_ERR ) ;
 	}
+	if( kind == MVC2_CS_TRAINING_KO ){
+		/* a = 1: the training's no-knock-out rule off (Sys->no_ko_flag 0: vital is not filled again after a hit, a fighter
+		   at 0 is knocked out and the round's KO path runs); a = 0: the rule on again, as training makes it. Before the
+		   point fighter is looked up: after a knock-out the round is over, there is no live fight, and the rule has to go
+		   back on all the same, or no later pass would be safe from a knock-out. */
+		if( Sys == NULL || Sys->home_mode != HOME_TRAINING ) return 0 ;
+		Sys->no_ko_flag = a ? 0 : 1 ;
+		return 1 ;
+	}
 	if( kind == MVC2_CS_KO ) return tr_ko_set( side, a ) ;	/* the harness's ko: token: the side's last a partners knocked out */
 	if( kind == MVC2_CS_POS ) return tr_pos_set( side, a ) ;	/* the harness's pos: token: the point at x = a / 100 */
 	if( kind == MVC2_CS_GAUGE ) return tr_gauge_set( side, a ) ;	/* the harness's gauge2: token */
@@ -1905,12 +1925,6 @@ static int dc_training_set_char_state( int side, int kind, int a, int b )
 		if( a > VITAL_MAX ) a = VITAL_MAX ;
 		w->vital_new = w->vital_red = w->combo_vital = w->combo_damage = ( Sint16 )a ;
 		w->vital_dm = 0 ;
-		return 1 ;
-	case MVC2_CS_TRAINING_KO :
-		/* a = 1: the training's no-knock-out rule off (Sys->no_ko_flag 0: vital is not filled again after a hit, a fighter
-		   at 0 is knocked out and the round's KO path runs); a = 0: the rule on again, as training makes it. */
-		if( Sys == NULL || Sys->home_mode != HOME_TRAINING ) return 0 ;
-		Sys->no_ko_flag = a ? 0 : 1 ;
 		return 1 ;
 	case MVC2_CS_RANDOM_SEED :
 		/* the game's random numbers from seed a, as a measurement's training reset starts them (src/dc/training_api.c
