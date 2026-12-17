@@ -15,7 +15,8 @@
      (act_st_set). env_test and the other env_ statics are caches of the environment, never reset.
    - The counter tag's statics (src/pl_tag.c): counter_tag_req, counter_tag_pos_req, counter_tag_used,
      counter_tag_out_pending, counter_tag_in_pos, counter_tag_from_left, counter_tag_left, counter_tag_freeze,
-     counter_tag_frozen_now, counter_tag_wait, counter_tag_keys_held, counter_tag_keys_kept: pl_counter_tag_reset_all,
+     counter_tag_freeze_len, counter_tag_freeze_invert, counter_tag_frozen_now, super_tag_old, counter_tag_wait,
+     counter_tag_keys_held, counter_tag_keys_kept: pl_counter_tag_reset_all,
      from pl_mod_round_reset (vs_round_init) and pl_mod_match_reset (pl_work_clear).
    - The active tag's and the assist's statics (src/pl_tag.c): double_assist_pending, active_tag_req, active_tag_return,
      active_tag_out_pending, was_actively_tagged_out, active_tag_no_retag, active_tag_combo_assist_used, and the

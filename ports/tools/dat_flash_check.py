@@ -45,7 +45,8 @@ def main():
     cases = {
         "flash": (hyper + f",w:20,{assist}", setup, ["2c", "1e", "2c"], [72, 144, 72]),
         "after_flash": (hyper + f",w:50,{assist}", setup, ["2c", "1e", "2c"], [72, 144, 72]),
-        "wrong_button": (hyper + f",w:20,{other}", setup, ["2c", "1e"], [72, 144]),
+        # The other assist button in a hyper combo is a super tag when a bar is left; two bars leave less than that here.
+        "wrong_button": (hyper + f",w:20,{other}", setup.replace("cs:37:3", "cs:37:2"), ["2c", "1e"], [72, 144]),
         "short_meter": (
             hyper.replace(f"65,{assist}", f"65,2{assist}", 1) + f",w:20,{assist}",
             setup.replace(f"cs:37:3,type1:{assist_types}", "cs:37:2,type1:0,0,0"),

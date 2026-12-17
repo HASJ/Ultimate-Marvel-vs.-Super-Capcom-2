@@ -84,7 +84,7 @@ logged at start-up.
 | `MVC2_GPUSTATS` | file or folder | the value | port |  | GPU renderer: a line a frame to this file |
 | `MVC2_GPUSTATS_DUMP` | list | the value | port |  | with MVC2_GPUSTATS: frames n,m,... whose translucent list is written to file.n.txt |
 | `MVC2_GPUSTATS_SYNC` | switch | number, not 0 | port |  | with MVC2_GPUSTATS: wait for each frame's GPU work; on when not 0 |
-| `MVC2_GRAV_TRACE` | switch | set and not 0 | game |  | logs the counter tag's gravity and wait lines (src/pl_tag.c, pl_team.c, shl2c_03.c) |
+| `MVC2_GRAV_TRACE` | switch | set and not 0 | game |  | logs the counter tag's gravity and wait lines, and the tag freeze, portrait and control lines of the counter tag and the super tag (src/pl_tag.c, pl_team.c, shl2c_03.c) |
 | `MVC2_GROUND_AIR_SURVEY` | file or folder | the value | tools |  | test_ground_air_survey: the folder to write the survey to |
 | `MVC2_GUARD_TRACE` | switch | set and not 0 | game | tests | logs the guard's lines (src/pl_main.c) |
 | `MVC2_HEADLESS` | switch | off for 0, off, no, false or empty; any other value on | port | tests | a test run with no frame count: the window hidden (same as --headless); 0, off, no or false are off, any other value on (before: set at all, so =0 turned it on) |

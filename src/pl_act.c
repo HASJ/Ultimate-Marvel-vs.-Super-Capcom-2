@@ -2042,6 +2042,7 @@ void pl_wait_com_ck( PLAYER_WORK *pl_w )
 		return ;
 	}
 	if( pl_counter_tag_ck( pl_w ) ) return ;
+	if( pl_super_tag_ck( pl_w ) ) return ;
 	pl_w->pl_tbl[TBL_COM_CK]( pl_w ) ;
 }
 

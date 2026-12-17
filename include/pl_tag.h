@@ -12,13 +12,24 @@ extern void pl_assist_extra_set( Uint8 pl_no, Uint8 team_idx, Sint8 assist_type 
 #define COUNTER_TAG_AWAY	20
 #define COUNTER_TAG_RUN		( COUNTER_TAG_TOTAL - COUNTER_TAG_FREEZE )	/* frames of play from the freeze's end to the control */
 #define COUNTER_TAG_WALK	( COUNTER_TAG_RUN - COUNTER_TAG_AWAY )
+/* The super tag's timing, in frames of play (the active tag from a hyper combo, partner off the screen): the whole-game
+   freeze (half the counter tag's, the colours not inverted), then the partner runs in from the screen edge, hittable,
+   with the same locks as the counter tag's partner; it has full control SUPER_TAG_RUN frames after the freeze. */
+#define SUPER_TAG_FREEZE	( COUNTER_TAG_FREEZE / 2 )
+#define SUPER_TAG_RUN		20
 extern Sint16 pl_counter_tag_left_get( const PLAYER_WORK *pl_w );
 extern int pl_counter_tag_invuln_ck( const PLAYER_WORK *pl_w );
 extern void pl_counter_tag_partner_frame( PLAYER_WORK *pl_w );
 extern int pl_active_tag_pending_ck( Uint8 pl_no );
 extern int pl_assist_slot_ok_ck( PLAYER_WORK *nw, int is_assist );
 extern int pl_active_tag_req_set( const PLAYER_WORK *pl_w, const PLAYER_WORK *nw );
+extern Uint8 pl_super_tag_ck( PLAYER_WORK *pl_w );
 extern void pl_active_tag_flash_input( const PLAYER_WORK *pl_w );
+extern int pl_tag_freeze_ck( void );
+extern int pl_counter_tag_invert_ck( void );
+/* Shows nw's life-bar face icon, enlarged, on nw's side of the screen for the given frames of the tag freeze, fading out at its end. */
+extern void pl_tag_portrait_show( PLAYER_WORK *nw, int frames );
+extern Uint32 gauge_icon_obj_get( int work_no );
 extern void pl_active_tag_apply( PLAYER_WORK *pl_w );
 extern int pl_counter_tag_ok_ck( PLAYER_WORK *nw );
 extern Sint16 pl_counter_tag_cost( void );

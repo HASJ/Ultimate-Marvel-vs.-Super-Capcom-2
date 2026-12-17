@@ -318,6 +318,15 @@ static void gauge_mark_set( int side, int no )
 }
 
 /*==============================================================*/
+/*			The object number of a player's face icon in		*/
+/*			obj_dm00 (the tags' portrait, pl_tag.c)				*/
+/*==============================================================*/
+Uint32 gauge_icon_obj_get( int work_no )
+{
+	return gauge_icon_obj_tbl[work_no % 6] ;
+}
+
+/*==============================================================*/
 /*			The icon in the gauge's frame						*/
 /*==============================================================*/
 static void gauge_icon_set( PLAYER_WORK *gw, int no )

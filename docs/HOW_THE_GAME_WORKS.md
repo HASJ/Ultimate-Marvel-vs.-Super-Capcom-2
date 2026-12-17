@@ -754,7 +754,19 @@ moved, `team_change_ck` (`src/pl_team.c`) carries out the requests:
   so a counter tag can carry the fighter out before the magnet takes it. The magnet remembers which point it was after
   on the frame of the hit (`work3`) and still takes that fighter (`shl2c_03_catch_ck`), so the magnets never vanish.
   The float or fall after the release is still `PL_CAUGHT` and allows no counter tag. A hit on a fighter after it
-  recovers is an ordinary hit, and a counter tag out of it is allowed.
+  recovers is an ordinary hit, and a counter tag out of it is allowed. The counter tag's freeze (`pl_counter_tag_frame`,
+  `src/pl_tag.c`) stops every fighter and the camera (`pl_tag_freeze_ck`, `src/pl_tag.c`, read by `all_work_move`,
+  `src/all_move.c`), inverts the screen's colours (`pl_counter_tag_invert_ck`, read by `game_disp`, `src/disp.c`) and shows
+  the incoming fighter's face icon enlarged (`pl_tag_portrait_show`, `src/pl_tag.c`), a work of list 11 that runs and is
+  drawn during the freeze.
+- **Super tag** (the mod's). An assist button pressed while the human point is in its hyper combo (`act_st` at `N_SUPER`)
+  and that partner is off the screen: `pl_super_tag_ck` (`src/pl_tag.c`), called from `pl_wait_com_ck` (`src/pl_act.c`), or,
+  for a press in the hyper combo's flash, where no fighter runs its command check, `pl_active_tag_flash_input`
+  (`src/pl_tag.c`, called from `game_stop_ck`, `src/all_move.c`). The request waits for `pl_active_tag_apply`, and
+  `change_super_tag` pays a bar, makes the partner the point as `change_active_tag` does and leaves the old point to finish
+  its hyper combo and leave as a tagged-out point. The partner enters through the counter tag's machinery
+  (`tag_partner_enter`, `src/pl_tag.c`): `N_CHANGE` with `change_type` 12 and `counter_tag_left` frames to go, but in view at
+  the edge, hittable and running, with a freeze of half the length and no colour inversion.
 - **Variable counter.** While guarding: back, down-back, down and an assist button, for one gauge level
   (`pl_vcounter_ck`). The partner appears and runs slot 19.
 - **Team hyper combo.** Both assist buttons together (`pl_v_combi_ck`). It takes as many partners as there are gauge
@@ -1859,7 +1871,7 @@ keyboard (the port never does): it reads the arrows, Enter and Esc as a pad's ke
 | the stage and camera | `src/stage.c`, `src/scr.c` |
 | fighter states | `src/pl_main.c`, `src/pl_act.c` |
 | commands, assists, the team changes | `src/pl_com.c`, `src/pl_team.c` |
-| the counter tag and the active tag (the mod) | `src/pl_tag.c`, `include/pl_tag.h` |
+| the counter tag, the active tag and the super tag (the mod) | `src/pl_tag.c`, `include/pl_tag.h` |
 | the pushblock, the Red Pushblock and the PBGC (the mod) | `src/pl_pbgc.c`, `include/pl_pbgc.h`; the guard acts that call them are in `src/pl_main.c` |
 | the hit stun, TECH and PBGC bars (the mod) | `src/ef12_bar.c`, `include/ef12_bar.h`; `ef12_disp`, `src/ef12.c` calls them |
 | a character | `src/s_plXX.c`, `include/plXX_def.h`, `src/shlXX_YY.c`, `src/plsXX_YY.c` |

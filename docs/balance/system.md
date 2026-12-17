@@ -84,6 +84,17 @@ The changes this mod has made to the rules every character plays by. What one ch
     - [x] A press during the point fighter's own super flash is kept until play resumes. The previous point must still be eligible when the flash ends (`pl_active_tag_flash_input`, `src/pl_tag.c`)
     - [x] Returning control costs another 50% meter (`change_active_tag`, `src/pl_tag.c`)
     - [x] The assist that gives control back stays vulnerable on screen for 4 seconds after reaching neutral, 2 seconds longer than an ordinary active tag (`pl_active_tag_out_frames`, `src/pl_tag.c`)
+  - [x] Super tag: pressing a partner's assist button in the middle of the point's hyper combo, while that partner is off the screen, brings the partner in as the point (`pl_super_tag_ck`, `src/pl_tag.c`, asked from `pl_wait_com_ck`, `src/pl_act.c`)
+    - [x] Costs 100%, on top of what the hyper combo cost: not possible with less (`SUPER_TAG_COST`, `change_super_tag`, `src/pl_tag.c`)
+    - [x] A press during the hyper combo's own flash is kept until play resumes, as for a Delayed Assist Tag (`pl_active_tag_flash_input`, `src/pl_tag.c`). A dead partner's button calls the other partner. Both assist buttons together are the team hyper combo's, not a super tag
+    - [x] The point has to be free as for an active tag (not while the opponent is in the flying screen) and in a hyper combo of its own, not a team hyper combo. The partner has to be alive, off the screen, not waiting out an assist or tag lockout, not already called, and not actively tagged out in the same combo (`super_tag_ok`, `src/pl_tag.c`). A partner already on the screen as an assist is an active tag, as before
+    - [x] The whole game freezes for 6 frames (`SUPER_TAG_FREEZE`, `include/pl_tag.h`: half the counter tag's) with the camera still and the screen's colours not inverted. Buttons pressed during the freeze are kept as in the counter tag's. The incoming fighter's portrait shows during the freeze (see the counter tag's entry)
+    - [x] The partner then runs in from the screen edge behind the point, in view, with its dash animation at twice its walking speed (`SUPER_TAG_RUN_SPEED`, `src/pl_tag.c`), and has full control standing 20 frames after the freeze (`SUPER_TAG_RUN`, `include/pl_tag.h`). It reuses the counter tag's entry (`tag_partner_enter`, `act_change_counter_tag`, `pl_counter_tag_partner_frame`, `src/pl_tag.c`)
+      - [x] It can be hit, thrown and pushed from the first frame: the counter tag's invulnerability does not apply (`pl_counter_tag_invuln_ck`, `src/pl_tag.c`). A hit ends the lock
+      - [x] Until the control it cannot attack, use specials, throw or call partners. It may block, jump and super jump, which end the run
+      - [x] The camera stays on the old point while the partner runs in
+    - [x] The old point finishes its hyper combo as a non-point, then stays on the screen vulnerable for 2 seconds after reaching neutral and leaves, locked out for 2 more seconds, as after an active tag (`change_super_tag`, `src/pl_tag.c`). It cannot be actively tagged back in the same combo. No Delayed Assist Tag return is offered. The combo count goes on with the new point
+    - [x] It does not use up the counter tag's once-a-match allowance for the partner and does not start the counter tag's wait. The entry spark is the active tag's blue
 
 ## Counter-tag
 
@@ -102,6 +113,7 @@ The changes this mod has made to the rules every character plays by. What one ch
 - [x] The entry, counted from the activation (`COUNTER_TAG_*`, `include/pl_tag.h`)
   - [x] Frames 0 to 12: the whole game freezes with the screen's colours inverted. The camera stands still
     - Buttons pressed during the freeze are kept (the stick is not) and come out on the first frame after it, so the attacker's next chain link, special or jump cancel still happens. A button held through the freeze is not counted twice
+    - The incoming fighter's portrait (its life-bar face icon, enlarged) shows on its player's side of the screen for the freeze and fades out over its last frames (`pl_tag_portrait_show`, `src/pl_tag.c`; the icon's object is `gauge_icon_obj_get`, `src/gauge.c`). The super tag shows it too
   - [x] Frames 13 to 32: the partner is away, off the screen behind the point, hidden, and it cannot be hit, thrown or pushed
   - [x] Frames 33 to 49: it walks in from the edge of the screen with its forward dash animation at its own walking speed, and stops about a body width short of the opponent's point. The air entries fall in: from 192 dots to 140 at the incoming height, from 320 to 270 at super jump height
     - It may block, jump and super jump (the air entries: air guard only), and nothing else

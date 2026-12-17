@@ -252,7 +252,7 @@ const HOST_ENV_ROW host_env_rows[] = {
     ROW("MVC2_KEN_DASH_GAUGE", BOOL, NOT0, GAME, PL | TS, "src/s_pl27.c: Ken's side starts with a full gauge (5 levels, 720 points); only with MVC2_FRAMES"),
     ROW("MVC2_RBEAT_TRACE", BOOL, NOT0, GAME, TS, "logs RBEAT lines of the reverse beat (src/pl_act.c, pl_dmg.c)"),
     ROW("MVC2_SPLAT_TRACE", BOOL, NOT0, GAME, 0, "logs a WALLSPLAT line for each step of a wall splat (src/pl_bounce.c)"),
-    ROW("MVC2_GRAV_TRACE", BOOL, NOT0, GAME, 0, "logs the counter tag's gravity and wait lines (src/pl_tag.c, pl_team.c, shl2c_03.c)"),
+    ROW("MVC2_GRAV_TRACE", BOOL, NOT0, GAME, 0, "logs the counter tag's gravity and wait lines, and the tag freeze, portrait and control lines of the counter tag and the super tag (src/pl_tag.c, pl_team.c, shl2c_03.c)"),
     ROW("MVC2_GUARD_TRACE", BOOL, NOT0, GAME, TS, "logs the guard's lines (src/pl_main.c)"),
     ROW("MVC2_PB_TRACE", BOOL, NOT0, GAME, 0, "logs a PUSHBLOCK line when a pushblock starts (src/pl_pbgc.c)"),
     ROW("MVC2_HOP_TRACE", BOOL, NOT0, GAME, TS, "logs a hop line a frame (src/pl_sub.c): the jump measurement"),
