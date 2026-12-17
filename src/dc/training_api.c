@@ -1082,7 +1082,7 @@ static int tr_fight_or_held( void )
    six player works, of a work's own local work (tlocal) and of the game's globals, read each tick and printed as one line.
    MVC2_CS_WATCH_SET gives the list (a = the text, b = a buffer for the errors, one line each), MVC2_CS_WATCH_LINE has the
    line written (a = the buffer, b = its size). The port and this patch are both 32 bit programs, so the two addresses go
-   through the two ints of set_char_state / get_char_state. Reads only; nothing here changes the game. */
+   through the two ints of set_char_state / get_char_state. The watch reads only; tr_watch_write below is the one writer. */
 #define TRW_MAX 64	/* items in a list */
 #define TRW_NAME 32	/* the item's text, who and field */
 enum { TRW_S, TRW_U, TRW_F, TRW_P, TRW_G } ;	/* signed, unsigned, float, a pointer to a work, a global */
@@ -1141,6 +1141,9 @@ static const TR_WATCH_FIELD tr_watch_fields[] = {
 	TRW_AUTO( team_ng_timer ), TRW_AUTO( push_ng_timer ), TRW_AUTO( guard_ng_timer ), TRW_AUTO( cancel_timer ),
 	TRW_AUTO( atck_plus_timer ), TRW_AUTO( def_plus_timer ), TRW_AUTO( speed_up_timer ), TRW_AUTO( speed_plus_timer ),
 	TRW_AUTO( stop_move_flag ), TRW_AUTO( stop_move_timer ), TRW_AUTO( partner_no ), TRW_AUTO( change_req ),
+	/* the computer's player (em_play, src/em_play.c): a set: token sets cpu_flag to hand a side to it */
+	TRW_AUTO( cpu_flag ), TRW_AUTO( cpu_routine_1 ), TRW_AUTO( cpu_routine_2 ), TRW_AUTO( cpu_routine_3 ), TRW_AUTO( cpu_cmd ),
+	TRW_AUTO( cpu_cmd_old ), TRW_AUTO( cpu_lv ), TRW_AUTO( cpu_lock_flag ), TRW_AUTO( cpu_ev_lv ),
 	/* the one local-work field the spec names: Wolverine's (character 07) */
 	{ "hold_st", offsetof( PL07_LOCAL_W, hold_st ), sizeof( ( ( PL07_LOCAL_W * )0 )->hold_st ), TRW_S, TRW_LOCAL },
 } ;
@@ -1342,6 +1345,92 @@ static int tr_watch_line( char *buf, int cap )
 		}
 	}
 	return n < cap ? n : cap - 1 ;
+}
+
+/* The harness's set: / seton: tokens (MVC2_CS_WATCH_WRITE): one field the watch can name, written with the value of a text. The item
+   goes through tr_watch_parse, so it is the watch's own syntax and table; the value is cut to the field's size and signedness (a
+   value past 32 bits is refused). Refused: the globals and the pointers to a work (a field the game follows). With rq->check the
+   item and the value are only tested, which needs no fight. */
+static int tr_write_value( const char *s, int is_float, double *fv, long long *iv )
+{
+	int neg = 0, hex = 0 ;
+	unsigned long long u = 0 ;
+	int digits = 0 ;
+
+	if( is_float ){
+		/* a decimal: sign, digits, one point, digits; no exponent, no hex, no inf */
+		const char *p = s ;
+		double v = 0.0, frac = 0.1 ;
+		int point = 0 ;
+		if( *p == '-' || *p == '+' ){ neg = *p == '-' ; p ++ ; }
+		for( ; *p ; p ++ ){
+			if( *p >= '0' && *p <= '9' ){
+				digits ++ ;
+				if( point ){ v += ( *p - '0' ) * frac ; frac *= 0.1 ; }
+				else v = v * 10.0 + ( *p - '0' ) ;
+			} else if( *p == '.' && !point ) point = 1 ;
+			else return 0 ;
+		}
+		if( !digits || v > 1.0e30 ) return 0 ;
+		*fv = neg ? -v : v ;
+		return 1 ;
+	}
+	if( *s == '-' || *s == '+' ){ neg = *s == '-' ; s ++ ; }
+	if( s[0] == '0' && ( s[1] == 'x' || s[1] == 'X' ) ){ hex = 1 ; s += 2 ; }
+	for( ; *s ; s ++ ){
+		int d ;
+		if( *s >= '0' && *s <= '9' ) d = *s - '0' ;
+		else if( hex && ( ( *s | 0x20 ) >= 'a' && ( *s | 0x20 ) <= 'f' ) ) d = ( *s | 0x20 ) - 'a' + 10 ;
+		else return 0 ;
+		if( u > 0x0fffffffffffffffULL ) return 0 ;
+		u = u * ( hex ? 16 : 10 ) + d ;
+		digits ++ ;
+	}
+	if( !digits ) return 0 ;
+	if( neg ? u > 0x80000000ULL : u > 0xffffffffULL ) return -1 ;	/* past 32 bits */
+	*iv = neg ? -( long long )u : ( long long )u ;
+	return 1 ;
+}
+
+static int tr_watch_write( MVC2_TR_WRITE *rq )
+{
+	TR_WATCH_ITEM it ;
+	const char *msg = NULL ;
+	double fv = 0.0 ;
+	long long iv = 0 ;
+	int r ;
+	PLAYER_WORK *w ;
+	Uint8 *base ;
+
+	if( rq == NULL ) return 0 ;
+	rq->item[sizeof rq->item - 1] = 0 ;
+	rq->value[sizeof rq->value - 1] = 0 ;
+	rq->err[0] = 0 ;
+	if( !tr_watch_parse( rq->item, &it, rq->err, sizeof rq->err ) ) return 0 ;
+	if( it.type == TRW_G ){ tr_watch_err( rq->err, sizeof rq->err, "cannot write a global", rq->item ) ; return 0 ; }
+	if( it.type == TRW_P ){ tr_watch_err( rq->err, sizeof rq->err, "cannot write a work pointer", rq->item ) ; return 0 ; }
+	r = tr_write_value( rq->value, it.type == TRW_F, &fv, &iv ) ;
+	if( r == 0 ) msg = it.type == TRW_F ? "a float field takes a decimal (-1.5)" : "the value is a whole number, decimal or 0x hex" ;
+	if( r < 0 ) msg = "the value is past 32 bits" ;
+	if( msg != NULL ){
+		strcpy( rq->err, msg ) ;
+		return 0 ;
+	}
+	if( rq->check ) return 1 ;
+	if( !tr_fight_or_held() ){ strcpy( rq->err, "no fight is running" ) ; return 0 ; }
+	{
+		static const Uint8 slot[6][2] = { { 0, 0 }, { 1, 0 }, { 0, 1 }, { 0, 2 }, { 1, 1 }, { 1, 2 } } ;
+		w = vs_sys_work.team_w[slot[it.who][0]][slot[it.who][1]] ;
+	}
+	if( w == NULL ){ strcpy( rq->err, "no fighter in that team slot" ) ; return 0 ; }
+	base = ( Uint8 * )w + ( it.base == TRW_LOCAL ? offsetof( PLAYER_WORK, tlocal ) : 0 ) + it.ofs ;
+	if( it.type == TRW_F ){
+		float f = ( float )fv ;
+		memcpy( base, &f, sizeof f ) ;
+	} else if( it.size == 1 ){ Uint8 v = ( Uint8 )iv ; memcpy( base, &v, 1 ) ; }
+	else if( it.size == 2 ){ Uint16 v = ( Uint16 )iv ; memcpy( base, &v, 2 ) ; }
+	else { Uint32 v = ( Uint32 )iv ; memcpy( base, &v, 4 ) ; }
+	return 1 ;
 }
 
 /* The measuring harness's setup tokens for state its probe cannot set (fillworks:, ko:, pos:, gauge2:, vit1b: and the like,
@@ -1578,6 +1667,9 @@ static int dc_training_set_char_state( int side, int kind, int a, int b )
 
 	if( kind == MVC2_CS_WATCH_SET ){	/* the harness's field watch: a list of fields, no fight needed (see tr_watch_set) */
 		return tr_watch_set( ( const char * )( intptr_t )a, ( char * )( intptr_t )b, MVC2_TR_WATCH_ERR ) ;
+	}
+	if( kind == MVC2_CS_WATCH_WRITE ){	/* the harness's set: / seton: tokens: one field written (see tr_watch_write) */
+		return tr_watch_write( ( MVC2_TR_WRITE * )( intptr_t )a ) ;
 	}
 	if( kind == MVC2_CS_EF_SET ){	/* the harness's effect trace: a list of ef_no, no fight needed (see tr_ef_set) */
 		return tr_ef_set( ( const char * )( intptr_t )a, ( char * )( intptr_t )b, MVC2_TR_WATCH_ERR ) ;

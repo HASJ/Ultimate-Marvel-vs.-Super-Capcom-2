@@ -546,13 +546,25 @@ static int g_dash_gap;
    chain gives the ticks the same text gives as a job's input; the direction keys are kept as "forward" / "back" (TM_REL_*) and
    resolved on the tick they are played, against the owner's facing. tm_tick then watches for the events (tm_on_detect, on the
    snapshot the last tick left) and plays the chains that fired (tm_on_play), ORed onto P1's pad or, for P2, in place of it. */
-#define TM_ON_MAX 16     /* chains in one setup */
+#define TM_ON_MAX 16     /* chains in one setup (the seton: tokens count among them) */
 #define TM_ON_TICKS 4096 /* ticks in one chain (a [HP] hold alone is 100) */
 #define TM_REL_FWD  0x01000000u
 #define TM_REL_BACK 0x02000000u
 enum { TM_EV_HIT, TM_EV_GUARD, TM_EV_RELEASE, TM_EV_WAKE, TM_EV_LAND, TM_EV_FLASHEND, TM_EV_PREV, TM_EV_N };
+/* setup tokens set:<tick>:<item>:<value>[:<len>] and seton:<event>:<delay>:<item>:<value>[:<len>], probe jobs only: a write into a
+   field of a fighter (<item> as the field watch names it, <who>.<field> or the raw <who>.w+<hex>:<1|2|4>; the patch's
+   MVC2_CS_WATCH_WRITE does it), made on probe tick <tick>, or <delay> ticks after the event, and again each tick for <len> ticks
+   (0: to the pass's end). A seton: is a TM_ON of owner 2 that plays no pad: tm_on_detect fires it as it fires a chain. */
+#define TM_SET_MAX 32
+#define TM_SET_LEN_MAX 3600
+typedef struct TM_SET {
+    int  at, len;              /* the probe tick (set: only); the ticks written (0: to the pass's end) */
+    char item[32], value[32];  /* as MVC2_TR_WRITE */
+    char text[40];             /* the token's head, for the trace */
+} TM_SET;
 typedef struct TM_ON {
-    int      owner;            /* 0: P1's pad, 1: P2's */
+    int      owner;            /* 0: P1's pad, 1: P2's, 2: a seton: write (set) */
+    TM_SET   set;              /* owner 2: what is written */
     int      ev, fighter, occ; /* the event; the side it is read on (0 P1, 1 P2; -1 for flashend and prev); the nth time it happens */
     int      delay;            /* ticks after the event the chain's first tick is played (0: the very next tick) */
     char     text[24];         /* the event as written (hit#2, land2, guard1), for the trace */
@@ -564,7 +576,13 @@ typedef struct TM_ON {
 } TM_ON;
 static TM_ON g_on[TM_ON_MAX];
 static int   g_on_n;
-static int   g_on_bypass;      /* a p2on chain took P2's pad from the dummy on this tick (set_dummy_bypass), given back after it */
+static TM_SET g_set[TM_SET_MAX]; /* the set: tokens of the job being measured */
+static int   g_set_n;
+static int   g_on_due[TM_ON_MAX]; /* the seton: writes tm_on_play has due on this tick (an index into g_on), with whether it is the first and the last */
+static int   g_on_due_first[TM_ON_MAX], g_on_due_last[TM_ON_MAX];
+static int   g_on_due_n;
+static int   g_set_err_done;      /* a write the game refused is reported once for the job (SETERR) */
+static int   g_on_bypass;     /* a p2on chain took P2's pad from the dummy on this tick (set_dummy_bypass), given back after it */
 static int   g_on_cnt[TM_EV_N][2]; /* how often each event has happened, per side, since the pass's first tick */
 static struct {
     int   init;
@@ -807,6 +825,16 @@ static void tm_on_play(uint32_t* p1, uint32_t* p2, int* p2_on) {
             c->wait--;
             continue;
         }
+        if (c->owner == 2) { /* a seton: write: due on this tick, made by tm_set_apply just before the game runs it */
+            g_on_due[g_on_due_n] = i;
+            g_on_due_first[g_on_due_n] = c->pos == 0;
+            g_on_due_last[g_on_due_n] = c->set.len > 0 && c->pos == c->n - 1;
+            g_on_due_n++;
+            if (++c->pos >= c->n) {
+                c->playing = 0;
+            }
+            continue;
+        }
         raw = c->bits[c->pos];
         bits = tm_on_resolve(raw, c->owner);
         if (c->owner == 0) {
@@ -832,12 +860,72 @@ static void tm_on_play(uint32_t* p1, uint32_t* p2, int* p2_on) {
     }
 }
 
+/* One write of a set: / seton: token, made now (before the game runs the tick: tm_tick calls this just before host_set_input), on
+   the field the patch names (MVC2_CS_WATCH_WRITE). The trace gets `SET k=<probe tick> <item>=<value>` on the first tick of the
+   token's writes and on the last (the same line when len is 1; a len 0 hold has only the first), and a seton: write's first one
+   is led by `ON set <event> k=<the event's tick> write k=<this tick>`. k is g_probe_k as the trace's P1 / P2 / W lines have it
+   after the tick before: the write comes after the lines of k and before the game's tick k+1, so the lines of k+1 are the first
+   that show it. A write the game refuses is a SETERR line in the results and in mvc2.log, once for the job, and in the trace. */
+static const char* g_set_job = "";
+static void tm_set_write(const TM_SET* s, int first, int last, const char* evtext, int ev_k) {
+    MVC2_TR_WRITE rq;
+    int ok = 0;
+
+    memset(&rq, 0, sizeof rq);
+    snprintf(rq.item, sizeof rq.item, "%s", s->item);
+    snprintf(rq.value, sizeof rq.value, "%s", s->value);
+    if (g_api != NULL && g_api->set_char_state != NULL) {
+        ok = g_api->set_char_state(0, MVC2_CS_WATCH_WRITE, (int)(intptr_t)&rq, 0);
+    }
+    if (ok) {
+        if (g_trace && (first || last)) {
+            if (first && evtext != NULL) {
+                fprintf(tm_trace_out(), "ON set %s k=%d write k=%d\n", evtext, ev_k, g_probe_k);
+            }
+            fprintf(tm_trace_out(), "SET k=%d %s=%s\n", g_probe_k, s->item, s->value);
+        }
+        return;
+    }
+    if (g_trace) {
+        fprintf(tm_trace_out(), "SETERR k=%d %s=%s %s\n", g_probe_k, s->item, s->value, rq.err[0] ? rq.err : "the patch has no field write");
+    }
+    if (!g_set_err_done) {
+        g_set_err_done = 1;
+        if (g_out_f != NULL) {
+            fprintf(g_out_f, "SETERR %s k=%d %s=%s %s\n", g_set_job, g_probe_k, s->item, s->value, rq.err[0] ? rq.err : "the patch has no field write");
+            fflush(g_out_f);
+        }
+        host_log("SETERR %s k=%d %s=%s %s", g_set_job, g_probe_k, s->item, s->value, rq.err[0] ? rq.err : "the patch has no field write");
+    }
+}
+
+/* the writes of this tick: the set: tokens whose ticks include g_probe_k, and the seton: writes tm_on_play has due */
+static void tm_set_apply(void) {
+    int i;
+
+    if (g_probe_k < 0 || !g_have_snap) {
+        return;
+    }
+    for (i = 0; i < g_set_n; i++) {
+        const TM_SET* s = &g_set[i];
+        if (g_probe_k >= s->at && (s->len == 0 || g_probe_k < s->at + s->len)) {
+            tm_set_write(s, g_probe_k == s->at, s->len > 0 && g_probe_k == s->at + s->len - 1, NULL, 0);
+        }
+    }
+    for (i = 0; i < g_on_due_n; i++) {
+        const TM_ON* c = &g_on[g_on_due[i]];
+        tm_set_write(&c->set, g_on_due_first[i], g_on_due_last[i], c->text, c->ev_k);
+    }
+    g_on_due_n = 0;
+}
+
 /* The pass must go on: a chain is playing, or one still waits for its event (the pass is cut at TM_PASS_FRAMES_HYPER ticks after
-   the input then, and the chains that never fired print `ON <owner> <event> never`) */
+   the input then, and the chains that never fired print `ON <owner> <event> never`). A seton: write that plays on without end (len 0)
+   does not hold the pass: only an event it still waits for does. */
 static int tm_on_live(int f) {
     int i, pending = 0;
     for (i = 0; i < g_on_n; i++) {
-        if (g_on[i].playing) {
+        if (g_on[i].playing && (g_on[i].owner != 2 || g_on[i].set.len > 0)) {
             return 1;
         }
         pending |= !g_on[i].fired;
@@ -880,6 +968,7 @@ static void tm_tick(uint32_t p1_bits) {
             g_onhit_k++;
         }
     }
+    g_on_due_n = 0;
     if (g_on_n > 0 && g_probe_k >= 0 && g_have_snap) {
         uint32_t on_p1 = 0u;
         tm_on_detect();
@@ -967,6 +1056,7 @@ static void tm_tick(uint32_t p1_bits) {
             g_api->set_dummy_bypass(g_p2at_n > 0 || training_dummy_bypass_active()); /* as it was without the token */
         }
     }
+    tm_set_apply(); /* the set: / seton: writes: after everything above, just before the game runs the tick */
     host_set_input(&in);
     if (g_api != NULL && g_api->set_turbo_bypass != NULL) {
         g_api->set_turbo_bypass(1); /* one displayed frame is one game tick (no speed-rate catch-up) */
@@ -1598,39 +1688,18 @@ static int tm_on_expand(const char* chain, char* err, size_t errsize) {
     return ok;
 }
 
-/* One on: / p2on: token (tok starts with "on:" or "p2on:"): fills *c when it is not NULL, which the check of a setup does not.
-   Returns 0 with the reason in err when the token is not on:<event>:<delay>:<chain>, the event is not one of hit, guard, release,
-   wake, land, flashend, prev (hit, guard, release, wake, land take a fighter 1 or 2 and #<n>, the nth time, after the name), the
-   delay is not 0 to 3600, or the chain does not expand (tm_on_expand) into at least one tick with a key down. */
 static int tm_f5_int(const char* s, long lo, long hi, long* out); /* below, with the token checks */
-static int tm_on_parse(const char* tok, TM_ON* c, char* err, size_t errsize) {
+/* an event's text (hit, guard2, release#2, land1#3, flashend, prev) into the event, the fighter it is read on (-1: none given) and
+   the occurrence; 0 when it is none of them. Shared by on: / p2on: and seton:. */
+static int tm_on_event(const char* evbuf, int* ev_out, int* fighter_out, int* occ_out) {
     static const struct {
         const char* name;
         int         ev;
     } names[] = { { "hit", TM_EV_HIT }, { "guard", TM_EV_GUARD }, { "release", TM_EV_RELEASE }, { "wake", TM_EV_WAKE },
                   { "land", TM_EV_LAND }, { "flashend", TM_EV_FLASHEND }, { "prev", TM_EV_PREV } };
-    int owner = tok[0] == 'p', ev = -1, fighter = -1, occ = 1, i, delay;
-    const char* evtext = tok + (owner ? 5 : 3);
-    const char* c1 = strchr(evtext, ':');
-    const char* c2 = c1 != NULL ? strchr(c1 + 1, ':') : NULL;
+    int ev = -1, fighter = -1, occ = 1, i;
     const char* p = NULL;
-    char evbuf[24], dly[12], reason[96];
-    size_t evlen, dlen;
 
-    if (c2 == NULL) {
-        snprintf(err, errsize, "setup %.40s: %s:<event>:<delay>:<chain>", tok, owner ? "p2on" : "on");
-        return 0;
-    }
-    evlen = (size_t)(c1 - evtext);
-    dlen = (size_t)(c2 - c1 - 1);
-    if (evlen == 0 || evlen >= sizeof evbuf || dlen == 0 || dlen >= sizeof dly) {
-        snprintf(err, errsize, "setup %.40s: %s:<event>:<delay>:<chain>", tok, owner ? "p2on" : "on");
-        return 0;
-    }
-    memcpy(evbuf, evtext, evlen);
-    evbuf[evlen] = 0;
-    memcpy(dly, c1 + 1, dlen);
-    dly[dlen] = 0;
     for (i = 0; i < (int)(sizeof names / sizeof names[0]); i++) {
         size_t nl = strlen(names[i].name);
         if (strncmp(evbuf, names[i].name, nl) == 0) {
@@ -1656,7 +1725,41 @@ static int tm_on_parse(const char* tok, TM_ON* c, char* err, size_t errsize) {
             break;
         }
     }
-    if (ev < 0) {
+    if (ev >= 0) {
+        *ev_out = ev;
+        *fighter_out = fighter;
+        *occ_out = occ;
+    }
+    return ev >= 0;
+}
+
+/* One on: / p2on: token (tok starts with "on:" or "p2on:"): fills *c when it is not NULL, which the check of a setup does not.
+   Returns 0 with the reason in err when the token is not on:<event>:<delay>:<chain>, the event is not one of hit, guard, release,
+   wake, land, flashend, prev (hit, guard, release, wake, land take a fighter 1 or 2 and #<n>, the nth time, after the name), the
+   delay is not 0 to 3600, or the chain does not expand (tm_on_expand) into at least one tick with a key down. */
+static int tm_on_parse(const char* tok, TM_ON* c, char* err, size_t errsize) {
+    int owner = tok[0] == 'p', ev = -1, fighter = -1, occ = 1, i, delay;
+    const char* evtext = tok + (owner ? 5 : 3);
+    const char* c1 = strchr(evtext, ':');
+    const char* c2 = c1 != NULL ? strchr(c1 + 1, ':') : NULL;
+    char evbuf[24], dly[12], reason[96];
+    size_t evlen, dlen;
+
+    if (c2 == NULL) {
+        snprintf(err, errsize, "setup %.40s: %s:<event>:<delay>:<chain>", tok, owner ? "p2on" : "on");
+        return 0;
+    }
+    evlen = (size_t)(c1 - evtext);
+    dlen = (size_t)(c2 - c1 - 1);
+    if (evlen == 0 || evlen >= sizeof evbuf || dlen == 0 || dlen >= sizeof dly) {
+        snprintf(err, errsize, "setup %.40s: %s:<event>:<delay>:<chain>", tok, owner ? "p2on" : "on");
+        return 0;
+    }
+    memcpy(evbuf, evtext, evlen);
+    evbuf[evlen] = 0;
+    memcpy(dly, c1 + 1, dlen);
+    dly[dlen] = 0;
+    if (!tm_on_event(evbuf, &ev, &fighter, &occ)) {
         snprintf(err, errsize, "setup %.40s: the event '%.20s' is hit, guard, release, wake, land (+ fighter 1 or 2, + #n), flashend or prev", tok, evbuf);
         return 0;
     }
@@ -1700,6 +1803,95 @@ static int tm_on_parse(const char* tok, TM_ON* c, char* err, size_t errsize) {
             c->fin_k = -1;
             memcpy(c->bits, g_rec_buf, (size_t)c->n * sizeof c->bits[0]);
         }
+    }
+    return 1;
+}
+
+/* One set: / seton: token (tok starts with "set:" or "seton:"), into *s, and for a seton: into *c too when it is not NULL (owner 2,
+   the event as on: has it: tm_on_event; `prev` is refused, and `land` with no fighter is P2's, as hit and guard are). <item> is the
+   watch's: <who>.<field>, or the raw <who>.w+<hex>:<1|2|4> / lw+ whose size is after a colon of its own, so a raw item holds two
+   colons. 0 with the reason in err when the token is not set:<tick 0 to 9999>:<item>:<value>[:<len 0 to 3600>] (seton:<event>:
+   <delay 0 to 3600>:...), the event is none, or a part is empty or does not fit. Whether the item names a field and the value
+   fits it is the patch's to say (tm_set_check_job). */
+static int tm_set_parse(const char* tok, TM_SET* s, TM_ON* c, char* err, size_t errsize) {
+    int isev = strncmp(tok, "seton:", 6) == 0, ev = -1, fighter = -1, occ = 1;
+    const char* form = isev ? "seton:<event>:<delay 0 to 3600>:<item>:<value>[:<len 0 to 3600>]" : "set:<tick 0 to 9999>:<item>:<value>[:<len 0 to 3600>]";
+    const char* p = tok + (isev ? 6 : 4);
+    const char* q;
+    const char* item_end;
+    const char* dot;
+    char evbuf[24] = "", num[12];
+    long at = 0, len = 1;
+    size_t n;
+
+    if (isev) {
+        q = strchr(p, ':');
+        if (q == NULL || q == p || (size_t)(q - p) >= sizeof evbuf) {
+            snprintf(err, errsize, "setup %.40s: %s", tok, form);
+            return 0;
+        }
+        memcpy(evbuf, p, (size_t)(q - p));
+        evbuf[q - p] = 0;
+        p = q + 1;
+        if (!tm_on_event(evbuf, &ev, &fighter, &occ) || ev == TM_EV_PREV) {
+            snprintf(err, errsize, "setup %.40s: the event '%.20s' is hit, guard, release, wake, land (+ fighter 1 or 2, + #n) or flashend", tok, evbuf);
+            return 0;
+        }
+    }
+    q = strchr(p, ':');
+    if (q == NULL || q == p || (size_t)(q - p) >= sizeof num) {
+        snprintf(err, errsize, "setup %.40s: %s", tok, form);
+        return 0;
+    }
+    memcpy(num, p, (size_t)(q - p));
+    num[q - p] = 0;
+    if (!tm_f5_int(num, 0, isev ? 3600 : 9999, &at)) {
+        snprintf(err, errsize, "setup %.40s: the %s is 0 to %d%s", tok, isev ? "delay" : "tick", isev ? 3600 : 9999, isev ? " ticks" : "");
+        return 0;
+    }
+    p = q + 1;
+    item_end = strchr(p, ':');
+    dot = strchr(p, '.');
+    if (item_end != NULL && dot != NULL && dot < item_end && (strncmp(dot + 1, "w+", 2) == 0 || strncmp(dot + 1, "lw+", 3) == 0)) {
+        item_end = strchr(item_end + 1, ':'); /* the raw item's size is after its own colon */
+    }
+    if (item_end == NULL || item_end == p) {
+        snprintf(err, errsize, "setup %.40s: %s", tok, form);
+        return 0;
+    }
+    n = (size_t)(item_end - p);
+    if (n >= sizeof s->item) {
+        snprintf(err, errsize, "setup %.40s: the item is at most %d characters", tok, (int)sizeof s->item - 1);
+        return 0;
+    }
+    memset(s, 0, sizeof *s);
+    memcpy(s->item, p, n);
+    p = item_end + 1;
+    q = strchr(p, ':');
+    n = q != NULL ? (size_t)(q - p) : strlen(p);
+    if (n == 0 || n >= sizeof s->value) {
+        snprintf(err, errsize, "setup %.40s: the value is 1 to %d characters, decimal or 0x hex", tok, (int)sizeof s->value - 1);
+        return 0;
+    }
+    memcpy(s->value, p, n);
+    if (q != NULL && !tm_f5_int(q + 1, 0, TM_SET_LEN_MAX, &len)) {
+        snprintf(err, errsize, "setup %.40s: the len is 0 to %d ticks (0: to the pass's end)", tok, TM_SET_LEN_MAX);
+        return 0;
+    }
+    s->at = (int)at;
+    s->len = (int)len;
+    snprintf(s->text, sizeof s->text, "%.39s", tok);
+    if (isev && c != NULL) {
+        memset(c, 0, sizeof *c);
+        c->owner = 2;
+        c->ev = ev;
+        c->fighter = fighter >= 0 ? fighter : ev == TM_EV_FLASHEND ? -1 : 1;
+        c->occ = occ;
+        c->delay = (int)at;
+        snprintf(c->text, sizeof c->text, "%s", evbuf);
+        c->n = len > 0 ? (int)len : 0x7fffffff;
+        c->fin_k = -1;
+        c->set = *s;
     }
     return 1;
 }
@@ -2925,6 +3117,10 @@ static void tm_run_probe(const TM_JOB* job, TM_RESULT* res) {
         }
     }
     g_on_n = 0;
+    g_set_n = 0;
+    g_on_due_n = 0;
+    g_set_err_done = 0;
+    g_set_job = job->move_id;
     memset(&g_on_prev, 0, sizeof g_on_prev);
     memset(g_on_cnt, 0, sizeof g_on_cnt);
     {
@@ -2943,6 +3139,15 @@ static void tm_run_probe(const TM_JOB* job, TM_RESULT* res) {
             if ((strncmp(tok, "on:", 3) == 0 || strncmp(tok, "p2on:", 5) == 0) && g_on_n < TM_ON_MAX &&
                 tm_on_parse(tok, &g_on[g_on_n], err, sizeof err)) {
                 g_on_n++;
+            } else if (strncmp(tok, "seton:", 6) == 0 && g_on_n < TM_ON_MAX) {
+                TM_SET sv;
+                if (tm_set_parse(tok, &sv, &g_on[g_on_n], err, sizeof err)) {
+                    g_on_n++;
+                }
+            } else if (strncmp(tok, "set:", 4) == 0 && g_set_n < TM_SET_MAX) {
+                if (tm_set_parse(tok, &g_set[g_set_n], NULL, err, sizeof err)) {
+                    g_set_n++;
+                }
             }
         }
     }
@@ -2970,7 +3175,11 @@ static void tm_run_probe(const TM_JOB* job, TM_RESULT* res) {
         int oi;
         for (oi = 0; oi < g_on_n; oi++) {
             if (!g_on[oi].fired) {
-                fprintf(tm_trace_out(), "ON %d %s never\n", g_on[oi].owner + 1, g_on[oi].text);
+                if (g_on[oi].owner == 2) {
+                    fprintf(tm_trace_out(), "ON set %s never\n", g_on[oi].text);
+                } else {
+                    fprintf(tm_trace_out(), "ON %d %s never\n", g_on[oi].owner + 1, g_on[oi].text);
+                }
             }
         }
         fprintf(tm_trace_out(), "PROBE %s end ticks=%d vit2=%d\n", job->move_id, g_probe_k, g_snap.fighters[g_p2_wn].vital);
@@ -2980,6 +3189,8 @@ static void tm_run_probe(const TM_JOB* job, TM_RESULT* res) {
     }
     g_probe_k = -1;
     g_on_n = 0;
+    g_set_n = 0;
+    g_on_due_n = 0;
     if (g_on_bypass) {
         g_on_bypass = 0; /* the dummy bypass is given back just below */
     }
@@ -3807,7 +4018,7 @@ static int tm_f5_check(const char* setup, char* err, size_t errsize) {
     char buf[TM_SETUP];
     char* tok;
     char* save = buf;
-    int nchains = 0;
+    int nchains = 0, nsets = 0;
 
     snprintf(buf, sizeof buf, "%s", setup);
     while (save != NULL) {
@@ -3880,13 +4091,67 @@ static int tm_f5_check(const char* setup, char* err, size_t errsize) {
         } else if (strcmp(tok, "on") == 0 || strcmp(tok, "p2on") == 0) {
             snprintf(err, errsize, "setup %.40s: on:<event>:<delay>:<chain> (p2on: for P2)", tok);
             return 0;
+        } else if (strncmp(tok, "set:", 4) == 0 || strncmp(tok, "seton:", 6) == 0) {
+            TM_SET sv;
+            if (tok[3] == 'o') {
+                if (++nchains > TM_ON_MAX) {
+                    snprintf(err, errsize, "setup %.40s: at most %d on: / p2on: / seton: chains in a job", tok, TM_ON_MAX);
+                    return 0;
+                }
+            } else if (++nsets > TM_SET_MAX) {
+                snprintf(err, errsize, "setup %.40s: at most %d set: tokens in a job", tok, TM_SET_MAX);
+                return 0;
+            }
+            if (!tm_set_parse(tok, &sv, NULL, err, errsize)) {
+                return 0;
+            }
+        } else if (strcmp(tok, "set") == 0 || strcmp(tok, "seton") == 0) {
+            snprintf(err, errsize, "setup %.40s: set:<tick>:<item>:<value>[:<len>] or seton:<event>:<delay>:<item>:<value>[:<len>]", tok);
+            return 0;
         }
+    }
+    if (nsets > 0 && !tm_setup_has(setup, "probe")) {
+        snprintf(err, errsize, "setup: set: / seton: need the probe token (only a probe pass reads them)");
+        return 0;
     }
     if (nchains > 0 && !tm_setup_has(setup, "probe")) {
         snprintf(err, errsize, "setup: on: / p2on: need the probe token (only a probe pass reads them)");
         return 0;
     }
     return 1;
+}
+
+/* The set: / seton: items and values, asked of the patch (MVC2_CS_WATCH_WRITE with check), which owns the table of fields: tm_f5_check
+   only knows the token's shape and the patch is not loaded when the jobs are read, so the job's first run asks, before it starts.
+   A refusal is the job's err ("setup <token>: unknown field 'p2.nosuchfield'"), the JOBERR line of the run loop; the next job runs. */
+static void tm_set_check_job(TM_JOB* job) {
+    char buf[TM_SETUP];
+    char* tok;
+    char* save = buf;
+
+    snprintf(buf, sizeof buf, "%s", job->setup);
+    while (save != NULL) {
+        TM_SET s;
+        MVC2_TR_WRITE rq;
+        char perr[192];
+        tok = save;
+        save = strchr(tok, ',');
+        if (save != NULL) {
+            *save++ = 0;
+        }
+        if ((strncmp(tok, "set:", 4) != 0 && strncmp(tok, "seton:", 6) != 0) || !tm_set_parse(tok, &s, NULL, perr, sizeof perr)) {
+            continue; /* not one, or tm_f5_check has refused it already */
+        }
+        memset(&rq, 0, sizeof rq);
+        snprintf(rq.item, sizeof rq.item, "%s", s.item);
+        snprintf(rq.value, sizeof rq.value, "%s", s.value);
+        rq.check = 1;
+        if (g_api == NULL || g_api->set_char_state == NULL || !g_api->set_char_state(0, MVC2_CS_WATCH_WRITE, (int)(intptr_t)&rq, 0)) {
+            snprintf(job->errmsg, sizeof job->errmsg, "setup %.40s: %.120s", tok, rq.err[0] ? rq.err : "the patch cannot write a field");
+            job->err = job->errmsg;
+            return;
+        }
+    }
 }
 
 /* 1 when every `h:` token of a job's input is well formed (tm_hold_parse); else 0 with "input <token>: <the form>" in err, and the
@@ -4100,6 +4365,9 @@ int training_measure_run_cli(const char* jobs_path, const char* out_path) {
         }
         for (; i < j; i++) {
             TM_RESULT res;
+            if (jobs[i].err == NULL && on_grid && g_boot_ok && strstr(jobs[i].setup, "set") != NULL) {
+                tm_set_check_job(&jobs[i]); /* the items of set: / seton: are the patch's to judge */
+            }
             if (jobs[i].err != NULL) {
                 /* a job whose line did not fit (tm_parse_jobs) is not run: a cut input or setup would measure something else */
                 fprintf(out, "JOBERR %s %s\n", jobs[i].move_id, jobs[i].err);
