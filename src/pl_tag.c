@@ -23,8 +23,16 @@ void counter_tag_trace( const char *what, const PLAYER_WORK *pl_w )
 Uint8 double_assist_pending[2] ;	/* bit (1 << team_no) set when both assists were called together */
 Sint8 assist_extra_req[2][3] = { { -1, -1, -1 }, { -1, -1, -1 } } ;
 Sint8 assist_saved_personal[6] = { -1, -1, -1, -1, -1, -1 } ;
-Uint8 active_tag_req[2] ;	/* partner team_no (1 or 2) requested for active tag this frame */
-Uint8 active_tag_out_pending[6] ;	/* set on work_no while an actively tagged-out char is on screen */
+static struct {
+	Uint8 slot ;	/* partner team_no (1 or 2) requested for active tag this frame */
+	Uint8 point ;	/* work_no of the fighter who requested it */
+} active_tag_req[2] ;
+static struct {
+	Uint8 point ;	/* work_no of the assist that took point, plus 1 (0 when no return is available) */
+	Uint8 partner ;	/* work_no of the previous point that can take control back */
+} active_tag_return[2] ;
+enum { ACTIVE_TAG_NONE, ACTIVE_TAG_OUT, ACTIVE_TAG_DELAYED_OUT } ;
+Uint8 active_tag_out_pending[6] ;	/* one of the above states, by work_no */
 Uint8 was_actively_tagged_out[6] ;	/* set on work_no until combo and lockout/on-screen end */
 Uint8 active_tag_no_retag[6] ;	/* set on work_no when prohibited from being actively tagged in */
 Uint8 active_tag_combo_assist_used[6] ;	/* set on work_no once the 1 extra combo assist call is used */
@@ -47,6 +55,8 @@ static Uint16 counter_tag_keys_kept[2] ;	/* per side: buttons pressed during the
 #define COUNTER_TAG_EDGE_X	30.0f	/* dots beyond the screen edge the partner starts walking in from */
 #define COUNTER_TAG_SPARK_COL	1.0f, 0.1f, 0.1f	/* the counter-tag spark's colour: red (r, g, b times the spark's brightness) */
 #define ACTIVE_TAG_SPARK_COL	0.1f, 0.3f, 1.0f	/* the active tag's spark: blue */
+#define ACTIVE_TAG_COST	72	/* half a bar of gauge */
+#define ACTIVE_TAG_LINGER	120	/* frames after reaching neutral */
 
 void pl_counter_tag_reset_all( void )
 {
@@ -74,7 +84,8 @@ void pl_tag_pre_fight_clear( void )
 	int i ;
 
 	double_assist_pending[0] = double_assist_pending[1] = 0 ;
-	active_tag_req[0] = active_tag_req[1] = 0 ;
+	memset( active_tag_req, 0, sizeof( active_tag_req ) ) ;
+	memset( active_tag_return, 0, sizeof( active_tag_return ) ) ;
 	counter_tag_req[0] = counter_tag_req[1] = 0 ;
 	counter_tag_pos_req[0] = counter_tag_pos_req[1] = 0 ;
 	counter_tag_freeze = 0 ;
@@ -283,20 +294,27 @@ int pl_in_combo_ck( Uint8 pl_no )
 	return 0 ;
 }
 
-int pl_active_tag_out_ck( PLAYER_WORK *pl_w )
+int pl_active_tag_out_frames( const PLAYER_WORK *pl_w )
 {
-	return active_tag_out_pending[pl_w->work_no] != 0 ;
+	return active_tag_out_pending[pl_w->work_no] * ACTIVE_TAG_LINGER ;
 }
 
-int pl_active_tag_ok_ck( PLAYER_WORK *nw )
+static int active_tag_kind( const PLAYER_WORK *pl_w, const PLAYER_WORK *nw )
 {
-	if( active_tag_no_retag[nw->work_no] || active_tag_out_pending[nw->work_no] || counter_tag_out_pending[nw->work_no] ) return 0 ;
-	return 1 ;
+	Uint8 point = pl_w->work_no, partner = nw->work_no, side = pl_w->pl_no ;
+
+	if( !nw->be_flag || !nw->disp_flag || nw->team_type != 8 || nw->vital_new <= 0 || nw->routine_1 != PL_NORM
+	 || nw->act_st == N_DOWN || ( nw->act_st == N_CHANGE && nw->change_type == 2 )
+	 || counter_tag_out_pending[partner] ) return ACTIVE_TAG_NONE ;
+	if( active_tag_out_pending[partner] == ACTIVE_TAG_OUT
+	 && active_tag_return[side].point == point + 1 && active_tag_return[side].partner == partner ) return ACTIVE_TAG_DELAYED_OUT ;
+	if( active_tag_no_retag[partner] || active_tag_out_pending[partner] ) return ACTIVE_TAG_NONE ;
+	return ACTIVE_TAG_OUT ;
 }
 
 int pl_active_tag_pending_ck( Uint8 pl_no )
 {
-	return pl_no < 2 && active_tag_req[pl_no] != 0 ;
+	return pl_no < 2 && active_tag_req[pl_no].slot != 0 ;
 }
 
 int pl_assist_slot_ok_ck( PLAYER_WORK *nw, int is_assist )
@@ -307,9 +325,12 @@ int pl_assist_slot_ok_ck( PLAYER_WORK *nw, int is_assist )
 	return !nw->vital_red_wait ;
 }
 
-void pl_active_tag_req_set( Uint8 pl_no, Uint8 team_idx )
+int pl_active_tag_req_set( const PLAYER_WORK *pl_w, const PLAYER_WORK *nw )
 {
-	if( pl_no < 2 && ( team_idx == 1 || team_idx == 2 ) ) active_tag_req[pl_no] = team_idx ;
+	if( !active_tag_kind( pl_w, nw ) || *pl_w->gauge_level * 144 + *pl_w->gauge < ACTIVE_TAG_COST ) return 0 ;
+	active_tag_req[pl_w->pl_no].slot = nw->team_no ;
+	active_tag_req[pl_w->pl_no].point = pl_w->work_no ;
+	return 1 ;
 }
 
 void pl_assist_out_lockout( PLAYER_WORK *pl_w )
@@ -338,7 +359,7 @@ void pl_assist_out_lockout( PLAYER_WORK *pl_w )
 /*			Active tag: cancels the on-screen assist into point	*/
 /*			control, leaving the old point to finish to neutral	*/
 /*==============================================================*/
-void change_active_tag( PLAYER_WORK *pl_w, Uint8 idx )
+static void change_active_tag( PLAYER_WORK *pl_w, Uint8 idx )
 {
 	Uint8 pl_no = pl_w->pl_no ;
 	Uint8 other_idx = idx ^ 3 ;
@@ -346,9 +367,15 @@ void change_active_tag( PLAYER_WORK *pl_w, Uint8 idx )
 	PLAYER_WORK *other_w = vs_sys_work.team_w[pl_no][other_idx] ;
 	VEC3 pos ;
 	Sint8 partner_cnt ;
+	int tag_kind = active_tag_kind( pl_w, nw ) ;
 
-	if( !nw->be_flag || nw->team_type != 8 || nw->vital_new <= 0 || nw->routine_1 != PL_NORM ) return ;
-	if( pl_w->vital_new <= 0 || pl_w->routine_1 != PL_NORM ) return ;
+	if( !tag_kind || pl_w->vital_new <= 0 || pl_w->routine_1 != PL_NORM ) return ;
+	if( !pl_gauge_pay( pl_w, ACTIVE_TAG_COST ) ) return ;
+
+	/* A regular active tag opens one return. DAT spends it and leaves the original assist out longer. */
+	active_tag_return[pl_no].point = tag_kind == ACTIVE_TAG_OUT ? nw->work_no + 1 : 0 ;
+	active_tag_return[pl_no].partner = tag_kind == ACTIVE_TAG_OUT ? pl_w->work_no : 0 ;
+	active_tag_out_pending[nw->work_no] = ACTIVE_TAG_NONE ;
 
 	if( ( double_assist_pending[pl_no] & ( 1 << other_idx ) )
 	 || ( other_w->be_flag && other_w->team_type == 8 && !active_tag_out_pending[other_w->work_no] ) ){
@@ -386,7 +413,7 @@ void change_active_tag( PLAYER_WORK *pl_w, Uint8 idx )
 	pl_w->combo_hit_types = 0 ;
 	pl_w->combo_hit_type = 0 ;
 
-	active_tag_out_pending[pl_w->work_no] = 1 ;
+	active_tag_out_pending[pl_w->work_no] = tag_kind ;
 	was_actively_tagged_out[pl_w->work_no] = 1 ;
 	active_tag_no_retag[pl_w->work_no] = 1 ;
 	active_tag_combo_assist_used[pl_w->work_no] = 0 ;
@@ -464,6 +491,21 @@ void change_active_tag( PLAYER_WORK *pl_w, Uint8 idx )
 	pos.z = nw->pos.z ;
 	clash_ef_set_col( &pos, nw->disp_dir, ACTIVE_TAG_SPARK_COL ) ;
 	pl_se_req( nw, 63 ) ;
+}
+
+void pl_active_tag_apply( PLAYER_WORK *pl_w )
+{
+	Uint8 side = pl_w->pl_no ;
+	Uint8 slot = active_tag_req[side].slot ;
+
+	if( active_tag_return[side].point != pl_w->work_no + 1
+	 || !active_tag_out_pending[active_tag_return[side].partner] ){
+		active_tag_return[side].point = 0 ;
+		active_tag_return[side].partner = 0 ;
+	}
+	if( slot && active_tag_req[side].point == pl_w->work_no ) change_active_tag( pl_w, slot ) ;
+	active_tag_req[side].slot = 0 ;
+	active_tag_req[side].point = 0 ;
 }
 
 /*==============================================================*/
@@ -625,7 +667,7 @@ int pl_team_counter_tag_used_get( int work_no )
 int pl_team_active_tag_pending_get( int side )
 {
 	if( side < 0 || side > 1 ) return 0 ;
-	return active_tag_req[side] ? 1 : 0 ;
+	return pl_active_tag_pending_ck( side ) ;
 }
 #endif
 

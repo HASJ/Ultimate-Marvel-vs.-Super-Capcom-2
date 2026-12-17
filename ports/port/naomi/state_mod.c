@@ -57,6 +57,7 @@ const char state_mod_text[] =
     "mod sum b:pl_tag:counter_tag_keys_held#0\n"
     "mod sum b:pl_tag:counter_tag_keys_kept#0\n"
     "mod sum b:pl_tag:active_tag_req#0\n"
+    "mod sum b:pl_tag:active_tag_return#0\n"
     "mod sum b:pl_tag:active_tag_out_pending#0\n"
     "mod sum b:pl_tag:active_tag_no_retag#0\n"
     "mod sum b:pl_tag:active_tag_combo_assist_used#0\n"

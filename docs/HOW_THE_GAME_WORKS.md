@@ -730,7 +730,7 @@ moved, `team_change_ck` (`src/pl_team.c`) carries out the requests:
   The entrance starts with `pl_assist_in_set`, `Char_Jump` 1 and `stun_cnt = 80` (`src/pl_main.c`,
   `act_change_assist_init`). On landing the routine zeroes both speed and acceleration in X and Y before invoking
   the character's assist slot. The attack itself is only one part of the visit. In `act_change_assist_end`, the
-  partner stands on the ground in `Char_Change` 4 with `timer0 = 40`, or 120 when `pl_active_tag_out_ck` succeeds;
+  partner stands on the ground in `Char_Change` 4 with `timer0 = 40`, or 120 after an active tag and 240 after a Delayed Assist Tag (`pl_active_tag_out_frames`, `src/pl_tag.c`);
   the latter branch also clears `catch_ng_timer` and sets `dm_flag = -128`. Subsequent calls step the animation;
   when `--timer0 < 0`, the routine requests the next change stage (`change_type = 2`). Neither wait is part of
   the attack's own animation duration.

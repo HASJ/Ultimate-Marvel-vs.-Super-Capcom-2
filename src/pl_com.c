@@ -867,12 +867,7 @@ static int partner_ck( PLAYER_WORK *pl_w, Uint8 no )
 			 || pl_w->act_st == N_DOWN || pl_w->act_st == N_DIZZY || pl_w->act_st == N_CHANGE ) return 0 ;
 			if( ( pl_w->act_st == N_GUARD && ( pl_w->guard_timer || pl_w->routine_2 == 3 ) )
 			 || ( pl_w->act_st == N_AIR_GUARD && ( pl_w->guard_timer || pl_w->routine_2 == 2 ) ) ) return 0 ;
-			if( !nw->disp_flag || nw->vital_new <= 0 || nw->routine_1 != PL_NORM
-			 || nw->act_st == N_DOWN || ( nw->act_st == N_CHANGE && nw->change_type == 2 ) ) return 0 ;
-			if( !pl_active_tag_ok_ck( nw ) ) return 0 ;
-			if( !pl_gauge_pay( pl_w, 72 ) ) return 0 ;
-			pl_active_tag_req_set( pl_w->pl_no, nw->team_no ) ;
-			return 1 ;
+			return pl_active_tag_req_set( pl_w, nw ) ;
 		}
 	}
 	if( pl_w->cpu_flag ) goto cpu ;

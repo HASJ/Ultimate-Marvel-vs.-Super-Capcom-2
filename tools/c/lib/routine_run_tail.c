@@ -2055,7 +2055,7 @@ static void assist_field(RrTailField *fs, const int32_t *ks, const int64_t *vs, 
  *    keeps, src/pl_act.c:1222-1223) with no counter tag pending gets change_type 11: act_st_set( N_CHANGE ),
  *    routine_2 = routine_3 = 0 (src/pl_team.c:509-520). Its player_move then runs act_change (src/pl_main.c:305,
  *    1319-1327) into act_change_assist_end (:1772-1797): routine_2 1, pos.y ground_y, STANCE_STAND, speeds 0, timer0 40
- *    (120 only after an active tag, pl_active_tag_out_ck, src/pl_tag.c:87-90, which needs input), the pose
+ *    (120 after an active tag or 240 after DAT, pl_active_tag_out_frames in src/pl_tag.c, both need input), the pose
  *    Char_Change 4;
  *  - frames 2 .. kc: pl_char_move (which does not write char_no, src/pl_char.c:97-111) and --timer0; on frame kc = 42
  *    timer0 goes below 0: change_type 2, routine_2 = routine_3 = 0 (src/pl_main.c:1625-1629);

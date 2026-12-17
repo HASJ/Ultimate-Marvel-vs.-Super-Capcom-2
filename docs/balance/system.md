@@ -75,10 +75,14 @@ The changes this mod has made to the rules every character plays by. What one ch
   - [x] The point has to be free: not hit, thrown, knocked down, dizzy, tagging or in guard stun, and not while the opponent is in the flying screen. The partner has to be on the screen, unhurt and not leaving
   - [x] The entry spark is blue: the variable counter's spark, tinted, without its green ring
   - [x] The fighter that was on point stays on the screen, and can be hit, for 2 seconds after it reaches neutral. Then it leaves
-  - [x] It is locked out for 2 more seconds. If the combo is still going it can be called once more as an assist, but not actively tagged back in
+  - [x] After leaving, it is locked out for 2 more seconds. If the combo is still going it can be called once more as an assist, but not actively tagged back in
   - [x] With both assists called, only one of them can be actively tagged in
   - [x] An assist called later in the same combo can be actively tagged into
   - [x] During a throw: once the thrower can active tag again, a second press tags in the assist it called, for the usual 50%
+  - [x] Delayed Assist Tag (DAT)
+    - [x] After an active tag, press the same assist button again to return control to the previous point while that fighter is still on screen and eligible for an active tag. Each active tag allows one return (`active_tag_kind`, `src/pl_tag.c`)
+    - [x] Returning control costs another 50% meter (`change_active_tag`, `src/pl_tag.c`)
+    - [x] The assist that gives control back stays vulnerable on screen for 4 seconds after reaching neutral, 2 seconds longer than an ordinary active tag (`pl_active_tag_out_frames`, `src/pl_tag.c`)
 
 ## Counter-tag
 

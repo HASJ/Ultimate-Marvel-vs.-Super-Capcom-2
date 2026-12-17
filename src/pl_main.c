@@ -1844,6 +1844,8 @@ static void act_change_call( PLAYER_WORK *pl_w )
 static void act_change_assist_end( PLAYER_WORK *pl_w )
 {
 	if( !pl_w->routine_2 ){
+		int linger = pl_active_tag_out_frames( pl_w ) ;
+
 		pl_w->routine_2 ++ ;
 		pl_w->pos.y = pl_w->ground_y ;
 		pl_w->pl_stance = STANCE_STAND ;
@@ -1851,8 +1853,8 @@ static void act_change_assist_end( PLAYER_WORK *pl_w )
 		pl_w->spd.y = 0.0f ;
 		pl_w->acc.x = 0.0f ;
 		pl_w->acc.y = 0.0f ;
-		if( pl_active_tag_out_ck( pl_w ) ){
-			pl_w->timer0 = 120 ;
+		if( linger ){
+			pl_w->timer0 = linger ;
 			pl_w->catch_ng_timer = 0 ;
 			pl_w->dm_flag = -128 ;
 		} else {

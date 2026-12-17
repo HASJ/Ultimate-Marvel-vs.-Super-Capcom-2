@@ -233,10 +233,7 @@ static void team_change_ck( void )
 			change_delay( w ) ;
 			w->delay_change_flag = 0 ;
 		}
-		if( active_tag_req[i] ){
-			change_active_tag( vs_sys_work.team_w[i][0], active_tag_req[i] ) ;
-			active_tag_req[i] = 0 ;
-		}
+		pl_active_tag_apply( vs_sys_work.team_w[i][0] ) ;
 		if( counter_tag_req[i] ){
 #ifdef HOST_PORT
 			counter_tag_trace( "run", vs_sys_work.team_w[i][0] ) ;
