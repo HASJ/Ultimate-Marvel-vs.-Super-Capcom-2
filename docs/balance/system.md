@@ -112,7 +112,7 @@ The changes this mod has made to the rules every character plays by. What one ch
 
 ## Bounces and knockdowns
 
-- [/] Ground bounces and wall bounces, given to single hits by a table: `bounce_rules[]` in `src/pl_bounce.c`, edited in the move editor
+- [/] Ground bounces and wall bounces, given to single hits by a table: `bounce_rules[]` in `src/pl_bounce.c`, its rows in `src/rules/bounce_rules.h`, edited in the move editor
   - [x] A row names a character's hit and gives it a ground bounce, a wall bounce or a forced one of either. It can ask for an airborne opponent, set the height of the rebound and keep the hit from starting the flying screen
   - [x] One ground bounce a combo for each fighter. A forced ground bounce bounces again
     - [x] A later hit of the move whose ground bounce is in flight bounces again, so a move of several hits keeps its bounce (`gb_keep`, `src/pl_bounce.c`)

@@ -603,7 +603,7 @@ static void plan_parts(const App *app, const Draft *d, Parts *p)
     }
     for (int i = 0; i < APP_AREA_COUNT; i++) /* the files of the regions of each table the draft has edited */
         for (int k = 0; k < 4 && jbool(dirty, app_areas[i].key) && app_areas[i].regions[k] != SRC_REGION_COUNT; k++)
-            need(d, p, part_of_area[i], src_region_path(app_areas[i].regions[k]), true);
+            need(d, p, part_of_area[i], src_region_path(app_areas[i].regions[k]), false); /* a file the state leaves as it was is not kept */
     snprintf(rel, sizeof rel, "tools/move_editor/move_overrides/char_%02x.json", (unsigned)(app->char_id & 0xff));
     need(d, p, PART_OVERRIDES, rel, false);
     for (size_t i = 0; whiffs && i < pyjson_arr_len(whiffs); i++)
@@ -959,6 +959,16 @@ bool app_drafts_restore(App *app)
             if (!p.ok[part_of_area[i]] || !jbool(dirty, a->key)) continue;
             AppTableSet fresh = {0};
             void *table = app_area_table(app, a);
+            /* a file of the table that the draft does not keep (the state leaves it as it was) is read from the live root:
+               one table can have its rows in several files */
+            for (int k = 0; k < 4 && a->regions[k] != SRC_REGION_COUNT; k++) {
+                const char *rel = src_region_path(a->regions[k]);
+                if (has_file(&d, rel)) continue;
+                char *from = slashes(util_path_join(root, rel)), *dst = slashes(util_path_join(d.files, rel));
+                if (util_file_exists(from) && !util_file_exists(dst)) copy_file_to(from, dst);
+                free(from);
+                free(dst);
+            }
             a->parse(d.files, app_set_table(&fresh, a));
             a->free(table);
             memcpy(table, app_set_table(&fresh, a), a->size);

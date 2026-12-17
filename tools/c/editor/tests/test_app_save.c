@@ -2079,7 +2079,7 @@ static void test_save_failure_boundaries(void)
     /* a table writer finds no table: refuse, preserve dirty state and baseline */
     app = open_app(0x00);
     if (!app) return;
-    char *bounce = in_root("src/pl_bounce.c");
+    char *bounce = in_root(src_region_path(SRC_REGION_BOUNCE_RULES)); /* the file of the bounce rows */
     put_file(bounce, "/* no table */\n");
     app->bounce_dirty = true;
     EditorSnapshot *baseline = app->saved_baseline;

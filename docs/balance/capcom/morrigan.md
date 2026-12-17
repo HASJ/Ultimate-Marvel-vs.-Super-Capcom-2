@@ -25,7 +25,7 @@
     - 2HP has its own box now (hit box 126), so the other moves that used the old one are unchanged
 - 5HK
   - [x] Causes a wall bounce, only on hit against an airborne opponent
-    - An airborne opponent is flown to the wall and bounces off it (`bounce_rules[]` with `need_air`, and `launch_rules[]`, `src/pl_bounce.c`)
+    - An airborne opponent is flown to the wall and bounces off it (`bounce_rules[]` with `need_air`, `src/rules/bounce_rules.h`, and `launch_rules[]`, `src/pl_bounce.c`)
   - [x] Launches a grounded opponent into the air at launch angle 31. Not a super jump launch: Morrigan does not follow
     - Hit row 05 of `data/hit_dt03.c`: reaction `BU_O`, vector 31, power 10 (the opponent peaks about 290 dots up and is in the air about 39 frames), 60 frames before air recovery. Damage and guard are unchanged
   - [x] The 30 degree Soul Fist combos after it: 5HK cancelled into `214LP`, from point blank up to a distance of about 130 dots between the two characters
@@ -36,7 +36,7 @@
   - [x] Soft knockdown
     - The move ends in it through the last hit's bounce. Hits 1 to 3 stay ordinary hit stun: as soft knockdowns the first one drops the opponent and the other three miss
   - [x] Only its last hit causes a very shallow ground bounce
-    - `bounce_rules[]` (`src/pl_bounce.c`) row for hit row 16 (`pl03_at_fwd_hk_last`), bounce height 2.00 against 8.00 for the other ground bounces: the opponent rises about 14 dots for about 12 frames. It counts as the combo's ground bounce
+    - `bounce_rules[]` (`src/rules/bounce_rules.h`) row for hit row 16 (`pl03_at_fwd_hk_last`), bounce height 2.00 against 8.00 for the other ground bounces: the opponent rises about 14 dots for about 12 frames. It counts as the combo's ground bounce
   - [x] The last hit can be cancelled into `2HP` or into a ground special or hyper
     - Only after the last hit has hit (not guarded, not whiffed), and until her hop lands. `2HP` needs the stick down: HP alone gives nothing
     - `2HP` pressed up to about 12 frames after the last hit still reaches the opponent

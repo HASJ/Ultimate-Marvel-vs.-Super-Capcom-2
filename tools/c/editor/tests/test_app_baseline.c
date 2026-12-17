@@ -512,7 +512,13 @@ static void test_the_reported_files_are_the_files_save_writes(void)
 /* ---- step 2: an outside change to a file the Save does not write is accepted ---- */
 
 typedef enum { OUT_BOUNCE, OUT_ACT, OUT_COM, OUT_KINDS } OutsideKind;
-static const char *const outside_rel[OUT_KINDS] = {"src/pl_bounce.c", "src/pl_act.c", "src/rules/cancel_rules.h"};
+/* the file each kind of outside change writes: the file of the table's region (src_regions) */
+static const char *outside_rel_of(int kind)
+{
+    return kind == OUT_BOUNCE ? src_region_path(SRC_REGION_BOUNCE_RULES)
+           : kind == OUT_ACT  ? src_region_path(SRC_REGION_GAUGE_TBL)
+                              : src_region_path(SRC_REGION_CANCEL_RULES);
+}
 
 /* writes a changed value into the scratch root's shared source with the game's own writers, as another tool would */
 static bool outside_change(App *app, OutsideKind kind)
@@ -620,7 +626,7 @@ static void test_an_outside_change_to_a_file_save_does_not_write_is_accepted(voi
         CHECK(app->dirty_data);
         CHECK(outside_change(app, (OutsideKind)k));
         CHECK(!table_is_the_disk(app, (OutsideKind)k)); /* the editor still shows the loaded value */
-        char *file = in_root(outside_rel[k]);
+        char *file = in_root(outside_rel_of(k));
         char *outside = read_all(file);
         CHECK(save(app));
         CHECK_INT_EQ(msgs.count, 0);
@@ -630,7 +636,7 @@ static void test_an_outside_change_to_a_file_save_does_not_write_is_accepted(voi
         CHECK(table_is_the_disk(app, (OutsideKind)k));
         CHECK_INT_EQ(app_changes(app)->n, 0);
         CHECK(!app->dirty_data && !app->dirty_src_c);
-        char *want = fmt("Accepted outside changes to %s (not touched by your edits).", outside_rel[k]);
+        char *want = fmt("Accepted outside changes to %s (not touched by your edits).", outside_rel_of(k));
         bool said = output_has(app, want);
         if (!said) fprintf(stderr, "test_app_baseline: the Output pane lacks \"%s\"\n", want);
         CHECK(said);
@@ -722,7 +728,7 @@ static bool staged_prop_step(App *app)
     return ok && app->src_stage->ops.n == 1;
 }
 
-/* An undo or redo of a staged source edit, after src/pl_bounce.c changed outside the editor (neither the edit nor the
+/* An undo or redo of a staged source edit, after the bounce rules' file changed outside the editor (neither the edit nor the
  * state before it writes it): the change is accepted and the step runs (it was refused before). */
 static void test_undo_and_redo_accept_an_outside_change_the_step_does_not_write(void)
 {
@@ -738,11 +744,13 @@ static void test_undo_and_redo_accept_an_outside_change_the_step_does_not_write(
     CHECK_INT_EQ(app->src_stage->ops.n, 0);
     CHECK_INT_EQ(app->redo_stack.n, 1);
     CHECK_STR_EQ(tkc_var_get(app->tk, app->var_status), "Undid: character walk_fwd");
-    CHECK(output_has(app, "Accepted outside changes to src/pl_bounce.c (not touched by your edits)."));
+    char *accepted = fmt("Accepted outside changes to %s (not touched by your edits).", src_region_path(SRC_REGION_BOUNCE_RULES));
+    CHECK(output_has(app, accepted));
+    free(accepted);
     CHECK(table_is_the_disk(app, OUT_BOUNCE));
     CHECK_INT_EQ(app_changes(app)->n, 0);
     /* and again before the redo */
-    char *file = in_root("src/pl_bounce.c");
+    char *file = in_root(src_region_path(SRC_REGION_BOUNCE_RULES));
     char *text = read_all(file);
     char *more = fmt("%s/* outside, again */\n", text ? text : "");
     put_file(file, more);
