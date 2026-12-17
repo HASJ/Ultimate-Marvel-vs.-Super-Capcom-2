@@ -7,6 +7,9 @@
  * - rule_rows_dump: one text file per table (NAME.txt, one row a line, the sentinel included) and, for the tables a tool
  *   reads, one file of what that reader returns (reader_NAME.txt), into a folder. Two dumps of trees that differ only in
  *   where the rows are written are equal, file by file.
+ * - rule_rows_dups: the same-key check. A first-match table whose two rows have the same key lets the first win and the
+ *   second never run: a union merge of two branches' rows keeps both, so this finds it; rbeat_chain_len is indexed by
+ *   pl_type, so its rows must follow the types in order (the hex number each row's comment starts with).
  *
  * The table list below is the one place that names the 17 tables; the file each one is in comes from lib/src_regions.h. */
 #ifndef MVC2TOOLS_RULE_ROWS_H
@@ -71,5 +74,9 @@ void rule_rows_free(RuleRows *rows);
  * tables of c_data_parse_bounce_rules), pds, hit_audit). A table that cannot be read gives an empty file whose first line
  * says so ("# not found"). False, with a message in *err, when a file cannot be written. */
 bool rule_rows_dump(const char *root, const char *dir, char **err);
+
+/* The same-key check over root's 17 tables: one line in *out for each finding (table, the two rows' numbers, their text).
+ * Returns the number of findings; a table that cannot be read is a finding too. */
+size_t rule_rows_dups(const char *root, StrList *out);
 
 #endif

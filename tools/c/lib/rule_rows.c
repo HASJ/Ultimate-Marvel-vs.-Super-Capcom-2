@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "c_data.h"
+#include "constants.h"
 #include "hit_audit.h"
 #include "nml_cancels.h"
 #include "rule_rows.h"
@@ -385,4 +386,212 @@ bool rule_rows_dump(const char *root, const char *dir, char **err)
         if (!ok) return false;
     }
     return true;
+}
+
+/* ---- the same-key check ---- */
+
+#define MAX_FIELDS 8
+
+/* the top-level fields of a row "{ a, b( c, d ), e }" as text */
+static size_t row_fields(const char *row, char *f[MAX_FIELDS])
+{
+    size_t n = 0;
+    const char *p = row;
+    if (*p == '{') p++;
+    int depth = 0;
+    const char *start = p;
+    for (;; p++) {
+        if (*p == '(') depth++;
+        if (*p == ')') depth--;
+        if ((*p == ',' && depth == 0) || *p == '}' || !*p) {
+            if (n < MAX_FIELDS) {
+                char *s = collapse(start, (size_t)(p - start));
+                f[n++] = s;
+            }
+            if (*p != ',') break;
+            start = p + 1;
+        }
+    }
+    return n;
+}
+
+static void fields_free(char *f[MAX_FIELDS], size_t n)
+{
+    for (size_t i = 0; i < n; i++) free(f[i]);
+}
+
+/* ---- a value of a field: a number, a character or attack symbol, or the hash of its text ---- */
+
+typedef struct {
+    const char *p;
+} Ev;
+
+static int64_t ev_or(Ev *e);
+
+static int64_t ev_sym(const char *name)
+{
+    static const struct {
+        const char *name;
+        int v;
+    } syms[] = {{"NML_DIR_N", 0x01}, {"NML_DIR_F", 0x02}, {"NML_DIR_B", 0x04}, {"NML_DIR_U", 0x08}, {"NML_DIR_D", 0x10},
+                {"NML_DIR_ANY", 0x1f}, {"NML_DIR_UF", 0x20}, {"NML_DIR_DF", 0x40}, {"NML_STAND", 0}, {"NML_CROUCH", 1},
+                {"NML_AIR", 2}, {"NML_P", 0}, {"NML_K", 1}, {"NML_L", 0}, {"NML_M", 1}, {"NML_H", 2}};
+    int id;
+    for (size_t i = 0; i < sizeof syms / sizeof *syms; i++)
+        if (!strcmp(name, syms[i].name)) return syms[i].v;
+    if (constants_char_sym_to_id(name, &id)) return id;
+    if (constants_atck_name_to_id(name, &id)) return id;
+    return (int64_t)(util_fnv1a64(name, strlen(name)) | 0x4000000000000000ull); /* not a number: its own text is its value */
+}
+
+static int64_t ev_atom(Ev *e)
+{
+    while (isspace((unsigned char)*e->p)) e->p++;
+    if (*e->p == '(') {
+        e->p++;
+        int64_t v = ev_or(e);
+        while (isspace((unsigned char)*e->p)) e->p++;
+        if (*e->p == ')') e->p++;
+        return v;
+    }
+    if (isdigit((unsigned char)*e->p)) {
+        char *end;
+        long long v = strtoll(e->p, &end, 0);
+        e->p = end;
+        while (*e->p == 'f' || *e->p == 'F' || *e->p == 'u' || *e->p == 'U') e->p++;
+        return v;
+    }
+    if (*e->p == '-') {
+        e->p++;
+        return -ev_atom(e);
+    }
+    if (is_ident(*e->p)) {
+        char name[96];
+        size_t n = 0;
+        while (is_ident(*e->p) && n < sizeof name - 1) name[n++] = *e->p++;
+        name[n] = 0;
+        while (isspace((unsigned char)*e->p)) e->p++;
+        if (!strcmp(name, "NML_TGT") && *e->p == '(') { /* NML_TGT( stance, pk, lv ) = ( ( stance * 2 + pk ) * 3 ) + lv */
+            int64_t a[3] = {0, 0, 0};
+            e->p++;
+            for (int i = 0; i < 3; i++) {
+                a[i] = ev_or(e);
+                while (isspace((unsigned char)*e->p)) e->p++;
+                if (*e->p == ',') e->p++;
+            }
+            if (*e->p == ')') e->p++;
+            return (a[0] * 2 + a[1]) * 3 + a[2];
+        }
+        return ev_sym(name);
+    }
+    e->p++; /* a character this does not know: skipped */
+    return 0;
+}
+
+static int64_t ev_or(Ev *e)
+{
+    int64_t v = ev_atom(e);
+    for (;;) {
+        while (isspace((unsigned char)*e->p)) e->p++;
+        if (*e->p == '|') {
+            e->p++;
+            v |= ev_atom(e);
+        } else if (*e->p == '+') {
+            e->p++;
+            v += ev_atom(e);
+        } else {
+            return v;
+        }
+    }
+}
+
+static int64_t value_of(const char *field)
+{
+    Ev e = {field};
+    return ev_or(&e);
+}
+
+/* ---- the keys ---- */
+
+/* Do two rows of the table have the same key? f and g are their fields. For a first-match table the first row hides the
+ * second wherever the first one matches whatever the second matches. */
+static bool same_key(RuleTableId id, char *f[MAX_FIELDS], size_t nf, char *g[MAX_FIELDS], size_t ng)
+{
+    if (nf < 1 || ng < 1) return false;
+    int64_t pa = value_of(f[0]), pb = value_of(g[0]);
+    if (pa == 0xff || pb == 0xff) return false; /* the sentinel */
+    switch (id) {
+    case RULE_RBEAT_RULES: return pa == pb;
+    case RULE_RBEAT_CMD_NMLS:
+        if (nf < 5 || ng < 5 || pa != pb || value_of(f[1]) != value_of(g[1])) return false;
+        /* pl_rbeat_cmd_key (a stick class both rows give) and pl_rbeat_cmd_atck_key (the same air attack number) return the
+           first row's key: its group when it has one, else its own number. Two rows of one group give the same move twice
+           (Anakaris's j.1K and j.3K, atck 0x14 and 0x15), which is meant; two of different keys hide the later one. */
+        if (nf >= 4 && ng >= 4 && value_of(f[3]) != 0 && value_of(f[3]) == value_of(g[3])) return false;
+        return (value_of(f[2]) & value_of(g[2])) != 0 || (value_of(f[4]) != 0 && value_of(f[4]) == value_of(g[4]));
+    case RULE_BOUNCE_RULES:
+        /* bounce_rule_find skips a row without a bounce; a row for any opponent hides a later one for the same move */
+        if (nf < 4 || ng < 4 || pa != pb || value_of(f[1]) != value_of(g[1])) return false;
+        if (value_of(f[3]) == 0 || value_of(g[3]) == 0) return false; /* BOUNCE_PROP_NONE */
+        return value_of(f[2]) == value_of(g[2]) || value_of(f[2]) == 0;
+    case RULE_LAUNCH_RULES:
+    case RULE_HARD_DOWN_RULES:
+    case RULE_CATCH_BOUNCE_RULES:
+    case RULE_PDS_MOVE_OPTS: return nf >= 2 && ng >= 2 && pa == pb && value_of(f[1]) == value_of(g[1]);
+    case RULE_AIR_HIT_RULES:
+    case RULE_GROUND_HIT_RULES: { /* hit_rule_find: the version of the move, 2 for both */
+        if (nf < 3 || ng < 3 || pa != pb || value_of(f[1]) != value_of(g[1])) return false;
+        int64_t la = value_of(f[2]), lb = value_of(g[2]);
+        return la == lb || la == 2 || lb == 2;
+    }
+    default: return false;
+    }
+}
+
+size_t rule_rows_dups(const char *root, StrList *out)
+{
+    size_t found = 0;
+    for (int t = 0; t < RULE_COUNT; t++) {
+        const RuleTable *tb = &rule_tables[t];
+        RuleRows rows;
+        char line[600];
+        if (!rule_rows_read(root, (RuleTableId)t, &rows)) {
+            snprintf(line, sizeof line, "%s: not found in %s", tb->name, src_files[tb->head].slash);
+            strlist_push(out, line);
+            found++;
+            continue;
+        }
+        if (tb->order == RULE_POSITION) {
+            /* rbeat_chain_len: row i is pl_type i; the comment of each starts with its type in hex */
+            for (size_t i = 0; i < rows.n; i++) {
+                char *end;
+                long v = strtol(rows.v[i].comment, &end, 16);
+                if (end == rows.v[i].comment || (size_t)v != i) {
+                    snprintf(line, sizeof line, "%s: row %zu (%.80s) is out of pl_type order: its comment is \"%.60s\"", tb->name, i,
+                             rows.v[i].text, rows.v[i].comment);
+                    strlist_push(out, line);
+                    found++;
+                }
+            }
+        } else if (tb->order == RULE_FIRST_MATCH) {
+            for (size_t i = 0; i < rows.n; i++) {
+                char *f[MAX_FIELDS];
+                size_t nf = row_fields(rows.v[i].text, f);
+                for (size_t k = i + 1; k < rows.n; k++) {
+                    char *g[MAX_FIELDS];
+                    size_t ng = row_fields(rows.v[k].text, g);
+                    if (same_key((RuleTableId)t, f, nf, g, ng)) {
+                        snprintf(line, sizeof line, "%s: rows %zu and %zu have the same key: %.100s | %.100s", tb->name, i, k,
+                                 rows.v[i].text, rows.v[k].text);
+                        strlist_push(out, line);
+                        found++;
+                    }
+                    fields_free(g, ng);
+                }
+                fields_free(f, nf);
+            }
+        }
+        rule_rows_free(&rows);
+    }
+    return found;
 }
