@@ -13,18 +13,18 @@
      (src/pl_pds.c): pl_pds_reset_all, from pl_mod_round_reset; a victim's slots and tech state by
      pl_pds_combo_reset, from pl_mod_combo_reset; pds_act_seq steps by pl_pds_move_start, from pl_mod_move_start
      (act_st_set). env_test and the other env_ statics are caches of the environment, never reset.
-   - The counter tag's statics (src/pl_team.c): counter_tag_req, counter_tag_pos_req, counter_tag_used,
+   - The counter tag's statics (src/pl_tag.c): counter_tag_req, counter_tag_pos_req, counter_tag_used,
      counter_tag_out_pending, counter_tag_in_pos, counter_tag_from_left, counter_tag_left, counter_tag_freeze,
      counter_tag_frozen_now, counter_tag_wait, counter_tag_keys_held, counter_tag_keys_kept: pl_counter_tag_reset_all,
      from pl_mod_round_reset (vs_round_init) and pl_mod_match_reset (pl_work_clear).
-   - The active tag's and the assist's statics (src/pl_team.c): double_assist_pending, active_tag_req,
+   - The active tag's and the assist's statics (src/pl_tag.c): double_assist_pending, active_tag_req,
      active_tag_out_pending, was_actively_tagged_out, active_tag_no_retag, active_tag_combo_assist_used, and the
      request and wait fields above again: pl_tag_pre_fight_clear, from pl_mod_round_reset and every frame
      team_change_ck runs before the fight (vs_st below VS_FIGHT). It is the only reset of the active tag's statics.
    - splat_act_seq[6] (src/pl_bounce.c): a counter compared only for equality; no reset is needed.
    - pl_list_top, pl_list_end, pl_list2_top, pl_list2_end (src/pl_team.c): Capcom's player lists, rebuilt every frame. The
      static `on` of the trace switches in the three files caches the environment, like env_ in src/pl_pds.c: never reset.
-   - assist_extra_req and assist_saved_personal (src/pl_team.c): the first is consumed and reset on use, the second is
+   - assist_extra_req and assist_saved_personal (src/pl_tag.c): the first is consumed and reset on use, the second is
      set when an assist is called and restored and cleared where the assist ends; a reset would lose a restore. No
      reset is needed.
 
@@ -56,9 +56,9 @@ extern void pl_mod_fighter_init( PLAYER_WORK *pl_w );
 extern void pl_mod_combo_reset( PLAYER_WORK *pl_w );
 /* pl_w has just started the action act (act_st_set, after act_st and old_act_st are set) */
 extern void pl_mod_move_start( PLAYER_WORK *pl_w, Uint8 act );
-/* src/pl_team.c: the counter tag's statics */
+/* src/pl_tag.c: the counter tag's statics */
 extern void pl_counter_tag_reset_all( void );
-/* src/pl_team.c: the tag statics of the teams, run every frame team_change_ck runs below VS_FIGHT */
+/* src/pl_tag.c: the tag statics of the teams, run every frame team_change_ck runs below VS_FIGHT */
 extern void pl_tag_pre_fight_clear( void );
 
 #endif
