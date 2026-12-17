@@ -550,7 +550,7 @@ source with no row keeps its vanilla chain. The table ships empty, so nothing ch
 when a rule allows `M` and `L` otherwise (so a source that allows both `L` and `M` on one button never reaches `L`; the
 editor warns). The chain table has the same shape: the medium comes from a second light press, never from a fresh one.
 
-The other direction is a **from limit**: `nml_from_rules[]` (between `NML_FROM_RULES_BEGIN` and `NML_FROM_RULES_END`,
+The other direction is a **from limit**: `nml_from_rules[]` (rows in `src/rules/nml_from_rules.h`, between `NML_FROM_RULES_BEGIN` and `NML_FROM_RULES_END`,
 also tool-owned) has rows `{ pl_type, tgt, dirs, src }`. A target (`tgt` and a stick class in `dirs`, a command normal
 being its plain `NML_TGT` with the classes that give it, as above) with at least one row can be cancelled into only from
 a listed source (`src`, an `atck_no`). `pl_nml_atck_ck` asks `pl_nml_from_ck` once the cancel's strength is chosen, on

@@ -803,8 +803,7 @@ typedef struct NML_FROM_RULE {
 } NML_FROM_RULE;
 
 static const NML_FROM_RULE nml_from_rules[] = {
-	/* NML_FROM_RULES_BEGIN */
-	/* NML_FROM_RULES_END */
+#include "rules/nml_from_rules.h"
 	{ 0xff, 0, 0, 0 },
 } ;
 

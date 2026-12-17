@@ -761,7 +761,7 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     {
         "from_src",
         "From limits of the selected normal (the target). With no row, any normal may cancel into it. Add From "
-        "writes a row of src/pl_com.c nml_from_rules[] for the source picked here (one per record it runs): from "
+        "writes a row of nml_from_rules[] (src/rules/nml_from_rules.h) for the source picked here (one per record it runs): from "
         "then on, a cancel into the selected normal is taken only from a listed source, on every cancel path "
         "(chains, reverse beat, normal-cancel rules). A start from neutral is never limited. Remove From drops the "
         "source's rows.\n"
@@ -776,7 +776,7 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     },
     {
         "from_status",
-        "From limits of the selected normal: the sources its rows of src/pl_com.c nml_from_rules[] list (a cancel "
+        "From limits of the selected normal: the sources its rows of nml_from_rules[] (src/rules/nml_from_rules.h) list (a cancel "
         "into it is taken only from one of them), or none, when any normal may cancel into it. Without a selected "
         "normal it asks for one.\n"
         "Read by: src/pl_com.c:pl_nml_from_ck",

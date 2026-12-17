@@ -282,7 +282,7 @@ from trying the characters in training mode):
     `chain_off_rules[]` in `src/pl_com.c` (its rows in `src/rules/chain_off_rules.h`) turns the character's chain tables off, on the ground and in the air, so
     only reverse beat and the normal-cancel rules link its normals; a target combo that only the chain table gave is
     lost. The table is empty, so every character keeps its chains.
-  - [x] "From" limits in the normal-cancel rules: a row of `nml_from_rules[]` in `src/pl_com.c` lets a target normal be
+  - [x] "From" limits in the normal-cancel rules: a row of `nml_from_rules[]` in `src/pl_com.c` (its rows in `src/rules/nml_from_rules.h`) lets a target normal be
     cancelled into only from the listed source moves, on every cancel path (chains, reverse beat, normal-cancel rules);
     a start from neutral is never limited. The editor's tab lists the selected normal's from limits and adds or removes
     a source (Add From, Remove From). The table is empty.
