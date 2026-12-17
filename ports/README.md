@@ -320,7 +320,7 @@ The `MVC2_*` environment variables are the rows of one table, `port/env/host_env
   meter, input display, readouts, toggles, and `--replay` overlay rendering; `--movelist-check` runs the headless
   movelist overlay self-test, and `--measure-movelist=JOBS --measure-out=FILE` the frame-data measurement (see Movelists);
 - `MVC2_JUKEBOX=stage` or a stage's number (0 to 8, 11) sets the training jukebox (`FIGHT` -> `MUSIC`) for a run, ignoring
-  `tr_jukebox` in `mvc2.cfg`; `MVC2_SNDLOG=1` logs each ADX song started or stopped (with its sample position) and
+  `tr_jukebox` in `mvc2.cfg`; `MVC2_SNDLOG=1` (`0`, `off`, `no` and `false` are off; it used to be on whenever it was set) logs each ADX song started or stopped (with its sample position) and
   each `ADXT_Pause` the game makes (`adx: pause 1 at sample ...`; the training pause makes none);
 - the frame meter (`port/training/frame_meter.c`) records a frame only when it changes frame data: startup,
   active (and the gap in a multi-hit), recovery, hitstun, blockstun, hitstop, super freeze, a projectile in flight, a jump's

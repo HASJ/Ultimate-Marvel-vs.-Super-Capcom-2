@@ -131,7 +131,7 @@ const HOST_ENV_ROW host_env_rows[] = {
 
     /* ---- the sound ---- */
     ROW("MVC2_SOUND", BOOL, FLAG, HOST, TS, "the sound CPU: 0, off, no or false turn it off, any other value on; unset: on, except in a test run (before: only a number not 0 was on, so MVC2_SOUND=on turned it off)"),
-    ROW("MVC2_SNDLOG", BOOL, SET, HOST, 0, "logs the sound requests and each ADX song started or stopped; set at all, so =0 turns it on"),
+    ROW("MVC2_SNDLOG", BOOL, FLAG, HOST, 0, "logs the sound requests and each ADX song started or stopped; 0, off, no or false are off, any other value on (before: set at all, so =0 turned it on)"),
     ROW("MVC2_NETPLAY", BOOL, SET, HOST, 0, "keeps the sound CPU on in a test run, as a netplay session does; set at all"),
     ROW("MVC2_DSP", NUM, VALUE, HOST, 0, "the DSP: a mode number for aica_set_dsp"),
     ROW("MVC2_DSPJIT", NUM, VALUE, HOST, 0, "the DSP's translator mode"),

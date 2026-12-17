@@ -696,7 +696,7 @@ static int open_header(ADXT p) {
 }
 
 static void start_log(ADXT p) {
-    if (host_env_str("MVC2_SNDLOG")) {
+    if (host_env_flag("MVC2_SNDLOG", 0, HE_R_SET)) {
         host_log("adx: %s, %u Hz, %d channels, %u samples, loop %d %u-%u (frame %u)", p->name, p->rate, p->ch,
                  p->total, p->loop, p->loop_start, p->loop_end, host_frame());
     }
@@ -797,7 +797,7 @@ Sint32 ADXT_IsIbufSafety(ADXT adxt) {
 
 void ADXT_Pause(ADXT adxt, Sint32 sw) {
     if (adxt != NULL) {
-        if (host_env_str("MVC2_SNDLOG")) {
+        if (host_env_flag("MVC2_SNDLOG", 0, HE_R_SET)) {
             host_log("adx: pause %d at sample %u (frame %u)", (int)sw, adxt->sample, host_frame());
         }
         want.pause = sw;
@@ -898,7 +898,7 @@ void ADXT_Stop(ADXT adxt) {
         }
         heard_on = 0;
         FILL_LOCK();
-        if (adxt->stat == ADXT_STAT_PLAYING && host_env_str("MVC2_SNDLOG")) {
+        if (adxt->stat == ADXT_STAT_PLAYING && host_env_flag("MVC2_SNDLOG", 0, HE_R_SET)) {
             host_log("adx: stopped at sample %u (frame %u)", adxt->sample, host_frame());
         }
         FILL_UNLOCK();

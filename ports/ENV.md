@@ -197,7 +197,7 @@ logged at start-up.
 | `MVC2_SNDCHUNK` | number | the value | port |  | the sound's chunk size |
 | `MVC2_SNDDBG` | number | the value | port |  | sound debug lines every that many frames; set at all also logs the audio device's dry runs |
 | `MVC2_SNDHALF` | number | the value | port |  | the sound's half-rate mode |
-| `MVC2_SNDLOG` | switch | set at all | port |  | logs the sound requests and each ADX song started or stopped; set at all, so =0 turns it on |
+| `MVC2_SNDLOG` | switch | off for 0, off, no, false or empty; any other value on | port |  | logs the sound requests and each ADX song started or stopped; 0, off, no or false are off, any other value on (before: set at all, so =0 turned it on) |
 | `MVC2_SNDNATIVE` | number | the value | port |  | the sound driver's native mode (default 0) |
 | `MVC2_SNDREQ_WAIT` | number | the value | port |  | cycles the sound driver waits for a request (above 0) |
 | `MVC2_SNDTRACE` | text | the value | port |  | the sound CPU's trace spec |

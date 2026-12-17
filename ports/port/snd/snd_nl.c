@@ -102,7 +102,7 @@ int snd_enabled(void) {
                            host_env_str("MVC2_NETPLAY") != NULL;
             sound_on = keep_snd || !host_scripted_run() || host_env_str("MVC2_WAV") != NULL;
         }
-        snd_log = host_env_str("MVC2_SNDLOG") != NULL;
+        snd_log = host_env_flag("MVC2_SNDLOG", 0, HE_R_SET);
     }
     return sound_on;
 }
