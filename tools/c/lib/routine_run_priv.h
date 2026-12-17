@@ -77,6 +77,8 @@ typedef RrStatus (*RrCallRun)(RrMachine *m, CalcSym name, const CalcVal *args, s
 RrStatus rr_calls_camera(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled);
 /* routine_run_calls_heal.c: branches 7 to 8 */
 RrStatus rr_calls_heal(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled);
+/* routine_run_calls_effect_anim.c: branches 9 to 13 */
+RrStatus rr_calls_effect_anim(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled);
 
 /* ---- routine_run_engine.c ---- */
 
