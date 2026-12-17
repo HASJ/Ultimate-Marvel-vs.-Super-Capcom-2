@@ -1267,8 +1267,10 @@ static int tr_watch_global( const TR_WATCH_ITEM *it, char *out, int cap )
 	case TRG_SLOW : return sprintf( out, "%u", ( unsigned )vs_sys_work.slow_bit ) ;
 	case TRG_KO0 : return sprintf( out, "%d", vs_sys_work.ko_cnt[0] ) ;
 	case TRG_KO1 : return sprintf( out, "%d", vs_sys_work.ko_cnt[1] ) ;
-	case TRG_HIT0 : return sprintf( out, "%d", hit_work_cnt[0] ) ;
-	case TRG_HIT1 : return sprintf( out, "%d", hit_work_cnt[1] ) ;
+	/* the frame's hit works: hit_ck0 ends in hit_work_next, which moves hit_work_cnt to hit_work_old and clears it, so by the
+	   time the harness reads (after the tick) hit_work_cnt is always 0 and hit_work_old holds the count the tick had */
+	case TRG_HIT0 : return sprintf( out, "%d", hit_work_old[0] ) ;
+	case TRG_HIT1 : return sprintf( out, "%d", hit_work_old[1] ) ;
 	case TRG_EXCEP : return sprintf( out, "%d/%d", scr_work.x_mode, scr_work.y_mode ) ;	/* the camera's move modes, across / up and down (scr_excep_set) */
 	case TRG_XMODE : return sprintf( out, "%d", scr_work.x_mode ) ;
 	case TRG_YMODE : return sprintf( out, "%d", scr_work.y_mode ) ;
