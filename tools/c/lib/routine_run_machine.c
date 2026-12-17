@@ -3553,8 +3553,8 @@ RrStatus rr_web_key_next(RrMachine *m,RrWork *ew,CalcVal *out)
  *  33  cosmetic color_set                             the colour cycle, n 2, the fighter, a palette below 12 (6 for 0x1c) -
  *  34  cosmetic dir_move[H]                           preview, char 0x36, sp_soul, pls36_03_move, n 2                     -
  *  35  cosmetic dir_move[H]                           preview, corner_whiff, char 0x28, sp_strike, strike_fall, n 2       -
- *  36  L4552    (every name in m->hooks->calls)       smap_get( hooks->calls )                                            - FIXED
- *  37  L4557    (every name in m->hooks->inert)       smap_get( hooks->inert )                                            - FIXED
+ *  36  machine  (every name in m->hooks->calls)       smap_get( hooks->calls )                                            - FIXED
+ *  37  machine  (every name in m->hooks->inert)       smap_get( hooks->inert )                                            - FIXED
  *  38  L4564    dm_ef2_set, pl_land_ef_set            preview                                                             -
  *  39  L4570    dust_ofs_set                          preview, n 4, the fighter                                           -
  *  40  L4577    dm00_0a_set                           preview, char 0x36, n 1, the fighter                                -
@@ -3607,18 +3607,8 @@ RrStatus rr_web_key_next(RrMachine *m,RrWork *ew,CalcVal *out)
  */
 static RrStatus rr_call_chain(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *answered)
 {
-    SmapVal sv;
     PyReMatch *sm;
     *answered = true;
-    if (smap_get(&m->hooks->calls, name, &sv)) {
-        const RrCall *c = sv.p;
-        RrWork *w = (n > 0 && routine_run_is_work(args[0])) ? args[0].u.work : m->fighter;
-        return c->fn(c, m, w, args, n, out);
-    }
-    if (smap_get(&m->hooks->inert, name, NULL)) {
-        *out = calc_none();
-        return RS_OK;
-    }
     /* Preview only: dm_ef2_set makes CHAIN_EF lightning sparks; it reads the master, writes only the sparks,
      * and does not affect the fighter's pose/clock (src/dm_ef2.c:38-179). Do not change timing-generator coverage. */
     /* pl_land_ef_set emits dust and audio only (src/pl_sub.c:1648-1657). */
@@ -4087,6 +4077,34 @@ static RrStatus rr_call_bee_dive(RrMachine *m, CalcSym name, const CalcVal *args
     return RS_OK;
 }
 
+/* Branch 36 of the table: the hook lookup: any name in m->hooks->calls (the hooks of the float and effect stages). */
+static RrStatus rr_call_hook(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled)
+{
+    SmapVal sv;
+    *handled = true;
+    if (smap_get(&m->hooks->calls, name, &sv)) {
+        const RrCall *c = sv.p;
+        RrWork *w = (n > 0 && routine_run_is_work(args[0])) ? args[0].u.work : m->fighter;
+        return c->fn(c, m, w, args, n, out);
+    }
+    *handled = false;
+    return RS_OK;
+}
+
+/* Branch 37 of the table: the inert lookup: any name in m->hooks->inert answers None. */
+static RrStatus rr_call_inert(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled)
+{
+    (void)args;
+    (void)n;
+    *handled = true;
+    if (smap_get(&m->hooks->inert, name, NULL)) {
+        *out = calc_none();
+        return RS_OK;
+    }
+    *handled = false;
+    return RS_OK;
+}
+
 /* The runs of routine_run_call_named, tried in this order (the table above says what each branch is): the first that
  * answers (sets *handled, or returns an error) is the answer. */
 static const RrCallRun rr_call_runs[] = {
@@ -4100,6 +4118,8 @@ static const RrCallRun rr_call_runs[] = {
     rr_calls_shot,
     rr_calls_shield,
     rr_calls_cosmetic,
+    rr_call_hook,
+    rr_call_inert,
     rr_call_chain,
 };
 
