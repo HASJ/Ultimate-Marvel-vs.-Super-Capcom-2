@@ -616,7 +616,7 @@ first used press refuses the cancel, as before. Chains and normal-cancel rules a
 
 After the normal starts, `rbeat_mark` marks a plain normal used in every stick class (the three ground ones, or all
 five in the air), so forward or back does not make `5LP` a new normal, nor up or down `j.LP`, except a class in which
-the character has a command normal of its own: `rbeat_cmd_nmls[]` (`pl_rbeat_cmd_ck`, `src/pl_com.c`) lists them, and
+the character has a command normal of its own: `rbeat_cmd_nmls[]` (`pl_rbeat_cmd_ck`, `src/pl_com.c`; its rows are in `src/rules/rbeat_cmd_nmls.h`) lists them, and
 a command normal marks the bits of every input that gives the same move: `pl_rbeat_cmd_key` gives each listed input a
 number, its row's or, when the row has a non-zero `grp`, its group's, and `rbeat_mark` marks every input, ground or
 air, with the same number. On the ground a normal is plain when its `atck_no` equals its `NML_TGT`; in the air many

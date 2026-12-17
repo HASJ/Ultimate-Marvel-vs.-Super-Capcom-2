@@ -228,7 +228,7 @@ from trying the characters in training mode):
     button gives what the chain table gives when it gives anything, so every chain of the original game is unchanged;
     otherwise it gives the medium if a light of that kind (punch or kick) is already in the string, else the light.
     Forward or back does not make a plain normal a new one (5LP then 6LP is refused); a listed command normal is its
-    own: `rbeat_cmd_nmls[]` lists every character's ground command normals (37 rows over 22 characters, Abyss left
+    own: `rbeat_cmd_nmls[]` (rows in `src/rules/rbeat_cmd_nmls.h`) lists every character's ground command normals (37 rows over 22 characters, Abyss left
     out), such as Ryu's 6HP and 6HK or Strider's 3HK. A command normal may follow the plain normal of its button and
     the other way round, and in a string it may be cancelled on hit or block even where its frames forbid a cancel,
     so Strider's 2HK > 3HK > 5LP works. Plain normals keep their no-cancel frames. Inputs that give the same move are

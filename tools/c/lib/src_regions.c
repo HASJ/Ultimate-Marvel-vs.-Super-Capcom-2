@@ -17,6 +17,7 @@ const SrcFile src_files[SRC_FILE_COUNT] = {
     [SRC_FILE_RULES_RBEAT_RULES] = {"src/rules/rbeat_rules.h", "src\\rules\\rbeat_rules.h", SRC_FILE_COM},
     [SRC_FILE_RULES_CHAIN_OFF_RULES] = {"src/rules/chain_off_rules.h", "src\\rules\\chain_off_rules.h", SRC_FILE_COM},
     [SRC_FILE_RULES_NML_FROM_RULES] = {"src/rules/nml_from_rules.h", "src\\rules\\nml_from_rules.h", SRC_FILE_COM},
+    [SRC_FILE_RULES_RBEAT_CMD_NMLS] = {"src/rules/rbeat_cmd_nmls.h", "src\\rules\\rbeat_cmd_nmls.h", SRC_FILE_COM},
 };
 
 /* the regex texts, as string literals, from the marker names */
@@ -32,6 +33,7 @@ const SrcRegion src_regions[SRC_REGION_COUNT] = {
     [SRC_REGION_REVERSE_BEAT] = MARKED(SRC_FILE_RULES_RBEAT_RULES, "REVERSE_BEAT"),
     [SRC_REGION_CHAIN_RULES] = MARKED(SRC_FILE_RULES_CHAIN_OFF_RULES, "CHAIN_RULES"),
     [SRC_REGION_NML_FROM_RULES] = MARKED(SRC_FILE_RULES_NML_FROM_RULES, "NML_FROM_RULES"),
+    [SRC_REGION_RBEAT_CMD_NMLS] = MARKED(SRC_FILE_RULES_RBEAT_CMD_NMLS, "RBEAT_CMD_NMLS"),
     [SRC_REGION_BOUNCE_RULES] = MARKED(SRC_FILE_BOUNCE, "BOUNCE_RULES"),
     [SRC_REGION_LAUNCH_RULES] = MARKED(SRC_FILE_BOUNCE, "LAUNCH_RULES"),
     [SRC_REGION_HARD_DOWN_RULES] = MARKED(SRC_FILE_BOUNCE, "HARD_DOWN_RULES"),

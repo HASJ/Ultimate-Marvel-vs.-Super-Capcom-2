@@ -13,7 +13,7 @@ Her code is `src/s_pl08.c`, with the Psy-Blast in `src/shl08_00.c` and the Kocho
 - Versions in the sources: not stated.
 - Cause: `src/s_pl08.c:520-544` (`stand_kick`, case 2): the 4HK and 6HK set `pos.y`, `spd.y` and `acc.y` by hand and never `pl_stance = STANCE_AIR`; `stand_kick_move` (`s_pl08.c:776-859`) keeps `pl_stance` as it was. `pl_v_combi_ck` refuses the call only on `pl_stance == STANCE_AIR` (`src/pl_com.c:977`), so the VC is accepted high up. A throw needs the target to be in the thrower's stance class: `catch_stance_ck` (`src/hit.c:321-333`) asks an air thrower for an air target and a ground thrower for `em->pos.y < em->ground_y + 15`, so a standing-class fighter high up is out of reach of both. Confidence: high for the stance and the VC, medium for the throw.
 - In our build: yes.
-- The mod today: the mod's reverse beat treats her 4HK and 6HK as ground command normals (`rbeat_cmd_nmls`, `src/pl_com.c:711-712`); nothing else touches the stance.
+- The mod today: the mod's reverse beat treats her 4HK and 6HK as ground command normals (`rbeat_cmd_nmls`, `src/rules/rbeat_cmd_nmls.h:16-17`); nothing else touches the stance.
 - Fix idea: set `STANCE_AIR` for the part of the flip that is off the ground (and back to `STANCE_STAND` at the landing, `s_pl08.c:810-829`), or add `pos.y > ground_y` to the test in `pl_v_combi_ck`. The first changes the throw, guard and overhead rules for these two moves too.
 - Recommendation: **decide**: the air VC is a known Psylocke tool and the unthrowable flip is a real hole; the user chooses whether the flip should become a true air state.
 
