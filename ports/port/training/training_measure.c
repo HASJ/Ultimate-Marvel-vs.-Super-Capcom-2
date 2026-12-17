@@ -66,7 +66,9 @@ static int g_lie_held; /* the last tick's call found him lying untouched */
 static int g_lie_done; /* something took him out of it in this pass: no more laying down */
 #define TM_ACT_GUARD 18     /* N_GUARD: routine_2 3 is the advancing guard's push on the ground (src/pl_main.c act_guard_back) */
 #define TM_ACT_AIR_GUARD 19 /* N_AIR_GUARD: routine_2 2 is the push in the air (act_air_guard_back) */
-#define TM_ACT_SUPER 29     /* N_SUPER (include/pl_def.h): every hyper's routine is entered through act_st_set(pl_w, N_SUPER) (src/pl_main.c:1739) */
+#define TM_ACT_GET_UP 17    /* N_GET_UP: getting up off the floor, or rolling up */
+#define TM_ACT_DOWN 23      /* N_DOWN: lying on the floor, or knocked out */
+#define TM_ACT_SUPER 29    /* N_SUPER (include/pl_def.h): every hyper's routine is entered through act_st_set(pl_w, N_SUPER) (src/pl_main.c:1739) */
 #define TM_EARLY_DELAY 8    /* the proof pass of a box that was still on when P1 landed: the air attack pressed this many frames after the jump */
 
 typedef struct TM_JOB {
@@ -527,6 +529,41 @@ static int g_dash_cnt; /* the ticks P1's special (act_st 21) has been seen on si
 static int g_dash_wait; /* setup token dash_again:K: ticks left until a second press, K after the first (the first one clears g_dash_at) */
 static int g_dash_gap;
 
+/* Inputs timed to events, setup tokens on:<event>:<delay>:<chain> (P1's pad) and p2on:<event>:<delay>:<chain> (P2's), probe jobs only.
+   <chain> is the input language of a job's input with `|` for the comma (the setup field splits on commas). tm_on_expand runs it
+   through tm_run_token once, before the pass, with tm_tick recording the pad of each tick instead of running a frame (g_rec), so a
+   chain gives the ticks the same text gives as a job's input; the direction keys are kept as "forward" / "back" (TM_REL_*) and
+   resolved on the tick they are played, against the owner's facing. tm_tick then watches for the events (tm_on_detect, on the
+   snapshot the last tick left) and plays the chains that fired (tm_on_play), ORed onto P1's pad or, for P2, in place of it. */
+#define TM_ON_MAX 16     /* chains in one setup */
+#define TM_ON_TICKS 4096 /* ticks in one chain (a [HP] hold alone is 100) */
+#define TM_REL_FWD  0x01000000u
+#define TM_REL_BACK 0x02000000u
+enum { TM_EV_HIT, TM_EV_GUARD, TM_EV_RELEASE, TM_EV_WAKE, TM_EV_LAND, TM_EV_FLASHEND, TM_EV_PREV, TM_EV_N };
+typedef struct TM_ON {
+    int      owner;            /* 0: P1's pad, 1: P2's */
+    int      ev, fighter, occ; /* the event; the side it is read on (0 P1, 1 P2; -1 for flashend and prev); the nth time it happens */
+    int      delay;            /* ticks after the event the chain's first tick is played (0: the very next tick) */
+    char     text[24];         /* the event as written (hit#2, land2, guard1), for the trace */
+    int      n, first_nz, last_nz; /* the chain is n ticks; the first and the last with a key down (n = last_nz + 1) */
+    int      fired, playing;
+    int      ev_k, pos, wait;
+    int      fin_k;            /* the trace tick (k) of the chain's last tick with a key down, -1 before: the event `prev` of the chain after it */
+    uint32_t bits[TM_ON_TICKS];
+} TM_ON;
+static TM_ON g_on[TM_ON_MAX];
+static int   g_on_n;
+static int   g_on_bypass;      /* a p2on chain took P2's pad from the dummy on this tick (set_dummy_bypass), given back after it */
+static int   g_on_cnt[TM_EV_N][2]; /* how often each event has happened, per side, since the pass's first tick */
+static struct {
+    int   init;
+    int   r1[2], act[2], cc[2], down[2], hy;
+    float y[2];
+} g_on_prev;                   /* what the last detection saw, for the edges */
+static uint32_t* g_rec;        /* tm_on_expand is running: tm_tick appends the pad to this instead of running a frame */
+static int       g_rec_n, g_rec_over;
+static uint32_t  g_rec_buf[TM_ON_TICKS];
+
 static void tm_shot_init(void) {
     const char* v = getenv("MVC2_MEASURE_SHOT");
     g_shot_every = v != NULL ? atoi(v) : 0;
@@ -582,8 +619,168 @@ static unsigned tm_rnd_state(void) {
     return (unsigned)a & 0xffffu;
 }
 
+/* The events of on: / p2on:, read on the snapshot the last tick left (as onhit reads it) and counted per side since the pass began.
+   A chain fires on the tick its event's count reaches its occurrence; its first input is `delay` ticks after the event's own tick.
+     hit      the side's fighter is hit or caught: its own combo-giver's combo count (sides[].combo_count) goes up, or its routine_1
+              leaves 0 (the first hit and a throw, as onhit sees them); every hit of a combo counts, a multi-hit move each hit
+     guard    the fighter enters N_GUARD / N_AIR_GUARD (a new guard after a tick out of it; a block string is one)
+     release  the fighter's routine_1 leaves PL_CAUGHT
+     wake     the fighter, after N_DOWN / N_GET_UP, is actionable again (MVC2_TR_FIGHTER.actionable, the game's own free-to-act test)
+     land     the fighter's height goes from above the floor to the floor
+     flashend the hyper freeze (hyper_stop) ends
+   `prev` is no state of the game: it fires on the tick after the chain before it played its last key (fin_k). */
+static void tm_on_detect(void) {
+    const MVC2_TR_FIGHTER* fi[2];
+    int f, i, hy = g_snap.hyper_stop != 0;
+
+    fi[0] = &g_snap.fighters[g_p1_wn];
+    fi[1] = &g_snap.fighters[g_p2_wn];
+    if (!g_on_prev.init) {
+        for (f = 0; f < 2; f++) {
+            g_on_prev.r1[f] = 0; /* a fighter already hit at the pass's start counts, as onhit has it */
+            g_on_prev.act[f] = fi[f]->act_st;
+            g_on_prev.cc[f] = g_snap.sides[f].combo_count;
+            g_on_prev.down[f] = 0;
+            g_on_prev.y[f] = fi[f]->y;
+        }
+        g_on_prev.hy = hy;
+        g_on_prev.init = 1;
+    }
+    for (f = 0; f < 2; f++) {
+        int r1 = fi[f]->routine_1, act = fi[f]->act_st, a = 1 - f;
+        int dcc = g_snap.sides[a].combo_count - g_on_prev.cc[a];
+        int rose = r1 != 0 && g_on_prev.r1[f] == 0;
+        int was_guard = g_on_prev.act[f] == TM_ACT_GUARD || g_on_prev.act[f] == TM_ACT_AIR_GUARD;
+
+        g_on_cnt[TM_EV_HIT][f] += dcc > 0 ? dcc : rose ? 1 : 0;
+        if ((act == TM_ACT_GUARD || act == TM_ACT_AIR_GUARD) && !was_guard) {
+            g_on_cnt[TM_EV_GUARD][f]++;
+        }
+        if (g_on_prev.r1[f] == 2 && r1 != 2) { /* PL_CAUGHT */
+            g_on_cnt[TM_EV_RELEASE][f]++;
+        }
+        if (act == TM_ACT_DOWN || act == TM_ACT_GET_UP) {
+            g_on_prev.down[f] = 1;
+        }
+        if (g_on_prev.down[f] && fi[f]->actionable) {
+            g_on_cnt[TM_EV_WAKE][f]++;
+            g_on_prev.down[f] = 0;
+        }
+        if (g_on_prev.y[f] > 0.5f && fi[f]->y <= 0.5f) {
+            g_on_cnt[TM_EV_LAND][f]++;
+        }
+        g_on_prev.r1[f] = r1;
+        g_on_prev.act[f] = act;
+        g_on_prev.y[f] = fi[f]->y;
+    }
+    for (f = 0; f < 2; f++) {
+        g_on_prev.cc[f] = g_snap.sides[f].combo_count;
+    }
+    if (g_on_prev.hy && !hy) {
+        g_on_cnt[TM_EV_FLASHEND][0]++;
+    }
+    g_on_prev.hy = hy;
+    for (i = 0; i < g_on_n; i++) {
+        TM_ON* c = &g_on[i];
+        int came;
+        if (c->fired) {
+            continue;
+        }
+        came = c->ev == TM_EV_PREV ? (i > 0 && g_on[i - 1].fin_k >= 0)
+                                   : g_on_cnt[c->ev][c->ev == TM_EV_FLASHEND ? 0 : c->fighter] >= c->occ;
+        if (came) {
+            c->fired = c->playing = 1;
+            c->ev_k = g_probe_k; /* the k of the last tick's lines, the ones that show the event */
+            c->wait = c->delay;
+            c->pos = 0;
+        }
+    }
+}
+
+/* A chain's pad bits with forward and back turned into keys, against the owner's facing: P1's own (tm_dir_bits), P2's as p2at's
+   keys are (forward is toward P1) */
+static uint32_t tm_on_resolve(uint32_t raw, int owner) {
+    uint32_t fwd, bits = raw & ~(TM_REL_FWD | TM_REL_BACK);
+    if (owner == 0) {
+        fwd = g_snap.fighters[g_p1_wn].dir != 0 ? JVS_RIGHT : JVS_LEFT;
+    } else {
+        fwd = g_snap.fighters[g_p2_wn].x > g_snap.fighters[g_p1_wn].x ? JVS_LEFT : JVS_RIGHT;
+    }
+    if (raw & TM_REL_FWD) {
+        bits |= fwd;
+    }
+    if (raw & TM_REL_BACK) {
+        bits |= fwd == JVS_RIGHT ? JVS_LEFT : JVS_RIGHT;
+    }
+    return bits;
+}
+
+/* Plays one tick of every chain that has fired: P1's chains are ORed into *p1, P2's into *p2 (*p2_on says one played a tick). The
+   first key down prints `ON <owner> <event> k=<the event's tick> press k=<this tick>`, and every tick with a key down an `ONPAD`
+   line with the keys, so a trace shows the pad as the game got it. */
+static void tm_on_play(uint32_t* p1, uint32_t* p2, int* p2_on) {
+    int i;
+    for (i = 0; i < g_on_n; i++) {
+        TM_ON* c = &g_on[i];
+        uint32_t raw, bits;
+        if (!c->playing) {
+            continue;
+        }
+        if (c->wait > 0) {
+            c->wait--;
+            continue;
+        }
+        raw = c->bits[c->pos];
+        bits = tm_on_resolve(raw, c->owner);
+        if (c->owner == 0) {
+            *p1 |= bits;
+        } else {
+            *p2 |= bits;
+            *p2_on = 1;
+        }
+        if (g_trace) {
+            if (c->pos == c->first_nz) {
+                fprintf(tm_trace_out(), "ON %d %s k=%d press k=%d\n", c->owner + 1, c->text, c->ev_k, g_probe_k + 1);
+            }
+            if (raw != 0u) {
+                fprintf(tm_trace_out(), "ONPAD %d k=%d bits=%05x\n", c->owner + 1, g_probe_k + 1, (unsigned)bits);
+            }
+        }
+        if (c->pos == c->last_nz) {
+            c->fin_k = g_probe_k + 1;
+        }
+        if (++c->pos >= c->n) {
+            c->playing = 0;
+        }
+    }
+}
+
+/* The pass must go on: a chain is playing, or one still waits for its event (the pass is cut at TM_PASS_FRAMES_HYPER ticks after
+   the input then, and the chains that never fired print `ON <owner> <event> never`) */
+static int tm_on_live(int f) {
+    int i, pending = 0;
+    for (i = 0; i < g_on_n; i++) {
+        if (g_on[i].playing) {
+            return 1;
+        }
+        pending |= !g_on[i].fired;
+    }
+    return pending && f < TM_PASS_FRAMES_HYPER;
+}
+
 static void tm_tick(uint32_t p1_bits) {
     HOST_INPUT in;
+    uint32_t on_p2 = 0u;
+    int on_p2_play = 0;
+    if (g_rec != NULL) {
+        /* tm_on_expand: the tick is only written down */
+        if (g_rec_n < TM_ON_TICKS) {
+            g_rec[g_rec_n++] = p1_bits;
+        } else {
+            g_rec_over = 1;
+        }
+        return;
+    }
     memset(&in, 0, sizeof in);
     if (g_dash_at > 0 && g_dash_cnt == g_dash_at) {
         p1_bits |= HOST_DASH; /* read in the tick after frame g_dash_at */
@@ -605,6 +802,12 @@ static void tm_tick(uint32_t p1_bits) {
             }
             g_onhit_k++;
         }
+    }
+    if (g_on_n > 0 && g_probe_k >= 0 && g_have_snap) {
+        uint32_t on_p1 = 0u;
+        tm_on_detect();
+        tm_on_play(&on_p1, &on_p2, &on_p2_play);
+        p1_bits |= on_p1;
     }
     in.player[0] = p1_bits;
     training_tick();
@@ -671,6 +874,20 @@ static void tm_tick(uint32_t p1_bits) {
             in.player[1] |= g_p2at[pi].btn;
             in.player[1] |= d == 1 || d == 2 || d == 3 ? JVS_DOWN : d == 7 || d == 8 || d == 9 ? JVS_UP : 0u;
             in.player[1] |= d == 1 || d == 4 || d == 7 ? back : d == 3 || d == 6 || d == 9 ? fwd : 0u;
+        }
+    }
+    if (on_p2_play) {
+        /* a p2on chain is P2's whole pad on this tick: the dummy's guard and options and the other P2 tokens do not fight it. The game
+           reads P2's pad from the host input only while the dummy bypass is on (as p2at: has it), so it is on for these ticks */
+        in.player[1] = on_p2;
+        if (g_api != NULL && g_api->set_dummy_bypass != NULL) {
+            g_api->set_dummy_bypass(1);
+        }
+        g_on_bypass = 1;
+    } else if (g_on_bypass) {
+        g_on_bypass = 0;
+        if (g_api != NULL && g_api->set_dummy_bypass != NULL) {
+            g_api->set_dummy_bypass(g_p2at_n > 0 || training_dummy_bypass_active()); /* as it was without the token */
         }
     }
     host_set_input(&in);
@@ -765,6 +982,10 @@ static uint32_t tm_dir_bits(int digit) {
     int right = g_have_snap ? (g_snap.fighters[g_p1_wn].dir != 0) : 1;
     uint32_t fwd = right ? JVS_RIGHT : JVS_LEFT;
     uint32_t back = right ? JVS_LEFT : JVS_RIGHT;
+    if (g_rec != NULL) {
+        fwd = TM_REL_FWD; /* tm_on_expand: forward and back are turned into keys when the tick is played (tm_on_resolve) */
+        back = TM_REL_BACK;
+    }
     switch (digit) {
     case 1: return JVS_DOWN | back;
     case 2: return JVS_DOWN;
@@ -929,6 +1150,14 @@ static void tm_chain_press(int digit, uint32_t btn) {
     /* the press edges the mash count sees, on ticks counted from the first press's edge: tm_run_token held that press for the 2
        ticks before this call, from a released button */
     int mash = tm_mash(btn), tick = 2, last_edge = 0, run = 1, down = 1;
+    if (g_rec != NULL) {
+        /* tm_on_expand: no move is out to watch, so the second press is the one the live code makes when the light normal has been
+           attacking 6 ticks (`since`): released for 6 ticks, pressed for 2, released for 1 */
+        tm_hold(digit, 0u, 6);
+        tm_hold(digit, btn, 2);
+        tm_tick(tm_dir_bits(digit));
+        return;
+    }
     if (g_chain_tight) {
         /* the game takes the chain (pl_act.c pl_nml_atck_ck) only on a new press: pl_now_lvbt is the press's first tick
            (pl_sub.c:767), and pl_stop_now keeps one made during hitstop (pl_main.c:262). So release the button for a tick, wait for
@@ -1188,6 +1417,151 @@ static void tm_run_input(const char* input, int hyper, int charge_in_setup) {
         tm_run_token(tok, hyper, charge_in_setup);
     }
     g_in_input = 0;
+}
+
+/* Writes a chain's pad down, a tick at a time (g_rec_buf, g_rec_n ticks), by running its tokens through tm_run_token with tm_tick
+   recording (g_rec): the same ticks the text gives as a job's input, but for a second press of a MP / MK (tm_chain_press). `|`
+   stands for the comma. Returns 0 with the reason in err when a step is empty or not an input, or the chain is longer than
+   TM_ON_TICKS. */
+static int tm_on_expand(const char* chain, char* err, size_t errsize) {
+    char buf[TM_SETUP];
+    char* tok;
+    char* save = buf;
+    int ok = 1;
+
+    snprintf(buf, sizeof buf, "%s", chain);
+    g_rec = g_rec_buf;
+    g_rec_n = 0;
+    g_rec_over = 0;
+    g_in_input = 1;
+    while (save != NULL && ok) {
+        char* bar;
+        tok = save;
+        bar = strchr(tok, '|');
+        if (bar != NULL) {
+            *bar = 0;
+            save = bar + 1;
+        } else {
+            save = NULL;
+        }
+        if (!tm_run_token(tok, 0, 0)) {
+            snprintf(err, errsize, "the step '%.20s' is not an input", tok);
+            ok = 0;
+        }
+    }
+    g_in_input = 0;
+    g_rec = NULL;
+    if (ok && g_rec_over) {
+        snprintf(err, errsize, "the chain is longer than %d ticks", TM_ON_TICKS);
+        ok = 0;
+    }
+    return ok;
+}
+
+/* One on: / p2on: token (tok starts with "on:" or "p2on:"): fills *c when it is not NULL, which the check of a setup does not.
+   Returns 0 with the reason in err when the token is not on:<event>:<delay>:<chain>, the event is not one of hit, guard, release,
+   wake, land, flashend, prev (hit, guard, release, wake, land take a fighter 1 or 2 and #<n>, the nth time, after the name), the
+   delay is not 0 to 3600, or the chain does not expand (tm_on_expand) into at least one tick with a key down. */
+static int tm_f5_int(const char* s, long lo, long hi, long* out); /* below, with the token checks */
+static int tm_on_parse(const char* tok, TM_ON* c, char* err, size_t errsize) {
+    static const struct {
+        const char* name;
+        int         ev;
+    } names[] = { { "hit", TM_EV_HIT }, { "guard", TM_EV_GUARD }, { "release", TM_EV_RELEASE }, { "wake", TM_EV_WAKE },
+                  { "land", TM_EV_LAND }, { "flashend", TM_EV_FLASHEND }, { "prev", TM_EV_PREV } };
+    int owner = tok[0] == 'p', ev = -1, fighter = -1, occ = 1, i, delay;
+    const char* evtext = tok + (owner ? 5 : 3);
+    const char* c1 = strchr(evtext, ':');
+    const char* c2 = c1 != NULL ? strchr(c1 + 1, ':') : NULL;
+    const char* p = NULL;
+    char evbuf[24], dly[12], reason[96];
+    size_t evlen, dlen;
+
+    if (c2 == NULL) {
+        snprintf(err, errsize, "setup %.40s: %s:<event>:<delay>:<chain>", tok, owner ? "p2on" : "on");
+        return 0;
+    }
+    evlen = (size_t)(c1 - evtext);
+    dlen = (size_t)(c2 - c1 - 1);
+    if (evlen == 0 || evlen >= sizeof evbuf || dlen == 0 || dlen >= sizeof dly) {
+        snprintf(err, errsize, "setup %.40s: %s:<event>:<delay>:<chain>", tok, owner ? "p2on" : "on");
+        return 0;
+    }
+    memcpy(evbuf, evtext, evlen);
+    evbuf[evlen] = 0;
+    memcpy(dly, c1 + 1, dlen);
+    dly[dlen] = 0;
+    for (i = 0; i < (int)(sizeof names / sizeof names[0]); i++) {
+        size_t nl = strlen(names[i].name);
+        if (strncmp(evbuf, names[i].name, nl) == 0) {
+            ev = names[i].ev;
+            p = evbuf + nl;
+            if (ev != TM_EV_FLASHEND && ev != TM_EV_PREV && (*p == '1' || *p == '2')) {
+                fighter = *p - '1';
+                p++;
+            }
+            if (*p == '#') {
+                char* end;
+                long n = strtol(p + 1, &end, 10);
+                if (ev == TM_EV_PREV || end == p + 1 || *end != 0 || n < 1 || n > 99) {
+                    ev = -1;
+                } else {
+                    occ = (int)n;
+                    p = end;
+                }
+            }
+            if (*p != 0) {
+                ev = -1;
+            }
+            break;
+        }
+    }
+    if (ev < 0) {
+        snprintf(err, errsize, "setup %.40s: the event '%.20s' is hit, guard, release, wake, land (+ fighter 1 or 2, + #n), flashend or prev", tok, evbuf);
+        return 0;
+    }
+    {
+        long dv;
+        if (!tm_f5_int(dly, 0, 3600, &dv)) {
+            snprintf(err, errsize, "setup %.40s: the delay is 0 to 3600 ticks", tok);
+            return 0;
+        }
+        delay = (int)dv;
+    }
+    if (!tm_on_expand(c2 + 1, reason, sizeof reason)) {
+        snprintf(err, errsize, "setup %.40s: %s", tok, reason);
+        return 0;
+    }
+    {
+        int first = -1, last = -1;
+        for (i = 0; i < g_rec_n; i++) {
+            if (g_rec_buf[i] != 0u) {
+                if (first < 0) {
+                    first = i;
+                }
+                last = i;
+            }
+        }
+        if (first < 0) {
+            snprintf(err, errsize, "setup %.40s: the chain presses no key", tok);
+            return 0;
+        }
+        if (c != NULL) {
+            memset(c, 0, sizeof *c);
+            c->owner = owner;
+            c->ev = ev;
+            c->fighter = fighter >= 0 ? fighter : ev == TM_EV_FLASHEND || ev == TM_EV_PREV ? -1 : ev == TM_EV_LAND ? owner : 1; /* hit, guard, release, wake: P2, the fighter the recordings watch, whoever's chain it is */
+            c->occ = occ;
+            c->delay = delay;
+            snprintf(c->text, sizeof c->text, "%s", evbuf);
+            c->first_nz = first;
+            c->last_nz = last;
+            c->n = last + 1; /* what follows the last key down is never played */
+            c->fin_k = -1;
+            memcpy(c->bits, g_rec_buf, (size_t)c->n * sizeof c->bits[0]);
+        }
+    }
+    return 1;
 }
 
 /* ------------------------------------------------------------------ setup */
@@ -2401,6 +2775,28 @@ static void tm_run_probe(const TM_JOB* job, TM_RESULT* res) {
             break;
         }
     }
+    g_on_n = 0;
+    memset(&g_on_prev, 0, sizeof g_on_prev);
+    memset(g_on_cnt, 0, sizeof g_on_cnt);
+    {
+        /* on: / p2on:, in the order the setup has them (`prev` is the chain before); tm_f5_check has refused a bad one */
+        char text[TM_SETUP];
+        char* tok;
+        char* save = text;
+        char err[192];
+        snprintf(text, sizeof text, "%s", job->setup);
+        while (save != NULL) {
+            tok = save;
+            save = strchr(tok, ',');
+            if (save != NULL) {
+                *save++ = 0;
+            }
+            if ((strncmp(tok, "on:", 3) == 0 || strncmp(tok, "p2on:", 5) == 0) && g_on_n < TM_ON_MAX &&
+                tm_on_parse(tok, &g_on[g_on_n], err, sizeof err)) {
+                g_on_n++;
+            }
+        }
+    }
     g_probe_k = 0;
     g_shot_next = g_shot_every > 0;
     tm_run_input(job->input, 0, 0);
@@ -2408,13 +2804,13 @@ static void tm_run_probe(const TM_JOB* job, TM_RESULT* res) {
        it is never cut here), calm or not: a glitch that shows after the hits (a ball left on a fighter, a fighter lost off
        screen) stays in the shots. Only a probe's tail goes past TM_PASS_FRAMES_HYPER; every other pass keeps its limit. */
     tail = tm_setup_int(job->setup, "tail:", 0);
-    for (f = 0; (f < TM_PASS_FRAMES || g_probe_k < tail) && g_have_snap; f++) {
+    for (f = 0; (f < TM_PASS_FRAMES || g_probe_k < tail || tm_on_live(f)) && g_have_snap; f++) {
         if (g_snap.fighters[g_p2_wn].in_hitstun) {
             was_stunned = 1;
             calm = 0;
         } else if (g_probe_k < tail) {
             calm = 0;
-        } else if (was_stunned && ++calm >= 10 && ((g_p2tag_at < 0 && g_p2mash_at < 0) || g_p2tag_k >= 200)) {
+        } else if (was_stunned && ++calm >= 10 && !tm_on_live(f) && ((g_p2tag_at < 0 && g_p2mash_at < 0) || g_p2tag_k >= 200)) {
             /* with p2tag or p2mash the pass runs at least 200 ticks after P2 is first caught or hit: the counter tag's
                freeze and a tagged-out fighter's hold read as calm, though the hold goes on */
             break;
@@ -2422,9 +2818,19 @@ static void tm_run_probe(const TM_JOB* job, TM_RESULT* res) {
         tm_tick(0u);
     }
     if (g_trace && g_have_snap) {
+        int oi;
+        for (oi = 0; oi < g_on_n; oi++) {
+            if (!g_on[oi].fired) {
+                fprintf(tm_trace_out(), "ON %d %s never\n", g_on[oi].owner + 1, g_on[oi].text);
+            }
+        }
         fprintf(tm_trace_out(), "PROBE %s end ticks=%d vit2=%d\n", job->move_id, g_probe_k, g_snap.fighters[g_p2_wn].vital);
     }
     g_probe_k = -1;
+    g_on_n = 0;
+    if (g_on_bypass) {
+        g_on_bypass = 0; /* the dummy bypass is given back just below */
+    }
     if (noheal && g_api->set_char_state != NULL) {
         g_api->set_char_state(0, MVC2_CS_TRAINING_KO, 0, 0); /* the training's no-knock-out rule back on for the next job */
     }
@@ -3249,6 +3655,7 @@ static int tm_f5_check(const char* setup, char* err, size_t errsize) {
     char buf[TM_SETUP];
     char* tok;
     char* save = buf;
+    int nchains = 0;
 
     snprintf(buf, sizeof buf, "%s", setup);
     while (save != NULL) {
@@ -3301,7 +3708,22 @@ static int tm_f5_check(const char* setup, char* err, size_t errsize) {
         } else if (strncmp(tok, "ko", 2) == 0 && (tok[2] == 0 || tok[2] == ':')) {
             snprintf(err, errsize, "setup %.40s: ko:<side 1 or 2>:<partners knocked out 0 to 2>", tok);
             return 0;
+        } else if (strncmp(tok, "on:", 3) == 0 || strncmp(tok, "p2on:", 5) == 0) {
+            if (++nchains > TM_ON_MAX) {
+                snprintf(err, errsize, "setup %.40s: at most %d on: / p2on: chains in a job", tok, TM_ON_MAX);
+                return 0;
+            }
+            if (!tm_on_parse(tok, NULL, err, errsize)) {
+                return 0;
+            }
+        } else if (strcmp(tok, "on") == 0 || strcmp(tok, "p2on") == 0) {
+            snprintf(err, errsize, "setup %.40s: on:<event>:<delay>:<chain> (p2on: for P2)", tok);
+            return 0;
         }
+    }
+    if (nchains > 0 && !tm_setup_has(setup, "probe")) {
+        snprintf(err, errsize, "setup: on: / p2on: need the probe token (only a probe pass reads them)");
+        return 0;
     }
     return 1;
 }
