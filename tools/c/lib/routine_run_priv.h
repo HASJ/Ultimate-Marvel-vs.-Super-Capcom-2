@@ -75,6 +75,8 @@ typedef RrStatus (*RrCallRun)(RrMachine *m, CalcSym name, const CalcVal *args, s
 /* The runs of rr_call_runs that live in files of their own, in the order of the table: */
 /* routine_run_calls_camera.c: branches 3 to 5 */
 RrStatus rr_calls_camera(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled);
+/* routine_run_calls_heal.c: branches 7 to 8 */
+RrStatus rr_calls_heal(RrMachine *m, CalcSym name, const CalcVal *args, size_t n, CalcVal *out, bool *handled);
 
 /* ---- routine_run_engine.c ---- */
 
