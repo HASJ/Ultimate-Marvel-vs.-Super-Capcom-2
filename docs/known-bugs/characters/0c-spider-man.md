@@ -10,11 +10,11 @@ Dropped (17): rules the code writes on purpose (a second Web Ball in the same co
 
 ### 0c-G1 Timelock: Cable's grenade on a Spider-Man (Web Ball) assist freezes the opponent
 - What happens: the opponent's main character, and the assist, stay frozen in a hit pose until another hit lands.
-- How: Cable close to the opponent; the opponent calls the Alpha Spider-Man assist; "immediately" (FAQ) or about a quarter second later (fan page) Cable throws the LK grenade. The Thanos capture assist does the same.
+- How: Cable close to the opponent; the opponent calls the Alpha Spider-Man assist; "immediately" (FAQ) or about a quarter second later (fan page) Cable throws the LK grenade. The Thanos capture assist does the same. In the runs the grenade held only a fighter in hit stun and it bursts above the target, so the victim was a jumping fighter (Ryu; a Hulk takes it with no reaction and is not held), and the assist was called 35 to 75 frames before the grenade caught him.
 - Sources: FAQ (Will Moose 2001, "Timelock Glitch"); warganic fan page, glitch 13 (KDX); the official-list summary; Joo's system sheet ("Web Ball: being hit by two at once freezes the opponent; famously with Electrap from an assist").
 - Versions in the sources: DC and arcade (fan page and list); not stated in the others.
 - Cause: the whole entry, with the cause and the fix idea, is on Cable's page, `17-cable.md`, item 17-G1. Spider-Man's half: the Web Ball catch writes the victim's pointers through `pl_ef_catch_set( ew, em )` and sets `em->catch_type = 6` (`src/shl0c_00.c:149-154`), the same shared fields the grenade uses. Confidence: medium (see 17-G1).
-- In our build: yes.
+- In our build: yes, shown in round 3: the Web Ball hits Cable inside the grenade's hold, Cable is let go after his own hold, and the opponent stays caught (`routine_1` 2, `catch_type` 6) for the rest of the 520-frame pass; without the assist the grenade lets him go after 60 frames.
 - The mod today: nothing.
 - Fix idea: the one on 17-G1. It lives in Cable's `shl17_01.c` and in `caught_hold`, not in Spider-Man's files.
 - Recommendation: **fix**: see 17-G1.
@@ -25,7 +25,7 @@ Dropped (17): rules the code writes on purpose (a second Web Ball in the same co
 - Sources: Joo's system sheet, section K item 25 and the list of oddities.
 - Versions in the sources: not stated.
 - Cause: found as a candidate (confidence low). `swing_shot` (`src/s_pl0c.c:1647-1663`) starts the chain with `pls0c_04_set( pl_w, no, 0 )` and goes on to `swing_pull` whatever that call returns. The call makes nothing when the free work slots are fewer than the link count (`work_rest_cnt <= no`, `src/pls0c_04.c:41`), and the chain shell frees itself if Spider-Man's `routine_1`, `act_st` or `char_no.b.grp` is not the swing's (`pls0c_04.c:97-101`). The only thing that ends `swing_pull` is `lw->swing_st` becoming nonzero (`s_pl0c.c:1670`), and only the shell sets it (`pls0c_04.c:197`). With no shell, nothing does: `swing_pull` has no timer, and Spider-Man stays in it, hanging from nothing. Joo's "stops before the last motion" fits a chain that is cut off before its last link is shown.
-- In our build: yes, as read. It needs a full work list (many shells on screen), which the mod makes more likely than the original with its extra effects.
+- In our build: yes, shown in round 3: a light Web Swing started with 8 or fewer free works freezes him in the swing pose high above the stage for the rest of the pass (400 frames); with 10 or more it swings and lands. It needs a full work list (many shells on screen), which the mod makes more likely than the original with its extra effects. The test is inside `pls0c_04_set`, so no `WORKFAIL` line is logged.
 - The mod today: nothing.
 - Fix idea: in `swing_shot`, when `pls0c_04_set` returns 0, send him to `swing_swing`'s end (or the land state) instead of `swing_pull`; or give `swing_pull` a frame limit.
 - Recommendation: **decide**: needs a test run (fill the work list, then Web Swing) to show it; the fix is small and safe.

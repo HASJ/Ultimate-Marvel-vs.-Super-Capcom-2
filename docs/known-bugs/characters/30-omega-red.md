@@ -8,11 +8,11 @@ Dropped: the Double Coil Throw's damage by the directions used (slam on the left
 
 ### 30-G1 Upside Down glitch (coil assist after Venom Web)
 - What happens: call Omega Red's alpha assist (Carbonadium Coil) and use Venom's Web (`QCF+PP`) from full screen: the coil throws the webbed fighter loose in the air; if player 2 holds up and does any move, he stays upside down until the standing frame or flight. A 2026 article on a Justin Wong video also says the coil assist makes Cable do his hyper upside down.
-- How: Venom and Omega Red alpha; call the coil, then Web, at full screen.
+- How: Venom and Omega Red alpha; call the coil, then Web (QCF+PP) about 4 frames later. In round 3 P2 pressed nothing: the flip lasted from the Web's release until he landed (about 40 frames), and neither the coil alone nor the Web alone left him upside down.
 - Sources: FAQ (Will Moose 2001), "Upside Down Glitch" (credited to MikeZ); SRK thread (#1 System_1, 2004-11-30, Dreamcast); SRK thread (Dreamcast, Venom + Anakaris, 2009); Joo pattern 1097; EventHubs 2026 summary.
 - Versions in the sources: Dreamcast (System_1).
-- Cause: this is on Venom's page (`0e-venom.md`); the code research is code-garnet.md "Upside Down glitch". Short form: the coil's chase and throw phase writes the caught fighter's position and `rot[2]` through `shl30_01_catch_pos` every frame (`src/shl30_01.c:1547-1590` calling `catch_pos_set`, `src/pl_dm.c:40-70`) with no check that the fighter is still `PL_CAUGHT` by the coil (the check exists only in `shl30_01_head_hold`, `shl30_01.c:770-780`); Venom's stale web effect releases the fighter while the coil still writes. `rot[2]` is cleared only by `pl_act_set`, `pl_damage` and the caught-init functions, not by `pl_jump_ret2`. Confidence: medium (code-garnet.md: low-medium; the ordering is not run).
-- In our build: yes (no `BUILD_DATE` block on this path).
+- Cause: this is on Venom's page (`0e-venom.md`); the code research is code-garnet.md "Upside Down glitch". Short form: the coil's chase and throw phase writes the caught fighter's position and `rot[2]` through `shl30_01_catch_pos` every frame (`src/shl30_01.c:1547-1590` calling `catch_pos_set`, `src/pl_dm.c:40-70`) with no check that the fighter is still `PL_CAUGHT` by the coil (the check exists only in `shl30_01_head_hold`, `shl30_01.c:770-780`); Venom's stale web effect releases the fighter while the coil still writes. `rot[2]` is cleared only by `pl_act_set`, `pl_damage` and the caught-init functions, not by `pl_jump_ret2`. Confidence: high (seen in a run: the Web lets go while the coil's chase still writes the rotation).
+- In our build: yes, shown in round 3: Ryu is released in the air with his rotation still at 180 degrees and flies across the screen flipped until he lands. No `BUILD_DATE` block on this path.
 - The mod today: nothing.
 - Fix idea: from code-garnet.md: in the coil's chase and throw code stop calling `shl30_01_catch_pos` on a fighter that is not `PL_CAUGHT` by this coil, and clear `rot[2]` and `rot_ofs_y` in `pl_jump_ret2`.
 - Recommendation: **fix**: a fighter left upside down is a visible bug and the fix is two lines (see 0e-venom.md).
@@ -44,8 +44,8 @@ Dropped: the Double Coil Throw's damage by the directions used (slam on the left
 - How: team and assist set-ups with the alpha assist.
 - Sources: Joo `01_Combo` sheet 011 (patterns 1056-1062, 1076, 1077, line 429).
 - Versions in the sources: not stated.
-- Cause: not found. The coil assist holds the caught fighter with `scr_excep_set( pl_w, 13, 5 )` (`src/shl30_01.c:742`), which is the screen exception the hold uses; clearing it (`scr_excep_clr`) from an assist that ends is the only screen-lock code on this path. The facing writes come from `catch_pos_set` (`src/pl_dm.c:40-70`), which also writes `disp_dir`. Confidence: low.
-- In our build: unknown.
+- Cause: the screen-lock release is found. The coil assist holds the caught fighter with `scr_excep_set( pl_w, 13, 5 )` (`src/shl30_01.c:741`), and when its wind-back ends `shl30_01_head_wind_set` calls `scr_excep_clr()` (`shl30_01.c:637`), which clears the lock whoever holds it: Shuma's Chaos Dimension grab, 100 frames into the hold, lost its camera lock (`g.scr_excep` 5/5 to 0/0), and Shuma wrote it back later. The facing writes come from `catch_pos_set` (`src/pl_dm.c:40-70`), which also writes `disp_dir`. Confidence: high for the lock release (seen in a run); low for the facing.
+- In our build: the lock release yes, shown in round 3: the Alpha assist called just before Shuma's grab releases the grab's screen lock at the same frame whenever the grab starts, and without the assist it is never released. The reversed facing and blow direction were not reproduced: P2's facing flips for a few frames at the coil's throw and back at the landing.
 - The mod today: nothing.
 - Fix idea: none until a test shows it.
 - Recommendation: **decide**: setup tricks from one author with no recipe; low value.
@@ -77,7 +77,7 @@ None documented. (srk-1: a poster claims the repeated coil drain and throw "cann
 - Conditions: after a launch; with a CPU the maximum is 2 to 4 times ("I've heard of some who have done five or six"); humans mash out of the coil (life 46, meter 14 per Joo).
 - Sources: GameFAQs 14001 bahmat (lines 1081-1089, 1105-1107, "a trick a friend taught me"); SRK thread 776 (#3, #6 Magnetro, 2003-02-23 and 26); SRK thread 99167 (#1 Cee_Dizzy, 2010-05-02: air dash into the upward coil, the coil hits, the opponent is thrown up, the air dash is reset, "you can keep doing this forever"); SRK thread (System_1, 2002-10-23: Orange Omega Red / Doom trap with fury coils, horizontal Omega Strike and air dash, repeat).
 - What ends it in the original: the opponent mashing out of the coil; the CPU not mashing; the air dash and coil costing nothing.
-- Against PDS: not limited. The coil's catch and throw are a hold: `catch_hit_set` (`src/pl_dmg.c:2277`) sets the damage without `pl_pds_on_hit` (which `pl_damage` calls, `pl_dmg.c:281`), so the throw's damage is not scaled by PDS; and the strip steps work only on reactions 0, 1, 2 and 21 and bounces ("a hold ... keeps what it does", `pds_strip_set`, `src/pl_bounce.c:981-1008`). The coil head's own hit may count one use per coil, but its reaction is a hold, which a strip does not touch. Air coil resets his air dash (`jcoil_init`, `s_pl30.c:1391`), so the air-dash and upward-coil version has no cost. What would still stop it: the opponent's mash, the vital falling, dizzy.
+- Against PDS: not limited. The coil's catch and throw are a hold: `catch_hit_set` (`src/pl_dmg.c:2277`) sets the damage without `pl_pds_on_hit` (which `pl_damage` calls, `pl_dmg.c:281`), so the throw's damage is not scaled by PDS; and the strip steps work only on reactions 0, 1, 2 and 21 and bounces ("a hold ... keeps what it does", `pds_strip_set`, `src/pl_bounce.c:981-1008`). The coil head's own hit may count one use per coil, but its reaction is a hold, which a strip does not touch. Air coil resets his air dash (`jcoil_init`, `s_pl30.c:1391`), so the air-dash and upward-coil version has no cost. What would still stop it: the opponent's mash, the vital falling, dizzy. Round 3 ran the loop: five catches in a row (about 110 frames and 16 vitality of P2 per cycle), the combo counter back at 0 between catches, so PDS has nothing to count; a P2 that mashes breaks out of the first hold and the later coils do not catch him again.
 - Recommendation: **decide**: the one loop here that PDS does not end; needs a test run (human-like mash against the vertical coil loop, then count the uses before the opponent is out) and the user's choice: let holds count toward PDS (damage falling and a forced free at use 22) or leave the loop to the mash.
 
 ### 30-I4 Theoretical infinite on big characters
@@ -101,7 +101,7 @@ None documented. (srk-1: a poster claims the repeated coil drain and throw "cann
 - Conditions: Doom assist; a trap of repeated coil starts.
 - Sources: SRK thread (System_1, 2002-10-23).
 - What ends it in the original: not stated; he calls it a trap.
-- Against PDS: the coil is the repeating move, as 30-I3; the Omega Strike, jump-in and d+lk are normals and specials that PDS counts.
+- Against PDS: the coil is the repeating move, as 30-I3; the Omega Strike, jump-in and d+lk are normals and specials that PDS counts. Round 3 ran three loops of the string against a defender who holds back: he was in guard or hit stun for all but 8 of 574 frames (the Doom assist hits three times); the same string without Doom left him free for 356 of them.
 - Recommendation: **decide**: same as 30-I3.
 
 ## Quirks

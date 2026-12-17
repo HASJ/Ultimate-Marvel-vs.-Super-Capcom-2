@@ -24,11 +24,11 @@ Dropped (15): an item given by Eddy (Rock Ball or another weapon) that an opposi
 - How: Mega Man near death, Leaf Shield up, attacks that do one point of chip.
 - Sources: web-community "Megaman Buster glitch" (Romneto tweet, BrettH123, EventHubs 2022-01-10; first-hand report of a video).
 - Versions in the sources: not named.
-- Cause: not found. It looks like the same state as 1c-G1 (a fighter at vital 0 that stays `PL_NORM`) reached by chip. `dm_life_take` (`src/pl_dmg.c:456`) requests the KO through `dm_ko_req` for a guarded chip, and the hit row's `NO_KO` flag keeps 1 vital; why the shield changes that is not read. The shot that "never stops" fits the Buster's `obj_flag` pass-through count. Confidence: low.
-- In our build: unknown.
+- Cause: not found. It looks like the same state as 1c-G1 (a fighter at vital 0 that stays `PL_NORM`) reached by chip, but round 3 left `ko_flag` at 0 here (1c-G1 has 255). `dm_life_take` (`src/pl_dmg.c:456`) requests the KO through `dm_ko_req` for a guarded chip, and the hit row's `NO_KO` flag keeps 1 vital; why the shield changes that is not read. The shot that "never stops" fits the Buster's `obj_flag` pass-through count. Confidence: low.
+- In our build: yes for the first half, shown in round 3: Mega Man at 3 vitality with the Leaf Shield up (select 214+LK, pick the item up, then 236+LP) guards Ryu's fireballs at one point of chip each; at 0 the leaves go but he is not knocked out (`vital_new` 0, `ko_flag` 0, `routine_1` 0) and goes on playing, with a charged Buster that hits Ryu. Without the shield the third fireball knocks him out normally. The "shots never stop" half was not seen.
 - The mod today: nothing specific.
 - Fix idea: the safety net of 1c-G1.
-- Recommendation: **decide**: needs a test run (Mega Man at 1 vital, Leaf Shield up, one-point chip, log `routine_1` and `vital_new`).
+- Recommendation: **decide**: the state is shown; why the shield leaves him alive at 0 is not read yet.
 
 ### 1c-G3 Leaf Shield and body hit at the same time make a corpse
 - What happens: hitting the Leaf Shield and Mega Man's body at once makes a "corpse" (a dead fighter that stays). Joo marks it as usable (死体化).
