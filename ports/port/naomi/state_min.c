@@ -1,5 +1,6 @@
 /* state_min.c  The variables rollback saves (naomi_state.c). Made by port/tools/mtrace.py names
-   from traces of Fightcade replays and the gates' arcade and Dreamcast runs: don't edit by hand */
+   from traces of Fightcade replays and the gates' arcade and Dreamcast runs, once (3f7ff164): don't edit by hand. What the
+   mod keeps and checks besides is in state_mod.c, which is read after this list */
 
 #include "naomi_state.h"
 

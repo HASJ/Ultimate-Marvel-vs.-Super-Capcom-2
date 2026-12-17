@@ -591,7 +591,7 @@ elseif(NOT NINTENDO_3DS)
 endif()
 # the coroutines and the division by zero, which keep their state when the rest starts again; and the game's state
 # for rollback, which outlasts a restart too
-add_library(mvc2_sys OBJECT ${SYS_SOURCES} ${PORT}/naomi/naomi_state.c ${PORT}/naomi/state_min.c ${PORT}/naomi/state_undo.c
+add_library(mvc2_sys OBJECT ${SYS_SOURCES} ${PORT}/naomi/naomi_state.c ${PORT}/naomi/state_min.c ${PORT}/naomi/state_mod.c ${PORT}/naomi/state_undo.c
             ${PORT}/sys/state_watch.c)
 target_include_directories(mvc2_sys PRIVATE ${PORT}/include ${PORT}/sys ${PORT}/render ${PORT}/snd)
 target_compile_options(mvc2_sys PRIVATE -O2 -std=gnu17 -Wall ${HOST_FLOAT})
@@ -1296,6 +1296,20 @@ if(WIN32 AND NOT NINTENDO_3DS AND NOT PSP)
                 endif()
             endforeach()
             message(STATUS \"character data: \${_DAT_SEEN} characters checked, \${_DAT_WRITTEN} rebuilt\")
+        endif()
+    ")
+    # GekkoNet's state list against the build's names (tools/c/cmd/state_list_check.c): a line of state_mod.c that names
+    # nothing in the build, or more bss than it allows that no line names, stops the install
+    install(CODE "
+        set(_SLC_EXE \"${GAME}/tools/c/build/state_list_check.exe\")
+        if(NOT EXISTS \"\${_SLC_EXE}\")
+            message(FATAL_ERROR \"\${_SLC_EXE} is missing: build tools/c first (tools/c/README.md)\")
+        endif()
+        execute_process(
+            COMMAND \"\${_SLC_EXE}\" --root \"${GAME}\" --syms \"${GEN}/dc/state_syms.txt\"
+            RESULT_VARIABLE _SLC_RC)
+        if(NOT _SLC_RC EQUAL 0)
+            message(FATAL_ERROR \"state_list_check failed with \${_SLC_RC}\")
         endif()
     ")
 endif()

@@ -222,12 +222,23 @@ static const STATE_SYM* sym_find(const STATE_SYM* list, unsigned n, uint32_t id)
    Every bss variable the list doesn't mention is kept anyway, without a checksum. That way a variable added or
    renamed in the decomp after the list was made is still saved. A line for a variable this build doesn't have is
    ignored. A range is cut at the next variable (padding differs by host), and any bytes past a variable's last line
-   are kept too. A bad line, or a range outside its variable or main RAM, rejects the whole list */
-enum { STATE_MIN_MOST = 4 << 20 };  /* cap on the ranges' total (all the game's data is less) */
+   are kept too. A bad line, or a range outside its variable or main RAM, rejects the whole list.
+   The supplement (state_mod.c) follows the list and has two verbs, each naming a whole variable by its text
+   "KIND:MODULE:NAME#RANK" (the text state_syms.py hashes into the id; KIND is b or d):
+     mod skip TEXT      never kept
+     mod sum TEXT       kept and checksummed whole (sym ID 0 SIZE)
+   A line that names nothing in this build, or a variable the list (or an earlier line) already names, rejects the
+   list, and the log quotes it. */
+
+/* The ranges' total may not pass the program's own data and bss (and main RAM, when the list has "ram" lines): no
+   list of its variables keeps more than the program has, and a new static buffer in src/ raises it by itself.
+   min_cap is set at the start of min_read, and min_why says what min_add refused. */
+static size_t min_cap;
+static const char* min_why;
 
 /* The list's text: the built-in one (state_min.c) if MVC2_STATE_MIN is unset, a file's if it names one, NULL for
    MVC2_STATE_MIN=all (save the whole state). Sets *bad if the file can't be read. The caller frees it */
-static char* min_lines(int* bad) {
+static char* min_base_lines(int* bad) {
     const char* path = getenv("MVC2_STATE_MIN");
     char* text = NULL;
     FILE* f;
@@ -259,11 +270,36 @@ static char* min_lines(int* bad) {
     return text;
 }
 
-/* adds a range; 0 if the state would get too big */
+/* The list the reader reads: that text, then the supplement (state_mod.c), so that the reader's main loop sees the
+   supplement before the bss variables nobody named, state_mode_id hashes it, and a trial file (MVC2_STATE_MIN=file)
+   doesn't drop it. NULL for the whole state, as before. The caller frees it */
+static char* min_lines(int* bad) {
+    char* text = min_base_lines(bad);
+    size_t a, b = strlen(state_mod_text);
+    char* more;
+    if (text == NULL || b == 0) {
+        return text;
+    }
+    a = strlen(text);
+    more = realloc(text, a + b + 2);
+    if (more == NULL) {
+        free(text);
+        *bad = 1;
+        return NULL;
+    }
+    if (a > 0 && more[a - 1] != '\n') {
+        more[a++] = '\n';
+    }
+    memcpy(more + a, state_mod_text, b + 1);
+    return more;
+}
+
+/* adds a range; 0 if the state would get too big (min_why says why) */
 static int min_add(char* p, size_t n, int sum, uint32_t seed) {
     static int most;
-    if (n > STATE_MIN_MOST - fixed_bytes) {
-        return 0;                               /* bigger than any real state: a bad list */
+    if (fixed_bytes > min_cap || n > min_cap - fixed_bytes) {
+        min_why = "the ranges pass the program's data and bss";   /* bigger than any real state: a bad list */
+        return 0;
     }
     if (min_r == NULL) {
         most = 0;
@@ -273,6 +309,7 @@ static int min_add(char* p, size_t n, int sum, uint32_t seed) {
         int k = most ? most * 2 : 1024;
         more = realloc(min_r, (size_t)k * sizeof *min_r);
         if (more == NULL) {
+            min_why = "no memory for the ranges";
             return 0;
         }
         min_r = more;
@@ -338,7 +375,8 @@ static int min_read(const HOST_PROGRAM* p) {
     const STATE_SYM* syms = state_syms(p, &nsyms);
     const char* path = getenv("MVC2_STATE_MIN") != NULL ? getenv("MVC2_STATE_MIN") : "the build's list";
     char line[160];
-    int bad = 0, lines = 0, gone = 0;
+    int bad = 0, lines = 0, gone = 0, said = 0;
+    size_t summed = 0;
     char* text = min_lines(&bad);
     const char* next = text;
     uint32_t* upto = syms != NULL && nsyms > 0 ? calloc(nsyms, sizeof *upto) : NULL;   /* where each variable's lines end */
@@ -358,6 +396,8 @@ static int min_read(const HOST_PROGRAM* p) {
         fixed_bytes = 0;
         return 0;
     }
+    min_cap = (size_t)(p->span.data_end - p->span.data) + (size_t)(p->span.bss_end - p->span.bss);
+    min_why = NULL;
     bad |= text == NULL || named == NULL;
     while (!bad && *next != 0) {
         size_t k = strcspn(next, "\n");
@@ -386,6 +426,29 @@ static int min_read(const HOST_PROGRAM* p) {
             }
             continue;
         }
+        if (strncmp(at, "mod ", 4) == 0) {
+            /* the supplement: a whole variable by its text, to skip or to sum */
+            int skip = strncmp(at + 4, "skip ", 5) == 0, whole = strncmp(at + 4, "sum ", 4) == 0;
+            const char* name = at + (skip ? 9 : 8);
+            uint32_t h = 2166136261u;
+            const char* c;
+            for (c = name; (skip || whole) && *c != 0; c++) {
+                h = (h ^ (uint32_t)(unsigned char)*c) * 16777619u;     /* state_syms.py's fnv */
+            }
+            s = (skip || whole) && *name != 0 ? sym_find(syms, nsyms, h) : NULL;
+            if (s == NULL || named[s - syms]) {
+                host_log("state: the supplement's line %d %s: %s", lines,
+                         s == NULL ? "names nothing in this build" : "names a variable the list already names", at);
+                bad = said = 1;
+                break;
+            }
+            named[s - syms] = 1;
+            upto[s - syms] = s->size;
+            if (!skip) {
+                bad = !min_add((s->bss ? p->span.bss : p->span.data) + s->off, s->size, 1, s->id);
+            }
+            continue;
+        }
         if (strncmp(at, "nosum ", 6) == 0) {
             at += 6;
             sum = 0;
@@ -409,6 +472,9 @@ static int min_read(const HOST_PROGRAM* p) {
             at += 4;
             off = isxdigit((unsigned char)*at) ? strtoul(at, &end, 16) : 0;
             end = isxdigit((unsigned char)*at) ? end : at;
+            if (!min_ram) {
+                min_cap += host_ram_size;
+            }
             min_ram = ram = 1;
         } else {
             bad = *at != 0;     /* skip empty lines */
@@ -447,13 +513,19 @@ static int min_read(const HOST_PROGRAM* p) {
     free(upto);
     free(named);
     if (bad) {
-        host_log("state: %s line %d isn't a range inside one of the game's names; no state kept", path, lines);
+        if (min_why != NULL) {
+            host_log("state: %s line %d: %s (%lu of %lu bytes); no state kept", path, lines, min_why,
+                     (unsigned long)fixed_bytes, (unsigned long)min_cap);
+        } else if (!said) {
+            host_log("state: %s line %d isn't a range inside one of the game's names; no state kept", path, lines);
+        }
         free(min_r);
         min_r = NULL;
         nmin = 0;
         fixed_bytes = 0;
         return 0;
     }
+    summed = fixed_bytes;
     if (nmin > 0 && !min_runs()) {
         host_log("state: no memory for the list's runs; no state kept");
         free(min_r);
@@ -462,7 +534,9 @@ static int min_read(const HOST_PROGRAM* p) {
         fixed_bytes = 0;
         return 0;
     }
-    host_log("state: %d ranges from %s, %lu bytes in %d runs", nmin, path, (unsigned long)fixed_bytes, nrun);
+    host_log("state: %d ranges from %s, %lu of %lu bytes the cap allows (%lu left), %lu bytes in %d runs", nmin, path,
+             (unsigned long)summed, (unsigned long)min_cap, (unsigned long)(min_cap - summed), (unsigned long)fixed_bytes,
+             nrun);
     if (gone > 0) {
         host_log("state: %d lines name variables this build doesn't have (renamed?), ignored", gone);
     }

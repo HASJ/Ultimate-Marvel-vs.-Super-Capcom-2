@@ -13,6 +13,8 @@
  *   stress    one process, no --host or --join, MVC2_NET_STRESS=8: GekkoNet's stress session runs 8 frames back and
  *             again each frame and compares the checksums.
  *
+ *   trace     rollback with side 1 alone started with MVC2_GUARD_TRACE=1 and MVC2_HOP_TRACE=1: a peer that traces must not
+ *             change what the two sides compare (the trace statics are not in the state list).
  *   patch     rollback with both sides started with --patch <the default patch's id> (ports/build/gen/patch_api/
  *             patch_id.txt): the program runs from the patch's DLL, whose state names are the executable's.
  *   patch_old both sides started with --patch <another patch of ports/build-dist/patches>: rollback needs the state's
@@ -22,7 +24,7 @@
  *             hello carries where the program runs from, so the host refuses it and the joiner says the two sides
  *             play different patches.
  *
- *   test_netplay_gekko [--report FILE] [rollback|delay|lag|desync|stress|patch|patch_old|patch_mix ...]
+ *   test_netplay_gekko [--report FILE] [rollback|delay|lag|desync|stress|trace|patch|patch_old|patch_mix ...]
  *                                                                                   (default: all)
  *
  * Each run ends by writing a report (FILE, or report.txt in the scratch folder; the last line printed says where) in
@@ -84,6 +86,7 @@ static const char *const ENV_DELAY[] = {"MVC2_NET_MODE", "delay", NULL};
 static const char *const ENV_LAG[] = {"MVC2_NET_LAG", "40,15,5", NULL};
 static const char *const ENV_DESYNC[] = {"MVC2_NET_TEST_DESYNC", DESYNC_FRAME, NULL};
 static const char *const ENV_STRESS[] = {"MVC2_NET_STRESS", "8", NULL};
+static const char *const ENV_TRACE[] = {"MVC2_GUARD_TRACE", "1", "MVC2_HOP_TRACE", "1", NULL};
 
 #define NO_PATCH {PATCH_NONE, PATCH_NONE}, REFUSE_NONE
 
@@ -94,6 +97,8 @@ static const Scenario SCENARIOS[] = {
     {"desync", "side 2 holds left from frame " DESYNC_FRAME " (MVC2_NET_TEST_DESYNC)", false, true, false, true,
      {NULL, NULL, ENV_DESYNC}, 300, NO_PATCH},
     {"stress", "one process, MVC2_NET_STRESS=8", true, false, false, false, {ENV_STRESS, NULL, NULL}, 300, NO_PATCH},
+    {"trace", "rollback, side 1 alone with MVC2_GUARD_TRACE=1 and MVC2_HOP_TRACE=1 (a peer that traces)", false, true, false,
+     false, {NULL, ENV_TRACE, NULL}, 300, NO_PATCH},
     {"patch", "rollback, both sides with --patch <the default patch>", false, true, false, false, {NULL, NULL, NULL}, 300,
      {PATCH_DEFAULT, PATCH_DEFAULT}, REFUSE_NONE},
     {"patch_old", "both sides with --patch <an older patch>: refused, no session", false, false, false, false,

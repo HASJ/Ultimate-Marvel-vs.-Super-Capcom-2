@@ -108,6 +108,30 @@ there are no fused multiply-adds, and the checksum treats pointers the same on e
 each frame at the agreed rate, not a side's own measured one. The arcade's load queue behaves like the PC's on every
 machine, and the Dreamcast's disc reads finish in the frame they're asked for.
 
+## The state list
+
+A rollback session saves, and both sides' checksum covers, the ranges of the game's own variables that a list names
+(`naomi_state.c`, `min_read`): `port/naomi/state_min.c`, made once from traces of the upstream game by
+`port/tools/mtrace.py` (do not edit it), then `port/naomi/state_mod.c`, the supplement, by hand. Every bss variable that
+no line names is kept in each saved state and left out of the checksum, so a difference in it is not found. The
+supplement has two verbs, each naming a whole variable by `KIND:MODULE:NAME#RANK` (`b` or `d`, the object file's base
+name, the name, its rank among equal names; the text `port/tools/state_syms.py` hashes into the variable's id, the
+names are in `build/gen/dc/state_syms.txt`):
+
+- `mod skip TEXT`: never kept, for a buffer the game rewrites in full before it reads it.
+- `mod sum TEXT`: kept and part of the checksum, for state that play decides (the mod's gameplay statics are there:
+  the PDS, the wall splat, the counter tag, the tag and the assist, the dash and super jump inputs, the versus menu).
+
+A line that names nothing in the build, or a variable the list already names, stops the start with its text in the log.
+Never list a variable one peer may write and the other not (a trace's edge detector, an environment's cache): a match
+would stop on a false desync when only one side traces. The list and the supplement are hashed into the build id
+(`state_mode_id`), so builds with different ones refuse each other and no `PROTO` bump is needed. The start logs
+`state: N ranges from ..., M of C bytes the cap allows (L left), ...`; the cap is the program's own data and bss (and
+main RAM when the list has `ram` lines), so a new static buffer in `src/` cannot end rollback sessions by itself, and it
+shows in the number of bytes. `tools/c/build/state_list_check` (run by the port's install) checks the supplement against
+the build's names and prints the largest unlisted variables. `MVC2_STATE_MIN=file` tries a list without a rebuild (the
+supplement is still appended), and `MVC2_STATE_MIN_CHECK=1` logs each range that differs when a frame is saved again.
+
 ## Safety
 
 - Nothing from the network is loaded as state or handed to the game's code. A peer only sends checked handshake
@@ -144,7 +168,7 @@ mvc2 --host 7124
 mvc2 --join 127.0.0.1:7124
 ```
 
-`tools/c/build/test_netplay_gekko [rollback|delay|lag|desync|stress|patch|patch_old|patch_mix ...]` does this in a test run for you, hidden: two
+`tools/c/build/test_netplay_gekko [rollback|delay|lag|desync|stress|trace|patch|patch_old|patch_mix ...]` does this in a test run for you, hidden: two
 copies of `mvc2dc.exe` play the same fight, and it checks both logs and the two `MVC2_NET_LOG` files, then writes a
 report (`tools/c/README.md`). It is not part of `tools_c_tests`.
 

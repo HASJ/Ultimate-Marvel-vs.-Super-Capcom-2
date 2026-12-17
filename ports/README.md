@@ -116,6 +116,7 @@ character outside Abyss (every `data/char_XX.c` but ids 18, 19 and 1a): it rebui
 the move editor has not saved into gets the mod's data of every character. A character whose data the tool cannot read stops
 the install and is named. The install prints one line for each file it rebuilt and a last line with the counts
 (`character data: 56 characters checked, 0 rebuilt`); a second install changes nothing (`docs/SPRITE_TOOLS.md`).
+The install also runs `tools/c/build/state_list_check.exe` (GekkoNet's state list against the build's names, `ports/NETPLAY.md`, "The state list"): it stops when a line of `port/naomi/state_mod.c` names nothing in the build or when more bss than it allows is named by no line.
 
 Every host build compiles `gen_unifont` and, for a Windows target, `gen_patch_api` from the standalone
 `tools/c/host` project (six source files: `util.c`, `input_log_stub.c`, `sha256.c`, `proc.c` and the two generators),
@@ -125,7 +126,7 @@ not the target compiler. The host needs CMake 3.21 or newer, zlib and libunistri
 API generator on a non-Windows host), and no PCRE2. The project does not link the tools library: `input_log_stub.c`
 defines the two `input_log_note_*` calls that `util.c` makes as empty functions, because neither generator writes a
 stamp or a log, and a third `input_log_*` call in `util.c` is a link error there. The install still needs
-`tools/c/build` (`sign_patch_manifest.exe`, `char_dat_build.exe`). Use libunistring 1.4.2 (Unicode 17) for the
+`tools/c/build` (`sign_patch_manifest.exe`, `char_dat_build.exe`, `state_list_check.exe`). Use libunistring 1.4.2 (Unicode 17) for the
 verified Python 3.15 glyph baseline. The 3DS and PSP do not use these generators. Native generator builds and
 reference parity were verified; cross-host checks covered syntax and the generator harness only. A full cross-port
 build/install was not verified, and Windows-target cross packaging is unsupported: the install still invokes the
@@ -478,7 +479,7 @@ byte-for-byte copy of it: `sed -n '/^<!-- check-flags: begin/,/^<!-- check-flags
   `MVC2_NET_TEST_AHEAD=1` (the wait for an input at a match's end is held, as for a peer ahead by the whole prediction
   window), `MVC2_NET_TEST_FAIL_OPEN=n` (match n's session fails to open); `tools/c/build/test_netplay_match [match|ahead|spoof|openfail|kill|desync ...]` (all by default) runs two
   instances over loopback through the `match`, `ahead`, `spoof`, `openfail`, `kill` and `desync` cases (GGPO's);
-  `tools/c/build/test_netplay_gekko [rollback|delay|lag|desync|stress|patch|patch_old|patch_mix ...]` (all by default) does the same for the
+  `tools/c/build/test_netplay_gekko [rollback|delay|lag|desync|stress|trace|patch|patch_old|patch_mix ...]` (all by default) does the same for the
   game's own GekkoNet session (`--host`, `--join`, `MVC2_NET_STRESS`) and writes a report (`ports/NETPLAY.md`, "Testing");
   `--netplay-match-check`
   runs three matches in one process (a synctest session each) and checks the files, a match closed mid-fight and one
