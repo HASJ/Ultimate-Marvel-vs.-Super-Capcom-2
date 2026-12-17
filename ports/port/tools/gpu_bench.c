@@ -14,10 +14,21 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 
+#include "../env/host_env.h"
 #include "rd.h"
 #include "rd_gpu.h"
 #include "rd_list.h"
 #include "rd_frame_file.h"
+
+/* rd_gpu.c reads its switches through the port's table (port/env/host_env.c): here, from the environment as it is */
+const char* host_env_str(const char* name) {
+    return getenv(name);
+}
+
+int host_env_int(const char* name, int def) {
+    const char* v = getenv(name);
+    return v != NULL ? atoi(v) : def;
+}
 
 static uint32_t frame[RD_WIDTH * RD_HEIGHT];
 
@@ -61,7 +72,7 @@ int main(int argc, char** argv) {
         fprintf(stderr, "SDL_Init: %s\n", SDL_GetError());
         return 1;
     }
-    dev = SDL_CreateGPUDevice(RD_GPU_SHADER_FORMATS, getenv("MVC2_GPUDEBUG") != NULL, NULL);
+    dev = SDL_CreateGPUDevice(RD_GPU_SHADER_FORMATS, host_env_str("MVC2_GPUDEBUG") != NULL, NULL);
     if (dev == NULL) {
         fprintf(stderr, "SDL_CreateGPUDevice: %s\n", SDL_GetError());
         return 1;
