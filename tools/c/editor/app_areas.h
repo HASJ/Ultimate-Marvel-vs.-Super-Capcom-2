@@ -4,21 +4,23 @@
  * on-whiff gauge table), each with a field, a dirty flag, five library functions (parse, copy, free, equality, save), a
  * kind of Changes line, a key in a draft's index and an area name. Four source files hold them: src/pl_act.c,
  * src/pl_bounce.c, src/pl_com.c (four of the seven) and src/pl_pds.c. app_areas[] is the one list of the tables, in the
- * order of the status bar's areas; app_src_files[] is the one list of the files, in the order Save writes and backs them
- * up (pl_act, pl_bounce, pl_com, pl_pds), each in both spellings. The orders are pinned by tests and stay apart: never
- * derive the file order from the table order, and a draft keeps its own order of parts (app_drafts.c).
+ * order of the status bar's areas; src_files[] (lib/src_regions.h) is the one list of the files, in the order Save
+ * writes and backs them up (pl_act, pl_bounce, pl_com, pl_pds), each in both spellings. The orders are pinned by
+ * tests and stay apart: never derive the file order from the table order, and a draft keeps its own order of parts
+ * (app_drafts.c).
  *
  * A snapshot (app_undo.c) and a kept character (NavLoad, char_keep.h) hold the tables as an AppTableSet, whose fields
  * have the App's names: the offsets of both are columns of the row. The functions at the end walk the list for the
  * places that used to name the seven tables one by one: capture, restore, free, parse, detach and attach.
  *
- * A new table costs one row of app_areas[] (app_areas.c) and, for a new file, one of app_src_files[]; with the
- * table's field, flag and field of AppTableSet, its AppChangeKind and diff function in app_changes.c, its five
- * functions in the library (c_data.c) and its panel. */
+ * A new table costs one row of app_areas[] (app_areas.c) and, for a new file, one of src_files[]
+ * (lib/src_regions.c); with the table's field, flag and field of AppTableSet, its AppChangeKind and diff function in
+ * app_changes.c, its five functions in the library (c_data.c) and its panel. */
 #ifndef MVC2EDITOR_APP_AREAS_H
 #define MVC2EDITOR_APP_AREAS_H
 
 #include "app.h"
+#include "src_regions.h"
 
 typedef enum {
     APP_AREA_BOUNCE,
@@ -31,20 +33,10 @@ typedef enum {
     APP_AREA_COUNT
 } AppAreaId;
 
-typedef enum { APP_SRC_ACT, APP_SRC_BOUNCE, APP_SRC_COM, APP_SRC_PDS, APP_SRC_COUNT } AppSrcId;
-
-typedef struct {
-    const char *slash; /* "src/pl_com.c": the repo-relative path as the baseline, the drafts and the undo steps spell it */
-    const char *back;  /* "src\\pl_com.c": as the journal's manifest, Save's destinations and the test build spell it */
-} AppSrcFile;
-
-/* The four files in Save's order, indexed by AppSrcId. */
-extern const AppSrcFile app_src_files[APP_SRC_COUNT];
-
 typedef struct {
     const char *name; /* the area as the status bar, the Changes list and the draft's notes name it ("bounces") */
     const char *key;  /* its key in the "dirty" object of a draft's index ("bounce") */
-    AppSrcId file;    /* the source file it is saved to */
+    SrcFileId file;    /* the source file it is saved to */
     AppChangeKind kind; /* the kind of its Changes lines */
     size_t app_table;   /* offsetof(App, table) */
     size_t app_flag;    /* offsetof(App, dirty flag) */
@@ -93,7 +85,7 @@ static inline const void *app_set_table_ro(const AppTableSet *set, const AppArea
 }
 
 /* A table of the file has its flag set: the file is one a Save writes, and Test in Game stages. */
-bool app_areas_file_dirty(const App *app, AppSrcId file);
+bool app_areas_file_dirty(const App *app, SrcFileId file);
 /* The row's file is the repo-relative path rel (either slash), or -1 when rel is none of the four. */
 int app_src_file_of(const char *rel);
 
@@ -116,6 +108,6 @@ void app_tables_free(AppTableSet *set);
 void app_tables_detach(AppTableSet *set, App *app);
 void app_tables_attach(App *app, AppTableSet *set);
 /* A table of the file differs between the two sets. */
-bool app_tables_file_differs(const AppTableSet *a, const AppTableSet *b, AppSrcId file);
+bool app_tables_file_differs(const AppTableSet *a, const AppTableSet *b, SrcFileId file);
 
 #endif

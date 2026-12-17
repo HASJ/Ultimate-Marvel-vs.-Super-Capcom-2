@@ -5,6 +5,7 @@
 
 #include "frame_data.h"
 #include "gen_stamp.h"
+#include "src_regions.h"
 
 #include <windows.h> /* last: it defines names the project headers use */
 
@@ -330,7 +331,7 @@ GenCharIds gen_outputs_changed_chars(const char *out_root, const char *repo_root
 {
     char *own = util_xmalloc(32768); /* the longest path Windows gives */
     GenCharIds out = {0};
-    char *index = util_path_join(out_root, "docs/movelists/INDEX.md"), *bounce = util_path_join(repo_root, "src/pl_bounce.c");
+    char *index = util_path_join(out_root, "docs/movelists/INDEX.md"), *bounce = util_path_join(repo_root, src_files[SRC_FILE_BOUNCE].slash);
     char *disc_dir = disc && *disc ? util_xstrdup(disc) : frame_data_default_disc_dir(repo_root);
     char *dat = frame_data_pl_dat_path(0, disc_dir); /* the first read of every build: the reference damage */
     char *ml_dir = util_path_join(out_root, "ports/port/dist/movelists");

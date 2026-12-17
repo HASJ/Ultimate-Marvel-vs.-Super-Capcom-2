@@ -1,6 +1,7 @@
 #include "move_preview.h"
 #include "frame_data_cmd.h"
 #include "nml_cancels.h"
+#include "src_regions.h"
 #include "routine_run_maximum.h"
 
 #include <limits.h>
@@ -449,7 +450,7 @@ static MovePreviewStatus combo_preview(const char *repo_root, const char *source
     {
         NmlRuleMap rules = {0};
         SrcPatchErr err = {0};
-        char *path = util_path_join(source, "src/pl_com.c");
+        char *path = util_path_join(source, src_region_path(SRC_REGION_NML_CANCEL_RULES));
         bool ok = util_file_exists(path) && nml_cancels_read_rules(source, &rules, &err);
         free(path);
         const NmlRuleVec *r = nml_cancels_rules_of(&rules, data->char_id);

@@ -288,8 +288,8 @@ static void build_stage(Prep *p)
         return;
     }
     src_patch_err_free(&setup);
-    for (int f = 0; f < APP_SRC_COUNT; f++) /* the source files of the edited tables (app_areas.h), in Save's order */
-        if (app_areas_file_dirty(app, (AppSrcId)f)) stage_source(p, app_src_files[f].back);
+    for (int f = 0; f < SRC_FILE_COUNT; f++) /* the source files of the edited tables (app_areas.h), in Save's order */
+        if (app_areas_file_dirty(app, (SrcFileId)f)) stage_source(p, src_files[f].back);
     for (size_t i = 0; i < app->edited_whiffs.n; i++) {
         char *path = whiff_path(p, app->edited_whiffs.v[i].entry->file_path);
         size_t rootlen = strlen(p->root);

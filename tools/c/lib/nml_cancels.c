@@ -14,6 +14,7 @@
 #include "move_catalog.h"
 #include "move_catalog_src.h"
 #include "pyre.h"
+#include "src_regions.h"
 
 /* ---- the encoding shared with src/pl_com.c ---- */
 
@@ -36,7 +37,6 @@ static const struct {
                   {"KEY_UP", NML_CANCELS_DIR_U},
                   {"KEY_DOWN", NML_CANCELS_DIR_D}};
 
-#define REGION_RE "(/\\*\\s*NML_CANCEL_RULES_BEGIN\\s*\\*/)(.*?)(/\\*\\s*NML_CANCEL_RULES_END\\s*\\*/)"
 #define ROW_RE "^\\s*\\{\\s*(PL_\\w+|0x[0-9a-fA-F]+|\\d+)\\s*,(.*?)\\}\\s*,?\\s*(?:/\\*(.*?)\\*/)?\\s*$"
 #define TGT_RE "NML_TGT\\s*\\(\\s*(\\w+)\\s*,\\s*(\\w+)\\s*,\\s*(\\w+)\\s*\\)"
 #define AT_SIBLING_RE "^(.*?)_(\\d+)$"
@@ -120,12 +120,11 @@ static void put_hex(StrBuf *sb, int64_t v)
 
 /* ---- the file ---- */
 
-/* str(Path(root) / "src" / "pl_com.c") */
+/* str(Path(root) / "src" / "pl_com.c"): the file of the region, from the table of src_regions.h (backup_git_path_join
+ * splits the table's "src/pl_com.c" at its slash, so the text is the same as joining "src" and "pl_com.c" one by one) */
 static char *pl_com_path(const char *root)
 {
-    char *p = backup_git_path_join(root, "src"), *q = backup_git_path_join(p, "pl_com.c");
-    free(p);
-    return q;
+    return backup_git_path_join(root, src_region_path(SRC_REGION_NML_CANCEL_RULES));
 }
 
 /* bytes.decode("utf-8", errors="replace") as UTF-8 bytes: an ill-formed sequence becomes U+FFFD, one per maximal
@@ -345,8 +344,9 @@ static int parse_row(const char *line, int64_t *pl_type, NmlRule *rule, SrcPatch
 /* _region: the match of the markers, NULL with *err set. */
 static PyReMatch *region(const char *text, SrcPatchErr *err)
 {
-    PyReMatch *m = pyre_search(pyre_cached(REGION_RE, PYRE_S), text, 0, PYRE_END);
-    if (!m) fail(err, "SrcPatchError", "src/pl_com.c has no NML_CANCEL_RULES_BEGIN / NML_CANCEL_RULES_END region");
+    PyReMatch *m = pyre_search(pyre_cached(src_regions[SRC_REGION_NML_CANCEL_RULES].re3, PYRE_S), text, 0, PYRE_END);
+    if (!m) fail(err, "SrcPatchError", "%s has no %s / %s region", src_region_path(SRC_REGION_NML_CANCEL_RULES),
+                 src_regions[SRC_REGION_NML_CANCEL_RULES].begin, src_regions[SRC_REGION_NML_CANCEL_RULES].end);
     return m;
 }
 
@@ -545,7 +545,7 @@ bool nml_cancels_set_rules(const char *root, int64_t char_id, const NmlRule *rul
     strlist_free(written);
     err_clear(err);
     if (!util_file_exists(path)) {
-        ok = fail(err, "SrcPatchError", "src/pl_com.c not found");
+        ok = fail(err, "SrcPatchError", "%s not found", src_region_path(SRC_REGION_NML_CANCEL_RULES));
         goto done;
     }
     raw = read_text(path, err);
@@ -641,7 +641,7 @@ bool nml_cancels_apply_change(const char *root, int64_t char_id, const NmlRule *
 StrList nml_cancels_files_for(void)
 {
     StrList out = {0};
-    strlist_push(&out, "src/pl_com.c");
+    strlist_push(&out, src_region_path(SRC_REGION_NML_CANCEL_RULES));
     return out;
 }
 

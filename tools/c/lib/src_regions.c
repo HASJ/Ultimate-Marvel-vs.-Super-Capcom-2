@@ -1,0 +1,39 @@
+/* src_regions: see src_regions.h. */
+#include <stddef.h>
+
+#include "src_regions.h"
+
+const SrcFile src_files[SRC_FILE_COUNT] = {
+    [SRC_FILE_ACT] = {"src/pl_act.c", "src\\pl_act.c"},
+    [SRC_FILE_BOUNCE] = {"src/pl_bounce.c", "src\\pl_bounce.c"},
+    [SRC_FILE_COM] = {"src/pl_com.c", "src\\pl_com.c"},
+    [SRC_FILE_PDS] = {"src/pl_pds.c", "src\\pl_pds.c"},
+};
+
+/* the regex texts, as string literals, from the marker names */
+#define RE3(b, e) "(/\\*\\s*" b "\\s*\\*/)(.*?)(/\\*\\s*" e "\\s*\\*/)"
+#define RE1(b, e) "/\\*\\s*" b "\\s*\\*/(.*?)/\\*\\s*" e "\\s*\\*/"
+#define MARKED(file, name) {file, name "_BEGIN", name "_END", RE3(name "_BEGIN", name "_END"), RE1(name "_BEGIN", name "_END")}
+#define UNMARKED(file) {file, NULL, NULL, NULL, NULL}
+
+const SrcRegion src_regions[SRC_REGION_COUNT] = {
+    [SRC_REGION_CANCEL_RULES] = MARKED(SRC_FILE_COM, "CANCEL_RULES"),
+    [SRC_REGION_NML_CANCEL_RULES] = MARKED(SRC_FILE_COM, "NML_CANCEL_RULES"),
+    [SRC_REGION_RBEAT_CHAIN_LEN] = MARKED(SRC_FILE_COM, "RBEAT_CHAIN_LEN"),
+    [SRC_REGION_REVERSE_BEAT] = MARKED(SRC_FILE_COM, "REVERSE_BEAT"),
+    [SRC_REGION_CHAIN_RULES] = MARKED(SRC_FILE_COM, "CHAIN_RULES"),
+    [SRC_REGION_NML_FROM_RULES] = MARKED(SRC_FILE_COM, "NML_FROM_RULES"),
+    [SRC_REGION_AIR_HIT_RULES] = MARKED(SRC_FILE_BOUNCE, "AIR_HIT_RULES"),
+    [SRC_REGION_GROUND_HIT_RULES] = MARKED(SRC_FILE_BOUNCE, "GROUND_HIT_RULES"),
+    [SRC_REGION_PDS_RULES] = MARKED(SRC_FILE_PDS, "PDS_RULES"),
+    [SRC_REGION_PDS_OPTS] = MARKED(SRC_FILE_PDS, "PDS_OPTS"),
+    [SRC_REGION_PDS_INSTALLS] = MARKED(SRC_FILE_PDS, "PDS_INSTALLS"),
+    [SRC_REGION_BOUNCE_RULES_DECL] = UNMARKED(SRC_FILE_BOUNCE),
+    [SRC_REGION_GAUGE_TBL] = UNMARKED(SRC_FILE_ACT),
+    [SRC_REGION_GAUGE_ADD] = UNMARKED(SRC_FILE_ACT),
+};
+
+const char *src_region_path(SrcRegionId id)
+{
+    return src_files[src_regions[id].file].slash;
+}

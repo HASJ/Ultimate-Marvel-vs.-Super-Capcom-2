@@ -11,6 +11,7 @@
 #include "constants.h"
 #include "pyre.h"
 #include "sha256.h"
+#include "src_regions.h"
 
 /* ---- small helpers ---- */
 
@@ -278,8 +279,8 @@ StrList backup_git_default_char_files(const BackupGitManager *m, int64_t char_id
     rel[3] = fmt("data/hit_%s.c", hx);
     rel[4] = fmt("data/hit_dt%s.c", hx);
     rel[5] = fmt("src/s_pl%s.c", hx);
-    rel[6] = util_xstrdup("src/pl_act.c");
-    rel[7] = util_xstrdup("src/pl_bounce.c");
+    rel[6] = util_xstrdup(src_files[SRC_FILE_ACT].slash);
+    rel[7] = util_xstrdup(src_files[SRC_FILE_BOUNCE].slash);
     for (int i = 0; i < 8; i++) {
         char *p = backup_git_path_join(m->repo_root, rel[i]);
         if (bg_exists(p)) {

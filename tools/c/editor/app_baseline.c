@@ -80,9 +80,9 @@ StrList app_save_targets(const App *app, const char *root)
         const char *fp = app->edited_whiffs.v[i].entry ? app->edited_whiffs.v[i].entry->file_path : NULL;
         if (fp && !in_list(&files, fp)) strlist_push(&files, fp);
     }
-    for (int i = 0; i < APP_SRC_COUNT; i++) { /* Save's order: a file is written when any table of it is edited */
-        if (!app_areas_file_dirty(app, (AppSrcId)i)) continue;
-        char *p = util_path_join(root, app_src_files[i].back);
+    for (int i = 0; i < SRC_FILE_COUNT; i++) { /* Save's order: a file is written when any table of it is edited */
+        if (!app_areas_file_dirty(app, (SrcFileId)i)) continue;
+        char *p = util_path_join(root, src_files[i].back);
         if (!in_list(&files, p)) strlist_push(&files, p);
         free(p);
     }
@@ -171,7 +171,7 @@ static void kinds_writing(const App *app, const char *rel, bool kinds[APP_CH_KIN
     if (is_data) kinds[APP_CH_FRAME] = kinds[APP_CH_BOX] = kinds[APP_CH_BOX_SET] = kinds[APP_CH_HIT_ROW] = true;
     int file = app_src_file_of(rel);
     for (int i = 0; file >= 0 && i < APP_AREA_COUNT; i++)
-        if (app_areas[i].file == (AppSrcId)file) kinds[app_areas[i].kind] = true;
+        if (app_areas[i].file == (SrcFileId)file) kinds[app_areas[i].kind] = true;
     if (app_same_path(rel, ov)) kinds[APP_CH_MOVELIST] = true;
     for (size_t i = 0; app->src_stage && i < app->src_stage->touched.n; i++)
         if (app_same_path(rel, app->src_stage->touched.v[i])) kinds[APP_CH_SOURCE] = true;

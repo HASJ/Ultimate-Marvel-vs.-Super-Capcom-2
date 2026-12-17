@@ -295,8 +295,8 @@ static bool disk_image_capture(App *app, EditorSnapshot *snap)
         snprintf(rel, sizeof rel, formats[i], (unsigned)app->char_id);
         if (!disk_add(disk, rel)) return false;
     }
-    for (int f = 0; f < APP_SRC_COUNT; f++) /* the four shared sources, in Save's order */
-        if (!disk_add(disk, app_src_files[f].slash)) return false;
+    for (int f = 0; f < SRC_FILE_COUNT; f++) /* the four shared sources, in Save's order */
+        if (!disk_add(disk, src_files[f].slash)) return false;
     return true;
 }
 
@@ -447,7 +447,7 @@ bool app_baseline_accept(App *app, const StrList *rels, char **err)
     char own_src[32], ov_rel[64];
     snprintf(own_src, sizeof own_src, "src/s_pl%02x.c", (unsigned)app->char_id);
     snprintf(ov_rel, sizeof ov_rel, "tools/move_editor/move_overrides/char_%02x.json", (unsigned)app->char_id);
-    bool stage = false, chains = false, ov = false, file_changed[APP_SRC_COUNT] = {false};
+    bool stage = false, chains = false, ov = false, file_changed[SRC_FILE_COUNT] = {false};
     for (size_t i = 0; i < rels->n; i++) {
         const char *r = rels->v[i];
         if (image_file(base->source, r)) stage = true;
@@ -517,7 +517,7 @@ bool app_baseline_accept(App *app, const StrList *rels, char **err)
     free(fresh);
     for (int i = 0; i < APP_AREA_COUNT; i++) /* each table of a changed file */
         if (file_changed[app_areas[i].file]) accept_table(app, h, nh, base, &app_areas[i], root);
-    if (file_changed[APP_SRC_COM]) app->rbeat_default = c_data_parse_rbeat_default(root, app->char_id, app->rbeat_default_air);
+    if (file_changed[SRC_FILE_COM]) app->rbeat_default = c_data_parse_rbeat_default(root, app->char_id, app->rbeat_default_air);
     if (chains) {
         c_data_free_chain_tables(&app->chain_tables);
         c_data_parse_chain_tables(root, app->char_id, &app->chain_tables);
@@ -703,8 +703,8 @@ static StrList snapshot_writes(const App *app, const EditorSnapshot *snap)
     if (!base || !base->disk.root) return out;
     const char *root = base->disk.root;
     StrList rels = {0};
-    for (int f = 0; f < APP_SRC_COUNT; f++)
-        if (app_tables_file_differs(&snap->tables, &base->tables, (AppSrcId)f)) strlist_push(&rels, app_src_files[f].slash);
+    for (int f = 0; f < SRC_FILE_COUNT; f++)
+        if (app_tables_file_differs(&snap->tables, &base->tables, (SrcFileId)f)) strlist_push(&rels, src_files[f].slash);
     if (!json_same(snap->overrides, base->overrides)) {
         char ov[64];
         snprintf(ov, sizeof ov, "tools/move_editor/move_overrides/char_%02x.json", (unsigned)app->char_id);

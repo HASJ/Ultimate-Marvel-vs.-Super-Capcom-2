@@ -52,6 +52,7 @@
 
 #include "constants.h"
 #include "pyfloat.h"
+#include "src_regions.h"
 
 static const double CANVAS_PI = 3.14159265358979323846;
 
@@ -958,7 +959,7 @@ static bool air_launch_get(App *app, int64_t atck_no, double *spd_x, double *spd
     static int n = -1;
     bool need_air = false;
     if (n < 0) {
-        char *path = util_path_join(app->repo_root, "src/pl_bounce.c");
+        char *path = util_path_join(app->repo_root, src_files[SRC_FILE_BOUNCE].slash);
         FILE *f = fopen(path, "rb");
         char line[1024];
         bool in = false;

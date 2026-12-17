@@ -12,6 +12,7 @@
 #include "mod_version.h"
 #include "proc.h"
 #include "pyre.h"
+#include "src_regions.h"
 
 unsigned long backup_git_timeout_ms = 30000;
 
@@ -343,16 +344,17 @@ void backup_git_suggest_commit_groups(const BackupGitStatusList *items, BackupGi
     }
     for (size_t i = 0; i < items->n; i++) {
         const char *p = items->v[i].path;
-        if (strcmp(p, "src/pl_bounce.c") == 0 || strcmp(p, "include/pl_bounce.h") == 0) strlist_push(&sel, p);
+        if (strcmp(p, src_files[SRC_FILE_BOUNCE].slash) == 0 || strcmp(p, "include/pl_bounce.h") == 0)
+            strlist_push(&sel, p);
     }
     if (sel.n)
-        add_group(out, util_xstrdup("Bounce rules (src/pl_bounce.c)"),
+        add_group(out, fmt("Bounce rules (%s)", src_files[SRC_FILE_BOUNCE].slash),
                   util_xstrdup("Combat: update ground/wall bounce rules"), &sel);
     for (size_t i = 0; i < items->n; i++) {
-        if (strcmp(items->v[i].path, "src/pl_act.c") == 0) strlist_push(&sel, items->v[i].path);
+        if (strcmp(items->v[i].path, src_files[SRC_FILE_ACT].slash) == 0) strlist_push(&sel, items->v[i].path);
     }
     if (sel.n)
-        add_group(out, util_xstrdup("Global whiff meter (src/pl_act.c)"),
+        add_group(out, fmt("Global whiff meter (%s)", src_files[SRC_FILE_ACT].slash),
                   util_xstrdup("Combat: adjust normal attack whiff meter gain"), &sel);
     for (size_t i = 0; i < items->n; i++) {
         if (util_startswith(items->v[i].path, "ports/")) strlist_push(&sel, items->v[i].path);

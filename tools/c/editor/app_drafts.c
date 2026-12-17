@@ -560,9 +560,9 @@ static bool has_file(const Draft *d, const char *rel)
 enum { PART_DATA, PART_BOUNCE, PART_COM, PART_PDS, PART_GAUGE, PART_WHIFFS, PART_STAGE, PART_OVERRIDES, PARTS };
 static const char *const part_names[PARTS] = {"character data", "bounces", "cancels, reverse beat, chains or from limits",
                                               "PDS", "gauge", "special whiffs", "staged source edits", "movelist page"};
-/* the part of each source file of app_src_files[]: the tables saved to it are restored together */
-static const int part_of_file[APP_SRC_COUNT] = {
-    [APP_SRC_ACT] = PART_GAUGE, [APP_SRC_BOUNCE] = PART_BOUNCE, [APP_SRC_COM] = PART_COM, [APP_SRC_PDS] = PART_PDS};
+/* the part of each source file of src_files[]: the tables saved to it are restored together */
+static const int part_of_file[SRC_FILE_COUNT] = {
+    [SRC_FILE_ACT] = PART_GAUGE, [SRC_FILE_BOUNCE] = PART_BOUNCE, [SRC_FILE_COM] = PART_COM, [SRC_FILE_PDS] = PART_PDS};
 
 typedef struct {
     bool present[PARTS], ok[PARTS];
@@ -598,7 +598,7 @@ static void plan_parts(const App *app, const Draft *d, Parts *p)
         snprintf(rel, sizeof rel, data[i], (unsigned)(app->char_id & 0xff));
         need(d, p, PART_DATA, rel, true);
     }
-    for (int f = 0; f < APP_SRC_COUNT; f++) need(d, p, part_of_file[f], app_src_files[f].slash, true);
+    for (int f = 0; f < SRC_FILE_COUNT; f++) need(d, p, part_of_file[f], src_files[f].slash, true);
     snprintf(rel, sizeof rel, "tools/move_editor/move_overrides/char_%02x.json", (unsigned)(app->char_id & 0xff));
     need(d, p, PART_OVERRIDES, rel, false);
     for (size_t i = 0; whiffs && i < pyjson_arr_len(whiffs); i++)

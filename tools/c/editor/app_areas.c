@@ -8,13 +8,6 @@
 #include <stddef.h>
 #include <string.h>
 
-const AppSrcFile app_src_files[APP_SRC_COUNT] = {
-    [APP_SRC_ACT] = {"src/pl_act.c", "src\\pl_act.c"},
-    [APP_SRC_BOUNCE] = {"src/pl_bounce.c", "src\\pl_bounce.c"},
-    [APP_SRC_COM] = {"src/pl_com.c", "src\\pl_com.c"},
-    [APP_SRC_PDS] = {"src/pl_pds.c", "src\\pl_pds.c"},
-};
-
 static bool same_text(const char *a, const char *b)
 {
     return a == b || (a && b && !strcmp(a, b));
@@ -203,17 +196,17 @@ static bool gauge_save(const char *root, const void *table)
             fn##_save}
 
 const AppArea app_areas[APP_AREA_COUNT] = {
-    AREA_ROW(APP_AREA_BOUNCE, "bounces", "bounce", APP_SRC_BOUNCE, APP_CH_BOUNCE, BounceVec, bounce_rules, bounce_dirty,
+    AREA_ROW(APP_AREA_BOUNCE, "bounces", "bounce", SRC_FILE_BOUNCE, APP_CH_BOUNCE, BounceVec, bounce_rules, bounce_dirty,
              bounce),
-    AREA_ROW(APP_AREA_CANCEL, "cancels", "cancel", APP_SRC_COM, APP_CH_CANCEL, CancelVec, cancel_rules, cancel_dirty,
+    AREA_ROW(APP_AREA_CANCEL, "cancels", "cancel", SRC_FILE_COM, APP_CH_CANCEL, CancelVec, cancel_rules, cancel_dirty,
              cancel),
-    AREA_ROW(APP_AREA_RBEAT, "reverse beat", "rbeat", APP_SRC_COM, APP_CH_RBEAT, RbeatVec, rbeat_rules, rbeat_dirty,
+    AREA_ROW(APP_AREA_RBEAT, "reverse beat", "rbeat", SRC_FILE_COM, APP_CH_RBEAT, RbeatVec, rbeat_rules, rbeat_dirty,
              rbeat),
-    AREA_ROW(APP_AREA_CHAINS, "chains", "chain", APP_SRC_COM, APP_CH_CHAINS, ChainOffVec, chain_off_rules, chain_dirty,
+    AREA_ROW(APP_AREA_CHAINS, "chains", "chain", SRC_FILE_COM, APP_CH_CHAINS, ChainOffVec, chain_off_rules, chain_dirty,
              chain_off),
-    AREA_ROW(APP_AREA_FROM, "from limits", "from", APP_SRC_COM, APP_CH_FROM, NmlFromVec, from_rules, from_dirty, from),
-    AREA_ROW(APP_AREA_PDS, "PDS", "pds", APP_SRC_PDS, APP_CH_PDS, PdsData, pds_data, pds_dirty, pds),
-    AREA_ROW(APP_AREA_GAUGE, "gauge", "gauge", APP_SRC_ACT, APP_CH_GAUGE, IntVec, atck_gauge_tbl, normal_whiff_dirty,
+    AREA_ROW(APP_AREA_FROM, "from limits", "from", SRC_FILE_COM, APP_CH_FROM, NmlFromVec, from_rules, from_dirty, from),
+    AREA_ROW(APP_AREA_PDS, "PDS", "pds", SRC_FILE_PDS, APP_CH_PDS, PdsData, pds_data, pds_dirty, pds),
+    AREA_ROW(APP_AREA_GAUGE, "gauge", "gauge", SRC_FILE_ACT, APP_CH_GAUGE, IntVec, atck_gauge_tbl, normal_whiff_dirty,
              gauge),
 };
 
@@ -233,7 +226,7 @@ AREA_TYPES(IntVec, atck_gauge_tbl)
 
 /* ---- what is walked ---- */
 
-bool app_areas_file_dirty(const App *app, AppSrcId file)
+bool app_areas_file_dirty(const App *app, SrcFileId file)
 {
     for (int i = 0; i < APP_AREA_COUNT; i++)
         if (app_areas[i].file == file && app_area_dirty(app, &app_areas[i])) return true;
@@ -242,8 +235,8 @@ bool app_areas_file_dirty(const App *app, AppSrcId file)
 
 int app_src_file_of(const char *rel)
 {
-    for (int f = 0; f < APP_SRC_COUNT; f++)
-        if (app_same_path(rel, app_src_files[f].slash)) return f;
+    for (int f = 0; f < SRC_FILE_COUNT; f++)
+        if (app_same_path(rel, src_files[f].slash)) return f;
     return -1;
 }
 
@@ -314,7 +307,7 @@ void app_tables_attach(App *app, AppTableSet *set)
     }
 }
 
-bool app_tables_file_differs(const AppTableSet *a, const AppTableSet *b, AppSrcId file)
+bool app_tables_file_differs(const AppTableSet *a, const AppTableSet *b, SrcFileId file)
 {
     for (int i = 0; i < APP_AREA_COUNT; i++)
         if (app_areas[i].file == file && !app_areas[i].equal(app_set_table_ro(a, &app_areas[i]), app_set_table_ro(b, &app_areas[i])))
