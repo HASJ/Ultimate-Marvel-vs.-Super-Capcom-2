@@ -140,8 +140,8 @@ static Uint8 ray_ck( PLAYER_WORK *pl_w )
 	COM_WORK *cw = &pl_w->com_w5 ;
 
 	if( !com_tame_ck( pl_w, com_ray, cw ) ) return 0 ;
-	/* A disc predating Mystic Ray lacks both its poses and animation. */
-	if( ( ( Sint32 * )pl_w->spr_adrs )[0] < 671 * 4 ) return 0 ;
+	/* Older discs lack the complete sweep and its recovery frames. */
+	if( ( ( Sint32 * )pl_w->spr_adrs )[0] < 698 * 4 ) return 0 ;
 	com_sw_set( pl_w, cw ) ;
 	if( cw->sw == KEY_PUNCH ) pl_w->atck_level = 2 ;
 	pl_w->routine_1 = PL_NORM ;
@@ -1231,13 +1231,13 @@ void pl2d_ray_hit( PLAYER_WORK *ray, PLAYER_WORK *dm, Uint16 no, Float *len )
 	HIT_BOX *db = &dm->hit_box_tbl[no] ;
 	Float w = DOT_X( db->w * dm->scale.x ) ;
 	Float h = DOT_Y( db->h * dm->scale.y ) ;
-	Float x = dm->pos.x - ray->pos.x + DOT_X( db->x * dm->scale.x ) * ( dm->disp_dir ? -1 : 1 ) ;
-	Float y = dm->pos.y - ray->pos.y - DOT_Y( db->y * dm->scale.y ) ;
+	Float x = dm->pos.x - PL2D_RAY( ray )->hit_x + DOT_X( db->x * dm->scale.x ) * ( dm->disp_dir ? -1 : 1 ) ;
+	Float y = dm->pos.y - PL2D_RAY( ray )->hit_y - DOT_Y( db->y * dm->scale.y ) ;
 	Float dx = ray->spd.x, dy = ray->spd.y ;
 	Float cross = x * dy - y * dx ;
 	Float overlap ;
 
-	if( !w || !h || y + h < PL2D_RAY( ray )->floor_y - ray->pos.y ) return ;
+	if( !w || !h || y + h < PL2D_RAY( ray )->floor_y - PL2D_RAY( ray )->hit_y ) return ;
 	if( dx < 0 ){ dx = -dx ; x = -x ; }
 	if( dy < 0 ){ dy = -dy ; y = -y ; }
 	if( x + w < -PL2D_RAY_RADIUS * dy || y + h < -PL2D_RAY_RADIUS * dx ) return ;
@@ -1253,7 +1253,7 @@ static void ray_move( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *pl = ew->master_w ;
 	PL2D_RAY_W *trail = PL2D_RAY( ew ) ;
-	int angle, pose, i ;
+	int angle, pose, hit_angle, i ;
 
 	trail->tick ++ ;
 	if( trail->count && ++trail->age >= PL2D_TRAIL_TICKS ) trail->count = 0 ;
@@ -1268,10 +1268,19 @@ static void ray_move( PLAYER_WORK *ew )
 	if( pl->timer0 < 24 ) angle = -0x2000 + 0x2000 * pl->timer0 / 24 ;
 	else angle = 0x2000 * ( pl->timer0 - 24 ) / 12 ;
 	ew->pos = pl->pos ;
-	/* The pupil is 38 dots left of the pivot (62,46) in sprite 461. */
-	pose = ( ( angle + 0x2000 ) * 3 + 0x1000 ) / 0x2000 ;
+	/* Retain the original 15-degree collision anchors. Moving them
+	   with the in-betweens changes when the beam reaches a guard. */
+	hit_angle = ( ( angle + 0x2000 ) * 3 + 0x1000 ) / 0x2000 ;
+	hit_angle = ( hit_angle - 3 ) * 0x2000 / 3 ;
+	trail->hit_x = pl->pos.x + ( ew->disp_dir ? 1 : -1 ) * DOT_X( 26 + 38 * nlCos( hit_angle ) ) ;
+	trail->hit_y = pl->pos.y + DOT_Y( 68 + 38 * nlSin( hit_angle ) ) ;
+
+	/* The pupil is 38 dots left of the pivot (62,46) in sprite 461.
+	   The ground pass holds each pose for two ticks, then one per
+	   tick from horizontal through vertical. */
+	pose = pl->timer0 < 24 ? pl->timer0 / 2 : pl->timer0 - 12 ;
 	pl_char_set2( pl, Char_Special, 21, 1 + pose ) ;
-	pose = ( pose - 3 ) * 0x2000 / 3 ;
+	pose = ( pose - 12 ) * 0x2000 / 12 ;
 	ew->pos.x += ( ew->disp_dir ? 1 : -1 ) * DOT_X( 26 + 38 * nlCos( pose ) ) ;
 	ew->pos.y += DOT_Y( 68 + 38 * nlSin( pose ) ) ;
 	ew->spd.x = ew->disp_dir ? nlCos( angle ) : -nlCos( angle ) ;
@@ -1317,7 +1326,7 @@ static void sp_ray( PLAYER_WORK *pl )
 		if( !pl->cg_type ) break ;
 		ew = work_get( 0, CHAIN_SHL, LIST_END ) ;
 		if( !ew ){
-			pl_char_set2( pl, Char_Special, 21, 11 ) ;
+			pl_char_set2( pl, Char_Special, 21, 38 ) ;
 			pl->routine_2 = 3 ;
 			break ;
 		}
@@ -1343,7 +1352,7 @@ static void sp_ray( PLAYER_WORK *pl )
 		break ;
 	case 2:
 		if( ++pl->timer0 >= pl->timer1 ){
-			pl_char_set2( pl, Char_Special, 21, 11 ) ;
+			pl_char_set2( pl, Char_Special, 21, 38 ) ;
 			pl->routine_2 = 3 ;
 		}
 		break ;

@@ -9,4 +9,4 @@
   - The beam stops at the floor and leaves a fading trail that does no damage (`ray_floor_disp`, `src/disp.c`).
   - Above the floor it has no range limit and can hit above the screen (`pl2d_ray_hit`, `src/s_pl2d.c`).
   - Each hit has 4 base damage and can be blocked. The beam can hit again after 4 ticks (`pl2d_at_ray`, `data/hit_dt2d.c`, and `ray_move`, `src/s_pl2d.c`).
-  - Ten aiming poses use Shuma's original colors and tentacles (`pl2d_special_21`, `data/char_2d.c`, and `data/sprites/char_2d.txt`).
+  - The eye turns in 3.75-degree steps through 37 poses. The upper tentacle curls independently of the legs, using different frames of Shuma's standing animation (`pl2d_special_21`, `data/char_2d.c`, and `data/sprites/char_2d.txt`).

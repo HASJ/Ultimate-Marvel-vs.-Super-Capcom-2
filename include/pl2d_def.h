@@ -21,6 +21,7 @@
 typedef struct PL2D_RAY_W {
 	Float x[PL2D_TRAIL_TICKS] ;
 	Float floor_y ;
+	Float hit_x, hit_y ;	/* original shot origin, independent of the eye animation */
 	int count, age, tick ;
 } PL2D_RAY_W ;
 #define PL2D_RAY( w ) ( ( PL2D_RAY_W * )( w )->tlocal )
