@@ -22,3 +22,5 @@
 - [x] Team hyper combo becomes Hyper Mystic Ray with the gamma assist
   - When Shuma's chosen assist is gamma (Mystic Ray, `pl_personal` 2), both assist buttons together make him do Hyper Mystic Ray (`pl2d_sp_hray`, `sp_hray`, `src/s_pl2d.c`) instead of Hyper Mystic Smash; with the alpha or beta assist he keeps Hyper Mystic Smash. This holds both as the point (slot 16, `pl2d_sp_unison`) and as a partner (slot 17, `pl2d_sp_gattai`); both go through `team_hyper_set`, `src/s_pl2d.c`. `sp_hray` handles a team hyper combo the way `sp_hsmash` does (`team_type` 4 for the point, 5 for a partner, the stop of `stop_move_timer` at the start only for `team_type` 6, `pl_hyper_start`).
   - A disc without the sweep's frames (`spr_adrs` under sprite 709, as `ray_ck` checks) keeps Hyper Mystic Smash for the team hyper combo.
+- [x] Mystic Smash input
+  - `236K` on the ground or in the air instead of the charge `[4]6K` (`com_smash`, `smash_ck`, `src/s_pl2d.c`, now a motion command read by `com_nml_ck`, `src/pl_com.c`). LK and HK keep their versions, and `236KK` is still Hyper Mystic Smash (`hsmash_ck` is checked first).
