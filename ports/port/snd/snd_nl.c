@@ -16,6 +16,7 @@
 #include "prof.h"
 #include "snd.h"
 #include "snd_drv.h"
+#include "ray_voice.h"
 #include "naomi_state.h"
 #include "../sdl/check_flags.h"
 
@@ -523,17 +524,22 @@ static int32_t arrange(const uint8_t* pack, int32_t port) {
 int32_t nlsndPackLoad(const void* pack, int32_t port) {
     const uint8_t* p = pack;
     int32_t error, id, size;
+    uint8_t* ray;
     SND_CALL();
     if ((error = pack_check(p, port)) != 0) {
         return error;
     }
     memcpy(&id, p + 4, 4);
     memcpy(&size, p + 8, 4);
-    pack_place(port, id, size);
-    if (!snd_enabled()) {
-        return 0;
+    ray = ray_voice_pack(p, size);
+    if (ray && pack_check(ray, port) == 0) {
+        p = ray;
+        memcpy(&size, p + 8, 4);
     }
-    return arrange(p, port);
+    pack_place(port, id, size);
+    error = snd_enabled() ? arrange(p, port) : 0;
+    free(ray);
+    return error;
 }
 
 /* a load by slices on the board; here it is done at once, and the status finds nothing going on */

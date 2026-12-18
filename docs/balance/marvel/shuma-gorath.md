@@ -12,9 +12,11 @@
   - Each hit has 4 base damage and can be blocked. The beam can hit again after 4 ticks (`pl2d_at_ray`, `data/hit_dt2d.c`, and `ray_move`, `src/s_pl2d.c`).
   - The eye turns in 3.75-degree steps through 37 poses. Shuma leans forward, straightens as he aims up, then draws back from each strength's final angle. The six tentacles and eye come from sprite 281 (`pl2d_special_21`, `pl2d_special_22`, `pl2d_special_23` and `pl2d_special_24`, `data/char_2d.c`, and `data/sprites/char_2d.txt`).
   - The torso and branching veins turn with the eye through the tentacle roots, easing back during recovery. The pupil and planted feet keep their original positions (`ray_00.png` through `ray_47.png` in `data/sprites/char_2d/`).
+  - Shuma calls "Mystic Ray!" as the beam fires, including on gamma assist (voice 24 in `sp_ray`, `src/s_pl2d.c`). The port adds both calls to the original voice bank in memory (`ray_voice_pack`, `ports/port/snd/ray_voice.h`).
 - [x] Hyper Mystic Ray (new move)
   - Level 1 hyper combo on the ground with `214PP`, also available via DHC (`hray_ck`, `hray_delay_ck`, `sp_hray`, `src/s_pl2d.c`).
   - Fires two rapid upward sweeps from -45 to 90 degrees (`ray_move`, `src/s_pl2d.c`) with a 60% wider beam (`PL2D_HRAY_RADIUS` 19.2 vs `PL2D_RAY_RADIUS` 12.0, `include/pl2d_def.h`, `ray_disp`, `src/disp.c`).
+  - Shuma gives one longer, more emphatic "Mystic Ray!" at hyper startup. The second sweep lets the call finish (voice 25 in `sp_hray`, `src/s_pl2d.c`).
   - Pops grounded and downed opponents off the floor (`ATR_DOWN_LIFT`, `pl2d_at_hray`, `data/hit_dt2d.c`) so the two sweeps combo continuously.
 - [x] Gamma assist replaced with H Mystic Ray
   - The gamma assist (`pl_personal` 2) does `pl2d_sp_ray` at strength H (`atck_level` 2, the `LP+HP` sweep that ends straight up) instead of Mystic Stare (`pl2d_sp_assist`, `src/s_pl2d.c`). The alpha (Mystic Stare) and beta (Mystic Smash) assists and the variable counter (`pl2d_sp_zero`) are unchanged.

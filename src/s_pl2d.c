@@ -1412,7 +1412,7 @@ static void sp_ray( PLAYER_WORK *pl )
 		pl->timer0 = 0 ;
 		pl->timer1 = 25 + 12 * pl->atck_level ;
 		pl_gauge_add( pl, 5 ) ;
-		pl_voice_req( pl, 32 ) ;
+		pl_voice_req( pl, 24 ) ;
 		CHAR_PART_COPY( ew, pl ) ;
 		ew->jmp_addr = ray_move ;
 		ew->master_w = pl ;
@@ -1485,7 +1485,7 @@ static void sp_hray( PLAYER_WORK *pl )
 				ofs.y = DOT_Y( 50.0f ) ;
 				ofs.z = 0.0f ;
 				pl_hyper_start( pl, &ofs, 1 ) ;
-				pl_voice_req( pl, 32 ) ;
+				pl_voice_req( pl, 25 ) ;
 			}
 			break ;
 		}
@@ -1533,7 +1533,6 @@ static void sp_hray( PLAYER_WORK *pl )
 			if( ++pl->timer0 >= 4 ){
 				pl->routine_3 = 2 ;
 				pl->timer0 = 0 ;
-				pl_voice_req( pl, 32 ) ;
 			} else {
 				pl_char_set2( pl, Char_Special, 21, 3 + 27 - 9 * pl->timer0 ) ;
 			}
