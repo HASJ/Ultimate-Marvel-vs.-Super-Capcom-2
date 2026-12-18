@@ -81,6 +81,7 @@ The changes this mod has made to the rules every character plays by. What one ch
   - [x] During a throw: once the thrower can active tag again, a second press tags in the assist it called, for the usual 50%
   - [x] Delayed Assist Tag (DAT)
     - [x] After an active tag or a super tag, press the same assist button again to return control to the previous point while that fighter is still on screen and eligible for an active tag. Each active tag or super tag allows one return (`active_tag_kind`, `change_super_tag`, `src/pl_tag.c`)
+    - [x] A counter tag opens no return: the fighter that was hit cannot be tagged back in while it is still on the screen (`active_tag_kind` refuses a fighter in `counter_tag_out_pending`, `src/pl_tag.c`)
     - [x] A press during the point fighter's own super flash is kept until play resumes. The previous point must still be eligible when the flash ends (`pl_active_tag_flash_input`, `src/pl_tag.c`)
     - [x] Returning control costs another 50% meter (`change_active_tag`, `src/pl_tag.c`)
     - [x] The assist that gives control back stays vulnerable on screen for 4 seconds after reaching neutral, 2 seconds longer than an ordinary active tag (`pl_active_tag_out_frames`, `src/pl_tag.c`)

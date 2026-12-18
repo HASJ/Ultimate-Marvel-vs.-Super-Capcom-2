@@ -122,6 +122,8 @@ def main():
         # DAT after a super tag: Magneto's button again gives the control back to him while he is still on the screen
         "dat_back": (after + ",w:40,A1,w:120", SETUP.format(level=3, tail=520), "1e,27", "dat", {"points": [MAGNETO, AKUMA, MAGNETO], "costs": [BAR, BAR, BAR // 2]}),
         "dat_back_hyper": (after + ",w:40,236+PP,w:30,A1,w:120", SETUP.format(level=4, tail=520), "1e,27", "dat", {"points": [MAGNETO, AKUMA, MAGNETO], "costs": [BAR, BAR, BAR, BAR // 2]}),
+        # a counter tag opens no DAT: Magneto's button after it does not bring him back
+        "counter_no_dat": ("w:300", "probe,mid,gauge_off,noheal,cs:37:3,set:60:p2.pos_x:-100,p2at:60:HP:3,on:hit1:2:h:4:3:LP+LK|w:60|A1|w:20|A1,seed:1,tail:260", "1e,27", "dat", {"points": [MAGNETO, AKUMA]}),
         "counter_tag": ("w:65,close_in,HP,w:200", "probe,close_in,gauge_off,gauge2:3,p2tag:2:8,seed:1,tail:260", "1e,27", "counter", {}),
         # P2's super tag: Ryu jumps, lands and throws Shinku Hadoken, then presses his first partner's assist button
         "super_tag_p2": ("w:400", "probe,mid,gauge_off,noheal,gauge2:3,p2at:5:8:3,p2on:land:0:236+PP|w:70|A1,seed:1,tail:400", "1e,27", "super_p2", {}),
@@ -182,7 +184,7 @@ def main():
             elif kind == "dat":
                 points, costs = points_of(rows), costs_of(rows)
                 problems += [] if points == expect["points"] else [f"points {points}"]
-                problems += [] if costs == expect["costs"] else [f"costs {costs}"]
+                problems += [] if "costs" not in expect or costs == expect["costs"] else [f"costs {costs}"]
                 note = f"points {points}, gauge costs {costs}."
             else:
                 points, costs = points_of(rows), costs_of(rows)
