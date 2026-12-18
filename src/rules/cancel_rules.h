@@ -9,4 +9,6 @@
 	{ PL_STRIDER        , 1, 13            , 0x01 },	/* Strider Hiryu Vajra */
 	{ PL_STRIDER        , 1, 7             , 0x02 },	/* Strider Hiryu Air Gram */
 	{ PL_CAPTAIN_COMMANDO, 1, 2            , 0x01 },	/* Captain Commando Captain Corridor, on hit */
+	{ PL_MAGNETO        , 0, ATCK_STAND_HK , 0x08 },	/* Magneto 05: ATCK_STAND_HK, 5HK's first hit: super jump only, on hit */
+	{ PL_MAGNETO        , 0, ATCK_CROUCH_HK, 0x08 },	/* Magneto 0b: ATCK_CROUCH_HK, 2HK: super jump only, on hit */
 	/* CANCEL_RULES_END */

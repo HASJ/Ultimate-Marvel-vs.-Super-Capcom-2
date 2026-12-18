@@ -32,6 +32,10 @@ extern int tr_dummy_bypass_host;
 static Uint8 dash_cancel_ck( PLAYER_WORK *pl_w );
 static Uint8 sjump_ukemi_ck( PLAYER_WORK *pl_w );
 static Uint8 cancel_rule_flags( const PLAYER_WORK *pl_w );
+/* cancel_rules[] flags of a jump cancel (the struct's comment) */
+#define CANCEL_JUMP	0x01
+#define CANCEL_SJUMP	0x08
+#define CANCEL_ANY_JUMP	( CANCEL_JUMP | CANCEL_SJUMP )
 static Uint8 assist_ok_ck( PLAYER_WORK *pl_w );
 static Uint8 cpu_partner_sel( PLAYER_WORK *pl_w );
 static Uint8 cpu_snapback_sel( PLAYER_WORK *pl_w );
@@ -358,7 +362,7 @@ Uint8 pl_sjump_ck( PLAYER_WORK *pl_w )
 		   ends, when the cancel can first come out (pl_sjump_set) */
 		if( !( cw->ok_flag == 2 && cw->dir ) ) cw->ok_flag = 0 ;
 	}
-	cw->dir = ( Uint8 )( pl_w->hit_stop && ( cancel_rule_flags( pl_w ) & 0x01 ) ) ;	/* sjump_w.dir: in such a hitstop */
+	cw->dir = ( Uint8 )( pl_w->hit_stop && ( cancel_rule_flags( pl_w ) & CANCEL_ANY_JUMP ) ) ;	/* sjump_w.dir: in such a hitstop */
 #ifdef TARGET_DC	/* the training's dummy, set to super jump */
 #ifdef HOST_PORT
 	if( !tr_dummy_bypass_host && Sys->home_mode == HOME_TRAINING && training_work.stance == 3 && training_work.side == 2 - ( pl_w->pl_index & 1 ) ){
@@ -418,7 +422,8 @@ static Uint8 sjump_ukemi_ck( PLAYER_WORK *pl_w )
 	return 0 ;
 }
 
-/* Custom per-move cancel overrides (bit 0: Jump, bit 1: Special, bit 2: Hyper) */
+/* Custom per-move cancel overrides (bit 0: Jump, bit 1: Special, bit 2: Hyper, bit 3: Super Jump only: the jump cancel's
+   super jump on a super jump input, with no normal jump on up alone) */
 typedef struct CANCEL_RULE {
 	Uint8 pl_type;
 	Uint8 act_kind;	/* 0 = atck_no, 1 = pl_sp_type */
@@ -726,7 +731,7 @@ Uint8 pl_nml_from_ck( const PLAYER_WORK *pl_w, Uint8 stance, Uint8 pk, Uint8 lv,
 Uint8 pl_cancel_jump_ck( PLAYER_WORK *pl_w )
 {
 	if( pl_w->routine_1 != PL_NORM ) return 0 ;
-	if( !( cancel_rule_flags( pl_w ) & 0x01 ) ) return 0 ;
+	if( !( cancel_rule_flags( pl_w ) & CANCEL_JUMP ) ) return 0 ;	/* a super-jump-only row (CANCEL_SJUMP) is pl_sjump_set's alone */
 	if( !pl_w->hit_flag || ( pl_w->hit_flag & HR_GUARD ) ) return 0 ;
 	if( pl_w->target_w && pl_w->target_w->fly_screen_flag ) return 0 ;
 	if( pl_w->pl_stance == STANCE_AIR ){
@@ -747,9 +752,9 @@ Uint8 pl_sjump_set( PLAYER_WORK *pl_w )
 	COM_WORK *cw = &pl_w->sjump_w ;
 	HIT_DATA *hd ;
 	PLAYER_WORK *em ;
-	/* a custom jump cancel (cancel_rules bit 0) lets a super jump input cancel the move once it has hit; up alone gives
-	   a normal jump (pl_cancel_jump_ck) */
-	Uint8 custom_jump = ( Uint8 )( ( cancel_rule_flags( pl_w ) & 0x01 ) && pl_w->hit_flag && !( pl_w->hit_flag & HR_GUARD ) ) ;
+	/* a custom jump cancel (cancel_rules bit 0, or bit 3 for the super jump alone) lets a super jump input cancel the move
+	   once it has hit; with bit 0, up alone gives a normal jump (pl_cancel_jump_ck) */
+	Uint8 custom_jump = ( Uint8 )( ( cancel_rule_flags( pl_w ) & CANCEL_ANY_JUMP ) && pl_w->hit_flag && !( pl_w->hit_flag & HR_GUARD ) ) ;
 
 	if( cw->ok_flag != 2 ){
 		if( ( Sint8 )( pl_w->cg_atck_flag & CG_ATCK_ALL ) >= 0 ) return 0 ;

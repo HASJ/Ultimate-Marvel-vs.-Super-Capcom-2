@@ -204,6 +204,7 @@ The changes this mod has made to the rules every character plays by. What one ch
   - [x] A row names a normal or a special move and what it cancels into: a jump, special moves, hyper combos
   - [x] A special's row counts for all its strengths, or for the ones the row names
   - [x] A jump cancel gives a normal jump on `8` and a super jump on a super jump input
+  - [x] A super jump cancel (bit `0x08`, `CANCEL_SJUMP` in `src/pl_com.c`) gives only the super jump: a super jump input cancels the move once it has hit (not on guard or whiff), kept through the hitstop as the jump cancel's is, and `8` alone gives nothing (`pl_sjump_set`, `pl_cancel_jump_ck`, `src/pl_com.c`). The move editor has no checkbox for it and keeps it when another box of the move is changed
   - [x] A normal's row counts only while that normal is out
 
 ## PDS: property deterioration

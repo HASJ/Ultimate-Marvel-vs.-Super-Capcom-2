@@ -7,6 +7,10 @@
   - [x] The Beta assist is the HK version (it was the LK one), and so is the Beta variable counter (`pl2c_sp_assist`, `pl2c_sp_zero`, `src/s_pl2c.c`)
 - Magnetic Blast
   - [ ] Add 3f airdash cancellable window 2f after the projectile has been launched
+- 5HK
+  - [x] The first hit super jump cancels on hit only: a super jump input (`2` then `8`, or KK) made from the hit through the hitstop to the end of the first hit's active frames gives a super jump; `8` alone gives no jump, and a guarded or whiffed kick no cancel (the kara super jump of the startup's first frames, in `system.md`, is unchanged). The second hit keeps its own launcher cancel (`cancel_rules[]` row `ATCK_STAND_HK` with `CANCEL_SJUMP`, `src/rules/cancel_rules.h`)
+- 2HK
+  - [x] Its super jump cancel window is wider on hit: a super jump input made in the hitstop is kept for the first frame after it (it was dropped), and the cancel lasts to the end of the move's recovery (it ended with the slide's active frames); `8` alone gives no jump, and a guarded or whiffed slide no cancel (`cancel_rules[]` row `ATCK_CROUCH_HK` with `CANCEL_SJUMP`, `src/rules/cancel_rules.h`)
 - 5HP
   - [x] Wall bounce on hit, only against an airborne opponent (`bounce_rules[]` with `need_air`, `src/rules/bounce_rules.h`)
     - A grounded opponent takes its launch as before

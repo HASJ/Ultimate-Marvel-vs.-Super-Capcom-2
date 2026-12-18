@@ -243,7 +243,10 @@ void app_sync_cancel_to_ui(App *app)
     sb_init(&status);
     if (act && group >= 7 && group <= 12) {
         normal_chain(&status, app, group, anim);
-        const char *sj = launcher ? "Launcher (BLACK_COMBO)" : jump ? "Custom Override" : "No";
+        const char *sj = launcher ? "Launcher (BLACK_COMBO)"
+                         : jump    ? "Custom Override"
+                         : flags & 8 ? "Custom Override (super jump only, on hit)"
+                                     : "No";
         sb_printf(&status, "Special: %s | Hyper: %s | Super Jump: %s",
                   special ? "Yes" : "No (CG_ATCK_NG)", hyper ? "Yes" : "No (CG_ATCK_NG)", sj);
     } else if (act && act->group == 21) {
@@ -333,8 +336,10 @@ void app_on_cancel_changed(App *app)
         !app_inspector_read_bool(tk, app->var_cancel_special, &special) ||
         !app_inspector_read_bool(tk, app->var_cancel_hyper, &hyper))
         return;
-    int64_t flags = (jump ? 1 : 0) | (special ? 2 : 0) | (hyper ? 4 : 0);
     unsigned mask = tkc_var_get_bool(tk, app->var_cancel_separate) ? cancel_version_mask(app) : CANCEL_VERS_ALL;
+    bool split;
+    /* the bits without a checkbox (bit 3, super jump only, written by hand in src/rules/cancel_rules.h) are kept */
+    int64_t flags = (cancel_flags(app, &key, mask, &split) & ~(int64_t)7) | (jump ? 1 : 0) | (special ? 2 : 0) | (hyper ? 4 : 0);
     apply_cancel_flags(app, &key, mask, flags);
 }
 
