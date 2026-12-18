@@ -4,6 +4,7 @@
 #define PL_PDS_H
 
 #define PDS_FREE_USES	3	/* uses of a move in a combo that keep every property but the damage */
+#define PDS_FREE_USES_NML	5	/* the same for a normal or command normal (N_NML_ATCK, N_CMD_ATCK) */
 #define PDS_DMG_PCT		80	/* the percent of the last use's damage each repeat deals */
 #define PDS_STEP_ALL	200	/* a pds_step past every step of any move: the move no longer combos */
 #define PDS_SLOTS		32	/* moves followed in one combo on one victim (pds_victims in pl_pds.c) */

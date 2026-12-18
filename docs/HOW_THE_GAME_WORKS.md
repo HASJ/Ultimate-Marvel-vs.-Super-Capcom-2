@@ -1175,7 +1175,9 @@ guarded, before the damage and the reaction:
   percent would go under 1 (the 22nd) deals 1 percent and is put past every step at once (`PDS_STEP_ALL`), so the
   opponent is freed whatever the move's own free uses (`MVC2_PDS_TEST_FLOOR=1`, with `MVC2_PDS_TEST`, treats every
   flagged hit so).
-- `pds_step` is how many uses past the free ones (`PDS_FREE_USES`, 3, or the row's `free_uses`) the hit is on. Each
+- `pds_step` is how many uses past the free ones (`PDS_FREE_USES_NML`, 5, for a hit
+  the attacker lands in a normal or command normal, `N_NML_ATCK` or `N_CMD_ATCK`; `PDS_FREE_USES`, 3, for anything
+  else; or the row's `free_uses`) the hit is on. Each
   takes the strongest property the hit still has. `pds_strip_set` (`src/pl_bounce.c`, called by
   `pl_bounce_on_damage_pre`) works out what is lost and leaves it in `pds_strip`:
   1. `PDS_NO_BOUNCE`: the bounce of a `bounce_rules` row, forced or not. The victim flies and falls into the move's

@@ -212,12 +212,13 @@ The changes this mod has made to the rules every character plays by. What one ch
 - [x] PDS, the property deterioration system, against infinites and loops: a move used again in one combo deals less and loses its properties, the strongest first (`src/pl_pds.c`)
   - [x] Counted once per use of a move, not per hit, on the fighter taking the combo. The count clears when the combo ends. Versions of a move can share one count. A hyper combo's hits are never counted (`pl_pds_on_hit`)
   - [x] Each repeat deals 80% of the use before: 100, 80, 64, 51... after every other damage rate, at least 1 (`PDS_DMG_PCT`, `pl_pds_dmg`)
-  - [x] Past its free uses (3, or the move's own number), each use loses the strongest property the hit still has (`pds_strip_set`, `src/pl_bounce.c`):
+  - [x] Past its free uses, each use loses the strongest property the hit still has (`pds_strip_set`, `src/pl_bounce.c`):
     1. Its ground or wall bounce
     2. Its hard knockdown: the knockdown is soft
     3. Its refusal of the air recovery: the opponent can recover in the air
     4. Its hit stun, cut to 3/4, 1/2 and 1/4 over three uses (Ryu's 5HP on a standing Ryu: 20 frames, then 15, 10 and 5)
     5. Grounded hitstun ends immediately. In the air the opponent can tech immediately or wait.
+    - [x] Free uses: 5 for a normal or command normal (`PDS_FREE_USES_NML`, `include/pl_pds.h`; the attacker's `act_st` is `N_NML_ATCK` or `N_CMD_ATCK` when it hits, `pl_pds_on_hit`), 3 for a special move, its shots and an assist (`PDS_FREE_USES`), or the move's own number (`pds_move_opts`)
     - Only launches, push-backs and bounces are touched. A freeze, a shock, a dizzy, a curse, a snapback, a hold or a knock-out keeps what it does
   - [x] The floor: a use whose damage would go under 1% (the 22nd) deals 1% and frees the opponent at once, whatever the move's free uses
   - [x] Exempt installs: while the attacker is in one, its moves lose no property. The uses still count and the damage still falls, so the steps come at once when the install ends (`pds_exempt_installs` in `src/pl_pds.c`, its rows in `src/rules/pds_exempt_installs.h`). The list has Hayato's Plasma Field

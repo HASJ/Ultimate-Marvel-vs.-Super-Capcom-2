@@ -812,8 +812,8 @@ static const TooltipPair FIELD_TOOLTIPS[] = {
     },
     {
         "pds_free_uses",
-        "PDS free uses override (0..255) for this hit row in pds_move_opts[] (src/rules/pds_move_opts.h). 0 uses the default (3 free "
-        "uses before PDS steps begin). Set both fields to 0 to remove the override.\n"
+        "PDS free uses override (0..255) for this hit row in pds_move_opts[] (src/rules/pds_move_opts.h). 0 uses the default (5 free "
+        "uses for a normal or command normal, 3 for anything else, before PDS steps begin). Set both fields to 0 to remove the override.\n"
         "Read by: src/pl_pds.c:pl_pds_on_hit",
     },
     {

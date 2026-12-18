@@ -1,7 +1,8 @@
 /* PDS, the property deterioration system (v0.9.50 specification, updated 2026-12-15):
    - pds_rules is a whitelist: every non-hyper hit is under PDS by default, and rows listed in pds_rules are exempt.
    - Repeated moves in one combo deal PDS_DMG_PCT percent of the last use's damage on each repeat (1% floor frees the
-     victim with PDS_STEP_ALL), keep their properties for their free uses (PDS_FREE_USES, or pds_move_opts), and then
+     victim with PDS_STEP_ALL), keep their properties for their free uses (PDS_FREE_USES, PDS_FREE_USES_NML for normals and
+     command normals, or pds_move_opts), and then
      lose properties step by step (PDS_NO_BOUNCE, PDS_NO_HARD, PDS_TECH, 3 hitstun cuts, PDS_END).
    - Special move hits (N_SPECIAL, including spawned shots) group by (pl_type, pl_sp_type) by default; normals and
      assists group by (pl_type, atck_no). Explicit pds_move_opts rows override group (1..255) and free_uses.
@@ -34,7 +35,7 @@ typedef struct PDS_OPT {
 	Uint8 pl_type;
 	Uint8 atck_no;		/* the hit row */
 	Uint8 group;		/* 0: default (sp_type for specials, row otherwise); 1..255: explicit shared group */
-	Uint8 free_uses;	/* 0: PDS_FREE_USES */
+	Uint8 free_uses;	/* 0: PDS_FREE_USES, or PDS_FREE_USES_NML for a normal or command normal */
 } PDS_OPT;
 
 /* Exempt moves (whitelist). Move editor owns the region between the two marks. */
@@ -352,7 +353,7 @@ void pl_pds_on_hit( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, const HIT_DATA *hd )
 	PDS_VICTIM_SLOT *vs, *s ;
 	Uint32 key, seq ;
 	Uint8 owner, sp_type, pl_type, atck_no, kind, id, free_uses ;
-	int i, slot, n, pct, inst = 0 ;
+	int i, slot, n, pct, inst = 0, nml = 0 ;
 	Float f ;
 
 	dm_w->pds_pct = 0 ;
@@ -374,6 +375,7 @@ void pl_pds_on_hit( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, const HIT_DATA *hd )
 		if( !pds_act_seq[owner] ) pds_act_seq[owner] = 1 ;
 		seq = pds_act_seq[owner] ;
 		sp_type = ( at_w->act_st == N_SPECIAL ) ? at_w->pl_sp_type : 0xff ;
+		nml = at_w->act_st == N_NML_ATCK || at_w->act_st == N_CMD_ATCK ;
 	} else {
 		ptrdiff_t idx = ( const WORK_BUFF * )at_w - Global_work ;
 		if( idx >= 0 && idx < WORK_MAX && pds_pool_seq[idx] && pds_pool_owner[idx] < 6 ){
@@ -398,7 +400,7 @@ void pl_pds_on_hit( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, const HIT_DATA *hd )
 	if( pds_exempt_find( pl_type, atck_no ) ) return ;
 
 	opt = pds_opt_find( pl_type, atck_no ) ;
-	free_uses = ( opt && opt->free_uses ) ? opt->free_uses : PDS_FREE_USES ;
+	free_uses = ( opt && opt->free_uses ) ? opt->free_uses : nml ? PDS_FREE_USES_NML : PDS_FREE_USES ;
 	if( opt && opt->group ){
 		kind = 3 ;
 		id = opt->group ;
@@ -438,8 +440,8 @@ void pl_pds_on_hit( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, const HIT_DATA *hd )
 	dm_w->pds_slot = ( Uint8 )( slot + 1 ) ;
 	s->lost = inst && !dm_w->pds_step ? PDS_LOST_EXEMPT : 0 ;
 #ifdef HOST_PORT
-	if( PDS_TRACE ) host_log( "PDS f=%u hit p%u work=%d atck=%02x kind=%u group=%u use=%d pct=%d step=%u on=%d exempt=%d",
-		host_frame(), pl_type, owner < 6 ? owner : at_w->work_no, atck_no, kind, id, n, pct, dm_w->pds_step, dm_w->work_no, inst ) ;
+	if( PDS_TRACE ) host_log( "PDS f=%u hit p%u work=%d atck=%02x kind=%u group=%u use=%d free=%u pct=%d step=%u on=%d exempt=%d",
+		host_frame(), pl_type, owner < 6 ? owner : at_w->work_no, atck_no, kind, id, n, free_uses, pct, dm_w->pds_step, dm_w->work_no, inst ) ;
 #endif
 }
 
