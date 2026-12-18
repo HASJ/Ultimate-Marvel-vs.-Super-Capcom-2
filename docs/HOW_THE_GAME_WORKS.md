@@ -1045,6 +1045,13 @@ lists after each check (`hit_work_next`, `src/hit.c`). A shot's first frame need
 A hit is only *recorded* here: who hit whom, and on which box. Afterwards `pl_damage` (`src/pl_dmg.c`) is called for
 each fighter that got hit, and that's where the game decides what the hit does.
 
+A shot ends at its first contact with another shot unless its routine calls `shot_clash_absorb` (`src/hit.c`) before it reads
+`hit_flag` and `hit_box_no`. The call takes the first collision with another work of the pool (a shot or an object, never a
+fighter, a guard or armour) and clears both flags, so the shot flies on and can hit again. It keeps the pool slot and `ef_no` of the
+work it took in `unk_1c4`, and `hit_ck_side` does not test that pair again (`shot_clash_done`, `src/hit.c`), so a shot that overlaps
+it for many frames is one collision. A second, different work ends the shot as before. Morrigan's Soul Fist (`shl03_00_clash`,
+`src/shl03_00.c`) and Shuma-Gorath's eyes (`shl2d_00_fly`, `src/shl2d_00.c`) call it; every other shot ends at the first contact.
+
 Throws use the same boxes differently: a throw's reach is the second attack box of the thrower's frame, tested against
 the target's `catch_box`. Fighters also push each other apart, in `pl_push_ck`.
 

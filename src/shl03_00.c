@@ -86,6 +86,19 @@ static void shl03_00_flag_free( PLAYER_WORK *ew, PL03_LOCAL_W *lw )
 	if( ew->sub_type == lw->shot_gen ) lw->shot_flag = 0 ;
 }
 
+/*==============================================================*/
+/*			The Soul Fist (types 0 to 3, every angle and the	*/
+/*			Mirror Image's twins) takes its first collision		*/
+/*			with another projectile and flies on; the second	*/
+/*			ends it, as does any hit or guard of a fighter		*/
+/*			(shot_clash_absorb, hit.c). The Soul Drain's shots	*/
+/*			(types 4 to 7) end at the first, as before			*/
+/*==============================================================*/
+static void shl03_00_clash( PLAYER_WORK *ew )
+{
+	if( ew->type < 4 ) shot_clash_absorb( ew ) ;
+}
+
 /****************************************************************/
 /*			It returns nothing: its callers test r0, which		*/
 /*			is left 0 only when no work was free				*/
@@ -288,6 +301,7 @@ static void shl03_00_soul_fly( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 {
 	PL03_LOCAL_W *lw = ( PL03_LOCAL_W * )pl_w->tlocal ;
 
+	shl03_00_clash( ew ) ;
 	if( ew->hit_flag || ew->hit_box_no ){
 		shl03_00_drain( ew, pl_w ) ;
 		shl03_00_flag_free( ew, lw ) ;
@@ -358,6 +372,7 @@ static void shl03_00_jsoul_fly( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 {
 	PL03_LOCAL_W *lw = ( PL03_LOCAL_W * )pl_w->tlocal ;
 
+	shl03_00_clash( ew ) ;
 	if( ew->hit_flag || ew->hit_box_no || ew->pos.y < pl_w->ground_y ){
 		shl03_00_drain( ew, pl_w ) ;
 		shl03_00_flag_free( ew, lw ) ;
@@ -410,6 +425,7 @@ static void shl03_00_dsoul_fly( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 {
 	PL03_LOCAL_W *lw = ( PL03_LOCAL_W * )pl_w->tlocal ;
 
+	shl03_00_clash( ew ) ;
 	if( ew->hit_flag || ew->hit_box_no ){
 		shl03_00_drain( ew, pl_w ) ;
 		shl03_00_flag_free( ew, lw ) ;

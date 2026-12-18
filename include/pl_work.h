@@ -169,9 +169,9 @@ typedef struct PLAYER_WORK {
 	HIT_DATA *hit_data_adrs;	/* 1bc: the HIT_DATA of the attack that hit (or that this work's attack gave) */
 	FRAME_BOX	*frame_box;	/* 1c0: the current frame's boxes, in frame_box_tbl */
 #ifdef UNK_1C4_OLD
-	Uint32	unk_1c4;		/* 1c4: unsigned in the older header s_pl06 was built against */
+	Uint32	unk_1c4;		/* 1c4: unsigned in the older header s_pl06 was built against; a shot that takes one projectile collision (shot_clash_absorb, src/hit.c) keeps it here */
 #else
-	Sint32	unk_1c4;		/* 1c4: cleared at each attack's start with atck_attr and hit_flag; never read */
+	Sint32	unk_1c4;		/* 1c4: cleared at each attack's start with atck_attr and hit_flag; a shot that takes one projectile collision (shot_clash_absorb, src/hit.c) keeps it here, and nothing else reads it */
 #endif
 	struct PLAYER_WORK *catch_w;	/* 1c8: the player being thrown */
 	union {

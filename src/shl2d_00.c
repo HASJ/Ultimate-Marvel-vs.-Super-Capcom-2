@@ -180,6 +180,7 @@ static void shl2d_00_fly( PLAYER_WORK *ew, PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw )
 		ew->disp_flag = 0 ;
 		return ;
 	}
+	shot_clash_absorb( ew ) ;	/* each eye takes its first collision with another projectile on its own */
 	if( ew->hit_box_no || -- ew->obj_flag == 0 || !pl_w->vital_new || pl_w->routine_1
 		|| lw->orb_flag == -1 || vs_sys_work.vs_st == VS_END_WAIT ){
 		ew->routine_1 = 4 ;

@@ -52,6 +52,7 @@ extern void disp_prio_clr( void );
 extern void hit_ck0( void );
 extern void hit_work_init( void );
 extern void hit_work_set( PLAYER_WORK *w );	/* enters a work for this frame's hit check */
+extern int shot_clash_absorb( PLAYER_WORK *ew );	/* a shot takes its first collision with another projectile and flies on (1), else 0; see hit.c */
 extern int box_ck( PLAYER_WORK *at_w, PLAYER_WORK *dm_w, Sint16 at_no, Sint16 dm_no );	/* do two boxes overlap? */
 extern void all_work_move( void );
 

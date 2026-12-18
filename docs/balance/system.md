@@ -240,6 +240,13 @@ New fields of a hit row (`include/pl_data.h`), set in the move editor. Both are 
   - At the wall the attacker is not pushed back
   - Pushblock still pushes the attacker away, and an air guard is not pulled
 
+## Projectiles
+
+- [x] One-time durability of a shot: a shot that calls `shot_clash_absorb` (`src/hit.c`, declared in `include/hit_work.h`) takes its first collision with another projectile or object and flies on, with its flags cleared so it can still hit a fighter. Used by Morrigan's Soul Fist (`shl03_00_clash`, `src/shl03_00.c`) and Shuma-Gorath's Mystic Stare eyes (`shl2d_00_fly`, `src/shl2d_00.c`); every other shot ends at its first collision as before
+  - The second collision with a different projectile ends the shot by its own rules. A hit on a fighter, a guard, armour, or a fighter and a projectile touched in the same frame also end it as before (`SHOT_CLASH_BODY`, set by `hit_set`, `src/hit.c`)
+  - A projectile that overlaps the shot for many frames is one collision: the shot keeps the pool slot and `ef_no` of the one it took (in `unk_1c4`, `include/pl_work.h`), and `hit_ck_side` does not test that pair again (`shot_clash_done`, `src/hit.c`), so the other projectile is struck, and struck back, once, as when the shot ended
+  - What the other projectile does is unchanged, the rules of its own routine: Magneto's EM Disruptor spark ends when it touches a shot, a Hadouken ends at a clash
+
 ## Planned
 
 - The open system changes are in the roadmap

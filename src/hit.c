@@ -54,6 +54,76 @@ static void hit_ck_all( void )
 }
 
 /*==============================================================*/
+/*			One-time durability of a shot (shot_clash_absorb):	*/
+/*			a shot that calls it takes its first collision with	*/
+/*			another projectile and flies on. It keeps in		*/
+/*			unk_1c4, which HIT_RESET clears when the shot is	*/
+/*			made, that it has taken it (SHOT_CLASH_SPENT) and	*/
+/*			from whom: the projectile's slot in the pool and	*/
+/*			its ef_no (SHOT_CLASH_KEY)							*/
+/*==============================================================*/
+#define SHOT_CLASH_SPENT	0x01000000
+#define SHOT_CLASH_KEY		0x00ffffff
+#define SHOT_CLASH_BODY		0x02000000	/* the shot has struck a fighter (hit_set): it ends as it always did */
+
+/* the slot and effect of a work of the pool, or -1 for any other work (a player's) */
+static Sint32 shot_clash_key( PLAYER_WORK *w )
+{
+	long ofs = ( long )( ( char * )w - ( char * )Global_work ) ;
+
+	if( ofs < 0 || ofs >= ( long )sizeof( Global_work ) || ofs % ( long )sizeof( Global_work[0] ) ) return -1 ;
+	return ( Sint32 )( ofs / ( long )sizeof( Global_work[0] ) ) | ( ( Sint32 )w->ef_no << 8 ) ;
+}
+
+/* whether w is a shot that has already taken its collision with o: the pair is then not tested again, so a
+   beam that overlaps it for many frames is one collision, and o is struck or struck back once, as it was when
+   the shot ended at the first one */
+static int shot_clash_done( PLAYER_WORK *w, PLAYER_WORK *o )
+{
+	Sint32 st = w->unk_1c4 ;
+
+	return ( st & SHOT_CLASH_SPENT ) && ( st & SHOT_CLASH_KEY ) == shot_clash_key( o ) ;
+}
+
+/****************************************************************/
+/*			Called by a shot's own routine before it reads		*/
+/*			hit_flag and hit_box_no. Returns 1 when everything	*/
+/*			it touched since its last call was projectiles and	*/
+/*			it has not yet taken a collision, or only the one	*/
+/*			it took: the flags are cleared (so it can hit		*/
+/*			again) and the shot goes on. Returns 0 and leaves	*/
+/*			the flags as they are for a fighter, a guard, armour,	*/
+/*			or a second projectile							*/
+/****************************************************************/
+int shot_clash_absorb( PLAYER_WORK *ew )
+{
+	PLAYER_WORK *c[2], *a ;
+	Sint32 st = ew->unk_1c4, key ;
+	int n = 0, i ;
+
+	if( !ew->hit_flag && !ew->hit_box_no ) return 0 ;
+	if( st & SHOT_CLASH_BODY ) return 0 ;
+	if( ew->hit_flag ){	/* what it struck: a work of kind shot or object (HR_KIND_MASK), not a fighter, a guard or armour */
+		if( !( ew->hit_flag & HR_HIT ) || ( ew->hit_flag & ( HR_GUARD | HR_ARMOR ) ) || !( ew->hit_flag & HR_KIND_MASK ) || !ew->em_w ) return 0 ;
+		c[n ++] = ew->em_w ;
+	}
+	if( ew->hit_box_no ){	/* what struck it: only a shot or an object can */
+		a = ew->dm_hit_w ;
+		if( !a || !( a->atck_flag & HIT_KIND_MASK ) ) return 0 ;
+		if( !n || a != c[0] ) c[n ++] = a ;
+	}
+	for( i = 0 ; i < n ; i ++ ){
+		if( ( key = shot_clash_key( c[i] ) ) < 0 ) return 0 ;
+		if( !( st & SHOT_CLASH_SPENT ) ) st = SHOT_CLASH_SPENT | key ;	/* the first projectile: taken */
+		else if( ( st & SHOT_CLASH_KEY ) != key ) return 0 ;	/* a second one: the shot ends as it always did */
+	}
+	ew->unk_1c4 = st ;
+	ew->hit_flag = 0 ;
+	ew->hit_box_no = 0 ;
+	return 1 ;
+}
+
+/*==============================================================*/
 static void hit_ck_side( int side )
 {
 	PLAYER_WORK *at_w, *dm_w ;
@@ -68,7 +138,7 @@ static void hit_ck_side( int side )
 			dm_w = hit_work_w[side ^ 1][j] ;
 			if( !dm_w->hit_box_no && ( dm = dm_w->dm_flag ) ){
 				dm = ( dm & HIT_KIND_MASK ) >> 1 ;
-				if( !hit_ng_tbl[at][dm] ) hit_ck_work( at_w, dm_w ) ;
+				if( !hit_ng_tbl[at][dm] && !shot_clash_done( at_w, dm_w ) && !shot_clash_done( dm_w, at_w ) ) hit_ck_work( at_w, dm_w ) ;
 			}
 		}
 	}
@@ -150,6 +220,7 @@ static void hit_set( PLAYER_WORK *at_w, PLAYER_WORK *dm_w, Uint16 no )
 	flag &= HIT_KIND_MASK ;
 	flag |= HR_HIT ;
 	at_w->hit_flag |= flag ;
+	if( !( flag & HIT_KIND_MASK ) && !( at_w->atck_flag & HIT_PL ) ) at_w->unk_1c4 |= SHOT_CLASH_BODY ;	/* a shot that touches a fighter, beside a projectile, must not take it for the projectile alone */
 	type = 1 ;
 	box = db->body_box0 & BOX_MASK ;
 	len = hit_len0 ;
