@@ -50,9 +50,12 @@
 #define	pl38_at_jkick_h_last	0x5d	/* Captain Kick in the air with HK, its last hit: a wall bounce (src/pl_bounce.c) */
 
 /* Captain Fire in the air aimed down (air 214P): how far his body and the flame are turned (rot[2], a 16-bit angle),
-   25 degrees with LP and 35 with HP */
+   25 degrees with LP and 35 with HP, about a point on his upper body: right over his position, this many dots up
+   (rot_ofs_y is up when negative). Turned about the feet the flame came out 50 (LP) and 58.5 (HP) dots ahead of him at
+   its nearest edge, 22 for the straight one; about this point it is 23 and 21.8 (shl38_00_fire_init, shl38_00.c) */
 #define	PL38_JDFIRE_L_ANG	4551
 #define	PL38_JDFIRE_H_ANG	6371
+#define	PL38_JDFIRE_PIVOT_Y	64
 
 /* the character's own work, in tlocal */
 typedef struct PL38_LOCAL_W {
@@ -75,7 +78,7 @@ typedef struct PL38_LOCAL_W {
 	Uint8	strike_used;	/* the helpers called in the chain, a bit for each strike_level: each once until every one has gone (strike_start) */
 	Uint8	strike_fast;	/* the Hoover call was made with HK: his fast missile (LK the slow one) */
 	Uint8	strike_alt;		/* 1 when the call came from 22P (throw helpers), 0 from 236K/896K/22K */
-	Uint16	fire_turn;		/* the turn Captain Fire aimed down (air 214P) gave his body (rot[2]); pl38_main takes it back when the move is over or he is hit */
+	Uint16	fire_turn;		/* the turn Captain Fire aimed down (air 214P) gave his body (rot[2], about rot_ofs_y); pl38_main takes it back when the move is over or he is hit */
 	Uint8	jkick_used;		/* no Captain Kick in the air until he is on the ground again: one a jump, and none after the ground one (214K into air 214K) */
 	Uint8	air_no_atk;		/* after Captain Kick with LK he is free in the air but may not attack until he lands */
 	Uint8	flash_lit;		/* 1 while flash_ck has lit him (Captain Corridor, Captain Storm): pl38_main puts his colours back if he leaves the move lit, as a jump cancel does */

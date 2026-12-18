@@ -65,7 +65,11 @@
   - [x] On the ground the firing pose holds 17 frames, 40 before: recovery 25 frames, 48 before
   - [x] In the air (236P and 214P share the animation) it holds 26 frames, 34 before: recovery 25 frames
 - [x] j214P (Captain Fire in the air, aimed down; the user, 2026-12-14: a new command, air 236P stays the straight one)
-  - [x] LP fires 25 degrees down, HP 35: his body and the flame are turned together at run time (rot[2], about the point at his feet), as the disc file has no room for turned flame sprites; the flame's attack boxes are turned to match (two boxes along the long frames)
+  - [x] LP fires 25 degrees down, HP 35: his body and the flame are turned together at run time (rot[2], about a point on his upper body, 64 dots over his position: rot_ofs_y, `PL38_JDFIRE_PIVOT_Y` in `include/pl38_def.h`), as the disc file has no room for turned flame sprites; the flame's attack boxes are turned to match (two boxes along the long frames)
+  - [x] The flame comes out of the gun as the turn moves it: its place (`shl38_00_fire_init`, `src/shl38_00.c`) is the gun point of the straight flame, 16 dots ahead and 32 up, turned about the same centre and angle as his body, so it sits 1 dot ahead and 28.2 up (LP) or 5.2 dots behind him and 28.6 up (HP)
+  - [x] Close range: turned about his feet (`fire_init`, `src/s_pl38.c`, before) the flame's first attack box began 50 dots (LP) and 58.5 (HP) ahead of him, 22 for air 236P, and an opponent next to him was missed; about the new centre it begins 23 (LP) and 21.8 (HP) dots ahead, as the straight flame's 22. Angles, startup, damage, hover and recovery are as before
+    - [x] Probed (the throw probe, air 214P from the top of a jump, the opponent held 30, 60, 90 and 120 units ahead at the floor and at heights 100, 160 and 220): of the 16 places, LP hit 13 (11 before) and HP 15 (8 before); the places gained are the near ones (30 units away at height 100: LP and HP hit, both missed before), and on the floor LP now hits from 107 units away (not at all up to 120 before)
+    - [ ] Not probed: being hit or thrown out of the turn (`pl38_main` takes the centre back with rot[2]; `pl_rot_ofs_set`, `src/pl_dm.c`, resets rot_ofs_y when a throw turns him)
   - [x] The same startup, damage and hover as air 236P, and it shares its one use a jump (no limit in a super jump)
   - [x] His body is straight again when the move ends or he is hit
 - [x] j214K (Captain Kick in the air; the user, 2026-12-14)

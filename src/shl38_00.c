@@ -150,6 +150,7 @@ static Uint8 shl38_00_fire_atck[] = { 0x30, 0x4a, 0x33, 0x4c } ;
 static void shl38_00_fire_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 {
 	Uint8 atck ;
+	Float s, c ;
 
 	ew->routine_0 ++ ;
 	CHAR_PART_COPY( ew, pl_w ) ;
@@ -173,11 +174,16 @@ static void shl38_00_fire_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 		ew->spd.y = DOT_Y( 32.0f ) ;
 		if( ew->type == 4 && ew->sub_type ){
 			/* Captain Fire aimed down (air 214P, sub_type 1 LP and 2 HP): the flame turns with his body (fire_init,
-			   s_pl38.c) about his feet, so its place, 16 dots ahead and 32 up, is turned by the same angle; its
-			   animations 39 and 40 are the straight one with the boxes turned (frame boxes 173 to 184) */
+			   s_pl38.c) about the point PL38_JDFIRE_PIVOT_Y dots up over his position, so its place, 16 dots ahead
+			   and 32 up, is turned about that point by the same angle, forward-down: 1 dot ahead and 28.2 up (LP),
+			   5.2 dots behind him and 28.6 up (HP). Its animations 39 and 40 are the straight one with the boxes
+			   turned about the flame's own place (frame boxes 173 to 184), so the first box's nearest edge is 23
+			   (LP) and 21.8 (HP) dots ahead of him, as the straight flame's is 22 */
 			ew->rot[2] = ew->sub_type == 1 ? PL38_JDFIRE_L_ANG : PL38_JDFIRE_H_ANG ;
-			ew->spd.x = ew->sub_type == 1 ? -DOT_X( 28.0f ) : -DOT_X( 31.5f ) ;
-			ew->spd.y = ew->sub_type == 1 ? DOT_Y( 22.2f ) : DOT_Y( 17.0f ) ;
+			s = nlSin( ew->rot[2] ) ;
+			c = nlCos( ew->rot[2] ) ;
+			ew->spd.x = -DOT_X( 16.0f * c + ( 32.0f - PL38_JDFIRE_PIVOT_Y ) * s ) ;
+			ew->spd.y = DOT_Y( PL38_JDFIRE_PIVOT_Y - 16.0f * s + ( 32.0f - PL38_JDFIRE_PIVOT_Y ) * c ) ;
 		}
 		if( ew->disp_dir ) ew->spd.x = -ew->spd.x ;
 	} else ew->spd.x = ew->spd.y = 0.0f ;

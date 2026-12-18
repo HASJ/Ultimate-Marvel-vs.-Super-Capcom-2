@@ -441,10 +441,13 @@ void pl38_main( PLAYER_WORK *pl_w )
 		PL38_LW( pl_w )->flash_lit = 0 ;
 		pl_color_set( pl_w, PC_DEFAULT ) ;
 	}
-	/* Captain Fire aimed down turned his body: straight again when the move is over or he is hit, unless something
-	   else has turned him since (a bounce turns its victim, pl_bounce_turn) */
+	/* Captain Fire aimed down turned his body about a point on his chest (rot_ofs_y): straight again, with the centre
+	   of the turn taken back, when the move is over or he is hit, unless something else has turned him since (a
+	   bounce turns its victim, pl_bounce_turn, with a centre of its own). The hit and the act changes clear rot[2]
+	   and leave the centre: it is cleared here too once he stands straight, as nothing draws it then */
 	if( PL38_LW( pl_w )->fire_turn && !( pl_w->routine_1 == PL_NORM && pl_w->act_st == N_SPECIAL && pl_w->pl_sp_type == pl38_sp_jdfire ) ){
 		if( ( Uint16 )pl_w->rot[2] == PL38_LW( pl_w )->fire_turn ) pl_w->rot[2] = 0 ;
+		if( !pl_w->rot[2] ) pl_w->rot_ofs_x = pl_w->rot_ofs_y = 0 ;
 		PL38_LW( pl_w )->fire_turn = 0 ;
 	}
 	/* on the ground again: Captain Kick in the air and his air attacks are his once more */
@@ -1092,7 +1095,8 @@ static void fire_end( PLAYER_WORK *pl_w );
 /*			On the ground, or in the air as pl38_sp_jfire, or	*/
 /*			aimed down as pl38_sp_jdfire (air 214P): the same	*/
 /*			move with his body and the flame turned 25 degrees	*/
-/*			(LP) or 35 (HP) down, about the point at his feet	*/
+/*			(LP) or 35 (HP) down, about a point on his chest	*/
+/*			(PL38_JDFIRE_PIVOT_Y dots up, over his position)	*/
 /*==============================================================*/
 static void sp_fire( PLAYER_WORK *pl_w )
 {
@@ -1129,6 +1133,8 @@ static void fire_init( PLAYER_WORK *pl_w )
 		if( pl_w->pl_sp_type == pl38_sp_jdfire ){
 			PL38_LW( pl_w )->fire_turn = pl_w->atck_level ? PL38_JDFIRE_H_ANG : PL38_JDFIRE_L_ANG ;
 			pl_w->rot[2] = PL38_LW( pl_w )->fire_turn ;
+			pl_w->rot_ofs_x = 0 ;
+			pl_w->rot_ofs_y = -PL38_JDFIRE_PIVOT_Y ;
 		}
 	} else {
 		sp_stand_set( pl_w ) ;
