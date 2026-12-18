@@ -548,7 +548,7 @@ static void ray_floor_disp( PLAYER_WORK *w, Float zoom )
 {
 	PL2D_RAY_W *trail = PL2D_RAY( w ) ;
 	NLVERTEX00 v[2 * PL2D_TRAIL_TICKS] ;
-	Float x, y, z, heat ;
+	Float x, y, z, heat, scale = trail->radius / PL2D_RAY_RADIUS ;
 	int i, n, age ;
 
 	n = PL2D_TRAIL_TICKS - trail->age ;
@@ -556,24 +556,24 @@ static void ray_floor_disp( PLAYER_WORK *w, Float zoom )
 	for( i = 0 ; i < n ; i++ ){
 		age = trail->age + i ;
 		heat = 1.0f - ( Float )age / PL2D_TRAIL_TICKS ;
-		nlScreenPoint( trail->x[i], trail->floor_y, w->pos.z, &x, &y, &z ) ;
+		nlScreenPoint( trail->x[i] * 0.25f, trail->floor_y, w->pos.z, &x, &y, &z ) ;
 		v[2*i].x = x ;
-		v[2*i].y = y - heat * 10 / zoom ;
+		v[2*i].y = y - heat * 10 * scale / zoom ;
 		v[2*i].z = w->disp_z ;
 		v[2*i].col = ( ( Uint32 )( 225 * heat ) << 24 ) | 0xff77df ;
 		v[2*i+1] = v[2*i] ;
-		v[2*i+1].y = y + heat * 4 / zoom ;
+		v[2*i+1].y = y + heat * 4 * scale / zoom ;
 		v[2*i+1].col = ( ( Uint32 )( 175 * heat ) << 24 ) | 0x750074 ;
 		if( !age ){
-			ray_glow( x, y, w->disp_z, 66 / zoom, 20 / zoom, 0xffffbaff ) ;
-			ray_glow( x, y, w->disp_z, 24 / zoom, 48 / zoom, 0xffffffff ) ;
+			ray_glow( x, y, w->disp_z, 66 * scale / zoom, 20 * scale / zoom, 0xffffbaff ) ;
+			ray_glow( x, y, w->disp_z, 24 * scale / zoom, 48 * scale / zoom, 0xffffffff ) ;
 		} else {
-			Float rise = age * ( 4 + ( ( trail->tick - age ) & 7 ) ) * heat ;
-			Float height = 14 + rise ;
-			ray_glow( x, y - height * 0.28f / zoom, w->disp_z, 19 * heat / zoom,
+			Float rise = age * ( 4 + ( ( trail->tick - age ) & 7 ) ) * heat * scale ;
+			Float height = 14 * scale + rise ;
+			ray_glow( x, y - height * 0.28f / zoom, w->disp_z, 19 * scale * heat / zoom,
 				height / zoom, ( ( Uint32 )( 245 * heat ) << 24 ) | 0xf22bff ) ;
-			ray_glow( x, y - rise / zoom, w->disp_z, 7 * heat / zoom,
-				16 * heat / zoom, ( ( Uint32 )( 255 * heat ) << 24 ) | 0xffe8ff ) ;
+			ray_glow( x, y - rise / zoom, w->disp_z, 7 * scale * heat / zoom,
+				16 * scale * heat / zoom, ( ( Uint32 )( 255 * heat ) << 24 ) | 0xffe8ff ) ;
 		}
 	}
 	if( n > 1 ) nlDispStripTrnsl( 2 * n, v ) ;
@@ -591,13 +591,14 @@ static void ray_disp( PLAYER_WORK *w, Float zoom )
 	Float dx = w->spd.x, dy = -w->spd.y ;
 	Float floor_dist = ( w->pos.y - trail->floor_y ) / zoom ;
 	Float length = 1200.0f ;
+	Float scale = trail->radius / PL2D_RAY_RADIUS ;
 	int i, side ;
 
 	if( trail->count ) ray_floor_disp( w, zoom ) ;
 	if( !w->atck_flag ) return ;
 	if( dy > 0 && floor_dist < length * dy ) length = floor_dist / dy ;
 	for( i = 0 ; i < 10 ; i++ ){
-		Float r = offsets[i] * PL2D_RAY_RADIUS / zoom ;
+		Float r = offsets[i] * trail->radius / zoom ;
 		Float end = 1200.0f ;
 		if( dy > 0 && floor_dist - dx * r < end * dy ) end = ( floor_dist - dx * r ) / dy ;
 		v[2*i].x = w->disp_x - dy * r ;
@@ -617,8 +618,8 @@ static void ray_disp( PLAYER_WORK *w, Float zoom )
 		for( i = 0 ; i < 64 ; i++ ){
 			int phase = i * 0x1b00 - trail->tick * 0x2500 + side * 0x3000 ;
 			Float t = i * 20.0f ;
-			Float r = side * ( 15 + 6 * nlSin( phase ) + 3 * nlCos( phase * 3 ) ) / zoom ;
-			Float width = side * ( 2 + 1.8f * nlCos( phase ) ) / zoom ;
+			Float r = side * ( 15 + 6 * nlSin( phase ) + 3 * nlCos( phase * 3 ) ) * scale / zoom ;
+			Float width = side * ( 2 + 1.8f * nlCos( phase ) ) * scale / zoom ;
 			if( t > length ) t = length ;
 			if( dy * t + dx * r > floor_dist ) break ;
 			v[n].x = w->disp_x + dx * t - dy * r ;
@@ -634,7 +635,7 @@ static void ray_disp( PLAYER_WORK *w, Float zoom )
 		}
 		if( n >= 4 ) nlDispStripTrnsl( n, v ) ;
 	}
-	ray_glow( w->disp_x, w->disp_y, w->disp_z, 40 / zoom, 40 / zoom, 0xffffffff ) ;
+	ray_glow( w->disp_x, w->disp_y, w->disp_z, 40 * scale / zoom, 40 * scale / zoom, 0xffffffff ) ;
 }
 
 static void ef_disp( PLAYER_WORK *w )

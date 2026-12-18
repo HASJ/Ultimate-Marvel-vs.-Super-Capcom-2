@@ -111,4 +111,5 @@ const HIT_DATA hit_dt_2d[] = {
 	{   7,         BU_O | NO_VEC,    A_SPECIAL,        K_M,    0,   10,   16,     0, 0x00,  11, 0x60, MARK_N2, SC200, SD_NOR_M,   0,  40,  24,   27, NO_CHIP | NO_WEIGHT | BLACK_COMBO,  0,     0,  0,     0,     0,   0, YK_GD060, { 0, 0 } },	/* 44: pl2d_at_upper, the launcher (pl2d_upper) */
 	{  10,           12 | NO_VEC,    A_SPECIAL,        K_L,    0,    4,   24,     0, 0x1c,  12, 0x80,       3, SC300,       18,  64,  90,  20,    0,                 NO_WEIGHT,  0,     0,  0,     0,     0,   0, YK_GD060, { 0, 0 } },	/* 45: pl2d_at_snapback, Snapback */
 	{   4,            ZU | NO_ZU,    A_SPECIAL,        K_M,    0,    3,   16,     0, 0x1c,   1, 0x80,       3, SC300, SD_NOR_M,   5,   5, 117,    0,                         0,  1,     0,  0,     0,     0,   0,        4, { 0, 0 } },	/* 46: pl2d_at_ray, Mystic Ray */
+	{   4,    2 | NO_VEC | NO_ZU,      A_HYPER,        K_L,    0,    2,   30,     0, 0x1e,   8, 0x80,       4, SC300,       18,   0,  90, 117,    0,                 NO_WEIGHT,  1,     0,  0,     0,     0,   0,        3, { 0, 0 } },	/* 47: pl2d_at_hray, Hyper Mystic Ray */
 };

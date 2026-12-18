@@ -47,6 +47,7 @@ static Uint16 com_smash[] = { 40, 0, pl2d_sp_smash, 0, KEY_BACK, KEY_FORWARD, KE
 static Uint16 com_devital[] = { 5, COM_GROUND, pl2d_sp_devital, 0, KEY_FORWARD, KEY_DOWN | KEY_FORWARD, KEY_DOWN, KEY_DOWN | KEY_BACK, KEY_BACK, KEY_KICK } ;	/* Devitalization */
 static Uint16 com_chaos[] = { 3, COM_GROUND | COM_HYPER | COM_ALL_SW, pl2d_sp_chaos, 0, KEY_DOWN, KEY_DOWN | KEY_FORWARD, KEY_FORWARD, KEY_PUNCH } ;	/* Chaos Dimension */
 static Uint16 com_hsmash[] = { 3, COM_GROUND | COM_HYPER | COM_ALL_SW, pl2d_sp_hsmash, 0, KEY_DOWN, KEY_DOWN | KEY_FORWARD, KEY_FORWARD, KEY_KICK } ;	/* Hyper Mystic Smash */
+static Uint16 com_hray[] = { 3, COM_GROUND | COM_HYPER | COM_ALL_SW, pl2d_sp_hray, 0, KEY_DOWN, KEY_DOWN | KEY_BACK, KEY_BACK, KEY_PUNCH } ;	/* Hyper Mystic Ray */
 
 /* the win pose for each of 16 random numbers */
 static Sint8 win_tbl[16] = { 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1 } ;
@@ -93,9 +94,11 @@ static Uint8 smash_ck( PLAYER_WORK *pl_w );
 static Uint8 devital_ck( PLAYER_WORK *pl_w );
 static Uint8 chaos_ck( PLAYER_WORK *pl_w );
 static Uint8 hsmash_ck( PLAYER_WORK *pl_w );
+static Uint8 hray_ck( PLAYER_WORK *pl_w );
 static Uint8 chouhatsu_ck( PLAYER_WORK *pl_w );
 static Uint8 snapback_ck( PLAYER_WORK *pl_w );
 static int hsmash_delay_ck( PLAYER_WORK *pl_w );
+static int hray_delay_ck( PLAYER_WORK *pl_w );
 
 /****************************************************************/
 void pl2d_tbl_set( PLAYER_WORK *pl_w )
@@ -123,6 +126,7 @@ void pl2d_com_ck( PLAYER_WORK *pl_w )
 	if( !lw->power_step ){
 		if( chaos_ck( pl_w ) ) return ;
 		if( hsmash_ck( pl_w ) ) return ;
+		if( hray_ck( pl_w ) ) return ;
 		if( ray_ck( pl_w ) ) return ;
 		if( stare_ck( pl_w ) ) return ;
 		if( smash_ck( pl_w ) ) return ;
@@ -233,6 +237,25 @@ static Uint8 hsmash_ck( PLAYER_WORK *pl_w )
 }
 
 /*==============================================================*/
+static Uint8 hray_ck( PLAYER_WORK *pl_w )
+{
+	PL2D_LOCAL_W *lw = PL2D_LW( pl_w ) ;
+
+	if( !com_nml_ck( pl_w, com_hray, &pl_w->com_w6 ) ) return 0 ;
+	if( *pl_w->gauge_level < 1 ) return 0 ;
+	if( lw->power_step ) return 0 ;
+	/* Older discs lack the complete sweep and its recovery frames. */
+	if( ( ( Sint32 * )pl_w->spr_adrs )[0] < 709 * 4 ) return 0 ;
+	com_sw_set( pl_w, &pl_w->com_w6 ) ;
+	pl_w->routine_1 = PL_NORM ;
+	pl_w->routine_2 = 0 ;
+	pl_w->routine_3 = 0 ;
+	pl_w->pl_sp_type = pl2d_sp_hray ;
+	act_st_set( pl_w, N_SUPER ) ;
+	return 1 ;
+}
+
+/*==============================================================*/
 static Uint8 chouhatsu_ck( PLAYER_WORK *pl_w )
 {
 	PL2D_LOCAL_W *lw = PL2D_LW( pl_w ) ;
@@ -270,6 +293,7 @@ static Uint8 snapback_ck( PLAYER_WORK *pl_w )
 int pl2d_delay_ck( PLAYER_WORK *pl_w )
 {
 	if( hsmash_delay_ck( pl_w ) ) return 1 ;
+	if( hray_delay_ck( pl_w ) ) return 1 ;
 	return 0 ;
 }
 
@@ -279,6 +303,17 @@ static int hsmash_delay_ck( PLAYER_WORK *pl_w )
 	if( !com_nml_ck( pl_w, com_hsmash, &pl_w->com_w4 ) ) return 0 ;
 	if( !*pl_w->gauge_level ) return 0 ;
 	pl_w->delay_sp_type = pl2d_sp_hsmash ;
+	return 1 ;
+}
+
+/*==============================================================*/
+static int hray_delay_ck( PLAYER_WORK *pl_w )
+{
+	if( !com_nml_ck( pl_w, com_hray, &pl_w->com_w6 ) ) return 0 ;
+	if( !*pl_w->gauge_level ) return 0 ;
+	if( pl_w->pl_stance == STANCE_AIR ) return 0 ;
+	if( ( ( Sint32 * )pl_w->spr_adrs )[0] < 709 * 4 ) return 0 ;
+	pl_w->delay_sp_type = pl2d_sp_hray ;
 	return 1 ;
 }
 
@@ -1128,6 +1163,7 @@ static void win_move( PLAYER_WORK *pl_w )
 }
 
 static void sp_ray( PLAYER_WORK *pl_w );
+static void sp_hray( PLAYER_WORK *pl_w );
 static void sp_stare( PLAYER_WORK *pl_w );
 static void sp_smash( PLAYER_WORK *pl_w );
 static void sp_devital( PLAYER_WORK *pl_w );
@@ -1140,7 +1176,7 @@ static void sp_snapback( PLAYER_WORK *pl_w );
 void pl2d_sp_atck( PLAYER_WORK *pl_w )
 {
 	static void ( *sp_atck_jmp[])( PLAYER_WORK *pl_w ) = {
-		sp_stare, sp_smash, sp_devital, sp_chaos, sp_stare, sp_hsmash, sp_chouhatsu, sp_snapback, sp_ray,
+		sp_stare, sp_smash, sp_devital, sp_chaos, sp_stare, sp_hsmash, sp_chouhatsu, sp_snapback, sp_ray, sp_hray,
 	} ;
 
 	sp_atck_jmp[pl_w->pl_sp_type]( pl_w ) ;
@@ -1229,6 +1265,7 @@ static void stare_end( PLAYER_WORK *pl_w )
 void pl2d_ray_hit( PLAYER_WORK *ray, PLAYER_WORK *dm, Uint16 no, Float *len )
 {
 	HIT_BOX *db = &dm->hit_box_tbl[no] ;
+	Float r = PL2D_RAY( ray )->radius ;
 	Float w = DOT_X( db->w * dm->scale.x ) ;
 	Float h = DOT_Y( db->h * dm->scale.y ) ;
 	Float x = dm->pos.x - PL2D_RAY( ray )->hit_x + DOT_X( db->x * dm->scale.x ) * ( dm->disp_dir ? -1 : 1 ) ;
@@ -1240,9 +1277,9 @@ void pl2d_ray_hit( PLAYER_WORK *ray, PLAYER_WORK *dm, Uint16 no, Float *len )
 	if( !w || !h || y + h < PL2D_RAY( ray )->floor_y - PL2D_RAY( ray )->hit_y ) return ;
 	if( dx < 0 ){ dx = -dx ; x = -x ; }
 	if( dy < 0 ){ dy = -dy ; y = -y ; }
-	if( x + w < -PL2D_RAY_RADIUS * dy || y + h < -PL2D_RAY_RADIUS * dx ) return ;
+	if( x + w < -r * dy || y + h < -r * dx ) return ;
 	if( cross < 0 ) cross = -cross ;
-	overlap = PL2D_RAY_RADIUS + w * dy + h * dx - cross ;
+	overlap = r + w * dy + h * dx - cross ;
 	if( overlap > 0 ){
 		*len = overlap ;
 		dm->hit_box_no = 1 ;
@@ -1253,50 +1290,81 @@ static void ray_move( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *pl = ew->master_w ;
 	PL2D_RAY_W *trail = PL2D_RAY( ew ) ;
-	int angle, pose, hit_angle, i ;
+	int angle, pose, hit_angle, i, active ;
 
 	trail->tick ++ ;
 	if( trail->count && ++trail->age >= PL2D_TRAIL_TICKS ) trail->count = 0 ;
-	if( !ew->atck_flag || pl->routine_1 != PL_NORM || pl->act_st != N_SPECIAL ||
-		pl->pl_sp_type != pl2d_sp_ray || pl->routine_2 != 2 || !pl->vital_new ){
+	active = trail->hyper
+		? ( pl->routine_1 == PL_NORM && pl->act_st == N_SUPER &&
+			pl->pl_sp_type == pl2d_sp_hray && pl->routine_2 == 2 && pl->vital_new )
+		: ( ew->atck_flag && pl->routine_1 == PL_NORM && pl->act_st == N_SPECIAL &&
+			pl->pl_sp_type == pl2d_sp_ray && pl->routine_2 == 2 && pl->vital_new ) ;
+	if( !active ){
 		ew->atck_flag = 0 ;
 		if( !trail->count ) Push_work( ew ) ;
 		return ;
 	}
-	/* A quarter turn is 0x4000. Sweep from -45 to 0, 45 or 90 degrees. */
-	/* Keep the ground pass equally long at all strengths. */
-	if( pl->timer0 < 24 ) angle = -0x2000 + 0x2000 * pl->timer0 / 24 ;
-	else angle = 0x2000 * ( pl->timer0 - 24 ) / 12 ;
-	ew->pos = pl->pos ;
-	/* Retain the original 15-degree collision anchors. Moving them
-	   with the in-betweens changes when the beam reaches a guard. */
-	hit_angle = ( ( angle + 0x2000 ) * 3 + 0x1000 ) / 0x2000 ;
-	hit_angle = ( hit_angle - 3 ) * 0x2000 / 3 ;
-	trail->hit_x = pl->pos.x + ( ew->disp_dir ? 1 : -1 ) * DOT_X( 26 + 38 * nlCos( hit_angle ) ) ;
-	trail->hit_y = pl->pos.y + DOT_Y( 68 + 38 * nlSin( hit_angle ) ) ;
+	if( trail->hyper && pl->routine_3 == 1 ){
+		ew->atck_flag = 0 ;
+		return ;
+	}
+	if( trail->hyper ){
+		if( !ew->atck_flag ){
+			trail->count = 0 ;
+			ew->atck_flag = HIT_ON | HIT_SHOT ;
+			HIT_RESET( ew ) ;
+			ew->atck_attr = ATR_DOWN_LIFT ;
+			ew->timer0 = 0 ;
+		}
+		angle = -0x2000 + 0x6000 * pl->timer0 / 24 ;
+		pose = 36 * pl->timer0 / 24 ;
+		pl_char_set2( pl, Char_Special, 21, 3 + pose ) ;
+		pose = ( pose - 12 ) * 0x2000 / 12 ;
+		ew->pos = pl->pos ;
+		ew->pos.x += ( ew->disp_dir ? 1 : -1 ) * DOT_X( 26 + 38 * nlCos( pose ) ) ;
+		ew->pos.y += DOT_Y( 68 + 38 * nlSin( pose ) ) ;
+		trail->hit_x = ew->pos.x ;
+		trail->hit_y = ew->pos.y ;
+	} else {
+		/* A quarter turn is 0x4000. Sweep from -45 to 0, 45 or 90 degrees. */
+		/* Keep the ground pass equally long at all strengths. */
+		if( pl->timer0 < 24 ) angle = -0x2000 + 0x2000 * pl->timer0 / 24 ;
+		else angle = 0x2000 * ( pl->timer0 - 24 ) / 12 ;
+		ew->pos = pl->pos ;
+		/* Retain the original 15-degree collision anchors. Moving them
+		   with the in-betweens changes when the beam reaches a guard. */
+		hit_angle = ( ( angle + 0x2000 ) * 3 + 0x1000 ) / 0x2000 ;
+		hit_angle = ( hit_angle - 3 ) * 0x2000 / 3 ;
+		trail->hit_x = pl->pos.x + ( ew->disp_dir ? 1 : -1 ) * DOT_X( 26 + 38 * nlCos( hit_angle ) ) ;
+		trail->hit_y = pl->pos.y + DOT_Y( 68 + 38 * nlSin( hit_angle ) ) ;
 
-	/* The pupil sits 38 dots from the sweep pivot (26,68) in the aiming poses.
-	   The ground pass holds each pose for two ticks, then one per
-	   tick from horizontal through vertical. */
-	pose = pl->timer0 < 24 ? pl->timer0 / 2 : pl->timer0 - 12 ;
-	pl_char_set2( pl, Char_Special, 21, 3 + pose ) ;
-	pose = ( pose - 12 ) * 0x2000 / 12 ;
-	ew->pos.x += ( ew->disp_dir ? 1 : -1 ) * DOT_X( 26 + 38 * nlCos( pose ) ) ;
-	ew->pos.y += DOT_Y( 68 + 38 * nlSin( pose ) ) ;
+		/* The pupil sits 38 dots from the sweep pivot (26,68) in the aiming poses.
+		   The ground pass holds each pose for two ticks, then one per
+		   tick from horizontal through vertical. */
+		pose = pl->timer0 < 24 ? pl->timer0 / 2 : pl->timer0 - 12 ;
+		pl_char_set2( pl, Char_Special, 21, 3 + pose ) ;
+		pose = ( pose - 12 ) * 0x2000 / 12 ;
+		ew->pos.x += ( ew->disp_dir ? 1 : -1 ) * DOT_X( 26 + 38 * nlCos( pose ) ) ;
+		ew->pos.y += DOT_Y( 68 + 38 * nlSin( pose ) ) ;
+	}
 	ew->spd.x = ew->disp_dir ? nlCos( angle ) : -nlCos( angle ) ;
 	ew->spd.y = nlSin( angle ) ;
 	/* Intersect the ray with the floor. Keep its track through recovery
 	   without registering any further hits after the sweep. */
 	if( ew->spd.y < 0 ){
 		Float distance = ( trail->floor_y - ew->pos.y ) / ew->spd.y ;
+		Float fx = ( ew->pos.x + distance * ew->spd.x ) * 4.0f ;
+		if( fx > 32767.0f ) fx = 32767.0f ;
+		else if( fx < -32768.0f ) fx = -32768.0f ;
 		if( trail->count < PL2D_TRAIL_TICKS ) trail->count ++ ;
 		for( i = trail->count - 1 ; i > 0 ; i-- ) trail->x[i] = trail->x[i-1] ;
-		trail->x[0] = ew->pos.x + distance * ew->spd.x ;
+		trail->x[0] = ( Sint16 )fx ;
 		trail->age = 0 ;
 	}
-	if( !ew->hit_flag || ++ew->timer0 >= 4 ){
+	if( !ew->hit_flag || ++ew->timer0 >= ( trail->hyper ? 2 : 4 ) ){
 		if( ew->hit_flag ){
 			HIT_RESET( ew ) ;
+			if( trail->hyper ) ew->atck_attr = ATR_DOWN_LIFT ;
 			ew->timer0 = 0 ;
 		}
 		hit_work_set( ew ) ;
@@ -1340,6 +1408,8 @@ static void sp_ray( PLAYER_WORK *pl )
 		ew->master_w = pl ;
 		ew->ef_no = PL2D_RAY_EF ;
 		PL2D_RAY( ew )->floor_y = pl->ground_y ;
+		PL2D_RAY( ew )->radius = PL2D_RAY_RADIUS ;
+		PL2D_RAY( ew )->hyper = 0 ;
 		ew->pl_no = pl->pl_no ;
 		ew->pl_type = pl->pl_type ;
 		ew->work_no = pl->work_no ;
@@ -1358,6 +1428,121 @@ static void sp_ray( PLAYER_WORK *pl )
 		break ;
 	default:
 		stare_end( pl ) ;
+		break ;
+	}
+}
+
+static void sp_hray( PLAYER_WORK *pl )
+{
+	PLAYER_WORK *ew ;
+	VEC3 ofs ;
+
+	switch( pl->routine_2 ){
+	case 0:
+		if( pl->team_type == 6 ){
+			pl->stop_move_flag = 0xff ;
+			pl->stop_move_timer = 16 ;
+		}
+		pl->routine_2 = 1 ;
+		pl->routine_3 = 0 ;
+		pl->pl_stance = STANCE_STAND ;
+		pl->pos.y = pl->ground_y ;
+		pl->sjump_flag = 0 ;
+		pl->spd.x = 0.0f ;
+		pl->spd.y = 0.0f ;
+		pl->acc.x = 0.0f ;
+		pl->acc.y = 0.0f ;
+		pl->atck_no = pl2d_at_hray ;
+		HIT_RESET( pl ) ;
+		pl_dir_set( pl ) ;
+		pl_sp_ef_set( pl ) ;
+		pl_color_set( pl, PC_DEFAULT ) ;
+		pl_char_set( pl, Char_Special, 21 ) ;
+		pl->cg_ctr = 4 ;
+		pl->timer0 = 0 ;
+		break ;
+	case 1:
+		pl->delay_timer = 2 ;
+		pl->hyper_bg_tm = 5 ;
+		if( !pl->routine_3 ){
+			pl->stop_move_timer = ( pl->team_type == 6 ) ? 2 : 0 ;
+			pl_char_move( pl ) ;
+			if( ++pl->timer0 >= 4 ){
+				pl->stop_move_flag = 0 ;
+				pl->stop_move_timer = 0 ;
+				pl->routine_3 = 1 ;
+				ofs.x = -DOT_X( 20.0f ) ;
+				ofs.y = DOT_Y( 50.0f ) ;
+				ofs.z = 0.0f ;
+				pl_hyper_start( pl, &ofs, 1 ) ;
+				pl_voice_req( pl, 32 ) ;
+			}
+			break ;
+		}
+		pl_char_move( pl ) ;
+		if( !pl->cg_type ) break ;
+		ew = work_get( 0, CHAIN_SHL, LIST_END ) ;
+		if( !ew ){
+			pl->delay_flag = 0 ;
+			pl->delay_timer = 0 ;
+			pl_char_set( pl, Char_Special, 24 ) ;
+			pl->routine_2 = 3 ;
+			break ;
+		}
+		pl->routine_2 = 2 ;
+		pl->routine_3 = 0 ;
+		pl->timer0 = 0 ;
+		CHAR_PART_COPY( ew, pl ) ;
+		ew->jmp_addr = ray_move ;
+		ew->master_w = pl ;
+		ew->ef_no = PL2D_RAY_EF ;
+		PL2D_RAY( ew )->floor_y = pl->ground_y ;
+		PL2D_RAY( ew )->radius = PL2D_HRAY_RADIUS ;
+		PL2D_RAY( ew )->hyper = 1 ;
+		ew->pl_no = pl->pl_no ;
+		ew->pl_type = pl->pl_type ;
+		ew->work_no = pl->work_no ;
+		ew->scale = pl->scale ;
+		ew->disp_flag = 1 ;
+		ew->atck_flag = HIT_ON | HIT_SHOT ;
+		ew->atck_no = pl2d_at_hray ;
+		HIT_RESET( ew ) ;
+		ew->atck_attr = ATR_DOWN_LIFT ;
+		pl_char_set2( ew, Char_Effect, 3, 9 ) ; /* the active eye box */
+		break ;
+	case 2:
+		pl->delay_timer = 2 ;
+		pl->hyper_bg_tm = 5 ;
+		if( pl->routine_3 == 0 ){
+			if( ++pl->timer0 >= 25 ){
+				pl->routine_3 = 1 ;
+				pl->timer0 = 0 ;
+				pl_char_set2( pl, Char_Special, 21, 3 + 27 ) ;
+			}
+		} else if( pl->routine_3 == 1 ){
+			if( ++pl->timer0 >= 4 ){
+				pl->routine_3 = 2 ;
+				pl->timer0 = 0 ;
+				pl_voice_req( pl, 32 ) ;
+			} else {
+				pl_char_set2( pl, Char_Special, 21, 3 + 27 - 9 * pl->timer0 ) ;
+			}
+		} else {
+			if( ++pl->timer0 >= 25 ){
+				pl->delay_flag = 0 ;
+				pl->delay_timer = 0 ;
+				pl_char_set( pl, Char_Special, 24 ) ;
+				pl->routine_2 = 3 ;
+			}
+		}
+		break ;
+	default:
+		pl->hyper_bg_tm = 5 ;
+		if( pl_char_move( pl ) < 0 ){
+			pl->hyper_bg = 0 ;
+			pl->hyper_bg_tm = 0 ;
+			pl_stand_ret( pl ) ;
+		}
 		break ;
 	}
 }
