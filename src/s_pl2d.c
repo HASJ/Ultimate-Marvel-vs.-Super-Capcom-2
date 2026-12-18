@@ -2439,19 +2439,26 @@ static void snapback_move( PLAYER_WORK *pl_w )
 /*			The moves done with a partner: a team hyper			*/
 /*			combo, a combined hyper and an assist				*/
 /****************************************************************/
-void pl2d_sp_unison( PLAYER_WORK *pl_w )
+/* The team hyper combo is Hyper Mystic Ray. An older disc lacks the sweep's
+   frames (as in ray_ck), and Hyper Mystic Smash stays as it was there. */
+static void team_hyper_set( PLAYER_WORK *pl_w )
 {
 	pl_w->routine_3 = pl_w->routine_2 = pl_w->routine_1 = PL_NORM ;
-	pl_w->pl_sp_type = pl2d_sp_hsmash ;
+	if( ( ( Sint32 * )pl_w->spr_adrs )[0] < 709 * 4 ) pl_w->pl_sp_type = pl2d_sp_hsmash ;
+	else pl_w->pl_sp_type = pl2d_sp_hray ;
 	act_st_set( pl_w, N_SUPER ) ;
+}
+
+/****************************************************************/
+void pl2d_sp_unison( PLAYER_WORK *pl_w )
+{
+	team_hyper_set( pl_w ) ;
 }
 
 /****************************************************************/
 void pl2d_sp_gattai( PLAYER_WORK *pl_w )
 {
-	pl_w->routine_3 = pl_w->routine_2 = pl_w->routine_1 = PL_NORM ;
-	pl_w->pl_sp_type = pl2d_sp_hsmash ;
-	act_st_set( pl_w, N_SUPER ) ;
+	team_hyper_set( pl_w ) ;
 }
 
 /****************************************************************/
