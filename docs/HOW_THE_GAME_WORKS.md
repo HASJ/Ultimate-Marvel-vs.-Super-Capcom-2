@@ -728,7 +728,9 @@ moved, `team_change_ck` (`src/pl_team.c`) carries out the requests:
   the partner falls by its own speeds, and when it reaches the ground it stands (`Char_Stand` 0). If the point fighter
   is being thrown or hit by then (`routine_1` at `PL_CAUGHT` or above), the partner only stands and never attacks.
   The entrance starts with `pl_assist_in_set`, `Char_Jump` 1 and `stun_cnt = 80` (`src/pl_main.c`,
-  `act_change_assist_init`). On landing the routine zeroes both speed and acceleration in X and Y before invoking
+  `act_change_assist_init`). `pl_assist_in_set` (`src/pl_act.c`) lands the partner a table distance from the point
+  (`change_in_ofs_tbl`, `src/chrdef.c`, by `pl_personal`), except Shuma-Gorath's gamma assist, which lands on the
+  wall behind the point. On landing the routine zeroes both speed and acceleration in X and Y before invoking
   the character's assist slot. The attack itself is only one part of the visit. In `act_change_assist_end`, the
   partner stands on the ground in `Char_Change` 4 with `timer0 = 40`, or 120 after an active tag and 240 after a Delayed Assist Tag (`pl_active_tag_out_frames`, `src/pl_tag.c`);
   the latter branch also clears `catch_ng_timer` and sets `dm_flag = -128`. Subsequent calls step the animation;

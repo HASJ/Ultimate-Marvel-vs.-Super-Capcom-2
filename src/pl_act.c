@@ -1410,6 +1410,21 @@ void pl_assist_in_set( PLAYER_WORK *pl_w )
 {
 	Float ofs ;
 
+	if( pl_w->pl_type == PL_SHUMA_GORATH && pl_w->pl_personal == 2 ){
+		/* Shuma-Gorath's gamma assist (H Mystic Ray): in from the corner behind
+		   the point, landing on that side's wall (pl_wall_ck, src/pl_sub.c), not
+		   by the table. The jump takes 21 steps of act_change_assist_move
+		   (src/pl_main.c), so the speed is a 21st of the way in. */
+		ofs = 640.0f ;
+		if( pl_w->disp_dir ) ofs = -640.0f ;
+		pl_w->pos.x = scr_work.eye[0].x + ( pl_w->disp_dir ? -285.0f : 285.0f ) + ofs ;
+		pl_w->spd.x = -( ofs / 21.0f ) ;
+		pl_w->acc.x = 0.0f ;
+		pl_w->pos.y = pl_w->ground_y + DOT_Y( 64.0f ) ;
+		pl_w->acc.y = -DOT_Y( 0.75f ) ;
+		pl_w->spd.y = ( pl_w->ground_y - pl_w->pos.y ) / 20.0f - pl_w->acc.y * 20.0f / 2.0f ;
+		return ;
+	}
 	if( !( pl_w->wall_flag & 1 << pl_w->disp_dir ) ){
 		ofs = DOT_X( change_in_ofs_tbl[pl_w->pl_type][pl_w->pl_personal] ) ;
 		if( pl_w->disp_dir ) ofs = -ofs ;

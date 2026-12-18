@@ -2468,8 +2468,11 @@ void pl2d_sp_assist( PLAYER_WORK *pl_w )
 		pl_w->atck_level = 2 ;
 		break ;
 	case 2:
-		pl_w->pl_sp_type = pl2d_sp_stare ;
-		pl_w->atck_level = 1 ;
+		/* H Mystic Ray, from the corner behind the point (pl_assist_in_set, src/pl_act.c).
+		   Only the work's own fields here: the character select asks this slot of a
+		   zeroed work (sel_assist_move, src/sel_label.c), which has no spr_adrs. */
+		pl_w->pl_sp_type = pl2d_sp_ray ;
+		pl_w->atck_level = 2 ;
 		break ;
 	}
 	act_st_set( pl_w, N_SPECIAL ) ;
