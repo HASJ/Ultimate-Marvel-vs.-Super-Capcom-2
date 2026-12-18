@@ -255,7 +255,7 @@ static int strike_mode( PLAYER_WORK *pl_w )
 	PL38_LOCAL_W *lw = PL38_LW( pl_w ) ;
 
 	/* not while a call waits for its helper, nor while only a hyper's helpers are out (a Commando Strike's helper
-	   out lets him call another, for gauge: strike_cost) */
+	   out lets him call another: strike_cost) */
 	if( lw->strike_wait || ( lw->shot_timer && !lw->strike_out ) ) return 0 ;
 	if( pl_w->routine_1 != PL_NORM ) return 0 ;
 	if( pl_w->act_st == N_SPECIAL ) return pl_w->pl_sp_type == pl38_sp_strike ? 0 : 2 ;
@@ -264,21 +264,20 @@ static int strike_mode( PLAYER_WORK *pl_w )
 }
 
 /*==============================================================*/
-/*			A call's gauge, in points (a level is 144): 16% of a	*/
+/*			A call's gauge, in points (a level is 144): 50% of a	*/
 /*			level for every Commando Strike and Captain Squad call,	*/
-/*			25% for a call made while a helper is already out (the	*/
-/*			later calls of a chain). The same for every helper,	*/
-/*			on the ground, in the air and cut into a special move	*/
-/*			(the user, 2026-12-15)									*/
+/*			the first of a chain and the later ones alike, for		*/
+/*			every helper, on the ground, in the air and cut into a	*/
+/*			special move (the user, 2026-12-18)						*/
 /*==============================================================*/
-#define STRIKE_COST			23	/* 16% of 144 */
-#define STRIKE_CHAIN_COST	36	/* 25% */
+#define STRIKE_COST			72	/* 50% of 144 */
 
 static Sint16 strike_cost( PLAYER_WORK *pl_w, Sint16 lvl, int alt )
 {
+	( void )pl_w ;
 	( void )lvl ;
 	( void )alt ;
-	return PL38_LW( pl_w )->strike_out ? STRIKE_CHAIN_COST : STRIKE_COST ;
+	return STRIKE_COST ;
 }
 
 /*==============================================================*/
@@ -1723,7 +1722,7 @@ static void strike_call( PLAYER_WORK *pl_w, int pose )
 /*			held the stock animation), dropped if Commando is hit	*/
 /*			or thrown first. Until then no other Commando Strike	*/
 /*			or hyper (assists, tags and team hypers stay free);		*/
-/*			once the helper is out, another call costs gauge		*/
+/*			once the helper is out, another call may be made		*/
 /*			(strike_cost)											*/
 /*==============================================================*/
 static void strike_wait_ck( PLAYER_WORK *pl_w )

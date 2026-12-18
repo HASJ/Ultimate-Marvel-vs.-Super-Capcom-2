@@ -6,7 +6,7 @@
     - [x] He strikes the assist-call pose only once he stands still while the helper is on its way or out
     - [x] The helper comes when the stock move sent it: Sho 3 frames after the call, Genity 11, Hoover 9
     - [x] While a helper is on its way there is no other Commando Strike; while one is out there is no Captain Sword or Captain Storm
-    - [x] Every call costs gauge (the user, 2026-12-15; the first call of a chain was free): 16% of a level (23 of a level's 144 points) for the first call, and 25% (36 points) for each call made while a helper is already out. The same for Sho, Genity and Hoover, with 236K, 22K, 22P, 22LP+HP and their air versions; with too little gauge the call does not come out
+    - [x] Every call costs 50% of a level (72 of a level's 144 points), the first call of a chain and the later ones alike (`strike_cost`, `src/s_pl38.c`; the user, 2026-12-18: it was 16% for the first call and 25% for each call made while a helper was already out; before 2026-12-15 the first call of a chain was free). The same for Sho, Genity and Hoover, with 236K, 22K, 22P, 22LP+HP and their air versions; with too little gauge the call does not come out
     - [x] The calls make a chain: Sho, Genity and Hoover each come once in it, and none of them can be called again until every helper of the chain has left (the user, 2026-12-14: Sho, Genity and Hoover can all be out, but not Sho twice)
       - [x] A helper counts as out until his last frame, also on the frame Commando's act changes (pl38_main runs twice then, and the helpers' mark used to run out a frame early)
       - [ ] The refusal with too little gauge is not probed (the probe cannot empty the gauge)
@@ -23,7 +23,7 @@
       - [x] Called during a special move (Captain Kick cut into 896LK) he comes in 120 dots over the opponent, already diving at 4 dots a frame, and moves from his first frame: 214LK or 214HK, 896LK combos, his slash starting as he nears the kicked opponent, before they land (the user, 2026-12-14; from the top of the screen he came down after they had stood up)
     - [x] Genity (HK) comes in at the top of the screen, right above the opponent, and dives straight down on him
       - [x] He comes already spinning and attacking: his position starts 32 dots under the top of the screen, and his body, drawn 26 to 138 dots over it, shows at once; he drops at his dive's first speed (7 dots a frame) down to where his dive starts, 36 dots over the opponent's feet: in sight about 33 frames before he hits (he used to appear right there)
-      - [x] 896HK costs what every call does (16%, or 25% in a chain) since 2026-12-15: its extra quarter of a level, and the second one when it cut into a special move, are removed
+      - [x] 896HK costs what every call does (50% since 2026-12-18) since 2026-12-15: its extra quarter of a level, and the second one when it cut into a special move, are removed
     - [x] Hoover falls in, lands and fires a homing missile with his own animation, the same in the air as on the ground
   - [x] Ground versions
     - [x] Sho starts the ground slash five frames earlier, below 90 dots instead of 72, and keeps the original late active frames. He aims his dive at the opponent, at most the stock 4 dots a frame either way: he no longer passes over an opponent standing close (point blank, or in a corner), and a far one is still out of his reach
