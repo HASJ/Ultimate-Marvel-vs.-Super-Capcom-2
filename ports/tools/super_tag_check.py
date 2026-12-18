@@ -119,6 +119,9 @@ def main():
         "locked": (after + ",w:10,LP,w:4,HP,w:40", SETUP.format(level=3, tail=520), "1e,27", "locked", {"points": [MAGNETO, AKUMA], "costs": [BAR, BAR]}),
         "hit": (after + ",w:60", SETUP.format(level=3, tail=520).replace("tail:", "set:146:p2.pos_x:-100,p2at:146:HP:3,tail:"), "1e,27", "hit", {"points": [MAGNETO, AKUMA], "costs": [BAR, BAR]}),
         "jump": (after + ",w:10,8,w:40", SETUP.format(level=3, tail=520), "1e,27", "jump", {"points": [MAGNETO, AKUMA], "costs": [BAR, BAR]}),
+        # DAT after a super tag: Magneto's button again gives the control back to him while he is still on the screen
+        "dat_back": (after + ",w:40,A1,w:120", SETUP.format(level=3, tail=520), "1e,27", "dat", {"points": [MAGNETO, AKUMA, MAGNETO], "costs": [BAR, BAR, BAR // 2]}),
+        "dat_back_hyper": (after + ",w:40,236+PP,w:30,A1,w:120", SETUP.format(level=4, tail=520), "1e,27", "dat", {"points": [MAGNETO, AKUMA, MAGNETO], "costs": [BAR, BAR, BAR, BAR // 2]}),
         "counter_tag": ("w:65,close_in,HP,w:200", "probe,close_in,gauge_off,gauge2:3,p2tag:2:8,seed:1,tail:260", "1e,27", "counter", {}),
         # P2's super tag: Ryu jumps, lands and throws Shinku Hadoken, then presses his first partner's assist button
         "super_tag_p2": ("w:400", "probe,mid,gauge_off,noheal,gauge2:3,p2at:5:8:3,p2on:land:0:236+PP|w:70|A1,seed:1,tail:400", "1e,27", "super_p2", {}),
@@ -176,6 +179,11 @@ def main():
                 problems += [] if wait == SUPER_TAG_FREEZE + SUPER_TAG_RUN else [f"control {control} after {fire}"]
                 problems += [] if len(portrait) == 1 and portrait[0].get("frames") == str(SUPER_TAG_FREEZE) and int(portrait[0]["wn"]) % 2 == 1 else [f"portrait {portrait}"]
                 note = f"P2's super tag fired {len(fire)} time, freeze {len(freeze)} frames not inverted, control {wait} after, portraits {len(portrait)} on P2's works."
+            elif kind == "dat":
+                points, costs = points_of(rows), costs_of(rows)
+                problems += [] if points == expect["points"] else [f"points {points}"]
+                problems += [] if costs == expect["costs"] else [f"costs {costs}"]
+                note = f"points {points}, gauge costs {costs}."
             else:
                 points, costs = points_of(rows), costs_of(rows)
                 swap, fire, freeze, control = super_tag_facts(rows, log)

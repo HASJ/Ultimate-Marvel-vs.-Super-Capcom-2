@@ -80,7 +80,7 @@ The changes this mod has made to the rules every character plays by. What one ch
   - [x] An assist called later in the same combo can be actively tagged into
   - [x] During a throw: once the thrower can active tag again, a second press tags in the assist it called, for the usual 50%
   - [x] Delayed Assist Tag (DAT)
-    - [x] After an active tag, press the same assist button again to return control to the previous point while that fighter is still on screen and eligible for an active tag. Each active tag allows one return (`active_tag_kind`, `src/pl_tag.c`)
+    - [x] After an active tag or a super tag, press the same assist button again to return control to the previous point while that fighter is still on screen and eligible for an active tag. Each active tag or super tag allows one return (`active_tag_kind`, `change_super_tag`, `src/pl_tag.c`)
     - [x] A press during the point fighter's own super flash is kept until play resumes. The previous point must still be eligible when the flash ends (`pl_active_tag_flash_input`, `src/pl_tag.c`)
     - [x] Returning control costs another 50% meter (`change_active_tag`, `src/pl_tag.c`)
     - [x] The assist that gives control back stays vulnerable on screen for 4 seconds after reaching neutral, 2 seconds longer than an ordinary active tag (`pl_active_tag_out_frames`, `src/pl_tag.c`)
@@ -93,7 +93,7 @@ The changes this mod has made to the rules every character plays by. What one ch
       - [x] It can be hit, thrown and pushed from the first frame: the counter tag's invulnerability does not apply (`pl_counter_tag_invuln_ck`, `src/pl_tag.c`). A hit ends the lock
       - [x] Until the control it cannot attack, use specials, throw or call partners. It may block, jump and super jump, which end the run
       - [x] The camera stays on the old point while the partner runs in
-    - [x] The old point finishes its hyper combo as a non-point, then stays on the screen vulnerable for 2 seconds after reaching neutral and leaves, locked out for 2 more seconds, as after an active tag (`change_super_tag`, `src/pl_tag.c`). It cannot be actively tagged back in the same combo. No Delayed Assist Tag return is offered. The combo count goes on with the new point
+    - [x] The old point finishes its hyper combo as a non-point, then stays on the screen vulnerable for 2 seconds after reaching neutral and leaves, locked out for 2 more seconds, as after an active tag (`change_super_tag`, `src/pl_tag.c`). It cannot be actively tagged back in the same combo, except by the one Delayed Assist Tag return the super tag opens, as an active tag does (`change_super_tag`, `src/pl_tag.c`). The combo count goes on with the new point
     - [x] It does not use up the counter tag's once-a-match allowance for the partner and does not start the counter tag's wait. The entry spark is the active tag's blue
 
 ## Counter-tag

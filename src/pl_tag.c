@@ -793,9 +793,9 @@ static void change_super_tag( PLAYER_WORK *pl_w, Uint8 idx )
 #endif
 	tag_freeze_set( SUPER_TAG_FREEZE, 0 ) ;
 
-	/* no return (DAT) is opened, and an older one is closed */
-	active_tag_return[pl_no].point = 0 ;
-	active_tag_return[pl_no].partner = 0 ;
+	/* as an active tag, it opens one return (DAT) to the old point while that one is still on the screen */
+	active_tag_return[pl_no].point = nw->work_no + 1 ;
+	active_tag_return[pl_no].partner = pl_w->work_no ;
 	if( ( double_assist_pending[pl_no] & ( 1 << other_idx ) )
 	 || ( other_w->be_flag && other_w->team_type == 8 && !active_tag_out_pending[other_w->work_no] ) ){
 		active_tag_no_retag[other_w->work_no] = 1 ;

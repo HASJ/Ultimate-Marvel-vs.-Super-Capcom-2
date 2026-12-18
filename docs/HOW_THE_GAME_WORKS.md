@@ -767,7 +767,8 @@ moved, `team_change_ck` (`src/pl_team.c`) carries out the requests:
   for a press in the hyper combo's flash, where no fighter runs its command check, `pl_active_tag_flash_input`
   (`src/pl_tag.c`, called from `game_stop_ck`, `src/all_move.c`). The request waits for `pl_active_tag_apply`, and
   `change_super_tag` pays a bar, makes the partner the point as `change_active_tag` does and leaves the old point to finish
-  its hyper combo and leave as a tagged-out point. The partner enters through the counter tag's machinery
+  its hyper combo and leave as a tagged-out point. Like an active tag, it opens the one Delayed Assist Tag return to the
+  old point (`active_tag_return`, read by `active_tag_kind`, `src/pl_tag.c`). The partner enters through the counter tag's machinery
   (`tag_partner_enter`, `src/pl_tag.c`): `N_CHANGE` with `change_type` 12 and `counter_tag_left` frames to go, but in view at
   the edge, hittable and running, with a freeze of half the length and no colour inversion.
 - **Variable counter.** While guarding: back, down-back, down and an assist button, for one gauge level
