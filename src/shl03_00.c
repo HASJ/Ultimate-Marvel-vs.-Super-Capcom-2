@@ -30,6 +30,11 @@ static void shl03_00_drain( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	const char *ev = "none" ;
 
 	if( ew->type < 4 ) return ;
+	if( em ){	/* another work (a projectile or an effect it touched) has no gauge pointers: only a fighter counts */
+		int slot ;
+		for( slot = 0 ; slot < 6 && em != &pl_work[ slot ] ; slot++ ) ;
+		if( slot == 6 ) em = NULL ;
+	}
 	if( em && em->gauge_level && em->gauge ) opp_before = *em->gauge_level * 144 + *em->gauge ;
 	if( pl_w->gauge_level && pl_w->gauge ) mine_before = *pl_w->gauge_level * 144 + *pl_w->gauge ;
 #ifdef HOST_PORT
