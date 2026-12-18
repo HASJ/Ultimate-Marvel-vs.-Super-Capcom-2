@@ -540,6 +540,9 @@ static int tr_dc_snapshot_active_atck( const PLAYER_WORK *w, const FRAME_BOX *fb
 	return ( w->atck_flag != 0 ) ? 1 : 0 ;
 }
 
+/* MVC2_CS_READY_SNAPSHOT: 1 lets dc_training_get_snapshot succeed during VS_READY too (default 0, so no other caller sees it) */
+static int tr_ready_snapshot ;
+
 static int dc_training_get_snapshot( MVC2_TRAINING_SNAPSHOT *out )
 {
 	TR_MTX mtx ;
@@ -549,7 +552,8 @@ static int dc_training_get_snapshot( MVC2_TRAINING_SNAPSHOT *out )
 
 	if( out == NULL ) return 0 ;
 	memset( out, 0, sizeof( *out ) ) ;
-	if( Sys == NULL || Sys->r_no_2 != 2 || vs_sys_work.vs_st != VS_FIGHT ) return 0 ;
+	if( Sys == NULL || Sys->r_no_2 != 2 ) return 0 ;
+	if( vs_sys_work.vs_st != VS_FIGHT && !( tr_ready_snapshot && vs_sys_work.vs_st == VS_READY ) ) return 0 ;
 
 	tr_build_view_proj_conv( &mtx ) ;
 
@@ -1076,11 +1080,13 @@ static int tr_fight_or_held( void )
 	       !dc_training_reset_pending() ;
 }
 
-/* live training fight (or paused training), or a live versus fight (same condition as dc_training_get_snapshot) */
+/* live training fight (or paused training), or a live versus fight (same condition as dc_training_get_snapshot, so the
+   READY step too once MVC2_CS_READY_SNAPSHOT is on) */
 static int tr_any_fight_or_held( void )
 {
 	if( tr_fight_or_held() ) return 1 ;
-	return Sys != NULL && Sys->r_no_2 == 2 && vs_sys_work.vs_st == VS_FIGHT ;
+	if( Sys == NULL || Sys->r_no_2 != 2 ) return 0 ;
+	return vs_sys_work.vs_st == VS_FIGHT || ( tr_ready_snapshot && vs_sys_work.vs_st == VS_READY ) ;
 }
 
 /* The measuring harness's field watch (MVC2_MEASURE_WATCH, ports/port/training/training_measure.c): a list of fields of the
@@ -1828,6 +1834,10 @@ static int dc_training_set_char_state( int side, int kind, int a, int b )
 		   back on all the same, or no later pass would be safe from a knock-out. */
 		if( Sys == NULL || Sys->home_mode != HOME_TRAINING ) return 0 ;
 		Sys->no_ko_flag = a ? 0 : 1 ;
+		return 1 ;
+	}
+	if( kind == MVC2_CS_READY_SNAPSHOT ){	/* the trainer's pre-fight positioning: set only, no fight needed, outside the training-only gate */
+		tr_ready_snapshot = a ? 1 : 0 ;
 		return 1 ;
 	}
 	if( kind == MVC2_CS_RULE ) return tr_rule_set( a, b, side != 1 ) ;	/* the harness's rule: token (side 1: only test n and v) */

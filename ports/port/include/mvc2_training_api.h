@@ -256,6 +256,10 @@ typedef enum MVC2_TR_CHAR_STATE {
                                           work and in the Sys field the fight reads (training_option_host, src/pl_sw.c). Set, side ignored: a = the
                                           id (MVC2_TR_NF_DELAY_HYPER, _DAMAGE_LEVEL, _GAME_SPEED, _DAMAGE_DISP; any other is refused), b = v; with side
                                           1 it only tests the id and v. Returns 1 when set, 0 when refused. Get: *out_a = the id in, its value out. */
+    MVC2_CS_READY_SNAPSHOT = 43,       /* set only, side ignored: a = 1 lets get_snapshot also succeed during VS_READY (the 250 frames before the fight,
+                                          the snapshot's vs_st says which: 3 or 4) of a live fight; a = 0 (the default) puts the fight-only rule back, so no
+                                          other caller sees a change. Not tied to the training: it works in a versus fight too. With it on,
+                                          MVC2_CS_GAUGE also works in VS_READY. Returns 1 when set. For the trainer's pre-fight positioning. */
     MVC2_CS_HOLD_AIR = 12            /* set only, any character: a = height above the floor (stage units). Holds the fighter there
 
                                           for this frame if it is in a jump of its own (not hit, caught or attacking) and has risen to
@@ -315,7 +319,8 @@ typedef struct MVC2_TRAINING_API {
        them back at the training select. Absent from a patch built before them: call only through a new program */
     int  (*get_settings)(unsigned char* out, int cap);
     void (*set_settings)(const unsigned char* in, int len);
-    /* Read-only snapshot for training displays & replays (ABI 4). Returns 1 while a fight is live (vs_st == 4). */
+    /* Read-only snapshot for training displays & replays (ABI 4). Returns 1 while a fight is live (vs_st == 4), and during VS_READY (vs_st == 3)
+       once MVC2_CS_READY_SNAPSHOT is set to 1; 0 otherwise. */
     int  (*get_snapshot)(MVC2_TRAINING_SNAPSHOT* out);
 
     /* ABI 5: dummy bypass & state inspection, plus character-specific state setters/getters. */
