@@ -1076,6 +1076,13 @@ static int tr_fight_or_held( void )
 	       !dc_training_reset_pending() ;
 }
 
+/* live training fight (or paused training), or a live versus fight (same condition as dc_training_get_snapshot) */
+static int tr_any_fight_or_held( void )
+{
+	if( tr_fight_or_held() ) return 1 ;
+	return Sys != NULL && Sys->r_no_2 == 2 && vs_sys_work.vs_st == VS_FIGHT ;
+}
+
 /* The measuring harness's field watch (MVC2_MEASURE_WATCH, ports/port/training/training_measure.c): a list of fields of the
    six player works, of a work's own local work (tlocal) and of the game's globals, read each tick and printed as one line.
    MVC2_CS_WATCH_SET gives the list (a = the text, b = a buffer for the errors, one line each), MVC2_CS_WATCH_LINE has the
@@ -1668,7 +1675,7 @@ static int tr_partner_vital_set( int side, int vital, int slot )
    (gauge_auto_add in pl_team.c adds to team_w[side][0] each frame unless the setup turns it off with gauge_off) */
 static int tr_gauge_set( int side, int level )
 {
-	if( side < 0 || side > 1 || level < 0 || level > 5 || !tr_fight_or_held() ) return 0 ;
+	if( side < 0 || side > 1 || level < 0 || level > 5 || !tr_any_fight_or_held() ) return 0 ;
 	vs_sys_work.gauge_level[side] = ( Sint8 )level ;
 	vs_sys_work.gauge[side] = 0 ;
 	return 1 ;
@@ -2208,16 +2215,17 @@ static int dc_training_get_char_state( int side, int kind, int *out_a, int *out_
 		if( out_b ) *out_b = work_rest_cnt ;
 		return 1 ;
 	}
-	if( kind == MVC2_CS_KO || kind == MVC2_CS_GAUGE || kind == MVC2_CS_VITAL ){	/* read back for the trace: a = ko_cnt / gauge level / vital, b = the vital of a partner's slot */
+	if( kind == MVC2_CS_GAUGE ){
+		if( side < 0 || side > 1 || !tr_any_fight_or_held() ) return 0 ;
+		if( out_a ) *out_a = vs_sys_work.gauge_level[side] ;
+		return 1 ;
+	}
+	if( kind == MVC2_CS_KO || kind == MVC2_CS_VITAL ){	/* read back for the trace: a = ko_cnt / vital, b = the vital of a partner's slot */
 		PLAYER_WORK *p ;
 
 		if( side < 0 || side > 1 || !tr_fight_or_held() ) return 0 ;
 		if( kind == MVC2_CS_KO ){
 			if( out_a ) *out_a = vs_sys_work.ko_cnt[side] ;
-			return 1 ;
-		}
-		if( kind == MVC2_CS_GAUGE ){
-			if( out_a ) *out_a = vs_sys_work.gauge_level[side] ;
 			return 1 ;
 		}
 		if( out_b == NULL || *out_b < 0 || *out_b > 2 ) return 0 ;	/* VITAL: b in = the slot (0 the point) */
