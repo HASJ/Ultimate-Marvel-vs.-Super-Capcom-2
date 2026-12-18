@@ -244,6 +244,7 @@ static void shl1e_00_zankuu_fly( PLAYER_WORK *ew )
 		ew->acc.x = 0.0f ;
 		ew->acc.y = 0.0f ;
 		shl1e_00_zankuu_hit( ew ) ;
+		return ;
 	}
 	if( ew->hit_flag ){
 		ew->spd.x = 0.0f ;
@@ -276,7 +277,7 @@ static void shl1e_00_zankuu_hit( PLAYER_WORK *ew )
 	PLAYER_WORK *pl_w = ew->master_w ;
 	PL1E_LOCAL_W *lw = PL1E_LW( pl_w ) ;
 
-	ew->routine_1 ++ ;
+	ew->routine_1 = 1 ;
 	pl_char_set( ew, 21, 18 ) ;
 	if( ew->pl_type == pl_w->pl_type ) lw->shot_flag = 0 ;
 }
