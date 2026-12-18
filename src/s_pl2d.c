@@ -2439,12 +2439,13 @@ static void snapback_move( PLAYER_WORK *pl_w )
 /*			The moves done with a partner: a team hyper			*/
 /*			combo, a combined hyper and an assist				*/
 /****************************************************************/
-/* The team hyper combo is Hyper Mystic Ray. An older disc lacks the sweep's
-   frames (as in ray_ck), and Hyper Mystic Smash stays as it was there. */
+/* The team hyper combo is Hyper Mystic Ray when the chosen assist is the
+   gamma one (Mystic Ray), and Hyper Mystic Smash otherwise. An older disc
+   lacks the sweep's frames (as in ray_ck) and keeps Hyper Mystic Smash. */
 static void team_hyper_set( PLAYER_WORK *pl_w )
 {
 	pl_w->routine_3 = pl_w->routine_2 = pl_w->routine_1 = PL_NORM ;
-	if( ( ( Sint32 * )pl_w->spr_adrs )[0] < 709 * 4 ) pl_w->pl_sp_type = pl2d_sp_hsmash ;
+	if( pl_w->pl_personal != 2 || ( ( Sint32 * )pl_w->spr_adrs )[0] < 709 * 4 ) pl_w->pl_sp_type = pl2d_sp_hsmash ;
 	else pl_w->pl_sp_type = pl2d_sp_hray ;
 	act_st_set( pl_w, N_SUPER ) ;
 }
