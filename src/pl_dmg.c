@@ -7,6 +7,7 @@
 #include "pl_color_old.h"
 #include "pl_bounce.h"
 #include "pl_pds.h"
+#include "pl_punish.h"
 #include "pl29_def.h"
 #include "pl2d_def.h"
 
@@ -271,6 +272,7 @@ void pl_damage( PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
 	dm_w->guard_cnt = 0 ;
 	dm_w->hop_active = 0 ;	/* hit reaction ends Super Hop steering */
 	pl_hop_lock_set( dm_w->dm_at_w ) ;	/* a hit, not a guard: its owner can no longer Super Hop in this super jump */
+	pl_punish_hit( dm_w, at_w ) ;	/* before the combo counts it: a hit on a fighter in the recovery of its own attack is a punish */
 	combo_hit2( dm_w, at_w, hd ) ;
 	dm_w->combo_reset_flag = 0xff ;
 	pl_pds_on_hit( dm_w, at_w, hd ) ;	/* PDS: the use is counted before the damage and the reaction read it */

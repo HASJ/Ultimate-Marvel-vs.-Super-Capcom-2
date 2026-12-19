@@ -175,6 +175,7 @@ logged at start-up.
 | `MVC2_PDS_TRACE` | switch | set and not 0 | game |  | logs a PDS line for every hit of a PDS move (src/pl_pds.c) |
 | `MVC2_PRESS` | list | the value | port | tests | the press list of a test run: [n][+dur]:[p1:|p2:]key,... (start, up, down, left, right, b1-b6, dash, sjump, coin, select, pause, soft, gpu, minimize, restore) |
 | `MVC2_PROF_GROUPS` | number | the value | port |  | object groups profiled (default 0) |
+| `MVC2_PUNISH_TRACE` | switch | set and not 0 | game |  | logs a PUNISH line for the first hit of each combo: punish, counter hit or neither, and the phase of the fighter hit (src/pl_punish.c) |
 | `MVC2_RBEAT_TRACE` | switch | set and not 0 | game | tests | logs RBEAT lines of the reverse beat (src/pl_act.c, pl_dmg.c) |
 | `MVC2_RDLOG` | text | the value | port |  | the soft renderer logs a frame's lists (debug) |
 | `MVC2_RDPIX` | text | the value | port |  | x,y of a pixel the soft renderer traces |
@@ -261,4 +262,4 @@ logged at start-up.
 | `MVC2_WAV` | file or folder | the value | port |  | records the sound to this .wav file (also keeps the sound CPU on in a test run) |
 | `MVC2_WORK_TRACE` | switch | set and not 0 | game |  | logs a WORKFAIL line when the game's work pool is empty (src/hit_work.c); a measuring probe with a trace prints each tick's failures too |
 
-243 names.
+244 names.

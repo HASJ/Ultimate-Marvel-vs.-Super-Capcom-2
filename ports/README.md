@@ -194,10 +194,20 @@ The measuring switches and setup tokens are in [docs/measuring.md](docs/measurin
   `mvc2.log` says so. From patch ABI 13 the patch reports the two sizes through the training API's `sizes`; an older
   patch is measured by calling its `get_snapshot` on a filled buffer before any game code runs
   (`patch_program_for_abi` in `port/sys/patch_dll.c`). That function also trims the tables of an older patch by the
-  ABI table `abi_rows` (`MVC2_PATCH_ABI` in `port/include/mvc2_training_api.h` is the number, 14 today, which
+  ABI table `abi_rows` (`MVC2_PATCH_ABI` in `port/include/mvc2_training_api.h` is the number, 15 today, which
   `tools/c/cmd/gen_patch_api.c` prints into the DLL): a member a patch's ABI predates is NULL in the host's copy, and
   the header states the layout rule for a new ABI step (a struct an entry fills never changes: a new layout is a new
-  entry);
+  entry). ABI 15's `get_punish_info` (`MVC2_TR_PUNISH_INFO`, 128 bytes; `dc_training_get_punish_info` in
+  `src/dc/training_api.c`) is live where `get_snapshot` is (a fight, and READY with `MVC2_CS_READY_SNAPSHOT`) and gives,
+  per side, the punishes and counter hits landed, the frame of the latest of each and what the latest punish hit (its
+  victim, `act_st`, animation, the recovery frames left and its total, whether it was risky); per fighter (indexed by
+  work number) `phase` (`MVC2_TR_PHASE_*`: 0 none, 1 startup, 2 active, 3 recovery), `recovery_elapsed`,
+  `recovery_left`, `recovery_total`, `risky` (a recovery of `MVC2_TR_RISKY_MIN`, 20 frames, or more; Ken's HP Shoryuken
+  is, a jab is not), `invincible` (`MVC2_TR_INV_STRIKE` and `MVC2_TR_INV_NO_THROW` bits) and `invuln_left`
+  (`MVC2_TR_INV_UNKNOWN`, 255, when it cannot be told). The game decides all of it (`src/pl_punish.c`; how in
+  `docs/HOW_THE_GAME_WORKS.md`, "Counter hits and punishes"). A punish also shows the word PUNISH on the hitter's side;
+  `MVC2_PUNISH_TRACE=1` logs each combo's first hit with its verdict, and the measuring probe's trace prints a `PUN` line
+  each tick from it (`ports/docs/measuring.md`);
 - `--training-char=XX` (or `--training-char XX`; XX a character id in hex, `00` to `3a`) is `--training`'s boot, with
   its settings carried the same way, and then the port picks the teams at the select with player 1's pad, drawing
   nothing and playing no sound, and the game goes on in the training fight. Player 1 is XX with `00` and `27` as

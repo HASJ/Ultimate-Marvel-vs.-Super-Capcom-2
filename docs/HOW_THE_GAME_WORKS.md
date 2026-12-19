@@ -1570,6 +1570,44 @@ resume at that transition, including the existing opening throw lock. `fight_fra
 Score only counts against the computer (`score_add`). Points come from the first attack of the fight, from every hit
 (by its damage), from combos (hits times hits, in thousands), and from the end bonuses for vital and time left.
 
+### Counter hits and punishes
+
+The game has no counter hit: a hit does the same to a fighter who is attacking as to one who is standing, and the one
+"COUNTER" it shows is the Variable Counter's. The mod derives both from the animation data (`src/pl_punish.c`,
+`include/pl_punish.h`). The data has no startup, active and recovery columns, but the `atck` byte of a frame line says
+which is which (`include/char_tbl.h`): `ATK` (0x80) while the attack is on its way or can hit, `ATE` (0x40) in the
+frames after the last that can hit. `pl_punish_phase` reads the line a fighter is on: `ATE` is the recovery; `ATK` is
+the startup until a frame of the animation has an attack box (or a throw's box), and the active frames from then on.
+The gaps between the hits of a multi-hit move keep `ATK`, so they stay active. Only the point fighter (`team_no` 0) in
+`PL_FIGHT` and `PL_NORM`, with `act_st` a normal, a command normal, a special, a hyper combo or an assist call, has a
+phase; a fighter who throws a shot reads startup and then recovery, since the shot is the attacker, and the landing
+after an air attack and a whiffed throw read none.
+
+`pl_punish_hit` runs from `pl_damage` before `combo_hit2`, and at the top of the three throw setters
+(`pl_catch_set`, `pl_sp_catch_set`, `pl_ef_catch_set`, `src/pl_act.c`). It classifies only a hit that starts a combo:
+the fight is live (`VS_FIGHT`), the defender is on the other side, is a point fighter in `PL_NORM`, has no hit counted
+(`dm_hit_cnt` 0) and the hitter's side has no combo (`combo_total` 0). Then a defender in the recovery makes it a
+**punish**, one in the startup or active frames a **counter hit**, anything else neither. A punish raises the side's
+`punish_cnt` and asks the front words for PUNISH (`ef12_ck_punish`, `src/ef12.c`: word 15, the combo count's place and
+style; the word is taken once, it never shows over a round-over word, and since a hit is one kind it never shares the
+screen with a counter hit, which has no word). Later hits of the combo find `dm_hit_cnt` or `combo_total` set and count
+nothing. Per work, `pl_punish_tick` (from `pl_move_fight`, after the routine, skipped in hit stop) counts the frames of
+the recovery so far. The statics are bss, so the rollback keeps them and nothing reads them in the fight: they are not
+in the checksum. `pl_punish_reset_all` clears them from `pl_mod_round_reset`.
+
+Whiffed or guarded makes no difference to the recovery. Two limits: the frames left in the recovery are the
+animation's own, so a routine that holds a frame longer makes the move last more, and a move whose recovery is a later
+animation (Ken's Tatsumaki) has none until that animation starts. A move is **risky** when its recovery, elapsed plus left or the
+script's own total if larger, is `PUNISH_RISKY_MIN` (20) frames or more: Ken's LP is 8, his standing HP 16, his
+Shoryuken 21 to 27 (the medians of the cast's data are 14 for normals, 18 for specials, 21 for hyper combos).
+`MVC2_PUNISH_TRACE=1` logs a `PUNISH` line for each combo's first hit with the verdict and the defender's state.
+
+The host reads the counts, and each fighter's phase, recovery, invincibility and risk, through the training API's
+`get_punish_info` (ABI 15, `dc_training_get_punish_info`, `src/dc/training_api.c`; the structs
+`MVC2_TR_PUNISH_INFO` and its parts are in `ports/port/include/mvc2_training_api.h`). Its invincibility has two bits:
+nothing can strike the fighter (`dm_flag` 0 or a frame with no body box) and nothing can throw him; `invuln_left` is the
+free run that remains, from the script, the PBGC's frames or the catch timer.
+
 ### What the mod resets, and where
 
 The mod's state is cleared through `src/pl_mod.c`, not by statements written into Capcom's lifecycle functions.
@@ -1579,7 +1617,7 @@ called from `pl_mod.c`.** The file defines functions only: the game's data lies 
 table or a static in `pl_mod.c` would move all the data after it. Capcom's functions call the seam at these places:
 
 - `vs_round_init` (round start, and a training restart) calls `pl_mod_round_reset`: the bounce state, the PDS state,
-  the counter tag's statics and the tag statics of the teams (`pl_tag_pre_fight_clear`, which `team_change_ck` also
+  the punish's counts (`pl_punish_reset_all`), the counter tag's statics and the tag statics of the teams (`pl_tag_pre_fight_clear`, which `team_change_ck` also
   runs every frame before `VS_FIGHT`).
 - `pl_work_clear` (game start) calls `pl_mod_match_reset`: the counter tag's statics.
 - `pl_work_set` (each of the six works, at a round start and a training restart) calls `pl_mod_fighter_init`.
@@ -1842,7 +1880,7 @@ their rules set, and come back to the ring when it ends.
   `training_init`, `training_field` (`menu_native`'s settings), the native pages 2 and 4 and the blob's tail
   (`dc_training_get_settings` and `dc_training_set_settings` in `src/dc/training_api.c`) loop over it, and from
   ABI 14 the training API's `settings_table` hands it to the host, which keeps its own copy of the numbers only for a
-  patch without that entry. A new setting is a field of `TRAINING_WORK`, a row, the count in `system.h` and the
+  patch without that entry. ABI 15's `get_punish_info` hands it the punish counts and each fighter's move phase (`MVC2_TR_PUNISH_INFO`). A new setting is a field of `TRAINING_WORK`, a row, the count in `system.h` and the
   label of its row in the port's page (`menu_sdl.c`).
 - **The SECRET FACTOR** (`secret.c` to `secret_3.c`, drawn by `dm0f_`) is a shop. Playing earns points, and the
   shop offers three goods at a time: a hidden character, a second colour for one already opened, or the next of
@@ -1887,6 +1925,7 @@ keyboard (the port never does): it reads the arrows, Enter and Esc as a pad's ke
 | the counter tag, the active tag and the super tag (the mod) | `src/pl_tag.c`, `include/pl_tag.h` |
 | the pushblock, the Red Pushblock and the PBGC (the mod) | `src/pl_pbgc.c`, `include/pl_pbgc.h`; the guard acts that call them are in `src/pl_main.c` |
 | the hit stun, TECH and PBGC bars (the mod) | `src/ef12_bar.c`, `include/ef12_bar.h`; `ef12_disp`, `src/ef12.c` calls them |
+| the punish, the counter hit and each fighter's move phase (the mod) | `src/pl_punish.c`, `include/pl_punish.h`; `ef12_ck_punish`, `src/ef12.c`; `dc_training_get_punish_info`, `src/dc/training_api.c` |
 | a character | `src/s_plXX.c`, `include/plXX_def.h`, `src/shlXX_YY.c`, `src/plsXX_YY.c` |
 | animation scripts | `src/pl_char.c`, `include/char_tbl.h`, `data/char_XX.c` |
 | boxes and hits | `src/hit.c`, `data/hit_XX.c`, `data/frame_boxXX.c`, `data/hit_dtXX.c`, `include/hit_equ.h` |

@@ -47,6 +47,7 @@ Test runs show no message boxes and run as fast as they can unless `MVC2_FPS` is
   a `take` line when the first action in the window takes the PBGC frames (`act=` its action), and an `inv` line for
   each of those 6 frames (`left=`) (`src/pl_pbgc.c`, `src/pl_main.c` for the take and inv lines, `docs/HOW_THE_GAME_WORKS.md`, Red Pushblock and Pushblock guard
   cancel);
+- `MVC2_PUNISH_TRACE=1` logs a `PUNISH` line in `mvc2.log` for the first hit of each combo (`pl_punish_hit`, `src/pl_punish.c`): `kind=` `punish` (the defender was in the recovery of his own attack), `counter` (in its startup or active frames) or `none`, with the defender's `act`, `anim`, `atck` byte, `phase`, `rec=elapsed+left`, `total`, `risky` and the side's two counts.
 - `MVC2_PDS_TRACE=1` logs a `PDS` line in `mvc2.log` for every hit of a move flagged for PDS (its use in the combo, its free uses, its
   damage percent and its step), for the damage after the percent and for the reaction a step leaves;
   `MVC2_PDS_TEST=1` flags Ryu's six standing normals as one move, Ken's `5HK` as another and Morrigan's `5LP` as a

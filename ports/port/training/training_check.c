@@ -1152,6 +1152,8 @@ static int check_snapshot_proj(const MVC2_TRAINING_API* api) {
 static int check_snapshot(const MVC2_TRAINING_API* api) {
     MVC2_TRAINING_SNAPSHOT snap;
     int f, p0, saw_attack = 0, saw_box = 0, saw_hurt = 0, saw_hit = 0, saw_proj = 0;
+    int ph_seen = 0, ph_last = 0, ph_order = 1, ph_risky = 0;
+    MVC2_TR_PUNISH_INFO pun;
 
     api->request_reset(MVC2_TRAINING_PLACE_CENTER, 0);
     if (!run_instant_reset(api, "snapshot_prep", NULL)) {
@@ -1205,10 +1207,36 @@ static int check_snapshot(const MVC2_TRAINING_API* api) {
         if (snap.sides[0].combo_count > 0 && snap.sides[0].combo_damage > 0 && snap.sides[0].last_hit_damage > 0) {
             saw_hit = 1;
         }
+        if (api->get_punish_info != NULL && api->get_punish_info(&pun, (int)sizeof pun)) {
+            /* ABI 15: the jab's phases come in order (startup, active, recovery), the jab is not risky, and a hit on a dummy
+               that stands still is neither a punish nor a counter hit */
+            int ph = pun.fighters[p0].phase;
+            if (ph != 0 && ph < ph_last) {
+                ph_order = 0;
+            }
+            if (ph != 0) {
+                ph_last = ph;
+                ph_seen |= 1 << ph;
+                ph_risky |= pun.fighters[p0].risky;
+            }
+        }
     }
     if (!saw_attack || (saw_box & 3) != 3 || !saw_hit) {
         host_log("TRAINING_CHECK FAIL snapshot: attack=%d box=0x%x hit=%d", saw_attack, saw_box, saw_hit);
         return 1;
+    }
+    if (api->get_punish_info != NULL) {
+        if (!api->get_punish_info(&pun, (int)sizeof pun) || pun.size != sizeof pun || pun.frame_counter != snap.frame_counter) {
+            host_log("TRAINING_CHECK FAIL snapshot: get_punish_info size=%u (want %u) frame=%u (want %u)", pun.size,
+                     (unsigned)sizeof pun, pun.frame_counter, snap.frame_counter);
+            return 1;
+        }
+        if (ph_seen != ((1 << MVC2_TR_PHASE_STARTUP) | (1 << MVC2_TR_PHASE_ACTIVE) | (1 << MVC2_TR_PHASE_RECOVERY)) || !ph_order ||
+            ph_risky || pun.sides[0].punish_count != 0 || pun.sides[0].counter_hit_count != 0) {
+            host_log("TRAINING_CHECK FAIL snapshot: punish info phases=0x%x in_order=%d jab_risky=%d punishes=%u counters=%u", ph_seen,
+                     ph_order, ph_risky, pun.sides[0].punish_count, pun.sides[0].counter_hit_count);
+            return 1;
+        }
     }
 
     for (f = 0; f < 90 && !(api->side_idle(0) && api->side_idle(1)); f++) {

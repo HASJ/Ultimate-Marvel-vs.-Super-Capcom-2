@@ -255,6 +255,7 @@ const HOST_ENV_ROW host_env_rows[] = {
     ROW("MVC2_GRAV_TRACE", BOOL, NOT0, GAME, 0, "logs the counter tag's gravity and wait lines, and the tag freeze, portrait and control lines of the counter tag and the super tag (src/pl_tag.c, pl_team.c, shl2c_03.c)"),
     ROW("MVC2_GUARD_TRACE", BOOL, NOT0, GAME, TS, "logs the guard's lines (src/pl_main.c)"),
     ROW("MVC2_PB_TRACE", BOOL, NOT0, GAME, 0, "logs a PUSHBLOCK line when a pushblock starts (src/pl_pbgc.c)"),
+    ROW("MVC2_PUNISH_TRACE", BOOL, NOT0, GAME, 0, "logs a PUNISH line for the first hit of each combo: punish, counter hit or neither, and the phase of the fighter hit (src/pl_punish.c)"),
     ROW("MVC2_HOP_TRACE", BOOL, NOT0, GAME, TS, "logs a hop line a frame (src/pl_sub.c): the jump measurement"),
     ROW("MVC2_KEN_DASH_TRACE", BOOL, NOT0, GAME, TS, "logs KENDASH lines (src/s_pl27.c)"),
     ROW("MVC2_READY_TRACE", BOOL, NOT0, GAME, 0, "logs the round's ready lines (src/s_play.c)"),

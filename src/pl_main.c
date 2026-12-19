@@ -11,6 +11,7 @@
 #include "pl_act.h"
 #include "pl_bounce.h"
 #include "pl_pds.h"
+#include "pl_punish.h"
 #include "pl03_def.h"
 
 extern Uint8 pl_nml_atck_ck( PLAYER_WORK *pl_w );
@@ -335,6 +336,7 @@ static void pl_move_fight( PLAYER_WORK *pl_w )
 	if( pl_w->delay_timer && --pl_w->delay_timer <= 0 ) pl_w->delay_flag = 0 ;
 	if( pl_w->cancel_timer > 0 ) pl_w->cancel_timer -- ;
 	pl_jmp[pl_w->routine_1]( pl_w ) ;
+	pl_punish_tick( pl_w ) ;	/* the recovery's length so far, for the punish (not in a hit stop: it jumped over this) */
 	if( pl_w->wall_ng_timer ) pl_w->wall_ng_timer -- ;
 	if( pl_w->wall_wide_timer ) pl_w->wall_wide_timer -- ;
 	if( pl_w->target_w->fly_screen_flag ) goto armor ;

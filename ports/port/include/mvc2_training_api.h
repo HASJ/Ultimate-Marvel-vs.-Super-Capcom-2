@@ -15,7 +15,7 @@
        history in the thunk text of tools/c/cmd/gen_patch_api.c) and a row of the table in patch_dll.c;
      - an exe older than the patch it loads cannot be protected by anything in the exe: the patch's get_snapshot
        writes its own size into the caller's buffer, so this rule is the only protection. */
-#define MVC2_PATCH_ABI 14
+#define MVC2_PATCH_ABI 15
 
 #define MVC2_TRAINING_OFF   0   /* not training mode's play scene */
 #define MVC2_TRAINING_MODE  1   /* training mode: select, loading, intro, native pause */
@@ -177,6 +177,58 @@ typedef struct MVC2_TR_DUMMY_INFO {
 } MVC2_TR_DUMMY_INFO;
 
 _Static_assert(sizeof(MVC2_TR_DUMMY_INFO) == 148, "MVC2_TR_DUMMY_INFO never changes (see the layout rule above)");
+
+/* ABI 15: the punish and the phase of each fighter's own attack (get_punish_info; src/pl_punish.c). A new entry with its own
+   structs, as the layout rule asks: the snapshot above is unchanged. Never changes. */
+enum {
+    MVC2_TR_PHASE_NONE = 0,     /* not in an attack of its own (the point's normals, specials, hyper combos, command normals and assist call) */
+    MVC2_TR_PHASE_STARTUP = 1,  /* before the attack's first box: a hit now is a counter hit */
+    MVC2_TR_PHASE_ACTIVE = 2,   /* first attack box to the last frame that can hit, the gaps of a multi-hit move included: a counter hit */
+    MVC2_TR_PHASE_RECOVERY = 3  /* after the last frame that can hit, whiffed or guarded: a hit that starts a combo now is a punish */
+};
+enum {
+    MVC2_TR_INV_STRIKE = 1,     /* MVC2_TR_PUNISH_FIGHTER.invincible: no hurt box now, nothing can hit it */
+    MVC2_TR_INV_NO_THROW = 2    /* no live catch box now, no throw can take it */
+};
+#define MVC2_TR_INV_UNKNOWN 255 /* invuln_left: invincible and the frames left cannot be told */
+#define MVC2_TR_RISKY_MIN 20    /* a move is risky from this many frames of recovery (PUNISH_RISKY_MIN, include/pl_punish.h) */
+
+typedef struct MVC2_TR_PUNISH_FIGHTER {
+    unsigned char  phase;           /* MVC2_TR_PHASE_* */
+    unsigned char  risky;           /* 1 when the move under way has MVC2_TR_RISKY_MIN frames of recovery or more (its animation's frames after the last that can hit, or the recovery's length so far if more); 0 in no phase */
+    unsigned char  invincible;      /* MVC2_TR_INV_* bits */
+    unsigned char  invuln_left;     /* frames of MVC2_TR_INV_STRIKE left (from the animation's frames without a body box, a PBGC or a throw's protection), 0 when it is off, MVC2_TR_INV_UNKNOWN when its end cannot be told */
+    unsigned short recovery_elapsed;/* frames the recovery has lasted, this one included (not counting hit stop); 0 outside it */
+    unsigned short recovery_left;   /* frames the animation has left (a lower bound: a move whose code holds a frame longer lasts more); 0 outside the recovery */
+    unsigned short recovery_total;  /* the recovery's length so far: the animation's own, or elapsed + left when that is more; 0 in no phase */
+    unsigned short reserved;
+} MVC2_TR_PUNISH_FIGHTER;
+
+typedef struct MVC2_TR_PUNISH_SIDE {
+    unsigned short punish_count;        /* punishes this side has landed since the round (or the training restart) started */
+    unsigned short counter_hit_count;   /* counter hits it has landed (the first hit of a combo on a fighter in its startup or active frames) */
+    unsigned int   punish_frame;        /* frame_counter at the latest punish, 0 none */
+    unsigned int   counter_frame;       /* and at the latest counter hit */
+    unsigned short last_recovery_left;  /* the punished fighter's recovery_left, recovery_total and risky when the latest punish landed, who it was (work_no), its act_st and its anim_no */
+    unsigned short last_recovery_total;
+    unsigned char  last_risky;
+    unsigned char  last_victim;
+    unsigned char  last_act_st;
+    unsigned char  reserved0;
+    unsigned short last_anim_no;
+    unsigned short reserved1;
+} MVC2_TR_PUNISH_SIDE;
+
+typedef struct MVC2_TR_PUNISH_INFO {
+    unsigned int   size;            /* the bytes the patch filled (at most the caller's cap), 0 when no fight is live */
+    unsigned int   frame_counter;   /* as the snapshot's */
+    MVC2_TR_PUNISH_SIDE    sides[2];     /* by the side that hit */
+    MVC2_TR_PUNISH_FIGHTER fighters[6];  /* by work_no, as the snapshot's */
+} MVC2_TR_PUNISH_INFO;
+
+_Static_assert(sizeof(MVC2_TR_PUNISH_FIGHTER) == 12, "MVC2_TR_PUNISH_FIGHTER never changes");
+_Static_assert(sizeof(MVC2_TR_PUNISH_SIDE) == 24, "MVC2_TR_PUNISH_SIDE never changes");
+_Static_assert(sizeof(MVC2_TR_PUNISH_INFO) == 128, "MVC2_TR_PUNISH_INFO never changes");
 
 typedef enum MVC2_TR_CHAR_STATE {
     MVC2_CS_RUBY_BUFF = 1,             /* a = 0 none / 1..4 buff type; b = timer/level */
@@ -379,6 +431,11 @@ typedef struct MVC2_TRAINING_API {
        bytes of the blob's tail goes to *tail_count when it is not NULL. Each row says how many values a setting takes
        and its default, so the host keeps no copy of them. An older patch has no such entry (NULL: the host's own numbers). */
     int (*settings_table)(MVC2_TR_SETTING* out, int cap, int* tail_count);
+    /* ABI 15: the punish counts of each side and the phase, recovery, invincibility and risk of each fighter (MVC2_TR_PUNISH_INFO).
+       Fills at most cap bytes of out (a caller of an older struct passes its size) and sets out->size to the bytes written;
+       returns 1 while a fight is live (as get_snapshot: VS_FIGHT, and VS_READY once MVC2_CS_READY_SNAPSHOT is set), else 0
+       with out cleared. Works in a versus fight too. An older patch has no such entry (NULL: no punish data). */
+    int (*get_punish_info)(MVC2_TR_PUNISH_INFO* out, int cap);
 } MVC2_TRAINING_API;
 
 enum { MVC2_TR_JUKEBOX_SONGS = 10 };

@@ -10,6 +10,7 @@
 #include "pl_act.h"
 #include "pl_pds.h"
 #include "pl_mod.h"
+#include "pl_punish.h"
 #include "pl1e_def.h"
 
 static void jump_ret_set( PLAYER_WORK *pl_w );
@@ -793,6 +794,7 @@ PLAYER_WORK *pl_tbl_catch_ck( PLAYER_WORK *pl_w )
 /****************************************************************/
 void pl_catch_set( PLAYER_WORK *pl_w, PLAYER_WORK *em )
 {
+	pl_punish_hit( em, pl_w ) ;	/* a throw that starts a combo on a fighter in the recovery of its own attack is a punish */
 	pl_w->catch_w = em ;
 	pl_w->catch_pair.w = em ;
 	em->catch_w = pl_w ;
@@ -826,6 +828,7 @@ void pl_catch_set( PLAYER_WORK *pl_w, PLAYER_WORK *em )
 /****************************************************************/
 void pl_sp_catch_set( PLAYER_WORK *pl_w, PLAYER_WORK *em_w )
 {
+	pl_punish_hit( em_w, pl_w ) ;
 	pl_w->catch_w = em_w ;
 	pl_w->catch_pair.w = em_w ;
 	em_w->catch_w = pl_w ;
@@ -858,6 +861,8 @@ void pl_sp_catch_set( PLAYER_WORK *pl_w, PLAYER_WORK *em_w )
 void pl_ef_catch_set( PLAYER_WORK *pl_w, PLAYER_WORK *em_w )
 {
 	PLAYER_WORK *ew = &pl_work[pl_w->work_no] ;
+
+	pl_punish_hit( em_w, pl_w ) ;
 
 	ew->catch_pair.w = em_w ;
 	ew->catch_w = em_w ;

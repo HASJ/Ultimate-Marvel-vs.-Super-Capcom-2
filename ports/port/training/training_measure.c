@@ -658,6 +658,21 @@ void tm_tick(uint32_t p1_bits) {
             fprintf(tm_trace_out(), "P2 k=%d r1=%d r2=%d dm=%d st=%d act=%d vit=%d x=%.1f y=%.1f anim=%04x gb=%d wb=%d hs=%d at=%d gt=%d g1=%d\n", g_tm.probe_k, p2->routine_1,
                     d2->routine_2, d2->dm_no, d2->pl_stance, p2->act_st, p2->vital, p2->x, p2->y, (unsigned)p2->anim_no, p2->gb_used, p2->wb_used,
                     p2->in_hitstop, d2->can_air_tech, d2->can_ground_tech, g_tm.snap.sides[0].gauge_level * 144 + g_tm.snap.sides[0].gauge);
+            if (g_tm.api->get_punish_info != NULL) {
+                /* the punish info (ABI 15): each point's phase, recovery frames (elapsed+left of total), risk and invincibility (frames left), and
+                   the punishes and counter hits of each side */
+                MVC2_TR_PUNISH_INFO pi;
+                if (g_tm.api->get_punish_info(&pi, (int)sizeof pi)) {
+                    const MVC2_TR_PUNISH_FIGHTER* a = &pi.fighters[g_tm.p1_wn];
+                    const MVC2_TR_PUNISH_FIGHTER* b = &pi.fighters[g_tm.p2_wn];
+                    fprintf(tm_trace_out(),
+                            "PUN k=%d p1[ph=%d rec=%d+%d/%d risky=%d inv=%d/%d] p2[ph=%d rec=%d+%d/%d risky=%d inv=%d/%d] punish=%d/%d counter=%d/%d\n",
+                            g_tm.probe_k, a->phase, a->recovery_elapsed, a->recovery_left, a->recovery_total, a->risky, a->invincible,
+                            a->invuln_left, b->phase, b->recovery_elapsed, b->recovery_left, b->recovery_total, b->risky, b->invincible,
+                            b->invuln_left, pi.sides[0].punish_count, pi.sides[1].punish_count, pi.sides[0].counter_hit_count,
+                            pi.sides[1].counter_hit_count);
+                }
+            }
             if (g_tm.watch_on) {
                 /* MVC2_MEASURE_WATCH: the chosen fields of the works and the globals, read now, one line after the P2 line */
                 fprintf(tm_trace_out(), "W k=%d%s\n", g_tm.probe_k, tm_watch_text());

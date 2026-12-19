@@ -247,6 +247,15 @@ New fields of a hit row (`include/pl_data.h`), set in the move editor. Both are 
   - A projectile that overlaps the shot for many frames is one collision: the shot keeps the pool slot and `ef_no` of the one it took (in `unk_1c4`, `include/pl_work.h`), and `hit_ck_side` does not test that pair again (`shot_clash_done`, `src/hit.c`), so the other projectile is struck, and struck back, once, as when the shot ended
   - What the other projectile does is unchanged, the rules of its own routine: Magneto's EM Disruptor spark ends when it touches a shot, a Hadouken ends at a clash
 
+## Punish
+
+- [x] PUNISH: a hit that starts a combo on a point fighter who is in the recovery of his own attack puts the word PUNISH on the front words, on the hitter's side, where the combo count and the other words go, and counts a punish for the hitter's side (`pl_punish_hit`, `src/pl_punish.c`; the word is `ef12_ck_punish`, `src/ef12.c`)
+  - [x] The recovery is the frames after the attack's last frame that can hit, read from the animation's own frame data (`pl_punish_phase`, `src/pl_punish.c`), so it counts a whiff and a guarded move alike. The point's normals, command normals, specials, hyper combos and assist calls count; the landing after an air attack and a throw that whiffed do not
+  - [x] Only the first hit of a combo counts: the defender is not in hit stun and the hitter has no combo yet. Later hits of the combo, and a hit on a fighter who is standing, walking, crouching or guarding, are not punishes. A throw that catches him counts as a hit (`pl_catch_set`, `pl_sp_catch_set`, `pl_ef_catch_set`, `src/pl_act.c`)
+  - [x] A hit on a fighter in the startup or the active frames of his attack is a counter hit. It is counted per side and given to the host (`get_punish_info`), with no word on screen. A hit is never both
+  - [x] A fighter's move phase (none, startup, active, recovery), the recovery's frames so far and left, whether he is invincible and for how long, and whether the move under way is risky (a recovery of 20 frames or more, `PUNISH_RISKY_MIN`, `include/pl_punish.h`: Ken's jab is 8, his standing HP 16, his Shoryuken 21 to 27) are read by the host in the training API's `get_punish_info`
+  - Limits: a move whose recovery is a later animation reads as not risky until the recovery starts (Tatsumaki); the frames left are a lower bound, as a routine can hold a frame longer; a fighter who throws a shot reads startup and then recovery, never active, as the shot is the attacker
+
 ## Planned
 
 - The open system changes are in the roadmap

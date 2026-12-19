@@ -5,6 +5,7 @@
 #include "pl_mod.h"
 #include "pl_bounce.h"
 #include "pl_pds.h"
+#include "pl_punish.h"
 
 /****************************************************************/
 /*			The round starts, or training restarts				*/
@@ -16,6 +17,7 @@ void pl_mod_round_reset( void )
 	pl_pds_reset_all() ;
 	pl_counter_tag_reset_all() ;
 	pl_tag_pre_fight_clear() ;
+	pl_punish_reset_all() ;
 }
 
 /****************************************************************/

@@ -9,6 +9,7 @@
 #include "player.h"
 #include "pl_bounce.h"
 #include "pl_pds.h"
+#include "pl_punish.h"
 #include <stddef.h>
 #include <stdint.h>
 #include "pl05_def.h"
@@ -2536,6 +2537,55 @@ static int dc_training_settings_table( MVC2_TR_SETTING *out, int cap, int *tail_
 	return TRAINING_SETTING_COUNT ;
 }
 
+/* ABI 15: the punish counts of each side and the phase, recovery, invincibility and risk of each fighter (src/pl_punish.c).
+   Fills at most cap bytes; live when get_snapshot is. */
+static int dc_training_get_punish_info( MVC2_TR_PUNISH_INFO *out, int cap )
+{
+	MVC2_TR_PUNISH_INFO info ;
+	unsigned char *src = ( unsigned char * )&info, *dst = ( unsigned char * )out ;
+	int i, n ;
+
+	if( out == NULL || cap <= 0 ) return 0 ;
+	for( i = 0 ; i < cap && i < ( int )sizeof( *out ) ; i ++ ) dst[i] = 0 ;
+	memset( &info, 0, sizeof( info ) ) ;
+	if( Sys == NULL || Sys->r_no_2 != 2 ) return 0 ;
+	if( vs_sys_work.vs_st != VS_FIGHT && !( tr_ready_snapshot && vs_sys_work.vs_st == VS_READY ) ) return 0 ;
+	info.frame_counter = ( unsigned int )Sys->game_timer0 ;
+	for( i = 0 ; i < 2 ; i ++ ){
+		PUNISH_SIDE ps ;
+		MVC2_TR_PUNISH_SIDE *sd = &info.sides[i] ;
+
+		pl_punish_side_get( ( Uint8 )i, &ps ) ;
+		sd->punish_count = ps.punish_cnt ;
+		sd->counter_hit_count = ps.counter_cnt ;
+		sd->punish_frame = ps.punish_frame ;
+		sd->counter_frame = ps.counter_frame ;
+		sd->last_recovery_left = ps.last_left ;
+		sd->last_recovery_total = ps.last_total ;
+		sd->last_risky = ps.last_risky ;
+		sd->last_victim = ps.last_victim ;
+		sd->last_act_st = ps.last_act ;
+		sd->last_anim_no = ps.last_anim ;
+	}
+	for( i = 0 ; i < 6 ; i ++ ){
+		PUNISH_FIGHTER pf ;
+		MVC2_TR_PUNISH_FIGHTER *f = &info.fighters[i] ;
+
+		pl_punish_fighter_get( &pl_work[i], &pf ) ;
+		f->phase = pf.phase ;
+		f->risky = pf.risky ;
+		f->invincible = pf.invincible ;
+		f->invuln_left = pf.invuln_left ;
+		f->recovery_elapsed = pf.rec_elapsed ;
+		f->recovery_left = pf.rec_left ;
+		f->recovery_total = pf.rec_total ;
+	}
+	n = cap < ( int )sizeof( info ) ? cap : ( int )sizeof( info ) ;
+	info.size = ( unsigned int )n ;
+	for( i = 0 ; i < n ; i ++ ) dst[i] = src[i] ;
+	return 1 ;
+}
+
 const MVC2_TRAINING_API dc_training_api = {
 	dc_training_state,
 	dc_training_get_points,
@@ -2561,6 +2611,7 @@ const MVC2_TRAINING_API dc_training_api = {
 	dc_training_reload_char,
 	dc_training_sizes,
 	dc_training_settings_table,
+	dc_training_get_punish_info,
 } ;
 #endif
 #endif

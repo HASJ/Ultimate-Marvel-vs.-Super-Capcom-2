@@ -1,9 +1,10 @@
 /* The fight's front words (work kind 12): one work for each side, which flies in a word when its
-   player hits first, lands a long combo (the hits, with its bonus), recovers or runs low on vital,
-   and counts the hits as the combo goes on. */
+   player hits first, lands a long combo (the hits, with its bonus), recovers, runs low on vital or
+   punishes a fighter's recovery (the mod's PUNISH, word 15), and counts the hits as the combo goes on. */
 #include "player.h"
 #include "pl_pds.h"
 #include "pl_pbgc.h"
+#include "pl_punish.h"
 #include "ef12_bar.h"
 #include "nl.h"
 
@@ -164,18 +165,25 @@ static EF12_CHR ef12_msg14_chr[] = {
 	{ 1, -1, 0, 29, 3.3900003f }, { 1, -1, 0, 14, 3.13f }, { 1, -1, 0, 27, 3.0200005f }, { -1, -1, 0, 0, 0.0f },
 } ;
 
+/* PUNISH (the mod's, word 15: pl_punish_hit, src/pl_punish.c): the letters' steps are those of the words with the same
+   neighbours (COUNTER's U to N, TECH HIT's I to T) */
+static EF12_CHR ef12_msg15_chr[] = {
+	{ 3, -1, 0, 25, 1.5f }, { 3, -1, 0, 30, 3.45f }, { 3, -1, 0, 23, 3.5f }, { 3, -1, 0, 18, 3.4f },
+	{ 3, -1, 0, 28, 2.75f }, { 3, -1, 0, 17, 3.3f }, { -1, -1, 0, 0, 0.0f },
+} ;
+
 /* each word's objects */
 static EF12_CHR *ef12_chr_tbl[16] = {
 	ef12_msg0_chr, ef12_msg1_chr, ef12_msg2_chr, ef12_msg3_chr,
 	ef12_msg4_chr, ef12_msg5_chr, ef12_msg6_chr, ef12_msg7_chr,
 	ef12_msg8_chr, ef12_msg9_chr, ef12_msg10_chr, ef12_msg11_chr,
-	ef12_msg12_chr, ef12_msg13_chr, ef12_msg14_chr, ef12_msg0_chr,
+	ef12_msg12_chr, ef12_msg13_chr, ef12_msg14_chr, ef12_msg15_chr,
 } ;
 
 /* where a word on the second side stops short of the edge, and the sound each word asks for */
 static Float ef12_x_tbl[16] = {
 	37.0f, 24.5f, 23.5f, 20.0f, 14.0f, 16.0f, 28.5f, 31.5f,
-	27.5f, 31.0f, 32.5f, 30.5f, 19.5f, 9.0f, 24.0f, 0.0f,
+	27.5f, 31.0f, 32.5f, 30.5f, 19.5f, 9.0f, 24.0f, 19.5f,
 } ;
 static Uint8 ef12_se_tbl[16] = { 0, 0, 0, 0, 17, 19, 18, 20, 21, 23, 0, 0, 0, 16, 22, 0 } ;
 
@@ -207,6 +215,7 @@ static int ef12_ck_end( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 static int ef12_ck_act( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 static int ef12_ck_wait( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 static int ef12_ck_vital( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
+static int ef12_ck_punish( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 static int ef12_hits_get( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 static void ef12_fly( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 static void ef12_chr_clr( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
@@ -297,6 +306,7 @@ static void ef12_run( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 		pl_w->vcounter_msg_timer = 0 ;
 	}
 	if( EF12_WAIT( ew ) ) EF12_WAIT( ew ) -- ;
+	ef12_ck_punish( ew, pl_w ) ;
 	ef12_type_jmp[ew->type]( ew, pl_w ) ;
 }
 
@@ -650,6 +660,22 @@ static int ef12_ck_vital( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	ew->timer0 = 0 ;
 	ew->type = 3 ;
 	na_req( 15 ) ;
+	return 0 ;
+}
+
+/*==============================================================*/
+/*			A punish of the player's (pl_punish_hit): the word	*/
+/*			PUNISH, in place of what is showing (not once the	*/
+/*			round is over)										*/
+/*==============================================================*/
+static int ef12_ck_punish( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
+{
+	if( ew->type == 5 || vs_sys_work.vs_st != VS_FIGHT ) return 1 ;
+	if( !pl_punish_msg_take( ew->pl_no ) ) return 1 ;
+	EF12_KIND( ew ) = 15 ;
+	ew->routine_1 = 0 ;
+	ew->timer0 = 0 ;
+	ew->type = 3 ;
 	return 0 ;
 }
 
