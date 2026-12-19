@@ -1,8 +1,9 @@
 /* The fight's gauges: each player's vital gauge, the two sides' marks, the timed power-up's gauge
    and the team mark. Each piece is a work of list 11. */
 #include "player.h"
+#include "pl_tag.h"
 
-/* the colour of each of a bar's four corners, for each character colour */
+/* the colour of each of a bar's four corners, for each assist type */
 static Uint32 gauge_vtx_col_tbl[3][4] = {
 	{ 0xFFFF40FF, 0xFFFFFF00, 0xFFFF40FF, 0xFFFFFF00 },
 	{ 0xFF00FF00, 0xFFFFFF00, 0xFF00FF00, 0xFFFFFF00 },
@@ -222,6 +223,7 @@ static void gauge_set( int no )
 	if( ( ew = work_get( 0, CHAIN_PIT, LIST_END ) ) ){
 		ew->disp_flag = 1 ;
 		ew->jmp_addr = gauge_main ;
+		ew->routine_2 = ew->routine_3 = 0 ;
 		obj_no = 61 ;
 		if( no & 1 ) obj_no = 70 ;
 		ew->obj = obj_dm00->obj[obj_no] ;
@@ -250,15 +252,45 @@ static void gauge_set( int no )
 	}
 }
 
-/*==============================================================*/
-/*			The yellow bar of the gauge, as long as the			*/
-/*			player's vital										*/
-/*==============================================================*/
+/* Each frame work keeps the paint level in routine_2 and the called type in
+   routine_3. The fill work keeps the original selection in dir. */
+#define GAUGE_PAINT_MAX 32
+#define GAUGE_PAINT_IN 2
+
+static Uint32 gauge_paint( PLAYER_WORK *frame, Uint32 base )
+{
+	int paint = frame->routine_2 ;
+	Uint32 tint, col = 0xff000000 ;
+	int shift ;
+
+	if( !paint ) return base ;
+	tint = gauge_vtx_col_tbl[frame->routine_3][0] ;
+	if( paint == GAUGE_PAINT_MAX ) return tint ;
+	for( shift = 0 ; shift < 24 ; shift += 8 ){
+		int a = ( base >> shift ) & 255 ;
+		int b = ( tint >> shift ) & 255 ;
+		int channel = ( a * ( GAUGE_PAINT_MAX - paint ) + b * paint ) / GAUGE_PAINT_MAX ;
+		col |= ( Uint32 )channel << shift ;
+	}
+	return col ;
+}
+
+static void vital_bar_col( PLAYER_WORK *bar )
+{
+	int i ;
+
+	obj_uv_begin( bar->obj, bar->obj ) ;
+	for( i = 0 ; i < 4 ; i ++ ){
+		Uint32 col = gauge_paint( bar->ef_w, gauge_vtx_col_tbl[bar->dir][i] ) ;
+		obj_uv_next() ;
+		obj_uv_col_put( &col ) ;
+	}
+}
+
+/* The fill has its own model for each fighter, unlike the shared metal frame. */
 static void vital_bar_set( PLAYER_WORK *gw, int no )
 {
 	PLAYER_WORK *ew ;
-	Uint32 *col ;
-	int i ;
 
 	if( ( ew = work_get( 0, CHAIN_PIT, LIST_END ) ) ){
 		ew->disp_flag = 1 ;
@@ -273,12 +305,8 @@ static void vital_bar_set( PLAYER_WORK *gw, int no )
 		ew->timer1 = pl_work[no].vital_new ;
 		ew->master_w = &pl_work[no] ;
 		ew->ef_w = gw ;
-		obj_uv_begin( ew->obj, ew->obj ) ;
-		col = gauge_vtx_col_tbl[pl_work[no].pl_personal] ;
-		for( i = 0 ; i < 4 ; i ++ ){
-			obj_uv_next() ;
-			obj_uv_col_put( col ++ ) ;
-		}
+		ew->dir = pl_work[no].pl_personal ;
+		vital_bar_col( ew ) ;
 	}
 }
 
@@ -536,24 +564,25 @@ static void gauge_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	}
 }
 
-/*==============================================================*/
-/*			The frame's colour: white, or dimmed while the		*/
-/*			red part of the vital waits							*/
-/*==============================================================*/
+/* The frame's fade multiplies the metal texture, keeping its highlights. */
 static void gauge_col_set( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 {
-	FADE_COL *col ;
+	FADE_COL *col = pl_w->vital_red_wait ? &gauge_dim_col : &gauge_white_col ;
+	Uint32 tint ;
 
-	col = &gauge_white_col ;
-	ew->fade.r = col->r ;
-	ew->fade.g = col->g ;
-	ew->fade.b = col->b ;
-	if( pl_w->vital_red_wait ){
-		col = &gauge_dim_col ;
-		ew->fade.r = col->r ;
-		ew->fade.g = col->g ;
-		ew->fade.b = col->b ;
-	}
+	/* The frame follows the fighter through team changes. Keep the called type
+	   after an extra assist restores pl_personal. Departing points also use type 8. */
+	if( pl_w->be_flag && pl_w->team_no && pl_w->team_type == 8
+	 && !active_tag_out_pending[ew->type] && !counter_tag_out_pending[ew->type] ){
+		ew->routine_3 = pl_w->pl_personal ;
+		ew->routine_2 += GAUGE_PAINT_IN ;
+		if( ew->routine_2 > GAUGE_PAINT_MAX ) ew->routine_2 = GAUGE_PAINT_MAX ;
+	} else if( ew->routine_2 ) ew->routine_2 -- ;
+
+	tint = gauge_paint( ew, 0xffffffff ) ;
+	ew->fade.r = col->r * ( ( tint >> 16 ) & 255 ) / 255.0f ;
+	ew->fade.g = col->g * ( ( tint >> 8 ) & 255 ) / 255.0f ;
+	ew->fade.b = col->b * ( tint & 255 ) / 255.0f ;
 	if( ew->timer0 != pl_w->vital_red_wait ){
 		if( !pl_w->vital_red_wait && pl_w->team_no ) team_mark_set( pl_w ) ;
 	}
@@ -588,11 +617,20 @@ static void gauge_disp( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 }
 
 /*==============================================================*/
+/* Only the frame takes the metallic tint. Keep the inherited opacity and
+   recovery dimming on the portrait, recoverable health and vertex-coloured fill. */
+static void gauge_child_fade( PLAYER_WORK *ew )
+{
+	ew->fade = ew->master_w->vital_red_wait ? gauge_dim_col : gauge_white_col ;
+	ew->fade.trnsl = ew->ef_w->fade.trnsl ;
+}
+
 static void vital_bar_main( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *pl_w ;
 
-	ew->fade = ew->ef_w->fade ;
+	gauge_child_fade( ew ) ;
+	vital_bar_col( ew ) ;
 	pl_w = ew->master_w ;
 	ew->scale.x = ( Float )pl_w->vital_new / ( Float )VITAL_MAX ;
 	if( ew->timer1 < pl_w->vital_new && pl_w->team_no ) vital_flash_set( ew, pl_w ) ;
@@ -630,7 +668,7 @@ static void gauge_mark_main( PLAYER_WORK *ew )
 static void gauge_icon_main( PLAYER_WORK *ew )
 {
 	ew->disp_flag = ew->ef_w->disp_flag ;
-	ew->fade = ew->ef_w->fade ;
+	gauge_child_fade( ew ) ;
 }
 
 /*==============================================================*/
@@ -675,7 +713,7 @@ static void vital_red_main( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *pl_w ;
 
-	ew->fade = ew->ef_w->fade ;
+	gauge_child_fade( ew ) ;
 	pl_w = ew->master_w ;
 	ew->scale.x = ( Float )pl_w->vital_red / ( Float )VITAL_MAX ;
 }
