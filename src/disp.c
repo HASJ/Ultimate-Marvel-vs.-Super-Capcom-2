@@ -4,6 +4,7 @@
 #include "pl2d_def.h"
 #include "char_tbl.h"
 
+extern int gauge_bloom_draw( PLAYER_WORK *bar ) ;
 extern void ef12_disp( PLAYER_WORK *w ) ;
 extern void scr_matrix_set( void ) ;	/* the camera for the stage */
 extern void scr_far_matrix_set( void ) ;	/* the camera for the far stage */
@@ -178,7 +179,9 @@ static void obj_disp( PLAYER_WORK *w, Uint8 list )
 			if( list == 11 || list == 13 ) nlObjPutTrnsl( w->obj, w->fade.trnsl ) ;
 			else nlObjPutUseViewMatrixTrnsl( w->obj, w->fade.trnsl ) ;
 		} else {
-			if( list == 11 || list == 13 ) nlObjPut( w->obj ) ;
+			if( list == 11 || list == 13 ){
+				if( list != 11 || !gauge_bloom_draw( w ) ) nlObjPut( w->obj ) ;
+			}
 			else nlObjPutUseViewMatrix( w->obj ) ;
 		}
 	}

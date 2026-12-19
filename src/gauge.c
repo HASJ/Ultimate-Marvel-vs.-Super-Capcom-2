@@ -223,7 +223,7 @@ static void gauge_set( int no )
 	if( ( ew = work_get( 0, CHAIN_PIT, LIST_END ) ) ){
 		ew->disp_flag = 1 ;
 		ew->jmp_addr = gauge_main ;
-		ew->routine_2 = ew->routine_3 = 0 ;
+		ew->routine_1 = ew->routine_2 = ew->routine_3 = 0 ;
 		obj_no = 61 ;
 		if( no & 1 ) obj_no = 70 ;
 		ew->obj = obj_dm00->obj[obj_no] ;
@@ -252,19 +252,18 @@ static void gauge_set( int no )
 	}
 }
 
-/* Each frame work keeps the paint level in routine_2 and the called type in
-   routine_3. The fill work keeps the original selection in dir. */
+/* Frame: routine_1 is spread age, routine_2 opacity, routine_3 called type,
+   dir the drop seed. Fill: dir is the original selection. */
 #define GAUGE_PAINT_MAX 32
-#define GAUGE_PAINT_IN 2
+#define GAUGE_SPREAD 32
+#define GAUGE_RIM_DELAY 5
 
-static Uint32 gauge_paint( PLAYER_WORK *frame, Uint32 base )
+static Uint32 gauge_mix( Uint32 base, Uint32 tint, int paint )
 {
-	int paint = frame->routine_2 ;
-	Uint32 tint, col = 0xff000000 ;
+	Uint32 col = 0xff000000 ;
 	int shift ;
 
 	if( !paint ) return base ;
-	tint = gauge_vtx_col_tbl[frame->routine_3][0] ;
 	if( paint == GAUGE_PAINT_MAX ) return tint ;
 	for( shift = 0 ; shift < 24 ; shift += 8 ){
 		int a = ( base >> shift ) & 255 ;
@@ -281,7 +280,9 @@ static void vital_bar_col( PLAYER_WORK *bar )
 
 	obj_uv_begin( bar->obj, bar->obj ) ;
 	for( i = 0 ; i < 4 ; i ++ ){
-		Uint32 col = gauge_paint( bar->ef_w, gauge_vtx_col_tbl[bar->dir][i] ) ;
+		PLAYER_WORK *frame = bar->ef_w ;
+		Uint32 col = gauge_mix( gauge_vtx_col_tbl[bar->dir][i],
+			gauge_vtx_col_tbl[frame->routine_3][0], frame->routine_2 ) ;
 		obj_uv_next() ;
 		obj_uv_col_put( &col ) ;
 	}
@@ -564,6 +565,78 @@ static void gauge_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	}
 }
 
+/* The stock four corners cannot carry a spot in the interior. During the
+   bloom only, draw the same untextured fill as short Gouraud strips. The
+   bar's own matrix scales the drop with remaining health on either side. */
+#define PAINT_COLS 64
+#define PAINT_ROWS 6
+
+static Uint32 gauge_coord( Float f )
+{
+	union { Float f ; Uint32 u ; } bits ;
+	bits.f = f ;
+	return bits.u ;
+}
+
+static int gauge_drop( PLAYER_WORK *frame, Float x, Float y )
+{
+	Float cx = 0.08f + 0.84f * ( frame->dir & 63 ) / 63.0f ;
+	Float cy = 0.32f + 0.12f * ( frame->dir >> 6 ) ;
+	Float t = ( Float )frame->routine_1 / GAUGE_SPREAD ;
+	Float dx = x - cx, dy = y - cy ;
+	Float reach = cx > 0.5f ? cx : 1.0f - cx ;
+	Float radius = 0.008f + t * ( 0.28f + 0.72f * t ) * ( reach + 0.15f ) ;
+	Float soft = 0.012f + t * 0.11f ;
+	Float d, a ;
+
+	/* Two travelling ripples break up the soft edge as the pigment fans out. */
+	dx += t * ( 1.0f - t ) * ( 0.155f * nlSin( ( int )( y * 57000 + x * 97000 + t * 81000 ) )
+		+ 0.095f * nlSin( ( int )( y * 119000 - x * 153000 - t * 53000 ) ) ) ;
+	d = dx * dx + dy * dy * 0.008f ;
+	a = ( ( radius + soft ) * ( radius + soft ) - d ) / ( 4.0f * radius * soft ) ;
+	if( a <= 0.0f ) return 0 ;
+	if( a >= 1.0f ) return frame->routine_2 ;
+	return ( int )( frame->routine_2 * a * a * ( 3.0f - 2.0f * a ) + 0.5f ) ;
+}
+
+int gauge_bloom_draw( PLAYER_WORK *bar )
+{
+	PLAYER_WORK *frame ;
+	Uint32 model[28 + 16 * ( PAINT_COLS + 1 ) + 1] ;
+	Uint32 *base, tint ;
+	int i, j, k ;
+
+	if( bar->jmp_addr != vital_bar_main ) return 0 ;
+	frame = bar->ef_w ;
+	if( !frame->routine_2 || frame->routine_1 >= GAUGE_SPREAD ) return 0 ;
+	base = gauge_vtx_col_tbl[bar->dir] ;
+	tint = gauge_vtx_col_tbl[frame->routine_3][0] ;
+	/* Keep the model and material headers, replacing only the primitive.
+	   Each strip has two header words and two eight-word vertices per column. */
+	for( i = 0 ; i < 26 ; i ++ ) model[i] = ( ( Uint32 * )bar->obj )[i] ;
+	model[25] = ( 2 + 16 * ( PAINT_COLS + 1 ) ) * 4 ;
+	model[26] = 0x40 ;
+	model[27] = 2 * ( PAINT_COLS + 1 ) ;
+	for( j = 0 ; j < PAINT_ROWS ; j ++ ){
+		Uint32 *v = model + 28 ;
+		for( i = 0 ; i <= PAINT_COLS ; i ++ ){
+			Float x = ( Float )i / PAINT_COLS ;
+			Uint32 col = gauge_mix( base[0], base[1], i * GAUGE_PAINT_MAX / PAINT_COLS ) ;
+			for( k = 0 ; k < 2 ; k ++ ){
+				Float y = ( Float )( j + k ) / PAINT_ROWS ;
+				v[0] = gauge_coord( x * ( bar->pl_no ? 90.578f : -90.578f ) ) | 1u ;
+				v[1] = gauge_coord( ( y - 0.5f ) * 5.12f ) ;
+				v[2] = v[3] = v[5] = v[6] = v[7] = 0 ;
+				v[4] = gauge_mix( col, tint, gauge_drop( frame, x, y ) ) ;
+				v += 8 ;
+			}
+		}
+		*v = 0 ;
+		nlObjPut( ( Sint32 * )model ) ;
+	}
+	return 1 ;
+}
+
 /* The frame's fade multiplies the metal texture, keeping its highlights. */
 static void gauge_col_set( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 {
@@ -574,12 +647,24 @@ static void gauge_col_set( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	   after an extra assist restores pl_personal. Departing points also use type 8. */
 	if( pl_w->be_flag && pl_w->team_no && pl_w->team_type == 8
 	 && !active_tag_out_pending[ew->type] && !counter_tag_out_pending[ew->type] ){
-		ew->routine_3 = pl_w->pl_personal ;
-		ew->routine_2 += GAUGE_PAINT_IN ;
-		if( ew->routine_2 > GAUGE_PAINT_MAX ) ew->routine_2 = GAUGE_PAINT_MAX ;
+		if( !ew->routine_2 ){
+			/* A visual seed per call, without advancing the fight's random stream. */
+			Uint32 seed = ( ( Uint32 )Sys->game_timer0 + 97u * ew->type ) * 2654435761u ;
+			ew->dir = seed >> 24 ;
+			ew->routine_3 = pl_w->pl_personal ;
+			ew->routine_1 = 0 ;
+		}
+		if( ew->routine_1 < GAUGE_SPREAD ) ew->routine_1 ++ ;
+		ew->routine_2 = GAUGE_PAINT_MAX ;
 	} else if( ew->routine_2 ) ew->routine_2 -- ;
 
-	tint = gauge_paint( ew, 0xffffffff ) ;
+	/* The drop reaches the rim after the first few frames. On a very early
+	   tag, fade the existing bloom in place instead of completing the spread. */
+	{
+		int rim = ew->routine_1 > GAUGE_RIM_DELAY ? ew->routine_1 - GAUGE_RIM_DELAY : 0 ;
+		tint = gauge_mix( 0xffffffff, gauge_vtx_col_tbl[ew->routine_3][0],
+			ew->routine_2 * rim / ( GAUGE_SPREAD - GAUGE_RIM_DELAY ) ) ;
+	}
 	ew->fade.r = col->r * ( ( tint >> 16 ) & 255 ) / 255.0f ;
 	ew->fade.g = col->g * ( ( tint >> 8 ) & 255 ) / 255.0f ;
 	ew->fade.b = col->b * ( tint & 255 ) / 255.0f ;
