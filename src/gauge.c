@@ -2,6 +2,9 @@
    and the team mark. Each piece is a work of list 11. */
 #include "player.h"
 #include "pl_tag.h"
+#ifdef MVC2_FIGHT_HUD
+#include "fight_hud.h"
+#endif
 
 /* the colour of each of a bar's four corners, for each assist type */
 static Uint32 gauge_vtx_col_tbl[3][4] = {
@@ -531,6 +534,9 @@ static void gauge_in( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	if( ew->sub_type != team_no ){
 		ew->routine_0 ++ ;
 		ew->id = 32 ;
+#ifdef MVC2_FIGHT_HUD
+		ew->rot[0] = ew->sub_type ;
+#endif
 		ew->timer1 = 0 ;
 		if( ( ew->sub_type = team_no ) ) ew->timer1 |= 0x8000 ;
 		p = &gauge_pos_tbl[team_no * 2 + pl_w->pl_no] ;
@@ -874,6 +880,106 @@ end:
 	ew->disp_flag = 0 ;
 	Push_work( ew ) ;
 }
+
+#ifdef MVC2_FIGHT_HUD
+extern void bg_clock_main( PLAYER_WORK *ew ) ;
+extern void bg_clock_inf_main( PLAYER_WORK *ew ) ;
+extern void bg_lv_main( PLAYER_WORK *ew ) ;
+
+/* DM00 model 60 carries both surrounds. Only the clock material lies above
+   the origin. Copy complete groups for the retained half, leaving the shared
+   model intact. Its seven materials occupy less than 5 KiB. */
+static int hud_surround( PLAYER_WORK *ew, int meter, int clock )
+{
+	int model[1280], i, n = 6 ;
+	int *g = ew->obj ;
+
+	if( !meter && !clock ) return 0 ;
+	if( meter && clock ) return 1 ;
+	for( i = 0 ; i < 6 ; i ++ ) model[i] = g[i] ;
+	for( g += 6 ; *g ; g += 20 + g[19] / 4 ){
+		int words = 20 + g[19] / 4 ;
+		/* First vertex y, following the material and strip headers. */
+		if( ( ( Float * )g )[23] > 0.0f ? clock : meter ) continue ;
+		if( words <= 0 || words >= 1280 - n ) return 0 ;
+		for( i = 0 ; i < words ; i ++ ) model[n ++] = g[i] ;
+	}
+	model[n] = 0 ;
+	nlPushMatrix( 0 ) ;
+	nlLoadMatrix( &ew->obj_mtx ) ;
+	nlObjPutSetFadeColor( bright_work.rate[1], bright_work.rate[2], bright_work.rate[3] ) ;
+	nlObjPut( model ) ;
+	nlPopMatrix( 1 ) ;
+	return 1 ;
+}
+
+/* Map this fighter's own portrait and name to the new frame, including when
+   the gauge travels between slots. The type and drop follow the original HUD. */
+static void hud_fighter( PLAYER_WORK *ew, int style )
+{
+	PLAYER_WORK *pl = ew->master_w ;
+	HudLife life ;
+	Uint8 bloom[PAINT_ROWS + 1][PAINT_COLS + 1] ;
+	int x, y ;
+	int *icon = obj_dm00->obj[gauge_icon_obj_tbl[ew->type]] ;
+
+	life.style = style ;
+	life.side = ew->pl_no ;
+	life.slot = ew->sub_type ;
+	life.old_slot = ew->routine_0 ? ew->rot[0] : life.slot ;
+	life.move = ew->routine_0 ? ( 32 - ew->id ) / 32.0f : 1.0f ;
+	life.portrait = icon[9] & 0x1fffff ;
+	life.fighter = pl->pl_type ;
+	life.health = pl->vital_new ;
+	life.recoverable = pl->vital_red ;
+	life.max_health = VITAL_MAX ;
+	life.waiting = pl->vital_red_wait ;
+	life.opacity = ew->fade.trnsl ;
+	life.brightness = life.waiting ? 0.5f : 1.0f ;
+	life.assist = ew->routine_2 ? ew->routine_3 : pl->pl_personal ;
+	life.paint = gauge_vtx_col_tbl[ew->routine_3][0] ;
+	life.strength = ew->routine_2 ;
+	life.bloom = 0 ;
+	if( ew->routine_2 && ew->routine_1 < GAUGE_SPREAD ){
+		for( y = 0 ; y <= PAINT_ROWS ; y ++ ){
+			for( x = 0 ; x <= PAINT_COLS ; x ++ )
+				bloom[y][x] = gauge_drop( ew, ( Float )x / PAINT_COLS, ( Float )y / PAINT_ROWS ) ;
+		}
+		life.bloom = bloom ;
+	}
+	life.spread = ew->routine_1 ;
+	host_hud_life( &life ) ;
+}
+
+int gauge_hud_replace( PLAYER_WORK *w, const FightHud *hud )
+{
+	int meter = hud->style[HUD_METER], clock = hud->style[HUD_CLOCK] ;
+
+	if( w->obj == obj_dm00->obj[60] ) return hud_surround( w, meter, clock ) ;
+	if( clock && ( w->jmp_addr == bg_clock_main || w->jmp_addr == bg_clock_inf_main ) ){
+		if( w->type ) host_hud_clock( clock, Sys->round_time_no == 3 ? -1 : vs_sys_work.round_time ) ;
+		return 1 ;
+	}
+	if( meter ){
+		if( w->jmp_addr == gauge_mark_main || w->jmp_addr == gauge_null ) return 1 ;
+		if( w->jmp_addr == bg_lv_main ){
+			host_hud_meter( meter, w->type, w->timer0, w->timer1 / 40.0f ) ;
+			return 1 ;
+		}
+	}
+	if( hud->style[HUD_LIFE] ){
+		if( w->jmp_addr == gauge_main ){
+			hud_fighter( w, hud->style[HUD_LIFE] ) ;
+			return 1 ;
+		}
+		if( w->jmp_addr == vital_bar_main || w->jmp_addr == gauge_icon_main
+		 || w->jmp_addr == vital_red_main || w->jmp_addr == vital_wait_main
+		 || w->jmp_addr == vital_flash_main || w->jmp_addr == team_mark_main ) return 1 ;
+		if( w->type < 6 && w->obj == obj_dm00->obj[( ( w->type & 1 ) ? 76 : 67 ) + w->type / 2] ) return 1 ;
+	}
+	return 0 ;
+}
+#endif
 
 /*==============================================================*/
 /*	End of File.												*/

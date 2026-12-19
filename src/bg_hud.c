@@ -111,6 +111,30 @@ void bg_clock_main( PLAYER_WORK *ew )
 	ew->obj = obj_dm00->obj[n] ;
 }
 
+#ifdef MVC2_FIGHT_HUD
+static void hud_meter_step( PLAYER_WORK *ew, int lv )
+{
+	int points = lv >= 5 ? 720 : lv * 144 + vs_sys_work.gauge[ew->type] ;
+
+	int target = points * 40 ; /* fortieths of a point, at most 28800 */
+
+	/* The level work owns the previous balance (timer0), the trailing balance
+	   (timer1) and its remaining ticks (routine_2), even when Classic is shown.
+	   Hold a spend for 8 ticks, then catch up over 40. A second spend keeps
+	   the first trail. A gain that overtakes it cancels the trail. */
+	if( vs_sys_work.vs_st != VS_FIGHT || target >= ew->timer1 ){
+		ew->timer1 = target ;
+		ew->routine_2 = 0 ;
+	} else if( points < ew->timer0 ){
+		ew->routine_2 = 48 ;
+	} else if( ew->routine_2 ){
+		int left = ew->routine_2 -- ;
+		if( left <= 40 ) ew->timer1 -= ( ew->timer1 - target + left - 1 ) / left ;
+	}
+	ew->timer0 = points ;
+}
+#endif
+
 /****************************************************************/
 /*			The number grows and its colour runs through the	*/
 /*			three phases at the top level, and blinks			*/
@@ -123,6 +147,9 @@ void bg_lv_main( PLAYER_WORK *ew )
 	Float lo, d ;
 	FADE_COL *tbl ;
 
+#ifdef MVC2_FIGHT_HUD
+	hud_meter_step( ew, lv ) ;
+#endif
 	if( lv >= 5 ) lv = 5 ;
 	if( lv >= 5 ){
 		ew->scale.x = ew->scale.y = nlSin( bg_ang2 ) / 16.0f + 1.25f ;

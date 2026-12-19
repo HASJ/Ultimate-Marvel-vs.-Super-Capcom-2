@@ -13,6 +13,7 @@
 
 #include "naomi_host.h"
 #include "rd.h"
+#include "fight_hud.h"
 #include "input_sdl.h"
 #include "menu_sdl.h"
 #include "training.h"
@@ -484,6 +485,9 @@ enum {
     ROW_VOLUME,
     ROW_UNLOCK,
     ROW_REGION,
+    ROW_HUD_LIFE,
+    ROW_HUD_METER,
+    ROW_HUD_CLOCK,
 #ifdef MVC2_NETPLAY
     ROW_NETPLAY,
 #endif
@@ -500,6 +504,9 @@ enum {
     SYS_ROW_VOLUME,
     SYS_ROW_UNLOCK,
     SYS_ROW_REGION,
+    SYS_ROW_HUD_LIFE,
+    SYS_ROW_HUD_METER,
+    SYS_ROW_HUD_CLOCK,
 #ifdef MVC2_NETPLAY
     SYS_ROW_NETPLAY,
 #endif
@@ -813,6 +820,9 @@ static const char* setting(int a, char* buf, size_t size) {
     } else if (a == ROW_ANISO) {
         snprintf(buf, size, "%s%s", aniso_modes[find_mode("aniso", "on", aniso_modes, ANISO_MODES)],
                  renderer_gpu() ? "" : "  (GPU ONLY)");
+    } else if (a >= ROW_HUD_LIFE && a <= ROW_HUD_CLOCK) {
+        int style = find_mode(fight_hud_keys[a - ROW_HUD_LIFE], "classic", fight_hud_modes, HUD_STYLE_COUNT);
+        snprintf(buf, size, "%s", fight_hud_labels[style]);
     } else if (a == ROW_FULL) {
         static const char* const kinds[] = { "OFF", "DESKTOP", "EXCLUSIVE" };
         snprintf(buf, size, "%s", kinds[fullscreen_kind()]);
@@ -1230,6 +1240,7 @@ static void draw_bindings_line(int col, int line_num, const BINDING row_bindings
 static void draw_system_page(void) {
     static const char* const names[SYS_ROW_BACK] = {
         "FULL SCREEN", "SOUND OUTPUT", "SOUND MODE", "SOUND VOLUME", "UNLOCK ALL*", "REGION*",
+        "LIFE BARS", "HYPER METER", "CLOCK",
 #ifdef MVC2_NETPLAY
         "NETPLAY",
 #endif
@@ -1249,7 +1260,7 @@ static void draw_system_page(void) {
                   color);
         if (r == SYS_ROW_REGION && sys_row_off(r)) {
             draw_text(15, row_line(r), "USA  (ARCADE ONLY)", color);
-        } else if (r <= SYS_ROW_REGION) {     /* the ones with a value */
+        } else if (r <= SYS_ROW_HUD_CLOCK) {     /* the ones with a value */
             snprintf(line, sizeof line, "< %s >%s", setting(ROWS + r, one, sizeof one),
                      (r == SYS_ROW_UNLOCK && unlock_waiting()) || (r == SYS_ROW_REGION && region_waiting()) ? "  (NEW)" : "");
             draw_text(15, row_line(r), line, color);
@@ -1259,7 +1270,7 @@ static void draw_system_page(void) {
     }
     draw_text(0, row_line(SYS_ROWS), "* NEEDS A RESTART", GREY);
     draw_text(0, row_line(SYS_ROWS) + 1, "UP/DOWN CHOOSE   LEFT/RIGHT CHANGE   ENTER/A SET", GREY);
-    draw_text(0, row_line(SYS_ROWS) + 2, "ESC/B BACK   DEL/X FULL VOLUME", GREY);
+    draw_text(0, row_line(SYS_ROWS) + 2, "ESC/B BACK   DEL/X RESET VOLUME OR HUD STYLE", GREY);
 }
 void menu_draw(uint32_t* frame, int w, int h) {
     char line[200], one[60];
@@ -1647,7 +1658,15 @@ static int system_row_act(int r, int left, int right, int enter, int reset, int 
     if (back || (enter && r == SYS_ROW_BACK)) {
         return 1;
     }
-    if ((left || right || enter) && a == ROW_FULL) {
+    if (a >= ROW_HUD_LIFE && a <= ROW_HUD_CLOCK) {
+        const char* key = fight_hud_keys[a - ROW_HUD_LIFE];
+        if (reset) {
+            config_set(key, "classic");
+        } else if (left || right || enter) {
+            int style = find_mode(key, "classic", fight_hud_modes, HUD_STYLE_COUNT);
+            config_set(key, fight_hud_modes[(style + (left ? -1 : 1) + HUD_STYLE_COUNT) % HUD_STYLE_COUNT]);
+        }
+    } else if ((left || right || enter) && a == ROW_FULL) {
         fullscreen_set((fullscreen_kind() + (left ? 2 : 1)) % 3);     /* off, desktop, exclusive */
     } else if ((left || right || enter) && a == ROW_OUTPUT) {
         change_output(left ? -1 : 1);

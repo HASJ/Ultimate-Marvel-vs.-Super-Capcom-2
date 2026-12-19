@@ -806,6 +806,17 @@ target_compile_options(mvc2_dc PRIVATE -O2 -std=gnu17 -fwrapv -fno-strict-aliasi
 mvc2_program(dc PROGRAM dc SOURCES ${DC_SOURCES} DEFINITIONS TARGET_DC BUILD_DATE=20000529
              HOST mvc2_port mvc2_lib mvc2_dc)
 target_sources(mvc2_dc PRIVATE ${PORT}/dc/dc_image.c)
+# The desktop fight HUD is read by the renderer only. Bake its packed atlas into
+# the host so switching patches never needs a loose resource beside the game.
+if(NOT PSP AND NOT NINTENDO_3DS AND NOT MVC2_MISTER)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${PORT}/nl/fight_hud.deflate)
+    file(READ ${PORT}/nl/fight_hud.deflate HUD_HEX HEX)
+    string(REGEX REPLACE "(..)" "0x\\1," HUD_BYTES "${HUD_HEX}")
+    file(CONFIGURE OUTPUT ${GEN}/fight_hud_bytes.inc CONTENT "@HUD_BYTES@" @ONLY)
+    target_sources(mvc2_dc PRIVATE ${PORT}/nl/fight_hud.c)
+    target_include_directories(mvc2_dc PRIVATE ${GEN} ${PORT}/render)
+    target_compile_definitions(dc_game PRIVATE MVC2_FIGHT_HUD)
+endif()
 # libchdr (port/ext/libchdr), for a disc image in a CHD: its codecs, with dr_flac, and its own LZMA, miniz and zstd;
 # only the sectors' data is read, so no ECC, subcode or CRC
 set(CHDR ${PORT}/ext/libchdr)

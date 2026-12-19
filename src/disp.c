@@ -3,6 +3,10 @@
 #include "player.h"
 #include "pl2d_def.h"
 #include "char_tbl.h"
+#ifdef MVC2_FIGHT_HUD
+#include "fight_hud.h"
+extern int gauge_hud_replace( PLAYER_WORK *w, const FightHud *hud ) ;
+#endif
 
 extern int gauge_bloom_draw( PLAYER_WORK *bar ) ;
 extern void ef12_disp( PLAYER_WORK *w ) ;
@@ -146,19 +150,19 @@ static void obj_calc( PLAYER_WORK *w, Uint8 list )
 /*==============================================================*/
 /*			Draw a list's models								*/
 /*==============================================================*/
+static void obj_disp_one( PLAYER_WORK *w, Uint8 list )
+{
+	if( w->disp_func ) obj_func( w ) ;
+	obj_disp( w, list ) ;
+}
+
 static void obj_disp_list( Uint8 list )
 {
 	PLAYER_WORK *w ;
 
-	w = Work_chain_top[list] ;
-	if( !w ) return ;
-	do {
-		if( w->disp_flag && w->obj ){
-			if( w->disp_func ) obj_func( w ) ;
-			obj_disp( w, list ) ;
-		}
-		w = w->work_next ;
-	} while( w ) ;
+	for( w = Work_chain_top[list] ; w ; w = w->work_next ){
+		if( w->disp_flag && w->obj ) obj_disp_one( w, list ) ;
+	}
 }
 
 /*==============================================================*/
@@ -760,7 +764,20 @@ static void front_disp( void )
 {
 	scr_2d_matrix_set() ;
 	obj_calc_list( 11 ) ;
+#ifdef MVC2_FIGHT_HUD
+	{
+		FightHud hud ;
+		if( host_hud_styles( &hud ) ){
+			PLAYER_WORK *w ;
+			for( w = Work_chain_top[CHAIN_PIT] ; w ; w = w->work_next ){
+				if( !w->disp_flag || !w->obj || gauge_hud_replace( w, &hud ) ) continue ;
+				obj_disp_one( w, CHAIN_PIT ) ;
+			}
+		} else obj_disp_list( 11 ) ;
+	}
+#else
 	obj_disp_list( 11 ) ;
+#endif
 	if( Sys->game_status == 64 ) return ;
 	front_ef_disp() ;
 }
