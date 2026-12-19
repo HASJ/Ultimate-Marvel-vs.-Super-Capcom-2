@@ -53,6 +53,9 @@ extern void hit_ck0( void );
 extern void hit_work_init( void );
 extern void hit_work_set( PLAYER_WORK *w );	/* enters a work for this frame's hit check */
 extern int shot_clash_absorb( PLAYER_WORK *ew );	/* a shot takes its first collision with another projectile and flies on (1), else 0; see hit.c */
+extern int shot_clash_absorb_n( PLAYER_WORK *ew, int max, int grow );	/* the same for up to max projectiles; grow: its hit on a fighter rises with the count; see hit.c */
+extern int shot_clash_count( const PLAYER_WORK *ew );	/* how many projectiles a shot has taken */
+extern Float shot_clash_dmg_mul( const PLAYER_WORK *at_w );	/* the damage rate of a shot's hit on a fighter (1 unless it grows with the count) */
 extern int box_ck( PLAYER_WORK *at_w, PLAYER_WORK *dm_w, Sint16 at_no, Sint16 dm_no );	/* do two boxes overlap? */
 extern void all_work_move( void );
 

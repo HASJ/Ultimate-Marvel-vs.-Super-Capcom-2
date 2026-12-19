@@ -31,6 +31,12 @@
     - The cancel of the third into a fourth Hadouken is refused, which ends the corner Hadouken loop; cancels into other specials, hypers and dashes are unchanged
     - A Hadouken started any other way (from neutral, a normal or a dash) starts a new row; each count starts again when its combo or block string ends
     - Not counted: a Hadouken cancelled into one while neither a combo nor a block string is under way
+- [x] Hadouken (ground and air) takes up to five collisions with other projectiles and flies on: absorbing a projectile makes it hit harder and fly further
+  - It takes the collision with Ryu's Hadouken, Magneto's EM Disruptor, Morrigan's Soul Fist or any other projectile and goes on instead of ending (`shl27_00_clash`, `src/shl27_00.c`, through `shot_clash_absorb_n`, `src/hit.c`; the rule is in `system.md`, Projectiles). The sixth projectile it touches ends it as a clash always did. A hit on, or a guard by, a fighter ends it as before
+  - [x] Each projectile taken adds 50% of the Hadouken's base damage to the hit it then deals to a fighter: 1.5x after one, 2x after two, 2.5x, 3x and 3.5x after five (`shot_clash_dmg_mul`, `src/hit.c`, read by `dm_calc`, `src/pl_dmg.c`). A guarded hit's chip damage rises with it. Only this shot's hit changes, and the combo's scaling still applies after it
+  - [x] Each projectile taken lengthens the flight by a quarter of its base: 8 frames on the ground (32 to 40, 40 more pixels at 5 a frame for LP, 56 at 7 for HP) and 6 in the air (24 to 30, 36 more pixels at 6 a frame for LP, 60 at 10 for HP; the air Hadouken also ends when it lands, which can come first). Without a projectile the range is as before (`SHL27_00_CLASH_STEP`, `SHL27_00_AIR_CLASH_STEP`, `src/shl27_00.c`)
+  - What the other projectile does is its own routine's: a Ryu Hadouken or a spark ends at the clash. A shot that also takes collisions (Morrigan's Soul Fist, another Ken's Hadouken) takes the Hadouken as one of its own, and both fly on
+  - The Hadouken's cancels and the three-in-a-row limits are unchanged: the shot's end by its own routine still frees them
 - [x] 623HP causes a hard knockdown
 - [x] Air tatsu (j214K) has no landing recovery
 - [x] Air dashes show a flame behind Ken, opposite the dash direction

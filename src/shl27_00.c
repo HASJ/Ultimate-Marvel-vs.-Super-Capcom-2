@@ -1,5 +1,7 @@
-/* Ken's hadouken (character 27's shot 00): type 0 flies along the ground until it hits, is struck
-   or slows to a stop; type 1 is the one thrown in the air, which comes to a stop when it lands. */
+/* Ken's hadouken (character 27's shot 00): type 0 flies along the ground until it hits a fighter or
+   slows to a stop; type 1 is the one thrown in the air, which comes to a stop when it lands. Both take up to
+   five collisions with other projectiles and fly on (shl27_00_clash): each makes the hit on a fighter
+   50% stronger and the flight a quarter longer. The sixth collision ends it. */
 #include "player.h"
 #include "pl_char_old.h"
 #include "pl27_def.h"
@@ -16,6 +18,7 @@ typedef struct SHL27_00_DATA {
 typedef struct SHL27_00_LOCAL_W {
 	Uint16	char_no;	/* 000: Ken's animation when it was thrown */
 	Uint8	air_counted;	/* 002: an air shot (type 1) that is in his air_shot_cnt: it can still touch */
+	Uint8	clash_n;	/* 003: the projectiles it has taken that already added to timer1 (shot_clash_count, hit.c) */
 } SHL27_00_LOCAL_W;
 #define SHL27_00_LW( w )	( ( SHL27_00_LOCAL_W * )&( w )->obj_flag )
 
@@ -33,6 +36,11 @@ static void shl27_00_free( PLAYER_WORK *ew );
 static void shl27_00_work_set( PLAYER_WORK *ew );
 static void shl27_00_shot_set( PLAYER_WORK *ew, PLAYER_WORK *pl_w, const SHL27_00_DATA *dt );
 static void shl27_00_debug( PLAYER_WORK *ew );
+static void shl27_00_clash( PLAYER_WORK *ew, int step );
+
+#define SHL27_00_CLASH_MAX	5	/* the projectiles it takes: the sixth ends it */
+#define SHL27_00_CLASH_STEP	8	/* frames of flight each adds on the ground (a quarter of 32) ... */
+#define SHL27_00_AIR_CLASH_STEP	6	/* ... and in the air (a quarter of 24) */
 
 /****************************************************************/
 void *shl27_00_set( PLAYER_WORK *pl_w, Uint8 no )
@@ -47,6 +55,7 @@ void *shl27_00_set( PLAYER_WORK *pl_w, Uint8 no )
 		ew->ef_no = 0x2700 ;
 		SHL27_00_LW( ew )->char_no = pl_w->char_no.w ;
 		SHL27_00_LW( ew )->air_counted = 0 ;
+		SHL27_00_LW( ew )->clash_n = 0 ;
 	}
 	return ew ;
 }
@@ -118,6 +127,7 @@ static void shl27_00_fly( PLAYER_WORK *ew )
 		shl27_00_out( ew ) ;
 		return ;
 	}
+	shl27_00_clash( ew, SHL27_00_CLASH_STEP ) ;
 	if( ew->hit_flag ){
 		ew->spd.x = 0.0f ;
 		ew->spd.y = 0.0f ;
@@ -147,6 +157,25 @@ static void shl27_00_fly( PLAYER_WORK *ew )
 	ew->spd.x += ew->acc.x ;
 	pl_char_move( ew ) ;
 	hit_work_set( ew ) ;
+}
+
+/*==============================================================*/
+/*			Takes up to five collisions with other projectiles	*/
+/*			and flies on (shot_clash_absorb_n, hit.c): its hit	*/
+/*			on a fighter grows 50% of the base for each, and	*/
+/*			step frames are added to its flight for each. The	*/
+/*			sixth ends it as any hit does						*/
+/*==============================================================*/
+static void shl27_00_clash( PLAYER_WORK *ew, int step )
+{
+	SHL27_00_LOCAL_W *lw = SHL27_00_LW( ew ) ;
+	int n ;
+
+	shot_clash_absorb_n( ew, SHL27_00_CLASH_MAX, 1 ) ;
+	if( ( n = shot_clash_count( ew ) ) > lw->clash_n ){
+		ew->timer1 += step * ( n - lw->clash_n ) ;
+		lw->clash_n = ( Uint8 )n ;
+	}
 }
 
 /*==============================================================*/
@@ -232,6 +261,7 @@ static void shl27_00_air_fly( PLAYER_WORK *ew )
 		shl27_00_air_out( ew ) ;
 		return ;
 	}
+	shl27_00_clash( ew, SHL27_00_AIR_CLASH_STEP ) ;
 	if( -- ew->timer1 <= 0 ){
 		ew->spd.x /= 2 ;
 		ew->spd.y /= 2 ;

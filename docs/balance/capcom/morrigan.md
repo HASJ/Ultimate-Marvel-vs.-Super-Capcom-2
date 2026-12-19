@@ -78,7 +78,7 @@
   - [x] Survives one projectile collision
     - The Soul Fist, the Diagonal Soul Fist, the Horizontal Aerial Soul Fist, the aerial Soul Fist and the Mirror Image's twins of them (`shl03_00_clash`, types 0 to 3, `src/shl03_00.c`) take the first collision with another projectile and fly on: Magneto's EM Disruptor, Ken's Hadouken or anything else. The second collision, with a different projectile, ends the fist as before (`shot_clash_absorb`, `src/hit.c`, the rule is in `system.md`, Projectiles)
     - Hitting a fighter, being blocked or armoured, or touching a fighter and a projectile in the same frame ends it as before, and so does the Soul Drain's shot (types 4 to 7)
-    - The other projectile ends as it did: the EM Disruptor's spark (`shl2c_00_disrupt`, `src/shl2c_00.c`) is gone after it touches the fist, and a Hadouken that meets it ends as it always did
+    - The other projectile ends as it did: the EM Disruptor's spark (`shl2c_00_disrupt`, `src/shl2c_00.c`) is gone after it touches the fist, and a Ryu Hadouken that meets it ends as it always did. Ken's Hadouken takes the fist as one of its own five collisions and flies on, as the fist does (`ken.md`)
 - Shadow Blade
   - [x] Both strengths cause a soft knockdown
     - Ground and air versions: no air recovery, and the opponent can recover on the ground. It was a hard knockdown

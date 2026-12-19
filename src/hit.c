@@ -54,17 +54,30 @@ static void hit_ck_all( void )
 }
 
 /*==============================================================*/
-/*			One-time durability of a shot (shot_clash_absorb):	*/
-/*			a shot that calls it takes its first collision with	*/
-/*			another projectile and flies on. It keeps in		*/
-/*			unk_1c4, which HIT_RESET clears when the shot is	*/
-/*			made, that it has taken it (SHOT_CLASH_SPENT) and	*/
-/*			from whom: the projectile's slot in the pool and	*/
-/*			its ef_no (SHOT_CLASH_KEY)							*/
+/*			Durability of a shot (shot_clash_absorb_n):			*/
+/*			a shot that calls it takes its collisions with		*/
+/*			other projectiles, up to a count it names, and		*/
+/*			flies on. It keeps in unk_1c4, which HIT_RESET		*/
+/*			clears when the shot is made, how many it has		*/
+/*			taken (SHOT_CLASH_N) and the last one: the			*/
+/*			projectile's slot in the pool and its ef_no			*/
+/*			(SHOT_CLASH_KEY). The ones before it are in the		*/
+/*			shot's tlocal, one word each (only a shot that		*/
+/*			takes more than one has them, so the shot must		*/
+/*			not use tlocal[0 .. count - 2] for anything else)	*/
 /*==============================================================*/
-#define SHOT_CLASH_SPENT	0x01000000
 #define SHOT_CLASH_KEY		0x00ffffff
-#define SHOT_CLASH_BODY		0x02000000	/* the shot has struck a fighter (hit_set): it ends as it always did */
+#define SHOT_CLASH_N_ONE	0x01000000	/* the count, in bits 24 to 27 (0x01000000 is one, what a Soul Fist's one taken was) */
+#define SHOT_CLASH_N_MASK	0x0f000000
+#define SHOT_CLASH_BODY		0x10000000	/* the shot has struck a fighter (hit_set): it ends as it always did */
+#define SHOT_CLASH_GROW		0x20000000	/* each projectile taken adds SHOT_CLASH_GROW_PCT percent of the hit's damage (shot_clash_dmg_mul) */
+#define SHOT_CLASH_GROW_PCT	50
+#define SHOT_CLASH_MAX		8	/* the keys of the ones before the last: tlocal[0 .. 6] */
+
+static int shot_clash_n( Sint32 st )
+{
+	return ( int )( ( st & SHOT_CLASH_N_MASK ) / SHOT_CLASH_N_ONE ) ;
+}
 
 /* the slot and effect of a work of the pool, or -1 for any other work (a player's) */
 static Sint32 shot_clash_key( PLAYER_WORK *w )
@@ -75,32 +88,64 @@ static Sint32 shot_clash_key( PLAYER_WORK *w )
 	return ( Sint32 )( ofs / ( long )sizeof( Global_work[0] ) ) | ( ( Sint32 )w->ef_no << 8 ) ;
 }
 
+/* whether w is a shot that has taken the projectile with this key: any of the ones it took, not only the last */
+static int shot_clash_has( const PLAYER_WORK *w, Sint32 key )
+{
+	int n = shot_clash_n( w->unk_1c4 ), i ;
+
+	if( !n ) return 0 ;
+	if( ( w->unk_1c4 & SHOT_CLASH_KEY ) == key ) return 1 ;
+	for( i = 0 ; i < n - 1 && i < SHOT_CLASH_MAX - 1 ; i ++ ){
+		if( ( ( Sint32 )w->tlocal[i] & SHOT_CLASH_KEY ) == key ) return 1 ;
+	}
+	return 0 ;
+}
+
 /* whether w is a shot that has already taken its collision with o: the pair is then not tested again, so a
    beam that overlaps it for many frames is one collision, and o is struck or struck back once, as it was when
    the shot ended at the first one */
 static int shot_clash_done( PLAYER_WORK *w, PLAYER_WORK *o )
 {
-	Sint32 st = w->unk_1c4 ;
+	Sint32 key ;
 
-	return ( st & SHOT_CLASH_SPENT ) && ( st & SHOT_CLASH_KEY ) == shot_clash_key( o ) ;
+	if( !shot_clash_n( w->unk_1c4 ) || ( key = shot_clash_key( o ) ) < 0 ) return 0 ;
+	return shot_clash_has( w, key ) ;
+}
+
+/* how many projectiles the shot has taken (0 for any work that has not called shot_clash_absorb_n) */
+int shot_clash_count( const PLAYER_WORK *ew )
+{
+	return shot_clash_n( ew->unk_1c4 ) ;
+}
+
+/* the damage rate of a shot's hit on a fighter: 1 plus SHOT_CLASH_GROW_PCT percent for each projectile it took, for a
+   shot that asked for it (grow of shot_clash_absorb_n), else 1 */
+Float shot_clash_dmg_mul( const PLAYER_WORK *at_w )
+{
+	if( !( at_w->unk_1c4 & SHOT_CLASH_GROW ) ) return 1.0f ;
+	return 1.0f + ( Float )( shot_clash_n( at_w->unk_1c4 ) * SHOT_CLASH_GROW_PCT ) / 100.0f ;
 }
 
 /****************************************************************/
 /*			Called by a shot's own routine before it reads		*/
 /*			hit_flag and hit_box_no. Returns 1 when everything	*/
 /*			it touched since its last call was projectiles and	*/
-/*			it has not yet taken a collision, or only the one	*/
-/*			it took: the flags are cleared (so it can hit		*/
-/*			again) and the shot goes on. Returns 0 and leaves	*/
-/*			the flags as they are for a fighter, a guard, armour,	*/
-/*			or a second projectile							*/
+/*			each is one it already took or one it can still		*/
+/*			take (fewer than max taken so far): the flags are	*/
+/*			cleared (so it can hit again) and the shot goes on.	*/
+/*			Returns 0 and leaves the flags as they are for a	*/
+/*			fighter, a guard, armour, or a projectile past max	*/
+/*			(the shot ends). grow: the hit it then deals to a	*/
+/*			fighter rises with the count (shot_clash_dmg_mul)	*/
 /****************************************************************/
-int shot_clash_absorb( PLAYER_WORK *ew )
+int shot_clash_absorb_n( PLAYER_WORK *ew, int max, int grow )
 {
 	PLAYER_WORK *c[2], *a ;
-	Sint32 st = ew->unk_1c4, key ;
-	int n = 0, i ;
+	Sint32 st = ew->unk_1c4, key, add[2] ;
+	int n = 0, i, taken, added = 0 ;
 
+	if( max > SHOT_CLASH_MAX ) max = SHOT_CLASH_MAX ;
+	if( max < 1 ) return 0 ;
 	if( !ew->hit_flag && !ew->hit_box_no ) return 0 ;
 	if( st & SHOT_CLASH_BODY ) return 0 ;
 	if( ew->hit_flag ){	/* what it struck: a work of kind shot or object (HR_KIND_MASK), not a fighter, a guard or armour */
@@ -112,15 +157,29 @@ int shot_clash_absorb( PLAYER_WORK *ew )
 		if( !a || !( a->atck_flag & HIT_KIND_MASK ) ) return 0 ;
 		if( !n || a != c[0] ) c[n ++] = a ;
 	}
+	taken = shot_clash_n( st ) ;
 	for( i = 0 ; i < n ; i ++ ){
 		if( ( key = shot_clash_key( c[i] ) ) < 0 ) return 0 ;
-		if( !( st & SHOT_CLASH_SPENT ) ) st = SHOT_CLASH_SPENT | key ;	/* the first projectile: taken */
-		else if( ( st & SHOT_CLASH_KEY ) != key ) return 0 ;	/* a second one: the shot ends as it always did */
+		if( shot_clash_has( ew, key ) ) continue ;	/* one it took already: the same collision */
+		if( taken + added >= max ) return 0 ;	/* one more than it can take: the shot ends as it always did */
+		add[added ++] = key ;
 	}
+	for( i = 0 ; i < added ; i ++ ){	/* the last one goes to tlocal, the new one takes its place in unk_1c4 */
+		if( taken ) ew->tlocal[taken - 1] = st & SHOT_CLASH_KEY ;
+		taken ++ ;
+		st = ( st & ~( SHOT_CLASH_N_MASK | SHOT_CLASH_KEY ) ) | ( taken * SHOT_CLASH_N_ONE ) | add[i] ;
+	}
+	if( grow ) st |= SHOT_CLASH_GROW ;
 	ew->unk_1c4 = st ;
 	ew->hit_flag = 0 ;
 	ew->hit_box_no = 0 ;
 	return 1 ;
+}
+
+/* the shot that takes one projectile and no more (Morrigan's Soul Fist, Shuma-Gorath's eyes) */
+int shot_clash_absorb( PLAYER_WORK *ew )
+{
+	return shot_clash_absorb_n( ew, 1, 0 ) ;
 }
 
 /*==============================================================*/

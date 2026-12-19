@@ -54,7 +54,7 @@ extern void pl_tlocal_init( PLAYER_WORK *pl_w );
 extern void pl27_dash_guard_set( PLAYER_WORK *dm_w );
 
 static void dm_data_set( PLAYER_WORK *dm_w, PLAYER_WORK *at_w );
-static Sint16 dm_calc( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, HIT_DATA *hd, Sint16 dmg );
+static Sint16 dm_calc( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, HIT_DATA *hd, Sint16 dmg, PLAYER_WORK *src );
 static Uint8 guard_ck( PLAYER_WORK *dm_w, PLAYER_WORK *at_w );
 #ifdef TARGET_DC
 static int dummy_guard_ck( PLAYER_WORK *dm_w, PLAYER_WORK *at_w );
@@ -404,7 +404,7 @@ static void dm_data_set( register PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
 	Vib_req( dm_w->pl_no, no ) ;
 	dmg = hd->damage ;
 	if( dmg ){
-		if( vs_sys_work.vs_st == VS_FIGHT ) dmg = dm_calc( dm_w, &pl_work[at_w->work_no], hd, dmg ) ;
+		if( vs_sys_work.vs_st == VS_FIGHT ) dmg = dm_calc( dm_w, &pl_work[at_w->work_no], hd, dmg, at_w ) ;
 	}
 	if( vs_sys_work.vs_st == VS_FIGHT && dm_w->vital_new ) dm_life_take( dm_w, at_w, hd, dmg ) ;
 	dm_w->dm_guard_type = hd->atck_kind ;
@@ -493,7 +493,7 @@ static int mirror_hit( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, HIT_DATA *hd )
 
 	if( vs_sys_work.vs_st == VS_FIGHT ){
 		if( !dm_w->vital_new ) return !dm_w->ko_flag ? 0 : 1 ;	/* a chip that took the last of it knocks out, the hit way */
-		if( dmg ) dmg = dm_calc( dm_w, dm_w->dm_at_w, hd, dmg ) ;
+		if( dmg ) dmg = dm_calc( dm_w, dm_w->dm_at_w, hd, dmg, at_w ) ;
 		if( dm_w->vital_new <= dmg && !( hd->hit_flag & NO_KO )
 #ifdef TARGET_DC
 		 && !Sys->no_ko_flag
@@ -543,8 +543,11 @@ void pl_damage_mirror( PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
 
 /*==============================================================*/
 /*			The damage a hit does, after all the rates			*/
+/*			(at_w: the player behind the hit; src: the work		*/
+/*			that hit, a shot whose hit rises with the projec-	*/
+/*			tiles it took: shot_clash_dmg_mul, hit.c)			*/
 /*==============================================================*/
-static Sint16 dm_calc( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, HIT_DATA *hd, Sint16 dmg )
+static Sint16 dm_calc( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, HIT_DATA *hd, Sint16 dmg, PLAYER_WORK *src )
 {
 	Uint8 *tbl ;
 	Uint8 lv ;
@@ -586,6 +589,7 @@ static Sint16 dm_calc( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, HIT_DATA *hd, Sint1
 	if( ( f *= 1.0f ) < 1.0f ) f = 1.0f ;
 	if( at_w->atck_pow ) f *= at_w->atck_pow / 32.0f ;
 	else if( at_w->atck_plus ) f *= at_w->atck_plus / 32.0f ;
+	f *= shot_clash_dmg_mul( src ) ;	/* only the shot's own hit: 1 for anything that did not take projectiles with grow */
 	if( dm_w->def_pow ) f *= dm_w->def_pow / 32.0f ;
 	else if( dm_w->def_plus ) f *= dm_w->def_plus / 32.0f ;
 	if( f < 1.0f ) f = 1.0f ;
@@ -1316,7 +1320,7 @@ static void guard_ef_set( PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
 	if( !( dmg = hd->damage ) ) return ;
 	if( !( ( Uint16 )at_w->atck_attr & ATR_CHIP ) && !( hd->atck_kind & 0xb0 ) ) return ;
 	if( !( em = dm_w->dm_at_w ) ) em = dm_w->target_w ;
-	dmg = dm_calc( dm_w, em, hd, dmg ) ;
+	dmg = dm_calc( dm_w, em, hd, dmg, at_w ) ;
 	dmg = dmg / 8.0f ;
 	if( dmg < 1 ) dmg = 1 ;
 #ifdef TARGET_DC	/* a home rule: a guard takes no damage, or twice as much */
