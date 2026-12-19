@@ -1509,6 +1509,8 @@ static void sp_hray( PLAYER_WORK *pl )
 		PL2D_RAY( ew )->floor_y = pl->ground_y ;
 		PL2D_RAY( ew )->radius = PL2D_HRAY_RADIUS ;
 		PL2D_RAY( ew )->hyper = 1 ;
+		PL2D_RAY( ew )->hits[0] = PL2D_RAY( ew )->hits[1] = PL2D_RAY( ew )->hits[2] = 0 ;
+		PL2D_RAY( ew )->damage[0] = PL2D_RAY( ew )->damage[1] = PL2D_RAY( ew )->damage[2] = 0 ;
 		ew->pl_no = pl->pl_no ;
 		ew->pl_type = pl->pl_type ;
 		ew->work_no = pl->work_no ;

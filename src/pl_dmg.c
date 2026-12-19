@@ -404,7 +404,22 @@ static void dm_data_set( register PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
 	Vib_req( dm_w->pl_no, no ) ;
 	dmg = hd->damage ;
 	if( dmg ){
-		if( vs_sys_work.vs_st == VS_FIGHT ) dmg = dm_calc( dm_w, &pl_work[at_w->work_no], hd, dmg, at_w ) ;
+		if( vs_sys_work.vs_st == VS_FIGHT ){
+			/* A full-screen Hyper Mystic Ray lands five hits. Front-load those
+			   before normal scaling, then keep the row damage for closer hits. */
+			PL2D_RAY_W *ray = 0 ;
+			int slot = dm_w->work_no >> 1 ;
+			if( PL2D_IS_RAY( at_w ) && at_w->atck_no == pl2d_at_hray && slot < 3 ){
+				ray = PL2D_RAY( at_w ) ;
+				if( ray->hits[slot] < 5 ) dmg += ray->hits[slot] < 2 ? 5 : 4 ;
+				ray->hits[slot] ++ ;
+			}
+			dmg = dm_calc( dm_w, &pl_work[at_w->work_no], hd, dmg, at_w ) ;
+			if( ray ){
+				if( dmg > 65 - ray->damage[slot] ) dmg = 65 - ray->damage[slot] ;
+				ray->damage[slot] += dmg ;
+			}
+		}
 	}
 	if( vs_sys_work.vs_st == VS_FIGHT && dm_w->vital_new ) dm_life_take( dm_w, at_w, hd, dmg ) ;
 	dm_w->dm_guard_type = hd->atck_kind ;

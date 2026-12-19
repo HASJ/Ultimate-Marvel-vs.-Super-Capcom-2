@@ -27,6 +27,7 @@ typedef struct PL2D_RAY_W {
 	Sint16 x[PL2D_TRAIL_TICKS] ;
 	Uint16 tick ;
 	Uint8 count, age, hyper ;
+	Uint8 hits[3], damage[3] ;	/* Hyper Mystic Ray, per opponent across both sweeps */
 } PL2D_RAY_W ;
 #define PL2D_RAY( w ) ( ( PL2D_RAY_W * )&( w )->obj_mtx )
 #ifdef HOST_PORT
