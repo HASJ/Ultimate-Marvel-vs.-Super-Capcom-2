@@ -257,10 +257,10 @@ jobs:
             -DMVC2_VERSION="${TAG}"
           ninja -C build
 
-      - name: Build the patch signing tool
+      - name: Build the Windows packaging tools
         run: |
           cmake -G Ninja -S ../tools/c -B ../tools/c/build -DCMAKE_C_COMPILER=gcc -DMVC2_EDITOR=OFF
-          cmake --build ../tools/c/build --target sign_patch_manifest
+          cmake --build ../tools/c/build --target sign_patch_manifest state_list_check
 
       - name: Package
         id: package
