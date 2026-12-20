@@ -203,7 +203,7 @@ static void shl2d_00_fly( PLAYER_WORK *ew, PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw )
 				ew->routine_1 ++ ;
 				ew->col_flag = 1 ;
 				ew->id = ew->col_no ;
-				ew->timer0 = 0x1e0 ;
+				ew->timer0 = 120 ;	/* 2 seconds (was 0x1e0 = 480 frames) */
 				ew->timer1 = 8 ;
 				ew->sub_type = 0 ;
 				shl2d_00_stick( ew ) ;

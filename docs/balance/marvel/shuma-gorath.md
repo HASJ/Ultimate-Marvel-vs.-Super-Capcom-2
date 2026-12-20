@@ -24,6 +24,7 @@
   - `3HP` triggers Shuma-Gorath's launcher (`pl2d_upper`, `src/s_pl2d.c`) via `cmd_atck_sw_tbl` (`src/chrdef.c`, entry `PL_SHUMA_GORATH` changed from `0x0020` to `0x0100`).
   - Widened launcher hit boxes 27, 28 and 151 (`data/hit_2d.c`) to fill the gap and make it connect more reliably as a launcher.
 - Mystic Stare
+  - [x] Stuck eye bomb detonation timer decreased from `480` (`0x1e0`) to `120` frames (`shl2d_00_fly`, `src/shl2d_00.c`).
   - `[4]6LP+HP` makes the projectiles travel fullscreen
   - Eyes' explosion is unblockable
   - Eyes disappear if Shuma blocks anything
