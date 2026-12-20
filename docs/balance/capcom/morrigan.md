@@ -61,7 +61,8 @@
 - Soul Fist
   - [x] Dash cancellable
     - All six shot moves: `236P`, `214P` and `236K` on the ground, `j236P`, `j214P` and `j236K` in the air. From the tick the shot is out to the end of the move, no gauge cost, no hit needed, and the shot keeps flying (`shot_dash_ck`, `src/s_pl03.c`)
-    - [x] On the ground, into any dash by the stick: forward or neutral gives the ground forward dash, back the ground back dash, up the up air dash (her aerial Up+Dash arc), up-back the up-back air dash
+    - [x] On the ground, only into the up air dashes: up gives the up air dash (her aerial Up+Dash arc), up-back the up-back air dash (up-forward counts as up)
+      - [x] No forward or back dash out of the ground moves: with the stick neutral, forward, back or down the press is refused and the move plays to its end (`shot_dash_ck`, `src/s_pl03.c`)
       - An air dash out of a ground move does not count as one of the jump's three: she has three left after it
     - [x] In the air, into an air dash in any of the six directions, each counting as one of the three. With none left, or too close to the floor for an air dash, there is no cancel
     - The input is the game's own dash input: both punches pressed (a fresh press: punches held since before the shot do not count), or the double tap. The dash keeps the direction of the press even if the stick is let go
@@ -69,7 +70,7 @@
       - A shot remembers the count of cancels at its start (`shot_gen`), so the end of an old shot does not free a newer one's flag
     - The aerial moves can start from about the eleventh tick of the air dash she cancelled into. The sequence `236P` > up dash > `j214P` > up-back dash > `j236P` > down-back dash > `j236LK` > down dash > `j236P` works
       - After a down dash the next `236` has to start within about 11 ticks: the dash's down on the stick is the motion's first step, and the game keeps a half-read motion only 12 to 17 ticks. A down dash also drops her fast, and the aerial moves need about 140 dots of height
-    - [x] Three dash cancels a combo (`PL03_SHOT_DASH_COMBO_MAX`): `2LK`, `5HP`, `236HP`, forward dash cancel looped into itself
+    - [x] Three dash cancels a combo (`PL03_SHOT_DASH_COMBO_MAX`): `2LK`, `5HP`, `236HP`, up dash cancel, `j236P`, air dash cancel...
       - A cancel out of any of the six moves counts when it is made while her combo count is above 0, ground and air together, whatever dash it goes into. The fourth is refused and the move plays to its end. The count starts over when the combo ends
       - Out of a combo there is no limit, and a cancel made before the first hit lands does not count. The Shadow Blade `623LP` cancel is another rule and is not counted
       - The count is in her local work, which a tag-in clears: tagging out and back in during one combo gives three more

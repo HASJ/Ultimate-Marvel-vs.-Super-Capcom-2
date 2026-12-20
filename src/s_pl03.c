@@ -1824,10 +1824,11 @@ static void shot_dash_count( PLAYER_WORK *pl_w )
 /*			into a dash with the dash input pl_dash_ck has just	*/
 /*			read (both punches pressed fresh, the dash button, or	*/
 /*			a double tap): no gauge, and no hit needed. On the	*/
-/*			ground the stick says which: up or up-back the air	*/
-/*			dash that way (it does not count as one of the		*/
-/*			jump's three: pl_air_set starts the count at 0),	*/
-/*			back her back dash, anything else her forward dash.	*/
+/*			ground only up or up-back cancel, into the air dash	*/
+/*			that way (it does not count as one of the jump's	*/
+/*			three: pl_air_set starts the count at 0); with any	*/
+/*			other stick there is no cancel and the move plays	*/
+/*			on (no forward or back ground dash).				*/
 /*			In the air any stick gives the air dash that way,	*/
 /*			and it counts as one of the three (with none left	*/
 /*			there is no cancel). The air dash is pl_act_set's	*/
@@ -1865,22 +1866,14 @@ static Uint8 shot_dash_ck( PLAYER_WORK *pl_w )
 		y = pl_w->ground_y + air_dash_y_tbl[pl_w->pl_type] * 2.142857f / 256.0f ;
 		if( pl_w->pos.y < y ) return 0 ;
 		if( pl_w->jump_dash_cnt >= pl_air_dash_max( pl_w ) ) return 0 ;
-	} else if( lever & KEY_UP ) lever &= ~KEY_DOWN ;	/* up wins over down: the up dash */
+	} else if( !( lever & KEY_UP ) ) return 0 ;	/* on the ground only the up and up-back air dashes: no forward or back dash, the move plays on */
+	else lever &= ~KEY_DOWN ;	/* up wins over down: the up dash */
 	pl_w->cg_atck_flag = 0 ;
 	pl_w->atck_flag = 0 ;
 	lw->bat_mode = 0 ;
 	lw->shot_out = 0 ;
 	lw->shot_flag = 0 ;
 	lw->shot_gen ++ ;
-	if( kind == 1 && !( lever & KEY_UP ) ){	/* the ground dashes, as the Shadow Blade's cancel makes them */
-		pl_w->pos.y = pl_w->ground_y ;
-		pl_w->pl_stance = STANCE_STAND ;
-		pl_w->spd.x = pl_w->spd.y = pl_w->acc.x = pl_w->acc.y = 0.0f ;
-		pl_dash_set( pl_w ) ;		/* dash_w.dir is the stick's back (pl_dash_ck) */
-		pl_w->pl_now_lvbt &= ~KEY_ATCK ;	/* the press is the dash's: the dash routine, which runs this tick, would take it for a normal */
-		shot_dash_count( pl_w ) ;
-		return 1 ;
-	}
 	pl_w->dash_w.ok_flag = 0 ;
 	if( kind == 1 ){
 		pl_air_set( pl_w ) ;		/* the air stance, with the counters of a fresh jump: the air dash is not one of the three */
