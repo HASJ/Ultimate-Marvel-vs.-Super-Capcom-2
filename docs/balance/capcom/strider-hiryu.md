@@ -6,6 +6,7 @@
   - [x] Change Launch Angle to 31
 - [x] j236x
   - [x] Allow Strider to move and attack after the special move on hit only (`jexcalibur_rush`, `src/s_pl05.c`, tracks `excal_hit_flag` in `PL05_LOCAL_W` and returns via `pl_jump_ret` into `N_SJUMP_AIR`; on block or whiff keeps `jexcalibur_fall` recovery)
+  - [x] Can call assists during it before recovery starts (`routine_2 < 3`, including on block), even out of combos, costing 20% gauge units (`29` of `144`, instead of the normal `36` special-assist cost); disallowed once `jexcalibur_fall` / `jexcalibur_land` recovery starts (`partner_ck`, `assist_ok_ck`, `src/pl_com.c`)
 - 236LP
   - [] Reduce startup
   - [] Reduce recovery

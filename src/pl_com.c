@@ -9,6 +9,7 @@
 #include "button_pair.h"
 #include "pl1e_def.h"
 #include "pl03_def.h"
+#include "pl05_def.h"
 #include "pl2f_def.h"
 #include "pl_act.h"
 
@@ -830,6 +831,7 @@ static Uint16 assist_dir_latched[2][2] ;
 static int partner_ck( PLAYER_WORK *pl_w, Uint8 no )
 {
 	int throw_assist = no >= 3 && pl_w->routine_1 == PL_CATCH ;
+	int excal_assist = no >= 3 && pl_w->pl_type == PL_STRIDER && pl_w->act_st == N_SPECIAL && pl_w->pl_sp_type == pl05_sp_jexcalibur && pl_w->routine_2 < 3 ;
 	Uint8 idx = no ;
 	Uint8 slot = ( no >= 3 ) ? ( no - 3 ) : 0 ;
 	Sint8 *cnt ;
@@ -896,7 +898,7 @@ cpu :
 		if( pl_w->pl_stance == STANCE_DOWN || pl_w->pl_stance == STANCE_AIR ) return 0 ;
 	} else {
 		if( pl_w->pl_stance == STANCE_DOWN ) return 0 ;
-		if( !throw_assist && !pl_w->combo_cnt ){
+		if( !throw_assist && !excal_assist && !pl_w->combo_cnt ){
 			if( pl_w->pl_stance == STANCE_AIR && pl_w->sjump_flag ) return 0 ;
 			if( pl_w->act_st == N_NML_ATCK && pl_w->atck_type == 2 ) return 0 ;
 		}
@@ -936,7 +938,8 @@ cpu :
 	} else {
 		Sint16 cost = 0 ;
 		Sint8 extra = -1 ;
-		if( throw_assist || pl_w->act_st == N_SPECIAL ) cost += 36 ;
+		if( excal_assist ) cost += 29 ;
+		else if( throw_assist || pl_w->act_st == N_SPECIAL ) cost += 36 ;
 		if( !pl_w->cpu_flag ){
 			Uint16 dir = latched_dir ? latched_dir : live_dir ;
 			assist_dir_latched[pl_w->pl_no][slot] = 0 ;
@@ -1608,6 +1611,7 @@ static Uint8 assist_ok_ck( PLAYER_WORK *pl_w )
 {
 	if( pl_w->act_st == N_SPECIAL ){
 		if( pl_w->routine_1 != PL_NORM ) return 0 ;
+		if( pl_w->pl_type == PL_STRIDER && pl_w->pl_sp_type == pl05_sp_jexcalibur && pl_w->routine_2 >= 3 ) return 0 ;
 		if( pl_w->pl_stance == STANCE_AIR && !( pl_w->pos.y < scr_work.stage_top + -DOT_Y( 32.0f ) ) ) return 0 ;
 		return 1 ;
 	}
