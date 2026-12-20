@@ -2997,11 +2997,15 @@ static void jexcalibur_rush( PLAYER_WORK *pl_w, PL05_LOCAL_W *lw )
 			if( --pl_w->timer0 ) return ;
 		}
 	}
-	pl_w->routine_2 ++ ;
 	pl_w->spd.x /= 8.0f ;
 	pl_w->spd.y = 0.0f ;
 	pl_w->acc.y = -DOT_Y( 0.375f ) ;
-	pl_char_set( pl_w, Char_Special, 53 ) ;
+	/* return to actionable air state so Strider can move and attack after Excalibur (matching warp_in) */
+	pl_w->sjump_flag = 2 ;
+	pl_w->sjump_cnt = 7 ;
+	pl_w->hop_stop_cnt = 0 ;
+	pl_w->hop_active = 0 ;
+	pl_jump_ret( pl_w ) ;
 }
 
 /*--------------------------------------------------------------*/
