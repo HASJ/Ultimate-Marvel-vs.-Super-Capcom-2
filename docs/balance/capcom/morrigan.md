@@ -127,6 +127,8 @@
     - LK is diagonal: the aerial Soul Fist's shot and pose
     - HK is horizontal: the Horizontal Aerial Soul Fist's shot and body turn
     - On the aerial Soul Fist's rules: once a jump unless super jumping, and not close to the floor
+  - [x] `236PP` Finishing Shower (hyper)
+    - [x] Morrigan is free to move as soon as Finishing Shower hits unblocked (`shower_shot`, `src/s_pl03.c`, checking `target_w->dm_atck_no` for `pl03_at_shower`, `pl03_at_shower_hit`, or `pl03_at_shower_next`). The missiles continue flying independently.
   - [x] `22PP` Mirror Image (hyper)
     - [x] Costs 1 level
     - [x] The startup uses Morrigan's intro animation, except that Lilith moves to the opposite side of the opponent instead of merging with Morrigan
