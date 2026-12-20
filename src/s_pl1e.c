@@ -418,6 +418,19 @@ static Uint8 ashura_take( PLAYER_WORK *pl_w, Uint16 *com, COM_WORK *cw, Uint8 ty
 	Uint8 ok, from_shot, pk ;
 
 	from_shot = pl_w->act_st == N_SPECIAL && ( pl_w->pl_sp_type == pl1e_sp_hadou || pl_w->pl_sp_type == pl1e_sp_zankuu ) ;
+	if( pl_w->cpu_flag && type == pl1e_sp_ashura && from_shot && pl_w->pl_sp_type == pl1e_sp_zankuu && PL1E_LW( pl_w )->shot_live && pl_w->pl_stance == STANCE_AIR ){
+		/* AI macro: cancel j236P into air Ashura Senkuu once the shot is out, when gauge allows */
+		if( !pl_gauge_pay( pl_w, PL1E_SHOT_TP_COST ) ) return 0 ;
+		pl_w->atck_pk = ( Uint8 )( Rnd() & 1 ) ;
+		memset( &pl_w->com_w4, 0, 8 ) ;
+		memset( &pl_w->com_w9, 0, 8 ) ;
+		memset( &pl_w->com_w12, 0, 8 ) ;
+		pl_w->pl_sp_type = type ;
+		pl_w->routine_1 = PL_NORM ;
+		act_st_set( pl_w, N_SPECIAL ) ;
+		pl_w->routine_2 = pl_w->routine_3 = 0 ;
+		return 1 ;
+	}
 	PL1E_LW( pl_w )->cancel_to = type ;
 	ok = com_nml_ck( pl_w, com, cw ) ;
 	PL1E_LW( pl_w )->cancel_to = 0 ;
