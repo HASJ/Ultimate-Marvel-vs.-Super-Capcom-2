@@ -19,6 +19,13 @@
   - Shuma gives one longer, more emphatic "Mystic Ray!" at hyper startup. The second sweep lets the call finish (voice 25 in `sp_hray`, `src/s_pl2d.c`).
   - A clean two-sweep combo against a standard-defense standing target at full health deals 40 damage at full screen and up to 65 up close. The first five hits use 9, 9, 8, 8 and 8 base damage, then 4 per hit. Partial hits and combo scaling can give less. The 65 cap applies separately to each opponent across both sweeps. Block damage still uses the original row (`dm_data_set` and `guard_ef_set`, `src/pl_dmg.c`, `PL2D_RAY_W`, `include/pl2d_def.h`, `sp_hray`, `src/s_pl2d.c`, `pl2d_at_hray`, `data/hit_dt2d.c`).
   - Pops grounded and downed opponents off the floor (`ATR_DOWN_LIFT`, `pl2d_at_hray`, `data/hit_dt2d.c`) so the two sweeps combo continuously.
+- Mystic Stare
+  - `[4]6LP+HP` makes the projectiles travel fullscreen
+  - Eyes' explosion is unblockable
+  - Eyes disappear if Shuma blocks anything
+  - Eyes' explosion causes a soft knockdown
+  - Eyes' explosion lifts the enemy from the ground
+    - If the enemy is lifted from the ground this way, they are in a hard knockdown state
 - [x] Mystic Stare survives one projectile collision
   - Each eye takes the first collision with another projectile on its own and flies on (`shl2d_00_fly`, `src/shl2d_00.c`, through `shot_clash_absorb`, `src/hit.c`; the rule is in `system.md`, Projectiles). Eyes that Magneto's EM Disruptor spark touches in the same frame each use theirs, and the other eyes keep flying
   - A second collision with a different projectile ends the eyes as before: the eye struck by it makes all the others stop (`orb_flag` -1), one that strikes it vanishes alone with its burst
