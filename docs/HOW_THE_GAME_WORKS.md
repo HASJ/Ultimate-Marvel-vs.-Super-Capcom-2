@@ -1583,8 +1583,17 @@ frames after the last that can hit. `pl_punish_phase` reads the line a fighter i
 the startup until a frame of the animation has an attack box (or a throw's box), and the active frames from then on.
 The gaps between the hits of a multi-hit move keep `ATK`, so they stay active. Only the point fighter (`team_no` 0) in
 `PL_FIGHT` and `PL_NORM`, with `act_st` a normal, a command normal, a special, a hyper combo or an assist call, has a
-phase; a fighter who throws a shot reads startup and then recovery, since the shot is the attacker, and the landing
-after an air attack and a whiffed throw read none.
+phase. A fighter who throws a shot reads startup and then recovery, since the shot is the attacker.
+
+Once a move has shown `ATK` or `ATE`, its unmarked tail counts as recovery too. Strider's Excalibur keeps its special
+through the fall and landing (`jexcalibur_fall` and `jexcalibur_land`, `src/s_pl05.c`). An ordinary landing after the
+attack has ended and a whiffed throw read none. Each `act_st_set` (`src/pl_act.c`) clears the previous move through
+`pl_mod_move_start` (`src/pl_mod.c`), even on a chain or cancel into the same act. Three places within an act also
+clear it. Morrigan rises for the next catch between the ground and air hits of Darkness Illusion (`illusion_hits`,
+`src/s_pl03.c`), her air version clears it on every frame of its hits (`jillusion_hits`, `src/s_pl03.c`: the data leaves
+the last three frames of that animation unflagged, and the turn and the dive follow), and Strider can act again
+when he returns to the wall cling (`stick_wait_init`, `src/s_pl05.c`).
+An explicit flag always wins, even when the data goes back to `ATK` after `ATE` as in Strider's Gram.
 
 `pl_punish_hit` runs from `pl_damage` before `combo_hit2`, and at the top of the three throw setters
 (`pl_catch_set`, `pl_sp_catch_set`, `pl_ef_catch_set`, `src/pl_act.c`). It classifies only a hit that starts a combo:
@@ -1598,12 +1607,15 @@ nothing. Per work, `pl_punish_tick` (from `pl_move_fight`, after the routine, sk
 the recovery so far. The statics are bss, so the rollback keeps them and nothing reads them in the fight: they are not
 in the checksum. `pl_punish_reset_all` clears them from `pl_mod_round_reset`.
 
-Whiffed or guarded makes no difference to the recovery. Two limits: the frames left in the recovery are the
-animation's own, so a routine that holds a frame longer makes the move last more, and a move whose recovery is a later
-animation (Ken's Tatsumaki) has none until that animation starts. A move is **risky** when its recovery, elapsed plus left or the
-script's own total if larger, is `PUNISH_RISKY_MIN` (20) frames or more: Ken's LP is 8, his standing HP 16, his
+Whiffed or guarded makes no difference to the recovery. The frames left count consecutive `ATE` frames in this
+animation (`pun_left`, `src/pl_punish.c`). Code can hold or cut short an animation. On an unmarked tail only the
+current frame is certain, so the count is 1 even if the animation loops until landing. The elapsed count runs across
+animation changes. Both counts include this frame, so their sum less one estimates the recovery. A long tail or a
+later animation (Ken's Tatsumaki) can reveal the risk only as the move runs. A move is **risky** when that estimate
+or the animation's own `ATE` count is `PUNISH_RISKY_MIN` (20) frames or more: Ken's LP is 8, his standing HP 16, his
 Shoryuken 21 to 27 (the medians of the cast's data are 14 for normals, 18 for specials, 21 for hyper combos).
 `MVC2_PUNISH_TRACE=1` logs a `PUNISH` line for each combo's first hit with the verdict and the defender's state.
+It also logs the side when the front words show PUNISH.
 
 The host reads the counts, and each fighter's phase, recovery, invincibility and risk, through the training API's
 `get_punish_info` (ABI 15, `dc_training_get_punish_info`, `src/dc/training_api.c`; the structs

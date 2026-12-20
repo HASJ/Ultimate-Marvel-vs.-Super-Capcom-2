@@ -22,9 +22,10 @@
      active_tag_out_pending, was_actively_tagged_out, active_tag_no_retag, active_tag_combo_assist_used, and the
      request and wait fields above again: pl_tag_pre_fight_clear, from pl_mod_round_reset and every frame
      team_change_ck runs before the fight (vs_st below VS_FIGHT). It is the only reset of the active tag's statics.
-   - pun_side[2], pun_rec[6] and pun_msg[2] (src/pl_punish.c): pl_punish_reset_all, from pl_mod_round_reset. Nothing in the
-     fight reads them (the counts, the recovery's length so far and the word PUNISH waiting for the front words), so they
-     are kept by the rollback and not in state_mod.c's checksum.
+   - pun_side[2], pun_act[6], pun_rec[6] and pun_msg[2] (src/pl_punish.c): pl_punish_reset_all, from pl_mod_round_reset. The action
+     that showed an attack flag and its elapsed recovery (pun_act and pun_rec) also clear on pl_punish_move_start
+     and when pl_punish_tick sees no phase. The rollback keeps them. Nothing in the fight reads them, so they are
+     outside state_mod.c's checksum.
    - splat_act_seq[6] (src/pl_bounce.c): a counter compared only for equality; no reset is needed.
    - pl_list_top, pl_list_end, pl_list2_top, pl_list2_end (src/pl_team.c): Capcom's player lists, rebuilt every frame. The
      static `on` of the trace switches in the three files caches the environment, like env_ in src/pl_pds.c: never reset.

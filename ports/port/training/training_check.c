@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "training.h"
+#include "training_pick.h"
 #include "naomi_host.h"
 #include "naomi_input.h"
 #include "rd.h"
@@ -1306,6 +1307,70 @@ static int check_reset_facing_right(const MVC2_TRAINING_API* api) {
     return 0;
 }
 
+/* Strider whiffs LP Excalibur high above Ryu. Let him land once, then jab him on the way down. */
+static int check_excalibur(const HOST_PROGRAM* prog, const MVC2_TRAINING_API* api) {
+    static const int strider[] = {0x05, 0x00, 0x27}, ryu[] = {0x00, 0x05, 0x27};
+    static const uint32_t motion[] = {JVS_DOWN, JVS_DOWN | JVS_RIGHT, JVS_RIGHT | JVS_B1, JVS_B1};
+    MVC2_TRAINING_SNAPSHOT snap;
+    MVC2_TR_PUNISH_INFO pun;
+    int pass, f, fall = 0, land = 0, bad = 0, hit = 0, ok;
+    const char* why;
+
+    if (!api->get_punish_info || !api->set_turbo_bypass || !api->set_dummy_bypass) {
+        host_log("TRAINING_CHECK FAIL excalibur: missing training entry");
+        return 1;
+    }
+    prog->match->start_training();
+    savestate_reset_pools();
+    why = training_pick_teams(strider, ryu);
+    if (why) {
+        host_log("TRAINING_CHECK FAIL excalibur: %s", why);
+        return 1;
+    }
+    api->set_turbo_bypass(1);
+    api->set_dummy_bypass(1);
+    for (pass = 0; pass < 2; pass++) {
+        uint32_t pad = 0;
+        api->request_reset(MVC2_TRAINING_PLACE_CENTER, 0);
+        if (!run_instant_reset(api, "excalibur", NULL)) return 1;
+        step_sim_frame(JVS_UP, 0);
+        for (f = 0; f < 14; f++) step_sim_frame(0, 0);
+        for (f = 0; f < 4; f++) step_sim_frame(motion[f], 0);
+        for (f = 0; f < 160; f++) {
+            int a, b;
+            step_sim_frame(0, pad);
+            pad = 0;
+            if (!api->get_snapshot(&snap) || !api->get_punish_info(&pun, sizeof pun)) {
+                host_log("TRAINING_CHECK FAIL excalibur: snapshot");
+                return 1;
+            }
+            a = snap.sides[0].point_work_no;
+            b = snap.sides[1].point_work_no;
+            const MVC2_TR_FIGHTER* p = &snap.fighters[a];
+            const MVC2_TR_PUNISH_FIGHTER* rec = &pun.fighters[a];
+            if (!pass && (p->anim_no == 0x1535 || p->anim_no == 0x151b)) {
+                if (p->anim_no == 0x1535) fall++;
+                else land++;
+                if (rec->phase != MVC2_TR_PHASE_RECOVERY || rec->recovery_left != 1 ||
+                    rec->recovery_total != fall + land ||
+                    rec->recovery_elapsed != fall + land) bad++;
+            }
+            if (pass && p->anim_no == 0x1535) {
+                float dx = p->x - snap.fighters[b].x;
+                if (fabsf(dx) > 65) pad = dx > 0 ? JVS_RIGHT : JVS_LEFT;
+                else if (p->y < 225) pad = JVS_B1;
+            }
+            if (pass && pun.sides[1].punish_count == 1 && !pun.sides[1].counter_hit_count &&
+                pun.sides[1].last_anim_no == 0x1535) hit = 1;
+        }
+    }
+    api->set_dummy_bypass(0);
+    api->set_turbo_bypass(0);
+    ok = fall && land && !bad && hit;
+    host_log("TRAINING_CHECK %s excalibur fall=%d land=%d bad=%d punish=%d", ok ? "PASS" : "FAIL", fall, land, bad, hit);
+    return !ok;
+}
+
 int training_run_check_cli(void) {
     const HOST_PROGRAM* prog = board_program();
     const MVC2_TRAINING_API* api;
@@ -1411,6 +1476,7 @@ int training_run_check_cli(void) {
     if (check_snapshot_proj(api) != 0) {
         return 1;
     }
+    if (check_excalibur(prog, api)) return 1;
     host_log("TRAINING_CHECK PASS all");
     return 0;
 }

@@ -184,7 +184,7 @@ enum {
     MVC2_TR_PHASE_NONE = 0,     /* not in an attack of its own (the point's normals, specials, hyper combos, command normals and assist call) */
     MVC2_TR_PHASE_STARTUP = 1,  /* before the attack's first box: a hit now is a counter hit */
     MVC2_TR_PHASE_ACTIVE = 2,   /* first attack box to the last frame that can hit, the gaps of a multi-hit move included: a counter hit */
-    MVC2_TR_PHASE_RECOVERY = 3  /* after the last frame that can hit, whiffed or guarded: a hit that starts a combo now is a punish */
+    MVC2_TR_PHASE_RECOVERY = 3  /* ATE or the unmarked tail after ATK or ATE in this move. A combo opener now is a punish */
 };
 enum {
     MVC2_TR_INV_STRIKE = 1,     /* MVC2_TR_PUNISH_FIGHTER.invincible: no hurt box now, nothing can hit it */
@@ -199,8 +199,8 @@ typedef struct MVC2_TR_PUNISH_FIGHTER {
     unsigned char  invincible;      /* MVC2_TR_INV_* bits */
     unsigned char  invuln_left;     /* frames of MVC2_TR_INV_STRIKE left (from the animation's frames without a body box, a PBGC or a throw's protection), 0 when it is off, MVC2_TR_INV_UNKNOWN when its end cannot be told */
     unsigned short recovery_elapsed;/* frames the recovery has lasted, this one included (not counting hit stop); 0 outside it */
-    unsigned short recovery_left;   /* frames the animation has left (a lower bound: a move whose code holds a frame longer lasts more); 0 outside the recovery */
-    unsigned short recovery_total;  /* the recovery's length so far: the animation's own, or elapsed + left when that is more; 0 in no phase */
+    unsigned short recovery_left;   /* consecutive ATE frames left in the animation including this one. An unmarked tail gives 1, outside recovery 0 */
+    unsigned short recovery_total;  /* larger of the animation's ATE count and elapsed + left counting this frame once. 0 in no phase */
     unsigned short reserved;
 } MVC2_TR_PUNISH_FIGHTER;
 

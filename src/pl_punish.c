@@ -7,7 +7,10 @@
    atck byte is ATK while the attack is on its way or can hit and ATE in the frames after the last that can hit
    (include/char_tbl.h). The phase of a fighter is read from the frame it is on (pl_punish_phase): ATE is the recovery,
    ATK is startup until a frame of the animation has an attack box, and active from then on (the gaps between the hits of a
-   multi-hit move stay active, as the data keeps ATK through them). Only the point's own attacks, specials, hyper combos,
+   multi-hit move stay active, as the data keeps ATK through them). Once either flag has appeared, the unmarked tail
+   of the same action is recovery too, even across animations (Excalibur's fall and landing). act_st_set starts a
+   fresh action even on a cancel into the same act. A routine that starts another attack within an act or returns
+   to a stance calls pl_punish_move_start itself. Only the point's own attacks, specials, hyper combos,
    command normals and the call of an assist are read. State is the file's own (bss, kept by the rollback with the
    rest, not part of the checksum: nothing in the fight reads it). include/pl_mod.h lists what is reset and where. */
 #include "player.h"
@@ -18,6 +21,7 @@
 #define PUN_LINE( p )	( ( const CHAR_DATA * )( p ) )
 
 static PUNISH_SIDE pun_side[2] ;	/* by the side that hit */
+static Uint8 pun_act[6] ;			/* by work_no: the action that has shown ATK or ATE, zero before it does */
 static Uint16 pun_rec[6] ;			/* by work_no: the frames its recovery has lasted */
 static Uint8 pun_msg[2] ;			/* by the side that hit: a punish whose word the front words have not taken yet */
 
@@ -35,8 +39,17 @@ int pl_punish_trace_on( void )
 void pl_punish_reset_all( void )
 {
 	memset( pun_side, 0, sizeof( pun_side ) ) ;
+	memset( pun_act, 0, sizeof( pun_act ) ) ;
 	memset( pun_rec, 0, sizeof( pun_rec ) ) ;
 	memset( pun_msg, 0, sizeof( pun_msg ) ) ;
+}
+
+/* A new move can have the same act, attack number and animation as the last one. */
+void pl_punish_move_start( const PLAYER_WORK *w )
+{
+	if( w->work_no >= 6 ) return ;
+	pun_act[w->work_no] = 0 ;
+	pun_rec[w->work_no] = 0 ;
 }
 
 /*==============================================================*/
@@ -90,12 +103,13 @@ Uint8 pl_punish_phase( const PLAYER_WORK *w )
 		return PUNISH_STARTUP ;
 	}
 	if( f & ATE ) return PUNISH_RECOVERY ;
+	if( w->work_no < 6 && pun_act[w->work_no] == w->act_st ) return PUNISH_RECOVERY ;
 	return PUNISH_NONE ;
 }
 
 /*==============================================================*/
-/*			The frames the animation has left (this one		*/
-/*			included), to its last frame						*/
+/*			The consecutive ATE frames left (this one		*/
+/*			included), before a loop or change of flag		*/
 /*==============================================================*/
 static Uint16 pun_left( const PLAYER_WORK *w )
 {
@@ -104,6 +118,7 @@ static Uint16 pun_left( const PLAYER_WORK *w )
 
 	for( n = 0 ; !( end & CG_END ) && n < PUN_STEPS ; n ++ ){
 		p += sizeof( CHAR_DATA ) ;
+		if( ( PUN_LINE( p )->cg_atck_flag & ( ATK | ATE ) ) != ATE ) break ;
 		rem += p[2] ;
 		end = p[3] ;
 	}
@@ -152,10 +167,13 @@ void pl_punish_fighter_get( const PLAYER_WORK *w, PUNISH_FIGHTER *out )
 	if( out->phase ){
 		total = pun_script_total( w ) ;
 		if( out->phase == PUNISH_RECOVERY ){
-			left = pun_left( w ) ;
+			/* An unmarked animation can loop or end on contact with the ground. Only this frame is certain.
+			   Both elapsed and left include it, so count it once. */
+			left = ( w->cg_atck_flag & ATE ) ? pun_left( w ) : 1 ;
 			out->rec_elapsed = pun_rec[w->work_no] ;
 			out->rec_left = left ;
-			if( out->rec_elapsed + left > total ) total = out->rec_elapsed + left ;
+			run = out->rec_elapsed ? out->rec_elapsed - 1 + left : left ;
+			if( run > total ) total = run ;
 		}
 		out->rec_total = total ;
 		out->risky = total >= PUNISH_RISKY_MIN ? 1 : 0 ;
@@ -183,10 +201,12 @@ void pl_punish_fighter_get( const PLAYER_WORK *w, PUNISH_FIGHTER *out )
 /****************************************************************/
 void pl_punish_tick( PLAYER_WORK *pl_w )
 {
-	Uint8 wn = pl_w->work_no ;
+	Uint8 wn = pl_w->work_no, phase ;
 
 	if( wn >= 6 ) return ;
-	if( pl_punish_phase( pl_w ) == PUNISH_RECOVERY ){
+	phase = pl_punish_phase( pl_w ) ;
+	pun_act[wn] = phase ? pl_w->act_st : 0 ;
+	if( phase == PUNISH_RECOVERY ){
 		if( pun_rec[wn] < 999 ) pun_rec[wn] ++ ;
 	} else pun_rec[wn] = 0 ;
 }

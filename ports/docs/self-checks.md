@@ -32,3 +32,8 @@ byte-for-byte copy of it: `sed -n '/^<!-- check-flags: begin/,/^<!-- check-flags
 - `--headless` (or the variable `MVC2_HEADLESS`): a test run with no check: the window hidden
 - `--synctest` (or the variable `MVC2_SYNCTEST`): a GGPO synctest session of 1500 frames (`--synctest N`, with `MVC2_FRAMES` not set)
 <!-- check-flags: end -->
+
+With `MVC2_PUNISH_TRACE=1`, `--training-check` logs the hit and the front word as well as the result of
+`check_excalibur` (`port/training/training_check.c`). Strider whiffs air LP Excalibur twice. The first pass checks
+recovery through the fall and landing. In the second, Ryu walks under him and jabs him during the fall. Look for
+`kind=punish` with `anim=1535`, then `PUNISH word side=1 kind=15` in `mvc2.log`.

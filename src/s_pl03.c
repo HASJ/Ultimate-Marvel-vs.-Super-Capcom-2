@@ -6,6 +6,7 @@
 #include "pl_char.h"
 #include "pl_color.h"
 #include "pl03_def.h"
+#include "pl_punish.h"
 #include "pl03_mirror.h"
 
 void pl03_main( PLAYER_WORK *pl_w );
@@ -3002,6 +3003,8 @@ static void illusion_hits( PLAYER_WORK *pl_w )
 		pl_w->acc.x = 0.0f ;
 		pl_w->spd.y = DOT_Y( 16.0f ) ;
 		pl_w->acc.y = -DOT_Y( 0.25f ) ;
+		/* The rise starts the next catch. The air hits are still to come. */
+		pl_punish_move_start( pl_w ) ;
 		pl_char_set( pl_w, Char_Super, 13 ) ;
 		return ;
 	}
@@ -3354,6 +3357,7 @@ static void jillusion_hits( PLAYER_WORK *pl_w )
 	PLAYER_WORK *em_w ;
 	Uint8 no ;
 
+	pl_punish_move_start( pl_w ) ;	/* the data leaves the last frames unflagged, and the turn and the dive follow */
 	if( pl_char_move( pl_w ) < 0 ){
 		pl_w->routine_3 = pl_w->routine_3 + 1 ;
 		pl_char_set( pl_w, Char_Super, 23 ) ;

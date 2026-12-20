@@ -504,6 +504,9 @@ static void ef12_msg_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	ef12_chr_clr( ew, pl_w ) ;
 	ef12_pos_set( ew, pl_w, EF12_KIND( ew ) ) ;
 	ef12_msg_in( ew, pl_w ) ;
+#ifdef HOST_PORT
+	if( EF12_KIND( ew ) == 15 && pl_punish_trace_on() ) host_log( "PUNISH word side=%d kind=%d", ew->pl_no, EF12_KIND( ew ) ) ;
+#endif
 }
 
 /*--------------------------------------------------------------*/

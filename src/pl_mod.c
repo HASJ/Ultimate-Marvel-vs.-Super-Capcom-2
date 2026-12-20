@@ -57,6 +57,7 @@ void pl_mod_combo_reset( PLAYER_WORK *pl_w )
 /****************************************************************/
 void pl_mod_move_start( PLAYER_WORK *pl_w, Uint8 act )
 {
+	pl_punish_move_start( pl_w ) ;
 	pl_pds_move_start( pl_w ) ;	/* PDS: a new action's flagged hit is a new use */
 	pl_wall_splat_move_start( pl_w ) ;	/* the wall splat's damage rule is on one move: a new action is another */
 	if( act != N_NML_ATCK || pl_w->old_act_st != N_NML_ATCK ){	/* the string of normals ends: the one reset point */

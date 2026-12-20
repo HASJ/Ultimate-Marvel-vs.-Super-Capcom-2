@@ -4,6 +4,7 @@
 #include "pl_char.h"
 #include "pl_color.h"
 #include "pl05_def.h"
+#include "pl_punish.h"
 
 void pl05_main( PLAYER_WORK *pl_w );
 void pl05_com_ck( PLAYER_WORK *pl_w );
@@ -2191,6 +2192,7 @@ static void stick_wait( PLAYER_WORK *pl_w, PL05_LOCAL_W *lw )
 /*==============================================================*/
 static void stick_wait_init( PLAYER_WORK *pl_w, PL05_LOCAL_W *lw )
 {
+	pl_punish_move_start( pl_w ) ;	/* free to act on the wall again, still in the same special */
 	pl_w->routine_3 ++ ;
 	pl_char_set( pl_w, Char_Extra, 3 ) ;
 	stick_wait_move( pl_w, lw ) ;
