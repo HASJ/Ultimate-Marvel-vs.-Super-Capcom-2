@@ -4,6 +4,7 @@ The changes this mod has made to the rules every character plays by. What one ch
 
 - Markers: `[x]` done, `[/]` done but not satisfactory yet, `[]` open, `[-]` not a priority now
 - Gauge costs are in points. A level is 144 points, so 25% is 36, 50% is 72, 100% is 144 and 250% is 360
+- [x] F1 > SYSTEM selects life bars, hyper meter and clock independently. Classic keeps the original gauge. Chrome Circuit, Panel Break and After Hours show five segments of 144 points each. The bright fill follows the usable balance. After a spend the red trail holds for 8 updates and retracts over 40, or until a refill catches it (`hud_meter_step`, `src/bg_hud.c`, `host_hud_meter`, `ports/port/nl/fight_hud.c`).
 - A second is 60 frames
 - None of the new mechanics is used by a computer-controlled side
 
@@ -53,6 +54,7 @@ The changes this mod has made to the rules every character plays by. What one ch
 
 ## Assists
 
+- [x] A drop starts at a random point inside the called assist's remaining life and spreads across the bar over 32 frames. The metal frame starts taking on the called type's color after 5 frames (Alpha pink, Beta green, Gamma sky blue), including Up and Down calls. They fade back over 32 frames when the assist leaves or takes point (`gauge_col_set`, `gauge_bloom_draw`, `src/gauge.c`)
 - [x] Both assists can be called in one combo
 - [x] Both assists can be called at the same time. Each then waits at least 3 seconds (180 frames) after it leaves before it can be called again (`pl_assist_out_lockout`, `src/pl_tag.c`)
 - [/] Calls during a super jump

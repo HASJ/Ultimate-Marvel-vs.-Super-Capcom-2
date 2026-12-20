@@ -1,8 +1,12 @@
 /* The fight's gauges: each player's vital gauge, the two sides' marks, the timed power-up's gauge
    and the team mark. Each piece is a work of list 11. */
 #include "player.h"
+#include "pl_tag.h"
+#ifdef MVC2_FIGHT_HUD
+#include "fight_hud.h"
+#endif
 
-/* the colour of each of a bar's four corners, for each character colour */
+/* the colour of each of a bar's four corners, for each assist type */
 static Uint32 gauge_vtx_col_tbl[3][4] = {
 	{ 0xFFFF40FF, 0xFFFFFF00, 0xFFFF40FF, 0xFFFFFF00 },
 	{ 0xFF00FF00, 0xFFFFFF00, 0xFF00FF00, 0xFFFFFF00 },
@@ -222,6 +226,7 @@ static void gauge_set( int no )
 	if( ( ew = work_get( 0, CHAIN_PIT, LIST_END ) ) ){
 		ew->disp_flag = 1 ;
 		ew->jmp_addr = gauge_main ;
+		ew->routine_1 = ew->routine_2 = ew->routine_3 = 0 ;
 		obj_no = 61 ;
 		if( no & 1 ) obj_no = 70 ;
 		ew->obj = obj_dm00->obj[obj_no] ;
@@ -250,15 +255,46 @@ static void gauge_set( int no )
 	}
 }
 
-/*==============================================================*/
-/*			The yellow bar of the gauge, as long as the			*/
-/*			player's vital										*/
-/*==============================================================*/
+/* Frame: routine_1 is spread age, routine_2 opacity, routine_3 called type,
+   dir the drop seed. Fill: dir is the original selection. */
+#define GAUGE_PAINT_MAX 32
+#define GAUGE_SPREAD 32
+#define GAUGE_RIM_DELAY 5
+
+static Uint32 gauge_mix( Uint32 base, Uint32 tint, int paint )
+{
+	Uint32 col = 0xff000000 ;
+	int shift ;
+
+	if( !paint ) return base ;
+	if( paint == GAUGE_PAINT_MAX ) return tint ;
+	for( shift = 0 ; shift < 24 ; shift += 8 ){
+		int a = ( base >> shift ) & 255 ;
+		int b = ( tint >> shift ) & 255 ;
+		int channel = ( a * ( GAUGE_PAINT_MAX - paint ) + b * paint ) / GAUGE_PAINT_MAX ;
+		col |= ( Uint32 )channel << shift ;
+	}
+	return col ;
+}
+
+static void vital_bar_col( PLAYER_WORK *bar )
+{
+	int i ;
+
+	obj_uv_begin( bar->obj, bar->obj ) ;
+	for( i = 0 ; i < 4 ; i ++ ){
+		PLAYER_WORK *frame = bar->ef_w ;
+		Uint32 col = gauge_mix( gauge_vtx_col_tbl[bar->dir][i],
+			gauge_vtx_col_tbl[frame->routine_3][0], frame->routine_2 ) ;
+		obj_uv_next() ;
+		obj_uv_col_put( &col ) ;
+	}
+}
+
+/* The fill has its own model for each fighter, unlike the shared metal frame. */
 static void vital_bar_set( PLAYER_WORK *gw, int no )
 {
 	PLAYER_WORK *ew ;
-	Uint32 *col ;
-	int i ;
 
 	if( ( ew = work_get( 0, CHAIN_PIT, LIST_END ) ) ){
 		ew->disp_flag = 1 ;
@@ -273,12 +309,8 @@ static void vital_bar_set( PLAYER_WORK *gw, int no )
 		ew->timer1 = pl_work[no].vital_new ;
 		ew->master_w = &pl_work[no] ;
 		ew->ef_w = gw ;
-		obj_uv_begin( ew->obj, ew->obj ) ;
-		col = gauge_vtx_col_tbl[pl_work[no].pl_personal] ;
-		for( i = 0 ; i < 4 ; i ++ ){
-			obj_uv_next() ;
-			obj_uv_col_put( col ++ ) ;
-		}
+		ew->dir = pl_work[no].pl_personal ;
+		vital_bar_col( ew ) ;
 	}
 }
 
@@ -502,6 +534,9 @@ static void gauge_in( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	if( ew->sub_type != team_no ){
 		ew->routine_0 ++ ;
 		ew->id = 32 ;
+#ifdef MVC2_FIGHT_HUD
+		ew->rot[0] = ew->sub_type ;
+#endif
 		ew->timer1 = 0 ;
 		if( ( ew->sub_type = team_no ) ) ew->timer1 |= 0x8000 ;
 		p = &gauge_pos_tbl[team_no * 2 + pl_w->pl_no] ;
@@ -536,24 +571,109 @@ static void gauge_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	}
 }
 
-/*==============================================================*/
-/*			The frame's colour: white, or dimmed while the		*/
-/*			red part of the vital waits							*/
-/*==============================================================*/
+/* The stock four corners cannot carry a spot in the interior. During the
+   bloom only, draw the same untextured fill as short Gouraud strips. The
+   bar's own matrix scales the drop with remaining health on either side. */
+#define PAINT_COLS 64
+#define PAINT_ROWS 6
+
+static Uint32 gauge_coord( Float f )
+{
+	union { Float f ; Uint32 u ; } bits ;
+	bits.f = f ;
+	return bits.u ;
+}
+
+static int gauge_drop( PLAYER_WORK *frame, Float x, Float y )
+{
+	Float cx = 0.08f + 0.84f * ( frame->dir & 63 ) / 63.0f ;
+	Float cy = 0.32f + 0.12f * ( frame->dir >> 6 ) ;
+	Float t = ( Float )frame->routine_1 / GAUGE_SPREAD ;
+	Float dx = x - cx, dy = y - cy ;
+	Float reach = cx > 0.5f ? cx : 1.0f - cx ;
+	Float radius = 0.008f + t * ( 0.28f + 0.72f * t ) * ( reach + 0.15f ) ;
+	Float soft = 0.012f + t * 0.11f ;
+	Float d, a ;
+
+	/* Two travelling ripples break up the soft edge as the pigment fans out. */
+	dx += t * ( 1.0f - t ) * ( 0.155f * nlSin( ( int )( y * 57000 + x * 97000 + t * 81000 ) )
+		+ 0.095f * nlSin( ( int )( y * 119000 - x * 153000 - t * 53000 ) ) ) ;
+	d = dx * dx + dy * dy * 0.008f ;
+	a = ( ( radius + soft ) * ( radius + soft ) - d ) / ( 4.0f * radius * soft ) ;
+	if( a <= 0.0f ) return 0 ;
+	if( a >= 1.0f ) return frame->routine_2 ;
+	return ( int )( frame->routine_2 * a * a * ( 3.0f - 2.0f * a ) + 0.5f ) ;
+}
+
+int gauge_bloom_draw( PLAYER_WORK *bar )
+{
+	PLAYER_WORK *frame ;
+	Uint32 model[28 + 16 * ( PAINT_COLS + 1 ) + 1] ;
+	Uint32 *base, tint ;
+	int i, j, k ;
+
+	if( bar->jmp_addr != vital_bar_main ) return 0 ;
+	frame = bar->ef_w ;
+	if( !frame->routine_2 || frame->routine_1 >= GAUGE_SPREAD ) return 0 ;
+	base = gauge_vtx_col_tbl[bar->dir] ;
+	tint = gauge_vtx_col_tbl[frame->routine_3][0] ;
+	/* Keep the model and material headers, replacing only the primitive.
+	   Each strip has two header words and two eight-word vertices per column. */
+	for( i = 0 ; i < 26 ; i ++ ) model[i] = ( ( Uint32 * )bar->obj )[i] ;
+	model[25] = ( 2 + 16 * ( PAINT_COLS + 1 ) ) * 4 ;
+	model[26] = 0x40 ;
+	model[27] = 2 * ( PAINT_COLS + 1 ) ;
+	for( j = 0 ; j < PAINT_ROWS ; j ++ ){
+		Uint32 *v = model + 28 ;
+		for( i = 0 ; i <= PAINT_COLS ; i ++ ){
+			Float x = ( Float )i / PAINT_COLS ;
+			Uint32 col = gauge_mix( base[0], base[1], i * GAUGE_PAINT_MAX / PAINT_COLS ) ;
+			for( k = 0 ; k < 2 ; k ++ ){
+				Float y = ( Float )( j + k ) / PAINT_ROWS ;
+				v[0] = gauge_coord( x * ( bar->pl_no ? 90.578f : -90.578f ) ) | 1u ;
+				v[1] = gauge_coord( ( y - 0.5f ) * 5.12f ) ;
+				v[2] = v[3] = v[5] = v[6] = v[7] = 0 ;
+				v[4] = gauge_mix( col, tint, gauge_drop( frame, x, y ) ) ;
+				v += 8 ;
+			}
+		}
+		*v = 0 ;
+		nlObjPut( ( Sint32 * )model ) ;
+	}
+	return 1 ;
+}
+
+/* The frame's fade multiplies the metal texture, keeping its highlights. */
 static void gauge_col_set( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 {
-	FADE_COL *col ;
+	FADE_COL *col = pl_w->vital_red_wait ? &gauge_dim_col : &gauge_white_col ;
+	Uint32 tint ;
 
-	col = &gauge_white_col ;
-	ew->fade.r = col->r ;
-	ew->fade.g = col->g ;
-	ew->fade.b = col->b ;
-	if( pl_w->vital_red_wait ){
-		col = &gauge_dim_col ;
-		ew->fade.r = col->r ;
-		ew->fade.g = col->g ;
-		ew->fade.b = col->b ;
+	/* The frame follows the fighter through team changes. Keep the called type
+	   after an extra assist restores pl_personal. Departing points also use type 8. */
+	if( pl_w->be_flag && pl_w->team_no && pl_w->team_type == 8
+	 && !active_tag_out_pending[ew->type] && !counter_tag_out_pending[ew->type] ){
+		if( !ew->routine_2 ){
+			/* A visual seed per call, without advancing the fight's random stream. */
+			Uint32 seed = ( ( Uint32 )Sys->game_timer0 + 97u * ew->type ) * 2654435761u ;
+			ew->dir = seed >> 24 ;
+			ew->routine_3 = pl_w->pl_personal ;
+			ew->routine_1 = 0 ;
+		}
+		if( ew->routine_1 < GAUGE_SPREAD ) ew->routine_1 ++ ;
+		ew->routine_2 = GAUGE_PAINT_MAX ;
+	} else if( ew->routine_2 ) ew->routine_2 -- ;
+
+	/* The drop reaches the rim after the first few frames. On a very early
+	   tag, fade the existing bloom in place instead of completing the spread. */
+	{
+		int rim = ew->routine_1 > GAUGE_RIM_DELAY ? ew->routine_1 - GAUGE_RIM_DELAY : 0 ;
+		tint = gauge_mix( 0xffffffff, gauge_vtx_col_tbl[ew->routine_3][0],
+			ew->routine_2 * rim / ( GAUGE_SPREAD - GAUGE_RIM_DELAY ) ) ;
 	}
+	ew->fade.r = col->r * ( ( tint >> 16 ) & 255 ) / 255.0f ;
+	ew->fade.g = col->g * ( ( tint >> 8 ) & 255 ) / 255.0f ;
+	ew->fade.b = col->b * ( tint & 255 ) / 255.0f ;
 	if( ew->timer0 != pl_w->vital_red_wait ){
 		if( !pl_w->vital_red_wait && pl_w->team_no ) team_mark_set( pl_w ) ;
 	}
@@ -588,11 +708,20 @@ static void gauge_disp( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 }
 
 /*==============================================================*/
+/* Only the frame takes the metallic tint. Keep the inherited opacity and
+   recovery dimming on the portrait, recoverable health and vertex-coloured fill. */
+static void gauge_child_fade( PLAYER_WORK *ew )
+{
+	ew->fade = ew->master_w->vital_red_wait ? gauge_dim_col : gauge_white_col ;
+	ew->fade.trnsl = ew->ef_w->fade.trnsl ;
+}
+
 static void vital_bar_main( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *pl_w ;
 
-	ew->fade = ew->ef_w->fade ;
+	gauge_child_fade( ew ) ;
+	vital_bar_col( ew ) ;
 	pl_w = ew->master_w ;
 	ew->scale.x = ( Float )pl_w->vital_new / ( Float )VITAL_MAX ;
 	if( ew->timer1 < pl_w->vital_new && pl_w->team_no ) vital_flash_set( ew, pl_w ) ;
@@ -630,7 +759,7 @@ static void gauge_mark_main( PLAYER_WORK *ew )
 static void gauge_icon_main( PLAYER_WORK *ew )
 {
 	ew->disp_flag = ew->ef_w->disp_flag ;
-	ew->fade = ew->ef_w->fade ;
+	gauge_child_fade( ew ) ;
 }
 
 /*==============================================================*/
@@ -675,7 +804,7 @@ static void vital_red_main( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *pl_w ;
 
-	ew->fade = ew->ef_w->fade ;
+	gauge_child_fade( ew ) ;
 	pl_w = ew->master_w ;
 	ew->scale.x = ( Float )pl_w->vital_red / ( Float )VITAL_MAX ;
 }
@@ -751,6 +880,106 @@ end:
 	ew->disp_flag = 0 ;
 	Push_work( ew ) ;
 }
+
+#ifdef MVC2_FIGHT_HUD
+extern void bg_clock_main( PLAYER_WORK *ew ) ;
+extern void bg_clock_inf_main( PLAYER_WORK *ew ) ;
+extern void bg_lv_main( PLAYER_WORK *ew ) ;
+
+/* DM00 model 60 carries both surrounds. Only the clock material lies above
+   the origin. Copy complete groups for the retained half, leaving the shared
+   model intact. Its seven materials occupy less than 5 KiB. */
+static int hud_surround( PLAYER_WORK *ew, int meter, int clock )
+{
+	int model[1280], i, n = 6 ;
+	int *g = ew->obj ;
+
+	if( !meter && !clock ) return 0 ;
+	if( meter && clock ) return 1 ;
+	for( i = 0 ; i < 6 ; i ++ ) model[i] = g[i] ;
+	for( g += 6 ; *g ; g += 20 + g[19] / 4 ){
+		int words = 20 + g[19] / 4 ;
+		/* First vertex y, following the material and strip headers. */
+		if( ( ( Float * )g )[23] > 0.0f ? clock : meter ) continue ;
+		if( words <= 0 || words >= 1280 - n ) return 0 ;
+		for( i = 0 ; i < words ; i ++ ) model[n ++] = g[i] ;
+	}
+	model[n] = 0 ;
+	nlPushMatrix( 0 ) ;
+	nlLoadMatrix( &ew->obj_mtx ) ;
+	nlObjPutSetFadeColor( bright_work.rate[1], bright_work.rate[2], bright_work.rate[3] ) ;
+	nlObjPut( model ) ;
+	nlPopMatrix( 1 ) ;
+	return 1 ;
+}
+
+/* Map this fighter's own portrait and name to the new frame, including when
+   the gauge travels between slots. The type and drop follow the original HUD. */
+static void hud_fighter( PLAYER_WORK *ew, int style )
+{
+	PLAYER_WORK *pl = ew->master_w ;
+	HudLife life ;
+	Uint8 bloom[PAINT_ROWS + 1][PAINT_COLS + 1] ;
+	int x, y ;
+	int *icon = obj_dm00->obj[gauge_icon_obj_tbl[ew->type]] ;
+
+	life.style = style ;
+	life.side = ew->pl_no ;
+	life.slot = ew->sub_type ;
+	life.old_slot = ew->routine_0 ? ew->rot[0] : life.slot ;
+	life.move = ew->routine_0 ? ( 32 - ew->id ) / 32.0f : 1.0f ;
+	life.portrait = icon[9] & 0x1fffff ;
+	life.fighter = pl->pl_type ;
+	life.health = pl->vital_new ;
+	life.recoverable = pl->vital_red ;
+	life.max_health = VITAL_MAX ;
+	life.waiting = pl->vital_red_wait ;
+	life.opacity = ew->fade.trnsl ;
+	life.brightness = life.waiting ? 0.5f : 1.0f ;
+	life.assist = ew->routine_2 ? ew->routine_3 : pl->pl_personal ;
+	life.paint = gauge_vtx_col_tbl[ew->routine_3][0] ;
+	life.strength = ew->routine_2 ;
+	life.bloom = 0 ;
+	if( ew->routine_2 && ew->routine_1 < GAUGE_SPREAD ){
+		for( y = 0 ; y <= PAINT_ROWS ; y ++ ){
+			for( x = 0 ; x <= PAINT_COLS ; x ++ )
+				bloom[y][x] = gauge_drop( ew, ( Float )x / PAINT_COLS, ( Float )y / PAINT_ROWS ) ;
+		}
+		life.bloom = bloom ;
+	}
+	life.spread = ew->routine_1 ;
+	host_hud_life( &life ) ;
+}
+
+int gauge_hud_replace( PLAYER_WORK *w, const FightHud *hud )
+{
+	int meter = hud->style[HUD_METER], clock = hud->style[HUD_CLOCK] ;
+
+	if( w->obj == obj_dm00->obj[60] ) return hud_surround( w, meter, clock ) ;
+	if( clock && ( w->jmp_addr == bg_clock_main || w->jmp_addr == bg_clock_inf_main ) ){
+		if( w->type ) host_hud_clock( clock, Sys->round_time_no == 3 ? -1 : vs_sys_work.round_time ) ;
+		return 1 ;
+	}
+	if( meter ){
+		if( w->jmp_addr == gauge_mark_main || w->jmp_addr == gauge_null ) return 1 ;
+		if( w->jmp_addr == bg_lv_main ){
+			host_hud_meter( meter, w->type, w->timer0, w->timer1 / 40.0f ) ;
+			return 1 ;
+		}
+	}
+	if( hud->style[HUD_LIFE] ){
+		if( w->jmp_addr == gauge_main ){
+			hud_fighter( w, hud->style[HUD_LIFE] ) ;
+			return 1 ;
+		}
+		if( w->jmp_addr == vital_bar_main || w->jmp_addr == gauge_icon_main
+		 || w->jmp_addr == vital_red_main || w->jmp_addr == vital_wait_main
+		 || w->jmp_addr == vital_flash_main || w->jmp_addr == team_mark_main ) return 1 ;
+		if( w->type < 6 && w->obj == obj_dm00->obj[( ( w->type & 1 ) ? 76 : 67 ) + w->type / 2] ) return 1 ;
+	}
+	return 0 ;
+}
+#endif
 
 /*==============================================================*/
 /*	End of File.												*/
