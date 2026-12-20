@@ -167,7 +167,7 @@ static void shl03_02_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	PL03_LOCAL_W *lw = ( PL03_LOCAL_W * )pl_w->tlocal ;
 
 	ew->sub_prio = -2 ;
-	if( pl_w->routine_1 || pl_w->act_st != N_SUPER ){
+	if( pl_w->routine_1 || !pl_w->vital_new ){
 		ew->routine_0 ++ ;
 		ew->disp_flag = 0 ;
 		return ;

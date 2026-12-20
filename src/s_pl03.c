@@ -2545,20 +2545,6 @@ static void shower_shot( PLAYER_WORK *pl_w )
 		shl03_01_set( pl_w ) ;
 		pl_se_req( pl_w, 72 ) ;
 	}
-	{
-		PLAYER_WORK *em = pl_w->target_w ;
-		Uint8 atk = em ? ( Uint8 )( em->dm_atck_no & ATCK_NO_MASK ) : 0 ;
-		if( em && em->routine_1 == PL_DAMAGE && em->dm_at_w == pl_w &&
-			( atk == pl03_at_shower || atk == pl03_at_shower_hit || atk == pl03_at_shower_next ) ){
-			pl_w->delay_flag = 0 ;
-			pl_w->delay_timer = 0 ;
-			pl_w->hyper_bg = 0 ;
-			pl_w->hyper_bg_tm = 0 ;
-			lw->bat_mode = 0 ;
-			pl_stand_ret( pl_w ) ;
-			return ;
-		}
-	}
 	if( !--pl_w->timer0 ){
 		pl_w->delay_flag = 0 ;
 		pl_w->delay_timer = 0 ;
@@ -2776,9 +2762,17 @@ static void silhouette_move( PLAYER_WORK *pl_w )
 static void silhouette_keep( PLAYER_WORK *pl_w )
 {
 	PL03_LOCAL_W *lw = ( PL03_LOCAL_W * )pl_w->tlocal ;
+	PLAYER_WORK *em = pl_w->target_w ;
 
 	lw->col_timer = 6 ;
 	pl_char_move( pl_w ) ;
+	if( em && em->routine_1 == PL_DAMAGE && em->dm_at_w == pl_w &&
+		( em->dm_atck_no & ATCK_NO_MASK ) == pl03_at_silhouette ){
+		lw->bat_mode = 0 ;
+		pl_color_set( pl_w, PC_DEFAULT ) ;
+		pl_stand_ret( pl_w ) ;
+		return ;
+	}
 	if( !lw->shot_cnt ){
 		pl_w->routine_2 ++ ;
 		pl_color_set( pl_w, PC_DEFAULT ) ;
