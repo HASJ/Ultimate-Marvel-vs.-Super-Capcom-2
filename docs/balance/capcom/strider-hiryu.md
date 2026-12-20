@@ -5,7 +5,7 @@
   - [x] Jump cancellable on hit: `8` gives a normal jump, a super jump input (`2` then `8`) a super jump
   - [x] Change Launch Angle to 31
 - [x] j236x
-  - [x] Allow Strider to move and attack after the special move (`jexcalibur_rush`, `src/s_pl05.c`, returns via `pl_jump_ret` into `N_SJUMP_AIR`)
+  - [x] Allow Strider to move and attack after the special move on hit only (`jexcalibur_rush`, `src/s_pl05.c`, tracks `excal_hit_flag` in `PL05_LOCAL_W` and returns via `pl_jump_ret` into `N_SJUMP_AIR`; on block or whiff keeps `jexcalibur_fall` recovery)
 - 236LP
   - [] Reduce startup
   - [] Reduce recovery

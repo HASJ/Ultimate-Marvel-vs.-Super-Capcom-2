@@ -66,7 +66,8 @@ typedef struct PL05_LOCAL_W {
 	Uint8	wall_cnt;		/* 0b: the wall moves left */
 	Sint8	leap_timer;		/* 0c: counts down a leap between walls */
 	Uint8	kabe_front_flag;	/* 0d: the wall cling under way (sp_kabe) leaps to the wall he faces, not the one behind him */
-	Uint8	unk_0e[0x10 - 0x0e];
+	Uint8	excal_hit_flag;	/* 0e: set when air Excalibur (sp_jexcalibur) hits unblocked */
+	Uint8	unk_0f;
 	Float	end_x;			/* 10: where an entrance ends */
 	Float	end_y;			/* 14: and its height */
 	COM_WORK	hwarp_w;	/* 18: the Homing Warp command (all the work in PLAYER_WORK are taken) */

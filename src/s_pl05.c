@@ -2936,6 +2936,7 @@ static void jexcalibur_init( PLAYER_WORK *pl_w, PL05_LOCAL_W *lw )
 	pl_w->acc.y = 0.0f ;
 	pl_w->pl_stance = STANCE_AIR ;
 	lw->rush_cnt = 5 ;
+	lw->excal_hit_flag = 0 ;
 	no = pl_w->atck_pk ? 0x4f : 0x4c ;
 	pl_w->atck_no = no + ( pl_w->atck_level << 1 ) ;
 	HIT_RESET( pl_w ) ;
@@ -2976,6 +2977,9 @@ static void jexcalibur_rush( PLAYER_WORK *pl_w, PL05_LOCAL_W *lw )
 	pl_w->spd.y += pl_w->acc.y ;
 	pl_char_move( pl_w ) ;
 	shadow_set( pl_w ) ;
+	if( ( pl_w->hit_flag & HR_HIT ) && !( pl_w->hit_flag & ( HR_GUARD | HR_ARMOR ) ) && !pl_w->em_w->armor_flag ){
+		lw->excal_hit_flag = 1 ;
+	}
 	if( pl_w->cg_type ){
 		pl_w->cg_type = 0 ;
 		jexcalibur_hit( pl_w, lw ) ;
@@ -3000,12 +3004,17 @@ static void jexcalibur_rush( PLAYER_WORK *pl_w, PL05_LOCAL_W *lw )
 	pl_w->spd.x /= 8.0f ;
 	pl_w->spd.y = 0.0f ;
 	pl_w->acc.y = -DOT_Y( 0.375f ) ;
-	/* return to actionable air state so Strider can move and attack after Excalibur (matching warp_in) */
-	pl_w->sjump_flag = 2 ;
-	pl_w->sjump_cnt = 7 ;
-	pl_w->hop_stop_cnt = 0 ;
-	pl_w->hop_active = 0 ;
-	pl_jump_ret( pl_w ) ;
+	if( lw->excal_hit_flag ){
+		/* on hit only: return to actionable air state so Strider can move and attack after Excalibur (matching warp_in) */
+		pl_w->sjump_flag = 2 ;
+		pl_w->sjump_cnt = 7 ;
+		pl_w->hop_stop_cnt = 0 ;
+		pl_w->hop_active = 0 ;
+		pl_jump_ret( pl_w ) ;
+		return ;
+	}
+	pl_w->routine_2 ++ ;
+	pl_char_set( pl_w, Char_Special, 53 ) ;
 }
 
 /*--------------------------------------------------------------*/
