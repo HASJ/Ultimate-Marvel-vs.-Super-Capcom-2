@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portrait palettes</title>
+<style>
+body{margin:0;font:14px var(--font-sans,system-ui);color-scheme:light dark}
+select{font:inherit;padding:6px;border-radius:6px}small{font-size:13px;opacity:.8}
+main{max-width:1420px;margin:auto}
+header{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0 12px}
+button{font:inherit;border:1px solid var(--border,#787887);color:inherit;padding:6px 10px;background:none;border-radius:7px;cursor:pointer}
+button[aria-pressed=true]{color:var(--primary-foreground,#fff);background:var(--primary,#6b50c9)}
+section{margin-bottom:16px}
+h3{font-size:14px;margin:8px 0;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+figure{position:relative;margin:0;overflow:hidden;border-radius:6px;background:linear-gradient(150deg,#555976,#202236)}
+img{position:absolute;bottom:0;right:0;height:38%;image-rendering:pixelated;filter:drop-shadow(0 1px 1px #101122)}
+canvas{display:block;width:100%;cursor:zoom-in}
+figcaption{position:absolute;top:4px;left:5px;color:#fff;font:600 11px system-ui}
+figcaption{pointer-events:none}
+.hide img{display:none}
+dialog{width:min(500px,85%);border:1px solid #61627a;background:#202333;color:white;border-radius:12px}
+dialog::backdrop{background:#080919bc}
+dialog canvas{cursor:auto}
+dialog h3{display:flex;align-items:center;justify-content:space-between}
+input{padding:0;width:100%;border:0;cursor:pointer;height:28px}
+#swatches{display:grid;grid-template-columns:repeat(15,1fr);gap:2px;text-align:center;font:11px monospace;margin:10px 0}
+a{color:#ccd8ff}
+@media(max-width:970px){.grid{grid-template-columns:repeat(3,1fr)}}
+</style>
+<main><header id="controls"><select id="pick" aria-label="Fighter"></select><button aria-pressed="true" id="refs">Show sprites</button><small>Choose a portrait to try colours or save a PNG.</small></header><div id="gallery"></div></main>
+<dialog id="detail"><h3><span id="label"></span><button id="close">Close</button></h3>
+<figure><canvas id="zoom"></canvas><img id="idle" alt="Idle sprite with matching colours"></figure>
+<div id="swatches"></div>
+<small>Preview only. Colours snap to 4 bits per channel. Closing resets your edits.</small><header><button id="reset">Reset colours</button><a id="save">Save transparent PNG</a></header></dialog>
+<script type="module">
+const roster=/*DATA*/;
+const $=id=>document.getElementById(id);
+function draw(canvas,row,pal){
+  const {w,lut}=row;
+  canvas.width=canvas.height=w;
+  const ctx=canvas.getContext('2d'), frame=ctx.createImageData(w,w);
+  for(let i=0;i<lut.length;i+=4){
+    const a=pal[lut[i]], b=pal[lut[i+1]], m=lut[i+2];
+    for(let k=0;k<3;k++) frame.data[i+k]=(a[k]*(255-m)+b[k]*m)/255;
+    frame.data[i+3]=lut[i+3];
+  }
+  ctx.putImageData(frame,0,0);
+}
+function spriteUrl(row,pal){
+  const {width,height,pixels}=row.sprite;
+  const canvas=document.createElement('canvas');
+  canvas.width=width; canvas.height=height;
+  const ctx=canvas.getContext('2d'), frame=ctx.createImageData(width,height);
+  for(let i=0;i<pixels.length;i++){
+    if(!pixels[i])continue;
+    frame.data.set(pal[pixels[i]],4*i);
+    frame.data[i*4+3]=255;
+  }
+  ctx.putImageData(frame,0,0);
+  return canvas.toDataURL();
+}
+function open(row,n){
+  const pal=structuredClone(row.colors[n]);
+  $('label').textContent=row.label+'  ·  '+(n+1);
+
+  $('swatches').replaceChildren();
+  const paint=()=>{draw($('zoom'),row,pal);$('idle').src=spriteUrl(row,pal)};
+  for(let s=1;s<=(row.sprite.pixels.some(p=>p>15)?31:15);s++){
+    if(s===16)continue;
+    const input=document.createElement('input'), label=document.createElement('label');
+    input.type='color'; input.title='Palette slot '+s;
+    input.value='#'+pal[s].map(x=>x.toString(16).padStart(2,'0')).join('');
+    input.onchange=()=>{input.value='#'+pal[s].map(x=>x.toString(16).padStart(2,'0')).join('')};
+    input.oninput=()=>{pal[s]=input.value.slice(1).match(/../g).map(x=>Math.round(parseInt(x,16)/17)*17);paint()};
+    label.append(input,String(s));
+    $('swatches').append(label);
+  }
+  $('save').download=row.name+'-'+(n+1)+'.png';
+  $('save').onclick=()=>$('save').href=$('zoom').toDataURL();
+  $('reset').onclick=()=>open(row,n);
+  paint();
+  if(!$('detail').open)$('detail').showModal();
+}
+$('close').onclick=()=>$('detail').close();
+$('refs').onclick=()=> $('refs').setAttribute('aria-pressed',String(!document.body.classList.toggle('hide')));
+const pick=$('pick');
+for(const row of [...roster].sort((a,b)=>a.label.localeCompare(b.label)))pick.add(new Option(row.label,row.name));
+function show(row){
+  $('gallery').replaceChildren();
+  row.lut??=Uint8Array.fromBase64 ? Uint8Array.fromBase64(row.map) : Uint8Array.from(atob(row.map),c=>c.charCodeAt(0));
+  const section=document.createElement('section'), title=document.createElement('h3'), grid=document.createElement('div');
+  title.textContent=row.label;
+  grid.className='grid';
+  section.append(title,grid); $('gallery').append(section);
+  row.colors.forEach((palette,n)=>{
+    const frame=document.createElement('figure'), canvas=document.createElement('canvas'), sprite=new Image(), number=document.createElement('figcaption');
+    sprite.src=spriteUrl(row,palette); sprite.alt=''; sprite.style.pointerEvents='none';
+    canvas.title=row.label+' · Palette '+(n+1)+' · Click to edit';
+    canvas.tabIndex=0; canvas.setAttribute('role','button'); canvas.setAttribute('aria-label',canvas.title);
+    canvas.onclick=()=>open(row,n);
+    canvas.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open(row,n)}};
+    number.textContent=n+1;
+    draw(canvas,row,palette);
+    frame.append(canvas,sprite,number);grid.append(frame);
+  });
+}
+pick.onchange=()=>show(roster.find(row=>row.name===pick.value));
+pick.value='ryu';
+pick.onchange();
+</script></html>

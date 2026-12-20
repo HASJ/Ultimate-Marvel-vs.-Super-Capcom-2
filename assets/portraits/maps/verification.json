@@ -1,0 +1,35 @@
+{
+  "results": {
+    "magneto": {
+      "spriteMatches": 6,
+      "transparentExports": 6,
+      "customSlot": 4,
+      "skinSampleUnchanged": true,
+      "reset": true,
+      "distinct": 6
+    },
+    "captain_commando": {
+      "spriteMatches": 6,
+      "transparentExports": 6,
+      "customSlot": 3,
+      "skinSampleUnchanged": true,
+      "reset": true,
+      "distinct": 6
+    },
+    "morrigan": {
+      "spriteMatches": 6,
+      "transparentExports": 6,
+      "customSlot": 2,
+      "skinSampleUnchanged": true,
+      "reset": true,
+      "distinct": 6
+    },
+    "mobileWidth": 390,
+    "spriteToggle": true,
+    "status": "pass"
+  },
+  "runMetadata": {
+    "start": "2026-12-18T15:19:26.686Z",
+    "durationMs": 7827
+  }
+}
