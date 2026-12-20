@@ -3462,9 +3462,9 @@ static Uint8 vajra_block_jump_ck( PLAYER_WORK *pl_w )
 static void formation_c_init( PLAYER_WORK *pl_w );
 static void formation_c_move( PLAYER_WORK *pl_w );
 
-/* how long Strider holds the summon pose, by button, of its 89F: the measured recovery after the bomb falls is about 17F (LK) and 25F (HK) */
-#define	FORMATION_C_LK_FRAMES	68
-#define	FORMATION_C_HK_FRAMES	76
+/* how long Strider holds the summon pose, by button, of its 89F: halved from 68F (LK) and 76F (HK) */
+#define	FORMATION_C_LK_FRAMES	34
+#define	FORMATION_C_HK_FRAMES	38
 
 /*==============================================================*/
 /*			Formation C: calls the bird that drops a bomb		*/

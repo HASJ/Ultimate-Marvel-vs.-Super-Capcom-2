@@ -50,11 +50,11 @@
   - [x] Reduce recovery
   - [x] Soft knockdown on hit
 - 46LK
-  - [x] Massively reduce recovery
+  - [x] Massively reduce recovery: summon pose halved from `68` to `34` frames (`FORMATION_C_LK_FRAMES`, `formation_c_init`, `src/s_pl05.c`)
   - [x] Hard knockdown on hit
 - 46HK
   - [x] Bird drops bomb where the opponent is standing (instead of just in the corner)
-  - [x] Reduce recovery
+  - [x] Reduce recovery: summon pose halved from `76` to `38` frames (`FORMATION_C_HK_FRAMES`, `formation_c_init`, `src/s_pl05.c`)
   - [x] Hard knockdown on hit
 - 22x
   - [x] Same animation as 421x
