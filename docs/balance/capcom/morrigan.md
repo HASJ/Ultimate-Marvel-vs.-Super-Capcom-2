@@ -74,7 +74,7 @@
       - A cancel out of any of the six moves counts when it is made while her combo count is above 0, ground and air together, whatever dash it goes into. The fourth is refused and the move plays to its end. The count starts over when the combo ends
       - Out of a combo there is no limit, and a cancel made before the first hit lands does not count. The Shadow Blade `623LP` cancel is another rule and is not counted
       - The count is in her local work, which a tag-in clears: tagging out and back in during one combo gives three more
-    - Not for a computer-controlled Morrigan
+    - [x] Computer-controlled Morrigan has a macro that cancels grounded Soul Fist and Soul Drain straight into an up air dash (`KEY_UP`) once the shot is out, respecting `PL03_SHOT_DASH_COMBO_MAX` in a combo (`shot_dash_ck`, `src/s_pl03.c`)
   - Recovery stays at 35 frames on the ground: with the dash cancel it does not need to be lower (ruling of 2026-12-02, which withdrew the planned "lower recovery")
   - [x] Survives one projectile collision
     - The Soul Fist, the Diagonal Soul Fist, the Horizontal Aerial Soul Fist, the aerial Soul Fist and the Mirror Image's twins of them (`shl03_00_clash`, types 0 to 3, `src/shl03_00.c`) take the first collision with another projectile and fly on: Magneto's EM Disruptor, Ken's Hadouken or anything else. The second collision, with a different projectile, ends the fist as before (`shot_clash_absorb`, `src/hit.c`, the rule is in `system.md`, Projectiles)

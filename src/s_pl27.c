@@ -1875,6 +1875,7 @@ static void jhadou_init( PLAYER_WORK *pl_w, PL27_LOCAL_W *lw )
 	HIT_RESET( pl_w ) ;
 	pl_w->spd.x /= 16.0f ;
 	pl_w->spd.y /= 8.0f ;
+	pl_w->spd.y -= DOT_Y( 2.5f ) ;	/* falls faster than Akuma during j236P */
 	pl_w->acc.y /= 64.0f ;
 	pl_w->acc.x = 0.0f ;
 	pl_char_set( pl_w, Char_Special, pl_w->atck_level + 14 ) ;

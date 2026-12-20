@@ -46,8 +46,11 @@
   - [x] Usable in the air: he keeps the jump's momentum through the spin; the first unguarded hit holds the opponent at their place to him ("glued") so that every hit lands, and the last hit is a wall bounce (hit row 5c, `bounce_rules[]` in `src/pl_bounce.c`) instead of the flying screen; landing during the wind-up turns it into the ground version, landing during the hits ends them (`gou_rasen_air_move`, `gou_rasen_glue`)
   - [x] The air version hits harder, as it lands only 2 to 4 hits (it combos after j236LK): its rising hits are hit row 5d (10 damage, the ground ones 4) and its last hit, row 5c, does 25 (the ground one 16); on Ryu 2 hits and the last do 45, what the whole ground version does
   - [x] The ground version's last hit cancels into the misogi (22LP or 22HP) for a quarter of a level (36 points), from that hit until his fall ends (not inside its hit stop), even though it sends the opponent into the flying screen: they leave it (the camera and the walls go back to normal), so the dive finds them; he vanishes in vertical lines over his own pose, as out of the Zankuu Hadouken
+* [x] 236PP (Messatsu Gou Shouryuu)
+  - [x] First uppercut hit row (`0x49`, `data/hit_dt1e.c`) launches steeper (`0x1e`, power `9`, up from `0x18`, power `4`) so it does not drop against airborne opponents.
 * [x] Shun Goku Satsu (LP LP 6 LK HP)
-  - [x] Faster travel: 10 dots a frame (was 3.5), so that its 40 ticks cross the whole visible screen
+  - [x] Faster travel: 18 dots a frame (was 10, originally 3.5; `SG_SPD`, `src/s_pl1e.c`), so it crosses the screen much faster.
+  - [x] AI macro in `shungoku_ck` (`src/s_pl1e.c`): CPU Akuma can trigger Shun Goku Satsu with 3 gauge levels when the opponent is free and alive.
   - [x] Fully invincible from the command to the end: nothing hits or throws him
   - [x] Usable in the air: a straight line at his height (no fall), which catches an opponent in the air or on the ground; as the screen goes dark both are put on the floor and it ends as on the ground; a miss falls from the end of the line
 * [x] 623PP

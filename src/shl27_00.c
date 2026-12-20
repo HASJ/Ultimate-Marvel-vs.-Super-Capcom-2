@@ -100,7 +100,7 @@ static void shl27_00_init( PLAYER_WORK *ew )
 	}
 	if( !ew->type ) plw->shot_flag = 1 ;
 	shl27_00_shot_set( ew, pl_w, &shl27_00_tbl[ew->atck_level + ew->type * 2] ) ;
-	ew->timer1 = 32 ;
+	ew->timer1 = 61 ;	/* 90% longer than the original 32f, still disappears without absorbing */
 }
 
 static void shl27_00_fly( PLAYER_WORK *ew );
@@ -166,11 +166,22 @@ static void shl27_00_fly( PLAYER_WORK *ew )
 /*			step frames are added to its flight for each. The	*/
 /*			sixth ends it as any hit does						*/
 /*==============================================================*/
+static int shl27_hit_is_hyper( const PLAYER_WORK *o )
+{
+	if( !o || !( o->atck_flag & HIT_KIND_MASK ) ) return 0 ;
+	if( o->hit_data_tbl && ( o->hit_data_tbl[o->atck_no & 0x7f].atck_kind & A_HYPER ) ) return 1 ;
+	if( o->master_w && o->master_w->act_st == N_SUPER ) return 1 ;
+	return 0 ;
+}
+
 static void shl27_00_clash( PLAYER_WORK *ew, int step )
 {
 	SHL27_00_LOCAL_W *lw = SHL27_00_LW( ew ) ;
 	int n ;
 
+	/* Ken's Hadouken negates special move beams but still loses to hyper move beams. */
+	if( ew->hit_flag && ( ew->hit_flag & HR_KIND_MASK ) && shl27_hit_is_hyper( ew->em_w ) ) return ;
+	if( ew->hit_box_no && shl27_hit_is_hyper( ew->dm_hit_w ) ) return ;
 	shot_clash_absorb_n( ew, SHL27_00_CLASH_MAX, 1 ) ;
 	if( ( n = shot_clash_count( ew ) ) > lw->clash_n ){
 		ew->timer1 += step * ( n - lw->clash_n ) ;
@@ -262,14 +273,6 @@ static void shl27_00_air_fly( PLAYER_WORK *ew )
 		return ;
 	}
 	shl27_00_clash( ew, SHL27_00_AIR_CLASH_STEP ) ;
-	if( -- ew->timer1 <= 0 ){
-		ew->spd.x /= 2 ;
-		ew->spd.y /= 2 ;
-		ew->acc.x /= 2 ;
-		ew->acc.y /= 2 ;
-		shl27_00_air_hit( ew ) ;
-		return ;
-	}
 	if( ew->pos.y <= pl_w->ground_y ){
 		ew->pos.y = pl_w->ground_y ;
 		ew->spd.x = 0.0f ;

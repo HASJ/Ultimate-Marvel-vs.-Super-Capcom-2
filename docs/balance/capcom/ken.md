@@ -34,7 +34,25 @@
 - [x] Hadouken (ground and air) takes up to five collisions with other projectiles and flies on: absorbing a projectile makes it hit harder and fly further
   - It takes the collision with Ryu's Hadouken, Magneto's EM Disruptor, Morrigan's Soul Fist or any other projectile and goes on instead of ending (`shl27_00_clash`, `src/shl27_00.c`, through `shot_clash_absorb_n`, `src/hit.c`; the rule is in `system.md`, Projectiles). The sixth projectile it touches ends it as a clash always did. A hit on, or a guard by, a fighter ends it as before
   - [x] Each projectile taken adds 50% of the Hadouken's base damage to the hit it then deals to a fighter: 1.5x after one, 2x after two, 2.5x, 3x and 3.5x after five (`shot_clash_dmg_mul`, `src/hit.c`, read by `dm_calc`, `src/pl_dmg.c`). A guarded hit's chip damage rises with it. Only this shot's hit changes, and the combo's scaling still applies after it
-  - [x] Each projectile taken lengthens the flight by a quarter of its base: 8 frames on the ground (32 to 40, 40 more pixels at 5 a frame for LP, 56 at 7 for HP) and 6 in the air (24 to 30, 36 more pixels at 6 a frame for LP, 60 at 10 for HP; the air Hadouken also ends when it lands, which can come first). Without a projectile the range is as before (`SHL27_00_CLASH_STEP`, `SHL27_00_AIR_CLASH_STEP`, `src/shl27_00.c`)
+  - [x] Each projectile taken lengthens the flight by a quarter of its original base: 8 frames on the ground (from 61 base frames) and 6 in the air (`SHL27_00_CLASH_STEP`, `SHL27_00_AIR_CLASH_STEP`, `src/shl27_00.c`).
+  - [x] Ground Hadouken travels 90% longer (`timer1` 61 frames, up from 32, in `shl27_00_init`, `src/shl27_00.c`) and still disappears if it does not absorb another projectile.
+  - [x] Negates special move beams (absorbs them through `shot_clash_absorb_n`), but still loses to hyper move beams (`A_HYPER` or owner in `N_SUPER`; `shl27_hit_is_hyper`, `shl27_00_clash`, `src/shl27_00.c`).
+  - [x] Air Hadouken (`j236P`) no longer disappears from a flight timer (`shl27_00_air_fly`, `src/shl27_00.c`), and Ken falls faster than Akuma while throwing it (`pl_w->spd.y -= DOT_Y( 2.5f )` in `jhadou_init`, `src/s_pl27.c`).
+- [x] 2HP
+  - Startup reduced from 9 to 5 frames (`pl27_crouch_p_02` and `pl27_extra_08`, `data/char_27.c`) and hit boxes 20 and 40 widened (`data/hit_27.c`) so it is a more reliable combo starter and connects reliably after `2LK`, `2HK`.
+- [x] 214P (Zenpou Tenshin)
+  - Recovery animation (`pl27_dash_03`, `data/char_27.c`) shortened from 5/4/4 (13f) to 3/2/2 (7f).
+- [x] 214K (Tatsumaki Senpuukyaku)
+  - Hit boxes 60, 74, 114, 115 and 117 widened (`data/hit_27.c`) so it hits all opponents after `2LK`, `2MK`.
+- [x] j214K (air Tatsumaki Senpuukyaku)
+  - Causes a soft knockdown on both strengths (`soft_down_rules[]` rows `0x3d` and `0x3e`, `src/rules/soft_down_rules.h`).
+- [x] 236PP (Shouryuu Reppa)
+  - First uppercut hit row (`0x49`, `pl27_at_reppa`, `data/hit_dt27.c`) launches steeper (`0x1e`, power `9`, up from `0x18`, power `4`) so it does not drop against airborne opponents.
+- [x] 236KK (Shinryuuken)
+  - Finishing hit (`pl27_at_shinryuu_top`, `0x4e`) causes a wall splat regardless of how close Ken is to the corner, still obeying `WALL_SPLAT_PER_COMBO` (`splat_side_get`, `src/pl_bounce.c`).
+- [x] 214KK (Shippuu Jinraikyaku)
+  - Last hit (`0x5a`) causes a wall bounce (`bounce_rules[]`, `src/rules/bounce_rules.h`, and `launch_rules[]`, `src/rules/launch_rules.h`).
+  - Rising/rush hit rows (`0x58`, `0x59`, `data/hit_dt27.c`) lowered knockback power to `3` (from `7` and `5`) so it does not drop against airborne opponents.
   - What the other projectile does is its own routine's: a Ryu Hadouken or a spark ends at the clash. A shot that also takes collisions (Morrigan's Soul Fist, another Ken's Hadouken) takes the Hadouken as one of its own, and both fly on
   - The Hadouken's cancels and the three-in-a-row limits are unchanged: the shot's end by its own routine still frees them
 - [x] 623HP causes a hard knockdown

@@ -516,7 +516,14 @@ static Uint8 tenma_ck( PLAYER_WORK *pl_w )
 /*==============================================================*/
 static Uint8 shungoku_ck( PLAYER_WORK *pl_w )
 {
-	if( !com_seq_ck( pl_w, com_shungoku, &pl_w->com_w8 ) ) return 0 ;
+	PLAYER_WORK *em = pl_w->target_w ;
+	int ai_macro = 0 ;
+
+	if( pl_w->cpu_flag && !( pl_w->cpu_sp_flag && pl_w->cpu_sp_no == pl1e_sp_shungoku ) ){
+		/* AI macro: lets CPU Akuma fire Shun Goku Satsu from anywhere when he has 3 bars */
+		if( *pl_w->gauge_level >= 3 && em && em->vital_new && em->routine_1 == PL_NORM && ( Rnd() & 0x7f ) == 0 ) ai_macro = 1 ;
+	}
+	if( !ai_macro && !com_seq_ck( pl_w, com_shungoku, &pl_w->com_w8 ) ) return 0 ;
 	if( *pl_w->gauge_level < 3 ) return 0 ;
 	pl_w->routine_1 = PL_NORM ;
 	pl_w->routine_2 = pl_w->routine_3 = 0 ;
@@ -2547,7 +2554,7 @@ static void shungoku_catch( PLAYER_WORK *pl_w );
 static void shungoku_hits( PLAYER_WORK *pl_w );
 static void shungoku_end( PLAYER_WORK *pl_w );
 
-#define SG_SPD	DOT_X( 10.0f )	/* the Shun Goku Satsu glide a frame: across the whole screen in its 40 frames (was 3.5 dots) */
+#define SG_SPD	DOT_X( 18.0f )	/* the Shun Goku Satsu glide a frame: crosses the screen much faster (was 10.0, originally 3.5 dots) */
 
 /*==============================================================*/
 /*			A hyper combo: glides in and, if it catches, a		*/

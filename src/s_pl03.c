@@ -1856,19 +1856,26 @@ static Uint8 shot_dash_ck( PLAYER_WORK *pl_w )
 	Uint8 kind ;
 	Float y ;
 
-	if( !lw->shot_out || pl_w->cpu_flag ) return 0 ;
+	if( !lw->shot_out ) return 0 ;
 	if( !( kind = shot_move_ck( pl_w ) ) ) return 0 ;
 	if( ( kind == 2 ) != ( pl_w->pl_stance == STANCE_AIR ) ) return 0 ;	/* a landing in the middle of the air move */
-	if( pl_w->dash_w.ok_flag != 1 ) return 0 ;
-	if( pl_w->combo_cnt > 0 && lw->shot_dash_cnt >= PL03_SHOT_DASH_COMBO_MAX ) return 0 ;	/* the combo's last cancel is spent: the move plays on */
-	lever = pl_w->pl_sw_new & KEY_LEVER ;
-	if( kind == 2 ){
-		if( pl_w->target_w->fly_screen_flag ) return 0 ;
-		y = pl_w->ground_y + air_dash_y_tbl[pl_w->pl_type] * 2.142857f / 256.0f ;
-		if( pl_w->pos.y < y ) return 0 ;
-		if( pl_w->jump_dash_cnt >= pl_air_dash_max( pl_w ) ) return 0 ;
-	} else if( !( lever & KEY_UP ) ) return 0 ;	/* on the ground only the up and up-back air dashes: no forward or back dash, the move plays on */
-	else lever &= ~KEY_DOWN ;	/* up wins over down: the up dash */
+	if( pl_w->cpu_flag ){
+		/* AI macro: grounded Soul Fist / Soul Drain cancels straight into an up air dash */
+		if( kind != 1 ) return 0 ;
+		if( pl_w->combo_cnt > 0 && lw->shot_dash_cnt >= PL03_SHOT_DASH_COMBO_MAX ) return 0 ;
+		lever = KEY_UP ;
+	} else {
+		if( pl_w->dash_w.ok_flag != 1 ) return 0 ;
+		if( pl_w->combo_cnt > 0 && lw->shot_dash_cnt >= PL03_SHOT_DASH_COMBO_MAX ) return 0 ;	/* the combo's last cancel is spent: the move plays on */
+		lever = pl_w->pl_sw_new & KEY_LEVER ;
+		if( kind == 2 ){
+			if( pl_w->target_w->fly_screen_flag ) return 0 ;
+			y = pl_w->ground_y + air_dash_y_tbl[pl_w->pl_type] * 2.142857f / 256.0f ;
+			if( pl_w->pos.y < y ) return 0 ;
+			if( pl_w->jump_dash_cnt >= pl_air_dash_max( pl_w ) ) return 0 ;
+		} else if( !( lever & KEY_UP ) ) return 0 ;	/* on the ground only the up and up-back air dashes: no forward or back dash, the move plays on */
+		else lever &= ~KEY_DOWN ;	/* up wins over down: the up dash */
+	}
 	pl_w->cg_atck_flag = 0 ;
 	pl_w->atck_flag = 0 ;
 	lw->bat_mode = 0 ;

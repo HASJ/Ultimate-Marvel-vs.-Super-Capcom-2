@@ -10,4 +10,6 @@
 	{ PL_MORRIGAN, 0x34 },
 	{ PL_MORRIGAN, 0x35 },
 	{ PL_MORRIGAN, pl03_at_dsoul_h },	/* Morrigan 214HP, the 60 degree Diagonal Soul Fist, and the double's twin of her 236HP */
+	{ PL_KEN, 0x3d },	/* Ken j214LK (air Tatsumaki Senpuukyaku): soft knockdown */
+	{ PL_KEN, 0x3e },	/* Ken j214HK (air Tatsumaki Senpuukyaku): soft knockdown */
 	/* SOFT_DOWN_RULES_END */

@@ -15,6 +15,7 @@
 #include "pl_bounce.h"
 #include "pl_pds.h"
 #include "pl03_def.h"
+#include "pl27_def.h"
 
 extern void dm_voice_req( PLAYER_WORK *pl_w );
 
@@ -639,6 +640,7 @@ static Sint8 splat_side_get( const PLAYER_WORK *dm_w, Float *room_out )
 	dir = dm_w->back_spd_x > 0.0f ? 1 : -1 ;
 	room = dir > 0 ? scr_work.stage_right - 320.0f - scr_work.eye[0].x : scr_work.eye[0].x - ( scr_work.stage_left + 320.0f ) ;
 	*room_out = room ;
+	if( dm_w->dm_at_w && dm_w->dm_at_w->pl_type == PL_KEN && ( dm_w->dm_atck_no & ATCK_NO_MASK ) == pl27_at_shinryuu_top ) return dir ;
 	return room > WALL_SPLAT_ROOM ? 0 : dir ;
 }
 

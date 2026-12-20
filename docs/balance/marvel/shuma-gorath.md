@@ -1,7 +1,7 @@
 # Shuma-Gorath
 
 - [x] Mystic Ray (new move)
-  - Charge down for 25 counts (40 before), then press up and punch on the ground (`com_ray`, `ray_ck`, `src/s_pl2d.c`).
+  - Charge down for 40 counts (was 25), then press up and punch on the ground (`com_ray`, `ray_ck`, `src/s_pl2d.c`).
   - The two punches of `[2]8LP+HP` may come up to 2 frames apart, a 3-frame window: a second punch pressed in the two frames after the first still makes the H version, from either order (`sp_ray`, `src/s_pl2d.c`, counted in `timer1` during the windup, whose first frame grows by the H version's 3 ticks per level).
   - The beam starts 45 degrees down and sweeps up from the eye, following the MvC3 example (`shuma-gorath_mystic-glare-move.mkv`).
     - `[2]8LP` (L) ends horizontal.
@@ -19,6 +19,10 @@
   - Shuma gives one longer, more emphatic "Mystic Ray!" at hyper startup. The second sweep lets the call finish (voice 25 in `sp_hray`, `src/s_pl2d.c`).
   - A clean two-sweep combo against a standard-defense standing target at full health deals 40 damage at full screen and up to 65 up close. The first five hits use 9, 9, 8, 8 and 8 base damage, then 4 per hit. Partial hits and combo scaling can give less. The 65 cap applies separately to each opponent across both sweeps. Block damage still uses the original row (`dm_data_set` and `guard_ef_set`, `src/pl_dmg.c`, `PL2D_RAY_W`, `include/pl2d_def.h`, `sp_hray`, `src/s_pl2d.c`, `pl2d_at_hray`, `data/hit_dt2d.c`).
   - Pops grounded and downed opponents off the floor (`ATR_DOWN_LIFT`, `pl2d_at_hray`, `data/hit_dt2d.c`) so the two sweeps combo continuously.
+  - [x] Ends with Hyper Mystic Smash's recovery pose (`Char_Super`, 9: `pl2d_super_09`, 64 frames in `data/char_2d.c`) instead of `Char_Special` 24, so it is punishable point-blank on block (`sp_hray`, `src/s_pl2d.c`).
+- [x] 3HP launcher
+  - `3HP` triggers Shuma-Gorath's launcher (`pl2d_upper`, `src/s_pl2d.c`) via `cmd_atck_sw_tbl` (`src/chrdef.c`, entry `PL_SHUMA_GORATH` changed from `0x0020` to `0x0100`).
+  - Widened launcher hit boxes 27, 28 and 151 (`data/hit_2d.c`) to fill the gap and make it connect more reliably as a launcher.
 - Mystic Stare
   - `[4]6LP+HP` makes the projectiles travel fullscreen
   - Eyes' explosion is unblockable

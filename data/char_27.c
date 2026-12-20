@@ -423,9 +423,9 @@ const Sint32 pl27_dash_01_loop[] = {
 
 /* Char_Dash 3: noki_move */
 const Sint32 pl27_dash_03[] = {
-	CG_FRAME(    0,    0,    5,           0,    63, 0x80,   0x4b,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
-	CG_FRAME(    0,    0,    4,           0,    64, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
-	CG_FRAME(    0,    0,    4,           0,    65, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
+	CG_FRAME(    0,    0,    3,           0,    63, 0x80,   0x4b,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
+	CG_FRAME(    0,    0,    2,           0,    64, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
+	CG_FRAME(    0,    0,    2,           0,    65, 0x80,   0x40,                0,  0x00,          0,    0,   0,     0,      0,   1 ),
 };
 
 const Sint32 pl27_dash_03_loop[] = {
@@ -619,7 +619,7 @@ const Sint32 pl27_crouch_p_01[] = {
 
 /* Char_Crouch_P 2 (heavy) */
 const Sint32 pl27_crouch_p_02[] = {
-	CG_FRAME(    0,    0,    9,           0,   167, 0x80,   0x40,              ATK,  0x00,          0,    0,   0,     0,      0,   6 ),
+	CG_FRAME(    0,    0,    5,           0,   167, 0x80,   0x40,              ATK,  0x00,          0,    0,   0,     0,      0,   6 ),
 	CG_FRAME( -128,    0,    2,           0,   168, 0x80,   0x40,          ATK | 8,  0x00,       0x04,    0,   0,     0,      0,  47 ),
 	CG_FRAME(    0,    0,    3,           0,   169, 0x80,   0x40,              ATK,  0x00,          0,    0,   0,     0,      0,  24 ),
 	CG_FRAME(    0,    0,   10,           0,   169, 0x80,   0x40,              ATE,  0x00,          0,    0,   0,     0,      0,  25 ),
@@ -630,7 +630,7 @@ const Sint32 pl27_crouch_p_02[] = {
 
 /* Char_Extra 8: pl27_upper */
 const Sint32 pl27_extra_08[] = {
-	CG_FRAME(    0,    0,    9,           0,   167, 0x80,   0x40,              ATK,  0x00,          0,    0,   0,     0,      0,   6 ),
+	CG_FRAME(    0,    0,    5,           0,   167, 0x80,   0x40,              ATK,  0x00,          0,    0,   0,     0,      0,   6 ),
 	CG_FRAME( -128,    0,    2,           0,   168, 0x80,   0x40,          ATK | 8,  0x00,       0x04,    0,   0,     0,      0,  47 ),
 	CG_FRAME(    0,    0,    3,           0,   169, 0x80,   0x40,              ATK,  0x00,          0,    0,   0,     0,      0,  24 ),
 	CG_FRAME(    0,    0,   10,           0,   169, 0x80,   0x40,              ATE,  0x00,          0,    0,   0,     0,      0,  25 ),
