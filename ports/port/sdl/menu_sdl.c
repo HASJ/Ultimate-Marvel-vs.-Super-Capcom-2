@@ -821,7 +821,7 @@ static const char* setting(int a, char* buf, size_t size) {
         snprintf(buf, size, "%s%s", aniso_modes[find_mode("aniso", "on", aniso_modes, ANISO_MODES)],
                  renderer_gpu() ? "" : "  (GPU ONLY)");
     } else if (a >= ROW_HUD_LIFE && a <= ROW_HUD_CLOCK) {
-        int style = find_mode(fight_hud_keys[a - ROW_HUD_LIFE], "classic", fight_hud_modes, HUD_STYLE_COUNT);
+        int style = find_mode(fight_hud_keys[a - ROW_HUD_LIFE], "chrome", fight_hud_modes, HUD_STYLE_COUNT);
         snprintf(buf, size, "%s", fight_hud_labels[style]);
     } else if (a == ROW_FULL) {
         static const char* const kinds[] = { "OFF", "DESKTOP", "EXCLUSIVE" };
@@ -1663,7 +1663,7 @@ static int system_row_act(int r, int left, int right, int enter, int reset, int 
         if (reset) {
             config_set(key, "classic");
         } else if (left || right || enter) {
-            int style = find_mode(key, "classic", fight_hud_modes, HUD_STYLE_COUNT);
+            int style = find_mode(key, "chrome", fight_hud_modes, HUD_STYLE_COUNT);
             config_set(key, fight_hud_modes[(style + (left ? -1 : 1) + HUD_STYLE_COUNT) % HUD_STYLE_COUNT]);
         }
     } else if ((left || right || enter) && a == ROW_FULL) {

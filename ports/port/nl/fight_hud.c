@@ -18,14 +18,14 @@ int host_hud_styles(FightHud* hud) {
     int any = 0;
     for (int i = 0; i < HUD_PARTS; ++i) {
         const char* value = config_get(fight_hud_keys[i]);
-        hud->style[i] = HUD_CLASSIC;
-        for (int j = 1; value && j < HUD_STYLE_COUNT; ++j) {
+        hud->style[i] = HUD_CHROME;
+        for (int j = 0; value && j < HUD_STYLE_COUNT; ++j) {
             if (!strcmp(value, fight_hud_modes[j])) {
                 hud->style[i] = j;
-                any = 1;
                 break;
             }
         }
+        if (hud->style[i] != HUD_CLASSIC) any = 1;
     }
     if (any && !art.serial) {
         if (tinfl_decompress_mem_to_mem(pixels, sizeof pixels, packed, sizeof packed, 0) != sizeof pixels) return 0;
