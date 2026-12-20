@@ -1176,6 +1176,7 @@ void pl_stage_end_ck( PLAYER_WORK *pl_w )
 	Float x ;
 
 	if( !pl_w->vital_new ) return ;
+	if( pl_w->team_type == 8 ) return ;
 	if( pl_w->act_st == N_CHANGE ) return ;
 	if( pl_w->act_st == N_DOWN ) return ;
 	sw = &scr_work ;

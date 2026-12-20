@@ -1594,7 +1594,7 @@ static Uint8 sp_ok_common_ck( PLAYER_WORK *pl_w, int allow_fly_screen )
 	if( !allow_fly_screen && pl_w->target_w->fly_screen_flag ) return 0 ;
 	if( pl_w->pl_stance == STANCE_AIR ){
 		if( !( pl_w->pos.y > pl_w->ground_y ) ) return 0 ;
-		if( !( pl_w->pos.y < scr_work.stage_top + -DOT_Y( 32.0f ) ) ) return 0 ;
+		if( !allow_fly_screen && !( pl_w->pos.y < scr_work.stage_top + -DOT_Y( 32.0f ) ) ) return 0 ;
 	}
 	if( sp_ng_act_tbl[pl_w->act_st] ) return 0 ;
 	return 1 ;
@@ -1612,7 +1612,6 @@ static Uint8 assist_ok_ck( PLAYER_WORK *pl_w )
 	if( pl_w->act_st == N_SPECIAL ){
 		if( pl_w->routine_1 != PL_NORM ) return 0 ;
 		if( pl_w->pl_type == PL_STRIDER && pl_w->pl_sp_type == pl05_sp_jexcalibur && pl_w->routine_2 >= 3 ) return 0 ;
-		if( pl_w->pl_stance == STANCE_AIR && !( pl_w->pos.y < scr_work.stage_top + -DOT_Y( 32.0f ) ) ) return 0 ;
 		return 1 ;
 	}
 	return sp_ok_common_ck( pl_w, 1 ) ;

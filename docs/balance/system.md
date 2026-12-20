@@ -61,8 +61,9 @@ The changes this mod has made to the rules every character plays by. What one ch
   - [x] During a combo, at no cost (`partner_ck`, `src/pl_com.c`)
   - [] Outside a combo, for 25%: not in the code, which still refuses the call
 - [x] Calls during a special move, for 25%
-  - In the air, not within 32 dots of the top of the stage
+- [x] Calls are allowed even when the caller is near or above the top of the screen (`sp_ok_common_ck` skips the `stage_top` check when `allow_fly_screen` is set, and `assist_ok_ck` drops it for `N_SPECIAL`; `src/pl_com.c`)
 - [x] Calls during the flying screen
+- [x] Assists do not stop their moves when pushed off-screen by a flying screen (`pl_stage_end_ck` skips `team_type == 8`, `src/pl_sub.c`)
 - [x] Calls during the caller's own ground or air throw, for 25%. The fighter being thrown cannot call
 - [x] Extra assists: Up or Down + Assist calls one of the partner's two other assist types, for 25% more
   - Up gives the first of the other two in the order Alpha, Beta, Gamma, and Down the last
