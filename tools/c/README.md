@@ -130,6 +130,7 @@ A module's text goes in its page, and this README stays the index: a new module 
 - [char_dat_build](docs/cmd/char_dat_build.md): Builds a character's `PLxx_DAT.BIN` from its sources, or checks the installed one
 - [state_list_check](docs/cmd/state_list_check.md): Checks GekkoNet's state list against the build's bss variables
 - [shot_coverage](docs/cmd/shot_coverage.md): Measures how well the move runner knows where a move's shots are
+- [trace_compare](docs/cmd/trace_compare.md): Shows where the move runner's preview of one move leaves the game's per-tick trace of it
 - [hit_audit](docs/cmd/hit_audit.md): Lists what decides a hit's outcome outside its hit row
 - [decl_audit](docs/cmd/decl_audit.md): Lists the functions that two files of the game's source declare differently
 - [rule_rows_dump](docs/cmd/rule_rows_dump.md): Writes what the tools read of the mod's 17 rule tables into a folder
