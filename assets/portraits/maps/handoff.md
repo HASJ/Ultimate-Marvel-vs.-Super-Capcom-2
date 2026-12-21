@@ -25,8 +25,8 @@ A fighter whose `full/NAME.json` is in Git has its first pass done; the untracke
 ## Checklist
 
 - [x] Full-art mapper (full.mjs), sheets and leak check (tools/look.py, `--check`), method in format.md
-- [x] First pass: Ryu
-- [/] First pass: the other 55
+- [x] First pass: Ryu, Zangief, Cyclops, Morrigan
+- [/] First pass: the other 52
 - [ ] V2 review pass on all 56, saved in `v2/`
 - [ ] Preview of every fighter shown to the user
 - [ ] Update bead mvc2-naomi-dc-jrzs and close the mapping part when the user approves

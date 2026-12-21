@@ -317,6 +317,7 @@ function build(name) {
   });
 
   // The approved bust is copied in byte for byte; its own parts label those pixels
+  const kept = new Uint8Array(size);
   if (map.inner) {
     const bust = JSON.parse(readFileSync(map.inner + '.json')), [bl, bt, bw] = bust.crop;
     const approved = readFileSync(map.inner + '.lut');
@@ -334,6 +335,7 @@ function build(name) {
       if (!opaque[i] || (redo.length && materialAt(redo, null, bl + x + .5, bt + y + .5))) continue;
       if ((x === 0 || y === 0 || x === bw - 1 || y === bw - 1) && [0, 1, 2].some(k => lut[4 * i + k] !== approved[b + k])) seam++;
       approved.copy(lut, 4 * i, b, b + 4);
+      kept[i] = 1;
       const part = bust.seeds ? names[labels[b / 4] - 1] : materialAt(shapes, bust.base, bl + x + .5, bt + y + .5);
       const k = parts.indexOf(alias[part] ?? part);
       if (k >= 0) label[i] = k + 1;
@@ -358,12 +360,12 @@ function build(name) {
   save(tag + '.json', JSON.stringify({name, label: map.name, id: map.id, w, h, left, top, bust: map.bust, parts, colors, ramps: parts.map(p => map.parts[p].ramp), ink: map.ink,
     sprite: {width: sprite.width, height: sprite.height, pixels: [...sprite.pixels]}, counts}));
   for (const p of parts) console.log('  ' + p.padEnd(10) + String(use[p].pixels).padStart(7) + ' px  weights ' + materials[p][0].join(' ') + '  curve ' + JSON.stringify(materials[p][1]) + '  ' + use[p].slots);
-  if (flags.includes('--check')) check(art, label, parts, w, h, left, top);
+  if (flags.includes('--check')) check(art, label, parts, w, h, left, top, kept);
 }
 
 // Patches whose paint looks like a neighbouring part's: every part's colours are counted, and a
 // patch is listed when a part within 16 pixels uses its colours at least eight times as often.
-function check(art, label, parts, w, h, left, top) {
+function check(art, label, parts, w, h, left, top, kept) {
   const {L, A, B, opaque} = art, size = w * h, NB = 34;
   const cell = i => {
     const l = Math.min(11, Math.floor(L[i] * 12)), a = Math.min(NB - 1, Math.max(0, Math.floor((A[i] + .34) / .02))), b = Math.min(NB - 1, Math.max(0, Math.floor((B[i] + .34) / .02)));
@@ -393,10 +395,14 @@ function check(art, label, parts, w, h, left, top) {
       if (q > best) { best = q; want[i] = k + 1; }
     }
   }
-  const spots = patches(want, i => label[i] * 64 + want[i], w, h).filter(p => p.pixels.length >= 14).sort((a, b) => b.pixels.length - a.pixels.length);
+  // Patches in an approved bust are counted, not listed
+  const mine = p => p.pixels.filter(i => kept[i]).length * 2 < p.pixels.length;
+  const allSpots = patches(want, i => label[i] * 64 + want[i], w, h).filter(p => p.pixels.length >= 14).sort((a, b) => b.pixels.length - a.pixels.length);
+  const spots = allSpots.filter(mine);
+  if (spots.length < allSpots.length) console.log('  ' + (allSpots.length - spots.length) + ' patches inside the approved bust are not listed');
   console.log('  -- paint that looks like a neighbouring part (' + spots.length + ' patches, largest first)');
-  for (const p of spots.slice(0, 45)) console.log('  ' + (parts[label[p.pixels[0]] - 1] + ' -> ' + parts[want[p.pixels[0]] - 1] + '?').padEnd(24) + String(p.pixels.length).padStart(5) + ' px  ' + box(p, w, left, top));
-  const bits = patches(label, i => label[i], w, h).map(p => ({...p, paint: p.pixels.filter(i => at[i] >= 0).length})).filter(p => p.pixels.length < 600 && p.paint >= 8).sort((a, b) => b.paint - a.paint);
+  for (const p of spots.slice(0, 60)) console.log('  ' + (parts[label[p.pixels[0]] - 1] + ' -> ' + parts[want[p.pixels[0]] - 1] + '?').padEnd(24) + String(p.pixels.length).padStart(5) + ' px  ' + box(p, w, left, top));
+  const bits = patches(label, i => label[i], w, h).map(p => ({...p, paint: p.pixels.filter(i => at[i] >= 0).length})).filter(p => p.pixels.length < 600 && p.paint >= 8 && mine(p)).sort((a, b) => b.paint - a.paint);
   console.log('  -- small separate pieces of a part (' + bits.length + ')');
   for (const p of bits.slice(0, 45)) console.log('  ' + parts[label[p.pixels[0]] - 1].padEnd(24) + String(p.pixels.length).padStart(5) + ' px  ' + box(p, w, left, top));
 }
