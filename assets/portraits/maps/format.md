@@ -59,6 +59,8 @@ Not every line is a fault: reflected light, blush and shared colours show up too
 
 tools/look.py draws the sheets: `study NAME OUT.png` (the painting on a grid, the sprite, each slot in magenta, the palettes), `proof DIR NAME OUT.png` (the whole figure in six colours beside the sprite), `zoom DIR NAME OUT.png X,Y,W,H COLOUR` (one area: the painting on a grid, the part outlines, the parts in flat hues, one colour) and `tiles DIR NAME PREFIX COLOUR` (the whole figure in overlapping zooms).
 
+`node preview.mjs full|v2 SCRATCH` writes preview.html in that folder, a viewer of every fighter built so far: the painting and the six colours beside the sprite, the bust alone, palette editing and PNG export. It is not kept in Git.
+
 ### Mapping one fighter
 
 Ryu (`full/ryu.json`) is the worked example.

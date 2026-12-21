@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Character palettes</title>
+<style>
+body{margin:0;font:14px system-ui;color-scheme:light dark}
+main{max-width:1800px;margin:auto;padding:8px}
+header{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:4px 0 10px}
+select,button{font:inherit;padding:6px 10px;border-radius:7px;border:1px solid #787887;background:none;color:inherit;cursor:pointer}
+select{background:Canvas}
+button[aria-pressed=true]{color:#fff;background:#6b50c9}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+figure{position:relative;margin:0;overflow:hidden;border-radius:6px;background:linear-gradient(150deg,#6a6e8c,#33364e)}
+canvas{display:block;width:100%;cursor:zoom-in}
+figure img{position:absolute;bottom:0;right:0;height:20%;image-rendering:pixelated;filter:drop-shadow(0 1px 1px #101122);pointer-events:none}
+.bust figure img{height:36%}
+.hide figure img{display:none}
+figcaption{position:absolute;top:4px;left:6px;color:#fff;font-weight:600;font-size:12px;text-shadow:0 1px 2px #000;pointer-events:none}
+dialog{width:min(1100px,94vw);height:94vh;border:1px solid #61627a;background:#202333;color:#fff;border-radius:12px;padding:12px;box-sizing:border-box}
+dialog[open]{display:grid;grid-template-rows:auto 1fr;gap:8px}
+dialog::backdrop{background:#080919bc}
+#stage{display:grid;grid-template-columns:1fr 230px;gap:12px;min-height:0}
+#scroll{overflow:auto;background:linear-gradient(150deg,#6a6e8c,#33364e);border-radius:8px}
+#zoom{cursor:auto;width:auto;margin:auto}
+#side{overflow:auto}
+#idle{image-rendering:pixelated;width:100%}
+#swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;text-align:center;font:11px monospace;margin:10px 0}
+input[type=color]{padding:0;width:100%;border:0;cursor:pointer;height:28px;background:none}
+a{color:#ccd8ff}
+@media(max-width:970px){.grid{grid-template-columns:repeat(3,1fr)}#stage{grid-template-columns:1fr}}
+</style>
+<main><header><button id="prev" aria-label="Previous fighter">◀</button><select id="pick" aria-label="Fighter"></select><button id="next" aria-label="Next fighter">▶</button>
+<button aria-pressed="false" id="busts">Bust only</button><button aria-pressed="true" id="refs">Show sprites</button><small>Click a figure to enlarge it, try colours or save a PNG.</small></header><div id="gallery" class="grid"></div></main>
+<dialog id="detail"><header><b id="label"></b><button id="size">Actual size</button><button id="reset">Reset colours</button><a id="save">Save transparent PNG</a><button id="close">Close</button></header>
+<div id="stage"><div id="scroll"><canvas id="zoom"></canvas></div><div id="side"><img id="idle" alt="Idle sprite in the same colours"><div id="swatches"></div><small>Preview only. Colours snap to 4 bits per channel.</small></div></div></dialog>
+<script>
+const list=/*LIST*/, rows={}, $=id=>document.getElementById(id);
+let bust=false, big=false;
+async function got(row){
+  const packed=Uint8Array.from(atob(row.map),c=>c.charCodeAt(0));
+  row.map=null;
+  row.lut=new Uint8Array(await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+  rows[row.name]=row;
+  if(pick.value===row.name)show(row);
+}
+function area(row){
+  if(!bust)return [0,0,row.w,row.h];
+  const [l,t,s]=row.bust; return [l-row.left,t-row.top,s,s];
+}
+function draw(canvas,row,pal){
+  const [x0,y0,w,h]=area(row), {lut}=row;
+  canvas.width=w; canvas.height=h;
+  const ctx=canvas.getContext('2d'), frame=ctx.createImageData(w,h);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const X=x0+x,Y=y0+y;
+    if(X<0||Y<0||X>=row.w||Y>=row.h)continue;
+    const i=4*(Y*row.w+X),o=4*(y*w+x);
+    if(!lut[i+3])continue;
+    const a=pal[lut[i]],b=pal[lut[i+1]],m=lut[i+2];
+    for(let k=0;k<3;k++)frame.data[o+k]=(a[k]*(255-m)+b[k]*m)/255;
+    frame.data[o+3]=lut[i+3];
+  }
+  ctx.putImageData(frame,0,0);
+}
+function spriteUrl(row,pal){
+  const {width,height,pixels}=row.sprite, canvas=document.createElement('canvas');
+  canvas.width=width; canvas.height=height;
+  const ctx=canvas.getContext('2d'), frame=ctx.createImageData(width,height);
+  pixels.forEach((p,i)=>{if(p){frame.data.set(pal[p],4*i);frame.data[4*i+3]=255}});
+  ctx.putImageData(frame,0,0);
+  return canvas.toDataURL();
+}
+function open(row,n){
+  const pal=structuredClone(row.colors[n]);
+  $('label').textContent=row.label+' · colour '+(n+1);
+  const paint=()=>{draw($('zoom'),row,pal);$('idle').src=spriteUrl(row,pal);fit()};
+  $('swatches').replaceChildren();
+  const last=row.sprite.pixels.some(p=>p>15)?31:15;
+  for(let s=1;s<=last;s++){
+    if(s===16)continue;
+    const input=document.createElement('input'), label=document.createElement('label');
+    input.type='color'; input.title='Palette slot '+s;
+    const hex=()=>'#'+pal[s].map(x=>x.toString(16).padStart(2,'0')).join('');
+    input.value=hex(); input.onchange=()=>{input.value=hex()};
+    input.oninput=()=>{pal[s]=input.value.slice(1).match(/../g).map(x=>Math.round(parseInt(x,16)/17)*17);paint()};
+    label.append(input,String(s)); $('swatches').append(label);
+  }
+  $('save').download=row.name+'-'+(n+1)+'.png';
+  $('save').onclick=()=>{$('save').href=$('zoom').toDataURL()};
+  $('reset').onclick=()=>open(row,n);
+  if(!$('detail').open)$('detail').showModal();
+  paint();
+}
+function fit(){$('zoom').style.height=big?'auto':$('scroll').clientHeight+'px';$('size').textContent=big?'Fit to window':'Actual size'}
+$('size').onclick=()=>{big=!big;fit()};
+$('close').onclick=()=>$('detail').close();
+$('refs').onclick=()=>$('refs').setAttribute('aria-pressed',String(!document.body.classList.toggle('hide')));
+$('busts').onclick=()=>{bust=!bust;$('busts').setAttribute('aria-pressed',String(bust));document.body.classList.toggle('bust',bust);choose()};
+const pick=$('pick');
+for(const [name,label] of list)pick.add(new Option(label,name));
+function show(row){
+  const cells=[];
+  const tile=(caption,paint)=>{
+    const frame=document.createElement('figure'), canvas=document.createElement('canvas'), number=document.createElement('figcaption');
+    number.textContent=caption; frame.append(canvas,number); paint(canvas,frame); cells.push(frame);
+  };
+  tile('Painting',(canvas)=>{
+    const [x0,y0,w,h]=area(row); canvas.width=w; canvas.height=h; canvas.style.cursor='auto';
+    const art=new Image(); art.src='../../'+row.name+'.png';
+    art.onload=()=>canvas.getContext('2d').drawImage(art,-(row.left+x0),-(row.top+y0));
+  });
+  row.colors.forEach((pal,n)=>tile('Colour '+(n+1),(canvas,frame)=>{
+    draw(canvas,row,pal);
+    canvas.tabIndex=0; canvas.setAttribute('role','button'); canvas.setAttribute('aria-label',row.label+', colour '+(n+1)+', enlarge');
+    canvas.onclick=()=>open(row,n);
+    canvas.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open(row,n)}};
+    const sprite=new Image(); sprite.src=spriteUrl(row,pal); sprite.alt=''; frame.append(sprite);
+  }));
+  $('gallery').replaceChildren(...cells);
+}
+function choose(){
+  const name=pick.value; location.hash=name;
+  if(rows[name])return show(rows[name]);
+  $('gallery').textContent='Loading…';
+  const s=document.createElement('script'); s.src='preview/'+name+'.js'; s.onerror=()=>{$('gallery').textContent='Could not load '+name}; document.head.append(s);
+}
+const step=d=>{pick.selectedIndex=(pick.selectedIndex+d+list.length)%list.length;choose()};
+$('prev').onclick=()=>step(-1); $('next').onclick=()=>step(1); pick.onchange=choose;
+if(list.some(([n])=>n===location.hash.slice(1)))pick.value=location.hash.slice(1);
+choose();
+</script></html>
