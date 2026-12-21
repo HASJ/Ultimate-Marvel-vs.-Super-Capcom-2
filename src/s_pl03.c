@@ -282,12 +282,12 @@ static Uint8 jsoul_ck( PLAYER_WORK *pl_w )
 /*==============================================================*/
 /*			Horizontal Aerial Soul Fist: in the air only, on	*/
 /*			the air Soul Fist's rules (once a jump unless super	*/
-/*			jumping, and not too low)							*/
+/*			jumping, and not too low unless she has air dashed)	*/
 /*==============================================================*/
 static Uint8 jhsoul_ck( PLAYER_WORK *pl_w )
 {
 	if( !com_nml_ck( pl_w, com_jhsoul, &pl_w->com_w11 ) ) return 0 ;
-	if( pl_w->ground_y + DOT_Y( 64.0f ) > pl_w->pos.y ) return 0 ;
+	if( !pl_w->jump_dash_cnt && pl_w->ground_y + DOT_Y( 64.0f ) > pl_w->pos.y ) return 0 ;
 	if( pl_w->jump_com_cnt && !pl_w->sjump_flag ) return 0 ;
 	if( !pl03_mirror_shot_pay( pl_w ) ) return 0 ;
 	pl_w->jump_com_cnt = 1 ;
@@ -321,13 +321,13 @@ static Uint8 drain_ck( PLAYER_WORK *pl_w )
 /*==============================================================*/
 /*			Aerial Soul Drain: in the air only, on the air		*/
 /*			Soul Fist's rules (once a jump unless super			*/
-/*			jumping, and not too low)							*/
+/*			jumping, and not too low unless she has air dashed)	*/
 /*==============================================================*/
 static Uint8 jdrain_ck( PLAYER_WORK *pl_w )
 {
 	if( pl_w->pl_stance != STANCE_AIR ) return 0 ;
 	if( !com_nml_ck( pl_w, com_jdrain, &pl_w->com_w12 ) ) return 0 ;
-	if( pl_w->ground_y + DOT_Y( 64.0f ) > pl_w->pos.y ) return 0 ;
+	if( !pl_w->jump_dash_cnt && pl_w->ground_y + DOT_Y( 64.0f ) > pl_w->pos.y ) return 0 ;
 	if( pl_w->jump_com_cnt && !pl_w->sjump_flag ) return 0 ;
 	pl_w->jump_com_cnt = 1 ;
 	com_sw_set( pl_w, &pl_w->com_w12 ) ;
