@@ -7,8 +7,9 @@ Written 2026-12-18 by a Claude Opus session whose context filled up. Read this, 
 - Each fighter's portrait (the official Capcom art in `assets/portraits/<name>.png`, cropped to a bust) must take the fighter's palette: in every one of the six colours it should look like the idle sprite in that colour, while keeping the painting's ink, hatching and shading.
 - The method is the absolute one: each pixel is a blend of two palette slots, chosen by its tone along its part's ramp (format.md). The user rejected a "shift the painting by the palette change" method.
 - **Do not touch Magneto, Captain Commando or Morrigan** (user's order). They are the prototype polygon maps and the user calls them perfect. `compile.mjs` rebuilds them byte for byte and no longer rewrites unchanged files; check with `sha1sum` against the hashes below after any compiler change.
-  - magneto.lut b043e26cbf4d35daae09c2d78bdacbf7e3abfc38, captain_commando.lut 567b76e0acb28ae23e5a74a76afd1e98b3525881, morrigan.lut cf8e7e533ada3de3a1ec8882ae26a070c3a14fc4
-  - magneto.json a5fd4ad5d3fca85ef98d43e83585adfff2c92351, captain_commando.json 480080498853d98b805bc619f96a695e27dd5694, morrigan.json 7f50467f5e17e79167c7650d993d057dc607463b
+  - Magneto hashes reflect the requested second pass on 2026-12-21.
+  - magneto.lut 62061f8b0f865bffa153244816242915cb9e1bbc, captain_commando.lut 567b76e0acb28ae23e5a74a76afd1e98b3525881, morrigan.lut cf8e7e533ada3de3a1ec8882ae26a070c3a14fc4
+  - magneto.json 487c8e27b3d09a822e7693b70e69497cdd1441dd, captain_commando.json 480080498853d98b805bc619f96a695e27dd5694, morrigan.json 7f50467f5e17e79167c7650d993d057dc607463b
 - The other 53 maps from the Codex roster pass are bad (wrong slots, rough polygons). Each is being redone as a seeded map (format.md, "Seeded maps"). The user expects the quality of the three prototypes.
 - Nothing is committed; `assets/` is untracked. Abyss is out of scope.
 - **Never run** `J:/Users/Dudu/AppData/Local/Temp/mvc2-palette-jrzs/build.cjs`: it regenerates every roster JSON from the old spec and would overwrite the seeded ones.

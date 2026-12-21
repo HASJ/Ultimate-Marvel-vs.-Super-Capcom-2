@@ -29,7 +29,8 @@ Every opaque pixel takes the part of the stroke it reaches most cheaply: a step 
 A part's tone weights are its colours' first principal component, unless given.
 Its curve puts the ink slot at the darkest pixels and spreads the ramp's slots over the rest in the proportions the idle sprite uses them, each at least a twentieth.
 `tune` can override the edge, hue and tolerance costs for one fighter.
-Magneto, Captain Commando and Morrigan are polygon maps and compile byte for byte as before.
+Magneto, Captain Commando and Morrigan use polygon maps.
+Magneto uses slot 1 for near-black hatching above the black anchor, slots 11 through 15 for the helmet trim and cape, and the skin ramp for the exposed neck and reflected light under the arm.
 
 ## Checking a map
 
