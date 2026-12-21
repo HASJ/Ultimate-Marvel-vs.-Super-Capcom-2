@@ -10,7 +10,7 @@ The viewer is offline. It never writes to the game.
 
 `v2/roster.json` lists the V2 maps in the order they were saved, starting with Magneto.
 Each entry has a source JSON and compiled LUT in `v2/`.
-These are snapshots. The compiler and viewer still use the working maps in this directory.
+compile.mjs and preview.html still use the bust maps in this directory.
 Magneto's first pass is preserved in Git at `v0.6.86.19.0`.
 
 ## Mapping
@@ -38,6 +38,44 @@ Its curve puts the ink slot at the darkest pixels and spreads the ramp's slots o
 `tune` can override the edge, hue and tolerance costs for one fighter.
 Magneto, Captain Commando and Morrigan use polygon maps.
 Magneto uses slot 1 for near-black hatching above the black anchor, slots 11 through 15 for the helmet trim and cape, and the skin ramp for the exposed neck and reflected light under the arm.
+
+## Full-art maps
+
+The maps in `full/` and `v2/` cover the whole painting, not just the bust (the user, 2026-12-21).
+`full/` holds the first pass and `v2/` the second, detailed pass; `v2/roster.json` lists the fighters whose second pass is done, in the order they were saved.
+`node full.mjs SCRATCH full|v2 NAME[,NAME] [--check]` builds them; the paintings and sprite codes it decodes and the layers it draws stay in SCRATCH/look.
+Only the V2 LUTs are kept in Git: `full/*.lut` is rebuilt from the JSON.
+
+The JSON is a seeded map with these differences:
+
+- `crop` is the painting's own box, [left, top, width, height]. `bust` is the square the cut-in portrait takes from it.
+- `regions` are laid in order and the last one that covers a pixel wins. A traced edge does not have to be exact: the strip `snap` pixels wide on each side of it (5 by default; a third element `{"snap": 2}` sets one region's own, 0 keeps the line as drawn) is grown again from both sides, so the edge settles on the ink line or colour edge nearby. Where the paint has no edge the drawn line stands.
+- A part may give `share`, the weight of each ramp slot, in place of the sprite's own proportions. A measured curve keeps its stops at least 16 tones apart.
+- `smooth` is the tone range evened out against the paper's grain (9 by default, 0 for none).
+- `inner` names an approved bust map in this directory, copied in byte for byte. `redo` lists polygons of that bust that take the full map's pixels instead. `innerParts` renames the bust's parts to this map's.
+
+`--check` prints two lists with coordinates: patches whose paint looks like a neighbouring part's (the usual sign of a leak), and small separate pieces of a part (specks, or real details such as an eye).
+Not every line is a fault: reflected light, blush and shared colours show up too. Each one has to be looked at.
+
+tools/look.py draws the sheets: `study NAME OUT.png` (the painting on a grid, the sprite, each slot in magenta, the palettes), `proof DIR NAME OUT.png` (the whole figure in six colours beside the sprite), `zoom DIR NAME OUT.png X,Y,W,H COLOUR` (one area: the painting on a grid, the part outlines, the parts in flat hues, one colour) and `tiles DIR NAME PREFIX COLOUR` (the whole figure in overlapping zooms).
+
+### Mapping one fighter
+
+Ryu (`full/ryu.json`) is the worked example.
+
+1. Read the study sheet. Decide which slots each body part of the sprite uses, dark to light, from the magenta thumbnails and the pixel counts. Every part of the painting takes the slots of the same part of the sprite. A detail the sprite lacks takes the slots of the nearest thing it does have.
+2. Put a broad region over every large area first, then the smaller things that lie on top of it, in painting order: body, clothes, belts and straps, gloves, hair, face, eyes, teeth, buckles, emblems. Trace along the ink lines. Do not lean on seeds alone: they run through any gap in the ink.
+3. Build with `--check`, look at the proof, then zoom into every area at a colour whose parts contrast strongly, and fix what is wrong.
+4. Repeat until a full round of zooms shows nothing to fix.
+
+What has gone wrong before, and must be looked for on every fighter:
+
+- One part's colour leaking over the ink into its neighbour: hair and forehead, cap and hair, chin and collar, braid and suit, glove and arm, belt and skirt, strap and chest, thigh and leotard.
+- Small things missed: eye whites, irises, brows, teeth, lips, nails, buckles, studs, emblem lettering, trim, the inside of a sleeve or cape, a second glove or strap partly hidden, hair seen behind the neck.
+- Eyes: the white takes the sprite's white slot, the iris and pupil stay dark or take the iris slots. An iris must never come out white.
+- A part in the wrong slots: compare every part with the sprite in all six colours, not only in colour 1, since two slots can look alike in one colour and differ in another.
+- Flat black or flat bright areas: a dark part (black belt, black suit) must keep its folds. Give it slot 0 as ink and spread its own slots, or blend a little towards the next lighter slot the sprite uses beside it.
+- Shading turned around: the ramp must run from the darkest slot to the lightest in all six colours, or at least in most of them.
 
 ## Checking a map
 

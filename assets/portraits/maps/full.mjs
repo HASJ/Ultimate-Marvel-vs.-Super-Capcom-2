@@ -1,0 +1,424 @@
+// Palette maps of the whole painting (format.md, "Full-art maps").
+//   node full.mjs SCRATCH full|v2 NAME[,NAME] [--check]
+// Reads full/NAME.json or v2/NAME.json, writes the .lut beside it and the layers that
+// tools/look.py draws to SCRATCH/look. --check also lists the patches that look misassigned.
+import {readFileSync, writeFileSync, existsSync, mkdirSync, statSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {curveOf, materialAt, oklab, regionShapes, tone, weightsOf} from './seeded.mjs';
+
+process.chdir(fileURLToPath(new URL('.', import.meta.url)));
+const [scratch, dir, list, ...flags] = process.argv.slice(2);
+if (!scratch || !['full', 'v2'].includes(dir) || !list) throw Error('node full.mjs SCRATCH full|v2 NAME[,NAME] [--check]');
+const W0 = 1280, H0 = 1162;
+const LOOK = scratch + '/look';
+mkdirSync(LOOK, {recursive: true});
+
+// Write a file only when its bytes change, retrying while another program holds it
+export function save(path, bytes) {
+  bytes = Buffer.from(bytes);
+  if (existsSync(path) && readFileSync(path).equals(bytes)) return;
+  for (let tries = 0; ; tries++) {
+    try { writeFileSync(path, bytes); return; }
+    catch (e) {
+      if (tries >= 50 || !['UNKNOWN', 'EBUSY', 'EPERM', 'EACCES'].includes(e.code)) throw e;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+    }
+  }
+}
+
+// The painting as RGBA, decoded once and kept in the scratch folder
+function painting(name) {
+  const raw = LOOK + '/' + name + '.art', png = '../' + name + '.png';
+  if (!existsSync(raw) || statSync(raw).mtimeMs < statSync(png).mtimeMs)
+    save(raw, execFileSync('magick', [png, '-depth', '8', 'rgba:-'], {maxBuffer: 16 << 20, windowsHide: true}));
+  const src = readFileSync(raw);
+  if (src.length !== W0 * H0 * 4) throw Error('Wrong painting size: ' + name);
+  return src;
+}
+
+// The idle sprite's pixels as palette slots (bank 1 adds 16) and the six palettes
+function fighter(id, idle) {
+  const dat = '../../../ports/build-dist/disc/PL' + id + '_DAT.BIN';
+  const out = scratch + '/' + id + '_codes', txt = out + '/spr_' + idle.toString(16).padStart(4, '0') + '.txt';
+  if (!existsSync(txt))
+    execFileSync('../../../tools/c/build/sprite_export.exe', ['--dat', dat, '--spr', String(idle), '--out', out, '--codes'], {windowsHide: true});
+  const codes = readFileSync(txt, 'utf8');
+  const [, width, height] = codes.match(/: (\d+)x(\d+)/);
+  const pixels = Buffer.alloc(width * height);
+  for (const [, bank, body] of codes.matchAll(/bank (\d+)\r?\n([\s\S]*?)(?=bank |$)/g)) {
+    const grid = body.split(/\r?\n/).slice(3, 3 + Number(height)).map(line => line.slice(6)).join('');
+    if (+bank > 1 || grid.length !== pixels.length) throw Error('Invalid sprite grid for ' + id);
+    for (let i = 0; i < grid.length; i++) if (/[0-9a-f]/.test(grid[i])) pixels[i] = 16 * bank + parseInt(grid[i], 16);
+  }
+  const data = readFileSync(dat), start = data.readUInt32LE(8);
+  const colors = Array.from({length: 6}, (_, n) => Array.from({length: 32}, (_, s) => {
+    const c = data.readUInt16LE(start + 256 * n + 2 * s);
+    return [8, 4, 0].map(k => ((c >> k) & 15) * 17);
+  }));
+  return {sprite: {width: +width, height: +height, pixels}, colors};
+}
+
+// A binary heap over typed arrays: pops the pixel with the lowest cost
+class Heap {
+  constructor(n) { this.k = new Float64Array(n); this.v = new Int32Array(n); this.n = 0; }
+  push(k, v) {
+    if (this.n === this.k.length) {
+      const K = new Float64Array(2 * this.n), V = new Int32Array(2 * this.n);
+      K.set(this.k); V.set(this.v); this.k = K; this.v = V;
+    }
+    const K = this.k, V = this.v;
+    let i = this.n++;
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (K[p] <= k) break;
+      K[i] = K[p]; V[i] = V[p]; i = p;
+    }
+    K[i] = k; V[i] = v;
+  }
+  pop() {
+    const K = this.k, V = this.v, top = V[0];
+    this.key = K[0];
+    const n = --this.n, k = K[n], v = V[n];
+    let i = 0;
+    for (;;) {
+      let c = 2 * i + 1;
+      if (c >= n) break;
+      if (c + 1 < n && K[c + 1] < K[c]) c++;
+      if (K[c] >= k) break;
+      K[i] = K[c]; V[i] = V[c]; i = c;
+    }
+    K[i] = k; V[i] = v;
+    return top;
+  }
+}
+
+const points = path => path.trim().split(/\s+/).map(p => p.split(',').map(Number));
+
+// A stroke's pixels, drawn with a radius of 3 (or its own)
+function strokePixels(path, left, top, w, h, opaque, radius = 3) {
+  const pts = points(path).map(([x, y]) => [x - left, y - top]);
+  const out = new Set();
+  const dot = (x, y) => {
+    for (let dy = -radius; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) {
+      if (dx * dx + dy * dy > radius * radius) continue;
+      const X = Math.round(x + dx), Y = Math.round(y + dy);
+      if (X >= 0 && Y >= 0 && X < w && Y < h && opaque[Y * w + X]) out.add(Y * w + X);
+    }
+  };
+  if (pts.length === 1) dot(...pts[0]);
+  for (let k = 1; k < pts.length; k++) {
+    const [x0, y0] = pts[k - 1], [x1, y1] = pts[k];
+    const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0)));
+    for (let t = 0; t <= n; t++) dot(x0 + (x1 - x0) * t / n, y0 + (y1 - y0) * t / n);
+  }
+  return [...out];
+}
+
+// Spread labels over free pixels along the path of least cost. A step costs 1, plus the colour
+// change, plus how far the pixel's hue lies from the source's; `drawn` pixels of another label
+// cost a little more, so where the paint has no edge the traced line stands.
+function spread(art, w, h, label, free, sources, tune, drawn) {
+  const {L, A, B, opaque} = art;
+  const size = w * h, STEP = tune.edge ?? 80, HUE = tune.hue ?? 210, TOL = tune.tolerance ?? 0.025, PRIOR = 3;
+  const dist = new Float64Array(size).fill(Infinity), from = new Int32Array(size).fill(-1);
+  const heap = new Heap(1 << 18), hueA = [], hueB = [];
+  sources.forEach((s, k) => {
+    hueA.push(s.a); hueB.push(s.b);
+    for (const i of s.pixels) if (dist[i] > 0) { dist[i] = 0; from[i] = k; label[i] = s.label; heap.push(0, i); }
+  });
+  while (heap.n) {
+    const i = heap.pop(), d = heap.key;
+    if (d > dist[i]) continue;
+    const s = from[i], x = i % w, lab = label[i];
+    for (let q = 0; q < 4; q++) {
+      const j = q === 0 ? (x > 0 ? i - 1 : -1) : q === 1 ? (x < w - 1 ? i + 1 : -1) : q === 2 ? i - w : i + w;
+      if (j < 0 || j >= size || !opaque[j] || !free[j]) continue;
+      const dE = Math.hypot(L[j] - L[i], A[j] - A[i], B[j] - B[i]);
+      const off = Math.hypot(A[j] - hueA[s], B[j] - hueB[s]) * Math.min(1, Math.hypot(A[j], B[j]) / 0.04);
+      const nd = d + 1 + STEP * dE + HUE * Math.max(0, off - TOL) + (drawn && drawn[j] !== lab ? PRIOR : 0);
+      if (nd < dist[j]) { dist[j] = nd; from[j] = s; label[j] = lab; heap.push(nd, j); }
+    }
+  }
+}
+
+// Mean hue of some pixels, leaving ink out where there is any paint
+function hueOf(art, pixels) {
+  let n = 0, a = 0, b = 0;
+  for (const i of pixels) if (art.L[i] > 0.35) { a += art.A[i]; b += art.B[i]; n++; }
+  if (!n) for (const i of pixels) { a += art.A[i]; b += art.B[i]; n++; }
+  return {a: a / n, b: b / n};
+}
+
+// Labels: strokes grow over the paint, then traced regions are laid over them in order, and the
+// strip along each traced edge is grown again from both sides so the edge settles on the ink.
+function labelsOf(art, map, partNames, left, top, w, h) {
+  const size = w * h, {opaque} = art;
+  const label = new Uint8Array(size);
+  const num = part => {
+    const k = partNames.indexOf(part);
+    if (k < 0) throw Error(map.name + ': unknown part ' + part);
+    return k + 1;
+  };
+  const sources = [];
+  for (const [part, path, opt] of map.seeds) {
+    const px = strokePixels(path, left, top, w, h, opaque, opt?.radius);
+    if (!px.length) { console.warn('  stroke off the art: ' + part + ' ' + path); continue; }
+    sources.push({label: num(part), pixels: px, ...hueOf(art, px)});
+  }
+  spread(art, w, h, label, new Uint8Array(size).fill(1), sources, map.tune ?? {});
+  if (!map.regions?.length) return label;
+
+  const owner = new Int16Array(size).fill(-1), grown = label.slice();
+  map.regions.forEach(([part, path], k) => {
+    const pts = points(path).map(([x, y]) => [x - left, y - top]);
+    const lab = part === null ? 0 : num(part);
+    const ys = pts.map(p => p[1]);
+    for (let y = Math.max(0, Math.floor(Math.min(...ys))); y < Math.min(h, Math.ceil(Math.max(...ys))); y++) {
+      const cross = [];
+      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+        const [u, v] = pts[i], [a, b] = pts[j];
+        if ((v > y + .5) !== (b > y + .5)) cross.push(u + (a - u) * (y + .5 - v) / (b - v));
+      }
+      cross.sort((a, b) => a - b);
+      for (let c = 0; c + 1 < cross.length; c += 2)
+        for (let x = Math.max(0, Math.ceil(cross[c] - .5)); x < Math.min(w, Math.ceil(cross[c + 1] - .5)); x++) {
+          const i = y * w + x;
+          if (!opaque[i]) continue;
+          label[i] = lab || grown[i]; owner[i] = lab ? k : -1;
+        }
+    }
+  });
+  // Distance to the nearest traced edge, up to each region's snap width
+  const snapOf = k => k < 0 ? Infinity : map.regions[k][2]?.snap ?? map.snap ?? 5;
+  const reach = new Float32Array(size), dist = new Int16Array(size).fill(999), queue = [];
+  for (let i = 0; i < size; i++) if (opaque[i]) {
+    const x = i % w;
+    for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) {
+      if (j < 0 || j >= size || !opaque[j] || label[j] === label[i] || (owner[i] < 0 && owner[j] < 0)) continue;
+      const r = owner[i] > owner[j] ? snapOf(owner[i]) : snapOf(owner[j]);
+      if (dist[i]) { dist[i] = 0; reach[i] = r; queue.push(i); } else reach[i] = Math.min(reach[i], r);
+    }
+  }
+  for (let q = 0; q < queue.length; q++) {
+    const i = queue[q], x = i % w;
+    if (dist[i] + 1 >= reach[i]) continue;
+    for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w])
+      if (j >= 0 && j < size && opaque[j] && label[j] === label[i] && dist[j] > dist[i] + 1) { dist[j] = dist[i] + 1; reach[j] = reach[i]; queue.push(j); }
+  }
+  const free = new Uint8Array(size), drawn = label.slice(), rim = [];
+  for (const i of queue) {
+    if (reach[i] <= 0) continue;
+    // The middle line of a thin shape stays put
+    let ridge = true;
+    for (const d of [-w - 1, -w, -w + 1, -1, 1, w - 1, w, w + 1])
+      if (label[i + d] === label[i] && opaque[i + d] && dist[i + d] > dist[i]) { ridge = false; break; }
+    if (!ridge) free[i] = 1;
+  }
+  for (const i of queue) if (free[i]) for (const j of [i - 1, i + 1, i - w, i + w]) if (j >= 0 && j < size && opaque[j] && !free[j]) rim.push(j);
+  const near = [...new Set(rim)].map(i => {
+    const x0 = i % w, y0 = (i - x0) / w, px = [];
+    for (let y = Math.max(0, y0 - 5); y <= Math.min(h - 1, y0 + 5); y++) for (let x = Math.max(0, x0 - 5); x <= Math.min(w - 1, x0 + 5); x++) {
+      const j = y * w + x;
+      if (opaque[j] && !free[j] && drawn[j] === drawn[i]) px.push(j);
+    }
+    return {label: drawn[i], pixels: [i], ...hueOf(art, px)};
+  });
+  const out = drawn.slice();
+  spread(art, w, h, out, free, near, map.tune ?? {}, drawn);
+  return out;
+}
+
+// Keep a measured curve's stops at least 16 tones apart, so the paper's grain never swings
+// a flat area from one slot to the next
+function apart(curve) {
+  const c = [...curve];
+  for (let round = 0; round < 40; round++) for (let t = 2; t + 2 < c.length; t += 2) {
+    const short = 16 - (c[t + 2] - c[t]);
+    if (short > 0) { c[t] -= short / 2; c[t + 2] += short / 2; }
+  }
+  for (let t = 0; t < c.length; t += 2) c[t] = Math.round(t ? Math.max(c[t], c[t - 2] + 1) : c[t]);
+  return c;
+}
+
+// Even out the paper's grain in a part's tones: each pixel becomes the mean of the part's pixels
+// around it whose tone is near its own, so ink and hatching stay sharp
+const plane = new Float64Array(W0 * H0);
+function smooth(raw, idx, w, h, range) {
+  plane.fill(NaN);
+  idx.forEach((i, n) => { plane[i] = raw[n]; });
+  return idx.map((i, n) => {
+    const x = i % w, y = (i - x) / w, v = raw[n];
+    let sum = 0, all = 0;
+    for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+      if (x + dx < 0 || x + dx >= w || y + dy < 0 || y + dy >= h) continue;
+      const u = plane[i + dy * w + dx], t = (u - v) / range;
+      if (!(t * t < 4)) continue;
+      const k = 1 / (1 + t * t * t * t * 4);
+      sum += k * u; all += k;
+    }
+    return all ? sum / all : v;
+  });
+}
+
+function build(name) {
+  const map = JSON.parse(readFileSync(dir + '/' + name + '.json'));
+  const [left, top, w, h] = map.crop, size = w * h;
+  const full = painting(name), src = Buffer.alloc(size * 4);
+  for (let y = 0; y < h; y++) full.copy(src, y * w * 4, ((top + y) * W0 + left) * 4, ((top + y) * W0 + left + w) * 4);
+  let outside = 0;
+  for (let i = 0; i < W0 * H0; i++) if (full[4 * i + 3] > 160) {
+    const x = i % W0, y = (i - x) / W0;
+    if (x < left || y < top || x >= left + w || y >= top + h) outside++;
+  }
+  if (outside) console.warn('  ' + outside + ' painted pixels lie outside the crop');
+  const {sprite, colors} = fighter(map.id, map.idle);
+  const counts = new Array(32).fill(0);
+  for (const p of sprite.pixels) if (p) counts[p]++;
+  const opaque = new Uint8Array(size);
+  for (let i = 0; i < size; i++) opaque[i] = src[4 * i + 3] > 160 ? 1 : 0;
+  const [L, A, B] = oklab(src, size), art = {L, A, B, opaque};
+  const parts = Object.keys(map.parts);
+  const label = labelsOf(art, map, parts, left, top, w, h);
+  let bare = 0;
+  for (let i = 0; i < size; i++) if (opaque[i] && !label[i]) { bare++; label[i] = 1; }
+  if (bare) console.warn('  ' + bare + ' painted pixels no stroke reaches (given to ' + parts[0] + ')');
+
+  const lut = Buffer.alloc(size * 4), materials = {}, use = {};
+  parts.forEach((key, k) => {
+    const part = map.parts[key], idx = [];
+    for (let i = 0; i < size; i++) if (label[i] === k + 1) idx.push(i);
+    const weights = part.weights ?? weightsOf(src, idx.filter(i => {
+      const y = 0.3 * src[4 * i] + 0.59 * src[4 * i + 1] + 0.11 * src[4 * i + 2];
+      return y > 45 && y < 250 && src[4 * i + 3] > 250;
+    }));
+    const raw = idx.map(i => tone(src, 4 * i, weights));
+    const values = map.smooth === 0 ? raw : smooth(raw, idx, w, h, map.smooth ?? 9);
+    const share = [...counts];
+    part.share?.forEach((v, n) => { share[part.ramp[n]] = v; });
+    const ink = part.ink === undefined ? map.ink : part.ink;
+    const curve = part.curve ?? apart(curveOf(values.length ? values : [0, 255], {...part, ink}, share));
+    materials[key] = [weights, curve];
+    const seen = {};
+    idx.forEach((i, n) => {
+      const value = values[n], p = 4 * i;
+      let t = 2;
+      while (t + 2 < curve.length && value > curve[t]) t += 2;
+      if (curve.length === 2) lut[p] = lut[p + 1] = curve[1];
+      else {
+        lut[p] = curve[t - 1]; lut[p + 1] = curve[t + 1];
+        lut[p + 2] = Math.round(255 * Math.min(1, Math.max(0, (value - curve[t - 2]) / (curve[t] - curve[t - 2]))));
+      }
+      lut[p + 3] = Math.round(255 * (src[p + 3] - 160) / 95);
+      const main = lut[p + 2] > 127 ? lut[p + 1] : lut[p];
+      seen[main] = (seen[main] || 0) + 1;
+    });
+    use[key] = {pixels: idx.length, slots: Object.entries(seen).map(([s, n]) => s + ':' + Math.round(100 * n / idx.length) + '%').join(' ')};
+  });
+
+  // The approved bust is copied in byte for byte; its own parts label those pixels
+  if (map.inner) {
+    const bust = JSON.parse(readFileSync(map.inner + '.json')), [bl, bt, bw] = bust.crop;
+    const approved = readFileSync(map.inner + '.lut');
+    const shapes = bust.seeds ? null : regionShapes(bust.regions);
+    const names = bust.seeds ? JSON.parse(readFileSync(scratch + '/' + map.inner + '.parts.json')).parts : null;
+    const labels = bust.seeds ? readFileSync(scratch + '/' + map.inner + '.parts') : null;
+    const alias = map.innerParts ?? {};
+    // `redo` polygons are the spots of the approved bust that take this map's pixels instead
+    const redo = (map.redo ?? []).map(path => ['redo', points(path)]);
+    let seam = 0;
+    for (let y = 0; y < bw; y++) for (let x = 0; x < bw; x++) {
+      const X = bl + x - left, Y = bt + y - top;
+      if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
+      const i = Y * w + X, b = 4 * (y * bw + x);
+      if (!opaque[i] || (redo.length && materialAt(redo, null, bl + x + .5, bt + y + .5))) continue;
+      if ((x === 0 || y === 0 || x === bw - 1 || y === bw - 1) && [0, 1, 2].some(k => lut[4 * i + k] !== approved[b + k])) seam++;
+      approved.copy(lut, 4 * i, b, b + 4);
+      const part = bust.seeds ? names[labels[b / 4] - 1] : materialAt(shapes, bust.base, bl + x + .5, bt + y + .5);
+      const k = parts.indexOf(alias[part] ?? part);
+      if (k >= 0) label[i] = k + 1;
+    }
+    console.log('  approved bust ' + map.inner + ' kept; ' + seam + ' of its edge pixels differ from the map outside it');
+  }
+  save(dir + '/' + name + '.lut', lut);
+
+  const tag = LOOK + '/' + dir + '-' + name;
+  save(tag + '.labels', label);
+  const shades = colors.map(P => {
+    const out = Buffer.alloc(size * 4);
+    for (let i = 0; i < size * 4; i += 4) if (lut[i + 3]) {
+      const a = P[lut[i]], b = P[lut[i + 1]], t = lut[i + 2];
+      for (let k = 0; k < 3; k++) out[i + k] = Math.round(((255 - t) * a[k] + t * b[k]) / 255);
+      out[i + 3] = lut[i + 3];
+    }
+    return out;
+  });
+  save(tag + '.six', Buffer.concat(shades));
+  save(tag + '.src', src);
+  save(tag + '.json', JSON.stringify({name, label: map.name, id: map.id, w, h, left, top, bust: map.bust, parts, colors, ramps: parts.map(p => map.parts[p].ramp), ink: map.ink,
+    sprite: {width: sprite.width, height: sprite.height, pixels: [...sprite.pixels]}, counts}));
+  for (const p of parts) console.log('  ' + p.padEnd(10) + String(use[p].pixels).padStart(7) + ' px  weights ' + materials[p][0].join(' ') + '  curve ' + JSON.stringify(materials[p][1]) + '  ' + use[p].slots);
+  if (flags.includes('--check')) check(art, label, parts, w, h, left, top);
+}
+
+// Patches whose paint looks like a neighbouring part's: every part's colours are counted, and a
+// patch is listed when a part within 16 pixels uses its colours at least eight times as often.
+function check(art, label, parts, w, h, left, top) {
+  const {L, A, B, opaque} = art, size = w * h, NB = 34;
+  const cell = i => {
+    const l = Math.min(11, Math.floor(L[i] * 12)), a = Math.min(NB - 1, Math.max(0, Math.floor((A[i] + .34) / .02))), b = Math.min(NB - 1, Math.max(0, Math.floor((B[i] + .34) / .02)));
+    return (l * NB + a) * NB + b;
+  };
+  const cells = 12 * NB * NB, hist = parts.map(() => new Float32Array(cells)), total = parts.map(() => 0);
+  const at = new Int32Array(size).fill(-1);
+  for (let i = 0; i < size; i++) if (opaque[i] && L[i] > 0.36) {
+    const c = at[i] = cell(i), k = label[i] - 1;
+    total[k]++;
+    for (let dl = -1; dl <= 1; dl++) for (let da = -1; da <= 1; da++) for (let db = -1; db <= 1; db++) {
+      const n = c + (dl * NB + da) * NB + db;
+      if (n >= 0 && n < cells) hist[k][n] += 1 / ((1 + Math.abs(dl)) * (1 + Math.abs(da)) * (1 + Math.abs(db)));
+    }
+  }
+  const G = 16, gw = Math.ceil(w / G), gh = Math.ceil(h / G), near = new Uint32Array(gw * gh);
+  for (let i = 0; i < size; i++) if (at[i] >= 0) near[Math.floor(Math.floor(i / w) / G) * gw + Math.floor(i % w / G)] |= 1 << (label[i] - 1);
+  const want = new Uint8Array(size);
+  for (let i = 0; i < size; i++) if (at[i] >= 0) {
+    const gx = Math.floor(i % w / G), gy = Math.floor(Math.floor(i / w) / G), own = label[i] - 1;
+    let mask = 0;
+    for (let y = Math.max(0, gy - 1); y <= Math.min(gh - 1, gy + 1); y++) for (let x = Math.max(0, gx - 1); x <= Math.min(gw - 1, gx + 1); x++) mask |= near[y * gw + x];
+    const p = (hist[own][at[i]] + 1) / (total[own] + 200);
+    let best = 8 * p;
+    for (let k = 0; k < parts.length; k++) if (k !== own && mask >> k & 1) {
+      const q = hist[k][at[i]] / (total[k] + 200);
+      if (q > best) { best = q; want[i] = k + 1; }
+    }
+  }
+  const spots = patches(want, i => label[i] * 64 + want[i], w, h).filter(p => p.pixels.length >= 14).sort((a, b) => b.pixels.length - a.pixels.length);
+  console.log('  -- paint that looks like a neighbouring part (' + spots.length + ' patches, largest first)');
+  for (const p of spots.slice(0, 45)) console.log('  ' + (parts[label[p.pixels[0]] - 1] + ' -> ' + parts[want[p.pixels[0]] - 1] + '?').padEnd(24) + String(p.pixels.length).padStart(5) + ' px  ' + box(p, w, left, top));
+  const bits = patches(label, i => label[i], w, h).map(p => ({...p, paint: p.pixels.filter(i => at[i] >= 0).length})).filter(p => p.pixels.length < 600 && p.paint >= 8).sort((a, b) => b.paint - a.paint);
+  console.log('  -- small separate pieces of a part (' + bits.length + ')');
+  for (const p of bits.slice(0, 45)) console.log('  ' + parts[label[p.pixels[0]] - 1].padEnd(24) + String(p.pixels.length).padStart(5) + ' px  ' + box(p, w, left, top));
+}
+function patches(on, key, w, h) {
+  const seen = new Uint8Array(w * h), out = [];
+  for (let s = 0; s < w * h; s++) if (on[s] && !seen[s]) {
+    const k = key(s), pixels = [s];
+    seen[s] = 1;
+    for (let q = 0; q < pixels.length; q++) {
+      const i = pixels[q], x = i % w;
+      for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w])
+        if (j >= 0 && j < w * h && on[j] && !seen[j] && key(j) === k) { seen[j] = 1; pixels.push(j); }
+    }
+    out.push({pixels});
+  }
+  return out;
+}
+function box({pixels}, w, left, top) {
+  let x0 = 1e9, y0 = 1e9, x1 = 0, y1 = 0;
+  for (const i of pixels) { const x = i % w, y = (i - x) / w; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const m = pixels[pixels.length >> 1];
+  return 'x ' + (left + x0) + '-' + (left + x1) + '  y ' + (top + y0) + '-' + (top + y1) + '  at ' + (left + m % w) + ',' + (top + Math.floor(m / w));
+}
+
+for (const name of list.split(',')) { console.log(name + ' (' + dir + ')'); build(name); }
