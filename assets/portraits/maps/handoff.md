@@ -20,13 +20,13 @@ Rewritten 2026-12-21. Read this, then "Seeded maps" and "Full-art maps" in forma
 PATH must not start with `C:\msys64\mingw32\bin` when running Python (that Python has no Pillow). Scratch folder: `J:/Users/Dudu/AppData/Local/Temp/mvc2-seeded`.
 The bust maps of the seven approved fighters need their `.parts` and `.parts.json` in that folder; `node compile.mjs SCRATCH name,name` writes them again.
 
-A fighter whose `full/NAME.json` is in Git has its first pass done; the untracked ones are starting files made from the old busts.
+Every fighter has its first pass in `full/`.
 
 ## Checklist
 
 - [x] Full-art mapper (full.mjs), sheets and leak check (tools/look.py, `--check`), method in format.md
 - [x] First pass: Ryu, Zangief, Cyclops, Morrigan
-- [/] First pass: the other 52
+- [x] First pass: the other 52
 - [ ] V2 review pass on all 56, saved in `v2/`
 - [ ] Preview of every fighter shown to the user
 - [ ] Update bead mvc2-naomi-dc-jrzs and close the mapping part when the user approves
