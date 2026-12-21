@@ -6,6 +6,13 @@ The PNG includes just the portrait. The idle sprite and backdrop are for compari
 The six stock previews per fighter are also in renders, numbered from 1 to 6 in DAT order.
 The viewer is offline. It never writes to the game.
 
+## V2 color maps
+
+`v2/roster.json` lists the V2 maps in the order they were saved, starting with Magneto.
+Each entry has a source JSON and compiled LUT in `v2/`.
+These are snapshots. The compiler and viewer still use the working maps in this directory.
+Magneto's first pass is preserved in Git at `v0.6.86.19.0`.
+
 ## Mapping
 
 Each JSON file names the fighter ID in hex, the idle sprite in decimal and a square crop [left, top, side] in the original 1280 by 1162 PNG.
