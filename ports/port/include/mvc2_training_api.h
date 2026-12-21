@@ -5,6 +5,8 @@
 #ifndef MVC2_TRAINING_API_H
 #define MVC2_TRAINING_API_H
 
+#include <stddef.h>
+
 /* The patch ABI the host and the patches built from this tree speak: dc_game.dll's mvc2_patch_abi() returns it (the
    text gen_patch_api prints). The host loads a patch of any lower number and trims what that number lacks
    (patch_dll_activate in port/sys/patch_dll.c); a step is a row of its table. The layout rule, from ABI 13:
@@ -89,6 +91,15 @@ typedef struct MVC2_TR_FIGHTER {
         unsigned char lost;          /* what its latest use lost (MVC2_TR_PDS_* bits) */
         unsigned char kind;          /* 1: hit row (atck_no), 2: special (sp_type), 3: explicit group */
     } pds[6];
+    /* The two bytes the struct's tail padding held (the size is still 88: the layout rule above): the game's own flags,
+       copied as they stand each frame (src/dc/training_api.c, dc_training_get_snapshot). 0 from a patch built before them. */
+    unsigned char nml_chained;       /* PLAYER_WORK.nml_chained (src/pl_act.c, pl_nml_atck_ck): 1 when the normal under way was entered by a chain
+                                        or a rule's cancel out of another normal, 0 when it was started from neutral. Written as each normal
+                                        starts (not by a command normal) and kept after it, so read it while act_st is N_NML_ATCK; a chain is the
+                                        frame act_st is N_NML_ATCK with this 1 and anim_no new */
+    unsigned char hop_active;        /* PLAYER_WORK.hop_active (src/pl_sub.c, pl_hop_ck): 1 from the frame a Super Hop's rise stop starts (a super
+                                        jump with down held, past the minimum height); cleared by a hit, a throw and the next rise, not by landing
+                                        alone, so count hops as its 0 to 1 edges. 0 otherwise. PLAYER_WORK.hop_stop_cnt is not carried */
 } MVC2_TR_FIGHTER;
 
 #define MVC2_TR_PDS_MAX        6
@@ -134,6 +145,8 @@ typedef struct MVC2_TRAINING_SNAPSHOT {
    ints and floats, so the sizes hold on every host. */
 _Static_assert(sizeof(MVC2_TR_BOX) == 24, "MVC2_TR_BOX never changes");
 _Static_assert(sizeof(MVC2_TR_FIGHTER) == 88, "MVC2_TR_FIGHTER never changes");
+_Static_assert(offsetof(MVC2_TR_FIGHTER, nml_chained) == 86 && offsetof(MVC2_TR_FIGHTER, hop_active) == 87,
+               "nml_chained and hop_active are the last two bytes of the 88");
 _Static_assert(sizeof(MVC2_TR_SIDE) == 20, "MVC2_TR_SIDE never changes");
 _Static_assert(sizeof(MVC2_TRAINING_SNAPSHOT) == 4420, "MVC2_TRAINING_SNAPSHOT never changes");
 

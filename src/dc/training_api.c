@@ -639,6 +639,8 @@ static int dc_training_get_snapshot( MVC2_TRAINING_SNAPSHOT *out )
 		pl_bounce_used_get( i, &gb, &wb ) ;
 		f->gb_used = ( unsigned char )gb ;
 		f->wb_used = ( unsigned char )wb ;
+		f->nml_chained = w->nml_chained ? 1 : 0 ;
+		f->hop_active = w->hop_active ? 1 : 0 ;
 		f->shot_dash_cnt = ( w->pl_type == 3 ) ? ( ( const PL03_LOCAL_W * )w->tlocal )->shot_dash_cnt : 0 ;
 		{	/* PDS: the flagged moves the combo on this fighter has used (the bits of lost are pl_pds.h's) */
 			PDS_SLOT_INFO si ;
@@ -1435,7 +1437,7 @@ static int tr_watch_write( MVC2_TR_WRITE *rq )
 		return 0 ;
 	}
 	if( rq->check ) return 1 ;
-	if( !tr_fight_or_held() ){ strcpy( rq->err, "no fight is running" ) ; return 0 ; }
+	if( !tr_any_fight_or_held() ){ strcpy( rq->err, "no fight is running" ) ; return 0 ; }
 	{
 		static const Uint8 slot[6][2] = { { 0, 0 }, { 1, 0 }, { 0, 1 }, { 0, 2 }, { 1, 1 }, { 1, 2 } } ;
 		w = vs_sys_work.team_w[slot[it.who][0]][slot[it.who][1]] ;
@@ -1478,7 +1480,7 @@ static int tr_watch_read( MVC2_TR_READ *rq )
 		tr_watch_err( rq->err, sizeof rq->err, "two numbers (use g.scr_x_mode or g.scr_y_mode)", rq->item ) ;
 		return 0 ;
 	}
-	if( !tr_fight_or_held() ) return 1 ;
+	if( !tr_any_fight_or_held() ) return 1 ;
 	if( it.type == TRW_G ){
 		switch( it.ofs ){	/* the numbers tr_watch_global prints */
 		case TRG_REST : rq->value = work_rest_cnt ; break ;
@@ -1649,7 +1651,7 @@ static int tr_ko_set( int side, int n )
 {
 	int i ;
 
-	if( side < 0 || side > 1 || n < 0 || n > 2 || !tr_fight_or_held() ) return 0 ;
+	if( side < 0 || side > 1 || n < 0 || n > 2 || !tr_any_fight_or_held() ) return 0 ;
 	for( i = 0 ; i < n ; i ++ ){
 		PLAYER_WORK *w = vs_sys_work.team_w[side][2 - i] ;
 
@@ -1663,12 +1665,12 @@ static int tr_ko_set( int side, int n )
 	return 1 ;
 }
 
-/* the vital of a partner (team_no 1 or 2 of the side), as MVC2_CS_VITAL sets the point's */
+/* the vital of a fighter (team_no 0 the point, 1 or 2 a partner), in training or a live versus fight */
 static int tr_partner_vital_set( int side, int vital, int slot )
 {
 	PLAYER_WORK *w ;
 
-	if( side < 0 || side > 1 || slot < 1 || slot > 2 || !tr_fight_or_held() ) return 0 ;
+	if( side < 0 || side > 1 || slot < 0 || slot > 2 || !tr_any_fight_or_held() ) return 0 ;
 	w = vs_sys_work.team_w[side][slot] ;
 	if( w == NULL ) return 0 ;
 	if( vital < 1 ) vital = 1 ;
@@ -1850,7 +1852,7 @@ static int dc_training_set_char_state( int side, int kind, int a, int b )
 		if( a < 0 ) return tr_fill_release() >= 0 ;
 		return tr_fill_set( a ) ;
 	}
-	if( kind == MVC2_CS_VITAL && b != 0 ) return tr_partner_vital_set( side, a, b ) ;	/* b = the team slot of a partner, 1 or 2 */
+	if( kind == MVC2_CS_VITAL ) return tr_partner_vital_set( side, a, b ) ;	/* b = the team slot (0 the point, 1 or 2 a partner) */
 	w = tr_point_fighter( side ) ;
 	if( w == NULL ) return 0 ;
 
@@ -2234,7 +2236,7 @@ static int dc_training_get_char_state( int side, int kind, int *out_a, int *out_
 	if( kind == MVC2_CS_KO || kind == MVC2_CS_VITAL ){	/* read back for the trace: a = ko_cnt / vital, b = the vital of a partner's slot */
 		PLAYER_WORK *p ;
 
-		if( side < 0 || side > 1 || !tr_fight_or_held() ) return 0 ;
+		if( side < 0 || side > 1 || !tr_any_fight_or_held() ) return 0 ;
 		if( kind == MVC2_CS_KO ){
 			if( out_a ) *out_a = vs_sys_work.ko_cnt[side] ;
 			return 1 ;
