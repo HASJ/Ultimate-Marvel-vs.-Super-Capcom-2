@@ -66,9 +66,11 @@
       - An air dash out of a ground move does not count as one of the jump's three: she has three left after it
     - [x] In the air, into an air dash in any of the six directions, each counting as one of the three. With none left, or too close to the floor for an air dash, there is no cancel
     - The input is the game's own dash input: both punches pressed (a fresh press: punches held since before the shot do not count), or the double tap. The dash keeps the direction of the press even if the stick is let go
-    - [x] A dash cancel frees her next shot: she can fire again at once, though the earlier shot still flies and though she already did an aerial one this jump. Without a cancel the limits are as before (one shot of hers in flight on the ground; the aerial ones once a jump unless super jumping). The aerial ones still cannot start close to the floor
+    - [x] A dash cancel frees her next shot: she can fire again at once, though the earlier shot still flies and though she already did an aerial one this jump. Without a cancel the limits are as before (one shot of hers in flight on the ground; the aerial ones once a jump unless super jumping). The aerial ones still cannot start close to the floor, except the aerial Soul Fist after an air dash (next entry)
       - A shot remembers the count of cancels at its start (`shot_gen`), so the end of an old shot does not free a newer one's flag
     - The aerial moves can start from about the eleventh tick of the air dash she cancelled into. The sequence `236P` > up dash > `j214P` > up-back dash > `j236P` > down-back dash > `j236LK` > down dash > `j236P` works
+    - [x] The aerial Soul Fist (`j236P`) has no minimum height after an air dash
+      - Once she has air dashed in the jump (`jump_dash_cnt` above 0), `jsoul_ck` (`src/s_pl03.c`) skips the 64 dot floor check: `j236P`, down dash, `j236P` close to the ground works. Without an air dash in the jump the check stays, and the Horizontal Aerial Soul Fist and the Aerial Soul Drain keep it always. The ground move's up dash cancel is not an air dash of the jump (it leaves `jump_dash_cnt` at 0), so a fall after it keeps the check
       - After a down dash the next `236` has to start within about 11 ticks: the dash's down on the stick is the motion's first step, and the game keeps a half-read motion only 12 to 17 ticks. A down dash also drops her fast, and the aerial moves need about 140 dots of height
     - [x] Three dash cancels a combo (`PL03_SHOT_DASH_COMBO_MAX`): `2LK`, `5HP`, `236HP`, up dash cancel, `j236P`, air dash cancel...
       - A cancel out of any of the six moves counts when it is made while her combo count is above 0, ground and air together, whatever dash it goes into. The fourth is refused and the move plays to its end. The count starts over when the combo ends
@@ -126,7 +128,7 @@
     - Same idea as the grounded one: startup 21 (the aerial Soul Fist's 11 plus 10), active 1, recovery 44, and the same drain
     - LK is diagonal: the aerial Soul Fist's shot and pose
     - HK is horizontal: the Horizontal Aerial Soul Fist's shot and body turn
-    - On the aerial Soul Fist's rules: once a jump unless super jumping, and not close to the floor
+    - On the aerial Soul Fist's rules: once a jump unless super jumping, and not close to the floor (the aerial Soul Fist itself drops the floor limit after an air dash)
   - [x] `623PP` Silhouette Blade (hyper)
     - [x] Morrigan is free to move as soon as Silhouette Blade hits unblocked (`silhouette_keep`, `src/s_pl03.c`, checking `target_w->dm_atck_no` for `pl03_at_silhouette`). The pillars stay active while she stays in `PL_NORM` (`shl03_02_move`, `src/shl03_02.c`).
   - [x] `22PP` Mirror Image (hyper)

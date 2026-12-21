@@ -259,12 +259,14 @@ static Uint8 dsoul_ck( PLAYER_WORK *pl_w )
 
 /*==============================================================*/
 /*			In the air: once a jump unless super jumping,		*/
-/*			and not too low										*/
+/*			and not too low, except after an air dash (the down	*/
+/*			dash leaves her near the floor: Soul Fist, down		*/
+/*			dash, Soul Fist close to the ground)				*/
 /*==============================================================*/
 static Uint8 jsoul_ck( PLAYER_WORK *pl_w )
 {
 	if( !com_nml_ck( pl_w, com_jsoul, &pl_w->com_w1 ) ) return 0 ;
-	if( pl_w->ground_y + DOT_Y( 64.0f ) > pl_w->pos.y ) return 0 ;
+	if( !pl_w->jump_dash_cnt && pl_w->ground_y + DOT_Y( 64.0f ) > pl_w->pos.y ) return 0 ;
 	if( pl_w->jump_com_cnt && !pl_w->sjump_flag ) return 0 ;
 	if( !pl03_mirror_shot_pay( pl_w ) ) return 0 ;
 	pl_w->jump_com_cnt = 1 ;
