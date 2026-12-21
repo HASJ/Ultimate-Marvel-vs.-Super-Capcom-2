@@ -1856,7 +1856,6 @@ static Uint8 shot_dash_ck( PLAYER_WORK *pl_w )
 	PL03_LOCAL_W *lw = ( PL03_LOCAL_W * )pl_w->tlocal ;
 	Uint16 lever ;
 	Uint8 kind ;
-	Float y ;
 
 	if( !lw->shot_out ) return 0 ;
 	if( !( kind = shot_move_ck( pl_w ) ) ) return 0 ;
@@ -1872,8 +1871,7 @@ static Uint8 shot_dash_ck( PLAYER_WORK *pl_w )
 		lever = pl_w->pl_sw_new & KEY_LEVER ;
 		if( kind == 2 ){
 			if( pl_w->target_w->fly_screen_flag ) return 0 ;
-			y = pl_w->ground_y + air_dash_y_tbl[pl_w->pl_type] * 2.142857f / 256.0f ;
-			if( pl_w->pos.y < y ) return 0 ;
+			/* no height limit: an air shot thrown close to the floor (after an air dash) cancels into a dash too */
 			if( pl_w->jump_dash_cnt >= pl_air_dash_max( pl_w ) ) return 0 ;
 		} else if( !( lever & KEY_UP ) ) return 0 ;	/* on the ground only the up and up-back air dashes: no forward or back dash, the move plays on */
 		else lever &= ~KEY_DOWN ;	/* up wins over down: the up dash */

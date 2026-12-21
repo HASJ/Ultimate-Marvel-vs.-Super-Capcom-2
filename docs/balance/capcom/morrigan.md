@@ -64,7 +64,7 @@
     - [x] On the ground, only into the up air dashes: up gives the up air dash (her aerial Up+Dash arc), up-back the up-back air dash (up-forward counts as up)
       - [x] No forward or back dash out of the ground moves: with the stick neutral, forward, back or down the press is refused and the move plays to its end (`shot_dash_ck`, `src/s_pl03.c`)
       - An air dash out of a ground move does not count as one of the jump's three: she has three left after it
-    - [x] In the air, into an air dash in any of the six directions, each counting as one of the three. With none left, or too close to the floor for an air dash, there is no cancel
+    - [x] In the air, into an air dash in any of the six directions, each counting as one of the three. With none left there is no cancel. There is no height limit: an aerial shot thrown close to the floor (after an air dash, see below) cancels into any of the six dashes too, where the ordinary air dash needs height (`shot_dash_ck`, `src/s_pl03.c`)
     - The input is the game's own dash input: both punches pressed (a fresh press: punches held since before the shot do not count), or the double tap. The dash keeps the direction of the press even if the stick is let go
     - [x] A dash cancel frees her next shot: she can fire again at once, though the earlier shot still flies and though she already did an aerial one this jump. Without a cancel the limits are as before (one shot of hers in flight on the ground; the aerial ones once a jump unless super jumping). The aerial ones still cannot start close to the floor, except after an air dash (next entry)
       - A shot remembers the count of cancels at its start (`shot_gen`), so the end of an old shot does not free a newer one's flag
