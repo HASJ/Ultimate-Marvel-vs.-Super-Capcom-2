@@ -70,6 +70,7 @@ The changes this mod has made to the rules every character plays by. What one ch
   - The stick is read on the press and for two frames after it, not while the call waits
   - Any other input calls the type picked at the character select, at no cost
 - The costs add up: an extra assist called during a special or a throw is 50%
+- [x] The items that heal or power up (Ruby Heart's power-up, Amingo's bite, SonSon's peach, Servbot's pieces) meet fighters only. An effect with a body, such as a team-mate's Mystic Smash after-images or Rocket Punch fists, no longer takes one and leaves no one with it (`hit_ck_side`, `src/hit.c`)
 
 ## Active tag
 

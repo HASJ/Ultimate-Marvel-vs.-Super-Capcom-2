@@ -195,6 +195,8 @@ static void hit_ck_side( int side )
 		at = ( at & HIT_KIND_MASK ) >> 1 ;
 		for( j = hit_work_cnt[side ^ 1] - 1 ; j >= 0 ; j -- ){
 			dm_w = hit_work_w[side ^ 1][j] ;
+			/* a partner's item meets fighters only: an effect with a body box would take it, and no one would get it */
+			if( ( at_w->atck_flag & HIT_TOUCH ) && ( at_w->atck_flag & HIT_KIND_MASK ) == HIT_PL_ONLY && dm_w->chain_no != CHAIN_PL ) continue ;
 			if( !dm_w->hit_box_no && ( dm = dm_w->dm_flag ) ){
 				dm = ( dm & HIT_KIND_MASK ) >> 1 ;
 				if( !hit_ng_tbl[at][dm] && !shot_clash_done( at_w, dm_w ) && !shot_clash_done( dm_w, at_w ) ) hit_ck_work( at_w, dm_w ) ;

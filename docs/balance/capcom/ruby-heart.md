@@ -1,6 +1,7 @@
 # Ruby Heart
 
 - [] Gamma assist
+  - [x] The power-up meets fighters only: a team-mate's effect with a body no longer takes it (`hit_ck_side`, `src/hit.c`)
   - [] Make it buff the characteristic that the active character lacks the most, which can be buffed up to three times and lasts 10 seconds but the timer does not restart once the buff reaches level 3, having to start at level 0 once its timer is up
     - [] Speed boost
       - Zangief, Hulk, Juggernaut, Colossus and other slow chars
