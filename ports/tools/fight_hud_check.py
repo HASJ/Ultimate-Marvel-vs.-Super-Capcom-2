@@ -3,7 +3,9 @@
 Each capture runs a real training match. The temporary installation keeps players' screenshots,
 settings and logs untouched. The 64 combinations of looks are compared part by part with each look
 on its own, and every new life bar's lit outline, point included, with the same bar beside the Classic
-clock. Then each look is drawn with fighters knocked out and at 1 health.
+clock. Then each look is drawn with fighters knocked out and at 1 health. The combinations are drawn by the
+software renderer, at 640 by 480. Full, empty and 1 health are checked there and on the GPU at twice that size
+with a pixel art filter on, where the frames must also show the art's finer level.
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -16,6 +18,7 @@ import queue
 import struct
 import subprocess
 import time
+import zlib
 
 STYLES = ("classic", "chrome", "panel", "jazz")
 KEYS = ("life", "meter", "clock")
@@ -24,6 +27,19 @@ REGIONS = ((0, 0, 266, 108), (0, 424, 640, 480), (305, 6, 335, 69))
 BARS = {"chrome": ((54, 23, 234, 15, 8, .5), (47, 58, 170, 7, 5, .5), (47, 79, 170, 7, 5, .5)),
         "panel": ((57, 19, 224, 16, 8, 0), (45, 58, 170.5, 7, 6.5, 0), (45, 81, 170.5, 7, 6.5, 0)),
         "jazz": ((55, 22, 218, 14, 7, .5), (42, 57, 166, 6, 4, .5), (42, 76, 166, 6, 4, .5))}
+# a player's settings for the GPU renderer
+GPU = """window = 1280x960
+sprites = texel
+texel_grid = shared
+tex_filter = xbr
+filter_scale = 4
+filter_target = sprites
+aspect = 4:3
+aa = 3
+scale = integer
+hud = sharp
+"""
+ATLAS = Path(__file__).resolve().parent.parent / "port/nl/fight_hud.deflate"
 EMPTY = (0x2f, 0x15, 0x21)      # B, G, R
 # where the old meters had their marks: Chrome Circuit's fifth cell, empty here, and past After Hours' closed end.
 # The glass and the stage have no red to speak of
@@ -33,13 +49,13 @@ MARKS = {"chrome": (262, 448, 273, 459), "jazz": (249, 442, 262, 457)}
 hung = []      # the runs started again
 
 
-def pixels(path):
+def pixels(path, scale=1):
     data = path.read_bytes()
     offset = struct.unpack_from("<I", data, 10)[0]
     w, h = struct.unpack_from("<ii", data, 18)
-    if w != 640 or abs(h) != 480 or len(data) - offset != 640 * 480 * 4:
-        raise ValueError("Expected a 640x480 32-bit BMP")
-    rows = [data[i:i + 2560] for i in range(offset, len(data), 2560)]
+    if w != 640 * scale or abs(h) != 480 * scale or len(data) - offset != w * abs(h) * 4:
+        raise ValueError(f"Expected a {640 * scale}x{480 * scale} 32-bit BMP, not {w}x{abs(h)}")
+    rows = [data[i:i + w*4] for i in range(offset, len(data), w*4)]
     return rows[::-1] if h > 0 else rows
 
 
@@ -48,16 +64,17 @@ def digest(rows, region):
     return hashlib.sha256(b"".join(row[x*4:right*4] for row in rows[y:bottom])).digest()
 
 
-def outline(bar, side, inset=0):
+def outline(rows, bar, side, inset=0):
     """The pixels whose centres are in a bar's outline, moved in by inset (and clear of the portrait's slanted frame)."""
     x, y, w, h, tip, close = bar
+    scale = len(rows) // 480
     found = []
-    for row in range(int(y), int(y + h)):
-        for col in range(int(x), int(x + w) + 1):
-            px, py = col + .5, row + .5
+    for row in range(int(y * scale), int((y + h) * scale)):
+        for col in range(int(x * scale), int((x + w) * scale) + 1):
+            px, py = (col + .5) / scale, (row + .5) / scale
             t = min(max((px + inset - (x + w - tip)) / tip, 0), 1)
             if x + (4 if inset else 0) <= px <= x + w and y + h*t*close + inset <= py <= y + h*(1 - t*(1 - close)) - inset:
-                found.append((639 - col if side else col, row))
+                found.append((640*scale - 1 - col if side else col, row))
     return found
 
 
@@ -66,17 +83,20 @@ def color(rows, at):
 
 
 def lit(rows, bar, side, inset=0):
-    return [at for at in outline(bar, side, inset) if max(color(rows, at)) > 90]
+    return [at for at in outline(rows, bar, side, inset) if max(color(rows, at)) > 90]
 
 
 def capture(run, disc, styles, count=1, renderer="soft", setup="gauge:3,gauge_off,tail:80", entry="w:10,2A1", shots=None):
-    (run / "hud.cfg").write_text("".join(f"hud_{k} = {v}\n" for k, v in zip(KEYS, styles)))
+    gpu = renderer != "soft"
+    (run / "hud.cfg").write_text((GPU if gpu else "") + "".join(f"hud_{k} = {v}\n" for k, v in zip(KEYS, styles)))
     shots = shots or range(1, count + 1)
     (run / "job.txt").write_text(f"MVC2MJOB 1\nCHAR\t00\tRyu\nJOB\thud\tNORM\t{entry}\tauto\t"
                                  f"probe,{setup},shot:1:{max(shots)}\n")
     env = dict(os.environ, MVC2_DC_DISC=str(disc), MVC2_CONFIG="hud.cfg", MVC2_HEADLESS="1",
                MVC2_RENDERER=renderer, MVC2_MEASURE_P1_PARTNERS="39,1b",
                MVC2_SHOT=",".join(map(str, shots)))
+    if gpu:
+        env["MVC2_SHOTVIEW"] = "1"      # the shot at the window's size
     for name in ("result.txt", f"shot_{shots[0]}.bmp"):
         (run / name).unlink(missing_ok=True)
     for left in range(11, -1, -1):
@@ -90,7 +110,7 @@ def capture(run, disc, styles, count=1, renderer="soft", setup="gauge:3,gauge_of
                 raise
     if "\tOK\t" not in (run / "result.txt").read_text():
         raise RuntimeError((run / "result.txt").read_text())
-    return pixels(run / f"shot_{shots[0]}.bmp")
+    return pixels(run / f"shot_{shots[0]}.bmp", 2 if gpu else 1)
 
 
 def parts(rows):
@@ -99,7 +119,7 @@ def parts(rows):
 
 def bars(rows, style):
     """Every pixel of a look's lit outlines on both sides."""
-    return [color(rows, at) for bar in BARS.get(style, ()) for side in (0, 1) for at in outline(bar, side)]
+    return [color(rows, at) for bar in BARS.get(style, ()) for side in (0, 1) for at in outline(rows, bar, side)]
 
 
 def check_marks(rows, style):
@@ -123,25 +143,57 @@ def check_full(rows, style):
                     raise AssertionError(f"{style}: a white edge on player {side+1}'s full bar, at {at}")
 
 
-def check_empty(run, disc, style):
+def check_fine(rows, style):
+    """At twice the game's size the inner end of player 1's frame is nearer the atlas's fine level than its coarse one."""
+    raw = zlib.decompress(ATLAS.read_bytes(), -15)
+    band, near, apart = (STYLES.index(style) - 1) * 168, 0, 0
+
+    def texel(at):
+        t = struct.unpack_from("<H", raw, at * 2)[0]
+        return t >> 12, [(t >> shift & 15) * 17 for shift in (0, 4, 8)]
+
+    def far(a, b):
+        return max(abs(p - q) for p, q in zip(a, b))
+
+    for y in range(128):
+        for x in range(320, 604):       # past the portrait and the name, which cover the frame
+            alpha, fine = texel((band*2 + y) * 2048 + x)
+            _, coarse = texel(2048*1024 + (band + y//2) * 1024 + x//2)
+            if alpha == 15 and far(fine, coarse) > 60:
+                got = color(rows, (x, y))
+                apart += 1
+                near += far(got, fine) < far(got, coarse)
+    if not apart or near < .9 * apart:
+        raise AssertionError(f"{style}: {near} of {apart} pixels show the art's fine level")
+
+
+def check_gpu(run, disc, style):
+    rows = capture(run, disc, (style,)*3, renderer="gpu")
+    check_full(rows, style)
+    check_fine(rows, style)
+    check_empty(run, disc, style, "gpu")
+
+
+def check_empty(run, disc, style, renderer="soft"):
     """A knocked out point fighter's bar is bare to its point, one at 1 health still shows a little of it."""
     keep = "noheal,gauge:0,gauge_off,tail:140"
     ko = (("vit2:3,close," + keep, "w:5,5HP"), ("vit1:3,close,p2at:40:HP:3," + keep, "w:5,5LP"))
     for side, (setup, entry) in enumerate(ko):
         fallen = 1 - side
-        rows = capture(run, disc, (style,)*3, setup=setup, entry=entry, shots=[90])
+        rows = capture(run, disc, (style,)*3, renderer=renderer, setup=setup, entry=entry, shots=[90])
         bar = BARS[style][0]
-        bad = [(at, color(rows, at)) for at in outline(bar, fallen, 1) if color(rows, at) != EMPTY]
+        bad = [(at, color(rows, at)) for at in outline(rows, bar, fallen, 1) if color(rows, at) != EMPTY]
         bad += [(at, color(rows, at)) for at in lit(rows, bar, fallen, .5)]
         if bad:
             raise AssertionError(f"{style}: player {fallen+1} knocked out, still drawn: {bad[:4]}")
-        if len(lit(rows, bar, side, 1)) < 1500:
+        if len(lit(rows, bar, side, 1)) < 1500 * (len(rows) // 480)**2:
             raise AssertionError(f"{style}: player {side+1}'s full bar is not lit")
-    rows = capture(run, disc, (style,)*3, setup="vit1:1,vit2:1,vit1b:1,vit2c:1," + keep, entry="w:5,5LP")
+    rows = capture(run, disc, (style,)*3, renderer=renderer, setup="vit1:1,vit2:1,vit1b:1,vit2c:1," + keep,
+                   entry="w:5,5LP")
     for side, bar in ((0, BARS[style][0]), (1, BARS[style][0]), (0, BARS[style][1]), (1, BARS[style][2])):
         got = lit(rows, bar, side, .1)
-        inner = bar[0] + bar[2] - 6
-        if len(got) < 4 or any((639 - x if side else x) < inner for x, y in got):
+        width, inner = len(rows[0]) // 4, (bar[0] + bar[2] - 6) / 640
+        if len(got) < 4 or any((width - 1 - x if side else x) < inner * width for x, y in got):
             raise AssertionError(f"{style}: 1 health on side {side+1} shows {got}")
 
 
@@ -177,7 +229,7 @@ def main():
     free = queue.Queue()
     start = time.time()
     passed, failures = 0, []
-    trail_passed, empty_passed = False, []
+    trail_passed, empty_passed, gpu_passed = False, [], []
     try:
         if not args.patch.startswith("umvsc2-") or Path(args.patch).name != args.patch:
             raise ValueError("Expected a single patch folder name")
@@ -226,6 +278,8 @@ def main():
             trail_passed = True
             for style, _ in zip(BARS, pool.map(lambda style: alone(check_empty, style), BARS)):
                 empty_passed.append(style)
+            for style, _ in zip(BARS, pool.map(lambda style: alone(check_gpu, style), BARS)):
+                gpu_passed.append(style)
         if failures:
             raise AssertionError(failures)
     except Exception as exc:
@@ -234,7 +288,8 @@ def main():
     finally:
         trail = "passed" if trail_passed else "unverified"
         result = (f"## Results\n{passed}/64 combinations matched. Meter trail: {trail}. "
-                  f"Full, empty and nearly empty life bars: {', '.join(empty_passed) or 'unverified'}. Failures: {failures}\n")
+                  f"Full, empty and nearly empty life bars: {', '.join(empty_passed) or 'unverified'}. "
+                  f"The same and the fine art on the GPU at 1280x960: {', '.join(gpu_passed) or 'unverified'}. Failures: {failures}\n")
         meta = (f"\n## Run metadata\n{time.ctime(start)}, {time.time()-start:.1f} seconds, patch {args.patch}, "
                 f"{len(hung)} hung starts run again\n")
         (out / "report.md").write_text(result + meta)

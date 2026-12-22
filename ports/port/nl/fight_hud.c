@@ -12,8 +12,13 @@
 static const unsigned char packed[] = {
 #include "fight_hud_bytes.inc"
 };
-static uint16_t pixels[512][1024];
-static RD_TEXTURE art = { .width = 1024, .height = 512, .format = RD_ARGB4444, .texels = pixels };
+/* two texels a game pixel, for windows larger than 640 by 480, and one, for a frame of that size. Tiles are named in
+   game pixels: the atlas is 1024 by 512 of them. */
+static struct {
+    uint16_t fine[1024][2048], coarse[512][1024];
+} pixels;
+static RD_TEXTURE art = { .width = 2048, .height = 1024, .format = RD_ARGB4444, .texels = pixels.fine,
+                          .levels = 1, .mip = { [1] = pixels.coarse } };
 
 int host_hud_styles(FightHud* hud) {
     int any = 0;
@@ -29,7 +34,7 @@ int host_hud_styles(FightHud* hud) {
         if (hud->style[i] != HUD_CLASSIC) any = 1;
     }
     if (any && !art.serial) {
-        if (tinfl_decompress_mem_to_mem(pixels, sizeof pixels, packed, sizeof packed, 0) != sizeof pixels) return 0;
+        if (tinfl_decompress_mem_to_mem(&pixels, sizeof pixels, packed, sizeof packed, 0) != sizeof pixels) return 0;
         art.serial = 1;
     }
     return any && !rd_discard;
@@ -66,7 +71,8 @@ void hud_strip(const RD_TEXTURE* tex, int blend, const RD_VTX* v, int n) {
     RD_STATE state = { .list = RD_TRANS, .depth = RD_GREATER, .src = RD_SRC_ALPHA,
                        .dst = blend == HUD_ADD ? RD_ONE : RD_INV_SRC_ALPHA,
                        .shading = RD_MODULATE_ALPHA, .use_alpha = 1, .tex_alpha = 1, .fog = RD_FOG_NONE,
-                       .uv_mode = 3, .origin = RD_FRONT, .tex = tex };
+                       .uv_mode = 3, .origin = RD_FRONT, .tex = tex,
+                       .bilinear = tex == &art, .hires = tex == &art };
     rd_strip(&state, v, n);
 }
 
@@ -198,8 +204,8 @@ static const HudBar hud_bars[HUD_STYLE_COUNT][2] = {   /* the point fighter's, a
     { { 55, 22, 218, 14, 7, .5f }, { 42, 2, 166, 6, 4, .5f } },
 };
 
-/* The bars go under the frame, whose edges cut them: the point a pixel longer than its window, and a full bar on
-   under the portrait's frame, which has no upright side */
+/* The bars go under the frame, whose edges cut them: half a pixel (LAP) above and below, the point a pixel longer than
+   its window, and a full bar on under the portrait's frame, which has no upright side */
 #define POINT_LAP 1
 #define UNDER 6
 
@@ -263,7 +269,7 @@ static void health(HudBrush b, const HudLife* f, float y) {
     /* multiplied first, so a full bar is exactly its width; the least still shows */
     float hp = fminf(fmaxf(bar.w * f->health / f->max_health, 4), bar.w);
     float red = fminf(bar.w * f->recoverable / f->max_health, bar.w);
-    bar.y += y;
+    bar.y += y - LAP, bar.h += 2 * LAP;
     float from = hp < bar.w ? end - hp : bar.x - UNDER;
     bar_band(b, &bar, bar.x - UNDER, end, 0, 1, EMPTY, EMPTY, NULL);
     if (f->health <= 0) return;
@@ -274,7 +280,7 @@ static void health(HudBrush b, const HudLife* f, float y) {
     } else {
         HudBrush gloss = b, floor = b;
         gloss.alpha *= .43f, floor.alpha *= .16f;
-        bar_band(gloss, &bar, from, end, 0, 1 / bar.h, WHITE, WHITE, NULL);
+        bar_band(gloss, &bar, from, end, 0, (1 + LAP) / bar.h, WHITE, WHITE, NULL);
         bar_band(floor, &bar, from, end, .8f, 1, 0xff2a0c30, 0xff2a0c30, NULL);
     }
     if (hp > bar.tip && hp < bar.w) bar_band(b, &bar, from, from + 1, 0, 1, WHITE, WHITE, NULL);

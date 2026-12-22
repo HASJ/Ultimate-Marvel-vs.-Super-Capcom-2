@@ -1694,7 +1694,7 @@ static void find_corners(void) {
                 continue;
             }
             s = &rd_frame->states[t->state];
-            if (s->tex != NULL && !cull(s, &t->v[0], &t->v[1], &t->v[2])) {
+            if (s->tex != NULL && !s->hires && !cull(s, &t->v[0], &t->v[1], &t->v[2])) {
                 for (j = 0; j < 3; j++) {
                     uint64_t k = corner_key(snap16(t->v[j].x), snap16(t->v[j].y));
                     uint64_t* slot = corner_slot(k);
@@ -3888,8 +3888,9 @@ static int build(float* zscale, uint32_t* want_vcap) {
             GVTX g[3];
             float fb[4];
             int j, k, fitted = 0, lattice = 0, snap_geom;
-            /* hud smooth or arcade: only sprites read as sprites; arcade: the front in the game's pixels */
-            int as_sprite = sprite(s, o) && (hud_mode == RD_HUD_SHARP || s->origin == RD_SPRITE);
+            /* hud smooth or arcade: only sprites read as sprites, and the port's own finer art, which keeps to its own
+               texels; arcade: the front in the game's pixels */
+            int as_sprite = sprite(s, o) && (hud_mode == RD_HUD_SHARP || s->origin == RD_SPRITE || s->hires);
             int blocks = hud_mode == RD_HUD_ARCADE && s->origin == RD_FRONT && exact_edges;
             float move_x = 0, move_y = 0, lx0, hx, ly0, hy;
             int cl = list == RD_OPAQUE ? -1 : rd_gpu_filter_tri_cluster(list, i);
@@ -3974,7 +3975,7 @@ static int build(float* zscale, uint32_t* want_vcap) {
                    and sprites' corners (and the corners they share) on whole ones, so sprites side by side meet as
                    they do at 640 by 480 (texel: on whole pixels drawn) */
                 snapped = *t;
-                if (sprite_mode == RD_SPRITES_TEXEL && as_sprite) {
+                if (sprite_mode == RD_SPRITES_TEXEL && as_sprite && !s->hires) {
                     lattice = on_lattice(s, o);
                     if (lattice) {
                         lx0 = min_f(t->v[0].x, min_f(t->v[1].x, t->v[2].x));
@@ -3985,7 +3986,7 @@ static int build(float* zscale, uint32_t* want_vcap) {
                 }
                 for (j = 0; j < 3; j++) {
                     float x = snap16(t->v[j].x), y = snap16(t->v[j].y);
-                    if (is_corner(x, y)) {
+                    if (!s->hires && is_corner(x, y)) {
                         if (lattice && shared_grid) {
                             /* on the CPS2's pixels: a corner at the grid line whose pixel centres it takes (the
                                first after it), as the art drawn one pixel a texel would be */
@@ -4040,7 +4041,7 @@ static int build(float* zscale, uint32_t* want_vcap) {
                         }
                     }
                 }
-                fitted = as_sprite && fit_texels(s, o, &snapped, fb);
+                fitted = as_sprite && !s->hires && fit_texels(s, o, &snapped, fb);
                 t = &snapped;
                 if (cull(s, &t->v[0], &t->v[1], &t->v[2])) {
                     continue;
@@ -4230,6 +4231,8 @@ static void draw_batches(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* rp, const
                 d.tex_off_x = noff / (float)cl->orig_w;
                 d.tex_off_y = noff / (float)cl->orig_h;
             }
+        } else if (s->tex != NULL && s->hires) {
+            d.tex_filter = 1;   /* bilinear, whatever the filter */
         } else if (s->tex != NULL) {
             int targeted = target_matches(s->origin);
             int use_aniso = s->origin == RD_SCENE && cur_aniso;
@@ -4883,7 +4886,7 @@ SDL_GPUTexture* rd_gpu_end_frame(SDL_GPUCommandBuffer* cmd) {
             for (bi = 0; bi < nb; bi++) {
                 const BATCH* b = l < RD_LISTS ? &batches[l][bi] : &sorted[bi];
                 const RD_STATE* st = &rd_frame->states[b->state];
-                if (b->cluster_idx < 0 && state_tex[b->state] != NULL &&
+                if (b->cluster_idx < 0 && state_tex[b->state] != NULL && !st->hires &&
                     state_up[b->state].tex == NULL && target_matches(st->origin)) {
                     int j, is_pal = st->tex->format == RD_PAL4 || st->tex->format == RD_PAL8;
                     /* a state that ignores the texel's alpha has its own output: its texels of alpha 0 keep their
