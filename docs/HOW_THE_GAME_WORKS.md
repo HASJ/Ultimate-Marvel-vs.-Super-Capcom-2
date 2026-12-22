@@ -779,8 +779,8 @@ moved, `team_change_ck` (`src/pl_team.c`) carries out the requests:
   (`tag_partner_enter`, `src/pl_tag.c`): `N_CHANGE` with `change_type` 12 and `counter_tag_left` frames to go, but in view at
   the edge, hittable and running, with a freeze of half the length and no colour inversion. A press in the first two displayed
   frames after a hyper combo's flash is a **Gold Tag**: `pl_gold_tag_set` opens the window (`gold_tag_left`) as `pl_hyper_flash` or a
-  delayed hyper combo's `pl_hyper_start` runs, `pl_active_tag_apply` counts it down once play goes on, and `gold_tag_ck` asks for
-  a button that went down this frame with no assist press since the move began (`gold_tag_lost`). It costs `GOLD_TAG_COST` and
+  delayed hyper combo's `pl_hyper_start` runs, `gold_tag_count` counts it down from the first frame after it, and `gold_tag_ck` asks for
+  a button that went down this frame, or in the two frames during a tag freeze, with no assist press since the move began (`gold_tag_lost`). It costs `GOLD_TAG_COST` and
   its spark is gold (`src/pl_tag.c`).
 - **Variable counter.** While guarding: back, down-back, down and an assist button, for one gauge level
   (`pl_vcounter_ck`). The partner appears and runs slot 19.
