@@ -1509,13 +1509,22 @@ void catch_hitmark_no_se( PLAYER_WORK *pl_w )
 /* the reactions; each sets dm_no to its number */
 
 /*==============================================================*/
+/* whether the attacker chained into its normal (nml_chained: pl_act.c). Only a player's work has the field: a work of the
+   pool ends before it. The Mirror Image double strikes with Morrigan's normals, so it goes by hers; a shot never chains */
+static int atck_chained_ck( PLAYER_WORK *at_w )
+{
+	if( at_w->chain_no == CHAIN_PL ) return at_w->nml_chained ;
+	return at_w->mirror_mark == MIRROR_MARK_BODY && pl_work[at_w->work_no].nml_chained ;
+}
+
+/*==============================================================*/
 static void dm_zuri( PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
 {
 	dm_w->dm_no = 0 ;
 	dm_w->recover_ng_flag = 0 ;
 	guard_back_set( dm_w, at_w ) ;
 	dm_elem_set( dm_w, at_w ) ;
-	dm_w->timer1 = dm_w->pl_stance == STANCE_AIR || at_w->nml_chained ? 0 : dm_w->hit_data_adrs->stun_add ; dm_char_set( dm_w ) ;	/* a grounded victim holds the damage animation's last frame stun_add frames longer (dm_zuri_move, pl_dm.c), unless the attacker chained into this normal (nml_chained: pl_act.c) */
+	dm_w->timer1 = dm_w->pl_stance == STANCE_AIR || atck_chained_ck( at_w ) ? 0 : dm_w->hit_data_adrs->stun_add ; dm_char_set( dm_w ) ;	/* a grounded victim holds the damage animation's last frame stun_add frames longer (dm_zuri_move, pl_dm.c), unless the attacker chained into this normal (atck_chained_ck) */
 }
 
 /*==============================================================*/

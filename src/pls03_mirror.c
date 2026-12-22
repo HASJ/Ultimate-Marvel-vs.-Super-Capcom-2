@@ -340,7 +340,6 @@ static void mirror_copy_follow( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	ew->atck_attr = pl_w->atck_attr ;
 	ew->atck_level = pl_w->atck_level ;
 	ew->nml_level = pl_w->nml_level ;
-	ew->nml_chained = pl_w->nml_chained ;	/* so the double's chained 5HP adds no hit stun either (HIT_DATA.stun_add) */
 	/* not in the hyper state: her snapback (the one level move that leaves the install on) must
 	   throw the opponent out her way, not back through her */
 	ew->atck_flag = pl_w->atck_flag && pl_w->act_st != N_SUPER ? HIT_ON | HIT_OWN_DIR : 0 ;

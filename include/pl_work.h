@@ -227,7 +227,7 @@ typedef struct PLAYER_WORK {
 	Uint8	fly_flag;	/* 201: set while flying */
 	Uint8	armor_flag;	/* 202: armour until cleared (ARMOR_ON, ARMOR_HEAVY; the timed armour is at 3e4) */
 	Uint8	float_flag;	/* 203: the character stands hovering (Storm, Magneto): it stands at float_y and bobs */
-	Uint8	nml_chained;	/* 204: 1 if the normal under way was entered by a chain or rule cancel out of another normal (pl_nml_atck_ck, written as each normal starts there; a command normal does not write it); read by dm_zuri only for a hit row with stun_add, which then adds nothing */
+	Uint8	nml_chained;	/* 204: 1 if the normal under way was entered by a chain or rule cancel out of another normal (pl_nml_atck_ck, written as each normal starts there; a command normal does not write it); read by dm_zuri (atck_chained_ck, pl_dmg.c) only for a hit row with stun_add, which then adds nothing */
 	Uint8	atck_pow;	/* 205: the attacker's damage rate for the current move, 32 = normal */
 	Uint8	def_pow;	/* 206: the defender's damage-taken rate, 32 = normal */
 	Uint8	weight;		/* 207: how heavy the character is: 5 or more gives the heavier landing, fall and throw sounds */
