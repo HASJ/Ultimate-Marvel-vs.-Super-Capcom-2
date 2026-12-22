@@ -120,6 +120,7 @@
       - On a hit that is not blocked, the opponent's side loses 36 gauge points (a quarter of a level of 144), or what it has if that is less, and Morrigan's side gains what was taken, up to a full gauge. A blocked shot takes nothing
       - [x] The ten extra ticks are the wind-up before she aims: the fist is drawn back for 20 ticks (10 on the Soul Fist) and her arm is out for 4 before the shot, as on the Soul Fist (`pl03_special_20`, `data/char_03.c`). Until 2026-12-22 she held the pose with her arm out for them
     - [x] The shot has the colour of her hair, in every costume, on the ground and in the air: lights and shades of the hair's colour in a palette line of its own (`pl03_drain_col`, `src/shl03_00.c`). The Soul Fist's shot keeps its colours
+    - [x] She calls "Soul Drain!", on the ground and in the air, where she called "Soul Fist!" (voice 27, from the `se` of the animation rows). The port adds the call to her voice bank in memory (`soul_drain_voice_pack`, `ports/port/snd/soul_drain_voice.h`)
     - LK is horizontal and slow: `236LP`'s speed
     - [x] HK is horizontal and fast: `236HP`'s speed. Same pose, startup and recovery as LK
       - It was diagonal, at 45 degrees, until 2026-12-02. No command of hers fires the 45 degree Soul Drain now; the shot stays as the Mirror Image's twin of a grounded Soul Drain, of the same strength

@@ -17,6 +17,7 @@
 #include "snd.h"
 #include "snd_drv.h"
 #include "ray_voice.h"
+#include "soul_drain_voice.h"
 #include "naomi_state.h"
 #include "../sdl/check_flags.h"
 
@@ -524,21 +525,24 @@ static int32_t arrange(const uint8_t* pack, int32_t port) {
 int32_t nlsndPackLoad(const void* pack, int32_t port) {
     const uint8_t* p = pack;
     int32_t error, id, size;
-    uint8_t* ray;
+    uint8_t* grown;     /* the bank with the mod's own calls added, NULL for any other */
     SND_CALL();
     if ((error = pack_check(p, port)) != 0) {
         return error;
     }
     memcpy(&id, p + 4, 4);
     memcpy(&size, p + 8, 4);
-    ray = ray_voice_pack(p, size);
-    if (ray && pack_check(ray, port) == 0) {
-        p = ray;
+    grown = ray_voice_pack(p, size);
+    if (!grown) {
+        grown = soul_drain_voice_pack(p, size);
+    }
+    if (grown && pack_check(grown, port) == 0) {
+        p = grown;
         memcpy(&size, p + 8, 4);
     }
     pack_place(port, id, size);
     error = snd_enabled() ? arrange(p, port) : 0;
-    free(ray);
+    free(grown);
     return error;
 }
 
