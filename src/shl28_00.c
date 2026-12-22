@@ -15,7 +15,7 @@ typedef struct SHL28_00_LOCAL_W {
 	Uint8	unk_0e[2];
 	Uint16	part_kind;		/* 010: the kind its parts are made as, less 5 */
 	Uint8	unk_12[2];
-	Uint32	ofs_x;		/* 014: a step across, in 16.16 */
+	Sint32	ofs_x;		/* 014: a step across, in 16.16 */
 } SHL28_00_LOCAL_W;
 #define SHL28_00_LW( w )	( ( SHL28_00_LOCAL_W * )&( w )->obj_mtx )
 
@@ -899,7 +899,7 @@ static void shl28_00_t9_fall( PLAYER_WORK *ew )
 		ew->routine_1 ++ ;
 		ew->pos.y = floor_y ;
 		ew->pos.x = ew->master_w->pos.x ;
-		if( ew->pl_dir ) lw->ofs_x = 0x290000 ;
+		if( ew->master_w->pl_dir ) lw->ofs_x = 0x290000 ;
 		else lw->ofs_x = 0xFFD70000 ;
 		ew->pos.x += lw->ofs_x * 1.6666666f / 65536.0f ;
 		ew->spd.x = 0.0f ;
