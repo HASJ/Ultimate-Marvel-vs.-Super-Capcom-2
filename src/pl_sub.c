@@ -1409,6 +1409,7 @@ void pl_lever_drift( PLAYER_WORK *pl_w )
 /****************************************************************/
 void pl_hyper_start( PLAYER_WORK *pl_w, VEC3 *ofs, Sint8 no )
 {
+	pl_hyper_flash_came( pl_w ) ;
 	if( pl_w->team_type == 4 ){
 		pl_w->hyper_bg = 4 ;
 		vs_sys_w->hyper_bg_req = ( pl_w->pl_no << 4 ) | 4 ;
@@ -1581,6 +1582,7 @@ void pl_snap_flash( PLAYER_WORK *pl_w, VEC3 *ofs )
 /*==============================================================*/
 static void hyper_stop_set( PLAYER_WORK *pl_w )
 {
+	pl_hyper_flash_came( pl_w ) ;	/* the flashes that do not come from pl_hyper_start, a snapback's among them */
 	pl_w->hyper_stop_flag |= 1 << pl_w->pl_no ;
 	vs_sys_work.game_stop = pl_w->hyper_stop_flag ;
 	pl_w->hyper_stop_timer = 0 ;

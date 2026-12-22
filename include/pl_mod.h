@@ -19,7 +19,8 @@
      counter_tag_keys_held, counter_tag_keys_kept: pl_counter_tag_reset_all,
      from pl_mod_round_reset (vs_round_init) and pl_mod_match_reset (pl_work_clear).
    - The active tag's and the assist's statics (src/pl_tag.c): double_assist_pending, active_tag_req, active_tag_return,
-     active_tag_out_pending, was_actively_tagged_out, active_tag_no_retag, active_tag_combo_assist_used, and the
+     active_tag_out_pending, was_actively_tagged_out, active_tag_no_retag, active_tag_combo_assist_used,
+     hyper_flash_wait (also set anew by every action, pl_hyper_flash_move_start from pl_mod_move_start), and the
      request and wait fields above again: pl_tag_pre_fight_clear, from pl_mod_round_reset and every frame
      team_change_ck runs before the fight (vs_st below VS_FIGHT). It is the only reset of the active tag's statics.
    - pun_side[2], pun_act[6], pun_rec[6] and pun_msg[2] (src/pl_punish.c): pl_punish_reset_all, from pl_mod_round_reset. The action

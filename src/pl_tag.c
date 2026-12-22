@@ -8,6 +8,13 @@
 #include "pl_char.h"
 #include "pl_color.h"
 #include "pl_mod.h"
+#include "pl05_def.h"
+#include "pl08_def.h"
+#include "pl22_def.h"
+#include "pl25_def.h"
+#include "pl26_def.h"
+#include "pl27_def.h"
+#include "pl31_def.h"
 extern void pl_tlocal_init( PLAYER_WORK *pl_w ) ;
 
 #ifdef HOST_PORT
@@ -26,13 +33,14 @@ Sint8 assist_saved_personal[6] = { -1, -1, -1, -1, -1, -1 } ;
 static struct {
 	Uint8 slot ;	/* partner team_no (1 or 2) requested for active tag */
 	Uint8 point ;	/* work_no of the fighter who requested it */
-	Uint8 flash ;	/* DAT or super tag request waiting for the hyper freeze to end */
+	Uint8 flash ;	/* the request waits for the point's hyper combo: 1 for the end of its flash, 2 for the flash to come */
 	Uint8 super ;	/* the request is a super tag (the partner is off the screen), not an active tag */
 } active_tag_req[2] ;
 static struct {
 	Uint8 point ;	/* work_no of the assist that took point, plus 1 (0 when no return is available) */
 	Uint8 partner ;	/* work_no of the previous point that can take control back */
 } active_tag_return[2] ;
+static Uint8 hyper_flash_wait[6] ;	/* per work_no: a hyper combo or a snapback has begun and its flash may still come within this many frames of play; 0 once it came, or in no such move */
 enum { ACTIVE_TAG_NONE, ACTIVE_TAG_OUT, ACTIVE_TAG_DELAYED_OUT } ;
 Uint8 active_tag_out_pending[6] ;	/* one of the above states, by work_no */
 Uint8 was_actively_tagged_out[6] ;	/* set on work_no until combo and lockout/on-screen end */
@@ -65,6 +73,7 @@ static Uint16 counter_tag_keys_kept[2] ;	/* per side: buttons pressed during the
 #define SUPER_TAG_EDGE_X	0.0f	/* dots beyond the screen edge the super tag's partner starts running from (0: at the edge) */
 #define SUPER_TAG_RUN_SPEED	2.0f	/* the super tag's partner runs at this many times its walking speed */
 #define ACTIVE_TAG_LINGER	120	/* frames after reaching neutral */
+#define HYPER_FLASH_WAIT	90	/* frames of play a tag waits for a move's flash: the latest one measured (Tron's King Kobun) comes 56 frames into its move */
 
 void pl_counter_tag_reset_all( void )
 {
@@ -97,6 +106,7 @@ void pl_tag_pre_fight_clear( void )
 	double_assist_pending[0] = double_assist_pending[1] = 0 ;
 	memset( active_tag_req, 0, sizeof( active_tag_req ) ) ;
 	memset( active_tag_return, 0, sizeof( active_tag_return ) ) ;
+	memset( hyper_flash_wait, 0, sizeof( hyper_flash_wait ) ) ;
 	counter_tag_req[0] = counter_tag_req[1] = 0 ;
 	counter_tag_pos_req[0] = counter_tag_pos_req[1] = 0 ;
 	counter_tag_freeze = 0 ;
@@ -450,6 +460,55 @@ int pl_active_tag_req_set( const PLAYER_WORK *pl_w, const PLAYER_WORK *nw )
 	return 1 ;
 }
 
+/****************************************************************/
+/*			pl_w starts the action act (pl_mod_move_start): a	*/
+/*			hyper combo or a snapback has its flash to come, and	*/
+/*			a tag kept for the move before it is dropped			*/
+/****************************************************************/
+void pl_hyper_flash_move_start( const PLAYER_WORK *pl_w, Uint8 act )
+{
+	Uint8 side = pl_w->pl_no ;
+
+	hyper_flash_wait[pl_w->work_no] = act == N_SUPER ? HYPER_FLASH_WAIT : 0 ;
+	if( act == N_SUPER && active_tag_req[side].flash && active_tag_req[side].point == pl_w->work_no ){
+		active_tag_req[side].slot = 0 ;
+		active_tag_req[side].flash = 0 ;
+		active_tag_req[side].super = 0 ;
+	}
+}
+
+/****************************************************************/
+/*			pl_w's move has come to its flash (or, for a			*/
+/*			partner, to where the point's flash would be)			*/
+/****************************************************************/
+void pl_hyper_flash_came( const PLAYER_WORK *pl_w )
+{
+	hyper_flash_wait[pl_w->work_no] = 0 ;
+}
+
+/* The moves that run as a hyper combo (act_st N_SUPER) and are none: they cost nothing and never flash. */
+static int hyper_flash_none_ck( const PLAYER_WORK *pl_w )
+{
+	switch( pl_w->pl_type ){
+	case PL_STRIDER :	return pl_w->pl_sp_type == pl05_sp_vajra || pl_w->pl_sp_type == pl05_sp_warp ;
+	case PL_PSYLOCKE :	return pl_w->pl_sp_type == pl08_sp_ninjitsu ;
+	case PL_SAKURA :	return pl_w->pl_sp_type == pl22_sp_ashura_f || pl_w->pl_sp_type == pl22_sp_ashura_b ;
+	case PL_DHALSIM :	return pl_w->pl_sp_type == pl25_sp_teleport ;
+	case PL_BISON :	return pl_w->pl_sp_type == pl26_sp_warp ;
+	case PL_KEN :	return pl_w->pl_sp_type == pl27_sp_zenpou ;
+	case PL_SPIRAL :	return pl_w->pl_sp_type == pl31_sp_tele ;
+	}
+	return 0 ;
+}
+
+/* Whether the point is in a hyper combo or a snapback whose flash is still to come. The move pays for itself there,
+   and only as the point's (pl_hyper_start), so a tag has to wait for it. */
+static int hyper_flash_coming_ck( const PLAYER_WORK *pl_w )
+{
+	return pl_w->act_st == N_SUPER && pl_w->routine_1 == PL_NORM && hyper_flash_wait[pl_w->work_no]
+	 && !hyper_flash_none_ck( pl_w ) ;
+}
+
 /* Whether the point, in a hyper combo of its own, may hand the control to partner nw, who is off the screen: the
    super tag. The point is free as for an active tag, and not in a team hyper combo. The partner is alive, not
    waiting out an assist's or a tag's lockout, not called already, and not leaving or tagged out in the combo. A
@@ -472,7 +531,8 @@ static int super_tag_ok( const PLAYER_WORK *pl_w, const PLAYER_WORK *nw )
 
 /* The super tag asked for with the buttons just pressed (an assist button, not both: that is the team hyper combo's):
    the partner whose button it is, or the live one when the other partner is dead and off the screen. flash: the
-   press came in the hyper combo's flash, so it waits for play to resume (pl_active_tag_apply). */
+   press came in the hyper combo's flash, so it waits for play to resume (pl_active_tag_apply, which keeps a press
+   before the flash too). */
 static int super_tag_press( const PLAYER_WORK *pl_w, Uint16 pressed, int flash )
 {
 	Uint8 side = pl_w->pl_no, idx ;
@@ -561,7 +621,7 @@ static void change_active_tag( PLAYER_WORK *pl_w, Uint8 idx, int buffered )
 	int tag_kind = active_tag_kind( pl_w, nw ) ;
 
 	if( !tag_kind || pl_w->vital_new <= 0 || pl_w->routine_1 != PL_NORM ) return ;
-	if( buffered && ( tag_kind != ACTIVE_TAG_DELAYED_OUT || !active_tag_point_ok( pl_w )
+	if( buffered && ( !active_tag_point_ok( pl_w )
 	 || ( vs_sys_work.ctrl_flag & ( CTRL_NO_INPUT | CTRL_READY ) ) ) ) return ;
 	if( !pl_gauge_pay( pl_w, ACTIVE_TAG_COST ) ) return ;
 
@@ -864,15 +924,26 @@ void pl_active_tag_apply( PLAYER_WORK *pl_w )
 {
 	Uint8 side = pl_w->pl_no ;
 	Uint8 slot = active_tag_req[side].slot ;
+	int coming ;
 
 	if( active_tag_return[side].point != pl_w->work_no + 1
 	 || !active_tag_out_pending[active_tag_return[side].partner] ){
 		active_tag_return[side].point = 0 ;
 		active_tag_return[side].partner = 0 ;
 	}
+	coming = hyper_flash_coming_ck( pl_w ) ;
+	if( hyper_flash_wait[pl_w->work_no] && !vs_sys_work.game_stop && !pl_w->hit_stop ) hyper_flash_wait[pl_w->work_no] -- ;
 	if( slot && active_tag_req[side].point == pl_w->work_no ){
-		if( active_tag_req[side].flash && vs_sys_work.game_stop && vs_sys_work.vs_st == VS_FIGHT ) return ;
-		if( active_tag_req[side].super ) change_super_tag( pl_w, slot ) ;
+		/* A tag pressed before the flash of the point's move, on the frame it starts or during it is kept until the
+		   flash is over: the move has then been paid for, and the flash has been the point's. */
+		if( vs_sys_work.vs_st == VS_FIGHT
+		 && ( coming || pl_w->hyper_stop_flag || ( active_tag_req[side].flash && vs_sys_work.game_stop ) ) ){
+			active_tag_req[side].flash = coming ? 2 : 1 ;
+			return ;
+		}
+		/* the move ended before its flash (a hit): the tag is not carried over to what follows */
+		if( active_tag_req[side].flash == 2 && ( pl_w->act_st != N_SUPER || pl_w->routine_1 != PL_NORM ) ) ;
+		else if( active_tag_req[side].super ) change_super_tag( pl_w, slot ) ;
 		else change_active_tag( pl_w, slot, active_tag_req[side].flash ) ;
 	}
 	active_tag_req[side].slot = 0 ;

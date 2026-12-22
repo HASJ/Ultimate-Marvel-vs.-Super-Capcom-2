@@ -21,24 +21,27 @@ COUNTER_TAG_FREEZE, COUNTER_TAG_TOTAL = 13, 50
 BAR = 144
 # Level 3 in the gauge: the hyper costs a bar, and the super tag the bar after it.
 SETUP = "probe,mid,gauge_off,noheal,cs:37:{level},seed:1,tail:{tail}"
-WATCH = "p1.act_st,p1.team_no,p1.dm_flag,p1.atck_flag,p1a.be_flag,p1a.act_st,p1a.team_type,p1b.be_flag,p1b.act_st,p1b.team_type,p1.routine_1,p1.vital_new"
+WATCH = "p1.act_st,p1.team_no,p1.dm_flag,p1.atck_flag,p1a.be_flag,p1a.act_st,p1a.team_type,p1b.be_flag,p1b.act_st,p1b.team_type,p1.routine_1,p1.vital_new,p1.w+4e0:2,p1.hyper_stop_flag,p1a.hyper_stop_flag,p1b.hyper_stop_flag"
+PAD_ON = "p1.w+4e0:2"  # pad_sw.on (include/pl_work.h): the buttons pressed on this tick
+ASSIST_KEYS = 0x90
+FLASH = 45  # the ticks a hyper combo's flash or a snapback's stops the fight
+SHOCKWAVE = "236+PP"  # its flash comes 17 ticks into the move; Tempest's comes after 4, the snapback's after 8
 
 
-def read_trace(text):
-    """The probe's rows by tick: P1 and P2 lines as `P1.key`, `P2.key`, the watch line as its own item names."""
-    rows = {}
+def read_traces(text):
+    """Each probe's rows by tick, by the job's name: P1 and P2 lines as `P1.key`, `P2.key`, the watch line as its own item names."""
+    jobs = {}
     current = None
     for line in text.splitlines():
         if line.startswith("PROBE ") and " start " in line:
-            rows = {}
-            current = rows
+            current = jobs[line.split()[1]] = {}
         elif line.startswith("PROBE ") and " end " in line:
             current = None
         elif current is not None and (row := re.match(r"(P1|P2|W) k=(\d+) (.*)", line)):
             tick = current.setdefault(int(row[2]), {})
-            for key, value in re.findall(r"([\w.]+)=([\w.-]+)", row[3]):
+            for key, value in re.findall(r"([\w.+:]+)=([\w.-]+)", row[3]):
                 tick[key if row[1] == "W" else f"{row[1]}.{key}"] = value
-    return rows
+    return jobs
 
 
 def read_log(text):
@@ -70,6 +73,34 @@ def points_of(rows):
         if not points or points[-1] != rows[tick]["P1.ch"]:
             points.append(rows[tick]["P1.ch"])
     return points
+
+
+def runs_of(rows, key):
+    """The lengths of the runs of ticks on which rows[tick][key] is not 0."""
+    runs, last = [], None
+    for tick in sorted(rows):
+        if int(rows[tick][key]):
+            if last == tick - 1:
+                runs[-1] += 1
+            else:
+                runs.append(1)
+            last = tick
+    return runs
+
+
+def stops_of(rows):
+    """How long the fight stood still each time for a flash of P1's: the ticks its point carried the stop flag."""
+    return runs_of(rows, "p1.hyper_stop_flag")
+
+
+def stuck_of(rows):
+    """The longest time a partner of P1's carried the stop flag. A whole flash is no fault, more is a flag left behind."""
+    return max(runs_of(rows, "p1a.hyper_stop_flag") + runs_of(rows, "p1b.hyper_stop_flag") + [0])
+
+
+def presses_of(rows):
+    """The ticks on which an assist button of P1's went down."""
+    return [t for t in sorted(rows) if int(rows[t][PAD_ON], 0) & ASSIST_KEYS]
 
 
 def hyper_ticks(rows, slot):
@@ -128,6 +159,19 @@ def main():
         # P2's super tag: Ryu jumps, lands and throws Shinku Hadoken, then presses his first partner's assist button
         "super_tag_p2": ("w:400", "probe,mid,gauge_off,noheal,gauge2:3,p2at:5:8:3,p2on:land:0:236+PP|w:70|A1,seed:1,tail:400", "1e,27", "super_p2", {}),
         # P1's counter tag: P2 is put next to Magneto and hits him, and he tags out of the hit (back + LP+LK)
+        # A press before the flash of the point's move, or on the frame it starts, waits until the flash is over: the
+        # hyper combo is paid for, its flash lasts, and the point does not leave a stop flag behind
+        "snap_early_tag": ("w:65,236+A1,w:1,A2,w:400,TAG2,w:300", SETUP.format(level=3, tail=900), "1e,27", "early", {"points": [MAGNETO, KEN, MAGNETO], "costs": [BAR, BAR], "stops": [FLASH]}),
+        "snap_early_active": ("w:65,236+A1,w:1,A2,w:430,A2,w:33,A2,w:200", SETUP.format(level=3, tail=900), "1e,27", "early", {"points": [MAGNETO, KEN, MAGNETO], "costs": [BAR, BAR, BAR // 2], "stops": [FLASH]}),
+        "hyper_early": (f"w:65,{SHOCKWAVE},w:3,A1,w:200", SETUP.format(level=3, tail=520), "1e,27", "early", {"points": [MAGNETO, AKUMA], "costs": [BAR, BAR], "stops": [FLASH]}),
+        "hyper_early_short": (f"w:65,{SHOCKWAVE},w:3,A1,w:200", SETUP.format(level=1, tail=520), "1e,27", "early", {"points": [MAGNETO], "costs": [BAR], "stops": [FLASH]}),
+        "active_early": (f"w:65,A1,w:17,{SHOCKWAVE},w:3,A1,w:200", SETUP.format(level=3, tail=520), "1e,27", "early", {"points": [MAGNETO, AKUMA], "costs": [BAR, BAR // 2], "stops": [FLASH]}),
+        # P2 hits Magneto after the press and before the flash: no tag then, and none in his next hyper combo
+        "early_hit": (f"w:65,{SHOCKWAVE},w:1,A1,w:150,{SHOCKWAVE},w:200", SETUP.format(level=3, tail=620).replace("tail:", "set:70:p2.pos_x:-100,p2at:70:HP:3,tail:"), "1e,27", "early", {"points": [MAGNETO], "costs": [BAR], "stops": [FLASH], "hit": True}),
+        # a flag left on a partner by whatever cause (planted here) does not outlive the frame, so his return does not stop the fight
+        "planted_flag": ("w:120,TAG1,w:300", SETUP.format(level=3, tail=520).replace("tail:", "set:30:p1a.hyper_stop_flag:1,tail:"), "1e,27", "early", {"points": [MAGNETO, AKUMA], "costs": [], "stops": [], "stuck": 1}),
+        # one press on each frame from the hyper combo's first to the first ones of its flash, a job each
+        "flash_steps": ([f"w:65,{SHOCKWAVE}," + (f"w:{k}," if k else "") + "A1,w:60" for k in range(19)], SETUP.format(level=3, tail=200), "1e,27", "steps", {}),
         "counter_tag_p1": ("w:300", "probe,mid,gauge_off,noheal,cs:37:3,set:60:p2.pos_x:-100,p2at:60:HP:3,on:hit1:2:h:4:3:LP+LK,seed:1,tail:260", "1e,27", "counter", {}),
     }
     only = set(args.only.split(",")) if args.only else None
@@ -142,7 +186,9 @@ def main():
         for name, (inputs, setup, partners, kind, expect) in cases.items():
             if only and name not in only:
                 continue
-            if name.startswith("counter_tag"):
+            if isinstance(inputs, list):
+                job = ["MVC2MJOB 1", f"CHAR\t{MAGNETO}\tMagneto"] + [f"JOB\t{name}_{i}\tHYPER\t{one}\tauto\t{setup}" for i, one in enumerate(inputs)]
+            elif name.startswith("counter_tag"):
                 job = ["MVC2MJOB 1", f"CHAR\t{MAGNETO}\tMagneto", f"JOB\t{name}\tNORM\t{inputs}\tauto\t{setup}"]
             else:
                 job = ["MVC2MJOB 1", f"CHAR\t{MAGNETO}\tMagneto", f"JOB\t{name}\tHYPER\t{inputs}\tauto\t{setup}"]
@@ -153,9 +199,10 @@ def main():
                 job[-1] += "," + args.shot_token
                 (out / "jobs.txt").write_text("\n".join(job) + "\n", encoding="ascii")
             subprocess.run([out / "mvc2dc.exe", "--measure-movelist=jobs.txt", "--measure-out=results.txt"],
-                           cwd=out, env=env, creationflags=subprocess.CREATE_NO_WINDOW, check=True, timeout=120)
+                           cwd=out, env=env, creationflags=subprocess.CREATE_NO_WINDOW, check=True, timeout=300)
             shutil.copy2(out / "mvc2.log", out / f"{name}.log")
-            rows = read_trace((out / f"{name}.trace").read_text(encoding="utf-8"))
+            jobs = read_traces((out / f"{name}.trace").read_text(encoding="utf-8"))
+            rows = ([{}] + list(jobs.values()))[-1]
             log = read_log((out / f"{name}.log").read_text(encoding="utf-8", errors="replace"))
             problems = []
             note = ""
@@ -181,6 +228,29 @@ def main():
                 problems += [] if wait == SUPER_TAG_FREEZE + SUPER_TAG_RUN else [f"control {control} after {fire}"]
                 problems += [] if len(portrait) == 1 and portrait[0].get("frames") == str(SUPER_TAG_FREEZE) and int(portrait[0]["wn"]) % 2 == 1 else [f"portrait {portrait}"]
                 note = f"P2's super tag fired {len(fire)} time, freeze {len(freeze)} frames not inverted, control {wait} after, portraits {len(portrait)} on P2's works."
+            elif kind == "early":
+                points, costs, stops, stuck = points_of(rows), costs_of(rows), stops_of(rows), stuck_of(rows)
+                problems += [] if points == expect["points"] else [f"points {points}"]
+                problems += [] if costs == expect["costs"] else [f"costs {costs}"]
+                problems += [] if stops == expect["stops"] else [f"fight stopped {stops}"]
+                problems += [] if stuck <= expect.get("stuck", 0) else [f"a partner carried the stop flag for {stuck} ticks"]
+                if expect.get("hit"):
+                    hit = next((t for t in sorted(rows) if rows[t]["p1.routine_1"] == "3"), 0)
+                    held = [t for t in presses_of(rows) if t < hit and rows[t]["p1.act_st"] == str(ACT_SUPER)]
+                    problems += [] if held else [f"hit at {hit}, presses {presses_of(rows)}"]
+                    points = points + [f"hit {hit - held[0]} ticks after the press"] if held else points
+                note = f"points {points}, gauge costs {costs}, the fight stopped for {stops} ticks, a partner's stop flag {stuck} ticks."
+            elif kind == "steps":
+                seen = []
+                for one in jobs.values():
+                    start = next((t for t in sorted(one) if one[t]["p1.act_st"] == str(ACT_SUPER)), 0)
+                    flash = next((t for t in sorted(one) if any(int(one[t][f"{w}.hyper_stop_flag"]) for w in ("p1", "p1a", "p1b"))), None)
+                    press = next((t for t in presses_of(one) if t > start), 0)
+                    seen.append(press - flash if flash else None)
+                    facts = (points_of(one), costs_of(one), stops_of(one), stuck_of(one))
+                    problems += [] if facts == ([MAGNETO, AKUMA], [BAR, BAR], [FLASH], 0) else [f"press {press - start} after the start ({f'{press - flash} from the flash' if flash else 'no flash'}): points {facts[0]}, costs {facts[1]}, stops {facts[2]}, stuck {facts[3]}"]
+                problems += [] if None in seen or {-1, 0, 1} <= set(seen) else [f"presses {seen} from the flash"]
+                note = f"{len(jobs)} presses at {seen} ticks from the flash's first."
             elif kind == "dat":
                 points, costs = points_of(rows), costs_of(rows)
                 problems += [] if points == expect["points"] else [f"points {points}"]
