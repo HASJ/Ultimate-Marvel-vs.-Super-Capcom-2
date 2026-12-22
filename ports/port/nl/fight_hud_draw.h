@@ -16,6 +16,7 @@ enum { HUD_OVER, HUD_ADD };     /* src alpha over, src alpha added */
 
 float hud_mirror(int side, float x);                        /* player 2's x is 640 - x */
 unsigned hud_blend(unsigned a, unsigned b, float t);        /* ARGB, t of b; the alpha comes out 255 */
+unsigned hud_heat(unsigned orange, unsigned purple, float t);  /* the way between the two fires' colours */
 unsigned hud_shade(HudBrush b, unsigned c);                 /* c at the brush's alpha and light */
 void hud_strip(const RD_TEXTURE* tex, int blend, const RD_VTX* v, int n);   /* a triangle strip, x already mirrored */
 
@@ -41,7 +42,7 @@ typedef struct {
     int points;         /* the usable balance, 0 to 720, 144 a cell */
     float trail;        /* what was there before a spend: holds, then retracts to points */
     int tick;           /* the rest is HudLiquid's (fight_hud.h) */
-    float shown, level, pour, fall, spent, caught, burn, psycho;
+    float shown, level, pour, fall, spent, caught, burn, rise, psycho, beat;
 } HudMeter;
 
 /* The cells go under the frame, half a pixel past their windows, so the art's own edges cut them */

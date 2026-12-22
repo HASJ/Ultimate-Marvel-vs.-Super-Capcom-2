@@ -8,7 +8,8 @@ software renderer, at 640 by 480. Full, empty and 1 health are checked there and
 with a pixel art filter on, where the frames must also show the art's finer level.
 
 The meter: the liquid's colour at each level, how it rises, how a gain pours in, the red trail after a spend, the fire
-at five levels, how that catches and dies, and a paused fight, in every look, the colours and the fire on the GPU too.
+at five levels, how that catches and dies, how it turns from orange to purple and back with the flames' height ahead of
+the colour, and a paused fight, in every look, the colours and the fire on the GPU too.
 The fire's jobs are run twice, the second time after another job or with a pause in the match, so that more time has
 gone by for the host and none for the match: both must draw the same.
 
@@ -143,7 +144,7 @@ def lit(rows, bar, side, inset=0):
 
 
 def capture(run, disc, styles, count=1, renderer="soft", setup="gauge:3,gauge_off,tail:80", entry="w:10,2A1", shots=None,
-            first=""):
+            first="", late=False):
     """One training match's frames, its first given back. first: a line of a job that runs before it in the same game."""
     gpu = renderer != "soft"
     (run / "hud.cfg").write_text((GPU if gpu else "") + "".join(f"hud_{k} = {v}\n" for k, v in zip(KEYS, styles)))
@@ -158,9 +159,11 @@ def capture(run, disc, styles, count=1, renderer="soft", setup="gauge:3,gauge_of
     for path in (run / "result.txt", *run.glob("shot_*.bmp")):
         path.unlink(missing_ok=True)
     play(run, env)
-    # an entry that only waits or pauses has no attack to measure
-    expected = "OK" if any(part[0] != "w" and part != "START" for part in entry.split(",")) else "NO_ATTACK"
-    if f"\thud\t{expected}\t" not in (run / "result.txt").read_text():
+    # an entry that only waits or pauses has no attack to measure, and one that comes late or is guarded may count as none:
+    # a check that depends on it looks for what it does
+    attack = any(part[0] != "w" and part != "START" for part in entry.split(","))
+    expected = ("OK", "NO_ATTACK") if late else ("OK",) if attack else ("NO_ATTACK",)
+    if not any(f"\thud\t{word}\t" in (run / "result.txt").read_text() for word in expected):
         raise RuntimeError((run / "result.txt").read_text())
     return pixels(run / f"shot_{shots[0]}.bmp", 2 if gpu else 1)
 
@@ -477,22 +480,83 @@ def check_pause(run, disc, style):
 
 
 def check_fire(run, disc, style, renderer="soft", first=""):
-    """Fire over the frame at five levels only: purple for the side that hits, orange for the one that is hit."""
-    setup = "gauge:{0},gauge2:{0},gauge_off,noheal,close,p2at:150:HP:3,tail:240"
-    shots = [130, 220]
+    """Fire over the frame at five levels only: orange, but purple for a side while it has the other in stun."""
+    setup = "gauge:{0},gauge2:{0},gauge_off,noheal,close,p2at:150:HP:3,tail:270"
+    shots = [95, 118, 190, 250]
+    purple = [None, 0, 1, None]     # whose, at each of them: player 1 hits first, player 2 after it
     frames = {}
     for level in (4, 5):
         capture(run, disc, (style,)*3, renderer=renderer, setup=setup.format(level), entry="w:85,5LP", shots=shots,
                 first=first)
         frames[level] = [pixels(run / f"shot_{i}.bmp", 2 if renderer != "soft" else 1) for i in shots]
-    for i in (0, 1):
+    for i, hitter in enumerate(purple):
         for side in (0, 1):
             cold, burning = (flames(frames[level][i], style, side) for level in (4, 5))
-            wanted = i ^ side ^ 1       # player 1 hits first, player 2 after it
+            wanted = int(side == hitter)
             if max(cold) > 25 or burning[wanted] < cold[wanted] + 60 or burning[1 - wanted] > cold[1 - wanted] + 25:
                 raise AssertionError(f"{style}: player {side+1}'s fire at update {shots[i]}, orange and purple: "
                                      f"{burning}, at four levels {cold}")
     return [hashlib.sha256(b"".join(rows)).hexdigest() for rows in frames[5]]
+
+
+def blaze(hot, cold, style, side):
+    """The fire of one frame, told from the same frame of a match with a level less: how high each column of it stands over
+    the frame, and its colour, None between the two"""
+    x, y, w, h, gap, _ = CELLS[style]
+    high, orange, purple = [], 0, 0
+    for col in range(x + 8, x + 5 * w + 4 * gap - 8):
+        top, at = 0, 639 - col if side else col
+        for row in range(y - 45, y - 4):
+            b, g, r = color(hot, (at, row))
+            if max(abs(p - q) for p, q in zip((b, g, r), color(cold, (at, row)))) > 60:
+                top = max(top, y - row)
+                orange += r > 190 and 60 < g < r and b < 60
+                purple += b > 150 and r > 120 and g < .6 * min(b, r)
+        high.append(top)
+    seen = max(orange, purple) >= 40
+    return high, "orange" if seen and purple < .1 * orange else "purple" if seen and orange < .1 * purple else None
+
+
+def blazes(run, disc, style, entry, first, last, more=""):
+    """What blaze says of both sides' fires, an update at a time"""
+    frames = []
+    for level in (5, 4):
+        capture(run, disc, (style,)*3, entry=entry, late=True, shots=range(first, last + 1),
+                setup=f"gauge:{level},gauge2:{level},gauge_off,noheal,close,tail:{last+10}{more}")
+        frames.append([pixels(run / f"shot_{i}.bmp") for i in range(first, last + 1)])
+    return [[blaze(hot, cold, style, side) for hot, cold in zip(*frames)] for side in (0, 1)]
+
+
+def check_turn(run, disc, style):
+    """A side's fire is orange, purple while it has the other in hit stun or block stun, and orange again. Its flames
+    climb before the colour turns and sink before it turns back, and the purple ones stand higher."""
+    def turns(fires):
+        """The colours in turn"""
+        return [key for key, _ in itertools.groupby(colour for _, colour in fires if colour)]
+    mine, other = blazes(run, disc, style, "w:130,5LP,5MP,5HP,236+P,w:60", 90, 290)
+    if turns(mine) != ["orange", "purple", "orange"] or turns(other) != ["orange"]:
+        raise AssertionError(f"{style}: in a combo the fires are {turns(mine)}, and {turns(other)} for the one hit")
+    if sum(abs(a - b) > 2 for a, b in zip(mine[0][0], other[0][0])) < .25 * len(mine[0][0]):
+        raise AssertionError(f"{style}: the two sides burn as mirror images")
+    height, colours = [statistics.mean(high) for high, _ in mine], [colour for _, colour in mine]
+    start, end = colours.index("purple"), len(colours) - 1 - colours[::-1].index("purple")
+    leaves = max(n for n in range(start) if colours[n] == "orange")
+    calm, driven = statistics.mean(height[:40]), statistics.mean(height[start+4:end-14])
+    climbed, sunk = statistics.mean(height[leaves-2:leaves+1]), statistics.mean(height[end-2:end+1])
+    if end - start < 50 or driven < 1.25 * calm or climbed < 1.15 * calm or sunk > .85 * driven:
+        raise AssertionError(f"{style}: the orange flames stand at {calm:.1f} pixels, {climbed:.1f} when they turn, the purple "
+                             f"ones at {driven:.1f}, {sunk:.1f} when they turn back, {end-start} updates later")
+    mine, other = blazes(run, disc, style, "w:110,5HP", 100, 210, ",guard:3")
+    if turns(mine) != ["orange", "purple", "orange"] or turns(other) != ["orange"]:
+        raise AssertionError(f"{style}: against a guard the fires are {turns(mine)}, and {turns(other)} for the one that blocks")
+    # the second hit comes a few updates after the first one's stun is over: a dip, and no other colour
+    mine, _ = blazes(run, disc, style, "w:110,5LP", 100, 215, ",on:hit:20:5HP")
+    colours = [colour for _, colour in mine]
+    if turns(mine) != ["orange", "purple", "orange"] or None in colours[colours.index("purple"):colours.index("purple")+30]:
+        raise AssertionError(f"{style}: in a string with a short gap the fire goes {colours}")
+    mine, _ = blazes(run, disc, style, "w:28,5LP,5MP,5HP", 45, 75)
+    if turns(mine) != ["purple"]:
+        raise AssertionError(f"{style}: a bar filled in its owner's combo catches in {turns(mine)}")
 
 
 def check_same_twice(run, disc, style):
@@ -524,6 +588,7 @@ CHECKS = (("the clean ends of the full bars", check_ends),
           ("a gain pours in", check_pour),
           ("the red trail", check_tail),
           ("the fire catches and dies", check_catch),
+          ("the fire turns purple and back", check_turn),
           ("the fire, the same twice", check_same_twice),
           ("a pause holds the picture", check_pause),
           ("the colours on the GPU", check_levels, "gpu"),

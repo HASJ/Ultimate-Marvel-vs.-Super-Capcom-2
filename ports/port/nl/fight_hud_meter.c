@@ -51,9 +51,15 @@ static const Tone levels[6] = {
     { 0xfff4e0, 0xffc870, 0xff8a10, 0xf26000, 0xb83c00 },
     { 0xfff0d8, 0xffbe50, 0xff6410, 0xec3c04, 0xac1c04 },
 };
-/* Phoenix Force, Psycho Power: nearly white over a strong deep tone, which no level of the liquid has */
-static const Tone molten[2] = {
+/* Phoenix Force and Psycho Power, first and last: nearly white over a strong deep tone, which no level of the liquid has.
+   Between them the light sinks to red heat and comes back through magenta, since pale orange blended into pale purple is
+   salmon. */
+enum { HEATS = 5 };
+static const Tone molten[HEATS] = {
     { 0xffffff, 0xfffff0, 0xffea80, 0xff5806, 0xb81400 },
+    { 0xfffff0, 0xffc040, 0xff6c10, 0xf02c04, 0xa40c04 },
+    { 0xffe8d8, 0xff5a38, 0xff2030, 0xd40838, 0x84002c },
+    { 0xffe8ff, 0xff54d0, 0xe81cb4, 0xa808b4, 0x5c0078 },
     { 0xffffff, 0xfff4ff, 0xf6bcff, 0xa41cf0, 0x4c08a4 },
 };
 
@@ -111,6 +117,12 @@ static Tone body_tone(const Pen* p) {
     return t;
 }
 
+static Tone molten_tone(float psycho) {
+    float at = clamp01(psycho) * (HEATS - 1);
+    int i = at < HEATS - 1 ? (int)at : HEATS - 2;
+    return mix(molten[i], molten[i + 1], at - i);
+}
+
 /* How molten a column is: all of it behind the fire's front, while the fire burns */
 static float lit_at(const Pen* p, float x) {
     float bar = 5 * p->c.w + 4 * p->c.gap;
@@ -122,7 +134,7 @@ static Tone tone_at(const Pen* p, Tone t, int cell, float u) {
     float x = cell * (p->c.w + p->c.gap) + u, tick = p->m->tick, lit = lit_at(p, x);
     if (lit > 0) {
         float heat = .5f + .3f * wave(x / 31 - tick / 83) + .2f * wave(x / 13.7f + tick / 47);
-        Tone hot = mix(molten[0], molten[1], p->m->psycho);
+        Tone hot = molten_tone(p->m->psycho * lit);     /* purple catches and dies by way of red, too */
         if (p->m->style != HUD_PANEL) {
             hot.mid = hud_blend(hot.mid, hot.light, .75f * smooth(heat));
             hot.low = hud_blend(hot.low, hot.mid, .35f * smooth(heat));

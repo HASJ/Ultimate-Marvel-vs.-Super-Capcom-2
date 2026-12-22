@@ -33,7 +33,9 @@ typedef struct {
     float spent;        /* 1 at a spend, 0 some ticks later */
     float caught;       /* how far along the bar the fire has run, 0 to 1, */
     float burn;         /* and how strong it is: 1 burning, falling to 0 once meter is spent */
-    float psycho;       /* 0 orange (Phoenix Force), 1 purple (Psycho Power) */
+    float rise;         /* 0 the calm fire's height, 1 the driven one's, */
+    float psycho;       /* and its colour, which follows: 0 orange (Phoenix Force), 1 purple (Psycho Power) */
+    float beat;         /* the fire's own clock, in ticks that pass faster the higher it burns */
 } HudLiquid;
 
 int host_hud_styles(FightHud* hud);

@@ -83,7 +83,7 @@ static void bg_lv_set( int no )
 		ew->rot[0] = ew->rot[1] = ew->rot[2] = 0 ;
 		ew->routine_1 = ew->routine_2 = ew->routine_3 = 0 ;
 		ew->work1 = ew->work2 = ew->work3 = 0 ;
-		ew->id = ew->sub_type = 0 ;
+		ew->id = ew->sub_type = ew->dir = 0 ;
 		ew->scale = hud_unit_vec ;
 		ew->fade.r = ew->fade.g = ew->fade.b = 1.0f ;
 		ew->acc.x = 0.0f ;
@@ -129,8 +129,11 @@ void bg_clock_main( PLAYER_WORK *ew )
      work3      the level whose colour the liquid has, HUD_TURN a level, and sub_type the updates left to its way
                 there after a spend
      rot[1]     the fire at five levels: how far along the bar it has caught, of HUD_FIRE_CATCH
-     rot[2]     and how strong it burns, of HUD_FIRE_DIE
-     routine_3  1 when the fire is to be purple, and routine_1 how far its colour has turned, of HUD_FIRE_TURN */
+     dir        and how strong it burns, of HUD_FIRE_DIE
+     routine_3  how far its flames have risen to the purple fire's height, of HUD_FIRE_RISE
+     routine_1  and how far its colour has turned to purple, of HUD_FIRE_TURN
+     rot[2]     the fire's own clock, HUD_FIRE_BEAT an update and more the higher it burns: kept here, since a clock
+                multiplied by a speed that changes would jump */
 #define HUD_POINT 40
 #define HUD_CELL ( 144 * HUD_POINT )
 #define HUD_FULL ( 5 * HUD_CELL )
@@ -140,7 +143,10 @@ void bg_clock_main( PLAYER_WORK *ew )
 #define HUD_EBB 10
 #define HUD_FIRE_CATCH 28
 #define HUD_FIRE_DIE 16
-#define HUD_FIRE_TURN 24
+#define HUD_FIRE_RISE 24
+#define HUD_FIRE_TURN 16
+#define HUD_FIRE_BEAT 16
+#define HUD_FIRE_HASTE 8	/* what the purple fire's clock gains on the orange one's */
 
 /* In hit or block stun, as the training mode's display counts it (src/dc/training_api.c) */
 static int hud_stun_ck( PLAYER_WORK *pl_w )
@@ -201,18 +207,36 @@ static void hud_colour_step( PLAYER_WORK *ew )
 static void hud_fire_step( PLAYER_WORK *ew )
 {
 	if( ew->rot[0] >= HUD_FULL ){
-		if( !ew->rot[1] ) ew->rot[2] = HUD_FIRE_DIE ;
+		if( !ew->rot[1] ) ew->dir = HUD_FIRE_DIE ;
 		if( ew->rot[1] < HUD_FIRE_CATCH ) ew->rot[1] ++ ;
-		if( ew->rot[2] < HUD_FIRE_DIE ) ew->rot[2] ++ ;
-	} else if( ew->rot[2] ){
-		if( !-- ew->rot[2] ) ew->rot[1] = 0 ;
+		if( ew->dir < HUD_FIRE_DIE ) ew->dir ++ ;
+	} else if( ew->dir ){
+		if( !-- ew->dir ) ew->rot[1] = 0 ;
 	}
-	/* orange for the comeback of a side that is hit (Phoenix Force), purple for that of one that is hitting (Psycho Power) */
-	if( hud_stun_ck( vs_sys_work.team_w[ew->type][0] ) ) ew->routine_3 = 0 ;
-	else if( hud_stun_ck( vs_sys_work.team_w[ew->type ^ 1][0] ) ) ew->routine_3 = 1 ;
-	if( ew->routine_3 ){
+}
+
+/* Purple (Psycho Power) while the side has the opponent in stun and is not in it itself, orange (Phoenix Force) at any
+   other time. The flames follow that at once and the colour follows the flames, once they are half way: they climb before
+   it turns and sink before it turns back, and a short gap in a string only makes them dip. This runs whether the bar burns
+   or not, so one that fills up in its owner's combo catches in purple. */
+static void hud_fire_colour_step( PLAYER_WORK *ew )
+{
+	int hits = !hud_stun_ck( vs_sys_work.team_w[ew->type][0] ) && hud_stun_ck( vs_sys_work.team_w[ew->type ^ 1][0] ) ;
+
+	if( hits ){
+		if( ew->routine_3 < HUD_FIRE_RISE ) ew->routine_3 ++ ;
+	} else if( ew->routine_3 ) ew->routine_3 -- ;
+	if( ew->routine_3 * 2 > HUD_FIRE_RISE ){
 		if( ew->routine_1 < HUD_FIRE_TURN ) ew->routine_1 ++ ;
 	} else if( ew->routine_1 ) ew->routine_1 -- ;
+}
+
+/* One a frame, also in a frame that runs the works twice (play_move, src/s_play.c) */
+static void hud_clock_step( PLAYER_WORK *ew )
+{
+	if( vs_sys_work.speed_flag ) return ;
+	ew->work1 ++ ;
+	ew->rot[2] += HUD_FIRE_BEAT + HUD_FIRE_HASTE * ew->routine_3 / HUD_FIRE_RISE ;
 }
 
 /* The state above, for the meter that is drawn next */
@@ -227,8 +251,10 @@ void hud_meter_liquid( PLAYER_WORK *ew )
 	l.fall = ew->id ;
 	l.spent = ew->sub_type / ( Float )HUD_EBB ;
 	l.caught = ew->rot[1] / ( Float )HUD_FIRE_CATCH ;
-	l.burn = ew->rot[2] / ( Float )HUD_FIRE_DIE ;
+	l.burn = ew->dir / ( Float )HUD_FIRE_DIE ;
+	l.rise = ew->routine_3 / ( Float )HUD_FIRE_RISE ;
 	l.psycho = ew->routine_1 / ( Float )HUD_FIRE_TURN ;
+	l.beat = ew->rot[2] / ( Float )HUD_FIRE_BEAT ;
 	host_hud_liquid( &l ) ;
 }
 
@@ -251,11 +277,11 @@ static void hud_meter_step( PLAYER_WORK *ew, int lv )
 		if( left <= 40 ) ew->timer1 -= ( ew->timer1 - target + left - 1 ) / left ;
 	}
 	ew->timer0 = points ;
-	/* one a frame, also in a frame that runs the works twice (play_move, src/s_play.c) */
-	if( !vs_sys_work.speed_flag ) ew->work1 ++ ;
+	hud_clock_step( ew ) ;
 	hud_liquid_step( ew, target ) ;
 	hud_colour_step( ew ) ;
 	hud_fire_step( ew ) ;
+	hud_fire_colour_step( ew ) ;
 }
 #endif
 

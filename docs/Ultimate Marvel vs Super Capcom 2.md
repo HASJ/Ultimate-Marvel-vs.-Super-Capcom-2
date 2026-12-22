@@ -834,7 +834,7 @@ Moved from v0.8.50 on 2026-12-03: v1.5 at the earliest.
 
 - [] Last-character comebacks: Phoenix Force and Psycho Power
   - Designed on 2026-12-05 as an alternative to MvC3's X-Factor, which was strong enough that some characters were built to take advantage of losing partners
-  - [] Only a team with one character alive can activate either. LP+LK+HP+HK activates both, and the situation picks which: Phoenix Force while the activating character is in block or hit stun, Psycho Power while the opponent is. When both are in hit stun, it is Phoenix Force
+  - [] Only a team with one character alive can activate either. LP+LK+HP+HK activates both, and the situation picks which: Phoenix Force while the activating character is in block or hit stun, Psycho Power while the opponent is. When both are in hit stun, or neither is in stun, it is Phoenix Force
   - [] Each costs 4 levels of the gauge
   - [] One or the other, once per match
   - [] Phoenix Force

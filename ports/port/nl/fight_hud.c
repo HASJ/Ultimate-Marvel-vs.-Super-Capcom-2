@@ -55,6 +55,11 @@ unsigned hud_blend(unsigned a, unsigned b, float t) {
     return out;
 }
 
+/* Straight from orange to purple goes through salmon and grey pink, which no fire has. This goes through red heat. */
+unsigned hud_heat(unsigned orange, unsigned purple, float t) {
+    return t < .5f ? hud_blend(orange, 0xffff1838, t * 2) : hud_blend(0xffff1838, purple, t * 2 - 1);
+}
+
 unsigned hud_shade(HudBrush b, unsigned c) {
     return ((unsigned)(255 * b.alpha) << 24) | (hud_blend(0xff000000, c, b.light) & 0xffffff);
 }
@@ -113,12 +118,16 @@ void host_hud_meter(int style, int side, int points, float trail) {
     HudBrush b = { side, style, 1, 1 };
     int panel = style == HUD_PANEL, jazz = style == HUD_JAZZ, full = points >= 720;
     /* a patch of an earlier build says nothing of the liquid: it stands at the balance */
-    HudLiquid l = { .tick = host_frame(), .shown = points, .level = points / 144, .caught = full, .burn = full };
+    HudLiquid l = { .tick = host_frame(), .shown = points, .level = points / 144, .caught = full, .burn = full,
+                    .beat = host_frame() };
     if (liquid_given) l = liquid;
     liquid_given = 0;
-    HudMeter m = { style, side, points, trail, l.tick, l.shown, l.level, l.pour, l.fall, l.spent, l.caught, l.burn, l.psycho };
+    /* player 2's clocks are elsewhere, or the two bars would burn and bubble as mirror images */
+    int apart = side ? 1337 : 0;
+    HudMeter m = { style, side, points, trail, l.tick + apart, l.shown, l.level, l.pour, l.fall, l.spent, l.caught, l.burn,
+                   l.rise, l.psycho, l.beat + apart };
     /* the fire's light on the frame */
-    unsigned frame = hud_blend(WHITE, hud_blend(0xffffc896, 0xfff0c4ff, m.psycho), .6f * m.burn * m.caught);
+    unsigned frame = hud_blend(WHITE, hud_heat(0xffffc896, 0xfff0c4ff, m.psycho), .6f * m.burn * m.caught);
     hud_fire_draw(&m, 0);
     hud_meter_draw(&m, 0);
     tile(b, 0, 423, 300, 56, 0, 100, 300, 56, 0, frame);

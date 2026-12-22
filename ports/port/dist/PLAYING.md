@@ -77,7 +77,7 @@ The choices in `mvc2.cfg` are `classic`, `chrome` (Chrome Circuit), `panel` (Pan
 The HUD setting on the first page still controls filtering: with `smooth` or `sharp` these three looks are drawn at the window's
 resolution, with `arcade` in the arcade's own pixels.
 Each new meter has five glass cells, one per level, that fill with liquid from the first to the last. Its colour is the level's: blue, teal, green, gold, orange.
-What you gain pours in over a moment. What you spend drops out at once, and stays behind in red for a moment, brightest at first. At five levels the meter catches fire: orange if your fighter was the last to be hit or to block, purple if the opponent was. The fire is only for show.
+What you gain pours in over a moment. What you spend drops out at once, and stays behind in red for a moment, brightest at first. At five levels the meter catches fire. It burns orange, and purple while you are attacking, that is while the opponent is being hit or is blocking and you are not. The purple flames burn higher and wilder: they climb first and then change colour, and sink before they turn orange again. The fire is only for show.
 Each new life bar drains to its end by the clock: pointed in Chrome Circuit and Panel Break, round in After Hours. It is empty only at 0 health.
 
 F1 changes the picture while you play. `mvc2.cfg` next to the executable keeps every setting, with notes on each.
