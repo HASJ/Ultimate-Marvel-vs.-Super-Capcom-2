@@ -2,6 +2,9 @@
    under each side's vital gauge the level of its hyper combo gauge. Each is a work of kind 11 whose
    main picks its object by the value each frame. */
 #include "player.h"
+#ifdef MVC2_FIGHT_HUD
+#include "fight_hud.h"
+#endif
 
 /* where the clock's tens and ones stand, and where each side's level does */
 static VEC3 hud_clock_pos_tbl[] = {
@@ -77,6 +80,8 @@ static void bg_lv_set( int no )
 		ew->type = no ;
 		ew->timer0 = 0 ;
 		ew->timer1 = 0 ;
+		ew->rot[0] = ew->rot[1] = ew->rot[2] = 0 ;
+		ew->routine_1 = ew->routine_2 = ew->routine_3 = 0 ;
 		ew->scale = hud_unit_vec ;
 		ew->fade.r = ew->fade.g = ew->fade.b = 1.0f ;
 		ew->acc.x = 0.0f ;
@@ -112,15 +117,69 @@ void bg_clock_main( PLAYER_WORK *ew )
 }
 
 #ifdef MVC2_FIGHT_HUD
+/* The PC HUD's meter keeps its state in the level's work, in whole numbers, so a rollback, a replay and both ends of
+   a network game carry the same. bg_lv_set starts it at 0, and it runs in Classic too:
+     timer0     the balance in points at the last update
+     timer1     the red trail, in fortieths of a point, and routine_2 the updates left to it
+     rot[0]     what the liquid stands at, in fortieths of a point (the work is never turned: obj_flag has no OBJ_ROT)
+     rot[1]     the fire at five levels: how far along the bar it has caught, of HUD_FIRE_CATCH
+     rot[2]     and how strong it burns, of HUD_FIRE_DIE
+     routine_3  1 when the fire is to be purple, and routine_1 how far its colour has turned, of HUD_FIRE_TURN */
+#define HUD_POINT 40
+#define HUD_FULL ( 720 * HUD_POINT )
+#define HUD_FIRE_CATCH 28
+#define HUD_FIRE_DIE 16
+#define HUD_FIRE_TURN 24
+
+/* In hit or block stun, as the training mode's display counts it (src/dc/training_api.c) */
+static int hud_stun_ck( PLAYER_WORK *pl_w )
+{
+	if( !pl_w || !pl_w->be_flag || pl_w->routine_0 != PL_FIGHT ) return 0 ;
+	if( pl_w->routine_1 == PL_DAMAGE || pl_w->routine_1 == PL_CAUGHT ) return 1 ;
+	return pl_w->routine_1 == PL_NORM && ( pl_w->act_st == N_GUARD || pl_w->act_st == N_AIR_GUARD ) && pl_w->guard_timer > 0 ;
+}
+
+/* The liquid pours up to the balance and drops to it at once. The fire catches once the liquid is at the top, and dies
+   down when some is spent. */
+static void hud_liquid_step( PLAYER_WORK *ew, int target )
+{
+	int left = target - ew->rot[0] ;
+
+	if( vs_sys_work.vs_st != VS_FIGHT || left <= HUD_POINT * 2 / 5 ){
+		ew->rot[0] = target ;
+	} else {
+		left = left * 3 / 20 ;
+		ew->rot[0] += left > HUD_POINT * 2 / 5 ? left : HUD_POINT * 2 / 5 ;
+	}
+	if( ew->rot[0] >= HUD_FULL ){
+		if( !ew->rot[1] ) ew->rot[2] = HUD_FIRE_DIE ;
+		if( ew->rot[1] < HUD_FIRE_CATCH ) ew->rot[1] ++ ;
+		if( ew->rot[2] < HUD_FIRE_DIE ) ew->rot[2] ++ ;
+	} else if( ew->rot[2] ){
+		if( !-- ew->rot[2] ) ew->rot[1] = 0 ;
+	}
+	/* orange for the comeback of a side that is hit (Phoenix Force), purple for that of one that is hitting (Psycho Power) */
+	if( hud_stun_ck( vs_sys_work.team_w[ew->type][0] ) ) ew->routine_3 = 0 ;
+	else if( hud_stun_ck( vs_sys_work.team_w[ew->type ^ 1][0] ) ) ew->routine_3 = 1 ;
+	if( ew->routine_3 ){
+		if( ew->routine_1 < HUD_FIRE_TURN ) ew->routine_1 ++ ;
+	} else if( ew->routine_1 ) ew->routine_1 -- ;
+}
+
+/* The state above, for the meter that is drawn next */
+void hud_meter_liquid( PLAYER_WORK *ew )
+{
+	host_hud_liquid( Sys->game_timer0, ew->rot[0] / ( Float )HUD_POINT, ew->rot[1] / ( Float )HUD_FIRE_CATCH,
+		ew->rot[2] / ( Float )HUD_FIRE_DIE, ew->routine_1 / ( Float )HUD_FIRE_TURN ) ;
+}
+
 static void hud_meter_step( PLAYER_WORK *ew, int lv )
 {
 	int points = lv >= 5 ? 720 : lv * 144 + vs_sys_work.gauge[ew->type] ;
 
-	int target = points * 40 ; /* fortieths of a point, at most 28800 */
+	int target = points * HUD_POINT ;
 
-	/* The level work owns the previous balance (timer0), the trailing balance
-	   (timer1) and its remaining ticks (routine_2), even when Classic is shown.
-	   Hold a spend for 8 ticks, then catch up over 40. A second spend keeps
+	/* Hold a spend for 8 ticks, then catch up over 40. A second spend keeps
 	   the first trail. A gain that overtakes it cancels the trail. */
 	if( vs_sys_work.vs_st != VS_FIGHT || target >= ew->timer1 ){
 		ew->timer1 = target ;
@@ -132,6 +191,7 @@ static void hud_meter_step( PLAYER_WORK *ew, int lv )
 		if( left <= 40 ) ew->timer1 -= ( ew->timer1 - target + left - 1 ) / left ;
 	}
 	ew->timer0 = points ;
+	hud_liquid_step( ew, target ) ;
 }
 #endif
 

@@ -885,6 +885,7 @@ end:
 extern void bg_clock_main( PLAYER_WORK *ew ) ;
 extern void bg_clock_inf_main( PLAYER_WORK *ew ) ;
 extern void bg_lv_main( PLAYER_WORK *ew ) ;
+extern void hud_meter_liquid( PLAYER_WORK *ew ) ;
 
 /* DM00 model 60 carries both surrounds. Only the clock material lies above
    the origin. Copy complete groups for the retained half, leaving the shared
@@ -963,6 +964,7 @@ int gauge_hud_replace( PLAYER_WORK *w, const FightHud *hud )
 	if( meter ){
 		if( w->jmp_addr == gauge_mark_main || w->jmp_addr == gauge_null ) return 1 ;
 		if( w->jmp_addr == bg_lv_main ){
+			hud_meter_liquid( w ) ;
 			host_hud_meter( meter, w->type, w->timer0, w->timer1 / 40.0f ) ;
 			return 1 ;
 		}

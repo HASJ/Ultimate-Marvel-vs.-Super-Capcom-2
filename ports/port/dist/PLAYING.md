@@ -76,7 +76,8 @@ Each defaults to Chrome Circuit. Del or X puts that row on Classic.
 The choices in `mvc2.cfg` are `classic`, `chrome` (Chrome Circuit), `panel` (Panel Break) and `jazz` (After Hours), under `hud_life`, `hud_meter` and `hud_clock`.
 The HUD setting on the first page still controls filtering: with `smooth` or `sharp` these three looks are drawn at the window's
 resolution, with `arcade` in the arcade's own pixels.
-Each new meter has five segments, one per level. The bright fill is available immediately. The trailing red fill shows what you just spent.
+Each new meter has five glass cells, one per level, that fill with liquid from the first to the last. Its colour is the level's: blue, teal, green, gold, orange.
+What you spend drops out at once, and stays behind in red for a moment. At five levels the meter catches fire: orange if your fighter was the last to be hit or to block, purple if the opponent was. The fire is only for show.
 Each new life bar drains to its end by the clock: pointed in Chrome Circuit and Panel Break, round in After Hours. It is empty only at 0 health.
 
 F1 changes the picture while you play. `mvc2.cfg` next to the executable keeps every setting, with notes on each.

@@ -7,20 +7,8 @@
 #include "fight_hud_draw.h"
 #include "naomi_host.h"
 #include "nl_port.h"
-#include "../ext/libchdr/deps/miniz-3.1.2/miniz.h"
 
-static const unsigned char packed[] = {
-#include "fight_hud_bytes.inc"
-};
-/* two texels a game pixel, for windows larger than 640 by 480, and one, for a frame of that size. Tiles are named in
-   game pixels: the atlas is 1024 by 512 of them. */
-static struct {
-    uint16_t fine[1024][2048], coarse[512][1024];
-} pixels;
-static RD_TEXTURE art = { .width = 2048, .height = 1024, .format = RD_ARGB4444, .texels = pixels.fine,
-                          .levels = 1, .mip = { [1] = pixels.coarse } };
-
-int host_hud_styles(FightHud* hud) {
+static int looks(FightHud* hud) {
     int any = 0;
     for (int i = 0; i < HUD_PARTS; ++i) {
         const char* value = config_get(fight_hud_keys[i]);
@@ -33,11 +21,16 @@ int host_hud_styles(FightHud* hud) {
         }
         if (hud->style[i] != HUD_CLASSIC) any = 1;
     }
-    if (any && !art.serial) {
-        if (tinfl_decompress_mem_to_mem(&pixels, sizeof pixels, packed, sizeof packed, 0) != sizeof pixels) return 0;
-        art.serial = 1;
-    }
-    return any && !rd_discard;
+    return any;
+}
+
+void fight_hud_start(void) {
+    FightHud hud;
+    if (looks(&hud)) hud_art_start();
+}
+
+int host_hud_styles(FightHud* hud) {
+    return looks(hud) && hud_art_load() && !rd_discard;
 }
 
 #define WHITE 0xffffffffu
@@ -67,13 +60,18 @@ unsigned hud_shade(HudBrush b, unsigned c) {
     return ((unsigned)(255 * b.alpha) << 24) | (hud_blend(0xff000000, c, b.light) & 0xffffff);
 }
 
-void hud_strip(const RD_TEXTURE* tex, int blend, const RD_VTX* v, int n) {
+/* own: the port's art, finer than the game's pixels, which no pixel art filter may touch */
+static void strip(const RD_TEXTURE* tex, int own, int blend, const RD_VTX* v, int n) {
     RD_STATE state = { .list = RD_TRANS, .depth = RD_GREATER, .src = RD_SRC_ALPHA,
                        .dst = blend == HUD_ADD ? RD_ONE : RD_INV_SRC_ALPHA,
                        .shading = RD_MODULATE_ALPHA, .use_alpha = 1, .tex_alpha = 1, .fog = RD_FOG_NONE,
                        .uv_mode = 3, .origin = RD_FRONT, .tex = tex,
-                       .bilinear = tex == &art, .hires = tex == &art };
+                       .bilinear = own, .hires = own };
     rd_strip(&state, v, n);
+}
+
+void hud_strip(const RD_TEXTURE* tex, int blend, const RD_VTX* v, int n) {
+    strip(tex, tex != NULL, blend, v, n);
 }
 
 /* Positive widths run towards the middle from either player. Keep text upright. */
@@ -90,14 +88,10 @@ static void quad(HudBrush b, float x, float y, float w, float h, float skew, uns
     hud_strip(tex, HUD_OVER, p, 4);
 }
 
-static void box(HudBrush b, float x, float y, float w, float h, float skew, unsigned top, unsigned bottom) {
-    quad(b, x, y, w, h, skew, top, bottom, NULL, 0, 0, 0, 0);
-}
-
 static void tile(HudBrush b, float x, float y, float w, float h, int u, int v, int tw, int th,
                  int upright, unsigned tint) {
     int flip = b.side && upright;
-    quad(b, x, y, w, h, 0, tint, tint, &art, (u + (flip ? tw : 0)) / 1024.f,
+    quad(b, x, y, w, h, 0, tint, tint, &hud_art, (u + (flip ? tw : 0)) / 1024.f,
          ((b.style - 1) * 168 + v) / 512.f, (flip ? -tw : tw) / 1024.f, th / 512.f);
 }
 
@@ -116,35 +110,33 @@ void host_hud_clock(int style, int seconds) {
     }
 }
 
-static float part(float points, int slot) {
-    float n = points - 144 * slot;
-    return n <= 0 ? 0 : n >= 144 ? 1 : n / 144.f;
+/* what host_hud_liquid says of the meter drawn next */
+static struct {
+    int given, tick;
+    float shown, caught, burn, psycho;
+} liquid;
+
+void host_hud_liquid(int tick, float shown, float caught, float burn, float psycho) {
+    liquid.given = 1, liquid.tick = tick, liquid.shown = shown;
+    liquid.caught = caught, liquid.burn = burn, liquid.psycho = psycho;
 }
 
-/* The cells go under the frame, half a pixel past their windows, so the art's own edges cut them */
-#define LAP .5f
-
-static void cell(HudBrush b, const HudCells* c, int i, float fill, unsigned top, unsigned bottom) {
-    if (fill <= 0) return;
-    float w = c->w * fill + (fill < 1 ? LAP : 2 * LAP), lean = c->slant * LAP / c->h;
-    box(b, c->x + i * (c->w + c->gap) - LAP - lean, c->y - LAP, w, c->h + 2 * LAP, c->slant + 2 * lean, top, bottom);
-}
-
+/* Back to front: the fire, the cells, the frame that cuts them, what spills over its dividers, the licks in front */
 void host_hud_meter(int style, int side, int points, float trail) {
-    HudBrush b = { side, style, 1, 1 }, glass = b, gloss = b;
-    int panel = style == HUD_PANEL, jazz = style == HUD_JAZZ;
-    HudCells c = hud_cells[style], rim = c;
-    unsigned top = jazz ? 0xffffea91 : 0xffa4ffff;
-    unsigned bottom = jazz ? 0xffff9435 : panel ? 0xff00cafa : 0xff0071ef;
-    glass.alpha = .55f, gloss.alpha = .7f;
-    rim.h = 1, rim.slant = c.slant / c.h;
-    for (int i = 0; i < 5; ++i) {
-        cell(glass, &c, i, 1, 0xff322c52, 0xff0a0a1c);
-        cell(b, &c, i, part(trail, i), 0xffffae83, COST);
-        cell(b, &c, i, part(points, i), top, bottom);
-        cell(gloss, &rim, i, part(points, i), WHITE, WHITE);
-    }
-    tile(b, 0, 423, 300, 56, 0, 100, 300, 56, 0, WHITE);
+    HudBrush b = { side, style, 1, 1 };
+    int panel = style == HUD_PANEL, jazz = style == HUD_JAZZ, full = points >= 720;
+    HudMeter m = { .style = style, .side = side, .points = points, .trail = trail,
+                   .tick = host_frame(), .shown = points, .caught = full, .burn = full };
+    if (liquid.given)
+        m.tick = liquid.tick, m.shown = liquid.shown, m.caught = liquid.caught, m.burn = liquid.burn, m.psycho = liquid.psycho;
+    liquid.given = 0;
+    /* the fire's light on the frame */
+    unsigned frame = hud_blend(WHITE, hud_blend(0xffffc896, 0xfff0c4ff, m.psycho), .6f * m.burn * m.caught);
+    hud_fire_draw(&m, 0);
+    hud_meter_draw(&m, 0);
+    tile(b, 0, 423, 300, 56, 0, 100, 300, 56, 0, frame);
+    hud_meter_draw(&m, 1);
+    hud_fire_draw(&m, 1);
     if (panel) tile(b, 0, 425, 72, 56, 784, 44, 72, 56, 0, side ? 0xffff4662 : 0xff46a2ff);
     tile(b, 14, jazz ? 423 : 427, 36, 50, 400 + 36 * (points / 144), 56, 36, 50, 1, WHITE);
     tile(b, 55, panel ? 464 : jazz ? 455 : 460, 68, 15, 644, 92, 68, 15, 1, WHITE);
@@ -175,7 +167,7 @@ static void identity(HudBrush b, const HudLife* f, float y, int bench) {
                     cy + r*t, .02f, .5f - dx * .482f, .5f - t * .482f, hud_shade(b, WHITE), 0};
             }
         }
-        hud_strip(pic, HUD_OVER, v, 2 * (slices + 1));
+        strip(pic, 0, HUD_OVER, v, 2 * (slices + 1));
     }
     if ((unsigned)f->fighter < 59) {
         int id = f->fighter;
@@ -304,7 +296,7 @@ static void health(HudBrush b, const HudLife* f, float y) {
     if (red > hp) bar_band(b, &bar, red < bar.w ? end - red : bar.x - UNDER, end, 0, 1, 0xffff5362, 0xffcb1037, NULL);
     bar_fill(b, &bar, f, from);
     if (b.style == HUD_PANEL) {
-        bar_band(b, &bar, from, end, 0, 1, WHITE, WHITE, &art);
+        bar_band(b, &bar, from, end, 0, 1, WHITE, WHITE, &hud_art);
     } else {
         HudBrush gloss = b, floor = b;
         gloss.alpha *= .43f, floor.alpha *= .16f;

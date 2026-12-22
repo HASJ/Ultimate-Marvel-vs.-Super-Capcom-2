@@ -6,14 +6,19 @@ on its own, and every new life bar's lit outline, inner end included, with the s
 clock. Then each look is drawn with fighters knocked out and at 1 health. The combinations are drawn by the
 software renderer, at 640 by 480. Full, empty and 1 health are checked there and on the GPU at twice that size
 with a pixel art filter on, where the frames must also show the art's finer level.
+
+The meter: the liquid's colour at each level, how it rises, the red trail after a spend and the fire at five levels,
+in every look, the colours and the fire on the GPU too. The fire's job is run twice and must draw the same frames.
 """
 import argparse
+import colorsys
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import itertools
 import os
 from pathlib import Path
 import shutil
+import statistics
 import queue
 import struct
 import subprocess
@@ -28,6 +33,9 @@ REGIONS = ((0, 0, 266, 108), (0, 424, 640, 480), (305, 6, 335, 69))
 BARS = {"chrome": ((54, 23, 234, 15, 8, .5), (47, 58, 170, 7, 5, .5), (47, 79, 170, 7, 5, .5)),
         "panel": ((57, 19, 224, 16, 8, 0), (45, 58, 170.5, 7, 6.5, 0), (45, 81, 170.5, 7, 6.5, 0)),
         "jazz": ((55, 22, 218, 14, 7, None), (42, 57, 166, 6, 3, None), (42, 76, 166, 6, 3, None))}
+# the meter's cells, as hud_cells in fight_hud_draw.h has them: x, y, w, h, the gap between two, the slant
+CELLS = {"chrome": (56, 447, 41, 13, 3, 0), "panel": (62, 449, 37, 12, 3, -5), "jazz": (56, 443, 34, 12, 3, 0)}
+HUES = (216, 180, 122, 45, 28)      # the liquid's at 0 to 4 levels, in degrees: azure, teal, green, gold, orange
 # a player's settings for the GPU renderer
 GPU = """window = 1280x960
 sprites = texel
@@ -114,7 +122,8 @@ def capture(run, disc, styles, count=1, renderer="soft", setup="gauge:3,gauge_of
             hung.append(run.name)
             if not left:
                 raise
-    if "\tOK\t" not in (run / "result.txt").read_text():
+    expected = "OK" if "," in entry else "NO_ATTACK"        # an entry of one part only waits
+    if f"\t{expected}\t" not in (run / "result.txt").read_text():
         raise RuntimeError((run / "result.txt").read_text())
     return pixels(run / f"shot_{shots[0]}.bmp", 2 if gpu else 1)
 
@@ -203,24 +212,134 @@ def check_empty(run, disc, style, renderer="soft"):
             raise AssertionError(f"{style}: 1 health on side {side+1} shows {got}")
 
 
-def check_tail(run):
-    # At three levels Down+A1 spends a quarter of segment three. The bright
-    # portion drops immediately. On contact the assist can earn some back.
-    widths, available = [], []
-    for i in range(1, 76):
-        row = pixels(run / f"shot_{i}.bmp")[453]
-        colors = [row[x*4:x*4+3] for x in range(146, 184)]
-        widths.append(sum(r > 210 and b < 170 for b, g, r in colors))
-        available.append(sum(b > 190 and r < 160 for b, g, r in colors))
-    first = next((i for i, w in enumerate(widths) if w), None)
-    if first is None:
-        raise AssertionError("The Chrome Circuit meter never showed the spent-meter trail")
-    if not (available[0] == 38 and 27 <= available[first] <= 30 and available[first:] == sorted(available[first:])
-            and widths[first] >= 8 and widths[first:first+9] == [widths[first]] * 9
-            and all(a >= b for a, b in zip(widths[first:], widths[first+1:]))
-            and available[first+30] + widths[first+30] < available[0]
-            and 0 < widths[first+30] < widths[first] and widths[first+48] == 0):
-        raise AssertionError(f"available {available}, trail {widths}")
+def cell_rows(rows, style, side, cell, part=.5):
+    """A cell's pixels at part of its width, top to bottom."""
+    x, y, w, h, gap, slant = CELLS[style]
+    scale, found = len(rows) // 480, []
+    for row in range(int(y * scale), int((y + h) * scale)):
+        col = int((x + cell * (w + gap) + w * part + slant * ((row + .5) / scale - y) / h) * scale)
+        found.append(color(rows, (640*scale - 1 - col if side else col, row)))
+    return found
+
+
+def wet(pixel):
+    """Liquid, not the stage through dark glass."""
+    return max(pixel) > 105
+
+
+def full(rows, style, side, cell):
+    return all(wet(pixel) for pixel in cell_rows(rows, style, side, cell))
+
+
+def empty(rows, style, side, cell):
+    """No liquid lies in the lower half (the upper one lets a fighter's bright feet through)."""
+    columns = [cell_rows(rows, style, side, cell, part) for part in (.3, .5, .7)]
+    return not any(wet(pixel) for column in columns for pixel in column[len(column) // 2:])
+
+
+def hue(rows, style, side, cell):
+    """The liquid's, from a little above the floor to halfway up."""
+    found = []
+    for part in (.4, .5, .6):
+        column = cell_rows(rows, style, side, cell, part)
+        for b, g, r in column[len(column) // 2:-max(2, len(column) // 6)]:
+            if wet((b, g, r)):
+                found.append(colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)[0] * 360)
+    return statistics.median(found) if found else None
+
+
+def check_levels(run, disc, style, renderer="soft"):
+    """Each level has its colour and as many full cells as its number, and none past them holds liquid."""
+    for level in range(5):
+        # at level 0, which only player 2 can be given, the training mode's own filling puts some in the first cell. What the job
+        # took from it may still stand in red in the second
+        setup = f"gauge:{level},gauge2:{level},tail:80" + (",gauge_off" if level else "")
+        rows = capture(run, disc, (style,)*3, renderer=renderer, setup=setup, entry="w:5", shots=[70 if level else 28])
+        for side in (0, 1) if level else (1,):
+            for cell in range(max(level, 1)):
+                got = hue(rows, style, side, cell)
+                if got is None or abs(got - HUES[level]) > 8 or level and not full(rows, style, side, cell):
+                    raise AssertionError(f"{style}: cell {cell+1} at level {level}, player {side+1}: hue {got}")
+            for cell in range(level or 2, 5):
+                if not empty(rows, style, side, cell):
+                    raise AssertionError(f"{style}: liquid in cell {cell+1} at level {level}, player {side+1}")
+
+
+def check_rise(run, disc, style):
+    """While the training mode fills the meter the liquid stands on the floor under glass, one cell after the other."""
+    capture(run, disc, (style,)*3, 100, setup="gauge:0,tail:110", entry="w:5")
+    half_full, last, h = 0, 0, CELLS[style][3]
+    for i in range(1, 101):
+        rows = pixels(run / f"shot_{i}.bmp")
+        done = next((cell for cell in range(5) if not full(rows, style, 0, cell)), 5)
+        if done < last:
+            raise AssertionError(f"{style}: update {i}: {done} full cells after {last}")
+        last = done
+        if done == 5:
+            break
+        column = [wet(pixel) for pixel in cell_rows(rows, style, 0, done, .7)]
+        surface = column.index(True) if any(column) else h
+        if not all(column[surface+3:]):     # glass, then liquid down to the floor, under Panel Break's ink line
+            raise AssertionError(f"{style}: update {i}: cell {done+1} is not filled from its floor up: {column}")
+        half_full += any(column)
+        for cell in range(done + 1, 5):
+            if not empty(rows, style, 0, cell):
+                raise AssertionError(f"{style}: update {i}: liquid in cell {cell+1}, cell {done+1} is not full")
+    if last < 2 or half_full < 20:
+        raise AssertionError(f"{style}: {last} cells filled, {half_full} updates with a part-filled one")
+
+
+def check_tail(run, disc, style):
+    """At three levels Down+A1 spends a quarter of the third. The liquid drops at once and what was spent stays in red
+    for 8 updates, then drains over 40. On contact the assist can earn some back."""
+    capture(run, disc, ("classic", style, "classic"), 130, setup="gauge:3,gauge_off,tail:140", entry="w:60,2A1")
+    x, y, w, h, gap, _ = CELLS[style]
+    red, liquid = [], []
+    for i in range(1, 131):
+        rows = pixels(run / f"shot_{i}.bmp")
+        cell = [color(rows, (col, row)) for row in range(y, y + h)
+                for col in range(x + 2 * (w + gap) + 3, x + 2 * (w + gap) + w - 6)]
+        red.append(sum(r > 110 and r > 1.8 * g and r > 1.4 * b for b, g, r in cell))
+        liquid.append(sum(g > 130 for _, g, _ in cell))
+    first = next((i for i, n in enumerate(red) if n), None)
+    if first is None or first < 40:
+        raise AssertionError(f"{style}: the trail after a spend begins at {first}: {red}")
+    spent, slack = red[first], .15 * red[first]
+    if not (spent > .12 * w * h and liquid[first] < .88 * liquid[first-1]
+            and all(abs(n - spent) <= slack for n in red[first:first+8])
+            and all(b <= a + slack for a, b in zip(red[first:], red[first+1:]))
+            and 0 < red[first+30] < .6 * spent and not any(red[first+48:])):
+        raise AssertionError(f"{style}: trail {red[first:first+50]}, liquid {liquid[first-1:first+50]}")
+
+
+def flames(rows, style, side):
+    """The orange and the purple pixels over the meter's frame. No fighter's skin has the flames' little blue."""
+    x, y, w, h, gap, _ = CELLS[style]
+    scale, orange, purple = len(rows) // 480, 0, 0
+    for row in range((y - 17) * scale, (y - 5) * scale):
+        for col in range(x * scale, int((x + 5 * w + 4 * gap) * scale)):
+            b, g, r = color(rows, (640*scale - 1 - col if side else col, row))
+            orange += r > 190 and 60 < g < r and b < 60
+            purple += b > 150 and r > 120 and g < .6 * min(b, r)
+    return orange / scale**2, purple / scale**2
+
+
+def check_fire(run, disc, style, renderer="soft"):
+    """Fire over the frame at five levels only: purple for the side that hits, orange for the one that is hit."""
+    setup = "gauge:{0},gauge2:{0},gauge_off,noheal,close,p2at:150:HP:3,tail:240"
+    shots = [130, 220]
+    frames = {}
+    for level in (4, 5):
+        capture(run, disc, (style,)*3, renderer=renderer, setup=setup.format(level), entry="w:85,5LP", shots=shots)
+        frames[level] = [pixels(run / f"shot_{i}.bmp", 2 if renderer != "soft" else 1) for i in shots]
+    for i in (0, 1):
+        for side in (0, 1):
+            cold, burning = (flames(frames[level][i], style, side) for level in (4, 5))
+            wanted = i ^ side ^ 1       # player 1 hits first, player 2 after it
+            if max(cold) > 25 or burning[wanted] < cold[wanted] + 60 or burning[1 - wanted] > cold[1 - wanted] + 25:
+                raise AssertionError(f"{style}: player {side+1}'s fire at update {shots[i]}, orange and purple: "
+                                     f"{burning}, at four levels {cold}")
+    return [hashlib.sha256(b"".join(rows)).hexdigest() for rows in frames[5]]
 
 
 def main():
@@ -235,7 +354,8 @@ def main():
     free = queue.Queue()
     start = time.time()
     passed, failures = 0, []
-    trail_passed, empty_passed, gpu_passed = False, [], []
+    empty_passed, gpu_passed = [], []
+    meter_passed = {}
     try:
         if not args.patch.startswith("umvsc2-") or Path(args.patch).name != args.patch:
             raise ValueError("Expected a single patch folder name")
@@ -256,9 +376,16 @@ def main():
             finally:
                 free.put(run)
 
-        def meter_trail(run, disc):
-            capture(run, disc, ("classic", "chrome", "classic"), 75)
-            check_tail(run)
+        def every_look(name, check, *rest):
+            """a check of the meter in the three looks at once"""
+            looks = meter_passed[name] = []
+            for style, _ in zip(BARS, pool.map(lambda style: alone(check, style, *rest), BARS)):
+                looks.append(style)
+
+        def same_twice(run, disc, style):
+            first = check_fire(run, disc, style)
+            if check_fire(run, disc, style) != first:
+                raise AssertionError(f"{style}: the same job run twice drew other frames")
 
         with ThreadPoolExecutor(args.jobs) as pool:
             combos = list(itertools.product(STYLES, repeat=3))
@@ -280,8 +407,12 @@ def main():
                 check_marks(frames[(style,)*3], style)
             for style in BARS:
                 check_full(frames[(style,)*3], style)
-            alone(meter_trail)
-            trail_passed = True
+            every_look("the colour of each level", check_levels)
+            every_look("the liquid rises", check_rise)
+            every_look("the red trail", check_tail)
+            every_look("the fire, the same twice", same_twice)
+            every_look("the colours on the GPU", check_levels, "gpu")
+            every_look("the fire on the GPU", check_fire, "gpu")
             for style, _ in zip(BARS, pool.map(lambda style: alone(check_empty, style), BARS)):
                 empty_passed.append(style)
             for style, _ in zip(BARS, pool.map(lambda style: alone(check_gpu, style), BARS)):
@@ -292,8 +423,8 @@ def main():
         failures.append(str(exc))
         raise
     finally:
-        trail = "passed" if trail_passed else "unverified"
-        result = (f"## Results\n{passed}/64 combinations matched. Meter trail: {trail}. "
+        meter = "".join(f"Meter, {name}: {', '.join(looks) or 'unverified'}. " for name, looks in meter_passed.items())
+        result = (f"## Results\n{passed}/64 combinations matched. {meter or 'Meter: unverified. '}"
                   f"Full, empty and nearly empty life bars: {', '.join(empty_passed) or 'unverified'}. "
                   f"The same and the fine art on the GPU at 1280x960: {', '.join(gpu_passed) or 'unverified'}. Failures: {failures}\n")
         meta = (f"\n## Run metadata\n{time.ctime(start)}, {time.time()-start:.1f} seconds, patch {args.patch}, "
