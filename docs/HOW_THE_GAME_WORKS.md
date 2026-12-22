@@ -263,7 +263,9 @@ A stage is a 3D model with a list of moving objects, set up by `stage_set` (`src
 colour and light. The fighters stand on a flat plane in that space. The camera (`scr_work`, `src/scr.c`) is an eye and
 a point it looks at, and `scr_move` runs it each frame. In its usual modes, `scr_x_normal` keeps both point fighters on
 screen and sits halfway between them once they're far apart, and `scr_y_normal` rises with whichever of the two is
-higher. That's how a super jump takes the camera up with it.
+higher. That's how a super jump takes the camera up with it. The eye goes up to `EYE_TOP` (`scr_y_limit`, `src/scr.c`),
+past the stage's top (`stage_top`, the screen's top edge with the eye at `EYE_CEILING`, `include/scr.h`), so a move that
+carries a fighter over the ceiling stays on the screen. The ceiling itself still holds flyers and the start of a move.
 
 ---
 

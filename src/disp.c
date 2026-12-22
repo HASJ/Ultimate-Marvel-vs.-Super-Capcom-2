@@ -698,6 +698,12 @@ static void stage_disp( void )
 	scr_matrix_set() ;
 	nlPushMatrix( 0 ) ;
 	nlUnitMatrix() ;
+#ifdef TARGET_DC
+	/* the training's grid ends a little over the stage's top: past it the grid goes up with the camera */
+	if( stage_no == STAGE_TRAINING && scr_work.eye[0].y > EYE_CEILING ){
+		nlTranslate( 0.0f, scr_work.eye[0].y - EYE_CEILING, 0.0f ) ;
+	}
+#endif
 	stage_fade_set() ;
 	nlObjPutUseViewMatrix( obj_stg->obj[0] ) ;
 	nlPopMatrix( 1 ) ;

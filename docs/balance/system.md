@@ -17,6 +17,10 @@ The changes this mod has made to the rules every character plays by. What one ch
 - [x] PC port: a Dash button (`F`) and a Super Jump button (`V`) of their own, not macros of the two-button shortcuts. The extra buttons of a pad can be given the same two actions
 - [x] A normal can kara cancel into a dash, air dash or super jump during startup, before it hits or is blocked. The early cancel window follows the Button Timing setting (`pl_nml_atck_kara_ok`, `src/pl_main.c`)
   - Morrigan's 6HK is the one normal without it
+- [x] The camera follows a fighter above the ceiling, so a move that rises from the top of a super jump (Strider's LP Excalibur) stays on the screen. It used to stop 700 units lower (`EYE_TOP`, `include/scr.h`; `scr_y_limit`, `src/scr.c`)
+  - The ceiling is where it was: how high a flyer goes and how high a move can start are unchanged (`stage_top`)
+  - What drops in from the screen's top edge starts from the higher edge while the camera is up there
+  - In training, the grid goes up with the camera past the ceiling (`stage_disp`, `src/disp.c`)
 - [x] No guard during an air dash. The guard is back on the frame the dash ends
 - [x] Dash momentum: a forward dash cancelled with `2` or `3` keeps its speed and slows evenly to a stop in 20 frames, through the crouch, the stand-up and the start-up of the next dash. So a wave dash (dash, `2`, dash, `2`...) moves forward on every frame (`pl_dash_slide_set`, `src/pl_act.c`)
   - [x] Cancelled with `1`, the fighter stops at once
