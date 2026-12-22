@@ -263,6 +263,7 @@ extern Uint8 unk_8C26A954[8];
 #endif
 
 extern Uint8 stage_no;		/* the stage; 8 a special one */
+#define STAGE_TRAINING	11	/* the training's own stage: its file alone has the training menu's pictures (training_menu_obj_ck, pl_sw.c) */
 extern Sint8 dbg_mode;		/* 1 while the debug switch menu is up, 4 while the model viewer runs */
 extern Uint8 unk_0C2D96A6;
 extern Sint8 sprite_keep_flag;	/* while set, sprite_init leaves the sprites as they are */

@@ -112,6 +112,14 @@ static const PAUSE_MES pause_mes[] = {
 	{ 30, 64, 78, 45, "C  <           >" },
 } ;
 
+/* whether the stage's file has the training menu's pictures: its backdrop, the native pages and the QUIT TRAINING? window
+   (src/dc/pause_*.c) are models of obj_stg by number, and only the training's own stage has them there. The random stage
+   of the light kick (stage_lk_decide, sel_decide.c) has its own models at some of the numbers and nothing at the others */
+int training_menu_obj_ck( void )
+{
+	return stage_no == STAGE_TRAINING ;
+}
+
 /* the pause's boxes: the dark screen, the window's frame and inside, the cursor */
 static NLVERTEX00 pause_vtx[4][4] = {
 	{
@@ -635,6 +643,14 @@ static void pause_menu_training( PAUSE_WORK *w, int side )
 			pause_end( w ) ;
 			break ;
 		case 1 :
+			if( !training_menu_obj_ck()
+#ifdef TRAINING_PORT_PAGE
+				&& !tr_menu_tabs()
+#endif
+				){	/* the native pages are all pictures: without them the line only sounds a no */
+				na_req( 3 ) ;
+				return ;
+			}
 			training_work.menu_on = 1 ;
 			training_work.page = 0 ;
 			training_work.cursor = 0 ;
@@ -646,7 +662,7 @@ static void pause_menu_training( PAUSE_WORK *w, int side )
 			}
 #endif
 			w->stop_keep = vs_sys_work.game_stop ;
-			vs_sys_work.game_stop = 0 ;
+			if( training_menu_obj_ck() ) vs_sys_work.game_stop = 0 ;	/* else it still darkens the held fight behind the menu (bright.c, back_color.c) */
 			break ;
 		case 2 :
 			w->dark = 0 ;
@@ -1456,10 +1472,23 @@ static void training_menu_2( TRAINING_WORK *tw, int side )
 /*==============================================================*/
 /*			Its fourth: QUIT TRAINING?							*/
 /*==============================================================*/
+/* its window on a stage without the pictures of it (pause_yn_win_set): the pause's own, as QUIT GAME? has it */
+static void training_quit_mes( int cursor )
+{
+	const PAUSE_MES *mes = &pause_mes[4] ;	/* YES and NO */
+	int i ;
+
+	STrPrint( 58, mes[-1].y, mes[-1].col, "QUIT TRAINING?" ) ;
+	for( i = 0 ; i < 2 ; i ++ ) STrPrint( mes[i].x, mes[i].y, mes[i].col, mes[i].mes ) ;
+	pause_work.cursor_mes = cursor + 4 ;
+	SysTransSet( pause_disp ) ;
+}
+
 static void training_menu_3( TRAINING_WORK *tw, int side )
 {
 	Sint8 old ;
 
+	if( !training_menu_obj_ck() ) training_quit_mes( tw->cursor2 ) ;
 	switch( tw->step[0] ){
 	case 0 :
 		tw->step[0] ++ ;
@@ -1665,6 +1694,7 @@ static void training_menu_5( TRAINING_WORK *tw, int side )
 		break ;
 	case 3 :
 		if( fade_cnt() ) return ;
+		if( tw->step[1] != MVC2_TR_CMD_RESUME && tw->step[1] != MVC2_TR_CMD_EXIT ) vs_sys_work.game_stop = 0 ;	/* the fight ends here: pause_menu_training left it set on a stage without the backdrop */
 		switch( tw->step[1] ){
 		case MVC2_TR_CMD_RESUME :	/* the fight goes on: the native resume's, and CONTINUE's */
 			tw->menu_disp = 0 ;
@@ -1694,8 +1724,10 @@ static void training_menu_5( TRAINING_WORK *tw, int side )
 			tw->cursor2 = 1 ;
 			tw->cursor3 = 0 ;
 			tw->menu_disp = 5 ;
-			pause_yn_win_set() ;
-			pause_yn_cursor_set() ;
+			if( training_menu_obj_ck() ){	/* else training_menu_3 writes it */
+				pause_yn_win_set() ;
+				pause_yn_cursor_set() ;
+			}
 			break ;
 		case MVC2_TR_CMD_DUMMY0 :
 		case MVC2_TR_CMD_DUMMY1 :
@@ -1757,7 +1789,7 @@ void pause_main( void )
 		switch( tw->menu_disp ){
 		case 0 :
 			tw->menu_disp = 1 ;
-			pause_bg_set() ;
+			if( training_menu_obj_ck() ) pause_bg_set() ;	/* else the held fight is behind it (play_move, s_play.c) */
 			tw->step[0] = tw->step[1] = 0 ;
 			break ;
 		case 1 :
