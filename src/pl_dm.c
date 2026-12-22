@@ -133,7 +133,9 @@ static void catch_em_pos_set( PLAYER_WORK *pl_w, PLAYER_WORK *em, Uint8 wall )
 	pos = &pl_w->catch_pos_tbl[em->pl_type][LO_BYTE( pl_w->cg_rival )] ;
 	if( em->disp_dir ) pl_w->pos.x = em->pos.x - pos->x * 1.6666666f ;
 	else pl_w->pos.x = em->pos.x + DOT_X( pos->x ) ;
-	if( wall ){
+	/* only a player has pl_wall_ck's fields: Jill's zombie and Felicia's helpers hold from a slot of the pool, whose
+	   end comes before them, and are not kept off the edge */
+	if( wall && pl_w->chain_no == CHAIN_PL ){
 		pl_wall_ck( pl_w ) ;
 		if( pl_w->wall_flag ){
 			em->pos.x = pl_w->pos.x ;

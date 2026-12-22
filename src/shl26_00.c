@@ -19,7 +19,7 @@ typedef struct SHL26_00_SPD {
 } SHL26_00_SPD;
 
 static SHL26_00_LOCAL_W *lw;	/* the running work's */
-static PL26_LOCAL_W *pl_lw;	/* M. Bison's */
+static PL26_LOCAL_W *pl_lw;	/* M. Bison's; not for the field's sparks, whose master is the head */
 
 static void shl26_00_main( PLAYER_WORK *ew );
 
@@ -341,7 +341,8 @@ static void shl26_00_field_head_stop( PLAYER_WORK *ew )
 {
 	ew->routine_0 = 2 ;
 	ew->routine_1 = 0 ;
-	pl_lw->field_flag = 0 ;
+	/* a spark's master is the head, which has no PL26_LOCAL_W */
+	if( !ew->sub_type ) pl_lw->field_flag = 0 ;
 	pl_char_set( ew, Char_Effect, 4 ) ;
 }
 
@@ -458,7 +459,6 @@ static void shl26_00_field_spark_stop( PLAYER_WORK *ew )
 {
 	ew->routine_0 = 2 ;
 	ew->routine_1 = 0 ;
-	pl_lw->field_flag = 0 ;
 	pl_char_set( ew, Char_Effect, 4 ) ;
 }
 

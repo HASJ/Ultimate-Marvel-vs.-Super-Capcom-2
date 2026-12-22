@@ -2419,6 +2419,8 @@ void vital_add( PLAYER_WORK *pl_w, Sint16 no )
 /****************************************************************/
 void vital_add_dmg( PLAYER_WORK *pl_w, Sint16 no )
 {
+	/* a healing item can strike a team-mate's effect, whose slot ends before the vitals */
+	if( pl_w->chain_no != CHAIN_PL ) return ;
 	if( vs_sys_w->vs_st == VS_FIGHT && pl_w->vital_new ){
 		int d = no ;
 		if( d ){
@@ -2744,6 +2746,7 @@ void vital_red_timer( void )
 /****************************************************************/
 void atck_plus_set( PLAYER_WORK *pl_w, int time, int pow )
 {
+	if( pl_w->chain_no != CHAIN_PL ) return ;	/* as in vital_add_dmg */
 	if( pl_w->atck_plus_timer = time ){
 		pl_w->atck_plus = pow ;
 		pl_w->def_plus_timer = 0 ;
@@ -2758,6 +2761,7 @@ void atck_plus_set( PLAYER_WORK *pl_w, int time, int pow )
 /****************************************************************/
 void def_plus_set( PLAYER_WORK *pl_w, int time, int pow )
 {
+	if( pl_w->chain_no != CHAIN_PL ) return ;	/* as in vital_add_dmg */
 	if( pl_w->def_plus_timer = time ){
 		pl_w->def_plus = pow ;
 		pl_w->atck_plus_timer = 0 ;
