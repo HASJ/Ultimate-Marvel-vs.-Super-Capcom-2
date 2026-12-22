@@ -65,7 +65,7 @@ Four clean-ups run on every map after its parts are laid:
 `--check` prints two lists with coordinates: patches of 14 pixels or more whose paint looks like a neighbouring part's (the usual sign of a leak), and small separate pieces of a part (specks, or real details such as an eye). `--check=5` lists patches from 5 pixels up. Patches inside an approved bust are only counted, unless `--bust` is given.
 Not every line is a fault: reflected light, blush and shared colours show up too. Each one has to be looked at.
 
-tools/look.py draws the sheets: `study NAME OUT.png` (the painting on a grid, the sprite, each slot in magenta, the palettes), `proof DIR NAME OUT.png` (the whole figure in six colours beside the sprite), `zoom DIR NAME OUT.png X,Y,W,H COLOUR` (one area: the painting on a grid, the part outlines, the parts in flat hues, one colour) and `tiles DIR NAME PREFIX COLOUR` (the whole figure in overlapping zooms).
+tools/look.py draws the sheets: `study NAME OUT.png` (the painting on a grid, the sprite, each slot in magenta, the palettes), `proof DIR NAME OUT.png` (the whole figure in six colours beside the sprite), `zoom DIR NAME OUT.png X,Y,W,H COLOUR` (one area: the painting on a grid, the part outlines, the parts in flat hues, one colour; more `OUT.png X,Y,W,H COLOUR` groups draw more areas in the same run) and `tiles DIR NAME PREFIX COLOUR` (the whole figure in overlapping zooms). At most two runs draw at the same time on the PC, so agents working side by side take turns.
 
 `node preview.mjs full|v2 SCRATCH` writes preview.html in that folder, a viewer of every fighter built so far: the painting and the six colours beside the sprite, the bust alone, palette editing and PNG export. It is not kept in Git.
 

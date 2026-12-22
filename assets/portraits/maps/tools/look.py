@@ -1,9 +1,11 @@
 # Sheets for checking a full-art map (format.md, "Full-art maps"). full.mjs writes the layers first.
 #   look.py study NAME OUT.png                 the painting on a grid, the idle sprite, its slots, the palettes
 #   look.py proof full|v2 NAME OUT.png         painting, parts and the whole figure in six colours with the sprite
-#   look.py zoom  full|v2 NAME OUT.png X,Y,W,H [COLOUR]   one area: painting on a grid, part outlines, one colour
+#   look.py zoom  full|v2 NAME OUT.png X,Y,W,H [COLOUR] [OUT.png X,Y,W,H [COLOUR]]...
+#                                              each area: painting on a grid, part outlines, one colour
 #   look.py tiles full|v2 NAME OUTPREFIX [COLOUR]         the whole figure in overlapping zooms, one file each
-import sys, os, json, re, struct, subprocess, colorsys
+# Several agents draw at the same time, so two run at a time on the PC.
+import sys, os, json, re, struct, subprocess, colorsys, msvcrt, time
 from PIL import Image, ImageDraw
 
 MAPS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -15,6 +17,21 @@ HUES = [(255, 60, 60), (60, 180, 255), (255, 225, 40), (80, 235, 80), (255, 80, 
         (215, 200, 150), (0, 140, 100), (150, 30, 80), (150, 210, 255)]
 # more hues for maps with more parts, a golden angle apart in three strengths
 HUES += [tuple(round(255 * v) for v in colorsys.hsv_to_rgb(n * .618 % 1, (1, .55, .8)[n % 3], (1, .9, .6)[n % 3])) for n in range(110)]
+
+
+# Wait for one of two places, half a minute at most; the lock goes when the program ends
+def queue():
+    end = time.time() + 30
+    while time.time() < end:
+        for n in range(2):
+            f = open('%s/look-%d.lock' % (SCR, n), 'a+b')
+            f.seek(0)
+            try:
+                msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+                return f
+            except OSError:
+                f.close()
+        time.sleep(.2)
 
 
 def layers(d, name):
@@ -112,13 +129,13 @@ def zoom(d, name, out, area, colour=None, data=None):
     box = (X, Y, X + w, Y + h)
     f = min(840 / w, 900 / h, 10)
     size = (round(w * f), round(h * f))
-    art = on(src).crop(box).resize(size, Image.LANCZOS)
+    src, lab = src.crop(box), lab.crop(box)
+    art = on(src).resize(size, Image.LANCZOS)
     a = art.copy()
     grid(a, x, y, f, 10 if w <= 170 else 20 if w <= 340 else 50)
     b = art.copy()
     dr = ImageDraw.Draw(b)
-    L = lab.crop(box)
-    px = L.load()
+    px = lab.load()
     for j in range(h):
         for i in range(w):
             v = px[i, j]
@@ -131,9 +148,9 @@ def zoom(d, name, out, area, colour=None, data=None):
                     dx, dy = (1, 0) if seg[0] == seg[2] else (0, 1)
                     dr.line([q[0] - dx, q[1] - dy, q[2] - dx, q[3] - dy], fill=HUES[(v - 1) % len(HUES)], width=2)
                     dr.line([q[0] + dx, q[1] + dy, q[2] + dx, q[3] + dy], fill=HUES[(u - 1) % len(HUES)], width=2)
-    c = parts_view(src, lab).crop(box).resize(size, Image.NEAREST if f >= 3 else Image.LANCZOS)
+    c = parts_view(src, lab).resize(size, Image.NEAREST if f >= 3 else Image.LANCZOS)
     legend(ImageDraw.Draw(c), m, 4, 4)
-    e = on(six[(colour or 1) - 1]).crop(box).resize(size, Image.LANCZOS)
+    e = on(six[(colour or 1) - 1].crop(box)).resize(size, Image.LANCZOS)
     ImageDraw.Draw(e).text((4, 4), 'colour %d' % (colour or 1), fill=(255, 255, 255), stroke_width=2, stroke_fill=(0, 0, 0))
     wide = size[0] * 4 + 24 <= 2560
     panels = [a, b, c, e]
@@ -232,11 +249,15 @@ def study(name, out):
 
 
 cmd, arg = sys.argv[1], sys.argv[2:]
+turn = queue()
 if cmd == 'study':
     study(*arg)
 elif cmd == 'proof':
     proof(*arg)
 elif cmd == 'zoom':
-    zoom(arg[0], arg[1], arg[2], [int(v) for v in arg[3].split(',')], int(arg[4]) if len(arg) > 4 else None)
+    data, rest = layers(arg[0], arg[1]), arg[2:]
+    while rest:
+        out, area = rest.pop(0), [int(v) for v in rest.pop(0).split(',')]
+        zoom(arg[0], arg[1], out, area, int(rest.pop(0)) if rest and rest[0].isdigit() else None, data)
 elif cmd == 'tiles':
     tiles(arg[0], arg[1], arg[2], int(arg[3]) if len(arg) > 3 else None)
