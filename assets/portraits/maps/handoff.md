@@ -27,7 +27,7 @@ The supervisor then looks at each map (six-colour proof, and the places that cha
 Faults inside the approved busts are corrected in the V2 copies only, with tight `redo` polygons.
 Cyclops' forehead stays as the user approved it: the gold between the hair spikes is shaded skin, not hair.
 Three V2 corrections change the look of a bust the user called perfect, and the user has to be told: Captain Commando's forehead is skin (it was hair yellow), and Morrigan's heart and raised hand are skin (the heart was white, the hand the glove's colour). The sprites show skin in all three places. To undo one, delete its `redo` polygon in the V2 JSON.
-The workflow script is `portrait-v2-review-2.js` in the session's `workflows/scripts` folder (session 91804b16-e94c-45cd-a030-7fb0c6e8ee34); its args are `[[name, "draft"|"approved"|"protected"], ...]`, and a third element with a list of faults runs only the fix.
+The workflow script is `portrait-v2-review-3.js` in the session's `workflows/scripts` folder (session 91804b16-e94c-45cd-a030-7fb0c6e8ee34); its args are `[[name, "draft"|"approved"|"protected"], ...]`, and a third element with a list of faults runs only the fix.
 The V2 LUTs are 35 MB compressed, so they are committed once, when the user has approved the maps; until then `node full.mjs SCRATCH v2 NAME` rebuilds them.
 
 ## Checklist
