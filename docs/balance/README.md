@@ -10,7 +10,9 @@ The mod's balance notes: one file for the battle system and one for each charact
 - [system.md](system.md): the rules every character plays by
 - Capcom
   - [Akuma](capcom/akuma.md)
+  - [Amingo](capcom/amingo.md)
   - [Captain Commando](capcom/captain-commando.md)
+  - [Felicia](capcom/felicia.md)
   - [Hayato](capcom/hayato.md)
   - [Jill](capcom/jill.md)
   - [Ken](capcom/ken.md)
@@ -18,8 +20,11 @@ The mod's balance notes: one file for the battle system and one for each charact
   - [Morrigan](capcom/morrigan.md)
   - [Ruby Heart](capcom/ruby-heart.md)
   - [Ryu](capcom/ryu.md)
+  - [Servbot](capcom/servbot.md)
+  - [SonSon](capcom/sonson.md)
   - [Strider Hiryu](capcom/strider-hiryu.md)
 - Marvel
+  - [Gambit](marvel/gambit.md)
   - [Juggernaut](marvel/juggernaut.md)
   - [Magneto](marvel/magneto.md)
   - [Rogue](marvel/rogue.md)

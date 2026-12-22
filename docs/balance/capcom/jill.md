@@ -11,6 +11,8 @@
       - [] Except for human zombies
   - [] Crow causes a hard knockdown against airborne enemies on hit
   - [] Fire zombie is unblockable against airborne enemies
+  - [x] `214LK`: the zombie holding someone stops at the screen's edges and takes the one held with it, as a fighter's throw does (`catch_em_pos_set`, `src/pl_dm.c`)
+    - Before, they could stand partly off the screen
 - [] Grenade Launcher
   - [] Faster projectiles
   - [] Goes the full distance without needing to hold the button

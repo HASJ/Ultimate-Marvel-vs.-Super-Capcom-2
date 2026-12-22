@@ -15,7 +15,7 @@
     - A 5HP hit on a grounded opponent holds them 27 frames longer: at its tip, 5HP cancelled into `236HK` combos with exactly 2 frames to spare (26 frames gives 1). The slower `236LK` does not combo from the tip
     - [x] Only when 5HP is the first normal of her ground chain. A 5HP she chained into from another normal gives the ordinary hit stun
       - `j.HK`, land, `5HP`: extended. `j.HK`, land, `2LK`, `5HP`: ordinary. The combo's hit count does not matter
-      - The attacker's `nml_chained` (`include/pl_work.h`) is written as each normal starts (`pl_nml_atck_ck`, `src/pl_act.c`): 1 when it was cancelled into from another normal
+      - The attacker's `nml_chained` (`include/pl_work.h`) is written as each normal starts (`pl_nml_atck_ck`, `src/pl_act.c`): 1 when it was cancelled into from another normal. Her Mirror Image double goes by hers (`atck_chained_ck`, `src/pl_dmg.c`)
       - With the ordinary stun, `2LK`, `5HP`, `236HP` combos against the wall with 1 frame to spare and misses by 5 frames in the middle of the screen; `2LK`, `2MK`, `5HP`, `236HP` misses by 5 frames at the wall and 11 in the middle. Each chained normal pushes the opponent further, and the shot has further to fly
     - Hit data has no hit stun number (the stun is the length of the victim's damage animation), so a hit row's first spare byte is now `stun_add` (`include/pl_data.h`): the frames a grounded victim's damage animation is held on its last frame (`dm_zuri`, `src/pl_dmg.c`; `dm_zuri_move`, `src/pl_dm.c`). It is 0 on every other row of every character. Blocks, air hits, throws and chained normals do not read it
     - The move editor shows it as "Extra Hit Stun"

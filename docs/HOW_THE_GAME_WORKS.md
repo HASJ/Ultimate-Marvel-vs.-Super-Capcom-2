@@ -1048,7 +1048,7 @@ each fighter that got hit, and that's where the game decides what the hit does.
 A shot ends at its first contact with another shot unless its routine calls `shot_clash_absorb_n` (`src/hit.c`; `shot_clash_absorb` is the call for
 one) before it reads `hit_flag` and `hit_box_no`. The call takes the collision with another work of the pool (a shot or an object, never a
 fighter, a guard or armour) and clears both flags, so the shot flies on and can hit again, for each of up to `max` different works. It keeps
-the count and the pool slot and `ef_no` of the last work it took in `unk_1c4`, and the ones before it in its own `tlocal`, and `hit_ck_side`
+the count and the pool slot and `ef_no` of the last work it took in `unk_1c4`, and the ones before it in its own `clash_key`, and `hit_ck_side`
 does not test those pairs again (`shot_clash_done`, `src/hit.c`), so a shot that overlaps one for many frames is one collision. A work beyond
 `max` ends the shot as before. With `grow` the call also makes the shot's hit on a fighter 50% of its damage stronger for each work taken
 (`shot_clash_dmg_mul`, `src/hit.c`, used by `dm_calc`, `src/pl_dmg.c`). Morrigan's Soul Fist (`shl03_00_clash`, `src/shl03_00.c`) and
@@ -1880,6 +1880,11 @@ their rules set, and come back to the ring when it ends.
   `training_restart`, the native QUIT TRAINING? window, who plays the dummy) and whether a character is on either
   team, which is how the `CHARACTERS` tab lists only the states of the fighters in the fight. So both menus read
   and set the same values.
+  The menu's own pictures (the backdrop, the native pages and the QUIT TRAINING? window) are models of the stage's
+  file, taken from `obj_stg` by number, and only the training's own stage (`STAGE_TRAINING`, `include/work.h`) has them
+  (`training_menu_obj_ck`, `src/pl_sw.c`). On the light kick's random stage (`stage_lk_decide`, `src/sel_decide.c`) the held
+  fight stays on the screen behind the port's page (`play_move`, `src/s_play.c`), QUIT TRAINING? is written in the pause's own
+  window (`training_quit_mes`, `src/pl_sw.c`), and a build that gives no tabs does not open the menu there.
   The PC port keeps these settings between sessions: the host writes each change of the pause pages to `mvc2.cfg`
   (`tr_*`, read through the training API's `get_settings`) and hands them to the game through `set_saved` (ABI 11);
   `training_init` starts a training session from them, never a versus or network game, and a canonical boot clears

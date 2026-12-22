@@ -7,7 +7,7 @@ extern void clash_mark_set( PLAYER_WORK *pl_w, PLAYER_WORK *em );
 extern void pl_damage_mirror( PLAYER_WORK *dm_w, PLAYER_WORK *at_w );	/* pl_dmg.c */
 
 /* a hit of Morrigan's Mirror Image double's body: damage only (pl_damage_mirror) */
-#define MIRROR_BODY_HIT( at_w, dm_w )	( ( at_w )->mirror_mark == MIRROR_MARK_BODY && !ABYSS_CK( dm_w ) )
+#define MIRROR_BODY_HIT( at_w, dm_w )	( ( at_w )->mirror_mark == MIRROR_MARK_BODY && ( ( dm_w )->chain_no != CHAIN_PL || !ABYSS_CK( dm_w ) ) )
 
 /* attacks (atck_flag) against works (dm_flag) by their kinds: 1 where they never meet */
 static const Uint8 hit_ng_tbl[4][4] = {
@@ -61,10 +61,10 @@ static void hit_ck_all( void )
 /*			clears when the shot is made, how many it has		*/
 /*			taken (SHOT_CLASH_N) and the last one: the			*/
 /*			projectile's slot in the pool and its ef_no			*/
-/*			(SHOT_CLASH_KEY). The ones before it are in the		*/
-/*			shot's tlocal, one word each (only a shot that		*/
-/*			takes more than one has them, so the shot must		*/
-/*			not use tlocal[0 .. count - 2] for anything else)	*/
+/*			(SHOT_CLASH_KEY). The ones before it are in its		*/
+/*			clash_key, one word each. Not in tlocal: a shot is	*/
+/*			a work of the pool, WORK_SIZE long, and a player's	*/
+/*			fields from act_st on are past its end				*/
 /*==============================================================*/
 #define SHOT_CLASH_KEY		0x00ffffff
 #define SHOT_CLASH_N_ONE	0x01000000	/* the count, in bits 24 to 27 (0x01000000 is one, what a Soul Fist's one taken was) */
@@ -72,7 +72,7 @@ static void hit_ck_all( void )
 #define SHOT_CLASH_BODY		0x10000000	/* the shot has struck a fighter (hit_set): it ends as it always did */
 #define SHOT_CLASH_GROW		0x20000000	/* each projectile taken adds SHOT_CLASH_GROW_PCT percent of the hit's damage (shot_clash_dmg_mul) */
 #define SHOT_CLASH_GROW_PCT	50
-#define SHOT_CLASH_MAX		8	/* the keys of the ones before the last: tlocal[0 .. 6] */
+#define SHOT_CLASH_MAX		7	/* the keys of the ones before the last: clash_key[0 .. 5] */
 
 static int shot_clash_n( Sint32 st )
 {
@@ -96,7 +96,7 @@ static int shot_clash_has( const PLAYER_WORK *w, Sint32 key )
 	if( !n ) return 0 ;
 	if( ( w->unk_1c4 & SHOT_CLASH_KEY ) == key ) return 1 ;
 	for( i = 0 ; i < n - 1 && i < SHOT_CLASH_MAX - 1 ; i ++ ){
-		if( ( ( Sint32 )w->tlocal[i] & SHOT_CLASH_KEY ) == key ) return 1 ;
+		if( ( w->clash_key[i] & SHOT_CLASH_KEY ) == key ) return 1 ;
 	}
 	return 0 ;
 }
@@ -164,8 +164,8 @@ int shot_clash_absorb_n( PLAYER_WORK *ew, int max, int grow )
 		if( taken + added >= max ) return 0 ;	/* one more than it can take: the shot ends as it always did */
 		add[added ++] = key ;
 	}
-	for( i = 0 ; i < added ; i ++ ){	/* the last one goes to tlocal, the new one takes its place in unk_1c4 */
-		if( taken ) ew->tlocal[taken - 1] = st & SHOT_CLASH_KEY ;
+	for( i = 0 ; i < added ; i ++ ){	/* the last one goes to clash_key, the new one takes its place in unk_1c4 */
+		if( taken ) ew->clash_key[taken - 1] = st & SHOT_CLASH_KEY ;
 		taken ++ ;
 		st = ( st & ~( SHOT_CLASH_N_MASK | SHOT_CLASH_KEY ) ) | ( taken * SHOT_CLASH_N_ONE ) | add[i] ;
 	}
@@ -195,6 +195,8 @@ static void hit_ck_side( int side )
 		at = ( at & HIT_KIND_MASK ) >> 1 ;
 		for( j = hit_work_cnt[side ^ 1] - 1 ; j >= 0 ; j -- ){
 			dm_w = hit_work_w[side ^ 1][j] ;
+			/* a partner's item meets fighters only: an effect with a body box would take it, and no one would get it */
+			if( ( at_w->atck_flag & HIT_TOUCH ) && ( at_w->atck_flag & HIT_KIND_MASK ) == HIT_PL_ONLY && dm_w->chain_no != CHAIN_PL ) continue ;
 			if( !dm_w->hit_box_no && ( dm = dm_w->dm_flag ) ){
 				dm = ( dm & HIT_KIND_MASK ) >> 1 ;
 				if( !hit_ng_tbl[at][dm] && !shot_clash_done( at_w, dm_w ) && !shot_clash_done( dm_w, at_w ) ) hit_ck_work( at_w, dm_w ) ;

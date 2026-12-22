@@ -31,7 +31,7 @@ for (let i = 0; i < 256; i++) {
 }
 
 // OKLab of every pixel, as three planes
-function oklab(src, size) {
+export function oklab(src, size) {
   const L = new Float32Array(size), A = new Float32Array(size), B = new Float32Array(size);
   for (let i = 0; i < size; i++) {
     const r = lin[src[4 * i]], g = lin[src[4 * i + 1]], b = lin[src[4 * i + 2]];
@@ -153,7 +153,7 @@ export function tone(src, i, [r, g, b, peak = 0]) {
 
 // A part's tone weights: the direction its colours vary most along (their first principal
 // component), so a red part is measured mostly by its red channel and a green one by its green
-function weightsOf(src, idx) {
+export function weightsOf(src, idx) {
   let n = 0;
   const m = [0, 0, 0];
   for (const i of idx) { for (let k = 0; k < 3; k++) m[k] += src[4 * i + k]; n++; }
@@ -178,7 +178,7 @@ function weightsOf(src, idx) {
 // A part's curve: [tone, slot, tone, slot, ...]. The ink slot sits at the darkest few percent;
 // the ramp's slots, dark to light, share the rest in the proportions the idle sprite uses them
 // (each at least a twentieth).
-function curveOf(values, part, counts) {
+export function curveOf(values, part, counts) {
   const v = Float32Array.from(values).sort();
   const q = p => v[Math.min(v.length - 1, Math.max(0, Math.floor(p * (v.length - 1))))];
   const ramp = part.ramp;

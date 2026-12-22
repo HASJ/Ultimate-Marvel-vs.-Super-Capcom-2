@@ -1,6 +1,7 @@
 # Ruby Heart
 
 - [] Gamma assist
+  - [x] The power-up meets fighters only: a team-mate's effect with a body no longer takes it (`hit_ck_side`, `src/hit.c`)
   - [] Make it buff the characteristic that the active character lacks the most, which can be buffed up to three times and lasts 10 seconds but the timer does not restart once the buff reaches level 3, having to start at level 0 once its timer is up
     - [] Speed boost
       - Zangief, Hulk, Juggernaut, Colossus and other slow chars
@@ -16,3 +17,5 @@
       - Level 3 = +40% damage
 - [] Beta assist
   - [] Make it function more consistently in the corner
+- Pare-tonn're
+  - [x] A hit on an object always sets the ship drifting on, as a hit on a point fighter does: before, it depended on what was in memory near the object (`ef_paretonnre_atck_hit`, `src/shl13_00.c`)

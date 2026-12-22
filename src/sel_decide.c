@@ -66,7 +66,7 @@ static void mode_stage_no_set( void )
 
 	if( Sys->home_mode == HOME_VERSUS ) return ;
 	if( Sys->home_mode == HOME_TRAINING ){
-		stage_no = 11 ;
+		stage_no = STAGE_TRAINING ;
 		return ;
 	}
 	if( Sys->home_mode == HOME_NETWORK ){
