@@ -107,7 +107,14 @@ The changes this mod has made to the rules every character plays by. What one ch
       - [x] Until the control it cannot attack, use specials, throw or call partners. It may block, jump and super jump, which end the run
       - [x] The camera stays on the old point while the partner runs in
     - [x] The old point finishes its hyper combo as a non-point, then stays on the screen vulnerable for 2 seconds after reaching neutral and leaves, locked out for 2 more seconds, as after an active tag (`change_super_tag`, `src/pl_tag.c`). If its move has a second flash, that one stops the fight for its whole length too, though the fighter is no longer the point (`game_stop_ck`, `src/all_move.c`). It cannot be actively tagged back in the same combo, except by the one Delayed Assist Tag return the super tag opens, as an active tag does (`change_super_tag`, `src/pl_tag.c`). The combo count goes on with the new point
-    - [x] It does not use up the counter tag's once-a-match allowance for the partner and does not start the counter tag's wait. The entry spark is the active tag's blue
+    - [x] It does not use up the counter tag's once-a-match allowance for the partner and does not start the counter tag's wait. The entry spark is the active tag's blue, or gold in a Gold Tag
+    - [x] Gold Tag: a super tag out of a hyper combo whose assist button is pressed in one of the first two frames after the hyper combo's flash costs 50% instead of 100%, and its spark is gold (`gold_tag_ck`, `GOLD_TAG_COST`, `GOLD_TAG_FRAMES`, `src/pl_tag.c`)
+      - [x] The two frames are the first two displayed frames in which play goes on. The extra game step that turbo runs in some frames reads no pad and does not count as a frame, so the window is as long at every speed
+      - [x] It has to be a press of that frame, never a kept one: an assist button pressed before the flash or during it makes an ordinary super tag (100%, blue), so mashing through the flash gives no Gold Tag, even when the gauge did not pay the ordinary one (`gold_tag_lost`, `src/pl_tag.c`). A button held down through the flash is no press. From the third frame on the super tag is an ordinary one
+      - [x] With the hyper combo paid, half a bar is enough for a Gold Tag and not for an ordinary super tag (`super_tag_ok`, `src/pl_tag.c`)
+      - [x] Not out of a snapback, whose flash opens no window (`pl_gold_tag_set` is called for the hyper combos' flashes alone, `src/pl_sub.c`). In a hyper combo with two flashes each one opens a window
+      - [x] In a delayed hyper combo the window follows the delayed one's own flash. But the partner it replaced is still leaving the screen for about 20 frames then, and no super tag is possible until it has left, so out of a delayed hyper combo only an ordinary super tag can be done (`super_tag_ok`, `src/pl_tag.c`)
+      - [x] Everything else is the super tag's: a dead partner's button calls the other partner, the freeze, the run, the portrait, the return and the lockouts. Active tags, Delayed Assist Tags, counter tags and team hyper combos have no Gold Tag
 
 ## Counter-tag
 

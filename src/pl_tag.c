@@ -35,12 +35,15 @@ static struct {
 	Uint8 point ;	/* work_no of the fighter who requested it */
 	Uint8 flash ;	/* the request waits for the point's hyper combo: 1 for the end of its flash, 2 for the flash to come */
 	Uint8 super ;	/* the request is a super tag (the partner is off the screen), not an active tag */
+	Uint8 gold ;	/* the super tag is a Gold Tag */
 } active_tag_req[2] ;
 static struct {
 	Uint8 point ;	/* work_no of the assist that took point, plus 1 (0 when no return is available) */
 	Uint8 partner ;	/* work_no of the previous point that can take control back */
 } active_tag_return[2] ;
 static Uint8 hyper_flash_wait[6] ;	/* per work_no: a hyper combo or a snapback has begun and its flash may still come within this many frames of play; 0 once it came, or in no such move */
+static Uint8 gold_tag_left[6] ;	/* per work_no: frames left in which an assist press makes a Gold Tag; set with a hyper combo's flash, counted once play goes on */
+static Uint8 gold_tag_lost[6] ;	/* per work_no: an assist button was pressed in this hyper combo before its flash was over, so it gives no Gold Tag */
 enum { ACTIVE_TAG_NONE, ACTIVE_TAG_OUT, ACTIVE_TAG_DELAYED_OUT } ;
 Uint8 active_tag_out_pending[6] ;	/* one of the above states, by work_no */
 Uint8 was_actively_tagged_out[6] ;	/* set on work_no until combo and lockout/on-screen end */
@@ -70,6 +73,9 @@ static Uint16 counter_tag_keys_kept[2] ;	/* per side: buttons pressed during the
 #define ACTIVE_TAG_SPARK_COL	0.1f, 0.3f, 1.0f	/* the active tag's spark: blue */
 #define ACTIVE_TAG_COST	72	/* half a bar of gauge */
 #define SUPER_TAG_COST	144	/* a whole bar of gauge */
+#define GOLD_TAG_COST	72	/* a Gold Tag's: half a super tag's */
+#define GOLD_TAG_SPARK_COL	1.0f, 0.38f, 0.0f	/* its spark: gold (some of the star's rays are green themselves: more green here would show them) */
+#define GOLD_TAG_FRAMES	2	/* the displayed frames after the hyper combo's flash in which the press makes one */
 #define SUPER_TAG_EDGE_X	0.0f	/* dots beyond the screen edge the super tag's partner starts running from (0: at the edge) */
 #define SUPER_TAG_RUN_SPEED	2.0f	/* the super tag's partner runs at this many times its walking speed */
 #define ACTIVE_TAG_LINGER	120	/* frames after reaching neutral */
@@ -107,6 +113,8 @@ void pl_tag_pre_fight_clear( void )
 	memset( active_tag_req, 0, sizeof( active_tag_req ) ) ;
 	memset( active_tag_return, 0, sizeof( active_tag_return ) ) ;
 	memset( hyper_flash_wait, 0, sizeof( hyper_flash_wait ) ) ;
+	memset( gold_tag_left, 0, sizeof( gold_tag_left ) ) ;
+	memset( gold_tag_lost, 0, sizeof( gold_tag_lost ) ) ;
 	counter_tag_req[0] = counter_tag_req[1] = 0 ;
 	counter_tag_pos_req[0] = counter_tag_pos_req[1] = 0 ;
 	counter_tag_freeze = 0 ;
@@ -470,10 +478,14 @@ void pl_hyper_flash_move_start( const PLAYER_WORK *pl_w, Uint8 act )
 	Uint8 side = pl_w->pl_no ;
 
 	hyper_flash_wait[pl_w->work_no] = act == N_SUPER ? HYPER_FLASH_WAIT : 0 ;
+	gold_tag_left[pl_w->work_no] = 0 ;
+	/* a delayed hyper combo's flash begins before its move does: a press in it counts */
+	if( act != N_SUPER || pl_w->team_type != 6 ) gold_tag_lost[pl_w->work_no] = 0 ;
 	if( act == N_SUPER && active_tag_req[side].flash && active_tag_req[side].point == pl_w->work_no ){
 		active_tag_req[side].slot = 0 ;
 		active_tag_req[side].flash = 0 ;
 		active_tag_req[side].super = 0 ;
+		active_tag_req[side].gold = 0 ;
 	}
 }
 
@@ -484,6 +496,23 @@ void pl_hyper_flash_move_start( const PLAYER_WORK *pl_w, Uint8 act )
 void pl_hyper_flash_came( const PLAYER_WORK *pl_w )
 {
 	hyper_flash_wait[pl_w->work_no] = 0 ;
+}
+
+/****************************************************************/
+/*			pl_w's hyper combo flashes: an assist button pressed	*/
+/*			in the first frames after it makes a Gold Tag			*/
+/****************************************************************/
+void pl_gold_tag_set( const PLAYER_WORK *pl_w )
+{
+	gold_tag_left[pl_w->work_no] = GOLD_TAG_FRAMES ;
+}
+
+/* Whether the assist button just pressed makes a Gold Tag. Only a press of this frame counts, not a button still down
+   from the flash. Turbo's extra step reads no pad (speed_flag), so it is no frame of its own. */
+static int gold_tag_ck( const PLAYER_WORK *pl_w )
+{
+	return gold_tag_left[pl_w->work_no] && !gold_tag_lost[pl_w->work_no] && !vs_sys_work.speed_flag
+	 && !vs_sys_work.game_stop && ( pl_w->pad_sw.on & KEY_ASSIST ) ;
 }
 
 /* The moves that run as a hyper combo (act_st N_SUPER) and are none: they cost nothing and never flash. */
@@ -512,8 +541,9 @@ static int hyper_flash_coming_ck( const PLAYER_WORK *pl_w )
 /* Whether the point, in a hyper combo of its own, may hand the control to partner nw, who is off the screen: the
    super tag. The point is free as for an active tag, and not in a team hyper combo. The partner is alive, not
    waiting out an assist's or a tag's lockout, not called already, and not leaving or tagged out in the combo. A
-   partner already on the screen as an assist is an active tag's (active_tag_kind), not this. */
-static int super_tag_ok( const PLAYER_WORK *pl_w, const PLAYER_WORK *nw )
+   partner already on the screen as an assist is an active tag's (active_tag_kind), not this. cost: the gauge it
+   takes, SUPER_TAG_COST or GOLD_TAG_COST. */
+static int super_tag_ok( const PLAYER_WORK *pl_w, const PLAYER_WORK *nw, int cost )
 {
 	Uint8 side = pl_w->pl_no ;
 	const PLAYER_WORK *other_w ;
@@ -526,7 +556,7 @@ static int super_tag_ok( const PLAYER_WORK *pl_w, const PLAYER_WORK *nw )
 	 || counter_tag_out_pending[nw->work_no] || active_tag_out_pending[nw->work_no] || active_tag_no_retag[nw->work_no] ) return 0 ;
 	other_w = vs_sys_work.team_w[side][nw->team_no ^ 3] ;
 	if( other_w->be_flag && other_w->team_type != 8 ) return 0 ;
-	return *pl_w->gauge_level * 144 + *pl_w->gauge >= SUPER_TAG_COST ;
+	return *pl_w->gauge_level * 144 + *pl_w->gauge >= cost ;
 }
 
 /* The super tag asked for with the buttons just pressed (an assist button, not both: that is the team hyper combo's):
@@ -536,6 +566,7 @@ static int super_tag_ok( const PLAYER_WORK *pl_w, const PLAYER_WORK *nw )
 static int super_tag_press( const PLAYER_WORK *pl_w, Uint16 pressed, int flash )
 {
 	Uint8 side = pl_w->pl_no, idx ;
+	int gold = !flash && gold_tag_ck( pl_w ) ;
 
 	pressed &= KEY_ASSIST ;
 	if( !pressed || pressed == KEY_ASSIST || active_tag_req[side].slot ) return 0 ;
@@ -544,10 +575,11 @@ static int super_tag_press( const PLAYER_WORK *pl_w, Uint16 pressed, int flash )
 		Uint16 buttons = idx == 1 ? KEY_A1 : KEY_A2 ;
 
 		if( !other_w->vital_new && !other_w->be_flag ) buttons = KEY_ASSIST ;	/* a dead partner's button calls the other */
-		if( !( pressed & buttons ) || !super_tag_ok( pl_w, nw ) ) continue ;
+		if( !( pressed & buttons ) || !super_tag_ok( pl_w, nw, gold ? GOLD_TAG_COST : SUPER_TAG_COST ) ) continue ;
 		active_tag_req[side].slot = idx ;
 		active_tag_req[side].point = pl_w->work_no ;
 		active_tag_req[side].super = 1 ;
+		active_tag_req[side].gold = gold ;
 		active_tag_req[side].flash = flash ;
 		return 1 ;
 	}
@@ -559,6 +591,7 @@ static int super_tag_press( const PLAYER_WORK *pl_w, Uint16 pressed, int flash )
 Uint8 pl_super_tag_ck( PLAYER_WORK *pl_w )
 {
 	if( pl_w->team_no || pl_w->cpu_flag || pl_w->act_st != N_SUPER ) return 0 ;
+	if( hyper_flash_wait[pl_w->work_no] && ( pl_w->pad_sw.on & KEY_ASSIST ) ) gold_tag_lost[pl_w->work_no] = 1 ;	/* before the flash */
 	return super_tag_press( pl_w, pl_w->pl_now_lvbt, 0 ) ;
 }
 
@@ -568,6 +601,7 @@ void pl_active_tag_flash_input( const PLAYER_WORK *pl_w )
 	const PLAYER_WORK *nw, *other_w ;
 	Uint16 buttons ;
 
+	if( pl_w->pad_sw.on & KEY_ASSIST ) gold_tag_lost[pl_w->work_no] = 1 ;
 	if( pl_w->act_st != N_SUPER || vs_sys_work.vs_st != VS_FIGHT
 	 || ( vs_sys_work.ctrl_flag & ( CTRL_NO_INPUT | CTRL_READY ) )
 	 || ( vs_sys_work.team_hyper_flag & ( 1 << side ) ) || active_tag_req[side].slot
@@ -836,9 +870,10 @@ static void tag_partner_enter( PLAYER_WORK *pl_w, PLAYER_WORK *nw, Uint8 pos_kin
 /*			Super tag: the point, in a hyper combo, hands the	*/
 /*			control to a partner who is off the screen, and		*/
 /*			finishes the hyper combo as an active tag's old		*/
-/*			point does. The partner runs in from the edge		*/
+/*			point does. The partner runs in from the edge.		*/
+/*			gold: a Gold Tag, for half the gauge				*/
 /*==============================================================*/
-static void change_super_tag( PLAYER_WORK *pl_w, Uint8 idx )
+static void change_super_tag( PLAYER_WORK *pl_w, Uint8 idx, int gold )
 {
 	Uint8 pl_no = pl_w->pl_no ;
 	Uint8 other_idx = idx ^ 3 ;
@@ -846,10 +881,11 @@ static void change_super_tag( PLAYER_WORK *pl_w, Uint8 idx )
 	PLAYER_WORK *other_w = vs_sys_work.team_w[pl_no][other_idx] ;
 	VEC3 pos ;
 	Sint8 partner_cnt ;
+	int cost = gold ? GOLD_TAG_COST : SUPER_TAG_COST ;
 
-	if( !super_tag_ok( pl_w, nw ) || !pl_gauge_pay( pl_w, SUPER_TAG_COST ) ) return ;
+	if( !super_tag_ok( pl_w, nw, cost ) || !pl_gauge_pay( pl_w, cost ) ) return ;
 #ifdef HOST_PORT
-	counter_tag_trace( "super", pl_w ) ;
+	counter_tag_trace( gold ? "super gold=1 cost=72" : "super gold=0 cost=144", pl_w ) ;
 #endif
 	tag_freeze_set( SUPER_TAG_FREEZE, 0 ) ;
 
@@ -916,7 +952,8 @@ static void change_super_tag( PLAYER_WORK *pl_w, Uint8 idx )
 	pos.x = nw->pos.x ;
 	pos.y = nw->pos.y + DOT_Y( 50.0f ) ;
 	pos.z = nw->pos.z ;
-	clash_ef_set_col( &pos, nw->disp_dir, ACTIVE_TAG_SPARK_COL ) ;
+	if( gold ) clash_ef_set_col( &pos, nw->disp_dir, GOLD_TAG_SPARK_COL ) ;
+	else clash_ef_set_col( &pos, nw->disp_dir, ACTIVE_TAG_SPARK_COL ) ;
 	pl_se_req( nw, 63 ) ;
 }
 
@@ -933,6 +970,7 @@ void pl_active_tag_apply( PLAYER_WORK *pl_w )
 	}
 	coming = hyper_flash_coming_ck( pl_w ) ;
 	if( hyper_flash_wait[pl_w->work_no] && !vs_sys_work.game_stop && !pl_w->hit_stop ) hyper_flash_wait[pl_w->work_no] -- ;
+	if( gold_tag_left[pl_w->work_no] && !vs_sys_work.game_stop && !vs_sys_work.speed_flag ) gold_tag_left[pl_w->work_no] -- ;
 	if( slot && active_tag_req[side].point == pl_w->work_no ){
 		/* A tag pressed before the flash of the point's move, on the frame it starts or during it is kept until the
 		   flash is over: the move has then been paid for, and the flash has been the point's. */
@@ -943,13 +981,14 @@ void pl_active_tag_apply( PLAYER_WORK *pl_w )
 		}
 		/* the move ended before its flash (a hit): the tag is not carried over to what follows */
 		if( active_tag_req[side].flash == 2 && ( pl_w->act_st != N_SUPER || pl_w->routine_1 != PL_NORM ) ) ;
-		else if( active_tag_req[side].super ) change_super_tag( pl_w, slot ) ;
+		else if( active_tag_req[side].super ) change_super_tag( pl_w, slot, active_tag_req[side].gold ) ;
 		else change_active_tag( pl_w, slot, active_tag_req[side].flash ) ;
 	}
 	active_tag_req[side].slot = 0 ;
 	active_tag_req[side].point = 0 ;
 	active_tag_req[side].flash = 0 ;
 	active_tag_req[side].super = 0 ;
+	active_tag_req[side].gold = 0 ;
 }
 
 /*==============================================================*/

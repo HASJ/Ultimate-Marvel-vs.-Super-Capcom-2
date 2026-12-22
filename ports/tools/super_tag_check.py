@@ -19,12 +19,14 @@ TEMPEST = "236+KK"
 SUPER_TAG_FREEZE, SUPER_TAG_RUN = 6, 20
 COUNTER_TAG_FREEZE, COUNTER_TAG_TOTAL = 13, 50
 BAR = 144
+GOLD_COST, GOLD_FRAMES = BAR // 2, 2  # a Gold Tag: the assist button pressed in the first two frames after the hyper combo's flash
 # Level 3 in the gauge: the hyper costs a bar, and the super tag the bar after it.
 SETUP = "probe,mid,gauge_off,noheal,cs:37:{level},seed:1,tail:{tail}"
 WATCH = "p1.act_st,p1.team_no,p1.dm_flag,p1.atck_flag,p1a.be_flag,p1a.act_st,p1a.team_type,p1b.be_flag,p1b.act_st,p1b.team_type,p1.routine_1,p1.vital_new,p1.w+4e0:2,p1.hyper_stop_flag,p1a.hyper_stop_flag,p1b.hyper_stop_flag"
 PAD_ON = "p1.w+4e0:2"  # pad_sw.on (include/pl_work.h): the buttons pressed on this tick
 ASSIST_KEYS = 0x90
 FLASH = 45  # the ticks a hyper combo's flash or a snapback's stops the fight
+DELAYED_FLASH = 48  # the same for Akuma's delayed 236+PP after Magneto's hyper combo, his coming in included
 SHOCKWAVE = "236+PP"  # its flash comes 17 ticks into the move; Tempest's comes after 4, the snapback's after 8
 
 
@@ -109,6 +111,16 @@ def hyper_ticks(rows, slot):
                or slot and r[f"{slot}.act_st"] == str(ACT_SUPER))
 
 
+def golds_of(log):
+    """The super tags of the log in order: 1 for a Gold Tag, 0 for an ordinary one, each with its cost."""
+    return [(int(f["gold"]), int(f["cost"])) for name, f in log if name == "CTAG" and f["what"] == "super"]
+
+
+def flash_end(rows):
+    """The last tick of the point's flash: play goes on from the next one."""
+    return next((t for t in sorted(rows) if t - 1 in rows and int(rows[t - 1]["p1.hyper_stop_flag"]) and not int(rows[t]["p1.hyper_stop_flag"])), None)
+
+
 def super_tag_facts(rows, log):
     """What a super tag that happened shows: the tick of the swap, the freeze, the run and the control."""
     ticks = sorted(rows)
@@ -139,6 +151,7 @@ def main():
     # name: (inputs, setup, partners, P1 character, expectation)
     after = f"w:65,{TEMPEST},w:60,A1"
     flash = f"w:65,{TEMPEST},w:20,A1"
+    POOR = f"w:65,2A1,w:250,2A2,w:300,{TEMPEST}"
     cases = {
         "after_flash": (after + ",w:40,h:6:30", SETUP.format(level=3, tail=520), "1e,27", "super", {"points": [MAGNETO, AKUMA], "costs": [BAR, BAR], "walk": True}),
         "flash": (flash + ",w:40,h:6:30", SETUP.format(level=3, tail=520), "1e,27", "super", {"points": [MAGNETO, AKUMA], "costs": [BAR, BAR], "walk": True}),
@@ -172,6 +185,25 @@ def main():
         "planted_flag": ("w:120,TAG1,w:300", SETUP.format(level=3, tail=520).replace("tail:", "set:30:p1a.hyper_stop_flag:1,tail:"), "1e,27", "early", {"points": [MAGNETO, AKUMA], "costs": [], "stops": [], "stuck": 1}),
         # one press on each frame from the hyper combo's first to the first ones of its flash, a job each
         "flash_steps": ([f"w:65,{SHOCKWAVE}," + (f"w:{k}," if k else "") + "A1,w:60" for k in range(19)], SETUP.format(level=3, tail=200), "1e,27", "steps", {}),
+        # The Gold Tag: one press on each frame around the end of the flash, a job each
+        "gold_steps": ([f"w:65,{TEMPEST},w:{k},A1,w:60" for k in range(42, 55)], SETUP.format(level=3, tail=260), "1e,27", "gold_steps", {}),
+        "gold_held": (f"w:65,{TEMPEST},w:30,h:5:40:A1,w:100", SETUP.format(level=3, tail=400), "1e,27", "early", {"points": [MAGNETO, AKUMA], "costs": [BAR, BAR], "stops": [FLASH], "golds": [(0, BAR)]}),
+        # the mashes have a press in the two frames too; the gauge pays no return to Magneto after the tag
+        "gold_mash": (f"w:65,{TEMPEST},w:20,m:5:A1:20,w:100", SETUP.format(level=2, tail=400), "1e,27", "early", {"points": [MAGNETO, AKUMA], "costs": [BAR, BAR], "stops": [FLASH], "golds": [(0, BAR)], "mash": True}),
+        "gold_early_press": (f"w:65,{SHOCKWAVE},w:3,A1,w:100", SETUP.format(level=3, tail=400) + ",on:flashend:0:A1", "1e,27", "early", {"points": [MAGNETO, AKUMA], "costs": [BAR, BAR], "stops": [FLASH], "golds": [(0, BAR)]}),
+        "gold_exact": (f"w:65,{TEMPEST},w:200", SETUP.format(level=2, tail=400) + ",on:flashend:0:A2", "1e,27", "early", {"points": [MAGNETO, KEN], "costs": [BAR, GOLD_COST], "stops": [FLASH], "golds": [(1, GOLD_COST)]}),
+        # two extra assists first (36 each), so that the gauge pays the hyper combo and half a bar
+        "gold_poor": (POOR + ",w:200", SETUP.format(level=2, tail=1100) + ",on:flashend:0:A1", "1e,27", "early", {"points": [MAGNETO, AKUMA], "costs": [36, 36, BAR, GOLD_COST], "stops": [FLASH], "golds": [(1, GOLD_COST)]}),
+        "gold_poor_late": (POOR + ",w:200", SETUP.format(level=2, tail=1100) + ",on:flashend:1:A1", "1e,27", "early", {"points": [MAGNETO], "costs": [36, 36, BAR], "stops": [FLASH], "golds": []}),
+        "gold_poor_held": (POOR + ",w:30,h:5:40:A1,w:100", SETUP.format(level=2, tail=1100), "1e,27", "early", {"points": [MAGNETO], "costs": [36, 36, BAR], "stops": [FLASH], "golds": []}),
+        "gold_poor_mash": (POOR + ",w:20,m:5:A1:20,w:100", SETUP.format(level=2, tail=1100), "1e,27", "early", {"points": [MAGNETO], "costs": [36, 36, BAR], "stops": [FLASH], "golds": [], "mash": True}),
+        "gold_snapback": ("w:65,236+A1,w:200", SETUP.format(level=3, tail=400) + ",on:flashend:0:A2", "1e,27", "early", {"points": [MAGNETO, KEN], "costs": [BAR, BAR], "stops": [FLASH], "golds": [(0, BAR)]}),
+        # A delayed hyper combo: Magneto is still leaving in the two frames after Akuma's own flash, so no super tag is
+        # possible then; once he has left, one is, and it is an ordinary one
+        "gold_delayed": (f"w:65,{TEMPEST},w:300", SETUP.format(level=4, tail=520) + f",on:flashend:0:{SHOCKWAVE},on:flashend#2:0:A1", "1e,27", "early", {"points": [MAGNETO, AKUMA], "costs": [BAR, BAR], "stops": [FLASH, DELAYED_FLASH], "golds": []}),
+        "gold_delayed_late": (f"w:65,{TEMPEST},w:300", SETUP.format(level=4, tail=520) + f",on:flashend:0:{SHOCKWAVE},on:flashend#2:30:A1", "1e,27", "early", {"points": [MAGNETO, AKUMA, KEN], "costs": [BAR, BAR, BAR], "stops": [FLASH, DELAYED_FLASH], "golds": [(0, BAR)]}),
+        # P2 on the other side of the screen: Ryu throws Shinku Hadoken and presses his first partner's assist button in time
+        "gold_p2": ("w:400", "probe,mid,gauge_off,noheal,gauge2:3,p2at:5:8:3,p2on:land:0:236+PP,p2on:flashend:0:A1,seed:1,tail:400", "1e,27", "super_p2", {"golds": [(1, GOLD_COST)]}),
         "counter_tag_p1": ("w:300", "probe,mid,gauge_off,noheal,cs:37:3,set:60:p2.pos_x:-100,p2at:60:HP:3,on:hit1:2:h:4:3:LP+LK,seed:1,tail:260", "1e,27", "counter", {}),
     }
     only = set(args.only.split(",")) if args.only else None
@@ -227,19 +259,24 @@ def main():
                 wait = control[0] - int(fire[0]["f"]) if fire and control else None
                 problems += [] if wait == SUPER_TAG_FREEZE + SUPER_TAG_RUN else [f"control {control} after {fire}"]
                 problems += [] if len(portrait) == 1 and portrait[0].get("frames") == str(SUPER_TAG_FREEZE) and int(portrait[0]["wn"]) % 2 == 1 else [f"portrait {portrait}"]
-                note = f"P2's super tag fired {len(fire)} time, freeze {len(freeze)} frames not inverted, control {wait} after, portraits {len(portrait)} on P2's works."
+                problems += [] if golds_of(log) == expect.get("golds", [(0, BAR)]) else [f"super tags (gold, cost) {golds_of(log)}"]
+                note = f"P2's super tag {golds_of(log)} (gold, cost) fired {len(fire)} time, freeze {len(freeze)} frames not inverted, control {wait} after, portraits {len(portrait)} on P2's works."
             elif kind == "early":
                 points, costs, stops, stuck = points_of(rows), costs_of(rows), stops_of(rows), stuck_of(rows)
                 problems += [] if points == expect["points"] else [f"points {points}"]
                 problems += [] if costs == expect["costs"] else [f"costs {costs}"]
                 problems += [] if stops == expect["stops"] else [f"fight stopped {stops}"]
                 problems += [] if stuck <= expect.get("stuck", 0) else [f"a partner carried the stop flag for {stuck} ticks"]
+                golds = golds_of(log)
+                problems += [] if golds == expect.get("golds", golds) else [f"super tags (gold, cost) {golds}"]
+                if expect.get("mash"):
+                    problems += [] if {press - flash_end(rows) for press in presses_of(rows)} & {1, GOLD_FRAMES} else ["no press in the two frames"]
                 if expect.get("hit"):
                     hit = next((t for t in sorted(rows) if rows[t]["p1.routine_1"] == "3"), 0)
                     held = [t for t in presses_of(rows) if t < hit and rows[t]["p1.act_st"] == str(ACT_SUPER)]
                     problems += [] if held else [f"hit at {hit}, presses {presses_of(rows)}"]
                     points = points + [f"hit {hit - held[0]} ticks after the press"] if held else points
-                note = f"points {points}, gauge costs {costs}, the fight stopped for {stops} ticks, a partner's stop flag {stuck} ticks."
+                note = f"points {points}, gauge costs {costs}, the fight stopped for {stops} ticks, a partner's stop flag {stuck} ticks" + (f", super tags (gold, cost) {golds}." if "golds" in expect else ".")
             elif kind == "steps":
                 seen = []
                 for one in jobs.values():
@@ -251,6 +288,17 @@ def main():
                     problems += [] if facts == ([MAGNETO, AKUMA], [BAR, BAR], [FLASH], 0) else [f"press {press - start} after the start ({f'{press - flash} from the flash' if flash else 'no flash'}): points {facts[0]}, costs {facts[1]}, stops {facts[2]}, stuck {facts[3]}"]
                 problems += [] if None in seen or {-1, 0, 1} <= set(seen) else [f"presses {seen} from the flash"]
                 note = f"{len(jobs)} presses at {seen} ticks from the flash's first."
+            elif kind == "gold_steps":
+                golds, seen = golds_of(log), {}
+                for number, one in enumerate(jobs.values()):
+                    end = flash_end(one)
+                    press = max(presses_of(one), default=0) - end
+                    seen[press] = gold = golds[number] if number < len(golds) else None
+                    want = (1, GOLD_COST) if 1 <= press <= GOLD_FRAMES else (0, BAR)
+                    facts = (points_of(one), costs_of(one), stops_of(one))
+                    problems += [] if gold == want and facts == ([MAGNETO, AKUMA], [BAR, want[1]], [FLASH]) else [f"press {press} from the flash's last frame: (gold, cost) {gold}, points {facts[0]}, costs {facts[1]}, stops {facts[2]}"]
+                problems += [] if len(golds) == len(jobs) and set(range(-2, 5)) <= set(seen) else [f"{len(golds)} super tags, presses {sorted(seen)}"]
+                note = "press, from the flash's last frame (0): cost and colour. " + ", ".join(f"{k:+d}: {v and v[1]} {'gold' if v and v[0] else 'blue'}" for k, v in sorted(seen.items())) + "."
             elif kind == "dat":
                 points, costs = points_of(rows), costs_of(rows)
                 problems += [] if points == expect["points"] else [f"points {points}"]
@@ -259,6 +307,7 @@ def main():
             else:
                 points, costs = points_of(rows), costs_of(rows)
                 swap, fire, freeze, control = super_tag_facts(rows, log)
+                problems += [] if all(gold == (0, BAR) for gold in golds_of(log)) else [f"super tags (gold, cost) {golds_of(log)}"]
                 problems += [] if points == expect["points"] else [f"points {points}"]
                 problems += [] if costs == expect["costs"] else [f"costs {costs}"]
                 if "end_gauge" in expect:

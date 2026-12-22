@@ -1421,6 +1421,7 @@ void pl_hyper_start( PLAYER_WORK *pl_w, VEC3 *ofs, Sint8 no )
 	}
 	if( pl_w->team_type == 6 ){
 		hyper_wave_start( pl_w, ofs ) ;
+		pl_gold_tag_set( pl_w ) ;	/* its flash, the partner's coming in, is still on */
 		pl_gauge_sub( pl_w, no ) ;
 		pl_w->delay_flag = 0xff ;
 		pl_w->delay_timer = 16 ;
@@ -1461,6 +1462,7 @@ void pl_hyper_flash( PLAYER_WORK *pl_w, VEC3 *ofs, Sint8 no )
 	pl_se_req( pl_w, 30 ) ;
 	pl_voice_req( pl_w, 43 ) ;
 	hyper_stop_set( pl_w ) ;
+	pl_gold_tag_set( pl_w ) ;
 	pl_pic_set( pl_w, 0 ) ;
 	pl_color_set( vs_sys_work.team_w[pl_w->pl_no ^ 1][0], 2 ) ;
 	pl_color_set( vs_sys_work.team_w[pl_w->pl_no ^ 1][1], 2 ) ;
