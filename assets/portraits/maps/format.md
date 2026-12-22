@@ -43,7 +43,7 @@ Magneto uses slot 1 for near-black hatching above the black anchor, slots 11 thr
 
 The maps in `full/` and `v2/` cover the whole painting, not just the bust (the user, 2026-12-21).
 `full/` holds the first pass and `v2/` the second, detailed pass; `v2/roster.json` lists the fighters whose second pass is done, in the order they were saved.
-`node full.mjs SCRATCH full|v2 NAME[,NAME] [--check]` builds them; the paintings and sprite codes it decodes and the layers it draws stay in SCRATCH/look.
+`node full.mjs SCRATCH full|v2 NAME[,NAME] [--check[=PIXELS] [--bust]]` builds them; the paintings and sprite codes it decodes and the layers it draws stay in SCRATCH/look.
 Only the V2 LUTs are kept in Git: `full/*.lut` is rebuilt from the JSON.
 
 The JSON is a seeded map with these differences:
@@ -52,9 +52,16 @@ The JSON is a seeded map with these differences:
 - `regions` are laid in order and the last one that covers a pixel wins. A traced edge does not have to be exact: the strip `snap` pixels wide on each side of it (5 by default; a third element `{"snap": 2}` sets one region's own, 0 keeps the line as drawn) is grown again from both sides, so the edge settles on the ink line or colour edge nearby. Where the paint has no edge the drawn line stands.
 - A part may give `share`, the weight of each ramp slot, in place of the sprite's own proportions. A measured curve keeps its stops at least 16 tones apart.
 - `smooth` is the tone range evened out against the paper's grain (9 by default, 0 for none).
-- `inner` names an approved bust map in this directory, copied in byte for byte. `redo` lists polygons of that bust that take the full map's pixels instead. `innerParts` renames the bust's parts to this map's.
+- `inner` names an approved bust map in this directory, copied in byte for byte. `redo` lists polygons of that bust that take the full map's pixels instead. `innerParts` renames the bust's parts to this map's. `redoFringe` lets the outline clean-up below change the bust's silhouette too (V2 only).
+- `pins` are laid last and exactly as drawn, for small corrections: [part, path], where the path is a polygon, or a single pixel "x,y", or a one-pixel line "x,y x,y". Nothing below changes a pinned pixel, and a pin never moves the edges beside it, which a region with `snap` 0 can do.
 
-`--check` prints two lists with coordinates: patches whose paint looks like a neighbouring part's (the usual sign of a leak), and small separate pieces of a part (specks, or real details such as an eye).
+Three clean-ups run on every map after its parts are laid:
+
+- Leaks. A pixel on the border of two parts goes to the other part when its colour is much more usual there and it runs on from that part's paint with no ink between; a scrap of 12 pixels or less, cut off from its own part, joins the part it looks like. Regions with `snap` 0 and pins are left alone. `tidy` is the size of a scrap; 0 turns all of it off.
+- The scan's fringe. The paintings carry a light, orange fringe, 1 to 3 pixels wide, outside the ink outline. It takes the tone of the outline beside it, so the silhouette ends in ink. Parts under 1000 pixels (an eye on the silhouette) are left alone, and so is a part with `"fringe": false` (a glow or flame with no outline of its own). `"fringe": false` on the map turns it off. A thicker scrap of the fringe is not recognised: pin it to a part whose only slot is the ink's.
+- Fading. Where the painting fades out over many pixels (Silver Samurai's sword and foot), the tone is measured from the colour alone.
+
+`--check` prints two lists with coordinates: patches of 14 pixels or more whose paint looks like a neighbouring part's (the usual sign of a leak), and small separate pieces of a part (specks, or real details such as an eye). `--check=5` lists patches from 5 pixels up. Patches inside an approved bust are only counted, unless `--bust` is given.
 Not every line is a fault: reflected light, blush and shared colours show up too. Each one has to be looked at.
 
 tools/look.py draws the sheets: `study NAME OUT.png` (the painting on a grid, the sprite, each slot in magenta, the palettes), `proof DIR NAME OUT.png` (the whole figure in six colours beside the sprite), `zoom DIR NAME OUT.png X,Y,W,H COLOUR` (one area: the painting on a grid, the part outlines, the parts in flat hues, one colour) and `tiles DIR NAME PREFIX COLOUR` (the whole figure in overlapping zooms).

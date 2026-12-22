@@ -3,7 +3,7 @@
 #   look.py proof full|v2 NAME OUT.png         painting, parts and the whole figure in six colours with the sprite
 #   look.py zoom  full|v2 NAME OUT.png X,Y,W,H [COLOUR]   one area: painting on a grid, part outlines, one colour
 #   look.py tiles full|v2 NAME OUTPREFIX [COLOUR]         the whole figure in overlapping zooms, one file each
-import sys, os, json, re, struct, subprocess
+import sys, os, json, re, struct, subprocess, colorsys
 from PIL import Image, ImageDraw
 
 MAPS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -13,6 +13,8 @@ BG = (92, 94, 112)
 HUES = [(255, 60, 60), (60, 180, 255), (255, 225, 40), (80, 235, 80), (255, 80, 255), (255, 140, 30), (140, 100, 255),
         (30, 255, 205), (255, 255, 255), (125, 85, 45), (255, 160, 190), (165, 200, 30), (30, 90, 190), (120, 120, 120),
         (215, 200, 150), (0, 140, 100), (150, 30, 80), (150, 210, 255)]
+# more hues for maps with more parts, a golden angle apart in three strengths
+HUES += [tuple(round(255 * v) for v in colorsys.hsv_to_rgb(n * .618 % 1, (1, .55, .8)[n % 3], (1, .9, .6)[n % 3])) for n in range(110)]
 
 
 def layers(d, name):
