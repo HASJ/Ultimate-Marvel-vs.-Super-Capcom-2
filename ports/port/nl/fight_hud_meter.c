@@ -20,7 +20,8 @@
 #define INLET        4.f        /* the first cell's stream comes from the emblem, this far left of the wall */
 #define LIQUID       .95f       /* the liquid's alpha */
 #define LINE         1.15f      /* the surface line's thickness */
-#define INK          .75f       /* and Panel Break's ink line under it */
+#define INK          .75f       /* and Panel Break's ink line under it, */
+#define INK_FROM     3.f        /* for liquid higher than this: a puddle's thick front is not, and would look hollow */
 #define FEATHER      .4f        /* the soft edge over the surface line */
 #define MOLTEN_EDGE  14.f       /* how wide the front between liquid and molten is */
 
@@ -284,7 +285,7 @@ static void liquid(const Pen* p, int cell, const Surface* s, Tone base) {
     for (int i = 0; i <= s->n; i++) {
         float u = s->u[i], high = s->high[i], thin = fminf(1, high / 5.5f), x = cell * (p->c.w + p->c.gap) + u;
         Tone c = tone_at(p, base, cell, u);
-        float top = h - high, line = top + LINE * fminf(1, high / 2.4f), ink = panel ? INK * fminf(clamp01((high - 2) / 2), top / 1.5f) : 0;
+        float top = h - high, line = top + LINE * fminf(1, high / 2.4f), ink = panel ? INK * fminf(clamp01((high - INK_FROM) / 2), top / 1.5f) : 0;
         float glow = line + ink + (panel ? 1.9f : 2.5f) * thin, step = h * (.64f - .12f * lit_at(p, x)) + .8f * wave(x / 33 + t / 113) + .5f * wave(x / 19 - t / 151);
         step = fminf(h, fmaxf(glow, step));
         /* each row's top, bottom and the colours there */

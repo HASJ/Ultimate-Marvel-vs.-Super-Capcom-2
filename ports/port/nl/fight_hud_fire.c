@@ -13,6 +13,7 @@
 enum { SHEET_W = 1024, SHEET_H = 512, FRAME_W = 256, FRAME_H = 64, ACROSS = 4, FRAMES = 28, GUARD = 2, BASE_ROW = 60,
        SPARK_ROW = 448, SPARK = 32 };
 #define FRAME_TICKS 3.5f
+#define INK_TICKS 4.5f      /* and Panel Break's, which holds each drawing and then changes it whole */
 #define TILE 126.f          /* a frame's width and height in pixels, at its own size */
 #define TALL 29.f
 #define RISE 0.5f           /* the gas's speed at the base, in pixels a tick, and what each pixel up adds to it */
@@ -155,8 +156,8 @@ static Stand stand(const Fire* f, float x) {
     /* driven hard, some of it leaps and some of it is torn down, and it whips about */
     float wild = f->rise, leap = .10f * sinf(x * .149f + t * .071f) + .07f * sinf(x * .083f - t * .137f + 1);
     gust = .92f + gust * (1 + .5f * wild) + leap * wild;
-    /* a drawn flame that is cut off by the bar's end shows it, so those are small there */
-    float low = f->m->style == HUD_PANEL ? .12f : .35f;
+    /* a drawn flame that is cut off by the bar's end shows it, so those shrink to nothing there */
+    float low = f->m->style == HUD_PANEL ? .12f * clamp(end / 7) : .35f;
     return (Stand){ (low + (1 - low) * ease(end / 24)) * (.25f + .75f * lit) * (gust * (1 + .42f * f->tall) + .25f * flare),
                     ease(end / (f->m->style == HUD_PANEL ? 3 : 9)) * clamp(lit * 1.6f),
                     (1 + 1.2f * wild) * (1.6f * sinf(x * .037f - t * .052f) + .9f * sinf(x * .09f - t * .121f)) };
@@ -242,15 +243,20 @@ static void row(const Fire* f, const Read* r, const RD_TEXTURE* map, unsigned ti
    between frames instead of dissolving. The two weights add up to about one solid flame.
    On the way from one colour to the other the flames go through red heat, which both come to by the light on them: the
    orange ones redden, the purple ones come in over them, as red, and turn. Both have the same shapes, so nothing but the
-   colour changes. In the main read that takes the middle half of the way; the others change over at once, half way, under
-   and over it, so that a side's fire stays within 600 vertices. At rest it has up to 490, driven hard up to 560. */
+   colour changes. In the main read that takes the middle half of the way. The painted others change over at once, half
+   way, under and over it, so that a side's fire stays within 600 vertices. At rest it has up to 490, driven hard up to
+   560. Ink is drawn once and not twice, which leaves room for all of Panel Break's reads to cross over: its flat reds
+   lie too far apart to change in one step.
+   Whole new drawings at the driven fire's speed would flicker, so ink has only half of what that gains: its clock is the
+   mean of the fire's and the match's, which cannot jump as both only ever go on. */
 static void read_book(const Fire* f, const Read* r, int main_read) {
-    static const unsigned red[2][2] = { { 0xffff5a48, 0xffff6054 }, { 0xffff6a5c, 0xffff6a78 } };   /* painted, inked */
+    static const unsigned red[2][2] = { { 0xffff5a48, 0xffff6054 }, { 0xffff6a5c, 0xffff7058 } };   /* painted, inked */
     int inks = f->m->style == HUD_PANEL ? INKED : 0;
-    float at = turn(f->m->beat * (double)r->rate / FRAME_TICKS, FRAMES), part = at - floorf(at), p = f->psycho;
+    double clock = inks ? (f->m->beat + (double)f->m->tick) / 2 / INK_TICKS : (double)f->m->beat / FRAME_TICKS;
+    float at = turn(clock * r->rate, FRAMES), part = at - floorf(at), p = f->psycho;
     int frame = (int)at % FRAMES;
     for (int hue = 0; hue < 2; hue++) {
-        float weight = (inks ? 1 : r->alpha) * (main_read ? clamp(hue ? 4 * p - 1 : 3 - 4 * p) : hue == (p > .5f));
+        float weight = (inks ? 1 : r->alpha) * (main_read || inks ? clamp(hue ? 4 * p - 1 : 3 - 4 * p) : hue == (p > .5f));
         unsigned tint = hud_blend(r->tint[hue], hud_blend(0, red[inks != 0][hue], r->light), ease(hue ? 2 - 2 * p : 2 * p));
         const RD_TEXTURE* map = &maps[inks + hue];
         if (weight <= 0) continue;
