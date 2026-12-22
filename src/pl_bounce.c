@@ -5,7 +5,8 @@
    PL_DAMAGE with dm_no 2) and pl_bounce_turn (the spinning body turned head first along its path).
    The wall splat is here too: pl_wall_splat_on_damage (a hit that would start the flying screen at the stage's
    end sticks the victim to the wall instead) and pl_wall_splat_on_catch_release (a throw's release that would),
-   run by pl_bounce_dm_move like a bounce; pl_wall_splat_ck; and the damage of the move after it
+   run by pl_bounce_dm_move like a bounce; pl_wall_splat_ck; pl_wall_splat_front_ck (nobody gets between the
+   victim and the wall); and the damage of the move after it
    (pl_wall_splat_move_start, pl_wall_splat_dmg_pct, pl_wall_splat_next_pct). */
 #include "player.h"
 #include "pl_char.h"
@@ -107,6 +108,7 @@ typedef struct PL_BOUNCE_STATE {
 	Uint8 ws_use_step;	/* the step that move's first hit got: a heavy hit of the move gets it too (WALL_SPLAT_HEAVY) */
 	Uint16 ws_use_hits;	/* that move's hits so far and the sum of their row damage: the average a heavy hit is measured against */
 	Uint32 ws_use_sum;
+	Uint8 ws_front;		/* the opponents (1 << work_no) that have been in front of the victim since it stuck (pl_wall_splat_front_ck) */
 } PL_BOUNCE_STATE;
 
 typedef struct BOUNCE_RULE {
@@ -617,6 +619,48 @@ int pl_wall_splat_ck( const PLAYER_WORK *pl_w )
 	return st->wall_dir ;
 }
 
+/* Nobody gets behind a victim on the wall (the user, 2026-12-22), run by pl_push_ck (src/pl_sub.c) after every
+   fighter's move, in the push's place for the victim: at any height, and in a move that goes through bodies
+   (push_ng_timer), an opponent stops where the two push boxes would meet if they were level. The victim is the wall
+   to it (wall_flag), so a move that waits for the screen's edge does not wait for ever. One that was already nearer
+   the wall when the victim stuck is moved out by at most DOT_X( 16 ) a frame, as push_one does, and held from then
+   on (ws_front). A fighter in a throw, in its hit stop, or let through the screen's edge (wall_ng_timer: coming in,
+   leaving, wrapping round the screen) is left alone until that ends. */
+void pl_wall_splat_front_ck( void )
+{
+	PLAYER_WORK *dm_w, *w ;
+	PL_BOUNCE_STATE *st ;
+	HIT_BOX *db, *wb ;
+	Float dx, wx, over ;
+	int i, j, dir ;
+
+	for( i = 0 ; i < 6 ; i ++ ){
+		dm_w = &pl_work[i] ;
+		if( !dm_w->be_flag || !( dir = pl_wall_splat_ck( dm_w ) ) ) continue ;
+		st = &bounce_state[i] ;
+		db = dm_w->hit_box_tbl + dm_w->pl_stance + PUSH_BOX ;
+		dx = DOT_X( db->x * dm_w->scale.x ) ;
+		if( dm_w->pl_dir ) dx = -dx ;
+		for( j = 0 ; j < 6 ; j ++ ){
+			w = &pl_work[j] ;
+			if( w->pl_no == dm_w->pl_no || !w->be_flag || w->hit_stop || w->wall_ng_timer ) continue ;
+			if( w->routine_1 == PL_CATCH || w->routine_1 == PL_CAUGHT ) continue ;
+			wb = w->hit_box_tbl + w->pl_stance + PUSH_BOX ;
+			wx = DOT_X( wb->x * w->scale.x ) ;
+			if( w->pl_dir ) wx = -wx ;
+			over = ( w->pos.x + wx - dm_w->pos.x - dx ) * dir + DOT_X( db->w ) + DOT_X( wb->w ) ;
+			if( over > DOT_X( 16.0f ) && !( st->ws_front & 1 << j ) ){
+				w->pos.x -= DOT_X( 16.0f ) * dir ;
+				continue ;
+			}
+			st->ws_front |= 1 << j ;
+			if( over < 0.0f ) continue ;
+			w->pos.x -= over * dir ;
+			w->wall_flag |= dir > 0 ? WALL_RIGHT : WALL_LEFT ;
+		}
+	}
+}
+
 /* How many actions each fighter has started (act_st_set, src/pl_act.c, by pl_wall_splat_move_start): a fighter and
    its count name one move, for the wall splat's damage rule. A shot's hit is its owner's move at the time it hits. */
 static Uint16 splat_act_seq[6] ;
@@ -879,6 +923,7 @@ static int splat_move( PLAYER_WORK *pl_w, PL_BOUNCE_STATE *st )
 			return 0 ;
 		}
 		st->ws_count ++ ;
+		st->ws_front = 0 ;
 		st->ws_bonus = 1 ;		/* the next move to hit deals more (pl_wall_splat_dmg_pct) */
 		st->mode = BOUNCE_MODE_SPLAT_STICK ;
 		st->ws_timer = WALL_SPLAT_STICK ;

@@ -168,6 +168,8 @@ The changes this mod has made to the rules every character plays by. What one ch
   - [x] None of the flying screen's limits: specials, hypers and assist calls work
   - [x] The opponent can counter tag at any time, from the hit on
   - [x] The stuck opponent is drawn in the knockdown's lying pose stood upright, back to the wall, with the hit boxes of an upright body
+  - [x] Nobody gets between the stuck opponent and the wall (the user, 2026-12-22; `pl_wall_splat_front_ck`, `src/pl_bounce.c`): at any height, and in a move that goes through bodies, the attacker and the assists stop in front of them, where the two bodies would touch. The opponent counts as the screen's edge for them. One already past that line when the opponent sticks is moved out, 16 dots a frame
+    - Not held: a fighter in a throw or let through the screen's edge (coming in, leaving, Strider's Vajra while it is out of sight), shots, and Morrigan's Mirror Image double, which stands on the far side by design
   - [x] A grid of light on the wall behind the opponent, which follows them down and goes out when the splat ends (`src/wall_grid.c`)
   - [x] Only the point is splatted: an assist flies as before
   - [x] Once a combo for each fighter (`WALL_SPLAT_PER_COMBO`; the user, 2026-12-15): a second such hit in the same combo starts the flying screen as before

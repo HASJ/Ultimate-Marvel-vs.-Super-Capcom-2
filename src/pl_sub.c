@@ -10,6 +10,7 @@
 #include "pl_color.h"
 #include "pl_act.h"
 #include "pl_mod.h"
+#include "pl_bounce.h"
 #include "load.h"
 #ifdef HOST_PORT
 #include "naomi_input.h"
@@ -577,6 +578,7 @@ void pl_push_ck( void )
 	pl_push( &pl_work[0], &pl_work[5] ) ;
 	pl_push( &pl_work[2], &pl_work[5] ) ;
 	pl_push( &pl_work[4], &pl_work[5] ) ;
+	pl_wall_splat_front_ck() ;
 	for( i = 0 ; i < 6 ; i ++ ){
 		pl_w = &pl_work[i] ;
 		if( pl_w->push_ng_timer && !pl_w->hit_stop ) pl_w->push_ng_timer -- ;
@@ -599,6 +601,7 @@ static void pl_push( PLAYER_WORK *pl_w, PLAYER_WORK *em )
 	if( pl_w->hit_stop && em->hit_stop ) return ;
 	if( pl_w->push_ng_timer ) return ;
 	if( em->push_ng_timer ) return ;
+	if( pl_wall_splat_ck( pl_w ) || pl_wall_splat_ck( em ) ) return ;	/* pl_wall_splat_front_ck */
 	pb = pl_w->hit_box_tbl + pl_w->pl_stance + PUSH_BOX ;
 	eb = em->hit_box_tbl + em->pl_stance + PUSH_BOX ;
 	x[0] = pb->x * pl_w->scale.x * 1.6666666f ;

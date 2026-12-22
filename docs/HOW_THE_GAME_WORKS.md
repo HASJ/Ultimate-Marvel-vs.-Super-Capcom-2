@@ -1373,6 +1373,12 @@ change `dm_no` before `dm_tbl` is called:
     up and back to the wall (`splat_pose_set`: `rot[2]` a quarter turn, drawn facing the wall, the centre of the turn
     worked out from the sprite's cells so that the feet's end is at the position's height and the back at the stage's
     end). The frame keeps the boxes of the upright blown-back pose (`Char_Damage` 17), since boxes are not turned.
+  - Nobody gets behind the victim while it is stuck or sliding (`pl_wall_splat_front_ck`, `src/pl_bounce.c`, run by
+    `pl_push_ck`, `src/pl_sub.c`, after every fighter's move; `pl_push` leaves a victim on the wall alone). Each
+    opponent, partners too, is held where its push box would touch the victim's, whatever their heights and with
+    `push_ng_timer` set too, and gets the `wall_flag` of that side, so a move that waits for the screen's edge ends
+    there. One already past that line when the victim sticks is moved out by at most 16 dots a frame, then held
+    (`ws_front`). A fighter in a throw, in its hit stop or with `wall_ng_timer` set is left alone meanwhile.
   - `wall_grid_set` (`src/wall_grid.c`) puts a grid of light on the wall behind the victim: a model built in the
     program in the NAOMI library's form (vertex colours, additive, no texture), lying in the plane of the stage's end
     from the screen's edge into the depth. It is a kind 7 work, drawn 1.45 times as far from the eye and as many
