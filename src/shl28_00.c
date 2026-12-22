@@ -1,6 +1,6 @@
 /* Gambit's effects (character 28's shot 00), eleven kinds picked by the work's type: the four
    pieces set along the ground at his entrance, the pieces that show on him while an animation of
-   his lasts, the cards he throws and what they leave behind, and Royal Flush's cards and shower.
+   his lasts, the cards he throws and what they leave behind, and Royal Flush's cards and staff.
    Most are made by another of the kinds. */
 #include "player.h"
 #include "pl_char.h"
@@ -931,7 +931,7 @@ static void shl28_00_t9_stay( PLAYER_WORK *ew )
 }
 
 /*==============================================================*/
-/*			The same shower for the hyper combo made as a		*/
+/*			The same staff for the hyper combo made as a		*/
 /*			team move											*/
 /*==============================================================*/
 static void shl28_00_ex_main( PLAYER_WORK *ew )
