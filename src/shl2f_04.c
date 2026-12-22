@@ -115,7 +115,7 @@ static void shl2f_04_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 		if( !ew->routine_2 && ew->hit_flag ){
 			PLAYER_WORK *em_w = ew->em_w ;
 
-			if( em_w->dm_no != 9 ) return ;
+			if( em_w->chain_no != CHAIN_PL || em_w->dm_no != 9 ) return ;
 			if( pls2f_05_set( pl_w, 1 ) ){
 				ew->routine_2 ++ ;
 				pl_se_req( ew, 10 ) ;

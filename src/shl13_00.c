@@ -2318,7 +2318,7 @@ static void ef_paretonnre_atck_hit( PLAYER_WORK *ew )
 			em = ew->em_w ;
 			if( !pl_w->timer1 ){
 				if( ew->hit_flag & HR_GUARD ) ew->spd.x = 0.0f ;
-				else if( !em->team_no ) ew->spd.x = 1.0f ;
+				else if( em->chain_no != CHAIN_PL || !em->team_no ) ew->spd.x = 1.0f ;
 			}
 			pl_w->timer1 = ew->spd.x ;
 			if( ew->sub_type < 6 ){

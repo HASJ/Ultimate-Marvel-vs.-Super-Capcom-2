@@ -10,6 +10,7 @@
 #include "training_pick.h"
 #include "naomi_host.h"
 #include "naomi_input.h"
+#include "menu_sdl.h"
 #include "rd.h"
 #include "savestate.h"
 #include "sdl_front.h"
@@ -1307,6 +1308,231 @@ static int check_reset_facing_right(const MVC2_TRAINING_API* api) {
     return 0;
 }
 
+/* The training menu on its own stage and on the light kick's random one (stage_lk_decide, src/sel_decide.c), whose file
+   has none of the menu's pictures (training_menu_obj_ck, src/pl_sw.c): the pause, the port's page, QUIT TRAINING? and
+   its NO, and back to the fight. It sees a model that is not there (put, nl_obj.c, follows its pointer) and a menu that
+   does not answer; it does not see what the picture shows, so a wrong backdrop or a missing text passes. The frames with
+   the pause or the menu up run with rd_discard 0, so that the models' groups are read too. Those frames go through all of
+   host_present (main_sdl.c), so menu_game_poll (menu_sdl.c) gives the game the port's tabs and
+   takes the page's answer, as in play, and the lists are begun again: by host_present where the picture is drawn, else
+   (the window minimized) by the next frame's host_picture_invalidate. */
+typedef struct {
+    const HOST_PROGRAM* prog;
+    const MVC2_TRAINING_API* api;
+    const char* name;
+    int no_tabs; /* the game is told of no tabs after each frame, over what menu_game_poll said */
+    int page;    /* the page was up in the last two frames (menu_game_shown) */
+    int tab;     /* the page's tab, or the cursor of QUIT TRAINING? (0 YES, 1 NO): both are training_work.cursor2 */
+} MENU_STAGE;
+
+static void menu_stage_frame(MENU_STAGE* m, uint32_t p1) {
+    int row, keys;
+
+    step_sim_frame(p1, 0u);
+    m->page = menu_game_shown();
+    m->api->menu_page(&m->tab, &row, &keys);    /* for the tab: menu_game_poll has taken the rest */
+    if (m->no_tabs) {
+        m->api->menu_page_set(NULL, 0, 0);
+    }
+}
+
+static void menu_stage_frames(MENU_STAGE* m, int n) {
+    while (n-- > 0) {
+        menu_stage_frame(m, 0u);
+    }
+}
+
+static int menu_stage_no(const MENU_STAGE* m) {
+    MVC2_MATCH_INFO info;
+
+    memset(&info, 0, sizeof info);
+    m->prog->match->get_info(&info);
+    return info.stage_no;
+}
+
+static int menu_stage_fail(const MENU_STAGE* m, const char* why, int frame) {
+    host_log("TRAINING_CHECK FAIL %s: %s (frame=%d stage=%d state=%d page=%d tab=%d no_tabs=%d)", m->name, why, frame,
+             menu_stage_no(m), m->api->state(), m->page, m->tab, m->no_tabs);
+    return 0;
+}
+
+/* on to the fight as reach_fight does; with lk, the light kick is held from the select's end (its picks, and the wait for
+   the computer's team, read the button) until the start demo begins (the held buttons turn the team order at its end) */
+static int menu_stage_reach_fight(MENU_STAGE* m, int lk) {
+    int f, held = 0;
+
+    for (f = 0; f < 3000 && m->api->state() != MVC2_TRAINING_FIGHT; f++) {
+        MVC2_MATCH_INFO info;
+        uint32_t p1 = (f % 30) < 2 ? JVS_B1 : 0u;
+
+        memset(&info, 0, sizeof info);
+        m->prog->match->get_info(&info);
+        if (lk && ((info.in_select && (info.routine_0 == 4 || info.routine_0 == 6)) ||
+                   (info.r_no_0 == 2 && info.r_no_2 == 2 &&
+                    (info.routine_0 < 2 || (info.routine_0 == 2 && info.routine_1 == 0))))) {
+            p1 = JVS_B4;
+            held++;
+        }
+        menu_stage_frame(m, p1);
+    }
+    if (m->api->state() != MVC2_TRAINING_FIGHT) {
+        return menu_stage_fail(m, "did not reach FIGHT", f);
+    }
+    if (lk && held == 0) {
+        return menu_stage_fail(m, "LK was never held", f);
+    }
+    menu_stage_frames(m, 30);
+    return 1;
+}
+
+/* START, the cursor down to TRAINING MENU, and the light kick on it; drawn from here (menu_stage_fight_runs ends it) */
+static int menu_stage_pick_menu(MENU_STAGE* m) {
+    menu_stage_frames(m, 2);
+    rd_discard = 0;
+    menu_stage_frame(m, JVS_START);
+    if (m->api->state() != MVC2_TRAINING_MODE) {
+        return menu_stage_fail(m, "START did not pause the fight", 0);
+    }
+    menu_stage_frames(m, 20);   /* the window opens in 11 (pause_move) */
+    menu_stage_frame(m, JVS_DOWN);
+    menu_stage_frames(m, 2);
+    menu_stage_frame(m, JVS_B4);
+    return 1;
+}
+
+static int menu_stage_wait_page(MENU_STAGE* m, const char* why) {
+    int f;
+
+    for (f = 0; f < 60 && !m->page; f++) {
+        menu_stage_frame(m, 0u);
+    }
+    return m->page && m->api->state() == MVC2_TRAINING_MODE ? 1 : menu_stage_fail(m, why, f);
+}
+
+/* the fight is live and not only said to be: player 1 walks (the snapshot's frame counter runs in the pause too) */
+static int menu_stage_fight_runs(MENU_STAGE* m, const char* why) {
+    MVC2_TRAINING_POINTS a, b;
+    int f;
+
+    for (f = 0; f < 60 && m->api->state() != MVC2_TRAINING_FIGHT; f++) {
+        menu_stage_frame(m, 0u);
+    }
+    if (m->api->state() != MVC2_TRAINING_FIGHT) {
+        return menu_stage_fail(m, why, f);
+    }
+    rd_discard = 1;
+    for (f = 0; f < 120 && !m->api->side_idle(0); f++) {
+        menu_stage_frame(m, 0u);
+    }
+    m->api->get_points(&a);
+    for (f = 0; f < 20; f++) {
+        menu_stage_frame(m, JVS_RIGHT);
+    }
+    m->api->get_points(&b);
+    if (m->api->state() != MVC2_TRAINING_FIGHT || !(b.x[0] - a.x[0] > 5.0f)) {
+        host_log("TRAINING_CHECK FAIL %s: %s, but player 1 did not walk (x %.2f -> %.2f, state=%d)", m->name, why, a.x[0],
+                 b.x[0], m->api->state());
+        return 0;
+    }
+    return 1;
+}
+
+static int run_menu_stage(const HOST_PROGRAM* prog, const MVC2_TRAINING_API* api, const char* name, int lk) {
+    MENU_STAGE m = { prog, api, name, 0, 0, 0 };
+    int f, stage;
+
+    if (api->menu_page == NULL || api->menu_page_set == NULL || api->menu_native == NULL) {
+        host_log("TRAINING_CHECK FAIL %s: missing training entry", name);
+        return 1;
+    }
+    prog->match->start_training();
+    savestate_reset_pools();
+    if (!menu_stage_reach_fight(&m, lk)) {
+        return 1;
+    }
+    stage = menu_stage_no(&m);
+    if (lk ? stage > 7 : stage != 11) {
+        menu_stage_fail(&m, lk ? "expected a stage from 0 to 7" : "expected stage 11", 0);
+        return 1;
+    }
+
+    /* the page comes up and stays */
+    if (!menu_stage_pick_menu(&m) || !menu_stage_wait_page(&m, "the page did not come up")) {
+        return 1;
+    }
+    for (f = 0; f < 60; f++) {
+        menu_stage_frame(&m, 0u);
+        if (!m.page) {
+            menu_stage_fail(&m, "the page went away", f);
+            return 1;
+        }
+    }
+
+    /* EXIT: the page fades out, then QUIT TRAINING? is up with its cursor on NO */
+    if (api->menu_native(MVC2_TR_NM_CMD, MVC2_TR_CMD_EXIT, 0) != 1) {
+        menu_stage_fail(&m, "EXIT was refused", 0);
+        return 1;
+    }
+    for (f = 0; f < 60 && (m.page || m.tab != 1); f++) {
+        menu_stage_frame(&m, 0u);
+    }
+    if (m.page || m.tab != 1) {
+        menu_stage_fail(&m, "QUIT TRAINING? did not come up", f);
+        return 1;
+    }
+    for (f = 0; f < 40; f++) {
+        menu_stage_frame(&m, 0u);
+        if (m.page || m.tab != 1 || api->state() != MVC2_TRAINING_MODE) {
+            menu_stage_fail(&m, "QUIT TRAINING? did not stay", f);
+            return 1;
+        }
+    }
+    menu_stage_frame(&m, JVS_B4);
+    if (!menu_stage_wait_page(&m, "NO did not bring the page back")) {
+        return 1;
+    }
+    menu_stage_frames(&m, 30);
+
+    if (api->menu_native(MVC2_TR_NM_CMD, MVC2_TR_CMD_RESUME, 0) != 1) {
+        menu_stage_fail(&m, "RESUME was refused", 0);
+        return 1;
+    }
+    if (!menu_stage_fight_runs(&m, "RESUME")) {
+        return 1;
+    }
+
+    /* without the port's tabs only the native pages are left, all pictures: TRAINING MENU does nothing there. A native
+       page would not show in menu_game_shown, but it would take the pad, so that CONTINUE could not end the pause */
+    if (lk) {
+        m.no_tabs = 1;
+        if (!menu_stage_pick_menu(&m)) {
+            return 1;
+        }
+        for (f = 0; f < 60; f++) {
+            if (m.page || api->state() != MVC2_TRAINING_MODE) {
+                menu_stage_fail(&m, "TRAINING MENU did something without tabs", f);
+                return 1;
+            }
+            menu_stage_frame(&m, 0u);
+        }
+        menu_stage_frame(&m, JVS_UP);
+        menu_stage_frames(&m, 2);
+        menu_stage_frame(&m, JVS_B4);
+        if (!menu_stage_fight_runs(&m, "CONTINUE without tabs")) {
+            return 1;
+        }
+    }
+    host_log("TRAINING_CHECK PASS %s stage=%d", name, stage);
+    return 0;
+}
+
+static int check_menu_stage(const HOST_PROGRAM* prog, const MVC2_TRAINING_API* api, const char* name, int lk) {
+    int failed = run_menu_stage(prog, api, name, lk);
+
+    rd_discard = 1;     /* a failure can leave it drawing */
+    return failed;
+}
+
 /* Strider whiffs LP Excalibur high above Ryu. Let him land once, then jab him on the way down. */
 static int check_excalibur(const HOST_PROGRAM* prog, const MVC2_TRAINING_API* api) {
     static const int strider[] = {0x05, 0x00, 0x27}, ryu[] = {0x00, 0x05, 0x27};
@@ -1474,6 +1700,12 @@ int training_run_check_cli(void) {
         return 1;
     }
     if (check_snapshot_proj(api) != 0) {
+        return 1;
+    }
+    if (check_menu_stage(prog, api, "menu_stage", 0) != 0) {
+        return 1;
+    }
+    if (check_menu_stage(prog, api, "menu_stage_lk", 1) != 0) {
         return 1;
     }
     if (check_excalibur(prog, api)) return 1;

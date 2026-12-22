@@ -10,6 +10,8 @@
   - HP.Hadoken is now three hits
     - Unless the opponent pushblocks, Ryu is on enough frame advantage to continue his pressure even after 2lk 2mk 236hp
     - On hit, Ryu has enough time after 236hp to dash into the opponent and continue his combo
+- Shin Shoryuken
+  - [x] A dash that strikes an object always goes into the rush: before, what was next to the object in memory could make it count as armoured (`shin_shouryu_dash`, `src/s_pl00.c`)
 - Jodan Sokuto Geri
   - New move 41236K
   - Animation can be taken from SF3 or SF5 and then adapted to MvC2's artstyle

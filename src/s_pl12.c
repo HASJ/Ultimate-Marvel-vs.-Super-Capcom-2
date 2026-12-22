@@ -1643,7 +1643,7 @@ static void rush_init( PLAYER_WORK *pl_w )
 	else {
 		if( pl_w->hit_flag ){
 			em_w = pl_w->em_w ;
-			if( !em_w->team_no ){
+			if( em_w->chain_no != CHAIN_PL || !em_w->team_no ){
 				pl_w->routine_3 ++ ;
 				pl_w->push_ng_timer = 2 ;
 				pl_w->timer0 = 10 ;

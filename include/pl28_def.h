@@ -32,7 +32,7 @@
 #define	pl28_at_strike			0x3e	/* Cajun Strike */
 #define	pl28_at_royal_card8		0x3f	/* Royal Flush: every eighth card of the stream (sub_type 0) */
 #define	pl28_at_royal			0x40	/* Royal Flush hyper: his record and the other streamed cards */
-#define	pl28_at_royal_shower	0x47	/* Royal Flush: the shower of cards (shl28_00 kind 9) */
+#define	pl28_at_royal_shower	0x47	/* Royal Flush: his staff, thrown up (shl28_00 kind 9) */
 #define	pl28_at_explosion		0x48	/* Cajun Explosion hyper (player and shl28_01) */
 #define	pl28_at_snapback		0x4a	/* Snapback (sp_snapback) */
 #define	pl28_at_upper			0x4b	/* Launcher (pl28_upper, Char_Extra 5) */

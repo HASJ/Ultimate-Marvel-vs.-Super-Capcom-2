@@ -956,6 +956,7 @@ static void fwd_hk_vacuum( PLAYER_WORK *pl_w )
 
 	if( !( pl_w->hit_flag & HR_HIT ) || !pl_w->em_w ) return ;
 	em = pl_w->em_w ;
+	if( em->chain_no != CHAIN_PL ) return ;	/* the kick also strikes objects */
 	if( em->pl_stance != STANCE_DOWN && em->dm_no != 24 ) return ;
 	tx = pl_w->pos.x + ( pl_w->pl_dir ? DOT_X( 32.0f ) : -DOT_X( 32.0f ) ) ;
 	dx = tx - em->pos.x ;

@@ -52,6 +52,7 @@ extern void load_stop( void ) ;
 extern void fight_load_start( int no ) ;
 extern void Vib_stop( void ) ;
 extern void disp_pause( void ) ;
+extern int training_menu_obj_ck( void ) ;
 #ifdef HOST_PORT
 extern int training_host_frame( void ) ;
 #endif
@@ -348,8 +349,8 @@ static void play_move( void )
 		if( vs_sys_work.vs_st == VS_FIGHT ) pause_ck() ;
 		if( pause_work.pause_flag ){
 			pause_main() ;
-			if( training_work.menu_on ) SysTransSet( disp_pause ) ;
-			else SysTransSet( game_disp ) ;
+			if( training_work.menu_on && training_menu_obj_ck() ) SysTransSet( disp_pause ) ;
+			else SysTransSet( game_disp ) ;	/* the training menu too, on a stage that has no backdrop for it */
 			return ;
 		}
 #endif

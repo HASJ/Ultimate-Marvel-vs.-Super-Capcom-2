@@ -2977,14 +2977,14 @@ static void jexcalibur_rush( PLAYER_WORK *pl_w, PL05_LOCAL_W *lw )
 	pl_w->spd.y += pl_w->acc.y ;
 	pl_char_move( pl_w ) ;
 	shadow_set( pl_w ) ;
-	if( ( pl_w->hit_flag & HR_HIT ) && !( pl_w->hit_flag & ( HR_GUARD | HR_ARMOR ) ) && !pl_w->em_w->armor_flag ){
+	if( ( pl_w->hit_flag & HR_HIT ) && !( pl_w->hit_flag & ( HR_GUARD | HR_ARMOR ) ) && ( pl_w->em_w->chain_no != CHAIN_PL || !pl_w->em_w->armor_flag ) ){
 		lw->excal_hit_flag = 1 ;
 	}
 	if( pl_w->cg_type ){
 		pl_w->cg_type = 0 ;
 		jexcalibur_hit( pl_w, lw ) ;
 	}
-	if( !pl_w->hit_flag || ( !( pl_w->hit_flag & ( HR_GUARD | HR_ARMOR ) ) && !pl_w->em_w->armor_flag ) ){
+	if( !pl_w->hit_flag || ( !( pl_w->hit_flag & ( HR_GUARD | HR_ARMOR ) ) && ( pl_w->em_w->chain_no != CHAIN_PL || !pl_w->em_w->armor_flag ) ) ){
 		if( !( pl_w->wall_flag & ( WALL_RIGHT | WALL_LEFT ) ) || ( ( pl_w->pl_dir + 1 ) & pl_w->wall_flag & ( WALL_RIGHT | WALL_LEFT ) ) ){
 			if( pl_w->pos.y <= pl_w->ground_y ){
 				pl_w->routine_2 = 4 ;

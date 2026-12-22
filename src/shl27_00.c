@@ -170,7 +170,7 @@ static int shl27_hit_is_hyper( const PLAYER_WORK *o )
 {
 	if( !o || !( o->atck_flag & HIT_KIND_MASK ) ) return 0 ;
 	if( o->hit_data_tbl && ( o->hit_data_tbl[o->atck_no & 0x7f].atck_kind & A_HYPER ) ) return 1 ;
-	if( o->master_w && o->master_w->act_st == N_SUPER ) return 1 ;
+	if( o->master_w && o->master_w->chain_no == CHAIN_PL && o->master_w->act_st == N_SUPER ) return 1 ;
 	return 0 ;
 }
 

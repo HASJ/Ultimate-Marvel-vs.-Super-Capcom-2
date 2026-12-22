@@ -128,14 +128,33 @@ void catch_em_pos_set1( PLAYER_WORK *pl_w, PLAYER_WORK *em )
 static void catch_em_pos_set( PLAYER_WORK *pl_w, PLAYER_WORK *em, Uint8 wall )
 {
 	CATCH_POS *pos ;
+	Float x ;
 	Sint8 prio ;
+	int at_wall = 0 ;
 
 	pos = &pl_w->catch_pos_tbl[em->pl_type][LO_BYTE( pl_w->cg_rival )] ;
 	if( em->disp_dir ) pl_w->pos.x = em->pos.x - pos->x * 1.6666666f ;
 	else pl_w->pos.x = em->pos.x + DOT_X( pos->x ) ;
 	if( wall ){
-		pl_wall_ck( pl_w ) ;
-		if( pl_w->wall_flag ){
+		if( pl_w->chain_no == CHAIN_PL ){
+			pl_wall_ck( pl_w ) ;
+			at_wall = pl_w->wall_flag ;
+		} else {
+			/* only a player has pl_wall_ck's fields: Jill's zombie and Felicia's helpers hold from a slot of the pool,
+			   whose end comes before them, so they are stopped at the same edges here */
+			x = scr_work.eye[0].x - 285.0f ;
+			if( ( Sint32 )pl_w->pos.x <= ( Sint32 )x ){
+				pl_w->pos.x = x ;
+				at_wall = 1 ;
+			} else {
+				x = scr_work.eye[0].x + 285.0f ;
+				if( ( Sint32 )pl_w->pos.x >= ( Sint32 )x ){
+					pl_w->pos.x = x ;
+					at_wall = 1 ;
+				}
+			}
+		}
+		if( at_wall ){
 			em->pos.x = pl_w->pos.x ;
 			if( em->disp_dir ) em->pos.x += DOT_X( pos->x ) ;
 			else em->pos.x -= DOT_X( pos->x ) ;

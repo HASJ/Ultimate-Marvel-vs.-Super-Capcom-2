@@ -1,6 +1,6 @@
 /* Gambit's effects (character 28's shot 00), eleven kinds picked by the work's type: the four
    pieces set along the ground at his entrance, the pieces that show on him while an animation of
-   his lasts, the cards he throws and what they leave behind, and Royal Flush's cards and shower.
+   his lasts, the cards he throws and what they leave behind, and Royal Flush's cards and staff.
    Most are made by another of the kinds. */
 #include "player.h"
 #include "pl_char.h"
@@ -15,7 +15,7 @@ typedef struct SHL28_00_LOCAL_W {
 	Uint8	unk_0e[2];
 	Uint16	part_kind;		/* 010: the kind its parts are made as, less 5 */
 	Uint8	unk_12[2];
-	Uint32	ofs_x;		/* 014: a step across, in 16.16 */
+	Sint32	ofs_x;		/* 014: a step across, in 16.16 */
 } SHL28_00_LOCAL_W;
 #define SHL28_00_LW( w )	( ( SHL28_00_LOCAL_W * )&( w )->obj_mtx )
 
@@ -43,7 +43,7 @@ PLAYER_WORK *shl28_00_set( PLAYER_WORK *pl_w, Uint8 type )
 	PLAYER_WORK *ew ;
 	SHL28_00_LOCAL_W *lw ;
 
-	if( pl_w->team_type == 6 && type == 9 ){
+	if( pl_w->chain_no == CHAIN_PL && pl_w->team_type == 6 && type == 9 ){
 		if( ( ew = work_get( 0, CHAIN_SHL_ST, LIST_TOP ) ) ){
 			ew->jmp_addr = shl28_00_ex_main ;
 			ew->master_w = pl_w ;
@@ -899,7 +899,7 @@ static void shl28_00_t9_fall( PLAYER_WORK *ew )
 		ew->routine_1 ++ ;
 		ew->pos.y = floor_y ;
 		ew->pos.x = ew->master_w->pos.x ;
-		if( ew->pl_dir ) lw->ofs_x = 0x290000 ;
+		if( ew->master_w->pl_dir ) lw->ofs_x = 0x290000 ;
 		else lw->ofs_x = 0xFFD70000 ;
 		ew->pos.x += lw->ofs_x * 1.6666666f / 65536.0f ;
 		ew->spd.x = 0.0f ;
@@ -931,7 +931,7 @@ static void shl28_00_t9_stay( PLAYER_WORK *ew )
 }
 
 /*==============================================================*/
-/*			The same shower for the hyper combo made as a		*/
+/*			The same staff for the hyper combo made as a		*/
 /*			team move											*/
 /*==============================================================*/
 static void shl28_00_ex_main( PLAYER_WORK *ew )
