@@ -10,9 +10,11 @@ The palette editor comes next (after the RL AI V3), and the user wants it to "go
 
 ## Goals
 
-1. Storm has these 13 sections, in every one of her pictures that shows them:
-   - **Outfit:** suit top, shoulder pads, forearms (elbow to the gold bracelet, both arms), suit legs, boots (just below the knee to the ankle), shoes (the whole foot).
+1. Storm has these 21 sections, in every one of her pictures that shows them (13 at first; the user asked for the gold pieces and the cape round the arms on 2026-12-22):
+   - **Outfit:** suit top, shoulder pads, forearms (elbow to the gold bracelet, both arms), suit legs, boots (just below the knee to the ankle), shoes (the whole foot). The boot tops rise to a point over the knee and the shoes open low in front like a pump: the pointed cut, which the user chose out of four.
+   - **Gold:** belt, wristbands, earrings, suit lining (the gold lines on the chest and along the collar), pad edges.
    - **Cape:** outside, lining, trim (the gold edge with its shades).
+   - **Cape round the arms:** arm outside, arm lining, arm trim: the loops from the shoulder pads to the wrists, apart from the big cape.
    - **Hair:** roots, lengths, tips, and a streak from the front hairline sweeping back along the longest strands.
 2. Until a section is edited she looks exactly as she does today, pixel for pixel, in all six colours.
 3. Hit flashes, burns, shocks, her lightning glow and the hyper's darkening still take her whole body, edited or not.
@@ -51,13 +53,13 @@ The palette editor comes next (after the RL AI V3), and the user wants it to "go
 
 ### The section file
 
-`assets/sections/pl2a.sec`, made from the sources next to it (`assets/sections/storm/`), installed as `sections/PL2A.SEC` beside the exe. It holds the sections' names, the list of section colours (which section, which parent slot; at most 128 for a fighter), and for each labelled cell its number, its size, a hash of its pixels, and one section number a pixel. A cell whose pixels don't match the hash (a changed disc) is drawn as today. A missing file is not an error: that fighter is drawn as today.
+`assets/sections/pl2a.sec`, made from the sources next to it (`assets/sections/storm/`), installed as `sections/PL2A.SEC` beside the exe. It holds the sections' names, the list of section colours (which section, which parent slot; at most 240 for a fighter whose body is on one palette line, 16 fewer for each further line), and for each labelled cell its number, its size, a hash of its pixels, and one section number a pixel. A picture with pixels of its own has its own labels for that cell, found by sprite and by place in the sprite's list of cells. A cell whose pixels don't match the hash (a changed disc) is drawn as today. A missing file is not an error: that fighter is drawn as today.
 
-A section holds a copy of every slot it may show, not only of the ones in one picture: cloth 2 to 8, trim 10 to 15, hair 2 to 5. Storm's worst case is 78 colours when each cloth section has all seven. The outline (slot 1), the skin, the emblem's red and the gold belt, bracelets and pad edges stay on line 0, as today.
+A section holds a copy of every slot it may show, not only of the ones in one picture: cloth 2 to 8, gold 10 to 15, hair 2 to 7. Storm's 21 sections take 136 colours. The outline (slot 1), the skin, the eyes and the emblem's red stay on line 0, as today.
 
 ### Drawing
 
-- `rd_palette` grows from 1024 to 4096 colours. Each of the six places a fighter can have gets a block of 256 after the game's 1024: its own eight lines first, its section colours after them.
+- `rd_palette` grows from 1024 to 4096 colours. Each of the six places a fighter can have gets a block of 256 after the game's 1024: first the lines its section file is about (one for Storm, of its eight), then its section colours.
 - `sprite_host.c` gives a labelled cell to the port as a 256-colour texture whose pixels point into the block of the fighter that owns the palette lines the sprite asks for. A sprite drawn with any other lines (an afterimage) is drawn as today.
 - The section colours are worked out again whenever the palette is sent, from the game's lines alone, so a rollback or a loaded state needs nothing new:
   - a section nobody edited takes its parent's colour as it is now;
@@ -69,14 +71,14 @@ A section holds a copy of every slot it may show, not only of the ones in one pi
 
 ### Labelling the pictures
 
-- The source is a file per picture group (an animation, or neighbouring ones), with the sections written on the picture as a person sees it. The compiler turns pictures into cells. A cell seen in several pictures must get the same labels from all of them: a disagreement stops the compiler and is listed.
+- The source is a file per picture group (an animation, or neighbouring ones), with the sections written on the picture as a person sees it. The compiler turns pictures into cells. A cell seen in several pictures must get the same labels from all of them: a disagreement stops the compiler and is listed. The game reuses small cells, though, and now and then one pixel really is two things: the gold end of the cape's edge in picture 92 is the end of the shoulder pad's gold in picture 122. Where both pictures are right, one of them keeps the pixel as its own (`own` in the source).
 - A picture is labelled along the drawn outlines, the way the final mockup was.
 - Checks by program: no pixel left without a decision, no stray pixel of one section inside another, no section on a slot it has no colour for, and a list of the pixels whose section changes between neighbouring frames more than the drawing moved.
 - Checks by eye: every picture enlarged in loud colours, by someone other than its author, and every animation played.
 
 ### The painting
 
-Storm's V2 full-painting map gets the same 13 sections. The map's slots go up to 127 today; the section colours are 128 to 255, the same numbers the sprite uses, so one palette colours both. The painting's look in the six game palettes stays what it is now.
+Storm's V2 full-painting map gets the same 21 sections. The map's slots are 1 to 15; the section colours come from 16 on, the same numbers the sprite's pixels have, so one palette colours both. The painting's look in the six game palettes stays what it is now.
 
 ## How it is proven
 
