@@ -770,8 +770,11 @@ static void front_disp( void )
 		if( host_hud_styles( &hud ) ){
 			PLAYER_WORK *w ;
 			for( w = Work_chain_top[CHAIN_PIT] ; w ; w = w->work_next ){
-				if( !w->disp_flag || !w->obj || gauge_hud_replace( w, &hud ) ) continue ;
-				obj_disp_one( w, CHAIN_PIT ) ;
+				if( !w->disp_flag || !w->obj ) continue ;
+				/* what the PC HUD draws in its place still leaves its fade colour set: the library keeps the
+				   last one in the saved state, and a frame run again is not drawn, so it takes Classic's way */
+				if( gauge_hud_replace( w, &hud ) ) obj_fade_set( w ) ;
+				else obj_disp_one( w, CHAIN_PIT ) ;
 			}
 		} else obj_disp_list( 11 ) ;
 	}
