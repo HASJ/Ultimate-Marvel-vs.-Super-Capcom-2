@@ -7,7 +7,7 @@ extern void clash_mark_set( PLAYER_WORK *pl_w, PLAYER_WORK *em );
 extern void pl_damage_mirror( PLAYER_WORK *dm_w, PLAYER_WORK *at_w );	/* pl_dmg.c */
 
 /* a hit of Morrigan's Mirror Image double's body: damage only (pl_damage_mirror) */
-#define MIRROR_BODY_HIT( at_w, dm_w )	( ( at_w )->mirror_mark == MIRROR_MARK_BODY && !ABYSS_CK( dm_w ) )
+#define MIRROR_BODY_HIT( at_w, dm_w )	( ( at_w )->mirror_mark == MIRROR_MARK_BODY && ( ( dm_w )->chain_no != CHAIN_PL || !ABYSS_CK( dm_w ) ) )
 
 /* attacks (atck_flag) against works (dm_flag) by their kinds: 1 where they never meet */
 static const Uint8 hit_ng_tbl[4][4] = {

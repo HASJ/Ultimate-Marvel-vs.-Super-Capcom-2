@@ -43,7 +43,7 @@ PLAYER_WORK *shl28_00_set( PLAYER_WORK *pl_w, Uint8 type )
 	PLAYER_WORK *ew ;
 	SHL28_00_LOCAL_W *lw ;
 
-	if( pl_w->team_type == 6 && type == 9 ){
+	if( pl_w->chain_no == CHAIN_PL && pl_w->team_type == 6 && type == 9 ){
 		if( ( ew = work_get( 0, CHAIN_SHL_ST, LIST_TOP ) ) ){
 			ew->jmp_addr = shl28_00_ex_main ;
 			ew->master_w = pl_w ;

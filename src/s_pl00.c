@@ -1877,7 +1877,7 @@ static void shin_shouryu_dash( PLAYER_WORK *pl_w )
 		pl_char_set( pl_w, Char_Super, 13 ) ;
 	} else {
 		if( pl_w->cg_type ){ }
-		if( pl_w->hit_flag && !( pl_w->hit_flag & HR_GUARD ) && !pl_w->em_w->armor_flag ){
+		if( pl_w->hit_flag && !( pl_w->hit_flag & HR_GUARD ) && ( pl_w->em_w->chain_no != CHAIN_PL || !pl_w->em_w->armor_flag ) ){
 			pl_w->routine_2 ++ ;
 			pl_w->timer1 = 0 ;
 			pl_char_set( pl_w, Char_Super, 10 ) ;

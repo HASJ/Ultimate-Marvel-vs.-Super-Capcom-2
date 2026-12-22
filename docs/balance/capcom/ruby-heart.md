@@ -17,3 +17,5 @@
       - Level 3 = +40% damage
 - [] Beta assist
   - [] Make it function more consistently in the corner
+- Pare-tonn're
+  - [x] A hit on an object always sets the ship drifting on, as a hit on a point fighter does: before, it depended on what was in memory near the object (`ef_paretonnre_atck_hit`, `src/shl13_00.c`)

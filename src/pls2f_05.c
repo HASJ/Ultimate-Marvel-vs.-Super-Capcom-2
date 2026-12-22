@@ -213,7 +213,7 @@ static void pls2f_05_move2( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	Uint8 elem ;
 
 	if( !ew->sub_type ){
-		if( tgt_w->routine_1 == PL_DAMAGE && tgt_w->dm_no == 9 && ew->timer1 >= 0 ){
+		if( tgt_w->chain_no == CHAIN_PL && tgt_w->routine_1 == PL_DAMAGE && tgt_w->dm_no == 9 && ew->timer1 >= 0 ){
 			if( !( sp_w = pls2f_05_set( pl_w, 2 ) ) ) return ;
 			sp_w->acc.x = ( ( ( tgt_w->size_front + tgt_w->size_back ) >> 4 ) * pls2f_05_sx_tbl[ew->timer1] + ( int )( Rnd() & 2 ) - 1 ) * 1.6666666f ;
 			sp_w->acc.y = ( ( tgt_w->size_top >> 5 ) * pls2f_05_sy_tbl[ew->timer1] + ( int )( Rnd() & 2 ) - 1 ) * 2.142857f ;
@@ -228,7 +228,7 @@ static void pls2f_05_move2( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 		ew->pos.y = tgt_w->pos.y + ew->acc.y ;
 		ew->prio = tgt_w->prio ;
 		ef_char_move( ew ) ;
-		if( tgt_w->routine_1 == PL_DAMAGE ){
+		if( tgt_w->chain_no == CHAIN_PL && tgt_w->routine_1 == PL_DAMAGE ){
 			elem = tgt_w->dm_elem ;
 			if( ( elem == 1 || !elem ) && tgt_w->dm_no == 9 ) return ;
 		}
