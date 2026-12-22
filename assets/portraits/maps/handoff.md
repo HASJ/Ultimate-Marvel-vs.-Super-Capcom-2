@@ -22,11 +22,18 @@ The bust maps of the seven approved fighters need their `.parts` and `.parts.jso
 
 Every fighter has its first pass in `full/`.
 
+V2 starts from a copy of the first pass in `v2/`. Each fighter goes through a chain of agents of its own: one reviews the whole figure tile by tile and fixes it, one that has not seen the work looks for faults without changing anything, one fixes those, and the check runs again (two rounds at most).
+The supervisor then looks at each map (six-colour proof, and the places that changed most, before and after), commits its JSON and adds the fighter to `v2/roster.json`.
+Faults inside the approved busts are corrected in the V2 copies only, with tight `redo` polygons.
+Cyclops' forehead stays as the user approved it: the gold between the hair spikes is shaded skin, not hair.
+The V2 LUTs are 35 MB compressed, so they are committed once, when the user has approved the maps; until then `node full.mjs SCRATCH v2 NAME` rebuilds them.
+
 ## Checklist
 
 - [x] Full-art mapper (full.mjs), sheets and leak check (tools/look.py, `--check`), method in format.md
 - [x] First pass: Ryu, Zangief, Cyclops, Morrigan
 - [x] First pass: the other 52
-- [ ] V2 review pass on all 56, saved in `v2/`
+- [/] V2 review pass on all 56, saved in `v2/` (done: the ones in `v2/roster.json`)
+- [ ] V2 LUTs committed
 - [ ] Preview of every fighter shown to the user
 - [ ] Update bead mvc2-naomi-dc-jrzs and close the mapping part when the user approves
