@@ -2,7 +2,7 @@
 
 Each capture runs a real training match. The temporary installation keeps players' screenshots,
 settings and logs untouched. The 64 combinations of looks are compared part by part with each look
-on its own, and every new life bar's lit outline, point included, with the same bar beside the Classic
+on its own, and every new life bar's lit outline, inner end included, with the same bar beside the Classic
 clock. Then each look is drawn with fighters knocked out and at 1 health. The combinations are drawn by the
 software renderer, at 640 by 480. Full, empty and 1 health are checked there and on the GPU at twice that size
 with a pixel art filter on, where the frames must also show the art's finer level.
@@ -23,10 +23,11 @@ import zlib
 STYLES = ("classic", "chrome", "panel", "jazz")
 KEYS = ("life", "meter", "clock")
 REGIONS = ((0, 0, 266, 108), (0, 424, 640, 480), (305, 6, 335, 69))
-# the life bars' outlines, as hud_bars in fight_hud.c has them: x, y, w, h, the point's length, where it closes
+# the life bars' outlines, as hud_bars in fight_hud.c has them: x, y, w, h, the length of the point or the round end,
+# where a point closes, None for a round end
 BARS = {"chrome": ((54, 23, 234, 15, 8, .5), (47, 58, 170, 7, 5, .5), (47, 79, 170, 7, 5, .5)),
         "panel": ((57, 19, 224, 16, 8, 0), (45, 58, 170.5, 7, 6.5, 0), (45, 81, 170.5, 7, 6.5, 0)),
-        "jazz": ((55, 22, 218, 14, 7, .5), (42, 57, 166, 6, 4, .5), (42, 76, 166, 6, 4, .5))}
+        "jazz": ((55, 22, 218, 14, 7, None), (42, 57, 166, 6, 3, None), (42, 76, 166, 6, 3, None))}
 # a player's settings for the GPU renderer
 GPU = """window = 1280x960
 sprites = texel
@@ -72,8 +73,13 @@ def outline(rows, bar, side, inset=0):
     for row in range(int(y * scale), int((y + h) * scale)):
         for col in range(int(x * scale), int((x + w) * scale) + 1):
             px, py = (col + .5) / scale, (row + .5) / scale
-            t = min(max((px + inset - (x + w - tip)) / tip, 0), 1)
-            if x + (4 if inset else 0) <= px <= x + w and y + h*t*close + inset <= py <= y + h*(1 - t*(1 - close)) - inset:
+            if close is None:
+                past, reach = max(px - (x + w - tip), 0), tip - inset
+                inside = past <= reach and abs(py - (y + h/2)) <= (reach*reach - past*past)**.5
+            else:
+                t = min(max((px + inset - (x + w - tip)) / tip, 0), 1)
+                inside = px <= x + w and y + h*t*close + inset <= py <= y + h*(1 - t*(1 - close)) - inset
+            if inside and px >= x + (4 if inset else 0):
                 found.append((640*scale - 1 - col if side else col, row))
     return found
 
@@ -175,7 +181,7 @@ def check_gpu(run, disc, style):
 
 
 def check_empty(run, disc, style, renderer="soft"):
-    """A knocked out point fighter's bar is bare to its point, one at 1 health still shows a little of it."""
+    """A knocked out point fighter's bar is bare to its end, one at 1 health still shows a little of it."""
     keep = "noheal,gauge:0,gauge_off,tail:140"
     ko = (("vit2:3,close," + keep, "w:5,5HP"), ("vit1:3,close,p2at:40:HP:3," + keep, "w:5,5LP"))
     for side, (setup, entry) in enumerate(ko):

@@ -4233,6 +4233,9 @@ static void draw_batches(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* rp, const
             }
         } else if (s->tex != NULL && s->hires) {
             d.tex_filter = 1;   /* bilinear, whatever the filter */
+            /* the finer level up to 1.87 texels a pixel, not the usual 1.41, which left small lettering soft. Below 2,
+               so a frame of the game's own size still takes the level drawn for it. */
+            d.mip_bias -= 0.4f;
         } else if (s->tex != NULL) {
             int targeted = target_matches(s->origin);
             int use_aniso = s->origin == RD_SCENE && cur_aniso;

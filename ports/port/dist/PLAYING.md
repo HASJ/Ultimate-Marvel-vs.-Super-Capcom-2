@@ -77,7 +77,7 @@ The choices in `mvc2.cfg` are `classic`, `chrome` (Chrome Circuit), `panel` (Pan
 The HUD setting on the first page still controls filtering: with `smooth` or `sharp` these three looks are drawn at the window's
 resolution, with `arcade` in the arcade's own pixels.
 Each new meter has five segments, one per level. The bright fill is available immediately. The trailing red fill shows what you just spent.
-Each new life bar drains to its pointed end by the clock. It is empty only at 0 health.
+Each new life bar drains to its end by the clock: pointed in Chrome Circuit and Panel Break, round in After Hours. It is empty only at 0 health.
 
 F1 changes the picture while you play. `mvc2.cfg` next to the executable keeps every setting, with notes on each.
 

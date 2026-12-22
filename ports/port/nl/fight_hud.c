@@ -191,58 +191,86 @@ static void identity(HudBrush b, const HudLife* f, float y, int bench) {
 }
 
 /* A life bar's outline, player 1's, y from its row's top: from the portrait's frame, over its last tip pixels
-   closing to a point, at its top (point 0) or halfway down (.5). Health fills it from the point outwards, so the last
-   of it is the point. The frames in fight_hud.svg have a window of the same outline. */
+   closing to a point, at its top (point 0) or halfway down (.5), or, where round is set, to half a circle. Health
+   fills it from that end outwards, so the last of it is the end. The frames in fight_hud.svg have a window of the
+   same outline. */
 typedef struct {
     float x, y, w, h, tip, point;
+    int round;
 } HudBar;
 
 static const HudBar hud_bars[HUD_STYLE_COUNT][2] = {   /* the point fighter's, a partner's */
     { { 0 } },
     { { 54, 23, 234, 15, 8, .5f }, { 47, 3, 170, 7, 5, .5f } },
     { { 57, 19, 224, 16, 8, 0 }, { 45, 3, 170.5f, 7, 6.5f, 0 } },
-    { { 55, 22, 218, 14, 7, .5f }, { 42, 2, 166, 6, 4, .5f } },
+    { { 55, 22, 218, 14, 7, .5f, 1 }, { 42, 2, 166, 6, 3, .5f, 1 } },
 };
 
 /* The bars go under the frame, whose edges cut them: half a pixel (LAP) above and below, the point a pixel longer than
-   its window, and a full bar on under the portrait's frame, which has no upright side */
+   its window, a round end half a pixel all round, and a full bar on under the portrait's frame, which has no upright
+   side */
 #define POINT_LAP 1
 #define UNDER 6
 
+/* a round end is drawn in this many steps of its quarter turn: no corner shows at several times the game's size */
+#define ARC 14
+
+static float bar_end(const HudBar* bar) {
+    return bar->x + bar->w + (bar->round ? LAP : POINT_LAP);
+}
+
+/* the columns from which the outline takes a new direction, outside to end; the first is where the end begins */
+static int bar_bends(const HudBar* bar, float* x) {
+    float reach = bar->round ? bar->tip + LAP : bar->tip;
+    x[0] = bar_end(bar) - reach;
+    if (!bar->round) return 1;
+    for (int i = 1; i < ARC; ++i) x[i] = x[0] + reach * sinf(i * 1.5707963f / ARC);
+    return ARC;
+}
+
 /* how far down the bar is at x: part 0 its upper edge, 1 its lower */
 static float bar_y(const HudBar* bar, float x, float part) {
-    float t = (x - (bar->x + bar->w - bar->tip + POINT_LAP)) / bar->tip;
+    float reach = bar->round ? bar->tip + LAP : bar->tip, t = (x - (bar_end(bar) - reach)) / reach;
     t = t < 0 ? 0 : t > 1 ? 1 : t;
+    if (bar->round) t = 1 - sqrtf(1 - t * t);
     return bar->y + bar->h * (t * bar->point + (1 - t) * part);
 }
 
-/* from and to: along the bar; upper and lower: parts of its height, squeezed together in the point */
+/* from and to: along the bar; upper and lower: parts of its height, squeezed together in the end */
 static void bar_band(HudBrush b, const HudBar* bar, float from, float to, float upper, float lower,
                      unsigned top, unsigned bottom, const RD_TEXTURE* tex) {
-    float end = bar->x + bar->w, bend = end - bar->tip + POINT_LAP;
-    if (to >= end) to = end + POINT_LAP;
-    float x[3] = { from, bend > from && bend < to ? bend : from, to };
-    RD_VTX v[6];
-    for (int i = 0; i < 6; ++i) {
+    float x[ARC + 2], bends[ARC];
+    int n = 0, count = bar_bends(bar, bends);
+    if (to >= bar->x + bar->w) to = bar_end(bar);
+    x[n++] = from;
+    for (int i = 0; i < count; ++i) {
+        if (bends[i] > from && bends[i] < to) x[n++] = bends[i];
+    }
+    x[n++] = to;
+    RD_VTX v[2 * (ARC + 2)];
+    for (int i = 0; i < 2 * n; ++i) {
         float px = x[i/2], py = bar_y(bar, px, i & 1 ? lower : upper);
         v[i] = (RD_VTX){hud_mirror(b.side, px), py, .02f, (HALFTONE_X + px - bar->x) / 1024,
                         ((b.style - 1) * 168 + HALFTONE_Y + py - bar->y) / 512, hud_shade(b, i & 1 ? bottom : top), 0};
     }
-    hud_strip(tex, HUD_OVER, v, 6);
+    hud_strip(tex, HUD_OVER, v, 2 * n);
 }
 
 /* The fill reuses the game's drop samples, including a frozen, partially spread drop on an early tag. Outside the
-   transition a two-column gradient suffices, with one more where the point begins. */
+   transition a two-column gradient suffices, with more where the outline bends. */
 static void bar_fill(HudBrush b, const HudBar* bar, const HudLife* f, float from) {
-    float end = bar->x + bar->w + POINT_LAP, bend = end - bar->tip;
+    float end = bar_end(bar), bends[ARC];
+    int count = bar_bends(bar, bends);
     int jazz = b.style == HUD_JAZZ, rows = f->bloom ? 6 : 1, cols = f->bloom ? 64 : 1;
     for (int j = 0; j < rows; ++j) {
-        RD_VTX v[132];
-        int n = 0, bent = bend <= from;
+        RD_VTX v[2 * (65 + ARC)];
+        int n = 0, next = 0;
+        while (next < count && bends[next] <= from) ++next;
         for (int i = 0; i <= cols; ++i) {
-            float t = (float)i / cols, at = (bend - from) / (end - from);
-            if (!bent && t >= at) {
-                bent = 1;
+            float t = (float)i / cols;
+            if (next < count) {
+                float at = (bends[next] - from) / (end - from);
+                if (t >= at) ++next;
                 if (t > at) t = at, --i;
             }
             float x = from + t * (end - from), glow = 1 - (end - x) / fmaxf(end - from, 60);  /* a last sliver is bright */
@@ -283,7 +311,7 @@ static void health(HudBrush b, const HudLife* f, float y) {
         bar_band(gloss, &bar, from, end, 0, (1 + LAP) / bar.h, WHITE, WHITE, NULL);
         bar_band(floor, &bar, from, end, .8f, 1, 0xff2a0c30, 0xff2a0c30, NULL);
     }
-    if (hp > bar.tip && hp < bar.w) bar_band(b, &bar, from, from + 1, 0, 1, WHITE, WHITE, NULL);
+    if ((bar.round || hp > bar.tip) && hp < bar.w) bar_band(b, &bar, from, from + 1, 0, 1, WHITE, WHITE, NULL);
 }
 
 void host_hud_life(const HudLife* f) {

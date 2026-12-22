@@ -37,7 +37,7 @@
 <!-- One 168-row band a look: Chrome Circuit, Panel Break, After Hours.
      The life bars and the meter's cells are drawn by fight_hud.c under this art, so the frames have a window
      (an even-odd hole) for each: the bars' outlines are hud_bars there, the cells hud_cells in fight_hud_draw.h.
-     Every life bar's window ends in the point its last health is drawn in. -->
+     Every life bar's window ends in the point, or After Hours' half round, its last health is drawn in. -->
 <g transform="translate(0 0)" >
 <path d="M18 17H283L297 30.5 283 44H214L204 50H28Z M30 20H281.6L292.6 30.5 281.6 41H30Z" fill-rule="evenodd" fill="url(#steel)"/>
 <path d="M18 17H283L297 30.5 283 44H214L204 50H28Z" fill="none" stroke="#080815" stroke-width="2"/>
@@ -285,7 +285,7 @@
 <path d="M13 5L68 -1.5H276L265.5 24 88 26 20 32Z M58 4H262L255.3 20H52Z" fill-rule="evenodd" fill="#080815"/>
 <path d="M45 1.5H270.5L261.7 22.5 42 23Z M58 4H262L255.3 20H52Z" fill-rule="evenodd" fill="#fcfcff"/>
 <path d="M58 4H262L255.3 20H52Z M62 6H99l-5 12h-37Z M102 6H139l-5 12h-37Z M142 6H179l-5 12h-37Z M182 6H219l-5 12h-37Z M222 6H259l-5 12h-37Z" fill-rule="evenodd" fill="#080815"/>
-<path d="M56 22.5H119L104 34.5H45Z" fill="#080815" stroke="none" stroke-width="1" />
+<path d="M56 22.5H130L115 34.5H45Z" fill="#080815" stroke="none" stroke-width="1" />
 <path d="M277 2H281.5L273.6 21H269.1Z M285 2H288L280.1 21H277.1Z M291.5 2H293L285.1 21H283.6Z" fill="#fcfcff" stroke="#080815" stroke-width="2.4" paint-order="stroke"/>
 </g>
 </g>
@@ -431,35 +431,36 @@
 <rect x="776" y="8" width="248" height="22" fill="url(#dots)"/>
 </g>
 <g transform="translate(0 336)" >
-<path d="M31 15H270L285 29 270 43H31Z M34 18H268L279 29 268 40H34Z" fill-rule="evenodd" fill="url(#night)"/>
-<path d="M31 15H270L285 29 270 43H31Z" fill="none" stroke="#ffd680" stroke-width="1.4"/>
-<path d="M34 18H268L279 29 268 40H34Z M51 22H266L273 29 266 36H51Z" fill-rule="evenodd" fill="#041123"/>
-<path d="M34 18H268L279 29 268 40H34Z" fill="none" stroke="#c18a46" stroke-width="0.8"/>
+<!-- a cap of two steps behind the round end, its arcs about the same centre -->
+<path d="M276.00 21.5H284.97A20.4 20.4 0 0 1 284.97 36.5H276.00A12.5 12.5 0 0 0 276.00 21.5Z" fill="#041123" stroke="#ffd680" stroke-width="1" stroke-linejoin="round"/>
+<path d="M271.94 18H279.74A17.6 17.6 0 0 1 279.74 40H271.94A12.5 12.5 0 0 0 271.94 18Z" fill="#041123" stroke="#ffd680" stroke-width="1" stroke-linejoin="round"/>
+<path d="M31 15H266A14 14 0 0 1 266 43H31Z M34 18H266A11 11 0 0 1 266 40H34Z" fill-rule="evenodd" fill="url(#night)"/>
+<path d="M31 15H266A14 14 0 0 1 266 43H31Z" fill="none" stroke="#ffd680" stroke-width="1.4"/>
+<path d="M34 18H266A11 11 0 0 1 266 40H34Z M51 22H266A7 7 0 0 1 266 36H51Z" fill-rule="evenodd" fill="#041123"/>
+<path d="M34 18H266A11 11 0 0 1 266 40H34Z" fill="none" stroke="#c18a46" stroke-width="0.8"/>
 <path d="M34 40.4H190L178 53H34Z" fill="#041123" stroke="#c18a46" stroke-width="1" />
 <path d="M152 46l2-2 2 2-2 2Z" fill="#ffd680" stroke="none" stroke-width="1" />
 <path d="M158 46l2-2 2 2-2 2Z" fill="#ffd680" stroke="none" stroke-width="1" />
 <path d="M164 46l2-2 2 2-2 2Z" fill="#ffd680" stroke="none" stroke-width="1" />
 <path d="M170 46l2-2 2 2-2 2Z" fill="#ffd680" stroke="none" stroke-width="1" />
-<path d="M273 14l15 15-15 15" fill="none" stroke="#fff3cd" stroke-width="0.9" />
-<path d="M279 14l15 15-15 15" fill="none" stroke="#c18a46" stroke-width="0.9" />
 <circle cx="31" cy="32" r="24" fill="#041123" stroke="#ffd680" stroke-width="1.5"/>
 <circle cx="31" cy="32" r="21" fill="none" stroke="#c18a46" stroke-width="0.8"/>
 <g transform="translate(47 15) scale(5)" >
 <path d="M0 -1 Q.03 -.06 1 0 Q.03 .06 0 1 Q-.03 .06 -1 0 Q-.03 -.06 0 -1" fill="#fcfcff" stroke="none" stroke-width="1" />
 </g>
 <g transform="translate(0 74)" >
-<path d="M30 0H206L212 5 206 10H30Z M42 2H204L208 5 204 8H42Z" fill-rule="evenodd" fill="#041123"/>
-<path d="M30 0H206L212 5 206 10H30Z" fill="none" stroke="#ffd680" stroke-width="1"/>
+<path d="M30 0H205A5 5 0 0 1 205 10H30Z M42 2H205A3 3 0 0 1 205 8H42Z" fill-rule="evenodd" fill="#041123"/>
+<path d="M30 0H205A5 5 0 0 1 205 10H30Z" fill="none" stroke="#ffd680" stroke-width="1"/>
 <path d="M36 9H159L150 17H36Z" fill="#041123" stroke="none" stroke-width="1" />
 <circle cx="30" cy="7" r="11" fill="#041123" stroke="#ffd680" stroke-width="1"/>
-<g transform="translate(213 5) scale(3.5)" >
+<g transform="translate(215 5) scale(3.5)" >
 <path d="M0 -1 Q.03 -.06 1 0 Q.03 .06 0 1 Q-.03 .06 -1 0 Q-.03 -.06 0 -1" fill="#ffd680" stroke="none" stroke-width="1" />
 </g>
 </g>
 <g transform="translate(0 -323)" >
 <g transform="translate(0 443)" >
-<path d="M26 -4H240L246 2V10L240 16H26Z M50 -1H239V13H50Z" fill-rule="evenodd" fill="#041123" stroke="#ffd680" stroke-width="1.5" />
-<path d="M50 -1H239V13H50Z M56 0H90l0 12h-34Z M93 0H127l0 12h-34Z M130 0H164l0 12h-34Z M167 0H201l0 12h-34Z M204 0H238l0 12h-34Z" fill-rule="evenodd" fill="#041123"/>
+<path d="M26 -4H237.5A10 10 0 0 1 237.5 16H26Z M50 -1H237.5A7 7 0 0 1 237.5 13H50Z" fill-rule="evenodd" fill="#041123" stroke="#ffd680" stroke-width="1.5" />
+<path d="M50 -1H237.5A7 7 0 0 1 237.5 13H50Z M56 0H90l0 12h-34Z M93 0H127l0 12h-34Z M130 0H164l0 12h-34Z M167 0H201l0 12h-34Z M204 0H238l0 12h-34Z" fill-rule="evenodd" fill="#041123"/>
 <path d="M91.5 1V11M128.5 1V11M165.5 1V11M202.5 1V11" stroke="#c18a46" stroke-width=".7"/>
 <path d="M37 16.7H155L142 24H37Z" fill="#041123" stroke="#c18a46" stroke-width="0.75" />
 <circle cx="32" cy="6" r="21" fill="#041123" stroke="#ffd680" stroke-width="1.5"/>
