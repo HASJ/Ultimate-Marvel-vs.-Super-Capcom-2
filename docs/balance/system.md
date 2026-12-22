@@ -4,7 +4,7 @@ The changes this mod has made to the rules every character plays by. What one ch
 
 - Markers: `[x]` done, `[/]` done but not satisfactory yet, `[]` open, `[-]` not a priority now
 - Gauge costs are in points. A level is 144 points, so 25% is 36, 50% is 72, 100% is 144 and 250% is 360
-- [x] F1 > SYSTEM selects life bars, hyper meter and clock independently. Chrome Circuit is the default. Classic keeps the original gauge. Chrome Circuit, Panel Break and After Hours show five segments of 144 points each. The bright fill follows the usable balance. After a spend the red trail holds for 8 updates and retracts over 40, or until a refill catches it (`hud_meter_step`, `src/bg_hud.c`, `host_hud_meter`, `ports/port/nl/fight_hud.c`).
+- [x] F1 > SYSTEM selects life bars, hyper meter and clock independently. Chrome Circuit is the default. Classic keeps the original gauge. Chrome Circuit, Panel Break and After Hours show five segments of 144 points each. The bright fill follows the usable balance. After a spend the red trail holds for 8 updates and retracts over 40, or until a refill catches it (`hud_meter_step`, `src/bg_hud.c`, `host_hud_meter`, `ports/port/nl/fight_hud.c`). In those three looks a life bar drains to its pointed end by the clock: at 0 health it is empty, above 0 at least 4 pixels of it stay lit (`health`, `ports/port/nl/fight_hud.c`).
 - A second is 60 frames
 - None of the new mechanics is used by a computer-controlled side
 

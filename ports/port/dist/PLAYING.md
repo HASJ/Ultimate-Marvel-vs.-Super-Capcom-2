@@ -72,10 +72,11 @@ Controllers: the first one plugged in is player 1, the second is player 2.
 ## Settings
 
 In F1 -> SYSTEM, change LIFE BARS, HYPER METER and CLOCK independently with Left and Right.
-Each defaults to Classic. Del or X restores Classic for that row.
+Each defaults to Chrome Circuit. Del or X puts that row on Classic.
 The choices in `mvc2.cfg` are `classic`, `chrome` (Chrome Circuit), `panel` (Panel Break) and `jazz` (After Hours), under `hud_life`, `hud_meter` and `hud_clock`.
 The HUD setting on the first page still controls filtering.
 Each new meter has five segments, one per level. The bright fill is available immediately. The trailing red fill shows what you just spent.
+Each new life bar drains to its pointed end by the clock. It is empty only at 0 health.
 
 F1 changes the picture while you play. `mvc2.cfg` next to the executable keeps every setting, with notes on each.
 
