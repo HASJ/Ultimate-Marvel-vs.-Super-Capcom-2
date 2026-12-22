@@ -1048,7 +1048,7 @@ each fighter that got hit, and that's where the game decides what the hit does.
 A shot ends at its first contact with another shot unless its routine calls `shot_clash_absorb_n` (`src/hit.c`; `shot_clash_absorb` is the call for
 one) before it reads `hit_flag` and `hit_box_no`. The call takes the collision with another work of the pool (a shot or an object, never a
 fighter, a guard or armour) and clears both flags, so the shot flies on and can hit again, for each of up to `max` different works. It keeps
-the count and the pool slot and `ef_no` of the last work it took in `unk_1c4`, and the ones before it in its own `tlocal`, and `hit_ck_side`
+the count and the pool slot and `ef_no` of the last work it took in `unk_1c4`, and the ones before it in its own `clash_key`, and `hit_ck_side`
 does not test those pairs again (`shot_clash_done`, `src/hit.c`), so a shot that overlaps one for many frames is one collision. A work beyond
 `max` ends the shot as before. With `grow` the call also makes the shot's hit on a fighter 50% of its damage stronger for each work taken
 (`shot_clash_dmg_mul`, `src/hit.c`, used by `dm_calc`, `src/pl_dmg.c`). Morrigan's Soul Fist (`shl03_00_clash`, `src/shl03_00.c`) and

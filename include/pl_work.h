@@ -101,7 +101,7 @@ typedef struct PLAYER_WORK {
 	Float	alpha;	/* 108: how solid the work is drawn, 0 to 1 */
 	Sint32	disp_list;	/* 10c: the display list it is drawn in (NLsprarg listType): 0 sprites, 2 the credits' letters and pictures */
 	Sint32	disp_flip;		/* 110: drawn mirrored */
-	Uint8	unk_114[0x12c - 0x114];
+	Sint32	clash_key[( 0x12c - 0x114 ) / 4];	/* 114: a shot's: the projectiles it took before the last one (unk_1c4), for shot_clash_absorb_n (src/hit.c). In a work drawn whole as a sprite (disp_front_spr, src/disp.c) these are the end of its NLsprarg, which only NLSPR_COLORSET reads */
 	Sint8	disp_flag;	/* 12c: whether the work is drawn: 1 drawn, 0 hidden */
 	Sint8	col_flag;	/* 12d: nonzero: the sprite's palette lines are counted from col_no; 0: the lines as the data has them */
 	Sint16	col_no;	/* 12e: the first of the player's eight palette lines */
