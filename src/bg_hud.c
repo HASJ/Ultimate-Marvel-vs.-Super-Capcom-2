@@ -82,6 +82,8 @@ static void bg_lv_set( int no )
 		ew->timer1 = 0 ;
 		ew->rot[0] = ew->rot[1] = ew->rot[2] = 0 ;
 		ew->routine_1 = ew->routine_2 = ew->routine_3 = 0 ;
+		ew->work1 = ew->work2 = ew->work3 = 0 ;
+		ew->id = ew->sub_type = 0 ;
 		ew->scale = hud_unit_vec ;
 		ew->fade.r = ew->fade.g = ew->fade.b = 1.0f ;
 		ew->acc.x = 0.0f ;
@@ -122,11 +124,20 @@ void bg_clock_main( PLAYER_WORK *ew )
      timer0     the balance in points at the last update
      timer1     the red trail, in fortieths of a point, and routine_2 the updates left to it
      rot[0]     what the liquid stands at, in fortieths of a point (the work is never turned: obj_flag has no OBJ_ROT)
+     work1      the updates the meter has run. The drawing's clock: it stops with the works, so with a pause too
+     work2      how strong the stream runs, of HUD_POUR, and id the updates since it began to fall into its cell
+     work3      the level whose colour the liquid has, HUD_TURN a level, and sub_type the updates left to its way
+                there after a spend
      rot[1]     the fire at five levels: how far along the bar it has caught, of HUD_FIRE_CATCH
      rot[2]     and how strong it burns, of HUD_FIRE_DIE
      routine_3  1 when the fire is to be purple, and routine_1 how far its colour has turned, of HUD_FIRE_TURN */
 #define HUD_POINT 40
-#define HUD_FULL ( 720 * HUD_POINT )
+#define HUD_CELL ( 144 * HUD_POINT )
+#define HUD_FULL ( 5 * HUD_CELL )
+#define HUD_POUR 256
+#define HUD_FALL_MAX 30		/* a drop thrown up by the landing is down again within it */
+#define HUD_TURN ( HUD_CELL / 4 )	/* a cell's last quarter turns the colour */
+#define HUD_EBB 10
 #define HUD_FIRE_CATCH 28
 #define HUD_FIRE_DIE 16
 #define HUD_FIRE_TURN 24
@@ -139,18 +150,56 @@ static int hud_stun_ck( PLAYER_WORK *pl_w )
 	return pl_w->routine_1 == PL_NORM && ( pl_w->act_st == N_GUARD || pl_w->act_st == N_AIR_GUARD ) && pl_w->guard_timer > 0 ;
 }
 
-/* The liquid pours up to the balance and drops to it at once. The fire catches once the liquid is at the top, and dies
-   down when some is spent. */
+/* The stream swells and thins out over a few updates: towards the half of its strength at 3 points still to come */
+static void hud_pour_step( PLAYER_WORK *ew, int left )
+{
+	int d = HUD_POUR * left / ( left + HUD_POINT * 3 ) - ew->work2 ;
+
+	ew->work2 += d > 32 ? 32 : d < -10 ? -10 : d ;
+}
+
+/* The liquid pours up to the balance and drops to it at once. Before it rises in a cell the stream has to fall to what
+   lies there, so the water at rest is never moved by one that has not landed. */
 static void hud_liquid_step( PLAYER_WORK *ew, int target )
 {
-	int left = target - ew->rot[0] ;
+	int left = target - ew->rot[0], in = ew->rot[0] % HUD_CELL, step ;
 
-	if( vs_sys_work.vs_st != VS_FIGHT || left <= HUD_POINT * 2 / 5 ){
+	if( vs_sys_work.vs_st != VS_FIGHT || left < 0 ){
 		ew->rot[0] = target ;
-	} else {
-		left = left * 3 / 20 ;
-		ew->rot[0] += left > HUD_POINT * 2 / 5 ? left : HUD_POINT * 2 / 5 ;
+		ew->work2 = ew->id = 0 ;
+		return ;
 	}
+	if( left ){
+		if( !ew->work2 ) ew->id = 0 ;
+		if( ew->id < HUD_FALL_MAX ) ew->id ++ ;
+		if( ew->id * ew->id * HUD_CELL >= HUD_FALL * ( HUD_CELL - in ) ){
+			step = left * 3 / 20 ;
+			if( step < HUD_POINT * 2 / 5 ) step = HUD_POINT * 2 / 5 ;
+			if( step > left ) step = left ;
+			if( step >= HUD_CELL - in ){	/* full: the next cell's stream starts at its top */
+				step = HUD_CELL - in ;
+				ew->id = 0 ;
+			}
+			ew->rot[0] += step ;
+		}
+	}
+	hud_pour_step( ew, left ) ;
+}
+
+/* The colour goes with the liquid, but after a spend it takes HUD_EBB updates to its new level */
+static void hud_colour_step( PLAYER_WORK *ew )
+{
+	int over = ew->rot[0] % HUD_CELL - ( HUD_CELL - HUD_TURN ) ;
+	int goal = ew->rot[0] / HUD_CELL * HUD_TURN + ( over > 0 ? over : 0 ), left = ew->sub_type ;
+
+	if( left && ew->work3 > goal ) ew->work3 -= ( ew->work3 - goal + left - 1 ) / left ;
+	else ew->work3 = goal ;
+	if( left ) ew->sub_type -- ;
+}
+
+/* The fire catches once the liquid is at the top, and dies down when some is spent */
+static void hud_fire_step( PLAYER_WORK *ew )
+{
 	if( ew->rot[0] >= HUD_FULL ){
 		if( !ew->rot[1] ) ew->rot[2] = HUD_FIRE_DIE ;
 		if( ew->rot[1] < HUD_FIRE_CATCH ) ew->rot[1] ++ ;
@@ -169,8 +218,18 @@ static void hud_liquid_step( PLAYER_WORK *ew, int target )
 /* The state above, for the meter that is drawn next */
 void hud_meter_liquid( PLAYER_WORK *ew )
 {
-	host_hud_liquid( Sys->game_timer0, ew->rot[0] / ( Float )HUD_POINT, ew->rot[1] / ( Float )HUD_FIRE_CATCH,
-		ew->rot[2] / ( Float )HUD_FIRE_DIE, ew->routine_1 / ( Float )HUD_FIRE_TURN ) ;
+	HudLiquid l ;
+
+	l.tick = ew->work1 ;
+	l.shown = ew->rot[0] / ( Float )HUD_POINT ;
+	l.level = ew->work3 / ( Float )HUD_TURN ;
+	l.pour = ew->work2 / ( Float )HUD_POUR ;
+	l.fall = ew->id ;
+	l.spent = ew->sub_type / ( Float )HUD_EBB ;
+	l.caught = ew->rot[1] / ( Float )HUD_FIRE_CATCH ;
+	l.burn = ew->rot[2] / ( Float )HUD_FIRE_DIE ;
+	l.psycho = ew->routine_1 / ( Float )HUD_FIRE_TURN ;
+	host_hud_liquid( &l ) ;
 }
 
 static void hud_meter_step( PLAYER_WORK *ew, int lv )
@@ -186,12 +245,17 @@ static void hud_meter_step( PLAYER_WORK *ew, int lv )
 		ew->routine_2 = 0 ;
 	} else if( points < ew->timer0 ){
 		ew->routine_2 = 48 ;
+		ew->sub_type = HUD_EBB ;
 	} else if( ew->routine_2 ){
 		int left = ew->routine_2 -- ;
 		if( left <= 40 ) ew->timer1 -= ( ew->timer1 - target + left - 1 ) / left ;
 	}
 	ew->timer0 = points ;
+	/* one a frame, also in a frame that runs the works twice (play_move, src/s_play.c) */
+	if( !vs_sys_work.speed_flag ) ew->work1 ++ ;
 	hud_liquid_step( ew, target ) ;
+	hud_colour_step( ew ) ;
+	hud_fire_step( ew ) ;
 }
 #endif
 

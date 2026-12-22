@@ -7,12 +7,18 @@ clock. Then each look is drawn with fighters knocked out and at 1 health. The co
 software renderer, at 640 by 480. Full, empty and 1 health are checked there and on the GPU at twice that size
 with a pixel art filter on, where the frames must also show the art's finer level.
 
-The meter: the liquid's colour at each level, how it rises, the red trail after a spend and the fire at five levels,
-in every look, the colours and the fire on the GPU too. The fire's job is run twice and must draw the same frames.
+The meter: the liquid's colour at each level, how it rises, how a gain pours in, the red trail after a spend, the fire
+at five levels, how that catches and dies, and a paused fight, in every look, the colours and the fire on the GPU too.
+The fire's jobs are run twice, the second time after another job or with a pause in the match, so that more time has
+gone by for the host and none for the match: both must draw the same.
+
+A check that fails, or whose game never ends, does not stop the others. The report's Results depend on the game alone;
+what depends on how busy the PC is stands under Run metadata.
 """
 import argparse
 import colorsys
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import suppress
 import hashlib
 import itertools
 import os
@@ -22,6 +28,7 @@ import statistics
 import queue
 import struct
 import subprocess
+import sys
 import time
 import zlib
 
@@ -55,7 +62,42 @@ EMPTY = (0x2f, 0x15, 0x21)      # B, G, R
 MARKS = {"chrome": (262, 448, 273, 459), "jazz": (249, 442, 262, 457)}
 
 
-hung = []      # the runs started again
+# A full PC can make a run ten times as long, so its time says nothing. One is stopped, and tried again, when its log, its
+# result and its shots have all stood still for this long
+STILL = 180
+TRIES = 4
+stopped = []      # the runs stopped
+
+
+class NotRun(Exception):
+    """The game stood still in every try."""
+
+
+def play(run, env):
+    for _ in range(TRIES):
+        game = subprocess.Popen([str(run / "mvc2dc.exe"), "--measure-movelist", "job.txt", "result.txt"],
+                                cwd=run, env=env, creationflags=subprocess.CREATE_NO_WINDOW)
+        seen, since = None, time.monotonic()
+        try:
+            while True:
+                with suppress(subprocess.TimeoutExpired):
+                    if game.wait(1):
+                        raise RuntimeError(f"the game ended with {game.returncode}")
+                    return
+                now = []
+                for path in (run / "mvc2.log", run / "result.txt", *run.glob("shot_*.bmp")):
+                    with suppress(FileNotFoundError):
+                        now.append((path.name, path.stat().st_size, path.stat().st_mtime_ns))
+                if now != seen:
+                    seen, since = now, time.monotonic()
+                elif time.monotonic() - since > STILL:
+                    break
+        finally:
+            if game.poll() is None:
+                game.kill()
+                game.wait()
+        stopped.append(run.name)
+    raise NotRun
 
 
 def pixels(path, scale=1):
@@ -100,30 +142,25 @@ def lit(rows, bar, side, inset=0):
     return [at for at in outline(rows, bar, side, inset) if max(color(rows, at)) > 90]
 
 
-def capture(run, disc, styles, count=1, renderer="soft", setup="gauge:3,gauge_off,tail:80", entry="w:10,2A1", shots=None):
+def capture(run, disc, styles, count=1, renderer="soft", setup="gauge:3,gauge_off,tail:80", entry="w:10,2A1", shots=None,
+            first=""):
+    """One training match's frames, its first given back. first: a line of a job that runs before it in the same game."""
     gpu = renderer != "soft"
     (run / "hud.cfg").write_text((GPU if gpu else "") + "".join(f"hud_{k} = {v}\n" for k, v in zip(KEYS, styles)))
     shots = shots or range(1, count + 1)
-    (run / "job.txt").write_text(f"MVC2MJOB 1\nCHAR\t00\tRyu\nJOB\thud\tNORM\t{entry}\tauto\t"
+    (run / "job.txt").write_text(f"MVC2MJOB 1\nCHAR\t00\tRyu\n{first}JOB\thud\tNORM\t{entry}\tauto\t"
                                  f"probe,{setup},shot:1:{max(shots)}\n")
     env = dict(os.environ, MVC2_DC_DISC=str(disc), MVC2_CONFIG="hud.cfg", MVC2_HEADLESS="1",
                MVC2_RENDERER=renderer, MVC2_MEASURE_P1_PARTNERS="39,1b",
                MVC2_SHOT=",".join(map(str, shots)))
     if gpu:
         env["MVC2_SHOTVIEW"] = "1"      # the shot at the window's size
-    for name in ("result.txt", f"shot_{shots[0]}.bmp"):
-        (run / name).unlink(missing_ok=True)
-    for left in range(11, -1, -1):
-        try:
-            subprocess.run([str(run / "mvc2dc.exe"), "--measure-movelist", "job.txt", "result.txt"],
-                           cwd=run, env=env, check=True, creationflags=subprocess.CREATE_NO_WINDOW, timeout=40)
-            break
-        except subprocess.TimeoutExpired:   # on a busy machine a start can hang before the match
-            hung.append(run.name)
-            if not left:
-                raise
-    expected = "OK" if "," in entry else "NO_ATTACK"        # an entry of one part only waits
-    if f"\t{expected}\t" not in (run / "result.txt").read_text():
+    for path in (run / "result.txt", *run.glob("shot_*.bmp")):
+        path.unlink(missing_ok=True)
+    play(run, env)
+    # an entry that only waits or pauses has no attack to measure
+    expected = "OK" if any(part[0] != "w" and part != "START" for part in entry.split(",")) else "NO_ATTACK"
+    if f"\thud\t{expected}\t" not in (run / "result.txt").read_text():
         raise RuntimeError((run / "result.txt").read_text())
     return pixels(run / f"shot_{shots[0]}.bmp", 2 if gpu else 1)
 
@@ -289,6 +326,14 @@ def check_rise(run, disc, style):
         raise AssertionError(f"{style}: {last} cells filled, {half_full} updates with a part-filled one")
 
 
+def trail(rows, style, cell):
+    """The pixels of what was spent in player 1's cell: the only red with more blue than green in it"""
+    x, y, w, h, gap, _ = CELLS[style]
+    left = x + cell * (w + gap)
+    found = (color(rows, (col, row)) for row in range(y, y + h) for col in range(left + 3, left + w - 6))
+    return sum(r > 110 and b > g and r > 1.05 * g for b, g, r in found)
+
+
 def check_tail(run, disc, style):
     """At three levels Down+A1 spends a quarter of the third. The liquid drops at once and what was spent stays in red
     for 8 updates, then drains over 40. On contact the assist can earn some back."""
@@ -299,7 +344,7 @@ def check_tail(run, disc, style):
         rows = pixels(run / f"shot_{i}.bmp")
         cell = [color(rows, (col, row)) for row in range(y, y + h)
                 for col in range(x + 2 * (w + gap) + 3, x + 2 * (w + gap) + w - 6)]
-        red.append(sum(r > 110 and r > 1.8 * g and r > 1.4 * b for b, g, r in cell))
+        red.append(trail(rows, style, 2))
         liquid.append(sum(g > 130 for _, g, _ in cell))
     first = next((i for i, n in enumerate(red) if n), None)
     if first is None or first < 40:
@@ -324,13 +369,121 @@ def flames(rows, style, side):
     return orange / scale**2, purple / scale**2
 
 
-def check_fire(run, disc, style, renderer="soft"):
+def front(rows, style, side, cell):
+    """How far liquid lies along a cell's floor from its left wall, in pixels"""
+    x, y, w, h, gap, slant = CELLS[style]
+    reach = 0
+    for row in range(y + h - 3, y + h - 1):
+        left = x + cell * (w + gap) + slant * (row + .5 - y) / h
+        for u in range(w):
+            col = int(left + u + .5)
+            if wet(color(rows, (639 - col if side else col, row))):
+                reach = max(reach, u + 1)
+    return reach
+
+
+def lasting(seen):
+    """Without what is there for one update only: the light of a hit behind the glass"""
+    return [min(a, b) for a, b in zip(seen, seen[1:])]
+
+
+def surface(rows, style, side, cell):
+    """How high the liquid stands in a cell away from the stream, in pixels"""
+    return statistics.median(sum(wet(pixel) for pixel in cell_rows(rows, style, side, cell, part)) for part in (.5, .6, .7, .8))
+
+
+def pour(start, points):
+    """What the liquid stands at after each update of a gain, as hud_liquid_step (src/bg_hud.c) has it: the stream falls to
+    what lies in the cell, then 15% of what is left comes an update, at least .4 points."""
+    shown, points, fall, updates = start * 40, points * 40, 0, []
+    while shown < points:
+        room, fall = 5760 - shown % 5760, fall + 1
+        if fall * fall * 5760 >= 24 * room:
+            step = min(max((points - shown) * 3 // 20, 16), points - shown, room)
+            shown, fall = shown + step, 0 if step == room else fall
+        updates.append(shown / 40)
+    return updates
+
+
+def check_pour(run, disc, style):
+    """The job's start takes player 1 from one level to four, and three hits later earn a little more: each gain comes in
+    after the balance has it, none draws back what already lies there, and the stream reaches the floor before it does."""
+    capture(run, disc, (style,)*3, 170, setup="gauge:4,gauge_off,noheal,close,tail:180", entry="w:85,5LP,w:30,5HP")
+    frames = [pixels(run / f"shot_{i}.bmp") for i in range(1, 171)]
+    expected, h = pour(144, 576), CELLS[style][3]
+    for n, points in enumerate(expected[1:]):       # the job begins one update into it
+        cell, high = int(points // 144), points % 144 / 144 * h
+        got = surface(frames[n], style, 0, cell) if high else 0
+        if abs(got - high) > 2.5 or not all(full(frames[n], style, 0, i) for i in range(cell)):
+            raise AssertionError(f"{style}: update {n+1} of a gain: cell {cell+1} stands at {got} pixels, not {high:.1f}")
+    for cell in range(1, 5):
+        reach = lasting([front(rows, style, 0, cell) for rows in frames])
+        if any(b < a for a, b in zip(reach, reach[1:])):
+            raise AssertionError(f"{style}: the water in cell {cell+1} draws back: {reach}")
+        high = lasting([surface(rows, style, 0, cell) for rows in frames])
+        if any(b < a - 2 for a, b in zip(high, high[1:])):
+            raise AssertionError(f"{style}: the water in cell {cell+1} sinks: {high}")
+    rests = [n for n in range(1, 168) if reach[n] and len(set(reach[max(0, n-12):n+1])) == 1 and reach[n+1] > reach[n]]
+    if not rests:
+        raise AssertionError(f"{style}: no gain came onto a puddle at rest: {reach}")
+    x, y, w, h, gap, slant = CELLS[style]
+    left, middle = x + 4 * (w + gap) + slant // 2, y + h // 2       # beside the cell's left wall, where the stream falls
+    def falling(n):
+        return any(wet(color(frames[n], (col, middle))) for col in range(left + 1, left + 7))
+    if falling(rests[0] - 6) or not falling(rests[0] + 1):
+        raise AssertionError(f"{style}: no stream falls before the puddle grows at update {rests[0]+2}")
+
+
+def check_catch(run, disc, style):
+    """Five levels: the fire runs along the bar from its first cell in 28 updates. A spend of a quarter level puts it out
+    in 16, and it only sinks."""
+    capture(run, disc, (style,)*3, 190, setup="gauge:5,gauge_off,noheal,tail:200", entry="w:120,2A1")
+    x, y, w, h, gap, _ = CELLS[style]
+    frames = [pixels(run / f"shot_{i}.bmp") for i in range(1, 191)]
+    def burning(rows, cell):
+        """The fire's pixels over a cell's middle"""
+        left = x + cell * (w + gap) + 8
+        found = (color(rows, (col, row)) for row in range(y - 17, y - 4) for col in range(left, left + w - 16))
+        return sum(r > 150 and r > 1.3 * g and r > 2 * b for b, g, r in found)
+    heat = [[burning(rows, cell) for cell in range(5)] for rows in frames]
+    lit = [next((n for n, cells in enumerate(heat) if cells[cell] >= 12), None) for cell in range(5)]
+    if None in lit or lit != sorted(lit) or not 12 <= lit[4] - lit[0] <= 28:
+        raise AssertionError(f"{style}: the fire reaches the cells at updates {lit}")
+    filled = len(pour(144, 720))
+    if any(heat[lit[0]][1:]) or not filled - 2 <= lit[0] <= filled + 8:
+        raise AssertionError(f"{style}: the fire starts at update {lit[0]+1} with {heat[lit[0]]}, the bar is full at {filled}")
+    spent = next((n for n in range(lit[4], 189) if trail(frames[n], style, 4) > 2), None)
+    if spent is None:
+        raise AssertionError(f"{style}: nothing was spent")
+    total = [sum(cells) for cells in heat]
+    before = statistics.median(total[spent-20:spent])
+    dying = [statistics.mean(total[spent+n:spent+n+4]) for n in (0, 4, 8, 12)]
+    if not (dying == sorted(dying, reverse=True) and dying[1] < before and dying[2] < .5 * before
+            and total[spent+5] > .1 * before and max(total[spent+16:spent+40]) <= .02 * before + 2):
+        raise AssertionError(f"{style}: {before} pixels of fire before the spend, then {total[spent:spent+24]}")
+
+
+def check_pause(run, disc, style):
+    """While the fight is paused the burning meter stands still with it (the pause's own window does not), and moves on
+    after it."""
+    capture(run, disc, (style,)*3, setup="gauge:5,gauge_off,tail:200", entry="w:100,START,w:60,START,w:20",
+            shots=[96, 98, 110, 125, 150, 175, 177])
+    still = [pixels(run / f"shot_{i}.bmp")[400:] for i in (110, 125, 150)]
+    if still[0] != still[1] or still[1] != still[2]:
+        raise AssertionError(f"{style}: the meter moves in a pause")
+    for a, b in ((96, 98), (175, 177)):
+        if parts(pixels(run / f"shot_{a}.bmp"))[1] == parts(pixels(run / f"shot_{b}.bmp"))[1]:
+            raise AssertionError(f"{style}: the meter stands still from update {a} to {b}, with no pause")
+
+
+def check_fire(run, disc, style, renderer="soft", first=""):
     """Fire over the frame at five levels only: purple for the side that hits, orange for the one that is hit."""
     setup = "gauge:{0},gauge2:{0},gauge_off,noheal,close,p2at:150:HP:3,tail:240"
     shots = [130, 220]
     frames = {}
     for level in (4, 5):
-        capture(run, disc, (style,)*3, renderer=renderer, setup=setup.format(level), entry="w:85,5LP", shots=shots)
+        capture(run, disc, (style,)*3, renderer=renderer, setup=setup.format(level), entry="w:85,5LP", shots=shots,
+                first=first)
         frames[level] = [pixels(run / f"shot_{i}.bmp", 2 if renderer != "soft" else 1) for i in shots]
     for i in (0, 1):
         for side in (0, 1):
@@ -342,95 +495,124 @@ def check_fire(run, disc, style, renderer="soft"):
     return [hashlib.sha256(b"".join(rows)).hexdigest() for rows in frames[5]]
 
 
+def check_same_twice(run, disc, style):
+    """The same match draws the same after another job, when what a host counts for itself has gone on, and after a pause
+    of 41 frames, when the count of the game's frames has."""
+    first = check_fire(run, disc, style)
+    if check_fire(run, disc, style, first="JOB\twait\tNORM\tw:5\tauto\tprobe,tail:37\n") != first:
+        raise AssertionError(f"{style}: the same match drew other frames after another job")
+    drawn = []
+    for entry, late in (("w:200", 0), ("w:90,START,w:37,START,w:70", 41)):
+        shots = [130 + late, 160 + late]
+        capture(run, disc, (style,)*3, setup="gauge:5,gauge2:5,gauge_off,noheal,tail:260", entry=entry, shots=shots)
+        drawn.append([pixels(run / f"shot_{i}.bmp")[400:] for i in shots])
+    if drawn[0] != drawn[1]:
+        raise AssertionError(f"{style}: the same match drew another meter after a pause")
+
+
+def check_ends(run, disc, style):
+    """The meter's closed end and the life bars' full one, in the look on its own"""
+    rows = capture(run, disc, (style,)*3)
+    if style in MARKS:
+        check_marks(rows, style)
+    check_full(rows, style)
+
+
+CHECKS = (("the clean ends of the full bars", check_ends),
+          ("the colour of each level", check_levels),
+          ("the liquid rises", check_rise),
+          ("a gain pours in", check_pour),
+          ("the red trail", check_tail),
+          ("the fire catches and dies", check_catch),
+          ("the fire, the same twice", check_same_twice),
+          ("a pause holds the picture", check_pause),
+          ("the colours on the GPU", check_levels, "gpu"),
+          ("the fire on the GPU", check_fire, "gpu"),
+          ("empty and nearly empty life bars", check_empty),
+          ("life bars and the fine art on the GPU at 1280x960", check_gpu))
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     for key in ("game", "disc", "out"):
         parser.add_argument("--" + key, type=Path, required=True)
     parser.add_argument("--patch", required=True)
     parser.add_argument("--jobs", type=int, default=4, help="games run at once")
+    parser.add_argument("--only", action="append", help="a part of a check's name (or 'combinations'); any number of them")
     args = parser.parse_args()
     out, disc = args.out.resolve(), args.disc.resolve()
+    if not args.patch.startswith("umvsc2-") or Path(args.patch).name != args.patch:
+        parser.error("expected a single patch folder name")
     out.mkdir(parents=True)
     free = queue.Queue()
     start = time.time()
-    passed, failures = 0, []
-    empty_passed, gpu_passed = [], []
-    meter_passed = {}
-    try:
-        if not args.patch.startswith("umvsc2-") or Path(args.patch).name != args.patch:
-            raise ValueError("Expected a single patch folder name")
-        patch = Path("patches") / args.patch
-        for i in range(args.jobs):
-            run = out / f"game{i}"
-            run.mkdir()
-            for name in ("mvc2dc.exe", "SDL3.dll"):
-                shutil.copy2(args.game / name, run)
-            shutil.copytree(args.game / patch, run / patch)
+    patch = Path("patches") / args.patch
+    for i in range(args.jobs):
+        run = out / f"game{i}"
+        run.mkdir()
+        for name in ("mvc2dc.exe", "SDL3.dll"):
+            shutil.copy2(args.game / name, run)
+        shutil.copytree(args.game / patch, run / patch)
+        free.put(run)
+    failures, missing, lines = [], [], []
+
+    def alone(name, work, *rest):
+        """work in a game folder nothing else runs in: what it gives back, or None when it failed or was not run"""
+        run = free.get()
+        try:
+            return work(run, disc, *rest) or True
+        except NotRun:
+            missing.append(name)
+        except Exception as exc:
+            failures.append(f"{name}: {exc}")
+        finally:
             free.put(run)
 
-        def alone(work, *rest):
-            """work in a game folder nothing else runs in"""
-            run = free.get()
-            try:
-                return work(run, disc, *rest)
-            finally:
-                free.put(run)
+    def wanted(name):
+        return not args.only or any(part in name for part in args.only)
 
-        def every_look(name, check, *rest):
-            """a check of the meter in the three looks at once"""
-            looks = meter_passed[name] = []
-            for style, _ in zip(BARS, pool.map(lambda style: alone(check, style, *rest), BARS)):
-                looks.append(style)
+    def compare(combos, frames):
+        """How many combinations match the looks on their own"""
+        passed, refs = 0, {style: parts(frames[(style,)*3]) for style in STYLES if frames[(style,)*3]}
+        for i, key in enumerate(KEYS):
+            if len({v[i] for v in refs.values()}) != len(refs):
+                failures.append(f"indistinguishable {key} styles")
+        for styles in combos:
+            life, plain = styles[0], frames[(styles[0], styles[1], "classic")]
+            if not frames[styles]:
+                continue
+            if not plain or any(style not in refs for style in styles):
+                missing.append(f"combination {', '.join(styles)}")
+                continue
+            got = parts(frames[styles])
+            diff = [k for i, k in enumerate(KEYS) if got[i] != refs[styles[i]][i]]
+            if bars(frames[styles], life) != bars(plain, life):
+                diff.append("life bars under the clock")
+            if diff:
+                failures.append(f"{styles} differed in {diff}")
+            else:
+                passed += 1
+        return passed
 
-        def same_twice(run, disc, style):
-            first = check_fire(run, disc, style)
-            if check_fire(run, disc, style) != first:
-                raise AssertionError(f"{style}: the same job run twice drew other frames")
-
-        with ThreadPoolExecutor(args.jobs) as pool:
+    with ThreadPoolExecutor(args.jobs) as pool:
+        if wanted("combinations"):
             combos = list(itertools.product(STYLES, repeat=3))
-            frames = dict(zip(combos, pool.map(lambda c: alone(capture, c), combos)))
-            refs = {style: parts(frames[(style,)*3]) for style in STYLES}
-            for i, key in enumerate(KEYS):
-                if len({v[i] for v in refs.values()}) != 4:
-                    raise AssertionError(f"indistinguishable {key} styles")
-            for styles, rows in frames.items():
-                got, life = parts(rows), styles[0]
-                diff = [k for i, k in enumerate(KEYS) if got[i] != refs[styles[i]][i]]
-                if bars(rows, life) != bars(frames[(life, styles[1], "classic")], life):
-                    diff.append("life bars under the clock")
-                if diff:
-                    failures.append(f"{styles} differed in {diff}")
-                else:
-                    passed += 1
-            for style in MARKS:
-                check_marks(frames[(style,)*3], style)
-            for style in BARS:
-                check_full(frames[(style,)*3], style)
-            every_look("the colour of each level", check_levels)
-            every_look("the liquid rises", check_rise)
-            every_look("the red trail", check_tail)
-            every_look("the fire, the same twice", same_twice)
-            every_look("the colours on the GPU", check_levels, "gpu")
-            every_look("the fire on the GPU", check_fire, "gpu")
-            for style, _ in zip(BARS, pool.map(lambda style: alone(check_empty, style), BARS)):
-                empty_passed.append(style)
-            for style, _ in zip(BARS, pool.map(lambda style: alone(check_gpu, style), BARS)):
-                gpu_passed.append(style)
-        if failures:
-            raise AssertionError(failures)
-    except Exception as exc:
-        failures.append(str(exc))
-        raise
-    finally:
-        meter = "".join(f"Meter, {name}: {', '.join(looks) or 'unverified'}. " for name, looks in meter_passed.items())
-        result = (f"## Results\n{passed}/64 combinations matched. {meter or 'Meter: unverified. '}"
-                  f"Full, empty and nearly empty life bars: {', '.join(empty_passed) or 'unverified'}. "
-                  f"The same and the fine art on the GPU at 1280x960: {', '.join(gpu_passed) or 'unverified'}. Failures: {failures}\n")
-        meta = (f"\n## Run metadata\n{time.ctime(start)}, {time.time()-start:.1f} seconds, patch {args.patch}, "
-                f"{len(hung)} hung starts run again\n")
-        (out / "report.md").write_text(result + meta)
-        print(result)
+            frames = dict(zip(combos, pool.map(lambda c: alone(f"combination {', '.join(c)}", capture, c), combos)))
+            lines.append(f"{compare(combos, frames)}/{len(combos)} combinations matched")
+        checks = [check for check in CHECKS if wanted(check[0])]
+        jobs = [(name, style, pool.submit(alone, f"{name}, {style}", work, style, *rest))
+                for name, work, *rest in checks for style in BARS]
+        for name, *_ in checks:
+            passed = [style for its, style, job in jobs if its == name and job.result()]
+            lines.append(f"{name}: {', '.join(passed) or 'none'}")
+    lines += [f"not run: {name}" for name in sorted(missing)] + [f"FAILED {text}" for text in sorted(failures)]
+    result = "## Results\n" + "".join(f"- {line}\n" for line in lines)
+    meta = (f"\n## Run metadata\n- {time.ctime(start)}, {time.time()-start:.1f} seconds, patch {args.patch}\n"
+            f"- {len(stopped)} runs stopped after standing still for {STILL} seconds, at most {TRIES} tries each\n")
+    (out / "report.md").write_text(result + meta)
+    print(result + meta)
+    if failures or missing:
+        sys.exit(1)
 
 
 if __name__ == "__main__":

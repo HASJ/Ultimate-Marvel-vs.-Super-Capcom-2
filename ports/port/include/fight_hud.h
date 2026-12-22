@@ -21,13 +21,28 @@ typedef struct {
     const unsigned char (*bloom)[65];
 } HudLife;
 
+/* The liquid and the fire of the meter drawn next, from the level's work (src/bg_hud.c). It holds nothing of the host's,
+   so the same frame of a replay or a rewind draws the same. */
+#define HUD_FALL 24     /* n updates after it began, a stream's head is n * n / HUD_FALL of a cell down */
+typedef struct {
+    int tick;           /* 60 a second while the fight moves */
+    float shown;        /* what the liquid stands at: rises to points over some ticks after a gain, never above it */
+    float level;        /* whose colour it has, 0 to 5; a spend takes it there over some ticks */
+    float pour;         /* how strong the stream runs, 0 to 1 */
+    float fall;         /* ticks since it began to fall into its cell */
+    float spent;        /* 1 at a spend, 0 some ticks later */
+    float caught;       /* how far along the bar the fire has run, 0 to 1, */
+    float burn;         /* and how strong it is: 1 burning, falling to 0 once meter is spent */
+    float psycho;       /* 0 orange (Phoenix Force), 1 purple (Psycho Power) */
+} HudLiquid;
+
 int host_hud_styles(FightHud* hud);
 void host_hud_life(const HudLife* life);
 void host_hud_clock(int style, int seconds);
 /* The meter keeps these arguments: a patch saved from an earlier build binds it by name. What a newer game knows of the
    liquid and the fire comes just before it, in host_hud_liquid; without that call the liquid stands at points. */
 void host_hud_meter(int style, int side, int points, float trail);
-void host_hud_liquid(int tick, float shown, float caught, float burn, float psycho);     /* as HudMeter has them */
+void host_hud_liquid(const HudLiquid* liquid);
 void fight_hud_start(void);     /* unpacks the art on a thread, when a look needs it */
 
 #endif

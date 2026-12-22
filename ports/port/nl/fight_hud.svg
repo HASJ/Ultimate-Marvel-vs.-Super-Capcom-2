@@ -35,8 +35,8 @@
 </pattern>
 </defs>
 <!-- One 168-row band a look: Chrome Circuit, Panel Break, After Hours.
-     The life bars and the meter's cells are drawn by fight_hud.c under this art, so the frames have a window
-     (an even-odd hole) for each: the bars' outlines are hud_bars there, the cells hud_cells in fight_hud_draw.h.
+     The life bars (fight_hud.c) and the meter's cells (fight_hud_meter.c) are drawn under this art, so the frames have
+     a window (an even-odd hole) for each: the bars' outlines are hud_bars there, the cells hud_cells in fight_hud_draw.h.
      Every life bar's window ends in the point, or After Hours' half round, its last health is drawn in. -->
 <g transform="translate(0 0)" >
 <path d="M18 17H283L297 30.5 283 44H214L204 50H28Z M30 20H281.6L292.6 30.5 281.6 41H30Z" fill-rule="evenodd" fill="url(#steel)"/>

@@ -39,12 +39,9 @@ static const HudCells hud_cells[HUD_STYLE_COUNT] = {
 typedef struct {
     int style, side;
     int points;         /* the usable balance, 0 to 720, 144 a cell */
-    int tick;           /* the match's clock, 60 a second */
-    float shown;        /* what the liquid stands at: rises to points over some ticks after a gain, never above it */
     float trail;        /* what was there before a spend: holds, then retracts to points */
-    float caught;       /* how far along the bar the fire has run, 0 to 1, */
-    float burn;         /* and how strong it is: 1 burning, falling to 0 once meter is spent */
-    float psycho;       /* 0 orange (Phoenix Force), 1 purple (Psycho Power) */
+    int tick;           /* the rest is HudLiquid's (fight_hud.h) */
+    float shown, level, pour, fall, spent, caught, burn, psycho;
 } HudMeter;
 
 /* The cells go under the frame, half a pixel past their windows, so the art's own edges cut them */

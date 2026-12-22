@@ -8,14 +8,12 @@
 #include "fight_hud_draw.h"
 
 #define CELL_POINTS  144.f
-#define TURN         .75f       /* the colour turns to the next level's from this much of a cell */
 #define PUDDLE       .185f      /* the puddle's thickness, of a cell's height */
 #define LIP_ROUND    1.8f       /* the leading edge: how far back its curve goes, */
 #define LIP_TAIL     8.f        /* and where its extra thickness is gone */
+#define LIP          .36f       /* that thickness, of the puddle's */
 #define SWELL_ROOM   1.5f       /* a swell fades out this near the floor or the top, so it never reaches either */
-#define POUR_HALF    3.f        /* points still to come at which the stream has half its strength */
-#define FALL         7.f        /* points for the stream's head to reach the floor of an empty cell */
-#define FALL_REPAID  26.f       /* the amount by which what hung in the air is all in the puddle */
+#define DEEP         26.f       /* the amount at which a puddle has reached the stream's own landing place */
 #define SPILL        6.f        /* points before the top at which the liquid starts across the divider */
 #define STREAM       2.7f       /* the stream's thickness at its strongest */
 #define LANDING      4.2f       /* where it comes down, from the left wall; closer in until the puddle has grown */
@@ -32,7 +30,7 @@ enum { ACTIVE = 14, CALM = 6, COLS = ACTIVE + 1 };     /* spans across a moving 
 typedef struct {
     const HudMeter* m;
     HudCells c;
-    float pour;                 /* 0 at rest, towards 1 the more there is still to come */
+    int into;                   /* the cell the stream runs into, -1 at rest */
 } Pen;
 
 typedef struct {
@@ -53,10 +51,10 @@ static const Tone levels[6] = {
     { 0xfff4e0, 0xffc870, 0xff8a10, 0xf26000, 0xb83c00 },
     { 0xfff0d8, 0xffbe50, 0xff6410, 0xec3c04, 0xac1c04 },
 };
-/* Phoenix Force, Psycho Power */
+/* Phoenix Force, Psycho Power: nearly white over a strong deep tone, which no level of the liquid has */
 static const Tone molten[2] = {
-    { 0xffffff, 0xfffbd0, 0xffd028, 0xff8a08, 0xe23c04 },
-    { 0xffffff, 0xffe4ff, 0xf078ff, 0xc030f4, 0x6c14c4 },
+    { 0xffffff, 0xfffff0, 0xffea80, 0xff5806, 0xb81400 },
+    { 0xffffff, 0xfff4ff, 0xf6bcff, 0xa41cf0, 0x4c08a4 },
 };
 
 static float clamp01(float x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
@@ -106,24 +104,28 @@ static Tone mix(Tone a, Tone b, float t) {
 
 /* The whole body has the level's colour */
 static Tone body_tone(const Pen* p) {
-    float level = clamp01(p->m->shown / (5 * CELL_POINTS)) * 5;
+    float level = clamp01(p->m->level / 5) * 5;
     int whole = level >= 5 ? 5 : (int)level;
-    Tone t = whole == 5 ? levels[5] : mix(levels[whole], levels[whole + 1], smooth((level - whole - TURN) / (1 - TURN)));
+    Tone t = whole == 5 ? levels[5] : mix(levels[whole], levels[whole + 1], smooth(level - whole));
     if (p->m->style == HUD_JAZZ) t.line = hud_blend(t.line, 0xffe9b4, .6f), t.light = hud_blend(t.light, 0xffe2a0, .22f);
     return t;
 }
 
-/* At one column: light that wanders through the body, and the molten part behind the fire's front */
-static Tone tone_at(const Pen* p, Tone t, int cell, float u) {
-    float x = cell * (p->c.w + p->c.gap) + u, tick = p->m->tick;
+/* How molten a column is: all of it behind the fire's front, while the fire burns */
+static float lit_at(const Pen* p, float x) {
     float bar = 5 * p->c.w + 4 * p->c.gap;
-    float lit = p->m->burn * smooth((p->m->caught * (bar + MOLTEN_EDGE) - x) / MOLTEN_EDGE);
+    return p->m->burn * smooth((p->m->caught * (bar + MOLTEN_EDGE) - x) / MOLTEN_EDGE);
+}
+
+/* At one column: light that wanders through the body, and the molten part */
+static Tone tone_at(const Pen* p, Tone t, int cell, float u) {
+    float x = cell * (p->c.w + p->c.gap) + u, tick = p->m->tick, lit = lit_at(p, x);
     if (lit > 0) {
         float heat = .5f + .3f * wave(x / 31 - tick / 83) + .2f * wave(x / 13.7f + tick / 47);
         Tone hot = mix(molten[0], molten[1], p->m->psycho);
         if (p->m->style != HUD_PANEL) {
             hot.mid = hud_blend(hot.mid, hot.light, .75f * smooth(heat));
-            hot.low = hud_blend(hot.low, hot.mid, .75f * smooth(heat));
+            hot.low = hud_blend(hot.low, hot.mid, .35f * smooth(heat));
         }
         t = mix(t, hot, lit);
     } else if (p->m->style != HUD_PANEL) {
@@ -135,6 +137,11 @@ static Tone tone_at(const Pen* p, Tone t, int cell, float u) {
 }
 
 /* ---- the surface ---- */
+
+/* The ticks since the stream's head came down on this many points (below 0: it is still in the air) */
+static float landed(const Pen* p, float points) {
+    return p->m->fall - sqrtf(HUD_FALL * (1 - points / CELL_POINTS));
+}
 
 /* The swell at u, without its mean: long slow waves at rest, a slosh and rings from the landing while it pours */
 static float swell(const Pen* p, float u, float pour) {
@@ -151,17 +158,16 @@ static float puddle(float s, float lip) {
     return nose * (1 + lip * (1 - smooth((s - LIP_ROUND) / (LIP_TAIL - LIP_ROUND))));
 }
 
-/* The surface for one "reach": how far the puddle's front has come, and past the right wall how far the level is up.
-   Returns its area. Columns are closer together at both ends, where the nose and the wet walls are. */
-static float shape(const Pen* p, Surface* s, float reach, float room, float pour) {
+/* The still surface for one "reach": how far the puddle's front has come, and past the right wall how far the level is
+   up. Returns its area. Columns are closer together at both ends, where the nose and the wet walls are. */
+static float shape(const Pen* p, Surface* s, float reach, float room) {
     float w = p->c.w, thick = PUDDLE * p->c.h, end = fminf(reach, w), area = 0;
     float rise = fmaxf(0, reach - w - LIP_TAIL);
     s->n = ACTIVE;
     for (int i = 0; i <= ACTIVE; i++) {
         float t = (float)i / ACTIVE, u = end * (t - .1f * wave(t));
         float wet = .75f * (expf(-u / 1.2f) + expf(-(w - u) / 1.2f));
-        float base = puddle(reach - u, .28f + .3f * pour);
-        float high = base * thick + rise + (swell(p, u, pour) + wet) * room * fminf(1, base);
+        float base = puddle(reach - u, LIP), high = base * thick + rise + wet * room * fminf(1, base);
         s->u[i] = u;
         s->high[i] = high < 0 ? 0 : high > p->c.h ? p->c.h : high;
         if (i) area += (s->high[i] + s->high[i - 1]) * .5f * (u - s->u[i - 1]);
@@ -169,8 +175,21 @@ static float shape(const Pen* p, Surface* s, float reach, float room, float pour
     return area;
 }
 
-/* The surface that holds exactly this many points. The reach is searched for, since the columns, the swell and the wet
-   walls all count towards the area: that way the amount is right whatever the water is doing. */
+/* Waves on it, which take nothing from the amount: their mean comes off again. A puddle's front stays where it is, so
+   that no wave and no new stream draws back water that lies there. */
+static void stir(const Pen* p, Surface* s, float room, float pour) {
+    float wave_at[COLS], part[COLS], sum = 0, all = 0;
+    for (int i = 0; i <= s->n; i++) {
+        float wide = s->u[i < s->n ? i + 1 : i] - s->u[i ? i - 1 : 0];
+        part[i] = fminf(1, s->high[i] / (PUDDLE * p->c.h)), wave_at[i] = swell(p, s->u[i], pour);
+        sum += wave_at[i] * part[i] * wide, all += part[i] * wide;
+    }
+    for (int i = 0; i <= s->n && all > 0; i++)
+        s->high[i] = fmaxf(0, fminf(p->c.h, s->high[i] + (wave_at[i] - sum / all) * part[i] * room));
+}
+
+/* The surface that holds exactly this many points. The reach is searched for, since the columns and the wet walls count
+   towards the area too. */
 static void settle(const Pen* p, Surface* s, float points, float pour) {
     float w = p->c.w, h = p->c.h, mean = h * points / CELL_POINTS;
     if (points <= 0 || points >= CELL_POINTS) {
@@ -182,10 +201,11 @@ static void settle(const Pen* p, Surface* s, float points, float pour) {
     float lo = 0, hi = w + LIP_TAIL + h + 2;
     for (int i = 0; i < 20; i++) {
         float reach = (lo + hi) / 2;
-        if (shape(p, s, reach, room, pour) < mean * w) lo = reach;
+        if (shape(p, s, reach, room) < mean * w) lo = reach;
         else hi = reach;
     }
-    shape(p, s, hi, room, pour);
+    shape(p, s, hi, room);
+    stir(p, s, room, pour);
 }
 
 static float height_at(const Surface* s, float u) {
@@ -197,46 +217,54 @@ static float height_at(const Surface* s, float u) {
     return 0;
 }
 
-static float landing(float points) { return LANDING * (.35f + .65f * smooth(points / FALL_REPAID)); }
+static float landing(float points) { return LANDING * (.35f + .65f * smooth(points / DEEP)); }
 
 /* ---- the parts, back to front ---- */
 
 static void glass(const Pen* p, int cell) {
-    static const unsigned tint[HUD_STYLE_COUNT] = { 0, 0x0a1430, 0x14102c, 0x2a1408 };
+    /* After Hours' is the thickest and leans to violet: a yellow hyper background would turn a brown one olive */
+    static const unsigned tint[HUD_STYLE_COUNT] = { 0, 0x0a1430, 0x14102c, 0x1e0c1a };
     static const unsigned rim[HUD_STYLE_COUNT] = { 0, 0xa8d0ff, 0xffffff, 0xffd890 };
     unsigned c = tint[p->m->style], light = rim[p->m->style];
     float w = p->c.w, h = p->c.h;
     if (p->m->style == HUD_PANEL) {
-        quad(p, cell, 0, 0, w, h, fade(c, .74f), fade(c, .74f));
+        quad(p, cell, 0, 0, w, h, fade(c, .84f), fade(c, .84f));
         quad(p, cell, 0, h - 1.5f, w, h, fade(0, .45f), fade(0, .45f));
         return;
     }
-    quad(p, cell, 0, 0, w, h - 2, fade(hud_blend(c, light, .16f), .66f), fade(c, .78f));
+    int jazz = p->m->style == HUD_JAZZ;
+    quad(p, cell, 0, 0, w, h - 2, fade(hud_blend(c, light, jazz ? .1f : .16f), jazz ? .88f : .74f), fade(c, jazz ? .92f : .82f));
     quad(p, cell, 0, h - 2, w, h, fade(0, .72f), fade(0, .86f));
     quad(p, cell, 0, 0, w, .8f, fade(light, .34f), fade(light, .16f));
 }
 
-/* What was spent, from the liquid's surface up to where it stood */
+/* What was spent, from the liquid's surface up to where it stood. It flashes at first: a small spend is only a few
+   pixels high. */
 static void ghost(const Pen* p, int cell, const Surface* liquid) {
     int panel = p->m->style == HUD_PANEL;
+    float flash = smooth(p->m->spent * 2.2f), alpha = .72f + .24f * flash;
+    unsigned upper = fade(hud_blend(panel ? 0xc80a3c : 0xd8143f, 0xff4664, flash), alpha);
+    unsigned lower = fade(hud_blend(panel ? 0xc80a3c : 0xa40a34, panel ? 0xff4664 : 0xf01c44, flash), alpha);
+    unsigned edge_line = fade(hud_blend(0xff7a92, 0xffe6ec, flash), .85f + .15f * flash);
     Surface s;
     RD_VTX body[2 * COLS], line[2 * COLS];
     settle(p, &s, amount(p->m->trail, cell), 0);
     if (!s.n) return;
     for (int i = 0; i <= s.n; i++) {
         float top = p->c.h - s.high[i], under = p->c.h - height_at(liquid, s.u[i]);
-        float bottom = fminf(p->c.h, fmaxf(top, under)), edge = fminf(bottom, top + .8f);
-        body[2 * i] = at(p, cell, s.u[i], edge, fade(panel ? 0xc80a3c : 0xd8143f, .62f));
-        body[2 * i + 1] = at(p, cell, s.u[i], bottom, fade(panel ? 0xc80a3c : 0x86062c, .62f));
-        line[2 * i] = at(p, cell, s.u[i], top, fade(0xff7a92, .85f));
-        line[2 * i + 1] = at(p, cell, s.u[i], edge, fade(0xff7a92, .85f));
+        float bottom = fminf(p->c.h, fmaxf(top, under)), edge = fminf(bottom, top + .8f + .3f * flash);
+        body[2 * i] = at(p, cell, s.u[i], edge, upper);
+        body[2 * i + 1] = at(p, cell, s.u[i], bottom, lower);
+        line[2 * i] = at(p, cell, s.u[i], top, edge_line);
+        line[2 * i + 1] = at(p, cell, s.u[i], edge, edge_line);
     }
     hud_strip(NULL, HUD_OVER, body, 2 * s.n + 2);
     hud_strip(NULL, HUD_OVER, line, 2 * s.n + 2);
 }
 
 /* The liquid in rows: the soft edge, the surface line, the light under it, the body, its lower half. The step
-   between the last two is a slow wave of its own, which keeps even a full cell looking wet. */
+   between the last two is a slow wave of its own, which keeps even a full cell looking wet; molten, the deep tone
+   comes up higher. */
 static void liquid(const Pen* p, int cell, const Surface* s, Tone base) {
     int panel = p->m->style == HUD_PANEL, full = s->high[0] >= p->c.h && s->high[s->n] >= p->c.h && s->n == CALM;
     float h = p->c.h, t = p->m->tick;
@@ -245,7 +273,7 @@ static void liquid(const Pen* p, int cell, const Surface* s, Tone base) {
         float u = s->u[i], high = s->high[i], thin = fminf(1, high / 5.5f), x = cell * (p->c.w + p->c.gap) + u;
         Tone c = tone_at(p, base, cell, u);
         float top = h - high, line = top + LINE * fminf(1, high / 2.4f), ink = panel ? INK * fminf(clamp01((high - 2) / 2), top / 1.5f) : 0;
-        float glow = line + ink + (panel ? 1.9f : 2.5f) * thin, step = h * .64f + .8f * wave(x / 33 + t / 113) + .5f * wave(x / 19 - t / 151);
+        float glow = line + ink + (panel ? 1.9f : 2.5f) * thin, step = h * (.64f - .12f * lit_at(p, x)) + .8f * wave(x / 33 + t / 113) + .5f * wave(x / 19 - t / 151);
         step = fminf(h, fmaxf(glow, step));
         /* each row's top, bottom and the colours there */
         float d[5][2] = { { fmaxf(0, top - FEATHER), top }, { top, line }, { line + ink, glow }, { glow, step }, { step, h } };
@@ -281,7 +309,7 @@ static void bubbles(const Pen* p, int cell, const Surface* s, Tone c) {
 /* Liquid crossing the gap at a cell's left, as far as `across`, over the frame. It overlaps the liquid on both sides,
    so the soft edges of the frame's windows show no line there. */
 static void crossing(const Pen* p, int cell, float across, Tone base) {
-    float gap = cell ? p->c.gap : INLET, thick = STREAM * smooth(p->pour / .4f);
+    float gap = cell ? p->c.gap : INLET, thick = STREAM * smooth(p->m->pour / .4f);
     Tone c = tone_at(p, base, cell, 0);
     if (across <= 0 || thick < .2f) return;
     unsigned line = c.line, ends[2] = { fade(line, cell ? 1 : 0), fade(c.mid, cell ? 1 : 0) };
@@ -298,8 +326,8 @@ static void crossing(const Pen* p, int cell, float across, Tone base) {
    side is the outer one, which carries the full cell's surface line on. */
 static void stream(const Pen* p, int cell, const Surface* s, float points, Tone base) {
     enum { STEPS = 7 };
-    float thick = STREAM * smooth(p->pour / .4f), reach = landing(points), land = p->c.h - height_at(s, reach);
-    float head = fminf(fminf(p->c.h, land + .4f), p->c.h * clamp01(points / FALL) * clamp01(points / FALL) + thick);
+    float thick = STREAM * smooth(p->m->pour / .4f), reach = landing(points), land = p->c.h - height_at(s, reach);
+    float head = fminf(fminf(p->c.h, land + .4f), p->c.h * p->m->fall * p->m->fall / HUD_FALL + thick);
     Tone c = tone_at(p, base, cell, 0);
     RD_VTX out[2 * STEPS + 2], in[2 * STEPS + 2];
     if (thick < .2f || head <= thick) return;
@@ -308,7 +336,7 @@ static void stream(const Pen* p, int cell, const Surface* s, float points, Tone 
         /* the outer edge starts at the top of the glass and the inner at the foot of the crossing */
         float outer = head * down, inner = thick + (head - thick) * down;
         float arc = reach * sqrtf(outer / p->c.h), wide = thick * (1 - .3f * t) * sqrtf(t);
-        wide += .3f * p->pour * t * wave(outer / 7 - p->m->tick / 9.f);
+        wide += .3f * p->m->pour * t * wave(outer / 7 - p->m->tick / 9.f);
         float right = fmaxf(0, arc + wide * .5f), left = fmaxf(0, right - fmaxf(.3f, wide)), bright = right - (right - left) * .42f;
         float mid = outer + (inner - outer) * .42f;
         unsigned line = fade(c.line, 1), body = fade(c.mid, 1);
@@ -321,7 +349,8 @@ static void stream(const Pen* p, int cell, const Surface* s, float points, Tone 
 
 /* Where the stream lands: a low mound of foam and drops thrown up from it */
 static void splash(const Pen* p, int cell, const Surface* s, float points, Tone c) {
-    float strength = smooth(p->pour / .5f) * smooth((points - FALL) / 5) * smooth((CELL_POINTS - points) / 14);
+    float since = landed(p, points);
+    float strength = smooth(p->m->pour / .5f) * smooth(since / 6) * smooth(points / 10) * smooth((CELL_POINTS - points) / 14);
     float hit = landing(points), top = p->c.h - height_at(s, hit), t = p->m->tick;
     if (strength <= 0) return;
     RD_VTX v[10];
@@ -334,6 +363,7 @@ static void splash(const Pen* p, int cell, const Surface* s, float points, Tone 
     hud_strip(NULL, HUD_OVER, v, 10);
     for (int i = 0; i < 3; i++) {
         int clock = p->m->tick + 8 * i, period = 23;
+        if (clock % period > since) continue;       /* thrown before the stream was there to throw it */
         float a = (float)(clock % period) / period, throw = 4 + 3 * ((clock / period * 5 + i * 3) % 4);
         float lift = fminf(top - 1, 4.5f + i) * 4 * a * (1 - a);
         if (lift > .5f) bead(p, cell, hit + 1.5f + throw * a, top - lift, 1.05f * strength * (1 - .4f * a), fade(c.line, 1));
@@ -353,35 +383,30 @@ static void gloss(const Pen* p, int cell, float filled) {
     quad(p, cell, w - .8f, 0, w, h, fade(c, .22f), fade(c, .05f));
 }
 
-/* What a pour has in the air is not in the puddle yet */
-static float landed(float a, float pour) {
-    float air = a < FALL ? a : a < FALL_REPAID ? FALL * (FALL_REPAID - a) / (FALL_REPAID - FALL) : 0;
-    return a - air * smooth(pour / .4f);
-}
-
 void hud_meter_draw(const HudMeter* m, int over) {
-    float left = m->points - m->shown;
-    Pen p = { m, hud_cells[m->style], left > 0 ? left / (left + POUR_HALF) : 0 };
-    Tone base = body_tone(&p);
     int filling = m->shown >= 5 * CELL_POINTS ? 5 : m->shown > 0 ? (int)(m->shown / CELL_POINTS) : 0;
+    /* a pour that ends as a cell is full thins out over that one: nothing falls into the next */
+    int into = m->pour <= 0 ? -1 : m->points > m->shown || m->shown > CELL_POINTS * filling ? filling : filling - 1;
+    Pen p = { m, hud_cells[m->style], into };
+    Tone base = body_tone(&p);
     for (int i = 0; i < 5; i++) {
-        float a = amount(m->shown, i), pour = i == filling ? p.pour : 0;
+        float a = amount(m->shown, i);
         if (over) {
-            if (i <= filling && p.pour > 0) crossing(&p, i, 1, base);
-            else if (i == filling + 1 && m->points > CELL_POINTS * i)
-                crossing(&p, i, smooth((amount(m->shown, filling) - CELL_POINTS + SPILL) / SPILL), base);
+            if (i <= p.into) crossing(&p, i, 1, base);
+            else if (p.into >= 0 && i == p.into + 1 && m->points > CELL_POINTS * i)
+                crossing(&p, i, smooth((amount(m->shown, p.into) - CELL_POINTS + SPILL) / SPILL), base);
             continue;
         }
         Surface s;
-        settle(&p, &s, landed(a, pour), pour);
+        settle(&p, &s, a, i == p.into ? m->pour * smooth(landed(&p, a) / 8) : 0);
         glass(&p, i);
         if (m->trail > m->points && amount(m->trail, i) > a) ghost(&p, i, &s);
-        if (pour > 0) stream(&p, i, &s, a, base);
+        if (i == p.into) stream(&p, i, &s, a, base);
         if (s.n) {
             liquid(&p, i, &s, base);
             bubbles(&p, i, &s, tone_at(&p, base, i, p.c.w / 2));
         }
-        if (pour > 0) splash(&p, i, &s, a, tone_at(&p, base, i, LANDING));
+        if (i == p.into) splash(&p, i, &s, a, tone_at(&p, base, i, LANDING));
         gloss(&p, i, smooth(a / CELL_POINTS));
     }
 }

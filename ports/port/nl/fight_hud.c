@@ -35,7 +35,6 @@ int host_hud_styles(FightHud* hud) {
 
 #define WHITE 0xffffffffu
 #define EMPTY 0xff21152fu
-#define COST  0xffff494cu
 
 /* where a look's band of the atlas has its halftone, as long and as high as the longest bar */
 #define HALFTONE_X 784
@@ -74,25 +73,16 @@ void hud_strip(const RD_TEXTURE* tex, int blend, const RD_VTX* v, int n) {
     strip(tex, tex != NULL, blend, v, n);
 }
 
-/* Positive widths run towards the middle from either player. Keep text upright. */
-static void quad(HudBrush b, float x, float y, float w, float h, float skew, unsigned top, unsigned bottom,
-                 const RD_TEXTURE* tex, float u, float v, float du, float dv) {
-    if (w <= 0 || h <= 0) return;
-    float l = hud_mirror(b.side, x), r = hud_mirror(b.side, x + w);
-    float offset = b.side ? -skew : skew;
-    unsigned a = hud_shade(b, top), z = hud_shade(b, bottom);
-    RD_VTX p[] = {
-        { l, y, .02f, u, v, a, 0 }, { r, y, .02f, u + du, v, a, 0 },
-        { l + offset, y + h, .02f, u, v + dv, z, 0 }, { r + offset, y + h, .02f, u + du, v + dv, z, 0 }
-    };
-    hud_strip(tex, HUD_OVER, p, 4);
-}
-
+/* A part of the atlas. x and w run towards the middle from either player; upright keeps text readable on both sides. */
 static void tile(HudBrush b, float x, float y, float w, float h, int u, int v, int tw, int th,
                  int upright, unsigned tint) {
     int flip = b.side && upright;
-    quad(b, x, y, w, h, 0, tint, tint, &hud_art, (u + (flip ? tw : 0)) / 1024.f,
-         ((b.style - 1) * 168 + v) / 512.f, (flip ? -tw : tw) / 1024.f, th / 512.f);
+    float l = hud_mirror(b.side, x), r = hud_mirror(b.side, x + w), top = ((b.style - 1) * 168 + v) / 512.f;
+    float from = (u + (flip ? tw : 0)) / 1024.f, to = (u + (flip ? 0 : tw)) / 1024.f, foot = top + th / 512.f;
+    unsigned c = hud_shade(b, tint);
+    RD_VTX p[] = { { l, y, .02f, from, top, c, 0 }, { r, y, .02f, to, top, c, 0 },
+                   { l, y + h, .02f, from, foot, c, 0 }, { r, y + h, .02f, to, foot, c, 0 } };
+    hud_strip(&hud_art, HUD_OVER, p, 4);
 }
 
 void host_hud_clock(int style, int seconds) {
@@ -111,25 +101,22 @@ void host_hud_clock(int style, int seconds) {
 }
 
 /* what host_hud_liquid says of the meter drawn next */
-static struct {
-    int given, tick;
-    float shown, caught, burn, psycho;
-} liquid;
+static HudLiquid liquid;
+static int liquid_given;
 
-void host_hud_liquid(int tick, float shown, float caught, float burn, float psycho) {
-    liquid.given = 1, liquid.tick = tick, liquid.shown = shown;
-    liquid.caught = caught, liquid.burn = burn, liquid.psycho = psycho;
+void host_hud_liquid(const HudLiquid* l) {
+    liquid = *l, liquid_given = 1;
 }
 
 /* Back to front: the fire, the cells, the frame that cuts them, what spills over its dividers, the licks in front */
 void host_hud_meter(int style, int side, int points, float trail) {
     HudBrush b = { side, style, 1, 1 };
     int panel = style == HUD_PANEL, jazz = style == HUD_JAZZ, full = points >= 720;
-    HudMeter m = { .style = style, .side = side, .points = points, .trail = trail,
-                   .tick = host_frame(), .shown = points, .caught = full, .burn = full };
-    if (liquid.given)
-        m.tick = liquid.tick, m.shown = liquid.shown, m.caught = liquid.caught, m.burn = liquid.burn, m.psycho = liquid.psycho;
-    liquid.given = 0;
+    /* a patch of an earlier build says nothing of the liquid: it stands at the balance */
+    HudLiquid l = { .tick = host_frame(), .shown = points, .level = points / 144, .caught = full, .burn = full };
+    if (liquid_given) l = liquid;
+    liquid_given = 0;
+    HudMeter m = { style, side, points, trail, l.tick, l.shown, l.level, l.pour, l.fall, l.spent, l.caught, l.burn, l.psycho };
     /* the fire's light on the frame */
     unsigned frame = hud_blend(WHITE, hud_blend(0xffffc896, 0xfff0c4ff, m.psycho), .6f * m.burn * m.caught);
     hud_fire_draw(&m, 0);
