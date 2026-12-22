@@ -290,6 +290,37 @@ function settle(art, label, parts, w, h, fixed, limit) {
   return before.reduce((n, v, i) => n + (v !== label[i]), 0);
 }
 
+// A border belongs on its ink line. A pixel on the far slope of the line, with the ink between it and
+// its own part, goes to the part on its side.
+function cross({L, A, B, opaque}, label, w, h, fixed) {
+  const size = w * h, INK = 0.3;
+  let moved = 0;
+  for (let round = 0; round < 2; round++) {
+    const was = label.slice();
+    for (let i = 0; i < size; i++) if (opaque[i] && !fixed[i]) {
+      const x = i % w, y = (i - x) / w, own = was[i];
+      let best = 0.04;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const cell = n => x + n * dx < 0 || x + n * dx >= w || y + n * dy < 0 || y + n * dy >= h || !opaque[i + n * (dy * w + dx)] ? -1 : i + n * (dy * w + dx);
+        const j = cell(-1), j2 = cell(-2), n1 = cell(1), n2 = cell(2);
+        if (j < 0 || j2 < 0 || n1 < 0 || was[j] === own || was[j2] !== was[j] || fixed[j] || was[n1] !== own) continue;
+        // darker towards the own part, down to the ink; lighter towards the other
+        const low = n2 >= 0 && was[n2] === own && L[n2] < L[n1] ? n2 : n1;
+        if (L[low] > INK || L[n1] > L[i] - 0.03 || L[j] < L[i] - 0.01 || Math.max(L[j], L[j2]) < PAINT) continue;
+        // and its colour runs on into the other
+        const up = L[j2] > L[j] ? j2 : j, t = L[i] / Math.max(L[up], 0.01);
+        if (Math.hypot(A[i] - t * A[up], B[i] - t * B[up]) > 0.05) continue;
+        // and it does not stick out alone
+        if ([-w - 1, -w, -w + 1, -1, 1, w - 1, w, w + 1].filter(d => was[i + d] === was[j]).length < 3) continue;
+        const drop = L[i] - L[low];
+        if (drop > best) { best = drop; label[i] = was[j]; }
+      }
+      if (label[i] !== own) moved++;
+    }
+  }
+  return moved;
+}
+
 // Distance of each painted pixel to the outside, diagonals counting 1, up to `most`
 function depthOf(opaque, w, h, most) {
   const depth = new Uint8Array(w * h).fill(most);
@@ -344,6 +375,32 @@ function fringe({L, A, B, opaque}, w, h, keep) {
     const ink = wall.reduce((a, j) => L[j] < L[a] ? j : a);
     for (const i of pixels) out.set(i, ink);
   }
+  // A gap in the outline: darker than the paint inside it, with the inked outline on both sides of it
+  // along the edge and no ink beside it
+  const gaps = [];
+  for (let i = 0; i < size; i++) if (opaque[i] && !keep[i] && !out.has(i) && depth[i] <= 2 && L[i] > 0.3 && L[i] < 0.6) {
+    const x = i % w, y = (i - x) / w;
+    let gx = 0, gy = 0;
+    const cell = (dx, dy) => x + dx < 0 || x + dx >= w || y + dy < 0 || y + dy >= h ? -1 : i + dy * w + dx;
+    for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const j = cell(dx, dy); if (j >= 0 && opaque[j]) { gx += dx; gy += dy; } }
+    const g = Math.hypot(gx, gy);
+    if (!g) continue;
+    const side = [-1, -1], inner = [];
+    let beside = false;
+    for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+      const j = cell(dx, dy), far = Math.hypot(dx, dy);
+      if (j < 0 || !opaque[j] || !far || far > 3.2) continue;
+      const along = (dy * gx - dx * gy) / (far * g), into = (dx * gx + dy * gy) / (far * g);
+      if (Math.abs(into) > 0.7 && far < 2.3 && (L[j] < 0.3 || out.has(j))) beside = true;
+      if (into > 0.8 && far >= 2) inner.push(L[j]);
+      else if (Math.abs(along) > 0.9 && far < 2.3 && depth[j] <= 2 && (L[j] < 0.3 || out.has(j))) {
+        const k = along > 0 ? 1 : 0, tone = out.get(j) ?? j;
+        if (side[k] < 0 || L[tone] < L[side[k]]) side[k] = tone;
+      }
+    }
+    if (!beside && side[0] >= 0 && side[1] >= 0 && inner.length && L[i] < inner.reduce((a, b) => a + b, 0) / inner.length - 0.08) gaps.push([i, L[side[0]] < L[side[1]] ? side[0] : side[1]]);
+  }
+  for (const [i, ink] of gaps) out.set(i, ink);
   return [...out];
 }
 
@@ -414,6 +471,7 @@ function build(name) {
   for (let i = 0; i < size; i++) if (opaque[i] && !label[i]) { bare++; label[i] = 1; }
   if (bare) console.warn('  ' + bare + ' painted pixels no stroke reaches (given to ' + parts[0] + ')');
   const clean = fading(src, w, h);
+  if (map.tidy !== 0) console.log('  ' + cross(art, label, w, h, fixed) + ' pixels moved to their side of the ink line');
   if (map.tidy !== 0) console.log('  ' + settle(art, label, parts, w, h, fixed, map.tidy ?? 12) + ' border pixels moved to the part they look like');
   const total = parts.map(() => 0);
   for (const k of label) if (k) total[k - 1]++;
