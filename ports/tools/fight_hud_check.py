@@ -58,6 +58,9 @@ hud = sharp
 """
 ATLAS = Path(__file__).resolve().parent.parent / "port/nl/fight_hud.deflate"
 EMPTY = (0x2f, 0x15, 0x21)      # B, G, R
+# how much more of the purple fire than of the orange one has to change in an update. Without a faster clock it is .7 times
+# as much in the painted looks and 1.35 in Panel Break, whose drawings change whole and gain less speed; with it, 1.5 to 1.75
+LIVELIER = {"chrome": 1.2, "panel": 1.55, "jazz": 1.2}
 # where the old meters had their marks: Chrome Circuit's fifth cell, empty here, and past After Hours' closed end.
 # The glass and the stage have no red to speak of
 MARKS = {"chrome": (262, 448, 273, 459), "jazz": (249, 442, 262, 457)}
@@ -499,22 +502,25 @@ def check_fire(run, disc, style, renderer="soft", first=""):
     return [hashlib.sha256(b"".join(rows)).hexdigest() for rows in frames[5]]
 
 
-def blaze(hot, cold, style, side):
+def blaze(hot, cold, before, style, side):
     """The fire of one frame, told from the same frame of a match with a level less: how high each column of it stands over
-    the frame, and its colour, None between the two"""
+    the frame, its colour, None between the two, and how much of it has changed since the frame before"""
     x, y, w, h, gap, _ = CELLS[style]
-    high, orange, purple = [], 0, 0
+    high, orange, purple, burning, changed = [], 0, 0, 0, 0
     for col in range(x + 8, x + 5 * w + 4 * gap - 8):
         top, at = 0, 639 - col if side else col
         for row in range(y - 45, y - 4):
             b, g, r = color(hot, (at, row))
             if max(abs(p - q) for p, q in zip((b, g, r), color(cold, (at, row)))) > 60:
                 top = max(top, y - row)
+                burning += 1
+                changed += max(abs(p - q) for p, q in zip((b, g, r), color(before, (at, row)))) > 60
                 orange += r > 190 and 60 < g < r and b < 60
                 purple += b > 150 and r > 120 and g < .6 * min(b, r)
         high.append(top)
     seen = max(orange, purple) >= 40
-    return high, "orange" if seen and purple < .1 * orange else "purple" if seen and orange < .1 * purple else None
+    tone = "orange" if seen and purple < .1 * orange else "purple" if seen and orange < .1 * purple else None
+    return high, tone, changed / max(burning, 1)
 
 
 def blazes(run, disc, style, entry, first, last, more=""):
@@ -524,21 +530,23 @@ def blazes(run, disc, style, entry, first, last, more=""):
         capture(run, disc, (style,)*3, entry=entry, late=True, shots=range(first, last + 1),
                 setup=f"gauge:{level},gauge2:{level},gauge_off,noheal,close,tail:{last+10}{more}")
         frames.append([pixels(run / f"shot_{i}.bmp") for i in range(first, last + 1)])
-    return [[blaze(hot, cold, style, side) for hot, cold in zip(*frames)] for side in (0, 1)]
+    return [[blaze(hot, cold, before, style, side) for hot, cold, before in zip(*frames, frames[0][:1] + frames[0])]
+            for side in (0, 1)]
 
 
 def check_turn(run, disc, style):
     """A side's fire is orange, purple while it has the other in hit stun or block stun, and orange again. Its flames
-    climb before the colour turns and sink before it turns back, and the purple ones stand higher."""
+    climb before the colour turns and sink before it turns back, and the purple ones stand higher and move faster. While
+    both are in stun, both fires are orange."""
     def turns(fires):
         """The colours in turn"""
-        return [key for key, _ in itertools.groupby(colour for _, colour in fires if colour)]
+        return [key for key, _ in itertools.groupby(colour for _, colour, _ in fires if colour)]
     mine, other = blazes(run, disc, style, "w:130,5LP,5MP,5HP,236+P,w:60", 90, 290)
     if turns(mine) != ["orange", "purple", "orange"] or turns(other) != ["orange"]:
         raise AssertionError(f"{style}: in a combo the fires are {turns(mine)}, and {turns(other)} for the one hit")
     if sum(abs(a - b) > 2 for a, b in zip(mine[0][0], other[0][0])) < .25 * len(mine[0][0]):
         raise AssertionError(f"{style}: the two sides burn as mirror images")
-    height, colours = [statistics.mean(high) for high, _ in mine], [colour for _, colour in mine]
+    height, colours = [statistics.mean(high) for high, *_ in mine], [colour for _, colour, _ in mine]
     start, end = colours.index("purple"), len(colours) - 1 - colours[::-1].index("purple")
     leaves = max(n for n in range(start) if colours[n] == "orange")
     calm, driven = statistics.mean(height[:40]), statistics.mean(height[start+4:end-14])
@@ -546,14 +554,24 @@ def check_turn(run, disc, style):
     if end - start < 50 or driven < 1.25 * calm or climbed < 1.15 * calm or sunk > .85 * driven:
         raise AssertionError(f"{style}: the orange flames stand at {calm:.1f} pixels, {climbed:.1f} when they turn, the purple "
                              f"ones at {driven:.1f}, {sunk:.1f} when they turn back, {end-start} updates later")
+    slow, fast = (statistics.mean(change for *_, change in part) for part in (mine[1:40], mine[start+12:end-14]))
+    if fast < LIVELIER[style] * slow:
+        raise AssertionError(f"{style}: {slow:.3f} of the orange fire changes in an update, {fast:.3f} of the purple one")
     mine, other = blazes(run, disc, style, "w:110,5HP", 100, 210, ",guard:3")
     if turns(mine) != ["orange", "purple", "orange"] or turns(other) != ["orange"]:
         raise AssertionError(f"{style}: against a guard the fires are {turns(mine)}, and {turns(other)} for the one that blocks")
     # the second hit comes a few updates after the first one's stun is over: a dip, and no other colour
     mine, _ = blazes(run, disc, style, "w:110,5LP", 100, 215, ",on:hit:20:5HP")
-    colours = [colour for _, colour in mine]
+    colours = [colour for _, colour, _ in mine]
     if turns(mine) != ["orange", "purple", "orange"] or None in colours[colours.index("purple"):colours.index("purple")+30]:
         raise AssertionError(f"{style}: in a string with a short gap the fire goes {colours}")
+    # both strike in the same update, and both are hit
+    both = blazes(run, disc, style, "w:110,5HP", 100, 180, ",p2at:110:HP:3")
+    health = [[len(lit(pixels(run / f"shot_{i}.bmp"), BARS[style][0], side)) for i in (100, 180)] for side in (0, 1)]
+    if any(before <= after for before, after in health):
+        raise AssertionError(f"{style}: the two did not hit each other, their life bars' lit pixels: {health}")
+    if [turns(fires) for fires in both] != [["orange"]] * 2:
+        raise AssertionError(f"{style}: with both in stun the fires are {turns(both[0])} and {turns(both[1])}")
     mine, _ = blazes(run, disc, style, "w:28,5LP,5MP,5HP", 45, 75)
     if turns(mine) != ["purple"]:
         raise AssertionError(f"{style}: a bar filled in its owner's combo catches in {turns(mine)}")

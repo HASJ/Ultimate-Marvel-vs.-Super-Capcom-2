@@ -22,7 +22,9 @@ typedef struct {
 } HudLife;
 
 /* The liquid and the fire of the meter drawn next, from the level's work (src/bg_hud.c). It holds nothing of the host's,
-   so the same frame of a replay or a rewind draws the same. */
+   so the same frame of a replay or a rewind draws the same.
+   Patches are saved with this layout (from v0.6.86.29.0 on): a changed, moved or added field would have the host read
+   an old patch's struct wrongly, or past its end. What a later game has to say more goes into a new call beside this. */
 #define HUD_FALL 24     /* n updates after it began, a stream's head is n * n / HUD_FALL of a cell down */
 typedef struct {
     int tick;           /* 60 a second while the fight moves */
@@ -42,7 +44,8 @@ int host_hud_styles(FightHud* hud);
 void host_hud_life(const HudLife* life);
 void host_hud_clock(int style, int seconds);
 /* The meter keeps these arguments: a patch saved from an earlier build binds it by name. What a newer game knows of the
-   liquid and the fire comes just before it, in host_hud_liquid; without that call the liquid stands at points. */
+   liquid and the fire comes just before it, in host_hud_liquid; without that call the liquid stands at points.
+   Every function here is bound that way, so none changes its arguments under its own name. */
 void host_hud_meter(int style, int side, int points, float trail);
 void host_hud_liquid(const HudLiquid* liquid);
 void fight_hud_start(void);     /* unpacks the art on a thread, when a look needs it */
