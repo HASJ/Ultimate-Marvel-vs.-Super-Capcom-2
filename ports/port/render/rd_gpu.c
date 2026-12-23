@@ -281,7 +281,7 @@ static void add_pending(SDL_GPUTexture* g, const RD_TEXTURE* t, int fresh) {
     }
 }
 
-/* the pending texels and the palette (pal: 1024 ARGB, or NULL) written to the staging buffer, then copied by
+/* the pending texels and the palette (pal: RD_PALETTE ARGB, or NULL) written to the staging buffer, then copied by
    copy into their textures */
 static void upload_pending(SDL_GPUCopyPass* copy, const uint32_t* pal) {
     uint32_t pal_at = stage_used;
@@ -291,7 +291,7 @@ static void upload_pending(SDL_GPUCopyPass* copy, const uint32_t* pal) {
         return;
     }
     if (pal != NULL) {
-        stage_used += 4096;
+        stage_used += RD_PALETTE * 4;
     }
     if (stats_on) {
         gs.up_tex = npending, gs.up_kb = (int)(stage_used >> 10), gs.pal_up = pal != NULL;
@@ -333,7 +333,7 @@ static void upload_pending(SDL_GPUCopyPass* copy, const uint32_t* pal) {
     }
     if (pal != NULL) {
         uint32_t* px = (uint32_t*)(p + pal_at);
-        for (i = 0; i < 1024; i++) {
+        for (i = 0; i < RD_PALETTE; i++) {
             px[i] = argb_to_rgba(pal[i]);
         }
     }
@@ -366,7 +366,7 @@ static void upload_pending(SDL_GPUCopyPass* copy, const uint32_t* pal) {
         src.transfer_buffer = stage, src.offset = pal_at;
         memset(&dst, 0, sizeof dst);
         dst.texture = pal_tex;
-        dst.w = 1024, dst.h = 1, dst.d = 1;
+        dst.w = RD_PALETTE, dst.h = 1, dst.d = 1;
         SDL_UploadToGPUTexture(copy, &src, &dst, true);
     }
     npending = 0, stage_used = 0;
@@ -995,7 +995,8 @@ bool rd_gpu_init(SDL_GPUDevice* device) {
         n--;
     }
     want_scale = scale;
-    pal_tex = make_texture(SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, 1024, 1, 1, SDL_GPU_TEXTUREUSAGE_SAMPLER);
+    /* 4096 is the widest 2D texture every Vulkan device must take (maxImageDimension2D); Direct3D 12's is 16384 */
+    pal_tex = make_texture(SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, RD_PALETTE, 1, 1, SDL_GPU_TEXTUREUSAGE_SAMPLER);
     dummy_rgba = make_texture(SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, 1, 1, 1, SDL_GPU_TEXTUREUSAGE_SAMPLER);
     dummy_r32 = make_texture(SDL_GPU_TEXTUREFORMAT_R32_FLOAT, 1, 1, 1, SDL_GPU_TEXTUREUSAGE_SAMPLER);
     if (vs == NULL || ps == NULL || point == NULL || frame_tex[1] == NULL || depth_tex == NULL || key_q[1] == NULL ||

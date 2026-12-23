@@ -507,7 +507,7 @@ static uint32_t pal_hash(const RD_TEXTURE* t, int palette) {
     int n = t->format == RD_PAL4 ? 16 : 256, i;
     uint32_t h = 2166136261u;
     for (i = 0; i < n; i++) {
-        h = (h ^ rd_gl1_pal[(palette + i) & 1023]) * 16777619u;
+        h = (h ^ rd_gl1_pal[(palette + i) & (RD_PALETTE - 1)]) * 16777619u;
     }
     return h;
 }
@@ -774,7 +774,7 @@ static void clut_send(GTEX* d, const RD_TEXTURE* t, int palette, int remake, int
     int n = entries_of(t), k;
     uint32_t pt[256];
     for (k = 0; k < n; k++) {
-        uint32_t c = rd_gl1_pal[(palette + k) & 1023];
+        uint32_t c = rd_gl1_pal[(palette + k) & (RD_PALETTE - 1)];
         pt[k] = (c & 0xFF00FF00u) | (c >> 16 & 255) | (c & 255) << 16;
     }
     if (remake) {
@@ -851,8 +851,8 @@ static GTEX* texture(const RD_TEXTURE* t, int palette, int sampling) {
         tex_why = "no texels";
         return NULL;
     }
-    palette = pal ? palette & 1023 : -1;
-    e = entry(t, (palette + 1) | sampling << 11);
+    palette = pal ? palette & (RD_PALETTE - 1) : -1;
+    e = entry(t, (palette + 1) | sampling << 13);
     if (e == NULL) {
         tex_why = "no room in the texture table";
         return NULL;
@@ -999,10 +999,10 @@ static void tiles(void) {
         st_at[i] = -1;
         st_key[i] = i;
         if (!atlas || !rd_gl1_tile_state(s) || s->fog == RD_FOG_TABLE2 ||
-            (form = rd_gl1_pal_form(s->tex, s->palette & 1023)) < 0) {
+            (form = rd_gl1_pal_form(s->tex, s->palette & (RD_PALETTE - 1))) < 0) {
             continue;
         }
-        r = rd_gl1_tile(s->tex, s->palette & 1023, form, frame_no, &at, tile_texels);
+        r = rd_gl1_tile(s->tex, s->palette & (RD_PALETTE - 1), form, frame_no, &at, tile_texels);
         if (r < 0) {
             continue;
         }

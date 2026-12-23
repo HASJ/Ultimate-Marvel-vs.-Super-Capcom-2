@@ -68,7 +68,15 @@ typedef struct {
     uint16_t palette;       /* the first entry the texels index */
 } RD_STATE;
 
-extern uint32_t rd_palette[1024];
+/* the palette drawn with: the game's own RD_PALETTE_GAME colours, then the port's; the PSP and the 3DS have only the
+   game's. A power of two: an index past the end wraps */
+#define RD_PALETTE_GAME 1024
+#if defined(__PSP__) || defined(__3DS__)
+#define RD_PALETTE RD_PALETTE_GAME
+#else
+#define RD_PALETTE 4096
+#endif
+extern uint32_t rd_palette[RD_PALETTE];
 extern uint32_t rd_palette_serial;
 extern int rd_palette_mode;     /* the palette RAM's format: 0 ARGB1555, 1 RGB565, 2 ARGB4444 */
 

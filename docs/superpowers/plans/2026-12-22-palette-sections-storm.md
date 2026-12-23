@@ -40,10 +40,10 @@
 **Interfaces:**
 - Produces: `#define RD_PALETTE 4096` in `rd.h`; `extern uint32_t rd_palette[RD_PALETTE]`; every `& 1023` on a palette index becomes `& (RD_PALETTE - 1)`. Entries 0 to 1023 are the game's, as today. `pal_work` stays 1024.
 
-- [/] **Step 1:** Record the baseline: from an unchanged build, 12 shots of one scripted fight (`MVC2_PRESS`, `MVC2_SHOT`) with `MVC2_RENDERER` soft, gpu and the OpenGL 1 one, and with one texture filter on.
-- [/] **Step 2:** Make the change, build the shaders again with `gpu_shaders.sh`, build the port.
-- [ ] **Step 3:** Run the same script. Expected: every shot equals its baseline byte for byte. `--savestate-check` and `--synctest` pass.
-- [ ] **Step 4:** Commit (`fix` bump: no change to be seen).
+- [x] **Step 1:** Record the baseline: from an unchanged build, 12 shots of one scripted fight (`MVC2_PRESS`, `MVC2_SHOT`) with `MVC2_RENDERER` soft, gpu and the OpenGL 1 one, and with one texture filter on.
+- [x] **Step 2:** Make the change, build the shaders again with `gpu_shaders.sh`, build the port.
+- [x] **Step 3:** Run the same script. Expected: every shot equals its baseline byte for byte. `--savestate-check` and `--synctest` pass.
+- [x] **Step 4:** Commit (`fix` bump: no change to be seen).
 
 ### Task 2: The port draws sections
 

@@ -52,6 +52,8 @@ float4 load_clamped(Texture2D<float4> t, int2 p, int w, int h) {
     return t.Load(int3(cp, 0));
 }
 
+#define PALETTE 4096        /* rd.h's RD_PALETTE, the texels of tex1 in the pad pass */
+
 /* flags: 1 the texels index the palette, 2 drawn opaque (the state ignores the texel's alpha, so a texel whose alpha
    is 0 still shows its colour and must not be padded over) */
 float4 decode_src(int2 p, int pal_base, int flags) {
@@ -60,7 +62,7 @@ float4 decode_src(int2 p, int pal_base, int flags) {
     cp += int2(src_x, src_y);
     if ((flags & 1) != 0) {
         int idx = (int)(tex0.Load(int3(cp, 0)).r * 255.0 + 0.5);
-        c = tex1.Load(int3((pal_base + idx) & 1023, 0, 0));
+        c = tex1.Load(int3((pal_base + idx) & (PALETTE - 1), 0, 0));
     } else {
         c = tex0.Load(int3(cp, 0));
     }

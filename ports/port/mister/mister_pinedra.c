@@ -313,7 +313,7 @@ static uint32_t game_took[8], game_n;
 static uint32_t began;
 
 /* what the drawing reads but the game changes, as it was at the hand-off */
-static uint32_t palette[1024], palette_serial;
+static uint32_t palette[RD_PALETTE], palette_serial;
 static int have_palette;
 static RD_FOG fog;
 static RD_TEXTURE texs[NL_MAX_TEX]; /* a state's texture, at one place a texture whatever the frame */
