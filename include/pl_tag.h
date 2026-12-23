@@ -25,6 +25,9 @@ extern int pl_assist_slot_ok_ck( PLAYER_WORK *nw, int is_assist );
 extern int pl_active_tag_req_set( const PLAYER_WORK *pl_w, const PLAYER_WORK *nw );
 extern Uint8 pl_super_tag_ck( PLAYER_WORK *pl_w );
 extern void pl_active_tag_flash_input( const PLAYER_WORK *pl_w );
+extern void pl_hyper_flash_move_start( const PLAYER_WORK *pl_w, Uint8 act );
+extern void pl_hyper_flash_came( const PLAYER_WORK *pl_w );
+extern void pl_gold_tag_set( const PLAYER_WORK *pl_w );
 extern int pl_tag_freeze_ck( void );
 extern int pl_counter_tag_invert_ck( void );
 /* Shows nw's own picture (the one beside a hyper combo's flash, from its picture file), a third of the screen's height, on nw's side of the screen for the given frames of the tag freeze, fading out at its end. */

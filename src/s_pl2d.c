@@ -3,6 +3,7 @@
 #include "player.h"
 #include "pl_char.h"
 #include "pl_color.h"
+#include "pl_tag.h"
 #include "pl2d_def.h"
 
 void pl2d_main( PLAYER_WORK *pl_w );
@@ -2264,6 +2265,7 @@ static void power_catch( PLAYER_WORK *pl_w )
 	pl_sp_catch_set( pl_w, em ) ;
 	nage_se_req( pl_w ) ;
 	act_st_set( pl_w, N_SUPER ) ;
+	pl_hyper_flash_came( pl_w ) ;	/* Chaos Dimension has flashed as it began: a tag waits for no flash here */
 	pl_w->routine_2 = 3 ;
 	pl_w->routine_3 = 0 ;
 	pl_w->pl_sp_type = pl2d_sp_chaos ;

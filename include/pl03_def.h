@@ -13,7 +13,7 @@
 #define	pl03_sp_chouhatsu		8	/* The taunt */
 #define	pl03_sp_silhouette		9	/* Silhouette Blade (hyper) */
 #define	pl03_sp_drain			10	/* Soul Drain (236K on the ground): a Soul Fist, slower to start, whose shot steals gauge when it hits */
-#define	pl03_sp_jdrain			11	/* Aerial Soul Drain (j236K): the air Soul Fist (LK) or the Horizontal Aerial Soul Fist (HK), slower to start, that steals gauge when it hits */
+#define	pl03_sp_jdrain			11	/* Aerial Soul Drain (j236K): the Horizontal Aerial Soul Fist (LK) or the air Soul Fist (HK), slower to start, that steals gauge when it hits */
 #define	pl03_sp_mirror			12	/* Mirror Image (hyper): the install's start, 22PP (src/pls03_mirror.c) */
 #define	pl03_sp_snapback		14	/* The snapback */
 #define	pl03_sp_shell			15	/* Shell Kick (in the air) */
@@ -80,6 +80,11 @@ static inline const PL03_AIM *pl03_aim( int ang )
 /* Soul Drain and Aerial Soul Drain: their shot, when it hits a player who is not guarding, takes this many gauge points
    (a quarter of a level; a level is 144 points, five levels the most) from the opponent's side and gives them to hers. */
 #define	PL03_DRAIN_POINTS		36
+
+/* The palette line, of her eight, that the Soul Drain's shots are drawn in: her data leaves it one flat colour and no
+   sprite of hers uses it. pl03_drain_col (shl03_00.c) fills it with the colour of her hair. */
+#define	PL03_DRAIN_LINE			5
+extern void pl03_drain_col( PLAYER_WORK *pl_w );
 
 /* Shadow Blade (LP, on the ground) cancelled into a dash. blade_tick counts the frames of the move that have run (the
    animation's frames: it stands still in hit stop, as the move does); the blade starts at 1, the first hitbox is out in

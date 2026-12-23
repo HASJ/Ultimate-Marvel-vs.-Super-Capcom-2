@@ -60,27 +60,43 @@ void all_work_move( void )
 
 /*==============================================================*/
 /*			The hyper combo stops of both sides: a stop that	*/
-/*			ended during the checks is cleared					*/
+/*			ended during the checks is cleared. All three		*/
+/*			fighters of a side count, not the point alone: one	*/
+/*			who hands over the control before a flash of its	*/
+/*			move (a second one) still stops the fight for it,	*/
+/*			and its flag cannot outlive the flash				*/
 /*==============================================================*/
+static Uint8 hyper_stop_flags( void )
+{
+	Uint8 flags = 0 ;
+	int i, j ;
+
+	for( i = 0 ; i < 2 ; i ++ ){
+		for( j = 0 ; j < 3 ; j ++ ) flags |= vs_sys_work.team_w[i][j]->hyper_stop_flag ;
+	}
+	return flags ;
+}
+
+/*--------------------------------------------------------------*/
 static Uint8 game_stop_ck( void )
 {
-	PLAYER_WORK *p1 = vs_sys_work.team_w[0][0] ;
-	PLAYER_WORK *p2 = vs_sys_work.team_w[1][0] ;
-	Uint8 stop = p1->hyper_stop_flag | p2->hyper_stop_flag ;
-	Uint8 now ;
+	Uint8 stop = hyper_stop_flags() ;
+	int i, j ;
 
-	if( stop & 1 << p1->pl_no ){
-		pl_active_tag_flash_input( p1 ) ;
-		pl_hyper_stop_ck( p1 ) ;
+	if( !stop ) return 0 ;
+	for( i = 0 ; i < 2 ; i ++ ){
+		if( !( stop & 1 << i ) ) continue ;
+		pl_active_tag_flash_input( vs_sys_work.team_w[i][0] ) ;
+		for( j = 0 ; j < 3 ; j ++ ){
+			if( vs_sys_work.team_w[i][j]->hyper_stop_flag ) pl_hyper_stop_ck( vs_sys_work.team_w[i][j] ) ;
+		}
 	}
-	if( stop & 1 << p2->pl_no ){
-		pl_active_tag_flash_input( p2 ) ;
-		pl_hyper_stop_ck( p2 ) ;
-	}
-	now = p1->hyper_stop_flag | p2->hyper_stop_flag ;
-	if( stop != now ){
-		if( stop & 1 << p1->pl_no ) pl_hyper_stop_clr( p1 ) ;
-		if( stop & 1 << p2->pl_no ) pl_hyper_stop_clr( p2 ) ;
+	if( stop != hyper_stop_flags() ){
+		for( i = 0 ; i < 2 ; i ++ ){
+			if( !( stop & 1 << i ) ) continue ;
+			vs_sys_work.team_w[i][1]->hyper_stop_flag = vs_sys_work.team_w[i][2]->hyper_stop_flag = 0 ;
+			pl_hyper_stop_clr( vs_sys_work.team_w[i][0] ) ;
+		}
 	}
 	return stop ;
 }

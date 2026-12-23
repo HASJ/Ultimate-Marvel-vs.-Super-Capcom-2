@@ -1488,9 +1488,9 @@ static void test_lark_peak_03(const StRows *g)
     test_lark_scenario(g, "Specials", "Horizontal Aerial Soul Fist (LP)");
     test_followed(g, "Specials", "Horizontal Aerial Soul Fist (LP)", "shl03_00", cam);
     test_followed(g, "Specials", "Horizontal Aerial Soul Fist (HP)", "shl03_00", cam);
-    test_followed(g, "Specials", "Aerial Soul Drain (HK)", "shl03_00", cam);
-    /* the LK drain reaches the floor and reads the gauge (src/shl03_00.c:39): not the camera any more */
-    test_not_lost_on(g, "Specials", "Aerial Soul Drain (LK)", "shl03_00", "camera x");
+    test_followed(g, "Specials", "Aerial Soul Drain (LK)", "shl03_00", cam);
+    /* the HK drain reaches the floor and reads the gauge (src/shl03_00.c:39): not the camera any more */
+    test_not_lost_on(g, "Specials", "Aerial Soul Drain (HK)", "shl03_00", "camera x");
 }
 /* The fighter's height is held: the shots' floor tests against pl_w->ground_y (src/shl22_00.c:350,526,
  * src/shl1e_02.c:178, src/shl04_01.c:166) are decided, and Doom's rings, which wait on their shot's routine_0
@@ -1637,11 +1637,11 @@ static void test_vale_fly_flag_2c(const StRows *g)
 {
     test_all_freed(g, "Specials", "Magnetic Blast", "shl2c_00", 1);
 }
-/* The fighter's gauge pointers are set by pl_init (src/pl_sub.c:181,313-314): the LK drain goes through
+/* The fighter's gauge pointers are set by pl_init (src/pl_sub.c:181,313-314): the HK drain goes through
  * shl03_00_drain's no-hit way (src/shl03_00.c:38-47) and is followed until it is freed. */
 static void test_vale_gauge_ptr_03(const StRows *g)
 {
-    test_all_freed(g, "Specials", "Aerial Soul Drain (LK)", "shl03_00", 1);
+    test_all_freed(g, "Specials", "Aerial Soul Drain (HK)", "shl03_00", 1);
 }
 /* Sedge: Special Weapon Change is three commands, and each command's `_ck` routine picks its own item for a player:
  * item_sel_ball_ck (236+K, item_sel 0), item_sel_tornado_ck (623+K, 1) and item_sel_shield_ck (214+K, 2)

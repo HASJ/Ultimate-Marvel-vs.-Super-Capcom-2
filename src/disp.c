@@ -698,6 +698,12 @@ static void stage_disp( void )
 	scr_matrix_set() ;
 	nlPushMatrix( 0 ) ;
 	nlUnitMatrix() ;
+#ifdef TARGET_DC
+	/* the training's grid ends a little over the stage's top: past it the grid goes up with the camera */
+	if( stage_no == STAGE_TRAINING && scr_work.eye[0].y > EYE_CEILING ){
+		nlTranslate( 0.0f, scr_work.eye[0].y - EYE_CEILING, 0.0f ) ;
+	}
+#endif
 	stage_fade_set() ;
 	nlObjPutUseViewMatrix( obj_stg->obj[0] ) ;
 	nlPopMatrix( 1 ) ;
@@ -770,8 +776,11 @@ static void front_disp( void )
 		if( host_hud_styles( &hud ) ){
 			PLAYER_WORK *w ;
 			for( w = Work_chain_top[CHAIN_PIT] ; w ; w = w->work_next ){
-				if( !w->disp_flag || !w->obj || gauge_hud_replace( w, &hud ) ) continue ;
-				obj_disp_one( w, CHAIN_PIT ) ;
+				if( !w->disp_flag || !w->obj ) continue ;
+				/* what the PC HUD draws in its place still leaves its fade colour set: the library keeps the
+				   last one in the saved state, and a frame run again is not drawn, so it takes Classic's way */
+				if( gauge_hud_replace( w, &hud ) ) obj_fade_set( w ) ;
+				else obj_disp_one( w, CHAIN_PIT ) ;
 			}
 		} else obj_disp_list( 11 ) ;
 	}

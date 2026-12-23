@@ -3142,7 +3142,7 @@ static void set_state(const BATCH* b) {
         shading_env(s);
         if (lod_bias_ok && e->levels > 0) {
             static const float bias[16] = { 0, -4, -2, -1 };
-            float k = bias[s->mip_d & 15];
+            float k = bias[s->mip_d & 15] - (s->hires ? 0.4f : 0);     /* the finer level, as rd_gpu.c has it for this art */
             if (gs.u[0].bias != k) {
                 gs.u[0].bias = k;
                 glTexEnvf(GL_TEXTURE_FILTER_CONTROL, GL_TEXTURE_LOD_BIAS, k);

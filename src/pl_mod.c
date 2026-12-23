@@ -3,6 +3,7 @@
    the objects). State stays in its system's file; its reset is called from here. */
 #include "player.h"
 #include "pl_mod.h"
+#include "pl_tag.h"
 #include "pl_bounce.h"
 #include "pl_pds.h"
 #include "pl_punish.h"
@@ -59,6 +60,7 @@ void pl_mod_move_start( PLAYER_WORK *pl_w, Uint8 act )
 {
 	pl_punish_move_start( pl_w ) ;
 	pl_pds_move_start( pl_w ) ;	/* PDS: a new action's flagged hit is a new use */
+	pl_hyper_flash_move_start( pl_w, act ) ;	/* a tag waits for a hyper combo's flash */
 	pl_wall_splat_move_start( pl_w ) ;	/* the wall splat's damage rule is on one move: a new action is another */
 	if( act != N_NML_ATCK || pl_w->old_act_st != N_NML_ATCK ){	/* the string of normals ends: the one reset point */
 		memset( pl_w->nml_used, 0, sizeof( pl_w->nml_used ) ) ;

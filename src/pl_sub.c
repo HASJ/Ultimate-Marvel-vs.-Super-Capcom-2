@@ -10,6 +10,7 @@
 #include "pl_color.h"
 #include "pl_act.h"
 #include "pl_mod.h"
+#include "pl_bounce.h"
 #include "load.h"
 #ifdef HOST_PORT
 #include "naomi_input.h"
@@ -577,6 +578,7 @@ void pl_push_ck( void )
 	pl_push( &pl_work[0], &pl_work[5] ) ;
 	pl_push( &pl_work[2], &pl_work[5] ) ;
 	pl_push( &pl_work[4], &pl_work[5] ) ;
+	pl_wall_splat_front_ck() ;
 	for( i = 0 ; i < 6 ; i ++ ){
 		pl_w = &pl_work[i] ;
 		if( pl_w->push_ng_timer && !pl_w->hit_stop ) pl_w->push_ng_timer -- ;
@@ -599,6 +601,7 @@ static void pl_push( PLAYER_WORK *pl_w, PLAYER_WORK *em )
 	if( pl_w->hit_stop && em->hit_stop ) return ;
 	if( pl_w->push_ng_timer ) return ;
 	if( em->push_ng_timer ) return ;
+	if( pl_wall_splat_ck( pl_w ) || pl_wall_splat_ck( em ) ) return ;	/* pl_wall_splat_front_ck */
 	pb = pl_w->hit_box_tbl + pl_w->pl_stance + PUSH_BOX ;
 	eb = em->hit_box_tbl + em->pl_stance + PUSH_BOX ;
 	x[0] = pb->x * pl_w->scale.x * 1.6666666f ;
@@ -1406,6 +1409,7 @@ void pl_lever_drift( PLAYER_WORK *pl_w )
 /****************************************************************/
 void pl_hyper_start( PLAYER_WORK *pl_w, VEC3 *ofs, Sint8 no )
 {
+	pl_hyper_flash_came( pl_w ) ;
 	if( pl_w->team_type == 4 ){
 		pl_w->hyper_bg = 4 ;
 		vs_sys_w->hyper_bg_req = ( pl_w->pl_no << 4 ) | 4 ;
@@ -1417,6 +1421,7 @@ void pl_hyper_start( PLAYER_WORK *pl_w, VEC3 *ofs, Sint8 no )
 	}
 	if( pl_w->team_type == 6 ){
 		hyper_wave_start( pl_w, ofs ) ;
+		pl_gold_tag_set( pl_w ) ;	/* its flash, the partner's coming in, is still on */
 		pl_gauge_sub( pl_w, no ) ;
 		pl_w->delay_flag = 0xff ;
 		pl_w->delay_timer = 16 ;
@@ -1457,6 +1462,7 @@ void pl_hyper_flash( PLAYER_WORK *pl_w, VEC3 *ofs, Sint8 no )
 	pl_se_req( pl_w, 30 ) ;
 	pl_voice_req( pl_w, 43 ) ;
 	hyper_stop_set( pl_w ) ;
+	pl_gold_tag_set( pl_w ) ;
 	pl_pic_set( pl_w, 0 ) ;
 	pl_color_set( vs_sys_work.team_w[pl_w->pl_no ^ 1][0], 2 ) ;
 	pl_color_set( vs_sys_work.team_w[pl_w->pl_no ^ 1][1], 2 ) ;
@@ -1578,6 +1584,7 @@ void pl_snap_flash( PLAYER_WORK *pl_w, VEC3 *ofs )
 /*==============================================================*/
 static void hyper_stop_set( PLAYER_WORK *pl_w )
 {
+	pl_hyper_flash_came( pl_w ) ;	/* the flashes that do not come from pl_hyper_start, a snapback's among them */
 	pl_w->hyper_stop_flag |= 1 << pl_w->pl_no ;
 	vs_sys_work.game_stop = pl_w->hyper_stop_flag ;
 	pl_w->hyper_stop_timer = 0 ;

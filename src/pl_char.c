@@ -5,6 +5,7 @@
 #include "ef_char.h"
 #include "pl_char.h"
 #include "pl_color_old.h"
+#include "pl03_def.h"
 
 #define CG( w )	( *( CHAR_DATA * )&( w )->cg_prm )
 
@@ -238,6 +239,7 @@ void pl_color_set( PLAYER_WORK *pl_w, int no )
 			col ++ ;
 			i ++ ;
 		}
+		if( pl_w->pl_type == PL_MORRIGAN ) pl03_drain_col( pl_w ) ;	/* her Soul Drain's shot keeps her hair's colour */
 		break ;
 	case 8 :
 		i = 0 ;

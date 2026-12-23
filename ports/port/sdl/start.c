@@ -22,6 +22,9 @@
 #include "naomi_host.h"
 #include "../env/host_env.h"
 #include "check_flags.h"
+#ifdef MVC2_FIGHT_HUD
+#include "fight_hud.h"
+#endif
 #if defined(_WIN32) && !defined(__3DS__)
 #include "net_ui.h"
 #include "patch_dll.h"
@@ -826,6 +829,9 @@ int start_game(void) {
         if (!dc_init(prog, path[mode])) {
             return 0;
         }
+#ifdef MVC2_FIGHT_HUD
+        fight_hud_start();
+#endif
         /* The disc's files read ahead on a thread. Windows: dc_gd_warm (MVC2_DISC_WARM=1|0, on in a normal run and off
            in a test run unless it says), which opens each file first so that the virus scanner has seen it, and stops
            for the game's own opens. It does what disc_hold does with a folder, so disc_hold starts there only when

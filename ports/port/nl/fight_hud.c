@@ -4,17 +4,11 @@
 #include <math.h>
 #include <string.h>
 #include "fight_hud.h"
+#include "fight_hud_draw.h"
 #include "naomi_host.h"
 #include "nl_port.h"
-#include "../ext/libchdr/deps/miniz-3.1.2/miniz.h"
 
-static const unsigned char packed[] = {
-#include "fight_hud_bytes.inc"
-};
-static uint16_t pixels[512][1024];
-static RD_TEXTURE art = { .width = 1024, .height = 512, .format = RD_ARGB4444, .texels = pixels };
-
-int host_hud_styles(FightHud* hud) {
+static int looks(FightHud* hud) {
     int any = 0;
     for (int i = 0; i < HUD_PARTS; ++i) {
         const char* value = config_get(fight_hud_keys[i]);
@@ -27,30 +21,33 @@ int host_hud_styles(FightHud* hud) {
         }
         if (hud->style[i] != HUD_CLASSIC) any = 1;
     }
-    if (any && !art.serial) {
-        if (tinfl_decompress_mem_to_mem(pixels, sizeof pixels, packed, sizeof packed, 0) != sizeof pixels) return 0;
-        art.serial = 1;
-    }
-    return any && !rd_discard;
+    return any;
+}
+
+void fight_hud_start(void) {
+    FightHud hud;
+    if (looks(&hud)) hud_art_start();
+}
+
+int host_hud_styles(FightHud* hud) {
+    return looks(hud) && hud_art_load() && !rd_discard;
 }
 
 #define WHITE 0xffffffffu
 #define EMPTY 0xff21152fu
-#define COST  0xffff494cu
 
-typedef struct {
-    int side, style;
-    float alpha, light;
-} Brush;
+/* where a look's band of the atlas has its halftone, as long and as high as the longest bar */
+#define HALFTONE_X 784
+#define HALFTONE_Y 8
 
-static float mirror(int side, float x) {
+float hud_mirror(int side, float x) {
     return side ? 640 - x : x;
 }
 
-static unsigned blend(unsigned a, unsigned b, float t) {
+unsigned hud_blend(unsigned a, unsigned b, float t) {
     unsigned out = 0xff000000;
-    if (t <= 0) return a;
-    if (t >= 1) return b;
+    if (t <= 0) return a | out;
+    if (t >= 1) return b | out;
     for (int k = 0; k < 24; k += 8) {
         int from = (a >> k) & 255, to = (b >> k) & 255;
         out |= (unsigned)(from + (to - from) * t + 0.5f) << k;
@@ -58,44 +55,43 @@ static unsigned blend(unsigned a, unsigned b, float t) {
     return out;
 }
 
-static unsigned shade(Brush b, unsigned c) {
-    return ((unsigned)(255 * b.alpha) << 24) | (blend(0xff000000, c, b.light) & 0xffffff);
+/* Straight from orange to purple goes through salmon and grey pink, which no fire has. This goes through red heat. */
+unsigned hud_heat(unsigned orange, unsigned purple, float t) {
+    return t < .5f ? hud_blend(orange, 0xffff1838, t * 2) : hud_blend(0xffff1838, purple, t * 2 - 1);
 }
 
-static void strip(const RD_TEXTURE* tex, RD_VTX* v, int n) {
-    RD_STATE state = { .list = RD_TRANS, .depth = RD_GREATER, .src = RD_SRC_ALPHA, .dst = RD_INV_SRC_ALPHA,
+unsigned hud_shade(HudBrush b, unsigned c) {
+    return ((unsigned)(255 * b.alpha) << 24) | (hud_blend(0xff000000, c, b.light) & 0xffffff);
+}
+
+/* own: the port's art, finer than the game's pixels, which no pixel art filter may touch */
+static void strip(const RD_TEXTURE* tex, int own, int blend, const RD_VTX* v, int n) {
+    RD_STATE state = { .list = RD_TRANS, .depth = RD_GREATER, .src = RD_SRC_ALPHA,
+                       .dst = blend == HUD_ADD ? RD_ONE : RD_INV_SRC_ALPHA,
                        .shading = RD_MODULATE_ALPHA, .use_alpha = 1, .tex_alpha = 1, .fog = RD_FOG_NONE,
-                       .uv_mode = 3, .origin = RD_FRONT, .tex = tex };
+                       .uv_mode = 3, .origin = RD_FRONT, .tex = tex,
+                       .bilinear = own, .hires = own };
     rd_strip(&state, v, n);
 }
 
-/* Positive widths run towards the middle from either player. Keep text upright. */
-static void quad(Brush b, float x, float y, float w, float h, float skew, unsigned top, unsigned bottom,
-                 const RD_TEXTURE* tex, float u, float v, float du, float dv) {
-    if (w <= 0 || h <= 0) return;
-    float l = mirror(b.side, x), r = mirror(b.side, x + w);
-    float offset = b.side ? -skew : skew;
-    unsigned a = shade(b, top), z = shade(b, bottom);
-    RD_VTX p[] = {
-        { l, y, .02f, u, v, a, 0 }, { r, y, .02f, u + du, v, a, 0 },
-        { l + offset, y + h, .02f, u, v + dv, z, 0 }, { r + offset, y + h, .02f, u + du, v + dv, z, 0 }
-    };
-    strip(tex, p, 4);
+void hud_strip(const RD_TEXTURE* tex, int blend, const RD_VTX* v, int n) {
+    strip(tex, tex != NULL, blend, v, n);
 }
 
-static void box(Brush b, float x, float y, float w, float h, float skew, unsigned top, unsigned bottom) {
-    quad(b, x, y, w, h, skew, top, bottom, NULL, 0, 0, 0, 0);
-}
-
-static void tile(Brush b, float x, float y, float w, float h, int u, int v, int tw, int th,
+/* A part of the atlas. x and w run towards the middle from either player; upright keeps text readable on both sides. */
+static void tile(HudBrush b, float x, float y, float w, float h, int u, int v, int tw, int th,
                  int upright, unsigned tint) {
     int flip = b.side && upright;
-    quad(b, x, y, w, h, 0, tint, tint, &art, (u + (flip ? tw : 0)) / 1024.f,
-         ((b.style - 1) * 168 + v) / 512.f, (flip ? -tw : tw) / 1024.f, th / 512.f);
+    float l = hud_mirror(b.side, x), r = hud_mirror(b.side, x + w), top = ((b.style - 1) * 168 + v) / 512.f;
+    float from = (u + (flip ? tw : 0)) / 1024.f, to = (u + (flip ? 0 : tw)) / 1024.f, foot = top + th / 512.f;
+    unsigned c = hud_shade(b, tint);
+    RD_VTX p[] = { { l, y, .02f, from, top, c, 0 }, { r, y, .02f, to, top, c, 0 },
+                   { l, y + h, .02f, from, foot, c, 0 }, { r, y + h, .02f, to, foot, c, 0 } };
+    hud_strip(&hud_art, HUD_OVER, p, 4);
 }
 
 void host_hud_clock(int style, int seconds) {
-    Brush b = { 0, style, 1, 1 };
+    HudBrush b = { 0, style, 1, 1 };
     tile(b, 272, 0, 96, 76, 304, 0, 96, 76, 0, WHITE);
     if (seconds < 0) {
         tile(b, 294, 13, 52, 50, 724, 0, 52, 50, 0, WHITE);
@@ -109,29 +105,37 @@ void host_hud_clock(int style, int seconds) {
     }
 }
 
-static float part(float points, int slot) {
-    float n = points - 144 * slot;
-    return n <= 0 ? 0 : n >= 144 ? 1 : n / 144.f;
+/* what host_hud_liquid says of the meter drawn next */
+static HudLiquid liquid;
+static int liquid_given;
+
+void host_hud_liquid(const HudLiquid* l) {
+    liquid = *l, liquid_given = 1;
 }
 
+/* Back to front: the fire, the cells, the frame that cuts them, what spills over its dividers, the licks in front */
 void host_hud_meter(int style, int side, int points, float trail) {
-    Brush b = { side, style, 1, 1 };
-    int panel = style == HUD_PANEL, jazz = style == HUD_JAZZ;
-    float x = panel ? 60 : 54, y = 448, w = jazz ? 35 : 38, slant = panel ? -5 : 0;
-    unsigned top = jazz ? 0xffffea91 : 0xffa4ffff;
-    unsigned bottom = jazz ? 0xffff9435 : panel ? 0xff00cafa : 0xff0071ef;
-    unsigned tint = panel ? (side ? 0xffff4662 : 0xff46a2ff) : WHITE;
-    tile(b, 0, 423, 300, 56, 0, 100, 300, 56, 0, tint);
-    box(b, x-2, y-1, 5*(w+2)+1, 13, slant, 0xff080918, 0xff080918);
-    for (int i = 0; i < 5; ++i) {
-        float dx = x + i * (w + 2), fill = w * part(points, i);
-        box(b, dx, y, w, 11, slant, 0xff443954, 0xff302641);
-        box(b, dx, y, w * part(trail, i), 11, slant, 0xffffae83, COST);
-        box(b, dx, y, fill, 11, slant, top, bottom);
-        if (fill >= 2) box(b, dx, y, fill, 1, 0, WHITE, WHITE);
-    }
+    HudBrush b = { side, style, 1, 1 };
+    int panel = style == HUD_PANEL, jazz = style == HUD_JAZZ, full = points >= 720;
+    /* a patch of an earlier build says nothing of the liquid: it stands at the balance */
+    HudLiquid l = { .tick = host_frame(), .shown = points, .level = points / 144, .caught = full, .burn = full,
+                    .beat = host_frame() };
+    if (liquid_given) l = liquid;
+    liquid_given = 0;
+    /* player 2's clocks are elsewhere, or the two bars would burn and bubble as mirror images */
+    int apart = side ? 1337 : 0;
+    HudMeter m = { style, side, points, trail, l.tick + apart, l.shown, l.level, l.pour, l.fall, l.spent, l.caught, l.burn,
+                   l.rise, l.psycho, l.beat + apart };
+    /* the fire's light on the frame */
+    unsigned frame = hud_blend(WHITE, hud_heat(0xffffc896, 0xfff0c4ff, m.psycho), .6f * m.burn * m.caught);
+    hud_fire_draw(&m, 0);
+    hud_meter_draw(&m, 0);
+    tile(b, 0, 423, 300, 56, 0, 100, 300, 56, 0, frame);
+    hud_meter_draw(&m, 1);
+    hud_fire_draw(&m, 1);
+    if (panel) tile(b, 0, 425, 72, 56, 784, 44, 72, 56, 0, side ? 0xffff4662 : 0xff46a2ff);
     tile(b, 14, jazz ? 423 : 427, 36, 50, 400 + 36 * (points / 144), 56, 36, 50, 1, WHITE);
-    tile(b, 55, 458, 68, 15, 644, 92, 68, 15, 1, WHITE);
+    tile(b, 55, panel ? 464 : jazz ? 455 : 460, 68, 15, 644, 92, 68, 15, 1, WHITE);
 }
 
 static const RD_TEXTURE* texture(int index) {
@@ -141,7 +145,7 @@ static const RD_TEXTURE* texture(int index) {
 }
 
 /* Both sides read the same bottom-up portrait with their outside edge first. */
-static void identity(Brush b, const HudLife* f, float y, int bench) {
+static void identity(HudBrush b, const HudLife* f, float y, int bench) {
     const RD_TEXTURE *pic = texture(f->portrait);
     int jazz = b.style == HUD_JAZZ, panel = b.style == HUD_PANEL;
     float cx = bench ? (jazz ? 30 : panel ? 31 : 34) : (jazz ? 31 : 30);
@@ -155,15 +159,15 @@ static void identity(Brush b, const HudLife* f, float y, int bench) {
             float edge = jazz ? sqrtf(1 - t * t) : 1;
             for (int j = 0; j < 2; ++j) {
                 float dx = (j ? edge : -edge);
-                v[2*i+j] = (RD_VTX){mirror(b.side, cx + r * (dx - (panel ? t * .2f : 0))),
-                    cy + r*t, .02f, .5f - dx * .482f, .5f - t * .482f, shade(b, WHITE), 0};
+                v[2*i+j] = (RD_VTX){hud_mirror(b.side, cx + r * (dx - (panel ? t * .2f : 0))),
+                    cy + r*t, .02f, .5f - dx * .482f, .5f - t * .482f, hud_shade(b, WHITE), 0};
             }
         }
-        strip(pic, v, 2 * (slices + 1));
+        strip(pic, 0, HUD_OVER, v, 2 * (slices + 1));
     }
     if ((unsigned)f->fighter < 59) {
         int id = f->fighter;
-        Brush names = b;
+        HudBrush names = b;
         names.style = id / 24 + 1;
         tile(names, bench ? 46 : 53, y + (bench ? (jazz ? 8 : 10) : 39),
              bench ? 84 : 104, bench ? 10 : 14,
@@ -174,42 +178,132 @@ static void identity(Brush b, const HudLife* f, float y, int bench) {
     if (f->waiting) tile(b, cx - r, cy - r, 2*r, 2*r, 735, 54, 26, 28, 1, WHITE);
 }
 
-/* Reuse the game's drop samples, including a frozen, partially spread drop
-   on an early tag. Outside the transition a two-column gradient suffices. */
-static void health(Brush b, const HudLife* f, float x, float y, float w, float h) {
-    float hp = w * f->health / f->max_health;
-    float red = w * f->recoverable / f->max_health;
-    int jazz = b.style == HUD_JAZZ;
-    int rows = f->bloom ? 6 : 1, cols = f->bloom ? 64 : 1;
-    box(b, x, y, w, h, 0, EMPTY, EMPTY);
-    box(b, x + w - red, y, red, h, 0, 0xffff5362, 0xffcb1037);
-    if (hp <= 0) return;
-    x += w - hp;
+/* A life bar's outline, player 1's, y from its row's top: from the portrait's frame, over its last tip pixels
+   closing to a point, at its top (point 0) or halfway down (.5), or, where round is set, to half a circle. Health
+   fills it from that end outwards, so the last of it is the end. The frames in fight_hud.svg have a window of the
+   same outline. */
+typedef struct {
+    float x, y, w, h, tip, point;
+    int round;
+} HudBar;
+
+static const HudBar hud_bars[HUD_STYLE_COUNT][2] = {   /* the point fighter's, a partner's */
+    { { 0 } },
+    { { 54, 23, 234, 15, 8, .5f }, { 47, 3, 170, 7, 5, .5f } },
+    { { 57, 19, 224, 16, 8, 0 }, { 45, 3, 170.5f, 7, 6.5f, 0 } },
+    { { 55, 22, 218, 14, 7, .5f, 1 }, { 42, 2, 166, 6, 3, .5f, 1 } },
+};
+
+/* The bars go under the frame, whose edges cut them: half a pixel (LAP) above and below, the point a pixel longer than
+   its window, a round end half a pixel all round, and a full bar on under the portrait's frame, which has no upright
+   side */
+#define POINT_LAP 1
+#define UNDER 6
+
+/* a round end is drawn in this many steps of its quarter turn: no corner shows at several times the game's size */
+#define ARC 14
+
+static float bar_end(const HudBar* bar) {
+    return bar->x + bar->w + (bar->round ? LAP : POINT_LAP);
+}
+
+/* the columns from which the outline takes a new direction, outside to end; the first is where the end begins */
+static int bar_bends(const HudBar* bar, float* x) {
+    float reach = bar->round ? bar->tip + LAP : bar->tip;
+    x[0] = bar_end(bar) - reach;
+    if (!bar->round) return 1;
+    for (int i = 1; i < ARC; ++i) x[i] = x[0] + reach * sinf(i * 1.5707963f / ARC);
+    return ARC;
+}
+
+/* how far down the bar is at x: part 0 its upper edge, 1 its lower */
+static float bar_y(const HudBar* bar, float x, float part) {
+    float reach = bar->round ? bar->tip + LAP : bar->tip, t = (x - (bar_end(bar) - reach)) / reach;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    if (bar->round) t = 1 - sqrtf(1 - t * t);
+    return bar->y + bar->h * (t * bar->point + (1 - t) * part);
+}
+
+/* from and to: along the bar; upper and lower: parts of its height, squeezed together in the end */
+static void bar_band(HudBrush b, const HudBar* bar, float from, float to, float upper, float lower,
+                     unsigned top, unsigned bottom, const RD_TEXTURE* tex) {
+    float x[ARC + 2], bends[ARC];
+    int n = 0, count = bar_bends(bar, bends);
+    if (to >= bar->x + bar->w) to = bar_end(bar);
+    x[n++] = from;
+    for (int i = 0; i < count; ++i) {
+        if (bends[i] > from && bends[i] < to) x[n++] = bends[i];
+    }
+    x[n++] = to;
+    RD_VTX v[2 * (ARC + 2)];
+    for (int i = 0; i < 2 * n; ++i) {
+        float px = x[i/2], py = bar_y(bar, px, i & 1 ? lower : upper);
+        v[i] = (RD_VTX){hud_mirror(b.side, px), py, .02f, (HALFTONE_X + px - bar->x) / 1024,
+                        ((b.style - 1) * 168 + HALFTONE_Y + py - bar->y) / 512, hud_shade(b, i & 1 ? bottom : top), 0};
+    }
+    hud_strip(tex, HUD_OVER, v, 2 * n);
+}
+
+/* The fill reuses the game's drop samples, including a frozen, partially spread drop on an early tag. Outside the
+   transition a two-column gradient suffices, with more where the outline bends. */
+static void bar_fill(HudBrush b, const HudBar* bar, const HudLife* f, float from) {
+    float end = bar_end(bar), bends[ARC];
+    int count = bar_bends(bar, bends);
+    int jazz = b.style == HUD_JAZZ, rows = f->bloom ? 6 : 1, cols = f->bloom ? 64 : 1;
     for (int j = 0; j < rows; ++j) {
-        RD_VTX v[130];
+        RD_VTX v[2 * (65 + ARC)];
+        int n = 0, next = 0;
+        while (next < count && bends[next] <= from) ++next;
         for (int i = 0; i <= cols; ++i) {
             float t = (float)i / cols;
-            unsigned base = jazz ? blend(0xff00a29d, 0xffcaffcf, t)
-                                 : blend(0xffffb511, 0xfffffa79, t);
+            if (next < count) {
+                float at = (bends[next] - from) / (end - from);
+                if (t >= at) ++next;
+                if (t > at) t = at, --i;
+            }
+            float x = from + t * (end - from), glow = 1 - (end - x) / fmaxf(end - from, 60);  /* a last sliver is bright */
+            unsigned base = jazz ? hud_blend(0xff00a29d, 0xffcaffcf, glow)
+                                 : hud_blend(0xffffb511, 0xfffffa79, glow);
+            float sample = cols * (1 - t);
+            int s = (int)sample < cols ? (int)sample : cols - 1;
             for (int k = 0; k < 2; ++k) {
-                int weight = f->bloom ? f->bloom[j+k][cols-i] : f->strength;
-                unsigned c = blend(base, f->paint, weight / 32.f);
-                v[2*i+k] = (RD_VTX){mirror(b.side, x + t*hp), y + h*(j+k)/rows, .02f,
-                                     0, 0, shade(b, c), 0};
+                float weight = f->strength;
+                if (f->bloom)
+                    weight = f->bloom[j+k][s] + (f->bloom[j+k][s+1] - f->bloom[j+k][s]) * (sample - s);
+                unsigned c = hud_blend(base, f->paint, weight / 32);
+                v[n++] = (RD_VTX){hud_mirror(b.side, x), bar_y(bar, x, (float)(j+k) / rows), .02f,
+                                  0, 0, hud_shade(b, c), 0};
             }
         }
-        strip(NULL, v, 2 * (cols + 1));
-    }
-    if (b.style == HUD_PANEL) {
-        tile(b, x, y, hp, h, 800, 8, (int)hp, (int)h, 0, WHITE);
-    } else {
-        b.alpha *= .43f;
-        box(b, x, y, hp, 1, 0, WHITE, WHITE);
+        hud_strip(NULL, HUD_OVER, v, n);
     }
 }
 
+static void health(HudBrush b, const HudLife* f, float y) {
+    HudBar bar = hud_bars[b.style][f->slot != 0];
+    float end = bar.x + bar.w;
+    /* multiplied first, so a full bar is exactly its width; the least still shows */
+    float hp = fminf(fmaxf(bar.w * f->health / f->max_health, 4), bar.w);
+    float red = fminf(bar.w * f->recoverable / f->max_health, bar.w);
+    bar.y += y - LAP, bar.h += 2 * LAP;
+    float from = hp < bar.w ? end - hp : bar.x - UNDER;
+    bar_band(b, &bar, bar.x - UNDER, end, 0, 1, EMPTY, EMPTY, NULL);
+    if (f->health <= 0) return;
+    if (red > hp) bar_band(b, &bar, red < bar.w ? end - red : bar.x - UNDER, end, 0, 1, 0xffff5362, 0xffcb1037, NULL);
+    bar_fill(b, &bar, f, from);
+    if (b.style == HUD_PANEL) {
+        bar_band(b, &bar, from, end, 0, 1, WHITE, WHITE, &hud_art);
+    } else {
+        HudBrush gloss = b, floor = b;
+        gloss.alpha *= .43f, floor.alpha *= .16f;
+        bar_band(gloss, &bar, from, end, 0, (1 + LAP) / bar.h, WHITE, WHITE, NULL);
+        bar_band(floor, &bar, from, end, .8f, 1, 0xff2a0c30, 0xff2a0c30, NULL);
+    }
+    if ((bar.round || hp > bar.tip) && hp < bar.w) bar_band(b, &bar, from, from + 1, 0, 1, WHITE, WHITE, NULL);
+}
+
 void host_hud_life(const HudLife* f) {
-    Brush b = { f->side, f->style, f->opacity, f->brightness };
+    HudBrush b = { f->side, f->style, f->opacity, f->brightness };
     int bench = f->slot != 0, panel = f->style == HUD_PANEL, jazz = f->style == HUD_JAZZ;
     float pitch = jazz ? 19 : panel ? 23 : 21;
     float y0 = f->old_slot ? 55 + pitch * (f->old_slot - 1) : 0;
@@ -217,15 +311,12 @@ void host_hud_life(const HudLife* f) {
     float y = roundf(y0 + (y1 - y0) * f->move);
     unsigned frame = WHITE;
     if (f->spread > 5)
-        frame = blend(WHITE, f->paint, (f->spread - 5) * f->strength / (27.f * 32));
+        frame = hud_blend(WHITE, f->paint, (f->spread - 5) * f->strength / (27.f * 32));
+    health(b, f, y);
     if (bench) {
-        tile(b, 0, y - 6, 230, 32, 0, jazz ? 68 : 66, 230, 32, 0, frame);
-        health(b, f, jazz ? 42 : panel ? 44 : 47, y + (jazz ? 2 : 3),
-               jazz ? 162 : panel ? 166 : 165, jazz ? 6 : 7);
+        tile(b, 0, y - 6, 232, 32, 0, jazz ? 68 : 66, 232, 32, 0, frame);
     } else {
         tile(b, 0, y, 302, 64, 0, 0, 302, 64, 0, frame);
-        health(b, f, jazz ? 51 : panel ? 48 : 49, y + (jazz ? 22 : panel ? 19 : 23),
-               jazz ? 213 : panel ? 225 : 231, jazz ? 13 : panel ? 16 : 15);
     }
     identity(b, f, y, bench);
 }

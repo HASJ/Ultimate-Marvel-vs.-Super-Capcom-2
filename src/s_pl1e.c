@@ -1679,8 +1679,8 @@ static void fu_start( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 	pl_air_set( pl_w ) ;	/* (from shouryuu_start he is not in the air yet) */
 	fu_cut_launch( pl_w ) ;
 	pl_w->routine_2 = 10 ;
-	pl_w->spd.x = pl_w->spd.y = 0.0f ;
-	pl_w->acc.x = pl_w->acc.y = 0.0f ;
+	pl_w->spd.x = pl_w->spd.y = pl_w->acc.x = 0.0f ;
+	pl_w->acc.y = -DOT_Y( 0.375f ) ;	/* not used here: the gravity for an air hyper the dive's hit is cancelled into */
 	pl_w->cg_type = 0 ;
 	pl_w->cg_prm = 0 ;
 	pl_w->push_ng_timer = 2 ;
@@ -1729,8 +1729,8 @@ static void fu_cock( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 		pl_w->routine_2 = 6 ;
 		lw->fu_timer = 0 ;
 		fu_over( pl_w ) ;
-		pl_w->acc.x = pl_w->pos.x - pl_w->target_w->pos.x ;	/* the place to them that the drop closes */
-		pl_w->acc.y = pl_w->pos.y - pl_w->target_w->pos.y ;
+		lw->fu_dx = pl_w->pos.x - pl_w->target_w->pos.x ;	/* the place to them that the drop closes */
+		lw->fu_dy = pl_w->pos.y - pl_w->target_w->pos.y ;
 		pl_w->atck_no = lw->fu_kind == 2 ? pl1e_at_fu_hp : pl1e_at_fu_lp ;
 		HIT_RESET( pl_w ) ;
 		pl_char_set( pl_w, Char_Special, 30 ) ;
@@ -1739,7 +1739,7 @@ static void fu_cock( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 }
 
 /*--------------------------------------------------------------*/
-/* The last short drop, after the reappear and the cock. His place to the opponent (acc, set by fu_cock) closes on a point
+/* The last short drop, after the reappear and the cock. His place to the opponent (fu_dx, fu_dy, from fu_cock) closes on a point
    FU_REACH_X short of their feet by FU_DIVE_SPD a frame, wherever they fly: the drop is as long to a rising opponent as
    to a falling one. The animation (Char_Special 30) can hit from its third frame on, when his fist is down at their
    chest, and holds that pose. A hit ends it at once. */
@@ -1754,8 +1754,8 @@ static void fu_dive( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 		if( !( pl_w->hit_flag & ( HR_GUARD | HR_ARMOR ) ) ) lw->fu_hit = 1 ;
 		pl_w->routine_2 = 7 ;
 		pl_w->spd.x = pl_w->spd.y = 0.0f ;
-		pl_w->acc.y = pl_w->pos.y - em->pos.y ;
-		pl_w->acc.x = pl_w->pos.x - em->pos.x ;	/* and the distance across, so the push-back cannot part them */
+		lw->fu_dy = pl_w->pos.y - em->pos.y ;
+		lw->fu_dx = pl_w->pos.x - em->pos.x ;	/* and the distance across, so the push-back cannot part them */
 		lw->fu_timer = -1 ;	/* fu_fall: a hit, follow the opponent */
 		pl_char_set( pl_w, Char_Special, 33 ) ;	/* the impact: the fist driven down, held to the floor */
 		return ;
@@ -1764,20 +1764,20 @@ static void fu_dive( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 		/* no hit in time: straight down */
 		pl_w->routine_2 = 7 ;
 		pl_w->spd.x = pl_w->spd.y = 0.0f ;
-		pl_w->acc.y = FU_FREE_FALL ;
+		lw->fu_dy = FU_FREE_FALL ;
 		return ;
 	}
 	fwd = pl_w->pl_dir ? 1.0f : -1.0f ;
-	dx = -fwd * FU_REACH_X - pl_w->acc.x ;
-	dy = -pl_w->acc.y ;
+	dx = -fwd * FU_REACH_X - lw->fu_dx ;
+	dy = -lw->fu_dy ;
 	len = sqrtf( dx * dx + dy * dy ) ;
 	if( len > 0.001f ){
 		step = len < FU_DIVE_SPD ? len : FU_DIVE_SPD ;
-		pl_w->acc.x += dx * step / len ;
-		pl_w->acc.y += dy * step / len ;
+		lw->fu_dx += dx * step / len ;
+		lw->fu_dy += dy * step / len ;
 	}
-	x = em->pos.x + pl_w->acc.x ;
-	y = em->pos.y + pl_w->acc.y ;
+	x = em->pos.x + lw->fu_dx ;
+	y = em->pos.y + lw->fu_dy ;
 	pl_w->spd.x = x - pl_w->pos.x ;
 	pl_w->spd.y = y - pl_w->pos.y ;
 	pl_w->pos.x = x ;
@@ -1789,24 +1789,24 @@ static void fu_dive( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 }
 
 /*--------------------------------------------------------------*/
-/* After the hit: down to the floor with the opponent (his height plus the height between them, acc.y, which a
+/* After the hit: down to the floor with the opponent (his height plus the height between them, fu_dy, which a
    miss sets so high that only FU_FALL_MIN counts), never slower than FU_FALL_MIN a frame; after a hit the fist
-   sinks into them on the way (acc.y closes to FU_RIDE_Y), and after a hit
-   (fu_timer -1) at the distance across the hit left between them (acc.x), so the hit's push-back cannot slide him
+   sinks into them on the way (fu_dy closes to FU_RIDE_Y), and after a hit
+   (fu_timer -1) at the distance across the hit left between them (fu_dx), so the hit's push-back cannot slide him
    away from the opponent; then the fist on the floor and the legs coming down (Char_Special 31) */
 static void fu_fall( PLAYER_WORK *pl_w, PL1E_LOCAL_W *lw )
 {
 	if( pl_w->routine_2 == 7 ){
-		if( lw->fu_timer < 0 && pl_w->acc.y > FU_RIDE_Y ){
-			pl_w->acc.y -= FU_RIDE_SINK ;
-			if( pl_w->acc.y < FU_RIDE_Y ) pl_w->acc.y = FU_RIDE_Y ;
+		if( lw->fu_timer < 0 && lw->fu_dy > FU_RIDE_Y ){
+			lw->fu_dy -= FU_RIDE_SINK ;
+			if( lw->fu_dy < FU_RIDE_Y ) lw->fu_dy = FU_RIDE_Y ;
 		}
-		Float follow = pl_w->target_w->pos.y + pl_w->acc.y ;
+		Float follow = pl_w->target_w->pos.y + lw->fu_dy ;
 		Float drop = pl_w->pos.y - FU_FALL_MIN ;
 
 		pl_char_move( pl_w ) ;
 		pl_w->pos.y = follow < drop ? follow : drop ;
-		if( lw->fu_timer < 0 ) pl_w->pos.x = pl_w->target_w->pos.x + pl_w->acc.x ;
+		if( lw->fu_timer < 0 ) pl_w->pos.x = pl_w->target_w->pos.x + lw->fu_dx ;
 	}
 	if( pl_w->pos.y > pl_w->ground_y ) return ;
 	pl_w->routine_2 = 8 ;

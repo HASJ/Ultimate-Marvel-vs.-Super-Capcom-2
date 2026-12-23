@@ -366,7 +366,7 @@ void scr_work_init( void )
 	eye_ang.z = 0.0f ;
 	scr_work.stage_right = 1280.0f ;
 	scr_work.stage_left = -1280.0f ;
-	scr_work.stage_top = 900.0f + 98.4f + 240.0f ;
+	scr_work.stage_top = EYE_CEILING + 98.4f + 240.0f ;
 	scr_work.stage_bottom = 95.0f + 98.4f + -240.0f ;
 	scr_work.init_flag = 0 ;
 	scr_work.excep_side = 0 ;
@@ -1455,7 +1455,7 @@ void scr_x_limit( VEC3 *eye, VEC3 *obj )
 void scr_y_limit( VEC3 *eye, VEC3 *obj )
 {
 	if( 95.0f > eye->y ) eye->y = 95.0f ;
-	if( !( 900.0f > eye->y ) ) eye->y = 900.0f ;
+	if( !( EYE_TOP > eye->y ) ) eye->y = EYE_TOP ;
 }
 
 /****************************************************************/

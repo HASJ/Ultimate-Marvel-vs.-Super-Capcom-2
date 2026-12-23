@@ -1178,7 +1178,7 @@ static int parse_upright_quad(int list, int tri_idx, QUAD_INFO* q) {
         return 0;
     }
     s = &rd_frame->states[t0->state];
-    if (s->tex == NULL || s->tex->texels == NULL || s->origin == RD_SCENE || s->flat || s->cull != 0 ||
+    if (s->tex == NULL || s->tex->texels == NULL || s->hires || s->origin == RD_SCENE || s->flat || s->cull != 0 ||
         !s->tex_alpha || s->fog == RD_FOG_TABLE2) {
         return 0;
     }
