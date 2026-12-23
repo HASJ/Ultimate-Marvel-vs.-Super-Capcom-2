@@ -20,7 +20,6 @@
 - Any command over about 10 seconds goes through `heavy.py` (see the session's rules), at most two waiting.
 - A new `MVC2_` name gets its row in `ports/port/env/host_env.c`, and `ports/ENV.md` is written again.
 - Abyss (`18`, `19`, `1a`) is out of scope.
-- Until main's `v0.6.86.26.1` is merged into this branch, `--synctest` runs with the Classic HUD (`hud_life = classic`, `hud_meter = classic`, `hud_clock = classic` in the run's own `mvc2.cfg`). With the other HUD looks it stops when the fight starts (frame 785 differs in `nl_sys`, the last fade colour), with or without the sections; that version fixes it in `src/disp.c`.
 
 ## Review Focus
 
@@ -113,7 +112,7 @@
 
 - [/] **Step 1:** Label the groups of her stance, walks, crouch and jump. One agent a group, the picture before and after it given for steadiness.
 - [/] **Step 2:** A second agent checks each group in loud colours at 8 times the size, pixel rows along every border, and plays the frames in order. Fixes go back until a check finds nothing.
-- [/] **Step 3:** The eight sections asked for later: the gold pieces (marked by a program, put right by eye), the cape round the arms (by eye), the hair's dark strokes. Every finished picture gets them; the pictures after that are labelled with all 21 from the start.
+- [x] **Step 3:** The eight sections asked for later: the gold pieces (marked by a program, put right by eye), the cape round the arms (by eye), the hair's dark strokes. Every finished picture gets them; the pictures after that are labelled with all 21 from the start.
 - [ ] **Step 4:** When every picture is labelled, one program gives all boot tops and shoes the pointed cut, one label a cell pixel; then a check by eye.
 - [ ] **Step 5:** Run `check`; run the game with the wild colours and shoot the stance, the walks and a jump.
 - [ ] **Step 6:** Commit, and show the user a moving picture of it. Go on with Task 5 meanwhile; a ruling of theirs is applied to every finished group.
