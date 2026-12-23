@@ -987,20 +987,26 @@ export function options(args, valued, flags) {
   }
   return [o, rest];
 }
+// Several commands on one line, with a + between them
+export function several(args) {
+  const out = [[]];
+  for (const a of args) if (a === '+') out.push([]); else out.at(-1).push(a);
+  return out;
+}
 // Words after the last one a command takes stop it: pixels without their quotes, or pictures without commas
 export function noMore(words, most) {
   if (words.length > most) throw Error('Too much on the line: ' + words.slice(most).join(' ') + ' (pixels go in quotes, "40,25 26-33,27", and pictures have commas between them, 92,94)');
 }
 
-function main() {
-  const [o, [verb, name, ...rest]] = options(process.argv.slice(2), [], ['--hidden', '--own']), most = {build: 1, check: 1, seed: 2, set: 4, confirm: 2, groups: 0};
+function main(args) {
+  const [o, [verb, name, ...rest]] = options(args, [], ['--hidden', '--own']), most = {build: 1, check: 1, seed: 2, set: 4, confirm: 2, groups: 0};
   if (!name || !Object.hasOwn(most, verb)) throw Error('node sections.mjs build|check|seed|set|confirm|groups NAME ... (see format.md)');
   noMore(rest, most[verb]);
   if (o.own && verb !== 'set') throw Error('--own goes with set');
   const F = load(name, o), list = t => t.split(',').map(Number);
   if (verb === 'build') return build(F, rest[0] ?? (o.dir ? F.dir : HERE) + F.conf.file, o.hidden);
   if (verb === 'groups') return makeGroups(F);
-  if (verb === 'check') { process.exitCode = check(F, rest[0] && groupOf(F, rest[0])) ? 1 : 0; return; }
+  if (verb === 'check') { if (check(F, rest[0] && groupOf(F, rest[0]))) process.exitCode = 1; return; }
   if (!rest[0]) throw Error('Name the group');
   const group = groupOf(F, rest[0]);
   if (verb === 'seed') return seed(F, group, rest[1] && list(rest[1]));
@@ -1045,5 +1051,5 @@ function confirm(F, group, pictures) {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === fileURLToPath(new URL('file:///' + process.argv[1].replaceAll('\\', '/')))) {
-  try { main(); } catch (e) { console.error(e.message); process.exitCode = 1; }
+  for (const args of several(process.argv.slice(2))) try { main(args); } catch (e) { console.error(e.message); process.exitCode = 1; }
 }

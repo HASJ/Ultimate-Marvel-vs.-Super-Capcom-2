@@ -106,6 +106,10 @@ The proposals of a picture count as decided once it has `"confirmed": true`. Let
 
 Run them from this folder. A group is named by its number (`92`) or its whole name.
 
+Both tools take any number of commands in one run, with a `+` between them:
+`node view.mjs storm 92 A.png both 12 --only 93 --crop 0-40,0-40 + storm 92 B.png loud 6 + storm 92 - now --only 93 --slots`, `node sections.mjs check storm 92 + check storm 82`.
+Always do that when there is more than one picture to draw or group to check: every start of a program costs this computer more than the drawing does.
+
 - `node sections.mjs seed storm GROUP [PICTURES]` proposes labels for the pictures of a group that are not confirmed. What is already labelled in a shared cell carries over by itself. Every other pixel takes the section of the pixel with the likest surroundings, near the same place, in the two likest pictures that have all their labels, and each area between ink lines then settles on one section or on smooth borders. A pixel that shows in several of the pictures, or twice in one, gets one proposal, in the picture seeded first. With PICTURES, what the group's other pictures propose stays. Run it again after a picture is put right: the rest of the group gets better proposals, and what was painted by hand stays.
 - `node view.mjs storm GROUP OUT.png [LOOK] [ZOOM]` draws the group with a ruler of pixels on both edges. LOOK is `both` (the game's colours beside the sections in loud ones), `now`, `loud`, `colour N` (0 to 5) or `edit FILE` (a file of `MVC2_SECTION_COLOURS` over colour 0). ZOOM is 8 unless given. In loud colours an undecided pixel is magenta and a proposed one has a black dot.
   - `--only 93,94` draws those pictures, `--crop 20-60,10-50` a part of them, `--borders` a line wherever two sections touch, `--grid` a line every 10 pixels. `--wide 2400` is the width a row of pictures may have.

@@ -10,10 +10,11 @@
 //   --slots, --sections, --areas   print each picture as text: its slots as hex digits, its sections as
 //                      letters, or its areas between ink lines. OUT.png may be - then.
 // ZOOM is how many times as large, 8 if not given.
+// A + between two such lines (NAME GROUP OUT.png ...) draws both in one run, and so on for any number.
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {png} from './dat.mjs';
-import {areaOf, groupOf, labels, load, noMore, options, picturesOf, runText, spriteOf} from './sections.mjs';
+import {areaOf, groupOf, labels, load, noMore, options, several, picturesOf, runText, spriteOf} from './sections.mjs';
 
 const hex = h => [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
 const BACK = [92, 94, 112], EDGE = [40, 40, 50], RULE = [150, 152, 170], INK = [235, 235, 245];
@@ -142,8 +143,9 @@ function areas(F, k) {
   if (small) console.log('and ' + small + ' areas of 1 to 4 pixels');
 }
 
-function main() {
-  const [o, rest] = options(process.argv.slice(2), ['--only', '--crop', '--wide'], ['--borders', '--grid', '--slots', '--sections', '--areas']);
+const loaded = new Map(); // a run draws many pictures from sources read once
+function main(args) {
+  const [o, rest] = options(args, ['--only', '--crop', '--wide'], ['--borders', '--grid', '--slots', '--sections', '--areas']);
   o.only = o.only?.split(',').map(Number);
   o.crop &&= o.crop.match(/^(\d+)-(\d+),(\d+)-(\d+)$/)?.slice(1).map(Number) ?? (() => { throw Error('--crop x0-x1,y0-y1'); })();
   o.wide = +(o.wide ?? 2400);
@@ -156,7 +158,8 @@ function main() {
   noMore(more, named ? 2 : 1);
   if (mode === 'colour' && !(looks[0].set >= 0 && looks[0].set < 6)) throw Error('colour 0 to 5');
   if (!(zoom >= 1 && zoom <= 32)) throw Error('ZOOM is 1 to 32');
-  const F = load(name, o), list = o.only ?? picturesOf(F, groupOf(F, group));
+  const from = name + ' ' + o.dir + ' ' + o.disc, F = loaded.get(from) ?? load(name, o), list = o.only ?? picturesOf(F, groupOf(F, group));
+  loaded.set(from, F);
   for (const k of list) if (!F.picture.has(k)) throw Error('Sprite ' + k + ' does not show the body');
   for (const k of list) {
     const s = spriteOf(F, k), {lab} = labels(F, k), of = F.picture.get(k);
@@ -172,5 +175,7 @@ function main() {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === fileURLToPath(new URL('file:///' + process.argv[1].replaceAll('\\', '/')))) {
-  try { main(); } catch (e) { console.error(e.message); process.exitCode = 1; }
+  const runs = several(process.argv.slice(2));
+  for (const args of runs) try { main(args); } catch (e) { console.error(e.message); process.exitCode = 1; }
+  if (runs.length < 2) console.log('(More than one to draw? Put them all in one run, with a + between: view.mjs storm 92 A.png both 12 --only 93 --crop 0-40,0-40 + storm 92 B.png ...)');
 }
