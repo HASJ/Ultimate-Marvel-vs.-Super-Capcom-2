@@ -353,6 +353,7 @@ set(NAOMI_SOURCES
     ${PORT}/nl/nl_xmtr.c
     ${PORT}/nl/nl_tex.c
     ${PORT}/nl/nl_lz.c
+    ${PORT}/nl/nl_section.c
     ${PORT}/nl/nl_sprite.c
     ${PORT}/nl/nl_strip.c
     ${PORT}/nl/nl_fog.c
@@ -750,6 +751,10 @@ function(mvc2_program NAME)
         COMMENT "Finding what the ${P_PROGRAM} program uses that nothing defines")
     # the main loop's calls to the drawing go through port/game/draw_wrap.c, which skips them on replayed frames
     set(P_WRAPS ${PROGRAM_WRAPS} -Wl,--wrap=SysTrans,--wrap=SysTrans2,--wrap=SysTransSet ${GAMEZ_HOST_WRAPS})
+    if(NOT PSP AND NOT NINTENDO_3DS)
+        # and its palette's, through port/game/sprite_host.c, which says whose each place's lines are
+        list(APPEND P_WRAPS -Wl,--wrap=nlLoadCorePaletteData)
+    endif()
     add_library(${NAME}_gen OBJECT ${OUT}/host_data.c ${OUT}/host_stubs.c ${PORT}/game/program.c ${PROGRAM_WRAP_SOURCES}
                 ${PORT}/game/draw_wrap.c ${GAMEZ_HOST_SOURCES})
     target_include_directories(${NAME}_gen PRIVATE ${PORT}/include)
@@ -1259,6 +1264,15 @@ if(NOT NINTENDO_3DS AND NOT PSP)
     install(FILES ${PORT}/dist/PLAYING.md DESTINATION .)
     file(GLOB MOVELIST_FILES ${PORT}/dist/movelists/*.ml)
     install(FILES ${MOVELIST_FILES} DESTINATION movelists)
+    if(NOT MVC2_MISTER)
+        # the fighters' palette sections (assets/sections/format.md), under the names the port reads
+        file(GLOB SECTION_FILES CONFIGURE_DEPENDS ${GAME}/assets/sections/pl??.sec)
+        foreach(_SEC ${SECTION_FILES})
+            get_filename_component(_NAME ${_SEC} NAME)
+            string(TOUPPER ${_NAME} _NAME)
+            install(FILES ${_SEC} DESTINATION sections RENAME ${_NAME})
+        endforeach()
+    endif()
     install(FILES ${PORT}/font/README.md ${PORT}/font/OFL-1.1.txt DESTINATION licenses/unifont)
     if(MVC2_NETPLAY)
         install(FILES ${GEKKO}/LICENSE DESTINATION licenses RENAME GekkoNet.txt)

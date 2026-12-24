@@ -48,8 +48,8 @@
 
 **Files:**
 - Create: `ports/port/nl/nl_section.c`, `ports/port/nl/nl_section.h` (the file, the labels, the colour blocks)
-- Create: `ports/tools/sections_test.ps1` (the end-to-end test)
-- Modify: `ports/port/game/sprite_host.c` (both sprite paths), `ports/port/nl/nl_tex.c` (a tile reloaded with 8 bits a pixel, the blocks made with the palette), `ports/port/nl/nl_port.h` (`nl_palette_base`), `ports/port/env/host_env.c`, `ports/ENV.md`, `ports/CMakeLists.txt` (install `sections/`), `ports/docs/environment.md`
+- Create: `ports/tools/sections_test.ps1` and `sections_test.mjs` (the end-to-end test, and its files and picture checks)
+- Modify: `ports/port/game/sprite_host.c` (both sprite paths), `ports/port/nl/nl_sprite.c` (a labelled tile drawn from its copy with 8 bits a pixel), `ports/port/nl/nl_tex.c` (the blocks made with the palette), `ports/port/sdl/main_sdl.c` (the files' folder, given again after a restart of the game), `ports/port/env/host_env.c`, `ports/ENV.md`, `ports/CMakeLists.txt` (install `sections/`), `ports/docs/environment.md`
 
 **Interfaces:**
 - Consumes: `RD_PALETTE` (Task 1).
@@ -68,28 +68,34 @@
 | rest | labels: runs of (section, 0 for none; length 1 to 255), in the order of the unpacked cell's nibbles, low nibble first |
 
 - `int nl_section_load(int id, const void* file, size_t n)`: 0 when the file is not valid.
-- `const uint8_t* nl_section_cell(int id, int sprite, int part, int cell, const void* unpacked, int w, int h)`: the cell with 8 bits a pixel, in the same twiddled order, with the labels of the exception for that sprite and part if there is one; `NULL` when it has no labels, no label finds a section colour, or the hash differs. The file's lines are the `l` palette lines its section colours have as parents, lowest first (Storm: line 0 alone, so `l` is 1). A pixel's value is `16 * j + slot` when its section has no colour for that slot, `j` the place of the cell's line among the file's lines, else `16 * l + k`, `k` its section colour's place in the list. A cell drawn in a line that is not one of the file's has no labels.
-- `void nl_section_lines(int place, int id, const uint16_t normal[128])`: which fighter owns the eight lines from `0x10 + 8 * place` (0 to 5; -1 as id for nobody), and that fighter's normal colours.
+- `const uint8_t* nl_section_cell(int id, int sprite, int part, int cell, int line, const void* unpacked, int w, int h)`: the cell with 8 bits a pixel, `line` the one of the fighter's eight it is drawn in, in the same twiddled order, with the labels of the exception for that sprite and part if there is one; `NULL` when it has no labels, no label finds a section colour, or the hash differs. The file's lines are the `l` palette lines its section colours have as parents, lowest first (Storm: line 0 alone, so `l` is 1). A pixel's value is `16 * j + slot` when its section has no colour for that slot, `j` the place of the cell's line among the file's lines, else `16 * l + k`, `k` its section colour's place in the list. A cell drawn in a line that is not one of the file's has no labels.
+- `void nl_section_lines(int place, int id, int colour, const uint16_t normal[128])`: which fighter owns the eight lines from `0x10 + 8 * place` (0 to 5; -1 as id for nobody), which of the six colours that fighter is in, and that colour's lines.
 - The block of place `p` is `rd_palette[1024 + 256 * p]`: the file's `l` lines out of the place's eight, then its section colours. So a fighter with one body line has room for 240 section colours (the user, 2026-12-22, asked for more than the 128 that eight lines left).
 - `MVC2_SECTION_COLOURS=FILE`: lines of `<id hex> <colour 0-5 or *> <section name> <slot>=<ARGB4444 hex> ...`.
 - `MVC2_SECTIONS=0` draws as if there were no section files.
 
-- [ ] **Step 1:** Make a small section file for the test with the mockup's labels (`mock6.mjs`: sprite 93), and one that labels every pixel of every body cell by a pattern (section = slot group), so that every cell goes the new way.
-- [ ] **Step 2:** Write `sections_test.ps1`. It runs a scripted training fight with Storm (idle, walk, jump, cape attack, Lightning Attack, Lightning Storm, being hit, being burned, a tag to another fighter, a mirror match with two colours) on the soft, gpu and OpenGL 1 renderers, and writes a report with the results in one section and the run's times in another. Its checks:
+- [x] **Step 1:** Make a section file for the test that labels every pixel of every body cell by a pattern (a section for each slot group in each of four patches), so that every cell goes the new way. No file was made with the mockup's labels alone (sprite 93): they are in the sources (`assets/sections/storm`), so the real `pl2a.sec` has them, and the test draws her with that file as `installed` and with `-Sections`.
+- [x] **Step 2:** Write `sections_test.ps1`. It runs a scripted training fight with Storm (idle, walk, jump, cape attack, Lightning Attack, Lightning Storm, being hit, being burned, a tag to another fighter, a mirror match with two colours) on the soft, gpu and OpenGL 1 renderers, and writes a report with the results in one section and the run's times in another. Its checks:
   - `unedited`: shots with the pattern file equal shots with `MVC2_SECTIONS=0`;
-  - `edited`: with one section coloured `F0F0`, the shots differ only where that section is, and there is at least one such pixel;
+  - `edited`: with every section coloured, the shots equal those of a disc whose palette has the same colours, drawn without sections, and differ from the unedited ones;
+  - `one`: with one section coloured `F0F0`, the shots differ only where that section is, and there is at least one such pixel. Where it is, is worked out from the character file, in shots that show one whole sprite of hers;
+  - `each`: with each of the 12 sections in a colour of its own, every pixel of those shots has its section's;
   - `flash`: during a hit flash, a burn and the lightning glow, edited equals unedited;
   - `darkened`: during a hyper's darkening an edited section is half its colour;
   - `mirror`: only the Storm with the edited colour changes;
   - `tag`: the fighter who comes in is the same with and without the file;
   - `disc`: with one label's hash changed, that cell is drawn as today;
   - `own`: with an exception for one sprite and part, that sprite shows its own labels there and every other sprite with the cell the cell's;
-  - `rollback`: with `MVC2_NET_STRESS=8`, the shots equal those of a run without it.
-- [ ] **Step 3:** Run it. Expected: FAIL at `edited` (nothing reads the file yet).
-- [ ] **Step 4:** Write the module and the two hooks. `sprite_tex_set`'s way: a labelled cell's tiles are loaded with 8 bits a pixel, and the next plain cell in the same texture puts it back to 4. `sprite_set_load`'s way (Storm's first 66 sprites, loaded once a round): the texture list is copied on the port's side, never changed in the game's memory. A sprite whose lines are not one of the six places' (`col_no` of an afterimage) keeps the old way.
-- [ ] **Step 5:** Work the blocks out in `nlLoadCorePaletteData`, by the design's three rules, whenever `pal_work`, a normal colour, an owner or an edited colour differs from the last time.
-- [ ] **Step 6:** Run the test. Expected: every check passes on the three renderers. `--savestate-check`, `--synctest`, `--training-check` and `--netplay-match-check` pass.
-- [ ] **Step 7:** Measure: the scripted run unpaced (`MVC2_FPS=0`), three times each with and without the pattern file. Expected: under 2% slower.
+  - `rollback`: with `MVC2_NET_STRESS=8`, the shots equal those of a run without it;
+  - `loaded`: in training (which restarts the game, from its patch DLL), the first frame after a state is loaded, out of a glow and into one, has the right colours;
+  - `memory`: the hash of the game's state and the checksum netplay's peers compare are the same, each frame, with every section coloured and without a file;
+  - `discard`: frames that are run but not drawn (a measuring run) take no more memory with the file than without;
+  - `installed`: with nothing set, the section file beside the exe is read and drawn.
+- [x] **Step 3:** Run it. Expected: FAIL at `edited` (nothing reads the file yet).
+- [x] **Step 4:** Write the module and the two hooks. The game's textures stay as they are, with 4 bits a pixel: the saved state and its hashes hold them. As a sprite is drawn (`sprite_disp`, both for the tiles `sprite_tex_set` loads each frame and for the first sprites `sprite_set_load` loads once a round), a labelled cell's tiles are drawn from copies with 8 bits a pixel, kept on the port's side and checked against the texture's own texels. A sprite whose lines are not one of the six places' (`col_no` of an afterimage) keeps the old way.
+- [x] **Step 5:** Work the blocks out in `nlLoadCorePaletteData`, by the design's three rules, whenever `pal_work`, a normal colour, an owner or an edited colour differs from the last time.
+- [x] **Step 6:** Run the test. Expected: every check passes on the three renderers. `--savestate-check`, `--synctest`, `--training-check` and `--netplay-match-check` pass. (2026-12-24: all pass but `--netplay-match-check`, which fails in the same way, 36 mismatches from frame 840 on, on `main`'s v0.6.86.35.0 build without any of this.)
+- [x] **Step 7:** Measure: the scripted run unpaced (`MVC2_FPS=0`), three times each with and without the pattern file. Expected: under 2% slower. (2026-12-24, OpenGL 1 and GPU: the least CPU time of three runs is 0.1% and 1.0% lower with the file, on a busy PC; the frame log's game and drawing time is 1.1% and 0.8% higher over the run.)
 - [ ] **Step 8:** Commit (`major` bump: a new system).
 
 ### Task 3: The labelling tools
@@ -126,9 +132,9 @@
 
 ### Task 6: Storm's painting
 
-- [ ] **Step 1:** Split the parts of `assets/portraits/maps/v2/storm.json` into the same sections: a part that shows a section names the section's colours (from 16 on, the numbers the sprites' pixels have: `16 * l + k`).
-- [ ] **Step 2:** The painting in the six game palettes, every section colour taken from its parent, equals the V2 painting as committed.
-- [ ] **Step 3:** The painting beside the sprite in the wild colours, checked by a second agent for leaks. Commit.
+- [x] **Step 1:** Split the parts of `assets/portraits/maps/v2/storm.json` into the same sections: a part that shows a section names the section's colours (from 16 on, the numbers the sprites' pixels have: `16 * l + k`).
+- [x] **Step 2:** The painting in the six game palettes, every section colour taken from its parent, equals the V2 painting as committed.
+- [x] **Step 3:** The painting beside the sprite in the wild colours, checked by a second agent for leaks. Commit.
 
 ### Task 7: Finish
 

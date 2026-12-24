@@ -141,6 +141,10 @@ can be disabled with `-DMVC2_EDITOR=OFF`), then run `cmake --build tools/c/build
 from the repository root. The benchmark summary still uses Python 3. The harness runs the game; the standalone
 converter can process existing BMP captures without it.
 
+The fighters' palette sections (`port/nl/nl_section.c`; the files' format is in `assets/sections/format.md`) have an
+end-to-end test of their own, `ports/tools/sections_test.ps1`: scripted fights on the three renderers, their shots
+compared pixel by pixel. It needs an installed build and Node.js, and writes `ports/build/sections_test/report.txt`.
+
 The SDL builds' own screens (the controls screen, the training HUD and notes, the name boxes, the playback list and the
 netplay menu) draw text in any language. ASCII is the 5 by 7 font; every other character is GNU Unifont 18.0.01's
 (`port/font`, under the SIL Open Font License 1.1). `gen_unifont` builds the table using GNU

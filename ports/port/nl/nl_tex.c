@@ -12,6 +12,7 @@
 #include "../env/host_env.h"
 #include "naomi_host.h"
 #include "nl_port.h"
+#include "nl_section.h"
 #include "prof.h"
 
 extern int board_resim;     /* naomi_board.c: a frame run again (rollback) */
@@ -82,6 +83,16 @@ static void twiddle_axes(uint32_t w, uint32_t h) {
     for (y = 0; y < h; y++) {
         twiddle_row[y] = (w > h ? 0 : y / n * n * n) + spread(y % n);
     }
+}
+
+void nl_tex_twiddle(int w, int h, const uint32_t** col, const uint32_t** row) {
+    twiddle_axes((uint32_t)w, (uint32_t)h);
+    *col = twiddle_col;
+    *row = twiddle_row;
+}
+
+uint32_t nl_tex_serial(void) {
+    return ++serials;
 }
 
 /* the smaller levels come first, the 1x1 level after one texel of padding */
@@ -1254,12 +1265,19 @@ static uint32_t argb(uint16_t c) {
 
 void nlLoadCorePaletteData(void) {
     int i;
-    if (pal_made_mode == rd_palette_mode && memcmp(pal_made, pal_work, sizeof pal_work) == 0) {
+    if (pal_made_mode == rd_palette_mode && memcmp(pal_made, pal_work, sizeof pal_work) == 0
+#ifdef NL_SECTIONS
+        && !nl_section_changed()
+#endif
+    ) {
         return;
     }
     for (i = 0; i < 1024; i++) {
         rd_palette[i] = argb(pal_work[i]);
     }
+#ifdef NL_SECTIONS
+    nl_section_blocks(pal_work, argb, rd_palette + RD_PALETTE_GAME);
+#endif
     memcpy(pal_made, pal_work, sizeof pal_work);
     pal_made_mode = rd_palette_mode;
     rd_palette_serial++;
