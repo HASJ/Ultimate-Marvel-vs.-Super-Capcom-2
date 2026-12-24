@@ -142,6 +142,10 @@ The changes this mod has made to the rules every character plays by. What one ch
   - [x] The camera stays on the fighter that was tagged out until the partner is in
   - [x] The entry spark is red: the variable counter's spark, tinted, without its green ring
 
+## Snapback
+
+- [x] A snapback with the second assist button leaves nothing behind for the next moves. The button is kept in a field of its own (`snap_no`; `pl_snapback_ck`, `src/pl_com.c`), and the snapback is its heavy version with either button. It used to stay in the strength of the next move: Gambit's Cajun Strike flew off the top of the screen from the left wall, and Ruby Heart's ghost stayed on the screen for good, with no new ghost for her and an opponent who could not walk back
+
 ## Vital and stun
 
 - [x] Every character's vital is 200, up from 144 (`VITAL_MAX`, `include/pl_work.h`). What the game reads against the vital, such as the rates that change at low vital, keeps the same share of it (`VITAL_PART`)

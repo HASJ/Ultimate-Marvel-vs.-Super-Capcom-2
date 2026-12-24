@@ -744,6 +744,8 @@ moved, `team_change_ck` (`src/pl_team.c`) carries out the requests:
   the attack's own animation duration.
 - **Snapback.** Down, down-forward, forward and an assist button, for one gauge level (`pl_snapback_ck`). If it hits,
   the fighter it struck is sent off the screen and the partner the button chose comes in instead.
+  The button is kept in `snap_no` (1 or 2), which `dm_snap` (`src/pl_dmg.c`) reads when the hit lands; `atck_level` is
+  1 with either button.
 - **Counter tag** (the mod's). While the human point fighter is being hit (`routine_1` at `PL_DAMAGE`, alive): back
   with light punch and light kick brings the first partner, back with the two heavies the second (forward must not be
   held; down-back enters on the ground, up-back at super-jump height, back alone at the incoming height). The check is

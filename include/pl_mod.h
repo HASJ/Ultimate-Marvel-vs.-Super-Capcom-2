@@ -51,7 +51,9 @@
    - snap_fall_on, snap_fall_cnt, snap_fall_key (0x599 to 0x59d): pl_pds_combo_reset, but not while the side's point is
      still on his way off the screen after a snapback (pds_snap_out).
    - fwd_hk_cancel_used (Akuma, 0x5a2): pl_work_init (fighter init, also for the demo's direct calls) and combo_reset on
-     the side that made the combo (inline, behind Capcom's early returns). */
+     the side that made the combo (inline, behind Capcom's early returns).
+   - snap_no (0x5a3): pl_snapback_ck, before every snapback; read by dm_snap when the snapback hits. Cleared at fighter
+     init by the memset above. */
 #ifndef PL_MOD_H
 #define PL_MOD_H
 

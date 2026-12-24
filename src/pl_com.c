@@ -1088,7 +1088,8 @@ int pl_snapback_ck( PLAYER_WORK *pl_w )
 	if( pl_w->cpu_flag ) no = cpu_snapback_sel( pl_w ) ;
 	else if( pl_w->snapback_w.sw & 0x0080 ) no = 1 ;
 	else no = 2 ;
-	pl_w->atck_level = no ;
+	pl_w->snap_no = no ;
+	pl_w->atck_level = 1 ;	/* the heavy version with either button: only 0 and 1 index the moves' tables */
 	return 1 ;
 }
 

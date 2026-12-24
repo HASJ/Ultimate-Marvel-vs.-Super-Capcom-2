@@ -515,14 +515,15 @@ typedef struct PLAYER_WORK {
 	Uint8	pbgc_arm;	/* 5a0: PBGC: frames left in which the first action the fighter starts gets pbgc_inv (pbgc_action_ck) */
 	Uint8	pbgc_inv;	/* 5a1: PBGC: frames left in which nothing can hit or throw the fighter (pl_move_fight sets dm_flag and the throw timers) */
 	Uint8	fwd_hk_cancel_used;	/* 5a2: Akuma 6HK -> jumping normal cancel used once per combo */
-	Uint8	unk_5a3[0x5a4 - 0x5a3];
+	Uint8	snap_no;	/* 5a3: the partner this fighter's snapback asks for, 1 or 2 (pl_snapback_ck); dm_snap gives it to the fighter it hits */
 } PLAYER_WORK;
 
 #ifdef HOST_PORT
 /* The size and the offsets of PLAYER_WORK are read by files that do not see this header: ports/port/naomi/state_min.c (the
    GekkoNet state list repeats the work at the stride 0x5a4) and ports/port/tools/mtrace.py (POOLS); the move runner takes the
-   offsets of the comments. A field added in the middle moves all of them: take a new field from unk_5a3, or change those lists
-   in the same commit. SHC cannot compile _Static_assert, so the checks are for the port only. */
+   offsets of the comments. A field added in the middle moves all of them, and the end has no free byte: a new field takes the
+   place of one that is only zeroed, never read (the unk_ fields from 0x581 on), or change those lists in the same commit. SHC
+   cannot compile _Static_assert, so the checks are for the port only. */
 _Static_assert( sizeof( PLAYER_WORK ) == 0x5a4, "PLAYER_WORK is not 0x5a4 bytes" ) ;
 _Static_assert( __builtin_offsetof( PLAYER_WORK, act_st ) == 0x1d0, "PLAYER_WORK.act_st is not at 0x1d0" ) ;
 _Static_assert( __builtin_offsetof( PLAYER_WORK, disp_x ) == 0xe0, "PLAYER_WORK.disp_x is not at 0xe0" ) ;
@@ -544,6 +545,7 @@ _Static_assert( __builtin_offsetof( PLAYER_WORK, snap_fall_on ) == 0x599, "PLAYE
 _Static_assert( __builtin_offsetof( PLAYER_WORK, pbgc_stun ) == 0x59f, "PLAYER_WORK.pbgc_stun is not at 0x59f" ) ;
 _Static_assert( __builtin_offsetof( PLAYER_WORK, pbgc_inv ) == 0x5a1, "PLAYER_WORK.pbgc_inv is not at 0x5a1" ) ;
 _Static_assert( __builtin_offsetof( PLAYER_WORK, fwd_hk_cancel_used ) == 0x5a2, "PLAYER_WORK.fwd_hk_cancel_used is not at 0x5a2" ) ;
+_Static_assert( __builtin_offsetof( PLAYER_WORK, snap_no ) == 0x5a3, "PLAYER_WORK.snap_no is not at 0x5a3" ) ;
 #endif
 
 /* pl_tbl: a character's routines */

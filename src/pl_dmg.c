@@ -1610,7 +1610,7 @@ static void dm_snap( PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
 {
 	Uint8 no ;
 
-	if( !dm_w->snap_partner ) no = at_w->atck_level ;
+	if( !dm_w->snap_partner ) no = dm_w->dm_at_w->snap_no ;	/* the partner the attacker asked for */
 	else no = dm_w->snap_partner ;
 	if( vs_sys_w->ko_cnt[dm_w->pl_no] >= 2 || dm_w->team_no || !no ){
 		dm_w->snap_partner = 0 ;
