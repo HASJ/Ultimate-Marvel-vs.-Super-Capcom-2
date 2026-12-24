@@ -11,6 +11,8 @@ Paths in this page are relative to `tools/c`.
     After its checks it lists every shared character file with the reason, and each character that uses another's files.
   - `stand`: the registry, the store, and `need`, `run` and `show` of the `mvc2_test` beside it, on a made-up repository in a folder with a blank and an accented letter.
     Its tests are small scripts that count their runs; it uses stores and `git` repositories inside the scratch folder only, and needs neither the game nor its disc.
+  - `cpu`: the processor time of a started program and its limits (`lib/proc.c`), on copies of the program itself.
+    One check keeps the last processor busy for 8 s, and one keeps the watcher from looking for 6 s, as on a PC that sleeps.
 - It writes a report in two sections to `FILE` or to the console: Results (each check, PASS or FAIL, the same on every run) and Run metadata (times, mod version, scratch folder).
 - It exits 0 when every check passed, 1 when one failed and 2 on a usage error, such as an unknown section.
 - A new section is a function and a row of the table `SECTIONS` in `cmd/test_mvc2_test.c`; its checks may not name a scratch path or a time.

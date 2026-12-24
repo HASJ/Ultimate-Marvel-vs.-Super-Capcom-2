@@ -228,11 +228,11 @@ int test_run_main(const TestRunOptions *o);     /* need and run share the plan i
 **Interfaces:**
 - Produces: in `ProcOptions`: `unsigned long cpu_limit_ms, idle_limit_ms; unsigned long priority_class;` (0 is as today); in `ProcResult`: `unsigned long long cpu_ms; bool cpu_stopped, idle_stopped;`
 
-- [ ] **Step 1: Add the section `cpu`:** a child that spins is stopped by a 500 ms processor limit with `cpu_stopped`; one that sleeps 5 s is stopped by a 1 s idle limit with `idle_stopped`; a parent that sleeps while its own child spins is **not** idle; `cpu_ms` of that pair includes the grandchild; the child runs at Below Normal. The test program starts itself as the child.
-- [ ] **Step 2: Run it.** Expected: FAIL to build.
-- [ ] **Step 3: Implement** with the job object's accounting (`QueryInformationJobObject`, `JobObjectBasicAccountingInformation`), asked every 200 ms. Idle time counts only the time this process could look itself, at most 1 s per look, so a PC that slept or was too loaded to run the watcher does not count as a hang.
-- [ ] **Step 4: Run again; run the existing suite `proc`.** Expected: PASS for both.
-- [ ] **Step 5: Docs and commit** (`feat: a started program can be limited by processor time`).
+- [x] **Step 1: Add the section `cpu`:** a child that spins is stopped by a 500 ms processor limit with `cpu_stopped`; one that sleeps 5 s is stopped by a 1 s idle limit with `idle_stopped`; a parent that sleeps while its own child spins is **not** idle; `cpu_ms` of that pair includes the grandchild; the child runs at Below Normal. The test program starts itself as the child.
+- [x] **Step 2: Run it.** Expected: FAIL to build.
+- [x] **Step 3: Implement** with the job object's accounting (`QueryInformationJobObject`, `JobObjectBasicAccountingInformation`), asked every 200 ms. Idle time counts only the time this process could look itself, at most 1 s per look, so a PC that slept or was too loaded to run the watcher does not count as a hang. A look that finds no new processor time also reads the thread states: a thread that waits for its share of a loaded PC is not idle. `timeout_ms` still goes by the clock, so it must not judge whether a run is too long.
+- [x] **Step 4: Run again; run the existing suite `proc`.** Expected: PASS for both.
+- [x] **Step 5: Docs and commit** (`feat: a started program can be limited by processor time`).
 
 ### Task 6: One game run, and `probe`
 

@@ -8,6 +8,7 @@
  *   build   what a program was made from (lib/build_inputs.c), on small builds by the installed ninja and gcc
  *   reach   which files are one character's own (lib/char_reach.c), on this checkout's sources and on a few made-up files
  *   stand   the registry, the store, and need, run and show of mvc2_test.exe beside this program, on a made-up repository
+ *   cpu     the processor time of a started program and its limits (lib/proc.c), on copies of this program
  * Those named run, in the table's order; none named runs all. A new section is a function and a row of the table.
  *
  * It ends with a report of two sections: results (the same every run: no check may name a scratch path or a time) and run
@@ -18,6 +19,7 @@
  *   test_mvc2_test --cc FOLDER gcc ARG ...     a compiler that takes long
  *   test_mvc2_test --configure [FOLDER]        the configure: writes build.ninja again
  *   test_mvc2_test --hold FOLDER               the script of a test that takes long
+ *   test_mvc2_test --cpu WHAT [VALUE]          a program that uses processor time, or none (cpu_child)
  * With a FOLDER they stop after reading until the test has saved a file: they make FOLDER/read, wait for FOLDER/saved. */
 #include <stdarg.h>
 #include <stdio.h>
@@ -286,6 +288,8 @@ static bool let_the_test_save(const char *folder)
     return ok;
 }
 
+static int cpu_child(const char *what, const char *value);
+
 /* The program as one of the commands of a small build. Its folders are relative, so main's arguments do. */
 static int stand_in(int argc, char **argv)
 {
@@ -320,6 +324,7 @@ static int stand_in(int argc, char **argv)
         return ok ? 0 : 1;
     }
     if (strcmp(argv[1], "--hold") == 0 && argc == 3) return let_the_test_save(argv[2]) ? 0 : 1;
+    if (strcmp(argv[1], "--cpu") == 0 && argc >= 3) return cpu_child(argv[2], argc > 3 ? argv[3] : "");
     if (strcmp(argv[1], "--version") == 0) {
         puts("test_mvc2_test, a compiler that takes long");
         return 0;
@@ -1533,6 +1538,284 @@ static void section_stand(Test *t)
     world_free(&w);
 }
 
+/* ---- cpu ---- */
+
+/* The children of this section end with 7 when they end by themselves. No check depends on how fast the PC is: it may be
+ * so loaded that a program at Below Normal gets a few milliseconds a second. */
+#define CPU_DONE 7
+#define CPU_FOREVER "3600000"  /* ms: more than any run here may have */
+#define CPU_LONGEST_RUN 600000 /* ms: a run that no limit stopped */
+
+/* Uses processor time until this process has used ms of it, as the accounts of Windows count it. */
+static void use_processor(unsigned long ms)
+{
+    for (;;) {
+        FILETIME made, ended, kernel, user;
+        ULARGE_INTEGER k, u;
+        for (volatile int i = 0; i < 100000; i++) continue;
+        if (!GetProcessTimes(GetCurrentProcess(), &made, &ended, &kernel, &user)) return;
+        k.LowPart = kernel.dwLowDateTime;
+        k.HighPart = kernel.dwHighDateTime;
+        u.LowPart = user.dwLowDateTime;
+        u.HighPart = user.dwHighDateTime;
+        if ((k.QuadPart + u.QuadPart) / 10000 >= ms) return;
+    }
+}
+
+static char *cpu_self(void)
+{
+    char path[MAX_PATH * 4] = "";
+    GetModuleFileNameA(NULL, path, sizeof path);
+    return proc_utf8_from_ansi(path);
+}
+
+/* Starts this program as another child that uses ms of processor time. */
+static bool cpu_start(const char *ms, ProcChild *ch)
+{
+    char *self = cpu_self();
+    const char *argv[] = {self, "--cpu", "use", ms};
+    ProcSpawnOptions opt = {.creation_flags = CREATE_NO_WINDOW, .show_window = -1, .std_nul = true};
+    bool ok = proc_spawn(argv, N(argv), &opt, ch, NULL, NULL);
+    free(self);
+    return ok;
+}
+
+static void cpu_say(const char *text)
+{
+    puts(text);
+    fflush(stdout);
+}
+
+static int cpu_child(const char *what, const char *value)
+{
+    if (strcmp(what, "use") == 0) {
+        use_processor(strtoul(value, NULL, 10));
+    } else if (strcmp(what, "sleep") == 0) {
+        Sleep(strtoul(value, NULL, 10));
+    } else if (strcmp(what, "wait-for-child") == 0) {
+        ProcChild ch;
+        if (!cpu_start(value, &ch) || !proc_wait(&ch, PROC_INFINITE) || ch.code != CPU_DONE) return 1;
+        proc_close(&ch);
+    } else if (strcmp(what, "leave-child") == 0) {
+        ProcChild ch;
+        if (!cpu_start(value, &ch)) return 1;
+        proc_close(&ch);
+    } else if (strcmp(what, "limit-child") == 0) {
+        char *self = cpu_self();
+        const char *argv[] = {self, "--cpu", "use", CPU_FOREVER};
+        ProcOptions opt = {.cpu_limit_ms = strtoul(value, NULL, 10), .timeout_ms = CPU_LONGEST_RUN};
+        ProcResult r = {0};
+        bool ok = proc_run(argv, N(argv), &opt, &r, NULL, NULL) && r.cpu_stopped;
+        proc_result_free(&r);
+        free(self);
+        if (!ok) return 1;
+    } else if (strcmp(what, "class") == 0) {
+        printf("%lx", GetPriorityClass(GetCurrentProcess()));
+    } else if (strcmp(what, "one-core") == 0) { /* the processor of the mask VALUE */
+        if (!SetProcessAffinityMask(GetCurrentProcess(), (DWORD_PTR)strtoull(value, NULL, 16))) return 1;
+        cpu_say("on one core");
+        use_processor(50);
+    } else if (strcmp(what, "event") == 0) { /* waits for the event VALUE without looking */
+        HANDLE go = OpenEventA(SYNCHRONIZE, FALSE, value);
+        if (!go) return 1;
+        cpu_say("waiting");
+        WaitForSingleObject(go, INFINITE);
+        cpu_say("done");
+    } else if (strcmp(what, "last") == 0) { /* its number, then VALUE ms of processor time, then its last words */
+        printf("%lu\n", GetCurrentProcessId());
+        fflush(stdout);
+        use_processor(strtoul(value, NULL, 10));
+        cpu_say("done");
+    } else {
+        return 2;
+    }
+    return CPU_DONE;
+}
+
+/* Runs a child of the section; the code is -2 when it did not start. */
+static ProcResult cpu_run(ProcOptions opt, const char *what, const char *value)
+{
+    char *self = cpu_self();
+    const char *argv[] = {self, "--cpu", what, value};
+    ProcResult r = {0};
+    opt.timeout_ms = CPU_LONGEST_RUN;
+    if (!proc_run(argv, N(argv), &opt, &r, NULL, NULL)) r.code = -2;
+    free(self);
+    return r;
+}
+
+typedef enum { CPU_ENDED, CPU_CPU_STOPPED, CPU_IDLE_STOPPED } CpuEnd;
+
+/* Checks how a run ended and that it used at least least ms; also is what else must hold. Frees the result. */
+static void cpu_check(Test *t, ProcResult *r, CpuEnd end, unsigned long least, bool also, const char *what)
+{
+    char *detail = np_fmt("code %d%s%s%s%s, %llu ms of processor time, output \"%s\"", r->code, r->cpu_stopped ? ", cpu_stopped" : "",
+                          r->idle_stopped ? ", idle_stopped" : "", r->timed_out ? ", timed_out" : "", r->stopped ? ", stopped" : "",
+                          r->cpu_ms, r->out ? r->out : "");
+    check(t, also && r->code == (end == CPU_ENDED ? CPU_DONE : -1) && r->cpu_stopped == (end == CPU_CPU_STOPPED) &&
+                 r->idle_stopped == (end == CPU_IDLE_STOPPED) && !r->timed_out && !r->stopped && r->cpu_ms >= least,
+          detail, "%s", what);
+    free(detail);
+    proc_result_free(r);
+}
+
+/* Keeps one processor busy at a priority above the child's until 8 s after the child came to it. */
+typedef struct {
+    DWORD_PTR core;
+    volatile LONG child_came, over;
+} Busy;
+
+static DWORD WINAPI keep_busy(void *arg)
+{
+    Busy *b = arg;
+    ULONGLONG since = 0;
+    SetThreadAffinityMask(GetCurrentThread(), b->core);
+    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
+    while (!b->over) {
+        if (!b->child_came) continue;
+        if (!since) since = GetTickCount64();
+        if (GetTickCount64() - since > 8000) break;
+    }
+    return 0;
+}
+
+static void child_came(void *ctx, int stream, const char *data, size_t n)
+{
+    (void)stream, (void)data, (void)n;
+    ((Busy *)ctx)->child_came = 1;
+}
+
+/* Keeps the watcher away: proc_run calls these on the thread that looks, so it cannot look while they wait, as on a PC that
+ * sleeps or never gives it a turn. */
+typedef struct {
+    StrBuf seen;
+    ULONGLONG since; /* when the child was first heard; gap: later, when the gap ended */
+    HANDLE go;       /* gap: the event that lets the child end */
+    bool done;
+} Away;
+
+static void away_heard(void *ctx, int stream, const char *data, size_t n)
+{
+    Away *a = ctx;
+    if (stream != 1) return;
+    if (!a->since) a->since = GetTickCount64();
+    sb_putn(&a->seen, data, n);
+}
+
+/* 1 s after the child began to wait, no look for 6 s; 1 s later, with looks again, the child may end. */
+static bool away_for_a_gap(void *ctx)
+{
+    Away *a = ctx;
+    if (!a->since || GetTickCount64() - a->since < 1000) return false;
+    if (a->done) {
+        SetEvent(a->go);
+        return false;
+    }
+    a->done = true;
+    Sleep(6000);
+    a->since = GetTickCount64();
+    return false;
+}
+
+/* No look from the moment the child has said its number until it has ended. */
+static bool away_until_the_end(void *ctx)
+{
+    Away *a = ctx;
+    HANDLE h;
+    if (a->done || !a->seen.len || !strchr(a->seen.s, '\n')) return false;
+    h = OpenProcess(SYNCHRONIZE, FALSE, strtoul(a->seen.s, NULL, 10));
+    a->done = h && WaitForSingleObject(h, CPU_LONGEST_RUN) == WAIT_OBJECT_0;
+    if (h) CloseHandle(h);
+    return !a->done;
+}
+
+static void section_cpu(Test *t)
+{
+    ProcResult r;
+
+    r = cpu_run((ProcOptions){.cpu_limit_ms = 500}, "use", CPU_FOREVER);
+    cpu_check(t, &r, CPU_CPU_STOPPED, 500, true, "a program that never stops working is stopped at the processor limit");
+    r = cpu_run((ProcOptions){.idle_limit_ms = 1000}, "sleep", CPU_FOREVER);
+    cpu_check(t, &r, CPU_IDLE_STOPPED, 0, true, "a program that sleeps is stopped at the idle limit");
+    r = cpu_run((ProcOptions){.idle_limit_ms = 2000}, "wait-for-child", "2500");
+    cpu_check(t, &r, CPU_ENDED, 2500, true,
+              "a program that waits while its child works is not idle, and the time of the child, which has ended, is counted");
+    r = cpu_run((ProcOptions){.cpu_limit_ms = 500}, "leave-child", CPU_FOREVER);
+    cpu_check(t, &r, CPU_CPU_STOPPED, 500, true, "a child that goes on working after the program ended is stopped at the processor limit");
+    r = cpu_run((ProcOptions){.kill_tree_on_close = true}, "limit-child", "500");
+    cpu_check(t, &r, CPU_ENDED, 500, true, "a limited run inside another one: the inner limit works and the outer run counts its time");
+
+    /* no limit: as before there were any */
+    r = cpu_run((ProcOptions){0}, "use", "300");
+    cpu_check(t, &r, CPU_ENDED, 0, r.cpu_ms == 0, "without a limit and without a job nothing is counted and nothing stopped");
+    r = cpu_run((ProcOptions){.kill_tree_on_close = true}, "use", "300");
+    cpu_check(t, &r, CPU_ENDED, 300, true, "in a job without a limit the time is counted and nothing stopped");
+
+    /* the priority */
+    {
+        static const struct {
+            DWORD asked;
+            const char *what;
+        } CASES[] = {{BELOW_NORMAL_PRIORITY_CLASS, "a program starts at Below Normal when that is asked for"},
+                     {IDLE_PRIORITY_CLASS, "a program starts at Idle when that is asked for"},
+                     {0, "without a priority a program starts at the one that Windows gives it"}};
+        DWORD own = GetPriorityClass(GetCurrentProcess());
+        if (own != IDLE_PRIORITY_CLASS && own != BELOW_NORMAL_PRIORITY_CLASS) own = NORMAL_PRIORITY_CLASS;
+        for (size_t i = 0; i < N(CASES); i++) {
+            char *want = np_fmt("%lx", CASES[i].asked ? CASES[i].asked : own);
+            r = cpu_run((ProcOptions){.priority_class = CASES[i].asked}, "class", "");
+            cpu_check(t, &r, CPU_ENDED, 0, r.out && strcmp(r.out, want) == 0, CASES[i].what);
+            free(want);
+        }
+    }
+
+    /* a loaded PC: the only processor that the child may use is taken for 8 s */
+    {
+        Busy busy = {0};
+        DWORD_PTR ours = 0, all = 0;
+        HANDLE h;
+        char *mask;
+        GetProcessAffinityMask(GetCurrentProcess(), &ours, &all);
+        while (ours & (ours - 1)) ours &= ours - 1; /* the last one */
+        busy.core = ours;
+        mask = np_fmt("%llx", (unsigned long long)ours);
+        h = CreateThread(NULL, 0, keep_busy, &busy, 0, NULL);
+        r = cpu_run((ProcOptions){.idle_limit_ms = 3000, .priority_class = BELOW_NORMAL_PRIORITY_CLASS, .on_output = child_came,
+                                  .output_ctx = &busy}, "one-core", mask);
+        busy.over = 1;
+        if (h) {
+            WaitForSingleObject(h, INFINITE);
+            CloseHandle(h);
+        }
+        cpu_check(t, &r, CPU_ENDED, 50, h && busy.child_came, "a program that waits for its share of a busy processor is not idle");
+        free(mask);
+    }
+
+    /* a PC that slept, or that gave the watcher no turn */
+    {
+        Away a = {0};
+        char *name = np_fmt("Local\\umvsc2_cpu_%lu", GetCurrentProcessId());
+        a.go = CreateEventA(NULL, TRUE, FALSE, name);
+        sb_init(&a.seen);
+        r = cpu_run((ProcOptions){.idle_limit_ms = 4000, .cpu_limit_ms = 30000, .on_output = away_heard, .output_ctx = &a,
+                                  .should_stop = away_for_a_gap, .stop_ctx = &a}, "event", name);
+        cpu_check(t, &r, CPU_ENDED, 0, a.done && r.out && strstr(r.out, "done"),
+                  "6 s in which nobody looked do not reach an idle limit of 4 s");
+        sb_free(&a.seen);
+        if (a.go) CloseHandle(a.go);
+        free(name);
+    }
+    {
+        Away a = {0};
+        sb_init(&a.seen);
+        r = cpu_run((ProcOptions){.cpu_limit_ms = 500, .on_output = away_heard, .output_ctx = &a,
+                                  .should_stop = away_until_the_end, .stop_ctx = &a}, "last", "1000");
+        cpu_check(t, &r, CPU_ENDED, 1000, a.done && r.out && strstr(r.out, "done"),
+                  "a run that ended by itself before the look that finds it over the limit keeps its exit code and output");
+        sb_free(&a.seen);
+    }
+}
+
 /* ---- the program ---- */
 
 static const struct {
@@ -1543,6 +1826,7 @@ static const struct {
     {"build", section_build},
     {"reach", section_reach},
     {"stand", section_stand},
+    {"cpu", section_cpu},
 };
 
 static int usage(const char *problem, const char *arg)
@@ -1570,7 +1854,7 @@ int main(int argc, char **argv)
     FILE *f;
 
     if (argc > 1 && (strcmp(argv[1], "--gen") == 0 || strcmp(argv[1], "--cc") == 0 || strcmp(argv[1], "--configure") == 0 ||
-                     strcmp(argv[1], "--hold") == 0 ||
+                     strcmp(argv[1], "--hold") == 0 || strcmp(argv[1], "--cpu") == 0 ||
                      strcmp(argv[1], "--version") == 0))
         return stand_in(argc, argv);
     for (int i = 1; i < argc; i++) {
