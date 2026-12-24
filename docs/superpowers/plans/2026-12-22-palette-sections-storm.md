@@ -96,7 +96,7 @@
 - [x] **Step 5:** Work the blocks out in `nlLoadCorePaletteData`, by the design's three rules, whenever `pal_work`, a normal colour, an owner or an edited colour differs from the last time.
 - [x] **Step 6:** Run the test. Expected: every check passes on the three renderers. `--savestate-check`, `--synctest`, `--training-check` and `--netplay-match-check` pass. (2026-12-24: all pass but `--netplay-match-check`, which fails in the same way, 36 mismatches from frame 840 on, on `main`'s v0.6.86.35.0 build without any of this.)
 - [x] **Step 7:** Measure: the scripted run unpaced (`MVC2_FPS=0`), three times each with and without the pattern file. Expected: under 2% slower. (2026-12-24, OpenGL 1 and GPU: the least CPU time of three runs is 0.1% and 1.0% lower with the file, on a busy PC; the frame log's game and drawing time is 1.1% and 0.8% higher over the run.)
-- [ ] **Step 8:** Commit (`major` bump: a new system).
+- [x] **Step 8:** Commit (`major` bump: a new system).
 
 ### Task 3: The labelling tools
 
@@ -116,19 +116,19 @@
 
 ### Task 4: Storm standing and walking
 
-- [/] **Step 1:** Label the groups of her stance, walks, crouch and jump. One agent a group, the picture before and after it given for steadiness.
-- [/] **Step 2:** A second agent checks each group in loud colours at 8 times the size, pixel rows along every border, and plays the frames in order. Fixes go back until a check finds nothing.
+- [x] **Step 1:** Label the groups of her stance, walks, crouch and jump. One agent a group, the picture before and after it given for steadiness.
+- [x] **Step 2:** A second agent checks each group in loud colours at 8 times the size, pixel rows along every border, and plays the frames in order. Fixes go back until a check finds nothing.
 - [x] **Step 3:** The eight sections asked for later: the gold pieces (marked by a program, put right by eye), the cape round the arms (by eye), the hair's dark strokes. Every finished picture gets them; the pictures after that are labelled with all 21 from the start.
-- [ ] **Step 4:** When every picture is labelled, one program gives all boot tops and shoes the pointed cut, one label a cell pixel; then a check by eye.
-- [ ] **Step 5:** Run `check`; run the game with the wild colours and shoot the stance, the walks and a jump.
-- [ ] **Step 6:** Commit, and show the user a moving picture of it. Go on with Task 5 meanwhile; a ruling of theirs is applied to every finished group.
+- [x] **Step 4:** When every picture is labelled, one program gives all boot tops and shoes the pointed cut, one label a cell pixel; then a check by eye.
+- [x] **Step 5:** Run `check`; run the game with the wild colours and shoot the stance, the walks and a jump.
+- [x] **Step 6:** Commit, and show the user a moving picture of it. Go on with Task 5 meanwhile; a ruling of theirs is applied to every finished group.
 
 ### Task 5: The rest of Storm's pictures
 
-- [ ] **Step 1:** Attacks, specials, hypers, hurt, falls, throws, wins, and the cape-only sprites (731 to 849), as in Task 4, committing every few groups.
-- [ ] **Step 2:** `check` finds nothing in the whole fighter, and no body cell is without labels.
-- [ ] **Step 3:** Run `sections_test.ps1` with the real file in place of the pattern one.
-- [ ] **Step 4:** Commit.
+- [x] **Step 1:** Attacks, specials, hypers, hurt, falls, throws, wins, and the cape-only sprites (731 to 849), as in Task 4, committing every few groups.
+- [x] **Step 2:** `check` finds nothing in the whole fighter, and no body cell is without labels.
+- [x] **Step 3:** Run `sections_test.ps1` with the real file in place of the pattern one.
+- [x] **Step 4:** Commit.
 
 ### Task 6: Storm's painting
 
@@ -138,6 +138,6 @@
 
 ### Task 7: Finish
 
-- [ ] **Step 1:** The docs say what was built: the spec's status line, `ports/README.md`'s index, `assets/sections/format.md`.
+- [x] **Step 1:** The docs say what was built: the spec's status line, `ports/README.md`'s index, `assets/sections/format.md`.
 - [ ] **Step 2:** Merge into `main` (renumbered if the tags moved), build, install, run the test again there.
 - [ ] **Step 3:** Beads: close Storm's, open Sabretooth's, Juggernaut's and Zangief's as deferred, push them to GitHub. Then stop: the user (2026-12-23) said "after storm, pause everything". No mockup, labelling or other work on the next fighters starts until the user says so.

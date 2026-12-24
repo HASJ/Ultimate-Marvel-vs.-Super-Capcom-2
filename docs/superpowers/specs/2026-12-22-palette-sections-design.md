@@ -1,6 +1,6 @@
 # Palette sections: more parts of a fighter with colours of their own
 
-Agreed with the user on 2026-12-22 from the mockup of Storm's cape picture (sprite 93). Status: approved by the user on 2026-12-22 ("go"); being built, Storm first.
+Agreed with the user on 2026-12-22 from the mockup of Storm's cape picture (sprite 93). Status: approved by the user on 2026-12-22 ("go"). Storm is done (2026-12-24): her sprites, her painting and the drawing in the PC port. The other fighters are paused until the user says so.
 
 Words used here: a **slot** is one of the 16 colours of a palette line. A **section** is a part of the fighter with colours of its own (the cape's outside, the boots). A section's colour has a **parent**: the slot of the game's own palette that it copies until someone edits it. A **cell** is one of the rectangles of pixels a sprite is put together from; many sprites share a cell. A **picture** is a sprite as it is seen, all its cells together.
 
