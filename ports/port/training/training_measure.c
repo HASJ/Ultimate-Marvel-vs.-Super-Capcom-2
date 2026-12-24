@@ -602,11 +602,13 @@ void tm_tick(uint32_t p1_bits) {
     host_set_input(&in);
     if (g_tm.api != NULL && g_tm.api->set_turbo_bypass != NULL) {
         g_tm.api->set_turbo_bypass(1); /* one displayed frame is one game tick (no speed-rate catch-up) */
+        g_tm.turbo = 1;
     }
     if (g_tm.shot_every > 0) {
         rd_discard = !g_tm.shot_next;
     }
     naomi_run_frame();
+    g_tm.f_tick++;
     sdl_audio_step_silent();
     tm_observe();
     tm_shot_observe();
@@ -2119,6 +2121,7 @@ static int tm_job_clean(const TM_JOB* job) {
         tm_f5_err(job, "clean: the game refused the state kept at the boot, the job starts from where the jobs before it left the game");
     } else {
         sdl_audio_notify_rollback();
+        g_tm.turbo = 0; /* it was off at the boot */
         ok = 1;
     }
     training_dummy_set_defaults();
@@ -2154,6 +2157,19 @@ static int tm_job_clean(const TM_JOB* job) {
     return ok;
 }
 
+void tm_traces_arm(int drain) {
+    tm_watch_arm();
+    tm_ef_arm();
+    if (drain && g_tm.wf_poll) {
+        char lines[MVC2_TR_EF_LINES];
+        int da = (int)(intptr_t)lines, db = (int)sizeof lines;
+        lines[0] = 0;
+        if (g_tm.api != NULL && g_tm.api->get_char_state != NULL) {
+            g_tm.api->get_char_state(0, MVC2_CS_WORK_FAIL, &da, &db);
+        }
+    }
+}
+
 static void tm_measure_job(const TM_JOB* job, TM_RESULT* res) {
     g_tm.trace = !g_tm.sweep_quiet && g_tm.trace_want && tm_trace_job(job);
     g_tm.until_run = 0;
@@ -2163,16 +2179,7 @@ static void tm_measure_job(const TM_JOB* job, TM_RESULT* res) {
         fprintf(tm_trace_out(), "JOB %02x %s input=%s guard=%s setup=%s\n", job->char_id, job->move_id, job->input, job->guard, job->setup);
     }
     tm_job_clean(job); /* before the watch and the effect trace are handed over: the load puts back the patch's own, which has neither */
-    tm_watch_arm();
-    tm_ef_arm();
-    if (g_tm.wf_poll) {
-        char drop[MVC2_TR_EF_LINES];
-        int da = (int)(intptr_t)drop, db = (int)sizeof drop;
-        drop[0] = 0;
-        if (g_tm.api != NULL && g_tm.api->get_char_state != NULL) {
-            g_tm.api->get_char_state(0, MVC2_CS_WORK_FAIL, &da, &db); /* the failures of the job before are not this job's */
-        }
-    }
+    tm_traces_arm(1); /* the failed work allocations of the job before are not this job's */
     g_tm.shot_exec = 0;
     g_tm.shot_in = 0;
     tm_shot_job(job);
@@ -2239,6 +2246,7 @@ static int tm_boot(const int p1_team[3], const int p2_team[3], const int p1_type
     const HOST_PROGRAM* prog;
     const char* why;
 
+    tm_resets_drop(); /* they are of the boot before */
     if (!replay_boot_canonical_match(patch_dll_active_id(), 1u, 946684800LL, MVC2R_START_FIGHT)) {
         tm_log_fail("boot", "canonical boot failed");
         return 0;
@@ -2290,6 +2298,7 @@ static int tm_boot(const int p1_team[3], const int p2_team[3], const int p1_type
             g_tm.clean = NULL;
         }
     }
+    g_tm.turbo = 0;
     g_tm.boot_ok = 1;
     return 1;
 }
@@ -2414,6 +2423,7 @@ int training_measure_run_cli(const char* jobs_path, const char* out_path) {
     g_tm.ef_errs_done = 0;
     g_tm.ef_on = 0;
     g_tm.wf_poll = host_env_on("MVC2_WORK_TRACE"); /* the game reads it the same way (src/hit_work.c) */
+    g_tm.reset_full = host_env_on("MVC2_MEASURE_FULL_RESET");
     training_dummy_set_persist(0);
     tm_shot_init();
     {
@@ -2526,6 +2536,7 @@ int training_measure_run_cli(const char* jobs_path, const char* out_path) {
     }
     fclose(out);
     g_tm.out_f = NULL;
+    tm_resets_drop();
     if (g_tm.clean != NULL) {
         savestate_free(g_tm.clean);
         g_tm.clean = NULL;
@@ -2538,6 +2549,8 @@ int training_measure_run_cli(const char* jobs_path, const char* out_path) {
     if (g_tm.api != NULL && g_tm.api->set_turbo_bypass != NULL) {
         g_tm.api->set_turbo_bypass(0);
     }
+    host_log("MEASURE_MOVELIST frames after the boots=%lu: ticks=%lu restarts=%lu; resets cached=%lu filled=%lu full=%lu", g_tm.f_tick + g_tm.f_reset, g_tm.f_tick,
+             g_tm.f_reset, g_tm.n_cached, g_tm.n_filled, g_tm.n_full);
     host_log("MEASURE_MOVELIST PASS chars=%d jobs=%d ok=%d skip=%d fail=%d", chars, n, ok, skip, fail);
     fprintf(stderr, "MEASURE_MOVELIST PASS chars=%d jobs=%d ok=%d skip=%d fail=%d\n", chars, n, ok, skip, fail);
     return 0;

@@ -269,6 +269,7 @@ const HOST_ENV_ROW host_env_rows[] = {
 
     /* ---- the measuring run (training_measure.c) ---- */
     ROW("MVC2_MEASURE_SHOT", STR, VALUE, HOST, 0, "n[,limit]: a measurement draws every n-th tick to be shot with MVC2_SHOT"),
+    ROW("MVC2_MEASURE_FULL_RESET", BOOL, NOT0, HOST, 0, "every reset of a measurement runs the game's own restart instead of loading the state kept after the first one of its kind (ports/docs/measuring.md)"),
     ROW("MVC2_MEASURE_NO_AIR", BOOL, SET, HOST, 0, "leaves the air pass out; set at all"),
     ROW("MVC2_MEASURE_NO_DOWN", BOOL, SET, HOST, 0, "leaves the down pass out; set at all"),
     ROW("MVC2_MEASURE_REFIRE", BOOL, SET, HOST, 0, "has a job fire again; set at all"),
