@@ -25,6 +25,7 @@ The test runners (`tools_c_tests` and `move_editor_tests`), their options, the l
 
 The build must stay free of warnings (`-Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Wmissing-prototypes`).
 Build directories named `tools/c/build*` are git-ignored.
+A full build ends by writing what each program was made from to `<build>/build_inputs/<program>.txt` ([build_inputs](docs/lib/build_inputs.md)).
 
 In addition to PCRE2 (`mingw-w64-i686-pcre2`), the configure needs two MSYS2 packages beside the compiler, linked statically into `gen_unifont` and `make_filter_sheet`: `mingw-w64-i686-zlib` and `mingw-w64-i686-libunistring`.
 Without one of them it stops and names the `pacman` line.
@@ -96,6 +97,7 @@ A module's text goes in its page, and this README stays the index: a new module 
 - [code_timing](docs/lib/code_timing.md): The code timing reader and walker (`move_editor/code_timing.py`)
 - [sha256](docs/lib/sha256.md): SHA-256 of a buffer, a stream and a file
 - [code_hash](docs/lib/code_hash.md): The content hash of a file, exact or as code (comments and blanks reduced)
+- [build_inputs](docs/lib/build_inputs.md): What a finished build read: every file with its hash, the compiler and its options
 - [proc](docs/lib/proc.md): Hidden child processes: run to the end, or started and waited for later (`proc_spawn`, `proc_wait`)
 - [backup_git](docs/lib/backup_git.md): The editor's backups (`BackupManager`), its git helper (`GitManager`) and `rebuild_pc_port`
 - [field_bits](docs/lib/field_bits.md): The bit helpers of the editor's form handlers
@@ -123,6 +125,7 @@ A module's text goes in its page, and this README stays the index: a new module 
 
 ### Programs (`cmd/`)
 
+- [gen_build_inputs](docs/cmd/gen_build_inputs.md): Writes what the programs of a build were made from (`host/build_inputs_main.c`)
 - [gen_patch_api](docs/cmd/gen_patch_api.md): Writes `patch_api_gen.h`, `host_api_fill.c`, `dll_thunks.c` and `patch_id.txt` from `dc.o`
 - [gen_unifont](docs/cmd/gen_unifont.md): Writes the overlays' glyph table from GNU Unifont
 - [paint_pack](docs/cmd/paint_pack.md): Packs the fighters' paintings and their glow for the port

@@ -4,11 +4,18 @@
  *   test_mvc2_test [--report FILE] [SECTION ...]
  *
  * The sections (SECTIONS, at the end) are
- *   hash   the hash of a file, exact and as code (lib/code_hash.c)
+ *   hash    the hash of a file, exact and as code (lib/code_hash.c)
+ *   build   what a program was made from (lib/build_inputs.c), on small builds by the installed ninja and gcc
  * Those named run, in the table's order; none named runs all. A new section is a function and a row of the table.
  *
  * It ends with a report of two sections: results (the same every run: no check may name a scratch path or a time) and run
- * metadata (times, folders). Exit codes: 0 every check passed, 1 a check failed, 2 a usage error. Windows only. */
+ * metadata (times, folders). Exit codes: 0 every check passed, 1 a check failed, 2 a usage error. Windows only.
+ *
+ * It is also the commands of those small builds, which are not for other use (stand_in):
+ *   test_mvc2_test --gen IN OUT [FOLDER]       a generator that leaves OUT alone when it holds its text already
+ *   test_mvc2_test --cc FOLDER gcc ARG ...     a compiler that takes long
+ *   test_mvc2_test --configure [FOLDER]        the configure: writes build.ninja again
+ * With a FOLDER they stop after reading until the test has saved a file: they make FOLDER/read, wait for FOLDER/saved. */
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -16,8 +23,10 @@
 #include <time.h>
 #include <windows.h>
 
+#include "build_inputs.h"
 #include "code_hash.h"
 #include "netplay_test.h"
+#include "proc.h"
 #include "sha256.h"
 #include "util.h"
 
@@ -209,6 +218,481 @@ static void section_hash(Test *t)
     }
 }
 
+/* ---- build ---- */
+
+static wchar_t *wide(const char *s)
+{
+    int n = MultiByteToWideChar(CP_UTF8, 0, s, -1, NULL, 0);
+    wchar_t *w = util_xmalloc((size_t)(n > 0 ? n : 1) * sizeof *w);
+    w[0] = 0;
+    if (n > 0) MultiByteToWideChar(CP_UTF8, 0, s, -1, w, n);
+    return w;
+}
+
+static bool make_dir(const char *path)
+{
+    wchar_t *w = wide(path);
+    bool ok = CreateDirectoryW(w, NULL) != 0;
+    free(w);
+    return ok;
+}
+
+static bool is_there(const char *path)
+{
+    wchar_t *w = wide(path);
+    bool there = GetFileAttributesW(w) != INVALID_FILE_ATTRIBUTES;
+    free(w);
+    return there;
+}
+
+/* Waits for a file, 60 s at most. */
+static bool wait_for(const char *path)
+{
+    for (int i = 0; i < 1200; i++) {
+        if (is_there(path)) return true;
+        Sleep(50);
+    }
+    return false;
+}
+
+/* For a stand-in: it has read its input; the test saves a file; then it goes on. */
+static bool let_the_test_save(const char *folder)
+{
+    char *mark = np_join(folder, "read"), *saved = np_join(folder, "saved");
+    bool ok = write_file(mark, "", 0) && wait_for(saved);
+    free(mark);
+    free(saved);
+    return ok;
+}
+
+/* The program as one of the commands of a small build. Its folders are relative, so main's arguments do. */
+static int stand_in(int argc, char **argv)
+{
+    if (strcmp(argv[1], "--gen") == 0 && argc >= 4) {
+        char *text = np_read_text(argv[2]), *old = np_read_text(argv[3]), *now;
+        bool ok = text != NULL;
+        if (!ok) return 1;
+        text[strcspn(text, "\r\n")] = '\0'; /* its first line; the rest is a remark */
+        now = np_fmt("int gen_value(void);\nint gen_value(void) { return %s; }\n", text);
+        if (argc > 4) ok = let_the_test_save(argv[4]);
+        if (!old || strcmp(old, now) != 0) ok = write_file(argv[3], now, strlen(now)) && ok;
+        free(text);
+        free(old);
+        free(now);
+        return ok ? 0 : 1;
+    }
+    if (strcmp(argv[1], "--cc") == 0 && argc >= 4) {
+        ProcResult r = {0};
+        char *err = NULL;
+        int code;
+        if (!proc_run((const char *const *)argv + 3, (size_t)(argc - 3), NULL, &r, &err, NULL)) return 1;
+        fputs(r.err, stderr);
+        code = r.code;
+        proc_result_free(&r);
+        return code == 0 && let_the_test_save(argv[2]) ? 0 : 1;
+    }
+    if (strcmp(argv[1], "--configure") == 0) { /* the same build.ninja again, begun and ended now */
+        char *text = np_read_text("build.ninja");
+        bool ok = text && write_file("CMakeFiles\\configure_started", "", 0) &&
+                  (argc < 3 || let_the_test_save(argv[2])) && write_file("build.ninja", text, strlen(text));
+        free(text);
+        return ok ? 0 : 1;
+    }
+    if (strcmp(argv[1], "--version") == 0) {
+        puts("test_mvc2_test, a compiler that takes long");
+        return 0;
+    }
+    return 2;
+}
+
+/* Longer than a step of the clock that file times come from: a file saved in the same step as the start of what reads it
+ * counts as saved after it. */
+#define TICK 50
+
+/* A small project: DIR/main.c, part.c, "a header/part.h", value.txt (which a generator makes into build/gen.c),
+ * conf.txt (which the "configure" read), VERSION; the build in DIR/build. */
+typedef struct {
+    char *dir, *build;
+} Project;
+
+static const char MAIN_C[] = "#include \"part.h\"\nint gen_value(void);\nint main(void) { return part() + gen_value(); }\n";
+static const char PART_C[] = "/* a part */\n#include \"part.h\"\nint part(void) { return PART; }\n";
+static const char PART_H[] = "#ifndef PART_H\n#define PART_H\n#define PART 1\nint part(void);\n#endif\n";
+
+static bool put(const Project *p, const char *name, const char *text)
+{
+    char *path = np_join(p->dir, name);
+    bool ok = write_file(path, text, strlen(text));
+    free(path);
+    return ok;
+}
+
+/* cc is what stands before gcc in the compile of part.o; with a folder, the generator and the configure let the test save
+ * a file there; more is added to the end of build.ninja. */
+static bool put_manifest(const Project *p, const char *cc, const char *gen_folder, const char *conf_folder,
+                         const char *more)
+{
+    wchar_t self[4096];
+    char *exe, *text, *stamp = np_join(p->build, "CMakeFiles\\configure_started");
+    bool ok;
+    int n;
+    GetModuleFileNameW(NULL, self, N(self));
+    n = WideCharToMultiByte(CP_UTF8, 0, self, -1, NULL, 0, NULL, NULL);
+    exe = util_xcalloc((size_t)n + 1, 1);
+    WideCharToMultiByte(CP_UTF8, 0, self, -1, exe, n, NULL, NULL);
+    text = np_fmt("# a small build\n"
+                  "self = \"%s\"\ncompiler = gcc\n"
+                  "rule cc\n  command = $compiler $FLAGS -MD -MF $out.d -c $in -o $out\n  depfile = $out.d\n  deps = gcc\n"
+                  "rule gen\n  command = $self --gen $in gen.c %s\n  restat = 1\n"
+                  "rule link\n  command = gcc $in -o $out\n"
+                  "rule configure\n  command = $self --configure %s\n  generator = 1\n"
+                  "build main.o: cc ../main.c || order\n  FLAGS = -Wall $\n    -I\"../a header\"\n"
+                  "build part.o: cc ../part.c\n  FLAGS = -I\"../a header\"\n  compiler = %s gcc\n"
+                  "build gen.c: gen ../value.txt | ../a$ header/part.h\n"
+                  "build gen.o: cc gen.c\n"
+                  "build order: phony gen.c\n"
+                  "build prog.exe: link main.o part.o gen.o\n"
+                  "build build.ninja: configure | ../conf.txt ../VERSION\n"
+                  "%sdefault prog.exe\n",
+                  exe, gen_folder, conf_folder, cc, more);
+    Sleep(TICK);
+    ok = write_file(stamp, "", 0);
+    free(stamp);
+    stamp = np_join(p->build, "build.ninja");
+    ok = write_file(stamp, text, strlen(text)) && ok;
+    free(stamp);
+    free(text);
+    free(exe);
+    return ok;
+}
+
+static Project project(Test *t, const char *name, const char *cc, const char *gen_folder, const char *conf_folder)
+{
+    Project p;
+    char *sub;
+    bool ok;
+    p.dir = np_join(t->tmp, name);
+    p.build = np_join(p.dir, "build");
+    ok = make_dir(p.dir) && make_dir(p.build);
+    sub = np_join(p.dir, "a header");
+    ok = make_dir(sub) && ok;
+    free(sub);
+    sub = np_join(p.build, "CMakeFiles");
+    ok = make_dir(sub) && ok;
+    free(sub);
+    ok = put(&p, "main.c", MAIN_C) && put(&p, "part.c", PART_C) && put(&p, "a header\\part.h", PART_H) &&
+         put(&p, "value.txt", "2\n") && put(&p, "conf.txt", "x\n") && put(&p, "VERSION", "v1\n") && ok;
+    if (!put_manifest(&p, cc, gen_folder, conf_folder, "") || !ok) util_die("the small build cannot be written");
+    return p;
+}
+
+static void project_free(Project *p)
+{
+    free(p->dir);
+    free(p->build);
+}
+
+/* Runs ninja; with step, the save happens while a stand-in waits. NULL when the build worked, else a text to free. */
+static char *build_it(const Project *p, const char *save_name, const char *save_text)
+{
+    static const char *const ARGV[] = {"ninja"};
+    ProcSpawnOptions opt = {0};
+    ProcChild ch = {0};
+    char *err = NULL, *why = NULL;
+    Sleep(TICK);
+    opt.cwd = p->build;
+    opt.creation_flags = CREATE_NO_WINDOW;
+    opt.show_window = -1;
+    opt.std_nul = true;
+    opt.kill_tree_on_close = true;
+    if (!proc_spawn(ARGV, 1, &opt, &ch, &err, NULL)) return err ? err : util_xstrdup("ninja does not start");
+    if (save_name) {
+        char *mark = np_join(p->build, "read"), *saved = np_join(p->build, "saved");
+        if (!wait_for(mark) || !put(p, save_name, save_text) || !write_file(saved, "", 0))
+            why = util_xstrdup("the stand-in did not read its file");
+        free(mark);
+        free(saved);
+    }
+    if (!proc_wait(&ch, 120000)) {
+        proc_kill(&ch);
+        if (!why) why = util_xstrdup("ninja takes too long");
+    }
+    if (!why && ch.code != 0) why = np_fmt("ninja ended with code %lu", (unsigned long)ch.code);
+    proc_close(&ch);
+    return why;
+}
+
+/* The list of prog.exe; *why gets a text when there is none. */
+static bool list_it(const Project *p, BuildInputs *in, char **why)
+{
+    *why = NULL;
+    return build_inputs_collect(p->dir, p->build, "prog.exe", in, why);
+}
+
+/* "I main.c, U part.c, ...": the names and marks alone. */
+static char *marks(const BuildInputs *in)
+{
+    StrBuf sb;
+    sb_init(&sb);
+    for (size_t i = 0; i < in->n; i++) sb_printf(&sb, "%s%c %s", i ? ", " : "", in->v[i].unsure ? 'U' : 'I', in->v[i].path);
+    return sb_take(&sb);
+}
+
+/* Builds (with a save in the middle when save_name is given), lists, and compares names and marks. */
+static void expect_marks(Test *t, const Project *p, const char *save_name, const char *save_text, const char *want,
+                         const char *what)
+{
+    char *why = build_it(p, save_name, save_text), *got = NULL;
+    BuildInputs in = {0};
+    if (!why && list_it(p, &in, &why)) {
+        got = marks(&in);
+        if (strcmp(got, want) != 0) why = util_xstrdup(got);
+    }
+    check(t, !why, why, "%s", what);
+    build_inputs_free(&in);
+    free(got);
+    free(why);
+}
+
+#define ALL_SURE "I a header/part.h, I conf.txt, I main.c, I part.c, I value.txt"
+
+/* How many lines of a and b differ, and in *which the last such path; the two must list the same paths. */
+static int differences(const BuildInputs *a, const BuildInputs *b, const char **which)
+{
+    int n = 0;
+    *which = "";
+    if (a->n != b->n) return -1;
+    for (size_t i = 0; i < a->n; i++) {
+        if (strcmp(a->v[i].path, b->v[i].path) != 0) return -1;
+        if (strcmp(a->v[i].hex, b->v[i].hex) == 0 && a->v[i].unsure == b->v[i].unsure) continue;
+        n++;
+        *which = b->v[i].path;
+    }
+    return n;
+}
+
+/* Overwrites part of a file of the build folder, or cuts it at that place when text is NULL. */
+static bool damage(const Project *p, const char *name, long at, const char *text)
+{
+    char *path = np_join(p->build, name);
+    NpBytes b = {0};
+    char *err = NULL;
+    bool ok = np_read_bytes(path, &b, &err);
+    size_t place = at < 0 ? b.n - (size_t)-at : (size_t)at;
+    if (ok && text) memcpy(b.b + place, text, strlen(text));
+    ok = ok && write_file(path, b.b, text ? b.n : place);
+    np_bytes_free(&b);
+    free(err);
+    free(path);
+    return ok;
+}
+
+static void refused(Test *t, const Project *p, const char *part, const char *what)
+{
+    BuildInputs in = {0};
+    char *why = NULL;
+    bool got = list_it(p, &in, &why);
+    check(t, !got && why && strstr(why, part), why ? why : "it was accepted", "refused: %s", what);
+    build_inputs_free(&in);
+    free(why);
+}
+
+static void section_build(Test *t)
+{
+    Project a = project(t, "one build", "", "", ""), b = project(t, "caf\xC3\xA9 menu", "", "", "");
+    BuildInputs first = {0}, other = {0}, again = {0};
+    char *file = np_join(t->tmp, "inputs.txt"), *text = NULL, *why = NULL, *err = NULL;
+    const char *which = "";
+    bool ok;
+
+    expect_marks(t, &a, NULL, NULL, ALL_SURE,
+                 "a build lists its sources, the header, what the generator and the configure read, and nothing else");
+    ok = list_it(&a, &first, &why);
+    check(t, ok && first.nprograms == 1 && strcmp(first.programs[0].path, "prog.exe") == 0, why, "it names the finished program");
+    free(why);
+    why = build_it(&b, NULL, NULL);
+    ok = !why && list_it(&b, &other, &why);
+    check(t, ok && differences(&first, &other, &which) == 0 && strcmp(first.options, other.options) == 0, why ? why : which,
+          "the same project in a folder with an accented letter gives the same files, hashes and options");
+    free(why);
+
+    /* the file itself */
+    strcpy(first.patch_id, "patch-1");
+    {
+        char *name = np_fmt("%s", file);
+        FILETIME none = {0}, now = {0};
+        wchar_t *w = wide(name);
+        HANDLE h;
+        ok = build_inputs_write(file, &first);
+        text = np_read_text(file);
+        h = CreateFileW(w, FILE_WRITE_ATTRIBUTES | GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
+        none.dwHighDateTime = 30000000; /* an old time: a second write would replace it */
+        SetFileTime(h, NULL, NULL, &none);
+        CloseHandle(h);
+        ok = build_inputs_write(file, &first) && ok;
+        h = CreateFileW(w, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
+        GetFileTime(h, NULL, NULL, &now);
+        CloseHandle(h);
+        check(t, ok && now.dwHighDateTime == none.dwHighDateTime, NULL, "an unchanged list is not written again");
+        free(w);
+        free(name);
+    }
+    ok = build_inputs_read(file, &again, &err);
+    check(t, ok && differences(&first, &again, &which) == 0 && strcmp(again.patch_id, "patch-1") == 0 &&
+                 strcmp(again.options, first.options) == 0 && again.nprograms == 1 &&
+                 strcmp(again.programs[0].hex, first.programs[0].hex) == 0,
+          err, "what is read back is what was written");
+    build_inputs_free(&again);
+    free(err);
+    {
+        static const char *const WHAT[] = {"without its E line", "cut off in its last line", "with another count",
+                                           "with a hash that is too short", "with a line after its end",
+                                           "with its files out of order"};
+        for (size_t i = 0; i < N(WHAT); i++) {
+            char *bad = util_xstrdup(text ? text : ""), *at = strstr(bad, "\nE\t"), *swap;
+            err = NULL;
+            if (!at) at = bad;
+            if (i == 0) at[1] = '\0';
+            if (i == 1) bad[strlen(bad) - 1] = '\0';
+            if (i == 2) at[3]++;
+            if (i == 3) memmove(bad + 25, bad + 26, strlen(bad + 25));
+            if (i == 4) {
+                swap = np_fmt("%sI\t%s\tz\n", bad, first.options);
+                free(bad);
+                bad = swap;
+            }
+            if (i == 5 && (swap = strstr(bad, "\tconf.txt")) != NULL) swap[1] = 'z';
+            ok = write_file(file, bad, strlen(bad)) && !build_inputs_read(file, &again, &err) && err;
+            check(t, ok, NULL, "refused: a list %s", WHAT[i]);
+            free(bad);
+            free(err);
+        }
+    }
+
+    /* an edit and a build */
+    put(&a, "part.c", "/* a remark about the part */\n#include \"part.h\"\nint part(void)   { return PART; }\n");
+    why = build_it(&a, NULL, NULL);
+    ok = !why && list_it(&a, &again, &why);
+    check(t, ok && differences(&first, &again, &which) == 0, why ? why : which, "another comment changes no line");
+    build_inputs_free(&again);
+    free(why);
+    put(&a, "a header\\part.h", "#ifndef PART_H\n#define PART_H\n#define PART 5\nint part(void);\n#endif\n");
+    why = build_it(&a, NULL, NULL);
+    ok = !why && list_it(&a, &again, &why);
+    check(t, ok && differences(&first, &again, &which) == 1 && strcmp(which, "a header/part.h") == 0, why ? why : which,
+          "an edit of the header changes the header's line alone, though the generator that reads it left its output alone");
+    build_inputs_free(&again);
+    free(why);
+    put(&a, "value.txt", "2\nanother remark\n");
+    expect_marks(t, &a, NULL, NULL, ALL_SURE, "an edit that the generator turns into the same output leaves nothing unsure");
+    put(&a, "VERSION", "v2\n");
+    why = NULL;
+    ok = list_it(&a, &again, &why);
+    check(t, ok && differences(&first, &again, &which) == 2, why ? why : which, "VERSION is not listed");
+    build_inputs_free(&again);
+    free(why);
+
+    /* files that changed after the build read them */
+    put(&a, "main.c", MAIN_C);
+    {
+        char *got = NULL;
+        why = NULL;
+        if (list_it(&a, &again, &why)) got = marks(&again);
+        check(t, got && strcmp(got, "I a header/part.h, I conf.txt, U main.c, I part.c, I value.txt") == 0, why ? why : got,
+              "unsure: a source saved after the build");
+        build_inputs_free(&again);
+        free(got);
+        free(why);
+    }
+    expect_marks(t, &a, NULL, NULL, ALL_SURE, "the next build makes it sure again");
+    {
+        /* an older copy in the place of a source, with the copy's old time: ninja sees no change */
+        char *from = np_join(a.dir, "older.c"), *to = np_join(a.dir, "main.c");
+        wchar_t *wf = wide(from), *wt = wide(to);
+        FILETIME old = {0, 30000000};
+        HANDLE h;
+        put(&a, "older.c", "int main(void) { return 9; }\n");
+        h = CreateFileW(wf, FILE_WRITE_ATTRIBUTES, 0, NULL, OPEN_EXISTING, 0, NULL);
+        SetFileTime(h, NULL, NULL, &old);
+        CloseHandle(h);
+        MoveFileExW(wf, wt, MOVEFILE_REPLACE_EXISTING);
+        expect_marks(t, &a, NULL, NULL, "I a header/part.h, I conf.txt, U main.c, I part.c, I value.txt",
+                     "unsure: a source replaced by a file with an older time");
+        free(from);
+        free(to);
+        free(wf);
+        free(wt);
+    }
+    {
+        Project slow = project(t, "slow compile", "$self --cc .", "", ""), gen = project(t, "slow generator", "", ".", "");
+        Project conf = project(t, "slow configure", "", "", ".");
+        expect_marks(t, &slow, "part.c", PART_C, "I a header/part.h, I conf.txt, I main.c, U part.c, I value.txt",
+                     "unsure: a source saved while its own compile ran");
+        expect_marks(t, &gen, "value.txt", "3\n", "I a header/part.h, I conf.txt, I main.c, I part.c, U value.txt",
+                     "unsure: a file saved while the generator that reads it ran");
+        why = build_it(&conf, NULL, NULL); /* the next build runs the configure, for the edit of conf.txt */
+        free(why);
+        put(&conf, "conf.txt", "y\n");
+        expect_marks(t, &conf, "conf.txt", "z\n", "I a header/part.h, U conf.txt, I main.c, I part.c, I value.txt",
+                     "unsure: a file saved while the configure ran");
+        project_free(&conf);
+        project_free(&slow);
+        project_free(&gen);
+    }
+
+    /* builds it cannot read */
+    {
+        static const struct {
+            const char *file;
+            long at; /* from the end when negative */
+            const char *text, *says, *what;
+        } CASES[] = {
+            {".ninja_deps", -6, NULL, "middle of a record", "a dependency log that is cut off"},
+            {".ninja_deps", 12, "\5", "version 4", "a dependency log of another version"},
+            {".ninja_deps", 16, "", "no record", "a dependency log without the record of a compile"},
+            {".ninja_log", -6, NULL, "middle of a record", "a build log that is cut off"},
+            {".ninja_log", 13, "5", "version 7", "a build log of another version"},
+            {".ninja_log", 15, "x", "damaged", "a build log with a line that is no record"},
+        };
+        for (size_t i = 0; i < N(CASES); i++) {
+            char *path = np_join(a.build, CASES[i].file), *whole_err = NULL;
+            NpBytes whole = {0};
+            bool cut = CASES[i].text && !*CASES[i].text;
+            np_read_bytes(path, &whole, &whole_err);
+            ok = damage(&a, CASES[i].file, CASES[i].at, cut ? NULL : CASES[i].text);
+            if (ok) refused(t, &a, CASES[i].says, CASES[i].what);
+            else check(t, false, whole_err, "refused: %s", CASES[i].what);
+            write_file(path, whole.b, whole.n);
+            np_bytes_free(&whole);
+            free(whole_err);
+            free(path);
+        }
+    }
+    {
+        static const struct {
+            const char *more, *says, *what;
+        } CASES[] = {
+            {"strange thing\n", "does not know", "a statement that is not ninja's"},
+            {"x = $(y)\n", "unknown use of $", "an unknown use of $"},
+            {"build other.o: nothing ../main.c\n", "is not there", "a rule that nobody wrote"},
+            {"build main.o: cc ../part.c\n", "two commands", "two commands for one file"},
+        };
+        for (size_t i = 0; i < N(CASES); i++) {
+            put_manifest(&b, "", "", "", CASES[i].more);
+            refused(t, &b, CASES[i].says, CASES[i].what);
+        }
+        put_manifest(&b, "", "", "", "");
+        put(&b, "build\\main.o", "x");
+        refused(t, &b, "another build", "a record of another build of the object");
+    }
+    build_inputs_free(&first);
+    build_inputs_free(&other);
+    project_free(&a);
+    project_free(&b);
+    free(text);
+    free(file);
+}
+
 /* ---- the program ---- */
 
 static const struct {
@@ -216,6 +700,7 @@ static const struct {
     void (*run)(Test *t);
 } SECTIONS[] = {
     {"hash", section_hash},
+    {"build", section_build},
 };
 
 static int usage(const char *problem, const char *arg)
@@ -242,6 +727,9 @@ int main(int argc, char **argv)
     Test t = {0};
     FILE *f;
 
+    if (argc > 1 && (strcmp(argv[1], "--gen") == 0 || strcmp(argv[1], "--cc") == 0 || strcmp(argv[1], "--configure") == 0 ||
+                     strcmp(argv[1], "--version") == 0))
+        return stand_in(argc, argv);
     for (int i = 1; i < argc; i++) {
         size_t k = 0;
         if (strcmp(argv[i], "--report") == 0) {

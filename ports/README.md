@@ -117,14 +117,16 @@ the move editor has not saved into gets the mod's data of every character. A cha
 the install and is named. The install prints one line for each file it rebuilt and a last line with the counts
 (`character data: 56 characters checked, 0 rebuilt`); a second install changes nothing (`docs/SPRITE_TOOLS.md`).
 The install also runs `tools/c/build/state_list_check.exe` (GekkoNet's state list against the build's names, `ports/NETPLAY.md`, "The state list"): it stops when a line of `port/naomi/state_mod.c` names nothing in the build or when more bss than it allows is named by no line.
+Last of all it copies `build_inputs.txt`: what the installed `mvc2dc.exe` and `dc_game.dll` were made from, each file with its
+hash. Every full Windows build in the repository writes it (`build/build_inputs.txt`, `tools/c/docs/lib/build_inputs.md`).
 
-Every host build compiles `gen_unifont` and, for a Windows target, `gen_patch_api` from the standalone
-`tools/c/host` project (six source files: `util.c`, `input_log_stub.c`, `sha256.c`, `proc.c` and the two generators),
+Every host build compiles `gen_unifont`, `paint_pack` and, for a Windows target, `gen_patch_api` from the standalone
+`tools/c/host` project; the native Windows build also compiles `gen_build_inputs`, which writes `build_inputs.txt`. They are built
 under the port's build directory (`host-gen/build` on native Windows, `host-tools/build` for the other hosts).
 Native Windows uses the port's compiler; the other SDL builds use a native host compiler (`MVC2_HOST_C_COMPILER`),
 not the target compiler. The host needs CMake 3.21 or newer, zlib and libunistring (and OpenSSL Crypto for the patch
 API generator on a non-Windows host), and no PCRE2. The project does not link the tools library: `input_log_stub.c`
-defines the two `input_log_note_*` calls that `util.c` makes as empty functions, because neither generator writes a
+defines the two `input_log_note_*` calls that `util.c` makes as empty functions, because no generator writes a
 stamp or a log, and a third `input_log_*` call in `util.c` is a link error there. The install still needs
 `tools/c/build` (`sign_patch_manifest.exe`, `char_dat_build.exe`, `state_list_check.exe`). Use libunistring 1.4.2 (Unicode 17) for the
 verified Python 3.15 glyph baseline. The 3DS and PSP do not use these generators. Native generator builds and

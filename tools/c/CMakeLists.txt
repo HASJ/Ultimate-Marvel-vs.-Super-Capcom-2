@@ -1,4 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
+# the time at which the configure began to read: a file saved after it may not be what the configure read
+# (tools/c/lib/build_inputs.c marks it as unsure)
+file(TOUCH ${CMAKE_BINARY_DIR}/CMakeFiles/configure_started)
 project(mvc2tools C)
 
 set(CMAKE_C_STANDARD 11)
@@ -221,3 +224,26 @@ if(MVC2_EDITOR)
   add_executable(move_editor_bench ${CMAKE_CURRENT_SOURCE_DIR}/editor/bench_main.c)
   target_link_libraries(move_editor_bench PRIVATE mvc2editor psapi)
 endif()
+
+# What each program was made from: <build>/build_inputs/<program>.txt (lib/build_inputs.h), written at the end of every
+# full build and only when it changed. The program that writes them is the one the port's build uses.
+set(BUILD_INPUTS_PROGRAMS)
+foreach(cmd_src IN LISTS MVC2TOOLS_CMDS)
+  get_filename_component(cmd_name ${cmd_src} NAME_WE)
+  list(APPEND BUILD_INPUTS_PROGRAMS ${cmd_name})
+endforeach()
+list(APPEND BUILD_INPUTS_PROGRAMS tools_c_tests measure_cli_fixture)
+if(MVC2_EDITOR)
+  list(APPEND BUILD_INPUTS_PROGRAMS move_editor move_editor_bench move_editor_tests)
+endif()
+set(BUILD_INPUTS_FILES)
+foreach(program IN LISTS BUILD_INPUTS_PROGRAMS)
+  list(APPEND BUILD_INPUTS_FILES $<TARGET_FILE_NAME:${program}>)
+endforeach()
+add_executable(gen_build_inputs ${CMAKE_CURRENT_SOURCE_DIR}/host/build_inputs_main.c)
+target_link_libraries(gen_build_inputs PRIVATE mvc2tools)
+add_custom_target(tools_c_build_inputs ALL
+  COMMAND gen_build_inputs --root ${MVC2_REPO_ROOT_DIR} --build ${CMAKE_CURRENT_BINARY_DIR}
+    --each ${CMAKE_CURRENT_BINARY_DIR}/build_inputs ${BUILD_INPUTS_FILES}
+  COMMENT "Listing what the programs were made from" VERBATIM)
+add_dependencies(tools_c_build_inputs ${BUILD_INPUTS_PROGRAMS})
