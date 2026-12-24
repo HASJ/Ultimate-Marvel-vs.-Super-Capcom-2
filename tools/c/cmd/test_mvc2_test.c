@@ -1,11 +1,12 @@
 /* test_mvc2_test: end-to-end check of the one way to test (docs/superpowers/specs/2026-12-24-one-way-to-test-design.md),
- * on files it writes itself in a scratch folder.
+ * on files it writes itself in a scratch folder; reach reads this checkout's sources as well.
  *
  *   test_mvc2_test [--report FILE] [SECTION ...]
  *
  * The sections (SECTIONS, at the end) are
  *   hash    the hash of a file, exact and as code (lib/code_hash.c)
  *   build   what a program was made from (lib/build_inputs.c), on small builds by the installed ninja and gcc
+ *   reach   which files are one character's own (lib/char_reach.c), on this checkout's sources and on a few made-up files
  * Those named run, in the table's order; none named runs all. A new section is a function and a row of the table.
  *
  * It ends with a report of two sections: results (the same every run: no check may name a scratch path or a time) and run
@@ -24,6 +25,7 @@
 #include <windows.h>
 
 #include "build_inputs.h"
+#include "char_reach.h"
 #include "code_hash.h"
 #include "netplay_test.h"
 #include "proc.h"
@@ -36,12 +38,14 @@ typedef struct {
     const char *section;
     char *name, *detail; /* detail may be NULL */
     bool ok;
+    bool note; /* not a check: a line of the results */
 } Check;
 
 typedef struct {
     const char *section; /* the one that runs */
     char *tmp;           /* the scratch folder */
     VEC(Check) checks;
+    double reach_time; /* how long it took to read this checkout's sources, in seconds */
 } Test;
 
 /* detail is printed under a check that failed; it may be NULL */
@@ -60,6 +64,12 @@ static void check(Test *t, bool ok, const char *detail, const char *fmt, ...)
     c.ok = ok;
     c.detail = detail && *detail ? util_xstrdup(detail) : NULL;
     VEC_PUSH(&t->checks, c);
+}
+
+static void note(Test *t, const char *a, const char *b)
+{
+    check(t, true, NULL, "%s: %s", a, b);
+    t->checks.v[t->checks.n - 1].note = true;
 }
 
 /* Writes a file; the path is UTF-8. */
@@ -693,6 +703,202 @@ static void section_build(Test *t)
     free(file);
 }
 
+/* ---- reach ---- */
+
+/* The shared character files of r, one after the other. */
+static char *shared_list(const CharReach *r)
+{
+    const char *path, *why;
+    StrBuf sb;
+    sb_init(&sb);
+    for (size_t i = 0; (path = char_reach_shared_file(r, i, &why)); i++) sb_printf(&sb, "%s%s", i ? " " : "", path);
+    return sb_take(&sb);
+}
+
+/* A made-up tree: a shared file, the list of calls, the port's edits and characters 05 and 07. */
+typedef struct {
+    const char *what;
+    const char *game, *calls, *edits, *own; /* own: src/pls07_00.c; NULL: calls and edits missing, own as in DEFAULT_OWN */
+    const char *want;                       /* the shared files, or a part of the error after a '!' */
+} Tree;
+
+static void tree(Test *t, const Tree *c)
+{
+    static const char DEFAULT_OWN[] = "void pls07_00_set( void )\n{\n}\n";
+    const char *const files[][2] = {
+        {"include/pl05_def.h", "#define PL05_GO()\tpls05_01_set( 1 )\n"},
+        {"ports/port/data/edits.tsv", c->edits ? c->edits : ""},
+        {"src/game.c", c->game},
+        {"src/pls05_01.c", "int pls05_01_tbl[2] ;\nvoid pls05_01_set( int a )\n{\n\tif( a ) pls05_02_set() ;\n}\n"},
+        {"src/pls05_02.c", "static void part( void ) { }\nvoid pls05_02_set( void )\n{\n\tpart() ;\n}\n"},
+        {"src/pls07_00.c", c->own ? c->own : DEFAULT_OWN},
+        {"tests/character_calls.txt", c->calls},
+    };
+    static const char *const FOLDERS[] = {"include", "ports", "ports/port", "ports/port/data", "src", "tests"};
+    char *root = np_join(t->tmp, "reach"), *err = NULL, *got = NULL;
+    BuildInput in[N(files)];
+    BuildInputs built = {0};
+    CharReach *r = NULL;
+    bool ok = make_dir(root);
+    memset(in, 0, sizeof in);
+    for (size_t i = 0; i < N(FOLDERS); i++) {
+        char *dir = np_join(root, FOLDERS[i]);
+        ok &= make_dir(dir);
+        free(dir);
+    }
+    built.v = in;
+    for (size_t i = 0; i < N(files); i++) {
+        char *path = np_join(root, files[i][0]);
+        if (files[i][1]) ok &= write_file(path, files[i][1], strlen(files[i][1]));
+        if (i + 1 < N(files)) in[built.n++].path = (char *)(uintptr_t)files[i][0];
+        free(path);
+    }
+    if (ok) r = char_reach_new(root, &built, &err);
+    if (r) got = shared_list(r);
+    if (c->want[0] == '!') check(t, err && strstr(err, c->want + 1), err ? err : got, "refused: %s", c->what);
+    else check(t, got && strcmp(got, c->want) == 0, err ? err : got, "%s: %s", *c->want ? "shared" : "not shared", c->what);
+    char_reach_free(r);
+    free(got);
+    free(err);
+    np_rmtree(root);
+    free(root);
+}
+
+/* The files git tracks here that a build of the game could read. */
+static BuildInputs tracked_sources(const char *root)
+{
+    const char *argv[] = {"git", "-C", root, "-c", "core.quotepath=off", "ls-files", "--", "src", "include", "ports/port"};
+    BuildInputs in = {0};
+    ProcResult res = {0};
+    VEC(BuildInput) v = {0};
+    if (!proc_run(argv, N(argv), NULL, &res, NULL, NULL)) return in;
+    for (char *p = res.code == 0 ? res.out : NULL, *eol; p && (eol = strchr(p, '\n')); p = eol + 1) {
+        BuildInput one = {0};
+        one.path = util_xstrndup(p, (size_t)(eol - p));
+        VEC_PUSH(&v, one);
+    }
+    proc_result_free(&res);
+    in.v = v.v;
+    in.n = v.n;
+    return in;
+}
+
+#define CALL_LINE "src/game.c\tgo\tpls05_01_set\t05\ttype == 5\n"
+
+static void section_reach(Test *t)
+{
+    static const struct {
+        const char *path;
+        int id;
+    } FAMILY[] = {
+        {"src/s_pl05.c", 0x05},      {"src/pls1e_00b.c", 0x1e},  {"src/shl2d_00.c", 0x2d},
+        {"include/pl05_def.h", 0x05}, {"include/shl0b_00.h", 0x0b}, {"ports/port/game/shl23_00_host.c", 0x23},
+        {"src/s_pl3a.c", 0x3a},      {"src/s_pl3b.c", -1},       {"src/set08_00.c", -1},
+        {"src/dm08_00.c", -1},       {"src/at03_ef0.c", -1},     {"src/s_play.c", -1},
+        {"src/pl_dmg.c", -1},        {"include/pl_def.h", -1},   {"src/s_pl0A.c", -1},
+    };
+    static const char *const SHARED[] = {"src/pl_dmg.c",   "src/pls38_02.c", "src/pls28_00.c",     "src/shl04_04.c",
+                                         "src/shl2c_03.c", "src/s_pl27.c",   "src/pls03_mirror.c", "src/s_pl03.c",
+                                         "src/no_such_file.c", "src/pls05_99.c"};
+    static const char *const OWN[] = {"src/s_pl05.c", "src/pls05_01.c", "src/s_pl1c.c", "src/s_pl2d.c", "src/pls19_00.c"};
+    static const struct {
+        int id, uses;
+        bool want;
+    } USES[] = {{0x1d, 0x1c, true}, {0x39, 0x07, true}, {0x3a, 0x10, true}, {0x2b, 0x2c, true}, {0x05, 0x05, true}, {0x05, 0x00, false}};
+    static const Tree TREES[] = {
+        {"a declaration", "extern void pls05_01_set( int a ) ;\nvoid go( void ) { extern int pls05_01_tbl[] ; }\n", NULL, NULL, NULL, ""},
+        {"a call that is not listed, and what the called file calls", "void go( void ) { pls05_01_set( 1 ) ; }\n", NULL, NULL, NULL,
+         "src/pls05_01.c src/pls05_02.c"},
+        {"a listed call", "void go( int type )\n{\n\tif( type == 5 ) pls05_01_set( 1 ) ;\n}\n", CALL_LINE, NULL, NULL, ""},
+        {"a second call in a function with one listed",
+         "void go( int type )\n{\n\tif( type == 5 ) pls05_01_set( 1 ) ;\n\tpls05_01_set( 2 ) ;\n}\n", CALL_LINE, NULL, NULL,
+         "src/pls05_01.c src/pls05_02.c"},
+        {"the same call in another function",
+         "void go( int type ) { if( type == 5 ) pls05_01_set( 1 ) ; }\nvoid come( int type ) { if( type == 5 ) pls05_01_set( 1 ) ; }\n",
+         CALL_LINE, NULL, NULL, "src/pls05_01.c src/pls05_02.c"},
+        {"a table", "void ( *tbl[] )( void ) = { pls07_00_set } ;\n", NULL, NULL, NULL, "src/pls07_00.c"},
+        {"an address", "void ( *at )( void ) = pls07_00_set ;\n", NULL, NULL, NULL, "src/pls07_00.c"},
+        {"a variable", "int go( void ) { return pls05_01_tbl[0] ; }\n", NULL, NULL, NULL, "src/pls05_01.c src/pls05_02.c"},
+        {"another name for a function", "void go( void ) { extern void it( void ) __asm__( \"_pls07_00_set\" ) ; it() ; }\n", NULL, NULL, NULL,
+         "src/pls07_00.c"},
+        {"a call after a comment mark inside a string", "void go( void ) { f( \"/*\" ) ; pls07_00_set() ; }\n/* */\n", NULL, NULL, NULL,
+         "src/pls07_00.c"},
+        {"a call in a comment", "/* pls07_00_set() ; */\nvoid go( void ) { } // pls07_00_set() ;\n", NULL, NULL, NULL, ""},
+        {"a name pasted together", "#define GO( n )\tpls07_##n##_set()\nvoid go( void ) { GO( 00 ) ; }\n", NULL, NULL, NULL,
+         "src/pls07_00.c"},
+        {"a name pasted by a macro given to a macro",
+         "#define GO( n )\tpls07_##n##_set() ;\n#define ALL( F )\tF( 00 ) F( 01 )\nvoid go( void ) { ALL( GO ) }\n", NULL, NULL, NULL,
+         "src/pls07_00.c"},
+        {"a name that a macro given to a macro could make and does not",
+         "#define GO( n )\tpls07_##n##_set() ;\n#define ALL( F )\tF( 01 )\nvoid go( void ) { ALL( GO ) }\n", NULL, NULL, NULL, ""},
+        {"a header, not what its macros could call", "#include \"pl05_def.h\"\n", NULL, NULL, NULL, "include/pl05_def.h"},
+        {"a call by a header's macro", "#include \"pl05_def.h\"\nvoid go( void ) { PL05_GO() ; }\n", NULL, NULL, NULL,
+         "include/pl05_def.h src/pls05_01.c src/pls05_02.c"},
+        {"a call in an #else", "#if A\nvoid go( int a ) {\n#else\nvoid go( void ) {\n\tpls07_00_set() ;\n#endif\n}\n", NULL, NULL, NULL,
+         "src/pls07_00.c"},
+        {"a call in a file whose braces do not add up", "#if A\n}\n#endif\nvoid go( void ) { }\n}\nvoid come( void ) { pls07_00_set() ; }\n",
+         NULL, NULL, NULL, "src/pls07_00.c"},
+        {"a call that an edit of the port adds", "void go( void )\n{\n\tstop() ;\n}\n", NULL,
+         "game\tgo\tstop() ;\tstop() ; pls07_00_set() ;\t1\n", NULL, "src/pls07_00.c"},
+        {"an edit of the port that keeps a listed call", "void go( int type )\n{\n\tif( type == 5 ) pls05_01_set( 1 ) ;\n}\n", CALL_LINE,
+         "game\tgo\tpls05_01_set( 1 ) ;\tpls05_01_set( 2 ) ;\t1\n", NULL, ""},
+        {"a file that defines things by a macro", "void go( void ) { }\n", NULL, NULL, "MAKE( 00 )\n", "src/pls07_00.c"},
+        {"a file whose braces do not add up", "void go( void ) { }\n", NULL, NULL, "void pls07_00_set( void ) { {\n}\n", "src/pls07_00.c"},
+        {"a listed call without its guard", "void go( int type )\n{\n\tpls05_01_set( 1 ) ;\n}\n", CALL_LINE, NULL, NULL,
+         "!character_calls.txt:1: its guard no longer"},
+        {"a listed call whose guard comes after it", "void go( int type )\n{\n\tpls05_01_set( 1 ) ;\n\tif( type == 5 ) stop() ;\n}\n",
+         CALL_LINE, NULL, NULL, "!character_calls.txt:1: its guard no longer"},
+        {"a listed call that is gone", "void go( int type ) { }\n", "# calls\n\n" CALL_LINE, NULL, NULL,
+         "!character_calls.txt:3: this call is no longer"},
+        {"a line for another character", "void go( int type ) { if( type == 5 ) pls05_01_set( 1 ) ; }\n",
+         "src/game.c\tgo\tpls05_01_set\t07\ttype == 5\n", NULL, NULL, "!character_calls.txt:1: its characters"},
+        {"a line that lacks a field", "void go( void ) { }\n", "src/game.c\tgo\tpls05_01_set\t05\n", NULL, NULL,
+         "!character_calls.txt:1: not five"},
+    };
+    char *root = np_repo_root(), *err = NULL;
+    BuildInputs in = tracked_sources(root);
+    double t0;
+    CharReach *r;
+
+    for (size_t i = 0; i < N(FAMILY); i++) {
+        int id = char_reach_family(FAMILY[i].path);
+        if (FAMILY[i].id < 0) check(t, id == -1, NULL, "no character's by its name: %s", FAMILY[i].path);
+        else check(t, id == FAMILY[i].id, NULL, "a file of %02x by its name: %s", FAMILY[i].id, FAMILY[i].path);
+    }
+    for (size_t i = 0; i < N(TREES); i++) tree(t, &TREES[i]);
+
+    t0 = np_time();
+    r = char_reach_new(root, &in, &err);
+    t->reach_time = np_time() - t0;
+    check(t, r && in.n > 1000, err, "this checkout: its sources and tests/character_calls.txt are read");
+    if (r && in.n > 1000) {
+        const char *path, *why;
+        for (size_t i = 0; i < N(SHARED); i++) check(t, char_reach_shared(r, SHARED[i]), NULL, "shared: %s", SHARED[i]);
+        for (size_t i = 0; i < N(OWN); i++) check(t, !char_reach_shared(r, OWN[i]), NULL, "one character's: %s", OWN[i]);
+        for (size_t i = 0; i < N(USES); i++) {
+            bool out[CHAR_REACH_CHARS];
+            char_reach_chars(r, USES[i].id, out);
+            check(t, out[USES[i].uses] == USES[i].want, NULL, "%02x %s files of %02x", USES[i].id,
+                  USES[i].want ? "uses" : "does not use", USES[i].uses);
+        }
+        for (size_t i = 0; (path = char_reach_shared_file(r, i, &why)); i++) note(t, path, why);
+        for (int c = 0; c < CHAR_REACH_CHARS; c++) {
+            bool out[CHAR_REACH_CHARS];
+            char_reach_chars(r, c, out);
+            for (int o = 0; o < CHAR_REACH_CHARS; o++) {
+                char a[8], b[8];
+                snprintf(a, sizeof a, "%02x", (unsigned)c & 0xff);
+                snprintf(b, sizeof b, "%02x", (unsigned)o & 0xff);
+                if (o != c && out[o]) note(t, a, b);
+            }
+        }
+    }
+    char_reach_free(r);
+    build_inputs_free(&in);
+    free(err);
+    free(root);
+}
+
 /* ---- the program ---- */
 
 static const struct {
@@ -701,6 +907,7 @@ static const struct {
 } SECTIONS[] = {
     {"hash", section_hash},
     {"build", section_build},
+    {"reach", section_reach},
 };
 
 static int usage(const char *problem, const char *arg)
@@ -762,7 +969,8 @@ int main(int argc, char **argv)
         const Check *c = &t.checks.v[i];
         if (c->section != heading) fprintf(f, "\n### %s\n\n", c->section);
         heading = c->section;
-        fprintf(f, "[%s] %s\n", c->ok ? "PASS" : "FAIL", c->name);
+        if (c->note) fprintf(f, "- %s\n", c->name);
+        else fprintf(f, "[%s] %s\n", c->ok ? "PASS" : "FAIL", c->name);
         if (!c->ok && c->detail) fprintf(f, "       %s\n", c->detail);
     }
     vpath = np_join(repo, "VERSION");
@@ -770,6 +978,7 @@ int main(int argc, char **argv)
     if (version) version[strcspn(version, "\r\n")] = '\0';
     fprintf(f, "\n## Run metadata\n\nstarted (UTC): %s\nended (UTC): %s\nduration: %.1f s\nmod version: %s\nscratch folder: %s\n",
             start, end, np_time() - t0, version ? version : "?", t.tmp);
+    if (t.reach_time > 0) fprintf(f, "reading this checkout's sources: %.2f s\n", t.reach_time);
     if (report) fclose(f);
     if (failed) fprintf(stderr, "test_mvc2_test: %zu check(s) failed\n", failed);
 

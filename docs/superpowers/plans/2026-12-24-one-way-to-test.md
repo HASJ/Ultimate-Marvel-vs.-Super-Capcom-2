@@ -133,7 +133,7 @@ void build_inputs_free(BuildInputs *in);
 **Files:** Create `tools/c/lib/char_reach.c`, `char_reach.h`, `tests/character_calls.txt`.
 
 **Interfaces:**
-- Consumes: `csrc_parse_functions` (`lib/csrc.h`).
+- Consumes: `BuildInputs` (Task 2). It has a reader of its own: `csrc_strip_comments` does not know strings, and the build's edit tables (`ports/port/data/board_reads.tsv`) make references too (`2b` uses `2c`).
 - Produces:
 ```c
 int char_reach_family(const char *repo_path);     /* the character of a file by its name, or -1 */
@@ -144,7 +144,7 @@ void char_reach_chars(const CharReach *r, int char_id, bool out[59]);   /* the c
 void char_reach_free(CharReach *r);
 ```
 
-- [ ] **Step 1: Add the section `reach`,** on the real sources:
+- [x] **Step 1: Add the section `reach`,** on the real sources:
 
 ```c
 family("src/s_pl05.c", 0x05); family("src/pls1e_00b.c", 0x1e); family("src/shl2d_00.c", 0x2d);
@@ -156,11 +156,11 @@ not_shared("src/s_pl05.c"); not_shared("src/pls05_01.c");
 reaches(0x1d, 0x1c); reaches(0x39, 0x07); reaches(0x3a, 0x10); not_reaches(0x05, 0x00);
 ```
   And on a made-up tree: a new call from a shared file into `src/pls05_01.c` that is not in `character_calls.txt` makes that file shared.
-- [ ] **Step 2: Run it.** Expected: FAIL to build.
-- [ ] **Step 3: Implement.** Families: `src/s_plXX.c`, `src/plsXX_*`, `src/shlXX_*`, `include/plXX_*`, `include/shlXX_*`, `ports/port/game/shlXX_*`, XX from `00` to `3a`. A character's file is shared when a shared file names one of its functions or variables in a call that `character_calls.txt` does not list, when a shared file includes it (20 headers today), or when a shared character file names it. Names come from the definitions, never from a prefix: `pl04_voice_req` and its like are defined in `src/sound.c`.
-- [ ] **Step 4: Fill `tests/character_calls.txt`,** one line per call: caller file, caller function, callee, and what guards it. The reviewed ones: `pl_work_init` and `pl_char_init` (`src/pl_sub.c`), `sel_tbl_set` (`src/sel_label.c`, whose names are pasted together by a macro, so its line names them all), `pl_appear_move`, `pl_color_set`, `sp_ok_common_ck`, `fly_start3_init`, `abyss_damage`, `hit_box_ck` for `pl2d_ray_hit`, and `dc_training_set_char_state` with the two Morrigan calls of `src/dc/training_api.c`. Read each in the source before listing it.
-- [ ] **Step 5: Run again.** Expected: PASS, and the report lists every shared character file with the reason.
-- [ ] **Step 6: Docs and commit** (`feat: the tools know which files belong to one character`).
+- [-] **Step 2: Run it.** Expected: FAIL to build. (Not run: test and module were written together.)
+- [x] **Step 3: Implement.** Families: `src/s_plXX.c`, `src/plsXX_*`, `src/shlXX_*`, `include/plXX_*`, `include/shlXX_*`, `ports/port/game/shlXX_*`, XX from `00` to `3a`. A character's file is shared when a shared file names one of its functions or variables in a call that `character_calls.txt` does not list, when a shared file includes it (20 headers today), or when a shared character file names it. Names come from the definitions, never from a prefix: `pl04_voice_req` and its like are defined in `src/sound.c`.
+- [x] **Step 4: Fill `tests/character_calls.txt`,** one line per call: caller file, caller function, callee, and what guards it. The reviewed ones: `pl_work_init` and `pl_char_init` (`src/pl_sub.c`), `sel_tbl_set` (`src/sel_label.c`, whose names are pasted together by a macro, so its line names them all), `pl_appear_move`, `pl_color_set`, `sp_ok_common_ck`, `fly_start3_init`, `abyss_damage`, `hit_box_ck` for `pl2d_ray_hit`, and `dc_training_set_char_state` (`src/dc/training_api.c`). Its two Morrigan calls are not listed: their test for Morrigan lies in her own file. Each line holds its guard's text; a line whose call or guard is gone is an error.
+- [x] **Step 5: Run again.** Expected: PASS, and the report lists every shared character file with the reason.
+- [x] **Step 6: Docs and commit** (`feat: the tools know which files belong to one character`).
 
 ### Task 4: The registry, the inputs, the store, and `run`, `need`, `show`
 

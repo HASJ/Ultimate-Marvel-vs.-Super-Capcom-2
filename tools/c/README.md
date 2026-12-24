@@ -98,6 +98,7 @@ A module's text goes in its page, and this README stays the index: a new module 
 - [sha256](docs/lib/sha256.md): SHA-256 of a buffer, a stream and a file
 - [code_hash](docs/lib/code_hash.md): The content hash of a file, exact or as code (comments and blanks reduced)
 - [build_inputs](docs/lib/build_inputs.md): What a finished build read: every file with its hash, the compiler and its options
+- [char_reach](docs/lib/char_reach.md): Which source files are one character's own, and which can run in anybody's match
 - [proc](docs/lib/proc.md): Hidden child processes: run to the end, or started and waited for later (`proc_spawn`, `proc_wait`)
 - [backup_git](docs/lib/backup_git.md): The editor's backups (`BackupManager`), its git helper (`GitManager`) and `rebuild_pc_port`
 - [field_bits](docs/lib/field_bits.md): The bit helpers of the editor's form handlers
