@@ -7,6 +7,7 @@
  *   hash    the hash of a file, exact and as code (lib/code_hash.c)
  *   build   what a program was made from (lib/build_inputs.c), on small builds by the installed ninja and gcc
  *   reach   which files are one character's own (lib/char_reach.c), on this checkout's sources and on a few made-up files
+ *   stand   the registry, the store, and need, run and show of mvc2_test.exe beside this program, on a made-up repository
  * Those named run, in the table's order; none named runs all. A new section is a function and a row of the table.
  *
  * It ends with a report of two sections: results (the same every run: no check may name a scratch path or a time) and run
@@ -16,6 +17,7 @@
  *   test_mvc2_test --gen IN OUT [FOLDER]       a generator that leaves OUT alone when it holds its text already
  *   test_mvc2_test --cc FOLDER gcc ARG ...     a compiler that takes long
  *   test_mvc2_test --configure [FOLDER]        the configure: writes build.ninja again
+ *   test_mvc2_test --hold FOLDER               the script of a test that takes long
  * With a FOLDER they stop after reading until the test has saved a file: they make FOLDER/read, wait for FOLDER/saved. */
 #include <stdarg.h>
 #include <stdio.h>
@@ -28,8 +30,10 @@
 #include "char_reach.h"
 #include "code_hash.h"
 #include "netplay_test.h"
+#include "pl_dat_build.h"
 #include "proc.h"
 #include "sha256.h"
+#include "test_files.h"
 #include "util.h"
 
 #define N(a) (sizeof(a) / sizeof((a)[0]))
@@ -255,6 +259,13 @@ static bool is_there(const char *path)
     return there;
 }
 
+static void remove_file(const char *path)
+{
+    wchar_t *w = wide(path);
+    DeleteFileW(w);
+    free(w);
+}
+
 /* Waits for a file, 60 s at most. */
 static bool wait_for(const char *path)
 {
@@ -308,6 +319,7 @@ static int stand_in(int argc, char **argv)
         free(text);
         return ok ? 0 : 1;
     }
+    if (strcmp(argv[1], "--hold") == 0 && argc == 3) return let_the_test_save(argv[2]) ? 0 : 1;
     if (strcmp(argv[1], "--version") == 0) {
         puts("test_mvc2_test, a compiler that takes long");
         return 0;
@@ -899,6 +911,628 @@ static void section_reach(Test *t)
     free(root);
 }
 
+/* ---- stand ---- */
+
+/* A made-up repository with its own registry, builds and store. Its folder has a blank and an accented letter. The
+ * commands of its tests are small scripts that add a line to a file of COUNTS each time they run. */
+typedef struct {
+    Test *t;
+    char *base, *root, *store, *counts, *hold; /* hold: where the script of the test "hold" waits */
+    char *exe, *self;                          /* mvc2_test.exe and this program */
+    unsigned char *data;                       /* an installed PL05_DAT.BIN that is current */
+    size_t ndata;
+    bool own_store; /* MVC2_TEST_STORE is set for the program */
+} World;
+
+#define REGISTRY(name, when, run, more) \
+    {"tests/registry/" name ".txt", "name " name "\nasks Does " name " work?   # a comment\nkind check\nwhen " when "\nrun " run "\n" more}
+
+static const char GAME_C[] = "/* the game */\nint go(void) { return 1; }\n";
+static const char *const WORLD[][2] = {
+    {"VERSION", "v1\n"},
+    {".gitignore", "/ports/build-dist/\n/tools/c/build/\n"},
+    {"README", "a repository\n"},
+    {"src/game.c", GAME_C},
+    {"src/pls05_01.c", "void pls05_01_set( void )\n{\n}\n"},
+    {"tools/toy.c", "int toy(void) { return 1; }\n"},
+    {"tests/in_x.txt", "x\n"},
+    {"tests/in_y.txt", "y\n"},
+    {"tests/in_bad.txt", "bad\n"},
+    {"tests/in_self.txt", "self\n"},
+    {"tests/in_hold.txt", "hold\n"},
+    {"tests/in_locked.txt", "locked\n"},
+    {"tests/a.cmd", "@echo off\r\necho run>>\"%UMVSC2_COUNTS%\\a_%1\"\r\necho part %1>\"%~2\\rows.txt\"\r\nexit /b 0\r\n"},
+    {"tests/count.cmd", "@echo off\r\necho run>>\"%UMVSC2_COUNTS%\\%1\"\r\necho the answer of %1\r\nexit /b %2\r\n"},
+    {"tests/self.cmd", "@echo off\r\necho run>>\"%UMVSC2_COUNTS%\\self\"\r\necho more>>tests\\in_self.txt\r\nexit /b 0\r\n"},
+    {"tests/env.cmd", "@echo off\r\necho run>>\"%UMVSC2_COUNTS%\\env\"\r\nset MVC2_>\"%~1\\env.txt\"\r\nexit /b 0\r\n"},
+    {"tests/notrun.cmd", "@echo off\r\necho run>>\"%UMVSC2_COUNTS%\\notrun\"\r\necho no disc>\"%~1\\not-run\"\r\nexit /b 0\r\n"},
+    {"tests/hold.cmd", "@echo off\r\necho run>>\"%UMVSC2_COUNTS%\\hold\"\r\n\"%UMVSC2_SELF%\" --hold \"%UMVSC2_HOLD%\"\r\n"},
+    REGISTRY("a", "change", "tests/a.cmd {part} {out}", "parts x y\nreads file:tests/in_{part}.txt\nlimit 10 s for all parts\n"),
+    REGISTRY("bad", "change", "cmd /c tests\\count.cmd bad 1", "reads file:tests/in_bad.txt\n"),
+    REGISTRY("dist", "change", "tests/count.cmd dist 0", "reads dist:movelists/new.ml\n"),
+    REGISTRY("exact", "change", "tests/count.cmd exact 0", "reads file:src/game.c\n"),
+    REGISTRY("game", "change", "tests/count.cmd game 0", "reads game:shared\nreads game:char/05\n"),
+    REGISTRY("tool", "change", "tests/count.cmd tool 0", "reads tool:toy\n"),
+    REGISTRY("everything", "merge", "tests/count.cmd everything 0", ""),
+    REGISTRY("crash", "release", "tests/count.cmd crash 7", "reads file:README\n"),
+    REGISTRY("env", "release", "tests/env.cmd {out}", "reads file:README\n"),
+    REGISTRY("hold", "release", "tests/hold.cmd", "reads file:tests/in_hold.txt\n"),
+    REGISTRY("locked", "change", "tests/count.cmd locked 0", "reads file:tests/in_locked.txt\n"),
+    REGISTRY("nothing", "release", "umvsc2_no_such_program", "reads file:README\n"),
+    REGISTRY("notrun", "release", "tests/notrun.cmd {out}", "reads file:README\n"),
+    REGISTRY("paint", "release", "tests/count.cmd paint 0", "reads dist:paintings/PL05.PNT\n"),
+    REGISTRY("self", "release", "tests/self.cmd", "reads file:tests/in_self.txt\n"),
+    REGISTRY("team", "release", "tests/count.cmd team 0", "team 05 with 05 against 05\nreads game:team\n"),
+};
+/* The real sources of one character's data, so that its installed file can be compared with them. */
+static const char *const DATA_FILES[] = {"data/char_05.c", "data/frame_box05.c", "data/hit_05.c", "data/hit_dt05.c",
+                                         "include/pl05_def.h"};
+
+/* Writes a file below a folder of the made-up world, its folders too. */
+static bool put_bytes(const char *root, const char *name, const void *data, size_t n)
+{
+    char *path = np_join(root, name), *dir;
+    bool ok;
+    for (char *p = path; *p; p++)
+        if (*p == '/') *p = '\\';
+    dir = np_parent(path);
+    ok = test_files_mkdirs(dir) && write_file(path, data, n);
+    free(dir);
+    free(path);
+    return ok;
+}
+
+static bool put_text(const char *root, const char *name, const char *text)
+{
+    return put_bytes(root, name, text, strlen(text));
+}
+
+/* The made-up "build": lists the sources as they are and installs programs. unsure: a source marked as changed meanwhile. */
+static bool install(const World *w, const char *root, const char *unsure)
+{
+    static const char *const SOURCES[] = {"include/pl05_def.h", "src/fresh.c", "src/game.c", "src/pls05_01.c"};
+    static const char EXE[] = "the game", DLL[] = "the patch", TOY[] = "the tool";
+    BuildInput v[N(SOURCES)], x[2], toy, toy_exe;
+    BuildInputs in = {.v = v, .n = N(SOURCES), .programs = x, .nprograms = 2, .patch_id = "p-1"};
+    BuildInputs tool = {.v = &toy, .n = 1, .programs = &toy_exe, .nprograms = 1};
+    char *path;
+    bool ok = true;
+    memset(v, 0, sizeof v);
+    memset(x, 0, sizeof x);
+    memset(&toy, 0, sizeof toy);
+    memset(&toy_exe, 0, sizeof toy_exe);
+    for (size_t i = 0; i < N(SOURCES); i++) {
+        v[i].path = (char *)(uintptr_t)SOURCES[i];
+        v[i].unsure = unsure && strcmp(unsure, SOURCES[i]) == 0;
+        path = np_join(root, SOURCES[i]);
+        ok &= code_hash_file(path, CODE_HASH_CODE, v[i].hex);
+        free(path);
+    }
+    x[0].path = (char *)(uintptr_t)"dc_game.dll";
+    x[1].path = (char *)(uintptr_t)"mvc2dc.exe";
+    toy.path = (char *)(uintptr_t)"tools/toy.c";
+    toy_exe.path = (char *)(uintptr_t)"toy.exe";
+    sha256_hex_of(DLL, strlen(DLL), x[0].hex);
+    sha256_hex_of(EXE, strlen(EXE), x[1].hex);
+    sha256_hex_of(TOY, strlen(TOY), toy_exe.hex);
+    sha256_hex_of("options", 7, in.options);
+    sha256_hex_of("options", 7, tool.options);
+    path = np_join(root, "tools/toy.c");
+    ok &= code_hash_file(path, CODE_HASH_CODE, toy.hex);
+    free(path);
+    ok &= put_text(root, "ports/build-dist/mvc2dc.exe", EXE) && put_text(root, "ports/build-dist/patches/p-1/dc_game.dll", DLL) &&
+          put_text(root, "ports/build-dist/SDL3.dll", "SDL") && put_text(root, "ports/build-dist/disc/1ST_READ.BIN", "disc") &&
+          put_bytes(root, "ports/build-dist/disc/PL05_DAT.BIN", w->data, w->ndata) &&
+          put_text(root, "tools/c/build/toy.exe", TOY) && put_text(root, "tools/c/build/build_inputs/none", "");
+    path = np_join(root, "ports\\build-dist\\build_inputs.txt");
+    ok &= build_inputs_write(path, &in);
+    free(path);
+    path = np_join(root, "tools\\c\\build\\build_inputs\\toy.txt");
+    ok &= build_inputs_write(path, &tool);
+    free(path);
+    return ok;
+}
+
+/* git in the made-up repository, and only there: nothing leads it to another one, and the user's settings and hooks do
+ * not count. */
+static bool world_git(const World *w, const char *const *args, size_t n)
+{
+    static const char *const SETTINGS[] = {"-c", "user.name=test", "-c", "user.email=test@localhost", "-c",
+                                           "commit.gpgsign=false", "-c", "core.hooksPath=NUL", "-c", "core.autocrlf=false"};
+    const char *argv[32] = {"git", "-C", w->root};
+    StrList env = proc_env_current();
+    ProcOptions opt = {.timeout_ms = 60000};
+    ProcResult r = {0};
+    size_t k = 3;
+    bool ok;
+    for (size_t i = 0; i < env.n;) {
+        char *name = util_xstrndup(env.v[i], strcspn(env.v[i] + 1, "=") + 1);
+        if (util_startswith(name, "GIT_")) proc_env_remove(&env, name);
+        else i++;
+        free(name);
+    }
+    proc_env_set(&env, "GIT_CONFIG_GLOBAL", "NUL");
+    proc_env_set(&env, "GIT_CONFIG_NOSYSTEM", "1");
+    proc_env_set(&env, "GIT_CEILING_DIRECTORIES", w->base);
+    for (size_t i = 0; i < N(SETTINGS); i++) argv[k++] = SETTINGS[i];
+    for (size_t i = 0; i < n; i++) argv[k++] = args[i];
+    opt.env = (const char *const *)env.v;
+    opt.nenv = env.n;
+    ok = proc_run(argv, k, &opt, &r, NULL, NULL) && r.code == 0;
+    if (!ok && r.err) fprintf(stderr, "git %s: %s\n", args[0], r.err);
+    proc_result_free(&r);
+    strlist_free(&env);
+    return ok;
+}
+
+static bool world_make(World *w, Test *t)
+{
+    static const char *const INIT[] = {"init", "-q", "--template=", "."}, *const ADD[] = {"add", "-A"};
+    static const char *const COMMIT[] = {"commit", "-q", "-m", "one"};
+    char *repo = np_repo_root(), *mine, *dir, *git;
+    wchar_t self[4096];
+    bool ok;
+    memset(w, 0, sizeof *w);
+    w->t = t;
+    w->base = np_join(t->tmp, "caf\xC3\xA9 menu");
+    w->root = np_join(w->base, "main r\xC3\xA9po");
+    w->store = np_join(w->base, "the store");
+    w->counts = np_join(w->base, "counts");
+    w->hold = np_join(t->tmp, "hold");
+    w->own_store = true;
+    GetModuleFileNameW(NULL, self, N(self));
+    w->self = test_files_utf8(self);
+    dir = np_parent(w->self);
+    w->exe = np_join(dir, "mvc2_test.exe");
+    free(dir);
+    ok = test_files_mkdirs(w->root) && test_files_mkdirs(w->counts) && test_files_mkdirs(w->hold);
+    for (size_t i = 0; i < N(WORLD); i++) ok &= put_text(w->root, WORLD[i][0], WORLD[i][1]);
+    for (size_t i = 0; i < N(DATA_FILES); i++) {
+        size_t n = 0;
+        unsigned char *b;
+        mine = np_join(repo, DATA_FILES[i]);
+        b = util_read_bytes_utf8(mine, &n);
+        ok &= b && put_bytes(w->root, DATA_FILES[i], b, n);
+        free(b);
+        free(mine);
+    }
+    { /* a data file of 16 parts, and what data/ makes of it */
+        unsigned char raw[64 + 16 * 32];
+        char *dat = np_join(t->tmp, "PL05_DAT.BIN"), why[512] = "";
+        PlDatBuild b = {0};
+        memset(raw, 0x11, sizeof raw);
+        for (unsigned i = 0; i < 16; i++) {
+            unsigned at = 64 + 32 * i;
+            for (unsigned k = 0; k < 4; k++) raw[4 * i + k] = (unsigned char)(at >> (8 * k));
+        }
+        ok &= write_file(dat, raw, sizeof raw) && pl_dat_build_char(repo, 5, dat, &b, why, sizeof why);
+        if (*why) fprintf(stderr, "%s\n", why);
+        w->data = b.file;
+        w->ndata = b.file_len;
+        b.file = NULL;
+        pl_dat_build_free(&b);
+        free(dat);
+    }
+    free(repo);
+    ok = ok && world_git(w, INIT, N(INIT));
+    git = np_join(w->root, ".git");
+    ok = ok && is_there(git) && world_git(w, ADD, N(ADD)) && world_git(w, COMMIT, N(COMMIT));
+    free(git);
+    return ok && put_text(w->root, "src/fresh.c", "int fresh(void) { return 1; }\n") && install(w, w->root, NULL);
+}
+
+static void world_free(World *w)
+{
+    free(w->base);
+    free(w->root);
+    free(w->store);
+    free(w->counts);
+    free(w->hold);
+    free(w->exe);
+    free(w->self);
+    free(w->data);
+}
+
+static StrList world_env(const World *w)
+{
+    StrList env = proc_env_current();
+    proc_env_remove(&env, "MVC2_TEST_STORE");
+    if (w->own_store) proc_env_set(&env, "MVC2_TEST_STORE", w->store);
+    proc_env_set(&env, "MVC2_MEASURE_P2", "01,02,03"); /* what a caller may have left */
+    proc_env_set(&env, "UMVSC2_COUNTS", w->counts);
+    proc_env_set(&env, "UMVSC2_HOLD", w->hold);
+    proc_env_set(&env, "UMVSC2_SELF", w->self);
+    return env;
+}
+
+/* How often a script ran. */
+static size_t count_of(const World *w, const char *name)
+{
+    char *path = np_join(w->counts, name), *text = test_files_read_text(path);
+    size_t n = text ? util_count(text, "run\n") : 0;
+    free(path);
+    free(text);
+    return n;
+}
+
+static size_t records_of(const World *w, const char *test)
+{
+    char *dir = np_join(w->store, test);
+    StrList l = np_rglob(dir, "report.md");
+    size_t n = l.n;
+    strlist_free(&l);
+    free(dir);
+    return n;
+}
+
+/* mvc2_test --root ROOT with a line of arguments. The code, and the output (both streams) in *out. */
+static int ask_with(const World *w, const char *root, const char *line, char **out,
+                    void (*on_output)(void *, int, const char *, size_t), void *ctx)
+{
+    StrList words = util_py_split_ws(line), env = world_env(w);
+    const char *argv[16] = {w->exe, "--root", root};
+    ProcOptions opt = {.env = (const char *const *)env.v, .nenv = env.n, .timeout_ms = 120000, .kill_tree_on_close = true};
+    ProcResult r = {0};
+    char *err = NULL;
+    int code = -1;
+    for (size_t i = 0; i < words.n; i++) argv[3 + i] = words.v[i];
+    opt.on_output = on_output;
+    opt.output_ctx = ctx;
+    if (proc_run(argv, 3 + words.n, &opt, &r, &err, NULL)) {
+        code = r.code;
+        *out = np_fmt("exit %d\n%s%s", code, r.out, r.err);
+        proc_result_free(&r);
+    } else {
+        *out = np_fmt("%s", err ? err : "?");
+    }
+    free(err);
+    strlist_free(&words);
+    strlist_free(&env);
+    return code;
+}
+
+/* Asks, and checks the exit code, the texts that the answer must have (parts after a '|') and, when script is not NULL,
+ * how often that script has run by now. */
+static void expect_in(const World *w, const char *root, const char *what, const char *line, int code, const char *has,
+                      const char *script, size_t runs)
+{
+    char *out = NULL, *detail;
+    StrList texts = util_py_split(has, "|");
+    int got = ask_with(w, root, line, &out, NULL, NULL);
+    bool ok = got == code;
+    for (size_t i = 0; i < texts.n; i++) ok &= strstr(out, texts.v[i]) != NULL;
+    if (script) ok &= count_of(w, script) == runs;
+    detail = np_fmt("%s wants exit %d, \"%s\"%s%s; got %s; the script ran %zu time(s)", line, code, has, script ? ", runs of " : "",
+                    script ? script : "", out, script ? count_of(w, script) : (size_t)0);
+    check(w->t, ok, detail, "%s", what);
+    free(detail);
+    free(out);
+    strlist_free(&texts);
+}
+
+static void expect(const World *w, const char *what, const char *line, int code, const char *has, const char *script, size_t runs)
+{
+    expect_in(w, w->root, what, line, code, has, script, runs);
+}
+
+/* A run started beside this program; its answer is its exit code. */
+static bool begin(const World *w, const char *line, ProcChild *ch)
+{
+    StrList words = util_py_split_ws(line), env = world_env(w);
+    const char *argv[16] = {w->exe, "--root", w->root};
+    ProcSpawnOptions opt = {.env = (const char *const *)env.v, .nenv = env.n, .creation_flags = CREATE_NO_WINDOW,
+                            .show_window = -1, .std_nul = true};
+    bool ok;
+    for (size_t i = 0; i < words.n; i++) argv[3 + i] = words.v[i];
+    ok = proc_spawn(argv, 3 + words.n, &opt, ch, NULL, NULL);
+    strlist_free(&words);
+    strlist_free(&env);
+    return ok;
+}
+
+/* What the test does when the second of two runs says that it waits for the first. */
+typedef struct {
+    const World *w;
+    ProcChild *first;
+    bool kill, waited;
+    StrBuf seen;
+} Second;
+
+static void second_said(void *ctx, int stream, const char *data, size_t n)
+{
+    Second *s = ctx;
+    char *saved;
+    if (stream != 1 || s->waited) return;
+    sb_putn(&s->seen, data, n);
+    if (!strstr(s->seen.s, "waiting for its result")) return;
+    s->waited = true;
+    if (s->kill) {
+        proc_kill(s->first);
+        proc_wait(s->first, 60000);
+    }
+    saved = np_join(s->w->hold, "saved"); /* the script may go on */
+    write_file(saved, "", 0);
+    free(saved);
+}
+
+static void two_at_once(const World *w, bool kill, size_t runs_before)
+{
+    char *mark = np_join(w->hold, "read"), *saved = np_join(w->hold, "saved"), *out = NULL, *detail;
+    wchar_t *a = wide(mark), *b = wide(saved);
+    ProcChild first = {0};
+    Second s = {.w = w, .first = &first, .kill = kill};
+    int code = -1;
+    bool ok;
+    size_t runs = runs_before + (kill ? 2 : 1), records = records_of(w, "hold");
+    DeleteFileW(a);
+    DeleteFileW(b);
+    sb_init(&s.seen);
+    ok = begin(w, "run hold", &first) && wait_for(mark);
+    if (ok) code = ask_with(w, w->root, "run hold", &out, second_said, &s);
+    ok = proc_wait(&first, 60000) && ok;
+    detail = np_fmt("the first ended with %d, the second with %d (%s), %zu run(s), %zu new record(s): %s", first.code, code,
+                    s.waited ? "it waited" : "it did not wait", count_of(w, "hold") - runs_before, records_of(w, "hold") - records,
+                    out ? out : "");
+    check(w->t, ok && s.waited && code == 0 && (kill || first.code == 0) && count_of(w, "hold") == runs &&
+                    records_of(w, "hold") == records + 1,
+          detail, kill ? "two at once, the first is killed: the second runs it, one record"
+                       : "two at once: it runs once, the second waits and gets the result, one record");
+    proc_close(&first);
+    free(detail);
+    free(out);
+    free(mark);
+    free(saved);
+    free(a);
+    free(b);
+    sb_free(&s.seen);
+}
+
+/* The text of a file that the runs of a test recorded; the first one found. Malloc'ed or NULL. */
+static char *recorded(const World *w, const char *test, const char *name)
+{
+    char *dir = np_join(w->store, test), *text = NULL;
+    StrList l = np_rglob(dir, name);
+    if (l.n) text = test_files_read_text(l.v[0]);
+    strlist_free(&l);
+    free(dir);
+    return text;
+}
+
+static void section_stand(Test *t)
+{
+    static const char GAME_COMMENT[] = "/* the same game, with another comment */\nint go(void) { return 1; }\n";
+    static const char GAME_2[] = "/* the game */\nint go(void) { return 2; }\n";
+    static const char *const WORKTREE[] = {"worktree", "add", "-q", "--detach", "../second tr\xC3\xA9" "e"};
+    World w;
+    char *second, *s;
+    bool ok = world_make(&w, t);
+    check(t, ok, "see the messages on the console", "the made-up repository is there, in a folder with a blank and an accented letter");
+    if (!ok) {
+        world_free(&w);
+        return;
+    }
+
+    /* what stands */
+    expect(&w, "need, before anything ran: all that a change needs", "need", 0,
+           "a/x|no result yet|8 parts to run, time not known yet. 0 parts stand.|Before a merge: 1 more part", NULL, 0);
+    expect(&w, "run a: both parts run", "run a", 0, "PASS a/x|PASS a/y", "a_x", 1);
+    expect(&w, "run a again: it stands and nothing runs", "run a", 0,
+           "STANDS: 2 of 2 parts passed and nothing they read has changed.|x, y ran |today on v1|Nothing was run.", "a_x", 1);
+    expect(&w, "a test that fails: exit 1", "run bad", 1, "FAILED bad|the answer of bad", "bad", 1);
+    expect(&w, "the failure stands: exit 1 and nothing runs", "run bad", 1, "STANDS|bad FAILED", "bad", 1);
+    expect(&w, "run --needed runs the rest and nothing twice", "run --needed", 1, "PASS game|PASS tool|PASS dist|PASS exact", "a_x", 1);
+    expect(&w, "need: nothing is due, and the failure is named", "need", 0, "Nothing to run. 8 parts stand, of which 1 failed: bad.",
+           NULL, 0);
+    expect(&w, "show prints the record", "show a/x", 0, "This result stands.|Does a work?|## Results|verdict: PASS|## Run metadata", NULL, 0);
+    s = recorded(&w, "a", "rows.txt");
+    check(t, s && util_startswith(s, "part "), s, "what a run writes into {out} is in its record");
+    free(s);
+
+    /* a second worktree */
+    second = np_join(w.base, "second tr\xC3\xA9" "e");
+    ok = world_git(&w, WORKTREE, N(WORKTREE)) && put_text(second, "src/fresh.c", "int fresh(void) { return 1; }\n") &&
+         install(&w, second, NULL);
+    check(t, ok, NULL, "a second worktree of it is there");
+    if (ok) {
+        expect_in(&w, second, "in a second worktree a stands", "run a", 0, "STANDS: 2 of 2", "a_x", 1);
+        expect_in(&w, second, "in a second worktree the game's test stands", "run game", 0, "STANDS: game passed", "game", 1);
+        w.own_store = false;
+        expect(&w, "without MVC2_TEST_STORE: another store, so a runs", "run a", 0, "PASS a/x", "a_x", 2);
+        expect_in(&w, second, "that store is shared by the worktrees", "run a", 0, "STANDS: 2 of 2", "a_x", 2);
+        s = np_join(w.base, "test-store\\a\\x");
+        check(t, is_there(s), NULL, "that store is test-store beside the main checkout");
+        free(s);
+        w.own_store = true;
+    }
+
+    /* changes */
+    put_text(w.root, "tests/in_x.txt", "x, changed\n");
+    expect(&w, "a file only part x reads: need lists a/x with its name", "need", 0,
+           "a/x  tests/in_x.txt changed since v1  about |\n1 part to run, about |7 parts stand", NULL, 0);
+    expect(&w, "then only that part runs", "run a", 0, "1 of 2 parts passed|PASS a/x", "a_y", 2);
+    put_text(w.root, "src/game.c", GAME_COMMENT);
+    expect(&w, "a comment edit in the game's code: only the test that reads the file to the byte is due", "need", 0,
+           "exact  src/game.c changed since v1|\n1 part to run", NULL, 0);
+    expect(&w, "the game's test stands", "run game", 0, "STANDS", "game", 1);
+    expect(&w, "the test of that file runs", "run exact", 0, "PASS exact", "exact", 2);
+    expect(&w, "a test without reads runs", "run everything", 0, "PASS everything", "everything", 1);
+    expect(&w, "a test without reads stands", "run everything", 0, "STANDS", "everything", 1);
+    put_text(w.root, "README", "a repository, changed\n");
+    expect(&w, "a test without reads: any tracked file makes it due", "run everything", 0, "PASS everything", "everything", 2);
+    expect(&w, "an untracked file makes it due as well", "need --merge", 0, "Nothing to run", NULL, 0);
+    put_text(w.root, "notes.txt", "new\n");
+    expect(&w, "and need names it", "need --merge", 0, "everything  notes.txt is new since v1", NULL, 0);
+
+    /* the build and the tree */
+    expect(&w, "a test of one character's files runs", "run team", 0, "PASS team", "team", 1);
+    put_text(w.root, "src/game.c", GAME_2);
+    expect(&w, "the tree has a change the build lacks: refused, with the file and the commands", "run game", 3,
+           "REFUSED game: the installed build does not have your change to src/game.c: build and install first|"
+           "cmake --build ports/build|cmake --install", "game", 1);
+    expect(&w, "need says so as well", "need", 0, "game   the installed build does not have your change to src/game.c", NULL, 0);
+    expect(&w, "a test that does not read that file is not refused", "run team", 0, "STANDS", "team", 1);
+    ok = install(&w, w.root, "src/game.c");
+    expect(&w, "a source that changed during the build: refused", "run game", 3, "src/game.c changed during the build", "game", 1);
+    ok &= install(&w, w.root, NULL);
+    expect(&w, "built and installed: due", "need", 0, "game   src/game.c changed since v1", NULL, 0);
+    expect(&w, "and it runs", "run game", 0, "PASS game", "game", 2);
+    put_text(w.root, "src/game.c", GAME_C);
+    ok &= install(&w, w.root, NULL);
+    expect(&w, "the change undone and built: the first result stands again", "run game", 0, "STANDS", "game", 2);
+    put_text(w.root, "src/fresh.c", "int fresh(void) { return 2; }\n");
+    expect(&w, "an untracked source that the build read is an input like any other", "run game", 3, "your change to src/fresh.c", "game", 2);
+    ok &= install(&w, w.root, NULL);
+    expect(&w, "and makes the test due once it is built", "run game", 0, "PASS game", "game", 3);
+    put_text(w.root, "src/another.c", "int another;\n");
+    expect(&w, "a new source that the build does not know: refused", "run game", 3, "your change to src/another.c", "game", 3);
+    s = np_join(w.root, "src\\another.c");
+    remove_file(s);
+    free(s);
+    put_text(w.root, "tools/toy.c", "int toy(void) { return 2; }\n");
+    expect(&w, "a tool's source edited and not built: refused, with the command", "run tool", 3,
+           "the built tools do not have your change to tools/toy.c|cmake --build tools/c/build", "tool", 1);
+    ok &= install(&w, w.root, NULL);
+    expect(&w, "built again: it runs", "run tool", 0, "PASS tool", "tool", 2);
+    put_text(w.root, "tools/c/build/toy.exe", "another tool");
+    expect(&w, "the built tool is another one: refused", "run tool", 3,
+           "the built program is not the one its list describes", "tool", 2);
+    ok &= install(&w, w.root, NULL);
+    put_text(w.root, "ports/build-dist/mvc2dc.exe", "another game");
+    expect(&w, "the installed program is another one: refused", "run game", 3,
+           "the installed program is not the one this list describes", "game", 3);
+    ok &= install(&w, w.root, NULL);
+    w.data[w.data[20] | w.data[21] << 8 | w.data[22] << 16] ^= 1; /* the first byte of part 5, which data/ makes */
+    put_bytes(w.root, "ports/build-dist/disc/PL05_DAT.BIN", w.data, w.ndata);
+    expect(&w, "an installed PL05_DAT.BIN changed by hand: refused, install first", "run game", 3,
+           "the installed PL05_DAT.BIN is not what data/ makes: install first|cmake --install", "game", 3);
+    w.data[w.data[20] | w.data[21] << 8 | w.data[22] << 16] ^= 1;
+    ok &= install(&w, w.root, NULL);
+    expect(&w, "put right, its result stands", "run game", 0, "STANDS", "game", 3);
+    {
+        size_t n = 0;
+        char *path = np_join(w.root, "data\\hit_05.c"), *old = (char *)util_read_bytes_utf8(path, &n);
+        char *row = old ? strstr(old, "   20,  -72,") : NULL;
+        if (row) {
+            row[4] = '1'; /* 21 */
+            put_text(w.root, "data/hit_05.c", old);
+            row[4] = '0';
+        }
+        expect(&w, "a character's data edited and not installed: refused", "run game", 3,
+               "the installed PL05_DAT.BIN is not what data/ makes: install first", "game", 3);
+        if (old && old[3] == 'S') {
+            old[3] = 's'; /* the first letter of its first comment */
+            put_text(w.root, "data/hit_05.c", old);
+        }
+        expect(&w, "only a comment of it edited: the result stands", "run game", 0, "STANDS", "game", 3);
+        check(t, row && old[3] == 's', NULL, "data/hit_05.c has the row and the comment that these two checks edit");
+        free(old);
+        free(path);
+    }
+    s = np_join(w.root, "ports\\build-dist\\build_inputs.txt");
+    remove_file(s);
+    expect(&w, "no build_inputs.txt: refused, and it says so", "run game", 3, "there is no ports/build-dist/build_inputs.txt", "game", 3);
+    put_text(w.root, "ports/build-dist/build_inputs.txt", "MVC2BUILDINPUTS 1\n");
+    expect(&w, "a build_inputs.txt that is cut off: refused", "run game", 3, "build and install first", "game", 3);
+    free(s);
+    ok &= install(&w, w.root, NULL);
+    check(t, ok, NULL, "every made-up build was written");
+
+    /* an installed file */
+    ok = put_text(w.root, "ports/port/dist/movelists/new.ml", "moves\n") && put_text(w.root, "ports/build-dist/movelists/new.ml", "old\n");
+    expect(&w, "an installed copy that differs from its source: refused", "run dist", 3, "ports/port/dist/movelists/new.ml", "dist", 1);
+    ok &= put_text(w.root, "ports/build-dist/movelists/new.ml", "moves\n");
+    expect(&w, "an installed file that was missing is there: due", "need", 0, "dist  movelists/new.ml is there now since v1", NULL, 0);
+    expect(&w, "and the test runs", "run dist", 0, "PASS dist", "dist", 2);
+    ok &= put_text(w.root, "assets/portraits/maps/v2/hiryu.json", "{\"id\": \"05\"}\n") &&
+          put_text(w.root, "assets/portraits/maps/v2/hiryu.lut", "map\n");
+    Sleep(TICK);
+    ok &= put_text(w.root, "ports/build/paintings/PL05.PNT", "picture") && put_text(w.root, "ports/build-dist/paintings/PL05.PNT", "picture");
+    expect(&w, "a painting packed after its sources: the test runs", "run paint", 0, "PASS paint", "paint", 1);
+    Sleep(TICK);
+    ok &= put_text(w.root, "assets/portraits/maps/v2/hiryu.lut", "another map\n");
+    expect(&w, "a painting older than its sources: refused", "run paint", 3, "the installed paintings/PL05.PNT is not packed from", "paint", 1);
+    check(t, ok, NULL, "the installed files were written");
+
+    /* no result */
+    expect(&w, "a run that changes its own input: no result, and the input is named", "run self", 4,
+           "COULD NOT RUN self: while it ran, tests/in_self.txt changed", "self", 1);
+    check(t, records_of(&w, "self") == 0, NULL, "it left no record");
+    expect(&w, "a run that writes {out}/not-run: no result, with its reason", "run notrun", 4, "COULD NOT RUN notrun|no disc", "notrun", 1);
+    check(t, records_of(&w, "notrun") == 0, NULL, "it left no record");
+    expect(&w, "an exit code that is no verdict: no result", "run crash", 4, "it ended with 7", "crash", 1);
+    check(t, records_of(&w, "crash") == 0, NULL, "it left no record");
+    expect(&w, "a program that cannot be started: no result", "run nothing", 4, "it could not be started", NULL, 0);
+    check(t, records_of(&w, "nothing") == 0, NULL, "it left no record");
+    {
+        wchar_t *path;
+        HANDLE h;
+        s = np_join(w.root, "tests\\in_locked.txt");
+        path = wide(s);
+        put_text(w.root, "tests/in_locked.txt", "locked, changed\n");
+        h = CreateFileW(path, GENERIC_READ, 0, NULL, OPEN_EXISTING, 0, NULL);
+        expect(&w, "an input that is locked: no result, and nothing runs", "run locked", 4, "COULD NOT RUN locked: tests/in_locked.txt cannot be read",
+               "locked", 1);
+        expect(&w, "need cannot tell either, and says so", "need", 4, "locked  tests/in_locked.txt cannot be read|1 part to run", NULL, 0);
+        if (h != INVALID_HANDLE_VALUE) CloseHandle(h);
+        expect(&w, "free again, it runs", "run locked", 0, "PASS locked", "locked", 2);
+        free(path);
+        free(s);
+    }
+
+    /* the environment */
+    expect(&w, "a run with MVC2_MEASURE_P2 set by the caller", "run env", 0, "PASS env", "env", 1);
+    s = recorded(&w, "env", "env.txt");
+    check(t, s && strcmp(s, "MVC2_TEST_RUN=1\n") == 0, s, "the script sees no MVC2_ variable but MVC2_TEST_RUN");
+    free(s);
+
+    /* two at once */
+    two_at_once(&w, false, 0);
+    put_text(w.root, "tests/in_hold.txt", "hold, changed\n");
+    two_at_once(&w, true, 1);
+    expect(&w, "that result stands", "run hold", 0, "STANDS", "hold", 3);
+    put_text(w.root, "tests/in_y.txt", "y, changed\n");
+    expect(&w, "the next run removes what the killed one left", "run a/y", 0, "PASS a/y", "a_y", 3);
+    {
+        StrList l = {0};
+        s = np_join(w.store, ".tmp");
+        check(t, test_files_list(s, true, &l) && l.n == 0, l.n ? l.v[0] : NULL, "no folder of a run is left in the store");
+        strlist_free(&l);
+        free(s);
+    }
+
+    /* a damaged record */
+    {
+        char *dir = np_join(w.store, "bad");
+        StrList l = np_rglob(dir, "report.md");
+        if (l.n) write_file(l.v[0], "cut", 3);
+        expect(&w, "a damaged record is none: the test runs again", "run bad", 1, "FAILED bad", "bad", 2);
+        expect(&w, "and its new record stands", "run bad", 1, "STANDS", "bad", 2);
+        strlist_free(&l);
+        free(dir);
+    }
+
+    /* what it does not take */
+    expect(&w, "an unknown test: usage", "run nosuch", 2, "there is no test \"nosuch\"", NULL, 0);
+    expect(&w, "an unknown part: usage", "run a/z", 2, "no part \"z\"", NULL, 0);
+    expect(&w, "an unknown option: usage", "run a --fast", 2, "unknown option --fast", NULL, 0);
+    put_text(w.root, "tests/registry/wrong.txt", "name wrong\ncolour red\n");
+    expect(&w, "an unknown word in a registry file: the file and the line are named", "need", 4,
+           "tests/registry/wrong.txt, line 2: unknown word \"colour\"", NULL, 0);
+    put_text(w.root, "tests/registry/wrong.txt", "name wrong\nasks ?\nkind check\nwhen change\nparts 00 05\npc 2 at once\n"
+                                            "run tests/a.cmd {part}\nreads game:shared\n");
+    expect(&w, "several games at once without {dist}: the file is refused", "need", 4, "tests/registry/wrong.txt: several games at once",
+           NULL, 0);
+    s = np_join(w.root, "tests\\registry\\wrong.txt");
+    remove_file(s);
+    free(s);
+    put_text(w.root, "tests/character_calls.txt", "src/game.c\tgo\tpls05_01_set\t05\ttype == 5\n");
+    expect(&w, "a listed character call that is gone: not known, and the message is shown", "run game", 4,
+           "COULD NOT RUN game: which files belong to one character cannot be told", "game", 3);
+
+    free(second);
+    world_free(&w);
+}
+
 /* ---- the program ---- */
 
 static const struct {
@@ -908,6 +1542,7 @@ static const struct {
     {"hash", section_hash},
     {"build", section_build},
     {"reach", section_reach},
+    {"stand", section_stand},
 };
 
 static int usage(const char *problem, const char *arg)
@@ -935,6 +1570,7 @@ int main(int argc, char **argv)
     FILE *f;
 
     if (argc > 1 && (strcmp(argv[1], "--gen") == 0 || strcmp(argv[1], "--cc") == 0 || strcmp(argv[1], "--configure") == 0 ||
+                     strcmp(argv[1], "--hold") == 0 ||
                      strcmp(argv[1], "--version") == 0))
         return stand_in(argc, argv);
     for (int i = 1; i < argc; i++) {

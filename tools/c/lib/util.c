@@ -350,6 +350,46 @@ unsigned char *util_read_bytes(const char *path, size_t *len)
     return buf;
 }
 
+unsigned char *util_read_bytes_utf8(const char *path, size_t *len)
+{
+#ifdef _WIN32
+    int nw = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, NULL, 0);
+    wchar_t *w;
+    HANDLE h;
+    LARGE_INTEGER size;
+    unsigned char *buf;
+    size_t n = 0;
+    bool ok = true;
+    if (nw <= 0) return NULL;
+    w = util_xmalloc((size_t)nw * sizeof *w);
+    MultiByteToWideChar(CP_UTF8, 0, path, -1, w, nw);
+    h = CreateFileW(w, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING,
+                    FILE_ATTRIBUTE_NORMAL, NULL);
+    free(w);
+    if (h == INVALID_HANDLE_VALUE) return NULL;
+    if (!GetFileSizeEx(h, &size) || size.QuadPart > 0x40000000) {
+        CloseHandle(h);
+        return NULL;
+    }
+    buf = util_xmalloc((size_t)size.QuadPart + 1);
+    while (ok && n < (size_t)size.QuadPart) {
+        DWORD got = 0;
+        ok = ReadFile(h, buf + n, (DWORD)((size_t)size.QuadPart - n), &got, NULL) && got > 0; /* cut off meanwhile: no */
+        n += got;
+    }
+    CloseHandle(h);
+    if (!ok) {
+        free(buf);
+        return NULL;
+    }
+    buf[n] = '\0';
+    if (len) *len = n;
+    return buf;
+#else
+    return util_read_bytes(path, len);
+#endif
+}
+
 char *util_read_text(const char *path)
 {
     size_t n, j = 0;

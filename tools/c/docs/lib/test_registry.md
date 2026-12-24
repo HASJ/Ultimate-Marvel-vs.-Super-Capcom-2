@@ -1,0 +1,29 @@
+# test_registry
+
+Paths in this page are relative to `tools/c`.
+
+- `test_registry`: reads the registered tests, one file each in `tests/registry/<name>.txt` of the repository.
+- A line is a word and what it says; `#` starts a comment at the start of a line or after a blank.
+  Anything it does not know is an error that names the file and the line, and then no test runs.
+
+| Word | What it says |
+|---|---|
+| `name` | The test's name, which is the file's |
+| `asks` | The question it answers |
+| `kind` | `check` (passes or fails) or `measurement` (rows, compared with the accepted ones) |
+| `parts` | `char` (every character outside Abyss) or the names of the parts; without it the test is one part |
+| `run` | The command of one part; `"..."` holds a word with blanks |
+| `accepted` | The file with a measurement's accepted rows |
+| `team` | `A with B,C against X,Y,Z`, who stands in the run; `team XX: ...` is for part `XX` alone |
+| `reads` | What the result depends on ([test_inputs](test_inputs.md)); may repeat |
+| `when` | `change` (needed after a change that reaches it), `merge` (before a merge) or `release` (once per roadmap version) |
+| `limit` | `N s` or `N min` for all parts together; 5 minutes when left out |
+| `pc` | `N at once`, `alone`, or both with a comma |
+| `needs` | `sound: ` and the reason |
+
+- `{part}` is replaced in `run`, `accepted`, `team` and `reads`.
+  In `run`, `{root}` is the repository, `{out}` a new folder for what the run writes, and `{dist}` the part's run folder of the game.
+- The command starts in the repository.
+  Its first word is a program of `tools/c` when there is one of that name, a path below the repository when it has a `/`, and otherwise looked up on the PATH.
+- A command given to `cmd /c` is written with `\`: `cmd` takes a `/` for the start of an option.
+- Several parts at once that start the game must use `{dist}`, or their games would write over each other; a run in `{dist}` must read the game.

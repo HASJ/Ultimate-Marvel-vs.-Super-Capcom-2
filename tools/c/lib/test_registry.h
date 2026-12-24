@@ -1,0 +1,58 @@
+/* test_registry: the registered tests, one small text file each in tests/registry/<name>.txt.
+ *
+ * A line is a word and what it says; '#' starts a comment at the start of a line or after a blank.
+ *   name      the test's name, which is the file's
+ *   asks      the question it answers
+ *   kind      check (passes or fails) or measurement (rows, compared with the accepted ones)
+ *   parts     char (every character outside Abyss) or the names of the parts; left out: the test is one part
+ *   run       the command of one part; "..." holds a word with blanks. {part}, {root} (the repository), {out} (a folder for
+ *             what it writes) and {dist} (the part's run folder of the game) are replaced
+ *   accepted  a measurement's file of accepted rows, with {part}
+ *   team      A with B,C against X,Y,Z: who stands in the run, as ids or {part}; "team XX: ..." is part XX's own line
+ *   reads     inputs, may repeat: game:shared, game:char/XX, game:team, tool:NAME, dist:PATH, file:PATH. A path may be a
+ *             pattern (* ? **). Left out: the test reads everything git knows of
+ *   when      change, merge or release
+ *   limit     N s or N min, for all parts together (5 min when left out)
+ *   pc        N at once, alone
+ *   needs     sound: the reason
+ * Anything else is an error that names the file and the line. Windows only; paths are UTF-8. */
+#ifndef MVC2TOOLS_TEST_REGISTRY_H
+#define MVC2TOOLS_TEST_REGISTRY_H
+
+#include <stdbool.h>
+#include <stddef.h>
+
+#include "char_reach.h"
+#include "util.h"
+
+#define TEST_REGISTRY_FOLDER "tests/registry"
+#define TEST_LIMIT_S 300 /* of a test that sets none */
+#define TEST_ONE_PART "all" /* the part of a test without a parts line */
+
+enum { TEST_KIND_CHECK, TEST_KIND_MEASUREMENT };
+enum { TEST_WHEN_CHANGE, TEST_WHEN_MERGE, TEST_WHEN_RELEASE };
+
+typedef struct {
+    char *name, *asks, *run, *accepted, *needs; /* accepted and needs may be NULL */
+    StrList reads, parts;                       /* parts is never empty */
+    StrList teams;                              /* "XX: text" for part XX, " text" for all others */
+    int kind, when, jobs;                       /* jobs: parts at once */
+    bool alone, whole;                          /* whole: no parts line, its one part is TEST_ONE_PART */
+    long limit_s;
+} TestDef;
+
+/* Reads every file of the registry, in the order of their names. No folder means no tests. */
+bool test_registry_load(const char *root, TestDef **defs, size_t *n, char **err);
+void test_registry_free(TestDef *defs, size_t n);
+const TestDef *test_registry_find(const TestDef *defs, size_t n, const char *name);
+
+/* Who stands in a part's run; false when no team line covers the part. text (malloc'ed, may be NULL) is the line with
+ * the part filled in. */
+bool test_registry_team(const TestDef *t, const char *part, bool members[CHAR_REACH_CHARS], char **text);
+/* The words of a run line, its placeholders still in them. */
+StrList test_registry_words(const char *run);
+/* "text" with every {name} replaced by its value. Malloc'ed. */
+char *test_registry_fill(const char *text, const char *name, const char *value);
+bool test_registry_uses_game(const TestDef *t); /* one of its reads is a game: one */
+
+#endif

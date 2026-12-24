@@ -99,6 +99,11 @@ A module's text goes in its page, and this README stays the index: a new module 
 - [code_hash](docs/lib/code_hash.md): The content hash of a file, exact or as code (comments and blanks reduced)
 - [build_inputs](docs/lib/build_inputs.md): What a finished build read: every file with its hash, the compiler and its options
 - [char_reach](docs/lib/char_reach.md): Which source files are one character's own, and which can run in anybody's match
+- [test_files](docs/lib/test_files.md): UTF-8 paths, lists, patterns and file states for the modules of `mvc2_test`
+- [test_registry](docs/lib/test_registry.md): The registered tests: the form of the files in `tests/registry`
+- [test_inputs](docs/lib/test_inputs.md): What a test's result depends on, each input by its content, and when a build cannot be used
+- [test_store](docs/lib/test_store.md): The recorded results, their locks and usual times, in one folder for all worktrees
+- [test_run](docs/lib/test_run.md): What is due, running it and recording it
 - [proc](docs/lib/proc.md): Hidden child processes: run to the end, or started and waited for later (`proc_spawn`, `proc_wait`)
 - [backup_git](docs/lib/backup_git.md): The editor's backups (`BackupManager`), its git helper (`GitManager`) and `rebuild_pc_port`
 - [field_bits](docs/lib/field_bits.md): The bit helpers of the editor's form handlers
@@ -143,6 +148,7 @@ A module's text goes in its page, and this README stays the index: a new module 
 - [art_gdip](docs/cmd/art_gdip.md): The two art programs on Windows GDI+ (`dm0c_netplay_art` and `sel_label_art`)
 - [test_netplay](docs/cmd/test_netplay.md): `test_netplay_e2e` and `test_netplay_match`, the two netplay tests that start the game
 - [test_training_settings](docs/cmd/test_training_settings.md): The check of the training settings that `mvc2.cfg` keeps, run by hand with the port installed
+- [mvc2_test](docs/cmd/mvc2_test.md): Starts the registered tests and answers from recorded results while they stand
 - [test_mvc2_test](docs/cmd/test_mvc2_test.md): The end-to-end check of the one way to test, by section
 - [gen_movelists](docs/cmd/gen_movelists.md): The movelist pages generator: the build, `--changed`, `--dump-pages`, `--jobs` and `--check` modes
 - [measure_movelists](docs/cmd/measure_movelists.md): The results lines (`RES`) and the stamps of measured moves, and `gen_movelists --stale-measured`

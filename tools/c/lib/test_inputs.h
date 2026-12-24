@@ -1,0 +1,61 @@
+/* test_inputs: what the result of one part of a test depends on, each input by its content.
+ *
+ * The rule is "unknown means rerun". An input that cannot be read is an error, never a hash; and where the installed
+ * build is not known to be made from the tree as it is, `stale` says why, and nothing may be answered or run.
+ *
+ * An input's name is its kind, ':' and its path: game: and tool: (hashed as the build's list has them, comments left
+ * out), file: and dist: (byte for byte; dist: is below ports/build-dist, and its hash is "absent" for a file that is not
+ * there), registry: (what the test's own file says that decides the result). Windows only; paths are UTF-8. */
+#ifndef MVC2TOOLS_TEST_INPUTS_H
+#define MVC2TOOLS_TEST_INPUTS_H
+
+#include <stdbool.h>
+#include <stddef.h>
+
+#include "proc.h"
+#include "test_registry.h"
+
+#define TEST_DIST "ports/build-dist"
+#define TEST_TOOLS "tools/c/build"
+#define TEST_ABSENT "absent"
+
+typedef struct {
+    char *name;
+    char hex[65];
+} TestInput;
+
+typedef struct {
+    TestInput *v; /* sorted by name */
+    size_t n;
+    char key[65];      /* the SHA-256 of test_inputs_text */
+    char programs[65]; /* the built programs the part runs; not in the key, as two builds of one source differ */
+    char *stale;       /* why the build cannot be used: one reason a line, then the commands after a blank line; or NULL */
+} TestInputs;
+
+/* A checkout, and what has been read of it so far. The sources and the installed files are hashed once and hashed again
+ * only when Windows says that they changed. */
+typedef struct TestTree TestTree;
+/* memory (may be NULL) is a file that keeps the hashes for the next program: a file is not read again while its identity,
+ * size and times, that of the last change of any kind included, are what they were. */
+TestTree *test_tree_open(const char *root, const char *memory);
+void test_tree_close(TestTree *tree); /* writes memory */
+const char *test_tree_root(const TestTree *tree);
+/* Looks at every file again from here on. ran: a run has just ended, and only what it used counts: an edit of a source
+ * that is not built yet did not reach it, so `stale` stays NULL. */
+void test_tree_refresh(TestTree *tree, bool ran);
+
+/* False with *err (malloc'ed) when an input cannot be known. */
+bool test_inputs_of(TestTree *tree, const TestDef *t, const char *part, TestInputs *out, char **err);
+void test_inputs_free(TestInputs *in);
+/* "name<TAB>hash<LF>" for each input: what the key is the hash of. Malloc'ed. */
+char *test_inputs_text(const TestInput *v, size_t n);
+bool test_inputs_parse(const char *text, TestInput **v, size_t *n);
+/* Why b is not a, in a few words: "src/shl2d_00.c changed", "... and 3 more changed". Malloc'ed; NULL when they are equal. */
+char *test_inputs_diff(const TestInput *a, size_t na, const TestInput *b, size_t nb);
+
+/* Is the first word of a run line a program of tools/c, by its source, its build or its list? */
+bool test_inputs_is_tool(const char *root, const char *word);
+/* git -C root ARGS, without the variables that would lead it to another repository. False with *err when it fails. */
+bool test_inputs_git(const char *root, const char *const *args, size_t n, ProcResult *res, char **err);
+
+#endif
