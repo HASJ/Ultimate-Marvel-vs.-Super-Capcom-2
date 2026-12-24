@@ -89,7 +89,7 @@ def paper_of(im, told):
         line = np.zeros((h, w), np.uint8)
         cv2.polylines(line, [np.array(points(wall), np.int32)], False, 1, 3)
         open_ &= line == 0
-    for path in told.get('keep', []):
+    for path in told.get('keep', []) + told.get('hold', []):
         open_ &= ~polygon((h, w), points(path))
     for path in told.get('drop', []):
         open_ |= polygon((h, w), points(path))
@@ -158,6 +158,10 @@ def paper_of(im, told):
 def cut(im, paper, told):
     h, w = im.shape[:2]
     figure = ~paper
+    # thin pale strokes that the three clean-ups below would take for stain or dust
+    held = np.zeros((h, w), bool)
+    for path in told.get('hold', []):
+        held |= polygon((h, w), points(path)) & figure
     # crumbs of orange stain that hang on the outline
     solid = cv2.morphologyEx(figure.astype(np.uint8), cv2.MORPH_OPEN, DISK(5))
     figure &= (cv2.dilate(solid, DISK(2)) > 0) | (cv2.GaussianBlur(im[..., 0], (0, 0), .8) < .72)
@@ -169,6 +173,7 @@ def cut(im, paper, told):
     gone = (beside >= 6) & (stat[:, 4] < 1500) & (beside > .12 * stat[:, 4])
     gone[0] = False
     figure &= ~gone[label]
+    figure |= held
     # dust: small pieces that lie apart
     n, label, stat, _ = cv2.connectedComponentsWithStats(figure.astype(np.uint8), connectivity=8)
     main = label == 1 + stat[1:, 4].argmax()
@@ -184,7 +189,7 @@ def cut(im, paper, told):
             keep[k] = True
         if keep[k] and not main[y:y + hh, x:x + ww][box].any():
             loose.append((int(area), int(x), int(y)))
-    figure = keep[label]
+    figure = keep[label] | held
     depth = cv2.distanceTransform(figure.astype(np.uint8), cv2.DIST_L2, 5)
     tint = cv2.blur(np.where(figure[..., None], 0, im), (41, 41)) / np.maximum(cv2.blur((~figure).astype(np.float32), (41, 41)), .02)[..., None]
     rim = figure & (depth <= 5)

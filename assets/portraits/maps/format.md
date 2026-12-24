@@ -103,7 +103,7 @@ How the light comes off (`light.py`):
 - Cyclops, Doctor Doom, Guile, Hayato, Hulk and Jill use their real unlit files. Those are CMYK without a profile (Doom's is mirrored); the conversion is learned from the places the light does not reach. Cable's unlit file is a different drawing, so his light is taken off like the others'.
 
 How the paper goes (`clean.py`): what the paper's colour reaches from outside is paper, gaps in the ink under 8 pixels hold it back, and a pale wash of paint is told from it by its pinker tint. The outer slope of the outline takes the ink's colour and its cover as alpha.
-`clean/NAME.json` holds what one drawing needs: `holes` (a point in each enclosed hole; `--spots` lists the candidates), `keep` and `drop` (polygons that are figure or paper), `walls` (lines the paper does not cross), `deep` (how far it goes into narrow nooks), `gap`, `tint`, `pink`.
+`clean/NAME.json` holds what one drawing needs: `holes` (a point in each enclosed hole; `--spots` lists the candidates), `keep` and `drop` (polygons that are figure or paper), `hold` (a polygon close around a thin pale stroke that the clean-ups take for stain or dust, or around pale paint they bite), `walls` (lines the paper does not cross), `deep` (how far it goes into narrow nooks), `gap`, `tint`, `pink`.
 
 `node full.mjs SCRATCH shout NAME --check` builds `../shout/NAME.lut` from `../shout/NAME.json`. tools/look.py takes `shout` as DIR in `proof`, `zoom` and `tiles`, and `study shout NAME OUT.png` draws the study sheet; it reads the scratch folder from PORTRAIT_SCRATCH.
 Differences from a full-art map:

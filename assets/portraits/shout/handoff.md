@@ -19,6 +19,11 @@ Bead: `mvc2-naomi-dc-gdyy`. The user, 2026-12-24: "do both. for the shouting dra
 - A stained outline that stays half see-through (look at it on white) is closed with `solid` in `clean/NAME.json`: polygons in which the figure is whole. `keep` does not help there: it only holds the paper back. The stain comes back with its own colour, so lay a `line` pin over it in the map. A smear outside the solid line goes with `drop`.
 - Pins change what the leak clean-up counts as usual for a part, so a border far from the pin can move by a pixel or two. After a round of pins, compare the whole map with the one before, not only the places touched.
 - Where white metal or red meets its outline, a pin of the paint itself (`claw`, `red`), laid out onto the ink, gives a softer edge than a `line` pin: its curve ends in ink by itself.
+- A thin hair, or pale paint at the edge, that vanishes although `keep` covers it: `hold` keeps it from every clean-up. A pale stroke then needs a `line` pin or its own part in the map.
+- `drop` and `solid` take the pixels on their polygon's border too; a `pins` polygon takes only pixels whose middle lies inside, so its right and lower edges go one further.
+- A pin that ends at the paint leaves a coloured fringe on the neighbour's side: lay it to the middle of the ink line.
+- Where a line ends at the drawing's cut edge, clean.py thins the bare paint within about 4 pixels: `solid`, traced exactly along the paint, cures it.
+- Seen on nearly every one of the first seven, so look there first: gums and tongue meeting on two different reds, dust specks in pale cloth, strays beside the outline, a gold or white trim that turns into a streak where the paint is pale, the corner where an outline meets the cut edge.
 
 ## The user's decisions, 2026-12-24 (after seeing the 56 paintings and Wolverine)
 
@@ -48,7 +53,7 @@ Bead: `mvc2-naomi-dc-gdyy`. The user, 2026-12-24: "do both. for the shouting dra
 - [ ] captain_commando
 - [ ] chun_li
 - [ ] colossus
-- [ ] cyclops
+- [x] cyclops
 - [ ] dan
 - [ ] dhalsim
 - [ ] doctor_doom
@@ -58,7 +63,7 @@ Bead: `mvc2-naomi-dc-gdyy`. The user, 2026-12-24: "do both. for the shouting dra
 - [ ] hayato
 - [ ] hiryu
 - [ ] hulk
-- [ ] iceman
+- [x] iceman
 - [ ] ironman
 - [ ] jill
 - [ ] jin
@@ -69,14 +74,14 @@ Bead: `mvc2-naomi-dc-gdyy`. The user, 2026-12-24: "do both. for the shouting dra
 - [ ] magneto
 - [ ] marrow
 - [ ] megaman
-- [ ] morrigan
+- [x] morrigan
 - [ ] nash
 - [ ] omega_red
 - [ ] psylocke
 - [ ] rogue
 - [ ] roll
 - [ ] ruby_heart
-- [ ] ryu
+- [x] ryu
 - [ ] sabretooth
 - [ ] sakura
 - [ ] sentinel
@@ -84,10 +89,10 @@ Bead: `mvc2-naomi-dc-gdyy`. The user, 2026-12-24: "do both. for the shouting dra
 - [ ] silver_samurai
 - [ ] spider_man
 - [ ] spiral
-- [ ] storm
+- [x] storm
 - [ ] thanos
 - [ ] tron
-- [ ] venom
+- [x] venom
 - [ ] war_machine
 - [ ] wolverine_bone
 - [ ] zangief
