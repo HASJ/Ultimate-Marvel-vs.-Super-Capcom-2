@@ -153,7 +153,7 @@ What goes wrong most:
 - `suit-legs`: from the belt to just below the knee.
 - `boots`: from just below the knee to the ankle.
 - `shoes`: the whole foot, from the ankle on.
-  The boot tops and the ankles are straight lines while the pictures are being labelled. At the end one program gives them all the pointed cut the user chose.
+  The boot tops have the pointed cut the user chose: a point at the front, just below the knee, falling away to both sides. The shoe's opening is a court shoe's: low over the instep, higher at the sides and the heel. One program gave it to every picture at once, from the straight lines in the labels of `v0.6.86.34.7`; a picture labelled later follows its neighbours.
 - `cape-outside`: the side of the big cape away from her body, with every fold that turns it to view. Everything past the gold edge is the outside.
 - `cape-lining`: the side of the big cape towards her body. It is what the gold edge closes in.
 - `cape-trim`: the gold edge of the big cape with all its shades, slots a to f, the dark ones that the skin also uses included.
