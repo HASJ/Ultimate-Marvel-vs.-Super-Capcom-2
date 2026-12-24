@@ -16,12 +16,12 @@ enum { HUD_OVER, HUD_ADD };     /* src alpha over, src alpha added */
 
 float hud_mirror(int side, float x);                        /* player 2's x is 640 - x */
 unsigned hud_blend(unsigned a, unsigned b, float t);        /* ARGB, t of b; the alpha comes out 255 */
-unsigned hud_heat(unsigned orange, unsigned purple, float t);  /* the way between the two fires' colours */
+unsigned hud_heat(unsigned orange, unsigned purple, float t);  /* the way from the fire's colours to the aura's */
 unsigned hud_shade(HudBrush b, unsigned c);                 /* c at the brush's alpha and light */
 void hud_strip(const RD_TEXTURE* tex, int blend, const RD_VTX* v, int n);   /* a triangle strip, x already mirrored */
 
-/* The atlas, and what unpacks it with the fire's and the smoke's textures: hud_art_start on a thread, hud_art_load before
-   it returns */
+/* The atlas, and what unpacks it and makes the colours of the fire, the smoke and the aura: hud_art_start on a thread,
+   hud_art_load before it returns */
 extern RD_TEXTURE hud_art;
 void hud_art_start(void);
 int hud_art_load(void);         /* 0: the art is broken */
@@ -58,5 +58,15 @@ void hud_fire_spark(const HudMeter* m, float x, float up, float size, unsigned c
 enum { HUD_SMOKE_W = 1024, HUD_SMOKE_H = 1518 };         /* bake_smoke.cjs's sheet, a byte a texel */
 void hud_smoke_draw(const HudMeter* m, const HudSmoke* s);  /* between the fire behind the frame and the frame */
 void hud_smoke_load(const uint8_t* sheet);              /* colours the smoke's textures */
+
+/* Psycho Power's aura, which the fire turns into. The aura takes the flames' own shapes over in the first
+   HUD_AURA_TAKES-th of the way, and past that the fire is not drawn. Panel Break's flames are ink and do not fade: the
+   aura is there at once, behind them, and they sink into it (read_book, fight_hud_fire.c). */
+#define HUD_AURA_TAKES 4
+void hud_aura_draw(const HudMeter* m, int front);       /* with the fire: 0 behind the frame, 1 over it */
+void hud_aura_load(void);                               /* makes its colours */
+/* The fire's heat, 0 to 1, at each of a grid's places, step pixels apart: w from x on, in rows from low on upwards */
+void hud_fire_heat(const HudMeter* m, int front, float* heat, int w, int rows, float x, float low, float step);
+unsigned hud_fire_colour(float heat);                   /* the orange fire's colour for it */
 
 #endif

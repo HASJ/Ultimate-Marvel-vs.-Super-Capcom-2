@@ -827,7 +827,9 @@ if(NOT PSP AND NOT NINTENDO_3DS AND NOT MVC2_MISTER)
     target_include_directories(mvc2_dc PRIVATE ${PORT}/render)
     # the unpacked art, kept when the game starts again; with SDL for the thread that unpacks it
     target_sources(mvc2_sys PRIVATE ${PORT}/nl/fight_hud_art.c ${PORT}/nl/fight_hud_fire.c
-                                    ${PORT}/nl/fight_hud_smoke.c)
+                                    ${PORT}/nl/fight_hud_smoke.c ${PORT}/nl/fight_hud_aura.c)
+    # it makes a picture anew in each frame that shows it: no part of the match, so its sums may be rounded any way
+    set_source_files_properties(${PORT}/nl/fight_hud_aura.c PROPERTIES COMPILE_OPTIONS "-O3;-ffast-math")
     target_include_directories(mvc2_sys PRIVATE ${GEN})
     # the paintings, with their thread and what it made: kept too, as the thread may be at work then
     target_sources(mvc2_sys PRIVATE ${PORT}/nl/nl_painting_art.c)

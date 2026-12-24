@@ -19,26 +19,23 @@ enum { SHEET_W = 1024, SHEET_H = 512, FRAME_W = 256, FRAME_H = 64, ACROSS = 4, F
 #define RISE 0.5f           /* the gas's speed at the base, in pixels a tick, and what each pixel up adds to it */
 #define GAIN 0.03f
 
-#define CEILING 25.f        /* no orange flame burns higher, */
-#define HIGHER 11.f         /* and no purple one more than this above it */
+#define CEILING 25.f        /* no flame of the calm fire burns higher, */
+#define HIGHER 5.f          /* and no driven one more than this above it: the aura is no higher */
 #define PAST 5.f            /* or farther past the bar's ends */
 #define FADE 26.f           /* how far a tile overlaps the next */
 
-enum { ORANGE, PURPLE, INKED, MAPS = 4 };       /* INKED + ORANGE and INKED + PURPLE are Panel Break's */
+enum { PAINTED, INKED, MAPS };      /* INKED is Panel Break's */
 static uint16_t texels[MAPS][SHEET_H][SHEET_W];
 static RD_TEXTURE maps[MAPS];
 
 /* Heat to colour, straight alpha. The cold end keeps the flame's edge colour, for the reads between it and nothing. */
 typedef struct { float heat; unsigned argb; } Stop;
 
-static const Stop ramps[2][8] = {
-    { { 0, 0x00780800 }, { .10f, 0x00900c00 }, { .24f, 0x88b81800 }, { .40f, 0xdce84006 },
-      { .58f, 0xf4ff8010 }, { .77f, 0xffffba2c }, { .92f, 0xffffe67c }, { 1, 0xfffff8dc } },
-    { { 0, 0x00300070 }, { .10f, 0x003c0088 }, { .24f, 0x8858089c }, { .40f, 0xdc9410c4 },
-      { .58f, 0xf4dc2cd0 }, { .78f, 0xffff5cd8 }, { .93f, 0xffffa8f0 }, { 1, 0xfffff0ff } },
-};
+static const Stop heats[8] = {
+    { 0, 0x00780800 }, { .10f, 0x00900c00 }, { .24f, 0x88b81800 }, { .40f, 0xdce84006 },
+    { .58f, 0xf4ff8010 }, { .77f, 0xffffba2c }, { .92f, 0xffffe67c }, { 1, 0xfffff8dc } };
 #define INK 0xff14060cu
-static const unsigned flats[2][3] = { { 0xffe02410, 0xffff8412, 0xffffe650 }, { 0xff7414c8, 0xffe838c8, 0xffffbcf4 } };
+static const unsigned flats[3] = { 0xffe02410, 0xffff8412, 0xffffe650 };
 
 static unsigned ramp(const Stop* s, float heat, float dither) {
     unsigned out = 0;
@@ -92,24 +89,23 @@ static unsigned inked(const uint8_t* soft, int x, int y, const unsigned* tone) {
     return line ? pack(INK) : pack(INK) & 0xfff;
 }
 
+static const uint8_t* book;     /* the sheet as it came, for hud_fire_heat */
+
 void hud_fire_load(const uint8_t* sheet) {
     static const uint8_t bayer[4][4] = { { 0, 8, 2, 10 }, { 12, 4, 14, 6 }, { 3, 11, 1, 9 }, { 15, 7, 13, 5 } };
-    static uint16_t painted[2][256][16];        /* by heat and dither */
+    static uint16_t painted[256][16];           /* by heat and dither */
     uint8_t* soft = maps[0].serial ? NULL : malloc(SHEET_W * SHEET_H);
     if (!soft) return;
+    book = sheet;
     soften(sheet, soft);
-    for (int i = 0; i < 2 * 256 * 16; i++)
-        painted[i >> 12][i >> 4 & 255][i & 15] = ramp(ramps[i >> 12], (i >> 4 & 255) / 255.f, ((i & 15) + .5f) / 16);
+    for (int i = 0; i < 256 * 16; i++) painted[i >> 4][i & 15] = ramp(heats, (i >> 4) / 255.f, ((i & 15) + .5f) / 16);
     for (int y = 0; y < SHEET_H; y++) {
         for (int x = 0; x < SHEET_W; x++) {
             int heat = sheet[y * SHEET_W + x];
-            for (int hue = 0; hue < 2; hue++) {
-                /* the spark is white, for the vertices to colour */
-                texels[hue][y][x] = y >= SPARK_ROW ? (unsigned)(heat + 8) / 17 << 12 | 0xfff
-                                                   : painted[hue][heat][bayer[y & 3][x & 3]];
-                texels[INKED + hue][y][x] = y >= SPARK_ROW ? (heat > 76 ? 0xffff : 0x0fff)
-                                                           : inked(soft, x, y, flats[hue]);
-            }
+            /* the spark is white, for the vertices to colour */
+            texels[PAINTED][y][x] = y >= SPARK_ROW ? (unsigned)(heat + 8) / 17 << 12 | 0xfff
+                                                   : painted[heat][bayer[y & 3][x & 3]];
+            texels[INKED][y][x] = y >= SPARK_ROW ? (heat > 76 ? 0xffff : 0x0fff) : inked(soft, x, y, flats);
         }
     }
     free(soft);
@@ -140,7 +136,7 @@ static float chance(unsigned a, unsigned b, unsigned c) {
 typedef struct {
     const HudMeter* m;
     HudCells cell;
-    float length, caught, burn, rise, tall, psycho;     /* tall: the height, 0 the orange fire's, 1 the purple one's */
+    float length, caught, burn, rise, tall, psycho;     /* tall: the height, 0 the calm fire's, 1 the driven one's */
 } Fire;
 
 /* How high the fire stands and how solid it is at x: the bar's ends, the catching front, the gusts. cold: how far it has
@@ -164,7 +160,8 @@ static Stand stand(const Fire* f, float x) {
     float low = ink ? .12f * clamp(end / 7) : .35f;
     /* and ink does not fade: it goes down into the bar */
     float sinks = ink ? ease(2.2f * left) : 1;
-    return (Stand){ (low + (1 - low) * ease(end / 24)) * (.25f + .75f * lit) * (.45f + .55f * left) * sinks * (gust * (1 + .42f * f->tall) + .25f * flare),
+    return (Stand){ (low + (1 - low) * ease(end / 24)) * (.25f + .75f * lit) * (.45f + .55f * left) * sinks
+                        * (gust * (1 + .24f * f->tall) + .25f * flare),
                     ease(end / (ink ? 3 : 9)) * clamp(lit * 1.6f) * clamp(left * (ink ? 20 : 2.6f)),
                     (1 + 1.2f * wild) * (1.6f * sinf(x * .037f - t * .052f) + .9f * sinf(x * .09f - t * .121f)),
                     1 - left };
@@ -175,7 +172,7 @@ static Stand stand(const Fire* f, float x) {
    light how bright its red heat is. */
 typedef struct {
     float wide, tall, rate, drift, foot, melt, alpha, light;
-    unsigned tint[2];       /* the orange fire's and the purple one's */
+    unsigned tint;
 } Read;
 
 /* The screen's x for a place along the bar, leaning as the cells do and held to the bar's ends */
@@ -201,7 +198,7 @@ static int columns(float* x, float from, float to, float left, float tile) {
     return n;
 }
 
-/* A dying flame cools from its tips down, to a dark red or violet, before the smoke has it (fight_hud_smoke.c) */
+/* A dying flame cools from its tips down, to a dark red, before the smoke has it (fight_hud_smoke.c) */
 static unsigned cooled(const Fire* f, unsigned tint, float cold, int foot) {
     if (f->m->style == HUD_PANEL) foot = 0;     /* flat colours cool as one */
     return hud_blend(tint, hud_heat(0xff902810, 0xff581c98, f->psycho), ease(2 * cold - (foot ? .8f : 0)));
@@ -254,32 +251,74 @@ static void row(const Fire* f, const Read* r, const RD_TEXTURE* map, unsigned ti
     }
 }
 
+/* A read's place in the book. Whole new drawings at the driven fire's speed would flicker, so ink has only half of what
+   that gains: its clock is the mean of the fire's and the match's, which cannot jump as both only ever go on. */
+static float clock_of(const Fire* f, const Read* r) {
+    double clock = f->m->style == HUD_PANEL ? (f->m->beat + (double)f->m->tick) / 2 / INK_TICKS
+                                            : (double)f->m->beat / FRAME_TICKS;
+    return turn(clock * r->rate, FRAMES);
+}
+
 /* Two frames of the book over each other, each carried along at the gas's own speed, so that the tongues climb
    between frames instead of dissolving. The two weights add up to about one solid flame.
-   On the way from one colour to the other the flames go through red heat, which both come to by the light on them: the
-   orange ones redden, the purple ones come in over them, as red, and turn. Both have the same shapes, so nothing but the
-   colour changes. In the main read that takes the middle half of the way. The painted others change over at once, half
-   way, under and over it, so that a side's fire stays within 600 vertices. At rest it has up to 490, driven hard up to
-   560. Ink is drawn once and not twice, which leaves room for all of Panel Break's reads to cross over: its flat reds
-   lie too far apart to change in one step.
-   Whole new drawings at the driven fire's speed would flicker, so ink has only half of what that gains: its clock is the
-   mean of the fire's and the match's, which cannot jump as both only ever go on. */
-static void read_book(const Fire* f, const Read* r, int main_read) {
-    static const unsigned red[2][2] = { { 0xffff5a48, 0xffff6054 }, { 0xffff6a5c, 0xffff7058 } };   /* painted, inked */
-    int inks = f->m->style == HUD_PANEL ? INKED : 0;
-    double clock = inks ? (f->m->beat + (double)f->m->tick) / 2 / INK_TICKS : (double)f->m->beat / FRAME_TICKS;
-    float at = turn(clock * r->rate, FRAMES), part = at - floorf(at), p = f->psycho;
-    int frame = (int)at % FRAMES;
-    for (int hue = 0; hue < 2; hue++) {
-        float weight = (inks ? 1 : r->alpha) * (main_read || inks ? clamp(hue ? 4 * p - 1 : 3 - 4 * p) : hue == (p > .5f));
-        unsigned tint = hud_blend(r->tint[hue], hud_blend(0, red[inks != 0][hue], r->light), ease(hue ? 2 - 2 * p : 2 * p));
-        const RD_TEXTURE* map = &maps[inks + hue];
-        if (weight <= 0) continue;
-        if (inks) {                 /* drawn frames, held, as a cartoon's are */
-            row(f, r, map, tint, frame, 0, weight);
-        } else {
-            row(f, r, map, tint, frame, part * FRAME_TICKS, weight * cosf(part * 1.5707963f));
-            row(f, r, map, tint, (frame + 1) % FRAMES, (part - 1) * FRAME_TICKS, weight * sinf(part * 1.5707963f));
+   On the way to Psycho Power the flames redden, and the aura takes their shapes over and goes on from there
+   (fight_hud_aura.c). So a side's fire is only ever drawn in one colour, in up to 490 vertices. */
+static void read_book(const Fire* f, const Read* r) {
+    float at = clock_of(f, r), part = at - floorf(at), p = f->psycho;
+    int inks = f->m->style == HUD_PANEL, frame = (int)at % FRAMES;
+    float weight = (inks ? 1 : r->alpha) * clamp(1.6f - 1.6f * ease(HUD_AURA_TAKES * p));
+    unsigned tint = hud_blend(r->tint, hud_blend(0, inks ? 0xffff7a5c : 0xffff8a48, r->light), ease(2 * p));
+    const RD_TEXTURE* map = &maps[inks ? INKED : PAINTED];
+    Read sinking = *r;
+    /* drawn flames do not fade: they sink into the aura, which has no ink of its own until they are gone */
+    if (inks && p > 0) {
+        sinking.tall *= 1 - ease(5.2f * p), r = &sinking, weight = 1;
+        if (sinking.tall < .2f) return;
+    }
+    if (weight <= 0) return;
+    if (inks) {                 /* drawn frames, held, as a cartoon's are */
+        row(f, r, map, tint, frame, 0, weight);
+    } else {
+        row(f, r, map, tint, frame, part * FRAME_TICKS, weight * cosf(part * 1.5707963f));
+        row(f, r, map, tint, (frame + 1) % FRAMES, (part - 1) * FRAME_TICKS, weight * sinf(part * 1.5707963f));
+    }
+}
+
+/* The heat at a place of the sheet, between its texels */
+static float heat_at(float x, float y) {
+    int xi = (int)x, yi = (int)y;
+    float fx = x - xi, fy = y - yi;
+    const uint8_t* p = book + yi * SHEET_W + xi;
+    return ((p[0] * (1 - fx) + p[1] * fx) * (1 - fy) + (p[SHEET_W] * (1 - fx) + p[SHEET_W + 1] * fx) * fy) / 255;
+}
+
+/* Places to read the fire back at: w columns from x0 on, rows from low on upwards, step pixels apart */
+typedef struct {
+    float* heat;
+    int w, rows;
+    float x0, low, step;
+    const Stand* stands;        /* how the fire stands at each column */
+} Grid;
+
+/* What tile lays down, read back at a grid's places */
+static void tile_heat(const Fire* f, const Read* r, float left, int flip, int frame, float lift, float share,
+                      const Grid* g) {
+    float wide = TILE * r->wide;
+    int ink = f->m->style == HUD_PANEL;
+    for (int i = (int)fmaxf(0, ceilf((left - g->x0) / g->step)); i < g->w && g->x0 + i * g->step < left + wide; i++) {
+        float x = g->x0 + i * g->step, u = (x - left) / wide, fade = ink ? 1 : clamp(fminf(u, 1 - u) * wide / FADE);
+        if (x < -PAST || x > f->length + PAST) continue;
+        Stand s = g->stands[i];
+        float h = s.height * r->tall, much = share * s.alpha * fade * (ink ? 1 : r->alpha);
+        float foot = r->foot + lift * RISE * h, top = r->foot + h * (TALL + lift * (RISE + GAIN * TALL));
+        top = fminf(top, CEILING + HIGHER * clamp(f->tall));
+        if (much <= 0) continue;
+        float per = 1 / fmaxf(top - foot, .1f), span = flip ? -(FRAME_W - 2 * GUARD) : FRAME_W - 2 * GUARD;
+        float first = frame % ACROSS * FRAME_W + (flip ? FRAME_W - GUARD : GUARD) - .5f;
+        float base = frame / ACROSS * FRAME_H + BASE_ROW - .5f;
+        for (int j = (int)fmaxf(0, ceilf((foot - g->low) / g->step)); j < g->rows && g->low + j * g->step <= top; j++) {
+            float t = (g->low + j * g->step - foot) * per, at = u - s.sway * h * t / wide;
+            if (at >= 0 && at <= 1) g->heat[j * g->w + i] += much * heat_at(first + at * span, base - t * 2 * TALL);
         }
     }
 }
@@ -287,7 +326,7 @@ static void read_book(const Fire* f, const Read* r, int main_read) {
 /* Light on the air round the bar, added: brightest at the cells' top, breathing */
 static void glow(const Fire* f) {
     enum { STEPS = 4 };
-    const float rows[4][2] = { { CEILING + HIGHER * f->rise, 0 }, { 13 + 7 * f->rise, .30f }, { 0, 1 }, { -18, 0 } };
+    const float rows[4][2] = { { CEILING + HIGHER * f->rise, 0 }, { 13 + 4 * f->rise, .30f }, { 0, 1 }, { -18, 0 } };
     unsigned c = hud_heat(0xffff5a10, 0xffb428ff, f->psycho);
     float t = f->m->beat, breath = .36f + .05f * f->rise + .035f * sinf(t * .071f) + .025f * sinf(t * .173f + 1);
     HudBrush b = { f->m->side, f->m->style, 0, 1 };
@@ -315,13 +354,14 @@ void hud_fire_spark(const HudMeter* m, float x, float up, float size, unsigned c
         v[k] = (RD_VTX){ hud_mirror(m->side, cell.x + x + dx - cell.slant * up / cell.h), cell.y - up - dy, .02f,
                          (k & 1 ? SPARK : 0) / (float)SHEET_W, (SPARK_ROW + (k & 2 ? SPARK : 0)) / (float)SHEET_H, c, 0 };
     }
-    hud_strip(&maps[m->style == HUD_PANEL ? INKED : ORANGE], HUD_OVER, v, 4);
+    hud_strip(&maps[m->style == HUD_PANEL ? INKED : PAINTED], HUD_OVER, v, 4);
 }
 
 /* Sparks thrown up by the fire. Each slot throws one, waits its period out and throws another somewhere else. The last
-   slots are the driven fire's. */
+   slots are the driven fire's. The aura has none: it lets go of drops. */
 static void embers(const Fire* f, int front) {
     enum { SLOTS = 8, CALM = 5 };
+    if (f->psycho >= 1) return;
     unsigned hot = hud_heat(0xffffd868, 0xffffb8ff, f->psycho), cool = hud_heat(0xffff5010, 0xffc030ff, f->psycho);
     HudBrush b = { f->m->side, f->m->style, 0, 1 };
     for (int i = 0; i < (f->rise > 0 ? SLOTS : CALM); i++) {
@@ -337,22 +377,21 @@ static void embers(const Fire* f, int front) {
         x = fmaxf(-2, fminf(f->length + 2, x));
         float size = (2.0f + 1.2f * chance(id, turn_no, 5)) * (1 - .55f * age);
         float flicker = .8f + .2f * sinf(clock * .9f + id);
-        b.alpha = clamp(s.alpha * (i < CALM ? 1 : f->rise) * flicker * fminf(1, 9 * age) * fminf(1, 2.6f * (1 - age)));
+        b.alpha = clamp(s.alpha * (1 - f->psycho) * (i < CALM ? 1 : f->rise) * flicker * fminf(1, 9 * age)
+                        * fminf(1, 2.6f * (1 - age)));
         hud_fire_spark(f->m, x, up, size, hud_blend(hot, cool, age * 1.2f), b.alpha);
     }
 }
 
-/* A clear speck of both the look's textures, whether it burns or not. The GPU renderer uploads a texture, megabytes of
+/* A clear speck of the look's texture, whether it burns or not. The GPU renderer uploads a texture, megabytes of
    it, in the first frame that draws from it. This does not save that work, it moves it: to the first frame with the
-   meter in it, which has the atlas to upload anyway, from the ones in which the fire catches and first turns. */
+   meter in it, which has the atlas to upload anyway, from the one in which the fire catches. */
 static void hold(const HudMeter* m) {
     HudCells c = hud_cells[m->style];
-    for (int hue = 0; hue < 2; hue++) {
-        RD_VTX v[4];
-        for (int k = 0; k < 4; k++)
-            v[k] = (RD_VTX){ hud_mirror(m->side, c.x + (k & 1)), c.y + (k >> 1), .02f, 0, 0, 0xffffff, 0 };
-        hud_strip(&maps[(m->style == HUD_PANEL ? INKED : 0) + hue], HUD_OVER, v, 4);
-    }
+    RD_VTX v[4];
+    for (int k = 0; k < 4; k++)
+        v[k] = (RD_VTX){ hud_mirror(m->side, c.x + (k & 1)), c.y + (k >> 1), .02f, 0, 0, 0xffffff, 0 };
+    hud_strip(&maps[m->style == HUD_PANEL ? INKED : PAINTED], HUD_OVER, v, 4);
 }
 
 /* Ink draws every tongue as wide as its line makes it, so Panel Break has the book narrower and a little taller, or its
@@ -362,33 +401,81 @@ static Read drawn(const HudMeter* m, Read r) {
     return r;
 }
 
+static const Read back[] = {
+    { 1.23f, .94f, .83f, -.083f, 0, 0, .92f, .8f, 0xffe08070 },
+    { 1.08f, .82f, 1, .071f, 0, 0, 1, 1, 0xffffffff },
+};
+static const Read licks = { .86f, .50f, 1.13f, .097f, -4.5f, 5, .9f, 1, 0xffffffff };
+
+/* 0 when nothing burns */
+static int kindle(Fire* f, const HudMeter* m) {
+    *f = (Fire){ .m = m, .caught = clamp(m->caught), .burn = clamp(m->burn), .rise = ease(m->rise),
+                 .psycho = clamp(m->psycho) };
+    /* The colour comes after the height. The gap between them goes on top, so that the flames shoot up before
+       they turn. On the way back the aura sinks, and they come out of it at their calm height, or just under it */
+    f->tall = f->rise + .5f * (f->rise - ease(f->psycho));
+    f->cell = hud_cells[m->style];
+    f->length = 5 * f->cell.w + 4 * f->cell.gap;
+    return f->burn > 0 && f->caught > 0;
+}
+
+/* The licks in front. The first to go: the smoke needs their share of the vertices */
+static Read in_front(const Fire* f) {
+    Read r = drawn(f->m, licks);
+    float left = clamp(4 * f->burn - 1.8f);
+    if (f->m->style != HUD_PANEL) r.alpha *= left;
+    else r.tall *= left > .25f ? left : 0;      /* lower ink would be a line */
+    return r;
+}
+
+unsigned hud_fire_colour(float heat) {
+    unsigned out = 0;
+    const Stop* s = heats;
+    while (heat > s[1].heat) s++;
+    for (int k = 0; k < 32; k += 8) {
+        float a = s[0].argb >> k & 255, b = s[1].argb >> k & 255;
+        out |= (unsigned)(a + (b - a) * (heat - s[0].heat) / (s[1].heat - s[0].heat)) << k;
+    }
+    return out;
+}
+
+void hud_fire_heat(const HudMeter* m, int front, float* heat, int w, int rows, float x, float low, float step) {
+    Fire f;
+    Stand stands[w];
+    Grid g = { heat, w, rows, x, low, step, stands };
+    kindle(&f, m);
+    for (int i = 0; i < w; i++) stands[i] = stand(&f, x + i * step);
+    for (int i = 0; i < w * rows; i++) heat[i] = 0;
+    for (int no = front ? 2 : 0; no < (front ? 3 : 2); no++) {
+        Read r = no == 2 ? in_front(&f) : drawn(m, back[no]);
+        float at = clock_of(&f, &r), part = at - floorf(at), pitch = TILE * r.wide - FADE;
+        double slid = (double)m->beat * r.drift;
+        int first = (int)floor((-PAST - FADE - slid) / pitch), ink = m->style == HUD_PANEL;
+        for (int i = first; i < first + 7; i++) {
+            unsigned own = (unsigned)(chance(i, (unsigned)(r.wide * 100), 6) * 2 * FRAMES);
+            for (int k = 0; k < (ink ? 1 : 2); k++)
+                tile_heat(&f, &r, (float)(i * (double)pitch + slid), own & 1, ((int)at + k + own / 2) % FRAMES,
+                          ink ? 0 : (part - k) * FRAME_TICKS, ink ? 1 : k ? part : 1 - part, &g);
+        }
+    }
+}
+
 void hud_fire_draw(const HudMeter* m, int front) {
-    static const Read back[] = {
-        { 1.23f, .94f, .83f, -.083f, 0, 0, .92f, .8f, { 0xffe08070, 0xffa070e0 } },
-        { 1.08f, .82f, 1, .071f, 0, 0, 1, 1, { 0xffffffff, 0xffffffff } },
-    };
-    static const Read licks = { .86f, .50f, 1.13f, .097f, -4.5f, 5, .9f, 1, { 0xffffffff, 0xffffffff } };
-    Fire f = { .m = m, .caught = clamp(m->caught), .burn = clamp(m->burn), .rise = ease(m->rise), .psycho = clamp(m->psycho) };
-    /* The colour comes after the height. The gap between them goes on top, so that the flames shoot up while they are
-       still orange, and drop while they are still purple */
-    f.tall = f.rise + .5f * (f.rise - ease(f.psycho));
+    Fire f;
     if (!maps[0].serial || m->style <= HUD_CLASSIC || m->style >= HUD_STYLE_COUNT) return;
     if (!front) hold(m);
-    if (f.burn <= 0 || f.caught <= 0) return;
-    f.cell = hud_cells[m->style];
-    f.length = 5 * f.cell.w + 4 * f.cell.gap;
+    if (!kindle(&f, m)) return;
+    if (m->style == HUD_PANEL) hud_aura_draw(m, front);
     if (front) {
-        Read r = drawn(m, licks);
-        float left = clamp(4 * f.burn - 1.8f);     /* the first to go: the smoke needs their share of the vertices */
-        if (left <= (m->style == HUD_PANEL ? .25f : 0)) return embers(&f, front);   /* lower ink would be a line */
-        *(m->style == HUD_PANEL ? &r.tall : &r.alpha) *= left;
-        read_book(&f, &r, 0);
+        Read r = in_front(&f);
+        if (r.alpha * r.tall > 0) read_book(&f, &r);
     } else {
         if (m->style != HUD_PANEL) glow(&f);
         for (int i = 0; i < 2; i++) {
             Read r = drawn(m, back[i]);
-            read_book(&f, &r, i);
+            read_book(&f, &r);
         }
     }
+    if (m->style != HUD_PANEL) hud_aura_draw(m, front);
     embers(&f, front);
 }
