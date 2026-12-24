@@ -258,6 +258,11 @@ static const RrRoundEntry rr_round_table[] = {
      * false: Zankuu Hadoukens played out earlier in the same jump, or a j236LK jump cancel just before the move. */
     {true, 0x1e, "zk_air", 0, {NULL, NULL}, true, false},
     {true, 0x1e, "kj_tk_tm", 0, {NULL, NULL}, true, false},
+    /* Anakaris's PL04_LOCAL_W.air_sp_cnt (include/pl04_def.h) is 0 by tlocal_clear (src/pl_sub.c). by_hand: before the
+     * first action pl04_main (src/s_pl04.c, run every frame) writes 0 while he is on the ground, which keeps it at 0. The
+     * only other write counts an air special as it starts (pl04_sp_atck, src/s_pl04.c), which also reads it. What would
+     * make it false: an air special earlier in the same jump. */
+    {true, 0x04, "air_sp_cnt", 0, {NULL, NULL}, true, false},
 };
 
 /* `->name = K ;` with K an integer constant, also at the end of a chain (`a->x = b->y = 0 ;`, src/pl_sub.c:480): the
