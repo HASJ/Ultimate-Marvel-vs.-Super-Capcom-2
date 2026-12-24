@@ -79,6 +79,7 @@ static void shl2b_00_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	pl_w->spd.y = 0.0f ;
 	pl_w->acc.y = 0.0f ;
 	lw->birdie_flag = 1 ;
+	if( ew->type ) lw->hbirdie_w = ew ;
 	pl_shadow_set( ew ) ;
 	hit_work_set( ew ) ;
 	pl_char_set( ew, Char_Effect, 0 ) ;
@@ -161,6 +162,7 @@ static void shl2b_00_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 			ew->routine_1 = 0 ;
 			ew->disp_flag = 0 ;
 			lw->birdie_flag = 0 ;
+			if( lw->hbirdie_w == ew ) lw->hbirdie_w = 0 ;
 		}
 		return ;
 	}

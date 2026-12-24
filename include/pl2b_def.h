@@ -39,6 +39,7 @@ typedef struct PL2B_LOCAL_W {
 	Uint8	birdie_flag;	/* 00: set while Birdie's or Hyper Birdie's effect is out */
 	Uint8	unk_01[7];
 	PLAYER_WORK	*drag_w;	/* 08: the opponent being dragged */
+	PLAYER_WORK	*hbirdie_w;	/* 0c: the claw of the Hyper Birdie under way, while it is out */
 } PL2B_LOCAL_W;
 
 #define PL2B_LW( pl )	( ( PL2B_LOCAL_W * )( pl )->tlocal )

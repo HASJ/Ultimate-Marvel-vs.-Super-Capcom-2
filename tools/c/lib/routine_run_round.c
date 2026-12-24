@@ -225,6 +225,12 @@ static const RrRoundEntry rr_round_table[] = {
      * What would make it false: a Leaf Shield of an earlier Weapon Activation still circling when the move begins. */
     {true, 0x1c, "shield_flag", 0, {NULL, NULL}, false, false},
     {true, 0x1d, "shield_flag", 0, {NULL, NULL}, false, false},
+    /* Sabretooth's PL2B_LOCAL_W.hbirdie_w (include/pl2b_def.h) is 0 by tlocal_clear (src/pl_sub.c). Only Hyper Birdie's
+     * own claw writes it (shl2b_00_init and shl2b_00_move, src/shl2b_00.c), so a partner that has not acted on point still
+     * has the 0. Read by shl2b_00_move as any claw leaves, Birdie's too, and by hbirdie_move (src/s_pl2b.c). What would
+     * make it false: the claw of an earlier Hyper Birdie still out. */
+    {true, 0x2b, "hbirdie_w", 0, {NULL, NULL}, false, false},
+    {true, 0x2b, "hbirdie_w", 0, {NULL, NULL}, false, true},
     /* pl_w->wall_ng_timer and wall_wide_timer (include/pl_work.h:210,315, offsets 0x1f4 and 0x324) are 0 by
      * pl_work_init's memset( &act_st, 0, 0x238 ) (src/pl_sub.c, act_st at 0x1d0). The common code before the first
      * action only counts them down while above 0 (src/pl_main.c:271-272); every other common write is a tag or an

@@ -932,6 +932,14 @@ RrStatus routine_run_write(RrMachine *m, CalcVal obj, CalcSym name, CalcVal v)
         }
         return rr_unknown("coil tail pointer has no live owner");
     }
+    /* shl2b_00.c shl2b_00_init: PL2B_LOCAL_W::hbirdie_w keeps the claw of the Hyper Birdie under way, which hbirdie_move
+     * waits for and shl2b_00_move compares with itself. Only the claw's own live work. */
+    if (m->preview && m->data->char_id == 0x2b && m->fx && m->fx->cur_file && !strcmp(m->fx->cur_file->stem,"shl2b_00") &&
+        obj.kind == CV_LOCAL && obj.u.local->work == m->fighter && !strcmp(name,"hbirdie_w") &&
+        v.kind == CV_WORK && v.u.work->fx && v.u.work->fx->linked && !strcmp(v.u.work->fx->stem,"shl2b_00")) {
+        calc_map_set(m->fighter->local, name, v);
+        return RS_OK;
+    }
     /* SHL36_04_LOCAL_W::pl_w holds the owning point fighter,
      * shared by the hand, root and six trailing parts. */
     if (m->preview && m->data->char_id == 0x36 && m->entry && !strcmp(m->entry,"sp_soul") &&
@@ -2520,6 +2528,12 @@ RrStatus routine_run_bin(RrMachine *m, const RrExpr *n, CalcMap *vars, const CFu
             !strcmp(m->fx->cur_file->stem,"shl30_03") && fn &&
             !strcmp(fn->name,"shl30_03_move") && a.kind == CV_FN && b.kind == CV_FN) {
             *out = calc_int(routine_run_val_eq(a,b) == !strcmp(op,"=="));
+            return RS_OK;
+        }
+        /* shl2b_00.c: a claw that leaves asks whether it is the one of the Hyper Birdie under way (hbirdie_w). */
+        if (m->data->char_id == 0x2b && m->fx && m->fx->cur_file && !strcmp(m->fx->cur_file->stem,"shl2b_00") &&
+            a.kind == CV_WORK && b.kind == CV_WORK) {
+            *out = calc_int((a.u.work == b.u.work) == !strcmp(op,"=="));
             return RS_OK;
         }
         /* Hyper Grav: shl2c_03_fly:150 compares the hit's owner (em_w) with the fighter's target, shl2c_03_hold:203 the
