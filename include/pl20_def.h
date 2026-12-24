@@ -47,6 +47,7 @@ typedef struct PL20_LOCAL_W {
 	Float	dive_spd_y;
 	Sint8	catch_flag;	/* Please Help Me: set by its effects, 1 caught, 2 hit, -1 missed */
 	Sint8	help_phase;	/* Please Help Me's phase, for its effects */
+	struct PLAYER_WORK *help_w ;	/* Please Help Me: this use's first effect, the only one that may set catch_flag */
 } PL20_LOCAL_W;
 
 #endif

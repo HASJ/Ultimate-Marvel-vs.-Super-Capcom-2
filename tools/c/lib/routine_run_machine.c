@@ -952,6 +952,14 @@ RrStatus routine_run_write(RrMachine *m, CalcVal obj, CalcSym name, CalcVal v)
             }
         return rr_unknown("Soul Gem owner overlay is not live");
     }
+    /* s_pl20.c help_wait: PL20_LOCAL_W::help_w keeps the first effect of this Please Help Me, which shl20_01_0_back and
+     * shl20_01_0_out compare with themselves. Only the live work that shl20_01_set returned. */
+    if (m->preview && m->data->char_id == 0x20 && m->entry && !strcmp(m->entry,"help_main") &&
+        obj.kind == CV_LOCAL && obj.u.local->work == m->fighter && !strcmp(name,"help_w") &&
+        v.kind == CV_WORK && v.u.work->fx && v.u.work->fx->linked && !strcmp(v.u.work->fx->stem,"shl20_01")) {
+        calc_map_set(m->fighter->local, name, v);
+        return RS_OK;
+    }
     /* A pointer member of a live effect's own area (its obj_flag or obj_mtx overlay, such as SHL06_01_LOCAL_W's
      * parent): it keeps the work the code stores, when that work is the fighter or a live effect work. */
     if (m->preview && m->fx && obj.kind == CV_LOCAL && v.kind == CV_WORK &&
@@ -2540,6 +2548,12 @@ RrStatus routine_run_bin(RrMachine *m, const RrExpr *n, CalcMap *vars, const CFu
          * catch pair's back link with the magnet; all are the scenario's own concrete works, so identity is the
          * answer. */
         if (m->grav && fn && (!strcmp(fn->name,"shl2c_03_fly") || !strcmp(fn->name,"shl2c_03_hold")) &&
+            a.kind == CV_WORK && b.kind == CV_WORK) {
+            *out = calc_int((a.u.work == b.u.work) == !strcmp(op,"=="));
+            return RS_OK;
+        }
+        /* shl20_01.c: Please Help Me's first effect asks whether it is the one Felicia's work keeps (help_w). */
+        if (m->data->char_id == 0x20 && m->fx && m->fx->cur_file && !strcmp(m->fx->cur_file->stem,"shl20_01") &&
             a.kind == CV_WORK && b.kind == CV_WORK) {
             *out = calc_int((a.u.work == b.u.work) == !strcmp(op,"=="));
             return RS_OK;
