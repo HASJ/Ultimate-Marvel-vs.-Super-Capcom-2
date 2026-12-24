@@ -1,6 +1,7 @@
-/* The fight HUD's art, unpacked once a run. This file, fight_hud_fire.c and fight_hud_smoke.c are linked with the parts
-   of the port that keep their memory when the game starts again (mvc2_sys in ports/CMakeLists.txt): a game is started
-   over on the way to training or a network match, and the art would have to be unpacked again, in a frame of the fight. */
+/* The fight HUD's art, unpacked once a run. This file, fight_hud_fire.c, fight_hud_smoke.c and
+   fight_hud_aura.c are linked with the parts of the port that keep their memory when the game starts again (mvc2_sys in
+   ports/CMakeLists.txt): a game is started over on the way to training or a network match, and the art would have to be
+   unpacked again, in a frame of the fight. */
 #include "fight_hud_draw.h"
 #include "naomi_host.h"
 #include "rd_sys.h"
@@ -39,6 +40,7 @@ int hud_art_load(void) {
             tinfl_decompress_mem_to_mem(smoke, sizeof smoke, packed_smoke, sizeof packed_smoke, 0) == sizeof smoke) {
             hud_fire_load(sheet);
             hud_smoke_load(smoke);
+            hud_aura_load();
             hud_art.serial = 1, state = LOADED;
         }
         host_log("fight HUD: art %s in %.1f ms", state == LOADED ? "unpacked" : "broken",

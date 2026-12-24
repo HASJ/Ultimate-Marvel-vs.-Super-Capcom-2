@@ -37,6 +37,9 @@ if(MINGW)
 endif()
 target_link_libraries(gen_unifont PRIVATE generator_util ${HOST_ZLIB} ${HOST_UNISTRING})
 
+add_executable(paint_pack ${TOOLS}/cmd/paint_pack.c)
+target_link_libraries(paint_pack PRIVATE ${HOST_ZLIB})
+
 if(MVC2_HOST_PATCH_API)
     add_executable(gen_patch_api ${TOOLS}/cmd/gen_patch_api.c ${TOOLS}/lib/sha256.c)
     target_link_libraries(gen_patch_api PRIVATE generator_util)

@@ -96,6 +96,8 @@ typedef struct {
     uint32_t used;          /* the last frame that drew it */
     SDL_GPUTexture* g;
     int w, h, levels, pal;  /* g's */
+    uint32_t ahead;         /* the serial take_ahead is sending to g, 0 none, and the level and row it is at */
+    int at_level, at_row;
 } GTEX;
 
 /* a texture's texels, to be copied from the staging buffer at 'at'; fresh: g was made this frame */
@@ -104,6 +106,7 @@ typedef struct {
     const RD_TEXTURE* t;
     uint32_t at;
     int fresh;
+    int level, row, rows;   /* a part of one level, or level -1: all of them */
 } PENDING;
 
 /* frames a texture goes undrawn before it is let go */
@@ -263,7 +266,13 @@ static uint32_t level_bytes(const RD_TEXTURE* t, int k) {
     return ((uint32_t)(w * h * texel_bytes(t)) + STAGE_ALIGN - 1) & ~(STAGE_ALIGN - 1);
 }
 
-static void add_pending(SDL_GPUTexture* g, const RD_TEXTURE* t, int fresh) {
+static uint32_t part_bytes(const RD_TEXTURE* t, int k, int rows) {
+    int w = t->width >> k;
+    return ((uint32_t)((w < 1 ? 1 : w) * rows * texel_bytes(t)) + STAGE_ALIGN - 1) & ~(STAGE_ALIGN - 1);
+}
+
+/* level -1: the whole texture; else `rows` rows of it from `row` on */
+static void add_pending(SDL_GPUTexture* g, const RD_TEXTURE* t, int fresh, int level, int row, int rows) {
     int k;
     if (npending == maxpending) {
         int n = maxpending ? maxpending * 2 : 256;
@@ -275,7 +284,12 @@ static void add_pending(SDL_GPUTexture* g, const RD_TEXTURE* t, int fresh) {
     }
     pending[npending].g = g, pending[npending].t = t, pending[npending].at = stage_used;
     pending[npending].fresh = fresh;
+    pending[npending].level = level, pending[npending].row = row, pending[npending].rows = rows;
     npending++;
+    if (level >= 0) {
+        stage_used += part_bytes(t, level, rows);
+        return;
+    }
     for (k = 0; k <= t->levels; k++) {
         stage_used += level_bytes(t, k);
     }
@@ -316,10 +330,14 @@ static void upload_pending(SDL_GPUCopyPass* copy, const uint32_t* pal) {
     for (i = 0; i < npending; i++) {
         const RD_TEXTURE* t = pending[i].t;
         uint32_t at = pending[i].at;
-        for (k = 0; k <= t->levels; k++) {
+        int from = pending[i].level;
+        for (k = from < 0 ? 0 : from; k <= (from < 0 ? t->levels : from); k++) {
             int w = t->width >> k, h = t->height >> k, n, j;
             const void* d = k == 0 ? t->texels : t->mip[k];
-            w = w < 1 ? 1 : w, h = h < 1 ? 1 : h, n = w * h;
+            w = w < 1 ? 1 : w, h = h < 1 ? 1 : h, n = w * (from < 0 ? h : pending[i].rows);
+            if (from >= 0) {
+                d = (const uint8_t*)d + (size_t)pending[i].row * w * (texel_bytes(t) == 1 ? 1 : 2);
+            }
             if (texel_bytes(t) == 1) {
                 memcpy(p + at, d, (size_t)n);
             } else {
@@ -341,7 +359,8 @@ static void upload_pending(SDL_GPUCopyPass* copy, const uint32_t* pal) {
     for (i = 0; i < npending; i++) {
         const RD_TEXTURE* t = pending[i].t;
         uint32_t at = pending[i].at;
-        for (k = 0; k <= t->levels; k++) {
+        int from = pending[i].level;
+        for (k = from < 0 ? 0 : from; k <= (from < 0 ? t->levels : from); k++) {
             SDL_GPUTextureTransferInfo src;
             SDL_GPUTextureRegion dst;
             int w = t->width >> k, h = t->height >> k;
@@ -352,10 +371,13 @@ static void upload_pending(SDL_GPUCopyPass* copy, const uint32_t* pal) {
             dst.texture = pending[i].g;
             dst.mip_level = (Uint32)k;
             dst.w = (Uint32)w, dst.h = (Uint32)h, dst.d = 1;
+            if (from >= 0) {
+                dst.y = (Uint32)pending[i].row, dst.h = (Uint32)pending[i].rows;
+            }
             /* cycled before its first level, as the GPU may still be reading the last frame's; not a texture made
                this frame, which no draw has read: SDL counts it in use by the submit that made it, and cycling it
                would make it a second texture that stays with it, twice the memory and a submit more */
-            SDL_UploadToGPUTexture(copy, &src, &dst, k == 0 && !pending[i].fresh);
+            SDL_UploadToGPUTexture(copy, &src, &dst, k == 0 && from < 0 && !pending[i].fresh);
             at += level_bytes(t, k);
         }
     }
@@ -416,7 +438,7 @@ static GTEX* entry(const RD_TEXTURE* t) {
         maxgtex = n;
         rehash();
     }
-    gtex[ngtex].t = t, gtex[ngtex].g = NULL;
+    gtex[ngtex].t = t, gtex[ngtex].g = NULL, gtex[ngtex].ahead = 0;
     h = hash_of(t);
     while (hash[h] >= 0) {
         h = (h + 1) & (uint32_t)(2 * maxgtex - 1);
@@ -495,10 +517,11 @@ static void evict(void) {
 
 /* RGBA8, or R8 indices for the palette formats: kept while its size and format are, its texels queued again
    when they change */
+static int room_for(GTEX* e, const RD_TEXTURE* t);
+
 static SDL_GPUTexture* texture(const RD_TEXTURE* t) {
-    int pal = t->format == RD_PAL4 || t->format == RD_PAL8;
     GTEX* e = entry(t);
-    int fresh = 0;
+    int fresh;
     if (e == NULL) {
         return NULL;
     }
@@ -506,6 +529,62 @@ static SDL_GPUTexture* texture(const RD_TEXTURE* t) {
     if (e->serial == t->serial && e->g != NULL) {
         return e->g;
     }
+    fresh = room_for(e, t);
+    e->serial = t->serial, e->ahead = 0;
+    if (e->g != NULL) {
+        add_pending(e->g, t, fresh, -1, 0, 0);
+    }
+    return e->g;
+}
+
+/* The pictures of rd_ahead: a part or two of one sent each frame, before any draws them. One drawn before it is whole
+   is sent whole then, by texture() */
+static void take_ahead(void) {
+    uint32_t sent = 0;
+    int i;
+    for (i = 0; i < RD_AHEAD; i++) {
+        const RD_TEXTURE* t = rd_ahead[i];
+        GTEX* e = t != NULL ? entry(t) : NULL;
+        if (e == NULL) {
+            continue;
+        }
+        e->used = frame_no;
+        if (e->serial == t->serial && e->g != NULL) {
+            continue;
+        }
+        while (sent < RD_AHEAD_BYTES) {
+            int k, h, rows;
+            if (e->ahead != t->serial) {
+                e->serial = 0;
+                room_for(e, t);
+                if (e->g == NULL) {
+                    return;
+                }
+                e->ahead = t->serial;
+                e->at_level = e->at_row = 0;
+            }
+            k = e->at_level;
+            h = t->height >> k < 1 ? 1 : t->height >> k;
+            rows = rd_ahead_rows(t, k);
+            rows = rows < h - e->at_row ? rows : h - e->at_row;
+            add_pending(e->g, t, 0, k, e->at_row, rows);
+            sent += part_bytes(t, k, rows);
+            e->at_row += rows;
+            if (e->at_row >= h) {
+                e->at_row = 0;
+                if (++e->at_level > t->levels) {
+                    e->serial = t->serial, e->ahead = 0;
+                    break;
+                }
+            }
+        }
+    }
+}
+
+/* e's g with t's size and format; 1 when it was made just now */
+static int room_for(GTEX* e, const RD_TEXTURE* t) {
+    int pal = t->format == RD_PAL4 || t->format == RD_PAL8;
+    int fresh = 0;
     if (e->g != NULL && (e->w != t->width || e->h != t->height || e->levels != t->levels || e->pal != pal)) {
         keep_spare(e);
         e->g = NULL;
@@ -520,11 +599,7 @@ static SDL_GPUTexture* texture(const RD_TEXTURE* t) {
         }
         e->w = t->width, e->h = t->height, e->levels = t->levels, e->pal = pal;
     }
-    e->serial = t->serial;
-    if (e->g != NULL) {
-        add_pending(e->g, t, fresh);
-    }
-    return e->g;
+    return fresh;
 }
 
 static SDL_GPUBlendFactor factor(int f, int src) {
@@ -3890,9 +3965,9 @@ static int build(float* zscale, uint32_t* want_vcap) {
             float fb[4];
             int j, k, fitted = 0, lattice = 0, snap_geom;
             /* hud smooth or arcade: only sprites read as sprites, and the port's own finer art, which keeps to its own
-               texels; arcade: the front in the game's pixels */
+               texels; arcade: the front in the game's pixels, but for a model that shows the port's art (hires 2) */
             int as_sprite = sprite(s, o) && (hud_mode == RD_HUD_SHARP || s->origin == RD_SPRITE || s->hires);
-            int blocks = hud_mode == RD_HUD_ARCADE && s->origin == RD_FRONT && exact_edges;
+            int blocks = hud_mode == RD_HUD_ARCADE && s->origin == RD_FRONT && s->hires < 2 && exact_edges;
             float move_x = 0, move_y = 0, lx0, hx, ly0, hy;
             int cl = list == RD_OPAQUE ? -1 : rd_gpu_filter_tri_cluster(list, i);
             if (cl >= 0) {
@@ -4865,6 +4940,7 @@ SDL_GPUTexture* rd_gpu_end_frame(SDL_GPUCommandBuffer* cmd) {
     if (stats_on) {
         gs.vbuf = lap(&st);
     }
+    take_ahead();
     upload_pending(copy, rd_palette_serial != pal_serial ? rd_palette : NULL);
     pal_serial = rd_palette_serial;
     if (stats_on) {

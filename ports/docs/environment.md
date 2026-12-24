@@ -119,6 +119,14 @@ Test runs show no message boxes and run as fast as they can unless `MVC2_FPS` is
   nothing in the file is logged. A section keeps the game's colour through a flash, a burn or a glow, and is halved with the
   rest while a hyper darkens the fight. Only the picture changes: no save state or netplay check knows of it;
   `ports/tools/sections_test.ps1` is the end-to-end test of both;
+- `MVC2_PAINTINGS=folder` reads the fighters' packed paintings (`PL2A.PNT` and `GLOW.PNT`, made by the build with
+  `paint_pack`, `tools/c/docs/cmd/paint_pack.md`) from that folder in place of `paintings` beside the exe; `0` reads none.
+  A fighter's painting, in the colours he wears (his edited palette sections included), takes the place of the game's
+  picture of him in the hyper cut-in, the tag freeze and the team hyper (`port/nl/nl_painting.c`); a fighter with no file
+  keeps the game's. The log names each painting made; a scripted run (`MVC2_FRAMES`) waits for them as a fight starts,
+  and a player's game does not: until one is made its fighter has the game's picture. Only the picture changes: no save
+  state or netplay check knows of it.
+  `ports/tools/paintings_test.ps1` is its end-to-end test;
 - `MVC2_TRAINING_KEYS=tick:name,...` (test runs only) fires training actions (`save`, `load`, `slotprev`,
   `slotnext`, `reset`, `resetleft`, `resetright`, `resetcenter`, `pause`, `step`, `slower`, `faster`, `speed100`,
   `boxes`, `meter`, `inputs`, `readouts`, `drec`, `dplay`, `dslot-`, `dslot+`, `dguard`, `dstop`, `dclear`, `dtrig`,

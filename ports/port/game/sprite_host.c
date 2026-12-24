@@ -11,12 +11,14 @@
  *
  * Not on the PSP and the 3DS: before a fighter's sprite is drawn, the library is told which cell each of its textures
  * holds, and draws it with the fighter's palette sections (nl_section.h); and as the palette is made, whose lines each
- * place's are. Both are read from the game's memory as it is then, and nothing is written to it.
+ * place's are. Both are read from the game's memory as it is then, and nothing is written to it. In the same place the
+ * pictures of the fighters in a fight are asked for (nl_painting.h), so that they are made before a hyper shows one.
  */
 
 #include "player.h"
 #include "naomi_state.h"
 #include "../nl/nl_section.h"
+#include "../nl/nl_painting.h"
 
 static int undrawn;     /* in sprite_tex_set on a replayed frame that isn't drawn */
 
@@ -64,11 +66,31 @@ static void section_lines( void )
 	for( i = 0 ; i < NL_SECTION_PLACES ; i ++ ) if( !( taken >> i & 1 ) ) nl_section_lines( i, -1, 0, 0 ) ;
 }
 
+#ifdef NL_PAINTINGS
+/* the paintings of the six in the fight, in the colours they wear */
+static void paintings_want( void )
+{
+	PLAYER_WORK *pl_w ;
+	int i ;
+
+	if( !board_drawn() ) return ;
+	for( i = 0 ; i < 6 && vs_sys_work.vs_st >= VS_WAIT && vs_sys_work.vs_st <= VS_WIN ; i ++ ){
+		pl_w = &pl_work[i] ;
+		if( pl_w->col_adrs == 0 || pl_w->pic_adrs == 0 || pl_w->pl_color >= 6 ) continue ;
+		nl_painting_want( pl_w->load_type, pl_w->pl_color, ( Uint16 * )pl_w->col_adrs + pl_w->pl_color * 128 ) ;
+	}
+	nl_painting_frame() ;
+}
+#endif
+
 /* the main program's call at each vertical blank comes here (ld's --wrap, CMakeLists) */
 extern void __real_nlLoadCorePaletteData( void ) ;
 void __wrap_nlLoadCorePaletteData( void )
 {
 	section_lines() ;
+#ifdef NL_PAINTINGS
+	paintings_want() ;
+#endif
 	__real_nlLoadCorePaletteData() ;
 }
 

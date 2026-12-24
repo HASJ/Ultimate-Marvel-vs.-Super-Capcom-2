@@ -341,6 +341,17 @@ int nl_section_has(int id) {
     return sections_of(id) != NULL;
 }
 
+void nl_section_edits(int id, int colour, uint16_t block[NL_SECTION_BLOCK], uint8_t edited[NL_SECTION_BLOCK]) {
+    const SECTIONS* f = sections_of(id);
+    int k;
+    for (k = 0; f != NULL && colour >= 0 && colour < COLOURS && k < f->colours; k++) {
+        if (f->edited[colour][k]) {
+            block[16 * f->lines + k] = f->edit[colour][k];
+            edited[16 * f->lines + k] = 1;
+        }
+    }
+}
+
 /* the labels a sprite shows for a cell: the number of its exception's row after the cells', or of the cell's own, -1
    for none; *row gets the cell's row */
 static int find_labels(const SECTIONS* f, int sprite, int part, int cell, const uint8_t** row) {

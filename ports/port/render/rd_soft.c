@@ -325,6 +325,9 @@ static int mip_level(const RD_STATE* s, float dudx, float dvdx, float dudy, floa
     float l = lx > ly ? lx : ly, lod;
     uint32_t bits;
     int k;
+    if (s->hires == 2) {
+        l *= 0.574349f;         /* 0.4 of a level finer, as rd_gpu.c and rd_gl1.c have it for this art */
+    }
     memcpy(&bits, &l, 4);
     if ((bits >> 23) - 1 < 254 && (bits & 0x7FFFFF) > 0x800 && (bits & 0x7FFFFF) < 0x7FF800) {
         /* log2 l well inside (e, e + 1): no log2f needed */
