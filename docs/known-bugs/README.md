@@ -97,7 +97,7 @@ Each group is one change, or a few changes in one place, and closes every item l
 - [x] **F14. Ruby Heart's Start button glitch**: two unmasked reads of the stick ([13-G2](characters/13-ruby-heart.md)). Bead 0cra.15, issue #451.
 - [x] **F15. SonSon's POW fruit re-hits when it strikes a fighter and an object together** (100+ hits against the Servbot team hyper): [14-G3](characters/14-sonson.md), [3a-G2](characters/3a-servbot.md). Bead 0cra.16, issue #450.
 - [x] **F16. Gambit's Royal Flush loop count can go stale** when its effect cannot be made (the "999 hit" glitch with the Servbot team hyper, cause low): [3a-G1](characters/3a-servbot.md); [28-G2](characters/28-gambit.md) is the same glitch. Bead 0cra.17, issue #449.
-- [ ] **F17. Zangief falls below the floor** when the last grab of his Final or Ultimate Atomic Buster misses: [01-G2](characters/01-zangief.md). Bead 0cra.18, issue #448.
+- [x] **F17. Zangief falls below the floor** when the last grab of his Final or Ultimate Atomic Buster misses: [01-G2](characters/01-zangief.md). Bead 0cra.18, issue #448.
 - [x] **F18. Anakaris's curse clears PDS**, so the curse loop is endless: [04-I1](characters/04-anakaris.md). Bead 0cra.19, issue #447.
 - [ ] **F19. Cyclops's Super Optic Blast aims one step lower from the right side**: [06-G1](characters/06-cyclops.md). Bead 0cra.20, issue #446.
 - [x] **F20. A grab hyper is lost when an assist hits between its hit and its hold** (Good Night Sugar and ten other moves of the 22 files that use `pl_sp_catch_ck`): [0a-G2](characters/0a-rogue.md). Bead 0cra.21, issue #445.

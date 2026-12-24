@@ -27,6 +27,7 @@ The mod's balance notes: one file for the battle system and one for each charact
   - [Servbot](capcom/servbot.md)
   - [SonSon](capcom/sonson.md)
   - [Strider Hiryu](capcom/strider-hiryu.md)
+  - [Zangief](capcom/zangief.md)
 - Marvel
   - [Cable](marvel/cable.md)
   - [Doctor Doom](marvel/doctor-doom.md)
