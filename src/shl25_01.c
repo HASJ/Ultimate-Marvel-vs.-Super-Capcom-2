@@ -142,6 +142,7 @@ static void shl25_01_move( PLAYER_WORK *ew )
 /*--------------------------------------------------------------*/
 static void shl25_01_end( PLAYER_WORK *ew )
 {
+	shl25_01_pl_lw->ef_end_flag = 1 ;	/* every way out frees him: sp_frei_wait has no time limit */
 	ew->routine_0 ++ ;
 	ew->disp_flag = 0 ;
 }

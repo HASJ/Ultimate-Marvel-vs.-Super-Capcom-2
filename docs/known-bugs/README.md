@@ -102,7 +102,7 @@ Each group is one change, or a few changes in one place, and closes every item l
 - [x] **F19. Cyclops's Super Optic Blast aims one step lower from the right side**: [06-G1](characters/06-cyclops.md). Bead 0cra.20, issue #446.
 - [x] **F20. A grab hyper is lost when an assist hits between its hit and its hold** (Good Night Sugar and ten other moves of the 22 files that use `pl_sp_catch_ck`): [0a-G2](characters/0a-rogue.md). Bead 0cra.21, issue #445.
 - [x] **F21. Dan's Premium Sign hits are marked as hyper combo hits**: [23-G1](characters/23-dan.md). Kept as it is (the user, 2026-12-16): no fix. Bead 0cra.22, issue #444, closed.
-- [ ] **F22. Dhalsim freezes when a Yoga Fire or Yoga Blast flame ends early**: [25-G2](characters/25-dhalsim.md). Bead 0cra.23, issue #443.
+- [x] **F22. Dhalsim freezes when a Yoga Flame or Yoga Blast flame ends early**: [25-G2](characters/25-dhalsim.md). Bead 0cra.23, issue #443.
 - [ ] **F23. Sabretooth's Birdie checks**: a Hyper Birdie while a Birdie is out ([2b-G1](characters/2b-sabretooth.md), cause low); a DHC into Weapon X Rush comes out as Berserker Claw X ([2b-Q2](characters/2b-sabretooth.md)). Bead 0cra.24, issue #442.
 - [x] **F24. Vital numbers the 200 bar did not scale**: Jin's Saotome Shine started at 25% instead of the original 34.7% ([37-G1](characters/37-jin.md)); Servbot's damage smoke ([3a-G5](characters/3a-servbot.md)). Both are the mod's own; an audit of the literal vital numbers in the code found one more, in a row of `vital_rate_tbl` (`src/chrdef.c`) that nothing reads. Bead 0cra.25, issue #441.
 - [x] **F25. Jin's taunt loop**: the level-3 taunt re-armed its hit as long as the player mashed, inside one use PDS never counts again: [37-I1](characters/37-jin.md). Bead 0cra.26, issue #440.

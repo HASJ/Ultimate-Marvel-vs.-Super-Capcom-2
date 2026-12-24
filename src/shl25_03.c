@@ -143,6 +143,7 @@ static void shl25_03_move( PLAYER_WORK *ew )
 /*--------------------------------------------------------------*/
 static void shl25_03_end( PLAYER_WORK *ew )
 {
+	shl25_03_pl_lw->ef_end_flag = 1 ;	/* every way out frees him: sp_brast_wait has no time limit */
 	ew->routine_0 ++ ;
 	ew->disp_flag = 0 ;
 }
