@@ -59,7 +59,7 @@ No item was settled by running the game. Items that need a run say so.
 | [Dhalsim (25)](characters/25-dhalsim.md) | 2 | 1 | 3 | 3 | 2 | 1 | 3 | 3 | 0 |
 | [M. Bison (26)](characters/26-m-bison.md) | 2 | 2 | 2 | 2 | 2 | 3 | 1 | 2 | 0 |
 | [Ken (27)](characters/27-ken.md) | 1 | 1 | 1 | 0 | 0 | 1 | 2 | 0 | 0 |
-| [Gambit (28)](characters/28-gambit.md) | 2 | 1 | 2 | 0 | 1 | 1 | 1 | 2 | 0 |
+| [Gambit (28)](characters/28-gambit.md) | 2 | 1 | 2 | 0 | 2 | 0 | 1 | 2 | 0 |
 | [Juggernaut (29)](characters/29-juggernaut.md) | 1 | 2 | 1 | 1 | 0 | 0 | 1 | 4 | 0 |
 | [Storm (2a)](characters/2a-storm.md) | 1 | 1 | 4 | 2 | 1 | 0 | 4 | 3 | 0 |
 | [Sabretooth (2b)](characters/2b-sabretooth.md) | 1 | 1 | 1 | 2 | 2 | 1 | 1 | 1 | 0 |
@@ -78,7 +78,7 @@ No item was settled by running the game. Items that need a run say so.
 | [Captain Commando (38)](characters/38-captain-commando.md) | 2 | 1 | 3 | 1 | 0 | 0 | 1 | 5 | 1 |
 | [Servbot (3a)](characters/3a-servbot.md) | 5 | 0 | 1 | 2 | 3 | 3 | 1 | 1 | 0 |
 | [Game system (rules shared by all characters)](system.md) | 12 | 4 | 5 | 7 | 6 | 1 | 2 | 19 | 0 |
-| **Total** | 136 | 60 | 203 | 84 | 57 | 88 | 196 | 138 | 4 |
+| **Total** | 136 | 60 | 203 | 84 | 58 | 87 | 196 | 138 | 4 |
 
 ## The fixes
 
@@ -96,7 +96,7 @@ Each group is one change, or a few changes in one place, and closes every item l
 - [ ] **F13. A hyper check that writes before it tests the gauge**: Hayato's Plasma Lock ([12-G1](characters/12-hayato.md)); the same order is in Guile's and Charlie's code, to check. Bead 0cra.14, issue #452.
 - [x] **F14. Ruby Heart's Start button glitch**: two unmasked reads of the stick ([13-G2](characters/13-ruby-heart.md)). Bead 0cra.15, issue #451.
 - [x] **F15. SonSon's POW fruit re-hits when it strikes a fighter and an object together** (100+ hits against the Servbot team hyper): [14-G3](characters/14-sonson.md), [3a-G2](characters/3a-servbot.md). Bead 0cra.16, issue #450.
-- [ ] **F16. Gambit's Royal Flush loop count can go stale** when its effect cannot be made (the "999 hit" glitch with the Servbot team hyper, cause low): [3a-G1](characters/3a-servbot.md); [28-G2](characters/28-gambit.md) is the same glitch. Bead 0cra.17, issue #449.
+- [x] **F16. Gambit's Royal Flush loop count can go stale** when its effect cannot be made (the "999 hit" glitch with the Servbot team hyper, cause low): [3a-G1](characters/3a-servbot.md); [28-G2](characters/28-gambit.md) is the same glitch. Bead 0cra.17, issue #449.
 - [ ] **F17. Zangief falls below the floor** when the last grab of his Final or Ultimate Atomic Buster misses: [01-G2](characters/01-zangief.md). Bead 0cra.18, issue #448.
 - [x] **F18. Anakaris's curse clears PDS**, so the curse loop is endless: [04-I1](characters/04-anakaris.md). Bead 0cra.19, issue #447.
 - [ ] **F19. Cyclops's Super Optic Blast aims one step lower from the right side**: [06-G1](characters/06-cyclops.md). Bead 0cra.20, issue #446.
@@ -185,7 +185,7 @@ Still open, by page (the items marked **decide**):
 - [?] [Dhalsim (25)](characters/25-dhalsim.md): 25-G1 Yoga Teleport resets every air counter, so he can teleport and air dash forever
 - [?] [M. Bison (26)](characters/26-m-bison.md): 26-G2 Knee Press Nightmare cancelled from the slide misses, then does one huge hit; Joo: 236+KK "sprite gets stuck"; 26-U1 Psycho Field as an assist can guard-break if the opponent pushblocks it; 26-I2 Exploding-orb hyper juggled in the corner "infinitely"
 - [?] [Ken (27)](characters/27-ken.md): 27-G1 Air Hurricane Kick (j.QCB+K) does more damage than his Hyper Combos, and "ignores damage scaling"
-- [?] [Gambit (28)](characters/28-gambit.md): 28-G2 Servbot and Gambit "999 hit" glitch: Royal Flush keeps repeating until a DHC (Dreamcast only)
+- [x] [Gambit (28)](characters/28-gambit.md): 28-G2 Servbot and Gambit "999 hit" glitch: Royal Flush keeps repeating until a DHC (Dreamcast only): fixed with F16
 - [?] [Sabretooth (2b)](characters/2b-sabretooth.md): 2b-Q1 Jump kicks do not use up the kick allowance of a normal jump (the "one chain exception")
 - [?] [Magneto (2c)](characters/2c-magneto.md): 2c-G1 Shockwave makes Sentinel's assist drones steerable; 2c-I9 HK throw on landing, repeated (corner)
 - [?] [Shuma-Gorath (2d)](characters/2d-shuma-gorath.md): 2d-G1 Chaos bug: cross and support states after a Chaos Dimension and a tag; 2d-G2 Chaos Dimension: forced motion, a repeated hyper, blow-up on a point change; 2d-G5 Frozen-pose hurtbox; 2d-I2 Corner infinite on Sentinel
