@@ -134,4 +134,4 @@
 
 - [ ] **Step 1:** The docs say what was built: the spec's status line, `ports/README.md`'s index, `assets/sections/format.md`.
 - [ ] **Step 2:** Merge into `main` (renumbered if the tags moved), build, install, run the test again there.
-- [ ] **Step 3:** Beads: close Storm's, open Sabretooth's, Juggernaut's and Zangief's with their proposed sections, push them to GitHub.
+- [ ] **Step 3:** Beads: close Storm's, open Sabretooth's, Juggernaut's and Zangief's as deferred, push them to GitHub. Then stop: the user (2026-12-23) said "after storm, pause everything". No mockup, labelling or other work on the next fighters starts until the user says so.

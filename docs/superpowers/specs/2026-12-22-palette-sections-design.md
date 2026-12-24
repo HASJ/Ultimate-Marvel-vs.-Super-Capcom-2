@@ -93,4 +93,4 @@ An end-to-end run of the port with Storm on screen, on each renderer:
 2. The labelling tools, then Storm's standing and walking pictures. The user sees them move.
 3. The rest of Storm's pictures, group by group.
 4. Storm's painting.
-5. Sabretooth, Juggernaut, Zangief, then the others. Each fighter's list of sections goes to the user with a mockup first.
+5. Paused after Storm (the user, 2026-12-23: "after storm, pause everything"); when the user resumes: Sabretooth, Juggernaut, Zangief, then the others. Each fighter's list of sections goes to the user with a mockup first.
