@@ -2232,6 +2232,10 @@ void dm_blow_move( PLAYER_WORK *pl_w )
 	pl_w->spd.x += pl_w->acc.x ;
 	pl_w->pos.y += pl_w->spd.y ;
 	pl_w->spd.y += pl_w->acc.y ;
+	/* a snapback juggle's victim comes down faster with each repeat in a row of the same move (pds_snap_hit); the snapback's own flight does not change */
+	if( pl_w->snap_fall_cnt && pl_w->dm_no != 12 && pl_w->spd.y < 0.0f ){
+		pl_w->spd.y += pl_w->acc.y * ( Float )( pl_w->snap_fall_cnt * PDS_SNAP_FALL ) / 100.0f ;
+	}
 	dm_spd_y_limit( pl_w ) ;
 }
 

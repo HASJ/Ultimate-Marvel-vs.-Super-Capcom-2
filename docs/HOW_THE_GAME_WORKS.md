@@ -1219,6 +1219,9 @@ guarded, before the damage and the reaction:
      not built: there the victim will press to escape.
   A hit starts at the first of them it has. Only the launches and the push-back are touched (reactions 0, 1, 2 and
   21, or a bounce): a freeze, a shock, a dizzy, a curse, a snapback, a hold and a knock-out keep what they do.
+- A snapback juggle has one rule more. `pds_snap_hit` counts how often in a row the combo on a fighter left behind by a
+  snapback uses the same move (`snap_fall_cnt`), and `dm_blow_move` (`src/pl_dmg.c`) adds `PDS_SNAP_FALL` (25) percent
+  of the pull for each repeat while the fighter comes down. Another move sets it back to 0.
 - The training's combat readouts show it. `pl_pds_on_hit` leaves the hit's slot in `pds_slot`, and
   `pl_pds_lost_note` (called by `pl_bounce_on_damage_pre`) keeps what the latest use of each move lost in the slot's
   `lost` field of `pds_victims` (`pds_strip`'s bits, or `PDS_LOST_EXEMPT`). `pl_pds_slot_get` gives a slot's group, uses, damage percent, free uses

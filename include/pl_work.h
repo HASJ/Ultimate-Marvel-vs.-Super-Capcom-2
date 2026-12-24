@@ -507,7 +507,10 @@ typedef struct PLAYER_WORK {
 	Uint8	pds_tick;	/* 583: PDS: on a fighter pushed back by a hit whose hit stun is cut, the part of an animation step carried to the next frame (dm_zuri_move) */
 	Uint8	unk_584[20];	/* 584: was pds_at_key, pds_key[6] and pds_cnt[6] (the combo's counts are in pl_pds.c's pds_victims): only zeroed, never read */
 	Uint8	pds_slot;	/* 598: PDS: on the fighter taking a hit, 1 + the slot of pds_key this hit's flagged move is in; 0 when the hit is of no flagged move */
-	Uint8	unk_599[6];	/* 599: was pds_lost[6] (kept in pl_pds.c's pds_victims): only zeroed, never read */
+	Uint8	snap_fall_on;	/* 599: the combo on the fighter is a snapback juggle (pds_snap_hit, pl_pds.c): the snapback has struck it, or its point while it was on the field */
+	Uint8	snap_fall_cnt;	/* 59a: how many times in a row that juggle has used its latest move again: the fighter falls that much faster (dm_blow_move) */
+	Uint8	snap_fall_key[3];	/* 59b: that move, as PDS knows it: the character, the kind and the number; all 0 none */
+	Uint8	unk_59e;	/* 59e: was the end of pds_lost[6]: only zeroed, never read */
 	Uint8	pbgc_stun;	/* 59f: PBGC (pl_main.c): the guard stun a blow guarded during the advancing guard's push would still have, counted down with the push; at the push's end, any left opens pbgc_arm */
 	Uint8	pbgc_arm;	/* 5a0: PBGC: frames left in which the first action the fighter starts gets pbgc_inv (pbgc_action_ck) */
 	Uint8	pbgc_inv;	/* 5a1: PBGC: frames left in which nothing can hit or throw the fighter (pl_move_fight sets dm_flag and the throw timers) */
@@ -537,6 +540,7 @@ _Static_assert( __builtin_offsetof( PLAYER_WORK, em_atck_w ) == 0x4b8, "PLAYER_W
 _Static_assert( __builtin_offsetof( PLAYER_WORK, hop_stop_cnt ) == 0x55d, "PLAYER_WORK.hop_stop_cnt is not at 0x55d" ) ;
 _Static_assert( __builtin_offsetof( PLAYER_WORK, nml_used ) == 0x560, "PLAYER_WORK.nml_used is not at 0x560" ) ;
 _Static_assert( __builtin_offsetof( PLAYER_WORK, pds_slot ) == 0x598, "PLAYER_WORK.pds_slot is not at 0x598" ) ;
+_Static_assert( __builtin_offsetof( PLAYER_WORK, snap_fall_on ) == 0x599, "PLAYER_WORK.snap_fall_on is not at 0x599" ) ;
 _Static_assert( __builtin_offsetof( PLAYER_WORK, pbgc_stun ) == 0x59f, "PLAYER_WORK.pbgc_stun is not at 0x59f" ) ;
 _Static_assert( __builtin_offsetof( PLAYER_WORK, pbgc_inv ) == 0x5a1, "PLAYER_WORK.pbgc_inv is not at 0x5a1" ) ;
 _Static_assert( __builtin_offsetof( PLAYER_WORK, fwd_hk_cancel_used ) == 0x5a2, "PLAYER_WORK.fwd_hk_cancel_used is not at 0x5a2" ) ;

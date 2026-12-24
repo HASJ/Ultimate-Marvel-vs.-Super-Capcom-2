@@ -209,7 +209,7 @@ Our build is the Dreamcast USA disc (`TARGET_DC`, `BUILD_DATE=20000529`, `HOST_P
 - Conditions: one bar, a snapback that hits both opposing fighters (the corner helps); with an assist as the victim.
 - Sources: wiki System.txt ("Double Snap"); wiki Psylocke; GameFAQs 7603, 12007, 14433; Fandom MvC2 page.
 - What ends it in the original: the assist's death, or the two-character state; nothing for a victim that cannot leave.
-- Against PDS: snapbacks keep what they do, but each repeated non-hyper hit on the left-behind assist is counted, so the repeats end by about the 7th use; a bounce property is lost first. The last-character-invisible claim has no code behind it (cause not found).
+- Against PDS: snapbacks keep what they do, and each repeated non-hyper hit on the left-behind assist is counted while its combo lasts. But the assist recovers in the air by itself, which ends the combo and the count, and it can be hit again as long as the point waits off the screen (`dm_snap_change`, `src/pl_dm.c`, waits for it to leave): Ryu's crouching HP dealt 13 three times in a row with the combo counter at 1 (run of F30). So PDS does not end this loop. Since F30 the victim falls 25% harder with each repeat in a row of the same move, also over the end of the combo (`pds_snap_hit`, `src/pl_pds.c`), until another move hits. The last-character-invisible claim has no code behind it (cause not found).
 - Recommendation: **keep** (the user, 2026-12-16), with a new rule: the snapback juggles and the double snap stay, but the victim falls a little faster each time the attacker repeats the same move, and its fall goes back to normal when the attacker does something else (F30).
 
 ### SYS-I4 Throw and OTG loops (a throw resets the one-OTG rule)

@@ -47,6 +47,8 @@
    - entry_land, guard_prot_timer, pbgc_stun, pbgc_arm, pbgc_inv: set and counted down by their systems (src/pl_main.c,
      src/hit.c); cleared at fighter init by the memset above.
    - pds_pct, pds_step, pds_strip, pds_tick, pds_slot: pl_pds_combo_reset, from pl_mod_combo_reset.
+   - snap_fall_on, snap_fall_cnt, snap_fall_key (0x599 to 0x59d): pl_pds_combo_reset, but not while the side's point is
+     still on his way off the screen after a snapback (pds_snap_out).
    - fwd_hk_cancel_used (Akuma, 0x5a2): pl_work_init (fighter init, also for the demo's direct calls) and combo_reset on
      the side that made the combo (inline, behind Capcom's early returns). */
 #ifndef PL_MOD_H
