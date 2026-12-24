@@ -1,6 +1,6 @@
 # One way to test, measure and review: design
 
-Status: draft for the user's approval. Nothing here is built.
+Status: approved by the user on 2026-12-24. Nothing here is built yet.
 
 ## Why
 
@@ -79,12 +79,12 @@ A command of `tools/c` (`tools/c/cmd/mvc2_test.c`, its parts in `tools/c/lib/`),
 | `mvc2_test times` | Every test with its usual time and its limit, slowest first. |
 | `mvc2_test log` | Every override and every stopped run, newest first. |
 
-What a session sees after changing one line of Strider's file:
+What a session sees after changing one line of Shuma-Gorath's eyes (Ryu, Strider and Ken stand in every measuring run, so a change to one of them makes the whole cast due):
 
 ```
 > mvc2_test need
-measure-cast/05          src/s_pl05.c changed since v0.6.86.47.3    about 9 s
-tools-fast/code_timing   src/s_pl05.c changed since v0.6.86.47.3    about 1 s
+measure-cast/2d          src/shl2d_00.c changed since v0.6.86.47.3  about 9 s
+tools-fast/code_timing   src/shl2d_00.c changed since v0.6.86.47.3  about 1 s
 2 parts to run, about 10 s. 190 parts stand.
 Before a merge: 12 more parts, about 6 min (need --merge)
 ```
@@ -94,7 +94,7 @@ And when a reviewer asks for the whole cast on the same tree afterwards:
 ```
 > mvc2_test run measure-cast
 STANDS: 56 of 56 parts passed and nothing they read has changed.
-  05 ran 14:20 today on this code; the other 55 ran on v0.6.86.47.3.
+  2d ran 14:20 today on this code; the other 55 ran on v0.6.86.47.3.
   Rows: mvc2_test show measure-cast
 Nothing was run. To run it anyway: --again "<reason>"
 ```
