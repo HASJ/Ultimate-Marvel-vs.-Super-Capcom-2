@@ -1,0 +1,85 @@
+# The shouting drawings: the light taken off, cut out, colour maps
+
+Bead: `mvc2-naomi-dc-gdyy`. The user, 2026-12-24: "do both. for the shouting drawings, same process. remove the glow, create the color maps. 2 pass checks". Both = the paintings go into the hyper, the tag and the team hyper first (branch `feat/cutin-paintings`); each shouting drawing then takes its painting's place in the hyper as it is finished. The paintings stay for the character select remake.
+
+## What is what
+
+- Sources: `J:/Users/Dudu/Documents/Programas/XMvSF2/previews/shouting-portraits`: `full-art` (55 full figures on paper, an orange light painted on the left), `full-art-no-light` (7 of them without it, CMYK JPEGs; Cable's is a different drawing), `original-256x256` (what the game shows), `SOURCES.txt`.
+- `art/NAME.png` here: the drawing with the light off and the paper gone, transparent, at the source's own size. Not in Git; made again by the tool from the sources.
+- `NAME.json` and `NAME.lut` here: the colour map, in the form of "Full-art maps" in `../maps/format.md`. The same names as `../maps/v2/roster.json`.
+- Rules and method: `../maps/format.md`, and "Goal and rulings" in `../maps/handoff.md`. The slots each part of a fighter takes are the ones its approved painting map (`../maps/v2/NAME.json`) gives that part: the drawing must match both the sprite and the painting in all six colours. Nothing under `../maps/v2`, and no approved bust, is ever changed.
+- One fighter at a time, an agent of its own. First pass, then two check passes, each: a fresh reader who finds faults without changing anything, then a fixer.
+
+## Learned on Wolverine
+
+- `light` found by the search can be wrong although the ink is black on the left: his ended 55 pixels too early and left a warm veil on half a glove. The flat paints tell it better than the ink: a paint that is also found where no light falls (his two blues) gives the light in each of its pixels, and the four numbers fitted to those are right to about 1 of 100. Look at the ink lines near the end of the fall: they must be black there too.
+- A drawing can have more of the light, or less of it, on one place alone (a soft brush): the raised fist, the end of the shoulder pad and the black band of the thigh. `dabs` in `clean.json` takes it off: a coarse grid in percent, `at` its first point, `step` the way to the next, `rows` the numbers, less than nothing where light is missing. Take a glow off the drawing with it, never with parts of their own in the map.
+- After a change to `light` or `dabs`, delete `SHOUT_SCRATCH/unlit/NAME.png` first.
+- `clean.py` closes see-through slits in the outline by itself (paint inside a thin outline that does not open to the paper). What was orange in such a slit may need a `line` pin in the map.
+- A stained outline that stays half see-through (look at it on white) is closed with `solid` in `clean.json`: polygons in which the figure is whole. `keep` does not help there: it only holds the paper back. The stain comes back with its own colour, so lay a `line` pin over it in the map. A smear outside the solid line goes with `drop`.
+- Pins change what the leak clean-up counts as usual for a part, so a border far from the pin can move by a pixel or two. After a round of pins, compare the whole map with the one before, not only the places touched.
+- Where white metal or red meets its outline, a pin of the paint itself (`claw`, `red`), laid out onto the ink, gives a softer edge than a `line` pin: its curve ends in ink by itself.
+
+## Checklist
+
+- [x] Tools: the light off (learned from the seven pairs), the paper off, full.mjs and look.py able to read this folder
+- [x] Wolverine, the pilot: first pass and two check passes (20 and 15 faults, all repaired); his pictures are `previews/wolverine-shouting-hyper.png` and `-clean.png`
+- [?] The user looks at the pilot (shown 2026-12-24). Open with it: his mouth is brown, since his palette has no red that stays red in all six colours
+- [ ] Then the others, one agent a fighter, with the steps and briefs of the pilot's workflow (`shouting-pilot-wf_1274216b-5ee.js`, session d8389d17, folder `workflows/scripts`; the tools' report with the commands and the drawings that need an eye is the first result line of its `journal.jsonl`)
+- [ ] LUTs are 11 to 17 MB each before compression: not in Git yet, commit them once at the end; a tighter `crop` makes them smaller
+- [?] SonSon: only a small sketch without colour exists. Rebuild her from it and the game's picture, or keep her painting in the hyper (ask the user at the end)
+- [ ] akuma
+- [ ] amingo
+- [ ] anakaris
+- [ ] bb_hood
+- [ ] blackheart
+- [ ] cable
+- [ ] cammy
+- [ ] captain_america
+- [ ] captain_commando
+- [ ] chun_li
+- [ ] colossus
+- [ ] cyclops
+- [ ] dan
+- [ ] dhalsim
+- [ ] doctor_doom
+- [ ] felicia
+- [ ] gambit
+- [ ] guile
+- [ ] hayato
+- [ ] hiryu
+- [ ] hulk
+- [ ] iceman
+- [ ] ironman
+- [ ] jill
+- [ ] jin
+- [ ] juggernaut
+- [ ] ken
+- [ ] kobun
+- [ ] m_bison
+- [ ] magneto
+- [ ] marrow
+- [ ] megaman
+- [ ] morrigan
+- [ ] nash
+- [ ] omega_red
+- [ ] psylocke
+- [ ] rogue
+- [ ] roll
+- [ ] ruby_heart
+- [ ] ryu
+- [ ] sabretooth
+- [ ] sakura
+- [ ] sentinel
+- [ ] shumagorath
+- [ ] silver_samurai
+- [ ] spider_man
+- [ ] spiral
+- [ ] storm
+- [ ] thanos
+- [ ] tron
+- [ ] venom
+- [ ] war_machine
+- [ ] wolverine_bone
+- [ ] zangief
+- [ ] The drawings take the paintings' place in the hyper

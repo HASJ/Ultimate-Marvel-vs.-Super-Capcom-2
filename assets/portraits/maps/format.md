@@ -43,7 +43,7 @@ Magneto uses slot 1 for near-black hatching above the black anchor, slots 11 thr
 
 The maps in `full/` and `v2/` cover the whole painting, not just the bust (the user, 2026-12-21).
 `full/` holds the first pass and `v2/` the second, detailed pass; `v2/roster.json` lists the fighters whose second pass is done, in the order they were saved.
-`node full.mjs SCRATCH full|v2 NAME[,NAME] [--check[=PIXELS] [--bust]]` builds them; the paintings and sprite codes it decodes and the layers it draws stay in SCRATCH/look.
+`node full.mjs SCRATCH full|v2|shout NAME[,NAME] [--check[=PIXELS] [--bust]]` builds them; the paintings and sprite codes it decodes and the layers it draws stay in SCRATCH/look.
 Only the V2 LUTs are kept in Git: `full/*.lut` is rebuilt from the JSON.
 
 The JSON is a seeded map with these differences:
@@ -86,6 +86,32 @@ What has gone wrong before, and must be looked for on every fighter:
 - A part in the wrong slots: compare every part with the sprite in all six colours, not only in colour 1, since two slots can look alike in one colour and differ in another.
 - Flat black or flat bright areas: a dark part (black belt, black suit) must keep its folds. Give it slot 0 as ink and spread its own slots, or blend a little towards the next lighter slot the sprite uses beside it.
 - Shading turned around: the ramp must run from the darkest slot to the lightest in all six colours, or at least in most of them.
+
+## The shouting drawings
+
+`../shout` maps the full-figure drawings the game cuts its hyper cut-ins from, with the same method and the same slots as the paintings: a part takes the slots its approved map in `v2/` gives it.
+`../shout/art/NAME.png` is the drawing without the light and the paper, at the source's own size, with plain alpha. It is not in Git: `clean.py` makes it from the sources (`SHOUT_SOURCES`; the folder is at the top of the script).
+
+`uv run --with numpy,scipy,pillow,opencv-python-headless ../shout/clean.py [NAME ...] [--sheets DIR] [--spots]` makes all of them, or the named ones. `--sheets` adds contact sheets on a dark and on a mid ground and before and after. `--measure` compares the six drawings that also exist without the light.
+Each drawing on its paper with the light off stays in `SHOUT_SCRATCH/unlit`; delete it there after a change to `light` in `clean.json` or to `light.py`.
+
+How the light comes off (`light.py`):
+
+- It is one flat orange (246, 146, 37 over black) laid on with the blend "screen": full on the left, then falling along one straight, slightly tilted band, always along the same curve, to nothing. No part of a figure has a light of its own; what looks like an arm lit further in is the tilt.
+- So a drawing's light is four numbers, kept in `clean.json` as `light`: the angle, where the fall begins and ends along it, and the most red it gives. Along the fall the darkest ink shows the light alone, which gives the numbers to about two pixels; without `light` they are searched for again.
+- Under the full light only 9 of 255 steps of red are left. The red takes the shape of the green and blue around it and keeps of its own what stands out of the noise, so a small patch that differs from its surroundings in red alone may be off.
+- Cyclops, Doctor Doom, Guile, Hayato, Hulk and Jill use their real unlit files. Those are CMYK without a profile (Doom's is mirrored); the conversion is learned from the places the light does not reach. Cable's unlit file is a different drawing, so his light is taken off like the others'.
+
+How the paper goes (`clean.py`): what the paper's colour reaches from outside is paper, gaps in the ink under 8 pixels hold it back, and a pale wash of paint is told from it by its pinker tint. The outer slope of the outline takes the ink's colour and its cover as alpha.
+`clean.json` holds what one drawing needs: `holes` (a point in each enclosed hole; `--spots` lists the candidates), `keep` and `drop` (polygons that are figure or paper), `walls` (lines the paper does not cross), `deep` (how far it goes into narrow nooks), `gap`, `tint`, `pink`.
+
+`node full.mjs SCRATCH shout NAME --check` builds `../shout/NAME.lut` from `../shout/NAME.json`. tools/look.py takes `shout` as DIR in `proof`, `zoom` and `tiles`, and `study shout NAME OUT.png` draws the study sheet; it reads the scratch folder from PORTRAIT_SCRATCH.
+Differences from a full-art map:
+
+- Coordinates are the drawing's own. `crop` may be left out: it is then the whole drawing.
+- The drawings are about twice as large as the paintings, so every distance tuned on the paintings is doubled and every count of pixels taken four times: the stroke's radius (6), `snap` (10), `tidy` (48), the strip around a traced edge, the reach of the grain, fringe and ink-line clean-ups, `--check` (56), and the cost of a step in the growth is halved. `"scale"` in the JSON (a whole number, 2 by default) changes that for one drawing. A `snap`, `radius`, `tidy` or pin written in the JSON is in the drawing's pixels as it stands.
+- The alpha is plain cover, so the tone of an edge pixel is measured from its colour alone.
+- There is no approved bust, so no `inner`.
 
 ## Sections
 

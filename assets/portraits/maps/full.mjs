@@ -1,8 +1,9 @@
 // Palette maps of the whole painting (format.md, "Full-art maps").
-//   node full.mjs SCRATCH full|v2 NAME[,NAME] [--check[=PIXELS] [--bust]]
-// Reads full/NAME.json or v2/NAME.json, writes the .lut beside it and the layers that
-// tools/look.py draws to SCRATCH/look. --check also lists the patches that look misassigned, from
-// PIXELS up (14 by default); --bust lists those inside an approved bust too.
+//   node full.mjs SCRATCH full|v2|shout NAME[,NAME] [--check[=PIXELS] [--bust]]
+// Reads full/NAME.json, v2/NAME.json or ../shout/NAME.json, writes the .lut beside it and the layers
+// that tools/look.py draws to SCRATCH/look. --check also lists the patches that look misassigned, from
+// PIXELS up (14 by default, 56 for shout); --bust lists those inside an approved bust too.
+// `shout` maps the drawings in ../shout/art at their own sizes (format.md, "The shouting drawings").
 import {readFileSync, writeFileSync, existsSync, mkdirSync, statSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
@@ -12,8 +13,8 @@ import {curveOf, materialAt, oklab, regionShapes, tone, weightsOf} from './seede
 const main = process.argv[1] && fileURLToPath(import.meta.url) === fileURLToPath(new URL('file:///' + process.argv[1].replaceAll('\\', '/')));
 if (main) process.chdir(fileURLToPath(new URL('.', import.meta.url)));
 const [scratch, dir, list, ...flags] = main ? process.argv.slice(2) : [];
-if (main && (!scratch || !['full', 'v2'].includes(dir) || !list)) throw Error('node full.mjs SCRATCH full|v2 NAME[,NAME] [--check[=PIXELS] [--bust]]');
-const W0 = 1280, H0 = 1162;
+if (main && (!scratch || !['full', 'v2', 'shout'].includes(dir) || !list)) throw Error('node full.mjs SCRATCH full|v2|shout NAME[,NAME] [--check[=PIXELS] [--bust]]');
+const SHOUT = dir === 'shout', FOLDER = SHOUT ? '../shout' : dir;
 const LOOK = scratch + '/look';
 if (main) mkdirSync(LOOK, {recursive: true});
 
@@ -30,22 +31,33 @@ export function save(path, bytes) {
   }
 }
 
-// The painting as RGBA, decoded once and kept in the scratch folder
+// The disc and the sprite exporter: in this tree, or in the main one when this is a worktree without them
+let tree;
+function inTree(path) {
+  if (existsSync('../../../' + path)) return '../../../' + path;
+  tree ??= execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], {encoding: 'utf8', windowsHide: true}).trim() + '/../';
+  return tree + path;
+}
+
+// The painting as RGBA, decoded once and kept in the scratch folder, and its size
 function painting(name) {
-  const raw = LOOK + '/' + name + '.art', png = '../' + name + '.png';
+  const raw = LOOK + '/' + (SHOUT ? 'shout-' : '') + name + '.art', png = SHOUT ? '../shout/art/' + name + '.png' : '../' + name + '.png';
+  const head = readFileSync(png), W0 = SHOUT ? head.readUInt32BE(16) : 1280, H0 = SHOUT ? head.readUInt32BE(20) : 1162;
   if (!existsSync(raw) || statSync(raw).mtimeMs < statSync(png).mtimeMs)
-    save(raw, execFileSync('magick', [png, '-depth', '8', 'rgba:-'], {maxBuffer: 16 << 20, windowsHide: true}));
+    save(raw, execFileSync('magick', [png, '-depth', '8', 'rgba:-'], {maxBuffer: 64 << 20, windowsHide: true}));
   const src = readFileSync(raw);
   if (src.length !== W0 * H0 * 4) throw Error('Wrong painting size: ' + name);
-  return src;
+  // A drawing's alpha is plain coverage; from here on 160 stands for none, as in the paintings
+  if (SHOUT) for (let i = 3; i < src.length; i += 4) src[i] = src[i] < 3 ? 0 : 160 + Math.round(95 * src[i] / 255);
+  return {full: src, W0, H0};
 }
 
 // The idle sprite's pixels as palette slots (bank 1 adds 16) and the six palettes
 function fighter(id, idle) {
-  const dat = '../../../ports/build-dist/disc/PL' + id + '_DAT.BIN';
+  const dat = inTree('ports/build-dist/disc/PL' + id + '_DAT.BIN');
   const out = scratch + '/' + id + '_codes', txt = out + '/spr_' + idle.toString(16).padStart(4, '0') + '.txt';
   if (!existsSync(txt))
-    execFileSync('../../../tools/c/build/sprite_export.exe', ['--dat', dat, '--spr', String(idle), '--out', out, '--codes'], {windowsHide: true});
+    execFileSync(inTree('tools/c/build/sprite_export.exe'), ['--dat', dat, '--spr', String(idle), '--out', out, '--codes'], {windowsHide: true});
   const codes = readFileSync(txt, 'utf8');
   const [, width, height] = codes.match(/: (\d+)x(\d+)/);
   const pixels = Buffer.alloc(width * height);
@@ -138,8 +150,8 @@ export function inside(polygon, left, top, w, h) {
 // change, plus how far the pixel's hue lies from the source's; `drawn` pixels of another label
 // cost a little more, so where the paint has no edge the traced line stands.
 function spread(art, w, h, label, free, sources, tune, drawn) {
-  const {L, A, B, opaque} = art;
-  const size = w * h, STEP = tune.edge ?? 80, HUE = tune.hue ?? 210, TOL = tune.tolerance ?? 0.025, PRIOR = 3;
+  const {L, A, B, opaque, scale = 1} = art;
+  const size = w * h, STEP = tune.edge ?? 80, HUE = (tune.hue ?? 210) / scale, TOL = tune.tolerance ?? 0.025, PRIOR = 3 / scale, ONE = 1 / scale;
   const dist = new Float64Array(size).fill(Infinity), from = new Int32Array(size).fill(-1);
   const heap = new Heap(1 << 18), hueA = [], hueB = [];
   sources.forEach((s, k) => {
@@ -155,7 +167,7 @@ function spread(art, w, h, label, free, sources, tune, drawn) {
       if (j < 0 || j >= size || !opaque[j] || !free[j]) continue;
       const dE = Math.hypot(L[j] - L[i], A[j] - A[i], B[j] - B[i]);
       const off = Math.hypot(A[j] - hueA[s], B[j] - hueB[s]) * Math.min(1, Math.hypot(A[j], B[j]) / 0.04);
-      const nd = d + 1 + STEP * dE + HUE * Math.max(0, off - TOL) + (drawn && drawn[j] !== lab ? PRIOR : 0);
+      const nd = d + ONE + STEP * dE + HUE * Math.max(0, off - TOL) + (drawn && drawn[j] !== lab ? PRIOR : 0);
       if (nd < dist[j]) { dist[j] = nd; from[j] = s; label[j] = lab; heap.push(nd, j); }
     }
   }
@@ -173,7 +185,7 @@ function hueOf(art, pixels) {
 // strip along each traced edge is grown again from both sides so the edge settles on the ink. The
 // pixels of a region drawn exactly (snap 0) are marked 1 in `fixed`, those of the pins 2.
 export function labelsOf(art, map, partNames, left, top, w, h, fixed) {
-  const size = w * h, {opaque} = art;
+  const size = w * h, {opaque, scale = 1} = art;
   const label = new Uint8Array(size);
   const num = part => {
     const k = partNames.indexOf(part);
@@ -182,7 +194,7 @@ export function labelsOf(art, map, partNames, left, top, w, h, fixed) {
   };
   const sources = [];
   for (const [part, path, opt] of map.seeds) {
-    const px = strokePixels(path, left, top, w, h, opaque, opt?.radius);
+    const px = strokePixels(path, left, top, w, h, opaque, opt?.radius ?? 3 * scale);
     if (!px.length) { console.warn('  stroke off the art: ' + part + ' ' + path); continue; }
     sources.push({label: num(part), pixels: px, ...hueOf(art, px)});
   }
@@ -203,7 +215,7 @@ export function labelsOf(art, map, partNames, left, top, w, h, fixed) {
     for (const i of inside(points(path), left, top, w, h)) if (opaque[i]) { label[i] = lab || grown[i]; owner[i] = lab ? k : -1; }
   });
   // Distance to the nearest traced edge, up to each region's snap width
-  const snapOf = k => k < 0 ? Infinity : map.regions[k][2]?.snap ?? map.snap ?? 5;
+  const snapOf = k => k < 0 ? Infinity : map.regions[k][2]?.snap ?? map.snap ?? 5 * scale;
   const reach = new Float32Array(size), dist = new Int16Array(size).fill(999), queue = [];
   for (let i = 0; i < size; i++) if (opaque[i]) {
     const x = i % w;
@@ -230,8 +242,8 @@ export function labelsOf(art, map, partNames, left, top, w, h, fixed) {
   }
   for (const i of queue) if (free[i]) for (const j of [i - 1, i + 1, i - w, i + w]) if (j >= 0 && j < size && opaque[j] && !free[j]) rim.push(j);
   const near = [...new Set(rim)].map(i => {
-    const x0 = i % w, y0 = (i - x0) / w, px = [];
-    for (let y = Math.max(0, y0 - 5); y <= Math.min(h - 1, y0 + 5); y++) for (let x = Math.max(0, x0 - 5); x <= Math.min(w - 1, x0 + 5); x++) {
+    const x0 = i % w, y0 = (i - x0) / w, px = [], far = 5 * scale;
+    for (let y = Math.max(0, y0 - far); y <= Math.min(h - 1, y0 + far); y++) for (let x = Math.max(0, x0 - far); x <= Math.min(w - 1, x0 + far); x++) {
       const j = y * w + x;
       if (opaque[j] && !free[j] && drawn[j] === drawn[i]) px.push(j);
     }
@@ -266,9 +278,9 @@ function looks({L, A, B, opaque}, label, parts, size) {
 // like. A leak runs on from the neighbour's own paint, with no ink between; a colour beyond an ink
 // line is reflected light, and stays. Pixels drawn exactly are left alone.
 export function settle(art, label, parts, w, h, fixed, limit) {
-  const size = w * h, look = looks(art, label, parts, size), before = label.slice(), {L, A, B} = art;
+  const size = w * h, look = looks(art, label, parts, size), before = label.slice(), {L, A, B, scale = 1} = art;
   const runs = (i, j) => look.at[j] >= 0 && Math.hypot(L[j] - L[i], A[j] - A[i], B[j] - B[i]) < 0.07;
-  for (let round = 0; round < 3; round++) {
+  for (let round = 0; round < 3 * scale; round++) {
     const was = label.slice();
     for (let i = 0; i < size; i++) if (look.at[i] >= 0 && !fixed[i]) {
       const own = was[i] - 1;
@@ -294,18 +306,19 @@ export function settle(art, label, parts, w, h, fixed, limit) {
 
 // A border belongs on its ink line. A pixel on the far slope of the line, with the ink between it and
 // its own part, goes to the part on its side.
-export function cross({L, A, B, opaque}, label, w, h, fixed) {
+export function cross({L, A, B, opaque, scale = 1}, label, w, h, fixed) {
   const size = w * h, INK = 0.3;
   let moved = 0;
-  for (let round = 0; round < 2; round++) {
+  for (let round = 0; round < 2 * scale; round++) {
     const was = label.slice();
     for (let i = 0; i < size; i++) if (opaque[i] && !fixed[i]) {
       const x = i % w, y = (i - x) / w, own = was[i];
       let best = 0.04;
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const cell = n => x + n * dx < 0 || x + n * dx >= w || y + n * dy < 0 || y + n * dy >= h || !opaque[i + n * (dy * w + dx)] ? -1 : i + n * (dy * w + dx);
-        const j = cell(-1), j2 = cell(-2), n1 = cell(1), n2 = cell(2);
+        const j = cell(-scale), j2 = cell(-2 * scale), n1 = cell(scale), n2 = cell(2 * scale);
         if (j < 0 || j2 < 0 || n1 < 0 || was[j] === own || was[j2] !== was[j] || fixed[j] || was[n1] !== own) continue;
+        if (scale > 1 && was[cell(-1)] !== was[j]) continue;
         // darker towards the own part, down to the ink; lighter towards the other
         const low = n2 >= 0 && was[n2] === own && L[n2] < L[n1] ? n2 : n1;
         if (L[low] > INK || L[n1] > L[i] - 0.03 || L[j] < L[i] - 0.01 || Math.max(L[j], L[j2]) < PAINT) continue;
@@ -346,20 +359,20 @@ function depthOf(opaque, w, h, most) {
 // takes]. Two kinds: a pixel at most 2 from the outside with the outline on its inner side and none
 // on its outer side, and a thin strip in the fringe's own orange, up to 3 deep, with the outside along
 // one side of it and ink along the other. The pixels in `keep` (small details, such as an eye on the silhouette, and pins) are left alone.
-function fringe({L, A, B, opaque}, w, h, keep) {
-  const size = w * h, depth = depthOf(opaque, w, h, 4), out = new Map();
-  for (let i = 0; i < size; i++) if (opaque[i] && !keep[i] && depth[i] <= 2) {
+function fringe({L, A, B, opaque, scale: f = 1}, w, h, keep) {
+  const size = w * h, depth = depthOf(opaque, w, h, 3 * f + 1), out = new Map(), r3 = 3 * f, r2 = 2 * f;
+  for (let i = 0; i < size; i++) if (opaque[i] && !keep[i] && depth[i] <= r2) {
     const x = i % w, y = (i - x) / w;
     let gx = 0, gy = 0, ink = -1, outer = false;
     const cell = (dx, dy) => x + dx < 0 || x + dx >= w || y + dy < 0 || y + dy >= h ? -1 : i + dy * w + dx;
-    for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const j = cell(dx, dy); if (j >= 0 && opaque[j]) { gx += dx; gy += dy; } }
+    for (let dy = -r3; dy <= r3; dy++) for (let dx = -r3; dx <= r3; dx++) { const j = cell(dx, dy); if (j >= 0 && opaque[j]) { gx += dx; gy += dy; } }
     const g = Math.hypot(gx, gy);
     if (!g) continue;
-    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
-      const j = cell(dx, dy), far = Math.hypot(dx, dy);
+    for (let dy = -r2; dy <= r2; dy++) for (let dx = -r2; dx <= r2; dx++) {
+      const j = cell(dx, dy), far = Math.hypot(dx, dy) / f;
       if (j < 0 || !opaque[j] || !far || far > 2.3 || L[j] > 0.45 || L[j] > L[i] - 0.04) continue;
       if (depth[j] < depth[i] && far < 1.5) outer = true;
-      if ((dx * gx + dy * gy) / (far * g) > 0.7 && (ink < 0 || L[j] < L[ink])) ink = j;
+      if ((dx * gx + dy * gy) / (far * f * g) > 0.7 && (ink < 0 || L[j] < L[ink])) ink = j;
     }
     if (ink >= 0 && !outer) out.set(i, ink);
   }
@@ -369,7 +382,7 @@ function fringe({L, A, B, opaque}, w, h, keep) {
     if (hue > 45 && hue < 95 && Math.hypot(A[i], B[i]) > 0.025) warm[i] = 1;
   }
   for (const {pixels} of patches(warm, () => 1, w, h)) {
-    if (pixels.some(i => keep[i] || depth[i] > 3)) continue;
+    if (pixels.some(i => keep[i] || depth[i] > r3)) continue;
     const wall = [];
     let open = 0;
     for (const i of pixels) for (const j of around(i, w, size)) if (!opaque[j]) open++; else if (!warm[j] && L[j] < PAINT) wall.push(j);
@@ -380,22 +393,22 @@ function fringe({L, A, B, opaque}, w, h, keep) {
   // A gap in the outline: darker than the paint inside it, with the inked outline on both sides of it
   // along the edge and no ink beside it
   const gaps = [];
-  for (let i = 0; i < size; i++) if (opaque[i] && !keep[i] && !out.has(i) && depth[i] <= 2 && L[i] > 0.3 && L[i] < 0.6) {
+  for (let i = 0; i < size; i++) if (opaque[i] && !keep[i] && !out.has(i) && depth[i] <= r2 && L[i] > 0.3 && L[i] < 0.6) {
     const x = i % w, y = (i - x) / w;
     let gx = 0, gy = 0;
     const cell = (dx, dy) => x + dx < 0 || x + dx >= w || y + dy < 0 || y + dy >= h ? -1 : i + dy * w + dx;
-    for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const j = cell(dx, dy); if (j >= 0 && opaque[j]) { gx += dx; gy += dy; } }
+    for (let dy = -r3; dy <= r3; dy++) for (let dx = -r3; dx <= r3; dx++) { const j = cell(dx, dy); if (j >= 0 && opaque[j]) { gx += dx; gy += dy; } }
     const g = Math.hypot(gx, gy);
     if (!g) continue;
     const side = [-1, -1], inner = [];
     let beside = false;
-    for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
-      const j = cell(dx, dy), far = Math.hypot(dx, dy);
+    for (let dy = -r3; dy <= r3; dy++) for (let dx = -r3; dx <= r3; dx++) {
+      const j = cell(dx, dy), far = Math.hypot(dx, dy) / f;
       if (j < 0 || !opaque[j] || !far || far > 3.2) continue;
-      const along = (dy * gx - dx * gy) / (far * g), into = (dx * gx + dy * gy) / (far * g);
+      const along = (dy * gx - dx * gy) / (far * f * g), into = (dx * gx + dy * gy) / (far * f * g);
       if (Math.abs(into) > 0.7 && far < 2.3 && (L[j] < 0.3 || out.has(j))) beside = true;
       if (into > 0.8 && far >= 2) inner.push(L[j]);
-      else if (Math.abs(along) > 0.9 && far < 2.3 && depth[j] <= 2 && (L[j] < 0.3 || out.has(j))) {
+      else if (Math.abs(along) > 0.9 && far < 2.3 && depth[j] <= r2 && (L[j] < 0.3 || out.has(j))) {
         const k = along > 0 ? 1 : 0, tone = out.get(j) ?? j;
         if (side[k] < 0 || L[tone] < L[side[k]]) side[k] = tone;
       }
@@ -432,14 +445,15 @@ function apart(curve) {
 
 // Even out the paper's grain in a part's tones: each pixel becomes the mean of the part's pixels
 // around it whose tone is near its own, so ink and hatching stay sharp
-const plane = new Float64Array(W0 * H0);
-function smooth(raw, idx, w, h, range) {
+let plane = new Float64Array(0);
+function smooth(raw, idx, w, h, range, r) {
+  if (plane.length !== w * h) plane = new Float64Array(w * h);
   plane.fill(NaN);
   idx.forEach((i, n) => { plane[i] = raw[n]; });
   return idx.map((i, n) => {
     const x = i % w, y = (i - x) / w, v = raw[n];
     let sum = 0, all = 0;
-    for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
       if (x + dx < 0 || x + dx >= w || y + dy < 0 || y + dy >= h) continue;
       const u = plane[i + dy * w + dx], t = (u - v) / range;
       if (!(t * t < 4)) continue;
@@ -451,9 +465,10 @@ function smooth(raw, idx, w, h, range) {
 }
 
 function build(name) {
-  const map = JSON.parse(readFileSync(dir + '/' + name + '.json'));
-  const [left, top, w, h] = map.crop, size = w * h;
-  const full = painting(name), src = Buffer.alloc(size * 4);
+  const map = JSON.parse(readFileSync(FOLDER + '/' + name + '.json')), {full, W0, H0} = painting(name);
+  const [left, top, w, h] = map.crop ?? [0, 0, W0, H0], size = w * h, src = Buffer.alloc(size * 4);
+  // The distances in pixels were tuned on the paintings; the drawings are twice as large
+  const scale = SHOUT ? map.scale ?? 2 : 1, area = scale * scale;
   for (let y = 0; y < h; y++) full.copy(src, y * w * 4, ((top + y) * W0 + left) * 4, ((top + y) * W0 + left + w) * 4);
   let outside = 0;
   for (let i = 0; i < W0 * H0; i++) if (full[4 * i + 3] > 160) {
@@ -466,18 +481,18 @@ function build(name) {
   for (const p of sprite.pixels) if (p) counts[p]++;
   const opaque = new Uint8Array(size);
   for (let i = 0; i < size; i++) opaque[i] = src[4 * i + 3] > 160 ? 1 : 0;
-  const [L, A, B] = oklab(src, size), art = {L, A, B, opaque};
+  const [L, A, B] = oklab(src, size), art = {L, A, B, opaque, scale};
   const parts = Object.keys(map.parts);
   const fixed = new Uint8Array(size), label = labelsOf(art, map, parts, left, top, w, h, fixed);
   let bare = 0;
   for (let i = 0; i < size; i++) if (opaque[i] && !label[i]) { bare++; label[i] = 1; }
   if (bare) console.warn('  ' + bare + ' painted pixels no stroke reaches (given to ' + parts[0] + ')');
-  const clean = fading(src, w, h);
+  const clean = SHOUT ? new Uint8Array(size).fill(1) : fading(src, w, h);
   if (map.tidy !== 0) console.log('  ' + cross(art, label, w, h, fixed) + ' pixels moved to their side of the ink line');
-  if (map.tidy !== 0) console.log('  ' + settle(art, label, parts, w, h, fixed, map.tidy ?? 12) + ' border pixels moved to the part they look like');
+  if (map.tidy !== 0) console.log('  ' + settle(art, label, parts, w, h, fixed, map.tidy ?? 12 * area) + ' border pixels moved to the part they look like');
   const total = parts.map(() => 0);
   for (const k of label) if (k) total[k - 1]++;
-  const rim = map.fringe === false ? [] : fringe(art, w, h, label.map((k, i) => fixed[i] === 2 || (k && (total[k - 1] < 1000 || map.parts[parts[k - 1]].fringe === false)) ? 1 : 0));
+  const rim = map.fringe === false ? [] : fringe(art, w, h, label.map((k, i) => fixed[i] === 2 || (k && (total[k - 1] < 1000 * area || map.parts[parts[k - 1]].fringe === false)) ? 1 : 0));
 
   const lut = Buffer.alloc(size * 4), materials = {}, use = {};
   parts.forEach((key, k) => {
@@ -489,7 +504,7 @@ function build(name) {
     }));
     const flat = i => src[4 * i] * weights[0] + src[4 * i + 1] * weights[1] + src[4 * i + 2] * weights[2];
     const raw = idx.map(i => clean[i] ? flat(i) : tone(src, 4 * i, weights));
-    const values = map.smooth === 0 ? raw : smooth(raw, idx, w, h, map.smooth ?? 9);
+    const values = map.smooth === 0 ? raw : smooth(raw, idx, w, h, map.smooth ?? 9, 3 * scale);
     const share = [...counts];
     part.share?.forEach((v, n) => { share[part.ramp[n]] = v; });
     const ink = part.ink === undefined ? map.ink : part.ink;
@@ -540,7 +555,7 @@ function build(name) {
   }
   const edge = rim.filter(([i]) => !kept[i] || map.redoFringe), dark = edge.map(([, j]) => Buffer.from(lut.subarray(4 * j, 4 * j + 3)));
   edge.forEach(([i], n) => dark[n].copy(lut, 4 * i));
-  save(dir + '/' + name + '.lut', lut);
+  save(FOLDER + '/' + name + '.lut', lut);
 
   const tag = LOOK + '/' + dir + '-' + name;
   save(tag + '.labels', label);
@@ -562,15 +577,15 @@ function build(name) {
   if (asked) {
     if (flags.includes('--bust')) kept.fill(0);
     for (const [i] of rim) kept[i] = 2;
-    check(art, label, parts, w, h, left, top, kept, Number(asked.split('=')[1] ?? 14));
+    check(art, label, parts, w, h, left, top, kept, Number(asked.split('=')[1] ?? 14 * area), scale);
   }
 }
 
 // Patches whose paint looks like a neighbouring part's: every part's colours are counted, and a
 // patch is listed when a part within 16 pixels uses its colours at least eight times as often.
-function check(art, label, parts, w, h, left, top, kept, least) {
+function check(art, label, parts, w, h, left, top, kept, least, scale) {
   const size = w * h, n = parts.length, look = looks(art, label, parts, size), {at} = look;
-  const G = 16, gw = Math.ceil(w / G), gh = Math.ceil(h / G), near = new Uint8Array(gw * gh * n);
+  const G = 16 * scale, gw = Math.ceil(w / G), gh = Math.ceil(h / G), near = new Uint8Array(gw * gh * n);
   for (let i = 0; i < size; i++) if (at[i] >= 0) near[(Math.floor(Math.floor(i / w) / G) * gw + Math.floor(i % w / G)) * n + label[i] - 1] = 1;
   const want = new Uint8Array(size);
   for (let i = 0; i < size; i++) if (at[i] >= 0) {
@@ -589,7 +604,7 @@ function check(art, label, parts, w, h, left, top, kept, least) {
   if (spots.length < allSpots.length) console.log('  ' + (allSpots.length - spots.length) + ' patches in the approved bust or the fringe are not listed');
   console.log('  -- paint that looks like a neighbouring part (' + spots.length + ' patches, largest first)');
   for (const p of spots.slice(0, 60)) console.log('  ' + (parts[label[p.pixels[0]] - 1] + ' -> ' + parts[want[p.pixels[0]] - 1] + '?').padEnd(24) + String(p.pixels.length).padStart(5) + ' px  ' + box(p, w, left, top));
-  const bits = patches(label, i => label[i], w, h).map(p => ({...p, paint: p.pixels.filter(i => at[i] >= 0).length})).filter(p => p.pixels.length < 600 && p.paint >= 8 && mine(p)).sort((a, b) => b.paint - a.paint);
+  const bits = patches(label, i => label[i], w, h).map(p => ({...p, paint: p.pixels.filter(i => at[i] >= 0).length})).filter(p => p.pixels.length < 600 * scale * scale && p.paint >= 8 * scale * scale && mine(p)).sort((a, b) => b.paint - a.paint);
   console.log('  -- small separate pieces of a part (' + bits.length + ')');
   for (const p of bits.slice(0, 45)) console.log('  ' + parts[label[p.pixels[0]] - 1].padEnd(24) + String(p.pixels.length).padStart(5) + ' px  ' + box(p, w, left, top));
 }

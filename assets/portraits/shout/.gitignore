@@ -1,0 +1,6 @@
+/art/
+*.parts
+*.parts.json
+__pycache__/
+# until every fighter is done (handoff.md)
+/*.lut
