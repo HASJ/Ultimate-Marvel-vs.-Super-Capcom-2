@@ -1,0 +1,34 @@
+{
+  "pictures": {
+    "803": {
+      "confirmed": true,
+      "steady": "804 810"
+    },
+    "804": {
+      "confirmed": true
+    },
+    "805": {
+      "confirmed": true
+    },
+    "806": {
+      "confirmed": true,
+      "steady": "807",
+      "own": [
+        ["cape-trim", "47,21"]
+      ]
+    },
+    "807": {
+      "confirmed": true
+    },
+    "808": {
+      "confirmed": true
+    },
+    "809": {
+      "confirmed": true,
+      "steady": "810"
+    },
+    "810": {
+      "confirmed": true
+    }
+  }
+}

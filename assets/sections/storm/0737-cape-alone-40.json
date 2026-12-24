@@ -1,0 +1,50 @@
+{
+  "pictures": {
+    "737": {
+      "confirmed": true,
+      "fill": [
+        ["arm-lining", "25,8"],
+        ["arm-outside", "31,22"]
+      ],
+      "poly": [
+        ["arm-trim", "0,0 55,0 55,35 0,35"]
+      ]
+    },
+    "738": {
+      "confirmed": true,
+      "fill": [
+        ["arm-lining", "29,7"],
+        ["arm-outside", "46,19"]
+      ],
+      "poly": [
+        ["arm-trim", "0,0 64,0 64,27 0,27"]
+      ]
+    },
+    "739": {
+      "confirmed": true,
+      "fill": [
+        ["arm-lining", "24,7"],
+        ["arm-outside", "43,18"]
+      ],
+      "poly": [
+        ["arm-trim", "0,0 64,0 64,27 0,27"]
+      ],
+      "fix": [
+        ["arm-lining", "49,8 50,9"]
+      ]
+    },
+    "740": {
+      "confirmed": true,
+      "fill": [
+        ["arm-lining", "37,7"],
+        ["arm-outside", "31,22"]
+      ],
+      "poly": [
+        ["arm-trim", "0,0 64,0 64,27 0,27"]
+      ],
+      "fix": [
+        ["arm-outside", "43,6 45,7 24,20"]
+      ]
+    }
+  }
+}

@@ -1,0 +1,103 @@
+{
+  "pictures": {
+    "764": {
+      "confirmed": true,
+      "fill": [
+        ["cape-outside", "58,14"]
+      ],
+      "poly": [
+        ["cape-trim", "0,0 111,0 111,32 0,32"]
+      ],
+      "steady": "765 771",
+      "fix": [
+        ["cape-lining", "86-89,17 92,18 95-96,19 97-98,20 99,21"]
+      ]
+    },
+    "765": {
+      "confirmed": true,
+      "fill": [
+        ["cape-outside", "101,20"],
+        ["cape-lining", "96,25"]
+      ],
+      "poly": [
+        ["cape-trim", "0,0 119,0 119,44 0,44"]
+      ],
+      "own": [
+        ["cape-trim", "96,15"]
+      ]
+    },
+    "766": {
+      "confirmed": true,
+      "fill": [
+        ["cape-outside", "45,22"],
+        ["cape-lining", "81,25 42,33"]
+      ],
+      "poly": [
+        ["cape-trim", "0,0 115,0 115,39 0,39"]
+      ],
+      "steady": "765 767",
+      "fix": [
+        ["cape-lining", "33-35,34"]
+      ],
+      "own": [
+        ["cape-lining", "104-105,16 104,17"]
+      ]
+    },
+    "767": {
+      "confirmed": true,
+      "fill": [
+        ["cape-outside", "53,29"],
+        ["cape-lining", "87,32"]
+      ],
+      "poly": [
+        ["cape-trim", "0,0 119,0 119,47 0,47"]
+      ]
+    },
+    "768": {
+      "confirmed": true,
+      "fill": [
+        ["cape-outside", "49,18"],
+        ["cape-lining", "88,25"]
+      ],
+      "poly": [
+        ["cape-trim", "0,0 111,0 111,31 0,31"]
+      ],
+      "steady": "767"
+    },
+    "769": {
+      "confirmed": true,
+      "fill": [
+        ["cape-outside", "88,14"],
+        ["cape-lining", "68,26 41,20"]
+      ],
+      "poly": [
+        ["cape-trim", "0,0 119,0 119,31 0,31"]
+      ]
+    },
+    "770": {
+      "confirmed": true,
+      "fill": [
+        ["cape-outside", "29,13"]
+      ],
+      "poly": [
+        ["cape-trim", "0,0 103,0 103,42 0,42"]
+      ],
+      "steady": "769",
+      "fix": [
+        ["cape-outside", "101,34"]
+      ]
+    },
+    "771": {
+      "confirmed": true,
+      "fill": [
+        ["cape-outside", "55,13"]
+      ],
+      "poly": [
+        ["cape-trim", "0,0 103,0 103,43 0,43"]
+      ],
+      "own": [
+        ["cape-trim", "95,36"]
+      ]
+    }
+  }
+}
