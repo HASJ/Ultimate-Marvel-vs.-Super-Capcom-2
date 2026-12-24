@@ -669,7 +669,9 @@ normal can follow while he is in the air. Out of `4HK` the air normal plays at g
 Air strings: a jump attack's cancels take the same path, with every rule above read in the air (`STANCE_AIR` bits of
 `nml_used`). The jump attack count is left as it is: in a normal jump `jump_atck_ck` needs a punch and a kick left
 in `jump_atk_cnt` and each jump attack takes one, but every cancel refills it (`JATK_ONE`), so it limits only starting
-a string in a normal jump, and `nml_used` limits repeats inside one; super jump and flight are not counted. Every
+a string in a normal jump, and `nml_used` limits repeats inside one; super jump and flight are not counted. One
+rule keeps the count full: Morrigan's Shell Pierce, from its contact to her landing (`pierce_free`, `pl03_main`,
+`src/s_pl03.c`). Every
 character (Abyss left out) has air chains in both jump tables (`j_*_tbl`, `sj_*_tbl`), so no jump that had none gets
 one. `act_st_set` clears the air marks with the ground ones when the string ends, landing included. A cancel
 into a lower strength than the normal it cancels (`rb_no`) on hit (not guarded) is a reverse beat: it sets

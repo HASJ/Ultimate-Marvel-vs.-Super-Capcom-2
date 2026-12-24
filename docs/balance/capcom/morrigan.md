@@ -58,6 +58,12 @@
     - From the first tick she moves, about 6 ticks after the press: a press during the dash's start-up hover is ignored and does not spend a dash. Punches held from the first dash do not start a second
     - Hers only (`pl_air_dash_ck`, `src/pl_com.c`): every other character's air dash is as before
     - The down dashes still end at the floor, and near the floor the press gives an air normal, as before
+- `j.2HK` (Shell Pierce)
+  - [x] After it touches the opponent, hit or guarded, her air normals are not counted until she lands, is hit or is caught: `j.LP`, `j.LK`, `j.2HK`, `j.LP`, `j236P` in any jump, with no air recovery before it, no meter and no limit (`pierce_free`, `pl03_main`, `src/s_pl03.c`)
+    - Before, only the unfly glitch gave her this, after an air recovery (`act_air_recover`, `src/pl_act.c`)
+    - A Pierce that touches nothing gives nothing
+    - An aerial special (`j236P` too) still ends the string: no more normals until she lands, unless she air dashes after it, by a dash cancel (Soul Fist, below) or once the move is over (`act_air_dash`, `src/pl_act.c`)
+    - So does an attack she guards in the air after the Pierce: no more normals until she lands (`air_guard_cnt`, `jump_atck_ck`, `src/pl_act.c`)
 - Soul Fist
   - [x] Dash cancellable
     - All six shot moves: `236P`, `214P` and `236K` on the ground, `j236P`, `j214P` and `j236K` in the air. From the tick the shot is out to the end of the move, no gauge cost, no hit needed, and the shot keeps flying (`shot_dash_ck`, `src/s_pl03.c`)
