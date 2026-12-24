@@ -21,6 +21,7 @@ static Uint8 nml_atck_frames[2] ;
 void player_move( PLAYER_WORK *pl_w );
 static void pl_move_appear( PLAYER_WORK *pl_w );
 static void pl_move_fight( PLAYER_WORK *pl_w );
+static void pl_stand_ko_ck( PLAYER_WORK *pl_w );
 static void pl_entry_land_ck( PLAYER_WORK *pl_w );
 #ifdef HOST_PORT
 /* MVC2_GUARD_TRACE=1 logs the entries' landing guard and the guard protection (pl_dmg.c) */
@@ -231,6 +232,21 @@ static void appear_wait( PLAYER_WORK *pl_w )
 }
 
 /*==============================================================*/
+/*			A fighter knocked out on his feet (the last hit of	*/
+/*			a hold that no longer has him) falls as the others	*/
+/*			do. The body on the floor waits there as before		*/
+/*==============================================================*/
+static void pl_stand_ko_ck( PLAYER_WORK *pl_w )
+{
+	if( pl_w->routine_1 != PL_NORM || pl_w->act_st == N_DOWN ) return ;
+	if( pl_w->vital_new || !pl_w->ko_flag ) return ;
+	if( vs_sys_work.vs_st > VS_END_WAIT || ABYSS_CK( pl_w ) ) return ;
+	pl_w->fly_flag = 0 ;
+	pl_w->hop_active = 0 ;
+	dm_ko_set( pl_w ) ;
+}
+
+/*==============================================================*/
 /*			The fight: the input, the timers, then the move		*/
 /*			by routine_1. The hit stop jumps to the wall		*/
 /*			checks												*/
@@ -245,6 +261,7 @@ static void pl_move_fight( PLAYER_WORK *pl_w )
 		pl_w->pl_tbl[TBL_EX0]( pl_w ) ;
 		return ;
 	}
+	pl_stand_ko_ck( pl_w ) ;
 	pl_em_dist_set( pl_w ) ;
 	em_near_set( pl_w ) ;
 	if( pl_w->cpu_flag ) em_play( pl_w ) ;

@@ -151,6 +151,8 @@ The changes this mod has made to the rules every character plays by. What one ch
 
 - [x] Every character's vital is 200, up from 144 (`VITAL_MAX`, `include/pl_work.h`). What the game reads against the vital, such as the rates that change at low vital, keeps the same share of it (`VITAL_PART`)
 - [x] The stun count is full again when the combo on the fighter ends. The refill 60 frames after the last hit stays (`combo_reset`, `src/combo.c`)
+- [x] A fighter knocked out on their feet falls and is replaced like any other. A hold that no longer had them could take the last point (Venom's web into B.B. Hood's Beautiful Memory), and they then stood at 0 and fought on (`pl_stand_ko_ck`, `src/pl_main.c`)
+- [x] When the first partner is dead and the second is not, the second comes in. The game only looked at the first: nobody came in and the effects ran out (`change_next`, `src/pl_team.c`)
 
 ## Bounces and knockdowns
 

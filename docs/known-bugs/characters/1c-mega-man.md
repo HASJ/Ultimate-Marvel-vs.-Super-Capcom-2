@@ -13,10 +13,10 @@ Dropped (15): an item given by Eddy (Rock Ball or another weapon) that an opposi
 - How: P1 Venom and B.B. Hood, P2 Mega Man holding HP; kill him with the Hood glitch (Venom Web, DHC into Beautiful Memory); the charge is released while he stands dead.
 - Sources: FAQ (Will Moose 2001, "Megaman Glitch", lines 767-775); code-garnet.md "Mega Man glitch"; wiki-chars-4 tournament ban list ("Megaman glitch").
 - Versions in the sources: not stated; no `BUILD_DATE` branch in the Mega Man files.
-- Cause: the first link is the Hood glitch: a fighter that reaches vital 0 while it is `PL_NORM` is never sent to `N_DOWN` (code-garnet.md, "Graveyard glitch", the KO is only carried out by `act_down`, `src/pl_main.c:1434`). With HP still held, `com_hold_release` fires and `pl1c_sp_buster` starts. `sp_ok_common_ck` (`src/pl_com.c:1862-1884`) tests timers, `act_st`, `routine_1` and the stance, never `vital_new` or `ko_flag`. The charge lives in `com_w` and `lw->charge_lv` (`PL1C_LOCAL_W`); death stops the glow only (`pls1c_02_move`, `src/pls1c_02.c:154`). The shot reads the stored level: `shl1c_01_set` sets `ew->obj_flag = lw->charge_lv` (`src/shl1c_01.c:19`), and `obj_flag` is the number of hits it goes through. Confidence: high for this chain, given the first link (medium: never run).
-- In our build: yes, shown in round 3: after Venom's Web into B.B. Hood's Memory, Mega Man at 1 vitality is dead but standing (`vital_new` 0, `ko_flag` 255, `routine_1` 0, walking and jumping) and, with HP held from tick 100, charges and fires his Buster at Hood. Nothing in `pl_main.c` or `pl_com.c` handles a standing fighter at vital 0.
-- The mod today: nothing. (Counter-tag cannot happen while held, and PDS does not touch a shot with no victim.)
-- Fix idea: the safety net of code-garnet.md: in `pl_main`, any fighter at `routine_1 == PL_NORM` with `vital_new == 0` and `ko_flag` set is sent to the KO blow (`dm_ko_set3`, `src/pl_dmg.c:2258`). That also removes the dead-body family (Graveyard, Slow Death). A narrow fix: `sp_ok_common_ck` returns 0 when `vital_new <= 0`.
+- Cause: the first link is the Hood glitch: a fighter that reaches vital 0 while it is `PL_NORM` is never sent to `N_DOWN` (code-garnet.md, "Graveyard glitch", the KO is only carried out by `act_down`, `src/pl_main.c`). With HP still held, `com_hold_release` fires and `pl1c_sp_buster` starts. `sp_ok_common_ck` (`src/pl_com.c`) tests timers, `act_st`, `routine_1` and the stance, never `vital_new` or `ko_flag`. The charge lives in `com_w` and `lw->charge_lv` (`PL1C_LOCAL_W`); death stops the glow only (`pls1c_02_move`, `src/pls1c_02.c`). The shot reads the stored level: `shl1c_01_set` sets `ew->obj_flag = lw->charge_lv` (`src/shl1c_01.c`), and `obj_flag` is the number of hits it goes through. Confidence: high for this chain, given the first link (medium: never run).
+- In our build: fixed (F2). Before, shown in round 3: after Venom's Web into B.B. Hood's Memory, Mega Man at 1 vitality is dead but standing (`vital_new` 0, `ko_flag` 255, `routine_1` 0, walking and jumping) and, with HP held from tick 100, charges and fires his Buster at Hood.
+- The mod today: `pl_stand_ko_ck` (`src/pl_main.c`): he falls before the Buster starts. (Counter-tag cannot happen while held, and PDS does not touch a shot with no victim.)
+- Fix idea: done.
 - Recommendation: **fix**: it is on the tournament ban list and the safety net is small (F2, shared with Venom's 0e-G2 to 0e-G4 and Bison's 26-G1).
 
 ### 1c-G2 Leaf Shield near death: the life bar goes and the shots never stop (2022 clip)
@@ -24,22 +24,22 @@ Dropped (15): an item given by Eddy (Rock Ball or another weapon) that an opposi
 - How: Mega Man near death, Leaf Shield up, attacks that do one point of chip.
 - Sources: web-community "Megaman Buster glitch" (Romneto tweet, BrettH123, EventHubs 2022-01-10; first-hand report of a video).
 - Versions in the sources: not named.
-- Cause: not found. It looks like the same state as 1c-G1 (a fighter at vital 0 that stays `PL_NORM`) reached by chip, but round 3 left `ko_flag` at 0 here (1c-G1 has 255). `dm_life_take` (`src/pl_dmg.c:456`) requests the KO through `dm_ko_req` for a guarded chip, and the hit row's `NO_KO` flag keeps 1 vital; why the shield changes that is not read. The shot that "never stops" fits the Buster's `obj_flag` pass-through count. Confidence: low.
+- Cause: found. In `pl_damage` (`src/pl_dmg.c`) the guard takes the chip first and goes on to the knock-out only when no vital is left. Before the knock-out comes the shield's test: `pl1c_item_end` (`src/s_pl1c.c`) drops the shield, says the hit was absorbed, and `pl_damage` returns. The vital is 0 but `ko_flag` was never set, so F2's net does not see him. The shot that "never stops" fits the Buster's `obj_flag` pass-through count.
 - In our build: yes for the first half, shown in round 3: Mega Man at 3 vitality with the Leaf Shield up (select 214+LK, pick the item up, then 236+LP) guards Ryu's fireballs at one point of chip each; at 0 the leaves go but he is not knocked out (`vital_new` 0, `ko_flag` 0, `routine_1` 0) and goes on playing, with a charged Buster that hits Ryu. Without the shield the third fireball knocks him out normally. The "shots never stop" half was not seen.
 - The mod today: nothing specific.
-- Fix idea: the safety net of 1c-G1.
-- Recommendation: **decide**: the state is shown; why the shield leaves him alive at 0 is not read yet.
+- Fix idea: one condition: ask the shield only while vital is left (`dm_w->vital_new`) in `pl_damage`.
+- Recommendation: **decide**: the state is shown.
 
 ### 1c-G3 Leaf Shield and body hit at the same time make a corpse
 - What happens: hitting the Leaf Shield and Mega Man's body at once makes a "corpse" (a dead fighter that stays). Joo marks it as usable (死体化).
 - How: one attack that touches a leaf and the body on the same frame.
 - Sources: joo-system sheet 2, item 76 (section "AF. Rockman, Roll").
 - Versions in the sources: not stated.
-- Cause: not found. The leaves are shots with their own hit and body flags (`HIT_OBJ`, `shl1c_04_b_keep`, `src/shl1c_04.c:293`); a hit that lands on a leaf and the body gives two registered hits on one frame. The corpse state is the same one as 1c-G1 (a fighter at vital 0 not sent to `N_DOWN`). Round 4 shows the same mechanism as 1c-G2, reached by one hit: with the leaves up, the one guarded hit takes the leaves and his last point on the same tick. Confidence: low.
-- In our build: yes, shown in round 4: Mega Man at 1 vitality with the Leaf Shield up (select 214+LK, then 236+LP), holding back, guards one Hadouken; the hit takes the leaves and the last point on one tick (`vital_new` 0, `ko_flag` 0, `routine_1` 0, no knock-out blow), and he stays on his feet and walks at 0. Round 3's unguarded hits (7 attacks) took a leaf first and the body died later in the ordinary way, never on the same tick; without the shield the same guarded fireball knocks him out normally.
+- Cause: the same as 1c-G2, in one hit: with the leaves up, the one guarded hit takes the leaves and his last point on the same tick.
+- In our build: yes, shown in round 4: Mega Man at 1 vitality with the Leaf Shield up (select 214+LK, then 236+LP), holding back, guards one Hadouken; the hit takes the leaves and the last point on one tick (`vital_new` 0, `ko_flag` 0, `routine_1` 0, no knock-out blow), and he stays on his feet and walks at 0. Round 3's unguarded hits (7 attacks) took a leaf first and the body died later in the ordinary way, never on the same tick; without the shield the same guarded fireball knocks him out normally. The corpse can also tag out: with F2 in, LP+LK sends him to the first partner's place at `vital_new` 0, and Ryu comes in.
 - The mod today: nothing.
-- Fix idea: the safety net of 1c-G1.
-- Recommendation: **decide**: one claim by Joo; settle it with the 1c-G1 safety net and a test.
+- Fix idea: one condition: ask the shield only while vital is left (`dm_w->vital_new`) in `pl_damage`.
+- Recommendation: **decide**: one claim by Joo, shown in round 4; it goes with 1c-G2.
 
 ### 1c-G4 "Rush" glitch and bug flight (Venom bug)
 - What happens: Joo: with the Venom bug Beat Plane "can turn into Rush"; the Rush form is a flight state and 3HP is a different move from the ordinary j.HP. Joo's "bug flight" (バグ飛行) is an opener for Mega Man and Roll (patterns 120 and 121), used in "Rockman10: bug flight > HP xN". A video "MvC2 Broken: Rush!" and zachd.com's "Fake/glitch combo using the Rush glitch" show it.

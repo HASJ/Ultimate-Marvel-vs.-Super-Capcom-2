@@ -46,7 +46,7 @@ Dropped (13): Roll and Jill double team "guarantees the hits" (the author's own 
 - How: no recipe in the notes.
 - Sources: joo-system sheet 2 items 75 and 76 (lines 198-201); joo-skill-combo lines 398 and 511.
 - Versions in the sources: not stated.
-- Cause: the shared Mega Man code is `drill_main` and the item routines in `src/s_pl1c.c`; Roll's own copy is `pl1d_sp_beat` and `beat_ck` (`src/s_pl1d.c:533-545`, `sp_beat` at line 3272). Not found; see `1c-mega-man.md`, 1c-G3 and 1c-G4. Confidence: not found.
+- Cause: the shared Mega Man code is `drill_main` and the item routines in `src/s_pl1c.c`; Roll's own copy is `pl1d_sp_beat` and `beat_ck` (`src/s_pl1d.c`). Not found; see `1c-mega-man.md`, 1c-G3 and 1c-G4. Confidence: not found. The Leaf Shield corpse: found, see `1c-mega-man.md`, 1c-G2.
 - In our build: the Leaf Shield corpse (Mega Man's 1c-G3) shown in round 4 with Roll: at 1 vitality with the leaves up (214+LK, then 214+LP), holding back, one guarded Hadouken takes the leaves and her last point on one tick (`vital_new` 0, `ko_flag` 0, `routine_1` 0); she stays on her feet and walks at 0. The "Rush" form and the bug flight are not reproduced: the plane in the victim's seat came out ordinary (round 2; Mega Man's version in 1c-G4, round 4), and the bug flight has no recipe, so nothing was run for it.
 - The mod today: nothing.
 - Fix idea: the web-release fix of `code-garnet.md` removes the Venom-bug trigger.

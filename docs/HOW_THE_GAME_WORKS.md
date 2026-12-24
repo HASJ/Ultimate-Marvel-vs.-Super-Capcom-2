@@ -395,15 +395,17 @@ inside the one before:
 
 Each frame in the fight goes like this:
 
-1. If the computer plays this fighter, `em_play` presses its buttons. Then `pl_sw_set` reads the controls (point fighter
+1. A fighter who is out of vital but still free on their feet is sent into the knock-out blow (`pl_stand_ko_ck`,
+   `src/pl_main.c`). A held one gets it when the hold ends (`pl_caught`), and a body on the floor stays there.
+2. If the computer plays this fighter, `em_play` presses its buttons. Then `pl_sw_set` reads the controls (point fighter
    only).
-2. `pl_wait_com_ck` runs the character's command check. This is where a finished special-move motion gets noticed,
+3. `pl_wait_com_ck` runs the character's command check. This is where a finished special-move motion gets noticed,
    whatever the fighter is doing.
-3. Slot 0 of the character's table runs, then `pl_renda_ck`, the mash check (`pl_move_fight`, `src/pl_main.c`).
-4. **Hit stop.** If `hit_stop` is above zero it counts down, and the timers and the move are skipped. Buttons pressed
+4. Slot 0 of the character's table runs, then `pl_renda_ck`, the mash check (`pl_move_fight`, `src/pl_main.c`).
+5. **Hit stop.** If `hit_stop` is above zero it counts down, and the timers and the move are skipped. Buttons pressed
    during the freeze are remembered (`pl_stop_now`), so they aren't lost. The fighter is not wholly frozen: the next
    section says what still runs (`pl_move_fight`, `src/pl_main.c`).
-5. The timers count down (`cancel_timer` and the rest), the table for `routine_1` runs, and in the normal state the
+6. The timers count down (`cancel_timer` and the rest), the table for `routine_1` runs, and in the normal state the
    table for `act_st`. Then the walls: the fighter is kept on the screen and inside the stage (`pl_move_fight`, `src/pl_main.c`).
 
 ### Hit stop
@@ -1184,6 +1186,7 @@ The result is never below 1. It comes off `vital_new`, and three quarters of it 
   away, swept, slammed, frozen, and so on. The victim goes to `routine_1 = PL_DAMAGE`, and that routine runs until it
   recovers.
 - **KO.** If `vital_new` hit zero, `ko_flag` is set and both sides get 10 frames of hit stop.
+  The fighter falls, lies 60 frames (`act_down`, `src/pl_main.c`) and the first living partner comes in (`change_next`, `src/pl_team.c`).
 
 **PDS, the property deterioration system (mod).** `src/pl_pds.c` counts how often a flagged move is used in one combo.
 The flagged moves are the rows of `pds_rules` (in `src/rules/pds_rules.h`, between `PDS_RULES_BEGIN` and `PDS_RULES_END`): `{ pl_type, atck_no,
