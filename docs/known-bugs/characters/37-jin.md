@@ -11,10 +11,10 @@ The taunt (37-I1) is the one real bug here. Its first sentence in the sources, "
 - How: lose the two partners and drop low.
 - Sources: GameFAQs 7337 Bantam13, 7478 Mysterious M; SuperCombo wiki Jin ("Saotome Shine"); wiki Rogue's Power Drain table ("Super Armor: Jin in desperation mode").
 - Versions in the sources: not stated.
-- Cause: `pl37_main` (`src/s_pl37.c:267-286`) starts it when `vital_new <= 50`, the fighter has been KO'd twice on the side (`vs_sys_work.ko_cnt[pl_no] >= 2`), he is on the ground and free, and he is the point (`team_no` 0). The 50 is a literal. The original game's vital was 144, so 50 was 34.7% of the bar; this mod's `VITAL_MAX` is 200 (`include/pl_work.h:6-9`, `VITAL_PART( n )` scales the original numbers), so the same literal is 25%. Other low-life rules use `VITAL_PART` (`src/ef12.c:645`, `src/pl_com.c:1200`), Servbot's smoke literal 32 does not (see 3a-G3). The first guide's 20% and the wiki's 30% are guesses around the original 34.7%. Confidence: high for the literal and the scaling; the effect list of the sources was not read in the code.
-- In our build: yes, shown in round 3: Jin at 50 of 200 vitality with `ko:1:2` goes into Saotome Shine at once, while at 69 (what a scaled `VITAL_PART( 50 )` would give) nothing starts; so the trigger is the literal 50 of the 200 bar, as 25% instead of the original 34.7%.
-- The mod today: nothing (the literal predates VITAL_MAX).
-- Fix idea: `if( pl_w->vital_new > VITAL_PART( 50 ) ) return ;` (69 on the 200 bar). Touches only Jin's trigger.
+- Cause: `pl37_main` (`src/s_pl37.c`) started it when `vital_new <= 50`, the side had lost two fighters (`vs_sys_work.ko_cnt[pl_no] >= 2`), he was on the ground and free, and he was the point (`team_no` 0). The 50 was a literal of the original's 144 bar, 34.7% of it; on this mod's 200 bar (`VITAL_MAX`, `include/pl_work.h`) it was 25%. Other low-life rules use `VITAL_PART` (`ef12_ck_vital`, `src/ef12.c`; `pl_change_ck`, `src/pl_com.c`). Servbot's smoke had the same fault (3a-G5). The first guide's 20% and the wiki's 30% are guesses around the original 34.7%. Confidence: high for the literal and the scaling; the effect list of the sources was not read in the code.
+- In our build: yes, shown in round 3. Before the fix: Jin at 50 of 200 vitality with `ko:1:2` goes into Saotome Shine at once, while at 69 (what a scaled `VITAL_PART( 50 )` would give) nothing starts; so the trigger is the literal 50 of the 200 bar, as 25% instead of the original 34.7%.
+- The mod today: fixed (F24). It starts at `VITAL_PART( 50 )`, 69 of 200.
+- Fix idea: done.
 - Recommendation: **fix**: the user's own scaling rule (system.md, vitality) applies; the number was missed.
 
 ### 37-G2 Blodia Vulcan follows the screen view and has a random element (Joo)

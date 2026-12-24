@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "code_timing.h"
+#include "engine_values.h"
 #include "routine_run.h"
 #include "routine_run_priv.h"
 #include "routine_run_float.h"
@@ -2801,6 +2802,13 @@ static RrStatus rr_call_expr(RrMachine *m, const RrExpr *n, CalcMap *vars, const
         }
         if (!strcmp(name, "DOT_X") || !strcmp(name, "DOT_Y") || !strcmp(name, "DOT_Z")) {
             *out = calc_none();
+            return RS_OK;
+        }
+        if (!strcmp(name, "VITAL_PART") && n->n == 1) { /* VITAL_PART( n ), include/pl_work.h */
+            CalcVal v;
+            if ((st = routine_run_ev(m, n->items[0], vars, fn, &v)) != RS_OK) return st;
+            if (v.kind != CV_INT) return rr_unknown("VITAL_PART of a value the run does not hold");
+            *out = calc_int(ENGINE_VITAL_PART(v.u.i));
             return RS_OK;
         }
         if ((!strcmp(name, "HI_BYTE") || !strcmp(name, "LO_BYTE")) && n->n == 1) {

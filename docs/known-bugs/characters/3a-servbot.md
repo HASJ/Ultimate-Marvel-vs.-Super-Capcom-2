@@ -55,10 +55,10 @@ Placement: the two team hyper glitches with Gambit and with SonSon (3a-G1 and 3a
 - How: let his vitality fall.
 - Sources: none; found in the code while checking the vitality literals against `VITAL_MAX`.
 - Versions in the sources: not applicable.
-- Cause: `pl3a_main` makes the smoke piece when `vital_new < 32` (`src/s_pl3a.c:307`), and the piece's own check, `pls3a_02_low_vital_move` (`src/pls3a_02.c:244-272`), ends at `>= 32` and uses a table of levels `{ 32, 8, 16, 8, 24, 8, 16, 8 }`. On the original 144-point bar 32 was 22%; this mod's bar is 200 points (`VITAL_MAX`, `include/pl_work.h:7`), so 32 is 16%, and the table's other levels (8, 16, 24) shrink the same way. Other low-life rules use `VITAL_PART` (`src/ef12.c:645`, `src/pl_com.c:1200`). Same family as 37-G1 (Jin's Saotome Shine, literal 50). Confidence: high for the literals; the visual effect was not seen.
-- In our build: yes, shown in round 3 (the mod's bar made it): a Servbot at 6 of 200 vitality gives off grey smoke from his head about every 16 ticks, the low-vitality piece of `pls3a_02_low_vital_move` that starts below the literal 32, while the control at 36 shows none. The GIF shows the side of the threshold, not the exact number.
-- The mod today: nothing.
-- Fix idea: `VITAL_PART( 32 )` and the table through `VITAL_PART` in the two places. Touches only the smoke.
+- Cause: `pl3a_main` (`src/s_pl3a.c`) made the smoke piece when `vital_new < 32`, and the piece's own check, `pls3a_02_low_vital_move` (`src/pls3a_02.c`), ended at `>= 32` and used a table of levels `{ 32, 8, 16, 8, 24, 8, 16, 8 }`. On the original 144-point bar 32 was 22%; on this mod's 200 (`VITAL_MAX`, `include/pl_work.h`) it was 16%, and the other levels shrank the same way. Other low-life rules use `VITAL_PART` (`ef12_ck_vital`, `src/ef12.c`; `pl_change_ck`, `src/pl_com.c`). Same family as 37-G1. Confidence: high.
+- In our build: yes, shown in round 3 (the mod's bar made it). Before the fix: a Servbot at 6 of 200 vitality gives off grey smoke from his head about every 16 ticks, the low-vitality piece of `pls3a_02_low_vital_move` that started below the literal 32, while the control at 36 showed none. The GIF shows the side of the threshold, not the exact number.
+- The mod today: fixed (F24). The smoke starts below 44 and its levels are 44, 33, 22 and 11.
+- Fix idea: done.
 - Recommendation: **fix**: cosmetic, small and in line with the user's scaling rule.
 
 ## Quirks

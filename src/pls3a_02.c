@@ -243,12 +243,15 @@ static void pls3a_02_low_vital_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 /*==============================================================*/
 static void pls3a_02_low_vital_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 {
-	static Uint8 pls3a_02_vital_tbl[8] = { 32, 8, 16, 8, 24, 8, 16, 8 } ;
+	static Uint8 pls3a_02_vital_tbl[8] = {
+		VITAL_PART( 32 ), VITAL_PART( 8 ), VITAL_PART( 16 ), VITAL_PART( 8 ),
+		VITAL_PART( 24 ), VITAL_PART( 8 ), VITAL_PART( 16 ), VITAL_PART( 8 ),
+	} ;
 	PLAYER_WORK *sp_w ;
 	VEC3 ofs ;
 	int t ;
 
-	if( pl_w->vital_new >= 32 ){
+	if( pl_w->vital_new >= VITAL_PART( 32 ) ){
 		pl_w->work1 = 0 ;
 		pls3a_02_free( ew, pl_w ) ;
 		return ;

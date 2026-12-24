@@ -15,6 +15,7 @@ The mod's balance notes: one file for the battle system and one for each charact
   - [Felicia](capcom/felicia.md)
   - [Hayato](capcom/hayato.md)
   - [Jill](capcom/jill.md)
+  - [Jin](capcom/jin.md)
   - [Ken](capcom/ken.md)
   - [M. Bison](capcom/m-bison.md)
   - [Morrigan](capcom/morrigan.md)

@@ -1259,7 +1259,7 @@ static void test_fern_turn_0a(const StRows *g)
 /* The character's main may write a field only on a line that may run in the tail: a line under a hit test, under
  * hit_stop held at 0, under fly_flag held at 0 or under vital_new < N with vital_new held at N or more runs never, nor
  * do the routines called only from such lines, and pl_color_set writes only the palette (routine_run_tail.c,
- * main_scan). Kobun's pls3a_02_set needs vital_new < 32 (src/s_pl3a.c, pl3a_main): his standing normals' Kobun
+ * main_scan). Kobun's pls3a_02_set needs vital_new < VITAL_PART( 32 ) (src/s_pl3a.c, pl3a_main): his standing normals' Kobun
  * (src/shl3a_03.c:89) is freed; Hsien-Ko's sword_ck and glow_ck change no action (src/s_pl31.c): the swords stay
  * beside her to the tail's limit (src/shl31_00.c:171-200); M. Bison's pl_char_set needs a hit and his fly_end a flight
  * (src/s_pl26.c:380-397): Psycho Field and Knee Press Nightmare are freed. */

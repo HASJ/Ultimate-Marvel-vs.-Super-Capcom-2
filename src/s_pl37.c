@@ -269,7 +269,7 @@ void pl37_main( PLAYER_WORK *pl_w )
 	PL37_LOCAL_W *lw = ( PL37_LOCAL_W * )pl_w->tlocal ;
 
 	if( lw->burning_end_flag || lw->burning_flag ) return ;
-	if( pl_w->vital_new > 50 ) return ;
+	if( pl_w->vital_new > VITAL_PART( 50 ) ) return ;
 	if( vs_sys_work.ko_cnt[pl_w->pl_no] < 2 ) return ;
 	if( !sp_ok_ck( pl_w ) ) return ;
 	if( pl_w->pl_stance == STANCE_AIR ) return ;

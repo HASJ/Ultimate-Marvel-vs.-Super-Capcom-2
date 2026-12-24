@@ -304,7 +304,7 @@ void pl3a_main( PLAYER_WORK *pl_w )
 {
 	if( pl_w->tlocal[TM_SHOT] > 0 ) pl_w->tlocal[TM_SHOT] -- ;
 	if( !pl_w->hit_stop && pl_w->obj_flag > 0 && ( pl_w->obj_flag = pl_w->obj_flag - 1 ) <= 0 ) pl_w->armor_flag = 0 ;
-	if( pl_w->vital_new < 32 && !pl_w->work1 && pls3a_02_set( pl_w, 4 ) ) pl_w->work1 = 1 ;
+	if( pl_w->vital_new < VITAL_PART( 32 ) && !pl_w->work1 && pls3a_02_set( pl_w, 4 ) ) pl_w->work1 = 1 ;
 	if( pl_w->tlocal[TM_TACKLE] > 0 ) pl_w->tlocal[TM_TACKLE] -- ;
 	if( pl_w->target_w->pl_type == PL_TRON ){
 		if( pl_w->target_w->pl_color == pl_w->pl_color && pl_w->routine_1 == PL_NORM
