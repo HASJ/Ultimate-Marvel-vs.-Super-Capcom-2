@@ -33,6 +33,11 @@
     - Eyes that go off together hit one after another, one a frame, each for its own damage (`shl2d_00_atck`)
     - Shuma can use the Stare again while his eyes wait on a partner. With eyes his last Stare put on the point he still has to wait, as before, unless he has come in as the point since, by a tag, a DHC or any other way: then he can use it at once, and the new eyes set the old ones off
     - A hit on Shuma, his KO, the character's KO or the end of the round takes them off without an explosion
+  - [x] Stuck eyes do not explode while their victim is held, whoever holds him (the user, 2026-12-17; `shl2d_00_em_held` in `shl2d_00_keep`, `src/shl2d_00.c`)
+    - A fuse that would run out inside the hold is extended: the eyes go off 1 frame after he is let go, once the throw has done its damage, and hit one after another. Any other fuse keeps its time
+    - It counts for throws, Devitalization and the effects that hold (Hyper Grav, Death Sphere, Web Ball, Venom Web and so on)
+    - A victim who breaks the throw is safe from the eyes that waited: they go off 1 frame after the break, while it still protects him
+  - [x] Shuma's own normal throws no longer take his stuck eyes off
   - `[4]6LP+HP` makes the projectiles travel fullscreen
   - Eyes' explosion is unblockable
   - [?] Eyes disappear if Shuma blocks anything

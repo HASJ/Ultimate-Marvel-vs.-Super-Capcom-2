@@ -83,6 +83,7 @@ static void shl2d_00_acc_set( PLAYER_WORK *ew );
 static void shl2d_00_stick( PLAYER_WORK *ew );
 static void shl2d_00_old_off( PLAYER_WORK *ew );
 static int shl2d_00_em_in( PLAYER_WORK *em_w );
+static int shl2d_00_em_held( PLAYER_WORK *em_w );
 
 /*==============================================================*/
 static void shl2d_00_init( register PLAYER_WORK *ew, PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw )
@@ -234,8 +235,8 @@ static void shl2d_00_keep( PLAYER_WORK *ew, PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw 
 	PLAYER_WORK *em_w = ew->em_w ;
 
 	shl2d_00_stick( ew ) ;
-	if( ew->hit_box_no || !pl_w->vital_new || !em_w->vital_new || pl_w->routine_1 != PL_NORM || lw->power_step
-		|| vs_sys_work.vs_st == VS_END_WAIT ){
+	if( ew->hit_box_no || !pl_w->vital_new || !em_w->vital_new || ( pl_w->routine_1 != PL_NORM && pl_w->routine_1 != PL_CATCH )
+		|| lw->power_step || vs_sys_work.vs_st == VS_END_WAIT ){
 		ew->routine_1 = 4 ;
 		if( !ew->work2 ) lw->orb_flag = -1 ;
 		pl_char_set2( ew, Char_Effect, 5, ew->cg_type ) ;
@@ -260,6 +261,10 @@ static void shl2d_00_keep( PLAYER_WORK *ew, PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw 
 	if( ew->sub_type ){
 		ew->col_no = ew->id + 1 ;
 		ew->sub_type -- ;
+	}
+	if( ew->timer0 <= 1 && shl2d_00_em_held( em_w ) ){	/* it waits, and goes off 1 frame after the hold ends */
+		ew->work3 = 1 ;
+		return ;
 	}
 	if( -- ew->timer0 == 0 ){
 		ew->routine_1 ++ ;
@@ -381,6 +386,19 @@ static int shl2d_00_em_in( PLAYER_WORK *em_w )
 	if( !em_w->be_flag ) return 0 ;
 	if( em_w->disp_flag ) return 1 ;
 	return em_w->act_st != N_CHANGE && !( em_w->routine_1 == PL_DAMAGE && em_w->dm_no == 12 ) ;
+}
+
+/*==============================================================*/
+/*			Whether somebody holds the fighter: a throw that	*/
+/*			has not let him go yet (nothing can hit him then,	*/
+/*			pl_move_fight), one that has but whose damage comes	*/
+/*			with his next move (routine_2 still 0), or an		*/
+/*			effect that keeps him where he can be hit			*/
+/*			(caught_hold, caught_wait)							*/
+/*==============================================================*/
+static int shl2d_00_em_held( PLAYER_WORK *em_w )
+{
+	return em_w->routine_1 == PL_CAUGHT && ( !em_w->dm_flag || !em_w->routine_2 || em_w->catch_type == 6 || em_w->catch_type == 12 ) ;
 }
 
 /*==============================================================*/
