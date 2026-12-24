@@ -88,10 +88,10 @@
 - How: be launched, recover in the air, then use Shell Pierce (also from a super jump).
 - Sources: SRK thread 6031 "Morrigans Unfly Mode" (System_1, 2004-2005, posts 2, 8, 10, 11, 13); SuperCombo wiki (Morrigan, Shell Pierce); SRK 14340 (named).
 - Versions in the sources: not stated.
-- Cause: the same store as Sentinel's unfly (`code-jasper.md`): `act_air_recover` (`src/pl_act.c`) sets `jump_atk_cnt = -1` (15 punches, 15 kicks) and `sjump_flag = 1`; Shell Pierce clears `sjump_flag` (`jump_kick`, `src/s_pl03.c`), so the gate `jump_atck_ck` (`src/pl_act.c`) reads the nibbles; `jump_kick` takes one per attack. Landing and a super jump do not reset it (`act_sjump`, `src/pl_act.c`). Confidence: high for the store, medium for "why the recovery is safe".
-- In our build: fixed (F31): any jump gives it. Before: Ryu's crouching HP launches Morrigan, she recovers in the air, does Shell Pierce (j.2+HK) onto Ryu, bounces off the hit and still gets a j.LP and a j.LK in that jump; in a plain jump nothing followed the bounce. The air-guard half was gone already: `jump_guard_ck` (`src/pl_act.c`) always returns 1.
-- The mod today: after a Shell Pierce that touches the opponent, hit or guarded, her air normals are not counted until she lands, is hit or is caught (`pierce_free`, `pl03_main`, `src/s_pl03.c`). The air recovery's store is still there (F11).
-- Fix idea: done for her follow-up (F31). The store itself: clamp `act_air_recover` to `JATK_ONE` (F11).
+- Cause: the store was Sentinel's unfly's ([SYS-Q2](../system.md)): `act_air_recover` (`src/pl_act.c`) set `jump_atk_cnt = -1` (15 punches, 15 kicks) and `sjump_flag = 1`; Shell Pierce clears `sjump_flag` (`jump_kick`, `src/s_pl03.c`), so the gate `jump_atck_ck` (`src/pl_act.c`) reads the nibbles; `jump_kick` takes one per attack. Landing and a super jump do not reset it (`act_sjump`, `src/pl_act.c`). Confidence: high for the store, medium for "why the recovery is safe".
+- In our build: fixed (F11, F31). Before: Ryu's crouching HP launches Morrigan, she recovers in the air, does Shell Pierce (j.2+HK) onto Ryu, bounces off the hit and still gets a j.LP and a j.LK in that jump; in a plain jump nothing followed the bounce. The air-guard half was gone already: `jump_guard_ck` (`src/pl_act.c`) always returns 1.
+- The mod today: the store is gone. After a Shell Pierce that touches the opponent, hit or guarded, her air normals are not counted until she lands, is hit or is caught (`pierce_free`, `pl03_main`, `src/s_pl03.c`).
+- Fix idea: done.
 - Recommendation: **fix** (the user, 2026-12-16): the glitch goes with F11, and its effect becomes part of her character: after a Shell Pierce she can keep attacking in the air (lp, lk, 2HK, lp, Soul Fist) in any jump, with no air recovery needed, no meter and no limit: after a Shell Pierce her air attacks are not counted (F31).
 
 ## Port-only

@@ -195,10 +195,10 @@ His code is `src/s_pl2c.c`; the shots are `src/shl2c_00.c` to `shl2c_03.c`, the 
 - How: SRK thread 27 "MvC2: Unfly Mode Explanation" lists Magneto with Sentinel, Iron Man, War Machine, Doom, Storm, Dhalsim, Bison and Morrigan; thread 6882 gives the extended version.
 - Sources: SRK 27 (#8, #15, #26); SRK 6882 "Extended unfly?" (posts #2, #8, #16, #17, #27, 2004 to 2005); `code-jasper.md` "Unfly".
 - Versions in the sources: not stated.
-- Cause: found. `act_air_recover` sets `jump_atk_cnt = -1` (`src/pl_act.c:1838`) and the flight start and end do not reset it (`fly_init` and `fly_end`, `src/s_pl2c.c:993-1033`; `fly_end` ends in `pl_jump_ret`). The full entry is on `34-sentinel.md`, item 34-G1, and `2a-storm.md`, 2a-Q2. Confidence: high for the flag.
-- In our build: yes for the attack half, shown in round 2: Magneto jumps, P2 Ryu's Shoryuken hits him out of the air, he air recovers, throws a jump kick, flies (214+KK), cancels the flight and throws a second jump kick in the same air time, which the control without the hit does not get (jump_atk_cnt -1); the "extended unfly" half was not tried (no recipe); the air-guard half is gone (`jump_guard_ck`).
-- The mod today: nothing for Magneto; his balance file plans no change. The PDS manual air tech enters `N_AIR_RECOVER`, a new route into the state.
-- Fix idea: write `JATK_ONE` in place of -1 in `act_air_recover`; it changes every flyer. The Sentinel file plans the same state as a paid move.
+- Cause: found. `act_air_recover` (`src/pl_act.c`) set `jump_atk_cnt = -1` and the flight start and end do not reset it (`fly_init` and `fly_end`, `src/s_pl2c.c`; `fly_end` ends in `pl_jump_ret`). The full entry is on `34-sentinel.md`, item 34-G1, and `2a-storm.md`, 2a-Q2. Confidence: high for the flag.
+- In our build: fixed (F11). Before: yes for the attack half, shown in round 2: Magneto jumps, P2 Ryu's Shoryuken hits him out of the air, he air recovers, throws a jump kick, flies (214+KK), cancels the flight and throws a second jump kick in the same air time, which the control without the hit does not get (jump_atk_cnt -1); the "extended unfly" half was not tried (no recipe); the air-guard half is gone (`jump_guard_ck`).
+- The mod today: the store is gone, an air recovery or the recovery out of a hold gives one punch and one kick (`act_air_recover`, `src/pl_act.c`; `caught_blow_fix_fly`, `caught_slam_hard_fly`, `caught_shock_fly`, `src/pl_main.c`; [system.md](../../balance/system.md), Unfly). The guard half went earlier (`jump_guard_ck`, `src/pl_act.c`).
+- Fix idea: done for the glitch (F11).
 - Recommendation: **fix** (the user, 2026-12-16): the unfly glitch is removed from every flier, and unfly becomes a move of its own: 22+KK enters it and it spends meter to stay on (F11, [SYS-Q2](../system.md)).
 
 ### 2c-Q2 Resets into a Tempest that cannot be mashed or rolled out of

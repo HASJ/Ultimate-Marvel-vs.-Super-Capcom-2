@@ -2375,7 +2375,7 @@ static void caught_blow_fix_fly( PLAYER_WORK *pl_w )
 	}
 	if( pl_w->dm_no != 2 && -- pl_w->recover_timer < 0 && pl_w->vital_new ){
 		pl_w->routine_2 = 3 ;
-		pl_w->jump_atk_cnt = -1 ;
+		pl_w->jump_atk_cnt = JATK_ONE ;
 		pl_w->sjump_flag = 1 ;
 		pl_char_set( pl_w, Char_Damage, 30 ) ;
 		caught_end( pl_w ) ;
@@ -2610,7 +2610,7 @@ static void caught_slam_hard_fly( PLAYER_WORK *pl_w )
 	}
 	if( pl_w->dm_no != 2 && -- pl_w->recover_timer < 0 && pl_w->vital_new ){
 		pl_w->routine_2 = 4 ;
-		pl_w->jump_atk_cnt = -1 ;
+		pl_w->jump_atk_cnt = JATK_ONE ;
 		pl_w->sjump_flag = 1 ;
 		pl_char_set( pl_w, Char_Damage, 30 ) ;
 		caught_end( pl_w ) ;
@@ -3040,7 +3040,7 @@ static void caught_shock_fly( PLAYER_WORK *pl_w )
 	}
 	if( pl_w->dm_no != 2 && -- pl_w->recover_timer < 0 && pl_w->vital_new ){
 		pl_w->routine_2 = 4 ;
-		pl_w->jump_atk_cnt = -1 ;
+		pl_w->jump_atk_cnt = JATK_ONE ;
 		pl_w->sjump_flag = 1 ;
 		pl_char_set( pl_w, Char_Damage, 30 ) ;
 		caught_end( pl_w ) ;

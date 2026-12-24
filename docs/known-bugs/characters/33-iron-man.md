@@ -92,10 +92,10 @@ Iron Man's flight, jump attacks and his loops are the same code as War Machine's
 - How: see 2e-Q1.
 - Sources: see 2e-Q1 (SRK thread "Fly/unfly"; code-jasper.md "Unfly").
 - Versions in the sources: not stated.
-- Cause: the same as War Machine's: `fly_init` (`src/s_pl33.c:1658-1675`) and `fly_end` do not reset `jump_atk_cnt`, which `act_air_recover` set to 0xFF (`src/pl_act.c:1836-1841`). His gate `jump_atck_ck` (`s_pl33.c:414-418`) tests one nibble per button. Confidence: high.
-- In our build: yes for the attack half, shown in round 3 (weakly: two air punches against the control's one, because the flight cancel leaves only about 37 ticks of fall): Ryu's Shoryuken launches Iron Man, he air recovers, takes off in Flight, cancels it with a second QCB+KK and throws two air LPs in the one fall (`jump_atk_cnt` 0xED after them; a plain jump allows one); the air guard half is gone (`jump_guard_ck` returns 1, `src/pl_act.c:1041`).
-- The mod today: no air guard limit; the mod's air reverse beat refills `JATK_ONE` (ends unfly). PDS ends unfly-based loops like any other.
-- Fix idea: as 2e-Q1: set `jump_atk_cnt = JATK_ONE` in `fly_init`, or clamp `act_air_recover`; touches every flier.
+- Cause: the same as War Machine's: `fly_init` (`src/s_pl33.c`) and `fly_end` do not reset `jump_atk_cnt`, which `act_air_recover` set to 0xFF (`src/pl_act.c`). His gate `jump_atck_ck` (`src/s_pl33.c`) tests one nibble per button. Confidence: high.
+- In our build: fixed (F11). Before: yes for the attack half, shown in round 3 (weakly: two air punches against the control's one, because the flight cancel leaves only about 37 ticks of fall): Ryu's Shoryuken launches Iron Man, he air recovers, takes off in Flight, cancels it with a second QCB+KK and throws two air LPs in the one fall (`jump_atk_cnt` 0xED after them; a plain jump allows one); the air guard half is gone (`jump_guard_ck` returns 1, `src/pl_act.c`).
+- The mod today: the store is gone, an air recovery or the recovery out of a hold gives one punch and one kick (`act_air_recover`, `src/pl_act.c`; `caught_blow_fix_fly`, `caught_slam_hard_fly`, `caught_shock_fly`, `src/pl_main.c`; [system.md](../../balance/system.md), Unfly). The guard half went earlier (`jump_guard_ck`, `src/pl_act.c`).
+- Fix idea: done for the glitch (F11).
 - Recommendation: **fix** (the user, 2026-12-16): the unfly glitch is removed from every flier, and unfly becomes a move of its own: 22+KK enters it and it spends meter to stay on (F11, [SYS-Q2](../system.md)).
 
 ## Port-only

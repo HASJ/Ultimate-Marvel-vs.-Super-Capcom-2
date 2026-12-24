@@ -1846,7 +1846,7 @@ static void act_sjump( PLAYER_WORK *pl_w )
 static void act_air_recover( PLAYER_WORK *pl_w )
 {
 	pl_w->pl_stance = STANCE_AIR ;
-	pl_w->jump_atk_cnt = -1 ;
+	pl_w->jump_atk_cnt = JATK_ONE ;
 	pl_w->routine_2 = 2 ;
 	pl_w->sjump_flag = 1 ;
 	pl_w->hop_stop_cnt = 0 ;

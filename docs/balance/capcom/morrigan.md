@@ -60,7 +60,7 @@
     - The down dashes still end at the floor, and near the floor the press gives an air normal, as before
 - `j.2HK` (Shell Pierce)
   - [x] After it touches the opponent, hit or guarded, her air normals are not counted until she lands, is hit or is caught: `j.LP`, `j.LK`, `j.2HK`, `j.LP`, `j236P` in any jump, with no air recovery before it, no meter and no limit (`pierce_free`, `pl03_main`, `src/s_pl03.c`)
-    - Before, only the unfly glitch gave her this, after an air recovery (`act_air_recover`, `src/pl_act.c`)
+    - It was a use of the unfly glitch, which is gone (see [system.md](../system.md), Unfly)
     - A Pierce that touches nothing gives nothing
     - An aerial special (`j236P` too) still ends the string: no more normals until she lands, unless she air dashes after it, by a dash cancel (Soul Fist, below) or once the move is over (`act_air_dash`, `src/pl_act.c`)
     - So does an attack she guards in the air after the Pierce: no more normals until she lands (`air_guard_cnt`, `jump_atck_ck`, `src/pl_act.c`)

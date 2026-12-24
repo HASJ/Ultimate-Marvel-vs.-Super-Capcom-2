@@ -88,10 +88,10 @@ His code is `src/s_pl26.c`, with the shots in `src/shl26_00.c` to `src/shl26_02.
 - How: SRK thread 27 "MvC2: Unfly Mode Explanation" lists Bison among Sentinel, Iron Man, War Machine, Doom, Magneto, Storm, Dhalsim, Morrigan.
 - Sources: SRK thread 27 (#8 FlamingJackass, #15 System_1, #26 TGC, 2002-2003); `code-jasper.md` "Unfly".
 - Versions in the sources: not stated.
-- Cause: found. `act_air_recover` sets `jump_atk_cnt = -1` (`src/pl_act.c:1836-1841`), 15 punches and 15 kicks, and the flight start and end never reset it, so each flight-cancel fall finds allowance left. The air gate is `jump_atck_ck` (`src/pl_act.c:1051`). Confidence: high for the flag, medium for the exits (Jasper's notes).
-- In our build: yes for the attack half, shown in round 2: Bison jumps, P2 Ryu's Shoryuken hits him out of the air, he air recovers, throws a jump kick, flies (214+KK), cancels the flight and throws a second jump kick in the same air time, which the control without the hit does not get (jump_atk_cnt -1); the air-guard half is gone (see below).
-- The mod today: `jump_guard_ck` returns 1 always (`src/pl_act.c:1041`), so every fighter can air guard in unfly. The attack half is untouched. The mod's PDS manual air tech (`pl_pds_tech_fly_ck`, `src/pl_pds.c:687, 726`) enters `N_AIR_RECOVER` too, so it also leaves a recovered fighter in this state, a new route into it.
-- Fix idea: set `jump_atk_cnt` to `JATK_ONE` in `act_air_recover` in place of -1, or clear it when a flight starts. It affects every flyer.
+- Cause: found. `act_air_recover` (`src/pl_act.c`) set `jump_atk_cnt = -1`, 15 punches and 15 kicks, and the flight start and end never reset it, so each flight-cancel fall found allowance left. The air gate is `jump_atck_ck` (`src/pl_act.c`). Confidence: high for the flag, medium for the exits (Jasper's notes).
+- In our build: fixed (F11). Before: yes for the attack half, shown in round 2: Bison jumps, P2 Ryu's Shoryuken hits him out of the air, he air recovers, throws a jump kick, flies (214+KK), cancels the flight and throws a second jump kick in the same air time, which the control without the hit does not get (jump_atk_cnt -1); the air-guard half is gone (`jump_guard_ck`).
+- The mod today: the store is gone, an air recovery or the recovery out of a hold gives one punch and one kick (`act_air_recover`, `src/pl_act.c`; `caught_blow_fix_fly`, `caught_slam_hard_fly`, `caught_shock_fly`, `src/pl_main.c`; [system.md](../../balance/system.md), Unfly). The guard half went earlier (`jump_guard_ck`, `src/pl_act.c`).
+- Fix idea: done for the glitch (F11).
 - Recommendation: **fix** (the user, 2026-12-16): the unfly glitch is removed from every flier, and unfly becomes a move of its own: 22+KK enters it and it spends meter to stay on (F11, [SYS-Q2](../system.md)).
 
 ## Port-only

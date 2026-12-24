@@ -228,6 +228,10 @@ The changes this mod has made to the rules every character plays by. What one ch
   - [x] A super jump cancel (bit `0x08`, `CANCEL_SJUMP` in `src/pl_com.c`) gives only the super jump: a super jump input cancels the move once it has hit (not on guard or whiff), kept through the hitstop as the jump cancel's is, and `8` alone gives nothing (`pl_sjump_set`, `pl_cancel_jump_ck`, `src/pl_com.c`). The move editor has no checkbox for it and keeps it when another box of the move is changed
   - [x] A normal's row counts only while that normal is out
 
+## Unfly
+
+- [x] The unfly glitch is gone: an air recovery, or the recovery out of a hold, no longer leaves 15 punches and 15 kicks behind (`act_air_recover`, `src/pl_act.c`; `caught_blow_fix_fly`, `caught_slam_hard_fly`, `caught_shock_fly`, `src/pl_main.c`). A recovered fighter still attacks freely until it lands, flies or dives
+
 ## PDS: property deterioration
 
 - [x] PDS, the property deterioration system, against infinites and loops: a move used again in one combo deals less and loses its properties, the strongest first (`src/pl_pds.c`)

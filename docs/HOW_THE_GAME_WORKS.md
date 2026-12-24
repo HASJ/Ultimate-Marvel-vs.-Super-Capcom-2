@@ -671,9 +671,9 @@ Air strings: a jump attack's cancels take the same path, with every rule above r
 in `jump_atk_cnt` and each jump attack takes one, but every cancel refills it (`JATK_ONE`), so it limits only starting
 a string in a normal jump, and `nml_used` limits repeats inside one; super jump and flight are not counted. One
 rule keeps the count full: Morrigan's Shell Pierce, from its contact to her landing (`pierce_free`, `pl03_main`,
-`src/s_pl03.c`). Every
-character (Abyss left out) has air chains in both jump tables (`j_*_tbl`, `sj_*_tbl`), so no jump that had none gets
-one. `act_st_set` clears the air marks with the ground ones when the string ends, landing included. A cancel
+`src/s_pl03.c`). An air recovery gives one of each (`act_air_recover`, `src/pl_act.c`); the original gave 15.
+Every character (Abyss left out) has air chains in both jump tables (`j_*_tbl`, `sj_*_tbl`), so no jump that had none
+gets one. `act_st_set` clears the air marks with the ground ones when the string ends, landing included. A cancel
 into a lower strength than the normal it cancels (`rb_no`) on hit (not guarded) is a reverse beat: it sets
 `rb_pen` (`PLAYER_WORK` 0x57c) on `target_w`, the fighter taking the combo, to `pct`, if that fighter has taken a hit of
 the combo (`dm_hit_cnt`). `dm_calc` multiplies the damage by `rb_pen / 100` after every other rate (at least 1) while
