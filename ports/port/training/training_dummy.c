@@ -515,10 +515,11 @@ static void cmd_dirs(const MVC2_TR_FIGHTER* df, uint32_t* out_fwd, uint32_t* out
     }
 }
 
-/* Position-relative guard direction matching pl_guard_req_ck / pl_air_guard_req_ck for crossups. */
+/* Position-relative guard direction matching pl_guard_req_ck / pl_air_guard_req_ck for crossups. In the air the same x
+ * counts as the right side. */
 static uint32_t guard_back_dir(const MVC2_TR_FIGHTER* df, const MVC2_TR_FIGHTER* of) {
-    float ofs = (df->y <= 0.5f) ? (df->dir != 0 ? TD_CROSSUP_OFS : -TD_CROSSUP_OFS) : 0.0f;
-    return (df->x > of->x + ofs) ? JVS_RIGHT : JVS_LEFT;
+    if (df->y > 0.5f) return (df->x >= of->x) ? JVS_RIGHT : JVS_LEFT;
+    return (df->x > of->x + (df->dir != 0 ? TD_CROSSUP_OFS : -TD_CROSSUP_OFS)) ? JVS_RIGHT : JVS_LEFT;
 }
 
 static int opp_has_airborne_attack(const MVC2_TRAINING_SNAPSHOT* snap, int player_side, const MVC2_TR_FIGHTER* of) {

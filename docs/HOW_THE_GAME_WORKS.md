@@ -445,6 +445,8 @@ walk. Two of the rules behind them:
   an attack out. Holding back with nothing coming is just walking back. In the air `pl_air_guard_req_ck` asks the same,
   plus `jump_guard_ck` (`src/pl_act.c`), which now always says yes: the original refused an air guard after the
   jump's air attack or air special, and once per jump (`air_guard_cnt`, gone since `cbfa5ad6`).
+  "Away" is by position, not by facing. In the air the same x counts as the right side, for the start and for the hold
+  (`pl_guard_dir_ck`).
 - **Normal attacks.** `pl_nml_atck_ck` takes the button, then gives the throw the first chance: if the character's throw
   check finds someone in reach, the button becomes a throw.
 - **Super Hop.** Holding down (`1`, `2` or `3`, checked via `KEY_DOWN` in `pl_sw_new`) for `HOP_HOLD_FRAMES` (5) frames
@@ -1060,6 +1062,9 @@ its side's list. `hit_ck0` (`src/hit.c`) then checks each side's attackers again
 - An attacker needs `atck_flag` set and `hit_flag` clear. `hit_flag` is set when an attack lands, so one attack hits
   once. A move that hits several times clears it again (`HIT_RESET`).
 - A target needs `dm_flag` set, and must not have been hit already this frame.
+- A work may be entered in a frame in which it cannot hit: with `atck_flag` 0, or with the `hit_flag` of its last hit
+  still set. It strikes nothing, but the other side still sees its attack and keeps guarding (`em_atck_out_ck`,
+  `src/pl_act.c`): Jin's Blodia beam does this between its hits (`shl37_02_run`, `src/shl37_02.c`).
 - The attack box is tested against each of the target's body boxes. Boxes are mirrored for facing and scaled to the
   screen: by 5/3 across and 15/7 down, times the work's `scale` (`src/hit.c`).
 - The frame's second attack box, `atck_box2`, is tested only when it is positive and the first box has missed

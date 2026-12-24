@@ -182,9 +182,9 @@ Input `236+PP`, status OK.
 Harness note: st_from_hit
 - code timer: `shl37_02_init:86 timer0 {'LP': 0, 'HP': 0}`
 - code timer: `shl37_02_run:166 timer0 {'LP': 8, 'HP': 8}`
-- code timer: `shl37_02_run:185 timer0 {'LP': 48, 'HP': 48}`
-- code timer: `shl37_02_run:186 timer1 {'LP': 24, 'HP': 24}`
-- code timer: `shl37_02_end_init:238 timer0 {'LP': 8, 'HP': 8}`
+- code timer: `shl37_02_run:184 timer0 {'LP': 48, 'HP': 48}`
+- code timer: `shl37_02_run:185 timer1 {'LP': 24, 'HP': 24}`
+- code timer: `shl37_02_end_init:242 timer0 {'LP': 8, 'HP': 8}`
 - code timer: `blodia_start:2252 timer0 {'LP': 4, 'HP': 4}`
 - code timer: `blodia_dash:2281 timer0 {'LP': 12, 'HP': 12}`
 

@@ -153,20 +153,19 @@ static void shl37_02_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 static void shl37_02_run( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 {
 	SHL37_02_LOCAL_W *lw = SHL37_02_LW( ew ) ;
+	Uint8 live ;	/* it may hit in this frame: neither in its hit stop nor in the 8 frames after a hit */
 
 	shl37_02_edge_set( ew, pl_w ) ;
 	if( ew->hit_stop ) ew->hit_stop -- ;
 	if( ew->timer0 ) ew->timer0 -- ;
+	live = !ew->hit_stop && !ew->timer0 ;
 	if( !ew->hit_stop ){
 		shl37_02_x_add( ew, pl_w ) ;
 		shl37_02_pos_set( ew, pl_w ) ;
-		if( !ew->timer0 ){
-			hit_work_set( ew ) ;
-			if( ew->hit_flag ){
-				ew->timer0 = 8 ;
-				ew->atck_no = pl37_at_blodia_beam ;
-				HIT_RESET( ew ) ;
-			}
+		if( live && ew->hit_flag ){
+			ew->timer0 = 8 ;
+			ew->atck_no = pl37_at_blodia_beam ;
+			HIT_RESET( ew ) ;
 		}
 	}
 	if( lw->x >= 600.0f ){
@@ -187,6 +186,10 @@ static void shl37_02_run( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 		ew->routine_1 ++ ;
 		pl_voice_req( ew, 30 ) ;
 	}
+	/* entered in every frame, so that a guard started against it holds (em_atck_out_ck, src/pl_act.c). Outside its
+	   live frames it strikes nothing: the hit it has made (hit_flag) bars another, and without one it has no atck_flag */
+	ew->atck_flag = ( live || ew->hit_flag ) ? HIT_ON | HIT_SHOT : 0 ;
+	hit_work_set( ew ) ;
 }
 
 /*==============================================================*/
@@ -198,6 +201,7 @@ static void shl37_02_shake( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	shl37_02_pos_set( ew, pl_w ) ;
 	if( ew->timer1 ){
 		ew->timer1 -- ;
+		ew->atck_flag = HIT_ON | HIT_SHOT ;	/* the run can end in a frame that is not live */
 		hit_work_set( ew ) ;
 	}
 	{

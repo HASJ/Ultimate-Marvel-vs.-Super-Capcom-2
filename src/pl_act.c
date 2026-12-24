@@ -1007,7 +1007,7 @@ static Uint8 pl_air_guard_req_ck( PLAYER_WORK *pl_w )
 	combo_reset( pl_w ) ;
 	if( pl_w->armor_flag & ARMOR_HEAVY || pl_w->guard_ng_timer || pl_w->fly_flag || pl_w->team_no ) return 0 ;
 	if( !pl_guard_ok( pl_w ) ) return 0 ;
-	dir = pl_w->pos.x > pl_w->target_w->pos.x ? 0 : 1 ;
+	dir = pl_w->pos.x >= pl_w->target_w->pos.x ? 0 : 1 ;	/* as the hold (pl_guard_dir_ck): the key that starts it keeps it */
 	if( !( pl_w->pl_new_lvbt & 1 << ( dir + 10 ) ) ) return 0 ;
 	if( !em_atck_out_ck( pl_w->pl_no ) ) return 0 ;
 	return pl_act_set( pl_w, N_AIR_GUARD ) ;

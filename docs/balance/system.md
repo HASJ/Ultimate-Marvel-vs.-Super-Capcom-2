@@ -43,6 +43,7 @@ The changes this mod has made to the rules every character plays by. What one ch
 - [x] No limit of one air guard per normal jump
 - [x] A jump attack or an air special no longer stops the fighter from air guarding later in the same normal jump (`jump_guard_ck`, `src/pl_act.c`)
 - [x] In the air, back alone guards every hit. Overheads and lows are a matter of the ground only (`guard_ck`, `src/pl_dmg.c`)
+- [x] In the air, a fighter at exactly the same x as the opponent guards with right: the same key starts the guard and keeps it. Left started a guard that only right could keep, so it was dropped again and again, and right started none (`pl_air_guard_req_ck`, `src/pl_act.c`)
 - [x] No unblockable incoming setups: a fighter that jumps in (the incoming one, a snapped-in one, the counter-tag's air entries) gets 8 frames of auto guard on its landing frame when it lands holding left or right, or out of an air guard (`pl_entry_land_ck`, `src/pl_main.c`)
 - [x] Guard protection: when the first hit of a guard string is an overhead, a low or a crossup, the defender guards every hit from every side and height for that hit's hit stop (`guard_prot_ck`, `src/pl_dmg.c`)
   - Hits guarded while it runs do not start it again
