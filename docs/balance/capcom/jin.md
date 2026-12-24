@@ -2,3 +2,5 @@
 
 - [x] Saotome Shine
   - [x] It starts at 69 vitality or less, 34.7% of the bar as in the original game. It started at 50, a quarter of the 200 bar (`pl37_main`, `src/s_pl37.c`)
+- [x] Taunt
+  - [x] Its last level, the one with the flame that hits, lasts 60 frames, then the taunt ends even while the player mashes. It went on for as long as the mashing did and hit every 40 frames in the corner (`chouhatsu_charge`, `src/s_pl37.c`)
