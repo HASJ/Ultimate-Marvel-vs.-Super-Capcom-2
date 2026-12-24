@@ -20,7 +20,8 @@ unsigned hud_heat(unsigned orange, unsigned purple, float t);  /* the way betwee
 unsigned hud_shade(HudBrush b, unsigned c);                 /* c at the brush's alpha and light */
 void hud_strip(const RD_TEXTURE* tex, int blend, const RD_VTX* v, int n);   /* a triangle strip, x already mirrored */
 
-/* The atlas, and what unpacks it with the fire's textures: hud_art_start on a thread, hud_art_load before it returns */
+/* The atlas, and what unpacks it with the fire's and the smoke's textures: hud_art_start on a thread, hud_art_load before
+   it returns */
 extern RD_TEXTURE hud_art;
 void hud_art_start(void);
 int hud_art_load(void);         /* 0: the art is broken */
@@ -51,5 +52,11 @@ typedef struct {
 void hud_meter_draw(const HudMeter* m, int over);       /* 0 glass and liquid, under the frame; 1 what crosses it */
 void hud_fire_draw(const HudMeter* m, int front);       /* 0 behind the frame, 1 over it */
 void hud_fire_load(const uint8_t* sheet);               /* colours the fire's textures from its book of heat */
+/* one of the fire's sparks, x along the bar and up from the cells' top, in game pixels */
+void hud_fire_spark(const HudMeter* m, float x, float up, float size, unsigned color, float alpha);
+
+enum { HUD_SMOKE_W = 1024, HUD_SMOKE_H = 1518 };         /* bake_smoke.cjs's sheet, a byte a texel */
+void hud_smoke_draw(const HudMeter* m, const HudSmoke* s);  /* between the fire behind the frame and the frame */
+void hud_smoke_load(const uint8_t* sheet);              /* colours the smoke's textures */
 
 #endif
