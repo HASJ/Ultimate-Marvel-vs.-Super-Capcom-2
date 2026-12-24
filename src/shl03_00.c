@@ -76,6 +76,64 @@ static void shl03_00_drain( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 }
 
 /*==============================================================*/
+/*			The Soul Drain's palette line, one none of her		*/
+/*			sprites uses, filled with lights and shades of her	*/
+/*			costume's hair (colour 2 of her first line). Whole	*/
+/*			numbers only, so two machines agree. pl_color_set	*/
+/*			calls it as well, when it puts all her lines back	*/
+/*==============================================================*/
+#define	PL03_HAIR_COL		2
+
+void pl03_drain_col( PLAYER_WORK *pl_w )
+{
+	/* by colour of the shot's picture: 15 is white, 0 her hair and -15 the darkest shade; 1 to 8 are its fire (white to
+	   red), 9 to 15 its skull (white to blue) */
+	static const Sint8 level[16] = { 0, 15, 11, 6, 0, -3, -5, -8, -11, 13, 9, 4, 0, -3, -6, -9 } ;
+	COL_WORK *dst = &col_work[pl_w->col_no + PL03_DRAIN_LINE] ;
+	int hair = get_pl_col_adrs( pl_w )[PL03_HAIR_COL] ;
+	int max = 0, min = 15 ;
+	int i, sh, c, v, dark, col ;
+
+	for( sh = 8 ; sh >= 0 ; sh -= 4 ){
+		c = hair >> sh & 15 ;
+		if( c > max ) max = c ;
+		if( c < min ) min = c ;
+	}
+	dst->trans_flag = 1 ;
+	dst->col[0] = 0 ;
+	for( i = 1 ; i < 16 ; i ++ ){
+		col = 0xf000 ;
+		for( sh = 8 ; sh >= 0 ; sh -= 4 ){
+			c = hair >> sh & 15 ;
+			if( level[i] >= 0 ) v = c + ( ( 15 - c ) * level[i] + 7 ) / 15 ;
+			else {	/* a shade is stronger in colour than the hair, a pale hair's three times as much, or it would be grey */
+				dark = -level[i] ;
+				v = c * ( 15 - dark ) / 15 - ( max - c ) * ( max - min < 5 ? 3 : 1 ) * dark / 15 ;
+				if( v < 0 ) v = 0 ;
+			}
+			col |= v << sh ;
+		}
+		dst->col[i] = ( Uint16 )col ;
+	}
+}
+
+/*==============================================================*/
+/*			Draw a Soul Drain's shot in the colour of her hair:	*/
+/*			the Soul Fist's pictures (line 3 of her eight),		*/
+/*			moved to the Soul Drain's line. Most of them come	*/
+/*			from the sprite set loaded with the fight, whose	*/
+/*			colours cannot change; without SPR_NO_SET the same	*/
+/*			sprite is cut up each frame, in the line asked for.	*/
+/*			After the shot's own step, which sets its picture	*/
+/*==============================================================*/
+static void shl03_00_drain_draw( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
+{
+	pl03_drain_col( pl_w ) ;
+	ew->col_no = pl_w->col_no + PL03_DRAIN_LINE - 3 ;
+	if( ew->spr_no != -1 ) ew->spr_no &= SPR_NO_MASK ;
+}
+
+/*==============================================================*/
 /*			A shot's end frees the flag that stops her next		*/
 /*			ground shot, unless a dash cancel has let go of it	*/
 /*			since the shot was made (lw->shot_gen moved on):	*/
@@ -133,6 +191,7 @@ static void shl03_00_main( PLAYER_WORK *ew )
 
 	ew->prio = pl_w->prio ;
 	shl03_00_jmp[ew->routine_0]( ew, pl_w ) ;
+	if( ew->type >= 4 && ew->disp_flag ) shl03_00_drain_draw( ew, pl_w ) ;
 }
 
 /*==============================================================*/

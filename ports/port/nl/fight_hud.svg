@@ -21,32 +21,6 @@
 <stop offset="0.5" stop-color="#ffd73c"/>
 <stop offset="1" stop-color="#fff887"/>
 </linearGradient>
-<linearGradient id="charge" x2="0" y2="1">
-<stop offset="0" stop-color="#00d6fa"/>
-<stop offset="0.3333333333333333" stop-color="#a3fffe"/>
-<stop offset="0.6666666666666666" stop-color="#1c98f4"/>
-<stop offset="1" stop-color="#0643bb"/>
-</linearGradient>
-<linearGradient id="aqua" x2="0" y2="1">
-<stop offset="0" stop-color="#afffff"/>
-<stop offset="0.3333333333333333" stop-color="#25e8ff"/>
-<stop offset="0.6666666666666666" stop-color="#069dfc"/>
-<stop offset="1" stop-color="#0751de"/>
-</linearGradient>
-<linearGradient id="lagoon" x2="1" y2="0">
-<stop offset="0" stop-color="#00a29d"/>
-<stop offset="0.5" stop-color="#3bebc0"/>
-<stop offset="1" stop-color="#d1ffd3"/>
-</linearGradient>
-<linearGradient id="paper" x2="1" y2="0">
-<stop offset="0" stop-color="#ffb508"/>
-<stop offset="0.5" stop-color="#ffff47"/>
-<stop offset="1" stop-color="#ffff95"/>
-</linearGradient>
-<linearGradient id="hot" x2="1" y2="0">
-<stop offset="0" stop-color="#ff2649"/>
-<stop offset="1" stop-color="#ff6a3b"/>
-</linearGradient>
 <linearGradient id="ink" x2="0" y2="1">
 <stop offset="0" stop-color="#1c2440"/>
 <stop offset="0.5" stop-color="#0a1027"/>
@@ -56,60 +30,43 @@
 <stop offset="0" stop-color="#101931"/>
 <stop offset="1" stop-color="#071524"/>
 </linearGradient>
-<linearGradient id="bronze" x2="1" y2="0">
-<stop offset="0" stop-color="#f88b4f"/>
-<stop offset="0.5" stop-color="#f8b643"/>
-<stop offset="1" stop-color="#ffe491"/>
-</linearGradient>
-<linearGradient id="blue" x2="0" y2="1">
-<stop offset="0" stop-color="#dffbff"/>
-<stop offset="0.25" stop-color="#70deff"/>
-<stop offset="0.5" stop-color="#1980d0"/>
-<stop offset="0.75" stop-color="#03339a"/>
-<stop offset="1" stop-color="#7aeaff"/>
-</linearGradient>
 <pattern id="dots" width="3.5" height="3.5" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
 <circle cx="1" cy="1" r=".8" fill="#0a0812" opacity=".24"/>
 </pattern>
-<pattern id="line" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
-<path stroke="#fff" opacity=".16" d="M0 0V4"/>
-</pattern>
 </defs>
+<!-- One 168-row band a look: Chrome Circuit, Panel Break, After Hours.
+     The life bars (fight_hud.c) and the meter's cells (fight_hud_meter.c) are drawn under this art, so the frames have
+     a window (an even-odd hole) for each: the bars' outlines are hud_bars there, the cells hud_cells in fight_hud_draw.h.
+     Every life bar's window ends in the point, or After Hours' half round, its last health is drawn in. -->
 <g transform="translate(0 0)" >
-<path d="M18 17H283L297 30 283 45H214L204 50H28Z" fill="url(#steel)" stroke="#080a15" stroke-width="2" />
-<path d="M30 20H282L292 30 282 41H30Z" fill="#080a15" stroke="none" stroke-width="1" />
-<path d="M49 38H231L218 51H44Z" fill="url(#ink)" stroke="#889ad4" stroke-width="1" />
-<path d="M47 22H280L288 30 280 39H47Z" fill="#272544" stroke="none" stroke-width="1" />
-<rect x="49" y="23" width="231" height="2" rx="0" fill="#fff9" stroke="none" stroke-width="1"/>
-<rect x="49" y="35" width="231" height="3" rx="0" fill="#a4234b44" stroke="none" stroke-width="1"/>
-<path d="M280 23L288 30 280 38Z" fill="#fff086" stroke="none" stroke-width="1" />
+<path d="M18 17H283L297 30.5 283 44H214L204 50H28Z M30 20H281.6L292.6 30.5 281.6 41H30Z" fill-rule="evenodd" fill="url(#steel)"/>
+<path d="M18 17H283L297 30.5 283 44H214L204 50H28Z" fill="none" stroke="#080815" stroke-width="2"/>
+<path d="M30 20H281.6L292.6 30.5 281.6 41H30Z M47 22H280.4L289.5 30.5 280.4 39H47Z" fill-rule="evenodd" fill="#080815"/>
+<path d="M49 39.5H230L218 51H44Z" fill="url(#ink)" stroke="#889ad4" stroke-width="1" />
+<path d="M47 22H280.4L289.5 30.5 280.4 39H47Z M49 23H280L288 30.5 280 38H49Z" fill-rule="evenodd" fill="#272544"/>
 <path d="M194 42l-6 7h3l6-7Z" fill="#6549b6" stroke="none" stroke-width="1" />
 <path d="M200 42l-6 7h3l6-7Z" fill="#9572d8" stroke="none" stroke-width="1" />
 <path d="M206 42l-6 7h3l6-7Z" fill="#c499ff" stroke="none" stroke-width="1" />
 <path d="M212 42l-6 7h3l6-7Z" fill="#fff" stroke="none" stroke-width="1" />
-<path d="M11 15H44L53 24V45L45 54H11L6 49V21Z" fill="url(#steel)" stroke="#080a15" stroke-width="2" />
+<path d="M11 15H44L53 24V45L45 54H11L6 49V21Z" fill="url(#steel)" stroke="#080815" stroke-width="2" />
 <g transform="translate(45 18) scale(6)" >
 <path d="M0 -1 Q.03 -.06 1 0 Q.03 .06 0 1 Q-.03 .06 -1 0 Q-.03 -.06 0 -1" fill="#fcfcff" stroke="none" stroke-width="1" />
 </g>
 <g transform="translate(0 72)" >
-<path d="M34 0H215L224 6 214 13H168L162 19H38Z" fill="url(#steel)" stroke="#080a15" stroke-width="1.5" />
-<path d="M43 10H178L171 19H42Z" fill="#1b153c" stroke="none" stroke-width="1" />
-<rect x="45" y="2" width="168" height="9" rx="0" fill="#080a15" stroke="none" stroke-width="1"/>
-<path d="M213 2L220 6 213 10Z" fill="#cce7ff" stroke="none" stroke-width="1" />
-<rect x="23" y="-1" width="23" height="21" rx="3" fill="url(#steel)" stroke="#080a15" stroke-width="1.25"/>
+<path d="M34 0H215L224 6.5 215 13H168L162 19H38Z M45 2H213L219.3 6.5 213 11H45Z" fill-rule="evenodd" fill="url(#steel)"/>
+<path d="M34 0H215L224 6.5 215 13H168L162 19H38Z" fill="none" stroke="#080815" stroke-width="1.5"/>
+<path d="M45 2H213L219.3 6.5 213 11H45Z M47 3H212L217 6.5 212 10H47Z" fill-rule="evenodd" fill="#080815"/>
+<path d="M43 11H177L171 19H42Z" fill="#1b153c" stroke="none" stroke-width="1" />
+<rect x="23" y="-1" width="23" height="21" rx="3" fill="url(#steel)" stroke="#080815" stroke-width="1.25"/>
 </g>
 <g transform="translate(0 -323)" >
 <g transform="translate(0 443)" >
-<path d="M20 0H257L282 10 259 21H30Z" fill="url(#steel)" stroke="#080a15" stroke-width="2" />
-<path d="M42 3H255L268 10 255 18H42Z" fill="#080a15" stroke="none" stroke-width="1" />
-<rect x="47" y="5" width="207" height="11" rx="0" fill="#282255" stroke="none" stroke-width="1"/>
-<rect x="47" y="5" width="0" height="11" rx="0" fill="url(#charge)" stroke="none" stroke-width="1"/>
-<rect x="47" y="5" width="0" height="11" rx="0" fill="url(#line)" stroke="none" stroke-width="1"/>
-<path d="M263 5l6 5-6 5" fill="none" stroke="#fcfcff" stroke-width="1.2" />
-<path d="M268 5l6 5-6 5" fill="none" stroke="#fcfcff" stroke-width="1.2" />
-<path d="M273 5l6 5-6 5" fill="none" stroke="#fcfcff" stroke-width="1.2" />
-<path d="M47 19H135L126 26H40Z" fill="#080a15" stroke="none" stroke-width="1" />
-<circle cx="32" cy="10" r="22" fill="url(#steel)" stroke="#080a15" stroke-width="2"/>
+<path d="M20 -1H275L280 4V17L275 22H30Z M50 2H275V19H50Z" fill-rule="evenodd" fill="url(#steel)"/>
+<path d="M20 -1H275L280 4V17L275 22H30Z" fill="none" stroke="#080815" stroke-width="2"/>
+<path d="M50 2H275V19H50Z M56 4H97l0 13h-41Z M100 4H141l0 13h-41Z M144 4H185l0 13h-41Z M188 4H229l0 13h-41Z M232 4H273l0 13h-41Z" fill-rule="evenodd" fill="#080815"/>
+<path d="M98.5 5V16M142.5 5V16M186.5 5V16M230.5 5V16" stroke="#5f77a8" stroke-width="1"/>
+<path d="M47 21.5H137L126 29.5H40Z" fill="#080815" stroke="none" stroke-width="1" />
+<circle cx="32" cy="10" r="22" fill="url(#steel)" stroke="#080815" stroke-width="2"/>
 <circle cx="32" cy="10" r="18" fill="url(#ink)" stroke="#fcfcff" stroke-width="1"/>
 <g transform="translate(48 -4) scale(6)" >
 <path d="M0 -1 Q.03 -.06 1 0 Q.03 .06 0 1 Q-.03 .06 -1 0 Q-.03 -.06 0 -1" fill="white" stroke="none" stroke-width="1" />
@@ -117,8 +74,7 @@
 </g>
 </g>
 <g transform="translate(352 38)" >
-<path d="M-32 -3L-44 -15 -30 -9 -18 -17 18 -17 30 -9 44 -15 32 -3 21 13 -21 13Z" fill="url(#steel)" stroke="#080a15" stroke-width="1.5" />
-<circle cx="0" cy="0" r="28" fill="url(#steel)" stroke="#080a15" stroke-width="2"/>
+<circle cx="0" cy="0" r="28" fill="url(#steel)" stroke="#080815" stroke-width="2"/>
 <circle cx="0" cy="0" r="24" fill="url(#ink)" stroke="#fcfcff" stroke-width="0.8"/>
 <g transform="rotate(0)" >
 <rect x="-0.65" y="-23" width="1.3" height="2.6" rx="0" fill="#4eeeff" stroke="none" stroke-width="1"/>
@@ -159,21 +115,6 @@
 <g transform="rotate(144)" >
 <rect x="-0.65" y="-23" width="1.3" height="2.6" rx="0" fill="#4eeeff" stroke="none" stroke-width="1"/>
 </g>
-<g transform="rotate(156)" >
-<rect x="-0.65" y="-23" width="1.3" height="2.6" rx="0" fill="#4eeeff" stroke="none" stroke-width="1"/>
-</g>
-<g transform="rotate(168)" >
-<rect x="-0.65" y="-23" width="1.3" height="2.6" rx="0" fill="#4eeeff" stroke="none" stroke-width="1"/>
-</g>
-<g transform="rotate(180)" >
-<rect x="-0.65" y="-23" width="1.3" height="2.6" rx="0" fill="#4eeeff" stroke="none" stroke-width="1"/>
-</g>
-<g transform="rotate(192)" >
-<rect x="-0.65" y="-23" width="1.3" height="2.6" rx="0" fill="#4eeeff" stroke="none" stroke-width="1"/>
-</g>
-<g transform="rotate(204)" >
-<rect x="-0.65" y="-23" width="1.3" height="2.6" rx="0" fill="#4eeeff" stroke="none" stroke-width="1"/>
-</g>
 <g transform="rotate(216)" >
 <rect x="-0.65" y="-23" width="1.3" height="2.6" rx="0" fill="#4eeeff" stroke="none" stroke-width="1"/>
 </g>
@@ -210,9 +151,9 @@
 <g transform="rotate(348)" >
 <rect x="-0.65" y="-23" width="1.3" height="2.6" rx="0" fill="#636586" stroke="none" stroke-width="1"/>
 </g>
-<path d="M-19 13H19L13 21H-13Z" fill="#080a15" stroke="none" stroke-width="1" />
+<path d="M-19 13H19L13 21H-13Z" fill="#080815" stroke="none" stroke-width="1" />
 <g transform="translate(0 20) skewX(-6)" >
-<text text-anchor="middle" fill="#89eaff" font-family="Arial" font-size="7" letter-spacing="1.1" stroke="#080a15" stroke-width="0" paint-order="stroke" stroke-linejoin="round" font-weight="900">TIME</text>
+<text text-anchor="middle" fill="#89eaff" font-family="Arial" font-size="7" letter-spacing="1.1" stroke="#080815" stroke-width="0" paint-order="stroke" stroke-linejoin="round" font-weight="900">TIME</text>
 </g>
 <g transform="translate(19 -20) scale(6)" >
 <path d="M0 -1 Q.03 -.06 1 0 Q.03 .06 0 1 Q-.03 .06 -1 0 Q-.03 -.06 0 -1" fill="#fcfcff" stroke="none" stroke-width="1" />
@@ -220,310 +161,308 @@
 </g>
 <g transform="translate(416 25)" >
 <g transform="translate(0 10) skewX(-7)" >
-<text text-anchor="middle" fill="#fcfcff" font-family="Impact" font-size="27" letter-spacing="0" stroke="#080a15" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="400">0</text>
+<text text-anchor="middle" fill="#fcfcff" font-family="Impact" font-size="27" letter-spacing="0" stroke="#080815" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="400">0</text>
 </g>
 </g>
 <g transform="translate(448 25)" >
 <g transform="translate(0 10) skewX(-7)" >
-<text text-anchor="middle" fill="#fcfcff" font-family="Impact" font-size="27" letter-spacing="0" stroke="#080a15" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="400">1</text>
+<text text-anchor="middle" fill="#fcfcff" font-family="Impact" font-size="27" letter-spacing="0" stroke="#080815" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="400">1</text>
 </g>
 </g>
 <g transform="translate(480 25)" >
 <g transform="translate(0 10) skewX(-7)" >
-<text text-anchor="middle" fill="#fcfcff" font-family="Impact" font-size="27" letter-spacing="0" stroke="#080a15" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="400">2</text>
+<text text-anchor="middle" fill="#fcfcff" font-family="Impact" font-size="27" letter-spacing="0" stroke="#080815" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="400">2</text>
 </g>
 </g>
 <g transform="translate(512 25)" >
 <g transform="translate(0 10) skewX(-7)" >
-<text text-anchor="middle" fill="#fcfcff" font-family="Impact" font-size="27" letter-spacing="0" stroke="#080a15" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="400">3</text>
+<text text-anchor="middle" fill="#fcfcff" font-family="Impact" font-size="27" letter-spacing="0" stroke="#080815" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="400">3</text>
 </g>
 </g>
 <g transform="translate(544 25)" >
 <g transform="translate(0 10) skewX(-7)" >
-<text text-anchor="middle" fill="#fcfcff" font-family="Impact" font-size="27" letter-spacing="0" stroke="#080a15" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="400">4</text>
+<text text-anchor="middle" fill="#fcfcff" font-family="Impact" font-size="27" letter-spacing="0" stroke="#080815" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="400">4</text>
 </g>
 </g>
 <g transform="translate(576 25)" >
 <g transform="translate(0 10) skewX(-7)" >
-<text text-anchor="middle" fill="#fcfcff" font-family="Impact" font-size="27" letter-spacing="0" stroke="#080a15" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="400">5</text>
+<text text-anchor="middle" fill="#fcfcff" font-family="Impact" font-size="27" letter-spacing="0" stroke="#080815" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="400">5</text>
 </g>
 </g>
 <g transform="translate(608 25)" >
 <g transform="translate(0 10) skewX(-7)" >
-<text text-anchor="middle" fill="#fcfcff" font-family="Impact" font-size="27" letter-spacing="0" stroke="#080a15" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="400">6</text>
+<text text-anchor="middle" fill="#fcfcff" font-family="Impact" font-size="27" letter-spacing="0" stroke="#080815" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="400">6</text>
 </g>
 </g>
 <g transform="translate(640 25)" >
 <g transform="translate(0 10) skewX(-7)" >
-<text text-anchor="middle" fill="#fcfcff" font-family="Impact" font-size="27" letter-spacing="0" stroke="#080a15" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="400">7</text>
+<text text-anchor="middle" fill="#fcfcff" font-family="Impact" font-size="27" letter-spacing="0" stroke="#080815" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="400">7</text>
 </g>
 </g>
 <g transform="translate(672 25)" >
 <g transform="translate(0 10) skewX(-7)" >
-<text text-anchor="middle" fill="#fcfcff" font-family="Impact" font-size="27" letter-spacing="0" stroke="#080a15" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="400">8</text>
+<text text-anchor="middle" fill="#fcfcff" font-family="Impact" font-size="27" letter-spacing="0" stroke="#080815" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="400">8</text>
 </g>
 </g>
 <g transform="translate(704 25)" >
 <g transform="translate(0 10) skewX(-7)" >
-<text text-anchor="middle" fill="#fcfcff" font-family="Impact" font-size="27" letter-spacing="0" stroke="#080a15" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="400">9</text>
+<text text-anchor="middle" fill="#fcfcff" font-family="Impact" font-size="27" letter-spacing="0" stroke="#080815" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="400">9</text>
 </g>
 </g>
 <g transform="translate(418 82)" >
 <g transform="translate(0 11) skewX(-9)" >
-<text text-anchor="middle" fill="url(#life)" font-family="Impact" font-size="30" letter-spacing="0" stroke="#080a15" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="400">0</text>
+<text text-anchor="middle" fill="url(#life)" font-family="Impact" font-size="30" letter-spacing="0" stroke="#080815" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="400">0</text>
 </g>
 </g>
 <g transform="translate(454 82)" >
 <g transform="translate(0 11) skewX(-9)" >
-<text text-anchor="middle" fill="url(#life)" font-family="Impact" font-size="30" letter-spacing="0" stroke="#080a15" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="400">1</text>
+<text text-anchor="middle" fill="url(#life)" font-family="Impact" font-size="30" letter-spacing="0" stroke="#080815" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="400">1</text>
 </g>
 </g>
 <g transform="translate(490 82)" >
 <g transform="translate(0 11) skewX(-9)" >
-<text text-anchor="middle" fill="url(#life)" font-family="Impact" font-size="30" letter-spacing="0" stroke="#080a15" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="400">2</text>
+<text text-anchor="middle" fill="url(#life)" font-family="Impact" font-size="30" letter-spacing="0" stroke="#080815" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="400">2</text>
 </g>
 </g>
 <g transform="translate(526 82)" >
 <g transform="translate(0 11) skewX(-9)" >
-<text text-anchor="middle" fill="url(#life)" font-family="Impact" font-size="30" letter-spacing="0" stroke="#080a15" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="400">3</text>
+<text text-anchor="middle" fill="url(#life)" font-family="Impact" font-size="30" letter-spacing="0" stroke="#080815" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="400">3</text>
 </g>
 </g>
 <g transform="translate(562 82)" >
 <g transform="translate(0 11) skewX(-9)" >
-<text text-anchor="middle" fill="url(#life)" font-family="Impact" font-size="30" letter-spacing="0" stroke="#080a15" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="400">4</text>
+<text text-anchor="middle" fill="url(#life)" font-family="Impact" font-size="30" letter-spacing="0" stroke="#080815" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="400">4</text>
 </g>
 </g>
 <g transform="translate(598 82)" >
 <g transform="translate(0 11) skewX(-9)" >
-<text text-anchor="middle" fill="url(#life)" font-family="Impact" font-size="30" letter-spacing="0" stroke="#080a15" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="400">5</text>
+<text text-anchor="middle" fill="url(#life)" font-family="Impact" font-size="30" letter-spacing="0" stroke="#080815" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="400">5</text>
 </g>
 </g>
 <g transform="translate(750 25)" >
-<path d="M-16 0 C-16 -10 -7 -10 0 0 S16 10 16 0 S7 -10 0 0 S-16 10 -16 0Z" fill="none" stroke="#080a15" stroke-width="7" />
+<path d="M-16 0 C-16 -10 -7 -10 0 0 S16 10 16 0 S7 -10 0 0 S-16 10 -16 0Z" fill="none" stroke="#080815" stroke-width="7" />
 <path d="M-16 0 C-16 -10 -7 -10 0 0 S16 10 16 0 S7 -10 0 0 S-16 10 -16 0Z" fill="none" stroke="#69eeff" stroke-width="4" />
 </g>
 <g transform="translate(651 76) skewX(-8)" >
-<text text-anchor="middle" fill="#ff60de" font-family="Arial" font-size="13" letter-spacing="0" stroke="#080a15" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="900">α</text>
+<text text-anchor="middle" fill="#ff60de" font-family="Arial" font-size="13" letter-spacing="0" stroke="#080815" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="900">α</text>
 </g>
 <g transform="translate(673 76) skewX(-8)" >
-<text text-anchor="middle" fill="#6cff5f" font-family="Arial" font-size="13" letter-spacing="0" stroke="#080a15" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="900">β</text>
+<text text-anchor="middle" fill="#6cff5f" font-family="Arial" font-size="13" letter-spacing="0" stroke="#080815" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="900">β</text>
 </g>
 <g transform="translate(695 76) skewX(-8)" >
-<text text-anchor="middle" fill="#35d6ff" font-family="Arial" font-size="13" letter-spacing="0" stroke="#080a15" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="900">γ</text>
+<text text-anchor="middle" fill="#35d6ff" font-family="Arial" font-size="13" letter-spacing="0" stroke="#080815" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="900">γ</text>
 </g>
 <g transform="translate(678 103) skewX(-10)" >
-<text text-anchor="middle" fill="#fcfcff" font-family="Arial" font-size="8" letter-spacing="1.3" stroke="#080a15" stroke-width="1" paint-order="stroke" stroke-linejoin="round" font-weight="900">HYPER</text>
+<text text-anchor="middle" fill="#fcfcff" font-family="Arial" font-size="8" letter-spacing="1.3" stroke="#080815" stroke-width="1" paint-order="stroke" stroke-linejoin="round" font-weight="900">HYPER</text>
 </g>
 <g transform="translate(748 76) skewX(0)" >
-<text text-anchor="middle" fill="#ff271b" font-family="Arial" font-size="22" letter-spacing="0" stroke="#080a15" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="900">×</text>
+<text text-anchor="middle" fill="#ff271b" font-family="Arial" font-size="22" letter-spacing="0" stroke="#080815" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="900">×</text>
 </g>
-<rect x="800" y="8" width="256" height="22" rx="0" fill="url(#dots)" stroke="none" stroke-width="1"/>
-<rect x="800" y="36" width="212" height="14" rx="0" fill="url(#line)" stroke="none" stroke-width="1"/>
+<rect x="776" y="8" width="248" height="22" fill="url(#dots)"/>
 </g>
 <g transform="translate(0 168)" >
-<path d="M6 15L300 11 282 44 207 44 181 52 51 54 8 63Z" fill="#080a15" stroke="none" stroke-width="1" />
-<path d="M14 13L291 13 277 41 14 45Z" fill="#fcfcff" stroke="#080a15" stroke-width="2.5" />
-<path d="M42 16H286L275 38H42Z" fill="#080a15" stroke="none" stroke-width="1" />
-<path d="M272 19H281L273 35H272Z" fill="#fff664" stroke="none" stroke-width="1" />
-<path d="M20 39H174L155 56H19Z" fill="#080a15" stroke="none" stroke-width="1" />
+<path d="M6 15L300 11 282 44 207 44 181 52 51 54 8 63Z M42 16H286L275 38H42Z" fill-rule="evenodd" fill="#080815"/>
+<path d="M14 13L291 13 277 41 14 45Z M42 16H286L275 38H42Z" fill-rule="evenodd" fill="#fcfcff"/>
+<path d="M14 13L291 13 277 41 14 45Z" fill="none" stroke="#080815" stroke-width="2.5"/>
+<path d="M42 16H286L275 38H42Z M48 19H281L273 35H48Z" fill-rule="evenodd" fill="#080815"/>
+<path d="M20 39H174L155 56H19Z" fill="#080815" stroke="none" stroke-width="1" />
 <path d="M24 40H157L147 53H24Z" fill="#172039" stroke="none" stroke-width="1" />
 <path d="M167 41l-8 10h3l10-10Z" fill="#ffffff" stroke="none" stroke-width="1" />
 <path d="M173 41l-8 10h3l10-10Z" fill="#ffffff" stroke="none" stroke-width="1" />
 <path d="M179 41l-8 10h3l10-10Z" fill="#ffffff" stroke="none" stroke-width="1" />
-<path d="M6 12L62 8 48 55 9 61Z" fill="#fcfcff" stroke="#080a15" stroke-width="3" />
+<path d="M6 12L62 8 48 55 9 61Z" fill="#fcfcff" stroke="#080815" stroke-width="3" />
 <path d="M9 52L46 46 45 52 9 57Z" fill="#ffffff" stroke="none" stroke-width="0" opacity=".42"/>
 <g transform="translate(0 72)" >
-<path d="M19 0L228 0 211 15 128 15 121 21 25 21Z" fill="#080a15" stroke="none" stroke-width="1" />
-<path d="M40 1H222L212 12H39Z" fill="#fcfcff" stroke="none" stroke-width="1" />
-<path d="M207 3L216 3 209 10 204 10Z" fill="#ffeb41" stroke="none" stroke-width="1" />
-<path d="M29 10H159L152 20H29Z" fill="#080a15" stroke="none" stroke-width="1" />
+<path d="M19 -1.5H231L212 15 128 15 121 21 25 21Z M43 2H218.2L210 11H43Z" fill-rule="evenodd" fill="#080815"/>
+<path d="M40 0H224.5L212.5 13H39Z M43 2H218.2L210 11H43Z" fill-rule="evenodd" fill="#fcfcff"/>
+<path d="M43 2H218.2L210 11H43Z M44 3H215.5L209 10H44Z" fill-rule="evenodd" fill="#080815"/>
+<path d="M29 10H159L152 20H29Z" fill="#080815" stroke="none" stroke-width="1" />
 <path d="M137 11H154L148 21H131Z" fill="#cce7ff" stroke="none" stroke-width="1" />
-<path d="M19 -1L47 -2 41 20 16 23Z" fill="#fcfcff" stroke="#080a15" stroke-width="2" />
+<path d="M19 -1L47 -2 41 20 16 23Z" fill="#fcfcff" stroke="#080815" stroke-width="2" />
 </g>
 <g transform="translate(0 -323)" >
 <g transform="translate(0 443)" >
-<path d="M13 5L68 0 288 0 261 23 88 25 20 32Z" fill="#080a15" stroke="none" stroke-width="1" />
-<path d="M45 5H276L258 20 42 23Z" fill="#fcfcff" stroke="none" stroke-width="1" />
-<path d="M6 -7L28 -4 48 -14 46 -3 67 -8 54 7 63 20 42 22 25 34 21 26 4 28 10 12Z" fill="#ffffff" stroke="#080a15" stroke-width="3" />
-<path d="M9 -3L26 0 44 -9 44 1 59 -3 47 9 54 19 40 18 27 30 21 20 10 23 16 10Z" fill="url(#dots)" stroke="none" stroke-width="1" />
-<path d="M56 21H117L102 33H45Z" fill="#080a15" stroke="none" stroke-width="1" />
-<path d="M268 19l14-12-11 14Z" fill="#fcfcff" stroke="#080a15" stroke-width="1" />
-<path d="M276 19l14-12-11 14Z" fill="#fcfcff" stroke="#080a15" stroke-width="1" />
-<path d="M284 19l14-12-11 14Z" fill="#fcfcff" stroke="#080a15" stroke-width="1" />
+<path d="M13 5L68 -1.5H276L265.5 24 88 26 20 32Z M58 4H262L255.3 20H52Z" fill-rule="evenodd" fill="#080815"/>
+<path d="M45 1.5H270.5L261.7 22.5 42 23Z M58 4H262L255.3 20H52Z" fill-rule="evenodd" fill="#fcfcff"/>
+<path d="M58 4H262L255.3 20H52Z M62 6H99l-5 12h-37Z M102 6H139l-5 12h-37Z M142 6H179l-5 12h-37Z M182 6H219l-5 12h-37Z M222 6H259l-5 12h-37Z" fill-rule="evenodd" fill="#080815"/>
+<path d="M56 22.5H130L115 34.5H45Z" fill="#080815" stroke="none" stroke-width="1" />
+<path d="M277 2H281.5L273.6 21H269.1Z M285 2H288L280.1 21H277.1Z M291.5 2H293L285.1 21H283.6Z" fill="#fcfcff" stroke="#080815" stroke-width="2.4" paint-order="stroke"/>
 </g>
 </g>
 <g transform="translate(352 38)" >
-<path d="M-34 -21L-16 -19 -12 -31 -3 -23 17 -33 14 -22 34 -24 26 -11 42 -4 28 2 34 15 14 14 14 28 3 22 -12 34 -12 21 -34 24 -28 10 -43 7 -32 -2 -43 -9 -29 -11Z" fill="#ffed38" stroke="#080a15" stroke-width="3" />
-<path d="M-34 -21L-16 -19 -12 -31 -3 -23 17 -33 14 -22 34 -24 26 -11 42 -4 28 2 34 15 14 14 14 28 3 22 -12 34 -12 21 -34 24 -28 10 -43 7 -32 -2 -43 -9 -29 -11Z" fill="url(#dots)" stroke="none" stroke-width="1" />
+<!-- the long spikes stand above and below the life bars' ends, which this must not cover -->
+<path d="M-21 -20L-15 -20 -13 -31 -3 -24 14 -34 13 -23 33 -27 26 -16 30.5 -9 27 -4 30.5 1 28 5 41 10 28 13 34 22 17 20 14 32 4 24 -10 35 -12 23 -32 28 -26 15 -42 9 -28 4 -30.5 -1 -27 -6 -30.5 -12 -26 -16 -33 -24Z" fill="#ffed38" stroke="#080815" stroke-width="3" />
+<path d="M-21 -20L-15 -20 -13 -31 -3 -24 14 -34 13 -23 33 -27 26 -16 30.5 -9 27 -4 30.5 1 28 5 41 10 28 13 34 22 17 20 14 32 4 24 -10 35 -12 23 -32 28 -26 15 -42 9 -28 4 -30.5 -1 -27 -6 -30.5 -12 -26 -16 -33 -24Z" fill="url(#dots)" stroke="none" stroke-width="1" />
 </g>
 <g transform="translate(416 25)" >
 <g transform="translate(1 14) skewX(-9)" >
-<text text-anchor="middle" fill="#ff4334" font-family="Impact" font-size="36" letter-spacing="0" stroke="#080a15" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-weight="400">0</text>
+<text text-anchor="middle" fill="#ff4334" font-family="Impact" font-size="36" letter-spacing="0" stroke="#080815" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-weight="400">0</text>
 </g>
 <g transform="translate(0 11) skewX(-9)" >
-<text text-anchor="middle" fill="#fcfcff" font-family="Impact" font-size="36" letter-spacing="0" stroke="#080a15" stroke-width="3" paint-order="stroke" stroke-linejoin="round" font-weight="400">0</text>
+<text text-anchor="middle" fill="#fcfcff" font-family="Impact" font-size="36" letter-spacing="0" stroke="#080815" stroke-width="3" paint-order="stroke" stroke-linejoin="round" font-weight="400">0</text>
 </g>
 </g>
 <g transform="translate(448 25)" >
 <g transform="translate(1 14) skewX(-9)" >
-<text text-anchor="middle" fill="#ff4334" font-family="Impact" font-size="36" letter-spacing="0" stroke="#080a15" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-weight="400">1</text>
+<text text-anchor="middle" fill="#ff4334" font-family="Impact" font-size="36" letter-spacing="0" stroke="#080815" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-weight="400">1</text>
 </g>
 <g transform="translate(0 11) skewX(-9)" >
-<text text-anchor="middle" fill="#fcfcff" font-family="Impact" font-size="36" letter-spacing="0" stroke="#080a15" stroke-width="3" paint-order="stroke" stroke-linejoin="round" font-weight="400">1</text>
+<text text-anchor="middle" fill="#fcfcff" font-family="Impact" font-size="36" letter-spacing="0" stroke="#080815" stroke-width="3" paint-order="stroke" stroke-linejoin="round" font-weight="400">1</text>
 </g>
 </g>
 <g transform="translate(480 25)" >
 <g transform="translate(1 14) skewX(-9)" >
-<text text-anchor="middle" fill="#ff4334" font-family="Impact" font-size="36" letter-spacing="0" stroke="#080a15" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-weight="400">2</text>
+<text text-anchor="middle" fill="#ff4334" font-family="Impact" font-size="36" letter-spacing="0" stroke="#080815" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-weight="400">2</text>
 </g>
 <g transform="translate(0 11) skewX(-9)" >
-<text text-anchor="middle" fill="#fcfcff" font-family="Impact" font-size="36" letter-spacing="0" stroke="#080a15" stroke-width="3" paint-order="stroke" stroke-linejoin="round" font-weight="400">2</text>
+<text text-anchor="middle" fill="#fcfcff" font-family="Impact" font-size="36" letter-spacing="0" stroke="#080815" stroke-width="3" paint-order="stroke" stroke-linejoin="round" font-weight="400">2</text>
 </g>
 </g>
 <g transform="translate(512 25)" >
 <g transform="translate(1 14) skewX(-9)" >
-<text text-anchor="middle" fill="#ff4334" font-family="Impact" font-size="36" letter-spacing="0" stroke="#080a15" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-weight="400">3</text>
+<text text-anchor="middle" fill="#ff4334" font-family="Impact" font-size="36" letter-spacing="0" stroke="#080815" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-weight="400">3</text>
 </g>
 <g transform="translate(0 11) skewX(-9)" >
-<text text-anchor="middle" fill="#fcfcff" font-family="Impact" font-size="36" letter-spacing="0" stroke="#080a15" stroke-width="3" paint-order="stroke" stroke-linejoin="round" font-weight="400">3</text>
+<text text-anchor="middle" fill="#fcfcff" font-family="Impact" font-size="36" letter-spacing="0" stroke="#080815" stroke-width="3" paint-order="stroke" stroke-linejoin="round" font-weight="400">3</text>
 </g>
 </g>
 <g transform="translate(544 25)" >
 <g transform="translate(1 14) skewX(-9)" >
-<text text-anchor="middle" fill="#ff4334" font-family="Impact" font-size="36" letter-spacing="0" stroke="#080a15" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-weight="400">4</text>
+<text text-anchor="middle" fill="#ff4334" font-family="Impact" font-size="36" letter-spacing="0" stroke="#080815" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-weight="400">4</text>
 </g>
 <g transform="translate(0 11) skewX(-9)" >
-<text text-anchor="middle" fill="#fcfcff" font-family="Impact" font-size="36" letter-spacing="0" stroke="#080a15" stroke-width="3" paint-order="stroke" stroke-linejoin="round" font-weight="400">4</text>
+<text text-anchor="middle" fill="#fcfcff" font-family="Impact" font-size="36" letter-spacing="0" stroke="#080815" stroke-width="3" paint-order="stroke" stroke-linejoin="round" font-weight="400">4</text>
 </g>
 </g>
 <g transform="translate(576 25)" >
 <g transform="translate(1 14) skewX(-9)" >
-<text text-anchor="middle" fill="#ff4334" font-family="Impact" font-size="36" letter-spacing="0" stroke="#080a15" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-weight="400">5</text>
+<text text-anchor="middle" fill="#ff4334" font-family="Impact" font-size="36" letter-spacing="0" stroke="#080815" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-weight="400">5</text>
 </g>
 <g transform="translate(0 11) skewX(-9)" >
-<text text-anchor="middle" fill="#fcfcff" font-family="Impact" font-size="36" letter-spacing="0" stroke="#080a15" stroke-width="3" paint-order="stroke" stroke-linejoin="round" font-weight="400">5</text>
+<text text-anchor="middle" fill="#fcfcff" font-family="Impact" font-size="36" letter-spacing="0" stroke="#080815" stroke-width="3" paint-order="stroke" stroke-linejoin="round" font-weight="400">5</text>
 </g>
 </g>
 <g transform="translate(608 25)" >
 <g transform="translate(1 14) skewX(-9)" >
-<text text-anchor="middle" fill="#ff4334" font-family="Impact" font-size="36" letter-spacing="0" stroke="#080a15" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-weight="400">6</text>
+<text text-anchor="middle" fill="#ff4334" font-family="Impact" font-size="36" letter-spacing="0" stroke="#080815" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-weight="400">6</text>
 </g>
 <g transform="translate(0 11) skewX(-9)" >
-<text text-anchor="middle" fill="#fcfcff" font-family="Impact" font-size="36" letter-spacing="0" stroke="#080a15" stroke-width="3" paint-order="stroke" stroke-linejoin="round" font-weight="400">6</text>
+<text text-anchor="middle" fill="#fcfcff" font-family="Impact" font-size="36" letter-spacing="0" stroke="#080815" stroke-width="3" paint-order="stroke" stroke-linejoin="round" font-weight="400">6</text>
 </g>
 </g>
 <g transform="translate(640 25)" >
 <g transform="translate(1 14) skewX(-9)" >
-<text text-anchor="middle" fill="#ff4334" font-family="Impact" font-size="36" letter-spacing="0" stroke="#080a15" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-weight="400">7</text>
+<text text-anchor="middle" fill="#ff4334" font-family="Impact" font-size="36" letter-spacing="0" stroke="#080815" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-weight="400">7</text>
 </g>
 <g transform="translate(0 11) skewX(-9)" >
-<text text-anchor="middle" fill="#fcfcff" font-family="Impact" font-size="36" letter-spacing="0" stroke="#080a15" stroke-width="3" paint-order="stroke" stroke-linejoin="round" font-weight="400">7</text>
+<text text-anchor="middle" fill="#fcfcff" font-family="Impact" font-size="36" letter-spacing="0" stroke="#080815" stroke-width="3" paint-order="stroke" stroke-linejoin="round" font-weight="400">7</text>
 </g>
 </g>
 <g transform="translate(672 25)" >
 <g transform="translate(1 14) skewX(-9)" >
-<text text-anchor="middle" fill="#ff4334" font-family="Impact" font-size="36" letter-spacing="0" stroke="#080a15" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-weight="400">8</text>
+<text text-anchor="middle" fill="#ff4334" font-family="Impact" font-size="36" letter-spacing="0" stroke="#080815" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-weight="400">8</text>
 </g>
 <g transform="translate(0 11) skewX(-9)" >
-<text text-anchor="middle" fill="#fcfcff" font-family="Impact" font-size="36" letter-spacing="0" stroke="#080a15" stroke-width="3" paint-order="stroke" stroke-linejoin="round" font-weight="400">8</text>
+<text text-anchor="middle" fill="#fcfcff" font-family="Impact" font-size="36" letter-spacing="0" stroke="#080815" stroke-width="3" paint-order="stroke" stroke-linejoin="round" font-weight="400">8</text>
 </g>
 </g>
 <g transform="translate(704 25)" >
 <g transform="translate(1 14) skewX(-9)" >
-<text text-anchor="middle" fill="#ff4334" font-family="Impact" font-size="36" letter-spacing="0" stroke="#080a15" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-weight="400">9</text>
+<text text-anchor="middle" fill="#ff4334" font-family="Impact" font-size="36" letter-spacing="0" stroke="#080815" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-weight="400">9</text>
 </g>
 <g transform="translate(0 11) skewX(-9)" >
-<text text-anchor="middle" fill="#fcfcff" font-family="Impact" font-size="36" letter-spacing="0" stroke="#080a15" stroke-width="3" paint-order="stroke" stroke-linejoin="round" font-weight="400">9</text>
+<text text-anchor="middle" fill="#fcfcff" font-family="Impact" font-size="36" letter-spacing="0" stroke="#080815" stroke-width="3" paint-order="stroke" stroke-linejoin="round" font-weight="400">9</text>
 </g>
 </g>
 <g transform="translate(418 82)" >
 <g transform="translate(-1 13) skewX(-13)" >
-<text text-anchor="middle" fill="#ffef49" font-family="Impact" font-size="37" letter-spacing="0" stroke="#080a15" stroke-width="4" paint-order="stroke" stroke-linejoin="round" font-weight="400">0</text>
+<text text-anchor="middle" fill="#ffef49" font-family="Impact" font-size="37" letter-spacing="0" stroke="#080815" stroke-width="4" paint-order="stroke" stroke-linejoin="round" font-weight="400">0</text>
 </g>
 </g>
 <g transform="translate(454 82)" >
 <g transform="translate(-1 13) skewX(-13)" >
-<text text-anchor="middle" fill="#ffef49" font-family="Impact" font-size="37" letter-spacing="0" stroke="#080a15" stroke-width="4" paint-order="stroke" stroke-linejoin="round" font-weight="400">1</text>
+<text text-anchor="middle" fill="#ffef49" font-family="Impact" font-size="37" letter-spacing="0" stroke="#080815" stroke-width="4" paint-order="stroke" stroke-linejoin="round" font-weight="400">1</text>
 </g>
 </g>
 <g transform="translate(490 82)" >
 <g transform="translate(-1 13) skewX(-13)" >
-<text text-anchor="middle" fill="#ffef49" font-family="Impact" font-size="37" letter-spacing="0" stroke="#080a15" stroke-width="4" paint-order="stroke" stroke-linejoin="round" font-weight="400">2</text>
+<text text-anchor="middle" fill="#ffef49" font-family="Impact" font-size="37" letter-spacing="0" stroke="#080815" stroke-width="4" paint-order="stroke" stroke-linejoin="round" font-weight="400">2</text>
 </g>
 </g>
 <g transform="translate(526 82)" >
 <g transform="translate(-1 13) skewX(-13)" >
-<text text-anchor="middle" fill="#ffef49" font-family="Impact" font-size="37" letter-spacing="0" stroke="#080a15" stroke-width="4" paint-order="stroke" stroke-linejoin="round" font-weight="400">3</text>
+<text text-anchor="middle" fill="#ffef49" font-family="Impact" font-size="37" letter-spacing="0" stroke="#080815" stroke-width="4" paint-order="stroke" stroke-linejoin="round" font-weight="400">3</text>
 </g>
 </g>
 <g transform="translate(562 82)" >
 <g transform="translate(-1 13) skewX(-13)" >
-<text text-anchor="middle" fill="#ffef49" font-family="Impact" font-size="37" letter-spacing="0" stroke="#080a15" stroke-width="4" paint-order="stroke" stroke-linejoin="round" font-weight="400">4</text>
+<text text-anchor="middle" fill="#ffef49" font-family="Impact" font-size="37" letter-spacing="0" stroke="#080815" stroke-width="4" paint-order="stroke" stroke-linejoin="round" font-weight="400">4</text>
 </g>
 </g>
 <g transform="translate(598 82)" >
 <g transform="translate(-1 13) skewX(-13)" >
-<text text-anchor="middle" fill="#ffef49" font-family="Impact" font-size="37" letter-spacing="0" stroke="#080a15" stroke-width="4" paint-order="stroke" stroke-linejoin="round" font-weight="400">5</text>
+<text text-anchor="middle" fill="#ffef49" font-family="Impact" font-size="37" letter-spacing="0" stroke="#080815" stroke-width="4" paint-order="stroke" stroke-linejoin="round" font-weight="400">5</text>
 </g>
 </g>
 <g transform="translate(750 25)" >
-<path d="M-16 0 C-16 -10 -7 -10 0 0 S16 10 16 0 S7 -10 0 0 S-16 10 -16 0Z" fill="none" stroke="#080a15" stroke-width="7" />
+<path d="M-16 0 C-16 -10 -7 -10 0 0 S16 10 16 0 S7 -10 0 0 S-16 10 -16 0Z" fill="none" stroke="#080815" stroke-width="7" />
 <path d="M-16 0 C-16 -10 -7 -10 0 0 S16 10 16 0 S7 -10 0 0 S-16 10 -16 0Z" fill="none" stroke="#fff" stroke-width="4" />
 </g>
 <g transform="translate(651 76) skewX(-8)" >
-<text text-anchor="middle" fill="#ff60de" font-family="Arial" font-size="13" letter-spacing="0" stroke="#080a15" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="900">α</text>
+<text text-anchor="middle" fill="#ff60de" font-family="Arial" font-size="13" letter-spacing="0" stroke="#080815" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="900">α</text>
 </g>
 <g transform="translate(673 76) skewX(-8)" >
-<text text-anchor="middle" fill="#6cff5f" font-family="Arial" font-size="13" letter-spacing="0" stroke="#080a15" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="900">β</text>
+<text text-anchor="middle" fill="#6cff5f" font-family="Arial" font-size="13" letter-spacing="0" stroke="#080815" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="900">β</text>
 </g>
 <g transform="translate(695 76) skewX(-8)" >
-<text text-anchor="middle" fill="#35d6ff" font-family="Arial" font-size="13" letter-spacing="0" stroke="#080a15" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="900">γ</text>
+<text text-anchor="middle" fill="#35d6ff" font-family="Arial" font-size="13" letter-spacing="0" stroke="#080815" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="900">γ</text>
 </g>
 <g transform="translate(678 103) skewX(-10)" >
-<text text-anchor="middle" fill="#fcfcff" font-family="Arial" font-size="10" letter-spacing="1.3" stroke="#080a15" stroke-width="1" paint-order="stroke" stroke-linejoin="round" font-weight="900">SUPER</text>
+<text text-anchor="middle" fill="#fcfcff" font-family="Arial" font-size="10" letter-spacing="1.3" stroke="#080815" stroke-width="1" paint-order="stroke" stroke-linejoin="round" font-weight="900">SUPER</text>
 </g>
 <g transform="translate(748 76) skewX(0)" >
-<text text-anchor="middle" fill="#ff271b" font-family="Arial" font-size="22" letter-spacing="0" stroke="#080a15" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="900">×</text>
+<text text-anchor="middle" fill="#ff271b" font-family="Arial" font-size="22" letter-spacing="0" stroke="#080815" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="900">×</text>
 </g>
-<rect x="800" y="8" width="256" height="22" rx="0" fill="url(#dots)" stroke="none" stroke-width="1"/>
-<rect x="800" y="36" width="212" height="14" rx="0" fill="url(#line)" stroke="none" stroke-width="1"/>
+<!-- the level's star, tinted by side over the white frame -->
+<g transform="translate(784 62)" >
+<path d="M6 -7L28 -4 48 -14 46 -3 66 -9 52 5 52 21 40 22 25 34 21 26 4 28 10 12Z" fill="#ffffff" stroke="#080815" stroke-width="3" />
+<path d="M9 -3L26 0 44 -9 44 1 57 -3 47 7 48 18 39 18 27 30 21 20 10 23 16 10Z" fill="url(#dots)" stroke="none" stroke-width="1" />
+</g>
+<rect x="776" y="8" width="248" height="22" fill="url(#dots)"/>
 </g>
 <g transform="translate(0 336)" >
-<path d="M31 15H270L285 29 270 43H31Z" fill="url(#night)" stroke="#ffd680" stroke-width="1.4" />
-<path d="M34 18H268L279 29 268 40H34Z" fill="#041123" stroke="#c18a46" stroke-width="0.8" />
-<rect x="51" y="22" width="213" height="1.5" rx="0" fill="#ffffcc88" stroke="none" stroke-width="1"/>
-<path d="M264 22L272 28.5 264 35Z" fill="#d1ffd3" stroke="none" stroke-width="1" />
-<path d="M34 39H191L178 53H34Z" fill="#041123" stroke="#c18a46" stroke-width="1" />
+<!-- a cap of two steps behind the round end, its arcs about the same centre -->
+<path d="M276.00 21.5H284.97A20.4 20.4 0 0 1 284.97 36.5H276.00A12.5 12.5 0 0 0 276.00 21.5Z" fill="#041123" stroke="#ffd680" stroke-width="1" stroke-linejoin="round"/>
+<path d="M271.94 18H279.74A17.6 17.6 0 0 1 279.74 40H271.94A12.5 12.5 0 0 0 271.94 18Z" fill="#041123" stroke="#ffd680" stroke-width="1" stroke-linejoin="round"/>
+<path d="M31 15H266A14 14 0 0 1 266 43H31Z M34 18H266A11 11 0 0 1 266 40H34Z" fill-rule="evenodd" fill="url(#night)"/>
+<path d="M31 15H266A14 14 0 0 1 266 43H31Z" fill="none" stroke="#ffd680" stroke-width="1.4"/>
+<path d="M34 18H266A11 11 0 0 1 266 40H34Z M51 22H266A7 7 0 0 1 266 36H51Z" fill-rule="evenodd" fill="#041123"/>
+<path d="M34 18H266A11 11 0 0 1 266 40H34Z" fill="none" stroke="#c18a46" stroke-width="0.8"/>
+<path d="M34 40.4H190L178 53H34Z" fill="#041123" stroke="#c18a46" stroke-width="1" />
 <path d="M152 46l2-2 2 2-2 2Z" fill="#ffd680" stroke="none" stroke-width="1" />
 <path d="M158 46l2-2 2 2-2 2Z" fill="#ffd680" stroke="none" stroke-width="1" />
 <path d="M164 46l2-2 2 2-2 2Z" fill="#ffd680" stroke="none" stroke-width="1" />
 <path d="M170 46l2-2 2 2-2 2Z" fill="#ffd680" stroke="none" stroke-width="1" />
-<path d="M267 14l15 15-15 15" fill="none" stroke="#c18a46" stroke-width="0.9" />
-<path d="M273 14l15 15-15 15" fill="none" stroke="#fff3cd" stroke-width="0.9" />
-<path d="M279 14l15 15-15 15" fill="none" stroke="#c18a46" stroke-width="0.9" />
 <circle cx="31" cy="32" r="24" fill="#041123" stroke="#ffd680" stroke-width="1.5"/>
 <circle cx="31" cy="32" r="21" fill="none" stroke="#c18a46" stroke-width="0.8"/>
 <g transform="translate(47 15) scale(5)" >
 <path d="M0 -1 Q.03 -.06 1 0 Q.03 .06 0 1 Q-.03 .06 -1 0 Q-.03 -.06 0 -1" fill="#fcfcff" stroke="none" stroke-width="1" />
 </g>
 <g transform="translate(0 74)" >
-<path d="M30 0H206L212 5 206 10H30Z" fill="#041123" stroke="#ffd680" stroke-width="1" />
-<path d="M204 2L208 5 204 8Z" fill="#cffff7" stroke="none" stroke-width="1" />
+<path d="M30 0H205A5 5 0 0 1 205 10H30Z M42 2H205A3 3 0 0 1 205 8H42Z" fill-rule="evenodd" fill="#041123"/>
+<path d="M30 0H205A5 5 0 0 1 205 10H30Z" fill="none" stroke="#ffd680" stroke-width="1"/>
 <path d="M36 9H159L150 17H36Z" fill="#041123" stroke="none" stroke-width="1" />
 <circle cx="30" cy="7" r="11" fill="#041123" stroke="#ffd680" stroke-width="1"/>
-<g transform="translate(211 5) scale(3.5)" >
+<g transform="translate(215 5) scale(3.5)" >
 <path d="M0 -1 Q.03 -.06 1 0 Q.03 .06 0 1 Q-.03 .06 -1 0 Q-.03 -.06 0 -1" fill="#ffd680" stroke="none" stroke-width="1" />
 </g>
 </g>
 <g transform="translate(0 -323)" >
 <g transform="translate(0 443)" >
-<path d="M26 -4H240L260 6 240 16H26Z" fill="#041123" stroke="#ffd680" stroke-width="1.5" />
-<rect x="36" y="0" width="197" height="12" rx="0" fill="#38202b" stroke="#c18a46" stroke-width="0.6"/>
-<rect x="36" y="1" width="0" height="10" rx="0" fill="url(#bronze)" stroke="none" stroke-width="1"/>
-<path d="M240 1l5 5-5 5" fill="none" stroke="#ffd680" stroke-width="0.8" />
-<path d="M245 1l5 5-5 5" fill="none" stroke="#ffd680" stroke-width="0.8" />
-<path d="M250 1l5 5-5 5" fill="none" stroke="#ffd680" stroke-width="0.8" />
-<path d="M37 16H153L140 23H37Z" fill="#041123" stroke="#c18a46" stroke-width="0.75" />
+<path d="M26 -4H237.5A10 10 0 0 1 237.5 16H26Z M50 -1H237.5A7 7 0 0 1 237.5 13H50Z" fill-rule="evenodd" fill="#041123" stroke="#ffd680" stroke-width="1.5" />
+<path d="M50 -1H237.5A7 7 0 0 1 237.5 13H50Z M56 0H90l0 12h-34Z M93 0H127l0 12h-34Z M130 0H164l0 12h-34Z M167 0H201l0 12h-34Z M204 0H238l0 12h-34Z" fill-rule="evenodd" fill="#041123"/>
+<path d="M91.5 1V11M128.5 1V11M165.5 1V11M202.5 1V11" stroke="#c18a46" stroke-width=".7"/>
+<path d="M37 16.7H155L142 24H37Z" fill="#041123" stroke="#c18a46" stroke-width="0.75" />
 <circle cx="32" cy="6" r="21" fill="#041123" stroke="#ffd680" stroke-width="1.5"/>
 <circle cx="32" cy="6" r="18" fill="none" stroke="#c18a46" stroke-width="0.75"/>
 <g transform="translate(50 -4) scale(4)" >
@@ -532,11 +471,9 @@
 </g>
 </g>
 <g transform="translate(352 38)" >
-<path d="M-40 -11H40" fill="none" stroke="#ffd680" stroke-width="1" />
-<path d="M-40 -5H40" fill="none" stroke="#ffd680" stroke-width="1" />
-<path d="M-40 1H40" fill="none" stroke="#ffd680" stroke-width="1" />
-<path d="M-40 7H40" fill="none" stroke="#ffd680" stroke-width="1" />
-<circle cx="0" cy="0" r="29" fill="#080a15" stroke="#ffd680" stroke-width="1.5"/>
+<!-- the rules stand under the life bars' ends, which this must not cover -->
+<path d="M-40 8H40M-37 11H37M-34 14H34" fill="none" stroke="#ffd680" stroke-width="1" />
+<circle cx="0" cy="0" r="29" fill="#080815" stroke="#ffd680" stroke-width="1.5"/>
 <circle cx="0" cy="0" r="27" fill="none" stroke="#444255" stroke-width="0.6"/>
 <circle cx="0" cy="0" r="25.6" fill="none" stroke="#444255" stroke-width="0.6"/>
 <circle cx="0" cy="0" r="24.2" fill="none" stroke="#444255" stroke-width="0.6"/>
@@ -673,105 +610,104 @@
 </g>
 <g transform="translate(416 25)" >
 <g transform="translate(0 8) skewX(-6)" >
-<text text-anchor="middle" fill="#fff5cb" font-family="Georgia" font-size="22" letter-spacing="0" stroke="#080a15" stroke-width="1" paint-order="stroke" stroke-linejoin="round" font-weight="900">0</text>
+<text text-anchor="middle" fill="#fff5cb" font-family="Georgia" font-size="22" letter-spacing="0" stroke="#080815" stroke-width="1" paint-order="stroke" stroke-linejoin="round" font-weight="900">0</text>
 </g>
 </g>
 <g transform="translate(448 25)" >
 <g transform="translate(0 8) skewX(-6)" >
-<text text-anchor="middle" fill="#fff5cb" font-family="Georgia" font-size="22" letter-spacing="0" stroke="#080a15" stroke-width="1" paint-order="stroke" stroke-linejoin="round" font-weight="900">1</text>
+<text text-anchor="middle" fill="#fff5cb" font-family="Georgia" font-size="22" letter-spacing="0" stroke="#080815" stroke-width="1" paint-order="stroke" stroke-linejoin="round" font-weight="900">1</text>
 </g>
 </g>
 <g transform="translate(480 25)" >
 <g transform="translate(0 8) skewX(-6)" >
-<text text-anchor="middle" fill="#fff5cb" font-family="Georgia" font-size="22" letter-spacing="0" stroke="#080a15" stroke-width="1" paint-order="stroke" stroke-linejoin="round" font-weight="900">2</text>
+<text text-anchor="middle" fill="#fff5cb" font-family="Georgia" font-size="22" letter-spacing="0" stroke="#080815" stroke-width="1" paint-order="stroke" stroke-linejoin="round" font-weight="900">2</text>
 </g>
 </g>
 <g transform="translate(512 25)" >
 <g transform="translate(0 8) skewX(-6)" >
-<text text-anchor="middle" fill="#fff5cb" font-family="Georgia" font-size="22" letter-spacing="0" stroke="#080a15" stroke-width="1" paint-order="stroke" stroke-linejoin="round" font-weight="900">3</text>
+<text text-anchor="middle" fill="#fff5cb" font-family="Georgia" font-size="22" letter-spacing="0" stroke="#080815" stroke-width="1" paint-order="stroke" stroke-linejoin="round" font-weight="900">3</text>
 </g>
 </g>
 <g transform="translate(544 25)" >
 <g transform="translate(0 8) skewX(-6)" >
-<text text-anchor="middle" fill="#fff5cb" font-family="Georgia" font-size="22" letter-spacing="0" stroke="#080a15" stroke-width="1" paint-order="stroke" stroke-linejoin="round" font-weight="900">4</text>
+<text text-anchor="middle" fill="#fff5cb" font-family="Georgia" font-size="22" letter-spacing="0" stroke="#080815" stroke-width="1" paint-order="stroke" stroke-linejoin="round" font-weight="900">4</text>
 </g>
 </g>
 <g transform="translate(576 25)" >
 <g transform="translate(0 8) skewX(-6)" >
-<text text-anchor="middle" fill="#fff5cb" font-family="Georgia" font-size="22" letter-spacing="0" stroke="#080a15" stroke-width="1" paint-order="stroke" stroke-linejoin="round" font-weight="900">5</text>
+<text text-anchor="middle" fill="#fff5cb" font-family="Georgia" font-size="22" letter-spacing="0" stroke="#080815" stroke-width="1" paint-order="stroke" stroke-linejoin="round" font-weight="900">5</text>
 </g>
 </g>
 <g transform="translate(608 25)" >
 <g transform="translate(0 8) skewX(-6)" >
-<text text-anchor="middle" fill="#fff5cb" font-family="Georgia" font-size="22" letter-spacing="0" stroke="#080a15" stroke-width="1" paint-order="stroke" stroke-linejoin="round" font-weight="900">6</text>
+<text text-anchor="middle" fill="#fff5cb" font-family="Georgia" font-size="22" letter-spacing="0" stroke="#080815" stroke-width="1" paint-order="stroke" stroke-linejoin="round" font-weight="900">6</text>
 </g>
 </g>
 <g transform="translate(640 25)" >
 <g transform="translate(0 8) skewX(-6)" >
-<text text-anchor="middle" fill="#fff5cb" font-family="Georgia" font-size="22" letter-spacing="0" stroke="#080a15" stroke-width="1" paint-order="stroke" stroke-linejoin="round" font-weight="900">7</text>
+<text text-anchor="middle" fill="#fff5cb" font-family="Georgia" font-size="22" letter-spacing="0" stroke="#080815" stroke-width="1" paint-order="stroke" stroke-linejoin="round" font-weight="900">7</text>
 </g>
 </g>
 <g transform="translate(672 25)" >
 <g transform="translate(0 8) skewX(-6)" >
-<text text-anchor="middle" fill="#fff5cb" font-family="Georgia" font-size="22" letter-spacing="0" stroke="#080a15" stroke-width="1" paint-order="stroke" stroke-linejoin="round" font-weight="900">8</text>
+<text text-anchor="middle" fill="#fff5cb" font-family="Georgia" font-size="22" letter-spacing="0" stroke="#080815" stroke-width="1" paint-order="stroke" stroke-linejoin="round" font-weight="900">8</text>
 </g>
 </g>
 <g transform="translate(704 25)" >
 <g transform="translate(0 8) skewX(-6)" >
-<text text-anchor="middle" fill="#fff5cb" font-family="Georgia" font-size="22" letter-spacing="0" stroke="#080a15" stroke-width="1" paint-order="stroke" stroke-linejoin="round" font-weight="900">9</text>
+<text text-anchor="middle" fill="#fff5cb" font-family="Georgia" font-size="22" letter-spacing="0" stroke="#080815" stroke-width="1" paint-order="stroke" stroke-linejoin="round" font-weight="900">9</text>
 </g>
 </g>
 <g transform="translate(418 82)" >
 <g transform="translate(0 8) skewX(-8)" >
-<text text-anchor="middle" fill="#fff3cd" font-family="Georgia" font-size="25" letter-spacing="0" stroke="#080a15" stroke-width="1" paint-order="stroke" stroke-linejoin="round" font-weight="900">0</text>
+<text text-anchor="middle" fill="#fff3cd" font-family="Georgia" font-size="25" letter-spacing="0" stroke="#080815" stroke-width="1" paint-order="stroke" stroke-linejoin="round" font-weight="900">0</text>
 </g>
 </g>
 <g transform="translate(454 82)" >
 <g transform="translate(0 8) skewX(-8)" >
-<text text-anchor="middle" fill="#fff3cd" font-family="Georgia" font-size="25" letter-spacing="0" stroke="#080a15" stroke-width="1" paint-order="stroke" stroke-linejoin="round" font-weight="900">1</text>
+<text text-anchor="middle" fill="#fff3cd" font-family="Georgia" font-size="25" letter-spacing="0" stroke="#080815" stroke-width="1" paint-order="stroke" stroke-linejoin="round" font-weight="900">1</text>
 </g>
 </g>
 <g transform="translate(490 82)" >
 <g transform="translate(0 8) skewX(-8)" >
-<text text-anchor="middle" fill="#fff3cd" font-family="Georgia" font-size="25" letter-spacing="0" stroke="#080a15" stroke-width="1" paint-order="stroke" stroke-linejoin="round" font-weight="900">2</text>
+<text text-anchor="middle" fill="#fff3cd" font-family="Georgia" font-size="25" letter-spacing="0" stroke="#080815" stroke-width="1" paint-order="stroke" stroke-linejoin="round" font-weight="900">2</text>
 </g>
 </g>
 <g transform="translate(526 82)" >
 <g transform="translate(0 8) skewX(-8)" >
-<text text-anchor="middle" fill="#fff3cd" font-family="Georgia" font-size="25" letter-spacing="0" stroke="#080a15" stroke-width="1" paint-order="stroke" stroke-linejoin="round" font-weight="900">3</text>
+<text text-anchor="middle" fill="#fff3cd" font-family="Georgia" font-size="25" letter-spacing="0" stroke="#080815" stroke-width="1" paint-order="stroke" stroke-linejoin="round" font-weight="900">3</text>
 </g>
 </g>
 <g transform="translate(562 82)" >
 <g transform="translate(0 8) skewX(-8)" >
-<text text-anchor="middle" fill="#fff3cd" font-family="Georgia" font-size="25" letter-spacing="0" stroke="#080a15" stroke-width="1" paint-order="stroke" stroke-linejoin="round" font-weight="900">4</text>
+<text text-anchor="middle" fill="#fff3cd" font-family="Georgia" font-size="25" letter-spacing="0" stroke="#080815" stroke-width="1" paint-order="stroke" stroke-linejoin="round" font-weight="900">4</text>
 </g>
 </g>
 <g transform="translate(598 82)" >
 <g transform="translate(0 8) skewX(-8)" >
-<text text-anchor="middle" fill="#fff3cd" font-family="Georgia" font-size="25" letter-spacing="0" stroke="#080a15" stroke-width="1" paint-order="stroke" stroke-linejoin="round" font-weight="900">5</text>
+<text text-anchor="middle" fill="#fff3cd" font-family="Georgia" font-size="25" letter-spacing="0" stroke="#080815" stroke-width="1" paint-order="stroke" stroke-linejoin="round" font-weight="900">5</text>
 </g>
 </g>
 <g transform="translate(750 25)" >
-<path d="M-16 0 C-16 -10 -7 -10 0 0 S16 10 16 0 S7 -10 0 0 S-16 10 -16 0Z" fill="none" stroke="#080a15" stroke-width="7" />
+<path d="M-16 0 C-16 -10 -7 -10 0 0 S16 10 16 0 S7 -10 0 0 S-16 10 -16 0Z" fill="none" stroke="#080815" stroke-width="7" />
 <path d="M-16 0 C-16 -10 -7 -10 0 0 S16 10 16 0 S7 -10 0 0 S-16 10 -16 0Z" fill="none" stroke="#ffe28d" stroke-width="4" />
 </g>
 <g transform="translate(651 76) skewX(-8)" >
-<text text-anchor="middle" fill="#ff60de" font-family="Arial" font-size="13" letter-spacing="0" stroke="#080a15" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="900">α</text>
+<text text-anchor="middle" fill="#ff60de" font-family="Arial" font-size="13" letter-spacing="0" stroke="#080815" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="900">α</text>
 </g>
 <g transform="translate(673 76) skewX(-8)" >
-<text text-anchor="middle" fill="#6cff5f" font-family="Arial" font-size="13" letter-spacing="0" stroke="#080a15" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="900">β</text>
+<text text-anchor="middle" fill="#6cff5f" font-family="Arial" font-size="13" letter-spacing="0" stroke="#080815" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="900">β</text>
 </g>
 <g transform="translate(695 76) skewX(-8)" >
-<text text-anchor="middle" fill="#35d6ff" font-family="Arial" font-size="13" letter-spacing="0" stroke="#080a15" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="900">γ</text>
+<text text-anchor="middle" fill="#35d6ff" font-family="Arial" font-size="13" letter-spacing="0" stroke="#080815" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="900">γ</text>
 </g>
 <g transform="translate(678 103) skewX(-10)" >
-<text text-anchor="middle" fill="#fcfcff" font-family="Arial" font-size="8" letter-spacing="1.3" stroke="#080a15" stroke-width="1" paint-order="stroke" stroke-linejoin="round" font-weight="900">HYPER</text>
+<text text-anchor="middle" fill="#fcfcff" font-family="Arial" font-size="8" letter-spacing="1.3" stroke="#080815" stroke-width="1" paint-order="stroke" stroke-linejoin="round" font-weight="900">HYPER</text>
 </g>
 <g transform="translate(748 76) skewX(0)" >
-<text text-anchor="middle" fill="#ff271b" font-family="Arial" font-size="22" letter-spacing="0" stroke="#080a15" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="900">×</text>
+<text text-anchor="middle" fill="#ff271b" font-family="Arial" font-size="22" letter-spacing="0" stroke="#080815" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="900">×</text>
 </g>
-<rect x="800" y="8" width="256" height="22" rx="0" fill="url(#dots)" stroke="none" stroke-width="1"/>
-<rect x="800" y="36" width="212" height="14" rx="0" fill="url(#line)" stroke="none" stroke-width="1"/>
+<rect x="776" y="8" width="248" height="22" fill="url(#dots)"/>
 </g>
 <!-- Name strips in pl_type order, six per row. -->
 <text transform="translate(364 121) skewX(-11)" font-family="Arial" font-weight="900" font-size="12" letter-spacing=".4" fill="white" text-anchor="middle">RYU</text>

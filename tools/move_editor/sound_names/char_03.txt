@@ -31,7 +31,7 @@
 18	use	empty
 19	use	empty
 20	use	special moves
-# used by: Soul Fist, Horizontal Aerial Soul Fist, Diagonal Soul Fist, Soul Drain, Aerial Soul Drain; special moves
+# used by: Soul Fist, Horizontal Aerial Soul Fist, Diagonal Soul Fist; special moves
 21	use	Shadow Blade
 # used by: Shadow Blade; special moves
 22	use	unused
@@ -43,7 +43,9 @@
 # used by: Darkness Illusion; taunt, command moves
 26	use	Finishing Shower
 # used by: Finishing Shower; projectiles, effects, tag
-27	use	empty
+27	use	Soul Drain
+# used by: Soul Drain, Aerial Soul Drain
+# silent: the disc's bank has no sound of this number; the port adds it when it loads the bank (ports/port/snd/soul_drain_voice.h)
 28	use	empty
 29	use	empty
 30	use	special moves

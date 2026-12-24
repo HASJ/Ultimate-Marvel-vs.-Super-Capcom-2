@@ -3,6 +3,7 @@
 #include "player.h"
 #include "pl_char.h"
 #include "pl_color.h"
+#include "pl_tag.h"
 #include "pl31_def.h"
 
 void pl31_main( PLAYER_WORK *pl_w );
@@ -1893,6 +1894,7 @@ static void sp_catch_set( PLAYER_WORK *pl_w, PLAYER_WORK *em )
 	pl_sp_catch_set( pl_w, em ) ;
 	pl_w->pl_sp_type = pl31_sp_metamor ;
 	act_st_set( pl_w, N_SUPER ) ;
+	pl_hyper_flash_came( pl_w ) ;	/* Metamorphose has flashed as it began: a tag waits for no flash here */
 	em->routine_2 = 0 ;
 	em->spd.x = em->spd.y = em->acc.x = em->acc.y = 0.0f ;
 }

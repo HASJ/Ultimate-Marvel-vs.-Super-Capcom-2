@@ -25,5 +25,6 @@ extern void pl_wall_splat_move_start( const PLAYER_WORK *pl_w );
 extern int pl_wall_splat_dmg_pct( PLAYER_WORK *dm_w, const PLAYER_WORK *at_w, Float pct, int row );
 extern int pl_wall_splat_next_pct( const PLAYER_WORK *dm_w, Float pct );
 extern int pl_wall_splat_ck( const PLAYER_WORK *pl_w );
+extern void pl_wall_splat_front_ck( void );
 
 #endif

@@ -26,6 +26,11 @@ extern void fade_disp( void );
 #define FADE_OUT	1	/* the colour covers the screen and stays */
 extern void fade_set( int a, int b, int c );
 
+/* the camera's eye and the top. The stage's top (stage_top, the ceiling of the flyers and of starting a move) is the
+   screen's top edge at EYE_CEILING; the camera itself goes on up to EYE_TOP, after a move that carries a fighter past it */
+#define EYE_CEILING	900.0f
+#define EYE_TOP		1600.0f
+
 typedef struct SCR_WORK {
 	Sint8	scr_type;		/* 000: the camera: 0 the fight's, 1 a path of set keys (the scenes outside a fight) */
 	Sint8	x_mode;		/* 001: the fight camera's mode across, an index of the x mode table */

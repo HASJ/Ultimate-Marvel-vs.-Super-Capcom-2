@@ -29,9 +29,12 @@ RES	03	sp_dsoul:LP	OK	16	1	1	35	+2	-	unblocked	Launch	-
 RES	03	sp_dsoul:HP	OK	16	1	1	35	-	-	whiffed,unblocked	-	-
 RES	03	sp_jhsoul:LP	OK	11	1	1	44	-	-	whiffed,unblocked,not_air	-	-
 RES	03	sp_jhsoul:HP	OK	11	1	1	44	-	-	whiffed,unblocked	-	-
+STAMP	umvsc2-20000529-d8e5be49	6ff3b21fbbfb6b9f	20268ad3374feeb2
 RES	03	sp_drain:*	OK	26	1	1	35	+0	-7	st_from_hit	Launch	-
-RES	03	sp_jdrain:LK	OK	21	1	1	44	-	-	whiffed,unblocked,not_air	Launch	-
-RES	03	sp_jdrain:HK	OK	21	1	1	44	-	-	whiffed,unblocked,not_air	-	-
+STAMP	umvsc2-20000529-d8e5be49	6ff3b21fbbfb6b9f	c046b281b40dd4c9
+RES	03	sp_jdrain:LK	OK	21	1	1	44	-	-	whiffed,unblocked,not_air	-	-
+STAMP	umvsc2-20000529-d8e5be49	6ff3b21fbbfb6b9f	55b12570516dbaa3
+RES	03	sp_jdrain:HK	OK	21	1	1	44	-	-	whiffed,unblocked,not_air	Launch	-
 RES	03	sp_shell:*	OK	13	37	37	0	+21	+14	keep_act,until_land,keep_rec	Launch	-
 RES	03	sp_illusion:*	OK	30	1	1	280	KD	-39	st_from_hit,contact_cut,keep_act,keep_rec	KD	OTG
 RES	03	sp_shower:*	OK	33	1	1	128	KD	-40	st_from_hit	KD	OTG

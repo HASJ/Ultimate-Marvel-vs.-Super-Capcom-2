@@ -18,6 +18,8 @@ const RrInertEntry routine_run_core_inert[] = {
     {"Vib_req", "the pad's vibration; src/vib.c:96-"},
     {"pl_color_trans", "copies palette words into col_work only; src/pl_char.c:321-336"},
     {"ef_color_set", "copies palette words into col_work only; src/pl_char.c:342-357"},
+    {"pl03_drain_col", "writes palette words into col_work only; src/shl03_00.c"},
+    {"shl03_00_drain_draw", "writes the shot's palette line and where its picture is drawn from only; src/shl03_00.c"},
     {"scr_excep_set", "sets the camera's modes and the side that set them (scr_work) only; src/scr.c:1346-1371"},
     {"pl_brake_set", "writes spd.x, spd.y, acc.x and acc.y only, which this stage does not hold; src/pl_act.c:987-1017"},
     {"pl_brake_stop", "writes spd.x and acc.x only, which this stage does not hold; src/pl_act.c:1020-1024"},

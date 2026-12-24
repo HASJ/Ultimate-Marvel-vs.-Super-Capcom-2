@@ -263,7 +263,9 @@ A stage is a 3D model with a list of moving objects, set up by `stage_set` (`src
 colour and light. The fighters stand on a flat plane in that space. The camera (`scr_work`, `src/scr.c`) is an eye and
 a point it looks at, and `scr_move` runs it each frame. In its usual modes, `scr_x_normal` keeps both point fighters on
 screen and sits halfway between them once they're far apart, and `scr_y_normal` rises with whichever of the two is
-higher. That's how a super jump takes the camera up with it.
+higher. That's how a super jump takes the camera up with it. The eye goes up to `EYE_TOP` (`scr_y_limit`, `src/scr.c`),
+past the stage's top (`stage_top`, the screen's top edge with the eye at `EYE_CEILING`, `include/scr.h`), so a move that
+carries a fighter over the ceiling stays on the screen. The ceiling itself still holds flyers and the start of a move.
 
 ---
 
@@ -363,7 +365,9 @@ routine returns while `--timer0 >= 0`, so an uninterrupted countdown takes 45 ca
 the fighter's own routine time, and the fighter's jump-coded animation frames can advance during it. At the end it gives each
 fighter of the other side 10 frames of hit stop, unless that fighter is being thrown, and ends the freeze with
 `pl_hyper_stop_clr` (`hyper_ef_nml_move`, `src/hyper_ef.c`). The freeze also ends early when its fighter
-leaves `N_SUPER` and `N_CHANGE` (`pl_hyper_stop_ck`, `src/pl_sub.c`).
+leaves `N_SUPER` and `N_CHANGE` (`pl_hyper_stop_ck`, `src/pl_sub.c`). `game_stop_ck` (`src/all_move.c`) reads the flag of all
+three fighters of a side, not of the point alone (the mod's): a fighter who handed over the control before a second flash of its
+move still stops the fight for it, and its flag is cleared with it.
 
 ---
 
@@ -765,12 +769,19 @@ moved, `team_change_ck` (`src/pl_team.c`) carries out the requests:
 - **Super tag** (the mod's). An assist button pressed while the human point is in its hyper combo (`act_st` at `N_SUPER`)
   and that partner is off the screen: `pl_super_tag_ck` (`src/pl_tag.c`), called from `pl_wait_com_ck` (`src/pl_act.c`), or,
   for a press in the hyper combo's flash, where no fighter runs its command check, `pl_active_tag_flash_input`
-  (`src/pl_tag.c`, called from `game_stop_ck`, `src/all_move.c`). The request waits for `pl_active_tag_apply`, and
+  (`src/pl_tag.c`, called from `game_stop_ck`, `src/all_move.c`). The request waits for `pl_active_tag_apply`, which keeps it
+  while the move's flash is still to come (`hyper_flash_coming_ck`: `hyper_flash_wait` counts from the move's start in
+  `act_st_set` to `pl_hyper_start` or `hyper_stop_set`) and until it is over, because `pl_hyper_start` flashes and charges only
+  for the point. An active tag pressed in a hyper combo or a snapback waits the same way. Then
   `change_super_tag` pays a bar, makes the partner the point as `change_active_tag` does and leaves the old point to finish
   its hyper combo and leave as a tagged-out point. Like an active tag, it opens the one Delayed Assist Tag return to the
   old point (`active_tag_return`, read by `active_tag_kind`, `src/pl_tag.c`). The partner enters through the counter tag's machinery
   (`tag_partner_enter`, `src/pl_tag.c`): `N_CHANGE` with `change_type` 12 and `counter_tag_left` frames to go, but in view at
-  the edge, hittable and running, with a freeze of half the length and no colour inversion.
+  the edge, hittable and running, with a freeze of half the length and no colour inversion. A press in the first two displayed
+  frames after a hyper combo's flash is a **Gold Tag**: `pl_gold_tag_set` opens the window (`gold_tag_left`) as `pl_hyper_flash` or a
+  delayed hyper combo's `pl_hyper_start` runs, `gold_tag_count` counts it down from the first frame after it, and `gold_tag_ck` asks for
+  a button that went down this frame, or in the two frames during a tag freeze, with no assist press since the move began (`gold_tag_lost`). It costs `GOLD_TAG_COST` and
+  its spark is gold (`src/pl_tag.c`).
 - **Variable counter.** While guarding: back, down-back, down and an assist button, for one gauge level
   (`pl_vcounter_ck`). The partner appears and runs slot 19.
 - **Team hyper combo.** Both assist buttons together (`pl_v_combi_ck`). It takes as many partners as there are gauge
@@ -848,7 +859,7 @@ A hyper combo is a special move with three differences:
 - It can start *during* a special move (`sp_ok_hyper_ck`), while that move's attack is out or its `cancel_timer` is
   running. That's the cancel from a special into a hyper combo.
 
-The move's first step calls `pl_hyper_start` (`src/pl_sub.c`), which takes the gauge (`pl_gauge_sub`), starts the flash
+Some frames into the move, at a mark in its animation, its routine calls `pl_hyper_start` (`src/pl_sub.c`), which takes the gauge (`pl_gauge_sub`), starts the flash
 and the sounds, darkens the other fighters' palettes and sets off the freeze described earlier.
 
 `COM_ALL_SW` commands use the pair of buttons together, so a routine that does not distinguish the individual
@@ -1373,6 +1384,12 @@ change `dm_no` before `dm_tbl` is called:
     up and back to the wall (`splat_pose_set`: `rot[2]` a quarter turn, drawn facing the wall, the centre of the turn
     worked out from the sprite's cells so that the feet's end is at the position's height and the back at the stage's
     end). The frame keeps the boxes of the upright blown-back pose (`Char_Damage` 17), since boxes are not turned.
+  - Nobody gets behind the victim while it is stuck or sliding (`pl_wall_splat_front_ck`, `src/pl_bounce.c`, run by
+    `pl_push_ck`, `src/pl_sub.c`, after every fighter's move; `pl_push` leaves a victim on the wall alone). Each
+    opponent, partners too, is held where its push box would touch the victim's, whatever their heights and with
+    `push_ng_timer` set too, and gets the `wall_flag` of that side, so a move that waits for the screen's edge ends
+    there. One already past that line when the victim sticks is moved out by at most 16 dots a frame, then held
+    (`ws_front`). A fighter in a throw, in its hit stop or with `wall_ng_timer` set is left alone meanwhile.
   - `wall_grid_set` (`src/wall_grid.c`) puts a grid of light on the wall behind the victim: a model built in the
     program in the NAOMI library's form (vertex colours, additive, no texture), lying in the plane of the stage's end
     from the screen's edge into the depth. It is a kind 7 work, drawn 1.45 times as far from the eye and as many

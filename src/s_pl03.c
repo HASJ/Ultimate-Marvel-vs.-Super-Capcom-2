@@ -2047,7 +2047,7 @@ static void jhsoul_move( PLAYER_WORK *pl_w )
 
 /*--------------------------------------------------------------*/
 /*			Soul Drain: the Soul Fist's body animation with ten	*/
-/*			more ticks before the fist goes out (Char_Special	*/
+/*			more ticks of wind-up before she aims (Char_Special	*/
 /*			20 at both strengths); the shot is type 4 of		*/
 /*			shl03_00, level, at the Soul Fist's speed by the	*/
 /*			strength (LK the LP one's, HK the HP one's), and	*/
@@ -2102,11 +2102,11 @@ static void drain_move( PLAYER_WORK *pl_w )
 /*--------------------------------------------------------------*/
 /*			Aerial Soul Drain: the air Soul Fist's body			*/
 /*			animation, damage, fall and landing with ten more	*/
-/*			ticks before the fist goes out (Char_Special 22).	*/
-/*			At LK the shot is the air Soul Fist's (type 6), at	*/
-/*			HK the Horizontal Aerial Soul Fist's (type 7) with	*/
-/*			her body turned the same way; both take gauge from	*/
-/*			the opponent when they hit							*/
+/*			ticks of wind-up before she aims (Char_Special 22).	*/
+/*			At LK the shot is the Horizontal Aerial Soul Fist's	*/
+/*			(type 7) with her body turned the same way, at HK	*/
+/*			the air Soul Fist's (type 6), down and forward;		*/
+/*			both take gauge from the opponent when they hit		*/
 /*--------------------------------------------------------------*/
 static void jdrain_init( PLAYER_WORK *pl_w );
 static void jdrain_move( PLAYER_WORK *pl_w );
@@ -2138,7 +2138,7 @@ static void jdrain_init( PLAYER_WORK *pl_w )
 	pl_w->acc.y /= 8.0f ;
 	pl_w->char_no.b.no = 22 ;
 	pl_char_set( pl_w, Char_Special, pl_w->char_no.b.no ) ;
-	if( pl_w->atck_level ){		/* HK: her body turned as the Horizontal Aerial Soul Fist's is */
+	if( !pl_w->atck_level ){		/* LK: her body turned as the Horizontal Aerial Soul Fist's is */
 		lw->turn_flag = 1 ;
 		pl_w->rot[2] = -PL03_JHSOUL_TURN & 0xffff ;
 		pl_w->rot_ofs_x = 0 ;
@@ -2152,7 +2152,7 @@ static void jdrain_move( PLAYER_WORK *pl_w )
 
 	if( pl_w->cg_type ){
 		pl_w->cg_type = 0 ;
-		shl03_00_set( pl_w, 6 + pl_w->atck_level, 0 ) ;
+		shl03_00_set( pl_w, 7 - pl_w->atck_level, 0 ) ;	/* LK level, HK down and forward */
 		lw->shot_out = 1 ;
 		pl_voice_req( pl_w, 30 ) ;
 	}

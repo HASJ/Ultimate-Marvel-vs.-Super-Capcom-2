@@ -118,6 +118,9 @@
     - Fires a Soul Fist with a slow startup that drains 25% meter from the opponent on hit
       - Startup 26 (the Soul Fist's 16 plus 10), active 1, recovery 35; same damage, hit data and shot speed as the Soul Fist of that strength
       - On a hit that is not blocked, the opponent's side loses 36 gauge points (a quarter of a level of 144), or what it has if that is less, and Morrigan's side gains what was taken, up to a full gauge. A blocked shot takes nothing
+      - [x] The ten extra ticks are the wind-up before she aims: the fist is drawn back for 20 ticks (10 on the Soul Fist) and her arm is out for 4 before the shot, as on the Soul Fist (`pl03_special_20`, `data/char_03.c`). Until 2026-12-22 she held the pose with her arm out for them
+    - [x] The shot has the colour of her hair, in every costume, on the ground and in the air: lights and shades of the hair's colour in a palette line of its own (`pl03_drain_col`, `src/shl03_00.c`). The Soul Fist's shot keeps its colours
+    - [x] She calls "Soul Drain!", on the ground and in the air, where she called "Soul Fist!" (voice 27, from the `se` of the animation rows). The port adds the call to her voice bank in memory (`soul_drain_voice_pack`, `ports/port/snd/soul_drain_voice.h`)
     - LK is horizontal and slow: `236LP`'s speed
     - [x] HK is horizontal and fast: `236HP`'s speed. Same pose, startup and recovery as LK
       - It was diagonal, at 45 degrees, until 2026-12-02. No command of hers fires the 45 degree Soul Drain now; the shot stays as the Mirror Image's twin of a grounded Soul Drain, of the same strength
@@ -126,8 +129,10 @@
   - [x] `j236K` Aerial Soul Drain
     - Not `j214K`: that command is Shell Kick, which stays
     - Same idea as the grounded one: startup 21 (the aerial Soul Fist's 11 plus 10), active 1, recovery 44, and the same drain
-    - LK is diagonal: the aerial Soul Fist's shot and pose
-    - HK is horizontal: the Horizontal Aerial Soul Fist's shot and body turn
+    - [x] Its ten extra ticks are the wind-up too: her arms are up for 16 ticks (6 on the aerial Soul Fist) and the punch is out for 2 before the shot (`pl03_special_22`, `data/char_03.c`)
+    - [x] LK is horizontal: the Horizontal Aerial Soul Fist's shot (at `j214LP`'s speed) and body turn
+    - [x] HK is diagonal, down and forward: the aerial Soul Fist's shot (at `j236HP`'s speed) and pose
+      - The two were the other way round until 2026-12-22 (`jdrain_init`, `jdrain_move`, `src/s_pl03.c`)
     - On the aerial Soul Fist's rules: once a jump unless super jumping, and not close to the floor (the floor limit is dropped after an air dash)
   - [x] `623PP` Silhouette Blade (hyper)
     - [x] Morrigan is free to move as soon as Silhouette Blade hits unblocked (`silhouette_keep`, `src/s_pl03.c`, checking `target_w->dm_atck_no` for `pl03_at_silhouette`). The pillars stay active while she stays in `PL_NORM` (`shl03_02_move`, `src/shl03_02.c`).

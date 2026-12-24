@@ -1724,11 +1724,11 @@ const Sint32 pl03_special_19[] = {
 	CG_NEXT( pl03_special_19 ),
 };
 
-/* Char_Special 20: Soul Drain (236LK) body: Char_Special 0 with ten more ticks held on the pose before the fist goes out (row 2, sprite 577: 4 to 14 ticks) */
+/* Char_Special 20: Soul Drain (236LK) body: Char_Special 0 with ten more ticks of wind-up before she aims (row 0, sprite 575: 4 to 6 ticks; row 1, sprite 576: 6 to 14) */
 const Sint32 pl03_special_20[] = {
-	CG_FRAME(    0,    0,    4,           0,   575, 0x90,   0x15,              ATK,  0x00,          0,    0,   0,     0,      0,  49 ),
-	CG_FRAME(    0,    0,    6,           0,   576, 0x90,   0x59,       ATK | 0x11,  0x00,       0x14,    0,   0,     0, 0x0100,  49 ),
-	CG_FRAME(    0,    0,   14,           0,   577, 0x90,   0x59,              ATK,  0x00,          0,    0,   0,     0, 0x0200,  49 ),
+	CG_FRAME(    0,    0,    6,           0,   575, 0x90,   0x15,              ATK,  0x00,          0,    0,   0,     0,      0,  49 ),
+	CG_FRAME(    0,    0,   14,           0,   576, 0x90,   0x59,       ATK | 0x11,  0x00,       0x1b,    0,   0,     0, 0x0100,  49 ),
+	CG_FRAME(    0,    0,    4,           0,   577, 0x90,   0x59,              ATK,  0x00,          0,    0,   0,     0, 0x0200,  49 ),
 	CG_FRAME(    0,    1,    3,           0,   578, 0x90,   0x59,              ATK,  0x00,          0,    0,   0,     0, 0x0300,  49 ),
 	CG_FRAME(    0,    0,    3,           0,   578, 0x90,   0x59,              ATK,  0x00,          0,    0,   0,     0, 0x0400,  49 ),
 	CG_FRAME(    0,    0,    3,           0,   578, 0x90,   0x59,              ATK,  0x00,          0,    0,   0,     0, 0x0500,  49 ),
@@ -1742,9 +1742,9 @@ const Sint32 pl03_special_20[] = {
 
 /* Char_Special 21: Soul Drain (236HK) body aimed 45 degrees (Char_Special 20 with sprites 953-957, the upper body turned 45 degrees) */
 const Sint32 pl03_special_21[] = {
-	CG_FRAME(    0,    0,    4,           0,   575, 0x90,   0x15,              ATK,  0x00,          0,    0,   0,     0,      0,  49 ),
-	CG_FRAME(    0,    0,    6,           0,   576, 0x90,   0x59,       ATK | 0x11,  0x00,       0x14,    0,   0,     0, 0x0100,  49 ),
-	CG_FRAME(    0,    0,   14,           0,   953, 0x90,   0x59,              ATK,  0x00,          0,    0,   0,     0, 0x0200,  49 ),
+	CG_FRAME(    0,    0,    6,           0,   575, 0x90,   0x15,              ATK,  0x00,          0,    0,   0,     0,      0,  49 ),
+	CG_FRAME(    0,    0,   14,           0,   576, 0x90,   0x59,       ATK | 0x11,  0x00,       0x1b,    0,   0,     0, 0x0100,  49 ),
+	CG_FRAME(    0,    0,    4,           0,   953, 0x90,   0x59,              ATK,  0x00,          0,    0,   0,     0, 0x0200,  49 ),
 	CG_FRAME(    0,    1,    3,           0,   954, 0x90,   0x59,              ATK,  0x00,          0,    0,   0,     0, 0x0300,  49 ),
 	CG_FRAME(    0,    0,    3,           0,   954, 0x90,   0x59,              ATK,  0x00,          0,    0,   0,     0, 0x0400,  49 ),
 	CG_FRAME(    0,    0,    3,           0,   954, 0x90,   0x59,              ATK,  0x00,          0,    0,   0,     0, 0x0500,  49 ),
@@ -1756,13 +1756,13 @@ const Sint32 pl03_special_21[] = {
 	CG_NEXT( pl03_special_21 ),
 };
 
-/* Char_Special 22: Aerial Soul Drain body (j236K, both strengths): Char_Special 2 with ten more ticks held before the fist goes out (row 4, sprite 585: 2 to 12 ticks) */
+/* Char_Special 22: Aerial Soul Drain body (j236K, both strengths): Char_Special 2 with ten more ticks of wind-up before she aims (rows 1 to 3, sprites 582 to 584: 2, 2 and 2 to 5, 5 and 6 ticks) */
 const Sint32 pl03_special_22[] = {
 	CG_FRAME(    0,    0,    1,           0,   128, 0x90,   0x20,              ATK,  0x00,          0,    0,   0,     0,      0,  50 ),
-	CG_FRAME(    0,    0,    2,           0,   582, 0x90,   0x20,       ATK | 0x11,  0x00,       0x14,    0,   0,     0,      0,  50 ),
-	CG_FRAME(    0,    0,    2,           0,   583, 0x90,   0x20,              ATK,  0x00,          0,    0,   0,     0,      0,  50 ),
-	CG_FRAME(    0,    0,    2,           0,   584, 0x90,   0x20,              ATK,  0x00,          0,    0,   0,     0, 0x0100,  50 ),
-	CG_FRAME(    0,    0,   12,           0,   585, 0x90,   0x20,              ATK,  0x00,          0,    0,   0,     0, 0x0200,  50 ),
+	CG_FRAME(    0,    0,    5,           0,   582, 0x90,   0x20,       ATK | 0x11,  0x00,       0x1b,    0,   0,     0,      0,  50 ),
+	CG_FRAME(    0,    0,    5,           0,   583, 0x90,   0x20,              ATK,  0x00,          0,    0,   0,     0,      0,  50 ),
+	CG_FRAME(    0,    0,    6,           0,   584, 0x90,   0x20,              ATK,  0x00,          0,    0,   0,     0, 0x0100,  50 ),
+	CG_FRAME(    0,    0,    2,           0,   585, 0x90,   0x20,              ATK,  0x00,          0,    0,   0,     0, 0x0200,  50 ),
 	CG_FRAME(    0,    1,    6, END_OF_DATA,   586, 0x90,   0x20,              ATK,  0x00,          0,    0,   0,     0, 0x0300,  50 ),
 	CG_NEXT( pl03_special_22 ),
 };

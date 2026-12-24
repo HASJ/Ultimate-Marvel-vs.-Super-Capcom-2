@@ -32,7 +32,7 @@ typedef struct VS_SYS_WORK {
 	PLAYER_WORK	*team_w[2][3];	/* 018: each side's three players, by team_no */
 	Uint8	speed_rate;	/* 030: an extra game frame each this many frames: 6, 4 or 2 by the speed setting; 0 none */
 	Uint8	speed_cnt;	/* 031: frames left to the next extra frame, from speed_rate */
-	Uint8	speed_flag;	/* 032: 0xff during the extra frame, else 0 (nothing reads it) */
+	Uint8	speed_flag;	/* 032: 0xff during the extra frame, else 0 (read by the HUD meter's clock, src/bg_hud.c) */
 	Uint8	land_flag;	/* 033: set this frame by a landing that shakes the screen; side_flag_get( 0 ) */
 	Sint8	be_cnt[2];	/* 034: each side's players in the fight (be_flag) */
 	Sint8	ko_cnt[2];	/* 036: each side's players knocked out */

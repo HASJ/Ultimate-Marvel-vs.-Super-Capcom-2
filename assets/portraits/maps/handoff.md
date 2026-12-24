@@ -26,16 +26,17 @@ V2 starts from a copy of the first pass in `v2/`. Each fighter goes through a ch
 The supervisor then looks at each map (six-colour proof, and the places that changed most, before and after), commits its JSON and adds the fighter to `v2/roster.json`.
 Faults inside the approved busts are corrected in the V2 copies only, with tight `redo` polygons.
 Cyclops' forehead stays as the user approved it: the gold between the hair spikes is shaded skin, not hair.
-Three V2 corrections change the look of a bust the user called perfect, and the user has to be told: Captain Commando's forehead is skin (it was hair yellow), and Morrigan's heart and raised hand are skin (the heart was white, the hand the glove's colour). The sprites show skin in all three places. To undo one, delete its `redo` polygon in the V2 JSON.
+Three V2 corrections change the look of a bust the user called perfect; the user was told and approved the V2 maps (2026-12-22): Captain Commando's forehead is skin (it was hair yellow), and Morrigan's heart and raised hand are skin (the heart was white, the hand the glove's colour). The sprites show skin in all three places. To undo one, delete its `redo` polygon in the V2 JSON.
 The workflow script is `portrait-v2-review-3.js` in the session's `workflows/scripts` folder (session 91804b16-e94c-45cd-a030-7fb0c6e8ee34); its args are `[[name, "draft"|"approved"|"protected"], ...]`, and a third element with a list of faults runs only the fix.
-The V2 LUTs are 35 MB compressed, so they are committed once, when the user has approved the maps; until then `node full.mjs SCRATCH v2 NAME` rebuilds them.
+The user approved all 56 V2 maps and the preview page on 2026-12-22, and the V2 LUTs were committed then, once, since they are 35 MB compressed. `node full.mjs SCRATCH v2 NAME` rebuilds a LUT from its JSON; after a change to a JSON, commit both.
 
 ## Checklist
 
 - [x] Full-art mapper (full.mjs), sheets and leak check (tools/look.py, `--check`), method in format.md
 - [x] First pass: Ryu, Zangief, Cyclops, Morrigan
 - [x] First pass: the other 52
-- [/] V2 review pass on all 56, saved in `v2/` (done: the ones in `v2/roster.json`)
-- [ ] V2 LUTs committed
-- [ ] Preview of every fighter shown to the user
-- [ ] Update bead mvc2-naomi-dc-jrzs and close the mapping part when the user approves
+- [x] V2 review pass on all 56, saved in `v2/` and listed in `v2/roster.json`
+- [x] V2 LUTs committed
+- [x] Preview of every fighter shown to the user, who approved all 56 (2026-12-22)
+- [x] Mapping part closed in bead mvc2-naomi-dc-jrzs
+- [ ] The game and the character select remake draw the paintings in the player's colours (the rest of the bead)

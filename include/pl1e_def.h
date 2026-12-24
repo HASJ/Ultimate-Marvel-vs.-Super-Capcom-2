@@ -79,6 +79,8 @@ typedef struct PL1E_LOCAL_W {
 	Uint8	sg_air;			/* Shun Goku Satsu: started in the air (a straight line across, no fall) */
 	Sint16	fu_van;			/* the follow-up taken out of another move: the first of the three vertical-line sprites of the pose he was in (fu_take_over), 0 the shouryuuken's own (541 to 543) */
 	Uint8	zk_air;			/* Zankuu Hadouken: those played out to their end since he left the ground (a pair counts once; reset on the ground by pl1e_com_ck); from the third on he falls faster (zankuu_fall) */
+	Float	fu_dx;			/* the follow-up's dive and fall: his place to the opponent, his position less theirs (not kept in acc: a move that takes over from the follow-up adds acc to its speed) */
+	Float	fu_dy;
 } PL1E_LOCAL_W;
 
 #define	PL1E_LW( pl )	( ( PL1E_LOCAL_W * )( pl )->tlocal )
