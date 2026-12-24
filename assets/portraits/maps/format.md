@@ -93,17 +93,17 @@ What has gone wrong before, and must be looked for on every fighter:
 `../shout/art/NAME.png` is the drawing without the light and the paper, at the source's own size, with plain alpha. It is not in Git: `clean.py` makes it from the sources (`SHOUT_SOURCES`; the folder is at the top of the script).
 
 `uv run --with numpy,scipy,pillow,opencv-python-headless ../shout/clean.py [NAME ...] [--sheets DIR] [--spots]` makes all of them, or the named ones. `--sheets` adds contact sheets on a dark and on a mid ground and before and after. `--measure` compares the six drawings that also exist without the light.
-Each drawing on its paper with the light off stays in `SHOUT_SCRATCH/unlit`; delete it there after a change to `light` in `clean.json` or to `light.py`.
+Each drawing on its paper with the light off stays in `SHOUT_SCRATCH/unlit`; delete it there after a change to `light` in `clean/NAME.json` or to `light.py`.
 
 How the light comes off (`light.py`):
 
 - It is one flat orange (246, 146, 37 over black) laid on with the blend "screen": full on the left, then falling along one straight, slightly tilted band, always along the same curve, to nothing. No part of a figure has a light of its own; what looks like an arm lit further in is the tilt.
-- So a drawing's light is four numbers, kept in `clean.json` as `light`: the angle, where the fall begins and ends along it, and the most red it gives. Along the fall the darkest ink shows the light alone, which gives the numbers to about two pixels; without `light` they are searched for again.
+- So a drawing's light is four numbers, kept in `clean/NAME.json` as `light`: the angle, where the fall begins and ends along it, and the most red it gives. Along the fall the darkest ink shows the light alone, which gives the numbers to about two pixels; without `light` they are searched for again.
 - Under the full light only 9 of 255 steps of red are left. The red takes the shape of the green and blue around it and keeps of its own what stands out of the noise, so a small patch that differs from its surroundings in red alone may be off.
 - Cyclops, Doctor Doom, Guile, Hayato, Hulk and Jill use their real unlit files. Those are CMYK without a profile (Doom's is mirrored); the conversion is learned from the places the light does not reach. Cable's unlit file is a different drawing, so his light is taken off like the others'.
 
 How the paper goes (`clean.py`): what the paper's colour reaches from outside is paper, gaps in the ink under 8 pixels hold it back, and a pale wash of paint is told from it by its pinker tint. The outer slope of the outline takes the ink's colour and its cover as alpha.
-`clean.json` holds what one drawing needs: `holes` (a point in each enclosed hole; `--spots` lists the candidates), `keep` and `drop` (polygons that are figure or paper), `walls` (lines the paper does not cross), `deep` (how far it goes into narrow nooks), `gap`, `tint`, `pink`.
+`clean/NAME.json` holds what one drawing needs: `holes` (a point in each enclosed hole; `--spots` lists the candidates), `keep` and `drop` (polygons that are figure or paper), `walls` (lines the paper does not cross), `deep` (how far it goes into narrow nooks), `gap`, `tint`, `pink`.
 
 `node full.mjs SCRATCH shout NAME --check` builds `../shout/NAME.lut` from `../shout/NAME.json`. tools/look.py takes `shout` as DIR in `proof`, `zoom` and `tiles`, and `study shout NAME OUT.png` draws the study sheet; it reads the scratch folder from PORTRAIT_SCRATCH.
 Differences from a full-art map:
@@ -112,6 +112,13 @@ Differences from a full-art map:
 - The drawings are about twice as large as the paintings, so every distance tuned on the paintings is doubled and every count of pixels taken four times: the stroke's radius (6), `snap` (10), `tidy` (48), the strip around a traced edge, the reach of the grain, fringe and ink-line clean-ups, `--check` (56), and the cost of a step in the growth is halved. `"scale"` in the JSON (a whole number, 2 by default) changes that for one drawing. A `snap`, `radius`, `tidy` or pin written in the JSON is in the drawing's pixels as it stands.
 - The alpha is plain cover, so the tone of an edge pixel is measured from its colour alone.
 - There is no approved bust, so no `inner`.
+
+### Fixed colours
+
+Most palettes have no red that stays red in all six colours, and a shouting mouth needs one.
+So three slots of a map, 240 to 242, are not the palette's: `fixed.json` gives their colours (RGB, a hex digit each), the same for every fighter and every colour. 240 is the dark of a throat, 241 the mouth, 242 the light on a tongue.
+A part uses them in its `ramp` and its `curve` like any slot, and must have a `curve` of its own, for example `[24, 1, 62, 240, 118, 241, 190, 242]` (`mouth` in `../shout/wolverine.json`).
+They are for the inside of a mouth, a tongue and gums, and only where the approved painting's slots for them, or any others of the palette, do not read as red or pink in all six colours. Lips, teeth, eyes and clothes never take them.
 
 ## Sections
 

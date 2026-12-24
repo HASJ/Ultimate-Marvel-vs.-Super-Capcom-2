@@ -1,6 +1,6 @@
 # The shouting drawings without the light and without the paper: art/NAME.png from the sources.
 #   uv run --with numpy,scipy,pillow,opencv-python-headless clean.py [NAME ...] [--sheets DIR] [--spots] [--measure]
-# All of it is told in ../maps/format.md, "The shouting drawings". clean.json holds what single drawings need.
+# All of it is told in ../maps/format.md, "The shouting drawings". clean/NAME.json holds what one drawing needs.
 import sys, os, json, argparse
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np, cv2
@@ -26,7 +26,8 @@ def source(name):
 
 
 def settings(name):
-    return json.load(open(os.path.join(HERE, 'clean.json'))).get(name, {})
+    path = os.path.join(HERE, 'clean', name + '.json')
+    return json.load(open(path)) if os.path.exists(path) else {}
 
 
 # The table that turns the six CMYK files into RGB, learned once
@@ -71,7 +72,7 @@ DISK = lambda r: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r 
 
 
 # What is paper: what the paper's colour reaches from outside without passing a gap in the ink that is
-# narrower than 2 * GAP, and the holes clean.json names. Returns it with the enclosed spots of paper
+# narrower than 2 * GAP, and the holes clean/NAME.json names. Returns it with the enclosed spots of paper
 # colour that are not named, for a person to look at.
 GAP, EDGE, NOOK = 4, 32, 40
 def paper_of(im, told):
@@ -273,7 +274,7 @@ def sheets(folder, names):
 
 
 # How well the light comes off, on the six drawings that exist without it. Nothing of them is in the
-# curve (light.py) or in clean.json: their light is found in the lit drawing alone.
+# curve (light.py) or in clean/NAME.json: their light is found in the lit drawing alone.
 def measure(folder):
     os.makedirs(folder, exist_ok=True)
     for name in PAIRS:

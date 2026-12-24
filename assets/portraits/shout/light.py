@@ -112,7 +112,7 @@ def find(lit, fall=FALL):
 
 
 # Some drawings have more of the light, or less of it, on one place alone, laid on or rubbed out with a
-# soft brush. Such a dab has no form of its own, so clean.json keeps its strength on a coarse grid, in
+# soft brush. Such a dab has no form of its own, so clean/NAME.json keeps its strength on a coarse grid, in
 # percent of the orange: `at` is the first point and `step` the way to the next one, both x,y. Around the grid
 # it is nothing. The numbers come from the drawing: a flat paint that is also found where no light
 # falls tells the light in each of its pixels, and so does the darkest ink.

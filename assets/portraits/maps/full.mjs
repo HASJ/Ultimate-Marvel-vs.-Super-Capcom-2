@@ -71,6 +71,11 @@ function fighter(id, idle) {
     const c = data.readUInt16LE(start + 256 * n + 2 * s);
     return [8, 4, 0].map(k => ((c >> k) & 15) * 17);
   }));
+  // Slots from 240 on are the fixed colours, the same whatever the fighter wears (format.md, "Fixed colours")
+  for (const P of colors) {
+    for (let s = 32; s < 256; s++) P[s] = [0, 0, 0];
+    for (const [s, hex] of Object.entries(JSON.parse(readFileSync('fixed.json')))) P[s] = [...hex].map(d => 17 * parseInt(d, 16));
+  }
   return {sprite: {width: +width, height: +height, pixels}, colors};
 }
 
