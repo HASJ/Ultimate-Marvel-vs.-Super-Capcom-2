@@ -113,7 +113,16 @@ void host_hud_liquid(const HudLiquid* l) {
     liquid = *l, liquid_given = 1;
 }
 
-/* Back to front: the fire, the cells, the frame that cuts them, what spills over its dividers, the licks in front */
+/* and what host_hud_smoke says of the smoke over it: nothing, from a patch of an earlier build */
+static HudSmoke smoke;
+static int smoke_given;
+
+void host_hud_smoke(const HudSmoke* s) {
+    smoke = *s, smoke_given = 1;
+}
+
+/* Back to front: the fire, its smoke, the cells, the frame that cuts them, what spills over its dividers, the licks in
+   front */
 void host_hud_meter(int style, int side, int points, float trail) {
     HudBrush b = { side, style, 1, 1 };
     int panel = style == HUD_PANEL, jazz = style == HUD_JAZZ, full = points >= 720;
@@ -129,6 +138,8 @@ void host_hud_meter(int style, int side, int points, float trail) {
     /* the fire's light on the frame */
     unsigned frame = hud_blend(WHITE, hud_heat(0xffffc896, 0xfff0c4ff, m.psycho), .6f * m.burn * m.caught);
     hud_fire_draw(&m, 0);
+    hud_smoke_draw(&m, smoke_given ? &smoke : NULL);
+    smoke_given = 0;
     hud_meter_draw(&m, 0);
     tile(b, 0, 423, 300, 56, 0, 100, 300, 56, 0, frame);
     hud_meter_draw(&m, 1);

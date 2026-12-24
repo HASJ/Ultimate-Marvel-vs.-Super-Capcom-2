@@ -814,7 +814,7 @@ target_sources(mvc2_dc PRIVATE ${PORT}/dc/dc_image.c)
 # The desktop fight HUD is read by the renderer only. Bake its packed atlas into
 # the host so switching patches never needs a loose resource beside the game.
 if(NOT PSP AND NOT NINTENDO_3DS AND NOT MVC2_MISTER)
-    foreach(HUD_ART fight_hud fight_fire)
+    foreach(HUD_ART fight_hud fight_fire fight_smoke)
         set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${PORT}/nl/${HUD_ART}.deflate)
         file(READ ${PORT}/nl/${HUD_ART}.deflate HUD_HEX HEX)
         string(REGEX REPLACE "(..)" "0x\\1," HUD_BYTES "${HUD_HEX}")
@@ -823,7 +823,8 @@ if(NOT PSP AND NOT NINTENDO_3DS AND NOT MVC2_MISTER)
     target_sources(mvc2_dc PRIVATE ${PORT}/nl/fight_hud.c ${PORT}/nl/fight_hud_meter.c)
     target_include_directories(mvc2_dc PRIVATE ${PORT}/render)
     # the unpacked art, kept when the game starts again; with SDL for the thread that unpacks it
-    target_sources(mvc2_sys PRIVATE ${PORT}/nl/fight_hud_art.c ${PORT}/nl/fight_hud_fire.c)
+    target_sources(mvc2_sys PRIVATE ${PORT}/nl/fight_hud_art.c ${PORT}/nl/fight_hud_fire.c
+                                    ${PORT}/nl/fight_hud_smoke.c)
     target_include_directories(mvc2_sys PRIVATE ${GEN})
     if(MVC2_SDL3)
         target_compile_definitions(mvc2_sys PRIVATE RD_SDL3)

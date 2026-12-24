@@ -42,7 +42,7 @@ static Sint8 sj_mk_tbl[4] = { -1,  2, -1,  2 } ;
 static Sint8 sj_hk_tbl[4] = { -1, -1, -1, -1 } ;
 
 /* commands: time or steps, kind, the special move, then the stick and buttons */
-static Uint16 com_ray[] = { 90, COM_GROUND, pl2d_sp_ray, 0, KEY_DOWN, KEY_UP, KEY_PUNCH } ;
+static Uint16 com_ray[] = { 51, COM_GROUND, pl2d_sp_ray, 0, KEY_DOWN, KEY_UP, KEY_PUNCH } ;
 static Uint16 com_stare[] = { 40, COM_GROUND, pl2d_sp_stare, 0, KEY_BACK, KEY_FORWARD, KEY_PUNCH } ;	/* Mystic Stare */
 static Uint16 com_smash[] = { 3, 0, pl2d_sp_smash, 0, KEY_DOWN, KEY_DOWN | KEY_FORWARD, KEY_FORWARD, KEY_KICK } ;	/* Mystic Smash */
 static Uint16 com_devital[] = { 5, COM_GROUND, pl2d_sp_devital, 0, KEY_FORWARD, KEY_DOWN | KEY_FORWARD, KEY_DOWN, KEY_DOWN | KEY_BACK, KEY_BACK, KEY_KICK } ;	/* Devitalization */
