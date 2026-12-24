@@ -90,9 +90,9 @@ His code is `src/s_pl26.c`, with the shots in `src/shl26_00.c` to `src/shl26_02.
 - Versions in the sources: not stated.
 - Cause: found. `act_air_recover` (`src/pl_act.c`) set `jump_atk_cnt = -1`, 15 punches and 15 kicks, and the flight start and end never reset it, so each flight-cancel fall found allowance left. The air gate is `jump_atck_ck` (`src/pl_act.c`). Confidence: high for the flag, medium for the exits (Jasper's notes).
 - In our build: fixed (F11). Before: yes for the attack half, shown in round 2: Bison jumps, P2 Ryu's Shoryuken hits him out of the air, he air recovers, throws a jump kick, flies (214+KK), cancels the flight and throws a second jump kick in the same air time, which the control without the hit does not get (jump_atk_cnt -1); the air-guard half is gone (`jump_guard_ck`).
-- The mod today: the store is gone, an air recovery or the recovery out of a hold gives one punch and one kick (`act_air_recover`, `src/pl_act.c`; `caught_blow_fix_fly`, `caught_slam_hard_fly`, `caught_shock_fly`, `src/pl_main.c`; [system.md](../../balance/system.md), Unfly). The guard half went earlier (`jump_guard_ck`, `src/pl_act.c`).
-- Fix idea: done for the glitch (F11).
-- Recommendation: **fix** (the user, 2026-12-16): the unfly glitch is removed from every flier, and unfly becomes a move of its own: 22+KK enters it and it spends meter to stay on (F11, [SYS-Q2](../system.md)).
+- The mod today: the store is gone, an air recovery or the recovery out of a hold gives one punch and one kick (`act_air_recover`, `src/pl_act.c`; `caught_blow_fix_fly`, `caught_slam_hard_fly`, `caught_shock_fly`, `src/pl_main.c`); unfly is a move, 22+KK (`src/pl_unfly.c`; [system.md](../../balance/system.md), Unfly). The guard half went earlier (`jump_guard_ck`, `src/pl_act.c`).
+- Fix idea: done (F11).
+- Recommendation: **fix** (the user, 2026-12-16): the unfly glitch is removed from every flier, and unfly becomes a move of its own: 22+KK enters it and it spends meter to stay on (F11, [SYS-Q2](../system.md)). The user, 2026-12-22: 22+KK takes off, in half the frames of the normal flight.
 
 ## Port-only
 - None documented for Bison. SRK 45207 (2008) reports a Psycho Crusher DHC into Sabretooth's Weapon X Rush giving Berserker Claw X; that is an input-priority quirk in Sabretooth's code, listed as 2b-Q1.

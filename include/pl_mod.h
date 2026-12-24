@@ -47,6 +47,8 @@
      act_jmp[act] (inline: it must run there); dash_slide_acc is read only while dash_slide_spd is not 0.
    - entry_land, guard_prot_timer, pbgc_stun, pbgc_arm, pbgc_inv: set and counted down by their systems (src/pl_main.c,
      src/hit.c); cleared at fighter init by the memset above.
+   - unfly_on, unfly_acc, unfly_up (src/pl_unfly.c): cleared by pl_unfly_main when the mode ends or the take-off is cut, and
+     unfly_up by pl_unfly_rise when the flight begins; at fighter init by the memset above.
    - pds_pct, pds_step, pds_strip, pds_tick, pds_slot: pl_pds_combo_reset, from pl_mod_combo_reset.
    - snap_fall_on, snap_fall_cnt, snap_fall_key (0x599 to 0x59d): pl_pds_combo_reset, but not while the side's point is
      still on his way off the screen after a snapback (pds_snap_out).

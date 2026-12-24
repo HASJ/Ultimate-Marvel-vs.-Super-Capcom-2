@@ -77,7 +77,8 @@ The changes this mod has made to the rules every character plays by. What one ch
   - Up gives the first of the other two in the order Alpha, Beta, Gamma, and Down the last
   - The stick is read on the press and for two frames after it, not while the call waits
   - Any other input calls the type picked at the character select, at no cost
-- The costs add up: an extra assist called during a special or a throw is 50%
+- [x] Calls while the caller has unfly on, for 25% more (`UNFLY_ASSIST_COST`, `include/pl_unfly.h`; `partner_ck`, `src/pl_com.c`)
+- The costs add up: an extra assist called during a special or a throw is 50%, and 75% with unfly on
 - [x] The items that heal or power up (Ruby Heart's power-up, Amingo's bite, SonSon's peach, Servbot's pieces) meet fighters only. An effect with a body, such as a team-mate's Mystic Smash after-images or Rocket Punch fists, no longer takes one and leaves no one with it (`hit_ck_side`, `src/hit.c`)
 
 ## Active tag
@@ -244,6 +245,24 @@ The changes this mod has made to the rules every character plays by. What one ch
 ## Unfly
 
 - [x] The unfly glitch is gone: an air recovery, or the recovery out of a hold, no longer leaves 15 punches and 15 kicks behind (`act_air_recover`, `src/pl_act.c`; `caught_blow_fix_fly`, `caught_slam_hard_fly`, `caught_shock_fly`, `src/pl_main.c`). A recovered fighter still attacks freely until it lands, flies or dives
+- [x] Unfly is a move of every character with a flight mode: Doctor Doom, Dhalsim (Yoga Float), M. Bison, Storm, Magneto, War Machine, Iron Man and Sentinel (`src/pl_unfly.c`)
+  - `22+KK` takes off in half the time of the normal flight (`214+KK`), to the same height, with unfly on. It works on the ground and in the air, wherever a special may start, with the stick still down when the kicks are pressed
+
+    | Start-up in frames | Doctor Doom | Dhalsim | M. Bison | Storm | Magneto | War Machine | Iron Man | Sentinel |
+    |---|---|---|---|---|---|---|---|---|
+    | `214+KK` | 14 | 20 | 20 | 37 | 24 | 13 | 10 | 16 |
+    | `22+KK` | 7 | 10 | 10 | 18 | 12 | 6 | 5 | 8 |
+
+  - In a flight `22+KK` only turns unfly on. With unfly on, `22+KK` only turns it off, on the ground, in a jump or in a flight
+  - `214+KK` is the normal flight, with unfly on or off: it takes off and ends a flight as before
+  - While it is on, air normals are not counted: in any jump, after any flight cancel, through landings and super jumps
+  - One air special a normal jump, and no normals after it or after an air guard, as without it
+  - It takes one gauge level every 600 frames (`UNFLY_DRAIN_FRAMES`, `include/pl_unfly.h`), a point at a time. It needs at least one point to start. It does not drain during the opponent's hyper combo freeze
+  - It ends with `22+KK` again, with the gauge empty, when the character is hit, thrown or held, at a KO, when the character leaves the point, and at the round's end. A guarded or armoured hit does not end it
+  - A hit or a throw in the take-off ends it, and unfly, as it ends the normal one. Nothing cancels the take-off but an active tag; Sentinel can also leave his by a new press of a button or of the stick, after 3 frames at the earliest (after 7 in the normal flight)
+  - A badge, UNFLY, shows above the side's hyper meter while it is on (`ef12_badge_draw`, `src/ef12_bar.c`)
+  - In training it can be turned on from the CHARACTERS page (`MVC2_CS_UNFLY`), without a take-off. With the gauge set to infinite it does not drain
+  - The computer does not use it
 
 ## PDS: property deterioration
 

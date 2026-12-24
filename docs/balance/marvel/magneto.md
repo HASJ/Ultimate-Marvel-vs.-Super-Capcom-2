@@ -1,5 +1,7 @@
 # Magneto
 
+- Flight
+  - [x] Unfly is a move, `22+KK`: a take-off in 12 frames, 24 in the normal flight (see [system.md](../system.md), Unfly)
 - Hyper-grav
   - [x] It shouldn't be techable or the projectiles should be much faster to balance it out
   - [x] The hold cannot be mashed out of: it always lasts its 64 frames. It ends early only on a KO, a hit on the held opponent or the round's end (`shl2c_03_hold`, `src/shl2c_03.c`)

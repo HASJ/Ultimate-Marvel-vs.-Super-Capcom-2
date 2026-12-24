@@ -824,7 +824,7 @@ void ef12_disp( PLAYER_WORK *ew )
 	Sint8 i ;
 	PLAYER_WORK *victim ;
 	PDS_BAR_INFO bar ;
-	int show_bar, grey, pbgc = 0 ;
+	int show_bar, grey, badge, pbgc = 0 ;
 
 	if( !ew->disp_flag ) return ;
 	chr = EF12_CHR0( ew ) ;
@@ -835,7 +835,8 @@ void ef12_disp( PLAYER_WORK *ew )
 		pbgc = pl_pbgc_bar_get( victim, &bar.fill ) ;
 		show_bar = pbgc != 0 ;
 	}
-	if( !chr && !show_bar ) return ;
+	badge = ew->pl_no < 2 && vs_sys_work.vs_st == VS_FIGHT && vs_sys_work.team_w[ew->pl_no][0]->unfly_on ;	/* unfly (pl_unfly.c) */
+	if( !chr && !show_bar && !badge ) return ;
 	grey = chr == ef12_hit_chr && ef12_grey[ew->pl_no & 1] ;	/* the hit count, of a combo that could have been teched out of */
 	if( chr ){
 		nlPushMatrix( 0 ) ;
@@ -895,6 +896,7 @@ void ef12_disp( PLAYER_WORK *ew )
 	if( show_bar ){
 		ef12_bar_draw( ew, victim, &bar, EF12_CHR0( ew ) != 0, pbgc ) ;
 	}
+	if( badge ) ef12_badge_draw( ew->pl_no, "UNFLY" ) ;
 	nlPopMatrix( 1 ) ;
 }
 

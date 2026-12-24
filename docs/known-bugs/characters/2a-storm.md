@@ -84,9 +84,9 @@ Her code is `src/s_pl2a.c`; the shots are `src/shl2a_00.c` to `shl2a_04.c`. No `
 - Versions in the sources: not stated.
 - Cause: found. `act_air_recover` (`src/pl_act.c`) set `jump_atk_cnt = -1`, 15 of each, and flight starts and ends do not reset it. The air gate is `jump_atck_ck` (`src/pl_act.c`). Storm's flight is `fly_ck` and the `fly_flag` branch of `pl2a_main` (`src/s_pl2a.c`). Confidence: high for the flag, medium for the exits (Jasper's notes).
 - In our build: fixed (F11). Before: yes for the attack half, shown in round 2: Storm jumps, P2 Ryu's Shoryuken hits her out of the air, she air recovers, throws a jump kick, flies (214+KK), cancels the flight and throws a second jump kick in the same air time, which the control without the hit does not get (jump_atk_cnt -1); the air-guard half is gone.
-- The mod today: the store is gone, an air recovery or the recovery out of a hold gives one punch and one kick (`act_air_recover`, `src/pl_act.c`; `caught_blow_fix_fly`, `caught_slam_hard_fly`, `caught_shock_fly`, `src/pl_main.c`; [system.md](../../balance/system.md), Unfly). The guard half went earlier (`jump_guard_ck`, `src/pl_act.c`).
-- Fix idea: done for the glitch (F11).
-- Recommendation: **fix** (the user, 2026-12-16): the unfly glitch is removed from every flier, and unfly becomes a move of its own: 22+KK enters it and it spends meter to stay on (F11, [SYS-Q2](../system.md)).
+- The mod today: the store is gone, an air recovery or the recovery out of a hold gives one punch and one kick (`act_air_recover`, `src/pl_act.c`; `caught_blow_fix_fly`, `caught_slam_hard_fly`, `caught_shock_fly`, `src/pl_main.c`); unfly is a move, 22+KK (`src/pl_unfly.c`; [system.md](../../balance/system.md), Unfly). The guard half went earlier (`jump_guard_ck`, `src/pl_act.c`).
+- Fix idea: done (F11).
+- Recommendation: **fix** (the user, 2026-12-16): the unfly glitch is removed from every flier, and unfly becomes a move of its own: 22+KK enters it and it spends meter to stay on (F11, [SYS-Q2](../system.md)). The user, 2026-12-22: 22+KK takes off, in half the frames of the normal flight.
 
 ## Port-only
 - 2024 Collection: aerial infinites on a cornered opponent (Storm and Cyclops) no longer work, because the opponent is spiked more reliably at the end of the string (Justin Wong's video, EventHubs 2024-07-26). The original has them.

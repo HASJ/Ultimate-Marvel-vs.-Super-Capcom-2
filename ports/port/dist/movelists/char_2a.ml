@@ -5,6 +5,7 @@ ASSIST	beta	Lightning Attack (L)	Expansion	Lightning Storm	Pos:+384
 ASSIST	gamma	Double Typhoon (H)	Variety	Hail Storm	Pos:+80,Dmg:5,Mid,Launch,Projectile
 TRAIT	Typhoon (236+K) works on the ground and in the air, once a jump; in the air she slows to a near stop. Double Typhoon (63214+K) is the same move with its own attack.
 TRAIT	Flight (214+KK) lasts 900 frames. Lightning Attack (HP+LK) is a dash in any of eight directions that can be followed by one more.
+TRAIT	Unfly (22+KK, ground or air): takes off in half the time of the normal flight, with unfly on; in a flight it only turns unfly on. While it is on, air normals are not counted, in any jump and after a flight cancel. It takes a gauge level every 600 frames; assist calls cost 25% of a level more. 22+KK again ends it, and so do a hit and an empty gauge.
 TRAIT	Lightning Sphere (air 214+P) can only be used in the air: LP fires a bolt down and forward, HP straight ahead. Storm keeps the pose until the animation ends, even after she lands. Its Hit and Blk are from a low jump next to the opponent, where the bolt appears on top of them; a bolt that has further to travel hits later and leaves her less minus. From those jumps the HP bolt misses an opponent who blocks, so its Blk is not measured.
 TRAIT	Lightning Storm (41236+PP) and Hail Storm (214+PP) are hypers kept going by pressing the buttons; Hail Storm rises first and is then kept going.
 TRAIT	Her jump MP changes with the stick: up or down gives a different attack.

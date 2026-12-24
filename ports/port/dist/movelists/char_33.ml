@@ -4,6 +4,7 @@ ASSIST	alpha	Unibeam (L)	Projectile	Proton Cannon	Pos:+96,Dmg:4,Mid,Projectile
 ASSIST	beta	Repulsor Blast (H)	Anti-air	Proton Cannon	Pos:-48,Dmg:12,Mid,KD
 ASSIST	gamma	Standing HK (H)	Launcher	Proton Cannon	Pos:-48,Dmg:12,Mid,Launch,Launcher
 TRAIT	Flight (214+KK) lasts as long as his fly timer runs; used again it ends, and while flying he can attack freely in the air.
+TRAIT	Unfly (22+KK, ground or air): takes off in half the time of the normal flight, with unfly on; in a flight it only turns unfly on. While it is on, air normals are not counted, in any jump and after a flight cancel. It takes a gauge level every 600 frames; assist calls cost 25% of a level more. 22+KK again ends it, and so do a hit and an empty gauge.
 TRAIT	Repulsor Blast (63214+P) is a burst of shots; Unibeam (236+P) is a beam held for the frames its animation gives, on the ground or in the air.
 TRAIT	Smart Bomb (HP+LK): the stick forward or back (or neither) picks its strength; one at a time, on the ground or in the air.
 TRAIT	Stand HP is held for 40 frames; the jump HP aims up or down with the stick, and jump HK with the stick down, high enough, is a dive.

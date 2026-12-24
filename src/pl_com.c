@@ -12,6 +12,7 @@
 #include "pl05_def.h"
 #include "pl2f_def.h"
 #include "pl_act.h"
+#include "pl_unfly.h"
 
 /* each character's least height for an air dash, in 256ths of 2.142857 */
 extern Sint16 air_dash_y_tbl[];
@@ -940,6 +941,7 @@ cpu :
 		Sint8 extra = -1 ;
 		if( excal_assist ) cost += 29 ;
 		else if( throw_assist || pl_w->act_st == N_SPECIAL ) cost += 36 ;
+		if( pl_w->unfly_on ) cost += UNFLY_ASSIST_COST ;
 		if( !pl_w->cpu_flag ){
 			Uint16 dir = latched_dir ? latched_dir : live_dir ;
 			assist_dir_latched[pl_w->pl_no][slot] = 0 ;
@@ -1138,7 +1140,8 @@ static Uint8 com_nml_start( PLAYER_WORK *pl_w, Uint16 *com, COM_WORK *cw )
 {
 	cw->cnt = 0 ;
 	if( ( pl_w->pl_sw_new & KEY_LEVER ) == com[4] ){
-		com_timer_set( pl_w, cw ) ;
+		if( com[1] & COM_FIX_TIME ) cw->timer = 15 + COM_TIME_ADD( pl_w ) ;	/* and no Rnd(): see COM_FIX_TIME */
+		else com_timer_set( pl_w, cw ) ;
 		cw->step = 1 ;
 		cw->cnt = 1 ;
 	}
@@ -1150,7 +1153,8 @@ static Uint8 com_nml_lever( PLAYER_WORK *pl_w, Uint16 *com, COM_WORK *cw )
 {
 	if( -- cw->timer <= 0 ) return cw->step = 0 ;
 	if( ( pl_w->pl_sw_new & KEY_LEVER ) == com[cw->cnt + 4] ){
-		com_timer_set( pl_w, cw ) ;
+		if( com[1] & COM_FIX_TIME ) cw->timer = 15 + COM_TIME_ADD( pl_w ) ;	/* and no Rnd(): see COM_FIX_TIME */
+		else com_timer_set( pl_w, cw ) ;
 		if( ++ cw->cnt == com[0] ){
 			if( com[1] & COM_NO_SW ) return com_ok( pl_w, com, cw, pl_w->pl_sw_new ) ;
 			cw->step = 2 ;

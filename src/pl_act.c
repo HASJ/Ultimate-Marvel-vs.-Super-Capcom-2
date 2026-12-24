@@ -11,6 +11,7 @@
 #include "pl_pds.h"
 #include "pl_mod.h"
 #include "pl_punish.h"
+#include "pl_unfly.h"
 #include "pl1e_def.h"
 
 static void jump_ret_set( PLAYER_WORK *pl_w );
@@ -2080,6 +2081,7 @@ void pl_wait_com_ck( PLAYER_WORK *pl_w )
 	}
 	if( pl_counter_tag_ck( pl_w ) ) return ;
 	if( pl_super_tag_ck( pl_w ) ) return ;
+	if( pl_unfly_ck( pl_w ) ) return ;	/* the fliers' 22+KK (pl_unfly.c) */
 	pl_w->pl_tbl[TBL_COM_CK]( pl_w ) ;
 }
 

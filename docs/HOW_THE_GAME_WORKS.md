@@ -676,9 +676,10 @@ normal can follow while he is in the air. Out of `4HK` the air normal plays at g
 Air strings: a jump attack's cancels take the same path, with every rule above read in the air (`STANCE_AIR` bits of
 `nml_used`). The jump attack count is left as it is: in a normal jump `jump_atck_ck` needs a punch and a kick left
 in `jump_atk_cnt` and each jump attack takes one, but every cancel refills it (`JATK_ONE`), so it limits only starting
-a string in a normal jump, and `nml_used` limits repeats inside one; super jump and flight are not counted. One
-rule keeps the count full: Morrigan's Shell Pierce, from its contact to her landing (`pierce_free`, `pl03_main`,
-`src/s_pl03.c`). An air recovery gives one of each (`act_air_recover`, `src/pl_act.c`); the original gave 15.
+a string in a normal jump, and `nml_used` limits repeats inside one; super jump and flight are not counted. Two
+rules keep the count full: a flier's unfly (`pl_unfly_main`, `src/pl_unfly.c`) and Morrigan's Shell Pierce, from its
+contact to her landing (`pierce_free`, `pl03_main`, `src/s_pl03.c`). An air recovery gives one of each
+(`act_air_recover`, `src/pl_act.c`); the original gave 15.
 Every character (Abyss left out) has air chains in both jump tables (`j_*_tbl`, `sj_*_tbl`), so no jump that had none
 gets one. `act_st_set` clears the air marks with the ground ones when the string ends, landing included. A cancel
 into a lower strength than the normal it cancels (`rb_no`) on hit (not guarded) is a reverse beat: it sets
@@ -735,7 +736,8 @@ moved, `team_change_ck` (`src/pl_team.c`) carries out the requests:
 - **Assist.** Tap an assist button: press it and let go within 16 frames (`pl_assist_ck`). The partner jumps in, lands
   and runs slot 18, the move its assist type picks. It can't be called while it is still recovering from its last visit
   (`vital_red_wait`). The point fighter can call an assist during a ground or air throw for a quarter of a gauge level
-  (36 points). Up or Down + Assist adds another 36 points for the extra assist. A fighter being thrown cannot call.
+  (36 points). Up or Down + Assist adds another 36 points for the extra assist, and unfly
+  another 36 while the caller has it on (`UNFLY_ASSIST_COST`, `include/pl_unfly.h`). A fighter being thrown cannot call.
   Once the thrower can active tag again, pressing the assist button while the partner is still on screen can tag it in
   for 72 points under the usual active-tag rules. The landing is in `act_change_assist_move` (`src/pl_main.c`):
   the partner falls by its own speeds, and when it reaches the ground it stands (`Char_Stand` 0). If the point fighter
@@ -1559,7 +1561,7 @@ On the blow that armed it, the push costs recovery instead: the fighter acts at 
 
 Doing it:
 
-- The command reader runs every update before the hitstop check, so a motion can be entered during the push and its hitstops. Each lever step must follow the one before within 12 to 17 updates, picked at random per step; offline, the home game's command-time option adds 10 updates per setting, never over the network. After the last direction the button has a 15-update timer, counted down before each check: a light button counts while at least 2 are left, 13 updates counting the one with the last direction, and a heavy button while at least 4 are left, 11 updates. (`pl_move_fight`, `src/pl_main.c`, `air_dash_y_tbl`, `pl_chouhatsu_ck`, `com_nml_start`, `com_nml_ck`, `com_hold_wait`, `com_hold_release`, `com_sw_ok`, `src/pl_com.c`.)
+- The command reader runs every update before the hitstop check, so a motion can be entered during the push and its hitstops. Each lever step must follow the one before within 12 to 17 updates, picked at random per step; offline, the home game's command-time option adds 10 updates per setting, never over the network. A command with `COM_FIX_TIME` (unfly's) waits 15 updates for each step and draws no random number. After the last direction the button has a 15-update timer, counted down before each check: a light button counts while at least 2 are left, 13 updates counting the one with the last direction, and a heavy button while at least 4 are left, 11 updates. (`pl_move_fight`, `src/pl_main.c`, `air_dash_y_tbl`, `pl_chouhatsu_ck`, `com_nml_start`, `com_nml_ck`, `com_hold_wait`, `com_hold_release`, `com_sw_ok`, `src/pl_com.c`.)
 - The button step reads a change of the button, a press or a release (`pl_sw_new ^ pl_sw_old`). A press refused during the push leaves the command waiting at its button step, so releasing the button on E+29 or later, inside the button window, starts the move. (`com_nml_ck`, `com_nml_start`, `src/pl_com.c`, `pl_sw_set`, `src/pl_sub.c`.)
 - Holding back or down-back on the exit update, while any of the opponent's hit works has an attack out (shots included), returns the fighter to guard through `pl_guard_req_ck`. `act_guard` keeps `guard_timer` when the action before was a guard, so the old guard stun resumes and the cancel is lost. A motion that never touches back, such as →↓↘, avoids this. (`pl_guard_req_ck`, `em_atck_out_ck`, `act_guard`, `src/pl_act.c`.)
 - The air exit goes to the jump, where air special moves and hyper combos can start from E+29 under their own air rules. (`red_push_one`, `src/pl_pbgc.c`, `pl_jump_ret`, `pl_jump_ret2`, `src/pl_act.c`.)
@@ -1998,7 +2000,8 @@ keyboard (the port never does): it reads the arrows, Enter and Esc as a pad's ke
 | commands, assists, the team changes | `src/pl_com.c`, `src/pl_team.c` |
 | the counter tag, the active tag and the super tag (the mod) | `src/pl_tag.c`, `include/pl_tag.h` |
 | the pushblock, the Red Pushblock and the PBGC (the mod) | `src/pl_pbgc.c`, `include/pl_pbgc.h`; the guard acts that call them are in `src/pl_main.c` |
-| the hit stun, TECH and PBGC bars (the mod) | `src/ef12_bar.c`, `include/ef12_bar.h`; `ef12_disp`, `src/ef12.c` calls them |
+| unfly, the fliers' 22+KK (the mod) | `src/pl_unfly.c`, `include/pl_unfly.h`; its take-off runs two steps of the character's flight a frame: `pl_unfly_rise`, called by `act_special`, `src/pl_main.c`; the badge: `ef12_badge_draw`, `src/ef12_bar.c` |
+| the hit stun, TECH and PBGC bars and the badge (the mod) | `src/ef12_bar.c`, `include/ef12_bar.h`; `ef12_disp`, `src/ef12.c` calls them |
 | the punish, the counter hit and each fighter's move phase (the mod) | `src/pl_punish.c`, `include/pl_punish.h`; `ef12_ck_punish`, `src/ef12.c`; `dc_training_get_punish_info`, `src/dc/training_api.c` |
 | a character | `src/s_plXX.c`, `include/plXX_def.h`, `src/shlXX_YY.c`, `src/plsXX_YY.c` |
 | animation scripts | `src/pl_char.c`, `include/char_tbl.h`, `data/char_XX.c` |

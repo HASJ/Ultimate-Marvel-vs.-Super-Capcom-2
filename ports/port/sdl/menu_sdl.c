@@ -873,7 +873,7 @@ static const char* const dummy_sub_labels[DUMMY_SUBPAGES] = {
 
 static const char* const dummy_cs_labels[CS_KINDS] = {
     "RUBY BUFF",
-    "SENTINEL UNFLY",
+    "UNFLY",
     "ROGUE BUFF",
     "STRIDER OUROBOROS",
     "WOLVERINE CHARGE",

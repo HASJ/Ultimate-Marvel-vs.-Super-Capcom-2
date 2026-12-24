@@ -1,4 +1,4 @@
-This is the original game's glitch, kept for reference. The mod removed it (F11): see [balance/system.md](balance/system.md), Unfly.
+This is the original game's glitch, kept for reference. The mod removed it (F11) and made unfly a move of every flier, 22+KK: see [balance/system.md](balance/system.md), Unfly.
 
 In Marvel vs. Capcom 2, the Sentinel "Unfly" bug (or Unfly Mode) is a glitch state that allows Sentinel to retain full mid-air control—including blocking and attacking—after deactivating flight.
 Under normal game rules, turning off flight puts a character into a defenseless falling state until they touch the ground. Triggering Unfly Mode breaks this restriction, turning Sentinel into an offensive and defensive powerhouse.

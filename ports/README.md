@@ -388,7 +388,7 @@ guard/pushblock/air & ground tech/incoming/variable counter/counter-tag (`COUNTE
 for 8 facing-normalized slots, `ONCE`/`LOOP`/`RANDOM`/`WEIGHTED` playback, `AS RECORDED`/`INSTANT` timing,
 `MANUAL`/`ON BLOCK`/`ON HIT`/`ON WAKEUP`/`ON TECH` reversal triggers, per-slot weights `0..10` as `td_rec_*`, and
 `.mvc2d` export/import in `recordings/slot_1.mvc2d`..`slot_8.mvc2d`; and `CHARACTERS (3/3)` for the 11
-character-specific states `MVC2_CS_*` — Ruby Heart buff, Sentinel unfly, Rogue buff, Strider Ouroboros, Wolverine
+character-specific states `MVC2_CS_*` — Ruby Heart buff, unfly (every flier), Rogue buff, Strider Ouroboros, Wolverine
 charge, Juggernaut power-up, Silver Samurai install, Zangief mech, Colossus armor, Spiral install, Morrigan's Mirror
 Image (on at no gauge cost, the drain still running; `src/pls03_mirror.c`) — set
 through ABI 5 `port/include/mvc2_training_api.h` / `src/dc/training_api.c`, with native dummy

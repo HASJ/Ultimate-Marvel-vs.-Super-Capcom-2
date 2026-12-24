@@ -388,7 +388,7 @@ Replays keep their own settings, so a change here never alters one that is alrea
   timing (`AS RECORDED` or `INSTANT` stripping neutral lead-in), triggers (`MANUAL`, `ON BLOCK`, `ON HIT`,
   `ON WAKEUP`, `ON TECH` with frame-1 reversals), and `.mvc2d` export/import (`recordings/slot_1.mvc2d`..`slot_8.mvc2d`).
 - **Characters (`CHARACTERS (3/3)`):** toggles character-specific states for the P1 or P2 point character when active:
-  Ruby Heart buff, Sentinel unfly, Rogue stolen buff, Strider Ouroboros, Wolverine Berserker Charge, Juggernaut Power
+  Ruby Heart buff, unfly (every flier), Rogue stolen buff, Strider Ouroboros, Wolverine Berserker Charge, Juggernaut Power
   Up, Silver Samurai install, Zangief Mech mode, Colossus Armor, and Spiral install.
 
 ## Linux and a Steam Machine

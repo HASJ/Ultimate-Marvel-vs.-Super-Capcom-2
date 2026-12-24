@@ -371,7 +371,7 @@ Main purpose: balance tuning for the mod. Learning tools for players come later.
     - [x] Mod rules: bounces used (`GB`/`WB`), active-tag and counter-tag lockouts, counter-tags left (`CT`); anti-TOD floor readout `[-]` deferred until anti-TOD is implemented
 - [x] Character-specific settings (`F1 -> TRAINING DUMMY >` sub-page `CHARACTERS (3/3)`)
   - [x] Ruby Heart's γ buff: type (`ATK UP`, `DEF UP`, `SPD UP`, `ARMOR`), level and timer
-  - [x] Sentinel's unfly mode on or off
+  - [x] Unfly on or off (the eight characters with a flight mode)
   - [x] Rogue's stolen buff (`ATK`, `DEF`, `SPD`, `ARMOR`, `HEAL`, `METER`, `H.ARMOR`, `S.ARMOR`, `ALL UP`)
   - [x] Strider's Ouroboros
   - [x] Wolverine's Berserker Charge

@@ -12,6 +12,7 @@
 #include "pl_bounce.h"
 #include "pl_pds.h"
 #include "pl_punish.h"
+#include "pl_unfly.h"
 #include "pl03_def.h"
 
 extern Uint8 pl_nml_atck_ck( PLAYER_WORK *pl_w );
@@ -303,6 +304,7 @@ static void pl_move_fight( PLAYER_WORK *pl_w )
 	if( pl_w->change_req ) return ;
 	pl_counter_tag_partner_frame( pl_w ) ;
 	pl_w->pl_tbl[TBL_MAIN]( pl_w ) ;
+	pl_unfly_main( pl_w ) ;	/* the fliers' unfly: the drain, the ends, the attacks left */
 	pl_entry_land_ck( pl_w ) ;
 	if( pl_w->guard_prot_timer ) pl_w->guard_prot_timer -- ;	/* real frames, the hit stop's too */
 #ifdef HOST_PORT
@@ -1263,6 +1265,7 @@ static void act_special( PLAYER_WORK *pl_w )
 {
 	if( pl_cancel_jump_ck( pl_w ) ) return ;
 	pl_w->pl_tbl[TBL_SP_ATCK]( pl_w ) ;
+	pl_unfly_rise( pl_w ) ;	/* 22+KK's take-off: twice a frame */
 }
 
 /*==============================================================*/

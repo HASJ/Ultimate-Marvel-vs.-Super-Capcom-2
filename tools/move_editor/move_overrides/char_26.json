@@ -4,6 +4,7 @@
     "Head Press and Somersault Skull Diver are charge moves (hold down, press up with the button).",
     "Somersault Skull Diver jumps at the opponent and dives when a punch is pressed in the air.",
     "Warp (623+punch or kick) has no hitbox and is invulnerable while it lasts; Flight (214+KK) is a non-attack too.",
+    "Unfly (22+KK, ground or air): takes off in half the time of the normal flight, with unfly on; in a flight it only turns unfly on. While it is on, air normals are not counted, in any jump and after a flight cancel. It takes a gauge level every 600 frames; assist calls cost 25% of a level more. 22+KK again ends it, and so do a hit and an empty gauge.",
     "Knee Press Nightmare is two jumping kicks that end in a Psycho Crusher; buttons pressed add hits to the Psycho Crusher.",
     "5MP fires a shot; 5HP steps forward once its hit lands; 5HK hits twice."
   ],
