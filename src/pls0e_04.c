@@ -141,7 +141,7 @@ static void pls0e_04_sparks_set( PLAYER_WORK *ew, PLAYER_WORK *pl_w );
 static void pls0e_04_mash( PLAYER_WORK *ew, PLAYER_WORK *pl_w, PLAYER_WORK *em )
 {
 	pl_char_move( ew ) ;
-	if( em->hit_box_no && em->routine_1 == PL_DAMAGE ){
+	if( ( em->hit_box_no && em->routine_1 == PL_DAMAGE ) || ( em->armor_flag && em->routine_1 != PL_CAUGHT ) ){	/* or a hit his armour took has let him go (pl_damage) */
 		ew->routine_0 = 2 ;
 		ew->disp_flag = 0 ;
 		ew->timer0 = 0 ;

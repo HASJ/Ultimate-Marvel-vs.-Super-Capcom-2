@@ -178,6 +178,8 @@ The changes this mod has made to the rules every character plays by. What one ch
     - [x] The spinning opponent flies head first: the body is turned to the way it moves and follows the path as it bends, up a rise and down a fall (`pl_bounce_turn`, `src/pl_bounce.c`)
       - On the flight to the wall, the fall to the floor and the rise and fall after a ground bounce. The rebound off the wall and the drop from it keep their own upright poses
       - The hit, push and catch boxes are not turned
+- [x] A hit that armour takes ends the reaction a throw left the fighter in: frozen by Iceman's or Magneto's punch throw, bouncing or on the wall, he is let go on that hit, standing, falling or on the floor, with his armour (`pl_damage`, `src/pl_dmg.c`). A snapback there made him invisible for the rest of the round, and a light attack could crash the game
+  - [x] Venom's web (`6HP`) shows him again at once when his armour takes a hit in it (`pls0e_04_mash`, `src/pls0e_04.c`)
 
 ## Wall splat
 

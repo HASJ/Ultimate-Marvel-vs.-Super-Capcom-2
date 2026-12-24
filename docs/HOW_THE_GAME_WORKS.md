@@ -1308,6 +1308,9 @@ change `dm_no` before `dm_tbl` is called:
 - A fighter whose `stun_cnt` has run out gets 3, dizzy, and one with a `snap_partner` gets 12, the snapback
   (`pl_damage`, `src/pl_dmg.c`).
 - A KO makes it 2 (`pl_damage`, `src/pl_dmg.c`).
+- Armour (`armor_flag`) takes the hit after `dm_no` is written and before `dm_tbl` is read. A fighter who is held, or in the
+  reaction a throw left him in, is let go there (`pl_damage`, `src/pl_dmg.c`): the written `dm_no` is not that of the
+  routine he was running.
 - The mod's bounces (`src/pl_bounce.c`) make it 2 for a hit that a row of `bounce_rules` names
   (`pl_bounce_on_damage_pre`). `pl_bounce_on_damage_post` sets the motion after the reaction runs. A rule with
   `need_air` applies only to a fighter in `STANCE_AIR`. Each fighter normally gets one ground rebound per combo.

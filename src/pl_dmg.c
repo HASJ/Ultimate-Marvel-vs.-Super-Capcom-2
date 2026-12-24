@@ -315,6 +315,18 @@ void pl_damage( PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
 		if( dm_w->routine_1 == PL_CAUGHT ){
 			if( dm_w->pos.y > dm_w->ground_y ) pl_jump_ret( dm_w ) ;
 			else pl_stand_ret( dm_w ) ;
+		} else if( dm_w->routine_1 == PL_DAMAGE ){
+			/* in the hit reaction a throw let him go into (Iceman's and Magneto's freeze, a bounce, a wall splat): the
+			   armour takes this hit and that ends here too. dm_data_set has already written this hit's dm_no over the
+			   reaction's, and pl_dm_move would run its routine at the old one's step */
+			pl_bounce_combo_reset( dm_w ) ;	/* a bounce or a wall splat in flight, and its pose */
+			if( dm_w->pl_stance == STANCE_DOWN ) pl_act_set( dm_w, N_DOWN ) ;	/* on the floor already: the knockdown goes on */
+			else if( dm_w->pos.y > dm_w->ground_y ) pl_jump_ret( dm_w ) ;
+			else {
+				dm_w->pos.y = dm_w->ground_y ;	/* a bounce starts below the floor */
+				dm_w->pl_stance = STANCE_STAND ;
+				pl_stand_ret( dm_w ) ;
+			}
 		}
 		goto armor ;
 	} else if( dm_w->armor_timer_flag && !armor_ck( dm_w ) ){
