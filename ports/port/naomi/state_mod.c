@@ -28,6 +28,8 @@ const char state_mod_text[] =
        holds. Both are written by that code alone */
     "mod skip b:select:sel_preview_buf#0\n"
     "mod skip b:select:sel_preview_held#0\n"
+    /* the training stage's dome as it is drawn past the ceiling: copied and moved whole at each drawing */
+    "mod skip b:training_dome:dome_obj#0\n"
 
     /* the mod's gameplay statics, which play decides and the peers must agree on. pds_victims holds a token made from
        a pointer (pl_pds.c): it is equal on both peers only because the checksum makes the pointers alike (same_word).

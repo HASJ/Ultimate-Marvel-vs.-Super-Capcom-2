@@ -266,6 +266,9 @@ screen and sits halfway between them once they're far apart, and `scr_y_normal` 
 higher. That's how a super jump takes the camera up with it. The eye goes up to `EYE_TOP` (`scr_y_limit`, `src/scr.c`),
 past the stage's top (`stage_top`, the screen's top edge with the eye at `EYE_CEILING`, `include/scr.h`), so a move that
 carries a fighter over the ceiling stays on the screen. The ceiling itself still holds flyers and the start of a move.
+The training stage is a dome of grid that ends just over that height, so past `EYE_CEILING` `stage_disp` (`src/disp.c`)
+lifts it with the camera and draws a copy whose rings of cells roll down the wall as the eye climbs
+(`training_dome_get`, `src/dc/training_dome.c`): the grid goes by as it does below, without an end.
 
 ---
 
