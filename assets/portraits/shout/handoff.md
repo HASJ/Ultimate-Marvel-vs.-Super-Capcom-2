@@ -20,11 +20,20 @@ Bead: `mvc2-naomi-dc-gdyy`. The user, 2026-12-24: "do both. for the shouting dra
 - Pins change what the leak clean-up counts as usual for a part, so a border far from the pin can move by a pixel or two. After a round of pins, compare the whole map with the one before, not only the places touched.
 - Where white metal or red meets its outline, a pin of the paint itself (`claw`, `red`), laid out onto the ink, gives a softer edge than a `line` pin: its curve ends in ink by itself.
 
+## The user's decisions, 2026-12-24 (after seeing the 56 paintings and Wolverine)
+
+- Wolverine: "great even". The other 54 go ahead.
+- Mouths: "ok" to the question that recommended a fixed red (one that no palette changes) wherever a fighter's palette has no steady red. Read as: use the fixed red. Wolverine gets it too.
+- The paintings go into the main game now: "yes".
+- "keep the normal drawings for the select screen and the life bar portraits". The normal drawings are the calm paintings.
+- "use the shouting ones for the versus/loading screen and use in battle (hypers, super tag, counter tag, guard counter, etc.)". So also the team hyper's small pictures.
+- Deferred: the life bar portrait follows what the fighter does: the shouting drawing while attacking or called to assist, the calm one otherwise.
+
 ## Checklist
 
 - [x] Tools: the light off (learned from the seven pairs), the paper off, full.mjs and look.py able to read this folder
 - [x] Wolverine, the pilot: first pass and two check passes (20 and 15 faults, all repaired); his pictures are `previews/wolverine-shouting-hyper.png` and `-clean.png`
-- [?] The user looks at the pilot (shown 2026-12-24). Open with it: his mouth is brown, since his palette has no red that stays red in all six colours
+- [x] The user has seen the pilot. His mouth is brown, since his palette has no red that stays red in all six colours
 - [ ] Then the others, one agent a fighter, with the steps and briefs of the pilot's workflow (`shouting-pilot-wf_1274216b-5ee.js`, session d8389d17, folder `workflows/scripts`; the tools' report with the commands and the drawings that need an eye is the first result line of its `journal.jsonl`)
 - [ ] LUTs are 11 to 17 MB each before compression: not in Git yet, commit them once at the end; a tighter `crop` makes them smaller
 - [?] SonSon: only a small sketch without colour exists. Rebuild her from it and the game's picture, or keep her painting in the hyper (ask the user at the end)
@@ -83,3 +92,8 @@ Bead: `mvc2-naomi-dc-gdyy`. The user, 2026-12-24: "do both. for the shouting dra
 - [ ] wolverine_bone
 - [ ] zangief
 - [ ] The drawings take the paintings' place in the hyper
+- [x] The paintings are in main (v0.6.86.40.0), built and installed. V3's copy does not need them (the user, 2026-12-24)
+- [ ] A fixed red for mouths: the map form, full.mjs, look.py, paint_pack and the port
+- [ ] The calm paintings in the life bar portraits, in the player's colours
+- [ ] The shouting drawings on the versus/loading screen, in the player's colours
+- [-] The life bar portrait changes with what the fighter is doing
