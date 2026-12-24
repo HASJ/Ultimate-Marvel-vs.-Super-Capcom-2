@@ -40,15 +40,22 @@ static void shl2d_00_main( PLAYER_WORK *ew );
 int shl2d_00_set( PLAYER_WORK *pl_w )
 {
 	PLAYER_WORK *ew ;
+	Sint32 no = 1 ;
 	int type ;
 
 	if( work_rest_cnt <= 6 ) return 0 ;
+	for( ew = Work_chain_top[CHAIN_SHL] ; ew ; ew = ew->work_next ){
+		if( ew->ef_no != 0x2d00 ) continue ;
+		if( ew->work1 >= no ) no = ew->work1 + 1 ;
+		if( ew->master_w == pl_w ) ew->work2 = 1 ;	/* his earlier eyes still stuck to somebody: the flags in his tlocal are the new ones' now */
+	}
 	for( type = 0 ; type < 6 ; type ++ ){
 		if( ( ew = work_get( 0, CHAIN_SHL, LIST_END ) ) != 0 ){
 			ew->ef_no = 0x2d00 ;
 			ew->type = type ;
 			ew->jmp_addr = shl2d_00_main ;
 			ew->master_w = pl_w ;
+			ew->work1 = no ;
 		}
 	}
 	return type ;
@@ -74,6 +81,8 @@ static void shl2d_00_main( PLAYER_WORK *ew )
 
 static void shl2d_00_acc_set( PLAYER_WORK *ew );
 static void shl2d_00_stick( PLAYER_WORK *ew );
+static void shl2d_00_old_off( PLAYER_WORK *ew );
+static int shl2d_00_em_in( PLAYER_WORK *em_w );
 
 /*==============================================================*/
 static void shl2d_00_init( register PLAYER_WORK *ew, PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw )
@@ -207,10 +216,7 @@ static void shl2d_00_fly( PLAYER_WORK *ew, PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw )
 				ew->timer1 = 8 ;
 				ew->sub_type = 0 ;
 				shl2d_00_stick( ew ) ;
-				if( em_w->team_no || pl_w->team_no ){
-					ew->timer0 = 1 ;
-					ew->timer1 = 1 ;
-				}
+				shl2d_00_old_off( ew ) ;
 			}
 		}
 		return ;
@@ -219,27 +225,34 @@ static void shl2d_00_fly( PLAYER_WORK *ew, PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw )
 }
 
 /*==============================================================*/
-/*			Stuck to the opponent: it follows him until the		*/
-/*			move ends or he is knocked away						*/
+/*			Stuck to the opponent: it follows him wherever he	*/
+/*			goes, and its fuse runs only while he is the point,	*/
+/*			on the screen										*/
 /*==============================================================*/
 static void shl2d_00_keep( PLAYER_WORK *ew, PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw )
 {
 	PLAYER_WORK *em_w = ew->em_w ;
 
 	shl2d_00_stick( ew ) ;
-	if( ew->hit_box_no || !pl_w->vital_new || !em_w->vital_new || pl_w->routine_1 != PL_NORM || vs_sys_work.vs_st == VS_END_WAIT ){
-stop :
+	if( ew->hit_box_no || !pl_w->vital_new || !em_w->vital_new || pl_w->routine_1 != PL_NORM || lw->power_step
+		|| vs_sys_work.vs_st == VS_END_WAIT ){
 		ew->routine_1 = 4 ;
-		lw->orb_flag = -1 ;
+		if( !ew->work2 ) lw->orb_flag = -1 ;
 		pl_char_set2( ew, Char_Effect, 5, ew->cg_type ) ;
 		return ;
 	}
-	if( pl_w->act_st == N_CHANGE ){
-		ew->timer0 = 1 ;
-		ew->timer1 = 1 ;
+	if( em_w->team_no && lw->orb_flag && !ew->work2 ){	/* on a partner it can wait without end: it leaves the set, or he could not use his Stare again */
+		ew->work2 = 1 ;
+		lw->orb_fire_flag &= ~( 1 << ew->type ) ;
 	}
+	ew->disp_flag = shl2d_00_em_in( em_w ) ;
 	ew->col_flag = 1 ;
 	ew->col_no = ew->id ;
+	if( ew->work3 == 2 ) ew->timer0 = 1 ;
+	else if( !ew->disp_flag || em_w->team_no || em_w->act_st == N_CHANGE ){
+		ew->work3 = 1 ;
+		return ;
+	}
 	if( -- ew->timer1 == 0 ){
 		ew->timer1 = ew->timer0 / 8 * 4 ;
 		ew->sub_type = 3 ;
@@ -248,8 +261,7 @@ stop :
 		ew->col_no = ew->id + 1 ;
 		ew->sub_type -- ;
 	}
-	if( pl_w->routine_1 == PL_CAUGHT || lw->power_step ) goto stop ;
-	if( pl_w->routine_1 != PL_CATCH && -- ew->timer0 == 0 ){
+	if( -- ew->timer0 == 0 ){
 		ew->routine_1 ++ ;
 		ew->timer0 = 8 ;
 		ew->atck_no = pl2d_at_stare_2 ;
@@ -273,6 +285,7 @@ static void shl2d_00_atck( PLAYER_WORK *ew, PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw 
 		return ;
 	}
 	shl2d_00_stick( ew ) ;
+	if( ew->work3 ) hit_work_set( ew ) ;	/* it has waited, or a later Stare sets it off: others go off with it and one hit a frame lands, so it tries until it hits */
 }
 
 /*--------------------------------------------------------------*/
@@ -287,7 +300,7 @@ static void shl2d_00_stop( PLAYER_WORK *ew, PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw 
 /*--------------------------------------------------------------*/
 static void shl2d_00_free( PLAYER_WORK *ew, PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw )
 {
-	lw->orb_fire_flag &= ~( 1 << ew->type ) ;
+	if( !ew->work2 ) lw->orb_fire_flag &= ~( 1 << ew->type ) ;
 	Push_work( ew ) ;
 }
 
@@ -342,6 +355,32 @@ static void shl2d_00_stick( PLAYER_WORK *ew )
 	ew->pos.y = em_w->pos.y + y ;
 	ew->prio = *rec ++ ? 7 : 0 ;
 	pl_char_set2( ew, Char_Effect, 4, *rec ) ;
+}
+
+/*==============================================================*/
+/*			The eyes earlier Stares left on the fighter this	*/
+/*			one has just stuck to go off						*/
+/*==============================================================*/
+static void shl2d_00_old_off( PLAYER_WORK *ew )
+{
+	PLAYER_WORK *w ;
+
+	for( w = Work_chain_top[CHAIN_SHL] ; w ; w = w->work_next ){
+		if( w->ef_no == 0x2d00 && w->em_w == ew->em_w && w->routine_0 == 1 && w->routine_1 == 2 && w->work1 < ew->work1 ) w->work3 = 2 ;
+	}
+}
+
+/*==============================================================*/
+/*			Whether the fighter the eye is stuck to can be		*/
+/*			seen: not a partner who is out, one still hidden on	*/
+/*			his way in, or a point a snapback has sent past the	*/
+/*			screen's edge										*/
+/*==============================================================*/
+static int shl2d_00_em_in( PLAYER_WORK *em_w )
+{
+	if( !em_w->be_flag ) return 0 ;
+	if( em_w->disp_flag ) return 1 ;
+	return em_w->act_st != N_CHANGE && !( em_w->routine_1 == PL_DAMAGE && em_w->dm_no == 12 ) ;
 }
 
 /*==============================================================*/

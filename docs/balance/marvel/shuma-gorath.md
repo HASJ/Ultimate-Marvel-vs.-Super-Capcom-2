@@ -25,9 +25,18 @@
   - Widened launcher hit boxes 27, 28 and 151 (`data/hit_2d.c`) to fill the gap and make it connect more reliably as a launcher.
 - Mystic Stare
   - [x] Stuck eye bomb detonation timer decreased from `480` (`0x1e0`) to `120` frames (`shl2d_00_fly`, `src/shl2d_00.c`).
+  - [x] Stuck eyes keep their fuse when Shuma leaves: a tag, a DHC or a Variable Counter no longer sets them off (the user, 2026-12-17; `shl2d_00_keep`, `src/shl2d_00.c`)
+  - [x] The assist's eyes keep the same fuse: they no longer explode when they stick (the user, 2026-12-17; `shl2d_00_fly`, `src/shl2d_00.c`)
+  - [x] Eyes on an opposing assist do not explode either. They stay on that character when it leaves, and are not drawn while it is off the screen (the user, 2026-12-21; `shl2d_00_em_in`, `src/shl2d_00.c`)
+    - The fuse runs only while the character is the point. It waits while it is an assist, off the screen or on its way in from a tag, and goes on from where it was
+    - Another Stare that hits the character sets the old eyes off, and the new ones stick (`shl2d_00_old_off`)
+    - Eyes that go off together hit one after another, one a frame, each for its own damage (`shl2d_00_atck`)
+    - Shuma can use the Stare again while his eyes wait on a partner. With eyes his last Stare put on the point he still has to wait, as before, unless he has come in as the point since, by a tag, a DHC or any other way: then he can use it at once, and the new eyes set the old ones off
+    - A hit on Shuma, his KO, the character's KO or the end of the round takes them off without an explosion
   - `[4]6LP+HP` makes the projectiles travel fullscreen
   - Eyes' explosion is unblockable
-  - Eyes disappear if Shuma blocks anything
+  - [?] Eyes disappear if Shuma blocks anything
+    - Not so in the game today: stuck eyes stay on when he guards and keep their fuse; it is a hit on him that takes them off (`shl2d_00_keep`, `src/shl2d_00.c`). To ask the user: a change still to make, or a line to drop
   - Eyes' explosion causes a soft knockdown
   - Eyes' explosion lifts the enemy from the ground
     - If the enemy is lifted from the ground this way, they are in a hard knockdown state
