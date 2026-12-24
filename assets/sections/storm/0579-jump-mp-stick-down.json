@@ -25,9 +25,9 @@
         ["hair-streak", "55-57,34 56-57,35 57,36"],
         ["hair-streak", "54,37"],
         ["hair-lengths", "40,45 40,46 40,47 40,48"],
-        ["cape-lining", "41,48"]
+        ["arm-lining", "41,48"]
       ],
-      "steady": "468",
+      "steady": "468 580",
       "fix": [
         ["cape-trim", "17-18,68 40,49"],
         ["cape-lining", "38,51"],

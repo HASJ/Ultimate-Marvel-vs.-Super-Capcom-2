@@ -126,7 +126,9 @@
         ["shoulder-pads", "25,34"],
         ["shoulder-pads", "25-26,35"],
         ["shoulder-pads", "25-26,36"],
-        ["shoulder-pads", "26-27,37"]
+        ["shoulder-pads", "26-27,37"],
+        ["cape-lining", "69-72,39"],
+        ["shoulder-pads", "25,26 25,27"]
       ]
     },
     "495": {
@@ -336,7 +338,10 @@
         ["hair-lengths", "50-53,22"],
         ["hair-lengths", "51-53,23"],
         ["hair-streak", "39,21"],
-        ["hair-lengths", "54,23 48-49,19"]
+        ["hair-lengths", "54,23 48-49,19"],
+        ["cape-lining", "72-74,47"],
+        ["hair-tips", "61-63,28"],
+        ["hair-streak", "65-66,26 62-65,27"]
       ]
     }
   }
