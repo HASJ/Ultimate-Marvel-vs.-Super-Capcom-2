@@ -67,7 +67,8 @@ typedef struct {
     const RD_TEXTURE* tex;
     uint16_t palette;       /* the first entry the texels index */
     uint8_t hires;          /* the port's own art, its texels finer than the game's pixels: a back end that draws larger
-                               reads it bilinear where it falls, with none of the pixel art's filters */
+                               reads it bilinear where it falls, with none of the pixel art's filters; 2: and its shape is
+                               not put on the game's pixels either */
 } RD_STATE;
 
 /* the palette drawn with: the game's own RD_PALETTE_GAME colours, then the port's; the PSP and the 3DS have only the
@@ -200,6 +201,21 @@ static inline int rd_flat_side(const RD_FLAT* p, const RD_FLAT* q) {
     }
     return front == 4 ? 1 : behind == 4 ? -1 : 0;
 }
+
+#if !defined(__PSP__) && !defined(__3DS__)
+/* The port's own large pictures, which would hold up the frame that first draws them: set before a frame, a back end
+   with textures of its own (rd_gpu.c, rd_gl1.c) takes them ahead, about RD_AHEAD_BYTES a frame, and keeps them while
+   they are here. 16 bits a texel, drawn bilinear and clamped. A NULL is skipped */
+#define RD_AHEAD 16
+#define RD_AHEAD_BYTES (1u << 20)
+extern const RD_TEXTURE* rd_ahead[RD_AHEAD];
+
+/* the rows of level k in one part of it, half of that many bytes at 32 bits a texel */
+static inline int rd_ahead_rows(const RD_TEXTURE* t, int k) {
+    int w = t->width >> k, n = (int)(RD_AHEAD_BYTES / 8) / (w < 1 ? 1 : w);
+    return n < 1 ? 1 : n;
+}
+#endif
 
 #ifdef __PSP__
 /* psp_render.c: the frame's 1/w range and flat 1/w values, taken as its triangles are added */

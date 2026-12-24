@@ -145,6 +145,12 @@ The fighters' palette sections (`port/nl/nl_section.c`; the files' format is in 
 end-to-end test of their own, `ports/tools/sections_test.ps1`: scripted fights on the three renderers, their shots
 compared pixel by pixel. It needs an installed build and Node.js, and writes `ports/build/sections_test/report.txt`.
 
+The hyper cut-in, the tag freeze and the team hyper show the fighters' paintings (`port/nl/nl_painting.c`). The build packs
+the colour maps (`assets/portraits/maps/v2`), the frames and the glow (`assets/portraits/cutin`) into `build/paintings`,
+again only when they change, and the install puts them in the prefix's `paintings` folder (about 27 MB). The PSP, the 3DS
+and the MiSTer show the game's own pictures. `ports/tools/paintings_test.ps1` is their end-to-end test: it needs an
+installed build and Node.js, and writes `ports/build/paintings_test/report.txt`.
+
 The SDL builds' own screens (the controls screen, the training HUD and notes, the name boxes, the playback list and the
 netplay menu) draw text in any language. ASCII is the 5 by 7 font; every other character is GNU Unifont 18.0.01's
 (`port/font`, under the SIL Open Font License 1.1). `gen_unifont` builds the table using GNU

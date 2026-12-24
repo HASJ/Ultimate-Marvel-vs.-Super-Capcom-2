@@ -22,6 +22,7 @@
 #include "naomi_host.h"
 #include "diag.h"
 #include "../nl/nl_port.h"
+#include "../nl/nl_painting.h"
 #include "../nl/nl_section.h"
 #include "snd.h"
 #include "naomi_input.h"
@@ -2139,6 +2140,7 @@ static int open_window(void) {
     training_displays_set_persist(keep_settings || host_env_str("MVC2_TRAINING_PERSIST") != NULL);
     training_displays_init();
     nl_section_folder(host_exe_path("sections"));
+    nl_painting_folder(host_exe_path("paintings"));
     training_movelist_init();
     training_dummy_set_persist(keep_settings || host_env_str("MVC2_TRAINING_PERSIST") != NULL);
     training_dummy_init();

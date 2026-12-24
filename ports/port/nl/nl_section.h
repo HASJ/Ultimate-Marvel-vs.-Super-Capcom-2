@@ -46,6 +46,10 @@ void* nl_section_room(void);    /* where the game may unpack a cell for it: any 
 /* 1 when that fighter has a section file */
 int nl_section_has(int id);
 
+/* the section colours a fighter's colour (0 to 5) has of its own: block[n] and edited[n] set for the number n that the
+   sprites' and the paintings' pixels have. The others are their parents', and stay as they are */
+void nl_section_edits(int id, int colour, uint16_t block[NL_SECTION_BLOCK], uint8_t edited[NL_SECTION_BLOCK]);
+
 /* nl_tex.c: the places' blocks worked out from the game's palette, and whether they must be though it is the same */
 int nl_section_changed(void);
 void nl_section_blocks(const uint16_t* pal, uint32_t (*argb)(uint16_t c), uint32_t* out);

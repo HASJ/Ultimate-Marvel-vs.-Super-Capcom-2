@@ -19,6 +19,7 @@
 #include "host_cache.h"
 #include "../env/host_env.h"
 #include "naomi_host.h"
+#include "nl_painting.h"
 #include "nl_port.h"
 #include "prof.h"
 
@@ -1087,6 +1088,19 @@ static void draw(const int* obj, const float* model, const float* toscreen, floa
         }
         cache_start(prim);
         pvr_state(&g.state, pcw, isp, tsp, tcw, group_texture(pcw, tcw, texno));
+#ifdef NL_PAINTINGS
+        if (nl_painting_index >= 0 && g.state.tex != NULL) {
+            /* the picture's place, look and shape, with the port's art on it (nl_painting.h); a team picture's border is
+               drawn as finely, or its edge would not meet the art's */
+            g.state.hires = 2;
+            if ((int)(tcw & 0x1FFFFF) == nl_painting_index) {
+                g.state.tex = nl_painting_texture;
+                g.state.bilinear = 1;
+                g.state.uv_mode = 3;
+                g.state.mip_d = 0;
+            }
+        }
+#endif
         if (obj_log) {
             host_log("  group pcw %08X isp %08X tsp %08X tcw %08X tex %d mode %d", pcw, isp, tsp, tcw, texno, mode);
         }
