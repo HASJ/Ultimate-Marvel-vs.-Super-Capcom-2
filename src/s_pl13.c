@@ -1438,7 +1438,7 @@ static void schwarz_next( PLAYER_WORK *pl_w )
 
 	if( pl_w->timer1 < 2 ){
 	spd = schwarz_spd ;
-	pl_w->id = no = pl_w->pl_new_lvbt >> 10 ;
+	pl_w->id = no = ( pl_w->pl_new_lvbt & KEY_LEVER ) >> 10 ;
 	spd += no * 7 ;
 	if( spd[4] ){
 	pl_w->routine_2 ++ ;
@@ -2031,7 +2031,7 @@ static void flammeile_next( PLAYER_WORK *pl_w )
 
 	if( pl_w->timer1 < 4 ){
 		spd = flammeile_spd ;
-		no = pl_w->pl_new_lvbt >> 10 ;
+		no = ( pl_w->pl_new_lvbt & KEY_LEVER ) >> 10 ;
 		pl_w->id = no ;
 		pl_w->sub_type = pl_w->id ;
 		spd += no * 7 ;
