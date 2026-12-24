@@ -21,7 +21,7 @@
 - Defaults from the spec: limit 5 minutes for a test that sets none; `tools-full` 15 minutes; probe 25 seconds; stop at 3 times the expected processor time; hung after 60 s without processor time; queue above 10 seconds; expected time is the middle of the last three runs; traces for the newest 3 records of a part; store at most 5 GB.
 - **Unknown means rerun.** Where the program cannot tell, a result does not stand.
 - Exit codes of `mvc2_test`: 0 pass, 1 the test failed, 2 usage error, 3 refused, 4 could not run (no result).
-- Work in a worktree of its own (`feat/one-way-to-test`), not in the shared main checkout. The PC is reserved while the user's focus order stands: no build before it is lifted.
+- Work in a worktree of its own (`feat/one-way-to-test`), not in the shared main checkout. Builds run behind Ultron's jobs with `HEAVY_PRIO=20` (the user, 2026-12-24).
 
 ## Decisions this plan adds to the spec
 
@@ -77,7 +77,7 @@
   `bool code_hash_file(const char *path_utf8, CodeHashKind kind, char hex[65]);`
   `CodeHashKind code_hash_kind_of(const char *path);` (`.c .h .cpp .hpp .inc` are code, everything else exact)
 
-- [ ] **Step 1: Write the test program with its first section, `hash`.** Take the shape of `cmd/test_env_list.c` (`--report FILE`, `check()`, the two report sections). Arguments name sections to run; none runs all. The assertions, on files it writes itself:
+- [x] **Step 1: Write the test program with its first section, `hash`.** Take the shape of `cmd/test_env_list.c` (`--report FILE`, `check()`, the two report sections). Arguments name sections to run; none runs all. The assertions, on files it writes itself:
 
 ```c
 same("int a; /* x */\n", "int a;   /* y, longer */\n");
@@ -91,10 +91,10 @@ differ("a = b+ +c;\n", "a = b++c;\n");                                    /* a b
 differ("#define A 1\nint b;\n", "#define A 1 int b;\n");                  /* a line end after a # line counts */
 ```
 
-- [ ] **Step 2: Build and run it: `tools/c/build/test_mvc2_test.exe hash`.** Expected: the build fails, `code_hash.h` is missing.
-- [ ] **Step 3: Implement the module.** One pass over the bytes with the states code, string, character, line comment, block comment. A comment becomes one blank; a run of blanks or line ends becomes one blank, but a line end that closes a preprocessor line stays; a backslash before a line end joins the lines; bytes in strings and characters are kept as they are. Hash the result. An unreadable file returns false.
-- [ ] **Step 4: Run again.** Expected: `overall: PASS`, exit 0.
-- [ ] **Step 5: Add `code_hash.c` to the host tools' sources, write the module's page and README row, commit** (`feat: a file's hash can leave out comments and blanks`).
+- [-] **Step 2: Build and run it: `tools/c/build/test_mvc2_test.exe hash`.** Expected: the build fails, `code_hash.h` is missing. (Not run: test and module were written together while builds were on hold.)
+- [x] **Step 3: Implement the module.** One pass over the bytes with the states code, string, character, line comment, block comment. A comment becomes one blank; a run of blanks or line ends becomes one blank, but the line ends before and after a preprocessor line stay; a backslash before a line end joins the lines; bytes in strings and characters are kept as they are. Hash the result. A text it cannot be sure of (an unclosed string, a raw string, a name such as `__LINE__` or `assert`; the list is in `code_hash.c`) is hashed byte for byte. An unreadable file returns false.
+- [x] **Step 4: Run again.** Expected: `overall: PASS`, exit 0.
+- [x] **Step 5: Add `code_hash.c` to the host tools' sources, write the module's page and README row, commit** (`feat: a file's hash can leave out comments and blanks`).
 
 ### Task 2: Every build says what it was made from
 
@@ -121,7 +121,7 @@ void build_inputs_free(BuildInputs *in);
   - a header edited before a build, with a generator that leaves its unchanged output alone, is **not** `U` after that build;
   - a file cut off before its `E` line is refused by `build_inputs_read`.
 - [ ] **Step 2: Run `test_mvc2_test.exe build`.** Expected: FAIL to build, `build_inputs.h` is missing.
-- [ ] **Step 3: Implement.** Walk back from `output` over the edges of `build.ninja`; add for each object its record in `.ninja_deps` (format version 4), read directly, never with `ninja -t deps`, which may rewrite the file during a build. Add the inputs of the edge that regenerates `build.ninja`. Keep files under the repository; leave out `VERSION`, the generated files that only carry it (`gen/mod_version.c`, `mvc2dc.rc`), and everything under the build folder, whose own inputs the walk reaches. `options` is the hash of the compiler's version line and of the flags, defines and link flags of every edge walked, with the repository and build paths replaced by `<root>` and `<build>`. Mark a file `U` when its last write is later than the time `.ninja_log` holds for an edge that read it (for a compile, when it started). The time of the output file itself is no measure: `fmac.py` and `game_id.py` leave an unchanged output alone, so it stays older than its inputs. Leave out `ports/build-deps`, which worktrees borrow from the main checkout: SDL counts as the installed DLL (Task 4).
+- [ ] **Step 3: Implement.** Walk back from `output` over the edges of `build.ninja`; add for each object its record in `.ninja_deps` (format version 4), read directly, never with `ninja -t deps`, which may rewrite the file during a build. Add the inputs of the edge that regenerates `build.ninja`. Keep files under the repository; leave out `VERSION`, the generated files that only carry it (`gen/mod_version.c`, `mvc2dc.rc`), and everything under the build folder, whose own inputs the walk reaches. `options` is the hash of the compiler's version line and of the flags, defines and link flags of every edge walked, with the repository and build paths replaced by `<root>` and `<build>`. Mark a file `U` when its last write is later than the time `.ninja_log` holds for an edge that read it (for a compile, when it started). The time of the output file itself is no measure: `fmac.py` and `game_id.py` leave an unchanged output alone, so it stays older than its inputs. The host program adds `lib/sha256.c` and its hash library itself, as `gen_patch_api` does. Leave out `ports/build-deps`, which worktrees borrow from the main checkout: SDL counts as the installed DLL (Task 4).
 - [ ] **Step 4: Run again.** Expected: PASS.
 - [ ] **Step 5: Attach it.** In the port: a target `mvc2_build_inputs`, `ALL`, always run, depending on `mvc2dc`, that calls the host program and writes `ports/build/build_inputs.txt`; the install copies it beside `mvc2dc.exe` after the program itself. The host generators' own sources are inputs too. In `tools/c`: the same target after all programs, writing `<build>/build_inputs/<program>.txt` for each, `tools_c_tests`, `move_editor_tests` and `measure_cli_fixture` included. The module names in the `.tsv` files are read at configure time, so add those files to `CMAKE_CONFIGURE_DEPENDS`.
 - [ ] **Step 6: Prove it on the real build** (queue): build twice; the second writes nothing. Expected in `ports/build/build_inputs.txt`: `src/pl_main.c` (which the build compiles from a rewritten copy), `include/pl_work.h`, `ports/port/data/fmac_dc.tsv`; not `VERSION`; no `U` line. Record how long the step takes; above 3 s, keep hashes by path, size and time in the build folder.
