@@ -328,7 +328,7 @@ Each cause below is in shared code and explains several character glitches. IDs 
 
 ### SYS-SC2 Holds and shots that outlive their owner
 - Code: `change_hyper` (`pl_team.c:477-523`), `pl_change_out` (`pl_sub.c:457-489`), `pls0e_04_mash` (`pls0e_04.c:140-172`), `shl36_00_head_grow` (`shl36_00.c:203-243`), `shl14_02_master_ck` (`shl14_02.c:~512-522`); no one clears `catch_w`.
-- Explains: `0e-G1` (web into Memory), `0e-G5` (web into Ragnarok), `0e-G6` and `30-G1` (the coil after the web; fixed, F10), `1f-G1`, `0e-G7`, `30-G3` (DHC out of the coil's hold), Captain America's Final Justice hang, Thanos's Powerball, SonSon's POW freeze, `17-G1` (timelock, plausible, not proven).
+- Explains: `0e-G1` (web into Memory), `0e-G5` (web into Ragnarok), `0e-G6` and `30-G1` (the coil after the web; fixed, F10), `1f-G1`, `0e-G7`, `30-G3` (DHC out of the coil's hold), Captain America's Final Justice hang, Thanos's Powerball, SonSon's POW freeze. `17-G1` is not one of them: the grenade read its victim through Cable's `catch_w` (fixed, F9).
 - One fix: `pl_owner_release( pl_w )` before `catch_ko_ck` in `change_hyper` and in `pl_change_out`: release all victims whose `catch_w == pl_w` and end the leaver's hold effects and parked grow-state shots. See SYS-G3.
 
 ### SYS-SC3 `catch_ko_ck` releases only some catch types

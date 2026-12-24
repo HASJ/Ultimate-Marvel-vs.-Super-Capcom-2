@@ -28,6 +28,7 @@ The mod's balance notes: one file for the battle system and one for each charact
   - [SonSon](capcom/sonson.md)
   - [Strider Hiryu](capcom/strider-hiryu.md)
 - Marvel
+  - [Cable](marvel/cable.md)
   - [Doctor Doom](marvel/doctor-doom.md)
   - [Gambit](marvel/gambit.md)
   - [Juggernaut](marvel/juggernaut.md)
