@@ -442,7 +442,10 @@ standing, in order: a super jump, a dash, the down-forward attack, a normal atta
 walk. Two of the rules behind them:
 
 - **Guard.** `pl_guard_req_ck` starts a guard only when the stick is held away from the opponent *and* the opponent has
-  an attack out. Holding back with nothing coming is just walking back. In the air `pl_air_guard_req_ck` asks the same,
+  an attack out. Holding back with nothing coming is just walking back. An attack is out while the row that a fighter
+  or shot of the other side is on carries `ATK` (`em_atck_out_ck`, `src/pl_act.c`), so an attack whose startup rows
+  lack it gives no warning. Throws lack it on purpose: a fighter in guard cannot be caught (`catch_ck`, `src/hit.c`).
+  In the air `pl_air_guard_req_ck` asks the same,
   plus `jump_guard_ck` (`src/pl_act.c`), which now always says yes: the original refused an air guard after the
   jump's air attack or air special, and once per jump (`air_guard_cnt`, gone since `cbfa5ad6`).
   "Away" is by position, not by facing. In the air the same x counts as the right side, for the start and for the hold
@@ -897,7 +900,8 @@ The columns that matter most:
 
 - `ctr`: how many frames this line stays up, showing sprite `spr`. `se` is a voice or sound effect to play with it.
 - `box`: the row of the character's box table for this frame (next section).
-- `atck`: whether the move is still in its attacking part. Chains, cancels and the computer all look at this.
+- `atck`: whether the move is still in its attacking part. Chains, cancels, the computer and the defender's
+  guard all look at this.
 - `type`: a signal to the move's code. It means whatever the move wants it to mean.
 
 There's no table of start-up, active and recovery frames anywhere. Read the `ctr` and `box` columns together: 3 frames
