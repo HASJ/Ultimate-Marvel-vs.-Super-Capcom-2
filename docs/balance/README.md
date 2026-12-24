@@ -30,6 +30,7 @@ The mod's balance notes: one file for the battle system and one for each charact
   - [Zangief](capcom/zangief.md)
 - Marvel
   - [Cable](marvel/cable.md)
+  - [Cyclops](marvel/cyclops.md)
   - [Doctor Doom](marvel/doctor-doom.md)
   - [Gambit](marvel/gambit.md)
   - [Juggernaut](marvel/juggernaut.md)
