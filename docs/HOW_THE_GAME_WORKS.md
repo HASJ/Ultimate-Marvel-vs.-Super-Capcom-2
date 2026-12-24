@@ -788,6 +788,8 @@ moved, `team_change_ck` (`src/pl_team.c`) carries out the requests:
   its spark is gold (`src/pl_tag.c`).
 - **Variable counter.** While guarding: back, down-back, down and an assist button, for one gauge level
   (`pl_vcounter_ck`). The partner appears and runs slot 19.
+  It is refused while that partner may not come in (`vital_red_wait`: after a snapback, a double assist call or an
+  active tag); a dead partner's button asks for the other one.
 - **Team hyper combo.** Both assist buttons together (`pl_v_combi_ck`). It takes as many partners as there are gauge
   levels, one level each, and each one runs slot 17.
 - **Delayed hyper combo.** During a hyper combo, the next partner's slot 13 is asked whether the controls match one of

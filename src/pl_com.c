@@ -1039,13 +1039,12 @@ Uint8 pl_assist_ck( PLAYER_WORK *pl_w )
 static Uint16 com_vcounter[] = { 3, COM_GROUND | COM_CUT, 0x007d, 0, KEY_BACK, KEY_DOWN | KEY_BACK, KEY_DOWN, KEY_ASSIST } ;
 
 /*==============================================================*/
-static int vcounter_ck( PLAYER_WORK *pl_w, int no )
+static int vcounter_ck( PLAYER_WORK *pl_w )
 {
 	Uint8 tm ;
 
 	if( pl_w->act_st != N_GUARD ) return 0 ;
 	if( vs_sys_work.vs_st >= VS_END_WAIT ) return 0 ;
-	if( vs_sys_work.team_w[pl_w->pl_no][no]->vital_red_wait ) return 0 ;
 	if( vs_sys_work.be_cnt[pl_w->pl_no] != 1 ) return 0 ;
 	if( !com_nml_ck( pl_w, com_vcounter, &pl_w->vcounter_w ) ) return 0 ;
 	if( !*pl_w->gauge_level ) return 0 ;
@@ -1055,9 +1054,9 @@ static int vcounter_ck( PLAYER_WORK *pl_w, int no )
 	else tm = 2 ;
 	if( !vs_sys_work.team_w[pl_w->pl_no][tm]->vital_new ){
 		tm ^= 3 ;
-		if( vs_sys_work.team_w[pl_w->pl_no][tm]->vital_red_wait ) return 0 ;
 		if( !vs_sys_work.team_w[pl_w->pl_no][tm]->vital_new ) return 0 ;
 	}
+	if( vs_sys_work.team_w[pl_w->pl_no][tm]->vital_red_wait ) return 0 ;	/* the partner who comes in, not always the first */
 	pl_w->hit_stop = 0 ;
 	pl_w->partner_no = tm ;
 	pl_w->change_type = 4 ;
@@ -1071,7 +1070,7 @@ static int vcounter_ck( PLAYER_WORK *pl_w, int no )
 /****************************************************************/
 Uint8 pl_vcounter_ck( PLAYER_WORK *pl_w )
 {
-	if( vcounter_ck( pl_w, 1 ) ) return 1 ;
+	if( vcounter_ck( pl_w ) ) return 1 ;
 	return 0 ;
 }
 

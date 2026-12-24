@@ -55,6 +55,7 @@ The changes this mod has made to the rules every character plays by. What one ch
   - It pushes every opposing fighter on screen, the point and its assists, away from the defender, twice as far as a pushblock: about 707 units on the ground and 270 in the air, over the pushblock's 28 frames
   - The screen's edge still stops a fighter: a cornered defender's Red Pushblock drives the point to the far edge, about 570 units away
   - Its guard wave is red
+- [x] The variable counter is refused when the partner it asks for may not come in yet (after a snapback, a double assist call or an active tag), and works when only the other partner waits. It looked at the first partner alone: asking for a waiting second partner took the point off the screen with nobody coming in (`vcounter_ck`, `src/pl_com.c`)
 
 ## Assists
 
