@@ -98,7 +98,7 @@ Each group is one change, or a few changes in one place, and closes every item l
 - [ ] **F15. SonSon's POW fruit re-hits when it strikes an object** (100+ hits against the Servbot team hyper): [14-G3](characters/14-sonson.md), [3a-G2](characters/3a-servbot.md). Bead 0cra.16, issue #450.
 - [ ] **F16. Gambit's Royal Flush loop count can go stale** when its effect cannot be made (the "999 hit" glitch with the Servbot team hyper, cause low): [3a-G1](characters/3a-servbot.md); [28-G2](characters/28-gambit.md) is the same glitch. Bead 0cra.17, issue #449.
 - [ ] **F17. Zangief falls below the floor** when the last grab of his Final or Ultimate Atomic Buster misses: [01-G2](characters/01-zangief.md). Bead 0cra.18, issue #448.
-- [ ] **F18. Anakaris's curse clears PDS**, so the curse loop is endless: [04-I1](characters/04-anakaris.md). Bead 0cra.19, issue #447.
+- [x] **F18. Anakaris's curse clears PDS**, so the curse loop is endless: [04-I1](characters/04-anakaris.md). Bead 0cra.19, issue #447.
 - [ ] **F19. Cyclops's Super Optic Blast aims one step lower from the right side**: [06-G1](characters/06-cyclops.md). Bead 0cra.20, issue #446.
 - [ ] **F20. A grab hyper after an assist's hit takes one hit only** (Rogue's Good Night Sugar and 21 other moves that use `pl_sp_catch_ck`): [0a-G2](characters/0a-rogue.md). Bead 0cra.21, issue #445.
 - [x] **F21. Dan's Premium Sign hits are marked as hyper combo hits**: [23-G1](characters/23-dan.md). Kept as it is (the user, 2026-12-16): no fix. Bead 0cra.22, issue #444, closed.

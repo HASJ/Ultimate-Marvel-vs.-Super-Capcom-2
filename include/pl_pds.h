@@ -62,7 +62,7 @@ extern void pl_pds_ctx_player( const PLAYER_WORK *pl_w );
 extern void pl_pds_ctx_work( const PLAYER_WORK *work );
 extern void pl_pds_ctx_clear( void );
 extern void pl_pds_work_alloc( const PLAYER_WORK *work );
-extern void pl_pds_combo_reset( PLAYER_WORK *dm_w );
+extern void pl_pds_combo_reset( PLAYER_WORK *dm_w, int keep_uses );
 extern void pl_pds_move_start( PLAYER_WORK *at_w );
 extern void pl_pds_on_hit( PLAYER_WORK *dm_w, PLAYER_WORK *at_w, const HIT_DATA *hd );
 extern Float pl_pds_dmg( PLAYER_WORK *dm_w, Float dmg );

@@ -235,7 +235,7 @@ The changes this mod has made to the rules every character plays by. What one ch
 ## PDS: property deterioration
 
 - [x] PDS, the property deterioration system, against infinites and loops: a move used again in one combo deals less and loses its properties, the strongest first (`src/pl_pds.c`)
-  - [x] Counted once per use of a move, not per hit, on the fighter taking the combo. The count clears when the combo ends. Versions of a move can share one count. A hyper combo's hits are never counted (`pl_pds_on_hit`)
+  - [x] Counted once per use of a move, not per hit, on the fighter taking the combo. The count clears when the combo ends, but not at the landing of a doll of Anakaris's curse, which ends the combo and keeps the count and the spent bounces until the doll form ends (`pl_mod_combo_reset`, `src/pl_mod.c`). Versions of a move can share one count. A hyper combo's hits are never counted (`pl_pds_on_hit`)
   - [x] Each repeat deals 80% of the use before: 100, 80, 64, 51... after every other damage rate, at least 1 (`PDS_DMG_PCT`, `pl_pds_dmg`)
   - [x] Past its free uses, each use loses the strongest property the hit still has (`pds_strip_set`, `src/pl_bounce.c`):
     1. Its ground or wall bounce

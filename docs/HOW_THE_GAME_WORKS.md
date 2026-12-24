@@ -1188,8 +1188,10 @@ count. The table ships empty, so nothing is counted yet. `pl_damage` calls `pl_p
 guarded, before the damage and the reaction:
 
 - The count is kept on the fighter taking the combo, like `dm_hit_cnt`, but not in `PLAYER_WORK`: the table
-  `pds_victims` of `src/pl_pds.c` has six slots for each of the six works, and `combo_reset` clears it (through
-  `pl_pds_combo_reset`). A use counts once per move, not once per hit: each slot keeps the action number (`pds_act_seq`
+  `pds_victims` of `src/pl_pds.c` has 32 slots (`PDS_SLOTS`, `include/pl_pds.h`) for each of the six works, and
+  `combo_reset` clears it (through `pl_pds_combo_reset`), except when a fighter cursed by Anakaris lands as a doll:
+  that ends the combo and keeps the uses until the doll form ends (`pl_mod_combo_reset`, `src/pl_mod.c`). A use counts
+  once per move, not once per hit: each slot keeps the action number (`pds_act_seq`
   of the attacking fighter, or of the fighter that threw the shot) that last counted it, and `act_st_set` (through
   `pl_pds_move_start`) steps that number when the fighter starts a new action. A hit row with `A_HYPER` is never
   counted.
@@ -1364,7 +1366,8 @@ change `dm_no` before `dm_tbl` is called:
   (`Char_Damage` 29, which has pose 28's boxes and timing in every character): the turn brings the head down on a
   fall. The rebound off the wall (pose 17), the drop from it and a later wall hit's fall (pose 22) are upright.
 - In training, `WB` counts wall contacts up to two. A launch that lands before reaching the wall or gets interrupted
-  before contact spends neither wall contact. `combo_reset` clears both the ground-bounce flag and the wall count.
+  before contact spends neither wall contact. `combo_reset` clears both the ground-bounce flag and the wall count,
+  except at the landing of Anakaris's doll (`pl_mod_combo_reset`).
   Snapbacks, dizzies, holds and the sandbag reaction are excluded (`bounce_hijack_ng`).
 - The wall splat (the mod, `src/pl_bounce.c`) takes the flying screen's place at a stage end. `pl_damage` calls
   `pl_wall_splat_on_damage` right after `dm_fly_screen_clr`, so it sees only a hit that is about to start the flying
@@ -1659,7 +1662,8 @@ table or a static in `pl_mod.c` would move all the data after it. Capcom's funct
 - `pl_work_clear` (game start) calls `pl_mod_match_reset`: the counter tag's statics.
 - `pl_work_set` (each of the six works, at a round start and a training restart) calls `pl_mod_fighter_init`.
 - `combo_reset` calls `pl_mod_combo_reset` on the fighter whose combo ends, before its early returns: the reverse
-  beat's penalty, the spent bounces and the PDS counts. What `combo_reset` does to the attacking side stays in it.
+  beat's penalty, the spent bounces and the PDS counts (the last two stay while the fighter is still a doll of
+  Anakaris's curse). What `combo_reset` does to the attacking side stays in it.
 - `act_st_set` calls `pl_mod_move_start` once `act_st` and `old_act_st` are set: PDS's use counter, the wall
   splat's move counter and, when a string of normals ends, `nml_used` and `rb_cmd`. The `dash_slide` clear of
   `pl_act_set` stays where it is: it has to run before `act_jmp[act]`.

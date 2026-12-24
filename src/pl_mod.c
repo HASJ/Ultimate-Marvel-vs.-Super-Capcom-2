@@ -47,9 +47,13 @@ void pl_mod_fighter_init( PLAYER_WORK *pl_w )
 /****************************************************************/
 void pl_mod_combo_reset( PLAYER_WORK *pl_w )
 {
+	/* a fighter still under Anakaris's curse (reaction 20; timer0 is what is left of the doll, dm_curse_move): its landing
+	   ends the combo for the counter, the scaling and the stun, but not for the rules against loops */
+	int doll = pl_w->routine_1 == PL_DAMAGE && pl_w->dm_no == 20 && pl_w->timer0 > 0 ;
+
 	pl_w->rb_pen = 0 ;	/* the reverse beat's penalty lasts the combo on pl_w */
-	pl_bounce_combo_reset( pl_w ) ;
-	pl_pds_combo_reset( pl_w ) ;
+	if( !doll ) pl_bounce_combo_reset( pl_w ) ;
+	pl_pds_combo_reset( pl_w, doll ) ;
 }
 
 /****************************************************************/

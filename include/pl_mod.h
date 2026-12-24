@@ -8,10 +8,11 @@
    What is reset, where it lives, and the function that resets it (and from which Capcom function):
 
    - bounce_state[6] (src/pl_bounce.c): pl_bounce_reset_all, from pl_mod_round_reset (vs_round_init); the spent
-     bounces of a combo by pl_bounce_combo_reset, from pl_mod_combo_reset (combo_reset).
+     bounces of a combo by pl_bounce_combo_reset, from pl_mod_combo_reset (combo_reset), but not at the landing of
+     Anakaris's doll.
    - pds_victims, pds_tech, pds_act_seq, pds_pool_owner, pds_pool_seq, pds_pool_sp and the pds_ctx_ statics
      (src/pl_pds.c): pl_pds_reset_all, from pl_mod_round_reset; a victim's slots and tech state by
-     pl_pds_combo_reset, from pl_mod_combo_reset; pds_act_seq steps by pl_pds_move_start, from pl_mod_move_start
+     pl_pds_combo_reset, from pl_mod_combo_reset (the slots stay at the landing of Anakaris's doll); pds_act_seq steps by pl_pds_move_start, from pl_mod_move_start
      (act_st_set). env_test and the other env_ statics are caches of the environment, never reset.
    - The counter tag's statics (src/pl_tag.c): counter_tag_req, counter_tag_pos_req, counter_tag_used,
      counter_tag_out_pending, counter_tag_in_pos, counter_tag_from_left, counter_tag_left, counter_tag_freeze,

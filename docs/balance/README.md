@@ -11,6 +11,7 @@ The mod's balance notes: one file for the battle system and one for each charact
 - Capcom
   - [Akuma](capcom/akuma.md)
   - [Amingo](capcom/amingo.md)
+  - [Anakaris](capcom/anakaris.md)
   - [Captain Commando](capcom/captain-commando.md)
   - [Felicia](capcom/felicia.md)
   - [Hayato](capcom/hayato.md)

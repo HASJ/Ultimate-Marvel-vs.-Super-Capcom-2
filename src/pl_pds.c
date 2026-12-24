@@ -338,12 +338,14 @@ static void pds_snap_hit( PLAYER_WORK *dm_w, const HIT_DATA *hd, Uint32 key, int
 }
 
 /****************************************************************/
-/*			The combo on dm_w is over: its counts are cleared	*/
+/*			The combo on dm_w is over: its counts are cleared.	*/
+/*			keep_uses: the uses of each move stay (a doll's		*/
+/*			landing, pl_mod_combo_reset)						*/
 /****************************************************************/
-void pl_pds_combo_reset( PLAYER_WORK *dm_w )
+void pl_pds_combo_reset( PLAYER_WORK *dm_w, int keep_uses )
 {
 	if( dm_w->chain_no == CHAIN_PL && dm_w->work_no < 6 ){
-		memset( pds_victims[dm_w->work_no], 0, sizeof( pds_victims[dm_w->work_no] ) ) ;
+		if( !keep_uses ) memset( pds_victims[dm_w->work_no], 0, sizeof( pds_victims[dm_w->work_no] ) ) ;
 		memset( &pds_tech[dm_w->work_no], 0, sizeof( pds_tech[dm_w->work_no] ) ) ;
 	}
 	dm_w->pds_slot = 0 ;
