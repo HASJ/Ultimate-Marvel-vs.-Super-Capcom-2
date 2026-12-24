@@ -201,11 +201,11 @@ Harness note: st_from_hit
 - code timer: `shl14_00_start:239 timer1 {'LK': 7, 'HK': 7}`
 - code timer: `shl14_00_start:250 timer0 {'LK': 0, 'HK': 0}`
 - code timer: `shl14_00_start:251 timer1 {'LK': -3, 'HK': -3}`
-- code timer: `shl14_02_fall:275 timer0 {'LK': 5, 'HK': 5}`
-- code timer: `shl14_02_squash:290 timer0 {'LK': 5, 'HK': 5}`
-- code timer: `shl14_02_fall2:314 timer0 {'LK': 5, 'HK': 5}`
-- code timer: `shl14_02_squash2:325 timer0 {'LK': 5, 'HK': 5}`
+- code timer: `shl14_02_fall:298 timer0 {'LK': 5, 'HK': 5}`
+- code timer: `shl14_02_squash:313 timer0 {'LK': 5, 'HK': 5}`
 - code timer: `shl14_00_rot:329 timer1 {'LK': 1, 'HK': 1}`
+- code timer: `shl14_02_fall2:337 timer0 {'LK': 5, 'HK': 5}`
+- code timer: `shl14_02_squash2:348 timer0 {'LK': 5, 'HK': 5}`
 - code timer: `pls14_01_move14_init:977 timer0 {'LK': 120, 'HK': 120}`
 - code timer: `pow_wait:1867 timer0 {'LK': 180, 'HK': 180}`
 - code timer: `pow_jump:1902 timer0 {'LK': 10, 'HK': 10}`

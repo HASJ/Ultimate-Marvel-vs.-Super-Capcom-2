@@ -95,7 +95,7 @@ Each group is one change, or a few changes in one place, and closes every item l
 - [x] **F12. Sentinel's flight state**: the blue flame stayed after a DHC chain ([34-G2](characters/34-sentinel.md)); the flight timer cut a hyper in progress ([34-G3](characters/34-sentinel.md)). Bead 0cra.13, issue #453.
 - [ ] **F13. A hyper check that writes before it tests the gauge**: Hayato's Plasma Lock ([12-G1](characters/12-hayato.md)); the same order is in Guile's and Charlie's code, to check. Bead 0cra.14, issue #452.
 - [x] **F14. Ruby Heart's Start button glitch**: two unmasked reads of the stick ([13-G2](characters/13-ruby-heart.md)). Bead 0cra.15, issue #451.
-- [ ] **F15. SonSon's POW fruit re-hits when it strikes an object** (100+ hits against the Servbot team hyper): [14-G3](characters/14-sonson.md), [3a-G2](characters/3a-servbot.md). Bead 0cra.16, issue #450.
+- [x] **F15. SonSon's POW fruit re-hits when it strikes a fighter and an object together** (100+ hits against the Servbot team hyper): [14-G3](characters/14-sonson.md), [3a-G2](characters/3a-servbot.md). Bead 0cra.16, issue #450.
 - [ ] **F16. Gambit's Royal Flush loop count can go stale** when its effect cannot be made (the "999 hit" glitch with the Servbot team hyper, cause low): [3a-G1](characters/3a-servbot.md); [28-G2](characters/28-gambit.md) is the same glitch. Bead 0cra.17, issue #449.
 - [ ] **F17. Zangief falls below the floor** when the last grab of his Final or Ultimate Atomic Buster misses: [01-G2](characters/01-zangief.md). Bead 0cra.18, issue #448.
 - [x] **F18. Anakaris's curse clears PDS**, so the curse loop is endless: [04-I1](characters/04-anakaris.md). Bead 0cra.19, issue #447.
