@@ -1008,6 +1008,11 @@ character's catch-set slot, puts the thrower in `PL_CATCH` / `N_CATCH` and the v
 resets their routine steps, and initializes the victim's catch fields. A special grab uses `pl_sp_catch_set`, which
 links and initializes the victim without replacing the attacker's special routine with the ordinary catch state.
 
+Before a special grab, `pl_sp_catch_ck` (`src/pl_act.c`) asks whether the move's hit may become a hold: it hit, unguarded and
+without armour, the opponent is the point, alive, in `PL_DAMAGE` and not on the floor, and the last hit he took is the
+attacker's or a partner's of his (`pl_mate_hit_ck`). The partner counts because the test comes after the attacker's hit stop,
+in which others can still hit. A row with `catch_ng_time` closes that gap: its victim can be neither thrown nor hit for those frames.
+
 During an ordinary throw, `pl_catch` dispatches the thrower's `TBL_CATCH` routine. `pl_caught` handles escape,
 release and victim-specific `catch_type` movement; while the pair is held, it can call the thrower's `TBL_HOLD`
 slot on the victim (`src/pl_main.c`). A throw is consequently an interaction between two works, not just the

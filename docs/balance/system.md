@@ -61,6 +61,8 @@ The changes this mod has made to the rules every character plays by. What one ch
 
 - [x] A drop starts at a random point inside the called assist's remaining life and spreads across the bar over 32 frames. The metal frame starts taking on the called type's color after 5 frames (Alpha pink, Beta green, Gamma sky blue), including Up and Down calls. They fade back over 32 frames when the assist leaves or takes point (`gauge_col_set`, `gauge_bloom_draw`, `src/gauge.c`)
 - [x] Both assists can be called in one combo
+- [x] An assist's hit does not undo a grab: a move that turns its hit into a hold (Weapon X, Good Night Sugar, Crossfire Blitz, Lunch Rush and the others) still takes the opponent when the assist hits between the move's hit and the hold. It ended there as a miss (`pl_sp_catch_ck`, `pl_mate_hit_ck`, `src/pl_act.c`; `catch_hit_ck`, `src/s_pl10.c`)
+  - An opponent the assist has knocked down is still not taken
 - [x] Both assists can be called at the same time. Each then waits at least 3 seconds (180 frames) after it leaves before it can be called again (`pl_assist_out_lockout`, `src/pl_tag.c`)
 - [/] Calls during a super jump
   - [x] During a combo, at no cost (`partner_ck`, `src/pl_com.c`)

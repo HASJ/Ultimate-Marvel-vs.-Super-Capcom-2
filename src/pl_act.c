@@ -939,6 +939,21 @@ void pl_catch_pass( PLAYER_WORK *pl_w, PLAYER_WORK *ew )
 }
 
 /****************************************************************/
+/*			Whether the last hit em took came from a partner	*/
+/*			of w's fighter (w: a fighter or his shot). Such a	*/
+/*			hit, landed between w's own and w's test for a		*/
+/*			catch, does not undo the catch. w's own shots do	*/
+/*			not count: their hits are their player's too		*/
+/*			(HIT_OWNER), from any distance						*/
+/****************************************************************/
+int pl_mate_hit_ck( PLAYER_WORK *w, PLAYER_WORK *em )
+{
+	PLAYER_WORK *at_w = em->dm_at_w ;
+
+	return at_w && at_w->work_no != w->work_no && at_w->pl_no == pl_work[w->work_no].pl_no ;
+}
+
+/****************************************************************/
 /*			Whether a special move's hit can turn into a		*/
 /*			throw												*/
 /****************************************************************/
@@ -949,7 +964,7 @@ int pl_sp_catch_ck( PLAYER_WORK *pl_w )
 	if( !( pl_w->hit_flag & HR_HIT ) ) return 0 ;
 	if( pl_w->em_w->chain_no ) return 0 ;
 	if( pl_w->hit_flag & ( HR_GUARD | HR_ARMOR ) ) return 0 ;
-	if( pl_w != pl_w->em_w->dm_hit_w ) return 0 ;
+	if( pl_w != pl_w->em_w->dm_hit_w && !pl_mate_hit_ck( pl_w, pl_w->em_w ) ) return 0 ;
 	em = pl_w->em_w ;
 	if( em->team_no ) return 0 ;
 	if( em->pl_stance == STANCE_DOWN ) return 0 ;
