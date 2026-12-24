@@ -1,7 +1,7 @@
 # Shuma-Gorath
 
 - [x] Mystic Ray (new move)
-  - Charge down for 40 counts (was 90), then press up and punch on the ground (`com_ray`, `ray_ck`, `src/s_pl2d.c`).
+  - Charge down for 51 counts, 40 frames on screen (was 90 counts, 75 frames), then press up and punch on the ground (`com_ray`, `ray_ck`, `src/s_pl2d.c`).
   - The two punches of `[2]8LP+HP` may come up to 2 frames apart, a 3-frame window: a second punch pressed in the two frames after the first still makes the H version, from either order (`sp_ray`, `src/s_pl2d.c`, counted in `timer1` during the windup, whose first frame grows by the H version's 3 ticks per level).
   - The beam starts 45 degrees down and sweeps up from the eye, following the MvC3 example (`shuma-gorath_mystic-glare-move.mkv`).
     - `[2]8LP` (L) ends horizontal.
