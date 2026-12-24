@@ -35,10 +35,10 @@ Dropped (31): ordinary properties (HVB missing a crouching opponent at point bla
 - How: Omega Red's coil on a webbed or otherwise loosened Cable (the article gives no inputs).
 - Sources: web-community (Justin Wong review, EventHubs 2026-11-21); code-garnet.md "Upside Down glitch".
 - Versions in the sources: not stated.
-- Cause: the coil's code writes the victim's `rot[2]` through `catch_pos_set` (`src/pl_dm.c:69`) and nothing that frees the victim in the air clears it: `pl_jump_ret2` and `jump_ret_set` (`src/pl_act.c:113-143`) do not; only `pl_act_set` (line 1545) does. Confidence: medium-low (the coil's later phases are not traced).
-- In our build: yes, shown in round 4: Venom's Web holds Cable and Omega Red's coil (assist A1) takes him; he is let go in the air at tick 218 with `rot2` 32768, falls upside down, and a Hyper Viper Beam entered at tick 244 plays with `rot2` 32768 through the whole hyper (act 29), fired from the upside-down pose. The same release without the hyper keeps `rot2` 32768 to the landing (tick 255) and 0 after it. One trap in the setup: while he is free in the air his `pl_dir` reads 1 (it is 0 before the catch and after the landing), and `pl_sw_set` (`src/pl_sub.c:770`) mirrors left and right by `pl_dir`, so the hyper only came out with the motion sent mirrored (214+PP). `catch_pos_set` writes `disp_dir`, not `pl_dir`, so what leaves `pl_dir` turned was not traced.
-- The mod today: nothing.
-- Fix idea: clear `rot[2]` in `jump_ret_set` (or in `pl_jump_ret2`). Cheap; fixes any stale rotation.
+- Cause: the coil's code writes the victim's `rot[2]` through `catch_pos_set` (`src/pl_dm.c`) and nothing that freed the victim in the air cleared it: `jump_ret_set` (`src/pl_act.c`), the end of every return to the jump, did not; only `pl_act_set` did. Confidence: high (traced).
+- In our build: fixed (F10); shown in round 4: Venom's Web holds Cable and Omega Red's coil (assist A1) takes him; he is let go in the air at tick 218 with `rot2` 32768, falls upside down, and a Hyper Viper Beam entered at tick 244 plays with `rot2` 32768 through the whole hyper (act 29), fired from the upside-down pose. The same release without the hyper keeps `rot2` 32768 to the landing (tick 255) and 0 after it. One trap in the setup: while he is free in the air his `pl_dir` reads 1 (it is 0 before the catch and after the landing), and `pl_sw_set` (`src/pl_sub.c`) mirrors left and right by `pl_dir`, so the hyper only came out with the motion sent mirrored (214+PP). `catch_pos_set` writes `disp_dir`, not `pl_dir`, and `pl_dir` is right: `pl_stand_ret` turns him to Venom, who is on his other side then.
+- The mod today: see [0e-G6](0e-venom.md).
+- Fix idea: done. It was: clear `rot[2]` in `jump_ret_set` (or in `pl_jump_ret2`). Cheap; fixes any stale rotation.
 - Recommendation: **fix**: one line.
 
 ### 17-G4 Time Flip clone copies Cable's own motion

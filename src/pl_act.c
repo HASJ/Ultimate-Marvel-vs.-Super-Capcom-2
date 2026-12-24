@@ -142,6 +142,8 @@ void pl_sjump_ret( PLAYER_WORK *pl_w )
 /*==============================================================*/
 static void jump_ret_set( PLAYER_WORK *pl_w )
 {
+	pl_w->rot[2] = 0 ;	/* upright: a grip can leave him turned, and nothing else clears it before the landing (pl_act_set) */
+	pl_w->rot_ofs_y = 0 ;
 	pl_w->pl_stance = STANCE_AIR ;
 	pl_w->acc.y = -DOT_Y( 0.375f ) ;
 	pl_w->routine_1 = PL_NORM ;

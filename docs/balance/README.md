@@ -29,6 +29,7 @@ The mod's balance notes: one file for the battle system and one for each charact
   - [Gambit](marvel/gambit.md)
   - [Juggernaut](marvel/juggernaut.md)
   - [Magneto](marvel/magneto.md)
+  - [Omega Red](marvel/omega-red.md)
   - [Rogue](marvel/rogue.md)
   - [Sentinel](marvel/sentinel.md)
   - [Shuma-Gorath](marvel/shuma-gorath.md)

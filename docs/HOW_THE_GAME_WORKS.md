@@ -1020,6 +1020,10 @@ not `dm_hit_w` (they are in `src/pl_main.c`). The slam initializers also assign 
 to both works (`caught_slam_init`, `caught_slam_hard_init`, `src/pl_main.c`). This matters even when the victim's previous damage-source pointer has not been
 set to the thrower.
 
+Two catches can run on one victim at once: a second one takes him over (`catch_w` changes) and the first is not told. A
+hold that places its victim each frame must therefore ask whether he is still caught and still its own, as Omega Red's
+coil does (`shl30_01_held_ck`, `src/shl30_01.c`).
+
 ---
 
 ## Hits, damage and gauges
