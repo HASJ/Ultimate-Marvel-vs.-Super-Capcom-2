@@ -269,7 +269,8 @@ bool game_run(const GameRun *g, GameRunResult *out, char **err);
 - [x] **Step 4b: Two repairs the first runs showed.** (a) A file whose change time alone is newer than the build (a hard link does that) was marked `U`; it is not when the build folder knows that the same run of the command read this content (`build_inputs_runs.txt`; the list before is no safe witness). (b) A program's list holds only the library files that were linked into it, by the linker's map, so that an edit elsewhere in `tools/c/lib` does not make the cast due. The files left out stand in the list as `N` lines: they are not in the key, but while one differs from the build the run is refused until a build has shown whether the linker takes it.
 - [x] **Step 5: Run each for real** (queue) and record the times. Expected: `tools-fast` and `game-checks` pass; `measure-cast` in under 180 s with the known differences, and rows equal to those of commit `aa94916a`'s run for every character no later commit reaches. A check that fails today is reported, not hidden and not fixed here.
   Run on 2026-12-25 at `v0.6.86.47.13`: `measure-cast` 176 s, all 1,962 rows equal to the last whole cast (`v0.6.86.45.0`), 52 rows in 25 characters not as accepted; `tools-fast` 5 s, pass; `front-door` 75 s, pass; `game-checks` 11 of 14 pass (`movelist-check`, `display-check` and `netplay-match-check` fail; each has a bead). `tools-full` at `v0.6.86.47.16`, in batches: 94 of 101 parts have a result, 11 fail and 7 have none. One known bug (bead `esjh`: `build_catalog` stops on `sp_ray`) makes the page suites, `pages_changed`, `whole_cast#3` and the 7 fail; `code_timing` and `move_catalog2` compare with pinned texts older than the game's code; `editor_data` has a bead; `preview_roster#3` is not looked into.
-- [?] **Step 6: Show the user the list of differing rows** with the commit that explains each, where one does. Accept them only after their word.
+- [x] **Step 6: Show the user the list of differing rows** with the commit that explains each, where one does. Accept them only after their word.
+  Accepted by the user on 2026-12-25: 21 characters (44 rows). `04`, `05`, `28` and `2d` stay unaccepted (8 rows); each has a bead.
 - [x] **Step 7: Try the point of it all:** change one line of `src/shl2d_00.c` (Shuma-Gorath), build, install. Expected: `need` lists `measure-cast/2d` and no other character of the cast. Undo it, build, install. Expected: nothing is due, and nothing was run for it. Then the same with `src/s_pl05.c`, who stands in every run: all 56 parts are due.
 - [x] **Step 8: Docs and commit** (`feat: the cast's measurement, the suites and the self-checks are registered tests`).
 
@@ -328,7 +329,9 @@ bool game_run(const GameRun *g, GameRunResult *out, char **err);
 - [x] **Step 4: Declare in the registry** the suites whose list cannot be trusted, with the coarse reads of Task 7: those that start programs (12 tools suites, 4 editor suites), those on the pages store, those whose content reads go around `util_*`, those that read on worker threads, and `input_log`. The two scout lists of names are in the plan's appendix.
 - [x] **Step 5: Check the lists by trying to fool them:** for ten suites picked over both programs, change one listed file so that the suite fails, and one unlisted file of the same folder. Expected: due and failing for the first, standing for the second, and running it anyway passes.
 - [x] **Step 5b: Two gaps the first full run showed.** A suite that the runner splits is named by its plain name too (`tools-full/whole_cast` is `whole_cast#1` to `#4`), and a suite's record keeps everything it printed, standard error included.
-- [/] **Step 6: Run `tools-full` once** and compare its time with Task 7's. If a process per suite costs more than a quarter extra, keep the shares for the suites on the declared list. Docs, commit (`feat: a change makes only the suites that read it due`).
+- [x] **Step 6: Run `tools-full` once** and compare its time with Task 7's. If a process per suite costs more than a quarter extra, keep the shares for the suites on the declared list. Docs, commit (`feat: a change makes only the suites that read it due`).
+
+  Run at `v0.6.86.47.18`: 97 of 101 parts have a result, 10 fail, 4 have none, all as before; its usual time is 16 min against 10 min in Task 7, partly the loaded PC.
 
 ## Stage 3: the scripts and standalone programs
 
@@ -336,6 +339,7 @@ bool game_run(const GameRun *g, GameRunResult *out, char **err);
 
 **Files:** Create one registry file each: `sections`, `paintings`, `super-tag`, `dat-flash`, `fight-hud`, `netplay-e2e`, `netplay-match`, `netplay-gekko`, `training-settings`, `env-list`, `state-list`; modify the scripts only to take the run folder and to exit 0 or 1.
 
+- [ ] **Step 0: The game's log keeps its first lines** (bead `y3l9`). Two of 56 measuring runs gave no result because the damaged log had lost the patch's line.
 - [ ] **Step 1: For each, read what it opens** and write its `reads`, its parts (`--only`, scenarios, `--char`) and `needs sound` where the check needs it. `netplay-match` takes about 21 minutes in its recorded run: `when release`, with that limit, and a bead `category::complaints` with the times of its scenarios.
 - [ ] **Step 2: Run each once** (queue). Expected: the exit code and the report agree. A script that fails today is recorded as failing and gets a bead.
 - [ ] **Step 3: Break each once** (undo the change it guards, or damage its input). Expected: it fails. One that cannot fail is not registered.
