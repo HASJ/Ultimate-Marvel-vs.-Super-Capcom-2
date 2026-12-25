@@ -38,6 +38,7 @@ static Uint8 cancel_rule_flags( const PLAYER_WORK *pl_w );
 #define CANCEL_JUMP	0x01
 #define CANCEL_SJUMP	0x08
 #define CANCEL_ANY_JUMP	( CANCEL_JUMP | CANCEL_SJUMP )
+#define CANCEL_STICK_NJUMP	0x10
 static Uint8 assist_ok_ck( PLAYER_WORK *pl_w );
 static Uint8 cpu_partner_sel( PLAYER_WORK *pl_w );
 static Uint8 cpu_snapback_sel( PLAYER_WORK *pl_w );
@@ -369,8 +370,10 @@ Uint8 pl_sjump_ck( PLAYER_WORK *pl_w )
 {
 	COM_WORK *cw = &pl_w->sjump_w ;
 	Uint16 sw ;
+	Uint8 stick_njump ;
 
 	if( pl_w->routine_1 != PL_NORM ) return sjump_ukemi_ck( pl_w ) ;
+	stick_njump = ( Uint8 )( pl_w->hit_flag && !( pl_w->hit_flag & HR_GUARD ) && ( cancel_rule_flags( pl_w ) & CANCEL_STICK_NJUMP ) ) ;
 	if( !pl_w->hit_stop ){
 		/* a super jump input made in the hitstop of a move with a custom jump cancel is kept for the frame the hitstop
 		   ends, when the cancel can first come out (pl_sjump_set) */
@@ -385,14 +388,18 @@ Uint8 pl_sjump_ck( PLAYER_WORK *pl_w )
 #endif
 		cw->step = 0 ;
 		cw->ok_flag = 2 ;
+		cw->sw = 0 ;
 		return 1 ;
 	}
 #endif
 	if( host_sjump_now( pl_w ) || action_pair_ck( pl_w, KEY_KICK ) ){
 		cw->step = 0 ;
 		cw->ok_flag = 2 ;
+		cw->sw = KEY_KICK ;
 		return 1 ;
 	}
+	/* the stick finished a super jump input on the frame the move hit: it would come out when the hitstop ends */
+	if( stick_njump && cw->ok_flag == 2 && cw->sw == KEY_UP ) cw->ok_flag = 0 ;
 	if( !cw->step ){
 		if( pl_w->pl_sw_now & KEY_DOWN ){
 			cw->step = 1 ;
@@ -406,7 +413,9 @@ Uint8 pl_sjump_ck( PLAYER_WORK *pl_w )
 	}
 	if( !( pl_w->pl_sw_now & KEY_UP ) ) return 0 ;
 	cw->step = 0 ;
+	if( stick_njump ) return 0 ;	/* up gives the normal jump (pl_cancel_jump_ck); the down still counts for an up after the move */
 	cw->ok_flag = 2 ;
+	cw->sw = KEY_UP ;
 	return 1 ;
 }
 
@@ -437,7 +446,9 @@ static Uint8 sjump_ukemi_ck( PLAYER_WORK *pl_w )
 }
 
 /* Custom per-move cancel overrides (bit 0: Jump, bit 1: Special, bit 2: Hyper, bit 3: Super Jump only: the jump cancel's
-   super jump on a super jump input, with no normal jump on up alone) */
+   super jump on a super jump input, with no normal jump on up alone, bit 4: with bit 0, for a crouching normal: once the
+   move has hit, unguarded, and until it ends, the stick's down then up is not a super jump input, so up gives the normal
+   jump; KK still super jumps) */
 typedef struct CANCEL_RULE {
 	Uint8 pl_type;
 	Uint8 act_kind;	/* 0 = atck_no, 1 = pl_sp_type */

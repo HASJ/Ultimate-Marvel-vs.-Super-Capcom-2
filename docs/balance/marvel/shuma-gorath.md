@@ -23,6 +23,18 @@
 - [x] 3HP launcher
   - `3HP` triggers Shuma-Gorath's launcher (`pl2d_upper`, `src/s_pl2d.c`) via `cmd_atck_sw_tbl` (`src/chrdef.c`, entry `PL_SHUMA_GORATH` changed from `0x0020` to `0x0100`).
   - Widened launcher hit boxes 27, 28 and 151 (`data/hit_2d.c`) to fill the gap and make it connect more reliably as a launcher.
+- 5MK
+  - [x] Larger hit boxes, so it hits and launches after a `2LK 2MK` that connects, also from the far end of the `2LK` and in the corner
+    - It has boxes of its own (155, 156 and 157, `data/hit_2d.c`, on rows 106 and 107 of `frame_box_2d`, `data/frame_box2d.c`): the main box reaches 184 dots forward (was 106) and the low one 132 (was 91)
+    - The low box now stays out for all 10 active frames (it was out for the first 5)
+    - The 3HP launcher shares the animation but keeps its boxes (`pl2d_extra_02`, `data/char_2d.c`)
+- 2HK
+  - [x] Launches like Strider's 5HP: the same direction and strength (`hit_dt_2d` row `ATCK_CROUCH_HK`, `data/hit_dt2d.c`), so the opponent goes up more and away less, instead of the old sweep. Damage stays 13
+  - [x] Normal jump cancels on hit: up on the stick, held as the hit's freeze ends or pressed after it, gives a normal jump until the move ends; a tap let go during the freeze does nothing, and a guarded or whiffed kick has no cancel (`cancel_rules[]` row `ATCK_CROUCH_HK`, `src/rules/cancel_rules.h`; `pl_cancel_jump_ck`, `src/pl_com.c`)
+    - Down then up on the stick is not a super jump input from the hit until the kick ends (`CANCEL_STICK_NJUMP` in `pl_sjump_ck`, `src/pl_com.c`); KK still super jumps after the hit
+- j.2HK (the dive)
+  - [x] Wider hit box while falling, as wide as the stone body: 68 dots to each side (was 46), at the same height (box 55, `data/hit_2d.c`)
+  - [x] Wider hit box on landing: 62 dots to each side (was 42), at the same height (box 53)
 - Mystic Stare
   - [x] Stuck eye bomb detonation timer decreased from `480` (`0x1e0`) to `120` frames (`shl2d_00_fly`, `src/shl2d_00.c`).
   - [x] Stuck eyes keep their fuse when Shuma leaves: a tag, a DHC or a Variable Counter no longer sets them off (the user, 2026-12-17; `shl2d_00_keep`, `src/shl2d_00.c`)
