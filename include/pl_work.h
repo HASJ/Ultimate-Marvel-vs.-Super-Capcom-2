@@ -505,7 +505,7 @@ typedef struct PLAYER_WORK {
 	Uint8	unk_581;	/* 581: was pds_at_vict: only zeroed, never read */
 	Uint8	pds_strip;	/* 582: PDS: on the fighter taking a hit, what this hit of a flagged move has lost (PDS_NO_BOUNCE, PDS_NO_HARD, PDS_TECH, the hit stun's cuts in PDS_STUN_MASK, PDS_END; pl_pds.h); 0 nothing. Worked out by pl_bounce_on_damage_pre from pds_step */
 	Uint8	pds_tick;	/* 583: PDS: on a fighter pushed back by a hit whose hit stun is cut, the part of an animation step carried to the next frame (dm_zuri_move) */
-	Sint16	unfly_acc;	/* 584: unfly (pl_unfly.c): the drain's part of a gauge point, in 600ths (UNFLY_DRAIN_FRAMES) */
+	Sint16	unfly_acc;	/* 584: unfly (pl_unfly.c): the drain's part of a gauge point, in 300ths (UNFLY_DRAIN_FRAMES) */
 	Uint8	unfly_on;	/* 586: unfly (pl_unfly.c): 1 while a flier has the mode on (22+KK) */
 	Uint8	unfly_up;	/* 587: unfly (pl_unfly.c): 1 while 22+KK's take-off runs, two of the flight's steps a frame */
 	Uint8	unk_588[16];	/* 588: was pds_at_key, pds_key[6] and pds_cnt[6] (the combo's counts are in pl_pds.c's pds_victims): only zeroed, never read */

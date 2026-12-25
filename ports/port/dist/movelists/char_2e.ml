@@ -4,7 +4,7 @@ ASSIST	alpha	Shoulder Cannon (L)	Projectile	Proton Cannon	Pos:+96,Dmg:4,Mid,Proj
 ASSIST	beta	Repulsor Blast (L)	Anti-air	War Destroyer	Pos:-48,Dmg:12,Mid,KD
 ASSIST	gamma	Smart Bomb (L)	Variety	War Destroyer	Pos:-16,Dmg:9,Mid,Projectile
 TRAIT	Flight (214+KK) lasts 480 frames and ends if used again; while flying he can attack freely in the air.
-TRAIT	Unfly (22+KK, ground or air): takes off in half the time of the normal flight, with unfly on; in a flight it only turns unfly on. While it is on, air normals are not counted, in any jump and after a flight cancel. It takes a gauge level every 600 frames; assist calls cost 25% of a level more. 22+KK again ends it, and so do a hit and an empty gauge.
+TRAIT	Unfly (22+KK, ground or air): takes off in half the time of the normal flight, with unfly on; in a flight it only turns unfly on. While it is on, air normals are not counted, in any jump and after a flight cancel. It takes a gauge level every 300 frames; assist calls cost 25% of a level more. 22+KK again ends it, and so do a hit and an empty gauge.
 TRAIT	Shoulder Cannon (236+P) fires three missiles, five with the stronger button, one every four frames; 236+K does it crouching.
 TRAIT	Smart Bomb (HP+LK): the stick forward or back (or neither) picks its strength; one at a time, on the ground or in the air.
 TRAIT	Stand HP fires a shot and holds the pose for 40 frames; crouch HP is a flash then a beam. They have no hitbox of their own.

@@ -262,7 +262,7 @@ The changes this mod has made to the rules every character plays by. What one ch
   - `214+KK` is the normal flight, with unfly on or off: it takes off and ends a flight as before
   - While it is on, air normals are not counted: in any jump, after any flight cancel, through landings and super jumps
   - One air special a normal jump, and no normals after it or after an air guard, as without it
-  - It takes one gauge level every 600 frames (`UNFLY_DRAIN_FRAMES`, `include/pl_unfly.h`), a point at a time. It needs at least one point to start. It does not drain during the opponent's hyper combo freeze
+  - It takes one gauge level every 300 frames, 5 seconds (`UNFLY_DRAIN_FRAMES`, `include/pl_unfly.h`; the user, 2026-12-24: it was 600), a point at a time. It needs at least one point to start. It does not drain during the opponent's hyper combo freeze
   - It ends with `22+KK` again, with the gauge empty, when the character is hit, thrown or held, at a KO, when the character leaves the point, and at the round's end. A guarded or armoured hit does not end it
   - A hit or a throw in the take-off ends it, and unfly, as it ends the normal one. Nothing cancels the take-off but an active tag; Sentinel can also leave his by a new press of a button or of the stick, after 3 frames at the earliest (after 7 in the normal flight)
   - A badge, UNFLY, shows above the side's hyper meter while it is on (`ef12_badge_draw`, `src/ef12_bar.c`)
