@@ -2,6 +2,9 @@
 
 Paths in this page are written as in `ports/README.md`: `port/` is under `ports/`; `src/`, `tools/` and `docs/` are under the repository root.
 
+To find something out with a job file, start it with `mvc2_test probe <jobs file>`, and to measure the cast after a change, use `mvc2_test run measure-cast` ([docs/TESTING.md](../../docs/TESTING.md)).
+Both set what a run needs (no sound, the teams, a run folder of its own) and keep the answer; this page has the words of a job file and what the game writes.
+
 - the frame meter (`port/training/frame_meter.c`) records a frame only when it changes frame data: startup,
   active (and the gap in a multi-hit), recovery, hitstun, blockstun, hitstop, super freeze, a projectile in flight, a jump's
   take-off, and a **landing** (`LAND`, `N_LAND`, the animation `pl_land_set` starts when a jump or an air attack touches the

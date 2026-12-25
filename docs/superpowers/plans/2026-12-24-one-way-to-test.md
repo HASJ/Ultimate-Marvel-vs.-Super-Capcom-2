@@ -277,9 +277,9 @@ bool game_run(const GameRun *g, GameRunResult *out, char **err);
 
 **Files:** Create `docs/TESTING.md`; modify `tools/c/docs/tests.md`, `ports/docs/measuring.md`, `ports/docs/self-checks.md`.
 
-- [ ] **Step 1: Write `docs/TESTING.md`,** at most two screens: the five commands of daily work with an example each; the steps for a new test (spec, section 6); what to do when a test is too long (section 7); how a review goes (section 8); what counts as a reason.
-- [ ] **Step 2: Point the three other pages at it** where they tell the reader to start a runner, a check or a measurement by hand.
-- [ ] **Step 3: `mvc2_test run tools-fast`.** Expected: PASS (it holds `doc_refs`). Commit (`docs: one page on testing`).
+- [x] **Step 1: Write `docs/TESTING.md`,** at most two screens: the five commands of daily work with an example each; the steps for a new test (spec, section 6); what to do when a test is too long (section 7); how a review goes (section 8); what counts as a reason.
+- [x] **Step 2: Point the three other pages at it** where they tell the reader to start a runner, a check or a measurement by hand.
+- [x] **Step 3: `mvc2_test run tools-fast`.** Expected: PASS (it holds `doc_refs`). Commit (`docs: one page on testing`).
 
 ## Stage 2: refusals
 
@@ -291,14 +291,14 @@ bool game_run(const GameRun *g, GameRunResult *out, char **err);
 - Consumes: Tasks 4 to 7.
 - Produces: `--again "<reason>"`, `--long "<reason>"`, `mvc2_test times`, `mvc2_test log`, `mvc2_test new <name>`; `test-store/settings.txt` with `queue = <command>`; `test-store/overrides.txt`, one line each: UTC time, worktree, test and parts, `again`, `long` or `stopped`, the reason, seconds spent, separated by tabs.
 
-- [ ] **Step 1: Add the section `refuse`:**
+- [x] **Step 1: Add the section `refuse`:**
 
 | Case | Expected |
 |---|---|
 | `--again ""` | exit 2 |
 | `--again "x"` on a standing result | runs; one line in the log |
 | `--again "flake: x"` twice on the same inputs | the second is refused, exit 3 |
-| the repeat gives another result | the test is marked flaky, `need` says so, nothing of it stands |
+| the repeat gives another result | the part is marked flaky, `need` says so, nothing of that part stands |
 | two passes in a row with `--again "fixed: x"` | the mark is gone |
 | expected time over the limit | exit 3; the message has the time, the slowest parts and the narrower command |
 | the same with `--long "x"` | runs; one line in the log |
@@ -308,11 +308,11 @@ bool game_run(const GameRun *g, GameRunResult *out, char **err);
 | `new b` where `a` reads the same files | shows `a` with its question before writing the file |
 | store over its size (limit set small for the test) | the oldest traces go first, records stay |
 
-- [ ] **Step 2: Run it.** Expected: FAIL, unknown option `--again`.
-- [ ] **Step 3: Implement.** The front door queues its own command line and does the work inside the slot. Two calls that wait for the queue hold no part lock while they wait. A refusal for time prints where the time goes: frames, frames per second, the share spent on restarts, the slowest parts.
-- [ ] **Step 4: Run again.** Expected: PASS. `--again` never lifts the time limit; a call that needs both gives both.
+- [-] **Step 2: Run it.** Expected: FAIL, unknown option `--again`. (Not run: test and code were written together; 22 deliberate breaks made it fail.)
+- [x] **Step 3: Implement.** The front door queues its own command line and does the work inside the slot. Two calls that wait for the queue hold no part lock while they wait. A refusal for time prints where the time goes: frames, frames per second, the share spent on restarts, the slowest parts.
+- [x] **Step 4: Run again.** Expected: PASS. `--again` never lifts the time limit; a call that needs both gives both.
 - [ ] **Step 5: With the real queue:** `mvc2_test run measure-cast --again "first run through the queue"`. Expected: one job in the queue, `--all`, the exit code comes back, one line in the log.
-- [ ] **Step 6: Docs and commit** (`feat: mvc2_test refuses reruns and long runs without a reason`).
+- [x] **Step 6: Docs and commit** (`feat: mvc2_test refuses reruns and long runs without a reason`).
 - [ ] **Step 7: The queue session's hourly check reads `overrides.txt`** and tells the user what is new since the last check (outside the repository: `queue-state.md` of that session).
 
 ### Task 10: The suites say what they read
