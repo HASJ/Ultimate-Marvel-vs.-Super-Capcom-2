@@ -18,6 +18,9 @@ The changes this mod has made to the rules every character plays by. What one ch
   - Ken's dash cancels out of specials and hypers take the Dash button only, never LP+HP (`capcom/ken.md`)
 - [x] A normal can kara cancel into a dash, air dash or super jump during startup, before it hits or is blocked. The early cancel window follows the Button Timing setting (`pl_nml_atck_kara_ok`, `src/pl_main.c`)
   - Morrigan's 6HK is the one normal without it
+- [x] A refused command changes nothing. A command is refused when the gauge is empty, its shot is still out or the moment is wrong; the move and the jump under way then go on as if it had not been pressed, and the special of the same motion or the button's own attack comes out where it can. It used to spend the jump's one air special, with every attack left in the jump, or to change the strength of the move under way
+  - For everyone, a snapback without gauge (`pl_snapback_ck`, `src/pl_com.c`)
+  - The rest is in the characters' files: Akuma, Cable, Colossus, Dhalsim, Doctor Doom, Guile, Hayato, Iron Man, Magneto, Ruby Heart, Silver Samurai, SonSon, Spider-Man, Storm and War Machine; also the computer's M. Bison while he flies
 - [x] The camera follows a fighter above the ceiling, so a move that rises from the top of a super jump (Strider's LP Excalibur) stays on the screen. It used to stop 700 units lower (`EYE_TOP`, `include/scr.h`; `scr_y_limit`, `src/scr.c`)
   - The ceiling is where it was: how high a flyer goes and how high a move can start are unchanged (`stage_top`)
   - What drops in from the screen's top edge starts from the higher edge while the camera is up there

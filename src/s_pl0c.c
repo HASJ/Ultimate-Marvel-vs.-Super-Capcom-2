@@ -169,11 +169,11 @@ static Uint8 webball_ck( PLAYER_WORK *pl_w )
 	PL0C_LOCAL_W *lw = ( PL0C_LOCAL_W * )pl_w->tlocal ;
 
 	if( !com_nml_ck( pl_w, com_webball, &pl_w->com_w1 ) ) return 0 ;
+	if( lw->shot_flag ) return 0 ;
 	if( pl_w->pl_stance == STANCE_AIR ){
 		if( pl_w->jump_com_cnt ) return 0 ;
 		pl_w->jump_com_cnt ++ ;
 	}
-	if( lw->shot_flag ) return 0 ;
 	com_sw_set( pl_w, &pl_w->com_w1 ) ;
 	pl_w->routine_1 = PL_NORM ;
 	pl_w->routine_2 = 0 ;
@@ -193,13 +193,13 @@ static Uint8 swing_ck( PLAYER_WORK *pl_w )
 
 	if( !com_nml_ck( pl_w, com_swing, &pl_w->com_w2 ) ) return 0 ;
 	if( pl_w->act_st == N_WALL_JUMP ) return 0 ;
-	lw->swing_cnt = 0 ;
 	if( pl_w->pl_stance == STANCE_AIR ){
 		if( !pl_w->sjump_flag ){
 			if( pl_w->jump_com_cnt ) return 0 ;
 			pl_w->jump_com_cnt ++ ;
-		} else lw->swing_cnt = 3 ;
+		}
 	}
+	lw->swing_cnt = pl_w->pl_stance == STANCE_AIR && pl_w->sjump_flag ? 3 : 0 ;
 	com_sw_set( pl_w, &pl_w->com_w2 ) ;
 	pl_w->routine_1 = PL_NORM ;
 	pl_w->routine_2 = 0 ;

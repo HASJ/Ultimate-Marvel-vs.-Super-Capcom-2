@@ -867,6 +867,11 @@ against the fighter's stance, and `sp_ok_ck` refuses during guard stun, during a
 or hit. If all is well, `com_sw_set` notes which button it was: `atck_level` is 0 for a light button and 1 for a heavy
 one.
 
+A character's own tests (the gauge, a shot still out, the jump's one air special) come before anything is written, so a
+refused command changes nothing in the move or the jump under way. Only the command itself is over: it has to be entered
+again. The commands after it in the routine are still read on that tick, so Cable's Hyper Viper Beam without gauge gives
+his Viper Beam (`hviper_ck`, `viper_ck`, `src/s_pl17.c`).
+
 The order of the checks in a character's command routine is the priority of its moves. Ryu's `pl00_com_ck` checks the
 team moves first, then his hyper combos, then the Shoryuken, the Hadouken and the rest, and the first one that says yes
 ends the check.

@@ -6,3 +6,4 @@
 - Third heavy punch's rush
   - [x] A hit on an object always starts the follow-up, as a hit on a point fighter does: before, it depended on what was in memory near the object (`rush_init`, `src/s_pl12.c`)
 - [x] Black Hayato (LP, HP, 4, LK, HK): entered with less than 3 levels, it changes nothing in the move under way. It used to turn the punch into a kick (`black_ck`, `src/s_pl12.c`)
+- [x] Plasma Field in the air without gauge no longer costs him the jump's attacks and air special (`field_ck`, `src/s_pl12.c`)

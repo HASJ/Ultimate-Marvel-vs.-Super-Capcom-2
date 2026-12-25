@@ -16,3 +16,4 @@
 - 5HP
   - [x] Wall bounce on hit, only against an airborne opponent (`bounce_rules[]` with `need_air`, `src/rules/bounce_rules.h`)
     - A grounded opponent takes its launch as before
+- [x] Magnetic Tempest in the air without gauge, and Hyper Grav in the air while a magnet is out, no longer cost him the jump's attacks and air special (`tempest_ck`, `grav_ck`, `src/s_pl2c.c`)

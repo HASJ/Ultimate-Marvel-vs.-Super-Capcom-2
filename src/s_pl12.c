@@ -259,8 +259,8 @@ static Uint8 field_ck( PLAYER_WORK *pl_w )
 
 	if( lw->hyper_timer > 0 ) return 0 ;
 	if( !com_nml_ck( pl_w, com_field, &pl_w->com_w4 ) ) return 0 ;
-	if( !jump_com_ck( pl_w ) ) return 0 ;
 	if( !*pl_w->gauge_level ) return 0 ;
+	if( !jump_com_ck( pl_w ) ) return 0 ;
 	com_sw_set( pl_w, &pl_w->com_w4 ) ;
 	pl_w->routine_1 = PL_NORM ;
 	pl_w->routine_2 = pl_w->routine_3 = 0 ;

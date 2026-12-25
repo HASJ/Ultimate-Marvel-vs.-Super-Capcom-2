@@ -216,11 +216,11 @@ static Uint8 head_ck( PLAYER_WORK *pl_w )
 	PL26_LOCAL_W *lw = ( PL26_LOCAL_W * )pl_w->tlocal ;
 
 	if( !com_tame_ck( pl_w, com_head, &pl_w->com_w4 ) ) return 0 ;
+	if( pl_w->cpu_flag && pl_w->fly_flag ) return 0 ;
 	if( pl_w->pl_stance == STANCE_AIR && !pl_w->sjump_flag ){
 		if( pl_w->jump_com_cnt ) return 0 ;
 		pl_w->jump_com_cnt ++ ;
 	}
-	if( pl_w->cpu_flag && pl_w->fly_flag ) return 0 ;
 	com_sw_set( pl_w, &pl_w->com_w4 ) ;
 	if( pl_w->fly_flag ) fly_stop( pl_w ) ;
 	pl_w->routine_1 = PL_NORM ;
@@ -237,11 +237,11 @@ static Uint8 skull_ck( PLAYER_WORK *pl_w )
 	PL26_LOCAL_W *lw = ( PL26_LOCAL_W * )pl_w->tlocal ;
 
 	if( !com_tame_ck( pl_w, com_skull, &pl_w->com_w5 ) ) return 0 ;
+	if( pl_w->cpu_flag && pl_w->fly_flag ) return 0 ;
 	if( pl_w->pl_stance == STANCE_AIR && !pl_w->sjump_flag ){
 		if( pl_w->jump_com_cnt ) return 0 ;
 		pl_w->jump_com_cnt ++ ;
 	}
-	if( pl_w->cpu_flag && pl_w->fly_flag ) return 0 ;
 	if( pl_w->fly_flag ) fly_stop( pl_w ) ;
 	pl_w->atck_level = 1 ;
 	pl_w->routine_1 = PL_NORM ;

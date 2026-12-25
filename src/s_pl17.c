@@ -131,9 +131,9 @@ void pl17_com_ck( PLAYER_WORK *pl_w )
 static Uint8 hviper_ck( PLAYER_WORK *pl_w )
 {
 	if( !com_nml_ck( pl_w, com_hviper, &pl_w->com_w ) ) return 0 ;
-	if( !jump_com_ck( pl_w ) ) return 0 ;
 	if( !*pl_w->gauge_level ) return 0 ;
 	if( PL17_LW( pl_w )->timeflip_shot_flag[0] ) return 0 ;
+	if( !jump_com_ck( pl_w ) ) return 0 ;
 	com_sw_set( pl_w, &pl_w->com_w ) ;
 	pl_w->routine_1 = PL_NORM ;
 	pl_w->routine_2 = pl_w->routine_3 = 0 ;
@@ -148,10 +148,10 @@ static Uint8 hviper_ck( PLAYER_WORK *pl_w )
 static Uint8 timeflip_ck( PLAYER_WORK *pl_w )
 {
 	if( !com_nml_ck( pl_w, com_timeflip, &pl_w->com_w0 ) ) return 0 ;
-	if( !jump_com_ck( pl_w ) ) return 0 ;
 	if( !*pl_w->gauge_level ) return 0 ;
 	if( PL17_LW( pl_w )->timeflip_shot_flag[0] ) return 0 ;
 	if( PL17_LW( pl_w )->timeflip_wait_timer[0] ) return 0 ;
+	if( !jump_com_ck( pl_w ) ) return 0 ;
 	com_sw_set( pl_w, &pl_w->com_w0 ) ;
 	pl_w->routine_1 = PL_NORM ;
 	pl_w->routine_2 = pl_w->routine_3 = 0 ;
@@ -206,8 +206,8 @@ static Uint8 crackdown_ck( PLAYER_WORK *pl_w )
 static Uint8 electrap_ck( PLAYER_WORK *pl_w )
 {
 	if( !com_nml_ck( pl_w, com_electrap, &pl_w->com_w4 ) ) return 0 ;
-	if( !jump_com_ck( pl_w ) ) return 0 ;
 	if( PL17_LW( pl_w )->grenade_flag[0] ) return 0 ;
+	if( !jump_com_ck( pl_w ) ) return 0 ;
 	com_sw_set( pl_w, &pl_w->com_w4 ) ;
 	pl_w->routine_1 = PL_NORM ;
 	pl_w->routine_2 = pl_w->routine_3 = 0 ;

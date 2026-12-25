@@ -151,12 +151,12 @@ static Uint8 shienbu_ck( PLAYER_WORK *pl_w )
 	PL14_LOCAL_W *lw ;
 
 	if( !com_nml_ck( pl_w, com_shienbu, &pl_w->com_w ) ) return 0 ;
+	lw = ( PL14_LOCAL_W * )pl_w->tlocal ;
+	if( lw->shot_cnt ) return 0 ;
 	if( pl_w->pl_stance == STANCE_AIR && !pl_w->sjump_flag ){
 		if( pl_w->jump_com_cnt ) return 0 ;
 		pl_w->jump_com_cnt ++ ;
 	}
-	lw = ( PL14_LOCAL_W * )pl_w->tlocal ;
-	if( lw->shot_cnt ) return 0 ;
 	com_sw_set( pl_w, &pl_w->com_w ) ;
 	pl_w->routine_1 = PL_NORM ;
 	pl_w->routine_2 = pl_w->routine_3 = 0 ;
