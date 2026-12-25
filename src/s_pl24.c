@@ -2234,6 +2234,29 @@ static void killerbee_dive_init( PLAYER_WORK *pl_w, PL24_LOCAL_W *lw )
 	killerbee_dive( pl_w, lw ) ;
 }
 
+/*==============================================================*/
+/*			Whether a dive's hit lets the chase go on. A		*/
+/*			teammate's hit in the dive's hit stop does not end	*/
+/*			it. A hit on a lying opponent does, but not while	*/
+/*			a teammate's hyper combo runs, which knocks him		*/
+/*			down between the dives; the last dive, the throw's,	*/
+/*			never takes a lying one								*/
+/*==============================================================*/
+static int killerbee_hit_ck( PLAYER_WORK *pl_w, PL24_LOCAL_W *lw )
+{
+	PLAYER_WORK *em = pl_w->em_w, *w ;
+	int i ;
+
+	if( pl_sp_catch_team_ck( pl_w ) ) return 1 ;
+	if( lw->hit_cnt <= 1 || !( pl_w->hit_flag & HR_HIT ) || ( pl_w->hit_flag & ( HR_GUARD | HR_ARMOR | HR_KIND_MASK ) ) ) return 0 ;
+	if( em->pl_stance != STANCE_DOWN || em->routine_1 != PL_DAMAGE || em->chain_no || em->team_no || !em->vital_new ) return 0 ;
+	for( i = 0 ; i < 3 ; i ++ ){
+		w = vs_sys_work.team_w[pl_w->pl_no][i] ;
+		if( w != pl_w && w->be_flag && w->routine_1 == PL_NORM && w->act_st == N_SUPER ) return 1 ;
+	}
+	return 0 ;
+}
+
 /*--------------------------------------------------------------*/
 static void killerbee_dive( PLAYER_WORK *pl_w, PL24_LOCAL_W *lw )
 {
@@ -2244,7 +2267,7 @@ static void killerbee_dive( PLAYER_WORK *pl_w, PL24_LOCAL_W *lw )
 	pl_w->push_ng_timer = 1 ;
 	if( !pl_w->routine_3 ){
 		if( !pl_w->timer1 && pl_w->hit_flag ){
-			if( !pl_sp_catch_ck( pl_w ) ){
+			if( !killerbee_hit_ck( pl_w, lw ) ){
 				pl_w->delay_flag = 0 ;
 				pl_w->delay_timer = 0 ;
 				pl_w->hyper_bg = 0 ;

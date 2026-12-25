@@ -22,7 +22,7 @@ BAR = 144
 GOLD_COST, GOLD_FRAMES = BAR // 2, 2  # a Gold Tag: the assist button pressed in the first two frames after the hyper combo's flash
 # Level 3 in the gauge: the hyper costs a bar, and the super tag the bar after it.
 SETUP = "probe,mid,gauge_off,noheal,cs:37:{level},seed:1,tail:{tail}"
-WATCH = "p1.act_st,p1.team_no,p1.dm_flag,p1.atck_flag,p1a.be_flag,p1a.act_st,p1a.team_type,p1b.be_flag,p1b.act_st,p1b.team_type,p1.routine_1,p1.vital_new,p1.w+4e0:2,p1.hyper_stop_flag,p1a.hyper_stop_flag,p1b.hyper_stop_flag,p2.combo_dm_cnt"
+WATCH = "p1.act_st,p1.team_no,p1.dm_flag,p1.atck_flag,p1a.be_flag,p1a.act_st,p1a.team_type,p1b.be_flag,p1b.act_st,p1b.team_type,p1.routine_1,p1.vital_new,p1.w+4e0:2,p1.hyper_stop_flag,p1a.hyper_stop_flag,p1b.hyper_stop_flag,p2.combo_dm_cnt,p1.combo_cnt"
 PAD_ON = "p1.w+4e0:2"  # pad_sw.on (include/pl_work.h): the buttons pressed on this tick
 ASSIST_KEYS = 0x90
 FLASH = 45  # the ticks a hyper combo's flash or a snapback's stops the fight
@@ -221,6 +221,9 @@ def main():
         # come whichever hit the tag follows. The first job has no tag
         "maximum_spider": (["w:65,236+PP,w:300" for _ in range(5)], SETUP.format(level=3, tail=520), "1e,27", "hits", {"char": ("0c", "Spider-Man"), "tags": ["", "on:hit:5:A1", "on:hit#2:5:A1", "on:hit#3:5:A1", "on:hit#4:5:A1"]}),
         "killer_bee": (["w:65,214+PP,w:300" for _ in range(5)], SETUP.format(level=3, tail=520), "1e,27", "hits", {"char": ("24", "Cammy"), "tags": ["", "on:hit:5:A1", "on:hit#2:5:A1", "on:hit#3:5:A1", "on:hit#4:5:A1"]}),
+        # Cammy comes in by the tag and starts Killer Bee while Maximum Spider still hits: his hits in her dives' hit stop, and his
+        # knocking the opponent down (the last job), do not end her chase
+        "killer_bee_both": (["w:65,236+PP,w:300" for _ in range(3)], SETUP.format(level=5, tail=520), "24,27", "chase", {"char": ("0c", "Spider-Man"), "tags": [f"on:hit:5:A1,on:hit:{k}:214+PP" for k in (32, 40, 56)], "least": 2}),
         # one press on each frame from the hyper combo's first to the first ones of its flash, a job each
         "flash_steps": ([f"w:65,{SHOCKWAVE}," + (f"w:{k}," if k else "") + "A1,w:60" for k in range(19)], SETUP.format(level=3, tail=200), "1e,27", "steps", {}),
         # The Gold Tag: one press on each frame around the end of the flash, a job each
@@ -263,7 +266,7 @@ def main():
         for name, (inputs, setup, partners, kind, expect) in cases.items():
             if only and name not in only:
                 continue
-            if kind == "hits":
+            if kind in ("hits", "chase"):
                 job = ["MVC2MJOB 1", "CHAR\t" + "\t".join(expect["char"])] + [f"JOB\t{name}_{i}\tHYPER\t{one}\tauto\t{setup}" + (f",{tag}" if tag else "") for i, (one, tag) in enumerate(zip(inputs, expect["tags"]))]
             elif isinstance(inputs, list):
                 job = ["MVC2MJOB 1", f"CHAR\t{MAGNETO}\tMagneto"] + [f"JOB\t{name}_{i}\tHYPER\t{one}\tauto\t{setup}" for i, one in enumerate(inputs)]
@@ -330,6 +333,14 @@ def main():
                     problems += [] if held else [f"hit at {hit}, presses {presses_of(rows)}"]
                     points = points + [f"hit {hit - held[0]} ticks after the press"] if held else points
                 note = f"points {points}, gauge costs {costs}, the fight stopped for {stops} ticks, a partner's stop flag {stuck} ticks" + (f", super tags (gold, cost) {golds}." if "golds" in expect else ".")
+            elif kind == "chase":
+                # the new point's own hits in its hyper combo, by its combo count, which starts from the side's at the tag
+                own = []
+                for one in jobs.values():
+                    ticks = [t for t in sorted(one) if t - 1 in one and one[t]["P1.ch"] == one[t - 1]["P1.ch"] != expect["char"][0] and one[t]["p1.act_st"] == str(ACT_SUPER)]
+                    own.append(sum(int(one[t]["p1.combo_cnt"]) > int(one[t - 1]["p1.combo_cnt"]) for t in ticks))
+                problems += [] if len(own) == len(expect["tags"]) and min(own) >= expect["least"] else [f"own hits {own}, at least {expect['least']} wanted"]
+                note = f"the new point's own hits in its hyper combo beside the old point's: {own}."
             elif kind == "hits":
                 hits = [max(int(row["p2.combo_dm_cnt"]) for row in one.values()) for one in jobs.values()]
                 points = [points_of(one) for one in jobs.values()]
