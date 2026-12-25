@@ -4,6 +4,7 @@
 #include "pl_char.h"
 #include "pl_color.h"
 #include "o_sub1.h"
+#include "pl_tag.h"
 #include "pl0c_def.h"
 
 /* sp_sting's speeds in 16.16, by kind and level: x, y and their pulls */
@@ -2203,7 +2204,7 @@ static void maximum_dash_move( PLAYER_WORK *pl_w, PL0C_LOCAL_W *lw )
 	pl_w->delay_timer = 2 ;
 	pl_w->hyper_bg_tm = 5 ;
 	if( !-- pl_w->timer0 ) goto stop ;
-	if( lw->maximum_hit_flag && !pl_w->combo_cnt ) goto stop ;
+	if( lw->maximum_hit_flag && !pl_combo_on_ck( pl_w ) ) goto stop ;
 	if( vs_sys_work.time_over ) goto stop ;
 	if( !pl_w->hit_flag ) goto aim ;
 	if( pl_w->hit_flag & HR_GUARD ) goto stop ;

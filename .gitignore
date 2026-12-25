@@ -7,7 +7,6 @@ __pycache__/
 /tools/move_editor/editor_state.json.tmp
 /tools/c/build*/
 graphify-out/
-agents.md
 !debug.log
 .vscode
 
