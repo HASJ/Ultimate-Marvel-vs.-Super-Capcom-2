@@ -15,6 +15,7 @@ The mod's balance notes: one file for the battle system and one for each charact
   - [Captain Commando](capcom/captain-commando.md)
   - [Dhalsim](capcom/dhalsim.md)
   - [Felicia](capcom/felicia.md)
+  - [Guile](capcom/guile.md)
   - [Hayato](capcom/hayato.md)
   - [Jill](capcom/jill.md)
   - [Jin](capcom/jin.md)

@@ -275,8 +275,8 @@ static Uint8 field_ck( PLAYER_WORK *pl_w )
 static Uint8 black_ck( PLAYER_WORK *pl_w )
 {
 	if( !com_seq_ck( pl_w, com_black, &pl_w->com_w5 ) ) return 0 ;
-	com_sw_set( pl_w, &pl_w->com_w5 ) ;
 	if( *pl_w->gauge_level < 3 ) return 0 ;
+	com_sw_set( pl_w, &pl_w->com_w5 ) ;
 	pl_w->routine_1 = PL_NORM ;
 	pl_w->routine_2 = pl_w->routine_3 = 0 ;
 	pl_w->pl_sp_type = pl12_sp_black ;
