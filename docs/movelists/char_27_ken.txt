@@ -61,8 +61,8 @@ Specials
   Tatsumaki Senpuukyaku (HK)            | 214+HK     | 3  | 36(10) | 44  | KD  | -62 | [M] |
   Tatsumaki Senpuukyaku in the air (LK) | air 214+LK | 7  | 10(4)  | 18  | +17 | +16 | [M] |
   Tatsumaki Senpuukyaku in the air (HK) | air 214+HK | 7  | 26(8)  | 2   | +17 | +16 | [M] |
-  Zenpou Tenshin (LP)                   | 214+LP     | -  | -      | 29  | -   | -   | [M] |
-  Zenpou Tenshin (HP)                   | 214+HP     | -  | -      | 32  | -   | -   | [M] |
+  Zenpou Tenshin (LP)                   | 214+LP     | -  | -      | 25  | -   | -   | [M] |
+  Zenpou Tenshin (HP)                   | 214+HP     | -  | -      | 27  | -   | -   | [M] |
 
 Hypers
 ------

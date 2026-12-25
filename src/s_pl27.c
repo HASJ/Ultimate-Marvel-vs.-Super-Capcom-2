@@ -1973,7 +1973,7 @@ static void zenpou_move( PLAYER_WORK *pl_w )
 		pl_w->pos.y = pl_w->ground_y ;
 		pl_w->spd.y = 0.0f ;
 		pl_w->acc.y = 0.0f ;
-		pl_w->acc.x = pl_w->pl_dir ? -DOT_X( 0.5f ) : DOT_X( 0.5f ) ;
+		pl_w->acc.x = pl_w->pl_dir ? -DOT_X( 1.0f ) : DOT_X( 1.0f ) ;
 	}
 }
 
