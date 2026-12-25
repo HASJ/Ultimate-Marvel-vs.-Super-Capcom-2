@@ -38,10 +38,15 @@
     - It counts for throws, Devitalization and the effects that hold (Hyper Grav, Death Sphere, Web Ball, Venom Web and so on)
     - A victim who breaks the throw is safe from the eyes that waited: they go off 1 frame after the break, while it still protects him
   - [x] Shuma's own normal throws no longer take his stuck eyes off
-  - `[4]6LP+HP` makes the projectiles travel fullscreen
+  - [x] `[4]6LP+HP` is a third version, whose eyes fly on until they leave the screen or meet something (the user, 2026-12-24; `shl2d_00_fly`, `src/shl2d_00.c`)
+    - Its speed, start-up and damage are HP's, and it costs no gauge. LP's and HP's eyes keep their reach: they fly for 27 and 30 frames
+    - The second punch may come up to 2 frames after the first, as in `[2]8LP+HP` (`stare_second_ck`, `src/s_pl2d.c`). The frames of a hit stop count too, so it also works when the Stare cancels a normal that hit; Mystic Ray does not read a second punch that comes in the hit stop
+    - The assist and the Variable Counter stay the HP version (`pl2d_sp_assist`, `pl2d_sp_zero`), and the computer uses LP's and HP's only
   - Eyes' explosion is unblockable
-  - [?] Eyes disappear if Shuma blocks anything
-    - Not so in the game today: stuck eyes stay on when he guards and keep their fuse; it is a hit on him that takes them off (`shl2d_00_keep`, `src/shl2d_00.c`). To ask the user: a change still to make, or a line to drop
+  - [x] Of all that Shuma does or suffers, only a hit on him takes his eyes off, stuck or flying (the user, 2026-12-24: "eyes only disappear if shuma gets hit"; `shl2d_00_fly` and `shl2d_00_keep`, `src/shl2d_00.c`). A throw or a hold on him counts as a hit, and so does his KO
+    - Guarding does not, nor do his own throws, another move of his or Chaos Dimension. Until then Chaos Dimension took off the stuck ones, and a throw of his would have taken off those in flight
+    - Eyes on the victim of Chaos Dimension's grab go off one after another as he is dropped, as after any throw. Their hits take the place of the drop's knockdown: he flies higher and can recover in the air
+    - What ends the eyes themselves is unchanged: an eye that is struck, is guarded, leaves the screen or hits an object, and a second collision with a projectile
   - Eyes' explosion causes a soft knockdown
   - Eyes' explosion lifts the enemy from the ground
     - If the enemy is lifted from the ground this way, they are in a hard knockdown state
