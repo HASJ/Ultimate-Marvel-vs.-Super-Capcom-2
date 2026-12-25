@@ -222,8 +222,8 @@ def main():
         "maximum_spider": (["w:65,236+PP,w:300" for _ in range(5)], SETUP.format(level=3, tail=520), "1e,27", "hits", {"char": ("0c", "Spider-Man"), "tags": ["", "on:hit:5:A1", "on:hit#2:5:A1", "on:hit#3:5:A1", "on:hit#4:5:A1"]}),
         "killer_bee": (["w:65,214+PP,w:300" for _ in range(5)], SETUP.format(level=3, tail=520), "1e,27", "hits", {"char": ("24", "Cammy"), "tags": ["", "on:hit:5:A1", "on:hit#2:5:A1", "on:hit#3:5:A1", "on:hit#4:5:A1"]}),
         # Cammy comes in by the tag and starts Killer Bee while Maximum Spider still hits: his hits in her dives' hit stop, and his
-        # knocking the opponent down (the last job), do not end her chase
-        "killer_bee_both": (["w:65,236+PP,w:300" for _ in range(3)], SETUP.format(level=5, tail=520), "24,27", "chase", {"char": ("0c", "Spider-Man"), "tags": [f"on:hit:5:A1,on:hit:{k}:214+PP" for k in (32, 40, 56)], "least": 2}),
+        # knocking the opponent down (the third job; in the last one his super is over by then), do not end her chase
+        "killer_bee_both": (["w:65,236+PP,w:300" for _ in range(4)], SETUP.format(level=5, tail=520), "24,27", "chase", {"char": ("0c", "Spider-Man"), "tags": [f"on:hit{n}:5:A1,on:hit{n}:{k}:214+PP" for n, k in (("", 32), ("", 40), ("", 56), ("#2", 65))], "least": 2}),
         # one press on each frame from the hyper combo's first to the first ones of its flash, a job each
         "flash_steps": ([f"w:65,{SHOCKWAVE}," + (f"w:{k}," if k else "") + "A1,w:60" for k in range(19)], SETUP.format(level=3, tail=200), "1e,27", "steps", {}),
         # The Gold Tag: one press on each frame around the end of the flash, a job each

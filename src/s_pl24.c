@@ -2237,10 +2237,11 @@ static void killerbee_dive_init( PLAYER_WORK *pl_w, PL24_LOCAL_W *lw )
 /*==============================================================*/
 /*			Whether a dive's hit lets the chase go on. A		*/
 /*			teammate's hit in the dive's hit stop does not end	*/
-/*			it. A hit on a lying opponent does, but not while	*/
-/*			a teammate's hyper combo runs, which knocks him		*/
-/*			down between the dives; the last dive, the throw's,	*/
-/*			never takes a lying one								*/
+/*			it. A hit on a lying opponent does, but not beside	*/
+/*			a teammate's hyper combo, which knocks them down	*/
+/*			between the dives: while it runs, and after it in	*/
+/*			the combo in which that teammate was tagged out.	*/
+/*			The last dive, the throw's, never takes a lying one	*/
 /*==============================================================*/
 static int killerbee_hit_ck( PLAYER_WORK *pl_w, PL24_LOCAL_W *lw )
 {
@@ -2252,7 +2253,9 @@ static int killerbee_hit_ck( PLAYER_WORK *pl_w, PL24_LOCAL_W *lw )
 	if( em->pl_stance != STANCE_DOWN || em->routine_1 != PL_DAMAGE || em->chain_no || em->team_no || !em->vital_new ) return 0 ;
 	for( i = 0 ; i < 3 ; i ++ ){
 		w = vs_sys_work.team_w[pl_w->pl_no][i] ;
-		if( w != pl_w && w->be_flag && w->routine_1 == PL_NORM && w->act_st == N_SUPER ) return 1 ;
+		if( w == pl_w ) continue ;
+		if( w->be_flag && w->routine_1 == PL_NORM && w->act_st == N_SUPER ) return 1 ;
+		if( was_actively_tagged_out[w->work_no] && ( w->hit_data_tbl[w->atck_no & ATCK_NO_MASK].atck_kind & A_HYPER ) ) return 1 ;
 	}
 	return 0 ;
 }
