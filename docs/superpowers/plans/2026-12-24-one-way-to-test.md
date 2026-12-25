@@ -360,7 +360,7 @@ bool game_run(const GameRun *g, GameRunResult *out, char **err);
 - [ ] **Step 2: Run it.** Expected: FAIL, the runners start.
 - [ ] **Step 3: Implement** one function in `checks.c`, called once in `main_sdl.c` after `test_run` is known and before the window opens, over the rows of `CHECK_ROWS` that have a function, except `versus_rec`; and one test at the top of the runner's `main`. `measure_game_env`, `np_spawn_mvc2dc` and the ctest entries set the variable.
 - [ ] **Step 4: Run again; then `mvc2_test need --merge` and `run --needed --merge` (with `--long` and its reason if refused).** Expected: PASS.
-- [ ] **Step 5: Change the rules** to four lines and a pointer: tests go through `mvc2_test`; ask `need` before running anything; a standing result is not rerun; a review reads the records first. Take out what contradicts them. `AGENTS.md`, `GEMINI.md` and `.agent/rules` say the same.
+- [/] **Step 5: Change the rules** (`AGENTS.md` has its section since 2026-12-25, by the user's word; the other files wait) to four lines and a pointer: tests go through `mvc2_test`; ask `need` before running anything; a standing result is not rerun; a review reads the records first. Take out what contradicts them. `AGENTS.md`, `GEMINI.md` and `.agent/rules` say the same.
 - [ ] **Step 6: Check that a trainer still starts its worker** on a game built from this code: start one worker with the trainer's own arguments, hidden. Commit (`feat: tests are started through mvc2_test only`).
 
 ### Task 13: One full run from scratch

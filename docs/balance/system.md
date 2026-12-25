@@ -15,6 +15,7 @@ The changes this mod has made to the rules every character plays by. What one ch
   - [x] In the move editor, **Build → Button Timing…** sets the maximum gap for all characters from 0 (same frame) to 3 frames. Choosing a value saves it to `include/button_timing.h`. Use **Build → Rebuild EXE** to apply it. Counter-tags and dashes during READY keep their own timing
   - For a quick LP → LK chain, release LP before pressing LK. Holding LP and adding LK during startup can tag instead. Once the normal hits or is blocked, staggered presses won't cancel it into a tag
 - [x] PC port: a Dash button (`F`) and a Super Jump button (`V`) of their own, not macros of the two-button shortcuts. The extra buttons of a pad can be given the same two actions
+  - Ken's dash cancels out of specials and hypers take the Dash button only, never LP+HP (`capcom/ken.md`)
 - [x] A normal can kara cancel into a dash, air dash or super jump during startup, before it hits or is blocked. The early cancel window follows the Button Timing setting (`pl_nml_atck_kara_ok`, `src/pl_main.c`)
   - Morrigan's 6HK is the one normal without it
 - [x] The camera follows a fighter above the ceiling, so a move that rises from the top of a super jump (Strider's LP Excalibur) stays on the screen. It used to stop 700 units lower (`EYE_TOP`, `include/scr.h`; `scr_y_limit`, `src/scr.c`)

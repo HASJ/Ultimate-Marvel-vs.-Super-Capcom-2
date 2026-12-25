@@ -120,6 +120,7 @@ static void shl38_00_main( PLAYER_WORK *ew )
 		shl38_00_hoover_flame_main,
 		shl38_00_hoover_flame_shot_main,
 		shl38_00_shuriken_wave_main,
+		shl38_00_strike_x_main,	/* SHL38_HOOVER_ASSIST */
 	} ;
 
 	shl38_00_jmp[ew->type]( ew, ew->master_w ) ;
@@ -800,6 +801,11 @@ static void shl38_00_strike_h_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 static void shl38_00_strike_x_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 static void shl38_00_strike_x_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 
+/* the assist's Hoover: how far behind Commando he lands, how near the screen's edge at most, and the frames of his fall (256 dots at 16 a frame, and the one that takes him past the floor) */
+#define HOOVER_ASSIST_BACK	DOT_X( 72.0f )
+#define HOOVER_ASSIST_EDGE	DOT_X( 32.0f )
+#define HOOVER_ASSIST_FALL	17.0f
+
 /*==============================================================*/
 static void shl38_00_strike_x_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 {
@@ -807,8 +813,10 @@ static void shl38_00_strike_x_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 		shl38_00_strike_x_init, shl38_00_strike_x_move, shl38_00_end, shl38_00_free,
 	} ;
 
-	PL38_LW( pl_w )->shot_timer = 2 ;	/* no hyper or helper throw of his while it is out; team moves stay free */
-	PL38_LW( pl_w )->strike_out = 3 ;	/* another Commando Strike may now be called (s_pl38.c strike_mode); 3, as pl38_main runs twice in a frame his act changes */
+	if( ew->type != SHL38_HOOVER_ASSIST ){	/* the assist's Hoover takes nothing from Commando's own calls */
+		PL38_LW( pl_w )->shot_timer = 2 ;	/* no hyper or helper throw of his while it is out; team moves stay free */
+		PL38_LW( pl_w )->strike_out = 3 ;	/* another Commando Strike may now be called (s_pl38.c strike_mode); 3, as pl38_main runs twice in a frame his act changes */
+	}
 	shl38_00_strike_x_jmp[ew->routine_0]( ew, pl_w ) ;
 }
 
@@ -850,6 +858,13 @@ static void shl38_00_strike_x_init( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 		x = -160 ;
 	}
 	ew->spd.x = x >> 4 ;
+	if( ew->type == SHL38_HOOVER_ASSIST ){	/* he lands behind Commando, on the screen */
+		Float aim = pl_w->pos.x + ( pl_w->disp_dir ? -HOOVER_ASSIST_BACK : HOOVER_ASSIST_BACK ) ;
+
+		if( aim < scr_work.scr_left + HOOVER_ASSIST_EDGE ) aim = scr_work.scr_left + HOOVER_ASSIST_EDGE ;
+		if( aim > scr_work.scr_right - HOOVER_ASSIST_EDGE ) aim = scr_work.scr_right - HOOVER_ASSIST_EDGE ;
+		ew->spd.x = ( aim - ew->pos.x ) / HOOVER_ASSIST_FALL ;
+	}
 	ew->spd.y = -DOT_Y( 16.0f ) ;
 	ew->acc.x = 0.0f ;
 	ew->acc.y = 0.0f ;
@@ -907,7 +922,7 @@ static void shl38_00_strike_x_land( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	else {
 		if( pl_char_move( ew ) < 0 ){
 			ew->routine_1 ++ ;
-			ew->dm_flag = 0 ;
+			if( ew->type != SHL38_HOOVER_ASSIST ) ew->dm_flag = 0 ;	/* the assist's can still be struck while he fires */
 			pl_char_set( ew, 21, 25 ) ;
 		}
 		hit_work_set( ew ) ;
@@ -917,6 +932,13 @@ static void shl38_00_strike_x_land( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 /*--------------------------------------------------------------*/
 static void shl38_00_strike_x_shot( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 {
+	if( ew->type == SHL38_HOOVER_ASSIST ){
+		if( ew->hit_box_no ){
+			shl38_00_strike_x_hit( ew, pl_w ) ;
+			return ;
+		}
+		hit_work_set( ew ) ;
+	}
 	pl_char_move( ew ) ;
 	if( ew->cg_type ){
 		ew->routine_1 ++ ;
@@ -925,12 +947,20 @@ static void shl38_00_strike_x_shot( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 		ew->timer0 = ew->sub_type ? 260 : 180 ;
 		pl_se_req( pl_w, 75 ) ;
 		if( !Shl38_set2( ew, 9, ew->sub_type ) ) ew->timer0 = 0 ;
+		if( ew->type == SHL38_HOOVER_ASSIST ) PL38_LW( pl_w )->hoover_out = 1 ;	/* Commando may go */
 	}
 }
 
 /*--------------------------------------------------------------*/
 static void shl38_00_strike_x_wait( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 {
+	if( ew->type == SHL38_HOOVER_ASSIST ){	/* struck now, his missile ends too (shl38_00_strike_x_shot_move) */
+		if( ew->hit_box_no ){
+			shl38_00_strike_x_hit( ew, pl_w ) ;
+			return ;
+		}
+		hit_work_set( ew ) ;
+	}
 	pl_char_move( ew ) ;
 	if( -- ew->timer0 < 0 ){
 		ew->routine_1 ++ ;
@@ -953,6 +983,7 @@ static void shl38_00_strike_x_out( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 /*--------------------------------------------------------------*/
 static void shl38_00_strike_x_hit( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 {
+	if( ew->type == SHL38_HOOVER_ASSIST && ew->routine_1 < 3 ) PL38_LW( pl_w )->hoover_out = 1 ;	/* no missile comes: Commando need not wait */
 	ew->routine_1 = 4 ;
 	pl_char_set( ew, 21, 30 ) ;
 	shl38_00_strike_out_set( ew ) ;
@@ -1171,6 +1202,17 @@ static void shl38_00_strike_x_shot_move( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 	VEC3 pos ;
 	PLAYER_WORK *w ;
 
+	if( ew->ef_w->type == SHL38_HOOVER_ASSIST && ew->ef_w->routine_1 != 3 ){	/* its Hoover was struck: it bursts where it is */
+		ew->atck_flag = 0 ;
+		if( !ew->routine_1 ){	/* not if it has hit already: only its rider is left, flying back */
+			pos.x = ew->pos.x ;
+			pos.y = ew->pos.y ;
+			burst_set( pl_w, &pos, 1, 249 ) ;
+			pl_se_req( pl_w, 73 ) ;
+		}
+		shl38_00_end( ew, pl_w ) ;
+		return ;
+	}
 	if( !ew->routine_1 ){
 		/* the slow missile takes STRIKE_X_HOME_HITS hits before one stops it */
 		if( ew->sub_type && ew->hit_box_no && !ew->hit_flag && -- ew->routine_2 > 0 ) ew->hit_box_no = 0 ;

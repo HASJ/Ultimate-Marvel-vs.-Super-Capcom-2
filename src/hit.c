@@ -2,6 +2,7 @@
    throw checks and the push between players. */
 #include "player.h"
 #include "pl2d_def.h"
+#include "pl38_def.h"
 
 extern void clash_mark_set( PLAYER_WORK *pl_w, PLAYER_WORK *em );
 extern void pl_damage_mirror( PLAYER_WORK *dm_w, PLAYER_WORK *at_w );	/* pl_dmg.c */
@@ -198,6 +199,7 @@ static void hit_ck_side( int side )
 			/* a partner's item meets fighters only: an effect with a body box would take it, and no one would get it */
 			if( ( at_w->atck_flag & HIT_TOUCH ) && ( at_w->atck_flag & HIT_KIND_MASK ) == HIT_PL_ONLY && dm_w->chain_no != CHAIN_PL ) continue ;
 			if( !dm_w->hit_box_no && ( dm = dm_w->dm_flag ) ){
+				if( pl38_kick_over_ck( at_w, dm_w ) ) continue ;
 				dm = ( dm & HIT_KIND_MASK ) >> 1 ;
 				if( !hit_ng_tbl[at][dm] && !shot_clash_done( at_w, dm_w ) && !shot_clash_done( dm_w, at_w ) ) hit_ck_work( at_w, dm_w ) ;
 			}
@@ -277,6 +279,7 @@ static void hit_set( PLAYER_WORK *at_w, PLAYER_WORK *dm_w, Uint16 no )
 	at_w->at_box_no = no ;
 	dm_w->dm_hit_w = at_w ;
 	at_w->em_w = dm_w ;
+	pl38_hit_touch( at_w, dm_w ) ;
 	flag = dm_w->dm_flag ;
 	flag &= HIT_KIND_MASK ;
 	flag |= HR_HIT ;

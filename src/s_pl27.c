@@ -321,6 +321,7 @@ static void sp_contact_set( PLAYER_WORK *pl_w )
 	}
 	dash_test_gauge( pl_w ) ;
 	dash_cnt_ck( pl_w ) ;
+	if( pl_w->act_st != N_DASH && pl_w->act_st != N_BACK_DASH ) lw->dash_first = 0 ;
 	if( no != 0xff && !pl_w->routine_2 ){
 		/* the move has not started: its init, and so its own HIT_RESET, has not run. hit_flag is still the
 		   hit of the move it was cancelled out of (a normal in its hit stop): not this move's touch */
@@ -459,7 +460,9 @@ static Uint8 air_dash_dir_tbl[16] = { 2, 1, 2, 0, 4, 5, 6, 0, 0, 0, 10, 0, 0, 0,
 /*==============================================================*/
 /*			The air dash: the dash button or both punches, in	*/
 /*			six directions, once a jump. It also cancels a		*/
-/*			special or hyper that has touched, for its cost		*/
+/*			special or hyper that has touched, for its cost:	*/
+/*			by the dash button alone (pl_dash_button_ck), so	*/
+/*			both punches are left to the moves					*/
 /*==============================================================*/
 static Uint8 air_dash_ck( PLAYER_WORK *pl_w )
 {
@@ -481,6 +484,10 @@ static Uint8 air_dash_ck( PLAYER_WORK *pl_w )
 	if( !pl_dash_sw_ck( pl_w ) ) return 0 ;
 	if( !( dir = air_dash_dir_tbl[( pl_w->pl_sw_new & KEY_LEVER ) >> 10] ) ) return 0 ;
 	if( pl_w->act_st == N_SPECIAL || pl_w->act_st == N_SUPER ){
+		if( !pl_dash_button_ck( pl_w ) ){
+			dash_trace( pl_w, "no-button", sp_dash_kind( pl_w ), 0 ) ;
+			return 0 ;
+		}
 		hadou = sp_hadou_ck( pl_w ) ;
 		if( ( kind = sp_dash_pay( pl_w ) ) < 0 ) return 0 ;
 		pl27_dash_add( kind, &lw->dash_combo_cnt, &lw->dash_guard_cnt, &lw->dash_free_cnt ) ;
@@ -499,7 +506,9 @@ static Uint8 air_dash_ck( PLAYER_WORK *pl_w )
 /*==============================================================*/
 /*			A dash on the ground out of a special or hyper		*/
 /*			that has touched, for its cost (pl_dash_ck has		*/
-/*			read the stick this frame)							*/
+/*			read the stick this frame), by the dash button		*/
+/*			alone: both punches and the double tap don't pay.	*/
+/*			The game's CPU dashes by any request of its own		*/
 /*==============================================================*/
 static Uint8 sp_dash_cancel_ck( PLAYER_WORK *pl_w )
 {
@@ -510,6 +519,10 @@ static Uint8 sp_dash_cancel_ck( PLAYER_WORK *pl_w )
 	if( pl_w->routine_1 != PL_NORM ) return 0 ;
 	if( pl_w->pl_stance == STANCE_AIR ) return 0 ;
 	if( pl_w->dash_w.ok_flag != 1 ) return 0 ;
+	if( !pl_w->cpu_flag && !pl_dash_button_ck( pl_w ) ){
+		dash_trace( pl_w, "no-button", sp_dash_kind( pl_w ), 0 ) ;
+		return 0 ;
+	}
 	hadou = sp_hadou_ck( pl_w ) ;
 	if( ( kind = sp_dash_pay( pl_w ) ) < 0 ) return 0 ;
 	pl_w->cg_atck_flag = 0 ;
@@ -517,8 +530,26 @@ static Uint8 sp_dash_cancel_ck( PLAYER_WORK *pl_w )
 	pl_w->pos.y = pl_w->ground_y ;
 	pl_w->pl_stance = STANCE_STAND ;
 	if( !pl_dash_set( pl_w ) ) return 0 ;
+	lw->dash_first = 1 ;
 	pl27_dash_add( kind, &lw->dash_combo_cnt, &lw->dash_guard_cnt, &lw->dash_free_cnt ) ;
 	hadou_row_add( lw, hadou, kind ) ;
+	return 1 ;
+}
+
+/*==============================================================*/
+/*			Whether this is the first frame of a dash paid by	*/
+/*			sp_dash_cancel_ck, once: act_dash and act_back_dash	*/
+/*			(pl_main.c) run it in the frame of the press		*/
+/*			itself, where a punch or an up pressed with the		*/
+/*			dash button would replace the dash it paid for		*/
+/*==============================================================*/
+int pl27_dash_first( PLAYER_WORK *pl_w )
+{
+	PL27_LOCAL_W *lw = ( PL27_LOCAL_W * )pl_w->tlocal ;
+
+	if( pl_w->pl_type != PL_KEN || !lw->dash_first ) return 0 ;
+	lw->dash_first = 0 ;
+	dash_trace( pl_w, "dash", PL27_DASH_FREE, 0 ) ;
 	return 1 ;
 }
 
@@ -1950,11 +1981,11 @@ static void zenpou_start( PLAYER_WORK *pl_w )
 		pl_w->spd.y = DOT_Y( 2.0f ) ;
 		pl_w->acc.y = -DOT_Y( 0.25f ) ;
 		if( pl_w->atck_level ){
-			pl_w->spd.x = pl_w->pl_dir ? DOT_X( 9.5f ) : -DOT_X( 9.5f ) ;
-			pl_w->acc.x = pl_w->pl_dir ? -0.390625f : 0.390625f ;
+			pl_w->spd.x = pl_w->pl_dir ? DOT_X( 10.96f ) : -DOT_X( 10.96f ) ;
+			pl_w->acc.x = pl_w->pl_dir ? -0.5258f : 0.5258f ;
 		} else {
-			pl_w->spd.x = pl_w->pl_dir ? DOT_X( 9.5f ) : -DOT_X( 9.5f ) ;
-			pl_w->acc.x = pl_w->pl_dir ? -0.5208333f : 0.5208333f ;
+			pl_w->spd.x = pl_w->pl_dir ? DOT_X( 10.29f ) : -DOT_X( 10.29f ) ;
+			pl_w->acc.x = pl_w->pl_dir ? -0.594f : 0.594f ;
 		}
 	}
 }
@@ -1973,7 +2004,7 @@ static void zenpou_move( PLAYER_WORK *pl_w )
 		pl_w->pos.y = pl_w->ground_y ;
 		pl_w->spd.y = 0.0f ;
 		pl_w->acc.y = 0.0f ;
-		pl_w->acc.x = pl_w->pl_dir ? -DOT_X( 0.5f ) : DOT_X( 0.5f ) ;
+		pl_w->acc.x = pl_w->pl_dir ? -DOT_X( 1.0f ) : DOT_X( 1.0f ) ;
 	}
 }
 
@@ -2183,9 +2214,47 @@ static void shinryuu_hit( PLAYER_WORK *pl_w )
 		} else {
 			pl_w->atck_no = pl_w->cg_flag1 ;
 			HIT_RESET( pl_w ) ;
-			pl_w->atck_attr = ATR_BACK_POS ;
+			pl_w->atck_attr = ATR_BACK_POS | ATR_DOWN_LIFT ;	/* an opponent lying down is lifted into the flame */
 		}
 		pl_w->cg_flag1 = 0 ;
+	}
+}
+
+/*==============================================================*/
+/*			The flame draws who it has hit, not who guarded,	*/
+/*			to its axis and carries him up with Ken until the	*/
+/*			finishing hit (pl27_at_shinryuu_top) lets go		*/
+/*==============================================================*/
+#define	SHINRYUU_DRAW_X		DOT_X( 12.0f )	/* the most he moves in a frame, sideways */
+#define	SHINRYUU_DRAW_Y		DOT_Y( 26.0f )	/* and up or down: faster than Ken rises */
+#define	SHINRYUU_AHEAD		DOT_X( 10.0f )	/* where he is held: ahead of Ken */
+#define	SHINRYUU_ABOVE		DOT_Y( 20.0f )	/* and above his feet */
+
+static Float shinryuu_step( Float now, Float to, Float max )
+{
+	if( to > now + max ) return now + max ;
+	if( to < now - max ) return now - max ;
+	return to ;
+}
+
+static void shinryuu_draw( PLAYER_WORK *pl_w )
+{
+	PLAYER_WORK *em ;
+	Uint8 no ;
+	int i ;
+
+	if( pl_w->hit_flag ) pl_w->timer0 = 1 ;	/* this Shinryuuken has touched: an opponent still reeling from an earlier one is left alone until then */
+	if( !pl_w->timer0 ) return ;
+	for( i = 0 ; i < 3 ; i ++ ){
+		em = vs_sys_work.team_w[pl_w->pl_no ^ 1][i] ;
+		if( em->routine_1 != PL_DAMAGE || em->pl_stance != STANCE_AIR || em->chain_no || !em->vital_new ) continue ;
+		no = em->dm_atck_no & ATCK_NO_MASK ;
+		if( em->dm_at_w != pl_w || ( no != pl27_at_shinryuu && no != pl27_at_shinryuu_rise ) ) continue ;
+		em->pos.x = shinryuu_step( em->pos.x, pl_w->pos.x + ( pl_w->pl_dir ? SHINRYUU_AHEAD : -SHINRYUU_AHEAD ), SHINRYUU_DRAW_X ) ;
+		em->pos.y = shinryuu_step( em->pos.y, pl_w->pos.y + SHINRYUU_ABOVE, SHINRYUU_DRAW_Y ) ;
+		if( em->pos.y < em->ground_y ) em->pos.y = em->ground_y ;
+		em->spd.x = em->blow_spd = em->blow_acc = 0.0f ;
+		pl_w->push_ng_timer = 3 ;
 	}
 }
 
@@ -2220,6 +2289,7 @@ static void shinryuu_init( PLAYER_WORK *pl_w )
 	pl_sp_ef_set( pl_w ) ;
 	pl_w->pos.y = pl_w->ground_y ;
 	pl_w->pl_stance = STANCE_STAND ;
+	pl_w->timer0 = 0 ;
 	pl_w->atck_no = pl27_at_shinryuu ;
 	HIT_RESET( pl_w ) ;
 	pl_char_set( pl_w, Char_Super, 1 ) ;
@@ -2261,6 +2331,7 @@ static void shinryuu_start( PLAYER_WORK *pl_w )
 	pl_w->delay_timer = 2 ;
 	pl_w->hyper_bg_tm = 5 ;
 	pl_char_move( pl_w ) ;
+	shinryuu_draw( pl_w ) ;
 	shinryuu_hit( pl_w ) ;
 	if( !pl_w->cg_type ){
 		pl_w->routine_2 ++ ;
@@ -2292,6 +2363,7 @@ static void shinryuu_rise( PLAYER_WORK *pl_w )
 	}
 	if( sw_renda_ck( pl_w ) ) pl_w->cg_ctr = 1 ;
 	pl_char_move( pl_w ) ;
+	shinryuu_draw( pl_w ) ;
 	shinryuu_hit( pl_w ) ;
 }
 
