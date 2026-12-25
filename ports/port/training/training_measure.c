@@ -673,6 +673,11 @@ void tm_tick(uint32_t p1_bits) {
                             a->invuln_left, b->phase, b->recovery_elapsed, b->recovery_left, b->recovery_total, b->risky, b->invincible,
                             b->invuln_left, pi.sides[0].punish_count, pi.sides[1].punish_count, pi.sides[0].counter_hit_count,
                             pi.sides[1].counter_hit_count);
+                    /* the PBGC's window (updates left / until it opens), the flight left, the power-ups and what is used of the jump */
+                    fprintf(tm_trace_out(), "PT k=%d p1[pbgc=%d/%d fly=%d buffs=%02x air=%02x] p2[pbgc=%d/%d fly=%d buffs=%02x air=%02x]\n",
+                            g_tm.probe_k, a->pbgc_left, a->pbgc_wait, pi.sides[0].point_fly_left, pi.sides[0].point_buffs,
+                            g_tm.snap.sides[0].point_air_used, b->pbgc_left, b->pbgc_wait, pi.sides[1].point_fly_left,
+                            pi.sides[1].point_buffs, g_tm.snap.sides[1].point_air_used);
                 }
             }
             if (g_tm.watch_on) {
