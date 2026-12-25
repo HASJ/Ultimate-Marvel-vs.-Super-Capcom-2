@@ -31,6 +31,7 @@ Bead: `mvc2-naomi-dc-gdyy`. The user, 2026-12-24: "do both. for the shouting dra
 
 - Wolverine: "great even". The other 54 go ahead.
 - Mouths: "ok" to the question that recommended a fixed red (one that no palette changes) wherever a fighter's palette has no steady red. Read as: use the fixed red. Wolverine gets it too.
+- M. Bison's teeth: "give bison's teeth a separate color section". They have a part of their own, `teeth`, in fixed tooth colours (slots 243 to 245), no longer the armour's. His eyes stay as they were.
 - The paintings go into the main game now: "yes".
 - "keep the normal drawings for the select screen and the life bar portraits". The normal drawings are the calm paintings.
 - "use the shouting ones for the versus/loading screen and use in battle (hypers, super tag, counter tag, guard counter, etc.)". So also the team hyper's small pictures.

@@ -116,9 +116,10 @@ Differences from a full-art map:
 ### Fixed colours
 
 Most palettes have no red that stays red in all six colours, and a shouting mouth needs one.
-So three slots of a map, 240 to 242, are not the palette's: `fixed.json` gives their colours (RGB, a hex digit each), the same for every fighter and every colour. 240 is the dark of a throat, 241 the mouth, 242 the light on a tongue.
+So six slots of a map, 240 to 245, are not the palette's: `fixed.json` gives their colours (RGB, a hex digit each), the same for every fighter and every colour. 240 is the dark of a throat, 241 the mouth, 242 the light on a tongue; 243 to 245 are teeth, from their shade to their light.
 A part uses them in its `ramp` and its `curve` like any slot, and must have a `curve` of its own, for example `[24, 1, 62, 240, 118, 241, 190, 242]` (`mouth` in `../shout/wolverine.json`).
-They are for the inside of a mouth, a tongue and gums, and only where the approved painting's slots for them, or any others of the palette, do not read as red or pink in all six colours. Lips, teeth, eyes and clothes never take them.
+240 to 242 are for the inside of a mouth, a tongue and gums, and only where the approved painting's slots for them, or any others of the palette, do not read as red or pink in all six colours. Lips, eyes and clothes never take a fixed colour.
+Teeth take 243 to 245 only where the user asked for it, in a part of their own (`teeth` in `../shout/m_bison.json`: his palette has no white of its own, and they were blue in one colour and gold in another, with his armour).
 
 ## Sections
 
