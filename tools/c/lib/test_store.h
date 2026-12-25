@@ -1,6 +1,7 @@
 /* test_store: the recorded results, in one folder that every worktree of the repository shares.
  *
  *   <store>/<test>/<part>/<key>/   one record: report.md, inputs.txt, output.txt and files/ (what the run left in {out})
+ *   <store>/settings.txt          "name = value" lines ('#' starts a comment line): queue, the command of the PC's queue
  *   <store>/.locks/                a file for each part and key that is or was running
  *   <store>/.tmp/                  the folders of runs under way
  *   <store>/.hashes/               the hashes of each checkout's files; only a help, it can be deleted
@@ -36,6 +37,8 @@ typedef struct TestStore TestStore;
 bool test_store_open(const char *root, TestStore **out, char **err);
 void test_store_close(TestStore *s);
 const char *test_store_folder(const TestStore *s);
+/* The value of a line of settings.txt; NULL when there is none. Malloc'ed. */
+char *test_store_setting(const TestStore *s, const char *name);
 /* The file in the store that remembers the hashes of a checkout's files (test_tree_open). Malloc'ed. */
 char *test_store_memory(const TestStore *s, const char *root);
 

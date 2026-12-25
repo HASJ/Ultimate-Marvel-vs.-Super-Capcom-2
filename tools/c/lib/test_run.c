@@ -6,6 +6,7 @@
 #include <string.h>
 #include <windows.h>
 
+#include "game_run.h"
 #include "netplay_test.h"
 #include "proc.h"
 #include "test_files.h"
@@ -14,6 +15,11 @@
 
 #define N(a) (sizeof(a) / sizeof((a)[0]))
 #define TAIL_LINES 15 /* of the output, shown when a run did not pass */
+#define say test_run_say
+#define complain test_run_complain
+#define moment test_run_moment
+#define utc_now test_run_utc
+#define say_tail test_run_tail
 
 typedef enum { ITEM_STANDS, ITEM_DUE, ITEM_STALE, ITEM_UNKNOWN } ItemState;
 
@@ -38,9 +44,7 @@ typedef struct {
     StrList commands; /* what the refusals said would help */
 } Run;
 
-/* A line of the answer. The caller may be waiting for it, so it goes out at once. */
-static void say(const char *fmt, ...) UTIL_PRINTF(1, 2);
-static void say(const char *fmt, ...)
+void test_run_say(const char *fmt, ...)
 {
     StrBuf sb;
     va_list ap;
@@ -53,7 +57,7 @@ static void say(const char *fmt, ...)
     sb_free(&sb);
 }
 
-static int complain(int code, const char *what)
+int test_run_complain(int code, const char *what)
 {
     fflush(stdout);
     fprintf(stderr, "mvc2_test: %s\n", what);
@@ -68,8 +72,7 @@ static char *duration(double s)
     return test_files_format("%d min", (int)(s / 60 + 0.5));
 }
 
-/* "2026-12-24 14:20:05.123" UTC as "14:20 today", "14:20 yesterday" or "on 2026-12-20", on this PC's clock */
-static char *moment(const char *utc)
+char *test_run_moment(const char *utc)
 {
     SYSTEMTIME t = {0}, local, now;
     FILETIME a, b;
@@ -93,7 +96,7 @@ static char *moment(const char *utc)
     return test_files_format("on %04d-%02d-%02d", y, mo, d);
 }
 
-static void utc_now(char out[32])
+void test_run_utc(char out[32])
 {
     SYSTEMTIME t;
     GetSystemTime(&t);
@@ -301,31 +304,8 @@ StrList test_run_settings(const TestDef *t)
 {
     StrList l = {0};
     strlist_push(&l, "MVC2_TEST_RUN=1");
-    if (test_registry_uses_game(t)) {
-        strlist_push(&l, "MVC2_ARMFAST=1");
-        strlist_push(&l, "MVC2_DEV_PATCHES=1");
-        strlist_push(&l, "SDL_WINDOW_ACTIVATE_WHEN_SHOWN=0");
-        if (!t->needs) strlist_push(&l, "MVC2_SOUND=0");
-    }
+    if (test_registry_uses_game(t)) game_run_settings(&l, t->needs != NULL);
     return l;
-}
-
-static StrList environment(const TestDef *t)
-{
-    StrList env = proc_env_current(), set = test_run_settings(t);
-    size_t n = 0;
-    for (size_t i = 0; i < env.n; i++)
-        if (_strnicmp(env.v[i], "MVC2_", 5) == 0) free(env.v[i]);
-        else env.v[n++] = env.v[i];
-    env.n = n;
-    for (size_t i = 0; i < set.n; i++) {
-        size_t k = strcspn(set.v[i], "=");
-        char *name = util_xstrndup(set.v[i], k);
-        proc_env_set(&env, name, set.v[i] + k + 1);
-        free(name);
-    }
-    strlist_free(&set);
-    return env;
 }
 
 /* The command of a part, its placeholders replaced; its program with its full path when it is the repository's. */
@@ -355,7 +335,7 @@ static StrList command_of(const Run *r, const Item *it, const char *out)
     return words;
 }
 
-static void say_tail(const char *text, size_t len)
+void test_run_tail(const char *text, size_t len)
 {
     size_t from = len, lines = 0;
     while (len && (text[len - 1] == '\n' || text[len - 1] == '\r')) len--;
@@ -367,7 +347,7 @@ static void say_tail(const char *text, size_t len)
 static char *start(Run *r, const Item *it, TestWork *work, TestRecord *rec, char **output, size_t *output_len)
 {
     char *out = test_files_native(work->files), *path = NULL, *err = NULL, *why = NULL, *cwd, *text;
-    StrList words = command_of(r, it, out), env = environment(it->t);
+    StrList words = command_of(r, it, out), set = test_run_settings(it->t), env = game_run_environment(&set);
     ProcOptions opt = {0};
     ProcResult res = {0};
     double t0;
@@ -412,6 +392,7 @@ static char *start(Run *r, const Item *it, TestWork *work, TestRecord *rec, char
     free(out);
     free(cwd);
     strlist_free(&words);
+    strlist_free(&set);
     strlist_free(&env);
     return why;
 }
@@ -679,6 +660,44 @@ static int show(Run *r, const TestRunOptions *o)
     }
     free_items(&l);
     return all ? TEST_EXIT_PASS : TEST_EXIT_NO_RESULT;
+}
+
+/* ---- the queue ---- */
+
+static void pass_on(void *ctx, int stream, const char *data, size_t len)
+{
+    FILE *f = stream == 1 ? stdout : stderr;
+    (void)ctx;
+    fwrite(data, 1, len, f);
+    fflush(f);
+}
+
+int test_run_queued(const char *queue, const StrList *args, bool alone, char **err)
+{
+    StrList words = test_registry_words(queue);
+    ProcOptions opt = {.kill_tree_on_close = true, .on_output = pass_on};
+    ProcResult res = {0};
+    wchar_t self[32768];
+    char *me, *why = NULL;
+    int code = TEST_EXIT_NO_RESULT;
+    GetModuleFileNameW(NULL, self, N(self));
+    me = test_files_utf8(self);
+    if (alone) strlist_push(&words, "--all");
+    strlist_push(&words, me);
+    for (size_t i = 0; i < args->n; i++) strlist_push(&words, args->v[i]);
+    fflush(stdout);
+    if (!proc_run((const char *const *)words.v, words.n, &opt, &res, &why, NULL)) {
+        *err = test_files_format("the queue (%s) could not be started: %s", queue, why ? why : "?");
+    } else {
+        if (res.code < TEST_EXIT_PASS || res.code > TEST_EXIT_NO_RESULT)
+            *err = test_files_format("the queue (%s) ended with %d", queue, res.code);
+        else code = res.code;
+        proc_result_free(&res);
+    }
+    free(why);
+    free(me);
+    strlist_free(&words);
+    return code;
 }
 
 /* ---- the program ---- */

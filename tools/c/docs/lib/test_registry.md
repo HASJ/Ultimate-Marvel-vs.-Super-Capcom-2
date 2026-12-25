@@ -8,7 +8,7 @@ Paths in this page are relative to `tools/c`.
 
 | Word | What it says |
 |---|---|
-| `name` | The test's name, which is the file's |
+| `name` | The test's name, which is the file's; not `probe`, the store's folder for probes |
 | `asks` | The question it answers |
 | `kind` | `check` (passes or fails) or `measurement` (rows, compared with the accepted ones) |
 | `parts` | `char` (every character outside Abyss) or the names of the parts; without it the test is one part |

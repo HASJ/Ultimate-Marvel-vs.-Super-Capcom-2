@@ -315,6 +315,14 @@ static const Hashed *hash_of(TestTree *t, const char *path, CodeHashKind kind)
     return h;
 }
 
+bool test_tree_hash(TestTree *t, const char *path, char hex[65], char **err)
+{
+    const Hashed *h = hash_of(t, path, CODE_HASH_EXACT);
+    if (h->state == HASH_OK) memcpy(hex, h->hex, sizeof h->hex);
+    else *err = test_files_format("%s %s", path, h->state == HASH_NONE ? "is not there" : "cannot be read");
+    return h->state == HASH_OK;
+}
+
 /* ---- the inputs of one part ---- */
 
 typedef struct {

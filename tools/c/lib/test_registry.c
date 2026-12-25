@@ -447,6 +447,7 @@ bool test_registry_load(const char *root, TestDef **defs, size_t *n, char **err)
         if (!util_endswith(files.v[i], ".txt")) continue;
         path = test_files_join(dir, files.v[i]);
         ok = read_def(&r, path, &t);
+        if (ok && strcmp(t.name, "probe") == 0) ok = fail(&r, "\"probe\" is the store's folder for probes: take another name");
         if (!ok) *err = r.err;
         VEC_PUSH(&all, t);
         free(path);

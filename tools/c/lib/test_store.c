@@ -77,6 +77,29 @@ const char *test_store_folder(const TestStore *s)
     return s->folder;
 }
 
+char *test_store_setting(const TestStore *s, const char *name)
+{
+    char *path = test_files_join(s->folder, "settings.txt"), *text = test_files_read_text(path), *out = NULL;
+    StrList lines = util_py_splitlines(text ? text : "", false);
+    for (size_t i = 0; i < lines.n && !out; i++) {
+        size_t cut = strcspn(lines.v[i], "=");
+        char *left = util_xstrndup(lines.v[i], cut), *word = util_py_strip(left);
+        if (lines.v[i][cut] && strcmp(word, name) == 0) {
+            out = util_py_strip(lines.v[i] + cut + 1);
+            if (!*out) {
+                free(out);
+                out = NULL;
+            }
+        }
+        free(left);
+        free(word);
+    }
+    strlist_free(&lines);
+    free(text);
+    free(path);
+    return out;
+}
+
 char *test_store_memory(const TestStore *s, const char *root)
 {
     char *dir = test_files_join(s->folder, ".hashes"), *out, hex[65];

@@ -35,4 +35,18 @@ int test_run_main(const TestRunOptions *o);
  * the standard settings of a game run when the test reads the game, and an input of every such test. */
 StrList test_run_settings(const TestDef *t);
 
+/* Runs this program again with args (UTF-8, without its own name) through the PC's queue, and gives its exit code. queue is
+ * the command from settings.txt of the store: it waits for its turn, passes output and exit code through, takes --all
+ * (alone) for a run that has the PC to itself, and sets HEAVY_SLOT for what it starts. The caller does not queue when
+ * HEAVY_SLOT is set, holds no lock, and takes *err (malloc'ed) when the queue itself failed. */
+int test_run_queued(const char *queue, const StrList *args, bool alone, char **err);
+
+/* What the answers of mvc2_test are written with. */
+void test_run_say(const char *fmt, ...) UTIL_PRINTF(1, 2); /* a line; the caller may be waiting for it, so it goes out at once */
+int test_run_complain(int code, const char *what);         /* a line on standard error; gives code */
+void test_run_tail(const char *text, size_t len);          /* the last lines of an output */
+void test_run_utc(char out[32]);                           /* now, "2026-12-24 14:20:05.123" */
+/* Such a time as "14:20 today", "14:20 yesterday" or "on 2026-12-20", on this PC's clock. Malloc'ed. */
+char *test_run_moment(const char *utc);
+
 #endif

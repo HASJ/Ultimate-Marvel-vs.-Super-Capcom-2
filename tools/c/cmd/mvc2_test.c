@@ -4,10 +4,12 @@
  *   mvc2_test [--root DIR] need [--merge]
  *   mvc2_test [--root DIR] run --needed [--merge] | --all | TEST[/PART,...] ...
  *   mvc2_test [--root DIR] show TEST[/PART,...] ...
+ *   mvc2_test [--root DIR] probe [OPTION ...] JOBS | [OPTION ...] -- ARG ...
  *
  * need lists what does not stand for this tree, why, and how long it usually takes. run answers from the recorded
  * results and runs the rest. show prints a recorded result. DIR is the checkout; left out, it is the one around the
  * current folder. The tests are the files of tests/registry (lib/test_registry.h).
+ * probe runs the game once with the standard settings, on a job file or with the arguments after "--" (lib/test_probe.h).
  *
  * Exit codes: 0 passed, 1 a test failed, 2 a usage error, 3 refused, 4 could not run (no result); the highest one when
  * several parts differ. Windows only. */
@@ -20,12 +22,22 @@
 
 #include "netplay_test.h"
 #include "test_files.h"
+#include "test_probe.h"
 #include "test_run.h"
 #include "util.h"
 
 static const char USAGE[] = "usage: mvc2_test [--root DIR] need [--merge]\n"
                             "       mvc2_test [--root DIR] run --needed [--merge] | --all | TEST[/PART,...] ...\n"
-                            "       mvc2_test [--root DIR] show TEST[/PART,...] ...\n";
+                            "       mvc2_test [--root DIR] show TEST[/PART,...] ...\n"
+                            "       mvc2_test [--root DIR] probe [OPTION ...] JOBS | [OPTION ...] -- ARG ...\n"
+                            "         --teams A,B/X,Y,Z  player 1's partners and player 2's team, as ids\n"
+                            "         --trace            keep a trace of the measured ticks\n"
+                            "         --sound            leave the sound emulation on\n"
+                            "         --frames N         with --: the game ends after N frames\n"
+                            "         --build DIR        the build to run, instead of ports/build-dist\n"
+                            "         --long \"REASON\"    no limit of processor time, and through the PC's queue\n";
+
+static const char NO_ROOT[] = "no checkout (VERSION and .git): ";
 
 static int usage(const char *problem, const char *arg)
 {
@@ -89,6 +101,47 @@ static void on_die(const char *msg)
     exit(TEST_EXIT_NO_RESULT);
 }
 
+/* probe, from the word after it on. */
+static int probe(const char *root, const StrList *args, size_t i)
+{
+    TestProbeOptions o = {.root = root};
+    const char **after = util_xcalloc(args->n + 1, sizeof *after);
+    StrList own = {0};
+    char *reason;
+    int code;
+    for (size_t k = 1; k < args->n; k++) strlist_push(&own, args->v[k]);
+    o.own = &own;
+    for (; i < args->n; i++) {
+        const char *a = args->v[i], **value = NULL;
+        if (strcmp(a, "--") == 0) {
+            while (++i < args->n) after[o.nargs++] = args->v[i];
+            if (!o.nargs) return usage("no arguments for the game after ", a);
+        } else if (strcmp(a, "--trace") == 0) o.trace = true;
+        else if (strcmp(a, "--sound") == 0) o.sound = true;
+        else if (strcmp(a, "--teams") == 0) value = &o.teams;
+        else if (strcmp(a, "--frames") == 0) value = &o.frames;
+        else if (strcmp(a, "--build") == 0) value = &o.build;
+        else if (strcmp(a, "--long") == 0) value = &o.reason;
+        else if (strcmp(a, "--again") == 0) return usage("not built yet: ", a);
+        else if (a[0] == '-') return usage("unknown option ", a);
+        else if (o.jobs) return usage("one job file at a time: ", a);
+        else o.jobs = a;
+        if (value && (*value || ++i == args->n)) return usage(*value ? "twice: " : "nothing after ", a);
+        if (value) *value = args->v[i];
+    }
+    if ((o.jobs != NULL) + (o.nargs > 0) != 1) return usage("probe wants a job file, or \"--\" and the game's arguments", "");
+    if (o.frames && (o.jobs || !*o.frames || strspn(o.frames, "0123456789") != strlen(o.frames) || atoi(o.frames) <= 0))
+        return usage("--frames wants a number, and goes with \"--\": ", o.frames);
+    reason = util_py_strip(o.reason ? o.reason : "-");
+    if (!*reason) return usage("--long wants the reason, for the user to read", "");
+    free(reason);
+    o.args = after;
+    code = test_probe_main(&o);
+    strlist_free(&own);
+    free(after);
+    return code;
+}
+
 int main(void)
 {
     StrList args = arguments();
@@ -106,6 +159,15 @@ int main(void)
     if (strcmp(command, "need") == 0) o.command = TEST_COMMAND_NEED;
     else if (strcmp(command, "run") == 0) o.command = TEST_COMMAND_RUN;
     else if (strcmp(command, "show") == 0) o.command = TEST_COMMAND_SHOW;
+    else if (strcmp(command, "probe") == 0) {
+        dir = find_root(root);
+        if (!dir) return usage(NO_ROOT, root ? root : "around this folder");
+        code = probe(dir, &args, i);
+        free(dir);
+        free(targets);
+        strlist_free(&args);
+        return code;
+    }
     else if (strcmp(command, "--help") == 0 || strcmp(command, "-h") == 0) return fputs(USAGE, stdout), 0;
     else return usage(*command ? "unknown command " : "which command?", command);
     for (; i < args.n; i++) {
@@ -122,7 +184,7 @@ int main(void)
         return usage(o.command == TEST_COMMAND_SHOW ? "show which test?" : "run which tests? --needed, --all or their names", "");
     if (o.command == TEST_COMMAND_RUN && o.merge && !o.needed) return usage("--merge goes with --needed", "");
     dir = find_root(root);
-    if (!dir) return usage(root ? "no checkout (VERSION and .git) in " : "no checkout (VERSION and .git) around this folder", root ? root : "");
+    if (!dir) return usage(NO_ROOT, root ? root : "around this folder");
     o.root = dir;
     o.targets = targets;
     code = test_run_main(&o);

@@ -14,5 +14,6 @@ Paths in this page are relative to `tools/c`.
 - The command gets the caller's environment without its `MVC2_*` variables, with `MVC2_TEST_RUN=1`.
   A test that reads the game also gets the standard settings of a game run (`test_run_settings`): no sound unless it `needs` it, kept-state resets, unsigned patches allowed, no focus.
 - `TEST_JUDGE_VERSION` goes up when the code that judges a run or sets one up changes what a result means; every result is then due.
-- Not built yet: measurements, `{dist}` run folders, limits, the queue, and running a standing result again.
+- `test_run_queued` runs `mvc2_test` again through the PC's queue; only `probe --long` uses it so far.
+- Not built yet: measurements, `{dist}` run folders, limits, the queue for registered tests, and running a standing result again.
   A test that needs one of the first two could not run (exit code 4).

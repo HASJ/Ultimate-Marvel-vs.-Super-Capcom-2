@@ -43,6 +43,8 @@ const char *test_tree_root(const TestTree *tree);
 /* Looks at every file again from here on. ran: a run has just ended, and only what it used counts: an edit of a source
  * that is not built yet did not reach it, so `stale` stays NULL. */
 void test_tree_refresh(TestTree *tree, bool ran);
+/* The hash of a file below the tree's folder, byte for byte. False with *err when it is not there or cannot be read. */
+bool test_tree_hash(TestTree *tree, const char *path, char hex[65], char **err);
 
 /* False with *err (malloc'ed) when an input cannot be known. */
 bool test_inputs_of(TestTree *tree, const TestDef *t, const char *part, TestInputs *out, char **err);

@@ -9,6 +9,8 @@
  *   reach   which files are one character's own (lib/char_reach.c), on this checkout's sources and on a few made-up files
  *   stand   the registry, the store, and need, run and show of mvc2_test.exe beside this program, on a made-up repository
  *   cpu     the processor time of a started program and its limits (lib/proc.c), on copies of this program
+ *   game    probe of mvc2_test.exe and the run folder of a game (lib/game_run.c, lib/test_probe.c), on that repository
+ *           with a copy of this program as the game
  * Those named run, in the table's order; none named runs all. A new section is a function and a row of the table.
  *
  * It ends with a report of two sections: results (the same every run: no check may name a scratch path or a time) and run
@@ -20,6 +22,7 @@
  *   test_mvc2_test --configure [FOLDER]        the configure: writes build.ninja again
  *   test_mvc2_test --hold FOLDER               the script of a test that takes long
  *   test_mvc2_test --cpu WHAT [VALUE]          a program that uses processor time, or none (cpu_child)
+ *   test_mvc2_test --queue PROGRAM ARG ...     the queue of the PC (queue_stand_in)
  * With a FOLDER they stop after reading until the test has saved a file: they make FOLDER/read, wait for FOLDER/saved. */
 #include <stdarg.h>
 #include <stdio.h>
@@ -31,6 +34,7 @@
 #include "build_inputs.h"
 #include "char_reach.h"
 #include "code_hash.h"
+#include "game_run.h"
 #include "netplay_test.h"
 #include "pl_dat_build.h"
 #include "proc.h"
@@ -289,6 +293,7 @@ static bool let_the_test_save(const char *folder)
 }
 
 static int cpu_child(const char *what, const char *value);
+static int queue_stand_in(int argc, char **argv);
 
 /* The program as one of the commands of a small build. Its folders are relative, so main's arguments do. */
 static int stand_in(int argc, char **argv)
@@ -324,6 +329,7 @@ static int stand_in(int argc, char **argv)
         return ok ? 0 : 1;
     }
     if (strcmp(argv[1], "--hold") == 0 && argc == 3) return let_the_test_save(argv[2]) ? 0 : 1;
+    if (strcmp(argv[1], "--queue") == 0) return queue_stand_in(argc, argv);
     if (strcmp(argv[1], "--cpu") == 0 && argc >= 3) return cpu_child(argv[2], argc > 3 ? argv[3] : "");
     if (strcmp(argv[1], "--version") == 0) {
         puts("test_mvc2_test, a compiler that takes long");
@@ -927,6 +933,7 @@ typedef struct {
     unsigned char *data;                       /* an installed PL05_DAT.BIN that is current */
     size_t ndata;
     bool own_store; /* MVC2_TEST_STORE is set for the program */
+    bool in_slot;   /* it runs in a slot of the PC's queue; this test may do so itself, which does not count */
 } World;
 
 #define REGISTRY(name, when, run, more) \
@@ -1074,16 +1081,17 @@ static bool world_make(World *w, Test *t)
 {
     static const char *const INIT[] = {"init", "-q", "--template=", "."}, *const ADD[] = {"add", "-A"};
     static const char *const COMMIT[] = {"commit", "-q", "-m", "one"};
-    char *repo = np_repo_root(), *mine, *dir, *git;
+    char *repo = np_repo_root(), *mine, *dir, *git, *home = np_join(t->tmp, t->section); /* each section has a world of its own */
     wchar_t self[4096];
     bool ok;
     memset(w, 0, sizeof *w);
     w->t = t;
-    w->base = np_join(t->tmp, "caf\xC3\xA9 menu");
+    w->base = np_join(home, "caf\xC3\xA9 menu");
     w->root = np_join(w->base, "main r\xC3\xA9po");
     w->store = np_join(w->base, "the store");
     w->counts = np_join(w->base, "counts");
-    w->hold = np_join(t->tmp, "hold");
+    w->hold = np_join(home, "hold");
+    free(home);
     w->own_store = true;
     GetModuleFileNameW(NULL, self, N(self));
     w->self = test_files_utf8(self);
@@ -1143,7 +1151,10 @@ static StrList world_env(const World *w)
     StrList env = proc_env_current();
     proc_env_remove(&env, "MVC2_TEST_STORE");
     if (w->own_store) proc_env_set(&env, "MVC2_TEST_STORE", w->store);
+    proc_env_remove(&env, "HEAVY_SLOT");
+    if (w->in_slot) proc_env_set(&env, "HEAVY_SLOT", "1");
     proc_env_set(&env, "MVC2_MEASURE_P2", "01,02,03"); /* what a caller may have left */
+    proc_env_set(&env, "MVC2_MEASURE_P1_TYPES", "1,1,1");
     proc_env_set(&env, "UMVSC2_COUNTS", w->counts);
     proc_env_set(&env, "UMVSC2_HOLD", w->hold);
     proc_env_set(&env, "UMVSC2_SELF", w->self);
@@ -1170,20 +1181,20 @@ static size_t records_of(const World *w, const char *test)
     return n;
 }
 
-/* mvc2_test --root ROOT with a line of arguments. The code, and the output (both streams) in *out. */
-static int ask_with(const World *w, const char *root, const char *line, char **out,
-                    void (*on_output)(void *, int, const char *, size_t), void *ctx)
+/* mvc2_test --root ROOT with those arguments. The code, and the output (both streams) in *out. */
+static int ask_words(const World *w, const char *root, const StrList *words, char **out,
+                     void (*on_output)(void *, int, const char *, size_t), void *ctx)
 {
-    StrList words = util_py_split_ws(line), env = world_env(w);
+    StrList env = world_env(w);
     const char *argv[16] = {w->exe, "--root", root};
     ProcOptions opt = {.env = (const char *const *)env.v, .nenv = env.n, .timeout_ms = 120000, .kill_tree_on_close = true};
     ProcResult r = {0};
     char *err = NULL;
     int code = -1;
-    for (size_t i = 0; i < words.n; i++) argv[3 + i] = words.v[i];
+    for (size_t i = 0; i < words->n; i++) argv[3 + i] = words->v[i];
     opt.on_output = on_output;
     opt.output_ctx = ctx;
-    if (proc_run(argv, 3 + words.n, &opt, &r, &err, NULL)) {
+    if (proc_run(argv, 3 + words->n, &opt, &r, &err, NULL)) {
         code = r.code;
         *out = np_fmt("exit %d\n%s%s", code, r.out, r.err);
         proc_result_free(&r);
@@ -1191,8 +1202,16 @@ static int ask_with(const World *w, const char *root, const char *line, char **o
         *out = np_fmt("%s", err ? err : "?");
     }
     free(err);
-    strlist_free(&words);
     strlist_free(&env);
+    return code;
+}
+
+static int ask_with(const World *w, const char *root, const char *line, char **out,
+                    void (*on_output)(void *, int, const char *, size_t), void *ctx)
+{
+    StrList words = util_py_split_ws(line);
+    int code = ask_words(w, root, &words, out, on_output, ctx);
+    strlist_free(&words);
     return code;
 }
 
@@ -1221,17 +1240,24 @@ static void expect(const World *w, const char *what, const char *line, int code,
 }
 
 /* A run started beside this program; its answer is its exit code. */
-static bool begin(const World *w, const char *line, ProcChild *ch)
+static bool begin_words(const World *w, const StrList *words, ProcChild *ch)
 {
-    StrList words = util_py_split_ws(line), env = world_env(w);
+    StrList env = world_env(w);
     const char *argv[16] = {w->exe, "--root", w->root};
     ProcSpawnOptions opt = {.env = (const char *const *)env.v, .nenv = env.n, .creation_flags = CREATE_NO_WINDOW,
                             .show_window = -1, .std_nul = true};
     bool ok;
-    for (size_t i = 0; i < words.n; i++) argv[3 + i] = words.v[i];
-    ok = proc_spawn(argv, 3 + words.n, &opt, ch, NULL, NULL);
-    strlist_free(&words);
+    for (size_t i = 0; i < words->n; i++) argv[3 + i] = words->v[i];
+    ok = proc_spawn(argv, 3 + words->n, &opt, ch, NULL, NULL);
     strlist_free(&env);
+    return ok;
+}
+
+static bool begin(const World *w, const char *line, ProcChild *ch)
+{
+    StrList words = util_py_split_ws(line);
+    bool ok = begin_words(w, &words, ch);
+    strlist_free(&words);
     return ok;
 }
 
@@ -1816,6 +1842,560 @@ static void section_cpu(Test *t)
     }
 }
 
+/* ---- game ---- */
+
+static int by_text(const void *a, const void *b)
+{
+    return strcmp(*(char *const *)a, *(char *const *)b);
+}
+
+/* This program under the name mvc2dc.exe, as the game of a run folder. It says in seen.txt how it was started, adds a line
+ * to COUNTS/game, writes a log and a row for each job as the game does. The names of the jobs say what else it does; after
+ * "--" the first argument is that name. */
+static int game_stand_in(int argc, char **argv)
+{
+    static const char JOBS[] = "--measure-movelist=", ROWS[] = "--measure-out=";
+    char *counts = test_files_env("UMVSC2_COUNTS"), *hold = test_files_env("UMVSC2_HOLD"), *path, *jobs, *patch = NULL, *cfg;
+    const char *jobs_name = NULL, *out_name = "out.txt";
+    StrList env = proc_env_current(), set = {0}, patches = {0}, words = {0}, files = {0};
+    StrBuf seen, out;
+    wchar_t cwd[4096];
+    int code = 0;
+    HANDLE h;
+    sb_init(&seen);
+    sb_init(&out);
+    for (int i = 1; i < argc; i++) {
+        if (util_startswith(argv[i], JOBS)) jobs_name = argv[i] + sizeof JOBS - 1;
+        else if (util_startswith(argv[i], ROWS)) out_name = argv[i] + sizeof ROWS - 1;
+        sb_printf(&seen, "argument %s\n", argv[i]);
+    }
+    for (size_t i = 0; i < env.n; i++)
+        if (util_startswith(env.v[i], "MVC2_") || util_startswith(env.v[i], "SDL_WINDOW_")) strlist_push(&set, env.v[i]);
+    if (set.n) qsort(set.v, set.n, sizeof *set.v, by_text);
+    for (size_t i = 0; i < set.n; i++) sb_printf(&seen, "%s\n", set.v[i]);
+    sb_printf(&seen, "priority %lx\n", GetPriorityClass(GetCurrentProcess()));
+    test_files_list(".", false, &files);
+    for (size_t i = 0; i < files.n; i++) sb_printf(&seen, "file %s\n", files.v[i]);
+    cfg = test_files_read_text("mvc2.cfg");
+    sb_printf(&seen, "mvc2.cfg:\n%s", cfg ? cfg : "none\n");
+    write_file("seen.txt", seen.s, seen.len);
+    GetCurrentDirectoryW(N(cwd), cwd);
+    path = test_files_utf8(cwd);
+    write_file("cwd.txt", path, strlen(path));
+    free(path);
+    path = np_join(counts ? counts : ".", "game");
+    {
+        wchar_t *w = wide(path);
+        DWORD put = 0;
+        h = CreateFileW(w, FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_ALWAYS, 0, NULL);
+        WriteFile(h, "run\n", 4, &put, NULL);
+        CloseHandle(h);
+        free(w);
+    }
+    free(path);
+    test_files_list("patches", true, &patches);
+    if (patches.n) patch = patches.v[0];
+
+    jobs = jobs_name ? test_files_read_text(jobs_name) : NULL;
+    if (jobs) {
+        StrList lines = util_py_splitlines(jobs, false);
+        for (size_t i = 0; i < lines.n; i++) {
+            StrList f = util_py_split(lines.v[i], "\t");
+            if (strcmp(f.v[0], "JOB") == 0 && f.n > 1) strlist_push(&words, f.v[1]);
+            strlist_free(&f);
+        }
+        strlist_free(&lines);
+    } else if (argc > 1) {
+        strlist_push(&words, argv[1]);
+    }
+    sb_puts(&out, "MVC2MRES 1\nBUILD\tp-1\n");
+    for (size_t i = 0; i < words.n; i++) {
+        const char *w = words.v[i], *status = "OK", *remark = "-";
+        if (strcmp(w, "another-patch") == 0) patch = "p-2";
+        else if (strcmp(w, "spin") == 0) use_processor(3600000);
+        else if (strcmp(w, "work") == 0) use_processor(1500);
+        else if (strcmp(w, "sleep") == 0) Sleep(3600000);
+        else if (strcmp(w, "hold") == 0 && hold) let_the_test_save(hold);
+        else if (strcmp(w, "crash") == 0) code = 7;
+        else if (strcmp(w, "no") == 0) code = 1;
+        else if (strcmp(w, "scribble") == 0) { /* as the patch loader's self-check does */
+            test_files_mkdirs("patches/_tmp_tamper_test");
+            write_file("patches/_tmp_tamper_test/dc_game.dll", "damaged", 7);
+        } else if (strcmp(w, "spoil") == 0) {
+            write_file("disc/1ST_READ.BIN", "spoilt", 6); /* through the link: the run's file is the installed one */
+        } else if (strcmp(w, "no-boot") == 0) {
+            status = "UNSELECTABLE";
+            remark = "boot_failed";
+        }
+        if (strcmp(w, "no-row") == 0) continue;
+        fprintf(stderr, "job 05 %s %s\n", w, status);
+        sb_printf(&out, "RES\t05\t%s\t%s\t5\t3\t1\t9\t-\t-\t%s\t-\t-\n", w, status, remark);
+    }
+    if (jobs) write_file(out_name, out.s, out.len);
+    sb_clear(&out);
+    if (words.n && strcmp(words.v[0], "holed-log") == 0) sb_putn(&out, "\0\0\0\0", 4);
+    if (patch) sb_printf(&out, "[0] patch_dll: activated %s (patches/%s/dc_game.dll)\n", patch, patch);
+    sb_puts(&out, "[9] MEASURE_MOVELIST frames after the boots=400: ticks=100 restarts=300; resets cached=1 filled=1 full=0\n");
+    write_file("mvc2.log", out.s, out.len);
+    return code;
+}
+
+/* What the queue of the PC does: it notes that it was called, and starts the rest of its command line with HEAVY_SLOT. */
+static int queue_stand_in(int argc, char **argv)
+{
+    char *counts = test_files_env("UMVSC2_COUNTS"), *path = np_join(counts ? counts : ".", "queue"), *old = test_files_read_text(path);
+    char *now = np_fmt("%srun\n", old ? old : "");
+    const char **words = util_xcalloc((size_t)argc, sizeof *words);
+    ProcOptions opt = {.kill_tree_on_close = true};
+    ProcResult r = {0};
+    int code = 127;
+    write_file(path, now, strlen(now));
+    SetEnvironmentVariableA("HEAVY_SLOT", "1");
+    for (int i = 2; i < argc; i++) words[i - 2] = proc_utf8_from_ansi(argv[i]);
+    if (argc > 2 && proc_run(words, (size_t)argc - 2, &opt, &r, NULL, NULL)) {
+        code = r.code;
+        fputs(r.out, stdout);
+        fputs(r.err, stderr);
+    }
+    return code;
+}
+
+/* Puts this program as the game and a patch into the made-up dist, with files of all the folders that a run folder links
+ * to, a player's own settings and memory card, and a list that names them. */
+static bool game_install(const World *w)
+{
+    static const char DLL[] = "the patch of the game";
+    char *dist = np_join(w->root, "ports\\build-dist"), *list = np_join(dist, "build_inputs.txt"), *err = NULL;
+    size_t n = 0;
+    unsigned char *exe = util_read_bytes_utf8(w->self, &n);
+    BuildInputs in;
+    bool ok = exe && put_bytes(dist, "mvc2dc.exe", exe, n) && put_text(dist, "patches/p-1/dc_game.dll", DLL) &&
+              put_text(dist, "patches/p-1/manifest.json", "{}") && put_text(dist, "movelists/pl05.ml", "a movelist") &&
+              put_text(dist, "sections/PL05.SEC", "a section") && put_text(dist, "paintings/PL05.PNT", "a painting") &&
+              put_text(dist, "mvc2.cfg", "mode = arcade\nlog = off\n") && put_text(dist, "vmu_save_A1.bin", "a card") &&
+              build_inputs_read(list, &in, &err);
+    if (ok) {
+        for (size_t i = 0; i < in.nprograms; i++) {
+            if (strcmp(in.programs[i].path, "mvc2dc.exe") == 0) sha256_hex_of(exe, n, in.programs[i].hex);
+            else sha256_hex_of(DLL, strlen(DLL), in.programs[i].hex);
+        }
+        ok = build_inputs_write(list, &in);
+        build_inputs_free(&in);
+    }
+    free(err);
+    free(exe);
+    free(list);
+    free(dist);
+    return ok;
+}
+
+/* Every file below dir with its hash, one a line. */
+static char *snapshot(const char *dir)
+{
+    StrList l;
+    StrBuf sb;
+    sb_init(&sb);
+    if (!test_files_walk(dir, &l)) sb_puts(&sb, "cannot be listed\n");
+    for (size_t i = 0; i < l.n; i++) {
+        char *path = test_files_join(dir, l.v[i]), hex[65] = "unreadable";
+        sha256_file(path, hex, NULL);
+        sb_printf(&sb, "%s %s\n", l.v[i], hex);
+        free(path);
+    }
+    strlist_free(&l);
+    return sb_take(&sb);
+}
+
+/* A job file of Strider with those jobs, in the scratch folder of the world. Malloc'ed path. */
+static char *job_file(const World *w, const char *name, const char *jobs)
+{
+    StrList l = util_py_split_ws(jobs);
+    StrBuf sb;
+    char *path = np_join(w->base, name);
+    sb_init(&sb);
+    sb_puts(&sb, "MVC2MJOB 1\nCHAR\t05\tStrider Hiryu\n");
+    for (size_t i = 0; i < l.n; i++) sb_printf(&sb, "JOB\t%s\tNORM\t5LP\tauto\tclose\n", l.v[i]);
+    write_file(path, sb.s, sb.len);
+    sb_free(&sb);
+    strlist_free(&l);
+    return path;
+}
+
+/* mvc2_test probe, with options (words apart by a blank, or NULL), a job file and the words of tail. */
+static int ask_probe(const World *w, const char *options, const char *jobs, char **out)
+{
+    char *line = np_fmt("probe %s", options ? options : "");
+    StrList words = util_py_split_ws(line);
+    int code;
+    if (jobs) strlist_push(&words, jobs);
+    code = ask_words(w, w->root, &words, out, NULL, NULL);
+    strlist_free(&words);
+    free(line);
+    return code;
+}
+
+/* Asks, and checks the exit code, the texts that the answer must have (between '|') and whether the game ran for it. */
+static void expect_probe(const World *w, const char *what, const char *options, const char *jobs, int code, const char *has, bool runs)
+{
+    char *out = NULL, *detail;
+    size_t before = count_of(w, "game");
+    StrList texts = util_py_split(has, "|");
+    int got = ask_probe(w, options, jobs, &out);
+    bool ok = got == code && count_of(w, "game") - before == (runs ? 1u : 0u);
+    for (size_t i = 0; i < texts.n; i++) ok &= strstr(out, texts.v[i]) != NULL;
+    detail = np_fmt("wants exit %d, \"%s\", %d run(s); got %s; %zu run(s)", code, has, runs, out, count_of(w, "game") - before);
+    check(w->t, ok, detail, "%s", what);
+    free(detail);
+    free(out);
+    strlist_free(&texts);
+}
+
+/* The files of the newest probe that is recorded, one a line; and with name the text of that one instead. */
+static char *probe_kept(const World *w, const char *name)
+{
+    char *dir = np_join(w->store, "probe\\game"), *best = NULL, *text;
+    StrList keys = {0};
+    uint64_t newest = 0;
+    test_files_list(dir, true, &keys);
+    for (size_t i = 0; i < keys.n; i++) {
+        char *folder = test_files_join(dir, keys.v[i]), *report = test_files_join(folder, "report.md");
+        TestFileStamp s;
+        if (test_files_stamp(report, &s) && (uint64_t)s.written > newest) {
+            newest = (uint64_t)s.written;
+            free(best);
+            best = util_xstrdup(folder);
+        }
+        free(folder);
+        free(report);
+    }
+    if (!best) {
+        text = util_xstrdup("no record");
+    } else if (name) {
+        char *path = test_files_join(best, name);
+        text = test_files_read_text(path);
+        if (!text) text = util_xstrdup("no such file");
+        free(path);
+    } else {
+        StrList l;
+        test_files_walk(best, &l);
+        text = strlist_join(&l, " ");
+        strlist_free(&l);
+    }
+    free(best);
+    strlist_free(&keys);
+    free(dir);
+    return text;
+}
+
+static void check_kept(const World *w, const char *what, const char *name, const char *want)
+{
+    char *text = probe_kept(w, name);
+    check(w->t, strcmp(text, want) == 0, text, "%s", what);
+    free(text);
+}
+
+/* The folders of runs in the store: how many, and does one still have its link to disc? It waits until a game that was
+ * killed there has ended, which Windows shows by letting its program be written to. */
+static size_t run_folders(const World *w, bool *linked)
+{
+    char *dir = np_join(w->store, ".tmp");
+    StrList l = {0};
+    size_t n;
+    test_files_list(dir, true, &l);
+    *linked = false;
+    for (size_t i = 0; i < l.n; i++) {
+        char *disc = np_fmt("%s/%s/files/disc/1ST_READ.BIN", dir, l.v[i]);
+        char *exe = np_fmt("%s/%s/files/mvc2dc.exe", dir, l.v[i]);
+        wchar_t *program = wide(exe);
+        for (int tries = 0; tries < 1200 && is_there(exe); tries++) {
+            HANDLE h = CreateFileW(program, GENERIC_WRITE, 0, NULL, OPEN_EXISTING, 0, NULL);
+            if (h != INVALID_HANDLE_VALUE) {
+                CloseHandle(h);
+                break;
+            }
+            Sleep(50);
+        }
+        *linked |= is_there(disc);
+        free(disc);
+        free(exe);
+        free(program);
+    }
+    n = l.n;
+    strlist_free(&l);
+    free(dir);
+    return n;
+}
+
+static void section_game(Test *t)
+{
+    static const char SETTINGS[] = "MVC2_ARMFAST=1\nMVC2_DEV_PATCHES=1\n";
+    World w;
+    char *dist, *whole, *two, *hold, *mark, *saved, *settings, *s, *now;
+    ProcChild first = {0};
+    bool linked, ok = world_make(&w, t) && game_install(&w);
+    check(t, ok, "see the messages on the console", "the made-up build has a stand-in for the game");
+    if (!ok) {
+        world_free(&w);
+        return;
+    }
+    dist = np_join(w.root, "ports\\build-dist");
+    whole = snapshot(dist);
+    two = job_file(&w, "two jobs.txt", "a b");
+    hold = job_file(&w, "hold.txt", "hold");
+    mark = np_join(w.hold, "read");
+    saved = np_join(w.hold, "saved");
+    settings = np_join(w.store, "settings.txt");
+
+    /* a run */
+    expect_probe(&w, "a probe of two jobs: the teams, the rows, what it cost", NULL, two, 0,
+                 "teams: 05 with 00,27 against 00,05,27 (the standard teams)|RES\t05\ta\tOK|RES\t05\tb\tOK|2 rows in |"
+                 "400 frames after the boots, 75% of them round restarts", true);
+    s = np_fmt("argument --measure-movelist=jobs.txt\nargument --measure-out=out.txt\n%sMVC2_MEASURE_P1_PARTNERS=00,27\n"
+               "MVC2_MEASURE_P2=00,05,27\nMVC2_SOUND=0\nMVC2_TEST_RUN=1\nSDL_WINDOW_ACTIVATE_WHEN_SHOWN=0\npriority 4000\n"
+               "file SDL3.dll\nfile jobs.txt\nfile mvc2.cfg\nfile mvc2dc.exe\nmvc2.cfg:\nmode = dc\nlog = on\n", SETTINGS);
+    check_kept(&w, "the game gets the standard settings and no MVC2_ variable of the caller, its own settings file and no card, "
+                   "at Below Normal", "files/seen.txt", s);
+    free(s);
+    check_kept(&w, "its record holds what the run wrote and nothing of the build", NULL,
+               "inputs.txt output.txt report.md files/cwd.txt files/jobs.txt files/mvc2.cfg files/mvc2.log files/out.txt files/seen.txt");
+    expect_probe(&w, "the same probe again is answered from the store", NULL, two, 0,
+                 "RES\t05\ta\tOK|RES\t05\tb\tOK|STANDS: this probe ran|Nothing was run.", false);
+    s = job_file(&w, "copy.txt", "a b");
+    expect_probe(&w, "the same jobs in another file: answered too", NULL, s, 0, "STANDS", false);
+    free(s);
+    expect_probe(&w, "other teams: it runs, and they are shown", "--teams 1,2/3,4,5", two, 0, "teams: 05 with 01,02 against 03,04,05|2 rows", true);
+    s = probe_kept(&w, "files/seen.txt");
+    check(t, strstr(s, "MVC2_MEASURE_P1_PARTNERS=01,02\nMVC2_MEASURE_P2=03,04,05\n") != NULL, s, "the game gets them");
+    free(s);
+    expect_probe(&w, "with a trace and with sound: it runs", "--trace --sound", two, 0, "2 rows", true);
+    s = probe_kept(&w, "files/seen.txt");
+    check(t, strstr(s, "\nMVC2_MEASURE_TRACE=trace.txt\nMVC2_SOUND=1\n") != NULL, s, "the game gets both");
+    free(s);
+    expect_probe(&w, "arguments instead of a job file: the game's no is an answer", "--frames 60 -- no", NULL, 1, "The game ended with 1", true);
+    s = probe_kept(&w, "files/seen.txt");
+    check(t, strstr(s, "argument no\n") && strstr(s, "MVC2_FRAMES=60\nMVC2_HEADLESS=1\n"), s,
+          "the game gets the argument, the number of frames, and is told to stay hidden");
+    free(s);
+    expect_probe(&w, "that answer stands", "--frames 60 -- no", NULL, 1, "STANDS|The game ended with 1", false);
+    put_text(dist, "movelists/pl05.ml", "another movelist");
+    expect_probe(&w, "an installed file changed: it runs", NULL, two, 0, "2 rows", true);
+    put_text(dist, "movelists/pl05.ml", "a movelist");
+    expect_probe(&w, "changed back: the first answer stands", NULL, two, 0, "STANDS", false);
+
+    /* no answer */
+    s = job_file(&w, "scribble.txt", "scribble");
+    expect_probe(&w, "a game that writes into patches/", NULL, s, 0, "1 row in", true);
+    free(s);
+    now = snapshot(dist);
+    check(t, strcmp(now, whole) == 0, now, "it wrote into its own folder: the installed build is as it was");
+    free(now);
+    s = job_file(&w, "short.txt", "a no-row");
+    expect_probe(&w, "fewer rows than jobs: no result", NULL, s, 4, "the game wrote 1 rows for 2 jobs. Nothing was recorded.", true);
+    expect_probe(&w, "and it is not answered from the store", NULL, s, 4, "Nothing was recorded.", true);
+    free(s);
+    s = job_file(&w, "boot.txt", "no-boot");
+    expect_probe(&w, "a fighter that could not be brought into the match: no result", NULL, s, 4, "Nothing was recorded.", true);
+    free(s);
+    s = job_file(&w, "crash.txt", "a crash");
+    expect_probe(&w, "a game that ends with 7: no result", NULL, s, 4, "the game ended with 7", true);
+    free(s);
+    s = job_file(&w, "patch.txt", "another-patch");
+    expect_probe(&w, "a game that loads another patch than the listed one: no result", NULL, s, 4,
+                 "the game loaded the patch p-2, and build_inputs.txt names p-1", true);
+    free(s);
+    s = job_file(&w, "spoil.txt", "spoil");
+    expect_probe(&w, "an installed file that changes while the game runs: no result", NULL, s, 4,
+                 "while it ran, disc/1ST_READ.BIN changed. Nothing was recorded.", true);
+    free(s);
+    put_text(dist, "disc/1ST_READ.BIN", "disc");
+    put_text(dist, "patches/p-1/dc_game.dll", "another patch");
+    expect_probe(&w, "a patch that is not the listed one: nothing is started", NULL, two, 4,
+                 "the installed dc_game.dll is not the one that build_inputs.txt describes", false);
+    put_text(dist, "patches/p-1/dc_game.dll", "the patch of the game");
+    s = np_join(dist, "mvc2dc.exe");
+    {
+        size_t n = 0;
+        unsigned char *exe = util_read_bytes_utf8(s, &n);
+        put_text(dist, "mvc2dc.exe", "another game");
+        expect_probe(&w, "a program that is not the listed one: nothing is started", NULL, two, 4,
+                     "the installed mvc2dc.exe is not the one that build_inputs.txt describes", false);
+        put_bytes(dist, "mvc2dc.exe", exe, n);
+        free(exe);
+    }
+    free(s);
+    now = snapshot(dist);
+    check(t, strcmp(now, whole) == 0, now, "after all this the installed build is whole");
+    free(now);
+
+    /* a build without a list */
+    s = np_join(w.base, "old build");
+    {
+        StrList l;
+        test_files_walk(dist, &l);
+        for (size_t i = 0; i < l.n; i++) {
+            char *from = test_files_join(dist, l.v[i]);
+            size_t n = 0;
+            unsigned char *b = util_read_bytes_utf8(from, &n);
+            if (strcmp(l.v[i], "build_inputs.txt") != 0) put_bytes(s, l.v[i], b, n);
+            free(b);
+            free(from);
+        }
+        strlist_free(&l);
+    }
+    now = snapshot(s);
+    {
+        StrList words = util_py_split_ws("probe --build");
+        for (int i = 0; i < 2; i++) {
+            char *out = NULL;
+            size_t before = count_of(&w, "game");
+            int code;
+            words.n = 2;
+            strlist_push(&words, s);
+            strlist_push(&words, two);
+            code = ask_words(&w, w.root, &words, &out, NULL, NULL);
+            check(t, code == 0 && strstr(out, "2 rows") && strstr(out, "Nothing was kept") && count_of(&w, "game") == before + 1, out,
+                  i ? "a second time it runs again" : "a build without build_inputs.txt can be probed, and nothing is kept");
+            free(out);
+            free(words.v[2]);
+            free(words.v[3]);
+        }
+        words.n = 2;
+        strlist_free(&words);
+    }
+    {
+        char *after = snapshot(s);
+        check(t, strcmp(now, after) == 0, after, "that build, whose patches were linked too, is whole");
+        free(after);
+    }
+    free(now);
+    free(s);
+
+    /* the limit */
+    put_text(w.store, "settings.txt", "# for the test\nprobe limit ms = 500\n");
+    s = job_file(&w, "spin.txt", "a spin");
+    expect_probe(&w, "over the limit of processor time: stopped, and the way on", NULL, s, 4,
+                 "STOPPED probe: it had used |of processor time.|Nothing was recorded.|1 of its 2 jobs were done.|To go on: |--long \"<reason>\"", true);
+    expect_probe(&w, "it is not answered from the store", NULL, s, 4, "STOPPED probe", true);
+    free(s);
+    check(t, run_folders(&w, &linked) == 0, NULL, "no folder of a run is left");
+    now = snapshot(dist);
+    check(t, strcmp(now, whole) == 0, now, "after a stopped run the installed build is whole");
+    free(now);
+
+    /* more time, and the queue */
+    s = job_file(&w, "work.txt", "work");
+    expect_probe(&w, "a run that needs more than the limit", NULL, s, 4, "STOPPED probe", true);
+    expect_probe(&w, "with a reason it has no such limit; without a queue it runs at once", "--long why", s, 0, "1 row in", true);
+    expect_probe(&w, "that answer stands for a probe without a reason", NULL, s, 0, "STANDS", false);
+    free(s);
+    now = np_fmt("queue = \"%s\" --queue\n", w.self);
+    write_file(settings, now, strlen(now));
+    free(now);
+    s = job_file(&w, "queued.txt", "a b c");
+    expect_probe(&w, "with a queue in settings.txt it goes through it, and output and exit code come back", "--long why", s, 0, "3 rows in", true);
+    check(t, count_of(&w, "queue") == 1, NULL, "the queue was called once");
+    expect_probe(&w, "a standing answer needs no queue", "--long why", s, 0, "STANDS", false);
+    free(s);
+    s = job_file(&w, "slot.txt", "a b c d");
+    w.in_slot = true;
+    expect_probe(&w, "in a slot of the queue already: it runs", "--long why", s, 0, "4 rows in", true);
+    w.in_slot = false;
+    free(s);
+    s = job_file(&w, "short one.txt", "a");
+    expect_probe(&w, "without --long: it runs at once", NULL, s, 0, "1 row in", true);
+    check(t, count_of(&w, "queue") == 1, NULL, "none of these called the queue");
+    free(s);
+    write_file(settings, "", 0);
+
+    /* the clock, which only the last safety net goes by */
+    {
+        char *folder = np_join(t->tmp, "a run"), *err = NULL;
+        const char *args[] = {"sleep"};
+        GameRun g = {.dist = dist, .folder = folder, .args = args, .nargs = 1, .wall_limit_ms = 1000};
+        GameRunResult r;
+        ok = game_run(&g, &r, &err);
+        check(t, ok && r.started && r.stopped && r.note && strstr(r.note, "by the clock"), err ? err : r.note,
+              "a game that only waits is stopped by the clock in the end");
+        free(err);
+        game_run_result_free(&r);
+        free(folder);
+    }
+
+    /* two at once, and a kill */
+    {
+        StrList words = util_py_split_ws("probe");
+        char *a, *b;
+        strlist_push(&words, hold);
+        ok = begin_words(&w, &words, &first) && wait_for(mark);
+        s = job_file(&w, "beside.txt", "b a");
+        expect_probe(&w, "a second probe while one runs", NULL, s, 0, "2 rows", true);
+        free(s);
+        a = probe_kept(&w, "files/cwd.txt");
+        write_file(saved, "", 0);
+        ok = proc_wait(&first, 60000) && ok && first.code == 0;
+        proc_close(&first);
+        b = probe_kept(&w, "files/cwd.txt");
+        check(t, ok && strcmp(a, b) != 0 && strstr(a, ".tmp") && strstr(b, ".tmp"), b, "both ran, each in a folder of its own");
+        free(a);
+        free(b);
+        remove_file(mark);
+        remove_file(saved);
+        strlist_free(&words);
+
+        words = util_py_split_ws("probe --trace");
+        strlist_push(&words, hold);
+        ok = begin_words(&w, &words, &first) && wait_for(mark);
+        proc_kill(&first);
+        ok = proc_wait(&first, 60000) && ok;
+        proc_close(&first);
+        check(t, ok && run_folders(&w, &linked) == 1 && linked, NULL, "a killed probe leaves its folder, with links to the installed build");
+        remove_file(mark);
+        strlist_free(&words);
+    }
+    s = job_file(&w, "last.txt", "holed-log");
+    expect_probe(&w, "the next one, whose game left a gap in its log", NULL, s, 0, "1 row in |75% of them round restarts", true);
+    free(s);
+    check(t, run_folders(&w, &linked) == 0, NULL, "it removed that folder");
+    now = snapshot(dist);
+    check(t, strcmp(now, whole) == 0, now, "and the installed build that the links led to is whole");
+    free(now);
+
+    /* what it does not take */
+    expect_probe(&w, "neither a job file nor arguments: usage", NULL, NULL, 2, "usage: mvc2_test", false);
+    expect_probe(&w, "a file that is no job file: usage", NULL, settings, 2, "is no job file", false);
+    expect_probe(&w, "teams that are none: usage", "--teams 1,2", two, 2, "--teams 1,2: ", false);
+    {
+        StrList words = util_py_split_ws("probe --long");
+        char *out = NULL;
+        int code;
+        strlist_push(&words, " ");
+        strlist_push(&words, two);
+        code = ask_words(&w, w.root, &words, &out, NULL, NULL);
+        check(t, code == 2 && strstr(out, "--long wants the reason"), out, "--long without a reason: usage");
+        free(out);
+        strlist_free(&words);
+    }
+    {
+        static const char MIXED[] = "MVC2MJOB 1\nCHAR\t05\ts\nJOB\ta\tNORM\t5LP\tauto\tclose\nCHAR\t00\tr\nJOB\tb\tNORM\t5LP\tauto\tclose\n";
+        s = np_join(w.base, "mixed.txt");
+        write_file(s, MIXED, strlen(MIXED));
+        expect_probe(&w, "characters whose standard partners differ: usage", NULL, s, 2, "the standard partners of 05 and 00 differ: give --teams", false);
+        expect_probe(&w, "with --teams they run", "--teams 00,27/00,05,27", s, 0, "teams: 05, 00 with 00,27 against 00,05,27|2 rows", true);
+        free(s);
+    }
+    put_text(w.root, "tests/registry/probe.txt", "name probe\nasks ?\nkind check\nwhen change\nrun tests/a.cmd\nreads file:README\n");
+    expect(&w, "a registered test may not be called probe", "need", 4, "is the store's folder for probes", NULL, 0);
+
+    free(dist);
+    free(whole);
+    free(two);
+    free(hold);
+    free(mark);
+    free(saved);
+    free(settings);
+    world_free(&w);
+}
+
 /* ---- the program ---- */
 
 static const struct {
@@ -1827,6 +2407,7 @@ static const struct {
     {"reach", section_reach},
     {"stand", section_stand},
     {"cpu", section_cpu},
+    {"game", section_game},
 };
 
 static int usage(const char *problem, const char *arg)
@@ -1853,9 +2434,16 @@ int main(int argc, char **argv)
     Test t = {0};
     FILE *f;
 
+    {
+        char *self = cpu_self(), *name = np_name(self);
+        bool game = strcmp(name, "mvc2dc.exe") == 0;
+        free(self);
+        free(name);
+        if (game) return game_stand_in(argc, argv);
+    }
     if (argc > 1 && (strcmp(argv[1], "--gen") == 0 || strcmp(argv[1], "--cc") == 0 || strcmp(argv[1], "--configure") == 0 ||
                      strcmp(argv[1], "--hold") == 0 || strcmp(argv[1], "--cpu") == 0 ||
-                     strcmp(argv[1], "--version") == 0))
+                     strcmp(argv[1], "--queue") == 0 || strcmp(argv[1], "--version") == 0))
         return stand_in(argc, argv);
     for (int i = 1; i < argc; i++) {
         size_t k = 0;
