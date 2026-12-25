@@ -4,7 +4,7 @@ ASSIST	alpha	Photon Shot (L)	Variety	Photon Array	Pos:-48,Dmg:6,Mid
 ASSIST	beta	Molecular Shield (L)	Anti-air	Sphere Flame	Pos:+16,Dmg:3,Mid,Launch
 ASSIST	gamma	Plasma Beam (L)	Projectile	Electric Cage	Pos:+96,Dmg:14,Mid,Launch,Projectile,Invuln:65-88F
 TRAIT	Flight (214+KK, ground or air) lets him fly for 480 frames; while he flies he can jump-attack freely instead of using up his air attacks.
-TRAIT	Unfly (22+KK, ground or air): takes off in half the time of the normal flight, with unfly on; in a flight it only turns unfly on. While it is on, air normals are not counted, in any jump and after a flight cancel. It takes a gauge level every 600 frames; assist calls cost 25% of a level more. 22+KK again ends it, and so do a hit and an empty gauge.
+TRAIT	Unfly (22+KK, ground or air): takes off in half the time of the normal flight, with unfly on; in a flight it only turns unfly on. While it is on, air normals are not counted, in any jump and after a flight cancel. It takes a gauge level every 300 frames; assist calls cost 25% of a level more. 22+KK again ends it, and so do a hit and an empty gauge.
 TRAIT	Jumping HP fires a beam from his hands (shl0f_04) that keeps going until he stops it.
 TRAIT	Plasma Beam (236+P) and Photon Shot (63214+P) work on the ground and in the air; Molecular Shield (63214+K) is ground only and circles rocks around him that then fly off in random directions.
 TRAIT	Photon Array (63214+PP) is a fan of Photon Shots; Electric Cage (236+PP) and Sphere Flame (236+KK) are ground hypers that hold the opponent with a hit every 8 frames.

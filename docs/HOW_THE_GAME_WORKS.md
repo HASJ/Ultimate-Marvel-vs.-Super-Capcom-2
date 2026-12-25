@@ -530,11 +530,11 @@ normals: a successful cancel interrupts the preceding attack before its ordinary
 Chains can be turned off per character (mod). `pl_chain_on` (`src/pl_com.c`) is 1 unless `chain_off_rules[]`
 (rows in `src/rules/chain_off_rules.h`, between `CHAIN_RULES_BEGIN` and `CHAIN_RULES_END`: `{ pl_type }` rows) names the character. With chains off,
 `pl_nml_atck_ck` and `rbeat_level` (`src/pl_act.c`) never read the character's `chain_tbl`: no chain in the air, no
-chain on the ground when its reverse beat is off, and no chain-table strength in a reverse-beat string (that string's
-own light-or-medium choice still works). Normal-cancel rules and reverse beat are not affected; a target combo that only
-`chain_tbl` gave is lost. The table ships empty. The move editor's Gauge, Cancels & Other tab has a **Chains** switch per
-character: off writes the row, on removes it, and a save rewrites only that region of `src/pl_com.c`, keeping its line
-ends.
+chain on the ground when its reverse beat is off, and no chain-table strength (that string's own light-or-medium choice
+still works) and no chain step (`chain_step`) in a reverse-beat string. Normal-cancel rules and reverse beat are not
+affected; a target combo that only `chain_tbl` gave is lost. The table ships empty. The move editor's Gauge, Cancels &
+Other tab has a **Chains** switch per character: off writes the row, on removes it, and a save rewrites only that region
+of `src/pl_com.c`, keeping its line ends.
 
 **Per-move normal cancel rules (mod).** `pl_nml_atck_ck` (`src/pl_act.c`) is the one place a normal cancels into
 another normal; the attack routines call it each frame (`act_nml_atck` in `pl_main.c`). It runs only while the fighter
@@ -564,11 +564,12 @@ The other direction is a **from limit**: `nml_from_rules[]` (rows in `src/rules/
 also tool-owned) has rows `{ pl_type, tgt, dirs, src }`. A target (`tgt` and a stick class in `dirs`, a command normal
 being its plain `NML_TGT` with the classes that give it, as above) with at least one row can be cancelled into only from
 a listed source (`src`, an `atck_no`). `pl_nml_atck_ck` asks `pl_nml_from_ck` once the cancel's strength is chosen, on
-every cancel path (chain table, reverse beat and the rules above), and refuses the press otherwise; a start from neutral
-is never limited. With `MVC2_RBEAT_TRACE=1` a refused press logs `RBEAT ... refuse ... why=from`. The table ships
-empty. The move editor's Gauge, Cancels & Other tab lists the from limits of the selected normal (the normal whose
-records hold the selected hit's `atck_no`); **Add From** writes a row for each record of the source picked in the
-box beside it, **Remove From** drops them, and a save rewrites only that region, keeping the file's line ends.
+every cancel path (chain table, reverse beat and the rules above), and refuses the press otherwise (a chain step,
+below, is no target and is never limited); a start from neutral is never limited. With `MVC2_RBEAT_TRACE=1` a refused
+press logs `RBEAT ... refuse ... why=from`. The table ships empty. The move editor's Gauge, Cancels & Other tab lists
+the from limits of the selected normal (the normal whose records hold the selected hit's `atck_no`); **Add From** writes
+a row for each record of the source picked in the box beside it, **Remove From** drops them, and a save rewrites only
+that region, keeping the file's line ends.
 
 Jump, special and hyper cancel overrides in `cancel_rules[]` are shared across a special's versions by default, and
 the C Move Editor's **Separate per strength** option lets the host port apply them to individual versions. The table is
@@ -578,13 +579,13 @@ save rewrites only the region between `CANCEL_RULES_BEGIN` and `CANCEL_RULES_END
 (`c_data_save_cancel_rules`), with the line ends the file already has, so every byte outside that region stays as it was
 and `src/pl_com.c` is not touched.
 
-**The string guard.** Every normal that starts or continues a string (a plain start, a chain, a rule) sets a bit in
-`PLAYER_WORK.nml_used[4]` (offset `0x560`). The bit is the id `((stance * 2 + pk) * 3 + lv) * 5 + dircls`, 0..89, where
+**The string guard.** Every normal that starts or continues a string (a plain start, a chain, a rule; not a chain step,
+below) sets a bit in `PLAYER_WORK.nml_used[4]` (offset `0x560`). The bit is the id `((stance * 2 + pk) * 3 + lv) * 5 + dircls`, 0..89, where
 `dircls` is 0 neutral, 1 forward, 2 back, 3 up, 4 down (up and down in the air only), so `6HP` and `5HP` are different
 bits. A rule target that is already in the mask is refused, which stops `A -> B -> A` loops. `act_st_set` clears the
 mask whenever the fighter is not staying in `N_NML_ATCK` (any other action, including a special or a jump), which is the
 single reset point. Ordinary chains are not checked against the mask, except ground strings under reverse beat (below), which is every
-character's unless a row turns it off. Akuma's
+character's unless a row turns it off. A chain step (below) is not checked either. Akuma's
 `fwd_hk_cancel_used` is a related one-off that lasts a whole combo: `pl_nml_atck_ck` and `pl_cmd_atck_ck` set it only
 inside a counted combo (`combo_cnt` is not 0, the same gate `pl_nml_atck_ck` refuses the cancel by), and `combo_reset`
 clears it on the three fighters of the side that made the combo, while the mask lasts one string. A press refused by
@@ -602,11 +603,11 @@ lightning element on, `elem` 1, reads the super jump's chain everywhere, as his 
 `{ pl_type, pct }`) has a row for it, which overrides it: 1 to 100, or 0 to turn reverse beat off for that character
 (its strings are then the game's chains, on the ground and in the air). The table is empty: per-character tuning
 waits for the open beta. In `pl_nml_atck_ck`, a source with no normal-cancel rule takes this path instead of its
-`chain_tbl` (the gate before it, `hit_flag` and no `CG_ATCK_NG`, is the same, so it works on hit or block at the usual
-chain timing); a character with no `chain_tbl` gets these strings too. The source is a ground normal on the ground or
+`chain_tbl`, a chain step apart (below). The gate before it, `hit_flag` and no `CG_ATCK_NG`, is the same, so it works on
+hit or block at the usual chain timing; a character with no `chain_tbl` gets these strings too. The source is a ground normal on the ground or
 a jump attack (`atck_type` 1 or 2) still in `STANCE_AIR` (`air_src`); an air normal that lands inside its own move
 (Zangief's `j.8MP`) keeps its `chain_tbl`, so no ground normal follows it in a reverse-beat string. `rbeat_level` (`src/pl_act.c`)
-picks the strength:
+picks the strength of a press that is no chain step:
 
 - a heavy button gives the heavy;
 - a light button gives what `chain_tbl` gives when it gives anything and the character's chains are on
@@ -617,12 +618,19 @@ picks the strength:
 
 Which button a press is: `pl_nml_atck_ck` reads the new presses (`pl_now_lvbt`) and, during a normal, the presses
 held from its hit stop (`pl_stop_now`: `pl_main` adds every button newly pressed while `hit_stop` runs, and in a normal only
-`nml_atck_set` clears it, when the next normal starts). Of the buttons down, the last in LP, LK, HP, HK order is
-tried. On trial (bead `ntd`): with `RBEAT_DROP_USED` (`src/pl_act.c`) at 1, a button refused as `used` in a
-reverse-beat string, ground or air, is dropped from `pl_stop_now` and the next button down (HK, then HP, LK, LP)
+`nml_atck_set` clears it, when the next normal starts). Of the buttons down, a chain step comes first; else the
+last in LP, LK, HP, HK order is tried. On trial (bead `ntd`): with `RBEAT_DROP_USED` (`src/pl_act.c`) at 1, a button
+refused as `used` in a reverse-beat string, ground or air, is dropped from `pl_stop_now` and the next button down (HK, then HP, LK, LP)
 is tried, so a held press of a used normal no longer refuses the cancel on every frame until the normal ends:
 `j.HP`, then HP and LP pressed in its hit stop, gives `j.LP`. Setting `RBEAT_DROP_USED` to 0 turns it off: the
 first used press refuses the cancel, as before. Chains and normal-cancel rules are not affected.
+
+**Chain steps.** A chain table's level above 2 is a step of a chain of the character's own. Only Hayato has them: his
+Plasma Combos, levels 3 to 12 (`ex_tbl_02` to `ex_tbl_0e`, `src/s_pl12.c`), which start at `4LP` and `4HP`. In a
+reverse-beat string `chain_step` (`src/pl_act.c`) looks at them before `rbeat_level`: of the buttons down, the first in
+HK, HP, LK, LP order that gives a step gives it. A step is no reverse beat, so it sets no `rb_pen`, even from a heavy to
+a light; a cancel out of it compares with its button's strength. It sets no bit in `nml_used`, whose ids stop at level 2,
+and cannot repeat in a string: its start is a command normal, used once a string, and the tables never lead back.
 
 After the normal starts, `rbeat_mark` marks a plain normal used in every stick class (the three ground ones, or all
 five in the air), so forward or back does not make `5LP` a new normal, nor up or down `j.LP`, except a class in which
@@ -660,8 +668,9 @@ normal's: Hayato's `4HP` after a light or medium is his plain `5HP`, and its `rb
 which gives the plain normal, is not one. While `rb_cmd` is set,
 the gate before the reverse-beat path asks only for `hit_flag` (hit or block), so Strider's `2HK > 3HK > 5LP` works:
 the slide carries `CG_ATCK_NG` for its whole length. Plain normals keep their `CG_ATCK_NG`. `act_st_set` clears
-`rb_cmd` with `nml_used` when the string ends. `rb_no` (0x57e) keeps the strength the normal started with, which
-the reverse-beat path compares instead of `nml_no`, since Guile's `4LK` and `4HK` rewrite `nml_no` (0x61, 0x60).
+`rb_cmd` with `nml_used` when the string ends. `rb_no` (0x57e) keeps the strength the normal started with (a chain step's
+is its button's, 0 or 2), which the reverse-beat path compares instead of `nml_no`, since Guile's `4LK` and `4HK`
+rewrite `nml_no` (0x61, 0x60).
 
 A ground command normal that has left the ground may be cancelled into an air normal. `rbeat_air_ck` is 1 while the
 normal under way is not a jump attack (`atck_type` not 1 or 2), has `rb_cmd`, and the fighter is in `STANCE_AIR` or
@@ -866,6 +875,11 @@ When the motion and button are in, `com_ok` asks whether the move may start now.
 against the fighter's stance, and `sp_ok_ck` refuses during guard stun, during another special, and while being thrown
 or hit. If all is well, `com_sw_set` notes which button it was: `atck_level` is 0 for a light button and 1 for a heavy
 one.
+
+A character's own tests (the gauge, a shot still out, the jump's one air special) come before anything is written, so a
+refused command changes nothing in the move or the jump under way. Only the command itself is over: it has to be entered
+again. The commands after it in the routine are still read on that tick, so Cable's Hyper Viper Beam without gauge gives
+his Viper Beam (`hviper_ck`, `viper_ck`, `src/s_pl17.c`).
 
 The order of the checks in a character's command routine is the priority of its moves. Ryu's `pl00_com_ck` checks the
 team moves first, then his hyper combos, then the Shoryuken, the Hadouken and the rest, and the first one that says yes

@@ -10,8 +10,8 @@ static Sint16 shl2d_00_ofs[12 * 2] = {
 	0, -36, 18, -32, 32, -18, 40, 0, 32, 18, 18, 32,
 } ;
 
-/* the eyes' flying speed by the player's strength: 16.16 */
-static Sint32 shl2d_00_spd[2] = { -311296, -442368 } ;
+/* the eyes' flying speed by the player's strength (2: LP+HP): 16.16 */
+static Sint32 shl2d_00_spd[3] = { -311296, -442368, -442368 } ;
 
 /* where each eye sticks to the opponent, by his stance: x, y, in front and the animation */
 static Sint16 shl2d_00_stick_0[6][4] = {
@@ -169,8 +169,9 @@ static void shl2d_00_appear( PLAYER_WORK *ew, PLAYER_WORK *pl_w, PL2D_LOCAL_W *l
 }
 
 /*==============================================================*/
-/*			The eyes circle; a hit, the end of the move or		*/
-/*			the time makes them fly or stop						*/
+/*			The eyes circle and fly; a hit, a hit on Shuma or	*/
+/*			the time makes them stop. LP+HP's have no time:		*/
+/*			they fly on to the edge of the screen				*/
 /*==============================================================*/
 static void shl2d_00_fly( PLAYER_WORK *ew, PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw )
 {
@@ -191,7 +192,7 @@ static void shl2d_00_fly( PLAYER_WORK *ew, PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw )
 		return ;
 	}
 	shot_clash_absorb( ew ) ;	/* each eye takes its first collision with another projectile on its own */
-	if( ew->hit_box_no || -- ew->obj_flag == 0 || !pl_w->vital_new || pl_w->routine_1
+	if( ew->hit_box_no || ( ew->atck_level < 2 && -- ew->obj_flag == 0 ) || !pl_w->vital_new || pl_w->routine_1 >= PL_CAUGHT
 		|| lw->orb_flag == -1 || vs_sys_work.vs_st == VS_END_WAIT ){
 		ew->routine_1 = 4 ;
 		lw->orb_flag = -1 ;
@@ -235,8 +236,7 @@ static void shl2d_00_keep( PLAYER_WORK *ew, PLAYER_WORK *pl_w, PL2D_LOCAL_W *lw 
 	PLAYER_WORK *em_w = ew->em_w ;
 
 	shl2d_00_stick( ew ) ;
-	if( ew->hit_box_no || !pl_w->vital_new || !em_w->vital_new || ( pl_w->routine_1 != PL_NORM && pl_w->routine_1 != PL_CATCH )
-		|| lw->power_step || vs_sys_work.vs_st == VS_END_WAIT ){
+	if( ew->hit_box_no || !pl_w->vital_new || !em_w->vital_new || pl_w->routine_1 >= PL_CAUGHT || vs_sys_work.vs_st == VS_END_WAIT ){
 		ew->routine_1 = 4 ;
 		if( !ew->work2 ) lw->orb_flag = -1 ;
 		pl_char_set2( ew, Char_Effect, 5, ew->cg_type ) ;

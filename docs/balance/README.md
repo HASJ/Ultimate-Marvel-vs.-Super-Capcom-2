@@ -15,6 +15,7 @@ The mod's balance notes: one file for the battle system and one for each charact
   - [Captain Commando](capcom/captain-commando.md)
   - [Dhalsim](capcom/dhalsim.md)
   - [Felicia](capcom/felicia.md)
+  - [Guile](capcom/guile.md)
   - [Hayato](capcom/hayato.md)
   - [Jill](capcom/jill.md)
   - [Jin](capcom/jin.md)
@@ -31,6 +32,7 @@ The mod's balance notes: one file for the battle system and one for each charact
 - Marvel
   - [Doctor Doom](marvel/doctor-doom.md)
   - [Cable](marvel/cable.md)
+  - [Colossus](marvel/colossus.md)
   - [Cyclops](marvel/cyclops.md)
   - [Gambit](marvel/gambit.md)
   - [Iron Man](marvel/iron-man.md)
@@ -42,6 +44,7 @@ The mod's balance notes: one file for the battle system and one for each charact
   - [Sentinel](marvel/sentinel.md)
   - [Shuma-Gorath](marvel/shuma-gorath.md)
   - [Silver Samurai](marvel/silver-samurai.md)
+  - [Spider-Man](marvel/spider-man.md)
   - [Storm](marvel/storm.md)
   - [War Machine](marvel/war-machine.md)
 

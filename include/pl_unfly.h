@@ -4,7 +4,7 @@
 #ifndef PL_UNFLY_H
 #define PL_UNFLY_H
 
-#define UNFLY_DRAIN_FRAMES	600	/* the frames one gauge level (144 points) lasts; not under 144 */
+#define UNFLY_DRAIN_FRAMES	300	/* the frames one gauge level (144 points) lasts: 5 seconds; not under 144 */
 #define UNFLY_ASSIST_COST	36	/* an assist called while it is on costs this many points more: a quarter of a level (partner_ck, src/pl_com.c) */
 
 extern Uint8 pl_unfly_flight( const PLAYER_WORK *pl_w );

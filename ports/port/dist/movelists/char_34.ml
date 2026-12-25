@@ -4,7 +4,7 @@ ASSIST	alpha	Rocket Punch (L)	Projectile	Hyper Sentinel Force	Pos:-16,Dmg:6,Mid
 ASSIST	beta	Standing HK (L)	Launcher	Hyper Sentinel Force	Pos:-48,Dmg:18,Mid,Launch,Launcher
 ASSIST	gamma	Sentinel Force (L)	Ground	Hyper Sentinel Force	Pos:+384,Dmg:8,Mid,Projectile
 TRAIT	Flight (214+KK) lasts 900 frames; done again, it ends.
-TRAIT	Unfly (22+KK, ground or air): takes off in half the time of the normal flight, with unfly on; in a flight it only turns unfly on. While it is on, air normals are not counted, in any jump and after a flight cancel. It takes a gauge level every 600 frames; assist calls cost 25% of a level more. 22+KK again ends it, and so do a hit and an empty gauge.
+TRAIT	Unfly (22+KK, ground or air): takes off in half the time of the normal flight, with unfly on; in a flight it only turns unfly on. While it is on, air normals are not counted, in any jump and after a flight cancel. It takes a gauge level every 300 frames; assist calls cost 25% of a level more. 22+KK again ends it, and so do a hit and an empty gauge.
 TRAIT	Rocket Punch (236+P) works on the ground and in the air, once a jump; 623+P is the same move at its strongest.
 TRAIT	Sentinel Force (236+K) and Hyper Sentinel Force (236+KK) send out drones; he cannot start the hyper while one is out.
 TRAIT	Plasma Storm (236+PP) is three shots, one every 30 frames; Hard Drive (air 236+PP) is a rush that hits up to nine times, then a fall.

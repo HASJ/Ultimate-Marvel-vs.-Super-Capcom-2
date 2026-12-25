@@ -24,6 +24,7 @@ static Uint8 nml_dir_cls( const PLAYER_WORK *pl_w, Uint16 bit );
 static Uint8 nml_id( Uint8 stance, Uint8 pk, Sint8 lv, Uint8 dircls );
 static Uint8 nml_used_ck( const PLAYER_WORK *pl_w, Uint8 id );
 static void nml_used_set( PLAYER_WORK *pl_w, Uint8 id );
+static Sint8 chain_step( const Sint8 *chain, Uint16 sw, Uint16 *bit );
 static Sint8 rbeat_level( const PLAYER_WORK *pl_w, Uint16 bit );
 static void rbeat_mark( PLAYER_WORK *pl_w, Uint8 st, Sint8 no, Uint8 dc, Uint8 pct, Uint8 beat );
 static Uint8 rbeat_air_ck( const PLAYER_WORK *pl_w );
@@ -225,8 +226,9 @@ Uint8 pl_nml_atck_ck( PLAYER_WORK *pl_w )
 			no = pl_nml_rule_level( pl_w, nml_stance_pred( pl_w ), ( bit & KEY_PUNCH ) ? 0 : 1, ( bit & KEY_LIGHT ) ? 0 : 1, nml_dir_cls( pl_w, bit ) ) ;
 			if( no < 0 ) return 0 ;
 			if( nml_used_ck( pl_w, nml_id( nml_stance_pred( pl_w ), ( bit & KEY_PUNCH ) ? 0 : 1, no, nml_dir_cls( pl_w, bit ) ) ) ) return 0 ;
-		} else if( rb_pct ){	/* reverse beat: any normal not yet in the string */
-			while( ( no = rbeat_level( pl_w, bit ) ) < 0 ){
+		} else if( rb_pct ){	/* reverse beat: the next step of the character's own chain, else any normal not yet in the string */
+			no = rb_air ? -1 : chain_step( chain, sw, &bit ) ;	/* out of a hop: the hop's chain table is the ground's */
+			while( no < 0 && ( no = rbeat_level( pl_w, bit ) ) < 0 ){
 #ifdef HOST_PORT
 				rbeat_refuse_log( pl_w, "used", bit ) ;
 #endif
@@ -236,7 +238,7 @@ Uint8 pl_nml_atck_ck( PLAYER_WORK *pl_w )
 				if( !( sw &= ~bit ) ) return 0 ;
 				bit = ( sw & KEY_HK ) ? KEY_HK : ( sw & KEY_HP ) ? KEY_HP : ( sw & KEY_LK ) ? KEY_LK : KEY_LP ;
 			}
-			rb_beat = ( Uint8 )( no < rb_from && !( pl_w->hit_flag & HR_GUARD ) ) ;
+			rb_beat = ( Uint8 )( no < rb_from && !( pl_w->hit_flag & HR_GUARD ) ) ;	/* never for a chain step (no 3 and up) */
 			if( rb_air ){	/* the hop becomes a jump, and the normal a jump attack (atck_type_set) */
 				pl_w->pl_stance = STANCE_STAND ;
 				pl_air_set( pl_w ) ;
@@ -250,8 +252,8 @@ Uint8 pl_nml_atck_ck( PLAYER_WORK *pl_w )
 			if( bit == KEY_HK ) no = tbl[3] ;
 			if( no == -1 ) return 0 ;
 		}
-		/* nml_from_rules (pl_com.c): a target with from-rows takes a cancel only from a listed source */
-		if( !pl_nml_from_ck( pl_w, nml_stance_pred( pl_w ), ( bit & KEY_PUNCH ) ? 0 : 1, ( Uint8 )no, nml_dir_cls( pl_w, bit ) ) ){
+		/* nml_from_rules (pl_com.c): a target with from-rows takes a cancel only from a listed source; a chain step is no target */
+		if( no <= 2 && !pl_nml_from_ck( pl_w, nml_stance_pred( pl_w ), ( bit & KEY_PUNCH ) ? 0 : 1, ( Uint8 )no, nml_dir_cls( pl_w, bit ) ) ){
 #ifdef HOST_PORT
 			rbeat_refuse_log( pl_w, "from", bit ) ;
 #endif
@@ -285,10 +287,10 @@ Uint8 pl_nml_atck_ck( PLAYER_WORK *pl_w )
 	id = nml_id( st, pl_w->atck_pk, no, dc ) ;
 	if( pl_w->pl_stance != STANCE_AIR || pl_w->pl_stance == STANCE_AIR && pl_w->sjump_flag ) pl_dir_set( pl_w ) ;
 	pl_w->nml_chained = pl_w->act_st == N_NML_ATCK ; nml_atck_set( pl_w ) ;	/* nml_chained: the act before this normal is a normal, so it is a chain (or a rule's cancel) */
-	nml_used_set( pl_w, id ) ;
-	pl_w->rb_no = ( Uint8 )no ;
+	if( no <= 2 ) nml_used_set( pl_w, id ) ;	/* a chain step (chain_step) has no id */
+	pl_w->rb_no = ( Uint8 )( no <= 2 ? no : pl_w->atck_level ? 2 : 0 ) ;	/* a chain step is as strong as its button */
 	pl_w->rb_cmd = 0 ;
-	if( pl_rbeat_pct( pl_w ) ){
+	if( no <= 2 && pl_rbeat_pct( pl_w ) ){
 		/* a listed input that gave the character's own move, not the plain normal (Hayato's 4HP after a light gives 5HP);
 		   in the air, the move's atck_no names it (a dive too low gives the plain normal) */
 		if( st != STANCE_AIR ){
@@ -310,9 +312,24 @@ Uint8 pl_nml_atck_ck( PLAYER_WORK *pl_w )
 /*==============================================================*/
 /*			Reverse beat (pl_rbeat_pct, pl_com.c)				*/
 /*==============================================================*/
-/* The strength a press gives in a reverse-beat string, -1 if that normal is used. A heavy button gives
-   the heavy. A light button gives what the chain table gives when it gives something, so every chain
-   of the game stays as it was; otherwise the medium once a light of that kind (punch or kick, any
+/* The next step of a chain of the character's own: a chain table's level above the heavy (Hayato's Plasma Combos, 3 to
+   12). Of the buttons pressed, the first in HK, HP, LK, LP order that gives one: its level, with the button in *bit; -1 if
+   none does. A step comes before any reverse beat and is none, so it brings no damage penalty. It marks nothing in
+   nml_used and needs no mark: each such chain starts at a command normal (4LP, 4HP), used once a string, and its tables
+   never lead back to a step already made. */
+static Sint8 chain_step( const Sint8 *chain, Uint16 sw, Uint16 *bit )
+{
+	if( !chain ) return -1 ;
+	if( sw & KEY_HK && chain[3] > 2 ){ *bit = KEY_HK ; return chain[3] ; }
+	if( sw & KEY_HP && chain[1] > 2 ){ *bit = KEY_HP ; return chain[1] ; }
+	if( sw & KEY_LK && chain[2] > 2 ){ *bit = KEY_LK ; return chain[2] ; }
+	if( sw & KEY_LP && chain[0] > 2 ){ *bit = KEY_LP ; return chain[0] ; }
+	return -1 ;
+}
+
+/* The strength a press that is no chain step (chain_step) gives in a reverse-beat string, -1 if that normal is used.
+   A heavy button gives the heavy. A light button gives what the chain table gives when it gives something, so every
+   chain of the game stays as it was; otherwise the medium once a light of that kind (punch or kick, any
    ground stance on the ground, the air in the air) is in the string, else the light, as the game makes a
    medium from a repeated light. If that one is used, the other of the two. */
 static Sint8 rbeat_level( const PLAYER_WORK *pl_w, Uint16 bit )
@@ -395,7 +412,7 @@ static Uint8 rbeat_air_ck( const PLAYER_WORK *pl_w )
 /* A normal is named by the input that starts it, not by atck_no: stance, P or K, strength (0 L, 1 M,
    2 H) and the stick's direction class, so nml_id is 0 to 89 and fits the four words of nml_used.
    Every normal that starts through pl_nml_atck_ck is recorded, whether it began the string, was a
-   chain or came from a rule. act_st_set clears the mask whenever the fighter is not staying in
+   chain or came from a rule; a chain step above the heavy (chain_step) has no name here. act_st_set clears the mask whenever the fighter is not staying in
    N_NML_ATCK, which is the one place a string ends, so nml_used is only ever read inside a string.
    The normal-cancel rules ask nml_used_ck before they cancel (a rule never enters a normal twice).
    A reverse-beat character (pl_rbeat_pct, pl_com.c) checks its ground and air strings here too: rbeat_level

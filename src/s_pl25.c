@@ -149,11 +149,11 @@ static Uint8 fire_ck( PLAYER_WORK *pl_w )
 	PL25_LOCAL_W *lw = ( PL25_LOCAL_W * )pl_w->tlocal ;
 
 	if( !com_nml_ck( pl_w, com_fire, &pl_w->com_w0 ) ) return 0 ;
+	if( lw->shot_flag ) return 0 ;
 	if( pl_w->pl_stance == STANCE_AIR && !pl_w->sjump_flag ){
 		if( pl_w->jump_com_cnt ) return 0 ;
 		pl_w->jump_com_cnt ++ ;
 	}
-	if( lw->shot_flag ) return 0 ;
 	com_sw_set( pl_w, &pl_w->com_w0 ) ;
 	pl_w->routine_1 = PL_NORM ;
 	pl_w->routine_2 = pl_w->routine_3 = 0 ;

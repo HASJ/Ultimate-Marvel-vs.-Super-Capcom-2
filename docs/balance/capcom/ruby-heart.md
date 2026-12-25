@@ -21,3 +21,4 @@
   - [x] A hit on an object always sets the ship drifting on, as a hit on a point fighter does: before, it depended on what was in memory near the object (`ef_paretonnre_atck_hit`, `src/shl13_00.c`)
 - Schwarzaile (236P) and Flammeile (236PP)
   - [x] Holding Start no longer breaks the turn in the air: she turns where the stick points, as without Start. With Start held the game read past the end of the speed tables, and she froze, stopped in place or left the top of the screen for good (`schwarz_next` and `flammeile_next`, `src/s_pl13.c`)
+- [x] Flammeile in the air without gauge gives Schwarzaile, as on the ground. It used to give nothing and to cost her the jump's attacks and air special (`flammeile_ck`, `src/s_pl13.c`)

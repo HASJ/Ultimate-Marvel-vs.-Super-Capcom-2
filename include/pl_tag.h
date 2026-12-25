@@ -44,6 +44,7 @@ extern Uint16 pl_counter_tag_keys_take( const PLAYER_WORK *pl_w );
 extern Float pl_counter_tag_x_get( const PLAYER_WORK *pl_w, int appear );
 extern void pl_assist_out_lockout( PLAYER_WORK *pl_w );
 extern int pl_in_combo_ck( Uint8 pl_no );
+extern int pl_combo_on_ck( const PLAYER_WORK *pl_w );
 extern Uint8 pl_counter_tag_ck( PLAYER_WORK *pl_w );
 
 /* The counter tag and active tag state that `pl_team.c`'s team change code and the tag code share: per side (2) or per work_no (6). */

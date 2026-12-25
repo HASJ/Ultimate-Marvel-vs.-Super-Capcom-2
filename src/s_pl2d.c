@@ -91,6 +91,7 @@ static void ( *pl2d_tbl[28])( PLAYER_WORK *pl_w ) = {
 
 static Uint8 ray_ck( PLAYER_WORK *pl_w );
 static Uint8 stare_ck( PLAYER_WORK *pl_w );
+static void stare_second_ck( PLAYER_WORK *pl_w );
 static Uint8 smash_ck( PLAYER_WORK *pl_w );
 static Uint8 devital_ck( PLAYER_WORK *pl_w );
 static Uint8 chaos_ck( PLAYER_WORK *pl_w );
@@ -120,6 +121,7 @@ void pl2d_com_ck( PLAYER_WORK *pl_w )
 
 	if( pl_w->char_no.w == 0x0201 ) return ;
 	if( lw->dive_flag ) return ;
+	stare_second_ck( pl_w ) ;
 	if( !lw->power_step && pl_v_combi_ck( pl_w ) ) return ;
 	if( pl_assist_ck( pl_w ) ) return ;
 	if( pl_change_ck( pl_w ) ) return ;
@@ -164,12 +166,37 @@ static Uint8 stare_ck( PLAYER_WORK *pl_w )
 	if( lw->orb_flag ) return 0 ;
 	if( lw->power_step ) return 0 ;
 	com_sw_set( pl_w, &pl_w->com_w0 ) ;
+	if( pl_w->com_w0.sw == KEY_PUNCH ) pl_w->atck_level = 2 ;
+	pl_w->timer1 = pl_w->cpu_flag ? 0 : 2 ;	/* the frames left for the other punch (stare_second_ck) */
 	pl_w->routine_1 = PL_NORM ;
 	pl_w->routine_2 = 0 ;
 	pl_w->routine_3 = 0 ;
 	pl_w->pl_sp_type = pl2d_sp_stare ;
 	act_st_set( pl_w, N_SPECIAL ) ;
 	return 1 ;
+}
+
+/*==============================================================*/
+/*			The other punch, up to two frames after the first,	*/
+/*			still makes the LP+HP Stare. Asked every frame, the	*/
+/*			hit stop's too: a Stare that cancels a hit begins	*/
+/*			only after it										*/
+/*==============================================================*/
+static void stare_second_ck( PLAYER_WORK *pl_w )
+{
+	Sint8 ctr = pl_w->cg_ctr ;
+
+	if( pl_w->act_st != N_SPECIAL || pl_w->pl_sp_type != pl2d_sp_stare || pl_w->routine_2 > 1 || pl_w->routine_3 ) return ;
+	if( !pl_w->timer1 ) return ;
+	pl_w->timer1 -- ;
+	if( !( pl_w->pl_sw_new & ~pl_w->pl_sw_old & KEY_PUNCH ) || ( pl_w->pl_sw_new & KEY_PUNCH ) != KEY_PUNCH ) return ;
+	if( pl_w->routine_2 && !pl_w->atck_level ){
+		/* LP's first frame (2 ticks) is still showing: it becomes HP's (6 ticks), less the ticks gone by */
+		pl_char_set( pl_w, Char_Special, 2 ) ;
+		pl_w->cg_ctr -= 2 - ctr ;
+	}
+	pl_w->atck_level = 2 ;
+	pl_w->timer1 = 0 ;
 }
 
 /*==============================================================*/
@@ -2483,6 +2510,7 @@ void pl2d_sp_assist( PLAYER_WORK *pl_w )
 	case 0:
 		pl_w->pl_sp_type = pl2d_sp_stare ;
 		pl_w->atck_level = 1 ;
+		pl_w->timer1 = 0 ;	/* no second punch makes it LP+HP's */
 		break ;
 	case 1:
 		pl_w->pl_sp_type = pl2d_sp_smash ;
@@ -2507,6 +2535,7 @@ void pl2d_sp_zero( PLAYER_WORK *pl_w )
 	case 0:
 		pl_w->pl_sp_type = pl2d_sp_stare ;
 		pl_w->atck_level = 1 ;
+		pl_w->timer1 = 0 ;	/* no second punch makes it LP+HP's */
 		break ;
 	case 1:
 	case 2:

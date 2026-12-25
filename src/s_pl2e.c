@@ -175,11 +175,11 @@ static Uint8 bomb_ck( PLAYER_WORK *pl_w )
 
 	if( lw->bomb_cnt ) return 0 ;
 	if( !sw_now_ck( pl_w, 0x0140, &sw, 3 ) ) return 0 ;
+	if( !sp_ok_ck( pl_w ) ) return 0 ;
 	if( pl_w->pl_stance == STANCE_AIR && !pl_w->sjump_flag ){
 		if( pl_w->jump_com_cnt ) return 0 ;
 		pl_w->jump_com_cnt ++ ;
 	}
-	if( !sp_ok_ck( pl_w ) ) return 0 ;
 	if( pl_w->pl_sw_new & KEY_FORWARD ) pl_w->atck_level = 2 ;
 	else if( pl_w->pl_sw_new & KEY_BACK ) pl_w->atck_level = 0 ;
 	else pl_w->atck_level = 1 ;

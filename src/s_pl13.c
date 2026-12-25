@@ -247,11 +247,11 @@ static Uint8 sublimation_ck( PLAYER_WORK *pl_w )
 static Uint8 flammeile_ck( PLAYER_WORK *pl_w )
 {
 	if( !com_nml_ck( pl_w, com_flammeile, &pl_w->com_w2 ) ) return 0 ;
+	if( !*pl_w->gauge_level ) return 0 ;
 	if( pl_w->pl_stance == STANCE_AIR ){
 		if( pl_w->jump_com_cnt ) return 0 ;
 		pl_w->jump_com_cnt ++ ;
 	}
-	if( !*pl_w->gauge_level ) return 0 ;
 	com_sw_set( pl_w, &pl_w->com_w2 ) ;
 	pl_w->routine_1 = PL_NORM ;
 	pl_w->routine_2 = pl_w->routine_3 = 0 ;
@@ -281,8 +281,8 @@ static Uint8 mille_ck( PLAYER_WORK *pl_w )
 static Uint8 paretonnre_ck( PLAYER_WORK *pl_w )
 {
 	if( !com_nml_ck( pl_w, com_paretonnre, &pl_w->com_w4 ) ) return 0 ;
-	if( !jump_com_ck( pl_w ) ) return 0 ;
 	if( !*pl_w->gauge_level ) return 0 ;
+	if( !jump_com_ck( pl_w ) ) return 0 ;
 	com_sw_set( pl_w, &pl_w->com_w4 ) ;
 	pl_w->routine_1 = PL_NORM ;
 	pl_w->routine_2 = pl_w->routine_3 = 0 ;

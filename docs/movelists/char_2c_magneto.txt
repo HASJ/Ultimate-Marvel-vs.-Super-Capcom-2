@@ -4,7 +4,7 @@ Magneto (0x2c) — Full Page
 Unique traits
 -------------
   * Flight (214+KK) lets him fly for up to 600F; his jump attacks are not limited while he flies, and pressing it again ends the flight.
-  * Unfly (22+KK, ground or air): takes off in half the time of the normal flight, with unfly on; in a flight it only turns unfly on. While it is on, air normals are not counted, in any jump and after a flight cancel. It takes a gauge level every 600 frames; assist calls cost 25% of a level more. 22+KK again ends it, and so do a hit and an empty gauge.
+  * Unfly (22+KK, ground or air): takes off in half the time of the normal flight, with unfly on; in a flight it only turns unfly on. While it is on, air normals are not counted, in any jump and after a flight cancel. It takes a gauge level every 300 frames; assist calls cost 25% of a level more. 22+KK again ends it, and so do a hit and an empty gauge.
   * Hyper Grav cannot be used again while one is still out.
   * Magnetic Forcefield is a grab: if the opponent hits it, he catches and throws him.
   * 5MP fires a shot; crouching HK slides and standing HK hits twice.
