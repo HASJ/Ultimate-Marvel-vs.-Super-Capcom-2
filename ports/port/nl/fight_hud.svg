@@ -243,15 +243,6 @@
 <path d="M-16 0 C-16 -10 -7 -10 0 0 S16 10 16 0 S7 -10 0 0 S-16 10 -16 0Z" fill="none" stroke="#080815" stroke-width="7" />
 <path d="M-16 0 C-16 -10 -7 -10 0 0 S16 10 16 0 S7 -10 0 0 S-16 10 -16 0Z" fill="none" stroke="#69eeff" stroke-width="4" />
 </g>
-<g transform="translate(651 76) skewX(-8)" >
-<text text-anchor="middle" fill="#ff60de" font-family="Arial" font-size="13" letter-spacing="0" stroke="#080815" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="900">α</text>
-</g>
-<g transform="translate(673 76) skewX(-8)" >
-<text text-anchor="middle" fill="#6cff5f" font-family="Arial" font-size="13" letter-spacing="0" stroke="#080815" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="900">β</text>
-</g>
-<g transform="translate(695 76) skewX(-8)" >
-<text text-anchor="middle" fill="#35d6ff" font-family="Arial" font-size="13" letter-spacing="0" stroke="#080815" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="900">γ</text>
-</g>
 <g transform="translate(678 103) skewX(-10)" >
 <text text-anchor="middle" fill="#fcfcff" font-family="Arial" font-size="8" letter-spacing="1.3" stroke="#080815" stroke-width="1" paint-order="stroke" stroke-linejoin="round" font-weight="900">HYPER</text>
 </g>
@@ -277,7 +268,6 @@
 <path d="M40 0H224.5L212.5 13H39Z M43 2H218.2L210 11H43Z" fill-rule="evenodd" fill="#fcfcff"/>
 <path d="M43 2H218.2L210 11H43Z M44 3H215.5L209 10H44Z" fill-rule="evenodd" fill="#080815"/>
 <path d="M29 10H159L152 20H29Z" fill="#080815" stroke="none" stroke-width="1" />
-<path d="M137 11H154L148 21H131Z" fill="#cce7ff" stroke="none" stroke-width="1" />
 <path d="M19 -1L47 -2 41 20 16 23Z" fill="#fcfcff" stroke="#080815" stroke-width="2" />
 </g>
 <g transform="translate(0 -323)" >
@@ -407,15 +397,6 @@
 <g transform="translate(750 25)" >
 <path d="M-16 0 C-16 -10 -7 -10 0 0 S16 10 16 0 S7 -10 0 0 S-16 10 -16 0Z" fill="none" stroke="#080815" stroke-width="7" />
 <path d="M-16 0 C-16 -10 -7 -10 0 0 S16 10 16 0 S7 -10 0 0 S-16 10 -16 0Z" fill="none" stroke="#fff" stroke-width="4" />
-</g>
-<g transform="translate(651 76) skewX(-8)" >
-<text text-anchor="middle" fill="#ff60de" font-family="Arial" font-size="13" letter-spacing="0" stroke="#080815" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="900">α</text>
-</g>
-<g transform="translate(673 76) skewX(-8)" >
-<text text-anchor="middle" fill="#6cff5f" font-family="Arial" font-size="13" letter-spacing="0" stroke="#080815" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="900">β</text>
-</g>
-<g transform="translate(695 76) skewX(-8)" >
-<text text-anchor="middle" fill="#35d6ff" font-family="Arial" font-size="13" letter-spacing="0" stroke="#080815" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="900">γ</text>
 </g>
 <g transform="translate(678 103) skewX(-10)" >
 <text text-anchor="middle" fill="#fcfcff" font-family="Arial" font-size="10" letter-spacing="1.3" stroke="#080815" stroke-width="1" paint-order="stroke" stroke-linejoin="round" font-weight="900">SUPER</text>
@@ -691,15 +672,6 @@
 <g transform="translate(750 25)" >
 <path d="M-16 0 C-16 -10 -7 -10 0 0 S16 10 16 0 S7 -10 0 0 S-16 10 -16 0Z" fill="none" stroke="#080815" stroke-width="7" />
 <path d="M-16 0 C-16 -10 -7 -10 0 0 S16 10 16 0 S7 -10 0 0 S-16 10 -16 0Z" fill="none" stroke="#ffe28d" stroke-width="4" />
-</g>
-<g transform="translate(651 76) skewX(-8)" >
-<text text-anchor="middle" fill="#ff60de" font-family="Arial" font-size="13" letter-spacing="0" stroke="#080815" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="900">α</text>
-</g>
-<g transform="translate(673 76) skewX(-8)" >
-<text text-anchor="middle" fill="#6cff5f" font-family="Arial" font-size="13" letter-spacing="0" stroke="#080815" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="900">β</text>
-</g>
-<g transform="translate(695 76) skewX(-8)" >
-<text text-anchor="middle" fill="#35d6ff" font-family="Arial" font-size="13" letter-spacing="0" stroke="#080815" stroke-width="2" paint-order="stroke" stroke-linejoin="round" font-weight="900">γ</text>
 </g>
 <g transform="translate(678 103) skewX(-10)" >
 <text text-anchor="middle" fill="#fcfcff" font-family="Arial" font-size="8" letter-spacing="1.3" stroke="#080815" stroke-width="1" paint-order="stroke" stroke-linejoin="round" font-weight="900">HYPER</text>
