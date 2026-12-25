@@ -138,11 +138,13 @@ int wrap(int x, int n, bool clamp, bool flip) {
     return clamp ? (x < 0 ? 0 : x >= n ? n - 1 : x) : flip ? (m < n ? m : 2 * n - 1 - m) : x & (n - 1);
 }
 
+#define PALETTE 4096        /* rd.h's RD_PALETTE, the texels of pal */
+
 int4 texel(int x, int y, int k) {
     float4 t;
     if (PAL_POSSIBLE && (flags & F_PAL)) {
         int i = (int)(tex.Load(int3(x + tex_x, y + tex_y, k)).r * 255.0 + 0.5);
-        t = pal.Load(int3((palette + i) & 1023, 0, 0));
+        t = pal.Load(int3((palette + i) & (PALETTE - 1), 0, 0));
     } else {
         t = tex.Load(int3(x + tex_x, y + tex_y, k));
     }

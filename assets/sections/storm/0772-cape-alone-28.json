@@ -1,0 +1,110 @@
+{
+  "pictures": {
+    "772": {
+      "confirmed": true,
+      "fill": [
+        ["cape-outside", "99,7 4,22"],
+        ["cape-lining", "65,14"]
+      ],
+      "poly": [
+        ["cape-lining", "85,12 122,12 122,17 79,17 79,13", "7-8"],
+        ["cape-trim", "0,0 122,0 122,36 0,36"]
+      ],
+      "steady": "773 779",
+      "fix": [
+        ["cape-outside", "27,7 24-25,8 23-24,9"]
+      ]
+    },
+    "773": {
+      "confirmed": true,
+      "fill": [
+        ["cape-outside", "60,5 7,12"],
+        ["cape-lining", "39,10"]
+      ],
+      "poly": [
+        ["cape-lining", "89,13 122,13 122,20 78,20 78,14", "7-8"],
+        ["cape-trim", "0,0 127,0 127,29 0,29"]
+      ],
+      "fix": [
+        ["cape-lining", "16,10"]
+      ]
+    },
+    "774": {
+      "confirmed": true,
+      "fill": [
+        ["cape-outside", "55,19"]
+      ],
+      "poly": [
+        ["cape-lining", "89,23 122,23 122,33 60,33 60,23", "7-8"],
+        ["cape-trim", "0,0 127,0 127,39 0,39"]
+      ]
+    },
+    "775": {
+      "confirmed": true,
+      "fill": [
+        ["cape-outside", "18,23"],
+        ["cape-lining", "85,35"]
+      ],
+      "poly": [
+        ["cape-trim", "0,0 115,0 115,45 0,45"]
+      ],
+      "steady": "776",
+      "own": [
+        ["cape-trim", "68,21"]
+      ]
+    },
+    "776": {
+      "confirmed": true,
+      "fill": [
+        ["cape-outside", "65,9"]
+      ],
+      "poly": [
+        ["cape-lining", "40,8 122,8 122,17 40,17", "8"],
+        ["cape-trim", "0,0 127,0 127,18 0,18"]
+      ],
+      "fix": [
+        ["cape-outside", "87-114,12"]
+      ]
+    },
+    "777": {
+      "confirmed": true,
+      "fill": [
+        ["cape-outside", "37,12"],
+        ["cape-lining", "47,13"]
+      ],
+      "poly": [
+        ["cape-outside", "76,2 125,2 125,7 88,7"],
+        ["cape-trim", "0,0 127,0 127,26 0,26"]
+      ],
+      "fix": [
+        ["cape-outside", "77,3"]
+      ]
+    },
+    "778": {
+      "confirmed": true,
+      "fill": [
+        ["cape-outside", "23,24"],
+        ["cape-lining", "53,15"]
+      ],
+      "poly": [
+        ["cape-outside", "78,0 126,0 126,7 89,7 88,6 84,4 80,2 78,1"],
+        ["cape-trim", "0,0 127,0 127,31 0,31"]
+      ],
+      "steady": "779",
+      "fix": [
+        ["cape-outside", "26,23"],
+        ["cape-lining", "21,27"]
+      ]
+    },
+    "779": {
+      "confirmed": true,
+      "fill": [
+        ["cape-outside", "90,10"],
+        ["cape-lining", "46,17"]
+      ],
+      "poly": [
+        ["cape-trim", "0,0 111,0 111,44 0,44"]
+      ]
+    }
+  }
+}

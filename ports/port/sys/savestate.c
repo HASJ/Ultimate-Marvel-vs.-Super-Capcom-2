@@ -48,6 +48,7 @@ extern size_t nl_obj_state_size(void);
 extern void nl_obj_state_save(void* out);
 extern void nl_obj_state_load(const void* in);
 extern size_t rd_state_size(void);
+extern size_t rd_state_hashed(void);     /* the bytes of it, from the first, that a hash takes */
 extern void rd_state_save(void* out);
 extern void rd_state_load(const void* in);
 extern uint64_t rd_state_hash(void);
@@ -854,7 +855,7 @@ void savestate_checksum_parts(const SAVESTATE* s, uint64_t vec[SAVESTATE_PARTS])
     vec[12] = (s->nl_strip_buf && s->nl_strip_sz) ? hash_block(s->nl_strip_buf, s->nl_strip_sz) : 0ULL;
     vec[13] = (s->nl_xmtr_buf && s->nl_xmtr_sz) ? hash_block(s->nl_xmtr_buf, s->nl_xmtr_sz) : 0ULL;
     vec[14] = (s->nl_obj_buf && s->nl_obj_sz) ? hash_block(s->nl_obj_buf, s->nl_obj_sz) : 0ULL;
-    vec[15] = (s->rd_buf && s->rd_sz) ? hash_block(s->rd_buf, s->rd_sz) : 0ULL;
+    vec[15] = (s->rd_buf && s->rd_sz) ? hash_block(s->rd_buf, rd_state_hashed()) : 0ULL;
     vec[16] = nl_tex_state_snap_hash(s->nl_tex_buf);
     vec[17] = (s->dc_gd_buf && s->dc_gd_sz) ? hash_block(s->dc_gd_buf, s->dc_gd_sz) : 0ULL;
     vec[18] = (s->dc_shinobi_buf && s->dc_shinobi_sz) ? hash_block(s->dc_shinobi_buf, s->dc_shinobi_sz) : 0ULL;

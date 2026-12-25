@@ -31,6 +31,7 @@
 #define	pl27_at_shouryuu_3		57		/* Shouryuuken HP (0x39): on the ground the third hit, in the air the second and the third */
 #define	pl27_at_reppa			0x49	/* Shouryuu Reppa hyper */
 #define	pl27_at_shinryuu		0x4c	/* Shinryuuken hyper, start (later hits come from the animation's cg_flag1) */
+#define	pl27_at_shinryuu_rise	0x4d	/* Shinryuuken's later hits, on the way up */
 #define	pl27_at_shinryuu_top	0x4e	/* Shinryuuken hit high in the air, the finish */
 #define	pl27_at_jshouryuu		0x50	/* Shouryuuken in the air */
 #define	pl27_at_t_kick			0x51	/* Partner's wall-leap kick (t_kick) */
@@ -54,6 +55,7 @@ typedef struct PL27_LOCAL_W {
 	Uint8	hadou_row_cnt;	/* Hadoukens dash-cancelled on whiff in a row (pl27_dash.h): the row ends when he recovers from one without cancelling it */
 	Uint8	hadou_chain_combo;	/* Hadoukens cancelled into a Hadouken in the combo under way (pl27_dash.h): cleared when the combo ends */
 	Uint8	hadou_chain_guard;	/* and in the guard string under way: cleared when a new guard string starts or the opponent leaves guard stun */
+	Uint8	dash_first;	/* a paid ground dash whose first frame hasn't run: nothing pressed with the dash button takes its place (pl27_dash_first) */
 } PL27_LOCAL_W;
 
 /* sp_contact */

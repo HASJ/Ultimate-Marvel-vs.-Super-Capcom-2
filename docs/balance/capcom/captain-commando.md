@@ -82,6 +82,17 @@
   - [x] After HK, which goes higher, he can attack in the air (normals, air Captain Fire, helper calls), but not Captain Kick in the air
   - [x] After LK he cannot attack until he lands
     - [ ] Guarding in the air after LK is not probed
+  - [x] 214HK's second hit passes over a grounded opponent the first one has not touched (the user, 2026-12-25: from full screen it left him at advantage; now there is a way to beat it): one who crouches, whoever he is, and one who stands and is small or medium. It neither hits him nor is guarded (`pl38_kick_over_ck`, `src/s_pl38.c`, asked by `hit_ck_side`, `src/hit.c`)
+    - [x] When the knee has touched him, on hit or on guard, the kick connects as before; each opponent counts for himself (`pl38_hit_touch`, `kick_touch`)
+    - [x] A large character standing is still struck by the kick alone: Zangief, Hulk, Juggernaut, Colossus, Sentinel, Blackheart and Thanos (`kick_large_tbl`, `src/s_pl38.c`), whose standing body boxes are at least 115 dots high and 90 wide. The tall but slim (Magneto, Doctor Doom, Anakaris, Sabretooth) count as medium
+    - [x] An opponent in the air is struck as before, and the same rule holds for the opponent's assists
+    - [x] 214LK, j.214K and the gamma counter's kick are as they were
+- [x] Gamma assist: Hoover's missile, 22HK (the user, 2026-12-25; it was Captain Kick with HK)
+  - [x] Commando comes in 48 dots ahead of the point (`change_in_ofs_tbl`, `src/chrdef.c`; Captain Kick came 80 behind, where the screen's edge cut Commando and Hoover off), strikes the call pose and flashes white; Hoover drops in from the screen edge behind him 11 frames later, lands 72 dots behind him (never nearer than 32 to the edge), and fires the fast homing missile, out 38 frames after Commando lands. Commando stays until then and leaves as assists do (`sp_hoover`, `src/s_pl38.c`)
+  - [x] Hoover can be hit from his fall to the end of his missile's flight (`shl38_00_strike_x_shot` and `shl38_00_strike_x_wait`, `src/shl38_00.c`): hit before he fires there is no missile, hit after it his missile bursts. The Hoover of 22K can still be hit only until he lands
+  - [x] Commando hit before Hoover comes: the call is lost. Once Hoover is out he goes on without him
+  - [x] It costs no gauge and takes no part in the chain of calls: 22K, 22P and the hypers of the point Commando stay free (`SHL38_HOOVER_ASSIST`, `include/pl38_def.h`)
+  - [x] The select screens name it Hoover Missile, a Projectile Type (Expansion Type before). The gamma counter is still Captain Kick with HK and the team hyper Captain Sword
 - 2MP (Crouch MP) (move editor)
   - [x] frame 5: FrameBox 0x17 to 0x7D (move editor)
   - [x] frame 3, atk box (box 0x18): x -38 to -41, y -53 to -42, width 17 to 24, height 21 to 32 (move editor)

@@ -111,8 +111,8 @@ static uint32_t cur_frame_no;
 static int nruns;           /* clusters and textures filtered this frame, not found in the cache */
 
 static uint32_t pal_hash_serial = 0xFFFFFFFFu;
-static uint32_t pal4_hash_cache[1024], pal8_hash_cache[1024];
-static uint8_t pal4_hash_valid[1024], pal8_hash_valid[1024];
+static uint32_t pal4_hash_cache[RD_PALETTE], pal8_hash_cache[RD_PALETTE];
+static uint8_t pal4_hash_valid[RD_PALETTE], pal8_hash_valid[RD_PALETTE];
 
 static uint32_t fcache_cl_slot(uint64_t chash) {
     uint32_t k = (uint32_t)(chash ^ (chash >> 32)) * 0x9E3779B9u;
@@ -586,7 +586,7 @@ static uint32_t hash_palette(int format, int palette) {
         memset(pal8_hash_valid, 0, sizeof pal8_hash_valid);
         pal_hash_serial = rd_palette_serial;
     }
-    idx = palette & 1023;
+    idx = palette & (RD_PALETTE - 1);
     if (format == RD_PAL4) {
         if (pal4_hash_valid[idx]) {
             return pal4_hash_cache[idx];
@@ -595,7 +595,7 @@ static uint32_t hash_palette(int format, int palette) {
         return pal8_hash_cache[idx];
     }
     for (i = 0; i < count; i++) {
-        uint32_t v = rd_palette[(palette + i) & 1023];
+        uint32_t v = rd_palette[(palette + i) & (RD_PALETTE - 1)];
         h = (h ^ (v & 0xFFu)) * 16777619u;
         h = (h ^ (v >> 8 & 0xFFu)) * 16777619u;
         h = (h ^ (v >> 16 & 0xFFu)) * 16777619u;
@@ -1783,7 +1783,7 @@ void rd_gpu_filter_prepare_uploads(SDL_GPUCopyPass* copy) {
                     memset(lut + 16, 0, sizeof lut - 16 * sizeof lut[0]);
                 }
                 for (x = 0; x < nlut; x++) {
-                    uint32_t argb = rd_palette[(ct->palette + x) & 1023];
+                    uint32_t argb = rd_palette[(ct->palette + x) & (RD_PALETTE - 1)];
                     lut[x] = ((argb & 0xFF00FF00u) | (argb >> 16 & 255u) | ((argb & 255u) << 16)) | opaque;
                 }
                 lut_pal = ct->palette, lut_opaque = opaque, lut_n = nlut;

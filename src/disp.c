@@ -24,6 +24,7 @@ extern void nlInvertScreen( void ) ;
 extern void vs_record_disp( void ) ;
 extern void menu_obj_disp( PLAYER_WORK *w ) ;
 extern void pause_obj_disp( PLAYER_WORK *w ) ;
+extern int *training_dome_get( int *obj, int *next, Float up ) ;	/* training_dome.c */
 #endif
 
 static void obj_calc_list( Uint8 list ) ;
@@ -694,18 +695,23 @@ static void ef_disp( PLAYER_WORK *w )
 /*==============================================================*/
 static void stage_disp( void )
 {
+	int *obj ;
+
 	if( stage_no == 8 ) return ;
+	obj = obj_stg->obj[0] ;
 	scr_matrix_set() ;
 	nlPushMatrix( 0 ) ;
 	nlUnitMatrix() ;
 #ifdef TARGET_DC
-	/* the training's grid ends a little over the stage's top: past it the grid goes up with the camera */
+	/* the training's dome ends a little over the stage's top: past it the dome goes up with the camera, and its
+	   grid rolls down the wall in place of the dome */
 	if( stage_no == STAGE_TRAINING && scr_work.eye[0].y > EYE_CEILING ){
 		nlTranslate( 0.0f, scr_work.eye[0].y - EYE_CEILING, 0.0f ) ;
+		obj = training_dome_get( obj, obj_stg->obj[1], scr_work.eye[0].y - EYE_CEILING ) ;
 	}
 #endif
 	stage_fade_set() ;
-	nlObjPutUseViewMatrix( obj_stg->obj[0] ) ;
+	nlObjPutUseViewMatrix( obj ) ;
 	nlPopMatrix( 1 ) ;
 }
 

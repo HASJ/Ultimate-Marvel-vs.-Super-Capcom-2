@@ -8,12 +8,20 @@ software renderer, at 640 by 480. Full, empty and 1 health are checked there and
 with a pixel art filter on, where the frames must also show the art's finer level.
 
 The meter: the liquid's colour at each level, how it rises, how a gain pours in, the red trail after a spend, the fire
-at five levels, how that catches and dies, how it turns from orange to purple and back with the flames' height ahead of
-the colour, and a paused fight, in every look, the colours and the fire on the GPU too.
-The fire's jobs are run twice, the second time after another job or with a pause in the match, so that more time has
-gone by for the host and none for the match: both must draw the same.
+at five levels, how that catches and dies, how its flames climb before they turn into Psycho Power's purple aura and
+come back out of it at their calm height, what the aura of either side is like, and a fight paused in either, in every
+look, the colours and the fire on the GPU too.
+The smoke the fire goes out in when a burning bar is spent from: it stands over the bar once the flames are gone, climbs,
+thins out and is gone, on both sides, warm after an orange fire, and there is none after a spend from three levels, from
+four or from just under five; on the GPU too. A second spend while it is up leaves it as it is and smokes too, and the
+aura stays purple to its end and leaves no warm smoke. It is told from the same match with the meter lower, where
+nothing burned, and the checks hold for any smoke that does these things, however it is drawn.
+The fire's and the smoke's jobs are run twice, the second time after another job or with a pause in the match, so that
+more time has gone by for the host and none for the match: both must draw the same.
 
-A check that fails, or whose game never ends, does not stop the others. The report's Results depend on the game alone;
+A check that fails, or whose game never ends, does not stop the others. What its last run left (the shots, the log, the
+settings, the job and its result) is kept under wrong/ in the output directory, in a folder named after the check, and so are
+a combination that differs and the looks it was compared with. The report's Results depend on the game alone;
 what depends on how busy the PC is stands under Run metadata.
 """
 import argparse
@@ -27,10 +35,12 @@ from pathlib import Path
 import shutil
 import statistics
 import queue
+import re
 import struct
 import subprocess
 import sys
 import time
+from typing import NamedTuple
 import zlib
 
 STYLES = ("classic", "chrome", "panel", "jazz")
@@ -58,9 +68,7 @@ hud = sharp
 """
 ATLAS = Path(__file__).resolve().parent.parent / "port/nl/fight_hud.deflate"
 EMPTY = (0x2f, 0x15, 0x21)      # B, G, R
-# how much more of the purple fire than of the orange one has to change in an update. Without a faster clock it is .7 times
-# as much in the painted looks and 1.35 in Panel Break, whose drawings change whole and gain less speed; with it, 1.5 to 1.75
-LIVELIER = {"chrome": 1.2, "panel": 1.55, "jazz": 1.2}
+CEILING = 32        # no part of the aura stands higher over the frame, in pixels. It does up to 30
 # where the old meters had their marks: Chrome Circuit's fifth cell, empty here, and past After Hours' closed end.
 # The glass and the stage have no red to speak of
 MARKS = {"chrome": (262, 448, 273, 459), "jazz": (249, 442, 262, 457)}
@@ -169,6 +177,17 @@ def capture(run, disc, styles, count=1, renderer="soft", setup="gauge:3,gauge_of
     if not any(f"\thud\t{word}\t" in (run / "result.txt").read_text() for word in expected):
         raise RuntimeError((run / "result.txt").read_text())
     return pixels(run / f"shot_{shots[0]}.bmp", 2 if gpu else 1)
+
+
+def keep(run, out, name):
+    """Puts what a run left where the next game in its folder does not write over it"""
+    kept = out / "wrong" / re.sub(r"[^\w.-]+", "_", name)
+    shutil.rmtree(kept, ignore_errors=True)
+    kept.mkdir(parents=True)
+    for path in (*run.glob("shot_*.bmp"), *run.glob("mvc2*.log"), run / "hud.cfg", run / "job.txt", run / "result.txt"):
+        with suppress(FileNotFoundError):
+            shutil.copy2(path, kept)
+    return kept
 
 
 def parts(rows):
@@ -332,11 +351,11 @@ def check_rise(run, disc, style):
         raise AssertionError(f"{style}: {last} cells filled, {half_full} updates with a part-filled one")
 
 
-def trail(rows, style, cell):
-    """The pixels of what was spent in player 1's cell: the only red with more blue than green in it"""
+def trail(rows, style, cell, side=0):
+    """The pixels of what was spent in a cell: the only red with more blue than green in it"""
     x, y, w, h, gap, _ = CELLS[style]
     left = x + cell * (w + gap)
-    found = (color(rows, (col, row)) for row in range(y, y + h) for col in range(left + 3, left + w - 6))
+    found = (color(rows, (639 - col if side else col, row)) for row in range(y, y + h) for col in range(left + 3, left + w - 6))
     return sum(r > 110 and b > g and r > 1.05 * g for b, g, r in found)
 
 
@@ -363,15 +382,29 @@ def check_tail(run, disc, style):
         raise AssertionError(f"{style}: trail {red[first:first+50]}, liquid {liquid[first-1:first+50]}")
 
 
+def fiery(pixel):
+    """The fire's orange. No fighter's skin has so little blue."""
+    b, g, r = pixel
+    return r > 190 and 60 < g < r and b < 60
+
+
+def violet(pixel):
+    """The aura's, from its bright rim down to its deep body. Not the red heat between it and the fire, and not a thin
+    flame over a blue stage, which has more green. Nor blue: 99 in 100 of the aura's pixels have at least .19 of their
+    blue in red, in Panel Break, and .31 in the other looks."""
+    b, g, r = pixel
+    return b > g + 60 and g < .6 * r and .17 * b < r < 1.25 * b
+
+
 def flames(rows, style, side):
-    """The orange and the purple pixels over the meter's frame. No fighter's skin has the flames' little blue."""
+    """The fire's and the aura's pixels over the meter's frame"""
     x, y, w, h, gap, _ = CELLS[style]
     scale, orange, purple = len(rows) // 480, 0, 0
     for row in range((y - 17) * scale, (y - 5) * scale):
         for col in range(x * scale, int((x + 5 * w + 4 * gap) * scale)):
-            b, g, r = color(rows, (640*scale - 1 - col if side else col, row))
-            orange += r > 190 and 60 < g < r and b < 60
-            purple += b > 150 and r > 120 and g < .6 * min(b, r)
+            pixel = color(rows, (640*scale - 1 - col if side else col, row))
+            orange += fiery(pixel)
+            purple += violet(pixel)
     return orange / scale**2, purple / scale**2
 
 
@@ -442,7 +475,7 @@ def check_pour(run, disc, style):
 
 def check_catch(run, disc, style):
     """Five levels: the fire runs along the bar from its first cell in 28 updates. A spend of a quarter level puts it out
-    in 16, and it only sinks."""
+    in 24, and it only sinks. What the dying flames light a little longer is their smoke (check_smoke)."""
     capture(run, disc, (style,)*3, 190, setup="gauge:5,gauge_off,noheal,tail:200", entry="w:120,2A1")
     x, y, w, h, gap, _ = CELLS[style]
     frames = [pixels(run / f"shot_{i}.bmp") for i in range(1, 191)]
@@ -463,27 +496,35 @@ def check_catch(run, disc, style):
         raise AssertionError(f"{style}: nothing was spent")
     total = [sum(cells) for cells in heat]
     before = statistics.median(total[spent-20:spent])
-    dying = [statistics.mean(total[spent+n:spent+n+4]) for n in (0, 4, 8, 12)]
-    if not (dying == sorted(dying, reverse=True) and dying[1] < before and dying[2] < .5 * before
-            and total[spent+5] > .1 * before and max(total[spent+16:spent+40]) <= .02 * before + 2):
-        raise AssertionError(f"{style}: {before} pixels of fire before the spend, then {total[spent:spent+24]}")
+    dying = [statistics.mean(total[spent+n:spent+n+4]) for n in (0, 6, 12, 18)]
+    if not (all(b <= a + .1 * before for a, b in zip(dying, dying[1:])) and dying[1] < before and dying[2] < .5 * before
+            and total[spent+5] > .1 * before and max(total[spent+26:spent+50]) <= .1 * before + 2):
+        raise AssertionError(f"{style}: {before} pixels of fire before the spend, then {total[spent:spent+50]}")
 
 
 def check_pause(run, disc, style):
     """While the fight is paused the burning meter stands still with it (the pause's own window does not), and moves on
-    after it."""
-    capture(run, disc, (style,)*3, setup="gauge:5,gauge_off,tail:200", entry="w:100,START,w:60,START,w:20",
-            shots=[96, 98, 110, 125, 150, 175, 177])
-    still = [pixels(run / f"shot_{i}.bmp")[400:] for i in (110, 125, 150)]
-    if still[0] != still[1] or still[1] != still[2]:
-        raise AssertionError(f"{style}: the meter moves in a pause")
-    for a, b in ((96, 98), (175, 177)):
-        if parts(pixels(run / f"shot_{a}.bmp"))[1] == parts(pixels(run / f"shot_{b}.bmp"))[1]:
-            raise AssertionError(f"{style}: the meter stands still from update {a} to {b}, with no pause")
+    after it: the fire, and the aura in a combo."""
+    fire = "w:100,START,w:60,START,w:20", (96, 98), (110, 125, 150), (175, 177)
+    aura = "w:110,5LP,5MP,5HP,w:34,START,w:60,START,w:20", (154, 156), (180, 195, 210), (250, 252)
+    for entry, before, held, after in (fire, aura):
+        capture(run, disc, (style,)*3, setup="gauge:5,gauge_off,noheal,close,tail:260", entry=entry, late=True,
+                shots=[*before, *held, *after])
+        still = [pixels(run / f"shot_{i}.bmp") for i in held]
+        if any(rows[400:] != still[0][400:] for rows in still):
+            raise AssertionError(f"{style}: the meter moves in a pause")
+        for a, b in (before, after):
+            if parts(pixels(run / f"shot_{a}.bmp"))[1] == parts(pixels(run / f"shot_{b}.bmp"))[1]:
+                raise AssertionError(f"{style}: the meter stands still from update {a} to {b}, with no pause")
+        orange, purple = flames(pixels(run / f"shot_{before[1]}.bmp"), style, 0)     # a pause darkens the picture
+        if (purple < orange + 60) if "5LP" in entry else (orange < purple + 60):
+            raise AssertionError(f"{style}: before the pause in {entry} there are {orange} pixels of fire and {purple} "
+                                 "of the aura")
 
 
 def check_fire(run, disc, style, renderer="soft", first=""):
-    """Fire over the frame at five levels only: orange, but purple for a side while it has the other in stun."""
+    """Fire over the frame at five levels only, and the purple aura in its place for a side while it has the other in
+    stun."""
     setup = "gauge:{0},gauge2:{0},gauge_off,noheal,close,p2at:150:HP:3,tail:270"
     shots = [95, 118, 190, 250]
     purple = [None, 0, 1, None]     # whose, at each of them: player 1 hits first, player 2 after it
@@ -502,25 +543,35 @@ def check_fire(run, disc, style, renderer="soft", first=""):
     return [hashlib.sha256(b"".join(rows)).hexdigest() for rows in frames[5]]
 
 
+class Blaze(NamedTuple):
+    """The fire or the aura of one frame"""
+    high: list          # how high each column of it stands over the frame
+    tone: str           # orange, purple, or None between the two
+    changed: float      # how much of it has changed since the frame before,
+    tints: list         # and how much red each pixel of its violet has for its blue
+    places: set         # where it is
+
+
 def blaze(hot, cold, before, style, side):
-    """The fire of one frame, told from the same frame of a match with a level less: how high each column of it stands over
-    the frame, its colour, None between the two, and how much of it has changed since the frame before"""
+    """What burns in one frame, told from the same frame of a match with a level less"""
     x, y, w, h, gap, _ = CELLS[style]
-    high, orange, purple, burning, changed = [], 0, 0, 0, 0
+    high, places, orange, tints, changed = [], set(), 0, [], 0
     for col in range(x + 8, x + 5 * w + 4 * gap - 8):
         top, at = 0, 639 - col if side else col
         for row in range(y - 45, y - 4):
-            b, g, r = color(hot, (at, row))
-            if max(abs(p - q) for p, q in zip((b, g, r), color(cold, (at, row)))) > 60:
+            pixel = color(hot, (at, row))
+            if max(abs(p - q) for p, q in zip(pixel, color(cold, (at, row)))) > 60:
                 top = max(top, y - row)
-                burning += 1
-                changed += max(abs(p - q) for p, q in zip((b, g, r), color(before, (at, row)))) > 60
-                orange += r > 190 and 60 < g < r and b < 60
-                purple += b > 150 and r > 120 and g < .6 * min(b, r)
+                places.add((col, row))
+                changed += max(abs(p - q) for p, q in zip(pixel, color(before, (at, row)))) > 60
+                orange += fiery(pixel)
+                if violet(pixel):
+                    tints.append(pixel[2] / pixel[0])
         high.append(top)
+    purple = len(tints)
     seen = max(orange, purple) >= 40
     tone = "orange" if seen and purple < .1 * orange else "purple" if seen and orange < .1 * purple else None
-    return high, tone, changed / max(burning, 1)
+    return Blaze(high, tone, changed / max(len(places), 1), tints, places)
 
 
 def blazes(run, disc, style, entry, first, last, more=""):
@@ -534,35 +585,77 @@ def blazes(run, disc, style, entry, first, last, more=""):
             for side in (0, 1)]
 
 
-def check_turn(run, disc, style):
-    """A side's fire is orange, purple while it has the other in hit stun or block stun, and orange again. Its flames
-    climb before the colour turns and sink before it turns back, and the purple ones stand higher and move faster. While
-    both are in stun, both fires are orange."""
-    def turns(fires):
-        """The colours in turn"""
-        return [key for key, _ in itertools.groupby(colour for _, colour, _ in fires if colour)]
-    mine, other = blazes(run, disc, style, "w:130,5LP,5MP,5HP,236+P,w:60", 90, 290)
+def check_aura(name, orange, aura):
+    """What the aura is, against the fire it came from. Its violet is deep: .28 to .60 of it by look and side has less
+    red than half its blue, and of a fire coloured purple only .05 to .14. It is no blue either, with .49 to .65 as much
+    red as blue in its middle pixel. It stands no higher than its ceiling, and is never gone for long from half of the
+    bar or from all of one of its five cells. Its motion is calm. In the painted looks less of it changes in an update
+    than of the fire, about .56 to .76 as much. Panel Break's fire holds each drawing and then changes most of it at
+    once, which its aura never does. In 16 updates it is somewhere else."""
+    top = max(max(fire.high) for fire in aura)
+    if top > CEILING:
+        raise AssertionError(f"{name}: the aura stands {top} pixels high")
+    deep = statistics.mean(sum(tint < .5 for tint in fire.tints) / len(fire.tints) for fire in aura)
+    tint = statistics.mean(statistics.median(fire.tints) for fire in aura)
+    if deep < .2 or tint < .42:
+        raise AssertionError(f"{name}: {deep:.2f} of the aura's violet is deep, and it has {tint:.2f} of its "
+                             "blue in red")
+    wide = len(aura[0].high)
+    for first, last, most in ((0, wide, .5), *((wide * i // 5, wide * (i + 1) // 5, .9) for i in range(5))):
+        bare = [sum(high < 8 for high in fire.high[first:last]) > most * (last - first) for fire in aura]
+        empty = max((len(list(run)) for gone, run in itertools.groupby(bare) if gone), default=0)
+        if empty > 10:
+            raise AssertionError(f"{name}: columns {first} to {last} of {wide} have no aura for {empty} updates")
+    calm, moves = statistics.mean(fire.changed for fire in orange), [fire.changed for fire in aura]
+    if min(moves) < .005 or (max(moves) > .5 if "panel" in name else statistics.mean(moves) > .8 * calm):
+        raise AssertionError(f"{name}: {calm:.3f} of the fire changes in an update, and of the aura {moves}")
+    stays = statistics.mean(len(a.places & b.places) / max(len(a.places | b.places), 1)
+                            for a, b in zip(aura, aura[16:]))
+    if stays > .75:
+        raise AssertionError(f"{name}: {stays:.2f} of the aura is where it was 16 updates before")
+
+
+def turns(fires):
+    """The colours of a side's fires in turn"""
+    return [key for key, _ in itertools.groupby(fire.tone for fire in fires if fire.tone)]
+
+
+def check_combo(name, mine, other, climb):
+    """The fires of a side in a combo of its own and of the one it hits. The flames climb before the colour turns, and
+    their height is back before the colour is: they come out of the aura as low as they were at first. climb: whether to
+    look at the first of that"""
     if turns(mine) != ["orange", "purple", "orange"] or turns(other) != ["orange"]:
-        raise AssertionError(f"{style}: in a combo the fires are {turns(mine)}, and {turns(other)} for the one hit")
-    if sum(abs(a - b) > 2 for a, b in zip(mine[0][0], other[0][0])) < .25 * len(mine[0][0]):
-        raise AssertionError(f"{style}: the two sides burn as mirror images")
-    height, colours = [statistics.mean(high) for high, *_ in mine], [colour for _, colour, _ in mine]
+        raise AssertionError(f"{name}: in a combo the fires are {turns(mine)}, and {turns(other)} for the one hit")
+    if sum(abs(a - b) > 2 for a, b in zip(mine[0].high, other[0].high)) < .25 * len(mine[0].high):
+        raise AssertionError(f"{name}: the two sides burn as mirror images")
+    size, colours = [len(fire.places) for fire in mine], [fire.tone for fire in mine]
     start, end = colours.index("purple"), len(colours) - 1 - colours[::-1].index("purple")
-    leaves = max(n for n in range(start) if colours[n] == "orange")
-    calm, driven = statistics.mean(height[:40]), statistics.mean(height[start+4:end-14])
-    climbed, sunk = statistics.mean(height[leaves-2:leaves+1]), statistics.mean(height[end-2:end+1])
-    if end - start < 50 or driven < 1.25 * calm or climbed < 1.15 * calm or sunk > .85 * driven:
-        raise AssertionError(f"{style}: the orange flames stand at {calm:.1f} pixels, {climbed:.1f} when they turn, the purple "
-                             f"ones at {driven:.1f}, {sunk:.1f} when they turn back, {end-start} updates later")
-    slow, fast = (statistics.mean(change for *_, change in part) for part in (mine[1:40], mine[start+12:end-14]))
-    if fast < LIVELIER[style] * slow:
-        raise AssertionError(f"{style}: {slow:.3f} of the orange fire changes in an update, {fast:.3f} of the purple one")
+    leaves, back = max(n for n in range(start) if colours[n] == "orange"), colours.index("orange", end)
+    # the calm fire's own flicker takes six updates of it up to 1.12 of its mean. The nine updates after the aura are
+    # .8 to 1.04 of it, and 1.3 to 1.5 if the height goes back last
+    calm, after = statistics.mean(size[:40]), statistics.mean(size[back:back+9])
+    climbed = statistics.mean(size[leaves-2:leaves+1])
+    if end - start < 50 or climb and climbed < 1.2 * calm or after > 1.15 * calm:
+        raise AssertionError(f"{name}: the orange flames cover {calm:.0f} pixels, {climbed:.0f} when they turn, and "
+                             f"{after:.0f} when they are back, {back-leaves} updates later")
+    check_aura(name, mine[1:40], mine[start+12:end-14])
+
+
+def check_turn(run, disc, style):
+    """A side's fire turns into the purple aura while it has the other in hit stun or block stun, and into fire again,
+    whichever side it is. While both are in stun, both have their orange fire."""
+    mine, other = blazes(run, disc, style, "w:130,5LP,5MP,5HP,236+P,w:60", 90, 290)
+    check_combo(f"{style}, player 1", mine, other, True)
+    # Panel Break's few drawings happen to shrink just when these climb, by as much. The game has one rule for both
+    # sides, so player 1 stands for it
+    other, mine = blazes(run, disc, style, "w:170", 90, 290, ",p2at:130:HP:3,p2on:hit1:0:236+P")
+    check_combo(f"{style}, player 2", mine, other, False)
     mine, other = blazes(run, disc, style, "w:110,5HP", 100, 210, ",guard:3")
     if turns(mine) != ["orange", "purple", "orange"] or turns(other) != ["orange"]:
         raise AssertionError(f"{style}: against a guard the fires are {turns(mine)}, and {turns(other)} for the one that blocks")
     # the second hit comes a few updates after the first one's stun is over: a dip, and no other colour
     mine, _ = blazes(run, disc, style, "w:110,5LP", 100, 215, ",on:hit:20:5HP")
-    colours = [colour for _, colour, _ in mine]
+    colours = [fire.tone for fire in mine]
     if turns(mine) != ["orange", "purple", "orange"] or None in colours[colours.index("purple"):colours.index("purple")+30]:
         raise AssertionError(f"{style}: in a string with a short gap the fire goes {colours}")
     # both strike in the same update, and both are hit
@@ -575,6 +668,175 @@ def check_turn(run, disc, style):
     mine, _ = blazes(run, disc, style, "w:28,5LP,5MP,5HP", 45, 75)
     if turns(mine) != ["purple"]:
         raise AssertionError(f"{style}: a bar filled in its owner's combo catches in {turns(mine)}")
+
+
+def veil(hot, cold, style, side):
+    """What stands over a side's bar in one picture and not in the other, the same match with a lower meter. A flame is
+    stronger in colour than what is behind it; smoke, a grey laid over it, never much. Gives the heights of the smoke's
+    pixels over the frame, how many columns of the bar have some, the pixels of a flame, and how much more red than blue the
+    smoke has laid on"""
+    x, y, w, h, gap, _ = CELLS[style]
+    scale, wide = len(hot) // 480, 5 * w + 4 * gap
+    high, columns, flame, tint = [], set(), 0, []
+    for col in range((x + 4) * scale, (x + wide - 4) * scale):
+        at = 640*scale - 1 - col if side else col
+        for row in range((y - 60) * scale, (y - 3) * scale):
+            a, b = color(hot, (at, row)), color(cold, (at, row))
+            if max(abs(p - q) for p, q in zip(a, b)) <= 16:
+                continue
+            if max(a) - min(a) > max(b) - min(b) + 40:
+                b, g, r = a
+                flame += r > 1.6 * b or min(r, b) > 1.4 * g      # down to the dark red or violet it cools to
+            else:
+                high.append(y - row / scale)
+                columns.add(col)
+                tint.append((b[2] - b[0], a[2] - a[0]))
+    # over a stage of many colours the smoke's own is what is left where the stage's is none: the line through the pixels.
+    # A hyper's flash is of one colour
+    warm = 0
+    if len(tint) > 50:
+        behind, seen = zip(*tint)
+        warm = statistics.linear_regression(behind, seen)[1] if len(set(behind)) > 1 else statistics.mean(seen) - behind[0]
+    return high, len(columns) / (wide * scale), flame / scale**2, warm
+
+
+def spend(run, disc, style, level, shots, entry="w:120,2A1", renderer="soft", first=""):
+    """The pictures of a match in which both sides spend a quarter of a level on an assist, from that many levels"""
+    capture(run, disc, (style,)*3, renderer=renderer, late=True, shots=shots, first=first, entry=entry,
+            setup=f"gauge:{level},gauge2:{level},gauge_off,noheal,p2at:121:2A1:3,tail:{max(shots)+10}")
+    return [pixels(run / f"shot_{i}.bmp", 1 if renderer == "soft" else 2) for i in shots]
+
+
+def check_smoke(run, disc, style):
+    """A spend from five levels: the flames sink and are gone within 30 updates, and where they stood smoke does, over most of
+    the bar. It climbs, thins, and nothing is left of it 104 updates after the spend. After a spend from three levels or
+    four there is none."""
+    shots = range(105, 250)
+    cold, low, hot = (spend(run, disc, style, level, shots) for level in (4, 3, 5))
+    warmth = []
+    for side in (0, 1):
+        for n, (a, b) in enumerate(zip(low, cold)):
+            high, _, flame, _ = veil(a, b, style, side)
+            if high or flame:
+                raise AssertionError(f"{style}: player {side+1}, update {shots[n]}: spends from three levels and from four "
+                                     f"differ over the bar in {len(high) + flame} pixels")
+        spent = next((n for n, rows in enumerate(hot) if trail(rows, style, 4, side) > 2), None)
+        if spent is None or not 8 <= spent <= 35:
+            raise AssertionError(f"{style}: player {side+1} spends at {spent}")
+        seen = [veil(a, b, style, side) for a, b in zip(hot, cold)]
+        size = [len(high) for high, *_ in seen[spent:]]
+        flame = [flames for _, _, flames, _ in seen]
+        rise = [statistics.median(high) if high else 0 for high, *_ in seen[spent:]]
+        name, burning = f"{style}: player {side+1}, updates since the spend", statistics.median(flame[spent-8:spent])
+        if burning < 100 or statistics.mean(flame[spent+13:spent+17]) > .75 * burning or max(flame[spent+30:]) > .1 * burning + 5:
+            raise AssertionError(f"{name}: pixels of flame {flame[spent-5:spent+50]}")
+        if min(size[20:41]) < 700 or min(wide for _, wide, *_ in seen[spent+20:spent+41]) < .5:
+            raise AssertionError(f"{name}: pixels of smoke {size}, from 20 to 40 it should cover the bar")
+        if statistics.mean(rise[45:56]) < statistics.mean(rise[14:21]) + 4:
+            raise AssertionError(f"{name}: the smoke does not climb: {rise[:60]}")
+        if statistics.mean(size[78:85]) > .5 * max(size) or any(size[104:]):
+            raise AssertionError(f"{name}: the smoke does not thin out and go: {size}")
+        warmth.append(statistics.mean(tint for *_, tint in seen[spent+40:spent+61]))
+    if min(warmth) < 2:
+        raise AssertionError(f"{style}: the smoke after an orange fire is not warm on both sides: {warmth}")
+
+
+def check_smoke_never(run, disc, style):
+    """Eleven fireballs bring a bar one point under the fifth level: it has never burned, so a spend from there shows no
+    smoke. The match with a level less tells."""
+    shots, frames = range(645, 780), []
+    for level in (4, 3):
+        capture(run, disc, (style,)*3, late=True, shots=shots, entry="w:20," + "236+P,w:50,"*11 + "2A1",
+                setup=f"gauge:{level},gauge2:1,gauge_off,tail:790")
+        frames.append([pixels(run / f"shot_{i}.bmp") for i in shots])
+    spent = next((n for n, rows in enumerate(frames[0]) if trail(rows, style, 4) > 2), None)
+    if spent is None or not 5 <= spent <= 30 or surface(frames[0][spent-1], style, 0, 4) < .9 * CELLS[style][3]:
+        raise AssertionError(f"{style}: the bar is not spent from just under five levels: {spent}")
+    for n, (a, b) in enumerate(zip(*frames)):
+        high, _, flame, _ = veil(a, b, style, 0)
+        if high or flame:
+            raise AssertionError(f"{style}: {n-spent} updates after a spend from under five levels {len(high)} pixels of smoke "
+                                 f"and {flame} of flame")
+
+
+def check_smoke_again(run, disc, style):
+    """The training mode fills the bar up and it is spent again while the smoke of the first spend is still up: that one goes
+    on as if nothing had happened, new smoke stands under it, and nothing is left 104 updates after the second spend. Told
+    from the same match with the Classic meter."""
+    shots, frames = range(130, 285), []
+    for meter in (style, "classic"):
+        capture(run, disc, (style, meter, style), late=True, shots=shots, entry="w:90,2A1,w:58,2A2,w:20",
+                setup="gauge:5,gauge2:5,noheal,tail:300")
+        frames.append([pixels(run / f"shot_{i}.bmp") for i in shots])
+    x, y, w, h, gap, _ = CELLS[style]
+    # in how many places something stands well above the frame, an update at a time: the flames are lower
+    high = [sum(max(abs(p - q) for p, q in zip(color(a, (col, row)), color(b, (col, row)))) > 16
+                for col in range(x + 4, x + 5*w + 4*gap - 4) for row in range(y - 60, y - 22)) for a, b in zip(*frames)]
+    high = dict(zip(shots, high))
+    # The spend is at 156. The liquid that pours in just before it has the trail's red in it, so that one does not tell
+    if min(high[n] for n in range(140, 165)) < 1000 or any(abs(high[n+1] - high[n]) > .2 * high[n] for n in range(140, 165)):
+        raise AssertionError(f"{style}: the older smoke jumps or goes at the second spend: {high}")
+    if statistics.mean(high[n] for n in range(201, 217)) < 1000 or max(high[n] for n in shots if n >= 260) > 40:
+        raise AssertionError(f"{style}: no smoke after the second spend, or for too long: {high}")
+
+
+def check_smoke_purple(run, disc, style):
+    """An aura that is spent stays purple until it is out, though its owner's combo ends meanwhile, and its smoke is not
+    warm as the fire's is"""
+    shots, frames = [*range(150, 195), *range(195, 231, 5)], []
+    for level in (5, 4):
+        capture(run, disc, (style,)*3, late=True, shots=shots, entry="w:110,5LP,5MP,5HP,w:32,2A1",
+                setup=f"gauge:{level},gauge2:{level},gauge_off,noheal,close,tail:240")
+        frames.append([pixels(run / f"shot_{i}.bmp") for i in shots])
+    x, y, w, h, gap, _ = CELLS[style]
+    warm = cool = 0
+    for n, (hot, cold) in enumerate(zip(*frames)):
+        if shots[n] > 194:
+            break
+        for col in range(x + 4, x + 5*w + 4*gap - 4):
+            for row in range(y - 60, y - 3):
+                p, q = color(hot, (col, row)), color(cold, (col, row))
+                if max(abs(i - j) for i, j in zip(p, q)) > 16 and max(p) - min(p) > max(q) - min(q) + 40:
+                    warm += p[2] > 1.6 * p[0]
+                    cool += p[0] > .9 * p[2]
+    if cool < 3000 or warm > 100:
+        raise AssertionError(f"{style}: {cool} pixels of the aura and {warm} of fire, from the combo to the fire's end")
+    tint = [veil(a, b, style, 0)[3] for i, a, b in zip(shots, *frames) if i >= 190 and i % 5 == 0]
+    if statistics.mean(tint) > 4:
+        raise AssertionError(f"{style}: the smoke after the aura is warm: {tint}")
+
+
+def check_smoke_twice(run, disc, style):
+    """The same smoke after another job, and with a pause in it of 41 frames, through which it stands still"""
+    after = [150, 165, 185]
+    plain = spend(run, disc, style, 5, after)
+    if spend(run, disc, style, 5, after, first="JOB\twait\tNORM\tw:5\tauto\tprobe,tail:37\n") != plain:
+        raise AssertionError(f"{style}: the same match drew another smoke after another job")
+    x, y, w, h, gap, _ = CELLS[style]
+
+    def bar(rows):
+        """The smoke's place over both bars, clear of the pause's own window"""
+        return [row[(x + 4)*4:(x + 5*w + 4*gap)*4] + row[(640 - x - 5*w - 4*gap)*4:(636 - x)*4] for row in rows[y-55:y+h]]
+
+    held = [160, 170, 180, 206, 226]
+    frames = spend(run, disc, style, 5, held, entry="w:120,2A1,w:26,START,w:37,START,w:80")
+    if any(bar(rows) != bar(frames[0]) for rows in frames[1:3]):
+        raise AssertionError(f"{style}: the smoke moves in a pause")
+    if [bar(rows) for rows in frames[3:]] != [bar(rows) for rows in plain[1:]]:
+        raise AssertionError(f"{style}: the smoke goes on differently after a pause")
+    if bar(frames[0]) == bar(frames[3]):
+        raise AssertionError(f"{style}: the smoke stands still after a pause")
+
+
+def check_smoke_gpu(run, disc, style):
+    """The GPU renderer has it too, at twice the game's size"""
+    shots = [118, 160, 245]
+    hot, cold = (spend(run, disc, style, level, shots, renderer="gpu") for level in (5, 4))
+    for side in (0, 1):
+        seen = [veil(a, b, style, side) for a, b in zip(hot, cold)]
+        size, flame = [len(high) for high, *_ in seen], [flames for _, _, flames, _ in seen]
+        if flame[0] < 100 or max(flame[1:]) > .1 * flame[0] + 5 or size[1] < 1400 or seen[1][1] < .5 or size[2]:
+            raise AssertionError(f"{style}: player {side+1}: pixels of flame {flame} and of smoke {size} at updates {shots}")
 
 
 def check_same_twice(run, disc, style):
@@ -606,11 +868,17 @@ CHECKS = (("the clean ends of the full bars", check_ends),
           ("a gain pours in", check_pour),
           ("the red trail", check_tail),
           ("the fire catches and dies", check_catch),
-          ("the fire turns purple and back", check_turn),
+          ("the fire turns into the aura and back", check_turn),
           ("the fire, the same twice", check_same_twice),
+          ("the fire goes out into smoke", check_smoke),
+          ("no smoke from under five levels", check_smoke_never),
+          ("smoke over older smoke", check_smoke_again),
+          ("the aura goes out into cool smoke", check_smoke_purple),
+          ("the smoke, the same twice", check_smoke_twice),
           ("a pause holds the picture", check_pause),
           ("the colours on the GPU", check_levels, "gpu"),
           ("the fire on the GPU", check_fire, "gpu"),
+          ("the smoke on the GPU", check_smoke_gpu),
           ("empty and nearly empty life bars", check_empty),
           ("life bars and the fine art on the GPU at 1280x960", check_gpu))
 
@@ -637,7 +905,7 @@ def main():
             shutil.copy2(args.game / name, run)
         shutil.copytree(args.game / patch, run / patch)
         free.put(run)
-    failures, missing, lines = [], [], []
+    failures, missing, lines, kept = [], [], [], {}
 
     def alone(name, work, *rest):
         """work in a game folder nothing else runs in: what it gives back, or None when it failed or was not run"""
@@ -646,16 +914,25 @@ def main():
             return work(run, disc, *rest) or True
         except NotRun:
             missing.append(name)
+            keep(run, out, name)
         except Exception as exc:
             failures.append(f"{name}: {exc}")
+            keep(run, out, name)
         finally:
             free.put(run)
 
     def wanted(name):
         return not args.only or any(part in name for part in args.only)
 
+    def mix(run, disc, styles):
+        """One combination's frame. Whether it is right shows only once all are there, so what the run left is kept till then"""
+        rows = capture(run, disc, styles)
+        kept[styles] = keep(run, out, f"combination {', '.join(styles)}")
+        return rows
+
     def compare(combos, frames):
         """How many combinations match the looks on their own"""
+        suspects = set()
         passed, refs = 0, {style: parts(frames[(style,)*3]) for style in STYLES if frames[(style,)*3]}
         for i, key in enumerate(KEYS):
             if len({v[i] for v in refs.values()}) != len(refs):
@@ -673,14 +950,17 @@ def main():
                 diff.append("life bars under the clock")
             if diff:
                 failures.append(f"{styles} differed in {diff}")
+                suspects |= {styles, (life, styles[1], "classic"), *((style,)*3 for style in styles)}
             else:
                 passed += 1
+        for styles in set(kept) - suspects:
+            shutil.rmtree(kept[styles])
         return passed
 
     with ThreadPoolExecutor(args.jobs) as pool:
         if wanted("combinations"):
             combos = list(itertools.product(STYLES, repeat=3))
-            frames = dict(zip(combos, pool.map(lambda c: alone(f"combination {', '.join(c)}", capture, c), combos)))
+            frames = dict(zip(combos, pool.map(lambda c: alone(f"combination {', '.join(c)}", mix, c), combos)))
             lines.append(f"{compare(combos, frames)}/{len(combos)} combinations matched")
         checks = [check for check in CHECKS if wanted(check[0])]
         jobs = [(name, style, pool.submit(alone, f"{name}, {style}", work, style, *rest))
@@ -692,6 +972,8 @@ def main():
     result = "## Results\n" + "".join(f"- {line}\n" for line in lines)
     meta = (f"\n## Run metadata\n- {time.ctime(start)}, {time.time()-start:.1f} seconds, patch {args.patch}\n"
             f"- {len(stopped)} runs stopped after standing still for {STILL} seconds, at most {TRIES} tries each\n")
+    with suppress(OSError):
+        (out / "wrong").rmdir()     # nothing was kept
     (out / "report.md").write_text(result + meta)
     print(result + meta)
     if failures or missing:

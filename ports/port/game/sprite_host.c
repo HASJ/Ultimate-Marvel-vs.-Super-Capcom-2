@@ -1,5 +1,5 @@
 /*
- * sprite_host.c  sprite.c, with two changes
+ * sprite_host.c  sprite.c, with three changes
  *
  * A frame rollback replays without drawing it skips sprite_tex_set's unpacking and texture loads: they only feed the
  * picture, and the next frame drawn makes them again. Its tile list (tile_top, tile_cnt), which the state keeps, is
@@ -8,10 +8,17 @@
  * On the PSP, a sprite's tile is a 32 by 32 PAL4 texture reloaded from the cells unpacked for the frame, and its
  * sprite draws, point sampled, only the corner its first bytes hold; the rest is whatever the buffer held after them.
  * The reload is told how many bytes that is, so the rest doesn't make each tile a new texture.
+ *
+ * Not on the PSP and the 3DS: before a fighter's sprite is drawn, the library is told which cell each of its textures
+ * holds, and draws it with the fighter's palette sections (nl_section.h); and as the palette is made, whose lines each
+ * place's are. Both are read from the game's memory as it is then, and nothing is written to it. In the same place the
+ * pictures of the fighters in a fight are asked for (nl_painting.h), so that they are made before a hyper shows one.
  */
 
 #include "player.h"
 #include "naomi_state.h"
+#include "../nl/nl_section.h"
+#include "../nl/nl_painting.h"
 
 static int undrawn;     /* in sprite_tex_set on a replayed frame that isn't drawn */
 
@@ -24,8 +31,12 @@ extern int nlCommonTextureReloadDrawn( int index, const void *texels, int drawn 
 #define lz_unpack( src, size, dst ) ( undrawn ? 0 : lz_unpack( src, size, dst ) )
 #define nlSpriteChangePalette( tex, col ) ( undrawn ? 0 : nlSpriteChangePalette( tex, col ) )
 #define sprite_tex_set sprite_tex_set_all
+#ifdef NL_SECTIONS
+#define sprite_disp sprite_disp_all
+#endif
 #include "sprite.c"
 #undef sprite_tex_set
+#undef sprite_disp
 
 int sprite_tex_set( PLAYER_WORK *w )
 {
@@ -36,3 +47,102 @@ int sprite_tex_set( PLAYER_WORK *w )
 	undrawn = 0 ;
 	return n ;
 }
+
+#ifdef NL_SECTIONS
+/* whose palette lines each of the six places' are, and that fighter's colours */
+static void section_lines( void )
+{
+	PLAYER_WORK *pl_w ;
+	int i, place, taken ;
+
+	taken = 0 ;
+	for( i = 0 ; i < 6 ; i ++ ){
+		pl_w = &pl_work[i] ;
+		place = ( pl_w->col_no - NL_SECTION_LINE ) >> 3 ;
+		if( pl_w->col_adrs == 0 || pl_w->col_no & 7 || place < 0 || place >= NL_SECTION_PLACES || taken >> place & 1 ) continue ;
+		taken |= 1 << place ;
+		nl_section_lines( place, pl_w->load_type, pl_w->pl_color, ( Uint16 * )pl_w->col_adrs + pl_w->pl_color * 128 ) ;
+	}
+	for( i = 0 ; i < NL_SECTION_PLACES ; i ++ ) if( !( taken >> i & 1 ) ) nl_section_lines( i, -1, 0, 0 ) ;
+}
+
+#ifdef NL_PAINTINGS
+/* the paintings of the six in the fight, in the colours they wear */
+static void paintings_want( void )
+{
+	PLAYER_WORK *pl_w ;
+	int i ;
+
+	if( !board_drawn() ) return ;
+	for( i = 0 ; i < 6 && vs_sys_work.vs_st >= VS_WAIT && vs_sys_work.vs_st <= VS_WIN ; i ++ ){
+		pl_w = &pl_work[i] ;
+		if( pl_w->col_adrs == 0 || pl_w->pic_adrs == 0 || pl_w->pl_color >= 6 ) continue ;
+		nl_painting_want( pl_w->load_type, pl_w->pl_color, ( Uint16 * )pl_w->col_adrs + pl_w->pl_color * 128 ) ;
+	}
+	nl_painting_frame() ;
+}
+#endif
+
+/* the main program's call at each vertical blank comes here (ld's --wrap, CMakeLists) */
+extern void __real_nlLoadCorePaletteData( void ) ;
+void __wrap_nlLoadCorePaletteData( void )
+{
+	section_lines() ;
+#ifdef NL_PAINTINGS
+	paintings_want() ;
+#endif
+	__real_nlLoadCorePaletteData() ;
+}
+
+/* The library told what a fighter's sprite is drawn from, as sprite_put and sprite_set_put find it: its cells, in
+   their order, and their textures */
+static void section_sprite( PLAYER_WORK *w, int id )
+{
+	Uint8 *buff ;
+	SPR_TILE *tile ;
+	Uint8 *cell, *map ;
+	Uint16 *p ;
+	int spr, cnt, tex, n, i, cw, ch ;
+
+	spr = w->spr_no & SPR_NO_MASK ;
+	p = ( Uint16 * )( w->spr_adrs + ( ( Sint32 * )w->spr_adrs )[spr] ) ;
+	cnt = *p ++ ;
+	tile = &tile_buff[w->tile_top] ;
+	tex = w->tile_top + tile_disp_top ;
+	map = ( Uint8 * )( ( Uint16 * )w->spr_set_buff + 0x110 ) ;
+	if( w->spr_no & SPR_NO_SET ) map += ( ( Uint16 * )w->spr_set_buff )[w->spr_no & 0x1ff] ;
+	for( i = 0 ; i < cnt ; i ++, p += 4 ){
+		cell = w->cell_adrs + ( ( Sint32 * )w->cell_adrs )[PART( p )->no] ;
+		cw = cell[2] * 8 ;
+		ch = cell[3] * 8 ;
+		if( w->spr_no & SPR_NO_SET ){
+			tex = map[i] + w->work_no * 256 + 0x390 ;
+			n = 1 ;
+		} else {
+			n = tile->cnt + 1 ;
+			if( tile + n > &tile_buff[0x180] ) return ;
+			if( tile->size * tile->size * n != cw * ch ) return ;
+			tile += n ;
+		}
+		if( !nl_section_draw( id, spr, i, PART( p )->no, 0, cw, ch, tex, n ) ){
+			buff = nl_section_room() ;
+			lz_unpack( ( Sint8 * )cell + 4, cw * ch >> 1, buff ) ;
+			nl_section_draw( id, spr, i, PART( p )->no, buff, cw, ch, tex, n ) ;
+		}
+		tex += n ;
+	}
+}
+
+int sprite_disp( PLAYER_WORK *w )
+{
+	int i, n ;
+
+	for( i = 0 ; i < 6 ; i ++ ) if( w->cell_adrs == pl_work[i].cell_adrs ) break ;
+	if( i == 6 || w->spr_no == -1 || w->cell_adrs == 0 || !nl_section_has( pl_work[i].load_type ) ) return sprite_disp_all( w ) ;
+	section_lines() ;
+	section_sprite( w, pl_work[i].load_type ) ;
+	n = sprite_disp_all( w ) ;
+	nl_section_done() ;
+	return n ;
+}
+#endif

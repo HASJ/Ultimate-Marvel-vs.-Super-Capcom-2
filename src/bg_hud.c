@@ -89,6 +89,7 @@ static void bg_lv_set( int no )
 		ew->acc.x = 0.0f ;
 		ew->acc.y = 21845.0f ;
 		ew->acc.z = 43690.0f ;
+		ew->clash_key[0] = ew->clash_key[1] = ew->clash_key[2] = ew->clash_key[3] = 0 ;
 	}
 }
 
@@ -133,7 +134,13 @@ void bg_clock_main( PLAYER_WORK *ew )
      routine_3  how far its flames have risen to the purple fire's height, of HUD_FIRE_RISE
      routine_1  and how far its colour has turned to purple, of HUD_FIRE_TURN
      rot[2]     the fire's own clock, HUD_FIRE_BEAT an update and more the higher it burns: kept here, since a clock
-                multiplied by a speed that changes would jump */
+                multiplied by a speed that changes would jump
+     clash_key  the smoke of the last two spends from a burning bar, two words each (they are a shot's in the works
+                that hit; this one never does):
+                [0] the update of the spend (work1), 0 for none. The smoke's age is counted from it, and it is the
+                    number its shapes are drawn from, so that no two are alike
+                [1] how far the fire had caught (rot[1]) and, 256 a step, its colour (routine_1)
+                [2] and [3] the same of the other one */
 #define HUD_POINT 40
 #define HUD_CELL ( 144 * HUD_POINT )
 #define HUD_FULL ( 5 * HUD_CELL )
@@ -142,7 +149,7 @@ void bg_clock_main( PLAYER_WORK *ew )
 #define HUD_TURN ( HUD_CELL / 4 )	/* a cell's last quarter turns the colour */
 #define HUD_EBB 10
 #define HUD_FIRE_CATCH 28
-#define HUD_FIRE_DIE 16
+#define HUD_FIRE_DIE 24		/* long enough for the flames to cool into the smoke */
 #define HUD_FIRE_RISE 24
 #define HUD_FIRE_TURN 16
 #define HUD_FIRE_BEAT 16
@@ -203,6 +210,30 @@ static void hud_colour_step( PLAYER_WORK *ew )
 	if( left ) ew->sub_type -- ;
 }
 
+static int hud_smoke_age( PLAYER_WORK *ew, int no )
+{
+	int from = ew->clash_key[no * 2] ;
+
+	return from && ew->work1 - from < HUD_SMOKE_LIFE ? ew->work1 - from : HUD_SMOKE_LIFE ;
+}
+
+/* A burning bar was spent from: its fire goes out into smoke, also one that caught again before it was out, as long as it
+   stood at least half as high as it can. One that had only just gone out into smoke when it caught again has it already.
+   What drains a point or two at a time gets none while an earlier one is up: it would leave no place for a spend's own,
+   which is a quarter level at least, less what comes in with it.
+   With two still up, which takes two refills within one's life, the third fire goes out into what is there, since nothing
+   that can be seen may be taken away. */
+static void hud_smoke_set( PLAYER_WORK *ew )
+{
+	int a = hud_smoke_age( ew, 0 ), b = hud_smoke_age( ew, 1 ), no = a < HUD_SMOKE_LIFE ;
+
+	if( vs_sys_work.vs_st != VS_FIGHT || ew->dir * 2 < HUD_FIRE_DIE ) return ;
+	if( ( a < HUD_SMOKE_LIFE || b < HUD_SMOKE_LIFE ) && HUD_FULL - ew->rot[0] < HUD_CELL / 8 ) return ;
+	if( a < HUD_FIRE_DIE || b < HUD_FIRE_DIE || ( a < HUD_SMOKE_LIFE && b < HUD_SMOKE_LIFE ) ) return ;
+	ew->clash_key[no * 2] = ew->work1 ;
+	ew->clash_key[no * 2 + 1] = ew->rot[1] | ew->routine_1 << 8 ;
+}
+
 /* The fire catches once the liquid is at the top, and dies down when some is spent */
 static void hud_fire_step( PLAYER_WORK *ew )
 {
@@ -211,6 +242,7 @@ static void hud_fire_step( PLAYER_WORK *ew )
 		if( ew->rot[1] < HUD_FIRE_CATCH ) ew->rot[1] ++ ;
 		if( ew->dir < HUD_FIRE_DIE ) ew->dir ++ ;
 	} else if( ew->dir ){
+		hud_smoke_set( ew ) ;
 		if( !-- ew->dir ) ew->rot[1] = 0 ;
 	}
 }
@@ -218,7 +250,8 @@ static void hud_fire_step( PLAYER_WORK *ew )
 /* Purple (Psycho Power) while the side has the opponent in stun and is not in it itself, orange (Phoenix Force) at any
    other time. The flames follow that at once and the colour follows the flames, once they are half way: they climb before
    it turns and sink before it turns back, and a short gap in a string only makes them dip. This runs whether the bar burns
-   or not, so one that fills up in its owner's combo catches in purple. */
+   or not, so one that fills up in its owner's combo catches in purple. A fire that dies keeps the colour it burned in, and so
+   does its smoke: the hyper that was paid for with it strikes while it goes out. */
 static void hud_fire_colour_step( PLAYER_WORK *ew )
 {
 	int hits = !hud_stun_ck( vs_sys_work.team_w[ew->type][0] ) && hud_stun_ck( vs_sys_work.team_w[ew->type ^ 1][0] ) ;
@@ -226,6 +259,7 @@ static void hud_fire_colour_step( PLAYER_WORK *ew )
 	if( hits ){
 		if( ew->routine_3 < HUD_FIRE_RISE ) ew->routine_3 ++ ;
 	} else if( ew->routine_3 ) ew->routine_3 -- ;
+	if( ew->dir && ew->rot[0] < HUD_FULL ) return ;
 	if( ew->routine_3 * 2 > HUD_FIRE_RISE ){
 		if( ew->routine_1 < HUD_FIRE_TURN ) ew->routine_1 ++ ;
 	} else if( ew->routine_1 ) ew->routine_1 -- ;
@@ -256,6 +290,20 @@ void hud_meter_liquid( PLAYER_WORK *ew )
 	l.psycho = ew->routine_1 / ( Float )HUD_FIRE_TURN ;
 	l.beat = ew->rot[2] / ( Float )HUD_FIRE_BEAT ;
 	host_hud_liquid( &l ) ;
+}
+
+void hud_meter_smoke( PLAYER_WORK *ew )
+{
+	HudSmoke s ;
+	int no ;
+
+	for( no = 0 ; no < HUD_SMOKES ; no ++ ){
+		s.of[no].age = hud_smoke_age( ew, no ) ;
+		s.of[no].seed = ew->clash_key[no * 2] ;
+		s.of[no].caught = ( ew->clash_key[no * 2 + 1] & 0xff ) / ( Float )HUD_FIRE_CATCH ;
+		s.of[no].psycho = ( ew->clash_key[no * 2 + 1] >> 8 ) / ( Float )HUD_FIRE_TURN ;
+	}
+	host_hud_smoke( &s ) ;
 }
 
 static void hud_meter_step( PLAYER_WORK *ew, int lv )

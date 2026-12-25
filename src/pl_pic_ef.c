@@ -48,7 +48,7 @@ void pl_pic_set( PLAYER_WORK *pl_w, Uint8 no )
 				ew->pl_type = tw->pl_type ;
 				ew->dir = tw->team_no ;
 				ew->work_no = tw->work_no ;
-				ew->ef_w = tw ;
+				ew->ef_w = no ? tw : pl_w ;	/* whose picture it is: in a delayed hyper combo the team's first is still who leaves */
 				ew->disp_dir = pl_w->disp_dir ;
 				ew->type = no ;
 				ew->sub_type = j ;

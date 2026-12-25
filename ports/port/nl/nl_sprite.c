@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "nl_port.h"
+#include "nl_section.h"
 #include "prof.h"
 
 typedef struct {
@@ -201,6 +202,12 @@ static int spr_put(const NLsprarg* a) {
     nl_tex_use(t);
     s.tex = &t->tex;
     s.palette = nl_palette_base(t, t->palette);
+#ifdef NL_SECTIONS
+    {
+        const RD_TEXTURE* own = nl_section_texture(a->sprno, &s.palette);
+        s.tex = own != NULL ? own : s.tex;
+    }
+#endif
     rd_quad(&s, v);
     return 0;
 }

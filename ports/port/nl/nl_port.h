@@ -40,6 +40,9 @@ void nl_tex_use(NL_TEX* t);         /* before a draw takes its texels */
 void nl_tex_free(NL_TEX* t);        /* the game's free: its texels given back when the renderer is past them */
 void nl_tex_frame(void);            /* before each frame is given to the renderer */
 void nl_tex_free_all(void);
+uint32_t nl_tex_serial(void);       /* a serial no other texels have */
+/* texel (x, y) of a twiddled texture is the ((*col)[x] + (*row)[y])th of its source, until the next call */
+void nl_tex_twiddle(int w, int h, const uint32_t** col, const uint32_t** row);
 uint64_t nl_hash64(const void* src, size_t n);    /* a texture source's, as its cache keeps them */
 int nl_lz_key(const void* p, size_t n, uint64_t* key);   /* bytes from the cell last unpacked: their key */
 /* set by a front end before the game starts: PAL4 and VQ textures kept as their sources, rd_texture's unpack making

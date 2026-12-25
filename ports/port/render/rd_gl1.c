@@ -485,6 +485,8 @@ typedef struct {
     int pool;                       /* its contents' pool slot, -1 none */
     uint32_t pool_gen;              /* the slot's, when found there */
     int mips, changed;              /* sampled with mipmaps it doesn't have (mips_want); changed in place since named */
+    uint32_t ahead;                 /* the serial take_ahead is sending to name, 0 none, and the level and row it is at */
+    int at_level, at_row;
 } GTEX;
 
 #define EVICT_FRAMES 600
@@ -507,7 +509,7 @@ static uint32_t pal_hash(const RD_TEXTURE* t, int palette) {
     int n = t->format == RD_PAL4 ? 16 : 256, i;
     uint32_t h = 2166136261u;
     for (i = 0; i < n; i++) {
-        h = (h ^ rd_gl1_pal[(palette + i) & 1023]) * 16777619u;
+        h = (h ^ rd_gl1_pal[(palette + i) & (RD_PALETTE - 1)]) * 16777619u;
     }
     return h;
 }
@@ -774,7 +776,7 @@ static void clut_send(GTEX* d, const RD_TEXTURE* t, int palette, int remake, int
     int n = entries_of(t), k;
     uint32_t pt[256];
     for (k = 0; k < n; k++) {
-        uint32_t c = rd_gl1_pal[(palette + k) & 1023];
+        uint32_t c = rd_gl1_pal[(palette + k) & (RD_PALETTE - 1)];
         pt[k] = (c & 0xFF00FF00u) | (c >> 16 & 255) | (c & 255) << 16;
     }
     if (remake) {
@@ -851,8 +853,8 @@ static GTEX* texture(const RD_TEXTURE* t, int palette, int sampling) {
         tex_why = "no texels";
         return NULL;
     }
-    palette = pal ? palette & 1023 : -1;
-    e = entry(t, (palette + 1) | sampling << 11);
+    palette = pal ? palette & (RD_PALETTE - 1) : -1;
+    e = entry(t, (palette + 1) | sampling << 13);
     if (e == NULL) {
         tex_why = "no room in the texture table";
         return NULL;
@@ -919,6 +921,74 @@ static GTEX* texture(const RD_TEXTURE* t, int palette, int sampling) {
     e->w = t->width, e->h = t->height, e->levels = t->levels, e->format = t->format, e->form = form;
     e->own = 1;
     return e;
+}
+
+/* the pictures of rd_ahead: a part or two of one sent each frame, before any draws them. One drawn before it is whole is
+   sent whole then, by texture() */
+static void take_ahead(void) {
+    uint32_t sent = 0;
+    int i, k;
+    for (i = 0; i < RD_AHEAD; i++) {
+        const RD_TEXTURE* t = rd_ahead[i];
+        GTEX* e = t != NULL ? entry(t, (1 | 3 << 1) << 13) : NULL;      /* bilinear and clamped, as sampler has it */
+        if (e == NULL) {
+            continue;
+        }
+        e->used = frame_no;
+        if (e->name != 0 && e->own && e->serial == t->serial) {
+            continue;
+        }
+        while (sent < RD_AHEAD_BYTES) {
+            GLenum format, type;
+            RD_TEXTURE part = *t;
+            const void* d;
+            int w, h, rows;
+            spread_tex = 0;
+            if (e->ahead != t->serial) {
+                if (e->name == 0) {
+                    e->name = new_name();
+                }
+                bind(0, e->name);
+                active(0);
+                e->min = e->mag = e->wrap_s = e->wrap_t = 0;
+                mips_set(e, t);
+                for (k = 0; k <= t->levels; k++) {
+                    w = t->width >> k < 1 ? 1 : t->width >> k, h = t->height >> k < 1 ? 1 : t->height >> k;
+                    format = tex16 ? form_format[t->format] : GL_RGBA;
+                    type = tex16 ? form_type[t->format] : GL_UNSIGNED_BYTE;
+                    glTexImage2D(GL_TEXTURE_2D, k, format == GL_RGB ? GL_RGB : GL_RGBA, w, h, 0, format, type, NULL);
+                }
+                e->own = 0, e->pool = -1;
+                e->serial = 0;
+                e->w = t->width, e->h = t->height, e->levels = t->levels, e->format = t->format, e->form = -1;
+                e->ahead = t->serial;
+                e->at_level = e->at_row = 0;
+            }
+            k = e->at_level;
+            w = t->width >> k < 1 ? 1 : t->width >> k, h = t->height >> k < 1 ? 1 : t->height >> k;
+            rows = rd_ahead_rows(t, k);
+            rows = rows < h - e->at_row ? rows : h - e->at_row;
+            part.texels = (uint16_t*)(void*)(size_t)level_texels(t, k) + (size_t)e->at_row * w;
+            d = level_data(&part, 0, -1, -1, w, rows, &format, &type);
+            if (d == NULL) {
+                return;
+            }
+            bind(0, e->name);
+            active(0);
+            glTexSubImage2D(GL_TEXTURE_2D, k, 0, e->at_row, w, rows, format, type, d);
+            sent += (uint32_t)(w * rows * 4);
+            e->at_row += rows;
+            if (e->at_row >= h) {
+                e->at_row = 0;
+                if (++e->at_level > t->levels) {
+                    gl_check("after a picture taken ahead");
+                    e->serial = t->serial, e->pal_hash = 0;
+                    e->own = 1, e->ahead = 0;
+                    break;
+                }
+            }
+        }
+    }
 }
 
 /* e's filter and wraps as a sampler() has them */
@@ -999,10 +1069,10 @@ static void tiles(void) {
         st_at[i] = -1;
         st_key[i] = i;
         if (!atlas || !rd_gl1_tile_state(s) || s->fog == RD_FOG_TABLE2 ||
-            (form = rd_gl1_pal_form(s->tex, s->palette & 1023)) < 0) {
+            (form = rd_gl1_pal_form(s->tex, s->palette & (RD_PALETTE - 1))) < 0) {
             continue;
         }
-        r = rd_gl1_tile(s->tex, s->palette & 1023, form, frame_no, &at, tile_texels);
+        r = rd_gl1_tile(s->tex, s->palette & (RD_PALETTE - 1), form, frame_no, &at, tile_texels);
         if (r < 0) {
             continue;
         }
@@ -3447,6 +3517,7 @@ void rd_gl1_draw_frame(RD_FRAME* f, const uint32_t* palette, const RD_FOG* fog_o
     if (frame_no % 64 == 0) {
         evict();
     }
+    take_ahead();
     if (shrink) {
         glBindFramebuffer(GL_FRAMEBUFFER, fbo);
     }

@@ -3,13 +3,14 @@
  */
 
 #include <math.h>
+#include <stddef.h>
 #include <string.h>
 
 #include "host_cache.h"
 #include "rd.h"
 #include "rd_list.h"
 
-uint32_t rd_palette[1024];
+uint32_t rd_palette[RD_PALETTE];
 uint32_t rd_palette_serial;
 int rd_palette_mode = 2;
 
@@ -150,20 +151,26 @@ void rd_fog_density(uint32_t reg) {
 }
 
 typedef struct {
-    uint32_t palette[1024];
+    uint32_t palette[RD_PALETTE_GAME];
     RD_FOG fog;
     int invert;
     RD_VTX bg[3];
+    uint32_t more[RD_PALETTE - RD_PALETTE_GAME];    /* the colours past the game's: no hash takes them */
 } RD_STATE_SNAP;
 
 size_t rd_state_size(void) {
     return sizeof(RD_STATE_SNAP);
 }
 
+size_t rd_state_hashed(void) {
+    return offsetof(RD_STATE_SNAP, more);
+}
+
 void rd_state_save(void* out) {
     RD_STATE_SNAP s;
     memset(&s, 0, sizeof s);
-    memcpy(s.palette, rd_palette, sizeof rd_palette);
+    memcpy(s.palette, rd_palette, sizeof s.palette);
+    memcpy(s.more, rd_palette + RD_PALETTE_GAME, sizeof s.more);
     s.fog = rd_fog;
     s.invert = rd_invert;
     memcpy(s.bg, rd_frame->background, sizeof s.bg);
@@ -173,8 +180,10 @@ void rd_state_save(void* out) {
 void rd_state_load(const void* in) {
     RD_STATE_SNAP s;
     memcpy(&s, in, sizeof s);
-    if (memcmp(rd_palette, s.palette, sizeof rd_palette) != 0) {
-        memcpy(rd_palette, s.palette, sizeof rd_palette);
+    if (memcmp(rd_palette, s.palette, sizeof s.palette) != 0 ||
+        memcmp(rd_palette + RD_PALETTE_GAME, s.more, sizeof s.more) != 0) {
+        memcpy(rd_palette, s.palette, sizeof s.palette);
+        memcpy(rd_palette + RD_PALETTE_GAME, s.more, sizeof s.more);
         rd_palette_serial++;
     }
     rd_fog = s.fog;
@@ -189,7 +198,7 @@ uint64_t rd_state_hash(void) {
     size_t i;
     memset(&s, 0, sizeof s);
     rd_state_save(&s);
-    for (i = 0; i < sizeof s; i++) {
+    for (i = 0; i < rd_state_hashed(); i++) {
         h ^= p[i];
         h *= 1099511628211ULL;
     }
@@ -246,6 +255,9 @@ static int add_tri(int list, int state, const RD_VTX* a, const RD_VTX* b, const 
 }
 
 int rd_discard;
+#if !defined(__PSP__) && !defined(__3DS__)
+const RD_TEXTURE* rd_ahead[RD_AHEAD];
+#endif
 int rd_invert;
 int rd_wide_cull;
 #ifdef __3DS__

@@ -8,12 +8,14 @@ import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {curveOf, materialAt, oklab, regionShapes, tone, weightsOf} from './seeded.mjs';
 
-process.chdir(fileURLToPath(new URL('.', import.meta.url)));
-const [scratch, dir, list, ...flags] = process.argv.slice(2);
-if (!scratch || !['full', 'v2'].includes(dir) || !list) throw Error('node full.mjs SCRATCH full|v2 NAME[,NAME] [--check[=PIXELS] [--bust]]');
+// sections.mjs takes the labelling from here; the maps are built only when this file is what node runs
+const main = process.argv[1] && fileURLToPath(import.meta.url) === fileURLToPath(new URL('file:///' + process.argv[1].replaceAll('\\', '/')));
+if (main) process.chdir(fileURLToPath(new URL('.', import.meta.url)));
+const [scratch, dir, list, ...flags] = main ? process.argv.slice(2) : [];
+if (main && (!scratch || !['full', 'v2'].includes(dir) || !list)) throw Error('node full.mjs SCRATCH full|v2 NAME[,NAME] [--check[=PIXELS] [--bust]]');
 const W0 = 1280, H0 = 1162;
 const LOOK = scratch + '/look';
-mkdirSync(LOOK, {recursive: true});
+if (main) mkdirSync(LOOK, {recursive: true});
 
 // Write a file only when its bytes change, retrying while another program holds it
 export function save(path, bytes) {
@@ -117,7 +119,7 @@ function strokePixels(path, left, top, w, h, opaque, radius = 3) {
 }
 
 // The pixels whose middle lies in a polygon
-function inside(polygon, left, top, w, h) {
+export function inside(polygon, left, top, w, h) {
   const pts = polygon.map(([x, y]) => [x - left, y - top]), ys = pts.map(p => p[1]), out = [];
   for (let y = Math.max(0, Math.floor(Math.min(...ys))); y < Math.min(h, Math.ceil(Math.max(...ys))); y++) {
     const cross = [];
@@ -170,7 +172,7 @@ function hueOf(art, pixels) {
 // Labels: strokes grow over the paint, then traced regions are laid over them in order, and the
 // strip along each traced edge is grown again from both sides so the edge settles on the ink. The
 // pixels of a region drawn exactly (snap 0) are marked 1 in `fixed`, those of the pins 2.
-function labelsOf(art, map, partNames, left, top, w, h, fixed) {
+export function labelsOf(art, map, partNames, left, top, w, h, fixed) {
   const size = w * h, {opaque} = art;
   const label = new Uint8Array(size);
   const num = part => {
@@ -263,7 +265,7 @@ function looks({L, A, B, opaque}, label, parts, size) {
 // Give the pixels a leak left on a border, and the scraps a border cut off, to the part they look
 // like. A leak runs on from the neighbour's own paint, with no ink between; a colour beyond an ink
 // line is reflected light, and stays. Pixels drawn exactly are left alone.
-function settle(art, label, parts, w, h, fixed, limit) {
+export function settle(art, label, parts, w, h, fixed, limit) {
   const size = w * h, look = looks(art, label, parts, size), before = label.slice(), {L, A, B} = art;
   const runs = (i, j) => look.at[j] >= 0 && Math.hypot(L[j] - L[i], A[j] - A[i], B[j] - B[i]) < 0.07;
   for (let round = 0; round < 3; round++) {
@@ -292,7 +294,7 @@ function settle(art, label, parts, w, h, fixed, limit) {
 
 // A border belongs on its ink line. A pixel on the far slope of the line, with the ink between it and
 // its own part, goes to the part on its side.
-function cross({L, A, B, opaque}, label, w, h, fixed) {
+export function cross({L, A, B, opaque}, label, w, h, fixed) {
   const size = w * h, INK = 0.3;
   let moved = 0;
   for (let round = 0; round < 2; round++) {
@@ -591,7 +593,7 @@ function check(art, label, parts, w, h, left, top, kept, least) {
   console.log('  -- small separate pieces of a part (' + bits.length + ')');
   for (const p of bits.slice(0, 45)) console.log('  ' + parts[label[p.pixels[0]] - 1].padEnd(24) + String(p.pixels.length).padStart(5) + ' px  ' + box(p, w, left, top));
 }
-function patches(on, key, w, h) {
+export function patches(on, key, w, h) {
   const seen = new Uint8Array(w * h), out = [];
   for (let s = 0; s < w * h; s++) if (on[s] && !seen[s]) {
     const k = key(s), pixels = [s];
@@ -612,4 +614,4 @@ function box({pixels}, w, left, top) {
   return 'x ' + (left + x0) + '-' + (left + x1) + '  y ' + (top + y0) + '-' + (top + y1) + '  at ' + (left + m % w) + ',' + (top + Math.floor(m / w));
 }
 
-for (const name of list.split(',')) { console.log(name + ' (' + dir + ')'); build(name); }
+if (main) for (const name of list.split(',')) { console.log(name + ' (' + dir + ')'); build(name); }

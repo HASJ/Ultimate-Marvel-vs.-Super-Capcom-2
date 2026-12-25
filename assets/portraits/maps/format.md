@@ -87,6 +87,41 @@ What has gone wrong before, and must be looked for on every fighter:
 - Flat black or flat bright areas: a dark part (black belt, black suit) must keep its folds. Give it slot 0 as ink and spread its own slots, or blend a little towards the next lighter slot the sprite uses beside it.
 - Shading turned around: the ramp must run from the darkest slot to the lightest in all six colours, or at least in most of them.
 
+## Sections
+
+A fighter whose sprites have palette sections (`assets/sections/format.md`) has them on its painting too.
+`v2/NAME.sections.json` says which section each pixel of the painting belongs to, and sections.mjs makes `v2/NAME.sections.lut` from it and the approved `v2/NAME.lut`.
+The new file has the size and the form of the map (see "Reading a map"), but a slot that the pixel's section may show is written as that section colour's number, from 16 on: the number the sprites' pixels have.
+So one palette colours the sprite and the painting. A slot the section may not show (the ink above all) stays the plain slot, and the weight and the alpha are the map's.
+
+`node sections.mjs SCRATCH NAME [--check] [--sheet OUT.png X,Y,W,H|all ZOOM LOOK[+LOOK...]]...` builds it in about three seconds.
+The sections and their colours' numbers come from `assets/sections`, never from a copy here.
+Each build puts every section colour back to its parent's slot and compares the result with the approved map, byte for byte. If one byte differs it writes nothing and names the pixel.
+After a change to the approved map, or to the sections' names, order or slots, build the layer again.
+
+The JSON has a list of `kinds`. A kind names the `parts` of the approved map it covers (cloth, hair, gold) and has the shapes of their sections. Parts that no kind names (skin, eyes, lips, emblem) have no section.
+What is drawn in one kind never touches the others: a cloth polygon may run over a gold line, and a gold one over the cloth beside it.
+Coordinates are those of the original painting. In each kind:
+
+- `regions`: `[section, polygon, {"snap": 3}]`, laid in order, the last one wins. Edges settle on the ink line nearby, as in "Full-art maps", with the same `snap` (5 by default, 0 keeps the edge as drawn). `none` is a section too.
+- `cuts`: `[section, from, polygon]`, for a border that the painting does not show. A cut turns the pixels of the section `from` inside its polygon into the new section, exactly as drawn. So a boot is cut out of the leg by its top edge, and the outline of the leg stays where the leg has it.
+- `{"curve": true}` on a region or a cut draws a smooth line through its points. A point written twice is a corner.
+- `pins`: `[section, path]`, laid last and exactly as drawn: a polygon, a single pixel `x,y`, or a one-pixel line.
+- `tidy`: scraps of up to so many pixels (40 by default) that are cut off from the rest of their section join the one they touch most, and pixels on the far slope of an ink line go to their side. 0 turns both off.
+
+`--check` lists, with coordinates: cloth, hair and gold that no region covers, and what a region says has no section; scraps of a section cut off from the rest; pixels in a section that has no colour for them, such as gold in a cloth section or cloth in a gold one; and gold without a section.
+Not every line is a fault: the far earring, the tip of a lock beyond the outline or a strip of cape between two lines is a small piece of its own.
+A dark speck on a gold line or at the end of a lock, where the map has a cloth slot, is listed as having no colour: it keeps the game's own colour in an edit.
+
+`--sheet` draws the painting or an area of it, one panel for each LOOK beside the other: `art` (on a grid of the original's coordinates), `lines` (the borders over the painting), `loud` (each section in its loud colour, with borders), `colour=N` (the game's colour 0 to 5) and `edit=FILE` (a file of `MVC2_SECTION_COLOURS` over colour 0, as the sprites' `view.mjs` reads it).
+Go along every border at 4 to 6 times, in `loud` first and then in a wild `edit`: a leak that the loud colours hide shows there.
+
+Storm (`v2/storm.sections.json`) is the worked example. Where her sections begin and end is in `assets/sections/format.md`; the painting adds:
+
+- The wristband is the gold cuff the approved map has at her near hand. The far hand shows none.
+- The gold line behind her near shoulder that ends at the top of the arm's loop is the big cape's, with the lining under it and the outside above it, as on her far side. The light strip between that lining and the loop's own gold is the loop's outside.
+- The bands of the hair end on strands, at about 75 pixels from the hairline and about 165, measured along them. The streak is the lower half of the long lock over the forehead, to its curled tip.
+
 ## Checking a map
 
 `node compile.mjs SCRATCH name,name` rebuilds only those fighters and leaves preview.html; for a seeded map it also writes SCRATCH/name.parts (one byte per crop pixel: 1 + the part's index, 0 for none) and SCRATCH/name.parts.json (the parts and the weights and curves they got).

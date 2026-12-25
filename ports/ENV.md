@@ -104,6 +104,7 @@ logged at start-up.
 | `MVC2_LZ_CACHE` | number | the value | port |  | the LZ unpack cache mode (default 0) |
 | `MVC2_LZ_KEYS` | number | the value | port |  | the LZ cache's key mode |
 | `MVC2_MEASURE_EF` | list | the value | port |  | with MVC2_MEASURE_TRACE: <ef_no hex>,... or all: a probe or a measuring pass prints the live works of those effects each tick (E lines; ports/docs/measuring.md) |
+| `MVC2_MEASURE_FULL_RESET` | switch | set and not 0 | port |  | every reset of a measurement runs the game's own restart instead of loading the state kept after the first one of its kind (ports/docs/measuring.md) |
 | `MVC2_MEASURE_JOB` | text | the value | port |  | the jobs MVC2_MEASURE_TRACE follows |
 | `MVC2_MEASURE_NO_AIR` | switch | set at all | port |  | leaves the air pass out; set at all |
 | `MVC2_MEASURE_NO_DOWN` | switch | set at all | port |  | leaves the down pass out; set at all |
@@ -164,6 +165,7 @@ logged at start-up.
 | `MVC2_OSC` | text | the value | port |  | HOST or HOST:PORT (9000) that OSC messages go to; off or 0: none; wins over mvc2.cfg's osc |
 | `MVC2_OSC_HOST` | text | the value | port |  | OSC's host; with MVC2_OSC_PORT it replaces MVC2_OSC |
 | `MVC2_OSC_PORT` | number | the value | port |  | OSC's port |
+| `MVC2_PAINTINGS` | file or folder | the value | port | tests | the folder of the packed paintings (PL2A.PNT, GLOW.PNT) in place of paintings beside the exe; 0: none, the game's own pictures in the hyper cut-in, the tag freeze and the team hyper |
 | `MVC2_PAUSE_TURNS` | number | the value | port |  | how many turns a test run keeps a pause (default 60) |
 | `MVC2_PB_TRACE` | switch | set and not 0 | game |  | logs a PUSHBLOCK line when a pushblock starts (src/pl_pbgc.c) |
 | `MVC2_PDS_TEST` | switch | set and not 0 | game | plays | src/pl_pds.c: flags Ryu's six standing normals, Ken's 5HK and Morrigan's 5LP as PDS moves, for a test |
@@ -195,6 +197,8 @@ logged at start-up.
 | `MVC2_ROM` | file or folder | the value | port |  | the arcade ROM folder or file (the arcade program, switched off in this fork) |
 | `MVC2_RULE_ROWS_BASELINE` | file or folder | the value | tools |  | the suite rule_rows_dump compares the 17 rule tables' dump with this folder (from rule_rows_dump --out) |
 | `MVC2_SAVESTATE_TEST` | switch | set at all | port |  | runs the save-state self-test as --savestate-check does; set at all |
+| `MVC2_SECTIONS` | file or folder | the value | port | tests | the folder of the palette section files (PL2A.SEC) in place of sections beside the exe; 0: none, every sprite in the game's own colours |
+| `MVC2_SECTION_COLOURS` | file or folder | the value | port | tests | a file that colours palette sections, a line each: <id hex> <colour 0-5 or *> <section> <slot>=<ARGB4444 hex> ... |
 | `MVC2_SERVER_URL` | text | the value | port | tests | the lobby server's URL; wins over --server |
 | `MVC2_SHOT` | list | the value | port | tests | frame numbers saved as shot_n.bmp, comma separated |
 | `MVC2_SHOTVIEW` | switch | set at all | port | tests | GPU renderer: a shot is the GPU's view at its own size; set at all |
@@ -262,4 +266,4 @@ logged at start-up.
 | `MVC2_WAV` | file or folder | the value | port |  | records the sound to this .wav file (also keeps the sound CPU on in a test run) |
 | `MVC2_WORK_TRACE` | switch | set and not 0 | game |  | logs a WORKFAIL line when the game's work pool is empty (src/hit_work.c); a measuring probe with a trace prints each tick's failures too |
 
-244 names.
+248 names.

@@ -193,6 +193,9 @@ const HOST_ENV_ROW host_env_rows[] = {
     ROW("MVC2_MTRACE_FROM", NUM, VALUE, HOST, 0, "the frame the memory trace starts at"),
     ROW("MVC2_MTRACE_WATCH", STR, VALUE, HOST, 0, "a hex address the memory trace watches"),
     ROW("MVC2_MTRACE_GAME", LIST, VALUE, HOST, 0, "hex ranges of the game's memory the trace covers"),
+    ROW("MVC2_SECTIONS", PATH, VALUE, HOST, TS, "the folder of the palette section files (PL2A.SEC) in place of sections beside the exe; 0: none, every sprite in the game's own colours"),
+    ROW("MVC2_SECTION_COLOURS", PATH, VALUE, HOST, TS, "a file that colours palette sections, a line each: <id hex> <colour 0-5 or *> <section> <slot>=<ARGB4444 hex> ..."),
+    ROW("MVC2_PAINTINGS", PATH, VALUE, HOST, TS, "the folder of the packed paintings (PL2A.PNT, GLOW.PNT) in place of paintings beside the exe; 0: none, the game's own pictures in the hyper cut-in, the tag freeze and the team hyper"),
     ROW("MVC2_TEX_SKIP", BOOL, NUMON, HOST, 0, "textures not wanted are skipped; the word 0 turns it off"),
     ROW("MVC2_TEX_KEEP_FREED", BOOL, NOT0, HOST, 0, "freed textures kept; on when set and not 0"),
     ROW("MVC2_TEX_LATER", BOOL, NUM, HOST, 0, "textures decoded later; on when not 0 (unset: the platform's choice)"),
@@ -266,6 +269,7 @@ const HOST_ENV_ROW host_env_rows[] = {
 
     /* ---- the measuring run (training_measure.c) ---- */
     ROW("MVC2_MEASURE_SHOT", STR, VALUE, HOST, 0, "n[,limit]: a measurement draws every n-th tick to be shot with MVC2_SHOT"),
+    ROW("MVC2_MEASURE_FULL_RESET", BOOL, NOT0, HOST, 0, "every reset of a measurement runs the game's own restart instead of loading the state kept after the first one of its kind (ports/docs/measuring.md)"),
     ROW("MVC2_MEASURE_NO_AIR", BOOL, SET, HOST, 0, "leaves the air pass out; set at all"),
     ROW("MVC2_MEASURE_NO_DOWN", BOOL, SET, HOST, 0, "leaves the down pass out; set at all"),
     ROW("MVC2_MEASURE_REFIRE", BOOL, SET, HOST, 0, "has a job fire again; set at all"),

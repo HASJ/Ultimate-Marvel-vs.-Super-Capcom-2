@@ -16,11 +16,12 @@ int rd_frame_load(const char* name) {
     RD_TEXTURE* tex;
     int* texno;
     int i, k, ntex, ok = 1;
+    size_t npal, kept;
     if (f == NULL) {
         return 0;
     }
     rd_begin_frame();
-    ok &= fread(magic, 1, 4, f) == 4 && memcmp(magic, "RDF1", 4) == 0;
+    ok &= fread(magic, 1, 4, f) == 4 && (memcmp(magic, "RDF2", 4) == 0 || memcmp(magic, "RDF1", 4) == 0);
     ok &= fread(rd_frame->ntris, sizeof(int), RD_LISTS, f) == RD_LISTS;
     /* the lists' parts of the pool by their counts */
     for (i = k = 0; i < RD_LISTS; i++) {
@@ -39,7 +40,11 @@ int rd_frame_load(const char* name) {
     }
     ok &= fread(rd_frame->background, sizeof rd_frame->background, 1, f) == 1;
     ok &= fread(&rd_fog, sizeof rd_fog, 1, f) == 1;
-    ok &= fread(rd_palette, sizeof rd_palette, 1, f) == 1;
+    npal = magic[3] == '1' ? RDF1_PALETTE : RDF2_PALETTE;
+    kept = npal < RD_PALETTE ? npal : RD_PALETTE;
+    memset(rd_palette, 0, sizeof rd_palette);
+    ok &= fread(rd_palette, sizeof *rd_palette, kept, f) == kept;
+    ok &= fseek(f, (long)((npal - kept) * sizeof *rd_palette), SEEK_CUR) == 0;
     texno = malloc(sizeof(int) * (size_t)(rd_frame->nstates + 1));
     for (i = 0; ok && i < rd_frame->nstates; i++) {
         ok &= fread(&rd_frame->states[i], sizeof(RD_STATE), 1, f) == 1;

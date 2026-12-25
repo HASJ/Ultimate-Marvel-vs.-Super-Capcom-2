@@ -132,6 +132,7 @@ if(CMAKE_HOST_WIN32 AND WIN32 AND NOT CMAKE_CROSSCOMPILING)
     set(PORT_CODEGEN_BIN ${CMAKE_BINARY_DIR}/host-tools/bin)
     set(PORT_UNIFONT_EXE ${PORT_CODEGEN_BIN}/gen_unifont.exe)
     set(PORT_PATCH_API_EXE ${PORT_CODEGEN_BIN}/gen_patch_api.exe)
+    set(PORT_PAINT_PACK_EXE ${PORT_CODEGEN_BIN}/paint_pack.exe)
     ExternalProject_Add(mvc2_port_generators
         SOURCE_DIR ${GAME}/tools/c/host
         BINARY_DIR ${CMAKE_BINARY_DIR}/host-gen/build
@@ -140,8 +141,8 @@ if(CMAKE_HOST_WIN32 AND WIN32 AND NOT CMAKE_CROSSCOMPILING)
                    -DCMAKE_INSTALL_PREFIX:PATH=${CMAKE_BINARY_DIR}/host-tools/install
                    -DCMAKE_RUNTIME_OUTPUT_DIRECTORY:PATH=${PORT_CODEGEN_BIN}
                    -DCMAKE_RUNTIME_OUTPUT_DIRECTORY_RELWITHDEBINFO:PATH=${PORT_CODEGEN_BIN}
-        BUILD_COMMAND ${CMAKE_COMMAND} --build <BINARY_DIR> --config RelWithDebInfo --target gen_unifont gen_patch_api
-        BUILD_BYPRODUCTS ${PORT_UNIFONT_EXE} ${PORT_PATCH_API_EXE}
+        BUILD_COMMAND ${CMAKE_COMMAND} --build <BINARY_DIR> --config RelWithDebInfo --target gen_unifont gen_patch_api paint_pack
+        BUILD_BYPRODUCTS ${PORT_UNIFONT_EXE} ${PORT_PATCH_API_EXE} ${PORT_PAINT_PACK_EXE}
         BUILD_ALWAYS TRUE
         INSTALL_COMMAND "")
 elseif(NOT NINTENDO_3DS AND NOT PSP)
@@ -154,8 +155,9 @@ elseif(NOT NINTENDO_3DS AND NOT PSP)
         set(PORT_HOST_SUFFIX ".exe")
     endif()
     set(PORT_UNIFONT_EXE ${PORT_CODEGEN_BIN}/gen_unifont${PORT_HOST_SUFFIX})
-    set(PORT_CODEGEN_TARGETS gen_unifont)
-    set(PORT_CODEGEN_OUTPUTS ${PORT_UNIFONT_EXE})
+    set(PORT_PAINT_PACK_EXE ${PORT_CODEGEN_BIN}/paint_pack${PORT_HOST_SUFFIX})
+    set(PORT_CODEGEN_TARGETS gen_unifont paint_pack)
+    set(PORT_CODEGEN_OUTPUTS ${PORT_UNIFONT_EXE} ${PORT_PAINT_PACK_EXE})
     if(WIN32)
         set(PORT_PATCH_API_EXE ${PORT_CODEGEN_BIN}/gen_patch_api${PORT_HOST_SUFFIX})
         list(APPEND PORT_CODEGEN_TARGETS gen_patch_api)
@@ -353,6 +355,8 @@ set(NAOMI_SOURCES
     ${PORT}/nl/nl_xmtr.c
     ${PORT}/nl/nl_tex.c
     ${PORT}/nl/nl_lz.c
+    ${PORT}/nl/nl_section.c
+    ${PORT}/nl/nl_painting.c
     ${PORT}/nl/nl_sprite.c
     ${PORT}/nl/nl_strip.c
     ${PORT}/nl/nl_fog.c
@@ -750,6 +754,10 @@ function(mvc2_program NAME)
         COMMENT "Finding what the ${P_PROGRAM} program uses that nothing defines")
     # the main loop's calls to the drawing go through port/game/draw_wrap.c, which skips them on replayed frames
     set(P_WRAPS ${PROGRAM_WRAPS} -Wl,--wrap=SysTrans,--wrap=SysTrans2,--wrap=SysTransSet ${GAMEZ_HOST_WRAPS})
+    if(NOT PSP AND NOT NINTENDO_3DS)
+        # and its palette's, through port/game/sprite_host.c, which says whose each place's lines are
+        list(APPEND P_WRAPS -Wl,--wrap=nlLoadCorePaletteData)
+    endif()
     add_library(${NAME}_gen OBJECT ${OUT}/host_data.c ${OUT}/host_stubs.c ${PORT}/game/program.c ${PROGRAM_WRAP_SOURCES}
                 ${PORT}/game/draw_wrap.c ${GAMEZ_HOST_SOURCES})
     target_include_directories(${NAME}_gen PRIVATE ${PORT}/include)
@@ -809,7 +817,7 @@ target_sources(mvc2_dc PRIVATE ${PORT}/dc/dc_image.c)
 # The desktop fight HUD is read by the renderer only. Bake its packed atlas into
 # the host so switching patches never needs a loose resource beside the game.
 if(NOT PSP AND NOT NINTENDO_3DS AND NOT MVC2_MISTER)
-    foreach(HUD_ART fight_hud fight_fire)
+    foreach(HUD_ART fight_hud fight_fire fight_smoke)
         set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${PORT}/nl/${HUD_ART}.deflate)
         file(READ ${PORT}/nl/${HUD_ART}.deflate HUD_HEX HEX)
         string(REGEX REPLACE "(..)" "0x\\1," HUD_BYTES "${HUD_HEX}")
@@ -818,8 +826,14 @@ if(NOT PSP AND NOT NINTENDO_3DS AND NOT MVC2_MISTER)
     target_sources(mvc2_dc PRIVATE ${PORT}/nl/fight_hud.c ${PORT}/nl/fight_hud_meter.c)
     target_include_directories(mvc2_dc PRIVATE ${PORT}/render)
     # the unpacked art, kept when the game starts again; with SDL for the thread that unpacks it
-    target_sources(mvc2_sys PRIVATE ${PORT}/nl/fight_hud_art.c ${PORT}/nl/fight_hud_fire.c)
+    target_sources(mvc2_sys PRIVATE ${PORT}/nl/fight_hud_art.c ${PORT}/nl/fight_hud_fire.c
+                                    ${PORT}/nl/fight_hud_smoke.c ${PORT}/nl/fight_hud_aura.c)
+    # it makes a picture anew in each frame that shows it: no part of the match, so its sums may be rounded any way
+    set_source_files_properties(${PORT}/nl/fight_hud_aura.c PROPERTIES COMPILE_OPTIONS "-O3;-ffast-math")
     target_include_directories(mvc2_sys PRIVATE ${GEN})
+    # the paintings, with their thread and what it made: kept too, as the thread may be at work then
+    target_sources(mvc2_sys PRIVATE ${PORT}/nl/nl_painting_art.c)
+    set_source_files_properties(${PORT}/nl/nl_painting_art.c PROPERTIES COMPILE_OPTIONS -O3)
     if(MVC2_SDL3)
         target_compile_definitions(mvc2_sys PRIVATE RD_SDL3)
         target_link_libraries(mvc2_sys PRIVATE SDL3::SDL3)
@@ -1229,6 +1243,43 @@ if(NOT NINTENDO_3DS AND NOT PSP)
     list(APPEND MVC2_EXECUTABLES mvc2dc)
 endif()
 
+# the fighters' paintings for the hyper cut-in, the tag freeze and the team hyper, packed from their colour maps
+# (assets/portraits/maps/v2), the frames and the glow (assets/portraits/cutin) under the names the port reads; one
+# packed again only when its own map, the frames or the packer changed
+if(NOT NINTENDO_3DS AND NOT PSP AND NOT MVC2_MISTER)
+    set(PAINT_MAPS ${GAME}/assets/portraits/maps/v2)
+    set(PAINT_CUTIN ${GAME}/assets/portraits/cutin)
+    set(PAINT_OUT ${CMAKE_BINARY_DIR}/paintings)
+    set(PAINT_FILES ${PAINT_OUT}/GLOW.PNT)
+    file(MAKE_DIRECTORY ${PAINT_OUT})
+    add_custom_command(OUTPUT ${PAINT_OUT}/GLOW.PNT
+        COMMAND ${PORT_PAINT_PACK_EXE} glow ${PAINT_CUTIN}/glow.png ${PAINT_CUTIN}/glow_team.png ${PAINT_OUT}/GLOW.PNT
+        DEPENDS ${PAINT_CUTIN}/glow.png ${PAINT_CUTIN}/glow_team.png mvc2_port_generators ${PORT_PAINT_PACK_EXE}
+        COMMENT "Packing the pictures' glow" VERBATIM)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${PAINT_MAPS}/roster.json)
+    file(READ ${PAINT_MAPS}/roster.json PAINT_ROSTER)
+    file(GLOB PAINT_SECTIONS CONFIGURE_DEPENDS ${PAINT_MAPS}/*.sections.lut)
+    string(JSON PAINT_LAST LENGTH "${PAINT_ROSTER}")
+    math(EXPR PAINT_LAST "${PAINT_LAST} - 1")
+    foreach(_I RANGE ${PAINT_LAST})
+        string(JSON _NAME GET "${PAINT_ROSTER}" ${_I})
+        file(READ ${PAINT_MAPS}/${_NAME}.json _MAP)
+        string(JSON _ID GET "${_MAP}" id)
+        string(TOUPPER ${_ID} _ID)
+        set(_IN ${PAINT_MAPS}/${_NAME}.json ${PAINT_MAPS}/${_NAME}.lut)
+        if(${PAINT_MAPS}/${_NAME}.sections.lut IN_LIST PAINT_SECTIONS)
+            list(APPEND _IN ${PAINT_MAPS}/${_NAME}.sections.lut)
+        endif()
+        add_custom_command(OUTPUT ${PAINT_OUT}/PL${_ID}.PNT
+            COMMAND ${PORT_PAINT_PACK_EXE} fighter ${PAINT_MAPS} ${_NAME} ${PAINT_CUTIN}/frames.json ${PAINT_OUT}/PL${_ID}.PNT
+            DEPENDS ${_IN} ${PAINT_CUTIN}/frames.json mvc2_port_generators ${PORT_PAINT_PACK_EXE}
+            COMMENT "Packing the painting of ${_NAME}" VERBATIM)
+        list(APPEND PAINT_FILES ${PAINT_OUT}/PL${_ID}.PNT)
+    endforeach()
+    add_custom_target(mvc2_paintings ALL DEPENDS ${PAINT_FILES})
+    install(FILES ${PAINT_FILES} DESTINATION paintings)
+endif()
+
 # cmake --install BUILD --prefix FOLDER: the executables (mvc2dc, and mvc2 with -DMVC2_ARCADE=ON), SDL's DLL (on Linux the system's), PLAYING.md and
 # mvc2.cfg (unless there is one)
 if(WIN32)
@@ -1259,6 +1310,15 @@ if(NOT NINTENDO_3DS AND NOT PSP)
     install(FILES ${PORT}/dist/PLAYING.md DESTINATION .)
     file(GLOB MOVELIST_FILES ${PORT}/dist/movelists/*.ml)
     install(FILES ${MOVELIST_FILES} DESTINATION movelists)
+    if(NOT MVC2_MISTER)
+        # the fighters' palette sections (assets/sections/format.md), under the names the port reads
+        file(GLOB SECTION_FILES CONFIGURE_DEPENDS ${GAME}/assets/sections/pl??.sec)
+        foreach(_SEC ${SECTION_FILES})
+            get_filename_component(_NAME ${_SEC} NAME)
+            string(TOUPPER ${_NAME} _NAME)
+            install(FILES ${_SEC} DESTINATION sections RENAME ${_NAME})
+        endforeach()
+    endif()
     install(FILES ${PORT}/font/README.md ${PORT}/font/OFL-1.1.txt DESTINATION licenses/unifont)
     if(MVC2_NETPLAY)
         install(FILES ${GEKKO}/LICENSE DESTINATION licenses RENAME GekkoNet.txt)

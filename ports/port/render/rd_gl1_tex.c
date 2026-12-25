@@ -44,7 +44,7 @@ static int entries(const RD_TEXTURE* t) {
 int rd_gl1_pal_form(const RD_TEXTURE* t, int palette) {
     int n = entries(t), form, i;
     for (form = 0; form < RD_FORMS; form++) {
-        for (i = 0; i < n && fits(rd_gl1_pal[(palette + i) & 1023], form); i++) {
+        for (i = 0; i < n && fits(rd_gl1_pal[(palette + i) & (RD_PALETTE - 1)], form); i++) {
         }
         if (i == n) {
             return form;
@@ -56,7 +56,7 @@ int rd_gl1_pal_form(const RD_TEXTURE* t, int palette) {
 static void table16(const RD_TEXTURE* t, int palette, int form, uint16_t* pal) {
     int n = entries(t), i;
     for (i = 0; i < n; i++) {
-        pal[i] = pack(rd_gl1_pal[(palette + i) & 1023], form);
+        pal[i] = pack(rd_gl1_pal[(palette + i) & (RD_PALETTE - 1)], form);
     }
 }
 
@@ -182,7 +182,7 @@ int rd_gl1_pool(const RD_TEXTURE* t, int palette, int kind, uint32_t frame, int*
         rd_gl1_pool_forget();
     }
     for (i = 0; i < 16; i++) {
-        pal[i] = rd_gl1_pal[(palette + i) & 1023];
+        pal[i] = rd_gl1_pal[(palette + i) & (RD_PALETTE - 1)];
     }
     key = contents_key(texels, pal) + (uint64_t)kind * 0x9E3779B97F4A7C15ull;
     b = (int)(key & (POOL_HASH - 1));
@@ -289,7 +289,7 @@ void rd_gl1_expand32(const uint8_t* texels, int n, const RD_TEXTURE* t, int pale
     uint32_t pal[256];
     int k = entries(t), i = 0;
     for (i = 0; i < k; i++) {
-        uint32_t c = rd_gl1_pal[(palette + i) & 1023];
+        uint32_t c = rd_gl1_pal[(palette + i) & (RD_PALETTE - 1)];
         pal[i] = (c & 0xFF00FF00u) | (c >> 16 & 255) | (c & 255) << 16;
     }
     i = 0;

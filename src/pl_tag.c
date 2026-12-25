@@ -250,6 +250,7 @@ void pl_tag_portrait_show( PLAYER_WORK *nw, int frames )
 		pl_pic_send( nw ) ;	/* the fighter's own picture into the texture the object shows: a write of the texture only */
 		ew->disp_flag = 0 ;
 		ew->jmp_addr = tag_portrait_main ;
+		ew->ef_w = nw ;		/* whose picture it is, as pl_pic_set gives it: the port draws the fighter's painting from it */
 		ew->obj = obj_dm00->obj[TAG_PORTRAIT_OBJ] ;
 		ew->pos.x = nw->pl_no ? TAG_PORTRAIT_X : -TAG_PORTRAIT_X ;
 		ew->pos.y = TAG_PORTRAIT_Y ;

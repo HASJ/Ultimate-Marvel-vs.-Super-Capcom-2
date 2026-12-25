@@ -62,6 +62,7 @@ void pl_mod_combo_reset( PLAYER_WORK *pl_w )
 /****************************************************************/
 void pl_mod_move_start( PLAYER_WORK *pl_w, Uint8 act )
 {
+	if( pl_w->work_no >= 6 ) return ;	/* no fighter: the select label's question (sel_assist_move, src/sel_label.c) */
 	pl_punish_move_start( pl_w ) ;
 	pl_pds_move_start( pl_w ) ;	/* PDS: a new action's flagged hit is a new use */
 	pl_hyper_flash_move_start( pl_w, act ) ;	/* a tag waits for a hyper combo's flash */

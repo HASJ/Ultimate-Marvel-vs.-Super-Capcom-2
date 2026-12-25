@@ -1,0 +1,54 @@
+{
+  "pictures": {
+    "745": {
+      "confirmed": true,
+      "fill": [
+        ["arm-lining", "46,5 22,10 55,33"],
+        ["arm-outside", "11,16"]
+      ],
+      "poly": [
+        ["arm-lining", "56,0 95,0 95,47 56,47", "8"],
+        ["arm-trim", "0,0 95,0 95,47 0,47"]
+      ],
+      "fix": [
+        ["arm-lining", "52,13"]
+      ],
+      "own": [
+        ["arm-trim", "61-63,40 80,40"]
+      ]
+    },
+    "746": {
+      "confirmed": true,
+      "fill": [
+        ["arm-lining", "38,4 33,9 53,30"],
+        ["arm-outside", "6,14"]
+      ],
+      "poly": [
+        ["arm-lining", "56,0 95,0 95,39 56,39", "8"],
+        ["arm-trim", "0,0 95,0 95,39 0,39"]
+      ]
+    },
+    "747": {
+      "confirmed": true,
+      "fill": [
+        ["arm-lining", "31,12 33,17 53,33"],
+        ["arm-outside", "9,15"]
+      ],
+      "poly": [
+        ["arm-lining", "56,0 95,0 95,47 56,47", "8"],
+        ["arm-trim", "0,0 95,0 95,47 0,47"]
+      ]
+    },
+    "748": {
+      "confirmed": true,
+      "fill": [
+        ["arm-lining", "18,4 37,8 53,25"],
+        ["arm-outside", "6,14"]
+      ],
+      "poly": [
+        ["arm-lining", "56,0 95,0 95,44 56,44", "8"],
+        ["arm-trim", "0,0 95,0 95,44 0,44"]
+      ]
+    }
+  }
+}

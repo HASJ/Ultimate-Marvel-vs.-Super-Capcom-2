@@ -1,0 +1,95 @@
+{
+  "pictures": {
+    "757": {
+      "confirmed": true,
+      "steady": "758 763",
+      "fill": [
+        ["cape-lining", "31,12"],
+        ["cape-outside", "71,50 1,49"]
+      ],
+      "poly": [
+        ["cape-trim", "0,0 73,0 73,73 0,73"]
+      ],
+      "fix": [
+        ["cape-outside", "5,25 4,27 3,29-31"],
+        ["cape-lining", "59,59 58,60"]
+      ]
+    },
+    "758": {
+      "confirmed": true,
+      "fill": [
+        ["cape-lining", "38,12"],
+        ["cape-outside", "79,45"]
+      ],
+      "poly": [
+        ["cape-trim", "0,0 87,0 87,73 0,73"]
+      ],
+      "own": [
+        ["cape-outside", "71,17"]
+      ]
+    },
+    "759": {
+      "confirmed": true,
+      "fill": [
+        ["cape-lining", "47,10"],
+        ["cape-outside", "92,45"]
+      ],
+      "poly": [
+        ["cape-trim", "0,0 95,0 95,72 0,72"]
+      ],
+      "fix": [
+        ["cape-outside", "75,9 75-76,10 77,11"]
+      ]
+    },
+    "760": {
+      "confirmed": true,
+      "steady": "759 761",
+      "fill": [
+        ["cape-lining", "47,10"]
+      ],
+      "poly": [
+        ["cape-trim", "0,0 103,0 103,64 0,64"]
+      ]
+    },
+    "761": {
+      "confirmed": true,
+      "fill": [
+        ["cape-lining", "38,10"],
+        ["cape-outside", "75,39 0,40"]
+      ],
+      "poly": [
+        ["cape-trim", "0,0 78,0 78,80 0,80"]
+      ],
+      "fix": [
+        ["cape-outside", "72,21 73,23-24 6,46-48 7,48-50 6,49-50 8,50 6-8,51 9,51 6-9,52 6-10,53-54 6-11,55-58 3-11,59-66 69,49-50 66-69,51-52 62-70,53-72 71-72,61-72"]
+      ]
+    },
+    "762": {
+      "confirmed": true,
+      "steady": "763",
+      "fill": [
+        ["cape-lining", "33,10"],
+        ["cape-outside", "57,40 3,35"]
+      ],
+      "poly": [
+        ["cape-trim", "0,0 63,0 63,72 0,72"]
+      ]
+    },
+    "763": {
+      "confirmed": true,
+      "fill": [
+        ["cape-lining", "33,10"],
+        ["cape-outside", "62,40 2,40"]
+      ],
+      "poly": [
+        ["cape-trim", "0,0 72,0 72,72 0,72"]
+      ],
+      "fix": [
+        ["cape-outside", "52,6 53,7"]
+      ],
+      "own": [
+        ["cape-trim", "49-50,65"]
+      ]
+    }
+  }
+}

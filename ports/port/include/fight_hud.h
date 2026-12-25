@@ -40,6 +40,20 @@ typedef struct {
     float beat;         /* the fire's own clock, in ticks that pass faster the higher it burns */
 } HudLiquid;
 
+/* The smoke the fire goes out in, one for each of the last spends from the burning bar whose smoke may still be up. The
+   level's work has it too. Patches are saved with this layout and these two numbers as well, from the first version that
+   calls host_hud_smoke on, so neither they nor a field changes: what a later game has to say more goes into a new call. */
+#define HUD_SMOKES 2
+#define HUD_SMOKE_LIFE 104      /* updates; nothing of one is left by then */
+typedef struct {
+    struct {
+        int age;                /* updates since its spend, or HUD_SMOKE_LIFE for none */
+        int seed;               /* its own number, the same all its life: no two look alike */
+        float caught;           /* how far along the bar the fire had run, as in HudLiquid, */
+        float psycho;           /* and the colour it went out in */
+    } of[HUD_SMOKES];
+} HudSmoke;
+
 int host_hud_styles(FightHud* hud);
 void host_hud_life(const HudLife* life);
 void host_hud_clock(int style, int seconds);
@@ -48,6 +62,7 @@ void host_hud_clock(int style, int seconds);
    Every function here is bound that way, so none changes its arguments under its own name. */
 void host_hud_meter(int style, int side, int points, float trail);
 void host_hud_liquid(const HudLiquid* liquid);
+void host_hud_smoke(const HudSmoke* smoke);     /* also just before it; without this call there is no smoke */
 void fight_hud_start(void);     /* unpacks the art on a thread, when a look needs it */
 
 #endif

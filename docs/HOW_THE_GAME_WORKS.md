@@ -266,6 +266,9 @@ screen and sits halfway between them once they're far apart, and `scr_y_normal` 
 higher. That's how a super jump takes the camera up with it. The eye goes up to `EYE_TOP` (`scr_y_limit`, `src/scr.c`),
 past the stage's top (`stage_top`, the screen's top edge with the eye at `EYE_CEILING`, `include/scr.h`), so a move that
 carries a fighter over the ceiling stays on the screen. The ceiling itself still holds flyers and the start of a move.
+The training stage is a dome of grid that ends just over that height, so past `EYE_CEILING` `stage_disp` (`src/disp.c`)
+lifts it with the camera and draws a copy whose rings of cells roll down the wall as the eye climbs
+(`training_dome_get`, `src/dc/training_dome.c`): the grid goes by as it does below, without an end.
 
 ---
 
@@ -778,7 +781,11 @@ moved, `team_change_ck` (`src/pl_team.c`) carries out the requests:
   `src/all_move.c`), inverts the screen's colours (`pl_counter_tag_invert_ck`, read by `game_disp`, `src/disp.c`) and shows
   the incoming fighter's own portrait (`pl_tag_portrait_show`, `src/pl_tag.c`): the first picture of its picture file, the
   one `pl_pic_set` (`src/pl_pic_ef.c`) slides in beside a hyper combo's flash, sent into the same texture by `pl_pic_send`
-  (`src/sel_sub.c`) and drawn by a work of list 11 that runs and is drawn during the freeze.
+  (`src/sel_sub.c`) and drawn by a work of list 11 that runs and is drawn during the freeze. On the desktop port what these
+  models show is the fighter's painting in the colours he wears, not that texture: as the work is drawn, `painting_named`
+  (`ports/port/game/disp_host.c`) finds the fighter from its `ef_w`, and `nl_painting_draw` (`ports/port/nl/nl_painting.c`)
+  gives the model a texture of the port's own. The team hyper's small pictures (`pl_pic_send2`, `src/sel_sub.c`) take the same
+  way.
 - **Super tag** (the mod's). An assist button pressed while the human point is in its hyper combo (`act_st` at `N_SUPER`)
   and that partner is off the screen: `pl_super_tag_ck` (`src/pl_tag.c`), called from `pl_wait_com_ck` (`src/pl_act.c`), or,
   for a press in the hyper combo's flash, where no fighter runs its command check, `pl_active_tag_flash_input`
@@ -1678,6 +1685,12 @@ The host reads the counts, and each fighter's phase, recovery, invincibility and
 nothing can strike the fighter (`dm_flag` 0 or a frame with no body box) and nothing can throw him; `invuln_left` is the
 free run that remains, from the script, the PBGC's frames or the catch timer.
 
+The same call gives the PBGC for each fighter: `pbgc_left`, the updates left in which a first action still takes the
+frames, and `pbgc_wait`, the updates until a push opens the window (`pl_pbgc_frames_get`, `src/pl_pbgc.c`). For each
+side's point it gives the frames of flight left and its power-ups (`tr_fly_left`, `tr_buffs`, `src/dc/training_api.c`), and the
+snapshot gives what the point has used of its jump (`tr_air_used`, `src/dc/training_api.c`). `MVC2_CS_READY_SNAPSHOT` set to 1 also
+lets `get_dummy_info` and `get_char_state` answer in a versus fight; without it they answer in the training only.
+
 ### What the mod resets, and where
 
 The mod's state is cleared through `src/pl_mod.c`, not by statements written into Capcom's lifecycle functions.
@@ -1695,7 +1708,8 @@ table or a static in `pl_mod.c` would move all the data after it. Capcom's funct
   beat's penalty, the spent bounces and the PDS counts (the last two stay while the fighter is still a doll of
   Anakaris's curse). What `combo_reset` does to the attacking side stays in it.
 - `act_st_set` calls `pl_mod_move_start` once `act_st` and `old_act_st` are set: PDS's use counter, the wall
-  splat's move counter and, when a string of normals ends, `nml_used` and `rb_cmd`. The `dash_slide` clear of
+  splat's move counter and, when a string of normals ends, `nml_used` and `rb_cmd`. A work whose `work_no` is no fighter's
+  is left out: the select screen's labels ask a character's code on such a work (`sel_assist_move`, `src/sel_label.c`). The `dash_slide` clear of
   `pl_act_set` stays where it is: it has to run before `act_jmp[act]`.
 
 ---

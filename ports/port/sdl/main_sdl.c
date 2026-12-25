@@ -22,6 +22,8 @@
 #include "naomi_host.h"
 #include "diag.h"
 #include "../nl/nl_port.h"
+#include "../nl/nl_painting.h"
+#include "../nl/nl_section.h"
 #include "snd.h"
 #include "naomi_input.h"
 #include "naomi_state.h"
@@ -1762,10 +1764,12 @@ static void sdl_restart_hook(int after) {
     if (!after) {
         invalidate_picture(1);
         gpu_restart(1);
+        nl_section_folder(NULL);
     } else {
         gpu_restart(0);
         set_scaling();
         rd_quality(config_get("render"));
+        nl_section_folder(host_exe_path("sections"));
     }
 }
 
@@ -2135,6 +2139,8 @@ static int open_window(void) {
     /* the training settings are saved in mvc2.cfg and loaded from it, but a test run keeps its own unless it asks */
     training_displays_set_persist(keep_settings || host_env_str("MVC2_TRAINING_PERSIST") != NULL);
     training_displays_init();
+    nl_section_folder(host_exe_path("sections"));
+    nl_painting_folder(host_exe_path("paintings"));
     training_movelist_init();
     training_dummy_set_persist(keep_settings || host_env_str("MVC2_TRAINING_PERSIST") != NULL);
     training_dummy_init();

@@ -7,7 +7,11 @@
 
 #include <stdint.h>
 
-/* into rd_frame, rd_fog, rd_palette and the textures */
+/* the colours of a saved frame: its first four bytes say how many, whatever RD_PALETTE is in the build that reads it */
+#define RDF1_PALETTE 1024
+#define RDF2_PALETTE 4096
+
+/* into rd_frame, rd_fog, rd_palette and the textures; colours past RD_PALETTE are left out */
 int rd_frame_load(const char* name);
 void rd_frame_write_ppm(const char* name, const uint32_t* frame);
 

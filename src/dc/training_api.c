@@ -9,6 +9,7 @@
 #include "player.h"
 #include "pl_bounce.h"
 #include "pl_pds.h"
+#include "pl_pbgc.h"
 #include "pl_punish.h"
 #include "pl_unfly.h"
 #include <stddef.h>
@@ -16,9 +17,16 @@
 #include "pl05_def.h"
 #include "pl07_def.h"
 #include "pl0a_def.h"
+#include "pl0f_def.h"
+#include "pl25_def.h"
+#include "pl26_def.h"
+#include "pl2a_def.h"
+#include "pl2c_def.h"
+#include "pl2e_def.h"
 #include "pl2f_def.h"
 #include "pl31_def.h"
 #include "pl32_def.h"
+#include "pl33_def.h"
 #include "pl34_def.h"
 #include "pl03_mirror.h"
 #include "shinobi.h"
@@ -542,8 +550,21 @@ static int tr_dc_snapshot_active_atck( const PLAYER_WORK *w, const FRAME_BOX *fb
 	return ( w->atck_flag != 0 ) ? 1 : 0 ;
 }
 
-/* MVC2_CS_READY_SNAPSHOT: 1 lets dc_training_get_snapshot succeed during VS_READY too (default 0, so no other caller sees it) */
+/* MVC2_CS_READY_SNAPSHOT: 1 lets dc_training_get_snapshot succeed during VS_READY too, and dc_training_get_dummy_info and
+   dc_training_get_char_state in a versus fight (default 0, so no other caller sees it) */
 static int tr_ready_snapshot ;
+
+/* MVC2_TR_SIDE.point_air_used: the game's counts of the jump, each cut to its two bits */
+static unsigned char tr_air_used( const PLAYER_WORK *w )
+{
+	int dash = w->jump_dash_cnt, jump = w->air_jump_cnt & 0x7f, com = ( Uint8 )w->jump_com_cnt ;
+	unsigned char u ;
+
+	u = ( unsigned char )( ( dash > 3 ? 3 : dash ) | ( jump > 3 ? 3 : jump ) << 2 | ( com > 3 ? 3 : com ) << 4 ) ;
+	if( !( w->jump_atk_cnt & JATK_P_MASK ) ) u |= MVC2_TR_AIR_NO_PUNCH ;
+	if( !( w->jump_atk_cnt & JATK_K_MASK ) ) u |= MVC2_TR_AIR_NO_KICK ;
+	return u ;
+}
 
 static int dc_training_get_snapshot( MVC2_TRAINING_SNAPSHOT *out )
 {
@@ -770,6 +791,7 @@ static int dc_training_get_snapshot( MVC2_TRAINING_SNAPSHOT *out )
 		sd->combo_damage = ( short )tr_combo_dmg[s] ;
 		sd->last_hit_damage = ( short )tr_last_dmg[s] ;
 		sd->last_hit_chip = tr_last_chip[s] ;
+		if( pt != NULL && pt->be_flag ) sd->point_air_used = tr_air_used( pt ) ;
 		sd->gauge = vs_sys_work.gauge[s] ;
 		sd->gauge_level = vs_sys_work.gauge_level[s] ;
 
@@ -927,7 +949,7 @@ static int dc_training_get_dummy_info( MVC2_TR_DUMMY_INFO *out )
 		unsigned char *p = ( unsigned char * )out ;
 		for( i = 0 ; i < ( int )sizeof( *out ) ; i++ ) p[i] = 0 ;
 	}
-	if( dc_training_state() != MVC2_TRAINING_FIGHT ) return 0 ;
+	if( dc_training_state() != MVC2_TRAINING_FIGHT && !( tr_ready_snapshot && Sys->r_no_2 == 2 && ( vs_sys_work.vs_st == VS_FIGHT || vs_sys_work.vs_st == VS_READY ) ) ) return 0 ;
 
 	tr_dummy_sides( &dummy_side, &player_side ) ;
 	out->dummy_side = ( unsigned char )dummy_side ;
@@ -1809,10 +1831,11 @@ static int tr_ef_lines( char *buf, int cap )
 	return n ;
 }
 
-static PLAYER_WORK *tr_point_fighter( int side )
+/* versus: a live versus fight will do too */
+static PLAYER_WORK *tr_point_fighter( int side, int versus )
 {
 	PLAYER_WORK *w ;
-	if( side < 0 || side > 1 || !tr_fight_or_held() ) return NULL ;
+	if( side < 0 || side > 1 || !( versus ? tr_any_fight_or_held() : tr_fight_or_held() ) ) return NULL ;
 	w = vs_sys_work.team_w[side][0] ;
 	if( w == NULL || !w->be_flag ) return NULL ;
 	return w ;
@@ -1854,7 +1877,7 @@ static int dc_training_set_char_state( int side, int kind, int a, int b )
 		return tr_fill_set( a ) ;
 	}
 	if( kind == MVC2_CS_VITAL ) return tr_partner_vital_set( side, a, b ) ;	/* b = the team slot (0 the point, 1 or 2 a partner) */
-	w = tr_point_fighter( side ) ;
+	w = tr_point_fighter( side, 0 ) ;
 	if( w == NULL ) return 0 ;
 
 	switch( kind ){
@@ -2242,7 +2265,7 @@ static int dc_training_get_char_state( int side, int kind, int *out_a, int *out_
 		if( out_a ) *out_a = p->vital_new ;
 		return 1 ;
 	}
-	w = tr_point_fighter( side ) ;
+	w = tr_point_fighter( side, tr_ready_snapshot ) ;
 	if( out_a ) *out_a = 0 ;
 	if( out_b ) *out_b = 0 ;
 	if( w == NULL ) return 0 ;
@@ -2535,6 +2558,38 @@ static int dc_training_settings_table( MVC2_TR_SETTING *out, int cap, int *tail_
 
 /* ABI 15: the punish counts of each side and the phase, recovery, invincibility and risk of each fighter (src/pl_punish.c).
    Fills at most cap bytes; live when get_snapshot is. */
+/* The frames of flight w has left (each flier's own count, in its tlocal), 0 when it is not flying */
+static unsigned short tr_fly_left( const PLAYER_WORK *w )
+{
+	int left = 0 ;
+
+	if( !w->fly_flag ) return 0 ;
+	switch( w->pl_type ){
+	case PL_IRON_MAN : left = ( ( const PL33_LOCAL_W * )w->tlocal )->fly_timer ; break ;
+	case PL_WAR_MACHINE : left = ( ( const PL2E_LOCAL_W * )w->tlocal )->fly_timer ; break ;
+	case PL_DOOM : left = PL0F_LW( w )->fly_timer ; break ;
+	case PL_MAGNETO : left = PL2C_LW( w )->fly_timer ; break ;
+	case PL_STORM : left = PL2A_LW( w )->fly_timer ; break ;
+	case PL_SENTINEL : left = ( ( const PL34_LOCAL_W * )w->tlocal )->fly_timer ; break ;
+	case PL_BISON : left = ( ( const PL26_LOCAL_W * )w->tlocal )->fly_timer ; break ;
+	case PL_DHALSIM : left = PL25_LW( w )->float_timer ; break ;
+	}
+	return ( unsigned short )( left > 0 ? left : 0 ) ;
+}
+
+static unsigned char tr_buffs( const PLAYER_WORK *w )
+{
+	unsigned char b = 0 ;
+
+	if( w->armor_flag ) b |= MVC2_TR_BUFF_ARMOR ;
+	if( w->armor_flag & ARMOR_HEAVY ) b |= MVC2_TR_BUFF_HEAVY ;
+	if( w->armor_timer_flag ) b |= MVC2_TR_BUFF_ARMOR_TIMED ;
+	if( w->speed_up_flag ) b |= MVC2_TR_BUFF_SPEED ;
+	if( w->atck_plus_timer > 0 ) b |= MVC2_TR_BUFF_ATTACK ;
+	if( w->def_plus_timer > 0 ) b |= MVC2_TR_BUFF_DEFENCE ;
+	return b ;
+}
+
 static int dc_training_get_punish_info( MVC2_TR_PUNISH_INFO *out, int cap )
 {
 	MVC2_TR_PUNISH_INFO info ;
@@ -2549,6 +2604,7 @@ static int dc_training_get_punish_info( MVC2_TR_PUNISH_INFO *out, int cap )
 	info.frame_counter = ( unsigned int )Sys->game_timer0 ;
 	for( i = 0 ; i < 2 ; i ++ ){
 		PUNISH_SIDE ps ;
+		const PLAYER_WORK *w ;
 		MVC2_TR_PUNISH_SIDE *sd = &info.sides[i] ;
 
 		pl_punish_side_get( ( Uint8 )i, &ps ) ;
@@ -2562,6 +2618,10 @@ static int dc_training_get_punish_info( MVC2_TR_PUNISH_INFO *out, int cap )
 		sd->last_victim = ps.last_victim ;
 		sd->last_act_st = ps.last_act ;
 		sd->last_anim_no = ps.last_anim ;
+		if( ( w = vs_sys_work.team_w[i][0] ) != NULL && w->be_flag ){
+			sd->point_buffs = tr_buffs( w ) ;
+			sd->point_fly_left = tr_fly_left( w ) ;
+		}
 	}
 	for( i = 0 ; i < 6 ; i ++ ){
 		PUNISH_FIGHTER pf ;
@@ -2575,6 +2635,7 @@ static int dc_training_get_punish_info( MVC2_TR_PUNISH_INFO *out, int cap )
 		f->recovery_elapsed = pf.rec_elapsed ;
 		f->recovery_left = pf.rec_left ;
 		f->recovery_total = pf.rec_total ;
+		f->pbgc_left = pl_pbgc_frames_get( &pl_work[i], &f->pbgc_wait ) ;
 	}
 	n = cap < ( int )sizeof( info ) ? cap : ( int )sizeof( info ) ;
 	info.size = ( unsigned int )n ;

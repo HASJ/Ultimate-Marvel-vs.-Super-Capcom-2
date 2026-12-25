@@ -33,6 +33,7 @@
 
 #include "rd.h"
 #include "rd_list.h"
+#include "../tools/rd_frame_file.h"
 
 #if defined(__GNUC__)
 #define PIXEL_STEP static inline __attribute__((always_inline))
@@ -158,7 +159,7 @@ PIXEL_STEP uint32_t texel16(int format, unsigned p) {
 
 PIXEL_STEP uint32_t fetch(const RD_STATE* s, const void* d, int at) {
     if (s->tex->format == RD_PAL4 || s->tex->format == RD_PAL8) {
-        return rd_palette[(s->palette + ((const uint8_t*)d)[at]) & 1023];
+        return rd_palette[(s->palette + ((const uint8_t*)d)[at]) & (RD_PALETTE - 1)];
     }
     return texel16(s->tex->format, ((const uint16_t*)d)[at]);
 }
@@ -180,13 +181,13 @@ typedef struct {
 } TEXCACHE;
 
 /* the palette as floats, made each frame one is read bilinear */
-static float fpal[1024][4];
+static float fpal[RD_PALETTE][4];
 
 /* texel at of d as a, r, g, b */
 PIXEL_STEP void texel_floats(float* c, const RD_STATE* s, const int tex, const void* d, int at) {
     unsigned p;
     if (tex == 2) {
-        memcpy(c, fpal[(s->palette + ((const uint8_t*)d)[at]) & 1023], 4 * sizeof *c);
+        memcpy(c, fpal[(s->palette + ((const uint8_t*)d)[at]) & (RD_PALETTE - 1)], 4 * sizeof *c);
         return;
     }
     p = ((const uint16_t*)d)[at];
@@ -208,7 +209,7 @@ PIXEL_STEP uint32_t point_texel(const RD_STATE* s, const int tex, const void* d,
     float fu = u * w, fv = v * h;
     int at = wrap(ifloor(fv), h, s->uv_mode & 1, s->uv_mode & 4) * w + wrap(ifloor(fu), w, s->uv_mode & 2, s->uv_mode & 8);
     if (tex == 2) {
-        return rd_palette[(s->palette + ((const uint8_t*)d)[at]) & 1023];
+        return rd_palette[(s->palette + ((const uint8_t*)d)[at]) & (RD_PALETTE - 1)];
     }
     return texel16(s->tex->format, ((const uint16_t*)d)[at]);
 }
@@ -324,6 +325,9 @@ static int mip_level(const RD_STATE* s, float dudx, float dvdx, float dudy, floa
     float l = lx > ly ? lx : ly, lod;
     uint32_t bits;
     int k;
+    if (s->hires == 2) {
+        l *= 0.574349f;         /* 0.4 of a level finer, as rd_gpu.c and rd_gl1.c have it for this art */
+    }
     memcpy(&bits, &l, 4);
     if ((bits >> 23) - 1 < 254 && (bits & 0x7FFFFF) > 0x800 && (bits & 0x7FFFFF) < 0x7FF800) {
         /* log2 l well inside (e, e + 1): no log2f needed */
@@ -1126,8 +1130,9 @@ PIXEL_STEP void argb8w(__m128i p, __m128i q, __m128i* a, __m128i* r, __m128i* g,
 
 /* palette colours at eight places of d: rd_palette's, as fpal's floats are made from them */
 PIXEL_STEP __m128i pal4(const RD_STATE* s, const uint8_t* d, const int* at) {
-    return _mm_setr_epi32((int)rd_palette[(s->palette + d[at[0]]) & 1023], (int)rd_palette[(s->palette + d[at[1]]) & 1023],
-                          (int)rd_palette[(s->palette + d[at[2]]) & 1023], (int)rd_palette[(s->palette + d[at[3]]) & 1023]);
+    const int m = RD_PALETTE - 1;
+    return _mm_setr_epi32((int)rd_palette[(s->palette + d[at[0]]) & m], (int)rd_palette[(s->palette + d[at[1]]) & m],
+                          (int)rd_palette[(s->palette + d[at[2]]) & m], (int)rd_palette[(s->palette + d[at[3]]) & m]);
 }
 
 /* eight 16-bit texels at places at of d */
@@ -2157,7 +2162,7 @@ static void lite_gather(const SETUP* p, LBUF* b, int count, const void* d) {
             const int32_t* o = b->o[c];
             uint32_t* t = b->t32[c];
             for (j = 0; j < count; j++) {
-                t[j] = rd_palette[(s->palette + d8[o[j]]) & 1023];
+                t[j] = rd_palette[(s->palette + d8[o[j]]) & (RD_PALETTE - 1)];
             }
         }
         return;
@@ -2722,6 +2727,8 @@ static int texel_bytes(const RD_TEXTURE* t) {
     return t->format == RD_PAL4 || t->format == RD_PAL8 ? 1 : 2;
 }
 
+_Static_assert(RD_PALETTE == RDF1_PALETTE || RD_PALETTE == RDF2_PALETTE, "a saved frame's kind says its colours");
+
 /* MVC2_RDSAVE=n,m,...: those frames into rdframe_N.bin, for port/tools (rd_frame_file.c) */
 static void save_frame(void) {
     static unsigned count;
@@ -2740,7 +2747,7 @@ static void save_frame(void) {
         return;
     }
     tex = malloc(sizeof *tex * (size_t)(rd_frame->nstates + 1));
-    fwrite("RDF1", 1, 4, f);
+    fwrite(RD_PALETTE == RDF1_PALETTE ? "RDF1" : "RDF2", 1, 4, f);
     fwrite(rd_frame->ntris, sizeof(int), RD_LISTS, f);
     fwrite(&rd_frame->nstates, sizeof(int), 1, f);
     for (i = 0; i < RD_LISTS; i++) {
@@ -3261,7 +3268,7 @@ static void end_frame(void) {
             break;
         }
     }
-    for (i = i < rd_frame->nstates ? 0 : 1024; i < 1024; i++) {
+    for (i = i < rd_frame->nstates ? 0 : RD_PALETTE; i < RD_PALETTE; i++) {
         uint32_t q = rd_palette[i];
         fpal[i][0] = (float)(int)(q >> 24), fpal[i][1] = (float)(int)(q >> 16 & 255);
         fpal[i][2] = (float)(int)(q >> 8 & 255), fpal[i][3] = (float)(int)(q & 255);
