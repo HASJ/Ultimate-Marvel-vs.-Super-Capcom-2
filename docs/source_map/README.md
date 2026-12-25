@@ -168,6 +168,7 @@ Everything that is not one character's.
 - [`sel_label.c`](../../src/sel_label.c): The labels on the select screen's assist pillars: in place of the type's name, the name of the move the assist type does, asked of the character's own assist routine, with a symbol of the type on the side towards the screen's centre. The six labels (two sides, three pillars) are drawn into a texture of their own, which the label model is pointed at as it is drawn.
 - [`sel_label_art.c`](../../src/sel_label_art.c): The art of the select screen's assist pillar labels (sel_label.c). Written by tools/c/build/sel_label_art: change that program and run it again rather than editing this file.
 - [`sel_light.c`](../../src/sel_light.c): The parts that ride the select scene's doors (kind 5 works), a module after sel_door.
+- [`sel_look.c`](../../src/sel_look.c): The new select screens' part of the game: how each side's cursor moves over the roster, and what the port that draws them is told each frame (sel_look.h).
 - [`sel_mark.c`](../../src/sel_mark.c): The six marks on each door of the select scene (kind 5 works): they light for the side's personal place.
 - [`sel_move_name.c`](../../src/sel_move_name.c): The name of each character's special moves (its pl_sp_type), which the select screen's assist pillars show. Written by tools/c/build/sel_move_names from the comments of include/plXX_def.h: run it again after adding, renumbering or renaming a move. (The headers can't all be included at once.)
 - [`sel_name.c`](../../src/sel_name.c): The select scene's name plate works (kind 5), after the backdrop module.
@@ -393,6 +394,8 @@ Every header that is not one character's.
 - [`scr.h`](../../include/scr.h): The screen: the fade, the camera (SCR_WORK), the light, fog, brightness and background colour, the stage, the flash, text and the palette. player.h includes it.
 - [`secret.h`](../../include/secret.h): The home game's SECRET FACTOR, in secret.c, secret_1.c to secret_3.c, secret_vm.c and mode8.c: its steps, the card menus and what they call.
 - [`sel_label.h`](../../include/sel_label.h): The select screen's assist pillar labels: the move each assist type does, by name, with a symbol of its type.
+- [`sel_look.h`](../../include/sel_look.h): The new select screens: what the game tells the port that draws them (host_select\*, ports/port/nl/select_draw.c), and each side's way of moving over the roster (sel_look.c). Plain C, for the host includes it too.
+- [`sel_look_tbl.h`](../../include/sel_look_tbl.h): Each layout's neighbours, by character: up, down, left, right; -1 where the character has no cell. Layouts 1 to 4 (SELECT_RIBBON on). Generated: a stand-in, the same 14 by 4 grid four times, until tools/select_bake writes the real ones over it.
 - [`sel_pose.h`](../../include/sel_pose.h): The select preview's poses: each character's taunt, and the win poses it picks from.
 - [`select.h`](../../include/select.h): The select scene's work, shared by select.c and the select code at 0C1C4000.
 - [`shinobi.h`](../../include/shinobi.h): The Dreamcast library's (Shinobi) types and calls that the game uses, as its headers declare them: the controllers (sg_pad.h) for both programs, and for the Dreamcast's the keyboard, the disc, the console's settings and clock, start-up and the modem.

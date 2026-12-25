@@ -7,6 +7,10 @@
 #include "fight_hud.h"
 extern int gauge_hud_replace( PLAYER_WORK *w, const FightHud *hud ) ;
 #endif
+#ifdef MVC2_SELECT_LOOK
+#include "sel_look.h"
+extern void sel_look_disp( void ) ;	/* sel_look.c */
+#endif
 
 extern int gauge_bloom_draw( PLAYER_WORK *bar ) ;
 extern void ef12_disp( PLAYER_WORK *w ) ;
@@ -239,6 +243,23 @@ static void obj_func( PLAYER_WORK *w )
 	w->disp_func( w ) ;
 }
 
+/*==============================================================*/
+/*			The classic select screen: its pieces, and the		*/
+/*			characters' previews								*/
+/*==============================================================*/
+static void select_disp( void )
+{
+	scr_matrix_set() ;
+	obj_calc_list( 5 ) ;
+	obj_disp_list( 5 ) ;
+	scr_far_matrix_set() ;
+	obj_calc_list( 7 ) ;
+	obj_disp_list( 7 ) ;
+	obj_calc_list( 1 ) ;
+	obj_disp_list( 1 ) ;
+	sel_preview_disp() ;
+}
+
 /****************************************************************/
 /*			Draw the front, and unless only the front is		*/
 /*			wanted the stage, the far stage and list 1, then	*/
@@ -255,15 +276,17 @@ void disp_all( void )
 	obj_calc_list( 11 ) ;
 	obj_disp_list( 11 ) ;
 	if( Sys->heart_step > 1 ) return ;
-	scr_matrix_set() ;
-	obj_calc_list( 5 ) ;
-	obj_disp_list( 5 ) ;
-	scr_far_matrix_set() ;
-	obj_calc_list( 7 ) ;
-	obj_disp_list( 7 ) ;
-	obj_calc_list( 1 ) ;
-	obj_disp_list( 1 ) ;
-	sel_preview_disp() ;
+#ifdef MVC2_SELECT_LOOK
+	if( host_select_on() ){
+		/* the host's screen. The classic one is still gone through, undrawn: its matrices, its works' draw routines and
+		   the library's state then leave the game as it is with the classic screen, and in a frame run again */
+		sel_look_disp() ;
+		host_select_hide( 1 ) ;
+		select_disp() ;
+		host_select_hide( 0 ) ;
+	} else
+#endif
+	select_disp() ;
 #ifdef TARGET_DC
 	vs_record_disp() ;
 #else

@@ -45,8 +45,8 @@ One end-to-end script, `ports/tools/select_test.ps1`: each layout in each theme 
 
 ## Plan
 
-- [/] 1. Contract: the headers, `sel_look`, hidden classic list, `SELECT_VIEW`, stubs of the host calls; builds; Classic unchanged
-- [ ] 2. In parallel: (a) F1 rows, config, session agreement, carry; (b) paintings pool and packing; (c) bake pages, layers, geometry, neighbours
+- [x] 1. Contract: the headers, `sel_look`, hidden classic list, `SELECT_VIEW`, stubs of the host calls; builds; Classic unchanged
+- [/] 2. In parallel: (a) F1 rows, config, session agreement, carry; (b) paintings pool and packing; (c) bake pages, layers, geometry, neighbours (done)
 - [ ] 3. The engine and the Ribbon, whole, with six previews
 - [ ] 4. Globe, Spread, Reels
 - [ ] 5. Stage, speed, computer's team; 4:3, soft, GL1

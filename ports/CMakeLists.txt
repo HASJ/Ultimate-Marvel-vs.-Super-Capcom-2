@@ -823,13 +823,15 @@ if(NOT PSP AND NOT NINTENDO_3DS AND NOT MVC2_MISTER)
         string(REGEX REPLACE "(..)" "0x\\1," HUD_BYTES "${HUD_HEX}")
         file(CONFIGURE OUTPUT ${GEN}/${HUD_ART}_bytes.inc CONTENT "@HUD_BYTES@" @ONLY)
     endforeach()
-    target_sources(mvc2_dc PRIVATE ${PORT}/nl/fight_hud.c ${PORT}/nl/fight_hud_meter.c)
+    target_sources(mvc2_dc PRIVATE ${PORT}/nl/fight_hud.c ${PORT}/nl/fight_hud_meter.c ${PORT}/nl/select_draw.c)
     target_include_directories(mvc2_dc PRIVATE ${PORT}/render)
     # the unpacked art, kept when the game starts again; with SDL for the thread that unpacks it
     target_sources(mvc2_sys PRIVATE ${PORT}/nl/fight_hud_art.c ${PORT}/nl/fight_hud_fire.c
                                     ${PORT}/nl/fight_hud_smoke.c ${PORT}/nl/fight_hud_aura.c)
     # it makes a picture anew in each frame that shows it: no part of the match, so its sums may be rounded any way
     set_source_files_properties(${PORT}/nl/fight_hud_aura.c PROPERTIES COMPILE_OPTIONS "-O3;-ffast-math")
+    # which select screen and theme were chosen, held when the game starts again
+    target_sources(mvc2_sys PRIVATE ${PORT}/nl/select_choice.c)
     target_include_directories(mvc2_sys PRIVATE ${GEN})
     # the paintings, with their thread and what it made: kept too, as the thread may be at work then
     target_sources(mvc2_sys PRIVATE ${PORT}/nl/nl_painting_art.c)
@@ -840,7 +842,7 @@ if(NOT PSP AND NOT NINTENDO_3DS AND NOT MVC2_MISTER)
     else()
         target_link_libraries(mvc2_sys PRIVATE SDL2::SDL2)
     endif()
-    target_compile_definitions(dc_game PRIVATE MVC2_FIGHT_HUD)
+    target_compile_definitions(dc_game PRIVATE MVC2_FIGHT_HUD MVC2_SELECT_LOOK)
 endif()
 # libchdr (port/ext/libchdr), for a disc image in a CHD: its codecs, with dr_flac, and its own LZMA, miniz and zstd;
 # only the sectors' data is read, so no ECC, subcode or CRC

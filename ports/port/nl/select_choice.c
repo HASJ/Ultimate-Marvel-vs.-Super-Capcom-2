@@ -1,0 +1,58 @@
+/* Which select screen is drawn, how each side's cursor moves in it, and its theme. It is linked with the parts of the
+   port that keep their memory when the game starts again (mvc2_sys in ports/CMakeLists.txt), and so outside the game's
+   state: two peers may draw different screens. */
+#include <stdio.h>
+#include <string.h>
+#include "../../../include/sel_look.h"
+#include "../env/host_env.h"
+#include "fight_hud.h"
+#include "naomi_host.h"
+#include "select_choice.h"
+
+static int screen = -1;     /* the one drawn; -1 until a scene has opened */
+
+static int word(const char* value, const char* const* words, int n) {
+    for (int i = 0; value && i < n; ++i) {
+        if (!strcmp(value, words[i])) return i;
+    }
+    return -1;
+}
+
+static int screen_set(void) {
+    return word(config_get("select_screen"), select_screen_modes, SELECT_SCREENS);
+}
+
+/* what MVC2_SELECT_LAYOUT says for a side, or -1 */
+static int asked(int side) {
+    const char* value = host_env_str("MVC2_SELECT_LAYOUT");
+    int of[2], n = value ? sscanf(value, "%d,%d", &of[0], &of[1]) : 0;
+    if (n < 1) return -1;
+    if (n == 1) of[1] = of[0];
+    return of[side] > SELECT_CLASSIC && of[side] < SELECT_SCREENS ? of[side] : SELECT_CLASSIC;
+}
+
+int select_choice_layout(int side) {
+    int layout = asked(side != 0);
+    if (layout < 0) layout = host_scripted_run() ? SELECT_CLASSIC : screen_set();
+    return layout < 0 ? SELECT_CLASSIC : layout;
+}
+
+void select_choice_open(void) {
+    screen = screen_set();
+    for (int side = 0; side < 2 && screen < 0; ++side) {
+        if (asked(side) > SELECT_CLASSIC) screen = asked(side);
+    }
+    if (screen < 0) screen = SELECT_CLASSIC;
+}
+
+int select_choice_screen(void) {
+    if (screen < 0) select_choice_open();
+    return screen;
+}
+
+int select_choice_theme(void) {
+    const char* value = host_env_str("MVC2_SELECT_THEME");
+    int theme = word(value ? value : config_get("select_theme"), select_theme_modes, 4);
+    if (theme <= 0) theme = word(config_get(fight_hud_keys[HUD_LIFE]), fight_hud_modes, HUD_STYLE_COUNT);
+    return theme <= 0 ? HUD_CHROME : theme;     /* select_theme_modes and fight_hud_modes name the three alike, in one order */
+}
