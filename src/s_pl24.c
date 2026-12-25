@@ -4,6 +4,7 @@
 #include "pl_char.h"
 #include "pl_color.h"
 #include "o_sub1.h"
+#include "pl_tag.h"
 #include "pl24_def.h"
 
 void pl24_main( PLAYER_WORK *pl_w );
@@ -2308,7 +2309,7 @@ static void killerbee_wall( PLAYER_WORK *pl_w, PL24_LOCAL_W *lw )
 	pl_w->pos.y = scr_work.center_y - lw->wall_y ;
 	if( pl_w->pos.y <= pl_w->ground_y ) pl_w->pos.y = pl_w->ground_y ;
 	if( pl_char_move( pl_w ) < 0 ){
-		if( !pl_w->combo_cnt ){
+		if( !pl_combo_on_ck( pl_w ) ){
 			killerbee_fall( pl_w, lw ) ;
 			return ;
 		}
