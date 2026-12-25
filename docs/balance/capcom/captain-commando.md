@@ -82,6 +82,11 @@
   - [x] After HK, which goes higher, he can attack in the air (normals, air Captain Fire, helper calls), but not Captain Kick in the air
   - [x] After LK he cannot attack until he lands
     - [ ] Guarding in the air after LK is not probed
+  - [x] 214HK's second hit passes over a grounded opponent the first one has not touched (the user, 2026-12-25: from full screen it left him at advantage; now there is a way to beat it): one who crouches, whoever he is, and one who stands and is small or medium. It neither hits him nor is guarded (`pl38_kick_over_ck`, `src/s_pl38.c`, asked by `hit_ck_side`, `src/hit.c`)
+    - [x] When the knee has touched him, on hit or on guard, the kick connects as before; each opponent counts for himself (`pl38_hit_touch`, `kick_touch`)
+    - [x] A large character standing is still struck by the kick alone: Zangief, Hulk, Juggernaut, Colossus, Sentinel, Blackheart and Thanos (`kick_large_tbl`, `src/s_pl38.c`), whose standing body boxes are at least 115 dots high and 90 wide. The tall but slim (Magneto, Doctor Doom, Anakaris, Sabretooth) count as medium
+    - [x] An opponent in the air is struck as before, and the same rule holds for the opponent's assists
+    - [x] 214LK, j.214K and the gamma counter's kick are as they were
 - 2MP (Crouch MP) (move editor)
   - [x] frame 5: FrameBox 0x17 to 0x7D (move editor)
   - [x] frame 3, atk box (box 0x18): x -38 to -41, y -53 to -42, width 17 to 24, height 21 to 32 (move editor)

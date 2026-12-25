@@ -354,6 +354,7 @@ static Uint8 kick_ck( PLAYER_WORK *pl_w )
 {
 	if( !com_nml_ck( pl_w, com_kick, &pl_w->com_w5 ) ) return 0 ;
 	com_sw_set( pl_w, &pl_w->com_w5 ) ;
+	PL38_LW( pl_w )->kick_touch = 0 ;
 	pl_w->routine_1 = PL_NORM ;
 	pl_w->routine_2 = pl_w->routine_3 = 0 ;
 	pl_w->pl_sp_type = pl38_sp_kick ;
@@ -1751,6 +1752,46 @@ static void strike_wait_ck( PLAYER_WORK *pl_w )
 	}
 }
 
+/* who is large: the characters whose standing body boxes (data/hit_XX.c, data/frame_boxXX.c, Char_Stand 0) are at least
+   115 dots high and 90 wide: Colossus 115x90, Zangief 117x92, Hulk 117x118, Thanos 128x111, Juggernaut 129x134,
+   Blackheart 152x99, Sentinel 155x114. The tall but slim ones (Magneto 130x76, Doctor Doom 124x78, Anakaris 120x80,
+   Sabretooth 117x77) and everyone else are small or medium */
+static const Uint8 kick_large_tbl[] = {
+	PL_ZANGIEF, PL_HULK, PL_JUGGERNAUT, PL_COLOSSUS, PL_SENTINEL, PL_BLACKHEART, PL_THANOS,
+} ;
+
+/****************************************************************/
+/*			Whether the second hit of the ground Captain Kick	*/
+/*			with HK passes over the fighter dm_w (the user,		*/
+/*			2026-12-25): one on the ground, crouching or not	*/
+/*			large, whom the knee has not touched. It neither	*/
+/*			hits him nor is guarded. One in the air, a large	*/
+/*			one standing and one the knee touched, on hit or	*/
+/*			on guard, are struck as ever						*/
+/****************************************************************/
+int pl38_kick_over_ck( const PLAYER_WORK *at_w, const PLAYER_WORK *dm_w )
+{
+	unsigned i ;
+
+	if( at_w->chain_no != CHAIN_PL || at_w->pl_type != PL_CAPTAIN_COMMANDO || at_w->atck_no != pl38_at_kick_h_last || dm_w->chain_no != CHAIN_PL ) return 0 ;
+	if( dm_w->pl_stance == STANCE_AIR || PL38_LW( at_w )->kick_touch & 1 << dm_w->work_no ) return 0 ;
+	if( dm_w->pl_stance == STANCE_CROUCH ) return 1 ;
+	for( i = 0 ; i < sizeof( kick_large_tbl ) ; i ++ ){
+		if( dm_w->pl_type == kick_large_tbl[i] ) return 0 ;
+	}
+	return 1 ;
+}
+
+/****************************************************************/
+/*			The hit check's word that at_w has touched dm_w:	*/
+/*			the knee of Captain Kick with HK keeps whom			*/
+/****************************************************************/
+void pl38_hit_touch( PLAYER_WORK *at_w, const PLAYER_WORK *dm_w )
+{
+	if( at_w->chain_no != CHAIN_PL || at_w->pl_type != PL_CAPTAIN_COMMANDO || at_w->atck_no != pl38_at_kick_h || dm_w->chain_no != CHAIN_PL ) return ;
+	PL38_LW( at_w )->kick_touch |= ( Uint8 )( 1 << dm_w->work_no ) ;
+}
+
 static void kick_init( PLAYER_WORK *pl_w );
 static void kick_wait( PLAYER_WORK *pl_w );
 static void kick_rise( PLAYER_WORK *pl_w );
@@ -1792,7 +1833,7 @@ static void kick_init( PLAYER_WORK *pl_w )
 		pl_w->spd.x = pl_w->spd.y = pl_w->acc.x = pl_w->acc.y = 0.0f ;	/* he hangs for the knee's start */
 	} else sp_stand_set( pl_w ) ;
 	pl_gauge_add( pl_w, 10 ) ;
-	no = !pl_w->atck_level ? 81 : 83 ;
+	no = !pl_w->atck_level ? 81 : pl38_at_kick_h ;
 	pl_w->atck_no = no ;
 	HIT_RESET( pl_w ) ;
 	if( pl_w->pl_sp_type == pl38_sp_jkick ) pl_char_set( pl_w, Char_Special, 41 + ( pl_w->atck_level != 0 ) ) ;
@@ -1864,7 +1905,7 @@ static void kick_rise( PLAYER_WORK *pl_w )
 		   the kick missed (the user, 2026-12-15); after a hit it flies as the ground one does. A guarded knee keeps
 		   the dive */
 		dive = pl_w->pl_sp_type == pl38_sp_jkick && !( pl_w->hit_flag && !( pl_w->hit_flag & HR_GUARD ) ) ;
-		no = !pl_w->atck_level ? 84 : pl_w->pl_sp_type == pl38_sp_jkick ? pl38_at_jkick_h_last : 86 ;
+		no = !pl_w->atck_level ? 84 : pl_w->pl_sp_type == pl38_sp_jkick ? pl38_at_jkick_h_last : pl38_at_kick_h_last ;
 		pl_w->atck_no = no ;
 		HIT_RESET( pl_w ) ;
 		i = pl_w->atck_level * 4 + ( dive ? 8 : 0 ) ;
@@ -2535,6 +2576,7 @@ void pl38_sp_zero( PLAYER_WORK *pl_w )
 		break ;
 	case 2:
 		pl_w->pl_sp_type = pl38_sp_kick ;
+		PL38_LW( pl_w )->kick_touch = PL38_KICK_ALL ;	/* the counter's kick passes over no one */
 		pl_w->atck_level = 1 ;
 		break ;
 	}

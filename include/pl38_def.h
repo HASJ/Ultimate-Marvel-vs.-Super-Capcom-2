@@ -41,6 +41,8 @@
 #define	pl38_at_fire_h			0x4a	/* Captain Fire on the ground, heavy */
 #define	pl38_at_jfire_h			0x4c	/* Captain Fire in the air, heavy */
 #define	pl38_at_corridor_h		0x4e	/* Captain Corridor, heavy */
+#define	pl38_at_kick_h			0x53	/* Captain Kick with HK, its first hit: the knee, on the ground and in the air */
+#define	pl38_at_kick_h_last		0x56	/* Captain Kick on the ground with HK, its second hit: the kick (pl38_kick_over_ck) */
 #define	pl38_at_snapback		0x57	/* Snapback */
 #define	pl38_at_upper			0x58	/* Launcher (pl38_upper) */
 #define	pl38_at_shuriken_hit	0x59	/* 22LP Sho: flying shuriken hit that starts the hold (shl38_00 type 24) */
@@ -82,8 +84,13 @@ typedef struct PL38_LOCAL_W {
 	Uint8	jkick_used;		/* no Captain Kick in the air until he is on the ground again: one a jump, and none after the ground one (214K into air 214K) */
 	Uint8	air_no_atk;		/* after Captain Kick with LK he is free in the air but may not attack until he lands */
 	Uint8	flash_lit;		/* 1 while flash_ck has lit him (Captain Corridor, Captain Storm): pl38_main puts his colours back if he leaves the move lit, as a jump cancel does */
+	Uint8	kick_touch;		/* the opponents, a bit for each work_no, that Captain Kick's knee with HK has touched (pl38_hit_touch): its kick meets them as it always did (pl38_kick_over_ck); PL38_KICK_ALL from the gamma counter */
 } PL38_LOCAL_W;
 
-#define	PL38_LW( pl )	( ( PL38_LOCAL_W * )( pl )->tlocal )
+#define	PL38_KICK_ALL	0x3f	/* kick_touch: everyone counts as touched, so the kick passes over no one */
+
+/* src/s_pl38.c, asked by the hit check (src/hit.c) */
+extern int pl38_kick_over_ck( const PLAYER_WORK *at_w, const PLAYER_WORK *dm_w );
+extern void pl38_hit_touch( PLAYER_WORK *at_w, const PLAYER_WORK *dm_w );
 
 #endif
