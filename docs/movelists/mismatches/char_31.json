@@ -128,12 +128,12 @@
     },
     "note": "non_attack",
     "code_timers": [
-      "tele_out:1394 timer0 {'*': 16}",
-      "tele_out:1395 timer1 {'*': 0}",
-      "tele_wait:1412 timer1 {'*': 1}",
-      "tele_wait:1413 timer1 {'*': 2}",
-      "tele_wait:1414 timer1 {'*': 3}",
-      "tele_wait:1415 timer1 {'*': 4}"
+      "tele_out:1395 timer0 {'*': 16}",
+      "tele_out:1396 timer1 {'*': 0}",
+      "tele_wait:1413 timer1 {'*': 1}",
+      "tele_wait:1414 timer1 {'*': 2}",
+      "tele_wait:1415 timer1 {'*': 3}",
+      "tele_wait:1416 timer1 {'*': 4}"
     ]
   },
   {
@@ -174,9 +174,9 @@
     "code_timers": [
       "shl31_01_shake:261 timer0 {'LP': 20, 'HP': 20}",
       "shl31_01_shake:262 timer1 {'LP': 7, 'HP': 7}",
-      "stampede_move:2279 timer0 {'LP': 10, 'HP': 10}",
-      "stampede_move:2280 timer1 {'LP': 3, 'HP': 3}",
-      "stampede_end:2300 timer0 {'LP': 30, 'HP': 30}"
+      "stampede_move:2281 timer0 {'LP': 10, 'HP': 10}",
+      "stampede_move:2282 timer1 {'LP': 3, 'HP': 3}",
+      "stampede_end:2302 timer0 {'LP': 30, 'HP': 30}"
     ]
   },
   {
@@ -274,12 +274,12 @@
     },
     "note": "non_attack",
     "code_timers": [
-      "tele_out:1394 timer0 {'*': 16}",
-      "tele_out:1395 timer1 {'*': 0}",
-      "tele_wait:1412 timer1 {'*': 1}",
-      "tele_wait:1413 timer1 {'*': 2}",
-      "tele_wait:1414 timer1 {'*': 3}",
-      "tele_wait:1415 timer1 {'*': 4}"
+      "tele_out:1395 timer0 {'*': 16}",
+      "tele_out:1396 timer1 {'*': 0}",
+      "tele_wait:1413 timer1 {'*': 1}",
+      "tele_wait:1414 timer1 {'*': 2}",
+      "tele_wait:1415 timer1 {'*': 3}",
+      "tele_wait:1416 timer1 {'*': 4}"
     ]
   }
 ]

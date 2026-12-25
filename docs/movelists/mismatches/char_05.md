@@ -30,7 +30,7 @@ Input `421+LP`, status OK.
 | blk | - | - |  |
 
 Harness note: non_attack
-- code timer: `warp_init:1638 timer0 {'LP': 20, 'LK': 20, 'HP': 20, 'HK': 20}`
+- code timer: `warp_init:1639 timer0 {'LP': 20, 'LK': 20, 'HP': 20, 'HK': 20}`
 
 ## Strider Hiryu (05): Warp (Teleport) (HP) `sp_warp:HP`
 
@@ -45,7 +45,7 @@ Input `421+HP`, status OK.
 | blk | - | - |  |
 
 Harness note: non_attack
-- code timer: `warp_init:1638 timer0 {'LP': 20, 'LK': 20, 'HP': 20, 'HK': 20}`
+- code timer: `warp_init:1639 timer0 {'LP': 20, 'LK': 20, 'HP': 20, 'HK': 20}`
 
 ## Strider Hiryu (05): Warp (Teleport) (LK) `sp_warp:LK`
 
@@ -60,7 +60,7 @@ Input `421+LK`, status OK.
 | blk | - | - |  |
 
 Harness note: non_attack
-- code timer: `warp_init:1638 timer0 {'LP': 20, 'LK': 20, 'HP': 20, 'HK': 20}`
+- code timer: `warp_init:1639 timer0 {'LP': 20, 'LK': 20, 'HP': 20, 'HK': 20}`
 
 ## Strider Hiryu (05): Warp (Teleport) (HK) `sp_warp:HK`
 
@@ -75,7 +75,7 @@ Input `421+HK`, status OK.
 | blk | - | - |  |
 
 Harness note: non_attack
-- code timer: `warp_init:1638 timer0 {'LP': 20, 'LK': 20, 'HP': 20, 'HK': 20}`
+- code timer: `warp_init:1639 timer0 {'LP': 20, 'LK': 20, 'HP': 20, 'HK': 20}`
 
 ## Strider Hiryu (05): Kabe Hari Tsuki (LP) `sp_kabe:LP`
 
@@ -90,10 +90,10 @@ Input `214+LP`, status OK.
 | blk | - | - |  |
 
 Harness note: non_attack
-- code timer: `kabe_init:2086 timer0 {'LP': 32, 'HP': 32}`
-- code timer: `kabe_stick:2139 timer0 {'LP': 300, 'HP': 300}`
-- code timer: `kabe_stick:2140 timer1 {'LP': 0, 'HP': 0}`
-- code timer: `stick_dash_stick:2567 timer0 {'LP': 240, 'HP': 240}`
+- code timer: `kabe_init:2087 timer0 {'LP': 32, 'HP': 32}`
+- code timer: `kabe_stick:2140 timer0 {'LP': 300, 'HP': 300}`
+- code timer: `kabe_stick:2141 timer1 {'LP': 0, 'HP': 0}`
+- code timer: `stick_dash_stick:2569 timer0 {'LP': 240, 'HP': 240}`
 
 ## Strider Hiryu (05): Kabe Hari Tsuki (HP) `sp_kabe:HP`
 
@@ -108,10 +108,10 @@ Input `214+HP`, status OK.
 | blk | - | - |  |
 
 Harness note: non_attack
-- code timer: `kabe_init:2086 timer0 {'LP': 32, 'HP': 32}`
-- code timer: `kabe_stick:2139 timer0 {'LP': 300, 'HP': 300}`
-- code timer: `kabe_stick:2140 timer1 {'LP': 0, 'HP': 0}`
-- code timer: `stick_dash_stick:2567 timer0 {'LP': 240, 'HP': 240}`
+- code timer: `kabe_init:2087 timer0 {'LP': 32, 'HP': 32}`
+- code timer: `kabe_stick:2140 timer0 {'LP': 300, 'HP': 300}`
+- code timer: `kabe_stick:2141 timer1 {'LP': 0, 'HP': 0}`
+- code timer: `stick_dash_stick:2569 timer0 {'LP': 240, 'HP': 240}`
 
 ## Strider Hiryu (05): Wall Slide Kick `sp_kabe>wall_slide_kick`
 
@@ -197,7 +197,7 @@ Input `air 236+LP`, status OK.
 | vs air | KD | KD |  |
 
 Harness note: air_low
-- code timer: `jexcalibur_start:2958 timer0 {'LP': 32, 'LK': 32, 'HP': 32, 'HK': 32}`
+- code timer: `jexcalibur_start:2961 timer0 {'LP': 32, 'LK': 32, 'HP': 32, 'HK': 32}`
 
 ## Strider Hiryu (05): Excalibur (HP) `sp_jexcalibur:HP`
 
@@ -213,7 +213,7 @@ Input `air 236+HP`, status OK.
 | vs air | Launch | Launch |  |
 
 Harness note: air_low
-- code timer: `jexcalibur_start:2958 timer0 {'LP': 32, 'LK': 32, 'HP': 32, 'HK': 32}`
+- code timer: `jexcalibur_start:2961 timer0 {'LP': 32, 'LK': 32, 'HP': 32, 'HK': 32}`
 
 ## Strider Hiryu (05): Excalibur (LK) `sp_jexcalibur:LK`
 
@@ -228,7 +228,7 @@ Input `air 236+LK`, status OK.
 | blk | - | -1 |  |
 | vs air | KD | KD |  |
 | vs downed | OTG | OTG |  |
-- code timer: `jexcalibur_start:2958 timer0 {'LP': 32, 'LK': 32, 'HP': 32, 'HK': 32}`
+- code timer: `jexcalibur_start:2961 timer0 {'LP': 32, 'LK': 32, 'HP': 32, 'HK': 32}`
 
 ## Strider Hiryu (05): Excalibur (HK) `sp_jexcalibur:HK`
 
@@ -242,7 +242,7 @@ Input `air 236+HK`, status OK.
 | hit | Launch | Launch |  |
 | blk | - | -5 |  |
 | vs air | Launch | Launch |  |
-- code timer: `jexcalibur_start:2958 timer0 {'LP': 32, 'LK': 32, 'HP': 32, 'HK': 32}`
+- code timer: `jexcalibur_start:2961 timer0 {'LP': 32, 'LK': 32, 'HP': 32, 'HK': 32}`
 
 ## Strider Hiryu (05): Vajra `sp_vajra:*`
 
@@ -260,8 +260,8 @@ Input `214+K`, status OK.
 
 Harness note: far_clock,keep_rec
 - code timer: `shl05_05_up_init:110 timer0 {'LK': 8, 'HK': 8}`
-- code timer: `vajra_init:3313 timer0 {'LK': 15, 'HK': 15}`
-- code timer: `vajra_start:3326 timer1 {'LK': 8, 'HK': 8}`
+- code timer: `vajra_init:3328 timer0 {'LK': 15, 'HK': 15}`
+- code timer: `vajra_start:3341 timer1 {'LK': 8, 'HK': 8}`
 
 ## Strider Hiryu (05): Formation C (Bomb) (LK) `sp_formation_c:LK`
 
@@ -271,7 +271,7 @@ Input `[4]6+LK`, status OK.
 |-------|---------:|---------:|------:|
 | st | 17 | 50 | +33 |
 | act | - | 1 |  |
-| rec | 51 | 18 | -33 |
+| rec | 17 | 18 | +1 |
 | hit | HKD | HKD |  |
 | blk | -44 | -44 |  |
 
@@ -286,7 +286,7 @@ Input `[4]6+HK`, status NO_ATTACK.
 |-------|---------:|---------:|------:|
 | st | 17 | - |  |
 | act | - | - |  |
-| rec | 59 | - |  |
+| rec | 21 | - |  |
 | hit | HKD | - |  |
 | blk | -44 | - |  |
 
@@ -383,8 +383,8 @@ Input `236+KK`, status OK.
 
 Harness note: st_from_hit
 - code timer: `shl05_02_hit:563 timer0 {'LK': 24, 'HK': 24}`
-- code timer: `legion_wait:2845 timer0 {'LK': 48, 'HK': 48}`
-- code timer: `legion_move:2867 timer0 {'LK': 8, 'HK': 8}`
+- code timer: `legion_wait:2847 timer0 {'LK': 48, 'HK': 48}`
+- code timer: `legion_move:2869 timer0 {'LK': 8, 'HK': 8}`
 
 ## Strider Hiryu (05): Ragnarok `sp_ragnarok:*`
 
@@ -405,10 +405,10 @@ Harness note: far_whiff
 - code timer: `shl05_04_slash:163 timer0 {'LP': 16, 'HP': 16}`
 - code timer: `shl05_04_wait:206 timer0 {'LP': 16, 'HP': 16}`
 - code timer: `shl05_04_attack:274 timer0 {'LP': 16, 'HP': 16}`
-- code timer: `ragnarok_start:3119 timer0 {'LP': 24, 'HP': 24}`
-- code timer: `ragnarok_dash:3137 timer0 {'LP': 1, 'HP': 1}`
-- code timer: `ragnarok_catch:3192 timer0 {'LP': 12, 'HP': 12}`
-- code timer: `ragnarok_up:3223 timer0 {'LP': 192, 'HP': 192}`
+- code timer: `ragnarok_start:3134 timer0 {'LP': 24, 'HP': 24}`
+- code timer: `ragnarok_dash:3152 timer0 {'LP': 1, 'HP': 1}`
+- code timer: `ragnarok_catch:3207 timer0 {'LP': 12, 'HP': 12}`
+- code timer: `ragnarok_up:3238 timer0 {'LP': 192, 'HP': 192}`
 
 ## Strider Hiryu (05): Homing Warp (air) (LP) `sp_hwarp_air:LP`
 

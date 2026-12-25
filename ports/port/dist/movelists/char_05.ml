@@ -58,7 +58,7 @@ MOVE	SPEC	Excalibur (LK)	air 236+LK	17	9	5	KD	-1	M
 MOVE	SPEC	Excalibur (HK)	air 236+HK	17	24	23	Launch	-5	M	
 MOVE	SPEC	Vajra	214+K	32	17	-	KD	-7	M	GB,Invuln:8-13F
 MOVE	SPEC	Formation C (Bomb) (LK)	[4]6+LK	50	1	18	HKD	-44	M	Projectile,Calc:Hit/Blk
-MOVE	SPEC	Formation C (Bomb) (HK)	[4]6+HK	17	-	59	HKD	-44	C	Projectile
+MOVE	SPEC	Formation C (Bomb) (HK)	[4]6+HK	17	-	21	HKD	-44	C	Projectile
 MOVE	SPEC	Formation B (Robot) (LP)	[4]6+LP	-	-	24	-	-	M	Projectile
 MOVE	SPEC	Formation B (Robot) (HP)	[4]6+HP	-	-	24	-	-	M	Projectile
 MOVE	SPEC	Homing Warp (LP)	2,2+LP	-	-	15	-	-	M	Invuln:18-32F

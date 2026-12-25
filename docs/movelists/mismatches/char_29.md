@@ -59,9 +59,9 @@ Input `41236+LP`, status OK.
 | st | 14 | 14 |  |
 | act | 12 | 12 |  |
 | rec | 40 | 40 |  |
-| hit | KD | KD |  |
+| hit | KD | HKD |  |
 | blk | -34 | -26 | +8 |
-| vs air | KD | KD |  |
+| vs air | KD | HKD |  |
 | vs downed | OTG | OTG |  |
 
 ## Juggernaut (29): Juggernaut Punch (HP) `sp_punch:HP`
@@ -73,9 +73,9 @@ Input `41236+HP`, status OK.
 | st | 23 | 23 |  |
 | act | 9 | 9 |  |
 | rec | 62 | 62 |  |
-| hit | KD | KD |  |
+| hit | KD | HKD |  |
 | blk | -53 | -48 | +5 |
-| vs air | KD | KD |  |
+| vs air | KD | HKD |  |
 | vs downed | OTG | OTG |  |
 
 Harness note: st_from_hit,contact_cut,keep_act,keep_rec

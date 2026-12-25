@@ -114,7 +114,7 @@ Input `63214+LP`, status OK.
 | vs air | Launch | KD |  |
 
 Harness note: st_from_hit
-- code timer: `webthrow_shot:1819 cancel_timer {'LP': 16, 'HP': 16}`
+- code timer: `webthrow_shot:1820 cancel_timer {'LP': 16, 'HP': 16}`
 
 ## Spider-Man (0c): Web Throw (HP) `sp_webthrow:HP`
 
@@ -130,7 +130,7 @@ Input `63214+HP`, status OK.
 | vs air | Launch | KD |  |
 
 Harness note: unblocked
-- code timer: `webthrow_shot:1819 cancel_timer {'LP': 16, 'HP': 16}`
+- code timer: `webthrow_shot:1820 cancel_timer {'LP': 16, 'HP': 16}`
 
 ## Spider-Man (0c): Maximum Spider `sp_maximum:*`
 
@@ -145,9 +145,9 @@ Input `236+PP`, status OK.
 | blk | - | -44 |  |
 
 Harness note: st_from_hit,contact_cut,keep_act,keep_rec
-- code timer: `maximum_init:2017 timer0 {'*': 40}`
-- code timer: `maximum_dash_start:2155 timer0 {'*': 30}`
-- code timer: `maximum_dash_hit:2309 timer0 {'*': 30}`
+- code timer: `maximum_init:2018 timer0 {'*': 40}`
+- code timer: `maximum_dash_start:2156 timer0 {'*': 30}`
+- code timer: `maximum_dash_hit:2310 timer0 {'*': 30}`
 
 ## Spider-Man (0c): Crawler Assault `sp_crawler:*`
 
@@ -178,7 +178,7 @@ Input `214+PP`, status OK.
 | blk | -172 | -54 | +118 |
 | vs air | Launch | KD |  |
 | vs downed | OTG | OTG |  |
-- code timer: `hwebthrow_init:2633 timer0 {'LP': 2, 'HP': 2}`
+- code timer: `hwebthrow_init:2634 timer0 {'LP': 2, 'HP': 2}`
 
 ## Spider-Man (0c): Web Ball (air) (LP) `sp_webball_air:LP`
 
@@ -259,6 +259,6 @@ Input `air 236+PP`, status OK.
 | blk | - | -54 |  |
 
 Harness note: st_from_hit,contact_cut,keep_act,keep_rec
-- code timer: `maximum_init:2017 timer0 {'*': 40}`
-- code timer: `maximum_dash_start:2155 timer0 {'*': 30}`
-- code timer: `maximum_dash_hit:2309 timer0 {'*': 30}`
+- code timer: `maximum_init:2018 timer0 {'*': 40}`
+- code timer: `maximum_dash_start:2156 timer0 {'*': 30}`
+- code timer: `maximum_dash_hit:2310 timer0 {'*': 30}`
