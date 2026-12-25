@@ -79,7 +79,7 @@ The PC is shared: at most 3 agents at a time over all the workflows (the queue t
 - [x] felicia
 - [x] gambit
 - [x] guile
-- [ ] hayato
+- [x] hayato
 - [x] hiryu
 - [x] hulk
 - [x] iceman
