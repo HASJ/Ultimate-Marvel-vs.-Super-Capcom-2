@@ -2,15 +2,19 @@
  * depended on has changed, in every worktree (docs/superpowers/specs/2026-12-24-one-way-to-test-design.md).
  *
  *   mvc2_test [--root DIR] need [--merge]
- *   mvc2_test [--root DIR] run --needed [--merge] | --all | TEST[/PART,...] ...
+ *   mvc2_test [--root DIR] run [--again REASON] [--long REASON] --needed [--merge] | --all | TEST[/PART,...] ...
  *   mvc2_test [--root DIR] show TEST[/PART,...] ...
  *   mvc2_test [--root DIR] accept MEASUREMENT[/PART,...]
  *   mvc2_test [--root DIR] compare TEST[/PART,...] VERSION|KEY VERSION|KEY
  *   mvc2_test [--root DIR] probe [OPTION ...] JOBS | [OPTION ...] -- ARG ...
+ *   mvc2_test [--root DIR] new NAME [--reads "INPUT ..."] ["QUESTION"]
+ *   mvc2_test [--root DIR] times
+ *   mvc2_test [--root DIR] log
  *
  * need lists what does not stand for this tree, why, and how long it usually takes. run answers from the recorded
  * results and runs the rest. show prints a recorded result. accept writes the measured rows as the accepted ones. compare says
- * how two recorded results differ. DIR is the checkout; left out, it is the one around the
+ * how two recorded results differ. new starts the file of a new test, after its question. times has the usual time of every test,
+ * log every override and every stopped run. A run that is redundant or too long is refused, with the way past it. DIR is the checkout; left out, it is the one around the
  * current folder. The tests are the files of tests/registry (lib/test_registry.h).
  * probe runs the game once with the standard settings, on a job file or with the arguments after "--" (lib/test_probe.h).
  *
@@ -30,7 +34,9 @@
 #include "util.h"
 
 static const char USAGE[] = "usage: mvc2_test [--root DIR] need [--merge]\n"
-                            "       mvc2_test [--root DIR] run --needed [--merge] | --all | TEST[/PART,...] ...\n"
+                            "       mvc2_test [--root DIR] run [OPTION ...] --needed [--merge] | --all | TEST[/PART,...] ...\n"
+                            "         --again \"REASON\"   also what stands; \"flake: ...\" once, \"fixed: ...\" for a flaky part\n"
+                            "         --long \"REASON\"    also over the limit; the user reads both reasons (mvc2_test log)\n"
                             "       mvc2_test [--root DIR] show TEST[/PART,...] ...\n"
                             "       mvc2_test [--root DIR] accept MEASUREMENT[/PART,...]\n"
                             "       mvc2_test [--root DIR] compare TEST[/PART,...] VERSION|KEY VERSION|KEY\n"
@@ -40,7 +46,10 @@ static const char USAGE[] = "usage: mvc2_test [--root DIR] need [--merge]\n"
                             "         --sound            leave the sound emulation on\n"
                             "         --frames N         with --: the game ends after N frames\n"
                             "         --build DIR        the build to run, instead of ports/build-dist\n"
-                            "         --long \"REASON\"    no limit of processor time, and through the PC's queue\n";
+                            "         --long \"REASON\"    no limit of processor time, and through the PC's queue\n"
+                            "         --again \"REASON\"   although its answer stands\n"
+                            "       mvc2_test [--root DIR] new NAME [--reads \"INPUT ...\"] [\"QUESTION\"]\n"
+                            "       mvc2_test [--root DIR] times | log\n";
 
 static const char NO_ROOT[] = "no checkout (VERSION and .git): ";
 
@@ -106,13 +115,23 @@ static void on_die(const char *msg)
     exit(TEST_EXIT_NO_RESULT);
 }
 
+/* Is that no reason? What is after "flake:" or "fixed:" has to say something too. */
+static bool no_reason(const char *s)
+{
+    char *t = util_py_strip(_strnicmp(s, "flake:", 6) == 0 || _strnicmp(s, "fixed:", 6) == 0 ? s + 6 : s);
+    bool none = !*t;
+    free(t);
+    return none;
+}
+
+static const char WANTS_REASON[] = " wants the reason, for the user to read (\"flake: ...\" and \"fixed: ...\" say what)";
+
 /* probe, from the word after it on. */
 static int probe(const char *root, const StrList *args, size_t i)
 {
     TestProbeOptions o = {.root = root};
     const char **after = util_xcalloc(args->n + 1, sizeof *after);
     StrList own = {0};
-    char *reason;
     int code;
     for (size_t k = 1; k < args->n; k++) strlist_push(&own, args->v[k]);
     o.own = &own;
@@ -127,7 +146,7 @@ static int probe(const char *root, const StrList *args, size_t i)
         else if (strcmp(a, "--frames") == 0) value = &o.frames;
         else if (strcmp(a, "--build") == 0) value = &o.build;
         else if (strcmp(a, "--long") == 0) value = &o.reason;
-        else if (strcmp(a, "--again") == 0) return usage("not built yet: ", a);
+        else if (strcmp(a, "--again") == 0) value = &o.again;
         else if (a[0] == '-') return usage("unknown option ", a);
         else if (o.jobs) return usage("one job file at a time: ", a);
         else o.jobs = a;
@@ -137,9 +156,8 @@ static int probe(const char *root, const StrList *args, size_t i)
     if ((o.jobs != NULL) + (o.nargs > 0) != 1) return usage("probe wants a job file, or \"--\" and the game's arguments", "");
     if (o.frames && (o.jobs || !*o.frames || strspn(o.frames, "0123456789") != strlen(o.frames) || atoi(o.frames) <= 0))
         return usage("--frames wants a number, and goes with \"--\": ", o.frames);
-    reason = util_py_strip(o.reason ? o.reason : "-");
-    if (!*reason) return usage("--long wants the reason, for the user to read", "");
-    free(reason);
+    if (o.reason && no_reason(o.reason)) return usage("--long", WANTS_REASON);
+    if (o.again && no_reason(o.again)) return usage("--again", WANTS_REASON);
     o.args = after;
     code = test_probe_main(&o);
     strlist_free(&own);
@@ -147,9 +165,14 @@ static int probe(const char *root, const StrList *args, size_t i)
     return code;
 }
 
+static bool bare(TestCommand c)
+{
+    return c == TEST_COMMAND_NEED || c == TEST_COMMAND_TIMES || c == TEST_COMMAND_LOG;
+}
+
 int main(void)
 {
-    StrList args = arguments();
+    StrList args = arguments(), own = {0};
     const char *root = NULL, *command, **targets = util_xcalloc(args.n + 1, sizeof *targets);
     TestRunOptions o = {0};
     size_t i = 1;
@@ -166,6 +189,9 @@ int main(void)
     else if (strcmp(command, "show") == 0) o.command = TEST_COMMAND_SHOW;
     else if (strcmp(command, "accept") == 0) o.command = TEST_COMMAND_ACCEPT;
     else if (strcmp(command, "compare") == 0) o.command = TEST_COMMAND_COMPARE;
+    else if (strcmp(command, "times") == 0) o.command = TEST_COMMAND_TIMES;
+    else if (strcmp(command, "log") == 0) o.command = TEST_COMMAND_LOG;
+    else if (strcmp(command, "new") == 0) o.command = TEST_COMMAND_NEW;
     else if (strcmp(command, "probe") == 0) {
         dir = find_root(root);
         if (!dir) return usage(NO_ROOT, root ? root : "around this folder");
@@ -178,16 +204,24 @@ int main(void)
     else if (strcmp(command, "--help") == 0 || strcmp(command, "-h") == 0) return fputs(USAGE, stdout), 0;
     else return usage(*command ? "unknown command " : "which command?", command);
     for (; i < args.n; i++) {
-        const char *a = args.v[i];
-        if (strcmp(a, "--merge") == 0 && (o.command == TEST_COMMAND_NEED || o.command == TEST_COMMAND_RUN)) o.merge = true;
+        const char *a = args.v[i], **value = NULL;
+        if (strcmp(a, "--again") == 0 && o.command == TEST_COMMAND_RUN) value = &o.again;
+        else if (strcmp(a, "--long") == 0 && o.command == TEST_COMMAND_RUN) value = &o.longer;
+        else if (strcmp(a, "--reads") == 0 && o.command == TEST_COMMAND_NEW) value = &o.reads;
+        else if (strcmp(a, "--merge") == 0 && (o.command == TEST_COMMAND_NEED || o.command == TEST_COMMAND_RUN)) o.merge = true;
         else if (strcmp(a, "--needed") == 0 && o.command == TEST_COMMAND_RUN) o.needed = true;
         else if (strcmp(a, "--all") == 0 && o.command == TEST_COMMAND_RUN) o.all = true;
-        else if (strcmp(a, "--again") == 0 || strcmp(a, "--long") == 0) return usage("not built yet: ", a);
         else if (a[0] == '-') return usage("unknown option ", a);
-        else if (o.command == TEST_COMMAND_NEED) return usage("need takes no test: ", a);
+        else if (bare(o.command)) return usage("this command takes no test: ", a);
         else targets[o.ntargets++] = a;
+        if (value && (*value || ++i == args.n)) return usage(*value ? "twice: " : "nothing after ", a);
+        if (value) *value = args.v[i];
     }
-    if (o.command != TEST_COMMAND_NEED && (o.ntargets > 0) + o.needed + o.all != 1)
+    if (o.command == TEST_COMMAND_NEW && (o.ntargets < 1 || o.ntargets > 2)) return usage("new takes a name, and the question in quotes", "");
+    if (o.again && no_reason(o.again)) return usage("--again", WANTS_REASON);
+    if (o.longer && no_reason(o.longer)) return usage("--long", WANTS_REASON);
+    if (o.again && o.needed) return usage("--again goes with the names of tests: --needed runs only what does not stand", "");
+    if (!bare(o.command) && o.command != TEST_COMMAND_NEW && (o.ntargets > 0) + o.needed + o.all != 1)
         return usage(o.command != TEST_COMMAND_RUN ? "which test?" : "run which tests? --needed, --all or their names", "");
     if (o.command == TEST_COMMAND_ACCEPT && o.ntargets != 1) return usage("accept takes one measurement", "");
     if (o.command == TEST_COMMAND_COMPARE && o.ntargets != 3) return usage("compare takes a test and two versions or keys", "");
@@ -196,9 +230,12 @@ int main(void)
     if (!dir) return usage(NO_ROOT, root ? root : "around this folder");
     o.root = dir;
     o.targets = targets;
+    for (i = 1; i < args.n; i++) strlist_push(&own, args.v[i]);
+    o.own = &own;
     code = test_run_main(&o);
     free(dir);
     free(targets);
+    strlist_free(&own);
     strlist_free(&args);
     return code;
 }

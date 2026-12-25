@@ -1,7 +1,9 @@
-/* What test_run.c (what is due, the answers) and test_run_parts.c (the runs) share. */
+/* What test_run.c (what is due, the answers), test_run_parts.c (the runs), test_run_time.c (what they may take, and what the log
+ * and the usual times say) and test_run_new.c (a new test) share. */
 #ifndef MVC2TOOLS_TEST_RUN_PRIV_H
 #define MVC2TOOLS_TEST_RUN_PRIV_H
 
+#include "measure.h"
 #include "test_inputs.h"
 #include "test_registry.h"
 #include "test_run.h"
@@ -19,6 +21,9 @@ typedef struct {
     TestInputs in;
     TestRecord rec; /* ITEM_STANDS; its verdict is PASS or FAIL, also for a measurement */
     StrList diffs;  /* of a measurement: how its rows differ from the accepted ones */
+    bool repeat;    /* ITEM_DUE only because of --again: a result stands */
+    int flakes;     /* repeat: how often a suspected flake was repeated on these inputs */
+    bool flaky;     /* marked: no result of it stands */
 } Item;
 typedef VEC(Item) Items;
 
@@ -31,6 +36,9 @@ typedef struct {
     StrList commands; /* what the refusals said would help */
     const TestDef *same; /* the parts of this test have equal inputs, and these are they; NULL: not taken yet */
     TestInputs same_in;
+    const char *again, *longer; /* the reasons of --again and --long, or NULL */
+    bool flake, fixed;          /* the reason of --again begins with "flake:", with "fixed:" */
+    char asked[32];             /* when it was asked (UTC): a result from after that is the answer to --again too */
 } Run;
 
 /* Works out the item's state from the tree, the builds and the store as they are. */
@@ -51,5 +59,27 @@ char *test_run_names(Item *const *l, size_t n); /* "test/part", or "test, N part
 /* Runs the n parts of one test that were due when they were looked at: side by side, or all by one command, as the test says.
  * The worst exit code. */
 int test_run_parts(Run *r, Item **l, size_t n);
+
+/* ---- test_run_time.c ---- */
+
+/* The time of some parts of one test, run as they run: side by side, and none faster than its slowest part. */
+typedef struct {
+    double clock, need; /* seconds (TestUsual) */
+    double cpu;         /* the processor time of all of them; below 0 when some have none on record */
+    size_t untimed;     /* those that never ran; fill: they count as the middle of the test's others */
+    bool known;         /* any time at all */
+} Estimate;
+Estimate test_run_estimate(Run *r, Item *const *l, size_t n, bool fill);
+/* A normal run differs from the last by some of its time, so only what is a quarter over the limit is over it. */
+bool test_run_too_long(const TestDef *t, const Estimate *e);
+void test_run_refuse_time(Run *r, Item *const *l, size_t n, const Estimate *e); /* says why, where the time goes, and the ways on */
+char *test_run_what(Item *const *l, size_t n); /* "test/x,y" or "test, 12 parts", for the log; malloc'ed */
+char *test_run_target(Item *const *l, size_t n); /* the same as mvc2_test takes it: the test alone when the parts are many; malloc'ed */
+int test_run_times(Run *r);
+int test_run_log(Run *r);
+
+/* ---- test_run_new.c ---- */
+
+int test_run_new(Run *r, const TestRunOptions *o);
 
 #endif

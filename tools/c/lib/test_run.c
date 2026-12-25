@@ -15,6 +15,9 @@
 #include "test_store.h"
 
 #define N(a) (sizeof(a) / sizeof((a)[0]))
+#define QUEUE_FROM_S 10 /* a run that takes this long goes through the PC's queue */
+#define QUEUED (-1)
+#define ASKED "UMVSC2_TEST_ASKED" /* test_run_asked, for the queue's slot */
 #define TAIL_LINES 15 /* of the output, shown when a run did not pass */
 #define say test_run_say
 #define complain test_run_complain
@@ -105,6 +108,8 @@ void test_run_look_end(Item *it)
     strlist_free(&it->diffs);
     free(it->why);
     it->why = NULL;
+    it->repeat = it->flaky = false;
+    it->flakes = 0;
     test_inputs_free(&it->in);
     test_record_free(&it->rec);
 }
@@ -192,6 +197,30 @@ char *test_run_names(Item *const *l, size_t n)
     return n == 1 ? util_xstrdup(l[0]->label) : test_files_format("%s, %zu parts", l[0]->t->name, n);
 }
 
+/* A part that stands, where that is not the answer: it is marked flaky, or asked for again. */
+static void look_twice(Run *r, Item *it)
+{
+    TestMark m;
+    it->flaky = test_store_mark(r->store, it->t->name, it->part, &m);
+    if (it->flaky && (it->state == ITEM_STANDS || it->state == ITEM_DUE)) {
+        char *when = *m.since ? test_run_moment(m.since) : util_xstrdup("at some time");
+        free(it->why);
+        it->why = test_files_format("marked flaky %s: %s", when, m.what);
+        free(when);
+        test_record_free(&it->rec);
+        strlist_free(&it->diffs);
+        it->state = ITEM_DUE;
+    } else if (it->state == ITEM_STANDS && r->again && strcmp(it->rec.ended, r->asked) < 0) {
+        it->flakes = it->rec.flakes;
+        it->repeat = true;
+        it->why = test_files_format("asked for again: %s", r->again);
+        test_record_free(&it->rec);
+        strlist_free(&it->diffs);
+        it->state = ITEM_DUE;
+    }
+    test_mark_free(&m);
+}
+
 void test_run_look(Run *r, Item *it)
 {
     const char *test = it->t->name;
@@ -238,6 +267,7 @@ void test_run_look(Run *r, Item *it)
             it->why = util_xstrdup("no result yet");
         }
     }
+    look_twice(r, it);
 }
 
 static void add_item(Items *l, const TestDef *t, const char *part)
@@ -314,29 +344,6 @@ static char *expected(double seconds, size_t untimed, size_t n)
     return out;
 }
 
-/* The time of some parts of one test, as they run: side by side, and none faster than its slowest part. */
-typedef struct {
-    double sum, longest;
-    size_t untimed, n;
-} Times;
-
-static void add_time(Times *t, double s)
-{
-    t->n++;
-    if (s < 0) {
-        t->untimed++;
-        return;
-    }
-    t->sum += s;
-    if (s > t->longest) t->longest = s;
-}
-
-static double time_of(const Times *t, const TestDef *def)
-{
-    double s = t->sum / def->jobs;
-    return s > t->longest ? s : t->longest;
-}
-
 /* The first line of a reason, which is what a list shows. */
 static size_t first_line(const char *why)
 {
@@ -376,7 +383,7 @@ static int need(Run *r, bool merge)
     VEC(Item *) due = {0};
     size_t stand = 0, untimed = 0, later = 0, later_untimed = 0, width = 0, unknown = 0;
     double seconds = 0, later_seconds = 0;
-    StrList failed = {0};
+    StrList failed = {0}, flaky = {0}, over = {0};
     char *time;
     for (size_t i = 0; i < r->ndefs; i++)
         if (r->defs[i].when != TEST_WHEN_RELEASE) add_test(&l, &r->defs[i]);
@@ -384,7 +391,8 @@ static int need(Run *r, bool merge)
     for (size_t i = 0; i < l.n;) { /* a test at a time */
         const TestDef *t = l.v[i].t;
         bool now = merge || t->when == TEST_WHEN_CHANGE;
-        Times all = {0};
+        VEC(Item *) all = {0};
+        Estimate e;
         size_t from = due.n;
         for (; i < l.n && l.v[i].t == t; i++) {
             Item *it = &l.v[i];
@@ -393,25 +401,30 @@ static int need(Run *r, bool merge)
                 if (it->rec.verdict == TEST_FAIL) strlist_push(&failed, it->label);
                 continue;
             }
-            add_time(&all, test_store_seconds(r->store, t->name, it->part));
+            VEC_PUSH(&all, it);
+            if (it->flaky) strlist_push(&flaky, it->label);
             if (now) VEC_PUSH(&due, it);
             if (now && it->state == ITEM_UNKNOWN) unknown++;
         }
+        e = test_run_estimate(r, all.v, all.n, false);
         if (!now) {
             later += all.n;
-            later_untimed += all.untimed;
-            later_seconds += time_of(&all, t);
+            later_untimed += e.untimed;
+            later_seconds += e.clock;
+            VEC_FREE(&all);
             continue;
         }
-        untimed += all.untimed;
-        seconds += time_of(&all, t);
+        VEC_FREE(&all);
+        untimed += e.untimed;
+        seconds += e.clock;
+        e = test_run_estimate(r, due.v + from, due.n - from, true);
+        if (test_run_too_long(t, &e)) strlist_push(&over, t->name);
         while (from < due.n) {
             size_t n = alike_from(due.v + from, due.n - from);
-            Times some = {0};
+            Estimate some = test_run_estimate(r, due.v + from, n, false);
             Line line = {.name = test_run_names(due.v + from, n)};
-            for (size_t k = 0; k < n; k++) add_time(&some, test_store_seconds(r->store, t->name, due.v[from + k]->part));
             line.why = util_xstrndup(due.v[from]->why, first_line(due.v[from]->why));
-            line.time = expected(time_of(&some, t), some.untimed, n);
+            line.time = expected(some.clock, some.untimed, n);
             if (strlen(line.name) > width) width = strlen(line.name);
             VEC_PUSH(&lines, line);
             from += n;
@@ -446,9 +459,16 @@ static int need(Run *r, bool merge)
             say("Before a merge: %zu more part%s, %s (need --merge)", later, later == 1 ? "" : "s", time);
             free(time);
         }
+        for (size_t i = 0; i < flaky.n; i++)
+            say("%s is flaky, and no result of it stands. Once it is repaired, twice:  mvc2_test run %s --again \"fixed: <what>\"",
+                flaky.v[i], flaky.v[i]);
+        for (size_t i = 0; i < over.n; i++)
+            say("%s is over its limit with all of these parts: run will ask for a part of it, or for --long \"<reason>\"", over.v[i]);
     }
     say_commands(r);
     strlist_free(&failed);
+    strlist_free(&flaky);
+    strlist_free(&over);
     VEC_FREE(&due);
     free_items(&l);
     return unknown ? complain(TEST_EXIT_NO_RESULT, "some inputs could not be told, so whether those parts stand is not known")
@@ -520,16 +540,145 @@ static int say_stands(const Items *l, const TestDef *t)
             if (l->v[i].t == t && l->v[i].state == ITEM_STANDS) test_run_say_diffs(&l->v[i]);
         say_when(l, t);
         say("  %s: mvc2_test show %s", t->kind == TEST_KIND_MEASUREMENT ? "Rows" : "The record", t->name);
-        if (n == asked) say("Nothing was run. To run it anyway: --again \"<reason>\"");
+        if (n == asked) {
+            say("Nothing was run. To run it anyway: --again \"<reason>\"");
+            say("  \"To be sure\", \"final check\" and \"review\" are no reasons: the same code gives the same answer (docs/TESTING.md).");
+        }
     }
     sb_free(&failed);
     return passed < n ? TEST_EXIT_FAILED : TEST_EXIT_PASS;
 }
 
-static int run(Run *r, const TestRunOptions *o)
+typedef VEC(Item *) Few; /* parts of one test */
+
+/* One test of a run: the parts to start, and those that are answered with a refusal. */
+typedef struct {
+    const TestDef *t;
+    Few due, not;     /* not: the build lacks a change, or an input cannot be told */
+    Few twice;        /* a suspected flake that was repeated already */
+    Estimate e;       /* of due */
+    bool over;        /* its limit, and no reason was given */
+} Group;
+typedef VEC(Group) Groups;
+
+static Groups groups_of(Run *r, Items *l)
+{
+    Groups out = {0};
+    for (size_t i = 0; i < l->n;) {
+        Group g = {.t = l->v[i].t};
+        for (; i < l->n && l->v[i].t == g.t; i++) {
+            Item *it = &l->v[i];
+            if (it->state == ITEM_STANDS) continue;
+            if (it->state != ITEM_DUE) VEC_PUSH(&g.not, it);
+            else if (r->flake && it->repeat && it->flakes) VEC_PUSH(&g.twice, it);
+            else VEC_PUSH(&g.due, it);
+        }
+        g.e = test_run_estimate(r, g.due.v, g.due.n, true);
+        g.over = !r->longer && test_run_too_long(g.t, &g.e);
+        VEC_PUSH(&out, g);
+    }
+    return out;
+}
+
+static void free_groups(Groups *l)
+{
+    for (size_t i = 0; i < l->n; i++) {
+        VEC_FREE(&l->v[i].due);
+        VEC_FREE(&l->v[i].not);
+        VEC_FREE(&l->v[i].twice);
+    }
+    VEC_FREE(l);
+}
+
+/* Does this run go through the queue? Then it is told, and alone says whether it has the PC to itself. */
+static bool wants_queue(Run *r, const Groups *l, bool *alone)
+{
+    char *queue, *time;
+    double seconds = 0;
+    bool unknown = false, any = false;
+    *alone = false;
+    for (size_t i = 0; i < l->n; i++) {
+        const Group *g = &l->v[i];
+        if (!g->due.n || g->over) continue;
+        any = true;
+        seconds += g->e.clock;
+        unknown |= !g->e.known;
+        *alone |= g->t->alone;
+    }
+    if (!any || (!unknown && seconds < QUEUE_FROM_S)) return false;
+    queue = test_run_queue(r->store);
+    if (!queue) return false;
+    free(queue);
+    time = test_run_duration(seconds);
+    if (unknown) say("Through the PC's queue, as it is not known yet how long this takes. Waiting for its turn.");
+    else say("Through the PC's queue, as this takes about %s. Waiting for its turn.", time);
+    free(time);
+    return true;
+}
+
+static void say_twice(const Few *l)
+{
+    char *names = test_run_target(l->v, l->n);
+    say("REFUSED %s: it was repeated for a suspected flake already, on the same inputs, and gave the same answer twice.", names);
+    say("  Take that answer:  mvc2_test show %s", names);
+    free(names);
+}
+
+/* Runs the parts of a test that are due. With no time known one part goes first, and the rest is judged by it. */
+static int run_group(Run *r, Group *g)
+{
+    Few l = g->due;
+    int worst = TEST_EXIT_PASS, code;
+    while (!r->longer && l.n > 1 && !g->e.known) {
+        code = test_run_parts(r, l.v, 1);
+        if (code > worst) worst = code;
+        l.v++, l.n--;
+        g->e = test_run_estimate(r, l.v, l.n, true);
+        if (test_run_too_long(g->t, &g->e)) {
+            test_run_refuse_time(r, l.v, l.n, &g->e);
+            return worst > TEST_EXIT_REFUSED ? worst : TEST_EXIT_REFUSED;
+        }
+    }
+    code = test_run_parts(r, l.v, l.n);
+    return code > worst ? code : worst;
+}
+
+/* The same with a line in the log for each reason that it needed. */
+static int run_logged(Run *r, Group *g)
+{
+    TestOverride *again = NULL, *longer = NULL;
+    const char *root = test_tree_root(r->tree);
+    char *what, *err = NULL;
+    Few on = {0};
+    double t0 = np_time();
+    int code = TEST_EXIT_NO_RESULT;
+    for (size_t i = 0; i < g->due.n; i++)
+        if (g->due.v[i]->repeat || (r->again && g->due.v[i]->flaky)) VEC_PUSH(&on, g->due.v[i]);
+    if (on.n) {
+        what = test_run_what(on.v, on.n);
+        again = test_store_override(r->store, root, what, "again", r->again, &err);
+        free(what);
+    }
+    if (!err && r->longer) {
+        what = test_run_what(g->due.v, g->due.n);
+        longer = test_store_override(r->store, root, what, "long", r->longer, &err);
+        free(what);
+    }
+    if (err) say("COULD NOT RUN %s: %s", g->t->name, err);
+    else code = run_group(r, g);
+    test_store_override_end(r->store, again, np_time() - t0);
+    test_store_override_end(r->store, longer, np_time() - t0);
+    VEC_FREE(&on);
+    free(err);
+    return code;
+}
+
+/* The code, or QUEUED when the queue is to do it all: nothing was answered then. */
+static int run(Run *r, const TestRunOptions *o, bool *alone)
 {
     Items l = {0};
-    int worst = TEST_EXIT_PASS;
+    Groups groups;
+    int worst = TEST_EXIT_PASS, code;
     bool named = o->ntargets > 0;
     for (size_t i = 0; i < o->ntargets; i++)
         if (!add_target(r, &l, o->targets[i])) {
@@ -540,11 +689,14 @@ static int run(Run *r, const TestRunOptions *o)
         if (o->all || (o->needed && (r->defs[i].when == TEST_WHEN_CHANGE || (o->merge && r->defs[i].when == TEST_WHEN_MERGE))))
             add_test(&l, &r->defs[i]);
     for (size_t i = 0; i < l.n; i++) test_run_look(r, &l.v[i]);
-    for (size_t i = 0; i < l.n; i++) {
-        bool first = i == 0 || l.v[i].t != l.v[i - 1].t;
-        int code = TEST_EXIT_PASS;
-        if (first && named) code = say_stands(&l, l.v[i].t);
-        else if (l.v[i].state == ITEM_STANDS) code = test_run_code(&l.v[i].rec);
+    groups = groups_of(r, &l);
+    if (wants_queue(r, &groups, alone)) {
+        free_groups(&groups);
+        free_items(&l);
+        return QUEUED;
+    }
+    for (size_t i = 0; i < groups.n && named; i++) {
+        code = say_stands(&l, groups.v[i].t);
         if (code > worst) worst = code;
     }
     if (!named) { /* a list of its own: only what failed is worth a line */
@@ -552,35 +704,34 @@ static int run(Run *r, const TestRunOptions *o)
         for (size_t i = 0; i < l.n; i++) {
             if (l.v[i].state != ITEM_STANDS) continue;
             stand++;
-            if (test_run_code(&l.v[i].rec)) say("STANDS: %s FAILED, and nothing it read has changed.", l.v[i].label);
+            code = test_run_code(&l.v[i].rec);
+            if (code) say("STANDS: %s FAILED, and nothing it read has changed.", l.v[i].label);
+            if (code > worst) worst = code;
         }
         say("%zu of %zu parts stand.", stand, l.n);
     }
-    for (size_t i = 0; i < l.n;) { /* a test at a time */
-        const TestDef *t = l.v[i].t;
-        VEC(Item *) due = {0}, not = {0};
-        int code;
-        for (; i < l.n && l.v[i].t == t; i++) {
-            if (l.v[i].state == ITEM_STANDS) continue;
-            if (l.v[i].state == ITEM_DUE) VEC_PUSH(&due, &l.v[i]);
-            else VEC_PUSH(&not, &l.v[i]);
-        }
-        for (size_t k = 0, n; k < not.n; k += n) {
+    for (size_t i = 0; i < groups.n; i++) {
+        Group *g = &groups.v[i];
+        for (size_t k = 0, n; k < g->not.n; k += n) {
+            Item **not = g->not.v + k;
             char *names;
-            n = alike_from(not.v + k, not.n - k);
-            names = test_run_names(not.v + k, n);
-            code = not.v[k]->state == ITEM_UNKNOWN ? TEST_EXIT_NO_RESULT : TEST_EXIT_REFUSED;
+            n = alike_from(not, g->not.n - k);
+            names = test_run_names(not, n);
+            code = not[0]->state == ITEM_UNKNOWN ? TEST_EXIT_NO_RESULT : TEST_EXIT_REFUSED;
             say("%s %s: %.*s", code == TEST_EXIT_REFUSED ? "REFUSED" : "COULD NOT RUN", names,
-                (int)(n > 1 ? first_line(not.v[k]->why) : strlen(not.v[k]->why)), not.v[k]->why);
+                (int)(n > 1 ? first_line(not[0]->why) : strlen(not[0]->why)), not[0]->why);
             if (code > worst) worst = code;
             free(names);
         }
-        code = due.n ? test_run_parts(r, due.v, due.n) : TEST_EXIT_PASS;
+        if (g->twice.n) say_twice(&g->twice);
+        if (g->over) test_run_refuse_time(r, g->due.v, g->due.n, &g->e);
+        code = g->twice.n || g->over ? TEST_EXIT_REFUSED : TEST_EXIT_PASS;
         if (code > worst) worst = code;
-        VEC_FREE(&due);
-        VEC_FREE(&not);
+        code = g->due.n && !g->over ? run_logged(r, g) : TEST_EXIT_PASS;
+        if (code > worst) worst = code;
     }
     say_commands(r);
+    free_groups(&groups);
     free_items(&l);
     return worst;
 }
@@ -757,7 +908,24 @@ static void pass_on(void *ctx, int stream, const char *data, size_t len)
     fflush(f);
 }
 
-int test_run_queued(const char *queue, const StrList *args, bool alone, char **err)
+void test_run_asked(char out[32])
+{
+    char *asked = test_files_env(ASKED), *slot = test_files_env("HEAVY_SLOT");
+    test_run_utc(out);
+    if (asked && slot && strlen(asked) == strlen(out)) snprintf(out, 32, "%s", asked);
+    SetEnvironmentVariableA(ASKED, NULL);
+    free(asked);
+    free(slot);
+}
+
+char *test_run_queue(const TestStore *s)
+{
+    char *slot = test_files_env("HEAVY_SLOT"), *queue = slot ? NULL : test_store_setting(s, "queue");
+    free(slot);
+    return queue;
+}
+
+int test_run_queued(const char *queue, const StrList *args, bool alone, const char *asked, char **err)
 {
     StrList words = test_registry_words(queue);
     ProcOptions opt = {.kill_tree_on_close = true, .on_output = pass_on};
@@ -771,6 +939,8 @@ int test_run_queued(const char *queue, const StrList *args, bool alone, char **e
     strlist_push(&words, me);
     for (size_t i = 0; i < args->n; i++) strlist_push(&words, args->v[i]);
     fflush(stdout);
+    /* not an argument: a queue may know a command that was killed and given again by its words */
+    SetEnvironmentVariableA(ASKED, asked);
     if (!proc_run((const char *const *)words.v, words.n, &opt, &res, &why, NULL)) {
         *err = test_files_format("the queue (%s) could not be started: %s", queue, why ? why : "?");
     } else {
@@ -789,9 +959,13 @@ int test_run_queued(const char *queue, const StrList *args, bool alone, char **e
 
 int test_run_main(const TestRunOptions *o)
 {
-    Run r = {0};
-    char *err = NULL, *path = test_files_join(o->root, "VERSION");
+    Run r = {.again = o->again, .longer = o->longer};
+    char *err = NULL, *path = test_files_join(o->root, "VERSION"), *queue = NULL;
     int code;
+    bool alone = false;
+    r.flake = o->again && _strnicmp(o->again, "flake:", 6) == 0;
+    r.fixed = o->again && _strnicmp(o->again, "fixed:", 6) == 0;
+    test_run_asked(r.asked);
     /* what it starts inherits this: the user's own programs come first */
     SetPriorityClass(GetCurrentProcess(), BELOW_NORMAL_PRIORITY_CLASS);
     /* and a program that crashes opens no window of Windows, which would take the focus */
@@ -809,10 +983,17 @@ int test_run_main(const TestRunOptions *o)
         free(memory);
         switch (o->command) {
         case TEST_COMMAND_NEED: code = need(&r, o->merge); break;
-        case TEST_COMMAND_RUN: code = run(&r, o); break;
+        case TEST_COMMAND_RUN: code = run(&r, o, &alone); break;
         case TEST_COMMAND_SHOW: code = show(&r, o); break;
         case TEST_COMMAND_ACCEPT: code = accept_rows(&r, o); break;
+        case TEST_COMMAND_TIMES: code = test_run_times(&r); break;
+        case TEST_COMMAND_LOG: code = test_run_log(&r); break;
+        case TEST_COMMAND_NEW: code = test_run_new(&r, o); break;
         default: code = compare(&r, o); break;
+        }
+        if (code == QUEUED) {
+            queue = test_run_queue(r.store);
+            if (!queue) code = complain(TEST_EXIT_NO_RESULT, "the queue is gone from settings.txt: try again");
         }
     }
     test_tree_close(r.tree);
@@ -821,6 +1002,11 @@ int test_run_main(const TestRunOptions *o)
     test_inputs_free(&r.same_in);
     strlist_free(&r.commands);
     free(r.version);
+    if (queue) { /* nothing is held while it waits, and the same command looks at everything again in its slot */
+        code = test_run_queued(queue, o->own, alone, r.asked, &err);
+        if (err) complain(code, err);
+    }
+    free(queue);
     free(err);
     return code;
 }

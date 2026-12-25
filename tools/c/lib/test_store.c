@@ -140,6 +140,11 @@ static char *report_text(const TestRecord *r)
               r->ended, r->seconds, r->version);
     sb_printf(&sb, "worktree: %s\ncommand: %s\nprograms: %s\noutput: output.txt, and what the run wrote in files/\n", r->worktree,
               r->command, r->programs);
+    /* an older mvc2_test, in another worktree, does not know these lines and must still read the rest: they come last */
+    if (r->cpu >= 0) sb_printf(&sb, "processor time (s): %.3f\n", r->cpu);
+    if (r->flakes) sb_printf(&sb, "repeats for a suspected flake: %d\n", r->flakes);
+    for (size_t i = 0; i < r->nearlier; i++)
+        sb_printf(&sb, "earlier run (UTC): %s %.3f %.3f\n", r->earlier[i].ended, r->earlier[i].seconds, r->earlier[i].cpu);
     return sb_take(&sb);
 }
 
@@ -155,6 +160,26 @@ static char *field(const char **p, const char *word)
         return util_xstrndup(s + n + 2, (size_t)(end - s) - n - 2);
     }
     return NULL;
+}
+
+/* What a report may say after its last fixed line; one of an older mvc2_test says none of it. */
+static void read_counts(TestRecord *out, const char *p)
+{
+    char *s = field(&p, "processor time (s)");
+    out->cpu = s ? strtod(s, NULL) : -1;
+    free(s);
+    s = field(&p, "repeats for a suspected flake");
+    if (s) out->flakes = atoi(s);
+    free(s);
+    while (out->nearlier < N(out->earlier) && (s = field(&p, "earlier run (UTC)")) != NULL) {
+        TestTime *t = &out->earlier[out->nearlier];
+        char day[11], hour[13];
+        if (sscanf(s, "%10s %12s %lf %lf", day, hour, &t->seconds, &t->cpu) == 4 && strlen(day) == 10 && strlen(hour) == 12) {
+            snprintf(t->ended, sizeof t->ended, "%s %s", day, hour);
+            out->nearlier++;
+        }
+        free(s);
+    }
 }
 
 /* The report in a record's folder, without the inputs. False when it is not one of this test, part and key. */
@@ -187,6 +212,7 @@ static bool read_report(const char *folder, const char *test, const char *part, 
         snprintf(out->started, sizeof out->started, "%s", start);
         snprintf(out->ended, sizeof out->ended, "%s", end);
         ok = (out->code == 0 || out->verdict == TEST_FAIL) && strlen(key) == 64;
+        read_counts(out, p);
     }
     if (!ok) test_record_free(out);
     free(path);
@@ -288,19 +314,63 @@ bool test_store_named(TestStore *s, const char *test, const char *part, const ch
     return ok;
 }
 
-double test_store_seconds(TestStore *s, const char *test, const char *part)
+static double middle(double *v, size_t n)
+{
+    for (size_t i = 1; i < n; i++) {
+        double x = v[i];
+        size_t k = i;
+        for (; k && v[k - 1] > x; k--) v[k] = v[k - 1];
+        v[k] = x;
+    }
+    return !n ? -1 : n % 2 ? v[n / 2] : (v[n / 2 - 1] + v[n / 2]) / 2;
+}
+
+static int latest_first(const void *a, const void *b)
+{
+    return strcmp(((const TestTime *)b)->ended, ((const TestTime *)a)->ended);
+}
+
+static void add_run(TestTime *t, const char *ended, double seconds, double cpu)
+{
+    snprintf(t->ended, sizeof t->ended, "%s", ended);
+    t->seconds = seconds;
+    t->cpu = cpu;
+}
+
+bool test_store_usual(TestStore *s, const char *test, const char *part, TestUsual *out)
 {
     Records all = records_of(s, test, part);
-    double t[3] = {0}, out = -1;
-    size_t n = all.n < 3 ? all.n : 3;
-    for (size_t i = 0; i < n; i++) {
-        size_t k = i;
-        for (; k && t[k - 1] > all.v[i].seconds; k--) t[k] = t[k - 1];
-        t[k] = all.v[i].seconds;
+    TestTime *runs = util_xcalloc(all.n * TEST_STORE_RUNS + 1, sizeof *runs);
+    double clock[TEST_STORE_RUNS], cpu[TEST_STORE_RUNS], need[TEST_STORE_RUNS];
+    size_t n = 0, known = 0, k;
+    for (size_t i = 0; i < all.n; i++) {
+        const TestRecord *r = &all.v[i];
+        add_run(&runs[n++], r->ended, r->seconds, r->cpu);
+        for (k = 0; k < r->nearlier; k++) runs[n++] = r->earlier[k];
     }
-    if (n) out = n == 2 ? (t[0] + t[1]) / 2 : t[n / 2];
+    if (n) qsort(runs, n, sizeof *runs, latest_first);
+    if (n > TEST_STORE_RUNS) n = TEST_STORE_RUNS;
+    for (size_t i = 0; i < n; i++) {
+        double least = runs[i].seconds / 3;
+        clock[i] = need[i] = runs[i].seconds;
+        if (runs[i].cpu < 0) continue;
+        cpu[known++] = runs[i].cpu;
+        if (runs[i].cpu < need[i]) need[i] = runs[i].cpu < least ? least : runs[i].cpu;
+    }
+    out->clock = middle(clock, n);
+    out->need = middle(need, n);
+    out->cpu = middle(cpu, known);
+    free(runs);
     free_records(&all);
-    return out;
+    return n > 0;
+}
+
+void test_record_follow(TestRecord *rec, const TestRecord *there)
+{
+    rec->flakes += there->flakes;
+    add_run(&rec->earlier[0], there->ended, there->seconds, there->cpu);
+    rec->nearlier = 1;
+    for (size_t i = 0; i < there->nearlier && rec->nearlier < N(rec->earlier); i++) rec->earlier[rec->nearlier++] = there->earlier[i];
 }
 
 /* ---- locks ---- */
@@ -466,23 +536,19 @@ bool test_store_put(TestStore *s, const TestRecord *r, TestWork *w, char **err)
     char *report_path = test_files_join(w->folder, "report.md"), *inputs_path = test_files_join(w->folder, "inputs.txt");
     TestRecord there;
     bool ok = false;
-    if (read_record(to, r->test, r->part, r->key, &there)) {
-        test_record_free(&there);
+    if (test_files_mkdirs(dir) && test_files_write(inputs_path, inputs, strlen(inputs)) &&
+        test_files_write(report_path, report, strlen(report)) && read_record(w->folder, r->test, r->part, r->key, &there)) {
+        test_record_free(&there); /* only what will be read back */
         ok = true;
-    } else if (test_files_mkdirs(dir) && test_files_write(inputs_path, inputs, strlen(inputs)) &&
-               test_files_write(report_path, report, strlen(report)) &&
-               read_record(w->folder, r->test, r->part, r->key, &there)) { /* only what will be read back */
-        test_record_free(&there);
-        if (test_files_state(to) != TEST_FILES_NONE) { /* a damaged one: out of the way */
+        if (test_files_state(to) != TEST_FILES_NONE) { /* the one before, or a damaged one: out of the way */
             char *tmp = test_files_join(s->folder, ".tmp"), *away = new_name(tmp);
-            if (move_folder(to, away)) np_rmtree(away);
+            ok = move_folder(to, away);
+            if (ok && !(ok = move_folder(w->folder, to))) move_folder(away, to);
+            else if (ok) np_rmtree(away);
             free(tmp);
             free(away);
-        }
-        ok = move_folder(w->folder, to);
-        if (!ok && read_record(to, r->test, r->part, r->key, &there)) {
-            test_record_free(&there);
-            ok = true;
+        } else {
+            ok = move_folder(w->folder, to);
         }
     }
     if (!ok) *err = test_files_format("the result cannot be put into %s", dir);

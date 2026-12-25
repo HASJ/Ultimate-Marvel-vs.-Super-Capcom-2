@@ -21,6 +21,7 @@ typedef struct {
     size_t nargs;
     const char *teams;          /* "P1a,P1b/P2a,P2b,P2c"; NULL: the standard ones */
     const char *reason;         /* of --long: no limit of processor time, and through the queue; NULL: none */
+    const char *again;          /* run it although an answer stands: the reason; NULL: none */
     const char *frames;         /* with args: MVC2_FRAMES; NULL: until the game ends */
     bool trace, sound;
     const StrList *own;         /* mvc2_test's own arguments, for the queue */

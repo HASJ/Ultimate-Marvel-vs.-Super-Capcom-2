@@ -8,6 +8,7 @@
 #include "build_inputs.h"
 #include "game_run.h"
 #include "measure.h"
+#include "netplay_test.h"
 #include "sha256.h"
 #include "test_files.h"
 #include "test_inputs.h"
@@ -35,6 +36,7 @@ typedef struct {
     StrList args;      /* the game's arguments */
     char *command;     /* the run in one line, for the record */
     unsigned long limit_ms;
+    char asked[32]; /* test_run_asked */
 } Probe;
 
 /* ---- what is asked ---- */
@@ -282,6 +284,7 @@ static int say_again(const Probe *p, const TestRecord *rec)
         free(path);
     }
     test_run_say("STANDS: this probe ran %s on %s, and the build, the jobs and the settings are the same. Nothing was run.", when, rec->version);
+    test_run_say("  To run it anyway: --again \"<reason>\"");
     if (rec->code) test_run_say("  The game ended with %d.", rec->code);
     say_kept(rec->folder);
     free(when);
@@ -351,6 +354,8 @@ static int run_game(Probe *p, const TestInputs *in, const char *version)
     if (!why && r.stopped) {
         say_output(r.output);
         say_stopped(p, &r);
+        if (!test_store_log(p->store, p->o->root, TEST_PROBE, "stopped", r.note, (double)r.wall_ms / 1000))
+            test_run_say("  The log %s/overrides.txt cannot be written.", test_store_folder(p->store));
         goto done;
     }
     if (!why && p->jobs) {
@@ -383,6 +388,7 @@ static int run_game(Probe *p, const TestInputs *in, const char *version)
         rec.code = r.code;
         rec.verdict = r.code == 0 ? TEST_PASS : TEST_FAIL;
         rec.seconds = (double)r.wall_ms / 1000;
+        rec.cpu = (double)r.cpu_ms / 1000;
         memcpy(rec.key, in->key, sizeof rec.key);
         memcpy(rec.programs, in->programs, sizeof rec.programs);
         rec.inputs = after.v;
@@ -390,7 +396,7 @@ static int run_game(Probe *p, const TestInputs *in, const char *version)
         after.v = NULL;
         after.n = 0;
         if (!test_files_write(path, r.output, r.output_len)) why = util_xstrdup("its output could not be kept");
-        else test_store_put(p->store, &rec, &work, &why);
+        else if (test_store_put(p->store, &rec, &work, &why) && p->o->trace) test_store_tidy(p->store, TEST_PROBE, PART, true);
         free(path);
     }
     if (why) {
@@ -422,30 +428,56 @@ static void say_waiting(void *ctx)
     test_run_say("The same probe is under way; waiting for its answer.");
 }
 
+/* A run, with a line in the log for each reason that it needed. */
+static int run_logged(Probe *p, const TestInputs *in, const char *version, bool stands)
+{
+    TestOverride *again = NULL, *longer = NULL;
+    char *err = NULL;
+    double t0 = np_time();
+    int code = TEST_EXIT_NO_RESULT;
+    if (stands && p->o->again) again = test_store_override(p->store, p->o->root, TEST_PROBE, "again", p->o->again, &err);
+    if (!err && p->o->reason) longer = test_store_override(p->store, p->o->root, TEST_PROBE, "long", p->o->reason, &err);
+    if (err) test_run_say("COULD NOT RUN %s: %s", TEST_PROBE, err);
+    else code = run_game(p, in, version);
+    test_store_override_end(p->store, again, np_time() - t0);
+    test_store_override_end(p->store, longer, np_time() - t0);
+    free(err);
+    return code;
+}
+
+/* The answer on record, when it still is one: not one from before --again, nor one whose trace is gone and asked for. stands: there
+ * is one, whatever it is worth. */
+static bool find_answer(Probe *p, const char *key, TestRecord *rec, bool *stands)
+{
+    bool ok = *stands = test_store_find(p->store, TEST_PROBE, PART, key, rec);
+    if (ok && ((p->o->again && strcmp(rec->ended, p->asked) < 0) || (p->o->trace && test_store_trace_gone(rec->folder)))) {
+        test_record_free(rec);
+        ok = false;
+    }
+    return ok;
+}
+
 /* The recorded answer, a turn in the queue, or a run. */
 static int answer(Probe *p, const char *version)
 {
-    char *queue = p->o->reason ? test_store_setting(p->store, "queue") : NULL, *slot = test_files_env("HEAVY_SLOT"), *err = NULL;
+    char *queue = p->o->reason ? test_run_queue(p->store) : NULL, *err = NULL;
     TestInputs in = {0};
     int code = -1;
-    if (slot) {
-        free(queue);
-        queue = NULL;
-    }
+    bool stands = false;
     while (code < 0) {
         TestRecord rec;
         TestLock *lock = NULL;
         char key[65];
         free_inputs(&in);
         if (p->patch && !take_inputs(p, &in, &err)) break;
-        if (p->patch && test_store_find(p->store, TEST_PROBE, PART, in.key, &rec)) {
+        if (p->patch && find_answer(p, in.key, &rec, &stands)) {
             code = say_again(p, &rec);
             test_record_free(&rec);
         } else if (queue) {
-            code = test_run_queued(queue, p->o->own, false, &err);
+            code = test_run_queued(queue, p->o->own, false, p->asked, &err);
             break;
         } else if (!p->patch) {
-            code = run_game(p, NULL, version);
+            code = run_logged(p, NULL, version, false);
         } else {
             memcpy(key, in.key, sizeof key);
             lock = test_store_lock(p->store, TEST_PROBE, PART, key, say_waiting, NULL, &err);
@@ -454,11 +486,13 @@ static int answer(Probe *p, const char *version)
             test_tree_refresh(p->tree, false);
             if (!take_inputs(p, &in, &err)) {
                 code = TEST_EXIT_NO_RESULT;
-            } else if (strcmp(key, in.key) == 0 && !test_store_find(p->store, TEST_PROBE, PART, key, &rec)) {
-                code = run_game(p, &in, version);
-            } else if (strcmp(key, in.key) == 0) { /* another run has just answered it */
-                code = say_again(p, &rec);
-                test_record_free(&rec);
+            } else if (strcmp(key, in.key) == 0) {
+                if (find_answer(p, key, &rec, &stands)) { /* another run has just answered it */
+                    code = say_again(p, &rec);
+                    test_record_free(&rec);
+                } else {
+                    code = run_logged(p, &in, version, stands);
+                }
             }
             test_store_unlock(lock); /* code < 0: another build, another lock */
         }
@@ -466,7 +500,6 @@ static int answer(Probe *p, const char *version)
     if (err) test_run_say("COULD NOT RUN %s: %s", TEST_PROBE, err);
     free(err);
     free(queue);
-    free(slot);
     free_inputs(&in);
     return code < 0 ? TEST_EXIT_NO_RESULT : code;
 }
@@ -514,6 +547,7 @@ int test_probe_main(const TestProbeOptions *o)
     char *why, *path = test_files_join(o->root, "VERSION"), *version = test_files_read_text(path);
     int code = TEST_EXIT_NO_RESULT;
     SetPriorityClass(GetCurrentProcess(), BELOW_NORMAL_PRIORITY_CLASS); /* what it starts inherits this */
+    test_run_asked(p.asked);
     free(path);
     if (version) version[strcspn(version, "\r\n")] = '\0';
     why = set_up(&p, &ids);

@@ -18,7 +18,8 @@
 /* The exit codes of mvc2_test. The worst one of the parts wins, in this order. */
 enum { TEST_EXIT_PASS, TEST_EXIT_FAILED, TEST_EXIT_USAGE, TEST_EXIT_REFUSED, TEST_EXIT_NO_RESULT };
 
-typedef enum { TEST_COMMAND_NEED, TEST_COMMAND_RUN, TEST_COMMAND_SHOW, TEST_COMMAND_ACCEPT, TEST_COMMAND_COMPARE } TestCommand;
+typedef enum { TEST_COMMAND_NEED, TEST_COMMAND_RUN, TEST_COMMAND_SHOW, TEST_COMMAND_ACCEPT, TEST_COMMAND_COMPARE,
+               TEST_COMMAND_TIMES, TEST_COMMAND_LOG, TEST_COMMAND_NEW } TestCommand;
 
 typedef struct {
     const char *root; /* the checkout, UTF-8 */
@@ -27,7 +28,19 @@ typedef struct {
     size_t ntargets;
     bool needed, all; /* run: what need lists; every part of every test */
     bool merge;       /* need, run --needed: the tests needed before a merge too */
+    const char *again;  /* run: the reason to run what stands, too; "flake: ..." once on the same inputs, "fixed: ..." for a part
+                         * that is marked flaky */
+    const char *longer; /* run: the reason to go over the limit */
+    const char *reads;  /* new: the reads of the new test; NULL: everything. targets: its name, and its question */
+    const StrList *own; /* mvc2_test's own arguments, for the queue */
 } TestRunOptions;
+
+/* The moment this command was asked for (UTC): now, or, in the queue's slot, when the caller asked. It is read once, and what
+ * is started from here does not get it. */
+void test_run_asked(char out[32]);
+/* The command of the queue when a run has to go through it: settings.txt has one and this is no slot of it. Malloc'ed or NULL. */
+struct TestStore;
+char *test_run_queue(const struct TestStore *s);
 
 int test_run_main(const TestRunOptions *o);
 
@@ -39,8 +52,8 @@ StrList test_run_settings(const TestDef *t, const char *part);
 /* Runs this program again with args (UTF-8, without its own name) through the PC's queue, and gives its exit code. queue is
  * the command from settings.txt of the store: it waits for its turn, passes output and exit code through, takes --all
  * (alone) for a run that has the PC to itself, and sets HEAVY_SLOT for what it starts. The caller does not queue when
- * HEAVY_SLOT is set, holds no lock, and takes *err (malloc'ed) when the queue itself failed. */
-int test_run_queued(const char *queue, const StrList *args, bool alone, char **err);
+ * HEAVY_SLOT is set, holds no lock, and takes *err (malloc'ed) when the queue itself failed. asked: test_run_asked's. */
+int test_run_queued(const char *queue, const StrList *args, bool alone, const char *asked, char **err);
 
 /* What the answers of mvc2_test are written with. */
 void test_run_say(const char *fmt, ...) UTIL_PRINTF(1, 2); /* a line; the caller may be waiting for it, so it goes out at once */

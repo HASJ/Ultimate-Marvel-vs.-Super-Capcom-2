@@ -13,9 +13,12 @@
 #include "test_run_priv.h"
 
 #define say test_run_say
-/* The last safety net, for a command that hangs; no judgement of what takes too long. GAME_RUN_IDLE_MS stops one that uses no
- * processor time, NET times the test's limit one that uses it without end, and the clock what neither of them sees. */
-#define NET 3
+/* A command is stopped once it has used TOO_MUCH times its usual processor time, though not before LEAST_MS: a short one may
+ * differ by more. One that never ran has a net only: TOO_MUCH times the test's limit. GAME_RUN_IDLE_MS stops one that uses no
+ * processor time, and the clock what none of them sees. */
+#define TOO_MUCH 3
+#define LEAST_MS 10000
+#define STOPPED "stopped.txt" /* of the last run that was stopped */
 #define NET_CLOCK_MS (4UL * 60 * 60 * 1000)
 
 /* One command under way, for one part or, with {parts}, for several. */
@@ -26,6 +29,7 @@ typedef struct {
     TestWork work;
     char *game;  /* the run folder {dist}, or NULL */
     char *patch; /* the patch it must load */
+    char *limit; /* what its limit of processor time is made of; NULL: it has none */
     StrList argv, env;
     char *cwd, *err;
     ProcOptions opt;
@@ -117,20 +121,32 @@ static DWORD WINAPI wait_for_it(void *arg)
     return 0;
 }
 
-/* The net of processor time: of what one part may use, or of a command that keeps every processor busy. */
-static unsigned long net_of(const Run *r, const TestDef *t)
+/* The limit of processor time of the job, 0 for none, and what it is made of (malloc'ed). */
+static unsigned long limit_of(Run *r, const Job *j, char **why)
 {
-    double ms = 1000.0 * NET * (double)t->limit_s;
+    const TestDef *t = j->items[0]->t;
+    Estimate e = test_run_estimate(r, j->items, j->n, true);
+    double ms = 1000.0 * TOO_MUCH * (double)t->limit_s, least = LEAST_MS;
     char *less = test_store_setting(r->store, "part limit ms");
-    unsigned long lower = less ? strtoul(less, NULL, 10) : 0;
+    double lower = less ? strtod(less, NULL) : 0;
     free(less);
-    if (t->together) {
+    *why = NULL;
+    if (r->longer) return 0;
+    if (e.cpu >= 0) {
+        less = test_store_setting(r->store, "least limit ms");
+        if (less && strtod(less, NULL) < least) least = strtod(less, NULL);
+        free(less);
+        ms = 1000 * TOO_MUCH * e.cpu;
+        *why = test_files_format("%d times its usual %.1f s", TOO_MUCH, e.cpu);
+        if (ms < least) ms = least;
+    } else {
         SYSTEM_INFO si;
         GetSystemInfo(&si);
-        ms *= si.dwNumberOfProcessors;
+        if (t->together) ms *= si.dwNumberOfProcessors; /* of a command that keeps every processor busy */
+        *why = test_files_format("%d times the limit of %s", TOO_MUCH, t->name);
     }
     if (ms > 4e9) ms = 4e9;
-    return lower && lower < ms ? lower : (unsigned long)ms;
+    return (unsigned long)(lower > 0 && lower < ms ? lower : ms);
 }
 
 /* Gives back the locks and all that the job holds; the run folder's links go first. */
@@ -149,6 +165,7 @@ static void job_end(Job *j)
     free(j->locks);
     free(j->game);
     free(j->patch);
+    free(j->limit);
     free(j->cwd);
     free(j->err);
     memset(j, 0, sizeof *j);
@@ -160,6 +177,35 @@ static int say_not_run(const Job *j, const char *why)
     say("COULD NOT RUN %s: %s. Nothing was recorded.", names, why);
     free(names);
     return TEST_EXIT_NO_RESULT;
+}
+
+/* A run that was stopped goes into the log, and what it printed is kept beside the part's records, with the game's log; one that
+ * used too much gets the way on. */
+static void say_stopped(Run *r, const Job *j, const char *why, const char *output, size_t len)
+{
+    char *what, *dir, *path, *log = NULL;
+    StrBuf sb;
+    if (!j->ran || !(j->res.cpu_stopped || j->res.idle_stopped || j->res.timed_out)) return;
+    what = test_run_what(j->items, j->n);
+    if (!test_store_log(r->store, test_tree_root(r->tree), what, "stopped", why, j->seconds))
+        say("  The log %s/overrides.txt cannot be written.", test_store_folder(r->store));
+    dir = test_files_format("%s/%s/%s", test_store_folder(r->store), j->items[0]->t->name, j->items[0]->part);
+    path = test_files_join(dir, STOPPED);
+    if (j->game) log = game_run_log(j->game);
+    sb_init(&sb);
+    sb_printf(&sb, "%s: %s\n\n", what, why);
+    sb_putn(&sb, output ? output : "", output ? len : 0);
+    if (log) sb_printf(&sb, "\n---- " GAME_RUN_LOG " ----\n%s", log);
+    if (test_files_mkdirs(dir) && test_files_write(path, sb.s, sb.len)) say("  What it printed: %s", path);
+    sb_free(&sb);
+    free(log);
+    free(path);
+    free(dir);
+    free(what);
+    what = test_run_target(j->items, j->n);
+    if (j->res.cpu_stopped)
+        say("  Does it hang, or did a change make it slower? If it has to take this long:  mvc2_test run %s --long \"<reason>\"", what);
+    free(what);
 }
 
 /* Starts the command for the job's items, whose locks it holds. False when it could not; then it is told and ended. */
@@ -186,7 +232,7 @@ static bool job_begin(Run *r, Job *j)
         j->cwd = test_files_native(util_startswith(t->run, "{dist}/") ? j->game : test_tree_root(r->tree));
         j->opt = (ProcOptions){.env = (const char *const *)j->env.v, .nenv = j->env.n, .cwd = j->cwd, .kill_tree_on_close = true,
                                .use_show_window = true, .show_window = NP_SW_SHOWMINNOACTIVE, .idle_limit_ms = GAME_RUN_IDLE_MS,
-                               .cpu_limit_ms = net_of(r, t), .timeout_ms = NET_CLOCK_MS};
+                               .cpu_limit_ms = limit_of(r, j, &j->limit), .timeout_ms = NET_CLOCK_MS};
         names = test_run_names(j->items, j->n);
         say("running %s", names);
         free(names);
@@ -260,7 +306,8 @@ static char *no_answer(const Job *j)
     char *path, *why = NULL, *text;
     if (!j->ran) return test_files_format("it could not be started: %s", j->err ? j->err : "?");
     if (j->res.cpu_stopped)
-        return test_files_format("it was stopped, as it had used %.0f s of processor time", (double)j->res.cpu_ms / 1000);
+        return test_files_format("it was stopped, as it had used %.1f s of processor time (%s)", (double)j->res.cpu_ms / 1000,
+                                 j->limit ? j->limit : "?");
     if (j->res.idle_stopped)
         return test_files_format("it was stopped, as it had used no processor time for %d s", GAME_RUN_IDLE_MS / 1000);
     if (j->res.timed_out) return test_files_format("it was stopped after %.0f s by the clock", j->seconds);
@@ -363,12 +410,82 @@ static char *changed_meanwhile(Run *r, const Item *it, TestInputs *after)
     return why;
 }
 
-/* Records what rec says already (verdict, code, seconds) with the output, as the result of the item. */
-static char *record(Run *r, const Job *j, const Item *it, TestRecord *rec, TestWork *work, const char *output, size_t len)
+/* Did a run on the same inputs give another answer than the record there? In a few words (malloc'ed), or NULL. known: false when
+ * the two cannot be compared. */
+static char *other_answer(const Item *it, const TestRecord *there, const TestRecord *rec, const char *files, bool *known)
+{
+    static const char *const SAID[] = {"passed", "failed", ""};
+    char *a, *b, *name, *err = NULL, *out = NULL;
+    MeasureResults old = {0}, now = {0};
+    *known = true;
+    if (rec->verdict != TEST_ROWS)
+        return there->verdict == rec->verdict ? NULL
+                                              : test_files_format("it %s, and then %s on the same inputs", SAID[there->verdict], SAID[rec->verdict]);
+    name = test_files_format("files/char_%s.txt", it->part);
+    a = test_files_join(there->folder, name);
+    b = test_files_join(files, name + 6);
+    *known = test_rows_read(a, NULL, &old, &err) && test_rows_read(b, NULL, &now, &err);
+    if (*known) {
+        StrList diffs = test_rows_diff(&old, &now, "before");
+        if (diffs.n) out = test_files_format("other rows on the same inputs (%s%s)", diffs.v[0], diffs.n > 1 ? ", and more" : "");
+        strlist_free(&diffs);
+    }
+    measure_results_free(&old);
+    measure_results_free(&now);
+    free(err);
+    free(name);
+    free(a);
+    free(b);
+    return out;
+}
+
+/* Changes the mark of a part after a run that gave an answer. other: how that differs from the one before on the same inputs.
+ * *tell (malloc'ed) is what to say of it. What cannot be written makes the run one without a result. */
+static char *mark(Run *r, Item *it, const TestRecord *rec, const char *other, char **tell)
+{
+    enum { PASSES = 2 };
+    TestMark m;
+    char *err = NULL;
+    TestLock *l = test_store_lock(r->store, it->t->name, it->part, "flaky", NULL, NULL, &err); /* two runs on different inputs */
+    bool marked;
+    if (!l) return err;
+    marked = test_store_mark(r->store, it->t->name, it->part, &m);
+    if (!marked && other) {
+        it->flaky = true;
+        test_run_utc(m.since);
+        m.what = util_xstrdup(other);
+        test_store_mark_set(r->store, it->t->name, it->part, &m, &err);
+        *tell = test_files_format("FLAKY %s: %s. It is marked, and no result of it stands until it is repaired. Then, twice:\n"
+                                  "  mvc2_test run %s --again \"fixed: <what>\"", it->label, other, it->label);
+    } else if (marked) {
+        bool good = !other && rec->verdict != TEST_FAIL;
+        it->flaky = true;
+        if (!good) m.passes = 0;
+        else if (r->fixed) m.passes = strcmp(m.key, rec->key) == 0 ? m.passes + 1 : 1;
+        if (good && r->fixed) snprintf(m.key, sizeof m.key, "%s", rec->key);
+        if (m.passes >= PASSES) {
+            it->flaky = false;
+            test_store_mark_set(r->store, it->t->name, it->part, NULL, &err);
+            *tell = test_files_format("  %s is no longer marked flaky: it gave the same good answer twice in a row.", it->label);
+        } else {
+            test_store_mark_set(r->store, it->t->name, it->part, &m, &err);
+            *tell = good && r->fixed
+                        ? test_files_format("  %s is still marked flaky: once more, on the same code, with --again \"fixed: <what>\".", it->label)
+                        : test_files_format("  %s is marked flaky (%s), so this result does not stand.", it->label, m.what);
+        }
+    }
+    test_mark_free(&m);
+    test_store_unlock(l);
+    return err;
+}
+
+/* Records what rec says already (verdict, code, seconds) with the output, as the result of the item. *tell as in mark. */
+static char *record(Run *r, const Job *j, Item *it, TestRecord *rec, TestWork *work, const char *output, size_t len, char **tell)
 {
     TestInputs after = {0};
     TestRecord there;
-    char *path = test_files_join(work->folder, "output.txt"), *why = changed_meanwhile(r, it, &after);
+    bool traced;
+    char *path = test_files_join(work->folder, "output.txt"), *why = changed_meanwhile(r, it, &after), *other = NULL;
     if (!why && !test_files_write(path, output, len)) why = util_xstrdup("its output could not be kept");
     if (!why) {
         rec->test = util_xstrdup(it->t->name);
@@ -385,11 +502,23 @@ static char *record(Run *r, const Job *j, const Item *it, TestRecord *rec, TestW
         rec->ninputs = after.n;
         after.v = NULL;
         after.n = 0;
-        if (test_store_find(r->store, it->t->name, it->part, it->in.key, &there)) { /* its rows were of no use: it was due */
-            np_rmtree(there.folder);
+        if (test_store_find(r->store, it->t->name, it->part, it->in.key, &there)) {
+            bool known;
+            other = other_answer(it, &there, rec, work->files, &known);
+            if (known) {
+                rec->flakes = r->flake && it->repeat;
+                test_record_follow(rec, &there);
+            }
             test_record_free(&there);
         }
-        test_store_put(r->store, rec, work, &why);
+        /* the mark before the record when it is a new one: no moment may show the new answer without it */
+        if (other) why = mark(r, it, rec, other, tell);
+        traced = !why && test_store_has_trace(work->folder);
+        if (!why && test_store_put(r->store, rec, work, &why)) {
+            if (!other) why = mark(r, it, rec, NULL, tell);
+            if (traced) test_store_tidy(r->store, it->t->name, it->part, false);
+        }
+        free(other);
     }
     test_inputs_free(&after);
     free(path);
@@ -402,7 +531,7 @@ static int finish_one(Run *r, Job *j)
     Item *it = j->items[0];
     TestRecord rec = {0};
     const char *remark = NULL;
-    char *why = no_answer(j), *output = NULL, *took, *left = NULL;
+    char *why = no_answer(j), *output = NULL, *took, *left = NULL, *tell = NULL;
     size_t len = 0;
     int code;
     if (j->ran) output = output_of(j, &len);
@@ -411,12 +540,14 @@ static int finish_one(Run *r, Job *j)
     if (j->game && !game_folder_strip(j->game, &left) && !why) why = util_xstrdup(left);
     if (!why) {
         rec.seconds = j->seconds;
+        rec.cpu = (double)j->res.cpu_ms / 1000;
         test_run_refresh(r, true);
-        why = record(r, j, it, &rec, &j->work, output, len);
+        why = record(r, j, it, &rec, &j->work, output, len, &tell);
     }
     if (why) {
         if (output) test_run_tail(output, len);
         code = say_not_run(j, why);
+        say_stopped(r, j, why, output, len);
     } else {
         if (rec.verdict == TEST_ROWS) rec.verdict = it->diffs.n ? TEST_FAIL : TEST_PASS;
         code = test_run_code(&rec);
@@ -426,8 +557,11 @@ static int finish_one(Run *r, Job *j)
         if (remark) say("  The game ended with 0, but its log has no \"%s\".", remark);
         test_run_say_diffs(it);
         if (code) say("  The record: mvc2_test show %s", it->label);
+        if (tell) say("%s", tell);
+        if (tell && util_startswith(tell, "FLAKY ")) code = TEST_EXIT_FAILED; /* a pass that cannot be trusted */
         free(took);
     }
+    free(tell);
     free(left);
     free(why);
     free(output);
@@ -441,11 +575,13 @@ static int finish_together(Run *r, Job *j)
     char *all = no_answer(j), *output = NULL, *text;
     StrList lines = {0};
     size_t len = 0, passed = 0;
+    double sum = 0;
     int worst = TEST_EXIT_PASS;
     if (j->ran) output = output_of(j, &len);
     if (all) {
         if (output) test_run_tail(output, len);
         worst = say_not_run(j, all);
+        say_stopped(r, j, all, output, len);
         free(all);
         free(output);
         return worst;
@@ -453,13 +589,20 @@ static int finish_together(Run *r, Job *j)
     text = proc_text(j->res.out, j->res.out_len, NULL);
     lines = util_py_splitlines(text, false);
     test_run_refresh(r, true);
+    for (size_t i = 0; i < lines.n; i++) { /* the time of all suites that ran, which is what the processor time is shared out by */
+        char *name = util_xstrndup(lines.v[i], strcspn(lines.v[i], ":"));
+        int failures;
+        double s;
+        if (is_suite_line(lines.v[i]) && suite_line(lines.v[i], name, &failures, &s)) sum += s;
+        free(name);
+    }
     for (size_t i = 0; i < j->n; i++) {
         Item *it = j->items[i];
         TestRecord rec = {0};
         TestWork work = {0};
         int failures = 0, code = TEST_EXIT_NO_RESULT;
         size_t at = lines.n, from;
-        char *why = NULL, *own = NULL;
+        char *why = NULL, *own = NULL, *tell = NULL;
         while (at && !suite_line(lines.v[at - 1], it->part, &failures, &rec.seconds)) at--;
         if (!at || in_bad_share(&lines, it->part)) {
             why = util_xstrdup("the runner gave no result for it");
@@ -471,7 +614,8 @@ static int finish_together(Run *r, Job *j)
             own = sb_take(&sb);
             rec.verdict = failures ? TEST_FAIL : TEST_PASS;
             rec.code = failures ? 1 : 0;
-            why = record(r, j, it, &rec, &work, own, strlen(own));
+            rec.cpu = sum > 0 ? (double)j->res.cpu_ms / 1000 * rec.seconds / sum : -1;
+            why = record(r, j, it, &rec, &work, own, strlen(own), &tell);
         }
         if (why) {
             say("COULD NOT RUN %s: %s. Nothing was recorded.", it->label, why);
@@ -481,6 +625,9 @@ static int finish_together(Run *r, Job *j)
             test_run_tail(own, strlen(own));
             say("FAILED %s\n  The record: mvc2_test show %s", it->label, it->label);
         }
+        if (!why && tell) say("%s", tell);
+        if (!why && tell && util_startswith(tell, "FLAKY ") && code < TEST_EXIT_FAILED) code = TEST_EXIT_FAILED;
+        free(tell);
         if (code > worst) worst = code;
         free(own);
         free(why);
@@ -616,8 +763,9 @@ static int run_together(Run *r, Item **l, size_t n)
 /* How long a part is among those of its test: a character by its jobs, any other by its usual time. */
 static double length_of(Run *r, const Item *it)
 {
+    TestUsual u;
     if (it->t->kind == TEST_KIND_MEASUREMENT) return (double)test_rows_jobs(test_registry_char(it->part), test_tree_root(r->tree));
-    return test_store_seconds(r->store, it->t->name, it->part);
+    return test_store_usual(r->store, it->t->name, it->part, &u) ? u.clock : -1;
 }
 
 int test_run_parts(Run *r, Item **l, size_t n)

@@ -2,6 +2,9 @@
 
 Paths in this page are relative to `tools/c`.
 
+To test a change, use `mvc2_test need` and `mvc2_test run --needed` ([docs/TESTING.md](../../../docs/TESTING.md)): they start the runners below as the tests `tools-fast` and `tools-full`, and skip what still stands.
+This page is for work on the runners and the suites; a run started by hand leaves no result that anybody can use later.
+
 Both test runners (`tools_c_tests` and `move_editor_tests`, one `tests/runner.c`) take `--jobs N` (default: the physical cores, at most 8; a larger N is cut to 8; `--jobs 1` runs everything in the runner's own process),
 `--fast` (keeps only the curated `fast_suites` allow-list out of the selection — suites taking about two seconds or less on their own, with no `gen_movelists`, no pages store and no `app_*` editor windows;
 CMake registers `tools_c_tests_fast` and `move_editor_tests_fast` under `CONFIGURATIONS Fast` with label `fast`, so plain `ctest` still runs every suite once),

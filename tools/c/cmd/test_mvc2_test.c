@@ -13,6 +13,8 @@
  *           with a copy of this program as the game
  *   measure measurements, the game's self-checks and a runner's suites as registered tests (lib/test_run_parts.c,
  *           lib/test_rows.c), with that stand-in and the built measure_movelists; reads this checkout's registry too
+ *   refuse  the reasons for a run that is redundant or too long, flaky parts, the queue, the log, the room for traces, and new,
+ *           on that repository (lib/test_run_time.c, lib/test_run_new.c, lib/test_store_notes.c)
  * Those named run, in the table's order; none named runs all. A new section is a function and a row of the table.
  *
  * It ends with a report of two sections: results (the same every run: no check may name a scratch path or a time) and run
@@ -24,7 +26,8 @@
  *   test_mvc2_test --configure [FOLDER]        the configure: writes build.ninja again
  *   test_mvc2_test --hold FOLDER               the script of a test that takes long
  *   test_mvc2_test --cpu WHAT [VALUE]          a program that uses processor time, or none (cpu_child)
- *   test_mvc2_test --queue PROGRAM ARG ...     the queue of the PC (queue_stand_in)
+ *   test_mvc2_test --queue [--all] PROGRAM ARG ...   the queue of the PC (queue_stand_in)
+ *   test_mvc2_test --log STORE N               writes N lines into the log of a store
  * With a FOLDER they stop after reading until the test has saved a file: they make FOLDER/read, wait for FOLDER/saved. */
 #include <stdarg.h>
 #include <stdio.h>
@@ -44,6 +47,7 @@
 #include "test_files.h"
 #include "test_registry.h"
 #include "test_rows.h"
+#include "test_store.h"
 #include "util.h"
 
 #define N(a) (sizeof(a) / sizeof((a)[0]))
@@ -299,6 +303,10 @@ static bool let_the_test_save(const char *folder)
 static int cpu_child(const char *what, const char *value);
 static int queue_stand_in(int argc, char **argv);
 static int suites_stand_in(int argc, char **argv);
+static int log_stand_in(const char *store, int lines);
+typedef struct World World;
+static void set_times(const World *w, const char *test_part, double seconds, double cpu);
+static size_t logged(const World *w, const char *test, const char *kind, const char *reason, bool *whole);
 
 /* The program as one of the commands of a small build. Its folders are relative, so main's arguments do. */
 static int stand_in(int argc, char **argv)
@@ -335,6 +343,7 @@ static int stand_in(int argc, char **argv)
     }
     if (strcmp(argv[1], "--hold") == 0 && argc == 3) return let_the_test_save(argv[2]) ? 0 : 1;
     if (strcmp(argv[1], "--queue") == 0) return queue_stand_in(argc, argv);
+    if (strcmp(argv[1], "--log") == 0 && argc == 4) return log_stand_in(argv[2], atoi(argv[3]));
     if (strcmp(argv[1], "--cpu") == 0 && argc >= 3) return cpu_child(argv[2], argc > 3 ? argv[3] : "");
     if (strcmp(argv[1], "--version") == 0) {
         puts("test_mvc2_test, a compiler that takes long");
@@ -1157,7 +1166,7 @@ static void section_reach(Test *t)
 
 /* A made-up repository with its own registry, builds and store. Its folder has a blank and an accented letter. The
  * commands of its tests are small scripts that add a line to a file of COUNTS each time they run. */
-typedef struct {
+struct World {
     Test *t;
     char *base, *root, *store, *counts, *hold; /* hold: where the script of the test "hold" waits */
     char *exe, *self;                          /* mvc2_test.exe and this program */
@@ -1167,7 +1176,7 @@ typedef struct {
     } dat[3]; /* the installed PLXX_DAT.BIN of CAST, current */
     bool own_store; /* MVC2_TEST_STORE is set for the program */
     bool in_slot;   /* it runs in a slot of the PC's queue; this test may do so itself, which does not count */
-} World;
+};
 
 #define REGISTRY(name, when, run, more) \
     {"tests/registry/" name ".txt", "name " name "\nasks Does " name " work?   # a comment\nkind check\nwhen " when "\nrun " run "\n" more}
@@ -2209,27 +2218,59 @@ static int game_stand_in(int argc, char **argv)
     if (words.n && strcmp(words.v[0], "--start-check") == 0) code = 1;
     sb_puts(&out, "[9] MEASURE_MOVELIST frames after the boots=400: ticks=100 restarts=300; resets cached=1 filled=1 full=0\n");
     write_file("mvc2.log", out.s, out.len);
+    if (getenv("MVC2_MEASURE_TRACE")) write_file(getenv("MVC2_MEASURE_TRACE"), "a trace", 7);
     return code;
 }
 
-/* What the queue of the PC does: it notes that it was called, and starts the rest of its command line with HEAVY_SLOT. */
+/* One more line in a file of COUNTS. */
+static void note_run(const char *name)
+{
+    char *counts = test_files_env("UMVSC2_COUNTS"), *path = np_join(counts ? counts : ".", name), *old = test_files_read_text(path);
+    char *now = np_fmt("%srun\n", old ? old : "");
+    write_file(path, now, strlen(now));
+    free(now);
+    free(old);
+    free(path);
+    free(counts);
+}
+
+/* What the queue of the PC does: it notes that it was called, waits for its turn (UMVSC2_TURN is a folder: until the test says
+ * so) and starts the rest of its command line with HEAVY_SLOT. */
 static int queue_stand_in(int argc, char **argv)
 {
-    char *counts = test_files_env("UMVSC2_COUNTS"), *path = np_join(counts ? counts : ".", "queue"), *old = test_files_read_text(path);
-    char *now = np_fmt("%srun\n", old ? old : "");
     const char **words = util_xcalloc((size_t)argc, sizeof *words);
+    char *turn = test_files_env("UMVSC2_TURN");
     ProcOptions opt = {.kill_tree_on_close = true};
     ProcResult r = {0};
-    int code = 127;
-    write_file(path, now, strlen(now));
+    int code = 127, from = argc > 2 && strcmp(argv[2], "--all") == 0 ? 3 : 2;
+    note_run("queue");
+    if (from == 3) note_run("queue_all");
+    if (turn && !let_the_test_save(turn)) return 126;
     SetEnvironmentVariableA("HEAVY_SLOT", "1");
-    for (int i = 2; i < argc; i++) words[i - 2] = proc_utf8_from_ansi(argv[i]);
-    if (argc > 2 && proc_run(words, (size_t)argc - 2, &opt, &r, NULL, NULL)) {
+    for (int i = from; i < argc; i++) words[i - from] = proc_utf8_from_ansi(argv[i]);
+    if (argc > from && proc_run(words, (size_t)(argc - from), &opt, &r, NULL, NULL)) {
         code = r.code;
         fputs(r.out, stdout);
         fputs(r.err, stderr);
     }
     return code;
+}
+
+/* A process that writes into the log of a store as fast as it can. */
+static int log_stand_in(const char *store, int lines)
+{
+    char *path = proc_utf8_from_ansi(store), *err = NULL, reason[300];
+    wchar_t *w = wide(path);
+    TestStore *s;
+    SetEnvironmentVariableW(L"MVC2_TEST_STORE", w);
+    if (!test_store_open(".", &s, &err)) return 1;
+    memset(reason, 'x', sizeof reason);
+    for (int i = 0; i < lines; i++) {
+        reason[100 + i % 199] = '\0'; /* lines of many lengths */
+        if (!test_store_log(s, "a worktree", "a test", "again", reason, i)) return 1;
+        reason[100 + i % 199] = 'x';
+    }
+    return 0;
 }
 
 /* Puts this program as the game and a patch into the made-up dist, with files of all the folders that a run folder links
@@ -2576,6 +2617,20 @@ static void section_game(Test *t)
     s = job_file(&w, "short one.txt", "a");
     expect_probe(&w, "without --long: it runs at once", NULL, s, 0, "1 row in", true);
     check(t, count_of(&w, "queue") == 1, NULL, "none of these called the queue");
+    expect_probe(&w, "a probe that stands says how to run it anyway", NULL, s, 0, "STANDS|--again \"<reason>\"", false);
+    expect_probe(&w, "with --again it runs", "--again why", s, 0, "1 row in", true);
+    check(t, logged(&w, "probe", "again", "why", NULL) == 1 && logged(&w, "probe", "long", "why", NULL) == 3, NULL,
+          "each reason of a probe that ran has a line in the log");
+    check(t, logged(&w, "probe", "stopped", NULL, NULL) > 0, NULL, "so has each probe that was stopped");
+    expect_probe(&w, "a probe with a trace", "--trace", s, 0, "1 row in", true);
+    expect_probe(&w, "it stands with its trace", "--trace", s, 0, "STANDS", false);
+    write_file(settings, "trace room bytes = 1\n", 21);
+    {
+        char *other = job_file(&w, "other trace.txt", "b");
+        expect_probe(&w, "another one takes all the room for traces", "--trace", other, 0, "1 row in", true);
+        free(other);
+    }
+    expect_probe(&w, "with its trace gone the first runs again for it", "--trace", s, 0, "1 row in", true);
     free(s);
     write_file(settings, "", 0);
 
@@ -2894,10 +2949,10 @@ static void section_measure(Test *t)
     put_text(w.root, "tests/registry/suites.txt", SUITES);
     expect_games(&w, "a runner that is not built cannot say its suites", "run suites", 3, "REFUSED suites/all: fake_suites cannot say which suites it has", 0);
     put_tool(&w, "fake_suites", w.self);
-    expect(&w, "one run for all its suites but the fast ones; one record each, and none for a lost one", "run suites", 4,
-           "running suites, 4 parts|FAILED suites/split#2|test_split.c:3: it is not so|COULD NOT RUN suites/lost: the runner gave no result|2 of 4 parts passed",
-           "suites", 1);
-    expect(&w, "again: only the lost one runs", "run suites", 4, "STANDS: 2 of 4 parts passed, suites/split#2 FAILED|running suites/lost", "suites", 2);
+    expect(&w, "one suite to learn the time, then one run for all the others but the fast ones; one record each, and none for a lost one", "run suites", 4,
+           "running suites/one|running suites, 3 parts|FAILED suites/split#2|test_split.c:3: it is not so|COULD NOT RUN suites/lost: the runner gave no result|1 of 3 parts passed",
+           "suites", 2);
+    expect(&w, "again: only the lost one runs", "run suites", 4, "STANDS: 2 of 4 parts passed, suites/split#2 FAILED|running suites/lost", "suites", 3);
     check(t, records_of(&w, "suites") == 3, NULL, "there are three records");
 
     { /* this repository's own registry */
@@ -2920,10 +2975,587 @@ static void section_measure(Test *t)
         free(err);
         free(repo);
     }
+    set_times(&w, "cast", 500, 400);
+    expect_games(&w, "a measurement over its limit: where the time goes, in frames and restarts", "run cast --again why", 3,
+                 "REFUSED cast, 3 parts: about 10 min expected|The game played |a second in each; 75% of them were round restarts|"
+                 "mvc2_test run cast/05 --again \"why\"", 0);
 done:
     free(whole);
     free(dist);
     free(settings);
+    world_free(&w);
+}
+
+/* ---- refuse ---- */
+
+static const char SCRIPT_FLIP[] = "@echo off\r\necho run>>\"%UMVSC2_COUNTS%\\flip_%1\"\r\nif %1==u exit /b 0\r\nexit /b %UMVSC2_CODE%\r\n";
+static const char SCRIPT_WORK[] = "@echo off\r\necho run>>\"%UMVSC2_COUNTS%\\%1\"\r\necho it has begun\r\n\"%UMVSC2_SELF%\" --cpu use %UMVSC2_WORK%\r\nexit /b 0\r\n";
+static const char SCRIPT_ROWS[] = "@echo off\r\necho run>>\"%UMVSC2_COUNTS%\\rows\"\r\ncopy /y \"%UMVSC2_COUNTS%\\rows.txt\" \"%~1\\char_05.txt\" >nul\r\nexit /b 0\r\n";
+static const char SCRIPT_TRACE[] = "@echo off\r\necho run>>\"%UMVSC2_COUNTS%\\trace\"\r\necho 0123456789>\"%~1\\trace.txt\"\r\necho row>\"%~1\\rows.txt\"\r\nexit /b 0\r\n";
+static const char *const REFUSE_FILES[][2] = {
+    {"tests/flip.cmd", SCRIPT_FLIP},
+    {"tests/work.cmd", SCRIPT_WORK},
+    {"tests/rows.cmd", SCRIPT_ROWS},
+    {"tests/trace.cmd", SCRIPT_TRACE},
+    {"tests/in_t.txt", "trace\n"},
+    {"tools/movelist_measure_jobs/char_05.txt", "MVC2MJOB 1\nCHAR\t05\tSomebody\nJOB\tb\tNORM\t5LP\tauto\tclose\n"},
+    REGISTRY("flip", "release", "tests/flip.cmd {part}", "parts t u\nreads file:tests/in_x.txt\n"),
+    REGISTRY("slow", "change", "tests/count.cmd slow 0", "parts p q r\nreads file:tests/in_x.txt\nlimit 10 s\n"),
+    REGISTRY("side", "change", "tests/count.cmd side_{part} 0", "parts p q r\nreads file:tests/in_x.txt\nlimit 10 s\npc 3 at once\n"),
+    REGISTRY("first", "release", "tests/work.cmd first", "parts p q r\nreads file:tests/in_x.txt\nlimit 1 s\n"),
+    REGISTRY("work", "release", "tests/work.cmd work", "reads file:tests/in_x.txt\n"),
+    REGISTRY("solo", "release", "tests/count.cmd solo 1", "reads file:tests/in_x.txt\npc alone\n"),
+    REGISTRY("tracer", "release", "tests/trace.cmd {out}", "reads file:tests/in_t.txt\n"),
+    {"tests/registry/rows.txt", "name rows\nasks Are the rows the same?\nkind measurement\nparts 05\nrun tests/rows.cmd {out}\n"
+                                "accepted tools/movelist_measured/char_{part}.txt\nreads file:tests/in_x.txt\nwhen release\n"},
+};
+
+/* The records of a part, or of all parts, say that their runs took this long. cpu below 0: they do not say it, as those of the
+ * first mvc2_test do not. */
+static void set_times(const World *w, const char *test_part, double seconds, double cpu)
+{
+    char *dir = np_fmt("%s/%s", w->store, test_part);
+    StrList l = np_rglob(dir, "report.md");
+    for (size_t i = 0; i < l.n; i++) {
+        char *text = test_files_read_text(l.v[i]);
+        StrList lines = util_py_split(text ? text : "", "\n");
+        StrBuf sb;
+        sb_init(&sb);
+        for (size_t k = 0; k + 1 < lines.n; k++) {
+            if (util_startswith(lines.v[k], "earlier run") || util_startswith(lines.v[k], "processor time")) continue;
+            if (util_startswith(lines.v[k], "duration (s): ")) sb_printf(&sb, "duration (s): %.3f\n", seconds);
+            else sb_printf(&sb, "%s\n", lines.v[k]);
+        }
+        if (cpu >= 0) sb_printf(&sb, "processor time (s): %.3f\n", cpu);
+        write_file(l.v[i], sb.s, sb.len);
+        sb_free(&sb);
+        strlist_free(&lines);
+        free(text);
+    }
+    check(w->t, l.n > 0, test_part, "%s has records whose time the test can set", test_part);
+    strlist_free(&l);
+    free(dir);
+}
+
+/* The arguments are words here, as a reason has blanks: "\n" stands between them. */
+static void expect_words(const World *w, const char *what, const char *lines, int code, const char *has, const char *script, size_t runs)
+{
+    StrList words = util_py_split(lines, "\n"), texts = util_py_split(has, "|");
+    char *out = NULL, *detail;
+    int got = ask_words(w, w->root, &words, &out, NULL, NULL);
+    bool ok = got == code && (!script || count_of(w, script) == runs);
+    for (size_t i = 0; i < texts.n; i++) {
+        bool absent = texts.v[i][0] == '!';
+        ok &= (strstr(out, texts.v[i] + absent) != NULL) != absent;
+    }
+    detail = np_fmt("wants exit %d, \"%s\", %zu run(s); got %s; %zu run(s)", code, has, runs, out, script ? count_of(w, script) : 0);
+    check(w->t, ok, detail, "%s", what);
+    free(detail);
+    free(out);
+    strlist_free(&words);
+    strlist_free(&texts);
+}
+
+/* The lines of the log with that kind whose rest (test, then reason) is this; whole: every line has its six fields. */
+static size_t logged(const World *w, const char *test, const char *kind, const char *reason, bool *whole)
+{
+    char *path = np_join(w->store, "overrides.txt"), *text = test_files_read_text(path);
+    StrList lines = util_py_splitlines(text ? text : "", false);
+    size_t n = 0;
+    if (whole) *whole = text && lines.n > 0 && text[strlen(text) - 1] == '\n';
+    for (size_t i = 0; i < lines.n; i++) {
+        StrList f = util_py_split(lines.v[i], "\t");
+        bool good = f.n == 6 && strlen(f.v[0]) == 23 && *f.v[1] && (strcmp(f.v[5], "-") == 0 || strspn(f.v[5], "0123456789") == strlen(f.v[5]));
+        if (whole) *whole &= good;
+        n += good && (!test || strcmp(f.v[2], test) == 0) && strcmp(f.v[3], kind) == 0 && (!reason || strcmp(f.v[4], reason) == 0);
+        strlist_free(&f);
+    }
+    strlist_free(&lines);
+    free(text);
+    free(path);
+    return n;
+}
+
+static void put_settings(const World *w, const char *text)
+{
+    char *path = np_join(w->store, "settings.txt");
+    write_file(path, text, strlen(text));
+    free(path);
+}
+
+/* A caller whose turn in the queue does not come before another session has done something. */
+typedef struct {
+    const World *w;
+    World slot;        /* the same, inside a slot */
+    const char *other; /* what the other session asks, words between "\n" */
+    char *folder, *said;
+    int code;
+    bool done;
+    StrBuf seen;
+} Turn;
+
+static void turn_said(void *ctx, int stream, const char *data, size_t n)
+{
+    Turn *t = ctx;
+    char *mark, *saved;
+    if (stream != 1 || t->done) return;
+    sb_putn(&t->seen, data, n);
+    if (!strstr(t->seen.s, "Waiting for its turn")) return;
+    t->done = true;
+    mark = np_join(t->folder, "read");
+    if (wait_for(mark)) { /* the queue has it */
+        StrList words = util_py_split(t->other, "\n");
+        t->code = ask_words(&t->slot, t->w->root, &words, &t->said, NULL, NULL);
+        strlist_free(&words);
+    }
+    saved = np_join(t->folder, "saved"); /* its turn */
+    write_file(saved, "", 0);
+    free(saved);
+    free(mark);
+}
+
+/* caller waits for the queue; meanwhile the other session runs the same at once; then the caller has its turn and runs nothing. */
+static void while_it_waits(const World *w, const char *what, const char *caller, const char *other, const char *script)
+{
+    Turn t = {.w = w, .slot = *w, .other = other, .folder = np_join(w->base, "turn"), .code = -1};
+    StrList words = util_py_split(caller, "\n");
+    size_t before = count_of(w, script), calls = count_of(w, "queue");
+    char *out = NULL, *detail;
+    wchar_t *folder = wide(t.folder);
+    int code;
+    t.slot.in_slot = true;
+    np_rmtree(t.folder);
+    make_dir(t.folder);
+    sb_init(&t.seen);
+    SetEnvironmentVariableW(L"UMVSC2_TURN", folder);
+    code = ask_words(w, w->root, &words, &out, turn_said, &t);
+    SetEnvironmentVariableA("UMVSC2_TURN", NULL);
+    free(folder);
+    detail = np_fmt("the other: %s\nthe caller: %s\n%zu run(s), %zu call(s) of the queue", t.said ? t.said : "it was not asked", out,
+                    count_of(w, script) - before, count_of(w, "queue") - calls);
+    check(w->t, t.done && t.code == 0 && code == 0 && count_of(w, script) == before + 1 && count_of(w, "queue") == calls + 1 &&
+                    strstr(out, "STANDS"), detail, "%s", what);
+    free(detail);
+    free(out);
+    free(t.said);
+    free(t.folder);
+    sb_free(&t.seen);
+    strlist_free(&words);
+}
+
+/* How many traces the test "tracer" has, the one behind the link of its first record too. */
+static size_t traces_of(const World *w)
+{
+    char *dir = np_join(w->store, "tracer");
+    StrList l = np_rglob(dir, "trace.txt");
+    size_t n = l.n;
+    strlist_free(&l);
+    free(dir);
+    return n;
+}
+
+static void run_tracer(const World *w, const char *input)
+{
+    StrList words = util_py_split_ws("run tracer");
+    char *out = NULL;
+    put_text(w->root, "tests/in_t.txt", input);
+    ask_words(w, w->root, &words, &out, NULL, NULL);
+    free(out);
+    strlist_free(&words);
+}
+
+static void refuse_flakes(const World *w)
+{
+    static const char ROW[] = "RES\t05\tb\tOK\t%s\t3\t1\t9\t-\t-\t-\t-\t-\n";
+    char *rows = np_join(w->counts, "rows.txt"), *five = np_fmt("MVC2MRES 1\n%s", ""), *mark = np_join(w->store, "flip/t/flaky.txt"), *a, *b;
+    Test *t = w->t;
+    SetEnvironmentVariableA("UMVSC2_CODE", "0");
+    expect_words(w, "flake: a first run", "run\nflip", 0, "PASS flip/t|PASS flip/u", "flip_t", 1);
+    expect_words(w, "flake: the suspected flake runs once more", "run\nflip/t\n--again\nflake: it looked wrong", 0, "PASS flip/t|!FLAKY", "flip_t", 2);
+    expect_words(w, "flake: a second time on the same inputs is refused, with the command to go on", "run\nflip/t\n--again\nFlake: still", 3,
+                 "REFUSED flip/t: it was repeated for a suspected flake already|mvc2_test show flip/t", "flip_t", 2);
+    check(t, logged(w, "flip/t", "again", "flake: it looked wrong", NULL) == 1 && logged(w, "flip/t", "again", "Flake: still", NULL) == 0, NULL,
+          "flake: the one that ran is in the log, the refused one is not");
+    SetEnvironmentVariableA("UMVSC2_CODE", "1");
+    expect_words(w, "flaky: a repeat that gives another answer marks the part", "run\nflip/t\n--again\nother", 1,
+                 "FLAKY flip/t: it passed, and then failed on the same inputs|--again \"fixed: <what>\"", "flip_t", 3);
+    put_text(w->root, "tests/registry/flip.txt", "name flip\nasks Does it?\nkind check\nwhen change\nrun tests/flip.cmd {part}\nparts t u\nreads file:tests/in_x.txt\n");
+    expect_words(w, "flaky: need names the part with the reason and the way out; the other part stands", "need", 0,
+                 "flip/t  marked flaky |it passed, and then failed on the same inputs|!flip/u|flip/t is flaky, and no result of it stands.", NULL, 0);
+    expect_words(w, "flaky: nothing of it stands, so it runs without a reason, and its answer does not count", "run\nflip", 1,
+                 "STANDS: 1 of 2 parts|FAILED flip/t|is marked flaky", "flip_t", 4);
+    expect_words(w, "flaky: show says it as well", "show\nflip/t", 0, "no longer stands: marked flaky", "flip_t", 4);
+    SetEnvironmentVariableA("UMVSC2_CODE", "0");
+    expect_words(w, "flaky: a first pass after the repair", "run\nflip/t\n--again\nfixed: the race", 0, "PASS flip/t|is marked flaky", "flip_t", 5);
+    expect_words(w, "flaky: that one differed from the record, so a pass that agrees comes first", "run\nflip/t\n--again\nfixed: the race", 0,
+                 "still marked flaky: once more", "flip_t", 6);
+    SetEnvironmentVariableA("UMVSC2_CODE", "7");
+    expect_words(w, "flaky: a run without a verdict changes no mark", "run\nflip/t\n--again\nfixed: the race", 4, "COULD NOT RUN", "flip_t", 7);
+    SetEnvironmentVariableA("UMVSC2_CODE", "1");
+    expect_words(w, "flaky: a failure begins the count again", "run\nflip/t\n--again\nfixed: the race", 1, "is marked flaky", "flip_t", 8);
+    SetEnvironmentVariableA("UMVSC2_CODE", "0");
+    put_text(w->root, "tests/in_x.txt", "x, repaired\n");
+    expect_words(w, "flaky: repaired: the first pass", "run\nflip/t\n--again\nfixed: the race", 0, "still marked flaky: once more", "flip_t", 9);
+    expect_words(w, "flaky: the second pass in a row takes the mark away", "run\nflip/t\n--again\nfixed: the race", 0, "no longer marked flaky", "flip_t", 10);
+    expect_words(w, "flaky: now it stands", "run\nflip/t", 0, "STANDS: 1 of 1", "flip_t", 10);
+    write_file(mark, "x", 1);
+    expect_words(w, "flaky: a mark that cannot be read is a mark", "need", 0, "flip/t|its mark cannot be read", "flip_t", 10);
+    remove_file(mark);
+
+    /* a measurement: other rows, whatever the accepted ones are */
+    free(five);
+    a = np_fmt(ROW, "5"), b = np_fmt(ROW, "6");
+    five = np_fmt("MVC2MRES 1\n%s", a);
+    test_files_write(rows, five, strlen(five));
+    expect_words(w, "flaky rows: a first run; there are no accepted rows", "run\nrows", 1, "FAILED rows/05", "rows", 1);
+    expect_words(w, "flaky rows: a repeat with the same rows is no flake", "run\nrows\n--again\nflake: odd", 1, "FAILED rows/05|!FLAKY", "rows", 2);
+    free(five);
+    five = np_fmt("MVC2MRES 1\n%s", b);
+    test_files_write(rows, five, strlen(five));
+    expect_words(w, "flaky rows: a repeat with other rows is one", "run\nrows\n--again\nother", 1,
+                 "FLAKY rows/05: other rows on the same inputs (b: startup \"6\", before \"5\")", "rows", 3);
+    expect_words(w, "flaky rows: they cannot be accepted", "accept\nrows", 3, "NOT ACCEPTED rows/05: no result stands (marked flaky", "rows", 3);
+    expect_words(w, "flaky rows: a repaired one gives the same rows", "run\nrows\n--again\nfixed: it", 1, "still marked flaky", "rows", 4);
+    expect_words(w, "flaky rows: twice", "run\nrows\n--again\nfixed: it", 1, "no longer marked flaky", "rows", 5);
+    free(a);
+    free(b);
+    free(five);
+    free(rows);
+    free(mark);
+}
+
+static void refuse_times(const World *w)
+{
+    Test *t = w->t;
+    expect_words(w, "time: three parts that never ran", "run\nslow\nside\n--long\nto have records", 0, "PASS slow/r|PASS side/r", "slow", 3);
+    check(t, logged(w, "slow/p,q,r", "long", "to have records", NULL) == 1, NULL, "time: a line in the log for --long, with the parts");
+    set_times(w, "slow", 6, 5.5);
+    set_times(w, "side", 9, 8.5);
+    expect_words(w, "time: a result of the first mvc2_test, which says no processor time, stands", "run\nslow", 0, "STANDS: 3 of 3", "slow", 3);
+    set_times(w, "slow/q", 9, -1);
+    expect_words(w, "time: with and without processor time on record it stands", "run\nslow", 0, "STANDS: 3 of 3", "slow", 3);
+    set_times(w, "slow/q", 9, 8);
+    put_text(w->root, "tests/in_x.txt", "x once more\n");
+    expect_words(w, "time: over the limit: refused, with the time, the slowest parts and the commands", "run\nslow", 3,
+                 "REFUSED slow, 3 parts: about 19 s expected, and the limit of slow is 10 s|slowest parts: q 8 s, p 6 s|mvc2_test run slow/p|"
+                 "mvc2_test run slow --long \"<reason>\"|are no reasons|docs/TESTING.md", "slow", 3);
+    expect_words(w, "time: need says so as well, with the time by the clock", "need", 0, "slow is over its limit|!side is over", "slow", 3);
+    expect_words(w, "time: times has it first, and side by side within its limit", "times", 0, "slow |21 s|limit 10 s|OVER ITS LIMIT|9 s", "slow", 3);
+    expect_words(w, "time: a part of it is within the limit", "run\nslow/p", 0, "PASS slow/p", "slow", 4);
+    expect_words(w, "time: parts side by side count as such: 26 s of work at three a time are 9 s", "run\nside", 0, "PASS side/p|PASS side/q|PASS side/r|!REFUSED", "side_r", 2);
+    expect_words(w, "time: --again does not lift the limit", "run\nslow\n--again\nwhy not", 3, "REFUSED slow, 3 parts|--again \"why not\"", "slow", 4);
+    check(t, logged(w, NULL, "again", "why not", NULL) == 0, NULL, "time: a refused run is no override");
+    expect_words(w, "time: --long does, and --again beside it takes the part that stands", "run\nslow\n--again\nwhy not\n--long\nit must", 0,
+                 "PASS slow/p|PASS slow/q|PASS slow/r", "slow", 7);
+    check(t, logged(w, "slow/p,q,r", "long", "it must", NULL) == 1 && logged(w, "slow/p", "again", "why not", NULL) == 1, NULL,
+          "time: a line for each reason, each with the parts that needed it");
+    set_times(w, "slow", 4.1, 4);
+    put_text(w->root, "tests/in_x.txt", "x and noise\n");
+    expect_words(w, "time: a little over the limit is noise", "run\nslow", 0, "PASS slow/r|!REFUSED", "slow", 10);
+    set_times(w, "slow", 20, 3);
+    put_text(w->root, "tests/in_x.txt", "x on a loaded PC\n");
+    expect_words(w, "time: a loaded PC makes the clock long, not the work; but waiting counts for a third", "run\nslow", 3, "about 20 s expected", "slow", 10);
+    set_times(w, "slow", 9, 3);
+    expect_words(w, "time: three times the clock on a loaded PC is within the limit", "run\nslow", 0, "PASS slow/r|!REFUSED", "slow", 13);
+
+    /* no time known */
+    SetEnvironmentVariableA("UMVSC2_WORK", "1000");
+    expect_words(w, "no time known: one part runs, and the rest is judged by it", "run\nfirst", 3,
+                 "PASS first/p|REFUSED first, 2 parts: about 2 s expected|mvc2_test run first/q", "first", 1);
+    check(t, records_of(w, "first") == 1, NULL, "no time known: the record of that part is kept");
+    expect_words(w, "no time known: the same again is refused at once", "run\nfirst", 3, "STANDS: 1 of 3|REFUSED first, 2 parts", "first", 1);
+
+    /* a run that takes much longer than usual */
+    expect_words(w, "stop: a first run", "run\nwork", 0, "PASS work", "work", 1);
+    set_times(w, "work", 0.5, 0.05);
+    expect_words(w, "stop: a short run may take many times as long", "run\nwork\n--again\nlook", 0, "PASS work", "work", 2);
+    set_times(w, "work", 0.5, 0.5);
+    put_settings(w, "least limit ms = 500\n");
+    expect_words(w, "stop: twice the usual processor time is no reason to stop it", "run\nwork\n--again\nlook", 0, "PASS work", "work", 3);
+    set_times(w, "work", 0.5, 0.5);
+    SetEnvironmentVariableA("UMVSC2_WORK", "2000");
+    expect_words(w, "stop: four times is: stopped, with the way on", "run\nwork\n--again\nlook at it", 4,
+                 "COULD NOT RUN work: it was stopped, as it had used|3 times its usual 0.5 s|Nothing was recorded.|mvc2_test run work --long", "work", 4);
+    check(t, logged(w, "work", "stopped", NULL, NULL) == 1 && logged(w, "work", "again", "look at it", NULL) == 1, NULL,
+          "stop: a line for the stop, and one for the reason it was started with");
+    {
+        char *path = np_join(w->store, "work\\all\\stopped.txt"), *text = test_files_read_text(path);
+        check(t, text && strstr(text, "it was stopped, as it had used") && strstr(text, "it has begun"), text, "stop: what it printed is kept");
+        free(text);
+        free(path);
+    }
+    expect_words(w, "stop: the result from before still stands", "run\nwork", 0, "STANDS: work passed", "work", 4);
+    expect_words(w, "stop: with --long it may", "run\nwork\n--again\nlook\n--long\nit grew", 0, "PASS work", "work", 5);
+    put_settings(w, "");
+}
+
+static void refuse_queue(const World *w)
+{
+    char *line = np_fmt("queue = \"%s\" --queue\n", w->self);
+    World slot = *w;
+    Test *t = w->t;
+    slot.in_slot = true;
+    put_settings(w, line);
+    expect_words(w, "queue: a time that is not known goes through it, alone, and the code and the output come back", "run\nsolo", 1,
+                 "Through the PC's queue|not known yet|the answer of solo|FAILED solo", "solo", 1);
+    check(t, count_of(w, "queue") == 1 && count_of(w, "queue_all") == 1, NULL, "queue: it was called once, with --all for a test marked alone");
+    expect_words(w, "queue: under 10 s nothing is queued", "run\nsolo\n--again\nshort", 1, "FAILED solo|!queue", "solo", 2);
+    expect_words(w, "queue: nor what stands", "run\nsolo", 1, "STANDS|!queue", "solo", 2);
+    check(t, count_of(w, "queue") == 1, NULL, "queue: neither called it");
+    set_times(w, "solo", 11, 0.1);
+    expect_words(&slot, "queue: nor in a slot already", "run\nsolo\n--again\nin a slot", 1, "FAILED solo|!queue", "solo", 3);
+    check(t, count_of(w, "queue") == 1, NULL, "queue: and it was not called");
+    set_times(w, "solo", 11, 0.1);
+    expect_words(w, "queue: from 10 s by the clock on it is, reason and all", "run\nsolo\n--again\nwith \"quotes\" and blanks", 1,
+                 "Through the PC's queue, as this takes about 11 s|FAILED solo", "solo", 4);
+    check(t, count_of(w, "queue") == 2 && logged(w, "solo", "again", "with \"quotes\" and blanks", NULL) == 1, NULL, "queue: one call, one line in the log");
+    set_times(w, "slow", 12, 11);
+    put_text(w->root, "tests/in_x.txt", "x for the queue\n");
+    expect_words(w, "queue: what is refused does not wait for a turn", "run\nslow", 3, "REFUSED slow|!Through", "slow", 13);
+    while_it_waits(w, "queue: while a call waits, another session runs the same: no lock is held, and nothing runs a second time", "run\nslow/p",
+                   "run\nslow/p", "slow");
+    set_times(w, "slow/p", 12, 11);
+    while_it_waits(w, "queue: the same for --again: a result from after it was asked is the answer", "run\nslow/p\n--again\none",
+                   "run\nslow/p\n--again\ntwo", "slow");
+    check(t, count_of(w, "queue_all") == 2, NULL, "queue: --all only for the test marked alone");
+    put_settings(w, "queue = umvsc2_no_such_queue\n");
+    set_times(w, "slow/q", 12, 11);
+    expect_words(w, "queue: one that cannot be started is said, and nothing ran", "run\nslow/q", 4, "the queue (umvsc2_no_such_queue) could not be started", "slow", 15);
+    put_settings(w, "");
+    free(line);
+}
+
+static void refuse_log(const World *w)
+{
+    char *saved = np_join(w->hold, "saved"), *mark = np_join(w->hold, "read"), *store = np_join(w->base, "log store"), *path;
+    ProcChild ch = {0}, many[6];
+    StrList words = util_py_split("run\nhold\n--again\nlook\tat\r\nthis\xE2\x80\xA8now", "\n"), hold = util_py_split_ws("run hold");
+    World other = *w;
+    bool whole = false, ok;
+    size_t n;
+    Test *t = w->t;
+    free(words.v[4]); /* the reason has a line end of its own */
+    words.v[3] = (free(words.v[3]), np_fmt("look\tat\r\nthis\xE2\x80\xA8now"));
+    words.n = 4;
+    make_dir(w->hold);
+    write_file(saved, "", 0);
+    path = NULL;
+    ask_words(w, w->root, &hold, &path, NULL, NULL);
+    free(path);
+    remove_file(saved);
+    remove_file(mark);
+    ok = begin_words(w, &words, &ch) && wait_for(mark);
+    proc_kill(&ch);
+    proc_wait(&ch, 60000);
+    proc_close(&ch);
+    write_file(saved, "", 0);
+    check(t, ok && logged(w, "hold", "again", NULL, NULL) == 0, NULL, "log: a run that is killed cannot write its line");
+    expect_words(w, "log: the next look has it; the newest first, tabs and line ends made harmless", "log", 0,
+                 "again    hold  look at  this now (its end was not seen: killed?)  (time not known|The file: ", NULL, 0);
+    check(t, logged(w, "hold", "again", "look at  this now (its end was not seen: killed?)", &whole) == 1 && whole, NULL,
+          "log: every line of the file is whole, with six fields");
+    expect_words(w, "log: and only once", "log", 0, "hold", NULL, 0);
+    check(t, logged(w, "hold", "again", NULL, NULL) == 1, NULL, "log: one line for it");
+    expect_words(w, "the result from before the kill stands", "run\nhold", 0, "STANDS: hold passed", NULL, 0);
+
+    /* six processes at once, 200 lines each */
+    other.store = store;
+    make_dir(store);
+    ok = true;
+    for (size_t i = 0; i < N(many); i++) {
+        const char *argv[] = {w->self, "--log", store, "200"};
+        ProcSpawnOptions opt = {.creation_flags = CREATE_NO_WINDOW, .show_window = -1, .std_nul = true};
+        many[i] = (ProcChild){0};
+        ok &= proc_spawn(argv, N(argv), &opt, &many[i], NULL, NULL);
+    }
+    for (size_t i = 0; i < N(many); i++) {
+        ok &= proc_wait(&many[i], 120000) && many[i].code == 0;
+        proc_close(&many[i]);
+    }
+    n = logged(&other, "a test", "again", NULL, &whole);
+    check(t, ok && whole && n == 200 * N(many), NULL, "log: six processes write 200 lines each at once, and every line is there and whole");
+    free(store);
+    free(saved);
+    free(mark);
+    strlist_free(&words);
+    strlist_free(&hold);
+}
+
+static void refuse_room(const World *w)
+{
+    char *outside = np_join(w->base, "outside"), *link = NULL, *trace = np_join(outside, "trace.txt");
+    char *dir = np_join(w->store, "tracer/all"), *locks = np_join(w->store, ".locks"), *path, *out = NULL;
+    StrList l;
+    HANDLE h;
+    OVERLAPPED at = {0};
+    ProcResult r = {0};
+    wchar_t *wpath;
+    bool ok;
+    Test *t = w->t;
+    run_tracer(w, "trace 1\n");
+    { /* the first record's files are moved out of the store, with a link in their place */
+        StrList first = np_rglob(dir, "trace.txt");
+        link = first.n ? np_parent(first.v[0]) : util_xstrdup("no record");
+        strlist_free(&first);
+    }
+    {
+        const char *argv[] = {"cmd", "/c", "mklink", "/J", link, outside};
+        wchar_t *from = wide(link), *to = wide(outside);
+        ok = MoveFileExW(from, to, 0) && proc_run(argv, N(argv), NULL, &r, NULL, NULL) && r.code == 0;
+        proc_result_free(&r);
+        free(from);
+        free(to);
+    }
+    check(t, ok && is_there(trace), link, "room: the files of a record are a link to a folder outside the store");
+    run_tracer(w, "trace 2\n");
+    run_tracer(w, "trace 3\n");
+    path = np_join(link, "trace.txt");
+    check(t, records_of(w, "tracer") == 3 && traces_of(w) == 3 && is_there(path), NULL, "room: three records of a part keep their traces");
+    free(path);
+    run_tracer(w, "trace 4\n");
+    check(t, records_of(w, "tracer") == 4 && traces_of(w) == 4, NULL, "room: a fourth record: the traces of the newest three stay");
+    run_tracer(w, "trace 1\n");
+    check(t, count_of(w, "trace") == 4, NULL, "room: that record still stands");
+
+    /* somebody has the lock of the oldest record with a trace: it is about to be replaced */
+    l = np_rglob(dir, "trace.txt");
+    { /* the oldest but the one behind the link: trace 2 */
+        char *best = NULL, *when = NULL;
+        for (size_t i = 0; i < l.n; i++) {
+            char *files = np_parent(l.v[i]), *rec = np_parent(files), *report = np_join(rec, "report.md"), *text = test_files_read_text(report);
+            char *ended = util_xstrndup(strstr(text, "ended (UTC): ") + 13, 23);
+            if (strcmp(files, link) != 0 && (!when || strcmp(ended, when) < 0)) {
+                free(best), free(when);
+                best = np_name(rec), when = util_xstrdup(ended);
+            }
+            free(ended), free(text), free(report), free(rec), free(files);
+        }
+        path = np_fmt("%s\\tracer~all~%.16s", locks, best);
+        free(best), free(when);
+    }
+    strlist_free(&l);
+    wpath = wide(path);
+    h = CreateFileW(wpath, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_ALWAYS, 0, NULL);
+    check(t, h != INVALID_HANDLE_VALUE && LockFileEx(h, LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY, 0, 1, 0, &at), path,
+          "room: this test takes the lock of the oldest record with a trace");
+    run_tracer(w, "trace 5\n");
+    check(t, records_of(w, "tracer") == 5 && traces_of(w) == 5, NULL, "room: the trace of a record that somebody is running stays");
+    CloseHandle(h);
+    run_tracer(w, "trace 6\n");
+    check(t, records_of(w, "tracer") == 6 && traces_of(w) == 4, NULL, "room: once that is over the next run takes it");
+
+    /* a trace is 12 bytes ("echo" writes CR LF) */
+    put_settings(w, "trace room bytes = 25\n");
+    run_tracer(w, "trace 7\n");
+    check(t, records_of(w, "tracer") == 7 && traces_of(w) == 3, NULL, "room: over the size of all traces the oldest go, and the records stay");
+    l = util_py_split_ws("show tracer");
+    ask_words(w, w->root, &l, &out, NULL, NULL);
+    check(t, strstr(out, "This result stands.") != NULL, out, "room: the newest is untouched");
+    strlist_free(&l);
+    l = np_rglob(w->store, "rows.txt");
+    check(t, l.n >= 7, NULL, "room: what else the runs wrote is there");
+    strlist_free(&l);
+    check(t, is_there(trace) && is_there(link), NULL, "room: nothing behind the link was touched, though its record is the oldest");
+    put_settings(w, "");
+    free(out);
+    free(wpath);
+    free(path);
+    free(locks);
+    free(dir);
+    free(trace);
+    free(link);
+    free(outside);
+}
+
+/* "new" with something, or nothing, on standard input. */
+static void refuse_new(const World *w)
+{
+    char *file = np_join(w->root, "tests\\registry\\b.txt"), *fresh = np_join(w->root, "tests\\registry\\c.txt"), *text;
+    StrList env = world_env(w);
+    Test *t = w->t;
+    expect_words(w, "new: without a question: the tests that read the same are shown, and no file is written",
+                 "new\nb\n--reads\nfile:tests/in_y.txt", 3,
+                 "a: Does a work?|!flip:|REFUSED b: no file was written|mvc2_test new b --reads \"file:tests/in_y.txt\" \"<question>\"", NULL, 0);
+    check(t, !is_there(file), NULL, "new: there is no file");
+    expect_words(w, "new: a question that would break the file", "new\nb\nDoes it #1 work?", 2, "the question is one line", NULL, 0);
+    expect_words(w, "new: an unknown input is told, and the file does not stay", "new\nb\nDoes b work?\n--reads\nfile_tests", 2, "b.txt", NULL, 0);
+    check(t, !is_there(file), NULL, "new: still no file");
+    expect_words(w, "new: with the question it is written after the list", "new\nb\nDoes b work?\n--reads\nfile:tests/in_y.txt tool:toy", 0,
+                 "a: Does a work?|tool: Does tool work?|Written: tests/registry/b.txt", NULL, 0);
+    text = test_files_read_text(file);
+    check(t, text && strstr(text, "asks     Does b work?\n") && strstr(text, "reads    file:tests/in_y.txt\nreads    tool:toy\n"), text, "new: the file has the question and the inputs");
+    free(text);
+    expect_words(w, "new: until its command is written the test cannot pass", "run\nb", 4, "COULD NOT RUN b", NULL, 0);
+    expect_words(w, "new: a name that is taken", "new\nb\nAgain?", 2, "there is a test b already", NULL, 0);
+    expect_words(w, "new: not a name", "new\n../b\nAgain?", 2, "a test's name has small letters", NULL, 0);
+    { /* a pipe with the question, and one that never says anything */
+        const char *said = "Does c work?\r\nmore";
+        for (int silent = 0; silent < 2; silent++) {
+            SECURITY_ATTRIBUTES sa = {sizeof sa, NULL, TRUE};
+            HANDLE in = NULL, out = NULL;
+            STARTUPINFOW si = {.cb = sizeof si, .dwFlags = STARTF_USESTDHANDLES};
+            PROCESS_INFORMATION pi = {0};
+            DWORD got = 0, code = 99;
+            char *line = np_fmt("\"%s\" --root \"%s\" new %s", w->exe, w->root, silent ? "d" : "c");
+            wchar_t *cmd = wide(line);
+            bool ok = CreatePipe(&in, &out, &sa, 0) != 0;
+            SetHandleInformation(out, HANDLE_FLAG_INHERIT, 0);
+            si.hStdInput = in;
+            SetEnvironmentVariableW(L"MVC2_TEST_STORE", NULL);
+            if (!silent) ok &= WriteFile(out, said, (DWORD)strlen(said), &got, NULL) != 0;
+            SetEnvironmentVariableA("HEAVY_SLOT", NULL);
+            { /* the store of this world, for the one child */
+                wchar_t *store = wide(w->store);
+                SetEnvironmentVariableW(L"MVC2_TEST_STORE", store);
+                ok &= CreateProcessW(NULL, cmd, NULL, NULL, TRUE, CREATE_NO_WINDOW, NULL, NULL, &si, &pi) != 0;
+                SetEnvironmentVariableW(L"MVC2_TEST_STORE", NULL);
+                free(store);
+            }
+            ok = ok && WaitForSingleObject(pi.hProcess, 60000) == WAIT_OBJECT_0 && GetExitCodeProcess(pi.hProcess, &code);
+            if (!ok && pi.hProcess) TerminateProcess(pi.hProcess, 1);
+            check(t, ok && code == (silent ? 3u : 0u), line, silent ? "new: on a pipe that never says anything it ends by itself, and writes nothing"
+                                                                    : "new: the question may come on standard input");
+            CloseHandle(in), CloseHandle(out), CloseHandle(pi.hProcess), CloseHandle(pi.hThread);
+            free(line);
+            free(cmd);
+        }
+    }
+    text = test_files_read_text(fresh);
+    check(t, text && strstr(text, "asks     Does c work?\n"), text, "new: that question is in its file");
+    free(text);
+    strlist_free(&env);
+    free(file);
+    free(fresh);
+}
+
+static void section_refuse(Test *t)
+{
+    World w;
+    bool ok = world_make(&w, t);
+    for (size_t i = 0; i < N(REFUSE_FILES); i++) ok = ok && put_text(w.root, REFUSE_FILES[i][0], REFUSE_FILES[i][1]);
+    test_files_mkdirs(w.store);
+    test_files_mkdirs(w.counts);
+    check(t, ok, "see the messages on the console", "the made-up repository has tests that can flake, take long and leave traces");
+    if (!ok) {
+        world_free(&w);
+        return;
+    }
+    expect_words(&w, "a reason that says nothing: --again", "run\na\n--again\n ", 2, "--again wants the reason", NULL, 0);
+    expect_words(&w, "a reason that says nothing: --again \"flake:\"", "run\na\n--again\nflake: ", 2, "--again wants the reason", NULL, 0);
+    expect_words(&w, "a reason that says nothing: --long", "run\na\n--long\n", 2, "--long wants the reason", NULL, 0);
+    expect_words(&w, "--again goes with names, not with the list of need", "run\n--needed\n--again\nwhy", 2, "goes with the names of tests", NULL, 0);
+    expect_words(&w, "an empty log", "log", 0, "No run was overridden or stopped.", NULL, 0);
+    expect_words(&w, "a first run", "run\na", 0, "PASS a/x|PASS a/y", "a_x", 1);
+    expect_words(&w, "it stands, and the answer says what is no reason", "run\na", 0, "STANDS|--again \"<reason>\"|are no reasons", "a_x", 1);
+    expect_words(&w, "--again runs a part that stands", "run\na/x\n--again\nwe moved house", 0, "PASS a/x|!STANDS", "a_x", 2);
+    check(t, records_of(&w, "a") == 2 && logged(&w, "a/x", "again", "we moved house", NULL) == 1, NULL, "one record of the same inputs, and one line in the log");
+    expect_words(&w, "the log shows it", "log", 0, "again    a/x  we moved house", NULL, 0);
+    refuse_flakes(&w);
+    refuse_times(&w);
+    refuse_queue(&w);
+    refuse_log(&w);
+    refuse_room(&w);
+    refuse_new(&w);
     world_free(&w);
 }
 
@@ -2940,6 +3572,7 @@ static const struct {
     {"cpu", section_cpu},
     {"game", section_game},
     {"measure", section_measure},
+    {"refuse", section_refuse},
 };
 
 static int usage(const char *problem, const char *arg)
@@ -2976,7 +3609,7 @@ int main(int argc, char **argv)
     }
     if (argc > 1 && (strcmp(argv[1], "--gen") == 0 || strcmp(argv[1], "--cc") == 0 || strcmp(argv[1], "--configure") == 0 ||
                      strcmp(argv[1], "--hold") == 0 || strcmp(argv[1], "--cpu") == 0 ||
-                     strcmp(argv[1], "--queue") == 0 || strcmp(argv[1], "--version") == 0))
+                     strcmp(argv[1], "--queue") == 0 || strcmp(argv[1], "--log") == 0 || strcmp(argv[1], "--version") == 0))
         return stand_in(argc, argv);
     for (int i = 1; i < argc; i++) {
         size_t k = 0;

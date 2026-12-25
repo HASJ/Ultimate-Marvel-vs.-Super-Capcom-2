@@ -18,6 +18,8 @@ Paths in this page are relative to `tools/c`.
     It needs neither the game nor its disc.
   - `measure`: a measurement, the game's self-checks and a runner's suites as registered tests (`lib/test_run_parts.c`, `lib/test_rows.c`), with that stand-in for the game, the built `measure_movelists` and a stand-in for the runner.
     It also reads this checkout's own registry and accepted rows.
+  - `refuse`: redundant and over-long runs, flaky parts, the queue (with a stand-in), the override log, the room for traces and `mvc2_test new` (`lib/test_run_time.c`, `lib/test_run_new.c`, `lib/test_store_notes.c`).
+    It writes the times of earlier runs into its records instead of waiting for them, so it takes about half a minute.
 - It writes a report in two sections to `FILE` or to the console: Results (each check, PASS or FAIL, the same on every run) and Run metadata (times, mod version, scratch folder).
 - It exits 0 when every check passed, 1 when one failed and 2 on a usage error, such as an unknown section.
 - A new section is a function and a row of the table `SECTIONS` in `cmd/test_mvc2_test.c`; its checks may not name a scratch path or a time.
