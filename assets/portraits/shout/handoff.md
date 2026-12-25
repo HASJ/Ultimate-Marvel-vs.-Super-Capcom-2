@@ -44,10 +44,13 @@ The PC is shared: at most 3 agents at a time over all the workflows (the queue t
 - [x] Lane B, first batch: cammy akuma chun_li
 - [x] Lane B, second batch: psylocke gambit sabretooth thanos
 - [x] Lane B, third batch: captain_america ironman, and with their first repair marrow cable
-- [/] Lane B, fourth batch, with their first repair: shumagorath spiral dhalsim zangief
-- [ ] After it, with their first repair: nash felicia bb_hood hiryu jin roll captain_commando ruby_heart amingo
+- [x] Lane B, fourth batch, with their first repair: shumagorath spiral dhalsim zangief
+- [/] Lane B, fifth batch, with their first repair: nash felicia bb_hood hiryu
+- [ ] After it, with their first repair (only while the game's side has one agent; `wt/shout-scratch/tools/state.js RUN...` shows it, `tools/save.sh NAME...` commits finished maps): jin roll captain_commando ruby_heart amingo
 - [x] SonSon: rebuilt from the small sketch and the game's picture (`sonson.png` here is her source, scripts in `wt/shout-scratch/sonson`), corrected three times, mapped, two check passes. Never run clean.py for her
-- [/] The game's side (`portrait-port-wf_164458e0-4fb.js`, run `wf_164458e0-4fb`; worktree `wt/cutin-paintings`, branch `feat/shouting-port`): frames done, the code in work. The ten changed files in its `shout/clean/` are stray copies: never commit them, and merge that branch into this one, not the other way
+- [/] The game's side (`portrait-port-wf_164458e0-4fb.js`, run `wf_164458e0-4fb`; worktree `wt/cutin-paintings`, branch `feat/shouting-port`): built and tested (60 of 60), uncommitted, in its two check passes. Before its commit run the suite doc_refs. Lane B waits while it has two checkers. The ten changed files in its `shout/clean/` are stray copies: never commit them, and merge that branch into this one, not the other way
+
+- [ ] The full `paintings_test.ps1` once after the merge, with `heavy.py --test`: the user said yes, 2026-12-25 (in the queue thread: "both yes"). Parts of 5 minutes or less may run with `heavy.py --test` (`wt/shout-scratch/port/TEST-OK.txt`); builds and short runs go direct, without the queue
 
 ## Checklist
 
@@ -60,8 +63,8 @@ The PC is shared: at most 3 agents at a time over all the workflows (the queue t
 - [x] akuma
 - [ ] amingo
 - [ ] anakaris
-- [ ] bb_hood
-- [ ] blackheart
+- [x] bb_hood
+- [x] blackheart
 - [x] cable
 - [x] cammy
 - [x] captain_america
@@ -69,14 +72,14 @@ The PC is shared: at most 3 agents at a time over all the workflows (the queue t
 - [x] chun_li
 - [x] colossus
 - [x] cyclops
-- [ ] dan
+- [x] dan
 - [x] dhalsim
 - [x] doctor_doom
-- [ ] felicia
+- [x] felicia
 - [x] gambit
 - [x] guile
 - [ ] hayato
-- [ ] hiryu
+- [x] hiryu
 - [x] hulk
 - [x] iceman
 - [x] ironman
@@ -85,12 +88,12 @@ The PC is shared: at most 3 agents at a time over all the workflows (the queue t
 - [x] juggernaut
 - [x] ken
 - [ ] kobun
-- [ ] m_bison
+- [x] m_bison
 - [x] magneto
 - [x] marrow
-- [ ] megaman
+- [x] megaman
 - [x] morrigan
-- [ ] nash
+- [x] nash
 - [x] omega_red
 - [x] psylocke
 - [x] rogue
@@ -99,9 +102,9 @@ The PC is shared: at most 3 agents at a time over all the workflows (the queue t
 - [x] ryu
 - [x] sabretooth
 - [x] sakura
-- [ ] sentinel
+- [x] sentinel
 - [x] shumagorath
-- [ ] silver_samurai
+- [x] silver_samurai
 - [x] spider_man
 - [x] spiral
 - [x] storm
