@@ -20,6 +20,8 @@ Paths in this page are relative to `tools/c`.
     It also reads this checkout's own registry and accepted rows.
   - `refuse`: redundant and over-long runs, flaky parts, the queue (with a stand-in), the override log, the room for traces and `mvc2_test new` (`lib/test_run_time.c`, `lib/test_run_new.c`, `lib/test_store_notes.c`).
     It writes the times of earlier runs into its records instead of waiting for them, so it takes about half a minute.
+  - `traced`: suites whose inputs are what they read, on the repository of `stand` with a stand-in for the runner: which change makes which suite due, several records of one suite, another worktree, runs that leave no record, a suite in parts by its plain name, and what `show` says of a failure.
+  - `reads`: the lists that the built `tools_c_tests` and `move_editor_tests` write (`tests/runner_reads.c`), for a few quick suites of this checkout.
 - It writes a report in two sections to `FILE` or to the console: Results (each check, PASS or FAIL, the same on every run) and Run metadata (times, mod version, scratch folder).
 - It exits 0 when every check passed, 1 when one failed and 2 on a usage error, such as an unknown section.
 - A new section is a function and a row of the table `SECTIONS` in `cmd/test_mvc2_test.c`; its checks may not name a scratch path or a time.

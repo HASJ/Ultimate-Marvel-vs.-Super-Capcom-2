@@ -43,6 +43,9 @@ measure-cast/2d  FAILED  ran 00:27 today on v0.6.86.47.13  key c89229c20ec0
 measure-cast/05  FAILED  ran 00:25 today on v0.6.86.47.13  key f54a39727ffe
 ```
 
+For a failed suite or self-check the lines that say what failed follow.
+A suite in parts answers to its plain name as well: `mvc2_test show tools-full/whole_cast`.
+
 **4. Try something out in the game.**
 A probe is one game run with fast settings, hidden and in a folder of its own, stopped after 25 s of processor time.
 A [job file](../ports/docs/measuring.md) says which moves to do; `probe -- <arguments>` starts the game with your own arguments.
@@ -83,6 +86,9 @@ The program does not judge the words; the user reads every one of them in `mvc2_
 2. Find the answer with a probe on the smallest case: one character, one move. Most questions end here.
 3. See it fail once, on a build without the change. What cannot fail is no test.
 4. `mvc2_test new <name> "<question>" --reads "<inputs>"` writes `tests/registry/<name>.txt`. Put its command in, all its [inputs](../tools/c/docs/lib/test_inputs.md) and its limit ([the words](../tools/c/docs/lib/test_registry.md)), and widen the case only as far as the question asks.
+
+A new suite of the tools or the editor needs no file: `tools-full` finds it, lists what it reads and runs it again only when some of that changes.
+Suites that read in a way the list cannot see are named in `tests/registry/tools-full.txt`; [what that is](../tools/c/docs/tests.md#what-a-suite-reads).
 
 ## A test that takes too long
 

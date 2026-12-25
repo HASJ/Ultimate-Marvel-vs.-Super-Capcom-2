@@ -322,13 +322,13 @@ bool game_run(const GameRun *g, GameRunResult *out, char **err);
 **Interfaces:**
 - Produces: the runner's `--reads DIR`: one process a suite, and a file `DIR/<suite>.txt` with the repository files it read, their hashes taken before the suite and again after; a file that changed in between leaves the suite without a record.
 
-- [ ] **Step 1: Add the section `reads`** on the built runner: for the suites `span`, `code_timing` and `fold_group`, a file each suite is known to read is in its list; a suite on the declared list has none and says `declared`.
-- [ ] **Step 2: Run it.** Expected: FAIL, the runner takes `--reads` for a foreign option.
-- [ ] **Step 3: Implement** in `run_here`, around the suite's `run()`, and hand the log to the thread `key_event_suite` starts. A value entry of the repo index (`repo_reach`, `repo_hitwork`) adds all of `src/**` and `include/**`. Files under the scratch folder and the compiler's build folders are dropped; those under `ports/build-dist` stay, missing ones too. A suite's inputs are its list and the `tool:` entries of Task 7, which hold its own source and the library.
-- [ ] **Step 4: Declare in the registry** the suites whose list cannot be trusted, with the coarse reads of Task 7: those that start programs (12 tools suites, 4 editor suites), those on the pages store, those whose content reads go around `util_*`, those that read on worker threads, and `input_log`. The two scout lists of names are in the plan's appendix.
-- [ ] **Step 5: Check the lists by trying to fool them:** for ten suites picked over both programs, change one listed file so that the suite fails, and one unlisted file of the same folder. Expected: due and failing for the first, standing for the second, and running it anyway passes.
-- [ ] **Step 5b: Two gaps the first full run showed.** A suite that the runner splits is named by its plain name too (`tools-full/whole_cast` is `whole_cast#1` to `#4`), and a suite's record keeps everything it printed, standard error included.
-- [ ] **Step 6: Run `tools-full` once** and compare its time with Task 7's. If a process per suite costs more than a quarter extra, keep the shares for the suites on the declared list. Docs, commit (`feat: a change makes only the suites that read it due`).
+- [x] **Step 1: Add the section `reads`** on the built runner: for the suites `span`, `code_timing` and `fold_group`, a file each suite is known to read is in its list; a suite on the declared list has none and says `declared`.
+- [-] **Step 2: Run it.** Expected: FAIL, the runner takes `--reads` for a foreign option.
+- [x] **Step 3: Implement** in `run_here`, around the suite's `run()`, and hand the log to the thread `key_event_suite` starts. A value entry of the repo index (`repo_reach`, `repo_hitwork`) adds all of `src/**` and `include/**`. Files under the scratch folder and the compiler's build folders are dropped; those under `ports/build-dist` stay, missing ones too. A suite's inputs are its list and the `tool:` entries of Task 7, which hold its own source and the library.
+- [x] **Step 4: Declare in the registry** the suites whose list cannot be trusted, with the coarse reads of Task 7: those that start programs (12 tools suites, 4 editor suites), those on the pages store, those whose content reads go around `util_*`, those that read on worker threads, and `input_log`. The two scout lists of names are in the plan's appendix.
+- [x] **Step 5: Check the lists by trying to fool them:** for ten suites picked over both programs, change one listed file so that the suite fails, and one unlisted file of the same folder. Expected: due and failing for the first, standing for the second, and running it anyway passes.
+- [x] **Step 5b: Two gaps the first full run showed.** A suite that the runner splits is named by its plain name too (`tools-full/whole_cast` is `whole_cast#1` to `#4`), and a suite's record keeps everything it printed, standard error included.
+- [/] **Step 6: Run `tools-full` once** and compare its time with Task 7's. If a process per suite costs more than a quarter extra, keep the shares for the suites on the declared list. Docs, commit (`feat: a change makes only the suites that read it due`).
 
 ## Stage 3: the scripts and standalone programs
 
@@ -363,6 +363,8 @@ bool game_run(const GameRun *g, GameRunResult *out, char **err);
 - [ ] **Step 2: Hand over:** `mvc2_test times`, slowest first, to the user. The slowest tests get a plan of their own (the spec's stage 5), written from these numbers.
 
 ## Appendix: suites whose read lists cannot be trusted
+
+As built, the `declared` line of `tests/registry/tools-full.txt` is the list that counts. `hit_audit` and `pl_dat_build` were added; `char_props`, `app_baseline`, `app_drafts`, `char_panel`, `key_actions`, `movelist_table` and `move_tree_view` came off, checked with a hook on the Windows file calls. Below is the list the plan started from.
 
 - Start programs: `backup_git`, `editor_data`, `input_log`, `measure`, `mod_version`, `pages_changed`, `pages_generated`, `pages_movelists3`, `pages_movelists4`, `proc`, `runner_shares`, `src_stage`; editor: `app_dialogs`, `app_save`, `app_test_game`, `app_jobs`.
 - On the pages store: `pages_forms`, `pages_movelists`, `pages_routine_run`.

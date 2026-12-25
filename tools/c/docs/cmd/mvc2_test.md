@@ -32,4 +32,4 @@ Paths in this page are relative to `tools/c`.
 - `MVC2_TEST_STORE` moves the store ([test_store](../lib/test_store.md)).
 - The parts are [test_registry](../lib/test_registry.md), [test_inputs](../lib/test_inputs.md), [test_store](../lib/test_store.md), [test_run](../lib/test_run.md), [test_probe](../lib/test_probe.md) and [game_run](../lib/game_run.md).
 
-`test_mvc2_test stand` checks all of this on a made-up repository, `test_mvc2_test game` the probes, with a stand-in for the game, and `test_mvc2_test measure` measurements, the game's self-checks and the suites of a runner; `test_mvc2_test refuse` checks the refusals, the queue, the log and `new`.
+`test_mvc2_test stand` checks all of this on a made-up repository, `test_mvc2_test game` the probes, with a stand-in for the game, and `test_mvc2_test measure` measurements, the game's self-checks and the suites of a runner; `test_mvc2_test refuse` checks the refusals, the queue, the log and `new`, and `test_mvc2_test traced` the suites that are known by what they read.

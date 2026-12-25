@@ -34,8 +34,12 @@ typedef struct {
     size_t ndefs;
     char *version;
     StrList commands; /* what the refusals said would help */
-    const TestDef *same; /* the parts of this test have equal inputs, and these are they; NULL: not taken yet */
-    TestInputs same_in;
+    struct {             /* inputs that several parts of a test share */
+        const TestDef *t;    /* NULL: not taken yet */
+        const char *runner;  /* those that this runner lists the reads of; "": all others */
+        TestInputs in;
+    } same[4];
+    size_t nsame;            /* the next one to be used */
     const char *again, *longer; /* the reasons of --again and --long, or NULL */
     bool flake, fixed;          /* the reason of --again begins with "flake:", with "fixed:" */
     char asked[32];             /* when it was asked (UTC): a result from after that is the answer to --again too */
@@ -47,6 +51,9 @@ void test_run_look_end(Item *it); /* frees what a look found */
 /* Everything is looked at again from here on (test_tree_refresh). */
 void test_run_refresh(Run *r, bool ran);
 bool test_run_inputs(Run *r, const Item *it, TestInputs *out, char **err);
+/* The result that stands for a part whose inputs are it->in; false: none. A part that is known by its list has as many records as
+ * there were states of what it read, and any of them stands whose files and folders are as they were. */
+bool test_run_stands(Run *r, const Item *it, TestRecord *out);
 /* The rows of a measurement in a run's files, compared with the accepted ones as they are now: the differences. False with
  * *err when either cannot be read, or when the rows are not whole. now (may be NULL) gets the rows. */
 bool test_run_rows(Run *r, const Item *it, const char *files, StrList *diffs, MeasureResults *now, char **err);

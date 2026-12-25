@@ -9,6 +9,7 @@ Paths in this page are relative to `tools/c`.
   That command must wait for its turn, pass output and exit code through, and set `HEAVY_SLOT` for what it starts.
 - A record appears whole or not at all: it is made in `.tmp` of the store and renamed into place.
   A report that is cut off, or inputs whose hash is not the folder's name, are no record: the test runs again.
+- `test_store_match` gives the newest record of a part that a question of the caller says yes to: so a suite that is known by the list of what it read finds any record that still fits ([test_inputs](test_inputs.md)).
 - `test_store_last` gives the newest record of a part, which is how `need` can name the file that changed.
 - `test_store_usual` gives the usual time, by the clock and in processor time: the middle of the last three runs.
   A run on the same inputs takes the place of the record before it, which keeps the times of the two runs before.

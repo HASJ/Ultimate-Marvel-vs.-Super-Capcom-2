@@ -25,7 +25,10 @@ Paths in this page are relative to `tools/c`.
   The log must name the patch of `build_inputs.txt`, or it is no result; a self-check that plays no match may name none, but no other one.
   The copies and links are taken out before anything is recorded; what the game wrote there is kept with the record.
 - With `{parts}` in the run line one command runs all due parts of one runner, under the locks of all of them.
-  Each suite that the runner prints a result line for gets a record of its own, with its part of the output; a suite with `no result`, or in a share whose process did not end well, gets none.
+  Each suite that the runner prints a result line for gets a record of its own, with all it printed, standard error included; a suite with `no result`, or in a share whose process did not end well, gets none.
+  A suite that is known by its list ([test_inputs](test_inputs.md)) also gets none when the runner cannot list what it read.
+- A suite in parts goes by its plain name too: `tools-full/whole_cast` is `whole_cast#1` to `#4`, for every command.
+- `show` prints what a failed check says of its failure: its output when that has 20 lines or less, else the lines that name a failure, and those of the game's log.
 - **Usual times.**
   The usual time of a part is the middle of its last three runs ([test_store](test_store.md)).
   A test's time is that of its parts as they run: side by side as its `pc` line says (for `{parts}`, as many as the runner starts: half the PC's processors, at most 8), and never less than its slowest part.
@@ -46,6 +49,7 @@ Paths in this page are relative to `tools/c`.
   `--again` is answered by a result that ended after it was asked, so two sessions that ask at once cause one run.
   A repeat with `--again "flake: ..."` is refused when these inputs had one already; the record counts them.
 - **Flaky**: a repeat that gives another verdict, or other rows, on the same inputs marks the part, and no result of it stands: `need` lists it until two passes in a row on the same inputs with `--again "fixed: ..."`.
+  A suite that gave another answer is flaky also when it read other files this time: what counts is that the record before still stands.
   For a measurement two runs with the same rows count, whatever the accepted ones are.
   Only the part is marked, not the whole test: a part has its own command, inputs and record, and one flaky suite or character would otherwise make all the others run again each time.
   A run without a verdict changes no mark.

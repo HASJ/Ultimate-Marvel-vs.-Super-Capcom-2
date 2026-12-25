@@ -88,6 +88,11 @@ static StrList command_of(const Run *r, const Job *j, const char *out, const cha
             free(w);
             continue;
         }
+        if (strcmp(w, "{declared}") == 0) {
+            for (size_t k = 0; k < it->t->declared.n; k++) strlist_push(&words, it->t->declared.v[k]);
+            free(w);
+            continue;
+        }
         if (it->t->runners.n) replace(&w, "runner", test_registry_runner(it->t, it->part));
         replace(&w, "part", it->part);
         replace(&w, "root", root);
@@ -479,13 +484,16 @@ static char *mark(Run *r, Item *it, const TestRecord *rec, const char *other, ch
     return err;
 }
 
-/* Records what rec says already (verdict, code, seconds) with the output, as the result of the item. *tell as in mark. */
-static char *record(Run *r, const Job *j, Item *it, TestRecord *rec, TestWork *work, const char *output, size_t len, char **tell)
+/* Records what rec says already (verdict, code, seconds) with the output, as the result of the item. list: the file that says what
+ * the part read, when it is one that is known by its list. *tell as in mark. */
+static char *record(Run *r, const Job *j, Item *it, TestRecord *rec, TestWork *work, const char *output, size_t len, const char *list,
+                    char **tell)
 {
     TestInputs after = {0};
     TestRecord there;
     bool traced;
     char *path = test_files_join(work->folder, "output.txt"), *why = changed_meanwhile(r, it, &after), *other = NULL;
+    if (!why && list) test_inputs_add_list(&after, list, &why);
     if (!why && !test_files_write(path, output, len)) why = util_xstrdup("its output could not be kept");
     if (!why) {
         rec->test = util_xstrdup(it->t->name);
@@ -496,18 +504,19 @@ static char *record(Run *r, const Job *j, Item *it, TestRecord *rec, TestWork *w
         rec->command = test_registry_fill(it->t->run, "part", it->part);
         snprintf(rec->started, sizeof rec->started, "%s", j->started);
         snprintf(rec->ended, sizeof rec->ended, "%s", j->ended);
-        memcpy(rec->key, it->in.key, sizeof rec->key);
-        memcpy(rec->programs, it->in.programs, sizeof rec->programs);
-        rec->inputs = after.v; /* the same as it->in.v */
+        memcpy(rec->key, after.key, sizeof rec->key);
+        memcpy(rec->programs, after.programs, sizeof rec->programs);
+        rec->inputs = after.v; /* the same as it->in.v, and what the list says */
         rec->ninputs = after.n;
         after.v = NULL;
         after.n = 0;
-        if (test_store_find(r->store, it->t->name, it->part, it->in.key, &there)) {
+        if (test_store_find(r->store, it->t->name, it->part, rec->key, &there) || (list && test_run_stands(r, it, &there))) {
             bool known;
             other = other_answer(it, &there, rec, work->files, &known);
             if (known) {
                 rec->flakes = r->flake && it->repeat;
-                test_record_follow(rec, &there);
+                if (strcmp(there.key, rec->key) == 0) test_record_follow(rec, &there);
+                else rec->flakes += there.flakes; /* it read other files on the same content, so that record stays */
             }
             test_record_free(&there);
         }
@@ -542,7 +551,7 @@ static int finish_one(Run *r, Job *j)
         rec.seconds = j->seconds;
         rec.cpu = (double)j->res.cpu_ms / 1000;
         test_run_refresh(r, true);
-        why = record(r, j, it, &rec, &j->work, output, len, &tell);
+        why = record(r, j, it, &rec, &j->work, output, len, NULL, &tell);
     }
     if (why) {
         if (output) test_run_tail(output, len);
@@ -602,7 +611,7 @@ static int finish_together(Run *r, Job *j)
         TestWork work = {0};
         int failures = 0, code = TEST_EXIT_NO_RESULT;
         size_t at = lines.n, from;
-        char *why = NULL, *own = NULL, *tell = NULL;
+        char *why = NULL, *own = NULL, *tell = NULL, *list;
         while (at && !suite_line(lines.v[at - 1], it->part, &failures, &rec.seconds)) at--;
         if (!at || in_bad_share(&lines, it->part)) {
             why = util_xstrdup("the runner gave no result for it");
@@ -611,11 +620,14 @@ static int finish_together(Run *r, Job *j)
             sb_init(&sb);
             for (from = at - 1; from && !is_suite_line(lines.v[from - 1]);) from--;
             for (; from < at; from++) sb_printf(&sb, "%s\n", lines.v[from]);
+            if (j->res.err_len) sb_puts(&sb, "\nThe standard error of all suites that ran together:\n"), sb_putn(&sb, j->res.err, j->res.err_len);
             own = sb_take(&sb);
             rec.verdict = failures ? TEST_FAIL : TEST_PASS;
             rec.code = failures ? 1 : 0;
             rec.cpu = sum > 0 ? (double)j->res.cpu_ms / 1000 * rec.seconds / sum : -1;
-            why = record(r, j, it, &rec, &work, own, strlen(own), &tell);
+            list = test_registry_traced(it->t, it->part) ? test_files_format("%s/%s.txt", j->work.files, it->part) : NULL;
+            why = record(r, j, it, &rec, &work, own, strlen(own), list, &tell);
+            free(list);
         }
         if (why) {
             say("COULD NOT RUN %s: %s. Nothing was recorded.", it->label, why);

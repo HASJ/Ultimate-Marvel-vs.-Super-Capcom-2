@@ -22,6 +22,7 @@ Paths in this page are relative to `tools/c`.
 | `limit` | `N s` or `N min` for all parts together; 5 minutes when left out |
 | `pc` | `N at once`, `alone`, or both with a comma |
 | `needs` | `sound: ` and the reason |
+| `declared` | With `{declared}` in the run line: the suites, by their plain names, that go by the `reads` lines; may repeat |
 
 - `{part}` is replaced in `run`, `accepted`, `team` and `reads`.
   In `run`, `{root}` is the repository, `{out}` a new folder for what the run writes, and `{dist}` the part's run folder of the game.
@@ -33,6 +34,9 @@ Paths in this page are relative to `tools/c`.
 - `parts suites PROGRAM ...`: every suite that `PROGRAM --list` calls slow; a suite split in parts gives `suite#1`, `suite#2` and so on.
   The run line is `{runner} ... {parts}`: one command for each program, with the names of all parts that are due.
   A program that is not built, or has no `--list`, makes the test one part that is refused until it is built.
+- With `{declared}` in the run line, which stands for the names of all `declared` lines, the runner lists what each other suite reads into `{out}/<part>.txt` ([tests](../tests.md)).
+  Such a part depends on the files of its list and on its runner, and not on the `reads` lines.
+  A name in a `declared` line that is no slow suite is an error, as a suite with a mistyped name would be taken by its list.
 - A program that runs in its folder (`{dist}/mvc2dc.exe ...`) starts there.
 - A measurement's parts are characters, and its rows are read from `{out}/char_{part}.txt`.
 - A `passes` text that ends in a letter or digit must end a word in the log: `PASS all` is not in `PASS all_10_states`.

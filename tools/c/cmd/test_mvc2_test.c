@@ -15,6 +15,8 @@
  *           lib/test_rows.c), with that stand-in and the built measure_movelists; reads this checkout's registry too
  *   refuse  the reasons for a run that is redundant or too long, flaky parts, the queue, the log, the room for traces, and new,
  *           on that repository (lib/test_run_time.c, lib/test_run_new.c, lib/test_store_notes.c)
+ *   traced  suites whose inputs are what they read, on that repository with a copy of this program as their runner
+ *   reads   the lists that the built tools_c_tests and move_editor_tests write of this checkout's files (tests/runner_reads.c)
  * Those named run, in the table's order; none named runs all. A new section is a function and a row of the table.
  *
  * It ends with a report of two sections: results (the same every run: no check may name a scratch path or a time) and run
@@ -40,11 +42,13 @@
 #include "char_reach.h"
 #include "code_hash.h"
 #include "game_run.h"
+#include "input_log.h"
 #include "netplay_test.h"
 #include "pl_dat_build.h"
 #include "proc.h"
 #include "sha256.h"
 #include "test_files.h"
+#include "test_inputs.h"
 #include "test_registry.h"
 #include "test_rows.h"
 #include "test_store.h"
@@ -303,6 +307,7 @@ static bool let_the_test_save(const char *folder)
 static int cpu_child(const char *what, const char *value);
 static int queue_stand_in(int argc, char **argv);
 static int suites_stand_in(int argc, char **argv);
+static int lists_stand_in(int argc, char **argv);
 static int log_stand_in(const char *store, int lines);
 typedef struct World World;
 static void set_times(const World *w, const char *test_part, double seconds, double cpu);
@@ -3559,6 +3564,261 @@ static void section_refuse(Test *t)
     world_free(&w);
 }
 
+/* ---- traced: suites whose inputs are what they read ---- */
+
+/* The runner of three suites, one of them in two parts. What a suite does is in tests/lists/NAME.txt, which is no input of it: a
+ * line each of "read PATH" and "list FOLDER/PATTERN" (what it reads), "change PATH" (a file it changes after that), "fail",
+ * "no list" and "nothing" (it writes no list). */
+static int lists_stand_in(int argc, char **argv)
+{
+    char *counts = test_files_env("UMVSC2_COUNTS"), *path = np_join(counts ? counts : ".", "lists"), *old = test_files_read_text(path), *now;
+    char *dir = proc_utf8_from_ansi(argc > 3 && strcmp(argv[1], "--reads") == 0 ? argv[2] : "nowhere");
+    int i = 1, failures = 0;
+    if (argc == 2 && strcmp(argv[1], "--list") == 0) return puts("alpha\t1\tslow\nbeta\t2\tslow\ngamma\t1\tslow\nquick\t1\tfast"), 0;
+    now = np_fmt("%srun\n", old ? old : "");
+    write_file(path, now, strlen(now));
+    fprintf(stderr, "a word on standard error\n");
+    while (i < argc && strcmp(argv[i], "--exact") != 0) i++;
+    for (i++; i < argc; i++) {
+        bool declared = false, fail = false, nothing = false;
+        char *spec = np_fmt("tests/lists/%s.txt", argv[i]), *text = test_files_read_text(spec), *file = np_fmt("%s/%s.txt", dir, argv[i]);
+        const char *first = "reads";
+        StrList lines = util_py_splitlines(text ? text : "", false);
+        StrBuf sb;
+        sb_init(&sb);
+        for (int k = 4; k < argc && strcmp(argv[k], "--exact") != 0; k++) declared |= strcmp(argv[k], argv[i]) == 0;
+        for (size_t k = 0; k < lines.n; k++) {
+            char hex[65] = "";
+            const char *what = strchr(lines.v[k], ' ');
+            what = what ? what + 1 : "";
+            if (util_startswith(lines.v[k], "read ")) {
+                if (!sha256_file(what, hex, NULL)) snprintf(hex, sizeof hex, "absent");
+                sb_printf(&sb, "read:%s\t%s\n", what, hex);
+            } else if (util_startswith(lines.v[k], "list ")) {
+                char *folder = np_parent(what);
+                input_log_hash_dir(folder, strrchr(what, '/') + 1, hex);
+                sb_printf(&sb, "list:%s\t%s\n", what, hex);
+                free(folder);
+            } else if (util_startswith(lines.v[k], "change ")) {
+                write_file(what, "changed by a run\n", 17);
+            } else if (strcmp(lines.v[k], "no list") == 0) {
+                first = "no list: it started a program";
+            } else {
+                fail |= strcmp(lines.v[k], "fail") == 0;
+                nothing |= strcmp(lines.v[k], "nothing") == 0;
+            }
+        }
+        now = declared ? np_fmt("declared\n") : np_fmt("%s\n%s", first, sb.s);
+        if (!nothing) write_file(file, now, strlen(now));
+        if (fail) printf("%s.c:7: the sum is wrong\n", argv[i]);
+        printf("%s: 3 checks, %d failures, 0.010 s\n", argv[i], fail);
+        failures += fail;
+        free(now);
+        sb_free(&sb);
+        strlist_free(&lines);
+        free(file);
+        free(text);
+        free(spec);
+    }
+    printf("total: 1 suites, 3 checks, %d failures, 0.010 s\n", failures);
+    return failures > 0;
+}
+
+static void remove_below(const char *root, const char *name)
+{
+    char *path = test_files_join(root, name);
+    remove_file(path);
+    free(path);
+}
+
+static void section_traced(Test *t)
+{
+    static const char LISTS[] = "name lists\nasks Do they pass?\nkind check\nparts suites fake_lists\n"
+                                "run {runner} --reads {out} --declared {declared} --exact {parts}\n%sreads file:README\nwhen release\n";
+    static const char *const WORKTREE[] = {"worktree", "add", "-q", "--detach", "../second"};
+    World w;
+    bool ok = world_make(&w, t) && put_tool(&w, "fake_lists", w.self);
+    char *registry = np_fmt(LISTS, "declared gamma   # it starts a program\n"), *second = np_join(w.base, "second"), *s, *out = NULL, *path;
+    ok = ok && put_text(w.root, "tests/registry/lists.txt", registry) && put_text(w.root, "tests/lists/alpha.txt", "read tests/in_x.txt\n") &&
+         put_text(w.root, "tests/lists/beta#1.txt", "list tests/more/*.txt\nread tests/more/one.txt\nread tests/later.txt\n") &&
+         put_text(w.root, "tests/lists/beta#2.txt", "read tests/in_y.txt\n") && put_text(w.root, "tests/more/one.txt", "one\n");
+    check(t, ok, "see the messages on the console", "the made-up repository is there, with a runner that lists what its suites read");
+    if (!ok) goto done;
+    expect(&w, "the first run of suites whose reads nobody knows yet", "run lists", 0, "1 of 1 parts passed|3 of 3 parts passed", "lists", 2);
+    expect(&w, "again: all of them stand", "run lists", 0, "STANDS: 4 of 4", "lists", 2);
+    s = recorded(&w, "lists/alpha", "output.txt");
+    check(t, s && strstr(s, "a word on standard error") && strstr(s, "alpha: 3 checks"), s, "a suite's record has what came on standard error, too");
+    free(s);
+
+    put_text(w.root, "tests/in_self.txt", "changed\n");
+    put_text(w.root, "tests/more/two.md", "two\n");
+    expect(&w, "a file that no suite read, and one more that the listed pattern does not fit: all stand", "run lists", 0, "STANDS: 4 of 4", "lists", 2);
+    put_text(w.root, "tests/in_x.txt", "x, changed\n");
+    expect(&w, "a file that one suite read: only that one is due, and show names the file", "show lists/alpha,beta#2", 0,
+           "lists/alpha  PASS|no longer stands: tests/in_x.txt changed since v1|lists/beta#2  PASS", "lists", 2);
+    expect(&w, "and only that one runs", "run lists", 0, "running lists/alpha", "lists", 3);
+    put_text(w.root, "tests/in_x.txt", "x\n");
+    expect(&w, "the file as it was: the older of the two records stands", "run lists", 0, "STANDS: 4 of 4", "lists", 3);
+    put_text(w.root, "tests/later.txt", "now\n");
+    expect(&w, "a file that a suite looked for and did not find is there now", "show lists/beta#1", 0, "no longer stands: tests/later.txt is there now since v1", "lists", 3);
+    remove_below(w.root, "tests/later.txt");
+    put_text(w.root, "tests/more/two.txt", "two\n");
+    expect(&w, "a new file in a folder that a suite listed", "run lists", 0, "running lists/beta#1", "lists", 4);
+    remove_below(w.root, "tests/more/two.txt");
+    expect(&w, "without it: the older record", "run lists", 0, "STANDS: 4 of 4", "lists", 4);
+    put_text(w.root, "README", "another text\n");
+    expect(&w, "the declared suite goes by the reads lines, and only it does", "run lists", 0, "running lists/gamma", "lists", 5);
+
+    ok = world_git(&w, WORKTREE, N(WORKTREE)) && put_text(second, "src/fresh.c", "int fresh(void) { return 1; }\n") &&
+         install(&w, second, NULL) && put_text(second, "tests/registry/lists.txt", registry) &&
+         put_text(second, "tests/more/one.txt", "one\n");
+    path = np_fmt("%s", w.root);
+    free(w.root);
+    w.root = np_fmt("%s", second);
+    ok = ok && put_tool(&w, "fake_lists", w.self);
+    free(w.root);
+    w.root = path;
+    check(t, ok, NULL, "a second worktree of it is there");
+    expect_in(&w, second, "in a second worktree the same content stands", "run lists", 0, "STANDS: 4 of 4", "lists", 5);
+    put_text(second, "tests/in_y.txt", "y, changed\n");
+    expect_in(&w, second, "and what differs there does not", "run lists", 0, "running lists/beta#2", "lists", 6);
+    expect(&w, "which takes nothing from the first", "run lists", 0, "STANDS: 4 of 4", "lists", 6);
+
+    /* a suite in parts by its plain name */
+    expect(&w, "the plain name of a suite in parts is all of them: run", "run lists/beta", 0, "STANDS: 2 of 2", "lists", 6);
+    expect(&w, "show", "show lists/beta", 0, "lists/beta#1  PASS|lists/beta#2  PASS", "lists", 6);
+    expect(&w, "compare", "compare lists/beta v1 v1", 0, "The same: beta#1, beta#2.", "lists", 6);
+    expect(&w, "accept knows the name, too", "accept lists/beta", 2, "only a measurement has accepted rows", "lists", 6);
+    expect(&w, "but no other beginning of it", "run lists/bet", 2, "has no part \"bet\"", "lists", 6);
+
+    /* runs that say nothing for later */
+    put_text(w.root, "tests/lists/alpha.txt", "read tests/in_x.txt\nchange tests/in_x.txt\n");
+    put_text(w.root, "tests/in_x.txt", "x, again\n");
+    expect(&w, "a run that changes what it had read", "run lists/alpha", 0, "1 of 1 parts passed", "lists", 7);
+    expect(&w, "its result is about the text it read, so it does not stand", "show lists/alpha", 0, "no longer stands: tests/in_x.txt changed since v1", "lists", 7);
+    put_text(w.root, "tests/lists/alpha.txt", "read tests/in_x.txt\nno list\n");
+    put_text(w.root, "tests/in_x.txt", "x, once more\n");
+    expect(&w, "a suite that nobody can list the reads of gets no record", "run lists/alpha", 4,
+           "COULD NOT RUN lists/alpha: nobody can tell what it read: it started a program. Nothing was recorded.", "lists", 8);
+    put_text(w.root, "tests/lists/alpha.txt", "nothing\n");
+    expect(&w, "nor does one without a list", "run lists/alpha", 4, "the runner wrote no list of what it read. Nothing was recorded.", "lists", 9);
+
+    /* a failure, and another answer on the same content */
+    put_text(w.root, "tests/lists/alpha.txt", "read tests/in_x.txt\nfail\n");
+    expect(&w, "a suite that fails", "run lists/alpha", 1, "FAILED lists/alpha", "lists", 10);
+    expect(&w, "show prints the lines that say what failed", "show lists/alpha", 0, "What it says of the failure:|  alpha.c:7: the sum is wrong", "lists", 10);
+    expect(&w, "also when it shows several", "show lists", 0, "lists/alpha  FAILED|  alpha.c:7: the sum is wrong|lists/gamma  PASS", "lists", 10);
+    put_text(w.root, "tests/lists/alpha.txt", "read tests/in_x.txt\nread tests/in_y.txt\n");
+    ask_words(&w, w.root, &(StrList){.v = (char *[]){(char *)(uintptr_t)"run", (char *)(uintptr_t)"lists/alpha", (char *)(uintptr_t)"--again", (char *)(uintptr_t)"flake: it was fine"}, .n = 4},
+              &out, NULL, NULL);
+    check(t, out && strstr(out, "FLAKY lists/alpha: it failed, and then passed on the same inputs"), out,
+          "another answer on the same content marks it flaky, though it read one file more");
+    free(out);
+
+    /* the registry */
+    s = np_fmt(LISTS, "");
+    put_text(w.root, "tests/registry/lists.txt", s);
+    free(s);
+    expect(&w, "a suite that is no longer declared: its results by the reads lines do not say what it reads", "show lists/gamma", 0,
+           "no longer stands: no result says yet what it reads", "lists", 11);
+    s = np_fmt(LISTS, "declared gamma delta\n");
+    put_text(w.root, "tests/registry/lists.txt", s);
+    free(s);
+    expect(&w, "a declared suite that is none", "need", 4, "declared: there is no slow suite delta", "lists", 11);
+done:
+    free(registry);
+    free(second);
+    world_free(&w);
+}
+
+/* ---- reads: the lists of the built runners ---- */
+
+/* Runs a built runner of this checkout with those arguments; its output, or NULL. */
+static char *run_suites(const char *repo, const char *runner, const char *dir, const char *more)
+{
+    char *exe = np_fmt("%s/" TEST_TOOLS "/%s.exe", repo, runner), *line = np_fmt("--no-times\t--reads\t%s\t%s", dir, more), *out = NULL;
+    StrList words = util_py_split(line, "\t"), env = proc_env_current();
+    const char *argv[32] = {exe};
+    ProcOptions opt = {.timeout_ms = 300000, .kill_tree_on_close = true};
+    ProcResult r = {0};
+    proc_env_remove(&env, "MVC2_TEST_TMP");
+    opt.env = (const char *const *)env.v;
+    opt.nenv = env.n;
+    for (size_t i = 0; i < words.n; i++) argv[1 + i] = words.v[i];
+    if (proc_run(argv, 1 + words.n, &opt, &r, NULL, NULL)) {
+        out = np_fmt("%s%s", r.out, r.err);
+        proc_result_free(&r);
+    }
+    strlist_free(&words);
+    strlist_free(&env);
+    free(line);
+    free(exe);
+    return out;
+}
+
+static char *list_of_suite(const char *dir, const char *suite)
+{
+    char *path = np_fmt("%s/%s.txt", dir, suite), *text = test_files_read_text(path);
+    free(path);
+    return text;
+}
+
+/* has: "|" between the texts, each at the start of a line of the list; "!" before one that may not be there. */
+static void check_list(Test *t, const char *dir, const char *suite, const char *has, const char *what)
+{
+    char *list = list_of_suite(dir, suite), *text = np_fmt("\n%s", list ? list : "");
+    StrList want = util_py_split(has, "|");
+    bool ok = list != NULL;
+    for (size_t i = 0; i < want.n; i++) {
+        bool absent = want.v[i][0] == '!';
+        char *line = np_fmt("\n%s", want.v[i] + absent);
+        ok &= (strstr(text, line) != NULL) != absent;
+        free(line);
+    }
+    text[strlen(text) > 2000 ? 2000 : strlen(text)] = '\0';
+    check(t, ok, text, "%s", what);
+    strlist_free(&want);
+    free(text);
+    free(list);
+}
+
+static void section_reads(Test *t)
+{
+    static const char *const SUITES[] = {"code_timing", "fold_group", "span"};
+    char *repo = np_repo_root(), *dir = np_join(t->tmp, "lists"), *out;
+    TestTree *tree = test_tree_open(repo, NULL);
+    out = run_suites(repo, "tools_c_tests", dir, "--declared\tproc\t--exact\tspan\tcode_timing\tproc");
+    check(t, out && strstr(out, "span: ") && strstr(out, "code_timing: ") && strstr(out, "total: 3 suites"), out, "the runner of the tools runs with --reads");
+    free(out);
+    out = run_suites(repo, "move_editor_tests", dir, "--exact\tfold_group\tcol_flow");
+    check(t, out && strstr(out, "total: 2 suites"), out, "so does the runner of the editor");
+    free(out);
+    check_list(t, dir, "proc", "declared", "a suite that is declared has no list and says so");
+    check_list(t, dir, "code_timing", "reads|read:src/pl_dmg.c\t|read:include/pl00_def.h\t|list:src/dc/*\t|!read:tools/c/build",
+               "a suite that looks one name up in the index of the sources has all of src/ and include/ in its list");
+    check_list(t, dir, "span", "reads|!read:|!list:", "a suite that reads its own scratch files only has an empty list");
+    /* key_actions, which reads on that thread, takes a minute */
+    check_list(t, dir, "fold_group", "reads|!read:|!list:", "so has one that works on the thread of the key events and reads nothing");
+    for (size_t i = 0; i < N(SUITES); i++) {
+        TestInputs none = {0}, in = {0}, now;
+        char *file = np_fmt("%s/%s.txt", dir, SUITES[i]), *err = NULL, *diff = NULL;
+        bool ok = test_inputs_add_list(&in, file, &err);
+        test_inputs_again(tree, &none, in.v, in.n, &now);
+        if (ok) diff = test_inputs_diff(in.v, in.n, now.v, now.n);
+        check(t, ok && !diff && strcmp(in.key, now.key) == 0, err ? err : diff, "mvc2_test finds what %s read as the runner found it", SUITES[i]);
+        free(diff);
+        free(err);
+        free(file);
+        test_inputs_free(&in);
+        test_inputs_free(&now);
+    }
+    free(run_suites(repo, "tools_c_tests", dir, "--exact\tproc"));
+    check_list(t, dir, "proc", "no list: it started a program", "a suite that starts programs and is not declared is found out");
+    test_tree_close(tree);
+    free(dir);
+    free(repo);
+}
+
 /* ---- the program ---- */
 
 static const struct {
@@ -3573,6 +3833,8 @@ static const struct {
     {"game", section_game},
     {"measure", section_measure},
     {"refuse", section_refuse},
+    {"traced", section_traced},
+    {"reads", section_reads},
 };
 
 static int usage(const char *problem, const char *arg)
@@ -3601,11 +3863,13 @@ int main(int argc, char **argv)
 
     {
         char *self = cpu_self(), *name = np_name(self);
-        bool game = strcmp(name, "mvc2dc.exe") == 0, suites = strcmp(name, "fake_suites.exe") == 0;
+        bool game = strcmp(name, "mvc2dc.exe") == 0, suites = strcmp(name, "fake_suites.exe") == 0,
+             lists = strcmp(name, "fake_lists.exe") == 0;
         free(self);
         free(name);
         if (game) return game_stand_in(argc, argv);
         if (suites) return suites_stand_in(argc, argv);
+        if (lists) return lists_stand_in(argc, argv);
     }
     if (argc > 1 && (strcmp(argv[1], "--gen") == 0 || strcmp(argv[1], "--cc") == 0 || strcmp(argv[1], "--configure") == 0 ||
                      strcmp(argv[1], "--hold") == 0 || strcmp(argv[1], "--cpu") == 0 ||

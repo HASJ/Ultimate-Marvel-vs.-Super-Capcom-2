@@ -103,7 +103,8 @@ if(NOT "${SUITES_OLD}" STREQUAL "${SUITE_LINES}")
 endif()
 
 get_filename_component(MVC2_REPO_ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../.. ABSOLUTE)
-add_executable(tools_c_tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/runner.c ${CMAKE_CURRENT_SOURCE_DIR}/tests/runner_shares.c ${MVC2TOOLS_TESTS} ${MVC2TOOLS_TEST_FIXTURES})
+add_executable(tools_c_tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/runner.c ${CMAKE_CURRENT_SOURCE_DIR}/tests/runner_shares.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests/runner_reads.c ${MVC2TOOLS_TESTS} ${MVC2TOOLS_TEST_FIXTURES})
 target_include_directories(tools_c_tests PRIVATE ${CMAKE_CURRENT_BINARY_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/tests)
 target_compile_definitions(tools_c_tests PRIVATE MVC2_REPO_ROOT="${MVC2_REPO_ROOT_DIR}"
   MVC2_TEST_TMP="${CMAKE_CURRENT_BINARY_DIR}/test_tmp")
@@ -206,6 +207,7 @@ if(MVC2_EDITOR)
     file(WRITE ${EDITOR_SUITES_INC} "${EDITOR_SUITE_LINES}")
   endif()
   add_executable(move_editor_tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/runner.c ${CMAKE_CURRENT_SOURCE_DIR}/tests/runner_shares.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests/runner_reads.c
     ${CMAKE_CURRENT_SOURCE_DIR}/editor/tests/key_event_fixture.c ${CMAKE_CURRENT_SOURCE_DIR}/editor/tests/scratch_fixture.c
     ${MVC2EDITOR_TESTS})
   target_include_directories(move_editor_tests PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/editor_tests

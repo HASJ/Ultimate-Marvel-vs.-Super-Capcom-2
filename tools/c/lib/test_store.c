@@ -293,13 +293,23 @@ static void free_records(Records *all)
     VEC_FREE(all);
 }
 
-bool test_store_last(TestStore *s, const char *test, const char *part, TestRecord *out)
+bool test_store_match(TestStore *s, const char *test, const char *part, bool (*fits)(void *ctx, const TestRecord *r), void *ctx,
+                      TestRecord *out)
 {
     Records all = records_of(s, test, part);
     bool ok = false;
-    for (size_t i = 0; i < all.n && !ok; i++) ok = read_record(all.v[i].folder, test, part, all.v[i].key, out);
+    for (size_t i = 0; i < all.n && !ok; i++) {
+        if (!read_record(all.v[i].folder, test, part, all.v[i].key, out)) continue;
+        ok = !fits || fits(ctx, out);
+        if (!ok) test_record_free(out);
+    }
     free_records(&all);
     return ok;
+}
+
+bool test_store_last(TestStore *s, const char *test, const char *part, TestRecord *out)
+{
+    return test_store_match(s, test, part, NULL, NULL, out);
 }
 
 bool test_store_named(TestStore *s, const char *test, const char *part, const char *version_or_key, TestRecord *out)

@@ -26,7 +26,10 @@ Part 3 keeps its independent reference build and damaged-index recovery run.
 A child that ends without the line of a suite, or runs past the timeout, counts one failure per suite it did not report, and the runner names them;
 a share whose suites all reported still counts one failure, named, when its child was stopped at the timeout (for instance a helper process it left running), ended without its `total:` line, or exited with a code that disagrees with the failures it reported (0, else 1).
 The runner reads the last line of a suite and a `total:` line only after the last suite line (a test may echo another run's output), and writes the child's lines again in text mode (no doubled carriage returns);
-the stderr of each child follows the suite lines under a `share k (suites) stderr:` heading.
+a child gets `--one-output`, which sends its standard error where its standard output goes, so what a suite prints on either stands before its own line.
+`--reads DIR` runs each suite in a process of its own and writes into `DIR/<suite>.txt` which files of the repository it read, each with its hash (see "What a suite reads" below);
+the suites named after `--declared` run in shares as always and get the word `declared` there.
+The longest child starts first, and no more run at once than `--jobs` says.
 The runner sets `SEM_NOGPFAULTERRORBOX` for its children, so that a crash opens no error window that takes the focus.
 An option that is not the runner's own (`--stream-owner-helper` of `tools_c_tests editor_data`, `--jobs-helper`, `--save-helper`, `--tg-helper` of the editor suites: the tests start the runner again as their helper process) is not read, selects nothing and keeps the run in one process,
 so the helper sees its own `argv`;
@@ -39,6 +42,24 @@ A run that ends with no failure removes its folder at exit; a failed run keeps i
 `<build>/suite_times/` stays outside the run folders.
 A run started with `MVC2_TEST_TMP` set uses that folder as it is and removes nothing.
 The suite `runner_shares` checks this with two top-level runs at once (its helper `--print-test-tmp-helper` prints `test_tmp()`) and two concurrent `--jobs 2 --exact span util` runs.
+
+## What a suite reads
+
+`mvc2_test` runs a suite of `tools-full` again only when something it read has changed, and takes what it read from the list that `--reads` writes (`tests/runner_reads.c`).
+
+- The list has the files that the suite read or looked for through the readers of the library ([input_log](lib/input_log.md)), and the names in each folder that it listed.
+  A file that is not there counts too, as does one below `ports/build-dist`.
+  The scratch folder, the folder for temporary files and the build folders `tools/c/build` and `ports/build` are left out.
+  So is `VERSION`: the editor shows it, and every commit changes it.
+- A suite that looks a name up in the index of the sources (a V or T entry of the log) gets all of `src/` and `include/` in its list, as the index reads them as a whole.
+- Each file is hashed after the suite and must have the size and time that it had at its first read.
+  Otherwise the list is only a line `no list: ` with the reason, and the suite gets no record.
+  The same goes for a read outside the repository, and for a suite that started a program: the runner counts the processes of its job.
+- `key_event_suite` hands the log on to the thread that it starts, and `fx_copy_tree` notes what it copies.
+- **What the list cannot see** is a file that a suite or the library opens with `fopen`, `CreateFile`, `CopyFile`, `sha256_file`, `FindFirstFile` or `GetFileAttributes` without a note, a read on another thread, and a read while the notes are suspended.
+  A suite that does such a thing with a file of the repository must be named in a `declared` line of `tests/registry/tools-full.txt`, with the reason; it is then due after any change of the files that the `reads` lines name.
+  When you add such a call for a file of the repository, note it first (`input_log_note_read`, `input_log_note_dir`) or declare the suites that run it.
+- Not in any list: what Windows and Tcl look up for themselves (fonts, DLLs, Tcl's search for `tclIndex` and `pkgIndex.tcl` in folders above its program).
 
 ## The layout of the tests
 

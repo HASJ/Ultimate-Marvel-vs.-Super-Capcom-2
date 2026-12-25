@@ -15,12 +15,29 @@ Paths in this page are relative to `tools/c`.
 | `dist:PATH` | Installed files below `ports/build-dist`, byte for byte; `absent` when there is none |
 | `file:PATH` | Files of the tree, byte for byte: those git tracks and those it does not ignore. A path without a file is an error |
 
+| In a record only | |
+| `read:PATH` | A file that a suite read, by its runner's list, byte for byte; `absent` when it was not there, `folder` when it is one |
+| `list:FOLDER/PATTERN` | The names in a folder that a suite listed |
+
 - A path may be a pattern with `*`, `?` and `**`.
 - Without a `reads` line a test reads every file of the tree.
   That says nothing about the installed game: a test that starts it must name it.
 - These count without being named: the `run` line, the team, `needs`, the settings of a run, `TEST_JUDGE_VERSION`, the program when it is one of `tools/c` (also as a path, `tools/c/build/NAME.exe`), and the scripts and files that the `run` line names.
 - `game:` and `tool:` hashes come from the lists that the builds write ([build_inputs](build_inputs.md)), so a comment does not count.
 - Not an input: a program that the `run` line finds on the PATH (`cmd`, `python`), and a checkout inside this one that git lists as a folder.
+
+## A suite that is known by its list
+
+What such a suite reads is only known after it ran ([test_registry](test_registry.md), `declared`).
+
+- `test_inputs_of` gives what is known before: the program that runs it, by its sources, and what the registry says that decides the result.
+  Only its own runner counts, so a change to the editor leaves the suites of the tools alone.
+- After the run `test_inputs_add_list` adds the runner's list, and the key is the hash of both.
+- To see whether a result stands, `test_inputs_again` takes the files and folders that its record names as they are now.
+  With the same content the program would read the same files again, so the key is the record's own exactly when the result stands.
+  Every record of the part is tried, the newest first, so the result of an earlier state stands again when that state comes back, also in another worktree.
+- A file that cannot be read now fits no record.
+- The list is about the content that the suite got: a file that changes after the suite has ended leaves it its record, and the next look finds it due.
 
 ## When the build cannot be used
 

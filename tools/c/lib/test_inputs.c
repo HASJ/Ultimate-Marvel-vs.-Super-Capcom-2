@@ -1023,8 +1023,11 @@ static bool add_run_line(Taker *k, const TestDef *t, const char *part)
         }
         free(w);
     }
-    for (size_t i = 0; ok && i < t->runners.n; i++) /* {runner}: all of them, so that every part has the same inputs */
-        if (i == 0 || strcmp(t->runners.v[i], t->runners.v[i - 1]) != 0) ok = add_tool(k, t->runners.v[i]);
+    for (size_t i = 0; ok && i < t->runners.n; i++) { /* {runner}: all of them, so that every part has the same inputs */
+        if (i && strcmp(t->runners.v[i], t->runners.v[i - 1]) == 0) continue;
+        if (test_registry_traced(t, part) && strcmp(t->runners.v[i], test_registry_runner(t, part)) != 0) continue;
+        ok = add_tool(k, t->runners.v[i]);
+    }
     strlist_free(&words);
     free(line);
     return ok;
@@ -1073,10 +1076,17 @@ static int by_name(const void *a, const void *b)
     return strcmp(((const TestInput *)a)->name, ((const TestInput *)b)->name);
 }
 
+static void make_key(TestInputs *in)
+{
+    char *text = test_inputs_text(in->v, in->n);
+    sha256_hex_of(text, strlen(text), in->key);
+    free(text);
+}
+
 bool test_inputs_of(TestTree *tree, const TestDef *t, const char *part, TestInputs *out, char **err)
 {
     Taker k = {.t = tree};
-    bool ok;
+    bool ok, traced = test_registry_traced(t, part);
     size_t n = 0;
     memset(out, 0, sizeof *out);
     *err = NULL;
@@ -1084,8 +1094,8 @@ bool test_inputs_of(TestTree *tree, const TestDef *t, const char *part, TestInpu
     sb_init(&k.programs);
     add_registry(&k, t, part);
     ok = add_run_line(&k, t, part);
-    if (!t->reads.n) ok = ok && add_files(&k, "**");
-    for (size_t i = 0; ok && i < t->reads.n; i++) {
+    if (!t->reads.n && !traced) ok = ok && add_files(&k, "**");
+    for (size_t i = 0; ok && !traced && i < t->reads.n; i++) {
         char *read = test_registry_fill(t->reads.v[i], "part", part);
         const char *what = strchr(read, ':') + 1;
         if (util_startswith(read, "game:")) ok = add_game(&k, t, part, what);
@@ -1095,7 +1105,6 @@ bool test_inputs_of(TestTree *tree, const TestDef *t, const char *part, TestInpu
         free(read);
     }
     if (ok) {
-        char *text;
         tell_unbuilt(&k, &k.unbuilt_game, true);
         tell_unbuilt(&k, &k.unbuilt_tools, false);
         qsort(k.v.v, k.v.n, sizeof *k.v.v, by_name);
@@ -1105,9 +1114,7 @@ bool test_inputs_of(TestTree *tree, const TestDef *t, const char *part, TestInpu
         }
         out->v = k.v.v;
         out->n = n;
-        text = test_inputs_text(out->v, out->n);
-        sha256_hex_of(text, strlen(text), out->key);
-        free(text);
+        make_key(out);
         sha256_hex_of(k.programs.s, k.programs.len, out->programs);
         if (k.stale.n) {
             char *reasons = strlist_join(&k.stale, "\n"), *commands = strlist_join(&k.commands, "\n");
@@ -1127,6 +1134,108 @@ bool test_inputs_of(TestTree *tree, const TestDef *t, const char *part, TestInpu
     smap_free(&k.told);
     sb_free(&k.programs);
     return ok;
+}
+
+/* ---- what a suite read, by its runner's list ---- */
+
+static bool from_list(const char *name)
+{
+    return util_startswith(name, "read:") || util_startswith(name, "list:");
+}
+
+bool test_inputs_declared(const TestInput *v, size_t n)
+{
+    for (size_t i = 0; i < n; i++)
+        if (util_startswith(v[i].name, "file:") || util_startswith(v[i].name, "dist:")) return true;
+    return false;
+}
+
+static void push_input(TestInputs *in, char *name, const char *hex)
+{
+    in->v = util_xrealloc(in->v, (in->n + 1) * sizeof *in->v);
+    in->v[in->n].name = name;
+    snprintf(in->v[in->n++].hex, sizeof in->v->hex, "%s", hex);
+}
+
+bool test_inputs_add_list(TestInputs *in, const char *file, char **err)
+{
+    char *text = test_files_read_text(file);
+    TestInput *v = NULL;
+    size_t n = 0;
+    bool ok = false;
+    *err = NULL;
+    if (!text) {
+        *err = util_xstrdup("the runner wrote no list of what it read");
+    } else if (util_startswith(text, "no list: ")) {
+        *err = test_files_format("nobody can tell what it read: %.*s", (int)strcspn(text + 9, "\r\n"), text + 9);
+    } else if (!util_startswith(text, "reads\n") || !test_inputs_parse(text + 6, &v, &n)) {
+        *err = util_xstrdup("the runner's list of what it read cannot be understood");
+    } else {
+        ok = true;
+        for (size_t i = 0; i < n; i++) {
+            ok &= from_list(v[i].name);
+            push_input(in, v[i].name, v[i].hex);
+        }
+        if (!ok) *err = util_xstrdup("the runner's list of what it read has something else in it");
+        qsort(in->v, in->n, sizeof *in->v, by_name);
+        make_key(in);
+    }
+    free(v);
+    free(text);
+    return ok;
+}
+
+/* The hash of the names in a folder: the text after "list:". It is looked up once in a round. */
+static const char *names_now(TestTree *t, const char *what)
+{
+    char *key = test_files_format("L%s", what), *full, *dir;
+    const char *pattern = strrchr(what, '/');
+    SmapVal v;
+    Hashed *h;
+    if (!smap_get(&t->hashes, key, &v)) {
+        v = smap_val_p(util_xcalloc(1, sizeof *h)); /* its time stays 0, so that the memory does not keep it */
+        smap_set(&t->hashes, key, v);
+    }
+    free(key);
+    h = v.p;
+    if (h->round == t->round) return h->hex;
+    h->round = t->round;
+    key = pattern ? util_xstrndup(what, (size_t)(pattern - what)) : NULL;
+    full = key ? test_files_join(t->root, key) : util_xstrdup(t->root);
+    dir = test_files_ansi(full);
+    h->state = dir ? HASH_OK : HASH_UNKNOWN;
+    if (dir) input_log_hash_dir(dir, pattern ? pattern + 1 : what, h->hex);
+    else snprintf(h->hex, sizeof h->hex, "?");
+    free(key);
+    free(full);
+    free(dir);
+    return h->hex;
+}
+
+static const char *read_now(TestTree *t, const char *path)
+{
+    const Hashed *h = hash_of(t, path, CODE_HASH_EXACT);
+    char *full;
+    bool folder;
+    if (h->state != HASH_UNKNOWN) return h->state == HASH_OK ? h->hex : TEST_ABSENT;
+    full = test_files_join(t->root, path);
+    folder = test_files_state(full) == TEST_FILES_FOLDER;
+    free(full);
+    return folder ? "folder" : "?"; /* '?': nothing that a result was made from */
+}
+
+void test_inputs_again(TestTree *tree, const TestInputs *known, const TestInput *then, size_t n, TestInputs *out)
+{
+    memset(out, 0, sizeof *out);
+    memcpy(out->programs, known->programs, sizeof out->programs);
+    for (size_t i = 0; i < known->n; i++) push_input(out, util_xstrdup(known->v[i].name), known->v[i].hex);
+    for (size_t i = 0; i < n; i++) {
+        const char *what = then[i].name + 5;
+        if (from_list(then[i].name))
+            push_input(out, util_xstrdup(then[i].name), then[i].name[0] == 'r' ? read_now(tree, what) : names_now(tree, what));
+    }
+    qsort(out->v, out->n, sizeof *out->v, by_name);
+    make_key(out);
 }
 
 void test_inputs_free(TestInputs *in)
@@ -1181,6 +1290,7 @@ char *test_inputs_diff(const TestInput *a, size_t na, const TestInput *b, size_t
             how = strcmp(b[j].hex, TEST_ABSENT) == 0 ? "is gone" : strcmp(a[i].hex, TEST_ABSENT) == 0 ? "is there now" : "changed";
         else if (c < 0) how = "is no longer read";
         else if (c > 0) how = "is new";
+        if (how && util_startswith(c > 0 ? b[j].name : a[i].name, "list:")) how = c ? how : "has other files";
         name = strchr(c > 0 ? b[j].name : a[i].name, ':') + 1;
         if (c <= 0) i++;
         if (c >= 0) j++;

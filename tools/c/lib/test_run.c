@@ -6,6 +6,7 @@
 #include <string.h>
 #include <windows.h>
 
+#include "game_run.h"
 #include "netplay_test.h"
 #include "proc.h"
 #include "test_files.h"
@@ -125,27 +126,76 @@ static bool alike(const TestDef *t)
 void test_run_refresh(Run *r, bool ran)
 {
     test_tree_refresh(r->tree, ran);
-    test_inputs_free(&r->same_in);
-    r->same = NULL;
+    for (size_t i = 0; i < N(r->same); i++) {
+        test_inputs_free(&r->same[i].in);
+        r->same[i].t = NULL;
+    }
 }
 
 bool test_run_inputs(Run *r, const Item *it, TestInputs *out, char **err)
 {
+    const char *runner = test_registry_traced(it->t, it->part) ? test_registry_runner(it->t, it->part) : "";
+    size_t k = 0;
     if (it->t->parts.n < 2 || !alike(it->t)) return test_inputs_of(r->tree, it->t, it->part, out, err);
-    if (r->same != it->t) {
-        test_inputs_free(&r->same_in);
-        r->same = NULL;
-        if (!test_inputs_of(r->tree, it->t, it->part, &r->same_in, err)) return false;
-        r->same = it->t;
+    while (k < N(r->same) && !(r->same[k].t == it->t && strcmp(r->same[k].runner, runner) == 0)) k++;
+    if (k == N(r->same)) {
+        k = r->nsame++ % N(r->same);
+        test_inputs_free(&r->same[k].in);
+        r->same[k].t = NULL;
+        if (!test_inputs_of(r->tree, it->t, it->part, &r->same[k].in, err)) return false;
+        r->same[k].t = it->t;
+        r->same[k].runner = runner;
     }
-    *out = r->same_in;
+    *out = r->same[k].in;
     out->v = util_xcalloc(out->n + 1, sizeof *out->v);
     for (size_t i = 0; i < out->n; i++) {
-        out->v[i] = r->same_in.v[i];
+        out->v[i] = r->same[k].in.v[i];
         out->v[i].name = util_xstrdup(out->v[i].name);
     }
     if (out->stale) out->stale = util_xstrdup(out->stale);
     return true;
+}
+
+typedef struct {
+    TestTree *tree;
+    const TestInputs *known;
+} Now;
+
+static bool as_it_was(void *ctx, const TestRecord *rec)
+{
+    const Now *now = ctx;
+    TestInputs in;
+    bool ok;
+    test_inputs_again(now->tree, now->known, rec->inputs, rec->ninputs, &in);
+    ok = strcmp(in.key, rec->key) == 0;
+    test_inputs_free(&in);
+    return ok;
+}
+
+bool test_run_stands(Run *r, const Item *it, TestRecord *out)
+{
+    Now now = {r->tree, &it->in};
+    if (!test_registry_traced(it->t, it->part)) return test_store_find(r->store, it->t->name, it->part, it->in.key, out);
+    return test_store_match(r->store, it->t->name, it->part, as_it_was, &now, out);
+}
+
+/* Why no result stands, by the inputs of the last one: malloc'ed. */
+static char *changed_since(Run *r, const Item *it, const TestRecord *last)
+{
+    TestInputs now;
+    char *diff, *out;
+    if (!test_registry_traced(it->t, it->part)) {
+        diff = test_inputs_diff(last->inputs, last->ninputs, it->in.v, it->in.n);
+    } else if (test_inputs_declared(last->inputs, last->ninputs)) {
+        return util_xstrdup("no result says yet what it reads");
+    } else {
+        test_inputs_again(r->tree, &it->in, last->inputs, last->ninputs, &now);
+        diff = test_inputs_diff(last->inputs, last->ninputs, now.v, now.n);
+        test_inputs_free(&now);
+    }
+    out = test_files_format("%s since %s", diff ? diff : "something changed", last->version);
+    free(diff);
+    return out;
 }
 
 char *test_run_accepted(const Run *r, const Item *it)
@@ -237,7 +287,7 @@ void test_run_look(Run *r, Item *it)
     } else if (it->in.stale) {
         it->state = ITEM_STALE;
         it->why = reasons_of(r, it->in.stale);
-    } else if (test_store_find(r->store, test, it->part, it->in.key, &it->rec)) {
+    } else if (test_run_stands(r, it, &it->rec)) {
         it->state = ITEM_STANDS;
         if (it->t->kind == TEST_KIND_MEASUREMENT) {
             char *files = test_files_join(it->rec.folder, "files");
@@ -259,9 +309,7 @@ void test_run_look(Run *r, Item *it)
     } else {
         it->state = ITEM_DUE;
         if (test_store_last(r->store, test, it->part, &last)) {
-            char *diff = test_inputs_diff(last.inputs, last.ninputs, it->in.v, it->in.n);
-            it->why = test_files_format("%s since %s", diff ? diff : "something changed", last.version);
-            free(diff);
+            it->why = changed_since(r, it, &last);
             test_record_free(&last);
         } else {
             it->why = util_xstrdup("no result yet");
@@ -293,7 +341,7 @@ static void free_items(Items *l)
     VEC_FREE(l);
 }
 
-/* "<test>" or "<test>/<part>,<part>". A usage error is told and gives false. */
+/* "<test>" or "<test>/<part>,<part>"; a suite in parts, by its plain name, is all of them. A usage error is told and gives false. */
 static bool add_target(Run *r, Items *l, const char *target)
 {
     size_t n = strcspn(target, "/");
@@ -310,10 +358,14 @@ static bool add_target(Run *r, Items *l, const char *target)
     } else {
         StrList parts = util_py_split(target + n + 1, ",");
         for (size_t i = 0; i < parts.n && !msg; i++) {
-            size_t k = 0;
-            while (k < t->parts.n && strcmp(t->parts.v[k], parts.v[i]) != 0) k++;
-            if (k < t->parts.n) add_item(l, t, t->parts.v[k]);
-            else msg = test_files_format("the test %s has no part \"%s\"", name, parts.v[i]);
+            size_t len = strlen(parts.v[i]), found = 0;
+            for (size_t k = 0; k < t->parts.n; k++) {
+                const char *part = t->parts.v[k];
+                if (strncmp(part, parts.v[i], len) != 0 || (part[len] && (!t->runners.n || part[len] != '#'))) continue;
+                add_item(l, t, part);
+                found++;
+            }
+            if (!found) msg = test_files_format("the test %s has no part \"%s\"", name, parts.v[i]);
         }
         strlist_free(&parts);
     }
@@ -748,6 +800,36 @@ static void show_rows(const Item *it, const TestRecord *rec)
     free(path);
 }
 
+/* What a failed check printed: all of it when that is little, else the lines that name a failure; and those of the game's log. */
+static void show_failed(const TestRecord *rec)
+{
+    static const char *const FILES[] = {"output.txt", "run/" GAME_RUN_LOG};
+    enum { MOST = 20, WIDE = 300 };
+    for (size_t f = 0; f < N(FILES); f++) {
+        char *path = test_files_join(rec->folder, FILES[f]), *text = test_files_read_text(path);
+        StrList lines = util_py_splitlines(text ? text : "", false);
+        size_t told = 0, more = 0;
+        bool all = !f && lines.n <= MOST;
+        for (size_t i = 0; i < lines.n; i++) {
+            char *low = util_xstrdup(lines.v[i]);
+            for (char *p = low; *p; p++)
+                if (*p >= 'A' && *p <= 'Z') *p += 'a' - 'A';
+            if (!all && (!strstr(low, "fail") || strstr(low, " 0 failures"))) more += !f;
+            else if (told < MOST) say("  %.*s", WIDE, lines.v[i]), told++;
+            else more++;
+            free(low);
+        }
+        if (more && told) say("  and %zu more lines: %s", more, path);
+        if (more && !told) {
+            test_run_tail(text, strlen(text));
+            say("  All of it: %s", path);
+        }
+        strlist_free(&lines);
+        free(text);
+        free(path);
+    }
+}
+
 static int show(Run *r, const TestRunOptions *o)
 {
     Items l = {0};
@@ -776,12 +858,14 @@ static int show(Run *r, const TestRunOptions *o)
                 rec->verdict == TEST_PASS ? "PASS" : rec->verdict == TEST_FAIL ? "FAILED" : "ROWS", when,
                 rec->version, rec->key, it->state == ITEM_STANDS ? "" : "  no longer stands: ", it->why ? it->why : "");
             free(when);
+            if (it->t->kind == TEST_KIND_CHECK && rec->verdict == TEST_FAIL) show_failed(rec);
         } else {
             char *path = test_files_join(rec->folder, "report.md"), *text = test_files_read_text(path);
             if (it->state == ITEM_STANDS) say("This result stands.\n");
             else say("This result no longer stands: %s\n", it->why);
             if (text) say("%s", text);
             if (it->t->kind == TEST_KIND_MEASUREMENT) show_rows(it, rec);
+            else if (rec->verdict == TEST_FAIL) say("What it says of the failure:"), show_failed(rec);
             say("folder: %s", rec->folder);
             free(path);
             free(text);
@@ -999,7 +1083,7 @@ int test_run_main(const TestRunOptions *o)
     test_tree_close(r.tree);
     test_store_close(r.store);
     test_registry_free(r.defs, r.ndefs);
-    test_inputs_free(&r.same_in);
+    for (size_t i = 0; i < N(r.same); i++) test_inputs_free(&r.same[i].in);
     strlist_free(&r.commands);
     free(r.version);
     if (queue) { /* nothing is held while it waits, and the same command looks at everything again in its slot */

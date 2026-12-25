@@ -5,7 +5,8 @@
  *
  * An input's name is its kind, ':' and its path: game: and tool: (hashed as the build's list has them, comments left
  * out), file: and dist: (byte for byte; dist: is below ports/build-dist, and its hash is "absent" for a file that is not
- * there), registry: (what the test's own file says that decides the result). Windows only; paths are UTF-8. */
+ * there), read: and list: (what a runner's list says a suite read: a file, byte for byte, "absent" or "folder", and the
+ * names in a folder that fit a pattern), registry: (what the test's own file says that decides the result). Windows only; paths are UTF-8. */
 #ifndef MVC2TOOLS_TEST_INPUTS_H
 #define MVC2TOOLS_TEST_INPUTS_H
 
@@ -49,9 +50,17 @@ void test_tree_refresh(TestTree *tree, bool ran);
 /* The hash of a file below the tree's folder, byte for byte. False with *err when it is not there or cannot be read. */
 bool test_tree_hash(TestTree *tree, const char *path, char hex[65], char **err);
 
-/* False with *err (malloc'ed) when an input cannot be known. */
+/* False with *err (malloc'ed) when an input cannot be known. Of a part that is known by its list (test_registry_traced) these are
+ * the inputs that are known before a run: its runner, and what the registry says that decides the result. What it read comes
+ * from its run (test_inputs_add_list) or from a result (test_inputs_again). */
 bool test_inputs_of(TestTree *tree, const TestDef *t, const char *part, TestInputs *out, char **err);
 void test_inputs_free(TestInputs *in);
+/* Adds what the list that a runner wrote (tests/runner_reads.h) says to the inputs of a part. False with *err when there is none. */
+bool test_inputs_add_list(TestInputs *in, const char *file, char **err);
+/* The inputs of a part taken now, known (test_inputs_of), with the files and folders that the inputs of a result say it read, as those
+ * are now. The key is the result's as long as it stands: a program that gets the same content reads the same files again. */
+void test_inputs_again(TestTree *tree, const TestInputs *known, const TestInput *then, size_t n, TestInputs *out);
+bool test_inputs_declared(const TestInput *v, size_t n); /* does one of them come from a reads line for files? */
 /* "name<TAB>hash<LF>" for each input: what the key is the hash of. Malloc'ed. */
 char *test_inputs_text(const TestInput *v, size_t n);
 bool test_inputs_parse(const char *text, TestInput **v, size_t *n);

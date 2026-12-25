@@ -321,6 +321,21 @@ const char *test_registry_runner(const TestDef *t, const char *part)
     return "";
 }
 
+/* Is part the suite of that name, or a part of it? */
+static bool of_suite(const char *part, const char *suite)
+{
+    size_t n = strlen(suite);
+    return strncmp(part, suite, n) == 0 && (!part[n] || part[n] == '#');
+}
+
+bool test_registry_traced(const TestDef *t, const char *part)
+{
+    if (!t->lists || t->unknown) return false;
+    for (size_t i = 0; i < t->declared.n; i++)
+        if (of_suite(part, t->declared.v[i])) return false;
+    return true;
+}
+
 bool test_registry_loud(const TestDef *t, const char *part)
 {
     for (size_t i = 0; i < t->loud.n; i++)
@@ -343,6 +358,17 @@ static bool read_line(Reader *r, TestDef *t, const char *word, const char *value
     if (strcmp(word, "parts") == 0) return add_parts(r, t, value);
     if (strcmp(word, "without") == 0) return add_named(r, &t->without, word, value);
     if (strcmp(word, "passes") == 0) return add_named(r, &t->passes, word, value);
+    if (strcmp(word, "declared") == 0) {
+        StrList words = util_py_split_ws(value);
+        bool ok = words.n > 0 || fail(r, "declared: which suites?");
+        for (size_t i = 0; ok && i < words.n; i++) {
+            for (size_t k = 0; ok && k < t->declared.n; k++)
+                if (strcmp(t->declared.v[k], words.v[i]) == 0) ok = fail(r, "the suite %s is declared twice", words.v[i]);
+            if (ok) strlist_push(&t->declared, words.v[i]);
+        }
+        strlist_free(&words);
+        return ok;
+    }
     if (strcmp(word, "needs") == 0) {
         if (strncmp(value, "sound: ", 7) != 0) return fail(r, "needs \"%s\": \"sound: \" and the reason", value);
         return set_text(r, &t->needs, word, value);
@@ -516,7 +542,7 @@ static bool check_marks(Reader *r, const char *word, const char *text, const cha
 
 static bool check_def(Reader *r, TestDef *t)
 {
-    static const char *const RUN_MARKS[] = {"part", "out", "root", "dist", "runner", "parts"};
+    static const char *const RUN_MARKS[] = {"part", "out", "root", "dist", "runner", "parts", "declared"};
     char *stem = util_xstrndup(r->file, strlen(r->file) - 4);
     bool named = t->name && strcmp(t->name, stem) == 0 && is_name(t->name), game = test_registry_uses_game(t), dist;
     StrList words;
@@ -536,7 +562,15 @@ static bool check_def(Reader *r, TestDef *t)
     if ((t->together || strstr(t->run, "{runner}")) != named) return fail(r, "{runner} and {parts} go with parts suites, and only with it");
     if (named && (!t->together || util_startswith(t->run, "{runner} ") == false || strstr(t->run, "{part}") || strstr(t->run, "{dist}")))
         return fail(r, "parts suites wants a run line \"{runner} ... {parts}\", without {part} and {dist}");
+    t->lists = strstr(t->run, "{declared}") != NULL;
+    if (t->lists && !named) return fail(r, "{declared} goes with parts suites");
+    if (t->declared.n && !t->lists) return fail(r, "declared: the run line has no {declared}");
     if (named && !list_suites(r, t)) return false;
+    for (size_t i = 0; i < t->declared.n && !t->unknown; i++) { /* a name that fits nothing would leave a suite to its list */
+        size_t k = 0;
+        while (k < t->parts.n && !of_suite(t->parts.v[k], t->declared.v[i])) k++;
+        if (k == t->parts.n) return fail(r, "declared: there is no slow suite %s", t->declared.v[i]);
+    }
     if (t->from.n && !named && !list_checks(r, t)) return false;
     if (!(t->from.n && !named) && (t->without.n || t->passes.n)) return fail(r, "without and passes go with parts checks");
     if (!t->parts.n) {
@@ -628,6 +662,7 @@ static void free_def(TestDef *t)
     strlist_free(&t->without);
     strlist_free(&t->passes);
     strlist_free(&t->loud);
+    strlist_free(&t->declared);
     strlist_free(&t->runners);
     free(t->unknown);
 }
