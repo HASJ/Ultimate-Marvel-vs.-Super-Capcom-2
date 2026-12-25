@@ -54,6 +54,7 @@ typedef struct PL27_LOCAL_W {
 	Uint8	hadou_row_cnt;	/* Hadoukens dash-cancelled on whiff in a row (pl27_dash.h): the row ends when he recovers from one without cancelling it */
 	Uint8	hadou_chain_combo;	/* Hadoukens cancelled into a Hadouken in the combo under way (pl27_dash.h): cleared when the combo ends */
 	Uint8	hadou_chain_guard;	/* and in the guard string under way: cleared when a new guard string starts or the opponent leaves guard stun */
+	Uint8	dash_first;	/* a paid ground dash whose first frame hasn't run: nothing pressed with the dash button takes its place (pl27_dash_first) */
 } PL27_LOCAL_W;
 
 /* sp_contact */

@@ -321,6 +321,7 @@ static void sp_contact_set( PLAYER_WORK *pl_w )
 	}
 	dash_test_gauge( pl_w ) ;
 	dash_cnt_ck( pl_w ) ;
+	if( pl_w->act_st != N_DASH && pl_w->act_st != N_BACK_DASH ) lw->dash_first = 0 ;
 	if( no != 0xff && !pl_w->routine_2 ){
 		/* the move has not started: its init, and so its own HIT_RESET, has not run. hit_flag is still the
 		   hit of the move it was cancelled out of (a normal in its hit stop): not this move's touch */
@@ -459,7 +460,9 @@ static Uint8 air_dash_dir_tbl[16] = { 2, 1, 2, 0, 4, 5, 6, 0, 0, 0, 10, 0, 0, 0,
 /*==============================================================*/
 /*			The air dash: the dash button or both punches, in	*/
 /*			six directions, once a jump. It also cancels a		*/
-/*			special or hyper that has touched, for its cost		*/
+/*			special or hyper that has touched, for its cost:	*/
+/*			by the dash button alone (pl_dash_button_ck), so	*/
+/*			both punches are left to the moves					*/
 /*==============================================================*/
 static Uint8 air_dash_ck( PLAYER_WORK *pl_w )
 {
@@ -481,6 +484,10 @@ static Uint8 air_dash_ck( PLAYER_WORK *pl_w )
 	if( !pl_dash_sw_ck( pl_w ) ) return 0 ;
 	if( !( dir = air_dash_dir_tbl[( pl_w->pl_sw_new & KEY_LEVER ) >> 10] ) ) return 0 ;
 	if( pl_w->act_st == N_SPECIAL || pl_w->act_st == N_SUPER ){
+		if( !pl_dash_button_ck( pl_w ) ){
+			dash_trace( pl_w, "no-button", sp_dash_kind( pl_w ), 0 ) ;
+			return 0 ;
+		}
 		hadou = sp_hadou_ck( pl_w ) ;
 		if( ( kind = sp_dash_pay( pl_w ) ) < 0 ) return 0 ;
 		pl27_dash_add( kind, &lw->dash_combo_cnt, &lw->dash_guard_cnt, &lw->dash_free_cnt ) ;
@@ -499,7 +506,9 @@ static Uint8 air_dash_ck( PLAYER_WORK *pl_w )
 /*==============================================================*/
 /*			A dash on the ground out of a special or hyper		*/
 /*			that has touched, for its cost (pl_dash_ck has		*/
-/*			read the stick this frame)							*/
+/*			read the stick this frame), by the dash button		*/
+/*			alone: both punches and the double tap don't pay.	*/
+/*			The game's CPU dashes by any request of its own		*/
 /*==============================================================*/
 static Uint8 sp_dash_cancel_ck( PLAYER_WORK *pl_w )
 {
@@ -510,6 +519,10 @@ static Uint8 sp_dash_cancel_ck( PLAYER_WORK *pl_w )
 	if( pl_w->routine_1 != PL_NORM ) return 0 ;
 	if( pl_w->pl_stance == STANCE_AIR ) return 0 ;
 	if( pl_w->dash_w.ok_flag != 1 ) return 0 ;
+	if( !pl_w->cpu_flag && !pl_dash_button_ck( pl_w ) ){
+		dash_trace( pl_w, "no-button", sp_dash_kind( pl_w ), 0 ) ;
+		return 0 ;
+	}
 	hadou = sp_hadou_ck( pl_w ) ;
 	if( ( kind = sp_dash_pay( pl_w ) ) < 0 ) return 0 ;
 	pl_w->cg_atck_flag = 0 ;
@@ -517,8 +530,26 @@ static Uint8 sp_dash_cancel_ck( PLAYER_WORK *pl_w )
 	pl_w->pos.y = pl_w->ground_y ;
 	pl_w->pl_stance = STANCE_STAND ;
 	if( !pl_dash_set( pl_w ) ) return 0 ;
+	lw->dash_first = 1 ;
 	pl27_dash_add( kind, &lw->dash_combo_cnt, &lw->dash_guard_cnt, &lw->dash_free_cnt ) ;
 	hadou_row_add( lw, hadou, kind ) ;
+	return 1 ;
+}
+
+/*==============================================================*/
+/*			Whether this is the first frame of a dash paid by	*/
+/*			sp_dash_cancel_ck, once: act_dash and act_back_dash	*/
+/*			(pl_main.c) run it in the frame of the press		*/
+/*			itself, where a punch or an up pressed with the		*/
+/*			dash button would replace the dash it paid for		*/
+/*==============================================================*/
+int pl27_dash_first( PLAYER_WORK *pl_w )
+{
+	PL27_LOCAL_W *lw = ( PL27_LOCAL_W * )pl_w->tlocal ;
+
+	if( pl_w->pl_type != PL_KEN || !lw->dash_first ) return 0 ;
+	lw->dash_first = 0 ;
+	dash_trace( pl_w, "dash", PL27_DASH_FREE, 0 ) ;
 	return 1 ;
 }
 

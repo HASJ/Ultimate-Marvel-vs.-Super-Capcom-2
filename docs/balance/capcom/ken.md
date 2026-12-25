@@ -5,6 +5,8 @@
   - Directions: 4, 1, 2, 3, 6, 9
   - Neutral dashes forward; 7 and 8 don't dash
 - [x] Can cancel specials and hypers into dashes and air dashes
+  - [x] Only with the Dash button (`F`, or the pad button given to Dash; `pl_dash_button_ck`, `src/pl_com.c`, asked by `sp_dash_cancel_ck` and `air_dash_ck`, `src/s_pl27.c`). LP+HP and a double tap never cancel a special or hyper into a dash and cost nothing, so 236PP during a hyper is the delayed hyper combo. Outside specials and hypers LP+HP and the double tap dash as always. A fighter the game's own CPU plays keeps its own dash requests
+  - [x] What is paid for comes out: on the ground, a punch, a kick, an up or a down pressed on the same frame as the Dash button no longer takes the dash's place after the gauge was paid (`pl27_dash_first`, `src/s_pl27.c`, asked by `act_dash` and `act_back_dash`, `src/pl_main.c`)
   - Only after the move has touched (hit or blocked)
     - A move that whiffs can't be cancelled, and a move cancelled into from a normal that hit counts as whiffing until it touches itself (the Hadouken is the one exception, see below)
   - Shouryuuken has its own window:
