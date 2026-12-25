@@ -2,37 +2,6 @@
   {
     "char": "27",
     "name": "Ken",
-    "move_id": "norm_2hp",
-    "move": "Crouch HP",
-    "input": "2HP",
-    "kind": "NORM",
-    "air": false,
-    "status": "OK",
-    "computed": {
-      "st": "6",
-      "act": "5",
-      "rec": "21",
-      "hit": "Launch",
-      "blk": "-6",
-      "air": "Launch"
-    },
-    "measured": {
-      "st": "10",
-      "act": "5",
-      "rec": "21",
-      "hit": "Launch",
-      "blk": "-6",
-      "air": "Launch"
-    },
-    "deltas": {
-      "st": 4
-    },
-    "note": "",
-    "code_timers": []
-  },
-  {
-    "char": "27",
-    "name": "Ken",
     "move_id": "sp_hadou:LP",
     "move": "Hadouken (LP)",
     "input": "236+LP",
@@ -93,7 +62,7 @@
     "deltas": {
       "act": null
     },
-    "note": "",
+    "note": "st_from_hit",
     "code_timers": [
       "shl27_00_init:103 timer1 {'LP': 61, 'HP': 61}",
       "shl27_00_air_init:246 timer1 {'LP': 24, 'HP': 24}",
@@ -148,20 +117,22 @@
       "rec": "32",
       "hit": "KD",
       "blk": "-16",
-      "air": "KD"
+      "air": "KD",
+      "down": "OTG"
     },
     "measured": {
       "st": "3",
       "act": "36(10)",
       "rec": "32",
       "hit": "KD",
-      "blk": "-36",
-      "air": "KD"
+      "blk": "-20",
+      "air": "KD",
+      "down": "OTG"
     },
     "deltas": {
-      "blk": -20
+      "blk": -4
     },
-    "note": "",
+    "note": "far_whiff",
     "code_timers": [
       "tatsumaki_rise:1691 timer0 {'LK': 3, 'HK': 3}"
     ]
@@ -188,11 +159,11 @@
       "act": "36(10)",
       "rec": "44",
       "hit": "KD",
-      "blk": "-62",
+      "blk": "-52",
       "air": "KD"
     },
     "deltas": {
-      "blk": -34
+      "blk": -24
     },
     "note": "",
     "code_timers": [
@@ -220,15 +191,13 @@
       "st": "7",
       "act": "10(4)",
       "rec": "18",
-      "hit": "+17",
+      "hit": "KD",
       "blk": "+16",
-      "air": "Launch"
+      "air": "KD"
     },
     "deltas": {
       "act": null,
-      "rec": 12,
-      "hit": null,
-      "air": null
+      "rec": 12
     },
     "note": "",
     "code_timers": [
@@ -256,15 +225,13 @@
       "st": "7",
       "act": "26(8)",
       "rec": "2",
-      "hit": "+17",
+      "hit": "KD",
       "blk": "+16",
-      "air": "Launch"
+      "air": "KD"
     },
     "deltas": {
       "act": null,
-      "rec": -4,
-      "hit": null,
-      "air": null
+      "rec": -4
     },
     "note": "",
     "code_timers": [

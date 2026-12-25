@@ -1,6 +1,6 @@
 # Computed versus measured mismatches: Captain Commando (38)
 
-12 move(s) where the in-game measurement differs from the computed frame data.
+11 move(s) where the in-game measurement differs from the computed frame data.
 
 ## Captain Commando (38): Stand HK `norm_5hk`
 
@@ -13,19 +13,6 @@ Input `5HK`, status OK.
 | rec | 91 | 39 | -52 |
 | hit | Launch | Launch |  |
 | blk | -75 | -25 | +50 |
-| vs air | Launch | Launch |  |
-
-## Captain Commando (38): Crouch HP `norm_2hp`
-
-Input `2HP`, status OK.
-
-| Field | Computed | Measured | Delta |
-|-------|---------:|---------:|------:|
-| st | 9 | 9 |  |
-| act | 8 | 8 |  |
-| rec | 13 | 25 | +12 |
-| hit | +4 | -8 | -12 |
-| blk | -3 | -15 | -12 |
 | vs air | Launch | Launch |  |
 | vs downed | OTG | OTG |  |
 
