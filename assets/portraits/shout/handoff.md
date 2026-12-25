@@ -43,8 +43,9 @@ The PC is shared: at most 3 agents at a time over all the workflows (the queue t
 - [/] Lane A: war_machine omega_red ken sakura guile rogue magneto spider_man wolverine_bone hulk doctor_doom juggernaut colossus sentinel silver_samurai blackheart dan m_bison megaman hayato anakaris tron kobun jill (the first two and those from colossus on with their first repair)
 - [x] Lane B, first batch: cammy akuma chun_li
 - [x] Lane B, second batch: psylocke gambit sabretooth thanos
-- [/] Lane B, third batch: captain_america ironman, and with their first repair marrow cable
-- [ ] After it, with their first repair: shumagorath spiral dhalsim zangief nash felicia bb_hood hiryu jin roll captain_commando ruby_heart amingo
+- [x] Lane B, third batch: captain_america ironman, and with their first repair marrow cable
+- [/] Lane B, fourth batch, with their first repair: shumagorath spiral dhalsim zangief
+- [ ] After it, with their first repair: nash felicia bb_hood hiryu jin roll captain_commando ruby_heart amingo
 - [x] SonSon: rebuilt from the small sketch and the game's picture (`sonson.png` here is her source, scripts in `wt/shout-scratch/sonson`), corrected three times, mapped, two check passes. Never run clean.py for her
 - [/] The game's side (`portrait-port-wf_164458e0-4fb.js`, run `wf_164458e0-4fb`; worktree `wt/cutin-paintings`, branch `feat/shouting-port`): frames done, the code in work. The ten changed files in its `shout/clean/` are stray copies: never commit them, and merge that branch into this one, not the other way
 
@@ -66,11 +67,11 @@ The PC is shared: at most 3 agents at a time over all the workflows (the queue t
 - [x] captain_america
 - [ ] captain_commando
 - [x] chun_li
-- [ ] colossus
+- [x] colossus
 - [x] cyclops
 - [ ] dan
-- [ ] dhalsim
-- [ ] doctor_doom
+- [x] dhalsim
+- [x] doctor_doom
 - [ ] felicia
 - [x] gambit
 - [x] guile
@@ -81,7 +82,7 @@ The PC is shared: at most 3 agents at a time over all the workflows (the queue t
 - [x] ironman
 - [ ] jill
 - [ ] jin
-- [ ] juggernaut
+- [x] juggernaut
 - [x] ken
 - [ ] kobun
 - [ ] m_bison
@@ -99,17 +100,17 @@ The PC is shared: at most 3 agents at a time over all the workflows (the queue t
 - [x] sabretooth
 - [x] sakura
 - [ ] sentinel
-- [ ] shumagorath
+- [x] shumagorath
 - [ ] silver_samurai
 - [x] spider_man
-- [ ] spiral
+- [x] spiral
 - [x] storm
 - [x] thanos
 - [ ] tron
 - [x] venom
 - [x] war_machine
 - [x] wolverine_bone
-- [ ] zangief
+- [x] zangief
 - [ ] The drawings take the paintings' place in the hyper
 - [ ] SonSon's frames in `../cutin/shout.json` (she had no drawing when it was made): the game's 256x256 picture lies on `sonson.png` as x = u * 4.422, y = v * 8.289 - 152
 - [ ] When the maps are finished: `crop` ([0, 0, width, height]) in every JSON here that lacks one, for paint_pack
