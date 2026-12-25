@@ -34,6 +34,41 @@
   {
     "char": "38",
     "name": "Captain Commando",
+    "move_id": "norm_2hp",
+    "move": "Crouch HP",
+    "input": "2HP",
+    "kind": "NORM",
+    "air": false,
+    "status": "OK",
+    "computed": {
+      "st": "9",
+      "act": "8",
+      "rec": "13",
+      "hit": "+4",
+      "blk": "-3",
+      "air": "Launch",
+      "down": "OTG"
+    },
+    "measured": {
+      "st": "9",
+      "act": "8",
+      "rec": "25",
+      "hit": "-8",
+      "blk": "-15",
+      "air": "Launch",
+      "down": "OTG"
+    },
+    "deltas": {
+      "rec": 12,
+      "hit": -12,
+      "blk": -12
+    },
+    "note": "",
+    "code_timers": []
+  },
+  {
+    "char": "38",
+    "name": "Captain Commando",
     "move_id": "sp_fire:LP",
     "move": "Captain Fire (LP)",
     "input": "236+LP",
@@ -63,7 +98,7 @@
     },
     "note": "st_from_hit",
     "code_timers": [
-      "fire_move:1156 cancel_timer {'LP': 16, 'HP': 16}"
+      "fire_move:1164 cancel_timer {'LP': 16, 'HP': 16}"
     ]
   },
   {
@@ -98,7 +133,7 @@
     },
     "note": "st_from_hit",
     "code_timers": [
-      "fire_move:1156 cancel_timer {'LP': 16, 'HP': 16}"
+      "fire_move:1164 cancel_timer {'LP': 16, 'HP': 16}"
     ]
   },
   {
@@ -326,7 +361,7 @@
     },
     "note": "unblocked,air_low,not_air",
     "code_timers": [
-      "fire_move:1156 cancel_timer {'LP': 16, 'HP': 16}"
+      "fire_move:1164 cancel_timer {'LP': 16, 'HP': 16}"
     ]
   },
   {
@@ -360,7 +395,7 @@
     },
     "note": "unblocked,air_low,not_air",
     "code_timers": [
-      "fire_move:1156 cancel_timer {'LP': 16, 'HP': 16}"
+      "fire_move:1164 cancel_timer {'LP': 16, 'HP': 16}"
     ]
   }
 ]

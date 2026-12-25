@@ -967,6 +967,7 @@ static void sp_kick( PLAYER_WORK *pl_w );
 static void sp_jdfire( PLAYER_WORK *pl_w );
 static void sp_jkick( PLAYER_WORK *pl_w );
 static void sp_snapback( PLAYER_WORK *pl_w );
+static void sp_hoover( PLAYER_WORK *pl_w );
 
 /****************************************************************/
 /*			Special moves and hyper combos; the unused			*/
@@ -977,6 +978,7 @@ void pl38_sp_atck( PLAYER_WORK *pl_w )
 	static void ( *pl_sp_tbl[])( PLAYER_WORK *pl_w ) = {
 		sp_sword, sp_fire, sp_corridor, sp_sword, sp_fire, sp_sword, sp_storm, sp_chouhatsu,
 		sp_strike, sp_jdfire, sp_jkick, sp_sword, sp_kick, sp_snapback,
+		sp_hoover,
 	} ;
 
 	pl_sp_tbl[pl_w->pl_sp_type]( pl_w ) ;
@@ -1749,6 +1751,49 @@ static void strike_wait_ck( PLAYER_WORK *pl_w )
 			   in the air, the slow missile (LK) */
 			Shl38_set( pl_w, lw->strike_level + 5, lw->strike_level == 2 ? !lw->strike_fast : lw->strike_air ) ;
 		}
+	}
+}
+
+/* the assist's Hoover: the most frames Commando waits for him, should he be gone without a word */
+#define HOOVER_ASSIST_MAX	120
+
+/*==============================================================*/
+/*			The gamma assist: Hoover's fast missile (22HK),		*/
+/*			called by Commando himself in his call pose. No		*/
+/*			gauge, and no part of the point Commando's chain	*/
+/*			of calls (strike_wait, strike_out, strike_used stay	*/
+/*			as they are). Struck before Hoover comes, Commando	*/
+/*			leaves this move and the call is lost; he stays		*/
+/*			until the missile is out or Hoover was struck		*/
+/*			(hoover_out, shl38_00.c), then goes as assists do	*/
+/*==============================================================*/
+static void sp_hoover( PLAYER_WORK *pl_w )
+{
+	PL38_LOCAL_W *lw = PL38_LW( pl_w ) ;
+
+	if( pl_w->routine_2 ) pl_char_move( pl_w ) ;
+	switch( pl_w->routine_2 ){
+	case 0:
+		pl_w->routine_2 ++ ;
+		sp_stand_set( pl_w ) ;
+		pl_sp_ef_set( pl_w ) ;
+		pl_gauge_add( pl_w, 8 ) ;
+		lw->hoover_out = 0 ;
+		lw->wait_timer = strike_wait_tbl[2] ;
+		lw->strike_flash = STRIKE_FLASH ;
+		ef_color_set( pl_w, 0, 4, 1 ) ;
+		pl_char_set2( pl_w, Char_Change, 3, 1 ) ;	/* from its second frame, as strike_pose_ck */
+		break ;
+	case 1:
+		if( -- lw->wait_timer == strike_wait_tbl[2] - strike_voice_wait_tbl[2] ) pl_voice_req( pl_w, strike_voice_tbl[2] ) ;
+		if( lw->wait_timer > 0 ) break ;
+		pl_w->routine_2 ++ ;
+		lw->wait_timer = HOOVER_ASSIST_MAX ;
+		if( !Shl38_set( pl_w, SHL38_HOOVER_ASSIST, 0 ) ) lw->hoover_out = 1 ;
+		break ;
+	case 2:
+		if( lw->hoover_out || -- lw->wait_timer <= 0 ) pl_stand_ret( pl_w ) ;
+		break ;
 	}
 }
 
@@ -2554,7 +2599,7 @@ void pl38_sp_assist( PLAYER_WORK *pl_w )
 		pl_w->atck_level = 1 ;
 		break ;
 	case 2:
-		pl_w->pl_sp_type = pl38_sp_kick ;
+		pl_w->pl_sp_type = pl38_sp_hoover ;
 		pl_w->atck_level = 1 ;
 		break ;
 	}

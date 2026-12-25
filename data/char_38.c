@@ -2317,15 +2317,15 @@ const Sint32 pl38_special_24[] = {
 	CG_NEXT( pl38_special_24 ),
 };
 
-/* Char_Special 25: shl38_00_strike_x_land */
+/* Char_Special 25: shl38_00_strike_x_land; box 116 so the assist's Hoover (shl38_00 type 30) can be struck while he fires */
 const Sint32 pl38_special_25[] = {
-	CG_FRAME(    0,    0,    4,           0,   634, 0x80,   0x54,              ATK,  0x00,          0,    0,   0,     0,      0,   0 ),
-	CG_FRAME(    0,    0,    4,           0,   635, 0x80,   0x54,              ATK,  0x00,          0,    0,   0,     0,      0,   0 ),
-	CG_FRAME(    0,    1,    4,           0,   636, 0x80,   0x54,              ATK,  0x00,          0,    0,   0,     0,      0,   0 ),
+	CG_FRAME(    0,    0,    4,           0,   634, 0x80,   0x54,              ATK,  0x00,          0,    0,   0,     0,      0, 116 ),
+	CG_FRAME(    0,    0,    4,           0,   635, 0x80,   0x54,              ATK,  0x00,          0,    0,   0,     0,      0, 116 ),
+	CG_FRAME(    0,    1,    4,           0,   636, 0x80,   0x54,              ATK,  0x00,          0,    0,   0,     0,      0, 116 ),
 };
 
 const Sint32 pl38_special_25_loop[] = {
-	CG_FRAME(    0,    0,    4, END_OF_DATA,   637, 0x80,   0x54,              ATK,  0x00,          0,    0,   0,     0,      0,   0 ),
+	CG_FRAME(    0,    0,    4, END_OF_DATA,   637, 0x80,   0x54,              ATK,  0x00,          0,    0,   0,     0,      0, 116 ),
 	CG_NEXT( pl38_special_25_loop ),
 };
 

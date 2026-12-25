@@ -771,6 +771,7 @@ static const SEL_MOVE_NAME sel_move_name_38[] = {
 	{ 10, "Air Captain Kick" },	/* pl38_sp_jkick */
 	{ 12, "Captain Kick" },	/* pl38_sp_kick */
 	{ 13, "Snapback" },	/* pl38_sp_snapback */
+	{ 14, "Hoover Missile" },	/* pl38_sp_hoover */
 	{ -1, 0 }
 } ;
 static const SEL_MOVE_NAME sel_move_name_39[] = {

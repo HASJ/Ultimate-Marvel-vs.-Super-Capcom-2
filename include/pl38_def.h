@@ -14,6 +14,7 @@
 #define	pl38_sp_jkick	10	/* Captain Kick in the air (air 214K) */
 #define	pl38_sp_kick	12	/* Captain Kick */
 #define	pl38_sp_snapback	13	/* Snapback */
+#define	pl38_sp_hoover	14	/* Hoover Missile (assist) */
 
 /* atck_no: the character's own records in the hit table, after the common ATCK_ ones */
 #define	pl38_at_jfwd_hp			0x12	/* Air heavy punch with forward (j.6HP) */
@@ -85,9 +86,15 @@ typedef struct PL38_LOCAL_W {
 	Uint8	air_no_atk;		/* after Captain Kick with LK he is free in the air but may not attack until he lands */
 	Uint8	flash_lit;		/* 1 while flash_ck has lit him (Captain Corridor, Captain Storm): pl38_main puts his colours back if he leaves the move lit, as a jump cancel does */
 	Uint8	kick_touch;		/* the opponents, a bit for each work_no, that Captain Kick's knee with HK has touched (pl38_hit_touch): its kick meets them as it always did (pl38_kick_over_ck); PL38_KICK_ALL from the gamma counter */
+	Uint8	hoover_out;		/* the gamma assist: set by Hoover (shl38_00 type SHL38_HOOVER_ASSIST) once his missile is out, or he was struck before it: Commando may leave (sp_hoover) */
 } PL38_LOCAL_W;
 
 #define	PL38_KICK_ALL	0x3f	/* kick_touch: everyone counts as touched, so the kick passes over no one */
+
+/* shl38_00's type of the Hoover who comes for the gamma assist: as type 7 (22HK), but no part of Commando's chain of calls, and he can be struck to the end of his missile's flight, which ends it */
+#define	SHL38_HOOVER_ASSIST	30
+
+#define	PL38_LW( pl )	( ( PL38_LOCAL_W * )( pl )->tlocal )
 
 /* src/s_pl38.c, asked by the hit check (src/hit.c) */
 extern int pl38_kick_over_ck( const PLAYER_WORK *at_w, const PLAYER_WORK *dm_w );

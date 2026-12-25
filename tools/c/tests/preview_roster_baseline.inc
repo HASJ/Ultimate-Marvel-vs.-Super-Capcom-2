@@ -1733,7 +1733,6 @@
     {0x38, UINT64_C(0x68e05860d2a294de), UINT64_C(0x1e89c4189a86a138), "Captain Sword", 137, 29},
     {0x38, UINT64_C(0x7d73f028f2de4c18), UINT64_C(0x4bffe719f0f4844a), "Captain Fire (H)", 41, 7},
     {0x38, UINT64_C(0x63242b2a76a5e984), UINT64_C(0xf6398a9324e3f94f), "Captain Corridor (H)", 73, 12},
-    {0x38, UINT64_C(0x53dada8e26d97d0b), UINT64_C(0x3030c5564cc534b7), "Captain Kick (H)", 34, 10},
     {0x39, UINT64_C(0x568948368b507f11), UINT64_C(0xbb628187781b8288), "Stand MP", 24, 7},
     {0x39, UINT64_C(0x766cbb40e2c4ca5a), UINT64_C(0xfd9bd8d030e30edb), "Stand MK", 25, 6},
     {0x39, UINT64_C(0x4d1e279e36b94fcc), UINT64_C(0x69c76a3a225d3bf3), "Jump Down HK (high)", 36, 14},
