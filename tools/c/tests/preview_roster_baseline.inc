@@ -681,7 +681,7 @@
     {0x27, UINT64_C(0xa8edfdbf51745087), UINT64_C(0x956fef7cc1690bac), "Zenpou Tenshin (HP)", 27, 5},
     {0x27, UINT64_C(0x0c1b4275a44fd318), UINT64_C(0xe7f58eea1042ba4f), "Shouryuu Reppa", 173, 37},
     {0x27, UINT64_C(0xea2e823709fe282e), UINT64_C(0x466a4714657d279c), "Shinryuuken", 163, 27},
-    {0x27, UINT64_C(0xf20cf256de4ea743), UINT64_C(0xd36435161d001131), "Shippuu Jinraikyaku", 162, 33},
+    {0x27, UINT64_C(0xf20cf256de4ea743), UINT64_C(0x6252e9cd1a2cf7c7), "Shippuu Jinraikyaku", 148, 33},
     {0x28, UINT64_C(0xdf9721538408bcda), UINT64_C(0xeb85a85afd622563), "Stand LP", 12, 3},
     {0x28, UINT64_C(0x568948368b507f11), UINT64_C(0x19503a025f8e9d54), "Stand MP", 31, 8},
     {0x28, UINT64_C(0x791eb7130126604e), UINT64_C(0x68e852ca16b0c056), "Stand HP", 48, 11},
