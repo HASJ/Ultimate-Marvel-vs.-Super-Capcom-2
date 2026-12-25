@@ -34,9 +34,9 @@ typedef struct {
     void (*draw)(const SELECT_VIEW* view);
 } SEL_SCREEN;
 
-extern const SEL_SCREEN select_ribbon;      /* each in the table of select_draw.c (`screens`) */
 extern const SEL_SCREEN select_globe;
 extern const SEL_SCREEN select_spread;
+extern const SEL_SCREEN select_reels;
 
 /* ---- what the engine knows of the scene, as of this frame */
 typedef struct {

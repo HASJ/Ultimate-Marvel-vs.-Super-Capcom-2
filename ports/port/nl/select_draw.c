@@ -15,7 +15,7 @@
 #include "select_choice.h"
 
 /* the screens. One without a file of its own yet has the Ribbon's */
-static const SEL_SCREEN* const screens[SELECT_SCREENS] = { NULL, &select_ribbon, &select_globe, &select_spread, &select_ribbon };
+static const SEL_SCREEN* const screens[SELECT_SCREENS] = { NULL, &select_ribbon, &select_globe, &select_spread, &select_reels };
 
 #define LONG_AGO (-1 << 20)
 #define WAIT 40             /* the frames the scene waits for its layers before it opens without them */
