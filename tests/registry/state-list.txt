@@ -1,0 +1,9 @@
+name     state-list
+asks     Is every large variable of the game in the list of what netplay saves, and does each line of the list name one?
+kind     check
+run      state_list_check --root {root}
+# The names come from ports/build/gen/dc/state_syms.txt, which the port build makes from the game's objects.
+reads    game:shared game:all
+reads    file:ports/port/naomi/state_min.c file:ports/port/naomi/state_mod.c
+when     change
+limit    30 s

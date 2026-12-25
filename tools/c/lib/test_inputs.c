@@ -11,6 +11,7 @@
 #include "char_reach.h"
 #include "code_hash.h"
 #include "input_log.h"
+#include "netplay_test.h"
 #include "pl_dat_build.h"
 #include "sha256.h"
 #include "test_files.h"
@@ -269,6 +270,28 @@ static bool tree_files(TestTree *t, char **err)
     proc_result_free(&res);
     t->files_round = t->round;
     return true;
+}
+
+char *test_inputs_beside_main(const char *root, char **err)
+{
+    static const char *const ARGS[] = {"rev-parse", "--path-format=absolute", "--git-common-dir"};
+    ProcResult res;
+    char *git, *main_dir, *out = NULL;
+    if (!test_inputs_git(root, ARGS, 3, &res, err)) return NULL;
+    git = util_xstrndup(res.out, strcspn(res.out, "\r\n"));
+    proc_result_free(&res);
+    main_dir = np_parent(git);
+    if (util_endswith(git, "/.git")) {
+        out = np_parent(main_dir);
+        if (strcmp(out, main_dir) == 0) {
+            free(out);
+            out = NULL;
+        }
+    }
+    if (!out) *err = test_files_format("the main checkout of %s cannot be told: set MVC2_TEST_STORE", git);
+    free(main_dir);
+    free(git);
+    return out;
 }
 
 /* ---- hashes ---- */
@@ -691,6 +714,26 @@ static bool add_installed(Taker *k, const char *name)
     return ok;
 }
 
+/* A file beside the main checkout, such as the netplay server's program, which no worktree has. */
+static bool add_beside(Taker *k, const char *what)
+{
+    char *why = NULL, *above = test_inputs_beside_main(k->t->root, &why), *path, hex[65] = TEST_ABSENT;
+    TestFilesState state;
+    bool ok;
+    if (!above) {
+        ok = fail(k, "%s", why);
+        free(why);
+        return ok;
+    }
+    path = test_files_join(above, what);
+    state = test_files_state(path);
+    ok = state == TEST_FILES_NONE || (state == TEST_FILES_FILE && sha256_file(path, hex, NULL)) || fail(k, "%s cannot be read", path);
+    if (ok) add(k, "beside", what, hex);
+    free(path);
+    free(above);
+    return ok;
+}
+
 /* The installed files a pattern fits, or the one it names. */
 static bool add_dist(Taker *k, const char *what)
 {
@@ -1101,6 +1144,7 @@ bool test_inputs_of(TestTree *tree, const TestDef *t, const char *part, TestInpu
         if (util_startswith(read, "game:")) ok = add_game(&k, t, part, what);
         else if (util_startswith(read, "tool:")) ok = add_tool(&k, what);
         else if (util_startswith(read, "dist:")) ok = add_dist(&k, what);
+        else if (util_startswith(read, "beside:")) ok = add_beside(&k, what);
         else ok = add_files(&k, what);
         free(read);
     }

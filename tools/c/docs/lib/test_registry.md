@@ -41,4 +41,6 @@ Paths in this page are relative to `tools/c`.
 - A measurement's parts are characters, and its rows are read from `{out}/char_{part}.txt`.
 - A `passes` text that ends in a letter or digit must end a word in the log: `PASS all` is not in `PASS all_10_states`.
 - A command given to `cmd /c` is written with `\`: `cmd` takes a `/` for the start of an option.
+- A script that starts games itself takes `{dist}` as an argument, takes the game from there and keeps what it wants to keep in `{out}`.
+  Its exit code is 0 or 1 when it has a verdict and 2 when it could not do its work.
 - Several parts at once that start the game must use `{dist}`, or their games would write over each other; a run in `{dist}` must read the game.

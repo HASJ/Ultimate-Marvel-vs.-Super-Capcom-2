@@ -15,7 +15,7 @@
  *             and {declared} (the suites of the declared lines)
  *   accepted  a measurement's file of accepted rows, with {part}
  *   team      A with B,C against X,Y,Z: who stands in the run, as ids or {part}; "team XX: ..." is part XX's own line
- *   reads     inputs, may repeat: game:shared, game:char/XX, game:team, game:all, tool:NAME, dist:PATH, file:PATH. A path may be a
+ *   reads     inputs, may repeat: game:shared, game:char/XX, game:team, game:all, tool:NAME, dist:PATH, file:PATH, beside:PATH. A path may be a
  *             pattern (* ? **). Left out: the test reads everything git knows of
  *   when      change, merge or release
  *   limit     N s or N min, for all parts together (5 min when left out)

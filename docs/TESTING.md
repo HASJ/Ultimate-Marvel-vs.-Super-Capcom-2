@@ -90,6 +90,10 @@ The program does not judge the words; the user reads every one of them in `mvc2_
 A new suite of the tools or the editor needs no file: `tools-full` finds it, lists what it reads and runs it again only when some of that changes.
 Suites that read in a way the list cannot see are named in `tests/registry/tools-full.txt`; [what that is](../tools/c/docs/tests.md#what-a-suite-reads).
 
+A script that starts games itself is a test too when it gives a verdict: `tests/registry/sections.txt` and the ones beside it show how it gets its run folder.
+Not registered, because they give no verdict: `graphics_test.ps1`, `hop_trace.ps1`, `ken_dash_trace.ps1`, `hunt` and `fcreplay` (all in `ports/tools/`).
+They are tools for looking, started by hand; for a look at the game itself use a probe.
+
 ## A test that takes too long
 
 1. See where the time goes: the refusal has the slowest parts and, for a game run, the frames a second and the share of round restarts.

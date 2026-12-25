@@ -23,6 +23,7 @@ Paths in this page are relative to `tools/c`.
   A part that another process is running is left for later while there is something else to do.
 - With `{dist}` in the run line each part gets the run folder of a game ([game_run](game_run.md)), `run/` in the folder of its run.
   The log must name the patch of `build_inputs.txt`, or it is no result; a self-check that plays no match may name none, but no other one.
+  A script that is only given `{dist}` and starts games itself may keep their logs elsewhere: the folder holds one game and one patch, both compared with `build_inputs.txt` when they were copied.
   The copies and links are taken out before anything is recorded; what the game wrote there is kept with the record.
 - With `{parts}` in the run line one command runs all due parts of one runner, under the locks of all of them.
   Each suite that the runner prints a result line for gets a record of its own, with all it printed, standard error included; a suite with `no result`, or in a share whose process did not end well, gets none.

@@ -2950,6 +2950,17 @@ static void section_measure(Test *t)
     put_text(w.root, "ports/port/sdl/check_flags.h", s);
     free(s);
 
+    /* a script that is given {dist}, and a file beside the main checkout */
+    s = np_parent(w.root);
+    put_text(s, "near.txt", "one\n");
+    put_text(w.root, "tests/registry/script.txt", "name script\nasks Does it pass?\nkind check\nrun cmd /c exit 0 {dist}\n"
+                                                  "reads game:shared beside:near.txt\nwhen release\n");
+    expect_games(&w, "a script with {dist} is judged by its exit code: the game's log need not be in the run folder", "run script", 0, "PASS script", 0);
+    expect_games(&w, "it stands", "run script", 0, "STANDS", 0);
+    put_text(s, "near.txt", "two\n");
+    expect_games(&w, "a file beside the main checkout is an input", "run script", 0, "PASS script|!STANDS", 0);
+    free(s);
+
     /* the suites of a runner */
     put_text(w.root, "tests/registry/suites.txt", SUITES);
     expect_games(&w, "a runner that is not built cannot say its suites", "run suites", 3, "REFUSED suites/all: fake_suites cannot say which suites it has", 0);

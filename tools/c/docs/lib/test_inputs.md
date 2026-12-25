@@ -13,6 +13,7 @@ Paths in this page are relative to `tools/c`.
 | `game:team` | `game:char` for everybody in the part's `team` line |
 | `tool:NAME` | The sources that a program of `tools/c` was linked from, its compiler and options |
 | `dist:PATH` | Installed files below `ports/build-dist`, byte for byte; `absent` when there is none |
+| `beside:PATH` | A file in the folder that the main checkout lies in, byte for byte, such as the netplay server's program, which no worktree has; `absent` when there is none. No pattern |
 | `file:PATH` | Files of the tree, byte for byte: those git tracks and those it does not ignore. A path without a file is an error |
 
 | In a record only | |

@@ -176,7 +176,7 @@ static bool add_read(Reader *r, TestDef *t, const char *word)
     const char *what = strchr(word, ':');
     char *read;
     bool ok = true;
-    if (!what || !what[1]) return fail(r, "reads \"%s\": not one of game: tool: dist: file:", word);
+    if (!what || !what[1]) return fail(r, "reads \"%s\": not one of game: tool: dist: file: beside:", word);
     what++;
     read = util_xstrdup(word);
     if (util_startswith(word, "game:")) {
@@ -185,10 +185,10 @@ static bool add_read(Reader *r, TestDef *t, const char *word)
              (util_startswith(what, "char/") && char_id(what + 5, strlen(what + 5)) >= 0);
     } else if (util_startswith(word, "tool:")) {
         ok = is_name(what);
-    } else if (util_startswith(word, "file:") || util_startswith(word, "dist:")) {
+    } else if (util_startswith(word, "file:") || util_startswith(word, "dist:") || util_startswith(word, "beside:")) {
         for (char *p = read; *p; p++)
             if (*p == '\\') *p = '/';
-        what = read + 5;
+        what = strchr(read, ':') + 1;
         ok = what[0] != '/' && !strchr(what, ':') && !strstr(what, "//") && strncmp(what, "../", 3) != 0 &&
              !strstr(what, "/../") && strncmp(what, "./", 2) != 0;
         if (util_startswith(what, "ports/build-dist/") || strcmp(what, "ports/build-dist") == 0) ok = false; /* dist: */

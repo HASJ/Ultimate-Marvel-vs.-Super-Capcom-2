@@ -305,6 +305,12 @@ static char *output_of(const Job *j, size_t *len)
     return sb_take(&sb);
 }
 
+/* Is the command one run of the game in {dist}, or a measuring run there? Any other is a script that starts games itself. */
+static bool of_one_game(const TestDef *t)
+{
+    return t->kind == TEST_KIND_MEASUREMENT || util_startswith(t->run, "{dist}/");
+}
+
 /* Why the command as a whole gave no answer, or NULL. Malloc'ed. */
 static char *no_answer(const Job *j)
 {
@@ -328,7 +334,9 @@ static char *no_answer(const Job *j)
         GameRunResult log = {.code = j->res.code};
         why = game_run_read_log(j->game, j->patch, &log);
         text = game_run_log(j->game);
-        if (why && !log.patch_id && text && j->items[0]->t->passes.n) { /* a self-check that needs no match loads no patch */
+        if (why && !log.patch_id && (j->items[0]->t->passes.n ? text != NULL : !of_one_game(j->items[0]->t))) {
+            /* a self-check that needs no match loads no patch; a script gives its games folders of their own for their logs,
+             * and the run folder holds no other game and no other patch */
             free(why);
             why = NULL;
         }

@@ -314,7 +314,7 @@ bool game_run(const GameRun *g, GameRunResult *out, char **err);
 - [x] **Step 4: Run again.** Expected: PASS. `--again` never lifts the time limit; a call that needs both gives both.
 - [x] **Step 5: With the real queue:** `mvc2_test run measure-cast --again "first run through the queue"`. Expected: one job in the queue, `--all`, the exit code comes back, one line in the log.
 - [x] **Step 6: Docs and commit** (`feat: mvc2_test refuses reruns and long runs without a reason`).
-- [ ] **Step 7: The queue session's hourly check reads `overrides.txt`** and tells the user what is new since the last check (outside the repository: `queue-state.md` of that session).
+- [x] **Step 7: The queue session's hourly check reads `overrides.txt`** and tells the user what is new since the last check (outside the repository: `queue-state.md` of that session).
 
 ### Task 10: The suites say what they read
 
@@ -339,12 +339,14 @@ bool game_run(const GameRun *g, GameRunResult *out, char **err);
 
 **Files:** Create one registry file each: `sections`, `paintings`, `super-tag`, `dat-flash`, `fight-hud`, `netplay-e2e`, `netplay-match`, `netplay-gekko`, `training-settings`, `env-list`, `state-list`; modify the scripts only to take the run folder and to exit 0 or 1.
 
-- [ ] **Step 0: The game's log keeps its first lines** (bead `y3l9`). Two of 56 measuring runs gave no result because the damaged log had lost the patch's line.
-- [ ] **Step 1: For each, read what it opens** and write its `reads`, its parts (`--only`, scenarios, `--char`) and `needs sound` where the check needs it. `netplay-match` takes about 21 minutes in its recorded run: `when release`, with that limit, and a bead `category::complaints` with the times of its scenarios.
-- [ ] **Step 2: Run each once** (queue). Expected: the exit code and the report agree. A script that fails today is recorded as failing and gets a bead.
-- [ ] **Step 3: Break each once** (undo the change it guards, or damage its input). Expected: it fails. One that cannot fail is not registered.
-- [ ] **Step 4: Left out, with a line in `docs/TESTING.md`:** `graphics_test.ps1`, `hop_trace.ps1`, `ken_dash_trace.ps1`, `hunt` and `fcreplay` give no verdict. They are tools for looking, started as probes or by hand.
-- [ ] **Step 5: Commit** (`feat: the end-to-end scripts are registered tests`), one commit for the scripts and one for the programs.
+- [x] **Step 0: The game's log keeps its first lines** (bead `y3l9`). Two of 56 measuring runs gave no result because the damaged log had lost the patch's line.
+- [x] **Step 1: For each, read what it opens** and write its `reads`, its parts (`--only`, scenarios, `--char`) and `needs sound` where the check needs it. `netplay-match` takes about 21 minutes in its recorded run: `when release`, with that limit, and a bead `category::complaints` with the times of its scenarios.
+- [x] **Step 2: Run each once** (queue). Expected: the exit code and the report agree. A script that fails today is recorded as failing and gets a bead.
+- [x] **Step 3: Break each once** (undo the change it guards, or damage its input). Expected: it fails. One that cannot fail is not registered.
+- [x] **Step 4: Left out, with a line in `docs/TESTING.md`:** `graphics_test.ps1`, `hop_trace.ps1`, `ken_dash_trace.ps1`, `hunt` and `fcreplay` give no verdict. They are tools for looking, started as probes or by hand.
+- [x] **Step 5: Commit** (`feat: the end-to-end scripts are registered tests`), one commit for the scripts and one for the programs.
+
+  Registered on 2026-12-25; each was seen to fail. Failing on today's code, each with a bead: `sections` (6 of 9 parts), `super-tag/tag`, `netplay-e2e`. `sections` is `when release` with 30 minutes, because the software renderer draws every frame. Five of the six scenarios of `netplay-match` were not run.
 
 ## Stage 4: the old ways close
 

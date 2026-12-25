@@ -11,7 +11,9 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 from time import monotonic
+import traceback
 
 MAGNETO, AKUMA, KEN, STRIDER = "2c", "1e", "27", "05"
 ACT_CHANGE, ACT_NML_ATCK, ACT_JUMP, ACT_SUPER = 28, 20, 2, 29
@@ -131,7 +133,7 @@ def flash_end(rows):
     return next((t for t in sorted(rows) if t - 1 in rows and int(rows[t - 1]["p1.hyper_stop_flag"]) and not int(rows[t]["p1.hyper_stop_flag"])), None)
 
 
-def turbo_golds(out, env_base, shift, waits):
+def turbo_golds(home, out, env_base, shift, waits):
     """A versus fight at its own (turbo) speed, a run for each wait: 1 if the assist press that many frames after the hyper combo's
     buttons made a Gold Tag, 0 for an ordinary super tag, None for none. shift moves the hyper combo against turbo's extra steps."""
     golds = []
@@ -142,7 +144,7 @@ def turbo_golds(out, env_base, shift, waits):
         config.mkdir()
         env = {**env_base, "MVC2_FRAMES": str(at + wait + 20), "MVC2_PRESS": keys, "MVC2_CLOCK": "1700000000", "MVC2_RENDERER": "soft", "MVC2_CONFIG": str(config)}
         env.pop("MVC2_MEASURE_WATCH")
-        subprocess.run([out / "mvc2dc.exe"], cwd=out, env=env, creationflags=subprocess.CREATE_NO_WINDOW, check=True, timeout=300)
+        subprocess.run([home / "mvc2dc.exe"], cwd=home, env=env, creationflags=subprocess.CREATE_NO_WINDOW, check=True, timeout=300)
         tags = golds_of(read_log((config / "mvc2.log").read_text(encoding="utf-8", errors="replace")))
         golds.append(tags[0][0] if len(tags) == 1 and tags[0] in ((0, BAR), (1, GOLD_COST)) else None)
     return golds
@@ -160,20 +162,30 @@ def super_tag_facts(rows, log):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("exe", type=Path, help="built Windows mvc2dc.exe")
-    parser.add_argument("patch", type=Path, help="matching signed patch directory")
-    parser.add_argument("disc", type=Path, help="Dreamcast disc files directory")
-    parser.add_argument("out", type=Path, help="new directory for this test run")
+    parser.add_argument("--game", type=Path, help="a run folder that mvc2_test prepared: the game runs in it, with its patch and disc. Exit code 2 then says "
+                        "that the test could not do its work, which is no verdict")
+    parser.add_argument("paths", type=Path, nargs="+", metavar="PATH", help="the built Windows mvc2dc.exe, the matching signed patch directory, the Dreamcast "
+                        "disc files directory and a new directory for this test run; with --game that last one alone")
     parser.add_argument("--only", help="comma separated case names")
+    parser.add_argument("--part", choices=("tag", "gold", "turbo"), help="a third of the cases: the Gold Tag's (gold), its window at turbo speed (turbo), all others (tag)")
     parser.add_argument("--shot-case", help="the case whose ticks are drawn")
     parser.add_argument("--shot-token", help="the setup token that draws them (shot:<every>:<limit>:<first tick>)")
     parser.add_argument("--shots", help="MVC2_SHOT value: which of the drawn frames are saved as shot_<n>.bmp, comma separated")
     args = parser.parse_args()
-    out = args.out.resolve()
-    out.mkdir(parents=True)
-    shutil.copy2(args.exe, out / "mvc2dc.exe")
-    shutil.copy2(args.exe.with_name("SDL3.dll"), out)
-    shutil.copytree(args.patch, out / "patches" / args.patch.name)
+    if len(args.paths) != (1 if args.game else 4):
+        parser.error("expected EXE PATCH DISC OUT, or --game GAME OUT")
+    out = args.paths[-1].resolve()
+    if args.game:
+        home = args.game.resolve()
+        disc, patch, out = home / "disc", next((home / "patches").iterdir()), out / "run"
+        out.mkdir(parents=True)
+    else:
+        exe, patch, disc = args.paths[:3]
+        home, disc = out, disc.resolve()
+        out.mkdir(parents=True)
+        shutil.copy2(exe, out / "mvc2dc.exe")
+        shutil.copy2(exe.with_name("SDL3.dll"), out)
+        shutil.copytree(patch, out / "patches" / patch.name)
 
     # name: (inputs, setup, partners, P1 character, expectation)
     after = f"w:65,{TEMPEST},w:60,A1"
@@ -248,12 +260,14 @@ def main():
         "counter_tag_p1": ("w:300", "probe,mid,gauge_off,noheal,cs:37:3,set:60:p2.pos_x:-100,p2at:60:HP:3,on:hit1:2:h:4:3:LP+LK,seed:1,tail:260", "1e,27", "counter", {}),
     }
     only = set(args.only.split(",")) if args.only else None
+    if args.part:
+        only = {"gold_turbo"} if args.part == "turbo" else {name for name in cases if name.startswith("gold_") == (args.part == "gold")}
     env_base = {**os.environ, "MVC2_FRAMES": "3000", "SDL_WINDOW_ACTIVATE_WHEN_SHOWN": "0",
-                "MVC2_SHOW_TEST_WINDOW": "0", "MVC2_DC_DISC": str(args.disc.resolve()),
+                "MVC2_SHOW_TEST_WINDOW": "0", "MVC2_DC_DISC": str(disc),
                 "MVC2_GRAV_TRACE": "1", "MVC2_MEASURE_WATCH": WATCH}
     started = monotonic()
     lines = ["## Results", ""]
-    failed = False
+    failed = not_run = False
     results = {}
     try:
         for name, (inputs, setup, partners, kind, expect) in cases.items():
@@ -265,15 +279,15 @@ def main():
                 job = ["MVC2MJOB 1", f"CHAR\t{MAGNETO}\tMagneto", f"JOB\t{name}\tNORM\t{inputs}\tauto\t{setup}"]
             else:
                 job = ["MVC2MJOB 1", "CHAR\t" + "\t".join(expect.get("char", (MAGNETO, "Magneto"))), f"JOB\t{name}\tHYPER\t{inputs}\tauto\t{setup}"]
-            (out / "jobs.txt").write_text("\n".join(job) + "\n", encoding="ascii")
+            (home / "jobs.txt").write_text("\n".join(job) + "\n", encoding="ascii")
             env = {**env_base, "MVC2_MEASURE_P1_PARTNERS": partners, "MVC2_MEASURE_TRACE": str(out / f"{name}.trace")}
             if args.shot_token and name == args.shot_case:
                 env["MVC2_SHOT"] = args.shots or ""
                 job[-1] += "," + args.shot_token
-                (out / "jobs.txt").write_text("\n".join(job) + "\n", encoding="ascii")
-            subprocess.run([out / "mvc2dc.exe", "--measure-movelist=jobs.txt", "--measure-out=results.txt"],
-                           cwd=out, env=env, creationflags=subprocess.CREATE_NO_WINDOW, check=True, timeout=300)
-            shutil.copy2(out / "mvc2.log", out / f"{name}.log")
+                (home / "jobs.txt").write_text("\n".join(job) + "\n", encoding="ascii")
+            subprocess.run([home / "mvc2dc.exe", "--measure-movelist=jobs.txt", "--measure-out=results.txt"],
+                           cwd=home, env=env, creationflags=subprocess.CREATE_NO_WINDOW, check=True, timeout=300)
+            shutil.copy2(home / "mvc2.log", out / f"{name}.log")
             jobs = read_traces((out / f"{name}.trace").read_text(encoding="utf-8"))
             rows = ([{}] + list(jobs.values()))[-1]
             log = read_log((out / f"{name}.log").read_text(encoding="utf-8", errors="replace"))
@@ -418,7 +432,7 @@ def main():
         if not only or "gold_turbo" in only:
             waits, seen, problems = range(36, 42), {}, []
             for shift in range(TURBO_STEPS):
-                seen[shift] = golds = turbo_golds(out, env_base, shift, waits)
+                seen[shift] = golds = turbo_golds(home, out, env_base, shift, waits)
                 first = golds.index(1) if 1 in golds else 0
                 problems += [] if first and first + GOLD_FRAMES < len(golds) and golds == [int(first <= i < first + GOLD_FRAMES) for i in range(len(golds))] else [f"shift {shift}: {golds}"]
             failed |= bool(problems)
@@ -431,16 +445,22 @@ def main():
             lines.append(f"- hyper_finishes {'passed' if same else 'failed'}. The hyper combo runs {a} ticks with the super tag and {b} without it: "
                          f"the difference is the freeze ({SUPER_TAG_FREEZE}).")
     except (OSError, subprocess.SubprocessError, KeyError, ValueError, IndexError) as error:
-        failed = True
+        failed, not_run = True, not failed and args.game is not None and isinstance(error, (OSError, subprocess.TimeoutExpired))
         lines.append(f"- Game or trace failed with {type(error).__name__}: {error}.")
         print(error)
     finally:
         lines.extend(["", "## Run metadata", "", f"- UTC {datetime.now(timezone.utc).isoformat()}",
-                      f"- Duration {monotonic() - started:.2f} s", f"- Patch {args.patch.name}"])
+                      f"- Duration {monotonic() - started:.2f} s", f"- Patch {patch.name}"])
         (out / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
         print("\n".join(lines))
-    return int(failed)
+    return 2 if not_run else int(failed)
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    except Exception:  # its exit code would be 1, which says that the test failed
+        if "--game" not in sys.argv:
+            raise
+        traceback.print_exc()
+        raise SystemExit(2)

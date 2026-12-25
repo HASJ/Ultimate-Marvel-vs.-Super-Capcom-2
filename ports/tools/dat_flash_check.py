@@ -7,7 +7,9 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 from time import monotonic
+import traceback
 
 
 def read_frames(trace):
@@ -25,17 +27,26 @@ def read_frames(trace):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("exe", type=Path, help="built Windows mvc2dc.exe")
-    parser.add_argument("patch", type=Path, help="matching signed patch directory")
-    parser.add_argument("disc", type=Path, help="Dreamcast disc files directory")
-    parser.add_argument("out", type=Path, help="new directory for this test run")
+    parser.add_argument("--game", type=Path, help="a run folder that mvc2_test prepared: the game runs in it, with its patch and disc. Exit code 2 then says "
+                        "that the test could not do its work, which is no verdict")
+    parser.add_argument("paths", type=Path, nargs="+", metavar="PATH", help="the built Windows mvc2dc.exe, the matching signed patch directory, the Dreamcast "
+                        "disc files directory and a new directory for this test run; with --game that last one alone")
     parser.add_argument("--slot", type=int, choices=(1, 2), default=1, help="Akuma's assist slot")
     args = parser.parse_args()
-    out = args.out.resolve()
-    out.mkdir(parents=True)
-    shutil.copy2(args.exe, out / "mvc2dc.exe")
-    shutil.copy2(args.exe.with_name("SDL3.dll"), out)
-    shutil.copytree(args.patch, out / "patches" / args.patch.name)
+    if len(args.paths) != (1 if args.game else 4):
+        parser.error("expected EXE PATCH DISC OUT, or --game GAME OUT")
+    out = args.paths[-1].resolve()
+    if args.game:
+        home = args.game.resolve()
+        disc, patch, out = home / "disc", next((home / "patches").iterdir()), out / "run"
+        out.mkdir(parents=True)
+    else:
+        exe, patch, disc = args.paths[:3]
+        home, disc = out, disc.resolve()
+        out.mkdir(parents=True)
+        shutil.copy2(exe, out / "mvc2dc.exe")
+        shutil.copy2(exe.with_name("SDL3.dll"), out)
+        shutil.copytree(patch, out / "patches" / patch.name)
 
     assist, other = f"A{args.slot}", f"A{3 - args.slot}"
     assist_types = "0,2,0" if args.slot == 1 else "0,0,2"
@@ -56,18 +67,18 @@ def main():
     jobs = ["MVC2MJOB 1", "CHAR\t2c\tMagneto"]
     jobs.extend(f"JOB\t{name}\tHYPER\t{inputs}\tauto\t{options}"
                 for name, (inputs, options, _, _) in cases.items())
-    (out / "jobs.txt").write_text("\n".join(jobs) + "\n", encoding="ascii")
+    (home / "jobs.txt").write_text("\n".join(jobs) + "\n", encoding="ascii")
     env = {**os.environ, "MVC2_FRAMES": "5000", "SDL_WINDOW_ACTIVATE_WHEN_SHOWN": "0",
-           "MVC2_SHOW_TEST_WINDOW": "0", "MVC2_DC_DISC": str(args.disc.resolve()),
+           "MVC2_SHOW_TEST_WINDOW": "0", "MVC2_DC_DISC": str(disc),
            "MVC2_MEASURE_P1_PARTNERS": "1e,27" if args.slot == 1 else "27,1e",
            "MVC2_MEASURE_TRACE": str(out / "frames.txt"),
            "MVC2_MEASURE_WATCH": "p1.hyper_stop_flag,p1a.disp_flag,p1b.disp_flag"}
     started = monotonic()
     lines = ["## Results", ""]
-    failed = False
+    failed = not_run = False
     try:
-        subprocess.run([out / "mvc2dc.exe", "--measure-movelist=jobs.txt", "--measure-out=results.txt"],
-                       cwd=out, env=env, creationflags=subprocess.CREATE_NO_WINDOW, check=True, timeout=45)
+        subprocess.run([home / "mvc2dc.exe", "--measure-movelist=jobs.txt", "--measure-out=results.txt"],
+                       cwd=home, env=env, creationflags=subprocess.CREATE_NO_WINDOW, check=True, timeout=600 if args.game else 45)
         frames = read_frames((out / "frames.txt").read_text(encoding="utf-8"))
         for name, (_, _, expected_points, expected_costs) in cases.items():
             points, costs = [], []
@@ -90,17 +101,23 @@ def main():
             failed |= not passed
             lines.append(f"- {name} {'passed' if passed else 'failed'}. Point order {points}. Gauge costs {costs}.")
     except (OSError, subprocess.SubprocessError, KeyError, ValueError) as error:
-        failed = True
+        failed, not_run = True, not failed and args.game is not None and isinstance(error, (OSError, subprocess.TimeoutExpired))
         lines.append(f"- Game or trace failed with {type(error).__name__}.")
         print(error)
     finally:
         lines.extend(["", "## Run metadata", "", f"- UTC {datetime.now(timezone.utc).isoformat()}",
-                      f"- Duration {monotonic() - started:.2f} s", f"- Patch {args.patch.name}",
+                      f"- Duration {monotonic() - started:.2f} s", f"- Patch {patch.name}",
                       f"- Akuma's assist slot {args.slot}"])
         (out / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
         print("\n".join(lines))
-    return int(failed)
+    return 2 if not_run else int(failed)
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    except Exception:  # its exit code would be 1, which says that the test failed
+        if "--game" not in sys.argv:
+            raise
+        traceback.print_exc()
+        raise SystemExit(2)

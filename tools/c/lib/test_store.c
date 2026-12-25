@@ -21,24 +21,11 @@ struct TestLock {
 
 /* ---- the folder ---- */
 
-/* test-store beside the main checkout: the folder whose .git all worktrees share */
+/* test-store beside the main checkout */
 static char *beside_main(const char *root, char **err)
 {
-    static const char *const ARGS[] = {"rev-parse", "--path-format=absolute", "--git-common-dir"};
-    ProcResult res;
-    char *git, *main_dir, *out = NULL;
-    if (!test_inputs_git(root, ARGS, 3, &res, err)) return NULL;
-    git = util_xstrndup(res.out, strcspn(res.out, "\r\n"));
-    proc_result_free(&res);
-    main_dir = np_parent(git);
-    if (util_endswith(git, "/.git")) {
-        char *above = np_parent(main_dir);
-        if (strcmp(above, main_dir) != 0) out = test_files_join(above, "test-store");
-        free(above);
-    }
-    if (!out) *err = test_files_format("the main checkout of %s cannot be told: set MVC2_TEST_STORE", git);
-    free(main_dir);
-    free(git);
+    char *above = test_inputs_beside_main(root, err), *out = above ? test_files_join(above, "test-store") : NULL;
+    free(above);
     return out;
 }
 

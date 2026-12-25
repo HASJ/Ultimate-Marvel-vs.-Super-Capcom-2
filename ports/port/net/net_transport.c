@@ -424,7 +424,9 @@ static int bind_udp_port(SOCKET s, uint16_t port, uint16_t* out_bound_port) {
     int slen;
     memset(&sin, 0, sizeof sin);
     sin.sin_family = AF_INET;
-    sin.sin_addr.s_addr = htonl(INADDR_ANY);
+    /* mvc2_test runs the game from a new folder each time, and the firewall asks about a new program that listens on
+       every address: its window would take the focus. The tests' two sides are on this PC. */
+    sin.sin_addr.s_addr = htonl(host_env_str("MVC2_TEST_RUN") != NULL ? INADDR_LOOPBACK : INADDR_ANY);
     sin.sin_port = htons(port);
     if (bind(s, (const struct sockaddr*)&sin, sizeof sin) == SOCKET_ERROR) {
         return 0;

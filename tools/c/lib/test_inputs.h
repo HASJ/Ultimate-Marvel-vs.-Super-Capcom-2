@@ -71,5 +71,7 @@ char *test_inputs_diff(const TestInput *a, size_t na, const TestInput *b, size_t
 bool test_inputs_is_tool(const char *root, const char *word);
 /* git -C root ARGS, without the variables that would lead it to another repository. False with *err when it fails. */
 bool test_inputs_git(const char *root, const char *const *args, size_t n, ProcResult *res, char **err);
+/* The folder that the main checkout lies in, the one whose .git all worktrees share. Malloc'ed; NULL with *err. */
+char *test_inputs_beside_main(const char *root, char **err);
 
 #endif

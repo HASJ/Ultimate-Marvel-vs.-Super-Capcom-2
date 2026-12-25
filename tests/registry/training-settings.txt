@@ -1,0 +1,9 @@
+name     training-settings
+asks     Do the training settings of mvc2.cfg reach a training fight?
+kind     check
+run      test_training_settings --game {dist} --report {out}/report.txt
+# Character 00 is on point, and the game picks everybody else.
+reads    game:shared game:all
+reads    dist:sections/** dist:paintings/** dist:movelists/**
+when     change
+limit    2 min
