@@ -6,6 +6,7 @@ Both test runners (`tools_c_tests` and `move_editor_tests`, one `tests/runner.c`
 `--fast` (keeps only the curated `fast_suites` allow-list out of the selection — suites taking about two seconds or less on their own, with no `gen_movelists`, no pages store and no `app_*` editor windows;
 CMake registers `tools_c_tests_fast` and `move_editor_tests_fast` under `CONFIGURATIONS Fast` with label `fast`, so plain `ctest` still runs every suite once),
 `--exact NAME ...` (run exactly these suites; a name that is not a suite stops the run) and `--timeout S` (seconds a child may run, default 1800).
+`--list` runs nothing and prints a line for each suite, its name, its parts and `fast` or `slow`, with tabs between; `mvc2_test` takes the parts of `tools-full` from it.
 A suite split in parts (a `TEST_SUITE_PARTS(n)` line in its `test_<suite>.c`, see `tests/test.h`) also answers to `--exact <suite>#<k>` (k from 1 to n), and only `--exact` selects a part;
 a parallel run replaces a selected whole split suite by its parts, which each have a separate result line and `suite_times` entry, while a run in one process runs it whole.
 The split suites are `pages_changed` (4 parts), `shot_tracks` (3, grouped by character so each character loads in one worker), `preview_roster` (3), `preview_fresh_main` (2) and the editor's `whole_cast` (4) and `app_dialogs` (2).

@@ -18,6 +18,9 @@
 #define TEST_DIST "ports/build-dist"
 #define TEST_TOOLS "tools/c/build"
 #define TEST_ABSENT "absent"
+/* the commands that a refusal names */
+#define TEST_BUILD_GAME "cmake --build ports/build && cmake --install ports/build --prefix " TEST_DIST
+#define TEST_BUILD_TOOLS "cmake --build " TEST_TOOLS
 
 typedef struct {
     char *name;

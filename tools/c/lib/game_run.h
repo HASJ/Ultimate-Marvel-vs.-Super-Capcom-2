@@ -58,6 +58,11 @@ typedef struct {
  * run: the folder, the start, or the game loaded another patch than the one that build_inputs.txt names. Free the result
  * in both cases. */
 bool game_run(const GameRun *g, GameRunResult *out, char **err);
+/* The log in a run's folder, without the NULs that a restart can leave in it; NULL when it cannot be read. Malloc'ed. */
+char *game_run_log(const char *folder);
+/* Reads out->frames, restarts and patch_id from that log. A message (malloc'ed) when it does not say that the patch want was
+ * loaded, or says another; NULL when it agrees, and with want NULL. out->stopped and code are the caller's. */
+char *game_run_read_log(const char *folder, const char *want, GameRunResult *out);
 void game_run_result_free(GameRunResult *r);
 
 #endif

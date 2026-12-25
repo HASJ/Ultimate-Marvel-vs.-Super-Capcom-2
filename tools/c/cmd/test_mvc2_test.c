@@ -11,6 +11,8 @@
  *   cpu     the processor time of a started program and its limits (lib/proc.c), on copies of this program
  *   game    probe of mvc2_test.exe and the run folder of a game (lib/game_run.c, lib/test_probe.c), on that repository
  *           with a copy of this program as the game
+ *   measure measurements, the game's self-checks and a runner's suites as registered tests (lib/test_run_parts.c,
+ *           lib/test_rows.c), with that stand-in and the built measure_movelists; reads this checkout's registry too
  * Those named run, in the table's order; none named runs all. A new section is a function and a row of the table.
  *
  * It ends with a report of two sections: results (the same every run: no check may name a scratch path or a time) and run
@@ -40,6 +42,8 @@
 #include "proc.h"
 #include "sha256.h"
 #include "test_files.h"
+#include "test_registry.h"
+#include "test_rows.h"
 #include "util.h"
 
 #define N(a) (sizeof(a) / sizeof((a)[0]))
@@ -294,6 +298,7 @@ static bool let_the_test_save(const char *folder)
 
 static int cpu_child(const char *what, const char *value);
 static int queue_stand_in(int argc, char **argv);
+static int suites_stand_in(int argc, char **argv);
 
 /* The program as one of the commands of a small build. Its folders are relative, so main's arguments do. */
 static int stand_in(int argc, char **argv)
@@ -930,8 +935,10 @@ typedef struct {
     Test *t;
     char *base, *root, *store, *counts, *hold; /* hold: where the script of the test "hold" waits */
     char *exe, *self;                          /* mvc2_test.exe and this program */
-    unsigned char *data;                       /* an installed PL05_DAT.BIN that is current */
-    size_t ndata;
+    struct {
+        unsigned char *data;
+        size_t n;
+    } dat[3]; /* the installed PLXX_DAT.BIN of CAST, current */
     bool own_store; /* MVC2_TEST_STORE is set for the program */
     bool in_slot;   /* it runs in a slot of the PC's queue; this test may do so itself, which does not count */
 } World;
@@ -939,6 +946,7 @@ typedef struct {
 #define REGISTRY(name, when, run, more) \
     {"tests/registry/" name ".txt", "name " name "\nasks Does " name " work?   # a comment\nkind check\nwhen " when "\nrun " run "\n" more}
 
+static const int CAST[] = {0x05, 0x06, 0x27};
 static const char GAME_C[] = "/* the game */\nint go(void) { return 1; }\n";
 static const char *const WORLD[][2] = {
     {"VERSION", "v1\n"},
@@ -946,6 +954,7 @@ static const char *const WORLD[][2] = {
     {"README", "a repository\n"},
     {"src/game.c", GAME_C},
     {"src/pls05_01.c", "void pls05_01_set( void )\n{\n}\n"},
+    {"src/pls06_01.c", "void pls06_01_set( void )\n{\n}\n"},
     {"tools/toy.c", "int toy(void) { return 1; }\n"},
     {"tests/in_x.txt", "x\n"},
     {"tests/in_y.txt", "y\n"},
@@ -976,9 +985,9 @@ static const char *const WORLD[][2] = {
     REGISTRY("self", "release", "tests/self.cmd", "reads file:tests/in_self.txt\n"),
     REGISTRY("team", "release", "tests/count.cmd team 0", "team 05 with 05 against 05\nreads game:team\n"),
 };
-/* The real sources of one character's data, so that its installed file can be compared with them. */
-static const char *const DATA_FILES[] = {"data/char_05.c", "data/frame_box05.c", "data/hit_05.c", "data/hit_dt05.c",
-                                         "include/pl05_def.h"};
+/* The real sources of a character's data, so that its installed file can be compared with them. */
+static const char *const DATA_FILES[] = {"data/char_%02x.c", "data/frame_box%02x.c", "data/hit_%02x.c", "data/hit_dt%02x.c",
+                                         "include/pl%02x_def.h"};
 
 /* Writes a file below a folder of the made-up world, its folders too. */
 static bool put_bytes(const char *root, const char *name, const void *data, size_t n)
@@ -1002,7 +1011,8 @@ static bool put_text(const char *root, const char *name, const char *text)
 /* The made-up "build": lists the sources as they are and installs programs. unsure: a source marked as changed meanwhile. */
 static bool install(const World *w, const char *root, const char *unsure)
 {
-    static const char *const SOURCES[] = {"include/pl05_def.h", "src/fresh.c", "src/game.c", "src/pls05_01.c"};
+    static const char *const SOURCES[] = {"include/pl05_def.h", "include/pl06_def.h", "include/pl27_def.h", "src/fresh.c",
+                                         "src/game.c", "src/pls05_01.c", "src/pls06_01.c"};
     static const char EXE[] = "the game", DLL[] = "the patch", TOY[] = "the tool";
     BuildInput v[N(SOURCES)], x[2], toy, toy_exe;
     BuildInputs in = {.v = v, .n = N(SOURCES), .programs = x, .nprograms = 2, .patch_id = "p-1"};
@@ -1034,8 +1044,12 @@ static bool install(const World *w, const char *root, const char *unsure)
     free(path);
     ok &= put_text(root, "ports/build-dist/mvc2dc.exe", EXE) && put_text(root, "ports/build-dist/patches/p-1/dc_game.dll", DLL) &&
           put_text(root, "ports/build-dist/SDL3.dll", "SDL") && put_text(root, "ports/build-dist/disc/1ST_READ.BIN", "disc") &&
-          put_bytes(root, "ports/build-dist/disc/PL05_DAT.BIN", w->data, w->ndata) &&
           put_text(root, "tools/c/build/toy.exe", TOY) && put_text(root, "tools/c/build/build_inputs/none", "");
+    for (size_t i = 0; i < N(CAST); i++) {
+        path = np_fmt("ports/build-dist/disc/PL%02X_DAT.BIN", (unsigned)CAST[i]);
+        ok &= put_bytes(root, path, w->dat[i].data, w->dat[i].n);
+        free(path);
+    }
     path = np_join(root, "ports\\build-dist\\build_inputs.txt");
     ok &= build_inputs_write(path, &in);
     free(path);
@@ -1100,16 +1114,20 @@ static bool world_make(World *w, Test *t)
     free(dir);
     ok = test_files_mkdirs(w->root) && test_files_mkdirs(w->counts) && test_files_mkdirs(w->hold);
     for (size_t i = 0; i < N(WORLD); i++) ok &= put_text(w->root, WORLD[i][0], WORLD[i][1]);
-    for (size_t i = 0; i < N(DATA_FILES); i++) {
+    for (size_t i = 0; i < N(DATA_FILES) * N(CAST); i++) {
         size_t n = 0;
         unsigned char *b;
-        mine = np_join(repo, DATA_FILES[i]);
+        char id[16], *name;
+        snprintf(id, sizeof id, "%02x", (unsigned)CAST[i / N(DATA_FILES)]);
+        name = util_replace(DATA_FILES[i % N(DATA_FILES)], "%02x", id);
+        mine = np_join(repo, name);
         b = util_read_bytes_utf8(mine, &n);
-        ok &= b && put_bytes(w->root, DATA_FILES[i], b, n);
+        ok &= b && put_bytes(w->root, name, b, n);
         free(b);
         free(mine);
+        free(name);
     }
-    { /* a data file of 16 parts, and what data/ makes of it */
+    for (size_t c = 0; c < N(CAST); c++) { /* a data file of 16 parts, and what data/ makes of it */
         unsigned char raw[64 + 16 * 32];
         char *dat = np_join(t->tmp, "PL05_DAT.BIN"), why[512] = "";
         PlDatBuild b = {0};
@@ -1118,10 +1136,10 @@ static bool world_make(World *w, Test *t)
             unsigned at = 64 + 32 * i;
             for (unsigned k = 0; k < 4; k++) raw[4 * i + k] = (unsigned char)(at >> (8 * k));
         }
-        ok &= write_file(dat, raw, sizeof raw) && pl_dat_build_char(repo, 5, dat, &b, why, sizeof why);
+        ok &= write_file(dat, raw, sizeof raw) && pl_dat_build_char(repo, CAST[c], dat, &b, why, sizeof why);
         if (*why) fprintf(stderr, "%s\n", why);
-        w->data = b.file;
-        w->ndata = b.file_len;
+        w->dat[c].data = b.file;
+        w->dat[c].n = b.file_len;
         b.file = NULL;
         pl_dat_build_free(&b);
         free(dat);
@@ -1143,7 +1161,7 @@ static void world_free(World *w)
     free(w->hold);
     free(w->exe);
     free(w->self);
-    free(w->data);
+    for (size_t i = 0; i < N(CAST); i++) free(w->dat[i].data);
 }
 
 static StrList world_env(const World *w)
@@ -1432,11 +1450,11 @@ static void section_stand(Test *t)
     expect(&w, "the installed program is another one: refused", "run game", 3,
            "the installed program is not the one this list describes", "game", 3);
     ok &= install(&w, w.root, NULL);
-    w.data[w.data[20] | w.data[21] << 8 | w.data[22] << 16] ^= 1; /* the first byte of part 5, which data/ makes */
-    put_bytes(w.root, "ports/build-dist/disc/PL05_DAT.BIN", w.data, w.ndata);
+    w.dat[0].data[w.dat[0].data[20] | w.dat[0].data[21] << 8 | w.dat[0].data[22] << 16] ^= 1; /* the first byte of part 5, which data/ makes */
+    put_bytes(w.root, "ports/build-dist/disc/PL05_DAT.BIN", w.dat[0].data, w.dat[0].n);
     expect(&w, "an installed PL05_DAT.BIN changed by hand: refused, install first", "run game", 3,
            "the installed PL05_DAT.BIN is not what data/ makes: install first|cmake --install", "game", 3);
-    w.data[w.data[20] | w.data[21] << 8 | w.data[22] << 16] ^= 1;
+    w.dat[0].data[w.dat[0].data[20] | w.dat[0].data[21] << 8 | w.dat[0].data[22] << 16] ^= 1;
     ok &= install(&w, w.root, NULL);
     expect(&w, "put right, its result stands", "run game", 0, "STANDS", "game", 3);
     {
@@ -1857,7 +1875,7 @@ static int game_stand_in(int argc, char **argv)
     static const char JOBS[] = "--measure-movelist=", ROWS[] = "--measure-out=";
     char *counts = test_files_env("UMVSC2_COUNTS"), *hold = test_files_env("UMVSC2_HOLD"), *path, *jobs, *patch = NULL, *cfg;
     const char *jobs_name = NULL, *out_name = "out.txt";
-    StrList env = proc_env_current(), set = {0}, patches = {0}, words = {0}, files = {0};
+    StrList env = proc_env_current(), set = {0}, patches = {0}, words = {0}, files = {0}, ids = {0}, startups = {0};
     StrBuf seen, out;
     wchar_t cwd[4096];
     int code = 0;
@@ -1899,9 +1917,16 @@ static int game_stand_in(int argc, char **argv)
     jobs = jobs_name ? test_files_read_text(jobs_name) : NULL;
     if (jobs) {
         StrList lines = util_py_splitlines(jobs, false);
+        const char *id = "05";
         for (size_t i = 0; i < lines.n; i++) {
             StrList f = util_py_split(lines.v[i], "\t");
-            if (strcmp(f.v[0], "JOB") == 0 && f.n > 1) strlist_push(&words, f.v[1]);
+            if (strcmp(f.v[0], "CHAR") == 0 && f.n > 1) id = util_xstrdup(f.v[1]);
+            if (strcmp(f.v[0], "JOB") == 0 && f.n > 1) {
+                const char *startup = strstr(lines.v[i], ",startup:");
+                strlist_push(&words, f.v[1]);
+                strlist_push(&ids, id);
+                strlist_push(&startups, startup ? startup + 9 : "5");
+            }
             strlist_free(&f);
         }
         strlist_free(&lines);
@@ -1928,13 +1953,18 @@ static int game_stand_in(int argc, char **argv)
             remark = "boot_failed";
         }
         if (strcmp(w, "no-row") == 0) continue;
-        fprintf(stderr, "job 05 %s %s\n", w, status);
-        sb_printf(&out, "RES\t05\t%s\t%s\t5\t3\t1\t9\t-\t-\t%s\t-\t-\n", w, status, remark);
+        fprintf(stderr, "job %s %s %s\n", jobs ? ids.v[i] : "05", w, status);
+        sb_printf(&out, "RES\t%s\t%s\t%s\t%s\t3\t1\t9\t-\t-\t%s\t-\t-\n",
+                  strcmp(w, "foreign") == 0 ? "3a" : jobs ? ids.v[i] : "05", w, status, jobs ? startups.v[i] : "5", remark);
     }
     if (jobs) write_file(out_name, out.s, out.len);
     sb_clear(&out);
     if (words.n && strcmp(words.v[0], "holed-log") == 0) sb_putn(&out, "\0\0\0\0", 4);
     if (patch) sb_printf(&out, "[0] patch_dll: activated %s (patches/%s/dc_game.dll)\n", patch, patch);
+    if (words.n && strcmp(words.v[0], "--good-check") == 0) sb_puts(&out, "[7] GOOD PASS all\n");
+    if (words.n && strcmp(words.v[0], "--half-check") == 0) sb_puts(&out, "[7] HALF PASS all_but_one\n");
+    if (words.n && strcmp(words.v[0], "--bad-check") == 0) sb_puts(&out, "[7] BAD FAIL the sum\n"), code = 1;
+    if (words.n && strcmp(words.v[0], "--start-check") == 0) code = 1;
     sb_puts(&out, "[9] MEASURE_MOVELIST frames after the boots=400: ticks=100 restarts=300; resets cached=1 filled=1 full=0\n");
     write_file("mvc2.log", out.s, out.len);
     return code;
@@ -2396,6 +2426,265 @@ static void section_game(Test *t)
     world_free(&w);
 }
 
+/* ---- measure ---- */
+
+/* A program with a list of what it was built from, as a program of tools/c in the made-up repository. */
+static bool put_tool(const World *w, const char *name, const char *from)
+{
+    size_t n = 0;
+    unsigned char *exe = util_read_bytes_utf8(from, &n);
+    char *file = np_fmt("%s.exe", name), *to = np_fmt("tools/c/build/%s", file), *list, *toy;
+    BuildInput source = {.path = (char *)(uintptr_t)"tools/toy.c"}, program = {.path = file};
+    BuildInputs in = {.v = &source, .n = 1, .programs = &program, .nprograms = 1};
+    bool ok = exe && put_bytes(w->root, to, exe, n);
+    if (exe) sha256_hex_of(exe, n, program.hex);
+    sha256_hex_of("options", 7, in.options);
+    toy = np_join(w->root, "tools\\toy.c");
+    list = np_fmt("%s\\tools\\c\\build\\build_inputs\\%s.txt", w->root, name);
+    ok = ok && code_hash_file(toy, CODE_HASH_CODE, source.hex) && build_inputs_write(list, &in);
+    free(exe);
+    free(file);
+    free(to);
+    free(list);
+    free(toy);
+    return ok;
+}
+
+/* The jobs of a character: "move" or "move=STARTUP", the startup that the stand-in then measures. */
+static void put_jobs(const World *w, int id, const char *jobs)
+{
+    StrList l = util_py_split_ws(jobs);
+    char *name = np_fmt("tools/movelist_measure_jobs/char_%02x.txt", (unsigned)id);
+    StrBuf sb;
+    sb_init(&sb);
+    sb_printf(&sb, "MVC2MJOB 1\nCHAR\t%02x\tSomebody\n", (unsigned)id);
+    for (size_t i = 0; i < l.n; i++) {
+        size_t n = strcspn(l.v[i], "=");
+        sb_printf(&sb, "JOB\t%.*s\tNORM\t5LP\tauto\tclose%s%s\n", (int)n, l.v[i], l.v[i][n] ? ",startup:" : "", l.v[i][n] ? l.v[i] + n + 1 : "");
+    }
+    put_text(w->root, name, sb.s);
+    sb_free(&sb);
+    free(name);
+    strlist_free(&l);
+}
+
+/* Asks, and checks the code, the texts (between '|'; one that begins with '!' must not be there) and how often the game ran. */
+static void expect_games(const World *w, const char *what, const char *line, int code, const char *has, size_t games)
+{
+    char *out = NULL, *detail;
+    size_t before = count_of(w, "game");
+    StrList texts = util_py_split(has, "|");
+    int got = ask_with(w, w->root, line, &out, NULL, NULL);
+    bool ok = got == code && count_of(w, "game") - before == games;
+    for (size_t i = 0; i < texts.n; i++) {
+        bool absent = texts.v[i][0] == '!';
+        ok &= (strstr(out, texts.v[i] + absent) != NULL) != absent;
+    }
+    detail = np_fmt("%s wants exit %d, \"%s\", %zu game(s); got %s; %zu game(s)", line, code, has, games, out, count_of(w, "game") - before);
+    check(w->t, ok, detail, "%s", what);
+    free(detail);
+    free(out);
+    strlist_free(&texts);
+}
+
+/* The runner of a few suites: one passes, one of two parts fails, one is lost. */
+static int suites_stand_in(int argc, char **argv)
+{
+    char *counts = test_files_env("UMVSC2_COUNTS"), *path = np_join(counts ? counts : ".", "suites"), *old = test_files_read_text(path);
+    char *now = np_fmt("%srun\n", old ? old : "");
+    if (argc == 2 && strcmp(argv[1], "--list") == 0) return puts("quick\t1\tfast\none\t1\tslow\nsplit\t2\tslow\nlost\t1\tslow"), 0;
+    write_file(path, now, strlen(now));
+    for (int i = 2; i < argc; i++) {
+        if (strcmp(argv[i], "lost") == 0) puts("lost: no result, 1 failure: the child of share 1 ended with exit code 3 without a line for it");
+        else if (strcmp(argv[i], "split#2") == 0) puts("test_split.c:3: it is not so\nsplit#2: 2 checks, 1 failures, 0.020 s");
+        else printf("%s: 3 checks, 0 failures, 0.010 s\n", argv[i]);
+    }
+    printf("total: %d suites, 8 checks, 2 failures, 0.030 s\n", argc - 2);
+    return 1;
+}
+
+static void section_measure(Test *t)
+{
+    static const char CAST_TEST[] =
+        "name cast\nasks Are the rows the same?\nkind measurement\nparts 05 06 27\n"
+        "run measure_movelists --repo-root {root} --chars {part} --dist {dist} --out-dir {out}\n"
+        "accepted tools/movelist_measured/char_{part}.txt\nteam {part} with 05,05 against 05,05,05\n"
+        "team 27: 27 with 05,06 against 05,05,05\nreads game:shared game:team file:tools/movelist_measure_jobs/char_{part}.txt\n"
+        "when change\npc 2 at once\n";
+    static const char SUITES[] = "name suites\nasks Do they pass?\nkind check\nparts suites fake_suites\nrun {runner} --exact {parts}\n"
+                                 "reads file:README\nwhen release\n";
+    static const char CHECKS[] = "name checks\nasks Do they pass?\nkind check\nparts checks\nwithout measure-it: it is the measuring run\n"
+                                 "run {dist}/mvc2dc.exe --{part}\npasses good-check: GOOD PASS all\npasses bad-check: BAD PASS\npasses start-check: START PASS\npasses half-check: HALF PASS all\n"
+                                 "reads game:shared\nwhen release\npc 2 at once\n";
+    static const char TABLE[] = "#define CHECK_ROWS(X) \\\n"
+                                "    X(good, CF_FLAG, \"good-check\", 0, 1, 0, 0, good_cli, \\\n      \"one (with, a comma)\") \\\n"
+                                "    X(half, CF_FLAG, \"half-check\", 0, 1, 1, 0, half_cli, \"two\") \\\n"
+                                "    X(bad, CF_FLAG, \"bad-check\", 0, 1, 0, 0, bad_cli, \"\") \\\n"
+                                "    X(start, CF_FLAG, \"start-check\", 0, 1, 0, 0, start_cli, \"\") \\\n"
+                                "    X(measure, CF_OPT, \"measure-it\", 2, 1, 0, 0, run_it, \"three\") \\\n%s"
+                                "    X(config, CF_OPT, \"config\", 1, 0, 0, 0, 0, \"no check\")\n\nint x;\n";
+    static const char NEW_CHECK[] = "    X(fresh, CF_FLAG, \"fresh-check\", 0, 1, 0, 0, fresh_cli, \"new\") \\\n";
+    static const char ROW[] = "RES\t%s\t%s\tOK\t%s\t3\t1\t9\t-\t-\t-\t-\t-\n";
+    World w;
+    char *s, *dir, *exe, *dist, *whole = NULL, *now, *settings;
+    bool linked, ok = world_make(&w, t) && game_install(&w);
+    dir = np_parent(w.self);
+    exe = np_join(dir, "measure_movelists.exe");
+    s = np_fmt(TABLE, "");
+    dist = np_join(w.root, "ports\\build-dist");
+    settings = np_join(w.store, "settings.txt");
+    ok = ok && put_tool(&w, "measure_movelists", exe) && put_text(w.root, "tests/registry/cast.txt", CAST_TEST) &&
+         put_text(w.root, "tests/registry/checks.txt", CHECKS) && put_text(w.root, "ports/port/sdl/check_flags.h", s);
+    free(s);
+    free(dir);
+    free(exe);
+    check(t, ok, "see the messages on the console", "the made-up build has a stand-in for the game, and the built measure_movelists");
+    if (!ok) goto done;
+    whole = snapshot(dist);
+    put_jobs(&w, 0x05, "a sp_b:* c");
+    put_jobs(&w, 0x06, "a");
+    put_jobs(&w, 0x27, "a b c d");
+    { /* the accepted rows of 05: another order, a stamp, and a row without its last fields */
+        char *a = np_fmt(ROW, "05", "c", "5"), *c = np_fmt(ROW, "05", "a", "5");
+        s = np_fmt("MVC2MRES 1\nSTAMP\tx\ty\tz\n%s%sRES\t05\tsp_b:*\tOK\t5\t3\t1\t9\t-\t-\t-\t-\t-\n", a, c);
+        put_text(w.root, "tools/movelist_measured/char_05.txt", s);
+        free(s);
+        free(a);
+        free(c);
+    }
+
+    /* the rows and the verdict */
+    expect_games(&w, "rows in another order and beside a stamp are equal", "run cast/05", 0, "PASS cast/05|!accepted", 1);
+    s = recorded(&w, "cast", "seen.txt");
+    check(t, s && strstr(s, "MVC2_MEASURE_P1_PARTNERS=05,05\nMVC2_MEASURE_P2=05,05,05\nMVC2_SOUND=0\nMVC2_TEST_RUN=1\n") &&
+                 !strstr(s, "MVC2_MEASURE_P1_TYPES"),
+          s, "the game gets the team of the test's file and nothing of the caller's MVC2_ variables");
+    free(s);
+    expect_games(&w, "it stands", "run cast/05", 0, "STANDS: 1 of 1 parts passed", 0);
+    s = np_fmt("MVC2MRES 1\nRES\t05\ta\tOK\t4\t3\t1\t9\t-\t-\t-\t-\t-\nRES\t05\tc\tOK\t5\t3\t1\t9\t-\t-\t-\t-\t-\nRES\t05\tgone\tOK\n");
+    put_text(w.root, "tools/movelist_measured/char_05.txt", s);
+    free(s);
+    expect_games(&w, "the accepted file changed after a pass: a failure without a run, and each difference is named", "run cast/05", 1,
+                 "cast/05 FAILED|a: startup \"5\", accepted \"4\"|sp_b:*: a new row, accepted has none|gone: no row, accepted has one|"
+                 "Nothing was run.", 0);
+    expect_games(&w, "need tells it, and it is not due", "need", 0, "of which 1 failed: cast/05|!cast/05  ", 0);
+    expect_games(&w, "a part without a result cannot be accepted", "accept cast/06", 3, "NOT ACCEPTED cast/06", 0);
+    expect_games(&w, "accept writes the rows", "accept cast/05", 0, "ACCEPTED cast/05, which differed in 3 rows|1 file written", 0);
+    s = np_join(w.root, "tools\\movelist_measured\\char_05.txt");
+    now = test_files_read_text(s);
+    check(t, now && strstr(now, "RES\t05\ta\tOK\t5\t") && strstr(now, "RES\t05\tsp_b:*\tOK\t") && !strstr(now, "gone"), now, "they are in the file");
+    free(now);
+    free(s);
+    expect_games(&w, "then it passes, without a run", "run cast/05", 0, "STANDS: 1 of 1 parts passed", 0);
+
+    /* side by side */
+    expect_games(&w, "the other parts run, the one with the most jobs first; without accepted rows they fail", "run cast", 1,
+                 "running cast/27\r\nrunning cast/06|FAILED cast/27|FAILED cast/06|!running cast/05", 2);
+    expect_games(&w, "accept takes the whole test", "accept cast", 0, "ACCEPTED cast/06|ACCEPTED cast/27|2 files written", 0);
+    expect_games(&w, "need is empty of it", "need", 0, "!cast/|3 parts", 0);
+    put_text(w.root, "src/pls06_01.c", "void pls06_01_set( void )\n{\n    go();\n}\n");
+    expect_games(&w, "a source of character 06 that is not built: 06 and 27, whose partner it is, are refused", "run cast", 3,
+                 "REFUSED cast/06: the installed build does not have your change to src/pls06_01.c|REFUSED cast/27|!REFUSED cast/05", 0);
+    install(&w, w.root, NULL);
+    game_install(&w);
+    put_tool(&w, "measure_movelists", (exe = np_join(dir = np_parent(w.exe), "measure_movelists.exe")));
+    free(exe);
+    free(dir);
+    expect_games(&w, "once it is built, the same two are due and 05 stands", "need", 0,
+                 "cast/06  src/pls06_01.c changed since v1|cast/27  src/pls06_01.c changed since v1|!cast/05", 0);
+    expect_games(&w, "and run", "run cast", 0, "PASS cast/06|PASS cast/27|!running cast/05", 2);
+
+    /* what is no result */
+    put_jobs(&w, 0x05, "a no-row c");
+    expect_games(&w, "fewer rows than jobs, although the game ended with 0", "run cast/05", 4, "it wrote 2 rows for 3 jobs: none for no-row|Nothing was recorded", 1);
+    put_jobs(&w, 0x05, "a no-boot c");
+    expect_games(&w, "a fighter that could not be brought into the match", "run cast/05", 4, "no-boot is UNSELECTABLE|Nothing was recorded", 1);
+    put_jobs(&w, 0x05, "a foreign c");
+    expect_games(&w, "a row of another character", "run cast/05", 4, "it wrote rows of another character (char_3a.txt)|Nothing was recorded", 1);
+    put_jobs(&w, 0x05, "a crash c");
+    expect_games(&w, "a game that crashed", "run cast/05", 4, "the measuring ended with 1|Nothing was recorded", 1);
+    check(t, records_of(&w, "cast") == 5, NULL, "none of them left a record");
+
+    /* one that hangs does not disturb the others */
+    free(whole);
+    whole = snapshot(dist);
+    put_text(w.store, "settings.txt", "part limit ms = 6000\n");
+    put_jobs(&w, 0x05, "a c");
+    put_jobs(&w, 0x06, "spin b c d e f");
+    put_jobs(&w, 0x27, "a b=6 c d");
+    expect_games(&w, "a part that never ends is stopped, the others are recorded", "run cast", 4,
+                 "running cast/06|COULD NOT RUN cast/06: it was stopped, as it had used|FAILED cast/27|b: startup \"6\", accepted \"5\"|FAILED cast/05|"
+                 "sp_b:*: no row, accepted has one", 3);
+    remove_file(settings);
+    check(t, run_folders(&w, &linked) == 0 && !linked, NULL, "no run folder is left");
+    now = snapshot(dist);
+    check(t, strcmp(now, whole) == 0, now, "the build that they were linked to is as it was");
+    free(now);
+
+    /* two results */
+    put_text(w.root, "VERSION", "v2\n");
+    put_jobs(&w, 0x27, "a b=7 c d");
+    expect_games(&w, "a second result, on another version", "run cast/27", 1, "b: startup \"7\", accepted \"5\"", 1);
+    expect_games(&w, "compare says how two versions differ, and runs nothing", "compare cast v1 v2", 4,
+                 "cast/27  b: startup \"7\", the first \"6\"|cast/05: no result of v2|Nothing was run.", 0);
+    expect_games(&w, "compare of a version with itself", "compare cast/27 v2 v2", 0, "The same: 27.|1 the same, 0 not", 0);
+    expect_games(&w, "compare of what nobody ran", "compare cast/27 v2 v9", 4, "cast/27: no result of v9 is recorded", 0);
+
+    /* the self-checks of the game */
+    expect_games(&w, "the parts are the checks of the game's table; exit code 0 without the log line is a failure", "run checks", 4,
+                 "PASS checks/good-check|FAILED checks/bad-check|BAD FAIL the sum|"
+                 "COULD NOT RUN checks/start-check: the game ended with 1, and its log names nothing that failed|"
+                 "FAILED checks/half-check|its log has no \"HALF PASS all\"|!measure-it", 4);
+    s = recorded(&w, "checks/half-check", "seen.txt");
+    now = recorded(&w, "checks/good-check", "seen.txt");
+    check(t, s && now && !strstr(s, "MVC2_SOUND") && strstr(now, "MVC2_SOUND=0"), s, "one that the table marks keeps the sound, the other does not");
+    free(s);
+    free(now);
+    s = np_fmt(TABLE, NEW_CHECK);
+    put_text(w.root, "ports/port/sdl/check_flags.h", s);
+    expect_games(&w, "a new check in the table cannot be forgotten", "need", 4, "has the check --fresh-check: say how it passes", 0);
+    free(s);
+    s = np_fmt(TABLE, "");
+    put_text(w.root, "ports/port/sdl/check_flags.h", s);
+    free(s);
+
+    /* the suites of a runner */
+    put_text(w.root, "tests/registry/suites.txt", SUITES);
+    expect_games(&w, "a runner that is not built cannot say its suites", "run suites", 3, "REFUSED suites/all: fake_suites cannot say which suites it has", 0);
+    put_tool(&w, "fake_suites", w.self);
+    expect(&w, "one run for all its suites but the fast ones; one record each, and none for a lost one", "run suites", 4,
+           "running suites, 4 parts|FAILED suites/split#2|test_split.c:3: it is not so|COULD NOT RUN suites/lost: the runner gave no result|2 of 4 parts passed",
+           "suites", 1);
+    expect(&w, "again: only the lost one runs", "run suites", 4, "STANDS: 2 of 4 parts passed, suites/split#2 FAILED|running suites/lost", "suites", 2);
+    check(t, records_of(&w, "suites") == 3, NULL, "there are three records");
+
+    { /* this repository's own registry */
+        char *repo = np_repo_root(), *err = NULL;
+        TestDef *defs = NULL;
+        size_t n = 0;
+        const TestDef *cast, *checks;
+        ok = test_registry_load(repo, &defs, &n, &err);
+        cast = ok ? test_registry_find(defs, n, "measure-cast") : NULL;
+        checks = ok ? test_registry_find(defs, n, "game-checks") : NULL;
+        check(t, cast && cast->parts.n == 56 && checks && checks->parts.n, err, "this checkout's registry can be read, and names every check of the game");
+        for (size_t i = 0; cast && i < cast->parts.n; i++) {
+            char *path = np_fmt("%s/tools/movelist_measured/char_%s.txt", repo, cast->parts.v[i]);
+            MeasureResults rows = {0};
+            if (!test_rows_read(path, NULL, &rows, &err)) check(t, false, err, "the accepted rows of %s can be read", cast->parts.v[i]);
+            measure_results_free(&rows);
+            free(path);
+        }
+        test_registry_free(defs, n);
+        free(err);
+        free(repo);
+    }
+done:
+    free(whole);
+    free(dist);
+    free(settings);
+    world_free(&w);
+}
+
 /* ---- the program ---- */
 
 static const struct {
@@ -2408,6 +2697,7 @@ static const struct {
     {"stand", section_stand},
     {"cpu", section_cpu},
     {"game", section_game},
+    {"measure", section_measure},
 };
 
 static int usage(const char *problem, const char *arg)
@@ -2436,10 +2726,11 @@ int main(int argc, char **argv)
 
     {
         char *self = cpu_self(), *name = np_name(self);
-        bool game = strcmp(name, "mvc2dc.exe") == 0;
+        bool game = strcmp(name, "mvc2dc.exe") == 0, suites = strcmp(name, "fake_suites.exe") == 0;
         free(self);
         free(name);
         if (game) return game_stand_in(argc, argv);
+        if (suites) return suites_stand_in(argc, argv);
     }
     if (argc > 1 && (strcmp(argv[1], "--gen") == 0 || strcmp(argv[1], "--cc") == 0 || strcmp(argv[1], "--configure") == 0 ||
                      strcmp(argv[1], "--hold") == 0 || strcmp(argv[1], "--cpu") == 0 ||

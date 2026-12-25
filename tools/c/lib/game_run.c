@@ -288,10 +288,10 @@ void game_run_result_free(GameRunResult *r)
     memset(r, 0, sizeof *r);
 }
 
-/* The log without its NULs, malloc'ed. About one in forty has some: a thread that logs while the game puts its own state
+/* About one in forty has some: a thread that logs while the game puts its own state
  * back for a restart (ports/port/sys/restart.c) finds no open log and opens it again, which empties what was written so
  * far; the next line goes to its old place, after a gap. */
-static char *log_text(const char *folder)
+char *game_run_log(const char *folder)
 {
     char *path = test_files_join(folder, GAME_RUN_LOG);
     size_t n = 0, k = 0;
@@ -304,12 +304,10 @@ static char *log_text(const char *folder)
     return s;
 }
 
-/* The frames and the patch from the log. want: the patch that every "activated" line must name, or NULL. A message, or
- * NULL when the log agrees. */
-static char *read_log(const char *folder, const char *want, GameRunResult *out)
+char *game_run_read_log(const char *folder, const char *want, GameRunResult *out)
 {
     static const char ACTIVE[] = "patch_dll: activated ", FRAMES[] = "MEASURE_MOVELIST frames after the boots=";
-    char *text = log_text(folder), *why = NULL;
+    char *text = game_run_log(folder), *why = NULL;
     const char *p = text;
     while (p && (p = strstr(p, ACTIVE)) != NULL && !why) {
         p += sizeof ACTIVE - 1;
@@ -386,7 +384,7 @@ bool game_run(const GameRun *g, GameRunResult *out, char **err)
     out->frames = out->restarts = -1;
     if (!game_folder_make(g->dist, g->folder, &want, err)) return false;
     start(g, out, &why);
-    if (!why) why = read_log(g->folder, want, out);
+    if (!why) why = game_run_read_log(g->folder, want, out);
     if (!game_folder_strip(g->folder, &left) && !why) why = util_xstrdup(left);
     free(left);
     free(want);

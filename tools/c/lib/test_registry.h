@@ -4,12 +4,17 @@
  *   name      the test's name, which is the file's
  *   asks      the question it answers
  *   kind      check (passes or fails) or measurement (rows, compared with the accepted ones)
- *   parts     char (every character outside Abyss) or the names of the parts; left out: the test is one part
+ *   parts     char (every character outside Abyss), checks (the self-check flags of the game that have a function, from
+ *             ports/port/sdl/check_flags.h), suites PROGRAM ... (the suites that the --list of those test runners calls slow)
+ *             or the names of the parts; left out: the test is one part
+ *   without   with parts checks: "FLAG: why" for a check that is no part; may repeat
+ *   passes    with parts checks: "FLAG: text" for each part; it passes with exit code 0 and that text in the game's log
  *   run       the command of one part; "..." holds a word with blanks. {part}, {root} (the repository), {out} (a folder for
- *             what it writes) and {dist} (the part's run folder of the game) are replaced
+ *             what it writes) and {dist} (the part's run folder of the game) are replaced; with parts suites also {runner}
+ *             (the program that has the part) and {parts} (the names of all parts to run: one command runs them together)
  *   accepted  a measurement's file of accepted rows, with {part}
  *   team      A with B,C against X,Y,Z: who stands in the run, as ids or {part}; "team XX: ..." is part XX's own line
- *   reads     inputs, may repeat: game:shared, game:char/XX, game:team, tool:NAME, dist:PATH, file:PATH. A path may be a
+ *   reads     inputs, may repeat: game:shared, game:char/XX, game:team, game:all, tool:NAME, dist:PATH, file:PATH. A path may be a
  *             pattern (* ? **). Left out: the test reads everything git knows of
  *   when      change, merge or release
  *   limit     N s or N min, for all parts together (5 min when left out)
@@ -36,8 +41,14 @@ typedef struct {
     char *name, *asks, *run, *accepted, *needs; /* accepted and needs may be NULL */
     StrList reads, parts;                       /* parts is never empty */
     StrList teams;                              /* "XX: text" for part XX, " text" for all others */
+    StrList from;                               /* the words of a parts line that names where the parts are listed */
+    StrList without, passes;                    /* "flag: text" */
+    StrList loud;                               /* parts checks: those that keep the sound */
+    StrList runners;                            /* parts suites: the program of each part, beside parts */
+    char *unknown;                              /* the parts cannot be told yet (a runner is not built): why; or NULL */
     int kind, when, jobs;                       /* jobs: parts at once */
     bool alone, whole;                          /* whole: no parts line, its one part is TEST_ONE_PART */
+    bool together;                              /* {parts}: one command runs all the parts that are due */
     long limit_s;
 } TestDef;
 
@@ -49,6 +60,12 @@ const TestDef *test_registry_find(const TestDef *defs, size_t n, const char *nam
 /* Who stands in a part's run; false when no team line covers the part. text (malloc'ed, may be NULL) is the line with
  * the part filled in. */
 bool test_registry_team(const TestDef *t, const char *part, bool members[CHAR_REACH_CHARS], char **text);
+/* The text of a part's passes line, or NULL. */
+const char *test_registry_passes(const TestDef *t, const char *part);
+/* Does a part's run keep the sound? */
+bool test_registry_loud(const TestDef *t, const char *part);
+const char *test_registry_runner(const TestDef *t, const char *part); /* parts suites: the program that has it */
+int test_registry_char(const char *part); /* the character a part is named after, or -1 */
 /* The words of a run line, its placeholders still in them. */
 StrList test_registry_words(const char *run);
 /* "text" with every {name} replaced by its value. Malloc'ed. */

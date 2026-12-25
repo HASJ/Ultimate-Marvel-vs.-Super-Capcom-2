@@ -6,11 +6,15 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "proc.h"
 #include "test_files.h"
 
 #define N(a) (sizeof(a) / sizeof((a)[0]))
+#define CHECK_TABLE "ports/port/sdl/check_flags.h"
+#define TOOLS "tools/c/build"
 
 typedef struct {
+    const char *root;
     const char *file; /* for messages */
     size_t line;
     char *err;
@@ -53,6 +57,11 @@ static int char_id(const char *s, size_t n)
     if (n != 2 || !s[0] || !s[1] || !(a = strchr(HEX, s[0])) || !(b = strchr(HEX, s[1]))) return -1;
     id = (int)(a - HEX) * 16 + (int)(b - HEX);
     return id < CHAR_REACH_CHARS ? id : -1;
+}
+
+int test_registry_char(const char *part)
+{
+    return char_id(part, strlen(part));
 }
 
 char *test_registry_fill(const char *text, const char *name, const char *value)
@@ -171,7 +180,8 @@ static bool add_read(Reader *r, TestDef *t, const char *word)
     what++;
     read = util_xstrdup(word);
     if (util_startswith(word, "game:")) {
-        ok = strcmp(what, "shared") == 0 || strcmp(what, "team") == 0 || strcmp(what, "char/{part}") == 0 ||
+        ok = strcmp(what, "shared") == 0 || strcmp(what, "team") == 0 || strcmp(what, "all") == 0 ||
+             strcmp(what, "char/{part}") == 0 ||
              (util_startswith(what, "char/") && char_id(what + 5, strlen(what + 5)) >= 0);
     } else if (util_startswith(word, "tool:")) {
         ok = is_name(what);
@@ -197,8 +207,14 @@ static bool add_parts(Reader *r, TestDef *t, const char *value)
 {
     StrList words = util_py_split_ws(value);
     bool ok = words.n > 0 || fail(r, "parts: which?");
-    if (t->parts.n) ok = fail(r, "a second parts line");
-    if (ok && words.n == 1 && strcmp(words.v[0], "char") == 0) {
+    if (t->parts.n || t->from.n) ok = fail(r, "a second parts line");
+    if (ok && (strcmp(words.v[0], "suites") == 0 || (words.n == 1 && strcmp(words.v[0], "checks") == 0))) {
+        for (size_t i = 0; ok && i < words.n; i++) {
+            strlist_push(&t->from, words.v[i]);
+            if (!is_name(words.v[i])) ok = fail(r, "parts suites: \"%s\" is no program of tools/c", words.v[i]);
+        }
+        if (ok && words.n == 1 && words.v[0][0] == 's') ok = fail(r, "parts suites: of which test runners?");
+    } else if (ok && words.n == 1 && strcmp(words.v[0], "char") == 0) {
         for (int c = 0; c < CHAR_REACH_CHARS; c++) {
             char id[16];
             snprintf(id, sizeof id, "%02x", (unsigned)c);
@@ -273,6 +289,45 @@ static bool set_pc(Reader *r, TestDef *t, const char *value)
     return ok;
 }
 
+/* "FLAG: text" */
+static bool add_named(Reader *r, StrList *l, const char *word, const char *value)
+{
+    const char *colon = strstr(value, ": ");
+    size_t n = colon ? (size_t)(colon - value) : 0;
+    if (!n || memchr(value, ' ', n) || !colon[2]) return fail(r, "%s \"%s\": the flag, \": \" and what it says", word, value);
+    for (size_t i = 0; i < l->n; i++)
+        if (strncmp(l->v[i], value, n + 1) == 0) return fail(r, "a second %s line for %.*s", word, (int)n, value);
+    strlist_push(l, value);
+    return true;
+}
+
+static const char *named(const StrList *l, const char *name)
+{
+    size_t n = strlen(name);
+    for (size_t i = 0; i < l->n; i++)
+        if (strncmp(l->v[i], name, n) == 0 && l->v[i][n] == ':') return l->v[i] + n + 2;
+    return NULL;
+}
+
+const char *test_registry_passes(const TestDef *t, const char *part)
+{
+    return named(&t->passes, part);
+}
+
+const char *test_registry_runner(const TestDef *t, const char *part)
+{
+    for (size_t i = 0; i < t->runners.n && i < t->parts.n; i++)
+        if (strcmp(t->parts.v[i], part) == 0) return t->runners.v[i];
+    return "";
+}
+
+bool test_registry_loud(const TestDef *t, const char *part)
+{
+    for (size_t i = 0; i < t->loud.n; i++)
+        if (strcmp(t->loud.v[i], part) == 0) return true;
+    return t->needs != NULL;
+}
+
 static bool read_line(Reader *r, TestDef *t, const char *word, const char *value)
 {
     static const char *const KINDS[] = {"check", "measurement"}, *const WHENS[] = {"change", "merge", "release"};
@@ -286,6 +341,8 @@ static bool read_line(Reader *r, TestDef *t, const char *word, const char *value
     if (strcmp(word, "pc") == 0) return set_pc(r, t, value);
     if (strcmp(word, "team") == 0) return add_team(r, t, value);
     if (strcmp(word, "parts") == 0) return add_parts(r, t, value);
+    if (strcmp(word, "without") == 0) return add_named(r, &t->without, word, value);
+    if (strcmp(word, "passes") == 0) return add_named(r, &t->passes, word, value);
     if (strcmp(word, "needs") == 0) {
         if (strncmp(value, "sound: ", 7) != 0) return fail(r, "needs \"%s\": \"sound: \" and the reason", value);
         return set_text(r, &t->needs, word, value);
@@ -298,6 +355,141 @@ static bool read_line(Reader *r, TestDef *t, const char *word, const char *value
         return ok;
     }
     return fail(r, "unknown word \"%s\"", word);
+}
+
+/* ---- parts that are listed elsewhere ---- */
+
+/* The arguments of one X(...) of a macro table, from the text after its '('. The text after its ')', or NULL. */
+static const char *table_row(const char *p, StrList *args)
+{
+    StrBuf sb;
+    int depth = 0;
+    sb_init(&sb);
+    for (; *p; p++) {
+        if (*p == '"') { /* a string, with its marks */
+            do {
+                sb_putc(&sb, *p);
+                if (*p == '\\' && p[1]) sb_putc(&sb, *++p);
+                p++;
+            } while (*p && *p != '"');
+            if (!*p) break;
+        }
+        if (depth == 0 && (*p == ',' || *p == ')')) {
+            char *s = util_py_strip(sb.s);
+            strlist_push(args, s);
+            free(s);
+            sb_clear(&sb);
+            if (*p == ')') {
+                sb_free(&sb);
+                return p + 1;
+            }
+            continue;
+        }
+        if (*p == '(') depth++;
+        if (*p == ')') depth--;
+        if (*p != '\\' && *p != '\n') sb_putc(&sb, *p);
+    }
+    sb_free(&sb);
+    return NULL;
+}
+
+/* parts checks: every row of the game's table of flags that has a function. A check that the file neither leaves out nor
+ * says how to judge is an error, so that a new one cannot be forgotten. */
+static bool list_checks(Reader *r, TestDef *t)
+{
+    char *path = test_files_join(r->root, CHECK_TABLE), *text = test_files_read_text(path);
+    const char *p = text ? strstr(text, "#define CHECK_ROWS(X)") : NULL, *end, *last = p;
+    StrList known = {0};
+    bool ok = true;
+    if (p) p = strchr(p, '\n');
+    while (last && (last = strchr(last, '\n')) != NULL && last[-1] == '\\') last++; /* the end of the macro */
+    while (ok && p && *(p += strspn(p, " \\\n")) == 'X' && p[1] == '(') { /* id, kind, name, args, test_run, keeps_sound, var, run, what */
+        StrList a = {0};
+        char *flag;
+        end = table_row(p + 2, &a);
+        if (!end || a.n != 9 || strlen(a.v[2]) < 3 || a.v[2][0] != '"') {
+            ok = fail(r, "parts checks: a row of %s cannot be read", CHECK_TABLE);
+        } else if (strcmp(a.v[7], "0") != 0) {
+            flag = util_xstrndup(a.v[2] + 1, strlen(a.v[2]) - 2);
+            strlist_push(&known, flag);
+            if (!is_name(flag)) {
+                ok = fail(r, "parts checks: \"%s\" is no name for a part", flag);
+            } else if (named(&t->without, flag)) {
+                if (named(&t->passes, flag)) ok = fail(r, "%s has a without line and a passes line", flag);
+            } else if (!named(&t->passes, flag)) {
+                ok = fail(r, "%s has the check --%s: say how it passes (passes %s: TEXT OF ITS LOG LINE) or why it is no part "
+                             "(without %s: WHY)", CHECK_TABLE, flag, flag, flag);
+            } else {
+                strlist_push(&t->parts, flag);
+                if (strcmp(a.v[5], "0") != 0) strlist_push(&t->loud, flag);
+            }
+            free(flag);
+        }
+        strlist_free(&a);
+        p = end;
+    }
+    if (ok && (!t->parts.n || !p || !last || p < last)) ok = fail(r, "parts checks: %s cannot be read whole, or has no check", CHECK_TABLE);
+    for (size_t l = 0; ok && l < 2; l++) {
+        const StrList *lines = l ? &t->passes : &t->without;
+        for (size_t i = 0; ok && i < lines->n; i++) {
+            size_t n = strcspn(lines->v[i], ":"), k = 0;
+            while (k < known.n && (strlen(known.v[k]) != n || strncmp(known.v[k], lines->v[i], n) != 0)) k++;
+            if (k == known.n) ok = fail(r, "%s %.*s: %s has no such check", l ? "passes" : "without", (int)n, lines->v[i], CHECK_TABLE);
+        }
+    }
+    strlist_free(&known);
+    free(text);
+    free(path);
+    return ok;
+}
+
+/* parts suites: what each runner's --list calls slow; a suite split in parts gives one part for each. A runner that is
+ * not built, or is too old to know --list, leaves t->unknown. */
+static bool list_suites(Reader *r, TestDef *t)
+{
+    bool ok = true;
+    for (size_t i = 1; ok && !t->unknown && i < t->from.n; i++) {
+        const char *runner = t->from.v[i];
+        char *name = test_files_format(TOOLS "/%s.exe", runner), *path = test_files_join(r->root, name);
+        const char *argv[] = {path, "--list"};
+        ProcOptions opt = {.timeout_ms = 60000, .kill_tree_on_close = true};
+        ProcResult res = {0};
+        StrList lines = {0};
+        size_t n = 0;
+        bool ran = test_files_state(path) == TEST_FILES_FILE && proc_run(argv, 2, &opt, &res, NULL, NULL);
+        if (ran && res.code == 0) lines = util_py_splitlines(res.out, false);
+        for (size_t k = 0; ok && k < lines.n; k++) {
+            StrList f = util_py_split(lines.v[k], "\t");
+            int64_t parts = 0;
+            if (f.n != 3 || !is_name(f.v[0]) || !util_py_int(f.v[1], 10, &parts) || parts < 1 || parts > 99 ||
+                (strcmp(f.v[2], "fast") != 0 && strcmp(f.v[2], "slow") != 0)) {
+                ok = fail(r, "%s --list says \"%s\", which is no suite", runner, lines.v[k]);
+            } else if (f.v[2][0] == 's') {
+                for (int64_t q = 1; ok && q <= parts; q++) {
+                    char *part = parts == 1 ? util_xstrdup(f.v[0]) : test_files_format("%s#%d", f.v[0], (int)q);
+                    for (size_t m = 0; ok && m < t->parts.n; m++)
+                        if (same_name(t->parts.v[m], part)) ok = fail(r, "two runners have a suite %s", part);
+                    strlist_push(&t->parts, part);
+                    strlist_push(&t->runners, runner);
+                    free(part);
+                }
+            }
+            n++;
+            strlist_free(&f);
+        }
+        if (ok && !n) t->unknown = test_files_format("%s cannot say which suites it has: build first", runner);
+        strlist_free(&lines);
+        if (ran) proc_result_free(&res);
+        free(path);
+        free(name);
+    }
+    if (ok && t->unknown) {
+        strlist_free(&t->parts);
+        strlist_free(&t->runners);
+        strlist_push(&t->parts, TEST_ONE_PART);
+        strlist_push(&t->runners, t->from.v[1]);
+    }
+    return ok && (t->parts.n || fail(r, "parts suites: there is no slow suite"));
 }
 
 /* ---- the whole file ---- */
@@ -324,7 +516,7 @@ static bool check_marks(Reader *r, const char *word, const char *text, const cha
 
 static bool check_def(Reader *r, TestDef *t)
 {
-    static const char *const RUN_MARKS[] = {"part", "out", "root", "dist"};
+    static const char *const RUN_MARKS[] = {"part", "out", "root", "dist", "runner", "parts"};
     char *stem = util_xstrndup(r->file, strlen(r->file) - 4);
     bool named = t->name && strcmp(t->name, stem) == 0 && is_name(t->name), game = test_registry_uses_game(t), dist;
     StrList words;
@@ -339,6 +531,14 @@ static bool check_def(Reader *r, TestDef *t)
     if ((t->kind == TEST_KIND_MEASUREMENT) != (t->accepted != NULL))
         return fail(r, "accepted goes with kind measurement, and only with it");
     if (util_count(t->run, "\"") % 2) return fail(r, "run: a \" without its pair");
+    t->together = strstr(t->run, "{parts}") != NULL;
+    named = t->from.n && t->from.v[0][0] == 's'; /* parts suites */
+    if ((t->together || strstr(t->run, "{runner}")) != named) return fail(r, "{runner} and {parts} go with parts suites, and only with it");
+    if (named && (!t->together || util_startswith(t->run, "{runner} ") == false || strstr(t->run, "{part}") || strstr(t->run, "{dist}")))
+        return fail(r, "parts suites wants a run line \"{runner} ... {parts}\", without {part} and {dist}");
+    if (named && !list_suites(r, t)) return false;
+    if (t->from.n && !named && !list_checks(r, t)) return false;
+    if (!(t->from.n && !named) && (t->without.n || t->passes.n)) return fail(r, "without and passes go with parts checks");
     if (!t->parts.n) {
         strlist_push(&t->parts, TEST_ONE_PART);
         t->whole = true;
@@ -355,6 +555,7 @@ static bool check_def(Reader *r, TestDef *t)
     for (size_t i = 0; i < t->reads.n; i++)
         if (!check_marks(r, "reads", t->reads.v[i], RUN_MARKS, 1)) return false;
     dist = strstr(t->run, "{dist}") != NULL;
+    if (!dist && t->passes.n) return fail(r, "passes looks into the log in {dist}: use that in the run line");
     if (dist && !game) return fail(r, "it runs in {dist}, so its reads must name the game (game:shared and who plays)");
     if (!dist && game && t->jobs > 1 && t->parts.n > 1)
         return fail(r, "several games at once would write over each other in one folder: use {dist} in the run line");
@@ -364,6 +565,8 @@ static bool check_def(Reader *r, TestDef *t)
         char *text = NULL;
         bool ok = test_registry_team(t, part, members, &text), given = text != NULL;
         free(text);
+        if (t->kind == TEST_KIND_MEASUREMENT && test_registry_char(part) < 0)
+            return fail(r, "a measurement's parts are characters, and %s is none", part);
         if (given && !ok) return fail(r, "the team of part %s is not \"A with B,C against X,Y,Z\"", part);
         for (size_t k = 0; k < t->reads.n; k++) {
             if (strcmp(t->reads.v[k], "game:team") == 0 && !ok) return fail(r, "game:team, but no team line for part %s", part);
@@ -421,6 +624,12 @@ static void free_def(TestDef *t)
     strlist_free(&t->reads);
     strlist_free(&t->parts);
     strlist_free(&t->teams);
+    strlist_free(&t->from);
+    strlist_free(&t->without);
+    strlist_free(&t->passes);
+    strlist_free(&t->loud);
+    strlist_free(&t->runners);
+    free(t->unknown);
 }
 
 void test_registry_free(TestDef *defs, size_t n)
@@ -441,7 +650,7 @@ bool test_registry_load(const char *root, TestDef **defs, size_t *n, char **err)
     if (state != TEST_FILES_NONE && !(ok = test_files_list(dir, false, &files)))
         *err = test_files_format("%s cannot be listed", TEST_REGISTRY_FOLDER);
     for (size_t i = 0; ok && i < files.n; i++) {
-        Reader r = {.file = files.v[i]};
+        Reader r = {.root = root, .file = files.v[i]};
         char *path;
         TestDef t;
         if (!util_endswith(files.v[i], ".txt")) continue;

@@ -19,8 +19,8 @@
 #define N(a) (sizeof(a) / sizeof((a)[0]))
 #define SETTLED (2 * 10000000LL) /* a file changed this shortly before it was hashed is hashed again next time */
 
-#define BUILD_GAME "cmake --build ports/build && cmake --install ports/build --prefix " TEST_DIST
-#define BUILD_TOOLS "cmake --build " TEST_TOOLS
+#define BUILD_GAME TEST_BUILD_GAME
+#define BUILD_TOOLS TEST_BUILD_TOOLS
 
 typedef enum { HASH_OK, HASH_NONE, HASH_UNKNOWN } HashState;
 
@@ -55,6 +55,7 @@ struct TestTree {
     bool ran;
     StrMap hashes; /* "E" or "C" and the path: Hashed */
     StrMap lists;  /* the path of a build_inputs file: List */
+    StrMap paintings; /* the name: twice the round it was compared in, and 1 when it is current */
     StrList files; /* what git knows of and what it does not ignore */
     unsigned files_round;
     CharReach *reach; /* of the sources whose hash is reach_of */
@@ -181,6 +182,7 @@ TestTree *test_tree_open(const char *root, const char *memory)
     t->round = 1;
     smap_init(&t->hashes);
     smap_init(&t->lists);
+    smap_init(&t->paintings);
     if (memory) {
         t->memory = util_xstrdup(memory);
         read_memory(t);
@@ -206,6 +208,7 @@ void test_tree_close(TestTree *t)
     }
     smap_free(&t->hashes);
     smap_free(&t->lists);
+    smap_free(&t->paintings);
     strlist_free(&t->files);
     char_reach_free(t->reach);
     free(t->root);
@@ -617,7 +620,7 @@ static bool painting_sources(TestTree *t, const char *name, StrList *out)
 
 /* A painting is packed by the build: it is current when it was written after everything it is packed from, as for ninja,
  * and the installed one is a copy of it. */
-static bool check_painting(Taker *k, const char *name, const Hashed *installed)
+static bool compare_painting(Taker *k, const char *name, const Hashed *installed)
 {
     char *built = test_files_format("ports/build/paintings/%s", name), *full = test_files_join(k->t->root, built);
     const Hashed *h = hash_of(k->t, built, CODE_HASH_EXACT);
@@ -634,6 +637,17 @@ static bool check_painting(Taker *k, const char *name, const Hashed *installed)
     strlist_free(&sources);
     free(built);
     free(full);
+    return ok;
+}
+
+/* The answer of a round is kept: many parts can read the paintings, and the comparison opens a file for each fighter. */
+static bool check_painting(Taker *k, const char *name, const Hashed *installed)
+{
+    SmapVal v;
+    bool ok;
+    if (smap_get(&k->t->paintings, name, &v) && v.i / 2 == k->t->round) return v.i % 2 != 0;
+    ok = compare_painting(k, name, installed);
+    smap_set(&k->t->paintings, name, smap_val_i((int64_t)k->t->round * 2 + ok));
     return ok;
 }
 
@@ -856,7 +870,7 @@ static bool add_char(Taker *k, const BuildInputs *built, int id)
     }
     snprintf(data, sizeof data, "disc/PL%02X_DAT.BIN", (unsigned)id);
     path = test_files_format("%s/%s", TEST_DIST, data);
-    if (ok && hash_of(k->t, path, CODE_HASH_EXACT)->state == HASH_NONE)
+    if (ok && hash_of(k->t, path, CODE_HASH_EXACT)->state == HASH_NONE && !(id >= 0x18 && id <= 0x1a)) /* Abyss: add_installed */
         stale(k, BUILD_GAME, "there is no installed %s: put the game's data into %s/disc and install", data + 5, TEST_DIST);
     free(path);
     return ok && add_installed(k, data);
@@ -873,6 +887,11 @@ static bool add_game(Taker *k, const TestDef *t, const char *part, const char *w
         if (!test_registry_team(t, part, members, NULL)) return fail(k, "no team for part %s", part);
         for (int c = 0; c < CHAR_REACH_CHARS; c++)
             if (members[c] && !add_char(k, built, c)) return false;
+        return true;
+    }
+    if (strcmp(what, "all") == 0) {
+        for (int c = 0; c < CHAR_REACH_CHARS; c++)
+            if (!add_char(k, built, c)) return false;
         return true;
     }
     return add_char(k, built, (int)strtol(what + 5, NULL, 16)); /* char/XX */
@@ -959,6 +978,10 @@ static bool add_run_line(Taker *k, const TestDef *t, const char *part)
         bool script = false;
         if (i == 0 && test_inputs_is_tool(k->t->root, w)) {
             ok = add_tool(k, w);
+        } else if (util_startswith(path, TEST_TOOLS "/") && util_endswith(path, ".exe") && !strchr(path + sizeof TEST_TOOLS, '/')) {
+            char *tool = util_xstrndup(path + sizeof TEST_TOOLS, strlen(path + sizeof TEST_TOOLS) - 4);
+            ok = add_tool(k, tool); /* by its sources: two builds of them differ in their bytes */
+            free(tool);
         } else if (!strpbrk(path, "{:*?") && path[0] != '/' && path[0] != '-') {
             const Hashed *h;
             for (size_t e = 0; e < N(SCRIPTS); e++) script |= util_endswith(path, SCRIPTS[e]);
@@ -970,6 +993,8 @@ static bool add_run_line(Taker *k, const TestDef *t, const char *part)
         }
         free(w);
     }
+    for (size_t i = 0; ok && i < t->runners.n; i++) /* {runner}: all of them, so that every part has the same inputs */
+        if (i == 0 || strcmp(t->runners.v[i], t->runners.v[i - 1]) != 0) ok = add_tool(k, t->runners.v[i]);
     strlist_free(&words);
     free(line);
     return ok;
@@ -984,7 +1009,8 @@ static void add_text(Taker *k, const char *name, const char *text)
 
 static void add_registry(Taker *k, const TestDef *t, const char *part)
 {
-    StrList settings = test_run_settings(t);
+    StrList settings = test_run_settings(t, part);
+    const char *passes = test_registry_passes(t, part);
     char *text = strlist_join(&settings, "\n"), judge[32], *team = NULL;
     bool members[CHAR_REACH_CHARS];
     snprintf(judge, sizeof judge, "%d", TEST_JUDGE_VERSION);
@@ -994,6 +1020,7 @@ static void add_registry(Taker *k, const TestDef *t, const char *part)
     add_text(k, "the settings of its runs", text);
     test_registry_team(t, part, members, &team);
     add_text(k, "its team", team ? team : "");
+    if (passes) add_text(k, "the log line of a pass", passes);
     free(team);
     free(text);
     strlist_free(&settings);

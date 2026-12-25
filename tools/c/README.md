@@ -103,7 +103,8 @@ A module's text goes in its page, and this README stays the index: a new module 
 - [test_registry](docs/lib/test_registry.md): The registered tests: the form of the files in `tests/registry`
 - [test_inputs](docs/lib/test_inputs.md): What a test's result depends on, each input by its content, and when a build cannot be used
 - [test_store](docs/lib/test_store.md): The recorded results, their locks and usual times, in one folder for all worktrees
-- [test_run](docs/lib/test_run.md): What is due, running it and recording it
+- [test_run](docs/lib/test_run.md): What is due, running it (side by side, or several suites by one command) and recording it
+- [test_rows](docs/lib/test_rows.md): The rows of a measurement: whether they are whole, how they differ, accepting them
 - [game_run](docs/lib/game_run.md): One hidden run of the game in a folder of its own, with the standard settings
 - [test_probe](docs/lib/test_probe.md): `mvc2_test probe`: one game run to find something out, answered from the store when nothing changed
 - [proc](docs/lib/proc.md): Hidden child processes: run to the end, or started and waited for later (`proc_spawn`, `proc_wait`)

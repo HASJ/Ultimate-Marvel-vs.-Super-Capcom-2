@@ -15,12 +15,14 @@ Paths in this page are relative to `tools/c`.
   beside what the data on show gives when that is another (`editor_data_live_outcome`: the move's row computed once more with that stance's reactions, from the unsaved data), and then turns the line to the warning colour (`editor/app_dock_play.c`, `live_outcome_diff`).
 
  The former `tools/measure_movelists.py` (deleted after `bd9d7e3`) in `lib/measure.c` and the program `measure_movelists` (
-`--moves KEY[,KEY...]`, `--chars`, `--all`, `--batch N`, `--timeout SECONDS`, `--no-gen`, `--out-dir DIR`, `--p2 A,B,C`, `--cancel-file PATH`).
+`--moves KEY[,KEY...]`, `--chars`, `--all`, `--batch N`, `--timeout SECONDS`, `--no-gen`, `--out-dir DIR`, `--p1 A,B`, `--p2 A,B,C`, `--dist DIR`, `--cancel-file PATH`).
 `--timeout` is the seconds one batch may run (default 600; six characters, the default batch, took up to about 200 s on 2026-12-14).
 A batch that ends badly (its time limit, a crash) is a PROBLEM line and exit code 1; in a `--chars` or `--all` run a character it left with only some of its rows gives none, so its file keeps its earlier rows, and a second PROBLEM line names it (`drop_cut_characters`, `lib/measure.c`);
 a `--moves` run keeps every row it got.
 With `--cancel-file PATH` the run stops once PATH exists (looked for before each batch, and by `measure_run_batch` while the game runs, which then ends the game): nothing is written or regenerated, and it prints `CANCELLED` and exits with code 3 (`MeasureRun.cancelled`).
 With `--out-dir DIR` only the run's rows are written, one `DIR/char_XX.txt` per character (`measure_results_path` gives the name, `measure_read_results` reads the folder), replacing a measured character's earlier file there, with no merge into `tools/movelist_measured/` and no regeneration.
+`--p1 A,B` does the same for player 1's two partners (`MVC2_MEASURE_P1_PARTNERS`).
+`--dist DIR` starts the game of another folder than `ports/build-dist`, and writes its files there; `mvc2_test` gives each part of `measure-cast` a run folder of its own that way.
 `--p2 A,B,C` (checked by `measure_parse_team`: three hex ids `00` to `3a`, else exit code 2) reaches the game as `MVC2_MEASURE_P2` through the `MeasureGameOptions` that `measure_run_batch` takes as its context.
 After new results it regenerates with `gen_movelists --repo-root ROOT --out-root ROOT` plus the arguments of `measure_regen_args` (`lib/measure.c`): `--chars IDS` (the measured characters, as the Python does) for `--moves`;
 `--changed --chars IDS` for `--chars` (IDS: the requested characters that have a jobs file; an id without one is only reported as a PROBLEM), which rebuilds the measured characters and every character whose stamp is not current (see `gen_movelists --changed`),

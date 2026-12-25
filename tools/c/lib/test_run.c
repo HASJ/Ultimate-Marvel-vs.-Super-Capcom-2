@@ -6,11 +6,12 @@
 #include <string.h>
 #include <windows.h>
 
-#include "game_run.h"
 #include "netplay_test.h"
 #include "proc.h"
 #include "test_files.h"
 #include "test_inputs.h"
+#include "test_rows.h"
+#include "test_run_priv.h"
 #include "test_store.h"
 
 #define N(a) (sizeof(a) / sizeof((a)[0]))
@@ -18,31 +19,6 @@
 #define say test_run_say
 #define complain test_run_complain
 #define moment test_run_moment
-#define utc_now test_run_utc
-#define say_tail test_run_tail
-
-typedef enum { ITEM_STANDS, ITEM_DUE, ITEM_STALE, ITEM_UNKNOWN } ItemState;
-
-/* One part of one test, and how it stands. */
-typedef struct {
-    const TestDef *t;
-    const char *part;
-    char *label; /* "test/part", or "test" for a test of one part */
-    ItemState state;
-    char *why;   /* not ITEM_STANDS: why not */
-    TestInputs in;
-    TestRecord rec; /* ITEM_STANDS */
-} Item;
-typedef VEC(Item) Items;
-
-typedef struct {
-    TestTree *tree;
-    TestStore *store;
-    TestDef *defs;
-    size_t ndefs;
-    char *version;
-    StrList commands; /* what the refusals said would help */
-} Run;
 
 void test_run_say(const char *fmt, ...)
 {
@@ -66,7 +42,7 @@ int test_run_complain(int code, const char *what)
 
 /* ---- texts ---- */
 
-static char *duration(double s)
+char *test_run_duration(double s)
 {
     if (s < 90) return test_files_format("%d s", s < 1 ? 1 : (int)(s + 0.5));
     return test_files_format("%d min", (int)(s / 60 + 0.5));
@@ -107,36 +83,126 @@ void test_run_utc(char out[32])
 
 /* ---- how a part stands ---- */
 
+static void add_command(Run *r, const char *command)
+{
+    for (size_t k = 0; k < r->commands.n; k++)
+        if (strcmp(r->commands.v[k], command) == 0) return;
+    strlist_push(&r->commands, command);
+}
+
 /* The reasons of a refusal, one a line; its commands are kept for the end. */
 static char *reasons_of(Run *r, const char *stale)
 {
     const char *end = strstr(stale, "\n\n");
     StrList lines = util_py_split(end + 2, "\n");
-    for (size_t i = 0; i < lines.n; i++) {
-        bool known = false;
-        for (size_t k = 0; k < r->commands.n; k++) known |= strcmp(r->commands.v[k], lines.v[i]) == 0;
-        if (!known) strlist_push(&r->commands, lines.v[i]);
-    }
+    for (size_t i = 0; i < lines.n; i++) add_command(r, lines.v[i]);
     strlist_free(&lines);
     return util_xstrndup(stale, (size_t)(end - stale));
 }
 
-static void look_again(Item *it)
+void test_run_look_end(Item *it)
 {
+    strlist_free(&it->diffs);
     free(it->why);
     it->why = NULL;
     test_inputs_free(&it->in);
     test_record_free(&it->rec);
 }
 
-/* Works out the item's state from the tree, the builds and the store as they are. */
-static void look(Run *r, Item *it)
+/* Have all parts of the test the same inputs? */
+static bool alike(const TestDef *t)
+{
+    bool own = strstr(t->run, "{part}") || t->teams.n || t->loud.n || t->passes.n;
+    for (size_t i = 0; i < t->reads.n; i++) own |= strstr(t->reads.v[i], "{part}") != NULL;
+    return !own;
+}
+
+void test_run_refresh(Run *r, bool ran)
+{
+    test_tree_refresh(r->tree, ran);
+    test_inputs_free(&r->same_in);
+    r->same = NULL;
+}
+
+bool test_run_inputs(Run *r, const Item *it, TestInputs *out, char **err)
+{
+    if (it->t->parts.n < 2 || !alike(it->t)) return test_inputs_of(r->tree, it->t, it->part, out, err);
+    if (r->same != it->t) {
+        test_inputs_free(&r->same_in);
+        r->same = NULL;
+        if (!test_inputs_of(r->tree, it->t, it->part, &r->same_in, err)) return false;
+        r->same = it->t;
+    }
+    *out = r->same_in;
+    out->v = util_xcalloc(out->n + 1, sizeof *out->v);
+    for (size_t i = 0; i < out->n; i++) {
+        out->v[i] = r->same_in.v[i];
+        out->v[i].name = util_xstrdup(out->v[i].name);
+    }
+    if (out->stale) out->stale = util_xstrdup(out->stale);
+    return true;
+}
+
+char *test_run_accepted(const Run *r, const Item *it)
+{
+    char *name = test_registry_fill(it->t->accepted, "part", it->part), *path = test_files_join(test_tree_root(r->tree), name);
+    free(name);
+    return path;
+}
+
+bool test_run_rows(Run *r, const Item *it, const char *files, StrList *diffs, MeasureResults *now, char **err)
+{
+    char *name = test_files_format("char_%s.txt", it->part), *path = test_files_join(files, name), *accepted = test_run_accepted(r, it);
+    MeasureResults rows = {0}, old = {0};
+    StrList all = {0};
+    bool none, ok = test_rows_read(path, NULL, &rows, err);
+    if (ok) test_files_list(files, false, &all); /* the tool writes a file for each character that it got rows of */
+    for (size_t i = 0; ok && i < all.n; i++)
+        if (util_startswith(all.v[i], "char_") && strcmp(all.v[i], name) != 0) {
+            *err = test_files_format("it wrote rows of another character (%s)", all.v[i]);
+            ok = false;
+        }
+    strlist_free(&all);
+    if (ok) *err = test_rows_problem(&rows, test_registry_char(it->part), test_tree_root(r->tree));
+    ok = ok && !*err && test_rows_read(accepted, &none, &old, err);
+    if (ok) *diffs = test_rows_diff(&old, &rows, "accepted");
+    if (ok && now) *now = rows;
+    else measure_results_free(&rows);
+    measure_results_free(&old);
+    free(name);
+    free(path);
+    free(accepted);
+    return ok;
+}
+
+void test_run_say_diffs(const Item *it)
+{
+    enum { MOST = 12 };
+    for (size_t i = 0; i < it->diffs.n && i < MOST; i++) say("  %s  %s", it->part, it->diffs.v[i]);
+    if (it->diffs.n > MOST) say("  %s  and %zu more: mvc2_test show %s", it->part, it->diffs.n - MOST, it->label);
+}
+
+int test_run_code(const TestRecord *rec)
+{
+    return rec->verdict == TEST_FAIL ? TEST_EXIT_FAILED : TEST_EXIT_PASS;
+}
+
+char *test_run_names(Item *const *l, size_t n)
+{
+    return n == 1 ? util_xstrdup(l[0]->label) : test_files_format("%s, %zu parts", l[0]->t->name, n);
+}
+
+void test_run_look(Run *r, Item *it)
 {
     const char *test = it->t->name;
     char *err = NULL;
     TestRecord last;
-    look_again(it);
-    if (!test_inputs_of(r->tree, it->t, it->part, &it->in, &err)) {
+    test_run_look_end(it);
+    if (it->t->unknown) {
+        it->state = ITEM_STALE;
+        it->why = util_xstrdup(it->t->unknown);
+        add_command(r, TEST_BUILD_TOOLS);
+    } else if (!test_run_inputs(r, it, &it->in, &err)) {
         it->state = ITEM_UNKNOWN;
         it->why = err;
     } else if (it->in.stale) {
@@ -144,6 +210,23 @@ static void look(Run *r, Item *it)
         it->why = reasons_of(r, it->in.stale);
     } else if (test_store_find(r->store, test, it->part, it->in.key, &it->rec)) {
         it->state = ITEM_STANDS;
+        if (it->t->kind == TEST_KIND_MEASUREMENT) {
+            char *files = test_files_join(it->rec.folder, "files");
+            if (test_run_rows(r, it, files, &it->diffs, NULL, &err)) {
+                it->rec.verdict = it->diffs.n ? TEST_FAIL : TEST_PASS;
+            } else { /* the record is no use; or the accepted rows cannot be read, which no run would help */
+                char *accepted = test_run_accepted(r, it), *unread = NULL;
+                MeasureResults old;
+                bool none;
+                it->state = test_rows_read(accepted, &none, &old, &unread) ? ITEM_DUE : ITEM_UNKNOWN;
+                measure_results_free(&old);
+                free(unread);
+                free(accepted);
+                it->why = err;
+                test_record_free(&it->rec);
+            }
+            free(files);
+        }
     } else {
         it->state = ITEM_DUE;
         if (test_store_last(r->store, test, it->part, &last)) {
@@ -174,7 +257,7 @@ static void add_test(Items *l, const TestDef *t)
 static void free_items(Items *l)
 {
     for (size_t i = 0; i < l->n; i++) {
-        look_again(&l->v[i]);
+        test_run_look_end(&l->v[i]);
         free(l->v[i].label);
     }
     VEC_FREE(l);
@@ -225,56 +308,129 @@ static char *expected(double seconds, size_t untimed, size_t n)
 {
     char *s, *out;
     if (untimed == n) return util_xstrdup("time not known yet");
-    s = duration(seconds);
+    s = test_run_duration(seconds);
     out = untimed ? test_files_format("about %s, and %zu never timed", s, untimed) : test_files_format("about %s", s);
     free(s);
     return out;
 }
 
+/* The time of some parts of one test, as they run: side by side, and none faster than its slowest part. */
+typedef struct {
+    double sum, longest;
+    size_t untimed, n;
+} Times;
+
+static void add_time(Times *t, double s)
+{
+    t->n++;
+    if (s < 0) {
+        t->untimed++;
+        return;
+    }
+    t->sum += s;
+    if (s > t->longest) t->longest = s;
+}
+
+static double time_of(const Times *t, const TestDef *def)
+{
+    double s = t->sum / def->jobs;
+    return s > t->longest ? s : t->longest;
+}
+
+/* The first line of a reason, which is what a list shows. */
+static size_t first_line(const char *why)
+{
+    return strcspn(why, "\n");
+}
+
+static bool same_reason(const Item *a, const Item *b)
+{
+    return a->state == b->state && first_line(a->why) == first_line(b->why) && strncmp(a->why, b->why, first_line(a->why)) == 0;
+}
+
+/* How many of the items, parts of one test, do not stand for the same reason as the first: they get one line when they are
+ * more than a few, and are moved to the front for it. */
+static size_t alike_from(Item **l, size_t n)
+{
+    enum { FEW = 4 };
+    size_t k = 1;
+    for (size_t i = 1; i < n; i++) k += same_reason(l[i], l[0]);
+    if (k <= FEW) return 1;
+    k = 1;
+    for (size_t i = 1; i < n; i++) {
+        Item *it = l[i];
+        if (!same_reason(it, l[0])) continue;
+        memmove(l + k + 1, l + k, (i - k) * sizeof *l); /* the others keep their order behind them */
+        l[k++] = it;
+    }
+    return k;
+}
+
 static int need(Run *r, bool merge)
 {
+    typedef struct {
+        char *name, *why, *time;
+    } Line;
+    VEC(Line) lines = {0};
     Items l = {0};
-    size_t due = 0, stand = 0, untimed = 0, later = 0, later_untimed = 0, width = 0, unknown = 0;
+    VEC(Item *) due = {0};
+    size_t stand = 0, untimed = 0, later = 0, later_untimed = 0, width = 0, unknown = 0;
     double seconds = 0, later_seconds = 0;
     StrList failed = {0};
     char *time;
     for (size_t i = 0; i < r->ndefs; i++)
         if (r->defs[i].when != TEST_WHEN_RELEASE) add_test(&l, &r->defs[i]);
-    for (size_t i = 0; i < l.n; i++) {
-        look(r, &l.v[i]);
-        if (l.v[i].state != ITEM_STANDS && (merge || l.v[i].t->when == TEST_WHEN_CHANGE) && strlen(l.v[i].label) > width)
-            width = strlen(l.v[i].label);
-    }
-    for (size_t i = 0; i < l.n; i++) {
-        Item *it = &l.v[i];
-        double s;
-        if (it->state == ITEM_STANDS) {
-            stand++;
-            if (it->rec.verdict == TEST_FAIL) strlist_push(&failed, it->label);
+    for (size_t i = 0; i < l.n; i++) test_run_look(r, &l.v[i]);
+    for (size_t i = 0; i < l.n;) { /* a test at a time */
+        const TestDef *t = l.v[i].t;
+        bool now = merge || t->when == TEST_WHEN_CHANGE;
+        Times all = {0};
+        size_t from = due.n;
+        for (; i < l.n && l.v[i].t == t; i++) {
+            Item *it = &l.v[i];
+            if (it->state == ITEM_STANDS) {
+                stand++;
+                if (it->rec.verdict == TEST_FAIL) strlist_push(&failed, it->label);
+                continue;
+            }
+            add_time(&all, test_store_seconds(r->store, t->name, it->part));
+            if (now) VEC_PUSH(&due, it);
+            if (now && it->state == ITEM_UNKNOWN) unknown++;
+        }
+        if (!now) {
+            later += all.n;
+            later_untimed += all.untimed;
+            later_seconds += time_of(&all, t);
             continue;
         }
-        s = test_store_seconds(r->store, it->t->name, it->part);
-        if (!merge && it->t->when != TEST_WHEN_CHANGE) {
-            later++;
-            if (s < 0) later_untimed++;
-            else later_seconds += s;
-            continue;
+        untimed += all.untimed;
+        seconds += time_of(&all, t);
+        while (from < due.n) {
+            size_t n = alike_from(due.v + from, due.n - from);
+            Times some = {0};
+            Line line = {.name = test_run_names(due.v + from, n)};
+            for (size_t k = 0; k < n; k++) add_time(&some, test_store_seconds(r->store, t->name, due.v[from + k]->part));
+            line.why = util_xstrndup(due.v[from]->why, first_line(due.v[from]->why));
+            line.time = expected(time_of(&some, t), some.untimed, n);
+            if (strlen(line.name) > width) width = strlen(line.name);
+            VEC_PUSH(&lines, line);
+            from += n;
         }
-        due++;
-        if (it->state == ITEM_UNKNOWN) unknown++;
-        if (s < 0) untimed++;
-        else seconds += s;
-        time = expected(s, s < 0, 1);
-        say("%-*s  %.*s  %s", (int)width, it->label, (int)strcspn(it->why, "\n"), it->why, time);
-        free(time);
     }
+    for (size_t i = 0; i < lines.n; i++) {
+        say("%-*s  %s  %s", (int)width, lines.v[i].name, lines.v[i].why, lines.v[i].time);
+        free(lines.v[i].name);
+        free(lines.v[i].why);
+        free(lines.v[i].time);
+    }
+    VEC_FREE(&lines);
     if (!r->ndefs) {
         say("No tests are registered in %s.", TEST_REGISTRY_FOLDER);
     } else {
         StrBuf sb;
         sb_init(&sb);
-        time = expected(seconds, untimed, due);
-        if (due) sb_printf(&sb, "%zu part%s to run, %s. ", due, due == 1 ? "" : "s", time);
+        time = expected(seconds, untimed, due.n);
+        if (due.n) sb_printf(&sb, "%zu part%s to run, %s. ", due.n, due.n == 1 ? "" : "s", time);
         else sb_puts(&sb, "Nothing to run. ");
         free(time);
         sb_printf(&sb, "%zu part%s", stand, stand == 1 ? " stands" : "s stand");
@@ -293,46 +449,10 @@ static int need(Run *r, bool merge)
     }
     say_commands(r);
     strlist_free(&failed);
+    VEC_FREE(&due);
     free_items(&l);
     return unknown ? complain(TEST_EXIT_NO_RESULT, "some inputs could not be told, so whether those parts stand is not known")
                    : TEST_EXIT_PASS;
-}
-
-/* ---- one run ---- */
-
-StrList test_run_settings(const TestDef *t)
-{
-    StrList l = {0};
-    strlist_push(&l, "MVC2_TEST_RUN=1");
-    if (test_registry_uses_game(t)) game_run_settings(&l, t->needs != NULL);
-    return l;
-}
-
-/* The command of a part, its placeholders replaced; its program with its full path when it is the repository's. */
-static StrList command_of(const Run *r, const Item *it, const char *out)
-{
-    const char *root = test_tree_root(r->tree);
-    StrList words = test_registry_words(it->t->run);
-    for (size_t i = 0; i < words.n; i++) {
-        char *a = test_registry_fill(words.v[i], "part", it->part), *b = test_registry_fill(a, "root", root);
-        free(words.v[i]);
-        words.v[i] = test_registry_fill(b, "out", out);
-        free(a);
-        free(b);
-    }
-    if (words.n) {
-        char *w = words.v[0], *path = NULL, *full;
-        if (test_inputs_is_tool(root, w)) path = test_files_format("%s/%s.exe", TEST_TOOLS, w);
-        else if (strpbrk(w, "/\\") && !strchr(w, ':') && w[0] != '/' && w[0] != '\\') path = util_xstrdup(w);
-        if (path) {
-            full = test_files_join(root, path);
-            words.v[0] = test_files_native(full);
-            free(full);
-            free(path);
-            free(w);
-        }
-    }
-    return words;
 }
 
 void test_run_tail(const char *text, size_t len)
@@ -341,179 +461,6 @@ void test_run_tail(const char *text, size_t len)
     while (len && (text[len - 1] == '\n' || text[len - 1] == '\r')) len--;
     for (from = len; from && (text[from - 1] != '\n' || ++lines < TAIL_LINES); from--) continue;
     if (len > from) say("%.*s", (int)(len - from), text + from);
-}
-
-/* Starts the command and reads its answer: PASS or FAIL, or a reason (malloc'ed) why it gave none. */
-static char *start(Run *r, const Item *it, TestWork *work, TestRecord *rec, char **output, size_t *output_len)
-{
-    char *out = test_files_native(work->files), *path = NULL, *err = NULL, *why = NULL, *cwd, *text;
-    StrList words = command_of(r, it, out), set = test_run_settings(it->t), env = game_run_environment(&set);
-    ProcOptions opt = {0};
-    ProcResult res = {0};
-    double t0;
-    cwd = test_files_native(test_tree_root(r->tree));
-    opt.env = (const char *const *)env.v;
-    opt.nenv = env.n;
-    opt.cwd = cwd;
-    opt.kill_tree_on_close = true;
-    rec->command = test_registry_fill(it->t->run, "part", it->part);
-    utc_now(rec->started);
-    t0 = np_time();
-    if (!proc_run((const char *const *)words.v, words.n, &opt, &res, &err, NULL)) {
-        why = test_files_format("it could not be started: %s", err ? err : "?");
-    } else {
-        StrBuf sb;
-        rec->seconds = np_time() - t0;
-        utc_now(rec->ended);
-        sb_init(&sb);
-        sb_putn(&sb, res.out, res.out_len);
-        sb_putn(&sb, res.err, res.err_len);
-        *output_len = sb.len;
-        *output = sb.s;
-        rec->code = res.code;
-        rec->verdict = res.code == 0 ? TEST_PASS : TEST_FAIL;
-        path = test_files_join(work->files, "not-run");
-        if (test_files_state(path) != TEST_FILES_NONE) {
-            text = test_files_read_text(path);
-            if (text) text[strcspn(text, "\n")] = '\0';
-            why = test_files_format("it says that it could not do its work%s%s", text && *text ? ": " : "", text ? text : "");
-            free(text);
-        } else if (res.code != 0 && res.code != 1) {
-            why = test_files_format("it ended with %d (0x%x), which is no verdict", res.code, (unsigned)res.code);
-        } else {
-            free(path);
-            path = test_files_join(work->folder, "output.txt");
-            if (!test_files_write(path, *output, *output_len)) why = util_xstrdup("its output could not be kept");
-        }
-        proc_result_free(&res);
-    }
-    free(err);
-    free(path);
-    free(out);
-    free(cwd);
-    strlist_free(&words);
-    strlist_free(&set);
-    strlist_free(&env);
-    return why;
-}
-
-static void say_waiting(void *ctx)
-{
-    say("%s: another run of it on the same inputs is under way; waiting for its result.", (const char *)ctx);
-}
-
-/* Runs an item that is due and holds its lock. The exit code. */
-static int run_locked(Run *r, Item *it)
-{
-    TestWork work;
-    TestRecord rec = {0};
-    TestInputs after = {0};
-    char *err = NULL, *why = NULL, *output = NULL, *took;
-    size_t output_len = 0;
-    int code;
-    if (!test_store_work(r->store, &work, &err)) {
-        say("COULD NOT RUN %s: %s", it->label, err);
-        free(err);
-        return TEST_EXIT_NO_RESULT;
-    }
-    say("running %s", it->label);
-    why = start(r, it, &work, &rec, &output, &output_len);
-    if (!why) { /* the same inputs after its end, or the result belongs to neither */
-        test_tree_refresh(r->tree, true);
-        if (!test_inputs_of(r->tree, it->t, it->part, &after, &err)) {
-            why = test_files_format("its inputs can no longer be told: %s", err);
-        } else if (strcmp(after.key, it->in.key) != 0) {
-            char *diff = test_inputs_diff(it->in.v, it->in.n, after.v, after.n);
-            why = test_files_format("while it ran, %s", diff ? diff : "something changed");
-            free(diff);
-        } else if (strcmp(after.programs, it->in.programs) != 0) {
-            why = util_xstrdup("while it ran, a program it uses was replaced");
-        }
-    }
-    if (!why) {
-        rec.test = util_xstrdup(it->t->name);
-        rec.part = util_xstrdup(it->part);
-        rec.asks = util_xstrdup(it->t->asks);
-        rec.version = util_xstrdup(r->version);
-        rec.worktree = util_xstrdup(test_tree_root(r->tree));
-        memcpy(rec.key, it->in.key, sizeof rec.key);
-        memcpy(rec.programs, it->in.programs, sizeof rec.programs);
-        rec.inputs = after.v; /* the same as it->in.v */
-        rec.ninputs = after.n;
-        after.v = NULL;
-        after.n = 0;
-        if (!test_store_put(r->store, &rec, &work, &err)) why = util_xstrdup(err);
-    }
-    if (why) {
-        if (output) say_tail(output, output_len);
-        say("COULD NOT RUN %s: %s. Nothing was recorded.", it->label, why);
-        code = TEST_EXIT_NO_RESULT;
-    } else {
-        took = duration(rec.seconds);
-        code = rec.verdict == TEST_PASS ? TEST_EXIT_PASS : TEST_EXIT_FAILED;
-        if (code) say_tail(output, output_len);
-        say("%s %s in %s", code ? "FAILED" : "PASS", it->label, took);
-        if (code) say("  The record: mvc2_test show %s", it->label);
-        free(took);
-    }
-    free(why);
-    free(err);
-    free(output);
-    test_inputs_free(&after);
-    test_record_free(&rec);
-    test_store_work_end(&work);
-    return code;
-}
-
-static int say_refused(const Item *it)
-{
-    if (it->state == ITEM_UNKNOWN) {
-        say("COULD NOT RUN %s: %s", it->label, it->why);
-        return TEST_EXIT_NO_RESULT;
-    }
-    say("REFUSED %s: %s", it->label, it->why);
-    return TEST_EXIT_REFUSED;
-}
-
-static int code_of(const TestRecord *rec)
-{
-    return rec->verdict == TEST_PASS ? TEST_EXIT_PASS : TEST_EXIT_FAILED;
-}
-
-/* Runs an item that was due when it was looked at. Its inputs are taken again once its lock is held: while it waited,
- * another run may have answered it, and the tree may have changed. */
-static int run_item(Run *r, Item *it)
-{
-    if (it->t->kind == TEST_KIND_MEASUREMENT || strstr(it->t->run, "{dist}")) {
-        say("COULD NOT RUN %s: %s", it->label,
-            it->t->kind == TEST_KIND_MEASUREMENT ? "mvc2_test does not judge measurements yet"
-                                                 : "mvc2_test makes no run folder ({dist}) yet");
-        return TEST_EXIT_NO_RESULT;
-    }
-    for (;;) {
-        char key[65], *err = NULL;
-        TestLock *lock;
-        int code = -1;
-        memcpy(key, it->in.key, sizeof key);
-        lock = test_store_lock(r->store, it->t->name, it->part, key, say_waiting, it->label, &err);
-        if (!lock) {
-            say("COULD NOT RUN %s: %s", it->label, err);
-            free(err);
-            return TEST_EXIT_NO_RESULT;
-        }
-        test_tree_refresh(r->tree, false);
-        look(r, it);
-        if (it->state == ITEM_STANDS) {
-            code = code_of(&it->rec);
-            say("%s %s: another run has just answered it", code ? "FAILED" : "PASS", it->label);
-        } else if (it->state != ITEM_DUE) {
-            code = say_refused(it);
-        } else if (strcmp(key, it->in.key) == 0) {
-            code = run_locked(r, it);
-        }
-        test_store_unlock(lock);
-        if (code >= 0) return code; /* else: other inputs, another lock */
-    }
 }
 
 /* ---- run ---- */
@@ -569,6 +516,8 @@ static int say_stands(const Items *l, const TestDef *t)
             say("STANDS: %zu of %zu parts passed, %s FAILED, and nothing they read has changed.", passed, asked, failed.s);
         else if (t->whole) say("STANDS: %s passed and nothing it read has changed.", t->name);
         else say("STANDS: %zu of %zu parts passed and nothing they read has changed.", passed, asked);
+        for (size_t i = 0; i < l->n; i++)
+            if (l->v[i].t == t && l->v[i].state == ITEM_STANDS) test_run_say_diffs(&l->v[i]);
         say_when(l, t);
         say("  %s: mvc2_test show %s", t->kind == TEST_KIND_MEASUREMENT ? "Rows" : "The record", t->name);
         if (n == asked) say("Nothing was run. To run it anyway: --again \"<reason>\"");
@@ -590,12 +539,12 @@ static int run(Run *r, const TestRunOptions *o)
     for (size_t i = 0; i < r->ndefs; i++)
         if (o->all || (o->needed && (r->defs[i].when == TEST_WHEN_CHANGE || (o->merge && r->defs[i].when == TEST_WHEN_MERGE))))
             add_test(&l, &r->defs[i]);
-    for (size_t i = 0; i < l.n; i++) look(r, &l.v[i]);
+    for (size_t i = 0; i < l.n; i++) test_run_look(r, &l.v[i]);
     for (size_t i = 0; i < l.n; i++) {
         bool first = i == 0 || l.v[i].t != l.v[i - 1].t;
         int code = TEST_EXIT_PASS;
         if (first && named) code = say_stands(&l, l.v[i].t);
-        else if (l.v[i].state == ITEM_STANDS) code = code_of(&l.v[i].rec);
+        else if (l.v[i].state == ITEM_STANDS) code = test_run_code(&l.v[i].rec);
         if (code > worst) worst = code;
     }
     if (!named) { /* a list of its own: only what failed is worth a line */
@@ -603,15 +552,33 @@ static int run(Run *r, const TestRunOptions *o)
         for (size_t i = 0; i < l.n; i++) {
             if (l.v[i].state != ITEM_STANDS) continue;
             stand++;
-            if (code_of(&l.v[i].rec)) say("STANDS: %s FAILED, and nothing it read has changed.", l.v[i].label);
+            if (test_run_code(&l.v[i].rec)) say("STANDS: %s FAILED, and nothing it read has changed.", l.v[i].label);
         }
         say("%zu of %zu parts stand.", stand, l.n);
     }
-    for (size_t i = 0; i < l.n; i++) {
+    for (size_t i = 0; i < l.n;) { /* a test at a time */
+        const TestDef *t = l.v[i].t;
+        VEC(Item *) due = {0}, not = {0};
         int code;
-        if (l.v[i].state == ITEM_STANDS) continue;
-        code = l.v[i].state == ITEM_DUE ? run_item(r, &l.v[i]) : say_refused(&l.v[i]);
+        for (; i < l.n && l.v[i].t == t; i++) {
+            if (l.v[i].state == ITEM_STANDS) continue;
+            if (l.v[i].state == ITEM_DUE) VEC_PUSH(&due, &l.v[i]);
+            else VEC_PUSH(&not, &l.v[i]);
+        }
+        for (size_t k = 0, n; k < not.n; k += n) {
+            char *names;
+            n = alike_from(not.v + k, not.n - k);
+            names = test_run_names(not.v + k, n);
+            code = not.v[k]->state == ITEM_UNKNOWN ? TEST_EXIT_NO_RESULT : TEST_EXIT_REFUSED;
+            say("%s %s: %.*s", code == TEST_EXIT_REFUSED ? "REFUSED" : "COULD NOT RUN", names,
+                (int)(n > 1 ? first_line(not.v[k]->why) : strlen(not.v[k]->why)), not.v[k]->why);
+            if (code > worst) worst = code;
+            free(names);
+        }
+        code = due.n ? test_run_parts(r, due.v, due.n) : TEST_EXIT_PASS;
         if (code > worst) worst = code;
+        VEC_FREE(&due);
+        VEC_FREE(&not);
     }
     say_commands(r);
     free_items(&l);
@@ -619,6 +586,16 @@ static int run(Run *r, const TestRunOptions *o)
 }
 
 /* ---- show ---- */
+
+static void show_rows(const Item *it, const TestRecord *rec)
+{
+    char *path = test_files_format("%s/files/char_%s.txt", rec->folder, it->part), *text = test_files_read_text(path);
+    say("%s", text ? text : "Its rows cannot be read.");
+    if (it->state == ITEM_STANDS && !it->diffs.n) say("The rows are the accepted ones.");
+    for (size_t i = 0; i < it->diffs.n; i++) say("  %s  %s", it->part, it->diffs.v[i]);
+    free(text);
+    free(path);
+}
 
 static int show(Run *r, const TestRunOptions *o)
 {
@@ -633,7 +610,7 @@ static int show(Run *r, const TestRunOptions *o)
         Item *it = &l.v[i];
         TestRecord last;
         const TestRecord *rec = &it->rec;
-        look(r, it);
+        test_run_look(r, it);
         if (it->state != ITEM_STANDS) {
             if (!test_store_last(r->store, it->t->name, it->part, &last)) {
                 say("%s: no result is recorded.", it->label);
@@ -644,7 +621,8 @@ static int show(Run *r, const TestRunOptions *o)
         }
         if (l.n > 1) {
             char *when = moment(rec->ended);
-            say("%s  %s  ran %s on %s  key %.12s%s%s", it->label, rec->verdict == TEST_PASS ? "PASS" : "FAILED", when,
+            say("%s  %s  ran %s on %s  key %.12s%s%s", it->label,
+                rec->verdict == TEST_PASS ? "PASS" : rec->verdict == TEST_FAIL ? "FAILED" : "ROWS", when,
                 rec->version, rec->key, it->state == ITEM_STANDS ? "" : "  no longer stands: ", it->why ? it->why : "");
             free(when);
         } else {
@@ -652,6 +630,7 @@ static int show(Run *r, const TestRunOptions *o)
             if (it->state == ITEM_STANDS) say("This result stands.\n");
             else say("This result no longer stands: %s\n", it->why);
             if (text) say("%s", text);
+            if (it->t->kind == TEST_KIND_MEASUREMENT) show_rows(it, rec);
             say("folder: %s", rec->folder);
             free(path);
             free(text);
@@ -660,6 +639,112 @@ static int show(Run *r, const TestRunOptions *o)
     }
     free_items(&l);
     return all ? TEST_EXIT_PASS : TEST_EXIT_NO_RESULT;
+}
+
+/* ---- accept ---- */
+
+static int accept_rows(Run *r, const TestRunOptions *o)
+{
+    Items l = {0};
+    int worst = TEST_EXIT_PASS;
+    size_t written = 0;
+    bool pages = false;
+    if (!add_target(r, &l, o->targets[0])) return TEST_EXIT_USAGE;
+    if (l.v[0].t->kind != TEST_KIND_MEASUREMENT) {
+        free_items(&l);
+        return complain(TEST_EXIT_USAGE, "only a measurement has accepted rows");
+    }
+    for (size_t i = 0; i < l.n; i++) test_run_look(r, &l.v[i]);
+    for (size_t i = 0; i < l.n; i++) {
+        Item *it = &l.v[i];
+        MeasureResults rows = {0}, old = {0};
+        StrList diffs = {0};
+        char *path, *files, *text = NULL, *err = NULL;
+        if (it->state != ITEM_STANDS) {
+            say("NOT ACCEPTED %s: no result stands (%s). Run it first.", it->label, it->why);
+            if (worst < TEST_EXIT_REFUSED) worst = TEST_EXIT_REFUSED;
+            continue;
+        }
+        if (!it->diffs.n) continue;
+        path = test_run_accepted(r, it);
+        files = test_files_join(it->rec.folder, "files");
+        if (test_run_rows(r, it, files, &diffs, &rows, &err)) {
+            bool none, ok = test_rows_read(path, &none, &old, &err);
+            if (ok) text = test_rows_accept(&old, &rows);
+            if (ok && !test_files_write(path, text, strlen(text))) err = test_files_format("%s cannot be written", path);
+        }
+        if (err) {
+            say("NOT ACCEPTED %s: %s", it->label, err);
+            worst = TEST_EXIT_NO_RESULT;
+        } else {
+            say("ACCEPTED %s, which differed in %zu row%s:", it->label, it->diffs.n, it->diffs.n == 1 ? "" : "s");
+            for (size_t k = 0; k < it->diffs.n; k++) say("  %s  %s", it->part, it->diffs.v[k]);
+            written++;
+            pages |= util_startswith(it->t->accepted, "tools/movelist_measured/");
+        }
+        measure_results_free(&rows);
+        measure_results_free(&old);
+        strlist_free(&diffs);
+        free(path);
+        free(files);
+        free(text);
+        free(err);
+    }
+    if (written) say("%zu file%s written, to be committed with the change that caused %s.", written, written == 1 ? "" : "s",
+                     written == 1 ? "it" : "them");
+    else if (worst == TEST_EXIT_PASS) say("The rows are the accepted ones already: nothing was written.");
+    if (pages) say("The movelist pages show these rows: " TEST_TOOLS "/gen_movelists --repo-root . --out-root . --changed");
+    free_items(&l);
+    return worst;
+}
+
+/* ---- compare ---- */
+
+static int compare(Run *r, const TestRunOptions *o)
+{
+    Items l = {0};
+    size_t same = 0, other = 0, half = 0;
+    StrBuf equal;
+    if (!add_target(r, &l, o->targets[0])) return TEST_EXIT_USAGE;
+    sb_init(&equal);
+    for (size_t i = 0; i < l.n; i++) {
+        const Item *it = &l.v[i];
+        TestRecord a, b;
+        bool have_a = test_store_named(r->store, it->t->name, it->part, o->targets[1], &a);
+        bool have_b = test_store_named(r->store, it->t->name, it->part, o->targets[2], &b);
+        if (have_a != have_b) {
+            half++;
+            say("%s: no result of %s is recorded.", it->label, o->targets[have_a ? 2 : 1]);
+        } else if (have_a) {
+            StrList diffs = {0};
+            char *err = NULL;
+            if (it->t->kind == TEST_KIND_MEASUREMENT) {
+                char *pa = test_files_format("%s/files/char_%s.txt", a.folder, it->part);
+                char *pb = test_files_format("%s/files/char_%s.txt", b.folder, it->part);
+                MeasureResults ra = {0}, rb = {0};
+                if (test_rows_read(pa, NULL, &ra, &err) && test_rows_read(pb, NULL, &rb, &err)) diffs = test_rows_diff(&ra, &rb, "the first");
+                measure_results_free(&ra);
+                measure_results_free(&rb);
+                free(pa);
+                free(pb);
+            } else if (a.verdict != b.verdict) {
+                strlist_push(&diffs, b.verdict == TEST_PASS ? "PASS, the first FAILED" : "FAILED, the first PASS");
+            }
+            if (err) half++, say("%s: %s", it->label, err);
+            else if (!diffs.n) same++, sb_printf(&equal, "%s%s", equal.len ? ", " : "", it->part);
+            else other++;
+            for (size_t k = 0; k < diffs.n; k++) say("%s  %s", it->label, diffs.v[k]);
+            strlist_free(&diffs);
+            free(err);
+        }
+        if (have_a) test_record_free(&a);
+        if (have_b) test_record_free(&b);
+    }
+    if (same) say("The same: %s.", equal.s);
+    say("%zu part%s compared: %zu the same, %zu not. Nothing was run.", same + other, same + other == 1 ? "" : "s", same, other);
+    sb_free(&equal);
+    free_items(&l);
+    return half || !(same + other) ? TEST_EXIT_NO_RESULT : other ? TEST_EXIT_FAILED : TEST_EXIT_PASS;
 }
 
 /* ---- the queue ---- */
@@ -709,6 +794,8 @@ int test_run_main(const TestRunOptions *o)
     int code;
     /* what it starts inherits this: the user's own programs come first */
     SetPriorityClass(GetCurrentProcess(), BELOW_NORMAL_PRIORITY_CLASS);
+    /* and a program that crashes opens no window of Windows, which would take the focus */
+    SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
     r.version = test_files_read_text(path);
     free(path);
     if (r.version) r.version[strcspn(r.version, "\r\n")] = '\0';
@@ -720,11 +807,18 @@ int test_run_main(const TestRunOptions *o)
         char *memory = test_store_memory(r.store, o->root);
         r.tree = test_tree_open(o->root, memory);
         free(memory);
-        code = o->command == TEST_COMMAND_NEED ? need(&r, o->merge) : o->command == TEST_COMMAND_RUN ? run(&r, o) : show(&r, o);
+        switch (o->command) {
+        case TEST_COMMAND_NEED: code = need(&r, o->merge); break;
+        case TEST_COMMAND_RUN: code = run(&r, o); break;
+        case TEST_COMMAND_SHOW: code = show(&r, o); break;
+        case TEST_COMMAND_ACCEPT: code = accept_rows(&r, o); break;
+        default: code = compare(&r, o); break;
+        }
     }
     test_tree_close(r.tree);
     test_store_close(r.store);
     test_registry_free(r.defs, r.ndefs);
+    test_inputs_free(&r.same_in);
     strlist_free(&r.commands);
     free(r.version);
     free(err);

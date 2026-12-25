@@ -4,10 +4,13 @@
  *   mvc2_test [--root DIR] need [--merge]
  *   mvc2_test [--root DIR] run --needed [--merge] | --all | TEST[/PART,...] ...
  *   mvc2_test [--root DIR] show TEST[/PART,...] ...
+ *   mvc2_test [--root DIR] accept MEASUREMENT[/PART,...]
+ *   mvc2_test [--root DIR] compare TEST[/PART,...] VERSION|KEY VERSION|KEY
  *   mvc2_test [--root DIR] probe [OPTION ...] JOBS | [OPTION ...] -- ARG ...
  *
  * need lists what does not stand for this tree, why, and how long it usually takes. run answers from the recorded
- * results and runs the rest. show prints a recorded result. DIR is the checkout; left out, it is the one around the
+ * results and runs the rest. show prints a recorded result. accept writes the measured rows as the accepted ones. compare says
+ * how two recorded results differ. DIR is the checkout; left out, it is the one around the
  * current folder. The tests are the files of tests/registry (lib/test_registry.h).
  * probe runs the game once with the standard settings, on a job file or with the arguments after "--" (lib/test_probe.h).
  *
@@ -29,6 +32,8 @@
 static const char USAGE[] = "usage: mvc2_test [--root DIR] need [--merge]\n"
                             "       mvc2_test [--root DIR] run --needed [--merge] | --all | TEST[/PART,...] ...\n"
                             "       mvc2_test [--root DIR] show TEST[/PART,...] ...\n"
+                            "       mvc2_test [--root DIR] accept MEASUREMENT[/PART,...]\n"
+                            "       mvc2_test [--root DIR] compare TEST[/PART,...] VERSION|KEY VERSION|KEY\n"
                             "       mvc2_test [--root DIR] probe [OPTION ...] JOBS | [OPTION ...] -- ARG ...\n"
                             "         --teams A,B/X,Y,Z  player 1's partners and player 2's team, as ids\n"
                             "         --trace            keep a trace of the measured ticks\n"
@@ -159,6 +164,8 @@ int main(void)
     if (strcmp(command, "need") == 0) o.command = TEST_COMMAND_NEED;
     else if (strcmp(command, "run") == 0) o.command = TEST_COMMAND_RUN;
     else if (strcmp(command, "show") == 0) o.command = TEST_COMMAND_SHOW;
+    else if (strcmp(command, "accept") == 0) o.command = TEST_COMMAND_ACCEPT;
+    else if (strcmp(command, "compare") == 0) o.command = TEST_COMMAND_COMPARE;
     else if (strcmp(command, "probe") == 0) {
         dir = find_root(root);
         if (!dir) return usage(NO_ROOT, root ? root : "around this folder");
@@ -172,7 +179,7 @@ int main(void)
     else return usage(*command ? "unknown command " : "which command?", command);
     for (; i < args.n; i++) {
         const char *a = args.v[i];
-        if (strcmp(a, "--merge") == 0 && o.command != TEST_COMMAND_SHOW) o.merge = true;
+        if (strcmp(a, "--merge") == 0 && (o.command == TEST_COMMAND_NEED || o.command == TEST_COMMAND_RUN)) o.merge = true;
         else if (strcmp(a, "--needed") == 0 && o.command == TEST_COMMAND_RUN) o.needed = true;
         else if (strcmp(a, "--all") == 0 && o.command == TEST_COMMAND_RUN) o.all = true;
         else if (strcmp(a, "--again") == 0 || strcmp(a, "--long") == 0) return usage("not built yet: ", a);
@@ -181,7 +188,9 @@ int main(void)
         else targets[o.ntargets++] = a;
     }
     if (o.command != TEST_COMMAND_NEED && (o.ntargets > 0) + o.needed + o.all != 1)
-        return usage(o.command == TEST_COMMAND_SHOW ? "show which test?" : "run which tests? --needed, --all or their names", "");
+        return usage(o.command != TEST_COMMAND_RUN ? "which test?" : "run which tests? --needed, --all or their names", "");
+    if (o.command == TEST_COMMAND_ACCEPT && o.ntargets != 1) return usage("accept takes one measurement", "");
+    if (o.command == TEST_COMMAND_COMPARE && o.ntargets != 3) return usage("compare takes a test and two versions or keys", "");
     if (o.command == TEST_COMMAND_RUN && o.merge && !o.needed) return usage("--merge goes with --needed", "");
     dir = find_root(root);
     if (!dir) return usage(NO_ROOT, root ? root : "around this folder");

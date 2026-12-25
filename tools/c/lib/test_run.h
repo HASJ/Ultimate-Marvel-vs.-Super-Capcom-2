@@ -18,12 +18,12 @@
 /* The exit codes of mvc2_test. The worst one of the parts wins, in this order. */
 enum { TEST_EXIT_PASS, TEST_EXIT_FAILED, TEST_EXIT_USAGE, TEST_EXIT_REFUSED, TEST_EXIT_NO_RESULT };
 
-typedef enum { TEST_COMMAND_NEED, TEST_COMMAND_RUN, TEST_COMMAND_SHOW } TestCommand;
+typedef enum { TEST_COMMAND_NEED, TEST_COMMAND_RUN, TEST_COMMAND_SHOW, TEST_COMMAND_ACCEPT, TEST_COMMAND_COMPARE } TestCommand;
 
 typedef struct {
     const char *root; /* the checkout, UTF-8 */
     TestCommand command;
-    const char *const *targets; /* <test> or <test>/<part>,<part> */
+    const char *const *targets; /* <test> or <test>/<part>,<part>; compare: one, and two versions or keys */
     size_t ntargets;
     bool needed, all; /* run: what need lists; every part of every test */
     bool merge;       /* need, run --needed: the tests needed before a merge too */
@@ -31,9 +31,10 @@ typedef struct {
 
 int test_run_main(const TestRunOptions *o);
 
-/* What every command is started with beside the caller's environment without its MVC2_* variables: "NAME=value". They are
- * the standard settings of a game run when the test reads the game, and an input of every such test. */
-StrList test_run_settings(const TestDef *t);
+/* What the command of a part is started with beside the caller's environment without its MVC2_* variables: "NAME=value". For a
+ * test that reads the game they are the standard settings of a game run, with the team of the part when its line names two
+ * partners and three opponents. They are an input of every such test. */
+StrList test_run_settings(const TestDef *t, const char *part);
 
 /* Runs this program again with args (UTF-8, without its own name) through the PC's queue, and gives its exit code. queue is
  * the command from settings.txt of the store: it waits for its turn, passes output and exit code through, takes --all

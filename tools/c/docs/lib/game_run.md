@@ -18,6 +18,7 @@ Paths in this page are relative to `tools/c`.
 - **Removing a run folder removes the junctions, never what they lead to.**
   `game_folder_strip` takes the junctions out first and deletes copies only when no junction is left; `np_rmtree`, which clears the folder of a killed run, stops at junctions.
   Use nothing else on such a folder.
+- The registered tests that use `{dist}` get their folder from `game_folder_make` too ([test_run](test_run.md)).
 - The game gets the caller's environment without its `MVC2_*` variables, and with `MVC2_TEST_RUN=1`, `MVC2_ARMFAST=1`, `MVC2_DEV_PATCHES=1`, `SDL_WINDOW_ACTIVATE_WHEN_SHOWN=0` and `MVC2_SOUND=0` (`1` when sound is asked for).
 - It starts minimized without focus, at Below Normal, in a job that ends with the caller.
 - A run is stopped by the processor time it used (`cpu_limit_ms`), after 60 s without any, or by the clock (`wall_limit_ms`), which is only the last safety net ([proc](proc.md)).

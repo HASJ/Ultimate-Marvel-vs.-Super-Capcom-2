@@ -9,6 +9,8 @@
 #include "sha256.h"
 #include "test_files.h"
 
+#define N(a) (sizeof(a) / sizeof((a)[0]))
+
 struct TestStore {
     char *folder;
 };
@@ -126,12 +128,14 @@ void test_record_free(TestRecord *r)
     memset(r, 0, sizeof *r);
 }
 
+static const char *const VERDICTS[] = {"PASS", "FAIL", "ROWS"};
+
 static char *report_text(const TestRecord *r)
 {
     StrBuf sb;
     sb_init(&sb);
     sb_printf(&sb, "# %s/%s\n\n%s\n\n## Results\n\nverdict: %s\nexit code: %d\nkey: %s\ninputs: %zu (inputs.txt)\n", r->test,
-              r->part, r->asks, r->verdict == TEST_PASS ? "PASS" : "FAIL", r->code, r->key, r->ninputs);
+              r->part, r->asks, VERDICTS[r->verdict], r->code, r->key, r->ninputs);
     sb_printf(&sb, "\n## Run metadata\n\nstarted (UTC): %s\nended (UTC): %s\nduration (s): %.3f\nmod version: %s\n", r->started,
               r->ended, r->seconds, r->version);
     sb_printf(&sb, "worktree: %s\ncommand: %s\nprograms: %s\noutput: output.txt, and what the run wrote in files/\n", r->worktree,
@@ -167,21 +171,22 @@ static bool read_report(const char *folder, const char *test, const char *part, 
          (seconds = field(&p, "duration (s)")) && (out->version = field(&p, "mod version")) &&
          (out->worktree = field(&p, "worktree")) && (out->command = field(&p, "command")) &&
          (programs = field(&p, "programs")) && strcmp(own, key) == 0 && strlen(programs) == 64 && strlen(start) == 23 &&
-         strlen(end) == 23 && (strcmp(verdict, "PASS") == 0 || strcmp(verdict, "FAIL") == 0);
+         strlen(end) == 23;
+    for (ok = ok && verdict; ok && out->verdict < N(VERDICTS) && strcmp(verdict, VERDICTS[out->verdict]) != 0;) out->verdict++;
+    ok = ok && out->verdict < N(VERDICTS);
     if (ok) {
         const char *asks = text + strlen(title);
         out->asks = util_xstrndup(asks, strcspn(asks, "\n"));
         out->test = util_xstrdup(test);
         out->part = util_xstrdup(part);
         out->folder = util_xstrdup(folder);
-        out->verdict = verdict[0] == 'P' ? TEST_PASS : TEST_FAIL;
         out->code = atoi(code);
         out->seconds = strtod(seconds, NULL);
         snprintf(out->key, sizeof out->key, "%s", key);
         snprintf(out->programs, sizeof out->programs, "%s", programs);
         snprintf(out->started, sizeof out->started, "%s", start);
         snprintf(out->ended, sizeof out->ended, "%s", end);
-        ok = (out->code == 0) == (out->verdict == TEST_PASS) && strlen(key) == 64;
+        ok = (out->code == 0 || out->verdict == TEST_FAIL) && strlen(key) == 64;
     }
     if (!ok) test_record_free(out);
     free(path);
@@ -271,6 +276,18 @@ bool test_store_last(TestStore *s, const char *test, const char *part, TestRecor
     return ok;
 }
 
+bool test_store_named(TestStore *s, const char *test, const char *part, const char *version_or_key, TestRecord *out)
+{
+    Records all = records_of(s, test, part);
+    size_t n = strlen(version_or_key);
+    bool ok = false;
+    for (size_t i = 0; i < all.n && !ok; i++)
+        if (strcmp(all.v[i].version, version_or_key) == 0 || (n >= 8 && strncmp(all.v[i].key, version_or_key, n) == 0))
+            ok = read_record(all.v[i].folder, test, part, all.v[i].key, out);
+    free_records(&all);
+    return ok;
+}
+
 double test_store_seconds(TestStore *s, const char *test, const char *part)
 {
     Records all = records_of(s, test, part);
@@ -288,8 +305,8 @@ double test_store_seconds(TestStore *s, const char *test, const char *part)
 
 /* ---- locks ---- */
 
-TestLock *test_store_lock(TestStore *s, const char *test, const char *part, const char *key, void (*waiting)(void *ctx),
-                          void *ctx, char **err)
+static TestLock *lock(TestStore *s, const char *test, const char *part, const char *key, bool wait, void (*waiting)(void *ctx),
+                      void *ctx, char **err)
 {
     char *dir = test_files_join(s->folder, ".locks"), *path = test_files_format("%s/%s~%s~%.16s", dir, test, part, key);
     wchar_t *w = test_files_wide(path);
@@ -302,6 +319,13 @@ TestLock *test_store_lock(TestStore *s, const char *test, const char *part, cons
     if (h != INVALID_HANDLE_VALUE) {
         bool ok = LockFileEx(h, LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY, 0, 1, 0, &at);
         if (!ok && GetLastError() == ERROR_LOCK_VIOLATION) {
+            if (!wait) {
+                CloseHandle(h);
+                free(w);
+                free(path);
+                free(dir);
+                return NULL;
+            }
             if (waiting) waiting(ctx);
             ok = LockFileEx(h, LOCKFILE_EXCLUSIVE_LOCK, 0, 1, 0, &at);
         }
@@ -318,6 +342,17 @@ TestLock *test_store_lock(TestStore *s, const char *test, const char *part, cons
     free(path);
     free(dir);
     return l;
+}
+
+TestLock *test_store_lock(TestStore *s, const char *test, const char *part, const char *key, void (*waiting)(void *ctx),
+                          void *ctx, char **err)
+{
+    return lock(s, test, part, key, true, waiting, ctx, err);
+}
+
+TestLock *test_store_try_lock(TestStore *s, const char *test, const char *part, const char *key, char **err)
+{
+    return lock(s, test, part, key, false, NULL, NULL, err);
 }
 
 void test_store_unlock(TestLock *l)

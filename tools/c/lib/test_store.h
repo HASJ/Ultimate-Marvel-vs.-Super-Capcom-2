@@ -1,6 +1,7 @@
 /* test_store: the recorded results, in one folder that every worktree of the repository shares.
  *
- *   <store>/<test>/<part>/<key>/   one record: report.md, inputs.txt, output.txt and files/ (what the run left in {out})
+ *   <store>/<test>/<part>/<key>/   one record: report.md, inputs.txt, output.txt and files/ (what the run left in {out}),
+ *                                 and run/ (what the game left in {dist})
  *   <store>/settings.txt          "name = value" lines ('#' starts a comment line): queue, the command of the PC's queue
  *   <store>/.locks/                a file for each part and key that is or was running
  *   <store>/.tmp/                  the folders of runs under way
@@ -16,7 +17,8 @@
 
 #include "test_inputs.h"
 
-typedef enum { TEST_PASS, TEST_FAIL } TestVerdict;
+/* TEST_ROWS: a measurement's; whether it passes is worked out at each look (test_rows.h) */
+typedef enum { TEST_PASS, TEST_FAIL, TEST_ROWS } TestVerdict;
 
 typedef struct {
     char *test, *part, *asks;
@@ -46,6 +48,8 @@ char *test_store_memory(const TestStore *s, const char *root);
 bool test_store_find(TestStore *s, const char *test, const char *part, const char *key, TestRecord *out);
 /* The newest record of the part, whatever its inputs. */
 bool test_store_last(TestStore *s, const char *test, const char *part, TestRecord *out);
+/* The newest record of the part with that version, or whose key begins with it (8 digits at least). */
+bool test_store_named(TestStore *s, const char *test, const char *part, const char *version_or_key, TestRecord *out);
 /* The usual time of the part in seconds: the middle of its newest three records; below 0 when it has none. */
 double test_store_seconds(TestStore *s, const char *test, const char *part);
 
@@ -54,6 +58,8 @@ double test_store_seconds(TestStore *s, const char *test, const char *part);
 typedef struct TestLock TestLock;
 TestLock *test_store_lock(TestStore *s, const char *test, const char *part, const char *key, void (*waiting)(void *ctx),
                           void *ctx, char **err);
+/* The same without waiting: NULL without *err when another process holds it. */
+TestLock *test_store_try_lock(TestStore *s, const char *test, const char *part, const char *key, char **err);
 void test_store_unlock(TestLock *l);
 
 /* A folder for one run: files is the run's {out}. What a killed run left behind is removed by the next one. */

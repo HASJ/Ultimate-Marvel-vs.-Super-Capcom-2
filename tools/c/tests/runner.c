@@ -5,7 +5,8 @@
  * tier (fast_suites: seconds in all, no whole-cast build, no pages store, no editor windows) out of that selection; a run
  * without it runs every suite selected, as before. --no-times leaves the suite_times
  * files alone (the children of a parallel run get it; gen_movelists' load-balance cache in suite_times/gen_ms is
- * written regardless), as does MVC2_TEST_NO_TIMES=1 in the environment. The suite list
+ * written regardless), as does MVC2_TEST_NO_TIMES=1 in the environment. --list runs nothing and prints one line for each
+ * suite, "name<TAB>parts<TAB>fast" or "... slow" (mvc2_test takes the parts of a test from it). The suite list
  * comes from test_suites.inc, which CMake writes from the test_*.c files. Any other --option belongs to a helper
  * process a test starts (the test program run again); it selects nothing, so a lone unknown option runs no suite,
  * and it makes the run stay in this process.
@@ -671,7 +672,7 @@ static int default_jobs(void)
 
 static int usage(const char *bad)
 {
-    fprintf(stderr, "%s%s\nusage: [--jobs N] [--timeout SECONDS] [--no-times] [--fast] [--exact NAME ...] [filter ...]\n",
+    fprintf(stderr, "%s%s\nusage: [--jobs N] [--timeout SECONDS] [--no-times] [--fast] [--exact NAME ...] [filter ...] | --list\n",
             bad ? bad : "", bad ? ":" : "");
     return 2;
 }
@@ -686,6 +687,11 @@ int main(int argc, char **argv)
     const char *env_no_times = getenv("MVC2_TEST_NO_TIMES");
     bool fast;
     setvbuf(stdout, NULL, _IONBF, 0);
+    if (argc == 2 && !strcmp(argv[1], "--list")) {
+        for (size_t s = 0; s < sizeof suites / sizeof *suites; s++)
+            printf("%s\t%d\t%s\n", suites[s].name, suites[s].parts, is_fast(suites[s].name) ? "fast" : "slow");
+        return 0;
+    }
     fast = take_fast(&argc, argv);
     if (!runner_parse_args(argc, argv, &args)) return usage(args.error);
     jobs = args.jobs ? (args.jobs > MAX_JOBS ? MAX_JOBS : args.jobs) : default_jobs();

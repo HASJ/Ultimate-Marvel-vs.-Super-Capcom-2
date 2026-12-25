@@ -9,6 +9,7 @@ Paths in this page are relative to `tools/c`.
 |---|---|
 | `game:shared` | Every source of the installed build that is not one character's own, its compiler and options, the installed DLLs and every file of `disc` that is no `PLXX_DAT.BIN` |
 | `game:char/XX` | The files of character `XX` and of those it uses ([char_reach](char_reach.md)), and its installed `PLXX_DAT.BIN` |
+| `game:all` | `game:char` for every character |
 | `game:team` | `game:char` for everybody in the part's `team` line |
 | `tool:NAME` | The sources of a program of `tools/c`, its compiler and options |
 | `dist:PATH` | Installed files below `ports/build-dist`, byte for byte; `absent` when there is none |
@@ -17,7 +18,7 @@ Paths in this page are relative to `tools/c`.
 - A path may be a pattern with `*`, `?` and `**`.
 - Without a `reads` line a test reads every file of the tree.
   That says nothing about the installed game: a test that starts it must name it.
-- These count without being named: the `run` line, the team, `needs`, the settings of a run, `TEST_JUDGE_VERSION`, the program when it is one of `tools/c`, and the scripts and files that the `run` line names.
+- These count without being named: the `run` line, the team, `needs`, the settings of a run, `TEST_JUDGE_VERSION`, the program when it is one of `tools/c` (also as a path, `tools/c/build/NAME.exe`), and the scripts and files that the `run` line names.
 - `game:` and `tool:` hashes come from the lists that the builds write ([build_inputs](build_inputs.md)), so a comment does not count.
 - Not an input: a program that the `run` line finds on the PATH (`cmd`, `python`), and a checkout inside this one that git lists as a folder.
 
