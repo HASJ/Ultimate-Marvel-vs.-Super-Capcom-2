@@ -10,7 +10,14 @@
  * Times: ninja writes an empty file when it starts a command and logs that file's time, so the log and the files share
  * one clock and one resolution (the build folder lies inside the repository). For a command that may leave its output
  * alone (restat) it logs the output's own time when that is later; then the start is only known to be no earlier than
- * that time less the command's duration, and that is what counts. */
+ * that time less the command's duration, and that is what counts.
+ *
+ * What each command is known to have read is kept in the build folder (RUNS_FILE), as facts about one run of it: "the run
+ * with this record in ninja's log read this content of this file". Such a fact stays true whatever happens later, so a
+ * file whose change time alone is newer than the run (a hard link to it, another attribute) is sure again by it.
+ *
+ * Of a static library a program holds only the members that the linker took, and the map of the link (-Wl,-Map=FILE) says
+ * which. Where it does not, the whole library counts. */
 #include "build_inputs.h"
 
 #include <stdarg.h>
@@ -29,10 +36,19 @@
 #define TICKS_PER_MS 10000
 /* Ninja's times are FILETIMEs counted from 2001. */
 #define NINJA_EPOCH 126227704000000000LL
-#define NEVER INT64_MAX       /* read at no time: the file's time does not matter */
 #define UNKNOWN_TIME INT64_MIN /* any file may have changed since */
 /* Written by the CMakeLists.txt files as their first step: its time is when the configure began to read. */
 #define CONFIGURE_STAMP "CMakeFiles/configure_started"
+/* The facts, a file of the build folder:
+ *   MVC2BUILDRUNS 1
+ *   F <file> <hash>               one line per content read, sorted, counted from 0; 64 zeros when a list found the file
+ *                                 changed after the run, so that nobody can tell any more what it read
+ *   R <output> <run> <numbers>    a run of the command that makes the output, and which of those lines it read
+ *   E <hash>                      the SHA-256 of all before this line
+ * A file of another form counts as none. */
+#define RUNS_FILE "build_inputs_runs.txt"
+#define RUNS_TITLE "MVC2BUILDRUNS 1\n"
+static const char UNKNOWN_CONTENT[] = "0000000000000000000000000000000000000000000000000000000000000000";
 
 /* Under the repository, but not what a program is made from: the version, which every commit changes, and the borrowed
  * libraries (SDL counts as the installed DLL). */
@@ -63,11 +79,39 @@ typedef struct Scope {
 typedef struct Edge Edge;
 typedef struct Build Build;
 
+/* What the facts file says about one run: numbers of its F lines, ascending. */
+typedef struct {
+    char *id;
+    unsigned *v;
+    size_t n;
+} OldRun;
+
+typedef struct {
+    const char *key, *hex; /* a file and its content */
+} Fact;
+
+typedef enum { TOLD_NOTHING, TOLD_SAME, TOLD_OTHER } Told;
+
+/* The last run of a command, or of the configure. */
+typedef struct {
+    char *key, *id;    /* what it makes; what tells this run from every other one, NULL when unknown */
+    int64_t time;      /* when it started, at the earliest */
+    const OldRun *old; /* the same run in the facts file */
+    bool closed;       /* facts is whole */
+    VEC(Fact) facts;   /* what it is known to have read */
+} Run;
+
 typedef struct {
     char *path; /* absolute, with '/' */
     char *key;  /* the same in lower case (ASCII) */
     Edge *edge; /* the one that makes it, or NULL */
 } Node;
+
+/* The members that a link took from a library of its build. */
+typedef struct {
+    Edge *lib;
+    VEC(Node *) objects;
+} Members;
 
 struct Edge {
     Build *build;
@@ -79,8 +123,12 @@ struct Edge {
     unsigned walked;         /* the walk that took it */
     unsigned phony_ordered;  /* the walk that expanded it as an order-only input */
     size_t phony_reader;     /* the edge (number) it was expanded for as an input */
-    bool timed, prepared;    /* time, nested and options are known */
-    int64_t time;            /* when its command started, at the earliest */
+    unsigned partly;         /* the walk that took some members of this library */
+    bool prepared;           /* run, nested, options and library are known */
+    bool library;            /* it makes a static library of its explicit inputs, all objects, with ar */
+    bool map_read;           /* members is known */
+    VEC(Members) members;    /* the libraries that its map tells about */
+    Run run;
     Build *nested;           /* the build that its command runs */
     unsigned nested_reached; /* the walk that reached a file of that build */
     char *options;
@@ -107,11 +155,12 @@ struct Build {
     unsigned char *deps_file;
     VEC(Node *) deps_nodes;
     StrMap deps; /* key: DepsRec * */
+    Run configure;
 };
 
 typedef struct {
     char hex[65];
-    int64_t time;
+    int64_t written, time; /* the last write; the last change of any kind */
     bool ok;     /* it could be read */
     bool steady; /* and did not change meanwhile */
 } FileInfo;
@@ -119,6 +168,7 @@ typedef struct {
 typedef struct {
     Node *node;
     bool unsure;
+    bool spare; /* only of members that the program does not hold */
 } Listed;
 
 struct BuildGraph {
@@ -130,8 +180,12 @@ struct BuildGraph {
     char *err;
     unsigned walk;
     size_t nedges;
+    StrList old_contents; /* the F lines of the facts file, without the F */
+    StrMap old_files;   /* a file: the number of its first such line */
+    StrMap old_runs;      /* key: OldRun * */
     /* the walk that runs */
-    VEC(Edge *) todo, taken;
+    bool spare; /* it is among the members that the program does not hold */
+    VEC(Edge *) todo, taken, partial;
     StrMap listed; /* key: Listed * */
 };
 
@@ -1012,16 +1066,64 @@ static int64_t edge_time(const Edge *e)
     return t;
 }
 
-/* When the configure that made build.ninja began, at the earliest. */
-static int64_t configure_time(const Build *b)
+/* The run that the facts file knows by this key and id, when it does. Takes both. */
+static void set_run(const BuildGraph *g, Run *run, char *key, char *id, int64_t time)
 {
-    char *stamp = absolute(b->dir, CONFIGURE_STAMP), *made = absolute(b->dir, "build.ninja");
+    SmapVal v;
+    run->key = key;
+    run->id = id;
+    run->time = time;
+    if (id && smap_get(&g->old_runs, key, &v) && strcmp(((OldRun *)v.p)->id, id) == 0) run->old = v.p;
+}
+
+/* The last run of the edge's command, told by ninja's records of all it makes: the times of its start and end and the
+ * time of the file that ninja wrote when it started it, in 100 ns. Another run has another one. */
+static void find_run(const BuildGraph *g, Edge *e)
+{
+    int64_t time = edge_time(e);
+    StrBuf sb;
+    sb_init(&sb);
+    for (size_t i = 0; time != UNKNOWN_TIME && i < e->nout; i++) {
+        SmapVal v = {0};
+        const LogRec *r;
+        smap_get(&e->build->log, e->out[i]->key, &v); /* edge_time found it */
+        r = v.p;
+        sb_printf(&sb, "%s%lld %lld %lld", i ? "," : "", (long long)r->start, (long long)r->end, (long long)r->mtime);
+    }
+    if (time == UNKNOWN_TIME) sb_free(&sb);
+    set_run(g, &e->run, util_xstrdup(e->out[0]->key), time == UNKNOWN_TIME ? NULL : sb_take(&sb), time);
+}
+
+/* The configure that made build.ninja. */
+static Run *configure_run(const BuildGraph *g, Build *b)
+{
+    char *stamp, *made, *id = NULL;
     int64_t t = UNKNOWN_TIME, start, end, changed;
+    if (b->configure.key) return &b->configure;
+    stamp = absolute(b->key, CONFIGURE_STAMP);
+    made = absolute(b->dir, "build.ninja");
     /* a stamp later than build.ninja is from a configure that failed */
-    if (file_times(stamp, &start, &changed) && file_times(made, &end, &changed) && start <= end) t = start;
-    free(stamp);
+    if (file_times(stamp, &start, &changed) && file_times(made, &end, &changed) && start <= end) {
+        StrBuf sb;
+        sb_init(&sb);
+        sb_printf(&sb, "%lld %lld", (long long)start, (long long)end);
+        id = sb_take(&sb);
+        t = start;
+    }
     free(made);
-    return t;
+    set_run(g, &b->configure, stamp, id, t);
+    return &b->configure;
+}
+
+/* Does the edge make a static library of its explicit inputs, all of them objects, with ar? */
+static bool is_library(const Edge *e, const char *command)
+{
+    if (e->nout != 1 || !e->nexplicit || !util_endswith(e->out[0]->path, ".a") ||
+        !(strstr(command, "ar.exe qc ") || strstr(command, "ar qc ")))
+        return false;
+    for (size_t i = 0; i < e->nexplicit; i++)
+        if (!util_endswith(e->in[i]->path, ".obj") && !util_endswith(e->in[i]->path, ".o")) return false;
+    return true;
 }
 
 /* Reads the build that the edge's command runs with `cmake --build FOLDER`, if it does. */
@@ -1082,11 +1184,12 @@ static bool prepare(BuildGraph *g, Edge *e)
         free(text);
         free(id);
         e->options = sb_take(&sb);
+        e->library = !e->nested && !deps && is_library(e, command);
     }
     free(command);
     free(blank);
     free(rsp);
-    e->time = edge_time(e);
+    if (ok) find_run(g, e);
     e->prepared = ok;
     return ok;
 }
@@ -1106,18 +1209,43 @@ static const FileInfo *file_info(BuildGraph *g, const Node *n)
         f->hex[64] = '\0';
     }
     f->steady = f->ok && w0 == w1 && c0 == c1;
+    f->written = w0;
     f->time = w0 > c0 ? w0 : c0;
     smap_set(&g->files, n->key, smap_val_p(f));
     return f;
 }
 
-/* A file that no command makes, read by a command that started at time. */
-static bool add_file(BuildGraph *g, Build *b, Node *n, int64_t time)
+/* What the facts file says that this very run read of a file. */
+static Told told(const BuildGraph *g, const Run *run, const Node *n, const FileInfo *f)
+{
+    const OldRun *old = run->old;
+    SmapVal v;
+    size_t lo = 0, hi = old ? old->n : 0, first;
+    if (!old || !smap_get(&g->old_files, n->key, &v)) return TOLD_NOTHING;
+    first = (size_t)v.i; /* the lines of a file follow each other */
+    while (lo < hi) {
+        size_t mid = lo + (hi - lo) / 2;
+        if (old->v[mid] < first) lo = mid + 1;
+        else hi = mid;
+    }
+    if (lo < old->n) {
+        const char *line = g->old_contents.v[old->v[lo]];
+        size_t len = strlen(n->key);
+        if (strncmp(line, n->key, len) == 0 && line[len] == '\t') return strcmp(line + len + 1, f->hex) == 0 ? TOLD_SAME : TOLD_OTHER;
+    }
+    return TOLD_NOTHING;
+}
+
+/* A file that no command makes, read by a run; NULL for an order-only input: ninja does not run a command again for one,
+ * so its time says nothing. */
+static bool add_file(BuildGraph *g, Build *b, Node *n, Run *run)
 {
     const FileInfo *f;
     Listed *l;
     SmapVal v;
     const char *rel;
+    Told what;
+    bool sure;
     if (inside(n->key, g->main->key)) {
         if (b->generator || strcmp(n->key, g->main->key) == 0) return true; /* made by the configure, or the folder */
         return fail(g, "nothing says what %s was made from", n->path);
@@ -1133,9 +1261,19 @@ static bool add_file(BuildGraph *g, Build *b, Node *n, int64_t time)
     } else {
         l = util_xcalloc(1, sizeof *l);
         l->node = n;
+        l->spare = g->spare;
         smap_set(&g->listed, n->key, smap_val_p(l));
     }
-    if (!f->steady || (time != NEVER && f->time >= time)) l->unsure = true;
+    /* A change time alone says that something happened to the file or its name, not what: its content may be the one the
+     * run read, or an older one put in its place. And CopyFile gives the copy both times of the original: such a one
+     * shows only by a content that the run is known not to have read, or by a change seen before it. */
+    what = run ? told(g, run, n, f) : TOLD_NOTHING;
+    sure = f->steady && (!run || (what == TOLD_SAME ? f->written : what == TOLD_NOTHING ? f->time : INT64_MAX) < run->time);
+    if (!sure) l->unsure = true;
+    if (run && run->id && !run->closed && f->steady && what == TOLD_NOTHING) {
+        Fact fact = {n->key, sure ? f->hex : UNKNOWN_CONTENT};
+        VEC_PUSH(&run->facts, fact);
+    }
     return true;
 }
 
@@ -1144,16 +1282,15 @@ static void take_edge(BuildGraph *g, Edge *e)
     if (e->walked == g->walk) return;
     e->walked = g->walk;
     VEC_PUSH(&g->todo, e);
-    VEC_PUSH(&g->taken, e);
+    if (e->partly != g->walk) VEC_PUSH(&g->taken, e);
 }
 
-/* What stands in the place of an input: itself, or for a phony name what it stands for. time is NEVER for an order-only
- * input: ninja does not run a command again for one, so its time says nothing. */
-static bool feed(BuildGraph *g, Build *b, Node *n, int64_t time, size_t reader)
+/* What stands in the place of an input: itself, or for a phony name what it stands for. run: see add_file. */
+static bool feed(BuildGraph *g, Build *b, Node *n, Run *run, size_t reader)
 {
     Edge *e = n->edge;
     /* CMake writes a phony line without inputs for each file it read, so that a missing one is no error */
-    if (!e || (!e->rule && e->nall == 0 && !inside(n->key, g->main->key))) return add_file(g, b, n, time);
+    if (!e || (!e->rule && e->nall == 0 && !inside(n->key, g->main->key))) return add_file(g, b, n, run);
     if (e->rule) {
         if (!prepare(g, e)) return false;
         take_edge(g, e);
@@ -1161,12 +1298,12 @@ static bool feed(BuildGraph *g, Build *b, Node *n, int64_t time, size_t reader)
             SmapVal v;
             if (smap_get(&e->nested->nodes, n->key, &v) && ((Node *)v.p)->edge) {
                 e->nested_reached = g->walk;
-                return feed(g, e->nested, v.p, NEVER, 0);
+                return feed(g, e->nested, v.p, NULL, 0);
             }
         }
         return true;
     }
-    if (time == NEVER) {
+    if (!run) {
         if (e->phony_ordered == g->walk) return true;
         e->phony_ordered = g->walk;
     } else {
@@ -1174,12 +1311,12 @@ static bool feed(BuildGraph *g, Build *b, Node *n, int64_t time, size_t reader)
         e->phony_reader = reader;
     }
     for (size_t i = 0; i < e->nall; i++)
-        if (!feed(g, b, e->in[i], i < e->nin ? time : NEVER, reader)) return false;
+        if (!feed(g, b, e->in[i], i < e->nin ? run : NULL, reader)) return false;
     return true;
 }
 
 /* A resource script: windres tells ninja nothing about what it read, so the files the script names are inputs here. */
-static bool feed_resource_script(BuildGraph *g, Build *b, const char *path, int64_t time, size_t reader, int depth)
+static bool feed_resource_script(BuildGraph *g, Build *b, const char *path, Run *run, size_t reader, int depth)
 {
     char *text = read_text(path), *folder = util_xstrdup(path), *slash = strrchr(folder, '/');
     bool ok = text != NULL && depth < 8;
@@ -1201,8 +1338,8 @@ static bool feed_resource_script(BuildGraph *g, Build *b, const char *path, int6
             name = util_replace(open + 1, "\\\\", "/");
             full = absolute(folder, name);
             if (file_times(full, &w, &c)) {
-                ok = feed(g, b, node_of(b, full), time, reader) &&
-                     (!include || feed_resource_script(g, b, full, time, reader, depth + 1));
+                ok = feed(g, b, node_of(b, full), run, reader) &&
+                     (!include || feed_resource_script(g, b, full, run, reader, depth + 1));
             } else if (include || strchr(name, '.')) {
                 ok = fail(g, "%s names \"%s\", which is not beside it", path, name);
             }
@@ -1231,12 +1368,178 @@ static bool feed_deps(BuildGraph *g, Edge *e, size_t reader)
         if (!file_times(out->path, &written, &changed)) return fail(g, "%s is missing", out->path);
         if (written != r->mtime) return fail(g, "ninja's record of what %s was compiled from is of another build of it", out->path);
         for (size_t k = 0; k < r->n; k++)
-            if (!feed(g, e->build, e->build->deps_nodes.v[u32(r->ids + 4 * k)], e->time, reader)) return false;
+            if (!feed(g, e->build, e->build->deps_nodes.v[u32(r->ids + 4 * k)], &e->run, reader)) return false;
         if (r->n == 0) {
             const char *src = e->nexplicit ? e->in[0]->path : "";
             if (!util_endswith(src, ".rc")) return fail(g, "ninja's record of what %s was compiled from is empty", out->path);
-            if (!feed_resource_script(g, e->build, src, e->time, reader, 0)) return false;
+            if (!feed_resource_script(g, e->build, src, &e->run, reader, 0)) return false;
         }
+    }
+    return true;
+}
+
+/* ---- the members of a static library ---- */
+
+static const char *base_name(const char *path)
+{
+    const char *slash = strrchr(path, '/');
+    return slash ? slash + 1 : path;
+}
+
+/* The next place after p where the map names this library, alone on its line but for a word before (mark '\n') or with a
+ * member (mark '('); NULL when there is none. The map writes the path as the command line had it, so its last part is
+ * what counts: another library of that name can only add members. */
+static const char *next_mention(const char *text, const char *p, const char *name, char mark)
+{
+    size_t n = strlen(name);
+    while ((p = strstr(p, name)) != NULL) {
+        bool starts = p == text || strchr("/\\ \t\n", p[-1]) != NULL;
+        p += n;
+        if (starts && *p == mark) return p;
+    }
+    return NULL;
+}
+
+static bool map_loads(const char *text, const char *name)
+{
+    for (const char *p = text; (p = next_mention(text, p, name, '\n')) != NULL;) {
+        const char *line = p - 1;
+        while (line > text && line[-1] != '\n') line--;
+        if (strncmp(line, "LOAD ", 5) == 0) return true;
+    }
+    return false;
+}
+
+/* The one map file that the command asks the linker for; NULL when none or several. */
+static char *map_path(const Edge *e, const char *command)
+{
+    static const char FLAG[] = "-Map=";
+    const char *p = strstr(command, FLAG), *start;
+    char *name, *path;
+    if (!p || strstr(p + 1, FLAG)) return NULL;
+    for (start = p; start > command && start[-1] != ' ' && start[-1] != '"';) start--;
+    p += sizeof FLAG - 1;
+    name = util_xstrndup(p, strcspn(p, start > command && start[-1] == '"' ? "\"" : " \","));
+    path = absolute(e->build->dir, name);
+    free(name);
+    return path;
+}
+
+/* The text of the map that the last run of this link wrote; NULL when there is none or it cannot be relied on. */
+static char *read_map(BuildGraph *g, const Edge *e)
+{
+    static const char TITLE[] = "Archive member included ";
+    char *command = edge_var(g, e, "command", false), *rsp = edge_var(g, e, "rspfile_content", false);
+    char *path = command ? map_path(e, command) : NULL, *text = NULL, *output;
+    int64_t written, changed;
+    bool ok = path && rsp && e->run.id;
+    SmapVal v;
+    /* link-time optimisation makes other objects of the members; --whole-archive takes them all without saying so */
+    ok = ok && !strstr(command, "-flto") && !strstr(rsp, "-flto") && !strstr(command, "whole-archive") &&
+         !strstr(rsp, "whole-archive");
+    /* written during this very run: another one may have taken other members */
+    ok = ok && smap_get(&e->build->log, e->out[0]->key, &v) && file_times(path, &written, &changed);
+    if (ok) {
+        const LogRec *r = v.p;
+        ok = written >= e->run.time && written <= r->mtime + (r->end - r->start + 2000) * TICKS_PER_MS;
+    }
+    if (ok) text = read_text(path);
+    if (text) {
+        /* the list of members comes first and the name of the program last */
+        const char *head = text + strspn(text, "\n"), *end = strstr(text, "\nOUTPUT(");
+        output = util_xcalloc(strlen(e->out[0]->path) + 2, 1);
+        sprintf(output, "%s ", base_name(e->out[0]->path));
+        ok = strncmp(head, TITLE, sizeof TITLE - 1) == 0 && end && !strstr(end + 1, "\nOUTPUT(") &&
+             !strstr(text, ".ltrans") && !strstr(text, ".lto.");
+        if (ok) {
+            const char *name = strstr(end, output);
+            ok = name && !memchr(end + 1, '\n', (size_t)(name - end - 1)) && strchr("(/\\", name[-1]) != NULL;
+        }
+        free(output);
+        if (!ok) {
+            free(text);
+            text = NULL;
+        }
+    }
+    free(command);
+    free(rsp);
+    free(path);
+    return text;
+}
+
+/* What the map says that the link took from the library. False when it cannot be told. */
+static bool find_members(const char *map, const Edge *lib, Members *out)
+{
+    const char *name = base_name(lib->out[0]->path);
+    bool ok = map_loads(map, name);
+    char head[8] = "";
+    wchar_t *w = wide(lib->out[0]->path, CP_UTF8);
+    FILE *f = _wfopen(w, L"rb");
+    free(w);
+    /* a thin library holds paths, and the map then names the objects without it */
+    ok = f && fread(head, 1, sizeof head, f) == sizeof head && memcmp(head, "!<arch>\n", sizeof head) == 0 && ok;
+    if (f) fclose(f);
+    for (const char *p = map; ok && (p = next_mention(map, p, name, '(')) != NULL;) {
+        size_t n = strcspn(++p, ")\n"), found = 0;
+        Node *object = NULL;
+        bool had = false;
+        for (size_t i = 0; i < out->objects.n && !had; i++) {
+            const char *base = base_name(out->objects.v[i]->path);
+            had = strlen(base) == n && memcmp(base, p, n) == 0;
+        }
+        if (had) continue;
+        for (size_t i = 0; i < lib->nexplicit; i++) {
+            const char *base = base_name(lib->in[i]->path);
+            if (strlen(base) != n || memcmp(base, p, n) != 0) continue;
+            object = lib->in[i];
+            found++;
+        }
+        ok = found == 1; /* none: not a member that this build put there; two: one name for both */
+        if (ok) VEC_PUSH(&out->objects, object);
+    }
+    return ok;
+}
+
+/* Once for each edge: the libraries among its inputs whose members its map tells. */
+static bool prepare_members(BuildGraph *g, Edge *e)
+{
+    char *map = NULL;
+    bool tried = false;
+    if (e->map_read) return true;
+    e->map_read = true;
+    for (size_t i = 0; i < e->nin; i++) {
+        Edge *lib = e->in[i]->edge;
+        Members m = {0};
+        bool known = false;
+        if (!lib || !lib->rule || !util_endswith(e->in[i]->path, ".a")) continue;
+        if (!prepare(g, lib)) return false;
+        for (size_t k = 0; k < e->members.n; k++) known |= e->members.v[k].lib == lib;
+        if (!lib->library || known) continue;
+        if (!tried) map = read_map(g, e);
+        tried = true;
+        m.lib = lib;
+        if (map && find_members(map, lib, &m)) VEC_PUSH(&e->members, m);
+        else VEC_FREE(&m.objects);
+    }
+    free(map);
+    return true;
+}
+
+/* The members that a link took from a library, in the place of the library. */
+static bool feed_members(BuildGraph *g, const Members *m, size_t reader)
+{
+    Edge *lib = m->lib;
+    if (lib->walked != g->walk && lib->partly != g->walk) {
+        lib->partly = g->walk;
+        VEC_PUSH(&g->taken, lib); /* the options it was made with count */
+        VEC_PUSH(&g->partial, lib);
+    }
+    for (size_t i = 0; i < m->objects.n; i++)
+        if (!feed(g, lib->build, m->objects.v[i], &lib->run, reader)) return false;
+    for (size_t i = lib->nexplicit; i < lib->nall; i++) {
+        const Edge *other = lib->in[i]->edge;
+        if (i >= lib->nin && other && other->rule && util_endswith(lib->in[i]->path, ".a")) continue; /* see walk_edge */
+        if (!feed(g, lib->build, lib->in[i], i < lib->nin ? &lib->run : NULL, reader)) return false;
     }
     return true;
 }
@@ -1244,10 +1547,23 @@ static bool feed_deps(BuildGraph *g, Edge *e, size_t reader)
 static bool walk_edge(BuildGraph *g, Edge *e, size_t reader)
 {
     bool deps;
-    for (size_t i = 0; i < e->nall; i++)
-        if (!feed(g, e->build, e->in[i], i < e->nin ? e->time : NEVER, reader)) return false;
-    if (!edge_flag(g, e, "deps", &deps)) return false;
-    return !deps || feed_deps(g, e, reader);
+    if (!prepare_members(g, e)) return false;
+    for (size_t i = 0; i < e->nall; i++) {
+        const Edge *made = e->in[i]->edge;
+        const Members *m = NULL;
+        for (size_t k = 0; k < e->members.n && !m; k++)
+            if (e->members.v[k].lib == made) m = &e->members.v[k];
+        if (m) {
+            if (!feed_members(g, m, reader)) return false;
+            continue;
+        }
+        /* a library that waits for another one holds nothing of it: ar reads the objects it is given */
+        if (i >= e->nin && e->library && made && made->rule && util_endswith(e->in[i]->path, ".a")) continue;
+        if (!feed(g, e->build, e->in[i], i < e->nin ? &e->run : NULL, reader)) return false;
+    }
+    if (!edge_flag(g, e, "deps", &deps) || (deps && !feed_deps(g, e, reader))) return false;
+    e->run.closed = true;
+    return true;
 }
 
 static int by_text(const void *a, const void *b)
@@ -1260,34 +1576,26 @@ static int by_path(const void *a, const void *b)
     return strcmp(((const BuildInput *)a)->path, ((const BuildInput *)b)->path);
 }
 
-static void hash_options(const BuildGraph *g, char hex[65])
+/* The first n edges taken. */
+static void hash_options(const BuildGraph *g, size_t n, char hex[65])
 {
-    char **v = util_xcalloc(g->taken.n + 1, sizeof *v);
+    char **v = util_xcalloc(n + 1, sizeof *v);
     unsigned char digest[32];
     Sha256 c;
-    for (size_t i = 0; i < g->taken.n; i++) v[i] = g->taken.v[i]->options;
-    qsort(v, g->taken.n, sizeof *v, by_text);
+    for (size_t i = 0; i < n; i++) v[i] = g->taken.v[i]->options;
+    qsort(v, n, sizeof *v, by_text);
     sha256_init(&c);
-    for (size_t i = 0; i < g->taken.n; i++) sha256_update(&c, v[i], strlen(v[i]) + 1);
+    for (size_t i = 0; i < n; i++) sha256_update(&c, v[i], strlen(v[i]) + 1);
     sha256_final(&c, digest);
     sha256_hex(digest, hex);
     free(v);
 }
 
-static bool walk(BuildGraph *g, const char *const *outputs, size_t noutputs, BuildInputs *out)
+/* Walks the edges that are to do, and the files that the configure of each build reached was made from. */
+static bool walk_all(BuildGraph *g)
 {
     static size_t reader; /* a new number for each edge walked, never 0 */
-    size_t next = 0, it = 0;
-    const char *key;
-    SmapVal v;
-    g->walk++;
-    g->todo.n = g->taken.n = 0;
-    clear_map(&g->listed);
-    for (size_t i = 0; i < noutputs; i++) {
-        Node *n = node_of(g->main, outputs[i]);
-        if (!n->edge || !n->edge->rule) return fail(g, "the build in %s does not make %s", g->main->dir, outputs[i]);
-        if (!feed(g, g->main, n, NEVER, 0)) return false;
-    }
+    size_t next = 0;
     while (next < g->todo.n) {
         while (next < g->todo.n)
             if (!walk_edge(g, g->todo.v[next++], ++reader)) return false;
@@ -1296,21 +1604,44 @@ static bool walk(BuildGraph *g, const char *const *outputs, size_t noutputs, Bui
             Edge *e = g->taken.v[i];
             if (!e->nested || e->nested_reached == g->walk) continue;
             for (size_t k = 0; k < e->nout; k++)
-                if (!feed(g, e->build, e->out[k], NEVER, 0)) return false;
+                if (!feed(g, e->build, e->out[k], NULL, 0)) return false;
             if (e->nested_reached != g->walk) return fail(g, "what the build in %s makes is not known", e->nested->dir);
         }
     }
-    /* what the configure of each build reached was made from */
+    g->todo.n = 0;
     for (size_t i = 0; i < g->builds.n; i++) {
         Build *b = g->builds.v[i];
         bool reached = false;
         for (size_t k = 0; k < g->taken.n && !reached; k++) reached = g->taken.v[k]->build == b;
         if (!reached || !b->generator) continue;
         for (size_t k = 0; k < b->generator->nall; k++)
-            if (!inside(b->generator->in[k]->key, g->main->key) &&
-                !add_file(g, b, b->generator->in[k], configure_time(b)))
+            if (!inside(b->generator->in[k]->key, g->main->key) && !add_file(g, b, b->generator->in[k], configure_run(g, b)))
                 return false;
+        configure_run(g, b)->closed = true;
     }
+    return true;
+}
+
+static bool walk(BuildGraph *g, const char *const *outputs, size_t noutputs, BuildInputs *out)
+{
+    size_t it = 0, ntaken;
+    const char *key;
+    SmapVal v;
+    g->walk++;
+    g->todo.n = g->taken.n = g->partial.n = 0;
+    g->spare = false;
+    clear_map(&g->listed);
+    for (size_t i = 0; i < noutputs; i++) {
+        Node *n = node_of(g->main, outputs[i]);
+        if (!n->edge || !n->edge->rule) return fail(g, "the build in %s does not make %s", g->main->dir, outputs[i]);
+        if (!feed(g, g->main, n, NULL, 0)) return false;
+    }
+    if (!walk_all(g)) return false;
+    /* The other members of its libraries: an edit of one can make the next link take it, so they are named as well. */
+    ntaken = g->taken.n;
+    g->spare = true;
+    for (size_t i = 0; i < g->partial.n; i++) take_edge(g, g->partial.v[i]);
+    if (!walk_all(g)) return false;
 
     out->v = util_xcalloc(smap_len(&g->listed) + 1, sizeof *out->v);
     while (smap_next(&g->listed, &it, &key, &v)) {
@@ -1318,6 +1649,7 @@ static bool walk(BuildGraph *g, const char *const *outputs, size_t noutputs, Bui
         BuildInput *in = &out->v[out->n++];
         in->path = util_xstrdup(l->node->path + strlen(g->root) + 1);
         in->unsure = l->unsure;
+        in->spare = l->spare && !l->unsure;
         strcpy(in->hex, file_info(g, l->node)->hex);
     }
     if (out->n == 0) return fail(g, "the build in %s reads no file of %s", g->main->dir, g->root);
@@ -1331,11 +1663,213 @@ static bool walk(BuildGraph *g, const char *const *outputs, size_t noutputs, Bui
         if (!code_hash_file(n->path, CODE_HASH_EXACT, x->hex)) return fail(g, "%s cannot be read", n->path);
     }
     qsort(out->programs, out->nprograms, sizeof *out->programs, by_path);
-    hash_options(g, out->options);
+    hash_options(g, ntaken, out->options);
     return true;
 }
 
+/* ---- the facts ---- */
+
+/* Writes a file, through a temporary one, only when its text changes. */
+static bool write_text(const char *path, const StrBuf *text)
+{
+    size_t old_n = 0;
+    char *old = read_bytes(path, &old_n);
+    wchar_t *to, *tmp;
+    HANDLE h;
+    DWORD put = 0;
+    bool ok = old && old_n == text->len && memcmp(old, text->s, old_n) == 0;
+    free(old);
+    if (ok) return true;
+    to = wide(path, CP_UTF8);
+    tmp = util_xmalloc((wcslen(to) + 5) * sizeof *tmp);
+    wcscpy(tmp, to);
+    wcscat(tmp, L".new");
+    h = CreateFileW(tmp, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (h != INVALID_HANDLE_VALUE) {
+        ok = WriteFile(h, text->s, (DWORD)text->len, &put, NULL) && put == text->len;
+        ok = CloseHandle(h) && ok && MoveFileExW(tmp, to, MOVEFILE_REPLACE_EXISTING);
+        if (!ok) DeleteFileW(tmp);
+    }
+    free(tmp);
+    free(to);
+    return ok;
+}
+
+static void forget_facts(BuildGraph *g)
+{
+    size_t it = 0;
+    const char *key;
+    SmapVal v;
+    while (smap_next(&g->old_runs, &it, &key, &v)) {
+        OldRun *r = v.p;
+        free(r->id);
+        free(r->v);
+    }
+    clear_map(&g->old_runs);
+    smap_free(&g->old_files);
+    smap_init(&g->old_files);
+    strlist_free(&g->old_contents);
+}
+
+/* "key<TAB>id<TAB>numbers", the numbers ascending and each that of an F line before. */
+static bool read_old_run(BuildGraph *g, char *line)
+{
+    char *id = strchr(line, '\t'), *numbers = id ? strchr(id + 1, '\t') : NULL, *p;
+    size_t n = 0;
+    OldRun *r;
+    if (!numbers || smap_get(&g->old_runs, line, NULL)) return false;
+    *id++ = '\0';
+    *numbers++ = '\0';
+    for (p = numbers; *p; p++) n += *p == ' ';
+    r = util_xcalloc(1, sizeof *r);
+    r->id = util_xstrdup(id);
+    r->v = util_xcalloc(n + 1, sizeof *r->v);
+    smap_set(&g->old_runs, line, smap_val_p(r));
+    for (p = numbers;; p++) {
+        char *end;
+        unsigned long x = strtoul(p, &end, 10);
+        if (end == p || (*end && *end != ' ') || x >= g->old_contents.n || (r->n && x <= r->v[r->n - 1])) return false;
+        r->v[r->n++] = (unsigned)x;
+        p = end;
+        if (!*p) return true;
+    }
+}
+
+/* "file<TAB>hash", each after the one before. */
+static bool read_old_content(BuildGraph *g, const char *line)
+{
+    const char *tab = strchr(line, '\t'), *last = g->old_contents.n ? g->old_contents.v[g->old_contents.n - 1] : "";
+    char *key;
+    if (!tab || strlen(tab + 1) != 64 || strcmp(last, line) >= 0) return false;
+    key = util_xstrndup(line, (size_t)(tab - line));
+    if (!smap_get(&g->old_files, key, NULL)) smap_set(&g->old_files, key, smap_val_i((int64_t)g->old_contents.n));
+    free(key);
+    strlist_push(&g->old_contents, line);
+    return true;
+}
+
+/* Reads the facts file of the build; one that is missing or not whole says nothing. */
+static void read_facts(BuildGraph *g, const char *dir)
+{
+    char *path = absolute(dir, RUNS_FILE), hex[65];
+    size_t n = 0;
+    char *text = read_bytes(path, &n), *end, *p;
+    bool ok = text && n > sizeof RUNS_TITLE + 67 && strlen(text) == n && strncmp(text, RUNS_TITLE, sizeof RUNS_TITLE - 1) == 0;
+    free(path);
+    if (ok) {
+        end = text + n - 67; /* "E<TAB>", the hash and the line's end */
+        sha256_hex_of(text, (size_t)(end - text), hex);
+        ok = end[-1] == '\n' && strncmp(end, "E\t", 2) == 0 && strncmp(end + 2, hex, 64) == 0 && end[66] == '\n';
+        *end = '\0';
+    }
+    for (p = ok ? text + sizeof RUNS_TITLE - 1 : NULL; ok && *p;) {
+        char *eol = strchr(p, '\n');
+        *eol = '\0';
+        ok = (strncmp(p, "F\t", 2) == 0 && read_old_content(g, p + 2)) || (strncmp(p, "R\t", 2) == 0 && read_old_run(g, p + 2));
+        p = eol + 1;
+    }
+    if (!ok) forget_facts(g);
+    free(text);
+}
+
+static int by_number(const void *a, const void *b)
+{
+    unsigned x = *(const unsigned *)a, y = *(const unsigned *)b;
+    return (x > y) - (x < y);
+}
+
+/* The contents that a run is known to have read, as numbers of the lines so far: what was known of it and what was seen
+ * now. What it read does not change any more. */
+typedef VEC(unsigned) Numbers;
+
+static void number_content(StrMap *contents, const char *line, Numbers *out)
+{
+    SmapVal v;
+    if (!smap_get(contents, line, &v)) {
+        v = smap_val_i((int64_t)smap_len(contents));
+        smap_set(contents, line, v);
+    }
+    VEC_PUSH(out, (unsigned)v.i);
+}
+
+static Numbers contents_of(const BuildGraph *g, const Run *run, StrMap *contents)
+{
+    Numbers out = {0};
+    for (size_t i = 0; run->id && i < run->facts.n; i++) {
+        StrBuf sb;
+        sb_init(&sb);
+        sb_printf(&sb, "%s\t%s", run->facts.v[i].key, run->facts.v[i].hex);
+        number_content(contents, sb.s, &out);
+        sb_free(&sb);
+    }
+    for (size_t i = 0; run->old && i < run->old->n; i++) number_content(contents, g->old_contents.v[run->old->v[i]], &out);
+    return out;
+}
+
+bool build_graph_save(const BuildGraph *g)
+{
+    StrMap contents; /* a line: its number so far, then its place in the order */
+    VEC(const Run *) runs = {0};
+    Numbers *read;
+    const char **lines, *key;
+    unsigned *place;
+    size_t it = 0, n = 0;
+    SmapVal v;
+    StrBuf sb;
+    char hex[65], *path = absolute(g->main->dir, RUNS_FILE);
+    bool ok;
+    for (size_t i = 0; i < g->builds.n; i++) {
+        const Build *b = g->builds.v[i];
+        for (size_t k = 0; k < b->edges.n; k++) VEC_PUSH(&runs, &b->edges.v[k]->run);
+        VEC_PUSH(&runs, &b->configure);
+    }
+    smap_init(&contents);
+    read = util_xcalloc(runs.n + 1, sizeof *read);
+    for (size_t i = 0; i < runs.n; i++) read[i] = contents_of(g, runs.v[i], &contents);
+    lines = util_xcalloc(smap_len(&contents) + 1, sizeof *lines);
+    place = util_xcalloc(smap_len(&contents) + 1, sizeof *place);
+    while (smap_next(&contents, &it, &key, &v)) lines[n++] = key;
+    qsort(lines, n, sizeof *lines, by_text);
+    sb_init(&sb);
+    sb_puts(&sb, RUNS_TITLE);
+    for (size_t i = 0; i < n; i++) {
+        smap_get(&contents, lines[i], &v);
+        place[v.i] = (unsigned)i;
+        sb_printf(&sb, "F\t%s\n", lines[i]);
+    }
+    for (size_t i = 0; i < runs.n; i++) {
+        Numbers *r = &read[i];
+        for (size_t k = 0; k < r->n; k++) r->v[k] = place[r->v[k]];
+        if (r->n) {
+            qsort(r->v, r->n, sizeof *r->v, by_number);
+            sb_printf(&sb, "R\t%s\t%s\t%u", runs.v[i]->key, runs.v[i]->id, r->v[0]);
+            for (size_t k = 1; k < r->n; k++)
+                if (r->v[k] != r->v[k - 1]) sb_printf(&sb, " %u", r->v[k]);
+            sb_putc(&sb, '\n');
+        }
+        VEC_FREE(r);
+    }
+    sha256_hex_of(sb.s, sb.len, hex);
+    sb_printf(&sb, "E\t%s\n", hex);
+    ok = write_text(path, &sb);
+    sb_free(&sb);
+    free(read);
+    free(lines);
+    free(place);
+    VEC_FREE(&runs);
+    smap_free(&contents);
+    free(path);
+    return ok;
+}
+
 /* ---- the calls ---- */
+
+static void free_run(Run *run)
+{
+    free(run->key);
+    free(run->id);
+    VEC_FREE(&run->facts);
+}
 
 static void take_error(BuildGraph *g, char **err)
 {
@@ -1352,6 +1886,8 @@ BuildGraph *build_graph_open(const char *root, const char *build_dir, char **err
     smap_init(&g->files);
     smap_init(&g->compilers);
     smap_init(&g->listed);
+    smap_init(&g->old_files);
+    smap_init(&g->old_runs);
     if (!g->root || !dir) {
         fail(g, "%s is no folder", g->root ? build_dir : root);
     } else {
@@ -1360,8 +1896,8 @@ BuildGraph *build_graph_open(const char *root, const char *build_dir, char **err
         /* inside it, so that the files and ninja's log get their times from one file system */
         if (!inside(key, g->root_key) || strcmp(key, g->root_key) == 0)
             fail(g, "the build folder %s is not inside %s", dir, g->root);
-        else
-            g->main = open_build(g, dir);
+        else if ((g->main = open_build(g, dir)) != NULL)
+            read_facts(g, dir);
         free(key);
     }
     free(dir);
@@ -1401,6 +1937,9 @@ void build_graph_close(BuildGraph *g)
             free(e->out);
             free(e->in);
             free(e->options);
+            free_run(&e->run);
+            for (size_t m = 0; m < e->members.n; m++) VEC_FREE(&e->members.v[m].objects);
+            VEC_FREE(&e->members);
             free(e);
         }
         for (size_t k = 0; k < b->scopes.n; k++) {
@@ -1422,6 +1961,7 @@ void build_graph_close(BuildGraph *g)
         VEC_FREE(&b->scopes);
         VEC_FREE(&b->rules);
         VEC_FREE(&b->deps_nodes);
+        free_run(&b->configure);
         free(b->deps_file);
         free(b->dir);
         free(b->key);
@@ -1430,12 +1970,16 @@ void build_graph_close(BuildGraph *g)
     VEC_FREE(&g->builds);
     VEC_FREE(&g->todo);
     VEC_FREE(&g->taken);
+    VEC_FREE(&g->partial);
     clear_map(&g->files);
     smap_free(&g->files);
     clear_map(&g->compilers);
     smap_free(&g->compilers);
     clear_map(&g->listed);
     smap_free(&g->listed);
+    forget_facts(g);
+    smap_free(&g->old_runs);
+    smap_free(&g->old_files);
     free(g->root);
     free(g->root_key);
     free(g->err);
@@ -1449,6 +1993,7 @@ bool build_inputs_collect(const char *root, const char *build_dir, const char *o
     memset(out, 0, sizeof *out);
     if (!g) return false;
     ok = build_graph_collect(g, &output, 1, out, err);
+    if (ok) build_graph_save(g);
     build_graph_close(g);
     return ok;
 }
@@ -1456,39 +2001,16 @@ bool build_inputs_collect(const char *root, const char *build_dir, const char *o
 bool build_inputs_write(const char *path, const BuildInputs *in)
 {
     StrBuf sb;
-    size_t old_n = 0;
-    char *old;
-    wchar_t *to, *tmp;
-    HANDLE h;
-    DWORD put = 0;
     bool ok;
     sb_init(&sb);
     sb_printf(&sb, "%s\nO\t%s\n", FIRST_LINE, in->options);
     if (in->patch_id[0]) sb_printf(&sb, "P\t%s\n", in->patch_id);
     for (size_t i = 0; i < in->nprograms; i++) sb_printf(&sb, "X\t%s\t%s\n", in->programs[i].hex, in->programs[i].path);
     for (size_t i = 0; i < in->n; i++)
-        sb_printf(&sb, "%c\t%s\t%s\n", in->v[i].unsure ? 'U' : 'I', in->v[i].hex, in->v[i].path);
+        sb_printf(&sb, "%c\t%s\t%s\n", in->v[i].unsure ? 'U' : in->v[i].spare ? 'N' : 'I', in->v[i].hex, in->v[i].path);
     sb_printf(&sb, "E\t%zu\n", in->n);
 
-    old = read_bytes(path, &old_n);
-    ok = old && old_n == sb.len && memcmp(old, sb.s, old_n) == 0;
-    free(old);
-    if (ok) {
-        sb_free(&sb);
-        return true;
-    }
-    to = wide(path, CP_UTF8);
-    tmp = util_xmalloc((wcslen(to) + 5) * sizeof *tmp);
-    wcscpy(tmp, to);
-    wcscat(tmp, L".new");
-    h = CreateFileW(tmp, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
-    if (h != INVALID_HANDLE_VALUE) {
-        ok = WriteFile(h, sb.s, (DWORD)sb.len, &put, NULL) && put == sb.len;
-        ok = CloseHandle(h) && ok && MoveFileExW(tmp, to, MOVEFILE_REPLACE_EXISTING);
-        if (!ok) DeleteFileW(tmp);
-    }
-    free(tmp);
-    free(to);
+    ok = write_text(path, &sb);
     sb_free(&sb);
     return ok;
 }
@@ -1510,7 +2032,7 @@ static bool is_hash(const char *s)
 
 bool build_inputs_read(const char *path, BuildInputs *out, char **err)
 {
-    static const char ORDER[] = "OPXIE"; /* U stands where I does */
+    static const char ORDER[] = "OPXIE"; /* U and N stand where I does */
     size_t len = 0, line = 1;
     VEC(BuildInput) files = {0}, programs = {0};
     char *text = read_bytes(path, &len), *p = text;
@@ -1536,14 +2058,14 @@ bool build_inputs_read(const char *path, BuildInputs *out, char **err)
         kind = take_field(&p);
         a = take_field(&p);
         b = take_field(&p);
-        place = kind && strlen(kind) == 1 ? strchr(ORDER, *kind == 'U' ? 'I' : *kind) : NULL;
+        place = kind && strlen(kind) == 1 ? strchr(ORDER, *kind == 'U' || *kind == 'N' ? 'I' : *kind) : NULL;
         if (closed || !a || *p || !place || (size_t)(place - ORDER) < at) {
             why = "it holds a line that does not belong there";
         } else if (*kind == 'O' && !b && !out->options[0] && is_hash(a)) {
             strcpy(out->options, a);
         } else if (*kind == 'P' && !b && !out->patch_id[0] && strlen(a) < sizeof out->patch_id) {
             strcpy(out->patch_id, a);
-        } else if (strchr("XIU", *kind) && b && is_hash(a)) {
+        } else if (strchr("XIUN", *kind) && b && is_hash(a)) {
             BuildInput in = {0};
             const BuildInput *last = *kind == 'X' ? (programs.n ? &programs.v[programs.n - 1] : NULL)
                                                   : (files.n ? &files.v[files.n - 1] : NULL);
@@ -1553,6 +2075,7 @@ bool build_inputs_read(const char *path, BuildInputs *out, char **err)
             }
             in.path = util_xstrdup(b);
             in.unsure = *kind == 'U';
+            in.spare = *kind == 'N';
             strcpy(in.hex, a);
             if (*kind == 'X') VEC_PUSH(&programs, in);
             else VEC_PUSH(&files, in);

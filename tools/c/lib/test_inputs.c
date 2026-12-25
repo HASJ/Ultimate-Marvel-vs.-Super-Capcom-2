@@ -409,13 +409,14 @@ static const List *list_of(TestTree *t, const char *path)
     return l;
 }
 
-/* One source of a build's list: the list's hash is the input, and the tree must have the same. */
+/* One source of a build's list: the list's hash is the input, and the tree must have the same. One that the program holds
+ * nothing of is no input; but after an edit of it only a build can tell whether that is still so. */
 static bool add_source(Taker *k, const char *kind, const BuildInput *in, bool game)
 {
     StrList *unbuilt = game ? &k->unbuilt_game : &k->unbuilt_tools;
     const char *command = game ? BUILD_GAME : BUILD_TOOLS;
     const Hashed *h;
-    add(k, kind, in->path, in->hex);
+    if (!in->spare) add(k, kind, in->path, in->hex);
     if (k->t->ran) return true;
     if (in->unsure) {
         stale(k, command, "%s changed during the build: build again%s", in->path, game ? " and install" : "");
@@ -899,6 +900,34 @@ static bool add_game(Taker *k, const TestDef *t, const char *part, const char *w
 
 /* ---- tools and files ---- */
 
+/* A new source in a folder whose sources all go into a library: the linker may take it in another's place. It counts for
+ * the programs that link that library, whose lists name files of the folder. */
+static bool check_new_library_sources(Taker *k, const BuildInputs *built)
+{
+    static const struct {
+        const char *all, *but; /* as in tools/c/CMakeLists.txt */
+    } LIBRARIES[] = {{"tools/c/lib/*.c", NULL}, {"tools/c/editor/*.c", "tools/c/editor/*main.c"}};
+    if (k->t->ran) return true;
+    if (!tree_files(k->t, &k->err)) return false;
+    for (size_t l = 0; l < N(LIBRARIES); l++) {
+        StrMap known;
+        smap_init(&known);
+        for (size_t i = 0; i < built->n; i++)
+            if (test_files_match(LIBRARIES[l].all, built->v[i].path, false)) smap_set(&known, built->v[i].path, smap_val_i(1));
+        for (size_t i = 0; smap_len(&known) && i < k->t->files.n; i++) {
+            const char *f = k->t->files.v[i];
+            bool told = false;
+            if (!test_files_match(LIBRARIES[l].all, f, false) || smap_get(&known, f, NULL)) continue;
+            if (LIBRARIES[l].but && test_files_match(LIBRARIES[l].but, f, false)) continue;
+            if (hash_of(k->t, f, CODE_HASH_CODE)->state == HASH_NONE) continue;
+            for (size_t j = 0; j < k->unbuilt_tools.n; j++) told |= strcmp(k->unbuilt_tools.v[j], f) == 0;
+            if (!told) strlist_push(&k->unbuilt_tools, f);
+        }
+        smap_free(&known);
+    }
+    return true;
+}
+
 static bool add_tool(Taker *k, const char *tool)
 {
     char *list = test_files_format("%s/build_inputs/%s.txt", TEST_TOOLS, tool), *exe = test_files_format("%s.exe", tool);
@@ -918,6 +947,7 @@ static bool add_tool(Taker *k, const char *tool)
         }
         if (ok && !named) ok = fail(k, "%s does not name %s", list, exe);
         for (size_t i = 0; ok && i < l->in.n; i++) ok = add_source(k, kind, &l->in.v[i], false);
+        ok = ok && check_new_library_sources(k, &l->in);
     }
     free(list);
     free(exe);

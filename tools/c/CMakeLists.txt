@@ -18,6 +18,14 @@ add_compile_definitions(__USE_MINGW_ANSI_STDIO=1)
 # x87's 80-bit registers and rounds twice, and a float or double result could then differ from Python's.
 add_compile_options(-mfpmath=sse -msse2)
 
+# The linker's map of a program, <build>/<program>.map: it says which members of the static libraries the program holds, so
+# that its list of inputs names those alone (lib/build_inputs.c). An output of the link (a BYPRODUCT, which only a command
+# after the link can have): a map that is gone is made again.
+function(mvc2_link_map program)
+  target_link_options(${program} PRIVATE -Wl,-Map=${program}.map)
+  add_custom_command(TARGET ${program} POST_BUILD COMMAND ${CMAKE_COMMAND} -E true BYPRODUCTS ${program}.map VERBATIM)
+endfunction()
+
 # The static library: every lib/*.c.
 file(GLOB MVC2TOOLS_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/lib/*.c)
 add_library(mvc2tools STATIC ${MVC2TOOLS_SOURCES})
@@ -238,6 +246,7 @@ if(MVC2_EDITOR)
 endif()
 set(BUILD_INPUTS_FILES)
 foreach(program IN LISTS BUILD_INPUTS_PROGRAMS)
+  mvc2_link_map(${program})
   list(APPEND BUILD_INPUTS_FILES $<TARGET_FILE_NAME:${program}>)
 endforeach()
 add_executable(gen_build_inputs ${CMAKE_CURRENT_SOURCE_DIR}/host/build_inputs_main.c)

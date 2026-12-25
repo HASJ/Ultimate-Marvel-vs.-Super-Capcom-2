@@ -430,10 +430,11 @@ static void project_free(Project *p)
     free(p->build);
 }
 
-/* Runs ninja; with step, the save happens while a stand-in waits. NULL when the build worked, else a text to free. */
-static char *build_it(const Project *p, const char *save_name, const char *save_text)
+/* Runs ninja for one target, or for the default when it is NULL; with save_name, the save happens while a stand-in waits.
+ * NULL when the build worked, else a text to free. */
+static char *build_target(const Project *p, const char *target, const char *save_name, const char *save_text)
 {
-    static const char *const ARGV[] = {"ninja"};
+    const char *const argv[] = {"ninja", target};
     ProcSpawnOptions opt = {0};
     ProcChild ch = {0};
     char *err = NULL, *why = NULL;
@@ -443,7 +444,7 @@ static char *build_it(const Project *p, const char *save_name, const char *save_
     opt.show_window = -1;
     opt.std_nul = true;
     opt.kill_tree_on_close = true;
-    if (!proc_spawn(ARGV, 1, &opt, &ch, &err, NULL)) return err ? err : util_xstrdup("ninja does not start");
+    if (!proc_spawn(argv, target ? 2 : 1, &opt, &ch, &err, NULL)) return err ? err : util_xstrdup("ninja does not start");
     if (save_name) {
         char *mark = np_join(p->build, "read"), *saved = np_join(p->build, "saved");
         if (!wait_for(mark) || !put(p, save_name, save_text) || !write_file(saved, "", 0))
@@ -460,6 +461,11 @@ static char *build_it(const Project *p, const char *save_name, const char *save_
     return why;
 }
 
+static char *build_it(const Project *p, const char *save_name, const char *save_text)
+{
+    return build_target(p, NULL, save_name, save_text);
+}
+
 /* The list of prog.exe; *why gets a text when there is none. */
 static bool list_it(const Project *p, BuildInputs *in, char **why)
 {
@@ -472,15 +478,15 @@ static char *marks(const BuildInputs *in)
 {
     StrBuf sb;
     sb_init(&sb);
-    for (size_t i = 0; i < in->n; i++) sb_printf(&sb, "%s%c %s", i ? ", " : "", in->v[i].unsure ? 'U' : 'I', in->v[i].path);
+    for (size_t i = 0; i < in->n; i++)
+        sb_printf(&sb, "%s%c %s", i ? ", " : "", in->v[i].unsure ? 'U' : in->v[i].spare ? 'N' : 'I', in->v[i].path);
     return sb_take(&sb);
 }
 
-/* Builds (with a save in the middle when save_name is given), lists, and compares names and marks. */
-static void expect_marks(Test *t, const Project *p, const char *save_name, const char *save_text, const char *want,
-                         const char *what)
+/* Lists, and compares names and marks. why: the error of the build before it, or NULL; freed here. */
+static void expect_list(Test *t, const Project *p, char *why, const char *want, const char *what)
 {
-    char *why = build_it(p, save_name, save_text), *got = NULL;
+    char *got = NULL;
     BuildInputs in = {0};
     if (!why && list_it(p, &in, &why)) {
         got = marks(&in);
@@ -490,6 +496,13 @@ static void expect_marks(Test *t, const Project *p, const char *save_name, const
     build_inputs_free(&in);
     free(got);
     free(why);
+}
+
+/* The same after a build, with a save in the middle when save_name is given. */
+static void expect_marks(Test *t, const Project *p, const char *save_name, const char *save_text, const char *want,
+                         const char *what)
+{
+    expect_list(t, p, build_it(p, save_name, save_text), want, what);
 }
 
 #define ALL_SURE "I a header/part.h, I conf.txt, I main.c, I part.c, I value.txt"
@@ -502,7 +515,7 @@ static int differences(const BuildInputs *a, const BuildInputs *b, const char **
     if (a->n != b->n) return -1;
     for (size_t i = 0; i < a->n; i++) {
         if (strcmp(a->v[i].path, b->v[i].path) != 0) return -1;
-        if (strcmp(a->v[i].hex, b->v[i].hex) == 0 && a->v[i].unsure == b->v[i].unsure) continue;
+        if (strcmp(a->v[i].hex, b->v[i].hex) == 0 && a->v[i].unsure == b->v[i].unsure && a->v[i].spare == b->v[i].spare) continue;
         n++;
         *which = b->v[i].path;
     }
@@ -533,6 +546,217 @@ static void refused(Test *t, const Project *p, const char *part, const char *wha
     check(t, !got && why && strstr(why, part), why ? why : "it was accepted", "refused: %s", what);
     build_inputs_free(&in);
     free(why);
+}
+
+/* Files whose change time alone is newer than the build. */
+static void build_change_times(Test *t)
+{
+    static const char NOTHING_KNOWN[] = "U a header/part.h, U conf.txt, I main.c, I part.c, I value.txt";
+    static const char OTHER_PART[] = "#include \"part.h\"\nint part(void) { return PART + 1; }\n";
+    Project p = project(t, "links", "", "", "");
+    char *header = np_join(p.dir, "a header\\part.h"), *link = np_join(p.dir, "link.h"), *conf = np_join(p.dir, "conf.txt");
+    char *part = np_join(p.dir, "part.c"), *kept = np_join(p.dir, "kept.c"), *copy = np_join(p.dir, "copy.c"), *facts = np_join(p.build, "build_inputs_runs.txt");
+    wchar_t *wheader = wide(header), *wlink = wide(link), *wconf = wide(conf), *wpart = wide(part), *wkept = wide(kept),
+            *wcopy = wide(copy);
+    NpBytes whole = {0};
+    char *why, *err = NULL;
+
+    /* a change seen by the first list, and then hidden: CopyFile gives the copy both old times */
+    put(&p, "copy.c", OTHER_PART);
+    why = build_it(&p, NULL, NULL);
+    put(&p, "part.c", "int part(void);\nint part(void) { return 7; }\n");
+    expect_list(t, &p, why, "I a header/part.h, I conf.txt, I main.c, U part.c, I value.txt", "a source saved before the first list: unsure");
+    CopyFileW(wcopy, wpart, FALSE);
+    expect_list(t, &p, NULL, "I a header/part.h, I conf.txt, I main.c, U part.c, I value.txt",
+                "then an older source copied over it, with every old time: still unsure");
+    put(&p, "part.c", PART_C);
+    expect_marks(t, &p, NULL, NULL, ALL_SURE, "saved and built before the hard links: sure");
+    Sleep(TICK);
+    if (!CreateHardLinkW(wlink, wheader, NULL)) check(t, false, NULL, "a hard link can be made");
+    expect_marks(t, &p, NULL, NULL, ALL_SURE, "a hard link to a header, made after the build: sure after the next build");
+    Sleep(TICK);
+    DeleteFileW(wlink);
+    put(&p, "part.c", OTHER_PART);
+    expect_marks(t, &p, NULL, NULL, ALL_SURE, "the link removed and a source that reads the header edited: sure after the build");
+    Sleep(TICK);
+    SetFileAttributesW(wconf, FILE_ATTRIBUTE_NOT_CONTENT_INDEXED);
+    expect_marks(t, &p, NULL, NULL, ALL_SURE, "another attribute on a file that the configure read: sure");
+
+    /* the facts of the builds before, damaged, gone and back */
+    Sleep(TICK);
+    if (!CreateHardLinkW(wlink, wheader, NULL)) check(t, false, NULL, "a second hard link can be made");
+    np_read_bytes(facts, &whole, &err);
+    check(t, whole.n > 200, err, "the build folder keeps what each command read");
+    if (whole.n > 200) {
+        whole.b[whole.n / 2] ^= 1;
+        write_file(facts, whole.b, whole.n);
+        whole.b[whole.n / 2] ^= 1;
+        expect_list(t, &p, NULL, NOTHING_KNOWN, "a hard link, and what the builds before read is damaged: unsure");
+        remove_file(facts);
+        expect_list(t, &p, NULL, NOTHING_KNOWN, "a hard link, and what the builds before read is gone: unsure");
+        write_file(facts, whole.b, whole.n);
+        expect_list(t, &p, NULL, ALL_SURE, "a hard link, and it is back: sure");
+    }
+
+    /* the list before had this content, but the compile has run again since and read another */
+    CopyFileW(wpart, wkept, FALSE);
+    CopyFileW(wpart, wcopy, FALSE);
+    put(&p, "part.c", PART_C);
+    why = build_target(&p, "part.o", NULL, NULL);
+    Sleep(TICK);
+    if (!MoveFileExW(wkept, wpart, MOVEFILE_REPLACE_EXISTING) && !why) why = util_xstrdup("the old source cannot be put back");
+    if (why) check(t, false, why, "an old source can be put back");
+    free(why);
+    expect_marks(t, &p, NULL, NULL, "I a header/part.h, I conf.txt, I main.c, U part.c, I value.txt",
+                 "a source edited, compiled alone, and put back with its old time: unsure, though the list before had this content");
+    put(&p, "part.c", PART_C);
+    expect_marks(t, &p, NULL, NULL, ALL_SURE, "saved and built: sure");
+    CopyFileW(wcopy, wpart, FALSE);
+    expect_marks(t, &p, NULL, NULL, "I a header/part.h, I conf.txt, I main.c, U part.c, I value.txt",
+                 "an older source copied over it, with every old time: unsure, as the compile is known to have read another");
+    put(&p, "part.c", PART_C);
+    expect_marks(t, &p, NULL, NULL, ALL_SURE, "saved and built again: sure");
+
+    np_bytes_free(&whole);
+    free(err);
+    free(wheader);
+    free(wlink);
+    free(wconf);
+    free(wpart);
+    free(wkept);
+    free(wcopy);
+    free(header);
+    free(link);
+    free(conf);
+    free(part);
+    free(kept);
+    free(copy);
+    free(facts);
+    project_free(&p);
+}
+
+/* The manifest of a program with a library: prog.exe of tool.c, and of "used.h", used.c, "spare.h" and spare.c in libx.a.
+ * link: options of the link; cc: of every compile; ar: what stands in the place of "ar qc"; more: further objects of the
+ * library and their build lines. */
+static void put_library_manifest(const Project *p, const char *link, const char *cc, const char *ar, const char *objects,
+                                 const char *more)
+{
+    char *text = np_fmt("rule cc\n  command = gcc %s -MD -MF $out.d -c $in -o $out\n  depfile = $out.d\n  deps = gcc\n"
+                        "rule ar\n  command = cmd /c \"(if exist $out del $out) & %s $out $in\"\n"
+                        "rule link\n  command = gcc $in -o $out %s\n"
+                        "build tool.o: cc ../tool.c\nbuild used.o: cc ../used.c\nbuild spare.o: cc ../spare.c\n%s"
+                        "build libx.a: ar spare.o used.o %s\n"
+                        "build prog.exe: link tool.o libx.a || libx.a\n",
+                        cc, ar, link, more, objects);
+    char *path = np_join(p->build, "build.ninja");
+    if (!write_file(path, text, strlen(text))) util_die("the small build cannot be written");
+    free(path);
+    free(text);
+}
+
+/* A program that takes some members of a library. */
+static void build_library(Test *t)
+{
+    static const char MAP[] = "-Wl,-Map=prog.map";
+    static const char LISTED[] = "N spare.c, N spare.h, I tool.c, I used.c, I used.h";
+    static const char ALL[] = "I spare.c, I spare.h, I tool.c, I used.c, I used.h";
+    static const char SPARE_C[] = "#include \"spare.h\"\nint spare(void) { return SPARE; }\n";
+    static const struct {
+        const char *link, *cc, *ar, *what;
+    } WHOLE[] = {
+        {"", "", "ar qc", "a link that writes no map"},
+        {"-Wl,-Map=prog.map -Wl,--whole-archive -Wl,--no-whole-archive", "", "ar qc", "a link of whole libraries"},
+        {"-Wl,-Map=prog.map -flto", "-flto", "ar qc", "link-time optimisation"},
+        {"-Wl,-Map=prog.map", "-flto", "ar qc", "objects made for link-time optimisation"},
+        {"-Wl,-Map=prog.map", "", "ar qcT", "a thin library"},
+    };
+    Project p = {np_join(t->tmp, "library"), NULL};
+    BuildInputs first = {0}, again = {0};
+    const char *which = "";
+    char *why = NULL, *err = NULL, *map, *more;
+    NpBytes whole = {0};
+    bool ok;
+    p.build = np_join(p.dir, "build");
+    more = np_join(p.dir, "more");
+    ok = make_dir(p.dir) && make_dir(p.build) && make_dir(more);
+    free(more);
+    ok = ok && put(&p, "tool.c", "int used(void);\nint main(void) { return used(); }\n") &&
+         put(&p, "used.c", "#include \"used.h\"\nint used(void) { return USED; }\n") && put(&p, "used.h", "#define USED 1\n") &&
+         put(&p, "spare.c", SPARE_C) && put(&p, "spare.h", "#define SPARE 1\n") &&
+         put(&p, "third.c", "int third(void);\nint third(void) { return 3; }\n") &&
+         put(&p, "more\\used.c", "int more(void);\nint more(void) { return 4; }\n");
+    if (!ok) util_die("the small build cannot be written");
+    put_library_manifest(&p, MAP, "", "ar qc", "", "");
+
+    expect_marks(t, &p, NULL, NULL, LISTED, "of a library the members that were linked are listed, and the others apart");
+    ok = list_it(&p, &first, &why);
+    free(why);
+    put(&p, "spare.c", "#include \"spare.h\"\nint spare(void) { return SPARE + 1; }\n");
+    expect_list(t, &p, NULL, "U spare.c, N spare.h, I tool.c, I used.c, I used.h",
+                "a member that was not linked, edited and not built: unsure, as the next link may take it");
+    why = build_it(&p, NULL, NULL);
+    ok = ok && !why && list_it(&p, &again, &why);
+    check(t, ok && differences(&first, &again, &which) == 1 && strcmp(which, "spare.c") == 0 && again.v[0].spare &&
+                 strcmp(first.options, again.options) == 0,
+          why ? why : which, "built: every line of what the program holds is as it was");
+    build_inputs_free(&again);
+    free(why);
+    put(&p, "spare.c", SPARE_C);
+    put(&p, "used.c", "#include \"used.h\"\nint used(void) { return USED + 1; }\n");
+    why = build_it(&p, NULL, NULL);
+    ok = !why && list_it(&p, &again, &why);
+    check(t, ok && differences(&first, &again, &which) == 1 && strcmp(which, "used.c") == 0 && !again.v[3].spare, why ? why : which,
+          "an edit of a member that was linked changes its line");
+    build_inputs_free(&again);
+    free(why);
+    put(&p, "spare.c", "#include \"spare.h\"\nint used(void);\nint used(void) { return SPARE; }\n");
+    expect_marks(t, &p, NULL, NULL, "I spare.c, I spare.h, I tool.c, N used.c, N used.h",
+                 "an edit of one member alone that makes the linker take it in another's place: the lists follow");
+    put(&p, "spare.c", SPARE_C);
+    put_library_manifest(&p, MAP, "", "ar qc", "third.o", "build third.o: cc ../third.c\n");
+    expect_marks(t, &p, NULL, NULL, "N spare.c, N spare.h, N third.c, I tool.c, I used.c, I used.h",
+                 "a file added to the library is named");
+    put_library_manifest(&p, MAP, "", "ar qc", "", "");
+    expect_marks(t, &p, NULL, NULL, LISTED, "a file taken out of the library is not");
+
+    /* a map that cannot be relied on */
+    map = np_join(p.build, "prog.map");
+    np_read_bytes(map, &whole, &err);
+    check(t, whole.n > 1000, err, "the link wrote its map");
+    if (whole.n > 1000) {
+        static const FILETIME OLD = {0, 30000000};
+        wchar_t *w = wide(map);
+        HANDLE h;
+        write_file(map, whole.b, whole.n);
+        expect_list(t, &p, NULL, LISTED, "the map written again right after the link: the members");
+        h = CreateFileW(w, FILE_WRITE_ATTRIBUTES, 0, NULL, OPEN_EXISTING, 0, NULL);
+        SetFileTime(h, NULL, NULL, &OLD);
+        CloseHandle(h);
+        expect_list(t, &p, NULL, ALL, "a map older than the program: the whole library");
+        write_file(map, whole.b, whole.n / 2);
+        expect_list(t, &p, NULL, ALL, "a map that is cut off: the whole library");
+        whole.b[0] ^= 1;
+        write_file(map, whole.b, whole.n);
+        expect_list(t, &p, NULL, ALL, "a map that begins otherwise: the whole library");
+        remove_file(map);
+        expect_list(t, &p, NULL, ALL, "no map: the whole library");
+        free(w);
+    }
+    for (size_t i = 0; i < N(WHOLE); i++) {
+        char *what = np_fmt("%s: the whole library", WHOLE[i].what);
+        put_library_manifest(&p, WHOLE[i].link, WHOLE[i].cc, WHOLE[i].ar, "", "");
+        expect_marks(t, &p, NULL, NULL, ALL, what);
+        free(what);
+    }
+    put_library_manifest(&p, MAP, "", "ar qc", "more/used.o", "build more/used.o: cc ../more/used.c\n");
+    expect_marks(t, &p, NULL, NULL, "I more/used.c, I spare.c, I spare.h, I tool.c, I used.c, I used.h",
+                 "two members of one name: the whole library");
+
+    np_bytes_free(&whole);
+    free(err);
+    free(map);
+    build_inputs_free(&first);
+    project_free(&p);
 }
 
 static void section_build(Test *t)
@@ -723,6 +947,8 @@ static void section_build(Test *t)
         put(&b, "build\\main.o", "x");
         refused(t, &b, "another build", "a record of another build of the object");
     }
+    build_change_times(t);
+    build_library(t);
     build_inputs_free(&first);
     build_inputs_free(&other);
     project_free(&a);
@@ -956,6 +1182,7 @@ static const char *const WORLD[][2] = {
     {"src/pls05_01.c", "void pls05_01_set( void )\n{\n}\n"},
     {"src/pls06_01.c", "void pls06_01_set( void )\n{\n}\n"},
     {"tools/toy.c", "int toy(void) { return 1; }\n"},
+    {"tools/c/lib/spare.c", "int spare(void) { return 1; }\n"},
     {"tests/in_x.txt", "x\n"},
     {"tests/in_y.txt", "y\n"},
     {"tests/in_bad.txt", "bad\n"},
@@ -1014,14 +1241,14 @@ static bool install(const World *w, const char *root, const char *unsure)
     static const char *const SOURCES[] = {"include/pl05_def.h", "include/pl06_def.h", "include/pl27_def.h", "src/fresh.c",
                                          "src/game.c", "src/pls05_01.c", "src/pls06_01.c"};
     static const char EXE[] = "the game", DLL[] = "the patch", TOY[] = "the tool";
-    BuildInput v[N(SOURCES)], x[2], toy, toy_exe;
+    BuildInput v[N(SOURCES)], x[2], toy[2], toy_exe; /* the toy was linked without a member of its library */
     BuildInputs in = {.v = v, .n = N(SOURCES), .programs = x, .nprograms = 2, .patch_id = "p-1"};
-    BuildInputs tool = {.v = &toy, .n = 1, .programs = &toy_exe, .nprograms = 1};
+    BuildInputs tool = {.v = toy, .n = 2, .programs = &toy_exe, .nprograms = 1};
     char *path;
     bool ok = true;
     memset(v, 0, sizeof v);
     memset(x, 0, sizeof x);
-    memset(&toy, 0, sizeof toy);
+    memset(toy, 0, sizeof toy);
     memset(&toy_exe, 0, sizeof toy_exe);
     for (size_t i = 0; i < N(SOURCES); i++) {
         v[i].path = (char *)(uintptr_t)SOURCES[i];
@@ -1032,16 +1259,20 @@ static bool install(const World *w, const char *root, const char *unsure)
     }
     x[0].path = (char *)(uintptr_t)"dc_game.dll";
     x[1].path = (char *)(uintptr_t)"mvc2dc.exe";
-    toy.path = (char *)(uintptr_t)"tools/toy.c";
+    toy[0].path = (char *)(uintptr_t)"tools/c/lib/spare.c";
+    toy[0].spare = true;
+    toy[1].path = (char *)(uintptr_t)"tools/toy.c";
     toy_exe.path = (char *)(uintptr_t)"toy.exe";
     sha256_hex_of(DLL, strlen(DLL), x[0].hex);
     sha256_hex_of(EXE, strlen(EXE), x[1].hex);
     sha256_hex_of(TOY, strlen(TOY), toy_exe.hex);
     sha256_hex_of("options", 7, in.options);
     sha256_hex_of("options", 7, tool.options);
-    path = np_join(root, "tools/toy.c");
-    ok &= code_hash_file(path, CODE_HASH_CODE, toy.hex);
-    free(path);
+    for (size_t i = 0; i < N(toy); i++) {
+        path = np_join(root, toy[i].path);
+        ok &= code_hash_file(path, CODE_HASH_CODE, toy[i].hex);
+        free(path);
+    }
     ok &= put_text(root, "ports/build-dist/mvc2dc.exe", EXE) && put_text(root, "ports/build-dist/patches/p-1/dc_game.dll", DLL) &&
           put_text(root, "ports/build-dist/SDL3.dll", "SDL") && put_text(root, "ports/build-dist/disc/1ST_READ.BIN", "disc") &&
           put_text(root, "tools/c/build/toy.exe", TOY) && put_text(root, "tools/c/build/build_inputs/none", "");
@@ -1442,6 +1673,17 @@ static void section_stand(Test *t)
            "the built tools do not have your change to tools/toy.c|cmake --build tools/c/build", "tool", 1);
     ok &= install(&w, w.root, NULL);
     expect(&w, "built again: it runs", "run tool", 0, "PASS tool", "tool", 2);
+    put_text(w.root, "tools/c/lib/spare.c", "int spare(void) { return 2; }\n");
+    expect(&w, "a library file that the tool was linked without, edited: refused, as the next link may take it", "run tool", 3,
+           "the built tools do not have your change to tools/c/lib/spare.c|cmake --build tools/c/build", "tool", 2);
+    ok &= install(&w, w.root, NULL);
+    expect(&w, "built, and linked without it again: the result stands", "run tool", 0, "STANDS", "tool", 2);
+    put_text(w.root, "tools/c/lib/another.c", "int another;\n");
+    expect(&w, "a new library file that the build does not know: refused", "run tool", 3,
+           "the built tools do not have your change to tools/c/lib/another.c", "tool", 2);
+    s = np_join(w.root, "tools\\c\\lib\\another.c");
+    remove_file(s);
+    free(s);
     put_text(w.root, "tools/c/build/toy.exe", "another tool");
     expect(&w, "the built tool is another one: refused", "run tool", 3,
            "the built program is not the one its list describes", "tool", 2);

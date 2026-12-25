@@ -11,7 +11,7 @@ Paths in this page are relative to `tools/c`.
 | `game:char/XX` | The files of character `XX` and of those it uses ([char_reach](char_reach.md)), and its installed `PLXX_DAT.BIN` |
 | `game:all` | `game:char` for every character |
 | `game:team` | `game:char` for everybody in the part's `team` line |
-| `tool:NAME` | The sources of a program of `tools/c`, its compiler and options |
+| `tool:NAME` | The sources that a program of `tools/c` was linked from, its compiler and options |
 | `dist:PATH` | Installed files below `ports/build-dist`, byte for byte; `absent` when there is none |
 | `file:PATH` | Files of the tree, byte for byte: those git tracks and those it does not ignore. A path without a file is an error |
 
@@ -28,6 +28,8 @@ Paths in this page are relative to `tools/c`.
 
 - there is no list, or it is not whole;
 - a source differs from the list, or changed during the build;
+- a file of a library that the tool was linked without (an `N` line) differs from the list, or the library's folder (`tools/c/lib`, `tools/c/editor`) has a new source: the next link may take it, and only a build can tell.
+  Such a file is no input, so the result stands when the build leaves it out again;
 - `src/`, `src/dc/` or `include/` has a file that the build does not know;
 - an installed or built program is not the one its list names;
 - an installed movelist or palette section differs from its source, or a painting is older than what it is packed from;

@@ -11,8 +11,9 @@
  *   P <patch id>        the port only
  *   X <hash> <name>     one line per finished program, sorted by name
  *   I <hash> <path>     one line per file, sorted by path; U instead of I for an unsure one, whose hash is 64 zeros
- *                       when the file could not be read
- *   E <count>           how many I and U lines there are
+ *                       when the file could not be read; N for one that was read only for members of a static library that
+ *                       the linker left out: the program holds nothing of it, but an edit could make the next link take it
+ *   E <count>           how many I, N and U lines there are
  *
  * It is also compiled into the host tools of the port build (host/CMakeLists.txt). Windows only. */
 #ifndef MVC2TOOLS_BUILD_INPUTS_H
@@ -25,6 +26,7 @@ typedef struct {
     char *path; /* relative to the repository, with '/'; for a program its file name */
     char hex[65];
     bool unsure; /* it may have changed after the build read it */
+    bool spare;  /* N: not in the program; never together with unsure */
 } BuildInput;
 
 typedef struct {
@@ -42,9 +44,12 @@ typedef struct BuildGraph BuildGraph;
 BuildGraph *build_graph_open(const char *root, const char *build_dir, char **err);
 /* outputs are file names as the build knows them (relative to the build folder, or absolute). */
 bool build_graph_collect(BuildGraph *g, const char *const *outputs, size_t noutputs, BuildInputs *out, char **err);
+/* Keeps in the build folder which run of which command is known to have read which content, for the lists of later
+ * builds; to be called when every list was made. Without it a file may be unsure for longer, never sure by mistake. */
+bool build_graph_save(const BuildGraph *g);
 void build_graph_close(BuildGraph *g);
 
-/* The three calls above for one program. */
+/* The four calls above for one program. */
 bool build_inputs_collect(const char *root, const char *build_dir, const char *output, BuildInputs *out, char **err);
 /* Writes the file, through a temporary one, only when its text changes. */
 bool build_inputs_write(const char *path, const BuildInputs *in);

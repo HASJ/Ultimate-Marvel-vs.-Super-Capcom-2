@@ -143,6 +143,8 @@ int main(void)
         }
         sb_free(&path);
     }
+    if (!failed && !build_graph_save(g))
+        fprintf(stderr, "gen_build_inputs: what this build read cannot be kept in %s\n", build); /* the lists are right */
     build_graph_close(g);
     free(err);
     for (int i = 0; i < argc; i++) free(argv[i]);
