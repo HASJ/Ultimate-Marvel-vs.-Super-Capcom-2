@@ -288,9 +288,9 @@ void game_run_result_free(GameRunResult *r)
     memset(r, 0, sizeof *r);
 }
 
-/* About one in forty has some: a thread that logs while the game puts its own state
- * back for a restart (ports/port/sys/restart.c) finds no open log and opens it again, which empties what was written so
- * far; the next line goes to its old place, after a gap. */
+/* Without NULs: about one log in forty of a build before the end of 2026-12-25 has some. A thread that logged while the
+ * game put its own state back for a restart (ports/port/sys/restart.c) found no open log and opened it again, which
+ * emptied what was written so far; the next line went to its old place, after a gap. */
 char *game_run_log(const char *folder)
 {
     char *path = test_files_join(folder, GAME_RUN_LOG);

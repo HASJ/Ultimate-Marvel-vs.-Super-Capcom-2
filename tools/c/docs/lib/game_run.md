@@ -23,5 +23,6 @@ Paths in this page are relative to `tools/c`.
 - It starts minimized without focus, at Below Normal, in a job that ends with the caller.
 - A run is stopped by the processor time it used (`cpu_limit_ms`), after 60 s without any, or by the clock (`wall_limit_ms`), which is only the last safety net ([proc](proc.md)).
 - The patch that `mvc2.log` names must be the one in `build_inputs.txt`; else the run counts as not run.
-- Now and then the log begins with a gap of NULs: a thread logs while the game's restart has put the log's handle away (`ports/port/sys/restart.c`), and that opens the file again.
-  The gap is left out.
+- The log of a build before the end of 2026-12-25 now and then begins with a gap of NULs and lacks its first lines: a thread logged while the game's restart had cleared the log's handle, and that opened the file again.
+  The handle now outlives a restart (`ports/port/sys/restart.c`).
+  A gap is still left out.
