@@ -33,6 +33,8 @@ static Uint8 rbeat_air_ck( const PLAYER_WORK *pl_w );
    pl_stop_now until the next normal starts, so without the drop a used one is refused on every frame and blocks the
    cancel the player wanted. 0 turns it off: the first used press refuses the cancel, as before. */
 #define RBEAT_DROP_USED		1
+#define RB_STEP		0x80	/* in rb_no: the normal under way is a chain step (chain_step) */
+#define FULL_HITS	3		/* the hits at 100% after a chain is left (pl_chain_leave_ck) */
 #ifdef HOST_PORT
 static void rbeat_refuse_log( const PLAYER_WORK *pl_w, const char *why, Uint16 keys );
 #endif
@@ -207,7 +209,7 @@ Uint8 pl_nml_atck_ck( PLAYER_WORK *pl_w )
 		   (Zangief's j.8MP) keeps its chain table, so no ground normal follows it */
 		air_src = pl_w->atck_type == 1 || pl_w->atck_type == 2 ;	/* the normal under way is a jump attack */
 		if( !rule_src && ( air_src ? pl_w->pl_stance == STANCE_AIR : ( pl_w->pl_stance != STANCE_AIR || rb_air ) ) ) rb_pct = pl_rbeat_pct( pl_w ) ;
-		if( rb_pct ) rb_from = pl_w->rb_no ;	/* as the normal started: Guile's back LK and HK rewrite nml_no */
+		if( rb_pct ) rb_from = pl_w->rb_no & ~RB_STEP ;	/* as the normal started: Guile's back LK and HK rewrite nml_no */
 		chain = pl_chain_on( pl_w ) ? pl_w->chain_tbl : 0 ;	/* chain_off_rules (pl_com.c): a character with its chains off never uses chain_tbl */
 		if( !rule_src && !rb_pct && !chain ) return 0 ;
 		/* a command normal in a reverse-beat string ignores its no-cancel frames (rb_cmd); it still needs a hit or a block */
@@ -288,7 +290,7 @@ Uint8 pl_nml_atck_ck( PLAYER_WORK *pl_w )
 	if( pl_w->pl_stance != STANCE_AIR || pl_w->pl_stance == STANCE_AIR && pl_w->sjump_flag ) pl_dir_set( pl_w ) ;
 	pl_w->nml_chained = pl_w->act_st == N_NML_ATCK ; nml_atck_set( pl_w ) ;	/* nml_chained: the act before this normal is a normal, so it is a chain (or a rule's cancel) */
 	if( no <= 2 ) nml_used_set( pl_w, id ) ;	/* a chain step (chain_step) has no id */
-	pl_w->rb_no = ( Uint8 )( no <= 2 ? no : pl_w->atck_level ? 2 : 0 ) ;	/* a chain step is as strong as its button */
+	pl_w->rb_no = ( Uint8 )( no <= 2 ? no : RB_STEP | ( pl_w->atck_level ? 2 : 0 ) ) ;	/* a chain step is as strong as its button */
 	pl_w->rb_cmd = 0 ;
 	if( no <= 2 && pl_rbeat_pct( pl_w ) ){
 		/* a listed input that gave the character's own move, not the plain normal (Hayato's 4HP after a light gives 5HP);
@@ -325,6 +327,33 @@ static Sint8 chain_step( const Sint8 *chain, Uint16 sw, Uint16 *bit )
 	if( sw & KEY_LK && chain[2] > 2 ){ *bit = KEY_LK ; return chain[2] ; }
 	if( sw & KEY_LP && chain[0] > 2 ){ *bit = KEY_LP ; return chain[0] ; }
 	return -1 ;
+}
+
+/****************************************************************/
+/*			pl_w starts the act (act_st_set; a normal's nml_no	*/
+/*			is already the new one). Out of a chain step		*/
+/*			(chain_step) into any attack but the next step, the	*/
+/*			next FULL_HITS hits of his in the combo do 100%		*/
+/*			(pl_full_hit_ck), once a combo						*/
+/****************************************************************/
+void pl_chain_leave_ck( PLAYER_WORK *pl_w, Uint8 act )
+{
+	PLAYER_WORK *em = pl_w->target_w ;
+
+	if( pl_w->old_act_st != N_NML_ATCK || !( pl_w->rb_no & RB_STEP ) ) return ;
+	if( act == N_NML_ATCK ? pl_w->nml_no > 2 : act != N_SPECIAL && act != N_SUPER && act != N_CMD_ATCK ) return ;
+	if( em && em->dm_hit_cnt && !em->full_hits ) em->full_hits = pl_w->work_no << 4 | ( FULL_HITS + 1 ) ;
+}
+
+/****************************************************************/
+/*			Whether at_w's next hit on dm_w is one of those:	*/
+/*			dm_calc (pl_dmg.c) then leaves out the combo's		*/
+/*			scaling and the reverse beat's penalty, and counts	*/
+/*			it. At 1 they are used up until the combo ends		*/
+/****************************************************************/
+int pl_full_hit_ck( const PLAYER_WORK *dm_w, const PLAYER_WORK *at_w )
+{
+	return ( dm_w->full_hits & 0x0f ) > 1 && dm_w->full_hits >> 4 == at_w->work_no ;
 }
 
 /* The strength a press that is no chain step (chain_step) gives in a reverse-beat string, -1 if that normal is used.

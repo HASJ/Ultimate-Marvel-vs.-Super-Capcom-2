@@ -41,7 +41,7 @@
    - hop_stop_cnt, hop_active: cleared at move starts, throws and hits (behaviour, not a reset, pinned by
      tools/c/tests/test_char_props.c); also cleared at fighter init by the memset above.
    - nml_used, rb_cmd: pl_mod_move_start, when the string of normals ends (act_st_set).
-   - rb_pen: pl_mod_combo_reset (combo_reset), on the fighter whose combo ends.
+   - rb_pen, full_hits (0x581): pl_mod_combo_reset (combo_reset), on the fighter whose combo ends.
    - rb_no: set by pl_nml_atck_ck before it is read; no reset.
    - dash_slide, dash_slide_spd: cleared in pl_act_set for any act but crouch, crouching, stand-up and dash, before
      act_jmp[act] (inline: it must run there); dash_slide_acc is read only while dash_slide_spd is not 0.

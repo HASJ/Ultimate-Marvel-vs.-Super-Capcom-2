@@ -632,6 +632,12 @@ HK, HP, LK, LP order that gives a step gives it. A step is no reverse beat, so i
 a light; a cancel out of it compares with its button's strength. It sets no bit in `nml_used`, whose ids stop at level 2,
 and cannot repeat in a string: its start is a command normal, used once a string, and the tables never lead back.
 
+**Leaving a chain.** A step puts `RB_STEP` (0x80) into `rb_no`. When the next act is an attack other than the next step (a
+normal of level 0 to 2, a special, a hyper, the down-forward attack), `pl_chain_leave_ck` (`src/pl_act.c`, called by
+`pl_mod_move_start`) sets `full_hits` (`PLAYER_WORK` 0x581) on the fighter in the combo: who left, and three hits.
+`dm_calc` then leaves the combo's scaling and `rb_pen` out of that fighter's next three hits (`pl_full_hit_ck`). It
+happens once a combo; `combo_reset` clears it with `rb_pen`. PDS is not touched.
+
 After the normal starts, `rbeat_mark` marks a plain normal used in every stick class (the three ground ones, or all
 five in the air), so forward or back does not make `5LP` a new normal, nor up or down `j.LP`, except a class in which
 the character has a command normal of its own: `rbeat_cmd_nmls[]` (`pl_rbeat_cmd_ck`, `src/pl_com.c`; its rows are in `src/rules/rbeat_cmd_nmls.h`) lists them, and
@@ -669,7 +675,7 @@ which gives the plain normal, is not one. While `rb_cmd` is set,
 the gate before the reverse-beat path asks only for `hit_flag` (hit or block), so Strider's `2HK > 3HK > 5LP` works:
 the slide carries `CG_ATCK_NG` for its whole length. Plain normals keep their `CG_ATCK_NG`. `act_st_set` clears
 `rb_cmd` with `nml_used` when the string ends. `rb_no` (0x57e) keeps the strength the normal started with (a chain step's
-is its button's, 0 or 2), which the reverse-beat path compares instead of `nml_no`, since Guile's `4LK` and `4HK`
+is its button's, 0 or 2, with `RB_STEP`), which the reverse-beat path compares instead of `nml_no`, since Guile's `4LK` and `4HK`
 rewrite `nml_no` (0x61, 0x60).
 
 A ground command normal that has left the ground may be cancelled into an air normal. `rbeat_air_ck` is 1 while the
@@ -1208,15 +1214,16 @@ counts. In the air the guard takes the air knock-back and `Char_Air_Guard` 2
 1. The row's `damage`. If the computer threw it, a rate of 75% is applied, and the computer takes 75% too. The rate
    tables have a row for each level of play, up to 125%, but they are read by `vs_sys_w->cpu_level`, which nothing sets,
    so it is always their first row.
-2. Combo scaling, from `dm_hit_rate_tbl`. The first four hits of a combo do full damage, then it steps down, to a half
-   by the ninth hit and to almost nothing by the seventeenth. Hyper combos use kinder rows.
+2. Combo scaling, from `dm_hit_rate_tbl`. The first three hits of a combo do full damage, then it steps down, to a half
+   by the eighth hit and to almost nothing by the sixteenth. Hyper combos use kinder rows.
 3. The defender's rate (`def_rate_tbl`). This is where characters differ: Ryu takes 32/32, Zangief 28/32, Morrigan
    38/32.
 4. A rate for low vital: at a quarter of the bar or less (50 points, the original's 36) the fighter takes three quarters, at 26 or fewer (the original's 19) five eighths.
 5. The operator's DAMAGE LEVEL setting (`damage_level`: 16, 32, 48 or 64 over 32), and any power-ups running on either
    side (`atck_pow`, `def_pow`).
 6. The mod's reverse-beat penalty: `rb_pen` percent of the result while the victim's combo has had a reverse beat
-   (see Reverse beat, under Deciding what to do).
+   (see Reverse beat, under Deciding what to do). It and the scaling of item 2 are left out of the three hits after a chain
+   is left (`full_hits`).
 7. The mod's PDS: a repeat of a flagged move in the combo deals 80% of its last use (see PDS, below).
 
 On the move after a wall splat (the mod; see the wall splat, under The reaction) layers 2, 6 and 7 are replaced by one
