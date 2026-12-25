@@ -31,6 +31,7 @@
 #define	pl27_at_shouryuu_3		57		/* Shouryuuken HP (0x39): on the ground the third hit, in the air the second and the third */
 #define	pl27_at_reppa			0x49	/* Shouryuu Reppa hyper */
 #define	pl27_at_shinryuu		0x4c	/* Shinryuuken hyper, start (later hits come from the animation's cg_flag1) */
+#define	pl27_at_shinryuu_rise	0x4d	/* Shinryuuken's later hits, on the way up */
 #define	pl27_at_shinryuu_top	0x4e	/* Shinryuuken hit high in the air, the finish */
 #define	pl27_at_jshouryuu		0x50	/* Shouryuuken in the air */
 #define	pl27_at_t_kick			0x51	/* Partner's wall-leap kick (t_kick) */

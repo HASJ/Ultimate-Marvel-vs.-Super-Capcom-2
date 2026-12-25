@@ -34,5 +34,7 @@ RES	27	sp_zenpou:LP	OK	-	-	-	25	-	-	non_attack
 STAMP	umvsc2-20000529-ba351293	73484850b4797577	273d3eaa0618babb
 RES	27	sp_zenpou:HP	OK	-	-	-	27	-	-	non_attack		
 RES	27	sp_reppa:*	OK	6	62	38	1	KD	-54	far_clock,keep_rec	KD	OTG
-RES	27	sp_shinryuu:*	OK	10	51	51	57	KD	-78		KD	OTG
-RES	27	sp_shippu:*	OK	28	126	43	35	KD	-24	far_clock,keep_rec	KD	-
+STAMP	umvsc2-20000529-f11c930f	1490b99213d8929a	e1a3fe1a9fba9939
+RES	27	sp_shinryuu:*	OK	10	51	51	57	HKD	-78		HKD	DM1
+STAMP	umvsc2-20000529-f11c930f	1490b99213d8929a	f9402ebc1420e0a6
+RES	27	sp_shippu:*	OK	14	126	43	35	KD	-24	far_clock,keep_rec	KD	-

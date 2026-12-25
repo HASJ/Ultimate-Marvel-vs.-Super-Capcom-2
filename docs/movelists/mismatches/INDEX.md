@@ -1,6 +1,6 @@
 # Computed versus measured mismatches
 
-674 move(s) where the in-game measurement differs from the computed frame data.
+675 move(s) where the in-game measurement differs from the computed frame data.
 
 | Character | Moves |
 |-----------|------:|
@@ -43,7 +43,7 @@
 | [Cammy (24)](char_24.md) | 11 |
 | [Dhalsim (25)](char_25.md) | 15 |
 | [M. Bison (26)](char_26.md) | 14 |
-| [Ken (27)](char_27.md) | 10 |
+| [Ken (27)](char_27.md) | 11 |
 | [Gambit (28)](char_28.md) | 11 |
 | [Juggernaut (29)](char_29.md) | 8 |
 | [Storm (2a)](char_2a.md) | 12 |

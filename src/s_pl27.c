@@ -2214,9 +2214,47 @@ static void shinryuu_hit( PLAYER_WORK *pl_w )
 		} else {
 			pl_w->atck_no = pl_w->cg_flag1 ;
 			HIT_RESET( pl_w ) ;
-			pl_w->atck_attr = ATR_BACK_POS ;
+			pl_w->atck_attr = ATR_BACK_POS | ATR_DOWN_LIFT ;	/* an opponent lying down is lifted into the flame */
 		}
 		pl_w->cg_flag1 = 0 ;
+	}
+}
+
+/*==============================================================*/
+/*			The flame draws who it has hit, not who guarded,	*/
+/*			to its axis and carries him up with Ken until the	*/
+/*			finishing hit (pl27_at_shinryuu_top) lets go		*/
+/*==============================================================*/
+#define	SHINRYUU_DRAW_X		DOT_X( 12.0f )	/* the most he moves in a frame, sideways */
+#define	SHINRYUU_DRAW_Y		DOT_Y( 26.0f )	/* and up or down: faster than Ken rises */
+#define	SHINRYUU_AHEAD		DOT_X( 10.0f )	/* where he is held: ahead of Ken */
+#define	SHINRYUU_ABOVE		DOT_Y( 20.0f )	/* and above his feet */
+
+static Float shinryuu_step( Float now, Float to, Float max )
+{
+	if( to > now + max ) return now + max ;
+	if( to < now - max ) return now - max ;
+	return to ;
+}
+
+static void shinryuu_draw( PLAYER_WORK *pl_w )
+{
+	PLAYER_WORK *em ;
+	Uint8 no ;
+	int i ;
+
+	if( pl_w->hit_flag ) pl_w->timer0 = 1 ;	/* this Shinryuuken has touched: an opponent still reeling from an earlier one is left alone until then */
+	if( !pl_w->timer0 ) return ;
+	for( i = 0 ; i < 3 ; i ++ ){
+		em = vs_sys_work.team_w[pl_w->pl_no ^ 1][i] ;
+		if( em->routine_1 != PL_DAMAGE || em->pl_stance != STANCE_AIR || em->chain_no || !em->vital_new ) continue ;
+		no = em->dm_atck_no & ATCK_NO_MASK ;
+		if( em->dm_at_w != pl_w || ( no != pl27_at_shinryuu && no != pl27_at_shinryuu_rise ) ) continue ;
+		em->pos.x = shinryuu_step( em->pos.x, pl_w->pos.x + ( pl_w->pl_dir ? SHINRYUU_AHEAD : -SHINRYUU_AHEAD ), SHINRYUU_DRAW_X ) ;
+		em->pos.y = shinryuu_step( em->pos.y, pl_w->pos.y + SHINRYUU_ABOVE, SHINRYUU_DRAW_Y ) ;
+		if( em->pos.y < em->ground_y ) em->pos.y = em->ground_y ;
+		em->spd.x = em->blow_spd = em->blow_acc = 0.0f ;
+		pl_w->push_ng_timer = 3 ;
 	}
 }
 
@@ -2251,6 +2289,7 @@ static void shinryuu_init( PLAYER_WORK *pl_w )
 	pl_sp_ef_set( pl_w ) ;
 	pl_w->pos.y = pl_w->ground_y ;
 	pl_w->pl_stance = STANCE_STAND ;
+	pl_w->timer0 = 0 ;
 	pl_w->atck_no = pl27_at_shinryuu ;
 	HIT_RESET( pl_w ) ;
 	pl_char_set( pl_w, Char_Super, 1 ) ;
@@ -2292,6 +2331,7 @@ static void shinryuu_start( PLAYER_WORK *pl_w )
 	pl_w->delay_timer = 2 ;
 	pl_w->hyper_bg_tm = 5 ;
 	pl_char_move( pl_w ) ;
+	shinryuu_draw( pl_w ) ;
 	shinryuu_hit( pl_w ) ;
 	if( !pl_w->cg_type ){
 		pl_w->routine_2 ++ ;
@@ -2323,6 +2363,7 @@ static void shinryuu_rise( PLAYER_WORK *pl_w )
 	}
 	if( sw_renda_ck( pl_w ) ) pl_w->cg_ctr = 1 ;
 	pl_char_move( pl_w ) ;
+	shinryuu_draw( pl_w ) ;
 	shinryuu_hit( pl_w ) ;
 }
 
