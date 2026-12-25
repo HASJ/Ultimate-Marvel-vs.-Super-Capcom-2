@@ -823,15 +823,19 @@ if(NOT PSP AND NOT NINTENDO_3DS AND NOT MVC2_MISTER)
         string(REGEX REPLACE "(..)" "0x\\1," HUD_BYTES "${HUD_HEX}")
         file(CONFIGURE OUTPUT ${GEN}/${HUD_ART}_bytes.inc CONTENT "@HUD_BYTES@" @ONLY)
     endforeach()
-    target_sources(mvc2_dc PRIVATE ${PORT}/nl/fight_hud.c ${PORT}/nl/fight_hud_meter.c ${PORT}/nl/select_draw.c)
+    target_sources(mvc2_dc PRIVATE ${PORT}/nl/fight_hud.c ${PORT}/nl/fight_hud_meter.c)
     target_include_directories(mvc2_dc PRIVATE ${PORT}/render)
     # the unpacked art, kept when the game starts again; with SDL for the thread that unpacks it
     target_sources(mvc2_sys PRIVATE ${PORT}/nl/fight_hud_art.c ${PORT}/nl/fight_hud_fire.c
                                     ${PORT}/nl/fight_hud_smoke.c ${PORT}/nl/fight_hud_aura.c)
     # it makes a picture anew in each frame that shows it: no part of the match, so its sums may be rounded any way
     set_source_files_properties(${PORT}/nl/fight_hud_aura.c PROPERTIES COMPILE_OPTIONS "-O3;-ffast-math")
-    # which select screen and theme were chosen, held when the game starts again
-    target_sources(mvc2_sys PRIVATE ${PORT}/nl/select_choice.c)
+    # which select screen and theme were chosen, and the new screens' drawing, whose layers and motion are no part of the
+    # game's state: held when the game starts again
+    target_sources(mvc2_sys PRIVATE ${PORT}/nl/select_choice.c ${PORT}/nl/select_draw.c ${PORT}/nl/select_sheet.c
+                                    ${PORT}/nl/select_ribbon.c)
+    file(GLOB SELECT_SHEETS ${GAME}/tools/select_bake/selects/*.SEL)
+    install(FILES ${SELECT_SHEETS} DESTINATION selects)
     target_include_directories(mvc2_sys PRIVATE ${GEN})
     # the paintings, with their thread and what it made: kept too, as the thread may be at work then
     target_sources(mvc2_sys PRIVATE ${PORT}/nl/nl_painting_art.c ${PORT}/nl/select_art.c)

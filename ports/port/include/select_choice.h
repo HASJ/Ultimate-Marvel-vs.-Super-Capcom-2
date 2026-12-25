@@ -14,6 +14,8 @@ enum { SELECT_SCREEN_MODES = 5, SELECT_THEME_MODES = 4 };
 void select_choice_open(void);
 /* the screen drawn, as of the last select_choice_open */
 int select_choice_screen(void);
+/* the screen that a select opened now would have */
+int select_choice_wanted(void);
 /* how a side's cursor moves in the select that opens now: the session's where it holds one, else this machine's own */
 int select_choice_layout(int side);
 /* this machine's own layout for a side, to tell the other machine: MVC2_SELECT_LAYOUT's, else the grid in a scripted,

@@ -75,6 +75,7 @@ Fonts of every file: `name` (plates), `assist` (moves), `sign` (alpha, beta, gam
 
 ## select_geom.h
 
+A file defines `SEL_GEOM_ENGINE`, `SEL_GEOM_RIBBON`, `_GLOBE`, `_SPREAD`, `_REELS` or `_PAINTINGS` before it includes the header, for the tables it uses.
 One structure a layout, one row a theme and aspect: `sel_ribbon_geom[theme][aspect]` and so on.
 Tables by character have 59 rows, by the game's number; characters 18, 19 and 1a are 0.
 Colours are `0xAARRGGBB`; a colour 0 in `cursor` stands for the player's, and an edge colour 0 means no outline.

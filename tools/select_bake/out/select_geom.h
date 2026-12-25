@@ -7,9 +7,12 @@ enum { SEL_RIBBON, SEL_GLOBE, SEL_SPREAD, SEL_REELS, SEL_LAYOUTS } ;
 enum { SEL_CHROME, SEL_PANEL, SEL_JAZZ, SEL_THEMES } ;
 enum { SEL_WIDE, SEL_TALL, SEL_ASPECTS } ;		/* 16:9 (1280 x 720 units), 4:3 (1280 x 960) */
 
+/* A file asks for the tables it uses: SEL_GEOM_ENGINE for what is not of one layout, SEL_GEOM_RIBBON, _GLOBE, _SPREAD, _REELS */
+#ifdef SEL_GEOM_ENGINE
 /* screen x = SEL_LEFT[aspect] + x * SEL_UNIT[aspect], screen y = y * SEL_UNIT[aspect] */
 static const Float SEL_UNIT[SEL_ASPECTS] = { 0.6666667f, 0.5f } ;
 static const Float SEL_LEFT[SEL_ASPECTS] = { -106.6666667f, 0.0f } ;
+#endif
 
 /* the entrances */
 enum { SEL_ON_IN, SEL_ON_CURSOR, SEL_ON_PICK, SEL_ON_JOIN, SEL_ON_FULL } ;
@@ -23,6 +26,7 @@ typedef struct {
 	Float turn, ease[4], pivot[2] ;		/* rot more for each member where rot is not 0; the curve's two points */
 	SEL_KEY key[6] ;
 } SEL_MOVE ;
+#ifdef SEL_GEOM_ENGINE
 #define SEL_MOVES 179
 static const SEL_MOVE sel_moves[SEL_MOVES] = {
 	{ 0, 0, SEL_ON_CURSOR, SEL_MV_ART, 0, 0, 170, 0, 0, 0, 0, 2, 0.0f, { 0.2f, 0.8f, 0.2f, 1.0f }, { 0.5f, 0.5f }, { { 0.0f, -34.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.2f, 1.0f, 1.0f }, { 1.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 1.0f, 1.0f, 1.0f } } },
@@ -209,6 +213,7 @@ static const SEL_MOVE sel_moves[SEL_MOVES] = {
 /* the paintings: size, the face (middle x, y, width), whether it looks to the right as drawn (side 0 has to look right, side 1 left;
    every sprite looks left as drawn) */
 typedef struct { Sint16 w, h, face[3] ; Uint8 right ; } SEL_PAINTING ;
+#ifdef SEL_GEOM_PAINTINGS
 static const SEL_PAINTING sel_paintings[59] = {
 	{ 488, 1124, { 181, 105, 300 }, 0 }, { 613, 1116, { 332, 113, 337 }, 0 }, { 639, 1118, { 260, 122, 380 }, 0 }, { 676, 1073, { 403, 124, 350 }, 0 },
 	{ 739, 1143, { 307, 213, 252 }, 0 }, { 747, 1114, { 314, 116, 331 }, 0 }, { 555, 1106, { 292, 92, 257 }, 1 }, { 629, 1140, { 260, 175, 452 }, 0 },
@@ -226,6 +231,7 @@ static const SEL_PAINTING sel_paintings[59] = {
 	{ 696, 1108, { 334, 73, 241 }, 0 }, { 589, 1123, { 188, 137, 360 }, 0 }, { 795, 1130, { 467, 83, 250 }, 0 }, { 767, 1083, { 479, 88, 266 }, 0 },
 	{ 759, 1128, { 358, 87, 257 }, 0 }, { 779, 1128, { 422, 133, 351 }, 0 }, { 661, 1015, { 395, 219, 604 }, 0 },
 } ;
+#endif
 
 /* the colour of an assist's kind, by the kind's name in the movelists; 0xff828ca5 for any other */
 static const struct { const char *name ; Uint32 colour ; } sel_assist_kinds[] = {
@@ -243,8 +249,9 @@ static const struct { const char *name ; Uint32 colour ; } sel_assist_kinds[] = 
 	{ "Launcher", 0xffe61e1e },
 	{ "Balance", 0xff828ca5 },
 } ;
+#endif
 
-/* ---- ribbon */
+/* ---- in every layout */
 typedef struct {
 	Sint16 x ;
 	Float y ;
@@ -252,7 +259,7 @@ typedef struct {
 	Sint16 max ;
 	Uint32 fill ;
 	Uint32 edge ;
-} SEL_RIBBON_GEOM_NAME ;
+} SEL_NAME_TEXT ;
 typedef struct {
 	Sint16 cell ;
 	Sint16 step ;
@@ -264,7 +271,7 @@ typedef struct {
 	Sint16 max ;
 	Uint32 fill[2] ;
 	Uint32 edge[2] ;
-} SEL_RIBBON_GEOM_ASSIST ;
+} SEL_ASSIST_TEXT ;
 typedef struct {
 	Float y ;
 	Float size ;
@@ -273,7 +280,16 @@ typedef struct {
 	Float tick_len ;
 	Float tick_w ;
 	Uint32 tick ;
-} SEL_RIBBON_GEOM_CLOCK ;
+} SEL_CLOCK_FACE ;
+typedef struct {
+	Sint16 x ;
+	Sint16 y ;
+	Sint16 blur ;
+	Uint32 c ;
+} SEL_SHADOW ;
+
+/* ---- ribbon */
+#ifdef SEL_GEOM_RIBBON
 typedef struct {
 	Sint16 side ;
 	Float quad[8] ;
@@ -295,12 +311,6 @@ typedef struct {
 	Float align ;
 } SEL_RIBBON_GEOM_ART ;
 typedef struct {
-	Sint16 x ;
-	Sint16 y ;
-	Sint16 blur ;
-	Uint32 c ;
-} SEL_RIBBON_GEOM_ART_SHADOW ;
-typedef struct {
 	Float x ;
 	Float y ;
 	Float text_y ;
@@ -316,9 +326,9 @@ typedef struct {
 	Uint32 fill ;
 } SEL_RIBBON_GEOM_TAKEN_TEXT ;
 typedef struct {
-	SEL_RIBBON_GEOM_NAME name ;
-	SEL_RIBBON_GEOM_ASSIST assist ;
-	SEL_RIBBON_GEOM_CLOCK clock ;
+	SEL_NAME_TEXT name ;
+	SEL_ASSIST_TEXT assist ;
+	SEL_CLOCK_FACE clock ;
 	Uint32 player[2] ;
 	Uint32 ink ;
 	Sint16 plate_w ;
@@ -329,9 +339,9 @@ typedef struct {
 	Float banner_zoom ;
 	Float banner_alpha[2] ;
 	SEL_RIBBON_GEOM_ART art[2] ;
-	SEL_RIBBON_GEOM_ART_SHADOW art_shadow[5] ;
+	SEL_SHADOW art_shadow[5] ;
 	Uint8 art_shadow_n ;
-	SEL_RIBBON_GEOM_ART_SHADOW spr_shadow[2] ;
+	SEL_SHADOW spr_shadow[2] ;
 	Sint16 box[2][3][2] ;
 	Sint16 badge[2] ;
 	Sint16 foot[2][3][2] ;
@@ -1010,37 +1020,10 @@ static const SEL_RIBBON_GEOM sel_ribbon_geom[SEL_THEMES][SEL_ASPECTS] = {
 			{ 668.0f, 1125.0f, 1280.0f } }, 26 } } }, { 0.5f, 0.2f }, 0.92f, { 0.42f, 1.0f }, { { 0, 3, 500, 502, 0.39f }, { 780, 3, 500, 502, 0.61f } }, { { 0, 0, 7, 0xff020814 } }, 1, { { 1, 0, 0, 0xff041123 }, { -1, 0, 0, 0xff041123 } }, { { { 4, 744 }, { 131, 744 }, { 258, 744 } }, { { 896, 744 }, { 1023, 744 }, { 1150, 744 } } }, { 110, 15 }, { { { 66, 952 }, { 193, 952 }, { 320, 952 } }, { { 958, 952 }, { 1085, 952 }, { 1212, 952 } } }, 1.75f, { { 392, 774, 440 }, { 448, 880, 440 } }, { { 420, 760 }, { 860, 866 } }, { { 14, 408, 590 }, { 676, 408, 590 } }, { 552, 226, 176 }, { { { 80.0f, 437.4209f, 444.5709f, 19.5f, 121.9f }, { 239.9f, 437.4209f, 444.5709f, 19.5f, 121.9f }, { 399.8f, 437.4209f, 444.5709f, 19.5f, 121.9f } }, { { 880.2f, 437.4209f, 444.5709f, 19.5f, 121.9f }, { 1040.1f, 437.4209f, 444.5709f, 19.5f, 121.9f }, { 1200.0f, 437.4209f, 444.5709f, 19.5f, 121.9f } } }, 0xfffff4d9, { { 9.0f, 0xff080815 }, { 4.0f, 0x00000000 }, { 1.0f, 0xff041123 } }, 3, 0, { 14, 0xff041123 }, 0.42f },
 	},
 } ;
+#endif
 
 /* ---- globe */
-typedef struct {
-	Sint16 x ;
-	Float y ;
-	Sint16 size ;
-	Sint16 max ;
-	Uint32 fill ;
-	Uint32 edge ;
-} SEL_GLOBE_GEOM_NAME ;
-typedef struct {
-	Sint16 cell ;
-	Sint16 step ;
-	Sint16 dot[2] ;
-	Sint16 sign[3] ;
-	Sint16 text_x ;
-	Sint16 text_y[3] ;
-	Sint16 size[2] ;
-	Sint16 max ;
-	Uint32 fill[2] ;
-	Uint32 edge[2] ;
-} SEL_GLOBE_GEOM_ASSIST ;
-typedef struct {
-	Float y ;
-	Float size ;
-	Sint16 ticks ;
-	Sint16 tick_r ;
-	Float tick_len ;
-	Float tick_w ;
-	Uint32 tick ;
-} SEL_GLOBE_GEOM_CLOCK ;
+#ifdef SEL_GEOM_GLOBE
 typedef struct {
 	Sint16 x ;
 	Sint16 y ;
@@ -1088,12 +1071,6 @@ typedef struct {
 } SEL_GLOBE_GEOM_ART ;
 typedef struct {
 	Sint16 x ;
-	Sint16 y ;
-	Sint16 blur ;
-	Uint32 c ;
-} SEL_GLOBE_GEOM_ART_SHADOW ;
-typedef struct {
-	Sint16 x ;
 	Float y ;
 	Sint16 turn ;
 	Float drop ;
@@ -1117,9 +1094,9 @@ typedef struct {
 	Float a ;
 } SEL_GLOBE_GEOM_RING_TEXT ;
 typedef struct {
-	SEL_GLOBE_GEOM_NAME name ;
-	SEL_GLOBE_GEOM_ASSIST assist ;
-	SEL_GLOBE_GEOM_CLOCK clock ;
+	SEL_NAME_TEXT name ;
+	SEL_ASSIST_TEXT assist ;
+	SEL_CLOCK_FACE clock ;
 	Uint32 player[2] ;
 	Uint32 ink ;
 	Sint16 plate_w ;
@@ -1141,9 +1118,9 @@ typedef struct {
 	Float banner_face[2] ;
 	SEL_GLOBE_GEOM_FLAG_ALPHA flag_alpha ;
 	SEL_GLOBE_GEOM_ART art[2] ;
-	SEL_GLOBE_GEOM_ART_SHADOW art_shadow[7] ;
+	SEL_SHADOW art_shadow[7] ;
 	Uint8 art_shadow_n ;
-	SEL_GLOBE_GEOM_ART_SHADOW spr_shadow[5] ;
+	SEL_SHADOW spr_shadow[5] ;
 	Uint8 spr_shadow_n ;
 	Sint16 foot_now[2][2] ;
 	Sint16 foot[2][3][2] ;
@@ -1845,37 +1822,10 @@ static const SEL_GLOBE_GEOM sel_globe_geom[SEL_THEMES][SEL_ASPECTS] = {
 			{ 83, 4.3665f } } },
 	},
 } ;
+#endif
 
 /* ---- spread */
-typedef struct {
-	Sint16 x ;
-	Float y ;
-	Sint16 size ;
-	Sint16 max ;
-	Uint32 fill ;
-	Uint32 edge ;
-} SEL_SPREAD_GEOM_NAME ;
-typedef struct {
-	Sint16 cell ;
-	Sint16 step ;
-	Sint16 dot[2] ;
-	Sint16 sign[3] ;
-	Sint16 text_x ;
-	Sint16 text_y[3] ;
-	Sint16 size[2] ;
-	Sint16 max ;
-	Uint32 fill[2] ;
-	Uint32 edge[2] ;
-} SEL_SPREAD_GEOM_ASSIST ;
-typedef struct {
-	Float y ;
-	Float size ;
-	Sint16 ticks ;
-	Sint16 tick_r ;
-	Float tick_len ;
-	Float tick_w ;
-	Uint32 tick ;
-} SEL_SPREAD_GEOM_CLOCK ;
+#ifdef SEL_GEOM_SPREAD
 typedef struct {
 	Float x ;
 	Sint16 y ;
@@ -1904,9 +1854,9 @@ typedef struct {
 	Sint16 h ;
 } SEL_SPREAD_GEOM_ART ;
 typedef struct {
-	SEL_SPREAD_GEOM_NAME name ;
-	SEL_SPREAD_GEOM_ASSIST assist ;
-	SEL_SPREAD_GEOM_CLOCK clock ;
+	SEL_NAME_TEXT name ;
+	SEL_ASSIST_TEXT assist ;
+	SEL_CLOCK_FACE clock ;
 	Uint32 player[2] ;
 	Uint32 ink ;
 	Sint16 plate_w ;
@@ -2304,37 +2254,10 @@ static const SEL_SPREAD_GEOM sel_spread_geom[SEL_THEMES][SEL_ASPECTS] = {
 			{ 648.4341f, 771, 1 } }, { { { 0.0f, 0.0f }, { 42.0f, 0.0f }, { 49.0f, 59.0f }, { 7.0f, 59.0f } }, { { 9.2f, 0.0f }, { 51.2f, 0.0f }, { 44.2f, 59.0f }, { 2.2f, 59.0f } } }, { -7.8752f, 0.0f, 66.9504f, 59.0f }, 59, 7, 0.42f, 0.5f, { { 0, -6 }, { 50, -6 } }, { { { 32, 46 }, { 46, 46 }, { 46, 46 } }, 0.42f, 0.8f }, 100, { 300, 760, -60, -15, 220, 145, { 0.7f, 1.0f }, 0.74f, { 0.48f, 1.0f } }, { 0.5f, 0.2895f }, { { { 0.0341f, 6, 384, 558 }, { 78.517f, 6, 414, 558 }, { 188.517f, 6, 414, 558 } }, { { 895.966f, 6, 384, 558 }, { 787.483f, 6, 414, 558 }, { 677.483f, 6, 414, 558 } } }, 130, { { 165, 829 }, { 190, 829 }, { 165, 829 } }, { { { 58, 794 }, { 274, 794 } }, { { 62, 794 }, { 274, 794 } }, { { 58, 794 }, { 274, 794 } } }, { { 64, 829 }, { 162, 829 }, { 262, 829 } }, { 1.3f, 1.95f }, 0.55f, { 0.66f, 1.0f }, { -46, -7 }, { { 10, 860, 610 }, { 660, 860, 610 } }, { { 6, 838, 360 }, { 914, 838, 360 } }, { { { 6, 844, 296 }, { 175, 883, 296 }, { 344, 922, 296 } }, { { 978, 844, 296 }, { 809, 883, 296 }, { 640, 922, 296 } } }, { { 6, 882, 500 }, { 774, 882, 500 } }, { 569, 14, 142 } },
 	},
 } ;
+#endif
 
 /* ---- reels */
-typedef struct {
-	Sint16 x ;
-	Float y ;
-	Sint16 size ;
-	Sint16 max ;
-	Uint32 fill ;
-	Uint32 edge ;
-} SEL_REELS_GEOM_NAME ;
-typedef struct {
-	Sint16 cell ;
-	Sint16 step ;
-	Sint16 dot[2] ;
-	Sint16 sign[3] ;
-	Sint16 text_x ;
-	Sint16 text_y[3] ;
-	Sint16 size[2] ;
-	Sint16 max ;
-	Uint32 fill[2] ;
-	Uint32 edge[2] ;
-} SEL_REELS_GEOM_ASSIST ;
-typedef struct {
-	Float y ;
-	Float size ;
-	Sint16 ticks ;
-	Sint16 tick_r ;
-	Float tick_len ;
-	Float tick_w ;
-	Uint32 tick ;
-} SEL_REELS_GEOM_CLOCK ;
+#ifdef SEL_GEOM_REELS
 typedef struct {
 	Sint16 reel ;
 	Sint16 at ;
@@ -2382,15 +2305,9 @@ typedef struct {
 	Float foot[3] ;
 } SEL_REELS_GEOM_ART ;
 typedef struct {
-	Sint16 x ;
-	Sint16 y ;
-	Sint16 blur ;
-	Uint32 c ;
-} SEL_REELS_GEOM_ART_SHADOW ;
-typedef struct {
-	SEL_REELS_GEOM_NAME name ;
-	SEL_REELS_GEOM_ASSIST assist ;
-	SEL_REELS_GEOM_CLOCK clock ;
+	SEL_NAME_TEXT name ;
+	SEL_ASSIST_TEXT assist ;
+	SEL_CLOCK_FACE clock ;
 	Uint32 player[2] ;
 	Uint32 ink ;
 	Sint16 plate_w ;
@@ -2412,7 +2329,7 @@ typedef struct {
 	Float banner_alpha[2] ;
 	SEL_REELS_GEOM_BANNER_ZOOM banner_zoom[59] ;
 	SEL_REELS_GEOM_ART art[59] ;
-	SEL_REELS_GEOM_ART_SHADOW art_shadow[5] ;
+	SEL_SHADOW art_shadow[5] ;
 	Uint8 art_shadow_n ;
 	Sint16 foot_back[2] ;
 	Sint16 foot[2][3] ;
@@ -3484,5 +3401,6 @@ static const SEL_REELS_GEOM sel_reels_geom[SEL_THEMES][SEL_ASPECTS] = {
 			{ { { { 179, 110, 440, 676 }, { 179, 110, 440, 676 }, { 179, 110, 440, 676 } }, { { 694, 110, 440, 676 }, { 694, 110, 440, 676 }, { 694, 110, 440, 676 } } }, { 120.0f, 150.0f, 170.0f } } }, { { 0, 0, 1, 0xff041123 }, { 0, 6, 14, 0xff020812 } }, 2, { 34, 88 }, { { 82, 262, 470 }, { 1146, 908, 700 } }, { 780, 874 }, { 1.25f, 2.5f }, 0.62f, { -6.0f, -6.0f }, { { 14, 803, 540 }, { 726, 803, 540 } }, { { 248, 748, 300 }, { 624, 748, 300 } }, { { 10, 791, 540 }, { 710, 791, 560 } }, { { { 11, 95, 240 }, { 247, 133, 240 }, { 456, 95, 240 } }, { { 1036, 95, 240 }, { 896, 133, 240 }, { 688, 95, 240 } } }, { 564, 404, 152 } },
 	},
 } ;
+#endif
 
 #endif

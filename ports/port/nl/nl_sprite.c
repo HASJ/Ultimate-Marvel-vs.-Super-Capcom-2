@@ -9,6 +9,7 @@
 
 #include "nl_port.h"
 #include "nl_section.h"
+#include "nl_sprite_dye.h"
 #include "prof.h"
 
 typedef struct {
@@ -105,6 +106,9 @@ static int has_alpha(const NL_TEX* t) {
     }
 }
 
+int nl_sprite_dyed;
+uint32_t nl_sprite_dye_base, nl_sprite_dye_offset;
+
 static int spr_put(const NLsprarg* a);
 
 int nlSprPut(const NLsprarg* a) {
@@ -174,6 +178,11 @@ static int spr_put(const NLsprarg* a) {
     if (a->attr & NLSPR_COLORSET) {
         offset = (uint32_t)a->offset_color;
     }
+    if (nl_sprite_dyed) {
+        base = nl_sprite_dye_base;
+        offset = nl_sprite_dye_offset;
+        translucent = 1;
+    }
     z = a->z != 0.0f ? 1.0f / a->z : 0.0f;
     for (i = 0; i < 4; i++) {
         float dx = (corner[i][0] - ah) * hw, dy = (corner[i][1] - av) * hh;
@@ -196,7 +205,7 @@ static int spr_put(const NLsprarg* a) {
     s.use_alpha = (uint8_t)translucent;
     s.tex_alpha = 1;
     s.bilinear = (a->attr & NLSPR_BILINEAR) != 0;
-    s.offset = (a->attr & NLSPR_COLORSET) != 0;
+    s.offset = (a->attr & NLSPR_COLORSET) != 0 || nl_sprite_dyed;
     s.origin = RD_SPRITE;
     s.fog = (a->attr & NLSPR_FOG_EBL) ? RD_FOG_TABLE : RD_FOG_NONE;
     nl_tex_use(t);

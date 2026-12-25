@@ -206,8 +206,9 @@ static inline int rd_flat_side(const RD_FLAT* p, const RD_FLAT* q) {
 /* The port's own large pictures, which would hold up the frame that first draws them: set before a frame, a back end
    with textures of its own (rd_gpu.c, rd_gl1.c) takes them ahead, about rd_ahead_bytes a frame, and keeps them while
    they are here, the first ones first. 16 bits a texel, drawn bilinear and clamped. A NULL is skipped. The fight's
-   pictures have the first 16 places (nl_painting.c), the select screens' the others (select_art.c) */
-#define RD_AHEAD 30
+   pictures have the first 16 places (nl_painting.c), the select screens' layers the next 6 (select_sheet.c), and their
+   paintings the others (select_art.c) */
+#define RD_AHEAD 36
 #define RD_AHEAD_BYTES (1u << 20)
 extern const RD_TEXTURE* rd_ahead[RD_AHEAD];
 extern uint32_t rd_ahead_bytes;        /* RD_AHEAD_BYTES; a screen that has little else to draw may ask for more */

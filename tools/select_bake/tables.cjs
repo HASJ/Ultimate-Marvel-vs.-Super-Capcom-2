@@ -27,8 +27,10 @@ function paintings() {
 /* the paintings: size, the face (middle x, y, width), whether it looks to the right as drawn (side 0 has to look right, side 1 left;
    every sprite looks left as drawn) */
 typedef struct { Sint16 w, h, face[3] ; Uint8 right ; } SEL_PAINTING ;
+#ifdef SEL_GEOM_PAINTINGS
 static const SEL_PAINTING sel_paintings[59] = {
 ${rows.map((r, i) => (i % 4 ? ' ' : '\t') + r + ',' + (i % 4 === 3 || i === 58 ? '\n' : '')).join('')}} ;
+#endif
 
 /* the colour of an assist's kind, by the kind's name in the movelists; 0xff828ca5 for any other */
 static const struct { const char *name ; Uint32 colour ; } sel_assist_kinds[] = {
@@ -47,9 +49,12 @@ enum { SEL_RIBBON, SEL_GLOBE, SEL_SPREAD, SEL_REELS, SEL_LAYOUTS } ;
 enum { SEL_CHROME, SEL_PANEL, SEL_JAZZ, SEL_THEMES } ;
 enum { SEL_WIDE, SEL_TALL, SEL_ASPECTS } ;		/* 16:9 (1280 x 720 units), 4:3 (1280 x 960) */
 
+/* A file asks for the tables it uses: SEL_GEOM_ENGINE for what is not of one layout, SEL_GEOM_RIBBON, _GLOBE, _SPREAD, _REELS */
+#ifdef SEL_GEOM_ENGINE
 /* screen x = SEL_LEFT[aspect] + x * SEL_UNIT[aspect], screen y = y * SEL_UNIT[aspect] */
 static const Float SEL_UNIT[SEL_ASPECTS] = { 0.6666667f, 0.5f } ;
 static const Float SEL_LEFT[SEL_ASPECTS] = { -106.6666667f, 0.0f } ;
+#endif
 
 /* the entrances */
 enum { ${WHEN.map(w => 'SEL_ON_' + w).join(', ')} } ;
@@ -63,13 +68,18 @@ typedef struct {
 	Float turn, ease[4], pivot[2] ;		/* rot more for each member where rot is not 0; the curve's two points */
 	SEL_KEY key[6] ;
 } SEL_MOVE ;
+#ifdef SEL_GEOM_ENGINE
 #define SEL_MOVES ${list.length}
 static const SEL_MOVE sel_moves[SEL_MOVES] = {
 ${list.map(m => `\t{ ${m.layout}, ${m.theme}, SEL_ON_${m.when}, SEL_MV_${m.what}, ${m.start}, ${m.step}, ${Math.round(m.len)}, ${m.steps}, ${m.per}, ${m.alt}, ${m.into}, ${m.keys.length}, ${real(m.turn)}, { ${m.ease.map(real).join(', ')} }, { ${m.pivot.map(real).join(', ')} }, { ${m.keys.map(k => `{ ${['t', 'x', 'y', 'sx', 'sy', 'rot', 'alpha', 'bright', 'reveal'].map(f => real(k[f])).join(', ')} }`).join(', ')} } },`).join('\n')}
 } ;
-` + paintings();
-    for (const l of LAYOUTS) { const all = THEMES.flatMap(t => ASPECTS.map(a => geoms[l]?.[`${t}-${a}`])); if (all.some(g => !g)) { console.log(`no numbers of ${l}: select_geom.h not written`); return null; } const out = [], N = `SEL_${l.toUpperCase()}`, f = type(all, N + '_GEOM', out);
-        o += `\n/* ---- ${l} */\n${out.map(s => `typedef struct {\n${s.fields.map(([k, g]) => decl(k, g)).join('')}} ${s.name} ;\n`).join('')}static const ${f.t} sel_${l}_geom[SEL_THEMES][SEL_ASPECTS] = {\n${[0, 1, 2].map(t => `\t{\n\t\t${value(all[t * 2], f)},\n\t\t${value(all[t * 2 + 1], f)},\n\t},\n`).join('')}} ;\n`; }
+` + paintings() + '#endif\n';
+    // what every layout has alike is one type for all, which the engine takes from any of them
+    const known = [], first = LAYOUTS.map(l => geoms[l]).find(g => g); let shared = 0;
+    if (first) { for (const [k, name] of [['name', 'SEL_NAME_TEXT'], ['assist', 'SEL_ASSIST_TEXT'], ['clock', 'SEL_CLOCK_FACE'], ['art_shadow', 'SEL_SHADOW']]) type(LAYOUTS.flatMap(l => Object.values(geoms[l] ?? {}).map(g => g[k])), name, known);
+        shared = known.length; o += `\n/* ---- in every layout */\n${known.map(s => `typedef struct {\n${s.fields.map(([k, g]) => decl(k, g)).join('')}} ${s.name} ;\n`).join('')}`; }
+    for (const l of LAYOUTS) { const all = THEMES.flatMap(t => ASPECTS.map(a => geoms[l]?.[`${t}-${a}`])); if (all.some(g => !g)) { console.log(`no numbers of ${l}: select_geom.h not written`); return null; } const N = `SEL_${l.toUpperCase()}`, f = type(all, N + '_GEOM', known), out = known.splice(shared);
+        o += `\n/* ---- ${l} */\n#ifdef SEL_GEOM_${l.toUpperCase()}\n${out.map(s => `typedef struct {\n${s.fields.map(([k, g]) => decl(k, g)).join('')}} ${s.name} ;\n`).join('')}static const ${f.t} sel_${l}_geom[SEL_THEMES][SEL_ASPECTS] = {\n${[0, 1, 2].map(t => `\t{\n\t\t${value(all[t * 2], f)},\n\t\t${value(all[t * 2 + 1], f)},\n\t},\n`).join('')}} ;\n#endif\n`; }
     return o + '\n#endif\n';
 }
 

@@ -84,8 +84,9 @@ int host_select_on( void );
 /* draw the screen */
 void host_select( const SELECT_VIEW *view );
 /* after host_select, for each member shown: where its sprite's feet are in the 640 by 480 screen, how many of its pixels
-   one of the sprite's takes, and its depth as w (a layer of the host's at 1/w); 0: it is not drawn */
-int host_select_foot( int side, int member, float *x, float *y, float *scale, float *w );
+   one of the sprite's takes, and its depth as w (a layer of the host's at 1/w). Asked with pass 0, 1, ... and the sprite
+   drawn for each, as the host may want its silhouettes behind it, in the colours the host has then set; 0: no more */
+int host_select_foot( int side, int member, int pass, float *x, float *y, float *scale, float *w );
 /* 1: what the game draws from here to host_select_hide( 0 ) only leaves the library's state as drawing leaves it */
 void host_select_hide( int on );
 

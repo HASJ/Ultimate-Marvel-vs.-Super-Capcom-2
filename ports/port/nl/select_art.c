@@ -62,7 +62,8 @@ static int in_use;
 static struct { int made; float ms, most; } sum;     /* for the log, since the scene opened */
 
 #define PLACES (2 + POOL)
-_Static_assert(RD_AHEAD >= 2 * PICTURES + PLACES, "a place for each picture, after the fight's");
+#define FIRST (SELECT_PLACES + SELECT_SHEET_PLACES)
+_Static_assert(SELECT_PLACES == 2 * PICTURES && RD_AHEAD >= FIRST + PLACES, "a place for each picture, after the fight's and the layers'");
 
 static int state_of(int* state) {
     return __atomic_load_n(state, __ATOMIC_ACQUIRE);
@@ -261,9 +262,8 @@ static void start(void) {
             __atomic_store_n(&running, 0, __ATOMIC_RELEASE);
         }
     }
-    /* as nl_painting_start: a scripted run's shots must be the same each time. Not in the test of a fast cursor, which
-       has to see what a player would */
-    while (host_scripted_run() && host_env_int("MVC2_SELECT_ART", 0) != 3 && __atomic_load_n(&running, __ATOMIC_ACQUIRE)) {
+    /* as nl_painting_start: a scripted run's shots must be the same each time */
+    while (host_scripted_run() && __atomic_load_n(&running, __ATOMIC_ACQUIRE)) {
         SDL_Delay(1);
     }
 }
@@ -401,7 +401,7 @@ static void let_go(void) {
 
 void select_art_frame(void) {
     static uint32_t whose[PLACES];      /* a slot's place in the pool + 1 */
-    const RD_TEXTURE** place = &rd_ahead[2 * PICTURES];
+    const RD_TEXTURE** place = &rd_ahead[FIRST];
     int n = 0, waiting = 0;
     if (rd_discard) {
         return;
@@ -418,7 +418,7 @@ void select_art_frame(void) {
     }
     /* what the renderer has whole since the last frame */
     for (int i = 0; i < PLACES; i++) {
-        if (whose[i] != 0 && place[i] != NULL && rd_ahead_whole[2 * PICTURES + i] == place[i]->serial) {
+        if (whose[i] != 0 && place[i] != NULL && rd_ahead_whole[FIRST + i] == place[i]->serial) {
             pool[whose[i] - 1].given = place[i]->serial;
         }
         place[i] = NULL, whose[i] = 0;

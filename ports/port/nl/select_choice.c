@@ -67,13 +67,16 @@ void select_choice_steer(int on) {
     steered = on;
 }
 
-void select_choice_open(void) {
-    if (frozen) return;
-    screen = screen_set();
-    for (int side = 0; side < 2 && screen < 0; ++side) {
-        if (asked(side) > SELECT_CLASSIC) screen = asked(side);
+int select_choice_wanted(void) {
+    int wanted = frozen ? screen : screen_set();
+    for (int side = 0; side < 2 && wanted < 0; ++side) {
+        if (asked(side) > SELECT_CLASSIC) wanted = asked(side);
     }
-    if (screen < 0) screen = SELECT_CLASSIC;
+    return wanted < 0 ? SELECT_CLASSIC : wanted;
+}
+
+void select_choice_open(void) {
+    screen = select_choice_wanted();
 }
 
 int select_choice_screen(void) {

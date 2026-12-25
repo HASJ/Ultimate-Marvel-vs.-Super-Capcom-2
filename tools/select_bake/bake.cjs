@@ -29,6 +29,11 @@ function gradient(px, w, h, x, y, dark) {
     for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-2, 0], [2, 0], [0, -2], [0, 2]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= w || ny >= h) return false; const j = (ny * w + nx) * 4; for (let c = 0; c < 4; c++) most = Math.max(most, Math.abs(px[i + c] - px[j + c])); }
     return most > 0 && most <= 24;
 }
+// A flat colour that 16 levels a channel miss by far: After Hours' navy (10 24 44) would come out purple (17 17 51).
+function missed(px, w, h, x, y) {
+    const i = (y * w + x) * 4; if (px[i + 3] < 255 || ![0, 1, 2].some(c => Math.abs(Math.round(px[i + c] / 17) * 17 - px[i + c]) >= 5)) return false;
+    return [[-1, 0], [1, 0], [0, -1], [0, 1]].every(([dx, dy]) => { const nx = x + dx, ny = y + dy, j = (ny * w + nx) * 4; return nx < 0 || ny < 0 || nx >= w || ny >= h || [0, 1, 2, 3].every(c => Math.abs(px[i + c] - px[j + c]) <= 2); });
+}
 function bleed(px, w, h) {      // clear texels take the colour of the art beside them
     for (let pass = 0; pass < 2; pass++) { const from = Buffer.from(px);
         for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; if (from[i + 3] || from[i] || from[i + 1] || from[i + 2]) continue; let n = 0, r = 0, g = 0, b = 0;
@@ -43,7 +48,7 @@ function half(px, w, h) {
 }
 function texels(px, w, h, solid) {
     const out = Buffer.alloc(w * h * 2);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, d = gradient(px, w, h, x, y, solid ? 6 : 32) ? (BAYER[(y & 3) * 4 + (x & 3)] + .5) / 16 : .5, q = (c, m) => Math.min(m, Math.floor(px[i + c] * m / 255 + d));
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, d = gradient(px, w, h, x, y, solid ? 6 : 32) || (!solid && missed(px, w, h, x, y)) ? (BAYER[(y & 3) * 4 + (x & 3)] + .5) / 16 : .5, q = (c, m) => Math.min(m, Math.floor(px[i + c] * m / 255 + d));
         out.writeUInt16LE(solid ? q(0, 31) << 11 | q(1, 63) << 5 | q(2, 31) : Math.round(px[i + 3] / 17) << 12 | q(0, 15) << 8 | q(1, 15) << 4 | q(2, 15), (y * w + x) * 2); }
     return out;
 }

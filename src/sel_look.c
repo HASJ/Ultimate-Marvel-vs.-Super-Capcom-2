@@ -126,6 +126,7 @@ void sel_look_disp( void )
 {
 	SELECT_VIEW view ;
 	Uint8 side, no ;
+	int pass ;
 	Float x, y, scale, w ;
 
 	memset( &view, 0, sizeof( view ) ) ;
@@ -147,8 +148,8 @@ void sel_look_disp( void )
 	host_select( &view ) ;
 	for( side = 0 ; side < 2 ; side ++ ){
 		for( no = 0 ; no < 3 ; no ++ ){
-			if( !view.side[side].of[no].shown || !host_select_foot( side, no, &x, &y, &scale, &w ) ) continue ;
-			sel_preview_put( side, no, x, y, scale, w ) ;
+			if( !view.side[side].of[no].shown ) continue ;
+			for( pass = 0 ; host_select_foot( side, no, pass, &x, &y, &scale, &w ) ; pass ++ ) sel_preview_put( side, no, x, y, scale, w ) ;
 		}
 	}
 }

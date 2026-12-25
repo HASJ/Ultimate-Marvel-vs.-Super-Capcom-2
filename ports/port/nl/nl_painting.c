@@ -16,6 +16,7 @@
 #include "naomi_host.h"
 #include "nl_painting_art.h"
 #include "select_art.h"
+#include "select_sheet.h"
 
 #ifdef NL_PAINTINGS
 
@@ -82,6 +83,9 @@ void nl_painting_want(int id, int colour, const uint16_t normal[128]) {
 
 void nl_painting_frame(void) {
     int i, waiting = 0;
+    if (!rd_discard) {
+        select_sheet_frame();
+    }
     if (!nl_painting_on || rd_discard) {
         return;
     }

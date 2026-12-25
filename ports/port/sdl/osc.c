@@ -42,6 +42,10 @@ static const char* const pl_name[PL_NAMES] = {
     "Captain Commando", "Wolverine (Bone Claw)", "Servbot"
 };
 
+const char* osc_fighter_name(int id) {
+    return id >= 0 && id < PL_NAMES ? pl_name[id] : "";
+}
+
 /* by HOST_SCENE_ */
 static const char* const scene_name[] = { "boot", "attract", "demo", "select", "versus", "fight", "result",
                                           "continue", "ending", "gameover", "menu" };
