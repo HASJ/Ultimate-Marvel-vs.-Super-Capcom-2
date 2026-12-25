@@ -362,6 +362,7 @@ armor:
 	   || ( dm_w->dm_atck_no & ATCK_NO_MASK ) == pl29_at_headcrush_last ) ){
 		dm_w->pl_stance = STANCE_STAND ;
 		dm_w->down_hit_flag = 0 ;
+		dm_w->floor_no = at_w->work_no + 1 ;
 		pl_dir_set( dm_w ) ;
 	}
 	{
@@ -395,6 +396,23 @@ armor:
 	pl_wall_splat_on_damage( dm_w ) ;	/* at the stage's end the flying screen is a wall splat (src/pl_bounce.c) */
 	if( dm_w->fly_screen_flag || dm_w->snap_partner ) pl_se_req( dm_w, 40 ) ;
 	dm_hitmark_set( dm_w, at_w ) ;
+}
+
+/****************************************************************/
+/*			dm_w, on the floor, goes into the reaction at_w's	*/
+/*			attack gives one who stands, as pl_damage starts it	*/
+/*			(pl_floor_catch_ck: a hyper combo takes him up)		*/
+/****************************************************************/
+void pl_floor_react( PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
+{
+	dm_w->pl_stance = STANCE_STAND ;
+	pl_dir_set( dm_w ) ;	/* a hit on the floor leaves him facing as he fell */
+	dm_w->pos.y = dm_w->ground_y ;	/* the hop of a hit on the floor may have begun */
+	dm_w->down_hit_flag = 0 ;	/* or no later blow of the move could touch him */
+	dm_w->floor_no = at_w->work_no + 1 ;	/* at_w's fighter lifts him: if he falls again, it is that one's doing */
+	dm_w->dm_no = at_w->hit_data_tbl[at_w->atck_no & ATCK_NO_MASK].damage_type & DM_NO_MASK ;
+	dm_tbl[STANCE_STAND][dm_w->dm_no]( dm_w, at_w ) ;
+	dm_w->routine_2 = dm_w->routine_3 = 0 ;
 }
 
 /*==============================================================*/
@@ -447,6 +465,8 @@ static void dm_data_set( register PLAYER_WORK *dm_w, PLAYER_WORK *at_w )
 	}
 	dm_w->dm_no = kind ;
 	if( dm_w->pl_stance == STANCE_DOWN && ( ( Uint16 )at_w->atck_attr & ATR_DOWN_LIFT ) ) dm_w->down_lift_flag = 0xff ;
+	if( dm_w->pl_stance != STANCE_DOWN || dm_w->pos.y > dm_w->ground_y	/* in the hop of a hit on the floor: struck in the air */
+	 || dm_w->down_lift_flag || dm_w->routine_1 == PL_CAUGHT ) dm_w->floor_no = dm_w->dm_at_w->work_no + 1 ;
 	if( hd->catch_ng_time ){
 		dm_w->catch_ng_timer = hd->catch_ng_time & CATCH_NG_MASK ;
 		dm_w->dm_flag = 0 ;

@@ -1991,9 +1991,9 @@ static void ef_magie_catch_ck( PLAYER_WORK *ew, PLAYER_WORK *pl_w, SHL13_00_LOCA
 {
 	PLAYER_WORK *em = ew->em_w ;
 
-	if( !em->chain_no && em->routine_1 == PL_DAMAGE && em->routine_1 != PL_CAUGHT && !em->team_no && em->pl_stance != STANCE_DOWN
+	if( !em->chain_no && em->routine_1 == PL_DAMAGE && em->routine_1 != PL_CAUGHT && !em->team_no
 	 && em->vital_new ){
-		if( ABYSS_CK( em ) ) return ;
+		if( ABYSS_CK( em ) || em->pl_stance == STANCE_DOWN && !pl_floor_catch_ck( ew, em ) ) return ;
 		if( em->routine_1 == PL_DAMAGE ){
 			if( em->pl_stance < STANCE_AIR ){
 				em->pos.x = ew->pos.x ;

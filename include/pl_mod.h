@@ -52,6 +52,8 @@
    - pds_pct, pds_step, pds_strip, pds_tick, pds_slot: pl_pds_combo_reset, from pl_mod_combo_reset.
    - snap_fall_on, snap_fall_cnt, snap_fall_key (0x599 to 0x59d): pl_pds_combo_reset, but not while the side's point is
      still on his way off the screen after a snapback (pds_snap_out).
+   - floor_no (0x59e): written by every hit that finds the fighter off the floor (dm_data_set) and read only while he lies
+     on it (pl_floor_catch_ck), so it needs no reset; cleared at fighter init by the memset above.
    - fwd_hk_cancel_used (Akuma, 0x5a2): pl_work_init (fighter init, also for the demo's direct calls) and combo_reset on
      the side that made the combo (inline, behind Capcom's early returns).
    - snap_no (0x5a3): pl_snapback_ck, before every snapback; read by dm_snap when the snapback hits. Cleared at fighter

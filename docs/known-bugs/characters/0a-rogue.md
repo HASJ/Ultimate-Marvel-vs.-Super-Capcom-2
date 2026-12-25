@@ -74,7 +74,7 @@ None documented. (Power Drain is a command throw and cannot be blocked by design
 - Conditions: Rogue in her own corner, target Wolverine; pattern 3.
 - Sources: Joo's loop table.
 - What ends it in the original: the super bar (each pass needs one level).
-- Against PDS: hyper hits are never counted, but c.HP is, and the Zangief assist's move is counted as Zangief's. After 7 passes c.HP is freed. Each pass also needs a bar. Good Night Sugar keeps its catch when the Zangief assist hits after her (0a-G2, fixed), unless he has knocked the opponent down.
+- Against PDS: hyper hits are never counted, but c.HP is, and the Zangief assist's move is counted as Zangief's. After 7 passes c.HP is freed. Each pass also needs a bar. Good Night Sugar keeps its catch when the Zangief assist hits after her (0a-G2, fixed), also when he has knocked the opponent down (F37).
 - Recommendation: **covered**.
 
 ### 0a-I5 FAQ infinite 1 and the "Rogue 1" video

@@ -256,7 +256,7 @@ static void shl11_03_b_reach( PLAYER_WORK *ew )
 	}
 	if( ew->hit_flag && !ew->timer0 ){
 		ew->timer0 ++ ;
-		if( pl_sp_catch_ck( ew ) && pl_w->routine_1 == PL_NORM && shl11_03_ew_w->char_no == pl_w->char_no.w ){
+		if( pl_w->routine_1 == PL_NORM && shl11_03_ew_w->char_no == pl_w->char_no.w && pl_sp_catch_ck( ew ) ){
 			ew->routine_1 += 2 ;
 			pl_w->dm_flag = 0 ;
 			pl_w->catch_ng_timer = 2 ;

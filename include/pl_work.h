@@ -513,7 +513,7 @@ typedef struct PLAYER_WORK {
 	Uint8	snap_fall_on;	/* 599: the combo on the fighter is a snapback juggle (pds_snap_hit, pl_pds.c): the snapback has struck it, or its point while it was on the field */
 	Uint8	snap_fall_cnt;	/* 59a: how many times in a row that juggle has used its latest move again: the fighter falls that much faster (dm_blow_move) */
 	Uint8	snap_fall_key[3];	/* 59b: that move, as PDS knows it: the character, the kind and the number; all 0 none */
-	Uint8	unk_59e;	/* 59e: was the end of pds_lost[6]: only zeroed, never read */
+	Uint8	floor_no;	/* 59e: who puts the fighter on the floor: 1 + the work_no of the fighter behind the last hit or throw he took off it, or that lifted him from it (dm_data_set); a hit that leaves him lying keeps it. 0 none. pl_floor_catch_ck reads it */
 	Uint8	pbgc_stun;	/* 59f: PBGC (pl_main.c): the guard stun a blow guarded during the advancing guard's push would still have, counted down with the push; at the push's end, any left opens pbgc_arm */
 	Uint8	pbgc_arm;	/* 5a0: PBGC: frames left in which the first action the fighter starts gets pbgc_inv (pbgc_action_ck) */
 	Uint8	pbgc_inv;	/* 5a1: PBGC: frames left in which nothing can hit or throw the fighter (pl_move_fight sets dm_flag and the throw timers) */

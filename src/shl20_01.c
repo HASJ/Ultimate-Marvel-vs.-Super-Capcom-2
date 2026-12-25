@@ -329,7 +329,7 @@ static void shl20_01_0_fly( PLAYER_WORK *ew )
 	ew->spd.y += ew->acc.y ;
 	if( !ew->dir && shl20_01_lw->char_no != pl_w->char_no.w ) ew->dir = 1 ;
 	if( ew->hit_flag ){
-		if( !pl_sp_catch_ck( ew ) || ew->dir || shl20_01_off_ck( ew ) ){
+		if( ew->dir || shl20_01_off_ck( ew ) || !pl_sp_catch_ck( ew ) ){
 			ew->routine_1 ++ ;
 			if( shl20_01_pl_lw->help_w == ew ) shl20_01_pl_lw->catch_flag = 2 ;
 			return ;

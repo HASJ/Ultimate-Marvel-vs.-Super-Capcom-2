@@ -972,8 +972,29 @@ int pl_mate_hit_ck( PLAYER_WORK *w, PLAYER_WORK *em )
 }
 
 /****************************************************************/
+/*			The last question of a catch, after every other,	*/
+/*			when em is on the floor: whether w's hit takes him	*/
+/*			up. Only a hyper combo's does, and only when a		*/
+/*			partner of w's fighter put him there (floor_no).	*/
+/*			The hit then counts as one that struck him standing	*/
+/*			(pl_floor_react). w: a fighter or his shot, its		*/
+/*			atck_no still the hit's								*/
+/****************************************************************/
+int pl_floor_catch_ck( PLAYER_WORK *w, PLAYER_WORK *em )
+{
+	int no = em->floor_no - 1 ;
+
+	if( !( w->hit_data_tbl[w->atck_no & ATCK_NO_MASK].atck_kind & A_HYPER ) ) return 0 ;
+	if( em->team_no || !em->vital_new ) return 0 ;
+	if( no < 0 || no == w->work_no || pl_work[no].pl_no != pl_work[w->work_no].pl_no ) return 0 ;
+	pl_floor_react( em, w ) ;
+	return 1 ;
+}
+
+/****************************************************************/
 /*			Whether a special move's hit can turn into a		*/
-/*			throw												*/
+/*			throw. Ask it last: a 1 has already taken a lying	*/
+/*			opponent off the floor (pl_floor_catch_ck)			*/
 /****************************************************************/
 int pl_sp_catch_ck( PLAYER_WORK *pl_w )
 {
@@ -985,12 +1006,12 @@ int pl_sp_catch_ck( PLAYER_WORK *pl_w )
 	if( pl_w != pl_w->em_w->dm_hit_w && !pl_mate_hit_ck( pl_w, pl_w->em_w ) ) return 0 ;
 	em = pl_w->em_w ;
 	if( em->team_no ) return 0 ;
-	if( em->pl_stance == STANCE_DOWN ) return 0 ;
 	if( !em->vital_new ) return 0 ;
 	if( ABYSS_CK( em ) ) return 0 ;
 	if( em->routine_1 != PL_DAMAGE ) return 0 ;
 	ew = &pl_work[pl_w->work_no] ;
 	if( ew->routine_1 == 2 || ew->routine_1 == 1 ) return 0 ;
+	if( em->pl_stance == STANCE_DOWN && !pl_floor_catch_ck( pl_w, em ) ) return 0 ;
 	return 1 ;
 }
 

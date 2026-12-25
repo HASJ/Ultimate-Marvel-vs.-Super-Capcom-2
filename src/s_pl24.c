@@ -2235,29 +2235,32 @@ static void killerbee_dive_init( PLAYER_WORK *pl_w, PL24_LOCAL_W *lw )
 }
 
 /*==============================================================*/
-/*			Whether a dive's hit lets the chase go on. A		*/
-/*			teammate's hit in the dive's hit stop does not end	*/
-/*			it. A hit on a lying opponent does, but not beside	*/
-/*			a teammate's hyper combo, which knocks them down	*/
-/*			between the dives: while it runs, and after it in	*/
-/*			the combo in which that teammate was tagged out.	*/
-/*			The last dive, the throw's, never takes a lying one	*/
+/*			Whether a dive's hit lets the chase, or the last	*/
+/*			dive's throw, go on. A teammate's hit in the dive's	*/
+/*			hit stop does not end it. A hit on a lying opponent	*/
+/*			does, but for two cases: beside a teammate's hyper	*/
+/*			combo, which knocks them down between the dives		*/
+/*			(while it runs, and after it in the combo in which	*/
+/*			that teammate was tagged out), the chase goes on	*/
+/*			and leaves them lying; and one whom a teammate		*/
+/*			floored is taken up as by any grab hyper			*/
+/*			(pl_floor_catch_ck), by the last dive as well		*/
 /*==============================================================*/
 static int killerbee_hit_ck( PLAYER_WORK *pl_w, PL24_LOCAL_W *lw )
 {
 	PLAYER_WORK *em = pl_w->em_w, *w ;
 	int i ;
 
-	if( pl_sp_catch_ck( pl_w ) ) return 1 ;
-	if( lw->hit_cnt <= 1 || !( pl_w->hit_flag & HR_HIT ) || ( pl_w->hit_flag & ( HR_GUARD | HR_ARMOR | HR_KIND_MASK ) ) ) return 0 ;
-	if( em->pl_stance != STANCE_DOWN || em->routine_1 != PL_DAMAGE || em->chain_no || em->team_no || !em->vital_new ) return 0 ;
-	for( i = 0 ; i < 3 ; i ++ ){
-		w = vs_sys_work.team_w[pl_w->pl_no][i] ;
-		if( w == pl_w ) continue ;
-		if( w->be_flag && w->routine_1 == PL_NORM && w->act_st == N_SUPER ) return 1 ;
-		if( was_actively_tagged_out[w->work_no] && ( w->hit_data_tbl[w->atck_no & ATCK_NO_MASK].atck_kind & A_HYPER ) ) return 1 ;
+	if( lw->hit_cnt > 1 && ( pl_w->hit_flag & HR_HIT ) && !( pl_w->hit_flag & ( HR_GUARD | HR_ARMOR | HR_KIND_MASK ) )
+	 && em->pl_stance == STANCE_DOWN && em->routine_1 == PL_DAMAGE && !em->chain_no && !em->team_no && em->vital_new ){
+		for( i = 0 ; i < 3 ; i ++ ){	/* asked before pl_sp_catch_ck, which would lift them */
+			w = vs_sys_work.team_w[pl_w->pl_no][i] ;
+			if( w == pl_w ) continue ;
+			if( w->be_flag && w->routine_1 == PL_NORM && w->act_st == N_SUPER ) return 1 ;
+			if( was_actively_tagged_out[w->work_no] && ( w->hit_data_tbl[w->atck_no & ATCK_NO_MASK].atck_kind & A_HYPER ) ) return 1 ;
+		}
 	}
-	return 0 ;
+	return pl_sp_catch_ck( pl_w ) ;
 }
 
 /*--------------------------------------------------------------*/

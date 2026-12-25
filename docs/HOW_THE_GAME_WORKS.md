@@ -1038,9 +1038,17 @@ resets their routine steps, and initializes the victim's catch fields. A special
 links and initializes the victim without replacing the attacker's special routine with the ordinary catch state.
 
 Before a special grab, `pl_sp_catch_ck` (`src/pl_act.c`) asks whether the move's hit may become a hold: it hit, unguarded and
-without armour, the opponent is the point, alive, in `PL_DAMAGE` and not on the floor, and the last hit he took is the
-attacker's or a partner's of his (`pl_mate_hit_ck`). The partner counts because the test comes after the attacker's hit stop,
+without armour, the opponent is the point, alive, in `PL_DAMAGE`, not on the floor (but see below), and the last hit he took is
+the attacker's or a partner's of his (`pl_mate_hit_ck`). The partner counts because the test comes after the attacker's hit stop,
 in which others can still hit. A row with `catch_ng_time` closes that gap: its victim can be neither thrown nor hit for those frames.
+
+On the floor (`STANCE_DOWN`) only a hyper combo's hit (`A_HYPER` in its row) becomes a hold, and only when a partner of the
+attacker put the opponent there: `floor_no` (`PLAYER_WORK` 0x59e) holds 1 + the `work_no` of the fighter whose hit or throw
+last found him off the floor or lifted him from it (`dm_data_set`, `src/pl_dmg.c`). `pl_floor_catch_ck` asks this last and
+puts him into the reaction the hit gives one who stands, facing his opponent (`pl_floor_react`), so the hold goes on as with a
+standing opponent. A move's own conditions for the hold come before `pl_sp_catch_ck`: its 1 has already lifted him.
+From then on the attacker is the one who lifted him. Cammy's Killer Bee Assault asks at each of her dives; beside a
+partner's hyper combo a chase dive leaves the opponent lying and goes on (`killerbee_hit_ck`, `src/s_pl24.c`).
 
 During an ordinary throw, `pl_catch` dispatches the thrower's `TBL_CATCH` routine. `pl_caught` handles escape,
 release and victim-specific `catch_type` movement; while the pair is held, it can call the thrower's `TBL_HOLD`
