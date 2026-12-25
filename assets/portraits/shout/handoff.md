@@ -34,6 +34,16 @@ Bead: `mvc2-naomi-dc-gdyy`. The user, 2026-12-24: "do both. for the shouting dra
 - "use the shouting ones for the versus/loading screen and use in battle (hypers, super tag, counter tag, guard counter, etc.)". So also the team hyper's small pictures.
 - Deferred: the life bar portrait follows what the fighter does: the shouting drawing while attacking or called to assist, the calm one otherwise.
 
+## State, 2026-12-25 14:47
+
+The PC is shared: at most 3 agents at a time over all the workflows (the queue thread, for the user). All first maps and first fault lists are done (`wt/shout-scratch/faults1/NAME.json`). What is left of the two check passes runs one agent a lane with `shouting-maps-slow.js` (session d8389d17, `workflows/scripts`), args `{todo: [{name, fix1: true when the first repair is still open}], notes}`; a run that stopped goes on with `resumeFromRunId`.
+
+- [/] Lane A: war_machine omega_red ken sakura guile rogue magneto spider_man wolverine_bone hulk doctor_doom juggernaut colossus sentinel silver_samurai blackheart dan m_bison megaman hayato anakaris tron kobun jill (the first two and those from colossus on with their first repair)
+- [/] Lane B: cammy akuma chun_li
+- [ ] After it: psylocke gambit sabretooth thanos captain_america ironman, then with their first repair: marrow cable shumagorath spiral dhalsim zangief nash felicia bb_hood hiryu jin roll captain_commando ruby_heart amingo
+- [x] SonSon: rebuilt from the small sketch and the game's picture (`sonson.png` here is her source, scripts in `wt/shout-scratch/sonson`), corrected three times, mapped, two check passes. Never run clean.py for her
+- [/] The game's side (`portrait-port-wf_164458e0-4fb.js`, run `wf_164458e0-4fb`; worktree `wt/cutin-paintings`, branch `feat/shouting-port`): frames done, the code in work. The ten changed files in its `shout/clean/` are stray copies: never commit them, and merge that branch into this one, not the other way
+
 ## Checklist
 
 - [x] Tools: the light off (learned from the seven pairs), the paper off, full.mjs and look.py able to read this folder
@@ -41,7 +51,7 @@ Bead: `mvc2-naomi-dc-gdyy`. The user, 2026-12-24: "do both. for the shouting dra
 - [x] The user has seen the pilot. His mouth was brown, since his palette has no red that stays red in all six colours; it has the fixed red now
 - [ ] Then the others, one agent a fighter, with the steps and briefs of the pilot's workflow (`shouting-pilot-wf_1274216b-5ee.js`, session d8389d17, folder `workflows/scripts`; the tools' report with the commands and the drawings that need an eye is the first result line of its `journal.jsonl`)
 - [ ] LUTs are 11 to 17 MB each before compression: not in Git yet, commit them once at the end; a tighter `crop` makes them smaller
-- [?] SonSon: only a small sketch without colour exists. Rebuild her from it and the game's picture, or keep her painting in the hyper (ask the user at the end)
+- [x] SonSon: the user, 2026-12-24: rebuild her; done
 - [ ] akuma
 - [ ] amingo
 - [ ] anakaris
