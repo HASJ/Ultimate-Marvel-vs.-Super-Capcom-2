@@ -25,7 +25,8 @@ RES	38	sp_corridor:LP	OK	12	1	1	51	Launch	-34		Launch	OTG
 RES	38	sp_corridor:HP	OK	14	1	1	59	Launch	-42		Launch	OTG
 RES	38	sp_strike.kick:*	NO_ATTACK	-	-	-	-	-	-	input_not_accepted		
 RES	38	sp_kick:LK	OK	7	22	13	4	KD	+6	far_whiff	KD	-
-RES	38	sp_kick:HK	OK	7	24	15	4	KD	+4	far_whiff	KD	-
+STAMP	umvsc2-20000529-95025ce3	78f15aa460832ff0	e5a095a50cf81019
+RES	38	sp_kick:HK	OK	7	24	15	4	KD	+4		KD	-
 RES	38	sp_sword:*	OK	22	1	1	69	HKD	-33	st_from_hit,contact_cut,keep_act,keep_rec	HKD	OTG
 RES	38	sp_storm:*	OK	17	10	10	127	HKD	-31	far_clock,keep_rec	HKD	-
 RES	38	sp_strike.hoover:*	NO_ATTACK	-	-	-	-	-	-	input_not_accepted		
