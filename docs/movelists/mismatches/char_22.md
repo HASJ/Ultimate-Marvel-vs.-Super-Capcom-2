@@ -319,9 +319,9 @@ Input `214+KK`, status OK.
 | st | 16 | 16 |  |
 | act | 54(28) | 54(28) |  |
 | rec | 47 | 47 |  |
-| hit | Launch | KD |  |
+| hit | Launch | HKD |  |
 | blk | - | -83 |  |
-| vs air | Launch | KD |  |
+| vs air | Launch | HKD |  |
 - code timer: `haru_wait:2490 timer0 {'*': 60}`
 
 ## Sakura (22): Midare Zakura `sp_midare:*`

@@ -55,10 +55,10 @@ Specials
   Power Tackle (HK)       | 236+HK     | 11 | 26  | 43  | Launch | -19 | [M] |
   Power Tackle (air) (LK) | air 236+LK | 11 | 26  | 23  | Launch | -   | [M] | Calc:Hit
   Power Tackle (air) (HK) | air 236+HK | 11 | 26  | 29  | Launch | -   | [M] | Calc:Hit
-  Giant Swing (LP)        | 236+LP     | 22 | 10  | 17  | KD     | -9  | [M] |
-  Giant Swing (HP)        | 236+HP     | 22 | 20  | 17  | KD     | -19 | [M] |
-  Giant Swing (air) (LP)  | air 236+LP | 22 | 10  | 23  | KD     | -8  | [M] |
-  Giant Swing (air) (HP)  | air 236+HP | 22 | 20  | 23  | KD     | -18 | [M] |
+  Giant Swing (LP)        | 236+LP     | 22 | 10  | 17  | HKD    | -9  | [M] |
+  Giant Swing (HP)        | 236+HP     | 22 | 20  | 17  | HKD    | -19 | [M] |
+  Giant Swing (air) (LP)  | air 236+LP | 22 | 10  | 23  | HKD    | -8  | [M] |
+  Giant Swing (air) (HP)  | air 236+HP | 22 | 20  | 23  | HKD    | -18 | [M] |
 
 Hypers
 ------

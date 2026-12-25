@@ -29,8 +29,8 @@
     },
     "note": "",
     "code_timers": [
-      "shl27_00_init:94 timer1 {'LP': 32, 'HP': 32}",
-      "shl27_00_air_init:206 timer1 {'LP': 24, 'HP': 24}",
+      "shl27_00_init:103 timer1 {'LP': 61, 'HP': 61}",
+      "shl27_00_air_init:246 timer1 {'LP': 24, 'HP': 24}",
       "hadou_move:1458 cancel_timer {'LP': 100, 'HP': 100}"
     ]
   },
@@ -62,10 +62,10 @@
     "deltas": {
       "act": null
     },
-    "note": "",
+    "note": "st_from_hit",
     "code_timers": [
-      "shl27_00_init:94 timer1 {'LP': 32, 'HP': 32}",
-      "shl27_00_air_init:206 timer1 {'LP': 24, 'HP': 24}",
+      "shl27_00_init:103 timer1 {'LP': 61, 'HP': 61}",
+      "shl27_00_air_init:246 timer1 {'LP': 24, 'HP': 24}",
       "hadou_move:1458 cancel_timer {'LP': 100, 'HP': 100}"
     ]
   },
@@ -117,20 +117,22 @@
       "rec": "32",
       "hit": "KD",
       "blk": "-16",
-      "air": "KD"
+      "air": "KD",
+      "down": "OTG"
     },
     "measured": {
       "st": "3",
       "act": "36(10)",
       "rec": "32",
       "hit": "KD",
-      "blk": "-36",
-      "air": "KD"
+      "blk": "-20",
+      "air": "KD",
+      "down": "OTG"
     },
     "deltas": {
-      "blk": -20
+      "blk": -4
     },
-    "note": "",
+    "note": "far_whiff",
     "code_timers": [
       "tatsumaki_rise:1660 timer0 {'LK': 3, 'HK': 3}"
     ]
@@ -157,11 +159,11 @@
       "act": "36(10)",
       "rec": "44",
       "hit": "KD",
-      "blk": "-62",
+      "blk": "-52",
       "air": "KD"
     },
     "deltas": {
-      "blk": -34
+      "blk": -24
     },
     "note": "",
     "code_timers": [
@@ -181,17 +183,17 @@
       "st": "7",
       "act": "2",
       "rec": "6",
-      "hit": "-",
+      "hit": "KD",
       "blk": "-",
-      "air": "Launch"
+      "air": "KD"
     },
     "measured": {
       "st": "7",
       "act": "10(4)",
       "rec": "18",
-      "hit": "+17",
+      "hit": "KD",
       "blk": "+16",
-      "air": "Launch"
+      "air": "KD"
     },
     "deltas": {
       "act": null,
@@ -215,17 +217,17 @@
       "st": "7",
       "act": "2",
       "rec": "6",
-      "hit": "-",
+      "hit": "KD",
       "blk": "-",
-      "air": "Launch"
+      "air": "KD"
     },
     "measured": {
       "st": "7",
       "act": "26(8)",
       "rec": "2",
-      "hit": "+17",
+      "hit": "KD",
       "blk": "+16",
-      "air": "Launch"
+      "air": "KD"
     },
     "deltas": {
       "act": null,
@@ -291,13 +293,15 @@
       "st": "10",
       "act": "51",
       "rec": "57",
-      "hit": "KD",
+      "hit": "HKD",
       "blk": "-78",
-      "air": "KD",
+      "air": "HKD",
       "down": "OTG"
     },
     "deltas": {
-      "blk": 12
+      "hit": null,
+      "blk": 12,
+      "air": null
     },
     "note": "",
     "code_timers": [
@@ -334,12 +338,12 @@
     },
     "note": "far_clock,keep_rec",
     "code_timers": [
-      "shippu_init:2461 timer0 {'LK': 0, 'HK': 0}",
-      "shippu_kick:2507 timer0 {'LK': 1, 'HK': 1}",
-      "shippu_kick:2519 timer0 {'LK': 0, 'HK': 0}",
-      "shippu_kick:2521 timer1 {'LK': 4, 'HK': 4}",
-      "shippu_rush:2553 timer0 {'LK': 0, 'HK': 0}",
-      "shippu_mash:2650 timer0 {'LK': 6, 'HK': 6}"
+      "shippu_init:2462 timer0 {'LK': 0, 'HK': 0}",
+      "shippu_kick:2508 timer0 {'LK': 1, 'HK': 1}",
+      "shippu_kick:2520 timer0 {'LK': 0, 'HK': 0}",
+      "shippu_kick:2522 timer1 {'LK': 4, 'HK': 4}",
+      "shippu_rush:2554 timer0 {'LK': 0, 'HK': 0}",
+      "shippu_mash:2651 timer0 {'LK': 6, 'HK': 6}"
     ]
   }
 ]

@@ -38,6 +38,6 @@ MOVE	SPEC	Flight (air)	air 214+KK	-	-	24	-	-	M
 MOVE	SPEC	Magnetic Blast	air 896+P	14	1	40	-6	-13	M	Projectile
 MOVE	SPEC	Magnetic Forcefield (LK)	41236+LK	-	-	61	-	-	M	
 MOVE	SPEC	Magnetic Forcefield (HK)	41236+HK	-	-	57	-	-	M	
-MOVE	HYPER	Magnetic Shockwave	236+PP	24	1	87	KD	-51	M	Projectile
+MOVE	HYPER	Magnetic Shockwave	236+PP	24	1	87	HKD	-51	M	Projectile
 MOVE	HYPER	Magnetic Tempest	236+KK	36	1	119	KD	+11	M	Projectile
 MOVE	HYPER	Magnetic Tempest (air)	air 236+KK	36	1	119	KD	+11	M	Projectile

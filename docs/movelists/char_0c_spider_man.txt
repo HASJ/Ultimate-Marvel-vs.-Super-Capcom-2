@@ -60,8 +60,8 @@ Hypers
 ------
   Move                 | Input      | St | Act    | Rec | Hit | Blk | Src | Properties
   ---------------------+------------+----+--------+-----+-----+-----+-----+----------------------------------
-  Maximum Spider       | 236+PP     | 45 | -      | -   | KD  | -44 | [M] | Soft KD
-  Maximum Spider (air) | air 236+PP | 45 | -      | -   | KD  | -54 | [M] | Soft KD
+  Maximum Spider       | 236+PP     | 45 | -      | -   | HKD | -44 | [M] | Soft KD
+  Maximum Spider (air) | air 236+PP | 45 | -      | -   | HKD | -54 | [M] | Soft KD
   Crawler Assault      | 236+KK     | 32 | 61(20) | 37  | KD  | -23 | [M] | Calc:Rec
   Ultimate Web Throw   | 214+PP     | 49 | 1      | 71  | KD  | -54 | [M] | Projectile,Invuln:57-88F;115-138F
 

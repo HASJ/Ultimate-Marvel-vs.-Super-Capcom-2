@@ -175,9 +175,9 @@ Input `236+KK`, status OK.
 | st | 12 | 12 |  |
 | act | 53(38) | 53(38) |  |
 | rec | 58 | 58 |  |
-| hit | KD | KD |  |
+| hit | KD | HKD |  |
 | blk | -48 | -93 | -45 |
-| vs air | KD | KD |  |
+| vs air | KD | HKD |  |
 | vs downed | OTG | OTG |  |
 
 ## Psylocke (08): Psy-Blast (air) (LP) `sp_blast_air:LP`
