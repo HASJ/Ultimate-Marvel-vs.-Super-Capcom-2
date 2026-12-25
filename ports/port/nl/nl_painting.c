@@ -15,6 +15,7 @@
 
 #include "naomi_host.h"
 #include "nl_painting_art.h"
+#include "select_art.h"
 
 #ifdef NL_PAINTINGS
 
@@ -103,6 +104,7 @@ void nl_painting_frame(void) {
     if (waiting) {
         nl_painting_start();
     }
+    select_art_frame();
 }
 
 void nl_painting_draw(int index, int id, int colour, const uint16_t normal[128]) {

@@ -834,8 +834,8 @@ if(NOT PSP AND NOT NINTENDO_3DS AND NOT MVC2_MISTER)
     target_sources(mvc2_sys PRIVATE ${PORT}/nl/select_choice.c)
     target_include_directories(mvc2_sys PRIVATE ${GEN})
     # the paintings, with their thread and what it made: kept too, as the thread may be at work then
-    target_sources(mvc2_sys PRIVATE ${PORT}/nl/nl_painting_art.c)
-    set_source_files_properties(${PORT}/nl/nl_painting_art.c PROPERTIES COMPILE_OPTIONS -O3)
+    target_sources(mvc2_sys PRIVATE ${PORT}/nl/nl_painting_art.c ${PORT}/nl/select_art.c)
+    set_source_files_properties(${PORT}/nl/nl_painting_art.c ${PORT}/nl/select_art.c PROPERTIES COMPILE_OPTIONS -O3)
     if(MVC2_SDL3)
         target_compile_definitions(mvc2_sys PRIVATE RD_SDL3)
         target_link_libraries(mvc2_sys PRIVATE SDL3::SDL3)
@@ -1246,8 +1246,9 @@ if(NOT NINTENDO_3DS AND NOT PSP)
 endif()
 
 # the fighters' paintings for the hyper cut-in, the tag freeze and the team hyper, packed from their colour maps
-# (assets/portraits/maps/v2), the frames and the glow (assets/portraits/cutin) under the names the port reads; one
-# packed again only when its own map, the frames or the packer changed
+# (assets/portraits/maps/v2), the frames and the glow (assets/portraits/cutin) under the names the port reads, and for the
+# new select screens each one's own colours (assets/portraits) and the sheets of the small ones and the faces; one packed
+# again only when its own files or the packer changed
 if(NOT NINTENDO_3DS AND NOT PSP AND NOT MVC2_MISTER)
     set(PAINT_MAPS ${GAME}/assets/portraits/maps/v2)
     set(PAINT_CUTIN ${GAME}/assets/portraits/cutin)
@@ -1276,8 +1277,21 @@ if(NOT NINTENDO_3DS AND NOT PSP AND NOT MVC2_MISTER)
             COMMAND ${PORT_PAINT_PACK_EXE} fighter ${PAINT_MAPS} ${_NAME} ${PAINT_CUTIN}/frames.json ${PAINT_OUT}/PL${_ID}.PNT
             DEPENDS ${_IN} ${PAINT_CUTIN}/frames.json mvc2_port_generators ${PORT_PAINT_PACK_EXE}
             COMMENT "Packing the painting of ${_NAME}" VERBATIM)
-        list(APPEND PAINT_FILES ${PAINT_OUT}/PL${_ID}.PNT)
+        set(_PNG ${GAME}/assets/portraits/${_NAME}.png)
+        add_custom_command(OUTPUT ${PAINT_OUT}/PL${_ID}.PNO
+            COMMAND ${PORT_PAINT_PACK_EXE} original ${PAINT_MAPS} ${_NAME} ${_PNG} ${PAINT_OUT}/PL${_ID}.PNO
+            DEPENDS ${PAINT_MAPS}/${_NAME}.json ${PAINT_MAPS}/${_NAME}.lut ${_PNG} mvc2_port_generators ${PORT_PAINT_PACK_EXE}
+            COMMENT "Packing the painting of ${_NAME} in its own colours" VERBATIM)
+        list(APPEND PAINT_ALL ${PAINT_MAPS}/${_NAME}.json ${PAINT_MAPS}/${_NAME}.lut ${_PNG})
+        list(APPEND PAINT_FILES ${PAINT_OUT}/PL${_ID}.PNT ${PAINT_OUT}/PL${_ID}.PNO)
     endforeach()
+    add_custom_command(OUTPUT ${PAINT_OUT}/SELECT.PNS
+        COMMAND ${PORT_PAINT_PACK_EXE} select ${PAINT_MAPS} ${GAME}/assets/portraits ${PAINT_CUTIN}/frames.json
+                ${PAINT_CUTIN}/looks_right.json ${PAINT_OUT}/SELECT.PNS
+        DEPENDS ${PAINT_ALL} ${PAINT_MAPS}/roster.json ${PAINT_CUTIN}/frames.json ${PAINT_CUTIN}/looks_right.json
+                mvc2_port_generators ${PORT_PAINT_PACK_EXE}
+        COMMENT "Packing the select screens' small paintings and faces" VERBATIM)
+    list(APPEND PAINT_FILES ${PAINT_OUT}/SELECT.PNS)
     add_custom_target(mvc2_paintings ALL DEPENDS ${PAINT_FILES})
     install(FILES ${PAINT_FILES} DESTINATION paintings)
 endif()

@@ -147,8 +147,9 @@ compared pixel by pixel. It needs an installed build and Node.js, and writes `po
 
 The hyper cut-in, the tag freeze and the team hyper show the fighters' paintings (`port/nl/nl_painting.c`). The build packs
 the colour maps (`assets/portraits/maps/v2`), the frames and the glow (`assets/portraits/cutin`) into `build/paintings`,
-again only when they change, and the install puts them in the prefix's `paintings` folder (about 27 MB). The PSP, the 3DS
-and the MiSTer show the game's own pictures. `ports/tools/paintings_test.ps1` is their end-to-end test: it needs an
+again only when they change, and the install puts them in the prefix's `paintings` folder (about 53 MB, half
+of it the paintings in their own colours and the faces, for the new select screens, `port/nl/select_art.c`). The PSP, the
+3DS and the MiSTer show the game's own pictures. `ports/tools/paintings_test.ps1` is their end-to-end test: it needs an
 installed build and Node.js, and writes `ports/build/paintings_test/report.txt`.
 
 The SDL builds' own screens (the controls screen, the training HUD and notes, the name boxes, the playback list and the

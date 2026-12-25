@@ -125,7 +125,8 @@ Test runs show no message boxes and run as fast as they can unless `MVC2_FPS` is
   picture of him in the hyper cut-in, the tag freeze and the team hyper (`port/nl/nl_painting.c`); a fighter with no file
   keeps the game's. The log names each painting made; a scripted run (`MVC2_FRAMES`) waits for them as a fight starts,
   and a player's game does not: until one is made its fighter has the game's picture. Only the picture changes: no save
-  state or netplay check knows of it.
+  state or netplay check knows of it. The new select screens take the paintings and the faces from the same folder
+  (`SELECT.PNS`, `PL2A.PNO`, `port/nl/select_art.c`), and with `0` have none; `MVC2_SELECT_ART` shows those alone.
   `ports/tools/paintings_test.ps1` is its end-to-end test;
 - `MVC2_TRAINING_KEYS=tick:name,...` (test runs only) fires training actions (`save`, `load`, `slotprev`,
   `slotnext`, `reset`, `resetleft`, `resetright`, `resetcenter`, `pause`, `step`, `slower`, `faster`, `speed100`,

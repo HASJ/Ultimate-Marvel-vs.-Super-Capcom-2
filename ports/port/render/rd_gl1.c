@@ -936,9 +936,10 @@ static void take_ahead(void) {
         }
         e->used = frame_no;
         if (e->name != 0 && e->own && e->serial == t->serial) {
+            rd_ahead_whole[i] = t->serial;
             continue;
         }
-        while (sent < RD_AHEAD_BYTES) {
+        while (sent < rd_ahead_bytes) {
             GLenum format, type;
             RD_TEXTURE part = *t;
             const void* d;
@@ -984,6 +985,7 @@ static void take_ahead(void) {
                     gl_check("after a picture taken ahead");
                     e->serial = t->serial, e->pal_hash = 0;
                     e->own = 1, e->ahead = 0;
+                    rd_ahead_whole[i] = t->serial;
                     break;
                 }
             }

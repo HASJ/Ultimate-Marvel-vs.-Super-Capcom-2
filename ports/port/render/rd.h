@@ -204,11 +204,14 @@ static inline int rd_flat_side(const RD_FLAT* p, const RD_FLAT* q) {
 
 #if !defined(__PSP__) && !defined(__3DS__)
 /* The port's own large pictures, which would hold up the frame that first draws them: set before a frame, a back end
-   with textures of its own (rd_gpu.c, rd_gl1.c) takes them ahead, about RD_AHEAD_BYTES a frame, and keeps them while
-   they are here. 16 bits a texel, drawn bilinear and clamped. A NULL is skipped */
-#define RD_AHEAD 16
+   with textures of its own (rd_gpu.c, rd_gl1.c) takes them ahead, about rd_ahead_bytes a frame, and keeps them while
+   they are here, the first ones first. 16 bits a texel, drawn bilinear and clamped. A NULL is skipped. The fight's
+   pictures have the first 16 places (nl_painting.c), the select screens' the others (select_art.c) */
+#define RD_AHEAD 30
 #define RD_AHEAD_BYTES (1u << 20)
 extern const RD_TEXTURE* rd_ahead[RD_AHEAD];
+extern uint32_t rd_ahead_bytes;        /* RD_AHEAD_BYTES; a screen that has little else to draw may ask for more */
+extern uint32_t rd_ahead_whole[RD_AHEAD];      /* set as a frame is drawn: the serial of a place's picture once it is all taken */
 
 /* the rows of level k in one part of it, half of that many bytes at 32 bits a texel */
 static inline int rd_ahead_rows(const RD_TEXTURE* t, int k) {

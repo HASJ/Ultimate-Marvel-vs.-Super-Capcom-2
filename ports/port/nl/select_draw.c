@@ -7,7 +7,9 @@
 #include "fight_hud_draw.h"
 #include "naomi_host.h"
 #include "rd.h"
+#include "select_art.h"
 #include "select_choice.h"
+#include "../env/host_env.h"
 #include "types.h"
 #include "sel_look_tbl.h"
 
@@ -18,6 +20,7 @@
 
 void host_select_open(void) {
     select_choice_open();
+    if (select_choice_screen() != SELECT_CLASSIC) select_art_open();
 }
 
 int host_select_layout(int side) {
@@ -64,8 +67,88 @@ static float place(int side, int member) {
     return side ? 640 - 58 - member * 100 : 58 + member * 100;
 }
 
+/* MVC2_SELECT_ART: the pool's pictures alone, for its test */
+static int art_test(void) {
+    return host_env_int("MVC2_SELECT_ART", 0);
+}
+
+/* A strip of the port's own art. Not hud_strip: with mvc2.cfg's hud = arcade that one puts its shapes on the game's
+   pixels, which are more than two of the screen's, and hires 2 keeps the painting's own */
+static void art_strip(const RD_TEXTURE* tex, const RD_VTX* v, int n) {
+    RD_STATE state = { .list = RD_TRANS, .depth = RD_GREATER, .src = RD_SRC_ALPHA, .dst = RD_INV_SRC_ALPHA,
+                       .shading = RD_MODULATE_ALPHA, .use_alpha = 1, .tex_alpha = 1, .fog = RD_FOG_NONE, .uv_mode = 3,
+                       .origin = RD_FRONT, .tex = tex, .bilinear = 1, .hires = 2 };
+    rd_strip(&state, v, n);
+}
+
+static void art(const ART_PIECE* p, float x, float y, float w, float h, int mirrored) {
+    float l = mirrored ? p->u1 : p->u0, r = mirrored ? p->u0 : p->u1;
+    RD_VTX v[] = { { x, y, CELL, l, p->v0, 0xffffffff, 0 }, { x + w, y, CELL, r, p->v0, 0xffffffff, 0 },
+                   { x, y + h, CELL, l, p->v1, 0xffffffff, 0 }, { x + w, y + h, CELL, r, p->v1, 0xffffffff, 0 } };
+    art_strip(p->tex, v, 4);
+}
+
+/* a whole painting h high, its feet at y, looking inwards from its side */
+static int whole(int side, int fighter, int colour, const unsigned short* normal, float x, float y, float h) {
+    ART_PIECE p;
+    int got = select_art_painting(fighter, colour, normal, &p);
+    if (got != ART_NONE) {
+        const ART_FIGURE* f = select_art_figure(fighter);
+        float w = h * f->w / f->h;
+        art(&p, x - w / 2, y - h, w, h, f->right != (side == 0));
+    }
+    return got;
+}
+
+static void art_draw(const SELECT_VIEW* view) {
+    int test = art_test();
+    box(-107, 0, 854, 480, BACK, 0xff406080);
+    if (test == 2) {
+        for (int id = 0, n = 0; id < SELECT_CHARS; ++id) {
+            ART_PIECE p;
+            for (int grey = 0; grey < 2 && select_art_face(id, grey, &p); ++grey) {
+                art(&p, 5 + n % 14 * 45, 4 + n / 14 * 58 + grey * 238, 45, 40, 0);
+                n += grey;
+            }
+        }
+    } else if (test == 3) {
+        static int seen[ART_WHOLE + 1], ticks, wait, whole_at;
+        int t = ticks++, at = t % 240 < 180 ? t / 3 : t / 240 * 60 + 60;
+        for (int side = 0; side < 2; ++side) {
+            int id = (at + side * 28) % 56, got;
+            id += id >= 0x18 ? 3 : 0;
+            got = whole(side, id, ART_ORIGINAL, NULL, side ? 490 : 150, 440, 393);
+            if (view->scene != SELECT_ENTER) ++seen[got];
+            if (t % 240 >= 180 && side == 0) {
+                if (t % 240 == 180) wait = 0, whole_at = -1;
+                if (got == ART_WHOLE && whole_at < 0) whole_at = wait;
+                ++wait;
+            }
+        }
+        if (t % 240 == 239)
+            host_log("select art test: %d holes, %d small, %d whole; at rest the whole one came after %d frames",
+                     seen[ART_NONE], seen[ART_SMALL], seen[ART_WHOLE], whole_at);
+    } else {
+        int grid = view->side[0].step == SELECT_READY && view->side[1].step == SELECT_READY;
+        for (int side = 0; side < 2; ++side) {
+            const SELECT_SIDE* s = &view->side[side];
+            for (int i = grid ? 0 : s->member; i <= (grid ? 2 : s->member) && s->in; ++i) {
+                const SELECT_MEMBER* m = &s->of[i];
+                if (!m->shown && !m->picked) continue;
+                whole(side, m->fighter, m->picked ? m->colour : ART_ORIGINAL, m->normal,
+                      grid ? 107 + i * 213 : side ? 490 : 150, grid ? 238 + side * 240 : 440, grid ? 236 : 393);
+            }
+        }
+    }
+}
+
 void host_select(const SELECT_VIEW* view) {
     static const unsigned ground[HUD_STYLE_COUNT] = { 0, 0xff102040, 0xff705020, 0xff301840 };
+    select_art_open();
+    if (art_test()) {
+        art_draw(view);
+        return;
+    }
     box(-107, 0, 854, 480, BACK, ground[select_choice_theme()]);
     if (view->scene == SELECT_STAGE) {
         box(20 + view->stage_cursor * 34, 230, 30, 20, CELL, 0xffffffff);
@@ -96,5 +179,5 @@ void host_select(const SELECT_VIEW* view) {
 
 int host_select_foot(int side, int member, float* x, float* y, float* scale, float* w) {
     *x = place(side, member), *y = 256, *scale = 1, *w = SPRITE_W;
-    return 1;
+    return !art_test();
 }

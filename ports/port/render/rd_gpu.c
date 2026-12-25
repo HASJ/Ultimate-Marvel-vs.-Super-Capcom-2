@@ -550,9 +550,10 @@ static void take_ahead(void) {
         }
         e->used = frame_no;
         if (e->serial == t->serial && e->g != NULL) {
+            rd_ahead_whole[i] = t->serial;
             continue;
         }
-        while (sent < RD_AHEAD_BYTES) {
+        while (sent < rd_ahead_bytes) {
             int k, h, rows;
             if (e->ahead != t->serial) {
                 e->serial = 0;
@@ -574,6 +575,7 @@ static void take_ahead(void) {
                 e->at_row = 0;
                 if (++e->at_level > t->levels) {
                     e->serial = t->serial, e->ahead = 0;
+                    rd_ahead_whole[i] = t->serial;
                     break;
                 }
             }
