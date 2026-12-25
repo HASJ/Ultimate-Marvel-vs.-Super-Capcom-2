@@ -416,6 +416,14 @@ int pl_in_combo_ck( Uint8 pl_no )
 	return 0 ;
 }
 
+/* Whether the combo of a fighter in the middle of a move goes on. An active tag or a super tag hands the count to the
+   new point and clears the old one's (combo_cnt), so a fighter tagged out goes by the side's. */
+int pl_combo_on_ck( const PLAYER_WORK *pl_w )
+{
+	if( active_tag_out_pending[pl_w->work_no] ) return vs_sys_work.combo_total[pl_w->pl_no] != 0 ;
+	return pl_w->combo_cnt != 0 ;
+}
+
 int pl_active_tag_out_frames( const PLAYER_WORK *pl_w )
 {
 	return active_tag_out_pending[pl_w->work_no] * ACTIVE_TAG_LINGER ;
