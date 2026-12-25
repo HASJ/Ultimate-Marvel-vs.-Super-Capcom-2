@@ -35,6 +35,7 @@ typedef struct {
 } SEL_SCREEN;
 
 extern const SEL_SCREEN select_ribbon;      /* each in the table of select_draw.c (`screens`) */
+extern const SEL_SCREEN select_globe;
 
 /* ---- what the engine knows of the scene, as of this frame */
 typedef struct {
@@ -85,9 +86,9 @@ int sel_moving(int when, int what, int member, int at);         /* it has begun,
 float sel_ease(float t, float x1, float y1, float x2, float y2);    /* CSS's cubic-bezier */
 
 /* ---- clips: only what lies in one of the shapes is drawn, until sel_clip_none. They are placed by the transforms of
-   when they are made, and not moved by later ones */
+   when they are made, and not moved by later ones, and bent when that is while sel_bend is on */
 void sel_clip_none(void);
-void sel_clip_poly(const float (*p)[2], int n);             /* adds a convex shape */
+void sel_clip_poly(const float (*p)[2], int n);             /* adds a convex shape, of 12 corners at most */
 void sel_clip_rows(const Float (*rows)[3], int n);          /* adds an outline of y, left, right */
 void sel_clip_columns(const Float (*columns)[3], int n);    /* adds one of x, top, bottom */
 
@@ -135,6 +136,7 @@ const char* sel_fighter(int fighter);
 void sel_capitals(char* out, size_t room, const char* text);
 void sel_plate(const char* text, int side, float x, float y, float w);
 void sel_assists(int fighter, int chosen, float x, float y, float w);
+unsigned sel_assist_colour(int fighter, int assist, const char** name);     /* its kind's; name: the move's, or NULL */
 void sel_clock(const SELECT_VIEW* view, float x, float y, float size);
 
 static inline int sel_has(const unsigned* set, int fighter) {

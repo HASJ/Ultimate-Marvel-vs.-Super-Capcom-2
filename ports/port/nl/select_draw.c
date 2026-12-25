@@ -15,7 +15,7 @@
 #include "select_choice.h"
 
 /* the screens. One without a file of its own yet has the Ribbon's */
-static const SEL_SCREEN* const screens[SELECT_SCREENS] = { NULL, &select_ribbon, &select_ribbon, &select_ribbon, &select_ribbon };
+static const SEL_SCREEN* const screens[SELECT_SCREENS] = { NULL, &select_ribbon, &select_globe, &select_ribbon, &select_ribbon };
 
 #define LONG_AGO (-1 << 20)
 #define WAIT 40             /* the frames the scene waits for its layers before it opens without them */
@@ -93,7 +93,7 @@ typedef struct {
 #define CORNERS 16
 static struct {
     int n;
-    PT p[8];
+    PT p[12];
 } clips[48];
 static int clip_count;
 static PT cuts[2][2];       /* only what is to the right of each line, seen along it (y runs down), is drawn */
@@ -171,6 +171,7 @@ static void put(const RD_TEXTURE* tex, const PT* p, int n, unsigned colour, unsi
 static struct {
     int on;
     float size, g, h, m[6];
+    float curve;        /* how far, about, a square drawn in one part lies off the bent one */
 } bend;
 
 void sel_bend(const float (*q)[2], float size) {
@@ -182,6 +183,7 @@ void sel_bend(const float (*q)[2], float size) {
     k = a * e - b * d;
     if (fabsf(k) < 1e-6f) k = 1e-6f;
     bend.g = (c * e - b * f) / k, bend.h = (a * f - c * d) / k, bend.size = size;
+    bend.curve = fmaxf(fabsf(bend.g), fabsf(bend.h)) * fmaxf(hypotf(q[2][0] - q[0][0], q[2][1] - q[0][1]), hypotf(q[3][0] - q[1][0], q[3][1] - q[1][1])) / 4;
     for (int i = 0; i < 2; i++) {
         bend.m[i] = q[1][i] - q[0][i] + bend.g * q[1][i];
         bend.m[2 + i] = q[3][i] - q[0][i] + bend.h * q[3][i];
@@ -195,7 +197,11 @@ static void bent(PT* p) {
 }
 
 static void rect(const RD_TEXTURE* tex, float x, float y, float w, float h, float u0, float v0, float u1, float v1, unsigned colour, unsigned ink) {
-    int n = bend.on ? 5 : 1;
+    int n = 1;
+    if (bend.on) {      /* in as many parts as leave it less than half a unit off */
+        float part = fmaxf(w, h) / bend.size * sqrtf(bend.curve * 1.5f);
+        n = part < 1 ? 1 : part > 4 ? 5 : (int)ceilf(part);
+    }
     for (int k = 0; k < n * n; k++) {
         float l = (float)(k % n) / n, r = l + 1.f / n, t = (float)(k / n) / n, b = t + 1.f / n;
         PT p[4] = { { l, t }, { r, t }, { r, b }, { l, b } };
@@ -216,10 +222,11 @@ void sel_clip_none(void) {
 
 void sel_clip_poly(const float (*p)[2], int n) {
     float area = 0;
-    if (clip_count >= (int)(sizeof clips / sizeof *clips) || n < 3 || n > 8) return;
+    if (clip_count >= (int)(sizeof clips / sizeof *clips) || n < 3 || n > 12) return;
     clips[clip_count].n = n;
     for (int i = 0; i < n; i++) {
         PT q = { p[i][0], p[i][1], 0, 0 };
+        if (bend.on) bent(&q);
         place(&q);
         clips[clip_count].p[i] = q;
     }
@@ -297,9 +304,11 @@ static float texels(void) {
 
 static void piece(const SHEET_PIECE* p, float x, float y, float sx, float sy, unsigned colour) {
     float k = 1 / texels();
+    int o = bend.on ? 1 : 0;    /* a bent edge is a slanted one: with one of the clear texels round the piece it is soft */
     if (p == NULL || p->tex == NULL) return;
-    rect(p->tex, x + p->x * k * sx, y + p->y * k * sy, p->w * k * sx, p->h * k * sy, (float)p->u / p->tex->width,
-         (float)p->v / p->tex->height, (float)(p->u + p->w) / p->tex->width, (float)(p->v + p->h) / p->tex->height, colour, 0);
+    rect(p->tex, x + (p->x - o) * k * sx, y + (p->y - o) * k * sy, (p->w + 2 * o) * k * sx, (p->h + 2 * o) * k * sy,
+         (float)(p->u - o) / p->tex->width, (float)(p->v - o) / p->tex->height, (float)(p->u + p->w + o) / p->tex->width,
+         (float)(p->v + p->h + o) / p->tex->height, colour, 0);
 }
 
 void sel_layer(const char* name, float x, float y, float sx, float sy, unsigned colour) {
@@ -592,6 +601,16 @@ static int lines(const char* move, char line[2][64]) {
     return 2;
 }
 
+unsigned sel_assist_colour(int fighter, int assist, const char** name) {
+    const char *move = "", *kind = "";
+    training_movelist_assist(fighter, assist, &move, &kind);
+    if (name != NULL) *name = move;
+    for (size_t c = 0; c < sizeof sel_assist_kinds / sizeof *sel_assist_kinds; c++) {
+        if (!strcmp(sel_assist_kinds[c].name, kind)) return (unsigned)sel_assist_kinds[c].colour;
+    }
+    return 0xff828ca5;
+}
+
 void sel_assists(int fighter, int chosen, float x, float y, float w) {
     static const char* const sign[3] = { "\xce\xb1", "\xce\xb2", "\xce\xb3" };
     const SEL_ASSIST_TEXT* a = sel.parts.assist;
@@ -599,19 +618,15 @@ void sel_assists(int fighter, int chosen, float x, float y, float w) {
     sel_layer("assist", x, y, z, z, SEL_WHITE);
     if (!sel.have) sel_box(x, y, w, w * .14f, 0xe0101830);
     for (int i = 0; i < 3; i++) {
-        const char *name = "", *kind = "", *end;
+        const char *name, *end;
         char move[64], line[2][64];
         float cx = x + (a->cell + i * a->step) * k;
         int on = i == chosen, n;
-        unsigned dot = 0xff828ca5;
-        training_movelist_assist(fighter, i, &name, &kind);
+        unsigned dot = sel_assist_colour(fighter, i, &name);
         /* the movelists' names end in the button's strength, which an assist has no choice of */
         n = snprintf(move, sizeof move, "%s", name);
         end = n > 4 ? move + n - 4 : "";
         if (end[0] == ' ' && end[1] == '(' && end[3] == ')') move[n - 4] = 0;
-        for (size_t c = 0; c < sizeof sel_assist_kinds / sizeof *sel_assist_kinds; c++) {
-            if (!strcmp(sel_assist_kinds[c].name, kind)) dot = (unsigned)sel_assist_kinds[c].colour;
-        }
         sel_layer(on ? "assist_on" : "assist_cell", x + i * a->step * k, y, z, z, SEL_WHITE);
         if (!sel.have) sel_box(cx, y + 4 * k, a->step * k - 6 * k, w * .14f - 8 * k, on ? 0xffffe040 : 0xff304070);
         sel_layer("assist_dot", cx + a->dot[0] * k, y + a->dot[1] * k, z, z, dot);
@@ -799,7 +814,7 @@ int host_select_foot(int side, int member, int pass, float* x, float* y, float* 
         const SEL_SHADOW* s = &stands[side][member].shadow[shadows - 1 - pass];
         float unit = SEL_UNIT[sel.aspect];
         nl_sprite_dye_base = (uint32_t)(a * (int)(s->c >> 24) / 255) << 24, nl_sprite_dye_offset = (uint32_t)(s->c & 0xffffff);
-        *x += s->x * unit, *y += s->y * unit, *w += 1 - .3f * pass;
+        *x += s->x * unit, *y += s->y * unit, *w += 1 - (float)pass / (shadows + 1);
     } else {
         int c = (int)(stands[side][member].light * 255);
         nl_sprite_dye_base = (uint32_t)a << 24 | (uint32_t)(c > 255 ? 255 : c) * 0x10101, nl_sprite_dye_offset = 0;

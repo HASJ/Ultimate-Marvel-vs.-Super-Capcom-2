@@ -833,7 +833,7 @@ if(NOT PSP AND NOT NINTENDO_3DS AND NOT MVC2_MISTER)
     # which select screen and theme were chosen, and the new screens' drawing, whose layers and motion are no part of the
     # game's state: held when the game starts again
     target_sources(mvc2_sys PRIVATE ${PORT}/nl/select_choice.c ${PORT}/nl/select_draw.c ${PORT}/nl/select_sheet.c
-                                    ${PORT}/nl/select_ribbon.c)
+                                    ${PORT}/nl/select_ribbon.c ${PORT}/nl/select_globe.c)
     file(GLOB SELECT_SHEETS ${GAME}/tools/select_bake/selects/*.SEL)
     install(FILES ${SELECT_SHEETS} DESTINATION selects)
     target_include_directories(mvc2_sys PRIVATE ${GEN})
