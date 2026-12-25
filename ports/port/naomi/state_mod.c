@@ -32,6 +32,7 @@ const char state_mod_text[] =
     "mod skip b:training_dome:dome_obj#0\n"
     /* how each side's cursor moves over the select screen: the session's, the same on both peers */
     "mod sum b:sel_look:sel_look#0\n"
+    "mod sum b:sel_look:sel_look_kept#0\n"
 
     /* the mod's gameplay statics, which play decides and the peers must agree on. pds_victims holds a token made from
        a pointer (pl_pds.c): it is equal on both peers only because the checksum makes the pointers alike (same_word).

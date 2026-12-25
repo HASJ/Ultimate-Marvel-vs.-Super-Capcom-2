@@ -10,6 +10,10 @@
 #include "select_choice.h"
 
 static int screen = -1;     /* the one drawn; -1 until a scene has opened */
+static int agreed[2];       /* the session's layouts, while frozen */
+static int frozen, steered;
+
+_Static_assert((int)SELECT_SCREEN_MODES == (int)SELECT_SCREENS, "a word for each screen");
 
 static int word(const char* value, const char* const* words, int n) {
     for (int i = 0; value && i < n; ++i) {
@@ -31,13 +35,40 @@ static int asked(int side) {
     return of[side] > SELECT_CLASSIC && of[side] < SELECT_SCREENS ? of[side] : SELECT_CLASSIC;
 }
 
-int select_choice_layout(int side) {
+int select_choice_own(int side) {
     int layout = asked(side != 0);
-    if (layout < 0) layout = host_scripted_run() ? SELECT_CLASSIC : screen_set();
+    if (layout < 0) layout = steered || host_scripted_run() || host_is_headless() ? SELECT_CLASSIC : screen_set();
     return layout < 0 ? SELECT_CLASSIC : layout;
 }
 
+int select_choice_layout(int side) {
+    return frozen ? agreed[side != 0] : select_choice_own(side);
+}
+
+int select_choice_sound(int layout) {
+    return layout >= SELECT_CLASSIC && layout < SELECT_SCREENS;
+}
+
+void select_choice_freeze(int p1, int p2) {
+    frozen = 0;
+    select_choice_open();       /* the screen that goes with this side's cursor */
+    agreed[0] = select_choice_sound(p1) ? p1 : SELECT_CLASSIC;
+    agreed[1] = select_choice_sound(p2) ? p2 : SELECT_CLASSIC;
+    frozen = 1;
+    host_log("select: the session's layouts are %s and %s, the screen drawn here %s", select_screen_modes[agreed[0]],
+             select_screen_modes[agreed[1]], select_screen_modes[screen]);
+}
+
+void select_choice_thaw(void) {
+    frozen = 0;
+}
+
+void select_choice_steer(int on) {
+    steered = on;
+}
+
 void select_choice_open(void) {
+    if (frozen) return;
     screen = screen_set();
     for (int side = 0; side < 2 && screen < 0; ++side) {
         if (asked(side) > SELECT_CLASSIC) screen = asked(side);
@@ -52,7 +83,7 @@ int select_choice_screen(void) {
 
 int select_choice_theme(void) {
     const char* value = host_env_str("MVC2_SELECT_THEME");
-    int theme = word(value ? value : config_get("select_theme"), select_theme_modes, 4);
+    int theme = word(value ? value : config_get("select_theme"), select_theme_modes, SELECT_THEME_MODES);
     if (theme <= 0) theme = word(config_get(fight_hud_keys[HUD_LIFE]), fight_hud_modes, HUD_STYLE_COUNT);
     return theme <= 0 ? HUD_CHROME : theme;     /* select_theme_modes and fight_hud_modes name the three alike, in one order */
 }

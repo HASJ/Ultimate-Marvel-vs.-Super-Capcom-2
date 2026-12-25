@@ -31,6 +31,7 @@
 #include "utf8.h"
 #include "match_rec.h"
 #include "match_bot.h"
+#include "select_choice.h"
 #include "savestate.h"
 #include "patch_dll.h"
 #include "../env/host_env.h"
@@ -141,7 +142,7 @@ static uint32_t gg_now_ms(void);
 
 /* ---- the netplay session's options, names and files ---- */
 
-enum { CTRL_HELLO = 1, CTRL_READY = 2 };
+enum { CTRL_HELLO = 1, CTRL_READY = 2, CTRL_LAYOUT = 3 };
 
 static GGPO_GLUE_OPTS pend_opts;
 static int pend_opts_set;
@@ -168,6 +169,11 @@ static struct {
     int ended;                      /* the series is over (QUIT, a disconnect); the command line's run then ends */
     char peer_id[16], peer_name[32];
     int have_peer;                  /* the other side's HELLO has come */
+    /* how each side's cursor moves over the select (select_choice.h), told once, before match 0's first frame */
+    int layout, peer_layout;        /* this side's; the other's, -1 until it has come */
+    int agreed;                     /* both are in the game's state (agree) */
+    int peer_has_layout;            /* the other side has said it has this one's */
+    uint32_t agree_ms, layout_ms, layout_reply_ms;
     char sent_id[16], sent_name[32];
     uint32_t hello_ms;
     uint8_t last_ready[NET_CTRL_MAX];   /* what this side said at the last match's end, for a peer that missed it */
@@ -266,6 +272,25 @@ static void send_hello(void) {
     ns.hello_ms = gg_now_ms();
 }
 
+/* ---- LAYOUT on the wire: this side's layout, then 1 "I have yours" and 2 "and I know that you have mine" ---- */
+
+static void send_layout(void) {
+    uint8_t b[2];
+    b[0] = (uint8_t)ns.layout;
+    b[1] = (uint8_t)((ns.peer_layout >= 0 ? 1 : 0) | (ns.peer_has_layout ? 2 : 0));
+    net_transport_send_ctrl(CTRL_LAYOUT, b, sizeof b);
+}
+
+/* the first number the other side sends is its for the session */
+static void got_layout(const uint8_t* b) {
+    if (ns.peer_layout < 0) ns.peer_layout = b[0];
+    if (b[1] & 1) ns.peer_has_layout = 1;
+    if (!(b[1] & 2) && gg_now_ms() - ns.layout_reply_ms > 40u) {
+        send_layout();
+        ns.layout_reply_ms = gg_now_ms();
+    }
+}
+
 /* ---- READY on the wire: the numbers little-endian, then the carry, the ID and the name ---- */
 
 static int ready_pack(const NS_READY* r, uint8_t* out) {
@@ -333,8 +358,10 @@ static void ctrl_pump(void) {
     uint8_t kind, data[NET_CTRL_MAX];
     int len, reply = 0;
     char id[16], name[32];
-    if (!ns.tracked || ns.mode != GG_MODE_P2P) return;
+    if (ns.mode != GG_MODE_P2P) return;
     while (net_transport_poll_ctrl(&kind, data, sizeof data, &len)) {
+        if (kind == CTRL_LAYOUT && len >= 2) got_layout(data);
+        if (!ns.tracked) continue;
         if (kind == CTRL_HELLO && len >= 48) {
             memcpy(ns.peer_id, data, 16);
             ns.peer_id[15] = 0;
@@ -363,6 +390,11 @@ static void ctrl_pump(void) {
             }
         }
     }
+    if ((ns.peer_layout < 0 || !ns.peer_has_layout) && gg_now_ms() - ns.layout_ms > 100u) {
+        send_layout();
+        ns.layout_ms = gg_now_ms();
+    }
+    if (!ns.tracked) return;
     ident_local(id, name);
     if ((!ns.have_peer || reply || memcmp(id, ns.sent_id, 16) != 0 || memcmp(name, ns.sent_name, 32) != 0) &&
         gg_now_ms() - ns.hello_ms > 250u) {
@@ -877,20 +909,27 @@ static int start_match_state(int n) {
     if (!match_rec_start_state(&ns.kit, ns.patch, ns.cur_seed, n > 0 ? ns.carry : NULL, n > 0 ? ns.carry_len : 0u)) {
         return 0;
     }
-    if (n == 0) {
-        ns.carry_len = 0;
-        if (host_env_str("MVC2_NET_TEST_ROUND30") != NULL) {
-            /* a test: 30-second rounds, so that matches are short. The carry has it, so the file plays back */
-            uint8_t c[MVC2R_CARRY_MAX];
-            uint32_t len = replay_carry_get(c, sizeof c);
-            if (len > 2) {
-                c[2] = 0;
-                replay_carry_apply(c, len);
-                memcpy(ns.carry, c, len);
-                ns.carry_len = len;
-            }
-        }
+    if (n == 0) ns.carry_len = 0;       /* agree makes it */
+    return 1;
+}
+
+/* both sides' layouts are known: they hold for the series, and match 0, which has run no frame and saved no state,
+   takes them in a carry, as each later match does from the one before; the recording has it too. 0 when the other
+   side's is not one the game has */
+static int agree(int p1, int p2) {
+    uint8_t c[MVC2R_CARRY_MAX];
+    uint32_t len;
+    if (!select_choice_sound(p1) || !select_choice_sound(p2)) return 0;
+    select_choice_freeze(p1, p2);
+    len = replay_carry_get(c, sizeof c);        /* 0: an older patch, whose select has the one grid */
+    if (len > 2 && ns.tracked && host_env_str("MVC2_NET_TEST_ROUND30") != NULL) {
+        c[2] = 0;       /* a test: 30-second rounds, so that matches are short */
     }
+    if (!replay_carry_apply(c, len)) return 0;
+    memcpy(ns.carry, c, len);
+    ns.carry_len = len;
+    if (replay_rec_is_active()) replay_rec_set_carry(ns.carry, ns.carry_len);
+    ns.agreed = 1;
     return 1;
 }
 
@@ -933,6 +972,7 @@ static int session_open(void) {
             replay_rec_begin(ns.o.record_path, patch_dll_active_id(), ns.cur_seed, MATCH_CANON_TIME,
                              MVC2R_START_CHAR_SELECT, 0, "P-SYNC0001", "P-SYNC0002", "SyncP1", "SyncP2", 1500, 1500);
         }
+        replay_rec_set_carry(ns.carry, ns.carry_len);
         gg.rec_enabled = 1;
     }
 
@@ -1012,6 +1052,10 @@ static void series_init(int mode, int side, uint32_t seed, const char* patch, co
     ns.mode = mode;
     ns.side = side;
     ns.session_seed = seed;
+    select_choice_steer(ns.bot);
+    ns.layout = select_choice_own(side == 1 ? 0 : 1);
+    select_choice_steer(0);
+    ns.peer_layout = -1;
     snprintf(ns.patch, sizeof ns.patch, "%s", patch);
     make_stamp();
     host_log("NETMATCH: series: mode=%d side=%d seed=0x%08X tracked=%d record=%d from_ui=%d bot=%d", mode, side,
@@ -1035,11 +1079,15 @@ static int start_synctest_common(int check_distance, uint32_t seed, const char* 
         return 0;
     }
     ns.cur_seed = seed;
-    if (!session_open()) {
+    select_choice_steer(ns.bot);
+    if (!agree(ns.layout, select_choice_own(1)) || !session_open()) {
+        select_choice_steer(0);
+        select_choice_thaw();
         match_kit_drop(&ns.kit);
         memset(&ns, 0, sizeof ns);
         return 0;
     }
+    select_choice_steer(0);
     return 1;
 }
 
@@ -1177,6 +1225,7 @@ void ggpo_glue_stop(void) {
         net_transport_close();
         free_pool();
         pace_set_rate_scale(1.0);
+        select_choice_thaw();
     }
     if (ns.kit.ready != NULL) {     /* the canonical clock and unlocks off; the caller starts the game normally */
         match_kit_end_session(&ns.kit, 0);
@@ -1190,7 +1239,7 @@ int ggpo_glue_is_active(void) {
 }
 
 int ggpo_glue_is_synchronized(void) {
-    return gg.active && gg.synchronized && !gg.barrier && !ns.ended;
+    return gg.active && gg.synchronized && (gg.mode != GG_MODE_P2P || ns.agreed) && !gg.barrier && !ns.ended;
 }
 
 int ggpo_glue_take_menu_return(char* msg, size_t cap) {
@@ -1391,6 +1440,28 @@ static int barrier_step(void) {
     return 1;
 }
 
+#define AGREE_MAX_MS 10000u     /* how long the other side's layout may take; a build before it was told sends none */
+
+/* the two games are in step and wait for each other's layout, with no frame run */
+static int agree_step(void) {
+    uint32_t now = gg_now_ms();
+    if (ns.agree_ms == 0) ns.agree_ms = now;
+    if (ns.peer_layout >= 0) {
+        int me = my_idx();
+        if (agree(me == 0 ? ns.layout : ns.peer_layout, me == 0 ? ns.peer_layout : ns.layout)) return 1;
+        host_log("ggpo_glue: the other side's select layout is %d, which the game does not have; refused", ns.peer_layout);
+        return on_disconnect("THE OTHER PLAYER SENT DATA THE GAME CANNOT HAVE");
+    }
+    if (now - ns.agree_ms > AGREE_MAX_MS) {
+        host_log("ggpo_glue: the other side did not say its select layout in 10 s");
+        return on_disconnect("THE OTHER PLAYER RUNS ANOTHER VERSION OF THE GAME");
+    }
+#ifdef _WIN32
+    Sleep(1);
+#endif
+    return 1;
+}
+
 /* a test's scripted players: each match's answers at the prompt (0 REMATCH, 1 CHARACTER SELECT, 2 QUIT, -1 none) */
 static const int bot_choice[3][2] = { { 0, 0 }, { 1, 0 }, { 2, -1 } };
 
@@ -1447,6 +1518,7 @@ int ggpo_glue_step_frame(uint32_t local_p1_jvs, uint32_t local_p2_jvs) {
 #endif
         return 1;
     }
+    if (gg.mode == GG_MODE_P2P && !ns.agreed) return agree_step();
 
     {
         /* a test: --net-test-desync N flips a byte of this side's RAM once at the match 1's frame N, so the peers differ */

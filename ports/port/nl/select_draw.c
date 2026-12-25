@@ -16,8 +16,11 @@
 #define CELL .006f
 #define SPRITE_W 100.f      /* between CELL and what lies in front of the sprites */
 
+void host_select_open(void) {
+    select_choice_open();
+}
+
 int host_select_layout(int side) {
-    if (side == 0) select_choice_open();
     return select_choice_layout(side);
 }
 

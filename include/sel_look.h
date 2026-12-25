@@ -73,8 +73,11 @@ extern "C" {
 /* The host's. A patch binds them by name: none changes its arguments, nor SELECT_VIEW its fields, once a version with them
    is out; what a later game has to say goes into a call of its own. */
 
-/* a side's layout, SELECT_CLASSIC to SELECT_REELS, asked once as the scene opens. The same on every machine that plays
-   the match: nothing else in the game's logic asks the host */
+/* the scene opens: the host takes up which screen it draws. Nothing of it is in the game's state */
+void host_select_open( void );
+/* a side's layout, SELECT_CLASSIC to SELECT_REELS, asked as the scene opens and for the carry of the match that comes
+   (dc_match_get_carry, system.c). The same on every machine that plays the match: nothing else in the game's logic asks
+   the host */
 int host_select_layout( int side );
 /* this frame is drawn, and in a new screen */
 int host_select_on( void );

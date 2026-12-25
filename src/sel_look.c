@@ -4,6 +4,7 @@
 #include "select.h"
 
 Uint8 sel_look[2];		/* each side's layout, 0 the game's own grid: its cursor's moves follow it, whatever screen is drawn */
+Uint8 sel_look_kept;	/* 1: they came with the match (system.c's canonical starts and the carry), so the host is not asked */
 
 #ifdef MVC2_SELECT_LOOK
 #include "sel_look.h"
@@ -14,13 +15,15 @@ extern Uint8 sel_preview_drawn( Uint8 side, Uint8 no, Uint8 *posing, Uint16 **no
 extern void sel_preview_put( Uint8 side, Uint8 no, Float x, Float y, Float scale, Float z );
 
 /****************************************************************/
-/*			The scene opens: each side's layout, from the		*/
-/*			host												*/
+/*			The scene opens: each side's layout, the match's	*/
+/*			own or else from the host							*/
 /****************************************************************/
 void sel_look_init( void )
 {
 	int i, no ;
 
+	host_select_open() ;
+	if( sel_look_kept ) return ;
 	for( i = 0 ; i < 2 ; i ++ ){
 		no = host_select_layout( i ) ;
 		sel_look[i] = no > 0 && no < SELECT_SCREENS ? no : 0 ;

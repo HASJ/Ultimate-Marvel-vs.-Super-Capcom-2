@@ -49,7 +49,7 @@ so neither player sees the other's address.
 | Checksum | every 16th frame | part of the state hashed each frame, compared every 16th |
 
 The two sides agree on the lower of their settings: if either can't roll back, both play delay-based. They also
-need the same release, the same game data, the same patch and the same protocol (`PROTO` in `net_play.c`, now 15).
+need the same release, the same game data, the same patch and the same protocol (`PROTO` in `net_play.c`, now 16).
 The hello carries the patch's id as an 8-byte hash (`HELLO_EXT`, made by `hello_make`; its head comment says where
 the next such field goes), and a host whose patch differs refuses the hello with the words "The two sides play
 different patches" and the patch each side plays, in the log and on the screen.
@@ -61,6 +61,19 @@ through `host_env_on` and nothing else exchanged them, so two sides that started
 host whose hash differs refuses the hello (`R_PLAY`), the ready repeats the hello and is checked again (`got_ready`), and the
 words say "The two sides run with different MVC2_ switches that change play". The 11 trace switches and `MVC2_FRAMES` are not
 in it. This is part of `PROTO` 15 (not released yet).
+
+How a side's cursor moves over the character select follows the screen that player chose (`select_screen`), so both games must
+know both sides' layouts (0 the game's grid, 1 to 4 the new screens, `include/sel_look.h`). They are told, never compared: the
+two may differ, and which screen each machine draws, and its theme, stay its own. `PROTO` 16 carries them: the joining side's
+in the hello (`HELLO_LAYOUT`) and so in the ready that repeats it, both in the welcome (`WELCOME_LAYOUTS`, the host's first).
+A number the game does not have is refused as any other bad term is (`hello_terms`, `got_welcome`). Both are held for the
+whole session (`select_choice_freeze`, until `net_close`), so F1 changes a side's screen only from the next session on.
+
+The other session, on GGPO (`port/net/ggpo_glue.c`: F4, links, ranked), has no handshake of its own: each side sends its layout
+in a control packet (`CTRL_LAYOUT`), repeated until the other has it, and neither runs match 0's first frame, nor hashes nor
+saves its state, before both are known (`agree_step`). They reach the state in the match's carry (`agree`), which the recording keeps, and each
+later match's carry has them again. A number out of range ends the session with "THE OTHER PLAYER SENT DATA THE GAME CANNOT
+HAVE", and a side that says nothing for 10 seconds with "THE OTHER PLAYER RUNS ANOTHER VERSION OF THE GAME".
 
 A patch other than the default one (`--patch ID`, `patch_dll_default_id()`) plays delay-based only. A rollback or
 stress session saves the game's state from a list of the program's variable names (`state_syms()` in
@@ -183,7 +196,7 @@ mvc2 --host 7124
 mvc2 --join 127.0.0.1:7124
 ```
 
-`tools/c/build/test_netplay_gekko [rollback|delay|lag|desync|stress|trace|patch|patch_old|patch_mix|play_mix ...]` does this in a test run for you, hidden: two
+`tools/c/build/test_netplay_gekko [rollback|delay|lag|desync|stress|layouts|trace|patch|patch_old|patch_mix|play_mix ...]` does this in a test run for you, hidden: two
 copies of `mvc2dc.exe` play the same fight, and it checks both logs and the two `MVC2_NET_LOG` files, then writes a
 report (`tools/c/docs/cmd/test_netplay.md`). It is not part of `tools_c_tests`.
 
