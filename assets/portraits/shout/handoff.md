@@ -69,8 +69,8 @@ The PC is shared: at most 3 agents at a time over all the workflows (the queue t
 - [ ] dhalsim
 - [ ] doctor_doom
 - [ ] felicia
-- [ ] gambit
-- [ ] guile
+- [x] gambit
+- [x] guile
 - [ ] hayato
 - [ ] hiryu
 - [ ] hulk
@@ -79,7 +79,7 @@ The PC is shared: at most 3 agents at a time over all the workflows (the queue t
 - [ ] jill
 - [ ] jin
 - [ ] juggernaut
-- [ ] ken
+- [x] ken
 - [ ] kobun
 - [ ] m_bison
 - [ ] magneto
@@ -88,20 +88,20 @@ The PC is shared: at most 3 agents at a time over all the workflows (the queue t
 - [x] morrigan
 - [ ] nash
 - [x] omega_red
-- [ ] psylocke
+- [x] psylocke
 - [ ] rogue
 - [ ] roll
 - [ ] ruby_heart
 - [x] ryu
-- [ ] sabretooth
-- [ ] sakura
+- [x] sabretooth
+- [x] sakura
 - [ ] sentinel
 - [ ] shumagorath
 - [ ] silver_samurai
 - [ ] spider_man
 - [ ] spiral
 - [x] storm
-- [ ] thanos
+- [x] thanos
 - [ ] tron
 - [x] venom
 - [x] war_machine
