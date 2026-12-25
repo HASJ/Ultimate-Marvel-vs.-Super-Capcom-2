@@ -1950,11 +1950,11 @@ static void zenpou_start( PLAYER_WORK *pl_w )
 		pl_w->spd.y = DOT_Y( 2.0f ) ;
 		pl_w->acc.y = -DOT_Y( 0.25f ) ;
 		if( pl_w->atck_level ){
-			pl_w->spd.x = pl_w->pl_dir ? DOT_X( 9.5f ) : -DOT_X( 9.5f ) ;
-			pl_w->acc.x = pl_w->pl_dir ? -0.390625f : 0.390625f ;
+			pl_w->spd.x = pl_w->pl_dir ? DOT_X( 10.96f ) : -DOT_X( 10.96f ) ;
+			pl_w->acc.x = pl_w->pl_dir ? -0.5258f : 0.5258f ;
 		} else {
-			pl_w->spd.x = pl_w->pl_dir ? DOT_X( 9.5f ) : -DOT_X( 9.5f ) ;
-			pl_w->acc.x = pl_w->pl_dir ? -0.5208333f : 0.5208333f ;
+			pl_w->spd.x = pl_w->pl_dir ? DOT_X( 10.29f ) : -DOT_X( 10.29f ) ;
+			pl_w->acc.x = pl_w->pl_dir ? -0.594f : 0.594f ;
 		}
 	}
 }

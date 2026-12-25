@@ -41,9 +41,9 @@
 - [x] 2HP
   - Startup reduced from 9 to 5 frames (`pl27_crouch_p_02` and `pl27_extra_08`, `data/char_27.c`) and hit boxes 20 and 40 widened (`data/hit_27.c`) so it is a more reliable combo starter and connects reliably after `2LK`, `2HK`.
 - [x] 214P (Zenpou Tenshin)
-  - Recovers faster: the slide after the landing lasts 4 frames instead of 8 with LP and 6 instead of 11 with HP, so the whole roll lasts 25 frames instead of 29 with LP and 27 instead of 32 with HP. The hop and the pass through the opponent during it are unchanged
+  - Recovers faster: the slide after the landing lasts 4 frames instead of 8 with LP and 6 instead of 11 with HP, so the whole roll lasts 25 frames instead of 29 with LP and 27 instead of 32 with HP. The hop lasts as long as before, and so does the pass through the opponent during it
   - The roll's deceleration from the landing is doubled, `DOT_X( 0.5f )` to `DOT_X( 1.0f )` (`zenpou_move`, `src/s_pl27.c`); the recovery ends when that has used up the speed (`zenpou_stop`, `src/s_pl27.c`), not with an animation
-  - The shorter slide makes the roll travel a little less: 221 units instead of 234 with LP and 253 instead of 276 with HP
+  - The roll travels as far as before, 234 units with LP and 276 with HP: the hop is faster to make up for the shorter slide. It starts at `DOT_X( 10.29f )` with LP and `DOT_X( 10.96f )` with HP, up from `DOT_X( 9.5f )` for both, and slows by 0.594 (LP) and 0.5258 (HP) a frame, up from 0.5208333 and 0.390625, so it lands at the same speed (`zenpou_start`, `src/s_pl27.c`)
 - [x] Back dash
   - The stopping animation (`pl27_dash_03`, `data/char_27.c`, started by `noki_move`, `src/s_pl27.c`) is shortened from 5/4/4 (13 frames) to 3/2/2 (7 frames), and its last pose is held for the rest of the stop
   - Only the look changes: the stop still lasts 13 frames of the dash's 33, because it ends when the speed has run out (`noki_stop`, `src/s_pl27.c`) and not with the animation
