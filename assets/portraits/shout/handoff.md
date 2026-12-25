@@ -19,6 +19,8 @@ Bead: `mvc2-naomi-dc-gdyy`. The user, 2026-12-24: "do both. for the shouting dra
 - A stained outline that stays half see-through (look at it on white) is closed with `solid` in `clean/NAME.json`: polygons in which the figure is whole. `keep` does not help there: it only holds the paper back. The stain comes back with its own colour, so lay a `line` pin over it in the map. A smear outside the solid line goes with `drop`.
 - Pins change what the leak clean-up counts as usual for a part, so a border far from the pin can move by a pixel or two. After a round of pins, compare the whole map with the one before, not only the places touched.
 - Where white metal or red meets its outline, a pin of the paint itself (`claw`, `red`), laid out onto the ink, gives a softer edge than a `line` pin: its curve ends in ink by itself.
+- Paint that slopes outward near the picture's edge can lose a wedge there whatever `keep`, `hold` and `solid` say: clean.py takes the outer 32 pixels of a row or column for paper when the 12 behind them are paper. A `walls` line across the bare paper 32 to 44 pixels from the edge stops it and leaves no trace.
+- A `drop` works only where it touches the paper: draw it out into the paper.
 - A thin hair, or pale paint at the edge, that vanishes although `keep` covers it: `hold` keeps it from every clean-up. A pale stroke then needs a `line` pin or its own part in the map.
 - `drop` and `solid` take the pixels on their polygon's border too; a `pins` polygon takes only pixels whose middle lies inside, so its right and lower edges go one further.
 - A pin that ends at the paint leaves a coloured fringe on the neighbour's side: lay it to the middle of the ink line.
@@ -40,8 +42,9 @@ The PC is shared: at most 3 agents at a time over all the workflows (the queue t
 
 - [/] Lane A: war_machine omega_red ken sakura guile rogue magneto spider_man wolverine_bone hulk doctor_doom juggernaut colossus sentinel silver_samurai blackheart dan m_bison megaman hayato anakaris tron kobun jill (the first two and those from colossus on with their first repair)
 - [x] Lane B, first batch: cammy akuma chun_li
-- [/] Lane B, second batch: psylocke gambit sabretooth thanos
-- [ ] After it: captain_america ironman, then with their first repair: marrow cable shumagorath spiral dhalsim zangief nash felicia bb_hood hiryu jin roll captain_commando ruby_heart amingo
+- [x] Lane B, second batch: psylocke gambit sabretooth thanos
+- [/] Lane B, third batch: captain_america ironman, and with their first repair marrow cable
+- [ ] After it, with their first repair: shumagorath spiral dhalsim zangief nash felicia bb_hood hiryu jin roll captain_commando ruby_heart amingo
 - [x] SonSon: rebuilt from the small sketch and the game's picture (`sonson.png` here is her source, scripts in `wt/shout-scratch/sonson`), corrected three times, mapped, two check passes. Never run clean.py for her
 - [/] The game's side (`portrait-port-wf_164458e0-4fb.js`, run `wf_164458e0-4fb`; worktree `wt/cutin-paintings`, branch `feat/shouting-port`): frames done, the code in work. The ten changed files in its `shout/clean/` are stray copies: never commit them, and merge that branch into this one, not the other way
 
@@ -58,9 +61,9 @@ The PC is shared: at most 3 agents at a time over all the workflows (the queue t
 - [ ] anakaris
 - [ ] bb_hood
 - [ ] blackheart
-- [ ] cable
+- [x] cable
 - [x] cammy
-- [ ] captain_america
+- [x] captain_america
 - [ ] captain_commando
 - [x] chun_li
 - [ ] colossus
@@ -73,23 +76,23 @@ The PC is shared: at most 3 agents at a time over all the workflows (the queue t
 - [x] guile
 - [ ] hayato
 - [ ] hiryu
-- [ ] hulk
+- [x] hulk
 - [x] iceman
-- [ ] ironman
+- [x] ironman
 - [ ] jill
 - [ ] jin
 - [ ] juggernaut
 - [x] ken
 - [ ] kobun
 - [ ] m_bison
-- [ ] magneto
-- [ ] marrow
+- [x] magneto
+- [x] marrow
 - [ ] megaman
 - [x] morrigan
 - [ ] nash
 - [x] omega_red
 - [x] psylocke
-- [ ] rogue
+- [x] rogue
 - [ ] roll
 - [ ] ruby_heart
 - [x] ryu
@@ -98,14 +101,14 @@ The PC is shared: at most 3 agents at a time over all the workflows (the queue t
 - [ ] sentinel
 - [ ] shumagorath
 - [ ] silver_samurai
-- [ ] spider_man
+- [x] spider_man
 - [ ] spiral
 - [x] storm
 - [x] thanos
 - [ ] tron
 - [x] venom
 - [x] war_machine
-- [ ] wolverine_bone
+- [x] wolverine_bone
 - [ ] zangief
 - [ ] The drawings take the paintings' place in the hyper
 - [ ] SonSon's frames in `../cutin/shout.json` (she had no drawing when it was made): the game's 256x256 picture lies on `sonson.png` as x = u * 4.422, y = v * 8.289 - 152
