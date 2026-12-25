@@ -39,8 +39,9 @@ Bead: `mvc2-naomi-dc-gdyy`. The user, 2026-12-24: "do both. for the shouting dra
 The PC is shared: at most 3 agents at a time over all the workflows (the queue thread, for the user). All first maps and first fault lists are done (`wt/shout-scratch/faults1/NAME.json`). What is left of the two check passes runs one agent a lane with `shouting-maps-slow.js` (session d8389d17, `workflows/scripts`), args `{todo: [{name, fix1: true when the first repair is still open}], notes}`; a run that stopped goes on with `resumeFromRunId`.
 
 - [/] Lane A: war_machine omega_red ken sakura guile rogue magneto spider_man wolverine_bone hulk doctor_doom juggernaut colossus sentinel silver_samurai blackheart dan m_bison megaman hayato anakaris tron kobun jill (the first two and those from colossus on with their first repair)
-- [/] Lane B: cammy akuma chun_li
-- [ ] After it: psylocke gambit sabretooth thanos captain_america ironman, then with their first repair: marrow cable shumagorath spiral dhalsim zangief nash felicia bb_hood hiryu jin roll captain_commando ruby_heart amingo
+- [x] Lane B, first batch: cammy akuma chun_li
+- [/] Lane B, second batch: psylocke gambit sabretooth thanos
+- [ ] After it: captain_america ironman, then with their first repair: marrow cable shumagorath spiral dhalsim zangief nash felicia bb_hood hiryu jin roll captain_commando ruby_heart amingo
 - [x] SonSon: rebuilt from the small sketch and the game's picture (`sonson.png` here is her source, scripts in `wt/shout-scratch/sonson`), corrected three times, mapped, two check passes. Never run clean.py for her
 - [/] The game's side (`portrait-port-wf_164458e0-4fb.js`, run `wf_164458e0-4fb`; worktree `wt/cutin-paintings`, branch `feat/shouting-port`): frames done, the code in work. The ten changed files in its `shout/clean/` are stray copies: never commit them, and merge that branch into this one, not the other way
 
@@ -52,16 +53,16 @@ The PC is shared: at most 3 agents at a time over all the workflows (the queue t
 - [ ] Then the others, one agent a fighter, with the steps and briefs of the pilot's workflow (`shouting-pilot-wf_1274216b-5ee.js`, session d8389d17, folder `workflows/scripts`; the tools' report with the commands and the drawings that need an eye is the first result line of its `journal.jsonl`)
 - [ ] LUTs are 11 to 17 MB each before compression: not in Git yet, commit them once at the end; a tighter `crop` makes them smaller
 - [x] SonSon: the user, 2026-12-24: rebuild her; done
-- [ ] akuma
+- [x] akuma
 - [ ] amingo
 - [ ] anakaris
 - [ ] bb_hood
 - [ ] blackheart
 - [ ] cable
-- [ ] cammy
+- [x] cammy
 - [ ] captain_america
 - [ ] captain_commando
-- [ ] chun_li
+- [x] chun_li
 - [ ] colossus
 - [x] cyclops
 - [ ] dan
@@ -86,7 +87,7 @@ The PC is shared: at most 3 agents at a time over all the workflows (the queue t
 - [ ] megaman
 - [x] morrigan
 - [ ] nash
-- [ ] omega_red
+- [x] omega_red
 - [ ] psylocke
 - [ ] rogue
 - [ ] roll
@@ -103,10 +104,12 @@ The PC is shared: at most 3 agents at a time over all the workflows (the queue t
 - [ ] thanos
 - [ ] tron
 - [x] venom
-- [ ] war_machine
+- [x] war_machine
 - [ ] wolverine_bone
 - [ ] zangief
 - [ ] The drawings take the paintings' place in the hyper
+- [ ] SonSon's frames in `../cutin/shout.json` (she had no drawing when it was made): the game's 256x256 picture lies on `sonson.png` as x = u * 4.422, y = v * 8.289 - 152
+- [ ] When the maps are finished: `crop` ([0, 0, width, height]) in every JSON here that lacks one, for paint_pack
 - [x] The paintings are in main (v0.6.86.40.0), built and installed. V3's copy does not need them (the user, 2026-12-24)
 - [/] A fixed red for mouths ("Fixed colours" in `../maps/format.md`): done in the maps' form, full.mjs, look.py and on Wolverine; paint_pack, the port, `../cutin/sheet.mjs` and the end-to-end test come with the drawings' way into the game
 - [ ] The calm paintings in the life bar portraits, in the player's colours
