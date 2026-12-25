@@ -401,6 +401,7 @@ static void test_row_scope(const GravRows *g)
 
 void suite_preview_grav(void)
 {
+    if (!test_disc()) return;
     GravRows g;
     if (!rows_open(&g)) return;
     test_special_capture(&g);

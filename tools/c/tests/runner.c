@@ -177,6 +177,21 @@ const char *test_root(void)
     return MVC2_REPO_ROOT;
 }
 
+int test_disc(void)
+{
+    char *disc = util_path_join(test_root(), "ports/build-dist/disc"), *first = util_path_join(disc, "PL00_DAT.BIN");
+    int ok = util_file_exists(first);
+    if (!ok) {
+        test_checks++;
+        test_failures++;
+        printf("the game's disc data is missing: no PL00_DAT.BIN in %s. Copy the folder ports/build-dist/disc there from an "
+               "installed build (another checkout of the repository that has it).\n", disc);
+    }
+    free(first);
+    free(disc);
+    return ok;
+}
+
 /* The folder of this run when it is a top-level run (make_run_tmp), else empty. */
 static char run_tmp[MAX_PATH + 1];
 static bool owns_run_tmp;
