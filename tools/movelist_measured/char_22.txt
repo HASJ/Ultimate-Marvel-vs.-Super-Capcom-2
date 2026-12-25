@@ -40,7 +40,8 @@ RES	22	sp_jshouou@dark:LP	SKIP	-	-	-	-	-	-
 RES	22	sp_jshouou@dark:HP	SKIP	-	-	-	-	-	-			
 RES	22	sp_ashura_f:LP	OK	-	-	-	64	-	-	non_attack		
 RES	22	sp_ashura_f:LK	OK	-	-	-	57	-	-	non_attack		
-RES	22	sp_haru:*	OK	16	54	28	47	KD	-83		KD	-
+STAMP	umvsc2-20000529-9a807bed	cb4136b71be50274	0c7b21100f920907
+RES	22	sp_haru:*	OK	16	54	28	47	HKD	-83		HKD	-
 RES	22	sp_dark:*	OK	-	-	-	81	-	-	non_attack		
 RES	22	sp_midare:*	OK	26	25	25	37	KD	-33		KD	-
 RES	22	sp_shinkuu:*	OK	15	1	1	127	Launch	-60		Launch	-
