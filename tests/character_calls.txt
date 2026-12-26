@@ -1,0 +1,56 @@
+# The calls that shared code makes into a character's file for that character alone, each one read in the source.
+# lib/char_reach (tools/c) reads this list: a call that is not here makes the file it calls shared by all characters.
+#
+# One line for each call, with tabs between the fields:
+#   file, function that calls, function called, characters whose match runs it, guard
+# XX in the called name (and in the characters) is every character: each has its own function, and one line lists them all.
+# The guard is text of the calling function, before the call; `@function text` is text anywhere in that function.
+# A line whose call or guard is no longer in the source is an error: read the call again, then correct the line or take it out.
+
+# the characters' set-up, in tables by the character's id
+src/pl_sub.c	pl_work_init	plXX_tbl_set	XX	@pl_work_init tbl_set_jmp[pl_w->pl_type]( pl_w )
+src/sel_label.c	sel_tbl_set	plXX_tbl_set	XX	@sel_assist_move sel_tbl_set[type]( w )
+
+# the start of a round
+src/pl_sub.c	pl_char_init	pls00_00_set	00	case PL_RYU :
+src/pl_sub.c	pl_char_init	pls03_02_set	03	case PL_MORRIGAN :
+src/pl_sub.c	pl_char_init	pls04_00_set	04	case PL_ANAKARIS :
+src/pl_sub.c	pl_char_init	pls04_00_set	04	case PL_ANAKARIS :
+src/pl_sub.c	pl_char_init	shl04_02_set	04	case PL_ANAKARIS :
+src/pl_sub.c	pl_char_init	pls06_00_set	06	case PL_CYCLOPS :
+src/pl_sub.c	pl_char_init	pls0a_01_set	0a	case PL_ROGUE :
+src/pl_sub.c	pl_char_init	shl0b_00_set	0b	case PL_CAPTAIN_AMERICA :
+src/pl_sub.c	pl_char_init	pls0c_01_set	0c	case PL_SPIDERMAN :
+src/pl_sub.c	pl_char_init	pls10_03_set	10	case PL_TRON :
+src/pl_sub.c	pl_char_init	pls14_00_set	14	case PL_SONSON :
+src/pl_sub.c	pl_char_init	pls15_03_set	15	case PL_AMINGO :
+src/pl_sub.c	pl_char_init	pls18_02_set	18	case PL_ABYSS1 :
+src/pl_sub.c	pl_char_init	pls19_02_set	19	case PL_ABYSS2 :
+src/pl_sub.c	pl_char_init	pls1c_02_set	1c	case PL_MEGAMAN :
+src/pl_sub.c	pl_char_init	pls1e_00_set	1e	case PL_AKUMA :
+src/pl_sub.c	pl_char_init	pls1f_00_set	1f	case PL_BB_HOOD :
+src/pl_sub.c	pl_char_init	pls1f_01_set	1f	case PL_BB_HOOD :
+src/pl_sub.c	pl_char_init	pls1f_02_set	1f	case PL_BB_HOOD :
+src/pl_sub.c	pl_char_init	pls27_00_set	27	case PL_KEN :
+src/pl_sub.c	pl_char_init	pls2a_02_set	2a	case PL_STORM :
+src/pl_sub.c	pl_char_init	pls2a_03_set	2a	case PL_STORM :
+src/pl_sub.c	pl_char_init	pls2c_00_set	2c	case PL_MAGNETO :
+src/pl_sub.c	pl_char_init	pls38_01_set	38	case PL_CAPTAIN_COMMANDO :
+
+# in a match
+src/pl_appear.c	pl_appear_move	pls05_01_set	05	ew->master_w->pl_type == PL_STRIDER
+src/pl_appear.c	pl_appear_move	pls1c_06_start	1c 1d	ew->master_w->pl_type == PL_MEGAMAN || ew->master_w->pl_type == PL_ROLL
+src/pl_appear.c	pl_appear_move	pls3a_02_set	3a	ew->master_w->pl_type == PL_SERVBOT
+src/pl_char.c	pl_color_set	pl03_drain_col	03	if( pl_w->pl_type == PL_MORRIGAN ) pl03_drain_col( pl_w )
+src/pl_com.c	sp_ok_common_ck	pl1e_sp_cancel_ck	1e	pl_w->pl_type == PL_AKUMA && pl_w->act_st == N_SPECIAL ? pl1e_sp_cancel_ck( pl_w )
+src/pl_fly.c	fly_start3_init	pls2e_00_set	2e	if( pl_w->pl_type == PL_WAR_MACHINE && !pl_w->fly_flag ) pls2e_00_set(
+src/pl_dmg.c	abyss_damage	pls19_00_set2	19	if( dm_w->pl_type == PL_ABYSS2 ) pls19_00_set2(
+src/pl_dmg.c	abyss_damage	pls1a_00_set2	1a	@pl_damage if( ABYSS_CK( dm_w ) ){ abyss_damage( dm_w, at_w )
+src/hit.c	hit_box_ck	pl2d_ray_hit	2d	if( PL2D_IS_RAY( at_w ) ){ pl2d_ray_hit(
+
+# training mode
+src/dc/training_api.c	dc_training_set_char_state	shl05_00_set	05	case MVC2_CS_STRIDER_OUROBOROS : if( w->pl_type != PL_STRIDER ) return 0 ;
+src/dc/training_api.c	dc_training_set_char_state	pls2f_04_set	2f	if( w->pl_type != PL_SILVER_SAMURAI ) return 0 ;
+src/dc/training_api.c	dc_training_set_char_state	pls2f_03_set	2f	if( w->pl_type != PL_SILVER_SAMURAI ) return 0 ;
+src/dc/training_api.c	dc_training_set_char_state	pls2f_02_set	2f	if( w->pl_type != PL_SILVER_SAMURAI ) return 0 ;
+src/dc/training_api.c	dc_training_set_char_state	pls2f_01_set	2f	if( w->pl_type != PL_SILVER_SAMURAI ) return 0 ;

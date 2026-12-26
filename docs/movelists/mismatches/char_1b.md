@@ -141,9 +141,9 @@ Input `236+KK`, status OK.
 | st | 27 | 27 |  |
 | act | 65(31) | 65(31) |  |
 | rec | 40 | 40 |  |
-| hit | KD | KD |  |
+| hit | KD | HKD |  |
 | blk | -26 | -26 |  |
-| vs air | KD | KD |  |
+| vs air | KD | HKD |  |
 | vs downed | OTG | DM0 |  |
 
 Harness note: st_from_hit,contact_cut,keep_act,keep_rec

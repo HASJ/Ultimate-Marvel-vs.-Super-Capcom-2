@@ -192,8 +192,6 @@ static void identity(HudBrush b, const HudLife* f, float y, int bench) {
              bench ? 84 : 104, bench ? 10 : 14,
              304 + id % 6 * 120, 110 + id % 24 / 6 * 14, 120, 14, 1, jazz ? 0xfffff4d9 : WHITE);
     }
-    if (bench && (unsigned)f->assist < 3)
-        tile(b, 131, y + (jazz ? 5 : 8), 17, 13, 640 + 22*f->assist, 64, 22, 17, 1, WHITE);
     if (f->waiting) tile(b, cx - r, cy - r, 2*r, 2*r, 735, 54, 26, 28, 1, WHITE);
 }
 
@@ -263,12 +261,18 @@ static void bar_band(HudBrush b, const HudBar* bar, float from, float to, float 
     hud_strip(tex, HUD_OVER, v, 2 * n);
 }
 
+/* The arcade bar's colours (gauge_vtx_col_tbl, src/gauge.c): the assist type's, alpha, beta or gamma, at the inner end,
+   running to yellow where the health ends */
+static const unsigned type_colors[] = { 0xffff40ff, 0xff00ff00, 0xff00c0ff };
+#define BAR_YELLOW 0xffffff00u
+
 /* The fill reuses the game's drop samples, including a frozen, partially spread drop on an early tag. Outside the
    transition a two-column gradient suffices, with more where the outline bends. */
 static void bar_fill(HudBrush b, const HudBar* bar, const HudLife* f, float from) {
     float end = bar_end(bar), bends[ARC];
     int count = bar_bends(bar, bends);
-    int jazz = b.style == HUD_JAZZ, rows = f->bloom ? 6 : 1, cols = f->bloom ? 64 : 1;
+    unsigned type = (unsigned)f->assist < 3 ? type_colors[f->assist] : BAR_YELLOW;
+    int rows = f->bloom ? 6 : 1, cols = f->bloom ? 64 : 1;
     for (int j = 0; j < rows; ++j) {
         RD_VTX v[2 * (65 + ARC)];
         int n = 0, next = 0;
@@ -280,9 +284,8 @@ static void bar_fill(HudBrush b, const HudBar* bar, const HudLife* f, float from
                 if (t >= at) ++next;
                 if (t > at) t = at, --i;
             }
-            float x = from + t * (end - from), glow = 1 - (end - x) / fmaxf(end - from, 60);  /* a last sliver is bright */
-            unsigned base = jazz ? hud_blend(0xff00a29d, 0xffcaffcf, glow)
-                                 : hud_blend(0xffffb511, 0xfffffa79, glow);
+            float x = from + t * (end - from);
+            unsigned base = hud_blend(BAR_YELLOW, type, t);
             float sample = cols * (1 - t);
             int s = (int)sample < cols ? (int)sample : cols - 1;
             for (int k = 0; k < 2; ++k) {

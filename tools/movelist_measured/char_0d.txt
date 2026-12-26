@@ -27,5 +27,6 @@ RES	0d	sp_tornado:HP	OK	21	2	2	37	KD	-	unblocked	KD	-
 RES	0d	sp_ucharge:LK	OK	4	16	16	38	-	-	whiffed,unblocked	-	-
 RES	0d	sp_ucharge:HK	OK	4	32	32	57	-	-	whiffed,unblocked	-	-
 RES	0d	sp_crush:*	OK	14	35	35	99	HKD	-48	far_clock,keep_rec	HKD	DM0
-RES	0d	sp_wave:*	OK	24	1	1	59	KD	-26	st_from_hit	KD	OTG
+STAMP	umvsc2-20000529-9a807bed	c01568e539eeddff	3b4113a21d104cfb
+RES	0d	sp_wave:*	OK	24	1	1	59	HKD	-26	st_from_hit	HKD	OTG
 RES	0d	sp_quake:*	OK	7	14	5	80	KD	+0		KD	OTG

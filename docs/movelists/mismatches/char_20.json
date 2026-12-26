@@ -342,9 +342,9 @@
       "st": "8",
       "act": "3",
       "rec": "138",
-      "hit": "KD",
+      "hit": "HKD",
       "blk": "-49",
-      "air": "KD",
+      "air": "HKD",
       "down": "OTG"
     },
     "deltas": {

@@ -22,7 +22,7 @@
 - Versions in the sources: not stated.
 - Cause: not found. The assist calls `pl38_sp_assist` (`src/s_pl38.c:2498-2516`), which sets the special for `pl_personal` 2 to `pl38_sp_kick` and enters `N_SPECIAL`; the kick is a multi-hit move (`sp_kick`, `:1768`). The flash empties the hit list and freezes the fighter (`src/hit.c:41, 282`), but how a second hit comes out of the same frame was not found. Confidence: not found (a candidate would be `HIT_RESET` re-arming the kick's hit on the first frame after the freeze; not read).
 - In our build: not reproduced (rounds 1 to 5, 6 round-5 attempts): the flash swept one tick at a time across the kick's hit tick (P1's flash and P2's, Magneto's Shockwave, all three assist types, P2 standing, jumping or held 70 up): the hit either lands the tick before the flash or is moved to after it, one hit of 16 with `dm_hit_cnt` 1, never doubled; two Commando assists give two hits (16 and 12), each once. `hit_ck0` and `hit_work_set` do nothing while `game_stop` is set (`src/hit.c:41,282`), so no phase leaves the hit pending and registered together; the gate for a kick hitting again is the attacker's `hit_flag` (`hit_ck_side`, `src/hit.c:64`): cleared by hand it re-hits at once (four hits in 7 ticks), and the flash path does not clear it.
-- The mod today: nothing.
+- The mod today: since 2026-12-25 the gamma assist is Hoover's missile (`sp_hoover`, `src/s_pl38.c`), so the kick is no assist any more.
 - Fix idea: none until the cause is known.
 - Recommendation: **keep** (the user, 2026-12-17, with [SYS-G7](../system.md)): the assist's double hit on the flash frame stays.
 

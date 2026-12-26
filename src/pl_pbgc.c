@@ -84,6 +84,31 @@ void guard_back_tick( PLAYER_WORK *pl_w, Uint8 end )
 	pl_w->pbgc_stun = 0 ;
 }
 
+/* The push updates pl_w has still to make, the one that ends the push included; 0 when it makes none */
+static int pbgc_push_left( const PLAYER_WORK *pl_w )
+{
+	if( pl_w->act_st == N_GUARD && pl_w->routine_2 == 3 ) return PBGC_PUSH - pl_w->timer0 ;	/* the steps made */
+	if( pl_w->act_st == N_AIR_GUARD && pl_w->routine_2 == 2 ) return pl_w->timer0 ;	/* counted down */
+	return 0 ;
+}
+
+/****************************************************************/
+/*			The PBGC for the training API (get_punish_info):	*/
+/*			the updates after this one in which a first action	*/
+/*			still takes the frames (pl_move_fight takes one off	*/
+/*			pbgc_arm before it looks, so the last counts		*/
+/*			none), and in *wait the updates to the end of a		*/
+/*			push that will open the window						*/
+/****************************************************************/
+Uint8 pl_pbgc_frames_get( const PLAYER_WORK *pl_w, Uint8 *wait )
+{
+	Float fill ;
+	int state = pl_pbgc_bar_get( pl_w, &fill ) ;
+
+	*wait = state == 1 ? ( Uint8 )pbgc_push_left( pl_w ) : 0 ;
+	return state == 2 ? ( Uint8 )( pl_w->pbgc_arm - 1 ) : 0 ;
+}
+
 /****************************************************************/
 /*			The PBGC for the bar under the combo count			*/
 /*			(ef12.c): 2 while the window is open, 1 during a	*/
@@ -94,7 +119,7 @@ void guard_back_tick( PLAYER_WORK *pl_w, Uint8 end )
 /****************************************************************/
 int pl_pbgc_bar_get( const PLAYER_WORK *pl_w, Float *fill )
 {
-	int done ;
+	int left ;
 
 	if( !pl_w || !pl_w->be_flag || pl_w->routine_0 != PL_FIGHT || pl_w->routine_1 != PL_NORM ) return 0 ;
 	if( pl_w->pbgc_arm ){
@@ -102,11 +127,9 @@ int pl_pbgc_bar_get( const PLAYER_WORK *pl_w, Float *fill )
 		return 2 ;
 	}
 	if( !pl_w->pbgc_stun ) return 0 ;
-	if( pl_w->act_st == N_GUARD && pl_w->routine_2 == 3 ) done = pl_w->timer0 ;	/* the steps made */
-	else if( pl_w->act_st == N_AIR_GUARD && pl_w->routine_2 == 2 ) done = PBGC_PUSH - pl_w->timer0 ;	/* counted down */
-	else return 0 ;
-	if( pl_w->pbgc_stun <= PBGC_PUSH - done ) return 0 ;	/* each update still to come takes one off it */
-	*fill = ( Float )done / ( Float )PBGC_PUSH ;
+	if( !( left = pbgc_push_left( pl_w ) ) ) return 0 ;
+	if( pl_w->pbgc_stun <= left ) return 0 ;	/* each update still to come takes one off it */
+	*fill = ( Float )( PBGC_PUSH - left ) / ( Float )PBGC_PUSH ;
 	return 1 ;
 }
 

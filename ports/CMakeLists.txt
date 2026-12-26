@@ -8,6 +8,9 @@
 #   psp-cmake -G Ninja -B build-psp -DMVC2_OTHER_PORTS=ON && ninja -C build-psp   (pspdev: the Dreamcast's EBOOT.PBP)
 #   sh tools/linux/build.sh VERSION OUTDIR   (upstream's 32-bit x86 Linux, in Docker: switched off here like the others)
 cmake_minimum_required(VERSION 3.21)
+# the time at which the configure began to read: a file saved after it may not be what the configure read
+# (tools/c/lib/build_inputs.c marks it as unsure)
+file(TOUCH ${CMAKE_BINARY_DIR}/CMakeFiles/configure_started)
 project(mvc2_ports C)
 
 # the mod's training mode, netplay and measurement harness are built and tested on Windows only, so the 3DS, the PSP
@@ -133,15 +136,18 @@ if(CMAKE_HOST_WIN32 AND WIN32 AND NOT CMAKE_CROSSCOMPILING)
     set(PORT_UNIFONT_EXE ${PORT_CODEGEN_BIN}/gen_unifont.exe)
     set(PORT_PATCH_API_EXE ${PORT_CODEGEN_BIN}/gen_patch_api.exe)
     set(PORT_PAINT_PACK_EXE ${PORT_CODEGEN_BIN}/paint_pack.exe)
+    # not a byproduct below: it lists what the game was made from and makes no part of it
+    set(PORT_BUILD_INPUTS_EXE ${PORT_CODEGEN_BIN}/gen_build_inputs.exe)
     ExternalProject_Add(mvc2_port_generators
         SOURCE_DIR ${GAME}/tools/c/host
         BINARY_DIR ${CMAKE_BINARY_DIR}/host-gen/build
         CMAKE_ARGS -DCMAKE_C_COMPILER:FILEPATH=${CMAKE_C_COMPILER}
                    -DCMAKE_BUILD_TYPE:STRING=RelWithDebInfo -DMVC2_HOST_PATCH_API:BOOL=ON
+                   -DMVC2_HOST_BUILD_INPUTS:BOOL=ON
                    -DCMAKE_INSTALL_PREFIX:PATH=${CMAKE_BINARY_DIR}/host-tools/install
                    -DCMAKE_RUNTIME_OUTPUT_DIRECTORY:PATH=${PORT_CODEGEN_BIN}
                    -DCMAKE_RUNTIME_OUTPUT_DIRECTORY_RELWITHDEBINFO:PATH=${PORT_CODEGEN_BIN}
-        BUILD_COMMAND ${CMAKE_COMMAND} --build <BINARY_DIR> --config RelWithDebInfo --target gen_unifont gen_patch_api paint_pack
+        BUILD_COMMAND ${CMAKE_COMMAND} --build <BINARY_DIR> --config RelWithDebInfo --target gen_unifont gen_patch_api paint_pack gen_build_inputs
         BUILD_BYPRODUCTS ${PORT_UNIFONT_EXE} ${PORT_PATCH_API_EXE} ${PORT_PAINT_PACK_EXE}
         BUILD_ALWAYS TRUE
         INSTALL_COMMAND "")
@@ -674,6 +680,11 @@ function(mvc2_program NAME)
     # the modules with FMAC rows read every include/*.h (typedef names, function-like macros) to find their sums, so
     # a header edit remakes their copies; the copies that only get statement edits read no header
     set(FMAC_STEMS ${ROWS})
+    # the module names are read here, at the configure: a new row must run it again (fmac_none.tsv is made by it)
+    if(MVC2_FMAC)
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${SITES})
+    endif()
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${EDITS})
     list(TRANSFORM FMAC_STEMS REPLACE "	.*" "")
     file(GLOB FMAC_HEADERS CONFIGURE_DEPENDS ${GAME}/include/*.h)
     foreach(e ${EDITS})
@@ -1243,6 +1254,19 @@ if(NOT NINTENDO_3DS AND NOT PSP)
     list(APPEND MVC2_EXECUTABLES mvc2dc)
 endif()
 
+# what the Dreamcast's program and its patch were made from (tools/c/lib/build_inputs.h): build_inputs.txt, written at the
+# end of every full build and only when it changed. It lists files of one repository, by one clock: not for a
+# decompilation or a build folder elsewhere
+cmake_path(IS_PREFIX GAME ${CMAKE_BINARY_DIR} NORMALIZE BUILD_IN_GAME)
+if(PORT_BUILD_INPUTS_EXE AND TARGET mvc2_dc_patch AND GAME STREQUAL DEFAULT_DECOMP AND BUILD_IN_GAME)
+    add_custom_target(mvc2_build_inputs ALL
+        COMMAND ${PORT_BUILD_INPUTS_EXE} --root ${GAME} --build ${CMAKE_BINARY_DIR}
+                --patch-id ${GEN}/patch_api/patch_id.txt --out ${CMAKE_BINARY_DIR}/build_inputs.txt
+                $<TARGET_FILE_NAME:mvc2dc> $<TARGET_FILE_NAME:mvc2_dc_patch>
+        COMMENT "Listing what mvc2dc was made from" VERBATIM)
+    add_dependencies(mvc2_build_inputs mvc2dc mvc2_dc_patch mvc2_port_generators)
+endif()
+
 # the fighters' paintings (PLxx.PNT) and shouting drawings (PLxxS.PNT) for the game's pictures of them, packed from their
 # colour maps (assets/portraits/maps/v2 and assets/portraits/shout), the frames and the glow (assets/portraits/cutin)
 # under the names the port reads; one packed again only when its own map, the frames or the packer changed. A drawing
@@ -1419,3 +1443,18 @@ if(WIN32 AND NOT NINTENDO_3DS AND NOT PSP)
     ")
 endif()
 
+# What the installed programs were made from: last, so that an install that stops half-way (a running game keeps its
+# mvc2dc.exe) leaves the list that was there. The list holds the hashes of its programs, so one that stands beside other
+# programs shows. A build that has none leaves none.
+if(TARGET mvc2_build_inputs)
+    install(CODE "
+        if(EXISTS \"${CMAKE_BINARY_DIR}/build_inputs.txt\")
+            file(INSTALL \"${CMAKE_BINARY_DIR}/build_inputs.txt\" DESTINATION \"\${CMAKE_INSTALL_PREFIX}\")
+        else()
+            file(REMOVE \"\${CMAKE_INSTALL_PREFIX}/build_inputs.txt\")
+            message(WARNING \"no build_inputs.txt: build everything (ninja without a target), or no test can be recorded\")
+        endif()
+    ")
+elseif(WIN32)
+    install(CODE "file(REMOVE \"\${CMAKE_INSTALL_PREFIX}/build_inputs.txt\")")
+endif()

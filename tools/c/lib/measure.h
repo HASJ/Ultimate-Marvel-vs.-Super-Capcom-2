@@ -94,12 +94,14 @@ MeasureStale measure_stale_count(const MeasureResults *rows, int64_t char_id, co
 /* What measure_run_batch gives the game beyond measure_game_env; its CONTEXT, which may be NULL (nothing more). */
 typedef struct {
     const char *p2; /* MVC2_MEASURE_P2, player 2's team as "03,05,27"; NULL leaves the variable as this process has it */
+    const char *p1; /* MVC2_MEASURE_P1_PARTNERS, player 1's two partners as "00,27"; NULL as for p2 */
     const char *cancel_file; /* NULL, or a file whose appearance stops the running game (the batch gives -1, "cancelled") */
 } MeasureGameOptions;
 
 /* SPEC is three character ids in hex, 00 to 3a, separated by commas ("3,5,27" or "03,05,27"); OUT gets them as
  * "03,05,27". False for anything else. */
 bool measure_parse_team(const char *spec, char out[9]);
+bool measure_parse_partners(const char *spec, char out[6]); /* the same for two ids */
 
 StrList measure_game_env(void);
 char *measure_batch_note(const char *stderr_data, size_t stderr_len);

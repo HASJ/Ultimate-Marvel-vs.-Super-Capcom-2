@@ -104,6 +104,7 @@ logged at start-up.
 | `MVC2_LZ_CACHE` | number | the value | port |  | the LZ unpack cache mode (default 0) |
 | `MVC2_LZ_KEYS` | number | the value | port |  | the LZ cache's key mode |
 | `MVC2_MEASURE_EF` | list | the value | port |  | with MVC2_MEASURE_TRACE: <ef_no hex>,... or all: a probe prints the live works of those effects each tick (E lines; ports/docs/measuring.md) |
+| `MVC2_MEASURE_FULL_RESET` | switch | set and not 0 | port |  | every reset of a measurement runs the game's own restart instead of loading the state kept after the first one of its kind (ports/docs/measuring.md) |
 | `MVC2_MEASURE_JOB` | text | the value | port |  | the jobs MVC2_MEASURE_TRACE follows |
 | `MVC2_MEASURE_NO_AIR` | switch | set at all | port |  | leaves the air pass out; set at all |
 | `MVC2_MEASURE_NO_DOWN` | switch | set at all | port |  | leaves the down pass out; set at all |
@@ -244,6 +245,8 @@ logged at start-up.
 | `MVC2_SYNC_DIAG` | switch | set at all | port |  | with --synctest: logs which save-state parts differ; set at all |
 | `MVC2_TABLES_LOG` | file or folder | the value | port |  | MVC2_CHECK_TABLES builds: the file of the tables' log (default tables.log) |
 | `MVC2_TEST_NO_TIMES` | switch | set at all | tools |  | the test runners write no times file; the runners set it for their children |
+| `MVC2_TEST_RUN` | switch | set at all | tools |  | mvc2_test sets it for the commands it starts, and takes every other MVC2_ variable of the caller away; the game's sockets then listen on 127.0.0.1 only |
+| `MVC2_TEST_STORE` | file or folder | the value | tools |  | mvc2_test: the folder of the recorded results; unset: test-store beside the main checkout |
 | `MVC2_TEXEL_GRID` | text | the value | port |  | object keeps the texel grid on the object; anything else the screen |
 | `MVC2_TEX_FILTER` | text | the value | port | tests | off, bilinear, cubic, xbr, nnedi3 or artcnn |
 | `MVC2_TEX_KEEP_FREED` | switch | set and not 0 | port |  | freed textures kept; on when set and not 0 |
@@ -265,4 +268,4 @@ logged at start-up.
 | `MVC2_WAV` | file or folder | the value | port |  | records the sound to this .wav file (also keeps the sound CPU on in a test run) |
 | `MVC2_WORK_TRACE` | switch | set and not 0 | game |  | logs a WORKFAIL line when the game's work pool is empty (src/hit_work.c); a measuring probe with a trace prints each tick's failures too |
 
-247 names.
+250 names.

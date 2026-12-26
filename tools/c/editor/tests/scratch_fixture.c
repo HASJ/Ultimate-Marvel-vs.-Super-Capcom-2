@@ -5,6 +5,7 @@
 #include <windows.h>
 
 #include "app_test.h"
+#include "input_log.h"
 #include "src_regions.h"
 #include "src_stage.h"
 
@@ -118,6 +119,7 @@ void fx_copy_tree(const char *src, const char *dst)
     WIN32_FIND_DATAA fd;
     HANDLE h = FindFirstFileA(pat, &fd);
     free(pat);
+    input_log_note_dir(src, "*", NULL); /* what the suite reads of its copy, it has read of src */
     if (h == INVALID_HANDLE_VALUE) return;
     do {
         if (!strcmp(fd.cFileName, ".") || !strcmp(fd.cFileName, "..")) continue;
@@ -126,6 +128,7 @@ void fx_copy_tree(const char *src, const char *dst)
         } else if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
             fx_copy_tree(s, d);
         } else {
+            input_log_note_read(s);
             CHECK(CopyFileA(s, d, FALSE));
         }
         free(s);

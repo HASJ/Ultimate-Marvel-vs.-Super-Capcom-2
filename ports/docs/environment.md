@@ -2,7 +2,7 @@
 
 Paths in this page are written as in `ports/README.md`: `port/` is under `ports/`; `src/`, `tools/` and `docs/` are under the repository root.
 
-The `MVC2_*` environment variables are the rows of one table, `port/env/host_env.c`, and [`ENV.md`](../ENV.md) is that table as a page (`mvc2dc.exe --env-list=FILE` writes it, and `tools/c/build/test_env_list.exe` checks it, with every `MVC2_` name the tools and scripts of this repository use): for each name its kind, its truth rule (the rules differ: `MVC2_HEADLESS=0` still turns it on), who reads it and what it does. A variable that starts with `MVC2_` and has no row is logged once at start-up (`env: MVC2_X is set but no row ...`), so a misspelt switch is no longer ignored in silence. A new switch is a new row, and its page is written again. The code reads them through `host_env_str`, `host_env_int` and `host_env_on` (`port/env/host_env.h`), once each. `host_test_run()` (the hidden window, the soft renderer, no audio: any check, `--headless`, `MVC2_HEADLESS` or `MVC2_FRAMES`) and `host_scripted_run()` (`MVC2_FRAMES` is set: the player's files are left alone) are the two predicates the code asks.
+The `MVC2_*` environment variables are the rows of one table, `port/env/host_env.c`, and [`ENV.md`](../ENV.md) is that table as a page (`mvc2dc.exe --env-list=FILE` writes it, and the registered test `env-list` (`tools/c/build/test_env_list.exe`) checks it, with every `MVC2_` name the tools and scripts of this repository use): for each name its kind, its truth rule (the rules differ: `MVC2_HEADLESS=0` still turns it on), who reads it and what it does. A variable that starts with `MVC2_` and has no row is logged once at start-up (`env: MVC2_X is set but no row ...`), so a misspelt switch is no longer ignored in silence. A new switch is a new row, and its page is written again. The code reads them through `host_env_str`, `host_env_int` and `host_env_on` (`port/env/host_env.h`), once each. `host_test_run()` (the hidden window, the soft renderer, no audio: any check, `--headless`, `MVC2_HEADLESS` or `MVC2_FRAMES`) and `host_scripted_run()` (`MVC2_FRAMES` is set: the player's files are left alone) are the two predicates the code asks.
 
 Test runs show no message boxes and run as fast as they can unless `MVC2_FPS` is set:
 
@@ -118,7 +118,7 @@ Test runs show no message boxes and run as fast as they can unless `MVC2_FPS` is
   10 on; two digits when the palette line is not the first). A line that starts with `#` is skipped, and one that names
   nothing in the file is logged. A section keeps the game's colour through a flash, a burn or a glow, and is halved with the
   rest while a hyper darkens the fight. Only the picture changes: no save state or netplay check knows of it;
-  `ports/tools/sections_test.ps1` is the end-to-end test of both;
+  `ports/tools/sections_test.ps1` is the end-to-end test of both (`mvc2_test run sections`);
 - `MVC2_PAINTINGS=folder` reads the fighters' packed pictures (`PL2A.PNT`, the painting; `PL2AS.PNT`, the shouting
   drawing; `GLOW.PNT`; made by the build with `paint_pack`, `tools/c/docs/cmd/paint_pack.md`) from that folder in place of
   `paintings` beside the exe; `0` reads none. A fighter's shouting drawing, in the colours he wears, takes the place of
@@ -130,7 +130,7 @@ Test runs show no message boxes and run as fast as they can unless `MVC2_FPS` is
   select on; the log says when each is made and when one goes up on the screen, and which one was not ready (the game's picture
   then stays for as long as that one is up). A scripted run (`MVC2_FRAMES`) waits for them, and a player's game does not. Only
   the picture changes: no save state or netplay check knows of it.
-  `ports/tools/paintings_test.ps1` is its end-to-end test;
+  `ports/tools/paintings_test.ps1` is its end-to-end test (`mvc2_test run paintings`);
 - `MVC2_TRAINING_KEYS=tick:name,...` (test runs only) fires training actions (`save`, `load`, `slotprev`,
   `slotnext`, `reset`, `resetleft`, `resetright`, `resetcenter`, `pause`, `step`, `slower`, `faster`, `speed100`,
   `boxes`, `meter`, `inputs`, `readouts`, `drec`, `dplay`, `dslot-`, `dslot+`, `dguard`, `dstop`, `dclear`, `dtrig`,

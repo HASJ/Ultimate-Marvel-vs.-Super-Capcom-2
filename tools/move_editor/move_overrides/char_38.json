@@ -11,8 +11,13 @@
     "In the air, 6+HP aims his heavy electric punch forward and 8+HP or 9+HP aims it diagonally up; both share jumping HP's startup.",
     "In the air, 214P is Captain Fire aimed down: 25 degrees with LP and 35 with HP, his body turned with the flame. It shares the air Captain Fire's one use a jump.",
     "Captain Kick leaves him free in the air when it ends: after HK, which goes higher, he can attack on the way down; after LK he can only guard until he lands. In the air, 214K is a diving Captain Kick, once a jump and never after the ground one: with LK he is free as soon as its last hit lands; with HK the last hit bounces the opponent off the wall and he lands in a longer recovery.",
+    "The second hit of ground 214HK passes over a grounded opponent the first hit has not touched if he crouches, or if he stands and is not large (Zangief, Hulk, Juggernaut, Colossus, Sentinel, Blackheart, Thanos). In the air anyone is hit.",
+    "His gamma assist calls Hoover, who lands behind him and fires the fast homing missile; Commando stays until it is out. Hitting Hoover, before or after he fires, stops the missile.",
     "5HP steps forward and 5HK hops forward."
   ],
+  "assists": {
+    "gamma": { "notes": "Dmg:22, Projectile, one homing missile; Hoover can be hit until it ends" }
+  },
   "command_names": {
     "j.6HP": "Jump Forward HP",
     "j.8HP": "Jump Up / Up-Forward HP"

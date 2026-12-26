@@ -3,6 +3,7 @@
  * span_end.c) is copied before it first runs and put back, and its .bss cleared
  */
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -82,6 +83,12 @@ void* host_keep_block(size_t size) {
 void (*host_restart_hook)(int after);
 void (*host_picture_invalidate)(int load);
 
+/* The log's file and whether its first line has opened it. They live here because this file is in no span: a restart
+   clears those, and a thread that logs meanwhile (the fight HUD's, which unpacks its art) would find no open log, open
+   the file again and empty it. */
+FILE* host_log_file;    /* a copy of the log, written as it goes (the PC's mvc2.log) */
+int host_log_opened;
+
 static int restarts;
 
 int host_restart_count(void) {
@@ -89,12 +96,10 @@ int host_restart_count(void) {
 }
 
 void host_restart(void) {
-    void* saved_log = NULL;
-    int saved_log_init = 0;
     int saved_ww = 0;
     int i;
     restarts++;
-    board_preserve_restart(0, &saved_log, &saved_log_init, &saved_ww);
+    board_preserve_restart(0, &saved_ww);
     board_stop();
     if (host_restart_hook != NULL) {
         host_restart_hook(0);
@@ -104,7 +109,7 @@ void host_restart(void) {
         memcpy(s->data, kept[i].data, (size_t)(s->data_end - s->data));
         memset(s->bss, 0, (size_t)(s->bss_end - s->bss));
     }
-    board_preserve_restart(1, &saved_log, &saved_log_init, &saved_ww);
+    board_preserve_restart(1, &saved_ww);
     if (host_restart_hook != NULL) {
         host_restart_hook(1);
     }

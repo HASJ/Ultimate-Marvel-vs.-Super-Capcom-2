@@ -43,9 +43,9 @@ Input `236+LP`, status OK.
 | st | 22 | 22 |  |
 | act | 30 | 10 | -20 |
 | rec | - | 17 |  |
-| hit | - | KD |  |
+| hit | - | HKD |  |
 | blk | - | -9 |  |
-| vs air | Launch | KD |  |
+| vs air | Launch | HKD |  |
 | vs downed | OTG | OTG |  |
 - code timer: `swing_move:1266 timer0 {'LP': 10, 'HP': 20}`
 
@@ -58,9 +58,9 @@ Input `236+HP`, status OK.
 | st | 22 | 22 |  |
 | act | 30 | 20 | -10 |
 | rec | - | 17 |  |
-| hit | - | KD |  |
+| hit | - | HKD |  |
 | blk | - | -19 |  |
-| vs air | Launch | KD |  |
+| vs air | Launch | HKD |  |
 | vs downed | OTG | OTG |  |
 - code timer: `swing_move:1266 timer0 {'LP': 10, 'HP': 20}`
 
@@ -103,9 +103,9 @@ Input `air 236+LP`, status OK.
 | st | 22 | 22 |  |
 | act | 30 | 10 | -20 |
 | rec | - | 23 |  |
-| hit | - | KD |  |
+| hit | - | HKD |  |
 | blk | - | -8 |  |
-| vs air | Launch | KD |  |
+| vs air | Launch | HKD |  |
 - code timer: `swing_move:1266 timer0 {'LP': 10, 'HP': 20}`
 
 ## Colossus (32): Giant Swing (air) (HP) `sp_swing_air:HP`
@@ -117,9 +117,9 @@ Input `air 236+HP`, status OK.
 | st | 22 | 22 |  |
 | act | 30 | 20 | -10 |
 | rec | - | 23 |  |
-| hit | - | KD |  |
+| hit | - | HKD |  |
 | blk | - | -18 |  |
-| vs air | Launch | KD |  |
+| vs air | Launch | HKD |  |
 - code timer: `swing_move:1266 timer0 {'LP': 10, 'HP': 20}`
 
 ## Colossus (32): Super Dive (air) `sp_dive_air:*`

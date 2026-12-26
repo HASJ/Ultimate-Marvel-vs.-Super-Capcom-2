@@ -227,15 +227,17 @@
       "st": "24",
       "act": "1",
       "rec": "87",
-      "hit": "KD",
+      "hit": "HKD",
       "blk": "-51",
-      "air": "KD",
+      "air": "HKD",
       "down": "OTG"
     },
     "deltas": {
       "act": null,
       "rec": 16,
-      "blk": -5
+      "hit": null,
+      "blk": -5,
+      "air": null
     },
     "note": "st_from_hit",
     "code_timers": [

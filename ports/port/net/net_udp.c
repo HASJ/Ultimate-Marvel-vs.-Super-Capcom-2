@@ -470,7 +470,8 @@ static int bind_port(unsigned short port) {
     memset(&a, 0, sizeof a);
     a.sin_family = AF_INET;
     a.sin_port = htons(port);
-    a.sin_addr.s_addr = htonl(INADDR_ANY);
+    /* a test run of mvc2_test stays on this PC, so that the firewall does not ask (as in net_transport.c) */
+    a.sin_addr.s_addr = htonl(host_env_str("MVC2_TEST_RUN") != NULL ? INADDR_LOOPBACK : INADDR_ANY);
     return bind(s, (struct sockaddr*)&a, sizeof a) == 0;
 }
 

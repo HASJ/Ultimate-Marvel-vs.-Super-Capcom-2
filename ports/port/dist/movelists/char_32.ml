@@ -32,10 +32,10 @@ MOVE	SPEC	Power Tackle (LK)	236+LK	11	26	-	Launch	-19	M	Calc:Act
 MOVE	SPEC	Power Tackle (HK)	236+HK	11	26	43	Launch	-19	M	
 MOVE	SPEC	Power Tackle (air) (LK)	air 236+LK	11	26	23	Launch	-	M	Calc:Hit
 MOVE	SPEC	Power Tackle (air) (HK)	air 236+HK	11	26	29	Launch	-	M	Calc:Hit
-MOVE	SPEC	Giant Swing (LP)	236+LP	22	10	17	KD	-9	M	
-MOVE	SPEC	Giant Swing (HP)	236+HP	22	20	17	KD	-19	M	
-MOVE	SPEC	Giant Swing (air) (LP)	air 236+LP	22	10	23	KD	-8	M	
-MOVE	SPEC	Giant Swing (air) (HP)	air 236+HP	22	20	23	KD	-18	M	
+MOVE	SPEC	Giant Swing (LP)	236+LP	22	10	17	HKD	-9	M	
+MOVE	SPEC	Giant Swing (HP)	236+HP	22	20	17	HKD	-19	M	
+MOVE	SPEC	Giant Swing (air) (LP)	air 236+LP	22	10	23	HKD	-8	M	
+MOVE	SPEC	Giant Swing (air) (HP)	air 236+HP	22	20	23	HKD	-18	M	
 MOVE	HYPER	Super Armor	214+PP	-	-	108	-	-	M	Dur:600F,Armor
 MOVE	HYPER	Super Dive	236+PP	7	86	52	HKD	-39	M	
 MOVE	HYPER	Super Dive (air)	air 236+PP	7	90	52	HKD	-38	M	

@@ -15,6 +15,7 @@
  * as a draft instead of losing them. */
 #include "app.h"
 #include "app_areas.h"
+#include "input_log.h"
 #include "pl_dat_build.h"
 #include "sha256.h"
 
@@ -476,6 +477,7 @@ bool app_save_pending(const App *app)
     const char *root = app->game_root ? app->game_root : app->repo_root;
     char *dir = journal_path(root), *pending = util_path_join(dir, "pending");
     bool exists = false;
+    input_log_note_read(pending);
     bool ok = safe_journal_parents(root) && ordinary_file(pending, &exists);
     free(dir);
     free(pending);

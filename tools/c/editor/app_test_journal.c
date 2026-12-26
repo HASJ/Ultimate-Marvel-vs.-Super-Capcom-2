@@ -1,4 +1,5 @@
 #include "app_test_journal.h"
+#include "input_log.h"
 #include "sha256.h"
 
 #include <stdio.h>
@@ -71,6 +72,7 @@ bool test_journal_pending(const App *app)
 {
     char *p = test_journal_path(app);
     DWORD a;
+    input_log_note_read(p);
     bool pending = !stat_path(p, &a) || a != INVALID_FILE_ATTRIBUTES;
     free(p);
     return pending;

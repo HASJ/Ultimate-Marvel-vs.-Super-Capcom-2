@@ -62,7 +62,7 @@ Hypers
   Move            | Input  | St | Act   | Rec | Hit | Blk | Src | Properties
   ----------------+--------+----+-------+-----+-----+-----+-----+-----------------------------------
   Blodia Vulcan   | 214+PP | 31 | -     | 162 | KD  | -54 | [M] | Projectile,Invuln:39-108F,Calc:Rec
-  Blodia Punch    | 236+PP | 19 | 11(6) | 75  | KD  | -43 | [M] |
+  Blodia Punch    | 236+PP | 19 | 11(6) | 75  | HKD | -43 | [M] |
   Saotome Cyclone | 236+KK | 26 | 49    | 28  | KD  | -26 | [M] | Invuln:30F
 
 [M] = measured in game, [C] = computed from the character data, [-] = no frame data

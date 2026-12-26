@@ -188,7 +188,8 @@ bool runner_parse_args(int argc, char **argv, RunnerArgs *a)
     memset(a, 0, sizeof *a);
     a->filters = calloc((size_t)argc + 1, sizeof *a->filters);
     a->exact = calloc((size_t)argc + 1, sizeof *a->exact);
-    if (!a->filters || !a->exact) {
+    a->declared = calloc((size_t)argc + 1, sizeof *a->declared);
+    if (!a->filters || !a->exact || !a->declared) {
         fprintf(stderr, "runner_parse_args: out of memory\n");
         exit(2);
     }
@@ -211,6 +212,17 @@ bool runner_parse_args(int argc, char **argv, RunnerArgs *a)
             i++;
         } else if (strcmp(argv[i], "--no-times") == 0) {
             a->no_times = true;
+        } else if (strcmp(argv[i], "--one-output") == 0) {
+            a->one_output = true;
+        } else if (strcmp(argv[i], "--reads") == 0 || strcmp(argv[i], "--reads-file") == 0) {
+            const char **to = argv[i][7] ? &a->reads_file : &a->reads;
+            if (i + 1 >= argc) {
+                a->error = argv[i];
+                return false;
+            }
+            *to = argv[++i];
+        } else if (strcmp(argv[i], "--declared") == 0) {
+            while (i + 1 < argc && !is_option(argv[i + 1])) a->declared[a->ndeclared++] = argv[++i];
         } else if (strcmp(argv[i], "--exact") == 0) {
             a->have_selector = true;
             while (i + 1 < argc && !is_option(argv[i + 1])) a->exact[a->nexact++] = argv[++i];
@@ -229,5 +241,6 @@ void runner_args_free(RunnerArgs *a)
 {
     free(a->filters);
     free(a->exact);
+    free(a->declared);
     memset(a, 0, sizeof *a);
 }

@@ -41,6 +41,6 @@ MOVE	SPEC	Cat Spike (HP)	623+HP	19	4	26	KD	-12	M
 MOVE	SPEC	Hell Cat	63214+K	-	-	26	-	-	M	Throw
 MOVE	HYPER	Dancing Flash	236+PP	12	9	-	KD	-28	M	Calc:Act
 MOVE	HYPER	Please Help Me	214+KK	2	1	172	KD	-17	M	Projectile,Invuln:21-84F
-MOVE	HYPER	Super Sand Splash	236+KK	8	3	138	KD	-49	M	
+MOVE	HYPER	Super Sand Splash	236+KK	8	3	138	HKD	-49	M	
 NOTE	Rolling Buckler (HP): recovery continues in a later state, so it is not listed
 NOTE	Dancing Flash: recovery continues in a later state, so it is not listed

@@ -1652,6 +1652,12 @@ The host reads the counts, and each fighter's phase, recovery, invincibility and
 nothing can strike the fighter (`dm_flag` 0 or a frame with no body box) and nothing can throw him; `invuln_left` is the
 free run that remains, from the script, the PBGC's frames or the catch timer.
 
+The same call gives the PBGC for each fighter: `pbgc_left`, the updates left in which a first action still takes the
+frames, and `pbgc_wait`, the updates until a push opens the window (`pl_pbgc_frames_get`, `src/pl_pbgc.c`). For each
+side's point it gives the frames of flight left and its power-ups (`tr_fly_left`, `tr_buffs`, `src/dc/training_api.c`), and the
+snapshot gives what the point has used of its jump (`tr_air_used`, `src/dc/training_api.c`). `MVC2_CS_READY_SNAPSHOT` set to 1 also
+lets `get_dummy_info` and `get_char_state` answer in a versus fight; without it they answer in the training only.
+
 ### What the mod resets, and where
 
 The mod's state is cleared through `src/pl_mod.c`, not by statements written into Capcom's lifecycle functions.
@@ -1668,7 +1674,8 @@ table or a static in `pl_mod.c` would move all the data after it. Capcom's funct
 - `combo_reset` calls `pl_mod_combo_reset` on the fighter whose combo ends, before its early returns: the reverse
   beat's penalty, the spent bounces and the PDS counts. What `combo_reset` does to the attacking side stays in it.
 - `act_st_set` calls `pl_mod_move_start` once `act_st` and `old_act_st` are set: PDS's use counter, the wall
-  splat's move counter and, when a string of normals ends, `nml_used` and `rb_cmd`. The `dash_slide` clear of
+  splat's move counter and, when a string of normals ends, `nml_used` and `rb_cmd`. A work whose `work_no` is no fighter's
+  is left out: the select screen's labels ask a character's code on such a work (`sel_assist_move`, `src/sel_label.c`). The `dash_slide` clear of
   `pl_act_set` stays where it is: it has to run before `act_jmp[act]`.
 
 ---

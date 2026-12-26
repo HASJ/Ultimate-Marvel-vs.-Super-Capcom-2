@@ -38,12 +38,24 @@ typedef struct {
      * kill_tree_on_close) as a timeout does, and the result has stopped set. It must not die or take long. */
     bool (*should_stop)(void *ctx);
     void *stop_ctx;
+    /* The limits by processor time, 0: none. Either one puts the child in a job as kill_tree_on_close does, and both are
+     * about the whole job: every descendant, also those that have ended. They are looked at every 200 ms, so a run may go
+     * a little past them. A run that ended by itself before it could be stopped keeps its exit code and output. */
+    unsigned long cpu_limit_ms;  /* stopped once the job has used this much */
+    /* Stopped once the job has used none for this long. Only time in which this process could look counts, at most 1 s a
+     * look, so a PC that slept is no hang; and the count begins again when a look finds a thread of the job, or of a
+     * console's conhost.exe beside it, that wants a processor and does not get one. Windows counts processor time in
+     * steps of about 16 ms and may miss shorter work. */
+    unsigned long idle_limit_ms;
+    unsigned long priority_class; /* e.g. BELOW_NORMAL_PRIORITY_CLASS; 0: the one that Windows gives a child */
 } ProcOptions;
 
 typedef struct {
     int code;       /* the exit code, or -1 when the child was stopped at the timeout */
     bool timed_out; /* the child ran past timeout_ms and was terminated (subprocess.TimeoutExpired) */
     bool stopped;   /* should_stop said true and the child was terminated (code -1) */
+    bool cpu_stopped, idle_stopped; /* terminated at cpu_limit_ms, at idle_limit_ms (code -1) */
+    unsigned long long cpu_ms; /* the processor time of the job, without a console's conhost.exe; 0 when there is no job */
     char *out, *err; /* the raw bytes of standard output and standard error, NUL-terminated after the lengths */
     size_t out_len, err_len;
 } ProcResult;

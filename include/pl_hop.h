@@ -8,6 +8,8 @@ extern void pl_hop_ck( PLAYER_WORK *pl_w );
 extern void pl_hop_cool_ck( PLAYER_WORK *pl_w );
 extern void pl_hop_lock_set( PLAYER_WORK *pl_w );
 extern Uint8 pl_dash_sw_ck( PLAYER_WORK *pl_w );
+extern Uint8 pl_dash_button_ck( PLAYER_WORK *pl_w );
+extern int pl27_dash_first( PLAYER_WORK *pl_w );
 extern Uint8 pl_air_dash_max( const PLAYER_WORK *pl_w );	/* the air dashes a jump allows */
 extern void pl_air_jump_spd_set( PLAYER_WORK *pl_w );
 extern Float pl_walk_spd_get( const PLAYER_WORK *pl_w, int back );
