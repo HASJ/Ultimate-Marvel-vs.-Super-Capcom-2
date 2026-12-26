@@ -32,7 +32,7 @@ Input `j.2HK`, status OK.
 
 ## Shuma-Gorath (2d): Mystic Stare (LP) `sp_stare:LP`
 
-Input `4,6+LP`, status OK.
+Input `[4]6+LP`, status OK.
 
 | Field | Computed | Measured | Delta |
 |-------|---------:|---------:|------:|
@@ -54,7 +54,7 @@ Input `4,6+LP`, status OK.
 
 ## Shuma-Gorath (2d): Mystic Stare (HP) `sp_stare:HP`
 
-Input `4,6+HP`, status OK.
+Input `[4]6+HP`, status OK.
 
 | Field | Computed | Measured | Delta |
 |-------|---------:|---------:|------:|

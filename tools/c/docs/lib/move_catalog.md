@@ -13,3 +13,5 @@ Paths in this page are relative to `tools/c`.
   A move gives versions by strength when its own routines read `atck_level` or `atck_pk`;
   a move whose strength only a shot it starts reads (the walk follows only `shlXX_YY..._set(...)` spawns) gets them from its override `"strength_versions": true`,
   which `build_catalog` passes to `move_catalog_derive_move` (Blackheart's Inferno: its fiends gather 160 px ahead for LP and at the target's x for HP, `src/shl35_03.c:147-155`).
+- A command's check is a call of `com_nml_ck`, `com_tame_ck`, `com_seq_ck`, `com_rot_ck`, `com_renda_ck` or `com_hold_ck` with the command's array, or of Shuma-Gorath's `tame_punch_ck` (`src/s_pl2d.c`), which is a charge check (`CHECK_CALL_RE_TEXT`, `lib/move_catalog_cmd.c`).
+  A level the check sets on a line that asks for both buttons (`sw == KEY_PUNCH`) belongs to LP+HP and to neither version (`both_buttons_line`, `lib/move_catalog_walk.c`).

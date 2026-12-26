@@ -777,6 +777,16 @@ typedef struct {
 static McCkLevelMapFn ck_level_map_override;
 void move_catalog_set_ck_level_map_override(McCkLevelMapFn fn) { ck_level_map_override = fn; }
 
+/* The line of the check asks for both buttons of the pair, as stare_ck's `if( pl_w->com_w0.sw == KEY_PUNCH )
+ * pl_w->atck_level = 2` (src/s_pl2d.c): a level of LP+HP, which is no level of the LP or the HP version. */
+static bool both_buttons_line(const CFunc *fn, int64_t line)
+{
+    for (size_t i = 0; i < fn->lines.n; i++)
+        if (fn->lines.v[i].line == line)
+            return csrc_re_search("\\bsw\\s*==\\s*KEY_(?:PUNCH|KICK)\\s*\\)", 0, fn->lines.v[i].text);
+    return false;
+}
+
 bool move_catalog_ck_level_map(const McSrc *src, const McDefs *defs, const char *ck_name, McLevelMap *out, const char **err)
 {
     if (ck_level_map_override) return ck_level_map_override(src, defs, ck_name, out, err);
@@ -811,6 +821,7 @@ bool move_catalog_ck_level_map(const McSrc *src, const McDefs *defs, const char 
         const CEvent *ev = &evs.v[i];
         LevelSet *ls = NULL;
         if (strcmp(ev->kind, "level") != 0) continue;
+        if (!strcmp(ev->func, fn->name) && both_buttons_line(fn, ev->line)) continue;
         for (size_t k = 0; k < levels.n; k++)
             if (levels.v[k].ver.level == ev->ver.level && levels.v[k].ver.pk == ev->ver.pk) ls = &levels.v[k];
         if (!ls) {

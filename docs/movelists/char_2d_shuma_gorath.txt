@@ -51,14 +51,14 @@ Specials
 --------
   Move                    | Input        | St | Act | Rec | Hit    | Blk | Src | Properties
   ------------------------+--------------+----+-----+-----+--------+-----+-----+--------------------
-  Mystic Stare (LP)       | 4,6+LP       | 12 | 1   | 43  | -6     | -3  | [M] | Projectile
-  Mystic Stare (HP)       | 4,6+HP       | 16 | 1   | 47  | -8     | -4  | [M] | Projectile
+  Mystic Stare (LP)       | [4]6+LP      | 12 | 1   | 43  | -6     | -3  | [M] | Projectile
+  Mystic Stare (HP)       | [4]6+HP      | 16 | 1   | 47  | -8     | -4  | [M] | Projectile
   Mystic Smash (LK)       | 236+LK       | 25 | 13  | 24  | Launch | -22 | [M] |
   Mystic Smash (HK)       | 236+HK       | 41 | 15  | -   | Launch | -   | [M] | Calc:Hit
   Mystic Smash (air) (LK) | air 236+LK   | 5  | 10  | -   | Launch | -   | [C] |
   Mystic Smash (air) (HK) | air 236+HK   | 5  | 10  | -   | Launch | -   | [M] | Calc:St/Act/Hit
   Devitalization          | 63214+K      | -  | -   | 33  | -      | -   | [M] | Invuln:34-87F,Throw
-  Mystic Ray              | 28+P         | -  | -   | -   | -      | -   | [-] |
+  Mystic Ray              | [2]8+P       | -  | -   | -   | -      | -   | [-] |
   Mystic Sniper           | [LP] release | -  | -   | -   | -      | -   | [-] |
 
 Hypers
