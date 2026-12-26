@@ -1,0 +1,12 @@
+name     select-screens
+asks     Do the new select screens draw and end without an error, and leave the fight, rollback and replays as Classic does?
+kind     check
+parts    ribbon globe spread reels  # each starts its games one after another
+run      pwsh -NoProfile -NonInteractive -File ports/tools/select_test.ps1 -Exe {dist}/mvc2dc.exe -Layouts {part} -Cases walk,state,rollback,replay -Out {out}
+# Magneto, Strider, Jill, Shuma-Gorath, Sentinel and others are picked, and the previews may show anybody.
+reads    game:shared game:all
+reads    file:include/sel_look_tbl.h
+reads    dist:selects/** dist:sections/** dist:paintings/** dist:movelists/**
+when     merge
+limit    5 min
+pc       2 at once

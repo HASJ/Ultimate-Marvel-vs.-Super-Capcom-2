@@ -20,9 +20,23 @@
               frames of 50 to 170 ms there are that wait, which no player has
     classic   the same in the classic screen: the same number of cursor moves, some of the characters are others
     gl, soft  one scene of the walk on the OpenGL 1 and the software renderer
+    state     the walk into the fight twice, with this screen drawn and with the classic one over the same cursors: the
+              game's state is the same in every frame (MVC2_STATE_LOG), and the pictures are not
+    rollback  the same way, and every frame goes back 8 frames and runs them again (MVC2_NET_STRESS): from the select on no frame
+              differs
+    replay    the same way is recorded, and its file plays back to the same state (--replay-verify) where
+              MVC2_SELECT_LAYOUT says the classic grid: the file brings its layout. Only the select counts, to the last
+              check before the fight loads (1620)
+
+  Left out, as Classic has it too: a counter of the menu's text (str_cnt, src/sys_trans.c) differs in the frames before
+  the cursors can move (746 to 1059) when they are run again, a replay's checks need the software renderer, and from the fight's load on a replay
+  sometimes differs (bead mvc2-naomi-dc-0ast).
+
+  The theme is nothing of the game's state, so state, rollback and replay run in the first of the themes only.
 
   report.json in the out folder has two parts: `results`, which is the same on every run of the same build, and `run`, the
-  times and the paths. A run passes when the game ends with exit code 0, takes every shot and logs no error.
+  times and the paths. A run passes when the game ends with exit code 0, takes every shot and logs no error, and what its
+  case asks holds.
 
 .PARAMETER Exe
   The game, by default the installed build's. It has to exist.
@@ -70,7 +84,7 @@ New-Item -ItemType Directory -Force $Out | Out-Null
 $Out = (Resolve-Path -LiteralPath $Out).Path
 
 $LayoutNo = [ordered]@{ ribbon = 1; globe = 2; spread = 3; reels = 4 }
-$CaseNames = 'walk', 'speed', 'undo', 'same', 'alone', 'nosel', 'timing', 'classic', 'gl', 'soft'
+$CaseNames = 'walk', 'speed', 'undo', 'same', 'alone', 'nosel', 'timing', 'classic', 'gl', 'soft', 'state', 'rollback', 'replay'
 function Get-Names([string]$Text, $Known, [string]$What) {
     $names = $Text -split ',' | ForEach-Object Trim | Where-Object { $_ }
     foreach ($n in $names) { if ($n -notin $Known) { throw "no $What $n" } }
@@ -153,6 +167,80 @@ function Get-Case([string]$Case, [int]$Layout) {
         'classic' { @{ Frames = 2100; Shots = ''; Press = Get-Walk $Layout 0; Env = @{ MVC2_FRAMELOG = 'frames.txt'; MVC2_SELECT_LAYOUT = '0' }; Screen = 'classic' } }
         'gl'      { @{ Frames = 1600; Shots = '1585'; Press = Get-Walk $Layout 0; Env = @{ MVC2_RENDERER = 'gl' } } }
         'soft'    { @{ Frames = 1600; Shots = '1585'; Press = Get-Walk $Layout 0; Env = @{ MVC2_RENDERER = 'soft' } } }
+        'state'    { @{ Frames = 3000; Shots = '1585'; Press = Get-Walk $Layout 0; Env = @{ MVC2_STATE_LOG = 'state.log' } } }
+        'rollback' { @{ Frames = 3000; Shots = ''; Press = Get-Walk $Layout 0; Env = @{ MVC2_NET_STRESS = '8'; MVC2_STATE_MIN_CHECK = '1'; MVC2_NET_LOG = 'sums.txt'; MVC2_RENDERER = 'soft' } } }
+        'replay'   { @{ Frames = 3000; Shots = ''; Press = Get-Walk $Layout 0; Env = @{ MVC2_RECORD_LOCAL = '1'; MVC2_SOUND = '1'; MVC2_RENDERER = 'soft' } } }
+    }
+}
+
+# runs the game hidden in $Dir with the settings $Set: its exit code, or 'timeout'
+function Invoke-Game([string]$Run, [string]$Dir, $Set, [string]$More = '') {
+    # without one of these the game is a player's: a window in front, and no end
+    if (-not $Set.MVC2_FRAMES -and -not $Set.MVC2_HEADLESS) { throw 'a run with neither MVC2_FRAMES nor MVC2_HEADLESS' }
+    Get-ChildItem Env:MVC2_* | Remove-Item
+    foreach ($k in $Set.Keys) { Set-Item "Env:$k" $Set[$k] }
+    $env:SDL_WINDOW_ACTIVATE_WHEN_SHOWN = '0'
+    $p = Start-Process cmd.exe -WorkingDirectory $Dir -WindowStyle Hidden -PassThru `
+        -ArgumentList '/v:on', '/c', "start `"`" /min /wait `"$Run`" $More & exit !errorlevel!"
+    $null = $p.Handle
+    if ($p.WaitForExit($TimeoutSec * 1000)) { return $p.ExitCode }
+    & taskkill.exe /T /F /PID $p.Id | Out-Null
+    'timeout'
+}
+
+# a state log's lines without their fifth number, which is of the game's stack: its leavings are the host's own
+function Get-StateLines([string]$Path) {
+    , @([IO.File]::ReadAllLines($Path) | ForEach-Object { $v = $_ -split ' '; if ($v.Count -gt 6) { $v[4] = '-' }; $v -join ' ' })
+}
+
+$Select = 1080                                                  # the versus select is open, before the first move over it (1120)
+
+# what a case asks of its run besides the shots: a line for each thing that is wrong. A second game goes to a folder in $Dir
+function Test-Case([string]$Case, [string]$Dir, $Set) {
+    $log = Get-Content -Raw "$Dir/cfg/mvc2.log"
+    switch ($Case) {
+        'state' {
+            $also = "$Dir/classic"
+            New-Item -ItemType Directory -Force "$also/cfg" | Out-Null
+            Set-Content "$also/cfg/mvc2.cfg" 'select_screen = classic'
+            $other = $Set.Clone()
+            $other.MVC2_CONFIG = "$also/cfg"
+            $exit = Invoke-Game $Exe $also $other
+            if ($exit -ne 0) { "the classic run: exit $exit"; return }
+            $a, $b = (Get-StateLines "$Dir/state.log"), (Get-StateLines "$also/state.log")
+            if ($a.Count -lt $Set.MVC2_FRAMES - 10) { "the state log has $($a.Count) lines for $($Set.MVC2_FRAMES) frames" }
+            for ($i = 0; $i -lt [Math]::Max($a.Count, $b.Count); $i++) {
+                if ($a[$i] -cne $b[$i]) { "the state differs from line $i of the log: $($a[$i]) | $($b[$i])"; break }
+            }
+            if ((Get-FileHash "$Dir/shot_1585.bmp").Hash -eq (Get-FileHash "$also/shot_1585.bmp").Hash) { 'both runs drew the same screen' }
+        }
+        'rollback' {
+            if ($log -notmatch 'netplay: the stress session, 8 frames back') { 'no stress session' }
+            # each value that differs is named once, by the hash of its name; FB15FA09 is the menu's str_cnt
+            $log -split "`n" | Where-Object { $_ -match 'again differs at .* id ([0-9A-F]{8})' -and $Matches[1] -ne 'FB15FA09' } | ForEach-Object Trim
+            $first = @{}                                            # a line a save: the frame and its checksum
+            $other = [System.Collections.Generic.SortedSet[int]]::new()
+            $again = 0
+            foreach ($line in [IO.File]::ReadLines("$Dir/sums.txt")) {
+                if ($line -notmatch '^(\d+) ([0-9A-Fa-f]+)$' -or [int]$Matches[1] -lt $Select) { continue }
+                $f = [int]$Matches[1]
+                if (-not $first.ContainsKey($f)) { $first[$f] = $Matches[2] } else { $again++; if ($first[$f] -ne $Matches[2]) { $null = $other.Add($f) } }
+            }
+            if ($first.Count -lt $Set.MVC2_FRAMES - $Select - 20 -or $again -lt 7 * ($first.Count - 20)) { "only $($first.Count) frames have a checksum, and $again came again" }
+            if ($other.Count) { "$($other.Count) frames differ when they are run again, from $($other.Min) to $($other.Max)" }
+        }
+        'replay' {
+            $file = @(Get-ChildItem $Dir -Recurse -Filter *.mvc2r)
+            if ($file.Count -ne 1) { "$($file.Count) replays were kept, not 1"; return }
+            $also = "$Dir/verify"
+            New-Item -ItemType Directory -Force "$also/cfg" | Out-Null
+            $exit = Invoke-Game $Exe $also @{ MVC2_HEADLESS = '1'; MVC2_FPS = '0'; MVC2_CLOCK = $Set.MVC2_CLOCK; MVC2_UNLOCK = $Set.MVC2_UNLOCK; MVC2_SOUND = '1'; MVC2_RENDERER = 'soft'
+                MVC2_CONFIG = "$also/cfg"; MVC2_DC_DISC = $Disc; MVC2_SELECT_LAYOUT = '0' } "--replay-verify `"$($file[0].FullName)`""
+            $said = Get-Content -Raw "$also/cfg/mvc2.log"
+            if ($said -notmatch 'REPLAY_VERIFY (PASS|FAIL mismatches)') { "the replay was not played to its end: exit $exit"; return }
+            if ($said -notmatch 'the fight from (\d+)' -or [int]$Matches[1] -lt 1680) { 'the replay has no fight after the select' }
+            if ($said -match 'REPLAY DESYNC at frame=(\d+)' -and [int]$Matches[1] -lt 1680) { "the replay differs in the select, from frame $($Matches[1])" }
+        }
     }
 }
 
@@ -164,6 +252,7 @@ $kept['SDL_WINDOW_ACTIVATE_WHEN_SHOWN'] = $env:SDL_WINDOW_ACTIVATE_WHEN_SHOWN
 try {
     foreach ($layout in Get-Names $Layouts @($LayoutNo.Keys) 'layout') { foreach ($theme in Get-Names $Themes ('chrome', 'panel', 'jazz') 'theme') {
         foreach ($aspect in Get-Names $Aspects ('16:9', '4:3') 'aspect') { foreach ($caseName in Get-Names $Cases $CaseNames 'case') {
+            if ($caseName -in 'state', 'rollback', 'replay' -and $theme -ne ($Themes -split ',')[0].Trim()) { continue }
             $name = "$layout-$theme-$($aspect -replace ':')-$caseName"
             $case = Get-Case $caseName $LayoutNo[$layout]
             $dir = Join-Path $Out $name
@@ -189,21 +278,14 @@ try {
                 }
                 $run = Join-Path "$dir/bare" (Split-Path $Exe -Leaf)
             }
-            Get-ChildItem Env:MVC2_* | Remove-Item
-            foreach ($k in $set.Keys) { Set-Item "Env:$k" $set[$k] }
-            $env:SDL_WINDOW_ACTIVATE_WHEN_SHOWN = '0'
             $at = Get-Date
-            $p = Start-Process cmd.exe -WorkingDirectory $dir -WindowStyle Hidden -PassThru `
-                -ArgumentList '/v:on', '/c', "start `"`" /min /wait `"$run`" & exit !errorlevel!"
-            $null = $p.Handle
-            $ended = $p.WaitForExit($TimeoutSec * 1000)
-            if (-not $ended) { & taskkill.exe /T /F /PID $p.Id | Out-Null }
-            $exit = $ended ? $p.ExitCode : 'timeout'
+            $exit = Invoke-Game $run $dir $set
             if ($caseName -eq 'nosel') { Remove-Item "$dir/bare" -Recurse -Force }
             $missing = @($want -split ',' | Where-Object { $_ -and -not (Test-Path "$dir/shot_$_.bmp") })
             $log = "$dir/cfg/mvc2.log"
             $errors = @(if (Test-Path $log) { Select-String -Path $log -Pattern 'env: MVC2_|[Ee]rror|select art' | ForEach-Object Line | Where-Object { $_ -notmatch 'read in \d+ ms|closed: ' } })
             if ($caseName -eq 'nosel') { $errors = @() }
+            if ($exit -eq 0 -and $missing.Count -eq 0) { $errors += @(Test-Case $caseName $dir $set) }
             $ok = $exit -eq 0 -and $missing.Count -eq 0 -and $errors.Count -eq 0
             $results[$name] = [ordered]@{ pass = $ok; exit = $exit; shots = @($want -split ',' | Where-Object { $_ }).Count; missing = $missing; errors = $errors }
             $times[$name] = [ordered]@{ started = $at.ToString('s'); seconds = [math]::Round(((Get-Date) - $at).TotalSeconds, 1); folder = $dir }
