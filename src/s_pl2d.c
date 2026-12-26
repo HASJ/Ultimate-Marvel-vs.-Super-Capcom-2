@@ -2033,6 +2033,8 @@ static const SNIPER_DATA sniper_hyp[2] = {
 		78, 85, 88, 20, 1, 27, 64, 20,
 	},
 } ;
+#define HSNIPER_REST_HIT	40	/* its recovery after a hit, and after a block; rest is a whiff's */
+#define HSNIPER_REST_GUARD	80
 #define HSNIPER_FLASH	4
 #define HSNIPER_THAW	48
 #define HSNIPER_WAIT	60	/* frames the blink waits, at most */
@@ -2204,6 +2206,10 @@ static void sniper_ray_move( PLAYER_WORK *ew )
 	trail->tick ++ ;
 	if( trail->count && ++trail->age >= PL2D_TRAIL_TICKS ) trail->count = 0 ;
 	now = sniper_step( pl ) ;
+	if( ew->routine_2 == PL2D_SNIPER_SHOT && now >= 2 && SNIPER_DATA_OF( pl )->hyper ){	/* what it did sets his recovery (sniper_move) */
+		if( ew->hit_flag & HR_GUARD ) pl->timer1 = HSNIPER_REST_GUARD ;
+		else if( ( ew->hit_flag & ( HR_HIT | HR_ARMOR ) ) == HR_HIT ) pl->timer1 = HSNIPER_REST_HIT ;
+	}
 	if( ew->routine_2 == PL2D_SNIPER_GATHER && now == 2 ){
 		if( SNIPER_DATA_OF( pl )->hyper ){	/* aimed after both players have moved: only a guard or invincibility saves the opponent */
 			sniper_lock( pl, lw, SNIPER_DATA_OF( pl ) ) ;
@@ -2401,6 +2407,7 @@ static void sniper_move( PLAYER_WORK *pl, const SNIPER_DATA *d )
 		if( ++ pl->timer0 >= d->fire ){
 			pl->routine_2 = 2 ;
 			pl->timer0 = 0 ;
+			pl->timer1 = d->rest ;
 			sniper_pose_set( pl, lw ) ;
 			if( !d->hyper ) pl_gauge_add( pl, 5 ) ;
 			break ;
@@ -2411,6 +2418,7 @@ static void sniper_move( PLAYER_WORK *pl, const SNIPER_DATA *d )
 			pl->routine_2 = 3 ;
 			pl->routine_3 = 0 ;
 			pl->timer0 = 0 ;
+			pl->timer1 = d->rest ;
 			pl_char_set( pl, Char_Special, 22 ) ;
 			break ;
 		}
@@ -2443,12 +2451,12 @@ static void sniper_move( PLAYER_WORK *pl, const SNIPER_DATA *d )
 		if( pl->pl_stance == STANCE_AIR ){	/* level again by the end of the second blink */
 			if( pl->timer0 >= SNIPER_AIR_REST ) pl->routine_3 = 1 ;
 			else lw->sniper_pose = SNIPER_POSE_0 - lw->sniper_tilt * ( SNIPER_AIR_REST - 1 - pl->timer0 ) / ( SNIPER_AIR_REST - pl->timer0 ) ;
-			if( !pl->routine_3 || pl->timer0 < d->rest ) sniper_pose_set( pl, lw ) ;
+			if( !pl->routine_3 || pl->timer0 < pl->timer1 ) sniper_pose_set( pl, lw ) ;
 		} else if( pl_char_move( pl ) < 0 && !pl->routine_3 ){
 			pl->routine_3 = 1 ;
 			if( d->rest ) pl_char_set( pl, Char_Super, 9 ) ;	/* Hyper Mystic Smash's recovery pose, as Hyper Mystic Ray */
 		}
-		if( !pl->routine_3 || pl->timer0 < d->rest ) break ;
+		if( !pl->routine_3 || pl->timer0 < pl->timer1 ) break ;
 		if( d->hyper ) pl->hyper_bg = pl->hyper_bg_tm = 0 ;
 		if( pl->pl_stance == STANCE_AIR ) pl_jump_ret( pl ) ;
 		else pl_stand_ret( pl ) ;
