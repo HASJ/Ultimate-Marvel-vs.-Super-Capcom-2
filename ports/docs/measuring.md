@@ -4,6 +4,7 @@ Paths in this page are written as in `ports/README.md`: `port/` is under `ports/
 
 To find something out with a job file, start it with `mvc2_test probe <jobs file>`, and to measure the cast after a change, use `mvc2_test run measure-cast` ([docs/TESTING.md](../../docs/TESTING.md)).
 Both set what a run needs (no sound, the teams, a run folder of its own) and keep the answer; this page has the words of a job file and what the game writes.
+`mvc2_test probe` starts the game without your `MVC2_*` variables, so the trace switches named on this page (`MVC2_MEASURE_WATCH`, `MVC2_MEASURE_EF` and the rest) do not reach a probe; to read a field of a fighter there, test it with `sweep:` and `until:`.
 
 - the frame meter (`port/training/frame_meter.c`) records a frame only when it changes frame data: startup,
   active (and the gap in a multi-hit), recovery, hitstun, blockstun, hitstop, super freeze, a projectile in flight, a jump's
