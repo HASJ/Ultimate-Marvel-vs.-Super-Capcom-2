@@ -155,6 +155,7 @@ static void check_char(const ModeChar *mc, StrBuf *dump)
 
 void suite_form_palettes(void)
 {
+    if (!test_disc()) return;
     char *dir = util_path_join(test_tmp(), "form_palettes");
     util_mkdirs(dir);
     for (size_t i = 0; i < 4; i++) {

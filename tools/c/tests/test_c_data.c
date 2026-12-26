@@ -1084,6 +1084,7 @@ static void test_c_serializer_roundtrip(void)
  * test_pl_dat.c builds them by hand. */
 static void test_pl_dat_patch_and_grow(void)
 {
+    if (!test_disc()) return;
     PlDatArchive before, after;
     char err[256];
     char *src = disc_file(0x00);
