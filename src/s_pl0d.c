@@ -112,8 +112,7 @@ void pl0d_com_ck( PLAYER_WORK *pl_w )
 	if( crush_ck( pl_w ) ) return ;
 	if( wave_ck( pl_w ) ) return ;
 	if( quake_ck( pl_w ) ) return ;
-	/* The up charge first: [1]9 charged both ways is its input too */
-	if( ucharge_ck( pl_w ) ) return ;
+	if( ucharge_ck( pl_w ) ) return ;	/* up charge first: it takes [1]9 too */
 	if( charge_ck( pl_w ) ) return ;
 	if( slam_ck( pl_w ) ) return ;
 	if( tornado_ck( pl_w ) ) return ;

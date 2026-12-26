@@ -115,8 +115,7 @@ void pl37_com_ck( PLAYER_WORK *pl_w )
 	if( vulcan_ck( pl_w ) ) return ;
 	if( blodia_ck( pl_w ) ) return ;
 	if( cyclone_ck( pl_w ) ) return ;
-	/* The up charge first: [1]9 charged both ways is its input too */
-	if( dynamite_ck( pl_w ) ) return ;
+	if( dynamite_ck( pl_w ) ) return ;	/* up charge first: it takes [1]9 too */
 	if( typhoon_ck( pl_w ) ) return ;
 	if( crush_ck( pl_w ) ) return ;
 	if( chouhatsu_ck( pl_w ) ) return ;
