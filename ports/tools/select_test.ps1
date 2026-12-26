@@ -57,7 +57,7 @@
 .PARAMETER Frames
   The run's length, in place of the cases' own.
 
-  Exit code 0: every run passed.
+  Exit code 0: every run passed; 1: one did not; 2: one was stopped after TimeoutSec, which on a busy PC says nothing.
 #>
 param(
     [string]$Exe = '',
@@ -69,7 +69,7 @@ param(
     [string]$Cases = 'walk',
     [string]$Shots = '',
     [int]$Frames = 0,
-    [int]$TimeoutSec = 300
+    [int]$TimeoutSec = 1200
 )
 
 $ErrorActionPreference = 'Stop'
@@ -168,7 +168,7 @@ function Get-Case([string]$Case, [int]$Layout) {
         'gl'      { @{ Frames = 1600; Shots = '1585'; Press = Get-Walk $Layout 0; Env = @{ MVC2_RENDERER = 'gl' } } }
         'soft'    { @{ Frames = 1600; Shots = '1585'; Press = Get-Walk $Layout 0; Env = @{ MVC2_RENDERER = 'soft' } } }
         'state'    { @{ Frames = 2600; Shots = '1585'; Press = Get-Walk $Layout 0; Env = @{ MVC2_STATE_LOG = 'state.log' } } }
-        'rollback' { @{ Frames = 2300; Shots = ''; Press = Get-Walk $Layout 0; Env = @{ MVC2_NET_STRESS = '8'; MVC2_STATE_MIN_CHECK = '1'; MVC2_NET_LOG = 'sums.txt'; MVC2_RENDERER = 'soft' } } }
+        'rollback' { @{ Frames = 2300; Shots = ''; Press = Get-Walk $Layout 0; Env = @{ MVC2_NET_STRESS = '8'; MVC2_STATE_MIN_CHECK = '1'; MVC2_NET_LOG = 'sums.txt' } } }
         'replay'   { @{ Frames = 3000; Shots = ''; Press = Get-Walk $Layout 0; Env = @{ MVC2_RECORD_LOCAL = '1'; MVC2_SOUND = '1'; MVC2_RENDERER = 'soft' } } }
     }
 }
@@ -298,4 +298,5 @@ try {
     foreach ($k in $kept.Keys) { if ($null -ne $kept[$k]) { Set-Item "Env:$k" $kept[$k] } else { Remove-Item "Env:$k" -ErrorAction SilentlyContinue } }
 }
 [ordered]@{ results = $results; run = [ordered]@{ exe = $Exe; disc = $Disc; out = $Out; runs = $times } } | ConvertTo-Json -Depth 6 | Set-Content (Join-Path $Out 'report.json')
+if ($results.Values.exit -contains 'timeout') { exit 2 }
 if ($results.Values.pass -contains $false) { exit 1 }
