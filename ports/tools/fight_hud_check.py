@@ -175,7 +175,8 @@ def capture(run, disc, styles, count=1, renderer="soft", setup="gauge:3,gauge_of
     env = dict(os.environ, MVC2_DC_DISC=str(disc), MVC2_CONFIG="hud.cfg", MVC2_HEADLESS="1",
                MVC2_RENDERER=renderer, MVC2_MEASURE_P1_PARTNERS="39,1b",
                MVC2_MEASURE_P1_TYPES=types[0], MVC2_MEASURE_P2_TYPES=types[1],
-               MVC2_SHOT=",".join(map(str, shots)))
+               MVC2_SHOT=",".join(map(str, shots)),
+               MVC2_PRESS="1:minimize")     # only those are drawn; the game makes its lists in all of them
     env.pop("MVC2_PAINTINGS", None)
     if paintings is not None:
         env["MVC2_PAINTINGS"] = paintings
