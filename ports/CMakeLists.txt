@@ -1258,7 +1258,10 @@ endif()
 # end of every full build and only when it changed. It lists files of one repository, by one clock: not for a
 # decompilation or a build folder elsewhere
 cmake_path(IS_PREFIX GAME ${CMAKE_BINARY_DIR} NORMALIZE BUILD_IN_GAME)
-if(PORT_BUILD_INPUTS_EXE AND TARGET mvc2_dc_patch AND GAME STREQUAL DEFAULT_DECOMP AND BUILD_IN_GAME)
+# decompilation or a build folder elsewhere, and not with a compiler launcher (CI's ccache), which the list cannot see
+# through: such a build has no list, and mvc2_test records nothing about it
+if(PORT_BUILD_INPUTS_EXE AND TARGET mvc2_dc_patch AND GAME STREQUAL DEFAULT_DECOMP AND BUILD_IN_GAME
+        AND NOT CMAKE_C_COMPILER_LAUNCHER)
     add_custom_target(mvc2_build_inputs ALL
         COMMAND ${PORT_BUILD_INPUTS_EXE} --root ${GAME} --build ${CMAKE_BINARY_DIR}
                 --patch-id ${GEN}/patch_api/patch_id.txt --out ${CMAKE_BINARY_DIR}/build_inputs.txt
